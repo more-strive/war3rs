@@ -271,6 +271,14 @@ pub(crate) struct MenuRuntime {
     pub options_widgets: Option<super::options_widgets::OptionsWidgetsState>,
     /// Skirmish 地图列表运行态（屏 5 独占；E-0316 C5 接线，M17）。
     pub map_list: Option<super::maplist::SkirmishMapListState>,
+    /// CustomCampaign 文件列表运行态（屏 6，`Campaigns\` / `.w3n`；E-0320 C2，M19）。
+    pub custom_campaign_list: Option<super::maplist::SkirmishMapListState>,
+    /// ViewReplay 文件列表运行态（屏 13，`Replay\` / `.w3g`；E-0320 C2，M19）。
+    pub view_replay_list: Option<super::maplist::SkirmishMapListState>,
+    /// LoadSaved 文件列表运行态（屏 14，`Save\<Profile>\` / `.w3z`；E-0320 C2，M19）。
+    pub load_saved_list: Option<super::maplist::SkirmishMapListState>,
+    /// Campaign 屏（屏 7）难度下拉与战役选态（E-0320 C3，M19）。
+    pub campaign_state: Option<crate::glue::maplist::CampaignMenuState>,
 }
 
 impl MenuRuntime {
@@ -736,11 +744,10 @@ impl MenuRuntime {
             }
         }
         let mut map_info_changed = false;
-        if self.rt.mgr.current == Some(5) {
+        if let Some(cur @ (5 | 6 | 13 | 14)) = self.rt.mgr.current {
             let now_ms = (now_secs.max(0.0) * 1000.0) as u32;
             if self
-                .map_list
-                .as_mut()
+                .file_list_for_screen_mut(cur)
                 .is_some_and(|ml| ml.tick_map_info(now_ms))
             {
                 map_info_changed = true;
@@ -887,15 +894,45 @@ impl MenuRuntime {
         false
     }
 
-    /// Skirmish 屏（屏 5）键盘交互：Backspace (`0x202`) 触发 `FUN_6f292190` 目录上行（E-0317 C3）。
+    /// 按屏号取共享文件/地图列表运行态只读引用（屏 5/6/13/14；E-0316/E-0320）。
+    pub fn file_list_for_screen(
+        &self,
+        screen: u8,
+    ) -> Option<&super::maplist::SkirmishMapListState> {
+        match screen {
+            5 => self.map_list.as_ref(),
+            6 => self.custom_campaign_list.as_ref(),
+            13 => self.view_replay_list.as_ref(),
+            14 => self.load_saved_list.as_ref(),
+            _ => None,
+        }
+    }
+
+    /// 按屏号取共享文件/地图列表运行态可变引用（屏 5/6/13/14；E-0316/E-0320）。
+    pub fn file_list_for_screen_mut(
+        &mut self,
+        screen: u8,
+    ) -> Option<&mut super::maplist::SkirmishMapListState> {
+        match screen {
+            5 => self.map_list.as_mut(),
+            6 => self.custom_campaign_list.as_mut(),
+            13 => self.view_replay_list.as_mut(),
+            14 => self.load_saved_list.as_mut(),
+            _ => None,
+        }
+    }
+
+    /// 单人文件列表屏（屏 5/6/13/14）键盘交互：Backspace (`0x202`) 触发 `FUN_6f292190` 目录上行（E-0317/E-0320）。
     pub fn feed_skirmish_key(&mut self, engine_key: u32) -> bool {
-        if self.rt.mgr.current != Some(5) || engine_key != 0x202 {
+        let Some(cur @ (5 | 6 | 13 | 14)) = self.rt.mgr.current else {
+            return false;
+        };
+        if engine_key != 0x202 {
             return false;
         }
         let now_ms = (self.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
         let handled = self
-            .map_list
-            .as_mut()
+            .file_list_for_screen_mut(cur)
             .is_some_and(|ml| ml.handle_backspace(now_ms));
         if handled {
             self.refresh();
@@ -903,14 +940,18 @@ impl MenuRuntime {
         handled
     }
 
-    /// Skirmish 屏（屏 5）触发双击文件 Play（`CMapList::vt[3]` type 0..4 → 事件 8 → case `0xb`；E-0317③）。
-    pub fn trigger_skirmish_play_from_list(&mut self) {
-        if self.rt.mgr.current != Some(5) {
+    /// 列表双击有效文件触发对应屏 OK/Play case（屏 5=`0xb` Play，屏 6/13/14=`0` OK；E-0317③/E-0320③）。
+    pub fn trigger_file_list_activate(&mut self, screen: u8) {
+        if self.rt.mgr.current != Some(screen) {
             return;
         }
+        let ok_case = self
+            .file_list_for_screen(screen)
+            .map(|ml| ml.ok_case)
+            .unwrap_or(0);
         let since = self.rt.log.len();
-        self.rt.dispatch_case(5, 0xb, 8);
-        self.pump_batch(Some(5), since);
+        self.rt.dispatch_case(screen, ok_case, 8);
+        self.pump_batch(Some(screen), since);
         self.refresh();
     }
 
@@ -1132,15 +1173,24 @@ impl MenuRuntime {
     /// 当前屏重走（槽9 守卫位消费侧——弹窗隐藏屏根=整屏出表，E-0216）→
     /// 弹窗层附加（face.visible 门）→ 载荷对位重建 → `visual_epoch` 递增。
     pub fn refresh(&mut self) {
-        // 屏 5 入场懒装载（E-0316 C5：FUN_6f2a16f0 autoload 面——偏好空=跳过
-        // 不装载；set_screen 直切与 switch_with_audio 两入口同归此单一收口点，
-        // loaded 旗防重入）。
-        if self.rt.mgr.current == Some(5) {
-            if let Some(ml) = self.map_list.as_mut() {
-                if !ml.loaded {
-                    ml.load_from_pref(&mut self.rt.prefs);
+        // 屏 5/6/13/14 入场懒装载（E-0316/E-0320：屏 5 走偏好 autoload，屏 6/13/14 走模式根枚举；
+        // set_screen 直切与 switch_with_audio 两入口同归此单一收口点，loaded 旗防重入）。
+        match self.rt.mgr.current {
+            Some(5) => {
+                if let Some(ml) = self.map_list.as_mut() {
+                    if !ml.loaded {
+                        ml.load_from_pref(&mut self.rt.prefs);
+                    }
                 }
             }
+            Some(cur @ (6 | 13 | 14)) => {
+                if let Some(ml) = self.file_list_for_screen_mut(cur) {
+                    if !ml.loaded {
+                        ml.load_from_root();
+                    }
+                }
+            }
+            _ => {}
         }
         let dialog_visible = self.dialog_visible();
         let mut frame = FrameVisual::default();
@@ -1163,12 +1213,22 @@ impl MenuRuntime {
                 fps_text,
                 options_widgets,
                 map_list,
+                custom_campaign_list,
+                view_replay_list,
+                load_saved_list,
                 ..
             } = self;
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
             if let Some(cur) = rt.mgr.current {
                 if let Some(slot) = slots.get_mut(cur as usize) {
                     if let Some(slot) = slot.as_mut() {
+                        let active_list = match cur {
+                            5 => map_list.as_ref(),
+                            6 => custom_campaign_list.as_ref(),
+                            13 => view_replay_list.as_ref(),
+                            14 => load_saved_list.as_ref(),
+                            _ => None,
+                        };
                         let widget_overlay = if cur == 3 {
                             options_widgets.as_mut().map(|ow| {
                                 ow.build_render_overlay(
@@ -1179,16 +1239,14 @@ impl MenuRuntime {
                                     UI_SCALE,
                                 )
                             })
-                        } else if cur == 5 {
-                            map_list.as_ref().map(|ml| {
-                                ml.build_render_overlay(
-                                    &rt.mgr.arena,
-                                    &slot.tree,
-                                    slot.root,
-                                    *host,
-                                    UI_SCALE,
-                                )
-                            })
+                        } else if let Some(ml) = active_list {
+                            Some(ml.build_render_overlay(
+                                &rt.mgr.arena,
+                                &slot.tree,
+                                slot.root,
+                                *host,
+                                UI_SCALE,
+                            ))
                         } else {
                             None
                         };
@@ -1254,11 +1312,11 @@ impl MenuRuntime {
                                 slot.list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
                             }
                         }
-                        // E-0317 C2/C4：Skirmish 屏（屏 5）地图列表行标题/角标与 MapInfoPane 文本发射。
+                        // E-0317/E-0320：单人文件列表屏（5/6/13/14）行标题/角标与 MapInfoPane 文本发射。
                         #[cfg(feature = "fontraster")]
-                        if cur == 5 {
+                        if matches!(cur, 5 | 6 | 13 | 14) {
                             if let (Some(f), Some(ov), Some(ml)) =
-                                (font.as_ref(), widget_overlay.as_ref(), map_list.as_ref())
+                                (font.as_ref(), widget_overlay.as_ref(), active_list)
                             {
                                 let page_base = slot.list.textures.len() as u32;
                                 let mut provider = crate::render::AtlasGlyphProvider::new(

@@ -117,36 +117,46 @@ pub(crate) fn feed_button(
             return;
         }
     }
-    // E-0317 C3：Skirmish 屏（屏 5）`MapListContainer` 左键行点击／双击导航或 Play。
-    if m.rt.mgr.current == Some(5) && !m.dialog_visible() && pressed && mask == 1 {
-        let host = m.host;
-        let now_ms = (m.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
-        let outcome = {
-            let slot = m.slots.get(5).and_then(|s| s.as_ref());
-            match (slot, m.map_list.as_mut()) {
-                (Some(slot), Some(ml)) => ml.handle_click(
-                    &m.rt.mgr.arena,
-                    &slot.tree,
-                    slot.root,
-                    host,
-                    UI_SCALE,
-                    x as f32,
-                    y as f32,
-                    now_ms,
-                    &mut m.rt.prefs,
-                ),
-                _ => super::maplist::SkirmishMapClickOutcome::NotHandled,
-            }
-        };
-        match outcome {
-            super::maplist::SkirmishMapClickOutcome::NotHandled => {}
-            super::maplist::SkirmishMapClickOutcome::Consumed => {
-                m.refresh();
-                return;
-            }
-            super::maplist::SkirmishMapClickOutcome::PlayFile => {
-                m.trigger_skirmish_play_from_list();
-                return;
+    // E-0317/E-0320：单人文件列表屏（5 Skirmish / 6 CustomCampaign / 13 ViewReplay / 14 LoadSaved）
+    // 左键行点击／双击导航或 OK/Play。
+    if let Some(cur @ (5 | 6 | 13 | 14)) = m.rt.mgr.current {
+        if !m.dialog_visible() && pressed && mask == 1 {
+            let host = m.host;
+            let now_ms = (m.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
+            let outcome = {
+                let slot = m.slots.get(cur as usize).and_then(|s| s.as_ref());
+                let ml = match cur {
+                    5 => m.map_list.as_mut(),
+                    6 => m.custom_campaign_list.as_mut(),
+                    13 => m.view_replay_list.as_mut(),
+                    14 => m.load_saved_list.as_mut(),
+                    _ => None,
+                };
+                match (slot, ml) {
+                    (Some(slot), Some(ml)) => ml.handle_click(
+                        &m.rt.mgr.arena,
+                        &slot.tree,
+                        slot.root,
+                        host,
+                        UI_SCALE,
+                        x as f32,
+                        y as f32,
+                        now_ms,
+                        &mut m.rt.prefs,
+                    ),
+                    _ => super::maplist::SkirmishMapClickOutcome::NotHandled,
+                }
+            };
+            match outcome {
+                super::maplist::SkirmishMapClickOutcome::NotHandled => {}
+                super::maplist::SkirmishMapClickOutcome::Consumed => {
+                    m.refresh();
+                    return;
+                }
+                super::maplist::SkirmishMapClickOutcome::PlayFile => {
+                    m.trigger_file_list_activate(cur);
+                    return;
+                }
             }
         }
     }

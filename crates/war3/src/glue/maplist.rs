@@ -34,8 +34,19 @@ pub const ENTRY_TYPE_MAP: u32 = 0;
 pub const MAP_LIST_BOX_FRAME: &str = "MapListBox";
 /// `MapListContainer` 宿主容器名（`CSkirmish::slot55` `0x6f2bfda0`）。
 pub const MAP_LIST_CONTAINER_FRAME: &str = "MapListContainer";
+/// `FileListFrame` 宿主容器名（CustomCampaign 6／ViewReplay 13／LoadSaved 14 共享，E-0320③）。
+pub const FILE_LIST_CONTAINER_FRAME: &str = "FileListFrame";
 /// `MapInfoPaneContainer` 宿主容器名（`CSkirmish::slot55` `0x6f2bfeb1`）。
 pub const MAP_INFO_PANE_CONTAINER_FRAME: &str = "MapInfoPaneContainer";
+/// `CampaignListBox` 布局常量（CampaignMenu 屏 7 `0x6f2bc80f..6f2bc865`；E-0320④）。
+pub const CAMPAIGN_LIST_BOX_WIDTH_UI: f32 = f32::from_bits(0x3e8f_5c29); // 0.28f
+pub const CAMPAIGN_LIST_BOX_HEIGHT_UI: f32 = f32::from_bits(0x3ec0_0000); // 0.375f
+pub const CAMPAIGN_LIST_BOX_OFFSET_UI: [f32; 2] = [
+    f32::from_bits(0xbc23_d70a), // -0.01f
+    f32::from_bits(0x3c4c_cccd), // +0.0125f
+];
+/// `CampaignMenu` `DifficultySelect` 两项 UI 串表键（`0x6f2bc8cc`/`0x6f2bc8f5`；E-0320④）。
+pub const CAMPAIGN_DIFFICULTY_KEYS: [&str; 2] = ["NORMAL", "HARD"];
 /// Skirmish ctor 登记偏好 id 基址（`0x42 + clamp(version,0,1)`，E-0317 事实①勘正 E-0316①）。
 pub const PREF_ID_BASE: u32 = 0x42;
 /// LMCreate ctor 登记偏好 id 基址（`0x44 + clamp(version,0,1)`，E-0317 事实①）。
@@ -534,5 +545,109 @@ impl SkirmishMapBrowser {
         };
         self.scroll_dirty = false;
         out
+    }
+
+    /// `FUN_6f29e5b0(mode)` 共享列表初始化（CustomCampaign 6／LoadSaved 14／ViewReplay 13；E-0320②）：
+    /// 设 `filter_mode`、禁写偏好（`pref_id=0x4f`）、填模式根目录、清子路径与深度、复位就绪旗。
+    pub fn init_mode(
+        &mut self,
+        mode: FilterMode,
+        profile_name: Option<&str>,
+        is_multiplayer: bool,
+    ) {
+        self.filter_mode = mode;
+        self.pref_id = PREF_ID_DOMAIN_MAX;
+        self.current_dir = mode_root_dir(mode, profile_name, is_multiplayer);
+        self.sub_path.clear();
+        self.dir_depth = 0;
+        self.total_added = 0;
+        self.dir_entries.clear();
+        self.file_entries.clear();
+        self.selected = None;
+        self.selected_row = None;
+        self.ready = true;
+    }
+
+    /// 枚举当前模式根目录，并在 `auto_select_idx1 && row_count() > 1` 时自动选下标 1
+    /// （CustomCampaign/LoadSaved/ViewReplay `cmp [ecx+0x1f0], 1; jbe` 统一门；E-0320③）。
+    pub fn load_mode_root(
+        &mut self,
+        scan_dir: &dyn Fn(&str) -> std::io::Result<Vec<(String, bool)>>,
+        auto_select_idx1: bool,
+    ) -> bool {
+        let ok = self.reload_current(scan_dir);
+        if ok && auto_select_idx1 && self.row_count() > 1 {
+            self.selected_row = Some(1);
+            self.selected = 1usize.checked_sub(self.dir_entries.len());
+        }
+        ok
+    }
+}
+
+/// `FUN_6f2910d0`＋`FUN_6f2a2070` 四模式目录根表（闭 E-0243 未决③；E-0320①）：
+/// - mode 0：`Maps\`
+/// - mode 1：`Save\Multiplayer\`（多人）／`Save\<Profile>\`（活跃档案）／`Save\WorldEdit\`（无档案回退）
+/// - mode 2：`Replay\`
+/// - mode 3：`Campaigns\`
+pub fn mode_root_dir(
+    mode: FilterMode,
+    profile_name: Option<&str>,
+    is_multiplayer: bool,
+) -> String {
+    match mode {
+        FilterMode::Maps => "Maps\\".to_string(),
+        FilterMode::SignedReplay => {
+            if is_multiplayer {
+                "Save\\Multiplayer\\".to_string()
+            } else if let Some(prof) = profile_name.filter(|s| !s.is_empty()) {
+                format!("Save\\{prof}\\")
+            } else {
+                "Save\\WorldEdit\\".to_string()
+            }
+        }
+        FilterMode::Replay => "Replay\\".to_string(),
+        FilterMode::Campaign => "Campaigns\\".to_string(),
+    }
+}
+
+/// `CampaignMenu`（屏 7 `0x6f2bc926..0x6f2bc93d`）档案难度→`DifficultySelect` 下标映射（E-0320④）：
+/// 仅 `raw == 2` 映射至下标 1（`HARD`），其余（0/1/3 等）均映射至下标 0（`NORMAL`）。
+pub fn campaign_difficulty_from_profile(raw: u32) -> usize {
+    if raw == 2 {
+        1
+    } else {
+        0
+    }
+}
+
+/// `CampaignMenu`（屏 7）运行期状态（`DifficultySelect` 两项下拉＋战役列表选态；E-0320④）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct CampaignMenuState {
+    pub difficulty: crate::glue::widgets::PopupMenuState,
+    pub selected_campaign: Option<usize>,
+}
+
+impl CampaignMenuState {
+    /// 按 `CampaignMenu::slot55`（`0x6f2bc8c1..0x6f2bc93d`）装配 `NORMAL`/`HARD` 两项并按档案难度初选。
+    pub fn new(resolve_str: &dyn Fn(&str) -> String, profile_difficulty: u32) -> Self {
+        let mut difficulty = crate::glue::widgets::PopupMenuState::default();
+        for key in CAMPAIGN_DIFFICULTY_KEYS {
+            difficulty.add_item(resolve_str(key));
+        }
+        let idx = campaign_difficulty_from_profile(profile_difficulty);
+        let _ = difficulty.pick_item(idx);
+        Self {
+            difficulty,
+            selected_campaign: None,
+        }
+    }
+
+    pub fn sync_from_profile(&mut self, profile_difficulty: u32) {
+        let idx = campaign_difficulty_from_profile(profile_difficulty);
+        let _ = self.difficulty.pick_item(idx);
+    }
+
+    pub fn difficulty_index(&self) -> usize {
+        self.difficulty.selected.unwrap_or(0)
     }
 }

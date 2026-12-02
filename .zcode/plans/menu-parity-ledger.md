@@ -2235,6 +2235,18 @@
 - **登记**：`docs/evidence/e0320.md`（契约 C1–C3 定稿）、`docs/EVIDENCE.md`（317→318，E-0320 新行）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：纯消费写码窗 M19——消费 E-0320 契约 C1–C3 落地单人四子页（CustomCampaign 6／Campaign 7／ViewReplay 13／LoadSaved 14）运行态、文件列表渲染/点选/OK 与 Campaign 难度控件。
 
+## 第 90 轮（2026-12-02，菜单纯消费写码窗 M19——E-0320 契约 C1–C3 全落：单人四子页 CustomCampaign/ViewReplay/LoadSaved 统一 FileListFrame 列表＋Campaign 难度状态机；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `406c2251`（E-0320 取证提交后）；任务记录 `.zcode/plans/sp-pages-consume-20261202.md`（契约 C1–C3 与验收 T1–T5 先于改码落笔）；零 REA job、零 War3.exe 启动。
+- **落码**：
+  - `glue/maplist.rs`：`FILE_LIST_CONTAINER_FRAME`、`mode_root_dir`（四模式＋Save 三分支）、`init_mode`（`pref_id=0x4f` 禁写偏好）、`load_mode_root`（`count>1` 自动选下标 1）、`CampaignMenuState`（`NORMAL`/`HARD` 2 项＋档案难度 `2→1`＋`CampaignListBox` 四常量）；
+  - `menuflow/maplist.rs`：`SkirmishMapListState` 泛化 `screen_id`/`container_frame`/`ok_case`＋`new_file_list`/`load_from_root`，并切用 E-0315 自适应文本布局解算容器矩形（修复 `CustomCampaignMenu` `FileListFrame` 锚定无显式尺寸 TEXT 时的丢解）；
+  - `menuflow/{assemble,runtime,mouse,window}.rs`：挂入屏 6/13/14 文件列表与屏 7 `campaign_state`，屏 5/6/13/14 共享懒装载、行渲染叠加、`fontraster` 文本发射、点选/双击目录/双击文件派发 `ok_case`（屏 5=`0xb`、屏 6/13/14=`0`）及 Backspace 目录上行。
+- **验证**：新套件 `menu_sp_pages_e0320` **4/4**、`menuflow::tests` **31/31**（含 `single_player_four_subpages_filelists_and_campaign_difficulty`）、`menu_maplist_ui_e0317` 5/5、`menu_maplist_e0316` 5/5、`menu_options_widgets_e0315` 6/6、`menu_nav_e0270_e0271` 9/9、`glue_cases_skirmish_e0229` 16/16、`game_client_menu` 11/11、`menu_all_screens_seq_e0306` 5/5、`menu_timer_wallclock_e0270` 5/5、`evidence_index_format` 5/5；`cargo check --workspace --all-targets`＋`--features fontraster` EXIT=0；`./war3rs.ps1 build` EXIT=0（release 31.26s）。
+- **登记**：`docs/evidence/e0320.md` 消费注记一、`docs/EVIDENCE.md` E-0320 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：单人主干全页（Options 3 / SinglePlayer 4 / Skirmish 5 / CustomCampaign 6 / Campaign 7 / ViewReplay 13 / LoadSaved 14）均已接入交互与渲染骨架；下一刀可选 Skirmish `TeamSetup`/`PlayerSlot`＋`AdvancedOptionsPane` 槽位交互联动（消费既有 E-0277）或 `Campaign` 战役清单/任务列表深化取证（S5）。
+
+
 
 
 

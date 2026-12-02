@@ -758,6 +758,10 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         fps_text: None,
         options_widgets: None,
         map_list: None,
+        custom_campaign_list: None,
+        view_replay_list: None,
+        load_saved_list: None,
+        campaign_state: None,
     };
 
     // 5b. Options 屏（屏 3）表单控件全链装配（E-0315 C1–C5＋E-0289 事实⑤）：
@@ -790,9 +794,32 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         }
         menu.options_widgets = Some(ow);
 
-        // Skirmish 地图列表运行态（屏 5；E-0316 C5 接线——ctor 登记偏好 id，
-        // 屏 5 入场懒装载由 switch_with_audio 钩子驱动）。
+        // Skirmish 地图列表运行态（屏 5；E-0316/E-0317）＋单人三文件列表屏（E-0320 C2：
+        // CustomCampaign 6 mode=3 / ViewReplay 13 mode=2 / LoadSaved 14 mode=1）＋
+        // Campaign 屏 7 DifficultySelect 状态机（E-0320 C3）。
         menu.map_list = Some(super::maplist::SkirmishMapListState::new(&gamedir));
+        menu.custom_campaign_list = Some(super::maplist::SkirmishMapListState::new_file_list(
+            6,
+            crate::glue::maplist::FilterMode::Campaign,
+            &gamedir,
+            None,
+        ));
+        menu.view_replay_list = Some(super::maplist::SkirmishMapListState::new_file_list(
+            13,
+            crate::glue::maplist::FilterMode::Replay,
+            &gamedir,
+            None,
+        ));
+        menu.load_saved_list = Some(super::maplist::SkirmishMapListState::new_file_list(
+            14,
+            crate::glue::maplist::FilterMode::SignedReplay,
+            &gamedir,
+            Some("Default"),
+        ));
+        menu.campaign_state = Some(crate::glue::maplist::CampaignMenuState::new(
+            &resolve_str,
+            1, // 默认 NORMAL（档案未加载时初值 1 → idx 0，E-0320④）
+        ));
     }
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键

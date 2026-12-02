@@ -22,12 +22,12 @@ use crate::glue::mapinfo::{
     COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
 };
 use crate::glue::maplist::{
-    MapListDoubleClickAction, SkirmishMapBrowser, MAP_INFO_PANE_CONTAINER_FRAME,
-    MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
+    FilterMode, MapListDoubleClickAction, SkirmishMapBrowser, FILE_LIST_CONTAINER_FRAME,
+    MAP_INFO_PANE_CONTAINER_FRAME, MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
 };
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    layout_px_rects, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
+    layout_px_rects_with_widgets, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
 };
 
 /// FS 扫描闭包形（`rel` 为 `\` 分隔相对根；返回 `(name, is_dir)` 列表）。
@@ -50,12 +50,18 @@ pub enum SkirmishMapClickOutcome {
     PlayFile,
 }
 
-/// Skirmish 地图列表运行态（屏 5 独占；`MenuRuntime.map_list` 承载）。
+/// 单人文件/地图列表运行态（屏 5 Skirmish 及屏 6/13/14 共享骨架；E-0316/E-0317/E-0320）。
 pub struct SkirmishMapListState {
     pub browser: SkirmishMapBrowser,
     /// `CMapInfoPane` 运行态（200ms 防抖＋显示快照＋TeamSetup 可见态；E-0317 C4）。
     pub map_info: MapInfoPaneState,
-    /// 懒装载旗（屏 5 首入场装载一次；`FUN_6f2a16f0` autoload 面）。
+    /// 宿主屏枚举（5=Skirmish、6=CustomCampaign、13=ViewReplay、14=LoadSaved）。
+    pub screen_id: u8,
+    /// 宿主列表容器名（屏 5=`MapListContainer`，屏 6/13/14=`FileListFrame`；E-0320③）。
+    pub container_frame: &'static str,
+    /// 双击有效文件触发的屏 case 号（屏 5=`0xb` Play，屏 6/13/14=`0` OK；E-0320③）。
+    pub ok_case: u32,
+    /// 懒装载旗（首入场装载一次）。
     pub loaded: bool,
     /// 可见窗口首行下标（`FUN_6f291b10` 承载位）。
     pub first_visible: usize,
@@ -72,7 +78,7 @@ pub struct SkirmishMapListState {
 }
 
 impl SkirmishMapListState {
-    /// 装配形：ctor 登记 Skirmish 偏好 id（version=1＝TFT → `0x42 + 1 = 0x43`，E-0317①）。
+    /// 装配形（屏 5 Skirmish）：ctor 登记 Skirmish 偏好 id（version=1＝TFT → `0x42 + 1 = 0x43`，E-0317①）。
     pub fn new(gamedir: impl Into<PathBuf>) -> Self {
         let gamedir = gamedir.into();
         let root = gamedir.clone();
@@ -82,6 +88,9 @@ impl SkirmishMapListState {
         Self {
             browser,
             map_info: MapInfoPaneState::default(),
+            screen_id: 5,
+            container_frame: MAP_LIST_CONTAINER_FRAME,
+            ok_case: 0xb,
             loaded: false,
             first_visible: 0,
             focused: true,
@@ -105,6 +114,40 @@ impl SkirmishMapListState {
                 arc.read(b"war3map.w3i").ok()
             }),
         }
+    }
+
+    /// 装配形（单人三文件列表屏：CustomCampaign 6 / ViewReplay 13 / LoadSaved 14；E-0320②③）：
+    /// 走 `FUN_6f29e5b0(mode)` 模式根目录初始化、`pref_id=0x4f` 禁写偏好、宿主容器=`FileListFrame`、
+    /// 双击文件触发 `case 0`（OKButton）。
+    pub fn new_file_list(
+        screen_id: u8,
+        mode: FilterMode,
+        gamedir: impl Into<PathBuf>,
+        profile_name: Option<&str>,
+    ) -> Self {
+        let mut s = Self::new(gamedir);
+        s.screen_id = screen_id;
+        s.container_frame = FILE_LIST_CONTAINER_FRAME;
+        s.ok_case = 0;
+        s.browser.init_mode(mode, profile_name, false);
+        s
+    }
+
+    /// 单人文件列表屏入场懒装载（屏 6/13/14：`load_mode_root`＋`count>1` 自动选下标 1＋MapInfoPane 同步）。
+    pub fn load_from_root(&mut self) -> bool {
+        let ok = self.browser.load_mode_root(&*self.scan, true);
+        self.loaded = true;
+        self.on_selection_changed(0);
+        let _ = self.tick_map_info(MAPINFO_DEBOUNCE_MS + 1);
+        println!(
+            "FILELIST-LOAD screen={} root={} ok={ok} dirs={} files={} selected_row={:?} (E-0320 C2：FUN_6f29e5b0 模式根枚举)",
+            self.screen_id,
+            self.browser.current_dir,
+            self.browser.dir_entries.len(),
+            self.browser.file_entries.len(),
+            self.browser.selected_row
+        );
+        ok
     }
 
     /// 注入扫描源（测试承载；不改偏好 id 与浏览器态）。
@@ -171,7 +214,7 @@ impl SkirmishMapListState {
         self.browser.selected_path()
     }
 
-    /// 查找指定名帧在当前屏树内的像素矩形。
+    /// 查找指定名帧在当前屏树内的像素矩形（启用 E-0315 自适应文本布局，防锚定于无显式尺寸 TEXT 的容器丢解）。
     pub fn find_container_rect(
         arena: &FrameArena,
         tree: &FrameTree,
@@ -180,13 +223,17 @@ impl SkirmishMapListState {
         ui_scale: f32,
         frame_name: &str,
     ) -> Option<[f32; 4]> {
-        let rects = layout_px_rects(arena, tree, root, host, ui_scale);
+        let adaptive = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &adaptive);
         rects.into_iter().find_map(|(fid, r)| {
             (arena.body(fid).fdf_name.as_deref() == Some(frame_name)).then_some(r)
         })
     }
 
-    /// E-0317 C2/C4：构建屏 5 渲染叠加层（`MapListContainer` 可见行＋`MapInfoPaneContainer` 图标）。
+    /// E-0317/E-0320：构建单人文件列表屏渲染叠加层（列表容器可见行＋`MapInfoPaneContainer` 图标）。
     pub fn build_render_overlay(
         &self,
         arena: &FrameArena,
@@ -195,10 +242,13 @@ impl SkirmishMapListState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
-        let mut overlay = WidgetRenderOverlay::default();
-        let rects = layout_px_rects(arena, tree, root, host, ui_scale);
+        let mut overlay = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &overlay);
         let list_rect = rects.iter().find_map(|&(fid, r)| {
-            (arena.body(fid).fdf_name.as_deref() == Some(MAP_LIST_CONTAINER_FRAME)).then_some(r)
+            (arena.body(fid).fdf_name.as_deref() == Some(self.container_frame)).then_some(r)
         });
         let info_rect = rects.iter().find_map(|&(fid, r)| {
             (arena.body(fid).fdf_name.as_deref() == Some(MAP_INFO_PANE_CONTAINER_FRAME))
@@ -285,7 +335,7 @@ impl SkirmishMapListState {
             root,
             host,
             ui_scale,
-            MAP_LIST_CONTAINER_FRAME,
+            self.container_frame,
         ) else {
             return SkirmishMapClickOutcome::NotHandled;
         };

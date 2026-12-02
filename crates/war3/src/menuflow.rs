@@ -1720,4 +1720,96 @@ mod tests {
             Some(r"Maps\FrozenThrone\(4)LostTemple.w3x")
         );
     }
+
+    /// E-0320 M19 端到端流程：单人四子页（CustomCampaign 6 / ViewReplay 13 / LoadSaved 14
+    /// / Campaign 7）共享 FileListFrame 懒装载、点选、双击目录/Backspace、双击文件派发 OK，
+    /// 以及 Campaign 难度下拉状态机校验。
+    #[test]
+    fn single_player_four_subpages_filelists_and_campaign_difficulty() {
+        if !corpus_ready() {
+            println!("SKIP sp_four_subpages: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        // 1. Campaign(7) 难度下拉已按 NORMAL/HARD 装配，支持档案难度切换
+        {
+            let cs = m.campaign_state.as_mut().expect("campaign_state wired");
+            assert_eq!(cs.difficulty.items.len(), 2);
+            assert_eq!(cs.difficulty_index(), 0, "default NORMAL");
+            cs.sync_from_profile(2);
+            assert_eq!(cs.difficulty_index(), 1, "profile diff=2 -> HARD");
+        }
+
+        // 2. 注入三个文件列表屏的合成扫描源，逐屏验证懒装载、FileListFrame 点击与双击 OK(case 0)
+        let specs: [(u8, &str, &str); 3] = [
+            (6, "Campaigns", "BonusCampaign.w3n"),
+            (13, "Replay", "LastReplay.w3g"),
+            (14, "Save/Default", "Mission01.w3z"),
+        ];
+        for (scr, root_prefix, file_name) in specs {
+            let rp = root_prefix.to_string();
+            let fnm = file_name.to_string();
+            if let Some(ml) = m.file_list_for_screen_mut(scr) {
+                ml.set_scan(Box::new(move |rel: &str| {
+                    let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
+                    if norm == rp {
+                        Ok(vec![("Sub".to_string(), true), (fnm.clone(), false)])
+                    } else if norm == format!("{rp}/Sub") {
+                        Ok(vec![(fnm.clone(), false)])
+                    } else {
+                        Ok(Vec::new())
+                    }
+                }));
+            }
+            m.rt.mgr.set_screen(scr, 0).expect("set_screen");
+            m.refresh();
+            {
+                let ml = m.file_list_for_screen(scr).expect("file list wired");
+                assert!(ml.loaded, "screen {scr} lazy loaded on entry");
+                assert_eq!(ml.browser.row_count(), 2);
+                assert_eq!(ml.browser.selected_row, Some(1), "screen {scr} auto-selects idx 1");
+            }
+            let slot = m.slots[scr as usize].as_ref().expect("slot built");
+            let list_rect = maplist::SkirmishMapListState::find_container_rect(
+                &m.rt.mgr.arena,
+                &slot.tree,
+                slot.root,
+                m.host,
+                runtime::UI_SCALE,
+                crate::glue::maplist::FILE_LIST_CONTAINER_FRAME,
+            )
+            .unwrap_or_else(|| panic!("screen {scr} FileListFrame rect"));
+            let row_h = crate::glue::maplist::ROW_HEIGHT_UI * runtime::UI_SCALE;
+            let cx = ((list_rect[0] + list_rect[2]) * 0.5) as i32;
+            let cy0 = (list_rect[1] + row_h * 0.5) as i32;
+            let cy1 = (list_rect[1] + row_h * 1.5) as i32;
+
+            // 双击目录 Sub → 下行 → Backspace 返回
+            m.rt.set_timer_clock(10.0 + f64::from(scr));
+            mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy0);
+            m.rt.set_timer_clock(10.1 + f64::from(scr));
+            mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy0);
+            assert_eq!(
+                m.file_list_for_screen(scr).unwrap().browser.sub_path,
+                "Sub\\"
+            );
+            assert!(m.feed_skirmish_key(0x202), "Backspace dir_up on screen {scr}");
+            assert!(m.file_list_for_screen(scr).unwrap().browser.sub_path.is_empty());
+
+            // 双击文件行 1 → 派发 case 0 (OK)
+            let before = m.rt.log.len();
+            m.rt.set_timer_clock(20.0 + f64::from(scr));
+            mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy1);
+            m.rt.set_timer_clock(20.1 + f64::from(scr));
+            mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy1);
+            assert!(
+                m.rt.log[before..].iter().any(|e| matches!(
+                    e,
+                    crate::glue::evtrt::ActionEvent::Dispatched { screen, case: 0 }
+                        if *screen == scr
+                )),
+                "screen {scr} double-click file must dispatch case 0 (OK)"
+            );
+        }
+    }
 }
