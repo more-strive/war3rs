@@ -46,6 +46,8 @@ pub mod boot;
 pub mod hero_natives;
 /// 任务／排行榜／多面板 75 native 的 JASS 分发桥（E-0311 Q1–Q6 消费）。
 pub mod quest_board_natives;
+/// 技能/施法/订单域已证 native 分发桥（E-0310 S1–S6 消费；U-S3 变体显式拒）。
+pub mod spell_natives;
 /// JASS 软浮点数学面（Sin/Cos 核位级+E-0269 增补段消费）。
 /// 物品域已证 native 分发桥（E-0309 I1–I6＋增补一消费；`PlaceRandomItem`／
 /// `ChooseRandomItem*` 显式拒——未取证体不猜）。

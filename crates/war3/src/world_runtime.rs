@@ -96,6 +96,12 @@ pub mod fog;
 /// 6 枚物品事件码、`Units\ItemData.slk` 与 `CItemClass`、`CAbilityInventory` 六格槽
 /// 与门控、`vt+0x2d4` 绿字加成写入槽、`CItemPool` 权重表与抽取核。
 pub mod item;
+/// 非攻击技能/施法与订单下发域（E-0310 首批契约 S1–S6 消费，2026-12-02 S2-W 写码窗）——
+/// `CAbility` 布局与七槽链表 `FindAbility`、`CAbilityDefData` stride-0x68 与
+/// `AbilityData.slk`、增删/等级（原版 Inc max+1）/永久/玩家禁用、7 级前置门与冷却
+/// （0.01f 重排）、5 阶段施法状态机（效果体＝回调钩 U-S4）、10 枚双码施法事件与
+/// 9 个 `GetSpell*`、348 条静态订单表与 `Issue*Order*` 路由（U-S3 变体显式 Unsupported）。
+pub mod spell;
 
 /// 软浮点 ABI 族（E-0250 增补三消费，2026-11-17）——FUN_6f0527e0 家族七
 /// 原语位级转录（截断式无 IEEE 舍入：mul/add/sub/div/rcp/sqrt/int→f32）+

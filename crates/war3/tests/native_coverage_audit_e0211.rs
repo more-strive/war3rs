@@ -357,3 +357,58 @@ fn quest_leaderboard_multiboard_family_armed_75() {
         "E-0311：任务/排行榜/多面板族 75/75 有臂、零 TableUnsupported"
     );
 }
+
+/// 「技能/能力」族有臂计数锁（E-0310 S1–S6 消费，2026-12-02 S2-W；依据=`docs/evidence/
+/// e0310.md`＋`evidence/summaries/e0310-spell-{static,emu}.txt`）：32 名中 17 有臂
+/// （`script_runtime::spell_natives` 的 S2/S3/S5 名集＋`tick_exec` 保留臂
+/// `UnitAddAbility`/`UnitMakeAbilityPermanent`）；余 15 名 `TableUnsupported` 属
+/// 特效族（`AddSpellEffect*`/`GetAbilityEffect*`/`GetAbilitySound*`，E-0313 E2 面）与
+/// 学技/属性点（`GetLearnedSkill*`/`UnitModifySkillPoints`，E-0308 面）等其他窗——
+/// 本窗不越界落码。锁的是**有臂数**，行为验收=`battle_spell_e0310`。
+#[test]
+fn spell_ability_family_armed_17() {
+    let all = classified();
+    let fam = "技能/能力";
+    let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
+    assert_eq!(rows.len(), 32, "族名数（E-0211）");
+    let armed = rows
+        .iter()
+        .filter(|(_, c, _)| matches!(c, Class::ArmedOk | Class::ArmedReject))
+        .count();
+    let unsupported = rows
+        .iter()
+        .filter(|(_, c, _)| matches!(c, Class::TableUnsupported))
+        .count();
+    assert_eq!(
+        (armed, unsupported),
+        (17, 15),
+        "E-0310：技能/能力族 17/32 有臂（其余归特效族/英雄学技窗）"
+    );
+}
+
+/// 「命令/订单」族有臂计数锁（E-0310 S6 消费）：38 名中 32 有臂——`OrderId`/
+/// `OrderId2String`/`IssueImmediate·Point·TargetOrder*`/`GetIssuedOrderId`/
+/// `GetUnitCurrentOrder` 走 S6 实现，`IssueBuild·Neutral·Instant*`/`Group*Order`
+/// 走 U-S3 具名显式拒（计入有臂：桥上有具名分支，不表行为闭合）；余 6 名
+/// `GetOrder*` 取值器（`GetOrderPointLoc/X/Y`/`GetOrderTarget`/`GetOrderTargetUnit`/
+/// `GetOrderedUnit`）本窗未证，保持 `TableUnsupported`。
+#[test]
+fn order_family_armed_32() {
+    let all = classified();
+    let fam = "命令/订单";
+    let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
+    assert_eq!(rows.len(), 38, "族名数（E-0211）");
+    let armed = rows
+        .iter()
+        .filter(|(_, c, _)| matches!(c, Class::ArmedOk | Class::ArmedReject))
+        .count();
+    let unsupported = rows
+        .iter()
+        .filter(|(_, c, _)| matches!(c, Class::TableUnsupported))
+        .count();
+    assert_eq!(
+        (armed, unsupported),
+        (32, 6),
+        "E-0310 S6：订单族 32/38 有臂（含 U-S3 具名拒）"
+    );
+}

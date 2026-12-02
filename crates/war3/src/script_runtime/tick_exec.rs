@@ -1126,7 +1126,7 @@ pub struct TickExecCore {
     /// fire 窗口当前事件键（E-0269 §8：GetTrainedUnit/GetSoldUnit 字节
     /// 直读=`CALL 0x6f1e5d90 取当前键→+0x80200→减段键→JZ 匹配臂→返源`
     /// ——与源槽同窗同置同清）。
-    ctx_event_key: Option<u32>,
+    pub(crate) ctx_event_key: Option<u32>,
     /// ctx 槽 3（trigger player：GetTriggerPlayer 0x6f1e5df0 字节直读
     /// 17B=`session; PUSH 3; CALL 6f26b670`——与槽 10/11 同族；fire 窗
     /// 置位语义=player 事件桶〔E-0263 压槽3=源——桶型定源产品面待证〕，
@@ -1338,6 +1338,26 @@ pub struct TickExecCore {
     // ===== E-0311 任务/排行榜/多面板域（Q1–Q6） =====
     /// 域聚合根（三容器＋HUD 仲裁状态机）——桥 `quest_board_natives` 唯一读写面。
     pub(crate) quest_board: crate::world_runtime::quest_board::QuestBoardState,
+    // ===== E-0310 技能/施法/订单域消费状态（S1–S6；2026-12-02 S2-W） =====
+    /// `AbilityData.slk` 构建出的 def 表（键=实例 alias fourCC）。
+    pub(crate) spell_defs: std::collections::BTreeMap<u32, crate::world_runtime::spell::data::AbilityDefData>,
+    /// 每单位 `CAbility` 容器（键=单位句柄；与 `UnitRecord.abilities` 记录面经
+    /// `spell_ensure_ability` 惰性同步）。
+    pub(crate) spell_abilities: std::collections::BTreeMap<i32, crate::world_runtime::spell::ability::UnitAbilities>,
+    /// 玩家技能可用表（未登记默认=1）。
+    pub(crate) player_ability_avail: crate::world_runtime::spell::ability::PlayerAbilityAvailability,
+    /// 348 条静态订单表（真字节 `0x6f46a570`）。
+    pub(crate) spell_orders: crate::world_runtime::spell::orders::OrderTable,
+    /// 每单位订单队列（`Unit_SubmitOrder@0x6f662bf0`）。
+    pub(crate) spell_order_queues: std::collections::BTreeMap<i32, crate::world_runtime::spell::orders::OrderQueue>,
+    /// 当前订单事件码（`GetIssuedOrderId` fire 窗口）。
+    pub(crate) ctx_order_event: Option<i32>,
+    /// 当前施法事件现场（`GetSpell*` fire 窗口）。
+    pub(crate) spell_event_ctx: Option<crate::world_runtime::spell::events::SpellEventContext>,
+    /// 施法事件发射序（模型层记录）。
+    pub(crate) spell_event_log: Vec<crate::script_runtime::spell_natives::SpellEventRecord>,
+    /// `UnitResetCooldown` 的显式剩余冷却时间输入（缺省 0→跳过重排）。
+    pub(crate) spell_reset_remaining: f32,
 }
 
 impl TickExecCore {
@@ -1424,6 +1444,15 @@ impl TickExecCore {
             reserved_local_hero_buttons: 0,
             hero_event_log: Vec::new(),
             quest_board: crate::world_runtime::quest_board::QuestBoardState::new(),
+            spell_defs: std::collections::BTreeMap::new(),
+            spell_abilities: std::collections::BTreeMap::new(),
+            player_ability_avail: crate::world_runtime::spell::ability::PlayerAbilityAvailability::default(),
+            spell_orders: crate::world_runtime::spell::orders::OrderTable::default(),
+            spell_order_queues: std::collections::BTreeMap::new(),
+            ctx_order_event: None,
+            spell_event_ctx: None,
+            spell_event_log: Vec::new(),
+            spell_reset_remaining: 0.0,
         }
     }
 
@@ -1662,7 +1691,7 @@ impl TickExecCore {
     /// Location 产生侧单一源（E-0253 §5：AGILE 借出→{+0x24,+0x28} 写→
     /// `FUN_6f2651d0(obj,1)` 注册——Location/GetUnitLoc/GetStartLocationLoc
     /// 三产生站同构）。
-    fn create_location(&mut self, x: f32, y: f32) -> i32 {
+    pub(crate) fn create_location(&mut self, x: f32, y: f32) -> i32 {
         let h = self.next_location_handle;
         self.next_location_handle = self.next_location_handle.wrapping_add(1);
         self.locations.insert(
@@ -2063,6 +2092,10 @@ impl NativeBridge for TickExecCore {
         }
         // 任务/排行榜/多面板域 75 native（E-0311 Q1–Q6）。
         if let Some(res) = crate::script_runtime::quest_board_natives::try_call_quest_board(self, name, args) {
+            return res;
+        }
+        // 技能/施法/订单域已证 native（E-0310 S1–S6；2026-12-02 S2-W）。
+        if let Some(res) = crate::script_runtime::spell_natives::try_call_spell(self, name, args) {
             return res;
         }
         match name {
@@ -3948,16 +3981,22 @@ impl NativeBridge for TickExecCore {
             // FUN_6f1fa510（Hunit;I→bool）：解析→null→false；**已有该记录→
             // 立即返 false（不重复施加门）**；miss→添加链→返 记录创建!=0。
             "UnitAddAbility" => {
-                let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) else {
+                let unit_handle = handle_arg(args, 0);
+                let ability = handle_arg(args, 1);
+                let Some(rec) = self.units.get_mut(&unit_handle) else {
                     return Ok(Slot {
                         kind: slot_kind::BOOLEAN,
                         value: 0,
                     });
                 };
-                let ability = handle_arg(args, 1);
                 let added = !rec.abilities.contains_key(&ability);
                 if added {
                     rec.abilities.insert(ability, 0);
+                }
+                drop(rec);
+                // E-0310 S2：同步 spell 域 CAbility 容器（单一源）。
+                if added {
+                    self.spell_ensure_ability(unit_handle, ability);
                 }
                 Ok(Slot {
                     kind: slot_kind::BOOLEAN,
@@ -3967,27 +4006,27 @@ impl NativeBridge for TickExecCore {
             // FUN_6f1fafa0（Hunit;BI→bool）：解析（null→0 静默）；miss→0；
             // 命中→`[rec+0x38] += permanent?1:-1`（permanent 引用计数）返 1。
             "UnitMakeAbilityPermanent" => {
-                let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) else {
-                    return Ok(Slot {
-                        kind: slot_kind::BOOLEAN,
-                        value: 0,
-                    });
-                };
+                let unit = handle_arg(args, 0);
                 let ability = handle_arg(args, 2);
                 let permanent = args.get(1).map(|s| s.value != 0).unwrap_or(false);
-                match rec.abilities.get_mut(&ability) {
-                    Some(count) => {
-                        *count += if permanent { 1 } else { -1 };
-                        Ok(Slot {
-                            kind: slot_kind::BOOLEAN,
-                            value: 1,
-                        })
-                    }
-                    None => Ok(Slot {
-                        kind: slot_kind::BOOLEAN,
-                        value: 0,
-                    }),
+                let ok = match self.units.get_mut(&unit) {
+                    Some(rec) => match rec.abilities.get_mut(&ability) {
+                        Some(count) => {
+                            *count += if permanent { 1 } else { -1 };
+                            true
+                        }
+                        None => false,
+                    },
+                    None => false,
+                };
+                if ok {
+                    // E-0310 S2：spell 域 `perm_38` 引用计数单源同步。
+                    self.spell_make_permanent(unit, ability, permanent);
                 }
+                return Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: i32::from(ok),
+                });
             }
             // ——相机写方/Preloader 沿留记录面（事实面E）——
             // FUN_6f1f4200（RR）：FUN_6f34f3a0≠0 ∧ FUN_6f34da20()≠0 双门→
