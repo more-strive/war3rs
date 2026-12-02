@@ -1,0 +1,602 @@
+# E-0319 静态取证摘要（游戏缓存/同步存储/哈希表 + 存档句柄序列化 122 native）
+
+## 0 身份与生效 common.j
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  War3.exe sha256 = 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  ID-CHECK game=True war3=True
+  Scripts\common.j src=War3Patch.mpq size=166690 sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+  common.j native 声明总数=1162
+
+## 1 122 名三方对齐与分类（native_table.rs / common.j / Game.dll）
+  family CACHE=45  HANDLE=77  TOTAL=122
+  122 名在 common.j 缺失声明: 0 []
+  [CACHE] 45 名:
+    FlushChildHashtable          0x6f1e08f0 (Hhashtable;I)V                          cj=Y
+    FlushGameCache               0x6f1e0920 (Hgamecache;)V                           cj=Y
+    FlushParentHashtable         0x6f1e0960 (Hhashtable;)V                           cj=Y
+    FlushStoredBoolean           0x6f1e09a0 (Hgamecache;SS)V                         cj=Y
+    FlushStoredInteger           0x6f1e09f0 (Hgamecache;SS)V                         cj=Y
+    FlushStoredMission           0x6f1e0a40 (Hgamecache;S)V                          cj=Y
+    FlushStoredReal              0x6f1e0a80 (Hgamecache;SS)V                         cj=Y
+    FlushStoredString            0x6f1e0ad0 (Hgamecache;SS)V                         cj=Y
+    FlushStoredUnit              0x6f1e0b20 (Hgamecache;SS)V                         cj=Y
+    GetStoredBoolean             0x6f1e56c0 (Hgamecache;SS)B                         cj=Y
+    GetStoredInteger             0x6f1e5710 (Hgamecache;SS)I                         cj=Y
+    GetStoredReal                0x6f1e5760 (Hgamecache;SS)R                         cj=Y
+    GetStoredString              0x6f1e57c0 (Hgamecache;SS)S                         cj=Y
+    HaveStoredBoolean            0x6f1e70a0 (Hgamecache;SS)B                         cj=Y
+    HaveStoredInteger            0x6f1e70f0 (Hgamecache;SS)B                         cj=Y
+    HaveStoredReal               0x6f1e7140 (Hgamecache;SS)B                         cj=Y
+    HaveStoredString             0x6f1e7190 (Hgamecache;SS)B                         cj=Y
+    HaveStoredUnit               0x6f1e71e0 (Hgamecache;SS)B                         cj=Y
+    InitGameCache                0x6f1e73c0 (S)Hgamecache;                           cj=Y
+    InitHashtable                0x6f1e74d0 ()Hhashtable;                            cj=Y
+    LoadBoolean                  0x6f1f04d0 (Hhashtable;II)B;                        cj=Y
+    LoadInteger                  0x6f1f0710 (Hhashtable;II)I;                        cj=Y
+    LoadReal                     0x6f1f0890 (Hhashtable;II)R;                        cj=Y
+    LoadStr                      0x6f1f0a50 (Hhashtable;II)S;                        cj=Y
+    ReloadGameCachesFromDisk     0x6f1f2c40 ()B                                      cj=Y
+    RemoveSavedBoolean           0x6f1f2e90 (Hhashtable;II)V                         cj=Y
+    RemoveSavedHandle            0x6f1f2ec0 (Hhashtable;II)V                         cj=Y
+    RemoveSavedInteger           0x6f1f2ef0 (Hhashtable;II)V                         cj=Y
+    RemoveSavedReal              0x6f1f2f20 (Hhashtable;II)V                         cj=Y
+    RemoveSavedString            0x6f1f2f50 (Hhashtable;II)V                         cj=Y
+    SaveBoolean                  0x6f1f3570 (Hhashtable;IIB)V                        cj=Y
+    SaveGameCache                0x6f1f3790 (Hgamecache;)B                           cj=Y
+    SaveInteger                  0x6f1f3890 (Hhashtable;III)V                        cj=Y
+    SaveReal                     0x6f1f3a10 (Hhashtable;IIR)V                        cj=Y
+    SaveStr                      0x6f1f3af0 (Hhashtable;IIS)B                        cj=Y
+    StoreBoolean                 0x6f1f8220 (Hgamecache;SSB)V                        cj=Y
+    StoreInteger                 0x6f1f8280 (Hgamecache;SSI)V                        cj=Y
+    StoreReal                    0x6f1f82d0 (Hgamecache;SSR)V                        cj=Y
+    StoreString                  0x6f1f8320 (Hgamecache;SSS)B                        cj=Y
+    StoreUnit                    0x6f1f8380 (Hgamecache;SSHunit;)B                   cj=Y
+    SyncStoredBoolean            0x6f1f88e0 (Hgamecache;SS)V                         cj=Y
+    SyncStoredInteger            0x6f1f8940 (Hgamecache;SS)V                         cj=Y
+    SyncStoredReal               0x6f1f89a0 (Hgamecache;SS)V                         cj=Y
+    SyncStoredString             0x6f1f8a00 (Hgamecache;SS)V                         cj=Y
+    SyncStoredUnit               0x6f1f8a60 (Hgamecache;SS)V                         cj=Y
+  [HANDLE] 77 名:
+    LoadAbilityHandle                0x6f1f04b0 (Hhashtable;II)Hability;                   cj=Y
+    LoadBooleanExprHandle            0x6f1f0510 (Hhashtable;II)Hboolexpr;                  cj=Y
+    LoadButtonHandle                 0x6f1f0530 (Hhashtable;II)Hbutton;                    cj=Y
+    LoadDefeatConditionHandle        0x6f1f0550 (Hhashtable;II)Hdefeatcondition;           cj=Y
+    LoadDestructableHandle           0x6f1f0570 (Hhashtable;II)Hdestructable;              cj=Y
+    LoadDialogHandle                 0x6f1f0590 (Hhashtable;II)Hdialog;                    cj=Y
+    LoadEffectHandle                 0x6f1f05b0 (Hhashtable;II)Heffect;                    cj=Y
+    LoadFogModifierHandle            0x6f1f05d0 (Hhashtable;II)Hfogmodifier;               cj=Y
+    LoadFogStateHandle               0x6f1f05f0 (Hhashtable;II)Hfogstate;                  cj=Y
+    LoadForceHandle                  0x6f1f0610 (Hhashtable;II)Hforce;                     cj=Y
+    LoadGroupHandle                  0x6f1f06b0 (Hhashtable;II)Hgroup;                     cj=Y
+    LoadHashtableHandle              0x6f1f06d0 (Hhashtable;II)Hhashtable;                 cj=Y
+    LoadImageHandle                  0x6f1f06f0 (Hhashtable;II)Himage;                     cj=Y
+    LoadItemHandle                   0x6f1f0750 (Hhashtable;II)Hitem;                      cj=Y
+    LoadItemPoolHandle               0x6f1f0770 (Hhashtable;II)Hitempool;                  cj=Y
+    LoadLeaderboardHandle            0x6f1f0790 (Hhashtable;II)Hleaderboard;               cj=Y
+    LoadLightningHandle              0x6f1f07b0 (Hhashtable;II)Hlightning;                 cj=Y
+    LoadLocationHandle               0x6f1f07d0 (Hhashtable;II)Hlocation;                  cj=Y
+    LoadMultiboardHandle             0x6f1f07f0 (Hhashtable;II)Hmultiboard;                cj=Y
+    LoadMultiboardItemHandle         0x6f1f0810 (Hhashtable;II)Hmultiboarditem;            cj=Y
+    LoadPlayerHandle                 0x6f1f0830 (Hhashtable;II)Hplayer;                    cj=Y
+    LoadQuestHandle                  0x6f1f0850 (Hhashtable;II)Hquest;                     cj=Y
+    LoadQuestItemHandle              0x6f1f0870 (Hhashtable;II)Hquestitem;                 cj=Y
+    LoadRectHandle                   0x6f1f08d0 (Hhashtable;II)Hrect;                      cj=Y
+    LoadRegionHandle                 0x6f1f08f0 (Hhashtable;II)Hregion;                    cj=Y
+    LoadSoundHandle                  0x6f1f0a30 (Hhashtable;II)Hsound;                     cj=Y
+    LoadTextTagHandle                0x6f1f0a90 (Hhashtable;II)Htexttag;                   cj=Y
+    LoadTimerDialogHandle            0x6f1f0ab0 (Hhashtable;II)Htimerdialog;               cj=Y
+    LoadTimerHandle                  0x6f1f0ad0 (Hhashtable;II)Htimer;                     cj=Y
+    LoadTrackableHandle              0x6f1f0af0 (Hhashtable;II)Htrackable;                 cj=Y
+    LoadTriggerActionHandle          0x6f1f0b10 (Hhashtable;II)Htriggeraction;             cj=Y
+    LoadTriggerConditionHandle       0x6f1f0b30 (Hhashtable;II)Htriggercondition;          cj=Y
+    LoadTriggerEventHandle           0x6f1f0b50 (Hhashtable;II)Hevent;                     cj=Y
+    LoadTriggerHandle                0x6f1f0b70 (Hhashtable;II)Htrigger;                   cj=Y
+    LoadUbersplatHandle              0x6f1f0b90 (Hhashtable;II)Hubersplat;                 cj=Y
+    LoadUnitHandle                   0x6f1f0bb0 (Hhashtable;II)Hunit;                      cj=Y
+    LoadUnitPoolHandle               0x6f1f0bd0 (Hhashtable;II)Hunitpool;                  cj=Y
+    LoadWidgetHandle                 0x6f1f0bf0 (Hhashtable;II)Hwidget;                    cj=Y
+    SaveAbilityHandle                0x6f1f3530 (Hhashtable;IIHability;)B                  cj=Y
+    SaveAgentHandle                  0x6f1f3550 (Hhashtable;IIHagent;)B                    cj=Y
+    SaveBooleanExprHandle            0x6f1f35b0 (Hhashtable;IIHboolexpr;)B                 cj=Y
+    SaveButtonHandle                 0x6f1f35d0 (Hhashtable;IIHbutton;)B                   cj=Y
+    SaveDefeatConditionHandle        0x6f1f35f0 (Hhashtable;IIHdefeatcondition;)B          cj=Y
+    SaveDestructableHandle           0x6f1f3610 (Hhashtable;IIHdestructable;)B             cj=Y
+    SaveDialogHandle                 0x6f1f3630 (Hhashtable;IIHdialog;)B                   cj=Y
+    SaveEffectHandle                 0x6f1f3650 (Hhashtable;IIHeffect;)B                   cj=Y
+    SaveFogModifierHandle            0x6f1f3670 (Hhashtable;IIHfogmodifier;)B              cj=Y
+    SaveFogStateHandle               0x6f1f3690 (Hhashtable;IIHfogstate;)B                 cj=Y
+    SaveForceHandle                  0x6f1f36b0 (Hhashtable;IIHforce;)B                    cj=Y
+    SaveGroupHandle                  0x6f1f3830 (Hhashtable;IIHgroup;)B                    cj=Y
+    SaveHashtableHandle              0x6f1f3850 (Hhashtable;IIHhashtable;)B                cj=Y
+    SaveImageHandle                  0x6f1f3870 (Hhashtable;IIHimage;)B                    cj=Y
+    SaveItemHandle                   0x6f1f38d0 (Hhashtable;IIHitem;)B                     cj=Y
+    SaveItemPoolHandle               0x6f1f38f0 (Hhashtable;IIHitempool;)B                 cj=Y
+    SaveLeaderboardHandle            0x6f1f3910 (Hhashtable;IIHleaderboard;)B              cj=Y
+    SaveLightningHandle              0x6f1f3930 (Hhashtable;IIHlightning;)B                cj=Y
+    SaveLocationHandle               0x6f1f3950 (Hhashtable;IIHlocation;)B                 cj=Y
+    SaveMultiboardHandle             0x6f1f3970 (Hhashtable;IIHmultiboard;)B               cj=Y
+    SaveMultiboardItemHandle         0x6f1f3990 (Hhashtable;IIHmultiboarditem;)B           cj=Y
+    SavePlayerHandle                 0x6f1f39b0 (Hhashtable;IIHplayer;)B                   cj=Y
+    SaveQuestHandle                  0x6f1f39d0 (Hhashtable;IIHquest;)B                    cj=Y
+    SaveQuestItemHandle              0x6f1f39f0 (Hhashtable;IIHquestitem;)B                cj=Y
+    SaveRectHandle                   0x6f1f3a50 (Hhashtable;IIHrect;)B                     cj=Y
+    SaveRegionHandle                 0x6f1f3a70 (Hhashtable;IIHregion;)B                   cj=Y
+    SaveSoundHandle                  0x6f1f3ad0 (Hhashtable;IIHsound;)B                    cj=Y
+    SaveTextTagHandle                0x6f1f3b30 (Hhashtable;IIHtexttag;)B                  cj=Y
+    SaveTimerDialogHandle            0x6f1f3b50 (Hhashtable;IIHtimerdialog;)B              cj=Y
+    SaveTimerHandle                  0x6f1f3b70 (Hhashtable;IIHtimer;)B                    cj=Y
+    SaveTrackableHandle              0x6f1f3b90 (Hhashtable;IIHtrackable;)B                cj=Y
+    SaveTriggerActionHandle          0x6f1f3bb0 (Hhashtable;IIHtriggeraction;)B            cj=Y
+    SaveTriggerConditionHandle       0x6f1f3bd0 (Hhashtable;IIHtriggercondition;)B         cj=Y
+    SaveTriggerEventHandle           0x6f1f3bf0 (Hhashtable;IIHevent;)B                    cj=Y
+    SaveTriggerHandle                0x6f1f3c10 (Hhashtable;IIHtrigger;)B                  cj=Y
+    SaveUbersplatHandle              0x6f1f3c30 (Hhashtable;IIHubersplat;)B                cj=Y
+    SaveUnitHandle                   0x6f1f3c50 (Hhashtable;IIHunit;)B                     cj=Y
+    SaveUnitPoolHandle               0x6f1f3c70 (Hhashtable;IIHunitpool;)B                 cj=Y
+    SaveWidgetHandle                 0x6f1f3c90 (Hhashtable;IIHwidget;)B                   cj=Y
+
+## 2 逐名入口静态指纹（指令数/字节数/call 目标）
+  [CACHE ] FlushChildHashtable              0x6f1e08f0  17ins/ 45B calls=0x6f1cf9d0,0x6f1c31a0,0x6f211a60
+  [CACHE ] FlushGameCache                   0x6f1e0920  26ins/ 61B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f211a80
+  [CACHE ] FlushParentHashtable             0x6f1e0960  21ins/ 51B calls=0x6f1cf9d0,0x6f1c31a0,0x6f211a90
+  [CACHE ] FlushStoredBoolean               0x6f1e09a0  28ins/ 72B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f211b50
+  [CACHE ] FlushStoredInteger               0x6f1e09f0  28ins/ 72B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f211d70
+  [CACHE ] FlushStoredMission               0x6f1e0a40  25ins/ 63B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f211ea0
+  [CACHE ] FlushStoredReal                  0x6f1e0a80  28ins/ 72B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f211ed0
+  [CACHE ] FlushStoredString                0x6f1e0ad0  28ins/ 72B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f212000
+  [CACHE ] FlushStoredUnit                  0x6f1e0b20  28ins/ 72B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f212120
+  [CACHE ] GetStoredBoolean                 0x6f1e56c0  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] GetStoredInteger                 0x6f1e5710  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] GetStoredReal                    0x6f1e5760  13ins/ 24B calls=0x6f1cf890
+  [CACHE ] GetStoredString                  0x6f1e57c0  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] HaveStoredBoolean                0x6f1e70a0  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] HaveStoredInteger                0x6f1e70f0  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] HaveStoredReal                   0x6f1e7140  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] HaveStoredString                 0x6f1e7190  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] HaveStoredUnit                   0x6f1e71e0  11ins/ 21B calls=0x6f1cf890
+  [CACHE ] InitGameCache                    0x6f1e73c0  49ins/143B calls=0x6f0516f0,0x6f1c3170,0x6f12070c,0x6f219980
+  [CACHE ] InitHashtable                    0x6f1e74d0  31ins/ 82B calls=0x6f1c31a0,0x6f2151e0
+  [HANDLE] LoadAbilityHandle                0x6f1f04b0   8ins/ 19B calls=0x6f1d1910
+  [CACHE ] LoadBoolean                      0x6f1f04d0  11ins/ 21B calls=0x6f1cf9d0
+  [HANDLE] LoadBooleanExprHandle            0x6f1f0510   8ins/ 19B calls=0x6f1d1960
+  [HANDLE] LoadButtonHandle                 0x6f1f0530   8ins/ 19B calls=0x6f1d1a50
+  [HANDLE] LoadDefeatConditionHandle        0x6f1f0550   8ins/ 19B calls=0x6f1d19b0
+  [HANDLE] LoadDestructableHandle           0x6f1f0570   8ins/ 19B calls=0x6f1d1a00
+  [HANDLE] LoadDialogHandle                 0x6f1f0590   8ins/ 19B calls=0x6f1d1fa0
+  [HANDLE] LoadEffectHandle                 0x6f1f05b0   8ins/ 19B calls=0x6f1d1aa0
+  [HANDLE] LoadFogModifierHandle            0x6f1f05d0   8ins/ 19B calls=0x6f1d1b40
+  [HANDLE] LoadFogStateHandle               0x6f1f05f0   9ins/ 24B calls=0x6f1f09c0
+  [HANDLE] LoadForceHandle                  0x6f1f0610   8ins/ 19B calls=0x6f1d1b90
+  [HANDLE] LoadGroupHandle                  0x6f1f06b0   8ins/ 19B calls=0x6f1d1c30
+  [HANDLE] LoadHashtableHandle              0x6f1f06d0   8ins/ 19B calls=0x6f1d1be0
+  [HANDLE] LoadImageHandle                  0x6f1f06f0   9ins/ 24B calls=0x6f1f09c0
+  [CACHE ] LoadInteger                      0x6f1f0710  11ins/ 21B calls=0x6f1cf9d0
+  [HANDLE] LoadItemHandle                   0x6f1f0750   8ins/ 19B calls=0x6f1d1c80
+  [HANDLE] LoadItemPoolHandle               0x6f1f0770   8ins/ 19B calls=0x6f1d1cd0
+  [HANDLE] LoadLeaderboardHandle            0x6f1f0790   8ins/ 19B calls=0x6f1d1d20
+  [HANDLE] LoadLightningHandle              0x6f1f07b0   9ins/ 24B calls=0x6f1f09c0
+  [HANDLE] LoadLocationHandle               0x6f1f07d0   8ins/ 19B calls=0x6f1d1d70
+  [HANDLE] LoadMultiboardHandle             0x6f1f07f0   8ins/ 19B calls=0x6f1d1e10
+  [HANDLE] LoadMultiboardItemHandle         0x6f1f0810   8ins/ 19B calls=0x6f1d1dc0
+  [HANDLE] LoadPlayerHandle                 0x6f1f0830   8ins/ 19B calls=0x6f1d1e60
+  [HANDLE] LoadQuestHandle                  0x6f1f0850   8ins/ 19B calls=0x6f1d1eb0
+  [HANDLE] LoadQuestItemHandle              0x6f1f0870   8ins/ 19B calls=0x6f1d1f00
+  [CACHE ] LoadReal                         0x6f1f0890  13ins/ 24B calls=0x6f1cf9d0
+  [HANDLE] LoadRectHandle                   0x6f1f08d0   8ins/ 19B calls=0x6f1d1f50
+  [HANDLE] LoadRegionHandle                 0x6f1f08f0   8ins/ 19B calls=0x6f1d21d0
+  [HANDLE] LoadSoundHandle                  0x6f1f0a30   8ins/ 19B calls=0x6f1d1ff0
+  [CACHE ] LoadStr                          0x6f1f0a50  11ins/ 21B calls=0x6f1cf9d0
+  [HANDLE] LoadTextTagHandle                0x6f1f0a90   9ins/ 24B calls=0x6f1f09c0
+  [HANDLE] LoadTimerDialogHandle            0x6f1f0ab0   8ins/ 19B calls=0x6f1d2040
+  [HANDLE] LoadTimerHandle                  0x6f1f0ad0   8ins/ 19B calls=0x6f1d2090
+  [HANDLE] LoadTrackableHandle              0x6f1f0af0   8ins/ 19B calls=0x6f1d20e0
+  [HANDLE] LoadTriggerActionHandle          0x6f1f0b10   8ins/ 19B calls=0x6f1d2130
+  [HANDLE] LoadTriggerConditionHandle       0x6f1f0b30   8ins/ 19B calls=0x6f1d2180
+  [HANDLE] LoadTriggerEventHandle           0x6f1f0b50   8ins/ 19B calls=0x6f1d1af0
+  [HANDLE] LoadTriggerHandle                0x6f1f0b70   8ins/ 19B calls=0x6f1d2220
+  [HANDLE] LoadUbersplatHandle              0x6f1f0b90   9ins/ 24B calls=0x6f1f09c0
+  [HANDLE] LoadUnitHandle                   0x6f1f0bb0   8ins/ 19B calls=0x6f1d2270
+  [HANDLE] LoadUnitPoolHandle               0x6f1f0bd0   8ins/ 19B calls=0x6f1d22c0
+  [HANDLE] LoadWidgetHandle                 0x6f1f0bf0   8ins/ 19B calls=0x6f1d2310
+  [CACHE ] ReloadGameCachesFromDisk         0x6f1f2c40   7ins/ 18B calls=0x6f1da950
+  [CACHE ] RemoveSavedBoolean               0x6f1f2e90  18ins/ 48B calls=0x6f1cf9d0,0x6f1c31a0,0x6f211b80
+  [CACHE ] RemoveSavedHandle                0x6f1f2ec0  18ins/ 48B calls=0x6f1cf9d0,0x6f1c31a0,0x6f211ca0
+  [CACHE ] RemoveSavedInteger               0x6f1f2ef0  18ins/ 48B calls=0x6f1cf9d0,0x6f1c31a0,0x6f211da0
+  [CACHE ] RemoveSavedReal                  0x6f1f2f20  18ins/ 48B calls=0x6f1cf9d0,0x6f1c31a0,0x6f211f00
+  [CACHE ] RemoveSavedString                0x6f1f2f50  18ins/ 48B calls=0x6f1cf9d0,0x6f1c31a0,0x6f212030
+  [HANDLE] SaveAbilityHandle                0x6f1f3530   9ins/ 22B calls=0x6f1d2360
+  [HANDLE] SaveAgentHandle                  0x6f1f3550   9ins/ 22B calls=0x6f1d23b0
+  [CACHE ] SaveBoolean                      0x6f1f3570  22ins/ 57B calls=0x6f1cf9d0,0x6f1c31a0,0x6f22c190
+  [HANDLE] SaveBooleanExprHandle            0x6f1f35b0   9ins/ 22B calls=0x6f1d2400
+  [HANDLE] SaveButtonHandle                 0x6f1f35d0   9ins/ 22B calls=0x6f1d24f0
+  [HANDLE] SaveDefeatConditionHandle        0x6f1f35f0   9ins/ 22B calls=0x6f1d2450
+  [HANDLE] SaveDestructableHandle           0x6f1f3610   9ins/ 22B calls=0x6f1d24a0
+  [HANDLE] SaveDialogHandle                 0x6f1f3630   9ins/ 22B calls=0x6f1d2a40
+  [HANDLE] SaveEffectHandle                 0x6f1f3650   9ins/ 22B calls=0x6f1d2540
+  [HANDLE] SaveFogModifierHandle            0x6f1f3670   9ins/ 22B calls=0x6f1d25e0
+  [HANDLE] SaveFogStateHandle               0x6f1f3690  10ins/ 27B calls=0x6f1f3a90
+  [HANDLE] SaveForceHandle                  0x6f1f36b0   9ins/ 22B calls=0x6f1d2630
+  [CACHE ] SaveGameCache                    0x6f1f3790   8ins/ 17B calls=0x6f1cf890
+  [HANDLE] SaveGroupHandle                  0x6f1f3830   9ins/ 22B calls=0x6f1d26d0
+  [HANDLE] SaveHashtableHandle              0x6f1f3850   9ins/ 22B calls=0x6f1d2680
+  [HANDLE] SaveImageHandle                  0x6f1f3870  10ins/ 27B calls=0x6f1f3a90
+  [CACHE ] SaveInteger                      0x6f1f3890  19ins/ 51B calls=0x6f1cf9d0,0x6f1c31a0,0x6f22c6b0
+  [HANDLE] SaveItemHandle                   0x6f1f38d0   9ins/ 22B calls=0x6f1d2720
+  [HANDLE] SaveItemPoolHandle               0x6f1f38f0   9ins/ 22B calls=0x6f1d2770
+  [HANDLE] SaveLeaderboardHandle            0x6f1f3910   9ins/ 22B calls=0x6f1d27c0
+  [HANDLE] SaveLightningHandle              0x6f1f3930  10ins/ 27B calls=0x6f1f3a90
+  [HANDLE] SaveLocationHandle               0x6f1f3950   9ins/ 22B calls=0x6f1d2810
+  [HANDLE] SaveMultiboardHandle             0x6f1f3970   9ins/ 22B calls=0x6f1d28b0
+  [HANDLE] SaveMultiboardItemHandle         0x6f1f3990   9ins/ 22B calls=0x6f1d2860
+  [HANDLE] SavePlayerHandle                 0x6f1f39b0   9ins/ 22B calls=0x6f1d2900
+  [HANDLE] SaveQuestHandle                  0x6f1f39d0   9ins/ 22B calls=0x6f1d2950
+  [HANDLE] SaveQuestItemHandle              0x6f1f39f0   9ins/ 22B calls=0x6f1d29a0
+  [CACHE ] SaveReal                         0x6f1f3a10  19ins/ 51B calls=0x6f1cf9d0,0x6f1c31a0,0x6f22c9a0
+  [HANDLE] SaveRectHandle                   0x6f1f3a50   9ins/ 22B calls=0x6f1d29f0
+  [HANDLE] SaveRegionHandle                 0x6f1f3a70   9ins/ 22B calls=0x6f1d2c70
+  [HANDLE] SaveSoundHandle                  0x6f1f3ad0   9ins/ 22B calls=0x6f1d2a90
+  [CACHE ] SaveStr                          0x6f1f3af0  24ins/ 61B calls=0x6f1cf9d0,0x6f0516f0,0x6f1c31a0,0x6f22cc90
+  [HANDLE] SaveTextTagHandle                0x6f1f3b30  10ins/ 27B calls=0x6f1f3a90
+  [HANDLE] SaveTimerDialogHandle            0x6f1f3b50   9ins/ 22B calls=0x6f1d2ae0
+  [HANDLE] SaveTimerHandle                  0x6f1f3b70   9ins/ 22B calls=0x6f1d2b30
+  [HANDLE] SaveTrackableHandle              0x6f1f3b90   9ins/ 22B calls=0x6f1d2b80
+  [HANDLE] SaveTriggerActionHandle          0x6f1f3bb0   9ins/ 22B calls=0x6f1d2bd0
+  [HANDLE] SaveTriggerConditionHandle       0x6f1f3bd0   9ins/ 22B calls=0x6f1d2c20
+  [HANDLE] SaveTriggerEventHandle           0x6f1f3bf0   9ins/ 22B calls=0x6f1d2590
+  [HANDLE] SaveTriggerHandle                0x6f1f3c10   9ins/ 22B calls=0x6f1d2cc0
+  [HANDLE] SaveUbersplatHandle              0x6f1f3c30  10ins/ 27B calls=0x6f1f3a90
+  [HANDLE] SaveUnitHandle                   0x6f1f3c50   9ins/ 22B calls=0x6f1d2d10
+  [HANDLE] SaveUnitPoolHandle               0x6f1f3c70   9ins/ 22B calls=0x6f1d2d60
+  [HANDLE] SaveWidgetHandle                 0x6f1f3c90   9ins/ 22B calls=0x6f1d2db0
+  [CACHE ] StoreBoolean                     0x6f1f8220  32ins/ 81B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22c160
+  [CACHE ] StoreInteger                     0x6f1f8280  29ins/ 75B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22c680
+  [CACHE ] StoreReal                        0x6f1f82d0  29ins/ 75B calls=0x6f1cf890,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22c970
+  [CACHE ] StoreString                      0x6f1f8320  34ins/ 85B calls=0x6f1cf890,0x6f0516f0,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22cc60
+  [CACHE ] StoreUnit                        0x6f1f8380  36ins/ 89B calls=0x6f1cf890,0x6f1d1550,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22cf30
+  [CACHE ] SyncStoredBoolean                0x6f1f88e0  31ins/ 81B calls=0x6f1cf890,0x6f30e9a0,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22d2f0
+  [CACHE ] SyncStoredInteger                0x6f1f8940  31ins/ 81B calls=0x6f1cf890,0x6f30e9a0,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22d380
+  [CACHE ] SyncStoredReal                   0x6f1f89a0  31ins/ 81B calls=0x6f1cf890,0x6f30e9a0,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22d410
+  [CACHE ] SyncStoredString                 0x6f1f8a00  31ins/ 81B calls=0x6f1cf890,0x6f30e9a0,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22d4a0
+  [CACHE ] SyncStoredUnit                   0x6f1f8a60  31ins/ 81B calls=0x6f1cf890,0x6f30e9a0,0x6f1c3170,0x6f050d00,0x6f0516f0,0x6f0516f0,0x6f22d530
+
+## 3 Handle 族 77 名 call 目标聚类（类型门分界）
+  核心目标总数=69  共享(>1)=0x6f1f09c0:5,0x6f1f3a90:5  独立(==1)=67
+  共享核心成员:
+    0x6f1f09c0 x5 : LoadFogStateHandle,LoadImageHandle,LoadLightningHandle,LoadTextTagHandle,LoadUbersplatHandle
+    0x6f1f3a90 x5 : SaveFogStateHandle,SaveImageHandle,SaveLightningHandle,SaveTextTagHandle,SaveUbersplatHandle
+  独立核心区间: 0x6f1d1910..0x6f1d2db0（步长 0x50，共 67）
+  独立核心相邻差集(前12)=[80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80]
+
+## 4 Cache 族 45 名 call 聚类
+  0x6f050d00 : 17
+  0x6f0516f0 : 34
+  0x6f12070c : 1
+  0x6f1c3170 : 18
+  0x6f1c31a0 : 12
+  0x6f1cf890 : 27
+  0x6f1cf9d0 : 15
+  0x6f1d1550 : 1
+  0x6f1da950 : 1
+  0x6f211a60 : 1
+  0x6f211a80 : 1
+  0x6f211a90 : 1
+  0x6f211b50 : 1
+  0x6f211b80 : 1
+  0x6f211ca0 : 1
+  0x6f211d70 : 1
+  0x6f211da0 : 1
+  0x6f211ea0 : 1
+  0x6f211ed0 : 1
+  0x6f211f00 : 1
+  0x6f212000 : 1
+  0x6f212030 : 1
+  0x6f212120 : 1
+  0x6f2151e0 : 1
+  0x6f219980 : 1
+  0x6f22c160 : 1
+  0x6f22c190 : 1
+  0x6f22c680 : 1
+  0x6f22c6b0 : 1
+  0x6f22c970 : 1
+  0x6f22c9a0 : 1
+  0x6f22cc60 : 1
+  0x6f22cc90 : 1
+  0x6f22cf30 : 1
+  0x6f22d2f0 : 1
+  0x6f22d380 : 1
+  0x6f22d410 : 1
+  0x6f22d4a0 : 1
+  0x6f22d530 : 1
+  0x6f30e9a0 : 5
+
+## 5 底层核心反汇编钉（真实字节，逐指令）
+  ---- handle->hashtable FUN_6f1cf9d0 0x6f1cf9d0 ----
+  0x6f1cf9d0  push    ebp
+  0x6f1cf9d1  mov     ebp, esp
+  0x6f1cf9d3  push    -1
+  0x6f1cf9d5  push    0x6f8be789
+  0x6f1cf9da  mov     eax, dword ptr fs:[0]
+  0x6f1cf9e0  push    eax
+  0x6f1cf9e1  sub     esp, 0x10
+  0x6f1cf9e4  push    ebx
+  0x6f1cf9e5  push    esi
+  0x6f1cf9e6  push    edi
+  0x6f1cf9e7  mov     eax, dword ptr [0x6fb6a774]
+  0x6f1cf9ec  xor     eax, ebp
+  0x6f1cf9ee  push    eax
+  0x6f1cf9ef  lea     eax, [ebp - 0xc]
+  0x6f1cf9f2  mov     dword ptr fs:[0], eax
+  0x6f1cf9f8  mov     esi, ecx
+  0x6f1cf9fa  mov     dword ptr [ebp - 0x18], 0
+  0x6f1cfa01  mov     ecx, dword ptr [0x6fbe4238]
+  0x6f1cfa07  call    0x6f1c3200
+  0x6f1cfa0c  test    esi, esi
+  0x6f1cfa0e  jne     0x6f1cfa24
+  0x6f1cfa10  xor     eax, eax
+  0x6f1cfa12  mov     ecx, dword ptr [ebp - 0xc]
+  0x6f1cfa15  mov     dword ptr fs:[0], ecx
+  0x6f1cfa1c  pop     ecx
+  0x6f1cfa1d  pop     edi
+  0x6f1cfa1e  pop     esi
+  0x6f1cfa1f  pop     ebx
+  0x6f1cfa20  mov     esp, ebp
+  0x6f1cfa22  pop     ebp
+  0x6f1cfa23  ret     
+  ---- gamecache->obj FUN_6f1cf890 0x6f1cf890 ----
+  0x6f1cf890  push    ebp
+  0x6f1cf891  mov     ebp, esp
+  0x6f1cf893  push    -1
+  0x6f1cf895  push    0x6f8be739
+  0x6f1cf89a  mov     eax, dword ptr fs:[0]
+  0x6f1cf8a0  push    eax
+  0x6f1cf8a1  sub     esp, 0x10
+  0x6f1cf8a4  push    ebx
+  0x6f1cf8a5  push    esi
+  0x6f1cf8a6  push    edi
+  0x6f1cf8a7  mov     eax, dword ptr [0x6fb6a774]
+  0x6f1cf8ac  xor     eax, ebp
+  0x6f1cf8ae  push    eax
+  0x6f1cf8af  lea     eax, [ebp - 0xc]
+  0x6f1cf8b2  mov     dword ptr fs:[0], eax
+  0x6f1cf8b8  mov     esi, ecx
+  0x6f1cf8ba  mov     dword ptr [ebp - 0x18], 0
+  0x6f1cf8c1  mov     ecx, dword ptr [0x6fbe4238]
+  0x6f1cf8c7  call    0x6f1c3200
+  0x6f1cf8cc  test    esi, esi
+  0x6f1cf8ce  jne     0x6f1cf8e4
+  0x6f1cf8d0  xor     eax, eax
+  0x6f1cf8d2  mov     ecx, dword ptr [ebp - 0xc]
+  0x6f1cf8d5  mov     dword ptr fs:[0], ecx
+  0x6f1cf8dc  pop     ecx
+  0x6f1cf8dd  pop     edi
+  0x6f1cf8de  pop     esi
+  0x6f1cf8df  pop     ebx
+  0x6f1cf8e0  mov     esp, ebp
+  0x6f1cf8e2  pop     ebp
+  0x6f1cf8e3  ret     
+  ---- store-ctx FUN_6f1c31a0 0x6f1c31a0 ----
+  0x6f1c31a0  push    edi
+  0x6f1c31a1  mov     edi, ecx
+  0x6f1c31a3  cmp     dword ptr [edi + 0x404], 0
+  0x6f1c31aa  jne     0x6f1c31f4
+  0x6f1c31ac  push    esi
+  0x6f1c31ad  push    0
+  0x6f1c31af  push    0x12a3
+  0x6f1c31b4  push    0x6f965de4
+  0x6f1c31b9  push    0x34
+  0x6f1c31bb  call    0x6f120628
+  0x6f1c31c0  mov     esi, eax
+  0x6f1c31c2  test    esi, esi
+  0x6f1c31c4  je      0x6f1c31e4
+  0x6f1c31c6  lea     ecx, [esi + 4]
+  0x6f1c31c9  mov     dword ptr [esi], 0x6f965d50
+  0x6f1c31cf  call    0x6f1ba7a0
+  0x6f1c31d4  mov     dword ptr [esi + 0x2c], 0
+  0x6f1c31db  mov     dword ptr [esi + 0x30], 0
+  0x6f1c31e2  jmp     0x6f1c31e6
+  0x6f1c31e4  xor     esi, esi
+  0x6f1c31e6  mov     ecx, esi
+  0x6f1c31e8  mov     dword ptr [edi + 0x404], esi
+  0x6f1c31ee  call    0x6f21a580
+  0x6f1c31f3  pop     esi
+  0x6f1c31f4  mov     eax, dword ptr [edi + 0x404]
+  0x6f1c31fa  pop     edi
+  0x6f1c31fb  ret     
+  ---- gamecache-ctx FUN_6f1c3170 0x6f1c3170 ----
+  0x6f1c3170  cmp     dword ptr [ecx + 0x400], 0
+  0x6f1c3177  push    esi
+  0x6f1c3178  lea     esi, [ecx + 0x400]
+  0x6f1c317e  jne     0x6f1c3196
+  0x6f1c3180  push    0
+  0x6f1c3182  push    0
+  0x6f1c3184  push    0
+  0x6f1c3186  mov     ecx, esi
+  0x6f1c3188  call    0x6f1c12d0
+  0x6f1c318d  mov     ecx, dword ptr [esi]
+  0x6f1c318f  push    0
+  0x6f1c3191  call    0x6f21a330
+  0x6f1c3196  mov     eax, dword ptr [esi]
+  0x6f1c3198  pop     esi
+  0x6f1c3199  ret     
+  ---- bucket-lookup FUN_6f215230 0x6f215230 ----
+  0x6f215230  push    ebp
+  0x6f215231  mov     ebp, esp
+  0x6f215233  push    esi
+  0x6f215234  mov     esi, dword ptr [ebp + 8]
+  0x6f215237  push    edi
+  0x6f215238  mov     edi, ecx
+  0x6f21523a  test    esi, esi
+  0x6f21523c  jne     0x6f215246
+  0x6f21523e  pop     edi
+  0x6f21523f  xor     eax, eax
+  0x6f215241  pop     esi
+  0x6f215242  pop     ebp
+  0x6f215243  ret     8
+  ---- int-write FUN_6f22c6b0 0x6f22c6b0 ----
+  0x6f22c6b0  push    ebp
+  0x6f22c6b1  mov     ebp, esp
+  0x6f22c6b3  push    1
+  0x6f22c6b5  push    dword ptr [ebp + 8]
+  0x6f22c6b8  call    0x6f215230
+  0x6f22c6bd  test    eax, eax
+  0x6f22c6bf  je      0x6f22c6d1
+  0x6f22c6c1  push    dword ptr [ebp + 0x14]
+  0x6f22c6c4  mov     ecx, eax
+  0x6f22c6c6  push    dword ptr [ebp + 0x10]
+  0x6f22c6c9  push    dword ptr [ebp + 0xc]
+  0x6f22c6cc  call    0x6f22c7c0
+  0x6f22c6d1  pop     ebp
+  0x6f22c6d2  ret     0x10
+  ---- handle-write FUN_6f22c470 0x6f22c470 ----
+  0x6f22c470  push    ebp
+  0x6f22c471  mov     ebp, esp
+  0x6f22c473  push    1
+  0x6f22c475  push    dword ptr [ebp + 8]
+  0x6f22c478  call    0x6f215230
+  0x6f22c47d  test    eax, eax
+  0x6f22c47f  je      0x6f22c494
+  0x6f22c481  push    dword ptr [ebp + 0x18]
+  0x6f22c484  mov     ecx, eax
+  0x6f22c486  push    dword ptr [ebp + 0x14]
+  0x6f22c489  push    dword ptr [ebp + 0x10]
+  0x6f22c48c  push    dword ptr [ebp + 0xc]
+  0x6f22c48f  call    0x6f22c570
+  0x6f22c494  pop     ebp
+  0x6f22c495  ret     0x14
+  ---- slot-write FUN_6f22c7c0 0x6f22c7c0 ----
+  0x6f22c7c0  push    ebp
+  0x6f22c7c1  mov     ebp, esp
+  0x6f22c7c3  push    1
+  0x6f22c7c5  push    dword ptr [ebp + 8]
+  0x6f22c7c8  call    0x6f214770
+  0x6f22c7cd  test    eax, eax
+  0x6f22c7cf  je      0x6f22c7de
+  0x6f22c7d1  push    dword ptr [ebp + 0x10]
+  0x6f22c7d4  mov     ecx, eax
+  0x6f22c7d6  push    dword ptr [ebp + 0xc]
+  0x6f22c7d9  call    0x6f22c710
+  0x6f22c7de  pop     ebp
+  0x6f22c7df  ret     0xc
+  ---- type-gate FUN_6f1d1550 0x6f1d1550 ----
+  0x6f1d1550  push    ebp
+  0x6f1d1551  mov     ebp, esp
+  0x6f1d1553  push    -1
+  0x6f1d1555  push    0x6f8bee69
+  0x6f1d155a  mov     eax, dword ptr fs:[0]
+  0x6f1d1560  push    eax
+  0x6f1d1561  sub     esp, 0x10
+  0x6f1d1564  push    ebx
+  0x6f1d1565  push    esi
+  0x6f1d1566  push    edi
+  0x6f1d1567  mov     eax, dword ptr [0x6fb6a774]
+  0x6f1d156c  xor     eax, ebp
+  0x6f1d156e  push    eax
+  0x6f1d156f  lea     eax, [ebp - 0xc]
+  0x6f1d1572  mov     dword ptr fs:[0], eax
+  0x6f1d1578  mov     esi, ecx
+  0x6f1d157a  mov     dword ptr [ebp - 0x18], 0
+  0x6f1d1581  mov     ecx, dword ptr [0x6fbe4238]
+  0x6f1d1587  call    0x6f1c3200
+  0x6f1d158c  test    esi, esi
+  0x6f1d158e  jne     0x6f1d15a4
+  0x6f1d1590  xor     eax, eax
+  0x6f1d1592  mov     ecx, dword ptr [ebp - 0xc]
+  0x6f1d1595  mov     dword ptr fs:[0], ecx
+  0x6f1d159c  pop     ecx
+  0x6f1d159d  pop     edi
+  0x6f1d159e  pop     esi
+  0x6f1d159f  pop     ebx
+  0x6f1d15a0  mov     esp, ebp
+  0x6f1d15a2  pop     ebp
+  0x6f1d15a3  ret     
+  ---- load-core typed FUN_6f1d1910 0x6f1d1910 ----
+  0x6f1d1910  push    ebp
+  0x6f1d1911  mov     ebp, esp
+  0x6f1d1913  push    esi
+  0x6f1d1914  push    edi
+  0x6f1d1915  mov     edi, edx
+  0x6f1d1917  call    0x6f1cf9d0
+  0x6f1d191c  mov     esi, eax
+  0x6f1d191e  test    esi, esi
+  0x6f1d1920  jne     0x6f1d1928
+  0x6f1d1922  pop     edi
+  0x6f1d1923  pop     esi
+  0x6f1d1924  pop     ebp
+  0x6f1d1925  ret     4
+  ---- load-core shared FUN_6f1f09c0 0x6f1f09c0 ----
+  0x6f1f09c0  push    ebp
+  0x6f1f09c1  mov     ebp, esp
+  0x6f1f09c3  push    ecx
+  0x6f1f09c4  mov     dword ptr [ebp - 4], ecx
+  0x6f1f09c7  mov     ecx, edx
+  0x6f1f09c9  push    esi
+  0x6f1f09ca  call    0x6f1cf9d0
+  0x6f1f09cf  mov     esi, eax
+  0x6f1f09d1  test    esi, esi
+  0x6f1f09d3  jne     0x6f1f09dc
+  0x6f1f09d5  pop     esi
+  0x6f1f09d6  mov     esp, ebp
+  0x6f1f09d8  pop     ebp
+  0x6f1f09d9  ret     8
+  ---- save-core shared FUN_6f1f3a90 0x6f1f3a90 ----
+  0x6f1f3a90  push    ebp
+  0x6f1f3a91  mov     ebp, esp
+  0x6f1f3a93  push    esi
+  0x6f1f3a94  push    edi
+  0x6f1f3a95  mov     edi, ecx
+  0x6f1f3a97  mov     ecx, edx
+  0x6f1f3a99  call    0x6f1cf9d0
+  0x6f1f3a9e  mov     esi, eax
+  0x6f1f3aa0  test    esi, esi
+  0x6f1f3aa2  je      0x6f1f3ac3
+  0x6f1f3aa4  mov     ecx, dword ptr [0x6fbe4238]
+  0x6f1f3aaa  call    0x6f1c31a0
+  0x6f1f3aaf  push    edi
+  0x6f1f3ab0  push    dword ptr [ebp + 0x10]
+  0x6f1f3ab3  mov     ecx, eax
+  0x6f1f3ab5  push    dword ptr [ebp + 0xc]
+  0x6f1f3ab8  push    dword ptr [ebp + 8]
+  0x6f1f3abb  push    dword ptr [esi + 0x24]
+  0x6f1f3abe  call    0x6f22c470
+  0x6f1f3ac3  pop     edi
+  0x6f1f3ac4  pop     esi
+  0x6f1f3ac5  pop     ebp
+  0x6f1f3ac6  ret     0xc
+  ---- save-core typed FUN_6f1d2d10 0x6f1d2d10 ----
+  0x6f1d2d10  push    ebp
+  0x6f1d2d11  mov     ebp, esp
+  0x6f1d2d13  push    ebx
+  0x6f1d2d14  push    edi
+  0x6f1d2d15  mov     ebx, edx
+  0x6f1d2d17  call    0x6f1cf9d0
+  0x6f1d2d1c  mov     edi, eax
+  0x6f1d2d1e  test    edi, edi
+  0x6f1d2d20  je      0x6f1d2d4c
+  0x6f1d2d22  mov     ecx, dword ptr [ebp + 0xc]
+  0x6f1d2d25  call    0x6f1d1550
+  0x6f1d2d2a  test    eax, eax
+  0x6f1d2d2c  je      0x6f1d2d4c
+  0x6f1d2d2e  mov     ecx, dword ptr [0x6fbe4238]
+  0x6f1d2d34  call    0x6f1c31a0
+  0x6f1d2d39  push    1
+  0x6f1d2d3b  push    dword ptr [ebp + 0xc]
+  0x6f1d2d3e  mov     ecx, eax
+  0x6f1d2d40  push    dword ptr [ebp + 8]
+  0x6f1d2d43  push    ebx
+  0x6f1d2d44  push    dword ptr [edi + 0x24]
+  0x6f1d2d47  call    0x6f22c470
+  0x6f1d2d4c  pop     edi
+  0x6f1d2d4d  pop     ebx
+  0x6f1d2d4e  pop     ebp
+  0x6f1d2d4f  ret     8
+
+## 6 SyncStored* 发包边界（引用 E-0210，不展开 P3）
+  五型 native: SyncStoredBoolean/Integer/Real/String/Unit（均在 CACHE 45 表内）
+  E-0210 发包链: native→FUN_6f22d4d0→FUN_6f252d50(Ordinal_501 三串拷贝0x100截断)→FUN_6f24edb0
+  子码 0xa006b..0xa006f；SyncStoreString 0xa006f 收侧零消费（码级+泵级双证，E-0210）
+
+## 勘正候选
+  K-1: 标量族实际名为 LoadStr/SaveStr（非 LoadString/SaveString）；native_table.rs 与 common.j 以机械名对齐。
+  K-2: HaveSavedHandle/RemoveSavedHandle 由审计 family() 归入 CACHE 45，非 HANDLE 77。
+  K-3: Store* 5 名归 CACHE 45（矩阵举例 StoreInteger 属实）；ReloadGameCachesFromDisk 因含 GameCache 归 CACHE 45。
+  K-4: RestoreUnit 不含任何缓存关键词（Stored/Store*/Flush/GameCache/Hashtable/Save*/Load*），审计 family() 落到 has("Unit") 的「单位」桶，不在本窗 122 名内。

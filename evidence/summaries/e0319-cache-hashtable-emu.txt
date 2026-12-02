@@ -1,0 +1,320 @@
+# E-0319 游戏缓存/哈希表 + 存档句柄序列化 真字节执行台（uc_emu32）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 校验：Game.dll 哈希一致 = True
+
+## A 122 native 入口静态指纹（实参门）；77 句柄薄壳真跑（core hook 为记录桩）
+  FlushChildHashtable              0x6f1e08f0 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0xc]
+  FlushGameCache                   0x6f1e0920 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  FlushParentHashtable             0x6f1e0960 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8]
+  FlushStoredBoolean               0x6f1e09a0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  FlushStoredInteger               0x6f1e09f0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  FlushStoredMission               0x6f1e0a40 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0xc]
+  FlushStoredReal                  0x6f1e0a80 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  FlushStoredString                0x6f1e0ad0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  FlushStoredUnit                  0x6f1e0b20 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  GetStoredBoolean                 0x6f1e56c0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  GetStoredInteger                 0x6f1e5710 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  GetStoredReal                    0x6f1e5760 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  GetStoredString                  0x6f1e57c0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  HaveStoredBoolean                0x6f1e70a0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  HaveStoredInteger                0x6f1e70f0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  HaveStoredReal                   0x6f1e7140 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  HaveStoredString                 0x6f1e7190 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  HaveStoredUnit                   0x6f1e71e0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  InitGameCache                    0x6f1e73c0 core=0x6f0516f0 args=mov ecx, dword ptr [ebp + 8]
+  InitHashtable                    0x6f1e74d0 core=0x6f1c31a0 args=
+  LoadAbilityHandle                0x6f1f04b0 core=0x6f1d1910 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadBoolean                      0x6f1f04d0 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8]
+  LoadBooleanExprHandle            0x6f1f0510 core=0x6f1d1960 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadButtonHandle                 0x6f1f0530 core=0x6f1d1a50 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadDefeatConditionHandle        0x6f1f0550 core=0x6f1d19b0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadDestructableHandle           0x6f1f0570 core=0x6f1d1a00 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadDialogHandle                 0x6f1f0590 core=0x6f1d1fa0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadEffectHandle                 0x6f1f05b0 core=0x6f1d1aa0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadFogModifierHandle            0x6f1f05d0 core=0x6f1d1b40 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadFogStateHandle               0x6f1f05f0 core=0x6f1f09c0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0xc]
+  LoadForceHandle                  0x6f1f0610 core=0x6f1d1b90 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadGroupHandle                  0x6f1f06b0 core=0x6f1d1c30 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadHashtableHandle              0x6f1f06d0 core=0x6f1d1be0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadImageHandle                  0x6f1f06f0 core=0x6f1f09c0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0xc]
+  LoadInteger                      0x6f1f0710 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8]
+  LoadItemHandle                   0x6f1f0750 core=0x6f1d1c80 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadItemPoolHandle               0x6f1f0770 core=0x6f1d1cd0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadLeaderboardHandle            0x6f1f0790 core=0x6f1d1d20 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadLightningHandle              0x6f1f07b0 core=0x6f1f09c0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0xc]
+  LoadLocationHandle               0x6f1f07d0 core=0x6f1d1d70 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadMultiboardHandle             0x6f1f07f0 core=0x6f1d1e10 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadMultiboardItemHandle         0x6f1f0810 core=0x6f1d1dc0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadPlayerHandle                 0x6f1f0830 core=0x6f1d1e60 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadQuestHandle                  0x6f1f0850 core=0x6f1d1eb0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadQuestItemHandle              0x6f1f0870 core=0x6f1d1f00 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadReal                         0x6f1f0890 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8]
+  LoadRectHandle                   0x6f1f08d0 core=0x6f1d1f50 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadRegionHandle                 0x6f1f08f0 core=0x6f1d21d0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadSoundHandle                  0x6f1f0a30 core=0x6f1d1ff0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadStr                          0x6f1f0a50 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8]
+  LoadTextTagHandle                0x6f1f0a90 core=0x6f1f09c0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0xc]
+  LoadTimerDialogHandle            0x6f1f0ab0 core=0x6f1d2040 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadTimerHandle                  0x6f1f0ad0 core=0x6f1d2090 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadTrackableHandle              0x6f1f0af0 core=0x6f1d20e0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadTriggerActionHandle          0x6f1f0b10 core=0x6f1d2130 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadTriggerConditionHandle       0x6f1f0b30 core=0x6f1d2180 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadTriggerEventHandle           0x6f1f0b50 core=0x6f1d1af0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadTriggerHandle                0x6f1f0b70 core=0x6f1d2220 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadUbersplatHandle              0x6f1f0b90 core=0x6f1f09c0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0xc]
+  LoadUnitHandle                   0x6f1f0bb0 core=0x6f1d2270 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadUnitPoolHandle               0x6f1f0bd0 core=0x6f1d22c0 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  LoadWidgetHandle                 0x6f1f0bf0 core=0x6f1d2310 args=push dword ptr [ebp + 0x10];mov edx, dword ptr [ebp + 0xc];mov ecx, dword ptr [ebp + 8]
+  ReloadGameCachesFromDisk         0x6f1f2c40 core=0x6f1da950 args=
+  RemoveSavedBoolean               0x6f1f2e90 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  RemoveSavedHandle                0x6f1f2ec0 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  RemoveSavedInteger               0x6f1f2ef0 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  RemoveSavedReal                  0x6f1f2f20 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  RemoveSavedString                0x6f1f2f50 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveAbilityHandle                0x6f1f3530 core=0x6f1d2360 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveAgentHandle                  0x6f1f3550 core=0x6f1d23b0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveBoolean                      0x6f1f3570 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveBooleanExprHandle            0x6f1f35b0 core=0x6f1d2400 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveButtonHandle                 0x6f1f35d0 core=0x6f1d24f0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveDefeatConditionHandle        0x6f1f35f0 core=0x6f1d2450 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveDestructableHandle           0x6f1f3610 core=0x6f1d24a0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveDialogHandle                 0x6f1f3630 core=0x6f1d2a40 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveEffectHandle                 0x6f1f3650 core=0x6f1d2540 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveFogModifierHandle            0x6f1f3670 core=0x6f1d25e0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveFogStateHandle               0x6f1f3690 core=0x6f1f3a90 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveForceHandle                  0x6f1f36b0 core=0x6f1d2630 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveGameCache                    0x6f1f3790 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8]
+  SaveGroupHandle                  0x6f1f3830 core=0x6f1d26d0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveHashtableHandle              0x6f1f3850 core=0x6f1d2680 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveImageHandle                  0x6f1f3870 core=0x6f1f3a90 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveInteger                      0x6f1f3890 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x14];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveItemHandle                   0x6f1f38d0 core=0x6f1d2720 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveItemPoolHandle               0x6f1f38f0 core=0x6f1d2770 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveLeaderboardHandle            0x6f1f3910 core=0x6f1d27c0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveLightningHandle              0x6f1f3930 core=0x6f1f3a90 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveLocationHandle               0x6f1f3950 core=0x6f1d2810 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveMultiboardHandle             0x6f1f3970 core=0x6f1d28b0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveMultiboardItemHandle         0x6f1f3990 core=0x6f1d2860 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SavePlayerHandle                 0x6f1f39b0 core=0x6f1d2900 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveQuestHandle                  0x6f1f39d0 core=0x6f1d2950 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveQuestItemHandle              0x6f1f39f0 core=0x6f1d29a0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveReal                         0x6f1f3a10 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x14];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveRectHandle                   0x6f1f3a50 core=0x6f1d29f0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveRegionHandle                 0x6f1f3a70 core=0x6f1d2c70 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveSoundHandle                  0x6f1f3ad0 core=0x6f1d2a90 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveStr                          0x6f1f3af0 core=0x6f1cf9d0 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x14];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveTextTagHandle                0x6f1f3b30 core=0x6f1f3a90 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveTimerDialogHandle            0x6f1f3b50 core=0x6f1d2ae0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveTimerHandle                  0x6f1f3b70 core=0x6f1d2b30 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveTrackableHandle              0x6f1f3b90 core=0x6f1d2b80 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveTriggerActionHandle          0x6f1f3bb0 core=0x6f1d2bd0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveTriggerConditionHandle       0x6f1f3bd0 core=0x6f1d2c20 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveTriggerEventHandle           0x6f1f3bf0 core=0x6f1d2590 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveTriggerHandle                0x6f1f3c10 core=0x6f1d2cc0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveUbersplatHandle              0x6f1f3c30 core=0x6f1f3a90 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 8];push dword ptr [ebp + 0x10];push dword ptr [ebp + 0xc]
+  SaveUnitHandle                   0x6f1f3c50 core=0x6f1d2d10 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveUnitPoolHandle               0x6f1f3c70 core=0x6f1d2d60 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  SaveWidgetHandle                 0x6f1f3c90 core=0x6f1d2db0 args=push dword ptr [ebp + 0x14];mov edx, dword ptr [ebp + 0xc];push dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 8]
+  StoreBoolean                     0x6f1f8220 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  StoreInteger                     0x6f1f8280 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x14];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  StoreReal                        0x6f1f82d0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];push dword ptr [ebp + 0x14];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  StoreString                      0x6f1f8320 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x14];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  StoreUnit                        0x6f1f8380 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x14];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  SyncStoredBoolean                0x6f1f88e0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  SyncStoredInteger                0x6f1f8940 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  SyncStoredReal                   0x6f1f89a0 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  SyncStoredString                 0x6f1f8a00 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+  SyncStoredUnit                   0x6f1f8a60 core=0x6f1cf890 args=mov ecx, dword ptr [ebp + 8];mov ecx, dword ptr [ebp + 0x10];mov ecx, dword ptr [ebp + 0xc]
+
+## A2 77 句柄薄壳真跑与实参传递对拍（sentinel 逐名核 ecx/edx/栈参）
+  PASS entry-thunk LoadAbilityHandle                        got=True exp=True
+       core=0x6f1d1910 tag=None log=('LoadAbilityHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadBooleanExprHandle                    got=True exp=True
+       core=0x6f1d1960 tag=None log=('LoadBooleanExprHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadButtonHandle                         got=True exp=True
+       core=0x6f1d1a50 tag=None log=('LoadButtonHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadDefeatConditionHandle                got=True exp=True
+       core=0x6f1d19b0 tag=None log=('LoadDefeatConditionHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadDestructableHandle                   got=True exp=True
+       core=0x6f1d1a00 tag=None log=('LoadDestructableHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadDialogHandle                         got=True exp=True
+       core=0x6f1d1fa0 tag=None log=('LoadDialogHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadEffectHandle                         got=True exp=True
+       core=0x6f1d1aa0 tag=None log=('LoadEffectHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadFogModifierHandle                    got=True exp=True
+       core=0x6f1d1b40 tag=None log=('LoadFogModifierHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadFogStateHandle                       got=True exp=True
+       core=0x6f1f09c0 tag=6 log=('LoadFogStateHandle', 6, 285212672, [285212928, 285213184, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk LoadForceHandle                          got=True exp=True
+       core=0x6f1d1b90 tag=None log=('LoadForceHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadGroupHandle                          got=True exp=True
+       core=0x6f1d1c30 tag=None log=('LoadGroupHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadHashtableHandle                      got=True exp=True
+       core=0x6f1d1be0 tag=None log=('LoadHashtableHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadImageHandle                          got=True exp=True
+       core=0x6f1f09c0 tag=4 log=('LoadImageHandle', 4, 285212672, [285212928, 285213184, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk LoadItemHandle                           got=True exp=True
+       core=0x6f1d1c80 tag=None log=('LoadItemHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadItemPoolHandle                       got=True exp=True
+       core=0x6f1d1cd0 tag=None log=('LoadItemPoolHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadLeaderboardHandle                    got=True exp=True
+       core=0x6f1d1d20 tag=None log=('LoadLeaderboardHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadLightningHandle                      got=True exp=True
+       core=0x6f1f09c0 tag=3 log=('LoadLightningHandle', 3, 285212672, [285212928, 285213184, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk LoadLocationHandle                       got=True exp=True
+       core=0x6f1d1d70 tag=None log=('LoadLocationHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadMultiboardHandle                     got=True exp=True
+       core=0x6f1d1e10 tag=None log=('LoadMultiboardHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadMultiboardItemHandle                 got=True exp=True
+       core=0x6f1d1dc0 tag=None log=('LoadMultiboardItemHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadPlayerHandle                         got=True exp=True
+       core=0x6f1d1e60 tag=None log=('LoadPlayerHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadQuestHandle                          got=True exp=True
+       core=0x6f1d1eb0 tag=None log=('LoadQuestHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadQuestItemHandle                      got=True exp=True
+       core=0x6f1d1f00 tag=None log=('LoadQuestItemHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadRectHandle                           got=True exp=True
+       core=0x6f1d1f50 tag=None log=('LoadRectHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadRegionHandle                         got=True exp=True
+       core=0x6f1d21d0 tag=None log=('LoadRegionHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadSoundHandle                          got=True exp=True
+       core=0x6f1d1ff0 tag=None log=('LoadSoundHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadTextTagHandle                        got=True exp=True
+       core=0x6f1f09c0 tag=2 log=('LoadTextTagHandle', 2, 285212672, [285212928, 285213184, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk LoadTimerDialogHandle                    got=True exp=True
+       core=0x6f1d2040 tag=None log=('LoadTimerDialogHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadTimerHandle                          got=True exp=True
+       core=0x6f1d2090 tag=None log=('LoadTimerHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadTrackableHandle                      got=True exp=True
+       core=0x6f1d20e0 tag=None log=('LoadTrackableHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadTriggerActionHandle                  got=True exp=True
+       core=0x6f1d2130 tag=None log=('LoadTriggerActionHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadTriggerConditionHandle               got=True exp=True
+       core=0x6f1d2180 tag=None log=('LoadTriggerConditionHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadTriggerEventHandle                   got=True exp=True
+       core=0x6f1d1af0 tag=None log=('LoadTriggerEventHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadTriggerHandle                        got=True exp=True
+       core=0x6f1d2220 tag=None log=('LoadTriggerHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadUbersplatHandle                      got=True exp=True
+       core=0x6f1f09c0 tag=5 log=('LoadUbersplatHandle', 5, 285212672, [285212928, 285213184, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk LoadUnitHandle                           got=True exp=True
+       core=0x6f1d2270 tag=None log=('LoadUnitHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadUnitPoolHandle                       got=True exp=True
+       core=0x6f1d22c0 tag=None log=('LoadUnitPoolHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk LoadWidgetHandle                         got=True exp=True
+       core=0x6f1d2310 tag=None log=('LoadWidgetHandle', 285212672, 285212928, [285213184, 2111860736, 805306368, 285212672, 285212928, 285213184])
+  PASS entry-thunk SaveAbilityHandle                        got=True exp=True
+       core=0x6f1d2360 tag=None log=('SaveAbilityHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveAgentHandle                          got=True exp=True
+       core=0x6f1d23b0 tag=None log=('SaveAgentHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveBooleanExprHandle                    got=True exp=True
+       core=0x6f1d2400 tag=None log=('SaveBooleanExprHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveButtonHandle                         got=True exp=True
+       core=0x6f1d24f0 tag=None log=('SaveButtonHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveDefeatConditionHandle                got=True exp=True
+       core=0x6f1d2450 tag=None log=('SaveDefeatConditionHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveDestructableHandle                   got=True exp=True
+       core=0x6f1d24a0 tag=None log=('SaveDestructableHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveDialogHandle                         got=True exp=True
+       core=0x6f1d2a40 tag=None log=('SaveDialogHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveEffectHandle                         got=True exp=True
+       core=0x6f1d2540 tag=None log=('SaveEffectHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveFogModifierHandle                    got=True exp=True
+       core=0x6f1d25e0 tag=None log=('SaveFogModifierHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveFogStateHandle                       got=True exp=True
+       core=0x6f1f3a90 tag=6 log=('SaveFogStateHandle', 6, 285212672, [285212928, 285213184, 285213440, 2111860736, 805306368, 285212672])
+  PASS entry-thunk SaveForceHandle                          got=True exp=True
+       core=0x6f1d2630 tag=None log=('SaveForceHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveGroupHandle                          got=True exp=True
+       core=0x6f1d26d0 tag=None log=('SaveGroupHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveHashtableHandle                      got=True exp=True
+       core=0x6f1d2680 tag=None log=('SaveHashtableHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveImageHandle                          got=True exp=True
+       core=0x6f1f3a90 tag=4 log=('SaveImageHandle', 4, 285212672, [285212928, 285213184, 285213440, 2111860736, 805306368, 285212672])
+  PASS entry-thunk SaveItemHandle                           got=True exp=True
+       core=0x6f1d2720 tag=None log=('SaveItemHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveItemPoolHandle                       got=True exp=True
+       core=0x6f1d2770 tag=None log=('SaveItemPoolHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveLeaderboardHandle                    got=True exp=True
+       core=0x6f1d27c0 tag=None log=('SaveLeaderboardHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveLightningHandle                      got=True exp=True
+       core=0x6f1f3a90 tag=3 log=('SaveLightningHandle', 3, 285212672, [285212928, 285213184, 285213440, 2111860736, 805306368, 285212672])
+  PASS entry-thunk SaveLocationHandle                       got=True exp=True
+       core=0x6f1d2810 tag=None log=('SaveLocationHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveMultiboardHandle                     got=True exp=True
+       core=0x6f1d28b0 tag=None log=('SaveMultiboardHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveMultiboardItemHandle                 got=True exp=True
+       core=0x6f1d2860 tag=None log=('SaveMultiboardItemHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SavePlayerHandle                         got=True exp=True
+       core=0x6f1d2900 tag=None log=('SavePlayerHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveQuestHandle                          got=True exp=True
+       core=0x6f1d2950 tag=None log=('SaveQuestHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveQuestItemHandle                      got=True exp=True
+       core=0x6f1d29a0 tag=None log=('SaveQuestItemHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveRectHandle                           got=True exp=True
+       core=0x6f1d29f0 tag=None log=('SaveRectHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveRegionHandle                         got=True exp=True
+       core=0x6f1d2c70 tag=None log=('SaveRegionHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveSoundHandle                          got=True exp=True
+       core=0x6f1d2a90 tag=None log=('SaveSoundHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveTextTagHandle                        got=True exp=True
+       core=0x6f1f3a90 tag=2 log=('SaveTextTagHandle', 2, 285212672, [285212928, 285213184, 285213440, 2111860736, 805306368, 285212672])
+  PASS entry-thunk SaveTimerDialogHandle                    got=True exp=True
+       core=0x6f1d2ae0 tag=None log=('SaveTimerDialogHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveTimerHandle                          got=True exp=True
+       core=0x6f1d2b30 tag=None log=('SaveTimerHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveTrackableHandle                      got=True exp=True
+       core=0x6f1d2b80 tag=None log=('SaveTrackableHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveTriggerActionHandle                  got=True exp=True
+       core=0x6f1d2bd0 tag=None log=('SaveTriggerActionHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveTriggerConditionHandle               got=True exp=True
+       core=0x6f1d2c20 tag=None log=('SaveTriggerConditionHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveTriggerEventHandle                   got=True exp=True
+       core=0x6f1d2590 tag=None log=('SaveTriggerEventHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveTriggerHandle                        got=True exp=True
+       core=0x6f1d2cc0 tag=None log=('SaveTriggerHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveUbersplatHandle                      got=True exp=True
+       core=0x6f1f3a90 tag=5 log=('SaveUbersplatHandle', 5, 285212672, [285212928, 285213184, 285213440, 2111860736, 805306368, 285212672])
+  PASS entry-thunk SaveUnitHandle                           got=True exp=True
+       core=0x6f1d2d10 tag=None log=('SaveUnitHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveUnitPoolHandle                       got=True exp=True
+       core=0x6f1d2d60 tag=None log=('SaveUnitPoolHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+  PASS entry-thunk SaveWidgetHandle                         got=True exp=True
+       core=0x6f1d2db0 tag=None log=('SaveWidgetHandle', 285212672, 285212928, [285213184, 285213440, 2111860736, 805306368, 285212672, 285212928])
+
+## B Q4 Save/Load*Handle 类型门分派（core 真跑前段 + 解析门 hook）
+  PASS SaveUnit gate=1 writes slot                          got=1 exp=1
+  PASS SaveUnit gate receives handle arg                    got=305397760 exp=305397760
+  PASS SaveUnit gate=0 no write                             got=0 exp=0
+  PASS SaveFogState(no-gate) writes regardless              got=1 exp=1
+  PASS SaveFogState bypasses type gate                      got=0 exp=0
+
+## C Q3 Hashtable 标量同 (parent,child) 跨类型分表（真字节定谳）
+  PASS 4 scalar types all reach their own final slot-writer got=4 exp=4
+  PASS int/real/bool/str use distinct final writers         got=4 exp=4
+       真字节终核序列: [('bool', '0x6f22c2b0', [3003, 3003, 4660]), ('int', '0x6f22c7c0', [3003, 3003, 4660]), ('real', '0x6f22cab0', [3003, 3003, 4660]), ('str', '0x6f22cd80', [3003, 3003, 4660])]
+
+## D Q2 GameCache 双层 key（6f050d00=jmp 6f0516f0 为 RCString C 串提取器，勘正）
+  PASS StoreInteger reaches GameCache int write             got=True exp=True
+       6f22c680 实参(栈4): [('gc_int_write', 268435712, 2111844352, [0, 268435488, 268435552, 42])]
+  PASS StoreInteger null handle → silent (no write)         got=0 exp=0
+
+## E SyncStored* 发包边界（引用 E-0210，只记 native→五型对）
+  SyncStoredBoolean    0x6f1f88e0 -> E-0210 五型 Store 对 FUN_6f22d320/3b0/440/4d0/560
+  SyncStoredInteger    0x6f1f8940 -> E-0210 五型 Store 对 FUN_6f22d320/3b0/440/4d0/560
+  SyncStoredReal       0x6f1f89a0 -> E-0210 五型 Store 对 FUN_6f22d320/3b0/440/4d0/560
+  SyncStoredString     0x6f1f8a00 -> E-0210 五型 Store 对 FUN_6f22d320/3b0/440/4d0/560
+  SyncStoredUnit       0x6f1f8a60 -> E-0210 五型 Store 对 FUN_6f22d320/3b0/440/4d0/560
+
+## F Q4 共享 5 型 tag 门 / 通用句柄存活门（真字节定谳）
+  PASS F1 shared-load tag mismatch(要求6/存量3) → null          got=0 exp=0
+       请求tag=6 存量tag=3 → eax=0x0
+  PASS F1 shared-load tag match(6==6) → pointer             got=12648430 exp=12648430
+       请求tag=6 存量tag=6 → eax=0xc0ffee
+  PASS F2 LoadUnit 存量对象已死 → null（防悬空）                       got=0 exp=0
+       存活门=0 → eax=0x0
+  PASS F2 LoadUnit 存量对象存活 → pointer                         got=14593280 exp=14593280
+       存活门=1 → eax=0xdead00
+
+## 汇总
+  PASS=90 FAIL=0
