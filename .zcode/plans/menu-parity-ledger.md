@@ -2305,6 +2305,19 @@
 - **登记**：`docs/evidence/e0329.md`、`docs/EVIDENCE.md`（E-0329 新行）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：纯消费写码窗 M22——消费 E-0329 契约 C1–C5 完成单人菜单全闭环。
 
+## 第 96 轮（2026-12-03，菜单纯消费写码窗 M22-W——单人菜单收官五项尾项 E-0329 契约 C1–C5 全落：w3p INI / CustomCampaign 进屏 7 与 Cancel 分叉 / w3z·w3g 元数据直读 / war3map.mmp 光栅叠加 / CPlayerSlot 权限矩阵；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `ed025d1b`（已含 S7-EV `43403eba` E-0329）；任务记录 `.zcode/plans/menu-sp-closure-consume-20261203.md`（契约 C1–C5 与验收矩阵 T0–T5 先于改码锁死）；纯消费已登记证据，零 REA job、零 War3.exe 启动、严避并行对局线与世界渲染在途文件。
+- **落码**：
+  - **C1（`glue/campaign_profile.rs`＋`glue/campaign.rs`）**：`CampaignProfileIni` 纯文本 INI 序列化/反序列化（`[Section]\nKey=Value\n`、含逗号自动双引号包裹、无加密压缩、`PROFILE_NEEDDISKSPACE` 磁盘门、64 位有符号十进制 `%I64d` 写出与 `_atoi64` 还原往返，`0xC8000000_00000001 → "-4035225266123964415"` / `0x08000000_00000000 → "576460752303423488"`）、`Save\Profile%d\Campaigns.w3p` 1..=99999 空位扫描（与 `Campaigns.w3v` 独立）及整档案与 `CampaignProgress` 双向往返。
+  - **C2（`glue/campaign.rs`＋`glue/screenmgr.rs`＋`glue/screenmgr/route.rs`＋`menuflow/campaign.rs`＋`menuflow/runtime.rs`）**：`GlueMgr::set_custom_campaign_path`（复现 `FUN_6f2e5d40` 写 `DAT_6fbe5388` 与 `[0x6fb69018] = 0xFFFFFFFD`，`None` 不改哨兵）、`route_case(7, 0x15)` Cancel 分叉 `(DAT_6fbe5388[0] != 0) * 2 + 4`（自定义返屏 6／官方返屏 4）、屏 6 OK 空选弹 `NETERROR_NOCAMPAIGNSELECTED`（选中有效但 `.w3f` 读不出时不弹空选窗）、选 `.w3n` 按 `"%s_%s"` 查/建进度并按 `unlocked || (visible & 1)` 构造 `type=1` 任务列表切入屏 7（显 `MissionSelectFrame` 隐 `CampaignSelectFrame`）。
+  - **C3（`glue/sp_meta.rs`＋`glue/mapinfo.rs`＋`menuflow/maplist.rs`）**：`extract_w3g_metadata`（复用 `replay::parse`＋`decode_w3g_stat_string` 解 0x10 游戏设置块与 0x16 玩家数）与 `extract_w3z_metadata`（复用 `save::read_savegame` 解摘要、地图路径与 6×u32 版本字段）；精化 `MapInfoPaneState::set_map_path`（cap `0x104-1`、脏标与 200ms 时间戳）并接入屏 13/14 选中联动与无效选中清空。
+  - **C4（`glue/mmp.rs`＋`glue/mapinfo.rs`）**：`parse_mmp_bytes`（忽略 version、读 count 与 16B 记录）、`WorldEditArt` 5 键表、`tint_bgra_u32`（`(icon*color)/255`）与 `overlay_mmp_icons_bgra`（`clamp(coord-8,0,dim)`＋严格 IEEE-754 `f32` 向零截断 BGRA Alpha 混合且保留 `dst.A`）。
+  - **C5（`glue/slot_perm.rs`＋`glue/teamsetup.rs`）**：`player_slot_control_enabled`（`FUN_6f282960` 5 组布尔公式）与 `player_slot_control_mask`（叠加外层 `[CPlayerSlot+0x190]` 门）。
+- **验证（聚焦口径，全量 `war3rs.ps1 test` 未跑）**：新套件 `menu_sp_closure_e0329` **6/6**（T0 摘要 SHA-256 锚、T1–T3 业务全链、T4 12 组像素向量 SHA-256 逐字节一致、T5 1,600 组权限矩阵逐位一致）；lib 单测 `campaign_profile` **2/2**、`menuflow::` **45/45**、`glue::teamsetup::tests` **10/10**；同域 14 套件 **92/92**；`--features war3/fontraster --test game_client_menu` **13/13**；`cargo check --workspace --all-targets`＋`-p war3 --features fontraster --lib --bins` EXIT=0；`./war3rs.ps1 build` EXIT=0（release 39.43s）。
+- **登记**：`docs/evidence/e0329.md` 消费注记一、`docs/EVIDENCE.md` E-0329 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：单人菜单主干已全链闭合；后续按优先级转入他机真机像素验收或 P3 联机/其他轨道任务。
+
 
 
 

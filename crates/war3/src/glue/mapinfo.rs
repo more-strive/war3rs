@@ -116,10 +116,7 @@ impl WorldEditLookupTable {
 
         let expand = |raw: &str| -> String {
             let k = strip_quotes(raw.trim());
-            strings
-                .get(k)
-                .cloned()
-                .unwrap_or_else(|| k.to_string())
+            strings.get(k).cloned().unwrap_or_else(|| k.to_string())
         };
 
         let mut section = String::new();
@@ -217,13 +214,16 @@ impl WorldEditLookupTable {
     /// 精确复现 `FUN_6f702230(tileset_char)`：查 `[TileSets]` 索引 0 并展开；未命中返 `unknown_label`。
     pub fn lookup_tileset(&self, code: u8) -> &str {
         let key = code.to_ascii_uppercase();
-        self.tilesets.get(&key).map(String::as_str).unwrap_or_else(|| {
-            if self.unknown_label.is_empty() {
-                "WESTRING_UNKNOWN"
-            } else {
-                &self.unknown_label
-            }
-        })
+        self.tilesets
+            .get(&key)
+            .map(String::as_str)
+            .unwrap_or_else(|| {
+                if self.unknown_label.is_empty() {
+                    "WESTRING_UNKNOWN"
+                } else {
+                    &self.unknown_label
+                }
+            })
     }
 }
 
@@ -528,10 +528,19 @@ fn decode_w3i_str(bytes: &[u8]) -> String {
     String::from_utf8_lossy(&bytes[..end]).into_owned()
 }
 
-/// `CMapInfoPane` 运行期状态机（200ms 防抖脏标＋清空＋TeamSetup 显隐；E-0317②⑤）。
+/// `CMapInfoPane::SetMapPath`（`FUN_6f2e74c0`）路径缓冲上限（`0x104` 含 NUL → 259 字节有效负载，E-0329③）。
+pub const MAPINFO_PATH_MAX_LEN: usize = 0x104 - 1;
+
+pub use crate::glue::mmp::{
+    mmp_art_key, overlay_mmp_icons_bgra, parse_mmp_bytes, tint_bgra_u32, MmpFile, MmpIconRecord,
+    MMP_ARCHIVE_ENTRY, MMP_ICON_ART_KEYS, MMP_ICON_DIM, MMP_ICON_PIXELS, MMP_WHITE_COLOR,
+    MMP_WORLD_EDIT_ART_SECTION,
+};
+
+/// `CMapInfoPane` 运行期状态机（200ms 防抖脏标＋清空＋TeamSetup 显隐＋ViewReplay/LoadSaved 元数据；E-0317②⑤＋E-0329③）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MapInfoPaneState {
-    /// 待装载路径（`+0x198`）。
+    /// 待装载路径（`+0x198`，cap `0x104`）。
     pub pending_path: String,
     /// 当前已装载路径（`+0x29c`）。
     pub active_path: String,
@@ -543,37 +552,61 @@ pub struct MapInfoPaneState {
     pub display: Option<MapInfoDisplay>,
     /// `TeamSetup` 可见态（case8 无效选中隐藏 `vt+0xd0`；有效选中恢复显示）。
     pub team_setup_visible: bool,
+    /// `ViewReplay` 屏 13 `NumPlayersValue (+0x2f8)` 格式化文本（`"%d"` 或空串 `""`；E-0329③）。
+    pub num_players_value: String,
+    /// `LoadSaved` 屏 14 存档摘要（`FUN_6f1bfba0 → FUN_6f2e4ff0`；E-0329③）。
+    pub save_summary: Option<String>,
+    /// `LoadSaved` 屏 14 `this+0x2f8..+0x30c` 6×u32 版本/构建号字段（E-0329③）。
+    pub save_version_words: [u32; 6],
 }
 
 impl MapInfoPaneState {
-    /// `CMapInfoPane::SetMapPath`（`FUN_6f2e74c0`）：写 `+0x198`；若 `now <= last + 200`
+    /// `CMapInfoPane::SetMapPath`（`FUN_6f2e74c0`）：写 `+0x198`（cap `0x104`）；若 `now <= last + 200`
     /// 刷新 `+0x3b8 = now`；置 `+0x3a4 = 1`。
     pub fn set_map_path(&mut self, path: &str, now_ms: u32) {
         if path.is_empty() {
             return;
         }
-        self.pending_path = path.to_string();
+        let clipped: String = if path.len() > MAPINFO_PATH_MAX_LEN {
+            path.chars()
+                .scan(0usize, |acc, c| {
+                    *acc += c.len_utf8();
+                    (*acc <= MAPINFO_PATH_MAX_LEN).then_some(c)
+                })
+                .collect()
+        } else {
+            path.to_string()
+        };
+        self.pending_path = clipped;
         if now_ms <= self.last_set_ms.saturating_add(MAPINFO_DEBOUNCE_MS) {
             self.last_set_ms = now_ms;
         }
         self.dirty = true;
     }
 
-    /// `CMapInfoPane::Clear`（`FUN_6f2b1530`）：清两路径、清显示态与图标、隐藏 `TeamSetup`。
+    /// `CMapInfoPane::SetMapPath(NULL | path)` 可空入口（E-0329③：`None`/空串清空面板）。
+    pub fn set_map_path_opt(&mut self, path: Option<&str>, now_ms: u32) {
+        match path {
+            Some(p) if !p.is_empty() => self.set_map_path(p, now_ms),
+            _ => self.clear(),
+        }
+    }
+
+    /// `CMapInfoPane::Clear`（`FUN_6f2b1530`）：清两路径、清显示态与图标、隐藏 `TeamSetup`、
+    /// 清 `NumPlayersValue` 与存档摘要/版本字段。
     pub fn clear(&mut self) {
         self.pending_path.clear();
         self.active_path.clear();
         self.dirty = false;
         self.display = None;
         self.team_setup_visible = false;
+        self.num_players_value.clear();
+        self.save_summary = None;
+        self.save_version_words = [0; 6];
     }
 
     /// `CMapInfoPane::Tick`（`FUN_6f2d8330`）：`dirty && now > last + 200` 触发装载。
-    pub fn tick(
-        &mut self,
-        now_ms: u32,
-        load_fn: &dyn Fn(&str) -> MapInfoDisplay,
-    ) -> bool {
+    pub fn tick(&mut self, now_ms: u32, load_fn: &dyn Fn(&str) -> MapInfoDisplay) -> bool {
         if !self.dirty || now_ms <= self.last_set_ms.saturating_add(MAPINFO_DEBOUNCE_MS) {
             return false;
         }

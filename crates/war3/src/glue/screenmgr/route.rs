@@ -368,15 +368,15 @@ impl GlueMgr {
                 .direct_switch(screen, cases::CANCEL_SWITCH_TARGET_SCREEN as u8)
                 .map_err(RouteError::from);
         }
-        // Campaign BackButton 两跳链尾（2026-11-19 w37 R3 接线·E-0286b×
-        // E-0191×E-0270②）：case0→arm tag0x13→拆卸支 arm tag0x15〔evtrt
-        // `dispatch_campaign_back` 两跳承载〕→本 case=FUN_6f2e4170 直切族
-        // ——参数=`(教程旗!=0)*2+4`：教程旗=DAT_6fbe5388 运行期读数未证，
-        // false 支目标 4（SinglePlayerMenu）显式承载；true 支 +2=6 不猜。
+        // Campaign BackButton 两跳链尾（E-0286b×E-0191×E-0270②＋E-0329② 闭合）：
+        // case0→arm tag0x13→拆卸支 arm tag0x15→本 case=FUN_6f2e4170 直切族
+        // 目标公式 = `(DAT_6fbe5388[0] != 0) * 2 + 4`：
+        // - 自定义战役路径非空 → 屏 6（CustomCampaignMenu）；
+        // - 官方战役（路径空）→ 屏 4（SinglePlayerMenu）。
         if screen == 7 && code == cases::skirmish::campaign_back::SWITCH_CASE {
-            return self
-                .direct_switch(screen, cases::skirmish::campaign_back::TARGET)
-                .map_err(RouteError::from);
+            let target =
+                crate::glue::campaign::campaign_cancel_target(self.custom_campaign_path.as_deref());
+            return self.direct_switch(screen, target).map_err(RouteError::from);
         }
         // Skirmish Play→装载屏入口（2026-11-19 w37 R3 接线·E-0229 面2 Play
         // 链十站尾+e0212j 启动体体级）：case0x0b=FUN_6f2da110→…→启动体

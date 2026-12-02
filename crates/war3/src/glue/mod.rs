@@ -66,6 +66,8 @@ pub mod bngate;
 pub mod builders;
 // E-0322 消费刀（2026-12-02 M21）：Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景路径解析。
 pub mod campaign;
+// E-0329 消费刀（2026-12-03 M22）：Campaigns.w3p 纯文本 INI 读写与 64 位有符号十进制 %I64d 往返。
+pub mod campaign_profile;
 pub mod cases;
 pub mod controls;
 pub mod ctrlrt;
@@ -83,6 +85,8 @@ pub mod lansession;
 // E-0316/E-0317 消费刀（2026-12-02 M16/M18）：Skirmish 地图列表浏览器＋行渲染/MapInfoPane
 pub mod mapinfo;
 pub mod maplist;
+// E-0329 消费刀（2026-12-03 M22）：war3map.mmp 二进制解析与 16×16 BGRA 光栅叠加。
+pub mod mmp;
 // U-NAV-4 消费建模：CLoading 装载帧泵执行面（E-0271③④+E-0238⑦）。
 pub mod loadingpump;
 // E-0277 消费刀：列表滚动泵链（首行计算/选择域状态机/行命中/事件 6·8）。
@@ -103,6 +107,10 @@ pub mod setscreen;
 // E-0306 增补节/增补二消费刀（2026-12-01 M9/M12）：胶合层序列请求／队列原语
 // （词表＋前缀止环升序 id 集＋有序位图匹配核＋2^-rarity 权重与全局 RNG 选序体＋0x1000000 滞留标）。
 pub mod seqreq;
+// E-0329 消费刀（2026-12-03 M22）：CPlayerSlot 5 组控件使能权限矩阵 FUN_6f282960。
+pub mod slot_perm;
+// E-0329 消费刀（2026-12-03 M22）：ViewReplay(.w3g) / LoadSaved(.w3z) 元数据直读解析。
+pub mod sp_meta;
 pub mod spritelayers;
 pub mod strpool;
 // E-0277 消费刀：TeamSetup/PlayerSlot 屏族 handler 体语义（11+6 case、

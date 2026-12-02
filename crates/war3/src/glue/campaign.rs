@@ -15,6 +15,21 @@
 
 use std::collections::BTreeMap;
 
+use crate::glue::w3f::W3fHeader;
+
+pub use crate::glue::campaign_profile::{
+    campaigns_w3p_path, find_first_free_profile_slot, format_mask_i64_decimal,
+    parse_mask_i64_decimal, profile_dir_path, profile_slot_name, CampaignProfileIni,
+    ProfileWriteError, CAMPAIGNS_W3P_NAME, CAMPAIGNS_W3V_NAME, PROFILE_DIR_MAX_INDEX,
+    PROFILE_NEEDDISKSPACE_KEY,
+};
+
+/// `CustomCampaign` 点 OK 无选中 `.w3n` 报错 UI 串表键（`0x6f9861dc`，E-0329②）。
+pub const NETERROR_NOCAMPAIGNSELECTED_KEY: &str = "NETERROR_NOCAMPAIGNSELECTED";
+
+/// `CustomCampaign` OK 写入全局槽 `[0x6fb69018]` 的自定义战役模式哨兵（`-3` / `0xFFFFFFFD`，E-0329②）。
+pub const CUSTOM_CAMPAIGN_SENTINEL: u32 = (-3i32) as u32;
+
 /// `UI\War3Skins.txt` 路径。
 pub const WAR3_SKINS_PATH: &str = r"UI\War3Skins.txt";
 
@@ -609,6 +624,93 @@ pub fn build_mission_select_items(
     }
 
     Some((camp.header.clone(), camp.name.clone(), items))
+}
+
+/// `FUN_6f20e230` 去 `.w3n` 扩展名取 basename stem：从尾寻 `.` 遇 `\`/`/` 止（E-0329②）。
+pub fn w3n_stem(path: &str) -> &str {
+    let fname = path.rsplit(['\\', '/']).next().unwrap_or(path);
+    match fname.rfind('.') {
+        Some(dot) => &fname[..dot],
+        None => fname,
+    }
+}
+
+/// `FUN_6f20e230` 构造自定义战役 64 位进度归属键：`"%s_%s"`（`profile_name + "_" + w3n_stem`，E-0329②）。
+pub fn custom_campaign_progress_key(profile_name: &str, w3n_path: &str) -> String {
+    format!("{}_{}", profile_name, w3n_stem(w3n_path))
+}
+
+/// 单个自定义战役（`.w3n`）的 64 位进度与版本/难度条目（`FUN_6f20e230`/`FUN_6f229da0`/`FUN_6f22b4a0`，E-0329②）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CustomCampaignProgressEntry {
+    pub save_count: u32,
+    pub difficulty: u32,
+    pub mask: u64,
+}
+
+impl Default for CustomCampaignProgressEntry {
+    fn default() -> Self {
+        Self {
+            save_count: 0,
+            difficulty: 1,
+            mask: 0,
+        }
+    }
+}
+
+impl CustomCampaignProgressEntry {
+    /// `FUN_6f214490(btn_idx)`：检测自定义战役第 `btn_idx` 项任务按钮解锁位（`>= 64` 恒返 `false`）。
+    pub fn is_button_unlocked(&self, btn_idx: usize) -> bool {
+        if btn_idx >= 64 {
+            return false;
+        }
+        (self.mask & (1u64 << btn_idx)) != 0
+    }
+
+    /// 置/清自定义战役第 `btn_idx` 项任务按钮解锁位（`>= 64` 无操作）。
+    pub fn set_button_unlocked(&mut self, btn_idx: usize, unlocked: bool) {
+        if btn_idx >= 64 {
+            return;
+        }
+        let bit = 1u64 << btn_idx;
+        if unlocked {
+            self.mask |= bit;
+        } else {
+            self.mask &= !bit;
+        }
+    }
+}
+
+/// `FUN_6f2eae90(&DAT_6fbe5388)`：从 `.w3f` 按钮数组与自定义战役进度构造屏 7 任务列表（E-0329②）。
+///
+/// 对 `w3f.buttons` 逐项判定 `progress.is_button_unlocked(idx) || (btn.is_visible_initially & 1) != 0`，
+/// 满足者以 `ITEM_TYPE_MISSION_MAP (type = 1)` 构造 `{chapter, title, map_filename}` 插入列表。
+pub fn build_custom_campaign_mission_items(
+    w3f: &W3fHeader,
+    progress: &CustomCampaignProgressEntry,
+) -> Vec<CampaignListItem> {
+    let mut items = Vec::new();
+    for (idx, btn) in w3f.buttons.iter().enumerate() {
+        let visible = progress.is_button_unlocked(idx) || (btn.is_visible_initially & 1) != 0;
+        if visible {
+            items.push(CampaignListItem {
+                item_type: ITEM_TYPE_MISSION_MAP,
+                header: btn.chapter.clone(),
+                name: btn.title.clone(),
+                target: btn.map_filename.clone(),
+            });
+        }
+    }
+    items
+}
+
+/// 屏 7 Cancel 返回路由分叉公式（E-0123③＋E-0329②）：`(DAT_6fbe5388[0] != 0) * 2 + 4`。
+///
+/// - 自定义战役路径非空 → 返 **屏 6（`CustomCampaign`）**；
+/// - 官方战役（路径空）→ 返 **屏 4（`SinglePlayer`）**。
+pub fn campaign_cancel_target(custom_campaign_path: Option<&str>) -> u8 {
+    let has_custom = custom_campaign_path.is_some_and(|s| !s.is_empty());
+    u8::from(has_custom) * 2 + 4
 }
 
 fn strip_quotes(s: &str) -> &str {

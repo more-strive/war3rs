@@ -302,12 +302,42 @@ pub struct GlueMgr {
     pub dialog_callback: Option<u8>,
     /// 屏恢复位（[0x5f]：显示期当前屏被隐藏的记录——关闭时恢复）。
     pub dialog_screen_hidden: bool,
+    /// 自定义战役路径缓冲（`DAT_6fbe5388`，cap `0x104`；E-0329②）。
+    pub custom_campaign_path: Option<String>,
+    /// 自定义战役模式哨兵槽（`[0x6fb69018]`；非空路径置 `-3` / `0xFFFFFFFD`，NULL 不改；E-0329②）。
+    pub custom_campaign_sentinel: Option<u32>,
     pub log: Vec<ScreenEvent>,
 }
 
 impl GlueMgr {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// `FUN_6f2e5d40(w3n_path)`：写入 `DAT_6fbe5388`（上限 `0x104-1`）并置 `[0x6fb69018] = -3`；
+    /// `path` 为 `None`（NULL）时按原版语义直接早退，保持 `[0x6fb69018]` 原值不变（E-0329② Q2-E1/E2）。
+    pub fn set_custom_campaign_path(&mut self, path: Option<&str>) {
+        let Some(p) = path else {
+            return;
+        };
+        let max_len = 0x104 - 1;
+        let clipped: String = if p.len() > max_len {
+            p.chars()
+                .scan(0usize, |acc, c| {
+                    *acc += c.len_utf8();
+                    (*acc <= max_len).then_some(c)
+                })
+                .collect()
+        } else {
+            p.to_string()
+        };
+        self.custom_campaign_path = Some(clipped);
+        self.custom_campaign_sentinel = Some(crate::glue::campaign::CUSTOM_CAMPAIGN_SENTINEL);
+    }
+
+    /// 清空自定义战役路径缓冲（回到官方战役或离开自定义战役模式时使用）。
+    pub fn clear_custom_campaign_path(&mut self) {
+        self.custom_campaign_path = None;
     }
 
     /// 就绪门开启（外部初始化链写入；门体 FUN_6f06aef0 只读判定）。

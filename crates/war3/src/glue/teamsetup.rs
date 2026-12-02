@@ -942,6 +942,10 @@ pub fn team_popup_entries(
     out
 }
 
+pub use crate::glue::slot_perm::{
+    player_slot_control_enabled, player_slot_control_mask, PlayerSlotControl, SlotPermissionContext,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

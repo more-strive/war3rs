@@ -26,6 +26,9 @@ use crate::glue::maplist::{
     MAP_INFO_PANE_CONTAINER_FRAME, MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
 };
 use crate::glue::scroll::ListScrollState;
+use crate::glue::sp_meta::{
+    extract_w3g_metadata, extract_w3z_metadata, ReplayListMetadata, SavedGameListMetadata,
+};
 use crate::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode};
 use crate::glue::w3f::{parse_w3f_bytes, CampaignInfoDisplay, W3F_ARCHIVE_ENTRY};
 use crate::prefs::RuntimePreferences;
@@ -86,6 +89,8 @@ pub struct SkirmishMapListState {
     pub w3i_loader: Box<MapW3iFn>,
     /// `.w3f` 读取源（屏 6 CustomCampaign：从 `.w3n` 开 MPQ 读 `war3campaign.w3f`；E-0322 C2）。
     pub w3f_loader: Box<MapW3iFn>,
+    /// 原始文件字节读取源（屏 13 ViewReplay `.w3g` / 屏 14 LoadSaved `.w3z` 元数据直读；E-0329 C3）。
+    pub file_bytes_loader: Box<MapW3iFn>,
     /// 小地图预览条目存在性探针（生产＝开地图 MPQ 探测 `war3mapPreview.tga`/`war3mapMap.blp`；E-0321 C4）。
     pub minimap_probe: Box<MapMinimapProbeFn>,
     /// 真实 `UI\WorldEditData.txt`＋`UI\WorldEditGameStrings.txt` 配置查找表（E-0321 C3）。
@@ -98,6 +103,12 @@ pub struct SkirmishMapListState {
     pub custom_campaign_info: Option<CampaignInfoDisplay>,
     /// CustomCampaign RSA 认证结果承载（`true` → `Icon-Map-Blizzard.blp`，否则 `Authenticated`）。
     pub custom_campaign_blizzard_auth: bool,
+    /// ViewReplay（屏 13）最近一次解析的 `.w3g` 元数据（E-0329 C3）。
+    pub last_replay_meta: Option<ReplayListMetadata>,
+    /// LoadSaved（屏 14）最近一次解析的 `.w3z` 元数据（E-0329 C3）。
+    pub last_saved_meta: Option<SavedGameListMetadata>,
+    /// LoadSaved（屏 14）读 `.w3z` 失败时按 `FUN_6f2dbb90` 标记需调 `list->vt+0x12c` 刷新列表（E-0329 C3）。
+    pub needs_list_refresh: bool,
 }
 
 impl SkirmishMapListState {
@@ -107,6 +118,7 @@ impl SkirmishMapListState {
         let root = gamedir.clone();
         let w3i_root = gamedir.clone();
         let w3f_root = gamedir.clone();
+        let raw_root = gamedir.clone();
         let mm_root = gamedir.clone();
         let mut browser = SkirmishMapBrowser::default();
         browser.register_pref_id(1);
@@ -144,6 +156,10 @@ impl SkirmishMapListState {
                 let mut arc = crate::mapload::MapArchive::open(&path).ok()?;
                 arc.read(W3F_ARCHIVE_ENTRY.as_bytes()).ok()
             }),
+            file_bytes_loader: Box::new(move |rel: &str| {
+                let path = raw_root.join(rel.replace('\\', "/"));
+                std::fs::read(path).ok()
+            }),
             minimap_probe: Box::new(move |rel: &str, entry: &str| {
                 let path = mm_root.join(rel.replace('\\', "/"));
                 let Ok(mut arc) = crate::mapload::MapArchive::open(&path) else {
@@ -156,6 +172,9 @@ impl SkirmishMapListState {
             adv_options: AdvancedOptionsState::for_skirmish(),
             custom_campaign_info: None,
             custom_campaign_blizzard_auth: false,
+            last_replay_meta: None,
+            last_saved_meta: None,
+            needs_list_refresh: false,
         }
     }
 
@@ -218,6 +237,11 @@ impl SkirmishMapListState {
     /// 注入 `.w3f` 字节源（屏 6 CustomCampaign 测试承载；E-0322 C2）。
     pub fn set_w3f_loader(&mut self, loader: Box<MapW3iFn>) {
         self.w3f_loader = loader;
+    }
+
+    /// 注入原始文件字节读取源（屏 13 `.w3g` / 屏 14 `.w3z` 测试承载；E-0329 C3）。
+    pub fn set_file_bytes_loader(&mut self, loader: Box<MapW3iFn>) {
+        self.file_bytes_loader = loader;
     }
 
     /// 同步 `CListBoxWar3` 滚动条窗口并回写 `first_visible`（E-0322 C3）。
@@ -398,36 +422,79 @@ impl SkirmishMapListState {
         ok
     }
 
-    /// Skirmish case8 / CustomCampaign case2 选中联动（`FUN_6f2d9970` / `FUN_6f2db540`；E-0317②＋E-0322②③）：
-    /// 有效地图选中→`MapInfoPane::set_map_path`（屏 6 额外读 `.w3f` 填 `custom_campaign_info`）；
-    /// 目录/无选中→`MapInfoPane::clear`（含隐藏 TeamSetup / 清空 `custom_campaign_info`）；
-    /// 若滚动条激活则自动调用 `FUN_6f29b710` 将选中行对齐至可见窗口。
+    /// Skirmish case8 / CustomCampaign·ViewReplay·LoadSaved case2 选中联动
+    /// （`FUN_6f2d9970` / `FUN_6f2db540` / `FUN_6f2dc0a0` / `FUN_6f2dbb90`；E-0317②＋E-0322②③＋E-0329③）：
+    /// - 屏 13 ViewReplay：解 `.w3g` 提取地图路径传 `MapInfoPane::set_map_path` 并写玩家数 `"%d"` 到 `NumPlayersValue`；
+    /// - 屏 14 LoadSaved：解 `.w3z` 提取存档摘要、地图路径与 6×u32 版本字段，解析失败标记 `needs_list_refresh`；
+    /// - 屏 6 CustomCampaign：读 `.w3f` 填 `custom_campaign_info`；
+    /// - 其余屏（5/9/10）：有效地图→`MapInfoPane::set_map_path`；目录/无选中→`MapInfoPane::clear`。
     pub fn on_selection_changed(&mut self, now_ms: u32) {
         if let Some(sel_row) = self.browser.selected_row {
             self.scroll.align_selected(sel_row);
             self.first_visible = self.scroll.first_visible();
         }
+        self.needs_list_refresh = false;
         if self.browser.has_valid_map_selection() {
             if let Some(path) = self.browser.selected_path().map(str::to_string) {
-                self.map_info.set_map_path(&path, now_ms);
-                if self.screen_id == 6 {
-                    let raw = (self.w3f_loader)(&path);
-                    self.custom_campaign_info = raw
-                        .as_deref()
-                        .and_then(|b| parse_w3f_bytes(b, 2))
-                        .map(|hdr| {
-                            CampaignInfoDisplay::from_w3f(
-                                &hdr,
-                                self.custom_campaign_blizzard_auth,
-                                &|k| k.to_string(),
-                            )
-                        });
+                match self.screen_id {
+                    13 => {
+                        self.last_saved_meta = None;
+                        let meta = (self.file_bytes_loader)(&path)
+                            .as_deref()
+                            .and_then(extract_w3g_metadata);
+                        if let Some(m) = meta {
+                            self.map_info.set_map_path(&m.map_path, now_ms);
+                            self.map_info.num_players_value = m.format_num_players();
+                            self.last_replay_meta = Some(m);
+                        } else {
+                            self.map_info.clear();
+                            self.last_replay_meta = None;
+                        }
+                        return;
+                    }
+                    14 => {
+                        self.last_replay_meta = None;
+                        let meta = (self.file_bytes_loader)(&path)
+                            .as_deref()
+                            .and_then(extract_w3z_metadata);
+                        if let Some(m) = meta {
+                            self.map_info.save_summary = Some(m.summary.clone());
+                            self.map_info.save_version_words = m.version_words;
+                            self.map_info.set_map_path(&m.map_path, now_ms);
+                            self.last_saved_meta = Some(m);
+                        } else {
+                            self.map_info.clear();
+                            self.last_saved_meta = None;
+                            self.needs_list_refresh = true;
+                        }
+                        return;
+                    }
+                    6 => {
+                        self.map_info.set_map_path(&path, now_ms);
+                        let raw = (self.w3f_loader)(&path);
+                        self.custom_campaign_info = raw
+                            .as_deref()
+                            .and_then(|b| parse_w3f_bytes(b, 2))
+                            .map(|hdr| {
+                                CampaignInfoDisplay::from_w3f(
+                                    &hdr,
+                                    self.custom_campaign_blizzard_auth,
+                                    &|k| k.to_string(),
+                                )
+                            });
+                        return;
+                    }
+                    _ => {
+                        self.map_info.set_map_path(&path, now_ms);
+                        return;
+                    }
                 }
-                return;
             }
         }
         self.map_info.clear();
         self.custom_campaign_info = None;
+        self.last_replay_meta = None;
+        self.last_saved_meta = None;
     }
 
     /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤＋E-0321 C3/C4）。

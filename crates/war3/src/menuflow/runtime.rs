@@ -1294,6 +1294,10 @@ impl MenuRuntime {
         if self.pump_lan_screens(since) {
             switched = true;
         }
+        // E-0329 C2：CustomCampaign（屏 6）OK 进屏 7 自定义战役模式。
+        if super::campaign::pump_sp_closure_screens(self, since) {
+            switched = true;
+        }
         let now = self.rt.mgr.current;
         if !switched && now != batch_cur {
             // 若直切回到屏 8（如 LMCreate Cancel direct_switch(9,8)），同步加载偏好 0x41 与焦点。
@@ -1322,8 +1326,8 @@ impl MenuRuntime {
         self.refresh();
     }
 
-    /// 局域网报错弹窗（复用已装配 `DialogWar3`；缺弹窗树时结构化记录不静默；E-0323 C2/C3/C4）。
-    fn show_lan_error(&mut self, key: &'static str, callback_screen: Option<u8>) {
+    /// 局域网／单人报错弹窗（复用已装配 `DialogWar3`；缺弹窗树时结构化记录不静默；E-0323 C2/C3/C4 ＋ E-0329 C2）。
+    pub(super) fn show_lan_error(&mut self, key: &'static str, callback_screen: Option<u8>) {
         let msg = self
             .lan_error_strings
             .get(key)
