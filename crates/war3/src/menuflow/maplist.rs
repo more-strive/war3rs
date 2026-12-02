@@ -17,17 +17,19 @@ use crate::fdf::cframe::FrameArena;
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
 use crate::glue::mapinfo::{
-    argb_to_rgba_f32, hit_test_row, parse_map_info_from_w3i_bytes, row_badge_text,
+    argb_to_rgba_f32, hit_test_row, parse_map_info_from_w3i_bytes_with_table, row_badge_text,
     row_effective_text_color, row_icon_for_type, MapInfoDisplay, MapInfoPaneState,
-    COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
+    WorldEditLookupTable, COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
 };
 use crate::glue::maplist::{
     FilterMode, MapListDoubleClickAction, SkirmishMapBrowser, FILE_LIST_CONTAINER_FRAME,
     MAP_INFO_PANE_CONTAINER_FRAME, MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
 };
+use crate::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
     layout_px_rects_with_widgets, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
+    SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// FS 扫描闭包形（`rel` 为 `\` 分隔相对根；返回 `(name, is_dir)` 列表）。
@@ -35,6 +37,9 @@ pub type MapScanFn = dyn Fn(&str) -> io::Result<Vec<(String, bool)>>;
 
 /// `.w3i` 字节读取闭包形（给定地图相对路径，返回 `war3map.w3i` 原始字节或 `None`）。
 pub type MapW3iFn = dyn Fn(&str) -> Option<Vec<u8>>;
+
+/// 小地图预览条目存在性探针闭包形（给定 `(map_rel_path, archive_entry_name)` 返回是否存在）。
+pub type MapMinimapProbeFn = dyn Fn(&str, &str) -> bool;
 
 /// 双击判定窗口（毫秒；工程承载，区分双击导航/Play 与单击选行）。
 pub const DOUBLE_CLICK_WINDOW_MS: u32 = 400;
@@ -75,6 +80,14 @@ pub struct SkirmishMapListState {
     pub scan: Box<MapScanFn>,
     /// `.w3i` 读取源（生产＝从安装根开 MPQ 读 `war3map.w3i`；测试可注入）。
     pub w3i_loader: Box<MapW3iFn>,
+    /// 小地图预览条目存在性探针（生产＝开地图 MPQ 探测 `war3mapPreview.tga`/`war3mapMap.blp`；E-0321 C4）。
+    pub minimap_probe: Box<MapMinimapProbeFn>,
+    /// 真实 `UI\WorldEditData.txt`＋`UI\WorldEditGameStrings.txt` 配置查找表（E-0321 C3）。
+    pub world_edit_table: Option<WorldEditLookupTable>,
+    /// Skirmish 右侧子面板切换态（0=`MapInfoPanel` / 1=`AdvancedOptionsPanel`；E-0321 C1）。
+    pub panel_mode: SkirmishPanelMode,
+    /// `CAdvancedOptionsPane` 7 对控件运行态（Skirmish 默认旗标 `0x648`、禁用 3/5；E-0321 C1）。
+    pub adv_options: AdvancedOptionsState,
 }
 
 impl SkirmishMapListState {
@@ -83,6 +96,7 @@ impl SkirmishMapListState {
         let gamedir = gamedir.into();
         let root = gamedir.clone();
         let w3i_root = gamedir.clone();
+        let mm_root = gamedir.clone();
         let mut browser = SkirmishMapBrowser::default();
         browser.register_pref_id(1);
         Self {
@@ -113,6 +127,16 @@ impl SkirmishMapListState {
                 let mut arc = crate::mapload::MapArchive::open(&path).ok()?;
                 arc.read(b"war3map.w3i").ok()
             }),
+            minimap_probe: Box::new(move |rel: &str, entry: &str| {
+                let path = mm_root.join(rel.replace('\\', "/"));
+                let Ok(mut arc) = crate::mapload::MapArchive::open(&path) else {
+                    return false;
+                };
+                arc.read(entry.as_bytes()).is_ok()
+            }),
+            world_edit_table: None,
+            panel_mode: SkirmishPanelMode::MapInfo,
+            adv_options: AdvancedOptionsState::for_skirmish(),
         }
     }
 
@@ -160,6 +184,37 @@ impl SkirmishMapListState {
         self.w3i_loader = loader;
     }
 
+    /// 注入真实 `UI\WorldEditData.txt` + `UI\WorldEditGameStrings.txt` 配置查找表（E-0321 C3）。
+    pub fn set_world_edit_table(&mut self, table: WorldEditLookupTable) {
+        self.world_edit_table = Some(table);
+    }
+
+    /// 注入小地图预览条目探针（测试承载；E-0321 C4）。
+    pub fn set_minimap_probe(&mut self, probe: Box<MapMinimapProbeFn>) {
+        self.minimap_probe = probe;
+    }
+
+    /// 按 `panel_mode` 同步 Skirmish 屏 `MapInfoPanel` / `AdvancedOptionsPanel` 可见位（E-0321 C1）。
+    pub fn sync_skirmish_panel_visibility(&self, arena: &mut FrameArena) {
+        let pairs = [
+            ("MapInfoPanel", self.panel_mode == SkirmishPanelMode::MapInfo),
+            (
+                "AdvancedOptionsPanel",
+                self.panel_mode == SkirmishPanelMode::AdvancedOptions,
+            ),
+        ];
+        for (name, visible) in pairs {
+            if let Some(fid) = arena.find_child(name) {
+                let body = arena.body_mut(fid);
+                if visible {
+                    body.flags_c &= !SLOT9_GUARD_VISIBLE_MASK;
+                } else {
+                    body.flags_c |= 1;
+                }
+            }
+        }
+    }
+
     /// 屏 5 入场懒装载（`FUN_6f2a16f0`＋`FUN_6f29b820`）：
     /// 偏好串空时若列表尚空则结构化跳过；非空时走 `load_dir`，若回选未命中且目录内有文件则回落选首条非目录项。
     pub fn load_from_pref(&mut self, prefs: &mut RuntimePreferences) -> bool {
@@ -200,12 +255,15 @@ impl SkirmishMapListState {
         self.map_info.clear();
     }
 
-    /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤）。
+    /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤＋E-0321 C3/C4）。
     pub fn tick_map_info(&mut self, now_ms: u32) -> bool {
         let loader = &*self.w3i_loader;
+        let probe = &*self.minimap_probe;
+        let table = self.world_edit_table.as_ref();
         self.map_info.tick(now_ms, &|path: &str| -> MapInfoDisplay {
             let w3i = loader(path);
-            parse_map_info_from_w3i_bytes(path, w3i.as_deref())
+            let has_entry = |entry: &str| probe(path, entry);
+            parse_map_info_from_w3i_bytes_with_table(path, w3i.as_deref(), table, Some(&has_entry))
         })
     }
 
@@ -308,6 +366,22 @@ impl SkirmishMapListState {
                 overlay.map_info_icons.push(MapInfoIconOverlay {
                     dst_px: [x_cursor, y0, x_cursor + icon_px, y0 + icon_px],
                     tex,
+                });
+            }
+            // E-0321 C4：`MinimapImage` 占位贴图叠层（`Minimap-Unknown.blp`；归档内 TGA/BLP 解码沿留）
+            if let Some(mm_tex) = disp.minimap_source.placeholder_tex() {
+                let mm_rect = rects
+                    .iter()
+                    .find_map(|&(fid, r)| {
+                        (arena.body(fid).fdf_name.as_deref() == Some("MinimapImage")).then_some(r)
+                    })
+                    .unwrap_or_else(|| {
+                        let side = (ir[2] - ir[0]).min(ir[3] - ir[1]).min(128.0).max(32.0);
+                        [ir[2] - side - 4.0, ir[1] + 4.0, ir[2] - 4.0, ir[1] + 4.0 + side]
+                    });
+                overlay.map_info_icons.push(MapInfoIconOverlay {
+                    dst_px: mm_rect,
+                    tex: mm_tex,
                 });
             }
         }

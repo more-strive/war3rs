@@ -1062,12 +1062,18 @@ impl MenuRuntime {
             if self.loading.is_some() {
                 self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
                 {
-                    let map_path = self
+                    let (map_path, adv_flags) = self
                         .map_list
                         .as_ref()
-                        .and_then(|ml| ml.selected_map_path().map(str::to_string));
+                        .map(|ml| {
+                            (
+                                ml.selected_map_path().map(str::to_string),
+                                ml.adv_options.pack_flags(),
+                            )
+                        })
+                        .unwrap_or((None, crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS));
                     println!(
-                        "LOAD-REQUEST source=skirmish-play map={} (E-0316 C5：选中地图=FUN_6f29be90 面；预算文本源沿留；队列种子=单任务)",
+                        "LOAD-REQUEST source=skirmish-play map={} adv_flags={adv_flags:#x} (E-0316 C5＋E-0321 C1 FUN_6f2c1510)",
                         map_path.as_deref().unwrap_or("none-selected")
                     );
                 }
@@ -1114,6 +1120,34 @@ impl MenuRuntime {
                 }
                 if ow.active_tab != tab {
                     ow.sync_panel_visibility(&mut self.rt.mgr.arena, tab);
+                }
+            }
+        }
+        // Skirmish 屏（屏 5）case 9 (AdvancedOptionsButton→MapInfoPanel 0) / case 10
+        // (MapInfoButton→AdvancedOptionsPanel 1) 右侧子面板切换（E-0321 C1 FUN_6f2e94c0）。
+        if self.rt.mgr.current == Some(5) {
+            let panel_cases: Vec<u32> = self.rt.log[since..]
+                .iter()
+                .filter_map(|e| match e {
+                    ActionEvent::Dispatched {
+                        screen: 5,
+                        case: c @ (9 | 10),
+                    } => Some(*c),
+                    _ => None,
+                })
+                .collect();
+            if !panel_cases.is_empty() {
+                if let Some(ml) = self.map_list.as_mut() {
+                    for c in panel_cases {
+                        if ml.panel_mode.apply_skirmish_case(c) {
+                            ml.sync_skirmish_panel_visibility(&mut self.rt.mgr.arena);
+                            println!(
+                                "SKIRMISH-PANEL-SWITCH panel={:?} flags={:#x} (E-0321 C1 FUN_6f2e94c0)",
+                                ml.panel_mode,
+                                ml.adv_options.pack_flags()
+                            );
+                        }
+                    }
                 }
             }
         }

@@ -794,28 +794,58 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         }
         menu.options_widgets = Some(ow);
 
-        // Skirmish 地图列表运行态（屏 5；E-0316/E-0317）＋单人三文件列表屏（E-0320 C2：
+        // Skirmish 地图列表运行态（屏 5；E-0316/E-0317/E-0321）＋单人三文件列表屏（E-0320 C2：
         // CustomCampaign 6 mode=3 / ViewReplay 13 mode=2 / LoadSaved 14 mode=1）＋
         // Campaign 屏 7 DifficultySelect 状态机（E-0320 C3）。
-        menu.map_list = Some(super::maplist::SkirmishMapListState::new(&gamedir));
-        menu.custom_campaign_list = Some(super::maplist::SkirmishMapListState::new_file_list(
+        // E-0321 C3：从生效 MPQ 链读取 `UI\WorldEditData.txt`＋`UI\WorldEditGameStrings.txt`
+        // 装配真实 `[MapSizes]`/`[TileSets]` 查找表（替代 M18 手写表）。
+        let we_data = chain_read(&mut menu.chain, &menu.gamedir, r"UI\WorldEditData.txt")
+            .ok()
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .unwrap_or_default();
+        let we_strings = chain_read(
+            &mut menu.chain,
+            &menu.gamedir,
+            r"UI\WorldEditGameStrings.txt",
+        )
+        .ok()
+        .map(|b| String::from_utf8_lossy(&b).into_owned())
+        .unwrap_or_default();
+        let we_table = crate::glue::mapinfo::WorldEditLookupTable::parse(&we_data, &we_strings);
+
+        let mut ml = super::maplist::SkirmishMapListState::new(&gamedir);
+        ml.set_world_edit_table(we_table.clone());
+        // CSkirmish::slot55 构造尾：初始隐藏 AdvancedOptionsPanel，保留 MapInfoPanel 可见（E-0321①）。
+        ml.sync_skirmish_panel_visibility(&mut menu.rt.mgr.arena);
+        menu.map_list = Some(ml);
+
+        let mut cc = super::maplist::SkirmishMapListState::new_file_list(
             6,
             crate::glue::maplist::FilterMode::Campaign,
             &gamedir,
             None,
-        ));
-        menu.view_replay_list = Some(super::maplist::SkirmishMapListState::new_file_list(
+        );
+        cc.set_world_edit_table(we_table.clone());
+        menu.custom_campaign_list = Some(cc);
+
+        let mut vr = super::maplist::SkirmishMapListState::new_file_list(
             13,
             crate::glue::maplist::FilterMode::Replay,
             &gamedir,
             None,
-        ));
-        menu.load_saved_list = Some(super::maplist::SkirmishMapListState::new_file_list(
+        );
+        vr.set_world_edit_table(we_table.clone());
+        menu.view_replay_list = Some(vr);
+
+        let mut ls = super::maplist::SkirmishMapListState::new_file_list(
             14,
             crate::glue::maplist::FilterMode::SignedReplay,
             &gamedir,
             Some("Default"),
-        ));
+        );
+        ls.set_world_edit_table(we_table);
+        menu.load_saved_list = Some(ls);
+
         menu.campaign_state = Some(crate::glue::maplist::CampaignMenuState::new(
             &resolve_str,
             1, // 默认 NORMAL（档案未加载时初值 1 → idx 0，E-0320④）

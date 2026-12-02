@@ -1812,4 +1812,60 @@ mod tests {
             );
         }
     }
+
+    /// E-0321 M20 端到端验收（T5）：Skirmish 装配载入真实 `UI\WorldEditData.txt`＋
+    /// `UI\WorldEditGameStrings.txt` 查找表；初始隐藏 `AdvancedOptionsPanel` 仅显 `MapInfoPanel`；
+    /// case 10 切到 `AdvancedOptionsPanel`、case 9 切回 `MapInfoPanel`；默认旗标 `0x648` 禁用 3/5。
+    #[test]
+    fn skirmish_deep_panels_worldedit_table_and_adv_options() {
+        if !corpus_ready() {
+            println!("SKIP skirmish_deep_panels_worldedit_table_and_adv_options: corpus missing");
+            return;
+        }
+        let mut m = assemble_menu();
+        // 1. 装配期已装载真实 WorldEditLookupTable 且 Skirmish 面板处于 MapInfo(0)
+        {
+            let ml = m.map_list.as_ref().expect("skirmish map_list");
+            let tbl = ml.world_edit_table.as_ref().expect("real WorldEditLookupTable");
+            assert!(!tbl.map_sizes.is_empty(), "WorldEditData [MapSizes] non-empty");
+            assert!(!tbl.tilesets.is_empty(), "WorldEditData [TileSets] non-empty");
+            assert_eq!(ml.panel_mode, crate::glue::teamsetup::SkirmishPanelMode::MapInfo);
+            assert_eq!(ml.adv_options.pack_flags(), 0x0648 | 0x30);
+            assert!(!ml.adv_options.pair_enabled[3], "RandomRaces disabled on Skirmish");
+            assert!(!ml.adv_options.pair_enabled[5], "Observers disabled on Skirmish");
+        }
+        let mi_fid = m.rt.mgr.arena.find_child("MapInfoPanel").expect("MapInfoPanel");
+        let ao_fid = m
+            .rt
+            .mgr
+            .arena
+            .find_child("AdvancedOptionsPanel")
+            .expect("AdvancedOptionsPanel");
+        assert_eq!(m.rt.mgr.arena.body(mi_fid).flags_c & 1, 0, "MapInfoPanel initially visible");
+        assert_ne!(m.rt.mgr.arena.body(ao_fid).flags_c & 1, 0, "AdvancedOptionsPanel initially hidden");
+
+        // 2. 进 Skirmish(5)，派发 case 10 (MapInfoButton → AdvancedOptionsPanel)
+        let _ = m.rt.mgr.set_screen(5, 0);
+        m.refresh();
+        let since = m.rt.log.len();
+        let _ = m.rt.dispatch_case(5, 10, 8);
+        m.pump_batch(Some(5), since);
+        assert_eq!(
+            m.map_list.as_ref().unwrap().panel_mode,
+            crate::glue::teamsetup::SkirmishPanelMode::AdvancedOptions
+        );
+        assert_ne!(m.rt.mgr.arena.body(mi_fid).flags_c & 1, 0, "MapInfoPanel hidden after case 10");
+        assert_eq!(m.rt.mgr.arena.body(ao_fid).flags_c & 1, 0, "AdvancedOptionsPanel visible after case 10");
+
+        // 3. 派发 case 9 (AdvancedOptionsButton → MapInfoPanel) 切回
+        let since2 = m.rt.log.len();
+        let _ = m.rt.dispatch_case(5, 9, 8);
+        m.pump_batch(Some(5), since2);
+        assert_eq!(
+            m.map_list.as_ref().unwrap().panel_mode,
+            crate::glue::teamsetup::SkirmishPanelMode::MapInfo
+        );
+        assert_eq!(m.rt.mgr.arena.body(mi_fid).flags_c & 1, 0, "MapInfoPanel restored after case 9");
+        assert_ne!(m.rt.mgr.arena.body(ao_fid).flags_c & 1, 0, "AdvancedOptionsPanel hidden after case 9");
+    }
 }

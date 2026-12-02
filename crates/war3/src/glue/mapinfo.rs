@@ -9,10 +9,229 @@
 //!   （复用 `mapload::w3i::parse_w3i_info` 解析 `.w3i`；无档/失败回退 5 项 `UNKNOWNMAP_*`＋裸文件名；
 //!   `MaxPlayersIcon`×3 `0x6f97b948`、`AuthIcon`×4 `0x6f97b954`）。
 
+use std::collections::HashMap;
+
 use crate::glue::maplist::{
     MapEntry, ENTRY_TYPE_MAP, ENTRY_TYPE_MAP_UMS, ENTRY_TYPE_PARENT_DIR, ROW_ICON_TEXT_PAD_UI,
 };
 use crate::mapload::w3i::{parse_w3i_info, W3I_SEGMENTS_FULL};
+
+/// `CMapInfoPane` 运行态 WorldEdit 配置档列表（E-0321③，`0x6fb6a310..0x6fb6a4d0` 中 `flag==1` 的 3 项）。
+pub const WORLDEDIT_RUNTIME_CONFIG_FILES: [&str; 3] = [
+    r"UI\MiscData.txt",
+    r"UI\WorldEditData.txt",
+    r"UI\WorldEditGameStrings.txt",
+];
+
+/// `MinimapImage` 隐藏或加载失败时的占位贴图路径（`0x6f975d14`，E-0321③ `FUN_6f29c760`）。
+pub const MINIMAP_UNKNOWN_TEX: &str = r"UI\Widgets\Glues\Minimap-Unknown.blp";
+
+/// `.w3i` 隐藏小地图预览旗标（`flags & 1 != 0`，E-0321③ `FUN_6f294f60` `[ebp-0x3444] & 1`）。
+pub const MAP_FLAG_HIDE_MINIMAP: u32 = 0x1;
+
+/// `MinimapImage` 预览加载文件候选优先级（`FUN_6f6e90d0("war3map", 1)`：`Preview.tga` > `Map.tga`，
+/// 通用贴图加载器兼容 `.blp`/`.tga`；E-0321③）。
+pub const MINIMAP_PREVIEW_CANDIDATES: [&str; 4] = [
+    "war3mapPreview.tga",
+    "war3mapPreview.blp",
+    "war3mapMap.blp",
+    "war3mapMap.tga",
+];
+
+/// `MinimapImage` 预览解析结果（`FUN_6f294f60`→`FUN_6f76e450`→`FUN_6f6e90d0`→`FUN_6f29c760`；E-0321③）。
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum MinimapPreviewSource {
+    /// `path == None`：`FUN_6f0a3a10(0, -1, 0)` 清空贴图。
+    #[default]
+    Cleared,
+    /// `MAP_HIDE_MINIMAP(flags&1)` / `force_unknown` / 归档内无预览：落 `MINIMAP_UNKNOWN_TEX`。
+    UnknownPlaceholder,
+    /// 命中地图归档内预览条目的文件名（按 `MINIMAP_PREVIEW_CANDIDATES` 优先级）。
+    MapArchiveEntry(&'static str),
+}
+
+impl MinimapPreviewSource {
+    /// 当解析结果为占位图时返回静态贴图路径；归档内条目由调用方从地图 MPQ 解码。
+    pub fn placeholder_tex(&self) -> Option<&'static str> {
+        match self {
+            Self::UnknownPlaceholder => Some(MINIMAP_UNKNOWN_TEX),
+            Self::Cleared | Self::MapArchiveEntry(_) => None,
+        }
+    }
+}
+
+/// 按 E-0321③ 优先级解析 `MinimapImage` 预览源（`FUN_6f294f60`→`FUN_6f6e90d0`→`FUN_6f29c760`）。
+pub fn resolve_minimap_preview(
+    path: Option<&str>,
+    w3i_flags: Option<u32>,
+    force_unknown: bool,
+    has_entry: &dyn Fn(&str) -> bool,
+) -> MinimapPreviewSource {
+    let Some(p) = path else {
+        return MinimapPreviewSource::Cleared;
+    };
+    if p.is_empty() || force_unknown {
+        return MinimapPreviewSource::UnknownPlaceholder;
+    }
+    if w3i_flags.is_some_and(|f| (f & MAP_FLAG_HIDE_MINIMAP) != 0) {
+        return MinimapPreviewSource::UnknownPlaceholder;
+    }
+    for &cand in &MINIMAP_PREVIEW_CANDIDATES {
+        if has_entry(cand) {
+            return MinimapPreviewSource::MapArchiveEntry(cand);
+        }
+    }
+    MinimapPreviewSource::UnknownPlaceholder
+}
+
+/// `UI\WorldEditData.txt`（`[MapSizes]`/`[TileSets]`）＋`UI\WorldEditGameStrings.txt`（`WESTRING_*` 展开）
+/// 真实配置查找表（E-0321③：`FUN_6f701fe0` / `FUN_6f702230` / `FUN_6f7002c0`）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WorldEditLookupTable {
+    /// `[MapSizes]` 按 `Size00..Size{NumSizes-1}` 顺序存储 `(area_threshold, resolved_label)`。
+    pub map_sizes: Vec<(u32, String)>,
+    /// `[TileSets]` 按大写单字符 ASCII 键存储展开后的地貌名称。
+    pub tilesets: HashMap<u8, String>,
+    /// `WESTRING_UNKNOWN` 展开值（缺省保留键名 `"WESTRING_UNKNOWN"`）。
+    pub unknown_label: String,
+}
+
+impl WorldEditLookupTable {
+    /// 解析 `UI\WorldEditData.txt` 与 `UI\WorldEditGameStrings.txt` 原始文本。
+    pub fn parse(world_edit_data: &str, world_edit_game_strings: &str) -> Self {
+        let mut strings: HashMap<String, String> = HashMap::new();
+        for raw_line in world_edit_game_strings.lines() {
+            let line = raw_line.trim_start_matches('\u{feff}').trim();
+            if line.is_empty() || line.starts_with("//") || line.starts_with('[') {
+                continue;
+            }
+            if let Some((k, v)) = line.split_once('=') {
+                let key = k.trim();
+                let val = strip_quotes(v.trim());
+                if !key.is_empty() {
+                    strings.insert(key.to_string(), val.to_string());
+                }
+            }
+        }
+
+        let expand = |raw: &str| -> String {
+            let k = strip_quotes(raw.trim());
+            strings
+                .get(k)
+                .cloned()
+                .unwrap_or_else(|| k.to_string())
+        };
+
+        let mut section = String::new();
+        let mut num_sizes: Option<usize> = None;
+        let mut size_entries: HashMap<usize, (u32, String)> = HashMap::new();
+        let mut tilesets: HashMap<u8, String> = HashMap::new();
+
+        for raw_line in world_edit_data.lines() {
+            let line = raw_line.trim_start_matches('\u{feff}').trim();
+            if line.is_empty() || line.starts_with("//") {
+                continue;
+            }
+            if line.starts_with('[') && line.ends_with(']') {
+                section = line[1..line.len() - 1].trim().to_ascii_lowercase();
+                continue;
+            }
+            let Some((k, v)) = line.split_once('=') else {
+                continue;
+            };
+            let key = k.trim();
+            let val = v.trim();
+            match section.as_str() {
+                "mapsizes" => {
+                    if key.eq_ignore_ascii_case("NumSizes") {
+                        if let Ok(n) = val.split(',').next().unwrap_or("").trim().parse::<usize>() {
+                            num_sizes = Some(n);
+                        }
+                    } else if let Some(rest) = key
+                        .strip_prefix("Size")
+                        .or_else(|| key.strip_prefix("size"))
+                    {
+                        if let Ok(idx) = rest.parse::<usize>() {
+                            let mut parts = val.splitn(2, ',');
+                            let thresh = parts
+                                .next()
+                                .and_then(|s| s.trim().parse::<u32>().ok())
+                                .unwrap_or(0);
+                            let label_key = parts.next().unwrap_or("").trim();
+                            size_entries.insert(idx, (thresh, expand(label_key)));
+                        }
+                    }
+                }
+                "tilesets" => {
+                    if key.len() == 1 {
+                        let b = key.as_bytes()[0].to_ascii_uppercase();
+                        let first_field = val.split(',').next().unwrap_or("").trim();
+                        if !first_field.is_empty() {
+                            tilesets.insert(b, expand(first_field));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let count = num_sizes.unwrap_or_else(|| {
+            size_entries
+                .keys()
+                .copied()
+                .max()
+                .map(|m| m + 1)
+                .unwrap_or(0)
+        });
+        let mut map_sizes = Vec::with_capacity(count);
+        for i in 0..count {
+            if let Some(entry) = size_entries.remove(&i) {
+                map_sizes.push(entry);
+            }
+        }
+
+        let unknown_label = expand("WESTRING_UNKNOWN");
+        Self {
+            map_sizes,
+            tilesets,
+            unknown_label,
+        }
+    }
+
+    /// 精确复现 `FUN_6f701fe0(w, h)`：`area = w * h`，返回首个 `area <= Size%02d` 项的展开串；
+    /// 全超界或表空返回 `WESTRING_UNKNOWN` 展开值。
+    pub fn lookup_map_size(&self, w: u32, h: u32) -> &str {
+        let area = w.saturating_mul(h);
+        for (thresh, label) in &self.map_sizes {
+            if area <= *thresh {
+                return label.as_str();
+            }
+        }
+        if self.unknown_label.is_empty() {
+            "WESTRING_UNKNOWN"
+        } else {
+            &self.unknown_label
+        }
+    }
+
+    /// 精确复现 `FUN_6f702230(tileset_char)`：查 `[TileSets]` 索引 0 并展开；未命中返 `unknown_label`。
+    pub fn lookup_tileset(&self, code: u8) -> &str {
+        let key = code.to_ascii_uppercase();
+        self.tilesets.get(&key).map(String::as_str).unwrap_or_else(|| {
+            if self.unknown_label.is_empty() {
+                "WESTRING_UNKNOWN"
+            } else {
+                &self.unknown_label
+            }
+        })
+    }
+}
+
+fn strip_quotes(s: &str) -> &str {
+    s.strip_prefix('"')
+        .and_then(|r| r.strip_suffix('"'))
+        .unwrap_or(s)
+}
 
 /// `CMapListBoxItem` 7 项行图标表（`0x6f9757fc`，按 `entry.entry_type` 0..=6 索引；E-0317④）。
 pub const ROW_ICON_TABLE: [&str; 7] = [
@@ -153,7 +372,7 @@ pub fn auth_icon_for_kind(kind: u32) -> Option<&'static str> {
         .find_map(|&(k, tex)| (k == kind).then_some(tex))
 }
 
-/// `CMapInfoPane` 14 帧呈现数据快照（E-0317⑤）。
+/// `CMapInfoPane` 14 帧呈现数据快照（E-0317⑤＋E-0321③）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MapInfoDisplay {
     pub map_name: String,
@@ -165,6 +384,10 @@ pub struct MapInfoDisplay {
     pub max_players_icon: Option<&'static str>,
     pub auth_icon: Option<&'static str>,
     pub is_fallback: bool,
+    /// `.w3i` 地图旗标（`bit0 = MAP_HIDE_MINIMAP`，E-0321③）。
+    pub w3i_flags: Option<u32>,
+    /// `MinimapImage` 预览解析源（E-0321③）。
+    pub minimap_source: MinimapPreviewSource,
 }
 
 /// 从路径提取裸文件名（去目录与扩展名；对应 `FUN_6f154050` 回退名形）。
@@ -176,52 +399,32 @@ pub fn bare_map_filename(path: &str) -> String {
     }
 }
 
-/// `[MapSizes]` 面积分档映射（`FUN_6f701fe0` `w*h <= Size%02d` 语义；标准 WC3 5 档）。
-pub fn map_size_label(w: u32, h: u32) -> &'static str {
-    let area = w.saturating_mul(h);
-    if area == 0 {
-        "WESTRING_UNKNOWN"
-    } else if area <= 4096 {
-        "Tiny"
-    } else if area <= 9216 {
-        "Small"
-    } else if area <= 16384 {
-        "Medium"
-    } else if area <= 26214 {
-        "Large"
-    } else {
-        "Extra Large"
+/// `[MapSizes]` 面积分档映射（`FUN_6f701fe0`；E-0321③ 勘正：只从真实 `WorldEditLookupTable`
+/// 查询，未装载配置表时诚实返 `WESTRING_UNKNOWN`，不再使用手写近似表）。
+pub fn map_size_label<'a>(w: u32, h: u32, table: Option<&'a WorldEditLookupTable>) -> &'a str {
+    match table {
+        Some(t) => t.lookup_map_size(w, h),
+        None => "WESTRING_UNKNOWN",
     }
 }
 
-/// `[TileSets]` 单字符地貌映射（`FUN_6f702230` `"%c"` 查表；标准 WC3 地貌代码）。
-pub fn tileset_label(code: u8) -> &'static str {
-    match code as char {
-        'A' => "Ashenvale",
-        'B' => "Barrens",
-        'C' => "Felwood",
-        'D' => "Dungeon",
-        'F' => "Lordaeron Fall",
-        'G' => "Underground",
-        'I' => "Icecrown Glacier",
-        'J' => "Dalaran Ruins",
-        'K' => "Black Citadel",
-        'L' => "Lordaeron Summer",
-        'N' => "Northrend",
-        'O' => "Outland",
-        'Q' => "Village Fall",
-        'V' => "Village",
-        'W' => "Lordaeron Winter",
-        'X' => "Dalaran",
-        'Y' => "Cityscape",
-        'Z' => "Sunken Ruins",
-        _ => "WESTRING_UNKNOWN",
+/// `[TileSets]` 单字符地貌映射（`FUN_6f702230`；E-0321③ 勘正：只从真实 `WorldEditLookupTable`
+/// 查询，未装载配置表时诚实返 `WESTRING_UNKNOWN`，不再使用手写近似表）。
+pub fn tileset_label<'a>(code: u8, table: Option<&'a WorldEditLookupTable>) -> &'a str {
+    match table {
+        Some(t) => t.lookup_tileset(code),
+        None => "WESTRING_UNKNOWN",
     }
 }
 
-/// 由 `.w3i` 字节构建 `MapInfoDisplay`（复用 `mapload::w3i::parse_w3i_info`）；
-/// `w3i` 为 `None` 或解析失败时走 `FUN_6f2b35b0` 回退支（裸文件名＋5 项 `UNKNOWNMAP_*`＋两图标隐藏）。
-pub fn parse_map_info_from_w3i_bytes(path: &str, w3i: Option<&[u8]>) -> MapInfoDisplay {
+/// 由 `.w3i` 字节与真实 `WorldEditLookupTable` 构建 `MapInfoDisplay`（复用 `mapload::w3i::parse_w3i_info`）；
+/// `w3i` 为 `None` 或解析失败时走 `FUN_6f2b35b0` 回退支（裸文件名＋5 项 `UNKNOWNMAP_*`＋两图标隐藏＋占位小地图）。
+pub fn parse_map_info_from_w3i_bytes_with_table(
+    path: &str,
+    w3i: Option<&[u8]>,
+    table: Option<&WorldEditLookupTable>,
+    has_minimap_entry: Option<&dyn Fn(&str) -> bool>,
+) -> MapInfoDisplay {
     let Some(buf) = w3i else {
         return fallback_map_info(path);
     };
@@ -261,12 +464,12 @@ pub fn parse_map_info_from_w3i_bytes(path: &str, w3i: Option<&[u8]>) -> MapInfoD
         UNKNOWNMAP_PLAYERCOUNT.to_string()
     };
     let map_size = match info.pre_408 {
-        Some([Some(w), Some(h)]) => map_size_label(w, h).to_string(),
+        Some([Some(w), Some(h)]) => map_size_label(w, h, table).to_string(),
         _ => UNKNOWNMAP_MAPSIZE.to_string(),
     };
     let map_tileset = info
         .byte_444
-        .map(|b| tileset_label(b).to_string())
+        .map(|b| tileset_label(b, table).to_string())
         .unwrap_or_else(|| UNKNOWNMAP_TILESET.to_string());
     // Melee 旗标位 0x04（E-0212/W3I 标准 flags）；否则 UMS
     let max_players_icon = if (info.flags & 0x4) != 0 {
@@ -276,6 +479,10 @@ pub fn parse_map_info_from_w3i_bytes(path: &str, w3i: Option<&[u8]>) -> MapInfoD
     };
     // 认证状态未解析（E-0317 未决②）→ 显式 Unknown (kind=3)
     let auth_icon = auth_icon_for_kind(3);
+    let minimap_source = match has_minimap_entry {
+        Some(probe) => resolve_minimap_preview(Some(path), Some(info.flags), false, probe),
+        None => resolve_minimap_preview(Some(path), Some(info.flags), false, &|_| false),
+    };
     MapInfoDisplay {
         map_name,
         max_players,
@@ -286,7 +493,14 @@ pub fn parse_map_info_from_w3i_bytes(path: &str, w3i: Option<&[u8]>) -> MapInfoD
         max_players_icon,
         auth_icon,
         is_fallback: false,
+        w3i_flags: Some(info.flags),
+        minimap_source,
     }
+}
+
+/// 兼容无配置表调用形（透传 `table=None`，尺寸/地貌回退 `WESTRING_UNKNOWN`）。
+pub fn parse_map_info_from_w3i_bytes(path: &str, w3i: Option<&[u8]>) -> MapInfoDisplay {
+    parse_map_info_from_w3i_bytes_with_table(path, w3i, None, None)
 }
 
 fn fallback_map_info(path: &str) -> MapInfoDisplay {
@@ -300,6 +514,12 @@ fn fallback_map_info(path: &str) -> MapInfoDisplay {
         max_players_icon: None,
         auth_icon: None,
         is_fallback: true,
+        w3i_flags: None,
+        minimap_source: if path.is_empty() {
+            MinimapPreviewSource::Cleared
+        } else {
+            MinimapPreviewSource::UnknownPlaceholder
+        },
     }
 }
 

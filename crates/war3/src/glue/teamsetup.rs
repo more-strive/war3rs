@@ -604,6 +604,323 @@ impl TeamSetupRt {
     }
 }
 
+// ===========================================================================
+// E-0321 消费段（M20）：Skirmish 面板切换 / CAdvancedOptionsPane / 9B 槽记录带
+// ===========================================================================
+
+/// `CSkirmish` 右侧子面板切换态（`FUN_6f2e94c0` `[+0x440]`；E-0321①）。
+/// - 构造尾置 `MapInfo(0)`（隐藏 `AdvancedOptionsPanel`）；
+/// - case 9 (`AdvancedOptionsButton`) 传 `0` 切回 `MapInfo`；
+/// - case 10 (`MapInfoButton`) 传 `1` 切到 `AdvancedOptions`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SkirmishPanelMode {
+    #[default]
+    MapInfo = 0,
+    AdvancedOptions = 1,
+}
+
+impl SkirmishPanelMode {
+    /// 按 `CSkirmish::slot3` 事件号推进面板态（case 9 → `MapInfo(0)`，case 10 → `AdvancedOptions(1)`；
+    /// 相同态早退返回 `false`，对应 `FUN_6f2e94c0` `cmp [edi+0x440], ebx; je`）。
+    pub fn apply_skirmish_case(&mut self, case: u32) -> bool {
+        let target = match case {
+            9 => Self::MapInfo,
+            10 => Self::AdvancedOptions,
+            _ => return false,
+        };
+        if *self == target {
+            return false;
+        }
+        *self = target;
+        true
+    }
+}
+
+/// `CAdvancedOptionsPane::slot55`（`0x6f2b7180`）7 对 `(Label, Control)` 精确帧名表（E-0321①；
+/// 闭 E-0243 未决①完整表；按 `FUN_6f2b4730` 跳表 `0x6f2b485c` 0..6 顺序）。
+pub const ADV_OPT_PAIRS: [(&str, &str); 7] = [
+    ("LockTeamsLabel", "LockTeamsCheckBox"),
+    ("TeamsTogetherLabel", "TeamsTogetherCheckBox"),
+    ("AdvSharedControlLabel", "AdvSharedControlCheckBox"),
+    ("RandomRacesLabel", "RandomRacesCheckBox"),
+    ("RandomHeroLabel", "RandomHeroCheckBox"),
+    ("ObserversLabel", "ObserversMenu"),
+    ("MapVisibilityLabel", "MapVisibilityMenu"),
+];
+
+/// `CAdvancedOptionsPane` 初始默认旗标位掩码（`FUN_6f2e5de0` `push 0x648; call FUN_6f2e76b0`；
+/// `0x600 LockTeams | 0x40 TeamsTogether | 0x8 MapVisibility=Default`；E-0321①）。
+pub const ADV_OPT_DEFAULT_FLAGS: u32 = 0x0648;
+
+/// `CAdvancedOptionsPane` 7 对控件运行态（`slot55` 绑定 / `FUN_6f2b4730` 使能 / `FUN_6f2c1510` 旗标打包；
+/// E-0321①，勘正 E-0229⑤：`+0x198 = ObserversMenu`, `+0x19c = MapVisibilityMenu`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdvancedOptionsState {
+    /// Pair 0: `LockTeamsCheckBox` (`+0x184` → bit `0x600`).
+    pub lock_teams: bool,
+    /// Pair 1: `TeamsTogetherCheckBox` (`+0x188` → bit `0x40`).
+    pub teams_together: bool,
+    /// Pair 2: `AdvSharedControlCheckBox` (`+0x18c` → bit `0x10000`).
+    pub adv_shared_control: bool,
+    /// Pair 3: `RandomRacesCheckBox` (`+0x190` → bit `0x40000`).
+    pub random_races: bool,
+    /// Pair 4: `RandomHeroCheckBox` (`+0x194` → bit `0x20000`).
+    pub random_hero: bool,
+    /// Pair 5: `ObserversMenu` (`+0x198`, `0→0x30 / 1→0x20 / 2→0x400000`).
+    pub observers_menu: u32,
+    /// Pair 6: `MapVisibilityMenu` (`+0x19c`, `0→0x8 / 1→0x1 / 2→0x2 / 3→0x4`).
+    pub map_visibility_menu: u32,
+    /// 7 对控件使能位（`FUN_6f2b4730(idx, enabled)`）。
+    pub pair_enabled: [bool; 7],
+}
+
+impl Default for AdvancedOptionsState {
+    fn default() -> Self {
+        Self::from_flags(ADV_OPT_DEFAULT_FLAGS)
+    }
+}
+
+impl AdvancedOptionsState {
+    /// 从旗标位掩码反解 7 控件初值（对应 `FUN_6f2e5de0`→`FUN_6f2e76b0(0x648)`）。
+    pub fn from_flags(flags: u32) -> Self {
+        let observers_menu = if (flags & 0x0040_0000) != 0 {
+            2
+        } else if (flags & 0x30) == 0x20 {
+            1
+        } else {
+            0
+        };
+        let map_visibility_menu = if (flags & 0x1) != 0 {
+            1
+        } else if (flags & 0x2) != 0 {
+            2
+        } else if (flags & 0x4) != 0 {
+            3
+        } else {
+            0
+        };
+        Self {
+            lock_teams: (flags & 0x0600) == 0x0600,
+            teams_together: (flags & 0x0040) != 0,
+            adv_shared_control: (flags & 0x0001_0000) != 0,
+            random_races: (flags & 0x0004_0000) != 0,
+            random_hero: (flags & 0x0002_0000) != 0,
+            observers_menu,
+            map_visibility_menu,
+            pair_enabled: [true; 7],
+        }
+    }
+
+    /// `CSkirmish::slot55`（`0x6f2bff14..0x6f2bff31`）初始化形：默认旗标 `0x648` 并禁用
+    /// Pair 5（`Observers`）与 Pair 3（`RandomRaces`）。
+    pub fn for_skirmish() -> Self {
+        let mut s = Self::from_flags(ADV_OPT_DEFAULT_FLAGS);
+        s.set_pair_enabled(5, false);
+        s.set_pair_enabled(3, false);
+        s
+    }
+
+    /// `FUN_6f2b4730(idx, enabled)`：成对设置 `(Label, Control)` 使能位，`idx >= 7` 越界早退。
+    pub fn set_pair_enabled(&mut self, idx: usize, enabled: bool) -> bool {
+        if let Some(slot) = self.pair_enabled.get_mut(idx) {
+            *slot = enabled;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `FUN_6f2c1510` 旗标打包器（精确逐位复现 E-0321 Q1-E6..E9）。
+    pub fn pack_flags(&self) -> u32 {
+        let mut out = 0u32;
+        if self.lock_teams {
+            out |= 0x0600;
+        }
+        if self.teams_together {
+            out |= 0x0040;
+        }
+        if self.adv_shared_control {
+            out |= 0x0001_0000;
+        }
+        if self.random_races {
+            out |= 0x0004_0000;
+        }
+        if self.random_hero {
+            out |= 0x0002_0000;
+        }
+        match self.observers_menu {
+            0 => out |= 0x0030,
+            1 => out |= 0x0020,
+            2 => out |= 0x0040_0000,
+            _ => {}
+        }
+        match self.map_visibility_menu {
+            0 => out |= 0x8,
+            1 => out |= 0x1,
+            2 => out |= 0x2,
+            3 => out |= 0x4,
+            _ => {}
+        }
+        out
+    }
+}
+
+/// `CPlayerSlot::slot55`（`0x6f290c90`）10 帧精确名称与对象偏移（E-0321②）。
+pub const PS_TEN_FRAME_NAMES: [(&str, u32); 10] = [
+    ("DownloadValue", 0x19c),
+    ("NameMenu", 0x1a0),
+    ("RaceMenu", 0x1a4),
+    ("TeamButton", 0x1a8),
+    ("TeamButtonArrow", 0x1ac),
+    ("TeamButtonTitle", 0x1b0),
+    ("ColorButton", 0x1b4),
+    ("ColorButtonValue", 0x1b8),
+    ("ColorButtonArrow", 0x1bc),
+    ("HandicapMenu", 0x1c0),
+];
+
+/// `rec[4] == 0x0c`（12）：观战/裁判特值哨兵（`FUN_6f29a690` / `FUN_6f29d1c0`；E-0321②）。
+pub const TEAM_OBSERVER_SENTINEL: u8 = 0x0c;
+
+/// `CTeamSetup` 9 字节槽记录带逐字段解码结果（`FUN_6f29a690`；E-0321②，闭 E-0277 未决③）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SlotRecord9B {
+    /// `rec[0]`：玩家 id（在线名查询入参）。
+    pub player_id: u8,
+    /// `rec[1]`：下载进度百分比（`0xff=UNKNOWN`, `0xfe=ERROR`, `<100="%u"`, `>=100=""`；`FUN_6f29c5d0`）。
+    pub download_percent: u8,
+    /// `rec[2]`：槽状态（0=Open, 1=Closed, 2=Occupied）。
+    pub slot_status: u8,
+    /// `rec[3]`：是否电脑控制（0=人类, 1=电脑）。
+    pub is_computer: u8,
+    /// `rec[4]`：队伍号（`<team_count`，特值 `0x0c` = Observer/Referee；`FUN_6f29d1c0`）。
+    pub team: u8,
+    /// `rec[5]`：阵营颜色索引（`0..11`；`FUN_6f29c260`）。
+    pub color: u8,
+    /// `rec[6]`：种族位码（`1=Human, 2=Orc, 4=Undead, 8=NightElf, 0x20=Random, |0x40`；`FUN_6f29cd20`）。
+    pub race: u8,
+    /// `rec[7]`：AI 难度（0=Easy, 1=Normal, 2=Insane）。
+    pub ai_difficulty: u8,
+    /// `rec[8]`：残障百分比（50..=100；`FUN_6f29c670`）。
+    pub handicap: u8,
+}
+
+impl SlotRecord9B {
+    /// 从 9 字节原始槽记录解码（`idx*9` 带，E-0321②）。
+    pub const fn decode(raw: [u8; 9]) -> Self {
+        Self {
+            player_id: raw[0],
+            download_percent: raw[1],
+            slot_status: raw[2],
+            is_computer: raw[3],
+            team: raw[4],
+            color: raw[5],
+            race: raw[6],
+            ai_difficulty: raw[7],
+            handicap: raw[8],
+        }
+    }
+
+    /// 编码回 9 字节记录。
+    pub const fn encode(self) -> [u8; 9] {
+        [
+            self.player_id,
+            self.download_percent,
+            self.slot_status,
+            self.is_computer,
+            self.team,
+            self.color,
+            self.race,
+            self.ai_difficulty,
+            self.handicap,
+        ]
+    }
+
+    /// 是否观战/裁判槽（`rec[4] == 0x0c` 时 `FUN_6f29a690` 跳过 color/race/handicap setter，
+    /// 走清隐三连 `FUN_6f29c2a0`/`FUN_6f29cde0`/`FUN_6f29c710`）。
+    pub const fn is_observer_slot(self) -> bool {
+        self.team == TEAM_OBSERVER_SENTINEL
+    }
+}
+
+/// `FUN_6f29c5d0` 精化语义（E-0321②，精化 E-0277②）：实为 `DownloadValue (+0x19c)` setter。
+/// 返回对应 UI 串表键或数字文本：`0xff→"FILEPROGRESS_UNKNOWN"`、`0xfe→"FILEPROGRESS_ERROR"`、
+/// `<100→"%u"`、`>=100→""`。
+pub fn format_download_progress(percent: u8) -> String {
+    match percent {
+        0xff => "FILEPROGRESS_UNKNOWN".to_string(),
+        0xfe => "FILEPROGRESS_ERROR".to_string(),
+        0..=99 => percent.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// `FUN_6f29d1c0` 精化语义（E-0321②，精化 E-0277②）：实为 `TeamButtonTitle (+0x1b0)` setter。
+/// `team == 0x0c` 返回 `Some("REFEREE" | "OBSERVER")`；`team < team_count` 返回 `Some("<team_word> <team+1>")`；
+/// 其余越界忽略返回 `None`。
+pub fn format_team_label(
+    team: u8,
+    team_count: u8,
+    team_word: &str,
+    is_referee: bool,
+) -> Option<String> {
+    if team == TEAM_OBSERVER_SENTINEL {
+        return Some(if is_referee { "REFEREE" } else { "OBSERVER" }.to_string());
+    }
+    if team < team_count {
+        Some(format!("{team_word} {}", team as u32 + 1))
+    } else {
+        None
+    }
+}
+
+/// `FUN_6f29c260` 精化语义（E-0321②，精化 E-0277②）：实为 `ColorButtonValue (+0x1b8)` setter，仅 `<12` 合法。
+pub const fn is_valid_color(color: u8) -> bool {
+    color < 12
+}
+
+/// `FUN_6f29cd20` 精确菜单下标映射（`race & ~0x40` → `1→1 Human, 2→2 Orc, 8→3 NightElf, 4→4 Undead, else→0 Random`；E-0321 Q2-E5）。
+pub const fn race_menu_index(race: u8) -> usize {
+    match race & !0x40 {
+        1 => 1,
+        2 => 2,
+        8 => 3,
+        4 => 4,
+        _ => 0,
+    }
+}
+
+/// `FUN_6f29c670` 精确菜单下标映射（`100→0, 90..=99→1, 80..=89→2, 70..=79→3, 60..=69→4, _→5`；
+/// E-0321 Q2-E6，精化 E-0277② `[60,69]→4, <60→5`）。
+pub const fn handicap_menu_index(v: u8) -> usize {
+    match v {
+        100 => 0,
+        90..=99 => 1,
+        80..=89 => 2,
+        70..=79 => 3,
+        60..=69 => 4,
+        _ => 5,
+    }
+}
+
+/// `FUN_6f29eac0` 观战门下拉条目构造（E-0321②，闭 E-0277 未决④）：
+/// 生成 `team_count` 项 `"<team_word> 1..=N"`，当 `has_obs == true` 时末尾追加 `"REFEREE"` 或 `"OBSERVER"`。
+pub fn team_popup_entries(
+    team_count: u8,
+    team_word: &str,
+    has_obs: bool,
+    is_referee: bool,
+) -> Vec<String> {
+    let mut out = Vec::with_capacity(team_count as usize + usize::from(has_obs));
+    for i in 0..team_count {
+        out.push(format!("{team_word} {}", i as u32 + 1));
+    }
+    if has_obs {
+        out.push(if is_referee { "REFEREE" } else { "OBSERVER" }.to_string());
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

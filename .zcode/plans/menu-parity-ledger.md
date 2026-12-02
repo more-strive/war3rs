@@ -2257,6 +2257,17 @@
 - **登记**：`docs/evidence/e0321.md`（契约 C1–C4 定稿）、`docs/EVIDENCE.md`（318→319，E-0321 新行）、`docs/TRACKS.md`、本节、任务记录。
 - **下一入口**：纯消费写码窗 M20——消费 E-0321 契约 C1–C4 落地 `AdvancedOptionsPane` 切换/控件状态机、`TeamSetup` 9B 槽记录带解码与 setter 精化、`WorldEditData.txt`/`WorldEditGameStrings.txt` 真实配置表替换 M18 手写表、及 `MinimapImage` 预览解析与叠层渲染。
 
+## 第 92 轮（2026-12-02，菜单纯消费写码窗 M20——E-0321 契约 C1–C4 全落：AdvOpt 切换与 0x648 默认旗标/9B 槽记录带与观战门/WorldEditData 真实配置表替换手写表/MinimapImage 优先级；纯消费零新 job）
+
+- **任务与开工核**：开工基点 `1816dfb3`（E-0321 取证提交后）；任务记录 `.zcode/plans/skirmish-deep-consume-20261202.md`（契约 C1–C4 与验收 T1–T5 先于改码落笔）；零 REA job、零 War3.exe 启动。
+- **落码**：
+  - `glue/mapinfo.rs`：新增 `WorldEditLookupTable::parse` 解析生效 MPQ 链 `UI\WorldEditData.txt`（`[MapSizes]`/`[TileSets]`）与 `UI\WorldEditGameStrings.txt`（`WESTRING_*` 展开），彻底移除 M18 手写近似表；新增 `MinimapPreviewSource` / `resolve_minimap_preview` / `MINIMAP_UNKNOWN_TEX`；
+  - `glue/teamsetup.rs`：新增 `SkirmishPanelMode`、`ADV_OPT_PAIRS`、`ADV_OPT_DEFAULT_FLAGS (0x648)`、`AdvancedOptionsState`（Skirmish 禁用 3/5、`pack_flags` 精确复现 `FUN_6f2c1510`）、`PS_TEN_FRAME_NAMES`、`SlotRecord9B`（9B 槽记录带逐字段与 `team==0x0c` 观战哨兵）、三 setter 精化与 `team_popup_entries`；
+  - `menuflow/{maplist,assemble,runtime}.rs`＋`menuflow.rs`：装配期读真实 `UI\WorldEditData.txt`＋`UI\WorldEditGameStrings.txt` 喂入 4 文件列表屏、初始化并驱动 Skirmish case 9/10 面板显隐切换、`LOAD-REQUEST` 透传 `adv_flags`、发射 `Minimap-Unknown.blp` 叠层；`menu_maplist_ui_e0317.rs` 同步改传 `WorldEditLookupTable`。
+- **验证**：新套件 `menu_skirmish_deep_e0321` **4/4**、`menuflow::tests` **32/32**（含 `skirmish_deep_panels_worldedit_table_and_adv_options`）、`glue::teamsetup::tests` **10/10**、`menu_maplist_ui_e0317` 5/5、`menu_sp_pages_e0320` 4/4、`menu_maplist_e0316` 5/5、`menu_de_consume_e0277` 6/6、`menu_options_widgets_e0315` 6/6、`menu_nav_e0270_e0271` 9/9、`glue_cases_skirmish_e0229` 16/16、`game_client_menu` 11/11、`menu_all_screens_seq_e0306` 5/5、`menu_timer_wallclock_e0270` 5/5、`evidence_index_format` 5/5；`cargo check --workspace --lib --bins`＋`--features fontraster` EXIT=0；`./war3rs.ps1 build` EXIT=0（release 32.93s）。（注：并行对局窗在途 `tests/battle_fx_env_e0313.rs` 暂未编译，不属本窗范围。）
+- **登记**：`docs/evidence/e0321.md` 消费注记一、`docs/EVIDENCE.md` E-0321 行（已落码）、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：`Campaign` 屏 7 战役进度（`Campaigns.w3v` / `CampaignListBox` 任务解锁与点击进图）或列表滚轮/滚动条运行期接线＋`war3mapPreview.tga`/`war3mapMap.blp` 地图小地图纹理实时解码（S6 取证或消费）。
+
 
 
 

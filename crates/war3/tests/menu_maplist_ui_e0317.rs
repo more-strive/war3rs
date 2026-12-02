@@ -21,8 +21,9 @@ use war3::fdf::tree::{Definitions, FrameTree};
 use war3::fdf::value::ValueFaces;
 use war3::glue::mapinfo::{
     argb_to_rgba_f32, auth_icon_for_kind, bare_map_filename, hit_test_row, map_size_label,
-    parse_map_info_from_w3i_bytes, row_avail_text_width_ui, row_badge_text, row_base_text_color,
-    row_effective_text_color, row_icon_for_type, tileset_label, MapInfoPaneState, AUTH_ICON_TABLE,
+    parse_map_info_from_w3i_bytes, parse_map_info_from_w3i_bytes_with_table,
+    row_avail_text_width_ui, row_badge_text, row_base_text_color, row_effective_text_color,
+    row_icon_for_type, tileset_label, MapInfoPaneState, WorldEditLookupTable, AUTH_ICON_TABLE,
     COLOR_ROW_TEXT_FOCUSED_SEL, COLOR_ROW_TEXT_NORMAL, COLOR_ROW_TEXT_PARENT_DIR,
     COLOR_ROW_TEXT_VER_MISMATCH, COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
     MAX_PLAYERS_ICON_TABLE, ROW_ICON_TABLE, UNKNOWNMAP_DESCRIPTION, UNKNOWNMAP_MAPSIZE,
@@ -263,7 +264,11 @@ fn t4_map_info_pane_debounce_clear_and_w3i_parse_fallback() {
     assert_eq!(pane.last_set_ms, 1000);
     assert!(pane.dirty);
     let w3i = synthetic_w3i_v25();
-    let loader = |p: &str| parse_map_info_from_w3i_bytes(p, Some(&w3i));
+    let table = WorldEditLookupTable::parse(
+        "[MapSizes]\nNumSizes=3\nSize00=4096,WESTRING_TINY\nSize01=9216,WESTRING_SMALL\nSize02=16384,WESTRING_MED\n\n[TileSets]\nL=WESTRING_TS_L\n",
+        "[WorldEditStrings]\nWESTRING_MED=\"Medium\"\nWESTRING_TS_L=\"Lordaeron Summer\"\n",
+    );
+    let loader = |p: &str| parse_map_info_from_w3i_bytes_with_table(p, Some(&w3i), Some(&table), None);
     assert!(!pane.tick(1000 + MAPINFO_DEBOUNCE_MS, &loader), "t=1200 suppressed");
     assert!(pane.tick(1000 + MAPINFO_DEBOUNCE_MS + 1, &loader), "t=1201 fires");
     let disp = pane.display.as_ref().expect("display loaded");
@@ -297,8 +302,10 @@ fn t4_map_info_pane_debounce_clear_and_w3i_parse_fallback() {
     assert!(fb.auth_icon.is_none());
 
     assert_eq!(bare_map_filename(r"Maps\a\Test.w3m"), "Test");
-    assert_eq!(map_size_label(64, 64), "Tiny");
-    assert_eq!(tileset_label(b'W'), "Lordaeron Winter");
+    assert_eq!(map_size_label(64, 64, Some(&table)), "WESTRING_TINY");
+    assert_eq!(tileset_label(b'L', Some(&table)), "Lordaeron Summer");
+    assert_eq!(map_size_label(64, 64, None), "WESTRING_UNKNOWN");
+    assert_eq!(tileset_label(b'W', None), "WESTRING_UNKNOWN");
 }
 
 fn read_mpq(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> Vec<u8> {
@@ -398,6 +405,10 @@ fn t5_skirmish_e2e_click_select_descend_backspace_overlay_and_dblclick_play() {
             None
         }
     }));
+    ml.set_world_edit_table(WorldEditLookupTable::parse(
+        "[MapSizes]\nNumSizes=3\nSize00=4096,WESTRING_TINY\nSize01=9216,WESTRING_SMALL\nSize02=16384,WESTRING_MED\n\n[TileSets]\nL=WESTRING_TS_L\n",
+        "[WorldEditStrings]\nWESTRING_MED=\"Medium\"\nWESTRING_TS_L=\"Lordaeron Summer\"\n",
+    ));
 
     // 先种 TFT 偏好 0x43 → 首入场装载
     let mut prefs = RuntimePreferences::new();
