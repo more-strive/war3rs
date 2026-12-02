@@ -22,11 +22,12 @@ use std::path::Path;
 
 use common::sha256;
 use war3::render::ribbon::{
-    render_scene_ribbons, RibbonBasis, RibbonConfig, RibbonDeviceOp, RibbonEmitter,
-    FN_RIBB_CONFIGURE, FN_RIBB_CTOR_CLEAR, FN_RIBB_EMIT_CORNERS, FN_RIBB_FRAME_UPDATE,
-    FN_RIBB_POP_OLD, FN_RIBB_RENDER, FN_RIBB_SCENE_LOOP, RIBB_DEFAULT_WIDTH, RIBB_DIRTY_GEOM_COLOR,
-    RIBB_DRAW_MODE_STRIP, RIBB_OBJECT_STRIDE, RIBB_SEGMENT_RING_STRIDE, RIBB_VERTEX_FORMAT_A,
-    RIBB_VERTEX_FORMAT_B, RIBB_VERTEX_STRIDE,
+    render_scene_ribbons, NodeMat3x4, RibbonConfig, RibbonDeviceOp, RibbonEmitter,
+    RibbonMaterialLayer, FN_RIBB_CONFIGURE, FN_RIBB_CTOR_CLEAR, FN_RIBB_EMIT_CORNERS,
+    FN_RIBB_FRAME_UPDATE, FN_RIBB_POP_OLD, FN_RIBB_RENDER, FN_RIBB_SCENE_LOOP,
+    RIBB_DEFAULT_UV_RECT, RIBB_DEFAULT_WIDTH, RIBB_DIRTY_GEOM_COLOR, RIBB_DRAW_MODE_STRIP,
+    RIBB_OBJECT_STRIDE, RIBB_SEGMENT_RING_STRIDE, RIBB_VERTEX_FORMAT_A, RIBB_VERTEX_FORMAT_B,
+    RIBB_VERTEX_STRIDE,
 };
 use war3::render::scene_lights::{
     cell_hash_bucket, cell_key_trunc, submit_block_center_lights, AttenCoeffs, CgxuLight,
@@ -81,7 +82,11 @@ fn w16_summary_sha256_and_pass_count_pinned() {
         text.contains("SUMMARY: PASS=123 FAIL=0"),
         "W16 摘要应包含 SUMMARY: PASS=123 FAIL=0"
     );
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 8, "GEOSET_UNSUPPORTED 维持 8 项");
+    assert_eq!(
+        GEOSET_UNSUPPORTED.len(),
+        5,
+        "W19-W 销案 3 项后 GEOSET_UNSUPPORTED 剩 5 项"
+    );
 }
 
 // ── 2. Q1：FUN_6f7231a0 12 例真字节对拍＋高度解码＋条目链＋五类渲染队列 ──
@@ -182,8 +187,8 @@ fn q1_plan_tick_anim_gate_and_five_pass_render_queue() {
         1.25,
     )
     .expect("非空名应追加 0x14 条目");
-    assert_eq!(created.log_model_name, "Doodads\\Terrain\\ShoreWave.mdl");
-    assert_eq!(created.default_model_va, DEFAULT_SPRITE_MODEL_GLOBAL_VA);
+    assert_eq!(created.model_path, "Doodads\\Terrain\\ShoreWave.mdl");
+    assert_eq!(created.null_status_va, DEFAULT_SPRITE_MODEL_GLOBAL_VA);
     assert_eq!(created.anim_callback, FN_SHORE_STAND_CALLBACK);
     assert_eq!(created.replay_sequence, "stand");
     assert_eq!(slot.container.used, 1);
@@ -242,7 +247,7 @@ fn q1_plan_tick_anim_gate_and_five_pass_render_queue() {
         e.x = 0.0;
         e.y = 0.0;
         e.z = 0.0;
-        e.h = 1.5;
+        e.angle_rad = 1.5;
     }
     let vals: Vec<u32> = (0u32..12).map(|i| (i * 977 + 13) & 0x3_ffff).collect();
     let flags = ShoreWaveFlags {
@@ -250,6 +255,8 @@ fn q1_plan_tick_anim_gate_and_five_pass_render_queue() {
         cliff_shore_waves: true,
         rolling_shore_waves: false,
     };
+    let cam_eye = [7.25, -3.5, 100.0];
+    let cam_target = [0.0, 0.0, 0.0];
     let report = tick_shore_sprite_slots(
         flags,
         0.0169,
@@ -260,8 +267,8 @@ fn q1_plan_tick_anim_gate_and_five_pass_render_queue() {
         &vals,
         10.0,
         2.0,
-        7.25,
-        -3.5,
+        cam_eye,
+        cam_target,
         &mut slots,
         |_| Some(tree_anim.clone()),
         |_, _| true,
@@ -272,9 +279,9 @@ fn q1_plan_tick_anim_gate_and_five_pass_render_queue() {
     assert_eq!(report.xform_writes.len(), 1);
     let expected_z = decode_shore_height(4898, 10.0, 2.0);
     assert_eq!(slots[0].container.active_entries()[0].z, expected_z);
-    assert_eq!(report.xform_writes[0].scale, 1.5);
-    assert_eq!(report.xform_writes[0].unknown_scalar_a4, 7.25);
-    assert_eq!(report.xform_writes[0].unknown_scalar_a5, -3.5);
+    assert_eq!(report.xform_writes[0].angle_rad, 1.5);
+    assert_eq!(report.xform_writes[0].cam_eye, cam_eye);
+    assert_eq!(report.xform_writes[0].cam_target, cam_target);
 
     // 五类渲染树队列：0 -> 1(0x68) -> 2(0x4) -> 3(0x164 RIBB) -> 4(0x24) -> 子节点
     let render_root = SpriteRenderNode {
@@ -423,7 +430,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
             unk_6: 0,
             base: 0.0,
             intensity: 50.0,
-            computed: 0,
+            weight: 0.0,
         },
         CgxuLight {
             enabled: true,
@@ -433,7 +440,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
             unk_6: 0,
             base: 5.0,
             intensity: 120.0,
-            computed: 0,
+            weight: 0.0,
         },
         CgxuLight {
             enabled: true,
@@ -443,7 +450,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
             unk_6: 0,
             base: 999.0,
             intensity: 999.0,
-            computed: 0,
+            weight: 0.0,
         },
         CgxuLight {
             enabled: true,
@@ -453,7 +460,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
             unk_6: 0,
             base: 1.0,
             intensity: 100.0,
-            computed: 0,
+            weight: 0.0,
         },
         CgxuLight {
             enabled: false,
@@ -463,7 +470,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
             unk_6: 0,
             base: 1000.0,
             intensity: 1000.0,
-            computed: 0,
+            weight: 0.0,
         },
     ];
     let coeffs = AttenCoeffs { a: 0.1, b: 0.5 };
@@ -537,51 +544,55 @@ fn q3_ribb_configure_update_emit_draw_and_scene_pass() {
 
     let mut emitter = RibbonEmitter::new_cleared();
     emitter.configure(&RibbonConfig {
-        length: 10.0,
-        segment_length: 2.0,
-        lifetime: 0.5,
-        du: 0.5,
-        dv: 0.25,
-        color_rgba: 0xab12_3456,
-        uv_rect: [0.0, 0.0, 1.0, 1.0],
-        widths: None,
+        emission_rate: 10.0,
+        lifespan: 0.5,
+        color_bgra: 0xab12_3456,
+        uv_rect: RIBB_DEFAULT_UV_RECT,
+        rows: 2,
+        cols: 2,
+        texture_slot: 0,
+        heights: None,
+        gravity: 0.0,
+        materials: vec![RibbonMaterialLayer {
+            cgx_mat: [1, 2, 3, 4, 5, 6],
+            texture_id: 7,
+            unshaded: false,
+        }],
     });
-    assert_eq!(emitter.time_step, 0.2); // n = ceil(10/2) = 5 -> 1/5
-    assert_eq!(emitter.width_a, 10.0);
-    assert_eq!(emitter.width_b, 10.0);
-    assert_eq!(emitter.dirty_flags, 3);
-    assert!(emitter.build_draw_batch().is_none(), "无段必须早退 None");
-
-    let basis = RibbonBasis {
-        primary_axis: [0.0, 1.0, 0.0],
-        secondary_axis: [0.0, 1.0, 0.0],
-    };
+    assert_eq!(emitter.inv_lifespan, 2.0); // 1 / 0.5
+    assert_eq!(emitter.height_above, 10.0);
+    assert_eq!(emitter.height_below, 10.0);
+    assert_eq!(emitter.flags, 3);
+    assert!(emitter.build_draw_batch().is_none(), "无边必须早退 None");
 
     // 第 1 帧：dt = 0.04s -> emit = 10 * 0.04 + 0 = 0.4 < 1.0 -> 不发射，余量回写 0.4
-    let u1 = emitter.update(40, [1.0, 0.0, 0.0], basis);
+    let m1 = NodeMat3x4::from_translation([1.0, 0.0, 0.0]);
+    let u1 = emitter.update_with_matrix(40, &m1);
     assert!(!u1.reset);
     assert_eq!(u1.emitted, 0);
     assert!((u1.emit_acc - 0.4).abs() < 1e-6);
     assert!(emitter.build_draw_batch().is_none());
 
     // 第 2 帧：dt = 0.09s (now=130ms) -> emit = 10 * 0.09 + 0.4 = 1.3 >= 1.0
-    // -> ceil(1.3 - 1.0) + 1 = 2 段，小数余量回写 0.3
-    let u2 = emitter.update(130, [4.0, 0.0, 0.0], basis);
+    // -> floor(1.3 - 1.0) + 1 = 1 边，小数余量回写 0.3
+    let m2 = NodeMat3x4::from_translation([4.0, 0.0, 0.0]);
+    let u2 = emitter.update_with_matrix(130, &m2);
     assert!(!u2.reset);
-    assert_eq!(u2.emitted, 2);
-    assert_eq!(u2.active_segments, 2);
+    assert_eq!(u2.emitted, 1);
+    assert_eq!(u2.active_segments, 1);
     assert!((u2.emit_acc - 0.3).abs() < 1e-5);
-    let corners = emitter.last_corners.expect("发射后应记录四角");
-    assert_eq!(corners.corner_start_1, [4.0, -10.0, 0.0]);
-    assert_eq!(corners.corner_end_1, [4.0, 10.0, 0.0]);
+    let hframe = emitter.last_hermite.expect("发射后应记录 Hermite 控制帧");
+    assert_eq!(hframe.p1_below, [4.0, -10.0, 0.0]);
+    assert_eq!(hframe.p1_above, [4.0, 10.0, 0.0]);
 
-    // 绘制批：n=2 -> 顶点与 u16 索引数均为 2n + 2 = 6，步长 0x14，alpha = 0xab << 24
-    let batch = emitter.build_draw_batch().expect("有段应返回绘制批");
-    assert_eq!(batch.segment_count, 2);
+    // 绘制批：n=1 -> 顶点与 u16 索引数均为 2n + 2 = 4，步长 0x14，alpha = 0xab << 24
+    let batch = emitter.build_draw_batch().expect("有边应返回绘制批");
+    assert_eq!(batch.segment_count, 1);
+    assert_eq!(batch.material_layer_count, 1);
     assert_eq!(batch.vertex_stride, 0x14);
-    assert_eq!(batch.vertices.len(), 2 * 2 + 2);
-    assert_eq!(batch.indices, vec![0, 1, 2, 3, 4, 5]);
-    assert_eq!(batch.color_rgba, 0xab12_3456);
+    assert_eq!(batch.vertices.len(), 2 + 2);
+    assert_eq!(batch.indices, vec![0, 1, 2, 3]);
+    assert_eq!(batch.color_bgra, 0xab12_3456);
     assert_eq!(batch.alpha_byte, 0xab);
     assert_eq!(batch.alpha_shifted, 0xab00_0000);
     assert_eq!(
@@ -594,15 +605,15 @@ fn q3_ribb_configure_update_emit_draw_and_scene_pass() {
     assert_eq!(
         batch.ops[1],
         RibbonDeviceOp::BeginBatch {
-            vertex_count: 6,
+            vertex_count: 4,
             vertex_stride: 0x14,
-            color_base_rgba: 0xab12_3456
+            color_base_bgra: 0xab12_3456
         }
     );
     assert_eq!(
         batch.ops[2],
         RibbonDeviceOp::BindIndexRing {
-            index_count: 6,
+            index_count: 4,
             mode: 4
         }
     );
@@ -613,28 +624,29 @@ fn q3_ribb_configure_update_emit_draw_and_scene_pass() {
     let scene_batches = render_scene_ribbons(&[empty_emitter, emitter.clone()]);
     assert_eq!(scene_batches.len(), 1);
     assert_eq!(scene_batches[0].0, 1);
-    assert_eq!(scene_batches[0].1.indices.len(), 6);
+    assert_eq!(scene_batches[0].1.indices.len(), 4);
 
-    // 寿命到期环复位：dt = 0.6s >= lifetime(0.5s) -> reset = true（转存历史位并清环，随后本帧可见按 dt 发射）
+    // 寿命到期环复位：dt = 0.6s >= lifespan(0.5s) -> reset = true
     let mut emitter_reset = emitter.clone();
-    emitter_reset.visible = false; // 关可见门，单独验证纯复位清环
-    let u_reset = emitter_reset.update(730, [20.0, 5.0, 0.0], basis);
+    emitter_reset.set_visible(false);
+    let m_reset = NodeMat3x4::from_translation([20.0, 5.0, 0.0]);
+    let u_reset = emitter_reset.update_with_matrix(730, &m_reset);
     assert!(u_reset.reset);
     assert_eq!(u_reset.active_segments, 0);
     assert_eq!((emitter_reset.head, emitter_reset.tail), (0, 0));
-    assert_eq!(emitter_reset.prev_pos, [20.0, 5.0, 0.0]);
+    assert_eq!(emitter_reset.cur_pos, [20.0, 5.0, 0.0]);
     assert_eq!(emitter_reset.emit_acc, 0.0);
     assert!(emitter_reset.build_draw_batch().is_none());
 
-    // 过期段弹出（dt < lifetime，但旧段累计 age >= lifetime）
+    // 过期边弹出（dt < lifespan，但旧边 age >= lifespan - dt）
     let mut emitter_pop = emitter;
-    emitter_pop.visible = false;
-    let u_mid = emitter_pop.update(430, [5.0, 0.0, 0.0], basis); // dt = 0.3s -> age = 0.3 < 0.5
+    emitter_pop.set_visible(false);
+    let u_mid = emitter_pop.update(430); // dt = 0.3s -> age < 0.5
     assert!(!u_mid.reset);
     assert_eq!(u_mid.popped, 0);
-    assert_eq!(u_mid.active_segments, 2);
-    let u_exp = emitter_pop.update(730, [6.0, 0.0, 0.0], basis); // dt = 0.3s -> age = 0.6 >= 0.5 -> 全部弹出
+    assert_eq!(u_mid.active_segments, 1);
+    let u_exp = emitter_pop.update(730); // dt = 0.3s -> age >= 0.5 - 0.3 -> 弹出
     assert!(!u_exp.reset);
-    assert_eq!(u_exp.popped, 2);
+    assert_eq!(u_exp.popped, 1);
     assert_eq!(u_exp.active_segments, 0);
 }

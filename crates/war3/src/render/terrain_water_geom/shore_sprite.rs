@@ -15,9 +15,11 @@
 //! - `FUN_6f77a360`（模型动画步进内部）与 `FUN_6f12e120`（两标量 `a4`/`a5` 物理语义）属增补十三
 //!   待桥复核项：消费侧分别以显式步进回调与原样透传字段承载，不猜其内部逻辑。
 
+use crate::render::ribbon::NodeMat3x4;
 use crate::render::terrain_cliff_shadow::decode_block_origin;
 use crate::render::terrain_water_table::ShoreWaveFlags;
 
+use super::anim_device::{build_sprite_trs_matrix, CNULL_STATUS_GLOBAL_VA, CNULL_STATUS_VFT_VA};
 use super::{shore_waves_enabled, SHORE_HALF_CELL};
 
 // ── 地址与常量锚（E-0300 增补十三 A–F） ──
@@ -61,8 +63,8 @@ pub const FN_RENDER_PASS4_EVENT: u32 = 0x6f13_7460;
 /// `FUN_6f137af0`（按类别＋距离平方入渲染队列，`0x18` 条目）。
 pub const FN_RENDER_QUEUE_PUSH: u32 = 0x6f13_7af0;
 
-/// 精灵创建默认模型全局地址（`0x6f12a3ca` 立即数）。
-pub const DEFAULT_SPRITE_MODEL_GLOBAL_VA: u32 = 0x6fb6_6e34;
+/// `0x6fb66e34`：`CNullStatus` 空状态对象（E-0300 增补十四勘误②：非默认精灵模型；保留旧常量名兼容）。
+pub const DEFAULT_SPRITE_MODEL_GLOBAL_VA: u32 = CNULL_STATUS_GLOBAL_VA;
 /// 岸波重播序列字面串（`0x6f95b1a4`）。
 pub const STAND_SEQ_NAME: &str = "stand";
 /// 岸波条目步长（`0x14` = 20 字节：`{sprite, x, y, z, h}`）。
@@ -95,7 +97,9 @@ pub const RENDER_QUEUE_ENTRY_STRIDE: usize = 0x18;
 
 // ── 1. 0x14 岸波条目与槽→条目链（FUN_6f718780 → 6f731b10） ──
 
-/// `0x14` 字节岸波精灵条目（`{CSprite* sprite; f32 x, y, z; f32 h;}`）。
+/// `0x14` 字节岸波精灵条目（`{CSprite* sprite; f32 x, y, z; f32 angle_rad;}`）。
+///
+/// W18-EV 增补十四勘误①：`+0x10` 为传入 `FUN_6f12f270` 绕 Z 旋转弧度 `angle_rad`（非高度标量 `h`）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ShoreSpriteEntry {
     /// `+0x00`：精灵实例句柄/标识。
@@ -106,17 +110,19 @@ pub struct ShoreSpriteEntry {
     pub y: f32,
     /// `+0x0c`：世界 Z（`FUN_6f715110` 逐帧回写解码高度）。
     pub z: f32,
-    /// `+0x10`：高度/缩放标量（传入 `FUN_6f12f270` 并保留作下次标量源）。
-    pub h: f32,
+    /// `+0x10`：绕 Z 轴旋转弧度 `angle_rad`（传 `FUN_6f12f270`→`FUN_6f12e120`）。
+    pub angle_rad: f32,
 }
 
-/// 岸波精灵实例化审计记录（`FUN_6f718780` 建实例＋装回调）。
+/// 岸波精灵实例化审计记录（`FUN_6f718780` 建实例＋装回调；W18-EV 增补十四勘误②正名）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShoreSpriteCreation {
-    /// 槽内模型名（空串跳过；非空时仅作失败日志 `WESTRING_ERROR_NOFILE`，不参与 `6f12a3c0`）。
-    pub log_model_name: String,
-    /// `6f12a3c0(NULL)` 显式压 0 走默认模型 `0x6fb66e34`。
-    pub default_model_va: u32,
+    /// 传 `ecx` 进 `FUN_6f12a3c0 → FUN_6f128270` 的真实岸波 MDX 路径（空串跳过）。
+    pub model_path: String,
+    /// `6f12a3c0(ecx=model_path, status=NULL)` 缺省落回的 `CNullStatus` 全局地址（`0x6fb66e34`）。
+    pub null_status_va: u32,
+    /// `CNullStatus` 虚表地址（`0x6f96176c`）。
+    pub null_status_vtbl_va: u32,
     /// 经 `6f12fa50` 安装的序列回调地址（`0x6f743c40`）。
     pub anim_callback: u32,
     /// 序列回调重播的序列名（`"stand"`）。
@@ -149,7 +155,7 @@ impl ShoreEntryContainer {
                     x: 0.0,
                     y: 0.0,
                     z: 0.0,
-                    h: 0.0,
+                    angle_rad: 0.0,
                 };
                 cap
             ],
@@ -157,7 +163,7 @@ impl ShoreEntryContainer {
     }
 
     /// `FUN_6f731b10`：若 `used + 1 > cap` 按粒度向上取整扩容；分配新槽并把 `+4/+8/+0xc` 清零，
-    /// 返回可写槽引用（调用方写入 `sprite_id`、`x/y/z`、`h`）。
+    /// 返回可写槽引用（调用方写入 `sprite_id`、`x/y/z`、`angle_rad`）。
     pub fn append_slot(&mut self) -> &mut ShoreSpriteEntry {
         let needed = self.used + 1;
         if needed > self.cap {
@@ -170,7 +176,7 @@ impl ShoreEntryContainer {
                     x: 0.0,
                     y: 0.0,
                     z: 0.0,
-                    h: 0.0,
+                    angle_rad: 0.0,
                 },
             );
             self.cap = new_cap;
@@ -210,20 +216,21 @@ pub fn decode_shore_plan_xy(rec0: u32) -> [f32; 2] {
     [ox + SHORE_HALF_CELL, oy + SHORE_HALF_CELL]
 }
 
-/// `FUN_6f718780`→`6f731b10`：按槽内模型名与角点记录追加一条 `0x14` 岸波精灵条目。
+/// `FUN_6f718780`→`6f731b10`：按槽内 MDX 模型路径与角点记录追加一条 `0x14` 岸波精灵条目。
 ///
-/// - `model_name_for_log` 为空时直接跳过返 `None`（原版 `[name] == 0` 跳过）；
-/// - 非空时实例始终以默认模型 `0x6fb66e34` 创建并安装 `"stand"` 重播回调 `0x6f743c40`。
+/// - `model_path` 为空时直接跳过返 `None`（原版 `[name] == 0` 跳过）；
+/// - 非空时经 `6f12a3c0(ecx=model_path, status=NULL → CNullStatus 0x6fb66e34)` 加载真实模型，
+///   并安装 `"stand"` 重播回调 `0x6f743c40`。
 #[allow(clippy::too_many_arguments)]
 pub fn plan_shore_sprite_entry(
     slot: &mut ShoreSpriteSlot,
-    model_name_for_log: &str,
+    model_path: &str,
     sprite_id: u32,
     rec0: u32,
     water_z: f32,
-    height_scalar: f32,
+    angle_rad: f32,
 ) -> Option<ShoreSpriteCreation> {
-    if model_name_for_log.is_empty() {
+    if model_path.is_empty() {
         return None;
     }
     let [x, y] = decode_shore_plan_xy(rec0);
@@ -232,10 +239,11 @@ pub fn plan_shore_sprite_entry(
     entry.x = x;
     entry.y = y;
     entry.z = water_z;
-    entry.h = height_scalar;
+    entry.angle_rad = angle_rad;
     Some(ShoreSpriteCreation {
-        log_model_name: model_name_for_log.to_string(),
-        default_model_va: DEFAULT_SPRITE_MODEL_GLOBAL_VA,
+        model_path: model_path.to_string(),
+        null_status_va: CNULL_STATUS_GLOBAL_VA,
+        null_status_vtbl_va: CNULL_STATUS_VFT_VA,
         anim_callback: FN_SHORE_STAND_CALLBACK,
         replay_sequence: STAND_SEQ_NAME,
     })
@@ -363,26 +371,25 @@ pub fn step_sprite_anim_tree(
     true
 }
 
-/// `FUN_6f12f270` 精灵变换写入口调用记录。
-///
-/// `unknown_scalar_a4` 与 `unknown_scalar_a5`（送入 `FUN_6f12e120` 生成基矩阵的两标量）
-/// 物理语义属 E-0300 增补十三待桥复核项，此处显式透传不猜测。
+/// `FUN_6f12f270` → `FUN_6f12e120` → `FUN_6f12f0a0` 精灵变换写入口调用记录（W18-EV 增补十四 B 节正名）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ShoreSpriteXformWrite {
     /// 精灵句柄。
     pub sprite_id: u32,
     /// 更新后的世界坐标 `[x, y, z]`。
     pub position: [f32; 3],
-    /// `entry[+0x10]` 缩放/高度标量。
-    pub scale: f32,
-    /// 朝向向量常量 `&(0, 0, 1)`。
-    pub dir: [f32; 3],
+    /// `entry[+0x10]` 绕 Z 旋转弧度 `angle_rad`（勘误①：非缩放/高度标量）。
+    pub angle_rad: f32,
+    /// 旋转轴常量 `(0, 0, 1)`。
+    pub axis: [f32; 3],
     /// 单位缩放实参 `1.0f`。
     pub unit_scale: f32,
-    /// `FUN_6f12f270` 第 4 栈参（送 `6f12e120`，物理语义待桥复核）。
-    pub unknown_scalar_a4: f32,
-    /// `FUN_6f12f270` 第 5 栈参（送 `6f12e120`，物理语义待桥复核）。
-    pub unknown_scalar_a5: f32,
+    /// `FUN_6f12e120` 构建的精确 `T(pos)·R(axis, angle_rad)·S(1.0)` 列主 3×4 矩阵。
+    pub mat: NodeMat3x4,
+    /// `FUN_6f12f0a0` 参 `a4` 真身：相机眼位 `const C3Vector* cam_eye`（相机槽 7）。
+    pub cam_eye: [f32; 3],
+    /// `FUN_6f12f0a0` 参 `a5` 真身：相机目标 `const C3Vector* cam_target`（相机槽 8）。
+    pub cam_target: [f32; 3],
 }
 
 /// `FUN_6f715110` 逐帧推进产出。
@@ -404,7 +411,7 @@ pub struct ShoreTickReport {
 /// 1. 经 `FUN_6f721d60` 守卫；
 /// 2. `steps = trunc(dt * 1000.0)`；
 /// 3. 逐槽逐 `0x14` 条目：步进动画树 `6f12ef70` → 采样网格 `6f7231a0` → 解码高度回写 `entry.z`
-///    → 写变换 `6f12f270`（`entry.h` 保持不变作下次标量源）。
+///    → 写变换 `6f12f270`（`T·R(Z, entry.angle_rad)·S(1.0)` 并透传相机槽 7/8 `cam_eye`/`cam_target`）。
 #[allow(clippy::too_many_arguments)]
 pub fn tick_shore_sprite_slots(
     flags: ShoreWaveFlags,
@@ -416,8 +423,8 @@ pub fn tick_shore_sprite_slots(
     rec1_table: &[u32],
     water_h: f32,
     extra_h: f32,
-    unknown_scalar_a4: f32,
-    unknown_scalar_a5: f32,
+    cam_eye: [f32; 3],
+    cam_target: [f32; 3],
     slots: &mut [ShoreSpriteSlot],
     mut resolve_anim_node: impl FnMut(u32) -> Option<SpriteAnimNode>,
     mut step_model: impl FnMut(u32, i32) -> bool,
@@ -453,14 +460,18 @@ pub fn tick_shore_sprite_slots(
                 continue;
             }
             entry.z = decode_shore_height(sampled as u32, water_h, extra_h);
+            let pos = [entry.x, entry.y, entry.z];
+            let axis = [0.0, 0.0, 1.0];
+            let mat = build_sprite_trs_matrix(pos, axis, entry.angle_rad, 1.0);
             report.xform_writes.push(ShoreSpriteXformWrite {
                 sprite_id: entry.sprite_id,
-                position: [entry.x, entry.y, entry.z],
-                scale: entry.h,
-                dir: [0.0, 0.0, 1.0],
+                position: pos,
+                angle_rad: entry.angle_rad,
+                axis,
                 unit_scale: 1.0,
-                unknown_scalar_a4,
-                unknown_scalar_a5,
+                mat,
+                cam_eye,
+                cam_target,
             });
         }
     }
@@ -659,7 +670,7 @@ mod tests {
         e0.x = 1.0;
         e0.y = 2.0;
         e0.z = 3.0;
-        e0.h = 4.0;
+        e0.angle_rad = 1.5;
         assert_eq!((c.cap, c.used), (1, 1));
         let e1 = c.append_slot();
         assert_eq!((e1.x, e1.y, e1.z), (0.0, 0.0, 0.0));

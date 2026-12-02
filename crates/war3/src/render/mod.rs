@@ -167,6 +167,9 @@ pub mod terrain_overlay;
 // 逐格分层/CellInfo/qsort/游程条目/槽顶点流+UV+索引/发射清单+CPU 光栅 oracle；
 // 未闭合输入=显式入参，Unsupported 注册表见 GEOSET_UNSUPPORTED）。
 pub mod terrain_geoset;
+// 地形线框索引转换（ConvPath）、瘟疫内联叠加层（InlineEntryBand）与纹理尺寸变体旗
+// （TileVariantFlagSource）（E-0300 增补十四 D 消费·w44⑱ W19-W；销案 GEOSET_UNSUPPORTED 8→5）。
+pub mod terrain_blight_conv;
 // Terrain geoset 数据源装配：w3e 装载形态→CornerGrid（E-0300 增补三 J2+
 // 增补四 P 消费——位置=FUN_6f740ac0 式、法线=FUN_6f73cd30 刷新环〔第①轮
 // 逐角坐标重写〕、tile 字节=装载钳制+终段 0xe0 支；cliff/water 重建支=

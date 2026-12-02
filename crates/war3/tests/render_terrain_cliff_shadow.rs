@@ -710,9 +710,11 @@ fn shadow_pass_orchestration_8_groups() {
         let binds: Vec<(u32, u32, u32)> = calls
             .iter()
             .filter_map(|c| match c {
-                DeviceCall::BindShadowTexture { block, state, blend } => {
-                    Some((*block as u32, *state, *blend))
-                }
+                DeviceCall::BindShadowTexture {
+                    block,
+                    state,
+                    blend,
+                } => Some((*block as u32, *state, *blend)),
                 _ => None,
             })
             .collect();
@@ -984,9 +986,8 @@ fn type_texture_flags_bucket_color_and_light_point() {
 
 #[test]
 fn geoset_unsupported_registry_w44h() {
-    // W13 / E-0300 增补十一 F.5：销案 BindBlockB08／LayerTableLoad（11→9）；
-    // W14/W15 / E-0300 增补十二 D：销案 LayerRingBand（9→8，水体几何/LUT/动画/提交全落）。
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
+    // W13 销案 11→9；W15 销案 9→8；W19-W 增补十四 D 销案 ConvPath/InlineEntryBand/TileVariantFlagSource (8→5)。
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 5);
     // w44⑧、w44⑫ 与 w44⑭ 销案项：证据串不再出现。
     for gone in [
         "E-0300 增补八 E 节仍缺①",
@@ -1015,14 +1016,11 @@ fn geoset_unsupported_registry_w44h() {
         "{e}"
     );
     assert!(!e.contains("仍缺②④"), "{e}");
-    // 既有项不动（增补十二 D 销案 LayerRingBand 后保留 7 项＋ShadowProjection＝8 项）。
+    // 既有项不动（增补十四 D 销案 3 项后保留 4 项＋ShadowProjection＝5 项）。
     for keep in [
         GeosetUnsupported::NoGroundGateWriter,
-        GeosetUnsupported::TileVariantFlagSource,
         GeosetUnsupported::UvParamRuntime,
-        GeosetUnsupported::ConvPath,
         GeosetUnsupported::SortedListPath,
-        GeosetUnsupported::InlineEntryBand,
         GeosetUnsupported::VisibilityOrder,
     ] {
         assert!(GEOSET_UNSUPPORTED.contains(&keep), "{keep:?}");
@@ -1180,11 +1178,8 @@ fn build_map_band(
 /// 4-角/格勘正）独立探针重钉三图块／调用数／顶点数为 `(444,2413,51531) / (592,3212,65652) /
 /// (387,2233,47772)`（旧 1-角/格 `vectors::SKIRT_CALLS` = `(442,2405,51275) / (586,3182,64702) /
 /// (378,2192,46490)` 作废）。
-const SKIRT_CALLS_W12_2: [(u32, u32, u32); 3] = [
-    (444, 2413, 51531),
-    (592, 3212, 65652),
-    (387, 2233, 47772),
-];
+const SKIRT_CALLS_W12_2: [(u32, u32, u32); 3] =
+    [(444, 2413, 51531), (592, 3212, 65652), (387, 2233, 47772)];
 
 #[test]
 fn three_maps_skirt_gate0_zero_events() {

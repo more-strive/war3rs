@@ -618,11 +618,14 @@ fn q5_blend_and_alpharef_tightened_to_6_entries() {
 
 #[test]
 fn f5_geoset_unsupported_registry_11_to_9() {
-    // 依据 W14/W15（E-0300 增补十二 D 节）：水体每块网格几何/LUT/动画/提交全落 terrain_water_geom，
-    // 销案 LayerRingBand（9→8）；岸波 MDX 精灵归精灵呈现面。
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
+    // 依据 W15 销案 LayerRingBand (9→8) 与 W19-W 增补十四 D 销案 ConvPath/InlineEntryBand/TileVariantFlagSource (8→5)。
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 5);
     // 销案：BindBlockB08、LayerTableLoad（W13）与 LayerRingBand（W15）不再在册。
-    for gone in ["6f0c44a0", "余=+0x154/+0x158 装载写方", "余水体每块网格几何"] {
+    for gone in [
+        "6f0c44a0",
+        "余=+0x154/+0x158 装载写方",
+        "余水体每块网格几何",
+    ] {
         assert!(
             !GEOSET_UNSUPPORTED
                 .iter()
@@ -638,14 +641,11 @@ fn f5_geoset_unsupported_registry_11_to_9() {
             && !sp.contains("设备状态（混合、纹理环境、深度）未取证"),
         "ShadowProjection 文案须同步：{sp}"
     );
-    // 维持 8 项全在册（LayerRingBand 已由 W15 销案）。
+    // 维持剩余 5 项运行期/非静态边界在册。
     for keep in [
         GeosetUnsupported::NoGroundGateWriter,
-        GeosetUnsupported::TileVariantFlagSource,
         GeosetUnsupported::UvParamRuntime,
-        GeosetUnsupported::ConvPath,
         GeosetUnsupported::SortedListPath,
-        GeosetUnsupported::InlineEntryBand,
         GeosetUnsupported::ShadowProjection,
         GeosetUnsupported::VisibilityOrder,
     ] {

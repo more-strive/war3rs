@@ -42,8 +42,14 @@ pub const FN_CGXU_LIGHT_ARRAY_APPEND: u32 = 0x6f0c_c190;
 pub const FN_CGXU_LIGHT_SELECT: u32 = 0x6f0c_c650;
 /// `FUN_6f0cd010`（格键哈希表查/建，`0x6fbba18c`）。
 pub const FN_CGXU_LIGHT_CELL_LOOKUP: u32 = 0x6f0c_d010;
-/// `FUN_6f0cc0e0`（候选灯入堆）。
+/// `FUN_6f0cc0e0`（候选灯入堆 `CPriorityQ::push`，全 `.text` 唯一调用方 `0x6f0cc87e`）。
 pub const FN_CGXU_LIGHT_HEAP_PUSH: u32 = 0x6f0c_c0e0;
+/// `FUN_6f0cbfa0`（候选灯出堆 `CPriorityQ::pop`）。
+pub const FN_CGXU_LIGHT_HEAP_POP: u32 = 0x6f0c_bfa0;
+/// `FUN_6f0cc9c0`（`CPriorityQ` 堆比较辅助体）。
+pub const FN_CGXU_LIGHT_HEAP_CMP_AUX: u32 = 0x6f0c_c9c0;
+/// `0x6f0cc87e`：`FUN_6f0cc0e0` 在全 `.text` 中的唯一调用站点（位于 `FUN_6f0cc650` 内）。
+pub const VA_CGXU_LIGHT_HEAP_PUSH_SOLE_CALLER: u32 = 0x6f0c_c87e;
 /// `FUN_6f0e3410`（整灯槽上传 thunk→设备槽 33）。
 pub const FN_CGXU_LIGHT_UPLOAD_SLOT: u32 = 0x6f0e_3410;
 /// `FUN_6f0e33f0`（单域禁用/清零槽 thunk→设备槽 34）。
@@ -71,15 +77,16 @@ pub const LIGHT_NODE_HEADER_SIZE: usize = 0x2c;
 /// `FUN_6f73a830` 块级提交固定请求灯数（`ecx = 8`）。
 pub const BLOCK_LIGHT_REQ_COUNT: usize = 8;
 
-/// CGxuLight 灯对象（cc650/bg 批伪码 + bk 批 asm 域表）。
+/// CGxuLight 灯对象（cc650/bg 批伪码 + bk 批 asm 域表 + W18-EV 事实㊻终裁）。
 ///
 /// dword 域序=设备槽33 九 dword 源（`[0..8]` 整体直传）；`[5]/[6]`
-/// 消费未证（保留位型）；`[10]`=tile 帧计算写回（不进九 dword）。
+/// 消费未证（保留位型）；`[10]`（`+0x28`）恒为 **`f32` 选灯权重**（`movss dword ptr [esi+0x28], xmm0`，
+/// 勘正旧 `computed: i32` 误标；方向光初值 `+inf`）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct CgxuLight {
     /// `[0]!=0` 启用门。
     pub enabled: bool,
-    /// `[1]!=0` 衰减门（false=恒强度支）。
+    /// `[1]`（`+0x04`）：类型/衰减门（`false` = `0` 方向光/恒强度；`true` = `1` 点光/衰减）。
     pub atten_gate: bool,
     /// `[2]/[3]/[4]`（asm `[ESI+0x8/+0xc/+0x10]`）世界位置。
     pub pos: [f32; 3],
@@ -91,8 +98,121 @@ pub struct CgxuLight {
     pub base: f32,
     /// `[8]`（asm `[ESI+0x20]`）强度。
     pub intensity: f32,
-    /// `[10]`（asm `[ESI+0x28]`）帧计算写回（截断 int）。
-    pub computed: i32,
+    /// `[10]`（asm `[ESI+0x28]`）帧选灯 `f32` 权重（`movss` 写回；`CPriorityQ` `comiss; setae` 消费）。
+    pub weight: f32,
+}
+
+impl CgxuLight {
+    /// `+0x04` 类型码：`0` = 方向光（堆主键最高优先），`1` = 点光。
+    pub const fn light_type(&self) -> u32 {
+        if self.atten_gate {
+            1
+        } else {
+            0
+        }
+    }
+}
+
+/// `NTempest::CPriorityQ<CGxuLight*>` 堆元素（`[+0x04]` 类型码 + `[+0x28]` `f32` 权重）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LightHeapItem<T> {
+    pub payload: T,
+    /// `[+0x04]`：`0` 方向光恒优先于非 0 点光。
+    pub light_type: u32,
+    /// `[+0x28]`：`f32` 选灯权重（含 `+inf` 与负值）。
+    pub weight: f32,
+}
+
+/// `FUN_6f0cc0e0` / `FUN_6f0cbfa0` 比较器：`type==0` 优先，同类型按 `comiss; setae`（`a.weight >= b.weight`）。
+pub fn light_pq_ge<T>(a: &LightHeapItem<T>, b: &LightHeapItem<T>) -> bool {
+    if a.light_type != b.light_type {
+        a.light_type == 0
+    } else {
+        a.weight >= b.weight
+    }
+}
+
+/// `NTempest::CPriorityQ<CGxuLight*>` 1-based 二叉大根堆（`FUN_6f0cc0e0` push / `FUN_6f0cbfa0` pop）。
+///
+/// 严格按 W18-EV 事实㊻与 `Q1_emu_light_pq_f32_order` 真字节转录：
+/// 槽 0 为哨兵，插入上浮与弹出下沉均采用 `>=`（`comiss; setae`）比较。
+#[derive(Debug, Clone)]
+pub struct LightPriorityQueue<T> {
+    /// 1-based 堆数组（索引 0 恒为 `None` 哨兵）。
+    heap: Vec<Option<LightHeapItem<T>>>,
+}
+
+impl<T> Default for LightPriorityQueue<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T> LightPriorityQueue<T> {
+    /// 创建空 1-based 堆（含槽 0 哨兵）。
+    pub fn new() -> Self {
+        Self { heap: vec![None] }
+    }
+
+    /// 当前堆内有效元素数。
+    pub fn len(&self) -> usize {
+        self.heap.len().saturating_sub(1)
+    }
+
+    /// 是否为空。
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// `FUN_6f0cc0e0` 入堆：以 `light_pq_ge`（`type==0` 优先 + `f32 >=`）上浮。
+    pub fn push(&mut self, item: LightHeapItem<T>) {
+        self.heap.push(None);
+        let mut i = self.heap.len() - 1;
+        while i > 1 {
+            let p = i >> 1;
+            let parent_ref = self.heap[p].as_ref().expect("1-based heap parent present");
+            if light_pq_ge(&item, parent_ref) {
+                self.heap[i] = self.heap[p].take();
+                i = p;
+            } else {
+                break;
+            }
+        }
+        self.heap[i] = Some(item);
+    }
+
+    /// `FUN_6f0cbfa0` 出堆：弹出堆顶，末元素下沉，选右子条件为 `light_pq_ge(right, left)`。
+    pub fn pop(&mut self) -> Option<LightHeapItem<T>> {
+        if self.heap.len() <= 1 {
+            return None;
+        }
+        let top = self.heap[1].take();
+        let last = self.heap.pop().flatten();
+        if self.heap.len() <= 1 {
+            return top;
+        }
+        let last = last.expect("last heap element present");
+        let n = self.heap.len() - 1;
+        let mut i = 1usize;
+        while i <= (n >> 1) {
+            let mut c = i << 1;
+            if c < n {
+                let left_ref = self.heap[c].as_ref().expect("left child present");
+                let right_ref = self.heap[c + 1].as_ref().expect("right child present");
+                if light_pq_ge(right_ref, left_ref) {
+                    c += 1;
+                }
+            }
+            let child_ref = self.heap[c].as_ref().expect("selected child present");
+            if light_pq_ge(&last, child_ref) {
+                break;
+            }
+            self.heap[i] = self.heap[c].take();
+            i = c;
+        }
+        self.heap[i] = Some(last);
+        top
+    }
 }
 
 /// 方向光特判（cc650：`[2]==0.0 && [3]==0.0 && [4]==1.0`→跳过）。
@@ -116,12 +236,11 @@ pub fn tile_key(world: [f32; 2], origin: f32) -> u32 {
     ((iy as u32) << 0x10) | ((ix as u32) & 0xffff)
 }
 
-/// 逐灯强度计算+写回（帧戳门内环转录）。
+/// 逐灯强度计算+写回（帧戳门内环转录；W18-EV 事实㊻勘正：`+0x28` 写 `f32` 权重 `movss`）。
 ///
-/// - `!enabled` 或方向光特判 → 不写（`computed` 原样保留）。
-/// - `!atten_gate` → `computed = trunc(intensity + base)`。
-/// - 否则 `d=|obs−pos|`、`I = intensity/(d²·a + d·b + 1)`、
-///   `computed = trunc(I + base)`（CVTTSS2SI 截断语义）。
+/// - `!enabled` 或方向光特判 → 不写（`weight` 原样保留）。
+/// - `!atten_gate` → `weight = intensity + base`。
+/// - 否则 `d=|obs−pos|`、`I = intensity/(d²·a + d·b + 1)`、`weight = I + base`。
 pub fn evaluate_tile_intensity(light: &mut CgxuLight, obs: [f32; 3], coeffs: AttenCoeffs) {
     if !light.enabled || is_directional(light) {
         return;
@@ -136,7 +255,7 @@ pub fn evaluate_tile_intensity(light: &mut CgxuLight, obs: [f32; 3], coeffs: Att
         let d = d2.sqrt();
         light.intensity / (d2 * coeffs.a + d * coeffs.b + 1.0)
     };
-    light.computed = (i + light.base) as i32;
+    light.weight = i + light.base;
 }
 
 /// 施加槽动作（键变化门两 thunk 的结构化投影）。
@@ -382,7 +501,7 @@ impl LightCellSelector {
                 (reused, true)
             }
             _ => {
-                let mut candidates: Vec<(f32, usize)> = Vec::new();
+                let mut pq = LightPriorityQueue::new();
                 for (idx, light) in lights.iter_mut().enumerate() {
                     if !light.enabled || is_directional(light) {
                         continue;
@@ -398,13 +517,20 @@ impl LightCellSelector {
                         light.intensity / (r2 * coeffs.a + r * coeffs.b + 1.0)
                     };
                     let score = intensity_term + light.base;
-                    light.computed = score as i32;
-                    candidates.push((score, idx));
+                    light.weight = score;
+                    pq.push(LightHeapItem {
+                        payload: idx,
+                        light_type: light.light_type(),
+                        weight: score,
+                    });
                 }
-                // 堆取前 limit 盏（按得分降序，同分按灯索引升序保持确定性）。
-                candidates.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-                let chosen: Vec<usize> =
-                    candidates.into_iter().take(limit).map(|(_, i)| i).collect();
+                let mut chosen = Vec::with_capacity(limit);
+                while chosen.len() < limit {
+                    match pq.pop() {
+                        Some(item) => chosen.push(item.payload),
+                        None => break,
+                    }
+                }
                 self.cell_cache.insert(
                     key,
                     LightCellCacheNode {
@@ -471,10 +597,10 @@ mod tests {
             unk_6: 0,
             base: 5.0,
             intensity: 100.0,
-            computed: 0,
+            weight: 0.0,
         };
         evaluate_tile_intensity(&mut l, [500.0, 500.0, 0.0], AttenCoeffs { a: 0.5, b: 0.25 });
-        assert_eq!(l.computed, 0, "方向光特判不写 computed");
+        assert_eq!(l.weight, 0.0, "方向光特判不写 weight");
     }
 
     #[test]
@@ -487,10 +613,10 @@ mod tests {
             unk_6: 0,
             base: 0.0,
             intensity: 100.0,
-            computed: 7,
+            weight: 7.0,
         };
         evaluate_tile_intensity(&mut l, [0.0; 3], AttenCoeffs { a: 1.0, b: 1.0 });
-        assert_eq!(l.computed, 7);
+        assert_eq!(l.weight, 7.0);
     }
 
     #[test]
@@ -503,18 +629,18 @@ mod tests {
             unk_6: 0,
             base: 2.0,
             intensity: 97.5,
-            computed: 0,
+            weight: 0.0,
         };
         evaluate_tile_intensity(&mut l, [0.0; 3], AttenCoeffs { a: 9.0, b: 9.0 });
         assert_eq!(
-            l.computed, 99,
-            "恒强度支=(int)(intensity+base)，衰减系数不参与"
+            l.weight, 99.5,
+            "恒强度支=intensity+base（f32），衰减系数不参与"
         );
     }
 
     #[test]
     fn attenuation_exact_value() {
-        // d=5（3-4-5 三角）：I=100/(25·0.5+5·0.25+1)=100/14；+base 0.5。
+        // d=5（3-4-5 三角）：I=100/(25·0.5+5·0.25+1)=100/14.75；+base 0.5。
         let mut l = CgxuLight {
             enabled: true,
             atten_gate: true,
@@ -523,11 +649,15 @@ mod tests {
             unk_6: 0,
             base: 0.5,
             intensity: 100.0,
-            computed: 0,
+            weight: 0.0,
         };
         evaluate_tile_intensity(&mut l, [0.0; 3], AttenCoeffs { a: 0.5, b: 0.25 });
-        let expected = (100.0f32 / 14.0 + 0.5) as i32;
-        assert_eq!(l.computed, expected, "精确衰减值+截断写回");
+        let expected = 100.0f32 / 14.75 + 0.5;
+        assert_eq!(
+            l.weight.to_bits(),
+            expected.to_bits(),
+            "精确 f32 衰减权重写回"
+        );
     }
 
     #[test]

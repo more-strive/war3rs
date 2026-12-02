@@ -634,10 +634,10 @@ fn asset_flow() -> Option<AssetFlow> {
 }
 
 /// 注册表销案：CliffBand／WaterBand 退出（w44⑥）；增补九 G 销案表再销四项（w44⑧）；
-/// W13 增补十一 F.5 再销 BindBlockB08／LayerTableLoad（11→9）；W14/W15 增补十二 D 销案 LayerRingBand（9→8）。
+/// W13 销案 11→9；W15 销案 9→8；W19-W 增补十四 D 销案 ConvPath/InlineEntryBand/TileVariantFlagSource（8→5）。
 #[test]
 fn geoset_unsupported_registry_w44f() {
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 5);
     use war3::render::terrain_geoset::GeosetUnsupported as U;
     // w44⑥ 销案项（CliffBand／WaterBand——放置·变换·吸附·发射序已落）：证据串不再在册。
     for gone in [
@@ -663,7 +663,10 @@ fn geoset_unsupported_registry_w44f() {
     };
     let sp = evidence(U::ShadowProjection);
     assert!(
-        sp.contains("数据面已落") && sp.contains("GL 站") && sp.contains("J6") && !sp.contains("仍缺②④"),
+        sp.contains("数据面已落")
+            && sp.contains("GL 站")
+            && sp.contains("J6")
+            && !sp.contains("仍缺②④"),
         "{sp}"
     );
     for gone in [

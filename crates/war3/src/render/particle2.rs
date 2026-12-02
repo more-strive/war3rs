@@ -632,6 +632,8 @@ pub struct Particle2Emitter {
     pub emission_rate: f32,
     pub width: f32,
     pub length: f32,
+    /// 全局粒子密度系数（`0x6f199e10` / `[0x6fb689ec]`，E-0326 增补一；未应用偏好初值 `1.0f`）。
+    pub density_scale: f32,
     /// 当前节点世界矩阵右乘 `R_z(+π/2)`（列主序，`+0x198`）。
     pub world_mat: Mat4,
     /// XYQuad 最近有效正交基（`0x6fbe3f9c`/`0x6fbe3fac` 退化回退）。
@@ -664,6 +666,7 @@ impl Particle2Emitter {
             emission_rate: rate,
             width: desc.width,
             length: desc.length,
+            density_scale: crate::prefs::PARTICLE_DENSITY_UNAPPLIED_INIT,
             desc,
             rng: StormRng::new(seed),
             particles: Vec::with_capacity(cap.min(256)),
@@ -679,6 +682,15 @@ impl Particle2Emitter {
             xy_r_axis: [0.0, -1.0, 0.0],
             xy_basis_valid: false,
         }
+    }
+
+    /// 设置全局粒子密度系数（`FUN_6f19a2c0` `[0.0, 1.0]` 守卫，越界返回 `false` 保留旧值）。
+    pub fn set_density_scale(&mut self, val: f32) -> bool {
+        if !(0.0..=1.0).contains(&val) {
+            return false;
+        }
+        self.density_scale = val;
+        true
     }
 
     /// 按 E-0322 事实③④ 推进一帧：`KP2*` 采样 → `mat * R_z(+π/2)` → `0x6f19f390`/`0x6f19d9c0`。
@@ -781,9 +793,10 @@ impl Particle2Emitter {
             self.capacity = want_cap;
         }
 
-        // 5. 0x6f19da14: Squirt 突发喷射（初始 age=0）
+        // 5. 0x6f19da14 / 0x6f19da1f: Squirt 突发喷射（乘 0x6f199e10 密度系数，初始 age=0）
         if self.squirt_pending {
-            let count = (self.emission_rate.floor() as usize).min(self.capacity);
+            let count =
+                ((self.density_scale * self.emission_rate).floor() as usize).min(self.capacity);
             for _ in 0..count {
                 if self.particles.len() >= self.capacity {
                     break;
@@ -794,9 +807,9 @@ impl Particle2Emitter {
             self.squirt_pending = false;
         }
 
-        // 6. 0x6f19daa3: 连续发射（bit0 可见 && bit1 使能）
+        // 6. 0x6f19daa3 / 0x6f19dac9: 连续发射（乘 0x6f199e10 密度系数；bit0 可见 && bit1 使能）
         if self.visible && self.emit_enabled && self.emission_rate > 0.0 {
-            self.emit_accum += self.emission_rate * dt;
+            self.emit_accum += self.density_scale * self.emission_rate * dt;
             let n = self.emit_accum.floor() as usize;
             if n > 0 {
                 self.emit_accum -= n as f32;
@@ -1131,6 +1144,25 @@ impl Particle2System {
     /// 活跃粒子总数（审计与测试面）。
     pub fn total_alive(&self) -> usize {
         self.emitters.iter().map(|e| e.particles.len()).sum()
+    }
+
+    /// 广播全局粒子密度系数至全部 `PRE2` 发射器（`FUN_6f19a2c0` `[0.0, 1.0]` 守卫）。
+    pub fn set_density_scale(&mut self, val: f32) -> bool {
+        if !(0.0..=1.0).contains(&val) {
+            return false;
+        }
+        for e in &mut self.emitters {
+            e.density_scale = val;
+        }
+        true
+    }
+
+    /// 按 `pref_id=11 ("particles")` 档位更新全部 `PRE2` 发射器密度（`0→0.25/1→0.50/2→0.90/_→1.0`）。
+    pub fn apply_particles_pref(&mut self, pref_val: i32) -> f32 {
+        let scale = crate::prefs::particles_scale(pref_val);
+        let ok = self.set_density_scale(scale);
+        debug_assert!(ok);
+        scale
     }
 
     /// 步进全部发射器。`node_world_of(object_id)` 解析节点当前世界矩阵（无骨架时回落枢轴平移矩阵）。

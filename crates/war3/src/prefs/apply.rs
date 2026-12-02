@@ -93,15 +93,135 @@ fn percent_scale(value: i32) -> f32 {
     value as f32 / 100.0
 }
 
-/// particles 档位 → 浮点（case 0xb）：按 32 位浮点位形直取
-/// （0→0x3e800000、1→0x3f000000、2→0x3f666666、其余→0x3f800000）。
-fn particles_scale(value: i32) -> f32 {
+/// `0x6f199e10`（全局粒子密度 getter：`fld dword ptr [0x6fb689ec]`；仅被 PREM×1 + PRE2×2 调用，RIBB 零调用）。
+pub const VA_PARTICLE_DENSITY_GETTER: u32 = 0x6f19_9e10;
+/// `0x6fb689ec`（全局粒子密度 `.data` 变量，上电初值 `0x3f800000 = 1.0f`）。
+pub const VA_PARTICLE_DENSITY_GLOBAL: u32 = 0x6fb6_89ec;
+/// `0x6f19a2c0`（全局粒子密度 setter：`[0.0f, 1.0f]` 范围守卫，唯一写方 `0x6f19a2d9`）。
+pub const VA_PARTICLE_DENSITY_SETTER: u32 = 0x6f19_a2c0;
+/// `0x6fb6a73c`（全局天气发射密度 `.data` 变量，上电初值 `0x3f800000 = 1.0f`）。
+pub const VA_WEATHER_DENSITY_GLOBAL: u32 = 0x6fb6_a73c;
+/// `0x6fbedffc`（天气密度脏标）。
+pub const VA_WEATHER_DIRTY_GLOBAL: u32 = 0x6fbe_dffc;
+/// `pref_id = 11 (0x0b)`（`SubKey::Video` `"particles"`）。
+pub const PARTICLES_PREF_ID: u32 = 0x0b;
+/// 偏好从未应用时的 `.data` 上电初值（`1.0f`，区分应用 `particles=0/1/2` 后的 `0.25/0.50/0.90f`）。
+pub const PARTICLE_DENSITY_UNAPPLIED_INIT: f32 = 1.0;
+
+/// particles 档位 → 浮点（case 0xb，E-0326 增补一 事实⑥ 精确 `.rdata` 位形）：
+/// `0(Low)→0x3e800000 (0.25f)`、`1(Medium 缺省)→0x3f000000 (0.50f)`、
+/// `2(High)→0x3f666666 (0.90f)`、其余（`>=3` 或 `<0`）`→0x3f800000 (1.00f)`。
+pub fn particles_scale(value: i32) -> f32 {
     f32::from_bits(match value as u32 {
         0 => 0x3e80_0000,
         1 => 0x3f00_0000,
         2 => 0x3f66_6666,
         _ => 0x3f80_0000,
     })
+}
+
+/// `FUN_6f023310 pref_id=11 ("particles")` 伴随 4 枚渲染开关（E-0326 增补一 事实⑥）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParticlesPrefSwitches {
+    /// `FUN_6f76f2b0`（`+0x970 bit11`）：无符号 `(val as u32) >= 2` 置位。
+    pub high_detail_bit11: bool,
+    /// `FUN_6f76f750`（`+0x970 bit13` 天气开关）：`val != 0` 置位。
+    pub weather_bit13: bool,
+    /// `FUN_6f76f8b0`（`+0x964` 岸波开关）：`val != 0` 置位。
+    pub shore_waves_964: bool,
+    /// `FUN_6f76f8d0`（`+0x970 bit12`）：`val != 0` 置位。
+    pub aux_bit12: bool,
+}
+
+/// 按 `FUN_6f023310 pref_id=11` 计算 4 枚伴随开关（`Q4_emu_pref11_all_tiers` 真字节对拍）。
+pub const fn particles_pref_switches(value: i32) -> ParticlesPrefSwitches {
+    let high = (value as u32) >= 2;
+    let nz = value != 0;
+    ParticlesPrefSwitches {
+        high_detail_bit11: high,
+        weather_bit13: nz,
+        shore_waves_964: nz,
+        aux_bit12: nz,
+    }
+}
+
+/// 全局粒子与天气密度偏好运行态（E-0326 增补一 事实⑥–⑦）。
+///
+/// 显式区分「偏好从未应用的 `.data` 上电初值 `1.0f`」与「经 `apply_particles_pref` 应用后的档位值」；
+/// 仅供给 `PRE2`、`PREM` 与天气系统，**严禁接入 `RIBB` 丝带**。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ParticlesPrefState {
+    /// `[0x6fb689ec]` 全局粒子密度系数（`.data` 初值 `1.0f`）。
+    pub density_scale: f32,
+    /// `[0x6fb6a73c]` 全局天气密度系数（`.data` 初值 `1.0f`）。
+    pub weather_density: f32,
+    /// `[0x6fbedffc]` 天气密度脏标。
+    pub weather_dirty: bool,
+    /// 4 枚伴随开关。
+    pub switches: ParticlesPrefSwitches,
+    /// 是否已显式应用过 `pref_id=11`。
+    pub pref_applied: bool,
+}
+
+impl Default for ParticlesPrefState {
+    fn default() -> Self {
+        Self::new_unapplied()
+    }
+}
+
+impl ParticlesPrefState {
+    /// 上电初态（`.data` 初值 `1.0f`，未应用偏好）。
+    pub const fn new_unapplied() -> Self {
+        Self {
+            density_scale: PARTICLE_DENSITY_UNAPPLIED_INIT,
+            weather_density: PARTICLE_DENSITY_UNAPPLIED_INIT,
+            weather_dirty: false,
+            switches: ParticlesPrefSwitches {
+                high_detail_bit11: true,
+                weather_bit13: true,
+                shore_waves_964: true,
+                aux_bit12: true,
+            },
+            pref_applied: false,
+        }
+    }
+
+    /// `FUN_6f19a2c0(val)`：范围校验 `0.0f <= val <= 1.0f`，越界返回 `false` 且保留旧值。
+    pub fn set_density_checked(&mut self, val: f32) -> bool {
+        if !(0.0..=1.0).contains(&val) {
+            return false;
+        }
+        self.density_scale = val;
+        true
+    }
+
+    /// `FUN_6f76f700(val)`：范围校验 `[0.0f, 1.0f]`，同步写粒子与天气密度并置脏标 `[0x6fbedffc]=1`。
+    pub fn set_density_and_weather(&mut self, val: f32) -> bool {
+        if !self.set_density_checked(val) {
+            return false;
+        }
+        self.weather_density = val;
+        self.weather_dirty = true;
+        true
+    }
+
+    /// `FUN_6f023310(pref_id=11, pref_val)`：映射粒子密度＋同步写天气＋更新 4 伴随开关。
+    pub fn apply_particles_pref(&mut self, pref_val: i32) {
+        let scale = particles_scale(pref_val);
+        let ok = self.set_density_and_weather(scale);
+        debug_assert!(ok);
+        self.switches = particles_pref_switches(pref_val);
+        self.pref_applied = true;
+    }
+
+    /// `FUN_6f766910`/`6f766ad0` 天气发射计数：`weather_bit13` 关返回 `0`，否则 `trunc(1000.0 * weather_density)`。
+    pub fn weather_emit_count(&self) -> i32 {
+        if !self.switches.weather_bit13 {
+            0
+        } else {
+            (1000.0f32 * self.weather_density) as i32
+        }
+    }
 }
 
 /// `FUN_6f023310` 逐 id 分发语义表（79 项与偏好 id 对齐）。

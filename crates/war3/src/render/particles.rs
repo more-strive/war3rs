@@ -225,10 +225,20 @@ impl PremRing {
         }
     }
 
-    /// 单帧更新（FUN_6f19c520 体级转录；时间源=显式 tick 毫秒差——
-    /// GetTickCount 由调用方承载，纯函数保确定性）。
+    /// 单帧更新（FUN_6f19c520 体级转录；默认 `density_scale = 1.0f` 保持既有调用零漂移）。
     pub fn update(&mut self, inp: &PremInputs, dt_ms: i64) -> PremUpdateReport {
+        self.update_with_density(inp, dt_ms, crate::prefs::PARTICLE_DENSITY_UNAPPLIED_INIT)
+    }
+
+    /// 带全局粒子密度系数 `0x6f199e10`（`PREM` 唯一读点 `0x6f1991d8`，E-0326 增补一 事实⑦）的单帧更新。
+    pub fn update_with_density(
+        &mut self,
+        inp: &PremInputs,
+        dt_ms: i64,
+        density_scale: f32,
+    ) -> PremUpdateReport {
         let mut rep = PremUpdateReport::default();
+        let eff_scale = density_scale.clamp(0.0, 1.0);
         // dt=帧差/1000，负值钳 0（int→double 修正表域=负差支语料零样本，
         // 按 i64 直译承载）。
         let mut dt = (dt_ms as f64 / 1000.0) as f32;
@@ -248,9 +258,9 @@ impl PremRing {
             advance_cursor(&mut self.tail, 1, self.capacity);
             rep.died += 1;
         }
-        // 发射门+率累积溢流+末粒。
+        // 发射门+率累积溢流+末粒（PREM 0x6f1991d8 按 0x6f199e10 密度缩放发射率）。
         if inp.emit_enabled {
-            let acc_new = inp.rate * dt + self.rate_acc;
+            let acc_new = (inp.rate * eff_scale) * dt + self.rate_acc;
             if 1.0 <= acc_new {
                 let step = acc_new - self.rate_acc;
                 let n = (acc_new - 1.0).floor() as i64;

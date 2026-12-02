@@ -173,24 +173,22 @@ pub const WATER_NEIGHBORS: [(i32, i32); 3] = [(1, 0), (0, 1), (1, 1)];
 /// 网格采样 `FUN_6f7231a0`、高度解码、动画树 `6f12ef70` 与五类渲染树队列 `6f139190` 落入
 /// `terrain_water_geom::shore_sprite`）与 E-0235 事实㊶–㊸（`CGxuLight` 容器/8 槽选灯升级入
 /// `scene_lights`、`RIBB` 丝带核落入 `ribbon`）；上述 8 项中无新增可销项，维持 8 项不变。
+///
+/// 2026-12-03 w44⑱（W19-W 消费刀）按 E-0300 增补十四 D 节销案 3 项静态空洞：
+/// - `ConvPath`（`FUN_6f705090`/`6f705120` 线框 mode=3/4/直通与 `6f73de40` `bit6 & !bit15` 门）；
+/// - `InlineEntryBand`（瘟疫地面叠加层 `TerrainModel+0x14`、`tile_id=0xfe`、`rec+0xc bit2`、`6f715510` 80 组映射与 `ctx+0x970 bit10` 门）；
+/// - `TileVariantFlagSource`（`FUN_6f6fe930` 全 6 站闭环 `EDX=W > stack=H`），
+/// 全部落入 [`crate::render::terrain_blight_conv`]，注册表收窄至剩余 5 项运行期/非静态边界：8→5。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeosetUnsupported {
     /// rec+0xc bit3「无地面门」的**运行期**置位方（E-0300 增补五⑧ 核：
     /// 静态侧无写方可取——运行期不追）。
     NoGroundGateWriter,
-    /// tile 表 +0xc 变体旗取值源（E-0300 增补五 X 改述）：比较式 asm 钉=
-    /// `(out_EDX>out_stack)` 有符号（布尔面已落码 w43①）；余=**出参数值
-    /// 命名**（=装载对象 +0x18/+0x20，宽/高假说未 asm 命名）。
-    TileVariantFlagSource,
     /// UV 参数 P 的运行期值（E-0300 增补五⑧ 核：ctx+0x960=设备 +0xd4
     /// mip 钳制域 getter 体级闭——运行期取值不追）。
     UvParamRuntime,
-    /// conv≠0 索引转换支（`FUN_6f705120` ECX=3）。
-    ConvPath,
     /// `DAT_6fb6a624≠0` 清单走查支（`FUN_6f7376e0` else 臂）。
     SortedListPath,
-    /// 内联条目带（`FUN_6f73ee20`，ctx+0x970&0x400）。
-    InlineEntryBand,
     /// 阴影投影 pass 的**运行期像素呈现**（原误名「水面带」`FUN_6f737620`／`6f737500`）：
     /// 掩码贴图数据面（w44⑧ `terrain_fog_lut`／`terrain_fog_mask`／`terrain_cliff_shadow`）、
     /// 投影与回退静态设备态 GL 站、0xa0 注册表与块原点／z 界／特殊格四路真算均已落码闭合
@@ -210,15 +208,10 @@ impl GeosetUnsupported {
             Self::NoGroundGateWriter => {
                 "E-0300 增补五⑧：rec+0xc bit3 运行期置位方（静态无写方=不追；装载态=构造清 0xd6 有据）"
             }
-            Self::TileVariantFlagSource => {
-                "E-0300 增补五 X：+0xc=(out_EDX>out_stack) 有符号（布尔面已落码）；余=出参数值命名（+0x18/+0x20）"
-            }
             Self::UvParamRuntime => {
                 "E-0300 增补五⑧：ctx+0x960=设备 +0xd4 getter（7B）——运行期取值不追"
             }
-            Self::ConvPath => "E-0268 面①：FUN_6f705120 conv 支（ECX=3 条带展开）",
             Self::SortedListPath => "E-0300 事实⑥/J7：DAT_6fb6a624≠0→FUN_6f73de70 清单走查",
-            Self::InlineEntryBand => "E-0300 L10：FUN_6f73ee20（ctx+0x970&0x400）",
             Self::ShadowProjection => {
                 "E-0300 增补十/十一：掩码贴图数据面已落、静态设备态与 GL 站已落码闭合（呈现阻塞证据级解除）；残余仅运行期 J6（他机 framebuffer 像素与 sampled shadow texel 实值）"
             }
@@ -227,14 +220,11 @@ impl GeosetUnsupported {
     }
 }
 
-/// 注册表全量（消费面边界的单一源；测试锁死）。
+/// 注册表全量（消费面边界的单一源；测试锁死；w44⑱ W19-W 销案 3 项后剩 5 项）。
 pub const GEOSET_UNSUPPORTED: &[GeosetUnsupported] = &[
     GeosetUnsupported::NoGroundGateWriter,
-    GeosetUnsupported::TileVariantFlagSource,
     GeosetUnsupported::UvParamRuntime,
-    GeosetUnsupported::ConvPath,
     GeosetUnsupported::SortedListPath,
-    GeosetUnsupported::InlineEntryBand,
     GeosetUnsupported::ShadowProjection,
     GeosetUnsupported::VisibilityOrder,
 ];
@@ -1507,14 +1497,15 @@ mod tests {
     /// 增补八 E 节落码销案 CliffBand/WaterBand、新登 5 项→15；w44⑧ 增补九 G 销案表销案
     /// CliffSkirt／CliffReplacePost／CliffDevicePath／CliffTypeTexture→11；w44⑫ W13 按
     /// 增补十一 F.5 销案 BindBlockB08／LayerTableLoad、改述 ShadowProjection／LayerRingBand→9；
-    /// w44⑭ W15 按增补十二 D 销案 LayerRingBand（水体几何/LUT/动画/提交全落，岸波 MDX 精灵归精灵呈现面）→8）。
+    /// w44⑭ W15 按增补十二 D 销案 LayerRingBand→8；w44⑱ W19-W 按增补十四 D 销案
+    /// ConvPath／InlineEntryBand／TileVariantFlagSource→5）。
     #[test]
     fn unsupported_registry_pinned() {
-        assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
+        assert_eq!(GEOSET_UNSUPPORTED.len(), 5);
         for u in GEOSET_UNSUPPORTED {
             assert!(!u.evidence().is_empty());
         }
-        // w44⑧、w44⑫ 与 w44⑭ 销案项不再在册。
+        // w44⑧、w44⑫、w44⑭ 与 w44⑱ 销案项不再在册。
         for gone in [
             "E-0300 增补八 E 节仍缺①",
             "E-0300 增补八 E 节仍缺③",
@@ -1523,6 +1514,9 @@ mod tests {
             "6f0c44a0",
             "余=+0x154/+0x158 装载写方",
             "余水体每块网格几何",
+            "FUN_6f705120 conv",
+            "FUN_6f73ee20",
+            "余=出参数值命名",
         ] {
             assert!(
                 !GEOSET_UNSUPPORTED

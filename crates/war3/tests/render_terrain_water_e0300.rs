@@ -605,7 +605,8 @@ fn q1_draw_submit_full_chain_and_block_light_center() {
 
 #[test]
 fn q4_geoset_unsupported_9_to_8_retires_layer_ring_band() {
-    assert_eq!(GEOSET_UNSUPPORTED.len(), 8);
+    // W15 销案 LayerRingBand (9→8)；W19-W 再按增补十四 D 销案 ConvPath/InlineEntryBand/TileVariantFlagSource (8→5)。
+    assert_eq!(GEOSET_UNSUPPORTED.len(), 5);
     for gone in ["6f718a70", "余水体每块网格几何", "Water.slk 装载写方"] {
         assert!(
             !GEOSET_UNSUPPORTED
@@ -616,15 +617,12 @@ fn q4_geoset_unsupported_9_to_8_retires_layer_ring_band() {
     }
     let keep = [
         GeosetUnsupported::NoGroundGateWriter,
-        GeosetUnsupported::TileVariantFlagSource,
         GeosetUnsupported::UvParamRuntime,
-        GeosetUnsupported::ConvPath,
         GeosetUnsupported::SortedListPath,
-        GeosetUnsupported::InlineEntryBand,
         GeosetUnsupported::ShadowProjection,
         GeosetUnsupported::VisibilityOrder,
     ];
-    assert_eq!(keep.len(), 8);
+    assert_eq!(keep.len(), 5);
     for u in keep {
         assert!(GEOSET_UNSUPPORTED.contains(&u), "缺失 {u:?}");
         assert!(!u.evidence().is_empty());

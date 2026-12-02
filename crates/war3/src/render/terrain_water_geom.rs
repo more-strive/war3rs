@@ -20,9 +20,23 @@
 //!   （E-0300 增补十三 A–G 节消费；`6f77a360` 动画步进内部与 `6f12e120` 两标量语义沿留待桥复核边界）；
 //! - 附加形变层 `ctx+0x73c`（`FUN_6f727660`）保持显式空态边界，逐顶点迷雾色采样 `FUN_6f725d90(pos)` 为显式入参。
 
+pub mod anim_device;
 mod lut_anim;
 pub mod shore_sprite;
 mod submit;
+
+pub use anim_device::{
+    apply_sprite_xform_flags, build_sprite_trs_matrix, forward_gx_vertex_stream, step_model_anim,
+    GxMatShadowState, GxStreamCallerBoundary, GxVertexStreamForwarded, GxVertexStreamInput,
+    ModelAnimSeqDef, ModelAnimSeqState, ModelAnimState, ANIM_FLAG_EMITTERS_ACTIVE,
+    ANIM_FLAG_PAUSED, ANIM_FLAG_RESET_DT_ONCE, CNULL_STATUS_GLOBAL_VA, CNULL_STATUS_VFT_VA,
+    FN_GX_BIND_MAT, FN_GX_DEV_SLOT26_STREAM, FN_GX_DEV_SLOT38_MAT, FN_GX_SET_VERTEX_STREAM,
+    FN_MODEL_ANIM_STEP_INNER, FN_MODEL_GLOBAL_SEQ_STEP, FN_MODEL_SEQ_ADVANCE,
+    FN_MODEL_SEQ_EUCLID_MOD, FN_SPRITE_APPLY_XFORM, GX_STREAM_SENTINEL_COLOR,
+    GX_STREAM_SENTINEL_COLOR_VA, GX_STREAM_SENTINEL_NORM, GX_STREAM_SENTINEL_NORM_VA,
+    GX_STREAM_SENTINEL_UV_VA, SEQ_STATE_FLAG_FINISHED_ONCE, SPRITE_ANGLE_EPS,
+    SPRITE_FLAG_NON_UNIT_SCALE, SPRITE_SCALE_EPS,
+};
 
 pub use lut_anim::{
     fill_water_lut_segment, lookup_water_color, plan_block_shore_waves, shore_wave_cell_gate,

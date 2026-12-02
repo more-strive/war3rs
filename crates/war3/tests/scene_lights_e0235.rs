@@ -20,7 +20,7 @@ fn light(overrides: impl FnOnce(&mut CgxuLight)) -> CgxuLight {
         unk_6: 0,
         base: 0.5,
         intensity: 100.0,
-        computed: 0,
+        weight: 0.0,
     };
     overrides(&mut l);
     l
@@ -72,25 +72,25 @@ fn tile_frame_evaluation_pipeline_shape() {
     // cc650 帧形态：键→帧戳门→逐灯计算（方向光/禁用跳过）→施加序。
     // 双跑确定性（纯函数）：同输入同输出。
     let mut lights = vec![
-        light(|l| l.pos = [0.0, 0.0, 1.0]), // 方向光：不写 computed
+        light(|l| l.pos = [0.0, 0.0, 1.0]), // 方向光：不写 weight
         light(|l| {
             l.atten_gate = false;
             l.base = 2.0;
             l.intensity = 97.5;
-        }), // 恒强度：(int)(97.5+2)=99
+        }), // 恒强度：97.5+2=99.5 (f32)
         light(|l| l.enabled = false),       // 禁用：保留原值
-        light(|l| {}),                      // 衰减：d=5 → 100/14+0.5 截断
+        light(|_l| {}),                     // 衰减：d=5 → 100/14+0.5 (f32)
     ];
-    lights[2].computed = 7;
+    lights[2].weight = 7.0;
     let coeffs = AttenCoeffs { a: 0.5, b: 0.25 };
     for l in lights.iter_mut() {
         war3::render::scene_lights::evaluate_tile_intensity(l, [0.0; 3], coeffs);
     }
-    assert_eq!(lights[0].computed, 0);
-    assert_eq!(lights[1].computed, 99);
-    assert_eq!(lights[2].computed, 7);
-    let expected = (100.0f32 / 14.0 + 0.5) as i32;
-    assert_eq!(lights[3].computed, expected);
+    assert_eq!(lights[0].weight, 0.0);
+    assert_eq!(lights[1].weight, 99.5);
+    assert_eq!(lights[2].weight, 7.0);
+    let expected = 100.0f32 / 14.75 + 0.5;
+    assert_eq!(lights[3].weight.to_bits(), expected.to_bits());
     // 施加上界=激活槽数钳制（puVar3[7] ≤ DAT_6fbba178−1 面：调用方输入）。
     assert_eq!(slot_apply_order(4).len(), LIGHT_SLOT_COUNT_E0235);
 }
