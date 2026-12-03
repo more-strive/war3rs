@@ -577,3 +577,154 @@ pub mod registry {
     /// Game.dll 导入全部八个包装；War3.exe 只导入 421/425。
     pub const WAR3_EXE_WRAPPER_IMPORTS: [u32; 2] = [421, 425];
 }
+
+/// Storm.dll 序号 590 的字符串哈希核（`StringHash` 的底层，E-0221 事实④＋E-0328 §4.2）。
+///
+/// **单源**：`StringHash`（Game.dll native `0x6f1f8450`）只是 null/空串早退壳，
+/// 非空串尾调本核。字节级事实（E-0221 探针⑥/E-0328 `SH-01..12` 15 组真字节）：
+/// - 入口 `stdcall(str)` 按 NUL 结尾的 C 字符串读取，`sub esp,0x404`，逐字节拷入 0x400 栈缓冲：
+///   `'a'..'z'` → `-0x20` 转大写；`'/'`(0x2f) → `'\\'`(0x5c)；送到索引 `0x3ff`
+///   （1023 字节）即截停；末尾补 NUL；
+/// - 尾调哈希核 `0x1503ba80`，即标准 Bob Jenkins **`lookup2`**：`a=b=0x9e3779b9`、
+///   `c=initval(0)`，12 字节块主路 + 尾段字节合成 + `mix` 混合，返回 `c`。
+///
+/// 与探针 `py_jenkins_lookup2` 逐位一致（`StringHash("a") == StringHash("A") ==
+/// 0xa1614b4d`、`"a/b/c" == "A\\B\\C" == 0xb8f6e3d7`、`1023B == 1050B == 0xa1665f91`）。
+///
+/// Storm 哈希核对空输入返回 `0xbd49d10d`（E-0328 `SH-01`）。
+pub fn string_hash_storm_590(bytes: &[u8]) -> u32 {
+    const MAX: usize = 0x3ff;
+    // 规范化：ASCII 小写转大写、'/' → '\\'，到 NUL 或 1023 字节停止。
+    let mut norm: Vec<u8> = Vec::with_capacity(bytes.len().min(MAX));
+    for &b in bytes.iter().take(MAX) {
+        if b == 0 {
+            break;
+        }
+        norm.push(match b {
+            b'a'..=b'z' => b - 0x20,
+            0x2f => 0x5c,
+            other => other,
+        });
+    }
+    string_hash_lookup2(&norm, 0)
+}
+
+/// Bob Jenkins `lookup2`（Storm 哈希核 `0x1503ba80` 的位精确转录）。
+///
+/// 机械：`a = b = 0x9e3779b9`；对每 12 字节块做 `a += w0; b += w1; c += w2; mix()`；
+/// 尾段按剩余字节数逐字节回卷进 `a/b/c`；`c += len`；末次 `mix()` 返回 `c`。
+pub fn string_hash_lookup2(data: &[u8], initval: u32) -> u32 {
+    #[inline]
+    fn mix(mut a: u32, mut b: u32, mut c: u32) -> (u32, u32, u32) {
+        a = a.wrapping_sub(b).wrapping_sub(c);
+        a ^= c >> 13;
+        b = b.wrapping_sub(c).wrapping_sub(a);
+        b ^= a << 8;
+        c = c.wrapping_sub(a).wrapping_sub(b);
+        c ^= b >> 13;
+        a = a.wrapping_sub(b).wrapping_sub(c);
+        a ^= c >> 12;
+        b = b.wrapping_sub(c).wrapping_sub(a);
+        b ^= a << 16;
+        c = c.wrapping_sub(a).wrapping_sub(b);
+        c ^= b >> 5;
+        a = a.wrapping_sub(b).wrapping_sub(c);
+        a ^= c >> 3;
+        b = b.wrapping_sub(c).wrapping_sub(a);
+        b ^= a << 10;
+        c = c.wrapping_sub(a).wrapping_sub(b);
+        c ^= b >> 15;
+        (a, b, c)
+    }
+
+    let mut a: u32 = 0x9e37_79b9;
+    let mut b: u32 = 0x9e37_79b9;
+    let mut c: u32 = initval;
+    let len = data.len();
+    let mut pos = 0usize;
+
+    while len - pos >= 12 {
+        a = a.wrapping_add(u32::from_le_bytes([
+            data[pos],
+            data[pos + 1],
+            data[pos + 2],
+            data[pos + 3],
+        ]));
+        b = b.wrapping_add(u32::from_le_bytes([
+            data[pos + 4],
+            data[pos + 5],
+            data[pos + 6],
+            data[pos + 7],
+        ]));
+        c = c.wrapping_add(u32::from_le_bytes([
+            data[pos + 8],
+            data[pos + 9],
+            data[pos + 10],
+            data[pos + 11],
+        ]));
+        let (na, nb, nc) = mix(a, b, c);
+        a = na;
+        b = nb;
+        c = nc;
+        pos += 12;
+    }
+
+    c = c.wrapping_add(len as u32);
+    let rem = &data[pos..];
+    let n = rem.len();
+    // 尾段（与探针同序；加法回卷可交换，序不影响结果）。
+    if n >= 11 {
+        c = c.wrapping_add((rem[10] as u32) << 24);
+    }
+    if n >= 10 {
+        c = c.wrapping_add((rem[9] as u32) << 16);
+    }
+    if n >= 9 {
+        c = c.wrapping_add((rem[8] as u32) << 8);
+    }
+    if n >= 8 {
+        b = b.wrapping_add((rem[7] as u32) << 24);
+    }
+    if n >= 7 {
+        b = b.wrapping_add((rem[6] as u32) << 16);
+    }
+    if n >= 6 {
+        b = b.wrapping_add((rem[5] as u32) << 8);
+    }
+    if n >= 5 {
+        b = b.wrapping_add(rem[4] as u32);
+    }
+    if n >= 4 {
+        a = a.wrapping_add((rem[3] as u32) << 24);
+    }
+    if n >= 3 {
+        a = a.wrapping_add((rem[2] as u32) << 16);
+    }
+    if n >= 2 {
+        a = a.wrapping_add((rem[1] as u32) << 8);
+    }
+    if n >= 1 {
+        a = a.wrapping_add(rem[0] as u32);
+    }
+    let (_, _, c) = mix(a, b, c);
+    c
+}
+
+#[cfg(test)]
+mod tests {
+    use super::string_hash_storm_590;
+
+    #[test]
+    fn storm_hash_stops_at_first_nul() {
+        assert_eq!(string_hash_storm_590(b"a\0ignored"), 0xa161_4b4d);
+        assert_eq!(string_hash_storm_590(b"\0ignored"), 0xbd49_d10d);
+    }
+
+    #[test]
+    fn storm_hash_normalizes_and_truncates_paths() {
+        assert_eq!(string_hash_storm_590(b"a/b/c"), 0xb8f6_e3d7);
+        assert_eq!(string_hash_storm_590(b"A\\B\\C"), 0xb8f6_e3d7);
+        assert_eq!(string_hash_storm_590(&[b'x'; 1023]), 0xa166_5f91);
+        assert_eq!(string_hash_storm_590(&[b'x'; 1050]), 0xa166_5f91);
+    }
+}
