@@ -435,11 +435,14 @@ mod tests {
 
     #[test]
     fn ability_data_level_vectors_v37_v38() {
-        // V37：步长 0x68，DataA..I 九项与 UnitID。
+        // V37（逐位镜像探针 probe_e0310_us1_us2_us4_emu.py L673-706）：步长 0x68、
+        // count=2（槽 0/1）、值埋槽 1、以 level=1 读九项与 UnitID——原版等级索引 0 基
+        // （`level < 0 || level >= [+0x50]` 越界返 0）。
         assert_eq!(level_stride(), 0x68);
         let mut def = AbilityDefData::default();
         def.valid = true;
-        def.levels = 1;
+        def.levels = 2;
+        def.records.push(LevelRecord::default());
         def.records.push(LevelRecord {
             data: [1.5, 12.0, 5.0, 9.0, 250.0, 650.0, 175.0, 50.0, 0.15],
             unit_id: 0x6877_6174,
@@ -455,9 +458,9 @@ mod tests {
             );
         }
         assert_eq!(def.unit_id(1), 0x6877_6174);
-        // V38：越界等级读 0。
-        assert_eq!(level_data(&def, 9, 0), 0.0);
-        assert_eq!(def.unit_id(9), 0);
+        // V38：越界等级（level >= count）读 0。
+        assert_eq!(level_data(&def, 2, 0), 0.0);
+        assert_eq!(def.unit_id(2), 0);
     }
 
     #[test]

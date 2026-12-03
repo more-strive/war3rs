@@ -189,7 +189,9 @@ impl PathThrottle {
 
     /// `allow(now)`：首帧放行并记时基；未满周期节流并输出余隙；
     /// 满周期放行并推进时基；时基回绕（`stored > now`）重算 `stored = now - period`
-    /// 后视作满周期放行。
+    /// 后**落穿主判**（`d = period ≥ period` → 放行且终值 `stored = now`，
+    /// e0310.md §9.3 公式：`if (stored > now) stored = now - T; d = now - stored;
+    /// if (d < T) return 0; stored = now; return 1`）。
     pub fn allow(&mut self, now: u32) -> ThrottleVerdict {
         let period = self.period;
         let Some(stored) = self.stored else {
@@ -199,15 +201,15 @@ impl PathThrottle {
                 elapsed: period,
             };
         };
-        if stored > now {
-            // 时基回绕：重算时基后视作满周期放行。
-            self.stored = Some(now.wrapping_sub(period));
-            return ThrottleVerdict {
-                allowed: true,
-                elapsed: period,
-            };
-        }
-        let elapsed = now - stored;
+        let stored = if stored > now {
+            // 时基回绕：按 now-T 重算后落穿主判（非提前返回）。
+            let s = now.wrapping_sub(period);
+            self.stored = Some(s);
+            s
+        } else {
+            stored
+        };
+        let elapsed = now.wrapping_sub(stored);
         if elapsed >= period {
             self.stored = Some(now);
             ThrottleVerdict {
@@ -358,10 +360,17 @@ mod tests {
         assert!(v.allowed);
         assert_eq!(v.elapsed, 10);
         assert_eq!(t.stored(), Some(20));
-        // 回绕：now < stored → 重算 stored = now - period。
-        let v = t.allow(0x800);
+        // 回绕（now=15 < stored=20）：重算 stored=now-period=5 后落穿主判——
+        // d=10 满周期放行、终值 stored=now（e0310.md §9.3 公式；真字节「时基
+        // 回绕按 now-T 重算后仍满周期放行」）。
+        let v = t.allow(15);
         assert!(v.allowed);
         assert_eq!(v.elapsed, 10);
-        assert_eq!(t.stored(), Some(0x800 - 10));
+        assert_eq!(t.stored(), Some(15));
+        // 回绕后未满周期：now=20 对 stored=15 余隙 5 → 节流（锁终值语义）。
+        let v = t.allow(20);
+        assert!(!v.allowed);
+        assert_eq!(v.elapsed, 5);
+        assert_eq!(t.stored(), Some(15));
     }
 }

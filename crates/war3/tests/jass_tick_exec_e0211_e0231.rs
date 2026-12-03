@@ -370,9 +370,10 @@ fn gate_pause_and_non_jass_families() {
 
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
-/// TimerGetElapsed（计算体未逐）/表内未转录体（CaptainAtGoal——AI 专属未转录体；
-/// DestroyTimer 曾列此处拒面由 E-0292 退役，UnitDamageTarget 由 E-0318 U5 消费退役）/表外名——
-/// 三类全部结构化拒（fn_va 锚透出），运行中止非静默 0。
+/// TimerGetElapsed（计算体未逐）/表内未转录体（GetAttacker——E-0328 R80 审计锁定的
+/// TableUnsupported 五名之一；CaptainAtGoal 曾列此处拒面由 E-0330 R79 入桥退役，
+/// FirstOfGroup 由 E-0327 P4 退役，DestroyTimer 由 E-0292 退役，UnitDamageTarget
+/// 由 E-0318 U5 消费退役）/表外名——三类全部结构化拒（fn_va 锚透出），运行中止非静默 0。
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
@@ -380,10 +381,10 @@ fn unsupported_natives_fail_structured() {
     let h = core.try_call("CreateTimer", &[]).expect("CreateTimer 在档");
     let err = core.try_call("TimerGetElapsed", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
-    let err = core.try_call("CaptainAtGoal", &[]).unwrap_err();
+    let err = core.try_call("GetAttacker", &[]).unwrap_err();
     assert_eq!(
         err.anchor,
-        war3::jass::native("CaptainAtGoal").unwrap().fn_va,
+        war3::jass::native("GetAttacker").unwrap().fn_va,
         "表内 fn_va 透出"
     );
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
@@ -922,7 +923,8 @@ fn cfgmain_player_margins_and_structured_guards() {
 
     // 结构化 Unsupported 沿守：表外名（负观察 anchor=0）/
     // 表内未转录体（FirstOfGroup 曾列此处拒面，已由 E-0327 P4 入桥退役，
-    // 改用 AI 专属未转录体 CaptainAtGoal，同 f50158f5 先例）。
+    // CaptainAtGoal 由 E-0330 R79 入桥退役；改用 E-0328 R80 审计锁定的
+    // TableUnsupported 体 ForceEnumAllies，同 f50158f5 先例）。
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
@@ -931,7 +933,7 @@ fn cfgmain_player_margins_and_structured_guards() {
         .try_call("FirstOfGroup", &[i(0x6000_0000)])
         .expect("FirstOfGroup 已由 E-0327 P4 消费入桥");
     assert_eq!(first.value, 0, "空/未知组 FirstOfGroup 返 0");
-    let err = core.try_call("CaptainAtGoal", &[]).unwrap_err();
+    let err = core.try_call("ForceEnumAllies", &[]).unwrap_err();
     assert_ne!(err.anchor, 0, "表内未转录体 fn 在档=结构化拒（非静默）");
 }
 

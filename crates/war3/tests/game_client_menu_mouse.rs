@@ -203,7 +203,9 @@ fn drag_out_of_button_does_not_fire() {
     assert!(out.contains("SCREENSET final-current=2"), "停留 MM");
 }
 
-/// 滚轮/移动：case12 滚轮臂=菜单面无消费方（登记行）；移动=钳制缓存行。
+/// 滚轮/移动：case12 滚轮臂（MM 无消费方 → `consumed=false` 登记行；
+/// 7271d848 LAN 刀把滚轮接屏 9/10 后，登记行改为 `screen={cur} … consumed=…`
+/// 形——E-0322④ CListBoxWar3 滚轮锚）；移动=钳制缓存行。
 #[test]
 fn wheel_and_move_are_structured_not_silent() {
     if !install_ready() {
@@ -217,8 +219,11 @@ fn wheel_and_move_are_structured_not_silent() {
         "case9 视口 ±1.0 钳制行"
     );
     assert!(
-        out.contains("MOUSE-WHEEL at_x=400 delta=120 noted-not-routed reason=no-menu-consumer"),
-        "滚轮登记行（消费方沿留）"
+        out.contains(
+            "MOUSE-WHEEL screen=2 at_x=400 delta=120 \
+             consumed=false (scrollbar inactive or non-list screen)"
+        ),
+        "滚轮登记行（MM 无消费方，消费方沿留）"
     );
     assert!(out.contains("SCREENSET final-current=2"), "停留 MM");
 }

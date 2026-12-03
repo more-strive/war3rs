@@ -1094,6 +1094,56 @@ fn call_bool(core: &mut TickExecCore, name: &str, args: &[TestSlot]) -> bool {
 
 const PB: i32 = war3::script_runtime::tick_exec::PLAYER_HANDLE_BASE;
 
+/// AddAssault/AddDefenders 的 `CAPTAIN_FULL` 极性与队长分选（e0330.md 事实：
+/// 两入口**分别选 Attack/Defense 队长**；`InitAssault` 置 FULL；招募**缺员才清
+/// FULL 并返 0**——R79 首版 `set_flag(FULL, qty<=0)` 极性写反且两入口同写
+/// Attack 队长，本测试锁勘正后语义）。qty>0 的招募结果未证（世界层未接线），
+/// 锁「不触碰 FULL（保留置位）＋按已请求返 1」。
+#[test]
+fn ai5_add_assault_full_polarity() {
+    use war3::world_runtime::ai::CAPTAIN_FLAG_FULL;
+    let mut c = TickExecCore::new();
+    call_int(&mut c, "CreateCaptains", &[]);
+    // AddAssault 缺员臂（qty=0）：返 0 且清 Attack FULL。
+    call_int(&mut c, "InitAssault", &[]);
+    assert!(
+        call_bool(&mut c, "CaptainIsFull", &[]),
+        "InitAssault 置 FULL"
+    );
+    assert!(!call_bool(
+        &mut c,
+        "AddAssault",
+        &[int(0x6877_6174), int(0)]
+    ));
+    assert!(
+        !call_bool(&mut c, "CaptainIsFull", &[]),
+        "缺员清 FULL（e0330.md：任一招募未满则清）"
+    );
+    // AddDefenders 选 Defense 队长（e0330.md：分别选 Attack/Defense）——Attack 位不动。
+    call_int(&mut c, "InitAssault", &[]);
+    c.ai_mut().defense_captain.set_flag(CAPTAIN_FLAG_FULL, true);
+    assert!(!call_bool(
+        &mut c,
+        "AddDefenders",
+        &[int(0x6564_6f63), int(-1)]
+    ));
+    assert!(
+        call_bool(&mut c, "CaptainIsFull", &[]),
+        "Defense 缺员不清 Attack 位"
+    );
+    assert!(
+        !c.ai_mut().defense_captain.has_flag(CAPTAIN_FLAG_FULL),
+        "Defense 缺员清 Defense FULL"
+    );
+    // 已请求臂（qty>0）：返 1，FULL 不被桥触碰（保留置位）。
+    call_int(&mut c, "InitAssault", &[]);
+    assert!(call_bool(&mut c, "AddAssault", &[int(0x6877_6174), int(2)]));
+    assert!(
+        call_bool(&mut c, "CaptainIsFull", &[]),
+        "qty>0 招募结果未证——不触碰 FULL"
+    );
+}
+
 #[test]
 fn e0_natives_emu_78_vectors() {
     let mut ids: Vec<&'static str> = Vec::new();

@@ -1160,10 +1160,10 @@ mod tests {
                 ..
             })
         ));
-        // PP5：1 个单位门=5 → 11 提交、返 1（仍门 12 次）。
+        // PP5：仅第 1 次门=5（其余 pt=0 放行）→ 11 提交、返 1（仍门 12 次）。
         log.clear();
         let mut g5 = Hooks {
-            pt: 5,
+            pt: 0,
             pt_fail_first: 1,
             ..Default::default()
         };

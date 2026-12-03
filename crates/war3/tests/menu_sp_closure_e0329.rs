@@ -164,14 +164,24 @@ fn sample_w3f_bytes() -> Vec<u8> {
     b
 }
 
+/// 摘要锚字节取 git blob（`git show HEAD:`）而非工作树副本：本机
+/// `core.autocrlf=true` 时 pull 重检出的工作树副本会被 smudge 成 CRLF、
+/// 哈希随之漂移（2026-12-03 实证：blob 与锚一致而工作树副本差）；
+/// 共享文档口径＝「从 `git show HEAD:path` 出发」。
+fn summary_blob(rel: &str) -> Vec<u8> {
+    let out = std::process::Command::new("git")
+        .current_dir(repo_root())
+        .args(["show", &format!("HEAD:{rel}")])
+        .output()
+        .expect("git show 摘要 blob");
+    assert!(out.status.success(), "git show HEAD:{rel} 失败");
+    out.stdout
+}
+
 #[test]
 fn t0_e0329_summary_sha256_anchors() {
-    let root = repo_root();
-    let static_bytes =
-        std::fs::read(root.join("evidence/summaries/e0329-menu-sp-closure-static.txt"))
-            .expect("read e0329 static summary");
-    let emu_bytes = std::fs::read(root.join("evidence/summaries/e0329-menu-sp-closure-emu.txt"))
-        .expect("read e0329 emu summary");
+    let static_bytes = summary_blob("evidence/summaries/e0329-menu-sp-closure-static.txt");
+    let emu_bytes = summary_blob("evidence/summaries/e0329-menu-sp-closure-emu.txt");
     assert_eq!(sha256_hex(&static_bytes), EXPECTED_STATIC_SUMMARY_SHA256);
     assert_eq!(sha256_hex(&emu_bytes), EXPECTED_EMU_SUMMARY_SHA256);
 }

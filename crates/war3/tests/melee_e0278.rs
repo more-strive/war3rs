@@ -291,11 +291,12 @@ fn goldmine_factory_and_target_order() {
 ///   `Unit_CanAddItem` 真字节）已入桥——空参按「unit 解析→null→0」返回 null 句柄；
 /// - `CachePlayerHeroData`：E-0308 H6（H2-W `3b7ffcd2`）已入桥——空参返回 nothing；
 ///   该旧锚自 H2-W 起即为基线红（聚焦口径未跑本套件），本窗一并按证据移出。
+/// - `StartMeleeAI`：E-0330 R79（`5acbe048`）AI 入口 6 名入桥（≡ StartCampaignAI）
+///   退役该旧锚——自 R79 起基线红（聚焦口径未跑本套件），本窗一并按证据移出。
 #[test]
 fn structured_rejections_carry_evidence() {
     let mut core = TickExecCore::new();
     for (name, anchor) in [
-        ("StartMeleeAI", 0x6f1f_8150),
         ("RecycleGuardPosition", 0x6f1f_2980),
         ("SetBlightLoc", 0x6f1f_3f80),
         ("GetTournamentScore", 0x6f1e_5b40),

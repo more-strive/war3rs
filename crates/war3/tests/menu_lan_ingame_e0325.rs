@@ -29,17 +29,23 @@ const CORPUS: &str = concat!(
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
 const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
-const SUMMARY_STATIC: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../evidence/summaries/e0325-w3gs-ingame-static.txt"
-);
-const SUMMARY_EMU: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../evidence/summaries/e0325-w3gs-ingame-emu.txt"
-);
 const SUMMARY_STATIC_SHA256: &str =
     "b9c1b224146523f389c95ef7c61a938ad37e6f6f2c44a2b5eeb4231d64197819";
 const SUMMARY_EMU_SHA256: &str = "fad696a28147cc1fc0e3a4b2ee15ebfbc494706624795cca5a51db306f32c6f1";
+
+/// 摘要锚字节取 git blob（`git show HEAD:`）而非工作树副本：本机
+/// `core.autocrlf=true` 时 pull 重检出的工作树副本会被 smudge 成 CRLF、
+/// 哈希随之漂移（2026-12-03 实证：blob 与锚一致而工作树副本差）；
+/// 共享文档口径＝「从 `git show HEAD:path` 出发」。
+fn summary_blob(rel: &str) -> Vec<u8> {
+    let out = std::process::Command::new("git")
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .args(["show", &format!("HEAD:{rel}")])
+        .output()
+        .expect("git show 摘要 blob");
+    assert!(out.status.success(), "git show HEAD:{rel} 失败");
+    out.stdout
+}
 
 fn hex(bytes: &[u8]) -> String {
     let mut s = String::with_capacity(bytes.len() * 2);
@@ -51,7 +57,7 @@ fn hex(bytes: &[u8]) -> String {
 
 #[test]
 fn t1_dual_summary_sha256_anchors_and_game_dll_gate() {
-    let stat = std::fs::read(SUMMARY_STATIC).expect("在档静态摘要读入");
+    let stat = summary_blob("evidence/summaries/e0325-w3gs-ingame-static.txt");
     assert_eq!(hex(&sha256(&stat)), SUMMARY_STATIC_SHA256);
     let text = String::from_utf8_lossy(&stat);
     assert!(text.contains("Assertions: 52/52 PASS"), "static 52/52");
@@ -59,7 +65,7 @@ fn t1_dual_summary_sha256_anchors_and_game_dll_gate() {
     assert!(text.contains("P4-send-0x26-shape"));
     assert!(text.contains("P4-send-0x27-shape"));
 
-    let emu = std::fs::read(SUMMARY_EMU).expect("在档 emu 摘要读入");
+    let emu = summary_blob("evidence/summaries/e0325-w3gs-ingame-emu.txt");
     assert_eq!(hex(&sha256(&emu)), SUMMARY_EMU_SHA256);
     let etext = String::from_utf8_lossy(&emu);
     assert!(etext.contains("Assertions: 6/6 PASS"), "emu 6/6");

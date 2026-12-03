@@ -34,16 +34,24 @@ pub fn dispatch(
             core.ai.attack_captain.init_assault();
             null_slot()
         }
-        // AddAssault (II)B / AddDefenders (II)B：变形别名招募；缺员清 FULL 并返 0。
+        // AddAssault (II)B / AddDefenders (II)B：变形别名招募（e0330.md 事实：
+        // 两入口**分别选 Attack/Defense 队长**；InitAssault 置 FULL；招募
+        // **缺员才清 FULL 并返 0**）。招募执行交世界层（未接线）：qty<=0 可判
+        // 缺员——清本队长 FULL、返 0；qty>0 的招募结果未证，不触碰 FULL
+        // （保留 InitAssault 置位）、按已请求返 1——世界层接线后按真招募结果
+        // 改判（R79 首版极性写反且两入口同写 Attack 队长，本刀按证据勘正）。
         "AddAssault" | "AddDefenders" => {
-            let unit = int_arg(args, 0) as u32;
             let qty = int_arg(args, 1);
-            let alias = AiCaptain::morph_alias_for(unit).is_some();
-            // 招募执行交世界层；未接则按「已满」记录（清 FULL 并返 0）。
-            let _ = alias;
-            core.ai
-                .attack_captain
-                .set_flag(crate::world_runtime::ai::CAPTAIN_FLAG_FULL, qty <= 0);
+            let defense = matches!(name, "AddDefenders");
+            if qty <= 0 {
+                let ai = &mut core.ai;
+                let captain = if defense {
+                    &mut ai.defense_captain
+                } else {
+                    &mut ai.attack_captain
+                };
+                captain.set_flag(crate::world_runtime::ai::CAPTAIN_FLAG_FULL, false);
+            }
             bool_slot(qty > 0)
         }
         // SetCaptainHome (IRR)V：写 home_move（+0xf8/+0x100）与 home_notify 分离。

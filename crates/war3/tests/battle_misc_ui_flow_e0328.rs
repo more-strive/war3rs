@@ -43,6 +43,20 @@ fn hex(bytes: &[u8]) -> String {
 
 // ===== 机械名表与摘要锚 =====
 
+/// 摘要锚字节取 git blob（`git show HEAD:`）而非工作树副本：本机
+/// `core.autocrlf=true` 时 pull 重检出的工作树副本会被 smudge 成 CRLF、
+/// 哈希随之漂移（2026-12-03 实证：blob 与锚一致而工作树副本差）；
+/// 共享文档口径＝「从 `git show HEAD:path` 出发」。
+fn summary_blob(root: &Path, rel: &str) -> Vec<u8> {
+    let out = std::process::Command::new("git")
+        .current_dir(root)
+        .args(["show", &format!("HEAD:{rel}")])
+        .output()
+        .unwrap_or_else(|e| panic!("{rel} git show 执行失败: {e}"));
+    assert!(out.status.success(), "{rel} git show HEAD 失败");
+    out.stdout
+}
+
 #[test]
 fn summary_anchors_match_banked_files() {
     let root = Path::new(CORPUS).join("..").join("..");
@@ -64,7 +78,7 @@ fn summary_anchors_match_banked_files() {
             war3::world_runtime::misc_ui_flow::E0328_SUPP1_EMU_SUMMARY_SHA256,
         ),
     ] {
-        let bytes = std::fs::read(root.join(rel)).unwrap_or_else(|e| panic!("{rel} 不可读: {e}"));
+        let bytes = summary_blob(&root, rel);
         assert_eq!(
             hex(&common::sha256(&bytes)),
             expect,
