@@ -1,0 +1,97 @@
+# E-0309 增补五（ITEM2-EV）静态指令与表结构指纹摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] BIN-GAME: sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] BIN-EXE: sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+## 0. 33 名目标 native 清单（ROSTER_SHA1 = d37dd807e03b21bf25aa9484625dfd00bc478473）
+[PASS] ROSTER-COUNT: count=33
+  EnumItemsInRect          (Hrect;Hboolexpr;C)V     0x6f1e0230 (reg_site=0x6f1ec93f ok=Y)
+  GetEnumItem              ()Hitem;                 0x6f1e2170 (reg_site=0x6f1eb2d3 ok=Y)
+  GetFilterItem            ()Hitem;                 0x6f1e2490 (reg_site=0x6f1eb2bf ok=Y)
+  GetItemLevel             (Hitem;)I                0x6f1e2c00 (reg_site=0x6f1ec8ef ok=Y)
+  GetItemName              (Hitem;)S                0x6f1e2c20 (reg_site=0x6f1ec9f3 ok=Y)
+  GetItemPlayer            (Hitem;)Hplayer;         0x6f1e2c50 (reg_site=0x6f1ec813 ok=Y)
+  GetItemType              (Hitem;)Hitemtype;       0x6f1e2ca0 (reg_site=0x6f1ec903 ok=Y)
+  GetOrderTargetItem       ()Hitem;                 0x6f1e38e0 (reg_site=0x6f1ead5b ok=Y)
+  GetSoldItem              ()Hitem;                 0x6f1e4ad0 (reg_site=0x6f1eabf3 ok=Y)
+  IsItemIdPawnable         (I)B                     0x6f1e7be0 (reg_site=0x6f1ec9cb ok=Y)
+  IsItemIdPowerup          (I)B                     0x6f1e7bf0 (reg_site=0x6f1ec9a3 ok=Y)
+  IsItemIdSellable         (I)B                     0x6f1e7c00 (reg_site=0x6f1ec9b7 ok=Y)
+  IsItemSellable           (Hitem;)B                0x6f1e7cb0 (reg_site=0x6f1ec97b ok=Y)
+  RemoveItemFromStock      (Hunit;I)V               0x6f1f2d40 (reg_site=0x6f1ec737 ok=Y)
+  SetItemDropID            (Hitem;I)V               0x6f1f5bb0 (reg_site=0x6f1ec9df ok=Y)
+  SetItemInvulnerable      (Hitem;B)V               0x6f1f5c30 (reg_site=0x6f1ec8c7 ok=Y)
+  SetItemPawnable          (Hitem;B)V               0x6f1f5c50 (reg_site=0x6f1ec89f ok=Y)
+  SetItemPlayer            (Hitem;Hplayer;B)V       0x6f1f5c80 (reg_site=0x6f1ec8b3 ok=Y)
+  SetItemPosition          (Hitem;RR)V              0x6f1f5cb0 (reg_site=0x6f1ec863 ok=Y)
+  SetItemUserData          (Hitem;I)V               0x6f1f5d70 (reg_site=0x6f1eca43 ok=Y)
+  SetItemVisible           (Hitem;B)V               0x6f1f5d90 (reg_site=0x6f1ec917 ok=Y)
+  UnitAddItem              (Hunit;Hitem;)B          0x6f1fa610 (reg_site=0x6f1ebeb3 ok=Y)
+  UnitAddItemToSlotById    (Hunit;II)B              0x6f1fa7b0 (reg_site=0x6f1ebedb ok=Y)
+  UnitDropItemPoint        (Hunit;Hitem;RR)B        0x6f1fac20 (reg_site=0x6f1ebf53 ok=Y)
+  UnitDropItemSlot         (Hunit;Hitem;I)B         0x6f1fac80 (reg_site=0x6f1ebf67 ok=Y)
+  UnitDropItemTarget       (Hunit;Hitem;Hwidget;)B  0x6f1facf0 (reg_site=0x6f1ebf7b ok=Y)
+  UnitHasItem              (Hunit;Hitem;)B          0x6f1fad90 (reg_site=0x6f1ebf17 ok=Y)
+  UnitItemInSlot           (Hunit;I)Hitem;          0x6f1faf50 (reg_site=0x6f1ebf2b ok=Y)
+  UnitRemoveItem           (Hunit;Hitem;)V          0x6f1fb170 (reg_site=0x6f1ebeef ok=Y)
+  UnitRemoveItemFromSlot   (Hunit;I)Hitem;          0x6f1fb1b0 (reg_site=0x6f1ebf03 ok=Y)
+  UnitUseItem              (Hunit;Hitem;)B          0x6f1fb430 (reg_site=0x6f1ebf8f ok=Y)
+  UnitUseItemPoint         (Hunit;Hitem;RR)B        0x6f1fb4a0 (reg_site=0x6f1ebfa3 ok=Y)
+  UnitUseItemTarget        (Hunit;Hitem;Hwidget;)B  0x6f1fb510 (reg_site=0x6f1ebfb7 ok=Y)
+[PASS] ROSTER-REG-SITES: verified=33/33, missing=[]
+
+## 1. Q1 库存环 6 名 native 外壳与内部体指纹
+[PASS] Q1-UNITADD-CALLS: UnitAddItem@0x6f1fa610 含 HasInv/CanAdd(1,pwr,0)/原持有者先 Unit_RemoveItem/Unit_AddItem(1)
+[PASS] Q1-ADDSLOTBYID-ORDER: UnitAddItemToSlotById@0x6f1fa7b0 先 CreateItem_core 再门控，置 0x100 后调 0x6f64bf00
+[PASS] Q1-UNITREM: UnitRemoveItem@0x6f1fb170 -> HasInv -> Unit_RemoveItem@0x6f6775b0
+[PASS] Q1-UNITREMSLOT: UnitRemoveItemFromSlot@0x6f1fb1b0 -> 0x6f677620 -> 0x6f3599f0 -> 0x6f2651d0
+[PASS] Q1-UNITHAS: UnitHasItem@0x6f1fad90 -> Unit_HasItem_core@0x6f66a800 (-> AInv_HasItem@0x6f52b590)
+[PASS] Q1-UNITINSLOT: UnitItemInSlot@0x6f1faf50 -> Unit_ItemInSlot_core@0x6f6678b0 (-> AInv_GetSlot@0x6f53bbf0)
+[PASS] Q1-CORE-UADD: Unit_AddItem@0x6f64be90 powerup 分流 AInv_AddItem/AInv_UsePowerup
+[PASS] Q1-CORE-UADDSLOT: Unit_AddItemToSlot@0x6f64bf00 合并 DataC!=0 && bit11 -> AInv_UsePowerup, 否则 AInv_AddToSlot
+[PASS] Q1-CORE-AINV-ADD2SLOT: AInv_AddToSlot@0x6f524870 有符号 jl / CItem_Activate / 冷却组同步 / 音效 ItemGet / 非幻象发 PICKUP
+[PASS] Q1-CORE-AINV-GETSLOT: AInv_GetSlot@0x6f53bbf0 无符号 jb 越界含负数返 0，slot_i = +0x70 + i*0xc
+[PASS] Q1-CORE-AINV-REM: AInv_RemoveItem@0x6f549070 倒序扫槽 / CItem_Detach / 冷却回写 0x6f639e60 / 清槽 -1
+[PASS] Q1-CORE-ACTIVATE: CItem_Activate@0x6f6387f0 分隔符 0x6f9b7c08(' ,-_\t') 4 槽上限 / powerup 销毁 / 失败回滚
+[PASS] Q1-STR-SEP-ITEMGET: sep=' ,-_\t', snd='ItemGet'
+[PASS] Q1-CORE-DETACH: CItem_Detach@0x6f63d220 发 DROP -> 倒序卸能力 -> 清 [+0x8c/+0x90]=-1
+
+## 2. Q2 使用与掉落 6 名 native 派发边界与 CItem_GetOrder
+[PASS] Q2-DROP-POINT: UnitDropItemPoint@0x6f1fac20 -> 0x6f1e9140(order=0xd0021)
+[PASS] Q2-DROP-SLOT: UnitDropItemSlot@0x6f1fac80 检 0<=slot<GetInvSize -> 0x6f1e96c0(order=0xd0022+slot)
+[PASS] Q2-DROP-TARGET: UnitDropItemTarget@0x6f1facf0 检 CWidget(0x6f1d17d0) -> 0x6f1e91f0(order=0xd0021)
+[PASS] Q2-DROP-TARGET-FALLBACK: 0x6f1e91f0 目标门 0x6f680780(0/0xdc) 失败时降级点门 0x6f6806d0(0/0xdc) 造单 0x6f67e540
+[PASS] Q2-USE-THREE: UnitUseItem/Point/Target -> CItem_GetOrder(0) -> 0x6f1e90d0/0x6f1e94b0/0x6f1e9710
+[PASS] Q2-GETORDER-CORE: CItem_GetOrder@0x6f63ab40 usable(0x200)门 / 'AAsp'(0x41417370) / slot+0xd0028 / 无效返 0xd0142
+
+## 3. Q3 读写族 15 名 ＋ 事件取值 2 名指纹
+[PASS] Q3-GET-LEVEL: GetItemLevel@0x6f1e2c00 -> nil 返 0 / 非空 jmp 0x6f63bf90([+0x30])
+[PASS] Q3-GET-NAME: GetItemName@0x6f1e2c20 -> 0x6f326ba0('name'/'Default string') -> 0x6f1da520
+[PASS] Q3-GET-PLAYER: GetItemPlayer@0x6f1e2c50 -> CItem::vt+0x64(0x6f63ad70=[+0x74]) -> 0x6f1c3330 -> 0x6f2651d0
+[PASS] Q3-GET-TYPE: GetItemType@0x6f1e2ca0 -> nil 返 7(ITEM_TYPE_ANY) / 非空 jmp 0x6f639c60
+[PASS] Q3-IS-ID-THREE: IsItemId{Pawnable(+0x54),Powerup(+0x4c),Sellable(+0x50)} 尾跳 CItemDB 查表
+[PASS] Q3-IS-SELLABLE: IsItemSellable@0x6f1e7cb0 -> 读类型级 CItemDB[+0x50]（非实例 +0x20）
+[PASS] Q3-SET-DROPID: SetItemDropID@0x6f1f5bb0 -> [item+0xcc] = unitId
+[PASS] Q3-SET-INVULN: SetItemInvulnerable@0x6f1f5c30 -> CItem::vt+0xa8(0x6f471a20) bit3(0x8)
+[PASS] Q3-SET-PAWNABLE: SetItemPawnable@0x6f1f5c50 -> [item+0x20] bit13(0x2000)
+[PASS] Q3-SET-PLAYER: SetItemPlayer@0x6f1f5c80 -> [item+0x74]=u8[player+0x30] + changeColor 调 0x6f6a1230
+[PASS] Q3-SET-POSITION: SetItemPosition@0x6f1f5cb0 -> 若被活 '+agl' 持有先 Unit_RemoveItem 再 CItem_DropAt
+[PASS] Q3-SET-USERDATA: SetItemUserData@0x6f1f5d70 -> [item+0x80] = data
+[PASS] Q3-SET-VISIBLE: SetItemVisible@0x6f1f5d90 持有中 no-op / 地面走 vt+0x80(0x6f63d900 清 bit0) 与 vt+0x84(0x6f63b200 置 bit0)
+[PASS] Q3-ORDER-TARGET-ITEM: GetOrderTargetItem@0x6f1e38e0 双键 0x80228/0x8024d + IsDerived('item') + 活 '+agl' 校验
+[PASS] Q3-SOLD-ITEM-JTBL: GetSoldItem@0x6f1e4ad0 4 键跳表 0x8030f/0x80315->[+0x44/+0x48], 0x80320/0x80326->[+0x38/+0x3c]
+
+## 4. Q4 枚举 3 名（EnumItemsInRect / GetEnumItem / GetFilterItem）
+[PASS] Q4-ENUM-RECT: EnumItemsInRect@0x6f1e0230 掩码 0x4f70000 / 回调 0x6f1e98b0 / 枚举器 0x6f02f3f0
+[PASS] Q4-ENUM-CALLBACK: 0x6f1e98b0 精确 'item' + 跳过已持有 + Filter 槽 0xe / Enum 槽 0xd 嵌套压弹
+[PASS] Q4-GET-ENUM-FILTER: GetEnumItem@0x6f1e2170=槽 0xd(13) / GetFilterItem@0x6f1e2490=槽 0xe(14)
+
+## 5. Q5 RemoveItemFromStock 对账 ＋ U-I15 计时器四原语与三余体
+[PASS] Q5-REM-STOCK: RemoveItemFromStock@0x6f1f2d40 -> Unit_FindAbility('Asid',0,0,1,1) -> SellItem_RemoveItemFromStock@0x6f40eaf0
+[PASS] Q5-TIMER-VTABLE-CONST: Timer vt 0x6f952aa0 (+8=0x6f0430d0,+14=0x6f043600,+18=0x6f043900), 120s CRT@0x6f002120, min_clamp=0x38d1b717(1e-4f)
+[PASS] Q5-TIMER-CANCEL-ARM: Cancel@0x6f0434f0 置 0x10000/清 +0xc,+8,flags&~6; Arm@0x6f0430d0 按 120s 分块＋1e-4f 下界
+[PASS] Q5-EMIT-SELL-ITEM: Unit_EmitSellItem@0x6f65f2d0 发玩家 0x8030f(四槽) + 单位 0x80320(三槽)
+[PASS] Q5-OTHER-EVENTS-FULL: 0x6f4063c0 处理 0xd0008/0xd000a/0xd01a2; 0x6f3d3590 判 |[ecx+4]-*edx| < 0.001f (严格 seta)
+
+# TOTAL: 47/47 PASS

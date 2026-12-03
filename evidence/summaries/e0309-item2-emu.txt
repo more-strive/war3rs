@@ -1,0 +1,153 @@
+# E-0309 增补五（ITEM2-EV）uc_emu32 真字节对拍摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] BIN-GAME: sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] BIN-EXE: sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+## 1a. Q1 库存内部体（11 体）从静态 asm 升为 uc_emu32 真字节对拍
+[PASS] Q1-GETSLOT-EMPTY: slot 0 empty -> 0
+[PASS] Q1-GETSLOT-OOB6: slot 6 oob -> 0
+[PASS] Q1-GETSLOT-NEG1: slot -1 unsigned jb -> 0
+[PASS] Q1-ADDITEM-SLOT0: IT0->slot0, emits pickup + plays ItemGet
+[PASS] Q1-ADDITEM-ILLUSION: IT1->slot1, illusion skips pickup & play_sound=0 skips ItemGet
+[PASS] Q1-ADD2SLOT-OCCUPIED: occupied slot 0 -> 0
+[PASS] Q1-ADD2SLOT-OOB6: slot 6 >= size -> 0
+[PASS] Q1-ADD2SLOT-NEG1-QUIRK: signed jl allows slot=-1, GetSlot(-1)==0, writes pair to inv+0x64/+0x68 (engine quirk!)
+[PASS] Q1-ADD2SLOT-SLOT3: IT3 explicitly placed in slot 3
+[PASS] Q1-ADDITEM-FIRSTGAP: IT2 fills first free slot 2
+[PASS] Q1-ADDITEM-FULL6: full 6/6 -> AInv_AddItem returns 0
+[PASS] Q1-AINVREM-HIT: removed IT3 -> Detach + slot3=(-1,-1)
+[PASS] Q1-AINVREM-ABSENT: absent item -> 0
+[PASS] Q1-USEPOWERUP: AInv_UsePowerup -> CItem_Activate(is_powerup=1, slot=-1) + ItemGet
+[PASS] Q1-UADD-NORM: normal -> AInv_AddItem
+[PASS] Q1-UADD-PWR: powerup -> AInv_UsePowerup ret 1
+[PASS] Q1-UADD-FULL: CanAdd=0x11 -> 0
+[PASS] Q1-UADDSLOT-NORM: normal -> AInv_AddToSlot(4)
+[PASS] Q1-UADDSLOT-PWR: powerup+DataC!=0 -> AInv_UsePowerup
+[PASS] Q1-UADDSLOT-PWR-NODATAC: powerup+DataC==0 -> falls through to AInv_AddToSlot
+[PASS] Q1-UREM-HIT: Unit_RemoveItem -> AInv_RemoveItem + DropAt(512,-64)
+[PASS] Q1-UREM-MISS: absent -> 0 no DropAt
+[PASS] Q1-UREMSLOT-HIT: Unit_RemoveItemFromSlot_core -> returns item ptr
+[PASS] Q1-UREMSLOT-EMPTY: empty slot -> 0
+[PASS] Q1-ACTIVATE-NORM-4CAP: non-powerup hides, inc pickup stat 10->11, sets 0x100, caps 5 abilities at 4
+[PASS] Q1-DETACH-REVERSE: CItem_Detach emits DROP, unmounts reverse 3->2->1->0, clears owner (-1,-1)
+[PASS] Q1-DETACH-UNOWNED: unowned CItem_Detach -> no-op
+[PASS] Q1-ACTIVATE-PWR-OK: powerup ok: no hide, v98+v9c, emit_pickup, destroy, pickedUpOnce skips stat inc
+[PASS] Q1-ACTIVATE-PWR-FAIL: powerup fail(0x15): skips v9c, unmounts & clears owner, no destroy
+
+## 1b. Q1 库存环 6 名 native 外壳真字节对拍
+[PASS] Q1W-ADD-NIL: nil unit/item -> 0
+[PASS] Q1W-ADD-TRANSFER: UnitAddItem strips prev owner U2 first, then Unit_AddItem(U1, IT, 1)
+[PASS] Q1W-ADDSLOT-CREATES-FIRST: no inv still creates item at unit pos and returns 0
+[PASS] Q1W-ADDSLOT-OK: sets 0x100 and calls 0x6f64bf00(IT, slot=3, sound=1, skip=0)
+[PASS] Q1W-REM-OK: UnitRemoveItem -> Unit_RemoveItem
+[PASS] Q1W-REMSLOT-OK: UnitRemoveItemFromSlot -> handle
+[PASS] Q1W-REMSLOT-EMPTY: UnitRemoveItemFromSlot empty -> 0
+[PASS] Q1W-HASITEM: UnitHasItem hit=1 nil=0
+[PASS] Q1W-ITEMINSLOT: UnitItemInSlot hit=handle nil=0
+
+## 2. Q2 使用与掉落 6 名 ＋ CItem_GetOrder ＋ 派发边界真字节对拍
+[PASS] Q2-GETORD-UNUSABLE: unusable & ignore=0 -> 0xd0142
+[PASS] Q2-GETORD-IGNORE: unusable & ignore=1 slot2 -> 0xd002a
+[PASS] Q2-GETORD-SLOT0: slot0 -> 0xd0028
+[PASS] Q2-GETORD-SLOT5: slot5 -> 0xd002d
+[PASS] Q2-GETORD-NO-AASP: non-AAsp -> 0xd0142
+[PASS] Q2-DROP-PT-OK: order=0xd0021
+[PASS] Q2-DROP-SLOT-BOUNDS: slot=-1 and slot=6 rejected
+[PASS] Q2-DROP-SLOT-0-5: slot 0->0xd0022, slot 5->0xd0027
+[PASS] Q2-DROP-TGT-NILW: nil widget -> 0
+[PASS] Q2-DROP-TGT-OK: order=0xd0021
+[PASS] Q2-USE-IMM-OK: UnitUseItem -> 0x6f1e90d0
+[PASS] Q2-USE-PT-OK: UnitUseItemPoint -> 0x6f1e94b0
+[PASS] Q2-USE-TGT-NILW: UnitUseItemTarget nil widget -> 0
+[PASS] Q2-USE-TGT-OK: UnitUseItemTarget -> 0x6f1e9710
+[PASS] Q2-NOT-OWNED-ALL6: all 6 return 0 when Unit_HasItem == 0
+[PASS] Q2-DROPTGT-DIRECT: target gate 0 -> direct target order
+[PASS] Q2-DROPTGT-FALLBACK-PT: target gate fail -> fallback pt gate(0xdc) target=0
+[PASS] Q2-DROPTGT-BOTH-FAIL: both gates fail -> 0
+[PASS] Q2-DROPPT-DISP-0: 0x6f1e9140 gate=0 -> 1
+[PASS] Q2-DROPPT-DISP-DC: 0x6f1e9140 gate=0xdc -> 1
+[PASS] Q2-DROPPT-DISP-FAIL: 0x6f1e9140 gate=0x55 -> 0
+
+## 3. Q3 读写族 15 名 ＋ 事件取值 2 名真字节对拍
+[PASS] Q3-GETLEVEL-NIL: GetItemLevel(0)==0
+[PASS] Q3-GETLEVEL-HIT: GetItemLevel(ckng)==5
+[PASS] Q3-GETLEVEL-MISS: GetItemLevel(miss)==0
+[PASS] Q3-GETNAME-NIL: GetItemName(0)==0 no intern
+[PASS] Q3-GETNAME-HIT: got='Crown of Kings +5'
+[PASS] Q3-GETNAME-DEFAULT: miss->'Default string'
+[PASS] Q3-GETPLAYER-NIL: GetItemPlayer(0)==0
+[PASS] Q3-GETPLAYER-HIT: GetItemPlayer(slot3)==0x90003
+[PASS] Q3-GETTYPE-NIL: GetItemType(0)==7 (ITEM_TYPE_ANY!)
+[PASS] Q3-GETTYPE-CKNG: GetItemType(ckng)==0
+[PASS] Q3-GETTYPE-TSTR: GetItemType(tstr)==2
+[PASS] Q3-GETTYPE-MISS: GetItemType(miss)==7
+[PASS] Q3-ISID-PAWN: IsItemIdPawnable
+[PASS] Q3-ISID-PWR: IsItemIdPowerup
+[PASS] Q3-ISID-SELL: IsItemIdSellable
+[PASS] Q3-IS-SELL-NIL: IsItemSellable(0)==0
+[PASS] Q3-IS-SELL-HIT: IsItemSellable(ckng)==1
+[PASS] Q3-IS-SELL-ZERO: IsItemSellable(tstr)==0
+[PASS] Q3-SET-DROPID: [item+0xcc]=='hfoo'
+[PASS] Q3-SET-INVULN: SetItemInvulnerable bit3 1->0
+[PASS] Q3-SET-PAWN: SetItemPawnable bit13 1->0
+[PASS] Q3-SET-USERDATA: [item+0x80]==0x12345678
+[PASS] Q3-SET-PLAYER-NILP: nil player no-op
+[PASS] Q3-SET-PLAYER-NOCOL: [+0x74]=5 no color
+[PASS] Q3-SET-PLAYER-COL: [+0x74]=7 + color(7)
+[PASS] Q3-SETPOS-GROUND: ground DropAt only
+[PASS] Q3-SETPOS-OWNED: owned -> Unit_RemoveItem then DropAt
+[PASS] Q3-SETVIS-OWNED-NOOP: owned item -> no-op
+[PASS] Q3-SETVIS-HIDE: ground hide -> bit0=1 [+0x7c]=0
+[PASS] Q3-SETVIS-SHOW: ground show -> bit0=0 [+0x7c]=1
+[PASS] Q3-OTI-WRONG-EV: ev=0x80227 -> 0
+[PASS] Q3-OTI-0x80228: ev=0x80228 item live -> handle
+[PASS] Q3-OTI-0x8024D: ev=0x8024d item live -> handle
+[PASS] Q3-OTI-NOT-ITEM: target='unit' -> 0
+[PASS] Q3-OTI-DEAD: dead agl[+0x20]!=0 -> 0
+[PASS] Q3-SOLD-SELL-PLAYER-0x8030F: ev=0x8030f -> 0x80001
+[PASS] Q3-SOLD-PAWN-PLAYER-0x80315: ev=0x80315 -> 0x80001
+[PASS] Q3-SOLD-SELL-UNIT-EMPTY38: ev=0x80320 -> 0x0
+[PASS] Q3-SOLD-WRONG-EV-0x80310: ev=0x80310 -> 0x0
+[PASS] Q3-SOLD-WRONG-EV-0x80327: ev=0x80327 -> 0x0
+[PASS] Q3-SOLD-SELL-UNIT-0x80320: ev=0x80320 [ctx+0x38/+0x3c] -> handle
+[PASS] Q3-SOLD-PAWN-UNIT-0x80326: ev=0x80326 [ctx+0x38/+0x3c] -> handle
+
+## 4. Q4 枚举 3 名（EnumItemsInRect / GetEnumItem / GetFilterItem / 回调 0x6f1e98b0）真字节对拍
+[PASS] Q4-EMPTY-SLOTS: empty -> (0,0)
+[PASS] Q4-DEPTH1: depth1=(0x1111,0x2222)
+[PASS] Q4-DEPTH2: nested depth2=(0x3333,0x4444)
+[PASS] Q4-POP-RESTORE: pop restores outer
+[PASS] Q4-POP-EMPTY: pop to empty
+[PASS] Q4-CB-SKIP-NONITEM: non-'item' skipped
+[PASS] Q4-CB-SKIP-OWNED: owned 'item' skipped
+[PASS] Q4-CB-FILTER-FALSE: filter=0 skips action and pops 0xe
+[PASS] Q4-CB-FILTER-TRUE: filter=1 runs action with both 0xd/0xe and cleans up
+[PASS] Q4-CB-NULL-FILTER: null filter runs action directly
+[PASS] Q4-WRAP-NILRECT: EnumItemsInRect(0) no-op
+[PASS] Q4-WRAP-RECT: got=[(83296256, 1864276144, (-100.0, -200.0, 300.0, 400.0))]
+
+## 5. Q5 RemoveItemFromStock 对账 ＋ U-I15 计时器四原语与三余体真字节对拍
+[PASS] Q5-REMSTOCK-NIL: nil unit no-op
+[PASS] Q5-REMSTOCK-HIT: slot2 id=0, flag=0, cancel D[2], refresh
+[PASS] Q5-TIMER-CRT120: [0x6fbb8324]=120.0
+[PASS] Q5-TMR-UNARMED: unarmed dur/rem == (0.0, 0.0)
+[PASS] Q5-TMR-SHORT: chunks=0 dur=10.0 rem=6.5
+[PASS] Q5-TMR-TINY-CLAMP: 0.0s clamped to 0.0001
+[PASS] Q5-TMR-LONG-250.5: chunks=2 dur=250.5 rem2/1/0=230.5/110.50000762939453/100.0
+[PASS] Q5-TMR-CANCEL: node_flag=0x10001, tmr_flag=0x10
+[PASS] Q5-OTHER-0xd0008-run: key=0xd0008 -> 1, v328=1
+[PASS] Q5-OTHER-0xd000a-skip: key=0xd000a -> 1, v328=1
+[PASS] Q5-OTHER-0xd01a2-noop1: key=0xd01a2 -> 1, v328=1
+[PASS] Q5-OTHER-other-ret0: key=0xd0099 -> 0, v328=1
+[PASS] Q5-STOCKFULL-below-eps: cur=2.9995 max=3.0 -> 1
+[PASS] Q5-STOCKFULL-above-eps-abs: cur=3.0005 max=3.0 -> 1
+[PASS] Q5-STOCKFULL-f32-diff-0.00099993-lt-eps: cur=2.999 max=3.0 -> 1
+[PASS] Q5-STOCKFULL-f32-diff-0.00100088-gt-eps: cur=2.998999 max=3.0 -> 0
+[PASS] Q5-STOCKFULL-far: cur=2.0 max=3.0 -> 0
+[PASS] Q5-STOCKFULL-ULP-BELOW: diff=0x3a83126e -> 1
+[PASS] Q5-STOCKFULL-ULP-EXACT: diff=0x3a83126f (exact eps) -> 0
+[PASS] Q5-EMIT-SELL-KEYS: fired=[('player', 525071, 268435840), ('unit', 525088, 268435936)]
+[PASS] Q5-EMIT-SELL-SLOTS: p_ctx[+0x44/+0x48] & u_ctx[+0x38/+0x3c] both carry item (401,402) matching GetSoldItem
+
+# TOTAL: 136/136 PASS

@@ -1,0 +1,36 @@
+# ITEM2-EV 纯取证任务记录（2026-12-03）
+
+- **窗口身份**：ITEM2-EV（纯取证，零 `crates/` 行为码、零 REA job、零 War3.exe 启动/attach）
+- **开工三核对**：
+  - `git fetch` 后 `HEAD == origin/main == 991deb551d87cd9fa2a72cfe0522a72a7982cfeb`
+  - `testdata/WarcraftIIIFrozenThrone/Game.dll` sha256 = `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`
+  - `testdata/WarcraftIIIFrozenThrone/War3.exe` sha256 = `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`
+  - `python -I scripts/window_stage.py sentinel --fix` → `SENTINEL: clean`
+  - 对局台账 `.zcode/plans/battle-parity-ledger.md` 末节为 **R80**（本窗预计顺延 **R81**，提交前再复核）
+  - `evidence/parsers/uc_emu32.py --selftest` → **10/10 PASS**
+- **目标**：对局线物品族仍 `TableUnsupported` 的 **33 名 native**（桥级台账 `12a61a17` 实测），产出 `docs/evidence/e0309.md` **增补五**（「库存环＋掉落/使用命令派发＋物品读写族＋枚举」可落码契约 **I20 起**）。
+- **证据 ID 与查库复用**：
+  - 归属增补：`E-0309`（不占新 E-ID）
+  - 既有复用：`E-0309` Q1–Q5＋增补一～四（`Unit_CanAddItem` 6/6、`AInv_GetSize` 4/4、`Unit_HasInventory` 5/5、`FUN_6f639ed0`、`CItem` 标志位、`CItemDB` 偏移、商店链 I9 等）；`E-0210` / `E-0310`（命令派发边界与 `GetOrderTarget*` 双键门）；`E-0251`（AGILE null 门）；`E-0314` / `E-0318` / `E-0324` / `E-0327`（同类枚举器与事件槽先例）。
+- **范围（Q1–Q5）**：
+  - **Q1 库存环 6 名 + 8 个内部体升真字节**：`UnitAddItem`/`UnitAddItemToSlotById`/`UnitRemoveItem`/`UnitRemoveItemFromSlot`/`UnitHasItem`/`UnitItemInSlot` 外壳逐句；把 E-0309 Q2 的 `Unit_AddItem@0x6f64be90`、`Unit_RemoveItem@0x6f6775b0`、`AInv_AddItem@0x6f524800`、`AInv_AddToSlot@0x6f524870`、`AInv_UsePowerup@0x6f54e550`、`AInv_GetSlot@0x6f53bbf0`、`AInv_RemoveItem@0x6f549070`、`CItem_Activate@0x6f6387f0`、`CItem_Detach@0x6f63d220` 从「静态 asm」升为真字节对拍（满包／首空槽／powerup 分流／移除后槽位 -1／6 格越界）。
+  - **Q2 使用与掉落 6 名**：`UnitDropItemPoint`/`UnitDropItemSlot`/`UnitDropItemTarget`/`UnitUseItem`/`UnitUseItemPoint`/`UnitUseItemTarget` 外壳逐句、掉落命令码派发（`0xd0021`/`0xd0022+slot`/Target）与目标形（只到派发边界，执行体引用 E-0210/E-0310 不重取）。
+  - **Q3 读写族 15 名 ＋ 事件取值 2 名**：`GetItemLevel`/`GetItemName`/`GetItemPlayer`/`GetItemType`、`IsItemIdPawnable`/`IsItemIdPowerup`/`IsItemIdSellable`/`IsItemSellable`、`SetItemDropID`/`SetItemInvulnerable`/`SetItemPawnable`/`SetItemPlayer`/`SetItemPosition`/`SetItemUserData`/`SetItemVisible`、`GetOrderTargetItem`/`GetSoldItem`——逐名给字段偏移/旗位/门，nil 句柄行为逐名记并真字节对拍。
+  - **Q4 枚举 3 名**：`EnumItemsInRect` 枚举器与 `GetEnumItem`/`GetFilterItem` 事件槽读写体。
+  - **Q5 扩展对账**：`RemoveItemFromStock` 与增补二契约 I9 对账；`U-I15` 计时器四原语 `0x6f0437e0`/`0x6f0434f0`/`0x6f043900`/`0x6f043600`（以及 `0x6f65f2d0`/`0x6f4063c0`/`0x6f3d3590`）。
+- **资源 / REA 依赖**：本地 `testdata/WarcraftIIIFrozenThrone/Game.dll`（零桥 capstone＋`uc_emu32.py` 执行台）；零 REA job。
+- **未决项**：
+  - **已闭合**：`U-I15`（`CAgentTimer` 四原语 `0x6f0437e0/34f0/3900/3600`＋内部核 `0x6f0430d0` 120s 分块与 `0.0001f` 下界、`Unit_EmitSellItem@0x6f65f2d0`、`SellItem_OtherEvents@0x6f4063c0`、`Stock_IsFull@0x6f3d3590`）；`U-I11` 残余非 powerup `PICKUP` 发射站（`0x6f524a92`）。
+  - **沿留未决**：`U-I16`（其余 14 列偏移）、`U-I17`（权重浮点指针的 VM 来源）、`U-I18`（两处 RNG 关系，归 E-0328 U-M18 专刀）、`U-I19`（槽标志位 1 写方）。
+  - **新登未决**：`U-I20`（`EnumItemsInRect` 底层四叉树遍历器 `0x6f02f3f0` 的空间访问顺序与矩形边界闭/开区间细节，含 `0x4f70000` 空间分桶索引；只影响回调内依赖严格枚举序的边界地图，不阻塞 I23 落码）。
+- **实现范围**：纯取证，零 `crates/` 行为码。产出：
+  - `evidence/parsers/probe_e0309_item2_static.py` → `evidence/summaries/e0309-item2-static.txt`
+  - `evidence/parsers/probe_e0309_item2_emu.py` ＋ `evidence/parsers/e0309_item2_emu_q345.py` → `evidence/summaries/e0309-item2-emu.txt`
+  - `docs/evidence/e0309.md` **增补五**（事实一～五、契约 **I20–I24**、闭合与未决 `U-I20`）
+  - `.zcode/plans/battle-parity-ledger.md` **R81**（同步基 `4c0cc79f`，保留并行窗 R82/R83）
+  - `docs/EVIDENCE.md`（仅改 E-0309 行增补/开发列）
+  - `docs/TRACKS.md`（仅改 TR-BATTLE 自身物品族句）
+- **验证结果**：
+  - `probe_e0309_item2_static.py --write` 双跑：**47/47 PASS**（33 名 `JassRegisterNative (0x6f7e3710)` 注册站 `ROSTER_SHA1 = d37dd807e03b21bf25aa9484625dfd00bc478473`＋关键指令/常量/跳表/BSS 初始化器）；双跑同 sha256 `3bb9d15361e89690c0d8972c62940bc240f266bcfd7aef33b9848e4c36c67c84`；`--write` 自检门已实测拒写失败态（首跑 1/47 时拒写未落盘）。
+  - `probe_e0309_item2_emu.py --write` 双跑：**136/136 PASS**（Q1 11 内部体＋6 外壳、Q2 6 外壳＋`CItem_GetOrder`＋3 派发核、Q3 15 读写＋2 事件取值、Q4 3 枚举＋嵌套压弹、Q5 `RemoveItemFromStock`＋`CAgentTimer` 5 体＋`U-I15` 3 余体含 1-ulp 边界 `0x3a83126e/6f`）；双跑同 sha256 `6d36f74c2ae018489164837aa6c23dbf4e6bbcb8a56fb16f592ebbcd3398c7a3`。
+  - `cargo test --workspace --test evidence_index_format`：**5 passed; 0 failed; 0 ignored**（表结构/列内容标题56·状态枚举·日期/行序/开发增补单段上限/链接全绿）。
