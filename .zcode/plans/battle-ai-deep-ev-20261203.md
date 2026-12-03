@@ -3,7 +3,7 @@
 - **日期**：2026-12-03
 - **轨道**：TR-BATTLE（对局线 · AI 脚本域深层战术面；开工已 Read `INDEX-battle.md`）
 - **性质**：纯取证窗（**零 `crates/` 修改、零 REA job、零 `War3.exe` 启动/attach**；零桥 PE32 + Capstone + `evidence/parsers/uc_emu32.py` Unicorn 2.1.4 真字节执行台）
-- **开工基线**：`7271d848`（任务书引用基 `5635c6cb` 为其祖先；均为 E-0330 R71 之后，本轮顺延 **battle R72**）。工作树内并行窗在途文件（`docs/evidence/e0213.md` 残改、`battle-hero-item-tail-ev-20261203.md`、`battle-prod-order-ev-20261203.md`、`ui-audio-render-tail-ev-20261203.md` 及对应探针）零触碰；不占新 E-ID。
+- **开工基线**：`7271d848`（任务书引用基 `5635c6cb` 为其祖先；均为 E-0330 R71 之后，本轮顺延 **battle R72**）；提交基 `ac887e31`（E-0325 增补二 LAN 窗先行落 main，本窗零触碰其文件）。工作树内并行窗在途文件（`docs/evidence/e0213.md` 残改、`battle-hero-item-tail-ev-20261203.md`、`battle-prod-order-ev-20261203.md`、`ui-audio-render-tail-ev-20261203.md` 及对应探针）零触碰；不占新 E-ID。
 - **目标二进制核验**：
   - `testdata/WarcraftIIIFrozenThrone/War3.exe`：sha256 `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`（一致）
   - `testdata/WarcraftIIIFrozenThrone/Game.dll`：sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（一致，ImageBase `0x6f000000`）

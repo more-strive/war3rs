@@ -1692,7 +1692,7 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 
 ## R72（2026-12-03 AI2-EV 纯取证窗：E-0330 增补一——U-AI1..U-AI3 战术深层行为面真字节闭合、契约 AI6–AI8；不占新 E-ID）
 
-- **范围与纪律**：纯取证窗（零 `crates/` 修改、零 REA job、零 War3.exe 启动/attach；并行避让 `crates/`、`e0213` 残改与同窗 `battle-hero-item-tail`/`battle-prod-order`/`ui-audio-render-tail` 在途文件），开工基 `7271d848`（任务书引用 `5635c6cb` 为其祖先）；仅增补 `docs/evidence/e0330.md`；任务记录 `.zcode/plans/battle-ai-deep-ev-20261203.md`。
+- **范围与纪律**：纯取证窗（零 `crates/` 修改、零 REA job、零 War3.exe 启动/attach；并行避让 `crates/`、`e0213` 残改与同窗 `battle-hero-item-tail`/`battle-prod-order`/`ui-audio-render-tail` 在途文件），开工基 `7271d848`（任务书引用 `5635c6cb` 为其祖先），提交基 `ac887e31`（E-0325 增补二 LAN 窗先行）；仅增补 `docs/evidence/e0330.md`；任务记录 `.zcode/plans/battle-ai-deep-ev-20261203.md`。
 - **核心定谳（Q1–Q3）**：
   - **Q1｜U-AI1 主链闭合**：`0x6f8a06c0` 先调门 `0x6f89e180`，门真直接返 `0` 跳过选址；选址链锚玩家建筑定时器 `+0x188`、城镇点表 `+0x1b8`、`'ugol'` 闹鬼金矿、评分核 `0x6f88f2f0`、重试 `0xd01c4`/tag `0x6fbb81fc`。`0x6f890110` 扩张评估缓存 `+0x19c`、金矿门 `>0x258`、spot 表 `[0x6fbf17e0/fc]`、距离 `[0x6fbf17f0]`、无候选 `-1`。`0x6f88f940`（ret 8 = min,max）经 `0x6f891140`/`0x6f88eb10`/`0x6f88ff40`/`0x6f890e80`/`0x6f03c310` 过滤等级与空中旗、距离滞回 `0xc8/0x1388`，命中 `0x6f2651d0(unit,0)` 建句柄，空/全滤返 `0`（真字节 G01–G03）。
   - **Q2｜U-AI2 主链闭合**：`CaptainGoHome 0x6f8a7570` 阶段内半数退却判定（`[+0xbc]>>1` 对 `[+0xc4]`），阶段外以 `+0xf8/+0x100` 点对移动并 `0xd0012` 广播 `+0xfc/+0x104`——**两对字段相隔 4 字节，消费须拆分**；`CaptainAttack 0x6f8a6580`/`AttackMoveXY 0x6f8a4fa0` 置 `[+0x64]=2`、清 `0x2`、广播 `0x6fbf190c`；`PurchaseZeppelin 0x6f8aa0a0` 构造 `'ngad'` 实参序 `[0,0,0x10,[+0x68],0xc,&[+0x44],[+0x34],0xd,0x1388,0x1c,'ngad',0x1f]`、绑定 `+0x22c`、`'lseA'`（立即数 `0x4173656C`）、`'nzep'`、`0x6f8a9510` 运输单；`LoadZepWave 0x6f8a8910` 空组返 `-1`；`0x6f8a7de0` `thr<100` 全局半径 `[0x6fbf1930]`。
