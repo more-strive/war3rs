@@ -42,5 +42,5 @@
   - 探针 sha256 `2470f95a8b4045137d9a852612eb896342bdddce4cd3dc1b44869191dea63aab`
   - 摘要 `evidence/summaries/e0256-e0310-prod-order-emu.txt` sha256 `415b0e458bfb1e5f24463c0958bdf05d8a25c4d9dcc03ae266ea2b17b2a1e746`
 - **轮号顺延**：初记 R72 → 提交前复核后顺延 **R75**（两探针文档串与摘要首行已同步改名，故上列四哈希为本轮最终值；逻辑断言零改动）。
-- **`cargo test --workspace --test evidence_index_format`**：见下方提交记录。
+- **`cargo test --workspace --test evidence_index_format`**：**5/5 PASS**（`表结构_连续无空行且行数与索引头计数一致`／`行序_id升序且唯一`／`列内容_标题56状态枚举日期规范`／`列内容_开发增补单段上限`／`链接_格式与详情档在档`）。
 - **零 `crates/` 修改**：`git status` 中 `crates/` 零改动；他窗在途文件（`e0213.md`、`e0325.md`、`lan-ingame-ev`、`ui-audio-render-tail`、`probe_e0318_deep_static.py`、`probe_e0325_w3gs_ingame_static.py`、`e0325-w3gs-ingame-static.txt`）零触碰。
