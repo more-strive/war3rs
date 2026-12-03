@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E-0308 增补二 ＋ E-0309 增补四 Unicorn 真字节执行台探针（HIT-EV 纯取证窗，battle R72）。
+"""E-0308 增补二 ＋ E-0309 增补四 Unicorn 真字节执行台探针（HIT-EV 纯取证窗，battle R73）。
 
 覆盖（共 38 组真字节向量）：
 - A 组 0x6f3fd450 逐玩家服务掩码 ((0x80<<idx) & [self+0x20])                    6 组
