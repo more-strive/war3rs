@@ -74,7 +74,8 @@
 - 产品只读实跑：`jass_rng.rs` 四个状态各 8 步与 M1 转录 32 值全等（即「M1≡产品 JassRng」）；`world_runtime/softfloat.rs` 对向量档「2000 行；不符 add=0 sub=0 mul=0」。
 - `cargo test --workspace --test evidence_index_format`（rustc 1.100.0；主目录，`7b0fc312` 的 `crates/`＋他窗在途改动）：首链 LNK1104（链接现象，非测试红），重试一轮 `test result: ok. 5 passed; 0 failed; 0 ignored`。
 - 未跑：`./war3rs.ps1 test`／`build` 全量（取证窗零行为代码，按模板「不跑全量」）；运行期/真机（零）。
-- 提交：`.local/rng-ev/` 草稿与两个 rustc 只读台不入仓，收尾删除。
+- 提交：`4c0cc79f`（10 文件；四份共享件走 `路径=blob文件` 通道、父＝基点 `7b0fc312`），已推送 origin/main（全局代理配置下快进，未改配置）。提交后逐文件核对：四份共享件 `HEAD` 字节与本窗 blob 全等、行尾 LF；`docs/EVIDENCE.md`／`docs/TRACKS.md` 的删行均为被本窗改写的旧行；盘面相对 `HEAD` 的差异恰为他窗在途（E-0309 行、台账 R81 节、TRACKS 同三行），未被卷入或覆盖。
+- 收尾：`.local/rng-ev/` 草稿删除；留 `.local/rng-ev/keep/`（两个 rustc 只读台的源码与输出、`evidence_index_format` 日志、复跑／提交／推送日志），不入仓。
 
 ## 流程偏差自记
 
