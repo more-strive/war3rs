@@ -1,0 +1,181 @@
+# E-0330 (AI1-EV) AI Script Domain Static Evidence Probe
+War3.exe sha256 = 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] War3.exe SHA-256 matches corpus baseline
+[PASS] Game.dll SHA-256 matches corpus baseline
+
+## Q1: Native Table Alignment, True AI Registrar (0x6f892dc0) & MPQ Scripts\common.ai
+[PASS] native_table.rs parsed count == 1291 (got 1291)
+[PASS] family() AI entry/difficulty count == 6 (got 6)
+[PASS] family() AI-only count == 124 (got 124)
+[PASS] AI entry 6 exact names == ['CommandAI', 'ConvertAIDifficulty', 'GetAIDifficulty', 'PauseCompAI', 'StartCampaignAI', 'StartMeleeAI']
+[PASS] JassRegisterNative (0x6f7e3710) total callers == 2582 across exactly 3 blocks (main=1167, syntax=1291, true_ai=124, other=0)
+[PASS] Main registrar 0x6f1e9a50 has 1167 natives
+[PASS] Syntax-checker registrar 0x6f6f5d00 has 1291 natives
+[PASS] True runtime AI registrar 0x6f892dc0 has 124 natives
+[PASS] Stub 0x6f70a0c0 bytes == 33 c0 c3 (xor eax,eax; ret), got 33c0c3
+[PASS] Syntax-checker 0x6f6f5d00 binds 1291/1291 to stub 0x6f70a0c0 (got 1291)
+[PASS] True runtime AI registrar 0x6f892dc0 has 0 stubs (got 0)
+[PASS] 0x6f892d80 sole caller == 0x6f1c9465 (got [(1864143973, 'call')])
+[PASS] 0x6f892d80 calls 0x6f892d90 (RTTI) then tail-jmps 0x6f892dc0
+[PASS] 0x6f892d90 registers all 7 AI agent RTTI 4CCs (AI-1/AI-U/AIts/AIcs/AIgp/AI-C/AItr)
+[PASS] 124 AI-only names match 100% between native_table.rs and 0x6f892dc0
+[PASS] 124 AI-only signatures match 100% (mismatches=[])
+[PASS] Effective Scripts\common.ai == War3Patch.mpq (98429 B, sha256=29f51929ff3c09988a77748dbefea319b72b32bf4bb1a5f6997760a621454818)
+[PASS] Scripts\common.ai declares 123 natives and 120 JASS helper functions (got 123/120)
+[PASS] common.ai natives subset 0x6f892dc0; sole unregistered-in-common.ai native == DebugBreak
+[PASS] SetBuildAll confirmed as common.ai JASS helper function (not a C++ native)
+SHA1(AI_ENTRY_6)  = d7d4263fd92acd5e8595ed415a0d5417c406453b
+SHA1(AI_ONLY_124) = 26222b6914c383d519dbb4fc80126e870e09e718
+SHA1(AI_ALL_130)  = 5c2a30a285337142a2f30e02c84f46322d074d59
+
+## Q2-Q4: Structural Invariants Across All 130 AI Natives & Core Internals
+[PASS] All 8 Debug*/DisplayText* natives are single-byte 0xC3 (ret) no-ops
+[PASS] DoAiScriptDebug (0x6f88e7c0) & GetEnemyPower (0x6f88fb90) are hardcoded xor eax,eax; ret (0)
+[PASS] AI_StartScript (0x6f895040) ignores stack is_melee flag and ret 4 (StartMeleeAI == StartCampaignAI in C++)
+[PASS] CAiPlayer_StartScript (0x6f8a0b00) compiles {common.j, common.ai, script}, creates VM (+0x24c), starts main thread
+[PASS] CAiPlayer_StartThread (0x6f89dc10) enforces max 6 thread slots at +0x254 (stride 0x0c)
+[PASS] CAiThread_Run (0x6f890960) runs 'main'/code with op_limit=300000 (0x493e0), reschedules timer on yield/sleep
+[PASS] CAiThread_OnTimer (0x6f8924a0) handles 0xd01bf and checks pause_count ([+0x1d8] != 0 -> retry 1.0s)
+[PASS] CAiPlayer_PushCommand (0x6f89c990) is 12-slot (0x0c) LIFO stack (+0x1dc count, +0x1e4 cmds, +0x218 datas)
+[PASS] SetUpgrade (0x6f894cd0) calls CAiPlayer_AddUpgrade (0x6f8a10b0) then unconditionally returns 0 (false)
+[PASS] CAiPlayer_AddWaveUnits (0x6f898450) encodes 5 morph-alias pairs (edoc/edcm, edot/edtm, ohun/otbk, ospw/ospm, ugar/ugrm)
+[PASS] CAiCaptain_Readiness (0x6f8aa1d0) uses 400.0 missing-unit penalty and checks only [ebp+8] (ignores arg2 mana flag)
+[PASS] IsTowered (0x6f8912e0) checks attack-capable buildings within 1200.0 (0x4b0) with threshold >= 2
+[PASS] All 16 CAiPlayer +0x2d0 flag setters verified against exact bitmasks
+
+## Canonical AI Entry / Difficulty Table (6 natives)
+  E01 0x6f1db550 CommandAI                (Hplayer;II)V
+  E02 0x6f1db6d0 ConvertAIDifficulty      (I)Haidifficulty;
+  E03 0x6f1e1500 GetAIDifficulty          (Hplayer;)Haidifficulty;
+  E04 0x6f1f1ab0 PauseCompAI              (Hplayer;B)V
+  E05 0x6f1f8100 StartCampaignAI          (Hplayer;S)V
+  E06 0x6f1f8150 StartMeleeAI             (Hplayer;S)V
+
+## Canonical AI-Only Runtime Table (124 natives from 0x6f892dc0)
+  A001 reg=0x6f892dcf fn=0x6f88e5d0 DebugS                   (S)V               [common.ai]
+  A002 reg=0x6f892de3 fn=0x6f88e5c0 DebugFI                  (SI)V              [common.ai]
+  A003 reg=0x6f892df7 fn=0x6f88e5e0 DebugUnitID              (SI)V              [common.ai]
+  A004 reg=0x6f892e0b fn=0x6f88e780 DisplayText              (IS)V              [common.ai]
+  A005 reg=0x6f892e1f fn=0x6f88e790 DisplayTextI             (ISI)V             [common.ai]
+  A006 reg=0x6f892e33 fn=0x6f88e7a0 DisplayTextII            (ISII)V            [common.ai]
+  A007 reg=0x6f892e47 fn=0x6f88e7b0 DisplayTextIII           (ISIII)V           [common.ai]
+  A008 reg=0x6f892e5b fn=0x6f8952f0 SuicideUnit              (II)V              [common.ai]
+  A009 reg=0x6f892e6f fn=0x6f895340 SuicideUnitEx            (III)V             [common.ai]
+  A010 reg=0x6f892e83 fn=0x6f894ff0 Sleep                    (R)V               [common.ai]
+  A011 reg=0x6f892e97 fn=0x6f8950b0 StartThread              (C)V               [common.ai]
+  A012 reg=0x6f892eab fn=0x6f88f280 GetAiPlayer              ()I                [common.ai]
+  A013 reg=0x6f892ebf fn=0x6f88e7c0 DoAiScriptDebug          ()B                [common.ai]
+  A014 reg=0x6f892ed3 fn=0x6f88fdd0 GetHeroId                ()I                [common.ai]
+  A015 reg=0x6f892ee7 fn=0x6f88fe50 GetHeroLevelAI           ()I                [common.ai]
+  A016 reg=0x6f892efb fn=0x6f894660 SetHeroLevels            (C)V               [common.ai]
+  A017 reg=0x6f892f0f fn=0x6f894880 SetNewHeroes             (B)V               [common.ai]
+  A018 reg=0x6f892f23 fn=0x6f890750 GetUnitCount             (I)I               [common.ai]
+  A019 reg=0x6f892f37 fn=0x6f8905d0 GetPlayerUnitTypeCount   (Hplayer;I)I       [common.ai]
+  A020 reg=0x6f892f4b fn=0x6f890680 GetTownUnitCount         (IIB)I             [common.ai]
+  A021 reg=0x6f892f5f fn=0x6f8907c0 GetUnitCountDone         (I)I               [common.ai]
+  A022 reg=0x6f892f73 fn=0x6f8908e0 GetUpgradeLevel          (I)I               [common.ai]
+  A023 reg=0x6f892f87 fn=0x6f890800 GetUnitGoldCost          (I)I               [common.ai]
+  A024 reg=0x6f892f9b fn=0x6f890860 GetUnitWoodCost          (I)I               [common.ai]
+  A025 reg=0x6f892faf fn=0x6f890700 GetUnitBuildTime         (I)I               [common.ai]
+  A026 reg=0x6f892fc3 fn=0x6f8908c0 GetUpgradeGoldCost       (I)I               [common.ai]
+  A027 reg=0x6f892fd7 fn=0x6f890940 GetUpgradeWoodCost       (I)I               [common.ai]
+  A028 reg=0x6f892feb fn=0x6f88fb90 GetEnemyPower            ()I                [common.ai]
+  A029 reg=0x6f892fff fn=0x6f890090 GetMinesOwned            ()I                [common.ai]
+  A030 reg=0x6f893013 fn=0x6f88fda0 GetGoldOwned             ()I                [common.ai]
+  A031 reg=0x6f893027 fn=0x6f895760 TownWithMine             ()I                [common.ai]
+  A032 reg=0x6f89303b fn=0x6f8956d0 TownHasMine              (I)B               [common.ai]
+  A033 reg=0x6f89304f fn=0x6f895690 TownHasHall              (I)B               [common.ai]
+  A034 reg=0x6f893063 fn=0x6f8900e0 GetNextExpansion         ()I                [common.ai]
+  A035 reg=0x6f893077 fn=0x6f88fc50 GetExpansionPeon         ()Hunit;           [common.ai]
+  A036 reg=0x6f89308b fn=0x6f88fb50 GetEnemyExpansion        ()Hunit;           [common.ai]
+  A037 reg=0x6f89309f fn=0x6f8943d0 SetExpansion             (Hunit;I)B         [common.ai]
+  A038 reg=0x6f8930b3 fn=0x6f88f420 GetBuilding              (Hplayer;)Hunit;   [common.ai]
+  A039 reg=0x6f8930c7 fn=0x6f894140 SetAllianceTarget        (Hunit;)V          [common.ai]
+  A040 reg=0x6f8930db fn=0x6f88f2b0 GetAllianceTarget        ()Hunit;           [common.ai]
+  A041 reg=0x6f8930ef fn=0x6f894950 SetProduce               (III)B             [common.ai]
+  A042 reg=0x6f893103 fn=0x6f891f20 MergeUnits               (IIII)B            [common.ai]
+  A043 reg=0x6f893117 fn=0x6f88e350 ConvertUnits             (II)B              [common.ai]
+  A044 reg=0x6f89312b fn=0x6f894cd0 SetUpgrade               (I)B               [common.ai]
+  A045 reg=0x6f89313f fn=0x6f895b20 Unsummon                 (Hunit;)V          [common.ai]
+  A046 reg=0x6f893153 fn=0x6f88dde0 ClearHarvestAI           ()V                [common.ai]
+  A047 reg=0x6f893167 fn=0x6f890cb0 HarvestGold              (II)V              [common.ai]
+  A048 reg=0x6f89317b fn=0x6f890d20 HarvestWood              (II)V              [common.ai]
+  A049 reg=0x6f89318f fn=0x6f8951a0 StopGathering            ()V                [common.ai]
+  A050 reg=0x6f8931a3 fn=0x6f88cb40 AddGuardPost             (IRR)V             [common.ai]
+  A051 reg=0x6f8931b7 fn=0x6f88ea50 FillGuardPosts           ()V                [common.ai]
+  A052 reg=0x6f8931cb fn=0x6f893da0 ReturnGuardPosts         ()V                [common.ai]
+  A053 reg=0x6f8931df fn=0x6f88e530 CreateCaptains           ()V                [common.ai]
+  A054 reg=0x6f8931f3 fn=0x6f894310 SetCaptainHome           (IRR)V             [common.ai]
+  A055 reg=0x6f893207 fn=0x6f893d60 ResetCaptainLocs         ()V                [common.ai]
+  A056 reg=0x6f89321b fn=0x6f894fb0 ShiftTownSpot            (RR)V              [common.ai]
+  A057 reg=0x6f89322f fn=0x6f8942a0 SetCaptainChanges        (B)V               [common.ai]
+  A058 reg=0x6f893243 fn=0x6f895390 TeleportCaptain          (RR)V              [common.ai]
+  A059 reg=0x6f893257 fn=0x6f88dd80 ClearCaptainTargets      ()V                [common.ai]
+  A060 reg=0x6f89326b fn=0x6f88db20 CaptainVsUnits           (Hplayer;)V        [common.ai]
+  A061 reg=0x6f89327f fn=0x6f88da90 CaptainVsPlayer          (Hplayer;)V        [common.ai]
+  A062 reg=0x6f893293 fn=0x6f88d7f0 CaptainAttack            (RR)V              [common.ai]
+  A063 reg=0x6f8932a7 fn=0x6f890a90 GroupTimedLife           (B)V               [common.ai]
+  A064 reg=0x6f8932bb fn=0x6f88d830 CaptainGoHome            ()V                [common.ai]
+  A065 reg=0x6f8932cf fn=0x6f88d960 CaptainIsHome            ()B                [common.ai]
+  A066 reg=0x6f8932e3 fn=0x6f88da50 CaptainRetreating        ()B                [common.ai]
+  A067 reg=0x6f8932f7 fn=0x6f88d920 CaptainIsFull            ()B                [common.ai]
+  A068 reg=0x6f89330b fn=0x6f88d8e0 CaptainIsEmpty           ()B                [common.ai]
+  A069 reg=0x6f89331f fn=0x6f88d860 CaptainGroupSize         ()I                [common.ai]
+  A070 reg=0x6f893333 fn=0x6f88d990 CaptainReadiness         ()I                [common.ai]
+  A071 reg=0x6f893347 fn=0x6f88d9d0 CaptainReadinessHP       ()I                [common.ai]
+  A072 reg=0x6f89335b fn=0x6f88da10 CaptainReadinessMa       ()I                [common.ai]
+  A073 reg=0x6f89336f fn=0x6f88d8a0 CaptainInCombat          (B)B               [common.ai]
+  A074 reg=0x6f893383 fn=0x6f895710 TownThreatened           ()B                [common.ai]
+  A075 reg=0x6f893397 fn=0x6f88d7c0 CaptainAtGoal            ()B                [common.ai]
+  A076 reg=0x6f8933ab fn=0x6f88e580 CreepsOnMap              ()B                [common.ai]
+  A077 reg=0x6f8933bf fn=0x6f893880 RemoveInjuries           ()V                [common.ai]
+  A078 reg=0x6f8933d3 fn=0x6f893960 RemoveSiege              ()V                [common.ai]
+  A079 reg=0x6f8933e7 fn=0x6f8912e0 IsTowered                (Hunit;)B          [common.ai]
+  A080 reg=0x6f8933fb fn=0x6f88e730 DisablePathing           ()V                [common.ai]
+  A081 reg=0x6f89340f fn=0x6f894200 SetAmphibious            ()V                [common.ai]
+  A082 reg=0x6f893423 fn=0x6f890ff0 InitAssault              ()V                [common.ai]
+  A083 reg=0x6f893437 fn=0x6f88c8b0 AddAssault               (II)B              [common.ai]
+  A084 reg=0x6f89344b fn=0x6f88cad0 AddDefenders             (II)B              [common.ai]
+  A085 reg=0x6f89345f fn=0x6f88fad0 GetCreepCamp             (IIB)Hunit;        [common.ai]
+  A086 reg=0x6f893473 fn=0x6f895080 StartGetEnemyBase        ()V                [common.ai]
+  A087 reg=0x6f893487 fn=0x6f895be0 WaitGetEnemyBase         ()B                [common.ai]
+  A088 reg=0x6f89349b fn=0x6f890050 GetMegaTarget            ()Hunit;           [common.ai]
+  A089 reg=0x6f8934af fn=0x6f88fb10 GetEnemyBase             ()Hunit;           [common.ai]
+  A090 reg=0x6f8934c3 fn=0x6f88fba0 GetExpansionFoe          ()Hunit;           [common.ai]
+  A091 reg=0x6f8934d7 fn=0x6f88fc90 GetExpansionX            ()I                [common.ai]
+  A092 reg=0x6f8934eb fn=0x6f88fd10 GetExpansionY            ()I                [common.ai]
+  A093 reg=0x6f8934ff fn=0x6f894b10 SetStagePoint            (RR)V              [common.ai]
+  A094 reg=0x6f893513 fn=0x6f88cf10 AttackMoveKill           (Hunit;)V          [common.ai]
+  A095 reg=0x6f893527 fn=0x6f88cfe0 AttackMoveXY             (II)V              [common.ai]
+  A096 reg=0x6f89353b fn=0x6f8917c0 LoadZepWave              (II)V              [common.ai]
+  A097 reg=0x6f89354f fn=0x6f8951d0 SuicidePlayer            (Hplayer;B)B       [common.ai]
+  A098 reg=0x6f893563 fn=0x6f895260 SuicidePlayerUnits       (Hplayer;B)B       [common.ai]
+  A099 reg=0x6f893577 fn=0x6f8958d0 UnitAlive                (Hunit;)B          [common.ai]
+  A100 reg=0x6f89358b fn=0x6f895930 UnitInvis                (Hunit;)B          [common.ai]
+  A101 reg=0x6f89359f fn=0x6f890fb0 IgnoredUnits             (I)I               [common.ai]
+  A102 reg=0x6f8935b3 fn=0x6f88e100 CommandsWaiting          ()I                [common.ai]
+  A103 reg=0x6f8935c7 fn=0x6f88fec0 GetLastCommand           ()I                [common.ai]
+  A104 reg=0x6f8935db fn=0x6f88ff00 GetLastData              ()I                [common.ai]
+  A105 reg=0x6f8935ef fn=0x6f8928a0 PopLastCommand           ()V                [common.ai]
+  A106 reg=0x6f893603 fn=0x6f894260 SetCampaignAI            ()V                [common.ai]
+  A107 reg=0x6f893617 fn=0x6f894850 SetMeleeAI               ()V                [common.ai]
+  A108 reg=0x6f89362b fn=0x6f894b50 SetTargetHeroes          (B)V               [common.ai]
+  A109 reg=0x6f89363f fn=0x6f894710 SetHeroesFlee            (B)V               [common.ai]
+  A110 reg=0x6f893653 fn=0x6f8946d0 SetHeroesBuyItems        (B)V               [common.ai]
+  A111 reg=0x6f893667 fn=0x6f8947e0 SetIgnoreInjured         (B)V               [common.ai]
+  A112 reg=0x6f89367b fn=0x6f8948e0 SetPeonsRepair           (B)V               [common.ai]
+  A113 reg=0x6f89368f fn=0x6f8949b0 SetRandomPaths           (B)V               [common.ai]
+  A114 reg=0x6f8936a3 fn=0x6f894360 SetDefendPlayer          (B)V               [common.ai]
+  A115 reg=0x6f8936b7 fn=0x6f8947a0 SetHeroesTakeItems       (B)V               [common.ai]
+  A116 reg=0x6f8936cb fn=0x6f894c70 SetUnitsFlee             (B)V               [common.ai]
+  A117 reg=0x6f8936df fn=0x6f894510 SetGroupsFlee            (B)V               [common.ai]
+  A118 reg=0x6f8936f3 fn=0x6f894a70 SetSlowChopping          (B)V               [common.ai]
+  A119 reg=0x6f893707 fn=0x6f894ad0 SetSmartArtillery        (B)V               [common.ai]
+  A120 reg=0x6f89371b fn=0x6f894d10 SetWatchMegaTargets      (B)V               [common.ai]
+  A121 reg=0x6f89372f fn=0x6f894a30 SetReplacementCount      (I)V               [common.ai]
+  A122 reg=0x6f893743 fn=0x6f892930 PurchaseZeppelin         ()V                [common.ai]
+  A123 reg=0x6f893757 fn=0x6f891e70 MeleeDifficulty          ()I                [common.ai]
+  A124 reg=0x6f89376b fn=0x6f88e5b0 DebugBreak               (I)V               [ENGINE_ONLY]
+
+SUMMARY: PASS=35 FAIL=0

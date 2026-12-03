@@ -1,0 +1,90 @@
+# E-0330 (AI1-EV) AI Script Domain uc_emu32 Real-Byte Verification
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## Group A: Entry, Difficulty, PauseCompAI & CAiThread::OnTimer Pause Gate
+[PASS] A01: ConvertAIDifficulty(0) == 0
+[PASS] A02: ConvertAIDifficulty(1) == 1
+[PASS] A03: ConvertAIDifficulty(2) == 2
+[PASS] A04: ConvertAIDifficulty(99) == 99
+[PASS] A05: ConvertAIDifficulty(-1) == -1
+[PASS] A06: GetAIDifficulty(null) == 0
+[PASS] A07: GetAIDifficulty(p0, +0x26c=0) == 0
+[PASS] A08: GetAIDifficulty(p0, +0x26c=1) == 1
+[PASS] A09: GetAIDifficulty(p0, +0x26c=2) == 2
+[PASS] A10: PauseCompAI(null, true) leaves pause_count=0
+[PASS] A11: PauseCompAI refcount 0->2->-1 (unclamped signed): hi=2, after3xFalse=-1
+[PASS] A12: CAiThread::OnTimer pause_count=-1 reschedules 1.0s (0x6fbb81d8); pause_count=0 runs thread
+
+## Group B: 12-Slot LIFO Command Stack, GetAiPlayer, MeleeDifficulty & WaitGetEnemyBase
+[PASS] B01: CommandsWaiting() on empty stack == 0
+[PASS] B02: GetLastCommand() on empty stack == -1
+[PASS] B03: GetLastData() on empty stack == -1
+[PASS] B04: PopLastCommand() on empty stack stays 0 (no underflow)
+[PASS] B05: After 2 CommandAI pushes: CommandsWaiting() == 2
+[PASS] B06: LIFO top peek: GetLastCommand()==20, GetLastData()==200 (NOT FIFO 10/100)
+[PASS] B07: After PopLastCommand(): count==1, top==(10, 100)
+[PASS] B08: After 2nd PopLastCommand(): stack empty, GetLastCommand()==-1
+[PASS] B09: 13 pushes clamp at 12 slots: count==12, top==(12, 12000), 13th dropped
+[PASS] B10: GetAiPlayer() returns slot 2
+[PASS] B11: GetAiPlayer() with invalid agent ptr == -1
+[PASS] B12: MeleeDifficulty(flags=0x80181, normal(neither)) == 2
+[PASS] B13: MeleeDifficulty(flags=0x88181, newbie(0x8000)) == 1
+[PASS] B14: MeleeDifficulty(flags=0x90181, insane(0x10000)) == 3
+[PASS] B15: MeleeDifficulty(flags=0x98181, both(0x8000 wins)) == 1
+[PASS] B16: WaitGetEnemyBase() reads [+0x2ec]: 0->0, 1->1
+
+## Group C: CAiPlayer (+0x2d0) & CAiCaptain (+0x6c) Flag Setters & Scalar Slots
+[PASS] C01: SetNewHeroes toggles +0x2d0 bit 0x4: set=0x4, clr=0x0
+[PASS] C02: SetHeroesFlee toggles +0x2d0 bit 0x8: set=0x8, clr=0x0
+[PASS] C03: SetUnitsFlee toggles +0x2d0 bit 0x10: set=0x10, clr=0x0
+[PASS] C04: SetGroupsFlee toggles +0x2d0 bit 0x20: set=0x20, clr=0x0
+[PASS] C05: SetSlowChopping toggles +0x2d0 bit 0x40: set=0x40, clr=0x0
+[PASS] C06: SetCaptainChanges toggles +0x2d0 bit 0x80: set=0x80, clr=0x0
+[PASS] C07: GroupTimedLife toggles +0x2d0 bit 0x100: set=0x100, clr=0x0
+[PASS] C08: SetTargetHeroes toggles +0x2d0 bit 0x200: set=0x200, clr=0x0
+[PASS] C09: SetHeroesTakeItems toggles +0x2d0 bit 0x400: set=0x400, clr=0x0
+[PASS] C10: SetPeonsRepair toggles +0x2d0 bit 0x800: set=0x800, clr=0x0
+[PASS] C11: SetIgnoreInjured toggles +0x2d0 bit 0x1000: set=0x1000, clr=0x0
+[PASS] C12: SetWatchMegaTargets toggles +0x2d0 bit 0x2000: set=0x2000, clr=0x0
+[PASS] C13: SetRandomPaths toggles +0x2d0 bit 0x80000: set=0x80000, clr=0x0
+[PASS] C14: SetDefendPlayer toggles +0x2d0 bit 0x200000: set=0x200000, clr=0x0
+[PASS] C15: SetHeroesBuyItems toggles +0x2d0 bit 0x400000: set=0x400000, clr=0x0
+[PASS] C16: SetMeleeAI sets 0x4000 (0x4000); SetCampaignAI clears 0x4000 (0x0)
+[PASS] C17: Null g_curAiThread safely no-ops SetNewHeroes & SetReplacementCount
+[PASS] C18: SetReplacementCount(7) writes [CAiPlayer+0x1d4]=7
+[PASS] C19: SetHeroLevels(0xCAFE) writes [CAiPlayer+0x40]=0xCAFE
+[PASS] C20: SetSmartArtillery toggles bit 0x800 on BOTH captains: set=(2048, 2048), clr=(0, 0)
+[PASS] C21: DisablePathing() sets [AttackCaptain+0x6c] |= 0x4000
+[PASS] C22: SetAmphibious() sets [AttackCaptain+0x6c] |= 0x8000
+
+## Group D: Economy, Harvest, Produce, Upgrade, Towns, Counts, Costs, Captain, Readiness & Stubs
+[PASS] D01: SetProduce(qty=0) returns 1 with 0 AddProduce calls
+[PASS] D02: SetProduce(3,'hfoo',1) calls AddProduce 3x (peon=0) -> 1
+[PASS] D03: SetProduce short-circuits to 0 on 2nd failure (calls=2)
+[PASS] D04: SetUpgrade('Rhme') unconditionally returns 0 even when AddUpgrade returns 1
+[PASS] D05: HarvestGold/HarvestWood with peons<=0 make 0 AddHarvest calls
+[PASS] D06: HarvestGold/Wood pass (town,peons,is_gold): [(0, 5, 1), (2, 7, 0)]
+[PASS] D07: ClearHarvestAI rotates CAiUnit+0x28: 0x1->0x4, 0x2->0x8
+[PASS] D08: GetUnitGoldCost/WoodCost('hfoo') non-hero bypasses free-hero gate -> (135, 20)
+[PASS] D09: GetUnitGoldCost/WoodCost('Hamg') with free_heroes=1 -> (0, 0)
+[PASS] D10: GetUnitGoldCost/WoodCost('Hamg') with free_heroes=0 -> (425, 100)
+[PASS] D11: GetUnitCount('hfoo') == queued(2) + tech(0x36=5) == 7
+[PASS] D12: GetUnitCountDone('hfoo') == tech(0x30=3) == 3
+[PASS] D13: GetPlayerUnitTypeCount(null)->0, (p0,'hfoo')->tech(0x36=5)
+[PASS] D14: GetUpgradeLevel/Costs: idle=(lvl=1,g=200,w=100), researching=(lvl=2,g=300)
+[PASS] D15: TownHasHall bounds (>3 -> 0) & hall presence (town0=1, town1=0)
+[PASS] D16: TownHasMine bounds (>3 -> 0) & mine presence (town0=1, town1=1)
+[PASS] D17: GetMinesOwned()==2, GetGoldOwned()==12500+7500==20000 across 4 towns
+[PASS] D18: TownWithMine race-aware: HU=0, NE(egol)=1, UD=0, HU(building)=-1
+[PASS] D19: UnitAlive: null=0, flags=0 -> 1, flags=0x100 -> 0
+[PASS] D20: Empty AttackCaptain: IsFull=0, IsEmpty=1, GroupSize=0
+[PASS] D21: InitAssault + retreating + size=6: IsFull=1, Retreating=2(true), IsEmpty=0, Size=6
+[PASS] D22: CaptainInCombat(attack=1/0): atk_idle=0, atk_engaged=1, def_idle=0
+[PASS] D23: TownThreatened() checks [+0x164] live ptr: 0 -> 1
+[PASS] D24: CaptainReadiness=16 == ReadinessHP=16 (min(16,40), ignores mana!), ReadinessMa=10
+[PASS] D25: CaptainReadiness with desired==actual: hero_hp(40%) < unit_hp(80%) -> 40/40
+[PASS] D26: GetHeroLevelAI(lvl=5, unspent=2) == (5+1-2+1) == 5
+[PASS] D27: DoAiScriptDebug()==0 and GetEnemyPower()==0
+[PASS] D28: DebugBreak(1) executes single-byte ret cleanly without side effects
+
+SUMMARY: VECTORS=78 PASS=78 FAIL=0
