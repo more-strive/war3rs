@@ -1,0 +1,45 @@
+E-0308 + E-0309 Tail Emu Probe Summary: 41/41 PASS
+Game.dll SHA-256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe SHA-256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+[PASS] BIN-GAME: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] BIN-EXE: War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] A-SVCMASK-00000080-0: mask=0x00000080 idx=0 -> 0 (expect 0)
+[PASS] A-SVCMASK-00000080-1: mask=0x00000080 idx=1 -> 1 (expect 1)
+[PASS] A-SVCMASK-00000180-1: mask=0x00000180 idx=1 -> 0 (expect 0)
+[PASS] A-SVCMASK-80000000-24: mask=0x80000000 idx=24 -> 0 (expect 0)
+[PASS] A-SVCMASK-80000000-0: mask=0x80000000 idx=0 -> 1 (expect 1)
+[PASS] A-SVCMASK-00000000-3: mask=0x00000000 idx=3 -> 1 (expect 1)
+[PASS] B-INIT-0: canary=0x22222222 seed=0x12345678 -> +0x20=0x32222222 +0x468=0x12345678 +0x46c..478=0x0,0x0,0x0,0x0 +0x47c=0xcccccccc +0x480=0xcccccccc
+[PASS] B-INIT-1: canary=0x0 seed=0x0 -> +0x20=0x10000000 +0x468=0x0 +0x46c..478=0x0,0x0,0x0,0x0 +0x47c=0xcccccccc +0x480=0xcccccccc
+[PASS] B-INIT-2: canary=0xffffffff seed=0xdeadbeef -> +0x20=0xffffffff +0x468=0xdeadbeef +0x46c..478=0x0,0x0,0x0,0x0 +0x47c=0xcccccccc +0x480=0xcccccccc
+[PASS] C-XPFACTOR-0: count=3 idx=0 -> 1.5 (expect 1.5, clamp to count-1)
+[PASS] C-XPFACTOR-1: count=3 idx=1 -> 2.5 (expect 2.5, clamp to count-1)
+[PASS] C-XPFACTOR-2: count=3 idx=2 -> 3.5 (expect 3.5, clamp to count-1)
+[PASS] C-XPFACTOR-3: count=3 idx=3 -> 3.5 (expect 3.5, clamp to count-1)
+[PASS] C-XPFACTOR-99: count=3 idx=99 -> 3.5 (expect 3.5, clamp to count-1)
+[PASS] C-XPFACTOR-EMPTY: count=0 -> 0.0 (expect 0.0 default [0x6fbb81d4])
+[PASS] C-XPFACTOR-CNT: count=5 -> xpFactorCount=5
+[PASS] C-XPFACTOR-NULL: node=null -> xpFactorCount=0
+[PASS] D-COLA-0: 0x6f3f7410 lvl=0 -> 3 (expect 3 = 3*1)
+[PASS] D-COLA-2: 0x6f3f7410 lvl=2 -> 9 (expect 9 = 3*3)
+[PASS] D-COLA-OOR: 0x6f3f7410 lvl=3 (== count) -> 0x0 (expect 0 default)
+[PASS] D-COLB-0: 0x6f3f7470 lvl=0 -> 6 (expect 6 = 6*1)
+[PASS] D-COLB-2: 0x6f3f7470 lvl=2 -> 18 (expect 18 = 6*3)
+[PASS] D-COLB-OOR: 0x6f3f7470 lvl=3 (== count) -> 0x0 (expect 0 default)
+[PASS] D-COLC-0: 0x6f3f74d0 lvl=0 -> 9 (expect 9 = 9*1)
+[PASS] D-COLC-2: 0x6f3f74d0 lvl=2 -> 27 (expect 27 = 9*3)
+[PASS] D-COLC-OOR: 0x6f3f74d0 lvl=3 (== count) -> 0x0 (expect 0 default)
+[PASS] E-GATE-SLOT3: owner slot=3 (<12) -> key=None searches=0 orders=[] (bail)
+[PASS] E-GATE-RANGE0: selector=0 range=0.0 -> key=0x6fa35344 searches=0 (range<=0 bail)
+[PASS] E-GATE-UNITKEY: selector=1 -> UnitSaleAggroRange key=0x6fa35358
+[PASS] E-GATE-ABILKEY: selector=2 -> AbilSaleAggroRange key=0x6fa3536c
+[PASS] E-GATE-SEL3: selector=3 -> key=None orders=[] (unknown selector bail)
+[PASS] E-GATE-NOSEARCH: searcher==0 & FindClosestInRange=null -> searches=1 orders=[]
+[PASS] E-GATE-ORDER: range>0 target found filter=1 -> searches=2 orders=[851983] (expect [0xd000f])
+[PASS] E-GATE-FILTER0: filter=0 -> orders=[] (no order issued)
+[PASS] F-PICK-NOBUYER: buyer=null -> 0x6f3dcee0([268442080]) then commit=[(268442080, 1)]
+[PASS] F-PICK-NOMASK: service mask=0 -> no fallback (errq=[] commits=[])
+[PASS] F-PICK-NONSHOP: mask=1 buyer rawbyte='7' (out of 'A'..'Z') -> fallback chain [(268442080, 1)]
+[PASS] F-PICK-VALID: mask=1 rawbyte='A' flag30=0 -> no fallback (errq=[])
+[PASS] F-PICK-ERRCODE: 0x6f3dcee0 returns 0x52 -> abort without commit (errq=[268442080] commits=[])
