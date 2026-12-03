@@ -1,6 +1,6 @@
 # war3rs 当前架构
 
-本文描述仓库在 **2026-11-25** 的实际代码结构（前版 2026-11-14，当时尚无菜单流程统一实现、JASS 编译执行与世界运行链）。它是实现现状说明，不是完整还原计划；证据事实以 [`EVIDENCE.md`](EVIDENCE.md) 为准，阶段目标以 [`PROJECT.md`](PROJECT.md) 为准，逐轨道进度以 [`TRACKS.md`](TRACKS.md) 为准。
+本文描述仓库在 **2026-11-25** 的实际代码结构（前版 2026-11-14，当时尚无菜单流程统一实现、JASS 编译执行与世界运行链；2026-12-03 文档账目窗只把 §1、§5、§7 的状态句对齐到 `12a61a17` 实测读数并逐句注明来源，其余叙述仍是 2026-11-25 快照）。它是实现现状说明，不是完整还原计划；证据事实以 [`EVIDENCE.md`](EVIDENCE.md) 为准，阶段目标以 [`PROJECT.md`](PROJECT.md) 为准，逐轨道进度以 [`TRACKS.md`](TRACKS.md) 为准。
 
 ## 1. 工作区与构建边界
 
@@ -12,7 +12,7 @@ war3rs/
 └─ crates/war3-recorder    Windows 原版侧动态验证工具，不属于成品运行时
 ```
 
-`war3` 默认启用 `render` feature，因此默认构建包含 `wgpu 30.0.1`、`winit 0.30.13` 和 `pollster 4.0.0`。可选能力门：`win32`（真窗口后端）、`fontraster`（FreeType 字形栅格化）、`harness`（动态验证场景与 diff，零依赖门）、`harness-render`（帧哈希对拍）。它们不会自动改变核心数据模型；默认门禁 `./war3rs.ps1 test` 不覆盖门后代码。
+`war3` 默认启用 `render` feature，因此默认构建包含 `wgpu 30.0.2`、`winit 0.30.13` 和 `pollster 0.4.0`（`12a61a17` 的 `Cargo.toml` 钉值）。可选能力门：`win32`（真窗口后端）、`fontraster`（FreeType 字形栅格化）、`harness`（动态验证场景与 diff，零依赖门）、`harness-render`（帧哈希对拍）。它们不会自动改变核心数据模型；默认门禁 `./war3rs.ps1 test` 不覆盖 `win32`、`fontraster`、`harness-render` 的门后代码。`harness` 是例外：`war3-recorder` 以 `features = ["harness"]` 依赖 `war3`，`--workspace` 解析时 feature 统一，门禁实际在 `render + harness` 下编译 `war3` 并运行门后用例（`12a61a17` 实测见 §5）。
 
 ## 2. 总体分层
 
@@ -101,14 +101,14 @@ flowchart TD
 
 `harness` 提供场景 schema、计划、事件/指标 diff、渲染 runner 接口和 K2 标定断言；`harness-render` 增加帧哈希消费面。`war3-recorder` 在 Windows 原版侧通过 SendInput/PostMessage、DXGI Desktop Duplication 和 WASAPI loopback 生成哈希事实流。它不注入 DLL、不参与成品运行，也不把原始媒体提交到仓库。
 
-测试按证据 ID 拆分为大量 `crates/war3/tests/*` 集成测试。审计类测试（如 `melee_closure_audit_e0269`、`native_coverage_audit_e0211`）只打印支持面台账、不锁支持数。常用门禁是：
+测试按证据 ID 拆分为大量 `crates/war3/tests/*` 集成测试。审计类测试打印支持面台账：`melee_closure_audit_e0269` 只断言 116 名不落「不在注册表」、不锁支持数（`12a61a17` 实测 Armed 116／未转录 0）；`native_coverage_audit_e0211` 不锁全表总数，但对已清零的族加了有臂数锁——该文件现有 14 例＝2 例台账＋12 例族级锁（族级锁清单以该文件的测试用例为准；文件头「例外」段只列了最早两族 E-0311、E-0319）。常用门禁是：
 
 ```text
 ./war3rs.ps1 test
 ./war3rs.ps1 build
 ```
 
-涉及渲染的测试需要 `render` feature；涉及真实字体栅格化的测试还需要 `fontraster`。GPU 适配器不可用、真机运行期和原版动态采集属于环境或他机验证边界，不能由 headless 测试结果替代。
+涉及渲染的测试需要 `render` feature；涉及真实字体栅格化的测试还需要 `fontraster`。`harness` 门后用例经 `war3-recorder` 的依赖统一随 `--workspace` 门运行——`12a61a17` 实测 lib 886 条含 `harness::` 46 条（`cargo test -p war3 --lib` 为 840 条），`harness_consumer_e0107`／`harness_e0107`／`harness_k2_calibration` 三个门内套件同样在跑。GPU 适配器不可用、真机运行期和原版动态采集属于环境或他机验证边界，不能由 headless 测试结果替代。
 
 ## 6. 关键数据流
 
@@ -140,9 +140,10 @@ Glue Play 请求
 
 当前架构已具备解析、UI 数据模型、菜单纵向链、JASS 编译与执行、世界运行链和 wgpu 呈现切片，但仍不是完整 War3 客户端：
 
-- 自主运动未闭合：运动执行核依赖的运行期常量须显式供给，到期派发目标体未取证。
-- 脚本接口面：common.j 声明的 1160 名 native 中 234 名有臂；有臂不代表行为闭合（台账见 `native_coverage_audit_e0211`）。
-- 生产完成站、寻路未闭合，AI 未开工。
+- 自主运动未闭合：运动执行核的运行期常量（七 cell 静态初值）与到期派发目标体已按 E-0250 增补四取证并落码（对局台账 R34／R35），单位行走每帧步进链与 A\* 路径内核亦已落码（R40／R43／R55）；残面＝他机最小 2 项运行期核验与静态可选项（见 `TRACKS.md` TR-BATTLE）。
+- 脚本接口面：common.j 声明的 1160 名 native 中 1120 名有臂（ArmedOk 1068／ArmedReject 52），TableUnsupported 40 名（物品 33／地形水面 2／其他 5）；全表 1291 名为 ArmedOk 1199／ArmedReject 52／TableUnsupported 40——均为 `12a61a17` 桥级台账实测。有臂不代表行为闭合（台账见 `native_coverage_audit_e0211`）。
+- 生产真完成站已取证（E-0256 增补八，对局台账 R75）并落码（PO1 消费提交 `7eaab4ab`，U-PO1..U-PO3 沿留）；寻路内核已落码（A\* 四体与路径收口 C24..C32，R43／R55），残面＝他机 2 项运行期核验与静态可选项。
+- AI 脚本域 130 名（入口 6＋AI 专属 124）已按 E-0330 AI1–AI8 落码（对局台账 R79，`5acbe048`；两臂勘正 `a927d961`），但 AI 线程驱动路径产品侧未接线：`StartMeleeAI` 建独立 VM 登记主线程后，线程执行与定时回调（E-0330 Q2.3 的 `CAiThread::Run`／`OnTimer`）零调用方，`ai_natives/entry.rs` 的「由 tick_exec 驱动」注释与事实不符（`review-fix-20261203.md`「未决」节）。
 - 生产路径音频后端为 Null，没有真实声音输出。
 - 原版运行期一致性目前没有任何功能面通过验收（现行口径见 PROJECT.md／TRACKS.md）。
 - 联网客户端表面、网络服务端和最终成品入口属于后续工作。
