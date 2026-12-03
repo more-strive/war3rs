@@ -5,23 +5,55 @@
 //! - 同机双开：若 `6112` 已被另一实例占用，Discovery 自动回退临时 UDP 口发 `0x2F` 给 `127.0.0.1:6112`
 //!   并接收单播 `0x30 GAMEINFO`，Host 按 `NetProviderLTCP::vt[15]` 顺延尝试 `port..=port+8`。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener, TcpStream, UdpSocket};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use crate::glue::teamsetup::SlotRecord9B;
 use crate::glue::w3gs::{
-    build_stat_string_encoded, decode_slot_data, encode_slot_data, encode_sockaddr_v4,
-    parse_stat_string_encoded, try_split_frame, TcpW3gsPacket, UdpW3gsPacket,
+    batch_wait_ms, build_stat_string_encoded, crc32_ieee, decode_slot_data, encode_action_body,
+    encode_slot_data, encode_sockaddr_v4, keepalive_interval_ms, lag_accumulate, map_chunk_len,
+    parse_stat_string_encoded, split_turn_records, try_split_frame, turn_gap_ms, AckEntry,
+    TcpW3gsPacket, TurnActionRecord, UdpW3gsPacket, ACK_MAX_GROUPS, ACTION_MAX_DATA,
     CHAT_FLAG_COLOR_CHANGE, CHAT_FLAG_HANDICAP_CHANGE, CHAT_FLAG_LOBBY, CHAT_FLAG_RACE_CHANGE,
-    CHAT_FLAG_TEAM_CHANGE, PRODUCT_W3XP, REJECT_JOIN_FULL, VERSION_127, W3GS_ADVERTISE_REFRESH_MS,
+    CHAT_FLAG_TEAM_CHANGE, LAG_HARD_TIMEOUT_MS, MAP_CHUNK_MAX, MAP_FIRST_WAVE_CHUNKS, PRODUCT_W3XP,
+    REJECT_JOIN_FULL, TURN_JOURNAL_SLOTS, VERSION_127, W3GS_ADVERTISE_REFRESH_MS,
     W3GS_DEFAULT_PORT,
 };
 
 const SEARCH_INTERVAL: Duration = Duration::from_millis(1500);
 const GAME_EXPIRE: Duration = Duration::from_secs(12);
 const HOST_PORT_PROBE_SPAN: u16 = 8;
+/// 回合下发节拍（E-0231 事实E：`FUN_6f30ff00` 时钟泵 25ms/turn）。
+const TURN_TICK_INTERVAL_MS: u64 = 25;
+
+/// 对局内事件（E-0325 增补二 C9–C12 消费面；独立于 [`LanNetEvent`]，
+/// 供总装窗接 `netcmd` 命令泵与对局世界，不改 `menuflow/runtime.rs`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LanIngameEvent {
+    /// 缺图分片下载完成并落盘 `Maps\Download\`（C9）。
+    MapDownloadComplete { path: String },
+    /// 全员装载就绪（Host `Router` 进 state 6 / Client 进 state 7，C12）。
+    InGameReady { my_pid: u8 },
+    /// Client 收到回合帧解出的命令泵记录（C12 边界：`{sender,tick,cmd_stream}`）。
+    TurnReceived {
+        turn: u16,
+        records: Vec<TurnActionRecord>,
+    },
+    /// Host 回合 ACK 到齐归并（C10；合并帧发送体未决①，仅到齐事件）。
+    TurnMerged {
+        turn: u64,
+        records: Vec<TurnActionRecord>,
+    },
+    /// 被踢收 `0x1B`（C11）。
+    Kicked { reason: Option<u32> },
+    /// Client 收 `0x1C` reason 槽（C11）。
+    LeaveReason(u32),
+    /// lag 硬超时 60000ms（C11）。
+    LagTimeout,
+}
 
 /// 局域网发现的房间条目（含完整网络锚点，供屏 8 展示与 TCP Join）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,6 +105,124 @@ struct PeerConn {
     rx_buf: Vec<u8>,
     player_id: Option<u8>,
     player_name: String,
+    last_rx: Instant,
+}
+
+/// Host（Router 角色）对局内态（E-0325 增补二 C9–C12）。
+struct HostIngame {
+    /// `[router+0xe4]`：0 大厅 / 3 倒计时完成 / 6 对局回合。
+    router_state: u8,
+    /// 已装载玩家 pid（记录旗 bit0）。
+    loaded: BTreeSet<u8>,
+    /// 待下发回合数据（泵批次 `[slot u8][len u16][body]` 串接）。
+    pending: Vec<u8>,
+    pending_records: Vec<TurnActionRecord>,
+    turn_no: u64,
+    last_turn_at: Option<Instant>,
+    /// `[router+0x1ac]` 上次空回合时刻（ms，仅 `0x0C` 支写）。
+    last_gap_ms: u64,
+    /// `[0x6fbf1558]` 延迟全局（本窗缺省取 E2 向量 3ms）。
+    latency_ms: u32,
+    inflight: Option<SentTurn>,
+    inflight_since_ms: Option<u64>,
+    lag_timeout_fired: bool,
+    /// 每客机 ACK 进度（`[client+0x60]/[client+0x88]` 产品面）。
+    ack: BTreeMap<u8, PeerAck>,
+    /// 地图传输槽记录（`[rec+0x240]` 状态 / `[rec+0x23c]` offset）。
+    transfers: BTreeMap<u8, PeerTransfer>,
+    /// 房主直供分片（自己是供者时）。
+    upload: Option<HostUpload>,
+    /// 本地地图文件（供片源；`None`=无图可传）。
+    map_bytes: Option<Vec<u8>>,
+    /// Router ping 计数（`[router+0x84]++` 产品面）。
+    ping_counter: u8,
+}
+
+struct SentTurn {
+    turn: u64,
+    records: Vec<TurnActionRecord>,
+}
+
+struct PeerAck {
+    acked_upto: u64,
+    last_progress_ms: u64,
+    lag_ms: u32,
+}
+
+struct PeerTransfer {
+    state: u8,
+    offset: u32,
+    total: u32,
+}
+
+struct HostUpload {
+    target: u8,
+    file_idx: u32,
+    total: u32,
+    sent: u32,
+    acked_end: u32,
+}
+
+/// Client（`CNetClient` 角色）对局内态。
+struct ClientIngame {
+    /// `[game+0x130]`：0 初始 / 5 倒计时开始 / 6 倒计时结束 / 7 全员就绪。
+    state: u8,
+    local_map: bool,
+    local_map_bytes: Option<Vec<u8>>,
+    download_dir: Option<PathBuf>,
+    map_record: Option<MapDownload>,
+    upload: Option<ClientUpload>,
+    loaded_slots: BTreeSet<u8>,
+    sent_loaded: bool,
+    turn: ClientTurn,
+    pending_actions: Vec<Vec<u8>>,
+    last_action_send: Option<Instant>,
+    last_ping: Option<Instant>,
+}
+
+struct MapDownload {
+    file_idx: u32,
+    map_path: String,
+    total: u32,
+    crc32: u32,
+    state: u8,
+    donor: u8,
+    received: Vec<u8>,
+}
+
+struct ClientUpload {
+    file_idx: u32,
+    target: u8,
+    total: u32,
+    sent: u32,
+    acked_end: u32,
+}
+
+struct ClientTurn {
+    counter: u64,
+    empty_count: u64,
+    settle: u64,
+    journal: VecDeque<JournalEntry>,
+    ema_latency_ms: u64,
+}
+
+struct JournalEntry {
+    tick: u16,
+    len: u16,
+    head: Vec<u8>,
+    at: Instant,
+}
+
+impl ClientTurn {
+    fn new() -> Self {
+        Self {
+            counter: 0,
+            empty_count: 0,
+            settle: 0,
+            journal: VecDeque::new(),
+            ema_latency_ms: 0,
+        }
+    }
 }
 
 struct HostSession {
@@ -94,6 +244,7 @@ struct HostSession {
     started_at: Instant,
     last_refresh: Instant,
     random_seed: u32,
+    ingame: HostIngame,
 }
 
 struct ClientSession {
@@ -106,6 +257,7 @@ struct ClientSession {
     speed: u8,
     slots: Vec<SlotRecord9B>,
     player_names: BTreeMap<u8, String>,
+    ingame: ClientIngame,
 }
 
 struct DiscoverySession {
@@ -129,6 +281,7 @@ pub struct LanNetworkHost {
     mode: LanMode,
     discovery_port: u16,
     next_host_counter: u32,
+    ingame_events: Vec<LanIngameEvent>,
 }
 
 impl Default for LanNetworkHost {
@@ -143,6 +296,89 @@ impl LanNetworkHost {
             mode: LanMode::Idle,
             discovery_port,
             next_host_counter: 1,
+            ingame_events: Vec::new(),
+        }
+    }
+
+    /// 取走对局内事件（C9–C12 消费面；总装窗每帧调）。
+    pub fn take_ingame_events(&mut self) -> Vec<LanIngameEvent> {
+        std::mem::take(&mut self.ingame_events)
+    }
+
+    /// 房主登记本地地图文件（供片源 + `0x3D` 真 size/crc32；C9）。
+    pub fn host_supply_map(&mut self, bytes: Vec<u8>) {
+        if let LanMode::Hosting(h) = &mut self.mode {
+            h.ingame.map_bytes = Some(bytes);
+        }
+    }
+
+    /// 客机登记本机地图形态（C9 缺图下载门）：`present`=本地已有图；
+    /// `bytes`=作为供者时可发片的数据；`download_dir`=`Maps\Download\` 落盘根。
+    pub fn client_set_local_map(
+        &mut self,
+        present: bool,
+        bytes: Option<Vec<u8>>,
+        download_dir: Option<PathBuf>,
+    ) {
+        if let LanMode::Client(c) = &mut self.mode {
+            c.ingame.local_map = present;
+            c.ingame.local_map_bytes = bytes;
+            c.ingame.download_dir = download_dir;
+        }
+    }
+
+    /// 客机排队一条对局动作（入 `0x26` 上行批；C10/C12）。
+    pub fn client_send_action(&mut self, payload: &[u8]) -> bool {
+        if let LanMode::Client(c) = &mut self.mode {
+            if !c.joined {
+                return false;
+            }
+            c.ingame.pending_actions.push(payload.to_vec());
+            return true;
+        }
+        false
+    }
+
+    /// 房主踢人（C11）：给该客机发 `0x1B` + 向其余人 relay `0x06`，移出会话。
+    pub fn host_kick_player(&mut self, pid: u8) {
+        if let LanMode::Hosting(h) = &mut self.mode {
+            let Some(idx) = h.peers.iter().position(|p| p.player_id == Some(pid)) else {
+                return;
+            };
+            let kick = TcpW3gsPacket::Kick.encode();
+            let _ = h.peers[idx].stream.write_all(&kick);
+            if let Some(name) = h.player_names.get(&pid).cloned() {
+                let pi = TcpW3gsPacket::PlayerInfo {
+                    counter: h.host_counter,
+                    player_id: pid,
+                    player_name: name,
+                }
+                .encode();
+                for (j, p) in h.peers.iter_mut().enumerate() {
+                    if j != idx && p.player_id.is_some() {
+                        let _ = p.stream.write_all(&pi);
+                    }
+                }
+            }
+            h.peers.remove(idx);
+            h.release_player(pid);
+            h.broadcast_slotinfo();
+        }
+    }
+
+    /// 诊断面：Host `Router` 状态（0 大厅 / 3 倒计时完成 / 6 对局）。
+    pub fn host_router_state(&self) -> Option<u8> {
+        match &self.mode {
+            LanMode::Hosting(h) => Some(h.ingame.router_state),
+            _ => None,
+        }
+    }
+
+    /// 诊断面：Client 对局状态机（0..7）。
+    pub fn client_ingame_state(&self) -> Option<u8> {
+        match &self.mode {
+            LanMode::Client(c) => Some(c.ingame.state),
+            _ => None,
         }
     }
 
@@ -265,6 +501,24 @@ impl LanNetworkHost {
             started_at: now,
             last_refresh: now,
             random_seed: 0x1234_5678,
+            ingame: HostIngame {
+                router_state: 0,
+                loaded: BTreeSet::new(),
+                pending: Vec::new(),
+                pending_records: Vec::new(),
+                turn_no: 0,
+                last_turn_at: None,
+                last_gap_ms: 0,
+                latency_ms: 3,
+                inflight: None,
+                inflight_since_ms: None,
+                lag_timeout_fired: false,
+                ack: BTreeMap::new(),
+                transfers: BTreeMap::new(),
+                upload: None,
+                map_bytes: None,
+                ping_counter: 0,
+            },
         };
         host.broadcast_create_and_info();
         self.mode = LanMode::Hosting(host);
@@ -304,6 +558,20 @@ impl LanNetworkHost {
             speed: game.speed,
             slots: Vec::new(),
             player_names: BTreeMap::new(),
+            ingame: ClientIngame {
+                state: 0,
+                local_map: false,
+                local_map_bytes: None,
+                download_dir: None,
+                map_record: None,
+                upload: None,
+                loaded_slots: BTreeSet::new(),
+                sent_loaded: false,
+                turn: ClientTurn::new(),
+                pending_actions: Vec::new(),
+                last_action_send: None,
+                last_ping: None,
+            },
         });
         Ok(())
     }
@@ -352,7 +620,8 @@ impl LanNetworkHost {
         }
     }
 
-    /// 房主点「开始游戏」：向全部客机发 `COUNTDOWN_START (0x0A)` + `COUNTDOWN_END (0x0B)` 并撤下广告 `0x33`。
+    /// 房主点「开始游戏」：向全部客机发 `COUNTDOWN_START (0x0A)` + `COUNTDOWN_END (0x0B)` 并撤下广告 `0x33`；
+    /// 同时进 `Router` 倒计时完成态（`[router+0xe4]=3`）并广播本机装载 `0x08 [1]`（C12）。
     pub fn host_start_game(&mut self) {
         if let LanMode::Hosting(h) = &mut self.mode {
             let start = TcpW3gsPacket::CountdownStart.encode();
@@ -360,6 +629,15 @@ impl LanNetworkHost {
             h.send_to_all_peers(&start);
             h.send_to_all_peers(&end);
             h.broadcast_decreate();
+            h.ingame.router_state = 3;
+            h.ingame.loaded.insert(1);
+            h.ingame.last_turn_at = None;
+            h.ingame.inflight = None;
+            h.ingame.inflight_since_ms = None;
+            h.ingame.lag_timeout_fired = false;
+            let self_loaded = TcpW3gsPacket::PlayerLoaded { slot: 1 }.encode();
+            h.send_to_all_peers(&self_loaded);
+            h.try_schedule_map();
         }
     }
 
@@ -384,9 +662,10 @@ impl LanNetworkHost {
         }
     }
 
-    /// 非阻塞每帧轮询，返回本帧网络事件。
+    /// 非阻塞每帧轮询，返回本帧网络事件；对局内事件经 [`Self::take_ingame_events`] 取。
     pub fn poll(&mut self) -> Vec<LanNetEvent> {
         let mut events = Vec::new();
+        let mut ingame = Vec::new();
         let mut disconnect_client = false;
         match &mut self.mode {
             LanMode::Idle => {}
@@ -481,10 +760,10 @@ impl LanNetworkHost {
                 }
             }
             LanMode::Hosting(h) => {
-                h.poll(&mut events);
+                h.poll(&mut events, &mut ingame);
             }
             LanMode::Client(c) => {
-                if !c.poll(&mut events) {
+                if !c.poll(&mut events, &mut ingame) {
                     disconnect_client = true;
                 }
             }
@@ -492,6 +771,7 @@ impl LanNetworkHost {
         if disconnect_client {
             self.mode = LanMode::Idle;
         }
+        self.ingame_events.extend(ingame);
         events
     }
 }
@@ -592,7 +872,342 @@ impl HostSession {
         self.send_to_all_peers(&pkt);
     }
 
-    fn poll(&mut self, events: &mut Vec<LanNetEvent>) {
+    /// 在场玩家 pid（占用槽且非电脑）。
+    fn players(&self) -> Vec<u8> {
+        self.slots
+            .iter()
+            .filter(|s| s.slot_status == 2 && s.is_computer == 0 && s.player_id != 0)
+            .map(|s| s.player_id)
+            .collect()
+    }
+
+    fn send_to_pid(&mut self, pid: u8, data: &[u8]) {
+        for p in &mut self.peers {
+            if p.player_id == Some(pid) {
+                let _ = p.stream.write_all(data);
+            }
+        }
+    }
+
+    fn forward_to_pid(&mut self, pid: u8, data: &[u8]) {
+        if pid != 1 {
+            self.send_to_pid(pid, data);
+        }
+    }
+
+    /// 释放玩家槽位与对局内簿记（踢人/掉线共用）。
+    fn release_player(&mut self, pid: u8) {
+        self.player_names.remove(&pid);
+        if let Some(s) = self.slots.iter_mut().find(|s| s.player_id == pid) {
+            s.player_id = 0;
+            s.download_percent = 255;
+            s.slot_status = 0;
+            s.is_computer = 0;
+        }
+        self.ingame.ack.remove(&pid);
+        self.ingame.transfers.remove(&pid);
+        self.ingame.loaded.remove(&pid);
+    }
+
+    /// `0x42` 到达：更新传输槽记录并尝试调度（C9）。
+    fn on_map_state(&mut self, pid: u8, state: u8, offset: u32) {
+        let total = self
+            .ingame
+            .map_bytes
+            .as_ref()
+            .map(|b| b.len() as u32)
+            .unwrap_or(0);
+        let entry = self.ingame.transfers.entry(pid).or_insert(PeerTransfer {
+            state: 0,
+            offset: 0,
+            total,
+        });
+        entry.total = total;
+        entry.state = state;
+        entry.offset = offset;
+        if self.ingame.router_state >= 3 {
+            self.try_schedule_map();
+        }
+    }
+
+    /// 下载调度器（事实⑧ `0x6f86efb0` 产品面）：需求方 `state==1 ∧ offset<total`，
+    /// 供者优先房主本地文件，否则 `state==1 ∧ offset==total` 的客机。
+    fn try_schedule_map(&mut self) {
+        if self.ingame.upload.is_some() {
+            return;
+        }
+        let host_total = self.ingame.map_bytes.as_ref().map(|b| b.len() as u32);
+        let requester = self
+            .ingame
+            .transfers
+            .iter()
+            .find(|(_, t)| t.state == 1 && t.total > 0 && t.offset < t.total)
+            .map(|(&pid, _)| pid);
+        let Some(requester) = requester else { return };
+        if let Some(total) = host_total.filter(|t| *t > 0) {
+            // 房主直供：0x3F 给请求者 + 首波分片
+            let pkt = TcpW3gsPacket::DownloadStart {
+                file_idx: 1,
+                slot: 1,
+            }
+            .encode();
+            self.send_to_pid(requester, &pkt);
+            if let Some(t) = self.ingame.transfers.get_mut(&requester) {
+                t.state = 4;
+            }
+            self.ingame.upload = Some(HostUpload {
+                target: requester,
+                file_idx: 1,
+                total,
+                sent: 0,
+                acked_end: 0,
+            });
+            self.host_pump_upload();
+            return;
+        }
+        // 客机间：挑一个持图客机作供者
+        let donor = self
+            .ingame
+            .transfers
+            .iter()
+            .find(|(&pid, t)| {
+                pid != requester && t.state == 1 && t.total > 0 && t.offset >= t.total
+            })
+            .map(|(&pid, _)| pid);
+        let Some(donor) = donor else { return };
+        let up = TcpW3gsPacket::UploadStart {
+            file_idx: 1,
+            slot: requester,
+            offset: 0,
+        }
+        .encode();
+        self.send_to_pid(donor, &up);
+        let down = TcpW3gsPacket::DownloadStart {
+            file_idx: 1,
+            slot: donor,
+        }
+        .encode();
+        self.send_to_pid(requester, &down);
+        if let Some(t) = self.ingame.transfers.get_mut(&donor) {
+            t.state = 2;
+        }
+        if let Some(t) = self.ingame.transfers.get_mut(&requester) {
+            t.state = 4;
+        }
+    }
+
+    /// 房主直供分片泵：在途窗口 = 首波 8 片（事实⑧）。
+    fn host_pump_upload(&mut self) {
+        let Some(mut up) = self.ingame.upload.take() else {
+            return;
+        };
+        if let Some(bytes) = self.ingame.map_bytes.as_ref() {
+            let window = u32::from(MAP_FIRST_WAVE_CHUNKS) * MAP_CHUNK_MAX as u32;
+            let mut out = Vec::new();
+            while up.sent < up.total && up.sent < up.acked_end.saturating_add(window) {
+                let len = map_chunk_len(up.total - up.sent) as usize;
+                let start = up.sent as usize;
+                let chunk = &bytes[start..start + len];
+                out.push(
+                    TcpW3gsPacket::MapPart {
+                        src: 1,
+                        dst: up.target,
+                        file_idx: up.file_idx,
+                        crc32: crc32_ieee(chunk),
+                        data: chunk.to_vec(),
+                    }
+                    .encode(),
+                );
+                up.sent += len as u32;
+            }
+            for pkt in out {
+                self.send_to_pid(up.target, &pkt);
+            }
+        }
+        self.ingame.upload = Some(up);
+    }
+
+    /// `0x44` 回执（dst==1）：推进在途窗口；全档发完且收齐 → 槽记录 offset=total。
+    fn on_host_upload_ack(&mut self, src: u8, offset: u32) {
+        if let Some(up) = self.ingame.upload.as_mut() {
+            if up.target == src {
+                up.acked_end = up.acked_end.max(offset);
+            }
+        }
+        self.host_pump_upload();
+        let done = self
+            .ingame
+            .upload
+            .as_ref()
+            .map(|u| u.sent >= u.total && u.acked_end >= u.total)
+            .unwrap_or(false);
+        if done {
+            if let Some(up) = self.ingame.upload.take() {
+                if let Some(t) = self.ingame.transfers.get_mut(&up.target) {
+                    t.offset = t.total;
+                    t.state = 5;
+                }
+            }
+        }
+    }
+
+    /// `0x23` 到达（门 `router_state==3` + 玩家记录 bit0 未置，事实⑦）。
+    fn on_client_loaded(&mut self, pid: u8, ingame: &mut Vec<LanIngameEvent>) {
+        if self.ingame.router_state != 3 {
+            return;
+        }
+        if !self.ingame.loaded.insert(pid) {
+            return;
+        }
+        let pkt = TcpW3gsPacket::PlayerLoaded { slot: pid }.encode();
+        self.send_to_all_peers(&pkt);
+        self.check_all_loaded(ingame);
+    }
+
+    /// 全员装载检查（事实⑦ `0x6f86dc10`）：全齐 → `Router_EnterPlaying` state=6。
+    fn check_all_loaded(&mut self, ingame: &mut Vec<LanIngameEvent>) {
+        let players = self.players();
+        if players.is_empty() {
+            return;
+        }
+        if players.iter().all(|p| self.ingame.loaded.contains(p)) {
+            self.ingame.router_state = 6;
+            self.ingame.last_turn_at = None;
+            self.ingame.last_gap_ms = 0;
+            self.ingame.inflight = None;
+            self.ingame.inflight_since_ms = None;
+            self.ingame.lag_timeout_fired = false;
+            ingame.push(LanIngameEvent::InGameReady { my_pid: 1 });
+        }
+    }
+
+    /// `0x27` ACK（事实⑨）：lag 累计 cap + 到齐归并。
+    fn on_client_ack(&mut self, pid: u8, entries: &[AckEntry], ingame: &mut Vec<LanIngameEvent>) {
+        let now_ms = self.started_at.elapsed().as_millis() as u64;
+        let a = self.ingame.ack.entry(pid).or_insert(PeerAck {
+            acked_upto: 0,
+            last_progress_ms: now_ms,
+            lag_ms: 0,
+        });
+        let delta = now_ms.saturating_sub(a.last_progress_ms) as u32;
+        a.lag_ms = lag_accumulate(a.lag_ms, delta);
+        a.last_progress_ms = now_ms;
+        for e in entries.iter().take(ACK_MAX_GROUPS) {
+            a.acked_upto = a.acked_upto.max(u64::from(e.tick));
+        }
+        self.try_merge_turn(ingame);
+    }
+
+    fn try_merge_turn(&mut self, ingame: &mut Vec<LanIngameEvent>) {
+        let Some(inf_turn) = self.ingame.inflight.as_ref().map(|i| i.turn) else {
+            return;
+        };
+        let players = self.players();
+        if players.is_empty() {
+            return;
+        }
+        // 房主自身（pid 1）无 ACK 面：只等客机到齐
+        let ready = players.iter().filter(|p| **p != 1).all(|p| {
+            self.ingame
+                .ack
+                .get(p)
+                .map(|a| a.acked_upto >= inf_turn)
+                .unwrap_or(false)
+        });
+        if !ready {
+            return;
+        }
+        if let Some(inf) = self.ingame.inflight.take() {
+            self.ingame.inflight_since_ms = None;
+            if !inf.records.is_empty() {
+                ingame.push(LanIngameEvent::TurnMerged {
+                    turn: inf.turn,
+                    records: inf.records,
+                });
+            }
+        }
+    }
+
+    /// 回合下发节拍（事实⑨ `0x6f874a10` 产品面）：单在途 + 全 ACK 归并；
+    /// pending → `0x48`（gap=0）；空 → `0x0C`（gap 算式）；lag 硬超时事件。
+    fn host_turn_tick(&mut self, now: Instant, ingame: &mut Vec<LanIngameEvent>) {
+        if self.ingame.router_state != 6 {
+            return;
+        }
+        if self.peers.iter().all(|p| p.player_id.is_none()) {
+            return;
+        }
+        let now_ms = now.duration_since(self.started_at).as_millis() as u64;
+        if let Some(since) = self.ingame.inflight_since_ms {
+            if now_ms.saturating_sub(since) >= LAG_HARD_TIMEOUT_MS && !self.ingame.lag_timeout_fired
+            {
+                self.ingame.lag_timeout_fired = true;
+                ingame.push(LanIngameEvent::LagTimeout);
+            }
+        }
+        self.try_merge_turn(ingame);
+        if self.ingame.inflight.is_some() {
+            return;
+        }
+        let due = match self.ingame.last_turn_at {
+            None => true,
+            Some(t) => now.duration_since(t).as_millis() as u64 >= TURN_TICK_INTERVAL_MS,
+        };
+        if !due {
+            return;
+        }
+        let is_pending = !self.ingame.pending.is_empty();
+        let (data, records) = if is_pending {
+            (
+                std::mem::take(&mut self.ingame.pending),
+                std::mem::take(&mut self.ingame.pending_records),
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        let gap = if is_pending {
+            0
+        } else {
+            turn_gap_ms(now_ms, self.ingame.last_gap_ms, self.ingame.latency_ms)
+        };
+        let pkt = if is_pending {
+            TcpW3gsPacket::TurnPending { gap, data }
+        } else {
+            TcpW3gsPacket::TurnEmpty { gap }
+        }
+        .encode();
+        self.ingame.turn_no += 1;
+        if !is_pending {
+            self.ingame.last_gap_ms = now_ms;
+        }
+        self.ingame.inflight = Some(SentTurn {
+            turn: self.ingame.turn_no,
+            records,
+        });
+        self.ingame.inflight_since_ms = Some(now_ms);
+        self.ingame.last_turn_at = Some(now);
+        self.send_to_all_peers(&pkt);
+    }
+
+    /// 保活看门（事实⑩ `0x6f875f30` 间隔表）：超时客机剔除。
+    fn host_watchdog(&mut self, now: Instant) {
+        let interval = u64::from(keepalive_interval_ms(self.ingame.router_state));
+        let mut dead = Vec::new();
+        for (i, p) in self.peers.iter().enumerate() {
+            if p.player_id.is_some() && now.duration_since(p.last_rx).as_millis() as u64 > interval
+            {
+                dead.push(i);
+            }
+        }
+        for i in dead.into_iter().rev() {
+            let p = self.peers.remove(i);
+            if let Some(pid) = p.player_id {
+                self.release_player(pid);
+            }
+        }
+    }
+
+    fn poll(&mut self, events: &mut Vec<LanNetEvent>, ingame: &mut Vec<LanIngameEvent>) {
         // 1. 回应 UDP 找房 `0x2F SEARCHGAME` + 每 5s 刷新广播 `0x32`
         if let Some(udp) = &self.udp {
             let mut buf = [0u8; 4096];
@@ -626,6 +1241,7 @@ impl HostSession {
                 rx_buf: Vec::new(),
                 player_id: None,
                 player_name: String::new(),
+                last_rx: Instant::now(),
             });
         }
         // 3. 读取并处理所有客机数据包
@@ -639,7 +1255,10 @@ impl HostSession {
                         dead.push(idx);
                         break;
                     }
-                    Ok(n) => p.rx_buf.extend_from_slice(&tmp[..n]),
+                    Ok(n) => {
+                        p.rx_buf.extend_from_slice(&tmp[..n]);
+                        p.last_rx = Instant::now();
+                    }
                     Err(e) if e.kind() == ErrorKind::WouldBlock => break,
                     Err(_) => {
                         dead.push(idx);
@@ -711,10 +1330,14 @@ impl HostSession {
                             let _ = self.peers[idx].stream.write_all(&pi);
                         }
                     }
+                    let (map_size, map_crc) = match &self.ingame.map_bytes {
+                        Some(b) => (b.len() as u32, crc32_ieee(b)),
+                        None => (0, 0),
+                    };
                     let mc = TcpW3gsPacket::MapCheck {
                         map_path: self.map_path.clone(),
-                        file_size: 0,
-                        crc32: 0,
+                        file_size: map_size,
+                        crc32: map_crc,
                         xoro: 0,
                         sha1: [0u8; 20],
                     }
@@ -807,8 +1430,131 @@ impl HostSession {
                         _ => {}
                     }
                 }
-                TcpW3gsPacket::LeaveGame(_) => {
+                TcpW3gsPacket::LeaveGame(reason) => {
+                    // C11：`0x21` → 记录 reason，发 `0x1B` 给该客机 + `0x06` relay 给其余人
+                    if let Some(pid) = self.peers[idx].player_id {
+                        let kick = TcpW3gsPacket::Kick.encode();
+                        let _ = self.peers[idx].stream.write_all(&kick);
+                        if let Some(name) = self.player_names.get(&pid).cloned() {
+                            let pi = TcpW3gsPacket::PlayerInfo {
+                                counter: self.host_counter,
+                                player_id: pid,
+                                player_name: name,
+                            }
+                            .encode();
+                            for (j, p) in self.peers.iter_mut().enumerate() {
+                                if j != idx && p.player_id.is_some() {
+                                    let _ = p.stream.write_all(&pi);
+                                }
+                            }
+                        }
+                        self.ingame.ack.remove(&pid);
+                        self.ingame.transfers.remove(&pid);
+                        self.ingame.loaded.remove(&pid);
+                    }
+                    let _ = reason;
                     dead.push(idx);
+                }
+                // ── C9 地图分片传输 ──
+                TcpW3gsPacket::MapSize {
+                    size_flag,
+                    map_size,
+                } => {
+                    if let Some(pid) = self.peers[idx].player_id {
+                        self.on_map_state(pid, size_flag, map_size);
+                    }
+                }
+                TcpW3gsPacket::MapPart {
+                    src,
+                    dst,
+                    file_idx,
+                    crc32,
+                    data,
+                } => {
+                    let fwd = TcpW3gsPacket::MapPart {
+                        src,
+                        dst,
+                        file_idx,
+                        crc32,
+                        data,
+                    }
+                    .encode();
+                    self.forward_to_pid(dst, &fwd);
+                }
+                TcpW3gsPacket::MapPartAck {
+                    src,
+                    dst,
+                    file_idx,
+                    offset,
+                } => {
+                    if dst == 1 {
+                        self.on_host_upload_ack(src, offset);
+                    } else {
+                        let fwd = TcpW3gsPacket::MapPartAck {
+                            src,
+                            dst,
+                            file_idx,
+                            offset,
+                        }
+                        .encode();
+                        self.forward_to_pid(dst, &fwd);
+                    }
+                }
+                TcpW3gsPacket::MapPartNotOk { src, dst, file_idx } => {
+                    if dst == 1 {
+                        // 房主供片被否：弃上传、记录回可调度态，等需求方重报
+                        if let Some(up) = self.ingame.upload.take() {
+                            if let Some(t) = self.ingame.transfers.get_mut(&up.target) {
+                                t.offset = 0;
+                                t.state = 1;
+                            }
+                        }
+                    } else {
+                        let fwd = TcpW3gsPacket::MapPartNotOk { src, dst, file_idx }.encode();
+                        self.forward_to_pid(dst, &fwd);
+                    }
+                }
+                // ── C12 就绪链 ──
+                TcpW3gsPacket::GameLoadedSelf => {
+                    if let Some(pid) = self.peers[idx].player_id {
+                        self.on_client_loaded(pid, ingame);
+                    }
+                }
+                // ── C10 锁步 ──
+                TcpW3gsPacket::Action { body } => {
+                    if let Some(pid) = self.peers[idx].player_id {
+                        if body.len() <= ACTION_MAX_DATA {
+                            self.ingame.pending.push(pid);
+                            self.ingame
+                                .pending
+                                .extend_from_slice(&(body.len() as u16).to_le_bytes());
+                            self.ingame.pending.extend_from_slice(&body);
+                            if let Some((_dsts, _src, tick, payload)) =
+                                crate::glue::w3gs::decode_action_body(&body)
+                            {
+                                self.ingame.pending_records.push(TurnActionRecord {
+                                    sender: pid,
+                                    tick,
+                                    cmd_stream: payload.to_vec(),
+                                });
+                            }
+                        }
+                    }
+                }
+                TcpW3gsPacket::Ack { entries } => {
+                    if let Some(pid) = self.peers[idx].player_id {
+                        self.on_client_ack(pid, &entries, ingame);
+                    }
+                }
+                // ── C11 保活 ping 对 ──
+                TcpW3gsPacket::PingToRouter => {
+                    if let Some(pid) = self.peers[idx].player_id {
+                        let _ = pid;
+                        let counter = self.peers[idx].last_rx.elapsed().as_secs() as u8;
+                        let pong = TcpW3gsPacket::RouterPing(counter).encode();
+                        let _ = self.peers[idx].stream.write_all(&pong);
+                        self.ingame.ping_counter = self.ingame.ping_counter.wrapping_add(1);
+                    }
                 }
                 _ => {}
             }
@@ -825,19 +1571,16 @@ impl HostSession {
         }
         if !left_pids.is_empty() {
             for pid in left_pids {
-                self.player_names.remove(&pid);
-                if let Some(s) = self.slots.iter_mut().find(|s| s.player_id == pid) {
-                    s.player_id = 0;
-                    s.download_percent = 255;
-                    s.slot_status = 0;
-                    s.is_computer = 0;
+                self.release_player(pid);
+                // 对局启动后退场由 0x1B/0x0B 通道承担，0x07 只用于大厅面
+                if self.ingame.router_state < 6 {
+                    let pkt = TcpW3gsPacket::PlayerLeft {
+                        player_id: pid,
+                        reason: 7,
+                    }
+                    .encode();
+                    self.send_to_all_peers(&pkt);
                 }
-                let pkt = TcpW3gsPacket::PlayerLeft {
-                    player_id: pid,
-                    reason: 7,
-                }
-                .encode();
-                self.send_to_all_peers(&pkt);
             }
             self.broadcast_slotinfo();
             self.broadcast_refresh();
@@ -846,12 +1589,427 @@ impl HostSession {
                 player_names: self.player_names.clone(),
             });
         }
+        let now = Instant::now();
+        self.host_watchdog(now);
+        self.host_turn_tick(now, ingame);
     }
 }
 
 impl ClientSession {
+    fn players(&self) -> Vec<u8> {
+        self.slots
+            .iter()
+            .filter(|s| s.slot_status == 2 && s.is_computer == 0 && s.player_id != 0)
+            .map(|s| s.player_id)
+            .collect()
+    }
+
+    fn send_pkt(&mut self, data: &[u8]) {
+        let _ = self.stream.write_all(data);
+    }
+
+    fn map_offset(&self) -> u32 {
+        self.ingame
+            .map_record
+            .as_ref()
+            .map(|r| r.received.len() as u32)
+            .unwrap_or(0)
+    }
+
+    /// `0x42` 上报（state 恒 1：持图者 offset==total，需求方 offset<total；勘正③）。
+    fn reply_map_size(&mut self, state: u8, offset: u32) {
+        let pkt = TcpW3gsPacket::MapSize {
+            size_flag: state,
+            map_size: offset,
+        }
+        .encode();
+        self.send_pkt(&pkt);
+    }
+
+    /// `0x3D MAPCHECK` 到达：登记下载记录并回 `0x42`（C9；勘正③ state 恒 1）。
+    fn on_map_check(&mut self, map_path: String, file_size: u32, crc32: u32) {
+        if self.ingame.map_record.is_none() {
+            self.ingame.map_record = Some(MapDownload {
+                file_idx: 1,
+                map_path,
+                total: file_size,
+                crc32,
+                state: 1,
+                donor: 0,
+                received: Vec::new(),
+            });
+        }
+        if self.ingame.local_map {
+            // 本地持图：作为供者，offset 报满档
+            self.reply_map_size(1, file_size);
+        } else {
+            let offset = self.map_offset();
+            self.reply_map_size(1, offset);
+        }
+    }
+
+    /// `0x3F STARTDOWNLOAD`（需求方）：记录门 `state==1` → 4（事实⑧）。
+    fn on_download_start(&mut self, file_idx: u32) {
+        if let Some(r) = self.ingame.map_record.as_mut() {
+            if r.state == 1 && r.file_idx == file_idx {
+                r.state = 4;
+            }
+        }
+    }
+
+    /// `0x3E STARTUPLOAD`（供者）：记录门 `state==1` → 2 + 记目标与起点（事实⑧）。
+    fn on_upload_start(&mut self, file_idx: u32, slot: u8, offset: u32) {
+        let gate_ok = self
+            .ingame
+            .map_record
+            .as_ref()
+            .map(|r| r.state == 1)
+            .unwrap_or(false);
+        if !gate_ok {
+            return;
+        }
+        let Some(bytes) = self.ingame.local_map_bytes.as_ref() else {
+            return;
+        };
+        let total = bytes.len() as u32;
+        let start = offset.min(total);
+        if let Some(r) = self.ingame.map_record.as_mut() {
+            r.state = 2;
+        }
+        self.ingame.upload = Some(ClientUpload {
+            file_idx,
+            target: slot,
+            total,
+            sent: start,
+            acked_end: start,
+        });
+        self.pump_upload();
+    }
+
+    /// 供者分片泵（首波 8 片窗口，C9）。
+    fn pump_upload(&mut self) {
+        let Some(mut up) = self.ingame.upload.take() else {
+            return;
+        };
+        let my_pid = self.my_pid;
+        if let Some(bytes) = self.ingame.local_map_bytes.as_ref() {
+            let window = u32::from(MAP_FIRST_WAVE_CHUNKS) * MAP_CHUNK_MAX as u32;
+            let mut out = Vec::new();
+            while up.sent < up.total && up.sent < up.acked_end.saturating_add(window) {
+                let len = map_chunk_len(up.total - up.sent) as usize;
+                let start = up.sent as usize;
+                let chunk = &bytes[start..start + len];
+                out.push(
+                    TcpW3gsPacket::MapPart {
+                        src: my_pid,
+                        dst: up.target,
+                        file_idx: up.file_idx,
+                        crc32: crc32_ieee(chunk),
+                        data: chunk.to_vec(),
+                    }
+                    .encode(),
+                );
+                up.sent += len as u32;
+            }
+            for pkt in out {
+                self.send_pkt(&pkt);
+            }
+        }
+        self.ingame.upload = Some(up);
+    }
+
+    /// `0x43 MAPPART`（需求方收片）：严格顺序 + 单片 CRC + 全档 CRC 收口（事实⑧）。
+    fn on_map_part(
+        &mut self,
+        src: u8,
+        dst: u8,
+        file_idx: u32,
+        crc: u32,
+        data: Vec<u8>,
+        events: &mut Vec<LanIngameEvent>,
+    ) {
+        if dst != self.my_pid || data.len() > MAP_CHUNK_MAX {
+            return;
+        }
+        let Some(r) = self.ingame.map_record.as_ref() else {
+            return;
+        };
+        if r.file_idx != file_idx || r.state != 4 || r.received.len() as u32 >= r.total {
+            return;
+        }
+        if crc32_ieee(&data) != crc {
+            let nok = TcpW3gsPacket::MapPartNotOk {
+                src: self.my_pid,
+                dst: src,
+                file_idx,
+            }
+            .encode();
+            self.send_pkt(&nok);
+            return;
+        }
+        let r = self.ingame.map_record.as_mut().unwrap();
+        r.received.extend_from_slice(&data);
+        r.donor = src;
+        let offset = r.received.len() as u32;
+        if offset < r.total {
+            self.reply_map_size(1, offset);
+            // 分片 ACK（路由器侧靠 offset 推进在途窗口）
+            let ack = TcpW3gsPacket::MapPartAck {
+                src: self.my_pid,
+                dst: src,
+                file_idx,
+                offset,
+            }
+            .encode();
+            self.send_pkt(&ack);
+            return;
+        }
+        // 全档收齐：CRC32 对拍
+        let ok = {
+            let r = self.ingame.map_record.as_ref().unwrap();
+            crc32_ieee(&r.received) == r.crc32
+        };
+        if !ok {
+            let r = self.ingame.map_record.as_mut().unwrap();
+            r.received.clear();
+            r.state = 1;
+            self.reply_map_size(1, 0);
+            return;
+        }
+        let landed = self.land_map();
+        if let Some(r) = self.ingame.map_record.as_mut() {
+            r.state = 5;
+        }
+        self.reply_map_size(
+            5,
+            self.ingame
+                .map_record
+                .as_ref()
+                .map(|r| r.total)
+                .unwrap_or(0),
+        );
+        let ack = TcpW3gsPacket::MapPartAck {
+            src: self.my_pid,
+            dst: src,
+            file_idx,
+            offset,
+        }
+        .encode();
+        self.send_pkt(&ack);
+        if let Some(path) = landed {
+            events.push(LanIngameEvent::MapDownloadComplete { path });
+        }
+    }
+
+    /// 落盘 `Maps\Download\<basename>`；返回落盘路径。
+    fn land_map(&self) -> Option<String> {
+        let dir = self.ingame.download_dir.as_ref()?;
+        let r = self.ingame.map_record.as_ref()?;
+        let base = r
+            .map_path
+            .rsplit(['\\', '/'])
+            .next()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("downloaded.w3m");
+        let target = dir.join("Maps").join("Download").join(base);
+        if let Some(parent) = target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        std::fs::write(&target, &r.received).ok()?;
+        Some(target.display().to_string())
+    }
+
+    /// `0x44`（供者收 ACK）：推进窗口；发完收齐 → 记录回 `state 1`（事实⑧）。
+    fn on_upload_ack(&mut self, src: u8, offset: u32) {
+        let mut done = false;
+        if let Some(up) = self.ingame.upload.as_mut() {
+            if up.target == src && offset <= up.total {
+                up.acked_end = up.acked_end.max(offset);
+                done = up.sent >= up.total && up.acked_end >= up.total;
+            }
+        }
+        if done {
+            self.ingame.upload = None;
+            if let Some(r) = self.ingame.map_record.as_mut() {
+                r.state = 1;
+            }
+            self.reply_map_size(
+                1,
+                self.ingame
+                    .local_map_bytes
+                    .as_ref()
+                    .map(|b| b.len() as u32)
+                    .unwrap_or(0),
+            );
+        } else {
+            self.pump_upload();
+        }
+    }
+
+    /// `0x45`（供者收 NOT OK）：放弃上传，记录回 `state 1` 并重报（事实⑧）。
+    fn on_upload_notok(&mut self) {
+        self.ingame.upload = None;
+        if let Some(r) = self.ingame.map_record.as_mut() {
+            r.state = 1;
+        }
+        self.reply_map_size(
+            1,
+            self.ingame
+                .local_map_bytes
+                .as_ref()
+                .map(|b| b.len() as u32)
+                .unwrap_or(0),
+        );
+    }
+
+    /// `0x08` 到达：记装载位；全员齐 → 客机 state 6→7（事实⑦）。
+    fn on_loaded(&mut self, slot: u8, ingame: &mut Vec<LanIngameEvent>) {
+        self.ingame.loaded_slots.insert(slot);
+        if self.ingame.state < 6 {
+            return;
+        }
+        let players = self.players();
+        if players.is_empty() {
+            return;
+        }
+        if players.iter().all(|p| self.ingame.loaded_slots.contains(p)) && self.ingame.state < 7 {
+            self.ingame.state = 7;
+            ingame.push(LanIngameEvent::InGameReady {
+                my_pid: self.my_pid,
+            });
+        }
+    }
+
+    /// state 6 且图就绪（本地持图或下载完成）→ 上行 `0x23 GAMELOADED_SELF`。
+    fn try_send_loaded(&mut self) {
+        if self.ingame.state != 6 || self.ingame.sent_loaded {
+            return;
+        }
+        let map_ready = self.ingame.local_map
+            || self
+                .ingame
+                .map_record
+                .as_ref()
+                .map(|r| r.state == 5)
+                .unwrap_or(false);
+        if !map_ready {
+            return;
+        }
+        let pkt = TcpW3gsPacket::GameLoadedSelf.encode();
+        self.send_pkt(&pkt);
+        self.ingame.sent_loaded = true;
+    }
+
+    /// 回合帧（`0x0C` 空 / `0x48` pending）：日志窗 + 去重 + EMA + `0x27` ACK（C10）。
+    fn on_turn(&mut self, data: Option<&[u8]>, ingame: &mut Vec<LanIngameEvent>) {
+        if self.ingame.state < 6 {
+            return;
+        }
+        let now = Instant::now();
+        let len = data.map(|d| d.len() as u16).unwrap_or(0);
+        // ACK 条目按 4N 均分解码（`0x6f870250` 产品面），日志头恒 8B（不足补零）
+        let mut head: Vec<u8> = data
+            .map(|d| d[..d.len().min(8)].to_vec())
+            .unwrap_or_default();
+        head.resize(8, 0);
+        let tick = self.ingame.turn.counter.wrapping_add(1) as u16;
+        if let Some(back) = self.ingame.turn.journal.back() {
+            if back.tick == tick && back.len == len && back.head == head {
+                return; // 同 tick 前 4N 去重
+            }
+        }
+        self.ingame.turn.counter += 1;
+        if let Some(back) = self.ingame.turn.journal.back() {
+            let delta = now.duration_since(back.at).as_millis() as u64;
+            self.ingame.turn.ema_latency_ms = (self.ingame.turn.ema_latency_ms * 7 + delta) / 8;
+        }
+        self.ingame.turn.journal.push_back(JournalEntry {
+            tick,
+            len,
+            head: head.clone(),
+            at: now,
+        });
+        while self.ingame.turn.journal.len() > TURN_JOURNAL_SLOTS {
+            self.ingame.turn.journal.pop_front();
+        }
+        if data.is_none() {
+            self.ingame.turn.empty_count += 1;
+        } else {
+            self.ingame.turn.settle = self.ingame.turn.empty_count;
+        }
+        let entries: Vec<AckEntry> = self
+            .ingame
+            .turn
+            .journal
+            .iter()
+            .take(ACK_MAX_GROUPS)
+            .map(|e| AckEntry {
+                tick: e.tick,
+                data: e.head.clone(),
+            })
+            .collect();
+        let ack = TcpW3gsPacket::Ack { entries }.encode();
+        self.send_pkt(&ack);
+        if let Some(d) = data {
+            if let Some(records) = split_turn_records(d) {
+                if !records.is_empty() {
+                    ingame.push(LanIngameEvent::TurnReceived {
+                        turn: tick,
+                        records,
+                    });
+                }
+            }
+        }
+    }
+
+    /// 上行动作批泵（C10/C12）：`batch_wait_ms(n)` 限速，载荷=排队命令流串接。
+    fn flush_actions(&mut self) {
+        if self.ingame.state < 7 || self.ingame.pending_actions.is_empty() {
+            return;
+        }
+        let now = Instant::now();
+        let mut payload = Vec::new();
+        for a in &self.ingame.pending_actions {
+            payload.extend_from_slice(a);
+        }
+        let wait = u64::from(batch_wait_ms(payload.len() as u32));
+        if let Some(last) = self.ingame.last_action_send {
+            if (now.duration_since(last).as_millis() as u64) < wait {
+                return;
+            }
+        }
+        let my_pid = self.my_pid;
+        let dsts: Vec<u8> = self
+            .players()
+            .into_iter()
+            .filter(|p| *p != my_pid)
+            .collect();
+        let body = encode_action_body(&dsts, my_pid, self.ingame.turn.counter as u32, &payload);
+        let pkt = TcpW3gsPacket::Action { body }.encode();
+        self.send_pkt(&pkt);
+        self.ingame.pending_actions.clear();
+        self.ingame.last_action_send = Some(now);
+    }
+
+    /// 对局内定时面：装载上报 + 动作泵 + 保活 `0x29`（C10/C11）。
+    fn ingame_tick(&mut self) {
+        self.try_send_loaded();
+        self.flush_actions();
+        let now = Instant::now();
+        let interval = u64::from(keepalive_interval_ms(self.ingame.state));
+        let due = match self.ingame.last_ping {
+            None => true,
+            Some(t) => now.duration_since(t).as_millis() as u64 >= interval,
+        };
+        if due {
+            let pkt = TcpW3gsPacket::PingToRouter.encode();
+            self.send_pkt(&pkt);
+            self.ingame.last_ping = Some(now);
+        }
+    }
+
     /// 返回 `false` 表示连接已断开需清理。
-    fn poll(&mut self, events: &mut Vec<LanNetEvent>) -> bool {
+    fn poll(&mut self, events: &mut Vec<LanNetEvent>, ingame: &mut Vec<LanIngameEvent>) -> bool {
         let mut tmp = [0u8; 2048];
         let mut eof = false;
         loop {
@@ -945,13 +2103,13 @@ impl ClientSession {
                                 }
                             }
                         }
-                        TcpW3gsPacket::MapCheck { file_size, .. } => {
-                            let ms = TcpW3gsPacket::MapSize {
-                                size_flag: 1,
-                                map_size: file_size,
-                            }
-                            .encode();
-                            let _ = self.stream.write_all(&ms);
+                        TcpW3gsPacket::MapCheck {
+                            map_path,
+                            file_size,
+                            crc32,
+                            ..
+                        } => {
+                            self.on_map_check(map_path, file_size, crc32);
                         }
                         TcpW3gsPacket::Chat { from_pid, .. } => {
                             if let Some(text) = pkt.lobby_chat_text() {
@@ -967,8 +2125,63 @@ impl ClientSession {
                                 });
                             }
                         }
-                        TcpW3gsPacket::CountdownEnd => {
+                        // ── C12 屏 11 Start → 对局内交接 ──
+                        TcpW3gsPacket::CountdownStart => {
+                            if self.ingame.state < 5 {
+                                self.ingame.state = 5;
+                            }
                             events.push(LanNetEvent::GameStarting);
+                        }
+                        TcpW3gsPacket::CountdownEnd => {
+                            if self.ingame.state < 6 {
+                                self.ingame.state = 6;
+                            }
+                            self.try_send_loaded();
+                        }
+                        // ── C9 地图传输族 ──
+                        TcpW3gsPacket::DownloadStart { file_idx, .. } => {
+                            self.on_download_start(file_idx);
+                        }
+                        TcpW3gsPacket::UploadStart {
+                            file_idx,
+                            slot,
+                            offset,
+                        } => {
+                            self.on_upload_start(file_idx, slot, offset);
+                        }
+                        TcpW3gsPacket::MapPart {
+                            src,
+                            dst,
+                            file_idx,
+                            crc32,
+                            data,
+                        } => {
+                            self.on_map_part(src, dst, file_idx, crc32, data, ingame);
+                        }
+                        TcpW3gsPacket::MapPartAck { src, offset, .. } => {
+                            self.on_upload_ack(src, offset);
+                        }
+                        TcpW3gsPacket::MapPartNotOk { .. } => {
+                            self.on_upload_notok();
+                        }
+                        // ── C10/C12 回合与装载 ──
+                        TcpW3gsPacket::PlayerLoaded { slot } => {
+                            self.on_loaded(slot, ingame);
+                        }
+                        TcpW3gsPacket::TurnEmpty { .. } => {
+                            self.on_turn(None, ingame);
+                        }
+                        TcpW3gsPacket::TurnPending { data, .. } => {
+                            self.on_turn(Some(&data), ingame);
+                        }
+                        TcpW3gsPacket::GameLoadedSelf => {}
+                        // ── C11 掉线/踢出 ──
+                        TcpW3gsPacket::Kick => {
+                            ingame.push(LanIngameEvent::Kicked { reason: None });
+                            return false;
+                        }
+                        TcpW3gsPacket::InGameReason(r) => {
+                            ingame.push(LanIngameEvent::LeaveReason(r));
                         }
                         _ => {}
                     }
@@ -990,6 +2203,7 @@ impl ClientSession {
             }
             return false;
         }
+        self.ingame_tick();
         true
     }
 }

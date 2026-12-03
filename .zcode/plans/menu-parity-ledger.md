@@ -2342,3 +2342,16 @@
 - **契约**：**C9–C12 就绪**（C9=w3gs.rs 地图传输族+IEEE CRC32 单源；C10=lan_net.rs 锁步帧同步；C11=掉线卡顿面；C12=屏 11 Start→对局世界接线，命令面复用 E-0210 wire＋E-0250 tick_exec）；未决①..⑦登记于 `docs/evidence/e0325.md` 增补二节（0x6f870250 归并体逐句/0x40 16B 块/对局内 0x07 通道/lag 投票载荷/0x50/51/旗位业务名/0x26 tick 装填站）。
 - **登记**：`docs/evidence/e0325.md` 增补二节＋认领块、`docs/EVIDENCE.md` E-0325 行增补列、`docs/TRACKS.md` TR-GLUE 待取证⑤＋前沿③、对局台账附节、本节、任务记录。
 - **下一入口**：LAN 对局内消费写码窗（消费 C9–C12：`glue/w3gs.rs` 扩展＋`menuflow/lan_net.rs` Host/Client 对局内态机＋屏 11 Start 接 world_runtime 命令面；headless 双实例 socket e2e 扩到对局内回合）。
+
+## 第 99 轮（2026-12-03，LAN-INGAME-W 纯消费写码窗——E-0325 增补二 C9–C12 全落：地图分片传输族＋锁步帧同步＋掉线剔除＋屏 11 Start 交接；零 REA job）
+
+- **任务与开工核**：纯消费写码窗；基点 `HEAD = c21d28a2`，`Game.dll` sha256 `e04d1716…0c3a` 核吻合；任务记录 `.zcode/plans/lan-ingame-consume-e0325-20261203.md`；零新 E-ID、零 REA job、零 War3.exe 启动/attach；增补二消费认领块先登记于 `docs/evidence/e0325.md`。
+- **落码**：
+  - **C9（`glue/w3gs.rs`＋`menuflow/lan_net.rs`）**：op `0x08/0x1B/0x1C/0x23/0x26/0x27/0x29/0x14/0x3E/0x3F/0x41/0x43/0x44/0x45` 编解码；IEEE CRC-32 单源（`0xEDB88320` 表＋`crc32_ieee`＋`crc16_of`）；`send26_len`/`batch_wait_ms`/`map_progress_byte`/`turn_gap_ms`/`keepalive_interval_ms`/`lag_accumulate`；下载 6 态记录（`0x3D`→state1，`0x3F`→4，`0x3E`→2，整档 CRC→5 落盘 `Maps\Download\`）、首波 8 片在途窗口＋`0x44` 滑窗、`0x45` 重置重报、房主直供/客机供者两路调度。
+  - **C10（`lan_net.rs`）**：Host 收 `0x26`（≤0x400＋前导 CRC32＋lag 节点）入 pending；单在途回合泵（state6、25ms、pending→`0x48` gap=0 / 空→`0x0C` gap 算式、`[router+0x1ac]` 仅空支写）；Client `0x0C/0x48` 收帧（≤0x5ae＋CRC16＋同 tick 去重＋EMA×8＋64 槽 journal）→`0x27` ACK（≤0x60 组）；到齐归并 `TurnMerged`。
+  - **C11**：`0x21`→`0x1B` 剔除＋`0x06` relay；被踢 `Kicked`；`0x1C`→`LeaveReason`；保活门 `{30s,10s,30s}`＋lag 硬超时 60s＋累计 cap 45s＋`0x29/0x14` ping 对；`0x10/0x11` 投票按未决④不结构化。
+  - **C12**：Host `0x0A/0x0B`→router_state3→`0x23`→`0x08` 广播→全齐 state6；Client 状态机 5→6→7；回合载荷按 E-0219 泵批次 `[sender][len][cmd_stream]` 解包产出 `TurnActionRecord`（未改 `tick_exec.rs`）；对局内事件走独立 `LanIngameEvent` 通道（`menuflow/runtime.rs` 零改动）。
+- **勘正（真字节为准，不占新 E-ID）**：回合下发帧 `len`=总长=8+data（空 0x0C=6B）；`0x26` CRC 为首部 u32；客户机 `0x3D` 后记录置 state1（`0x3E/0x3F` 门）；E5 为长度函数 `6+count+plen`（实呼 plen=8+payload）。
+- **验证**：见任务记录回填（`./war3rs.ps1 test` 实际输出为准）。
+- **登记**：`docs/evidence/e0325.md` 增补二消费注记、`docs/EVIDENCE.md` E-0325 行、`docs/TRACKS.md`、本节、任务记录。
+- **下一入口**：总装窗消费 `LanIngameEvent` 接 `netcmd` 命令泵与对局世界（屏 11 Start→world_runtime）；`0x10/0x11`/`0x40`/`0x50/0x51` 未决面待取证。

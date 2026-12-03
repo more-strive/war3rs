@@ -43,6 +43,71 @@ pub const OP_MAPCHECK: u8 = 0x3D;
 pub const OP_MAPSIZE: u8 = 0x42;
 pub const OP_PONG_TO_HOST: u8 = 0x46;
 
+// ── 对局内 opcode（E-0325 增补二 C9–C12）──
+/// H→C 玩家装载完成广播（`[u8 slot]`，事实⑦ `0x6f86e0f0`）。
+pub const OP_PLAYERLOADED: u8 = 0x08;
+/// H→C 空回合帧（`[u16 gap]`，事实⑨ `0x0C` 支）。
+pub const OP_TURN_EMPTY: u8 = 0x0C;
+/// H→C lag 投票对 A（载荷未决④，不结构化）。
+pub const OP_LAG_VOTE_A: u8 = 0x10;
+/// H→C lag 投票对 B（载荷未决④，不结构化）。
+pub const OP_LAG_VOTE_B: u8 = 0x11;
+/// H→C Router ping（`[u8]`，事实⑩ `0x6f8601c0`）。
+pub const OP_ROUTER_PING: u8 = 0x14;
+/// H→C 踢出（空载荷，事实⑩ `0x6f86ac00`）。
+pub const OP_KICK: u8 = 0x1B;
+/// Client 收 reason 槽（`[u32]`，事实⑩ `0x6f85fec0`）。
+pub const OP_INGAME_REASON: u8 = 0x1C;
+/// C→H 本机装载完成（空载荷，事实⑦ `0x6f8567f0`）。
+pub const OP_GAMELOADED_SELF: u8 = 0x23;
+/// C→H 动作批（`[u32 crc32][ChatHdr][u32 tick][payload]`，事实⑨）。
+pub const OP_ACTION: u8 = 0x26;
+/// C→H 帧 ACK（`[u8 count][count×(u16 tick + 4N)]`，事实⑨）。
+pub const OP_ACK: u8 = 0x27;
+/// C→H 对局内 ping（空载荷，事实⑩ `0x6f857510`）。
+pub const OP_PING_TO_ROUTER: u8 = 0x29;
+/// H→C 起传指令（`[u32 file_idx][u8 slot][u32 offset]`，事实⑧ `0x6f866df0`）。
+pub const OP_UPLOAD_START: u8 = 0x3E;
+/// H→C 下载指令（`[u32 file_idx][u8 slot]`，事实⑧ `0x6f866dd0`）。
+pub const OP_DOWNLOAD_START: u8 = 0x3F;
+/// H→C 下载进度 16B 块（未决②，不结构化）。
+pub const OP_DOWNLOAD_PROGRESS: u8 = 0x40;
+/// C→H MAPCHECK 反向 echo（与 `0x3D` 同构，Router 中段未决②）。
+pub const OP_MAPCHECK_ECHO: u8 = 0x41;
+/// C→H 地图分片（`[u8 src][u8 dst][u32 idx][u32 crc][u16 len]+data`）。
+pub const OP_MAPPART: u8 = 0x43;
+/// C→H 分片 ACK（`[u8 src][u8 dst][u32 idx][u32 offset]`）。
+pub const OP_MAPPART_ACK: u8 = 0x44;
+/// C→H 分片 NOT OK（`[u8 src][u8 dst][u32 idx]`）。
+pub const OP_MAPPART_NOTOK: u8 = 0x45;
+/// H→C 有 pending 回合帧（`[u16 gap][u16 crc16][data]`，事实⑨ `0x48`）。
+pub const OP_TURN_PENDING: u8 = 0x48;
+/// H→C 状态对（未决⑤，不结构化）。
+pub const OP_STATE_PAIR_50: u8 = 0x50;
+/// H→C 状态对（未决⑤，不结构化）。
+pub const OP_STATE_PAIR_51: u8 = 0x51;
+
+/// 地图分片数据上限（`0x5a2`，发送/Client 收/Router 收三处独立门，事实⑧）。
+pub const MAP_CHUNK_MAX: usize = 0x5A2;
+/// `0x3D` 收包文件长上限（8 MiB，`0x6f85f970` 门）。
+pub const MAP_CHECK_MAX_SIZE: u32 = 0x80_0000;
+/// `0x26` 上行数据上限（`n = len-4 ≤ 0x400`，事实⑨）。
+pub const ACTION_MAX_DATA: usize = 0x400;
+/// 回合帧数据上限（`n = len-2 ≤ 0x5ae` → data ≤ `0x5ac`，事实⑨）。
+pub const TURN_RECV_MAX_DATA: usize = 0x5AC;
+/// `0x27` ACK 组条目上限（`len-1 ∈ [1,0x60]`）。
+pub const ACK_MAX_GROUPS: usize = 0x60;
+/// Client 本地输入 journal 槽数（64 槽环，事实⑨）。
+pub const TURN_JOURNAL_SLOTS: usize = 0x40;
+/// 首波在途分片数（`mov [ebp+8],8` 循环，事实⑧）。
+pub const MAP_FIRST_WAVE_CHUNKS: u8 = 8;
+/// lag 累计 cap（`0xafc8` = 45000 ms，事实⑨/⑩）。
+pub const LAG_ACCUM_CAP_MS: u32 = 0x0AFC8;
+/// lag 硬超时（`0xea60` = 60000 ms，事实⑩ `0x6f86e130`）。
+pub const LAG_HARD_TIMEOUT_MS: u64 = 0xEA60;
+/// 地图下载落盘目录（事实⑧ `Maps\Download\`）。
+pub const MAP_DOWNLOAD_DIR: &str = "Maps\\Download";
+
 /// `REJECTJOIN` (`0x05`) 拒绝码。
 pub const REJECT_JOIN_FULL: u32 = 0x09;
 pub const REJECT_JOIN_STARTED: u32 = 0x0A;
@@ -86,7 +151,171 @@ pub fn try_split_frame(buf: &[u8]) -> Result<Option<(u8, Vec<u8>, usize)>, &'sta
     Ok(Some((opcode, buf[4..total].to_vec(), total)))
 }
 
-/// 打包 16 字节 Windows `sockaddr_in`（`0x6f83eb10` 精确 16B）。
+/// IEEE 802.3 CRC-32 反射查表（`0xEDB88320`；`Game.dll` 内核 `0x6f841200` +
+/// 查表 `0x6fa66bd8`，E-0325 增补二 事实⑧/⑨ 真字节单源）。
+pub const CRC32_TABLE: [u32; 256] = {
+    let mut table = [0u32; 256];
+    let mut i = 0usize;
+    while i < 256 {
+        let mut c = i as u32;
+        let mut k = 0;
+        while k < 8 {
+            c = if c & 1 != 0 {
+                0xEDB8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
+            k += 1;
+        }
+        table[i] = c;
+        i += 1;
+    }
+    table
+};
+
+/// IEEE CRC-32（反射多项式 `0xEDB88320`；`b"123456789" → 0xCBF43926`，
+/// 与 emu 摘要 E1 四向量同源）。
+pub fn crc32_ieee(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in data {
+        crc = CRC32_TABLE[((crc ^ u32::from(b)) & 0xFF) as usize] ^ (crc >> 8);
+    }
+    !crc
+}
+
+/// 回合帧/分片帧内 16 位校验 = CRC-32 低 16 位（事实⑨ `0x6f8628a0` 真核）。
+pub fn crc16_of(data: &[u8]) -> u16 {
+    crc32_ieee(data) as u16
+}
+
+/// `0x26` 批量泵等待算式（事实⑨ 批量泵 `0x6f85c2d0`，emu E4 对拍）：
+/// `max(200, ((n*1000 & 0xFFFFFFFF) * 0xD1B71759 mod 2^64) >> 42)` ms。
+pub fn batch_wait_ms(n: u32) -> u32 {
+    let scaled = n.wrapping_mul(1000); // 先截 32 位（`n*1000 & 0xFFFFFFFF`）
+    let prod = u64::from(scaled).wrapping_mul(0xD1B7_1759);
+    let v = (prod >> 42) as u32;
+    v.max(200)
+}
+
+/// MAPSIZE 进度字节（事实⑧ `0x6f872933..0x6f872957`，emu E3 对拍）：
+/// `state==0 → 0xFF`、`state==5 → 0xFE`、`total==0` 跳过（`None`）、
+/// 否则 `offset*100/total` 截断。
+pub fn map_progress_byte(state: u8, offset: u32, total: u32) -> Option<u8> {
+    match state {
+        0 => Some(0xFF),
+        5 => Some(0xFE),
+        _ if total == 0 => None,
+        _ => Some(((u64::from(offset) * 100) / u64::from(total)) as u8),
+    }
+}
+
+/// 回合 gap（事实⑨ Router 下发 `0x6f874ab6..0x6f874b18`，emu E2 对拍）：
+/// 仅 `0x0C` 支计算；`last==0` 时寄存器残留 latency → gap=latency；
+/// 否则 `clamp(max(1, now-last), 1, latency*4)`。
+pub fn turn_gap_ms(now_ms: u64, last_ms: u64, latency_ms: u32) -> u16 {
+    let lat = u64::from(latency_ms.max(1));
+    let base = if last_ms == 0 {
+        lat
+    } else {
+        now_ms.saturating_sub(last_ms).max(1)
+    };
+    base.clamp(1, lat * 4) as u16
+}
+
+/// 保活看门间隔（事实⑩ `0x6f875f30` 泵：`state==7?30000:state==6?10000:30000` ms）。
+pub fn keepalive_interval_ms(state: u8) -> u32 {
+    match state {
+        7 => 30_000,
+        6 => 10_000,
+        _ => 30_000,
+    }
+}
+
+/// 分片长度 = `min(0x5A2, 未发/未收余量)`（事实⑧ 发送泵 `0x6f85bdb0`）。
+pub fn map_chunk_len(remaining: u32) -> u32 {
+    remaining.min(MAP_CHUNK_MAX as u32)
+}
+
+/// lag 累计（cap `0xafc8`）：`min(45000, old + delta)`（事实⑨/⑩）。
+pub fn lag_accumulate(old_ms: u32, delta_ms: u32) -> u32 {
+    old_ms.saturating_add(delta_ms).min(LAG_ACCUM_CAP_MS)
+}
+
+/// `0x26` 帧长窗口（emu E5 基址 0x6f8639fa）：`len = (6 + count + plen) & 0xFFFF`。
+/// 实呼 `plen = 8 + payload`（crc4 + tick4 + payload），与编码体 `8+body_len` 一致。
+pub const fn send26_len(count: u8, plen: u16) -> u16 {
+    (6u32 + count as u32 + plen as u32) as u16
+}
+
+/// 泵批次记录（E-0219 定谳②：`[sender u8][len u16 LE][cmd_stream]`）经
+/// `0x26`/回合下发通道到达的单条动作（事实⑨ + 契约 C12 命令泵边界）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TurnActionRecord {
+    pub sender: u8,
+    pub tick: u32,
+    pub cmd_stream: Vec<u8>,
+}
+
+/// `0x26` 载荷体（CRC 之后）：`ChatHdr(u8 count + count×u8 dst + u8 src)
+/// + u32 tick + payload`（事实⑨ `0x6f866690`/`0x6f867170`）。
+pub fn encode_action_body(dst_pids: &[u8], src_pid: u8, tick: u32, payload: &[u8]) -> Vec<u8> {
+    let n = dst_pids.len().min(u8::MAX as usize);
+    let mut out = Vec::with_capacity(n + 2 + 4 + payload.len());
+    out.push(n as u8);
+    out.extend_from_slice(&dst_pids[..n]);
+    out.push(src_pid);
+    out.extend_from_slice(&tick.to_le_bytes());
+    out.extend_from_slice(payload);
+    out
+}
+
+/// 解 `0x26` 载荷体；返回 `(dst_pids, src, tick, payload)`。
+pub fn decode_action_body(body: &[u8]) -> Option<(Vec<u8>, u8, u32, &[u8])> {
+    let mut off = 0usize;
+    let n = read_u8(body, &mut off)? as usize;
+    if off + n + 1 + 4 > body.len() {
+        return None;
+    }
+    let dsts = body[off..off + n].to_vec();
+    off += n;
+    let src = read_u8(body, &mut off)?;
+    let tick = read_u32_le(body, &mut off)?;
+    Some((dsts, src, tick, &body[off..]))
+}
+
+/// 按泵批文法切回合下发数据（`[sender u8][len u16 LE][bytes]` 序列）；
+/// 严格整段消费，越界返回 `None`。
+pub fn split_pump_batches(data: &[u8]) -> Option<Vec<(u8, Vec<u8>)>> {
+    let mut off = 0usize;
+    let mut out = Vec::new();
+    while off < data.len() {
+        let sender = read_u8(data, &mut off)?;
+        let len = read_u16_le(data, &mut off)? as usize;
+        if off + len > data.len() {
+            return None;
+        }
+        out.push((sender, data[off..off + len].to_vec()));
+        off += len;
+    }
+    Some(out)
+}
+
+/// 回合下发数据 → 命令泵记录（C12 边界）：泵批次逐条解 `0x26` 体，产出
+/// `{sender, tick, cmd_stream}`；体形不符则 `None`（整批拒）。
+pub fn split_turn_records(data: &[u8]) -> Option<Vec<TurnActionRecord>> {
+    let batches = split_pump_batches(data)?;
+    let mut out = Vec::with_capacity(batches.len());
+    for (sender, body) in batches {
+        let (_dsts, _src, tick, payload) = decode_action_body(&body)?;
+        out.push(TurnActionRecord {
+            sender,
+            tick,
+            cmd_stream: payload.to_vec(),
+        });
+    }
+    Some(out)
+}
+
 pub fn encode_sockaddr_v4(ip: Ipv4Addr, port: u16) -> [u8; 16] {
     let mut b = [0u8; 16];
     b[0..2].copy_from_slice(&2u16.to_le_bytes()); // AF_INET
@@ -420,6 +649,14 @@ pub fn decode_slot_data(data: &[u8]) -> Option<(Vec<SlotRecord9B>, u32, u8)> {
     Some((slots, seed, layout_style))
 }
 
+/// `0x27` ACK 单条目（事实⑨：`u16 tick + 4N 字节载荷前片`，Router 侧按
+/// tick + 4N memcmp 合并）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AckEntry {
+    pub tick: u16,
+    pub data: Vec<u8>,
+}
+
 /// TCP 握手与大厅同步包（E-0325 增补一 Q4）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TcpW3gsPacket {
@@ -470,6 +707,78 @@ pub enum TcpW3gsPacket {
     MapSize {
         size_flag: u8,
         map_size: u32,
+    },
+    // ── 对局内族（E-0325 增补二 C9–C12）──
+    /// `0x08 PLAYERLOADED`：`[u8 slot]`。
+    PlayerLoaded {
+        slot: u8,
+    },
+    /// `0x1B` 踢出：空载荷。
+    Kick,
+    /// `0x1C` 原因槽：`[u32]`。
+    InGameReason(u32),
+    /// `0x23 GAMELOADED_SELF`：空载荷。
+    GameLoadedSelf,
+    /// `0x26` 动作批：`body` = `ChatHdr + u32 tick + payload`（`[u32 crc]` 由编解码补齐/校验）。
+    Action {
+        body: Vec<u8>,
+    },
+    /// `0x27` ACK：`[u8 count][count×(u16 tick + 4N data)]`。
+    Ack {
+        entries: Vec<AckEntry>,
+    },
+    /// `0x0C` 空回合：`[u16 gap]`（6B 帧）。
+    TurnEmpty {
+        gap: u16,
+    },
+    /// `0x48` 有 pending 回合：`[u16 gap][u16 crc16][data]`（len=8+data）。
+    TurnPending {
+        gap: u16,
+        data: Vec<u8>,
+    },
+    /// `0x29` 对局内 ping：空载荷。
+    PingToRouter,
+    /// `0x14` Router ping：`[u8]`。
+    RouterPing(u8),
+    /// `0x3E STARTUPLOAD`：`[u32 file_idx][u8 slot][u32 offset]`。
+    UploadStart {
+        file_idx: u32,
+        slot: u8,
+        offset: u32,
+    },
+    /// `0x3F STARTDOWNLOAD`：`[u32 file_idx][u8 slot]`。
+    DownloadStart {
+        file_idx: u32,
+        slot: u8,
+    },
+    /// `0x41` MAPCHECK 反向 echo（与 `0x3D` 同构）。
+    MapCheckEcho {
+        map_path: String,
+        file_size: u32,
+        crc32: u32,
+        xoro: u32,
+        sha1: [u8; 20],
+    },
+    /// `0x43 MAPPART`：`[u8 src][u8 dst][u32 idx][u32 crc][u16 len]+data`。
+    MapPart {
+        src: u8,
+        dst: u8,
+        file_idx: u32,
+        crc32: u32,
+        data: Vec<u8>,
+    },
+    /// `0x44` 分片 ACK：`[u8 src][u8 dst][u32 idx][u32 offset]`。
+    MapPartAck {
+        src: u8,
+        dst: u8,
+        file_idx: u32,
+        offset: u32,
+    },
+    /// `0x45` 分片 NOT OK：`[u8 src][u8 dst][u32 idx]`。
+    MapPartNotOk {
+        src: u8,
+        dst: u8,
+        file_idx: u32,
     },
 }
 
@@ -586,6 +895,104 @@ impl TcpW3gsPacket {
                 p.push(*size_flag);
                 p.extend_from_slice(&map_size.to_le_bytes());
                 frame_packet(OP_MAPSIZE, &p)
+            }
+            Self::PlayerLoaded { slot } => frame_packet(OP_PLAYERLOADED, &[*slot]),
+            Self::Kick => frame_packet(OP_KICK, &[]),
+            Self::InGameReason(r) => frame_packet(OP_INGAME_REASON, &r.to_le_bytes()),
+            Self::GameLoadedSelf => frame_packet(OP_GAMELOADED_SELF, &[]),
+            Self::Action { body } => {
+                if body.is_empty() {
+                    // E5: count=0/plen=0 → 6B 空帧（无 crc 无体）
+                    frame_packet(OP_ACTION, &[])
+                } else {
+                    p.extend_from_slice(&crc32_ieee(body).to_le_bytes());
+                    p.extend_from_slice(body);
+                    frame_packet(OP_ACTION, &p)
+                }
+            }
+            Self::Ack { entries } => {
+                let n = entries.len().min(ACK_MAX_GROUPS);
+                p.push(n as u8);
+                for e in &entries[..n] {
+                    p.extend_from_slice(&e.tick.to_le_bytes());
+                    p.extend_from_slice(&e.data);
+                }
+                frame_packet(OP_ACK, &p)
+            }
+            Self::TurnEmpty { gap } => frame_packet(OP_TURN_EMPTY, &gap.to_le_bytes()),
+            Self::TurnPending { gap, data } => {
+                p.extend_from_slice(&gap.to_le_bytes());
+                p.extend_from_slice(&crc16_of(data).to_le_bytes());
+                p.extend_from_slice(data);
+                frame_packet(OP_TURN_PENDING, &p)
+            }
+            Self::PingToRouter => frame_packet(OP_PING_TO_ROUTER, &[]),
+            Self::RouterPing(v) => frame_packet(OP_ROUTER_PING, &[*v]),
+            Self::UploadStart {
+                file_idx,
+                slot,
+                offset,
+            } => {
+                p.extend_from_slice(&file_idx.to_le_bytes());
+                p.push(*slot);
+                p.extend_from_slice(&offset.to_le_bytes());
+                frame_packet(OP_UPLOAD_START, &p)
+            }
+            Self::DownloadStart { file_idx, slot } => {
+                p.extend_from_slice(&file_idx.to_le_bytes());
+                p.push(*slot);
+                frame_packet(OP_DOWNLOAD_START, &p)
+            }
+            Self::MapCheckEcho {
+                map_path,
+                file_size,
+                crc32,
+                xoro,
+                sha1,
+            } => {
+                p.extend_from_slice(&1u32.to_le_bytes());
+                p.extend_from_slice(map_path.as_bytes());
+                p.push(0);
+                p.extend_from_slice(&file_size.to_le_bytes());
+                p.extend_from_slice(&crc32.to_le_bytes());
+                p.extend_from_slice(&xoro.to_le_bytes());
+                p.extend_from_slice(sha1);
+                frame_packet(OP_MAPCHECK_ECHO, &p)
+            }
+            Self::MapPart {
+                src,
+                dst,
+                file_idx,
+                crc32,
+                data,
+            } => {
+                // 片上限 0x5A2（事实⑧ 三处独立门；超限截断由调用方负责）
+                let data = &data[..data.len().min(MAP_CHUNK_MAX)];
+                p.push(*src);
+                p.push(*dst);
+                p.extend_from_slice(&file_idx.to_le_bytes());
+                p.extend_from_slice(&crc32.to_le_bytes());
+                p.extend_from_slice(&(data.len() as u16).to_le_bytes());
+                p.extend_from_slice(data);
+                frame_packet(OP_MAPPART, &p)
+            }
+            Self::MapPartAck {
+                src,
+                dst,
+                file_idx,
+                offset,
+            } => {
+                p.push(*src);
+                p.push(*dst);
+                p.extend_from_slice(&file_idx.to_le_bytes());
+                p.extend_from_slice(&offset.to_le_bytes());
+                frame_packet(OP_MAPPART_ACK, &p)
+            }
+            Self::MapPartNotOk { src, dst, file_idx } => {
+                p.push(*src);
+                p.push(*dst);
+                p.extend_from_slice(&file_idx.to_le_bytes());
+                frame_packet(OP_MAPPART_NOTOK, &p)
             }
         }
     }
@@ -709,6 +1116,142 @@ impl TcpW3gsPacket {
                     map_size,
                 })
             }
+            OP_PLAYERLOADED => Some(Self::PlayerLoaded {
+                slot: read_u8(payload, &mut off)?,
+            }),
+            OP_KICK => {
+                if payload.is_empty() {
+                    Some(Self::Kick)
+                } else {
+                    None
+                }
+            }
+            OP_INGAME_REASON => Some(Self::InGameReason(read_u32_le(payload, &mut off)?)),
+            OP_GAMELOADED_SELF => {
+                if payload.is_empty() {
+                    Some(Self::GameLoadedSelf)
+                } else {
+                    None
+                }
+            }
+            OP_ACTION => {
+                if payload.is_empty() {
+                    return Some(Self::Action { body: Vec::new() });
+                }
+                let crc = read_u32_le(payload, &mut off)?;
+                let body = payload[off..].to_vec();
+                if body.len() > ACTION_MAX_DATA || crc32_ieee(&body) != crc {
+                    return None;
+                }
+                Some(Self::Action { body })
+            }
+            OP_ACK => {
+                let count = read_u8(payload, &mut off)? as usize;
+                if count > ACK_MAX_GROUPS {
+                    return None;
+                }
+                let rest = &payload[off..];
+                if count == 0 {
+                    return Some(Self::Ack {
+                        entries: Vec::new(),
+                    });
+                }
+                // 发送侧各条目同为 4N 前缀；按均分投影解码（条目 ≥2B tick）
+                if rest.len() < count * 2 || rest.len() % count != 0 {
+                    return None;
+                }
+                let step = rest.len() / count;
+                let mut entries = Vec::with_capacity(count);
+                for i in 0..count {
+                    let chunk = &rest[i * step..(i + 1) * step];
+                    entries.push(AckEntry {
+                        tick: u16::from_le_bytes([chunk[0], chunk[1]]),
+                        data: chunk[2..].to_vec(),
+                    });
+                }
+                Some(Self::Ack { entries })
+            }
+            OP_TURN_EMPTY => {
+                if payload.len() != 2 {
+                    return None;
+                }
+                Some(Self::TurnEmpty {
+                    gap: read_u16_le(payload, &mut off)?,
+                })
+            }
+            OP_TURN_PENDING => {
+                let gap = read_u16_le(payload, &mut off)?;
+                let crc = read_u16_le(payload, &mut off)?;
+                let data = payload[off..].to_vec();
+                if data.len() > TURN_RECV_MAX_DATA || crc16_of(&data) != crc {
+                    return None;
+                }
+                Some(Self::TurnPending { gap, data })
+            }
+            OP_PING_TO_ROUTER => {
+                if payload.is_empty() {
+                    Some(Self::PingToRouter)
+                } else {
+                    None
+                }
+            }
+            OP_ROUTER_PING => Some(Self::RouterPing(read_u8(payload, &mut off)?)),
+            OP_UPLOAD_START => Some(Self::UploadStart {
+                file_idx: read_u32_le(payload, &mut off)?,
+                slot: read_u8(payload, &mut off)?,
+                offset: read_u32_le(payload, &mut off)?,
+            }),
+            OP_DOWNLOAD_START => Some(Self::DownloadStart {
+                file_idx: read_u32_le(payload, &mut off)?,
+                slot: read_u8(payload, &mut off)?,
+            }),
+            OP_MAPCHECK_ECHO => {
+                let _unk = read_u32_le(payload, &mut off)?;
+                let map_path =
+                    String::from_utf8_lossy(read_cstr_bytes(payload, &mut off)?).into_owned();
+                let file_size = read_u32_le(payload, &mut off)?;
+                let crc32 = read_u32_le(payload, &mut off)?;
+                let xoro = read_u32_le(payload, &mut off)?;
+                if off + 20 > payload.len() {
+                    return None;
+                }
+                let sha1: [u8; 20] = payload[off..off + 20].try_into().ok()?;
+                Some(Self::MapCheckEcho {
+                    map_path,
+                    file_size,
+                    crc32,
+                    xoro,
+                    sha1,
+                })
+            }
+            OP_MAPPART => {
+                let src = read_u8(payload, &mut off)?;
+                let dst = read_u8(payload, &mut off)?;
+                let file_idx = read_u32_le(payload, &mut off)?;
+                let crc32 = read_u32_le(payload, &mut off)?;
+                let len = read_u16_le(payload, &mut off)? as usize;
+                if len > MAP_CHUNK_MAX || off + len > payload.len() {
+                    return None;
+                }
+                Some(Self::MapPart {
+                    src,
+                    dst,
+                    file_idx,
+                    crc32,
+                    data: payload[off..off + len].to_vec(),
+                })
+            }
+            OP_MAPPART_ACK => Some(Self::MapPartAck {
+                src: read_u8(payload, &mut off)?,
+                dst: read_u8(payload, &mut off)?,
+                file_idx: read_u32_le(payload, &mut off)?,
+                offset: read_u32_le(payload, &mut off)?,
+            }),
+            OP_MAPPART_NOTOK => Some(Self::MapPartNotOk {
+                src: read_u8(payload, &mut off)?,
+                dst: read_u8(payload, &mut off)?,
+                file_idx: read_u32_le(payload, &mut off)?,
+            }),
             _ => None,
         }
     }
@@ -945,5 +1488,167 @@ mod tests {
         assert_eq!(u16::from_le_bytes([b[0], b[1]]), 2);
         assert_eq!(u16::from_be_bytes([b[2], b[3]]), 6112);
         assert_eq!(&b[4..8], &[192, 168, 1, 5]);
+    }
+
+    // ── 增补二 C9–C12（E-0325 摘要锚：CRC32 表/向量、批量等待、MAPSIZE、gap）──
+
+    #[test]
+    fn crc32_table_identity_and_vectors() {
+        // emu E1 四向量（Game.dll 真核 `0x6f841200` 对拍）
+        assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
+        assert_eq!(crc32_ieee(b"W3GS-in-game"), 0xC09A_2C25);
+        let seq: Vec<u8> = (0u8..32).collect();
+        assert_eq!(crc32_ieee(&seq), 0x9126_7E8A);
+        assert_eq!(
+            crc32_ieee(&[0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03, 0x04, 0x05]),
+            0x1DF5_8F1B
+        );
+        // 表恒等（static 摘要 P1）
+        assert_eq!(CRC32_TABLE[0], 0x0000_0000);
+        assert_eq!(CRC32_TABLE[1], 0x7707_3096);
+        assert_eq!(CRC32_TABLE[2], 0xEE0E_612C);
+        assert_eq!(CRC32_TABLE[255], 0x2D02_EF8D);
+        assert_eq!(crc16_of(b"123456789"), 0x3926);
+    }
+
+    #[test]
+    fn batch_wait_ms_matches_emu_e4() {
+        assert_eq!(batch_wait_ms(0), 200);
+        assert_eq!(batch_wait_ms(1), 200);
+        assert_eq!(batch_wait_ms(64), 200);
+        assert_eq!(batch_wait_ms(200), 200);
+        assert_eq!(batch_wait_ms(1000), 800);
+        assert_eq!(batch_wait_ms(2000), 1600);
+        assert_eq!(batch_wait_ms(0xFFFF_FFFF), 3_435_973);
+    }
+
+    #[test]
+    fn map_progress_byte_matches_emu_e3() {
+        assert_eq!(map_progress_byte(0, 300, 1000), Some(0xFF));
+        assert_eq!(map_progress_byte(5, 300, 1000), Some(0xFE));
+        assert_eq!(map_progress_byte(3, 300, 1000), Some(30));
+        assert_eq!(map_progress_byte(3, 0, 1000), Some(0));
+        assert_eq!(map_progress_byte(3, 0, 0), None);
+        assert_eq!(map_progress_byte(3, 1000, 1000), Some(100));
+        assert_eq!(map_progress_byte(2, 2, 3), Some(66));
+    }
+
+    #[test]
+    fn turn_gap_matches_emu_e2() {
+        assert_eq!(turn_gap_ms(10_000, 9_990, 3), 10);
+        assert_eq!(turn_gap_ms(10_000, 0, 3), 3);
+        assert_eq!(turn_gap_ms(10_000, 9_000, 3), 12);
+        assert_eq!(turn_gap_ms(10_000, 9_999, 3), 1);
+        assert_eq!(turn_gap_ms(0, 0, 3), 3);
+        assert_eq!(keepalive_interval_ms(7), 30_000);
+        assert_eq!(keepalive_interval_ms(6), 10_000);
+        assert_eq!(keepalive_interval_ms(3), 30_000);
+        assert_eq!(lag_accumulate(44_000, 3_000), LAG_ACCUM_CAP_MS);
+        assert_eq!(map_chunk_len(2_000), MAP_CHUNK_MAX as u32);
+        assert_eq!(map_chunk_len(100), 100);
+    }
+
+    #[test]
+    fn ingame_packets_roundtrip() {
+        let body = encode_action_body(&[1, 2], 3, 0x1122_3344, b"\x10\x01\x02");
+        let cases = vec![
+            TcpW3gsPacket::PlayerLoaded { slot: 2 },
+            TcpW3gsPacket::Kick,
+            TcpW3gsPacket::InGameReason(7),
+            TcpW3gsPacket::GameLoadedSelf,
+            TcpW3gsPacket::Action { body: body.clone() },
+            TcpW3gsPacket::Ack {
+                entries: vec![
+                    AckEntry {
+                        tick: 5,
+                        data: vec![1, 2, 3, 4],
+                    },
+                    AckEntry {
+                        tick: 6,
+                        data: vec![5, 6, 7, 8],
+                    },
+                ],
+            },
+            TcpW3gsPacket::TurnEmpty { gap: 12 },
+            TcpW3gsPacket::TurnPending {
+                gap: 0,
+                data: vec![0xAA; 40],
+            },
+            TcpW3gsPacket::PingToRouter,
+            TcpW3gsPacket::RouterPing(9),
+            TcpW3gsPacket::UploadStart {
+                file_idx: 1,
+                slot: 2,
+                offset: 1442,
+            },
+            TcpW3gsPacket::DownloadStart {
+                file_idx: 1,
+                slot: 2,
+            },
+            TcpW3gsPacket::MapCheckEcho {
+                map_path: "Maps\\x.w3m".to_string(),
+                file_size: 4096,
+                crc32: 0xDEAD_BEEF,
+                xoro: 0,
+                sha1: [3u8; 20],
+            },
+            TcpW3gsPacket::MapPart {
+                src: 1,
+                dst: 2,
+                file_idx: 1,
+                crc32: crc32_ieee(b"chunk"),
+                data: b"chunk".to_vec(),
+            },
+            TcpW3gsPacket::MapPartAck {
+                src: 2,
+                dst: 1,
+                file_idx: 1,
+                offset: 1442,
+            },
+            TcpW3gsPacket::MapPartNotOk {
+                src: 2,
+                dst: 1,
+                file_idx: 1,
+            },
+        ];
+        for c in cases {
+            let bytes = c.encode();
+            let (op, payload, consumed) = try_split_frame(&bytes).unwrap().unwrap();
+            assert_eq!(consumed, bytes.len());
+            assert_eq!(TcpW3gsPacket::decode(op, &payload), Some(c));
+        }
+        // 空体 0x26 = 4B 帧；回合帧长度锚（E2/E5 真字节勘正）
+        let empty = TcpW3gsPacket::Action { body: Vec::new() }.encode();
+        assert_eq!(empty.len(), 4);
+        let p = TcpW3gsPacket::TurnPending {
+            gap: 0,
+            data: vec![1; 30],
+        }
+        .encode();
+        assert_eq!(p.len(), 8 + 30);
+        assert_eq!(u16::from_le_bytes([p[2], p[3]]) as usize, 8 + 30);
+        let e = TcpW3gsPacket::TurnEmpty { gap: 4 }.encode();
+        assert_eq!(e.len(), 6);
+    }
+
+    #[test]
+    fn turn_records_split_roundtrip() {
+        let b1 = encode_action_body(&[1], 2, 77, &[0x10, 9, 8, 7, 0, 0, 0, 0]);
+        let b2 = encode_action_body(&[1], 3, 78, &[0x11, 1, 0, 0, 0, 0, 0, 0]);
+        let mut data = Vec::new();
+        for (sender, body) in [(2u8, &b1), (3u8, &b2)] {
+            data.push(sender);
+            data.extend_from_slice(&(body.len() as u16).to_le_bytes());
+            data.extend_from_slice(body);
+        }
+        let recs = split_turn_records(&data).expect("split");
+        assert_eq!(recs.len(), 2);
+        assert_eq!(recs[0].sender, 2);
+        assert_eq!(recs[0].tick, 77);
+        assert_eq!(recs[0].cmd_stream, vec![0x10, 9, 8, 7, 0, 0, 0, 0]);
+        assert_eq!(recs[1].sender, 3);
+        assert_eq!(recs[1].tick, 78);
+        // 越界拒
+        assert!(split_pump_batches(&[1, 5, 0, 0]).is_none());
     }
 }
