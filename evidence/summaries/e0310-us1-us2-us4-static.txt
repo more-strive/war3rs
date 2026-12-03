@@ -1,0 +1,100 @@
+E-0310 Supplement 3 (S3-EV) Static Verification Summary
+=======================================================
+War3.exe: size=514536 sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll: size=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+  [PASS] BIN.war3_sha256: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] BIN.game_sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[0] Core Constants & Global CReal BSS Initializers
+  [PASS] CONST.TimerMinDuration: 0x6fb59394=0x38d1b717 (0.0001)
+  [PASS] CONST.TimerMaxEps / ChannelMinEps: 0x6fb59398=0x3a83126f (0.001)
+  [PASS] CONST.ResetCooldownReschedule: 0x6fb5939c=0x3c23d70a (0.01)
+  [PASS] CONST.CastFacingToleranceRad: 0x6fb593cc=0x3e4ccccd (0.2)
+  [PASS] CONST.BlizzardDamageTickDelay: 0x6fb593d8=0x3e99999a (0.3)
+  [PASS] CONST.BlizzardWaveInterval: 0x6fb5940c=0x3f666666 (0.9)
+  [PASS] CONST.FLT_MAX_TurnOnlyRange: 0x6fb59478=0x7f7fffff (3.40282e+38)
+  [PASS] BSS_INIT.CReal_0.0: 0x6f001a30: xor edx, edx ; mov ecx, 0x6fbb81d4 ; jmp 0x6f053b90
+  [PASS] BSS_INIT.CReal_1.0: 0x6f001b30: mov edx, 1 ; mov ecx, 0x6fbb81d8 ; jmp 0x6f053b90
+  [PASS] BSS_INIT.CReal_2.0: 0x6f001be0: mov edx, 2 ; mov ecx, 0x6fbb81dc ; jmp 0x6f053b90
+  [PASS] BSS_INIT.CReal_50.0: 0x6f001c80: mov edx, 0x32 ; mov ecx, 0x6fbb823c ; jmp 0x6f053b90
+  [PASS] STR.SpellCastRangeBuffer: Misc::SpellCastRangeBuffer
+  [PASS] STR.EtherealHealBonus: Misc::EtherealHealBonus
+
+[1] Q1 (U-S1) Out-of-Range Chase Sub-Order & Cast Recovery Chain
+  [PASS] Q1.AAsp.vt+0x378_StartCast: [0x6f998134]=0x6f3ecdc0
+  [PASS] Q1.AAsm.vt+0x400_StartCastTargetPt: [0x6f9985b4]=0x6f3ed060
+  [PASS] Q1.AAsm.vt+0x380_ValidateInRange: [0x6f998534]=0x6f3e5110
+  [PASS] Q1.AAsp.vt+0x39c_Finish: [0x6f998158]=0x6f3f0c60
+  [PASS] Q1.AAsm.vt+0x39c_FinishOrRechase: [0x6f998550]=0x6f3f08f0
+  [PASS] Q1.AAsm.vt+0x3e8_PtRangeGate: [0x6f99859c]=0x6f3e1380
+  [PASS] Q1.AAsm.vt+0x3ec_TgtRangeGate: [0x6f9985a0]=0x6f3e1080
+  [PASS] Q1.AAsm.vt+0x408_GetTgtRange: [0x6f9985bc]=0x6f3fa850
+  [PASS] Q1.AAsm.vt+0x410_GetPtRange: [0x6f9985c4]=0x6f3f9580
+  [PASS] Q1.StartCast_EnqueuesChaseAndCastEvents: 0xd0174(widget)/0xd016b(point) + 0.2rad/FLT_MAX + 0xd015f/0xd0160 verified
+  [PASS] Q1.ValidateInRange_BufferVisAndRechaseBit18: calls vt+0x408(useBuffer=1), 0x6f3ffab0, canMove 0x6f651900, vis 0x6f6526a0, sets bit18 0x40000
+  [PASS] Q1.FinishOrRechase_RequeuesChaseAnd0xd015f_0xd0160: bit18 set -> re-enqueue 0xd0174/0xd016b + 0xd015f + 0xd0160; clear -> clear target/threat & base Finish
+  [PASS] Q1.OnEvent_0xd015f_0xd0160_RecoveryDispatch: switch(ev-0xd0144): 0xd015f->0x6f4083ad(call 0x6f41adf0), 0xd0160->0x6f4083bf(call 0x6f41a200)
+
+[2] Q2 (U-S2) Channeling Waves, FollowThrough & Interruption Chain
+  [PASS] Q2.Phase1_Channel: SPELL_CHANNEL(0x6f65f580) -> vt+0x384 -> vt+0x380(1) -> timer 0xd01bb / 0x6f3dde90
+  [PASS] Q2.Phase2_Cast: SPELL_CAST(0x6f65f400) -> timer 0xd01bc / 0x6f3edc40
+  [PASS] Q2.Phase3_EffectAndChannelDur: SPELL_EFFECT(0x6f65f700) -> 0x6f3da3c0 -> [+0x94]>0.001f ? [+0x20]|=0x40000000 + vt+0x398 + timer 0xd01bd : vt+0x39c(1)
+  [PASS] Q2.Base_OnEndCast_0x6f3eecb0: fires SPELL_ENDCAST(0x6f65f880) + item charge consume(0x6f63df90) if bit14(0x4000)
+  [PASS] Q2.OnInterrupt_0x6f41ba20: if +0x20&0x1000: clear 0x1000, call vt+0x388(OnEndCast), cancel [+0xbc] timer, clear +0x20 bits 2/11/30
+  [PASS] Q2.CAbilityChannel(ANcl): vt=0x6f9b7744 slots={'0x384': 1867322496, '0x388': 1867182144, '0x398': 1867322768, '0x3b4': 1867119296, '0x418': 1867170688, '0x424': 1867170704, '0x428': 1867170720}
+  [PASS] Q2.CAbilityBlizzard(AHbz): vt=0x6f9c44c0 slots={'0x388': 1867181824, '0x3b4': 1867119264, '0x418': 1867169552}
+  [PASS] Q2.CAbilityFlameStrike(AHfs): vt=0x6fa2ef0c slots={'0x388': 1868284752, '0x39c': 1868285824, '0x3b4': 1868216944, '0x418': 1868273744}
+  [PASS] Q2.CAbilityDeathAndDecay(AUdd): vt=0x6fa185dc slots={'0x388': 1868283632, '0x418': 1868263872}
+  [PASS] Q2.CAbilityStarfall(AEsf): vt=0x6fa0af78 slots={'0x3c0': 1867967616}
+  [PASS] Q2.BlizzardEffect_Stop_0x6f49b220: clears remaining waves [+0x78]=0, cancels [+0x24], subtracts from pending impacts [+0x84], cancels [+0x4c] only if [+0x84]==0
+  [PASS] Q2.Blizzard_AIAutoStop_3EmptyWaves: 0xd01c1 every 0.9f: increments [+0x140] when no target; at >=3 cancels [+0x144] and stops unit
+
+[3] Q3 (U-S4) vt+0x394 vs vt+0x3c0/418/424/428 Dispatch & 14 Derived 4CC Classes
+  RTTI CAbility* total=493, CAbilitySpell-derived=272, vt+0x394==0x6f3dccc0=272, vt+0x394 overrides=0, direct vt+0x3c0 overrides=46
+  [PASS] Q3.vt394_IsUniversalCanCommitEffect: 272/272 RTTI CAbilitySpell-derived classes inherit vt+0x394=0x6f3dccc0 (0 overrides)
+  [PASS] Q3.Spell_OnEffectCostCD_SlotOrder: vcalls=['dword ptr [edx + 0x3d4]', 'dword ptr [eax + 0x394]', 'dword ptr [eax + 0x2ec]', 'dword ptr [eax + 0x314]', 'dword ptr [eax + 0x3c0]', 'dword ptr [eax + 0x314]', 'dword ptr [eax + 0x3a4]']
+  [PASS] Q3.SimpleSpell_vt3c0_4WayDispatch: 414+0x6f46e2a0(SpellShield) -> 424(unit) | 420(dest) | 41c(item) | 418(point) | 428(notarget)
+  [PASS] Q3.Getter.GetCast_0x04: 0x6f3f6dd0 stride=0x68 off=+0x04
+  [PASS] Q3.Getter.GetDur_0x08: 0x6f3f78b0 stride=0x68 off=+0x08
+  [PASS] Q3.Getter.GetHeroDur_0x0c: 0x6f3f7e30 stride=0x68 off=+0x0c
+  [PASS] Q3.Getter.GetCool_0x14: 0x6f3f6fd0 stride=0x68 off=+0x14
+  [PASS] Q3.Getter.GetArea_0x18: 0x6f3f6920 stride=0x68 off=+0x18
+  [PASS] Q3.Getter.GetRng_0x1c: 0x6f3fa330 stride=0x68 off=+0x1c
+  [PASS] Q3.Getter.GetDataA_0x20: 0x6f3f7410 stride=0x68 off=+0x20
+  [PASS] Q3.Getter.GetDataB_0x24: 0x6f3f7470 stride=0x68 off=+0x24
+  [PASS] Q3.Getter.GetDataC_0x28: 0x6f3f74d0 stride=0x68 off=+0x28
+  [PASS] Q3.Getter.GetDataD_0x2c: 0x6f3f7530 stride=0x68 off=+0x2c
+  [PASS] Q3.Getter.GetDataE_0x30: 0x6f3f7590 stride=0x68 off=+0x30
+  [PASS] Q3.Getter.GetDataF_0x34: 0x6f3f75f0 stride=0x68 off=+0x34
+  [PASS] Q3.Getter.GetUnitId_0x44: 0x6f3fad70 stride=0x68 off=+0x44
+  Representative 4CC Derived Spell Table:
+  [PASS] Q3.Rep.AHtb_CAbilityThunderBolt: vt=0x6fa02bd0 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f56e3f0 | Missile(DataA=dmg,Dur/HeroDur=stun) -> 0x6f56ea20
+  [PASS] Q3.Rep.ANfb_CAbilityFireBolt: vt=0x6fa03458 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f56e3f0 | Shared StormBolt missile skeleton
+  [PASS] Q3.Rep.AHhb_CAbilityHolyBolt: vt=0x6fa33e6c 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f5b9fc0 | Table 0x6fa17da4: +1 heal(*EtherealHealBonus) / -1 dmg(DataA/2, 0x2000)
+  [PASS] Q3.Rep.AUdc_CAbilityDeathCoil: vt=0x6fa3438c 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f5b74b0 | Table 0x6fa17dc4: +1 neg-heal missile / -1 DataA/2 dmg missile(0x40000)
+  [PASS] Q3.Rep.AOsh_CAbilityShockwave: vt=0x6f9dc610 394=0x6f3dccc0 3c0=0x6f3ecb70 418=0x6f4eda00 | Line wave 0x6f4efba0 (DataC=dist, Area=width; vt+0x424=0x6f4edac0 forwards)
+  [PASS] Q3.Rep.AUcs_CAbilityCarrionSwarm: vt=0x6f9c5698 394=0x6f3dccc0 3c0=0x6f3ecb70 418=0x6f4eda00 | Shares Shockwave 0x6f4eda00/0x6f4edac0 cone/wave core
+  [PASS] Q3.Rep.AOcl_CAbilityChainLightning: vt=0x6f9c8d74 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f4ac2e0 | Multi-bounce 0x6f4c4d00 (DataA=dmg, DataC=decay 1-DataC, [+0x124]=jumpIdx)
+  [PASS] Q3.Rep.AHtc_CAbilityThunderClap: vt=0x6fa040c8 394=0x6f3dccc0 3c0=0x6f3ecb70 428=0x6f56e410 | Self AOE(0x6f56a7f0, Area) + camera shake -50 + slow buff(vt+0x430=0x6f562000)
+  [PASS] Q3.Rep.AOws_CAbilityStomp: vt=0x6fa04514 394=0x6f3dccc0 3c0=0x6f3ecb70 428=0x6f56e410 | Self AOE(0x6f56a7f0) + stun buff(vt+0x430=0x6f561d10, Dur/HeroDur)
+  [PASS] Q3.Rep.AUfn_CAbilityFrostNova: vt=0x6fa0390c 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f56da80 | Target direct DataB dmg(0x40) + AOE 0x6f56a7f0 + frost buff(vt+0x430=0x6f561b30)
+  [PASS] Q3.Rep.AEbl_CAbilityBlink: vt=0x6f9c38d0 394=0x6f3dccc0 3c0=0x6f3ecb70 418=0x6f4abe80 | Clamp/pathable 0x6f634b40 -> unit->vt+0x180 teleport + fog/deselect update
+  [PASS] Q3.Rep.AHwe_CAbilityWaterElemental: vt=0x6f9d8900 394=0x6f3dccc0 3c0=0x6f56f460 3c0=0x6f56f460 | Direct vt+0x3c0: DataA count, vt+0x3e8 unitId, Dur+[+0x9c] timed life
+  [PASS] Q3.Rep.AOsf_CAbilitySpiritWolf: vt=0x6f9e5e88 394=0x6f3dccc0 3c0=0x6f4efa60 3c0=0x6f4efa60 | Direct vt+0x3c0: kills prior wolves(0x6f4f7de0), DataB count, 0x6f3fad70 unitId
+  [PASS] Q3.Rep.Ablo_CAbilityBloodlust: vt=0x6f9bd6b4 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f4ac020 | DataA=AS, DataB=MS, vt+0x2b8=scale, Dur/HeroDur -> 0x6f49c530 buff
+  [PASS] Q3.Rep.Aply_CAbilityPolymorph: vt=0x6fa2561c 394=0x6f3dccc0 3c0=0x6f3ecb70 424=0x6f612f50 | Bit30(0x40000000) instant-kill illusion, else Dur/HeroDur -> vt+0x43c morph
+  [PASS] Q3.Rep.AHbz_CAbilityBlizzard: vt=0x6f9c44c0 394=0x6f3dccc0 3c0=0x6f3ecb70 418=0x6f4abf10 | Channelled wave entity 0x6f4be2c0 (DataA=waves,DataB=dmg,DataC=shards,DataF=max)
+  [PASS] Q3.Rep.AHfs_CAbilityFlameStrike: vt=0x6fa2ef0c 394=0x6f3dccc0 3c0=0x6f3ecb70 418=0x6f5b9850 | Channelled 0xd01b4(1.0f); spawns fire zone in vt+0x39c only if completed(arg==1)
+  [PASS] Q3.HolyBolt_TargetKindTable: 0x6fa17da4=[1, -1, 1, 0, 0, -1, 0, -1]
+  [PASS] Q3.DeathCoil_TargetKindTable: 0x6fa17dc4=[-1, 1, 0, 1, -1, 0, -1, 0]
+
+[4] Q4 (U-S6) UnitResetCooldown Timer Chain & OrderId2String Backing
+  [PASS] Q4.CAbilitySpell_Ctor_TimerVTable: ctor @ 0x6f3cca40 sets [this+0xbc]=0x6f95254c and [this+0xd0]=0x6f95254c
+  [PASS] Q4.Timer_VTable_Slots: vt[0x08]=0x6f042fc0 (ScheduleImpl), vt[0x18]=0x6f0438c0 (GetRemaining)
+  [PASS] Q4.Abil_ResetCooldown_0x6f3da2a0: bit9(0x200) -> [+0xd0]->vt[0x18](&rem) -> if rem > 0.01f: cancel & reschedule 0.01f event 0xd01be
+  [PASS] Q4.OrderId2String_Chain: 0x6f1f18a0 -> 0x6f1c2800(TSHash_Hash4 + [host+0x20]+0x11c lookup + RCString::CStr) -> null/empty=>0 else 0x6f1da520->0x6f1bf7c0->0x6f7e2d50->0x6f7f1540
+  [PASS] Q4.OrderId_Chain: 0x6f1f18d0 -> RCString::CStr -> 0x6f1c2790([host+0x20]+0x7c) -> -1 miss => 0
+  [PASS] Q4.TSHash_NibbleTable_0x6f964420: first4=['0x98aa3d0c', '0xf67bca9e', '0xc46ca84c', '0x2ac9d845']
+
+TOTAL STATIC CHECKS: 81/81 PASS

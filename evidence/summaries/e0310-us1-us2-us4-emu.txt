@@ -1,0 +1,63 @@
+E-0310 Supplement 3 (S3-EV) uc_emu32 True-Byte Verification Summary
+===================================================================
+
+[Q1 | U-S1] Out-of-Range Chase Sub-Order & Cast Recovery (14 vectors)
+  [PASS] Q1.V01_GetTgtRange_NoBuffer: range=600.00 (expected 600.0)
+  [PASS] Q1.V02_GetTgtRange_WithSpellCastRangeBuffer: range=850.00 (600+250=850.0)
+  [PASS] Q1.V03_StartCast_InstantBypassesChase: flags=0x8100 log=[('BeginOrder',), ('Phase1', 0)]
+  [PASS] Q1.V04_StartCast_UnitOutOfRange_Push0xd0174: flags=0x18000 widget_push=[('PushWidget', '0xd0174', 268438432, 600.0)]
+  [PASS] Q1.V05_StartCast_UnitInRangeWrongFacing_PushFLTMAX: widget_push=[('PushWidget', '0xd0174', 268438432, 3.4028234663852886e+38)]
+  [PASS] Q1.V06_StartCast_UnitInRangeFacingOk_NoChase: log_len=11 no 0xd0174
+  [PASS] Q1.V07_StartCast_PointOutOfRange_Push0xd016b: pt_push=[('PushPt', '0xd016b', 1200.0, 800.0, 700.0)]
+  [PASS] Q1.V08_StartCast_PointInRangeWrongFacing_PushFLTMAX: pt_push=[('PushPt', '0xd016b', 1200.0, 800.0, 3.4028234663852886e+38)]
+  [PASS] Q1.V09_ValidateInRange_WithinBufferPasses: ret=1 flags=0x18000 useBufferArg=[1]
+  [PASS] Q1.V10_ValidateInRange_OutOfRangeVisibleSetsBit18: ret=0 flags=0x58000 bit18=1
+  [PASS] Q1.V11_ValidateInRange_FogLostNoBit18Aborts: ret=0 flags=0x18000 bit18=0 (fog/invis aborts)
+  [PASS] Q1.V12_ValidateInRange_CannotMoveNoBit18Aborts: ret=0 flags=0x18000 bit18=0 (rooted/building aborts)
+  [PASS] Q1.V13_FinishOrRechase_Bit18Requeues0xd0174_0xd015f_0xd0160: log=[('ReChase', '0xd0174', 600.0), ('RePush', '0xd015f', '0xd0066'), ('RePush', '0xd0160', '0xd0066'), ('BaseFinish', 0)] wh=1
+  [PASS] Q1.V14_FinishOrRechase_NoBit18ClearsTargetAndThreat: log=[('ClearThreat',), ('BaseFinish', 0)] wh=0xffffffff flags=0x0
+
+[Q2 | U-S2] Channeling Waves & Interruption Chain (10 vectors)
+  [PASS] Q2.V15_Channel_OnChannel_DataE0_NoLock: flags=0x0 lockCnt=0
+  [PASS] Q2.V16_Channel_OnChannel_DataE1_LocksOtherAbils: flags=0x80000 lockCnt=1 log=[('LockSelf',), ('DisableOtherAbils', 1, 1), ('RefreshUI',)]
+  [PASS] Q2.V17_Channel_FollowThrough_WithArtTimer0xd01c1: ft=5.50 log=[('SetFollowThrough', 5.5), ('SchedTimer', '0xd01c1', 1.25, 1)]
+  [PASS] Q2.V18_Channel_FollowThrough_ArtDur0_NoTimer: ft=3.00 log=[('SetFollowThrough', 3.0)]
+  [PASS] Q2.V19_Channel_OnEndCast_UnlocksAndCancels0x128: flags=0x0 log=[('UnlockOtherAbils', 1, 0), ('CancelTimer', '0x128'), ('BaseOnEndCast',)]
+  [PASS] Q2.V20_BlizzardStop_InFlightWavePreserved: remWaves=0 pendingImpacts=1 cancelledTimers=['0x24']
+  [PASS] Q2.V21_BlizzardStop_NoInFlightCancelsDmgTimer: remWaves=0 pendingImpacts=0 cancelledTimers=['0x24', '0x4c']
+  [PASS] Q2.V22_Blizzard_AI3EmptyWavesStopsCaster: emptyCount=3 events=['Cancel0x144', ('StopCaster', 1)]
+  [PASS] Q2.V23_FlameStrike_InterruptedArg0SkipsFire: log=[('BaseFinish', 0)]
+  [PASS] Q2.V24_OnInterrupt_FiresOnEndCastAndCancels0xbc: flags_after=0x00000000 log=['vt+0x388_OnEndCast', ('CancelTimer', '0xbc'), 'ResetAnim']
+
+[Q3 | U-S4] vt+0x394 vs vt+0x3c0/418/424/428 & Derived Effect Cores (14 vectors)
+  [PASS] Q3.V25_CanCommitEffect_DeadCasterRejects: unit+0x5c&0x100 -> 0
+  [PASS] Q3.V26_CanCommitEffect_NoOrderNonInstantRejects: curOrder==null -> 0
+  [PASS] Q3.V27_CanCommitEffect_InstantOrActiveOrderPasses: instant=1 -> 1; activeOrder=1 -> 1
+  [PASS] Q3.V28_SimpleSpell_UnitTargetDispatchesVt424: dispatched=[('SpellShieldCheck', False), ('vt+0x424_Unit', True)]
+  [PASS] Q3.V29_SimpleSpell_SpellShieldBlocksVt424: dispatched=[('SpellShieldCheck', True)]
+  [PASS] Q3.V30_SimpleSpell_PointTargetDispatchesVt418: dispatched=[('vt+0x418_Pt', 320.0, -140.0)]
+  [PASS] Q3.V31_SimpleSpell_NoTargetDispatchesVt428: dispatched=[('vt+0x428_NoTarget',)]
+  [PASS] Q3.V32_HolyBolt_TargetKind_All8Combos: hb=[1, -1, 1, 0, 0, -1, 0, -1]
+  [PASS] Q3.V33_DeathCoil_TargetKind_All8Combos: dc=[-1, 1, 0, 1, -1, 0, -1, 0]
+  [PASS] Q3.V34_HolyBolt_AllyLivingHealsFull: log=[('Heal', 400.0)]
+  [PASS] Q3.V35_HolyBolt_EtherealAllyHealBonus1.66x: log=[('Heal', 664.0)] (400*1.66=664)
+  [PASS] Q3.V36_HolyBolt_EnemyUndeadHalfDamage0x2000: log=[('BuildDmg', 200.0, '0x2000'), ('ApplyDmg',)] (400/2=200)
+  [PASS] Q3.V37_AbilityDataLevel_Level1Stride0x68: vals=[1.5, 12.0, 5.0, 9.0, 250.0, 650.0, 175.0, 50.0, 0.15] unitId=0x68776174
+  [PASS] Q3.V38_AbilityDataLevel_OOBReturnsZero: oob_DataA=0.0 oob_unitId=0
+
+[Q4 | U-S6 + OrderId2String] Timer Remaining, ResetCD & String Table (12 vectors)
+  [PASS] Q4.V39_TimerGetRemaining_NullNodeReturns0: rem=0.0
+  [PASS] Q4.V40_TimerGetRemaining_ActiveNodeRealSub: expire=142.75 now=130.25 -> rem=12.5000
+  [PASS] Q4.V41_ResetCD_NotOnCooldownBit9Clear_Noop: skipped
+  [PASS] Q4.V42_ResetCD_Rem5.0s_GT_0.01_Reschedules0.01: rem=5.0s -> cancel + 0.01f 0xd01be
+  [PASS] Q4.V43_ResetCD_RemExact0.01f_Boundary_NotRescheduled: expire=0.01f now=0.0f -> rem==0x3c23d70a -> comiss jae skip (keeps original timer)
+  [PASS] Q4.V44_ResetCD_Rem0.005s_LT_0.01_NotRescheduled: rem=0.005s < 0.01s -> no reschedule
+  [PASS] Q4.V44b_ResetCD_IEEE754Rounding_10.01Minus10.0_Reschedules: f32(10.01)-f32(10.0)=0.01000023 > f32(0.01) -> strictly greater reschedules
+  [PASS] Q4.V45_OnCooldownDone_ClearsBit9AndNotifiesUI: flags=0x1 log=['Cancel0xd0', 'NotifyUI']
+  [PASS] Q4.V46_TSHash_Hash4_ExactBitParity: hashes={'0x0': '0x7fed7fed', '0xd0003': '0x85accd94', '0xd002c': '0x6d53f358', '0xd0072': '0xc4e4da2b', '0xd0066': '0xf7ddb0f0'}
+  [PASS] Q4.V47_OrderId2String_HitInternsString: sid=777 intern=['thunderbolt']
+  [PASS] Q4.V48_OrderId2String_EmptyStringReturns0: sid=0 intern=[]
+  [PASS] Q4.V49_OrderId2String_MissReturns0: sid=0 intern=[]
+  [PASS] Q4.V50_OrderId_HitAndMissNeg1ToZero: hit=0xd0003 miss=0
+
+TOTAL UC_EMU32 VECTORS: 51/51 PASS
