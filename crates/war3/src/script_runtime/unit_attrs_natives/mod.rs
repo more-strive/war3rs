@@ -23,19 +23,13 @@ pub(super) const EVENT_FIELD_UNMAPPED: &str =
     "19 名事件取值具体事件对象字段偏移未展开（E-0318 未决⑦）";
 pub(super) const FOG_DOMAIN_PENDING: &str =
     "战争迷雾/可见性内核未消费（E-0323 待消费，E-0318 Q5 门外不猜）";
-pub(super) const RESTORE_BODY_PENDING: &str =
-    "RestoreUnit 重建体 0x6f227cb0 未展开（E-0318 U8/未决⑨）";
-pub(super) const PLACE_RANDOM_PENDING: &str =
-    "PlaceRandomUnit 随机抽取核 0x6f222910 未展开（E-0318 未决⑨）";
 pub(super) const OWNER_BATCH_PENDING: &str =
     "SetPlayerUnitsOwner 批量属主写原语 0x6f23e670 未展开（同 SetUnitOwner 策）";
 pub(super) const RALLY_POINT_PENDING: &str =
     "GetUnitRallyPoint 集结能力核 0x6f3f9f00 未展开（E-0318 未决⑩）";
-pub(super) const RALLY_UNIT_PENDING: &str =
-    "GetUnitRallyUnit SEH 集结目标核 0x6f3fa1f0 未展开（E-0318 未决①）";
 pub(super) const UNIT_NAME_PENDING: &str =
     "GetUnitName objdb 显示名表未集成（未显式注入 unit_name_override）";
-pub(super) const UNIT_ID_TYPE_PENDING: &str = "IsUnitIdType 深体 n=168 未展开（E-0318 Q5）";
+pub(super) const UNIT_ID_TYPE_PENDING: &str = "IsUnitIdType 参数域外（arity < 2 具名拒）";
 pub(super) const TRANSPORT_PENDING: &str =
     "IsUnitInTransport 装载核 0x6f4708c0 未展开（E-0318 Q5）";
 pub(super) const REGION_PENDING: &str = "IsUnitInRegion 区域命中核 0x6f0427f0 未展开（E-0318 Q5）";

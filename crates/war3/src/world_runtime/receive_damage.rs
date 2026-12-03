@@ -52,11 +52,12 @@
 //!   FUN_6f02a4b0 两级 getter 全伪码（自定义表在场 [+4]/[+8] 非零→命中才读；
 //!   否则默认表，**缺省 0.0=DAT_6fbb81d4**）。
 //! - **E-0247**（`docs/evidence/e0247.md`）——死亡跨越=差报监听者域（判定站
-//!   FloatListener key=0xd019f dir=0 limit=**DAT_6fb593e0=0.1f**+守卫再检体
+//!   FloatListener key=0xd019f dir=0 带下沿=**DAT_6fb593e0=0.4f**＋半宽
+//!   **0.005f**〔`[0x6fbc5fd8]`，enters-band 判据体 `0x6f10e8c0`〕+守卫再检体
 //!   FUN_6f470310 ≥1 支阻死→FUN_6f671540 置 0x100∪0x20）；落血后同位检查⇒
 //!   0x100 位在写链内置位（观察者复位支以位==0 为门）。本刀复用
-//!   [`crate::entity_store::death_gate_e0247`] 三态门（同证据单一源；
-//!   `script_runtime::trigger_events::death_gate` 同证据，测试互证）。
+//!   [`crate::entity_store::death_gate_e0247`] 四参门（旧值/新值/armed/阻死；
+//!   同证据单一源；`script_runtime::trigger_events::death_gate` 同证据，测试互证）。
 //! - **E-0248**（`docs/evidence/e0248.md`）——FUN_6f03afb0=通用 float 属性
 //!   setter（槽域解析→读旧→软浮点→夹取→写终端）；差报 36B 布局与 tag 与
 //!   E-0247 §4 同值。
@@ -145,7 +146,7 @@ pub mod rd_va {
     pub const KEY_LIFE_CHANGED: u32 = 0x000d_01e6;
     /// 承伤触发器族键。
     pub const KEY_DAMAGE_EVENT: u32 = 0x80234;
-    /// 死亡早警下界锚（DAT_6fb593e0=0.1f；门本体=entity_store::death_gate_e0247）。
+    /// 死亡早警带下沿锚（DAT_6fb593e0=0.4f，半宽 0.005f；门本体=entity_store::death_gate_e0247）。
     pub const EARLY_WARN_LIMIT_ADDR: u32 = 0x6fb5_93e0;
     /// CUnit vtable（对合 E-0240 已钉值）。
     pub const VTABLE_CUNIT: u32 = 0x6fa4_a704;
@@ -1291,8 +1292,10 @@ pub fn receive_damage(
     });
     journal.push(RdStep::CEvent01e6);
 
-    // ── 死亡跨越（E-0247：判定站=监听者域 0.1f 早警+阻死观察者；本刀=门复用）。
-    let death = death_gate_e0247(heal.written, inputs.resist_watcher);
+    // ── 死亡跨越（E-0247：判定站=监听者域 0.4f±0.005f 带进入+阻死观察者；
+    // 本刀=门复用；armed 前提=旧值 > 上沿 0x3ECF_5C29〔未决⑦ 滞回写方未证〕）。
+    let armed = heal.old > crate::entity_store::DEATH_GATE_BAND_UPPER;
+    let death = death_gate_e0247(heal.old, heal.written, armed, inputs.resist_watcher);
     journal.push(RdStep::DeathCrossing { outcome: death });
 
     // ── 后置簿记（位==0 支：0x2000 条件清+观察者对复位；Died=写链内置位形）。

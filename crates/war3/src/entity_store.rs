@@ -703,26 +703,53 @@ pub mod battle_va {
     pub const CONVERT_DAMAGE_TYPE: u32 = 0x6f1d_b720;
 }
 
-/// 死亡判定门结果（E-0247 crossnotify：早警下界 0.1f+阻死观察者门——
-/// 与 `crate::script_runtime::trigger_events::DeathGate` 同证据、测试互证）。
+/// 死亡判定门结果（E-0247 增补三 K-1：单位自挂 `0xd019f` 臂 `L=0.4f`＋容差带
+/// `eps=0.005f`＋阻死观察者门——与 `crate::script_runtime::trigger_events::DeathGate`
+/// 同证据、测试互证）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeathGateOutcome {
-    /// 生命在早警界上（>0.1f）。
+    /// 未触发带进入判据（old 带外且 new > 0.405f，或带内滞回未 armed）。
     AboveEarlyWarn,
-    /// 跌破下界但阻死观察者命中（守卫再检体 FUN_6f470310 ≥1 支）。
+    /// 触发判据但阻死观察者命中（守卫再检体 FUN_6f470310 ≥1 支）。
     BlockedByWatcher,
-    /// 跌破下界且零阻死→死亡全序（[+0x5c]|=0x100∪|=0x20）。
+    /// 触发判据且零阻死→死亡全序（[+0x5c]|=0x100∪|=0x20）。
     Died,
 }
 
-/// 死亡判定门（E-0247 crossnotify 未决① 收口：FloatListener
-/// key=0xd019f dir=0 下界 **limit=DAT_6fb593e0=0.1f**；双变体=监视族 ctor
-/// FUN_6f50bb70/单位自挂早警臂 FUN_6f67ad90〔臂存 unit+0xa8〕；守卫再检体
+/// 带下沿 `L`（`0.4f` 位型 `0x3ECC_CCCD`；DAT_6fb593e0 单位自挂臂）。
+pub const DEATH_GATE_LIFE: f32 = f32::from_bits(0x3ECC_CCCD);
+/// 容差带半宽 `eps`（`0.005f` 位型 `0x3BA3_D70A`；`[0x6fbc5fd8]` 监听者类统一半宽）。
+pub const DEATH_GATE_EPS: f32 = f32::from_bits(0x3BA3_D70A);
+/// 带上沿（`0.405f` 位型 `0x3ECF_5C29`；`|上沿−L|<eps` 严格小于的边界内）。
+pub const DEATH_GATE_BAND_UPPER: f32 = f32::from_bits(0x3ECF_5C29);
+
+/// 带进入判据 `FloatListener_EntersBand@0x6f10e8c0`（`dir=0` 支）：
+/// `fire = (near(old) ? armed : old > L) && (near(new) || new < L)`，
+/// `near(x) = |x − L| < eps`（软减＋绝对值＋单精度严格比较；真字节 16 组向量）。
+pub fn death_band_fire(life_before: f32, life_after: f32, armed: bool) -> bool {
+    let near = |x: f32| (x - DEATH_GATE_LIFE).abs() < DEATH_GATE_EPS;
+    let upper_ok = if near(life_before) {
+        armed
+    } else {
+        life_before > DEATH_GATE_LIFE
+    };
+    upper_ok && (near(life_after) || life_after < DEATH_GATE_LIFE)
+}
+
+/// 死亡判定门（E-0247 crossnotify＋增补三 K-1 勘误：FloatListener
+/// key=0xd019f dir=0 带下沿 **DAT_6fb593e0=0.4f**、半宽 0.005f；守卫再检体
 /// FUN_6f470310 观察 1..4 轮 vt+0x274/0x278 匹配=阻死效应——0 支才入
 /// FUN_6f671540 置位→死亡处理器 FUN_6f656da0 全序）。
-pub fn death_gate_e0247(life: f32, resist_watcher: bool) -> DeathGateOutcome {
-    const EARLY_WARN_LIMIT: f32 = 0.1;
-    if life > EARLY_WARN_LIMIT {
+///
+/// `armed`＝带内滞回位；消费侧前提＝「上一生命值 > 上沿 `0x3ECF_5C29`」
+/// （`armed` 置位/清位写方未证——E-0247 未决⑦，该滞回状态机未实现）。
+pub fn death_gate_e0247(
+    life_before: f32,
+    life_after: f32,
+    armed: bool,
+    resist_watcher: bool,
+) -> DeathGateOutcome {
+    if !death_band_fire(life_before, life_after, armed) {
         DeathGateOutcome::AboveEarlyWarn
     } else if resist_watcher {
         DeathGateOutcome::BlockedByWatcher
@@ -734,7 +761,7 @@ pub fn death_gate_e0247(life: f32, resist_watcher: bool) -> DeathGateOutcome {
 /// 战斗模型层声明（非引擎断言；逐条可追溯「未取证」或「恒等证据」）。
 pub const BATTLE_MODEL_DECLARATIONS: &[&str] = &[
     "伤害量/生命初值/攻击目标=显式输入（攻击间隔·伤害·护甲·技能公式零取证，不实现）",
-    "死亡判定=E-0247 证据驱动：生命跌破 0.1f 早警下界（DAT_6fb593e0）∧零阻死观察者（守卫再检体 FUN_6f470310）⇒ Dead（[+0x5c]|=0x100∪|=0x20）；KillUnit 面=轻路径显式致死（FUN_6f652940：SetLife(0.0)+素事件族无全处理器七步）",
+    "死亡判定=E-0247 证据驱动：生命进入 0.4f+0.005f 容差带（DAT_6fb593e0，判据体 FloatListener_EntersBand@0x6f10e8c0）∧零阻死观察者（守卫再检体 FUN_6f470310）⇒ Dead（[+0x5c]|=0x100∪|=0x20）；带内滞回 armed 写方未证（未决⑦）；KillUnit 面=轻路径显式致死（FUN_6f652940：SetLife(0.0)+素事件族无全处理器七步）",
     "set_life 原值承载不钳制（SetWidgetLife/SetUnitState 体未取证；死亡规则只作用于伤害面）",
     "单位移除=显式输入（RemoveUnit 体未取证；移除时序/尸骸衰减零取证）",
     "unitstate/damagetype 枚举句柄=整值恒等（E-0211 增补T Convert 族）——状态面不解码",
@@ -1071,7 +1098,7 @@ impl EntityStateLayer {
 
     /// 施加伤害（UnitDamageTarget 数据面；amount=显式输入——结算公式未证；
     /// 生命下探钳制 0；**死亡判定=E-0247/crossnotify 证据驱动**：跌破
-    /// 0.1f 早警下界〔DAT_6fb593e0〕∧零阻死观察者 ⇒ Dead+Killed 行
+    /// 0.4f+0.005f 容差带进入〔DAT_6fb593e0〕∧零阻死观察者 ⇒ Dead+Killed 行
     /// ——见 [`death_gate_e0247`]；本口阻死输入缺省 false=产品缺省零阻）。
     pub fn battle_apply_damage(
         &mut self,
@@ -1139,10 +1166,13 @@ impl EntityStateLayer {
             return Err(r);
         };
         let life_after = (life_before - amount).max(0.0);
-        // E-0247 crossnotify：早警下界 0.1f（DAT_6fb593e0）+阻死观察者门
-        // （守卫再检体 FUN_6f470310——≥1 支阻死即阻断）；[+0x5c]&0x100
-        // 已死防线=Alive 前置门（上方 lifecycle 检查同位承载）。
-        let killed = death_gate_e0247(life_after, resist_watcher) == DeathGateOutcome::Died;
+        // E-0247 crossnotify+增补三 K-1：0.4f+0.005f 容差带进入判据
+        // （DAT_6fb593e0）+阻死观察者门（守卫再检体 FUN_6f470310——≥1 支
+        // 阻死即阻断）；armed 前提=旧值在上沿外（未决⑦ 滞回写方未证）；
+        // [+0x5c]&0x100 已死防线=Alive 前置门（上方 lifecycle 检查同位承载）。
+        let armed = life_before > DEATH_GATE_BAND_UPPER;
+        let killed = death_gate_e0247(life_before, life_after, armed, resist_watcher)
+            == DeathGateOutcome::Died;
         st.life = Some(life_after);
         if killed {
             st.lifecycle = CombatLifecycle::Dead;

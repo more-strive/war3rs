@@ -14,14 +14,14 @@
 //! **串域**：`S` 实参取字面量串表文本（编译器 symtab 快照——`set_literal_strings`）；运行期
 //! 串堆 id 不达桥→结构化拒（禁静默错值）；null 串＝空串。返回串仅能回字面量同内容 id
 //! （intern 表＝字面量串表同体，E-0211 增补R），否则结构化拒——禁静默 0 槽。
-//! **TRIGSTR 展开**只施加于归档表注明经 `0x6f1fba20` 的七名（`QuestSetTitle`/
+//! **TRIGSTR 展开**施加于归档表注明经 `0x6f1fba20` 的 11 名：`QuestSetTitle`/
 //! `QuestSetDescription`/`QuestItemSetDescription`/`LeaderboardSetItemLabel`/
-//! `MultiboardSetItemIcon`/`MultiboardSetItemValue`/`MultiboardSetTitleText`）；
-//! `QuestSetIconPath` 保留原串（`0x6f0516f0`）；其余带 `S` 名（`LeaderboardAddItem`/
-//! `LeaderboardSetLabel`/`MultiboardSetItemsValue`/`MultiboardSetItemsIcon`）归档表未注
-//! 解析链——按实参原串落存储（见 `docs/evidence/e0311.md` 消费注记未决）。
-//! **队色**：`LeaderboardAddItem` 的缺省双色＝`0x6f3266a0(player_slot)` 玩家队色——读取
-//! 体未入档，走 `TickExecCore::set_player_team_color` 显式供给面，未供给槽结构化拒。
+//! `MultiboardSetItemIcon`/`MultiboardSetItemValue`/`MultiboardSetTitleText`（首批 7 名）
+//! 与 E-0311 增补一 Q7 真字节补接的 `LeaderboardAddItem`/`LeaderboardSetLabel`/
+//! `MultiboardSetItemsValue`/`MultiboardSetItemsIcon`（QB4-* 4 组全过）；
+//! `QuestSetIconPath` 保留原串（`0x6f0516f0`）。**队色**：`LeaderboardAddItem` 的缺省双色
+//! ＝`0x6f3266a0(player_slot)` 玩家队色——读取体未入档，走
+//! `TickExecCore::set_player_team_color` 显式供给面，未供给槽结构化拒。
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
@@ -349,7 +349,9 @@ fn dispatch(
                     .team_colors
                     .get(&slot)
                     .ok_or_else(|| unsupported(name, TEAM_COLOR))?;
-                let label = text_arg(core, name, args, 1)?;
+                let label = core
+                    .quest_board()
+                    .resolve_wts(&text_arg(core, name, args, 1)?);
                 core.quest_board_mut().leaderboards.add_item(
                     lb,
                     &label,
@@ -493,7 +495,9 @@ fn dispatch(
         }
         "LeaderboardSetLabel" => {
             if let Some(lb) = leaderboard_id(core, args, 0) {
-                let label = text_arg(core, name, args, 1)?;
+                let label = core
+                    .quest_board()
+                    .resolve_wts(&text_arg(core, name, args, 1)?);
                 core.quest_board_mut().leaderboards.set_label(lb, &label);
             }
             return Ok(Some(null_slot()));
@@ -755,7 +759,9 @@ fn dispatch_multiboard(
         // 批量 setter：更新缺省缓存并覆写全部现有格。
         "MultiboardSetItemsIcon" => {
             if let Some(mb) = multiboard_id(core, args, 0) {
-                let text = text_arg(core, name, args, 1)?;
+                let text = core
+                    .quest_board()
+                    .resolve_wts(&text_arg(core, name, args, 1)?);
                 core.quest_board_mut().multiboards.set_items_icon(mb, &text);
             }
             return Ok(Some(null_slot()));
@@ -771,7 +777,9 @@ fn dispatch_multiboard(
         }
         "MultiboardSetItemsValue" => {
             if let Some(mb) = multiboard_id(core, args, 0) {
-                let text = text_arg(core, name, args, 1)?;
+                let text = core
+                    .quest_board()
+                    .resolve_wts(&text_arg(core, name, args, 1)?);
                 core.quest_board_mut()
                     .multiboards
                     .set_items_value(mb, &text);

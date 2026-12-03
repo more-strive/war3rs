@@ -34,6 +34,8 @@ pub const FLY_HEIGHT_CLAMP_MIN: f32 = 0.01;
 pub const DEFAULT_MOVE_SPEED_BASE: f32 = 300.0;
 /// 单位池句柄基址（独立于 `ITEM_HANDLE_BASE=0x2F00_0000`、`ITEMPOOL_HANDLE_BASE=0x2F10_0000`）。
 pub const UNITPOOL_HANDLE_BASE: i32 = 0x2F20_0000;
+/// 枚举过滤 ctx 槽号（E-0318 V3/K-7：槽 7，与 E-0263 FilterUnitEvent 槽 7 互证）。
+pub const CTX_FILTER_SLOT: i32 = 7;
 
 /// E-0318 关键门址、内核址与常量址钉（Game.dll ImageBase `0x6f000000`）。
 pub mod unit_attrs_va {
@@ -103,6 +105,26 @@ pub mod unit_attrs_va {
     pub const EVENT_PUMP: u32 = 0x6f1e_5d90;
     pub const RESTORE_UNIT_CORE: u32 = 0x6f22_7cb0;
     pub const PLACE_RANDOM_CORE: u32 = 0x6f22_2910;
+
+    // E-0318 增补一 V2/V3/V5/V6 深层体与 ctx 通道（Q2/Q3 真字节）。
+    pub const DETECT_CORE: u32 = 0x6f66_e3b0;
+    pub const CTX_GET: u32 = 0x6f1c_3200;
+    pub const HANDLE_REGISTER: u32 = 0x6f26_51d0;
+    pub const CTX_SLOT_PUSH: u32 = 0x6f26_b980;
+    pub const CTX_SLOT_TOP: u32 = 0x6f26_b670;
+    pub const CTX_SLOT_POP: u32 = 0x6f26_b710;
+    pub const SHOW_COLLECT: u32 = 0x6f63_4510;
+    pub const SHOW_REGISTRY: u32 = 0x6fbe_40a8;
+    pub const SHOW_RELEASE: u32 = 0x6f12_05ce;
+    pub const UNIT_NAME_RESOLVE: u32 = 0x6f21_4680;
+    pub const RESTORE_REBUILD: u32 = 0x6f22_7cf0;
+    pub const RALLY_KEY: u32 = 0x6f3f_8250;
+    pub const RALLY_OBJ: u32 = 0x6f46_f440;
+    pub const RALLY_REF: u32 = 0x6f3f_a1f0;
+    pub const RALLY_VALID: u32 = 0x6f03_7810;
+    pub const POOL_THRESHOLD: u32 = 0x6f88_06a0;
+    pub const FOG_CELL: u32 = 0x6f1c_e680;
+    pub const FOG_CORE: u32 = 0x6f1e_7e70;
 }
 
 /// E-0318 Q2..Q6 五大显式分桶（21 + 14 + 36 + 41 + 28 = 140）。
@@ -235,6 +257,14 @@ pub struct UnitAttrRecord {
     pub unit_name_override: Option<String>,
     /// 显式注入的 buff 计数（用于 `UnitCountBuffsEx` / `UnitHasBuffsEx` 测试与上层接入）。
     pub buff_count_override: Option<i32>,
+    /// CUnit `+0x33` 主类字母（E-0318 V1；未注入时由 `unit_id >> 24` 派生）。
+    pub main_class_byte: Option<u8>,
+    /// `0x6f66e3b0` 侦测位图（显式输入；`IsUnitDetected` 按玩家字节测位，E-0318 V2）。
+    pub detected_players: u32,
+    /// `ShowUnit` 第一趟元素表（`0x6f634510` 收集面，E-0318 V5）。
+    pub show_elements: Vec<i32>,
+    /// `ShowUnit` 第二趟注册表侧元素表（`0x6fbe40a8` 复验面，E-0318 V5）。
+    pub show_registry_elements: Vec<i32>,
 }
 
 impl Default for UnitAttrRecord {
@@ -280,6 +310,10 @@ impl Default for UnitAttrRecord {
             type_slots: None,
             unit_name_override: None,
             buff_count_override: None,
+            main_class_byte: None,
+            detected_players: 0,
+            show_elements: Vec::new(),
+            show_registry_elements: Vec::new(),
         }
     }
 }
@@ -298,6 +332,8 @@ pub struct UnitTypeDataFace {
     pub default_prop_window: f32,
     pub default_turn_speed: f32,
     pub default_acquire_range: f32,
+    /// 型别对象 `+0x248` 分类掩码（`IsUnitIdType` 掩码臂；显式输入，缺省 0，E-0318 V2）。
+    pub class_bits_248: u32,
 }
 
 impl Default for UnitTypeDataFace {
@@ -314,6 +350,7 @@ impl Default for UnitTypeDataFace {
             default_prop_window: 0.0,
             default_turn_speed: 0.0,
             default_acquire_range: 0.0,
+            class_bits_248: 0,
         }
     }
 }
@@ -326,12 +363,11 @@ pub struct UnitPoolRecord {
     pub destroy_requested: bool,
 }
 
-/// 统一事件泵槽（E-0318 ⑥：`0x6f1e5d90` 19 名事件取值＋独立 `GetFilterUnit` 槽）。
+/// 统一事件泵槽（E-0318 ⑥：`0x6f1e5d90` 19 名事件取值；过滤单位改走 ctx 槽 7，V3）。
 #[derive(Debug, Clone, Default)]
 pub struct UnitEventPump {
     pub active: bool,
     pub slots: BTreeMap<String, i32>,
-    pub filter_unit: i32,
 }
 
 /// 边界调用事件记录（保留原版调用序与载荷，供诊断与单测对拍）。
@@ -568,8 +604,10 @@ pub struct UnitAttrState {
     pub event_pump: UnitEventPump,
     pub events: Vec<UnitBoundaryEvent>,
     pub id_to_string: BTreeMap<i32, String>,
-    /// 联盟检查默认使用的 `alliancetype` 编号（E-0245 `ALLIANCE_PASSIVE = 0`）。
-    pub default_ally_type: i32,
+    /// ctx 槽栈（E-0318 V3：槽 7＝枚举过滤顶；`0x6f26b980`/`b670`/`b710`）。
+    pub ctx_stacks: BTreeMap<i32, Vec<i32>>,
+    /// ctx 对象表登记（`0x6f2651d0` 派生面：句柄 → 对象；V5 集结登记不占槽 7）。
+    pub ctx_handles: BTreeMap<i32, i32>,
     /// 可选调用轨迹记录（默认关闭，开启后逐调用记录供 T01–T27 检验）。
     pub trace: Option<UnitKernelTrace>,
 }
@@ -591,7 +629,8 @@ impl UnitAttrState {
             event_pump: UnitEventPump::default(),
             events: Vec::new(),
             id_to_string: BTreeMap::new(),
-            default_ally_type: 0,
+            ctx_stacks: BTreeMap::new(),
+            ctx_handles: BTreeMap::new(),
             trace: None,
         }
     }
@@ -630,8 +669,77 @@ impl UnitAttrState {
         self.event_pump.slots.clear();
     }
 
-    pub fn set_filter_unit(&mut self, unit: i32) {
-        self.event_pump.filter_unit = unit;
+    /// ctx 句柄登记（`0x6f2651d0(ctx, ref, 0)`：对象取其规范句柄并入对象表）。
+    pub fn ctx_register_handle(&mut self, obj: i32) -> i32 {
+        self.ctx_handles.insert(obj, obj);
+        self.push_trace(
+            "ctx_handle_register",
+            unit_attrs_va::HANDLE_REGISTER,
+            obj,
+            &[obj as u32],
+        );
+        obj
+    }
+
+    /// ctx 槽压（`0x6f26b980`：先经 `0x6f2651d0` 派生句柄再入栈）。
+    pub fn ctx_push(&mut self, slot: i32, obj: i32) -> i32 {
+        let handle = self.ctx_register_handle(obj);
+        self.ctx_stacks.entry(slot).or_default().push(handle);
+        self.push_trace(
+            "ctx_slot_push",
+            unit_attrs_va::CTX_SLOT_PUSH,
+            obj,
+            &[slot as u32, handle as u32],
+        );
+        handle
+    }
+
+    /// ctx 槽顶读（`0x6f26b670`：`[基址 + 计数*4 − 4]`；空栈返回 0）。
+    pub fn ctx_top(&mut self, slot: i32) -> i32 {
+        let value = self
+            .ctx_stacks
+            .get(&slot)
+            .and_then(|s| s.last())
+            .copied()
+            .unwrap_or(0);
+        self.push_trace(
+            "ctx_slot_top",
+            unit_attrs_va::CTX_SLOT_TOP,
+            0,
+            &[slot as u32, value as u32],
+        );
+        value
+    }
+
+    /// ctx 槽弹（`0x6f26b710(slot, flag)`：`flag != 0` 时 `0x6f2662e0` 释放句柄）。
+    pub fn ctx_pop(&mut self, slot: i32, release: bool) -> i32 {
+        let value = self
+            .ctx_stacks
+            .get_mut(&slot)
+            .and_then(|s| s.pop())
+            .unwrap_or(0);
+        if release && value != 0 {
+            self.ctx_handles.remove(&value);
+        }
+        self.push_trace(
+            "ctx_slot_pop",
+            unit_attrs_va::CTX_SLOT_POP,
+            0,
+            &[slot as u32, u32::from(release), value as u32],
+        );
+        value
+    }
+
+    /// `GetUnitRallyUnit 0x6f1e6530` 集结链（V5）：关键值 `0x6f3f8250(0,0,1,1)`
+    /// → 对象 `0x6f46f440` → 引用 `0x6f3fa1f0` → 有效门 `0x6f037810` → ctx 取
+    /// `0x6f1c3200` → 登记 `0x6f2651d0`（**不占槽 7**）→ 返回句柄。
+    pub fn rally_ctx_chain(&mut self, unit: i32, obj: i32) -> i32 {
+        self.push_trace("rally_key", unit_attrs_va::RALLY_KEY, unit, &[0, 0, 1, 1]);
+        self.push_trace("rally_obj", unit_attrs_va::RALLY_OBJ, unit, &[obj as u32]);
+        self.push_trace("rally_ref", unit_attrs_va::RALLY_REF, obj, &[]);
+        self.push_trace("rally_valid", unit_attrs_va::RALLY_VALID, obj, &[]);
+        self.push_trace("ctx_get", unit_attrs_va::CTX_GET, 0, &[0x6fbe_4238]);
+        self.ctx_register_handle(obj)
     }
 
     pub fn create_unit_pool(&mut self) -> i32 {

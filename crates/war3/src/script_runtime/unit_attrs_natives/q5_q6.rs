@@ -1,15 +1,18 @@
 //! E-0318 Q5（41 名）＋ Q6（28 名）谓词、型别、睡眠、组、事件泵与恢复 JASS 分发。
 
-use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{TickExecCore, TriggerJournalOp};
 use crate::world_runtime::cache_hashtable::{StoredKind, StoredValue};
-use crate::world_runtime::unit_attrs::{appearance, pool_events, predicates, UnitBoundaryEvent};
+use crate::world_runtime::softfloat::soft_add;
+use crate::world_runtime::unit_attrs::{
+    appearance, pool_events, predicates, unit_attrs_va, UnitBoundaryEvent, CTX_FILTER_SLOT,
+};
 
 use super::{
     bool_arg, bool_slot, handle_slot, int_arg, int_slot, null_slot, player_slot, real_arg,
-    text_arg, unit_exists, unsupported, EVENT_FIELD_UNMAPPED, FILTER_UNSUPPORTED,
-    FOG_DOMAIN_PENDING, OWNER_BATCH_PENDING, PLACE_RANDOM_PENDING, REGION_PENDING,
-    RESTORE_BODY_PENDING, TRANSPORT_PENDING, UNIT_ID_TYPE_PENDING,
+    real_slot, text_arg, unit_exists, unsupported, EVENT_FIELD_UNMAPPED, FILTER_UNSUPPORTED,
+    FOG_DOMAIN_PENDING, OWNER_BATCH_PENDING, REGION_PENDING, TRANSPORT_PENDING,
+    UNIT_ID_TYPE_PENDING,
 };
 
 pub(super) fn dispatch_q5(
@@ -58,7 +61,8 @@ pub(super) fn dispatch_q5(
             let u = int_arg(args, 0);
             let v = match (core.units.get(&u), player_slot(int_arg(args, 1))) {
                 (Some(rec), Some(slot)) => {
-                    let mask = core.alliance_mask(rec.owner, core.unit_attrs.default_ally_type);
+                    // V2：掩码恒取 whichPlayer 域根 type0 槽，测属主位。
+                    let mask = core.alliance_mask(slot, 0);
                     predicates::is_unit_ally(rec.owner, slot, mask)
                 }
                 _ => false,
@@ -69,7 +73,7 @@ pub(super) fn dispatch_q5(
             let u = int_arg(args, 0);
             let v = match (core.units.get(&u), player_slot(int_arg(args, 1))) {
                 (Some(rec), Some(slot)) => {
-                    let mask = core.alliance_mask(rec.owner, core.unit_attrs.default_ally_type);
+                    let mask = core.alliance_mask(slot, 0);
                     !predicates::is_unit_ally(rec.owner, slot, mask)
                 }
                 _ => false,
@@ -139,7 +143,45 @@ pub(super) fn dispatch_q5(
             };
             Some(Ok(bool_slot(v)))
         }
-        "IsUnitDetected" | "IsUnitInvisible" | "IsUnitMasked" => {
+        "IsUnitDetected" => {
+            let u = int_arg(args, 0);
+            let v = match (core.units.get(&u), player_slot(int_arg(args, 1))) {
+                (Some(_), Some(slot)) => {
+                    core.unit_attrs.push_trace(
+                        "detect_core",
+                        unit_attrs_va::DETECT_CORE,
+                        u,
+                        &[slot as u32, (-1i32) as u32],
+                    );
+                    let bits = core.unit_attrs.record(u).map_or(0, |r| r.detected_players);
+                    predicates::is_unit_detected(bits, slot)
+                }
+                _ => false,
+            };
+            Some(Ok(bool_slot(v)))
+        }
+        "IsUnitMasked" => {
+            let u = int_arg(args, 0);
+            let v = match (core.unit_position(u), player_slot(int_arg(args, 1))) {
+                (Some([x, y]), Some(slot)) => {
+                    core.unit_attrs.push_trace(
+                        "fog_cell",
+                        unit_attrs_va::FOG_CELL,
+                        u,
+                        &[x.to_bits(), y.to_bits()],
+                    );
+                    let pmask = 1u32 << (slot as u32 & 15);
+                    core.unit_attrs
+                        .push_trace("fog_core", unit_attrs_va::FOG_CORE, u, &[pmask]);
+                    let dom = core.terrain_widget.terrain.domain();
+                    let (cx, cy) = dom.clamp_xy(x, y);
+                    predicates::is_unit_masked(&core.camera_fog.fog_map, cx, cy, slot)
+                }
+                _ => false,
+            };
+            Some(Ok(bool_slot(v)))
+        }
+        "IsUnitInvisible" => {
             let u = int_arg(args, 0);
             if !unit_exists(core, u) || player_slot(int_arg(args, 1)).is_none() {
                 return Some(Ok(bool_slot(false)));
@@ -162,7 +204,15 @@ pub(super) fn dispatch_q5(
             }
             Some(Err(unsupported(name, REGION_PENDING)))
         }
-        "IsUnitIdType" => Some(Err(unsupported(name, UNIT_ID_TYPE_PENDING))),
+        "IsUnitIdType" => {
+            // 参数域外保留具名拒（audit 口径），两实参在域内走真分派（V2 / E13）。
+            if args.len() < 2 {
+                return Some(Err(unsupported(name, UNIT_ID_TYPE_PENDING)));
+            }
+            let v =
+                predicates::is_unit_id_type(&core.unit_attrs, int_arg(args, 0), int_arg(args, 1));
+            Some(Ok(bool_slot(v)))
+        }
         "UnitAddType" => {
             let u = int_arg(args, 0);
             let ok = match core.units.get_mut(&u) {
@@ -339,11 +389,10 @@ pub(super) fn dispatch_q5(
                 count_limit,
             ))
         }
-        "GroupEnumUnitsInRect" | "GroupEnumUnitsInRectCounted" => {
+        "GroupEnumUnitsInRect" => {
             let g = int_arg(args, 0);
             let r_h = int_arg(args, 1);
             let filter = int_arg(args, 2);
-            let count_limit = (name == "GroupEnumUnitsInRectCounted").then(|| int_arg(args, 3));
             if !core.groups_contains(g) {
                 return Some(Ok(null_slot()));
             }
@@ -367,15 +416,42 @@ pub(super) fn dispatch_q5(
                 .events
                 .push(UnitBoundaryEvent::GroupEnumBoundary {
                     group: g,
-                    kind: if count_limit.is_some() {
-                        "in_rect_counted"
-                    } else {
-                        "in_rect"
-                    },
-                    count_limit,
+                    kind: "in_rect",
+                    count_limit: None,
                 });
             core.group_replace_members(g, members);
             Some(Ok(null_slot()))
+        }
+        "GroupEnumUnitsInRectCounted" => {
+            let g = int_arg(args, 0);
+            let r_h = int_arg(args, 1);
+            let filter = int_arg(args, 2);
+            let count_limit = int_arg(args, 3);
+            if !core.groups_contains(g) {
+                return Some(Ok(null_slot()));
+            }
+            let Some(rect) = core.rects().get(&r_h).copied() else {
+                return Some(Ok(null_slot()));
+            };
+            let candidates: Vec<i32> = core
+                .units
+                .iter()
+                .filter(|(_, r)| !r.removed)
+                .filter(|(h, r)| {
+                    let [ux, uy] = core.unit_position(**h).unwrap_or([r.x, r.y]);
+                    ux >= rect.min_x && ux <= rect.max_x && uy >= rect.min_y && uy <= rect.max_y
+                })
+                .map(|(h, _)| *h)
+                .collect();
+            Some(apply_counted_enum(
+                core,
+                name,
+                g,
+                filter,
+                count_limit,
+                candidates,
+                "in_rect_counted",
+            ))
         }
         "GroupEnumUnitsOfType" | "GroupEnumUnitsOfTypeCounted" => {
             let g = int_arg(args, 0);
@@ -384,15 +460,12 @@ pub(super) fn dispatch_q5(
                 Err(e) => return Some(Err(e)),
             };
             let filter = int_arg(args, 2);
-            let count_limit = (name == "GroupEnumUnitsOfTypeCounted").then(|| int_arg(args, 3));
+            let counted = name == "GroupEnumUnitsOfTypeCounted";
             if !core.groups_contains(g) {
                 return Some(Ok(null_slot()));
             }
-            if filter != 0 {
-                return Some(Err(unsupported(name, FILTER_UNSUPPORTED)));
-            }
             let tid = core.typed_unit_id(&type_name).unwrap_or(0);
-            let members: Vec<i32> = if tid == 0 {
+            let candidates: Vec<i32> = if tid == 0 {
                 Vec::new()
             } else {
                 core.units
@@ -401,18 +474,29 @@ pub(super) fn dispatch_q5(
                     .map(|(h, _)| *h)
                     .collect()
             };
+            if counted {
+                let count_limit = int_arg(args, 3);
+                return Some(apply_counted_enum(
+                    core,
+                    name,
+                    g,
+                    filter,
+                    count_limit,
+                    candidates,
+                    "of_type_counted",
+                ));
+            }
+            if filter != 0 {
+                return Some(Err(unsupported(name, FILTER_UNSUPPORTED)));
+            }
             core.unit_attrs
                 .events
                 .push(UnitBoundaryEvent::GroupEnumBoundary {
                     group: g,
-                    kind: if count_limit.is_some() {
-                        "of_type_counted"
-                    } else {
-                        "of_type"
-                    },
-                    count_limit,
+                    kind: "of_type",
+                    count_limit: None,
                 });
-            core.group_replace_members(g, members);
+            core.group_replace_members(g, candidates);
             Some(Ok(null_slot()))
         }
         _ => None,
@@ -433,11 +517,8 @@ fn enum_units_in_range_counted(
     if !core.groups_contains(g) {
         return Ok(null_slot());
     }
-    if filter != 0 {
-        return Err(unsupported(name, FILTER_UNSUPPORTED));
-    }
     let r2 = radius * radius;
-    let members: Vec<i32> = core
+    let candidates: Vec<i32> = core
         .units
         .iter()
         .filter(|(_, r)| !r.removed)
@@ -449,17 +530,66 @@ fn enum_units_in_range_counted(
         })
         .map(|(h, _)| *h)
         .collect();
-    let count = members.len() as i32;
-    core.journal_push_crate(TriggerJournalOp::GroupEnumCollected {
-        group: g,
-        radius,
-        count,
-    });
+    let res = apply_counted_enum(
+        core,
+        name,
+        g,
+        filter,
+        count_limit,
+        candidates,
+        "in_range_counted",
+    );
+    if res.is_ok() {
+        let count = core.groups().get(&g).map_or(0, |grp| grp.members.len()) as i32;
+        core.journal_push_crate(TriggerJournalOp::GroupEnumCollected {
+            group: g,
+            radius,
+            count,
+        });
+    }
+    res
+}
+
+/// `*Counted` 枚举终端 `0x6f2162f0`（V3 / ⑦④）：逐候选
+/// 「先判上限（`cap != 0 && count >= cap` 无符号早退；上限 0 与 -1 均不限）
+/// → 压 ctx 槽 7 → filter `vt+0x78` → 组 contains 去重（命中不入计数）
+/// → inc → 弹槽（flag=1 释放）」。
+fn apply_counted_enum(
+    core: &mut TickExecCore,
+    name: &str,
+    g: i32,
+    filter: i32,
+    count_limit: i32,
+    candidates: Vec<i32>,
+    kind: &'static str,
+) -> Result<Slot, NativeUnsupported> {
+    let unlimited = count_limit <= 0;
+    let mut count = 0i32;
+    let mut members: Vec<i32> = core
+        .groups()
+        .get(&g)
+        .map(|grp| grp.members.clone())
+        .unwrap_or_default();
+    for h in candidates {
+        if !unlimited && count >= count_limit {
+            break;
+        }
+        core.unit_attrs.ctx_push(CTX_FILTER_SLOT, h);
+        if filter != 0 {
+            core.unit_attrs.ctx_pop(CTX_FILTER_SLOT, true);
+            return Err(unsupported(name, FILTER_UNSUPPORTED));
+        }
+        if !members.contains(&h) {
+            members.push(h);
+            count += 1;
+        }
+        core.unit_attrs.ctx_pop(CTX_FILTER_SLOT, true);
+    }
     core.unit_attrs
         .events
         .push(UnitBoundaryEvent::GroupEnumBoundary {
             group: g,
-            kind: "in_range_counted",
+            kind,
             count_limit: Some(count_limit),
         });
     core.group_replace_members(g, members);
@@ -507,7 +637,7 @@ pub(super) fn dispatch_q6(
             Some(res)
         }
         "GetFilterUnit" => Some(Ok(handle_slot(pool_events::get_filter_unit(
-            &core.unit_attrs,
+            &mut core.unit_attrs,
         )))),
         "GetPlayerUnitCount" => {
             let v = match player_slot(int_arg(args, 0)) {
@@ -555,40 +685,91 @@ pub(super) fn dispatch_q6(
             let Some(stored_unit) = stored else {
                 return Some(Ok(handle_slot(0)));
             };
-            pool_events::record_restore_unit_request(
+            let x = real_arg(args, 4);
+            let y = real_arg(args, 5);
+            let facing_rad = pool_events::record_restore_unit_request(
                 &mut core.unit_attrs,
                 gc_h,
                 mission,
                 key,
                 stored_unit,
                 slot,
-                real_arg(args, 4),
-                real_arg(args, 5),
+                x,
+                y,
                 real_arg(args, 6),
             );
-            Some(Err(unsupported(name, RESTORE_BODY_PENDING)))
+            // V5 / ⑨：名称解析失败（0x6f214680 返 0）→ 不重建、返 0。名称取自存编单位的
+            // 型别（缓存存编＝单位句柄，还原其 `unit_id`；已不在册则退句柄值本身）。
+            let stored_type = core
+                .units
+                .get(&stored_unit)
+                .map(|r| r.unit_id)
+                .unwrap_or(stored_unit);
+            if core.typed_unit_name_of_id(stored_type).is_none() {
+                return Some(Ok(handle_slot(0)));
+            }
+            pool_events::record_restore_unit_rebuild(
+                &mut core.unit_attrs,
+                stored_unit,
+                slot,
+                x,
+                y,
+                facing_rad,
+            );
+            let h = core.create_unit_world_crate(Some(slot), stored_type, x, y, facing_rad);
+            Some(Ok(handle_slot(h)))
         }
         "PlaceRandomUnit" => {
             let pool_h = int_arg(args, 0);
             let Some(slot) = player_slot(int_arg(args, 1)) else {
                 return Some(Ok(handle_slot(0)));
             };
-            let non_empty = core
-                .unit_attrs
-                .unit_pool(pool_h)
-                .is_some_and(|p| !p.entries.is_empty());
-            if !non_empty {
-                return Some(Ok(handle_slot(0)));
-            }
-            pool_events::record_place_random_unit_request(
+            let entries = match core.unit_attrs.unit_pool(pool_h) {
+                Some(p) if !p.entries.is_empty() => p.entries.clone(),
+                _ => return Some(Ok(handle_slot(0))),
+            };
+            let x = real_arg(args, 2);
+            let y = real_arg(args, 3);
+            let facing_rad = pool_events::record_place_random_unit_request(
                 &mut core.unit_attrs,
                 pool_h,
                 slot,
-                real_arg(args, 2),
-                real_arg(args, 3),
+                x,
+                y,
                 real_arg(args, 4),
             );
-            Some(Err(unsupported(name, PLACE_RANDOM_PENDING)))
+            let mut total = 0.0_f32;
+            for (_, weight) in &entries {
+                total = soft_add(total, *weight);
+            }
+            // V6 / ⑨：阈值 ∈ [0, 总权)。会话 RNG 经 GetRandomReal 抽取后按总权折回
+            // （会话 GetRandomReal 装配形为 [low+span, low+2·span)，减总权即其比例段）。
+            let threshold = if total > 0.0 {
+                let draw = NativeBridge::try_call(
+                    core,
+                    "GetRandomReal",
+                    &[real_slot(0.0), real_slot(total)],
+                );
+                match draw {
+                    Ok(slot_real) => {
+                        let out = f32::from_bits(slot_real.value as u32);
+                        crate::world_runtime::softfloat::soft_sub(out, total)
+                    }
+                    Err(_) => 0.0,
+                }
+            } else {
+                0.0
+            };
+            core.unit_attrs.push_trace(
+                "pool_threshold",
+                unit_attrs_va::POOL_THRESHOLD,
+                pool_h,
+                &[total.to_bits(), threshold.to_bits()],
+            );
+            let unit_id =
+                pool_events::place_random_select(&mut core.unit_attrs, pool_h, &entries, threshold);
+            let h = core.create_unit_world_crate(Some(slot), unit_id, x, y, facing_rad);
+            Some(Ok(handle_slot(h)))
         }
         "CreateUnitByName" => {
             let owner = player_slot(int_arg(args, 0));

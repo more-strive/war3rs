@@ -1467,8 +1467,9 @@ fn game_state_face_e0248() {
 // ===== 13) E-0247 死亡键族+判定门 =====
 
 /// TriggerRegisterDeathEvent→固定键 0x80259（对象参数族第三枚）+
-/// UnitEvent enum 53→0x80235+死亡发射键集+判定门三态（0.1f 早警/阻死）+
-/// 与 entity_store death_gate_e0247 同证据互证。
+/// UnitEvent enum 53→0x80235+死亡发射键集+判定门三态（K-1 0.4f+0.005f
+/// 容差带/阻死）＋带内未 armed 滞回＋与 entity_store death_gate_e0247
+/// 同证据互证。
 #[test]
 fn death_keys_and_gate_e0247() {
     use war3::entity_store::death_gate_e0247;
@@ -1520,14 +1521,41 @@ fn death_keys_and_gate_e0247() {
     );
     assert_eq!(death_emission_keys(false), &[KEY_WIDGET_DEATH]);
 
-    // 判定门三态+跨模块互证（同证据 E-0247 crossnotify）。
-    assert_eq!(death_gate(0.5, false), DeathGate::AboveEarlyWarn);
-    assert_eq!(death_gate(0.05, true), DeathGate::BlockedByWatcher);
-    assert_eq!(death_gate(0.05, false), DeathGate::Died);
-    assert_eq!(death_gate(0.1, false), DeathGate::Died, "0.1 本身=跌破界");
-    for (life, resist) in [(0.5f32, false), (0.05f32, true), (0.05f32, false)] {
-        let a = death_gate(life, resist);
-        let b = death_gate_e0247(life, resist);
+    // 判定门三态+跨模块互证（同证据 E-0247 crossnotify；旧值带外 10.0）。
+    assert_eq!(
+        death_gate(10.0, 0.5, false, false),
+        DeathGate::AboveEarlyWarn
+    );
+    assert_eq!(
+        death_gate(10.0, 0.05, false, true),
+        DeathGate::BlockedByWatcher
+    );
+    assert_eq!(death_gate(10.0, 0.05, false, false), DeathGate::Died);
+    assert_eq!(death_gate(10.0, 0.1, false, false), DeathGate::Died);
+    // K-1 带上沿 0.405f（位型 0x3ECF_5C29）恰在带内→触发；0x3ECF_5C2A 在带外。
+    assert_eq!(
+        death_gate(10.0, f32::from_bits(0x3ECF_5C29), false, false),
+        DeathGate::Died
+    );
+    assert_eq!(
+        death_gate(10.0, f32::from_bits(0x3ECF_5C2A), false, false),
+        DeathGate::AboveEarlyWarn
+    );
+    // 带内滞回：old=0.405 未 armed 不触发、armed 触发（未决⑦）。
+    assert_eq!(
+        death_gate(0.405, 0.2, false, false),
+        DeathGate::AboveEarlyWarn
+    );
+    assert_eq!(death_gate(0.405, 0.2, true, false), DeathGate::Died);
+    for (before, after, armed, resist) in [
+        (10.0f32, 0.5f32, false, false),
+        (10.0f32, 0.05f32, false, true),
+        (10.0f32, 0.05f32, false, false),
+        (0.405f32, 0.2f32, false, false),
+        (0.405f32, 0.2f32, true, false),
+    ] {
+        let a = death_gate(before, after, armed, resist);
+        let b = death_gate_e0247(before, after, armed, resist);
         assert_eq!(format!("{a:?}"), format!("{b:?}"), "同证据互证");
     }
     assert_eq!(DEATH_CHAIN_STEPS.len(), 7, "死亡处理器全序七步");

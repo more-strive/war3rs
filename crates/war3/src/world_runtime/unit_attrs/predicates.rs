@@ -75,16 +75,59 @@ pub const fn is_unit_owned_by_player(owner_slot: i32, player_slot: i32) -> bool 
     owner_slot == player_slot
 }
 
-/// `IsUnitAlly`（`0x6f1e8520`，K-4）：
-/// 经属主 id (`vt+0xec`) 读属主对该联盟类型的玩家位图（`0x6f23de10`→`0x6f039860`），测 `player_slot` 位。
-pub const fn is_unit_ally(owner_slot: i32, player_slot: i32, owner_alliance_mask: u32) -> bool {
-    if player_slot < 0 || player_slot >= 32 {
+/// `IsUnitAlly`（`0x6f1e8520`，V2 / K-6）：
+/// 两实参无 `alliancetype`——`mask = whichPlayer` 域根 `+0x38` 子对象 `+0x78`
+/// （type0 槽），结果＝`(1 << (ownerId & 31)) & mask` 归一 0/1。
+/// 属主位移按 x86 取低 5 位（32/`0xFFFFFFFF` 回卷）；无相等短路。
+pub const fn is_unit_ally(
+    owner_slot: i32,
+    which_player_slot: i32,
+    which_alliance_mask: u32,
+) -> bool {
+    if which_player_slot < 0 || which_player_slot >= 32 {
         return false;
     }
-    if owner_slot == player_slot {
-        return true;
+    (which_alliance_mask & (1_u32 << (owner_slot as u32 & 31))) != 0
+}
+
+/// `IsUnitMasked 0x6f1e8b00`（V6）：玩家字节 `byte[player+0x30]` → 掩码 `1 << byte`，
+/// 入迷雾核 `0x6f1e7e70`（拼字 `hi=0xf000|cellB`、`lo=cellA&0xfff`），三态 `==1` 为真。
+pub fn is_unit_masked(
+    fog: &crate::world_runtime::camera_fog::fog_map::FogOfWarGrid,
+    x: f32,
+    y: f32,
+    player_byte: i32,
+) -> bool {
+    if !(0..16).contains(&player_byte) {
+        return false;
     }
-    (owner_alliance_mask & (1_u32 << (player_slot as u32))) != 0
+    let pmask = 1_u16 << (player_byte as u32);
+    let (col, row) = fog.world_to_cell(x, y);
+    let idx = row as usize * fog.stride + col as usize;
+    fog.eval_state_words(fog.visible_plane[idx], fog.masked_plane[idx], pmask) == 1
+}
+
+/// `IsUnitDetected 0x6f1e8580`（V2）：透传 `0x6f66e3b0(ecx=unit, byte[player+0x30], -1)`；
+/// 产品侧读显式侦测位图 `1 << (byte & 31)`（位图注入面）。
+pub const fn is_unit_detected(detected_players: u32, player_byte: i32) -> bool {
+    (detected_players & (1_u32 << (player_byte as u32 & 31))) != 0
+}
+
+/// `IsUnitIdType 0x6f1e86e0`（V2 / E13 真分派）：
+/// - 类别 0：`unit_id >> 24 ∈ 'A'..='Z'`；
+/// - 类别 9/10/14..=20：`0x6f966448` 掩码测型别对象 `[+0x248]`；
+/// - 类别 1/11/12/13/21..=26 恒拒；`> 0x1a` 恒 0；未证区间 2..=8 返 false。
+pub fn is_unit_id_type(state: &super::UnitAttrState, unit_id: i32, unit_type: i32) -> bool {
+    if unit_type == 0 {
+        let letter = ((unit_id as u32) >> 24) as u8;
+        return letter.is_ascii_uppercase();
+    }
+    let Some(mask) = resolve_mutable_unit_type_mask(unit_type) else {
+        return false;
+    };
+    state
+        .type_data_of(unit_id)
+        .is_some_and(|t| (t.class_bits_248 & mask) != 0)
 }
 
 /// `IsUnitInRangeXY`（`0x6f1e89e0`，U7）：与 `GroupEnumUnitsInRange` 统一欧氏平方比较。

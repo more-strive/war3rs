@@ -202,9 +202,9 @@ pub mod death_internal_keys {
     /// 死亡分发执行键（FUN_6f676f60=0xd0164 唯一激发站；CUnit slot3
     /// case 0xd0164→FUN_6f67edd0 全执行）。
     pub const DEATH_DISPATCH: u32 = 0xd0164;
-    /// 死亡早警下界键（FloatListener dir=0 下界；**limit=DAT_6fb593e0
-    /// =0.1f**；双变体：监视族 ctor FUN_6f50bb70/单位自挂早警臂
-    /// FUN_6f67ad90〔limit 0.1f，臂存 unit+0xa8〕）。
+    /// 死亡早警带键（FloatListener dir=0 带下沿；**L=DAT_6fb593e0=0.4f、
+    /// eps=0.005f〔0x6fbc5fd8〕**；双变体：监视族 ctor FUN_6f50bb70/单位自挂
+    /// 早警臂 FUN_6f67ad90〔臂存 unit+0xa8〕）。
     pub const DEATH_EARLY_WARN: u32 = 0xd019f;
     /// 死亡守卫执行键（CUnit slot3 case 0xd019f→FUN_6f65c480 守卫型
     /// 「[+0x5c]bit0x100 已死门」）。
@@ -817,31 +817,53 @@ pub fn death_emission_keys(unit_face: bool) -> &'static [u32] {
     }
 }
 
-/// 死亡判定门（crossnotify 未决① 收口：生命跌破 **0.1f**（DAT_6fb593e0
-/// 下界，FloatListener key=0xd019f dir=0）→守卫再检体 FUN_6f470310
+/// 死亡判定门（crossnotify＋增补三 K-1 勘误：生命进入 **0.4f±0.005f** 容差带
+/// （DAT_6fb593e0 带下沿 + `[0x6fbc5fd8]` 半宽，判据体
+/// FloatListener_EntersBand@0x6f10e8c0 `dir=0`）→守卫再检体 FUN_6f470310
 /// （1..4 轮观察者链 FUN_6f044150 vt+0x274 族 id/vt+0x278 谓词匹配=
 /// **阻死效应存在则阻断**）→0 支才入 FUN_6f671540→[+0x5c]|=0x100∪
 /// |=0x20→死亡全序）。
 ///
-/// 产品=纯判定（阻死观察者=`resist` 显式输入——运行期 buff 链宿主域）；
-/// ReceiveDamage 首门同位检查（[unit+0x5c]&0x100≠0→*out=0.0 返）=
-/// 重复写零防线（已死单位不再入判定）。
+/// 产品=纯判定（阻死观察者=`resist` 显式输入——运行期 buff 链宿主域；
+/// `armed`＝带内滞回位，消费侧前提「旧值 > 上沿」——写方未证，E-0247 未决⑦）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DeathGate {
-    /// 生命在早警界上（>0.1f）——无死亡面。
+    /// 未触发带进入判据（旧值带外且新值 > 0.405f，或带内滞回未 armed）——无死亡面。
     AboveEarlyWarn,
-    /// 跌破 0.1f 但阻死观察者命中（守卫再检体≥1 支）——阻断，生命保持。
+    /// 触发判据但阻死观察者命中（守卫再检体≥1 支）——阻断，生命保持。
     BlockedByWatcher,
-    /// 跌破 0.1f 且零阻死→死亡全序（0x100|0x20 位置位+七步）。
+    /// 触发判据且零阻死→死亡全序（0x100|0x20 位置位+七步）。
     Died,
 }
 
-/// 早警下界（DAT_6fb593e0=0.1f 位型钉值）。
-pub const DEATH_EARLY_WARN_LIMIT: f32 = 0.1;
+/// 带下沿（DAT_6fb593e0=0.4f 位型 `0x3ECC_CCCD` 钉值）。
+pub const DEATH_EARLY_WARN_LIMIT: f32 = f32::from_bits(0x3ECC_CCCD);
+
+/// 容差带半宽（`[0x6fbc5fd8]`=0.005f 位型 `0x3BA3_D70A` 钉值）。
+pub const DEATH_EARLY_WARN_EPS: f32 = f32::from_bits(0x3BA3_D70A);
+
+/// 带上沿（0.405f 位型 `0x3ECF_5C29`）。
+pub const DEATH_EARLY_WARN_UPPER: f32 = f32::from_bits(0x3ECF_5C29);
+
+/// 带进入判据（纯函数；`direction=0` 支）。
+pub fn death_band_fire(life_before: f32, life_after: f32, armed: bool) -> bool {
+    let near = |x: f32| (x - DEATH_EARLY_WARN_LIMIT).abs() < DEATH_EARLY_WARN_EPS;
+    let upper_ok = if near(life_before) {
+        armed
+    } else {
+        life_before > DEATH_EARLY_WARN_LIMIT
+    };
+    upper_ok && (near(life_after) || life_after < DEATH_EARLY_WARN_LIMIT)
+}
 
 /// 死亡判定门（纯函数）。
-pub fn death_gate(life: f32, resist_watcher: bool) -> DeathGate {
-    if life > DEATH_EARLY_WARN_LIMIT {
+pub fn death_gate(
+    life_before: f32,
+    life_after: f32,
+    armed: bool,
+    resist_watcher: bool,
+) -> DeathGate {
+    if !death_band_fire(life_before, life_after, armed) {
         DeathGate::AboveEarlyWarn
     } else if resist_watcher {
         DeathGate::BlockedByWatcher

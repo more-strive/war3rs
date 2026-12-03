@@ -7,8 +7,7 @@ use crate::world_runtime::unit_attrs::appearance;
 
 use super::{
     bool_arg, handle_slot, int_arg, int_slot, null_slot, player_slot, real_arg, string_null_slot,
-    string_result, text_arg, unit_exists, unsupported, RALLY_POINT_PENDING, RALLY_UNIT_PENDING,
-    UNIT_NAME_PENDING,
+    string_result, text_arg, unit_exists, unsupported, RALLY_POINT_PENDING, UNIT_NAME_PENDING,
 };
 
 pub(super) fn dispatch_q4(
@@ -253,8 +252,16 @@ pub(super) fn dispatch_q4(
             let v = match core.units.get(&u) {
                 Some(rec) => {
                     let (uid, f5c) = (rec.unit_id, rec.flags_5c);
+                    let class_byte = core.unit_attrs.record(u).and_then(|r| r.main_class_byte);
                     let hero_lv = rec.hero.as_ref().map(get_hero_level);
-                    appearance::get_unit_level(&mut core.unit_attrs, u, uid, f5c, hero_lv)
+                    appearance::get_unit_level(
+                        &mut core.unit_attrs,
+                        u,
+                        uid,
+                        class_byte,
+                        f5c,
+                        hero_lv,
+                    )
                 }
                 None => 0,
             };
@@ -282,10 +289,11 @@ pub(super) fn dispatch_q4(
             if !unit_exists(core, u) {
                 return Some(Ok(handle_slot(0)));
             }
-            match core.unit_attrs.record(u).and_then(|r| r.rally_unit) {
-                Some(h) => Some(Ok(handle_slot(h))),
-                None => Some(Err(unsupported(name, RALLY_UNIT_PENDING))),
-            }
+            let rally = core.unit_attrs.record(u).and_then(|r| r.rally_unit);
+            let Some(obj) = rally else {
+                return Some(Ok(handle_slot(0)));
+            };
+            Some(Ok(handle_slot(core.unit_attrs.rally_ctx_chain(u, obj))))
         }
         "UnitShareVision" => {
             let u = int_arg(args, 0);

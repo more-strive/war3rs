@@ -4,7 +4,8 @@
 //! - 软浮点除/护甲公式钉值=仓外 python 独立按 E-0211 增补N §2 登记转录
 //!   （FUN_6f053ff0 表法+FUN_6f052af0 位同快路径）预计算；div(1,3)=0x3EAAAAAB
 //!   与 `jass_compiler_e0211` 既有钉值跨套件互证；
-//! - 死亡跨越 0.1f 早警下界=DAT_6fb593e0（E-0247 crossnotify 钉值）；
+//! - 死亡跨越 K-1 带下沿 0.4f（位型 0x3ECC_CCCD）+半宽 0.005f=DAT_6fb593e0
+//!   （E-0247 增补三勘误；原 0.1f 为增益监听者 0xd01e6 臂）；
 //! - 差报 36B tag/new/old/−1 布局=E-0247 §4+E-0248 写侧链登记值；
 //! - Ethereal 乱序槽映射=班I 伪码逐行（cfg0→槽1…cfg5→槽0）；
 //! - 门序/夹取/封顶形态=班H FUN_6f67dc40 伪码逐步（h-slots 登记档）；
@@ -233,8 +234,8 @@ fn life_write_terminal_clamp_shape() {
 
 #[test]
 fn death_gate_crosscheck_entity_store_vs_trigger_events() {
-    // 同证据（E-0247 crossnotify：0.1f=DAT_6fb593e0+守卫 FUN_6f470310）双落码，
-    // 跨模块逐值对拍=既有互证纪律（battle_state 套件同形）。
+    // 同证据（E-0247 crossnotify＋增补三 K-1：带下沿 DAT_6fb593e0=0.4f、
+    // 半宽 0.005f＋守卫 FUN_6f470310）双落码，跨模块逐值对拍=既有互证纪律。
     for life in [
         f32::NEG_INFINITY,
         -1.0,
@@ -249,8 +250,8 @@ fn death_gate_crosscheck_entity_store_vs_trigger_events() {
         f32::INFINITY,
     ] {
         for resist in [false, true] {
-            let a = death_gate_e0247(life, resist);
-            let b = te_death_gate(life, resist);
+            let a = death_gate_e0247(10.0, life, false, resist);
+            let b = te_death_gate(10.0, life, false, resist);
             let b_mapped = match b {
                 TeDeathGate::AboveEarlyWarn => DeathGateOutcome::AboveEarlyWarn,
                 TeDeathGate::BlockedByWatcher => DeathGateOutcome::BlockedByWatcher,
@@ -290,7 +291,7 @@ fn lethal_boundary_and_repeated_death_defense() {
     let src = DictSource::with_full_ones();
     let inputs = ReceiveDamageInputs::none();
     let mut no_mods: [&mut dyn DamageModifier; 0] = [];
-    // 100−99.95=0.05 ≤ 0.1 早警下界 → Died。
+    // 100−99.95=0.05 跌破带下沿 0.4f（K-1）→ Died。
     let mut st = unit(0.0, 0, 100.0);
     let mut pkt = packet(0x55aa, 99.95, 1, 1);
     let out = run(&mut st, &mut g, &src, &inputs, &mut no_mods, &mut pkt).expect("apply");
@@ -302,13 +303,13 @@ fn lethal_boundary_and_repeated_death_defense() {
     let err = run(&mut st, &mut g, &src, &inputs, &mut no_mods, &mut pkt2).unwrap_err();
     assert_eq!(err.blocked, DamageBlocked::DeadGate);
     assert!(err.journal.is_empty());
-    // 100−99.8=0.2 > 0.1 → AboveEarlyWarn（边界上方）。
+    // 100−99.5=0.5 > 0.4 → AboveEarlyWarn（边界上方）。
     let mut st2 = unit(0.0, 0, 100.0);
-    let mut pkt3 = packet(0x55aa, 99.8, 1, 1);
+    let mut pkt3 = packet(0x55aa, 99.5, 1, 1);
     let out2 = run(&mut st2, &mut g, &src, &inputs, &mut no_mods, &mut pkt3).expect("apply");
     assert_eq!(out2.death, DeathGateOutcome::AboveEarlyWarn);
-    assert_eq!(st2.life.value_78.to_bits(), (100.0f32 - 99.8f32).to_bits());
-    // 阻死观察者：跌破 0.1 但 ≥1 支 → BlockedByWatcher（生命保持，不死亡）。
+    assert_eq!(st2.life.value_78.to_bits(), (100.0f32 - 99.5f32).to_bits());
+    // 阻死观察者：跌破 0.4 但 ≥1 支 → BlockedByWatcher（生命保持，不死亡）。
     let mut st3 = unit(0.0, 0, 100.0);
     let mut res = ReceiveDamageInputs::none();
     res.resist_watcher = true;

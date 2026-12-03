@@ -22,7 +22,7 @@ use war3::world_runtime::item::inventory::AbilityInventory;
 use war3::world_runtime::terrain_widget::widget::{WidgetKind, WidgetRecord};
 use war3::world_runtime::unit_attrs::{
     appearance, movement, pool_events, predicates, state, unit_attrs_va, unit_field_bits,
-    unit_flags_5c, UnitAttrBucket, UnitBoundaryEvent, UnitTypeDataFace, DEG2RAD,
+    unit_flags_5c, UnitAttrBucket, UnitAttrState, UnitBoundaryEvent, UnitTypeDataFace, DEG2RAD,
     FLY_HEIGHT_CLAMP_MIN, RAD2DEG, UNIT_ATTRS_NAMES_SHA1, UNIT_ATTRS_NATIVES, UNIT_ATTRS_VA_SHA1,
 };
 
@@ -983,7 +983,9 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
         &[slot_h(pool), slot_i(0x6866_6f6f), slot_r(1.0)],
     )
     .unwrap();
-    assert!(core
+    // V6：PlaceRandomUnit 池布局（单项权重 1.0，阈值 ∈ [0,1) 恒中首项）→ 实际造单位返回句柄。
+    core.unit_attrs_mut().enable_trace();
+    let placed = core
         .try_call(
             "PlaceRandomUnit",
             &[
@@ -991,10 +993,16 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
                 slot_h(p0),
                 slot_r(0.0),
                 slot_r(0.0),
-                slot_r(0.0)
-            ]
+                slot_r(0.0),
+            ],
         )
-        .is_err());
+        .unwrap()
+        .value;
+    assert_ne!(placed, 0, "池非空→选中并造单位");
+    let pool_threshold = core.unit_attrs_mut().take_trace();
+    assert!(pool_threshold
+        .iter()
+        .any(|s| s.target_va == unit_attrs_va::POOL_THRESHOLD));
     core.try_call(
         "UnitPoolRemoveUnitType",
         &[slot_h(pool), slot_i(0x6866_6f6f)],
@@ -1003,7 +1011,7 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
     core.try_call("DestroyUnitPool", &[slot_h(pool)]).unwrap();
     assert!(core.unit_attrs().unit_pool(pool).is_none());
 
-    // U7 K-4 归属与同盟
+    // U7 K-4 归属与同盟（V2：掩码恒取 whichPlayer 域根 type0 槽、无相等短路）
     assert_eq!(
         core.try_call("IsUnitOwnedByPlayer", &[slot_h(u), slot_h(p0)])
             .unwrap()
@@ -1012,6 +1020,13 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
     );
     assert_eq!(
         core.try_call("IsUnitOwnedByPlayer", &[slot_h(u), slot_h(p1)])
+            .unwrap()
+            .value,
+        0
+    );
+    // 无相等短路：属主同槽但联盟表空 → 仍 0。
+    assert_eq!(
+        core.try_call("IsUnitAlly", &[slot_h(u), slot_h(p0)])
             .unwrap()
             .value,
         0
@@ -1028,9 +1043,10 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
             .value,
         1
     );
+    // V2：写 whichPlayer(p1) 域 type0 掩码含属主位 p0 → IsUnitAlly(u, p1)=1。
     core.try_call(
         "SetPlayerAlliance",
-        &[slot_h(p0), slot_h(p1), slot_h(0), slot_b(true)],
+        &[slot_h(p1), slot_h(p0), slot_h(0), slot_b(true)],
     )
     .unwrap();
     assert_eq!(
@@ -1063,24 +1079,35 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
             .value,
         1
     );
-    let restore_err = core.try_call(
-        "RestoreUnit",
-        &[
-            slot_h(gc),
-            slot_s(1),
-            slot_s(2),
-            slot_h(p0),
-            slot_r(50.0),
-            slot_r(60.0),
-            slot_r(90.0),
-        ],
-    );
-    assert!(restore_err.is_err());
+    // V5 / ⑨：存编单位型名可达→重建造单位并返句柄（正路径）。
+    let restored = core
+        .try_call(
+            "RestoreUnit",
+            &[
+                slot_h(gc),
+                slot_s(1),
+                slot_s(2),
+                slot_h(p0),
+                slot_r(50.0),
+                slot_r(60.0),
+                slot_r(90.0),
+            ],
+        )
+        .unwrap()
+        .value;
+    assert_ne!(restored, 0, "型名可达→重建返回句柄");
     assert!(core.unit_attrs().events.iter().any(|e| matches!(
         e,
         UnitBoundaryEvent::RestoreUnitRequest { stored_unit, x, y, z, .. }
             if *stored_unit == u && *x == 50.0 && *y == 60.0 && *z == 0.0
     )));
+    let rebuild_trace = core.unit_attrs_mut().take_trace();
+    assert!(rebuild_trace
+        .iter()
+        .any(|s| s.target_va == unit_attrs_va::UNIT_NAME_RESOLVE));
+    assert!(rebuild_trace
+        .iter()
+        .any(|s| s.target_va == unit_attrs_va::RESTORE_REBUILD && s.args.len() == 5));
     // 无缓存条目直接返 0
     assert_eq!(
         core.try_call(
@@ -1098,6 +1125,419 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
         .unwrap()
         .value,
         0
+    );
+}
+
+/// E-0318 增补一（V1–V6）真字节向量锁：英雄等级域、联盟/迷雾/侦测/型别分派、
+/// ctx 槽 7 与 *Counted 序、伤害包回填与延迟分流、ShowUnit 两趟序与集结对象链、
+/// 池加权首过阈与迷雾核拼字三态。
+#[test]
+fn v1_to_v6_precision_contracts() {
+    use war3::world_runtime::camera_fog::fog_map::FogOfWarGrid;
+    use war3::world_runtime::unit_attrs::CTX_FILTER_SLOT;
+
+    // ── V1 等级域：英雄类走英雄体、幻象回落、main_class_byte 覆写 ──
+    let mut state = UnitAttrState::default();
+    state.register_type_data(
+        0x6866_6f6f,
+        UnitTypeDataFace {
+            base_level: 3,
+            ..UnitTypeDataFace::default()
+        },
+    );
+    state.register_type_data(
+        0x4866_6f6f,
+        UnitTypeDataFace {
+            base_level: 4,
+            ..UnitTypeDataFace::default()
+        },
+    );
+    // 小写类（'h'）非英雄体 → base_level。
+    assert_eq!(
+        appearance::get_unit_level(&mut state, 900, 0x6866_6f6f, None, 0, Some(7)),
+        3
+    );
+    // 大写类（'H'）+ 非幻象 → 英雄等级（AGILE+1 产品面＝hero_level）。
+    assert_eq!(
+        appearance::get_unit_level(&mut state, 901, 0x4866_6f6f, None, 0, Some(7)),
+        7
+    );
+    // 幻象位 → 英雄体回落 base_level。
+    assert_eq!(
+        appearance::get_unit_level(
+            &mut state,
+            902,
+            0x4866_6f6f,
+            None,
+            unit_flags_5c::ILLUSION,
+            Some(7)
+        ),
+        4
+    );
+    // main_class_byte 覆写：小写 id + 'Z' 类 → 英雄体。
+    assert_eq!(
+        appearance::get_unit_level(&mut state, 903, 0x6866_6f6f, Some(b'Z'), 0, Some(9)),
+        9
+    );
+
+    // ── V2 联盟/侦测纯判据（无相等短路、低 5 位回卷） ──
+    assert!(predicates::is_unit_ally(0, 0, 1), "属主位在掩码内");
+    assert!(
+        !predicates::is_unit_ally(0, 0, 0),
+        "空掩码=false（无相等短路）"
+    );
+    assert!(predicates::is_unit_ally(32, 0, 1), "属主 32 低 5 位=0");
+    assert!(predicates::is_unit_ally(5, 0, 1 << 5), "属主 5 测位 5");
+    assert!(
+        !predicates::is_unit_ally(0, 32, u32::MAX),
+        "whichPlayer≥32 拒"
+    );
+    assert!(predicates::is_unit_detected(1 << 3, 3));
+    assert!(!predicates::is_unit_detected(1 << 3, 4));
+    assert!(
+        predicates::is_unit_detected(1 << 3, 35),
+        "玩家字节低 5 位回卷"
+    );
+
+    // ── V2 桥面：型别分派 / 侦测位图 / 迷雾拼字三态 ──
+    let mut core = TickExecCore::new();
+    let u = spawn_unit(&mut core, 0, 0x6866_6f6f, 0.0, 0.0);
+    let p0 = PLAYER_HANDLE_BASE;
+    core.unit_attrs_mut().register_type_data(
+        0x6866_6f6f,
+        UnitTypeDataFace {
+            class_bits_248: 0x0001,
+            ..UnitTypeDataFace::default()
+        },
+    );
+    // IsUnitIdType：9→掩码命中；10→不同位；11→拒；21→恒拒；类别 0 → 首字节大写判。
+    assert_eq!(
+        core.try_call("IsUnitIdType", &[slot_i(0x6866_6f6f), slot_i(9)])
+            .unwrap()
+            .value,
+        1
+    );
+    assert_eq!(
+        core.try_call("IsUnitIdType", &[slot_i(0x6866_6f6f), slot_i(10)])
+            .unwrap()
+            .value,
+        0
+    );
+    assert_eq!(
+        core.try_call("IsUnitIdType", &[slot_i(0x6866_6f6f), slot_i(11)])
+            .unwrap()
+            .value,
+        0
+    );
+    assert_eq!(
+        core.try_call("IsUnitIdType", &[slot_i(0x6866_6f6f), slot_i(21)])
+            .unwrap()
+            .value,
+        0
+    );
+    assert_eq!(
+        core.try_call("IsUnitIdType", &[slot_i(0x4168_666f), slot_i(0)])
+            .unwrap()
+            .value,
+        1
+    );
+    assert_eq!(
+        core.try_call("IsUnitIdType", &[slot_i(0x6866_6f6f), slot_i(0)])
+            .unwrap()
+            .value,
+        0
+    );
+    assert!(
+        core.try_call("IsUnitIdType", &[slot_i(0x6866_6f6f)])
+            .is_err(),
+        "arity<2 具名拒"
+    );
+
+    // IsUnitDetected：位图注入面 + 实参 (unit, byte, -1) 步迹。
+    core.unit_attrs_mut().enable_trace();
+    core.unit_attrs_mut()
+        .record_or_default_mut(u)
+        .detected_players = 1 << 1;
+    assert_eq!(
+        core.try_call(
+            "IsUnitDetected",
+            &[slot_h(u), slot_h(PLAYER_HANDLE_BASE + 1)]
+        )
+        .unwrap()
+        .value,
+        1
+    );
+    let detect = core.unit_attrs_mut().take_trace();
+    let d = detect
+        .iter()
+        .find(|s| s.site == "detect_core")
+        .expect("detect_core 步迹");
+    assert_eq!(d.args, vec![1, (-1i32) as u32]);
+
+    // IsUnitMasked：默认黑掩 → masked；可见位图置位 → 非 masked。
+    assert_eq!(
+        core.try_call("IsUnitMasked", &[slot_h(u), slot_h(p0)])
+            .unwrap()
+            .value,
+        1
+    );
+    let idx = 32 * core.camera_fog_mut().fog_map.stride + 32;
+    core.camera_fog_mut().fog_map.visible_plane[idx] |= 1;
+    assert_eq!(
+        core.try_call("IsUnitMasked", &[slot_h(u), slot_h(p0)])
+            .unwrap()
+            .value,
+        0
+    );
+    let fog_trace = core.unit_attrs_mut().take_trace();
+    assert!(fog_trace.iter().any(|s| s.site == "fog_cell"));
+    assert!(fog_trace.iter().any(|s| s.site == "fog_core"));
+
+    // ── V3 GetFilterUnit 直取 ctx 槽 7；*Counted「上限→压槽→去重→inc→弹槽」序 ──
+    assert_eq!(core.try_call("GetFilterUnit", &[]).unwrap().value, 0);
+    core.unit_attrs_mut().ctx_push(CTX_FILTER_SLOT, u);
+    assert_eq!(core.try_call("GetFilterUnit", &[]).unwrap().value, u);
+    core.unit_attrs_mut().ctx_pop(CTX_FILTER_SLOT, true);
+    assert_eq!(core.try_call("GetFilterUnit", &[]).unwrap().value, 0);
+
+    let g = core.try_call("CreateGroup", &[]).unwrap().value;
+    let extra = [
+        spawn_unit(&mut core, 0, 0x6866_6f6f, 10.0, 0.0),
+        spawn_unit(&mut core, 0, 0x6866_6f6f, 0.0, 10.0),
+    ];
+    // cap=1：只入 1 名。
+    core.try_call(
+        "GroupEnumUnitsInRangeCounted",
+        &[
+            slot_h(g),
+            slot_r(0.0),
+            slot_r(0.0),
+            slot_r(100.0),
+            slot_h(0),
+            slot_i(1),
+        ],
+    )
+    .unwrap();
+    let after_cap = core.groups().get(&g).unwrap().members.clone();
+    assert_eq!(after_cap.len(), 1, "cap=1 仅一名");
+    let first = after_cap[0];
+    // cap=-1：不限；已入组者去重不计，补入其余 2 名 → 3 名。
+    core.try_call(
+        "GroupEnumUnitsInRangeCounted",
+        &[
+            slot_h(g),
+            slot_r(0.0),
+            slot_r(0.0),
+            slot_r(100.0),
+            slot_h(0),
+            slot_i(-1),
+        ],
+    )
+    .unwrap();
+    let members = core.groups().get(&g).unwrap().members.clone();
+    assert_eq!(members.len(), 3, "去重后补入全部");
+    assert!(members.contains(&first));
+    assert!(members.contains(&u));
+    assert!(extra.iter().all(|h| members.contains(h)));
+    // 枚举完槽 7 已弹空。
+    assert_eq!(core.try_call("GetFilterUnit", &[]).unwrap().value, 0);
+    // cap=0 不限：新组一次入全。
+    let g2 = core.try_call("CreateGroup", &[]).unwrap().value;
+    core.try_call(
+        "GroupEnumUnitsInRangeCounted",
+        &[
+            slot_h(g2),
+            slot_r(0.0),
+            slot_r(0.0),
+            slot_r(100.0),
+            slot_h(0),
+            slot_i(0),
+        ],
+    )
+    .unwrap();
+    assert_eq!(
+        core.groups().get(&g2).unwrap().members.len(),
+        3,
+        "cap=0 不限"
+    );
+
+    // ── V4 伤害包 +0x14=1<<(dt&31) / +0x20 攻击型回填；延迟分流 ──
+    let mut core = TickExecCore::new();
+    let u = spawn_unit(&mut core, 0, 0x6866_6f6f, 0.0, 0.0);
+    let u2 = spawn_unit(&mut core, 1, 0x6866_6f6f, 10.0, 0.0);
+    core.unit_attrs_mut().enable_trace();
+    assert_eq!(
+        core.try_call(
+            "UnitDamageTarget",
+            &[
+                slot_h(u),
+                slot_h(u2),
+                slot_r(15.0),
+                slot_b(true),
+                slot_b(false),
+                slot_h(1),
+                slot_h(4),
+                slot_h(0)
+            ],
+        )
+        .unwrap()
+        .value,
+        1
+    );
+    let pkt = core
+        .unit_attrs_mut()
+        .take_trace()
+        .into_iter()
+        .find(|s| s.site == "vt_120" && s.this_handle == u2)
+        .expect("vt_120 伤害包");
+    assert_eq!(pkt.args[4], 0x10, "+0x14 dt 位掩码=1<<4");
+    assert_eq!(pkt.args[5], 1, "+0x20 攻击型回填");
+    // delay>0 → 延迟；0/负 → 即时；NaN（comiss 无序）→ 延迟。
+    let point = |core: &mut TickExecCore, delay: f32| {
+        core.try_call(
+            "UnitDamagePoint",
+            &[
+                slot_h(u),
+                slot_r(delay),
+                slot_r(100.0),
+                slot_r(10.0),
+                slot_r(20.0),
+                slot_r(25.0),
+                slot_b(true),
+                slot_b(false),
+                slot_h(1),
+                slot_h(4),
+                slot_h(0),
+            ],
+        )
+        .unwrap()
+        .value
+    };
+    assert_eq!(point(&mut core, 0.0), 1);
+    assert_eq!(point(&mut core, -1.0), 1);
+    assert_eq!(point(&mut core, 0.5), 1);
+    assert_eq!(point(&mut core, f32::NAN), 1);
+    let events: Vec<(f32, bool)> = core
+        .unit_attrs()
+        .events
+        .iter()
+        .filter_map(|e| match e {
+            UnitBoundaryEvent::DamagePoint {
+                unit,
+                deferred,
+                delay,
+                ..
+            } if *unit == u => Some((*delay, *deferred)),
+            _ => None,
+        })
+        .collect();
+    // 即时分支事件恒记 delay=0（延迟字段只在延迟核保留原值）→ 0/-1 两例均即时。
+    assert_eq!(
+        events.iter().filter(|(_, deferred)| !deferred).count(),
+        2,
+        "delay=0 与负延迟均即时"
+    );
+    assert!(events.contains(&(0.5, true)), "正延迟延迟核");
+    assert!(
+        events.iter().any(|&(d, deferred)| d.is_nan() && deferred),
+        "NaN 无序比较→延迟核（摘要 emu 真字节）"
+    );
+
+    // ── V5 ShowUnit 两趟槽序；隐藏仅 vt+0x84 ──
+    let mut core = TickExecCore::new();
+    let u = spawn_unit(&mut core, 0, 0x6866_6f6f, 0.0, 0.0);
+    core.unit_attrs_mut().record_or_default_mut(u).show_elements = vec![7, 8];
+    core.unit_attrs_mut()
+        .record_or_default_mut(u)
+        .show_registry_elements = vec![9];
+    core.unit_attrs_mut().enable_trace();
+    core.try_call("ShowUnit", &[slot_h(u), slot_b(true)])
+        .unwrap();
+    let show = core.unit_attrs_mut().take_trace();
+    let sites: Vec<&str> = show.iter().map(|s| s.site).collect();
+    assert_eq!(
+        sites,
+        vec![
+            "gate_tag",
+            "show_collect",
+            "vt_d0",
+            "vt_d0",
+            "vt_80",
+            "show_registry",
+            "vt_d0",
+            "show_release"
+        ]
+    );
+    assert_eq!(show[2].args, vec![7, 1]);
+    assert_eq!(show[3].args, vec![8, 1]);
+    assert_eq!(show[6].args, vec![9, 0]);
+    assert_eq!(show[7].args, vec![0x6fb8_30b4, (-2i32) as u32, 0]);
+    assert_eq!(core.unit_attrs_mut().take_trace().len(), 0);
+    core.try_call("ShowUnit", &[slot_h(u), slot_b(false)])
+        .unwrap();
+    let hide = core.unit_attrs_mut().take_trace();
+    assert_eq!(
+        hide.iter().map(|s| s.site).collect::<Vec<_>>(),
+        vec!["gate_tag", "vt_84"]
+    );
+
+    // GetUnitRallyUnit 走 ctx 对象表（注册句柄），不借槽 7。
+    core.unit_attrs_mut().record_or_default_mut(u).rally_unit = Some(0x51);
+    core.unit_attrs_mut().ctx_push(CTX_FILTER_SLOT, 0x777);
+    let rally = core
+        .try_call("GetUnitRallyUnit", &[slot_h(u)])
+        .unwrap()
+        .value;
+    assert_ne!(rally, 0x777);
+    assert_eq!(
+        core.unit_attrs_mut().ctx_top(CTX_FILTER_SLOT),
+        0x777,
+        "槽 7 未被集结链改写"
+    );
+    let rally_trace = core.unit_attrs_mut().take_trace();
+    for site in ["rally_key", "rally_obj", "rally_ref", "rally_valid"] {
+        assert!(rally_trace.iter().any(|s| s.site == site), "缺 {site}");
+    }
+    assert!(rally_trace
+        .iter()
+        .any(|s| s.target_va == unit_attrs_va::CTX_GET));
+
+    // ── V6 池加权首过阈 / -1 回退首项 / 空池；迷雾核拼字三态 ──
+    let mut ps = UnitAttrState::default();
+    let entries = [(10, 0.25_f32), (20, 0.25), (30, 0.5)];
+    assert_eq!(
+        pool_events::place_random_select(&mut ps, 1, &entries, 0.0),
+        10
+    );
+    assert_eq!(
+        pool_events::place_random_select(&mut ps, 1, &entries, 0.25),
+        20
+    );
+    assert_eq!(
+        pool_events::place_random_select(&mut ps, 1, &entries, 0.9),
+        30
+    );
+    assert_eq!(
+        pool_events::place_random_select(&mut ps, 1, &entries, -1.0),
+        10
+    );
+    let neg = [(-1, 1.0_f32)];
+    assert_eq!(pool_events::place_random_select(&mut ps, 1, &neg, 0.0), -1);
+    assert_eq!(pool_events::place_random_select(&mut ps, 1, &[], 0.0), 0);
+
+    let fog = FogOfWarGrid::new_default();
+    assert_eq!(fog.eval_state_words(0, 0xffff, 1), 1, "黑掩→MASKED");
+    assert_eq!(fog.eval_state_words(1, 0xffff, 1), 4, "可见位→VISIBLE");
+    assert_eq!(fog.eval_state_words(0, 0xfffe, 1), 2, "掩位清→FOGGED");
+    assert_eq!(
+        fog.eval_state_words(0, 0xffff, 0x8000),
+        4,
+        "中立槽 0xf000 哨兵恒可见"
+    );
+    assert_eq!(
+        fog.eval_state_words(0, 0xf000, 1),
+        2,
+        "masked_word & 0x0fff（高半字节丢弃）"
     );
 }
 

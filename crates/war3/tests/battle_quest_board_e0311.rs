@@ -346,3 +346,124 @@ fn emu_summary_lines_cross_check() {
         "摘要缩列行"
     );
 }
+
+/// E-0311 增补一 Q7 消费锁（QB4-* 真字节）：`LeaderboardAddItem`／
+/// `LeaderboardSetLabel`／`MultiboardSetItemsValue`／`MultiboardSetItemsIcon`
+/// 四名补接 `resolve_wts`；`MultiboardDisplay(false)` 经 `SetMultiboard(None)`
+/// 卸载；`DestroyMultiboard` 不改写 `[proxy+0x28]`；`MultiboardSetRowCount`
+/// 负计数拒；`PlayerSetLeaderboard(null)` 不解绑既有绑定。
+#[test]
+fn q7_consumption_contracts() {
+    use war3::script_runtime::quest_board_natives::{
+        LEADERBOARD_HANDLE_BASE, MULTIBOARD_HANDLE_BASE,
+    };
+
+    let mut x = bridge::ctx();
+    x.core.set_wts_entry(7, "WTS7");
+    x.core.set_player_team_color(0, 0xFF11_1111);
+
+    // ① LeaderboardAddItem / LeaderboardSetLabel：label 经 TRIGSTR_7 展开。
+    let lb = x.call("CreateLeaderboard", &[]);
+    let lbid = (lb.value.wrapping_sub(LEADERBOARD_HANDLE_BASE)) as u32;
+    x.call(
+        "LeaderboardAddItem",
+        &[lb, bridge::s(bridge::S_TRIG), bridge::i(5), bridge::pl(0)],
+    );
+    assert_eq!(
+        x.qb().leaderboards.frame(lbid).unwrap().items[0].label,
+        "WTS7",
+        "LeaderboardAddItem label 经 TRIGSTR 展开"
+    );
+    x.call("LeaderboardSetLabel", &[lb, bridge::s(bridge::S_TRIG)]);
+    assert_eq!(
+        x.qb().leaderboards.get(lbid).unwrap().label,
+        "WTS7",
+        "LeaderboardSetLabel 经 TRIGSTR 展开"
+    );
+
+    // ② MultiboardSetItemsValue / MultiboardSetItemsIcon：缺省＋全格覆写皆展开。
+    let mb = x.call("CreateMultiboard", &[]);
+    let mbid = (mb.value.wrapping_sub(MULTIBOARD_HANDLE_BASE)) as u32;
+    x.call("MultiboardSetRowCount", &[mb, bridge::i(2)]);
+    x.call("MultiboardSetColumnCount", &[mb, bridge::i(1)]);
+    x.call("MultiboardSetItemsValue", &[mb, bridge::s(bridge::S_TRIG)]);
+    x.call("MultiboardSetItemsIcon", &[mb, bridge::s(bridge::S_TRIG)]);
+    {
+        let f = x.qb().multiboards.frame(mbid).unwrap();
+        assert_eq!(
+            (f.default_value.as_str(), f.default_icon.as_str()),
+            ("WTS7", "WTS7"),
+            "批量 setter 缺省缓存经 TRIGSTR 展开"
+        );
+        assert!(
+            f.rows
+                .iter()
+                .flat_map(|r| &r.cells)
+                .all(|e| e.value == "WTS7" && e.icon == "WTS7"),
+            "批量 setter 全格覆写经 TRIGSTR 展开"
+        );
+    }
+
+    // ③ MultiboardSetRowCount 负计数显式拒绝（无状态变更）。
+    let before = format!("{:?}", x.qb().multiboards.frame(mbid).unwrap());
+    x.call("MultiboardSetRowCount", &[mb, bridge::i(-1)]);
+    assert_eq!(
+        x.qb().multiboards.get(mbid).unwrap().row_count,
+        2,
+        "负行计数不改写"
+    );
+    assert_eq!(
+        format!("{:?}", x.qb().multiboards.frame(mbid).unwrap()),
+        before,
+        "负行计数零帧变更"
+    );
+
+    // ④ MultiboardDisplay(false) 显式经 SetMultiboard(None) 卸载。
+    x.call("MultiboardDisplay", &[mb, bridge::b(true)]);
+    assert_eq!(
+        x.qb().hud.multiboard_set_log.last(),
+        Some(&Some(mbid)),
+        "显示＝SetMultiboard(Some)"
+    );
+    x.call("MultiboardDisplay", &[mb, bridge::b(false)]);
+    assert_eq!(x.qb().hud.active_multiboard, None);
+    assert_eq!(
+        x.qb().hud.multiboard_set_log.last(),
+        Some(&None),
+        "隐藏＝SetMultiboard(None) 卸载"
+    );
+    assert_eq!(
+        x.call("IsMultiboardDisplayed", &[mb]).value,
+        0,
+        "[proxy+0x28] 随 flag 清零"
+    );
+
+    // ⑤ DestroyMultiboard 不改写 [proxy+0x28]／不调 SetMultiboard。
+    x.call("MultiboardDisplay", &[mb, bridge::b(true)]);
+    let log_len = x.qb().hud.multiboard_set_log.len();
+    x.call("DestroyMultiboard", &[mb]);
+    assert_eq!(
+        x.qb().multiboards.get(mbid).map(|b| b.displayed),
+        Some(true),
+        "销毁不清 displayed（[proxy+0x28] 不动）"
+    );
+    assert_eq!(
+        x.qb().hud.multiboard_set_log.len(),
+        log_len,
+        "销毁不调 SetMultiboard"
+    );
+
+    // ⑥ PlayerSetLeaderboard(null) 不解绑既有绑定（保留既有正确行为）。
+    x.call("PlayerSetLeaderboard", &[bridge::pl(0), lb]);
+    assert_eq!(
+        x.call("PlayerGetLeaderboard", &[bridge::pl(0)]).value,
+        lb.value,
+        "绑定生效"
+    );
+    x.call("PlayerSetLeaderboard", &[bridge::pl(0), bridge::nul()]);
+    assert_eq!(
+        x.call("PlayerGetLeaderboard", &[bridge::pl(0)]).value,
+        lb.value,
+        "null 句柄不解绑"
+    );
+}

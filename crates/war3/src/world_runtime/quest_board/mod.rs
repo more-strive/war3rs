@@ -269,6 +269,8 @@ impl QuestBoardState {
     /// `MultiboardDisplay@0x6f1f1060 → 0x6f22bdf0`：写 `[proxy+0x28]`→重算尺寸
     /// （`0x6f3c0140`）→挂入 `CGameUI+0x3ac`（`CGameUI::SetMultiboard@0x6f356bf0`，受
     /// `+0x3b0` 压制位与 `[gui+0x1ac]` 阻塞门控）。
+    /// Q7 增补一 U-QB-8 真字节：`flag == 0` 时经 `cmovne` 传 **NULL** 调 `SetMultiboard`
+    /// 卸载（`+0x3ac` 清空），非仅清挂载。
     pub fn multiboard_display(&mut self, mb: u32, flag: bool) {
         if self.multiboards.get(mb).is_none() {
             return;
@@ -281,8 +283,9 @@ impl QuestBoardState {
         if flag {
             self.hud.active_multiboard = Some(mb);
             self.set_multiboard(Some(mb));
-        } else if self.hud.active_multiboard == Some(mb) {
+        } else {
             self.hud.active_multiboard = None;
+            self.set_multiboard(None);
         }
     }
 
@@ -352,7 +355,8 @@ impl QuestBoardState {
     }
 
     /// `DestroyMultiboard@0x6f1df6f0`：`CMultiboardWar3::vt+0x5c`（`0x6f20ff40`：卸帧＋
-    /// `CAgent::vt+0x5c` 请求登记）。
+    /// `CAgent::vt+0x5c` 请求登记）。U-QB-8 真字节：帧非空时 `vt+0xd8(1)` 后释放代理，
+    /// **不改写 `[proxy+0x28]`**（故此处不动 `displayed`、不调 `SetMultiboard`）。
     pub fn destroy_multiboard(&mut self, mb: u32) {
         if self.hud.active_multiboard == Some(mb) {
             self.hud.active_multiboard = None;

@@ -9,8 +9,10 @@
 //!   桶）；每键=在册门 FUN_6f0566d0 零注册短路→FUN_6f245080 激发核
 //!   （CScriptEvent{+8=key,+0x10=source}+源句柄注册=GetTriggerUnit 底座
 //!   +"dcsw" 源活性门）→分发站→动作环。
-//! - **死亡跨越**（E-0247 单一源）：世界域裁定面=entity_store::
-//!   death_gate_e0247（早警下界 DAT_6fb593e0=0.1f）；receive_damage 管线
+//! - **死亡跨越**（E-0247 单一源＋增补三 K-1）：世界域裁定面=entity_store::
+//!   death_gate_e0247（带下沿 L=DAT_6fb593e0=0.4f 位型 0x3ECC_CCCD、半宽
+//!   eps=[0x6fbc5fd8]=0.005f 位型 0x3BA3_D70A，十六向量见本档
+//!   `k1_band_vectors_lock`）；receive_damage 管线
 //!   journal 零死亡发射键=E-0240 消费注记「真实分发=trigger_events 域」
 //!   ——本 e2e=发射面（零世界模拟），跨越读数显式承载。
 //! - **区域 pending 链**（E-0263 §3/§8）：登记面键值钉定（0x80205/0x80206）
@@ -22,7 +24,7 @@
 mod compiler;
 
 use compiler::{compile_unit, CompileOptions, SourceFile};
-use war3::entity_store::{death_gate_e0247, DeathGateOutcome};
+use war3::entity_store::{death_band_fire, death_gate_e0247, DeathGateOutcome};
 use war3::jass::stream::load_stream;
 use war3::script_runtime::boot::{self, CompiledProgram};
 use war3::script_runtime::tick_exec::{DeathBucket, TickExecDomain, TriggerJournalOp};
@@ -162,6 +164,42 @@ endfunction";
 /// DeathFireCore 键序+动作 trace=321 钉值——非 JASS API 名序）；③
 /// GetTriggerUnit 读回=fire 核源句柄注册底座（E-0263 §5）；④逐键桶身份
 /// 三桶钉值（OwnerPlayer/UnitSelf/WidgetDedwSub——E-0263 §5 asm 钉）。
+/// E-0247 增补三 K-1 十六向量锁（`FloatListener_EntersBand@0x6f10e8c0`
+/// dir=0；L=0.4f/eps=0.005f；真字节向量直取 e0247.md 事实二 L183）。
+#[test]
+fn k1_band_vectors_lock() {
+    let l = f32::from_bits(0x3ECC_CCCD);
+    let eps = f32::from_bits(0x3BA3_D70A);
+    let upper = f32::from_bits(0x3ECF_5C29);
+    assert_eq!(DEATH_EARLY_WARN_LIMIT, l);
+    assert_eq!(
+        war3::script_runtime::trigger_events::DEATH_EARLY_WARN_EPS,
+        eps
+    );
+    assert_eq!(upper, 0.405_f32);
+    // |0x3ecf5c2a−L| ≥ eps、|0x3ecf5c29−L| < eps（位型边界）。
+    assert!((f32::from_bits(0x3ECF_5C2A) - l).abs() >= eps);
+    assert!((upper - l).abs() < eps);
+
+    // old=10（带外 >L）：new 落带内或带下触发，其余不触发。
+    for new in [0.5_f32, f32::from_bits(0x3ECF_5C2A), 0.4051, 0.406] {
+        assert!(
+            !death_band_fire(10.0, new, false),
+            "old=10 new={new} 不触发"
+        );
+    }
+    for new in [upper, 0.4049_f32, 0.401, 0.4, 0.399, 0.2, 0.1, 0.0] {
+        assert!(death_band_fire(10.0, new, false), "old=10 new={new} 触发");
+    }
+    // old 带内（0.405）→ 须 armed。
+    assert!(!death_band_fire(upper, 0.2, false), "带内未 armed 不触发");
+    assert!(death_band_fire(upper, 0.2, true), "带内 armed 触发");
+    // old=0.3 未过 L 不触发。
+    assert!(!death_band_fire(0.3, 0.0, false));
+    // old=0x3ecf5c2a（带上界外）→ new=0.405 触发。
+    assert!(death_band_fire(f32::from_bits(0x3ECF_5C2A), upper, false));
+}
+
 #[test]
 fn death_chain_e2e_unit_death_fires_registered_triggers() {
     let out = compile(THREE_FACE_SRC);
@@ -183,14 +221,18 @@ fn death_chain_e2e_unit_death_fires_registered_triggers() {
 
     let unit = *domain.core.units().keys().next().expect("main 造一单位");
     // 死亡跨越（世界域裁定面读数——E-0247 单一源；SetUnitState(u,0,0.0)
-    // 已把生命写零）：早警下界 0.1f 位型钉值对合。
+    // 已把生命写零）：K-1 带下沿 0.4f（位型 0x3ECC_CCCD）对合；旧值取带外
+    // 高位 10.0（消费侧前提：上一生命 > 上沿 0x3ECF_5C29）。
     let life = domain.core.units()[&unit]
         .states
         .get(&0)
         .copied()
         .expect("UNIT_STATE_LIFE=0 写入记录面");
-    assert_eq!(DEATH_EARLY_WARN_LIMIT, 0.1);
-    assert_eq!(death_gate_e0247(life, false), DeathGateOutcome::Died);
+    assert_eq!(DEATH_EARLY_WARN_LIMIT, f32::from_bits(0x3ECC_CCCD));
+    assert_eq!(
+        death_gate_e0247(10.0, life, false, false),
+        DeathGateOutcome::Died
+    );
 
     // 发射（世界域调用面——跨域接缝显式：管线 journal 零死亡发射键，
     // 真实分发=trigger_events 域〔E-0240 消费注记〕）。

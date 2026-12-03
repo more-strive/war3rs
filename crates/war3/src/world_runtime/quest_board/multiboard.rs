@@ -322,8 +322,13 @@ impl MultiboardStore {
     }
 
     /// `MultiboardSetRowCount@0x6f1f1430 → CMultiboard::SetRowCount@0x6f3c1f70`
-    /// （契约 Q5，见模块档「扩缩容精确契约」）。写代理 `+0x48` 与帧 `+0x1b0`。
+    /// （契约 Q5；Q7 增补一 U-QB-5/U-QB-10 真字节：缩行上界读 `[mb+0x1b0]` 且比较为
+    /// 无符号 `jae`/`jb`——负计数会触发非法大扩容，产品显式限定 `rows >= 0` 并拒绝）。
+    /// 写代理 `+0x48` 与帧 `+0x1b0`。
     pub fn set_row_count(&mut self, id: u32, rows: i32) -> bool {
+        if rows < 0 {
+            return false;
+        }
         let Some(b) = self.boards.get_mut(&id) else {
             return false;
         };

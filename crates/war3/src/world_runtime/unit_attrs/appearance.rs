@@ -206,19 +206,54 @@ pub fn reset_unit_look_at(state: &mut UnitAttrState, unit: i32) {
     state.push_event(UnitBoundaryEvent::ResetLookAt { unit });
 }
 
-/// `ShowUnit`（`0x6f1f7e70`，U6，未决① SEH 骨架）：
-/// tag 门 → 更新 `flags_20` bit0（hidden），隐藏支 `vt+0x84`，显示支 `vt+0xd0`→`vt+0x80`。
+/// `ShowUnit`（`0x6f1f7e70`，U6 / V5 两趟槽序）：
+/// tag 门 → 更新 `flags_20` bit0（hidden）。
+/// - 隐藏支：仅 `vt+0x84`（无收集/刷新/显示）。
+/// - 显示支：`0x6f634510(unit, &vec, 0, 1)` 收集 → 第一趟逐元素 `vt+0xd0(&1)`
+///   → `vt+0x80`（本体刷新）→ 第二趟注册表 `0x6fbe40a8` 侧逐元素 `vt+0xd0(&0)`
+///   → `0x6f1205ce(向量, 0x6fb830b4, -2, 0)` 释放。
 pub fn show_unit(state: &mut UnitAttrState, unit: i32, show: bool) {
     if !state.check_tag_gate(unit) {
         return;
     }
-    let rec = state.record_or_default_mut(unit);
     if show {
-        rec.flags_20 &= !unit_field_bits::FLAGS_20_HIDDEN;
-        state.push_trace("vt_d0", 0xd0, unit, &[]);
+        let elements = {
+            let rec = state.record_or_default_mut(unit);
+            rec.flags_20 &= !unit_field_bits::FLAGS_20_HIDDEN;
+            rec.show_elements.clone()
+        };
+        state.push_trace(
+            "show_collect",
+            unit_attrs_va::SHOW_COLLECT,
+            unit,
+            &[elements.len() as u32],
+        );
+        for elem in &elements {
+            state.push_trace("vt_d0", 0xd0, unit, &[*elem as u32, 1]);
+        }
         state.push_trace("vt_80", 0x80, unit, &[]);
+        let registry = state
+            .records
+            .get(&unit)
+            .map(|r| r.show_registry_elements.clone())
+            .unwrap_or_default();
+        state.push_trace(
+            "show_registry",
+            unit_attrs_va::SHOW_REGISTRY,
+            0,
+            &[registry.len() as u32],
+        );
+        for elem in &registry {
+            state.push_trace("vt_d0", 0xd0, unit, &[*elem as u32, 0]);
+        }
+        state.push_trace(
+            "show_release",
+            unit_attrs_va::SHOW_RELEASE,
+            unit,
+            &[0x6fb8_30b4, (-2i32) as u32, 0],
+        );
     } else {
-        rec.flags_20 |= unit_field_bits::FLAGS_20_HIDDEN;
+        state.record_or_default_mut(unit).flags_20 |= unit_field_bits::FLAGS_20_HIDDEN;
         state.push_trace("vt_84", 0x84, unit, &[]);
     }
     state.push_event(UnitBoundaryEvent::ShowUnit { unit, show });
@@ -260,20 +295,25 @@ pub fn get_unit_food_used(state: &mut UnitAttrState, unit: i32, unit_id: i32) ->
     val
 }
 
-/// `GetUnitLevel`（`0x6f1e6210`，U6 / 未决④）：
-/// tag 门 → 英雄支读 `hero_level`，单位支读型别 `base_level`。
+/// `GetUnitLevel`（`0x6f1e6210`，U6 / V1 / E-0308 同源）：
+/// tag 门 → 英雄体门槛＝`byte[+0x33] ∈ 'A'..='Z'` **且** `[+0x5c]&0x40000000==0`
+/// → 英雄等级（`AGILE(+0x6c)+1`；`[+0x1f0]==0` 的体内回退由调用方 `hero_level=None`
+/// 承载 → 夹取体 `base_level`）；门槛外一律夹取体。
 pub fn get_unit_level(
     state: &mut UnitAttrState,
     unit: i32,
     unit_id: i32,
+    main_class_byte: Option<u8>,
     flags_5c: u32,
     hero_level: Option<i32>,
 ) -> i32 {
     if !state.check_tag_gate(unit) {
         return 0;
     }
+    let class_byte = main_class_byte.unwrap_or(((unit_id as u32) >> 24) as u8);
+    let hero_class = class_byte.is_ascii_uppercase();
     let is_illusion = (flags_5c & unit_flags_5c::ILLUSION) != 0;
-    if !is_illusion {
+    if hero_class && !is_illusion {
         if let Some(lv) = hero_level {
             return lv;
         }

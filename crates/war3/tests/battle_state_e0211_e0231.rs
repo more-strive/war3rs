@@ -620,7 +620,14 @@ fn trigger_notice_tap_and_dispatch_via_evidenced_key() {
         .unwrap();
     let mut registry = TriggerEventRegistry::new();
     let unit_event = registry
-        .register(&host, "TriggerRegisterUnitEvent", t1, Some(0x3c), None, None)
+        .register(
+            &host,
+            "TriggerRegisterUnitEvent",
+            t1,
+            Some(0x3c),
+            None,
+            None,
+        )
         .expect("UnitEvent 值域内注册");
     assert_eq!(
         unit_event.key,
@@ -801,10 +808,11 @@ fn world_state_battle_summary_face() {
     }
 }
 
-// ===== E-0247 死亡判定门（早警 0.1f+阻死观察者） =====
+// ===== E-0247 死亡判定门（K-1：0.4f+0.005f 容差带+阻死观察者） =====
 
-/// 三态：>0.1 不死；≤0.1 零阻→Dead+Killed 行；≤0.1 有阻→阻断生命保持
-/// Alive（守卫再检体 FUN_6f470310 观察者链命中）；与
+/// 三态（E-0247 增补三 K-1 带下沿 0.4f、半宽 0.005f）：旧值带外 >0.405→
+/// new 未入带不触发（0.5）；new 入带/跌破→Dead+Killed 行；有阻→阻断生命保持
+/// Alive；带内未 armed 滞回不重触发（0.05 再伤 0——armed 写方未证）。与
 /// trigger_events::death_gate 同证据互证+声明面升级口径在档。
 #[test]
 fn death_gate_e0247_three_states() {
@@ -815,17 +823,17 @@ fn death_gate_e0247_three_states() {
     let (a, b) = (EntityId::new(0), EntityId::new(1));
     layer.battle_init_life(a, 100.0, Some(100.0)).unwrap();
 
-    // >0.1：不死。
+    // new=0.5（带外 >L）：不触发（armed=旧值 100>0.405）。
     let f = layer.battle_apply_damage(Some(b), a, 99.5).unwrap();
-    assert!(!f.killed, "life_after=0.5>0.1");
+    assert!(!f.killed, "life_after=0.5>0.4 未入带");
     assert_eq!(
-        death_gate_e0247(0.5, false),
+        death_gate_e0247(10.0, 0.5, false, false),
         DeathGateOutcome::AboveEarlyWarn
     );
 
-    // ≤0.1 零阻：Dead+Killed 行（life_after=0.05）。
+    // new=0.0 入带下：Dead+Killed 行。
     let f = layer.battle_apply_damage(Some(b), a, 99.45).unwrap();
-    assert!(f.killed, "life_after=0.05≤0.1 早警界");
+    assert!(f.killed, "life_after=0 跌破带下沿");
     let killed_rows: Vec<_> = layer
         .battle_journal()
         .iter()
@@ -833,7 +841,7 @@ fn death_gate_e0247_three_states() {
         .collect();
     assert_eq!(killed_rows.len(), 1, "Killed 行恰一条");
 
-    // ≤0.1 有阻：阻断——生命保持、Alive（再伤走 NotAlive 之外路径）。
+    // 有阻：阻断——生命保持 0.05、Alive。
     let mut layer2 = layer_with(2);
     layer2.battle_init_life(a, 100.0, Some(100.0)).unwrap();
     let f = layer2
@@ -841,22 +849,22 @@ fn death_gate_e0247_three_states() {
         .unwrap();
     assert!(!f.killed, "阻死观察者命中阻断");
     assert!((f.life_after - 0.05).abs() < 1e-4, "生命保持（已写格）");
-    // 阻断后生命仍在早警界内（0.05≤0.1）：零阻再伤**重走门即死**（门可
-    // 重入——运行期阻死 buff 恢复生命=宿主域，产品面如实）。
+    // 阻断后生命已在带内（0.05<L）且 armed 前提（旧值>0.405）不成立：
+    // 零阻再伤**不重触发**（K-1 带内未 armed 滞回；armed 写方未证）。
     let f = layer2.battle_apply_damage(Some(b), a, 0.0).unwrap();
-    assert!(f.killed, "零阻重走门（生命仍在界内）");
+    assert!(!f.killed, "带内未 armed 滞回不重触发");
 
-    // 跨模块同证据互证。
-    for (life, resist) in [
+    // 跨模块同证据互证（旧值取带外 10.0）。
+    for (after, resist) in [
         (0.5f32, false),
         (0.05f32, true),
         (0.05f32, false),
         (0.1f32, false),
     ] {
         assert_eq!(
-            format!("{:?}", death_gate(life, resist)),
-            format!("{:?}", death_gate_e0247(life, resist)),
-            "E-0247 crossnotify 同证据：life={life} resist={resist}"
+            format!("{:?}", death_gate(10.0, after, false, resist)),
+            format!("{:?}", death_gate_e0247(10.0, after, false, resist)),
+            "E-0247 crossnotify 同证据：after={after} resist={resist}"
         );
     }
 }
