@@ -1,0 +1,10 @@
+E-0325 Supplement 2: uc_emu32 real-byte equivalence (CRC32 kernel + 4 asm windows)
+Target: testdata\WarcraftIIIFrozenThrone\Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Assertions: 6/6 PASS
+
+[PASS] H0-game-dll-sha256: sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] E1-crc32-real-bytes-vs-reference: 4 vectors real 0x6f841200 == IEEE ref; b'12345678'..:0xcbf43926==0xcbf43926, b'W3GS-in-'..:0xc09a2c25==0xc09a2c25, b'\x00\x01\x02\x03\x04\x05\x06\x07'..:0x91267e8a==0x91267e8a, b'\xde\xad\xbe\xef\x01\x02\x03\x04'..:0x1df58f1b==0x1df58f1b
+[PASS] E2-turn-gap-op-window: 6 cases real 0x6f874ab6 (gap only on 0x0C branch): (esi=q,n=5,now=10000,last=9990)->op=0x48,gap=0; (esi=q,n=0,now=10000,last=9990)->op=0xc,gap=10; (esi=0,n=0,now=10000,last=0)->op=0xc,gap=3; (esi=q,n=7,now=10000,last=9995)->op=0x48,gap=0; (esi=0,n=0,now=10000,last=9000)->op=0xc,gap=12; (esi=0,n=0,now=10000,last=9999)->op=0xc,gap=1
+[PASS] E3-mapsize-progress-window: 7 cases real 0x6f872910: (st=0,off=300,tot=1000,prev=7)->byte=255,flag=1,st=0,off=300; (st=5,off=300,tot=1000,prev=7)->byte=254,flag=1,st=5,off=300; (st=3,off=300,tot=1000,prev=7)->byte=30,flag=1,st=3,off=300; (st=3,off=0,tot=1000,prev=7)->byte=0,flag=1,st=3,off=0; (st=3,off=0,tot=0,prev=7)->byte=7,flag=0,st=3,off=0; (st=3,off=1000,tot=1000,prev=30)->byte=100,flag=1,st=3,off=1000; (st=2,off=2,tot=3,prev=7)->byte=66,flag=1,st=2,off=2
+[PASS] E4-batch-wait-window: 7 cases real 0x6f85c2f6: (n=0)->wait=200(exp=200); (n=1)->wait=200(exp=200); (n=64)->wait=200(exp=200); (n=200)->wait=200(exp=200); (n=1000)->wait=800(exp=800); (n=2000)->wait=1600(exp=1600); (n=4294967295)->wait=3435973(exp=3435973)
+[PASS] E5-send26-total-len-window: 5 cases real 0x6f8639fa: (count=0,plen=0)->len=6; (count=1,plen=10)->len=17; (count=3,plen=255)->len=264; (count=12,plen=512)->len=530; (count=16,plen=1023)->len=1045

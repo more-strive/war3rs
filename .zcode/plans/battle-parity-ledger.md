@@ -1690,4 +1690,9 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **探针与验收**：`probe_e0330_ai_natives_static.py` **35/35 PASS**（双跑同 `sha256=34d2b1bc…38f8d8`）；`probe_e0330_ai_natives_emu.py` **78/78 PASS**（双跑同 `sha256=eff7f702…239b5b`）；`evidence_index_format` **5/5 PASS**。
 - **下一步**：首批可落码契约 **AI1–AI5**（含 headless AI VM/状态机与世界反馈接口边界）就绪，交后续纯消费写码窗（AI2-W）一次性入桥闭合 `docs/matrix.md` §3.3 最后一块空白 native 族。
 
+## 附：LAN 对局内同步取证（2026-12-03，菜单线窗补录·E-0325 增补二；不占 R 号）
+
+- **范围**：菜单线第 98 轮取证窗（E-0325 增补二，`docs/evidence/e0325.md`）补录对局内 W3GS 面——本台账只记对局侧接口锚点，登记主体在菜单台账与证据档。核心接口锚：回合下发体 `0x6f874a10`（op `0x48/0x0C`＋gap cap `latency×4`）、锁步收包核 `0x6f8628a0`（EMA×8 延迟+64 槽 journal）、`0x27` ACK 到齐归并 `0x6f870250`、节拍链 `0x6f86e860→0x6f86e6b0`（state6=回合+lag 看门 `0x6f86e130` 60s）、命令载荷=泵批次 `[sender u8][len u16][cmd_stream]`（E-0219）接 E-0210 命令泵/E-0250 执行域。
+- **交接**：契约 **C9–C12** 就绪（e0325.md 增补二节）；LAN 对局内消费写码窗落码时，`0x0C/0x48` 解出的泵批次命令流应入 tick_exec 等价执行域并回连 world_runtime；未决①..⑦（归并体逐句/0x40 16B 块/对局内 0x07 通道/lag 投票载荷等）沿留取证窗。
+
 

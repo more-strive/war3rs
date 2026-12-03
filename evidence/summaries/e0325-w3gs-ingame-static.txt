@@ -1,0 +1,56 @@
+E-0325 Supplement 2: W3GS in-game lockstep, map transfer and disconnect protocol
+Target: testdata\WarcraftIIIFrozenThrone\Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Assertions: 52/52 PASS
+
+[PASS] H0-game-dll-sha256: sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] P1-crc32-table-identity: table[0,1,2,255]=[0x0,0x77073096,0xee0e612c,0x2d02ef8d] (IEEE 802.3)
+[PASS] P1-crc32-kernel-shape: impl=std IEEE: acc^=byte; acc>>=8; acc^=table[b]; final not
+[PASS] P2-c2h-0x41-mapcheck-echo: wrap=0x6f857420 op=0x41 body=0x6f8669b0 fields=6
+[PASS] P2-c2h-0x42-mapsize: wrap=0x6f857470 op=0x42 body=0x6f866a10 fields=3
+[PASS] P2-c2h-0x43-mappart: wrap=0x6f857060 op=0x43 body=0x6f8666e0 fields=5
+[PASS] P2-c2h-0x44-mappartok: wrap=0x6f8570b0 op=0x44 body=0x6f866720 fields=4
+[PASS] P2-c2h-0x45-mappartnotok: wrap=0x6f857100 op=0x45 body=0x6f866760 fields=3
+[PASS] P2-h2c-0x3d-mapcheck: wrap=0x6f86ba70 op=0x3d body=0x6f866d50 fields=6
+[PASS] P2-h2c-0x3e-upload-start: wrap=0x6f86bb60 op=0x3e body=0x6f866df0 fields=3
+[PASS] P2-h2c-0x3f-download-start: wrap=0x6f86bb10 op=0x3f body=0x6f866dd0 fields=2
+[PASS] P2-h2c-0x40-mappart-recv: wrap=0x6f86bac0 op=0x40 body=0x6f866db0 fields=2
+[PASS] P2-chunk-cap-0x5a2-three-sites: chunk data cap=0x5a2(1442B) at send 0x6f85bdb0 / client-recv 0x6f85e700 / router-recv 0x6f872370
+[PASS] P2-send-firstwave-8: 0x3E start-upload handler loops first wave of 8 SendMapChunk calls
+[PASS] P2-mapcheck-8mib-gate: client recv 0x3D rejects map_size > 0x800000 (8 MiB)
+[PASS] P2-mapsize-state-gate-lt6: router recv 0x42 requires size_flag(state) < 6 (cmp al,6 / jae)
+[PASS] P2-mapsize-progress-formula-site: progress formula at 0x6f872933..0x6f872957: 0->0xff, 5->0xfe, else state*100/total
+[PASS] P2-mapfull-crc-restart: client full-file CRC mismatch resets offset and re-sends 0x42 (restart transfer)
+[PASS] P3-send-0x23-empty: C->H 0x23 GAMELOADED_SELF sender 0x6f8567f0: [F7][23][u16 len] empty payload
+[PASS] P3-send23-gate-flag-0x10000: sender 0x6f863cc0 (CNetClient vt[25]): state==6 && !flag.0x10000 then set and send 0x23
+[PASS] P3-recv23-router-gates: router recv 0x23: gate flag.0x400000 + state==3 + !player.bit0
+[PASS] P3-recv23-broadcast-0x08: router recv 0x23 -> broadcast_0x08 0x6f86e0f0 + CheckAllLoaded 0x6f86dc10
+[PASS] P3-broadcast08-gate: broadcast 0x08 gate: !flag.0x10000 && bit0 -> set 0x10000 and send slot byte
+[PASS] P3-client-recv-0x08: client recv 0x08: set player bit0 -> 0x6f8509f0 + AllLoaded 0x6f859e60
+[PASS] P3-client-allloaded-state7: client all-loaded 0x6f859e60: dist-gate 0x6f850780(1) + tail-jump state setter 0x6f85c620(7)
+[PASS] P3-router-countdown-0a0b: router countdown 0x6f8755a0: send 0x0A (if state<2), state=3, send 0x0B
+[PASS] P3-client-recv-0x0a-state5: client recv 0x0A (state<5): state=5 + dist-timer 0x6f850490(1)
+[PASS] P3-client-recv-0x0b-state6: client recv 0x0B (state<6): kill dist timer 0x6f864b80 + state=6
+[PASS] P3-router-enterplaying: Router_EnterPlaying 0x6f874220: state=6 + every player [+0x5c]=now
+[PASS] P4-send-0x26-shape: C->H 0x26 ACTION: [F7][26][u16=6+count+payload][chat_hdr][payload]; sender 0x6f863da0
+[PASS] P4-send-0x27-shape: C->H 0x27 ACK: len=5+acks, sender 0x6f8640b0 gated on lag-timer presence
+[PASS] P4-router-recv-0x26: router recv 0x26 0x6f873d20: data<=0x400, CRC(payload), auto-lag 0x6f870000, host throttle 0x1000
+[PASS] P4-router-recv-0x27: router recv 0x27 0x6f873f70: acks<=0x60, timer re-add(prio 6); lag timeout 0x6f870870 acc cap 0xafc8(45s)
+[PASS] P4-turn-broadcaster-0x6f874a10: turn send 0x6f874a10: op 0x48(pending)/0x0C(flush), gap cap=[latency]<<2, CRC16, empty=0x5b4 buffer
+[PASS] P4-turn-crc16-and-gap-window: frame [F7][op][u16 len][u16 gap][u16 crc][data], len patched +0xc
+[PASS] P4-latency-global-setter: latency global 0x6fbf1558 written by 0x6f8709e0 via provider vt+0x28 (refcount 0x6fbf1554)
+[PASS] P4-client-recv-core-0x0c-0x48: client turn recv 0x6f8628a0: len-2<=0x5ae, CRC16, per-player dup merge + EMA latency (avg over 8)
+[PASS] P4-client-recv-0x0c-0x48-thunks: 0x0C/0x48 recv thunks -> core 0x6f8628a0 (op byte as last arg)
+[PASS] P4-client-batch-sender: client batch pump 0x6f85c2d0: wait=max(200,(n*1000*0xd1b71759)>>42 ms) then send 0x26 chain
+[PASS] P4-cnetclient-vtable-slots: CNetClient vtable 0x6fa678b4: [10]chat [22]dist-prog [23][24]lag-vote [25]send-0x23 [26]send-0x27
+[PASS] P5-router-recv-0x21: router recv 0x21 LEAVEGAME: u32 reason -> [client+0x44], kick 0x6f86ac00
+[PASS] P5-kick-op-0x1b: kick 0x6f86ac00 sends op 0x1B with empty payload (body 0x6f866f90 = ret)
+[PASS] P5-relay-playerinfo-0x06: leave relay 0x6f86add0 sends op 0x06 PLAYERINFO (PlayerIdent block)
+[PASS] P5-client-recv-0x1c: client recv 0x1C GAMECACHE: u32 -> [client+0x44] (leave/reason slot)
+[PASS] P5-h2c-0x07-serializer-no-direct-caller: H->C 0x07 PLAYERLEFT serializer [u8 pid][u32 reason]; direct E8 callers = none (channel pending)
+[PASS] P5-lobby-watchdog-30s-10s: watchdog 0x6f875f30: next=now+(state==7?30s:state==6?10s:30s); failed keepalive -> kick 0x6f1645b0
+[PASS] P5-lag-hard-timeout-60s: lag guard 0x6f86e130 (state 6): lag screen > 0xea60(60s) -> 0x6f870160(1) abort
+[PASS] P5-router-tick-callback: tick 0x6f86e6b0: <6 lobby pump / ==7 keepalive sweep / ==6 turn broadcast + lag guard
+[PASS] P5-tick-install-chain: EvtSched slot13 cb 0x6f86e860 re-arms itself and schedules tick 0x6f86e6b0 each engine frame
+[PASS] P5-latency-timer-install: per-latency repeating timer 0x6f057210(0x6f86e5f0, [0x6fbf1558]); first deadline now+30000
+[PASS] P5-router-recv-0x29-ping: router recv 0x29 PING: u8 -> [router+0x84]++ vs [client+0x1cc] budget, lag-timer tick 0x6f845490
+[PASS] P6-no-frame-writer-outside-band: full .text sweep: extra w_u8 frame sites outside 0x6f83..0x6f88 = []
