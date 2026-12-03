@@ -1,0 +1,199 @@
+# E-0331 增补零桥真字节取证摘要（Q1–Q9：CMapInfoPane 布局逐句 / +0x184 定性 / bd750 / AdvOptDisplay 闭未决② / 屏11三子屏 / LMJoin case4 / LoadMapInfo 顶行定位）
+# Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# RESULT: 37/37 PASS
+
+[PASS] B0: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] Q1-1: FUN_6f0bd960(this, width): 写 [ecx+0x58]=float 后尾跳 FUN_6f0bd630(0)（CLayoutFrame 宽 setter，非行位）
+[PASS] Q1-2: FUN_6f0bd7c0(this, height): 写 [ecx+0x5c]=float 后尾跳 FUN_6f0bd630(0)（CLayoutFrame 高 setter）
+[PASS] Q2-0: FUN_6f0bcb50(invalidate): ClearAllPoints（调 FUN_6f0bcca0 + 可选 FUN_6f0bd630(0)）
+[PASS] Q2-1: Layout 入口: 0x6f2b3f6f 先清 [+0x3a0]=0 → 0x6f2b3f7d 读 pane 矩形（无效即早退 0x6f2b4366）→ [ebp-4]=[ebp-0xc]=rect[3]-rect[1]=pane_w
+[PASS] Q2-2: 门1 (+0x194&1 @0x6f2b3f88): 置位显/位清隐 +0x3c8(MapNameValue)/+0x3bc(AuthIcon)/+0x3c0(MaxPlayersIcon)
+[PASS] Q2-3: MinimapImage 双锚 @0x6f2b4042: y=-0.0325f(0xbd051eb8 @0x6f2b401e) 两支共享；==0→from=0,to=0,(0.025,-0.0325)；!=0→from=1,to=1,(0,-0.0325)（勘正原 (0,0)）
+[PASS] Q2-4: Minimap 后算宽与初锚: ==0 时 [ebp-4]=pane_w-minimap_w-0.0375(0x6f986370)、[ebp-8]=+0x3cc(MinimapImage)；!=0 时 [ebp-4]=pane_w、[ebp-8]=+0x3d0(MinimapImageBackdrop)；[ebp-0xc]=is_first=1
+[PASS] Q2-5: FUN_6f0bd960 ×8: 四对 Label/Value (+0x3d4/+0x3e4, +0x3d8/+0x3e8, +0x3dc/+0x3ec, +0x3e0/+0x3f0) 全写宽=[ebp-4]（非行位）
+[PASS] Q2-6: FUN_6f2de920 ×4 (+0x3d4/+0x3d8/+0x3dc/+0x3e0) + FUN_6f0bcb50 ×5: 间距参=0x3ac*4 / 0x3ac / 0x3ac / 0x3ac*4（0.008/0.002/0.002/0.008）
+[PASS] Q2-7: 门5 (+0x194&0x80 @0x6f2b42b5): 置位先显 +0x3f0(MapDescValue) 再显 +0x3e0(MapDescLabel)；位清隐 +0x3e0/+0x3f0
+[PASS] Q3-0: FUN_6f0bd8a0(this, [ebp+8]=from, [+0xc]=rel, [+0x10]=to, [+0x14]=x, [+0x18]=y, [+0x1c]=inv) RET 0x18 逐参确认
+[PASS] Q3-1: FUN_6f2de920 入口: ecx=label, edx=&prev_frame, [ebp+8]=mode_184, [ebp+0xc]=vgap, [ebp+0x10]=&is_first；默认 from=1(TOP), to=7(BOTTOM)
+[PASS] Q3-2: 支A (*is_first!=0 && mode==0 @0x6f2de941): *is_first=0, from=0(TL), to=2(TR), x=+0.0125(xmm1), y=0.0(xmm0)
+[PASS] Q3-3: 支B (*is_first!=0 && mode!=0 @0x6f2de955): *is_first=0, from=1(TOP), to=7(BOT), x=0.0(xmm1), y=+0.0115(xmm0)
+[PASS] Q3-4: 支C (*is_first==0 @0x6f2de968): from=1(TOP), to=7(BOT), x=0.0(xmm1), y=-vgap(xmm0 xor 0x80000000)
+[PASS] Q3-5: 尾步 @0x6f2de986..0x6f2de9ae: bd8a0(label+0xb4, edx=from, eax=rel, edi=to, [esp]=xmm1=x, [esp+4]=xmm0=y, 1) → *prev_frame=label（级联标签链）
+[PASS] Q4-1: 全 .text 'MapInfoPane' (0x6f97bae0) 引用恰 12 屏；仅 CBattleNetTeamPanel::slot55 @0x6f2bc394 写 [eax+0x184]=0（横排）
+[PASS] Q4-2: 独立 setter FUN_6f2e7270([ecx+0x184]=arg; [+0x3a0]=1): 全镜像 E8=0 / E9=0 / dword=0（已内联至 CBattleNetTeamPanel）
+[PASS] Q4-3: ctor @0x6f2a80fa 置 [+0x184]=1；SetMapPath/Clear/LoadMapInfo/Tick 零写 +0x184 → 屏 5/8/9/11 默认全走 !=0 纵排支
+[PASS] Q5-1: FUN_6f0bd750(ecx=sub+0xb4, [ebp+8]=cont+0xb4, [ebp+0xc]=inv): 清旧锚→槽0(TL→TL,0,0)+槽8(BR→BR,0,0)均锚 cont+0xb4→bd520(ecx=cont, sub, 0xf)→inv!=0 调 bd630(0)
+[PASS] Q5-2: FUN_6f0ca670/6f0bd520/6f0bd630 寄存器面逐句对合（bd520 挂 FRAMENODE 到容器 ecx 的 +0x3c/+0x40 链，node+0xc=sub+0xb4）
+[PASS] Q6-1: FUN_6f2b4730 专属 CAdvancedOptionsPane（仅 Skirmish::slot55 调用 ×2）；CAdvancedOptionsDisplay 独立虚表 0x6f97cb30 / slot55=0x6f2b70a0
+[PASS] Q6-2: CAdvancedOptionsDisplay::slot55 仅绑 7 个 *Value 帧至 +0x168..+0x180（无 Label 字段，尾步 vt+0xd0 隐藏自身；勘正 E-0331 ⑥）
+[PASS] Q6-3: 闭未决②: CAdvancedOptionsDisplay::SetFlags (0x6f2e7510, callers=BNJoin/LMJoin/Chatroom): ==0x648 隐藏，!=0x648 显示并查 FUN_6f090b00 填 7 值帧（10 键全核）；Clear(0x6f2b1520)=vt+0xd0
+[PASS] Q6-4: 生效 MPQ FDF 互证: AdvancedOptionsDisplay.fdf(War3Patch.mpq) 7 值帧全在；MapInfoPane.fdf(War3Patch.mpq) Value→Label 静态锚定与 Layout 级联标签链完全咬合
+[PASS] Q7-1: 屏 11 CGameChatroom::slot55 (0x6f2bcd60) 三子屏实名与装配对: TeamSetup(+0x1f8→TeamSetupContainer) / MapInfoPane(+0x20c→MapInfoPaneContainer) / AdvancedOptionsDisplay(+0x21c→AdvancedOptionsContainer)
+[PASS] Q7-2: 屏 11 MapInfoPane 初始化尾: and [+0x194],~0x80 @0x6f2bcfac + [+0x3a0]=1 @0x6f2bcfb6 + FUN_6f09ca50(0,0) + FUN_6f2e1400(装图+AdvOpt)
+[PASS] Q7-3: 四屏 MapInfoPane 初始化写定案: 屏5 +0x180=0.0625f(0x3d800000)/屏9 +0x180=0.10625f(0x3dd9999a)均留+0x194=0xffff；屏8/11清位7(+0x194=0xff7f)+置+0x3a0=1、不写+0x180；四屏均不写+0x184(留1)
+[PASS] Q8-1: LMJoin::slot3 跳表 0x6f2d22b4[4]=0x6f2d2254 → FUN_6f2dbd00: 先调清空体 0x6f2b15c0，再 FUN_6f291ca0 取选中项（空则早退保持已清空）
+[PASS] Q8-2: 清空体 FUN_6f2b15c0（case4 入口 + case9 删选中行 @0x6f2d53a1 调用）: Clear(MapInfoPane) + Hide(AdvOptDisplay) + SetText(NULL) 写 GameCreatorValue/GameSpeedValue
+[PASS] Q8-3: Q8a: GameCreatorValue(+0x1d8) 取 stat+0x8a 经 FUN_6f2a2540 截断(cap 0x10,无格式串)→SetText；GameSpeedValue(+0x1dc) 取 stat+0x31 经 FUN_6f2e6350 用同 FUN_6f2e6440 4 键(SLOW/NORMAL/FAST/UNKNOWN)→SetText
+[PASS] Q8-4: Q8b/c: stat+0xa0&0x200 判存档/常图→常图经 FUN_6f702cd0(.w3m/.w3x) 校验 stat+0x54 原始路径→SetMapPath(+0x1d0,不改+0x194)；stat+0x34→SetFlags(+0x1e0, 0x6f2e7510)
+[PASS] Q8-5: statString 解码布局 (0x6f283400→0x6f842750, 源=item+0xc→+0x30): +0x31=u8 speed(<=2), +0x34=u32 adv_flags, +0x54=map_path(max 0x36), +0x8a=creator(max 0x10), +0xa0=game_type_flags(0x200=save)
+[PASS] Q9-1: LoadMapInfo 两处读 [+0x180] (@0x6f2b3b8b/3bf5): 为 MapDescValue(+0x3f0) 多行截断最大高门——!=0 调 FUN_6f2a23d0(cap 0x301)，==0 直接 SStrCopy，非顶行定位
+[PASS] Q9-2: 顶行宽度与 AuthIcon 门 (@0x6f2b3c95..3d90): 空名隐藏 AuthIcon/MaxPlayersIcon；非空算 half_base=0.5*(w_mp+0.0025+w_name)；auth!=2 显示且 shift_x=0.5*(w_auth+0.0025)+half_base；auth==2 隐藏且 shift_x=(w_auth+0.0025)+half_base（无 0.5 乘）
+[PASS] Q9-3: 顶行唯一布局写 @0x6f2b3ddb: FUN_6f0bd8a0(MaxPlayersIcon+0xb4, from=0 TL, rel=pane+0xb4, to=1 TOP, x=-shift_x, y=-[edi+0x3ac](-0.002f), inv=1) + bd630(1)×4；MapNameValue/AuthIcon 靠 FDF SetPoint LEFT→RIGHT(0.0025,0) 级联
+
+## Q1 FUN_6f0bd960 / FUN_6f0bd7c0 逐句汇编
+  [FUN_6f0bd960 (SetWidth +0x58)]
+    0x6f0bd960: push     ebp
+    0x6f0bd961: mov      ebp, esp
+    0x6f0bd963: movss    xmm0, dword ptr [ebp + 8]
+    0x6f0bd968: movss    dword ptr [ecx + 0x58], xmm0
+    0x6f0bd96d: mov      dword ptr [ebp + 8], 0
+    0x6f0bd974: pop      ebp
+    0x6f0bd975: jmp      0x6f0bd630
+  [FUN_6f0bd7c0 (SetHeight +0x5c)]
+    0x6f0bd7c0: push     ebp
+    0x6f0bd7c1: mov      ebp, esp
+    0x6f0bd7c3: movss    xmm0, dword ptr [ebp + 8]
+    0x6f0bd7c8: movss    dword ptr [ecx + 0x5c], xmm0
+    0x6f0bd7cd: mov      dword ptr [ebp + 8], 0
+    0x6f0bd7d4: pop      ebp
+    0x6f0bd7d5: jmp      0x6f0bd630
+
+## Q2 CMapInfoPane::Layout (0x6f2b3f50) 机械还原调用实参表
+  0x6f2b4001  FUN_6f0bcb50    {'this': '(ecx, dword ptr [esi + 0x3cc])+0xb4', 'invalidate': '1'}
+  0x6f2b4042  FUN_6f0bd8a0    {'this': '([esi + 0x3cc])+0xb4 (MinimapImage)', 'shared_y_va': '0x6f2b401e', 'shared_y': '-0.0325 (0xbd051eb8)', 'eq0': {'from': '0', 'relative': 'edi (pane+0xb4)', 'to': '0', 'x': '0.025 (0x3ccccccd)', 'y': '-0.0325 (0xbd051eb8)', 'invalidate': '1'}, 'ne0': {'from': '1', 'relative': 'edi (pane+0xb4)', 'to': '1', 'x': '0 (0x00000000)', 'y': '-0.0325 (0xbd051eb8)', 'invalidate': '1'}}
+  0x6f2b40a4  FUN_6f0bcb50    {'this': '(ecx, dword ptr [esi + 0x3d4])+0xb4', 'invalidate': '1'}
+  0x6f2b40e5  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3d4])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b4101  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3e4])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b412f  FUN_6f2de920    {'ecx_label': 'dword ptr [esi + 0x3d4]', 'edx_prev_ptr': '[ebp - 8]', 'arg1_mode': 'dword ptr [esi + 0x184]', 'arg2_vgap': 'dword ptr [esi + 0x3ac] * 4 ([0x6f9618b0])', 'arg3_is_first_ptr': '[ebp - 0xc]'}
+  0x6f2b4158  FUN_6f0bcb50    {'this': '(ecx, dword ptr [esi + 0x3d8])+0xb4', 'invalidate': '1'}
+  0x6f2b4199  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3d8])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b41b5  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3e8])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b41db  FUN_6f2de920    {'ecx_label': 'dword ptr [esi + 0x3d8]', 'edx_prev_ptr': '[ebp - 8]', 'arg1_mode': 'dword ptr [esi + 0x184]', 'arg2_vgap': 'dword ptr [esi + 0x3ac]', 'arg3_is_first_ptr': '[ebp - 0xc]'}
+  0x6f2b4204  FUN_6f0bcb50    {'this': '(ecx, dword ptr [esi + 0x3dc])+0xb4', 'invalidate': '1'}
+  0x6f2b4245  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3dc])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b4261  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3ec])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b4287  FUN_6f2de920    {'ecx_label': 'dword ptr [esi + 0x3dc]', 'edx_prev_ptr': '[ebp - 8]', 'arg1_mode': 'dword ptr [esi + 0x184]', 'arg2_vgap': 'dword ptr [esi + 0x3ac]', 'arg3_is_first_ptr': '[ebp - 0xc]'}
+  0x6f2b42b0  FUN_6f0bcb50    {'this': '(ecx, dword ptr [esi + 0x3e0])+0xb4', 'invalidate': '1'}
+  0x6f2b42f5  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3e0])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b4311  FUN_6f0bd960    {'this': '(ecx, dword ptr [esi + 0x3f0])+0xb4', 'width': 'xmm0, dword ptr [ebp - 4]'}
+  0x6f2b433f  FUN_6f2de920    {'ecx_label': 'dword ptr [esi + 0x3e0]', 'edx_prev_ptr': '[ebp - 8]', 'arg1_mode': 'dword ptr [esi + 0x184]', 'arg2_vgap': 'dword ptr [esi + 0x3ac] * 4 ([0x6f9618b0])', 'arg3_is_first_ptr': '[ebp - 0xc]'}
+
+## Q3 FUN_6f2de920 逐句与三分支 FUN_6f0bd8a0 实参表
+  支A (*is_first!=0 && mode_184==0 @0x6f2de941): this=label+0xb4, from=0(TOPLEFT), rel=(*prev)+0xb4 [初=MinimapImage], to=2(TOPRIGHT), x=+0.0125f, y=0.0f, inv=1; *is_first=0; *prev=label
+  支B (*is_first!=0 && mode_184!=0 @0x6f2de955): this=label+0xb4, from=1(TOP), rel=(*prev)+0xb4 [初=MinimapImageBackdrop], to=7(BOTTOM), x=0.0f, y=+0.0115f, inv=1; *is_first=0; *prev=label
+  支C (*is_first==0 @0x6f2de968):               this=label+0xb4, from=1(TOP), rel=(*prev)+0xb4 [前一个可见Label], to=7(BOTTOM), x=0.0f, y=-[ebp+0xc], inv=1; *prev=label
+    0x6f2de920: push     ebp
+    0x6f2de921: mov      ebp, esp
+    0x6f2de923: push     ecx
+    0x6f2de924: mov      eax, dword ptr [ebp + 0x10]
+    0x6f2de927: push     esi
+    0x6f2de928: mov      esi, edx
+    0x6f2de92a: mov      dword ptr [ebp - 4], ecx
+    0x6f2de92d: mov      edx, 1
+    0x6f2de932: cmp      dword ptr [eax], 0
+    0x6f2de935: push     edi
+    0x6f2de936: lea      edi, [edx + 6]
+    0x6f2de939: je       0x6f2de968
+    0x6f2de93b: cmp      dword ptr [ebp + 8], 0
+    0x6f2de93f: jne      0x6f2de955
+    0x6f2de941: movss    xmm1, dword ptr [0x6f986368]
+    0x6f2de949: xor      edx, edx
+    0x6f2de94b: xorps    xmm0, xmm0
+    0x6f2de94e: mov      dword ptr [eax], edx
+    0x6f2de950: lea      edi, [edx + 2]
+    0x6f2de953: jmp      0x6f2de977
+    0x6f2de955: movss    xmm0, dword ptr [0x6f986364]
+    0x6f2de95d: xorps    xmm1, xmm1
+    0x6f2de960: mov      dword ptr [eax], 0
+    0x6f2de966: jmp      0x6f2de977
+    0x6f2de968: movss    xmm0, dword ptr [ebp + 0xc]
+    0x6f2de96d: xorps    xmm1, xmm1
+    0x6f2de970: xorps    xmm0, xmmword ptr [0x6f95a590]
+    0x6f2de977: mov      eax, dword ptr [esi]
+    0x6f2de979: test     eax, eax
+    0x6f2de97b: je       0x6f2de984
+    0x6f2de97d: add      eax, 0xb4
+    0x6f2de982: jmp      0x6f2de986
+    0x6f2de984: xor      eax, eax
+    0x6f2de986: push     1
+    0x6f2de988: sub      esp, 8
+    0x6f2de98b: add      ecx, 0xb4
+    0x6f2de991: movss    dword ptr [esp + 4], xmm0
+    0x6f2de997: movss    dword ptr [esp], xmm1
+    0x6f2de99c: push     edi
+    0x6f2de99d: push     eax
+    0x6f2de99e: push     edx
+    0x6f2de99f: call     0x6f0bd8a0
+    0x6f2de9a4: mov      eax, dword ptr [ebp - 4]
+    0x6f2de9a7: pop      edi
+    0x6f2de9a8: mov      dword ptr [esi], eax
+    0x6f2de9aa: pop      esi
+    0x6f2de9ab: mov      esp, ebp
+    0x6f2de9ad: pop      ebp
+    0x6f2de9ae: ret      0xc
+
+## Q4 全 12 屏 MapInfoPane 初始化写对比（+0x184/+0x194/+0x180/+0x3a0）
+  CBattleNetCustomCreatePanel  (0x6f2b8da0): +184=[-] | +194=[-] | +180=[0x6f2b90b2:dword ptr [eax + 0x180], 0x3dd33333] | +3a0=[-]
+  CBattleNetCustomJoinPanel    (0x6f2b92c0): +184=[-] | +194=[0x6f2b95b0:and dword ptr [eax + 0x194], 0xffffff7f] | +180=[-] | +3a0=[0x6f2b95ba:dword ptr [eax + 0x3a0], 1]
+  CBattleNetCustomLoadPanel    (0x6f2b9690): +184=[-] | +194=[-] | +180=[-] | +3a0=[-]
+  CBattleNetStandardPanel      (0x6f2bb770): +184=[-] | +194=[-] | +180=[0x6f2bb977:dword ptr [eax + 0x180], 0x3e29999a] | +3a0=[-]
+  CBattleNetTeamPanel          (0x6f2bbe90): +184=[0x6f2bc394:dword ptr [eax + 0x184], 0] | +194=[0x6f2bc3ae:and dword ptr [eax + 0x194], 0xffffff7f, 0x6f2bc3c8:and dword ptr [eax + 0x194], 0xffffffef] | +180=[-] | +3a0=[0x6f2bc39e:dword ptr [eax + 0x3a0], 1, 0x6f2bc3b8:dword ptr [eax + 0x3a0], 1, 0x6f2bc3cf:dword ptr [eax + 0x3a0], 1]
+  CGameChatroom                (0x6f2bcd60): +184=[-] | +194=[0x6f2bcfac:and dword ptr [eax + 0x194], 0xffffff7f] | +180=[-] | +3a0=[0x6f2bcfb6:dword ptr [eax + 0x3a0], 1]
+  CLoadSavedGameScreen         (0x6f2bd290): +184=[-] | +194=[-] | +180=[0x6f2bd396:dword ptr [eax + 0x180], 0x3e29999a] | +3a0=[-]
+  CLocalMultiplayerCreate      (0x6f2bda90): +184=[-] | +194=[-] | +180=[0x6f2bdca2:dword ptr [eax + 0x180], 0x3dd9999a] | +3a0=[-]
+  CLocalMultiplayerJoin        (0x6f2bdd90): +184=[-] | +194=[0x6f2bdf87:and dword ptr [eax + 0x194], 0xffffff7f] | +180=[-] | +3a0=[0x6f2bdf91:dword ptr [eax + 0x3a0], 1]
+  CLocalMultiplayerLoad        (0x6f2be0e0): +184=[-] | +194=[-] | +180=[0x6f2be1d5:dword ptr [eax + 0x180], 0x3e29999a] | +3a0=[-]
+  CSkirmish                    (0x6f2bfcd0): +184=[-] | +194=[-] | +180=[0x6f2bfee4:dword ptr [eax + 0x180], 0x3d800000] | +3a0=[-]
+  CViewReplayScreen            (0x6f2bffd0): +184=[-] | +194=[0x6f2c00d0:and dword ptr [eax + 0x194], 0xffffff7f] | +180=[-] | +3a0=[0x6f2c00da:dword ptr [eax + 0x3a0], 1]
+
+## Q5 FUN_6f0bd750 几何结果（双布局帧调用形）
+  槽0 [sub+0xb4+0x08] = CFramePointRelative(rel=container+0xb4, id=0 TOPLEFT, x=0.0, y=0.0)
+  槽8 [sub+0xb4+0x28] = CFramePointRelative(rel=container+0xb4, id=8 BOTTOMRIGHT, x=0.0, y=0.0)
+  依赖注册: FUN_6f0bd520(ecx=container+0xb4, dep=sub+0xb4, mask=0xf) → 容器四边变动即失效子屏
+  几何等价: sub.c1=cont.c1, sub.c2=cont.c2, sub.c3=cont.c3, sub.c0=cont.c0（完全重合 SetAllPoints）
+
+## Q6 CAdvancedOptionsDisplay 7 值帧与 SetFlags(0x6f2e7510) 映射表（闭未决②）
+  dword ptr [esi + 0x168], eax   <- 0x6f97ce88 'LockTeamsValue'
+  dword ptr [esi + 0x16c], eax   <- 0x6f97ce98 'TeamsTogetherValue'
+  dword ptr [esi + 0x170], eax   <- 0x6f97ceac 'AdvSharedControlValue'
+  dword ptr [esi + 0x174], eax   <- 0x6f97cec4 'RandomRacesValue'
+  dword ptr [esi + 0x178], eax   <- 0x6f97ced8 'RandomHeroValue'
+  dword ptr [esi + 0x17c], eax   <- 0x6f97cee8 'ObserversValue'
+  dword ptr [esi + 0x180], eax   <- 0x6f97cef8 'MapVisibilityValue'
+  SetFlags(flags): flags==0x648 -> vt+0xd0(Hide); else vt+0xd4(Show) + FUN_6f090b00 -> FUN_6f0aa130(SetText):
+    +0x168 LockTeamsValue:        (flags & 0x600) == 0x600 ? YES(0x6f97ce08) : NO(0x6f97ce0c)
+    +0x16c TeamsTogetherValue:    (flags & 0x40) != 0      ? YES : NO
+    +0x170 AdvSharedControlValue: (flags & 0x10000) != 0   ? YES : NO
+    +0x174 RandomRacesValue:      (flags & 0x40000) != 0   ? YES : NO
+    +0x178 RandomHeroValue:       (flags & 0x20000) != 0   ? YES : NO
+    +0x17c ObserversValue:        (0x30==0x30)->FULL_OBSERVERS(0x6f97ce10); (0x30==0x20)->OBSERVERS_ON_DEFEAT(0x6f97ce20); (0x400000)->REFEREES(0x6f97ce34); else->NO_OBSERVERS(0x6f97ce40)
+    +0x180 MapVisibilityValue:    (0x1)->HIDE_TERRAIN(0x6f97ce50); (0x4)->ALWAYS_VISIBLE(0x6f97ce60); (0x2)->MAP_EXPLORED(0x6f97ce70); else->DEFAULT(0x6f97ce80)
+
+## Q7 屏 11 CGameChatroom::slot55 三子屏对应表与四屏 MapInfoPane 初始化对比
+  子屏1: 'TeamSetup' (0x6f97ba50, call@0x6f2bcdb2, parent=edx, edi) -> dword ptr [edi + 0x1f8], eax -> FUN_6f0bd750@0x6f2bcded(dword ptr [edi + 0x1f8]+0xb4, 'TeamSetupContainer'(0x6f983218)+0xb4, 1)
+  子屏2: 'MapInfoPane' (0x6f97bae0, call@0x6f2bcf20, parent=edx, edi) -> dword ptr [edi + 0x20c], eax -> FUN_6f0bd750@0x6f2bcf9a(dword ptr [edi + 0x20c]+0xb4, 'MapInfoPaneContainer'(0x6f98006c)+0xb4, 1)
+  子屏3: 'AdvancedOptionsDisplay' (0x6f97bfd0, call@0x6f2bcf38, parent=edx, edi) -> dword ptr [edi + 0x21c], eax -> FUN_6f0bd750@0x6f2bcfe1(dword ptr [edi + 0x21c]+0xb4, 'AdvancedOptionsContainer'(0x6f9805a8)+0xb4, 1)
+  屏5  CSkirmish::slot55(+0x2ec):              [0x6f2bfee4: mov dword ptr [eax + 0x180], 0x3d800000]
+  屏9  CLocalMultiplayerCreate::slot55(+0x1ec): [0x6f2bdca2: mov dword ptr [eax + 0x180], 0x3dd9999a]
+  屏8  CLocalMultiplayerJoin::slot55(+0x1d0):   [0x6f2bdf87: and dword ptr [eax + 0x194], 0xffffff7f, 0x6f2bdf91: mov dword ptr [eax + 0x3a0], 1]
+  屏11 CGameChatroom::slot55(+0x20c):           [0x6f2bcfac: and dword ptr [eax + 0x194], 0xffffff7f, 0x6f2bcfb6: mov dword ptr [eax + 0x3a0], 1]
+
+## Q8 LMJoin case 4 (0x6f2dbd00) 逐句调用链摘要
+  0x6f2dbd2e  FUN_6f2b15c0(this)                           -> 清空四件: Clear(+0x1d0), Hide(+0x1e0), SetText(NULL)x2(+0x1d8/+0x1dc)
+  0x6f2dbd39  FUN_6f291ca0([esi+0x1c8])                    -> 取选中房间条目 item; NULL 则早退保持清空
+  0x6f2dbd6b  FUN_6f283400(&stat[ebp-0x144], item+0xc)     -> 解码 7-bit statString(item+0x3c); 失败则早退保持清空
+  0x6f2dbe3d  FUN_6f2a2540(&stat+0x8a, font, w_val-w_lbl, h, buf, 0x10) -> 截断房主名(无格式串)
+  0x6f2dbe4c  FUN_6f0aa130([esi+0x1d8], buf)               -> 写 GameCreatorValue
+  0x6f2dbe59  FUN_6f2e6350(this, stat+0x31)                -> 查 SLOW/NORMAL/FAST/UNKNOWN 写 GameSpeedValue(+0x1dc)
+  0x6f2dbe5e  test [stat+0xa0], 0x200                      -> 非0走存档读图(6f1bb0f0/6f22fb40/6f1c62b0)->SetMapPath; 0走 FUN_6f702cd0(.w3m/.w3x)->SetMapPath(&stat+0x54)
+  0x6f2dbef0  FUN_6f2e7510([esi+0x1e0], stat+0x34)         -> 更新 AdvancedOptionsDisplay (==0x648 隐藏, else 显并填7值帧)
+
+## Q9 LoadMapInfo (0x6f2b35b0) [+0x180] 与顶行定位实参表
+  [+0x180] 消费 @0x6f2b3b8b/0x6f2b3bf5: MapDescValue(+0x3f0) 多行截断最大高；!=0 -> FUN_6f2a23d0(src, font, max_h=[+0x180], w=MapDescValue.w, font_h, dst, 0x301)；==0 -> SStrCopy(0x6f120634)
+  顶行门控 @0x6f2b3c95: MapName 串空 -> vt+0xd0 隐藏 AuthIcon(+0x3bc)/MaxPlayersIcon(+0x3c0)，跳过定位；非空 ->
+    half_base = (w_MaxPlayersIcon + 0.0025(0x3b23d70a) + w_MapNameText) * 0.5(0x3f000000)
+    auth_status([ebp-0x3db4]) != 2: shift_x = 0.5*(w_AuthIcon + 0.0025) + half_base; Show AuthIcon(vt+0xd4)
+    auth_status([ebp-0x3db4]) == 2: shift_x = (w_AuthIcon + 0.0025) + half_base;     Hide AuthIcon(vt+0xd0)
+    0x6f2b3ddb  FUN_6f0bd8a0  this=MaxPlayersIcon(+0x3c0)+0xb4, from=0(TOPLEFT), rel=pane+0xb4, to=1(TOP), x=-shift_x, y=-[edi+0x3ac](-0.002f), inv=1
+    0x6f2b3e70/3e83/3e96/3ea9 FUN_6f0bd630(1) x4: MaxPlayersIcon / MaxPlayersValue / MapNameValue / AuthIcon
+    无 FUN_6f0bcb50 / FUN_6f0bd960 / FUN_6f0bd7c0；MapNameValue/AuthIcon/MaxPlayersValue 由 MapInfoPane.fdf 静态锚链定位
