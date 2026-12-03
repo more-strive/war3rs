@@ -881,6 +881,10 @@ pub struct MapHostState {
     /// **静态镜像=0xffffffff（-1 哨兵）如实**；运行期写方=版本/模式域沿留
     /// ——显式注入面（Booty Bay TFT 会话预期注入 1；-1≠0 同走 V1 分支）。
     pub version: Option<i32>,
+    /// 版本支持表 **`[ver*4 + 0x6fbb80e0]`**（VersionSupported 0x6f1fb6e0 直读两
+    /// 格）。该址落 `.data` **原始数据之外**（加载为零的未初始化尾段），运行期
+    /// 写方未取证——显式注入面，缺省未知（native 结构化拒）。
+    pub version_supported: Option<[i32; 2]>,
     /// SetAllItemTypeSlots 0x6f1f3e60（单 callee 转发 FUN_6f412550——物品栏
     /// 槽布局域体未取=依赖接口；产品=记录形）。
     pub item_type_slots: Option<i32>,
@@ -1137,6 +1141,14 @@ pub struct TickExecCore {
     /// 〔FUN_6f1e5dd0=`FUN_6f1d1410()`→`[+0x5c]`≠0〕后 `mov eax,[eax+0x20]`
     /// 返事件数据字段；与 ctx_event_key 同窗同置同清）。
     ctx_event_field20: Option<i32>,
+    /// ctx 事件数据 `[+0x2c]` 载荷（E-0328 M2-W：`GetClickedButton` 经
+    /// `0x6f25ba90(evt)`＝`[evt+0x2c]`；`GetResearched` `0x80248..0x8024a` 臂同
+    /// 字段读科技 id——事件别同偏移异义，同一产品面）。写方=fire 核；本域
+    /// 为宿主/测试显式注入面（[`Self::set_event_ctx_field2c`]），缺省缺席＝0。
+    ctx_event_field2c: Option<i32>,
+    /// ctx 事件数据 `[+0x44]` 载荷（E-0328 M2-W：`GetResearched` `0x80223..0x80225`
+    /// 臂读 `[evt+0x44]`）。显式注入面（[`Self::set_event_ctx_field44`]）。
+    ctx_event_field44: Option<i32>,
     /// 作弊门 flags 字节（E-0278 面④：IsNoVictoryCheat 0x6f1e7fe0/
     /// IsNoDefeatCheat 0x6f1e7fb0 手解 30B×2——`mov ecx,0xd; call 解析器`
     /// →`[eax+0x10]`→`[eax]`→flags 字节 `+4` 位测：**bit0x80=NoVictory/
@@ -1310,7 +1322,7 @@ pub struct TickExecCore {
     tech_max_allowed: BTreeMap<(i32, i32), i32>,
     /// 科技等级查询域（GetPlayerTechResearched→FUN_6f215f40=E-0229 objdb
     /// 域依赖接口〔体未取〕——显式注入面，缺省=零科技〔main 期 level 0〕）。
-    tech_levels: BTreeMap<(i32, i32), i32>,
+    pub(crate) tech_levels: BTreeMap<(i32, i32), i32>,
     /// GameState 格容器（E-0248：格选择器 id*0x10+this+0x3c/+8 的产品面；
     /// 整数/浮点双线分表，[格+0x78] 值+差报带）。
     game_states: GameStateStore,
@@ -1380,12 +1392,25 @@ pub struct TickExecCore {
     // ===== E-0324 可破坏物/装饰物/可跟踪物 33 ＋ 声音/音乐 37 ＋ 跨族 4 域（D1–D5；2026-12-03 D2-W） =====
     /// 域聚合根（CDestructable＋CDoodads＋CTrackable＋CSound＋堆叠音＋音乐栈＋音量组＋技能音效＋等待帧）。
     pub(crate) doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState,
+    /// Waygate 槽句柄表（键=单位句柄；值=能力实例 `[abil+0x6c]` 槽）。E-0328 M2-W。
+    pub(crate) waygate_slots: BTreeMap<i32, i32>,
+    /// 作弊命令已知集合（E-0221 静态表产品面；E-0328 M2-W）。
+    pub(crate) cheat_commands: std::collections::BTreeSet<String>,
+    /// 联机门显式注入（`0x6f30e910()`＝`CNetSession+0x2288 ∈ {'LOOP','NONE'}`；
+    /// 缺省 false＝单机；E-0328 M2-W）。
+    pub(crate) multiplayer: bool,
+    /// 录像回放门显式注入（`0x6f30e9a0()`；缺省 false＝非录像；E-0328 M2-W 续作）。
+    pub(crate) replay: bool,
     // ===== E-0327 玩家 22/24 ＋ 触发器/条件/事件 32 ＋ 组/点/矩形/区域 25 ＋ 计时器/时间 8 域（P1–P5；2026-12-03 P2-W） =====
     /// 域聚合根（玩家障碍/税率/25 臂得分/计数枚举＋触发器与 13 事件门控＋协程同步帧＋Region/Blight＋TimedLife/单位转向）。
     pub(crate) player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState,
     // ===== E-0330 AI 脚本域 130 native（AI1–AI8；2026-12-03 AI2-W）=====
     /// 域聚合根（每玩家 AiPlayerState＋攻防队长＋成本簿/升级簿＋世界反馈探针）。
     pub(crate) ai: crate::world_runtime::ai::AiWorldState,
+    // ===== E-0328 非 AI 剩余六族 152/153 native 域（M1–M5；2026-12-03 M2-W） =====
+    /// 域聚合根（选择双表＋对话/文本/电影滤镜/过场 UI＋世界辅助交互＋数学串＋科技＋
+    /// 对局流程/存读档/战役/地图标志/作弊/预载）。
+    pub(crate) misc_ui_flow: crate::world_runtime::misc_ui_flow::MiscUiFlowState,
 }
 
 impl TickExecCore {
@@ -1401,6 +1426,8 @@ impl TickExecCore {
             ctx_event_key: None,
             ctx_slot3: None,
             ctx_event_field20: None,
+            ctx_event_field2c: None,
+            ctx_event_field44: None,
             cheat_flags: 0,
             player_cripple_masks: BTreeMap::new(),
             timed_texts: Vec::new(),
@@ -1490,6 +1517,11 @@ impl TickExecCore {
             doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState::new(),
             player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState::new(),
             ai: crate::world_runtime::ai::AiWorldState::new(),
+            waygate_slots: BTreeMap::new(),
+            cheat_commands: std::collections::BTreeSet::new(),
+            multiplayer: false,
+            replay: false,
+            misc_ui_flow: crate::world_runtime::misc_ui_flow::MiscUiFlowState::new(),
         }
     }
 
@@ -2099,6 +2131,11 @@ impl TickExecCore {
         self.rng.value()
     }
 
+    /// RNG 当前索引字读面（`SetRandomSeed` K-5 打包对账）。
+    pub fn rng_debug_index_word(&self) -> u32 {
+        self.rng.index_word()
+    }
+
     /// 单位类型旗标域直注（IsUnitType case3/4 测试/宿主面——写方=objdb
     /// 集成沿留 U-D1）。
     pub fn set_unit_type_flags(&mut self, unit: i32, flags: u32) {
@@ -2191,6 +2228,191 @@ impl TickExecCore {
         self.typed_unit_names.insert(name.to_string(), fourcc);
     }
 
+    // ===== E-0328 M2-W 桥辅助面 =====
+
+    /// 非 AI 剩余六族域只读视图。
+    pub fn misc_ui_flow(&self) -> &crate::world_runtime::misc_ui_flow::MiscUiFlowState {
+        &self.misc_ui_flow
+    }
+
+    /// 非 AI 剩余六族域可变视图。
+    pub fn misc_ui_flow_mut(
+        &mut self,
+    ) -> &mut crate::world_runtime::misc_ui_flow::MiscUiFlowState {
+        &mut self.misc_ui_flow
+    }
+
+    /// 非联网门（`0x6f30e910()==0`，`CNetSession+0x2288 ∈ {'LOOP','NONE'}`）。
+    ///
+    /// 会话域无网络会话模型——按「单机」承载（与 `map_host.local_slot` 缺省面一致）；
+    /// 联机同步域归 U-M1，宿主可用 [`Self::set_multiplayer`] 显式覆盖。
+    pub(crate) fn session_not_networked(&self) -> bool {
+        !self.multiplayer
+    }
+
+    /// 联机门显式注入（`IsUnitSelected` 本地表回落/`DisplayLoadDialog`/`ReloadGame`/
+    /// `SaveGame` 共用）。
+    pub fn set_multiplayer(&mut self, on: bool) {
+        self.multiplayer = on;
+    }
+
+    /// 非录像回放门（`0x6f30e9a0()==0`；`DisplayLoadDialog`/`SaveGame` 与非联网门并用）。
+    pub(crate) fn session_not_replay(&self) -> bool {
+        !self.replay
+    }
+
+    /// 录像回放门显式注入。
+    pub fn set_replay(&mut self, on: bool) {
+        self.replay = on;
+    }
+
+    /// fire 窗口 ctx 对（键+源）读面（E-0328 事件取值/存读档事件窗门共用）。
+    pub(crate) fn event_ctx_pair(&self) -> (Option<u32>, Option<i32>) {
+        (self.ctx_event_key, self.ctx_event_source)
+    }
+
+    /// 事件数据字段 `[evt+0x20]` 读面（`GetClickedDialog` 同窗——与 E-0278 面③
+    /// 锦标赛双读同一字段，`ctx_event_source` 是 `CScriptEvent+0x10` 源句柄，异域）。
+    pub(crate) fn event_ctx_field20(&self) -> Option<i32> {
+        self.ctx_event_field20
+    }
+
+    /// 事件数据字段 `[evt+0x2c]` 读面（`GetClickedButton`/`GetResearched`）。
+    pub(crate) fn event_ctx_field2c(&self) -> Option<i32> {
+        self.ctx_event_field2c
+    }
+
+    /// 事件数据字段 `[evt+0x44]` 读面（`GetResearched`）。
+    pub(crate) fn event_ctx_field44(&self) -> Option<i32> {
+        self.ctx_event_field44
+    }
+
+    /// ctx 事件数据 `[+0x2c]` 载荷注入（与 `set_event_ctx` 同窗）。
+    pub fn set_event_ctx_field2c(&mut self, value: i32) {
+        self.ctx_event_field2c = Some(value);
+    }
+
+    /// ctx 事件数据 `[+0x44]` 载荷注入（与 `set_event_ctx` 同窗）。
+    pub fn set_event_ctx_field44(&mut self, value: i32) {
+        self.ctx_event_field44 = Some(value);
+    }
+
+    /// `DialogClear`：清 `tick_exec.dialogs` 的按钮链表（E-0278 核 0x6f20bed0）。
+    pub(crate) fn dialog_clear_buttons(&mut self, dialog: i32) {
+        if let Some(rec) = self.dialogs.get_mut(&dialog) {
+            rec.buttons.clear();
+        }
+    }
+
+    /// `IsTimerDialogDisplayed` 读面（`tick_exec.timer_dialogs` 侧）。
+    pub(crate) fn timer_dialog_displayed(&self, handle: i32) -> Option<bool> {
+        self.timer_dialogs.get(&handle).and_then(|r| r.displayed)
+    }
+
+    /// Waygate 槽位（`'Awrp'` 能力 `[abil+0x6c]` 句柄，合法域 `1..=255`）。
+    ///
+    /// 能力记录域=`UnitRecord.abilities`（键=fourCC）；值=permanent 计数，
+    /// 不含 `[abil+0x6c]` 槽句柄。槽句柄由宿主经 [`Self::set_waygate_slot`] 显式注入
+    /// （能力实例槽域归 E-0310 域；本域只按合法域门读取）。
+    pub(crate) fn waygate_slot(&self, unit: i32) -> Option<i32> {
+        let rec = self.units.get(&unit)?;
+        if rec.removed {
+            return None;
+        }
+        // `'Awrp'` 能力在册？在册才允许查槽（0x6f46f440 FindAbility）——
+        // 「无能力实例」面返 None。
+        let awrp = crate::world_runtime::misc_ui_flow::FOURCC_AWRP as i32;
+        if !rec.abilities.contains_key(&awrp) {
+            return None;
+        }
+        let slot = self.waygate_slots.get(&unit).copied()?;
+        crate::world_runtime::misc_ui_flow::WaygateTable::slot_ok(slot).then_some(slot)
+    }
+
+    /// Waygate 能力槽句柄显式注入（能力实例 `[abil+0x6c]` 域——宿主/桥注入面）。
+    pub fn set_waygate_slot(&mut self, unit: i32, slot: i32) {
+        self.waygate_slots.insert(unit, slot);
+    }
+
+    /// `WaygateActivate` 同步单位能力 bit `0xb`（`0x6f1112c0` 侧写）。
+    pub(crate) fn set_waygate_ability_bit(&mut self, unit: i32, on: bool) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            if on {
+                rec.flags_5c |= 1 << 0xb;
+            } else {
+                rec.flags_5c &= !(1 << 0xb);
+            }
+        }
+    }
+
+    /// 作弊命令已知集合注入（`Cheat 0x6fbe3c8c` 静态命令表的产品面；表内容未逐条
+    /// 转录，缺省空＝全未命中——不猜表内容）。
+    pub fn register_cheat_command(&mut self, cmd: &str) {
+        self.cheat_commands.insert(cmd.to_string());
+    }
+
+    /// 单位可选旗（`byte[unit+0x20] & 2`——`SelectUnit` 加选门）。
+    pub(crate) fn unit_selectable_flag(&self, unit: i32) -> bool {
+        // `byte[unit+0x20]` 的 bit1 与 `UnitRecord.class_bits_248` 非同域；
+        // 证据未给该字节的字段名（`+0x20` 是 CUnit 首字段域，`+0x248` 才是分类位）。
+        // 产品面以 `class_bits_248 & 2` 承载可选旗（宿主显式注入），缺省不可选。
+        self.units
+            .get(&unit)
+            .map(|r| r.class_bits_248 & 2 != 0)
+            .unwrap_or(false)
+    }
+
+    /// 消息区单条投递（`DisplayTextToPlayer` 与既有 `DisplayTimedTextToPlayer` 同入
+    /// `timed_texts`——消息区单一真相；E-0328 M2-W 续作）。
+    pub(crate) fn timed_text_push(&mut self, rec: TimedTextRecord) {
+        self.timed_texts.push(rec);
+    }
+
+    /// `ClearTextMessages`：清空消息区（`[CGameUI+0x3e8]->0x6f0c2340`）。
+    pub(crate) fn timed_texts_clear(&mut self) {
+        self.timed_texts.clear();
+    }
+
+    /// `DestroyFilter`：移除 `filterfuncs` 记录（`0x6f26c5f0` 释放体）；返是否在册。
+    pub(crate) fn filterfunc_remove(&mut self, handle: i32) -> bool {
+        self.filterfuncs.remove(&handle).is_some()
+    }
+
+    /// 荒地格集写（E-0328 `SetBlight` 圆域/`SetBlightPoint` 单格；复用 E-0327
+    /// `geom_region.blight_cells` 与共享寻路格网 `bit 0x20` 写核——单一真相，
+    /// **不**经 `apply_blight_rect`：那是 `SetBlightRect` 专属写日志）。
+    ///
+    /// `cells`＝128 格整数坐标 `(gx, gy)`（`gx = floor(x/128)`）；逐格：域集插删＋
+    /// 该格 4×4 通行子格高字节 `0x20` 位写。返写入格数。
+    pub(crate) fn apply_blight_cells(
+        &mut self,
+        cells: impl Iterator<Item = (i32, i32)>,
+        add: bool,
+    ) -> usize {
+        let step =
+            crate::world_runtime::player_trig_geom::geom_region::BLIGHT_STEP;
+        let mut written = 0usize;
+        for (gx, gy) in cells {
+            if add {
+                self.player_trig_geom.geom.blight_cells.insert((gx, gy));
+            } else {
+                self.player_trig_geom.geom.blight_cells.remove(&(gx, gy));
+            }
+            // `[min_y, min_x, max_y, max_x]`（`CRect` 布局）＝整格半开区间。
+            let aligned = [
+                gy as f32 * step,
+                gx as f32 * step,
+                (gy + 1) as f32 * step,
+                (gx + 1) as f32 * step,
+            ];
+            crate::script_runtime::player_trig_geom_natives::apply_blight_pathing_bit(
+                self, aligned, add,
+            );
+            written += 1;
+        }
+        written
+    }
+
     /// 类型树子关系登记（config+0x16c/+0x170 域的显式供给）。
     pub fn typed_children_register(&mut self, fourcc: i32, children: &[i32]) {
         self.typed_children.insert(fourcc, children.to_vec());
@@ -2211,40 +2433,66 @@ impl TickExecCore {
     /// bit1→+= [+0x20]；bit2→+= [+0x24]；子项（config+0x16c/+0x170 列）
     /// 同旗递归（bit5=停子递归）；bit3→第二族（config+0x178/+0x17c）
     /// 逐项旗|2 递归；返回=子树和（EAX=ESI 累加）。
-    fn typed_unit_count(&self, slot: i32, fourcc: i32, flags: u32) -> i32 {
+    /// 节点 `[+0x28]` 值由 `node_28` 供给（`None`＝该节点无 `[+0x28]` 域记录）。
+    fn typed_count(
+        &self,
+        slot: i32,
+        fourcc: i32,
+        flags: u32,
+        node_28: impl Fn(&Self, i32, i32) -> Option<i32> + Copy,
+    ) -> i32 {
         let mut total = 0i32;
-        if let Some(reg) = self
+        let reg = self
             .tech_trees
             .get(&slot)
-            .and_then(|tree| tree.regs.get(&fourcc))
-        {
+            .and_then(|tree| tree.regs.get(&fourcc));
+        let val_28 = node_28(self, slot, fourcc);
+        if reg.is_some() || val_28.is_some() {
             if flags & 1 != 0 {
-                total += reg.active_1c;
+                total += reg.map_or(0, |r| r.active_1c);
             } else if flags & 0x10 != 0 {
-                total += reg.total_28;
+                total += val_28.unwrap_or(0);
             }
             if flags & 2 != 0 {
-                total += reg.queued_20;
+                total += reg.map_or(0, |r| r.queued_20);
             }
             if flags & 4 != 0 {
-                total += reg.other_24;
+                total += reg.map_or(0, |r| r.other_24);
             }
         }
         if flags & 0x20 == 0 {
             if let Some(children) = self.typed_children.get(&fourcc) {
                 for child in children {
-                    total += self.typed_unit_count(slot, *child, flags);
+                    total += self.typed_count(slot, *child, flags, node_28);
                 }
             }
         }
         if flags & 8 != 0 {
             if let Some(items) = self.typed_second_family.get(&fourcc) {
                 for item in items {
-                    total += self.typed_unit_count(slot, *item, flags | 2);
+                    total += self.typed_count(slot, *item, flags | 2, node_28);
                 }
             }
         }
         total
+    }
+
+    fn typed_unit_count(&self, slot: i32, fourcc: i32, flags: u32) -> i32 {
+        self.typed_count(slot, fourcc, flags, |c, s, f| {
+            c.tech_trees
+                .get(&s)
+                .and_then(|t| t.regs.get(&f))
+                .map(|r| r.total_28)
+        })
+    }
+
+    /// 科技树递归计数（E-0328 `GetPlayerTechCount`/`SetPlayerTechResearched` 的
+    /// `FUN_6f2486d0 → FUN_6f215f40`）：节点 `[+0x28]`＝`tech_levels` 已研究等级，
+    /// 依赖表/第二族复用宿主注入的 `typed_children`/`typed_second_family`。
+    pub(crate) fn tech_tree_count(&self, slot: i32, tech: i32, flags: u32) -> i32 {
+        self.typed_count(slot, tech, flags, |c, s, f| {
+            c.tech_levels.get(&(s, f)).copied()
+        })
     }
 
     /// dialog 按钮登记（E-0278 面①：AddButton/AddQuitButton 共核——
@@ -2424,6 +2672,12 @@ impl NativeBridge for TickExecCore {
         }
         // AI 脚本域 130 native（E-0330 AI1–AI8；2026-12-03 AI2-W）。
         if let Some(res) = crate::script_runtime::ai_natives::try_call_ai(self, name, args) {
+            return res;
+        }
+        // 非 AI 剩余六族 152/153 native（E-0328 M1–M5；2026-12-03 M2-W）。
+        if let Some(res) =
+            crate::script_runtime::misc_ui_flow_natives::try_call_misc_ui_flow(self, name, args)
+        {
             return res;
         }
         match name {

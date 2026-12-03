@@ -555,10 +555,12 @@ fn fx_env_family_armed_61() {
         "天气/闪电/特效 18/18 全清零"
     );
     assert_eq!(count_fam("图像"), (10, 10), "图像 10/10 全清零");
+    // E-0328 M2-W（2026-12-03）消费「对话/文本」余 14 名（含 DialogSetAsync 非 common.j）
+    // 后该族 40/40 全清零。
     assert_eq!(
         count_fam("对话/文本"),
-        (40, 26),
-        "对话/文本 26/40（TextTag 12 名）"
+        (40, 40),
+        "对话/文本 40/40 全清零（E-0313 TextTag 12 名 + E-0328 余 14 名）"
     );
     assert_eq!(
         count_fam("战争迷雾/可见性"),
@@ -804,6 +806,102 @@ fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
     }
 }
 
+/// E-0328 非 AI 剩余六族 153 native 分类锁（2026-12-03 M2-W 写码窗首发；同日续作窗
+/// 对局线 R80 按证据收紧；契约 M1–M5，行为验收=`battle_misc_ui_flow_e0328{,_bridge}`）。
+///
+/// 空参口径（新核 `TickExecCore`、无字面量表、宿主未注入）：
+/// - 141 名 `ArmedOk`；
+/// - 7 名 `ArmedReject`——产串三名（`I2S`/`R2S`/`R2SW`：产出串不在字面量表）、
+///   宿主无存档盘面三名（`SaveGameExists`/`RemoveSaveDirectory`/
+///   `RenameSaveDirectory`）、`VersionSupported`（表 `0x6fbb80e0` 落 `.data` 未初始化段）；
+/// - 5 名 `TableUnsupported`——实现体未取证：`ForceEnumAllies`/`ForceEnumEnemies`/
+///   `GetAttacker`/`GetRescuer`/`GetConstructedStructure`，全落「其他」族，其余五族零
+///   `TableUnsupported`。
+///
+/// M2-W 首版把后 12 名一并记作「有臂 ArmedOk」；续作窗按「未知不写猜测回退」改判。
+#[test]
+fn misc_ui_flow_e0328_six_families_classification() {
+    let all = classified();
+    const UNSUPPORTED_E0328: [&str; 5] = [
+        "ForceEnumAllies",
+        "ForceEnumEnemies",
+        "GetAttacker",
+        "GetConstructedStructure",
+        "GetRescuer",
+    ];
+    for fam in [
+        "选择",
+        "对话/文本",
+        "科技升级",
+        "地图标志/作弊/预载",
+        "对局流程/存读档",
+        "其他（基础类型/句柄/杂项）",
+    ] {
+        let rows: Vec<_> = all.iter().filter(|(_, (f, _, _))| *f == fam).collect();
+        assert!(!rows.is_empty(), "E-0328 族 {fam} 应有名册");
+        let mut unsupported: Vec<&str> = Vec::new();
+        for (name, (_, cls, why)) in &rows {
+            match cls {
+                Class::ArmedOk | Class::ArmedReject => {}
+                Class::TableUnsupported => unsupported.push(*name),
+                other => panic!("E-0328 {fam} 族 {name} 异常分类 {other:?} ({why:?})"),
+            }
+        }
+        if fam == "其他（基础类型/句柄/杂项）" {
+            unsupported.sort_unstable();
+            assert_eq!(
+                unsupported, UNSUPPORTED_E0328,
+                "E-0328「其他」族的 TableUnsupported 应恰为 5 名实现体未取证"
+            );
+        } else {
+            assert!(
+                unsupported.is_empty(),
+                "E-0328 {fam} 族应 100% 有臂（残余未转录：{unsupported:?}）"
+            );
+        }
+    }
+
+    // 153 名权威表逐名分类：141 ArmedOk / 7 ArmedReject / 5 TableUnsupported（无未注册）。
+    let mut armed = 0usize;
+    let mut non_common_j = 0usize;
+    let mut reject: Vec<&str> = Vec::new();
+    let mut unsupported: Vec<&str> = Vec::new();
+    for spec in war3::world_runtime::misc_ui_flow::E0328_NATIVES {
+        let (_, cls, why) = all
+            .get(spec.name)
+            .unwrap_or_else(|| panic!("E-0328 {} 应在台账中", spec.name));
+        match cls {
+            Class::ArmedOk => armed += 1,
+            Class::ArmedReject => reject.push(spec.name),
+            Class::TableUnsupported => unsupported.push(spec.name),
+            other => panic!("E-0328 {} 分类异常 {other:?} ({why:?})", spec.name),
+        }
+        if spec.non_common_j {
+            non_common_j += 1;
+        }
+    }
+    assert_eq!(armed, 141, "E-0328 空参 ArmedOk 数");
+    assert_eq!(non_common_j, 1, "非 common.j 仅 DialogSetAsync");
+    reject.sort_unstable();
+    assert_eq!(
+        reject,
+        [
+            "I2S",
+            "R2S",
+            "R2SW",
+            "RemoveSaveDirectory",
+            "RenameSaveDirectory",
+            "SaveGameExists",
+            "VersionSupported",
+        ],
+        "E-0328 空参 ArmedReject 集合"
+    );
+    unsupported.sort_unstable();
+    assert_eq!(
+        unsupported, UNSUPPORTED_E0328,
+        "E-0328 TableUnsupported 集合"
+    );
+}
 
 /// E-0330 AI 脚本域 130 native 清零锁（2026-12-03 AI2-W 纯消费写码窗；
 /// 契约 AI1–AI8，行为验收=`battle_ai_e0330`）。
@@ -815,7 +913,10 @@ fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
 #[test]
 fn ai_e0330_families_armed_all_zero_unsupported() {
     let all = classified();
-    for (fam, expected_total) in [("AI 入口/难度", 6_usize), ("AI 专属（仅 AI 块注册）", 124_usize)] {
+    for (fam, expected_total) in [
+        ("AI 入口/难度", 6_usize),
+        ("AI 专属（仅 AI 块注册）", 124_usize),
+    ] {
         let mut total = 0usize;
         let mut armed = 0usize;
         let mut unsupported = Vec::new();

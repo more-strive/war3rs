@@ -1,0 +1,93 @@
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  OK
+== A. CRT float->unsigned 0x6f7712e0（xmm0 入 / eax 出）
+  [PASS] FTOUI-01  in=0x00000000 -> eax=0x00000000  [参考=0x00000000]
+  [PASS] FTOUI-02  in=0x80000000 -> eax=0x00000000  [参考=0x00000000]
+  [PASS] FTOUI-03  in=0x3f000000 -> eax=0x00000000  [参考=0x00000000]
+  [PASS] FTOUI-04  in=0xbf000000 -> eax=0x00000000  [参考=0x00000000]
+  [PASS] FTOUI-05  in=0x3f7ff972 -> eax=0x00000000  [参考=0x00000000]
+  [PASS] FTOUI-06  in=0x41480000 -> eax=0x0000000c  [参考=0x0000000c]
+  [PASS] FTOUI-07  in=0xc079999a -> eax=0xfffffffd  [参考=0xfffffffd]
+  [PASS] FTOUI-08  in=0x41e7ffff -> eax=0x0000001c  [参考=0x0000001c]
+  [PASS] FTOUI-09  in=0x4effffff -> eax=0x7fffff80  [参考=0x7fffff80]
+  [PASS] FTOUI-10  in=0x4f000000 -> eax=0x80000000  [参考=0x80000000]
+  [PASS] FTOUI-11  in=0xcf000000 -> eax=0x80000000  [参考=0x80000000]
+  [PASS] FTOUI-12  in=0xcf000001 -> eax=0x7fffff00  [参考=0x7fffff00]
+  [PASS] FTOUI-13  in=0x501502f9 -> eax=0x540be400  [参考=0x540be400]
+  [PASS] FTOUI-14  in=0xd01502f9 -> eax=0xabf41c00  [参考=0xabf41c00]
+  [PASS] FTOUI-15  in=0x7f800000 -> eax=0x00000000  [参考=0x00000000]
+  [PASS] FTOUI-16  in=0xff800000 -> eax=0x00000000  [参考=0x00000000]
+  [PASS] FTOUI-17  in=0x7fc00000 -> eax=0x00000000  [参考=0x00000000]
+== B. PreloadEnd 0x6f1f2050：[mgr+0x10] = __ftoui3(timeout * 1000.0f)（mulss）
+    PRE-01 timeout=0.0 -> 0x00000000   [SSE参考=0x00000000, 软浮点参考=0x00000000] 通道=同值
+  [PASS] PRE-01  PreloadEnd 与 SSE 参考一致（in=0.0 got=0x00000000 sse=0x00000000 soft=0x00000000）
+    PRE-02 timeout=1.0 -> 0x000003e8   [SSE参考=0x000003e8, 软浮点参考=0x000003e8] 通道=同值
+  [PASS] PRE-02  PreloadEnd 与 SSE 参考一致（in=1.0 got=0x000003e8 sse=0x000003e8 soft=0x000003e8）
+    PRE-03 timeout=12.5 -> 0x000030d4   [SSE参考=0x000030d4, 软浮点参考=0x000030d4] 通道=同值
+  [PASS] PRE-03  PreloadEnd 与 SSE 参考一致（in=12.5 got=0x000030d4 sse=0x000030d4 soft=0x000030d4）
+    PRE-04 timeout=2.5 -> 0x000009c4   [SSE参考=0x000009c4, 软浮点参考=0x000009c4] 通道=同值
+  [PASS] PRE-04  PreloadEnd 与 SSE 参考一致（in=2.5 got=0x000009c4 sse=0x000009c4 soft=0x000009c4）
+    PRE-05 timeout=0.028999999165534973 -> 0x0000001d   [SSE参考=0x0000001d, 软浮点参考=0x0000001c] 通道=SSE
+  [PASS] PRE-05  PreloadEnd 与 SSE 参考一致（in=0.028999999165534973 got=0x0000001d sse=0x0000001d soft=0x0000001c）
+    PRE-06 timeout=0.0010000000474974513 -> 0x00000001   [SSE参考=0x00000001, 软浮点参考=0x00000001] 通道=同值
+  [PASS] PRE-06  PreloadEnd 与 SSE 参考一致（in=0.0010000000474974513 got=0x00000001 sse=0x00000001 soft=0x00000001）
+    PRE-07 timeout=1000000.0 -> 0x3b9aca00   [SSE参考=0x3b9aca00, 软浮点参考=0x3b9aca00] 通道=同值
+  [PASS] PRE-07  PreloadEnd 与 SSE 参考一致（in=1000000.0 got=0x3b9aca00 sse=0x3b9aca00 soft=0x3b9aca00）
+    PRE-08 timeout=-1.0 -> 0xfffffc18   [SSE参考=0xfffffc18, 软浮点参考=0xfffffc18] 通道=同值
+  [PASS] PRE-08  PreloadEnd 与 SSE 参考一致（in=-1.0 got=0xfffffc18 sse=0xfffffc18 soft=0xfffffc18）
+    PRE-09 timeout=2147483.75 -> 0x80000000   [SSE参考=0x80000000, 软浮点参考=0x80000000] 通道=同值
+  [PASS] PRE-09  PreloadEnd 与 SSE 参考一致（in=2147483.75 got=0x80000000 sse=0x80000000 soft=0x80000000）
+    PRE-10 timeout=0.0005000000237487257 -> 0x00000000   [SSE参考=0x00000000, 软浮点参考=0x00000000] 通道=同值
+  [PASS] PRE-10  PreloadEnd 与 SSE 参考一致（in=0.0005000000237487257 got=0x00000000 sse=0x00000000 soft=0x00000000）
+    PRE-11 timeout=3.299999952316284 -> 0x00000ce4   [SSE参考=0x00000ce4, 软浮点参考=0x00000ce3] 通道=SSE
+  [PASS] PRE-11  PreloadEnd 与 SSE 参考一致（in=3.299999952316284 got=0x00000ce4 sse=0x00000ce4 soft=0x00000ce3）
+== C. DisplayTextToPlayer 0x6f1dfce0：duration = (float)(u32)strlen(msg)*0.1f + 3.0f（mulss/addss）
+    TXT-01 len=0 -> duration=0x40400000 (3.0)   [SSE参考=0x40400000, 软浮点参考=0x40400000] 通道=同值
+  [PASS] TXT-01  DisplayTextToPlayer 时长与 SSE 参考一致（len=0 got=0x40400000 sse=0x40400000 soft=0x40400000）
+    TXT-02 len=1 -> duration=0x40466666 (3.0999999046325684)   [SSE参考=0x40466666, 软浮点参考=0x40466666] 通道=同值
+  [PASS] TXT-02  DisplayTextToPlayer 时长与 SSE 参考一致（len=1 got=0x40466666 sse=0x40466666 soft=0x40466666）
+    TXT-03 len=2 -> duration=0x404ccccd (3.200000047683716)   [SSE参考=0x404ccccd, 软浮点参考=0x404ccccc] 通道=SSE
+  [PASS] TXT-03  DisplayTextToPlayer 时长与 SSE 参考一致（len=2 got=0x404ccccd sse=0x404ccccd soft=0x404ccccc）
+    TXT-04 len=5 -> duration=0x40600000 (3.5)   [SSE参考=0x40600000, 软浮点参考=0x40600000] 通道=同值
+  [PASS] TXT-04  DisplayTextToPlayer 时长与 SSE 参考一致（len=5 got=0x40600000 sse=0x40600000 soft=0x40600000）
+    TXT-05 len=7 -> duration=0x406ccccd (3.700000047683716)   [SSE参考=0x406ccccd, 软浮点参考=0x406ccccc] 通道=SSE
+  [PASS] TXT-05  DisplayTextToPlayer 时长与 SSE 参考一致（len=7 got=0x406ccccd sse=0x406ccccd soft=0x406ccccc）
+    TXT-06 len=14 -> duration=0x408ccccd (4.400000095367432)   [SSE参考=0x408ccccd, 软浮点参考=0x408ccccc] 通道=SSE
+  [PASS] TXT-06  DisplayTextToPlayer 时长与 SSE 参考一致（len=14 got=0x408ccccd sse=0x408ccccd soft=0x408ccccc）
+    TXT-07 len=15 -> duration=0x40900000 (4.5)   [SSE参考=0x40900000, 软浮点参考=0x40900000] 通道=同值
+  [PASS] TXT-07  DisplayTextToPlayer 时长与 SSE 参考一致（len=15 got=0x40900000 sse=0x40900000 soft=0x40900000）
+    TXT-08 len=100 -> duration=0x41500000 (13.0)   [SSE参考=0x41500000, 软浮点参考=0x41500000] 通道=同值
+  [PASS] TXT-08  DisplayTextToPlayer 时长与 SSE 参考一致（len=100 got=0x41500000 sse=0x41500000 soft=0x41500000）
+    TXT-09 len=255 -> duration=0x41e40000 (28.5)   [SSE参考=0x41e40000, 软浮点参考=0x41e40000] 通道=同值
+  [PASS] TXT-09  DisplayTextToPlayer 时长与 SSE 参考一致（len=255 got=0x41e40000 sse=0x41e40000 soft=0x41e40000）
+    TXT-10 len=1000 -> duration=0x42ce0000 (103.0)   [SSE参考=0x42ce0000, 软浮点参考=0x42ce0000] 通道=同值
+  [PASS] TXT-10  DisplayTextToPlayer 时长与 SSE 参考一致（len=1000 got=0x42ce0000 sse=0x42ce0000 soft=0x42ce0000）
+    TXT-11 len=10000 -> duration=0x447ac000 (1003.0)   [SSE参考=0x447ac000, 软浮点参考=0x447ac000] 通道=同值
+  [PASS] TXT-11  DisplayTextToPlayer 时长与 SSE 参考一致（len=10000 got=0x447ac000 sse=0x447ac000 soft=0x447ac000）
+    TXT-12 len=100000 -> duration=0x461c4c00 (10003.0)   [SSE参考=0x461c4c00, 软浮点参考=0x461c4c00] 通道=同值
+  [PASS] TXT-12  DisplayTextToPlayer 时长与 SSE 参考一致（len=100000 got=0x461c4c00 sse=0x461c4c00 soft=0x461c4c00）
+    TXT-13 len=16777217 -> duration=0x49cccce5 (1677724.625)   [SSE参考=0x49cccce5, 软浮点参考=0x49cccce5] 通道=同值
+  [PASS] TXT-13  DisplayTextToPlayer 时长与 SSE 参考一致（len=16777217 got=0x49cccce5 sse=0x49cccce5 soft=0x49cccce5）
+== D. CreateCorpse 0x6f1ddab0：facing_rad = soft_mul(face_deg, 0x3c8efa35)（FUN_6f0527e0）
+    CORPSE-01 face=0.0 -> rad=0x00000000   [软浮点参考=0x00000000, IEEE参考=0x00000000] 通道=同值
+  [PASS] CORPSE-01  CreateCorpse 朝向与软浮点参考一致（face=0.0 got=0x00000000 soft=0x00000000）
+    CORPSE-02 face=90.0 -> rad=0x3fc90fda   [软浮点参考=0x3fc90fda, IEEE参考=0x3fc90fdb] 通道=SOFT
+  [PASS] CORPSE-02  CreateCorpse 朝向与软浮点参考一致（face=90.0 got=0x3fc90fda soft=0x3fc90fda）
+    CORPSE-03 face=180.0 -> rad=0x40490fda   [软浮点参考=0x40490fda, IEEE参考=0x40490fdb] 通道=SOFT
+  [PASS] CORPSE-03  CreateCorpse 朝向与软浮点参考一致（face=180.0 got=0x40490fda soft=0x40490fda）
+    CORPSE-04 face=270.0 -> rad=0x4096cbe3   [软浮点参考=0x4096cbe3, IEEE参考=0x4096cbe4] 通道=SOFT
+  [PASS] CORPSE-04  CreateCorpse 朝向与软浮点参考一致（face=270.0 got=0x4096cbe3 soft=0x4096cbe3）
+    CORPSE-05 face=45.0 -> rad=0x3f490fda   [软浮点参考=0x3f490fda, IEEE参考=0x3f490fdb] 通道=SOFT
+  [PASS] CORPSE-05  CreateCorpse 朝向与软浮点参考一致（face=45.0 got=0x3f490fda soft=0x3f490fda）
+    CORPSE-06 face=360.0 -> rad=0x40c90fda   [软浮点参考=0x40c90fda, IEEE参考=0x40c90fdb] 通道=SOFT
+  [PASS] CORPSE-06  CreateCorpse 朝向与软浮点参考一致（face=360.0 got=0x40c90fda soft=0x40c90fda）
+    CORPSE-07 face=359.8999938964844 -> rad=0x40c9018e   [软浮点参考=0x40c9018e, IEEE参考=0x40c9018e] 通道=同值
+  [PASS] CORPSE-07  CreateCorpse 朝向与软浮点参考一致（face=359.8999938964844 got=0x40c9018e soft=0x40c9018e）
+    CORPSE-08 face=123.45600128173828 -> rad=0x4009e6d4   [软浮点参考=0x4009e6d4, IEEE参考=0x4009e6d4] 通道=同值
+  [PASS] CORPSE-08  CreateCorpse 朝向与软浮点参考一致（face=123.45600128173828 got=0x4009e6d4 soft=0x4009e6d4）
+    CORPSE-09 face=-90.0 -> rad=0xbfc90fda   [软浮点参考=0xbfc90fda, IEEE参考=0xbfc90fdb] 通道=SOFT
+  [PASS] CORPSE-09  CreateCorpse 朝向与软浮点参考一致（face=-90.0 got=0xbfc90fda soft=0xbfc90fda）
+    CORPSE-10 face=1.5 -> rad=0x3cd6774f   [软浮点参考=0x3cd6774f, IEEE参考=0x3cd67750] 通道=SOFT
+  [PASS] CORPSE-10  CreateCorpse 朝向与软浮点参考一致（face=1.5 got=0x3cd6774f soft=0x3cd6774f）
+    CORPSE-11 face=7.0 -> rad=0x3dfa35dc   [软浮点参考=0x3dfa35dc, IEEE参考=0x3dfa35dd] 通道=SOFT
+  [PASS] CORPSE-11  CreateCorpse 朝向与软浮点参考一致（face=7.0 got=0x3dfa35dc soft=0x3dfa35dc）
+== 合计 52/52

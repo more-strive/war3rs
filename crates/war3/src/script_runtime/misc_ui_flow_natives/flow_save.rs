@@ -1,0 +1,370 @@
+//! M5 对局流程 / 存读档 / 版本 / 地图标志 / 作弊 / 预载 / 战役解锁面（E-0328
+//! §5.2/§5.3；入口 VA 取静态摘要 §1 名表；状态体＝
+//! [`crate::world_runtime::misc_ui_flow::flow_save`]）。
+//!
+//! **磁盘 I/O 边界**：路径安全检查（`0x6f1e2580`）与门控（事件窗/计数上限/单机
+//! 非录像门/重入锁）照原版落——门不过即按原版返 `false` 且不触盘；门过的盘面
+//! 动作宿主无盘：无返回值两名（`SaveGame`/`LoadGame`）登记交界事件后返回，带布尔
+//! 返回值四名（`SaveGameExists`/`RemoveSaveDirectory`/`RenameSaveDirectory`/
+//! `CopySaveGame`；真值取决于盘面）登记事件后**结构化拒**（[`NO_SAVE_DISK`]），不伪造。
+
+use super::math_str::VERSION_DOMAIN;
+use super::{
+    bool_arg, bool_slot, handle_slot, int_arg, null_slot, out_string, real_arg, string_slot,
+    text_arg, unsupported, NO_SAVE_DISK,
+};
+use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::tick_exec::TickExecCore;
+use crate::world_runtime::misc_ui_flow::flow_save::{
+    apply_map_flag, game_speed_update, path_is_safe, version_compatible, version_supported,
+    SaveIoEvent, SaveIoKind, COPY_SAVE_CAP, EVENT_COPY_SAVE_GAME_A, EVENT_COPY_SAVE_GAME_B,
+};
+use crate::world_runtime::misc_ui_flow::strip_extension;
+
+const GATE_NOT_SINGLE: &str = "单机非录像门未过（0x6f30e9a0/0x6f30e910）";
+const GATE_PATH: &str = "0x6f1e2580 路径安全检查未过（含 .. 或 :）";
+const GATE_REENTRY: &str = "[CGameState+0x3e4] 重入锁";
+const GATE_WINDOW: &str = "事件窗 0x80303/0x80300 之外";
+const GATE_CAP: &str = "[CGameState+0x3e8] >= 16";
+
+/// `VersionSupported` 表 `0x6fbb80e0` 盘面无原始数据（`.data` 未初始化段），运行期
+/// 写方未取证且宿主未注入。
+const VERSION_TABLE_UNKNOWN: &str =
+    "VersionSupported 表 [0x6fbb80e0] 位于 .data 未初始化段——运行期写方未取证、宿主未注入";
+
+pub(super) fn dispatch(
+    core: &mut TickExecCore,
+    name: &str,
+    args: &[Slot],
+) -> Option<Result<Slot, NativeUnsupported>> {
+    let out = match name {
+        // ===== 对局流程 =====
+        "PauseGame" => {
+            core.misc_ui_flow.flow.paused = Some(bool_arg(args, 0));
+            Ok(null_slot())
+        }
+        // [CGameState+0x324]=doScore、[+0x320]=0。
+        "EndGame" => {
+            core.misc_ui_flow.flow.end_game_score = Some(bool_arg(args, 0));
+            Ok(null_slot())
+        }
+        "RestartGame" => {
+            core.misc_ui_flow
+                .flow
+                .restart_requests
+                .push(bool_arg(args, 0));
+            Ok(null_slot())
+        }
+        // 单机门 0x6f30e910==0 → 0x6f1c9940。
+        "ReloadGame" => {
+            if core.session_not_networked() {
+                core.misc_ui_flow.flow.reload_requests += 1;
+            }
+            Ok(null_slot())
+        }
+        "ChangeLevel" => {
+            let (text, _id) = match text_arg(core, name, args, 0) {
+                Ok(v) => v,
+                Err(e) => return Some(Err(e)),
+            };
+            core.misc_ui_flow.flow.change_level = Some((text, bool_arg(args, 1)));
+            Ok(null_slot())
+        }
+        "DisableRestartMission" => {
+            core.misc_ui_flow.flow.restart_mission_disabled = Some(bool_arg(args, 0));
+            Ok(null_slot())
+        }
+        "DoNotSaveReplay" => {
+            core.misc_ui_flow.flow.no_save_replay += 1;
+            Ok(null_slot())
+        }
+        // MAP_LOCK_SPEED 置位静默忽略；否则钳 0..=2（单一真相=map_host）。
+        "SetGameSpeed" => {
+            let flags = core.map_host.map_flags.unwrap_or(0);
+            match game_speed_update(flags, int_arg(args, 0)) {
+                Some(v) => core.map_host.game_speed = Some(v),
+                None => core.misc_ui_flow.flow.speed_lock_rejects += 1,
+            }
+            Ok(null_slot())
+        }
+        "GetGameDifficulty" => Ok(handle_slot(core.misc_ui_flow.flow.difficulty.unwrap_or(0))),
+        "SetGameDifficulty" => {
+            core.misc_ui_flow.flow.difficulty = Some(int_arg(args, 0));
+            Ok(null_slot())
+        }
+        "GetGamePlacement" => Ok(handle_slot(core.map_host.placement.unwrap_or(0))),
+        "IsGameTypeSupported" => Ok(bool_slot(
+            core.misc_ui_flow
+                .flow
+                .game_type_supported(int_arg(args, 0) as u32),
+        )),
+        "SetGameTypeSupported" => {
+            core.misc_ui_flow
+                .flow
+                .set_game_type_supported(int_arg(args, 0) as u32, bool_arg(args, 1));
+            Ok(null_slot())
+        }
+        // ===== 版本（当前版本=[0x6fb592f0]，静态镜像 -1）=====
+        "VersionCompatible" => {
+            let cur = core.map_host.version.unwrap_or(-1);
+            match version_compatible(cur, int_arg(args, 0)) {
+                Some(b) => Ok(bool_slot(b)),
+                None => Err(unsupported(name, VERSION_DOMAIN)),
+            }
+        }
+        // 表 [ver*4+0x6fbb80e0] 落 .data 未初始化段——值由会话宿主注入。
+        "VersionSupported" => {
+            let Some(table) = core.map_host.version_supported else {
+                return Some(Err(unsupported(name, VERSION_TABLE_UNKNOWN)));
+            };
+            match version_supported(table, int_arg(args, 0)) {
+                Some(b) => Ok(bool_slot(b)),
+                None => Err(unsupported(name, VERSION_DOMAIN)),
+            }
+        }
+        // ===== 地图标志（单一真相=map_host.map_flags）=====
+        "SetMapFlag" => {
+            let cur = core.map_host.map_flags.unwrap_or(0);
+            core.map_host.map_flags = Some(apply_map_flag(
+                cur,
+                int_arg(args, 0) as u32,
+                bool_arg(args, 1),
+            ));
+            Ok(null_slot())
+        }
+        // ===== 存读档（磁盘 I/O 边界）=====
+        "SaveGame" => save_game(core, name, args),
+        "LoadGame" => load_game(core, name, args),
+        "SaveGameExists" => disk_bool(core, name, args, SaveIoKind::Exists, false),
+        "RemoveSaveDirectory" => disk_bool(core, name, args, SaveIoKind::RemoveDir, false),
+        "RenameSaveDirectory" => disk_bool(core, name, args, SaveIoKind::RenameDir, true),
+        "CopySaveGame" => copy_save_game(core, name, args),
+        // 门控事件 0x80303；读事件路径（宿主注入）后去扩展名。
+        "GetSaveBasicFilename" => {
+            if core.event_ctx_pair().0 != Some(EVENT_COPY_SAVE_GAME_A) {
+                return Some(Ok(string_slot(0)));
+            }
+            let path = core
+                .misc_ui_flow
+                .world
+                .save_event_path
+                .clone()
+                .unwrap_or_default();
+            out_string(core, name, strip_extension(&path))
+        }
+        // ===== 作弊（"=" 复用上一条；命令表=宿主显式已知集合，承 E-0221）=====
+        "Cheat" => {
+            let (text, _id) = match text_arg(core, name, args, 0) {
+                Ok(v) => v,
+                Err(e) => return Some(Err(e)),
+            };
+            let known = &core.cheat_commands;
+            core.misc_ui_flow.cheat.cheat(&text, |t| known.contains(t));
+            Ok(null_slot())
+        }
+        // ===== 预载 =====
+        "Preload" => {
+            let (text, _id) = match text_arg(core, name, args, 0) {
+                Ok(v) => v,
+                Err(e) => return Some(Err(e)),
+            };
+            core.misc_ui_flow.preload.preload(&text);
+            Ok(null_slot())
+        }
+        "PreloadStart" => {
+            core.misc_ui_flow.preload.preload_start();
+            Ok(null_slot())
+        }
+        "PreloadEnd" => {
+            core.misc_ui_flow.preload.preload_end(real_arg(args, 0));
+            Ok(null_slot())
+        }
+        "PreloadEndEx" => {
+            core.misc_ui_flow.preload.preload_end_ex();
+            Ok(null_slot())
+        }
+        "PreloadRefresh" => {
+            core.misc_ui_flow.preload.preload_refresh();
+            Ok(null_slot())
+        }
+        "PreloadGenClear" => {
+            core.misc_ui_flow.preload.preload_gen_clear();
+            Ok(null_slot())
+        }
+        "PreloadGenEnd" => {
+            let (text, _id) = match text_arg(core, name, args, 0) {
+                Ok(v) => v,
+                Err(e) => return Some(Err(e)),
+            };
+            core.misc_ui_flow.preload.preload_gen_end(&text);
+            Ok(null_slot())
+        }
+        "PreloadGenStart" => Ok(null_slot()),
+        // ===== 战役解锁与偏好（每战役 u64，E-0322 位布局）=====
+        "SetCampaignAvailable" => {
+            core.misc_ui_flow
+                .campaign
+                .set_campaign_available(int_arg(args, 0), bool_arg(args, 1));
+            Ok(null_slot())
+        }
+        "SetOpCinematicAvailable" => {
+            core.misc_ui_flow
+                .campaign
+                .set_op_cinematic_available(int_arg(args, 0), bool_arg(args, 1));
+            Ok(null_slot())
+        }
+        "SetEdCinematicAvailable" => {
+            core.misc_ui_flow
+                .campaign
+                .set_ed_cinematic_available(int_arg(args, 0), bool_arg(args, 1));
+            Ok(null_slot())
+        }
+        "SetMissionAvailable" => {
+            core.misc_ui_flow.campaign.set_mission_available(
+                int_arg(args, 0),
+                int_arg(args, 1),
+                bool_arg(args, 2),
+            );
+            Ok(null_slot())
+        }
+        "SetTutorialCleared" => {
+            core.misc_ui_flow.campaign.tutorial_cleared = bool_arg(args, 0);
+            Ok(null_slot())
+        }
+        // 偏好 "Difficulty"（新档案初值 1＝NORMAL）。
+        "GetDefaultDifficulty" => Ok(handle_slot(core.misc_ui_flow.campaign.default_difficulty)),
+        "SetDefaultDifficulty" => {
+            core.misc_ui_flow.campaign.default_difficulty = int_arg(args, 0);
+            Ok(null_slot())
+        }
+        // 仅 RoC（[0x6fb592f0]==0）生效：ORC(2)↔UNDEAD(3) 互换后到达 Ex。
+        "SetCampaignMenuRace" => {
+            let version = core.map_host.version.unwrap_or(-1);
+            core.misc_ui_flow
+                .campaign
+                .set_campaign_menu_race(int_arg(args, 0), version);
+            Ok(null_slot())
+        }
+        "SetCampaignMenuRaceEx" => {
+            core.misc_ui_flow
+                .campaign
+                .set_campaign_menu_race_ex(int_arg(args, 0));
+            Ok(null_slot())
+        }
+        _ => return None,
+    };
+    Some(out)
+}
+
+/// 一次存读档请求的路径安全检查与交界事件（未加门）。
+fn save_event(kind: SaveIoKind, path: String, dst: Option<String>) -> SaveIoEvent {
+    let path_ok = path_is_safe(&path) && dst.as_deref().map_or(true, path_is_safe);
+    SaveIoEvent {
+        kind,
+        path,
+        dst,
+        path_ok,
+        gate_reject: None,
+        flag: None,
+    }
+}
+
+/// `LoadGame(saveFileName, doScoreScreen)`（无返回值）：路径安全检查 `0x6f1e2580`；
+/// 过检即登记读档交界事件（宿主无盘面，不伪造读档），`doScoreScreen` 随事件记录。
+fn load_game(
+    core: &mut TickExecCore,
+    name: &str,
+    args: &[Slot],
+) -> Result<Slot, NativeUnsupported> {
+    let (path, _id) = text_arg(core, name, args, 0)?;
+    let mut ev = save_event(SaveIoKind::Load, path, None);
+    if !ev.path_ok {
+        ev.gate_reject = Some(GATE_PATH);
+    }
+    ev.flag = Some(bool_arg(args, 1));
+    core.misc_ui_flow.save_io.push(ev);
+    Ok(null_slot())
+}
+
+/// `SaveGame(path)`（无返回值）：单机非录像门 → 路径安全 → 重入锁；受理即置锁
+/// （宿主完成/拒绝后 [`flow_save::FlowState::release_save_lock`]）并登记事件。
+fn save_game(
+    core: &mut TickExecCore,
+    name: &str,
+    args: &[Slot],
+) -> Result<Slot, NativeUnsupported> {
+    let (path, _id) = text_arg(core, name, args, 0)?;
+    let mut ev = save_event(SaveIoKind::Save, path, None);
+    let single_ok = core.session_not_replay() && core.session_not_networked();
+    if !single_ok {
+        ev.gate_reject = Some(GATE_NOT_SINGLE);
+    } else if !ev.path_ok {
+        ev.gate_reject = Some(GATE_PATH);
+    } else if core.misc_ui_flow.flow.save_lock {
+        ev.gate_reject = Some(GATE_REENTRY);
+    }
+    if ev.gate_reject.is_none() {
+        core.misc_ui_flow.flow.save_lock = true;
+    }
+    core.misc_ui_flow.save_io.push(ev);
+    Ok(null_slot())
+}
+
+/// 带布尔返回值的盘面三名：路径不安全→原版拒（返 `false`，不触盘）；路径安全
+/// →宿主无盘，登记事件后结构化拒。`two`＝双路径（`RenameSaveDirectory`）。
+fn disk_bool(
+    core: &mut TickExecCore,
+    name: &str,
+    args: &[Slot],
+    kind: SaveIoKind,
+    two: bool,
+) -> Result<Slot, NativeUnsupported> {
+    let (path, _id) = text_arg(core, name, args, 0)?;
+    let dst = if two {
+        Some(text_arg(core, name, args, 1)?.0)
+    } else {
+        None
+    };
+    let mut ev = save_event(kind, path, dst);
+    if !ev.path_ok {
+        ev.gate_reject = Some(GATE_PATH);
+    }
+    let rejected = ev.gate_reject.is_some();
+    core.misc_ui_flow.save_io.push(ev);
+    if rejected {
+        return Ok(bool_slot(false));
+    }
+    Err(unsupported(name, NO_SAVE_DISK))
+}
+
+/// `CopySaveGame(src, dst)`：事件窗 `0x80303`/`0x80300` ∧ 计数 `< 16` ∧ 路径安全；
+/// 过门即计数 +1，登记事件后结构化拒（盘面真值不可判）。
+fn copy_save_game(
+    core: &mut TickExecCore,
+    name: &str,
+    args: &[Slot],
+) -> Result<Slot, NativeUnsupported> {
+    let (src, _id) = text_arg(core, name, args, 0)?;
+    let (dst, _dst_id) = text_arg(core, name, args, 1)?;
+    let mut ev = save_event(SaveIoKind::Copy, src, Some(dst));
+    let in_window = matches!(
+        core.event_ctx_pair().0,
+        Some(EVENT_COPY_SAVE_GAME_A | EVENT_COPY_SAVE_GAME_B)
+    );
+    if !in_window {
+        ev.gate_reject = Some(GATE_WINDOW);
+    } else if core.misc_ui_flow.flow.copy_save_count >= COPY_SAVE_CAP {
+        ev.gate_reject = Some(GATE_CAP);
+    } else if !ev.path_ok {
+        ev.gate_reject = Some(GATE_PATH);
+    }
+    let accepted = ev.gate_reject.is_none();
+    if accepted {
+        core.misc_ui_flow.flow.copy_save_count += 1;
+    }
+    core.misc_ui_flow.save_io.push(ev);
+    if !accepted {
+        return Ok(bool_slot(false));
+    }
+    Err(unsupported(name, NO_SAVE_DISK))
+}

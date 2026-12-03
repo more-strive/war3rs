@@ -1,0 +1,378 @@
+//! M2 世界辅助交互面（E-0328 §3；入口 VA 取静态摘要 §1 名表）。
+//!
+//! 状态体＝[`crate::world_runtime::misc_ui_flow::world_aux`]。跨域真相：小地图
+//! 滤镜偏好/指示器/守卫位/密度/随机池在本域；荒地格集与寻路位在
+//! `player_trig_geom`；资源量在 `UnitRecord.resource_amount`；人口占用在
+//! `core.unit_attrs` 类型数据；队伍数/起始位优先级在 `core.map_host`。
+//!
+//! **实现体未取证**（→ `TableUnsupported`，不猜）：
+//! - `ForceEnumAllies 0x6f1e0d10`/`ForceEnumEnemies 0x6f1e0d50 → 0x6f210c20/cb0`
+//!   ——只有地址在档；
+//! - `GetAttacker 0x6f1e16b0`/`GetRescuer 0x6f1e4630`/`GetConstructedStructure
+//!   0x6f1e1d90`——键集在档，匹配臂的取值字段未逐字节（同族 `GetTrainedUnit`
+//!   等是字节直读过的「共享源解析器」，这三名不是——不按先例推定）。
+
+use super::{
+    bool_arg, bool_slot, handle_arg, handle_slot, int_arg, int_slot, null_slot, out_string,
+    player_slot, real_arg, real_slot, string_slot, text_arg, unsupported,
+};
+use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::tick_exec::{RectRecord, TickExecCore};
+use crate::world_runtime::misc_ui_flow::world_aux::{
+    self, corpse_facing_rad, CorpseRecord, UNIT_FLAG_RESOURCE,
+};
+use crate::world_runtime::player_trig_geom::PATHING_BIT_BLIGHT;
+use crate::world_runtime::terrain_widget::TerrainDomain;
+
+/// `ForceEnum*` 实现体只有地址在档。
+const FORCE_ENUM_BODY: &str = "实现体未取证：0x6f210c20/0x6f210cb0 枚举体只有地址在档（U-M9）";
+/// 事件取值三名的匹配臂取值字段未逐字节。
+const EVENT_READ_BODY: &str = "实现体未取证：匹配臂取值字段未逐字节（键集在档，读偏移未证——U-M11）";
+
+pub(super) fn dispatch(
+    core: &mut TickExecCore,
+    name: &str,
+    args: &[Slot],
+) -> Option<Result<Slot, NativeUnsupported>> {
+    let slot = match name {
+        // 0x6f364120：8 槽指示器数组（步长 0x18）；实参 red,green,blue,alpha。
+        "AddIndicator" => {
+            core.misc_ui_flow.world.add_indicator(
+                handle_arg(args, 0),
+                int_arg(args, 1),
+                int_arg(args, 2),
+                int_arg(args, 3),
+                int_arg(args, 4),
+            );
+            null_slot()
+        }
+        // 检 [unit+0x5c]>>17 & 1 → 资源能力 [abil+0x6c] 累加 amount（与
+        // SetResourceAmount/GetResourceAmount 同一格）。
+        "AddResourceAmount" => {
+            let (unit, amount) = (handle_arg(args, 0), int_arg(args, 1));
+            if let Some(rec) = core.units.get_mut(&unit) {
+                if rec.flags_5c & UNIT_FLAG_RESOURCE != 0 {
+                    rec.resource_amount =
+                        Some(rec.resource_amount.unwrap_or(0).wrapping_add(amount));
+                }
+            }
+            null_slot()
+        }
+        // 0x6f655520：元数据链按等级/非英雄首字节/气候符过滤后 RNG 流 0x22 等权
+        // 抽取——候选池宿主显式供给（U-M7），随机字取宿主 rand 面（与
+        // ChooseRandomItem 同 RNG_RangeIndex@0x6f675f30；与 JASS 单例的关系
+        // U-I18 沿留）。空池→0 且不取随机数。
+        "ChooseRandomCreep" => {
+            let level = int_arg(args, 0);
+            let pool: Vec<i32> = core
+                .misc_ui_flow
+                .world
+                .creep_pool
+                .iter()
+                .filter(|(id, lv)| world_aux::creep_candidate(*id, *lv, level))
+                .map(|(id, _)| *id)
+                .collect();
+            let pick = pick_from_pool(core, &pool);
+            int_slot(pick)
+        }
+        "ChooseRandomNPBuilding" => {
+            let pool = core.misc_ui_flow.world.npc_building_pool.clone();
+            let pick = pick_from_pool(core, &pool);
+            int_slot(pick)
+        }
+        // 度转弧 0x3c8efa35（软浮点乘，E-0328 增补一 CORPSE-01..11）→ 创建单位
+        // 0x6f630f20 → 状态事件 → 转尸体。
+        // `UnitRecord.face` 沿 native 实参口径（度），弧度值落 `CorpseRecord`。
+        "CreateCorpse" => {
+            let owner = player_slot(handle_arg(args, 0));
+            let (id, x, y, face_deg) = (
+                int_arg(args, 1),
+                real_arg(args, 2),
+                real_arg(args, 3),
+                real_arg(args, 4),
+            );
+            let h = core.create_unit_world_crate(owner, id, x, y, face_deg);
+            core.misc_ui_flow.world.corpses.push(CorpseRecord {
+                handle: h,
+                player_slot: owner,
+                unit_id: id,
+                x,
+                y,
+                facing_rad: corpse_facing_rad(face_deg),
+            });
+            handle_slot(h)
+        }
+        // 偏好 0x38／0x39，读侧归一化 val != 0（返回型 I／B 各按名表）。
+        "GetAllyColorFilterState" => {
+            int_slot(i32::from(core.misc_ui_flow.minimap.get_ally_color_filter()))
+        }
+        "GetCreepCampFilterState" => bool_slot(core.misc_ui_flow.minimap.get_creep_camp_filter()),
+        "SetAllyColorFilterState" => {
+            core.misc_ui_flow
+                .minimap
+                .set_ally_color_filter(int_arg(args, 0));
+            null_slot()
+        }
+        "SetCreepCampFilterState" => {
+            core.misc_ui_flow
+                .minimap
+                .set_creep_camp_filter(i32::from(bool_arg(args, 0)));
+            null_slot()
+        }
+        // 0x6f326ba0：查对象键 "name"，空/缺失回退 "Default string"；null 入口返 null。
+        "GetObjectName" => {
+            let id = int_arg(args, 0);
+            if id == 0 {
+                return Some(Ok(string_slot(0)));
+            }
+            let text = world_aux::object_name_or_default(
+                core.unit_attrs.id_to_string.get(&id).map(String::as_str),
+            )
+            .to_string();
+            return Some(out_string(core, name, &text));
+        }
+        // 0x6f76d960(0)：界族分派器 EDX==0 → 四界 getter（E-0298）——地图域四界
+        // 构造 rect 句柄。
+        "GetWorldBounds" => {
+            let dom = core.terrain_widget.terrain.domain();
+            let h = core.alloc_rect_crate(RectRecord {
+                min_x: dom.min_x,
+                min_y: dom.min_y,
+                max_x: dom.max_x,
+                max_y: dom.max_y,
+            });
+            core.misc_ui_flow.world.world_bounds_rect = Some(h);
+            handle_slot(h)
+        }
+        // 对象表 [entry+0x60]/[+0x5c]（unit_attrs 类型数据同位）。
+        "GetFoodMade" => int_slot(
+            core.unit_attrs
+                .type_data_of(int_arg(args, 0))
+                .map_or(0, |t| t.food_made),
+        ),
+        "GetFoodUsed" => int_slot(
+            core.unit_attrs
+                .type_data_of(int_arg(args, 0))
+                .map_or(0, |t| t.food_used),
+        ),
+        // [CGameState+0x9c]（SetTeams 写同一面）。
+        "GetTeams" => int_slot(core.map_host.teams.unwrap_or(0)),
+        // 界检 i,j<12；记录 +0xbc 数组第 j 项 {+0 slot, +4 prio}（SetStartLocPrio 写）。
+        "GetStartLocPrio" => int_slot(start_loc_prio(core, args).map_or(0, |(_, prio)| prio)),
+        "GetStartLocPrioSlot" => int_slot(start_loc_prio(core, args).map_or(0, |(slot, _)| slot)),
+        // [[CGameState+0x30]+0x49/+0x4a]（地图装载写方未接入——未写读 0）。
+        "GetCreatureDensity" => int_slot(core.misc_ui_flow.world.creature_density.unwrap_or(0)),
+        "SetCreatureDensity" => {
+            core.misc_ui_flow.world.creature_density = Some(int_arg(args, 0));
+            null_slot()
+        }
+        "GetResourceDensity" => int_slot(core.misc_ui_flow.world.resource_density.unwrap_or(0)),
+        "SetResourceDensity" => {
+            core.misc_ui_flow.world.resource_density = Some(int_arg(args, 0));
+            null_slot()
+        }
+        // 键 0x80223..0x80225 读 [evt+0x44]、0x80248..0x8024a 读 [evt+0x2c]；失配→0。
+        "GetResearched" => {
+            let key = core.event_ctx_pair().0;
+            let v = match key {
+                Some(k) if (0x80223..=0x80225).contains(&k) => {
+                    core.event_ctx_field44().unwrap_or(0)
+                }
+                Some(k) if (0x80248..=0x8024a).contains(&k) => {
+                    core.event_ctx_field2c().unwrap_or(0)
+                }
+                _ => 0,
+            };
+            int_slot(v)
+        }
+        "GetAttacker" | "GetRescuer" | "GetConstructedStructure" => {
+            return Some(Err(unsupported(name, EVENT_READ_BODY)));
+        }
+        // null、非英雄（[unit+0x33]∉'A'..'Z'）、幻象（[unit+0x5c]&0x40000000）→1；
+        // 真英雄下钻 [CAbilityHero+0xec]。
+        "IsSuspendedXP" => {
+            let h = handle_arg(args, 0);
+            let rec = core.units.get(&h);
+            let present = rec.is_some_and(|r| !r.removed);
+            let top = rec.map(|r| (r.unit_id as u32 >> 24) as u8);
+            let flags = rec.map(|r| r.flags_5c).unwrap_or(0);
+            let hero_susp = rec
+                .and_then(|r| r.hero.as_ref())
+                .map(|hp| hp.suspend_xp)
+                .unwrap_or(false);
+            bool_slot(world_aux::is_suspended_xp(present, top, flags, hero_susp))
+        }
+        // 16 槽环；坐标变换/钳位体未转录——落原始实参。
+        "PingMinimap" => {
+            core.misc_ui_flow
+                .minimap
+                .ping(real_arg(args, 0), real_arg(args, 1), real_arg(args, 2));
+            null_slot()
+        }
+        // 打包 0xFF000000|R<<16|G<<8|B（实参 x,y,duration,red,green,blue,extraEffects）。
+        "PingMinimapEx" => {
+            core.misc_ui_flow.minimap.ping_ex(
+                real_arg(args, 0),
+                real_arg(args, 1),
+                real_arg(args, 2),
+                int_arg(args, 3),
+                int_arg(args, 4),
+                int_arg(args, 5),
+                bool_arg(args, 6),
+            );
+            null_slot()
+        }
+        // 0x6f3aedc0：图标宽须 16 px。
+        "SetAltMinimapIcon" => {
+            let (_t, id) = match text_arg(core, name, args, 0) {
+                Ok(v) => v,
+                Err(e) => return Some(Err(e)),
+            };
+            let width = core
+                .misc_ui_flow
+                .world
+                .alt_icon_width
+                .unwrap_or(world_aux::ALT_MINIMAP_ICON_WIDTH);
+            core.misc_ui_flow.minimap.set_alt_icon(id, width);
+            null_slot()
+        }
+        // 0x6f030e80(x,y,0x20,0) → 0x6f030d70：查询寻路图荒地位。
+        "IsPointBlighted" => bool_slot(blight_at(core, real_arg(args, 0), real_arg(args, 1))),
+        // 0x6f02f150 域钳中心 → 0x6f472160 中心 128 对齐 → 0x6f473180 半径内逐格。
+        "SetBlight" => {
+            if player_slot(handle_arg(args, 0)).is_some() {
+                let (x, y, r, add) = (
+                    real_arg(args, 1),
+                    real_arg(args, 2),
+                    real_arg(args, 3),
+                    bool_arg(args, 4),
+                );
+                let dom = core.terrain_widget.terrain.domain();
+                let (cx, cy) = dom.clamp_xy(x, y);
+                let bounds = blight_bounds(&dom);
+                let cells = world_aux::blight_disc_cells(cx, cy, r, Some(bounds));
+                core.apply_blight_cells(cells.into_iter(), add);
+            }
+            null_slot()
+        }
+        // 0x6f472320 → 0x6f0304f0：单格写 bit 0x20（无域钳——链上无 0x6f02f150）。
+        "SetBlightPoint" => {
+            if player_slot(handle_arg(args, 0)).is_some() {
+                let (x, y, add) = (real_arg(args, 1), real_arg(args, 2), bool_arg(args, 3));
+                let cell = world_aux::blight_cell_of(x, y);
+                core.apply_blight_cells(std::iter::once(cell), add);
+            }
+            null_slot()
+        }
+        "ForceEnumAllies" | "ForceEnumEnemies" => {
+            return Some(Err(unsupported(name, FORCE_ENUM_BODY)));
+        }
+        // 清 [player+0x2d4] AI 守卫位表（解析门）。
+        "RemoveAllGuardPositions" => {
+            if let Some(slot) = player_slot(handle_arg(args, 0)) {
+                core.misc_ui_flow.world.remove_all_guard_positions(slot);
+            }
+            null_slot()
+        }
+        "RemoveGuardPosition" => {
+            let unit = handle_arg(args, 0);
+            if unit != 0 && core.units.contains_key(&unit) {
+                core.misc_ui_flow.world.remove_guard_position(unit);
+            }
+            null_slot()
+        }
+        // Waygate 五名：先取 'Awrp' 能力槽 [abil+0x6c]（1..=255）。
+        "WaygateActivate" => {
+            let unit = handle_arg(args, 0);
+            let on = bool_arg(args, 1);
+            if let Some(wg) = core.waygate_slot(unit) {
+                core.misc_ui_flow.waygates.set_active(wg, on);
+                core.set_waygate_ability_bit(unit, on);
+            }
+            null_slot()
+        }
+        "WaygateIsActive" => {
+            let on = core
+                .waygate_slot(handle_arg(args, 0))
+                .is_some_and(|wg| core.misc_ui_flow.waygates.is_active(wg));
+            bool_slot(on)
+        }
+        // floor 存整数格（换算中性模型）。
+        "WaygateSetDestination" => {
+            let unit = handle_arg(args, 0);
+            let (x, y) = (real_arg(args, 1), real_arg(args, 2));
+            if let Some(wg) = core.waygate_slot(unit) {
+                core.misc_ui_flow
+                    .waygates
+                    .set_destination(wg, x.floor() as i32, y.floor() as i32);
+            }
+            null_slot()
+        }
+        // 读格中心（+0.5f）；无合法槽→0.0f。
+        "WaygateGetDestinationX" => {
+            let x = core
+                .waygate_slot(handle_arg(args, 0))
+                .and_then(|wg| core.misc_ui_flow.waygates.destination(wg))
+                .map_or(0.0, |(x, _)| x);
+            real_slot(x)
+        }
+        "WaygateGetDestinationY" => {
+            let y = core
+                .waygate_slot(handle_arg(args, 0))
+                .and_then(|wg| core.misc_ui_flow.waygates.destination(wg))
+                .map_or(0.0, |(_, y)| y);
+            real_slot(y)
+        }
+        _ => return None,
+    };
+    Some(Ok(slot))
+}
+
+/// `RNG_RangeIndex@0x6f675f30` 抽取：空池→0 且不取随机数。
+fn pick_from_pool(core: &mut TickExecCore, pool: &[i32]) -> i32 {
+    if pool.is_empty() {
+        return 0;
+    }
+    let rand = core.hero_constants.tables.next_rand();
+    world_aux::range_index_pick(pool, rand)
+}
+
+/// `GetStartLocPrio*`：界检 `i,j < 12` → `map_host.start_locations[i].prio[j]`
+/// `(对方槽, 优先级)`；界外/缺项 `None`（调用方返 0）。
+fn start_loc_prio(core: &TickExecCore, args: &[Slot]) -> Option<(i32, i32)> {
+    let (i, j) = (int_arg(args, 0), int_arg(args, 1));
+    let limit = world_aux::START_LOC_PRIO_LIMIT;
+    if !(0..limit).contains(&i) || !(0..limit).contains(&j) {
+        return None;
+    }
+    core.map_host
+        .start_locations
+        .get(&i)
+        .and_then(|rec| rec.prio.get(j as usize))
+        .copied()
+}
+
+/// `IsPointBlighted`：寻路格查询荒地位（高字节 bit 0x20）。
+fn blight_at(core: &TickExecCore, x: f32, y: f32) -> bool {
+    let dom = core.terrain_widget.terrain.domain();
+    let (c, r) = crate::world_runtime::terrain_widget::pathing_cell_of(x, y, dom.min_x, dom.min_y);
+    if c < 0 || r < 0 {
+        return false;
+    }
+    let mask = u32::from(PATHING_BIT_BLIGHT) << 24;
+    core.terrain_widget
+        .pathing
+        .get_cell(c as u32, r as u32)
+        .is_some_and(|v| v & mask != 0)
+}
+
+/// `SetBlight` 圆域的地图 128 格界（寻路格网只覆盖地图——界外格无可观测写）。
+fn blight_bounds(dom: &TerrainDomain) -> (i32, i32, i32, i32) {
+    let step = world_aux::BLIGHT_STEP;
+    (
+        (dom.min_x / step).floor() as i32 - 1,
+        (dom.min_y / step).floor() as i32 - 1,
+        (dom.max_x / step).ceil() as i32 + 1,
+        (dom.max_y / step).ceil() as i32 + 1,
+    )
+}

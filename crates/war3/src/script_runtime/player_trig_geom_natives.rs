@@ -978,7 +978,7 @@ fn dispatch_geom_region(
     Some(Ok(slot))
 }
 
-fn apply_blight_pathing_bit(core: &mut TickExecCore, aligned: [f32; 4], add_blight: bool) {
+pub(crate) fn apply_blight_pathing_bit(core: &mut TickExecCore, aligned: [f32; 4], add_blight: bool) {
     let dom = core.terrain_widget.terrain.domain();
     let (c0, r0) = pathing_cell_of(aligned[1], aligned[0], dom.min_x, dom.min_y);
     let (c1, r1) = pathing_cell_of(aligned[3], aligned[2], dom.min_x, dom.min_y);
