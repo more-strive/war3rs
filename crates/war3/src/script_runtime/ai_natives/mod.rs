@@ -101,10 +101,12 @@ pub(crate) fn player_slot_of(handle: i32) -> Option<i32> {
     (0..0x1000).contains(&slot).then_some(slot)
 }
 
-/// 取当前执行线程的所属 AI 玩家槽（原版 `[0x6fbf1854]→CAiThread+0x2c`）。
+/// 取当前执行线程的所属 AI 玩家槽（原版 `[0x6fbf1854]→CAiThread+0x2c` 的读方）。
 ///
-/// 桥内以「最近一次进入的 AI 玩家槽」为当前上下文；缺省取槽 0
-/// （`CAiThread::Run` 之外调用时的退化面，与引擎 `GetAiPlayer` 的生效面一致）。
+/// 有运行窗（`world_runtime::ai::drive` 首跑期置 `current_slot`）时取该槽；
+/// 窗外回落槽 0——**该兜底无证据**：原版空上下文下各 AI native 的行为只有
+/// `GetAiPlayer`（B11→-1）／`SetNewHeroes`／`SetReplacementCount`（C17 空上下文
+/// no-op）三名有向量，其余未取证（任务记录 G10），不得视作与引擎一致。
 pub(crate) fn current_ai_slot(core: &TickExecCore) -> i32 {
     core.ai.current_slot.unwrap_or(0)
 }

@@ -1795,3 +1795,28 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **测试**：新增 `battle_misc_ui_flow_e0328` **30/30**（双摘要 SHA-256 锚、153 名表机械钉与逐条 VA、族/合计 SHA-1〔排序键=名：`Preload` 是 `PreloadEnd` 前缀，按整行排会因 `|`>E 调换——首版即错在此〕、Storm#590 590 向量、S2R 16 位级、R2SW-11、RNG step0 裁决与 U-M18 偏差钉、Asin/Pow 产品近似偏差钉、增补一三通道向量、`VersionSupported` 表越原始数据 PE 钉、荒地纯函数）＋`battle_misc_ui_flow_e0328_bridge` **11/11**（桥级门控/单一真相/结构化拒集合/空参分类）；`native_coverage_audit_e0211` **14/14**（E-0328 锁改判重写）。`cargo check --workspace --all-targets` EXIT=0、本窗零新增告警（余 115 条均其他窗既有）；单文件 rustfmt 全过；删临时探针 `zz_m2w_probe_tmp.rs`。
 - **流程偏差自记**：M2-W 首发窗曾用一次 bash heredoc-python 就地补丁临时探针 Rust 文件（ASCII、编译验证）——违「Rust 源一律 Write/Edit 工具」纪律，特此记录，续作窗全程未再犯。
 - **新登/沿留未决**：`U-M6` SubString start<0 越界前读安全门／`U-M7` ChooseRandomCreep·NPBuilding 池源（宿主注）／`U-M9` ForceEnum 枚举体／`U-M10` 45 流补料 `0x6f675fe0`／`U-M11` 事件读取三名匹配臂字段／`U-M12` 荒地格映射（**产品近似非原版判式**：`0x6f472320` 实际 fmod 128 对齐＋地形角点记录 `0x6f724e60`＋`[game+0x34]` 网格对象原点缩放；线索入增补一静态摘录 S4）／`U-M13` Asin 核（产品近似＝π/2−acos）／`U-M14` Pow 核（`Pow(9,0.5)` 差 1 ulp 钉）／`U-M15` R2SW 舍入算术与 >1 向量缩放／`U-M16` S2R >3 位小数缩放与 S2I 溢出沿／`U-M18` RNG 核冲突（阻塞）；另：ShowInterface 四态映射、GetWorldBounds 与 TerrainDomain 同一性、SetBlight 判式（并入 U-M12）、运行期串堆、PreloadGenEnd 尾行、战役档案存储、叙述 VA 与机械表出入，均入 e0328.md 消费注记。
+## R82（2026-12-03 AI-DRIVE-W 纯消费写码窗：E-0330 Q2.3 AI 线程驱动路径**直跑部分**接线——`StartMeleeAI／StartCampaignAI` 之后线程不再零调用方；`Run` 返回码处置／`0xd01bf` 排程／重启留显式 Pending，零新 E-ID、零 REA job）
+
+
+
+- **范围与纪律**：纯消费写码窗（零 REA job、零新 E-ID、零 War3.exe 启动/attach），收班基线 `1c8edd83`（WARP-BISECT-W，纯文档）。任务记录 `.zcode/plans/battle-ai-drive-20261203.md`（闭合核查①②③、向量覆盖表、空洞 G1–G12）。
+
+- **开工闭合核查（任务书①②③）**：① `0xd01bf` 排程原语产品侧无已证承载——`CAiThread::ScheduleTimer@0x6f892360` 全库无体级证据，投递链只到 deep-emu A04「`0x6f89df90` 把 `0xd01bf` 路由到 `0x6f8953d0`」，`0x6f8a1ac0` 体未取证→Sleep／超限重启留显式 Pending。② op 限额计数口径已有证据化实现（E-0211 J3 §4 派发条数；`stream_vm::dispatch_loop`）。③ `[0x6fbf1854]` 只有读方有向量（B10/C17/W01），写方无证据（勘误候选 G11：在档 `Run` 伪码只切换 `[CAiPlayer+0x29c]`）；产品 `current_slot` 只承载读方语义，`current_ai_slot` 槽 0 兜底无证据（G10）。
+
+- **向量覆盖核查**：natives-emu 78 向量里只有 **A12**（OnTimer 暂停门：`[CAiPlayer+0x1d8] != 0` 含负值→重排 `1.0s` 不执行；`== 0`→Run）碰到线程路径；`CAiThread::Run@0x6f890960` 的返回码分叉（返 2→排 `1.0s`／返 3→按时长排／其他→线程结束）**零真字节向量**——探针把 `Run` 整体钩成替身，只有三条静态锚（`push 0x493e0`／`mov edx,0x6f96fbe0`／`call 0x6f892360`）与伪码。
+
+- **落码面**：新 `world_runtime/ai/drive.rs`（`AiThreadDrive`）——桥臂只登记启动请求（玩家槽＋脚本名经桥内字面量串表解析；运行期串记 `None`→装载必败 `NameUnavailable`），宿主 run／帧泵返回后（native 臂内不可重入第二个 VM）装三文件单元 `{common.j, common.ai, script}`（宿主供给面 `AiScriptUnitSource`；未装即 `ScriptSourceUnavailable`，失败即 `UnitFailed` 不重试）、建每玩家独立 VM、以 `run_init=true, op_limit=300,000` 首跑 `"main"`，VM 返回码原样落线程 `last_exit{code, dispatched}`（名查不中＝5）；运行窗内切/恢复 `[CAiPlayer+0x29c]` 与当前 AI 槽；桥内字面量串表切到本单元、宿主表由调用点恢复。`tick_exec.rs`：`TickExecDomain.ai_drive`＋`drive_ai_threads()`／`ai_thread_timer()`，调用点两处（`run_named_full` 尾、`on_game_tick` 尾），不加 journal op。`entry.rs`：`on_thread_timer` 纯判门自此有调用方、不再漏置当前槽；`Sleep` 臂只记请求时长。`player.rs`／`mod.rs`：`ThreadRunExit`、`runs`／`last_exit`／`sleep_requested`、`script_name`、`start_ai_script(slot, Option<String>)`。
+
+- **显式 Pending（不凭伪码落码）**：`Run` 对任何返回码都不重排、不收尾、不释放槽（`ReturnCodeDisposition::EvidencePending`，G1）；`0xd01bf` 排程与 Sleep／超限重启（G2/G3/G7，续跑体 `FUN_6f7f1970` 未承载）；`code≠0` 线程按码执行（`FUN_6f7e2fa0` 仅伪码，G6）只登记 `CodeRunPending`；VM 挂起返 3——产品 VM 越过 `Sleep` 继续执行（已知偏差）。`run_init=true` 只有在档伪码级依据（G8）。R79 的 `on_vm_return`／`ThreadRunStep`／`waiting`／`sleep_remaining` 保留标「静态读法、未接线」。
+
+- **R79 旧账更正**：`AiWorldState::start_ai_script` 原给首个 AI 玩家分发 VM 代号 0，与「`+0x24c` 0＝未创建」及在档 `StartScript` 伪码 `[+0x24c] != 0 → FUN_6f89dc10(0)` 门相抵；改自 1 起。
+
+- **不实注释改正**：`entry.rs`「由 tick_exec 的 `0xd01bf` 定时事件驱动」、`ai_natives/mod.rs`「与引擎 `GetAiPlayer` 的生效面一致」、`world_runtime/ai/{mod,player}.rs` 与 `world_runtime.rs` 的「`Sleep`/`0xd01bf` 定时重排」——均按实际接线改实。
+
+- **观测（不入锚）**：真档 `{common.j, common.ai, human.ai}`（E-0130 生效表对账）单元可编译（23968 字／1478 符号），`main` 首跑派发满 300,000 条以返回码 2 停并派生 4 个 code 线程——与「产品 VM 不挂起、越过 `Sleep` 空转至预算耗尽」一致。
+
+- **测试**：新增 `battle_ai_drive_e0330` **11/11**（首跑落返回码与上下文恢复／首跑后置到宿主 run 返回后／`StartCampaignAI` 同路／`<init>` 先行／名查不中＝5／超限返 2 且派发＝300,000 不重启／`Sleep` 只记录不置等待态／A12 暂停门正负阻断·归零放行·空槽／`StartThread` 满 6 槽丢弃且 code 线程 Pending 不重复注记／供给面缺席迟到补跑／单元失败不重试）＋`battle_ai_drive_corpus_e0330` **3/3**（A12 锚与「`Run` 体零向量」前提机械钉、双摘要 LF SHA-256、E-0130 生效表对账＝库常量、真档首跑结构不变量）。定向：`battle_ai_e0330` 56/56、`melee_e0278` 11/11、`melee_closure_audit_e0269` 1/1、`native_coverage_audit_e0211` 14/14、`evidence_index_format` 5/5。
+
+- **正式数（隔离树，他窗在途改 `crates/`）**：基准 `1c8edd83`＋本窗文件，独立 `target/`，`testdata` Junction；日志 `.local/battle-ai-drive-20261203/iso_{test,nff,build}.log`。`cargo test --workspace --no-fail-fast` EXIT=101——**359 块 3810 过／1 败／0 忽略**，唯一红＝既有 WARP `menu_panel_alpha_fix_e0307::warp_top_right_panel_parts_render_nonzero_at_stand`（未裁决，照实留；相对 GREEN-W 基线 `991deb55` 357 块 3796/1 恰 +2 块 +14 例＝本窗两套件，库内单测 886/0）；`./war3rs.ps1 test` 首跑 EXIT=139——`menu_band_order_e0274`（并行起 wgpu 设备，不依赖 `script_runtime`／`world_runtime::ai`）在 10/11 已过时 `STATUS_ACCESS_VIOLATION`，同批 exe 在 no-fail-fast 与复跑（EXIT=101，198 块 2575 过／1 败，首红＝WARP，与基线同形）中均 11/11，未复现，如实登记；`./war3rs.ps1 build` EXIT=0。主目录参考数：`--lib` 887 测 886 过／1 败＝他窗在途 `menuflow::lan::subscreen` 未入库单测；`cargo check --workspace --all-targets` 余 2 错均在他窗在途 `menu_lan_subscreen_e0331.rs`；本窗文件面零错零警、本窗行 rustfmt 零 diff。
+
+- **新登/沿留未决（不投 job，地址＋所需输入/输出在任务记录）**：G1 `Run` 返回码分叉向量／G2 `ScheduleTimer@0x6f892360` 体／G3 `0x6f8a1ac0` 投递目标／G4 `[0x6fbf1854]` 写方／G5 `StartThread` 首跑时点与满槽副作用／G6 `FUN_6f7e2fa0` 五参／G7 VM 挂起返 3 与续跑体／G8 `run_init` 形参／G9 `EvalHeroSkill@0x6f892030`／G10 空上下文 native 行为／G11 e0330.md Q2.3 勘误候选／G12 宿主单元供给面未装（入口面属主按 E-0130 生效序供给后生产路径才有 AI 首跑）。

@@ -5148,6 +5148,9 @@ pub struct TickExecDomain {
     pub core: TickExecCore,
     globals: BTreeMap<String, VarCell>,
     strings: StringHeap,
+    /// AI 线程驱动（E-0330 Q2.3 直跑部分；调用点＝[`Self::run_named_full`] 尾与
+    /// [`Self::on_game_tick`] 尾）。
+    pub ai_drive: crate::world_runtime::ai::drive::AiThreadDrive,
 }
 
 impl Default for TickExecDomain {
@@ -5162,7 +5165,31 @@ impl TickExecDomain {
             core: TickExecCore::new(),
             globals: BTreeMap::new(),
             strings: StringHeap::new(),
+            ai_drive: crate::world_runtime::ai::drive::AiThreadDrive::new(),
         }
+    }
+
+    /// AI 线程驱动一步（宿主 run／帧泵尾调用点；宿主亦可显式再调）：为在册启动
+    /// 请求装三文件单元并首跑待跑的 `"main"` 线程。AI 单元运行窗内桥读该单元的
+    /// 字面量串表，返回后恢复宿主表。
+    pub fn drive_ai_threads(&mut self) -> crate::world_runtime::ai::drive::DriveReport {
+        let host_literals = std::mem::take(&mut self.core.literal_strings);
+        let report = self.ai_drive.drive(&mut self.core);
+        self.core.set_literal_strings(&host_literals);
+        report
+    }
+
+    /// `0xd01bf` 线程定时事件显式入口（`CAiThread::OnTimer@0x6f8924a0`；A12 暂停门）。
+    /// 排程原语未取证——驱动不自发排定时，到点由宿主显式投递本入口。
+    pub fn ai_thread_timer(
+        &mut self,
+        slot: i32,
+        thread_idx: usize,
+    ) -> crate::script_runtime::ai_natives::entry::ThreadTimerAction {
+        let host_literals = std::mem::take(&mut self.core.literal_strings);
+        let action = self.ai_drive.thread_timer(&mut self.core, slot, thread_idx);
+        self.core.set_literal_strings(&host_literals);
+        action
     }
 
     /// 全局变量读面（〈init〉产物对账：PLAYER_COLOR_RED 等常量带；未初始化
@@ -5235,6 +5262,8 @@ impl TickExecDomain {
             ran,
             outcome,
         });
+        // AI 线程驱动调用点（宿主 run 返回后——native 臂内不可重入第二个 VM）。
+        self.drive_ai_threads();
         out
     }
 
@@ -5293,6 +5322,8 @@ impl TickExecDomain {
                 }
             }
         }
+        // AI 线程驱动调用点（帧泵尾；重启/排程 Pending——只推进未跑过线程的首跑）。
+        self.drive_ai_threads();
         TickExecReport {
             gate_open: true,
             fires,

@@ -6,10 +6,13 @@
 //!
 //! 子模块：
 //! - [`table`]：130 名权威表（名/签名/入口 VA/所属块/是否在 `common.ai` 声明）；
-//! - [`player`]：`AiPlayerState`——独立三文件编译单元 `{common.j, common.ai, script}`、
-//!   独立 VM、6 线程槽、`300,000` op 限额、`Sleep`/`0xd01bf` 定时重排、
+//! - [`player`]：`AiPlayerState`——三文件编译单元 `{common.j, common.ai, script}` 的
+//!   启动登记、独立 VM、6 线程槽、`300,000` op 限额、
 //!   `StartMeleeAI ≡ StartCampaignAI` 二次启动幂等忽略、`PauseCompAI` 有符号无下限
 //!   引用计数、12 槽 LIFO 命令栈、16 枚 `CAiPlayer+0x2d0` 位开关与难度映射；
+//! - [`drive`]：`AiThreadDrive`——线程驱动路径的直跑部分（装单元→独立 VM→
+//!   `main` 首跑→返回码落线程）与 `0xd01bf` 显式事件入口；`Run` 的返回码处置、
+//!   排程与重启留显式 Pending（E-0330 Q2.3）；
 //! - [`captain`]：`CAiCaptain`——5 枚 `+0x6c` 位开关、攻防波 5 组变形别名、
 //!   就绪度核 `CaptainReadiness ≡ CaptainReadinessHP`（不计法力，缺员 ×400）；
 //! - [`economy`]：采集/生产/升级/计数/费用/城镇/扩张查询与 `SetProduce` 三路分流；
@@ -21,6 +24,7 @@
 //! 不以合成输入或测试通过宣称原版功能完成。
 
 pub mod captain;
+pub mod drive;
 pub mod economy;
 pub mod player;
 pub mod table;
@@ -31,15 +35,19 @@ pub use captain::{
     CAPTAIN_FLAG_FULL, CAPTAIN_FLAG_RETREATING, CAPTAIN_FLAG_SMART_ARTILLERY, CAPTAIN_STATE_ATTACK,
     MISSING_UNIT_PENALTY, MORPH_ALIASES,
 };
+pub use drive::{
+    AiCompiledUnit, AiScriptUnitSource, AiThreadDrive, AiUnitFailure, DriveNote, DrivePhase,
+    DriveReport, ReturnCodeDisposition,
+};
 pub use economy::{
     CostBook, ProduceRoute, TownMineProbe, UpgradeLevelBook, FREE_HERO_START,
     GOLD_MINE_ABIL_LEFT_0X6C,
 };
 pub use player::{
     AiDifficulty, AiPlayerKey, AiPlayerState, AiThread, AiThreadSlot, AiTownSpot, CmdStack,
-    GuardPost, ThreadRunStep, TimerOutcome, AI_CMD_STACK_SLOTS, AI_OP_LIMIT, AI_THREAD_SLOTS,
-    AI_TOWN_SLOTS, DEFAULT_FLAGS, FLAG_BITS, FLAG_NEUTRAL_HOSTILE, NEUTRAL_HOSTILE_SLOT,
-    PAUSE_RETRY_SECONDS,
+    GuardPost, ThreadRunExit, ThreadRunStep, TimerOutcome, AI_CMD_STACK_SLOTS, AI_OP_LIMIT,
+    AI_THREAD_SLOTS, AI_TOWN_SLOTS, DEFAULT_FLAGS, FLAG_BITS, FLAG_NEUTRAL_HOSTILE,
+    NEUTRAL_HOSTILE_SLOT, PAUSE_RETRY_SECONDS,
 };
 pub use table::{E0330Family, E0330NativeSpec, E0330_NATIVES, NATIVES_130};
 pub use tactical::{
@@ -190,8 +198,10 @@ pub struct AiWorldState {
     pub world_running: bool,
     /// VM 代号分发序（每玩家独立 VM；`AiPlayerState::start_script` 消费）。
     pub next_vm_instance: u32,
-    /// 当前执行线程所属 AI 玩家槽（原版 `[0x6fbf1854]→CAiThread+0x2c`；
-    /// 由 `CAiThread::Run` 进入/退出时置清；桥在 AI native 调用窗内读它）。
+    /// 当前执行线程所属 AI 玩家槽（原版 `[0x6fbf1854]→CAiThread+0x2c` 的**读方**
+    /// 产品面：`GetAiPlayer`／`SetNewHeroes`／`WaitGetEnemyBase` 等桥在 native 调用窗
+    /// 内读它）。写方＝[`drive::AiThreadDrive`] 的运行窗（进入置、退出恢复）；
+    /// 引擎 `[0x6fbf1854]` 的写站未取证（任务记录 G4），不在此宣称等价。
     pub current_slot: Option<i32>,
     /// `UnitInvis` 视野可见性探针（键=单位句柄；缺省不可见→视为可见，世界层供给）。
     pub visibility_probe: std::collections::BTreeMap<i32, bool>,
@@ -252,11 +262,17 @@ impl AiWorldState {
 
     /// `StartCampaignAI ≡ StartMeleeAI`（E-0330 Q1 关键勘正：`0x6f895040` 从不读
     /// `is_melee`）——两入口**完全等价**，只做 `StartScript` 并返回是否首次启动。
-    pub fn start_ai_script(&mut self, slot: i32) -> bool {
-        let vm = self.next_vm_instance;
+    ///
+    /// `script`＝脚本名实参（`FUN_6f8a0b00(param_1)`）；本处只登记启动请求，
+    /// 线程首跑由驱动在宿主 run／帧泵返回后推进。VM 代号自 1 起——引擎实例句柄
+    /// 非零才启线程（在档 `StartScript` 伪码 `[+0x24c] != 0 → FUN_6f89dc10(0)`），
+    /// 0 留作「未创建」。
+    pub fn start_ai_script(&mut self, slot: i32, script: Option<String>) -> bool {
+        let vm = self.next_vm_instance.wrapping_add(1);
         let started = {
             let p = self.player(slot);
             if p.start_script(vm) {
+                p.script_name = script;
                 true
             } else {
                 false

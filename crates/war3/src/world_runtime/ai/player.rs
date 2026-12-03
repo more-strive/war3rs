@@ -9,6 +9,8 @@
 
 use std::collections::BTreeMap;
 
+use super::drive::ReturnCodeDisposition;
+
 /// 每玩家 AI 状态键（原版 `[CAiPlayer+0x24]` player_slot，0..=15）。
 pub type AiPlayerKey = i32;
 
@@ -29,6 +31,11 @@ pub const DEFAULT_FLAGS: u32 = 0x0008_0181;
 pub const FLAG_NEUTRAL_HOSTILE: u32 = 0;
 
 /// 编译单元/VM 推进步（`CAiThread::Run` 返回码域；E-0330 Q2.3）。
+///
+/// **R79 静态读法承载、未接线**：`CAiThread::Run@0x6f890960` 的返回码分叉零向量
+/// （emu 探针把 `Run` 整体钩成替身）——驱动 [`super::drive`] 不调用
+/// [`AiThread::on_vm_return`]，任何返回码都不重排（处置 Pending，见
+/// [`ReturnCodeDisposition`]）。保留供既有钉测，去留待返回码向量后裁决。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThreadRunStep {
     /// VM 返回 1（正常完成）／其他返回码：线程结束不重排。
@@ -37,6 +44,15 @@ pub enum ThreadRunStep {
     OpLimitYield,
     /// VM 返回 3（`Sleep` 挂起）：按睡眠时长排 `0xd01bf`。
     Sleep,
+}
+
+/// 一次 VM 运行的观测结果（返回码＋已派发条数；原样落线程，不做处置）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThreadRunExit {
+    /// 解释器返回码（`1` 完成／`2` 超 op 预算／`5` 名查不中……原样透出）。
+    pub code: u32,
+    /// 已派发指令条数（op 预算对账面；名查不中为 0）。
+    pub dispatched: u32,
 }
 
 /// 难度枚举（`ConvertAIDifficulty` 恒等映射：0=Newbie, 1=Normal, 2=Insane；
@@ -168,12 +184,21 @@ pub struct AiThread {
     pub code: u32,
     /// 槽号 0..5。
     pub slot: usize,
-    /// 是否已挂起等待定时器（`Sleep`/op 耗尽后置）。
+    /// R79 静态读法面：是否已挂起等待定时器。只由 [`Self::on_vm_return`]／
+    /// [`Self::on_timer`] 写；**驱动未接线**——`Sleep` 臂与超限都不置位。
     pub waiting: bool,
-    /// 挂起剩余秒数（`0xd01bf` 排定时用；显示记录，不改值语义）。
+    /// R79 静态读法面：挂起剩余秒数（显示记录，不改值语义；驱动未接线）。
     pub sleep_remaining: f32,
     /// 已消耗 op 计数（诊断/审计面，不参与门控）。
     pub ops_used: u32,
+    /// 最近一次 `Sleep (R)` 的请求时长（native 臂原样记到当前线程；**只记录**——
+    /// VM 挂起返 3 与 `0xd01bf` 排程产品未承载，VM 越过 `Sleep` 继续执行）。
+    pub sleep_requested: Option<f32>,
+    /// 已执行的首跑次数（驱动每线程至多一次；重启 Pending）。
+    pub runs: u32,
+    /// 最近一次 VM 运行的观测结果（返回码原样落位；处置见
+    /// [`Self::return_code_disposition`]；结构化失败时不变）。
+    pub last_exit: Option<ThreadRunExit>,
 }
 
 impl AiThread {
@@ -184,11 +209,24 @@ impl AiThread {
             waiting: false,
             sleep_remaining: 0.0,
             ops_used: 0,
+            sleep_requested: None,
+            runs: 0,
+            last_exit: None,
         }
     }
 
-    /// `CAiThread::Run` 收尾判定（E-0330 Q2.3）：
-    /// `OpLimit`→排 `1.0s`；`Sleep`→按睡眠时长排；其余→线程结束不重排。
+    /// `CAiThread::Run` 对最近返回码的处置：**恒 Pending**——`Run@0x6f890960` 的
+    /// 返回码分叉（返 2→排 `1.0s`／返 3→按时长排／其他→线程结束）只有伪码与
+    /// 结构锚，零真字节向量（任务记录 G1），驱动对任何码都不重排、不收尾。
+    /// 未跑过（无返回码）为 `None`。
+    pub fn return_code_disposition(&self) -> Option<ReturnCodeDisposition> {
+        self.last_exit
+            .map(|e| ReturnCodeDisposition::EvidencePending { code: e.code })
+    }
+
+    /// R79 静态读法（未接线——见 [`ThreadRunStep`]）：`CAiThread::Run` 收尾判定
+    /// （E-0330 Q2.3）：`OpLimit`→排 `1.0s`；`Sleep`→按睡眠时长排；其余→线程结束
+    /// 不重排。
     pub fn on_vm_return(&mut self, step: ThreadRunStep, sleep_seconds: f32) -> Option<f32> {
         match step {
             ThreadRunStep::OpLimitYield => {
@@ -310,12 +348,17 @@ pub struct AiPlayerState {
     pub cmds: CmdStack,
     /// 6 线程槽。
     pub threads: AiThreadSlot,
-    /// `+0x29c` cur_thread_idx（当前执行线程槽号；`CAiThread::Run` 保存/切换）。
+    /// `+0x29c` cur_thread_idx（当前执行线程槽号；`CAiThread::Run` 保存/切换——
+    /// 驱动在运行窗内按在档 `Run` 伪码形切换/恢复）。
     pub cur_thread_idx: i32,
     /// `+0x248` 是否已编译脚本（二次 `StartScript` 静默忽略）。
     pub script_compiled: bool,
-    /// `+0x24c` 独立 VM 实例代号（0＝未创建）。
+    /// `+0x24c` 独立 VM 实例代号（0＝未创建；启动后非零）。
     pub vm_instance: u32,
+    /// `StartMeleeAI／StartCampaignAI` 的脚本名实参（`CAiPlayer::StartScript`
+    /// `0x6f8a0b00(param_1)`；驱动据此向宿主供给面取三文件单元）。运行期串
+    /// 不达桥时为 `None`（装载必败 `NameUnavailable`，不猜名）。
+    pub script_name: Option<String>,
     /// `+0x34` 当前学技回调英雄（`SetCurrentHero`）。
     pub cur_hero: Option<i32>,
     /// `+0x164` 城镇受威胁指示单位（`TownThreatened` 判非空）。
@@ -414,6 +457,7 @@ impl AiPlayerState {
             cur_thread_idx: -1,
             script_compiled: false,
             vm_instance: 0,
+            script_name: None,
             cur_hero: None,
             town_threatened: None,
             alliance_target: None,
@@ -488,7 +532,8 @@ impl AiPlayerState {
     }
 
     /// `CAiPlayer::StartScript`（E-0330 Q1.2）：已编译→**二次启动静默忽略**；
-    /// 否则记录编译单元 `{common.j, common.ai, script}` 与独立 VM 代号并启 `"main"`。
+    /// 否则记录独立 VM 代号并在槽 0 登记 `"main"` 线程（`code==0`，`FUN_6f89dc10(0)`）。
+    /// 三文件单元 `{common.j, common.ai, script}` 由驱动在首跑时装载——本处只登记。
     ///
     /// 返回 `true`＝本次真正启动（首次），`false`＝幂等忽略。
     pub fn start_script(&mut self, vm_instance: u32) -> bool {

@@ -5,7 +5,7 @@
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_runtime::ai::tactical::HeartbeatEvent;
-use crate::world_runtime::ai::ThreadRunStep;
+use crate::world_runtime::ai::TimerOutcome;
 
 use super::{
     bool_slot, current_ai_slot, handle_arg, int_arg, int_slot, null_slot, player_slot_of, real_arg,
@@ -47,22 +47,33 @@ pub fn dispatch(
             null_slot()
         }
         // FUN_6f1f8100 / FUN_6f1f8150：**完全等价**（0x6f895040 从不读 is_melee）。
+        // 脚本名实参＝`FUN_6f8a0b00(param_1)`：桥内解析字面量串表；运行期串
+        // （拼接产物）不达桥→`None`（装载必败 NameUnavailable，不猜名）。
+        // 本臂**只登记启动请求**——线程首跑在宿主 run／帧泵返回后由
+        // `TickExecDomain::drive_ai_threads` 推进（native 臂内不可重入第二个 VM）。
         "StartCampaignAI" | "StartMeleeAI" => {
             if let Some(s) = player_slot_of(handle_arg(args, 0)) {
                 // 二次启动幂等忽略（+0x248 已编译 → 跳过）；首启建 VM 并启 main。
-                core.ai.start_ai_script(s);
+                let script = args
+                    .get(1)
+                    .and_then(|v| core.literal_text(v.value))
+                    .map(str::to_string);
+                core.ai.start_ai_script(s, script);
             }
             null_slot()
         }
         // ===== AI 专属：线程 / 睡眠 / 命令栈 =====
-        // Sleep (R)：VM 返回码 3 的挂起时长（记录到当前线程；不阻塞宿主）。
+        // Sleep (R)：把请求时长记到当前线程。**只记录**——VM 挂起返 3（解释器
+        // 0x15 臂 `inst+0x34≠0→3`，`0x6f8a1400`／`0x6f7e3b90`）与 `0xd01bf`
+        // 排程产品未承载：VM 越过 Sleep 继续执行（已知偏差，任务记录 G7）；
+        // 不置等待态、不排定时。
         "Sleep" => {
             let secs = real_arg(args, 0);
             let s = current_ai_slot(core);
             let ai = core.ai.player(s);
             if let Ok(idx) = usize::try_from(ai.cur_thread_idx) {
                 if let Some(t) = ai.threads.thread_mut(idx) {
-                    t.on_vm_return(ThreadRunStep::Sleep, secs);
+                    t.sleep_requested = Some(secs);
                 }
             }
             null_slot()
@@ -137,27 +148,27 @@ fn empty_cmds() -> &'static crate::world_runtime::ai::CmdStack {
     EMPTY_CMDS.get_or_init(crate::world_runtime::ai::CmdStack::new)
 }
 
-/// 线程定时回调（`CAiThread::OnTimer`；由 `tick_exec` 的 `0xd01bf` 定时事件驱动）。
+/// `CAiThread::OnTimer@0x6f8924a0` 的暂停门（E-0330 Q2.3 / A12）：
+/// `[CAiPlayer+0x1d8] != 0`（含负值）→重排 `1.0s`（`0x6fbb81d8`）不执行；
+/// `== 0`→放行 Run；空槽→无线程。
 ///
-/// `pause_count != 0`（含负值）→ 重排 `1.0s`；否则放行执行线程。
+/// 调用方＝`world_runtime::ai::drive::AiThreadDrive::thread_timer`（`0xd01bf` 的
+/// **显式**事件入口——`ScheduleTimer@0x6f892360` 与投递链未取证，产品没有自发
+/// 定时源）。本函数只判门、不动运行上下文（上下文切换归驱动的运行窗）。
 pub fn on_thread_timer(core: &mut TickExecCore, slot: i32, thread_idx: usize) -> ThreadTimerAction {
     let pause = core.ai.player(slot).pause_count;
-    let mut action = ThreadTimerAction::NoThread;
-    if let Some(t) = core.ai.player(slot).threads.thread_mut(thread_idx) {
-        action = match t.on_timer(pause) {
-            crate::world_runtime::ai::TimerOutcome::Reschedule(secs) => {
-                ThreadTimerAction::Reschedule(secs)
-            }
-            crate::world_runtime::ai::TimerOutcome::Run => ThreadTimerAction::Run,
-        };
-    }
-    if action == ThreadTimerAction::Run {
-        core.ai.current_slot = Some(slot);
-    }
-    action
+    core.ai
+        .player(slot)
+        .threads
+        .thread_mut(thread_idx)
+        .map(|t| match t.on_timer(pause) {
+            TimerOutcome::Reschedule(secs) => ThreadTimerAction::Reschedule(secs),
+            TimerOutcome::Run => ThreadTimerAction::Run,
+        })
+        .unwrap_or(ThreadTimerAction::NoThread)
 }
 
-/// `0xd01bf` 定时回调结果。
+/// `0xd01bf` 定时回调结果（门判定；重排的执行与 Run 的推进归驱动）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ThreadTimerAction {
     Reschedule(f32),
