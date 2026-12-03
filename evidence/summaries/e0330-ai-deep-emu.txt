@@ -1,0 +1,71 @@
+# E-0330 增补一 (AI6–AI8) uc_emu32 real-byte verification
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## Group A: CAiPlayer event sink 0x6f89df90 (id-0xd01a0 -> case table)
+[PASS] A01: event 0xd01a0 -> cases=['0x6f8a2050'] (want ['0x6f8a2050']), eax=1
+[PASS] A02: event 0xd01a2 -> cases=['0x6f8a2050'] (want ['0x6f8a2050']), eax=1
+[PASS] A03: event 0xd01a4 -> cases=['0x6f8a2050'] (want ['0x6f8a2050']), eax=1
+[PASS] A04: event 0xd01bf -> cases=['0x6f8953d0'] (want ['0x6f8953d0']), eax=1
+[PASS] A05: event 0xd01c1 -> cases=['0x6f8a1ad0'] (want ['0x6f8a1ad0']), eax=1
+[PASS] A06: event 0xd01c2 -> cases=['0x6f89f5f0'] (want ['0x6f89f5f0']), eax=1
+[PASS] A07: event 0xd01c3 -> cases=['0x6f89ad00'] (want ['0x6f89ad00']), eax=1
+[PASS] A08: event 0xd01c5 -> cases=['0x6f895620'] (want ['0x6f895620']), eax=1
+[PASS] A09: event 0xd01c4 -> cases=[] (want []), eax=0
+[PASS] A10: event 0xd0200 -> cases=[] (want []), eax=0
+[PASS] A11: game not running + pause bit 0x100000 -> gate 0, no dispatch, eax=1
+
+## Group B: FillGuardPosts 0x6f89adf0 (produce / occupied / count>cap)
+[PASS] B01: unoccupied post & count(1)<=rep(3) -> AddProduce(hfoo,0,-1): [(268436992, 1751543663, 0, -1)]
+[PASS] B02: post already has live sub-agent -> no AddProduce
+[PASS] B03: assigned count 4 > replacement_count 3 -> no AddProduce
+
+## Group C: ReturnGuardPosts 0x6f89ef90 (0x6f895a00 callback)
+[PASS] C01: live sub-agent with [+0x194]==0 -> ReturnOrder(node,unit): [(268440080, 268440176)]
+[PASS] C02: sub-agent with [+0x194]!=0 -> no ReturnOrder
+
+## Group M: MergeUnits 0x6f891f20 (count=3, source 0x41, target 0x43, counter 0x42)
+[PASS] M01: tech={(66, 54): 5} merging=0 -> ret=1, worker=[]
+[PASS] M02: tech={(66, 54): 0} merging=1 -> ret=0, worker=[]
+[PASS] M03: tech={(65, 48): 1} merging=1 -> ret=0, worker=[]
+[PASS] M04: tech={(65, 48): 1, (67, 48): 1} merging=0 -> ret=1, worker=[(268436992, 3, 65, 67)]
+
+## Group T: captain go-home / retreat-state logic 0x6f8a7570
+[PASS] T01: in stage, home(2) >= half(2) -> clears RETREATING bit 0x2, no new order
+[PASS] T02: in stage, home(1) < half(2) -> RETREATING bit kept
+[PASS] T03: out of stage & empty group -> MoveTo(home) order 0xd0012 + broadcast [(268439040, [11.0, 22.0], 1, 1874794728, 1)]
+
+## Group P: CaptainAttack 0x6f8a6580
+[PASS] P01: captain attack: cancel timer 0x98, state=2, clear retreat, broadcast [(268439040, [1.5, -2.5], 1, 1874794764, 1)]
+
+## Group Z: PurchaseZeppelin 0x6f8aa0a0
+[PASS] Z01: no zeppelin -> factory('ngad') + bind + 'lseA' ability + 'nzep' add + order 0x6fbf190c
+[PASS] Z02: existing zeppelin -> skips factory/bind, still installs ability and orders
+
+## Group S: SuicidePlayer 0x6f8ac150
+[PASS] S01: arg3=0: target +0x130, 0x80 set, 0x4 clear, factory playerId branch, 0xd01c2 timer
+[PASS] S02: arg2=0/arg3=1: 0x80 clear, 0x4 set, factory target branch
+
+## Group E: StartGetEnemyBase 0x6f8a14d0
+[PASS] E01: clears list, spawns 0x6f89b540 worker, sets +0x2ec, timer 0xd01c2, best/base slots
+
+## Group W: WaitGetEnemyBase 0x6f895be0
+[PASS] W01: reads [+0x2ec]: 0->0, 1->1
+
+## Group G: GetCreepCamp 0x6f88fad0/0x6f88f940 (min/max filter, air, handle)
+[PASS] G01: empty camp list -> 0, no handle creation
+[PASS] G02: level 2 in [1,5], air-ok -> best bucket, handle(0x10001540,0) -> 0xcafe
+[PASS] G03: level 6 > maxLevel 5 -> filtered out, returns 0
+
+## Group D: place-building gate 0x6f8a06c0 -> 0x6f89e180
+[PASS] D01: 0x6f89e180 gate true -> 0x6f8a06c0 returns 0 (no site search)
+
+## Group R: stage radius 0x6f8a7de0 (thr<100 -> [0x6fbf1930] radius)
+[PASS] R01: own pos(0,0), target(10,0), radius 60 -> dist20=1, dist80=0
+
+## Group X: AttackMoveXY 0x6f8a4fa0
+[PASS] X01: attack-move: state=2, clear retreat, broadcast [(268439040, [10.0, 20.0], 1, 1874794764, 1)], ping target [(268438016, 268439608)]
+
+## Group L: LoadZepWave 0x6f8a8910 (empty group)
+[PASS] L01: empty captain group -> -1 sentinel, no unload orders, no broadcast (eax=4294967295)
+
+SUMMARY: VECTORS=37 PASS=37 FAIL=0

@@ -1690,6 +1690,16 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **探针与验收**：`probe_e0330_ai_natives_static.py` **35/35 PASS**（双跑同 `sha256=34d2b1bc…38f8d8`）；`probe_e0330_ai_natives_emu.py` **78/78 PASS**（双跑同 `sha256=eff7f702…239b5b`）；`evidence_index_format` **5/5 PASS**。
 - **下一步**：首批可落码契约 **AI1–AI5**（含 headless AI VM/状态机与世界反馈接口边界）就绪，交后续纯消费写码窗（AI2-W）一次性入桥闭合 `docs/matrix.md` §3.3 最后一块空白 native 族。
 
+## R72（2026-12-03 AI2-EV 纯取证窗：E-0330 增补一——U-AI1..U-AI3 战术深层行为面真字节闭合、契约 AI6–AI8；不占新 E-ID）
+
+- **范围与纪律**：纯取证窗（零 `crates/` 修改、零 REA job、零 War3.exe 启动/attach；并行避让 `crates/`、`e0213` 残改与同窗 `battle-hero-item-tail`/`battle-prod-order`/`ui-audio-render-tail` 在途文件），开工基 `7271d848`（任务书引用 `5635c6cb` 为其祖先）；仅增补 `docs/evidence/e0330.md`；任务记录 `.zcode/plans/battle-ai-deep-ev-20261203.md`。
+- **核心定谳（Q1–Q3）**：
+  - **Q1｜U-AI1 主链闭合**：`0x6f8a06c0` 先调门 `0x6f89e180`，门真直接返 `0` 跳过选址；选址链锚玩家建筑定时器 `+0x188`、城镇点表 `+0x1b8`、`'ugol'` 闹鬼金矿、评分核 `0x6f88f2f0`、重试 `0xd01c4`/tag `0x6fbb81fc`。`0x6f890110` 扩张评估缓存 `+0x19c`、金矿门 `>0x258`、spot 表 `[0x6fbf17e0/fc]`、距离 `[0x6fbf17f0]`、无候选 `-1`。`0x6f88f940`（ret 8 = min,max）经 `0x6f891140`/`0x6f88eb10`/`0x6f88ff40`/`0x6f890e80`/`0x6f03c310` 过滤等级与空中旗、距离滞回 `0xc8/0x1388`，命中 `0x6f2651d0(unit,0)` 建句柄，空/全滤返 `0`（真字节 G01–G03）。
+  - **Q2｜U-AI2 主链闭合**：`CaptainGoHome 0x6f8a7570` 阶段内半数退却判定（`[+0xbc]>>1` 对 `[+0xc4]`），阶段外以 `+0xf8/+0x100` 点对移动并 `0xd0012` 广播 `+0xfc/+0x104`——**两对字段相隔 4 字节，消费须拆分**；`CaptainAttack 0x6f8a6580`/`AttackMoveXY 0x6f8a4fa0` 置 `[+0x64]=2`、清 `0x2`、广播 `0x6fbf190c`；`PurchaseZeppelin 0x6f8aa0a0` 构造 `'ngad'` 实参序 `[0,0,0x10,[+0x68],0xc,&[+0x44],[+0x34],0xd,0x1388,0x1c,'ngad',0x1f]`、绑定 `+0x22c`、`'lseA'`（立即数 `0x4173656C`）、`'nzep'`、`0x6f8a9510` 运输单；`LoadZepWave 0x6f8a8910` 空组返 `-1`；`0x6f8a7de0` `thr<100` 全局半径 `[0x6fbf1930]`。
+  - **Q3｜U-AI3 主链闭合**：分发 `0x6f89df90`（id−`0xd01a0`≤`0x25`；`0xd01a0/2/4→0x6f8a2050`、`0xd01bf→0x6f8953d0`、`0xd01c1→0x6f8a1ad0`、`0xd01c2→0x6f89f5f0`、`0xd01c3→0x6f89ad00`、`0xd01c5→0x6f895620`；`0xd01c4`/越界 default 返 `0`）；门 `0x6f89e780`：`[world+0x3e0]!=0` → 置 `[ai+0x2d0]|0x100000` 放行，否则返 `!bit20`；`FillGuardPosts` 缺员门 `assigned<=[+0x1d4]` → `AddProduce(id,0,-1)`；`ReturnGuardPosts` `[unit+0x194]==0` → `0x6f895a00`；`MergeUnits` 双科技门 `0x36/0x30` → worker `0x6f89d930(ai, qty, a, b)` 组 `0xd00ad/0xd021b`；`StartGetEnemyBase 0x6f8a14d0` 清 `+0x2e0`、注册 `0x6f89b540`、`[+0x2ec]=1`、`0xd01c2` 定时与槽复位，`WaitGetEnemyBase` 读 `[+0x2ec]`；`SuicidePlayer 0x6f8ac150` 目标 `+0x130`＋`0x80/0x4` 旗位＋12 槽复位＋`0xd01c2` 回调。
+- **探针与验收**：`probe_e0330_ai_deep_static.py` **59/59 PASS**（双跑同 `sha256=d1b4baf5…3a2ce4`；锚点指纹 `9d7e43d1…`）；`probe_e0330_ai_deep_emu.py` **37/37 PASS**（双跑同 `sha256=c3f359fc…557b46e7`）；均零 REA job、零 `crates/` 修改。
+- **下一步**：契约 **AI6–AI8**（headless 选址/扩张/营地选择、队长战术与运输、心跳分发/守卫点/合并/敌基地/自杀；世界反馈边界显式切分）就绪，交 AI2-W 消费窗；余项（`0x6f88f2f0` 评分核、`0x6f890110` 权重、`0x6f897cc0` 节点字段、`0x6f8a7de0` sqrt 路径、`0x6f8a9eb0`/`0x6f8ac550` 体、`0x6f89ad00` case4）沿留。
+
 ## 附：LAN 对局内同步取证（2026-12-03，菜单线窗补录·E-0325 增补二；不占 R 号）
 
 - **范围**：菜单线第 98 轮取证窗（E-0325 增补二，`docs/evidence/e0325.md`）补录对局内 W3GS 面——本台账只记对局侧接口锚点，登记主体在菜单台账与证据档。核心接口锚：回合下发体 `0x6f874a10`（op `0x48/0x0C`＋gap cap `latency×4`）、锁步收包核 `0x6f8628a0`（EMA×8 延迟+64 槽 journal）、`0x27` ACK 到齐归并 `0x6f870250`、节拍链 `0x6f86e860→0x6f86e6b0`（state6=回合+lag 看门 `0x6f86e130` 60s）、命令载荷=泵批次 `[sender u8][len u16][cmd_stream]`（E-0219）接 E-0210 命令泵/E-0250 执行域。

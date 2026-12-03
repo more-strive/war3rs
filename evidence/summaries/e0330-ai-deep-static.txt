@@ -1,0 +1,63 @@
+== E-0330 addendum-1 deep static probe (AI2-EV) ==
+OK   Game.dll sha256 == e04d1716603c075e (got e04d1716603c075e)
+OK   true AI registrar rows == 124 (got 124)
+OK   registry anchors match brief VAs (mismatch=none)
+OK   FillGuardPosts wrapper tail-jmp -> 0x6f89adf0
+OK   ReturnGuardPosts wrapper tail-jmp -> 0x6f89ef90
+OK   GetNextExpansion wrapper tail-jmp -> 0x6f890110
+OK   StartGetEnemyBase wrapper tail-jmp -> 0x6f8a14d0
+OK   GetCreepCamp wrapper -> core 0x6f88f940
+OK   GetCreepCamp wrapper -> handle resolve 0x6f88f250
+OK   AttackMoveXY wrapper -> 0x6f8a4fa0
+OK   LoadZepWave wrapper -> 0x6f8a8910
+OK   PurchaseZeppelin wrapper -> 0x6f8aa0a0
+OK   CaptainAttack wrapper -> 0x6f8a6580
+OK   CaptainGoHome wrapper -> 0x6f898fc0
+OK   CaptainGoHome 0x6f898fc0 -> 0x6f8a7570
+OK   SuicidePlayer native -> 0x6f8a1750
+OK   SuicidePlayer worker -> 0x6f8ac150
+OK   WaitGetEnemyBase reads current CAiThread [0x6fbf1854]
+OK   WaitGetEnemyBase returns CAiPlayer+0x2ec
+OK   0x6f8a1ac0 is a jmp thunk to 0x6f8953d0
+OK   0x6f89b540 factory callback -> 0x6f897cc0
+OK   0x6f8a06c0 build order chain (gate 0x6f89e180 / builder 0x6f8a0130 / order pipeline)
+OK   0x6f8a06c0 per-player build timer +0x188, retry event 0xd01c4/tag 0x6fbb81fc
+OK   0x6f8a0130 town spot table +0x1b8, 'ugol' haunted-mine type, site score 0x6f88f2f0
+OK   0x6f890110 expansion scoring (cached +0x19c, gold>0x258, spot list 0x6fbf17e0/fc, distance 0x6fbf17f0, retry 0xd01c4)
+OK   0x6f88f940 creep-camp grading (world camp table, level max/min filter, air flag, hysteresis 0xc8/0x1388)
+OK   0x6f88f940 ret 8 (min,max args)
+OK   0x6f8a4fa0 AttackMoveXY: broadcast + ping state slots +0x238/+0x23c
+OK   0x6f8a4fa0 sets [this+0x64]=2 and clears [this+0x6c] bit1 (mask 0xfffffffd)
+OK   0x6f8a8910 LoadZepWave: group CAgentPtr +0xac, board order 0xd004b, transport skip flag 0x20000000
+OK   0x6f8aa0a0 PurchaseZeppelin: 'ngad' create, bind +0x22c, 'lseA' ability, 'nzep' add, dispatch 0x6f8a9510
+OK   0x6f8a7de0 radius predicate: 100.0f threshold branch, sqrt path 0x6fbf1934/0x6fbb81dc, pos+length, ret 0xc
+OK   0x6f8a7570 CaptainGoHome: stage check, half-group retreat clear, home order 0xd0012
+OK   0x6f8a7570 clears [this+0x6c] bit1 when at stage with >= half group
+OK   0x6f8a6580 CaptainAttack: remove timer +0x98, attack broadcast, ret 8
+OK   0x6f8ac150 SuicidePlayer setup: target +0x130, flags 0x80/0xfffffffb, 12-slot target array +0x144/0x1d8, unit 0x6f8ac550, timer 0xd01c2
+OK   0x6f8a93e0 broadcast: group order ids 0xd0196/0xd0198, hold 0xd0014, flags 0x4100/0x8000, 5 args
+OK   0x6f8a9510 transport dispatch: fallback pos +0xd4/+0xdc, flying flag 0x6fbf1908, board order 0xd0198
+OK   dispatcher 38-byte case table 0x6f89e048 exact
+OK   dispatcher 7-entry jump table 0x6f89e02c exact: case0..case6
+OK   0x6f89df90: id-0xd01a0 range check 0x25, byte table + jump table, ret 4
+OK   case0 -> 0x6f8a2050 (0xd01a0/2/4)
+OK   case1 -> 0x6f8a1ac0 (0xd01bf)
+OK   case2 -> 0x6f8a1ad0 (0xd01c1)
+OK   case3 -> 0x6f89f5f0 (0xd01c2)
+OK   case4 -> 0x6f89ad00 (0xd01c3 heavy guard-post pass)
+OK   case5 -> 0x6f89e770 (0xd01c5 -> 0x6f895620)
+OK   case6 default -> immediate return (0xd01c4 and all other ids)
+OK   0x6f89adf0 FillGuardPosts: guard-post list +0x1c8, replacement gate +0x1d4, AddProduce 0x6f89fea0
+OK   0x6f89ef90 ReturnGuardPosts: guard-post list, unit[+0x194]==0 gate, return order 0x6f895a00
+OK   0x6f891f20 MergeUnits gates (CountMerging + tech 0x36/0x30) -> worker 0x6f89d930
+OK   0x6f89d930 merge worker: find units 0x6f89bd40, issue 0xd00ad/0xd021b orders, ret 0xc
+OK   0x6f8a14d0 StartGetEnemyBase: clear list, factory 0x6f89b540, +0x2ec=1, timer 0xd01c2, best-slot init
+OK   0x6f89f5f0 enemy-base scan: iterate +0x2e8, class 'lga+', best dist +0x308/+0x30c, stop timer at +0x80
+OK   0x6f897cc0 enemy-base candidate node append (+0x2e4, 0xc-byte node, distance)
+OK   0x6f89b3c0 attack-captain getter (CAgentPtr +0x2ac)
+OK   0x6f89b4e0 defense-captain getter (CAgentPtr +0x2b8)
+OK   0x6f890650 town-spot index -> global spot array [0x6fbf17fc][i]
+SHA1(AI_DEEP_NATIVE_ANCHORS) = 9d7e43d15adddaf5354fc15fab00e28c37acb3d3
+OK   deep anchor fingerprint computed
+
+RESULT PASS=59 FAIL=0
