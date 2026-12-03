@@ -1112,7 +1112,7 @@ pub struct TickExecCore {
     /// 定时器管理器域四族（E-0231 事实J——族1=JASS 面）。
     pub timer_domain: TimerDomain,
     /// timer 对象表（CreateTimer 产物）。
-    timers: BTreeMap<i32, TimerObject>,
+    pub(crate) timers: BTreeMap<i32, TimerObject>,
     /// 族1 节点序号→订阅目标（[node+0x18] 宿主的产品面）。
     targets: BTreeMap<u32, FireTarget>,
     /// 分发站 ctx 四压的槽 5（源句柄）——fire 期间置、泵收口清
@@ -1131,7 +1131,7 @@ pub struct TickExecCore {
     /// 17B=`session; PUSH 3; CALL 6f26b670`——与槽 10/11 同族；fire 窗
     /// 置位语义=player 事件桶〔E-0263 压槽3=源——桶型定源产品面待证〕，
     /// 宿主/测试显式注入，缺省缺席=结构化拒〔GetTriggerUnit 同策〕）。
-    ctx_slot3: Option<i32>,
+    pub(crate) ctx_slot3: Option<i32>,
     /// ctx 事件数据 `[+0x20]` 载荷（E-0278 面③：锦标赛双读 asm 手解——
     /// 键门〔ctx_event_key==0x80302/0x80301〕+事件有效性门
     /// 〔FUN_6f1e5dd0=`FUN_6f1d1410()`→`[+0x5c]`≠0〕后 `mov eax,[eax+0x20]`
@@ -1187,7 +1187,7 @@ pub struct TickExecCore {
     /// bj_lastCreatedGroup 等消费）。
     next_group_handle: i32,
     /// 组容器（E-0269 §5 消费：CreateGroup 建+枚举重建+DestroyGroup 回收）。
-    groups: BTreeMap<i32, GroupRecord>,
+    pub(crate) groups: BTreeMap<i32, GroupRecord>,
     /// ForGroup 待驱动计划队列（同窗消费——native 登记/宿主排空两步分
     /// 解，引擎同步语义的顺序分解形）。
     forgroup_pending: Vec<ForgroupPlan>,
@@ -1213,7 +1213,7 @@ pub struct TickExecCore {
     /// 触发器事件 journal（刀16——执行链逐边落档，seq 单调）。
     journal: Vec<TriggerJournalEntry>,
     /// 会话宿主单例产品面（增补V——config 体面写域）。
-    map_host: MapHostState,
+    pub(crate) map_host: MapHostState,
     /// GetCameraMargin 偏好输入（增补V——显式输入，缺省全 None→0.0）。
     camera_margins: CameraMarginsPrefs,
     /// 呈现域记录面（增补V——main 体面写域）。
@@ -1287,7 +1287,7 @@ pub struct TickExecCore {
     /// 值表承载）。
     player_states: BTreeMap<(i32, i32), i32>,
     /// force 容器（键=句柄）。
-    forces: BTreeMap<i32, ForceRecord>,
+    pub(crate) forces: BTreeMap<i32, ForceRecord>,
     /// CreateForce 产物序（FORCE_HANDLE_BASE 起）。
     next_force_handle: i32,
     /// +0xf0 胜负布尔格（FUN_6f24cf30 写面 {0,1}；键=玩家槽——E-0255
@@ -1301,7 +1301,7 @@ pub struct TickExecCore {
     /// Filter 产物序（FILTER_HANDLE_BASE 起）。
     next_filter_handle: i32,
     /// rect 容器（键=句柄；四字段=min/max 折叠后）。
-    rects: BTreeMap<i32, RectRecord>,
+    pub(crate) rects: BTreeMap<i32, RectRecord>,
     /// Rect 产物序（RECT_HANDLE_BASE 起）。
     next_rect_handle: i32,
     /// 科技 per-tech 记录（键=(玩家槽, techId)——FUN_6f211930(techId,1)
@@ -1380,6 +1380,9 @@ pub struct TickExecCore {
     // ===== E-0324 可破坏物/装饰物/可跟踪物 33 ＋ 声音/音乐 37 ＋ 跨族 4 域（D1–D5；2026-12-03 D2-W） =====
     /// 域聚合根（CDestructable＋CDoodads＋CTrackable＋CSound＋堆叠音＋音乐栈＋音量组＋技能音效＋等待帧）。
     pub(crate) doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState,
+    // ===== E-0327 玩家 22/24 ＋ 触发器/条件/事件 32 ＋ 组/点/矩形/区域 25 ＋ 计时器/时间 8 域（P1–P5；2026-12-03 P2-W） =====
+    /// 域聚合根（玩家障碍/税率/25 臂得分/计数枚举＋触发器与 13 事件门控＋协程同步帧＋Region/Blight＋TimedLife/单位转向）。
+    pub(crate) player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState,
 }
 
 impl TickExecCore {
@@ -1482,6 +1485,7 @@ impl TickExecCore {
             unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState::new(),
             camera_fog: crate::world_runtime::camera_fog::CameraFogState::new(),
             doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState::new(),
+            player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState::new(),
         }
     }
 
@@ -1517,6 +1521,47 @@ impl TickExecCore {
         &mut self.doodad_audio
     }
 
+    /// 玩家/触发器/几何/计时器域只读视图（E-0327 P1–P5）。
+    pub fn player_trig_geom(&self) -> &crate::world_runtime::player_trig_geom::PlayerTrigGeomState {
+        &self.player_trig_geom
+    }
+
+    /// 玩家/触发器/几何/计时器域可变视图（E-0327 P1–P5）。
+    pub fn player_trig_geom_mut(
+        &mut self,
+    ) -> &mut crate::world_runtime::player_trig_geom::PlayerTrigGeomState {
+        &mut self.player_trig_geom
+    }
+
+    /// 触发指定单位 `CBuffTimedLife` 到期致死链（E-0327 D4.7：`0xd01c4 -> vt+0x1a8 -> SetWidgetLife(0.0f)`）。
+    pub fn expire_unit_timed_life(&mut self, unit: i32) -> bool {
+        crate::script_runtime::player_trig_geom_natives::expire_unit_timed_life(self, unit)
+    }
+
+    pub(crate) fn alloc_rect_crate(&mut self, rec: RectRecord) -> i32 {
+        let h = self.next_rect_handle;
+        self.next_rect_handle = self.next_rect_handle.wrapping_add(1);
+        self.rects.insert(h, rec);
+        h
+    }
+
+    pub(crate) fn family_now_crate(&self) -> f32 {
+        self.family_now()
+    }
+
+    pub(crate) fn rearm_timer_node_crate(&mut self, handle: i32, duration: f32, periodic: bool) {
+        let seq = self.next_node_seq();
+        let face = timer_start_e0231(self.family_now(), duration, periodic, seq, true);
+        let due = face.node.due_04;
+        self.targets.insert(seq, FireTarget::Timer { handle });
+        self.timer_domain.insert(0, face.node);
+        self.journal_push(TriggerJournalOp::Family1Armed {
+            node_seq: seq,
+            due,
+            periodic,
+        });
+    }
+
     /// 统一声音句柄分配（与既有 `CreateMIDISound`/`CreateSoundFromLabel` 共用 `SOUND_HANDLE_BASE` 序）。
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn alloc_sound_handle(
@@ -1550,7 +1595,10 @@ impl TickExecCore {
     pub(crate) fn adjust_player_food_used(&mut self, slot: i32, delta: i32) {
         let entry = self
             .player_states
-            .entry((slot, crate::world_runtime::economy::player_state::RESOURCE_FOOD_USED))
+            .entry((
+                slot,
+                crate::world_runtime::economy::player_state::RESOURCE_FOOD_USED,
+            ))
             .or_insert(0);
         *entry = entry.wrapping_add(delta);
     }
@@ -2277,10 +2325,29 @@ impl NativeBridge for TickExecCore {
         if let Some(res) = crate::script_runtime::item_natives::try_call_item(self, name, args) {
             return res;
         }
-        // 触发器域（增补M）：单一分派经 TriggerHost::call。
+        // 触发器域（增补M）：单一分派经 TriggerHost::call；同步跟踪 AddCondition/AddAction 包装句柄供 E-0327 Remove* 卸载。
         if TRIGGER_DOMAIN.contains(&name) {
             return match self.host.call(name, args) {
-                Ok(slot) => Ok(slot.unwrap_or_else(null_slot)),
+                Ok(slot) => {
+                    let out = slot.unwrap_or_else(null_slot);
+                    if name == "TriggerAddCondition" {
+                        crate::script_runtime::player_trig_geom_natives::sync_legacy_add_condition(
+                            self,
+                            handle_arg(args, 0),
+                            handle_arg(args, 1),
+                            out.value,
+                        );
+                    } else if name == "TriggerAddAction" {
+                        let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
+                        crate::script_runtime::player_trig_geom_natives::sync_legacy_add_action(
+                            self,
+                            handle_arg(args, 0),
+                            entry,
+                            out.value,
+                        );
+                    }
+                    Ok(out)
+                }
                 Err(e) => Err(unsupported(name, e.what, e.anchor)),
             };
         }
@@ -2330,6 +2397,14 @@ impl NativeBridge for TickExecCore {
         // 可破坏物/装饰物/可跟踪物 33 ＋ 声音/音乐 37 ＋ 跨族 4 ＝ 74 native（E-0324 D1–D5；2026-12-03 D2-W）。
         if let Some(res) =
             crate::script_runtime::doodad_audio_natives::try_call_doodad_audio(self, name, args)
+        {
+            return res;
+        }
+        // 玩家 24 ＋ 触发器/条件/事件 32 ＋ 组/点/矩形/区域 23 ＋ 计时器/时间 8 ＝ 87 native（E-0327 P1–P5；2026-12-03 P2-W）。
+        if let Some(res) =
+            crate::script_runtime::player_trig_geom_natives::try_call_player_trig_geom(
+                self, name, args,
+            )
         {
             return res;
         }
@@ -2609,8 +2684,12 @@ impl NativeBridge for TickExecCore {
             // miss→静默；核 6f2227f0=vt+0x4c(node,1) 队列挂起——产品=
             // paused 旗+到期抑制〔fire 路径门〕；周期重臂抑制=沿留）。
             "PauseTimer" => {
-                if let Some(t) = self.timers.get_mut(&handle_arg(args, 0)) {
+                let h = handle_arg(args, 0);
+                if let Some(t) = self.timers.get_mut(&h) {
                     t.paused = true;
+                    crate::script_runtime::player_trig_geom_natives::sync_legacy_timer_pause(
+                        self, h,
+                    );
                 }
                 Ok(null_slot())
             }
@@ -3031,11 +3110,15 @@ impl NativeBridge for TickExecCore {
                 let already = timer.started;
                 timer.handler_entry = Some(entry);
                 timer.started = true;
+                timer.paused = false;
                 let seq = self.next_node_seq();
                 let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, already);
                 let due = face.node.due_04;
                 self.targets.insert(seq, FireTarget::Timer { handle: h });
                 self.timer_domain.insert(0, face.node);
+                crate::script_runtime::player_trig_geom_natives::sync_legacy_timer_start(
+                    self, h, timeout, periodic,
+                );
                 // 监听挂载落档（④自订阅通道——FUN_6f0437e0 同原语）。
                 self.journal_push(TriggerJournalOp::Family1Armed {
                     node_seq: seq,

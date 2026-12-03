@@ -761,3 +761,47 @@ fn doodad_audio_e0324_families_armed_35_and_45() {
         );
     }
 }
+
+/// E-0327 玩家（57/57）、触发器/条件/事件（64/64）、组/点/矩形/区域（43/43）与计时器/时间（17/17）
+/// 四族清零锁（2026-12-03 P2-W 纯消费写码窗；契约 P1–P5，行为验收=`battle_player_trig_geom_e0327`）。
+#[test]
+fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
+    let all = classified();
+    for (fam, expected_total) in [
+        ("玩家", 57_usize),
+        ("触发器/条件/事件", 64_usize),
+        ("组/点/矩形/区域", 43_usize),
+        ("计时器/时间", 17_usize),
+    ] {
+        let mut total = 0usize;
+        let mut armed = 0usize;
+        let mut unsupported = Vec::new();
+        for (name, (f, cls, why)) in all {
+            if *f == fam {
+                total += 1;
+                match cls {
+                    Class::ArmedOk | Class::ArmedReject => armed += 1,
+                    Class::TableUnsupported => unsupported.push((*name, *why)),
+                    other => panic!("E-0327 {fam} 族 {name} 异常分类 {other:?} ({why:?})"),
+                }
+            }
+        }
+        assert_eq!(
+            (total, armed, unsupported.len()),
+            (expected_total, expected_total, 0),
+            "E-0327 {fam} 族应 100% 清零（残余未转录：{unsupported:?}）"
+        );
+    }
+
+    // 89 名权威表（87 新增 ＋ 2 名复用 E-0324 VolumeGroup*）全部空参 ArmedOk
+    for spec in war3::world_runtime::player_trig_geom::E0327_NATIVES {
+        let (_, cls, why) = all
+            .get(spec.name)
+            .unwrap_or_else(|| panic!("E-0327 {} 应在台账中", spec.name));
+        assert!(
+            matches!(cls, Class::ArmedOk),
+            "E-0327 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
+            spec.name
+        );
+    }
+}

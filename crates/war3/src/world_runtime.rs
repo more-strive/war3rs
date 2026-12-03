@@ -221,10 +221,6 @@ pub mod quest_board;
 /// 反转极性）、形变管理器与四高度函数、四类 Widget 生命（`0.4f+0.001f` 致死门）与坐标链。
 pub mod terrain_widget;
 
-/// 视觉环境与特效子系统（E-0313 首批契约 E1–E6 消费；2026-12-02 E2-W）：
-/// 昼夜与天空、闪电与 `LightningData.slk`、特效与 `effecttype` 跳表、天气与 `Weather.slk`、
-/// 图像 0xa0 池（U-5 安全口径）＋地面贴花 0x50 池（`UberSplatData.slk`）、漂浮文字硬上限 100 池。
-pub mod fx_env;
 /// 游戏缓存／同步存储／哈希表＋存档句柄序列化域（E-0319 首批契约 H1–H6 消费，2026-12-02 G2-W 写码窗）——
 /// `CHashtable` 双层 key 与四标量分表、77 名句柄族统一值表（67 独立核心 `tag=1`／5 共享核心
 /// `tag=2..6` tag 门、类型无关存活门）、`CGameCache` 双串键五型分表与 `SyncStored*` 发包队列
@@ -233,6 +229,13 @@ pub mod cache_hashtable;
 pub mod camera_fog;
 /// 可破坏物/装饰物/可跟踪物（33 名）＋ 声音/音乐（33/37 名）＋ 跨族（4 名）域（E-0324 D1–D5 消费，2026-12-03 D2-W）。
 pub mod doodad_audio;
+/// 视觉环境与特效子系统（E-0313 首批契约 E1–E6 消费；2026-12-02 E2-W）：
+/// 昼夜与天空、闪电与 `LightningData.slk`、特效与 `effecttype` 跳表、天气与 `Weather.slk`、
+/// 图像 0xa0 池（U-5 安全口径）＋地面贴花 0x50 池（`UberSplatData.slk`）、漂浮文字硬上限 100 池。
+pub mod fx_env;
+/// 玩家（22/24）＋ 触发器/条件/事件（32）＋ 组/点/矩形/区域（25，含 2 名复用 E-0324 D5）
+/// ＋ 计时器/时间（8）域（E-0327 P1–P5 消费，2026-12-03 P2-W）。
+pub mod player_trig_geom;
 pub mod unit_attrs;
 
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站

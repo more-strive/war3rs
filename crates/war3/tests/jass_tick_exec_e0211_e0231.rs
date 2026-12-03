@@ -921,15 +921,18 @@ fn cfgmain_player_margins_and_structured_guards() {
     assert_eq!(f32::from_bits(out.value as u32), 0.0, "param≠2 恒 0");
 
     // 结构化 Unsupported 沿守：表外名（负观察 anchor=0）/
-    // 组操作族（增补U 未决⑧ 全 Unsupported 沿守）。
+    // 表内未转录体（FirstOfGroup 曾列此处拒面，已由 E-0327 P4 入桥退役，
+    // 改用 AI 专属未转录体 CaptainAtGoal，同 f50158f5 先例）。
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
     assert_eq!(err.anchor, 0, "不在 NATIVE_TABLE 1291（负观察在档）");
-    let err = core
+    let first = core
         .try_call("FirstOfGroup", &[i(0x6000_0000)])
-        .unwrap_err();
-    assert_ne!(err.anchor, 0, "组操作族 fn 在档=结构化拒（非静默）");
+        .expect("FirstOfGroup 已由 E-0327 P4 消费入桥");
+    assert_eq!(first.value, 0, "空/未知组 FirstOfGroup 返 0");
+    let err = core.try_call("CaptainAtGoal", &[]).unwrap_err();
+    assert_ne!(err.anchor, 0, "表内未转录体 fn 在档=结构化拒（非静默）");
 }
 
 // ===== 9) 音频+相机界面（增补X：创建两工厂/运行三派发/状态特例/折叠域） =====

@@ -49,7 +49,6 @@ pub mod cache_hashtable_natives;
 pub mod camera_fog_natives;
 /// 可破坏物/装饰物/可跟踪物（33）＋声音/音乐（33/37）＋跨族（4）＝74 名已证 native 分发桥（E-0324 D1–D5 消费；2026-12-03 D2-W）。
 pub mod doodad_audio_natives;
-pub mod unit_attrs_natives;
 /// 视觉环境与特效 61 个已证 native 分发桥（E-0313 E1–E6 消费；10 个 Save/Load*Handle 归
 /// `cache_hashtable_natives`〔E-0319〕）。
 pub mod fx_env_natives;
@@ -62,6 +61,8 @@ pub mod item_natives;
 pub mod jass_math;
 /// JASS RNG（FUN_6f199400 位级转录+E-0269 表 dump 消费）。
 pub mod jass_rng;
+/// 玩家（24）＋触发器/条件/事件（32）＋组/点/矩形/区域（23）＋计时器/时间（8）＝87 名新入桥 native 分发桥（E-0327 P1–P5 消费；2026-12-03 P2-W）。
+pub mod player_trig_geom_natives;
 /// 任务／排行榜／多面板 75 native 的 JASS 分发桥（E-0311 Q1–Q6 消费）。
 pub mod quest_board_natives;
 /// 技能/施法/订单域已证 native 分发桥（E-0310 S1–S6 消费；U-S3 变体显式拒）。
@@ -74,6 +75,7 @@ pub mod tick_exec;
 /// 事件注册族 21 全表+分发站（E-0211 增补P M②；源侧 walker 不实现）。
 pub mod trigger_events;
 pub mod trigger_host;
+pub mod unit_attrs_natives;
 /// VariableEvent 源侧：串数组写监视→订阅匹配→六键比较→二段分发
 /// （E-0242 消费刀；写侧接线=`stream_vm` 0x12 臂）。
 pub mod variable_events;
