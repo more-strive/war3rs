@@ -34,7 +34,8 @@ use war3::glue::screenmgr::GlueMgr;
 use war3::glue::seqreq::{sequence_id_set, MediaSeqMeta};
 use war3::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode, ADV_OPT_DEFAULT_FLAGS};
 use war3::menuflow::cornerseq::{
-    CornerSeqOrchestrator, GAME_CHATROOM_SCREEN, LM_CREATE_SCREEN, LM_JOIN_SCREEN, LM_LOAD_SCREEN,
+    CornerSeqOrchestrator, FrameAction, GAME_CHATROOM_SCREEN, LM_CREATE_SCREEN, LM_JOIN_SCREEN,
+    LM_LOAD_SCREEN,
 };
 use war3::menuflow::lan::{ChatKeyOutcome, LanChatroomState, LanCreateExtras, LanJoinState};
 use war3::menuflow::maplist::SkirmishMapListState;
@@ -408,4 +409,96 @@ fn t5_chatroom_format_return_and_corner_sequences_for_4_lan_screens() {
         Some(&ov),
     );
     assert!(!list.quads.is_empty());
+}
+
+/// T6（2026-12-03 对版刀①）：`frame_sync_window` 屏白名单接入 LAN 四屏——
+/// 切入 8/9/10/11 时入场序列（E-0325⑥：`battlenetcustom`(0xe)/
+/// `battlenetcustomcreate`(0xf)×2/`multiplayerpregamechat`(0xb)）必须在
+/// **窗口帧同步路径**（此前被非联机白名单滤除=暗色饰框全缺的根因）触发。
+#[test]
+fn t6_frame_sync_window_fires_lan_enter_sequences() {
+    let Some((dfa, faces, compiler)) = load_fdf_corpus() else {
+        println!("SKIP t6: corpus missing");
+        return;
+    };
+    let mk = |name: &str, dur_sec: f32| MediaSeqMeta {
+        ids: sequence_id_set(name),
+        weight: 1.0,
+        duration_sec: dur_sec,
+        non_looping: false,
+    };
+    let seqs = vec![
+        mk("Stand", 1.0),                        // 0：装载请求 {2} 命中
+        mk("MainMenu Birth", 0.5),               // 1
+        mk("MainMenu Stand", 1.0),               // 2
+        mk("BattlenetCustom Birth", 0.5),        // 3：屏 8 入场 {0xe,0}
+        mk("BattlenetCustom Stand", 1.0),        // 4：屏 8 驻留 {0xe,2}
+        mk("BattlenetCustomCreate Birth", 0.5),  // 5：屏 9/10 入场 {0xf,0}
+        mk("BattlenetCustomCreate Stand", 1.0),  // 6
+        mk("MultiplayerPreGameChat Birth", 0.5), // 7：屏 11 入场 {0xb,0}
+        mk("MultiplayerPreGameChat Stand", 1.0), // 8
+    ];
+    let mut orch = CornerSeqOrchestrator::new(seqs.clone(), seqs);
+    let mut mgr = GlueMgr::new();
+    mgr.set_ready();
+    for screen in [2u8, 8, 9, 10, 11] {
+        build_screen_in_mgr(&mut mgr, &compiler, &dfa, &faces, screen);
+    }
+    mgr.set_screen(2, 0).unwrap();
+    let _ = orch.frame_sync_window(&mut mgr, None, false, [false, false]);
+    for (screen, birth) in [(8u8, 3usize), (9, 5), (10, 5), (11, 7)] {
+        mgr.set_screen(screen, 0).unwrap();
+        let (actions, _fired) = orch.frame_sync_window(&mut mgr, None, false, [false, false]);
+        for (layer, a) in actions.iter().enumerate() {
+            assert!(
+                matches!(a, FrameAction::Switch(b) if *b == birth),
+                "screen={screen} layer={layer} 应切入场 Birth 序列 {birth}（E-0325⑥），实得 {a:?}"
+            );
+        }
+    }
+}
+
+/// T7（2026-12-03 对版刀②）：文本发射镜像 `CTextFrame::sub[6/7]` 自适应宽高
+/// （E-0315① 消费扩展）——「单锚+无显式宽高」静态标签此前 `rect=None` 全灭
+/// 并级联拖死锚在其上的 Value 帧；修后必须解出矩形（fontraster 门内）。
+#[test]
+fn t7_static_text_labels_solve_rects_after_adaptive_extent() {
+    let Some((dfa, faces, compiler)) = load_fdf_corpus() else {
+        println!("SKIP t7: corpus missing");
+        return;
+    };
+    let (arena, tree, root) = build_fdf_root(&compiler, &dfa, &faces, 8);
+    #[cfg(feature = "fontraster")]
+    {
+        let rect_of = |name: &str| {
+            war3::render::atlas::frame_rect_px(&arena, &tree, root, HOST, 1000.0, name)
+        };
+        // 标题：TOPLEFT 根 (0.02625,-0.039)——x≈26、y≈39（1 UI 单位=1000px）。
+        let title = rect_of("GameListTitle").expect("GameListTitle 自适应矩形");
+        assert!(
+            title[0] >= 20.0 && title[0] <= 34.0 && title[1] >= 30.0 && title[1] <= 52.0,
+            "GameListTitle 落位 x~26/y~39，实得 {title:?}"
+        );
+        // 级联链：标签→编辑框锚链解出（玩家名标签在标题下方）。
+        let label = rect_of("PlayerNameLabel").expect("PlayerNameLabel 矩形");
+        assert!(
+            label[1] > title[1],
+            "玩家名标签在标题下方（{label:?} vs {title:?}）"
+        );
+        // Value 帧级联（锚在无宽高标签上的 JUSTIFYRIGHT 值帧）。
+        assert!(
+            rect_of("GameCreatorValue").is_some(),
+            "GameCreatorValue 级联解出"
+        );
+        assert!(
+            rect_of("CustomCreateInfo").is_some(),
+            "CustomCreateInfo 解出"
+        );
+        assert!(rect_of("GameListLabel").is_some(), "GameListLabel 解出");
+    }
+    #[cfg(not(feature = "fontraster"))]
+    {
+        let _ = (&arena, &tree, root);
+        println!("SKIP t7 asserts: fontraster off");
+    }
 }

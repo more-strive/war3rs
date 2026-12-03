@@ -11,7 +11,8 @@
 //!   `MainMenu(2)`、`Options(3)`、`SinglePlayer(4)`、`Skirmish(5)`、`CustomCampaign(6)`、
 //!   `Campaign(7)`、`ViewReplay(13)`、`LoadSaved(14)` 的入场、子面板切换与退场（含离开屏 2 层 2 `{6,1}`、
 //!   Campaign 收放角层与显隐）。
-//! - **显式边界**：联机屏（Battle.net/LAN/`CGameChatroom`）按用户令 P3 后置不接；`CEventTimer` 真实秒墙钟驱动
+//! - **显式边界**：Battle.net 屏族按用户令 P3 后置不接（**LAN 四屏 8/9/10/11 已随 E-0325 前置解锁接入**，
+//!   2026-12-03 对版窗）；`CEventTimer` 真实秒墙钟驱动
 //!   按契约注记维持显式边界（本模块返回媒体秒时长与 timer tag，不猜测同步步进泵的墙钟耦合）。
 
 use crate::glue::screenmgr::GlueMgr;
@@ -662,6 +663,9 @@ impl CornerSeqOrchestrator {
                 self.campaign_leave_back();
             }
             if let Some(s) = cur_screen {
+                // LAN 四屏入场编排（E-0325⑥ 序列已在本表；2026-12-03 局域网
+                // 对版窗接入——原「联机屏 P3 后置不接」边界随 LAN 前置解锁
+                // 而撤除，Battle.net 族屏仍维持后置）。
                 if matches!(
                     s,
                     MM_SCREEN
@@ -672,6 +676,10 @@ impl CornerSeqOrchestrator {
                         | CAMPAIGN_SCREEN
                         | VIEW_REPLAY_SCREEN
                         | LOAD_SAVED_SCREEN
+                        | LM_JOIN_SCREEN
+                        | LM_CREATE_SCREEN
+                        | LM_LOAD_SCREEN
+                        | GAME_CHATROOM_SCREEN
                 ) {
                     self.enter_screen(mgr, s);
                     println!(

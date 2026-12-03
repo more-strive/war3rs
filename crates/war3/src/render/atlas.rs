@@ -556,10 +556,37 @@ impl<'a> TextLayoutMirror<'a> {
                 });
             }
         }
+        // E-0315 事实①（`CTextFrame::sub[6/7]` 自适应宽高）消费扩展：文本发射
+        // 镜像与 frameui 主 walker（`LayoutSolver::solve_frame` 同契约）同源——
+        // TEXT 族帧无显式 Width/Height 时以文本度量顶替（`default_text_extent_ui`
+        // 确定性估测承载；真实字形度量接入沿留）。缺此分支时所有「单锚+无宽高」
+        // 静态标签 rect=None 被跳过，并级联拖死锚在其上的 Value 帧（LAN/Options/
+        // Skirmish 标题标签零发射的根因——2026-12-03 局域网对版窗）。
+        let (width_factor, height_factor) = if crate::render::frameui::widgets::is_text_frame(node)
+        {
+            let measured = crate::render::frameui::widgets::default_text_extent_ui(node, None);
+            (
+                Some(crate::fdf::layout::text_factor_or_measured(
+                    self.scale,
+                    inputs.width.map(|v| v as f32),
+                    measured[0],
+                )),
+                Some(crate::fdf::layout::text_factor_or_measured(
+                    self.scale,
+                    inputs.height.map(|v| v as f32),
+                    measured[1],
+                )),
+            )
+        } else {
+            (
+                inputs.width.map(|v| v as f32),
+                inputs.height.map(|v| v as f32),
+            )
+        };
         let eval = SlotQuadEval {
             slots,
-            width_factor: inputs.width.map(|v| v as f32),
-            height_factor: inputs.height.map(|v| v as f32),
+            width_factor,
+            height_factor,
             scale: self.scale,
         };
         eval.solve()
