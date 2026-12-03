@@ -115,6 +115,29 @@ pub fn start_cooldown(abil: &mut CAbility, cd_seconds: f32) -> TimerSchedule {
     }
 }
 
+/// 计时器节点剩余：`GetRemaining@vt[0x18]` ＝ `expire - now`（节点空 → 0）。
+///
+/// 真字节：`[+0xd0]->vt[0x18](&rem)` 读的是**到期时刻减当前时刻**，不是缓存的剩余量
+/// （V40：`expire=142.75, now=130.25 → 12.5`；V39：空节点 → 0）。
+pub fn timer_remaining(expire: Option<f32>, now: f32) -> f32 {
+    match expire {
+        None => 0.0,
+        Some(t) => t - now,
+    }
+}
+
+/// `Abil_ResetCooldown@0x6f3da2a0` 的入口形：先取真实剩余（`expire - now`）再判。
+///
+/// IEEE-754 严格比较：`f32(10.01) - f32(10.0) = 0.01000023 > f32(0.01)` → **重排**
+/// （V44b，`comiss` 后 `jae` 跳过的是 `<=` 分支）。
+pub fn reset_cooldown_at(
+    abil: &CAbility,
+    expire: Option<f32>,
+    now: f32,
+) -> Option<(u32, TimerSchedule)> {
+    reset_cooldown(abil, timer_remaining(expire, now))
+}
+
 /// `Abil_ResetCooldown@0x6f3da2a0`：仅当处于冷却且剩余 `>0.01f` 时取消并重排
 /// `0.01f`；返回 `Some(重排)`（含取消动作计数＝1），否则 `None`（跳过）。
 pub fn reset_cooldown(abil: &CAbility, remaining_seconds: f32) -> Option<(u32, TimerSchedule)> {
@@ -340,6 +363,20 @@ mod tests {
             }
         );
         assert_eq!(reset_cooldown(&a, 0.005), None);
+        // S13 真字节：真实剩余 `expire - now`。
+        assert_eq!(timer_remaining(None, 130.25), 0.0);
+        assert_eq!(timer_remaining(Some(142.75), 130.25), 12.5);
+        assert_eq!(
+            reset_cooldown_at(&a, Some(142.75), 130.25).is_some(),
+            true,
+            "12.5s > 0.01f 应重排"
+        );
+        // 边界 0.01f：等于阈值不重排。
+        assert_eq!(reset_cooldown_at(&a, Some(0.01), 0.0), None);
+        // IEEE 严格大于：f32(10.01)-f32(10.0) = 0.01000023 > 0.01 → 重排。
+        let rem = timer_remaining(Some(10.01), 10.0);
+        assert!(rem > RESET_CD_EPS, "rem={rem} 应严格大于 0.01");
+        assert!(reset_cooldown_at(&a, Some(10.01), 10.0).is_some());
         assert_eq!(
             reset_cooldown(&a, 5.0),
             Some((

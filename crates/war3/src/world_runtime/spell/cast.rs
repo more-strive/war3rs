@@ -1,23 +1,34 @@
 //! S4：`CAbilitySpell` 5 阶段施法状态机与扣蓝/效果/冷却时序（E-0310 Q2/Q5；
-//! 2026-12-02 S2-W 写码窗，纯消费零新取证）。
+//! 2026-12-02 S2-W 写码窗，纯消费零新取证）。**S11/S12 勘正**见下。
 //!
-//! 证据（`docs/evidence/e0310.md` Q2 + `evidence/summaries/e0310-spell-emu.txt` §6）：
+//! 证据（`docs/evidence/e0310.md` Q2 + 增补三 事实二/三；
+//! `evidence/summaries/e0310-spell-emu.txt` §6、`e0310-us1-us2-us4-{static,emu}.txt`）：
 //! - 5 阶段：`SPELL_CHANNEL(0x6f3de440) → CAST(0x6f3dde90) → EFFECT(0x6f3edc40)
 //!   → FINISH(0x6f3f0c60) → ENDCAST(0x6f3eecb0)`；计时器事件 `0xd01bb/bc/bd`；
 //! - `OnEffectCostCD@0x6f3da3c0` 真字节 3/3：扣蓝（`mana!=0`→`Unit_SpendMana`
 //!   `0x6f67c940`）→调 `vt+0x394()`（**返回 0 早退不进冷却**）→读 `vt+0x2ec`
 //!   冷却→`StartCooldown`；日志序列 `['spend_mana:75.0','effect','start_cd:10.0']`/
 //!   `['spend_mana:50.0','effect']`/`['effect']`；
+//! - **勘正（S12）**：`vt+0x394` **不是**派生技能效果体，而是通用提交门
+//!   `CanCommitEffect@0x6f3dccc0`（272/272 继承、0 覆盖）；真正的效果派发在
+//!   `vt+0x3c0`，`CAbilitySimpleSpell` 再由其作四路分派（`vt+0x418/41c/420/424/428`），
+//!   且先过 Spell Shield 拦截 `0x6f46e2a0`。本模块以 [`EffectHook`] 承载**门**、
+//!   以 [`EffectDispatch`] 承载 `vt+0x3c0` 派发体（逐类落地仍属 `U-S20`）；
+//! - **勘正（S11）**：Phase3 的分岔判据是 `[+0x94] > 0.001f`（`0x6fb59398`）——
+//!   大于则置 `+0x20|=0x40000000`、走 `vt+0x398`、排 `0xd01bd`（引导持续）；
+//!   否则走 `vt+0x39c(1)` 一次性收尾；
 //! - `Spell_OnInterrupt@0x6f41ba20`(`0xd0144`)：若 `+0x20&0x1000`，清位并**直接**
 //!   调 `vt+0x388()` 发 `ENDCAST`（跳过 `FINISH`），取消 `[+0xbc]` 阶段计时器；
 //! - ENDCAST 若 `+0x20&0x4000` 清位并经 `[+0xa0]` 物品指针调
 //!   `CItem_ConsumeCharge@0x6f63df90`（与 E-0309 增补一对接）。
 //!
-//! **边界（U-S1/U-S2/U-S4）**：效果体 `vt+0x394` 是抽象回调钩 `EffectHook`，
-//! 具体 300+ 派生技能效果（直伤/治疗/召唤/引导波次）不入本窗，由宿主注入；
-//! 超距追击子订单（U-S1）与引导通道波次（U-S2）以显式 `CastProbes`/回调承载，不猜。
+//! **边界**：`vt+0x3c0` 的逐类效果体（直伤/治疗/召唤/引导波次的具体落地）不在本模块，
+//! 由 [`EffectDispatch`] 宿主注入；超距追击与引导波次分别落 [`super::chase`] 与
+//! [`super::channel`]。
 
 use super::ability::{CAbility, ABIL_FLAG_ACTIVE};
+use super::channel::{phase3_action, Phase3Action};
+use super::effect::SpellTarget;
 
 /// `+0x20` 标志：施法动画锁（阶段相关）。
 pub const ABIL_FLAG_CAST_ANIM: u32 = 0x800;
@@ -92,27 +103,47 @@ pub enum CastPhase {
 pub enum EffectAction {
     /// `Unit_SpendMana@0x6f67c940`（值为法力数）。
     SpendMana(f32),
-    /// `vt+0x394()` 效果回调（返回 bool＝是否成功；false 早退不进冷却）。
+    /// `vt+0x394` 通用提交门 `CanCommitEffect` ＋ 随后的 `vt+0x3c0` 派发。
+    ///
+    /// 门返回 0 即早退、不进冷却（原版真字节语义，见模块头「勘正」）。
     Effect,
     /// `StartCooldown` 排 `0xd01be`（值为冷却秒数）。
     StartCooldown(f32),
 }
 
-/// `vt+0x394` 派生技能效果回调钩（U-S4：具体技能效果体未证，宿主注入）。
-/// 返回 `true`＝发动成功进入冷却；`false`＝早退（原版 `vt+0x394` 返 0 不进冷却）。
+/// `vt+0x394` 的**通用提交门** `CanCommitEffect@0x6f3dccc0`（272/272 继承、0 覆盖）。
+///
+/// 返回 `true`＝通过、继续派发并进冷却；`false`＝早退（原版 `vt+0x394` 返 0 不进冷却）。
+/// **不要再把它当成具体技能效果体**——效果体在 [`EffectDispatch`]（`vt+0x3c0`）。
 pub trait EffectHook {
-    /// 施法效果体。默认 `true`（通用框架空壳——不代表任何具体技能效果已还原）。
+    /// 提交门判定。默认 `true`（通用框架空壳——不代表任何具体技能效果已还原）。
     fn apply(&mut self, _abil: &CAbility) -> bool {
         true
     }
 }
 
-/// 无效果钩（框架默认；只跑时序不动具体技能效果）。
+/// 无门钩（框架默认；只跑时序不动具体技能效果）。
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NoEffectHook;
 impl EffectHook for NoEffectHook {}
 
-/// `OnEffectCostCD@0x6f3da3c0`：扣蓝 → `EffectHook` → 冷却启动，产出动作日志。
+/// `vt+0x3c0` 效果派发钩（`CAbilitySimpleSpell` 四路：`vt+0x418/41c/420/424/428`）。
+///
+/// 逐类落地体属 `U-S20`（46 个直接覆盖类、300+ 派生技能），本窗只承载派发骨架：
+/// 宿主据 [`SpellTarget`] 走 [`super::effect::dispatch_simple_spell`]。
+pub trait EffectDispatch {
+    /// 派发到具体子槽。返回 `Some(槽)`＝进入该子槽；`None`＝被 Spell Shield 拦截。
+    fn dispatch(&mut self, _abil: &CAbility, target: SpellTarget) -> Option<u32> {
+        Some(target.dispatch_slot())
+    }
+}
+
+/// 无派发钩（框架默认：只记槽位、不动具体效果）。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoEffectDispatch;
+impl EffectDispatch for NoEffectDispatch {}
+
+/// `OnEffectCostCD@0x6f3da3c0`：扣蓝 → 提交门 → 冷却启动，产出动作日志。
 ///
 /// `mana_cost`＝`vt+0x3d4()`；`cooldown`＝`vt+0x2ec([+0x50])`；`is_item`＝
 /// `vt+0x314()!=0`；`cd_immune`＝`+0x20&0x80000000`；`removed`＝`+0x20&8`。
@@ -123,15 +154,26 @@ pub fn on_effect_cost_cd<H: EffectHook>(
     cooldown: f32,
     is_item: bool,
 ) -> Vec<EffectAction> {
+    on_effect_cost_cd_inner(abil, hook, mana_cost, cooldown, is_item).0
+}
+
+/// `OnEffectCostCD` 的内体：返回 `(日志, 提交门是否通过)`。
+fn on_effect_cost_cd_inner<H: EffectHook + ?Sized>(
+    abil: &mut CAbility,
+    hook: &mut H,
+    mana_cost: f32,
+    cooldown: f32,
+    is_item: bool,
+) -> (Vec<EffectAction>, bool) {
     let mut log = Vec::new();
     // 扣蓝：mana != 0 → Unit_SpendMana。
     if mana_cost != 0.0 {
         log.push(EffectAction::SpendMana(mana_cost));
     }
-    // 发动效果：vt+0x394() 返回 0 早退不进冷却。
+    // 提交门：vt+0x394 返 0 早退（不派发、不进冷却）。
     log.push(EffectAction::Effect);
     if !hook.apply(abil) {
-        return log;
+        return (log, false);
     }
     // 物品技能置充能待消耗位（经 'AInv' 同步共享冷却——E-0309 对接）。
     if is_item {
@@ -145,7 +187,29 @@ pub fn on_effect_cost_cd<H: EffectHook>(
         debug_assert_eq!(sched.event, super::precast::EVENT_COOLDOWN_DONE);
         log.push(EffectAction::StartCooldown(cooldown));
     }
-    log
+    (log, true)
+}
+
+/// `OnEffectCostCD` ＋ `vt+0x3c0` 派发（带目标形）：返回动作日志与被派发的子槽。
+///
+/// 与 [`on_effect_cost_cd`] 的唯一差别是「门通过后再走 `vt+0x3c0`」这一步：
+/// 门失败 → 不派发（返回 `None` 槽，且日志里不会有冷却）；门通过 → 返回
+/// `Some(槽)`；被 Spell Shield 拦截时 `dispatch` 自身返 `None`。
+pub fn on_effect_cost_cd_targeted<H: EffectHook, D: EffectDispatch>(
+    abil: &mut CAbility,
+    hook: &mut H,
+    dispatch: &mut D,
+    target: SpellTarget,
+    mana_cost: f32,
+    cooldown: f32,
+    is_item: bool,
+) -> (Vec<EffectAction>, Option<u32>) {
+    let (log, gate_passed) = on_effect_cost_cd_inner(abil, hook, mana_cost, cooldown, is_item);
+    if !gate_passed {
+        return (log, None);
+    }
+    let slot = dispatch.dispatch(abil, target);
+    (log, slot)
 }
 
 /// 施法状态机（`CAbilitySpell::OnEvent@0x6f408360` 9 路跳表的产品投影）。
@@ -215,7 +279,8 @@ impl CastMachine {
     }
 
     /// 计时器 `0xd01bc` 到期 → 阶段 3 `SPELL_EFFECT@0x6f3edc40`：发射 EFFECT 事件，
-    /// 跑 `OnEffectCostCD`，后摇 `castbsw` 排 `0xd01bd` 或直接进 FINISH。
+    /// 跑 `OnEffectCostCD`，后摇 `[+0x94]` **严格大于 `0.001f`** 才排 `0xd01bd`
+    /// （引导持续），否则一次性收尾（S11 勘正）。
     pub fn advance_to_effect<H: EffectHook>(
         &mut self,
         abil: &mut CAbility,
@@ -225,19 +290,64 @@ impl CastMachine {
         is_item: bool,
         hook: &mut H,
     ) {
+        let _ =
+            self.advance_to_effect_inner(abil, timings, mana_cost, cooldown, is_item, hook, None);
+    }
+
+    /// 同 [`Self::advance_to_effect`]，但在提交门通过后额外走 `vt+0x3c0` 派发，
+    /// 返回被派发的子槽（`None`＝门未过或被 Spell Shield 拦截）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn advance_to_effect_dispatch<H: EffectHook, D: EffectDispatch>(
+        &mut self,
+        abil: &mut CAbility,
+        timings: CastTimings,
+        mana_cost: f32,
+        cooldown: f32,
+        is_item: bool,
+        hook: &mut H,
+        target: SpellTarget,
+        dispatch: &mut D,
+    ) -> Option<u32> {
+        self.advance_to_effect_inner(
+            abil,
+            timings,
+            mana_cost,
+            cooldown,
+            is_item,
+            hook,
+            Some((dispatch, target)),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn advance_to_effect_inner(
+        &mut self,
+        abil: &mut CAbility,
+        timings: CastTimings,
+        mana_cost: f32,
+        cooldown: f32,
+        is_item: bool,
+        hook: &mut dyn EffectHook,
+        dispatch: Option<(&mut dyn EffectDispatch, SpellTarget)>,
+    ) -> Option<u32> {
         self.phase = CastPhase::Effect;
         self.phase_timer = None;
         self.emitted.push(self.events.effect);
-        let log = on_effect_cost_cd(abil, hook, mana_cost, cooldown, is_item);
-        self.effect_ok =
-            !log.iter().any(|a| matches!(a, EffectAction::Effect)) || hook_returns_true(&log);
+        let (_log, gate_passed) = on_effect_cost_cd_inner(abil, hook, mana_cost, cooldown, is_item);
+        self.effect_ok = gate_passed;
+        let slot = match dispatch {
+            Some((d, target)) if gate_passed => d.dispatch(abil, target),
+            _ => None,
+        };
+        // Phase3 分岔：`[+0x94] > 0.001f` → 引导持续；否则一次性收尾。
         let backswing = timings.castbsw;
-        if backswing > 0.0 && backswing.abs() >= 6.4e-5 {
+        if phase3_action(backswing) == Phase3Action::Channel {
             abil.flags_20 |= ABIL_FLAG_BACKSWING;
             self.phase_timer = Some(backswing);
         } else {
             self.finish(abil);
         }
+        slot
     }
 
     /// 计时器 `0xd01bd` 到期（或后摇 0）→ 阶段 4 `SPELL_FINISH@0x6f3f0c60`：
@@ -275,11 +385,6 @@ impl CastMachine {
         self.end_cast(abil, true);
         true
     }
-}
-
-/// `OnEffectCostCD` 日志恒含一条 `Effect`：`EffectHook` 默认 true，故效果成功即进冷却。
-fn hook_returns_true(_log: &[EffectAction]) -> bool {
-    true
 }
 
 #[cfg(test)]

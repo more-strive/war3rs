@@ -1,25 +1,57 @@
-//! 非攻击技能/施法与订单下发运行时域（E-0310 首批契约 S1–S6 消费，2026-12-02 S2-W
-//! 写码窗，纯消费零 REA job、零 War3.exe 启动）。
+//! 非攻击技能/施法与订单下发运行时域（E-0310 全档消费：S1–S16）。
 //!
-//! 证据＝`docs/evidence/e0310.md`（Q1–Q5、S1–S6）与 `evidence/summaries/e0310-spell-{static,emu}.txt`
-//! （静态 140/140、真字节 101/101 PASS）。逐子模块：
+//! 证据＝`docs/evidence/e0310.md`（Q1–Q5、S1–S6、增补二/三/四）与其四份汇总：
+//! `e0310-spell-{static,emu}.txt`（140/140、101/101）、
+//! `e0310-e0309-e0308-e0247-closure.txt`（Q1 1077/1077）、
+//! `e0310-us1-us2-us4-{static,emu}.txt`（81/81、51/51）、
+//! `e0256-e0310-prod-order-{static,emu}.txt`（158/158、78 向量/83 断言）。
+//!
+//! 逐子模块：
 //! - [`data`]（S1）：`AbilityData.slk`/`AbilityMetaData.slk` 四档覆盖序行视图与
 //!   `CAbilityDefData` stride-0x68 逐级参数；
 //! - [`ability`]（S1/S2）：`CAbility` 布局、`FindAbility` 7 硬编码槽＋链表、增删、
 //!   等级（含原版 `Inc` max+1 越界）、永久引用计数与玩家禁用门；
 //! - [`precast`]（S3）：7 级前置门与冷却（含 `0.01f` 重排）；
-//! - [`cast`]（S4）：5 阶段状态机与扣蓝/效果/冷却/打断时序（效果体＝回调钩 U-S4）；
+//! - [`cast`]（S4）：5 阶段状态机与扣蓝/效果/冷却/打断时序；
 //! - [`events`]（S5）：10 枚双码施法事件与 9 个 `GetSpell*`；
-//! - [`orders`]（S6）：348 条静态订单表、三组 `Issue*` 门控与路由。
+//! - [`orders`]（S6）：348 条静态订单表、三组 `Issue*` 门控与路由；
+//! - [`order_table`]（S6）：订单名↔ID 静态表与对象名表；
+//! - [`command_bar`]（S7）：`CCommandBar` 运行期序标表（TSHash 桶表、
+//!   `RegisterOrder` 首注册胜、`GetOrderFlags` 真体、`Reg5/Reg7` 壳与 33 处已知旗标站点）；
+//! - [`issue_core`]（S8）：`IssuePt_Core`/`IssueTgt_Core` 两核逐位路由；
+//! - [`order_variants`]（S9）：20 名 `IssueBuild*/IssueInstant*/IssueNeutral*/Group*`
+//!   变体入口链（群组 12 人上限、群组立即无上限）；
+//! - [`chase`]（S10）：超距追击子订单 `0xd0174`/`0xd016b` 与「追—验—再追/收尾」闭环；
+//! - [`channel`]（S11）：引导波次、跟进与打断链（含暴风雪停与烈焰风暴落地门）；
+//! - [`effect`]（S12）：`vt+0x394` 通用提交门、`vt+0x3c0` 四路派发与代表 4CC 表；
+//! - [`order_getters`]（S14）：六名订单事件取值器（双键门）；
+//! - [`skill`]（S15）：`AbilityId`/`AbilityId2String`/`GetLearnedSkill(Level)`/
+//!   `UnitModifySkillPoints` 六门；
+//! - [`shield`]（S16）：多盾 `0x2b..0x32` 升序扫描、Spell Shield 最低优先级、
+//!   `0xd0174` 移动目标重置与寻路节流门。
 //!
-//! **显式边界**：U-S1 超距追击、U-S2 引导波次、U-S3 `GetOrderFlags` 表与
-//! `IssueBuild/Neutral/Instant/Group*` 变体、U-S4 派生技能 `vt+0x394` 效果体与
-//! fourCC 工厂绑定——均未证，以回调钩/显式输入/具名 Unsupported 承载，不猜实现。
+//! **残留边界**（详见各模块头与 `.zcode/plans/battle-spell-closure-consume-20261203.md`）：
+//! - `U-S19`：`Unit_CanIssuePt/Tgt/Imm` 的逐能力 `vt+0x25c/0x260` 订单匹配谓词与
+//!   「全链最小错误码」归并次序未逐句建模（门值由调用方注入）；
+//! - `U-S17`：`0xd015f`/`0xd0160` 恢复事件落地体未展开；
+//! - `U-S18`：`vt+0x398`/`vt+0x388` 的逐类覆盖未展开；
+//! - `U-S20`：46 个 `vt+0x3c0` 直接覆盖类的效果体、`vt+0x418/41c/420/424/428`
+//!   逐类落地未展开；
+//! - `U-S21`：句柄解引用链 `0x6f248370`/`0x6f6693c0` 与 `vt+0x180` 逐类吸收体未展开。
 
 pub mod ability;
 pub mod cast;
+pub mod channel;
+pub mod chase;
+pub mod command_bar;
 pub mod data;
+pub mod effect;
 pub mod events;
+pub mod issue_core;
+pub mod order_getters;
 pub mod order_table;
+pub mod order_variants;
 pub mod orders;
 pub mod precast;
+pub mod shield;
+pub mod skill;

@@ -46,11 +46,24 @@ pub fn order_error_ok(err: u32) -> bool {
     err == 0 || err == ORDER_OK_ALT
 }
 
-/// `GetOrderFlags@0x6f399290` 标志（U-S3：静态初始化表未证，显式输入）。
-#[derive(Debug, Clone, Copy, Default)]
+/// 订单旗标（`GetOrderFlags@0x6f399290` 的返回值）。
+///
+/// **S7 结清**：旗标不再靠「显式输入」——真体已由 [`super::command_bar::CommandBar`]
+/// 承载（`RegisterOrder` 首注册胜的运行期 TS 哈希表）。本类型只作**路由视图**，
+/// 由 [`OrderFlags::from_bar`] 从运行期表取出，避免调用方各自硬编码。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct OrderFlags(pub u32);
 
 impl OrderFlags {
+    /// 从运行期 `CCommandBar` 取某订单的旗标（未注册 → `0`）。
+    pub fn from_bar(bar: &super::command_bar::CommandBar, order_id: u32) -> Self {
+        OrderFlags(bar.get_order_flags(order_id))
+    }
+    /// 路由掩码（`&0x3ff`）后的值。
+    pub fn routed(self) -> u32 {
+        self.0 & super::command_bar::ORDER_FLAG_ROUTE_MASK
+    }
+
     /// bit1=点目标。
     pub fn is_point(self) -> bool {
         self.0 & 0x2 != 0
@@ -66,15 +79,87 @@ impl OrderFlags {
 }
 
 /// 348 条静态订单名↔ID 表（`0x6f46a570` 真字节提取——见 `ORDER_TABLE` 生成文件）。
+///
+/// 除静态名字表外，本结构还是**订单域的运行期现场承载**（域内唯一可写聚合根：
+/// `TickExecCore.spell_orders`）：
+/// - [`CommandBar`]（S7）：`CCommandBar` 的订单类型哈希表与按钮记录表；
+/// - [`OrderEventCtx`]（S14）：六名 `GetOrder*` 的当前订单事件现场；
+/// - [`SkillEventCtx`]（S15）：`GetLearnedSkill(Level)` 的技能事件现场；
+/// - 串驻留表（S13）：`OrderId2String`/`AbilityId2String` 的 JASS 串句柄源。
 #[derive(Debug, Clone, Default)]
 pub struct OrderTable {
     by_name: BTreeMap<String, u32>,
     by_id: BTreeMap<u32, String>,
     /// 对象名表回退（`StrToOrderId` 未命中时查 `+0x4` 单位/技能/物品对象名表）。
     object_names: BTreeMap<String, u32>,
+    /// `CCommandBar` 运行期表（S7）。
+    bar: super::command_bar::CommandBar,
+    /// 订单事件现场（S14）。
+    order_event: super::order_getters::OrderEventCtx,
+    /// 技能事件现场（S15）。
+    skill_event: super::skill::SkillEventCtx,
+    /// JASS 串驻留表（1 基索引；`0` 恒表示空串/未命中）。
+    strings: Vec<String>,
 }
 
 impl OrderTable {
+    /// 运行期 `CCommandBar` 只读面。
+    pub fn bar(&self) -> &super::command_bar::CommandBar {
+        &self.bar
+    }
+    /// 运行期 `CCommandBar` 可写面。
+    pub fn bar_mut(&mut self) -> &mut super::command_bar::CommandBar {
+        &mut self.bar
+    }
+    /// 旗标表是否已装载（33 处已知站点）。
+    pub fn bar_installed(&self) -> bool {
+        self.bar.button_count() > 0
+    }
+    /// 装载已知旗标站点（幂等：已装则不重复）。
+    pub fn ensure_bar(&mut self) {
+        if !self.bar_installed() {
+            super::command_bar::install_known_flags(&mut self.bar);
+        }
+    }
+    /// 订单事件现场（S14）。
+    pub fn order_event(&self) -> &super::order_getters::OrderEventCtx {
+        &self.order_event
+    }
+    /// 置订单事件现场（宿主/测试注入）。
+    pub fn set_order_event(&mut self, ctx: super::order_getters::OrderEventCtx) {
+        self.order_event = ctx;
+    }
+    /// 技能事件现场（S15）。
+    pub fn skill_event(&self) -> &super::skill::SkillEventCtx {
+        &self.skill_event
+    }
+    /// 置技能事件现场。
+    pub fn set_skill_event(&mut self, ctx: super::skill::SkillEventCtx) {
+        self.skill_event = ctx;
+    }
+    /// 串驻留：非空串返 1 基 id（同一串恒同 id），空串返 0。
+    pub fn intern(&mut self, s: &str) -> i32 {
+        if s.is_empty() {
+            return 0;
+        }
+        if let Some(idx) = self.strings.iter().position(|x| x == s) {
+            return (idx + 1) as i32;
+        }
+        self.strings.push(s.to_string());
+        self.strings.len() as i32
+    }
+    /// 取驻留串（未命中返 `None`）。
+    pub fn string_at(&self, id: i32) -> Option<&str> {
+        if id <= 0 {
+            return None;
+        }
+        self.strings.get((id - 1) as usize).map(String::as_str)
+    }
+    /// 驻留串条数。
+    pub fn string_count(&self) -> usize {
+        self.strings.len()
+    }
+
     /// 注册一条名↔ID 映射（静态注册体逐条调用）。
     pub fn register(&mut self, name: &str, id: u32) {
         self.by_name.insert(name.to_string(), id);

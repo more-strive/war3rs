@@ -11,9 +11,10 @@
 //!    `Units\AbilityMetaData.slk`（748 行×26 列）经 `objdb::EffectChain` 四档覆盖序取。
 //! 4. **JASS 桥**：S2/S3/S5/S6 已闭合 native 的正向值、null 门、`Unsupported` 具名拒。
 //!
-//! 边界：U-S1 超距追击／U-S2 引导波次／U-S4 派生效果体不入 native 分发（模型层回调钩）；
-//! U-S3 的 `IssueBuild/Neutral/Instant/Group*Order` 与 `GetOrderFlags` 静态表未证，桥以
-//! 具名 `Unsupported` 显式拒——测试只断言「拒」而不猜测其语义。
+//! 边界：U-S1/U-S2/U-S3/U-S4 已于 SPELL-CLOSURE-W 窗结清（见 `battle_spell_closure_e0310.rs`
+//! 与 `docs/evidence/e0310.md` 消费注记二）：20 名 `IssueBuild/Neutral/Instant/Group*Order`
+//! 变体、`GetOrderFlags` 运行期表、超距追击、引导波次与 `vt+0x3c0` 派发均已落码。
+//! 本档保留 S1–S6 的首批契约断言；U-S3 那段「显式拒」改为「已入桥、不再 Unsupported」。
 
 #![allow(dead_code)]
 
@@ -1192,7 +1193,8 @@ fn bridge_order_table_and_issue() {
     core.set_order_event(Some(41));
     assert_eq!(core.try_call("GetIssuedOrderId", &[]).unwrap().value, 0);
 
-    // U-S3 显式拒：Build/Neutral/Instant/Group 变体具名 Unsupported。
+    // S9 结清：原 U-S3 的 20 名变体已全部入桥（不再是 Unsupported）。
+    // 断言「能被分派」而非具体返回值——返回值语义见 `battle_spell_closure_e0310.rs`。
     for name in [
         "IssueBuildOrder",
         "IssueBuildOrderById",
@@ -1200,10 +1202,10 @@ fn bridge_order_table_and_issue() {
         "IssueInstantPointOrder",
         "GroupTargetOrderById",
     ] {
-        let err = core
-            .try_call(name, &[h_s(u), int_s(0), h_s(u)])
-            .expect_err("U-S3 变体应显式拒");
-        assert_eq!(err.anchor, 0x6F39_9290, "{name} 锚");
+        assert!(
+            core.try_call(name, &[h_s(u), int_s(0), h_s(u)]).is_ok(),
+            "{name} 应已实现（原 U-S3 拒臂已移除）"
+        );
     }
 
     // 已证 native 覆盖：本窗入桥名与保留臂名均须在 native 表登记（无「Unknown」）。

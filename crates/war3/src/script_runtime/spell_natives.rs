@@ -1,5 +1,4 @@
-//! 非攻击技能/施法与订单域已证 native 的 JASS 分发桥（E-0310 契约 S1–S6＋U-S1..U-S4
-//! 边界；2026-12-02 S2-W 写码窗，纯消费零新取证）。
+//! 非攻击技能/施法与订单域已证 native 的 JASS 分发桥（E-0310 全档 S1–S16）。
 //!
 //! 入桥（逐名证据锚见各臂注记；「仅接证据闭合项」）：
 //! - S2：`UnitRemoveAbility`／`Get/Set/Inc/DecUnitAbilityLevel`／`SetPlayerAbilityAvailable`；
@@ -9,26 +8,38 @@
 //! - S6：`OrderId`／`OrderId2String`／`IssueImmediateOrderById`／
 //!   `IssuePointOrder*`／`IssueTargetOrderById`／`GetIssuedOrderId`／`GetUnitCurrentOrder`。
 //!   `StrToOrderId@0x6f1f1900` 为引擎内部解析器（不在 native 表），产品面留在
-//!   [`crate::world_runtime::spell::orders::OrderTable::str_to_order_id`]。
+//!   [`crate::world_runtime::spell::orders::OrderTable::str_to_order_id`]；
+//! - **S9**：20 名 `IssueBuild*`／`IssueInstant*`／`IssueNeutral*`／`Group*Order*`
+//!   变体（真链：门 → 构造 → 提交；原 U-S3 具名拒臂已全部移除）；
+//! - **S14**：六名 `GetOrderPointLoc/X/Y`／`GetOrderTarget(Unit)`／`GetOrderedUnit`；
+//! - **S15**：`AbilityId`／`AbilityId2String`／`GetLearnedSkill`／`GetLearnedSkillLevel`／
+//!   `UnitModifySkillPoints`。
 //!
 //! **保留 tick_exec 既有臂**（返回 `None` 交外层；E-0253/E-0278 记录面，单一源不重复）：
 //! `UnitAddAbility`／`UnitMakeAbilityPermanent`／`IssueImmediateOrder`／`IssueTargetOrder`。
 //! 这些臂经 [`TickExecCore::spell_ensure_ability`] 在 S2 读侧惰性同步 spell 域容器。
 //!
-//! **显式拒（U-S3 具名臂）**：`IssueBuild*`／`IssueNeutral*`／`IssueInstant*`／
-//! `Group*Order`（`GetOrderFlags@0x6f399290` 表体与变体未证）；锚 `0x6f399290`。
-//! U-S1 超距追击/U-S2 引导波次/U-S4 派生效果体为模型层回调钩边界，不入 native 分发。
+//! **运行期现场**：订单类型旗标表（`CCommandBar`）、订单/技能事件现场与 JASS 串驻留表
+//! 全部落在 [`OrderTable`]（`TickExecCore.spell_orders`）内——本窗零触碰 `tick_exec.rs`。
+//!
+//! **产品近似（`U-S19`）**：`Unit_CanIssuePt/Tgt/Imm` 的逐能力订单匹配谓词与全链最小
+//! 错误码归并次序以「单位标志 ＋ 能力链最小错误码」近似；`BuildOrder_Core` 无建造队列，
+//! 恒放行；群组核逐成员求值以首成员代表（提交次数与返回值仍逐成员）。
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
-use crate::script_runtime::tick_exec::TickExecCore;
+use crate::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 use crate::world_runtime::spell::ability::{
     dec_level, get_level, inc_level, make_permanent, set_level, CAbility,
 };
 use crate::world_runtime::spell::data::AbilityDefData;
 use crate::world_runtime::spell::events::{self, SpellEventContext};
+use crate::world_runtime::spell::issue_core::{IssueAction, OrderGates};
+use crate::world_runtime::spell::order_getters;
+use crate::world_runtime::spell::order_variants;
 use crate::world_runtime::spell::orders::{self, OrderTable};
 use crate::world_runtime::spell::precast;
+use crate::world_runtime::spell::skill;
 
 /// `UnitRemoveAbility@0x6f1fb0b0`。
 pub const FN_UNIT_REMOVE_ABILITY: u32 = 0x6F1F_B0B0;
@@ -52,7 +63,8 @@ pub const FN_ORDER_ID: u32 = 0x6F1F_18D0;
 pub const FN_ISSUE_IMMEDIATE_BY_ID: u32 = 0x6F1E_90A0;
 /// `GetIssuedOrderId@0x6f1e2b60`。
 pub const FN_GET_ISSUED_ORDER_ID: u32 = 0x6F1E_2B60;
-/// `GetOrderFlags@0x6f399290`（U-S3 显式拒锚）。
+/// `GetOrderFlags@0x6f399290`（S7 已实装：运行期订单类型表读面，见
+/// [`crate::world_runtime::spell::command_bar`]）。
 pub const FN_GET_ORDER_FLAGS: u32 = 0x6F39_9290;
 
 #[inline]
@@ -115,6 +127,41 @@ pub struct SpellEventRecord {
 }
 
 impl TickExecCore {
+    /// 置订单事件现场（S14 六名 `GetOrder*` 的读源）。
+    pub fn set_order_event_ctx(
+        &mut self,
+        ctx: crate::world_runtime::spell::order_getters::OrderEventCtx,
+    ) {
+        self.spell_orders.set_order_event(ctx);
+    }
+
+    /// 置技能事件现场（S15 `GetLearnedSkill(Level)` 的读源）。
+    pub fn set_skill_event_ctx(&mut self, ctx: crate::world_runtime::spell::skill::SkillEventCtx) {
+        self.spell_orders.set_skill_event(ctx);
+    }
+
+    /// 运行期 `CCommandBar` 只读面（测试/诊断用）。
+    pub fn spell_command_bar(&self) -> &crate::world_runtime::spell::command_bar::CommandBar {
+        self.spell_orders.bar()
+    }
+
+    /// 运行期 `CCommandBar` 可写面（注册订单/装载旗标站点）。
+    pub fn spell_command_bar_mut(
+        &mut self,
+    ) -> &mut crate::world_runtime::spell::command_bar::CommandBar {
+        self.spell_orders.bar_mut()
+    }
+
+    /// 装载 33 处已知订单旗标站点（幂等）。
+    pub fn spell_ensure_command_bar(&mut self) {
+        self.spell_orders.ensure_bar();
+    }
+
+    /// JASS 串驻留（非空 → 1 基 id；空 → 0）。
+    pub fn spell_intern(&mut self, s: &str) -> i32 {
+        self.spell_orders.intern(s)
+    }
+
     /// 装载 S1 SLK 构建出的 def 表（键＝实例 alias fourCC）。
     pub fn install_ability_defs(&mut self, defs: std::collections::BTreeMap<u32, AbilityDefData>) {
         self.spell_defs = defs;
@@ -498,66 +545,600 @@ pub fn try_call_spell(
             Some(Ok(int_slot(q.current() as i32)))
         }
 
-        // ===== U-S3 显式拒（未证变体，禁猜） =====
-        n if is_unsupported_order_variant(n) => Some(Err(unsupported(
-            name,
-            "GetOrderFlags@0x6f399290 静态表与变体下发体未证（E-0310 U-S3）",
-            FN_GET_ORDER_FLAGS,
-        ))),
+        // ===== S9：20 名 Issue*/Group* 变体（真链：门 → 构造 → 提交） =====
+        "IssueBuildOrder" | "IssueBuildOrderById" => {
+            let unit = int_arg(args, 0);
+            let Some(order_id) = variant_order_id(core, args, 1, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let (x, y) = (real_arg(args, 2), real_arg(args, 3));
+            let Some(owner) = unit_owner(core, unit) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::single(core, unit);
+                order_variants::issue_build_order_by_id(
+                    &mut g,
+                    &mut log,
+                    true,
+                    order_id,
+                    owner as u32,
+                    x,
+                    y,
+                )
+            };
+            apply_issue_log(core, &[unit], &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "IssueInstantPointOrder" | "IssueInstantPointOrderById" => {
+            let unit = int_arg(args, 0);
+            let Some(order_id) = variant_order_id(core, args, 1, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let (x, y) = (real_arg(args, 2), real_arg(args, 3));
+            let Some(owner) = unit_owner(core, unit) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::single(core, unit);
+                order_variants::issue_instant_point_order_by_id(
+                    &mut g,
+                    &mut log,
+                    true,
+                    order_id,
+                    owner as u32,
+                    x,
+                    y,
+                )
+            };
+            apply_issue_log(core, &[unit], &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "IssueInstantTargetOrder" | "IssueInstantTargetOrderById" => {
+            let unit = int_arg(args, 0);
+            let Some(order_id) = variant_order_id(core, args, 1, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let widget = int_arg(args, 2);
+            let (wx, wy) = widget_pos(core, widget, unit);
+            let Some(owner) = unit_owner(core, unit) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::single(core, unit);
+                order_variants::issue_instant_target_order_by_id(
+                    &mut g,
+                    &mut log,
+                    true,
+                    order_id,
+                    owner as u32,
+                    Some(widget),
+                    wx,
+                    wy,
+                )
+            };
+            apply_issue_log(core, &[unit], &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "IssueNeutralImmediateOrder" | "IssueNeutralImmediateOrderById" => {
+            let player = int_arg(args, 0);
+            let unit = int_arg(args, 1);
+            let Some(order_id) = variant_order_id(core, args, 2, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            // `[player+0x30]` 发令槽；玩家存在则取其槽位，否则 0（不校验，真字节 N4）。
+            let slot = player_slot(core, player) as u32;
+            let player_ok = player_exists(core, player);
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::single(core, unit);
+                order_variants::issue_neutral_immediate_order_by_id(
+                    &mut g, &mut log, player_ok, true, order_id, slot,
+                )
+            };
+            apply_issue_log(core, &[unit], &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "IssueNeutralPointOrder" | "IssueNeutralPointOrderById" => {
+            let player = int_arg(args, 0);
+            let unit = int_arg(args, 1);
+            let Some(order_id) = variant_order_id(core, args, 2, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let (x, y) = (real_arg(args, 3), real_arg(args, 4));
+            let slot = player_slot(core, player) as u32;
+            let Some(owner) = unit_owner(core, unit) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let flags = order_flags(core, order_id);
+            let ui = ui_present(core);
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::single(core, unit);
+                order_variants::issue_neutral_point_order_by_id(
+                    &mut g,
+                    &mut log,
+                    ui,
+                    true,
+                    flags,
+                    order_id,
+                    slot,
+                    owner as u32,
+                    x,
+                    y,
+                )
+            };
+            apply_issue_log(core, &[unit], &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "IssueNeutralTargetOrder" | "IssueNeutralTargetOrderById" => {
+            let player = int_arg(args, 0);
+            let unit = int_arg(args, 1);
+            let Some(order_id) = variant_order_id(core, args, 2, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let widget = int_arg(args, 3);
+            let (wx, wy) = widget_pos(core, widget, unit);
+            let slot = player_slot(core, player) as u32;
+            let flags = order_flags(core, order_id);
+            let ui = ui_present(core);
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::single(core, unit);
+                order_variants::issue_neutral_target_order_by_id(
+                    &mut g, &mut log, ui, true, flags, order_id, slot, widget, wx, wy,
+                )
+            };
+            apply_issue_log(core, &[unit], &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "GroupImmediateOrder" | "GroupImmediateOrderById" => {
+            let group = int_arg(args, 0);
+            let Some(order_id) = variant_order_id(core, args, 1, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let members = group_members(core, group);
+            let slots: Vec<u32> = members.iter().map(|u| *u as u32).collect();
+            let first = members.first().copied().unwrap_or(0);
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::group(core, first);
+                order_variants::group_immediate_order_by_id(
+                    &mut g, &mut log, true, &slots, order_id,
+                )
+            };
+            apply_issue_log(core, &members, &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "GroupPointOrder"
+        | "GroupPointOrderById"
+        | "GroupPointOrderLoc"
+        | "GroupPointOrderByIdLoc" => {
+            let group = int_arg(args, 0);
+            let by_id = name.ends_with("ById") || name.ends_with("ByIdLoc");
+            let Some(order_id) = variant_order_id(core, args, 1, by_id) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            // Loc 形：第 3 实参是定位器句柄，坐标取 `[loc+0x24]/[loc+0x28]`。
+            let (x, y) = if name.ends_with("Loc") {
+                match loc_xy(core, int_arg(args, 2)) {
+                    Some((x, y)) => (x, y),
+                    None => return Some(Ok(bool_slot(false))),
+                }
+            } else {
+                (real_arg(args, 2), real_arg(args, 3))
+            };
+            let members = group_members(core, group);
+            let first = members.first().copied().unwrap_or(0);
+            let owner = unit_owner(core, first).unwrap_or(0) as u32;
+            let flags = order_flags(core, order_id);
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::group(core, first);
+                order_variants::group_point_order_by_id(
+                    &mut g,
+                    &mut log,
+                    true,
+                    members.len() as u32,
+                    flags,
+                    order_id,
+                    owner,
+                    x,
+                    y,
+                )
+            };
+            apply_issue_log(core, &members, &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+        "GroupTargetOrder" | "GroupTargetOrderById" => {
+            let group = int_arg(args, 0);
+            let Some(order_id) = variant_order_id(core, args, 1, name.ends_with("ById")) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let widget = int_arg(args, 2);
+            let members = group_members(core, group);
+            let first = members.first().copied().unwrap_or(0);
+            let owner = unit_owner(core, first).unwrap_or(0) as u32;
+            let flags = order_flags(core, order_id);
+            let (wx, wy) = widget_pos(core, widget, first);
+            // 类型预检：模型层以「widget 存在且为已注册单位」代表 'lgal' 命中。
+            let kind = if widget == 0 {
+                order_variants::GroupTargetKind::NoTypeRecord
+            } else if core.units.contains_key(&widget) {
+                order_variants::GroupTargetKind::Targetable
+            } else {
+                order_variants::GroupTargetKind::WrongTag
+            };
+            let mut log = Vec::new();
+            let ret = {
+                let mut g = RuntimeGates::group(core, first);
+                order_variants::group_target_order_by_id(
+                    &mut g,
+                    &mut log,
+                    true,
+                    members.len() as u32,
+                    if widget == 0 { None } else { Some(widget) },
+                    kind,
+                    flags,
+                    order_id,
+                    owner,
+                    wx,
+                    wy,
+                )
+            };
+            apply_issue_log(core, &members, &log);
+            Some(Ok(bool_slot(ret != 0)))
+        }
+
+        // ===== S14：六名订单事件取值器（双键门） =====
+        "GetOrderPointX" => {
+            let ev = core.spell_orders.order_event();
+            Some(Ok(real_slot(order_getters::get_order_point_x(ev))))
+        }
+        "GetOrderPointY" => {
+            let ev = core.spell_orders.order_event();
+            Some(Ok(real_slot(order_getters::get_order_point_y(ev))))
+        }
+        "GetOrderPointLoc" => {
+            let ev = core.spell_orders.order_event();
+            match order_getters::get_order_point_loc(ev) {
+                Some((x, y)) => {
+                    let h = core.create_location(x, y);
+                    Some(Ok(handle_slot(h)))
+                }
+                None => Some(Ok(null_slot())),
+            }
+        }
+        "GetOrderTarget" | "GetOrderTargetUnit" => {
+            let ev = core.spell_orders.order_event();
+            let h = if name == "GetOrderTarget" {
+                order_getters::get_order_target(ev)
+            } else {
+                order_getters::get_order_target_unit(ev)
+            };
+            Some(Ok(if h == 0 { null_slot() } else { handle_slot(h) }))
+        }
+        "GetOrderedUnit" => {
+            let ev = core.spell_orders.order_event();
+            let h = order_getters::get_ordered_unit(ev);
+            Some(Ok(if h == 0 { null_slot() } else { handle_slot(h) }))
+        }
+
+        // ===== S15：技能残余 5 名 =====
+        "AbilityId" => {
+            let text = core
+                .literal_text(int_arg(args, 0))
+                .unwrap_or("")
+                .to_string();
+            Some(Ok(int_slot(ability_id_lookup(core, &text))))
+        }
+        "AbilityId2String" => {
+            let raw = int_arg(args, 0);
+            let name = four_cc_text(raw as u32)
+                .unwrap_or_else(|| core.literal_text(raw).unwrap_or("").to_string());
+            // 仅当该技能已在 def 表中登记才返串（空串门 → 0）。
+            let sid = if !name.is_empty() && ability_id_lookup(core, &name) != 0 {
+                core.spell_orders.intern(&name)
+            } else {
+                0
+            };
+            Some(Ok(int_slot(sid)))
+        }
+        "GetLearnedSkill" => {
+            let ev = core.spell_orders.skill_event();
+            Some(Ok(int_slot(skill::get_learned_skill(ev) as i32)))
+        }
+        "GetLearnedSkillLevel" => {
+            let ev = core.spell_orders.skill_event();
+            Some(Ok(int_slot(skill::get_learned_skill_level(ev))))
+        }
+        "UnitModifySkillPoints" => {
+            let unit = int_arg(args, 0);
+            let delta = int_arg(args, 1);
+            let flags_5c = core
+                .units
+                .get(&unit)
+                .map(|u| u.flags_5c)
+                .unwrap_or(0x4000_0000);
+            // 六门中「类型标签/忙碌位/字母域」三项在模型层无对应字段（U-S21）：
+            // 句柄门与冻结门可观测，其余按通过处理（不猜）。
+            let gate = skill::SkillPointGate {
+                handle_ok: core.units.contains_key(&unit),
+                type_tag: skill::UNIT_TYPE_TAG_ABIL,
+                busy_20: 0,
+                letter: b'A',
+                flags_5c,
+            };
+            let applied = skill::unit_modify_skill_points(&gate, delta);
+            if applied.is_some() {
+                if let Some(rec) = core.units.get_mut(&unit) {
+                    if let Some(hero) = rec.hero.as_mut() {
+                        hero.skill_points += delta;
+                    }
+                }
+            }
+            Some(Ok(int_slot(i32::from(applied.is_some()))))
+        }
         _ => None,
     }
 }
 
-/// U-S3 显式拒名集（Build/Neutral/Instant/Group 变体，共 20 名）。
+/// 名形变体取订单 id：静态表 → 对象名回退 → 4 字符 fourCC（对象名表同构）。
 ///
-/// **只认实名**：不得用 `starts_with("Group")` 之类前缀匹配——`GroupEnumUnits*`
-/// 等枚举族是本域外 native，前缀守卫会把它们一并拒掉（曾致 `melee_parity_e2e_b8`
-/// 三测红）。名单取自 `native_table.rs` 的订单族 20 名。
-fn is_unsupported_order_variant(name: &str) -> bool {
-    matches!(
-        name,
-        "IssueBuildOrder"
-            | "IssueBuildOrderById"
-            | "IssueNeutralImmediateOrder"
-            | "IssueNeutralImmediateOrderById"
-            | "IssueNeutralPointOrder"
-            | "IssueNeutralPointOrderById"
-            | "IssueNeutralTargetOrder"
-            | "IssueNeutralTargetOrderById"
-            | "IssueInstantPointOrder"
-            | "IssueInstantPointOrderById"
-            | "IssueInstantTargetOrder"
-            | "IssueInstantTargetOrderById"
-            | "GroupImmediateOrder"
-            | "GroupImmediateOrderById"
-            | "GroupPointOrder"
-            | "GroupPointOrderById"
-            | "GroupPointOrderByIdLoc"
-            | "GroupPointOrderLoc"
-            | "GroupTargetOrder"
-            | "GroupTargetOrderById"
-    )
+/// 未命中（非 4 字符且不在表内）返 0，调用方据此零调用返假（真字节 B2/Q12/G14）。
+fn resolve_order_name(core: &TickExecCore, name: &str) -> u32 {
+    if name.is_empty() {
+        return 0;
+    }
+    let id = core.spell_orders.str_to_order_id(name);
+    if id != 0 {
+        return id;
+    }
+    if name.len() == 4 {
+        return crate::world_runtime::spell::data::fourcc(name);
+    }
+    0
+}
+
+/// 变体第 `idx` 实参取订单 id（`ById` 形＝整数实参，名形＝串解析）。
+///
+/// 解析不出（`0`）时返 `None`：真字节「未知名 → 零调用返假」（B2/Q12/G14），
+/// 且订单 id `0` 本身不可能是合法订单。
+fn variant_order_id(core: &TickExecCore, args: &[Slot], idx: usize, by_id: bool) -> Option<u32> {
+    let id = if by_id {
+        int_arg(args, idx) as u32
+    } else {
+        let name = core
+            .literal_text(int_arg(args, idx))
+            .unwrap_or("")
+            .to_string();
+        resolve_order_name(core, &name)
+    };
+    if id == 0 {
+        None
+    } else {
+        Some(id)
+    }
+}
+
+/// 单位存在则返其归属玩家槽（`owner`）。
+fn unit_owner(core: &TickExecCore, unit: i32) -> Option<i32> {
+    core.units.get(&unit).map(|u| u.owner)
+}
+
+/// 目标 widget 位置；widget 缺失时退回施法者位置（真字节 T4：目标空仍下发）。
+fn widget_pos(core: &TickExecCore, widget: i32, fallback_unit: i32) -> (f32, f32) {
+    if let Some(u) = core.units.get(&widget) {
+        return (u.x, u.y);
+    }
+    if let Some(u) = core.units.get(&fallback_unit) {
+        return (u.x, u.y);
+    }
+    (0.0, 0.0)
+}
+
+/// 定位器坐标（`[loc+0x24]/[loc+0x28]`；未命中返 `None`）。
+fn loc_xy(core: &TickExecCore, loc: i32) -> Option<(f32, f32)> {
+    core.locations().get(&loc).map(|l| (l.x, l.y))
+}
+
+/// 玩家句柄→0 基槽号（`FUN_6f1d03d0` 解析器的产品面）。
+///
+/// 句柄域＝`PLAYER_HANDLE_BASE + slot`（`tick_exec::player_slot_of` 同算术；该函数私有，
+/// 故此处复刻同一约定）。`Player(i)` 出的句柄是 `0x30000000+i`，**不是**裸索引。
+fn player_slot_of(handle: i32) -> Option<i32> {
+    let slot = handle.checked_sub(PLAYER_HANDLE_BASE)?;
+    (0..16).contains(&slot).then_some(slot)
+}
+
+/// 发令槽（`[player+0x30]`）：玩家存在取 0 基槽，否则 0（真字节 N4：不校验仍下发）。
+fn player_slot(_core: &TickExecCore, player: i32) -> i32 {
+    player_slot_of(player).unwrap_or(0)
+}
+
+/// 玩家存在性（真字节 N1/N2：解析失败 → 立即返假、零调用）。
+fn player_exists(_core: &TickExecCore, player: i32) -> bool {
+    player_slot_of(player).is_some()
+}
+
+/// CGameUI 是否在场（模型层恒在场：`IssueNeutral*` 的 `UI/bar` 空门在本产品面不触发）。
+fn ui_present(_core: &TickExecCore) -> bool {
+    true
+}
+
+/// 取 `bar->GetOrderFlags(orderId)`（首次调用装载 33 处已知站点）。
+fn order_flags(core: &mut TickExecCore, order_id: u32) -> u32 {
+    core.spell_orders.ensure_bar();
+    core.spell_orders.bar().get_order_flags(order_id)
+}
+
+/// 组内有效成员（句柄序；无效引用在入口剔除）。
+fn group_members(core: &TickExecCore, group: i32) -> Vec<i32> {
+    core.group_members(group)
+        .map(|m| {
+            m.iter()
+                .copied()
+                .filter(|u| core.units.contains_key(u))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// 把下发日志里的每次 `Submit` 记到对应单位（订单队列＋记录面）。
+fn apply_issue_log(core: &mut TickExecCore, targets: &[i32], actions: &[IssueAction]) {
+    let mut it = targets.iter().copied();
+    for a in actions {
+        let IssueAction::Submit { order_id } = a else {
+            continue;
+        };
+        let Some(unit) = it.next() else { break };
+        if let Some(rec) = core.units.get_mut(&unit) {
+            rec.immediate_orders.push((*order_id as i32, true));
+        }
+        core.spell_order_queues
+            .entry(unit)
+            .or_default()
+            .submit(*order_id, false);
+    }
+}
+
+/// 4CC 整数值 → 可读串（四字节皆可打印 ASCII 才算）。
+fn four_cc_text(key: u32) -> Option<String> {
+    let b = key.to_le_bytes();
+    if b.iter().all(|c| c.is_ascii_graphic() || *c == b' ') {
+        Some(String::from_utf8_lossy(&b).to_string())
+    } else {
+        None
+    }
+}
+
+/// `AbilityId@0x6f1d9b60`：4CC → def 表驻留 id（未登记 → 0）。
+fn ability_id_lookup(core: &TickExecCore, name: &str) -> i32 {
+    if name.is_empty() {
+        return 0;
+    }
+    let key = crate::world_runtime::spell::data::fourcc(name);
+    core.spell_defs
+        .keys()
+        .position(|k| *k == key)
+        .map(|i| (i + 1) as i32)
+        .unwrap_or(0)
+}
+
+/// 真链门值供给（`Unit_CanIssue*` 三重禁用门归并；群组按组内首成员求值）。
+///
+/// **产品近似（U-S19）**：真字节的 `Unit_CanIssuePt/Tgt` 逐能力 `vt+0x25c/0x260`
+/// 订单匹配谓词未建模，此处以「单位标志 ＋ 能力链最小错误码」归并近似；
+/// 群组核的真字节逐成员求值在模型层以首成员代表（提交次数/返回值仍逐成员）。
+struct RuntimeGates<'a> {
+    core: &'a mut TickExecCore,
+    unit: i32,
+    /// 群组立即族：`slot` 实参即成员单位句柄。
+    slot_is_unit: bool,
+}
+
+impl<'a> RuntimeGates<'a> {
+    fn single(core: &'a mut TickExecCore, unit: i32) -> Self {
+        RuntimeGates {
+            core,
+            unit,
+            slot_is_unit: false,
+        }
+    }
+    fn group(core: &'a mut TickExecCore, first_unit: i32) -> Self {
+        RuntimeGates {
+            core,
+            unit: first_unit,
+            slot_is_unit: false,
+        }
+    }
+    /// 群组立即族：以 `slot` 作单位句柄。
+    #[allow(dead_code)]
+    fn group_by_slot(core: &'a mut TickExecCore) -> Self {
+        RuntimeGates {
+            core,
+            unit: 0,
+            slot_is_unit: true,
+        }
+    }
+    fn unit_of(&self, slot: u32) -> i32 {
+        if self.slot_is_unit && slot != 0 {
+            slot as i32
+        } else {
+            self.unit
+        }
+    }
+    /// `Unit_CanIssue*` 的归并门值（0／非零错误码）。
+    fn chain_error(&self, order_id: u32, slot: u32) -> u32 {
+        let unit = self.unit_of(slot);
+        let unit_flags = self.core.units.get(&unit).map(|u| u.flags_5c).unwrap_or(0);
+        let abil_err =
+            self.core
+                .spell_abilities
+                .get(&unit)
+                .map(|e| {
+                    orders::chain_order_error(e.list.iter().map(|a| {
+                        orders::ability_order_error(a.disable_3c, a.disable_40, a.disable_44)
+                    }))
+                })
+                .unwrap_or(0);
+        orders::can_issue_immediate(order_id, unit_flags, abil_err)
+    }
+    fn alive(&self, unit: i32) -> bool {
+        self.core
+            .units
+            .get(&unit)
+            .map(|u| !u.removed)
+            .unwrap_or(false)
+    }
+}
+
+impl OrderGates for RuntimeGates<'_> {
+    fn can_issue_pt(&mut self, order_id: u32, slot: u32, _x: f32, _y: f32) -> u32 {
+        if !self.alive(self.unit_of(slot)) {
+            return orders::ORDER_OK_ALT;
+        }
+        self.chain_error(order_id, slot)
+    }
+    fn can_issue_tgt(&mut self, order_id: u32, slot: u32, _widget: i32) -> u32 {
+        if !self.alive(self.unit_of(slot)) {
+            return orders::ORDER_OK_ALT;
+        }
+        self.chain_error(order_id, slot)
+    }
+    fn can_issue_imm(&mut self, order_id: u32, slot: u32) -> u32 {
+        if !self.alive(self.unit_of(slot)) {
+            return orders::ORDER_OK_ALT;
+        }
+        self.chain_error(order_id, slot)
+    }
+    fn can_issue_widget_pt(&mut self, order_id: u32, slot: u32, _x: f32, _y: f32, _i: bool) -> u32 {
+        if !self.alive(self.unit_of(slot)) {
+            return orders::ORDER_OK_ALT;
+        }
+        self.chain_error(order_id, slot)
+    }
+    fn can_issue_widget_tgt(&mut self, order_id: u32, slot: u32, _w: i32, _i: bool) -> u32 {
+        if !self.alive(self.unit_of(slot)) {
+            return orders::ORDER_OK_ALT;
+        }
+        self.chain_error(order_id, slot)
+    }
+    fn build_core(&mut self, _order_id: u32) -> u32 {
+        // `BuildOrder_Core@0x6f651920`：真体查建造队列与族门；模型层无建造队列，
+        // 以 0（放行）代表「族门通过」，`U-S19` 记差异。
+        0
+    }
 }
 
 /// 串常量的产品承载（复用 tick_exec 的字面量串表；`OrderId2String` 返回串 id）。
 fn intern_string(core: &mut TickExecCore, s: &str) -> Slot {
-    if s.is_empty() {
-        return Slot {
-            kind: slot_kind::STRING,
-            value: 0,
-        };
-    }
-    // 以字面量串表登记位置作为返回 id（与 `literal_text` 对合）；未登记则追加。
-    // `literal_strings` 为不可变字面量表——本产品面返回串 id 的显式承载：
-    // 哈希稳定 id（避免伪造可写串表），kind 保持 STRING 与 `OrderId2String`
-    // 原版返回类型一致。
-    let mut h = 0u32;
-    for b in s.bytes() {
-        h = h.wrapping_mul(31).wrapping_add(b as u32);
-    }
-    let _ = core;
+    // S13 真驻留表：非空串返 1 基 id（同一串恒同 id），空串/未命中返 0。
     Slot {
         kind: slot_kind::STRING,
-        value: h as i32,
+        value: core.spell_orders.intern(s),
     }
 }
