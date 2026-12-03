@@ -414,6 +414,37 @@ pub fn emit_screen_text_quads_with_state(
 ) -> ScreenTextEmit {
     let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host));
+    // 文本实测回调（E-0315① 真实字形度量＝原版 `FUN_6f17fb90/fcd0` 语义）：
+    // 与发射器**同一推进源**（`walk_markup_rows_e0224` + provider face）在
+    // `max_width=∞` 下走查——宽=各行真实行宽最大值、高=行数×行高。盒宽因此
+    // 恰容整行（不折行——原版 GetWidth 即不折行单行宽），修「估测盒宽与真实
+    // 排布不符→末字溢出折行」缺陷（2026-12-03 用户回执：LAN 底栏说明行多折
+    // 一行）。+0.75px 安全余量吸收 px↔UI 因子往返浮点噪声。
+    let measure = |node: &Node| -> [Option<f32>; 2] {
+        match text_params(node, ui_scale, y_scale) {
+            Some(p) => {
+                let face = provider.face_view(provider.cjk_takeover(p.font_name.as_deref()));
+                let rows = crate::render::frameui::text::walk_markup_rows_e0224(
+                    &p.text,
+                    p.font_size,
+                    p.font_flags,
+                    f32::INFINITY,
+                    [1.0; 4],
+                    p.char_spacing,
+                    &face,
+                );
+                let w_px = rows.iter().map(|r| r.1).fold(0.0f32, f32::max);
+                let line_h = crate::font::markup_line_height(p.frame_height, y_scale);
+                let h_px = rows.len().max(1) as f32 * line_h;
+                [
+                    Some((w_px + 0.75) / ui_scale),
+                    Some((h_px + 0.75) / ui_scale),
+                ]
+            }
+            None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
+        }
+    };
+    solver.text_measure = Some(&measure);
     let mut out = ScreenTextEmit::default();
     emit_frame(
         &mut solver,
@@ -468,6 +499,9 @@ struct TextLayoutMirror<'a> {
     scale: f32,
     solved: std::collections::HashMap<FrameId, Option<LayoutRect>>,
     solving: Vec<FrameId>,
+    /// 文本实测回调（E-0315① `CTextFrame::sub[6/7]` 真实字形度量——发射路径
+    /// 经 provider 同一推进源测量；缺席=确定性估测回退）。
+    text_measure: Option<&'a dyn Fn(&Node) -> [Option<f32>; 2]>,
 }
 
 impl<'a> TextLayoutMirror<'a> {
@@ -485,6 +519,7 @@ impl<'a> TextLayoutMirror<'a> {
             scale,
             solved: std::collections::HashMap::new(),
             solving: Vec::new(),
+            text_measure: None,
         }
     }
 
@@ -558,13 +593,18 @@ impl<'a> TextLayoutMirror<'a> {
         }
         // E-0315 事实①（`CTextFrame::sub[6/7]` 自适应宽高）消费扩展：文本发射
         // 镜像与 frameui 主 walker（`LayoutSolver::solve_frame` 同契约）同源——
-        // TEXT 族帧无显式 Width/Height 时以文本度量顶替（`default_text_extent_ui`
-        // 确定性估测承载；真实字形度量接入沿留）。缺此分支时所有「单锚+无宽高」
-        // 静态标签 rect=None 被跳过，并级联拖死锚在其上的 Value 帧（LAN/Options/
-        // Skirmish 标题标签零发射的根因——2026-12-03 局域网对版窗）。
+        // TEXT 族帧无显式 Width/Height 时以文本度量顶替。发射路径带 provider
+        // （真实字形度量＝原版语义：FUN_6f17fb90/fcd0 同一字体度量面）；无
+        // provider 面（`frame_rect_px` 对拍/估测承载）回退 `default_text_extent_ui`
+        // 确定性估测。缺此分支时所有「单锚+无宽高」静态标签 rect=None 被跳过，
+        // 并级联拖死锚在其上的 Value 帧（LAN/Options/Skirmish 标题标签零发射的
+        // 根因——2026-12-03 局域网对版窗）。
         let (width_factor, height_factor) = if crate::render::frameui::widgets::is_text_frame(node)
         {
-            let measured = crate::render::frameui::widgets::default_text_extent_ui(node, None);
+            let measured = match self.text_measure {
+                Some(measure) => measure(node),
+                None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
+            };
             (
                 Some(crate::fdf::layout::text_factor_or_measured(
                     self.scale,

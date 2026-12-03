@@ -76,8 +76,17 @@ PrintWindow 取帧、WAR3_DUMP_QUADS 全 quad 审计）、`regionstats.py`（十
   `SEQ-REQUEST screen=8 tl/tr=Some(40)`（=SEQS[40] BattlenetCustom Birth，真语料）、9/10→`Some(43)`；
   `TEXT-EMIT screen=8 frames=11`（修前静态标签 0）。
 
+## 续刀③（R101）：说明行折行（用户回执「换行了」）
+
+- 定因：串没错（链序已取 War3Patch 生效串——25 字形 quad 审计实证）；估测盒宽两缺口
+  （原始键估测＋`Font`/`FrameFont` 属性名 miss 恒 0.015 缺省）→盒宽 195px<真实 325px 折行。
+- 落码：发射镜像 `text_measure` 实测回调（provider 同一推进源 max_width=∞：FUN_6f17fb90
+  同语义）＋`text_font_height_ui` 兼查 `FrameFont`＋`walk_markup_rows_e0224` 升 pub(crate)。
+- 验证：T8 单行锁（8/8）；13 套件 101/101；产物说明行单行 y508-519 h=11（原版 503.8-515.0）。
+
 ## 未决
 
+- CJK 字形步进差（13 vs 9.4px/字；行宽 306 vs 235px——dfst 度量面差异）。
 - ③子屏实例化刀：`ListBoxWar3`/`MapInfoPane`/`AdvancedOptionsDisplay`/`TeamSetup`（先补
   `0x6f2b3f50`/`0x6f2de920` 真字节取证登记，再消费；本窗零桥读数在案可直接引用）。
 - 标签真实字形度量接入（估测承载：设置信息行折行差 1 行——估测盒宽窄于实测宽）。

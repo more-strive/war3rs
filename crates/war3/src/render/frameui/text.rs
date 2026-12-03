@@ -365,7 +365,7 @@ pub fn font_pixel_height_e0224(request_px: f32, y_scale: f32) -> u16 {
 
 /// 走查收集（sized/anchored 共用私有体：E-0224 事实③ 推进细化——行内序数
 /// 感知间距项+半元舍入、行发射序数归零；事实④ 断行原版形=markup_walk 本体）。
-fn walk_markup_rows_e0224(
+pub(crate) fn walk_markup_rows_e0224(
     text: &str,
     font_size: u16,
     font_flags: u32,

@@ -134,7 +134,7 @@ pub fn text_font_height_ui(node: &Node) -> f32 {
     node.properties
         .iter()
         .rev()
-        .find(|p| p.name == "Font")
+        .find(|p| p.name == "FrameFont" || p.name == "Font")
         .and_then(|p| p.values.get(1))
         .and_then(|v| match v {
             Value::Num(s) => s.parse::<f32>().ok(),

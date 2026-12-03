@@ -502,3 +502,93 @@ fn t7_static_text_labels_solve_rects_after_adaptive_extent() {
         println!("SKIP t7 asserts: fontraster off");
     }
 }
+
+/// T8（2026-12-03 对版刀③：用户回执「说明行多折一行」）：发射镜像文本实测
+/// （E-0315① 真实字形度量＝provider 同一推进源）后，`CustomCreateInfo`（生效
+/// 串「如要设置一个自定义游戏，那么请点击下面的一个按钮。」，25 字形）必须
+/// **单行**发射——估测盒宽时代第 14 字后溢出折两行（fontraster 门内）。
+#[test]
+fn t8_info_line_single_row_after_real_glyph_extent() {
+    let Some((dfa, faces, compiler)) = load_fdf_corpus() else {
+        println!("SKIP t8: corpus missing");
+        return;
+    };
+    #[cfg(feature = "fontraster")]
+    {
+        use std::cell::RefCell;
+        use war3::mpq::{crypt::CryptTable, Archive};
+        use war3::render::{emit_screen_text_quads, AtlasGlyphProvider};
+
+        let crypt = CryptTable::new();
+        let mut read_font = |name: &str| -> Option<Vec<u8>> {
+            for arch in ["war3.mpq", "War3Patch.mpq"] {
+                let p = std::path::Path::new(CORPUS).join(arch);
+                if let Ok(mut a) = Archive::open(&p) {
+                    if let Ok(b) = a.read_file(&crypt, name.as_bytes()) {
+                        return Some(b);
+                    }
+                }
+            }
+            None
+        };
+        let frizqt = read_font(r"Fonts\FRIZQT__.TTF").expect("FRIZQT__.TTF");
+        let dfst = read_font(r"Fonts\dfst-m3u.ttf").expect("dfst-m3u.ttf");
+        assert_eq!(dfst.len(), 6_221_576, "dfst 尺寸锚（e0275①）");
+        let lib = Box::leak(Box::new(
+            war3::font::raster::FreetypeLibrary::init().expect("FT init"),
+        ));
+        let cache = Box::leak(Box::new(RefCell::new(war3::font::raster::GlyphCache::new(
+            lib.new_memory_face(frizqt.to_vec()).expect("frizqt face"),
+        ))));
+        let cjk = Box::leak(Box::new(RefCell::new(war3::font::raster::GlyphCache::new(
+            lib.new_memory_face(dfst.to_vec()).expect("dfst face"),
+        ))));
+        let atlas = Box::leak(Box::new(RefCell::new(war3::font::raster::GlyphAtlas::new(
+            512,
+        ))));
+        let provider = AtlasGlyphProvider::new(cache, atlas, 0)
+            .with_font_file(war3::font::FRIZQT_TTF)
+            .with_cjk_cache(cjk);
+
+        let (arena, tree, root) = build_fdf_root(&compiler, &dfa, &faces, 8);
+        let emit = emit_screen_text_quads(
+            &arena, &tree, root, HOST, 1000.0, 1.0, &provider, None, None,
+        );
+        // 说明行带（ui y 495..535，x<340）：标签黄色 (0.99,0.827,0.0705)。
+        let yellow = |c: &[f32; 4]| {
+            (c[0] - 0.99).abs() < 0.02
+                && (c[1] - 0.827).abs() < 0.03
+                && (c[2] - 0.0705).abs() < 0.03
+        };
+        let sel: Vec<(f32, f32)> = emit
+            .quads
+            .iter()
+            .filter(|q| {
+                yellow(&q.color) && q.dst[0] < 340.0 && q.dst[1] >= 495.0 && q.dst[1] < 535.0
+            })
+            .map(|q| (q.dst[1], q.dst[3]))
+            .collect();
+        // 本测试语料=war3.mpq（基档串「按下列按钮之一，建立一个自定义游戏。」
+        // =18 字形）；单行契约与生效串（War3Patch 覆盖，25 字形）同——装配路径
+        // 经链序（键降序 Patch 先查）已取生效串（R100 产物 quad 审计实证）。
+        assert!(
+            sel.len() >= 16,
+            "说明行字形数不足（{}<16——发射缺失）",
+            sel.len()
+        );
+        // 单行判据=行带整体跨度（max y1 − min y0）：单行≈一行高（~13px，
+        // 含字形高矮/句号低位浮动）；两行≥行距+行高（~26px）。阈值 20 分离。
+        let (y_min, y_max) = sel.iter().fold((f32::MAX, f32::MIN), |(a, b), (y0, y1)| {
+            (a.min(*y0), b.max(*y1))
+        });
+        assert!(
+            y_max - y_min < 20.0,
+            "说明行必须单行（行带 {y_min:.1}..{y_max:.1} 跨度 {:.1}）——估测盒宽折行回归",
+            y_max - y_min
+        );
+    }
+    #[cfg(not(feature = "fontraster"))]
+    {
+        println!("SKIP t8 asserts: fontraster off");
+    }
+}
