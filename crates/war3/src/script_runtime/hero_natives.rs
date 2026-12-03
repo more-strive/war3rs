@@ -11,8 +11,11 @@
 //! `GetHeroSkillPoints`、`SelectHeroSkill`、`ReviveHero`、`ReviveHeroLoc`、
 //! `CachePlayerHeroData`、`SetReservedLocalHeroButtons`。
 //!
-//! `GetHeroProperName` 因 E-0308 `U-H1` 称谓分配器与 Profile 读取体未闭，
-//! 保留给 `tick_exec` 兜底返回显式 `TableUnsupported`，不猜测填补。
+//! 增补（2026-12-03 HERO-ITEM-W 消费窗）：`GetHeroProperName` 入桥——E-0308 增补一
+//! `U-H1` 闭合后按六门→`0x400` 栈缓冲→串返回体（`0x6f50b550`，Storm `#501/#503`
+//! 语义、罗马/十进制后缀）落码，落到 [`crate::world_runtime::hero::proper_name`]；
+//! 英雄族 native 覆盖 **21/21**。称谓分配器 `0x6f26c800` 的产品入口见
+//! [`TickExecCore::hero_proper_name_alloc`]（英雄创建期调用，非 native 臂）。
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
@@ -20,6 +23,10 @@ use crate::script_runtime::tick_exec::{TickExecCore, UnitRecord};
 use crate::world_runtime::hero::attrs::{
     get_hero_agi, get_hero_int, get_hero_str, set_hero_agi, set_hero_int, set_hero_str,
     HeroDerivedTargets,
+};
+use crate::world_runtime::hero::proper_name::{
+    allocate_for_type, buf_to_string, format_proper_name, proper_name_gates_pass, ProperNameGates,
+    HERO_PROPER_NAME_BUF,
 };
 use crate::world_runtime::hero::revive::{
     cache_player_hero_data, revive_hero, ReviveGateContext, ReviveTraceEvent,
@@ -71,6 +78,30 @@ fn null_slot() -> Slot {
     Slot { kind: 0, value: 0 }
 }
 
+/// 返回型 `S` 的 null 门槽（`null→0`；`GetHeroProperName` 六门任一不过时返之）。
+#[inline]
+fn string_null_slot() -> Slot {
+    Slot {
+        kind: slot_kind::STRING,
+        value: 0,
+    }
+}
+
+/// native 返回串：同内容字面量→其 id；否则结构化拒（同
+/// `cache_hashtable_natives::STR_RESULT` 先例；`literal_string_id` 只查不插）。
+fn string_result(core: &TickExecCore, name: &str, text: &str) -> Result<Slot, NativeUnsupported> {
+    core.literal_string_id(text)
+        .map(|id| Slot {
+            kind: slot_kind::STRING,
+            value: id as i32,
+        })
+        .ok_or_else(|| NativeUnsupported {
+            name: name.to_string(),
+            what: "GetHeroProperName 结果串不在字面量表内（引擎驻留体 0x6f1da520 恒等替身；活串 id 面未建模）",
+            anchor: 0x6f1e_28d0,
+        })
+}
+
 /// 统一 18 名 `Hunit` 英雄 native 前置门（E-0308 Q1）：
 /// 非空且存在、未移除、`is_hero_unit_id`、非幻象（`flags_5c & 0x4000_0000 == 0`）、有 `HeroState`。
 #[inline]
@@ -88,6 +119,41 @@ pub fn try_call_hero(
     args: &[Slot],
 ) -> Option<Result<Slot, NativeUnsupported>> {
     match name {
+        // GetHeroProperName@0x6f1e28d0 (Hunit;)S：六门（E-0308 增补一 事实一）→
+        // 栈缓冲 0x400 → 串返回体 0x6f50b550（事实二：#501/#503 语义、罗马/十进制
+        // 后缀、缓冲截断）→ 驻留体 0x6f1da520（恒等替身）→ 返其串。
+        "GetHeroProperName" => {
+            let h = int_arg(args, 0);
+            let Some(u) = core.units.get(&h).filter(|u| !u.removed) else {
+                return Some(Ok(string_null_slot()));
+            };
+            let Some(hero) = u.hero.as_ref() else {
+                return Some(Ok(string_null_slot()));
+            };
+            let gates = ProperNameGates {
+                unit_resolved: true,
+                record_present: true,
+                record_tag_lgal: true,
+                record_20_zero: true,
+                // 门 ⑤ 未建模（`UnitRecord` 无 `[u+0x33]` 种族字节；见
+                // `ProperNameGates::race_byte` 注）。
+                race_byte: None,
+                flags_5c: u.flags_5c,
+            };
+            if !proper_name_gates_pass(&gates) {
+                return Some(Ok(string_null_slot()));
+            }
+            let type_id = u.unit_id as u32;
+            let names = core.hero_constants.tables.profiles.proper_names(type_id);
+            let buf = format_proper_name(
+                Some(names),
+                hero.proper_name_idx,
+                hero.proper_name_suffix,
+                HERO_PROPER_NAME_BUF,
+            );
+            let text = buf_to_string(&buf);
+            Some(string_result(core, name, &text))
+        }
         "IsHeroUnitId" => {
             let id = int_arg(args, 0) as u32;
             Some(Ok(bool_slot(is_hero_unit_id(id))))
@@ -414,4 +480,22 @@ fn run_revive_hero(core: &mut TickExecCore, h: i32, x: f32, y: f32, do_eyecandy:
         }
     }
     true
+}
+
+impl TickExecCore {
+    /// 称谓分配（`HeroProperName_Allocator@0x6f26c800`）的产品入口：按 `type_id`
+    /// 取名数 `n`（`≤1` 不抽随机数），经最少使用优先＋随机起点＋顺延得
+    /// `count[r]<<16 | r`，整体写入 `[heroData+0xe8]`（低 16＝名下标＝
+    /// `proper_name_idx`、高 16＝递增后使用次数＝`proper_name_suffix`）。
+    ///
+    /// 调用站：英雄创建期（引擎分配器宿主 `mgr` 与调用站属 E-0308 `U-H7` 残余；
+    /// 产品面由宿主在 `CreateUnit` 后显式调用）。
+    pub fn hero_proper_name_alloc(&mut self, unit: i32, rand: u32) -> Option<(u16, u16)> {
+        let type_id = self.units.get(&unit)?.unit_id as u32;
+        let packed = allocate_for_type(&mut self.hero_constants.tables.profiles, type_id, rand)?;
+        let hero = self.units.get_mut(&unit)?.hero.as_mut()?;
+        hero.proper_name_idx = packed.0;
+        hero.proper_name_suffix = packed.1;
+        Some(packed)
+    }
 }

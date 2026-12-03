@@ -221,6 +221,33 @@ impl AbilityInventory {
     pub fn is_empty(&self) -> bool {
         self.items().next().is_none()
     }
+
+    /// 已占槽数（`0x6f543830(this)`）。
+    pub fn occupied_count(&self) -> u32 {
+        self.items().count() as u32
+    }
+
+    /// `AInv_IsFull@0x6f540cc0`（★ E-0309 增补三 U-I6，`I6-FULL-*` 6 组全过）：
+    /// `0x6f543830(this) == 0x6f53b1e0(this)`——**已占槽数 == 总槽容量**。
+    pub fn is_full(&self) -> bool {
+        self.occupied_count() == self.get_size()
+    }
+}
+
+/// `AInv_CanPowerup@0x6f5272e0`（★ U-I6，`I6-PWR-*` 4 组全过）：
+/// `float(0x6f3f74d0([this+0x50])) != 0.0f`——`[this+0x50]` 层的 `DataC` 非零。
+pub fn ainv_can_powerup(data_c_at_level: f32) -> bool {
+    data_c_at_level != 0.0
+}
+
+/// `FUN_6f6528a0`（★ U-I6，`I6-6528A0-*` 4 组全过）：要求 `[unit+0x1f8]`（`'AInv'`）
+/// 非空、`[inv+0x3c] <= 0`（未被禁用）且 `float(0x6f3f7530([inv+0x50])) != 0.0f`。
+pub fn unit_can_use_inv(
+    inv: Option<&AbilityInventory>,
+    disabled_count_3c: i32,
+    data_c_at_level: f32,
+) -> bool {
+    inv.is_some() && disabled_count_3c <= 0 && data_c_at_level != 0.0
 }
 
 /// `Unit_HasInventory@0x6f6518d0`（★ 真字节 5/5）：`[unit+0x5c]` 幻象

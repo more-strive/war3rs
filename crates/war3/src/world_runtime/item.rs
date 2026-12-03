@@ -34,8 +34,11 @@
 //!   未取证——池由宿主显式建立。
 
 pub mod bonus;
+pub mod init;
 pub mod inventory;
 pub mod pool;
+pub mod random;
+pub mod shop;
 pub mod slk;
 
 use crate::world_runtime::attack_find_ability::FOURCC_ITEM;

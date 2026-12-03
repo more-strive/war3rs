@@ -619,22 +619,22 @@ const BRIDGED: &[&str] = &[
     "UnitAddItemById",
     "ItemPoolAddItemType",
     "ItemPoolRemoveItemType",
-];
-
-/// 显式拒 3 名（具名臂；锚＝未取证体：`PlaceRandomItem`→`0x6f8806a0`〔U-I8〕、
-/// `ChooseRandomItem/Ex`→`0x6f639b20`〔U-I9〕）。
-const EXPLICIT_REJECT: &[(&str, u32)] = &[
-    ("PlaceRandomItem", 0x6f88_06a0),
-    ("ChooseRandomItem", 0x6f63_9b20),
-    ("ChooseRandomItemEx", 0x6f63_9b20),
+    // R77 起入实臂（原显式拒三名 + 商店/池句柄四名）。
+    "PlaceRandomItem",
+    "ChooseRandomItem",
+    "ChooseRandomItemEx",
+    "AddItemToStock",
+    "SetItemTypeSlots",
+    "AddItemToAllStock",
+    "RemoveItemFromAllStock",
+    "CreateItemPool",
+    "DestroyItemPool",
 ];
 
 /// 不入桥（依据 E-0309：native **入口体**不在证据档内——只登记其核函数或未登记；
-/// U-I3/U-I6/U-I11/U-I13 沿留）：落 `tick_exec` catch-all「实现体未取证」。
+/// U-I3/U-I6/U-I11 沿留）：落 `tick_exec` catch-all「实现体未取证」。
 /// 其中 `UnitRemoveItem` 的核已落 Rust 面（`TickExecCore::unit_remove_item`）。
 const NOT_BRIDGED: &[&str] = &[
-    "CreateItemPool",
-    "DestroyItemPool",
     "UnitAddItem",
     "UnitAddItemToSlotById",
     "UnitRemoveItem",
@@ -658,10 +658,7 @@ const NOT_BRIDGED: &[&str] = &[
     "GetItemType",
     "GetItemPlayer",
     "IsItemSellable",
-    "AddItemToStock",
-    "AddItemToAllStock",
     "RemoveItemFromStock",
-    "RemoveItemFromAllStock",
     "EnumItemsInRect",
     "GetEnumItem",
 ];
@@ -944,10 +941,10 @@ fn jass_bridge_item_natives_e2e() {
         let e = core.try_call("GetManipulatedItem", &[]).unwrap_err();
         assert_eq!(e.anchor, 0x6f1e_32e0, "键 {key:#x} 在跳表外");
     }
-    // 显式拒三名的锚。
-    for (name, anchor) in EXPLICIT_REJECT {
-        let e = core.try_call(name, &[]).unwrap_err();
-        assert_eq!(e.anchor, *anchor, "{name}");
+    // 三名原显式拒（R77 起入实臂）：无实参调用＝句柄/等级 0 → 恒返 0，不再结构化拒。
+    for name in ["PlaceRandomItem", "ChooseRandomItem", "ChooseRandomItemEx"] {
+        let slot = core.try_call(name, &[]).expect(name);
+        assert_eq!(slot.value, 0, "{name}");
     }
     // RemoveItem@0x6f1f2d00：vt+0x84()→vt+0x124(&0.0f)——产品＝销毁旗。
     call(&mut core, "RemoveItem", &[h_s(it)]);
@@ -958,21 +955,14 @@ fn jass_bridge_item_natives_e2e() {
         "移除后读侧语义未逐＝照旧"
     );
 
-    // 桥级有臂审计（空参探针，独立执行域）：入桥 19 名非 TableUnsupported／NotInTable；
-    // 显式边界 32 名全 TableUnsupported（native 入口体未取证）。依据 E-0309（见名单注记）。
+    // 桥级有臂审计（空参探针，独立执行域）：入桥 28 名非 TableUnsupported／NotInTable；
+    // 显式边界名单全 TableUnsupported（native 入口体未取证）。依据 E-0309（见名单注记）。
     let mut audit = TickExecCore::new();
     for name in BRIDGED {
         let cls = probe_class(&mut audit, name);
         assert!(
             cls == "ArmedOk" || cls == "ArmedReject",
             "{name} 应有臂，得 {cls}"
-        );
-    }
-    for (name, _) in EXPLICIT_REJECT {
-        assert_eq!(
-            probe_class(&mut audit, name),
-            "ArmedReject",
-            "{name} 具名拒"
         );
     }
     for name in NOT_BRIDGED {

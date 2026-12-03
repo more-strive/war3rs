@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::world_runtime::hero::skills::get_skill_req_hero_level;
+use crate::world_runtime::hero::tables::DomainTables;
 use crate::world_runtime::hero::HeroState;
 use crate::world_runtime::softfloat::{int_to_f32, soft_add, soft_div, soft_mul, soft_sub};
 
@@ -51,6 +52,10 @@ pub struct MiscGameHeroConstants {
     pub int_regen_bonus: f32,
     pub hero_ability_level_skip: u32,
     pub food_ceiling: i32,
+    /// 域表容器（E-0308 增补二 H12 Profile 缓存／H9 `xpFactor` 取值面；E-0309
+    /// `CItemDB` 与商店实例）。承载于本常量集内部的理由见
+    /// [`crate::world_runtime::hero::tables`] 模块头注（`tick_exec.rs` 零触碰约束）。
+    pub tables: DomainTables,
 }
 
 impl Default for MiscGameHeroConstants {
@@ -83,6 +88,7 @@ impl Default for MiscGameHeroConstants {
             int_regen_bonus: 0.05,
             hero_ability_level_skip: 2,
             food_ceiling: 100,
+            tables: DomainTables::new(),
         }
     }
 }

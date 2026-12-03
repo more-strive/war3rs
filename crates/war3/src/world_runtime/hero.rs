@@ -10,8 +10,13 @@
 //! - `U-H5`：物品/光环技能 `vt+0x2d4` 写入面与回血/回蓝修饰器逐帧结算通过绿字钩子解耦。
 
 pub mod attrs;
+pub mod exp;
+pub mod profile;
+pub mod proper_name;
+pub mod regen;
 pub mod revive;
 pub mod skills;
+pub mod tables;
 pub mod xp;
 
 /// 幻象旗标位（`[CUnit + 0x5c] & 0x4000_0000 != 0`，E-0308 Q1 `IsUnitIllusion @ 0x6f1e88c0`）。

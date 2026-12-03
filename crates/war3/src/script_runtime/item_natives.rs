@@ -9,16 +9,17 @@
 //! `SetItemDropOnDeath`、`SetItemDroppable`、`GetManipulatedItem`、
 //! `UnitAddItemById`、`ItemPoolAddItemType`、`ItemPoolRemoveItemType`。
 //!
-//! 显式拒（具名臂，锚＝未取证体）：`PlaceRandomItem`（阈值 r 生成体
-//! `0x6f8806a0`＝U-I8；抽取核已落 [`crate::world_runtime::item::pool`]，显式 r 入口
-//! 见 [`TickExecCore::place_random_item_with`]）、`ChooseRandomItem`／
-//! `ChooseRandomItemEx`（过滤核 `0x6f639b20`＝U-I9）。
+//! 增补（2026-12-03 HERO-ITEM-W 消费窗，I7–I19 全链）入桥 9 名：
+//! `PlaceRandomItem`（阈值生成体 `0x6f8806a0`＝E-0309 增补二 事实一）、
+//! `ChooseRandomItem`／`ChooseRandomItemEx`（过滤核 `0x6f639b20`＝同 事实三）、
+//! `AddItemToStock`／`SetItemTypeSlots`（`0x6f1d9fd0`／`0x6f1f5d30` → `'Asid'`
+//! 售卖能力体，同 事实四）、`AddItemToAllStock`／`RemoveItemFromAllStock`
+//! （`0x6f1d9fb0`／`0x6f1f2d30` → 逐店回调）、`CreateItemPool`／`DestroyItemPool`
+//! （`0x6f1de230`／`0x6f1df680`＝增补三 U-I13）。
 //!
-//! 不入桥（native 体未取证）：`CreateItemPool`／`DestroyItemPool`（U-I13——池由
-//! [`TickExecCore::item_pool_create`] 建立）、`UnitHasItem`／`UnitItemInSlot`／
-//! `UnitRemoveItem`／`UnitAddItem`／`UnitUseItem*`／`UnitDropItem*`（Rust 面：
-//! [`TickExecCore::unit_remove_item`]）、`SetItem*` 其余名、商店四名（U-I3）、
-//! 枚举三名。
+//! 不入桥（native 体未取证）：`UnitHasItem`／`UnitItemInSlot`／`UnitRemoveItem`／
+//! `UnitAddItem`／`UnitUseItem*`／`UnitDropItem*`（Rust 面：
+//! [`TickExecCore::unit_remove_item`]）、`SetItem*` 其余名、枚举三名。
 
 use std::collections::BTreeMap;
 
@@ -31,7 +32,9 @@ use crate::world_runtime::item::inventory::{
     unit_add_item, unit_remove_item, AbilityInventory, AddItemOutcome, CanAddProbes,
     ItemEventRecord, ItemEventSink,
 };
-use crate::world_runtime::item::slk::ItemDataSlk;
+use crate::world_runtime::item::random::{choose_random_item, place_random_item, ChooseFilter};
+use crate::world_runtime::item::shop::ItemDefaults;
+use crate::world_runtime::item::slk::{ItemDataSlk, ITEM_TYPE_ANY};
 use crate::world_runtime::item::{
     manipulated_item_route, set_item_charges, ItemState, ITEM_FLAG_DROPPABLE,
     ITEM_FLAG_DROP_ON_DEATH, ITEM_FLAG_PICKED_UP_ONCE,
@@ -216,6 +219,12 @@ impl TickExecCore {
     /// 新建物品（`CreateItem_core@0x6f63a040` 的产品面：类型＋位置；`abilList` 取
     /// [`Self::install_item_data`] 登记串，未登记＝空）。
     pub fn create_item(&mut self, type_id: i32, x: f32, y: f32) -> i32 {
+        // 句柄域自 [`ITEM_HANDLE_BASE`] 起（低于基址的游标先抬到基址——`TickExecCore`
+        // 的 `Default` 派生把游标播为 0，0 是 native 的「失败/无效」返回值，宿主要
+        // 求新建物品恒得可辨句柄）。试件取 `TickExecCore::new()` 时游标已在基址。
+        if self.next_item_handle < ITEM_HANDLE_BASE {
+            self.next_item_handle = ITEM_HANDLE_BASE;
+        }
         let h = self.next_item_handle;
         self.next_item_handle = self.next_item_handle.wrapping_add(1);
         let mut item = ItemState::new(type_id as u32, x, y);
@@ -327,8 +336,15 @@ impl TickExecCore {
         dropped
     }
 
-    /// 新建物品池（`CreateItemPool@0x6f1de230` 体未取证＝U-I13；零条目初值）。
+    /// 新建物品池（`CreateItemPool@0x6f1de230`：工厂 `0x6f1012b0` 建 `CItemPool`
+    /// 并注册为 JASS 句柄；本面零条目初值）。
+    ///
+    /// 句柄域自 [`ITEMPOOL_HANDLE_BASE`] 起（低于基址的游标先抬到基址——宿主未播种时
+    /// 也不会把首个池的句柄给成 0＝null）。
     pub fn item_pool_create(&mut self) -> i32 {
+        if self.next_item_pool_handle < ITEMPOOL_HANDLE_BASE {
+            self.next_item_pool_handle = ITEMPOOL_HANDLE_BASE;
+        }
         let h = self.next_item_pool_handle;
         self.next_item_pool_handle = self.next_item_pool_handle.wrapping_add(1);
         self.item_pools
@@ -347,6 +363,127 @@ impl TickExecCore {
             return 0;
         };
         self.create_item(pick as i32, x, y)
+    }
+
+    /// 销毁物品池（`DestroyItemPool@0x6f1df680`：`0x6f1cfd90` 解句柄→非空尾跳
+    /// `vt+0x5c`；null 静默）。
+    pub fn item_pool_destroy(&mut self, pool: i32) -> bool {
+        self.item_pools.remove(&pool).is_some()
+    }
+
+    /// `PlaceRandomItem@0x6f1f1cc0`：阈值生成体 `0x6f8806a0` + 抽取核 `0x6f222820`
+    /// 全链（`rand` 取自 [`TickExecCore`] 域表 RNG 字队列）；空池/句柄无效 → 0 且
+    /// **不消费随机数**。
+    pub fn place_random_item_native(&mut self, pool: i32, x: f32, y: f32) -> i32 {
+        match self.item_pools.get(&pool) {
+            Some(p) if !p.entries().is_empty() => {}
+            _ => return 0,
+        }
+        let rand = self.hero_constants.tables.next_rand();
+        let Some(pick) = self
+            .item_pools
+            .get(&pool)
+            .and_then(|p| place_random_item(p, rand))
+        else {
+            return 0;
+        };
+        self.create_item(pick as i32, x, y)
+    }
+
+    /// `ChooseRandomItem/Ex` 过滤核（`Item_ChooseRandomItemCore@0x6f639b20`）：
+    /// 候选空 → 0（无抽取）；否则 `候选[(rand×n)>>32]`。
+    pub fn choose_random_item_native(&mut self, item_type: i32, level: i32) -> u32 {
+        let rand = self.hero_constants.tables.next_rand();
+        let filter = ChooseFilter {
+            item_type,
+            level,
+            exclude: 0,
+            arg2: 1,
+            arg3: 0,
+        };
+        choose_random_item(&self.hero_constants.tables.item_db, &filter, rand)
+    }
+
+    /// `AddItemToStock@0x6f1d9fd0` 的产品面（店主句柄 → `'Asid'` 实例；物品默认值
+    /// 取 `CItemDB` 条目 `+0x28/+0x2c`）。查无该物品 → 不落槽。
+    pub fn shop_add_item_to_stock(&mut self, unit: i32, item_id: i32, cur: i32, max: i32) -> bool {
+        let id = item_id as u32;
+        if id == 0 {
+            return false;
+        }
+        let Some(defaults) = self
+            .hero_constants
+            .tables
+            .item_db
+            .get(id)
+            .map(ItemDefaults::of)
+        else {
+            return false;
+        };
+        self.hero_constants
+            .tables
+            .shop_mut(unit)
+            .add_item_to_stock(id, cur, max, defaults);
+        true
+    }
+
+    /// `SetItemTypeSlots@0x6f1f5d30` → `0x6f414520`。
+    pub fn shop_set_item_type_slots(&mut self, unit: i32, n: i32) {
+        self.hero_constants
+            .tables
+            .shop_mut(unit)
+            .set_item_type_slots(n);
+    }
+
+    /// `AddItemToAllStock@0x6f1d9fb0`（逐店回调）；返回受影响店数。
+    pub fn shop_add_item_to_all_stock(&mut self, item_id: i32, cur: i32, max: i32) -> usize {
+        let id = item_id as u32;
+        if id == 0 {
+            return 0;
+        }
+        let Some(defaults) = self
+            .hero_constants
+            .tables
+            .item_db
+            .get(id)
+            .map(ItemDefaults::of)
+        else {
+            return 0;
+        };
+        let mut n = 0;
+        for shop in self.hero_constants.tables.shops.values_mut() {
+            shop.add_item_to_stock(id, cur, max, defaults);
+            n += 1;
+        }
+        n
+    }
+
+    /// `RemoveItemFromAllStock@0x6f1f2d30`（逐店 `0x6f40eaf0`）；返回受影响店数。
+    pub fn shop_remove_item_from_all_stock(&mut self, item_id: i32) -> usize {
+        let id = item_id as u32;
+        if id == 0 || !self.hero_constants.tables.item_db.contains(id) {
+            return 0;
+        }
+        let mut n = 0;
+        for shop in self.hero_constants.tables.shops.values_mut() {
+            if shop.remove_item_from_stock(id) {
+                n += 1;
+            }
+        }
+        n
+    }
+
+    /// 域表容器读面（E-0308 H12 Profile 缓存 / E-0309 `CItemDB`·商店实例）。
+    ///
+    /// `TickExecCore.hero_constants` 为 `pub(crate)` 字段（窗口约束：`tick_exec.rs`
+    /// 零触碰，不可加 `pub` 字段），故经本对访问器供宿主与集成测试读写。
+    pub fn domain_tables(&mut self) -> &mut crate::world_runtime::hero::tables::DomainTables {
+        &mut self.hero_constants.tables
+    }
+
+    /// 域表容器只读面（见 [`TickExecCore::domain_tables`]）。
+    pub fn domain_tables_ref(&self) -> &crate::world_runtime::hero::tables::DomainTables {
+        &self.hero_constants.tables
     }
 
     /// 物品挂载能力的三围绿字（数值表登记者）。
@@ -419,10 +556,16 @@ pub fn try_call_item(
         }
         // GetItemX/Y@0x6f1e2d00/2d40：vt+0xb8 位置提供者读面。
         "GetItemX" => Some(Ok(real_slot(
-            core.items.get(&int_arg(args, 0)).map(|i| i.x).unwrap_or(0.0),
+            core.items
+                .get(&int_arg(args, 0))
+                .map(|i| i.x)
+                .unwrap_or(0.0),
         ))),
         "GetItemY" => Some(Ok(real_slot(
-            core.items.get(&int_arg(args, 0)).map(|i| i.y).unwrap_or(0.0),
+            core.items
+                .get(&int_arg(args, 0))
+                .map(|i| i.y)
+                .unwrap_or(0.0),
         ))),
         // GetItemTypeId@0x6f1e2cc0：[item+0x30]；GetItemUserData@0x6f1e2ce0：[item+0x80]；
         // GetItemCharges@0x6f1e2be0：[item+0x84]（static 指纹 `mov [eax+0xNN]`）。
@@ -534,17 +677,66 @@ pub fn try_call_item(
             }
             Some(Ok(null_slot()))
         }
-        // 显式拒（未取证体，禁猜）。
-        "PlaceRandomItem" => Some(Err(unsupported(
-            name,
-            "阈值 r 生成体 0x6f8806a0 未取证（抽取核已落码——显式 r 入口 place_random_item_with；E-0309 U-I8）",
-            crate::world_runtime::item::pool::FN_PLACE_RANDOM_THRESHOLD,
-        ))),
-        "ChooseRandomItem" | "ChooseRandomItemEx" => Some(Err(unsupported(
-            name,
-            "CItemDB 过滤核 0x6f639b20 体未取证（E-0309 U-I9）",
-            crate::world_runtime::item::pool::FN_CHOOSE_RANDOM_ITEM_CORE,
-        ))),
+        // PlaceRandomItem@0x6f1f1cc0 (Hitempool;RR)Hitem;：句柄 0 或空池 → 0（**不抽
+        // 随机数**、不登记）；否则阈值生成体 0x6f8806a0 → 抽取核 → Item_Create@0x6f63a040
+        // → 0x6f1c3200/0x6f2651d0 登记 → 返句柄。
+        "PlaceRandomItem" => {
+            let h = core.place_random_item_native(
+                int_arg(args, 0),
+                real_arg(args, 1),
+                real_arg(args, 2),
+            );
+            Some(Ok(handle_slot(h)))
+        }
+        // ChooseRandomItem@0x6f1db0c0 (I)I：→ 核 (ecx=7, edx=level; [0,1,0])。
+        "ChooseRandomItem" => {
+            let id = core.choose_random_item_native(ITEM_TYPE_ANY as i32, int_arg(args, 0));
+            Some(Ok(int_slot(id as i32)))
+        }
+        // ChooseRandomItemEx@0x6f1db0e0 (Hitemtype;I)I：实参**原样透传不夹取**
+        // （`(-1,-1)` 亦透传）；返回值透传。
+        "ChooseRandomItemEx" => {
+            let id = core.choose_random_item_native(int_arg(args, 0), int_arg(args, 1));
+            Some(Ok(int_slot(id as i32)))
+        }
+        // AddItemToStock@0x6f1d9fd0 (Hunit;III)V：解析器 0x6f1d1550 → Unit_FindAbility
+        // (unit;['Asid',0,0,1,1]) → SellItem_AddItemToStock@0x6f3d85a0。
+        "AddItemToStock" => {
+            core.shop_add_item_to_stock(
+                int_arg(args, 0),
+                int_arg(args, 1),
+                int_arg(args, 2),
+                int_arg(args, 3),
+            );
+            Some(Ok(null_slot()))
+        }
+        // SetItemTypeSlots@0x6f1f5d30 (Hunit;I)V：→ 0x6f414520。
+        "SetItemTypeSlots" => {
+            core.shop_set_item_type_slots(int_arg(args, 0), int_arg(args, 1));
+            Some(Ok(null_slot()))
+        }
+        // AddItemToAllStock@0x6f1d9fb0 (III)V：itemId==0 或查无 → 不枚举；否则枚举器
+        // 0x6f02f230(ecx='Asid', edx=0x6f4122a0) 逐店 AddItemToStock。
+        "AddItemToAllStock" => {
+            core.shop_add_item_to_all_stock(int_arg(args, 0), int_arg(args, 1), int_arg(args, 2));
+            Some(Ok(null_slot()))
+        }
+        // RemoveItemFromAllStock@0x6f1f2d30 (I)V：逐店 RemoveItemFromStock@0x6f40eaf0。
+        "RemoveItemFromAllStock" => {
+            core.shop_remove_item_from_all_stock(int_arg(args, 0));
+            Some(Ok(null_slot()))
+        }
+        // CreateItemPool@0x6f1de230 ()Hitempool;：工厂 0x6f1012b0 建 CItemPool 并注册句柄。
+        "CreateItemPool" => {
+            let h = core.item_pool_create();
+            Some(Ok(handle_slot(h)))
+        }
+        // DestroyItemPool@0x6f1df680 (Hitempool;)V：0x6f1cfd90 解句柄，非空尾跳 vt+0x5c
+        // 销毁，null 静默。
+        "DestroyItemPool" => {
+            core.item_pool_destroy(int_arg(args, 0));
+            Some(Ok(null_slot()))
+        }
         _ => None,
     }
 }

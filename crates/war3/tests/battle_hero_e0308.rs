@@ -11,6 +11,11 @@ use war3::world_runtime::hero::attrs::{
     compute_derived_bonuses, get_hero_agi, get_hero_int, get_hero_str, modify_max_life,
     modify_max_mana, set_hero_agi, set_hero_int, set_hero_str, HeroAttrBonuses, HeroDerivedTargets,
 };
+use war3::world_runtime::hero::profile::{UnitProfile, FIELD_PROPER_NAMES};
+use war3::world_runtime::hero::proper_name::{
+    allocate_name, format_proper_name, ordinal_text, read_proper_name, storm_str_cat,
+    storm_str_copy, HERO_PROPER_NAME_BUF, PROPER_NAME_DEFAULT,
+};
 use war3::world_runtime::hero::revive::{
     cache_player_hero_data, revive_hero, PlayerHeroCache, ReviveGateContext, ReviveTraceEvent,
     HERO_EVENT_PLAYER_REVIVE_FINISH, HERO_EVENT_PLAYER_REVIVE_START, HERO_EVENT_UNIT_REVIVE_FINISH,
@@ -844,6 +849,350 @@ fn jass_bridge_20_hero_natives_e2e() {
         .unwrap();
     assert_eq!(core.reserved_local_hero_buttons(), 3);
 
-    // GetHeroProperName 保持 Unsupported（U-H1 未闭）
+    // GetHeroProperName 入桥（E-0308 增补一 U-H1 闭合）——英雄族 21/21。
+    core.set_literal_strings(&["Default string".to_string(), "Alice".to_string()]);
+    let name = core.try_call("GetHeroProperName", &[h_s(u)]).unwrap();
+    assert_eq!(name.kind, slot_kind::STRING);
+    assert_eq!(name.value, 0, "无 Propernames 列 → 'Default string'");
+
+    // 装 Profile（H12：按 typeId 缓存、`Propernames` 为字符串列表列）后取第 0 名。
+    let mut profile = UnitProfile::new(fourcc(b"Hamg"));
+    profile.set_list(FIELD_PROPER_NAMES, vec!["Alice".to_string()]);
+    core.domain_tables().profiles.install(profile);
+    let name = core.try_call("GetHeroProperName", &[h_s(u)]).unwrap();
+    assert_eq!(name.value, 1, "'Alice' 的字面量 id");
+
+    // 非英雄单位 / 幻象 → 0 槽。
+    let foot = core
+        .try_call(
+            "CreateUnit",
+            &[
+                h_s(p0),
+                int_s(fourcc(b"hfoo") as i32),
+                real_s(0.0),
+                real_s(0.0),
+                real_s(0.0),
+            ],
+        )
+        .unwrap()
+        .value;
+    let null = core.try_call("GetHeroProperName", &[h_s(foot)]).unwrap();
+    assert_eq!((null.kind, null.value), (slot_kind::STRING, 0));
+
+    // 结果串不在字面量表 → 结构化拒（驻留体 0x6f1da520 恒等替身）。
+    core.set_literal_strings(&[]);
     assert!(core.try_call("GetHeroProperName", &[h_s(u)]).is_err());
+}
+
+#[test]
+fn h7_proper_name_allocator_and_suffix_chain() {
+    let mut core = TickExecCore::default();
+    let p0 = core
+        .try_call(
+            "Player",
+            &[Slot {
+                kind: slot_kind::INTEGER,
+                value: 0,
+            }],
+        )
+        .unwrap()
+        .value;
+    let u = core
+        .try_call(
+            "CreateUnit",
+            &[
+                Slot {
+                    kind: slot_kind::HANDLE,
+                    value: p0,
+                },
+                Slot {
+                    kind: slot_kind::INTEGER,
+                    value: fourcc(b"Hamg") as i32,
+                },
+                Slot {
+                    kind: slot_kind::REAL,
+                    value: 0.0f32.to_bits() as i32,
+                },
+                Slot {
+                    kind: slot_kind::REAL,
+                    value: 0.0f32.to_bits() as i32,
+                },
+                Slot {
+                    kind: slot_kind::REAL,
+                    value: 0.0f32.to_bits() as i32,
+                },
+            ],
+        )
+        .unwrap()
+        .value;
+
+    // 两名表：A15 向量（rand 0 → Alice、rand 0 → Bob、rand 0xffffffff → Bob II、
+    // rand 0 → Alice II、rand 0x55555555 → Alice III）。
+    let mut profile = UnitProfile::new(fourcc(b"Hamg"));
+    profile.set_list(
+        FIELD_PROPER_NAMES,
+        vec!["Alice".to_string(), "Bob".to_string()],
+    );
+    core.domain_tables().profiles.install(profile);
+    // (rand, (名下标, 后缀))；后缀＝递增后的使用次数。
+    let steps = [
+        (0u32, (0u16, 1u16)),
+        (0, (1, 1)),
+        (0xffff_ffff, (1, 2)),
+        (0, (0, 2)),
+        (0x5555_5555, (0, 3)),
+    ];
+    for (rand, expect) in steps {
+        assert_eq!(
+            core.hero_proper_name_alloc(u, rand),
+            Some(expect),
+            "rand {rand:#x}"
+        );
+    }
+    // 第 6 次分配：计数 [3,2]，min=2 → rand=0xdeadbeef 落 r=1 并顺延命中 → (1,3)。
+    let packed = core.hero_proper_name_alloc(u, 0xdead_beef).expect("alloc");
+    assert_eq!(packed, (1, 3));
+    // 单片名表（n==1）不抽随机数：恒 (0,1)。
+    let mut one = UnitProfile::new(fourcc(b"Hmkg"));
+    one.set_list(FIELD_PROPER_NAMES, vec!["Solo".to_string()]);
+    core.domain_tables().profiles.install(one);
+    let u2 = core
+        .try_call(
+            "CreateUnit",
+            &[
+                Slot {
+                    kind: slot_kind::HANDLE,
+                    value: p0,
+                },
+                Slot {
+                    kind: slot_kind::INTEGER,
+                    value: fourcc(b"Hmkg") as i32,
+                },
+                Slot {
+                    kind: slot_kind::REAL,
+                    value: 0.0f32.to_bits() as i32,
+                },
+                Slot {
+                    kind: slot_kind::REAL,
+                    value: 0.0f32.to_bits() as i32,
+                },
+                Slot {
+                    kind: slot_kind::REAL,
+                    value: 0.0f32.to_bits() as i32,
+                },
+            ],
+        )
+        .unwrap()
+        .value;
+    // n<=1 → 分配器直接返 0（不抽随机数、后缀 0）。
+    assert_eq!(core.hero_proper_name_alloc(u2, 0xdead_beef), Some((0, 0)));
+}
+
+// ===== E-0308 增补一/二消费验收（H7–H12） =====
+
+#[test]
+fn h7_storm_strings_roman_and_wrapping() {
+    // #501 SStrCopy：至多 size−1 字节并补 NUL；0x7fffffff 无界。
+    let s = |v: &[u8]| String::from_utf8_lossy(v).into_owned();
+    assert_eq!(s(&storm_str_copy("Alice", 4)), "Ali");
+    assert_eq!(s(&storm_str_copy("Alice", 1)), "");
+    assert_eq!(s(&storm_str_copy("Alice", 6)), "Alice");
+    assert_eq!(s(&storm_str_copy("Alice", 0x7fff_ffff)), "Alice");
+
+    // #503 SStrCat：先在 dst[size−1] 置 NUL 再接源串。
+    let mut buf = storm_str_copy("Bob ", 8);
+    storm_str_cat(&mut buf, "II", 5);
+    assert_eq!(s(&buf), "Bob ");
+    let mut buf = storm_str_copy("Bob ", 8);
+    storm_str_cat(&mut buf, "II", 6);
+    assert_eq!(s(&buf), "Bob I");
+    for size in [7usize, 8] {
+        let mut buf = storm_str_copy("Bob ", 8);
+        storm_str_cat(&mut buf, "II", size);
+        assert_eq!(s(&buf), "Bob II", "size {size}");
+    }
+
+    // 序数文本：2..99 罗马、100.. 十进制、0/1 空。
+    let vectors = [
+        (0u16, ""),
+        (1, ""),
+        (2, "II"),
+        (3, "III"),
+        (4, "IV"),
+        (9, "IX"),
+        (14, "XIV"),
+        (40, "XL"),
+        (44, "XLIV"),
+        (99, "XCIX"),
+        (100, "100"),
+        (65535, "65535"),
+    ];
+    for (n, want) in vectors {
+        assert_eq!(ordinal_text(n), want, "suffix {n}");
+    }
+
+    // 读取体取模回绕 + 无名表「Default string」。
+    let names = vec!["Alice".to_string(), "Bob".to_string(), "Carl".to_string()];
+    assert_eq!(read_proper_name(&names, 0), "Alice");
+    assert_eq!(read_proper_name(&names, 3), "Alice");
+    assert_eq!(read_proper_name(&names, 7), "Bob");
+    assert_eq!(read_proper_name(&names, 0xffff), "Alice", "65535 % 3 == 0");
+    assert_eq!(read_proper_name(&[], 0), PROPER_NAME_DEFAULT);
+
+    // 串返回体：'Alice'+suffix 99 于 size 7 → 'Alice '（名占满缓冲、后缀被截）。
+    let buf = format_proper_name(Some(&names), 0, 99, 7);
+    assert_eq!(s(&buf), "Alice ");
+    let buf = format_proper_name(Some(&names), 1, 2, HERO_PROPER_NAME_BUF);
+    assert_eq!(s(&buf), "Bob II");
+    // suffix 0/1 不追加。
+    assert_eq!(
+        s(&format_proper_name(
+            Some(&names),
+            1,
+            1,
+            HERO_PROPER_NAME_BUF
+        )),
+        "Bob"
+    );
+    // 空指针 → "The Unknown Hero"（本件唯一触发该字面量的分支）。
+    assert_eq!(
+        s(&format_proper_name(None, 0, 0, HERO_PROPER_NAME_BUF)),
+        "The Unknown Hero"
+    );
+}
+
+#[test]
+fn h7_allocator_least_used_first() {
+    // A15（两名表）：最少使用优先 + 随机起点 + 冲突顺延。
+    let mut counts = vec![0u16; 2];
+    let seq: Vec<(u32, (u16, u16))> = vec![
+        (0, (0, 1)),
+        (0, (1, 1)),
+        (0xffff_ffff, (1, 2)),
+        (0, (0, 2)),
+        (0x5555_5555, (0, 3)),
+    ];
+    for (rand, (want_idx, want_suffix)) in seq {
+        let packed = allocate_name(&mut counts, 2, rand);
+        assert_eq!((packed & 0xffff) as u16, want_idx, "rand {rand:#x} 名下标");
+        assert_eq!((packed >> 16) as u16, want_suffix, "rand {rand:#x} 后缀");
+    }
+    // n<=1 不抽随机数（恒返 0）。
+    let mut one = vec![0u16; 1];
+    assert_eq!(allocate_name(&mut one, 1, 0xdead_beef), 0);
+}
+
+#[test]
+fn h8_exp_collect_gates_and_lists() {
+    use war3::world_runtime::hero::exp::{exp_collect, ExpCollectInput, ExpCollectOutcome};
+    let base = ExpCollectInput {
+        flags_5c: 0,
+        max_level_heroes_drain_exp: false,
+        at_max_level: false,
+        owner_valid: true,
+        global_experience: false,
+        distance: 500.0,
+        range_primary: 1200.0,
+        range_secondary: 0.0,
+    };
+    assert_eq!(exp_collect(&base), ExpCollectOutcome::Range);
+    // 满级 + MaxLevelHeroesDrainExp==0 → 拒；键开 → 收。
+    let mut i = base;
+    i.at_max_level = true;
+    assert_eq!(exp_collect(&i), ExpCollectOutcome::Rejected);
+    i.max_level_heroes_drain_exp = true;
+    assert_eq!(exp_collect(&i), ExpCollectOutcome::Range);
+    // 拒收位 0x40000100（死亡 0x100 / 隐藏 0x40000000）。
+    for bits in [0x0000_0100u32, 0x4000_0000] {
+        assert_eq!(
+            exp_collect(&ExpCollectInput {
+                flags_5c: bits,
+                ..base
+            }),
+            ExpCollectOutcome::Rejected
+        );
+    }
+    // 全局优先于距离。
+    assert_eq!(
+        exp_collect(&ExpCollectInput {
+            global_experience: true,
+            distance: 1.0e9,
+            ..base
+        }),
+        ExpCollectOutcome::Global
+    );
+    // 两轮半径任一命中即收。
+    assert_eq!(
+        exp_collect(&ExpCollectInput {
+            distance: 1500.0,
+            range_secondary: 1600.0,
+            ..base
+        }),
+        ExpCollectOutcome::Range
+    );
+    assert_eq!(
+        exp_collect(&ExpCollectInput {
+            distance: 1500.0,
+            ..base
+        }),
+        ExpCollectOutcome::Rejected
+    );
+}
+
+#[test]
+fn h9_xp_factor_count_and_clamp() {
+    let mut consts = MiscGameHeroConstants::default();
+    // 空层 → 0.0 / 计数 0。
+    assert_eq!(consts.tables.xp_factor_count(fourcc(b"Hamg")), 0);
+    assert_eq!(consts.tables.xp_factor(fourcc(b"Hamg"), 0), 0.0);
+    let mut profile = UnitProfile::new(fourcc(b"Hamg"));
+    profile.set_xp_factor(vec![1.5, 2.5, 3.5]);
+    consts.tables.profiles.install(profile);
+    assert_eq!(consts.tables.xp_factor_count(fourcc(b"Hamg")), 3);
+    assert_eq!(consts.tables.xp_factor(fourcc(b"Hamg"), 0), 1.5);
+    assert_eq!(consts.tables.xp_factor(fourcc(b"Hamg"), 2), 3.5);
+    // 越界夹到 count−1（cmovb）。
+    assert_eq!(consts.tables.xp_factor(fourcc(b"Hamg"), 3), 3.5);
+    assert_eq!(consts.tables.xp_factor(fourcc(b"Hamg"), 99), 3.5);
+    // 未知类型 → 0.0。
+    assert_eq!(consts.tables.xp_factor(fourcc(b"hfoo"), 0), 0.0);
+}
+
+#[test]
+fn h10_revive_slot_evicts_on_full_table() {
+    use war3::world_runtime::hero::revive::{allocate_revive_slot, ReviveSlotTable};
+    let mut t = ReviveSlotTable::new(2);
+    t.priority = vec![3, 8];
+    let a = allocate_revive_slot(&mut t).unwrap();
+    assert_eq!((a.slot, a.evicted), (0, None));
+    t.slots[0] = Some(0x100);
+    let a = allocate_revive_slot(&mut t).unwrap();
+    assert_eq!((a.slot, a.evicted), (1, None));
+    t.slots[1] = Some(0x200);
+    // 满槽 → 取最大优先级槽（idx1）驱逐。
+    let a = allocate_revive_slot(&mut t).unwrap();
+    assert_eq!((a.slot, a.evicted), (1, Some(0x200)));
+    assert_eq!(t.slots[1], None);
+}
+
+#[test]
+fn h11_regen_monotonic_clamp() {
+    use war3::world_runtime::hero::regen::RegenStat;
+    // base + rate*dt 钳到上限；当前值只增不减。
+    let mut stat = RegenStat {
+        base_78: 2.0,
+        rate_7c: 1.0,
+        cur_80: 0.0,
+        max_84: 10.0,
+    };
+    // v = base + rate*dt = 3.0（不随步数累积；累积在下游 cur）。
+    assert_eq!(stat.step(1.0), 3.0);
+    assert_eq!(stat.step(1.0), 3.0);
+    // 当前值高于目标 → 保持（不进位）。
+    stat.cur_80 = 5.0;
+    assert_eq!(stat.step(1.0), 5.0);
+    // 目标超上限 → 上限。
+    stat.cur_80 = 0.0;
+    assert_eq!(stat.step(100.0), 10.0);
+    assert_eq!(stat.cur_80, 10.0);
 }

@@ -24,6 +24,9 @@ mod vectors;
 #[path = "battle_item_e0309/integration.rs"]
 mod integration;
 
+#[path = "battle_item_e0309/shopchain.rs"]
+mod shopchain;
+
 use war3::world_runtime::item::bonus;
 use war3::world_runtime::item::inventory::{
     unit_can_add_item, unit_has_inventory, AbilityInventory, CanAddItemInput,
