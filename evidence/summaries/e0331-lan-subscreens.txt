@@ -1,0 +1,25 @@
+# E-0331 零桥真字节取证摘要：局域网/创建游戏子屏三件与 CMapInfoPane 布局链
+# Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# RESULT: 21/21 PASS
+
+[PASS] B0: Game.dll sha256=e04d1716603c075e..
+[PASS] Q1-1: 屏9 slot55: FUN_6f0909c0('MapListBox') 建图列表子屏
+[PASS] Q1-2: 屏9 slot55: 'MapInfoPane'/'AdvancedOptionsPane' 两子屏实名（0x6f97bae0/0x6f97baec）
+[PASS] Q1-3: 屏9 slot55: 三容器按名查 + FUN_6f0bd750 锚装配 ×3
+[PASS] Q1-4: 屏9 slot55: 滑条注册(6f0ab340)/速度体(6f2e6440)/版本化偏好目录(6f2a16f0)/尾步隐藏(6f09ca50)
+[PASS] Q2-1: 屏8 slot55: 'ListBoxWar3'/'MapInfoPane'/'AdvancedOptionsDisplay' 三子屏实名
+[PASS] Q2-2: 屏8 slot55: MapInfoPane 初始化尾——and [pane+0x194],~0x80（清位7）+ [+0x3a0]=1
+[PASS] Q3-1: ctor: +0x184=1(非录像)/+0x188=0/+0x18c=2/+0x190=2
+[PASS] Q3-2: ctor: [+0x194]=0xffff——可见位初值全开（+0x194 位域唯一静态写方；slot55 随后清位7）
+[PASS] Q3-3: ctor: +0x3a8/+0x3ac=0.002f（标签行距基）+ [+0x3a0]=0
+[PASS] Q4-1: Tick(0x6f2d8330): [+0x3a0] 非零门 → 调 Layout 体
+[PASS] Q4-2: Layout: [+0x194] 位 1/0x10/0x20/0x40/0x80 五门（图标对+建议玩家数/地图大小/地形/描述四对）
+[PASS] Q4-3: Layout: MinimapImage 双锚位——[+0x184] 选锚 0/1、偏移 0.025/−0.0325
+[PASS] Q4-4: Layout: 四对标签·值经放置体 0x6f2de920 ×4 + FUN_6f0bd960 行位
+[PASS] Q5-1: 对放置体: 值空→标签锚 7·x 取负参；值在→锚 1·x=0x6f986364；标签空→锚 2·y=0x6f986368
+[PASS] Q5-2: 对放置体: 尾调 FUN_6f0bd8a0 + *edx 回写标签帧（级联锚链）
+[PASS] Q5-C6f986364: [0x6f986364]=0.011500000022351742（值在档 x=0.0115）
+[PASS] Q5-C6f986368: [0x6f986368]=0.012500000186264515（标签空档 y=0.0125）
+[PASS] Q5-C6f986370: [0x6f986370]=0.03750000149011612（Layout 行距）
+[PASS] Q6-1: 七对设置体: 7 案跳表 0x6f2b485c（内联体 0x6f2b474a..0x6f2b4834）
+[PASS] Q6-2: 七对设置体: 案 i 对 +0x168+4i 与 +0x184+4i 两帧虚调 vt+0x10c（0x168..0x19c 七对）

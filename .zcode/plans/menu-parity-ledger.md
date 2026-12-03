@@ -2374,3 +2374,13 @@
 - **落码（纯消费）**：①`frameui/text.rs` `walk_markup_rows_e0224` 升 pub(crate)；②`atlas.rs` `TextLayoutMirror` 增 `text_measure` 实测回调（发射路径=provider 同一推进源 max_width=∞ 走查：宽=各行真实行宽最大值、高=行数×行高，+0.75px 往返噪声余量；无 provider 面（`frame_rect_px`）回退估测）；③`widgets.rs` `text_font_height_ui` 兼查 `FrameFont`/`Font`。回归测试 `menu_lan_e0325` T8（单行锁：行带跨度<20；war3.mpq 语料=基档串 18 字形，单行契约同生效串）。
 - **验证**：`menu_lan_e0325` **8/8**；受影响域 13 套件 **101/101**；`menuflow` lib **49/49**；workspace check 零错误；rustfmt 绿。产物重跑：说明行**单行**（y508-519 h=11 x30-336）。
 - **未决**：CJK 字形步进差（产品 13px/字 vs 原版 9.4px/字——单行宽 306 vs 235px；dfst 度量面/字号链差异，归字体度量后续刀）；子屏实例化刀（R100 未决③）不变。
+
+## 第 102 轮（2026-12-03，LAN-PARITY-W 续取证窗——用户问「创建游戏菜单剩余需要重新取证嘛」：E-0331 子屏三件与 CMapInfoPane 布局链登记；零 REA job 零行为码）
+
+- **任务与开工核**：用户追问创建游戏菜单剩余面取证需求。基点 `HEAD = a0ea9960`；`Game.dll` sha256 核吻合；号位 E-0331 全库 grep 零占用。零桥 PE32+Capstone、零 War3.exe 启动/attach、零 `crates/` 行为码（探针+摘要+详情档+索引+TRACKS）。
+- **查库先行**：E-0243（槽55 子屏偏移审计表）/E-0059③（工厂链）/E-0140③（锚装配）/E-0317⑤（CMapInfoPane 绑定/Clear/防抖）/E-0321③/E-0169⑦/E-0198——机制面在库；本窗补实名/初值/布局体逐句。
+- **登记（E-0331，探针 21/21 双跑同哈希 `9e68e1bf…f21385`）**：①屏 9 slot55 三子屏实名 `MapListBox`/`MapInfoPane`/`AdvancedOptionsPane`+三容器锚装配（屏 8 同构：`ListBoxWar3`/`MapInfoPane`/`AdvancedOptionsDisplay`）；②CMapInfoPane ctor——**`[+0x194]=0xffff` 可见位初值全开（唯一静态写方）**+slot55 清位 7+`[+0x3a0]=1`；③Layout 体（0x6f2b3f50）——MinimapImage 双锚位（非录像=锚 0 (0.025,−0.0325)）、`+0x194` 位 1/10/20/40/80 五门、四对经放置体；④对放置体（0x6f2de920）——值空→标签锚 7 负 x/值在→锚 1 x=0.0115/标签空→锚 2 y=0.0125+回写级联；⑤七对设置体（0x6f2b4730）7 案跳表 vt+0x10c。契约 C1–C3 就绪。
+- **未决**：①`[pane+0x194]` 位 1/10/20/40 运行期调整写方（全 .text 立即写仅 ctor+slot55；**逆向线性扫描对不齐=假阴性风险实录**）；②AdvancedOptionsDisplay 七值帧文本填充方；③LAN 游戏行文本装配。
+- **验证**：`evidence_index_format` 5/5（索引计数 328→329 同步）；探针双跑同哈希。
+- **登记**：`docs/evidence/e0331.md`、EVIDENCE 索引行、TRACKS TR-GLUE（LAN 前置解锁注记改写）、本节。
+- **下一入口**：消费写码窗——C1（子屏装配）+C2（CMapInfoPane 布局）+C3（七对布局）；未决①②③可并行小取证。
