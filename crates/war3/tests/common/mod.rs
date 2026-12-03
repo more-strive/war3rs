@@ -1,5 +1,12 @@
 //! 测试共享：最小 sha256（工作区零依赖；仅内容锚比对）。
 //! 与 tests/mpq_e0006.rs 内的实现相同——测试间不引依赖。
+//!
+//! 下列两个子模块是只读测试工具（依赖面见各模块头）：
+//! [`jass_corpus`]＝JASS 语料机械解析（零行为实现，纯标准库）；
+//! [`native_ledger`]＝桥级台账取样（拒面样板动态取样面，依赖 `war3`）。
+
+pub mod jass_corpus;
+pub mod native_ledger;
 
 pub fn sha256(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [

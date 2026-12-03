@@ -15,13 +15,20 @@
 
 #![allow(dead_code)]
 
+mod common;
 #[path = "../src/script_runtime/compiler.rs"]
 mod compiler;
 
 use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
+use common::jass_corpus::{
+    branch_depth_before, call_args_on_line, call_site_names, closure_natives, corpus_constant_rhs,
+    corpus_convert, corpus_int, corpus_real, function_refs, if_depth_before, jass_functions,
+    jass_native_decls, walk_calls,
+};
 use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::jass::EXIT_COMPLETED;
@@ -583,7 +590,10 @@ fn booty_bay_corpus_lane_smoke() {
         map: RefCell::new(MapArchive::open(&tmp).expect("HM3W 开档失败")),
     };
     // 三文件单元（E-0211 J3：装载核 FUN_6f1ef8b0——common.j/blizzard.j 经
-    // scripts\ 回落自 war3.mpq+第三名 war3map.j 自地图档）。
+    // scripts\ 回落自 war3.mpq+第三名 war3map.j 自地图档）。语料身份＝war3.mpq
+    // **被覆盖份**（RoC 时代 common.j/blizzard.j，非 E-0130 生效覆盖序
+    // War3Patch 份；`game_client_script.rs` 记生效链哈希 0x8dca_80b4 必异）——
+    // 下文 main 出口的推导一律按本车道语料机械展开（GREEN-W 2026-12-03）。
     let unit = boot::load_script_unit(&store, "war3map.j").expect("三文件单元");
     assert_eq!(unit.chain_hash, 0x7f53_602d, "哈希链锚（在档钉值）");
     let text = |b: &[u8]| {
@@ -591,6 +601,11 @@ fn booty_bay_corpus_lane_smoke() {
             .expect("语料 UTF-8（E-0211 钉定）")
             .to_string()
     };
+    let (common_j_text, blizzard_text, map_text) = (
+        text(&unit.common_j),
+        text(&unit.blizzard_j),
+        text(&unit.third),
+    );
     let opts = CompileOptions {
         is_native: &|n| war3::jass::native(n).is_some(),
     };
@@ -598,15 +613,15 @@ fn booty_bay_corpus_lane_smoke() {
         &[
             SourceFile {
                 name: "common.j",
-                text: &text(&unit.common_j),
+                text: &common_j_text,
             },
             SourceFile {
                 name: "blizzard.j",
-                text: &text(&unit.blizzard_j),
+                text: &blizzard_text,
             },
             SourceFile {
                 name: "war3map.j",
-                text: &text(&unit.third),
+                text: &map_text,
             },
         ],
         &opts,
@@ -720,85 +735,554 @@ fn booty_bay_corpus_lane_smoke() {
             Some("TRIGSTR_003")
         );
     }
-    // main 引导（2026-11-17 K⑥ null 域消费刀更新）：ConfigureNeutralVictim
-    // 全链（SetPlayerAlliance×26+SetPlayerState）+InitBlizzardGlobals Filter
-    // +CreateForce×16/ForceAddPlayer×16→**ForceEnumPlayers(ALL_PLAYERS, null)
-    // null 实参过 0x13 压栈门**（null 字面量发射 b=2=null 基型 id——K⑥ §6
-    // 唯一必改落码；'H' 编组原值透传 0→null filter 免疫重建路径，e0245 契约）
-    // →**main 全带执行至完成码 1**（全程 native 臂无结构化停；melee 动作体
-    // 传递面 272 调用/71 名在消费闭包扫描在档）。
-    // E-0269 §4 消费桥激活：melee 武装真执行——main 嵌套动作环停首个
-    // Unsupported native（本车道=Preload@0x6f1f2020——E-0221 preload 族；
-    // 旧「完成码 1」=kind-0 武装休眠 U-B1 缺陷态，勘正）。
-    match chain.script_run_named("main", false) {
-        Some(RunOutcome::Ran {
-            result:
-                Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
-                    name, anchor, ..
-                }),
-            ..
-        }) => {
-            assert_eq!(name, "Preload");
-            assert_eq!(anchor, 0x6f1f_2020);
+    // ── main 出口重锚（GREEN-W 2026-12-03）────────────────────────────────────
+    // 被作废读法：`NativeUnsupported { name: "Preload", anchor: 0x6f1f_2020 }`（941bb0f0
+    // 引入）——R80（22f6196b，E-0328 M5）Preload 族入桥后不再停。该停点只有本车道
+    // 语料可达：上记 war3.mpq 被覆盖份 blizzard.j 的 MeleeStartingUnits 有
+    // Preload(…)×11＋PreloadEnd(0.5)；生效档（War3Patch）无 `Preload` native 调用。
+    // 下列期望全部由「证据契约×本车道语料机械展开」推出，不抄实跑读数。
+    //
+    // 出口码 1（EXIT_COMPLETED）：
+    //   ① E-0269 §1 点火链——melee 武装 main 内同步完成：main 尾二
+    //      InitCustomTriggers→RunInitializationTriggers→ConditionalTriggerExecute
+    //      →TriggerEvaluate→TriggerExecute→动作环八链；
+    //   ② E-0269 §4 消费桥——新触发器根 kind∈{2,6}＝AND 折算，零条件快路径＝true
+    //      ⇒ConditionalTriggerExecute 的 `if` 放行（55bbab79 旧「完成码 1」是
+    //      kind=0 武装休眠态下的读数，不可复用）；
+    //   ③ E-0269 §9①——Booty main 全程码 1 的**条件**＝八链 native 全臂；条件以
+    //      「main 同步路径闭包 ∪ 八链闭包」×「桥级当下 TableUnsupported 名集」
+    //      零交集现场机械核（取证缺口非空即此处红——出口断言不至盲红）；
+    //   ④ 取径——本车道零会话域注入：E-0245 §3 槽状态缺省 EMPTY、E-0269 增补段
+    //      IsPlayerObserver 缺省 false ⇒StartingResources／ClearExcessUnits／
+    //      StartingAI 与 InitVictoryDefeat 的 PLAYING 支全不走，StartingUnits 只走
+    //      Preload 段（后置断言逐项承此）。
+    // 派发数（`dispatched`）：op 预算对账面——main 调用局部的取指计数，含全部嵌套
+    // JASS 帧的动态路径、不含 0x15 尾重入环（stream_vm.rs）；无证据契约可机械推出
+    // 精确值，**不设锚**，读数入任务记录。`return_value` 同理不入锚。
+    let natives = jass_native_decls(&common_j_text);
+    let mut funcs: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for t in [&common_j_text, &blizzard_text, &map_text] {
+        for (name, body) in jass_functions(t) {
+            funcs.entry(name).or_insert(body);
         }
-        other => panic!("main 应深入 melee 动作环停 Preload（武装态）：{other:?}"),
     }
-    // 四族容器钉值（真档 main 全带写域——E-0245 §2-§7 验收输入/预期；
-    // 2026-11-17 K⑥ 消费刀按 main 完成后实测更新停点后沿）。
+    let max_players = corpus_int(&blizzard_text, "bj_MAX_PLAYERS");
+    // 动作环根名自语料接线机械取：E-0269 §1——InitTrig_Melee_Initialization＝
+    // CreateTrigger()＋TriggerAddAction(gg_trg_Melee_Initialization, function X)。
+    let action_roots: Vec<String> = funcs["InitTrig_Melee_Initialization"]
+        .iter()
+        .flat_map(|l| function_refs(l))
+        .map(str::to_string)
+        .collect();
+    assert_eq!(
+        action_roots,
+        ["Trig_Melee_Initialization_Actions"],
+        "E-0269 §1 接线（语料 function 引用边）"
+    );
+    let sync_path = closure_natives("main", &funcs, &natives);
+    let eight_chains = closure_natives(&action_roots[0], &funcs, &natives);
+    let unsupported: BTreeSet<&str> = common::native_ledger::table_unsupported()
+        .iter()
+        .map(|s| s.name)
+        .collect();
+    let gap: Vec<String> = sync_path
+        .union(&eight_chains)
+        .filter(|n| unsupported.contains(n.as_str()))
+        .cloned()
+        .collect();
+    eprintln!(
+        "main 出口前提：同步路径闭包 {} native／八链闭包 {} native／桥级 TableUnsupported {} 名／交集 {} 名",
+        sync_path.len(),
+        eight_chains.len(),
+        unsupported.len(),
+        gap.len()
+    );
+    assert!(
+        gap.is_empty(),
+        "取证缺口——闭包×台账非零交集，E-0269 §9①「八链 native 全臂」不成立：{gap:?}"
+    );
+    // 世界单位集基数：main 前记数（〈init〉/config 带不建单位），后置断言⑥比
+    // 「基数＋CreateAllUnits 建单位调用处数」。
+    let units_before_main = chain
+        .script_exec_mut()
+        .expect("车道在场")
+        .core
+        .world_unit_count();
+    let main_exit = match chain.script_run_named("main", false) {
+        Some(RunOutcome::Ran {
+            result: Ok(exit), ..
+        }) => exit,
+        other => panic!("main 应至完成码 1（八链武装态零结构化停）：{other:?}"),
+    };
+    assert_eq!(main_exit.code, EXIT_COMPLETED, "E-0269 §1/§4/§9①");
+    eprintln!(
+        "main 出口读数（不入锚）：dispatched={} return_value={:?}",
+        main_exit.dispatched, main_exit.return_value
+    );
+    // 「非条件路径」＝只沿 `if` 块之外的调用边走（JASS `loop` 体至少执行一轮，不计
+    // 条件）；`fn_sites`／`path_sites`＝顶层语句里的 native 调用处数（语料机械数）。
+    let top_level = |body: &[String], line: &str| if_depth_before(body, line) == 0;
+    let unconditional_fns = |root: &str| walk_calls(root, &funcs, &natives, &top_level).0;
+    let main_fns = unconditional_fns("main");
+    let chain_fns = unconditional_fns(&action_roots[0]);
+    let fn_sites = |fname: &str, native: &str| -> usize {
+        funcs[fname]
+            .iter()
+            .filter(|l| top_level(&funcs[fname], l))
+            .flat_map(|l| call_site_names(l))
+            .filter(|n| *n == native)
+            .count()
+    };
+    let path_sites = |fns: &BTreeSet<String>, is: &dyn Fn(&str) -> bool| -> usize {
+        fns.iter()
+            .filter_map(|f| funcs.get(f))
+            .flat_map(|body| {
+                body.iter()
+                    .filter(move |l| top_level(body, l))
+                    .flat_map(|l| call_site_names(l))
+            })
+            .filter(|n| is(n))
+            .count()
+    };
+    // ── 四族容器钉值逐项判依据（E-0245 §2–§7 验收输入/预期）──────────────────
+    // 旧钉量于「停 Preload」之后（941bb0f0）；停点之后新执行的段＝MeleeStartingUnits
+    // 余部〔Preload×10＋PreloadEnd＋全 EMPTY 环〕→MeleeStartingAI〔全 EMPTY 不走〕
+    // →MeleeInitVictoryDefeat〔全 EMPTY 走 else：bj_ 全局写＋IsPlayerObserver×12
+    // 缺省 false＋TimerStart×1〕——不触联盟/玩家状态/Filter/Force/Rect/槽位/速度/
+    // 版本域，故各项**值不变**；依据由「实测」改注为证据+语料机械推出（GREEN-W
+    // 2026-12-03 复核）。例外两项重钉：Filter（旧注「源 7」属生效档，本车道源 6）、
+    // 科技域（停点后 MeleeStartingHeroLimit 已写域，旧注「无写方」不再成立）。
     {
-        use war3::script_runtime::tick_exec::{ForceRecord, FORCE_HANDLE_BASE, RECT_HANDLE_BASE};
+        use war3::script_runtime::tick_exec::FORCE_HANDLE_BASE;
         let exec = chain.script_exec_mut().expect("车道在场");
-        let core = &exec.core;
-        // ConfigureNeutralVictim：NV→0..12 type0 置位=0x1FFF；0..11→NV 清位
-        //（惰建 0）；12→NV 置位=bit13（受害/敌对中立互不攻击对）。
-        assert_eq!(core.alliance_mask(13, 0), 0x1FFF, "NV→0..12 PASSIVE 置位");
-        for i in 0..12 {
-            assert_eq!(core.alliance_mask(i, 0), 0, "玩家 {i}→NV 清位");
-        }
-        assert_eq!(core.alliance_mask(12, 0), 0x2000, "12→NV 置位");
-        assert_eq!(core.alliances_len(), 14, "13 源×type0（12 清位惰建+NV+12）");
-        // SetPlayerState(NV, GIVES_BOUNTY=7, 0)=原值（非 {0xf,0x10}/{1,2} 族）。
-        assert_eq!(core.player_state(13, 7), Some(0));
-        // Filter ×6/源 7——第七目标 LivingPlayerUnitsOfTypeIdFilter 在编译期
-        // 未入单元（预存编译器静默丢弃面：640/951 函数缺席，消费发现登记
-        // 归编译器窗；六 code-id 各一节点一句柄）——K⑥ 消费不触碰该面。
-        assert_eq!(core.filterfuncs().len(), 6);
-        // Force ×17（16 槽环+ALL_PLAYERS 第 17）：槽 i 单成员位 i；ALL_PLAYERS
-        // 掩码=0（**实测钉值**：null filter 免疫重建=槽状态门非零置位——引导
-        // 带内会话槽状态全空〔slot_states 实测 {}〕⇒ 枚举无成员置位，掩码保持
-        // 缺省 0——引擎形如实，非未及）。
-        assert_eq!(core.forces().len(), 17);
-        for i in 0..16 {
+        let core = &mut exec.core;
+        let (nv, na) = (
+            corpus_int(&blizzard_text, "bj_PLAYER_NEUTRAL_VICTIM"),
+            corpus_int(&common_j_text, "PLAYER_NEUTRAL_AGGRESSIVE"),
+        );
+        let passive = corpus_convert(&common_j_text, "ALLIANCE_PASSIVE");
+        // ── 联盟族（E-0245 §2 契约＋验收输入/预期；ConfigureNeutralVictim 语料与
+        // 生效档逐字同）：i∈0..bj_MAX_PLAYERS 各 SetPlayerAlliance(NV, i, PASSIVE,
+        // true)＋(i, NV, PASSIVE, false)；尾 (NV, 中立敌对, PASSIVE, true)＋(中立
+        // 敌对, NV, PASSIVE, true)⇒源玩家域根 type0 单元掩码按调用序置/清（清位支
+        // 惰建）。八链不触联盟域（ShareEverythingWithTeamAI 在 COMPUTER＋PLAYING
+        // 门内）。
+        let expect_nv_mask = (1u32 << na) | ((1u32 << max_players) - 1);
+        assert_eq!(
+            core.alliance_mask(nv, passive),
+            expect_nv_mask,
+            "NV→0..11 环置位＋→中立敌对尾置位：E-0245 §2"
+        );
+        for i in 0..max_players {
             assert_eq!(
-                core.forces().get(&(FORCE_HANDLE_BASE + i)).map(|r| r.mask),
-                Some(1 << i),
-                "bj_FORCE_PLAYER[{i}]"
+                core.alliance_mask(i, passive),
+                0,
+                "玩家 {i}→NV 清位（清位支惰建后掩码 0）：E-0245 §2"
             );
         }
         assert_eq!(
-            core.forces().get(&(FORCE_HANDLE_BASE + 16)).map(|r| r.mask),
+            core.alliance_mask(na, passive),
+            1 << nv,
+            "中立敌对→NV 置位：E-0245 §2"
+        );
+        assert_eq!(
+            core.alliances_len() as i32,
+            max_players + 2,
+            "清位惰建源＋NV＋中立敌对＝type0 单元数：E-0245 §2 惰建"
+        );
+        // ── 玩家状态（E-0245 §6）：SetPlayerState(NV, GIVES_BOUNTY, 0)——param<0x1a
+        // 门、7∉{0xf,0x10} 不×10、∉{1,2} 不钳⇒原值 0。MeleeStartingResources 仅
+        // PLAYING 槽写 GOLD/LUMBER（本车道全 EMPTY＝不走，E-0245 §3）。
+        assert_eq!(
+            core.player_state(
+                nv,
+                corpus_convert(&common_j_text, "PLAYER_STATE_GIVES_BOUNTY")
+            ),
             Some(0),
-            "ALL_PLAYERS 重建=槽状态门空（实测）"
+            "SetPlayerState(NV,7,0) 原值：E-0245 §6"
         );
-        // main 完成带实测（停点废除后新推进面）：InitMapRects 已执行
-        // （两 rect——旧「门后未达」面随 K⑥ 消费废除）；科技/槽位/速度/版本
-        // 读侧缺省 None（main 执行带内无写方=沿留域如实——禁凑码硬跳）。
-        assert_eq!(core.rects().len(), 2, "InitMapRects 已执行（实测）");
+        // ── Filter（E-0245 §7：每调经 code-id 缓存节点＋新借出实例＋句柄注册＝每调
+        // 一句柄）：处数由语料机械数出。旧注「×6／源 7——第七 LivingPlayerUnitsOfTypeId
+        // -Filter 被编译器丢弃」是生效档车道（War3Patch blizzard.j 7 处）的缘由，本
+        // 车道 war3.mpq 被覆盖份 InitBlizzardGlobals 恰 6 处——值同而依据改注。
+        let filter_calls = fn_sites("InitBlizzardGlobals", "Filter");
+        assert!(
+            filter_calls > 0 && !eight_chains.contains("Filter"),
+            "八链闭包不含 Filter"
+        );
         assert_eq!(
-            core.tech_max_allowed(0, 0x5268_7274),
-            None,
-            "科技域 main 带内无写方（沿留）"
+            core.filterfuncs().len(),
+            filter_calls,
+            "InitBlizzardGlobals 各处 Filter 各一句柄：E-0245 §7"
         );
+        // ── Force（E-0245 §5）：InitBlizzardGlobals i∈0..bj_MAX_PLAYER_SLOTS(16)
+        // CreateForce＋ForceAddPlayer(force_i, Player(i))⇒掩码 bit i（FUN_6f209e10：
+        // mask|1<<(玩家槽&31)）；末只 bj_FORCE_ALL_PLAYERS 经 ForceEnumPlayers(…, null)
+        // 清零重建——枚举核 i∈0..15 过 [player+0x270]≠0 槽状态门才置位，本车道零
+        // 注入＝全 EMPTY（E-0245 §3）⇒掩码 0（旧注「实测钉值」改由 §3/§5 推出）。
+        // 八链不触 Force 域。
+        let max_slots = corpus_int(&blizzard_text, "bj_MAX_PLAYER_SLOTS");
+        assert_eq!(
+            core.forces().len() as i32,
+            max_slots + 1,
+            "槽环＋ALL_PLAYERS：E-0245 §5"
+        );
+        for i in 0..max_slots {
+            assert_eq!(
+                core.forces().get(&(FORCE_HANDLE_BASE + i)).map(|r| r.mask),
+                Some(1 << i),
+                "bj_FORCE_PLAYER[{i}] 单成员位：E-0245 §5"
+            );
+        }
+        assert_eq!(
+            core.forces()
+                .get(&(FORCE_HANDLE_BASE + max_slots))
+                .map(|r| r.mask),
+            Some(0),
+            "ALL_PLAYERS 槽状态门空重建＝0：E-0245 §3/§5"
+        );
+        // ── 八链非条件路径不触四族/读侧写域（语料机械核）：下列写 native 在八链非
+        // 条件路径函数的顶层语句里零调用处——条件支（PLAYING/COMPUTER 门内）由
+        // E-0245 §3 缺省 EMPTY 判不走。本节各项「值不变」据此成立。
+        let domain_writes = [
+            "SetPlayerAlliance",
+            "SetPlayerState",
+            "Filter",
+            "CreateForce",
+            "ForceAddPlayer",
+            "ForceRemovePlayer",
+            "ForceEnumPlayers",
+            "Rect",
+            "SetAllItemTypeSlots",
+            "SetAllUnitTypeSlots",
+            "SetGameSpeed",
+        ]
+        .into_iter()
+        .filter(|n| path_sites(&chain_fns, &|x| x == *n) > 0)
+        .collect::<Vec<_>>();
+        assert!(
+            domain_writes.is_empty(),
+            "八链非条件路径触四族/读侧写域：{domain_writes:?}"
+        );
+        // ── Rect（E-0245 §4 验收输入/预期）：main 非条件路径上各处 Rect 调用各建一
+        // 句柄（InitMapRects 的 bj_mapInitialPlayableArea＋
+        // GetCurrentCameraBoundsMapRectBJ 的纯四界直取）。
+        let rect_sites = path_sites(&main_fns, &|n| n == "Rect");
+        assert!(rect_sites > 0, "main 非条件路径应有 Rect 调用（语料）");
+        assert_eq!(
+            core.rects().len(),
+            rect_sites,
+            "各处 Rect 各一句柄：E-0245 §4"
+        );
+        // ── 科技域（重钉；E-0245 §6：SetPlayerTechMaxAllowed＝per-tech 记录 GetOrAdd
+        // ＋[记录+0x18]=max）：InitSummonableCaps 与 MeleeStartingHeroLimit（停点之后
+        // 才执行）两环的 SetPlayerTechMaxAllowed 实参（tech、上限常量）自语料抽取；
+        // 环界＝bj_MAX_PLAYERS。旧钉「'Rhrt' 无写方」依赖旧停点叙述（停点后本域已
+        // 写），撤。
+        let tech_cap = |fname: &str| -> (i32, i32) {
+            let body = &funcs[fname];
+            let line = body
+                .iter()
+                .find(|l| call_site_names(l).contains(&"SetPlayerTechMaxAllowed"))
+                .unwrap_or_else(|| panic!("{fname} 无 SetPlayerTechMaxAllowed"));
+            let args = call_args_on_line(line, "SetPlayerTechMaxAllowed");
+            let tech: [u8; 4] = args[1]
+                .trim_matches('\'')
+                .as_bytes()
+                .try_into()
+                .expect("fourcc 字面量");
+            let limit = args[2]
+                .parse::<i32>()
+                .unwrap_or_else(|_| corpus_int(&blizzard_text, args[2]));
+            (i32::from_be_bytes(tech), limit)
+        };
+        let (summon_tech, summon_cap) = tech_cap("InitSummonableCaps");
+        let (hero_tech, hero_cap) = tech_cap("MeleeStartingHeroLimit");
+        for slot in 0..max_players {
+            assert_eq!(
+                core.tech_max_allowed(slot, summon_tech),
+                Some(summon_cap),
+                "InitSummonableCaps：E-0245 §6"
+            );
+            assert_eq!(
+                core.tech_max_allowed(slot, hero_tech),
+                Some(hero_cap),
+                "MeleeStartingHeroLimit：E-0245 §6"
+            );
+        }
+        // 同环 12×ReducePlayerTechMaxAllowed(英雄类型 tech, 1) 的落点**不入锚**：其分支
+        // 读 GetPlayerTechMaxAllowed（0x6f1e41c0）——缺记录时的返回值证据未闭
+        // （E-0253 §9 #4「核未逐沿留」：min(FUN_6f6ad2e0 全局上限, FUN_6f2486e0 记录
+        // 值)）＝未决，登记任务记录。
+        //
+        // ── 槽位/速度/版本读侧（E-0245 §8）：main 同步路径与八链闭包均不含
+        // SetAllItemTypeSlots/SetAllUnitTypeSlots/SetGameSpeed（war3.mpq 被覆盖份
+        // InitBlizzard 无 InitNeutralBuildings；语料机械核）⇒三域保持缺省——
+        // GetGameSpeed＝byte(host+0x47)、VersionGet＝[0x6fb592f0] 均只读，写方＝
+        // 装载/大厅域沿留；槽状态＝显式输入面零注入（E-0245 §3）——ALL_PLAYERS 掩码 0
+        // 与八链 PLAYING 支不走的共同缘由。
+        for name in ["SetAllItemTypeSlots", "SetAllUnitTypeSlots", "SetGameSpeed"] {
+            assert!(
+                !sync_path.contains(name) && !eight_chains.contains(name),
+                "{name} 不在 main 路径闭包"
+            );
+        }
         let host = core.map_host();
-        assert_eq!(host.item_type_slots, None, "槽位域 main 带内无写方（沿留）");
-        assert_eq!(host.game_speed, None);
-        assert_eq!(host.version, None);
         assert_eq!(
-            host.slot_states.len(),
-            0,
-            "会话槽状态全空（ALL_PLAYERS 掩码 0 的重建缘由实测锚）"
+            host.item_type_slots, None,
+            "槽位布局域：E-0245 §8 记录形、本路径无调用"
         );
-        let _ = (ForceRecord::default(), RECT_HANDLE_BASE);
+        assert_eq!(host.game_speed, None, "GetGameSpeed 只读无写方：E-0245 §8");
+        assert_eq!(host.version, None, "VersionGet 只读无写方：E-0245 §8");
+        assert_eq!(host.slot_states.len(), 0, "槽状态零注入：E-0245 §3");
+    }
+    // ── Post-Preload 段后置（旧停点之后首次可达的面；逐项「证据×语料」推出）────
+    {
+        use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+        use war3::script_runtime::tick_exec::TriggerJournalOp;
+        use war3::script_runtime::trigger_host::TrigObj;
+        let exec = chain.script_exec_mut().expect("车道在场");
+        let melee_trig = exec
+            .global("gg_trg_Melee_Initialization")
+            .expect("Melee 触发器全局应已初始化")
+            .value;
+        let is_single_player = exec
+            .global("bj_isSinglePlayer")
+            .expect("全局应已初始化")
+            .value;
+        let core = &mut exec.core;
+        let i = |v: i32| Slot {
+            kind: war3::jass::slot_kind::INTEGER,
+            value: v,
+        };
+        // ① Preload 族（E-0328 §5.3／M5／消费注记一增补一第 2·3 条）：MeleeStartingUnits
+        //    的 Preload(…) 各实参全 .mdx 过后缀门入内存队列（requests＝实参原样、
+        //    序＝调用序、rejected=0）；PreloadEnd(t)＝mulss 1000.0f→CRT 转整 __ftoui3
+        //    ⇒t×1000 向零截断，写同一槽 [mgr+0x10]（timeout_ms）。期望队列与 t 均
+        //    自语料 MeleeStartingUnits 体机械抽取；语料路径零 PreloadStart/EndEx/
+        //    Refresh/Gen* 调用⇒对应域保持缺省。
+        let starting_units = &funcs["MeleeStartingUnits"];
+        let preload_args: Vec<String> = starting_units
+            .iter()
+            .filter(|l| call_site_names(l).contains(&"Preload"))
+            .map(|l| {
+                assert_eq!(
+                    branch_depth_before(starting_units, l),
+                    0,
+                    "Preload 调用在 MeleeStartingUnits 顶层（取径上）"
+                );
+                call_args_on_line(l, "Preload")[0]
+                    .trim_matches('"')
+                    .replace("\\\\", "\\")
+            })
+            .collect();
+        let preload_end_t: f32 = starting_units
+            .iter()
+            .find(|l| call_site_names(l).contains(&"PreloadEnd"))
+            .map(|l| call_args_on_line(l, "PreloadEnd")[0])
+            .expect("MeleeStartingUnits 内 PreloadEnd 调用")
+            .parse()
+            .expect("PreloadEnd 实参 real 字面量");
+        for name in [
+            "PreloadStart",
+            "PreloadEndEx",
+            "PreloadRefresh",
+            "PreloadGenClear",
+            "PreloadGenEnd",
+            "PreloadGenStart",
+        ] {
+            assert!(
+                !sync_path.contains(name) && !eight_chains.contains(name),
+                "{name} 不在 main 路径闭包"
+            );
+        }
+        let preload = &core.misc_ui_flow().preload;
+        assert!(
+            !preload_args.is_empty(),
+            "语料 MeleeStartingUnits 应有 Preload 调用"
+        );
+        assert_eq!(
+            preload.requests, preload_args,
+            "Preload 内存队列＝语料实参序：E-0328 M5"
+        );
+        assert_eq!(preload.rejected, 0, "实参全过后缀门：E-0328 §5.3");
+        assert_eq!(
+            preload.timeout_ms,
+            Some((preload_end_t * 1000.0) as i32),
+            "PreloadEnd(t)：E-0328 消费注记一增补一第 2 条"
+        );
+        assert_eq!(
+            (
+                preload.refresh_passed,
+                preload.gen_filename.as_deref(),
+                preload.generated_script.as_deref()
+            ),
+            (None, None, None),
+            "语料零 PreloadRefresh/PreloadGen* 调用"
+        );
+        // ② MeleeStartingVisibility：SetFloatGameState(GAME_STATE_TIME_OF_DAY,
+        //    bj_MELEE_STARTING_TOD)——E-0253 §9 #1（格选址＋float setter，库 E-0248）；
+        //    读回 GetFloatGameState(2)＝格面（E-0211 X 臂 ==2 特例）。
+        let tod_state = corpus_convert(&common_j_text, "GAME_STATE_TIME_OF_DAY");
+        let tod = core
+            .try_call("GetFloatGameState", &[i(tod_state)])
+            .expect("GetFloatGameState 在档");
+        assert_eq!(
+            f32::from_bits(tod.value as u32),
+            corpus_real(&blizzard_text, "bj_MELEE_STARTING_TOD"),
+            "MeleeStartingVisibility 写昼夜格：E-0253 §9 #1"
+        );
+        // ③ MeleeGrantHeroItems：i∈0..bj_MAX_PLAYERS 各 CreateTrigger＋
+        //    TriggerRegisterPlayerUnitEvent(trig, Player(i), EVENT_PLAYER_UNIT_TRAIN_
+        //    FINISH, filter)＋TriggerAddAction——注册键＝事件值＋0x80200（E-0269 §8
+        //    「Trained 键＝0x80222」；E-0211 Y 键式）⇒互异触发器数＝bj_MAX_PLAYERS；
+        //    InitVictoryDefeat 的注册支全在 PLAYING 门内（不走）。
+        let trained_key =
+            0x80200 + corpus_convert(&common_j_text, "EVENT_PLAYER_UNIT_TRAIN_FINISH");
+        let trained: BTreeSet<i32> = core
+            .registry
+            .registered_for(trained_key as u32)
+            .into_iter()
+            .collect();
+        assert_eq!(
+            trained.len() as i32,
+            max_players,
+            "MeleeGrantHeroItems 每玩家一只 TRAIN_FINISH 触发器：E-0269 §8"
+        );
+        // ④ Melee 触发器（E-0269 §1 接线／§3 评估链）：零条件、单动作；聚合器七槽表
+        //    全支写 [trig+0x74]＝折算值（零条件 AND 折算＝true⇒1）；TriggerEvaluate
+        //    本 native 无点火头 ++、TriggerExecute 不经 fire 站⇒[+0x58]/[+0x5c] 两计数
+        //    保持 0（§3 fire 站才 ++；§9⑤）；journal 恰一条 ReentrantDrain 携 1 进入
+        //    字＝动作环经 VM 0x15 尾重入排空真跑。
+        match core.host.object(melee_trig) {
+            Some(TrigObj::Trigger {
+                conditions,
+                actions,
+                eval_count_058,
+                exec_count_05c,
+                last_result_074,
+                ..
+            }) => {
+                assert!(conditions.is_empty(), "零条件（E-0269 §1）");
+                assert_eq!(actions.len(), 1, "单动作（E-0269 §1）");
+                assert_eq!(*eval_count_058, 0, "未经 fire 站（E-0269 §3）");
+                assert_eq!(*exec_count_05c, 0, "未经 fire 站（E-0269 §3）");
+                assert_eq!(*last_result_074, 1, "零条件 AND 折算＝true（E-0269 §3/§4）");
+            }
+            other => panic!("Melee 触发器对象应 在场：{other:?}"),
+        }
+        let drains: Vec<usize> = core
+            .trigger_journal()
+            .iter()
+            .filter_map(|e| match &e.op {
+                TriggerJournalOp::ReentrantDrain { entries } => Some(entries.len()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(drains, vec![1], "动作环单条重入排空（E-0269 §1）");
+        // ⑤ 族1 挂载（语料机械数＋机械判「在取径顶层」）：main 途经函数体内
+        //    TimerStart/TriggerRegisterTimerEvent 调用处——DetectGameStarted 的
+        //    TimerStart(bj_gameStartedTimer, bj_GAME_STARTED_THRESHOLD, false, …)
+        //    （InitBlizzard 带内）与 MeleeInitVictoryDefeat 环后的
+        //    TimerStart(CreateTimer(), t, false, function MeleeTriggerActionAllianceChange)
+        //    ——各处实参自语料抽取；族1 到期＝族当前时刻(0.0，未驱动帧)＋timeout、
+        //    周期位＝第三实参（E-0231 事实J/K；journal Family1Armed 边）。比较按
+        //    多重集（静态闭包不携带调用序）。
+        let reachable: BTreeSet<String> = walk_calls("main", &funcs, &natives, &|_, _| true)
+            .0
+            .union(&walk_calls(&action_roots[0], &funcs, &natives, &|_, _| true).0)
+            .cloned()
+            .collect();
+        let mut expected_armed: BTreeSet<(u32, bool)> = BTreeSet::new();
+        for f in &reachable {
+            let Some(body) = funcs.get(f) else {
+                continue;
+            };
+            for line in body {
+                let names = call_site_names(line);
+                if !names
+                    .iter()
+                    .any(|n| matches!(*n, "TimerStart" | "TriggerRegisterTimerEvent"))
+                {
+                    continue;
+                }
+                assert_eq!(
+                    names.first().copied(),
+                    Some("TimerStart"),
+                    "{f}：族1 挂载形态＝语句级 TimerStart 调用"
+                );
+                assert_eq!(
+                    branch_depth_before(body, line),
+                    0,
+                    "{f}：TimerStart 在取径顶层（不在 if/loop 内）"
+                );
+                let args = call_args_on_line(line, "TimerStart");
+                // timeout 实参＝real 字面量或语料 real 常量名（`bj_GAME_STARTED_THRESHOLD`）。
+                let t: f32 = args[1].parse::<f32>().unwrap_or_else(|_| {
+                    corpus_constant_rhs(&blizzard_text, args[1])
+                        .parse()
+                        .expect("timeout 常量 real 字面量")
+                });
+                expected_armed.insert((t.to_bits(), args[2] == "true"));
+            }
+        }
+        let armed: BTreeSet<(u32, bool)> = core
+            .trigger_journal()
+            .iter()
+            .filter_map(|e| match &e.op {
+                TriggerJournalOp::Family1Armed { due, periodic, .. } => {
+                    Some((due.to_bits(), *periodic))
+                }
+                _ => None,
+            })
+            .collect();
+        assert!(
+            !expected_armed.is_empty(),
+            "语料 main 途经函数应有顶层 TimerStart 调用"
+        );
+        assert_eq!(
+            armed, expected_armed,
+            "族1 挂载集合＝语料取径上的 TimerStart 实参：E-0231 事实J/K"
+        );
+        // ⑥ 世界单位集（E-0211 Y／E-0253 §3：CreateUnit＝玩家解析门过即建一条单位
+        //    记录）：CreateAllUnits 在 main 非条件路径上，其非条件路径（`if` 块之外）
+        //    的建单位调用处全部执行；八链非条件路径零建/删单位调用（建/删全在
+        //    PLAYING 门等条件支内——E-0245 §3 缺省 EMPTY 判不走）⇒main 后单位数＝
+        //    main 前基数＋机械数出的建单位调用处数（Booty Bay＝59，与 E-0253 doo
+        //    对拍 59/75 同源）。
+        let is_unit_write = |n: &str| {
+            matches!(
+                n,
+                "CreateUnit"
+                    | "CreateUnitAtLoc"
+                    | "CreateBlightedGoldmine"
+                    | "CreateCorpse"
+                    | "RemoveUnit"
+            )
+        };
+        assert!(
+            main_fns.contains("CreateAllUnits"),
+            "CreateAllUnits 在 main 非条件路径（语料）"
+        );
+        let created = path_sites(&unconditional_fns("CreateAllUnits"), &is_unit_write);
+        assert!(
+            created > 0,
+            "CreateAllUnits 非条件路径应有建单位调用（语料）"
+        );
+        let unit_writes = path_sites(&chain_fns, &is_unit_write);
+        assert_eq!(
+            unit_writes, 0,
+            "八链非条件路径零建/删单位调用（语料机械核）"
+        );
+        assert_eq!(
+            core.world_unit_count(),
+            units_before_main + created,
+            "main 后世界单位数＝基数＋CreateAllUnits 建单位调用处数：E-0253 §3"
+        );
+        // ⑦ bj_isSinglePlayer：InitBlizzardGlobals 计 userControlledPlayers
+        //    （controller==USER ∧ slotState==PLAYING）——config 后 0/1 槽 controller=0
+        //    （上钉）而槽状态全 EMPTY⇒计数 0⇒(0==1)=false。
+        assert_eq!(is_single_player, 0, "非单机判定（E-0245 §3 缺省 EMPTY）");
     }
     let _ = std::fs::remove_file(&tmp);
 }
@@ -810,12 +1294,11 @@ fn booty_bay_corpus_lane_smoke() {
 /// → --open-gate 三站 → 6 帧 --timer-clock ts → exit 0；同输入双跑 stdout
 /// 逐字节相等（确定性）。钉值=语料确定性（words/symbols/notes+三引导出口；
 /// E-0211 增补T/V/W/X/Y+E-0245 四族容器落码后）：〈init〉+config 至完成
-/// （码 1）；**main 亦至完成码 1**（2026-11-17 K⑥ null 域消费刀：null 字面量
-/// 发射 b=2=null 基型 id 落库——ForceEnumPlayers(ALL_PLAYERS, null) 实参经
-/// 0x13 压栈门 kind 2≠0 过→'H' 编组原值透传 0→ForceEnumPlayers null filter
-/// 免疫路径（e0245 契约）→全程 native 臂无结构化停；旧「码 6 停点」随 K⑥
-/// 消费废除，e0211k6 §6 验证口径=本刀承接）；fires=0 沿守（DetectGameStarted
-/// 未及——触发源域沿留不变）。
+/// （码 1）；main 同至完成码 1（GREEN-W 2026-12-03 重锚：R80 Preload 族入桥后
+/// 八链全臂——出口码的推导、机械前提与后置逐项见 §6 冒烟测「main 出口重锚」注，
+/// bin 面只钉报告行；旧针 `stop Preload @ 0x6f1f2020` 作废，`ret=` 与派发数
+/// 非证据契约量不入针）；fires=0 沿守（DetectGameStarted 未及——触发源域
+/// 沿留不变）。
 #[test]
 fn bin_script_lane_double_run() {
     let map = booty_path("binscript");
@@ -849,7 +1332,7 @@ fn bin_script_lane_double_run() {
         "script: lane=installed words=45226 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
         "script config: ok code=1 ret=0",
-        "script main: stop Preload @ 0x6f1f2020",
+        "script main: ok code=1",
         "script_ticks fires=0 actions=0 errors=0",
         "game_ticks_pumped=15",
     ] {

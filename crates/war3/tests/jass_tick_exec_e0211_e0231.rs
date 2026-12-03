@@ -4,6 +4,7 @@
 
 #![allow(dead_code)]
 
+mod common;
 #[path = "../src/script_runtime/compiler.rs"]
 mod compiler;
 
@@ -370,10 +371,14 @@ fn gate_pause_and_non_jass_families() {
 
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
-/// TimerGetElapsed（计算体未逐）/表内未转录体（GetAttacker——E-0328 R80 审计锁定的
-/// TableUnsupported 五名之一；CaptainAtGoal 曾列此处拒面由 E-0330 R79 入桥退役，
-/// FirstOfGroup 由 E-0327 P4 退役，DestroyTimer 由 E-0292 退役，UnitDamageTarget
-/// 由 E-0318 U5 消费退役）/表外名——三类全部结构化拒（fn_va 锚透出），运行中止非静默 0。
+/// TimerGetElapsed（计算体未逐）/表内未转录体/表外名——三类全部结构化拒
+/// （锚透出），运行中止非静默 0。
+///
+/// 表内未转录体样板＝桥级台账**现场取样**（[`common::native_ledger`]，
+/// GREEN-W 2026-12-03）：此前硬编码的 CaptainAtGoal（E-0330 R79 入桥退役）→
+/// FirstOfGroup（E-0327 P4）→DestroyTimer（E-0292）→UnitDamageTarget（E-0318
+/// U5）→GetAttacker／ForceEnumAllies（E-0328 R80）每名都在入桥当轮转红——
+/// 「当下未取证」是台账属性，不是名的属性。全表清零时该臂 skip 并说明原因。
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
@@ -381,12 +386,22 @@ fn unsupported_natives_fail_structured() {
     let h = core.try_call("CreateTimer", &[]).expect("CreateTimer 在档");
     let err = core.try_call("TimerGetElapsed", &[h]).unwrap_err();
     assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
-    let err = core.try_call("GetAttacker", &[]).unwrap_err();
-    assert_eq!(
-        err.anchor,
-        war3::jass::native("GetAttacker").unwrap().fn_va,
-        "表内 fn_va 透出"
-    );
+    match common::native_ledger::pick_unsupported() {
+        Some(sample) => {
+            let err = core.try_call(sample.name, &[]).unwrap_err();
+            assert_eq!(err.name, sample.name);
+            assert_eq!(err.anchor, sample.anchor, "{} 空参拒锚随取样", sample.name);
+            assert_eq!(
+                err.anchor,
+                war3::jass::native(sample.name).unwrap().fn_va,
+                "表内 fn_va 透出"
+            );
+        }
+        None => eprintln!(
+            "skip-with-reason: 表内未转录体样板缺席——桥级台账全表零 TableUnsupported\
+             （「表内 fn_va 透出」臂本测未覆盖）"
+        ),
+    }
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
     assert_eq!(err.anchor, 0, "表外名锚 0");
     // VM 面：0x15 中止运行（VmError::NativeUnsupported——CreateTimer 过桥后
@@ -922,9 +937,10 @@ fn cfgmain_player_margins_and_structured_guards() {
     assert_eq!(f32::from_bits(out.value as u32), 0.0, "param≠2 恒 0");
 
     // 结构化 Unsupported 沿守：表外名（负观察 anchor=0）/
-    // 表内未转录体（FirstOfGroup 曾列此处拒面，已由 E-0327 P4 入桥退役，
-    // CaptainAtGoal 由 E-0330 R79 入桥退役；改用 E-0328 R80 审计锁定的
-    // TableUnsupported 体 ForceEnumAllies，同 f50158f5 先例）。
+    // 表内未转录体（拒面样板＝桥级台账现场取样，GREEN-W 2026-12-03；此前硬编码
+    // 的 FirstOfGroup〔E-0327 P4〕／CaptainAtGoal〔E-0330 R79〕／ForceEnumAllies
+    // 〔E-0328 R80〕均在入桥当轮转红——改 [`common::native_ledger`] 动态取样，
+    // 全表清零时 skip 并说明原因）。
     let err = core
         .try_call("SetPlayerSlotAvailable", &[p0a, i(0)])
         .unwrap_err();
@@ -933,8 +949,21 @@ fn cfgmain_player_margins_and_structured_guards() {
         .try_call("FirstOfGroup", &[i(0x6000_0000)])
         .expect("FirstOfGroup 已由 E-0327 P4 消费入桥");
     assert_eq!(first.value, 0, "空/未知组 FirstOfGroup 返 0");
-    let err = core.try_call("ForceEnumAllies", &[]).unwrap_err();
-    assert_ne!(err.anchor, 0, "表内未转录体 fn 在档=结构化拒（非静默）");
+    match common::native_ledger::pick_unsupported() {
+        Some(sample) => {
+            let err = core.try_call(sample.name, &[]).unwrap_err();
+            assert_eq!(err.name, sample.name);
+            assert_ne!(
+                err.anchor, 0,
+                "{} 表内未转录体 fn 在档=结构化拒（非静默）",
+                sample.name
+            );
+        }
+        None => eprintln!(
+            "skip-with-reason: 表内未转录体样板缺席——桥级台账全表零 TableUnsupported\
+             （「表内 fn 在档=结构化拒」臂本测未覆盖）"
+        ),
+    }
 }
 
 // ===== 9) 音频+相机界面（增补X：创建两工厂/运行三派发/状态特例/折叠域） =====
