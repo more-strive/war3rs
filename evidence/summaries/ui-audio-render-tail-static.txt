@@ -1,0 +1,85 @@
+UI/Audio/Render 尾项静态探针摘要（断言 90/90 PASS）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（零桥 PE32+Capstone，不启动进程）
+
+## Q1 TR-WIN E-0169 增补
+四原语真字节：setA 6f0be2d0 / clearA 6f0bf2f0（+0x1d4 当前/+0x1d8 粘滞，vt+0xf0）；
+setB 6f0be300 / clearB 6f0bf320（+0x1cc/+0x1d0，vt+0xf4）；set=(cur|sticky|p)，clear=(~p&cur)|sticky；
+变值经 old^new 增量下发 vt[60]/vt[61]。谓词 6f0be360(A)/6f0be380(B) = ((cur&p)==p)。
+粘滞字写方：FUN_6f0932b0（FDF setup-apply）区带 +0x1d8=1 四站 0x6f093610/62c/64b/66a；
+: +0x1cc←[edi+0x12c]、+0x1d0←[edi+0x130]、+0x1d4←xmm0、+0x1c8←[edi+0x128]（0x6f0935ec 带，计数/域样式拷贝）。
+类别键 0x40090067：注册/注销对 FUN_6f0bf060（挂接=setB(8)+vt+8(key,p0,p1)；摘尽=6f056e00→查 6f0566d0→clearB(8)），
+  callers 0x6f0aaf65 / 0x6f0ae83e（后者传 0x400b0068 → 通用件）；接收 0x6f0ab260（event+8==0x67 且 [this+0xb0]&3==0 且 event+0xc==[this+0x1e8]）。
+类别键 0x40090068：fire 体 FUN_6f0be4f0（查 0x68→全局 0x6fb664c4 落键→vt+0x10 fire 事件对象 0x6fb664bc）；
+  触发 FUN_6f0befd0（焦点 delta&1 + 全局焦点 0x6fbb9d98==this + 谓词 A(1) 假 → 6f09cca0 + fire + vt+0x108）；
+  注册/注销 FUN_6f0bf1d0；事件类 ctor 0x6f0bdf5c（vtable 0x6f95cd6c，+8=键）；栈事件 0x6f2f7500（vtable 0x6f9868a8）。
+类别键 0x400e0064/65：CListBox InsertItem 双注册（0x6f0ad2d6/2eb）+ CMenu AddItem 0x64（0x6f0b3010）；
+  事件类 ctor 0x6f0ac959/939（+8 键）；分发器 0x6f0ad940（域A bit0 门 + event+8 键 switch）；接收 0x6f0b339a cmp +8,0x64。
+  0x400b0068 两站：0x6f0ae837（通用件第二键实例）/ 0x6f0af353（复用点）。
+
+## Q2 TR-AUDIO E-0279 增补（点击音标签权威表）
+FUN_6f33bc20 直接 E8 调用站 34（指令对齐扫描）：30 站静态标签 + 4 站动态（0x6f34fd0c 命令反馈 switch /
+0x6f35a0d9 调用方参数 ecx=ebx / 0x6f3c401a+0x6f3c420f "PlaceBuilding"+种族后缀构建体 6f3255d0）。
+包装体：FUN_6f33b500 = bc20("GlueScreenClick")（68 直接 E8 调用站）；FUN_6f33b4f0 = bc20("InterfaceError")（3 站）；
+FUN_6f33b330 = "ConstructingBuilding"+种族后缀（3 站）。bc20 门：全局 0x6fb694a4 bit3=master sounds disabled。
+命令反馈动态标签：NoFoodSound/NoGoldSound/NoLumberSound/NoManaSound/InventoryFullSound/CantPlaceSound/OffBlightUndead/CantRootNightElf（无命中→stop 6f33b4f0）。
+
+标签表（30 静态站；site / 宿主 / 标签）：
+  0x6f29601b  0x6f296010  InterfaceClick
+  0x6f29656b  0x6f2964a0  InterfaceClick
+  0x6f29681f  0x6f2967c0  InterfaceClick
+  0x6f2c783b  0x6f2c77b0  GameFound
+  0x6f2c7a7e  0x6f2c79d0  GameFound
+  0x6f2c9fca  0x6f2c9f20  ClanInvitation
+  0x6f2cab0a  0x6f2caa60  ClanInvitation
+  0x6f2d2979  0x6f2d2950  ScoreScreenTabClick
+  0x6f2dcf16  0x6f2dce30  ArrangedTeamInvitation
+  0x6f2dd4e2  0x6f2dd3d0  ChatroomTimerTick
+  0x6f2ecb1e  0x6f2ec950  NewTournament
+  0x6f34e378  0x6f34e2c0  UpkeepLevel
+  0x6f34f241  0x6f34f230  QuestLogModified
+  0x6f35164b  0x6f3515c0  InGameChatWhat
+  0x6f357e57  0x6f357d90  SubGroupSelectionChange
+  0x6f35818f  0x6f358120  UpkeepLevel
+  0x6f36dff1  0x6f36da30  WayPoint
+  0x6f36e13c  0x6f36e010  WayPoint
+  0x6f36e2b5  0x6f36e010  WayPoint
+  0x6f36e63d  0x6f36e480  WayPoint
+  0x6f36e898  0x6f36e480  WayPoint
+  0x6f375e1f  0x6f375ca0  SubGroupSelectionChange
+  0x6f38bb13  0x6f38ba80  PauseGame
+  0x6f38bca0  0x6f38bbf0  PauseGame
+  0x6f38be42  0x6f38bd50  PauseGame
+  0x6f3934de  0x6f393280  MapPing
+  0x6f409b7d  0x6f409aa0  RallyPointPlace
+  0x6f524a3e  0x6f524870  ItemGet
+  0x6f54e599  0x6f54e550  ItemGet
+  0x6f67362a  0x6f6735c0  AutoCastButtonClick
+动态 4 站（site / 宿主）：
+  0x6f34fd0c  0x6f34fc10
+  0x6f35a0d9  0x6f35a010
+  0x6f3c401a  0x6f3c3c90
+  0x6f3c420f  0x6f3c4040
+SoundInfo 主指针数组 0x6f988698：表头 {1,3,-1,2,-1,0}；槽 50..56 = 7 个 UI\SoundInfo\*.slk 路径
+（UnitAckSounds@槽50=0x6f988760，勘正 E-0279「索引 56」）；遍历体 = FUN_6f32fb20 环 [esi+0x6f988760], esi<0x1c → FUN_6f32f820(path,this,1)。
+.slk 拼接体 = FUN_6f17c020：edx=0 选 ".slk"@0x6f9645ac、非零选 ".db"@0x6f9645b4，经 0x6f120634 两段拼接后 0x6f048c10 开库
+（勘正 E-0279「.slk 字面串零命中」——字面在 .rdata 0x6f9645ac）。
+死亡音：6f653150→6f6a0b10(arg1=标签,arg2)→6f187220→6f35a2f0→6f6a7730→6f6a7760→6f6a7700→6f33def0；标签由调用方参数承载，不经 SoundInfo 表。
+
+## Q3 TR-RENDER E-0234/E-0291 增补（黑顶机制裁决）
+glDepthMask IAT 引用恰 3 站：0x6f0ea4e8（FUN_6f0ea4d0 变更门内）、0x6f0ea954（FUN_6f0ea500 帧尾直发）、0x6f7729d6（FF25 thunk）。
+FUN_6f0ea4d0：仅当 [this+0x574]≠新值才 call glDepthMask 并回写；返回旧值（保存/恢复语义）。
+深度写开关唯一状态路：eaa60 逐位（0..5）用 eb3c0(new,old,newBlock,oldBlock,bit,&out) 求变值，bit3 轮
+out=((1<<3)&~newBlock[0]&stateWord)!=0 → ea4d0(out)。块 d0 为强制关位掩码；state bit3 初值 1（ctor +0x388=0x7f，0x6f0e43d7 站）。
+SetStateBit 包装 6f0e3480 调设备 vt+0x94（arg1=ecx, arg2=edx）；仅两 caller：0x6f378928（edx=0）与 0x6f378970（edx=FUN_6f0e3470 返回状态值）
+→ 静态无 bit3 单点关闭站；深度写状态只由 state word 位3 与块 d0 掩码合成。
+混合趟应用体 FUN_6f0eb230：只发 glDisable/glEnable(0xbe2/0xbc0)、glBlendFunc、glAlphaFunc、纹理阶段；全 102 条无 glDepthMask。
+FUN_6f13ac00：仅调 6f137c80(取层数 1/2)+6f137cc0(逐单元装载)，无任何设备/GL 调用——纯纹理通道装载器（E-0291 未决① 裁决）。
+GL 槽 +0x34(6f0f0a90)/+0x40(6f0f0bf0) 的 ea4d0 调用=临时强制 1 后恢复旧值（save/restore），不产生混合趟关深度写。
+可落码契约：混合开启只用块 blend code（+0x14，0=关混合）；深度测试/深度写保持 state bit3=1、块 d0 bit3 清零；
+任何『混合趟关闭深度写』的重建实现均无字节证据（E-0301 黑顶因果矩阵须另行取菜单块 d0 实样才能改写）。
+
+## 未决沿留
+菜单趟记录块 d0 实样未采样（是否有任何原版趟把 bit3 置入 d0）——黑顶因果唯一残余；
+0x6f0f0a90/0x6f0f0bf0 的「保存-恢复」外层调用方（渲染器绘制状态机）未展开；
+6f33bc20 标签表未含控件类名（仅宿主/标签/事件条件），控件类归属需 FDF/类 ctor 对合另刀；
+4 动态站中 0x6f35a0d9 的标签实参来源（其调用者回填）未回溯。

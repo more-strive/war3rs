@@ -1,0 +1,25 @@
+UI/Audio/Render 尾项真字节探针摘要（断言 37/37 PASS）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（uc_emu32 真字节执行，不启动进程）
+
+## Q1 域四原语与观察者（E-0169 增补）
+setA(6f0be2d0)：cur=(cur|sticky|p)；仅值变化时以 old^new 增量 jmp vt+0xf0（真跑：2|1|4=7，增量 5；重复置位零通知）。
+clearA(6f0bf2f0)：(~p&cur)|sticky（7 清 4 → 3，增量 4；粘滞位保存）。setB/clearB 同构（+0x1cc/+0x1d0，vt+0xf4）。
+谓词 6f0be360(A)/6f0be380(B)：((cur&p)==p) 返回 0/1（四例全对）。
+观察者 0x40090067：FUN_6f0bf060 注册 = setB(8)+vt+8(key,p0,p1)（真跑键/两实参全对）；摘除 = 6f056e00→查 6f0566d0=0→clearB(8)。
+观察者 0x40090068：FUN_6f0bf1d0 注册走 vt+8；FUN_6f0be4f0 先落全局 0x6fb664c4 再 vt+0x10 fire 事件对象 0x6fb664bc（其 +8=键 0x40090068，真跑断言）。
+
+## Q2 点击音与层装载（E-0279 增补）
+包装体真跑：FUN_6f33b500 → bc20(ecx="GlueScreenClick")；FUN_6f33b4f0 → bc20(ecx="InterfaceError")。
+FUN_6f13ac00→6f137c80 返回 2 时两次 6f137cc0（实参 0 与 1）；返回 1 时不走成对装载（分支真跑吻合静态）。
+
+## Q3 深度写机制（E-0234/E-0291 裁决，真跑）
+ea2a0(state,block,bit)：有效位 = ((1<<bit)&~block&state)!=0；bit3 被块 d0 bit3 强制关。
+eb3c0 变值核：新块 d0=8（旧 0）→ changed=1 且 out=0；同块→changed=0；state 位3 清→changed=1/out=0。
+ea4d0：仅 [dev+0x574] 变化时发 glDepthMask 并回写，返回旧值；真跑 0→1→恢复（调用序 0,1）。
+eaa60 全链真跑：状态块 [dev+0x38c] d0 bit3=8 → 唯一 GL 调用 glDepthMask(0)，影子块同步；
+  state 位3 清（0x77）同样 glDepthMask(0)；恢复 0x7f → glDepthMask(1)；无变化时零 GL 调用。
+结论：『混合趟关深度写』无字节证据；深度写只由 state 位3 与状态块 d0 bit3 掩码合成，契约=保持 bit3=1、块 d0 bit3=0。
+
+## 未决沿留
+菜单趟记录块 d0 实样未采样（是否原版某趟置 bit3）——黑顶因果残余仅此；
+ea4d0 的两处 save/restore 外层（6f0f0a90/6f0f0bf0 调用方）未展开。
