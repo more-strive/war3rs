@@ -22,10 +22,15 @@
 //! [`weapon_slot_valid`]（FUN_6f47c060，E-0269）×武器槽选择体
 //! [`weapon_slot_select`]（FUN_6f479450 全式）。
 
+/// E-0257 增补七（A7-2）：弹道发射编排 `FUN_6f6bd110` 与 `'+agl'` 弱句柄校验。
+pub mod projectile_launch;
+pub use projectile_launch::*;
+
 pub use super::attack_gate_tail::{
-    gate_consult, gate_low_enum, GateCheckCall, GateConsultArgs, GateConsultCall,
-    GateConsultResult, GateConsultSide, GateLowEnumArgs, FN_CONSULT_CHECK_A, FN_CONSULT_CHECK_B,
-    FN_GATE_CONSULT, FN_GATE_LOW_ENUM, GLOBAL_SINGLETON_6FBE4238,
+    gate_consult, gate_low_enum, CGameStateAllianceTable, GateCheckCall, GateConsultArgs,
+    GateConsultCall, GateConsultResult, GateConsultSide, GateLowEnumArgs, ALLIANCE_TYPE_PASSIVE,
+    ALLIANCE_TYPE_SHARED_SPELLS, FN_CONSULT_CHECK_A, FN_CONSULT_CHECK_B, FN_GATE_CONSULT,
+    FN_GATE_LOW_ENUM, GLOBAL_CGAMESTATE_6FBE4238, GLOBAL_SINGLETON_6FBE4238,
 };
 
 // ===== 常量锚（e0257.md 事实A/C/F） =====
@@ -299,11 +304,12 @@ pub fn attack_bits_assemble(i: &AttackBitsInputs) -> u32 {
     } else {
         0x4000_0000
     };
-    // `*(byte *)((int)in_ECX + 0x33) - 0x41 < 0x1a`。
-    let seg_22_23 = if i.first_letter_33.wrapping_sub(0x41) < 0x1a {
-        0x0040_0000
+    // 增补七勘正二终裁（uc_emu32 8 组边界实证）：
+    // `byte[+0x33] in b'A'..=b'Z'` => TARGET_HERO (0x400000)，否则 TARGET_NONHERO (0x800000)。
+    let seg_22_23 = if matches!(i.first_letter_33, b'A'..=b'Z') {
+        TARGET_HERO
     } else {
-        0x0080_0000
+        TARGET_NONHERO
     };
     let seg_24_25 = sel(i.flags_5c & 0x100 != 0, 0x100_0000, 0x100_0000);
     seg_24_25 | seg_20_21 | i.word_24c | seg_28_29 | seg_26_27 | seg_30_31 | seg_22_23

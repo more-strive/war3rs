@@ -25,7 +25,8 @@ use super::attack_exec::{
     SLOT_SELECT_CODE_NO_EVAL, UNIT_CLASS_TYPE_ID,
 };
 use super::attack_find_ability::{FOURCC_AINV, FOURCC_ITEM};
-use super::attack_gate_tail::GateConsultSide;
+use super::attack_gate_tail::{CGameStateAllianceTable, GateConsultSide};
+use super::softfloat::soft_sub;
 
 /// 第二选择体（掩码取上下文 `[param_1+4]`）。
 pub const FN_CONTEXT_SLOT_SELECT: u32 = 0x6f47_9620;
@@ -81,7 +82,8 @@ impl HostGateCall {
     }
 }
 
-/// 咨询体两检查侧输入（ECX=全局单例 `DAT_6fbe4238`；两被调体不在库）。
+/// 咨询体两联盟检查侧输入（ECX=`CGameState*` `0x6fbe4238`；`check_a`=`ALLIANCE_PASSIVE (0)`、
+/// `check_b`=`ALLIANCE_SHARED_SPELLS (4)`，可经 [`ConsultChecks::from_alliance_table`] 绑定）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ConsultChecks {
     pub singleton: u32,
@@ -90,6 +92,20 @@ pub struct ConsultChecks {
 }
 
 impl ConsultChecks {
+    /// 绑定 `CGameState` 联盟表计算 `ALLIANCE_PASSIVE` / `ALLIANCE_SHARED_SPELLS`。
+    pub fn from_alliance_table(
+        singleton: u32,
+        table: &CGameStateAllianceTable,
+        slot_a: u32,
+        slot_b: u32,
+    ) -> Self {
+        Self {
+            singleton,
+            check_a: table.check_alliance_passive_6f1c4fe0(slot_a, slot_b),
+            check_b: table.check_alliance_shared_spells_6f1ccfd0(slot_a, slot_b),
+        }
+    }
+
     /// 并入门体咨询侧输入（`p3_vt_ec`=门 param_3 对象的 `vt+0xec()` 返值）。
     fn side(&self, p3_vt_ec: u32) -> GateConsultSide {
         GateConsultSide {
@@ -700,5 +716,196 @@ pub fn snapshot_gate(i: &SnapshotGateInputs) -> SnapshotGateReport {
         p1_is_face,
         call,
         result,
+    }
+}
+
+// ===== E-0257 增补七 A7-3：四宿主勘正三、MiscData 键与 Execute 八臂 6+6 域覆写 =====
+
+/// 增补七沿留⑤勘正三：`0x6f654a10`（调 `0x6f68abb0`）与 `0x6f654a30`（调 `0x6f68acb0`）
+/// 由 `0x6f654a25` 处 `0xcc (int3)` 分隔，是两个独立函数。
+pub const FN_HOST_CALLER_6F654A10: u32 = 0x6f65_4a10;
+pub const FN_HOST_CALLER_6F654A30: u32 = 0x6f65_4a30;
+pub const VA_INT3_SEPARATOR_6F654A25: u32 = 0x6f65_4a25;
+
+/// 四宿主上层直接调用站计数（总计 29 处，全表见 `e0257-e0258-attack-gather-static.txt` §A4）。
+pub const FOUR_HOSTS_CALLER_COUNTS: [(u32, usize); 4] = [
+    (FN_ATTACK_QUERY, 17),
+    (FN_CONTEXT_SLOT_SELECT, 3),
+    (FN_ATTACK_CONTEXT_SNAPSHOT, 8),
+    (FN_SNAPSHOT_GATE, 1),
+];
+
+/// `FUN_6f02a380`（TLS 槽 `0x0d` MiscData + 地图覆盖）攻击/采集域实读键名（E-0257 增补七 §四）。
+pub mod misc_data_keys {
+    pub const FN_MISC_DATA_READ_INT: u32 = 0x6f02_a380;
+    pub const SECTION_MISC: &str = "Misc";
+    pub const SECTION_MISC_VA: u32 = 0x6f95_1b14;
+    /// 攻击魔免抗性门（`section="Misc"`, `key="MagicImmunesResistDamage"`）。
+    pub const KEY_MAGIC_IMMUNES_RESIST_DAMAGE: &str = "MagicImmunesResistDamage";
+    pub const KEY_MAGIC_IMMUNES_RESIST_DAMAGE_VA: u32 = 0x6f9e_9fe4;
+    /// 弹射多次命中门（`section="Misc"`, `key="AllowMultiBounce"`）。
+    pub const KEY_ALLOW_MULTI_BOUNCE: &str = "AllowMultiBounce";
+    pub const KEY_ALLOW_MULTI_BOUNCE_VA: u32 = 0x6fa5_07ac;
+    /// 金矿低矿告警门（对接 E-0258，`section="Misc"`, `key="LowGoldAmount"`）。
+    pub const KEY_LOW_GOLD_AMOUNT: &str = "LowGoldAmount";
+    pub const KEY_LOW_GOLD_AMOUNT_VA: u32 = 0x6f99_e2cc;
+}
+
+/// `FUN_6f02a380` 攻击/采集 MiscData 配置承载（显式注入地图覆盖后的整数值）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttackMiscData {
+    /// `"Misc" / "MagicImmunesResistDamage"`（非 0 = 魔免抗伤开启）。
+    pub magic_immunes_resist_damage: i32,
+    /// `"Misc" / "AllowMultiBounce"`（非 0 = 允许弹射多次命中同一目标）。
+    pub allow_multi_bounce: i32,
+    /// `"Misc" / "LowGoldAmount"`（金矿低矿告警阈值，默认 1500）。
+    pub low_gold_amount: i32,
+}
+
+impl Default for AttackMiscData {
+    fn default() -> Self {
+        Self {
+            magic_immunes_resist_damage: 1,
+            allow_multi_bounce: 0,
+            low_gold_amount: 1500,
+        }
+    }
+}
+
+impl AttackMiscData {
+    /// 模拟 `FUN_6f02a380(section, key)` 按节/键读取整数配置。
+    pub fn read_int_6f02a380(&self, section: &str, key: &str) -> Option<i32> {
+        if section != misc_data_keys::SECTION_MISC {
+            return None;
+        }
+        match key {
+            misc_data_keys::KEY_MAGIC_IMMUNES_RESIST_DAMAGE => {
+                Some(self.magic_immunes_resist_damage)
+            }
+            misc_data_keys::KEY_ALLOW_MULTI_BOUNCE => Some(self.allow_multi_bounce),
+            misc_data_keys::KEY_LOW_GOLD_AMOUNT => Some(self.low_gold_amount),
+            _ => None,
+        }
+    }
+
+    /// 魔免抗性门是否开启（`FUN_6f02a380("Misc", "MagicImmunesResistDamage") != 0`）。
+    pub fn magic_immunes_resist_damage_enabled(&self) -> bool {
+        self.magic_immunes_resist_damage != 0
+    }
+
+    /// 弹射多次命中门是否开启（`FUN_6f02a380("Misc", "AllowMultiBounce") != 0`）。
+    pub fn allow_multi_bounce_enabled(&self) -> bool {
+        self.allow_multi_bounce != 0
+    }
+}
+
+/// `CAbilityAttack::Execute (0x6f476f80)` 八臂跳表基址（`weapType = 1..=8`）。
+pub const EXECUTE_8_ARM_SWITCH_VA: u32 = 0x6f47_7a2c;
+/// `CAbilityAttack::Execute` 八臂入口表（`weapType`, 名称, 入口 VA）。
+pub const EXECUTE_8_ARMS: [(u32, &str, u32); 8] = [
+    (1, "Normal", 0x6f47_71a1),
+    (2, "Missile", 0x6f47_72e0),
+    (3, "Artillery", 0x6f47_7748),
+    (4, "Instant", 0x6f47_719a),
+    (5, "MissileSplash", 0x6f47_73c9),
+    (6, "MissileBounce", 0x6f47_74c9),
+    (7, "MissileLine", 0x6f47_762f),
+    (8, "ArtilleryLine", 0x6f47_7883),
+];
+
+/// 按 `weapType (1..=8)` 查 `Execute` 八臂入口 VA。
+pub fn execute_arm_va(weap_type: u32) -> Option<u32> {
+    EXECUTE_8_ARMS
+        .iter()
+        .find(|&&(wt, _, _)| wt == weap_type)
+        .map(|&(_, _, va)| va)
+}
+
+/// `FUN_6f47efd0(dst, src)`（`RET 8`）：Execute 装配后 6 域覆写助手（含软浮点减法 `0x6f0528b0`）。
+pub const FN_EXECUTE_POST_EFD0: u32 = 0x6f47_efd0;
+/// `FUN_6f47f220(dst, src)`（`RET 8`）：Execute 装配后 6 溅射域覆写助手（`src==None` 全置 `0.0f`）。
+pub const FN_EXECUTE_POST_F220: u32 = 0x6f47_f220;
+
+/// `FUN_6f47efd0` 源结构（`+0x0c..+0x20` 六域）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ExecutePostEfd0Src {
+    pub field_0c: u32,
+    pub val_10: f32,
+    pub field_14: u32,
+    pub val_18: f32,
+    pub field_1c: u32,
+    pub field_20: u32,
+}
+
+/// `FUN_6f47efd0` 目标覆写产物（`dst` 的 `+0x3c/+0x40/+0x44/+0x48/+0x58/+0x60` 六域）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ExecutePostEfd0Dst {
+    /// `[dst+0x3c] = [src+0x14]`
+    pub field_3c: u32,
+    /// `[dst+0x40] = [src+0x1c]`
+    pub field_40: u32,
+    /// `[dst+0x44] = soft_sub([src+0x10], [src+0x18])`（`0x6f0528b0`）
+    pub diff_44: f32,
+    /// `[dst+0x48] = [src+0x18]`
+    pub val_48: f32,
+    /// `[dst+0x58] = [src+0x20]`
+    pub field_58: u32,
+    /// `[dst+0x60] = [src+0x0c]`
+    pub field_60: u32,
+}
+
+/// `FUN_6f47efd0(dst, src)` 完整转录：以软浮点减法 `soft_sub(src.val_10, src.val_18)`
+/// 写 `[dst+0x44]` 并同步拷贝其余 5 域。
+pub fn execute_post_efd0(src: &ExecutePostEfd0Src) -> ExecutePostEfd0Dst {
+    ExecutePostEfd0Dst {
+        field_3c: src.field_14,
+        field_40: src.field_1c,
+        diff_44: soft_sub(src.val_10, src.val_18),
+        val_48: src.val_18,
+        field_58: src.field_20,
+        field_60: src.field_0c,
+    }
+}
+
+/// `FUN_6f47f220` 溅射源结构（`+0x20/+0x28/+0x30/+0x38/+0x40/+0x48` 六域）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ExecuteSplashF220Src {
+    pub flags_20: u32,
+    pub area_full_28: f32,
+    pub area_med_30: f32,
+    pub area_small_38: f32,
+    pub factor_med_40: f32,
+    pub factor_small_48: f32,
+}
+
+/// `FUN_6f47f220` 溅射目标覆写产物（`dst` 的 `+0x00..+0x14` 六域）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ExecuteSplashF220Dst {
+    /// `[dst+0x00] = [src+0x20]`（`src==None` → 0）
+    pub flags_00: u32,
+    /// `[dst+0x04] = [src+0x40]`（`src==None` → 0.0f）
+    pub factor_med_04: f32,
+    /// `[dst+0x08] = [src+0x48]`（`src==None` → 0.0f）
+    pub factor_small_08: f32,
+    /// `[dst+0x0c] = [src+0x28]`（`src==None` → 0.0f）
+    pub area_full_0c: f32,
+    /// `[dst+0x10] = [src+0x30]`（`src==None` → 0.0f）
+    pub area_med_10: f32,
+    /// `[dst+0x14] = [src+0x38]`（`src==None` → 0.0f）
+    pub area_small_14: f32,
+}
+
+/// `FUN_6f47f220(dst, src)` 完整转录：`src` 非空拷贝 6 溅射域，`src` 为空全部置 `0.0f`（`[0x6fbb81d4]`）。
+pub fn execute_post_f220(src: Option<&ExecuteSplashF220Src>) -> ExecuteSplashF220Dst {
+    match src {
+        Some(s) => ExecuteSplashF220Dst {
+            flags_00: s.flags_20,
+            factor_med_04: s.factor_med_40,
+            factor_small_08: s.factor_small_48,
+            area_full_0c: s.area_full_28,
+            area_med_10: s.area_med_30,
+            area_small_14: s.area_small_38,
+        },
+        None => ExecuteSplashF220Dst::default(),
     }
 }

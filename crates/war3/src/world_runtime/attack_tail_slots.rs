@@ -19,9 +19,11 @@
 //! 写出参，**两表全空时不写出参**）；+0x2c8=`0x6f3f8980`（回退名
 //! `0x6f995f44="CAbility::GetMissileSpeed"`→`[表+0x68]`，同形）。
 //!
-//! 红线：查表核 6f327020 的哈希核 FUN_6f17a710 与表基 `DAT_6fbe6130`/掩码
-//! `DAT_6fbe6138`、惰建 FUN_6f32d970 体级=沿留——查表产物（entry/count/数组）以
-//! [`PlayDataMissileFace`] 显式供给；`[0x6fbb81d4]`/`[0x6fbe617c]` 运行期值显式。
+//! 增补七勘正一（2026-12-03 battle R67，A7-1 消费）：查表核 `0x6f327020`（128 槽
+//! `UnitUIDef` @ `0x6fbe6114`）与 `0x6f322c30`（32 槽 `AbilityUIDef` @ `0x6fbe613c`）
+//! 均为 `u32 __thiscall(u32 key_4cc)`、裸 `RET 0`，**完全不读取 `EDX`（增补六曾误读为键名串）**；
+//! 哈希核 `FUN_6f17a710`（`HASHKEY_4CC::Hash`，16 项 LUT @ `0x6f964420`）已按精确位级实现为
+//! [`hash_4cc`] 与 [`FourccUiDefCache`]。`[0x6fbb81d4]`/`[0x6fbe617c]` 运行期值仍显式供给。
 
 use super::attack_chain::{owner_fallback_038ae0, OwnerFallback038ae0};
 
@@ -41,13 +43,48 @@ pub const FN_MISSILE_TABLE_HOMING: u32 = 0x6f32_56c0;
 pub const FN_MISSILE_TABLE_WRITE_ARC: u32 = 0x6f32_5670;
 /// rangeMissileSpeed 写体（RET 0x4）。
 pub const FN_MISSILE_TABLE_WRITE_SPEED: u32 = 0x6f32_56f0;
-/// GamePlay 数据按名缓存查表核（三尾体共同 callee；裸 RET）。
+/// `UnitUIDef` 4CC 缓存查表核（`0x6f327020`，裸 `RET 0`，仅以 `ECX=4cc` 为键，`EDX` 未读）。
 pub const FN_PLAYDATA_LOOKUP_6F327020: u32 = 0x6f32_7020;
-/// 查表键名串："rangeMissileArc"（0x6f98aa00 三读直证）。
+/// `AbilityUIDef` 4CC 缓存查表核（`0x6f322c30`，裸 `RET 0`，仅以 `ECX=4cc` 为键，`EDX` 未读）。
+pub const FN_ABILITY_UI_DEF_LOOKUP_6F322C30: u32 = 0x6f32_2c30;
+/// `HASHKEY_4CC::Hash`（31 条指令，`RET 0`；`ECX` 指向 `u32` 4CC 键）。
+pub const FN_HASH_4CC: u32 = 0x6f17_a710;
+/// `HASHKEY_4CC::Hash` 16 项 LUT 基址（`.rdata`）。
+pub const HASH_4CC_LUT_VA: u32 = 0x6f96_4420;
+/// `HASHKEY_4CC::Hash` 16 项 LUT 精确真字节表（E-0257 增补七 §一）。
+pub const HASH_4CC_LUT: [u32; 16] = [
+    0x98aa_3d0c,
+    0xf67b_ca9e,
+    0xc46c_a84c,
+    0x2ac9_d845,
+    0x9a1c_f1dd,
+    0x6450_148e,
+    0x8516_213d,
+    0xc088_2bbf,
+    0xf10c_2a9c,
+    0x9d7c_f013,
+    0xcd84_5f5e,
+    0x1d4b_d837,
+    0x1055_f69a,
+    0xa6a8_7dcd,
+    0x312d_8d9e,
+    0x645a_1cec,
+];
+/// `UnitUIDef` 128 槽哈希缓存表基址（RTTI `TAllocatorHashTable<UnitUIDef, HASHKEY_4CC, 128>`）。
+pub const UNIT_UI_DEF_TABLE_BASE: u32 = 0x6fbe_6114;
+pub const UNIT_UI_DEF_BUCKETS: usize = 128;
+pub const UNIT_UI_DEF_VT: u32 = 0x6f98_94ec;
+pub const FN_UNIT_UI_DEF_ALLOC: u32 = 0x6f32_d970;
+/// `AbilityUIDef` 32 槽哈希缓存表基址（RTTI `TAllocatorHashTable<AbilityUIDef, HASHKEY_4CC, 32>`）。
+pub const ABILITY_UI_DEF_TABLE_BASE: u32 = 0x6fbe_613c;
+pub const ABILITY_UI_DEF_BUCKETS: usize = 32;
+pub const ABILITY_UI_DEF_VT: u32 = 0x6f98_9514;
+pub const FN_ABILITY_UI_DEF_ALLOC: u32 = 0x6f32_d330;
+/// 外层辅助函数字段选择语境串："rangeMissileArc"（0x6f98aa00；增补七勘正一：不传入 `6f327020` 哈希核）。
 pub const NAME_RANGE_MISSILE_ARC: u32 = 0x6f98_aa00;
-/// 查表键名串："rangeMissileSpeed"（0x6f98aa10）。
+/// 外层辅助函数字段选择语境串："rangeMissileSpeed"（0x6f98aa10；不传入 `6f327020` 哈希核）。
 pub const NAME_RANGE_MISSILE_SPEED: u32 = 0x6f98_aa10;
-/// 查表键名串："rangeMissileHoming"（0x6f98aa24）。
+/// 外层辅助函数字段选择语境串："rangeMissileHoming"（0x6f98aa24；不传入 `6f327020` 哈希核）。
 pub const NAME_RANGE_MISSILE_HOMING: u32 = 0x6f98_aa24;
 /// speed 缺省臂读数地址（`[0x6fbe617c]` 运行期值——arc 缺省=`[0x6fbb81d4]`，由
 /// 尾部输入既有 `dat_6fbb81d4` 域承载）。
@@ -55,14 +92,129 @@ pub const DAT_6FBE617C: u32 = 0x6f_be_617c;
 /// 四槽+发布体的 RET n 序（公共尾调用序 2d0→2cc→2c4→2c8→publish）。
 pub const TAIL_RET_N_SEQUENCE: [u32; 5] = [0, 0, 4, 4, 0x18];
 
+// ===== A7-1：FUN_6f17a710 精确位级 4CC 哈希与 UnitUIDef/AbilityUIDef 双缓存表 =====
+
+/// `FUN_6f17a710`（`HASHKEY_4CC::Hash`，31 条指令）精确位级实现。
+///
+/// 仅消费 `u32` 4CC 键（按低字节逐次右移 8 位直至 `ebx == 0`），查 16 项 LUT [`HASH_4CC_LUT`]；
+/// `key == 0` 直接返回初值 `0x7fed_7fed`。
+pub fn hash_4cc(key: u32) -> u32 {
+    let mut ebx = key;
+    let mut esi = 0x7fed_7fed_u32;
+    let mut edi = 0xeeee_eeee_u32;
+    while ebx != 0 {
+        let edx = ebx & 0xff;
+        esi = esi.wrapping_add(edi);
+        ebx >>= 8;
+        let hi = (edx >> 4) as usize;
+        let lo = (edx & 0xf) as usize;
+        let diff = HASH_4CC_LUT[hi].wrapping_sub(HASH_4CC_LUT[lo]);
+        esi ^= diff;
+        let ecx = edi.wrapping_shl(5).wrapping_add(edx).wrapping_add(edi);
+        edi = esi.wrapping_add(3).wrapping_add(ecx);
+    }
+    esi
+}
+
+/// 缓存节点（对应引擎 `[+4]=hash`、`[+0x18]=key_4cc` 与数据载荷）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FourccCacheNode<T> {
+    pub hash: u32,
+    pub key_4cc: u32,
+    pub value: T,
+}
+
+/// 4CC 桶哈希缓存表（`TAllocatorHashTable<T, HASHKEY_4CC, BUCKETS>` 模型；仅以 `u32` 4CC 为键，
+/// 不接收或消费任何 `EDX` 字符串参数）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FourccUiDefCache<T, const BUCKETS: usize> {
+    buckets: Vec<Vec<FourccCacheNode<T>>>,
+    lazy_init_count: u32,
+}
+
+impl<T, const BUCKETS: usize> Default for FourccUiDefCache<T, BUCKETS> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T, const BUCKETS: usize> FourccUiDefCache<T, BUCKETS> {
+    pub fn new() -> Self {
+        assert!(
+            BUCKETS.is_power_of_two(),
+            "TAllocatorHashTable bucket count must be power of two"
+        );
+        let mut buckets = Vec::with_capacity(BUCKETS);
+        for _ in 0..BUCKETS {
+            buckets.push(Vec::new());
+        }
+        Self {
+            buckets,
+            lazy_init_count: 0,
+        }
+    }
+
+    /// 桶索引：`hash_4cc(key_4cc) & (BUCKETS - 1)`。
+    pub fn bucket_index(key_4cc: u32) -> usize {
+        (hash_4cc(key_4cc) as usize) & (BUCKETS - 1)
+    }
+
+    /// 只读查找（不触发惰建）。
+    pub fn get(&self, key_4cc: u32) -> Option<&T> {
+        let h = hash_4cc(key_4cc);
+        let idx = (h as usize) & (BUCKETS - 1);
+        self.buckets[idx]
+            .iter()
+            .find(|n| n.hash == h && n.key_4cc == key_4cc)
+            .map(|n| &n.value)
+    }
+
+    /// 查找或惰建（对齐 `FUN_6f327020` / `FUN_6f322c30`：命中直返，未命中分配节点并调 `init(key_4cc)`）。
+    /// 返回 `(&T, lazy_inited)`；仅消费 `key_4cc: u32`。
+    pub fn lookup_or_init(&mut self, key_4cc: u32, init: impl FnOnce(u32) -> T) -> (&T, bool) {
+        let h = hash_4cc(key_4cc);
+        let idx = (h as usize) & (BUCKETS - 1);
+        if let Some(pos) = self.buckets[idx]
+            .iter()
+            .position(|n| n.hash == h && n.key_4cc == key_4cc)
+        {
+            return (&self.buckets[idx][pos].value, false);
+        }
+        let value = init(key_4cc);
+        self.lazy_init_count += 1;
+        self.buckets[idx].push(FourccCacheNode {
+            hash: h,
+            key_4cc,
+            value,
+        });
+        let last = self.buckets[idx].len() - 1;
+        (&self.buckets[idx][last].value, true)
+    }
+
+    /// 惰建调用次数（审计锚）。
+    pub fn lazy_init_count(&self) -> u32 {
+        self.lazy_init_count
+    }
+
+    /// 桶数常量（`UnitUIDef=128` / `AbilityUIDef=32`）。
+    pub const fn bucket_count(&self) -> usize {
+        BUCKETS
+    }
+}
+
+/// `UnitUIDef` 128 槽哈希缓存（`0x6fbe6114` / `FUN_6f327020`）。
+pub type UnitUIDefCache<T> = FourccUiDefCache<T, UNIT_UI_DEF_BUCKETS>;
+/// `AbilityUIDef` 32 槽哈希缓存（`0x6fbe613c` / `FUN_6f322c30`）。
+pub type AbilityUIDefCache<T> = FourccUiDefCache<T, ABILITY_UI_DEF_BUCKETS>;
+
 // ===== 查表面 =====
 
-/// 一张 rangeMissile 表面（6f327020 查表产物+count/数组两域——体级沿留=显式；
-/// count/数组偏移逐表不同：Homing +0x78/+0x7c、Arc +0x6c/+0x70、Speed +0x60/+0x64；
-/// 测试域数组上界 4）。
+/// 一张 rangeMissile 表面（`6f327020(key_4cc)` 查表产物+count/数组两域；增补七勘正一：
+/// `6f327020` 仅以 4CC 为键、不读 `EDX` 名串；count/数组偏移逐字段不同：Homing +0x78/+0x7c、
+/// Arc +0x6c/+0x70、Speed +0x60/+0x64；测试域数组上界 4）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PlayDataMissileFace {
-    /// 6f327020(查表对象, 名串) 返值（0=查表落空/惰建失败——两零路径行为同形）。
+    /// `6f327020(key_4cc)` 返值（0=查表落空/惰建失败——两零路径行为同形）。
     pub entry: u32,
     /// 表项 count 域现值。
     pub count: u32,

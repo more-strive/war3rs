@@ -30,10 +30,21 @@
 //! 移动边界：**本模块不驱动位移**——前往/返程的到达=显式输入
 //! （[`HarvestInput::ArrivedAtSource`]/[`HarvestInput::ArrivedAtDropoff`]，
 //! E-0250 运动域公开接口的消费方注入）；`HarvestOutcome` 结构化返回。
-//! UD 侍僧链（未决①）不在本面——`CAbilityAcolyteHarvest +0x318..+0x340`
-//! 全空，机制未取。
+//! 增补一消费（2026-12-03 PROD-ATK-GATH-W，H1..H4）：
+//! - [`possessed_mine`]：UD 侍僧 `'Aaha'` + 闹鬼金矿 `'Abgm'` 5 槽周期直入账、NE 小精灵 `'Awha'`
+//!   周期直入木与缠绕金矿 `'Aegm'`；
+//! - [`mine_tree_cap`]：普通金矿 `check_harvester` / `take_gold` 爆矿、树 `TARGET_TREE (0x40)` 对接、
+//!   SLK `DataC/DataB/DataA` 容量装载、`'rlum'` 升级非零门、`0x40000000` 后摇锁门与 `FUN_6f668e40` 四种族表。
 
 use crate::world_runtime::economy::{Economy, LedgerNote};
+
+/// H3/H4：普通金矿、树目标对接、SLK 容量装载、升级非零门与四种族表。
+pub mod mine_tree_cap;
+/// H1/H2：UD 侍僧闹鬼金矿 5 槽周期直入账与 NE 小精灵采木/缠绕金矿。
+pub mod possessed_mine;
+
+pub use mine_tree_cap::*;
+pub use possessed_mine::*;
 
 /// 采集域地址锚（e0258.md §九）。
 pub mod va {
@@ -570,6 +581,39 @@ impl HarvestUnit {
         self.mine_residence = false;
         notes.push(HarvestNote::OrderStateReset);
         self.order_state = (-1, -1);
+    }
+
+    /// H4：从 SLK 装载容量与砍伐参数（`DataC→+0x194`、`DataB→+0x198`、`DataA→+0x1d8`、`Dur→+0x1d4`）。
+    pub fn apply_slk_load_data(&mut self, slk: &HarvestSlkData) {
+        self.gold_cap = slk.data_c_gold_cap;
+        self.lumber_cap = slk.data_b_lumber_cap;
+        self.lumber_per_chop = slk.data_a_tree_dmg;
+        self.lumber_pace = slk.dur_1d4;
+    }
+
+    /// H4：`AddGoldCap (0x6f3de190, vt+0x338)` 非零门升级加成。
+    pub fn add_gold_cap(&mut self, delta: i32) -> bool {
+        add_gold_cap_6f3de190(&mut self.gold_cap, delta)
+    }
+
+    /// H4：`AddLumberCap (0x6f3de1c0, vt+0x33c)` 非零门升级加成（`'rlum'` / `'Rhlh'`）。
+    pub fn add_lumber_cap(&mut self, delta: i32) -> bool {
+        add_lumber_cap_6f3de1c0(&mut self.lumber_cap, delta)
+    }
+
+    /// H4：置位 `0x40000000` 后摇等待锁（唯一写位点 `0x6f3edd14` + 挂 `0xd01bd`）。
+    pub fn lock_backswing_0x40000000(&mut self) {
+        self.no_interrupt = true;
+    }
+
+    /// H4：解除 `0x40000000` 后摇等待锁。
+    pub fn unlock_backswing_0x40000000(&mut self) {
+        self.no_interrupt = false;
+    }
+
+    /// H4：是否允许抢切下一目标（`0x6f3e1d20` / `0x6f3e1e5a` 门：后摇锁 `0x40000000` 置位时阻止切换）。
+    pub fn can_switch_target(&self) -> bool {
+        !self.no_interrupt
     }
 }
 

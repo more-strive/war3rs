@@ -16,16 +16,89 @@
 pub const FN_GATE_LOW_ENUM: u32 = 0x6f69_0dd0;
 /// 门⑦臂关系咨询体（FUN_6f68a650；`RET 0xc`）。
 pub const FN_GATE_CONSULT: u32 = 0x6f68_a650;
-/// 全局对象单例 `DAT_6fbe4238`（两检查的 ECX；静态零=运行期单例——E-0109/E-0124/
-/// E-0126/E-0132/E-0138/E-0147 多处互证）。
+/// 全局对象单例 `DAT_6fbe4238`（增补七勘正四终裁：`[0x6fbe4238] = CGameState*`；
+/// `0x6f1c3330(slot)` 返 `[gs + slot*4 + 0x58]` = `CPlayerWar3*`；`0x6f23de10(player)`
+/// 返 `[player + 0x38]` = `CPlayerAlliance*`）。
 pub const GLOBAL_SINGLETON_6FBE4238: u32 = 0x6f_be_4238;
-/// 咨询体检查一（R33 增补六 D 面已取 asm——`RET 0x8`：`FUN_6f1c3330(param_1)`→
-/// `FUN_6f23de10`→`stat=FUN_6f039860(obj+0x38)`→`TEST bit(stat, param_2&0x1f)`=
-/// **单例 stat(+0x38) 位测试对**；两转发体 6f1c3330/6f23de10 不在库=stat 读数
-/// 显式，本模型维持显式 check 返值不转录）。
+/// `CGameState*` 权威别名（与 [`GLOBAL_SINGLETON_6FBE4238`] 同址）。
+pub const GLOBAL_CGAMESTATE_6FBE4238: u32 = GLOBAL_SINGLETON_6FBE4238;
+/// `CGameState::GetPlayer(slot)`（`[gs + slot*4 + 0x58]`）。
+pub const FN_CGAMESTATE_PLAYER_AT: u32 = 0x6f1c_3330;
+/// `CPlayerWar3::GetAlliance()`（`[player + 0x38]`）。
+pub const FN_PLAYER_ALLIANCE_PTR: u32 = 0x6f23_de10;
+/// `GetPlayerAlliance`（`shl ecx,4; add ecx,0x38` 联盟表步长 `0x10`）。
+pub const FN_GET_PLAYER_ALLIANCE: u32 = 0x6f1e_3c50;
+/// `ALLIANCE_PASSIVE (0)` 联盟类型编号（偏移 `+0x38 = 0x38 + 0*0x10`）。
+pub const ALLIANCE_TYPE_PASSIVE: u32 = 0;
+/// `ALLIANCE_SHARED_SPELLS (4)` 联盟类型编号（偏移 `+0x78 = 0x38 + 4*0x10`）。
+pub const ALLIANCE_TYPE_SHARED_SPELLS: u32 = 4;
+/// 咨询体检查一：`FUN_6f1c4fe0(slotA, slotB)` = `CGameState::GetPlayerAlliance(slotA, slotB, ALLIANCE_PASSIVE)`
+/// （`CPlayerAlliance + 0x38` 位掩码测 bit `slotB & 0x1f`，E-0257 增补七勘正四定谳）。
 pub const FN_CONSULT_CHECK_A: u32 = 0x6f1c_4fe0;
-/// 咨询体检查二（同形——stat 域 `+0x78`）。
+/// 咨询体检查二：`FUN_6f1ccfd0(slotA, slotB)` = `CGameState::GetPlayerAlliance(slotA, slotB, ALLIANCE_SHARED_SPELLS)`
+/// （`CPlayerAlliance + 0x78` 位掩码测 bit `slotB & 0x1f`，E-0257 增补七勘正四定谳）。
 pub const FN_CONSULT_CHECK_B: u32 = 0x6f1c_cfd0;
+
+/// `CGameState` 联盟位掩码表（E-0257 增补七 A7-3：两槽 `+0x38 (ALLIANCE_PASSIVE)` 与
+/// `+0x78 (ALLIANCE_SHARED_SPELLS)` 完全解耦、互不串扰，覆盖 16 个玩家槽 `0..16`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CGameStateAllianceTable {
+    /// 每个玩家槽的 `ALLIANCE_PASSIVE (0)` 位掩码（`[CPlayerAlliance + 0x38]` → `[statObj + 0x78]`）。
+    pub passive_masks: [u32; 16],
+    /// 每个玩家槽的 `ALLIANCE_SHARED_SPELLS (4)` 位掩码（`[CPlayerAlliance + 0x78]` → `[statObj + 0x78]`）。
+    pub shared_spells_masks: [u32; 16],
+}
+
+impl CGameStateAllianceTable {
+    /// 设置 `slot_a` 对 `slot_b` 的 `ALLIANCE_PASSIVE` 位。
+    pub fn set_passive(&mut self, slot_a: usize, slot_b: usize, enabled: bool) {
+        if slot_a < 16 && slot_b < 32 {
+            if enabled {
+                self.passive_masks[slot_a] |= 1u32 << (slot_b & 0x1f);
+            } else {
+                self.passive_masks[slot_a] &= !(1u32 << (slot_b & 0x1f));
+            }
+        }
+    }
+
+    /// 设置 `slot_a` 对 `slot_b` 的 `ALLIANCE_SHARED_SPELLS` 位。
+    pub fn set_shared_spells(&mut self, slot_a: usize, slot_b: usize, enabled: bool) {
+        if slot_a < 16 && slot_b < 32 {
+            if enabled {
+                self.shared_spells_masks[slot_a] |= 1u32 << (slot_b & 0x1f);
+            } else {
+                self.shared_spells_masks[slot_a] &= !(1u32 << (slot_b & 0x1f));
+            }
+        }
+    }
+
+    /// `FUN_6f1c4fe0(slot_a, slot_b)`：`ALLIANCE_PASSIVE (+0x38)` 位测试（命中返 `1`，否则 `0`）。
+    pub fn check_alliance_passive_6f1c4fe0(&self, slot_a: u32, slot_b: u32) -> i32 {
+        let Some(&mask) = self.passive_masks.get(slot_a as usize) else {
+            return 0;
+        };
+        i32::from((mask & (1u32 << (slot_b & 0x1f))) != 0)
+    }
+
+    /// `FUN_6f1ccfd0(slot_a, slot_b)`：`ALLIANCE_SHARED_SPELLS (+0x78)` 位测试（命中返 `1`，否则 `0`）。
+    pub fn check_alliance_shared_spells_6f1ccfd0(&self, slot_a: u32, slot_b: u32) -> i32 {
+        let Some(&mask) = self.shared_spells_masks.get(slot_a as usize) else {
+            return 0;
+        };
+        i32::from((mask & (1u32 << (slot_b & 0x1f))) != 0)
+    }
+
+    /// 通用联盟查询（对齐 `GetPlayerAlliance 0x6f1e3c50` 的 `ALLIANCE_PASSIVE` / `ALLIANCE_SHARED_SPELLS`）。
+    pub fn get_player_alliance(&self, slot_a: u32, slot_b: u32, alliance_type: u32) -> bool {
+        match alliance_type {
+            ALLIANCE_TYPE_PASSIVE => self.check_alliance_passive_6f1c4fe0(slot_a, slot_b) != 0,
+            ALLIANCE_TYPE_SHARED_SPELLS => {
+                self.check_alliance_shared_spells_6f1ccfd0(slot_a, slot_b) != 0
+            }
+            _ => false,
+        }
+    }
+}
 
 /// Ghidra 条件选择习语 `(-(uint)(cond) & mask) + add`（cond∈{0,1}；32 位回绕）。
 fn sel(cond: bool, mask: u32, add: u32) -> u32 {
@@ -127,17 +200,36 @@ pub struct GateConsultArgs {
     pub stack: [u32; 3],
 }
 
-/// 咨询体侧的显式输入（体内读数与两检查——被调体不在库）。
+/// 咨询体侧的显式输入（体内读数与两联盟检查；可经 [`GateConsultSide::from_alliance_table`]
+/// 直接绑定 `CGameState` `ALLIANCE_PASSIVE` / `ALLIANCE_SHARED_SPELLS`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct GateConsultSide {
     /// 咨询体 param_2（=门 param_3）对象的 `vt+0xec()` 返值（调用指令 0x6f68a691；对象≠0 才读）。
     pub p3_vt_ec: u32,
-    /// `[0x6fbe4238]` 全局单例——两检查的 ECX（0x6f68a6e9/0x6f68a71c）。
+    /// `[0x6fbe4238]` `CGameState*` 单例——两检查的 ECX（0x6f68a6e9/0x6f68a71c）。
     pub singleton: u32,
-    /// FUN_6f1c4fe0 返值（走到检查一才被读）。
+    /// `FUN_6f1c4fe0(slotA, slotB)` = `ALLIANCE_PASSIVE (0)` 返值（走到检查一才被读）。
     pub check_a: i32,
-    /// FUN_6f1ccfd0 返值（检查一≠0 才被读）。
+    /// `FUN_6f1ccfd0(slotA, slotB)` = `ALLIANCE_SHARED_SPELLS (4)` 返值（检查一≠0 才被读）。
     pub check_b: i32,
+}
+
+impl GateConsultSide {
+    /// 直接绑定 `CGameState` 联盟表计算 `check_a (ALLIANCE_PASSIVE)` 与 `check_b (ALLIANCE_SHARED_SPELLS)`。
+    pub fn from_alliance_table(
+        p3_vt_ec: u32,
+        singleton: u32,
+        table: &CGameStateAllianceTable,
+        slot_a: u32,
+        slot_b: u32,
+    ) -> Self {
+        Self {
+            p3_vt_ec,
+            singleton,
+            check_a: table.check_alliance_passive_6f1c4fe0(slot_a, slot_b),
+            check_b: table.check_alliance_shared_spells_6f1ccfd0(slot_a, slot_b),
+        }
+    }
 }
 
 /// 一次检查调用的实参与返值（两检查同形：ECX=单例，栈参 EDI、EDX）。

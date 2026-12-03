@@ -473,6 +473,148 @@ pub mod prod_events {
     pub const UPGRADE_CANCEL_VT: u32 = 0x6f97_237c;
     /// CPlayerUnitResearchStart。
     pub const RESEARCH_START_VT: u32 = 0x6f97_24f0;
+    /// CPlayerUnitResearchFinish（e0256.md §八表）。
+    pub const RESEARCH_FINISH_VT: u32 = 0x6f97_256c;
+    /// CPlayerUnitResearchCancel（e0256.md §八表）。
+    pub const RESEARCH_CANCEL_VT: u32 = 0x6f97_25e8;
+
+    /// 生产事件键基址（key = 0x80200 + common.j 枚举；E-0256 增补八 §8.5）。
+    pub const EVENT_KEY_BASE: u32 = 0x80200;
+    /// 英雄复活开始事件键（排程站三臂 `0x6f4184a0` → `0x6f65cf30`）。
+    pub const EVENT_UNIT_HERO_REVIVE_START_KEY: u32 = 0x80251;
+    /// 英雄复活开始发射站。
+    pub const FN_EMIT_HERO_REVIVE_START: u32 = 0x6f65_cf30;
+    /// 十一座发射站共同的事件订阅查询门（`push <key>; mov ecx,<owner|unit>; call 0x6f0566d0`）。
+    pub const FN_EVENT_SUBSCRIBE_GATE: u32 = 0x6f05_66d0;
+    /// 十一座发射站共同的事件广播终站（世界侧消费者归未决 U-PO1）。
+    pub const FN_EVENT_BROADCAST: u32 = 0x6f65_d6e0;
+
+    /// 单座生产事件发射站锚（E-0256 增补八 §8.5：key = 0x80200 + enum_id）。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct ProdEventEmission {
+        /// 事件键（`0x80240..=0x8024a`）。
+        pub key: u32,
+        /// `common.j` 事件枚举值（`64..=74`）。
+        pub enum_id: u32,
+        /// 事件名称（`EVENT_UNIT_*`）。
+        pub name: &'static str,
+        /// 发射站函数入口 VA。
+        pub emitter_va: u32,
+        /// 静态直调主要调用站 VA（`None` = 经 jmp/间接调用）。
+        pub primary_caller_va: Option<u32>,
+    }
+
+    /// 十一座生产事件发射站完整表（E-0256 增补八 §8.5；0x80240..=0x8024a）。
+    pub const PROD_EVENT_EMITTERS: [ProdEventEmission; 11] = [
+        ProdEventEmission {
+            key: 0x80240,
+            enum_id: 64,
+            name: "EVENT_UNIT_CONSTRUCT_CANCEL",
+            emitter_va: 0x6f65_ddf0,
+            primary_caller_va: None,
+        },
+        ProdEventEmission {
+            key: 0x80241,
+            enum_id: 65,
+            name: "EVENT_UNIT_CONSTRUCT_FINISH",
+            emitter_va: 0x6f65_df00,
+            primary_caller_va: Some(0x6f40_a762),
+        },
+        ProdEventEmission {
+            key: 0x80242,
+            enum_id: 66,
+            name: "EVENT_UNIT_UPGRADE_START",
+            emitter_va: 0x6f66_0350,
+            primary_caller_va: Some(0x6f58_833f),
+        },
+        ProdEventEmission {
+            key: 0x80243,
+            enum_id: 67,
+            name: "EVENT_UNIT_UPGRADE_CANCEL",
+            emitter_va: 0x6f66_0110,
+            primary_caller_va: Some(0x6f58_9e92),
+        },
+        ProdEventEmission {
+            key: 0x80244,
+            enum_id: 68,
+            name: "EVENT_UNIT_UPGRADE_FINISH",
+            emitter_va: 0x6f66_0230,
+            primary_caller_va: Some(0x6f58_a011),
+        },
+        ProdEventEmission {
+            key: 0x80245,
+            enum_id: 69,
+            name: "EVENT_UNIT_TRAIN_START",
+            emitter_va: 0x6f65_fff0,
+            primary_caller_va: Some(0x6f41_878a),
+        },
+        ProdEventEmission {
+            key: 0x80246,
+            enum_id: 70,
+            name: "EVENT_UNIT_TRAIN_CANCEL",
+            emitter_va: 0x6f65_fdb0,
+            primary_caller_va: Some(0x6f3d_d937),
+        },
+        ProdEventEmission {
+            key: 0x80247,
+            enum_id: 71,
+            name: "EVENT_UNIT_TRAIN_FINISH",
+            emitter_va: 0x6f65_fed0,
+            primary_caller_va: Some(0x6f3f_0733),
+        },
+        ProdEventEmission {
+            key: 0x80248,
+            enum_id: 72,
+            name: "EVENT_UNIT_RESEARCH_START",
+            emitter_va: 0x6f65_f080,
+            primary_caller_va: Some(0x6f41_8743),
+        },
+        ProdEventEmission {
+            key: 0x80249,
+            enum_id: 73,
+            name: "EVENT_UNIT_RESEARCH_CANCEL",
+            emitter_va: 0x6f65_ee40,
+            primary_caller_va: Some(0x6f3d_d88e),
+        },
+        ProdEventEmission {
+            key: 0x8024a,
+            enum_id: 74,
+            name: "EVENT_UNIT_RESEARCH_FINISH",
+            emitter_va: 0x6f65_ef60,
+            primary_caller_va: Some(0x6f3f_0564),
+        },
+    ];
+
+    /// 按事件键（`0x80240..=0x8024a`）查发射站。
+    pub fn emitter_by_key(key: u32) -> Option<&'static ProdEventEmission> {
+        PROD_EVENT_EMITTERS.iter().find(|e| e.key == key)
+    }
+
+    /// 按 `common.j` 事件枚举（`64..=74`）查发射站。
+    pub fn emitter_by_enum(enum_id: u32) -> Option<&'static ProdEventEmission> {
+        PROD_EVENT_EMITTERS.iter().find(|e| e.enum_id == enum_id)
+    }
+}
+
+/// 生产队列家族虚表长度勘正与计时器门常量（E-0256 增补八 §8.3/§8.6）。
+pub mod prod_vtable_bounds {
+    /// `CAbilityQueue` 虚表基址（表长 ≥ `+0x368`，`+0x364 = 0x6f405ac0` 仍在 `.text`）。
+    pub const VT_CABILITY_QUEUE: u32 = 0x6f9a_95e4;
+    pub const VT_CABILITY_QUEUE_MIN_LEN: u32 = 0x368;
+    pub const VT_CABILITY_QUEUE_SLOT_364: u32 = 0x6f40_5ac0;
+    /// `CAbilityBuildQueue` 虚表基址（止于 `+0x33c`，`+0x340` 起为 `CAbilityResearch` 邻接区）。
+    pub const VT_CABILITY_BUILD_QUEUE: u32 = 0x6f9a_9d68;
+    pub const VT_CABILITY_BUILD_QUEUE_END: u32 = 0x33c;
+    /// `CAbilityResearch` 虚表基址（止于 `+0x32c`）。
+    pub const VT_CABILITY_RESEARCH: u32 = 0x6f9a_a0f0;
+    pub const VT_CABILITY_RESEARCH_END: u32 = 0x32c;
+    /// 计时器启动门阈值常量 `0x6fb59468`（`2.00000002e-07f`，非 `0.01f`）。
+    pub const DAT_TIMER_RESTART_EPS: u32 = 0x6fb5_9468;
+    pub const TIMER_RESTART_EPS_BITS: u32 = 0x3456_bf95;
+    /// `+0xc0` 内嵌 7×12B 计时器容器初始化体与槽步长。
+    pub const FN_TIMER_CONTAINER_INIT: u32 = 0x6f3c_a7e0;
+    pub const TIMER_CONTAINER_OFFSET: u32 = 0xc0;
+    pub const TIMER_SLOT_STRIDE: u32 = 12;
 }
 
 #[cfg(test)]

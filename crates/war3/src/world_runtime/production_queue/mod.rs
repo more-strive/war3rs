@@ -36,6 +36,10 @@
 use crate::world_runtime::economy::{Economy, LedgerNote};
 use crate::world_runtime::production::{self, CostPair};
 
+/// E-0256 增补八（PO1）：生产真完成站 `0xd01c4 -> 0x6f3f0360`、排程站 START 三臂与取消站全额退款。
+pub mod complete_station;
+pub use complete_station::*;
+
 /// 队列地址锚。
 pub mod va {
     /// 入队真扣账站（训练/研究共体）。
@@ -119,9 +123,35 @@ impl ProdEventKind {
             ProdEventKind::UpgradeCancel => pe::UPGRADE_CANCEL_VT,
             ProdEventKind::ResearchStart => pe::RESEARCH_START_VT,
             // Finish/Cancel 研究锚=表尾两值（§八表 0x6f97256c/0x6f9725e8）。
-            ProdEventKind::ResearchFinish => 0x6f97_256c,
-            ProdEventKind::ResearchCancel => 0x6f97_25e8,
+            ProdEventKind::ResearchFinish => pe::RESEARCH_FINISH_VT,
+            ProdEventKind::ResearchCancel => pe::RESEARCH_CANCEL_VT,
         }
+    }
+
+    /// 十一座生产事件发射站事件键（E-0256 增补八 §8.5；`0x80240..=0x8024a`）。
+    /// `ConstructStart` 不在此 11 键单位级表内，诚实返回 `None`。
+    pub fn event_key(self) -> Option<u32> {
+        match self {
+            ProdEventKind::ConstructCancel => Some(0x80240),
+            ProdEventKind::ConstructFinish => Some(0x80241),
+            ProdEventKind::UpgradeStart => Some(0x80242),
+            ProdEventKind::UpgradeCancel => Some(0x80243),
+            ProdEventKind::UpgradeFinish => Some(0x80244),
+            ProdEventKind::TrainStart => Some(0x80245),
+            ProdEventKind::TrainCancel => Some(0x80246),
+            ProdEventKind::TrainFinish => Some(0x80247),
+            ProdEventKind::ResearchStart => Some(0x80248),
+            ProdEventKind::ResearchCancel => Some(0x80249),
+            ProdEventKind::ResearchFinish => Some(0x8024a),
+            ProdEventKind::ConstructStart => None,
+        }
+    }
+
+    /// 十一座生产事件发射站入口 VA（E-0256 增补八 §8.5）。
+    pub fn emitter_va(self) -> Option<u32> {
+        self.event_key()
+            .and_then(production::prod_events::emitter_by_key)
+            .map(|e| e.emitter_va)
     }
 }
 
