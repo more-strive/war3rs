@@ -238,6 +238,14 @@ pub mod fx_env;
 pub mod player_trig_geom;
 pub mod unit_attrs;
 
+/// AI 脚本域 130 native（AI 入口 6 ＋ AI 专属 124）世界运行态域（E-0330 契约 AI1–AI8
+/// 消费，2026-12-03 AI2-W）——每玩家 `AiPlayerState`（独立三文件编译单元/6 线程槽/
+/// 300k op/`0xd01bf` 重排/暂停引用计数/12 槽 LIFO 命令栈/16 枚 `+0x2d0` 位开关与难度
+/// 映射）、攻防队长 `AiCaptain`（5 枚 `+0x6c` 位/变形别名/就绪度）、经济/采集/城镇/
+/// 费用查询，以及 AI6–AI8 战术深层（选址放行门/扩张/野营/传输链/心跳/守卫点/合并/
+/// 敌基地/自杀）。未取证的评分核与编队执行经 [`ai::AiTacticalWorld`] 委派。
+pub mod ai;
+
 /// 区域 enter/leave 上游检测链（E-0267 消费，2026-11-17）——跨格检测站
 /// FUN_6f11c150 全链（格变更门/八层记录栈/新旧格条目+对象域双代标去重/
 /// leave·enter 双道）×4CC 白名单转发 FUN_6f03a3b0×region 路由/派发——

@@ -63,6 +63,9 @@ pub mod jass_math;
 pub mod jass_rng;
 /// 玩家（24）＋触发器/条件/事件（32）＋组/点/矩形/区域（23）＋计时器/时间（8）＝87 名新入桥 native 分发桥（E-0327 P1–P5 消费；2026-12-03 P2-W）。
 pub mod player_trig_geom_natives;
+/// AI 脚本域 130 native 分发桥（E-0330 AI1–AI8 消费；2026-12-03 AI2-W；
+/// 与主脚本共享同一张 JASS native 表，含 `DebugBreak`）。
+pub mod ai_natives;
 /// 任务／排行榜／多面板 75 native 的 JASS 分发桥（E-0311 Q1–Q6 消费）。
 pub mod quest_board_natives;
 /// 技能/施法/订单域已证 native 分发桥（E-0310 S1–S6 消费；U-S3 变体显式拒）。

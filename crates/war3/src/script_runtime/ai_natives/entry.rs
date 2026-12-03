@@ -1,0 +1,171 @@
+//! AI 入口/难度族（6 名）＋ 线程/命令栈/发布版空桩（AI1/AI2 消费面）。
+//!
+//! 真字节验收：`evidence/summaries/e0330-ai-natives-emu.txt` A01–A12、B01–B16、C16–C19、D27–D28。
+
+use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::tick_exec::TickExecCore;
+use crate::world_runtime::ai::tactical::HeartbeatEvent;
+use crate::world_runtime::ai::ThreadRunStep;
+
+use super::{
+    bool_slot, current_ai_slot, handle_arg, int_arg, int_slot, null_slot, player_slot_of, real_arg,
+};
+
+pub fn dispatch(
+    core: &mut TickExecCore,
+    name: &str,
+    args: &[Slot],
+) -> Option<Result<Slot, NativeUnsupported>> {
+    let slot: Slot = match name {
+        // FUN_6f1db6d0：恒等映射（0=Newbie/1=Normal/2=Insane），未做范围钳制
+        // （A01–A05：99→99、-1→-1）。
+        "ConvertAIDifficulty" => int_slot(int_arg(args, 0)),
+        // FUN_6f1e1500：player 解析→null→0；否则 [player+0x26c]（A06–A09）。
+        "GetAIDifficulty" => {
+            let v = match player_slot_of(handle_arg(args, 0)) {
+                Some(s) => core.map_host.ai_difficulties.get(&s).copied().unwrap_or(0),
+                None => 0,
+            };
+            int_slot(v)
+        }
+        // FUN_6f1db550 → 0x6f893ff0 → 0x6f89c990：null player 静默；12 槽 LIFO 满则丢弃。
+        "CommandAI" => {
+            if let Some(s) = player_slot_of(handle_arg(args, 0)) {
+                core.ai
+                    .player(s)
+                    .cmds
+                    .push(int_arg(args, 1), int_arg(args, 2));
+            }
+            null_slot()
+        }
+        // FUN_6f1f1ab0：null player 静默（A10）；否则 +0x1d8 有符号无下限计数（A11）。
+        "PauseCompAI" => {
+            if let Some(s) = player_slot_of(handle_arg(args, 0)) {
+                let pause = args.get(1).is_some_and(|v| v.value != 0);
+                core.ai.player(s).pause(pause);
+            }
+            null_slot()
+        }
+        // FUN_6f1f8100 / FUN_6f1f8150：**完全等价**（0x6f895040 从不读 is_melee）。
+        "StartCampaignAI" | "StartMeleeAI" => {
+            if let Some(s) = player_slot_of(handle_arg(args, 0)) {
+                // 二次启动幂等忽略（+0x248 已编译 → 跳过）；首启建 VM 并启 main。
+                core.ai.start_ai_script(s);
+            }
+            null_slot()
+        }
+        // ===== AI 专属：线程 / 睡眠 / 命令栈 =====
+        // Sleep (R)：VM 返回码 3 的挂起时长（记录到当前线程；不阻塞宿主）。
+        "Sleep" => {
+            let secs = real_arg(args, 0);
+            let s = current_ai_slot(core);
+            let ai = core.ai.player(s);
+            if let Ok(idx) = usize::try_from(ai.cur_thread_idx) {
+                if let Some(t) = ai.threads.thread_mut(idx) {
+                    t.on_vm_return(ThreadRunStep::Sleep, secs);
+                }
+            }
+            null_slot()
+        }
+        // StartThread (C)：满 6 槽静默丢弃（Q2.3）。
+        "StartThread" => {
+            let code = args.first().map_or(0, |v| v.value as u32);
+            let s = current_ai_slot(core);
+            core.ai.player(s).start_thread(code);
+            null_slot()
+        }
+        // CommandsWaiting (): +0x1dc count；空栈 0（B01）。
+        "CommandsWaiting" => int_slot(cmds_of(core).len() as i32),
+        // GetLastCommand (): 空栈 -1，否则 cmds[count-1]（B02/B06）。
+        "GetLastCommand" => int_slot(cmds_of(core).last_command()),
+        // GetLastData (): 空栈 -1，否则 datas[count-1]（B03/B06）。
+        "GetLastData" => int_slot(cmds_of(core).last_data()),
+        // PopLastCommand (): 仅 count>0 时 dec（B04/B07/B08）。
+        "PopLastCommand" => {
+            let s = current_ai_slot(core);
+            core.ai.player(s).cmds.pop();
+            null_slot()
+        }
+        // GetAiPlayer (): 有效 AI agent → 槽号，否则 -1（B10/B11）。
+        // `[0x6fbf1854]` 为空（不在 `CAiThread::Run` 内）即无效 agent → -1。
+        "GetAiPlayer" => int_slot(core.ai.current_slot.unwrap_or(-1)),
+        // MeleeDifficulty (): 0x8000 优先→1，次判 0x10000→3，否则 2（B12–B15）。
+        "MeleeDifficulty" => {
+            let s = current_ai_slot(core);
+            int_slot(core.ai.player(s).melee_difficulty())
+        }
+        // ===== 发布版空桩（单字节 ret / xor eax,eax; ret） =====
+        // 8 枚 Debug*/DisplayText*：单字节 0xC3（无副作用）。
+        "DebugS" | "DebugFI" | "DebugUnitID" | "DisplayText" | "DisplayTextI" | "DisplayTextII"
+        | "DisplayTextIII" | "DebugBreak" => null_slot(),
+        // DoAiScriptDebug / GetEnemyPower：恒返 0（D27）。
+        "DoAiScriptDebug" => bool_slot(false),
+        "GetEnemyPower" => int_slot(0),
+        // SetMeleeAI / SetCampaignAI：0x4000 极性反转（C16）。
+        "SetMeleeAI" => {
+            let s = current_ai_slot(core);
+            core.ai.player(s).set_melee(true);
+            null_slot()
+        }
+        "SetCampaignAI" => {
+            let s = current_ai_slot(core);
+            core.ai.player(s).set_melee(false);
+            null_slot()
+        }
+        // WaitGetEnemyBase (): 读 +0x2ec（W01/B16）。
+        "WaitGetEnemyBase" => {
+            let s = current_ai_slot(core);
+            bool_slot(core.ai.player(s).wait_get_enemy_base() != 0)
+        }
+        _ => return None,
+    };
+    Some(Ok(slot))
+}
+
+/// 当前 AI 玩家的命令栈只读视图（缺省空栈）。
+fn cmds_of(core: &TickExecCore) -> &crate::world_runtime::ai::CmdStack {
+    match core.ai.player_if(core.ai.current_slot.unwrap_or(0)) {
+        Some(p) => &p.cmds,
+        None => empty_cmds(),
+    }
+}
+
+static EMPTY_CMDS: std::sync::OnceLock<crate::world_runtime::ai::CmdStack> =
+    std::sync::OnceLock::new();
+
+fn empty_cmds() -> &'static crate::world_runtime::ai::CmdStack {
+    EMPTY_CMDS.get_or_init(crate::world_runtime::ai::CmdStack::new)
+}
+
+/// 线程定时回调（`CAiThread::OnTimer`；由 `tick_exec` 的 `0xd01bf` 定时事件驱动）。
+///
+/// `pause_count != 0`（含负值）→ 重排 `1.0s`；否则放行执行线程。
+pub fn on_thread_timer(core: &mut TickExecCore, slot: i32, thread_idx: usize) -> ThreadTimerAction {
+    let pause = core.ai.player(slot).pause_count;
+    let mut action = ThreadTimerAction::NoThread;
+    if let Some(t) = core.ai.player(slot).threads.thread_mut(thread_idx) {
+        action = match t.on_timer(pause) {
+            crate::world_runtime::ai::TimerOutcome::Reschedule(secs) => {
+                ThreadTimerAction::Reschedule(secs)
+            }
+            crate::world_runtime::ai::TimerOutcome::Run => ThreadTimerAction::Run,
+        };
+    }
+    if action == ThreadTimerAction::Run {
+        core.ai.current_slot = Some(slot);
+    }
+    action
+}
+
+/// `0xd01bf` 定时回调结果。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ThreadTimerAction {
+    Reschedule(f32),
+    Run,
+    NoThread,
+}
+
+/// 供审计/测试用：确认 `0xd01bf` 归 [`HeartbeatEvent::ThreadTimer`]。
+pub fn is_thread_timer_event(id: u32) -> bool {
+    HeartbeatEvent::classify(id) == HeartbeatEvent::ThreadTimer
+}

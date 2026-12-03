@@ -363,12 +363,12 @@ fn quest_leaderboard_multiboard_family_armed_75() {
 
 /// 「技能/能力」族有臂计数锁（E-0310 S1–S6 17 名 + E-0313 E3 8 名 `AddSpellEffect*`/
 /// `GetAbilityEffect*`，2026-12-02 E2-W 更新；2026-12-03 D2-W 补 E-0324 2 名 `GetAbilitySound*`；
-/// 依据=`docs/evidence/e0310.md`＋`e0313.md`＋`e0324.md`）：
-/// 32 名中 27 有臂；余 5 名 `TableUnsupported` 属学技/属性点
-/// （`GetLearnedSkill*`/`UnitModifySkillPoints`）等其他窗。锁的是**有臂数**，
-/// 行为验收=`battle_spell_e0310`＋`battle_fx_env_e0313`＋`battle_doodad_audio_e0324`。
+/// 2026-12-03 SPELL-CLOSURE-W R78 补 E-0310 增补二/三/四 S7–S16 余 5 名；
+/// 依据=`docs/evidence/e0310.md`＋`e0313.md`＋`e0324.md`）：32 名全部有臂。
+/// 行为验收=`battle_spell_e0310`＋`battle_spell_closure_e0310`＋`battle_fx_env_e0313`
+/// ＋`battle_doodad_audio_e0324`。
 #[test]
-fn spell_ability_family_armed_27() {
+fn spell_ability_family_armed_32() {
     let all = classified();
     let fam = "技能/能力";
     let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
@@ -383,19 +383,17 @@ fn spell_ability_family_armed_27() {
         .count();
     assert_eq!(
         (armed, unsupported),
-        (27, 5),
-        "E-0310(17)+E-0313(8)+E-0324(2)：技能/能力族 27/32 有臂"
+        (32, 0),
+        "E-0310(17+5)+E-0313(8)+E-0324(2)：技能/能力族 32/32 有臂"
     );
 }
 
-/// 「命令/订单」族有臂计数锁（E-0310 S6 消费）：38 名中 32 有臂——`OrderId`/
-/// `OrderId2String`/`IssueImmediate·Point·TargetOrder*`/`GetIssuedOrderId`/
-/// `GetUnitCurrentOrder` 走 S6 实现，`IssueBuild·Neutral·Instant*`/`Group*Order`
-/// 走 U-S3 具名显式拒（计入有臂：桥上有具名分支，不表行为闭合）；余 6 名
-/// `GetOrder*` 取值器（`GetOrderPointLoc/X/Y`/`GetOrderTarget`/`GetOrderTargetUnit`/
-/// `GetOrderedUnit`）本窗未证，保持 `TableUnsupported`。
+/// 「命令/订单」族有臂计数锁（E-0310 S6 消费；2026-12-03 SPELL-CLOSURE-W R78 补 S14 六名
+/// `GetOrder*` 双键门）：38 名全部有臂。`IssueBuild·Neutral·Instant*`/`Group*Order`
+/// 走 U-S3 具名显式拒（计入有臂：桥上有具名分支，不表行为闭合）。
+/// 行为验收=`battle_spell_e0310`＋`battle_spell_closure_e0310`。
 #[test]
-fn order_family_armed_32() {
+fn order_family_armed_38() {
     let all = classified();
     let fam = "命令/订单";
     let rows: Vec<_> = all.values().filter(|(f, _, _)| *f == fam).collect();
@@ -410,8 +408,8 @@ fn order_family_armed_32() {
         .count();
     assert_eq!(
         (armed, unsupported),
-        (32, 6),
-        "E-0310 S6：订单族 32/38 有臂（含 U-S3 具名拒）"
+        (38, 0),
+        "E-0310 S6+S14：订单族 38/38 有臂（含 U-S3 具名拒）"
     );
 }
 
@@ -801,6 +799,53 @@ fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
         assert!(
             matches!(cls, Class::ArmedOk),
             "E-0327 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
+            spec.name
+        );
+    }
+}
+
+
+/// E-0330 AI 脚本域 130 native 清零锁（2026-12-03 AI2-W 纯消费写码窗；
+/// 契约 AI1–AI8，行为验收=`battle_ai_e0330`）。
+///
+/// 「AI 入口/难度」6 名与「AI 专属（仅 AI 块注册）」124 名两族在本窗后全部有臂，
+/// 且 130 名权威表（`world_runtime::ai::E0330_NATIVES`，真 handler VA）全部空参 ArmedOk。
+/// 这同时收官 `E-0211` 未决⑥（AI natives 运行期真分发注册表）：真运行期块
+/// `0x6f892dc0` 的 124 名 handler 语义已入共享 JASS native 表。
+#[test]
+fn ai_e0330_families_armed_all_zero_unsupported() {
+    let all = classified();
+    for (fam, expected_total) in [("AI 入口/难度", 6_usize), ("AI 专属（仅 AI 块注册）", 124_usize)] {
+        let mut total = 0usize;
+        let mut armed = 0usize;
+        let mut unsupported = Vec::new();
+        for (name, (f, cls, why)) in all {
+            if *f == fam {
+                total += 1;
+                match cls {
+                    Class::ArmedOk | Class::ArmedReject => armed += 1,
+                    Class::TableUnsupported => unsupported.push((*name, *why)),
+                    other => panic!("E-0330 {fam} 族 {name} 异常分类 {other:?} ({why:?})"),
+                }
+            }
+        }
+        assert_eq!(
+            (total, armed, unsupported.len()),
+            (expected_total, expected_total, 0),
+            "E-0330 {fam} 族应 100% 清零（残余未转录：{unsupported:?}）"
+        );
+    }
+
+    // 130 名权威表全部空参 ArmedOk。
+    let table = war3::world_runtime::ai::E0330_NATIVES;
+    assert_eq!(table.len(), 130, "E-0330 权威表 130 名");
+    for spec in table {
+        let (_, cls, why) = all
+            .get(spec.name)
+            .unwrap_or_else(|| panic!("E-0330 {} 应在台账中", spec.name));
+        assert!(
+            matches!(cls, Class::ArmedOk),
+            "E-0330 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
             spec.name
         );
     }

@@ -1383,6 +1383,9 @@ pub struct TickExecCore {
     // ===== E-0327 玩家 22/24 ＋ 触发器/条件/事件 32 ＋ 组/点/矩形/区域 25 ＋ 计时器/时间 8 域（P1–P5；2026-12-03 P2-W） =====
     /// 域聚合根（玩家障碍/税率/25 臂得分/计数枚举＋触发器与 13 事件门控＋协程同步帧＋Region/Blight＋TimedLife/单位转向）。
     pub(crate) player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState,
+    // ===== E-0330 AI 脚本域 130 native（AI1–AI8；2026-12-03 AI2-W）=====
+    /// 域聚合根（每玩家 AiPlayerState＋攻防队长＋成本簿/升级簿＋世界反馈探针）。
+    pub(crate) ai: crate::world_runtime::ai::AiWorldState,
 }
 
 impl TickExecCore {
@@ -1486,7 +1489,18 @@ impl TickExecCore {
             camera_fog: crate::world_runtime::camera_fog::CameraFogState::new(),
             doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState::new(),
             player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState::new(),
+            ai: crate::world_runtime::ai::AiWorldState::new(),
         }
+    }
+
+    /// AI 脚本域只读视图（E-0330 AI1–AI8）。
+    pub fn ai(&self) -> &crate::world_runtime::ai::AiWorldState {
+        &self.ai
+    }
+
+    /// AI 脚本域可变视图（E-0330 AI1–AI8；宿主/测试显式注入面）。
+    pub fn ai_mut(&mut self) -> &mut crate::world_runtime::ai::AiWorldState {
+        &mut self.ai
     }
 
     /// 单位状态与属性域只读视图（E-0318 U1–U8）。
@@ -2406,6 +2420,10 @@ impl NativeBridge for TickExecCore {
                 self, name, args,
             )
         {
+            return res;
+        }
+        // AI 脚本域 130 native（E-0330 AI1–AI8；2026-12-03 AI2-W）。
+        if let Some(res) = crate::script_runtime::ai_natives::try_call_ai(self, name, args) {
             return res;
         }
         match name {
