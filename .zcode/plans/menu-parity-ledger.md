@@ -2323,3 +2323,13 @@
 
 
 
+
+## 第 97 轮（2026-12-03，菜单写码窗——局域网真网络刀：E-0325 增补一取证＋C6–C8 全落＋屏 8/11 交互缺陷修复；零 REA job）
+
+- **任务与开工核**：奉用户令两段推进（「都不能创建地图和加入游戏啊」屏障修复 →「继续」真网络取证与落码）；基点 `5635c6cb` 前工作树；`Game.dll` sha256 `e04d1716…0c3a` 核吻合；任务记录 `.zcode/plans/lan-net-e0325-20261203.md`；零 REA job、零 War3.exe 启动/attach。
+- **取证（E-0325 增补一，零桥 PE32+Capstone 真字节 32/32 PASS 双跑同哈希 `1cd7c323…2d5dc4ed`）**：`NetProviderLTCP` 工厂 `0x6f84ab40`（`0x6bc`B，`NetProviderLTCP.cpp`）＋40 槽 vtable `0x6fa67654`；UDP `6112=0x17e0` 绑定 `vt[3]=0x6f84a960` 与接收回调 `0x6f84a720`（魔数 `0xF7`、最大载荷 `0xffb`、总长校验）；5 分支跳表 `0x6f84b400/0x6f84b484`（`0x2f..0x33`）；UDP 五包逐字段（`0x2F` 搜索/`0x30` 房信息+`GameInfoBlock 0x6f83f3e0`/`0x31` 建房/`0x32` 刷新/`0x33` 撤房）与 `5000ms=0x1388` 广告刷新定时；TCP 15 包（`0x01 PING/0x04 SLOTINFOJOIN/0x05 REJECTJOIN/0x06 PLAYERINFO/0x07 PLAYERLEFT/0x09 SLOTINFO/0x0A/0x0B COUNTDOWN/0x0F CHAT_FROM_HOST/0x1E REQJOIN/0x21 LEAVEGAME/0x28 CHAT_TO_HOST/0x3D MAPCHECK/0x42 MAPSIZE/0x46 PONG`）与四公共子块（`0x6f83f530` 玩家身份/`0x6f83eb10` 16B sockaddr/`0x6f83f5a0` 20B SHA-1/`0x6f866690` 聊天头）。
+- **屏障修复刀（用户报障根因链，三处）**：①`vk_of` 导航早退门截死编辑键（屏 8 玩家名打不了字→空名门拦死创建/加入）——修 `edit_engine_key_of` 前置分发＋IME Commit 接入＋`set_ime_allowed`；②`DialogWar3` 弹窗鼠标全拦＋无文字渲染——修 `try_click_war3_dialog` 按钮命中关闭＋弹窗层 fontraster 文案/按钮文字发射；③`feed_wheel` 漏屏 9/10——补接。
+- **落码（C6–C8）**：`glue/w3gs.rs`（协议编解码单源，单测 7/7）＋`menuflow/lan_net.rs`（`LanNetworkHost` 四态机：UDP 广播找房去重键 `(host_counter, game_name)`、TCP `6112..+8` 顺延建房、5s 刷新、`0x1E` 分座、`0x09` 槽位/`0x0F` 聊天/`0x13` 种族/`0x0A+0x0B` 开始/退房 `0x07+0x33` 同步）＋四屏联动（进屏 8 自动 Discovery、每帧 `pump_lan_net`、`LanChatroomState` 多人态三字段与四方法、聊天/Join/Start 网络路径）。
+- **验证**：`glue::` 183/183、`menuflow::` 50/50（含 `lan_net` 双实例真 socket 回环 e2e 2/2 全链）、9 套菜单回归 44/44 全绿、`cargo check --workspace --all-targets` 零错误、rustfmt 全绿；`package-milestone` 双跑 REPRO match（`11d1b3e1…5c2dce42`）。
+- **登记**：`docs/evidence/e0325.md` 增补一＋消费注记、`docs/EVIDENCE.md` E-0325 行增补列、本节、任务记录。
+- **下一入口**：真机双实例联机验收（他机或本机双开）；对局内锁步帧同步（`0x0c/0x1c/0x26/0x27`）与地图分片下载取证（归对局联机面）；屏 11 房主槽管理面多人权矩阵。

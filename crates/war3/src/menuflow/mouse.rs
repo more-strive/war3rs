@@ -39,6 +39,9 @@ pub(crate) fn feed_button(
     y: i32,
 ) {
     if dialog_blocks(m) {
+        if pressed && mask == 1 && try_click_war3_dialog(m, x as f32, y as f32) {
+            return;
+        }
         println!(
             "DIALOG-BLOCK input=mouse mask={mask:#x} pressed={pressed} (E-0246 [0x5f] 屏隐藏模型——屏输入死)"
         );
@@ -426,7 +429,7 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
         return;
     };
     let consumed = match cur {
-        5 | 6 | 13 | 14 => {
+        5 | 6 | 9 | 10 | 13 | 14 => {
             if let Some(slot) = m.slots[cur as usize].as_ref() {
                 let root = slot.root;
                 let host = m.host;
@@ -436,6 +439,8 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
                 let ml_opt = match cur {
                     5 => m.map_list.as_mut(),
                     6 => m.custom_campaign_list.as_mut(),
+                    9 => m.lm_create_list.as_mut(),
+                    10 => m.lm_load_list.as_mut(),
                     13 => m.view_replay_list.as_mut(),
                     14 => m.load_saved_list.as_mut(),
                     _ => None,
@@ -679,6 +684,60 @@ pub(crate) fn show_war3_dialog(
         callback
     );
     m.refresh();
+}
+
+/// DialogWar3 弹窗按钮左键命中（E-0178 §A1 绑定按钮名 × E-0246 模式显隐 × E-0272 关闭回投）：
+/// 命中当前模式可见的 `DialogButtonOK`/`DialogButtonYes` 走确定关闭（同 Enter 0x201），
+/// 命中 `DialogButtonNo` 走取消关闭（同 ESC 0x200）；未命中按钮保持模态阻断。
+fn try_click_war3_dialog(m: &mut MenuRuntime, x: f32, y: f32) -> bool {
+    let mode = match m.rt.mgr.war3_dialog.as_ref().and_then(|d| d.mode()) {
+        Some(mode) => mode,
+        None => return false,
+    };
+    let (Some(tree), Some(root)) = (m.dialog_tree.as_ref(), m.dialog_root) else {
+        return false;
+    };
+    let [ok_vis, yes_vis, no_vis] = crate::glue::popupface::dialog_button_visibility(mode);
+    let dlg_ov = crate::render::WidgetRenderOverlay {
+        enable_adaptive_text: true,
+        ..Default::default()
+    };
+    let rects = crate::render::frameui::layout_px_rects_with_widgets(
+        &m.rt.mgr.arena,
+        tree,
+        root,
+        m.host,
+        UI_SCALE,
+        &dlg_ov,
+    );
+    let mut hit_key: Option<u32> = None;
+    for (fid, r) in rects.into_iter().rev() {
+        if x < r[0] || x > r[2] || y < r[1] || y > r[3] {
+            continue;
+        }
+        match m.rt.mgr.arena.body(fid).fdf_name.as_deref() {
+            Some("DialogButtonOK" | "DialogButtonOKBackdrop") if ok_vis => {
+                hit_key = Some(0x201);
+                break;
+            }
+            Some("DialogButtonYes" | "DialogButtonYesBackdrop") if yes_vis => {
+                hit_key = Some(0x201);
+                break;
+            }
+            Some("DialogButtonNo" | "DialogButtonNoBackdrop") if no_vis => {
+                hit_key = Some(0x200);
+                break;
+            }
+            _ => {}
+        }
+    }
+    if let Some(ek) = hit_key {
+        println!(
+            "POPUP-CLICK mode={mode} at=({x:.1},{y:.1}) key={ek:#x} (E-0178 DialogButtonOK/Yes/No)"
+        );
+        return popup_key_close(m, ek);
+    }
+    false
 }
 
 /// 弹窗键路（FUN_6f297630 字节级复译——E-0272 事实③+刀三；「无参关闭」

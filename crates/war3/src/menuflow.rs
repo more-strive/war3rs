@@ -71,6 +71,8 @@ pub mod cornerseq;
 pub mod maplist;
 // E-0323 消费刀（2026-12-02）：局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）界面与交互运行态。
 pub mod lan;
+// E-0325 增补一消费刀（2026-12-03）：局域网真 UDP 6112 广播找房与 TCP 建房/加入/大厅多玩家同步传输宿主。
+pub mod lan_net;
 // M17 接线沿 E-0316 C5：maplist 声明置于 mouse 前（字母序 maplist<mouse）。
 pub mod mouse;
 // E-0315 消费刀（2026-12-02 M15）：Options 屏（屏 3）三面板与全部表单控件全链运行态。

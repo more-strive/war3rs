@@ -294,6 +294,8 @@ pub(crate) struct MenuRuntime {
     pub lm_load_list: Option<super::maplist::SkirmishMapListState>,
     /// 屏 11 `GameChatroom` 本地房主大厅运行态（E-0325 C5）。
     pub lan_chatroom: Option<super::lan::LanChatroomState>,
+    /// 局域网真 UDP 6112 发现与 TCP 建房/加入/大厅多玩家同步传输宿主（E-0325 增补一 C7）。
+    pub lan_net: super::lan_net::LanNetworkHost,
     /// 本地化 `"GAMENAME"` 局名模板（E-0325 C3/C4）。
     pub lan_gamename_template: String,
     /// 本地化局域网校验报错串表（E-0325 C2/C3/C4）。
@@ -368,6 +370,14 @@ impl MenuRuntime {
                 } else if target == 11 {
                     if let Some(chat) = self.lan_chatroom.as_mut() {
                         chat.chat_input.focused = true;
+                    }
+                } else if target == 8 && !self.lan_net.is_hosting() && !self.lan_net.is_client() {
+                    // 进入屏 8 LMJoin：启动 UDP 6112 非阻塞找房广播（E-0325 增补一 C7）。
+                    if self.lan_net.start_discovery() {
+                        println!(
+                            "LAN-DISCOVERY-START port={} (E-0325 增补一 C7)",
+                            self.lan_net.discovery_port()
+                        );
                     }
                 }
                 self.sync_timer_media_for_screen(target);
@@ -1022,6 +1032,27 @@ impl MenuRuntime {
                         true
                     }
                     super::lan::ChatKeyOutcome::Submitted => {
+                        // 真局域网：把文本经网络发送（房主广播 0x0F / 客机发 0x28）；
+                        // submit_chat 的本地回显由网络泵的 ChatReceived 覆盖房主，
+                        // 客机本地回显在下方手动追加（原版本地立即回显）。
+                        let pending = self.lan_chatroom.as_ref().map(|c| {
+                            (
+                                c.chat_input.text.clone(),
+                                c.multiplayer,
+                                c.my_pid,
+                                c.host_player.clone(),
+                            )
+                        });
+                        if let Some((text, multi, my_pid, my_name)) = pending {
+                            if multi {
+                                self.lan_net.send_lobby_chat(&text);
+                                if self.lan_net.is_client() {
+                                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                                        chat.append_remote_chat(my_pid, &my_name, &text);
+                                    }
+                                }
+                            }
+                        }
                         self.rt.dispatch_case(11, 5, 0);
                         self.refresh();
                         true
@@ -1438,6 +1469,20 @@ impl MenuRuntime {
                                     .as_ref()
                                     .map(|lj| lj.player_name.text.clone())
                                     .unwrap_or_default();
+                                // 真局域网：向房主发起 TCP 连接并发送 W3GS_REQJOIN (0x1E)。
+                                if let Some(discovered) = self.lan_join.as_ref().and_then(|lj| {
+                                    lj.selected_game
+                                        .and_then(|i| lj.discovered_games.get(i).cloned())
+                                }) {
+                                    if let Err(e) = self.lan_net.start_join(&discovered, &player) {
+                                        println!("LAN-JOIN-ERROR detail={e:?}");
+                                        self.show_lan_error("NETERROR_COULDNOTCONNECT", Some(8));
+                                        return switched;
+                                    }
+                                    // 大厅态由 pump_lan_net 收到 0x04 后进入。
+                                    return switched;
+                                }
+                                // 单机回退：本地大厅（无网络）。
                                 if let Some(chat) = self.lan_chatroom.as_mut() {
                                     chat.open_hosted(
                                         &game.game_name,
@@ -1520,12 +1565,53 @@ impl MenuRuntime {
                             chat.open_hosted(
                                 &tmpl,
                                 &player,
-                                map_path,
+                                map_path.clone(),
                                 map_display,
                                 adv_flags,
                                 speed,
                                 8,
                             );
+                        }
+                        // 真局域网：开启 TCP 监听 + UDP 广播广告（E-0325 增补一 C7）。
+                        let host_name = player.clone();
+                        let mut slots = self
+                            .lan_chatroom
+                            .as_ref()
+                            .map(|c| c.slots.clone())
+                            .unwrap_or_default();
+                        if slots.is_empty() {
+                            slots.push(crate::glue::teamsetup::SlotRecord9B {
+                                player_id: 1,
+                                download_percent: 100,
+                                slot_status: 2,
+                                is_computer: 0,
+                                team: 0,
+                                color: 0,
+                                race: 0x20,
+                                ai_difficulty: 1,
+                                handicap: 100,
+                            });
+                        }
+                        match self.lan_net.start_host(
+                            crate::glue::w3gs::W3GS_DEFAULT_PORT,
+                            self.lan_chatroom
+                                .as_ref()
+                                .map(|c| c.game_name.clone())
+                                .unwrap_or_else(|| tmpl.clone()),
+                            host_name,
+                            map_path.unwrap_or_default(),
+                            speed,
+                            adv_flags,
+                            slots,
+                        ) {
+                            Ok(port) => {
+                                println!("LAN-HOST-LISTENING tcp_port={port} (E-0325 增补一 C7)");
+                                if let Some(chat) = self.lan_chatroom.as_mut() {
+                                    chat.multiplayer = true;
+                                    chat.my_pid = 1;
+                                }
+                            }
+                            Err(e) => println!("LAN-HOST-ERROR detail={e:?}（降级本地大厅）"),
                         }
                         self.rt.mgr.write_global_request(8);
                         self.switch_with_audio(11, "lmcreate-play-6f2d4040");
@@ -1583,6 +1669,7 @@ impl MenuRuntime {
                 }
                 // ── 屏 11 GameChatroom：StartGame(0)→Loading / Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
                 (11, 0) => {
+                    let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
                     self.switch_with_audio(1, "lan-chatroom-start");
                     switched = true;
                     if self.loading.is_some() {
@@ -1590,20 +1677,27 @@ impl MenuRuntime {
                     }
                     if let Some(chat) = self.lan_chatroom.as_ref() {
                         println!(
-                            "LOAD-REQUEST source=lan-chatroom-start game={} map={} adv_flags={:#x} speed={} (E-0323 C5)",
+                            "LOAD-REQUEST source=lan-chatroom-start game={} map={} adv_flags={:#x} speed={} multi={multi} (E-0323 C5)",
                             chat.game_name,
                             chat.map_path.as_deref().unwrap_or("none-selected"),
                             chat.adv_flags,
                             chat.game_speed
                         );
                     }
+                    if multi {
+                        self.lan_net.host_start_game();
+                    }
                 }
                 (11, 1 | 4) => {
+                    let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
                     let target = self
                         .lan_chatroom
                         .as_mut()
                         .map(|c| c.consume_return_screen())
                         .unwrap_or(8);
+                    if multi {
+                        self.lan_net.stop();
+                    }
                     self.rt
                         .mgr
                         .write_global_request(crate::glue::cases::GAME_MODE_SENTINEL_IDLE);
@@ -1614,6 +1708,103 @@ impl MenuRuntime {
             }
         }
         switched
+    }
+
+    /// 局域网网络宿主每帧泵（E-0325 增补一 C7）：把 [`LanNetEvent`] 同步进四屏运行态。
+    /// 非阻塞；仅在屏 8/9/10/11（及装载屏延续房主态）时活跃。
+    pub fn pump_lan_net(&mut self) {
+        // 按屏决定是否需要驱动网络：屏 8 发现 / 屏 11 大厅（建房或已加入）/ 装载屏（开局前延续）。
+        let active = match self.rt.mgr.current {
+            Some(8) => true,
+            Some(11) => true,
+            Some(1) => self.lan_net.is_hosting() || self.lan_net.is_client(),
+            _ => false,
+        };
+        if !active {
+            return;
+        }
+        let events = self.lan_net.poll();
+        for ev in events {
+            match ev {
+                super::lan_net::LanNetEvent::GamesUpdated(games) => {
+                    if let Some(lj) = self.lan_join.as_mut() {
+                        lj.discovered_games = games.clone();
+                        lj.games = games
+                            .iter()
+                            .map(|g| super::lan::LanGameEntry {
+                                game_name: g.game_name.clone(),
+                                host_name: g.host_name.clone(),
+                                map_path: g.map_path.clone(),
+                                speed: g.speed,
+                                current_players: g.players_current,
+                                max_players: g.slots_total,
+                            })
+                            .collect();
+                        if lj.selected_game.is_some_and(|i| i >= lj.games.len()) {
+                            lj.selected_game = None;
+                        }
+                        println!(
+                            "LAN-GAMES-UPDATED count={} (E-0325 增补一 C7 UDP 发现)",
+                            lj.games.len()
+                        );
+                        self.refresh();
+                    }
+                }
+                super::lan_net::LanNetEvent::JoinedLobby {
+                    my_pid,
+                    slots,
+                    player_names,
+                    game_name,
+                    map_path,
+                    speed,
+                } => {
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.enter_joined(game_name, map_path, speed, slots, player_names, my_pid);
+                        self.refresh();
+                    }
+                    if self.rt.mgr.current == Some(8) {
+                        self.rt.mgr.write_global_request(8);
+                        self.switch_with_audio(11, "lan-client-joined-0x6f2d4db0");
+                    }
+                }
+                super::lan_net::LanNetEvent::JoinRejected { error_key } => {
+                    self.show_lan_error(error_key, Some(8));
+                }
+                super::lan_net::LanNetEvent::SlotsUpdated {
+                    slots,
+                    player_names,
+                } => {
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.apply_remote_slots(slots, player_names);
+                        self.refresh();
+                    }
+                }
+                super::lan_net::LanNetEvent::ChatReceived {
+                    from_pid,
+                    from_name,
+                    text,
+                } => {
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.append_remote_chat(from_pid, &from_name, &text);
+                        self.refresh();
+                    }
+                }
+                super::lan_net::LanNetEvent::GameStarting => {
+                    println!("LAN-GAME-STARTING (0x0A/0x0B countdown)");
+                    self.switch_with_audio(1, "lan-client-start-0x0b");
+                }
+                super::lan_net::LanNetEvent::HostDisconnected => {
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.multiplayer = false;
+                    }
+                    self.lan_net.stop();
+                    if self.rt.mgr.current == Some(11) {
+                        self.show_lan_error("NETERROR_COULDNOTCONNECT", Some(8));
+                        self.switch_with_audio(8, "lan-host-lost");
+                    }
+                }
+            }
+        }
     }
 
     /// 偏好落盘（逐 id 保存；后端不可用=结构化行不静默）。
@@ -2173,15 +2364,107 @@ impl MenuRuntime {
             }
             if dialog_visible {
                 if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
-                    let dlg = walk_screen_pub(
+                    let dlg_ov = crate::render::WidgetRenderOverlay {
+                        enable_adaptive_text: true,
+                        ..Default::default()
+                    };
+                    let lookup = |key: &str| skin_resolver.resolve(key);
+                    let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = Some(&lookup);
+                    #[allow(unused_mut)]
+                    let mut dlg = crate::render::walk_screen_with_widgets(
                         &rt.mgr.arena,
                         tree,
                         root,
                         *host,
                         UI_SCALE,
-                        Some(skin_resolver),
+                        |n| backdrop_background(n).map(str::to_owned),
+                        &[],
+                        skin_cb,
+                        Some(&dlg_ov),
                     );
                     load_cache_misses(dialog_cache, &dlg.textures, chain, gamedir);
+                    #[cfg(feature = "fontraster")]
+                    if let Some(f) = font.as_ref() {
+                        let page_base = dlg.textures.len() as u32;
+                        let mut provider =
+                            crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
+                                .with_font_file(f.file);
+                        if let Some(cjk) = f.cjk_cache {
+                            provider = provider.with_cjk_cache(cjk);
+                        }
+                        let emit = crate::render::emit_screen_text_quads(
+                            &rt.mgr.arena,
+                            tree,
+                            root,
+                            *host,
+                            UI_SCALE,
+                            super::MENU_Y_SCALE,
+                            &provider,
+                            None,
+                            None,
+                        );
+                        dlg.quads.extend(emit.quads);
+                        if let Some(msg) = rt
+                            .mgr
+                            .war3_dialog
+                            .as_ref()
+                            .map(|d| d.text())
+                            .filter(|t| !t.is_empty())
+                        {
+                            let drects = crate::render::frameui::layout_px_rects_with_widgets(
+                                &rt.mgr.arena,
+                                tree,
+                                root,
+                                *host,
+                                UI_SCALE,
+                                &dlg_ov,
+                            );
+                            let text_rect =
+                                super::lan::find_rect_by_name(&rt.mgr.arena, &drects, "DialogText")
+                                    .or_else(|| {
+                                        super::lan::find_rect_by_name(
+                                            &rt.mgr.arena,
+                                            &drects,
+                                            "DialogWar3",
+                                        )
+                                        .map(|r| {
+                                            let pad_x = (r[2] - r[0]) * 0.12;
+                                            let top = r[1] + (r[3] - r[1]) * 0.20;
+                                            let bot = r[1] + (r[3] - r[1]) * 0.65;
+                                            [r[0] + pad_x, top, r[2] - pad_x, bot]
+                                        })
+                                    });
+                            if let Some(tr) = text_rect {
+                                let px_h = crate::font::metrics::pixel_height_e0236(
+                                    0.013 * UI_SCALE,
+                                    super::MENU_Y_SCALE,
+                                )
+                                .max(11) as f32;
+                                let avail_w = (tr[2] - tr[0]).max(1.0);
+                                let q = crate::render::frameui::text_markup_quads_e0224_anchored(
+                                    msg,
+                                    px_h as u16,
+                                    0,
+                                    crate::font::MarkupAlign::Center,
+                                    crate::render::frameui::MarkupVAlign::Middle,
+                                    avail_w,
+                                    [1.0; 4],
+                                    tr,
+                                    px_h,
+                                    super::MENU_Y_SCALE,
+                                    0.0,
+                                    &provider,
+                                );
+                                dlg.quads.extend(q);
+                            }
+                        }
+                        for (k, payload) in provider.page_payloads().into_iter().enumerate() {
+                            let key = format!("atlas://frizqt/dialog-page{k}");
+                            dialog_cache.insert(key.clone(), payload);
+                            dlg.textures.push(key);
+                            dlg.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                        }
+                    }
                     frame.append(&dlg, dialog_cache);
                 }
             }
@@ -2530,6 +2813,7 @@ pub(super) fn walk_and_load_with_widgets(
 
 /// `walk_screen` 门面（闭包=BackdropBackground 解析＋`DecorateFileNames` 皮肤键展开，
 /// menu_preview/game_client 同源）。
+#[allow(dead_code)]
 pub(super) fn walk_screen_pub(
     arena: &FrameArena,
     tree: &FrameTree,

@@ -9,6 +9,8 @@
 //!   房主本地玩家 `TeamSetup` 9B 槽带、`ChatTextArea`＋`ChatEditBox`（max 254 字节、回车 `case 5`
 //!   `|CFFFED312%s:|R %s` 回显并清空输入）、`DAT_6fb69028` 退房返回屏号（8 或 10，退房重置 `0x11`）。
 
+use std::collections::BTreeMap;
+
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
@@ -49,8 +51,10 @@ pub struct LanGameEntry {
 pub struct LanJoinState {
     /// `PlayerNameEditBox`（`+0x1c4`，max 15 字节，`FUN_6f0b05f0(0xf)`）。
     pub player_name: EditBoxState,
-    /// 本地局域网房间列表（`GameListContainer`）。
+    /// 本地局域网房间列表（`GameListContainer`；真网络时为发现表快照）。
     pub games: Vec<LanGameEntry>,
+    /// 发现的房间网络锚点（与 [`Self::games`] 同序对齐；E-0325 增补一 C7）。
+    pub discovered_games: Vec<crate::menuflow::lan_net::DiscoveredLanGame>,
     /// 当前选中局下标。
     pub selected_game: Option<usize>,
     /// 房间列表首行偏移。
@@ -67,6 +71,7 @@ impl Default for LanJoinState {
         Self {
             player_name,
             games: Vec::new(),
+            discovered_games: Vec::new(),
             selected_game: None,
             first_visible: 0,
             last_error_key: None,
@@ -442,6 +447,12 @@ pub struct LanChatroomState {
     pub chat_input: EditBoxState,
     /// 聊天历史行（`ChatTextArea`，格式 `|CFFFED312%s:|R %s`）。
     pub chat_lines: Vec<String>,
+    /// 是否处于真局域网多人大厅（E-0325 增补一 C7；`false`=单机本地大厅）。
+    pub multiplayer: bool,
+    /// 本机在大厅中的玩家 id（房主=1；客机=房主分配；单机=0）。
+    pub my_pid: u8,
+    /// 大厅内全部已入座玩家名（`player_id → name`；含本机）。
+    pub player_names: BTreeMap<u8, String>,
 }
 
 impl Default for LanChatroomState {
@@ -461,6 +472,9 @@ impl Default for LanChatroomState {
             selected_slot: Some(0),
             chat_input,
             chat_lines: Vec::new(),
+            multiplayer: false,
+            my_pid: 0,
+            player_names: BTreeMap::new(),
         }
     }
 }
@@ -521,6 +535,55 @@ impl LanChatroomState {
             });
         }
         self.selected_slot = Some(0);
+        self.multiplayer = false;
+        self.my_pid = 1;
+        self.player_names.clear();
+        self.player_names.insert(1, player.to_string());
+    }
+
+    /// 客机收到 `SLOTINFOJOIN (0x04)` 加入大厅（E-0325 增补一 C7）。
+    pub fn enter_joined(
+        &mut self,
+        game_name: String,
+        map_path: String,
+        game_speed: u8,
+        slots: Vec<SlotRecord9B>,
+        player_names: BTreeMap<u8, String>,
+        my_pid: u8,
+    ) {
+        self.game_name = game_name;
+        self.map_path = Some(map_path);
+        self.game_speed = game_speed;
+        self.slots = slots;
+        self.player_names = player_names;
+        self.my_pid = my_pid;
+        self.multiplayer = true;
+        self.chat_input.focused = true;
+        println!(
+            "LAN-CLIENT-JOINED pid={my_pid} slots={} names={} (E-0325 增补一 C7 0x04 SLOTINFOJOIN)",
+            self.slots.len(),
+            self.player_names.len()
+        );
+    }
+
+    /// 房主/客机收到最新槽位带（`SLOTINFO 0x09` 或房主本地变更）同步进运行态。
+    pub fn apply_remote_slots(
+        &mut self,
+        slots: Vec<SlotRecord9B>,
+        player_names: BTreeMap<u8, String>,
+    ) {
+        self.slots = slots;
+        self.player_names = player_names;
+    }
+
+    /// 收到远端聊天（`CHAT_FROM_HOST 0x0F` 转发）：按 `|CFFFED312%s:|R %s` 追加进 `ChatTextArea`。
+    pub fn append_remote_chat(&mut self, from_pid: u8, from_name: &str, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let formatted = format_chat_line(from_name, text);
+        self.chat_lines.push(formatted);
+        let _ = from_pid;
     }
 
     /// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）：回车发送聊天并按 `|CFFFED312%s:|R %s` 回显到 `ChatTextArea`。
@@ -580,13 +643,43 @@ impl LanChatroomState {
                 let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
                 if let Some(idx) = hit_test_row(ts, row_h, 0, self.slots.len(), x, y) {
                     self.selected_slot = Some(idx);
-                    self.cycle_slot(idx, x, ts);
+                    let race_req = self.cycle_slot_multi(idx, x, ts);
+                    let _ = race_req; // 网络请求由 runtime 层依据 multiplayer 发送
                 }
                 return true;
             }
         }
         self.chat_input.focused = false;
         false
+    }
+
+    /// 点击 `TeamSetupContainer` 某槽位行：左半切换 Open→Computer(Normal)→Closed（槽 0 房主不可关），右半切换种族。
+    ///
+    /// 多人大厅：本机点击自己的槽位行只改种族（经 `0x28 CHAT flag=0x13` 请求房主）；
+    /// 其余槽位点击仅选中（原版权限矩阵 `FUN_6f282960` 的房主槽管理面沿留）。
+    /// 返回本机请求的种族码（单机 None 不请求）。
+    pub fn cycle_slot_multi(&mut self, idx: usize, x: f32, container: [f32; 4]) -> Option<u8> {
+        let Some(slot) = self.slots.get(idx) else {
+            return None;
+        };
+        let is_my_row = self.multiplayer && slot.player_id == self.my_pid && self.my_pid != 0;
+        let mid_x = (container[0] + container[2]) * 0.5;
+        if is_my_row && x >= mid_x {
+            // 客机右半点击：循环自己槽位种族并请求房主（本地即时预览，真值以房主 SLOTINFO 为准）。
+            let cur_opt = crate::glue::teamsetup::race_menu_index(slot.race);
+            let next_opt = (cur_opt + 1) % 5;
+            let race = race_code_of_option(next_opt as u32) as u8;
+            if let Some(s) = self.slots.get_mut(idx) {
+                s.race = race;
+            }
+            return Some(race);
+        }
+        if self.multiplayer {
+            // 多人房主/客机对非己行不做单机式 Open/Closed/Computer 循环（管理面沿留）。
+            return None;
+        }
+        self.cycle_slot(idx, x, container);
+        None
     }
 
     /// 点击 `TeamSetupContainer` 某槽位行：左半切换 Open→Computer(Normal)→Closed（槽 0 房主不可关），右半切换种族。
@@ -672,8 +765,17 @@ impl LanChatroomState {
     /// 格式化单条玩家槽显示行（供 `TeamSetupContainer` 渲染）。
     pub fn format_slot_row(&self, idx: usize) -> Option<String> {
         let s = self.slots.get(idx)?;
-        let who = if idx == 0 && s.slot_status == 2 && s.is_computer == 0 {
-            self.host_player.clone()
+        let who = if s.slot_status == 2 && s.is_computer == 0 && s.player_id != 0 {
+            self.player_names
+                .get(&s.player_id)
+                .cloned()
+                .unwrap_or_else(|| {
+                    if idx == 0 {
+                        self.host_player.clone()
+                    } else {
+                        format!("Player {}", s.player_id)
+                    }
+                })
         } else {
             match (s.slot_status, s.is_computer) {
                 (0, _) => "Open".to_string(),
@@ -1172,5 +1274,84 @@ mod tests {
         assert_eq!(m.rt.mgr.current, Some(11));
         click_test_control(&mut m, 11, "StartGameButton");
         assert_eq!(m.rt.mgr.current, Some(1));
+    }
+
+    #[test]
+    fn e2e_t6_dialog_ok_click_closes_and_lmcreate_wheel_scrolls() {
+        if !test_corpus_ready() {
+            return;
+        }
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+
+        // 1. 空玩家名点 CreateButton 弹出 DialogWar3，验证 DialogText 与 DialogButtonOK 矩形存在且左键点击 OK 可关闭。
+        click_test_control(&mut m, 8, "CreateButton");
+        assert!(m.dialog_visible(), "空玩家名应弹出 DialogWar3");
+        let (dtree, droot) = (
+            m.dialog_tree.as_ref().expect("dialog_tree"),
+            m.dialog_root.expect("dialog_root"),
+        );
+        let dlg_ov = WidgetRenderOverlay {
+            enable_adaptive_text: true,
+            ..Default::default()
+        };
+        let drects = layout_px_rects_with_widgets(
+            &m.rt.mgr.arena,
+            dtree,
+            droot,
+            m.host,
+            crate::menuflow::runtime::UI_SCALE,
+            &dlg_ov,
+        );
+        let text_r = find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogText")
+            .or_else(|| find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogWar3"))
+            .expect("DialogWar3 应解算 DialogText 或根矩形");
+        assert!(text_r[2] > text_r[0] && text_r[3] > text_r[1]);
+        let ok_r = find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogButtonOK")
+            .or_else(|| find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogButtonOKBackdrop"))
+            .expect("DialogWar3 应解算 DialogButtonOK 矩形");
+        assert!(ok_r[2] > ok_r[0] && ok_r[3] > ok_r[1]);
+        let cx = ((ok_r[0] + ok_r[2]) * 0.5) as i32;
+        let cy = ((ok_r[1] + ok_r[3]) * 0.5) as i32;
+        crate::menuflow::mouse::feed_button(
+            &mut m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            true,
+            cx,
+            cy,
+        );
+        crate::menuflow::mouse::feed_button(
+            &mut m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            false,
+            cx,
+            cy,
+        );
+        assert!(!m.dialog_visible(), "鼠标点击 DialogButtonOK 应关闭弹窗");
+
+        // 2. 输入玩家名并切入屏 9 LMCreate，注入多地图验证滚轮向下滚动（feed_wheel 覆盖屏 9）。
+        for ch in "Jaina".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        click_test_control(&mut m, 8, "CreateButton");
+        assert_eq!(m.rt.mgr.current, Some(9));
+        {
+            let lmc = m.lm_create_list.as_mut().unwrap();
+            lmc.set_scan(Box::new(|_| {
+                Ok((0..30).map(|i| (format!("Map{i:02}.w3x"), false)).collect())
+            }));
+            lmc.loaded = false;
+        }
+        m.refresh();
+        let before = m.lm_create_list.as_ref().unwrap().first_visible;
+        crate::menuflow::mouse::feed_wheel(&mut m, 200, -120);
+        let after = m.lm_create_list.as_ref().unwrap().first_visible;
+        assert!(
+            after > before,
+            "屏 9 地图列表应响应向下滚轮（before={before}, after={after}）"
+        );
     }
 }

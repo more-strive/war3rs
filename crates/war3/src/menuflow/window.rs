@@ -997,6 +997,8 @@ impl MenuApp {
             timeout: None,
         });
         self.presented += 1;
+        // 局域网网络泵（E-0325 增补一 C7）：每帧非阻塞轮询 UDP 发现与 TCP 大厅同步。
+        self.menu.pump_lan_net();
         // FPS 帧（用户裁定 2026-11-20：原版 1.27.0.52240 菜单默认左下角显示
         // FPS——窗口层每秒更新文本并驱动 refresh，帧发射在 refresh() 单源；
         // 控制台行=同刻结构化记录）。
@@ -1122,6 +1124,22 @@ fn vk_of(code: KeyCode) -> Option<u32> {
     }
 }
 
+/// 文本编辑框与列表目录上行编辑键映射（CEditBox / CMapList 键码域，E-0315/E-0317/E-0325）。
+/// 须在 `vk_of` 导航键早退门之前分发，否则字母/数字/Backspace/方向键会被截断。
+fn edit_engine_key_of(code: KeyCode) -> Option<u32> {
+    match code {
+        KeyCode::Escape => Some(0x200),
+        KeyCode::Enter | KeyCode::NumpadEnter => Some(0x201),
+        KeyCode::Backspace => Some(0x202),
+        KeyCode::ArrowLeft => Some(0x204),
+        KeyCode::ArrowRight => Some(0x206),
+        KeyCode::Delete => Some(0x209),
+        KeyCode::Home => Some(0x20a),
+        KeyCode::End => Some(0x20b),
+        _ => None,
+    }
+}
+
 /// 未路由键去重键（KeyCode 无序数值面——Debug 串做去重键）。
 fn vk_of_unrouted(code: KeyCode) -> u32 {
     let s = format!("{code:?}");
@@ -1175,6 +1193,7 @@ impl ApplicationHandler for MenuApp {
                     gfx.format,
                     gfx.alpha_mode
                 );
+                gfx.window.set_ime_allowed(true);
                 gfx.window.request_redraw();
                 self.gfx = Some(gfx);
             }
@@ -1225,6 +1244,87 @@ impl ApplicationHandler for MenuApp {
                 let PhysicalKey::Code(code) = event.physical_key else {
                     return;
                 };
+                match (code, event.state) {
+                    (KeyCode::ShiftLeft | KeyCode::ShiftRight, ElementState::Pressed) => {
+                        self.mods.shift = true;
+                        return;
+                    }
+                    (KeyCode::ShiftLeft | KeyCode::ShiftRight, ElementState::Released) => {
+                        self.mods.shift = false;
+                        return;
+                    }
+                    (KeyCode::ControlLeft | KeyCode::ControlRight, ElementState::Pressed) => {
+                        self.mods.ctrl = true;
+                        return;
+                    }
+                    (KeyCode::ControlLeft | KeyCode::ControlRight, ElementState::Released) => {
+                        self.mods.ctrl = false;
+                        return;
+                    }
+                    (KeyCode::AltLeft | KeyCode::AltRight, ElementState::Pressed) => {
+                        self.mods.alt = true;
+                        return;
+                    }
+                    (KeyCode::AltLeft | KeyCode::AltRight, ElementState::Released) => {
+                        self.mods.alt = false;
+                        return;
+                    }
+                    _ => {}
+                }
+                if event.state == ElementState::Pressed {
+                    let now = self.wall_clock_secs();
+                    self.menu.rt.set_timer_clock(now);
+                    // 编辑框与文件列表目录上行键必须先于 `vk_of` 导航门分发，
+                    // 否则字母/数字/Backspace/方向键会被 `vk_of` 拦截丢弃。
+                    if self.menu.rt.mgr.current == Some(3) {
+                        if let Some(ek) = edit_engine_key_of(code) {
+                            if self.menu.feed_options_key(ek) {
+                                return;
+                            }
+                        }
+                        if !self.mods.ctrl && !self.mods.alt {
+                            if let Some(text) = event.text.as_deref() {
+                                let mut consumed = false;
+                                for ch in text.chars().filter(|c| !c.is_control()) {
+                                    if self.menu.feed_options_char(ch) {
+                                        consumed = true;
+                                    }
+                                }
+                                if consumed {
+                                    return;
+                                }
+                            }
+                        }
+                    } else if matches!(self.menu.rt.mgr.current, Some(8 | 11)) {
+                        // E-0325 C2/C5：LMJoin (8) PlayerNameEditBox 与 GameChatroom (11) ChatEditBox 键入。
+                        // ESC (0x200) 保留给下方弹窗关闭 / 屏退回导航链。
+                        if let Some(ek) = edit_engine_key_of(code).filter(|&k| k != 0x200) {
+                            if self.menu.feed_lan_key(ek) {
+                                return;
+                            }
+                        }
+                        if !self.mods.ctrl && !self.mods.alt {
+                            if let Some(text) = event.text.as_deref() {
+                                let mut consumed = false;
+                                for ch in text.chars().filter(|c| !c.is_control()) {
+                                    if self.menu.feed_lan_char(ch) {
+                                        consumed = true;
+                                    }
+                                }
+                                if consumed {
+                                    return;
+                                }
+                            }
+                        }
+                    } else if matches!(self.menu.rt.mgr.current, Some(5 | 6 | 9 | 10 | 13 | 14))
+                        && code == KeyCode::Backspace
+                    {
+                        // E-0317/E-0320/E-0325：单人/局域网文件列表屏 Backspace → CMapList::vt[3] 目录上行。
+                        if self.menu.feed_skirmish_key(0x202) {
+                            return;
+                        }
+                    }
+                }
                 let Some(vk) = vk_of(code) else {
                     if event.state == ElementState::Pressed
                         && self.unrouted_seen.insert(vk_of_unrouted(code))
@@ -1235,86 +1335,27 @@ impl ApplicationHandler for MenuApp {
                     }
                     return;
                 };
-                match (vk, event.state) {
-                    (0x10, ElementState::Pressed) => self.mods.shift = true,
-                    (0x10, ElementState::Released) => self.mods.shift = false,
-                    (0x11, ElementState::Pressed) => self.mods.ctrl = true,
-                    (0x11, ElementState::Released) => self.mods.ctrl = false,
-                    (0x12, ElementState::Pressed) => self.mods.alt = true,
-                    (0x12, ElementState::Released) => self.mods.alt = false,
-                    (_, ElementState::Pressed) => {
-                        let now = self.wall_clock_secs();
-                        self.menu.rt.set_timer_clock(now);
-                        // E-0315 C5：Options 屏输入框聚焦或确认弹窗打开时优先消费编辑键与字符输入。
-                        if self.menu.rt.mgr.current == Some(3) {
-                            let engine_key = match vk {
-                                0x1b => Some(0x200),
-                                0x0d => Some(0x201),
-                                0x08 => Some(0x202),
-                                0x25 => Some(0x204),
-                                0x27 => Some(0x206),
-                                0x2e => Some(0x209),
-                                0x24 => Some(0x20a),
-                                0x23 => Some(0x20b),
-                                _ => None,
-                            };
-                            if let Some(ek) = engine_key {
-                                if self.menu.feed_options_key(ek) {
-                                    return;
-                                }
-                            }
-                            if let Some(text) = event.text.as_deref() {
-                                let mut consumed = false;
-                                for ch in text.chars() {
-                                    if self.menu.feed_options_char(ch) {
-                                        consumed = true;
-                                    }
-                                }
-                                if consumed {
-                                    return;
-                                }
-                            }
-                        } else if matches!(self.menu.rt.mgr.current, Some(8 | 11)) {
-                            // E-0323 C2/C5：LMJoin (8) PlayerNameEditBox 与 GameChatroom (11) ChatEditBox 键入。
-                            let engine_key = match vk {
-                                0x0d => Some(0x201),
-                                0x08 => Some(0x202),
-                                0x25 => Some(0x204),
-                                0x27 => Some(0x206),
-                                0x2e => Some(0x209),
-                                0x24 => Some(0x20a),
-                                0x23 => Some(0x20b),
-                                _ => None,
-                            };
-                            if let Some(ek) = engine_key {
-                                if self.menu.feed_lan_key(ek) {
-                                    return;
-                                }
-                            }
-                            if let Some(text) = event.text.as_deref() {
-                                let mut consumed = false;
-                                for ch in text.chars() {
-                                    if self.menu.feed_lan_char(ch) {
-                                        consumed = true;
-                                    }
-                                }
-                                if consumed {
-                                    return;
-                                }
-                            }
-                        } else if matches!(self.menu.rt.mgr.current, Some(5 | 6 | 9 | 10 | 13 | 14))
-                            && vk == 0x08
-                        {
-                            // E-0317/E-0320/E-0323：单人/局域网文件列表屏 Backspace → CMapList::vt[3] 目录上行。
-                            if self.menu.feed_skirmish_key(0x202) {
-                                return;
-                            }
+                if event.state == ElementState::Pressed {
+                    let face = evtrt::key_face(vk);
+                    self.menu.feed_face(face, &self.mods);
+                    if self.menu.exit_requested {
+                        self.exit_requested = true;
+                        el.exit();
+                    }
+                }
+            }
+            WindowEvent::Ime(winit::event::Ime::Commit(text)) => {
+                let now = self.wall_clock_secs();
+                self.menu.rt.set_timer_clock(now);
+                match self.menu.rt.mgr.current {
+                    Some(3) => {
+                        for ch in text.chars().filter(|c| !c.is_control()) {
+                            let _ = self.menu.feed_options_char(ch);
                         }
-                        let face = evtrt::key_face(vk);
-                        self.menu.feed_face(face, &self.mods);
-                        if self.menu.exit_requested {
-                            self.exit_requested = true;
-                            el.exit();
+                    }
+                    Some(8 | 11) => {
+                        for ch in text.chars().filter(|c| !c.is_control()) {
+                            let _ = self.menu.feed_lan_char(ch);
                         }
                     }
                     _ => {}
@@ -1460,6 +1501,20 @@ mod tests {
         assert_eq!(vk_of(KeyCode::ControlLeft), Some(0x11));
         assert_eq!(vk_of(KeyCode::AltLeft), Some(0x12));
         assert_eq!(vk_of(KeyCode::KeyA), None);
+    }
+
+    #[test]
+    fn edit_engine_key_of_covers_edit_keys() {
+        assert_eq!(edit_engine_key_of(KeyCode::Escape), Some(0x200));
+        assert_eq!(edit_engine_key_of(KeyCode::Enter), Some(0x201));
+        assert_eq!(edit_engine_key_of(KeyCode::NumpadEnter), Some(0x201));
+        assert_eq!(edit_engine_key_of(KeyCode::Backspace), Some(0x202));
+        assert_eq!(edit_engine_key_of(KeyCode::ArrowLeft), Some(0x204));
+        assert_eq!(edit_engine_key_of(KeyCode::ArrowRight), Some(0x206));
+        assert_eq!(edit_engine_key_of(KeyCode::Delete), Some(0x209));
+        assert_eq!(edit_engine_key_of(KeyCode::Home), Some(0x20a));
+        assert_eq!(edit_engine_key_of(KeyCode::End), Some(0x20b));
+        assert_eq!(edit_engine_key_of(KeyCode::KeyA), None);
     }
 
     /// E-0233 第 70 轮事实⑤：三层帧写方只有构造与 ScoreScreen 退场族，SetScreen 不触 ⇒ 常规启动下全部胶合屏

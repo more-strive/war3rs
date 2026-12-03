@@ -120,6 +120,8 @@ pub mod teamsetup;
 pub mod vtables;
 // E-0322 消费刀（2026-12-02 M21）：CustomCampaign `.w3f` 二进制解析器与 CampaignInfoPane 映射。
 pub mod w3f;
+// E-0325 增补一消费刀（2026-12-03）：W3GS（0xF7）局域网 UDP 6112 发现与 TCP 握手/大厅同步协议单源。
+pub mod w3gs;
 // E-0315 消费刀（2026-12-02 M15）：通用表单控件状态机与原版计算原语
 // （CCheckBox / CSlider / CPopupMenu+CMenu / CEditBox / COptionsConfirmDialog）。
 pub mod widgets;
