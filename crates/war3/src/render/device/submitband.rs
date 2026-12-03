@@ -715,3 +715,143 @@ pub fn light_calls_e0234(
     }
     out
 }
+
+// ---------------------------------------------------------------------------
+// 深度写唯一状态路 + 混合趟零深度写（2026-12-03 E-0234 增补 Q3 消费——
+// 探针 probe_ui_audio_render_tail_static.py 90/90 + tail-emu.py 37/37 双跑
+// 同哈希；E-0291 未决① 裁定）
+// ---------------------------------------------------------------------------
+
+/// 渲染态状态字 `+0x388`（与影备 `+0x504` 对；逐位经 `eb3c0` 求变值后落
+/// `eaa60` 分派）。ctor `+0x388=0x7f`（活档指令起点 `0x6f0e43d7`——
+/// `c7 86 88 03 00 00 7f`）。
+pub const STATE_WORD_OFF: usize = 0x388;
+/// 状态字影备偏移。
+pub const STATE_SHADOW_OFF: usize = 0x504;
+/// 状态块（逐趟记录）偏移（块 d0 = 第 0 dword；blend code = 块 `+0x14`）。
+pub const STATE_BLOCK_OFF: usize = 0x38c;
+/// 状态块影备偏移。
+pub const STATE_BLOCK_SHADOW_OFF: usize = 0x508;
+/// 深度掩码影子偏移（`FUN_6f0ea4d0` 去重门 `[dev+0x574]≠新值`）。
+pub const DEPTH_MASK_SHADOW_OFF: usize = 0x574;
+/// ctor 状态字初值（`0x6f0e43da` 活档：`0x7f`——bit0..bit6 全置，bit3=1）。
+pub const STATE_WORD_INIT: u32 = 0x7f;
+/// ctor 写站（活档字节 `c7 86 88 03 00 00 7f 00 00 00`——`mov dword
+/// [0x388],0x7f`；指令起点 0x6f0e43d7）。
+pub const STATE_WORD_INIT_SITE: u32 = 0x6f0e_43d7;
+
+/// 位比较原语 `FUN_6f0ea2a0`（E-0234 增补③：`ea2a0(state,block,bit)=
+/// ((1<<bit)&~block&state)!=0`——**块为强制关掩码**：块对应位=1 → 该位有效值
+/// 被强制 0）。`FUN_6f0eb3c0(new,old,newBlock,oldBlock,bit,&out)` 用其求变值
+/// 并回填 out。
+pub fn state_bit_e0234(state_word: u32, block_word: u32, bit: u32) -> bool {
+    ((1u32 << (bit & 0x1f)) & !block_word & state_word) != 0
+}
+
+/// 深度掩码有效值（`ea2a0` bit3 轮）：`((1<<3)&~block&state)!=0`——契约=
+/// 保持 state bit3=1、块 d0 bit3=0；任何「混合趟关闭深度写」的实现均无字节
+/// 证据（E-0234 增补⑦）。`ea4d0` 仅当 `[dev+0x574]≠新值` 才调 glDepthMask
+/// 并回写（保存/恢复语义）。
+pub fn depth_mask_value_e0234(state_word: u32, block_word: u32) -> bool {
+    state_bit_e0234(state_word, block_word, 3)
+}
+
+/// glDepthMask 证据锚（E-0234 增补①）。
+///
+/// IAT 引用恰 3 站：`0x6f0ea4e8`（`FUN_6f0ea4d0` 变更门内 `ff15`）、
+/// `0x6f0ea954`（`FUN_6f0ea500` 帧尾直发）、`0x6f7729d6`（`ff25` thunk）。
+pub const GL_DEPTHMASK_IAT_SITES_E0234: [u32; 3] = [0x6f0e_a4e8, 0x6f0e_a954, 0x6f77_29d6];
+/// glDepthMask 导入 thunk 指针槽（活档 `ff15 44e5946f` = `call [0x6f94e544]`）。
+pub const GL_DEPTHMASK_IAT_SLOT_E0234: u32 = 0x6f94_e544;
+/// 深度掩码设置体 `FUN_6f0ea4d0`（变更门 + 回写 `[0x574]`，返先前值）。
+pub const DEPTH_MASK_SETTER_E0234: u32 = 0x6f0e_a4d0;
+/// 深度写分派体 `FUN_6f0eaa60`（逐位 `eb3c0` 求变值；bit3 轮落 ea4d0）。
+pub const STATE_APPLY_E0234: u32 = 0x6f0e_aa60;
+
+/// 混合趟应用体 `FUN_6f0eb230`（E-0234 增补⑤：blend code=块 `+0x14`；
+/// 0→双 Disable(0xbe2/0xbc0)；非 0→glEnable 0xbc0＋glBlendFunc（表
+/// 0x6fb66c30/48）＋glAlphaFunc/纹理阶段；**全 102 条无 glDepthMask**）。
+pub const BLEND_PASS_E0234: u32 = 0x6f0e_b230;
+/// 混合趟块 blend code 偏移（`+0x14`；0=关混合）。
+pub const BLEND_CODE_OFF: usize = 0x14;
+/// 混合趟 glDepthMask 调用计数（静态 + 真跑均为 0——「混合趟关深度写」无
+/// 字节证据，E-0234 增补⑤⑦）。
+pub const BLEND_PASS_DEPTHMASK_CALLS_E0234: usize = 0;
+
+/// 混合趟单步效果（`eb230` 体序）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlendPassOpE0234 {
+    /// blend code==0：glDisable(GL_BLEND 0xbe2) + glDisable(GL_ALPHA_TEST 0xbc0)。
+    DisableBlend,
+    DisableAlphaTest,
+    /// blend code!=0：glEnable(GL_ALPHA_TEST 0xbc0)。
+    EnableAlphaTest,
+    /// glBlendFunc(SRC[mode], DST[mode])（表 0x6fb66c30/48）。
+    BlendFunc(u32, u32),
+    /// glAlphaFunc(GL_GREATER, trunc(表值)×1/255)。
+    AlphaFunc(u32),
+}
+
+/// 混合趟发射决策（`eb230` 直转录）：blend code==0 → 关混合双 Disable；
+/// 非 0 → 开 α 测试＋混合对＋α 函数。**永不产生 glDepthMask**
+/// （`BLEND_PASS_DEPTHMASK_CALLS_E0234=0`）。混合档域外（>5）=不猜，返 None。
+pub fn blend_pass_e0234(blend_code: u32) -> Option<Vec<BlendPassOpE0234>> {
+    if blend_code == 0 {
+        return Some(vec![
+            BlendPassOpE0234::DisableBlend,
+            BlendPassOpE0234::DisableAlphaTest,
+        ]);
+    }
+    let (src, dst) = blend_pair_e0234(blend_code).ok()?;
+    let alpha = alpha_ref_e0234(blend_code).ok()?;
+    Some(vec![
+        BlendPassOpE0234::EnableAlphaTest,
+        BlendPassOpE0234::BlendFunc(src, dst),
+        BlendPassOpE0234::AlphaFunc(alpha),
+    ])
+}
+
+/// SetStateBit 包装 `FUN_6f0e3480`（E-0234 增补④：调设备 `vt+0x94`
+/// (arg1=ecx, arg2=edx)；仅两 caller `0x6f378928`（edx=0）与 `0x6f378970`
+/// （edx=`FUN_6f0e3470` 返回状态值）——**静态无 bit3 单点关闭站**）。
+pub const SET_STATE_BIT_WRAPPER_E0234: u32 = 0x6f0e_3480;
+/// SetStateBit 包装虚表偏移（设备 vt+0x94）。
+pub const SET_STATE_BIT_VT_OFF_E0234: u32 = 0x94;
+/// 包装两 caller（静态；无 bit3 单点关闭）。
+pub const SET_STATE_BIT_CALLERS_E0234: [u32; 2] = [0x6f37_8928, 0x6f37_8970];
+
+/// 纯纹理通道装载器 `FUN_6f13ac00`（E-0291 未决① 裁定：callees 仅
+/// `FUN_6f137c80`〔取层数 1/2〕+`FUN_6f137cc0`〔逐单元装载；n=2→实参 0/1
+/// 两次，n=1→实参 0 一次〕；callers 3 = `0x6f13a2ef/0x6f13a421/0x6f13a737`；
+/// **全函数无任何 0x6f94e* 设备/GL 调用**——u 轮「趟设置站」嫌疑撤销）。
+pub const TEXTURE_CHANNEL_LOADER_E0234: u32 = 0x6f13_ac00;
+/// 装载器取层数体（1/2）。
+pub const TEX_LOADER_LAYER_COUNT_E0234: u32 = 0x6f13_7c80;
+/// 装载器逐单元装载体。
+pub const TEX_LOADER_UNIT_E0234: u32 = 0x6f13_7cc0;
+/// 装载器三 caller（静态）。
+pub const TEX_LOADER_CALLERS_E0234: [u32; 3] = [0x6f13_a2ef, 0x6f13_a421, 0x6f13_a737];
+
+/// 深度写契约（E-0234 增补⑦ 可落码契约；重建侧实现须守）。
+///
+/// 1. 混合开启只用块 blend code（`+0x14`，0=关混合）；
+/// 2. 深度测试/深度写保持 state bit3=1、块 d0 bit3=0（强制关掩码位=0 才允许
+///    深度写生效）；
+/// 3. 混合趟（`eb230`）零 glDepthMask——任何「混合趟关闭深度写」的实现均无
+///    字节证据；
+/// 4. `eaa60` 为深度写唯一状态路（逐位 `eb3c0` 求变值→`ea4d0` 变更门）。
+///
+/// GL 槽 `+0x34(6f0f0a90)/+0x40(6f0f0bf0)` 的 ea4d0 调用=临时强制 1 后恢复
+/// 旧值（save/restore），不构成混合趟关深度写。
+#[derive(Debug, Clone, Copy)]
+pub struct DepthWriteContractE0234;
+
+impl DepthWriteContractE0234 {
+    /// 深度写唯一状态路：state bit3 与块 d0 bit3 掩码合成有效值。
+    pub const fn effective_depth_write(state_word: u32, block_word: u32) -> bool {
+        ((1u32 << 3) & !block_word & state_word) != 0
+    }
+
+    /// 混合趟零深度写断言（静态 + 真跑均 0）。
+    pub const BLEND_PASS_DEPTH_WRITES: usize = 0;
+}

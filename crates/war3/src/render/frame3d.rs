@@ -238,6 +238,24 @@ pub struct WorldModels<'a> {
     pub anim_ms: Option<f32>,
 }
 
+impl WorldModels<'_> {
+    /// 对世界模型层全部渲染器施加全局粒子密度档（E-0326 未决② 消费：对局
+    /// 单位模型 PRE2 渲染路径）。
+    ///
+    /// 仅当渲染器已挂载 PRE2 时生效；未挂载=不动（缺省 `density_scale=1.0f`
+    /// 保持，零破坏既有像素回归）。返回施加密度的渲染器数。**严禁对 RIBB
+    /// 施加密度缩放**（`WorldModels` 不涉 ribbon 渲染器）。
+    pub fn apply_particles_pref(&mut self, pref_val: i32) -> usize {
+        let mut count = 0;
+        for r in self.renderers.iter_mut() {
+            if r.apply_particles_pref(pref_val).is_some() {
+                count += 1;
+            }
+        }
+        count
+    }
+}
+
 /// 一帧的层输入（借用面：GPU 资源归调用方持有，本层只组合）。
 pub struct RenderFrame<'a> {
     /// 地形层（三态契约见 [`TerrainLayer`]）。

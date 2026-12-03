@@ -325,18 +325,20 @@ fn observer_attach_detach_cycle() {
 }
 
 /// 注册对/写方带锚表：fire 本体与槽60 中段同址、fire 全局落值、粘滞字
-/// 主站连片四站与计数口径。
+/// 主站连片四站（指令起点，2026-12-03 勘正）与计数口径。
 #[test]
 fn observer_and_sticky_anchor_table() {
     assert_eq!(observer::ATTACH_BODY, 0x6f0b_f060);
     assert_eq!(observer::KEY_OBSERVER, 0x4009_0067);
     assert_eq!(observer::UNREGISTER, 0x6f05_6e00);
-    // +0x1d8 主站：FUN_6f093xxx 带连片四站。
+    // +0x1d8 主站指令起点：FUN_6f0932b0 带连片四站（E-0169 增补① 勘正——
+    // 旧址 0x6f093612/2e/4d/6c 为 disp32 字段位点，非指令起点）。
     assert_eq!(
         observer::STICKY_A_MAIN_SITES,
-        [0x6f09_3612, 0x6f09_362e, 0x6f09_364d, 0x6f09_366c]
+        [0x6f09_3610, 0x6f09_362c, 0x6f09_364b, 0x6f09_366a]
     );
-    assert_eq!(observer::STICKY_B_MAIN_SITE, 0x6f09_35ee);
+    assert_eq!(observer::STICKY_COPY_BAND, 0x6f09_35ec);
+    assert_eq!(observer::STICKY_HOST, 0x6f09_32b0);
     assert_eq!(observer::STICKY_A_SITES_TOTAL, 22);
     assert_eq!(observer::STICKY_B_SITES_TOTAL, 14);
     // 连片性：主站四站相邻同带（步进 ≤0x40 窗）。

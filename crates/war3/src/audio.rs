@@ -439,6 +439,288 @@ pub mod master {
     pub const SCREEN_MUSIC: u32 = 0x200;
 }
 
+/// 点击音标签权威表（2026-12-03 E-0279 增补 Q2；`FUN_6f33bc20` 直接 E8 调用
+/// 站 34 = 30 静态标签 + 4 动态）。
+///
+/// 站点= `FUN_6f33bc20("InterfaceClick")` 等直接 E8 对齐指令起点；宿主=所在
+/// 函数的连续代码起点（标签装载带锚）。本表=静态语义锚（E-0279 增补②：
+/// 站→宿主→标签映射），动态站见 [`ClickDynamicSites`]。
+pub mod click_stations {
+    /// 点击音查找体 `FUN_6f33bc20`（E-0279 增补①：34 直接 E8 调用站；
+    /// 门=全局 `0x6fb694a4` bit3 master sounds disabled）。
+    pub const LOOKUP: u32 = 0x6f33_bc20;
+    /// master sounds disabled 全局 `0x6fb694a4`（bit3）。
+    pub const MASTER_FLAGS: u32 = 0x6fb6_94a4;
+    /// master sounds disabled 位掩码（bit3）。
+    pub const MASTER_DISABLED: u32 = 0x8;
+
+    /// 一条静态点击音站（E-0279 增补② 30 站表逐行）。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct StaticStation {
+        /// 直接 E8 调用站（指令起点）。
+        pub site: u32,
+        /// 所在函数连续体起点（标签装载带锚）。
+        pub host: u32,
+        /// 标签串（`FUN_6f33bc20` 首参 ecx）。
+        pub label: &'static str,
+    }
+
+    /// 30 静态标签站（E-0279 增补② 站→宿主→标签逐行转录）。
+    pub const STATIC_STATIONS: [StaticStation; 30] = [
+        StaticStation {
+            site: 0x6f29_601b,
+            host: 0x6f29_6010,
+            label: "InterfaceClick",
+        },
+        StaticStation {
+            site: 0x6f29_656b,
+            host: 0x6f29_64a0,
+            label: "InterfaceClick",
+        },
+        StaticStation {
+            site: 0x6f29_681f,
+            host: 0x6f29_67c0,
+            label: "InterfaceClick",
+        },
+        StaticStation {
+            site: 0x6f2c_783b,
+            host: 0x6f2c_77b0,
+            label: "GameFound",
+        },
+        StaticStation {
+            site: 0x6f2c_7a7e,
+            host: 0x6f2c_79d0,
+            label: "GameFound",
+        },
+        StaticStation {
+            site: 0x6f2c_9fca,
+            host: 0x6f2c_9f20,
+            label: "ClanInvitation",
+        },
+        StaticStation {
+            site: 0x6f2c_ab0a,
+            host: 0x6f2c_aa60,
+            label: "ClanInvitation",
+        },
+        StaticStation {
+            site: 0x6f2d_2979,
+            host: 0x6f2d_2950,
+            label: "ScoreScreenTabClick",
+        },
+        StaticStation {
+            site: 0x6f2d_cf16,
+            host: 0x6f2d_ce30,
+            label: "ArrangedTeamInvitation",
+        },
+        StaticStation {
+            site: 0x6f2d_d4e2,
+            host: 0x6f2d_d3d0,
+            label: "ChatroomTimerTick",
+        },
+        StaticStation {
+            site: 0x6f2e_cb1e,
+            host: 0x6f2e_c950,
+            label: "NewTournament",
+        },
+        StaticStation {
+            site: 0x6f34_e378,
+            host: 0x6f34_e2c0,
+            label: "UpkeepLevel",
+        },
+        StaticStation {
+            site: 0x6f34_f241,
+            host: 0x6f34_f230,
+            label: "QuestLogModified",
+        },
+        StaticStation {
+            site: 0x6f35_164b,
+            host: 0x6f35_15c0,
+            label: "InGameChatWhat",
+        },
+        StaticStation {
+            site: 0x6f35_7e57,
+            host: 0x6f35_7d90,
+            label: "SubGroupSelectionChange",
+        },
+        StaticStation {
+            site: 0x6f35_818f,
+            host: 0x6f35_8120,
+            label: "UpkeepLevel",
+        },
+        StaticStation {
+            site: 0x6f36_dff1,
+            host: 0x6f36_da30,
+            label: "WayPoint",
+        },
+        StaticStation {
+            site: 0x6f36_e13c,
+            host: 0x6f36_e010,
+            label: "WayPoint",
+        },
+        StaticStation {
+            site: 0x6f36_e2b5,
+            host: 0x6f36_e010,
+            label: "WayPoint",
+        },
+        StaticStation {
+            site: 0x6f36_e63d,
+            host: 0x6f36_e480,
+            label: "WayPoint",
+        },
+        StaticStation {
+            site: 0x6f36_e898,
+            host: 0x6f36_e480,
+            label: "WayPoint",
+        },
+        StaticStation {
+            site: 0x6f37_5e1f,
+            host: 0x6f37_5ca0,
+            label: "SubGroupSelectionChange",
+        },
+        StaticStation {
+            site: 0x6f38_bb13,
+            host: 0x6f38_ba80,
+            label: "PauseGame",
+        },
+        StaticStation {
+            site: 0x6f38_bca0,
+            host: 0x6f38_bbf0,
+            label: "PauseGame",
+        },
+        StaticStation {
+            site: 0x6f38_be42,
+            host: 0x6f38_bd50,
+            label: "PauseGame",
+        },
+        StaticStation {
+            site: 0x6f39_34de,
+            host: 0x6f39_3280,
+            label: "MapPing",
+        },
+        StaticStation {
+            site: 0x6f40_9b7d,
+            host: 0x6f40_9aa0,
+            label: "RallyPointPlace",
+        },
+        StaticStation {
+            site: 0x6f52_4a3e,
+            host: 0x6f52_4870,
+            label: "ItemGet",
+        },
+        StaticStation {
+            site: 0x6f54_e599,
+            host: 0x6f54_e550,
+            label: "ItemGet",
+        },
+        StaticStation {
+            site: 0x6f67_362a,
+            host: 0x6f67_35c0,
+            label: "AutoCastButtonClick",
+        },
+    ];
+
+    /// 单一静态站查询（按调用站）。
+    pub fn static_label(site: u32) -> Option<&'static str> {
+        STATIC_STATIONS
+            .iter()
+            .find(|s| s.site == site)
+            .map(|s| s.label)
+    }
+
+    /// 全部静态标签清单（断言面：标签正则出现序）。
+    pub fn labels_sorted() -> Vec<&'static str> {
+        let mut v: Vec<&'static str> = STATIC_STATIONS.iter().map(|s| s.label).collect();
+        v.sort_unstable();
+        v
+    }
+
+    /// 一条动态点击音站（E-0279 增补① 4 动态站分类）。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct DynamicSite {
+        pub site: u32,
+        pub host: u32,
+        /// 动态标签类别：命令反馈 switch / 调用方参数 / 构建体种族后缀。
+        pub kind: DynamicKind,
+    }
+
+    /// 动态站类别（E-0279 增补① 4 动态站）。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DynamicKind {
+        /// 0x6f34fd0c 命令反馈 switch（8 错音标签，无命中→stop `FUN_6f33b4f0`）。
+        CommandFeedback,
+        /// 0x6f35a0d9 调用方参数（ecx=ebx 标签实参承接）。
+        CallArg,
+        /// 0x6f3c401a/0x6f3c420f "PlaceBuilding"+种族后缀（构建体 `6f3255d0`）。
+        PlaceBuilding,
+    }
+
+    /// 4 动态站（E-0279 增补①）。
+    pub const DYNAMIC_SITES: [DynamicSite; 4] = [
+        DynamicSite {
+            site: 0x6f34_fd0c,
+            host: 0x6f34_fc10,
+            kind: DynamicKind::CommandFeedback,
+        },
+        DynamicSite {
+            site: 0x6f35_a0d9,
+            host: 0x6f35_a010,
+            kind: DynamicKind::CallArg,
+        },
+        DynamicSite {
+            site: 0x6f3c_401a,
+            host: 0x6f3c_3c90,
+            kind: DynamicKind::PlaceBuilding,
+        },
+        DynamicSite {
+            site: 0x6f3c_420f,
+            host: 0x6f3c_4040,
+            kind: DynamicKind::PlaceBuilding,
+        },
+    ];
+
+    /// "PlaceBuilding" + 种族后缀构建体 `FUN_6f3255d0`（E-0279 增补①：
+    /// 五族 → 0x6f965e98/ea0/eb0/ea4/eb8 串）。
+    pub const PLACE_BUILDING_BUILDER: u32 = 0x6f32_55d0;
+
+    /// 命令反馈 8 错音标签（E-0279 增补①：switch 无命中 → stop `FUN_6f33b4f0`）。
+    pub const COMMAND_FEEDBACK_LABELS: [&str; 8] = [
+        "NoFoodSound",
+        "NoGoldSound",
+        "NoLumberSound",
+        "NoManaSound",
+        "InventoryFullSound",
+        "CantPlaceSound",
+        "OffBlightUndead",
+        "CantRootNightElf",
+    ];
+
+    /// 构建体种族后缀（"PlaceBuilding"+后缀——E-0279 增补① 五族串表 0x6f965e98 族）。
+    pub const BUILD_RACE_SUFFIXES: [&str; 5] = ["Human", "Orc", "Undead", "NightElf", "Demon"];
+}
+
+/// 点击音包装体（E-0279 增补①：三包装体标签/调用站计数）。
+pub mod click_wrappers {
+    /// `FUN_6f33b500` = `bc20("GlueScreenClick")`（68 直接 E8 调用站——与
+    /// [`crate::glue::controls::behavior::CLICK_SOUND`] 同址）。
+    pub const GLUE_SCREEN_CLICK: u32 = 0x6f33_b500;
+    /// `FUN_6f33b4f0` = `bc20("InterfaceError")`（3 站；命令反馈 no-hit stop 目标）。
+    pub const INTERFACE_ERROR: u32 = 0x6f33_b4f0;
+    /// `FUN_6f33b330` = `bc20("ConstructingBuilding"+种族后缀)`（3 站）。
+    pub const CONSTRUCTING_BUILDING: u32 = 0x6f33_b330;
+    /// "InterfaceError" 标签。
+    pub const LABEL_INTERFACE_ERROR: &str = "InterfaceError";
+    /// "ConstructingBuilding" 标签前缀。
+    pub const LABEL_CONSTRUCTING_BUILDING: &str = "ConstructingBuilding";
+    /// "GlueScreenClick" 标签。
+    pub const LABEL_GLUE_SCREEN_CLICK: &str = "GlueScreenClick";
+    /// `FUN_6f33b500` 直接 E8 调用站计数（68）。
+    pub const GLUE_SCREEN_CLICK_STATIONS: usize = 68;
+    /// `FUN_6f33b4f0` 直接 E8 调用站计数（3）。
+    pub const INTERFACE_ERROR_STATIONS: usize = 3;
+    /// `FUN_6f33b330` 直接 E8 调用站计数（3）。
+    pub const CONSTRUCTING_BUILDING_STATIONS: usize = 3;
+}
+
 /// 3D 距离裁剪（E-0129 事实⑤：源三维（+0xc/+0x10/+0x14）与听者
 /// [`global::LISTENER_3D`] 距离**平方** vs 源对象 +0x50 上限；越限走
 /// [`strings::CUTOFF`] 断言路）。

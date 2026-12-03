@@ -2229,6 +2229,38 @@ impl Model3dRenderer {
             .map_or(0, |g| g.active_batch_count())
     }
 
+    /// 对挂载的 PRE2 粒子系统施加全局密度档（E-0326 未决② 消费：角层模型与
+    /// 对局单位模型共用 `Model3dRenderer`，本方法覆盖两条渲染路径）。
+    ///
+    /// 缺省未应用偏好态=发射器 `density_scale=1.0f`
+    /// （[`crate::prefs::PARTICLE_DENSITY_UNAPPLIED_INIT`]）——**未挂载/未调用
+    /// pref 时零改动**，既有菜单像素回归不受影响。`pref_val`=Options `Particles`
+    /// （`0→0.25f/1→0.50f/2→0.90f/_→1.0f`，E-0326 增补一 事实⑥）。
+    /// 返回施加后的密度系数；未挂载 PRE2 返 `None`。
+    ///
+    /// **严禁**对 `render::ribbon`（RIBB）施加密度缩放（E-0326 增补一 事实⑦：
+    /// `CRibbonEmitter` 对 `0x6f199e10`/`0x6fb689ec` 零引用）。
+    pub fn apply_particles_pref(&mut self, pref_val: i32) -> Option<f32> {
+        self.particles2
+            .as_mut()
+            .map(|g| g.system.apply_particles_pref(pref_val))
+    }
+
+    /// 显式设密度系数（`FUN_6f19a2c0` `[0.0,1.0]` 守卫；越界=none 态不改）。
+    /// 未挂载 PRE2 → `None`；越界 → `Some(false)`；成功 → `Some(true)`。
+    pub fn set_particles_density_scale(&mut self, val: f32) -> Option<bool> {
+        self.particles2
+            .as_mut()
+            .map(|g| g.system.set_density_scale(val))
+    }
+
+    /// 审计面：挂载 PRE2 当前密度系数（未挂载=None；与 E-0326 缺省 1.0f 对合）。
+    pub fn particles2_density_scale(&self) -> Option<f32> {
+        self.particles2
+            .as_ref()
+            .and_then(|g| g.system.emitters.first().map(|e| e.density_scale))
+    }
+
     /// 场景着色开关（审计面；E-0304）。
     pub fn scene_shading_on(&self) -> bool {
         self.shading_on

@@ -108,6 +108,74 @@ pub const DIALOG_SOUNDS_ROWS: usize = 2438;
 /// 全体数据行 Flags 列恒一值（E-0279 事实② 普查）。
 pub const UNIT_ACK_FLAGS_VALUE: &str = "WANT3D,NODUPEUSERNAMES,CHANNELFULLPREEMPT,RANDOMPITCH";
 
+/// SoundInfo 主指针数组 + 装载链锚（2026-12-03 E-0279 增补③④：遍历体 /
+/// `.slk`/`.db` 拼接体 / 死亡音边界；勘正「UnitAckSounds 索引 56」→**索引 50**）。
+pub mod ptr_table {
+    /// 主指针数组基址（`UI\SoundInfo\` 12 基串地址表；E-0279 事实①）。
+    pub const MAIN_PTR_ARRAY: u32 = 0x6f98_8698;
+    /// 表头 6 dword（`0x6f988680`，与槽数组相邻；`{1,3,-1,2,-1,0}` 真字节）。
+    pub const HEADER_VA: u32 = 0x6f98_8680;
+    /// 表头逐值（活档直读；E-0279 增补③）。
+    pub const HEADER: [i32; 6] = [1, 3, -1, 2, -1, 0];
+    /// 槽数组遍历区间宽度（`esi<0x1c` = 7 dword；`FUN_6f32fb20` 环界）。
+    pub const TRAVERSAL_WIDTH_BYTES: u32 = 0x1c;
+    /// 遍历槽数（7 = 槽 50..56）。
+    pub const TRAVERSAL_SLOTS: usize = 7;
+    /// `UnitAckSounds` 槽索引（**勘正**：0x6f988698＋4×50=0x6f988760；旧记
+    /// 「索引 56」为计数口径误）。
+    pub const SLOT_UNIT_ACK: u32 = 50;
+    /// `UnitAckSounds` 槽地址（槽内=全路径基串「UI\SoundInfo\UnitAckSounds」）。
+    pub const SLOT_UNIT_ACK_ADDR: u32 = 0x6f98_8760;
+    /// 槽内 `UnitAckSounds` 基串 VA（活档直读指向）。
+    pub const SLOT_UNIT_ACK_LABEL_VA: u32 = 0x6f98_93e8;
+    /// 槽内基串（无扩展名；扩展运行期拼接）。
+    pub const SLOT_UNIT_ACK_LABEL: &str = "UI\\SoundInfo\\UnitAckSounds";
+
+    /// 主指针数组遍历体 `FUN_6f32fb20`（环 `[esi+0x6f988760]`，`esi<0x1c` →
+    /// `FUN_6f32f820(path,this,1)`；E-0279 增补③）。
+    pub const TRAVERSAL_BODY: u32 = 0x6f32_fb20;
+    /// 遍历体逐项装载调用 `FUN_6f32f820(path, this, 1)`。
+    pub const TRAVERSAL_CALL: u32 = 0x6f32_f820;
+
+    /// `.slk`/`.db` 扩展名拼接体 `FUN_6f17c020`（E-0279 增补④）。
+    pub const EXT_BUILDER: u32 = 0x6f17_c020;
+    /// 默认扩展名 `.slk` 字面串 VA（`.rdata`；勘正 E-0279 事实①「零命中」——
+    /// 字面在 0x6f9645ac）。
+    pub const EXT_SLK_VA: u32 = 0x6f96_45ac;
+    /// `.db` 扩展名字面串 VA（`edx≠0` 时 `cmovne` 取）。
+    pub const EXT_DB_VA: u32 = 0x6f96_45b4;
+    /// 两段路径拼接体 `FUN_6f120634`。
+    pub const CONCAT: u32 = 0x6f12_0634;
+    /// 拼接结果开库体 `FUN_6f048c10`（`"HDATABASE"`@0x6f9644cc）。
+    pub const OPEN_DB: u32 = 0x6f04_8c10;
+    /// `"HDATABASE"` 存档类型串 VA。
+    pub const HDATABASE_VA: u32 = 0x6f96_44cc;
+    /// `.slk` 库构造 `FUN_6f17ac40`。
+    pub const SLK_CTOR: u32 = 0x6f17_ac40;
+    /// `.db` 库构造 `FUN_6f17aa40`。
+    pub const DB_CTOR: u32 = 0x6f17_aa40;
+}
+
+/// 死亡音链锚（2026-12-03 E-0279 增补⑤：**标签由调用方参数承载，不经
+/// SoundInfo 表**——`UnitAckSounds`/`UnitCombatSounds` 内死亡族零命中）
+pub mod death_sound {
+    /// 死亡音发射入口 `FUN_6f653150(arg2,arg1)`（E-0279 增补⑤：arg1=标签）。
+    pub const ENTRY: u32 = 0x6f65_3150;
+    /// 死亡音七跳链（`6f653150→6f6a0b10→6f187220→6f35a2f0→6f6a7730→
+    /// 6f6a7760→6f6a7700→6f33def0`）。
+    pub const CHAIN: [u32; 7] = [
+        0x6f6a_0b10,
+        0x6f18_7220,
+        0x6f35_a2f0,
+        0x6f6a_7730,
+        0x6f6a_7760,
+        0x6f6a_7700,
+        0x6f33_def0,
+    ];
+    /// 转发壳终端（与 E-0279 事实③ `FUN_6f33def0` 三跳转发同址）。
+    pub const CHAIN_TAIL: u32 = 0x6f33_def0;
+}
+
 /// 一行单位音效条目（15 列中消费侧承载列；数值列原文格）。
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct SoundInfoEntry {
