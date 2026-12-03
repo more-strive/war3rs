@@ -1,0 +1,122 @@
+# E-0253 增补二／E-0328 U-M18 终裁 执行通道取证摘要（RNG-EV 2026-12-03：uc_emu32 跑 Game.dll 真字节——rng_init／rng_step 双模型对拍／非对齐读址／批量与长程／GetRandomInt／GetRandomReal／软浮点三原语／SetRandomSeed 与 45 流）
+# 探针：evidence/parsers/probe_e0328_um18_rng_emu.py（unicorn 2.1.4；前置标定 python -I evidence/parsers/uc_emu32.py <Game.dll> --selftest 须 10/10）；复现：python -I evidence/parsers/probe_e0328_um18_rng_emu.py [Game.dll]
+Game.dll  size=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] S0  Game.dll sha256 与基线一致
+
+## E1 rng_init 0x6f1ae7e0 真字节 vs 模型：value=seed；idx=(seed%61)<<2 | (seed%59)<<10 | (seed%53)<<18 | (seed%47)<<26
+  [PASS] E1 init 对拍  6029 个种子真字节 {value,idx} 全等于模型
+  [PASS] E1 ret 4  rng_init 每次调用后 ESP 回到返回哨兵位（被调方自清 4 字节栈参＝ret 4）6029/6029
+  [PASS] E1 E-0306 钉  init(0x53705269)= 53705269 387c2070（E-0306 所载 [0x53705269, 0x387c2070]）
+  [PASS] E1 E-0322 钉  init(0x12345678)= 12345678 7c746084（E-0322 Q6／E-0326 所载 init_idx=0x7c746084）
+
+## E2 rng_step 0x6f199400 五种子各 32 步 u32 向量（真字节 vs M2 字节偏移／vs M1 元素下标）
+    seed=0x00000000 真字节 32 步：
+        16be8aa9 ba39c860 b1dfd560 6bbd62df 900f3784 de0646ce 9c1c3a62 084305ad
+        15844276 6ce0aa64 b21b39c6 048ed117 00bc9d3f 7f0c34ce 1a7c10e7 4df077db
+        5cb5e56c 2549b910 ebecf346 29be42f7 8aa1e98d 5ba64e46 bb36a3d7 28354747
+        9bd1ab64 f6d1383f 9c69b36a 91abd2ca 8d32eb42 f3eb94dd 6a6347af d2f101bb
+    ⇒ 与 M2 32/32 全等＝True；末状态真字节=d2f101bb 3c28b050 模型=d2f101bb 3c28b050；M1 自第 0 步起不符（M1 首步值 3eea5665；32 步中相同 0 步）
+    seed=0x00000001 真字节 32 步：
+        3e34d164 ec6567fe df4c9bcc 2e14327a 765a1bbf e3cced03 05b949c3 31d0d414
+        5bd77013 a64892c6 99ccf4e2 e098e849 f06f4de1 5d500c06 ead7d8d2 9e6db7fd
+        8f8d5b54 b98293af 2a7f4833 f249a63f 80f26077 421f30c2 8b21f24e 936680a7
+        29964410 e3dfe15e f7c5e560 d65dfae1 04abd0b6 938635a1 90aee946 899d9858
+    ⇒ 与 M2 32/32 全等＝True；末状态真字节=899d9858 402cb454 模型=899d9858 402cb454；M1 自第 0 步起不符（M1 首步值 30a79baa；32 步中相同 0 步）
+    seed=0x00003039 真字节 32 步：
+        a04d0406 3098dc7d a3886c37 ecd344d5 9b8992ea bf407eb9 882ad0fb 8810091e
+        2e9af05b f9b42c14 3bae8e62 92337ad2 3102d04d f7508cdb ccf649a6 81d587e6
+        6d42567b 879e4092 5f204dbf e3bc7a77 bf60e561 32ec6c8c c19b5311 a13bcc83
+        1abffee9 9118e728 288f0a31 3268fa9b 228a926a 746e92b6 6dc9aead 6e19eae2
+    ⇒ 与 M2 32/32 全等＝True；末状态真字节=6e19eae2 b818e8ac 模型=6e19eae2 b818e8ac；M1 自第 0 步起不符（M1 首步值 2565e979；32 步中相同 0 步）
+    seed=0x7fffffff 真字节 32 步：
+        7736e4c0 d9865b23 22b99bef 15f34606 eb9b523b 9577eba0 364e5160 742558e6
+        adab011d 7b12f14d 1e1af3ab 1273683d 6c515f60 51cff80b 89214d45 4290aba8
+        b5821005 4976f146 ba93520a f23b257a 1e315707 c0f634a7 4d70258a 2f899fdd
+        4de68be3 52ba86c7 49e6e559 9dedd413 be71a145 287f971c 481b4142 7dc589dd
+    ⇒ 与 M2 32/32 全等＝True；末状态真字节=7dc589dd 8c789c44 模型=7dc589dd 8c789c44；M1 自第 0 步起不符（M1 首步值 1c2e07e3；32 步中相同 0 步）
+    seed=0x12345678 真字节 32 步：
+        28eac7b8 ccbc2deb 2889ad69 0e718081 56fbfd12 451856db 5e9b4f52 870e6fe6
+        4d4224e8 d22f9d6a 1824f64e 8225ebd0 496c70c3 e9126b3a b5e35a6f 4c1df107
+        51b3499a ee721ed6 307262e4 4e146e75 0a815821 2f11a153 4c690e43 7dac3887
+        1f9fbb30 40fd2756 c7c0760d 1bc1c218 f65c3143 cf4954ac a052165e 9d1ed943
+    ⇒ 与 M2 32/32 全等＝True；末状态真字节=9d1ed943 b89c24d4 模型=9d1ed943 b89c24d4；M1 自第 0 步起不符（M1 首步值 629b1ff0；32 步中相同 0 步）
+  [PASS] E2 M2 全等  五种子×32 步值序列与末状态 {value,idx} 全等于 M2（字节偏移读法、64 词表）
+  [PASS] E2 U-M18 钉  真字节首步 0→16be8aa9、12345→a04d0406、0x7fffffff→7736e4c0（E-0328 U-M18 所载 StormRng 侧）；M1 首步 0→3eea5665、12345→2565e979、0x7fffffff→1c2e07e3（U-M18 所载 JassRng 侧）⇒ M1 转录即产品 JassRng
+  [PASS] E2 E-0322 Q6 钉  seed 0x12345678 前 4 步＝28eac7b8 ccbc2deb 2889ad69 0e718081（E-0322 Q6／E-0326 所载）
+  [PASS] E2 M1 不符  M1 在五种子上均与真字节不符（首个不符步：0x00000000→0；0x00000001→0；0x00003039→0；0x7fffffff→0；0x12345678→0）
+  [PASS] E2 产品自指钉状态  产品测试自指状态 {1, 0x040c181c} 真字节 8 步＝06cdcbde 1d8c5687 c107943e b8ada13e 728b2ebd 96dd0362 e4d412ac a2ea0640；末状态＝a2ea0640 a0804430（M2 全等；M1 仅首步相同——首步四偏移全 0，第二步起 0xb8/0xc8/0xd4/0xd8 被当元素下标）
+  [PASS] E2 M1≡产品 JassRng  M1 转录前 8 步＝产品 jass_rng.rs 实跑输出（种子 0／12345／0x7fffffff 及状态 {1, 0x040c181c}，共 32 值全等）⇒ U-M18 所记 JassRng 侧数值即 M1 读法之果
+
+## E3 非对齐索引字：unicorn UC_HOOK_MEM_READ 记真字节对表区 [0x6f964e48,0x6f964f58) 的读
+  [PASS] E3 初始化态读址  五种子各 200 步共 1000 次调用：表读偏移全为 4 的倍数、最大偏移 0xf0（＝61 词内；初始化只产 4 的倍数偏移）
+    状态 {deadbeef, 01020304}：真字节读址＝+0xb9 +0xca +0xd7 +0xdc；新值 6b30f14c（M2 6b30f14c；对齐变体 c50e23ef）；新索引字 b9cad7dc
+    状态 {11223344, 05f9fbfd}：真字节读址＝+0x1 +0xe1 +0xe3 +0xed；新值 6fdd084c（M2 6fdd084c；对齐变体 38f85d8d）；新索引字 01ede3e1
+    状态 {cafebabe, 070a0d0e}：真字节读址＝+0x3 +0xd2 +0xe1 +0xe6；新值 1ee5c098（M2 1ee5c098；对齐变体 302a794c）；新索引字 03d2e1e6
+  [PASS] E3 非对齐读  三个非对齐状态：真字节恰在 TABLE+{b24,b16,b8,b0} 各读 4 字节（含非 4 对齐地址），值与 M2 全等、与「偏移向下对齐到词」变体不等 ⇒ 字节偏移且非对齐读
+
+## E4 批量形 0x6f1ae890（ecx=dst, edx=count, 栈参=&状态；ret 4）与长程
+  [PASS] E4 批量形 100  批量 100 值＝模型 100 步＝100 次单步真字节；两种走法末状态相同 662a6a07 643810dc
+  [PASS] E4 长程  seed 0x7fffffff：批量 100000 步＝模型全等（末值 af78ae5e）；另 5000 次单步调用＝模型前 5000 步
+
+## E5 GetRandomInt 0x6f1e43e0 真字节（cdecl；[0x6fbc5fb0]＝合成单例对象，状态由真 rng_init 置入）
+    seed=0x00000000 GetRandomInt(1, 10) 连抽 16 次＝1 8 7 5 6 9 7 1 1 5 7 1 1 5 2 4
+    seed=0x00000000 GetRandomInt(0, 1) 连抽 16 次＝0 1 1 0 1 1 1 0 0 0 1 0 0 0 0 0
+    seed=0x00000001 GetRandomInt(1, 10) 连抽 16 次＝3 10 9 2 5 9 1 2 4 7 7 9 10 4 10 7
+    seed=0x00000001 GetRandomInt(0, 1) 连抽 16 次＝0 1 1 0 0 1 0 0 0 1 1 1 1 0 1 1
+    seed=0x00003039 GetRandomInt(1, 10) 连抽 16 次＝7 2 7 10 7 8 6 6 2 10 3 6 2 10 9 6
+    seed=0x00003039 GetRandomInt(0, 1) 连抽 16 次＝1 0 1 1 1 1 1 1 0 1 0 1 0 1 1 1
+    seed=0x7fffffff GetRandomInt(1, 10) 连抽 16 次＝5 9 2 1 10 6 3 5 7 5 2 1 5 4 6 3
+    seed=0x7fffffff GetRandomInt(0, 1) 连抽 16 次＝0 1 0 0 1 1 0 0 1 0 0 0 0 0 1 0
+    seed=0x12345678 GetRandomInt(1, 10) 连抽 16 次＝2 8 2 1 4 3 4 6 4 9 1 6 3 10 8 3
+    seed=0x12345678 GetRandomInt(0, 1) 连抽 16 次＝0 1 0 0 0 0 0 1 0 1 0 1 0 1 1 0
+  [PASS] E5 向量  五种子×{(1,10),(0,1)}×16 次连抽＝模型 a+((r×(span+1))>>32)（r＝逐步真核输出），每次调用恰步进一次（末状态＝模型 16 步）
+    GetRandomInt(5, 5)×3＝5 5 5
+    GetRandomInt(10, 1)×16＝16 11 16 19 16 17 15 15 11 19 12 15 11 19 18 15
+    GetRandomInt(-5, 5)×16＝1 -3 2 5 1 3 0 0 -3 5 -3 1 -3 5 3 0
+    GetRandomInt(0, 2147483647)×8＝1344700931 407662142 1371813403 1986634346 1304742261 1604337500 1142253693 1141376143
+    GetRandomInt(-2147483648, 2147483647)×4＝-2147483648 -2147483648 -2147483648 -2147483648
+    GetRandomInt(0, -1)×16＝1 0 1 1 1 1 1 1 0 1 0 1 0 1 1 1
+    GetRandomInt(-10, -1)×16＝-4 -9 -4 -1 -4 -3 -5 -5 -9 -1 -8 -5 -9 -1 -2 -5
+    GetRandomInt(7, 6)×8＝8 7 8 8 8 8 8 8
+  [PASS] E5 端点与沿  等值 (5,5)→恒 5 且连调 3 次状态不变；倒序 (10,1)∈[10,19]、(7,6)∈[7,12]（基址＝首参、span 取无符号差）；(0,-1)→span=1 ⇒ 值域 {0,1}；(-2147483648,2147483647)→span+1=0 ⇒ 恒 -2147483648 但仍步进；全部＝模型
+  [PASS] E5 产品自指钉  产品测试状态 {1, 0x040c181c} 真字节 GetRandomInt(1,10)×6＝[1, 2, 8, 8, 5, 6]（产品自指钉 {1,3,4,7,3,1} 待换）
+
+## E6 GetRandomReal 0x6f1e4420 真字节（实参 float*；结果 f32 位型经 EAX；算术＝引擎软浮点三原语）
+  [PASS] E6 −1.0f 槽  文件镜像 [0x6fbb81d0]=00000000；执行真初始化器 0x6f001d80（or edx,-1 → 0x6f053b90 int_to_f32）后＝bf800000（−1.0f）
+    seed=12345 GetRandomReal(0.0, 1.0)×16＝3f1a080c 3e46e3e8 3d86c370 3f2689aa 3d992ea0 3f00fd72 3eab43ec 3e0048f0 3e5782d8 3ed0b050 3eba3988 3ecdeb48 3cb41340 3f2119b6 3f6c934c 3f2b0fcc
+        数值＝0.6016853 0.1942288 0.06580245 0.6505381 0.07479596 0.5038673 0.3345026 0.1252782 0.2104601 0.4075952 0.3637202 0.4021857 0.02198184 0.6292986 0.9241226 0.6682098
+    seed=12345 GetRandomReal(-5.0, 5.0)×16＝3f82283c c043b18f c08af176 3fc0b050 c08810b7 3d1e6700 bfd3d632 c06fd26a c0394e39 bf6c8e70 bfae702c bf7a6798 c098f73f 3fa5808c 4087b81e 3fd74efc
+        数值＝1.016853 -3.057712 -4.341975 1.505381 -4.25204 0.03867245 -1.654974 -3.747218 -2.895399 -0.9240484 -1.362798 -0.9781432 -4.780181 1.292985 4.241225 1.682098
+    seed=12345 GetRandomReal(5.0, -5.0)×16＝41304507 40de2738 40b50e89 4138160a 40b7ef49 41209e67 41058539 40c816cb 40e358e3 41113719 410a31fa 41105986 40a708c0 4134b011 4163dc0f 413ae9df
+        数值＝11.01685 6.942287 5.658024 11.50538 5.74796 10.03867 8.345025 6.252782 7.1046 9.075952 8.637201 9.021856 5.219818 11.29298 14.24123 11.6821
+    seed=12345 GetRandomReal(100.5, 100.5)×16＝42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000 42c90000
+        数值＝100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5 100.5
+    seed=12345 GetRandomReal(-1.0, 1.0)×16＝3e504060 bf1c8e0c bf5e4f24 3e9a26a8 bf59b458 3bfd7200 bea97828 bf3fdb88 bf143e94 be3d3ec0 be8b8cf0 be4852e0 bf74becc 3e8466d8 3f592698 3eac3f30
+        数值＝0.2033706 -0.6115425 -0.8683951 0.3010762 -0.8504081 0.007734537 -0.3309948 -0.7494435 -0.5790799 -0.1848097 -0.2725596 -0.1956286 -0.9560363 0.2585971 0.8482451 0.3364196
+  [PASS] E6 向量  五种子×{5 组端点}×16 次连抽＝模型 *a+span×u（u＝soft_add(frac[1,2), [0x6fbb81d0]=−1.0f)∈[0,1)）：真原语装配与模型装配两路全等，值全落 [*首参, *首参+span)；倒序 (5,−5) 落 [5,15)
+  [PASS] E6 退化门  退化门：|*a−*b| < 2.0000000233721948e-07（0x3456bf95；非 1.6e-7）⇒ 返 *首参、不步进——(3,3)、(3, 3+1e-8→f32 仍＝3)、(1.0, 1.0+1ulp) 三例后状态未变
+  [PASS] E6 产品自指钉  产品测试状态 {1, 0x040c181c} 真字节 GetRandomReal(3,5)＝4086e5ef（4.2155680656433105）
+  [PASS] E6 零槽对照  把槽置回文件镜像值 0.0f 再抽 (0,1)×8＝3fcd0406 3f98dc7d 3f886c37 3fd344d5 3f8992ea 3fc07eb9 3faad0fb 3f90091e（全落 [1,2)）⇒ 产品 `soft_add(frac, 0.0)` 路径＝零槽口径，与运行期不符
+
+## E6b 软浮点原语 0x6f0529d0(加)/0x6f0528b0(减)/0x6f0527e0(乘) 真字节：对 IEEE 单精度、对 asm 逐句模型
+  [PASS] E6b 非 IEEE  20000 对随机正规 f32（指数域 [−60,60]、正负各半）对 IEEE 就近舍入：加/减/乘位型不符 2249/2284/10102 ⇒ 截断式软浮点，GetRandomReal 写码不可用 f32 运算
+  [PASS] E6b 模型  同 20000 对：asm 逐句模型 加/乘不符 0/0（soft_add_model/soft_mul_model，探针内定义）
+  [PASS] E6b 减法形  soft_sub(x,y)＝soft_add(x, y 翻符号位)：20000 对全等
+  [PASS] E6b 乘法语义  soft_mul＝对精确积的 24 位有效数向零截断（无舍入位）：独立刻画 20000 对不符 0
+  [PASS] E6b 向量档  写 evidence/summaries/e0328-um18-softfloat-vectors.txt：2000 行（供写码窗对产品 world_runtime::softfloat 机械对拍）
+
+## E7 SetRandomSeed 0x6f1f64b0 真字节：rng_init(JASS 单例, seed) → 取 JASS 首抽 → 0x6f675fe0 给 45 条 TLS 流补料（合成 TLS）
+  [PASS] E7 导入名  IAT 0x6f94e2f4=KERNEL32.dll!TlsGetValue；0x6f94e198=KERNEL32.dll!GetLastError（替身：TlsGetValue 返回合成槽数组、GetLastError 返 0；合成链 tls(13)→[+0x10]→[+0xc]＝流区基）
+    SetRandomSeed(0)：JASS 单例状态＝16be8aa9 b8c8d4d8；流 0＝4142b713 28145868 流 1＝1bb9c948 407c9048 流 44＝b77be4b5 7478c02c
+    SetRandomSeed(12345)：JASS 单例状态＝a04d0406 78b82040；流 0＝e18f562b 80c8c8ec 流 1＝24593316 a4806048 流 44＝22c89fb4 ac540c7c
+    SetRandomSeed(305419896)：JASS 单例状态＝28eac7b8 78684868；流 0＝53555cf7 5440d004 流 1＝1b476477 68544414 流 44＝f3915300 b4185048
+    SetRandomSeed(1768977253)：JASS 单例状态＝1c46318e a43430f0；流 0＝b3213b35 8c44c010 流 1＝307bf098 74b848c4 流 44＝e550bac0 6c647ca4
+    SetRandomSeed(4294967295)：JASS 单例状态＝6c19b47a a098b0c4；流 0＝ba348008 246c600c 流 1＝060e8f47 04c4244c 流 44＝7a1e9113 a46c38a0
+  [PASS] E7 单例与 45 流  五种子：调后 JASS 单例＝init(seed) 再步进一次（值 v_1＝首抽）；局部状态 L＝init(v_1)（以首抽值重新 init，不是单例的步后状态）；每轮 L=step(L) 后流 k＝init(L.value)（k=0..44）；每次调用 TlsGetValue 恰一次、实参＝[0x6fbb8628]
+  [PASS] E7 哨兵  流区基+0 的 4 字节与第 45 流之后的 5 个流位保持哨兵 0xa5 ⇒ 流 i＝基+4+i*8、恰 45 条
+  [PASS] E7 流抽取  0x6f675f30(idx, n)＝(step(流 idx)×n)>>32（无符号）：idx=3,n=100 → 77；idx=44,n=0xffffffff → 0x89fe9489；idx=0x23,n=1000 → 485（该流地址＝基+4+0x23×8＝基+0x11c；E-0309 所记 +0x12c 系笔误）；对应流各步进一次
+  [PASS] E7b 引擎侧通道  存根 0x6f632270(ecx=seed)（开局初始化 0x6f280340/0x6f280690 所调；call 0x6f675fe0 后 jmp 0x6f656d90＝ret）：L=init(seed)，每轮 L=step(L) 后流 k＝init(L.value)——以种子直接起步、不经 JASS 首抽；JASS 单例不被触碰
+
+uc_emu32.call 调用数：94640
+
+== 合计 33/33
