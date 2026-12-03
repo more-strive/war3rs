@@ -1,0 +1,177 @@
+E-0256 增补八 / E-0310 增补四 生产完成站与订单取值器 零桥静态探针（PROD-ORDER-EV · R75）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+      War3.exe sha256 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+[0] 目标身份与镜像布局
+  [PASS] Game.dll sha256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] War3.exe sha256 | 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] image_base | 0x6f000000
+  [PASS] .text 起点 | 0x6f001000..0x6f94de9a
+
+[1] Q1｜生产真完成站：0xd01c4 到期回调 → 完成站 → 产出/派发/重排
+  [PASS] CAbilityQueue::OnEvent 入口 0x6f4075b0 | 首指令 push
+  [PASS] OnEvent 链式分派 sub eax,0xd01a2 → -0x1f(0xd01c1) → -0x3(0xd01c4) | imms=0xd01a1,0xd000a,0xd0009,0xd01a0,0xd01a2
+  [PASS] 0xd01c4 臂直调完成站 0x6f3f0360
+  [PASS] 0xd01c4 臂=完成站（0x6f407706 块）
+  [PASS] 0xd01c1 臂 → vt+0x360（计时器释放+重排）
+  [PASS] OnEvent 亦分派事件码 0xd01a0
+  [PASS] OnEvent 亦分派事件码 0xd01a1
+  [PASS] OnEvent 亦分派事件码 0xd0009
+  [PASS] OnEvent 亦分派事件码 0xd000a
+  [PASS] OnEvent 亦分派事件码 0x80261
+  [PASS] 完成站 0x6f3f0360 直调 族判别：研究/升级类 | 0x6f6ace60
+  [PASS] 完成站 0x6f3f0360 直调 族判别：单位训练类 | 0x6f66ec30
+  [PASS] 完成站 0x6f3f0360 直调 产出单位准备体 | 0x6f650cb0
+  [PASS] 完成站 0x6f3f0360 直调 产出单位落地体 | 0x6f65a140
+  [PASS] 完成站 0x6f3f0360 直调 派发 EVENT_UNIT_TRAIN_FINISH(0x80247) | 0x6f65fed0
+  [PASS] 完成站 0x6f3f0360 直调 派发 EVENT_UNIT_RESEARCH_FINISH(0x8024a) | 0x6f65ef60
+  [PASS] 完成站 0x6f3f0360 直调 重启计时器 | 0x6f415410
+  [PASS] 完成站 0x6f3f0360 直调 排程下一格 | 0x6f4193c0
+  [PASS] 完成站 0x6f3f0360 直调 停当前 | 0x6f400650
+  [PASS] 完成站 0x6f3f0360 直调 队空→槽清除 | 0x6f3e9500
+  [PASS] 完成站 0x6f3f0360 直调 UI 收尾刷新 | 0x6f3e4860
+  [PASS] 完成站 0x6f3f0360 直调 计时器句柄解引用 | 0x6f044150
+  [PASS] 完成站清 [+0xa4]=0（槽0 队首 id）
+  [PASS] 完成站清 [+0xc8]=-1（计时器槽掩码高）
+  [PASS] 完成站清 [+0xc4]=-1（计时器槽掩码低）
+  [PASS] 完成站清 [+0x11c]=0（第二队列槽0）
+  [PASS] 槽写入站 0x6f3da830：mov [esi+edi*4+0xa4], ebx
+  [PASS] 槽写入站 0x6f3da830：mov [esi+edi*4+0x11c], ebx（第二队列）
+  [PASS] EVENT_UNIT_CONSTRUCT_CANCEL 发射站 0x6f65ddf0 | prologue=True key=0x80240 gate=True
+  [PASS] EVENT_UNIT_CONSTRUCT_CANCEL 键算术 0x80200+64 | 0x80240
+  [PASS] EVENT_UNIT_CONSTRUCT_FINISH 发射站 0x6f65df00 | prologue=True key=0x80241 gate=True
+  [PASS] EVENT_UNIT_CONSTRUCT_FINISH 键算术 0x80200+65 | 0x80241
+  [PASS] EVENT_UNIT_UPGRADE_START 发射站 0x6f660350 | prologue=True key=0x80242 gate=True
+  [PASS] EVENT_UNIT_UPGRADE_START 键算术 0x80200+66 | 0x80242
+  [PASS] EVENT_UNIT_UPGRADE_CANCEL 发射站 0x6f660110 | prologue=True key=0x80243 gate=True
+  [PASS] EVENT_UNIT_UPGRADE_CANCEL 键算术 0x80200+67 | 0x80243
+  [PASS] EVENT_UNIT_UPGRADE_FINISH 发射站 0x6f660230 | prologue=True key=0x80244 gate=True
+  [PASS] EVENT_UNIT_UPGRADE_FINISH 键算术 0x80200+68 | 0x80244
+  [PASS] EVENT_UNIT_TRAIN_START 发射站 0x6f65fff0 | prologue=True key=0x80245 gate=True
+  [PASS] EVENT_UNIT_TRAIN_START 键算术 0x80200+69 | 0x80245
+  [PASS] EVENT_UNIT_TRAIN_CANCEL 发射站 0x6f65fdb0 | prologue=True key=0x80246 gate=True
+  [PASS] EVENT_UNIT_TRAIN_CANCEL 键算术 0x80200+70 | 0x80246
+  [PASS] EVENT_UNIT_TRAIN_FINISH 发射站 0x6f65fed0 | prologue=True key=0x80247 gate=True
+  [PASS] EVENT_UNIT_TRAIN_FINISH 键算术 0x80200+71 | 0x80247
+  [PASS] EVENT_UNIT_RESEARCH_START 发射站 0x6f65f080 | prologue=True key=0x80248 gate=True
+  [PASS] EVENT_UNIT_RESEARCH_START 键算术 0x80200+72 | 0x80248
+  [PASS] EVENT_UNIT_RESEARCH_CANCEL 发射站 0x6f65ee40 | prologue=True key=0x80249 gate=True
+  [PASS] EVENT_UNIT_RESEARCH_CANCEL 键算术 0x80200+73 | 0x80249
+  [PASS] EVENT_UNIT_RESEARCH_FINISH 发射站 0x6f65ef60 | prologue=True key=0x8024a gate=True
+  [PASS] EVENT_UNIT_RESEARCH_FINISH 键算术 0x80200+74 | 0x8024a
+  [PASS] 取消/退款站 0x6f3dd7e0 在 .text | 首指令 push
+  [PASS] 取消站容量门 cmp ebx,[edi+0xa0]（槽位越界→跳过）
+  [PASS] 取消站直调 金入账原语 0x6f23db10（正数=退还） | 0x6f23db10
+  [PASS] 取消站直调 木入账原语 0x6f23db50（正数=退还） | 0x6f23db50
+  [PASS] 取消站直调 派发 RESEARCH_CANCEL(0x80249) | 0x6f65ee40
+  [PASS] 取消站直调 派发 TRAIN_CANCEL(0x80246) | 0x6f65fdb0
+  [PASS] 取消站直调 族判别：研究/升级类 | 0x6f6ace60
+  [PASS] 取消站直调 族判别：单位训练类 | 0x6f66ec30
+  [PASS] 取消站直调 取金价 | 0x6f6ac570
+  [PASS] 取消站直调 取木价 | 0x6f6ad240
+  [PASS] 排程站 0x6f4184a0 直调 建计时器节点 #1 | 0x6f24b900
+  [PASS] 排程站 0x6f4184a0 直调 建计时器节点 #2 | 0x6f24b9e0
+  [PASS] 排程站 0x6f4184a0 直调 启动计时器 | 0x6f415410
+  [PASS] 排程站 0x6f4184a0 直调 排程下一格 | 0x6f4193c0
+  [PASS] 排程站 0x6f4184a0 直调 派发 RESEARCH_START(0x80248) | 0x6f65f080
+  [PASS] 排程站 0x6f4184a0 直调 派发 HERO_REVIVE_START(0x80251)（复活英雄训练） | 0x6f65cf30
+  [PASS] 排程站 0x6f4184a0 直调 派发 TRAIN_START(0x80245) | 0x6f65fff0
+  [PASS] 排程站 0x6f4184a0 直调 单位粮耗 | 0x6f662960
+  [PASS] 排程站 0x6f4184a0 直调 玩家人口 | 0x6f247d20
+  [PASS] 排程站 0x6f4184a0 直调 FoodCeiling | 0x6f029ec0
+  [PASS] CAbilityQueue::vt+0x32c 恒 0x2100001 | bytes=b801001002c3
+  [PASS] CAbilityBuildQueue::vt+0x32c 恒 0（ret 4） | bytes=33c0c20400
+  [PASS] CAbilityResearch::vt+0x32c 返 0xdd 早退
+  [PASS] Research::vt+0x32c 校验链（族门+金价+木价）
+  [PASS] 计时器启动门阈值常量 0x6fb59468（comiss 前读） | 2.00000002e-07
+  [PASS] 0x6f9a95e4 = CAbilityQueue 虚表
+  [PASS] CAbilityQueue 虚表 +0x364 仍在 .text（表长 ≥0x368） | 0x6f405ac0
+  [PASS] 0x6f9a9d68 = CAbilityBuildQueue 虚表
+  [PASS] CAbilityBuildQueue 虚表止于 +0x33c | +0x340=0x69624143
+  [PASS] 0x6f9aa0f0 = CAbilityResearch 虚表
+  [PASS] CAbilityResearch 虚表止于 +0x32c | +0x330=0x69624143
+
+[2] Q2｜剩余 11 名 native：6 名 GetOrder* 取值器 + 5 名技能残余
+  [PASS] GetOrderPointLoc 入口取当前事件枚举（0x6f1e5d90）
+  [PASS] GetOrderPointLoc 事件键双门 0x80227 / 0x8024c（=首键+0x25） | imms=0x80200,0x80227
+  [PASS] GetOrderPointLoc 子链齐备 | 0x6f1e34f0:True,0x6f1e42d0:True,0x6f248370:True,0x6f1f0c10:True
+  [PASS] GetOrderPointX 入口取当前事件枚举（0x6f1e5d90）
+  [PASS] GetOrderPointX 事件键双门 0x80227 / 0x8024c（=首键+0x25） | imms=0x80200,0x80227
+  [PASS] GetOrderPointX 子链齐备 | 0x6f1e34f0:True,0x6f1e42d0:True,0x6f248370:True,0x6f6685c0:True
+  [PASS] GetOrderPointY 入口取当前事件枚举（0x6f1e5d90）
+  [PASS] GetOrderPointY 事件键双门 0x80227 / 0x8024c（=首键+0x25） | imms=0x80200,0x80227
+  [PASS] GetOrderPointY 子链齐备 | 0x6f1e34f0:True,0x6f1e42d0:True,0x6f248370:True,0x6f668600:True
+  [PASS] GetOrderTarget 入口取当前事件枚举（0x6f1e5d90）
+  [PASS] GetOrderTarget 事件键双门 0x80228 / 0x8024d（=首键+0x25） | imms=0x80200,0x80228
+  [PASS] GetOrderTarget 子链齐备 | 0x6f1e34f0:True,0x6f1e42d0:True,0x6f248370:True,0x6f669100:True
+  [PASS] GetOrderTargetUnit 入口取当前事件枚举（0x6f1e5d90）
+  [PASS] GetOrderTargetUnit 事件键双门 0x80228 / 0x8024d（=首键+0x25） | imms=0x80200,0x80228
+  [PASS] GetOrderTargetUnit 子链齐备 | 0x6f1e34f0:True,0x6f1e42d0:True,0x6f248370:True,0x6f669100:True
+  [PASS] GetOrderedUnit 入口取当前事件枚举
+  [PASS] GetOrderedUnit 键基 0x80226
+  [PASS] GetOrderedUnit 键表 [0,0,0]+[1]*34+[0,0,0] | 接受 6 键＝0x80226..28 与 0x8024b..4d
+  [PASS] GetOrderedUnit 跳转表 idx0=0x6f1e3b42(真体) idx1=0x6f1e3b47(返 0)
+  [PASS] 玩家级订单键 = ISSUED_ORDER(38)/POINT(39)/TARGET(40)
+  [PASS] 单位级订单键 = ISSUED_ORDER(75)/POINT(76)/TARGET(77)
+  [PASS] 订单点 X 读 [+0x48]（0x6f6685c0）
+  [PASS] 订单点 Y 读 [+0x50]（0x6f668600）
+  [PASS] 空/失配返回常量 0x6fbb81d4（BSS 运行期 0.0f；盘面未初始化）
+  [PASS] 订单目标句柄对 [+0x44]/[+0x48] 与 -1 空值门（0x6f248370）
+  [PASS] 0x6f248370 尾 jmp 0x6f044150 解句柄
+  [PASS] 目标 widget 解引用 0x6f669100 → 0x6f6693c0/0x6f6690e0
+  [PASS] AbilityId 0x6f1d9b60：4CC→串→驻留 id（0x6f0516f0/0x6f1c25d0）
+  [PASS] AbilityId 未命中 id=-1 → 返 0
+  [PASS] AbilityId2String 0x6f1d9b30：4CC→名串→JASS 串（0x6f1c2640/0x6f1da520）
+  [PASS] AbilityId2String 空串门 cmp byte [eax],0
+  [PASS] GetLearnedSkill 键门 0x8022a（EVENT_PLAYER_HERO_SKILL=42）
+  [PASS] GetLearnedSkill 第二键 0x8024f=0x8022a+0x25（EVENT_UNIT_HERO_SKILL=79）
+  [PASS] GetLearnedSkill 单位级读 [+0x2c]
+  [PASS] GetLearnedSkill 玩家级读 [+0x44]
+  [PASS] GetLearnedSkill 事件源门（0x6f1e5db0/0x6f1e5d70）
+  [PASS] GetLearnedSkillLevel 键门 0x8022a（EVENT_PLAYER_HERO_SKILL=42）
+  [PASS] GetLearnedSkillLevel 第二键 0x8024f=0x8022a+0x25（EVENT_UNIT_HERO_SKILL=79）
+  [PASS] GetLearnedSkillLevel 单位级读 [+0x30]
+  [PASS] GetLearnedSkillLevel 玩家级读 [+0x48]
+  [PASS] GetLearnedSkillLevel 事件源门（0x6f1e5db0/0x6f1e5d70）
+  [PASS] UnitModifySkillPoints 0x6f1faff0：句柄→单位（0x6f1d1550）
+  [PASS] 类型标签门 [+0xc]==0x2b61676c
+  [PASS] 忙碌门 [+0x20]!=0 早退
+  [PASS] 字母类门 byte[+0x33]-'A'（0..0x19）
+  [PASS] 标志门 [+0x5c]&0x40000000 == 0
+  [PASS] 落地 0x6f671b60(unit, delta)
+
+[3] Q3｜U-S15 CAbilityMove 0xd0174 与节流门；U-S16 Spell Shield 优先级与消耗槽
+  [PASS] 0x6fa34fd8 = CAbilityMove 虚表
+  [PASS] CAbilityMove::OnEvent = vt+0x0c = 0x6f5e02f0 | 0x6f5e02f0
+  [PASS] OnEvent 双跳表域（≤0xd0144 / 0xd0161..0xd029d）
+  [PASS] 0xd0174 分派 → 0x6f5e0460 | idx=11 target=0x6f5e0460
+  [PASS] 0xd0174 臂 = 0x6f5e2190(event,1,0,1) 设置移动目标
+  [PASS] 移动目标体先注销 [+0x90] 订阅并取 [+0x30] 归属
+  [PASS] 寻路节流门 0x6f115060：cmp [ecx+edi*4+0x7c], esi
+  [PASS] 节流门减表项 [edi*4+0x6f9612ec]
+  [PASS] 节流门零外部调用（纯时间门）
+  [PASS] 节流表首项 0x6f9612ec | 0x0000000a
+  [PASS] 节流门仅寻路模块两站调用（非 CAbilityMove 直调） | 0x6f11339c,0x6f113623
+  [PASS] 多盾扫描体 0x6f46e2a0：类型域 0x2b..0x32（8 类） | imms=0x2b,0x28,0x24,0x32
+  [PASS] 盾表头 lea ebx,[ecx+0x1dc]
+  [PASS] 逐盾 vt+0x17c(取类型) / vt+0x180(吸收)
+  [PASS] 链遍历沿 [+0x24]/[+0x28] 句柄对
+  [PASS] 0x6f9e0c1c = CAbilitySpellShield 虚表
+  [PASS] Spell Shield 盾类型 = 0x32（8 类中最大=最后匹配=最低优先级）
+  [PASS] 0x6f9e105c = CAbilitySpellShieldAoe 虚表（同类型 0x32）
+  [PASS] Aoe 变体共用类型取值器 0x6f4e4b10
+  [PASS] 吸收处理器 vt+0x180 = 0x6f4e4b30
+  [PASS] 消耗槽 vt+0x378 = 0x6f3ecdc0（CAbilitySpell 共用耗尽体）
+  [PASS] 吸收处理器先过 0x6f66e610（盾激活门）
+  [PASS] 吸收通过后调 vt+0x378 一次（0x6f4e4ba5）
+  [PASS] 攻击者过滤 vt+0x1d8 / vt+0x1f8
+  [PASS] 耗尽体 0x6f3ecdc0 → 0x6f5eb7c0（冷却/耗蓝门）
+  [PASS] 耗尽体 no-mana 标志 0x2000000
+
+[4] 汇总
+  检查项 158，PASS 158，FAIL 0
+  Q1 断言覆盖：完成站/清槽/槽写/11 发射站/退款站/排程站/三槽体/表长
+  Q2 断言覆盖：6 取值器（键门+子链+读偏移）+ 5 技能残余（门+读写+返回）
+  Q3 断言覆盖：0xd0174 分派与落地臂 / 节流门纯时间门 / 8 类盾序 / 消耗槽
+
+TOTAL STATIC CHECKS: 158/158 PASS

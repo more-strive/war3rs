@@ -1,0 +1,103 @@
+E-0256 增补八 / E-0310 增补四 生产完成站与订单取值器 真字节探针（PROD-ORDER-EV · R75）
+执行台：uc_emu32（Unicorn 2.1.4，x86-32，首选基址直映射，零注入零写进程）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 一致
+
+[1] S1｜Q1 vt+0x32c 三槽体与队列谓词小体（原版字节真跑）
+  [PASS] CAbilityQueue::vt+0x32c → 0x2100001 | eax=0x02100001
+  [PASS] CAbilityBuildQueue::vt+0x32c → 0（恒吞） | eax=0x00000000
+  [PASS] CAbilityBaseBuild::vt+0x324 → 0 | eax=0x00000000
+  [PASS] 恒真谓词 0x6f3ff8b0 → 1 | eax=1
+  [PASS] 队首槽非空谓词 [+0xa4] 空 → 0 | eax=0
+  [PASS] 队首槽非空谓词 [+0xa4] 非空 → 1 | eax=1
+  [PASS] 计时器存在谓词 [+0x94] 无 → 0 | eax=0
+  [PASS] 计时器存在谓词 [+0x94] 有 → 1 | eax=1
+  [PASS] 标志位谓词 ([+0x20]>>26)&1，入 0x04000000 → 1 | eax=1
+  [PASS] 标志位谓词 ([+0x20]>>26)&1，入 0x00000000 → 0 | eax=0
+  [PASS] 标志位谓词 ([+0x20]>>26)&1，入 0x03ffffff → 0 | eax=0
+
+[2] S2｜Q1 槽写入站 0x6f3da830 的两次落槽
+  [PASS] slot0 [+0xa4] = itemId | [0xa4]=0x1111
+  [PASS] param2==0 且 param5!=0 → [+0x9c] 置 bit0 | [0x9c]=0x1
+  [PASS] slot3 [+0xa4+3*4] = itemId（stride 4） | [0xa4+12]=0x3333
+  [PASS] slot3 [+0x11c+3*4] = param3（第二队列） | [0x11c+12]=0x4444
+  [PASS] param2!=0 时不改 [+0x9c] 槽位旗 | [0x9c]=0x1
+  [PASS] param3 落槽前重置槽计时器容器（0x6f206680 恰 1 次） | n=1
+
+[3] S3｜Q2 六名 GetOrder* 取值器：键门与空值返回
+  [PASS] GetOrderPointX 玩家级 POINT(39) → 12.5 | eax=12.500
+  [PASS] GetOrderPointY 玩家级 POINT(39) → 9.25 | eax=9.250
+  [PASS] GetOrderPointX 单位级 POINT(76) → 12.5 | eax=12.500
+  [PASS] GetOrderPointY 单位级 POINT(76) → 9.25 | eax=9.250
+  [PASS] GetOrderPointX 失配 ISSUED_ORDER(38) → 0.0f | eax=0x00000000
+  [PASS] GetOrderPointX 失配 TARGET(40) → 0.0f | eax=0x00000000
+  [PASS] GetOrderPointX 失配 单位级 ORDER(75) → 0.0f | eax=0x00000000
+  [PASS] GetOrderPointX 失配 非订单键 → 0.0f | eax=0x00000000
+  [PASS] GetOrderPointLoc → 下传点 (12.5, 9.25) 并返 Location | eax=0x5150 x=12.5 y=9.25
+  [PASS] GetOrderPointLoc 失配 → 0 且不下传 | eax=0x0
+  [PASS] GetOrderTarget 玩家级 TARGET(40) → 取目标 widget 恰好 1 次 | n=1 eax=0x00000000
+  [PASS] GetOrderTargetUnit 玩家级 TARGET(40) → 同一取目标叶子 | n=1 eax=0x00000000
+  [PASS] GetOrderTarget 单位级 TARGET(77) → 取目标 widget 恰好 1 次 | n=1 eax=0x00000000
+  [PASS] GetOrderTargetUnit 单位级 TARGET(77) → 同一取目标叶子 | n=1 eax=0x00000000
+  [PASS] GetOrderTarget 失配 POINT(39) → 0 且不取目标 | eax=0x00000000 n=0
+  [PASS] GetOrderTarget 失配 ISSUED_ORDER(38) → 0 且不取目标 | eax=0x00000000 n=0
+  [PASS] GetOrderTarget 失配 非订单键 → 0 且不取目标 | eax=0x00000000 n=0
+  [PASS] GetOrderedUnit 键 38 → 被命令单位 | eax=0x10000550
+  [PASS] GetOrderedUnit 键 39 → 被命令单位 | eax=0x10000550
+  [PASS] GetOrderedUnit 键 40 → 被命令单位 | eax=0x10000550
+  [PASS] GetOrderedUnit 键 75 → 被命令单位 | eax=0x10000550
+  [PASS] GetOrderedUnit 键 76 → 被命令单位 | eax=0x10000550
+  [PASS] GetOrderedUnit 键 77 → 被命令单位 | eax=0x10000550
+  [PASS] GetOrderedUnit 键 41 → 0 | eax=0x00000000
+  [PASS] GetOrderedUnit 键 52 → 0 | eax=0x00000000
+  [PASS] GetOrderedUnit 键 54 → 0 | eax=0x00000000
+  [PASS] GetOrderedUnit 键 74 → 0 | eax=0x00000000
+  [PASS] GetOrderedUnit 键 78 → 0 | eax=0x00000000
+  [PASS] GetOrderedUnit 键 99 → 0 | eax=0x00000000
+
+[4] S4｜Q2 技能残余 5 名：门序与返回值
+  [PASS] AbilityId('AHbt') → 驻留 id 0x77 | eax=0x77
+  [PASS] AbilityId 未注册（id=-1）→ 0 | eax=0x0
+  [PASS] AbilityId2String('AHbt') → JASS 串句柄 | eax=0x1234
+  [PASS] AbilityId2String 空串 → 0 | eax=0x0
+  [PASS] GetLearnedSkill 事件42 → 技能 id 0xaabb0002 | eax=0xaabb0002
+  [PASS] GetLearnedSkillLevel 事件42 → 等级 5 | eax=5
+  [PASS] GetLearnedSkill 事件79 → 技能 id 0xaabb0001 | eax=0xaabb0001
+  [PASS] GetLearnedSkillLevel 事件79 → 等级 3 | eax=3
+  [PASS] GetLearnedSkill 失配事件0 → 0 | eax=0x0
+  [PASS] GetLearnedSkill 失配事件41 → 0 | eax=0x0
+  [PASS] GetLearnedSkill 失配事件78 → 0 | eax=0x0
+  [PASS] GetLearnedSkill 失配事件80 → 0 | eax=0x0
+  [PASS] UnitModifySkillPoints(unit,+3) → 1（透传落地体） | eax=1 apply=1
+  [PASS] UnitModifySkillPoints 句柄失配 → 0 | eax=0
+  [PASS] UnitModifySkillPoints 类型标签不符 → 0 | eax=0
+  [PASS] UnitModifySkillPoints 忙碌位 [+0x20]!=0 → 0 | eax=0
+  [PASS] UnitModifySkillPoints 'Z' 在内 A..Z 字母域 → 1 | eax=1
+  [PASS] UnitModifySkillPoints 'a' 域外 A..Z 字母域 → 0 | eax=0
+  [PASS] UnitModifySkillPoints '0' 域外 A..Z 字母域 → 0 | eax=0
+  [PASS] UnitModifySkillPoints '[' 域外 A..Z 字母域 → 0 | eax=0
+  [PASS] UnitModifySkillPoints [+0x5c]&0x40000000 → 0 | eax=0
+
+[5] S5｜Q3 多盾扫描体 0x6f46e2a0 与 Spell Shield 消耗恰一次
+  [PASS] 盾表头解析为空 → 0 | eax=0
+  [PASS] 单盾(类型 0x32)吸收成功 → 1 且只评估 1 次 | eax=1 calls=1
+  [PASS] 单盾吸收失败 → 0 且不重复评估（类型扫过即止） | eax=0 calls=1
+  [PASS] 类型 0x2b 在扫描域内且命中 → 1（升序首类） | eax=1
+  [PASS] 类型 0x33 越域 → 不评估不吸收 → 0 | eax=0 calls=0
+  [PASS] 无攻击者 → 吸收 1 且 vt+0x378 恰调 1 次 | eax=1 consume=1
+  [PASS] 归属单位死亡位 → 0 且不消耗 | eax=0 consume=0
+  [PASS] 能力禁用位 [+0x20]&0x200 → 0 且不消耗 | eax=0 consume=0
+  [PASS] 盾未激活（0x6f66e610→0）→ 0 且不消耗 | eax=0 consume=0
+  [PASS] 攻击者存在且 vt+0x1d8/vt+0x1f8 皆假 → 0 且不消耗 | eax=0 consume=0
+  [PASS] 攻击者 vt+0x1d8 为真 → 放行并消耗 1 次 | eax=1 consume=1
+
+[6] S6｜Q3 寻路节流门 0x6f115060（E-0250）允许/节流序列
+  [PASS] 首帧 now=T → 放行(1) 并记时基 | eax=1 out=10 stored=10 T=10
+  [PASS] now=T+1（<周期）→ 节流(0)，输出余隙 1 | eax=0 out=1
+  [PASS] now=2T（≥周期）→ 放行(1) 并推进时基 | eax=1 stored=20
+  [PASS] 时基回绕（stored>now）→ 重算 stored=now-T 后视作满周期放行 | eax=1 out=10 stored=0x800
+
+[7] 汇总
+  向量 78，断言 PASS 83 FAIL 0
+
+TOTAL EMU VECTORS: 78  PASS: 83  FAIL: 0
