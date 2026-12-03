@@ -1,0 +1,80 @@
+# E-0318 增补一 静态探针（Q1 勘正 / Q2 深层体与事件偏移 / Q3 恢复池雾域型别）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a size=13187048 ImageBase=0x6f000000
+  .text=0x6f001000..0x6f94de9a
+  [PASS] P0-01    目标哈希与任务书钉值一致
+  [PASS] P0-02    全部取样点落在 .text 内
+  [PASS] Q1-01    GetUnitLevel 0x6f1e6210：门→tag→双尾跳 0x6f667a20/0x6f667100
+  [PASS] Q1-02    GetUnitLevel 英雄分流键＝byte[+0x33]∈'A'..'Z'（add -0x41 / cmp 0x19）＋幻象位 0x40000000
+  [PASS] Q1-03    0x6f667a20 英雄体＝[unit+0x1f0]→AGILE(+0x6c) 取值 inc＝等级；无 +0x1f0 回落 0x6f667100
+  [PASS] Q1-04    0x6f667100 非英雄体：记录 [+0xe4] 后经 Misc/MaxUnitLevel getter 夹取（cmovg 上界）
+  [PASS] Q1-05    夹取键串＝Misc/MaxUnitLevel/MaxHeroLevel（0x6f951b14/0x6f951f44/0x6f951f34）
+  [PASS] Q1-06    GetHeroLevel 0x6f1e2870 与 GetUnitLevel 共用 0x6f667a20；非英雄/幻象直接返 0（无 0x6f667100 分支）
+  [PASS] Q1-07    IsUnitAlly 0x6f1e8520：单位门→玩家门→vt+0xec 属主→0x6f23de10(player)→[+0x38] 掩码体
+  [PASS] Q1-08    IsUnitAlly 位测＝1<<(ownerId&31) & 掩码，neg/sbb 归一（无 third 参数、无 alliancetype 常量入参）
+  [PASS] Q1-09    IsUnitAlly 全 40 条指令内无 alliancetype 取参/默认值装载（默认=域根 +0x38 即 type0 槽）
+  [PASS] Q1-10    0x6f23de10＝[player+0x38] 惰建后返回（域根，type 槽步长 0x10 由 E-0245 承载）
+  [PASS] Q1-11    0x6f039860＝tag(+8/+0xc)→[+0x78] 32 位联盟掩码读出（同体亦为 AGILE int getter）
+  [PASS] Q1-12    GetFilterUnit 0x6f1e24d0：CGameState→ctx→槽 7（非事件泵槽 6）
+  [PASS] Q1-13    0x6f26b670 槽读＝[ctx+slot*0x10+0x98] 计数/[+0x9c] 基址/`[base+count*4-4]` LIFO 栈顶（ret 4）
+  [PASS] Q1-14    枚举终端 0x6f2162f0：取引用→槽 7 压→组加→槽 7 弹（flag=1 释放）
+  [PASS] Q1-15    槽 7 压弹夹住 boolexpr 求值（压→加→弹 顺序）
+  [PASS] Q1-16    终端截断：`[req+0x48]` 上限 / `[req+0x4c]` 计数（组 contains 先判，重复不入计数）
+  [PASS] Q1-17    上限判定＝test 上限(0 视为无限)∧`cmp 计数,上限; jb` 无符号；SEH handler 0x6f8c4108
+  [PASS] Q1-18    Range 计数核 0x6f211410：`0x6f222c60(上限,过滤,型别,属主)`＋回调 0x6f2162f0＋掩码 0x14fd0000
+  [PASS] Q1-19    Rect 计数核 0x6f211470 同形（截断语义共用终端）
+  [PASS] Q1-20    OfType 计数核 0x6f2114f0：型别对象进 req+0x40（终端以 [unit+0x30] 对比）
+  [PASS] Q1-21    ForceEnumPlayersCounted 0x6f211290：12 槽上限（4..15 排除）＋槽 8 压弹＋计数 [+0x40]
+  [PASS] Q1-22    玩家计数口径：AGILE 计数读/写（0x6f039860/0x6f039900）＋无符号 `jae` 早退
+  [PASS] Q2-01    ShowUnit 0x6f1f7e70：SEH handler 0x6f8c0f18；收集体 0x6f634510→vt+0x80→vt+0xd0
+  [PASS] Q2-02    隐藏支在 0x6f1f8051（条件跳早退，不经收集体）；显示支先收集后 vt+0x80
+  [PASS] Q2-03    收集体释放：`0x6f1205ce(vec, 0x6fb830b4, -2, 0)`（Storm free 转跳）
+  [PASS] Q2-04    vt 槽序钉死 [0xd0,0x80,0xd0,0x84]：两趟 0xd0 实参 1（显示前）/0（显示后），0x84 仅隐藏支
+  [PASS] Q2-05    第二趟经全局 0x6fbe40a8 条目（[entry+0x18] 对比 [obj+0x10]）确认存活后才 vt+0xd0(0)
+  [PASS] Q2-06    GetUnitRallyUnit 0x6f1e6530：SEH 0x6f8c0b28＋集结容器→0x6f3fa1f0→引用获取→句柄注册
+  [PASS] Q2-07    引用有效性门 0x6f037810 在注册前；随后释放本地引用（dec [ref+4]）
+  [PASS] Q2-08    UnitDamageTarget 0x6f1fab70：单位门→widget 门→伤害包→vt+0x120
+  [PASS] Q2-09    入口界：damagetype≤0x80000000（无符号）/attacktype≤7/weapontype≤0x18；flags 0x100（attack）｜1（ranged）
+  [PASS] Q2-10    dt 位掩码 `1<<(dt&31)` 构造于包前；包构造先于承伤槽
+  [PASS] Q2-11    成功恒返 1（EAX=1 紧随 vt+0x120）
+  [PASS] Q2-12    伤害包 0x6f685690：+0x10 量／+0x14 dt 位掩码／+0x0c flags／+0x18 0.0f／+0x1c 0／+0x20 0（ret 0x14）
+  [PASS] Q2-13    UnitDamagePoint 0x6f1faa80：门→即时核 0x6f6b19e0／延迟核 0x6f1df4d0
+  [PASS] Q2-14    分流＝`COMISS 0.0f, *delay; jb 延迟`（NaN 置 CF=1 ⇒ 归延迟）；事件键 0xfdd1f00e
+  [PASS] Q2-15    Point 界序：damagetype[+0x2c]≤0x80000000、attacktype[+0x28]≤7、weapontype[+0x30]≤0x18
+  [PASS] Q2-16    即时核调用点携带事件键与 12 实参（逐参由真字节件 E10 钉）
+  [PASS] Q2-17    即时核 0x6f6b19e0：两路枚举（0x6f633a40/0x6f661060）→逐目标 0x6f6af530
+  [PASS] Q2-18    枚举路选择＝`key & 0x7e0`（非零 0x2b/0x2a/0x25，否则 0x1f/0x1d/0xb）；SEH 0x6f92f557
+  [PASS] Q2-19    位置表项数夹取 4（`cmp count,4; cmovg`），项步长 8（x,y 对）
+  [PASS] Q2-20    查询块 0x40 字节 memset（0x6f7716ba）与块释放（0x6f1205ce）
+  [PASS] Q2-21    事件泵 0x6f1e5d90＝CGameState→ctx 槽 6（GetTriggerEventId 直读）
+  [PASS] Q2-22    受门取值器前置：槽 4（事件线程门）／槽 5（事件对象）
+  [PASS] Q2-23    槽位：GetTriggerUnit=0／GetTriggerWidget=1／GetTriggerPlayer=3
+  [PASS] Q2-24    19 名事件取值器全部经事件泵（漏：无）
+  [PASS] Q2-25    六张取值跳表解码与钉值集合一致（差：无）
+  [PASS] Q2-26    13 名比较链取值器的首键/位移字面齐备（缺：无）
+  [PASS] Q2-27    特殊下游：PrevOwner 经 0x6f1c3330；Summoning=0x6f6697b0；Transport=0x6f669790
+  [PASS] Q3-01    RestoreUnit 0x6f1f3210：缓存门→玩家门→DEG2RAD→重建体→句柄注册；z 取 0.0f 字面
+  [PASS] Q3-02    朝向经 0x6f0527e0(×DEG2RAD) 写局部；玩家号 byte[player+0x30]；缓存子体 +0x24
+  [PASS] Q3-03    重建体 0x6f227cb0：0x6f214680(名,0) 取名录→0x6f227cf0 建单位（5 实参，ret 0x18）
+  [PASS] Q3-04    池抽取 0x6f222910：数量[+0x24]/项表[+0x28]（项步长 8、权重 +4）→阈值体 0x6f8806a0→建单位
+  [PASS] Q3-05    选中规则＝累计权重首次 > 阈值（comiss/ja）；项 id＝-1 时回退项 0
+  [PASS] Q3-06    IsUnitInvisible 0x6f1e8aa0：玩家门→vt+0xfc(玩家号,0,4) 取反归一
+  [PASS] Q3-07    IsUnitDetected 0x6f1e8580：0x6f66e3b0(unit,玩家号,-1)
+  [PASS] Q3-08    探测核：unit+0x130/0x134 掩码对→子对象；每玩家 dword 数组 +0x2c／+0x74（bit0/bit1 选择，OR）
+  [PASS] Q3-09    IsUnitMasked 0x6f1e8b00：CGameState+0x34 迷雾管理器→vt+0xb8 取位→0x6f1e7e70(掩码位)
+  [PASS] Q3-10    格网查询 0x6f1e7e70：世界→格 (0x6f02f150/0x6f1ce680)、行移位 [+0x68]、格字 (+0x2c&0xfff)|(+0x30|0xf000)
+  [PASS] Q3-11    判定＝迷雾核 0x6f1c3010 返回 1（dec/neg/sbb/inc 归一，非 1 皆假）
+  [PASS] Q3-12    IsUnitIdType 0x6f1e86e0：type 0..0x1a 跳表；9/10/14..20 走 0x6f652be0 & 0x6f1daf80
+  [PASS] Q3-13    IsUnitIdType 拒绝臂（返回 0）＝type 1/11/12/13/21..26
+  [PASS] Q3-14    掩码臂＝type 9/10/14..20（与 AddType 9 项掩码表同族）
+  [PASS] Q3-15    掩码助手 0x6f1daf80＝9 项线性扫（键 [entry+4]、值 [entry+0]，未命中 0）——闭未决⑤
+  [PASS] Q3-16    掩码表 0x6f966448 九项实读：9:0x1,10:0x4,14:0x2,15:0x8,16:0x10,17:0x20,18:0x40,19:0x80,20:0x800
+  [PASS] Q3-17    掩码表项序＝型别升序（线性扫命中序与位权无关）
+  [PASS] Q3-18    IsUnitInTransport 0x6f1e8a70：双单位门→0x6f4708c0
+  [PASS] Q3-19    运输核：tag 校验→容器体 0x6f46ffc0→与实参单位同一性 sete
+  [PASS] Q3-20    商店上架核 0x6f3d92f0：槽 id 表 +0xcc／计数 +0x47c／年龄 +0x480、按钮注册 0x6f359a80、12 槽
+  [PASS] Q3-21    下架核 0x6f40ec30：12 槽线性查 id→清槽（ret 4）
+  [PASS] Q3-22    全店批量核 0x6f3d94b0：全局单位域 0x6f66ec30→遍历 0x6f02f230（回调 0x6f4122e0，4CC 0x41737564）
+  [PASS] Q3-23    全店下架核 0x6f40ec90 同形（同遍历器/同 4CC）
+-- 静态断言 74/74 PASS
+-- 摘要 sha256 由外部对 stdout 计算；双跑须同哈希
+-- 输出 sha256=60ef474469c7c445579ce6ecc227baa69f207587d409951e906a8c90506cb9c0

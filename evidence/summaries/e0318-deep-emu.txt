@@ -1,0 +1,163 @@
+== E-0318 增补一 深层体 真字节对拍（uc_emu32 / unicorn）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a size=13187048
+  零页映射=4KiB 可写  fs_base=0
+R00 SEH 开场/收尾（零页可写）真字节执行
+  返回值经 ret 正常回到哨兵（eax 可读）                              PASS
+  栈指针复原到入口值（cdecl 无自清，2 实参）                            PASS
+  收集器已被调用（说明已越过 fs 写入）                                 PASS
+  -- R00 3/3 PASS
+E01 GetUnitLevel(0x6f1e6210) / GetHeroLevel(0x6f1e2870) 共用英雄体 0x6f667a20
+  英雄体：AGILE(+0x6c) 取值 4 → 等级 5                         PASS
+  两跳 tag：包装门 + AGILE 取器，取器按 (+8)/(+0xc) 解析             PASS
+  GetHeroLevel 与 GetUnitLevel 同值（E-0308 口径一致）          PASS
+  类型字节 0x61 走夹取体 0x6f667100                            PASS
+  幻象位 0x40000000 走夹取体                                  PASS
+  [+0x1f0]==0 由英雄体内回退夹取体                               PASS
+  解析体 [+0x20]!=0（非存活）→ 0                               PASS
+  解析体标签魔数不符 → 0                                        PASS
+  包装 tag 门返回空 → 0                                      PASS
+  句柄门空 → 0                                             PASS
+  -- E01 10/10 PASS
+E02 IsUnitAlly(0x6f1e8520)：位测 1<<(属主&31) & 域根掩码，无 alliancetype 实参
+  掩码 0b101 属主 0 → 1                                    PASS
+  掩码 0b101 属主 1 → 0                                    PASS
+  掩码 0b101 属主 2 → 1                                    PASS
+  掩码 0b101 属主 3 → 0                                    PASS
+  掩码 0x80000000 属主 31 → 1                              PASS
+  属主 32 位移回卷等价 0 → 1                                   PASS
+  属主 0xFFFFFFFF 回卷 31 → 1                              PASS
+  第三实参不影响结果（无 alliancetype 语义）                         PASS
+  属主取源为 vt+0xec（每询一次，ecx=单位）                           PASS
+  玩家句柄门空 → 0                                           PASS
+  单位句柄门空 → 0                                           PASS
+  -- E02 11/11 PASS
+E03 ctx 槽 7 栈：0x6f26b980 压 / 0x6f26b670 读顶 / 0x6f26b710 弹（flag=1 释放）
+  压 0xAA 后读顶 = 0xAA                                    PASS
+  计数 1                                                 PASS
+  再压 0xBB 后读顶 = 0xBB（LIFO）                             PASS
+  计数 2                                                 PASS
+  弹 flag=1 → 0xBB                                      PASS
+  弹后读顶 = 0xAA                                          PASS
+  flag=1 触发句柄释放 1 次                                    PASS
+  弹 flag=0 → 0xAA                                      PASS
+  flag=0 不释放                                           PASS
+  栈空后读顶 = 0 且计数 0                                      PASS
+  槽 8 与槽 7 相互独立                                        PASS
+  压栈句柄由 0x6f2651d0 派生                                  PASS
+  -- E03 12/12 PASS
+E04 枚举终端 0x6f2162f0：上限 req+0x48 / 计数 +0x4c / 类型 +0x40 / 属主 +0x44 / 槽 7 窗口
+  上限 2：前 2 个受入（返回 1）                                   PASS
+  第 4 次达上限 → 返回 0（无符号 jb 早退）                           PASS
+  计数止于上限 2                                             PASS
+  去重：contains 命中不计入（4 询 3 计）                           PASS
+  去重先后：第 2 个查询即命中（计数停在 1）                              PASS
+  槽 7 在 filter/contains 期间处于已压状态                       PASS
+  槽 7 收尾归零（弹 flag=1）                                   PASS
+  filter 每受入项调用一次                                      PASS
+  类型不符：返回 1 但不压槽/不计                                    PASS
+  属主不符：返回 1 但不计                                        PASS
+  -- E04 10/10 PASS
+E05 ShowUnit(0x6f1f7e70)：收集 → 两趟 vt+0xd0(1/0) → vt+0x80 → 释放
+  收集器一次，ecx=单位、第 3 实参=&向量、末实参=1                        PASS
+  第一趟 vt+0xd0 实参 1（显示）                                 PASS
+  第二趟 vt+0xd0 实参 0（隐藏重建）                               PASS
+  两趟共 4 次 vt+0xd0（3 元素中 1 个非存活被跳）                      PASS
+  vt+0x80 夹在两趟之间                                       PASS
+  第一趟逐个查 tag（3 次），第二趟走注册表                              PASS
+  释放调用 (base, 0x6fb830b4, -2, 0)                       PASS
+  元素引用计数各减一（2→1，不触析构）                                  PASS
+  隐藏分支只调 vt+0x84 一次，不收集/不刷新/不显示                        PASS
+  句柄越注册表上限 → 第二趟跳过该项（4→3）                              PASS
+  -- E05 10/10 PASS
+E06 GetUnitRallyUnit(0x6f1e6530)：SEH 体 → 引用获取 → 有效性门 → 句柄登记
+  返回句柄 0xBEEF                                          PASS
+  关键值由 0x6f3f8250(0,0,1,1) 派生                          PASS
+  0x6f46f440 ecx=单位、实参=关键值                             PASS
+  引用体经 0x6f3fa1f0 → 0x6f1b9690 解析                      PASS
+  有效性门 0x6f037810 以解析体为 this                           PASS
+  句柄登记走 ctx 而非槽 7（槽 7 计数 0）                            PASS
+  引用计数收尾归还（+4 复原 1）                                    PASS
+  有效性门拒 → 0                                            PASS
+  引用体空 → 0                                             PASS
+  单位句柄空 → 0                                            PASS
+  -- E06 10/10 PASS
+E07 UnitDamageTarget(0x6f1fab70)：门序 → 包构造 0x6f685690 → vt+0x120
+  成功返回 1                                               PASS
+  包 +0x10 = 实参 3 所指浮点 12.5                             PASS
+  包 +0x14 = 1<<(玩家位&31) = 0x20                         PASS
+  包 +0x0 = 单位对象、+0x4 = 末实参 0x18                        PASS
+  包 +0xc = 标志 0x100|1 = 0x101（两布尔位）                    PASS
+  包 +0x18 = 全局 0x6fbb81d4 原值、+0x1c = 0                 PASS
+  包 +0x20 与栈局部 [ebp-8] 同址，构造后回填伤害类型 3                  PASS
+  vt+0x120 实参 (&标志, &包, 0, 0)                          PASS
+  栈局部 [ebp-8] = 伤害类型 3                                 PASS
+  标志位：无布尔 → 0                                          PASS
+  伤害类型 8 越界 → 0                                        PASS
+  末实参 0x19 > 0x18 越界 → 0                               PASS
+  玩家位 > 0x80000000 → 0                                 PASS
+  widget 门空 → 0                                        PASS
+  -- E07 14/14 PASS
+E08 UnitDamagePoint(0x6f1faa80)：COMISS 延迟分流 → 即时核 0x6f6b19e0 / 延迟核 0x6f1df4d0
+  延迟 0 → 即时核（返回 1）                                     PASS
+  即时核 ecx = 实参 4（0x33）                                 PASS
+  即时核 arg6 = 事件键 0xfdd1f00e                            PASS
+  即时核 arg7 = 单位、arg8 = -1                              PASS
+  即时核 arg2 = 1 / arg12 = 0（标志默认）                       PASS
+  即时核 arg1 所指浮点 = 7.25                                 PASS
+  延迟 <0 → 即时核                                          PASS
+  延迟 >0 → 延迟核（9 栈实参）                                   PASS
+  延迟核 ecx = 延迟浮点指针                                     PASS
+  延迟核实参含 -1 / 单位 / 0xfdd1f00e                          PASS
+  NaN 延迟（comiss 无序）→ 延迟核                               PASS
+  伤害类型 8 越界 → 0                                        PASS
+  玩家位 > 0x80000000 → 0                                 PASS
+  -- E08 13/13 PASS
+E09 RestoreUnit 重建体 0x6f227cb0：名称解析 0x6f214680 → 0x6f227cf0(5 实参)
+  名称解析以 (name,0) 二实参发起                                 PASS
+  重建体 ecx=解析对象、5 实参原样                                  PASS
+  返回重建体结果 0x5EED                                       PASS
+  名称解析失败 → 0 且不调重建体                                    PASS
+  -- E09 4/4 PASS
+E10 PlaceRandomUnit 池抽取体 0x6f222910：权重累计（软浮点真算）→ 阈值 → 首超项
+  返回建单位结果 0x9001                                       PASS
+  阈值落 [0, 总权) 且选中首个累计超阈项（id 0x42）                      PASS
+  建单位 ecx = 池体首实参                                      PASS
+  建单位 3 栈实参原样传递                                        PASS
+  选中项 id = -1 → 回退 items[0]（0x51）                      PASS
+  首项即超阈 → 选 0x61                                       PASS
+  空池 → 0 且不取随机/不建单位                                    PASS
+  首趟全量累计 + 次趟至选中项早退（按项序 +4 权重）                         PASS
+  -- E10 8/8 PASS
+E11 迷雾格网核 0x6f1e7e70：格化 → (gy<<shift)+gx → 双表掩码字 → 三态核
+  三态核返回 1 → 谓词 1                                       PASS
+  高字 = 0xf000 | cellB[idx] = 0xf567                    PASS
+  中字 = cellA[idx] & 0xfff = 0x234                      PASS
+  第 3 实参 = 掩码原样 0x800                                  PASS
+  三态核返回 0 → 0                                          PASS
+  三态核返回 2 → 0                                          PASS
+  格 (0,0) 走 cellA/cellB 首字                             PASS
+  三态核返回 3 → 0                                          PASS
+  -- E11 8/8 PASS
+E12 IsUnitMasked(0x6f1e8b00) / IsUnitDetected(0x6f1e8580)：玩家掩码位 → 迷雾核
+  IsUnitMasked 透传迷雾核结果 1                               PASS
+  掩码 = 1<<玩家字节(+0x30=6) = 0x40                         PASS
+  位置经 vt+0xb8 取三浮点后按值传入格化                              PASS
+  玩家句柄空 → 0                                            PASS
+  IsUnitDetected 透传 1                                  PASS
+  探测核 ecx=单位、实参 (玩家字节 6, -1)                           PASS
+  单位句柄空 → 0                                            PASS
+  -- E12 7/7 PASS
+E13 IsUnitInTransport(0x6f1e8a70) / IsUnitIdType(0x6f1e86e0) 分发
+  运输谓词透传 1                                             PASS
+  容器核实参 = 第二单位                                         PASS
+  首单位取第 1 实参、容器取第 2 实参（不互换）                            PASS
+  单位句柄空 → 0                                            PASS
+  IsUnitIdType 类 0：0x41('A') → 1                       PASS
+  'Z' → 1                                              PASS
+  'M' → 1                                              PASS
+  'a' → 0                                              PASS
+  0x00 → 0                                             PASS
+  类别 > 0x1a → 0（跳表越界臂）                                 PASS
+  -- E13 10/10 PASS
+-- 真字节断言 130/130 PASS
+-- 输出 sha256=610440b8894f03f4b84fdaa833fe86c11f8dec9329e4fb6d09bce33f618392a2
