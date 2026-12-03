@@ -1,6 +1,6 @@
-# E-0331 增补零桥真字节取证摘要（Q1–Q9：CMapInfoPane 布局逐句 / +0x184 定性 / bd750 / AdvOptDisplay 闭未决② / 屏11三子屏 / LMJoin case4 / LoadMapInfo 顶行定位）
+# E-0331 增补零桥真字节取证摘要（Q1–Q11：CMapInfoPane 布局逐句 / +0x184 定性 / bd750 / AdvOptDisplay 闭未决② / 屏11三子屏 / LMJoin case4 / LoadMapInfo 顶行 / statString 与截断体）
 # Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
-# RESULT: 37/37 PASS
+# RESULT: 44/44 PASS
 
 [PASS] B0: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 [PASS] Q1-1: FUN_6f0bd960(this, width): 写 [ecx+0x58]=float 后尾跳 FUN_6f0bd630(0)（CLayoutFrame 宽 setter，非行位）
@@ -39,6 +39,13 @@
 [PASS] Q9-1: LoadMapInfo 两处读 [+0x180] (@0x6f2b3b8b/3bf5): 为 MapDescValue(+0x3f0) 多行截断最大高门——!=0 调 FUN_6f2a23d0(cap 0x301)，==0 直接 SStrCopy，非顶行定位
 [PASS] Q9-2: 顶行宽度与 AuthIcon 门 (@0x6f2b3c95..3d90): 空名隐藏 AuthIcon/MaxPlayersIcon；非空算 half_base=0.5*(w_mp+0.0025+w_name)；auth!=2 显示且 shift_x=0.5*(w_auth+0.0025)+half_base；auth==2 隐藏且 shift_x=(w_auth+0.0025)+half_base（无 0.5 乘）
 [PASS] Q9-3: 顶行唯一布局写 @0x6f2b3ddb: FUN_6f0bd8a0(MaxPlayersIcon+0xb4, from=0 TL, rel=pane+0xb4, to=1 TOP, x=-shift_x, y=-[edi+0x3ac](-0.002f), inv=1) + bd630(1)×4；MapNameValue/AuthIcon 靠 FDF SetPoint LEFT→RIGHT(0.0025,0) 级联
+[PASS] Q10-1: 7-bit 解码 0x6f83ff40(入<=0x7f,出<=0x68) + 顺序读原语 6f04d3b0(1B)/6f04d4f0(4B)/6f04d420(2B) 逐位确认
+[PASS] Q10-2: Q10a 编解码双向铁证: 明文 byte0=u8 speed([+0x31])、bytes1..4=u32 adv_flags([+0x34]) 分开读写（无 and~3/shr 位剥离，故 NORMAL(1) 局 [+0x34] 可直接 ==0x648）
+[PASS] Q10-3: Q10b: map_path(+0x54,cap 0x36) 自明文偏移13起顺序读 cstr，creator(+0x8a,cap 0x10) 紧随其后；game_type_flags(+0xa0) 直接拷自 GameInfoBlock [edi+0xb4]（非 statString）
+[PASS] Q10-4: Q10c: FUN_6f291ca0 读节点指针 [+0x1f4]->[+0xc]（下标缓存 [+0x1f8]/脏标 [+0x1fc]）；事件6通知 FUN_6f28ddb0 全 .text 唯一调用站=SelectRow(0x6f29ced0) @0x6f29cf4d（0<=idx<count 且 notify!=0 时触发，idx=-1 不触发）
+[PASS] Q11-1: Q11a/b: 签名 (ecx=src, edx=font, [ebp+8]=max_w, [+0xc]=font_h, [+0x10]=dst, [+0x14]=cap) void RET 0x10；空串或 FUN_6f17fa90 返 fit_chars==0 均写 dst[0]=0 早退
+[PASS] Q11-2: Q11b/c: FUN_6f050150/6f050190→6f050160 跳过 UTF-8 续字节 (b&0xc0==0x80) 逐码点进/退；stripped_len([ebp-0x208])<=fit_bytes(esi) 走不截断支 Ordinal_501(dst,src,cap)
+[PASS] Q11-3: Q11c/d/e: 截断支先钳 fit_bytes=min(fit_bytes, cap-1)→memcpy+NUL→退位环至多退 3 个 UTF-8 码点(esi<=0 止)→无条件 Ordinal_503(dst, '...'@0x6f974f6c, 0x7fffffff) 拼接；返回 void
 
 ## Q1 FUN_6f0bd960 / FUN_6f0bd7c0 逐句汇编
   [FUN_6f0bd960 (SetWidth +0x58)]
@@ -197,3 +204,25 @@
     0x6f2b3ddb  FUN_6f0bd8a0  this=MaxPlayersIcon(+0x3c0)+0xb4, from=0(TOPLEFT), rel=pane+0xb4, to=1(TOP), x=-shift_x, y=-[edi+0x3ac](-0.002f), inv=1
     0x6f2b3e70/3e83/3e96/3ea9 FUN_6f0bd630(1) x4: MaxPlayersIcon / MaxPlayersValue / MapNameValue / AuthIcon
     无 FUN_6f0bcb50 / FUN_6f0bd960 / FUN_6f0bd7c0；MapNameValue/AuthIcon/MaxPlayersValue 由 MapInfoPane.fdf 静态锚链定位
+
+## Q10 statString 解码布局 (0x6f842750 / 0x6f841bf0) 与选择通知链
+  7-bit 解码 FUN_6f83ff40(入 max 0x7f, 出 max 0x68): 每 8 字节首字节 mask>>1 存后续 7 字节 bit0
+  明文顺序 (双向 0x6f841bf0 写 / 0x6f842750 读):
+    [0]     u8   -> stat+0x31 (speed: 0=SLOW/1=NORMAL/2=FAST; FUN_6f283400 校验 <=2)
+    [1..4]  u32  -> stat+0x34 (adv_flags: 无位剥离，直接传 SetFlags 0x6f2e7510 判 ==0x648)
+    [5..6]  u16  -> stat+0x38 (map_width)  |  [7..8] u16 -> stat+0x3a (map_height)  |  [9..12] u32 -> stat+0x3c (map_crc)
+    [13..]  cstr -> stat+0x54 (map_path, cap 0x36)  |  next cstr -> stat+0x8a (creator, cap 0x10)
+    next    u8   -> stat+0x30  |  opt 20B -> stat+0x40..0x54 (SHA-1; 缺则清零，尾须 cursor==len)
+  GameInfoBlock (item+0xc) 直拷: [0..0x20]->game_name, [0x20..0x30]->pwd, [0xb0]->stat+0x9c(slots 1..16), [0xb4]->stat+0xa0(game_type_flags, 0x200=save)
+  选择状态: CListBoxWar3 +0x1f4=选中节点(FUN_6f291ca0 返 [node+0xc]), +0x1f8=选中下标缓存, +0x1fc=下标脏标; SelectRow(0x6f29ced0) @0x6f29cf4d 唯一触发 FUN_6f28ddb0(事件6->LMJoin case4)
+
+## Q11 FUN_6f2a2540 逐句语义表（0x6f2a2540..0x6f2a26a1）
+  签名: void __fastcall FUN_6f2a2540(ecx=src, edx=font, [ebp+8]=max_w, [+0xc]=font_h, [+0x10]=dst, [+0x14]=dst_cap) RET 0x10
+  1) @0x6f2a2563: src==NULL || src[0]==0 -> dst[0]=0 早退 (@0x6f2a268e)
+  2) @0x6f2a258a: FUN_6f2a2300 剥色码(flags=0x600)入 [ebp-0x204](cap 0x200) -> [ebp-0x208]=SStrLen(stripped)
+  3) @0x6f2a25d8: fit_chars=FUN_6f17fa90(font, src, font_h, max_w, SStrLen(src), &used_w, 0.0f, 0x800); ==0 -> dst[0]=0 早退
+  4) @0x6f2a25f4: 循环 fit_chars 次调 FUN_6f050150(UTF-8 前进1码点) 得 fit_bytes(esi); ==0 -> dst[0]=0 早退
+  5) @0x6f2a260c: 若 stripped_len([ebp-0x208]) <= fit_bytes(esi) -> @0x6f2a2676 Ordinal_501(dst, src, dst_cap) 原样拷贝返回
+  6) @0x6f2a2614: 否则若 fit_bytes >= dst_cap 则 fit_bytes = dst_cap - 1 -> @0x6f2a2621 memcpy(dst, src, fit_bytes) + dst[fit_bytes]=0
+  7) @0x6f2a262d: dec esi; 若 esi>0 循环 ebx=0..2: esi=FUN_6f050190(UTF-8 退至码点首字节), dst[esi]=0, dec esi, esi<=0 提前停（至多裁 3 码点）
+  8) @0x6f2a2659: Ordinal_503(dst, '...'@0x6f974f6c, 0x7fffffff) 无界拼接省略号返回（无返回值）

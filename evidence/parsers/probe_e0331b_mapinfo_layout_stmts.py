@@ -16,6 +16,9 @@
       statString 解码（0x6f283400/0x6f842750）+ 地图后缀校验（0x6f702cd0）逐句与机械实参表
 - Q9: CMapInfoPane::LoadMapInfo（0x6f2b35b0）两处读 [+0x180]（MapDesc 多行截断最大高）及
       MaxPlayersIcon/MapNameValue/AuthIcon 顶行居中定位（0x6f2b3ddb FUN_6f0bd8a0）逐句与机械实参表
+- Q10: statString 编解码（0x6f83ff40 / 0x6f842750 / 0x6f841bf0）确认 byte0=u8 speed 与 bytes1..4=u32 adv_flags
+       独立读/写（无位剥离）及 GameInfoBlock +0xb4=game_type_flags；FUN_6f291ca0 / SelectRow / 事件6通知
+- Q11: FUN_6f2a2540 截断省略体逐句（实参序/剥色测宽/UTF-8 退位环至多3码点/"..." 拼接 Ordinal_503/cap 钳制）
 
 运行：
   python -I evidence/parsers/probe_e0331b_mapinfo_layout_stmts.py
@@ -1123,10 +1126,164 @@ def main():
     out_lines.append("    0x6f2b3e70/3e83/3e96/3ea9 FUN_6f0bd630(1) x4: MaxPlayersIcon / MaxPlayersValue / MapNameValue / AuthIcon")
     out_lines.append("    无 FUN_6f0bcb50 / FUN_6f0bd960 / FUN_6f0bd7c0；MapNameValue/AuthIcon/MaxPlayersValue 由 MapInfoPane.fdf 静态锚链定位")
 
+    # =========================================================================
+    # Q10: statString 7-bit unencode + layout (0x6f83ff40/6f842750/6f841bf0) + selection/event6
+    # =========================================================================
+    f_unenc = pe.disasm_func(0x6F83FF40, 80)
+    f_enc_body = pe.disasm_func(0x6F841BF0, 60)
+    f_ru8 = pe.disasm_func(0x6F04D3B0, 30)
+    f_ru32 = pe.disasm_func(0x6F04D4F0, 30)
+    f_ru16 = pe.disasm_func(0x6F04D420, 30)
+    f_getsel = pe.disasm_func(0x6F291CA0, 80)
+    f_getidx = pe.disasm_func(0x6F291C20, 60)
+    f_selrow = pe.disasm_func(0x6F29CED0, 80)
+    f_ev6 = pe.disasm_func(0x6F28DDB0, 50)
+    ev6_callers = pe.find_rel32_refs(0xE8, 0x6F28DDB0)
+
+    check(
+        "Q10-1",
+        has_exact_seq(f_unenc, [("test", "bl, 7"), ("jne", "0x6f83ff6b"), ("mov", "dl, al"), ("shr", "dl, 1")])
+        and has_exact_seq(f_unenc, [("cmp", "esi, 0x68"), ("jae", "0x6f83ffab")])
+        and has_exact_seq(f_unenc, [("cmp", "ebx, 0x80")])
+        and has_exact_seq(f_ru8, [("push", "1"), ("push", "dword ptr [esi + 0x14]"), ("call", "0x6f04d310")])
+        and has_exact_seq(f_ru32, [("push", "4"), ("push", "dword ptr [esi + 0x14]"), ("call", "0x6f04d310")])
+        and has_exact_seq(f_ru16, [("push", "2"), ("push", "dword ptr [esi + 0x14]"), ("call", "0x6f04d310")]),
+        "7-bit 解码 0x6f83ff40(入<=0x7f,出<=0x68) + 顺序读原语 6f04d3b0(1B)/6f04d4f0(4B)/6f04d420(2B) 逐位确认",
+    )
+    check(
+        "Q10-2",
+        has_exact_seq(
+            f_stat_dec,
+            [
+                ("lea", "eax, [esi + 0x31]"),
+                ("mov", "dword ptr [ebp - 0x84], 0"),
+                ("push", "eax"),
+                ("lea", "ecx, [ebp - 0x98]"),
+                ("call", "0x6f04d3b0"),
+                ("lea", "eax, [esi + 0x34]"),
+                ("push", "eax"),
+                ("lea", "ecx, [ebp - 0x98]"),
+                ("call", "0x6f04d4f0"),
+            ],
+        )
+        and has_exact_seq(
+            f_enc_body,
+            [
+                ("movzx", "eax, byte ptr [esi + 1]"),
+                ("push", "eax"),
+                ("call", "0x6f04dfa0"),
+                ("push", "dword ptr [esi + 4]"),
+                ("mov", "ecx, edi"),
+                ("call", "0x6f04e1d0"),
+            ],
+        ),
+        "Q10a 编解码双向铁证: 明文 byte0=u8 speed([+0x31])、bytes1..4=u32 adv_flags([+0x34]) 分开读写（无 and~3/shr 位剥离，故 NORMAL(1) 局 [+0x34] 可直接 ==0x648）",
+    )
+    check(
+        "Q10-3",
+        has_exact_seq(f_stat_dec, [("lea", "eax, [esi + 0x38]"), ("push", "eax"), ("lea", "ecx, [ebp - 0x98]"), ("call", "0x6f04d420"), ("lea", "eax, [esi + 0x3a]"), ("push", "eax"), ("lea", "ecx, [ebp - 0x98]"), ("call", "0x6f04d420"), ("lea", "eax, [esi + 0x3c]"), ("push", "eax"), ("lea", "ecx, [ebp - 0x98]"), ("call", "0x6f04d4f0"), ("push", "0x36"), ("lea", "ebx, [esi + 0x54]")])
+        and has_exact_seq(f_stat_dec, [("push", "0x10"), ("lea", "ebx, [esi + 0x8a]")])
+        and has_exact_seq(f_stat_dec, [("mov", "eax, dword ptr [edi + 0xb0]"), ("mov", "dword ptr [esi + 0x9c], eax"), ("dec", "eax"), ("cmp", "eax, 0xf"), ("ja", "0x6f8428e8"), ("mov", "eax, dword ptr [edi + 0xb4]"), ("mov", "dword ptr [esi + 0xa0], eax")]),
+        "Q10b: map_path(+0x54,cap 0x36) 自明文偏移13起顺序读 cstr，creator(+0x8a,cap 0x10) 紧随其后；game_type_flags(+0xa0) 直接拷自 GameInfoBlock [edi+0xb4]（非 statString）",
+    )
+    check(
+        "Q10-4",
+        has_exact_seq(f_getsel, [("mov", "esi, dword ptr [ecx + 0x1f4]"), ("test", "esi, esi"), ("je", "0x6f291cf7"), ("mov", "esi, dword ptr [esi + 0xc]")])
+        and has_exact_seq(f_getidx, [("cmp", "dword ptr [edx + 0x1fc], 0"), ("je", "0x6f291c8e")])
+        and ev6_callers == [0x6F29CF4D]
+        and has_exact_seq(f_ev6, [("push", "6"), ("call", "0x6f0566d0")])
+        and has_exact_seq(f_selrow, [("test", "edi, edi"), ("js", "0x6f29cf52"), ("cmp", "edi, dword ptr [ecx + 0x1f0]"), ("jge", "0x6f29cf52")])
+        and has_exact_seq(f_selrow, [("cmp", "dword ptr [ebp + 0xc], 0"), ("pop", "esi"), ("pop", "ebx"), ("je", "0x6f29cf52"), ("call", "0x6f28ddb0")]),
+        "Q10c: FUN_6f291ca0 读节点指针 [+0x1f4]->[+0xc]（下标缓存 [+0x1f8]/脏标 [+0x1fc]）；事件6通知 FUN_6f28ddb0 全 .text 唯一调用站=SelectRow(0x6f29ced0) @0x6f29cf4d（0<=idx<count 且 notify!=0 时触发，idx=-1 不触发）",
+    )
+
+    sec("Q10 statString 解码布局 (0x6f842750 / 0x6f841bf0) 与选择通知链")
+    out_lines.append("  7-bit 解码 FUN_6f83ff40(入 max 0x7f, 出 max 0x68): 每 8 字节首字节 mask>>1 存后续 7 字节 bit0")
+    out_lines.append("  明文顺序 (双向 0x6f841bf0 写 / 0x6f842750 读):")
+    out_lines.append("    [0]     u8   -> stat+0x31 (speed: 0=SLOW/1=NORMAL/2=FAST; FUN_6f283400 校验 <=2)")
+    out_lines.append("    [1..4]  u32  -> stat+0x34 (adv_flags: 无位剥离，直接传 SetFlags 0x6f2e7510 判 ==0x648)")
+    out_lines.append("    [5..6]  u16  -> stat+0x38 (map_width)  |  [7..8] u16 -> stat+0x3a (map_height)  |  [9..12] u32 -> stat+0x3c (map_crc)")
+    out_lines.append("    [13..]  cstr -> stat+0x54 (map_path, cap 0x36)  |  next cstr -> stat+0x8a (creator, cap 0x10)")
+    out_lines.append("    next    u8   -> stat+0x30  |  opt 20B -> stat+0x40..0x54 (SHA-1; 缺则清零，尾须 cursor==len)")
+    out_lines.append("  GameInfoBlock (item+0xc) 直拷: [0..0x20]->game_name, [0x20..0x30]->pwd, [0xb0]->stat+0x9c(slots 1..16), [0xb4]->stat+0xa0(game_type_flags, 0x200=save)")
+    out_lines.append("  选择状态: CListBoxWar3 +0x1f4=选中节点(FUN_6f291ca0 返 [node+0xc]), +0x1f8=选中下标缓存, +0x1fc=下标脏标; SelectRow(0x6f29ced0) @0x6f29cf4d 唯一触发 FUN_6f28ddb0(事件6->LMJoin case4)")
+
+    # =========================================================================
+    # Q11: FUN_6f2a2540 truncate + ellipsis helper (full statement verification)
+    # =========================================================================
+    f_trunc = pe.disasm_func(0x6F2A2540, 160)
+    f_u8next = pe.disasm_func(0x6F050150, 10)
+    f_u8prev = pe.disasm_func(0x6F050190, 10)
+    f_u8step = pe.disasm_func(0x6F050160, 30)
+    check(
+        "Q11-1",
+        find_seq_va(f_trunc, [("mov", "ebx, ecx"), ("mov", "esi, edx"), ("push", "edi"), ("mov", "edi, dword ptr [ebp + 0x10]"), ("mov", "dword ptr [ebp - 0x20c], edi"), ("test", "ebx, ebx"), ("je", "0x6f2a268e"), ("cmp", "byte ptr [ebx], 0"), ("je", "0x6f2a268e")]) == 0x6F2A2555
+        and has_exact_seq(f_trunc, [("call", "0x6f2a2300"), ("lea", "eax, [ebp - 0x204]"), ("push", "eax"), ("call", "0x6f1206e2")])
+        and has_exact_seq(f_trunc, [("movss", "xmm0, dword ptr [ebp + 8]"), ("mov", "edx, ebx"), ("push", "eax"), ("sub", "esp, 8"), ("mov", "ecx, esi"), ("movss", "dword ptr [esp + 4], xmm0"), ("movss", "xmm0, dword ptr [ebp + 0xc]"), ("movss", "dword ptr [esp], xmm0"), ("call", "0x6f17fa90"), ("xor", "esi, esi"), ("test", "eax, eax"), ("je", "0x6f2a268e")]),
+        "Q11a/b: 签名 (ecx=src, edx=font, [ebp+8]=max_w, [+0xc]=font_h, [+0x10]=dst, [+0x14]=cap) void RET 0x10；空串或 FUN_6f17fa90 返 fit_chars==0 均写 dst[0]=0 早退",
+    )
+    check(
+        "Q11-2",
+        has_exact_seq(f_u8next, [("push", "1"), ("inc", "edx"), ("call", "0x6f050160")])
+        and has_exact_seq(f_u8prev, [("push", "-1"), ("call", "0x6f050160")])
+        and has_exact_seq(f_u8step, [("and", "al, 0xc0"), ("cmp", "al, 0x80"), ("jne", "0x6f050183"), ("add", "edx, esi")])
+        and has_exact_seq(f_trunc, [("cmp", "dword ptr [ebp - 0x208], esi"), ("jle", "0x6f2a2671")])
+        and has_exact_seq(f_trunc, [("push", "dword ptr [ebp + 0x14]"), ("push", "ebx"), ("push", "edi"), ("call", "0x6f120634")]),
+        "Q11b/c: FUN_6f050150/6f050190→6f050160 跳过 UTF-8 续字节 (b&0xc0==0x80) 逐码点进/退；stripped_len([ebp-0x208])<=fit_bytes(esi) 走不截断支 Ordinal_501(dst,src,cap)",
+    )
+    check(
+        "Q11-3",
+        pe.rstr(0x6F974F6C) == "..."
+        and has_exact_seq(
+            f_trunc,
+            [
+                ("mov", "eax, dword ptr [ebp + 0x14]"),
+                ("cmp", "esi, eax"),
+                ("jl", "0x6f2a261e"),
+                ("lea", "esi, [eax - 1]"),
+                ("push", "esi"),
+                ("push", "ebx"),
+                ("push", "edi"),
+                ("call", "0x6f771a66"),
+                ("mov", "byte ptr [edi + esi], 0"),
+            ],
+        )
+        and has_exact_seq(
+            f_trunc,
+            [
+                ("call", "0x6f050190"),
+                ("mov", "esi, eax"),
+                ("mov", "byte ptr [edi + esi], 0"),
+                ("dec", "esi"),
+                ("test", "esi, esi"),
+                ("jle", "0x6f2a264e"),
+                ("inc", "ebx"),
+                ("cmp", "ebx, 3"),
+                ("jl", "0x6f2a2634"),
+                ("push", "0x7fffffff"),
+                ("push", "0x6f974f6c"),
+                ("push", "edi"),
+                ("call", "0x6f12063a"),
+            ],
+        ),
+        "Q11c/d/e: 截断支先钳 fit_bytes=min(fit_bytes, cap-1)→memcpy+NUL→退位环至多退 3 个 UTF-8 码点(esi<=0 止)→无条件 Ordinal_503(dst, '...'@0x6f974f6c, 0x7fffffff) 拼接；返回 void",
+    )
+
+    sec("Q11 FUN_6f2a2540 逐句语义表（0x6f2a2540..0x6f2a26a1）")
+    out_lines.append("  签名: void __fastcall FUN_6f2a2540(ecx=src, edx=font, [ebp+8]=max_w, [+0xc]=font_h, [+0x10]=dst, [+0x14]=dst_cap) RET 0x10")
+    out_lines.append("  1) @0x6f2a2563: src==NULL || src[0]==0 -> dst[0]=0 早退 (@0x6f2a268e)")
+    out_lines.append("  2) @0x6f2a258a: FUN_6f2a2300 剥色码(flags=0x600)入 [ebp-0x204](cap 0x200) -> [ebp-0x208]=SStrLen(stripped)")
+    out_lines.append("  3) @0x6f2a25d8: fit_chars=FUN_6f17fa90(font, src, font_h, max_w, SStrLen(src), &used_w, 0.0f, 0x800); ==0 -> dst[0]=0 早退")
+    out_lines.append("  4) @0x6f2a25f4: 循环 fit_chars 次调 FUN_6f050150(UTF-8 前进1码点) 得 fit_bytes(esi); ==0 -> dst[0]=0 早退")
+    out_lines.append("  5) @0x6f2a260c: 若 stripped_len([ebp-0x208]) <= fit_bytes(esi) -> @0x6f2a2676 Ordinal_501(dst, src, dst_cap) 原样拷贝返回")
+    out_lines.append("  6) @0x6f2a2614: 否则若 fit_bytes >= dst_cap 则 fit_bytes = dst_cap - 1 -> @0x6f2a2621 memcpy(dst, src, fit_bytes) + dst[fit_bytes]=0")
+    out_lines.append("  7) @0x6f2a262d: dec esi; 若 esi>0 循环 ebx=0..2: esi=FUN_6f050190(UTF-8 退至码点首字节), dst[esi]=0, dec esi, esi<=0 提前停（至多裁 3 码点）")
+    out_lines.append("  8) @0x6f2a2659: Ordinal_503(dst, '...'@0x6f974f6c, 0x7fffffff) 无界拼接省略号返回（无返回值）")
+
     passed = sum(1 for _, ok, _ in results if ok)
     total = len(results)
     header = [
-        "# E-0331 增补零桥真字节取证摘要（Q1–Q9：CMapInfoPane 布局逐句 / +0x184 定性 / bd750 / AdvOptDisplay 闭未决② / 屏11三子屏 / LMJoin case4 / LoadMapInfo 顶行定位）",
+        "# E-0331 增补零桥真字节取证摘要（Q1–Q11：CMapInfoPane 布局逐句 / +0x184 定性 / bd750 / AdvOptDisplay 闭未决② / 屏11三子屏 / LMJoin case4 / LoadMapInfo 顶行 / statString 与截断体）",
         f"# Game.dll sha256: {pe.sha256}",
         f"# RESULT: {passed}/{total} PASS",
         "",
