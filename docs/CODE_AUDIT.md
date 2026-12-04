@@ -56,6 +56,14 @@
 
 `render/anima.rs` 从 1881 行拆至 512 行，插值、蒙皮调色板和单测迁入子模块，最长 784 行。`audio.rs` 从 1733 行拆至 578 行，后端、播放编排、资源池和池化播放迁入子模块，最长 401 行。[动画与音频拆分记录](../.zcode/plans/animation-audio-modules-20261204.md)
 
+
+第二轮（2026-12-04 下午，纯消费零取证）以同口径再拆 29 个源文件，八笔提交（`2a09cd58`、`0009c235`、`d655376f`、`a432f533`、`98c1809e`、`288ca113`、`588d9fe4`、`c1655c4c`）。合计 39629 行拆至入口 14659 行，新增 91 个子模块，最长 859 行（非测试子模块最长 720 行）。拆分后 `crates/war3/src` 有 16 个 Rust 文件超过 1000 行：6 个结构沿留项（既有登记的 `native_table.rs`、`attr_dispatch.rs`、`layers.rs`、`objdata.rs`、`slot3.rs` 与本轮登记的 `stream_vm.rs`）和 10 个归属在途窗口文件面的文件，见下节。[第二轮拆分记录](../.zcode/plans/split-modules-20261204.md)
+
+- `script_runtime`：`player_trig_geom_natives.rs` 1226 → 230（四族分派成文件）；`vm_exec.rs` 1736 → 521（显式 `#[path]` 声明四个子模块，`#[path]` 双编译 harness 照常）；`spell_natives.rs` 1145 → 902（参数解析与运行期门迁出）。
+- `world_runtime`：`attack_chain.rs` 2066 → 165（八个子模块）、`order_validation.rs` 1531 → 140、`motion_exec.rs` 1495 → 633、`motion_chain.rs` 1444 → 513、`receive_damage.rs` 1325 → 593、`spell/order_variants.rs` 1480 → 589、`motion_pathfind.rs` 1041 → 113；`harvest`、`attack_exec` 的单测外移。
+- `glue`：`w3gs.rs` 1848 → 295；`evtrt.rs` 1521 → 374（`EventRuntime` 的 impl 按方法族分四个文件承载）；`teamsetup.rs`、`pageface.rs` 的单测外移。
+- `render`：`terrain_geoset.rs` 1758 → 390、`terrain_cliff_band.rs` 1605 → 441、`terrain_overlay.rs` 1152 → 118、`frameui.rs` 1136 → 321、`atlas.rs` 1127 → 444。
+- crate 根：`world_entry.rs` 2111 → 611（`WorldEntryChain` 的 impl 分四个文件，16 字段的 `ChainHostBridge` 随其构造点 `frame` 走）、`entity_store.rs` 1412 → 654、`replay.rs` 1420 → 388、`camstate.rs` 1339 → 247、`game_hud.rs` 1254 → 646、`hudframes/slot3_events.rs` 1150 → 543、`runtime_host.rs` 1115 → 445、`tick_runtime.rs` 1016 → 842。
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
@@ -65,6 +73,7 @@
 - **bin/menu_preview.rs 1602（沿留·边界登记）**：bin 工程胶水；`preview_pack_e0216` 黑盒消费 CLI 输出，拆 `bin/menu_preview/` 目录模块须保逐字节等价——收益/风险比低；后续新增职责应先入子目录不再续 append（若拆，tests/preview_runtime_e0008_e0094.rs 复刻装配序的注释需同步）。
 - **500-999 带**：A/W 类 32 文件维持（单一证据表/单链刀/收益低者）；仅 pump.rs 与 devchain.rs 两个 B 类已拆（刀 18/19）。
 
+- **第二轮沿留（2026-12-04 下午）**：`script_runtime/stream_vm.rs` 1454 行=单个 755 行 `dispatch_loop` 函数＋222 行证据文档头，按函数不可拆；`menuflow/runtime.rs` 3400、`menuflow/lan_net.rs` 2549、`menuflow.rs` 2261、`menuflow/window.rs` 1553、`menuflow/assemble.rs` 1478、`menuflow/lan.rs` 1422、`render/particle2.rs` 1709、`script_runtime/item_natives.rs` 1594、`world_runtime/item/shop.rs` 1493、`world_runtime/item/inventory.rs` 1067 归属在途窗口文件面（菜单线／RNG-SWAP／ITEM2），本轮不越面，留待归属窗口按同法拆分。
 ## 组织约定补遗（本班固化）
 
 - 目录模块根文件布局：`//!` doc → `use` 组 → 「子模块」注记块（`pub mod` 声明+`pub use` 再导出）→ 域内容；内联 mod 提升位点的原段位声明保留（历史段注可考）。
@@ -72,6 +81,9 @@
 - 行内 `#[cfg(test)] mod tests` 外移为同名目录 `tests.rs`（`use super::*` 语义不变；若原赖父层 use 项则子文件补显式 import）。
 - 跨文件 impl（同 struct 多 impl 块分域文件）合法承载；被跨文件访问的私有字段/方法升 `pub(crate)`（prefs::RuntimePreferences 字段、game_session::GameSession 字段、mpq::chain copy_cap/volume_of/pooled、mapload FmtCursor 读原语）。
 
+- 第二轮补遗（大 `impl` 块分文件）：各子文件自带 `impl X { … }` 包裹，方法体保持原缩进零重排；仅被兄弟文件访问的私有项升 `pub(super)`，跨两层引用写 `super::super::X`；随构造点走的私有桥类型不外移（`world_entry/drive.rs` 的 `ChainHostBridge`）。
+- `#[path]` 双编译模块的子模块一律用显式路径声明（`vm_exec`、`tick_runtime` 先例）；CRLF blob 源文件拆分后入口保持 CRLF、新子模块按兄弟文件行尾（`game_hud` 先例）；自包含子文件不挂 `use super::*`（以 unused 警告判定后移除）。
+- 纯搬家的机械核对：按行区间从 HEAD blob 字节级切出，对最终文件做忽略空白的 token 流比对并核恒等式（原文件 token = 各区间 token + 显式丢弃行 token）；允许的差异只有模块声明、再导出、`impl` 包裹、`pub(super)`、路径修正与 rustfmt 逗号。去缩进不得触及多行字符串字面量的续行。
 ## 复验口径
 
 每刀=cargo check 零错+12 警告基线族恒等+触及面定向套件绿+rustfmt 触及文件 clean；终验=全量 `cargo test --workspace --no-fail-fast` 红集与班前基线**恒等**（基线红=e0130 语料漂移 33≠36 白名单+render_e0135×3 本机无 WARP 白名单；终验 145 ok/2 FAILED 套件与基线逐套件对账零新红）。台账=.zcode/plans/plan-spec-refactor-20261114.md。

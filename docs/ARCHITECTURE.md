@@ -57,6 +57,7 @@ flowchart TD
 - `assetreg`、`assetflow`、`uidref`、`model`：版本化资源名、资源池、UI 资源引用闭包，以及 MDL/MDLX 模型容器与分节解析。
   - 2026-12-04 拆分后，`model.rs` 保留容器数据模型和公开入口。`model/container.rs` 分派 22 个分节，同目录的 `mesh.rs`、`camera.rs`、`nodes.rs`、`emitters.rs` 和 `events.rs` 各自承载相关记录与解析。
 - `glue`、`dialog`：屏幕静态表、屏幕管理器、事件链运行期、逐页纵向状态机、弹窗族与对话框。
+  - 2026-12-04 第二轮拆分后，`glue/w3gs.rs` 保留读原语，同目录的 `tcp.rs`、`udp.rs`、`turn.rs` 与 `stat_string.rs` 承载协议各体。`glue/evtrt.rs` 保留运行时结构、锚表与 cases 登记，同目录的 `register.rs`、`dispatch.rs`、`timers.rs` 与 `options.rs` 以分文件 impl 承载 `EventRuntime` 的方法族。
 - `menuflow`：菜单流程统一实现（装配、运行期状态机、鼠标面、在窗运行）；`menu_preview` 与 `game_client` 菜单相位共用同一实现。
 - `prefs`、`audio`、`live_state`：偏好值、音频编排与后端契约、外部观测进入 Live 的显式门。
   - `audio.rs` 定义静态音频契约和公开入口。`audio/` 下的 `backend.rs` 定义播放接口与后端，`director.rs` 编排屏幕与事件音频，`pool.rs` 装载资源并维护池状态，`pooled_playback.rs` 处理变体选择和池化播放。
@@ -66,11 +67,15 @@ flowchart TD
 - `game_session`：地图装载管线、对象数据合入、会话命令与录像记录接点。
 - `game_input`、`input_ring`：输入来源归一、四去向路由、镜头/命令队列总线、对局选择域与控制组。
 - `camstate`、`netcmd`、`netsession`、`hudframes`、`game_hud`：镜头状态、单位操作命令、会话状态机、HUD 帧族绑定与快照。
+  - 同轮拆分：`camstate.rs` 保留 native 注册表与域序常量，`camstate/pause_hosts.rs` 与 `camera.rs` 分别承载暂停-恢复编排契约模型与 `GameCamera` 状态机。`hudframes/slot3_events.rs` 保留事件键、槽位枚举与状态结构，`slot3_events/dialogs.rs` 承载分发入口与八个对话框处理族。`game_hud.rs` 保留结构体、访问器与槽3 桥，`game_hud/` 下的 `bind.rs`、`result_dialog.rs` 与 `first_frame.rs` 以分文件 impl 承载 `HudRuntime`。
 - `jass`、`script_runtime`：JASS 注册表全表与指令流契约；源码→指令流编译器、指令流解释器、GameTick 执行域（JASS/Trigger/Timer 三面 native 桥）、触发器对象宿主与事件注册族、软浮点数学与 RNG。
   - `script_runtime/compiler.rs` 定义编译入口、公开类型和共享发射状态。`compiler/lexer.rs` 扫描源码，`compiler/expr.rs` 编译表达式，`compiler/stmt.rs` 编译语句及控制流。`game_client`、`war3_game` 和相关集成测试经 `#[path]` 共用这套编译器。
   - 自 `68494a90`（2026-12-04）起，`script_runtime::tick_exec` 提供 `TickExecCore` 和公开导出。`tick_exec/runtime.rs` 管理 VM 会话与定时器，同目录的 `events.rs` 与 `journal.rs` 承载事件分发与日志回放，`native.rs` 调度 `native/` 下的实现。
+  - 同轮拆分（`2a09cd58`）：`player_trig_geom_natives.rs` 保留辅助表、分发入口与同步钩，四族分派迁入 `player.rs`、`timer_unit.rs`、`geom_region.rs` 与 `trigger_coroutine.rs`；`spell_natives.rs` 的参数解析与运行期门分别迁入 `resolve.rs` 与 `gates.rs`；`vm_exec.rs` 以显式 `#[path]` 声明 `real_math.rs`、`natives.rs`、`host_state.rs` 与 `interpreter.rs`，`#[path]` 双编译 harness 照常工作。
 - 世界运行链：`worldstart`（初始化序）、`worldclock`（时钟泵）、`session_runtime`、`world_entry`（主菜单→地图装载→世界初始化→GameTick 的入口接缝）、`tick_runtime`／`tick_consumers`／`world_events`（世界 tick 消费链）、`frame_driver`（headless 确定性帧驱动）、`world_state`／`world_entities`／`entity_store`／`world_prelude`（世界快照、实体仓与前置快照）。
+  - 同轮拆分（`c1655c4c`）：`world_entry.rs` 保留契约类型、链结构体与 HUD/选择/序曲投影，`world_entry/` 下的 `script.rs`、`phase.rs`、`drive.rs` 与 `commands.rs` 以分文件 impl 承载 `WorldEntryChain` 各族（`drive.rs` 兼载帧内 host 桥）。`tick_runtime.rs` 的宿主契约 trait 迁入 `tick_runtime/host.rs`（显式 `#[path]`）。`runtime_host.rs` 保留阶段/事件/结果类型，`runtime_host/session.rs` 与 `world.rs` 承载 `GameHost` 的会话族与世界族。`replay.rs` 保留容器解析与写侧构造器，`replay/records.rs` 与 `recorder.rs` 承载记录外层/回放走查与记录侧编排。`entity_store.rs` 的战斗生命周期子层迁入 `entity_store/battle.rs`。
 - `world_runtime`：世界运行时装配及其子模块——移动（`motion_chain`／`motion_exec`／`movement`／`unit_orders`）、战斗（`attack_*`／`receive_damage`／`damage`／`combat_rules`）、生产与资源（`production*`／`economy`）、采集（`harvest`）、迷雾（`fog`）、寻路与订单验证（`pathing`／`order_validation`／`formation_band`）、区域检测与尸体腐化、软浮点 ABI。
+  - 同轮拆分（`0009c235`、`d655376f`）：`order_validation/` 下的 `probe.rs`、`validate.rs` 与 `fallback.rs` 承载三族验证；`motion_chain/` 分 `journal.rs`、`intake.rs`、`drive.rs`；`motion_exec/` 分 `step.rs`、`queue.rs`、`g_list.rs`；`attack_chain/` 分计时、死亡、命中站、增补锚表、效果装配族与到期发射体八文件；`receive_damage/` 分软浮点除、GamePlay 常量、护甲、生命域、输入域与 journal 六文件；`motion_pathfind/` 分 `grid.rs`、`astar.rs` 与 `waypoint.rs`。
 
 ## 4. 窗口、渲染与运行宿主
 
@@ -88,6 +93,7 @@ flowchart TD
   - `model3d.rs` 定义公开入口和渲染器状态。同目录下的 `mesh`、`camera`、`pipeline`、`animation`、`shading`、`particles` 和 `draw` 分别负责网格组装、相机、管线装配、动画、光照与雾、PRE2 粒子和绘制提交。
   - `anima.rs` 定义骨架状态、变换和姿态求值入口。`anima/` 下的 `interpolation.rs` 处理键轨插值，`palette.rs` 构建蒙皮调色板并应用顶点变换，`tests.rs` 收录骨架动画单测。
 - 地形：`terrain`／`terrain_mesh`／`terrain_gpu`／`terrain_art`／`terrain_blend`／`terrain_textured`／`terrain_normal`／`terrain_geoset`／`terrain_geoset_gpu`／`terrain_geoset_source`／`terrain_overlay`／`ground_pass`。
+  - 同轮拆分（`a432f533`、`588d9fe4`）：`terrain_geoset/` 分 `pure_fns.rs`、`build.rs` 与 `raster_oracle.rs`；`terrain_cliff_band/` 分矩阵、带消费域、条目、放置、吸附、类型纹理、重放置与规范串八文件；`terrain_overlay/` 分 `coverage_source.rs`、`mesh.rs`、`plan.rs` 与 `gpu.rs`；`frameui/layout.rs` 承载布局求值器，`frameui/walk.rs` 承载槽9 序遍历与发射；`atlas/providers.rs` 承载字形 provider 实装，`atlas/emit.rs` 承载递归出字与字体参数提取。
 - 世界场景：`world_scene`、`entity_binding`／`entity_model_source`／`entity_render`、`selection_circle`、`team_colors`、`unit_shadow`。
 - 设备带与坐标：`viewport_station`、`vstream_station`、`world_coords`、`camview`。
 
