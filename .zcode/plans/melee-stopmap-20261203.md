@@ -463,3 +463,18 @@ python -I evidence/parsers/e0269-stopmap-recount.py <落盘根>/long
   `crates/` 与该 HEAD 逐字节一致时再核：短窗 4/4、停点哈希相同、重数 ALL OK、`cargo check --workspace
   --all-targets` 0 error。长跑未在 `4316521e` 上重跑（读数仍取 `ec92a2b0` 干净树）。
 - 全量 `war3rs.ps1 test` 未跑（单刀收尾口径：只跑触及套件；全量归收班／验收级）。
+
+## 收尾记录（2026-12-04）
+
+- 落库提交 `5f4d18d8`（基 `4316521e`；17 文件：测试 12＋重数脚本＋任务记录＋`docs/evidence/e0269.md`／对局台账
+  R87／`docs/TRACKS.md` 三份「HEAD＋本窗增量」blob）；推送 `4316521e..5f4d18d8 main -> main`，
+  `git ls-remote origin main` 同哈希；逐文件核对提交 blob 与工作树源字节一致。
+- 台账轮号＝R87（R84＝REMAIN7-EV 已入库 `7dc9ab13`、R86＝AIDRIVE-EV 盘面在途未入库）。`docs/TRACKS.md` 的工作树
+  文件含他窗在途改动，本窗增量只进提交、未写回工作树——后续窗口从 HEAD 重构该文件时带上「R87＝…」前缀与
+  「停点盘点派刀输入」行即可。
+- `.local/melee-stopmap-20261203/` 保留件：`out/short`、`out/long`（`ec92a2b0` 正式读数全套产物）、
+  `out-991deb55/long`（AI-DRIVE-W 落地前参照，六源版产物）、`out-dbbf6c89-readings.txt`（`dbbf6c89` 干净终跑
+  读数摘抄）、终跑与主目录核对日志（`run_short_final.log`／`run_long_final.log`／`recount_*.log`／
+  `check_tree.log`／`check_main2.log`／`build38.log`／`*_main_short2.log`）、`scratch/splice_stopmap.py`
+  （任务记录两对标记的重嵌脚本）。隔离树已拆（Junction 先删，主目录 `testdata` 完好；余 6 个
+  `build_script_build.exe` 系统拒绝删除〔WinError 5，已知现象〕，约 1.2 MB，未再重试）。
