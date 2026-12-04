@@ -105,7 +105,16 @@ pub fn verify(rep: &Report, dir: &Path) -> Verified {
             "{run_tag} 停点行未按（帧→源→seq）序"
         );
     }
-    let families = ["native", "命令", "Pending", "Unsupported", "结构化拒"];
+    // 「已实现」＝驱动路径续接窗（R90）为 ThreadStep 处置行引入的第六类
+    // （返回码→排程已落码的行为读数；STOPMAP-G12-W 接缝补值）。
+    let families = [
+        "native",
+        "命令",
+        "Pending",
+        "Unsupported",
+        "结构化拒",
+        "已实现",
+    ];
     for s in &rep.stops {
         assert!(
             families.contains(&s.family),

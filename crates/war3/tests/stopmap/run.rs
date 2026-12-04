@@ -6,9 +6,10 @@ use std::time::Instant;
 
 use war3::script_runtime::stream_vm::{VmError, VmExit};
 use war3::world_entry::WorldEntryChain;
+use war3::world_runtime::ai::drive::{DriveNote, ThreadDisposition};
 use war3::world_runtime::ai::AiPlayerState;
 
-use super::dump::{Origins, Tsv};
+use super::dump::{stage_label, Origins, Tsv};
 use super::lane::{self, ExecHost, OpenStop, FRAME_MS};
 use super::select::{Aggregated, Anomaly, StopRow};
 use crate::compiler::CompileUnsupported;
@@ -224,9 +225,9 @@ fn run_inner(
         |f, chain| stage(f, chain),
         run_tag,
     );
-    let (mut chain, boot_stop) = match opened {
-        Ok(o) => (o.chain, None),
-        Err((c, s)) => (c, Some(s)),
+    let (mut chain, boot_stop, ai_audit) = match opened {
+        Ok(o) => (o.chain, None, o.ai_audit),
+        Err((c, s, a)) => (c, Some(s), a),
     };
     if let Some(stop) = &boot_stop {
         stage(stop.frame(), &mut chain);
@@ -296,6 +297,34 @@ fn run_inner(
     // 命令链步进 journal：纯步进读数（无拒面语义），只记条数不入停点规则。
     let chain_steps = chain.command_chain().journal().len();
     let game_ms = chain.world().clock.game_ms_1c70;
+    // AI 供给审计快照（G12 供给器逐请求填充；base 场景无请求＝空表）。
+    let audits = ai_audit.snapshot();
+    let ai_unit_audits = if audits.is_empty() {
+        "none（无 AI 单元请求）".to_string()
+    } else {
+        audits
+            .iter()
+            .map(|a| {
+                format!(
+                    "{req}: common.j={sj}:{bj} common.ai={sa}:{ba} {sc}={ss}:{bs} words={w} symbols={sy} unsupported={u}",
+                    req = a.requested_script,
+                    sj = a.common_j.source,
+                    bj = a.common_j.bytes,
+                    sa = a.common_ai.source,
+                    ba = a.common_ai.bytes,
+                    sc = a.script.served_name,
+                    ss = a.script.source,
+                    bs = a.script.bytes,
+                    w = a.words,
+                    sy = a.symbols,
+                    u = a.unsupported,
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" | ")
+    };
+    drop(stage);
+    let ai_drive = ai_drive_summary(&mut chain, &marks.drive);
     let collected = super::report::collect(
         &mut chain,
         Input {
@@ -455,6 +484,12 @@ fn run_inner(
                 .collect::<Vec<_>>()
                 .join(" | "),
         ),
+        (
+            "ai_supply".into(),
+            "installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）".into(),
+        ),
+        ("ai_unit_audits".into(), ai_unit_audits),
+        ("ai_drive".into(), ai_drive),
     ];
     // `meta.txt`：键=值逐行（值内换行→空格；单行一键）。
     if let Some(dir) = out_dir {
@@ -477,4 +512,54 @@ fn run_inner(
         files: collected.files,
         ai_end,
     }
+}
+
+/// AI 驱动步进聚合（meta 键 `ai_drive`）：`ai_drive.notes()` 全程逐条数
+/// `ThreadStep` 处置（返回码→排程落账），首步帧＝journal 阶段标注。无线程步进
+/// ＝`steps=0`。
+fn ai_drive_summary(chain: &mut WorldEntryChain, origins: &Origins) -> String {
+    let Some(exec) = chain.script_exec_mut() else {
+        return "steps=0".into();
+    };
+    let mut op_limit = 0u64;
+    let mut suspended = 0u64;
+    let mut sync_wait = 0u64;
+    let mut idle: BTreeMap<u32, u64> = BTreeMap::new();
+    let mut resumed: BTreeMap<u32, u64> = BTreeMap::new();
+    let mut first: Option<String> = None;
+    for (i, note) in exec.ai_drive.notes().iter().enumerate() {
+        let DriveNote::ThreadStep {
+            disposition, code, ..
+        } = note
+        else {
+            continue;
+        };
+        if first.is_none() {
+            first = Some(format!("{}(code={code})", stage_label(origins.locate(i))));
+        }
+        match disposition {
+            ThreadDisposition::OpLimitYield { .. } => op_limit += 1,
+            ThreadDisposition::Suspended { .. } => suspended += 1,
+            ThreadDisposition::SyncWait => sync_wait += 1,
+            ThreadDisposition::Idle { code } => *idle.entry(*code).or_default() += 1,
+            ThreadDisposition::Resumed { code } => *resumed.entry(*code).or_default() += 1,
+        }
+    }
+    let steps = op_limit
+        + suspended
+        + sync_wait
+        + idle.values().sum::<u64>()
+        + resumed.values().sum::<u64>();
+    let codes = |m: &BTreeMap<u32, u64>| -> String {
+        m.iter()
+            .map(|(c, n)| format!("{n}x code{c}"))
+            .collect::<Vec<_>>()
+            .join("/")
+    };
+    format!(
+        "steps={steps} op_limit={op_limit} suspended={suspended} sync_wait={sync_wait} idle({}) resumed({}) first={}",
+        codes(&idle),
+        codes(&resumed),
+        first.unwrap_or_else(|| "-".into()),
+    )
 }

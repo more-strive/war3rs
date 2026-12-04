@@ -9,7 +9,13 @@
 //! - 引导站未完成时**不 panic**，返回 [`OpenStop`]＋链本体（journal 可落盘——停点本身
 //!   就是对拍面，B8「不假开局」纪律照守：未完成不开跑站、不进帧循环）；
 //! - 会话域显式注入多一项可选的「电脑控制者」槽（写 `players_state[槽].controller`
-//!   ＝`SetPlayerController` 写域记录，`GetPlayerController` 读序第一）。
+//!   ＝`SetPlayerController` 写域记录，`GetPlayerController` 读序第一）；
+//! - **AI 三文件单元供给面**（E-0330 G12，R87 派刀输入 1）：车道装入后经
+//!   [`WorldEntryChain::set_ai_script_source`] 安装生产同源供给器（`#[path]` 引入
+//!   `script_bootstrap` 的 `ChainScriptStore`+`StoreAiUnitSource`——与 `game_client`
+//!   正式入口同一模块、同一 E-0130 生效序；R88 测试已验证形）。主脚本装配仍沿 B8
+//!   复刻的 [`EffectiveStore`]+[`compile`]（同一覆盖序的测试侧形：地图档链首＋安装根
+//!   键降序；差异仅在代码路径与审计面，非文件优先序）。
 
 use std::cell::RefCell;
 use std::num::NonZeroUsize;
@@ -24,6 +30,12 @@ use war3::script_runtime::boot::{self, FileStore, RunOutcome};
 use war3::script_runtime::stream_vm::VmError;
 use war3::world_entry::WorldEntryChain;
 use war3::worldstart::WorldStartHost;
+
+/// 生产 AI 三文件单元供给器（E-0330 G12）：`#[path]` 双编译引入（R88
+/// `game_client_ai_g12_e0330` 同法——模块不入 lib，`ChainScriptStore` 查找序
+/// ＝地图档链首 E-0098＋安装根键降序 E-0044/E-0130）。
+#[path = "../../src/bin/game_client/script_bootstrap.rs"]
+pub mod script_bootstrap;
 
 pub const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -238,6 +250,9 @@ impl OpenStop {
 pub struct Opened {
     pub chain: WorldEntryChain,
     pub main_code: u32,
+    /// AI 三文件单元供给审计句柄（G12 供给器移交 `Box` 前留存；驱动回调填充
+    /// ——快照＝已供给单元的逐文件来源，见 `AiUnitAudit`）。
+    pub ai_audit: script_bootstrap::AiUnitAuditLog,
 }
 
 /// 一次按名运行的结局折叠：完成＝`None`；否则 `Some(Err(e))`／`Some(Ok(出口码))`／
@@ -269,7 +284,7 @@ pub fn open(
     init_out: &mut Vec<Result<war3::script_runtime::stream_vm::VmExit, VmError>>,
     mut on_stage: impl FnMut(i32, &mut WorldEntryChain),
     tag: &str,
-) -> Result<Opened, (WorldEntryChain, OpenStop)> {
+) -> Result<Opened, (WorldEntryChain, OpenStop, script_bootstrap::AiUnitAuditLog)> {
     let session = match game_session::LoadSession::new(map_tmp, LoadPolicy::default()).run() {
         StartOutcome::Started(s) => s,
         other => panic!("{tag} 会话应成功，得 {other:?}"),
@@ -278,9 +293,18 @@ pub fn open(
     chain
         .install_script_lane(words, symbol_names)
         .expect("车道装载");
+    // AI 三文件单元供给面（E-0330 G12；R87 派刀输入 1）：生产同源供给器在车道装入
+    // 后、config 前安装（`install_and_boot_config_with_ai` 同序）。移交 `Box` 前留存
+    // 审计句柄——驱动回调逐请求填充，跑后快照即脚本来源读数。开档失败＝装配错
+    // （与 EffectiveStore「安装根档开档」同口径 panic，非脚本停点）。
+    let ai_store = script_bootstrap::ChainScriptStore::open(Path::new(CORPUS), map_tmp)
+        .expect("AI 供给档链开档（E-0130 生效序）");
+    let ai_source = script_bootstrap::StoreAiUnitSource::new(ai_store);
+    let ai_audit = ai_source.audit_log();
+    chain.set_ai_script_source(Box::new(ai_source));
     on_stage(F_INIT, &mut chain);
     if let Some(stop) = run_stop(chain.script_run_named("<init>", false)) {
-        return Err((chain, OpenStop::Init(stop)));
+        return Err((chain, OpenStop::Init(stop), ai_audit));
     }
     on_stage(F_CONFIG, &mut chain);
     let config = chain.script_boot_config();
@@ -291,7 +315,7 @@ pub fn open(
         _ => Vec::new(),
     };
     if let Some(stop) = run_stop(config) {
-        return Err((chain, OpenStop::Config(stop)));
+        return Err((chain, OpenStop::Config(stop), ai_audit));
     }
     // 会话域显式输入（melee 口径：双槽 PLAYING+race 对齐+TFT 版本）——B8 同式；
     // computer＝追加的电脑控制者槽。
@@ -313,11 +337,11 @@ pub fn open(
     chain.register_tick_handlers();
     on_stage(F_WORLD, &mut chain);
     if let Err(e) = chain.begin_world(host, true, 0, 0) {
-        return Err((chain, OpenStop::WorldStart(format!("{e:?}"))));
+        return Err((chain, OpenStop::WorldStart(format!("{e:?}")), ai_audit));
     }
     on_stage(F_MAIN, &mut chain);
     if let Some(stop) = run_stop(chain.script_run_named("main", false)) {
-        return Err((chain, OpenStop::Main(stop)));
+        return Err((chain, OpenStop::Main(stop), ai_audit));
     }
     on_stage(F_MAIN, &mut chain);
     // 开跑站链（--open-gate 同式：F3 三站显式注入）。
@@ -327,10 +351,11 @@ pub fn open(
         && chain.net_event_state3(host, 0, 1).is_ok()
         && chain.net_event_playing(host, 0, 1).is_ok();
     if !gate_opened {
-        return Err((chain, OpenStop::Gate));
+        return Err((chain, OpenStop::Gate, ai_audit));
     }
     Ok(Opened {
         chain,
         main_code: EXIT_COMPLETED,
+        ai_audit,
     })
 }

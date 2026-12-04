@@ -426,14 +426,21 @@ pub fn collect(chain: &mut WorldEntryChain, input: Input<'_>) -> Collected {
                 san.cell(&select::ai_signature(&r.state)),
             ]);
         }
-        // A-UNDRIVEN：末态已置 script_compiled、全程全部线程 ops_used==0。
+        // A-UNDRIVEN：末态已置 script_compiled、逐帧采样全程全部线程 runs==0
+        // （「已登记未推进」——从未被驱动）。旧口径 `ops_used==0` 在 R90 线程记账下
+        // 不再随执行累计（ops 每步重置，真跑线程 ops_used 恒 0 而 runs≥1）——改按
+        // runs 判；select.rs 规则表描述行的同步归 R90 窗（STOPMAP-G12-W 登记）。
         // 首现帧＝首次观察到 script_compiled 的采样帧；自该采样起状态变了几段如实写进拒因。
         let Some(first_armed) = runs.iter().find(|r| r.state.script_compiled) else {
             continue;
         };
-        let zero_ops = runs.iter().all(|r| select::all_ops_zero(&r.state));
+        let never_driven = runs.iter().all(|r| {
+            (0..war3::world_runtime::ai::AI_THREAD_SLOTS)
+                .filter_map(|i| r.state.threads.thread(i))
+                .all(|t| t.runs == 0)
+        });
         let last = runs.last().expect("非空");
-        if !zero_ops {
+        if !never_driven {
             continue;
         }
         let armed_segments = runs.iter().filter(|r| r.state.script_compiled).count();
@@ -451,7 +458,7 @@ pub fn collect(chain: &mut WorldEntryChain, input: Input<'_>) -> Collected {
             name: "StartMeleeAI".into(),
             anchor: String::new(),
             reason: format!(
-                "置 script_compiled=true 后：首见 {}，逐帧采样至 {}（跨 {} 帧）AiPlayerState 全字段{}；全程全部线程 ops_used==0（线程 {} 条，code {}）",
+                "置 script_compiled=true 后：首见 {}，逐帧采样至 {}（跨 {} 帧）AiPlayerState 全字段{}；全程全部线程 runs==0（从未被驱动；线程 {} 条，code {}）",
                 stage_label(first_armed.first_frame),
                 stage_label(last.last_frame),
                 u64::try_from(last.last_frame - first_armed.first_frame).unwrap_or(0),

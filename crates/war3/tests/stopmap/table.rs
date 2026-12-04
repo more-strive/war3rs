@@ -385,11 +385,11 @@ pub fn write(
 
     // §0 跑清单
     md.push_str("## 跑清单\n\n");
-    md.push_str("| 跑 | 场景 | 地图（档:内路径） | 电脑控制者注入 | 帧数 | 游戏时 ms | 世界单位 | 墙钟 ms | journal 条数 trig/tick/orders/routes/events/stamps/drive | 停点行（按规则） | 读数异常行 | AI 末态签名（玩家槽→签名；空＝无 AI 玩家） | 引导停点 | 引导读数（main 出口码／编译期界外／〈init〉链／命令泵错误／命令链步数） |\n");
-    md.push_str("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    md.push_str("| 跑 | 场景 | 地图（档:内路径） | 电脑控制者注入 | 帧数 | 游戏时 ms | 世界单位 | 墙钟 ms | journal 条数 trig/tick/orders/routes/events/stamps/drive | 停点行（按规则） | 读数异常行 | AI 末态签名（玩家槽→签名；空＝无 AI 玩家） | 引导停点 | AI 供给面（G12）／驱动步进 | 引导读数（main 出口码／编译期界外／〈init〉链／命令泵错误／命令链步数） |\n");
+    md.push_str("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     for rep in &live {
         md.push_str(&format!(
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {}（{}） | {} | {} | {} | {} |\n",
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {}（{}） | {} | {} | {} | {} | {} |\n",
             rep.run_tag,
             rep.scenario,
             md_cell(&san.cell(meta(rep, "map"))),
@@ -405,6 +405,12 @@ pub fn write(
             md_cell(&san.cell(meta(rep, "ai_end"))),
             md_cell(&san.cell(meta(rep, "boot_stop"))),
             md_cell(&san.cell(&format!(
+                "{}；{}；{}",
+                meta(rep, "ai_supply"),
+                meta(rep, "ai_unit_audits"),
+                meta(rep, "ai_drive"),
+            ))),
+            md_cell(&san.cell(&format!(
                 "main_exit={}；compile_unsupported={}；init_chain={}；chain_pump_errors={}；chain_steps={}",
                 meta(rep, "main_exit"),
                 meta(rep, "compile_unsupported"),
@@ -416,7 +422,7 @@ pub fn write(
     }
     for rep in reports.iter().filter(|r| r.skipped) {
         md.push_str(&format!(
-            "| {} | {} | {} | — | SKIP_ENV（语料缺席） | | | | | | | | | | |\n",
+            "| {} | {} | {} | — | SKIP_ENV（语料缺席） | | | | | | | | | | | |\n",
             rep.run_tag, rep.scenario, rep.map
         ));
     }
