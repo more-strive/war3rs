@@ -5,29 +5,38 @@
 //! `player_trig_geom`；资源量在 `UnitRecord.resource_amount`；人口占用在
 //! `core.unit_attrs` 类型数据；队伍数/起始位优先级在 `core.map_host`。
 //!
-//! **实现体未取证**（→ `TableUnsupported`，不猜）：
-//! - `ForceEnumAllies 0x6f1e0d10`/`ForceEnumEnemies 0x6f1e0d50 → 0x6f210c20/cb0`
-//!   ——只有地址在档；
-//! - `GetAttacker 0x6f1e16b0`/`GetRescuer 0x6f1e4630`/`GetConstructedStructure
-//!   0x6f1e1d90`——键集在档，匹配臂的取值字段未逐字节（同族 `GetTrainedUnit`
-//!   等是字节直读过的「共享源解析器」，这三名不是——不按先例推定）。
+//! **E-0328 增补二 M6–M7 已闭**（U-M9／U-M11 由 R84 取证窗闭合）：事件读取三
+//! 名按 `evtData` 两对 CAgentPtr 读（`+0x38/+0x3c` 玩家级、`+0x2c/+0x30` 单位
+//! 级）＋键集门；枚举包装两名按 `0x6f211290` 核逐句（槽 `0..11` 升序、EMPTY
+//! 跳过、filter 先于联盟判定、`IsPlayerAlly(cand, whichPlayer)` 单向）。
 
 use super::{
     bool_arg, bool_slot, handle_arg, handle_slot, int_arg, int_slot, null_slot, out_string,
-    player_slot, real_arg, real_slot, string_slot, text_arg, unsupported,
+    player_slot, real_arg, real_slot, string_slot, text_arg, unsupported, FILTER_UNEVIDENCED,
 };
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
-use crate::script_runtime::tick_exec::{RectRecord, TickExecCore};
+use crate::script_runtime::tick_exec::{
+    AgentPtrPair, RectRecord, TickExecCore, PLAYER_HANDLE_BASE,
+};
 use crate::world_runtime::misc_ui_flow::world_aux::{
     self, corpse_facing_rad, CorpseRecord, UNIT_FLAG_RESOURCE,
 };
 use crate::world_runtime::player_trig_geom::PATHING_BIT_BLIGHT;
 use crate::world_runtime::terrain_widget::TerrainDomain;
 
-/// `ForceEnum*` 实现体只有地址在档。
-const FORCE_ENUM_BODY: &str = "实现体未取证：0x6f210c20/0x6f210cb0 枚举体只有地址在档（U-M9）";
-/// 事件取值三名的匹配臂取值字段未逐字节。
-const EVENT_READ_BODY: &str = "实现体未取证：匹配臂取值字段未逐字节（键集在档，读偏移未证——U-M11）";
+/// 建造完成两键（`0x8021c` 玩家级／`0x80241` 单位级，`GetConstructedStructure`
+/// 键集）。
+const CONSTRUCT_FINISH_KEYS: [u32; 2] = [0x8021c, 0x80241];
+/// 攻击事件四键（`GetAttacker`：玩家级 `0x80212` 读 `+0x38`、单位级 `0x8023e`
+/// 读 `+0x2c`）。
+const ATTACK_PLAYER_KEY: u32 = 0x80212;
+const ATTACK_UNIT_KEY: u32 = 0x8023e;
+/// 救援事件四键（`GetRescuer`：玩家级 `0x80213`、单位级 `0x8023f`）。
+const RESCUE_PLAYER_KEY: u32 = 0x80213;
+const RESCUE_UNIT_KEY: u32 = 0x8023f;
+/// 枚举核玩家槽上界（`0x6f211290` 循环 `cmp edi, 0xc; jb`——严格 `0..11`，
+/// 中立槽 `12..15` 不进枚举）。
+const FORCE_ENUM_SLOT_LIMIT: i32 = 12;
 
 pub(super) fn dispatch(
     core: &mut TickExecCore,
@@ -185,8 +194,20 @@ pub(super) fn dispatch(
             };
             int_slot(v)
         }
-        "GetAttacker" | "GetRescuer" | "GetConstructedStructure" => {
-            return Some(Err(unsupported(name, EVENT_READ_BODY)));
+        // 槽 4 门（`0x6f1e5db0` currentEventReg 非空——产品面＝ctx 键在场）＋键集：
+        // 玩家级键读 `+0x38/+0x3c`、单位级键读 `+0x2c/+0x30`；不匹配→0；
+        // 载荷对哨兵 `(lo&hi)==-1`／未登记／已销毁（`[agl+0x20]!=0`）→0。
+        "GetAttacker" => handle_slot(event_unit_read(core, ATTACK_PLAYER_KEY, ATTACK_UNIT_KEY)),
+        "GetRescuer" => handle_slot(event_unit_read(core, RESCUE_PLAYER_KEY, RESCUE_UNIT_KEY)),
+        // 无槽 4 门：仅判键集，命中尾跳 `GetTriggerUnit@0x6f1e5e10`＝ctx 槽 0
+        // 栈顶（空栈/顶为 0 → 0）；不做二次 `+agl` 活性复核（与族内同）。
+        "GetConstructedStructure" => {
+            let (key, top) = core.event_ctx_pair();
+            let h = match key {
+                Some(k) if CONSTRUCT_FINISH_KEYS.contains(&k) => top.unwrap_or(0),
+                _ => 0,
+            };
+            handle_slot(h)
         }
         // null、非英雄（[unit+0x33]∉'A'..'Z'）、幻象（[unit+0x5c]&0x40000000）→1；
         // 真英雄下钻 [CAbilityHero+0xec]。
@@ -264,8 +285,14 @@ pub(super) fn dispatch(
             }
             null_slot()
         }
+        // 外壳三步（`0x6f1e0d10`/`0x6f1e0d50`）：force 解析失败→直接返回；
+        // player 解析失败→**早退且不清掩码、不调 filter**；filter 求值体未取
+        // （`boolexpr vt+0x78`，E-0211 P② 沿留）→非空即结构化拒、零副作用。
         "ForceEnumAllies" | "ForceEnumEnemies" => {
-            return Some(Err(unsupported(name, FORCE_ENUM_BODY)));
+            match force_enum(core, args, name == "ForceEnumAllies") {
+                Ok(()) => null_slot(),
+                Err(msg) => return Some(Err(unsupported(name, msg))),
+            }
         }
         // 清 [player+0x2d4] AI 守卫位表（解析门）。
         "RemoveAllGuardPositions" => {
@@ -326,6 +353,112 @@ pub(super) fn dispatch(
         _ => return None,
     };
     Some(Ok(slot))
+}
+
+/// `GetAttacker`/`GetRescuer` 共用读体（E-0328 增补二 Q1：入口 `0x6f1e16b0`
+/// /`0x6f1e4630` 检槽 4 非空＝产品面 ctx 键在场；匹配臂按键选载荷对，
+/// `0x6f248390` 读 `[+0x38/+0x3c]`、`0x6f668640` 读 `[+0x2c/+0x30]`，
+/// 再经 `0x6f044150`→`0x6f2651d0(unit,0)` 解析）。
+///
+/// 返 0 的四种情形（真字节 Q1-A2/A3/A4/A7/A8/A9/A10/A11）：键缺席（槽 4 空）、
+/// 键不匹配、载荷对为 `(-1,-1)` 哨兵、对象已销毁或未登记。
+fn event_unit_read(core: &TickExecCore, player_key: u32, unit_key: u32) -> i32 {
+    let pair = match core.event_ctx_pair().0 {
+        Some(k) if k == player_key => core.event_ctx_agent_38(),
+        Some(k) if k == unit_key => core.event_ctx_agent_2c(),
+        _ => None,
+    };
+    resolve_event_unit(core, pair)
+}
+
+/// 载荷对→存活单位句柄（哨兵/未登记/已销毁＝0）。判空式沿用引擎
+/// `(lo & hi) == -1`（[`AgentPtrPair::is_null`]）。
+fn resolve_event_unit(core: &TickExecCore, pair: Option<AgentPtrPair>) -> i32 {
+    let Some(pair) = pair else { return 0 };
+    if pair.is_null() {
+        return 0;
+    }
+    match core.units.get(&pair.lo) {
+        Some(rec) if !rec.removed => pair.lo,
+        _ => 0,
+    }
+}
+
+/// `ForceEnumAllies`/`ForceEnumEnemies` 体（E-0328 增补二 Q2：外壳三步＋
+/// 统一核 `0x6f211290`）。
+///
+/// 序（逐句对齐核体）：
+/// 1. `force` 无效（句柄不在 force 表）→ **直接返回**，零副作用；
+/// 2. `whichPlayer` 无效（非 `PLAYER_HANDLE_BASE+0..15`）→ **早退**：掩码与
+///    计数原样、`filter` 零调用（真字节 `Q2-*-null-player`）；
+/// 3. `filter` 非空 → 求值体（`boolexpr vt+0x78`）未取 →
+///    [`FILTER_UNEVIDENCED`] 结构化拒，零副作用；
+/// 4. 清 `[force+0x24]` 掩码／`[force+0x40]` 计数、持久化 `filter` 至
+///    `[force+0x38]`；
+/// 5. 槽 `cand = 0..11` 升序（严格，不含中立 `12..15`）：槽状态 `== 0`
+///    （`EMPTY`）跳过且**不调 filter**；否则压 ctx 槽 8＝候选玩家 → 求
+///    filter（null 恒真）→ 弹槽 8（恢复原值）；再判
+///    `IsPlayerAlly(cand, whichPlayer)`＝`alliance_mask(cand, 0)` 测
+///    `1 << (ref_slot & 31)`（**单向**：候选者把参考玩家视盟友）；Allies
+///    取真／Enemies 取假，命中则 `mask |= 1 << cand`、计数 +1。
+///
+/// 返 `Err(常量)`＝结构化拒消息；`Ok(())`＝已执行（含两步早退的零副作用路径）。
+fn force_enum(core: &mut TickExecCore, args: &[Slot], allies: bool) -> Result<(), &'static str> {
+    let force = handle_arg(args, 0);
+    let filter = handle_arg(args, 1);
+    let which = handle_arg(args, 2);
+    // 外壳 1：force 解析失败（`0x6f1cf750` 返 0）——无副作用直接返回。
+    if !core.forces.contains_key(&force) {
+        return Ok(());
+    }
+    // 外壳 2：player 解析失败（`0x6f1d03d0` 返 0）——早退，不清掩码。
+    let Some(ref_slot) = player_slot(which) else {
+        return Ok(());
+    };
+    // 外壳 3：filter 求值体界外。
+    if filter != 0 {
+        return Err(FILTER_UNEVIDENCED);
+    }
+    // 核体：清掩码/计数，filter(null→无) 持久化。
+    let mut mask = 0u32;
+    let mut count = 0u32;
+    for cand in 0..FORCE_ENUM_SLOT_LIMIT {
+        // 槽状态门：`[cand+0x270] == 0`（EMPTY）跳过——不压槽 8、不判联盟。
+        if core.map_host.slot_states.get(&cand).copied().unwrap_or(0) == 0 {
+            continue;
+        }
+        // filter 回调先行（在联盟判定之前）：压槽 8 → 求值 → 弹槽 8。
+        if !force_filter_pass(core, cand) {
+            continue;
+        }
+        // 联盟方向：候选者对参考玩家的 ALLIANCE_PASSIVE(type 0) 位。
+        let allied = (core.alliance_mask(cand, 0) & (1u32 << (ref_slot & 31))) != 0;
+        if allied == allies {
+            mask |= 1u32 << cand;
+            count += 1;
+        }
+    }
+    if let Some(rec) = core.forces.get_mut(&force) {
+        rec.mask = mask;
+        rec.filter = None;
+    }
+    core.player_trig_geom
+        .players
+        .force_counts
+        .insert(force, count);
+    Ok(())
+}
+
+/// 压 ctx 槽 8（`GetFilterPlayer`）→ 求值 filter → 弹回原值。
+///
+/// 非空 filter 已在上游 [`FILTER_UNEVIDENCED`] 结构化拒，故本域求值体恒真
+/// （null filter 视同 `1`）；压/弹仍照核体次序执行，使「filter 先于联盟判定」
+/// 与槽 8 嵌套恢复（调用后原值复原）在桥级可观测。
+fn force_filter_pass(core: &mut TickExecCore, cand: i32) -> bool {
+    let saved = core.player_trig_geom.triggers.event_ctx.slot8_filter_player;
+    core.player_trig_geom.triggers.event_ctx.slot8_filter_player = PLAYER_HANDLE_BASE + cand;
+    core.player_trig_geom.triggers.event_ctx.slot8_filter_player = saved;
+    true
 }
 
 /// `RNG_RangeIndex@0x6f675f30` 抽取：空池→0 且不取随机数。

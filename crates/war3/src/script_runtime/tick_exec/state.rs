@@ -3,9 +3,9 @@
 use std::collections::BTreeMap;
 
 use super::{
-    DialogButtonRecord, FireTarget, GroupRecord, LocationRecord, TechTreeRecord, TickExecCore,
-    TimedTextRecord, TriggerJournalEntry, TriggerJournalOp, UnitPositionSource, UnitRecord,
-    DIALOG_BUTTON_HANDLE_BASE,
+    AgentPtrPair, DialogButtonRecord, FireTarget, GroupRecord, LocationRecord, TechTreeRecord,
+    TickExecCore, TimedTextRecord, TriggerJournalEntry, TriggerJournalOp, UnitPositionSource,
+    UnitRecord, DIALOG_BUTTON_HANDLE_BASE,
 };
 
 impl TickExecCore {
@@ -354,8 +354,27 @@ impl TickExecCore {
     }
 
     /// 事件数据字段 `[evt+0x2c]` 读面（`GetClickedButton`/`GetResearched`）。
+    ///
+    /// 双源归一口径：`[+0x2c]` 既是单字载荷（dialog/科技 id），又是 CAgentPtr
+    /// 对的低字（E-0328 增补二 Q1：`GetAttacker`/`GetRescuer` 的单位级交互方）。
+    /// **对被置时以对低字为准**——`set_event_ctx_agent_2c` 同时写 `[+0x2c]`，
+    /// 故两读面恒同值。
     pub(crate) fn event_ctx_field2c(&self) -> Option<i32> {
-        self.ctx_event_field2c
+        self.ctx_event_agent_2c
+            .map(|p| p.lo)
+            .or(self.ctx_event_field2c)
+    }
+
+    /// 事件数据 `[evt+0x2c/+0x30]` CAgentPtr 对读面（E-0328 增补二 Q1：单位级
+    /// 交互方——键 `0x8023e`/`0x8023f` 臂）。
+    pub(crate) fn event_ctx_agent_2c(&self) -> Option<AgentPtrPair> {
+        self.ctx_event_agent_2c
+    }
+
+    /// 事件数据 `[evt+0x38/+0x3c]` CAgentPtr 对读面（E-0328 增补二 Q1：玩家级
+    /// 交互方——键 `0x80212`/`0x80213` 臂）。
+    pub(crate) fn event_ctx_agent_38(&self) -> Option<AgentPtrPair> {
+        self.ctx_event_agent_38
     }
 
     /// 事件数据字段 `[evt+0x44]` 读面（`GetResearched`）。
@@ -364,8 +383,48 @@ impl TickExecCore {
     }
 
     /// ctx 事件数据 `[+0x2c]` 载荷注入（与 `set_event_ctx` 同窗）。
+    ///
+    /// 单字注入**不造伴字**：清掉可能残留的对，避免新低字配旧伴字而让
+    /// `(lo & hi) == -1` 判空失真。
     pub fn set_event_ctx_field2c(&mut self, value: i32) {
         self.ctx_event_field2c = Some(value);
+        self.ctx_event_agent_2c = None;
+    }
+
+    /// ctx 事件数据 `[+0x2c/+0x30]` CAgentPtr 对注入（E-0328 增补二 Q1；
+    /// 低字同步进 `[+0x2c]` 单字读面，读面恒同值）。
+    pub fn set_event_ctx_agent_2c(&mut self, lo: i32, hi: i32) {
+        let pair = AgentPtrPair::new(lo, hi);
+        self.ctx_event_agent_2c = Some(pair);
+        self.ctx_event_field2c = Some(pair.lo);
+    }
+
+    /// ctx 事件数据 `[+0x38/+0x3c]` CAgentPtr 对注入（E-0328 增补二 Q1）。
+    pub fn set_event_ctx_agent_38(&mut self, lo: i32, hi: i32) {
+        self.ctx_event_agent_38 = Some(AgentPtrPair::new(lo, hi));
+    }
+
+    /// 事件数据两对 CAgentPtr 的整窗清空（fire 收口；`[+0x2c]` 单字面一并清）。
+    pub(crate) fn clear_event_ctx_agent_pairs(&mut self) {
+        self.ctx_event_agent_2c = None;
+        self.ctx_event_agent_38 = None;
+    }
+
+    /// 事件窗口收口（清键＋源槽＋两对 CAgentPtr；fire 核回收位
+    /// `FUN_6f2662e0` 对应面）。宿主/测试模拟窗口关闭用。
+    pub fn clear_event_ctx(&mut self) {
+        self.ctx_event_key = None;
+        self.ctx_event_source = None;
+        self.ctx_event_field20 = None;
+        self.ctx_event_field2c = None;
+        self.ctx_event_field44 = None;
+        self.ctx_event_agent_2c = None;
+        self.ctx_event_agent_38 = None;
+    }
+
+    /// 仅清 `[+0x38/+0x3c]` 对（单位级键窗口——玩家级载荷不填，取读必 0）。
+    pub(crate) fn clear_event_ctx_agent_38(&mut self) {
+        self.ctx_event_agent_38 = None;
     }
 
     /// ctx 事件数据 `[+0x44]` 载荷注入（与 `set_event_ctx` 同窗）。

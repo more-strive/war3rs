@@ -208,8 +208,31 @@ pub struct TerrainGrid {
     pub flag_938: u32,
     /// `[0x6fbed448]` 装载标志（运行期默认 0；U-2）。
     pub load_flag: u32,
+    /// `[CTerrain+0x324]` 水体基色（E-0314 增补一 T6：`SetWaterBaseColor`
+    /// `0x6f1f7d60` 无钳位打包写；构造器从静态只读全局 `[0x6fb6a508]` 复制的
+    /// 默认值＝`0xFFFF_FFFF`，白色全不透明）。下游读点＝水色调制
+    /// `FUN_6f72f6e0@0x6f72f71b`。
+    pub water_base_color: u32,
+    /// `[CTerrain+0x73c]` 水面形变开关（E-0314 增补一 T6：`SetWaterDeforms`
+    /// `0x6f1f7da0` 32 位原样写、**不**归一化；构造器默认 `0`）。消费门
+    /// `FUN_6f72f790@0x6f72f7cb`＝`cmp [edi+0x73c],0; je skip`（按非零判真）。
+    pub water_deforms: u32,
     /// 渲染通知与尾段日志。
     pub dirty_log: TerrainDirtyLog,
+}
+
+/// `[CTerrain+0x324]` 初值源（`[0x6fb6a508]` 静态只读全局，E-0314 增补一）。
+pub const WATER_BASE_COLOR_DEFAULT: u32 = 0xFFFF_FFFF;
+/// `[CTerrain+0x73c]` 初值（`CTerrain::ctor@0x6f70c61a` 写 `0`）。
+pub const WATER_DEFORMS_DEFAULT: u32 = 0;
+
+/// `SetWaterBaseColor` 打包式（E-0314 增补一 T6，`0x6f1f7d63..8a`）：
+/// `AARRGGBB`，逐参取低 8 位、**无钳位**。
+pub const fn pack_water_base_color(red: i32, green: i32, blue: i32, alpha: i32) -> u32 {
+    (((alpha as u32) & 0xFF) << 24)
+        | (((red as u32) & 0xFF) << 16)
+        | (((green as u32) & 0xFF) << 8)
+        | ((blue as u32) & 0xFF)
 }
 
 impl TerrainGrid {
@@ -246,6 +269,8 @@ impl TerrainGrid {
             var_count_gate: 0,
             flag_938: 0,
             load_flag: 0,
+            water_base_color: WATER_BASE_COLOR_DEFAULT,
+            water_deforms: WATER_DEFORMS_DEFAULT,
             dirty_log: TerrainDirtyLog::default(),
         }
     }
@@ -319,6 +344,19 @@ impl TerrainGrid {
         (self.records[idx].key_word & 0x3FFFF) as i32
     }
 
+    /// 世界坐标 → 角点列/行（`FUN_6f7231a0` 同式 `*0.0078125 + 0.5` 后
+    /// `magic_i16` 取整）；越界 `None`。
+    ///
+    /// E-0314 增补一 T6：`FUN_6f727660(deform, col, row)` 需按角点格取形变
+    /// 高度，本函数给出该格坐标（与 [`Self::corner_key`] 同一取整体）。
+    pub fn corner_cell(&self, x: f32, y: f32) -> Option<(u32, u32)> {
+        let fx = (x - self.ox) * 0.0078125f32 + 0.5f32;
+        let fy = (y - self.oy) * 0.0078125f32 + 0.5f32;
+        let col = i32::from(magic_i16(fx)) as u32;
+        let row = i32::from(magic_i16(fy)) as u32;
+        (col <= self.w && row <= self.h).then_some((col, row))
+    }
+
     fn cell_of_key(&self, key: u32) -> Option<&CornerRecord> {
         let stride = self.w + 1;
         let row = key / stride;
@@ -327,6 +365,30 @@ impl TerrainGrid {
             return None;
         }
         self.records.get((stride * row + col) as usize)
+    }
+
+    /// `SetWaterBaseColor@0x6f1f7d60`（E-0314 增补一 T6）：写 `[CTerrain+0x324]`。
+    ///
+    /// 打包式逐参取低 8 位（`0x6f1f7d63..8a` 三个 `movzx reg, al` ＋
+    /// `shl ecx, 8; or ecx, eax`），**无 `[0,255]` 钳位**——真字节
+    /// `Q3-COL-*`（`(256,257,513,258)→0x02000101`、`(-1,-2,-3,-4)→0xfcfffefd`、
+    /// `(256,512,768,1024)→0x00000000`）实证截断而非饱和。
+    pub fn set_water_base_color(&mut self, red: i32, green: i32, blue: i32, alpha: i32) -> u32 {
+        let packed = pack_water_base_color(red, green, blue, alpha);
+        self.water_base_color = packed;
+        packed
+    }
+
+    /// `SetWaterDeforms@0x6f1f7da0`（E-0314 增补一 T6）：`mov dword ptr
+    /// [CTerrain+0x73c], val` **32 位原样**（不归一化；真字节 `Q3-DEF-*`
+    /// `0/1/42/-1/0x100` 逐位落槽）。
+    pub fn set_water_deforms(&mut self, value: u32) {
+        self.water_deforms = value;
+    }
+
+    /// 形变门判真面（`FUN_6f72f790@0x6f72f7cb` 的 `cmp [edi+0x73c],0; je`）。
+    pub const fn water_deforms_enabled(&self) -> bool {
+        self.water_deforms != 0
     }
 
     /// `GetTerrainType@0x6f1e59c0`：返 JASS 大端序 fourCC（越界/越表返 `0`）。

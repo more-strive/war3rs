@@ -147,20 +147,23 @@ mod runtime;
 mod state;
 
 pub use events::{
-    DeathBucket, DeathEmissionReport, DeathKeyReport, ItemBucket, ItemEmissionReport,
-    ItemKeyReport, RegionEmissionReport, RegionKeyReport,
+    ConstructEmissionReport, DeathBucket, DeathEmissionReport, DeathKeyReport,
+    InteractionEmissionReport, ItemBucket, ItemEmissionReport, ItemKeyReport, PayloadKeyReport,
+    RegionEmissionReport, RegionKeyReport, UnitInteractionKind, KEY_PLAYER_UNIT_ATTACKED,
+    KEY_PLAYER_UNIT_CONSTRUCT_FINISH, KEY_PLAYER_UNIT_RESCUED, KEY_UNIT_ATTACKED,
+    KEY_UNIT_CONSTRUCT_FINISH, KEY_UNIT_RESCUED,
 };
 pub use journal::{replay, ReplayStep, TriggerJournalEntry, TriggerJournalOp};
 pub use native::{is_convert_identity, sig_argc, sig_ret, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO};
 pub use records::{
-    CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord, FireTarget,
-    ForceRecord, ForforcePlan, ForgroupMemberRun, ForgroupPlan, GroupRecord, LocationRecord,
-    MapHostState, MapMusicState, PlayerSlotRecord, PresentationState, RectRecord, SoundRecord,
-    StartLocationRecord, TechTreeRecord, TechTreeReg, TimedTextRecord, TimerDialogRecord,
-    TimerObject, UnitRecord, DIALOG_BUTTON_HANDLE_BASE, DIALOG_HANDLE_BASE, FILTER_HANDLE_BASE,
-    FORCE_HANDLE_BASE, GROUP_HANDLE_BASE, HEVENT_HANDLE_BASE, LOCATION_HANDLE_BASE,
-    PLAYER_HANDLE_BASE, RECT_HANDLE_BASE, SOUND_HANDLE_BASE, TIMERDIALOG_HANDLE_BASE,
-    TIMER_HANDLE_BASE, UNIT_HANDLE_BASE,
+    AgentPtrPair, CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord,
+    FireTarget, ForceRecord, ForforcePlan, ForgroupMemberRun, ForgroupPlan, GroupRecord,
+    LocationRecord, MapHostState, MapMusicState, PlayerSlotRecord, PresentationState, RectRecord,
+    SoundRecord, StartLocationRecord, TechTreeRecord, TechTreeReg, TimedTextRecord,
+    TimerDialogRecord, TimerObject, UnitRecord, DIALOG_BUTTON_HANDLE_BASE, DIALOG_HANDLE_BASE,
+    FILTER_HANDLE_BASE, FORCE_HANDLE_BASE, GROUP_HANDLE_BASE, HEVENT_HANDLE_BASE,
+    LOCATION_HANDLE_BASE, PLAYER_HANDLE_BASE, RECT_HANDLE_BASE, SOUND_HANDLE_BASE,
+    TIMERDIALOG_HANDLE_BASE, TIMER_HANDLE_BASE, UNIT_HANDLE_BASE,
 };
 pub use runtime::{FireExecRecord, TickExecDomain, TickExecReport};
 
@@ -260,6 +263,18 @@ pub struct TickExecCore {
     /// ctx 事件数据 `[+0x44]` 载荷（E-0328 M2-W：`GetResearched` `0x80223..0x80225`
     /// 臂读 `[evt+0x44]`）。显式注入面（[`Self::set_event_ctx_field44`]）。
     ctx_event_field44: Option<i32>,
+    /// ctx 事件数据 `[+0x2c/+0x30]` 的 `CAgentPtr` 对（E-0328 增补二 Q1：
+    /// `GetAttacker` 键 `0x8023e`／`GetRescuer` 键 `0x8023f` 臂读**单位级**
+    /// 交互方两 dword——`mov eax,[evt+0x2c]`／`[evt+0x30]`，判空
+    /// `(lo & hi) == -1` 后解析为源对象）。低字 `lo` 与既有
+    /// [`Self::ctx_event_field2c`] 同源同值（`GetClickedButton`/`GetResearched`
+    /// 单字读面不变），`hi` 为伴字。写方=fire 核；显式注入面
+    /// [`Self::set_event_ctx_agent_2c`]。
+    ctx_event_agent_2c: Option<AgentPtrPair>,
+    /// ctx 事件数据 `[+0x38/+0x3c]` 的 `CAgentPtr` 对（E-0328 增补二 Q1：
+    /// `GetAttacker` 键 `0x80212`／`GetRescuer` 键 `0x80213` 臂读**玩家级**
+    /// 交互方两 dword）。语义同上，[`Self::set_event_ctx_agent_38`] 注入。
+    ctx_event_agent_38: Option<AgentPtrPair>,
     /// 作弊门 flags 字节（E-0278 面④：IsNoVictoryCheat 0x6f1e7fe0/
     /// IsNoDefeatCheat 0x6f1e7fb0 手解 30B×2——`mov ecx,0xd; call 解析器`
     /// →`[eax+0x10]`→`[eax]`→flags 字节 `+4` 位测：**bit0x80=NoVictory/
@@ -545,6 +560,8 @@ impl TickExecCore {
             ctx_event_field20: None,
             ctx_event_field2c: None,
             ctx_event_field44: None,
+            ctx_event_agent_2c: None,
+            ctx_event_agent_38: None,
             cheat_flags: 0,
             player_cripple_masks: BTreeMap::new(),
             timed_texts: Vec::new(),

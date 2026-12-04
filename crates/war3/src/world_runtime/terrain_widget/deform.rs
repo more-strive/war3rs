@@ -300,6 +300,33 @@ impl DeformManager {
         self.entries.iter().filter(|e| e.active).count()
     }
 
+    /// `FUN_6f727660(deform, col, row)`（E-0314 增补一 T6 水面形变采样的被调
+    /// 体）：取该角点处活跃形变高度。活跃条目按自身格网下标查 `grid`，
+    /// 多条命中叠加（**U-W2**：`FUN_6f727660` 体未逐字节，单条目与真字节
+    /// `Q3-GATE-1/42` 一致，多条目叠加口径待补证）。
+    pub fn corner_height(&self, col: u32, row: u32) -> f32 {
+        let mut h = 0.0f32;
+        for e in self.entries.iter().filter(|e| e.active) {
+            if row < e.row_a || row > e.row_b || col < e.col_a || col > e.col_b {
+                continue;
+            }
+            let idx = (row - e.row_a) * e.cols + (col - e.col_a);
+            if let Some(v) = e.grid.get(idx as usize) {
+                h += *v;
+            }
+        }
+        h
+    }
+
+    /// 世界点处水面形变高度（[`Self::corner_height`] 的取点式封装；`FUN_6f7231a0`
+    /// →`div (cols+1)`→`FUN_6f727660` 链的角点归位部分）。域外 `0.0`。
+    pub fn height_at(&self, terrain: &TerrainGrid, x: f32, y: f32) -> f32 {
+        match terrain.corner_cell(x, y) {
+            Some((col, row)) => self.corner_height(col, row),
+            None => 0.0f32,
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn insert_entry(
         &mut self,

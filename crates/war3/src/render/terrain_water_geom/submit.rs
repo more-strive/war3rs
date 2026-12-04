@@ -51,7 +51,8 @@ pub const fn mul_color_255(c1: u32, c2: u32) -> u32 {
     b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
 }
 
-/// `FUN_6f72f790` 逐帧位置/UV 更新与纹理选帧结果（`ctx+0x73c == 0` 常规路径）。
+/// `FUN_6f72f790` 逐帧位置/UV 更新与纹理选帧结果（`ctx+0x73c` 门后可选叠加
+/// 地形形变高度）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaterFrameUpdate {
     /// `ctx+0x748`：叠加 `water_info[+0x164]` 后的顶点位置。
@@ -60,10 +61,38 @@ pub struct WaterFrameUpdate {
     pub uvs: Vec<[f32; 2]>,
     /// `*tex_out`：`water_info[+0x144][ water_info[+0x178] ]`。
     pub texture_handle: u32,
+    /// `FUN_6f727660` 采样次数（`ctx+0x73c == 0` 或活形变数 `0` 时为 `0`——
+    /// 真字节 `Q3-GATE-*` 的采样计数面）。
+    pub deform_samples: usize,
+}
+
+/// `ctx+0x73c` 水面形变门与采样源（E-0314 增补一 T6）。
+///
+/// 门体＝`FUN_6f72f790@0x6f72f7cb`：`cmp dword ptr [edi+0x73c], 0; je skip`
+/// ——`water_deforms` 非零**且**形变管理器活条目数 `[deform+0x1c] != 0` 时，
+/// 逐水顶点经 `0x6f7231a0`→`div (cols+1)`→`0x6f727660(deform, col, row)`
+/// 采样地形形变高度并 `fadd` 叠加至水顶点 Z。
+#[derive(Clone, Copy)]
+pub struct WaterDeformGate<'a> {
+    /// `[CTerrain+0x73c]` 原值（非零判真；`SetWaterDeforms` 原样写）。
+    pub water_deforms: u32,
+    /// `[deform+0x1c]` 活跃形变条目数。
+    pub active_deforms: usize,
+    /// 顶点位置 → 形变高度（`FUN_6f727660` 采样面；`None` 语义由宿主决定）。
+    pub sample: &'a dyn Fn([f32; 3]) -> f32,
+}
+
+impl WaterDeformGate<'_> {
+    /// 门是否放行（非零开关且存在活跃形变）。假时零采样、Z 不变。
+    pub fn open(&self) -> bool {
+        self.water_deforms != 0 && self.active_deforms != 0
+    }
 }
 
 /// `FUN_6f72f790(block, layer_idx, &tex_out)`：逐帧位置 Z 偏移、UV 滚动偏移与纹理帧选择。
-/// 附加形变层 `ctx+0x73c`（`FUN_6f727660`）保持显式空态边界。
+///
+/// 无门版本（`ctx+0x73c` 不叠加形变）——形变路径见
+/// [`update_water_frame_gated`]。
 pub fn update_water_frame(
     slot: &WaterBlockSlot,
     u_off: f32,
@@ -72,10 +101,34 @@ pub fn update_water_frame(
     tex_handles: &[u32],
     tex_idx: usize,
 ) -> WaterFrameUpdate {
+    update_water_frame_gated(slot, u_off, v_off, z_off, tex_handles, tex_idx, None)
+}
+
+/// [`update_water_frame`] 的门控版本：门开时逐顶点叠加形变高度（E-0314 增补一 T6）。
+pub fn update_water_frame_gated(
+    slot: &WaterBlockSlot,
+    u_off: f32,
+    v_off: f32,
+    z_off: f32,
+    tex_handles: &[u32],
+    tex_idx: usize,
+    deform: Option<&WaterDeformGate<'_>>,
+) -> WaterFrameUpdate {
+    let mut deform_samples = 0usize;
+    let gate_open = deform.is_some_and(WaterDeformGate::open);
     let positions = slot
         .positions
         .iter()
-        .map(|&[x, y, z]| [x, y, z + z_off])
+        .map(|&[x, y, z]| {
+            let mut z_out = z + z_off;
+            if gate_open {
+                if let Some(g) = deform {
+                    z_out += (g.sample)([x, y, z]);
+                    deform_samples += 1;
+                }
+            }
+            [x, y, z_out]
+        })
         .collect();
     let uvs = slot
         .uvs
@@ -87,6 +140,7 @@ pub fn update_water_frame(
         positions,
         uvs,
         texture_handle,
+        deform_samples,
     }
 }
 
@@ -172,6 +226,8 @@ pub struct WaterDrawEmission {
     pub const_normal: [f32; 3],
     /// 设备调用边界流（`6f73a830`→`6f0e38e0(0)`/`38d0(3)`→`6f0e35b0`→`6f704950`→`6f705090`→`6f0e3670`）。
     pub calls: Vec<DeviceCall>,
+    /// `FUN_6f727660` 形变采样次数（门关时为 `0`；E-0314 增补一 T6）。
+    pub deform_samples: usize,
 }
 
 /// `0x6f743b20 → FUN_6f737960(block, layer_idx)` 单块单层水体绘制提交全链。
@@ -189,10 +245,43 @@ pub fn draw_water_block_layer(
     global_tint: u32,
     sample_fog_color: impl FnMut([f32; 3]) -> u32,
 ) -> Option<WaterDrawEmission> {
+    draw_water_block_layer_gated(
+        slot,
+        sphere,
+        u_off,
+        v_off,
+        z_off,
+        tex_handles,
+        tex_idx,
+        record_mask,
+        blend_mode,
+        global_tint,
+        sample_fog_color,
+        None,
+    )
+}
+
+/// [`draw_water_block_layer`] 的形变门控版本（E-0314 增补一 T6：`ctx+0x73c`
+/// 非零且活形变存在时逐顶点叠加 `FUN_6f727660` 采样高度）。
+#[allow(clippy::too_many_arguments)]
+pub fn draw_water_block_layer_gated(
+    slot: &WaterBlockSlot,
+    sphere: BlockSphere,
+    u_off: f32,
+    v_off: f32,
+    z_off: f32,
+    tex_handles: &[u32],
+    tex_idx: usize,
+    record_mask: u32,
+    blend_mode: u32,
+    global_tint: u32,
+    sample_fog_color: impl FnMut([f32; 3]) -> u32,
+    deform: Option<&WaterDeformGate<'_>>,
+) -> Option<WaterDrawEmission> {
     if slot.indices.is_empty() {
         return None;
     }
-    let frame = update_water_frame(slot, u_off, v_off, z_off, tex_handles, tex_idx);
+    let frame = update_water_frame_gated(slot, u_off, v_off, z_off, tex_handles, tex_idx, deform);
     let colors =
         modulate_water_colors(&slot.colors, &slot.positions, global_tint, sample_fog_color);
     let calls = vec![
@@ -232,5 +321,6 @@ pub fn draw_water_block_layer(
         stat_bucket: WATER_STAT_BUCKET,
         const_normal: WATER_CONST_NORMAL,
         calls,
+        deform_samples: frame.deform_samples,
     })
 }

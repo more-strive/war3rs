@@ -55,7 +55,8 @@ pub use shore_sprite::{
 };
 pub use submit::{
     collect_water_submit_queue, dispatch_water_dirty, draw_water_block_layer,
-    modulate_water_colors, mul_color_255, update_water_frame, WaterDirtyAction, WaterDrawEmission,
+    draw_water_block_layer_gated, modulate_water_colors, mul_color_255, update_water_frame,
+    update_water_frame_gated, WaterDeformGate, WaterDirtyAction, WaterDrawEmission,
     WaterFrameUpdate, WaterSubmitItem,
 };
 

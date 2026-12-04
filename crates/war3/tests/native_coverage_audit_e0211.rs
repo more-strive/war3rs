@@ -415,8 +415,11 @@ fn order_family_armed_38() {
 
 /// 地形/可通行/形变＋Widget 16 名有臂锁（E-0314 首批契约 T1–T5 消费，2026-12-02 T2-W；
 /// 依据=`docs/evidence/e0314.md`＋`evidence/summaries/e0314-terrain-widget-{static,emu}.txt`）：
-/// 16 名全部接入 `script_runtime::terrain_widget_natives`，空参探针返回 `ArmedOk`；
-/// `地形/可通行/水面` 族 12/14 有臂（余 2 名水面 native 非 E-0314 范围）。行为验收=`battle_terrain_widget_e0314`。
+/// 16 名全部接入 `script_runtime::terrain_widget_natives`，空参探针返回 `ArmedOk`。
+///
+/// **R94（E-0314 增补一 T6 消费，REMAIN7-W 窗）**：`SetWaterBaseColor`/
+/// `SetWaterDeforms` 落桥后 `地形/可通行/水面` 族 **14/14 有臂**（原 12/14）。
+/// 行为验收=`battle_terrain_widget_e0314`。
 #[test]
 fn terrain_widget_family_armed_16() {
     const E0314_NAMES: [&str; 16] = [
@@ -455,8 +458,8 @@ fn terrain_widget_family_armed_16() {
         .filter(|(_, c, _)| matches!(c, Class::ArmedOk | Class::ArmedReject))
         .count();
     assert_eq!(
-        armed, 12,
-        "地形/可通行/水面 族 12/14 有臂（余 2 名水面 native 未越界）"
+        armed, 14,
+        "地形/可通行/水面 族 14/14 有臂（T6 水面两名已落桥）"
     );
 }
 
@@ -810,25 +813,20 @@ fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
 /// 对局线 R80 按证据收紧；契约 M1–M5，行为验收=`battle_misc_ui_flow_e0328{,_bridge}`）。
 ///
 /// 空参口径（新核 `TickExecCore`、无字面量表、宿主未注入）：
-/// - 141 名 `ArmedOk`；
+/// - 146 名 `ArmedOk`；
 /// - 7 名 `ArmedReject`——产串三名（`I2S`/`R2S`/`R2SW`：产出串不在字面量表）、
 ///   宿主无存档盘面三名（`SaveGameExists`/`RemoveSaveDirectory`/
 ///   `RenameSaveDirectory`）、`VersionSupported`（表 `0x6fbb80e0` 落 `.data` 未初始化段）；
-/// - 5 名 `TableUnsupported`——实现体未取证：`ForceEnumAllies`/`ForceEnumEnemies`/
-///   `GetAttacker`/`GetRescuer`/`GetConstructedStructure`，全落「其他」族，其余五族零
-///   `TableUnsupported`。
+/// - 0 名 `TableUnsupported`。
 ///
-/// M2-W 首版把后 12 名一并记作「有臂 ArmedOk」；续作窗按「未知不写猜测回退」改判。
+/// **R94（E-0328 增补二 M6–M7 消费，REMAIN7-W 窗）**：原 5 名 `TableUnsupported`
+/// （`ForceEnumAllies`/`ForceEnumEnemies`/`GetAttacker`/`GetRescuer`/
+/// `GetConstructedStructure`，U-M9／U-M11 未闭时的具名拒）已按真字节契约落臂，
+/// 六族 153 名全数有臂（141→146 `ArmedOk`）。
 #[test]
 fn misc_ui_flow_e0328_six_families_classification() {
     let all = classified();
-    const UNSUPPORTED_E0328: [&str; 5] = [
-        "ForceEnumAllies",
-        "ForceEnumEnemies",
-        "GetAttacker",
-        "GetConstructedStructure",
-        "GetRescuer",
-    ];
+    const UNSUPPORTED_E0328: [&str; 0] = [];
     for fam in [
         "选择",
         "对话/文本",
@@ -851,7 +849,7 @@ fn misc_ui_flow_e0328_six_families_classification() {
             unsupported.sort_unstable();
             assert_eq!(
                 unsupported, UNSUPPORTED_E0328,
-                "E-0328「其他」族的 TableUnsupported 应恰为 5 名实现体未取证"
+                "E-0328「其他」族 R94 后应零 TableUnsupported（M6/M7 五名已落臂）"
             );
         } else {
             assert!(
@@ -861,7 +859,7 @@ fn misc_ui_flow_e0328_six_families_classification() {
         }
     }
 
-    // 153 名权威表逐名分类：141 ArmedOk / 7 ArmedReject / 5 TableUnsupported（无未注册）。
+    // 153 名权威表逐名分类：146 ArmedOk / 7 ArmedReject / 0 TableUnsupported（无未注册）。
     let mut armed = 0usize;
     let mut non_common_j = 0usize;
     let mut reject: Vec<&str> = Vec::new();
@@ -880,7 +878,7 @@ fn misc_ui_flow_e0328_six_families_classification() {
             non_common_j += 1;
         }
     }
-    assert_eq!(armed, 141, "E-0328 空参 ArmedOk 数");
+    assert_eq!(armed, 146, "E-0328 空参 ArmedOk 数（R94：M6/M7 五名落臂）");
     assert_eq!(non_common_j, 1, "非 common.j 仅 DialogSetAsync");
     reject.sort_unstable();
     assert_eq!(

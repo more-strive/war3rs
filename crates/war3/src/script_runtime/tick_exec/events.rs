@@ -140,6 +140,89 @@ pub struct ItemEmissionReport {
     pub keys: Vec<ItemKeyReport>,
 }
 
+// ===== 单位交互／建造完成事件发射（E-0328 增补二 Q1 消费；M6 发射端） =====
+
+/// 攻击事件玩家级键（`0x80212`＝`EVENT_PLAYER_UNIT_ATTACKED`；发射站
+/// `0x6f242980`——`GetAttacker` 匹配臂 `0x6f248390` 读 `[evt+0x38/+0x3c]`）。
+pub const KEY_PLAYER_UNIT_ATTACKED: u32 = 0x80212;
+/// 救援事件玩家级键（`0x80213`＝`EVENT_PLAYER_UNIT_RESCUED`；发射站
+/// `0x6f2439c0`）。
+pub const KEY_PLAYER_UNIT_RESCUED: u32 = 0x80213;
+/// 攻击事件单位级键（`0x8023e`＝`EVENT_UNIT_ATTACKED`；发射站 `0x6f65dbb0`
+/// 调 `0x6f67b560` 写交互方至 `[evt+0x2c/+0x30]`）。
+pub const KEY_UNIT_ATTACKED: u32 = 0x8023e;
+/// 救援事件单位级键（`0x8023f`＝`EVENT_UNIT_RESCUED`；发射站 `0x6f65ed20`）。
+pub const KEY_UNIT_RESCUED: u32 = 0x8023f;
+/// 建造完成玩家级键（`0x8021c`；发射站 `0x6f242c80`——建筑单位为触发单位）。
+pub const KEY_PLAYER_UNIT_CONSTRUCT_FINISH: u32 = 0x8021c;
+/// 建造完成单位级键（`0x80241`；发射站 `0x6f65df00`）。
+pub const KEY_UNIT_CONSTRUCT_FINISH: u32 = 0x80241;
+
+/// 单位交互族（攻击/救援）——两名共读体，仅键集不同（E-0328 增补二 Q1）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnitInteractionKind {
+    /// `GetAttacker`：键 `0x80212`（玩家级）→`0x8023e`（单位级）。
+    Attack,
+    /// `GetRescuer`：键 `0x80213`（玩家级）→`0x8023f`（单位级）。
+    Rescue,
+}
+
+impl UnitInteractionKind {
+    /// 两键激发序（玩家级先、单位级后——与死亡链 `0x80214→0x80235` 同序法）。
+    pub const fn emission_keys(self) -> [u32; 2] {
+        match self {
+            Self::Attack => [KEY_PLAYER_UNIT_ATTACKED, KEY_UNIT_ATTACKED],
+            Self::Rescue => [KEY_PLAYER_UNIT_RESCUED, KEY_UNIT_RESCUED],
+        }
+    }
+
+    /// 玩家级键（该键窗口把交互方写入 `[evt+0x38/+0x3c]`）。
+    pub const fn player_key(self) -> u32 {
+        self.emission_keys()[0]
+    }
+}
+
+/// 发射单键报告（攻击/救援/建造完成三族共用）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct PayloadKeyReport {
+    /// 激发键。
+    pub key: u32,
+    /// 玩家级键（交互方落 `+0x38/+0x3c`）；false＝单位级（落 `+0x2c/+0x30`）。
+    pub player_level: bool,
+    /// 在册门短路（`FUN_6f0566d0` 零注册）。
+    pub gate_short_circuit: bool,
+    /// 源活性门读数（显式输入回显）。
+    pub source_valid: bool,
+    /// 分发站逐触发器结果（注册序）。
+    pub dispatched: Vec<(i32, DispatchOutcome)>,
+    /// 动作执行（Fired+eval_passed 弹取）。
+    pub action_runs: Vec<(
+        u32,
+        Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+    )>,
+}
+
+/// 单位交互事件发射报告（攻击/救援：两键序＝玩家级→单位级）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct InteractionEmissionReport {
+    pub kind: UnitInteractionKind,
+    /// 被攻击者／被救者（触发单位＝ctx 槽 0 源）。
+    pub target: i32,
+    /// 攻击者／救援者（交互方——`GetAttacker`/`GetRescuer` 读回值）。
+    pub actor: i32,
+    /// 逐键报告。
+    pub keys: Vec<PayloadKeyReport>,
+}
+
+/// 建造完成发射报告（`0x8021c`→`0x80241`；无交互方对）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConstructEmissionReport {
+    /// 建筑单位句柄（触发单位＝ctx 槽 0 源）。
+    pub structure: i32,
+    /// 逐键报告。
+    pub keys: Vec<PayloadKeyReport>,
+}
+
 impl TickExecDomain {
     /// 单位死亡事件发射（E-0263 消费，2026-11-17 写码窗 W2 线A——纯消费
     /// 零新 job；档=`docs/evidence/e0263.md`+`e0247.md`）。
@@ -434,5 +517,159 @@ impl TickExecDomain {
             item,
             keys,
         }
+    }
+}
+
+impl TickExecDomain {
+    /// 单位交互事件发射（E-0328 增补二 Q1 消费——攻击/救援两族，`M6` 读侧的
+    /// 数据来源端）。
+    ///
+    /// 键序＝[`UnitInteractionKind::emission_keys`]（玩家级 `0x80212`/`0x80213`
+    /// 先、单位级 `0x8023e`/`0x8023f` 后）。每键：在册门（`FUN_6f0566d0` 零注册
+    /// 短路）→ fire 窗口置 ctx 键与源槽（被攻击者/被救者＝`0x6f67c1e0`
+    /// `[+0x20/+0x24]` 触发单位面）→ **按层级填载荷对**：
+    /// - 玩家级：`0x6f24d3c0` 写触发单位至 `[+0x2c/+0x30]`、`0x6f24d000` 写
+    ///   交互方至 `[+0x38/+0x3c]`；
+    /// - 单位级：`0x6f67b560` 写交互方至 `[+0x2c/+0x30]`，玩家级对不填
+    ///   （零初始化对——`GetAttacker` 在单位级键下不读它）。
+    /// →`trigger_events::dispatch` 逐触发器→Fired+eval_passed 弹动作→窗口收口
+    /// 清（两对一并清）。
+    pub fn emit_unit_interaction(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        kind: UnitInteractionKind,
+        target: i32,
+        actor: i32,
+        source_valid: bool,
+    ) -> InteractionEmissionReport {
+        let mut keys = Vec::new();
+        for (idx, key) in kind.emission_keys().into_iter().enumerate() {
+            let player_level = idx == 0;
+            let targets = self.core.registry.registered_for(key);
+            if targets.is_empty() {
+                keys.push(PayloadKeyReport {
+                    key,
+                    player_level,
+                    gate_short_circuit: true,
+                    source_valid,
+                    dispatched: Vec::new(),
+                    action_runs: Vec::new(),
+                });
+                continue;
+            }
+            self.core.ctx_event_source = Some(target);
+            self.core.ctx_event_key = Some(key);
+            if player_level {
+                self.core.set_event_ctx_agent_2c(target, target);
+                self.core.set_event_ctx_agent_38(actor, actor);
+            } else {
+                self.core.set_event_ctx_agent_2c(actor, actor);
+                self.core.clear_event_ctx_agent_38();
+            }
+            let mut dispatched = Vec::new();
+            let mut action_runs = Vec::new();
+            for trigger in targets {
+                let outcome = trigger_events::dispatch(
+                    &mut self.core.host,
+                    trigger,
+                    key,
+                    source_valid,
+                    EvalInput::Real,
+                );
+                self.core.journal_push(TriggerJournalOp::Dispatched {
+                    trigger,
+                    key,
+                    outcome: outcome.clone(),
+                });
+                if let DispatchOutcome::Fired(report) = &outcome {
+                    if report.eval_passed {
+                        action_runs.extend(self.drain_action_entries(program));
+                    }
+                }
+                dispatched.push((trigger, outcome));
+            }
+            self.core.ctx_event_source = None;
+            self.core.ctx_event_key = None;
+            self.core.clear_event_ctx_agent_pairs();
+            keys.push(PayloadKeyReport {
+                key,
+                player_level,
+                gate_short_circuit: false,
+                source_valid,
+                dispatched,
+                action_runs,
+            });
+        }
+        InteractionEmissionReport {
+            kind,
+            target,
+            actor,
+            keys,
+        }
+    }
+
+    /// 建造完成发射（E-0328 增补二 Q1：`0x8021c`（`0x6f242c80`）/`0x80241`
+    /// （`0x6f65df00`）两站把**建筑单位**写为触发单位（槽 0）；无交互方对）。
+    ///
+    /// [`crate::script_runtime::misc_ui_flow_natives`] 的
+    /// `GetConstructedStructure` 在本窗口内读 ctx 源槽即可取回建筑句柄。
+    pub fn emit_unit_construct_finish(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        structure: i32,
+        source_valid: bool,
+    ) -> ConstructEmissionReport {
+        let mut keys = Vec::new();
+        for key in [KEY_PLAYER_UNIT_CONSTRUCT_FINISH, KEY_UNIT_CONSTRUCT_FINISH] {
+            let player_level = key == KEY_PLAYER_UNIT_CONSTRUCT_FINISH;
+            let targets = self.core.registry.registered_for(key);
+            if targets.is_empty() {
+                keys.push(PayloadKeyReport {
+                    key,
+                    player_level,
+                    gate_short_circuit: true,
+                    source_valid,
+                    dispatched: Vec::new(),
+                    action_runs: Vec::new(),
+                });
+                continue;
+            }
+            self.core.ctx_event_source = Some(structure);
+            self.core.ctx_event_key = Some(key);
+            self.core.clear_event_ctx_agent_pairs();
+            let mut dispatched = Vec::new();
+            let mut action_runs = Vec::new();
+            for trigger in targets {
+                let outcome = trigger_events::dispatch(
+                    &mut self.core.host,
+                    trigger,
+                    key,
+                    source_valid,
+                    EvalInput::Real,
+                );
+                self.core.journal_push(TriggerJournalOp::Dispatched {
+                    trigger,
+                    key,
+                    outcome: outcome.clone(),
+                });
+                if let DispatchOutcome::Fired(report) = &outcome {
+                    if report.eval_passed {
+                        action_runs.extend(self.drain_action_entries(program));
+                    }
+                }
+                dispatched.push((trigger, outcome));
+            }
+            self.core.ctx_event_source = None;
+            self.core.ctx_event_key = None;
+            keys.push(PayloadKeyReport {
+                key,
+                player_level,
+                gate_short_circuit: false,
+                source_valid,
+                dispatched,
+                action_runs,
+            });
+        }
+        ConstructEmissionReport { structure, keys }
     }
 }

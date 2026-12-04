@@ -277,6 +277,25 @@ pub fn try_call_terrain_widget(
             Some(Ok(real_slot(y)))
         }
 
+        // ===== T6: 水面状态（E-0314 增补一；`[CTerrain+0x324]`/`+0x73c]`） =====
+        // 0x6f1f7d60（注册站 0x6f1ef16c）：无钳位打包 `AARRGGBB` 写 +0x324。
+        "SetWaterBaseColor" => {
+            core.terrain_widget.terrain.set_water_base_color(
+                int_arg(args, 0),
+                int_arg(args, 1),
+                int_arg(args, 2),
+                int_arg(args, 3),
+            );
+            Some(Ok(null_slot()))
+        }
+        // 0x6f1f7da0（注册站 0x6f1ef180）：32 位原样写 +0x73c（不归一化）。
+        "SetWaterDeforms" => {
+            core.terrain_widget
+                .terrain
+                .set_water_deforms(int_arg(args, 0) as u32);
+            Some(Ok(null_slot()))
+        }
+
         _ => None,
     }
 }

@@ -743,6 +743,9 @@ fn world_aux_bridge() {
 /// 实现体未取证的 5 名（`TableUnsupported`：措辞含「实现体未取证」、锚＝入口 VA）。
 #[test]
 fn table_unsupported_set() {
+    // **R94（E-0328 增补二 M6–M7 消费）**：原 5 名「实现体未取证」具名拒已按真字节
+    // 契约落臂——空参/无效参不再结构化拒，改为零副作用返回（M6 读 0、M7 早退）。
+    // 入口 VA 仍须与名表一致（本锁改为「锚表同名表」对拍）。
     let mut core = TickExecCore::new();
     for (name, va) in [
         ("ForceEnumAllies", 0x6f1e_0d10u32),
@@ -751,9 +754,13 @@ fn table_unsupported_set() {
         ("GetRescuer", 0x6f1e_4630),
         ("GetConstructedStructure", 0x6f1e_1d90),
     ] {
-        let e = err(&mut core, name, &[i(0), i(0)]);
-        assert!(e.what.contains("实现体未取证"), "{name}: {}", e.what);
-        assert_eq!(e.anchor, va, "{name}");
+        assert_eq!(
+            war3::jass::native(name).map(|n| n.fn_va),
+            Some(va),
+            "{name} 入口 VA 与名表一致"
+        );
+        // 无效参零副作用：force/player 无效 → M7 早退；键缺席 → M6 读 0。
+        assert_eq!(iv(&mut core, name, &[i(0), i(0)]), 0, "{name} 无效参返 0");
     }
 }
 
@@ -1286,22 +1293,15 @@ fn empty_args_classification() {
             }
         }
     }
-    assert_eq!(ok, 141);
+    assert_eq!(ok, 146, "R94 后六族 153 名中 146 名空参 ArmedOk");
     let unsupported: Vec<&str> = rejects
         .iter()
         .filter(|(_, t)| **t)
         .map(|(n, _)| *n)
         .collect();
-    assert_eq!(
-        unsupported,
-        vec![
-            "ForceEnumAllies",
-            "ForceEnumEnemies",
-            "GetAttacker",
-            "GetConstructedStructure",
-            "GetRescuer"
-        ],
-        "TableUnsupported 仅此 5 名（全在「其他」族）"
+    assert!(
+        unsupported.is_empty(),
+        "R94 后零 TableUnsupported（M6/M7 五名已落臂）：{unsupported:?}"
     );
     let reject: Vec<&str> = rejects
         .iter()
@@ -1320,5 +1320,365 @@ fn empty_args_classification() {
             "VersionSupported"
         ],
         "ArmedReject＝产串三名＋宿主无盘三名＋版本表未注入"
+    );
+}
+
+// ===== M6 事件读取三名（E-0328 增补二 Q1；2026-12-04 REMAIN7-W 消费窗） =====
+
+/// 玩家级/单位级键集选择（`GetAttacker`/`GetRescuer` 共读体）。
+fn set_interaction(
+    core: &mut TickExecCore,
+    key: u32,
+    target: i32,
+    player_pair: Option<(i32, i32)>,
+    unit_pair: Option<(i32, i32)>,
+) {
+    core.set_event_ctx(key, target);
+    if let Some((lo, hi)) = player_pair {
+        core.set_event_ctx_agent_38(lo, hi);
+    }
+    if let Some((lo, hi)) = unit_pair {
+        core.set_event_ctx_agent_2c(lo, hi);
+    }
+}
+
+/// `GetAttacker`/`GetRescuer`/`GetConstructedStructure` 读侧全向量
+/// （E-0328 增补二 Q1 真字节 `A1..A11`／`R1..R7`／`C1..C7`）：
+///
+/// - 槽 4 门＝产品面 ctx 键在场（`0x6f1e5db0`）；键缺席/不匹配 → `0`；
+/// - 玩家级键读 `[+0x38/+0x3c]`、单位级键读 `[+0x2c/+0x30]`；
+/// - 哨兵 `(lo & hi) == -1`、未登记句柄、已销毁（`removed`）→ `0`；
+/// - `GetConstructedStructure` **无槽 4 门**（仅判键集读 ctx 槽 0 栈顶），
+///   命中键 `0x8021c`/`0x80241`，其余键 → `0`。
+#[test]
+fn m6_event_read_three_natives_q1_vectors() {
+    let mut core = TickExecCore::new();
+    let attacker = unit(&mut core, 0, HFOO);
+    let rescuer = unit(&mut core, 1, HFOO);
+    let building = unit(&mut core, 0, HPAL);
+    assert!(attacker != 0 && rescuer != 0 && building != 0);
+
+    // A1 空上下文：三名皆 0。
+    for name in ["GetAttacker", "GetRescuer", "GetConstructedStructure"] {
+        assert_eq!(iv(&mut core, name, &[]), 0, "A1 空上下文 {name} 必 0");
+    }
+
+    // A2/A3/R2/R3/C2/C3 键不匹配。
+    core.set_event_ctx(0x80213, building);
+    assert_eq!(iv(&mut core, "GetAttacker", &[]), 0, "A3 键 0x80213 不匹配");
+    core.set_event_ctx(0x8021c, building);
+    assert_eq!(iv(&mut core, "GetAttacker", &[]), 0, "A4 键 0x8021c 不匹配");
+    assert_eq!(iv(&mut core, "GetRescuer", &[]), 0, "R3 键不匹配");
+    core.set_event_ctx(0x8021a, building);
+    assert_eq!(
+        iv(&mut core, "GetConstructedStructure", &[]),
+        0,
+        "C2 键 0x8021a（GetConstructingStructure 面）不匹配"
+    );
+    core.set_event_ctx(0x8021b, building);
+    assert_eq!(
+        iv(&mut core, "GetConstructedStructure", &[]),
+        0,
+        "C3 键 0x8021b（GetCancelledStructure 面）不匹配"
+    );
+
+    // A5 玩家级键 0x80212 读 +0x38（攻击者）。
+    let mut core = TickExecCore::new();
+    let (attacker, _rescuer, _building) = (
+        unit(&mut core, 0, HFOO),
+        unit(&mut core, 1, HFOO),
+        unit(&mut core, 0, HPAL),
+    );
+    set_interaction(
+        &mut core,
+        0x80212,
+        attacker,
+        Some((attacker, attacker)),
+        None,
+    );
+    assert_eq!(
+        iv(&mut core, "GetAttacker", &[]),
+        attacker,
+        "A5 玩家级 +0x38 读攻击者"
+    );
+
+    // A6 单位级键 0x8023e 读 +0x2c。
+    core.set_event_ctx(0x8023e, attacker);
+    core.set_event_ctx_agent_2c(attacker, attacker);
+    assert_eq!(
+        iv(&mut core, "GetAttacker", &[]),
+        attacker,
+        "A6 单位级 +0x2c 读攻击者"
+    );
+    // 单位级键下玩家级对不参与（清空后仍取 +0x2c）。
+    core.clear_event_ctx();
+    core.set_event_ctx(0x8023e, attacker);
+    core.set_event_ctx_agent_2c(attacker, attacker);
+    assert_eq!(iv(&mut core, "GetAttacker", &[]), attacker);
+
+    // A7 玩家级哨兵 (-1,-1) → 0。
+    core.set_event_ctx(0x80212, attacker);
+    core.set_event_ctx_agent_38(-1, -1);
+    assert_eq!(iv(&mut core, "GetAttacker", &[]), 0, "A7 玩家级哨兵");
+    // A8 单位级哨兵 (-1,-1) → 0。
+    core.set_event_ctx(0x8023e, attacker);
+    core.set_event_ctx_agent_2c(-1, -1);
+    assert_eq!(iv(&mut core, "GetAttacker", &[]), 0, "A8 单位级哨兵");
+    // 非哨兵杂对（(lo & hi) != -1）→ 仍解析 lo。
+    core.set_event_ctx(0x8023e, attacker);
+    core.set_event_ctx_agent_2c(attacker, 0);
+    assert_eq!(
+        iv(&mut core, "GetAttacker", &[]),
+        attacker,
+        "非哨兵对解析 lo"
+    );
+
+    // A9/A10 载荷指向已销毁单位 → 0。
+    let doomed = unit(&mut core, 2, HFOO);
+    call(&mut core, "RemoveUnit", &[h(doomed)]);
+    core.set_event_ctx(0x80212, attacker);
+    core.set_event_ctx_agent_38(doomed, doomed);
+    assert_eq!(
+        iv(&mut core, "GetAttacker", &[]),
+        0,
+        "A9/A10 已销毁单位载荷"
+    );
+
+    // A11 载荷指向未登记句柄 → 0。
+    core.set_event_ctx(0x80212, attacker);
+    core.set_event_ctx_agent_38(0x00AB_CDEF, 0x00AB_CDEF);
+    assert_eq!(iv(&mut core, "GetAttacker", &[]), 0, "A11 未登记句柄");
+
+    // R1..R7：GetRescuer 完全对称（玩家级 0x80213 / 单位级 0x8023f）。
+    let mut core = TickExecCore::new();
+    let (attacker, rescuer, _building) = (
+        unit(&mut core, 0, HFOO),
+        unit(&mut core, 1, HFOO),
+        unit(&mut core, 0, HPAL),
+    );
+    assert_eq!(iv(&mut core, "GetRescuer", &[]), 0, "R1 空上下文");
+    set_interaction(&mut core, 0x80213, rescuer, Some((rescuer, rescuer)), None);
+    assert_eq!(
+        iv(&mut core, "GetRescuer", &[]),
+        rescuer,
+        "R4 玩家级 +0x38 读救援者"
+    );
+    assert_eq!(
+        iv(&mut core, "GetAttacker", &[]),
+        0,
+        "R4 同一窗口 GetAttacker 键不匹配"
+    );
+    core.set_event_ctx(0x8023f, rescuer);
+    core.set_event_ctx_agent_2c(rescuer, rescuer);
+    assert_eq!(
+        iv(&mut core, "GetRescuer", &[]),
+        rescuer,
+        "R5 单位级 +0x2c 读救援者"
+    );
+    core.set_event_ctx(0x80213, rescuer);
+    core.set_event_ctx_agent_38(-1, -1);
+    assert_eq!(iv(&mut core, "GetRescuer", &[]), 0, "R6 玩家级哨兵");
+    core.set_event_ctx(0x8023f, rescuer);
+    core.set_event_ctx_agent_2c(-1, -1);
+    assert_eq!(iv(&mut core, "GetRescuer", &[]), 0, "R7 单位级哨兵");
+    // 攻击键不得串到救援读（键集分立）。
+    core.set_event_ctx(0x80212, attacker);
+    core.set_event_ctx_agent_38(attacker, attacker);
+    assert_eq!(iv(&mut core, "GetRescuer", &[]), 0, "R 键集分立");
+
+    // C1 槽 0 空（无处可读）→ 0。
+    core.set_event_ctx(0x8021c, 0);
+    assert_eq!(
+        iv(&mut core, "GetConstructedStructure", &[]),
+        0,
+        "C1/C7 槽 0 为 0 → 0"
+    );
+
+    // C4 键 0x8021c、**无需槽 4/5**（无槽 4 门）→ 建筑句柄。
+    let mut core = TickExecCore::new();
+    let building = unit(&mut core, 0, HPAL);
+    core.set_event_ctx(0x8021c, building);
+    assert_eq!(
+        iv(&mut core, "GetConstructedStructure", &[]),
+        building,
+        "C4 无槽 4 门直接读槽 0"
+    );
+    // C5 键 0x80241 取栈顶（LIFO——后压者胜）。
+    let other = unit(&mut core, 1, HPAL);
+    core.set_event_ctx(0x80241, other);
+    assert_eq!(
+        iv(&mut core, "GetConstructedStructure", &[]),
+        other,
+        "C5 槽 0 栈顶 LIFO"
+    );
+    // 键 0x80241 之后压回 0x8021c 仍读当前栈顶。
+    core.set_event_ctx(0x8021c, building);
+    assert_eq!(iv(&mut core, "GetConstructedStructure", &[]), building);
+    // C6 空栈 → 0。
+    core.clear_event_ctx();
+    assert_eq!(iv(&mut core, "GetConstructedStructure", &[]), 0, "C6 空栈");
+
+    // 回归：`[+0x2c]` 单字读面（`GetResearched`/`GetClickedButton`）不受对承载影响。
+    core.set_event_ctx(0x80249, 0);
+    core.set_event_ctx_field2c(0x4148_7065);
+    assert_eq!(
+        iv(&mut core, "GetResearched", &[]),
+        0x4148_7065,
+        "GetResearched 0x80248..4a 臂读 +0x2c 单字面"
+    );
+    // 对注入后单字面同值（单一真相）。
+    core.set_event_ctx(0x80249, 0);
+    core.set_event_ctx_agent_2c(0x4148_7065, 0x4148_7065);
+    assert_eq!(iv(&mut core, "GetResearched", &[]), 0x4148_7065);
+}
+
+// ===== M7 枚举包装两名（E-0328 增补二 Q2；2026-12-04 REMAIN7-W 消费窗） =====
+
+/// 非对称联盟图（真字节 `Q2-Allies/Enemies-*` 图）：P0 视 `{0,1,3,12}`、
+/// P2 单向视 `{0,2}`、P3 仅视 `{3,12}`；P4 EMPTY、P5 LEFT、P6 无自位。
+fn seed_alliance_graph(core: &mut TickExecCore) {
+    for (slot, state) in [
+        (0, 1),
+        (1, 1),
+        (2, 1),
+        (3, 1),
+        (4, 0),
+        (5, 2),
+        (6, 1),
+        (7, 0),
+        (8, 0),
+        (9, 0),
+        (10, 0),
+        (11, 0),
+    ] {
+        core.map_host_mut().slot_states.insert(slot, state);
+    }
+    let ally = |core: &mut TickExecCore, src: i32, targets: &[i32]| {
+        for &dst in targets {
+            call(core, "SetPlayerAlliance", &[p(src), p(dst), i(0), i(1)]);
+        }
+    };
+    // 判定方向＝`IsPlayerAlly(cand, whichPlayer)`：**候选者**的掩码测参考玩家位。
+    ally(core, 0, &[0, 1, 3, 12]);
+    ally(core, 1, &[0, 1]);
+    ally(core, 2, &[0, 2]);
+    ally(core, 3, &[3, 12]);
+    // P5（LEFT）与 P6 都不含 P0/P6 位——单向判定的反例面。
+    ally(core, 5, &[5]);
+    ally(core, 6, &[1]);
+    assert_eq!(core.alliance_mask(0, 0), 0x100B, "P0 盟位 {{0,1,3,12}}");
+    assert_eq!(core.alliance_mask(1, 0), 0x0003, "P1 盟位 {{0,1}}");
+}
+
+/// `ForceEnumAllies`/`ForceEnumEnemies`（E-0328 增补二 Q2，真字节 15/15）：
+///
+/// - 外壳三步：force 无效→直接返回；player 无效→**早退不清掩码、零 filter**；
+///   filter 非空→结构化拒（求值体界外）零副作用；
+/// - 核 `0x6f211290`：清掩码/计数→槽 `0..11` 升序、`EMPTY` 跳过（不压槽 8）、
+///   先 filter 后判 `IsPlayerAlly(cand, whichPlayer)`（**单向**）→命中置位＋计数；
+/// - 嵌套：调用前槽 8 有值，调用后复原。
+#[test]
+fn m7_force_enum_allies_enemies_q2_vectors() {
+    use war3::script_runtime::tick_exec::PLAYER_HANDLE_BASE as PB;
+
+    let mut core = TickExecCore::new();
+    seed_alliance_graph(&mut core);
+    let force = call(&mut core, "CreateForce", &[]).value;
+    assert!(force != 0, "CreateForce 产句柄");
+
+    let mask_of = |core: &mut TickExecCore| -> u32 {
+        let mut mask = 0u32;
+        for cand in 0..16 {
+            if iv(core, "IsPlayerInForce", &[h(PB + cand), h(force)]) != 0 {
+                mask |= 1u32 << cand;
+            }
+        }
+        mask
+    };
+
+    // Q2-Allies-P0-nullflt：Allies(P0)=0x0007 {0,1,2}（含单向 P2、不含 P3/中立）。
+    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(0)]);
+    assert_eq!(mask_of(&mut core), 0x0007, "Allies(P0) 位集");
+    assert_eq!(
+        core.player_trig_geom()
+            .players
+            .force_counts
+            .get(&force)
+            .copied(),
+        Some(3),
+        "[force+0x40] 计数=3"
+    );
+
+    // Q2-Enemies-P0-nullflt：Enemies(P0)=0x0068 {3,5,6}。
+    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(0)]);
+    assert_eq!(mask_of(&mut core), 0x0068, "Enemies(P0) 位集");
+
+    // Q2-Allies-P6 / Enemies-P6（无自位、P6 未被任何人视盟）。
+    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(6)]);
+    assert_eq!(mask_of(&mut core), 0x0000, "Allies(P6) 空集");
+    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(6)]);
+    assert_eq!(mask_of(&mut core), 0x006F, "Enemies(P6) 位集");
+
+    // Q2-Allies-P12 / Enemies-P12（参考玩家在 12..15 可作 whichPlayer，但候选
+    // 只枚举 0..11）。
+    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(12)]);
+    assert_eq!(mask_of(&mut core), 0x0009, "Allies(P12) {{0,3}}");
+    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(12)]);
+    assert_eq!(mask_of(&mut core), 0x0066, "Enemies(P12) {{1,2,5,6}}");
+
+    // Q2-*-null-player：无效应**早退**——掩码与计数原样（不清理）。
+    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(0)]);
+    let before = mask_of(&mut core);
+    call(
+        &mut core,
+        "ForceEnumEnemies",
+        &[h(force), h(0), h(0xDEAD_BEEFu32 as i32)],
+    );
+    assert_eq!(mask_of(&mut core), before, "无效 player 不清掩码");
+    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), h(0)]);
+
+    // Q2-*-null-force：句柄不在 force 表 → 直接返回，零副作用（不 panic）。
+    call(
+        &mut core,
+        "ForceEnumAllies",
+        &[h(0x7FFF_0000i32), h(0), p(0)],
+    );
+    call(&mut core, "ForceEnumEnemies", &[h(0), h(0), p(0)]);
+    assert_eq!(mask_of(&mut core), before, "无效 force 零副作用");
+
+    // 非空 filter：结构化拒（boolexpr vt+0x78 求值体界外），掩码不动。
+    let e = err(&mut core, "ForceEnumAllies", &[h(force), h(0x1234), p(0)]);
+    assert!(
+        e.what.contains("boolexpr") || e.what.contains("求值体"),
+        "filter 拒因应锚定 E-0211 P②：{}",
+        e.what
+    );
+    assert_eq!(mask_of(&mut core), before, "filter 拒零副作用");
+    let e = err(&mut core, "ForceEnumEnemies", &[h(force), h(0x1234), p(0)]);
+    assert!(e.what.contains("boolexpr") || e.what.contains("求值体"));
+
+    // 嵌套过滤恢复：调用前槽 8 有值，调用后原值复原。
+    core.set_ctx_slot11(0x0000_0007); // 无关槽位不参与
+    core.player_trig_geom_mut()
+        .triggers
+        .event_ctx
+        .slot8_filter_player = 0x5157_0001;
+    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(0)]);
+    assert_eq!(
+        iv(&mut core, "GetFilterPlayer", &[]),
+        0x5157_0001,
+        "槽 8 嵌套恢复（弹回原值）"
+    );
+
+    // 计数独立面：Enemies(P0) 计数=3；重枚举后计数随位集重建。
+    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(0)]);
+    assert_eq!(
+        core.player_trig_geom()
+            .players
+            .force_counts
+            .get(&force)
+            .copied(),
+        Some(3),
+        "Enemies(P0) 计数"
     );
 }

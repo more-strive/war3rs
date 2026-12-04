@@ -229,6 +229,42 @@ pub struct ForceRecord {
     pub filter: Option<i32>,
 }
 
+/// 事件载荷 `CAgentPtr` 对（E-0328 增补二 Q1：`[evtData+0x2c/+0x30]` 单位级
+/// 交互方、`[evtData+0x38/+0x3c]` 玩家级交互方——匹配臂 `0x6f668640` /
+/// `0x6f248390` 读两 dword 后的判空与解析）。
+///
+/// 判空口径＝引擎 `(lo & hi) == -1`（`(-1,-1)` 哨兵；与
+/// [`super::QueueTimerSlot::is_valid`] 同形）。产品以句柄承载 `lo`（对象身份），
+/// `hi` 为伴字（引擎=引用计数/序别域，取值未逐字节——只在哨兵判式与
+/// 「非空对必解析」两点上被消费）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct AgentPtrPair {
+    /// 低字（`[evt+0x2c]`／`[evt+0x38]`）。
+    pub lo: i32,
+    /// 伴字（`[evt+0x30]`／`[evt+0x3c]`）。
+    pub hi: i32,
+}
+
+impl AgentPtrPair {
+    /// 显式给定两字。
+    pub const fn new(lo: i32, hi: i32) -> Self {
+        Self { lo, hi }
+    }
+
+    /// 单身份对（两字同值——宿主/发射端显式填充形；`-1` 即哨兵）。
+    pub const fn self_pair(handle: i32) -> Self {
+        Self {
+            lo: handle,
+            hi: handle,
+        }
+    }
+
+    /// 引擎判空：两字按位与全 1（`(-1,-1)`）。
+    pub const fn is_null(self) -> bool {
+        (self.lo & self.hi) == -1
+    }
+}
+
 /// filterfunc 包装记录面（E-0245 事实面F：code-id 哈希缓存节点
 /// node{+0 code_id, node[6] 当前实例}——同 code_id 重复调用命中同节点）。
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

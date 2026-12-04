@@ -756,3 +756,227 @@ fn t6_jass_bridge_16_natives_all_armed() {
         ]
     );
 }
+
+// ===== T6 水面两名（E-0314 增补一；2026-12-04 REMAIN7-W 消费窗） =====
+
+/// T6 水面状态与形变门（E-0314 增补一契约，真字节 `Q3-COL/DEF/GATE` 逐项）：
+///
+/// 1. **默认值**：新建地形 `water_base_color == 0xFFFF_FFFF`（`[0x6fb6a508]`
+///    静态只读全局复制）、`water_deforms == 0`（ctor `0x6f70c61a`）。
+/// 2. **打包式**（`SetWaterBaseColor@0x6f1f7d60`）：逐参取低 8 位 `AARRGGBB`，
+///    **无钳位**——`Q3-COL` 六组向量（含 `(256,512,768,1024)→0x00000000` 与
+///    `(287454020,-128,300,2147483819)→0xab44802c`）。
+/// 3. **原样 u32**（`SetWaterDeforms@0x6f1f7da0`）：`0/1/42/-1/0x100` 逐位落槽，
+///    门判式按 `!= 0`（真字节 `Q3-DEF`／`Q3-GATE`）。
+/// 4. **下游读点**（`FUN_6f72f790@0x6f72f7cb` 门）：`flag == 0` 零采样、Z 不变；
+///    `flag != 0` 且活形变存在 → 逐顶点采样并 `fadd` 到 Z（采样数＝顶点数）；
+///    `flag != 0` 但活形变数 `0` → 零采样、Z 不变。
+#[test]
+fn t6_water_base_color_and_deforms_gate() {
+    use war3::render::terrain_water_geom::{
+        update_water_frame, update_water_frame_gated, WaterBlockSlot, WaterDeformGate,
+    };
+    use war3::world_runtime::terrain_widget::terrain_tile::{
+        pack_water_base_color, WATER_BASE_COLOR_DEFAULT, WATER_DEFORMS_DEFAULT,
+    };
+
+    let i = |v: i32| Slot {
+        kind: slot_kind::INTEGER,
+        value: v,
+    };
+    let real = |v: f32| Slot {
+        kind: slot_kind::REAL,
+        value: v.to_bits() as i32,
+    };
+    let mut core = TickExecCore::new();
+
+    // 1) 默认值（构造器两写站）。
+    assert_eq!(WATER_BASE_COLOR_DEFAULT, 0xFFFF_FFFF);
+    assert_eq!(WATER_DEFORMS_DEFAULT, 0);
+    assert_eq!(core.terrain_widget().terrain.water_base_color, 0xFFFF_FFFF);
+    assert_eq!(core.terrain_widget().terrain.water_deforms, 0);
+    assert!(!core.terrain_widget().terrain.water_deforms_enabled());
+
+    // 2) 打包向量（真字节 Q3-COL-*；桥 ↔ 纯函数 ↔ 期望值三方对齐）。
+    let col_vectors: [([i32; 4], u32); 6] = [
+        ([255, 255, 255, 255], 0xFFFF_FFFF),
+        ([18, 52, 86, 120], 0x7812_3456),
+        // 通道截断（低 8 位）：256→0, 257→1, 513→1, 258→2。
+        ([256, 257, 513, 258], 0x0200_0101),
+        // 负数取低 8 位：-1→0xFF, -2→0xFE, -3→0xFD, -4→0xFC。
+        ([-1, -2, -3, -4], 0xFCFF_FEFD),
+        // 256 的整数倍全截为零——**证明非 [0,255] 饱和钳位**。
+        ([256, 512, 768, 1024], 0x0000_0000),
+        // 0x11223344 取低字节 0x44；alpha 0x800000AB 取 0xAB。
+        (
+            [287_454_020, -128, 300, 2_147_483_819u32 as i32],
+            0xAB44_802C,
+        ),
+    ];
+    for (args, want) in col_vectors {
+        assert_eq!(
+            pack_water_base_color(args[0], args[1], args[2], args[3]),
+            want,
+            "纯函数打包 {args:?}"
+        );
+        core.try_call(
+            "SetWaterBaseColor",
+            &[i(args[0]), i(args[1]), i(args[2]), i(args[3])],
+        )
+        .unwrap();
+        assert_eq!(
+            core.terrain_widget().terrain.water_base_color,
+            want,
+            "桥写 +0x324 {args:?}"
+        );
+    }
+
+    // 3) 形变旗标原样 u32（不归一化）。
+    for v in [0i32, 1, 42, -1, 0x100] {
+        core.try_call("SetWaterDeforms", &[i(v)]).unwrap();
+        assert_eq!(
+            core.terrain_widget().terrain.water_deforms,
+            v as u32,
+            "SetWaterDeforms({v}) 原样落槽"
+        );
+        assert_eq!(
+            core.terrain_widget().terrain.water_deforms_enabled(),
+            v != 0,
+            "门判式按 != 0（{v}）"
+        );
+    }
+
+    // 4) 下游读点：`FUN_6f72f790@0x6f72f7cb`。
+    let slot = WaterBlockSlot {
+        layer_idx: 0,
+        positions: vec![[0.0, 0.0, 10.0], [128.0, 0.0, 10.0], [0.0, 128.0, 10.0]],
+        uvs: vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]],
+        colors: vec![0xFFFF_FFFF; 3],
+        indices: vec![0, 1, 2],
+    };
+    let sample = |_p: [f32; 3]| 7.5f32;
+
+    // 无门（不传 gate）与 flag=0：零采样、Z 只叠 z_off。
+    let plain = update_water_frame(&slot, 0.0, 0.0, 2.5, &[0xAA], 0);
+    assert_eq!(plain.deform_samples, 0);
+    assert_eq!(plain.positions[0][2], 12.5);
+
+    let closed = WaterDeformGate {
+        water_deforms: 0,
+        active_deforms: 1,
+        sample: &sample,
+    };
+    assert!(!closed.open(), "flag=0 门关（cmp [edi+0x73c],0; je skip）");
+    let f0 = update_water_frame_gated(&slot, 0.0, 0.0, 2.5, &[0xAA], 0, Some(&closed));
+    assert_eq!(f0.deform_samples, 0, "flag=0 采样次数必 0");
+    assert_eq!(f0.positions[0][2], 12.5, "flag=0 Z 不叠形变");
+
+    // flag≠0 但活形变数 0：门仍关（`[deform+0x1c] != 0`）。
+    let no_live = WaterDeformGate {
+        water_deforms: 1,
+        active_deforms: 0,
+        sample: &sample,
+    };
+    assert!(!no_live.open());
+    let f1 = update_water_frame_gated(&slot, 0.0, 0.0, 2.5, &[0xAA], 0, Some(&no_live));
+    assert_eq!(f1.deform_samples, 0);
+    assert_eq!(f1.positions[0][2], 12.5);
+
+    // flag≠0（真值 1 与 42）且活形变存在：逐顶点叠加（真字节 12.5+7.5=20.0）。
+    for flag in [1u32, 42] {
+        let open = WaterDeformGate {
+            water_deforms: flag,
+            active_deforms: 1,
+            sample: &sample,
+        };
+        assert!(open.open());
+        let f = update_water_frame_gated(&slot, 0.0, 0.0, 2.5, &[0xAA], 0, Some(&open));
+        assert_eq!(
+            f.deform_samples,
+            slot.positions.len(),
+            "flag={flag} 逐顶点采样"
+        );
+        for p in &f.positions {
+            assert_eq!(p[2], 20.0, "flag={flag} water_z=10.0+2.5+7.5");
+        }
+    }
+
+    // 5) 真实形变管理器经由 `FUN_6f727660` 采样面：corner_height/height_at 自洽，
+    //    且门开的 Z 叠加取自活跃条目格网。
+    let mut core = TickExecCore::new();
+    let ox = core.terrain_widget().terrain.origin_x();
+    let oy = core.terrain_widget().terrain.origin_y();
+    let dh = core
+        .try_call(
+            "TerrainDeformCrater",
+            &[
+                real(ox + 128.0),
+                real(oy + 128.0),
+                real(128.0),
+                real(32.0),
+                i(500),
+                Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: 0,
+                },
+            ],
+        )
+        .unwrap();
+    assert_eq!(dh.value, 0);
+    // 单步求值把高度写进条目格网（`eval_entry`），其后 `corner_height` 可读。
+    let widget = core.terrain_widget_mut();
+    let mut raws = std::iter::repeat(0u32);
+    let events = widget.deform.step(&mut widget.terrain, 0.016, &mut raws);
+    assert!(!events.is_empty());
+    assert_eq!(widget.deform.active_count(), 1, "单条 crater 活跃");
+    let (col, row) = widget
+        .terrain
+        .corner_cell(ox + 128.0, oy + 128.0)
+        .expect("域内角点");
+    let h = widget.deform.corner_height(col, row);
+    assert!(h != 0.0, "圆心角点形变高度非零（实得 {h}）");
+    assert_eq!(
+        widget
+            .deform
+            .height_at(&widget.terrain, ox + 128.0, oy + 128.0),
+        h,
+        "取点式与角点式同源"
+    );
+
+    // 门开的采样取自真实管理器（顶点位在圆心 → 高度非零）。
+    let live_slot = WaterBlockSlot {
+        layer_idx: 0,
+        positions: vec![[ox + 128.0, oy + 128.0, 10.0]],
+        uvs: vec![[0.0, 0.0]],
+        colors: vec![0xFFFF_FFFF],
+        indices: vec![0],
+    };
+    {
+        let deform = &widget.deform;
+        let terrain = &widget.terrain;
+        let real_sample = |p: [f32; 3]| deform.height_at(terrain, p[0], p[1]);
+        let gate = WaterDeformGate {
+            water_deforms: widget.terrain.water_deforms,
+            active_deforms: deform.active_count(),
+            sample: &real_sample,
+        };
+        assert!(!gate.open(), "默认 flag=0 门关（ctor 默认）");
+        let g0 = update_water_frame_gated(&live_slot, 0.0, 0.0, 2.5, &[0xAA], 0, Some(&gate));
+        assert_eq!(g0.positions[0][2], 12.5);
+    }
+    widget.terrain.set_water_deforms(1);
+    {
+        let deform = &widget.deform;
+        let terrain = &widget.terrain;
+        let real_sample = |p: [f32; 3]| deform.height_at(terrain, p[0], p[1]);
+        let gate = WaterDeformGate {
+            water_deforms: widget.terrain.water_deforms,
+            active_deforms: deform.active_count(),
+            sample: &real_sample,
+        };
+        assert!(gate.open());
+        let g1 = update_water_frame_gated(&live_slot, 0.0, 0.0, 2.5, &[0xAA], 0, Some(&gate));
+        assert_eq!(g1.deform_samples, 1);
+        assert_eq!(g1.positions[0][2], 12.5 + h, "Z 叠加实际形变高度");
+    }
+}
