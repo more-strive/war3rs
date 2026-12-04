@@ -1,0 +1,351 @@
+//! 固定时步的对局驱动与末帧离屏呈现。
+
+use std::collections::BTreeMap;
+use std::time::Instant;
+
+use war3::frame_driver::FrameDriver;
+use war3::game_hud::HudRuntime;
+use war3::game_input::winit_host::WinitInputHost;
+use war3::game_input::NormalizedInput;
+use war3::glue::evtrt::ActivateGate;
+use war3::netcmd::SendGateReadings;
+use war3::render::frame3d::WorldModels;
+use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
+use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu, WorldScene};
+use war3::render::{
+    upload_rgba8_mips, wgpu, Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR,
+};
+
+use super::cli::Args;
+use super::client_host::ClientHost;
+use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
+use super::terrain::{build_geoset_gpu, GeosetFaceCpu};
+use super::{EXIT_GPU, HOST_H, HOST_W};
+
+// ---------------------------------------------------------------------------
+// 时间戳生成（入口显式生成→FrameInput；链内零墙钟）
+// ---------------------------------------------------------------------------
+
+/// 帧序×步长 → 时间戳（饱和到 i32 上限；无头算术序列=frame_driver
+/// `fixed_cadence` 同式，逐帧生成免无界预算预分配）。
+fn ts_of(frame: u64, step_ms: i32) -> i32 {
+    let v = frame as i128 * i128::from(step_ms);
+    v.clamp(i128::from(i32::MIN), i128::from(i32::MAX)) as i32
+}
+
+// ---------------------------------------------------------------------------
+// 无头 GPU 域（WARP 离屏；GameHost::ensure_gpu 同形复制——render 域确定性
+// 口径；组合器=Frame3d〔帧格式 Rgba8Unorm〕）
+// ---------------------------------------------------------------------------
+
+struct OffscreenGfx {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    frame3d: Frame3d,
+}
+
+fn offscreen_gfx() -> Result<OffscreenGfx, String> {
+    let instance = war3::render::headless_instance();
+    let adapter =
+        war3::render::pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::None,
+            force_fallback_adapter: true,
+            compatible_surface: None,
+            apply_limit_buckets: false,
+        }))
+        .map_err(|e| format!("warp-adapter-unavailable: {e:?}"))?;
+    let info = adapter.get_info();
+    if info.device_type != wgpu::DeviceType::Cpu {
+        return Err(format!("require-cpu-adapter got {info:?}"));
+    }
+    let (device, queue) = war3::render::pollster::block_on(
+        adapter.request_device(&wgpu::DeviceDescriptor::default()),
+    )
+    .map_err(|e| format!("request_device: {e:?}"))?;
+    let frame3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    Ok(OffscreenGfx {
+        device,
+        queue,
+        frame3d,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// 无头模式：固定帧驱动 + 末帧一次离屏呈现
+// ---------------------------------------------------------------------------
+
+pub(super) fn run_headless(
+    mut driver: FrameDriver<ClientHost>,
+    mut hud: HudRuntime,
+    geoset_face: Option<GeosetFaceCpu>,
+    overlay_face: Option<OverlayFace>,
+    mut world_scene: Option<WorldScene>,
+    args: &Args,
+    input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
+    gate: ActivateGate,
+    started: Instant,
+) -> i32 {
+    println!("MODE headless=1 fixed-step=25ms (explicit entry-generated timestamps; not a behavior-evidence run)");
+    println!(
+        "INPUT-GATE activate={} (explicit host reading; no glue focus face in this entry)",
+        if args.activate_gate_open {
+            "open"
+        } else {
+            "blocked"
+        }
+    );
+    if let Some(schedule) = &input_schedule {
+        println!(
+            "INPUT-SCRIPT frames={} tokens={}",
+            schedule.len(),
+            schedule.values().map(Vec::len).sum::<usize>()
+        );
+    }
+    let mut tally = Tally::default();
+    tally.exit_reason = "budget-frames";
+    let mut cache = HudTextureCache::default();
+    let mut input_host = WinitInputHost::new();
+
+    let mut frame_i: u64 = 0;
+    loop {
+        if args.max_frames.is_some_and(|n| tally.frames >= n) {
+            break;
+        }
+        if args
+            .max_ms
+            .is_some_and(|ms| started.elapsed().as_millis() as u64 >= ms)
+        {
+            tally.exit_reason = "budget-ms";
+            break;
+        }
+        // 帧前注入该帧脚本事件（origin=Host）→ 帧时一次排空（窗口模式同构：
+        // winit 事件帧间入环，drain_frame 单一源装配）。
+        if let Some(events) = input_schedule.as_ref().and_then(|s| s.get(&frame_i)) {
+            for e in events {
+                input_host.push_host(*e);
+            }
+        }
+        let input = input_host.frame(ts_of(frame_i, 25), gate, SendGateReadings::OPEN, None);
+        frame_i += 1;
+        // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略，窗口化支
+        // ClientApp::frame 同形）。
+        if args.timer_clock {
+            driver.host_mut().now_sec = input.ts_ms as f32 / 1000.0;
+        }
+        push_frame_audited(&mut driver, input, &mut tally);
+    }
+
+    // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——末帧一次
+    // 收面，无头固定步进段内新增/移动/移除累计于面内；单位模型装载走 HUD
+    // 同一读档闭包）。
+    if let Some(scene) = world_scene.as_mut() {
+        let face = driver.chain().world_state().script_units;
+        scene.update_script_units(&face, |p| hud.read_texture_bytes(p));
+    }
+
+    // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 组合
+    // （地形 pass→世界模型层→HUD；HUD-only 帧契约合法缺席各层）。
+    let (list, stats) = {
+        hud.update(driver.chain().session());
+        hud.first_frame()
+    };
+    cache.refresh(&mut hud, &list);
+    match offscreen_gfx() {
+        Ok(mut gfx) => {
+            let textures: Vec<wgpu::Texture> = cache
+                .entries
+                .iter()
+                .map(|(w, h, p)| {
+                    upload_rgba8_mips(&gfx.device, &gfx.queue, *w, *h, &[(0, p.clone())])
+                })
+                .collect();
+            let target = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("game-client-offscreen"),
+                size: wgpu::Extent3d {
+                    width: HOST_W,
+                    height: HOST_H,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            });
+            let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+            // 场景 GPU 面（格式=离屏 Rgba8Unorm）：地形=地面游程带主路径
+            // （w42 第②轮 W3 入口——E-0300 增补四契约六输入闭面承载；诊断
+            // 编码退役=构建失败不回落诊断管线，显式结构化行）；覆盖层=
+            // 纯色路径显示叠层（E-0298 消费刀②——E-0268 四段序 ①→③）；
+            // 世界模型层=实体驱动多实例（E-0249 面①消费——每唯一模型一
+            // 渲染器+逐实例世界矩阵）。
+            let geoset_gpu = geoset_face
+                .as_ref()
+                .map(|f| {
+                    build_geoset_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, f)
+                })
+                .transpose()
+                .expect("geoset gpu 构建不应失败（CPU 面已过校验）");
+            let overlay_gpu = overlay_face.as_ref().map(|o| {
+                TerrainOverlayGpu::new(
+                    &gfx.device,
+                    &gfx.queue,
+                    &o.mesh,
+                    wgpu::TextureFormat::Rgba8Unorm,
+                    &o.plan,
+                    &[],
+                    0x4e,
+                )
+                .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
+            });
+            let terrain = match (&geoset_gpu, &overlay_gpu) {
+                // 地面游程带主路径（w42 第②轮 W3 入口；诊断编码退役——
+                // 无 geoset 不回落诊断管线）。headless 面=非元组 Option。
+                (Some(g), Some(o)) => TerrainLayer::Geoset {
+                    ground: g,
+                    overlay: Some(o),
+                },
+                (None, Some(o)) => TerrainLayer::Overlay(o),
+                (Some(g), None) => TerrainLayer::Geoset {
+                    ground: g,
+                    overlay: None,
+                },
+                (None, None) => TerrainLayer::None,
+            };
+            let mut world_gpu = world_scene.as_ref().and_then(|s| {
+                build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
+            });
+            let frame = RenderFrame {
+                terrain,
+                model: ModelSlot::Absent,
+                world_models: world_gpu.as_mut().map(|w| {
+                    let WorldModelsGpu {
+                        renderers,
+                        draws,
+                        view_proj,
+                        ..
+                    } = w;
+                    WorldModels {
+                        renderers: &mut renderers[..],
+                        draws: &draws[..],
+                        view_proj: *view_proj,
+                        // 首帧动画时刻 t=0 显式（确定性口径；序列域取模在
+                        // render_animated 内）。
+                        anim_ms: Some(0.0),
+                    }
+                }),
+                model_anim_ms: None,
+                hud: &list,
+                hud_textures: &textures,
+                camera: None,
+            };
+            let (mut encoder, outcome) =
+                match gfx
+                    .frame3d
+                    .encode_frame(&gfx.device, &gfx.queue, &view, frame, CLEAR_COLOR)
+                {
+                    Ok(pair) => pair,
+                    Err(e) => {
+                        println!("GPU-FAILED stage=encode_frame kind={e}");
+                        return EXIT_GPU;
+                    }
+                };
+            // 读回（bytes_per_row 256 对齐剥行——离屏参照面同形）。
+            let bpr = (HOST_W * 4).next_multiple_of(256);
+            let readback = gfx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("game-client-readback"),
+                size: bpr as u64 * HOST_H as u64,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            });
+            encoder.copy_texture_to_buffer(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &target,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                wgpu::TexelCopyBufferInfo {
+                    buffer: &readback,
+                    layout: wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(bpr),
+                        rows_per_image: None,
+                    },
+                },
+                wgpu::Extent3d {
+                    width: HOST_W,
+                    height: HOST_H,
+                    depth_or_array_layers: 1,
+                },
+            );
+            gfx.queue.submit([encoder.finish()]);
+            let slice = readback.slice(..);
+            slice.map_async(wgpu::MapMode::Read, |_| ());
+            gfx.device
+                .poll(wgpu::PollType::Wait {
+                    submission_index: None,
+                    timeout: None,
+                })
+                .expect("offscreen poll");
+            let data = slice.get_mapped_range().expect("读回映射");
+            let mut pixels = Vec::with_capacity((HOST_W * HOST_H * 4) as usize);
+            for row in 0..HOST_H as usize {
+                let start = row * bpr as usize;
+                pixels.extend_from_slice(&data[start..start + (HOST_W * 4) as usize]);
+            }
+            drop(data);
+            readback.unmap();
+            let coverage = pixels.chunks_exact(4).filter(|px| px[3] > 0).count();
+            tally.presented += 1;
+            println!(
+                "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={}",
+                stats.quads,
+                stats.textures.len(),
+                coverage,
+                pixels.len() / 4,
+                usize::from(outcome.terrain_drawn),
+                usize::from(outcome.model_drawn),
+                match outcome.anim_applied {
+                    Some(t) => t.to_string(),
+                    None => "none".to_string(),
+                },
+                outcome.world_model_instances,
+            );
+        }
+        Err(e) => {
+            println!("GPU-FAILED stage=offscreen_gfx kind={e}");
+            return EXIT_GPU;
+        }
+    }
+    finish_run(
+        &mut driver,
+        &mut hud,
+        &tally,
+        "warp-offscreen",
+        started,
+        args.local_slot,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn headless_cadence_matches_frame_driver_fixed_cadence() {
+        // 无头时间戳=入口算术序列，与 frame_driver::fixed_cadence 同式
+        //（单一源对拍；0 起每帧 25ms 前进，饱和 i32 上限）。
+        use war3::frame_driver::fixed_cadence;
+        let frames = fixed_cadence(0, 25, 3);
+        let ts: Vec<i32> = frames.iter().map(|f| f.ts_ms).collect();
+        assert_eq!(ts, vec![0, 25, 50]);
+        assert_eq!(
+            (0..3).map(|i| ts_of(i, 25)).collect::<Vec<_>>(),
+            ts,
+            "入口逐帧生成=frame_driver 批序列"
+        );
+        assert_eq!(ts_of(u64::MAX, 25), i32::MAX, "饱和上界");
+    }
+}

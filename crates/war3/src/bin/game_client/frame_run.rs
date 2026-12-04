@@ -1,0 +1,190 @@
+//! 无头与窗口模式共用的 HUD 纹理缓存、帧记账和退出流程。
+
+use std::time::Instant;
+
+use war3::assetflow::decode_blp_bytes;
+use war3::frame_driver::{FrameDriver, FrameInput};
+use war3::game_hud::HudRuntime;
+use war3::game_input::queue::BusLedgerRow;
+use war3::game_session::{CommandResult, SessionCommand};
+use war3::render::{rgba8_payload, DrawList};
+use war3::world_events::ConsumerStatus;
+
+use super::client_host::ClientHost;
+use super::session_hud::{self, HudSessionLink};
+use super::{EXIT_OK, EXIT_WORLD};
+
+// ---------------------------------------------------------------------------
+// HUD 纹理面（CPU 载荷缓存；GameHost::refresh_texture_cache 同形——表恒等
+// 复用/表变全量重建/缺档 1×1 透明降级不静默）
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Default)]
+pub(super) struct HudTextureCache {
+    /// 表恒等键（DrawList.textures 路径序）。
+    paths: Vec<String>,
+    /// CPU 载荷（RGBA8）。
+    pub(super) entries: Vec<(u32, u32, Vec<u8>)>,
+    /// 重建代数（epoch 单调）。
+    pub(super) epoch: u64,
+}
+
+impl HudTextureCache {
+    /// 表恒等→复用；表变/空→全量重建+epoch+1（降级行结构化打印）。
+    pub(super) fn refresh(&mut self, hud: &mut HudRuntime, list: &DrawList) {
+        if self.paths == list.textures && !self.entries.is_empty() {
+            return;
+        }
+        let mut entries = Vec::with_capacity(list.textures.len());
+        for path in &list.textures {
+            let entry = (|| -> Option<(u32, u32, Vec<u8>)> {
+                let raw = hud.read_texture_bytes(path).ok()?;
+                let surface = decode_blp_bytes(&raw, 0).ok()?;
+                let payload = rgba8_payload(&surface.pixels, 0).ok()?;
+                Some((surface.width, surface.height, payload))
+            })();
+            match entry {
+                Some(e) => entries.push(e),
+                None => {
+                    println!("TEXTURE-DEGRADED path={path} fallback=1x1-transparent");
+                    entries.push((1, 1, vec![0, 0, 0, 0]));
+                }
+            }
+        }
+        self.paths = list.textures.clone();
+        self.entries = entries;
+        self.epoch += 1;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 运行记账与收尾
+// ---------------------------------------------------------------------------
+
+/// 帧循环累计（SUMMARY 数据源）。
+#[derive(Debug, Clone, Default)]
+pub(super) struct Tally {
+    pub(super) frames: u64,
+    game_ticks: u32,
+    pub(super) last_quads: usize,
+    pub(super) presented: u64,
+    live_violations: u32,
+    pub(super) exit_reason: &'static str,
+}
+
+/// 单帧驱动+Live 纪律机械审计（FrameReport::session_phase 恒 WaitWorld）。
+pub(super) fn push_frame_audited(
+    driver: &mut FrameDriver<ClientHost>,
+    input: FrameInput,
+    tally: &mut Tally,
+) {
+    let report = driver.push_frame(input);
+    if report.session_phase != war3::glue::ingame::Phase::WaitWorld {
+        println!(
+            "LIVE-DISCIPLINE-VIOLATION frame={} session_phase={:?}",
+            report.frame, report.session_phase
+        );
+        tally.live_violations += 1;
+    }
+    if let Some(drive) = &report.drive {
+        tally.game_ticks += drive.cause.game_ticks;
+    }
+    tally.frames += 1;
+}
+
+/// 退出链+PLAYABILITY+SUMMARY（双模式共用尾段；码 0/7）。
+pub(super) fn finish_run(
+    driver: &mut FrameDriver<ClientHost>,
+    hud: &mut HudRuntime,
+    tally: &Tally,
+    adapter: &str,
+    started: Instant,
+    local_slot: i32,
+) -> i32 {
+    match driver
+        .chain_mut()
+        .session_mut()
+        .submit(SessionCommand::ExitToMenu)
+    {
+        CommandResult::Exited(phases) => {
+            println!(
+                "EXITED phases={} chain_phase={:?}",
+                phases.len(),
+                driver.chain().chain_phase()
+            );
+        }
+        other => {
+            println!("EXIT-UNEXPECTED result={other:?}");
+            return EXIT_WORLD;
+        }
+    }
+    let audit = driver.chain().playability();
+    let pending = audit
+        .game_tick_consumers
+        .iter()
+        .filter(|e| e.status == ConsumerStatus::Pending)
+        .count();
+    let unsupported = audit
+        .game_tick_consumers
+        .iter()
+        .filter(|e| e.status == ConsumerStatus::Unsupported)
+        .count();
+    let closed = audit
+        .game_tick_consumers
+        .iter()
+        .filter(|e| e.status == ConsumerStatus::Closed)
+        .count();
+    println!(
+        "PLAYABILITY playable={} closed={} pending={} unsupported={} gaps={}",
+        audit.playable(),
+        closed,
+        pending,
+        unsupported,
+        audit.missing_inputs.len()
+    );
+    // 输入环消费记账（总线 ledger 单一源；P1 客户端窗口输入面）。
+    let ledger = driver.chain().input_bus().ledger();
+    let inputs_pushed = ledger
+        .iter()
+        .filter(|r| !matches!(r, BusLedgerRow::TickRead { .. }))
+        .count();
+    let input_notes = ledger
+        .iter()
+        .filter(|r| matches!(r, BusLedgerRow::Noted { .. }))
+        .count();
+    let pause_outbound = ledger
+        .iter()
+        .filter(|r| matches!(r, BusLedgerRow::OutboundEnqueued { .. }))
+        .count();
+    // 退出后 HUD 快照（ctor 四帧照发口径——库内已知行为，退出段照常投影）。
+    // 会话→HUD 接线三腿（W2 班线F）：相位快照→资源读数→结果码投影。
+    let (list, stats) = {
+        let domain = session_hud::domain_snapshot(
+            driver.chain_mut(),
+            &session_hud::domain_slots(local_slot, None),
+        );
+        let mut link = HudSessionLink::new(local_slot);
+        let wiring = link.apply(hud, driver.chain().session(), &domain);
+        println!("{}", session_hud::wiring_line(&wiring));
+        hud.first_frame()
+    };
+    println!(
+        "SUMMARY frames={} game_ticks={} game_ticks_pumped={} hud_refresh_notices={} hud_quads={} hud_textures={} presented={} live_violations={} inputs_pushed={} input_notes={} pause_outbound={} elapsed_ms={} adapter={} exit={}",
+        tally.frames,
+        tally.game_ticks,
+        driver.host().game_ticks_pumped,
+        driver.host().hud_refreshes,
+        if tally.last_quads > 0 { tally.last_quads } else { stats.quads },
+        stats.textures.len(),
+        tally.presented,
+        tally.live_violations,
+        inputs_pushed,
+        input_notes,
+        pause_outbound,
+        started.elapsed().as_millis(),
+        adapter,
+        tally.exit_reason,
+    );
+    let _ = list; // 退出段 DrawList 已产（结构面）；呈现归对局帧路径。
+    EXIT_OK
+}

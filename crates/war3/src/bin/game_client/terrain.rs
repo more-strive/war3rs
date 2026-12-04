@@ -1,0 +1,446 @@
+//! 对局地形 Geoset 的 CPU/GPU 装配，以及悬崖和斜坡模型的审计。
+
+use war3::render::game_frame::TerrainFace;
+use war3::render::terrain_art::TerrainTextureAssembly;
+use war3::render::terrain_cliff_band::{
+    build_cliff_band_observed, entry_geom_lines, geom_text, geom_text_from, CliffBandCtx, GeomStage,
+};
+use war3::render::terrain_cliff_draw::{
+    cliff_face_plan, plan_counts, plan_text, shadow_projection_plan, CliffDrawOp, DrawPass,
+    AUDIT_SKIRT, AUDIT_WIRE,
+};
+use war3::render::terrain_cliff_glstate::{
+    alpha_ref, effective_text, fallback_class, projection_effective, PROJECTION_BLEND_MODE,
+    PROJECTION_RECORD, PROJECTION_UNIT_MODE,
+};
+use war3::render::terrain_cliff_model::assemble;
+use war3::render::terrain_cliff_shadow::{
+    block_origin_from_records, dispatch_bit0, Bit0Inputs, Bit0Outcome, ReplaceUpload,
+    AUDIT_REPLACE_UPLOAD,
+};
+use war3::render::terrain_cliff_types::CliffTypesTable;
+use war3::render::terrain_geoset::{
+    block_grid, build_terrain_geoset, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView,
+    GroundTileRow, TerrainGeoset,
+};
+use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu};
+use war3::render::terrain_geoset_source::{corner_grid_from_w3e, tile_table_ids};
+use war3::render::terrain_model_load::load_terrain_models;
+use war3::render::terrain_normal::{full_z_pass, CornerRecordLoad};
+use war3::render::wgpu;
+
+/// 层号上限（ctx+0x988 写方不在档=声明入参；w43①——三图域内 cap≥图内
+/// 最大层不敏感，探针 e0300-band2-consume-probe 钉值）。
+const LAYER_CAP_DECLARED: u8 = 15;
+
+// ---------------------------------------------------------------------------
+// 地面游程带（Terrain geoset）装配面（w42 第②轮 W3 入口；E-0300 增补三 J/
+// 增补四 O+第①轮逐角坐标真值链；零新 REA job）
+// ---------------------------------------------------------------------------
+
+/// Geoset CPU 面（构建体产物+纹理载荷；结构化声明域见各字段注）。
+pub(super) struct GeosetFaceCpu {
+    /// 游程带构建体（E-0300 增补三 J 转录）。
+    pub(super) geoset: TerrainGeoset,
+    /// tile 纹理载荷（Terrain.slk dir/file→BLP——E-0252 ①链；槽序=tileset_ids）。
+    payloads: Vec<war3::render::terrain_art::TerrainTexturePayload>,
+    /// 重建审计（w44② 契约 2）：ref 行数+非 0xe 角数（探针钉值对拍面）。
+    pub(super) rebuild_refs: usize,
+    pub(super) rebuild_corners: usize,
+    /// 顶视正交验证面视图（原点=四段序矩阵的显式声明域——帧相机=结构化拒，
+    /// 见 frame3d `TerrainLayer::Geoset` 文档）。
+    view: GeosetRasterView,
+}
+
+/// Geoset CPU 面装配（w3e→角网格→构建体→纹理）。
+///
+/// 声明输入（注册表口径，E-0300 增补六后）：特殊格=∅〔谓词链
+/// `SpecialCellPredicate` 沿留〕、变体旗=载荷宽>高〔w43① 契约 5：比较式
+/// `(out_EDX>out_stack)` 布尔面；出参数值命名沿留——宽/高假说，推断标注〕、
+/// P=64（uv_shift=0）〔`UvParamRuntime` 运行期值未证〕、tile 表=双路径装载
+/// 〔w43① 契约 3：flag==0 字母路径收集序+自动判选+对合断言；≠0 逐 id 序〕、
+/// layer_cap=15〔ctx+0x988 写方不在档=显式入参；三图域内不敏感〕。cliff/water
+/// 角高 nibble=FUN_6f741980 重建（w44② 契约 2 定稿：CliffTypes ref 行
+/// 〔+0x1c=groundTile/+0x20=upperTile 槽〕+查插；`CliffWaterNibbleRebuild`
+/// 销案——注册表移除）。组合纹理路径的注册表覆盖支=声明不实现。
+pub(super) fn build_geoset_cpu(
+    terrain: &TerrainFace,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<GeosetFaceCpu, String> {
+    let data = &terrain.data;
+    let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
+    let origin = (f32::from_bits(a), f32::from_bits(b));
+    // tile 表（w43① 契约 3：FUN_6f733230 双路径）。
+    let slk = read(war3::render::terrain_art::TERRAIN_SLK_PATH)
+        .map_err(|e| format!("Terrain.slk 读取失败：{e}"))?;
+    let mut table_ids = tile_table_ids(
+        data.tileset_flag,
+        data.tileset_letter,
+        &data.tileset_ids,
+        &slk,
+    )
+    .map_err(|e| format!("tile table: {e}"))?;
+    // ref 行（w44② 契约 2：FUN_6f733230 v>6 装载 w3e ref_ids→FUN_6f725520
+    // 行获取=CliffTypes 行序）。
+    let cslk = read(war3::render::terrain_cliff_types::CLIFF_TYPES_SLK_PATH)
+        .map_err(|e| format!("CliffTypes.slk 读取失败：{e}"))?;
+    let cliff_types = war3::render::terrain_cliff_types::CliffTypesTable::parse(&cslk)
+        .map_err(|e| format!("CliffTypes 解析：{e}"))?;
+    let refs = cliff_types
+        .ref_rows(&data.ref_ids)
+        .map_err(|e| format!("ref 行解析：{e}"))?;
+    let grid = corner_grid_from_w3e(
+        data.width,
+        data.height,
+        origin,
+        data.tileset_ids.len(),
+        &data.tiles,
+        LAYER_CAP_DECLARED,
+        &refs,
+        &mut table_ids,
+    )
+    .map_err(|e| format!("corner grid: {e}"))?;
+    let asm = TerrainTextureAssembly::from_ids(&table_ids, read);
+    let errs = asm.errors();
+    if !errs.is_empty() {
+        return Err(format!("tile textures incomplete: {errs:?}"));
+    }
+    let payloads = asm.uploadable();
+    // 变体旗（w43① 契约 5）：出参数值命名沿留——按载荷宽>高推导（推断
+    // 标注：tile 纹理 512×256 宽>高 ⇒ 两出参互比为真）。
+    let tiles: Vec<GroundTileRow> = table_ids
+        .iter()
+        .enumerate()
+        .map(|(i, &id)| GroundTileRow {
+            id,
+            variant_flag: payloads
+                .iter()
+                .find(|p| p.slot == i)
+                .is_some_and(|p| p.width > p.height),
+        })
+        .collect();
+    let cells = (data.width - 1) as usize * (data.height - 1) as usize;
+    let geoset = build_terrain_geoset(&GeosetBuildInput {
+        grid: &grid,
+        tiles: &tiles,
+        special_cells: &vec![false; cells],
+        uv_shift: 0,
+    })
+    .map_err(|e| format!("geoset build: {e}"))?;
+    let rebuild_corners = grid.tile_byte.iter().filter(|b| **b >> 4 != 14).count();
+    Ok(GeosetFaceCpu {
+        rebuild_refs: refs.len(),
+        rebuild_corners,
+        view: GeosetRasterView {
+            origin: [origin.0, origin.1],
+            pixels_per_cell: 16,
+        },
+        geoset,
+        payloads,
+    })
+}
+
+/// Geoset GPU 面构建（格式绑定；混合档=`GeosetBlendPlan::e0300_o`〔增补四 O
+/// 表钉值〕；采样器=生产契约 `storm406_bits=0x4e`〔入口既有声明先例，
+/// E-0252 ③公式显式入参〕；矩阵=顶视正交验证面）。
+pub(super) fn build_geoset_gpu(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    format: wgpu::TextureFormat,
+    face: &GeosetFaceCpu,
+) -> Result<TerrainGeosetGpu, String> {
+    let vp = face.view.view_proj(&face.geoset);
+    TerrainGeosetGpu::new(
+        device,
+        queue,
+        &face.geoset,
+        format,
+        &face.payloads,
+        &GeosetBlendPlan::e0300_o(),
+        GeosetSampler::Terrain {
+            storm406_bits: 0x4e,
+        },
+        &vp,
+    )
+    .map_err(|e| format!("geoset gpu: {e}"))
+}
+
+// ---------------------------------------------------------------------------
+// cliff 过渡/水面斜坡模型装载链＋装配审计（w44④；E-0300 增补二 H/五 R·S/六 Q/七 T
+// ×E-0235 对账消费；零新 REA job）
+// ---------------------------------------------------------------------------
+
+/// cliff/斜坡模型链审计计数。
+pub(super) struct CliffModelAudit {
+    /// cliff 过渡放置请求数（复杂门/方位表不中后）。
+    cliff: u32,
+    /// 水面斜坡放置请求数。
+    ramp: u32,
+    /// 复杂 cliff 跳过数（`FUN_6f732fa0`）。
+    complex: u32,
+    /// 方位串不在表（`FUN_6f733040` 返 0）。
+    orient: u32,
+    /// 越界类结构化拒数（引擎不设防处）。
+    issues: usize,
+    /// 池条目数（`.mdl` 请求名去重）。
+    pool: usize,
+    /// 池内装载成功/失败数。
+    loaded: usize,
+    failed: usize,
+    /// 装配（`FUN_6f749c10` 模型对象侧契约）成功/结构化拒数。
+    assembled: usize,
+    asm_failed: usize,
+}
+
+impl CliffModelAudit {
+    pub(super) fn line(&self) -> String {
+        format!(
+            "requests=cliff{},ramp{} skips=complex{},orient{} issues={} pool={} loaded={} failed={} asm-ok={} asm-fail={} band=see-SCENE-CLIFFBAND",
+            self.cliff,
+            self.ramp,
+            self.complex,
+            self.orient,
+            self.issues,
+            self.pool,
+            self.loaded,
+            self.failed,
+            self.assembled,
+            self.asm_failed
+        )
+    }
+}
+
+/// cliff/斜坡模型链审计（w44④；只到「请求名＋池内解析产物＋模型对象侧契约」）。
+///
+/// 装载链=格枚举 `FUN_6f715ff0`→cliff 放置拼名 `FUN_6f713700`/斜坡拼名
+/// `FUN_6f725990`→变体探测 `FUN_6f726570`→池 `FUN_6f748610`→仲裁 `FUN_6f81ab30`
+/// （`.mdl`→`.mdx`）→装载头 `FUN_6f819a80`（=`model::parse`）；装配=`FUN_6f749c10`。
+/// 本审计行本身不产带几何；放置·变换·吸附·发射序自 w44⑥ 起由 `build_cliff_band_audit`
+/// （`SCENE-CLIFFBAND` 行）承载（E-0300 增补八 E 节）。声明输入同 Geoset 面（layer_cap=15）。
+pub(super) fn build_cliff_model_audit(
+    terrain: &TerrainFace,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<CliffModelAudit, String> {
+    let data = &terrain.data;
+    let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
+    let origin = (f32::from_bits(a), f32::from_bits(b));
+    let cslk = read(war3::render::terrain_cliff_types::CLIFF_TYPES_SLK_PATH)
+        .map_err(|e| format!("CliffTypes.slk 读取失败：{e}"))?;
+    let cliff_types = CliffTypesTable::parse(&cslk).map_err(|e| format!("CliffTypes 解析：{e}"))?;
+    let refs = cliff_types
+        .ref_rows(&data.ref_ids)
+        .map_err(|e| format!("ref 行解析：{e}"))?;
+    let records = data
+        .tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| CornerRecordLoad::from_w3e(i as u32, data.width, t, origin))
+        .collect::<Vec<_>>();
+    let (scan, pool, _cache) = load_terrain_models(
+        &records,
+        data.width,
+        data.height,
+        &refs,
+        LAYER_CAP_DECLARED,
+        read,
+    );
+    let mut audit = CliffModelAudit {
+        cliff: scan.stats.cliff_cells - scan.stats.complex_skips - scan.stats.orient_unmatched,
+        ramp: scan.stats.ramp_cells - scan.stats.ramp_gate_skips - scan.stats.no_model_skips,
+        complex: scan.stats.complex_skips,
+        orient: scan.stats.orient_unmatched,
+        issues: scan.issues.len(),
+        pool: pool.len(),
+        loaded: 0,
+        failed: 0,
+        assembled: 0,
+        asm_failed: 0,
+    };
+    for (name, entry) in pool.iter() {
+        match entry.model() {
+            Some(model) => match assemble(model, name) {
+                Ok(_) => audit.assembled += 1,
+                Err(_) => audit.asm_failed += 1,
+            },
+            None => audit.failed += 1,
+        }
+    }
+    audit.loaded = audit.pool - audit.failed;
+    Ok(audit)
+}
+
+/// cliff 带（H/L 码路）／字母码路带的放置·变换·吸附·发射序审计（w44⑥；E-0300 增补八
+/// E 节 1–8 纯消费；w44⑧ 增补九 F 节扩列）。
+///
+/// 条目生成（装载链同上）→放置（`FUN_6f742080`／`6f73f610`，旗=1）→变换（`FUN_6f73e130`）
+/// →吸附（`FUN_6f714650`）→类型纹理（`FUN_6f725bc0`／`6f748380`）→发射序（`FUN_6f736c20`
+/// cliff 纹理面／`FUN_6f737500` 阴影投影节点段）。规范串 sha256 取前 8 位；预期值=探针
+/// `evidence/parsers/e0300-w44f-cliffband-probe.py`（三图双跑 ALL-MATCH）。**GL 站已落**
+/// （E-0300 增补十 A/B：`gl=` 字段报投影 pass 与回退类 4 的 record／unit／blend／alpha／
+/// 六位生效）；帧面合成仍归 J6 运行期（他机）。w44⑧ 扩列四值（增补九 F 节审计）：`skirt=gate0,calls<N>`
+/// ＝裙边体调用数（门 `[0x6fb6a5f0]` 恒 0 ⇒ 每条目恒早退、零设备事件）；`replace-upload=off`＝重放置
+/// bit0 支全序（`terrain_cliff_shadow::dispatch_bit0`）逐块跑过且上传段 `FUN_6f73f580` 恒不上传
+/// （`ctx+0x150≡0`）；`wire=unreachable`＝线框路（conv≡0）；`mask-tex=<N>`＝掩码贴图记录数
+/// （`FUN_6f72abd0` 每块一条；块表＝`block_grid`）。`pending`=近角吸附法线取到边界角占位载荷的
+/// 顶点数（继承未决：E-0298 六期 T 边界支）。声明输入：layer_cap=15；块原点由装载记录
+/// `block_origin_from_records`（`FUN_6f73d9f0` 式）逐块真值供给；特殊格谓词的位 3 写方未取证
+/// （增补十 E），仍以 `false` 声明形供值。
+pub(super) fn build_cliff_band_audit(
+    terrain: &TerrainFace,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<String, String> {
+    let data = &terrain.data;
+    let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
+    let origin = (f32::from_bits(a), f32::from_bits(b));
+    let cslk = read(war3::render::terrain_cliff_types::CLIFF_TYPES_SLK_PATH)
+        .map_err(|e| format!("CliffTypes.slk 读取失败：{e}"))?;
+    let cliff_types = CliffTypesTable::parse(&cslk).map_err(|e| format!("CliffTypes 解析：{e}"))?;
+    let refs = cliff_types
+        .ref_rows(&data.ref_ids)
+        .map_err(|e| format!("ref 行解析：{e}"))?;
+    let width = data.width as usize;
+    let records = data
+        .tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| CornerRecordLoad::from_w3e(i as u32, data.width, t, origin))
+        .collect::<Vec<_>>();
+    // 角点法线载荷（rec+0x10；装载尾部刷新环 FUN_6f73cd30，边界角=零初值占位）。
+    let normals = war3::render::terrain_normal::loadtail_normal_pass(
+        &records,
+        width,
+        data.height as usize,
+        LAYER_CAP_DECLARED,
+    );
+    let ctx = CliffBandCtx::new(
+        &records,
+        &normals,
+        data.width,
+        data.height,
+        origin,
+        u32::from(LAYER_CAP_DECLARED),
+    )
+    .map_err(|e| format!("cliff band ctx：{e}"))?;
+    let (scan, pool, _cache) = load_terrain_models(
+        &records,
+        data.width,
+        data.height,
+        &refs,
+        LAYER_CAP_DECLARED,
+        read,
+    );
+    // 变换后、吸附前的逐条目快照（观察器）——与吸附后、发射序共三份规范串入哈希。
+    let mut per_entry: Vec<Vec<String>> = Vec::new();
+    let band = build_cliff_band_observed(&ctx, &scan, &pool, &refs, read, |ei, entry| {
+        per_entry.push(entry_geom_lines(entry, ei, GeomStage::PostTransform))
+    });
+    let sha8 = |text: &str| {
+        use war3::loader::installroot::Sha256;
+        let mut h = Sha256::new();
+        h.update(text.as_bytes());
+        h.finalize()
+            .iter()
+            .take(4)
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    };
+    let face = cliff_face_plan(&band);
+    let face_counts = plan_counts(&face);
+    let shadow = shadow_projection_plan(&band);
+    let shadow_counts = plan_counts(&shadow);
+    // w44⑧ 审计四值（E-0300 增补九 F 节）。
+    // ①裙边：门 [0x6fb6a5f0] 恒 0 ⇒ 每条目一次调用、恒早退（零设备事件）。
+    let skirt_calls = face
+        .iter()
+        .filter(|op| matches!(op, CliffDrawOp::Skirt { gate: 0, .. }))
+        .count();
+    let skirt = if skirt_calls == band.entries().count() {
+        format!("{AUDIT_SKIRT},calls{skirt_calls}")
+    } else {
+        format!("mismatch,calls{skirt_calls}")
+    };
+    // ②重放置 bit0 支全序：逐块置脏后跑全序，上传段恒 off、bit0 清零。
+    let z_full = full_z_pass(&records, width, LAYER_CAP_DECLARED);
+    let mut repost = band.clone();
+    let mut normals2 = normals.clone();
+    let mut uploads_ok = true;
+    for block in &mut repost.blocks {
+        block.dirty |= 1;
+        block.gate |= 2;
+        let block_origin = block_origin_from_records(&records, data.width, block.col, block.row)
+            .unwrap_or([0.0, 0.0]);
+        let outcome = dispatch_bit0(
+            &records,
+            &mut normals2,
+            width,
+            data.height as usize,
+            origin,
+            LAYER_CAP_DECLARED,
+            block,
+            Bit0Inputs {
+                z_full: &z_full,
+                is_special: &|_, _| false,
+                block_origin,
+                run_entry_slots: &[],
+                inline_slot: None,
+            },
+        );
+        uploads_ok &= matches!(
+            outcome,
+            Ok(Bit0Outcome::Done(ref post))
+                if post.upload == ReplaceUpload::Off && post.dirty_after & 1 == 0
+        );
+    }
+    let replace_upload = if uploads_ok {
+        AUDIT_REPLACE_UPLOAD
+    } else {
+        "n/a"
+    };
+    // ③掩码贴图记录数＝块表（FUN_6f72abd0 每块一条 16×16）。
+    let grid = block_grid(data.width, data.height);
+    let st = &band.stats;
+    // ④GL 站读数（增补十 A/B）：投影 pass（record 0／unit mode 1／blend 2）＋回退类 4 的
+    // 类号表选态（bit9=0）；六位生效由 base 0x7f 差量门机位给出。
+    let fb4 = fallback_class(4, 0).ok_or("回退类 4 越类号表")?;
+    let alpha = alpha_ref(PROJECTION_BLEND_MODE).ok_or("投影混合档 2 越 alpha 表")?;
+    let gl = format!(
+        "proj(rec{PROJECTION_RECORD},unit{PROJECTION_UNIT_MODE},blend{PROJECTION_BLEND_MODE},\
+         alpha{alpha},eff{})+fb(class4,rec{},fmt{},eff{})",
+        effective_text(projection_effective()),
+        fb4.state,
+        fb4.fmt,
+        effective_text(fb4.bits),
+    );
+    Ok(format!(
+        "blocks={} entries=hl{},letter{} nodes={} vertices={} snap=near{},write{},gate{},oob{},pending{} \
+         type-tex=R{},D{} face=ops{},binds{},emits{},draws{} shadow=nodes{},draws{} geom-post={} geom={} \
+         face-sha={} shadow-sha={} skirt={} replace-upload={} wire={} mask-tex={} gl={} presented=no",
+        st.blocks_with_entries,
+        st.hl,
+        st.letter,
+        st.nodes,
+        st.vertices,
+        st.near,
+        st.written,
+        st.gate_miss,
+        st.out_of_range,
+        st.boundary_payload,
+        st.type_resolved,
+        st.type_defaulted,
+        face_counts.ops,
+        face_counts.binds,
+        face_counts.emits,
+        face_counts.draws,
+        shadow_counts.emits,
+        shadow_counts.draws,
+        sha8(&geom_text_from(&band, &per_entry)),
+        sha8(&geom_text(&band, GeomStage::Final)),
+        sha8(&plan_text(&face, DrawPass::CliffFace)),
+        sha8(&plan_text(&shadow, DrawPass::ShadowProjection)),
+        skirt,
+        replace_upload,
+        AUDIT_WIRE,
+        grid.0 * grid.1,
+        gl,
+    ))
+}

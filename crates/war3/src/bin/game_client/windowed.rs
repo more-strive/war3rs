@@ -1,0 +1,663 @@
+//! 窗口化对局的输入收集、事件循环、GPU 初始化和逐帧呈现。
+
+use std::sync::Arc;
+use std::time::Instant;
+
+use war3::devchain::backend::{nearest_mode, ModePrefs, ModeRecord};
+use war3::frame_driver::FrameDriver;
+use war3::game_hud::HudRuntime;
+use war3::game_input::winit_host::WinitInputHost;
+use war3::glue::evtrt::ActivateGate;
+use war3::netcmd::SendGateReadings;
+use war3::render::frame3d::WorldModels;
+use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
+use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
+use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu, WorldScene};
+use war3::render::{
+    derive_present_mode, derive_surface_config, select_adapter_index, upload_rgba8_mips, wgpu,
+    Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR, WINDOW_TITLE,
+};
+use war3::world_entry::ChainPhase;
+use winit::application::ApplicationHandler;
+use winit::event::WindowEvent;
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::window::{Fullscreen, Window, WindowAttributes};
+
+use super::cli::Args;
+use super::client_host::ClientHost;
+use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
+use super::session_hud::{self, HudSessionLink, ResourceProjection};
+use super::terrain::{build_geoset_gpu, GeosetFaceCpu};
+use super::EXIT_GPU;
+
+/// 窗口化墙钟生成器（会话起点起算毫秒；入口侧显式生成——无头侧=入口算术
+/// 序列，两路均由本入口供给 `FrameInput::ts_ms`）。
+#[derive(Debug, Clone)]
+struct WallCadence {
+    start: Instant,
+    next_frame: u64,
+}
+
+impl WallCadence {
+    fn new() -> Self {
+        WallCadence {
+            start: Instant::now(),
+            next_frame: 0,
+        }
+    }
+
+    fn next_ts(&mut self) -> i32 {
+        self.next_frame += 1;
+        (self.start.elapsed().as_millis() as i64).min(i32::MAX as i64) as i32
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 窗口模式：winit 事件循环 + surface 直绘呈现（menu_preview 同源工程胶水）
+// ---------------------------------------------------------------------------
+
+struct WindowGfx {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    surface: wgpu::Surface<'static>,
+    format: wgpu::TextureFormat,
+    present_mode: wgpu::PresentMode,
+    alpha_mode: wgpu::CompositeAlphaMode,
+    info: wgpu::AdapterInfo,
+    window: Arc<Window>,
+}
+
+/// 三段适配器请求（ADR-0002 §3；menu_preview `preview_gfx` 同源复制——shell
+/// `Gfx` 为 crate 私有，工程胶水档头注记）。
+fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
+    let instance = war3::render::headless_instance();
+    let surface = instance
+        .create_surface(window.clone())
+        .map_err(|e| format!("create_surface: {e:?}"))?;
+    let adapter = match war3::render::pollster::block_on(instance.request_adapter(
+        &wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::None,
+            force_fallback_adapter: true,
+            compatible_surface: Some(&surface),
+            apply_limit_buckets: false,
+        },
+    )) {
+        Ok(a) => Some(a),
+        Err(_) => {
+            let adapters = war3::render::pollster::block_on(
+                instance.enumerate_adapters(wgpu::Backends::all()),
+            );
+            let infos: Vec<wgpu::AdapterInfo> = adapters.iter().map(|a| a.get_info()).collect();
+            select_adapter_index(&infos)
+                .filter(|&i| adapters[i].is_surface_supported(&surface))
+                .map(|i| adapters[i].clone())
+                .or_else(|| {
+                    war3::render::pollster::block_on(instance.request_adapter(
+                        &wgpu::RequestAdapterOptions {
+                            power_preference: wgpu::PowerPreference::None,
+                            force_fallback_adapter: false,
+                            compatible_surface: Some(&surface),
+                            apply_limit_buckets: false,
+                        },
+                    ))
+                    .ok()
+                })
+        }
+    };
+    let adapter = adapter.ok_or_else(|| "no-adapter".to_string())?;
+    let info = adapter.get_info();
+    let (device, queue) =
+        war3::render::pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("game-client-device"),
+            required_features: wgpu::Features::empty(),
+            required_limits: wgpu::Limits::default(),
+            experimental_features: wgpu::ExperimentalFeatures::disabled(),
+            memory_hints: wgpu::MemoryHints::default(),
+            trace: wgpu::Trace::Off,
+        }))
+        .map_err(|e| format!("request_device: {e:?}"))?;
+    let caps = surface.get_capabilities(&adapter);
+    let (format, present_mode, alpha_mode) = match (
+        caps.formats.first().copied(),
+        derive_present_mode(&caps.present_modes),
+        caps.alpha_modes.first().copied(),
+    ) {
+        (Some(f), Some(p), Some(a)) => (f, p, a),
+        _ => return Err("surface-capability-empty".to_string()),
+    };
+    Ok(WindowGfx {
+        device,
+        queue,
+        surface,
+        format,
+        present_mode,
+        alpha_mode,
+        info,
+        window,
+    })
+}
+
+/// 全屏支试探（E-0139 选择器命中时调用）：主显示器 VideoMode 枚举 →
+/// `ModeRecord`（adapter=0 枚举面恒主适配器）→ `nearest_mode` 最近邻匹配
+/// （FUN_6f027960 转录）→ 独占全屏。枚举面空/零匹配=结构化回落窗口化
+/// （零匹配失败路径=E-0139 adapter 硬谓词同族）。真机实测归 TR-HARNESS。
+fn apply_fullscreen(window: &Window, event_loop: &ActiveEventLoop, prefs: &ModePrefs) {
+    let Some(monitor) = event_loop.primary_monitor() else {
+        println!("FULLSCREEN-FALLBACK reason=no-primary-monitor");
+        return;
+    };
+    let modes: Vec<winit::monitor::VideoModeHandle> = monitor.video_modes().collect();
+    let records: Vec<ModeRecord> = modes
+        .iter()
+        .enumerate()
+        .map(|(i, m)| ModeRecord {
+            adapter: 0,
+            mode_idx: i as u32,
+            w: m.size().width,
+            h: m.size().height,
+            bpp: u32::from(m.bit_depth()),
+            freq: m.refresh_rate_millihertz() / 1000,
+        })
+        .collect();
+    match nearest_mode(true, prefs, &records) {
+        Some(war3::devchain::backend::ModeChoice::Fullscreen(i)) => {
+            let m = &modes[i];
+            println!(
+                "FULLSCREEN-MODE w={} h={} freq_mhz={} bpp={} record={}",
+                m.size().width,
+                m.size().height,
+                m.refresh_rate_millihertz(),
+                m.bit_depth(),
+                i
+            );
+            window.set_fullscreen(Some(Fullscreen::Exclusive(m.clone())));
+        }
+        _ => println!(
+            "FULLSCREEN-FALLBACK reason=no-nearest-match records={}",
+            records.len()
+        ),
+    }
+}
+
+struct ClientApp {
+    driver: FrameDriver<ClientHost>,
+    hud: HudRuntime,
+    attrs: Option<WindowAttributes>,
+    gfx: Option<WindowGfx>,
+    /// RenderFrame 组合器（`render::frame3d`；跨帧复用，格式变化原地换）。
+    frame3d: Option<Frame3d>,
+    cache: HudTextureCache,
+    /// GPU 侧纹理（epoch 对齐；表变→全量重传）。
+    gpu_textures: Option<(u64, Vec<wgpu::Texture>)>,
+    /// 覆盖层 CPU 面（真实地图 wpm 装载字节源；E-0298 消费刀②——对局
+    /// 呈现=覆盖层优先，None=地图无 wpm/维度依赖缺席→诊断地形回退）。
+    overlay_face: Option<OverlayFace>,
+    /// 地面游程带 CPU 面（w42 第②轮 W3 入口；None=装配失败=SCENE-GEOSET
+    /// 结构化行，不回落诊断管线）。
+    geoset_face: Option<GeosetFaceCpu>,
+    /// 世界场景 CPU 面（实体驱动；real_main 3.0 装配，None=域装载失败）。
+    world_scene: Option<WorldScene>,
+    /// 地面游程带 GPU 管线（格式绑定；E-0300 增补四契约承载）。
+    geoset_gpu: Option<(wgpu::TextureFormat, TerrainGeosetGpu)>,
+    /// 覆盖层 GPU 管线（同上格式绑定；E-0298 消费刀②）。
+    overlay_gpu: Option<(wgpu::TextureFormat, TerrainOverlayGpu)>,
+    /// 世界模型 GPU 面（同上格式绑定；绘制清单逐帧刷新=场景差分单一源）。
+    world_gpu: Option<(wgpu::TextureFormat, WorldModelsGpu)>,
+    cadence: WallCadence,
+    budget_frames: Option<u64>,
+    budget_ms: Option<u64>,
+    started: Option<Instant>,
+    tally: Tally,
+    adapter_label: String,
+    fail: Option<String>,
+    /// 输入采集环（P1 客户端窗口输入面：winit 事件→帧间 FIFO→逐帧 drain）。
+    input: WinitInputHost,
+    /// 帧时激活门读数（E-0094④；blocked=无 glue 焦点面的诚实读数）。
+    gate: ActivateGate,
+    /// 全屏模式匹配五值（Some=E-0139 选择器命中全屏；None=窗口化支）。
+    mode_prefs: Option<ModePrefs>,
+    /// 车道定时器域读数供给（`--timer-clock ts`；headless 支 args 同名位）。
+    timer_clock: bool,
+    /// 本机槽（E-0255 §2/§3 读数域寻址；显式输入）。
+    local_slot: i32,
+    /// 会话→HUD 动态面接线链（W2 班线F：相位/资源读数/结果码投影三腿）。
+    link: HudSessionLink,
+    /// 上帧 HUD-WIRING 行（变化才打印——逐帧面抑制）。
+    last_wiring: Option<String>,
+}
+
+impl ClientApp {
+    fn new(
+        driver: FrameDriver<ClientHost>,
+        hud: HudRuntime,
+        geoset_face: Option<GeosetFaceCpu>,
+        overlay_face: Option<OverlayFace>,
+        world_scene: Option<WorldScene>,
+        args: &Args,
+        gate: ActivateGate,
+        mode_prefs: Option<ModePrefs>,
+    ) -> Self {
+        let mut tally = Tally::default();
+        tally.exit_reason = "window-close";
+        ClientApp {
+            driver,
+            hud,
+            attrs: Some(Window::default_attributes().with_title(WINDOW_TITLE)),
+            gfx: None,
+            frame3d: None,
+            cache: HudTextureCache::default(),
+            gpu_textures: None,
+            geoset_face,
+            overlay_face,
+            world_scene,
+            geoset_gpu: None,
+            overlay_gpu: None,
+            world_gpu: None,
+            cadence: WallCadence::new(),
+            budget_frames: args.max_frames,
+            budget_ms: args.max_ms,
+            started: None,
+            tally,
+            adapter_label: "none".to_string(),
+            fail: None,
+            input: WinitInputHost::new(),
+            gate,
+            mode_prefs,
+            timer_clock: args.timer_clock,
+            local_slot: args.local_slot,
+            link: HudSessionLink::new(args.local_slot),
+            last_wiring: None,
+        }
+    }
+
+    fn fail(&mut self, event_loop: &ActiveEventLoop, why: String) {
+        self.fail = Some(why);
+        event_loop.exit();
+    }
+
+    fn budget_hit_fields(
+        budget_frames: Option<u64>,
+        budget_ms: Option<u64>,
+        started: Option<Instant>,
+        frames: u64,
+    ) -> bool {
+        let frame_hit = budget_frames.is_some_and(|n| frames >= n);
+        let ms_hit = match (budget_ms, started) {
+            (Some(ms), Some(t)) => t.elapsed().as_millis() as u64 >= ms,
+            _ => false,
+        };
+        frame_hit || ms_hit
+    }
+
+    /// 一帧：入口显式时间戳+输入环排空 → FrameDriver（固定序五步）→
+    /// RenderFrame（HUD DrawList → clear→直绘→present）。
+    fn frame(&mut self, event_loop: &ActiveEventLoop) {
+        let ts_ms = self.cadence.next_ts();
+        // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——逐帧
+        // 收面，新增/移动/移除即时入场景；单位模型装载走 HUD 同一读档闭包）。
+        if let Some(scene) = self.world_scene.as_mut() {
+            let face = self.driver.chain().world_state().script_units;
+            scene.update_script_units(&face, |p| self.hud.read_texture_bytes(p));
+        }
+        // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略=帧 ts 算术
+        // 秒；写方未证=E-0231 未决⑧，显式输入非引擎语义断言）。
+        if self.timer_clock {
+            self.driver.host_mut().now_sec = ts_ms as f32 / 1000.0;
+        }
+        let input = self
+            .input
+            .frame(ts_ms, self.gate, SendGateReadings::OPEN, None);
+        push_frame_audited(&mut self.driver, input, &mut self.tally);
+        if self.driver.chain().chain_phase() == ChainPhase::Exited {
+            self.tally.exit_reason = "session-exited";
+            event_loop.exit();
+            return;
+        }
+        // 会话→HUD 接线三腿（W2 班线F；HUD 触点=逐帧）：域快照（车道在场=
+        // 拷出快照/缺席=显式空投影）→ 相位/资源读数/结果码投影 → 首帧面。
+        // 变化才打印（逐帧面抑制；行=接线报告结构化单行）。
+        let (list, stats) = {
+            let domain: ResourceProjection = session_hud::domain_snapshot(
+                self.driver.chain_mut(),
+                &session_hud::domain_slots(self.local_slot, None),
+            );
+            let wiring = self
+                .link
+                .apply(&mut self.hud, self.driver.chain().session(), &domain);
+            let line = session_hud::wiring_line(&wiring);
+            if self.last_wiring.as_deref() != Some(line.as_str()) {
+                println!("{line}");
+                self.last_wiring = Some(line);
+            }
+            self.hud.first_frame()
+        };
+        self.tally.last_quads = stats.quads;
+        self.cache.refresh(&mut self.hud, &list);
+        let Some(gfx) = self.gfx.as_mut() else {
+            return;
+        };
+        // GPU 纹理维护（CPU 缓存 epoch 对齐→全量重传；跨帧 bind 缓存经
+        // Frame3d::set_hud_texture_epoch 失效）。
+        let epoch = self.cache.epoch;
+        if !self.gpu_textures.as_ref().is_some_and(|(e, _)| *e == epoch) {
+            let texs: Vec<wgpu::Texture> = self
+                .cache
+                .entries
+                .iter()
+                .map(|(w, h, p)| {
+                    upload_rgba8_mips(&gfx.device, &gfx.queue, *w, *h, &[(0, p.clone())])
+                })
+                .collect();
+            self.gpu_textures = Some((epoch, texs));
+            if let Some(f3) = self.frame3d.as_mut() {
+                f3.set_hud_texture_epoch(epoch);
+            }
+        }
+        let Some((_, texs)) = self.gpu_textures.as_ref() else {
+            return;
+        };
+        let frame = match gfx.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            _ => {
+                // 呈现期 surface 异常：等待 Resized 重配（shell.rs 同口径）。
+                return;
+            }
+        };
+        let view = frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        // 场景 GPU 维护（格式绑定——surface 重配换格式后重建，frame3d 前置
+        // 检拒失配故重建先行；None=装配失败降级支。世界模型面=实体驱动
+        // 多实例〔E-0249 面① 消费〕，绘制清单逐帧刷新）。
+        let view_format = view.texture().format();
+        // 覆盖层 GPU（E-0298 消费刀②——纯色路径显示叠层；Geoset 主路径在
+        // 其上叠加=E-0268 四段序 ①→③）。
+        if let Some(o) = self.overlay_face.as_ref() {
+            let rebuild = !self
+                .overlay_gpu
+                .as_ref()
+                .is_some_and(|(f, _)| *f == view_format);
+            if rebuild {
+                self.overlay_gpu = Some((
+                    view_format,
+                    TerrainOverlayGpu::new(
+                        &gfx.device,
+                        &gfx.queue,
+                        &o.mesh,
+                        view_format,
+                        &o.plan,
+                        &[],
+                        0x4e,
+                    )
+                    .expect("覆盖层管线构建（mesh/plan 已过装配校验）"),
+                ));
+            }
+        }
+        if let Some(f) = self.geoset_face.as_ref() {
+            let rebuild = !self
+                .geoset_gpu
+                .as_ref()
+                .is_some_and(|(fmt, _)| *fmt == view_format);
+            if rebuild {
+                let gpu = build_geoset_gpu(&gfx.device, &gfx.queue, view_format, f)
+                    .expect("geoset gpu 构建（CPU 面已过校验）");
+                self.geoset_gpu = Some((view_format, gpu));
+            }
+        }
+        if let Some(scene) = self.world_scene.as_ref() {
+            let rebuild = !self
+                .world_gpu
+                .as_ref()
+                .is_some_and(|(f, _)| *f == view_format);
+            if rebuild {
+                self.world_gpu =
+                    build_world_models_gpu(&gfx.device, &gfx.queue, view_format, scene)
+                        .map(|g| (view_format, g));
+            }
+            if let Some((_, g)) = self.world_gpu.as_mut() {
+                g.refresh_draws(scene);
+            }
+        }
+        // RenderFrame（两面齐备=地形+模型挂接；否则 HUD-only 帧契约合法缺席
+        // ——诊断地形不冒充对局内容）→Frame3d 固定三 pass（首 pass 恒
+        // Clear 0xff000000，E-0233③）。surface 重配后格式变化→原地换管线。
+        let frame3d = self
+            .frame3d
+            .get_or_insert_with(|| Frame3d::new(&gfx.device, &gfx.queue, gfx.format));
+        frame3d.ensure_format(&gfx.device, &gfx.queue, view_format);
+        let terrain_layer = match (self.geoset_gpu.as_ref(), self.overlay_gpu.as_ref()) {
+            // 地面游程带主路径+覆盖层叠层（w42 第②轮 W3 入口；诊断编码
+            // 退役——无 geoset 不回落诊断管线）。
+            (Some((_, g)), overlay) => TerrainLayer::Geoset {
+                ground: g,
+                overlay: overlay.map(|(_, o)| o),
+            },
+            (None, Some((_, o))) => TerrainLayer::Overlay(o),
+            (None, None) => TerrainLayer::None,
+        };
+        let world_models = self
+            .world_gpu
+            .as_mut()
+            .filter(|(_, g)| !g.draws.is_empty())
+            .map(|(_, g)| {
+                let WorldModelsGpu {
+                    renderers,
+                    draws,
+                    view_proj,
+                    ..
+                } = g;
+                WorldModels {
+                    renderers: &mut renderers[..],
+                    draws: &draws[..],
+                    view_proj: *view_proj,
+                    // 动画时刻=入口墙钟时间戳（显式输入；窗口化非确定域=
+                    // menu_preview 同纪律；headless 面恒 0=确定性口径）。
+                    anim_ms: Some(ts_ms as f32),
+                }
+            });
+        let rf = RenderFrame {
+            terrain: terrain_layer,
+            model: ModelSlot::Absent,
+            world_models,
+            model_anim_ms: None,
+            hud: &list,
+            hud_textures: texs,
+            camera: None,
+        };
+        let rendered = frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR);
+        match rendered {
+            Ok(_outcome) => {}
+            Err(e) => {
+                drop(view);
+                drop(frame);
+                self.fail(event_loop, format!("render_frame: {e}"));
+                return;
+            }
+        }
+        drop(view);
+        gfx.queue.present(frame);
+        self.tally.presented += 1;
+        // 预算判定字段化（gfx 借用在身，不整借 &self）。
+        let hit = Self::budget_hit_fields(
+            self.budget_frames,
+            self.budget_ms,
+            self.started,
+            self.tally.frames,
+        );
+        if hit {
+            if self.tally.exit_reason == "window-close" {
+                self.tally.exit_reason = "budget";
+            }
+            event_loop.exit();
+        } else {
+            gfx.window.request_redraw();
+        }
+    }
+}
+
+impl ApplicationHandler for ClientApp {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.gfx.is_some() {
+            return;
+        }
+        let Some(attrs) = self.attrs.take() else {
+            return;
+        };
+        let window = match event_loop.create_window(attrs) {
+            Ok(w) => w,
+            Err(e) => {
+                self.fail(event_loop, format!("create_window: {e:?}"));
+                return;
+            }
+        };
+        // 窗口化支 CW_USEDEFAULT×4（E-0012）：偏好宽高不经窗口化支初始尺寸。
+        // 全屏支（E-0139 选择器命中）：VideoMode 枚举→最近邻匹配→独占全屏
+        // （真机验证归 TR-HARNESS；枚举面空/零匹配=结构化回落窗口化）。
+        if let Some(prefs) = self.mode_prefs.clone() {
+            apply_fullscreen(&window, event_loop, &prefs);
+        }
+        match window_gfx(Arc::new(window)) {
+            Ok(gfx) => {
+                let size = gfx.window.inner_size();
+                let config = derive_surface_config(
+                    size.width,
+                    size.height,
+                    gfx.format,
+                    gfx.present_mode,
+                    gfx.alpha_mode,
+                );
+                gfx.surface.configure(&gfx.device, &config);
+                self.adapter_label = format!("{:?}", gfx.info);
+                self.started.get_or_insert_with(Instant::now);
+                self.cadence = WallCadence::new();
+                gfx.window.request_redraw();
+                self.gfx = Some(gfx);
+            }
+            Err(e) => self.fail(event_loop, e),
+        }
+    }
+
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {}
+
+    fn window_event(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        window_id: winit::window::WindowId,
+        event: WindowEvent,
+    ) {
+        let own = self
+            .gfx
+            .as_ref()
+            .is_some_and(|g| g.window.id() == window_id);
+        if !own {
+            return;
+        }
+        // 输入采集（P1 客户端窗口输入面，E-0174 归属窗收口）：键盘/鼠标/
+        // 滚轮/焦点/关闭先入帧间采集环，帧时一次排空喂 FrameDriver 步①；
+        // 未证族（鼠标命令面/ESC 键码域等）=结构化注记零伪造命令。
+        self.input.on_window_event(&event);
+        match event {
+            WindowEvent::CloseRequested => {
+                // 关闭请求已入采集环（WM_CLOSE 形态；退出决策在此）。
+                self.tally.exit_reason = "window-close";
+                event_loop.exit();
+            }
+            WindowEvent::Resized(size) => {
+                if let Some(gfx) = self.gfx.as_mut() {
+                    let config = derive_surface_config(
+                        size.width,
+                        size.height,
+                        gfx.format,
+                        gfx.present_mode,
+                        gfx.alpha_mode,
+                    );
+                    gfx.surface.configure(&gfx.device, &config);
+                }
+                if let Some(gfx) = self.gfx.as_ref() {
+                    gfx.window.request_redraw();
+                }
+            }
+            WindowEvent::RedrawRequested => self.frame(event_loop),
+            _ => {}
+        }
+    }
+
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // 优雅关闭：先落 surface/device（raw handle 依赖窗口存活），再落窗口。
+        self.gfx.take();
+        self.frame3d.take();
+        self.gpu_textures.take();
+        self.geoset_gpu.take();
+        self.world_gpu.take();
+    }
+}
+
+pub(super) fn run_windowed(
+    driver: FrameDriver<ClientHost>,
+    hud: HudRuntime,
+    geoset_face: Option<GeosetFaceCpu>,
+    overlay_face: Option<OverlayFace>,
+    world_scene: Option<WorldScene>,
+    args: &Args,
+    gate: ActivateGate,
+    mode_prefs: Option<ModePrefs>,
+    started: Instant,
+) -> i32 {
+    println!(
+        "MODE windowed=1 fullscreen={} activate-gate={} (winit event loop; wall timestamps generated at entry)",
+        mode_prefs.is_some(),
+        if args.activate_gate_open { "open" } else { "blocked" },
+    );
+    let event_loop = match EventLoop::builder().build() {
+        Ok(el) => el,
+        Err(e) => {
+            println!("GPU-FAILED stage=event-loop kind={e:?}");
+            return EXIT_GPU;
+        }
+    };
+    event_loop.set_control_flow(ControlFlow::Poll);
+    let mut app = ClientApp::new(
+        driver,
+        hud,
+        geoset_face,
+        overlay_face,
+        world_scene,
+        args,
+        gate,
+        mode_prefs,
+    );
+    if let Err(e) = event_loop.run_app(&mut app) {
+        println!("GPU-FAILED stage=run_app kind={e:?}");
+        return EXIT_GPU;
+    }
+    if let Some(why) = app.fail.take() {
+        println!("GPU-FAILED stage=window kind={why}");
+        return EXIT_GPU;
+    }
+    let adapter = std::mem::take(&mut app.adapter_label);
+    let tally = std::mem::take(&mut app.tally);
+    // 退出链在事件循环退场后统一执行（CloseRequested/预算/session-exited 同路）。
+    finish_run(
+        &mut app.driver,
+        &mut app.hud,
+        &tally,
+        &adapter,
+        started,
+        app.local_slot,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wall_cadence_monotonic_frame_input() {
+        let mut c = WallCadence::new();
+        let a = c.next_ts();
+        let b = c.next_ts();
+        assert!(b >= a, "墙钟时间戳非单调：{a} → {b}");
+        assert!(a >= 0 && b >= 0, "时间戳非负：{a} → {b}");
+    }
+}
