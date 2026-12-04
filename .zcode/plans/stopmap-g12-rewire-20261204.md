@@ -37,6 +37,34 @@
 - comp 两图（R90 在途混合基线上）：`ScriptSourceUnavailable` 与 `A-UNDRIVEN` 消失；出现 ThreadStep 处置行（首步=boot:main；具体形〔OpLimitYield／Suspended／续跑〕以 R90 在途实况为准，如实记录不外推）。若 R90 在途编译不过或行为面未闭合，则本刀 200 帧读数在 R90 合入后的同一已提交基线补跑（验收 2 口径）。
 - 24000 帧双跑字节全等与独立重数＝既有纪律照守。
 
+## 实施记录（2026-12-04）
+
+- 接线落地＝提交 `80c935e4`（基 `4cd45434`；6 文件＝tests/stopmap/{lane,run,report,table,check}.rs＋本记录）。套件主文件与独立重数脚本零改动；入口锚 36 行全对上（锚测试绿）。
+- 跨窗接缝两处（本窗补，均一行级）：
+  1. `check.rs` family 门补第六值「已实现」——R90 在途 select.rs 为 ThreadStep 处置行引入的新 family，R87 门只收五值（check.rs 无在途认领，STOPMAP-W 已收班）；
+  2. `report.rs` A-UNDRIVEN 门改判据——旧口径「全程 ops_used==0」在 R90 线程记账下失效（ops 每步重置：真跑线程 ops_used 恒 0 而 runs≥1；首跑实测在行，原门照样触发且拒因「全程全部线程 ops_used==0」与同行 detail 列 ops=23798 自相矛盾＝假读数）。改「全程全部线程 runs==0（从未被驱动）」——旧基线（未驱动 runs=0）判据等价，新基线真跑即闭。**未决项（归 R90 窗）**：select.rs 模块头 A-UNDRIVEN 规则描述行仍写「ops_used==0」，与本门新判据不一致，归其文件面同步。
+
+## 基线一读数（2026-12-04；混合基线＝HEAD `4cd45434`＋R90 在途未合入改动＋本刀 `80c935e4`；不构成提交态验证）
+
+落盘：`.local/stopmap-g12-rewire-20261204/short/short/`（套件 4/4：锚＋合成＋短窗＋长跑门早退；独立重数 `e0269-stopmap-recount.py` ALL OK）。
+
+| 跑 | 停点行 | 形 | AI 供给审计（E-0130 生效表核对） | ai_drive | AI 末态签名要点 |
+|---|---|---|---|---|---|
+| booty_base | 0 | — | none（无 AI 单元请求） | steps=0 | 无 AI 玩家 |
+| booty_comp | 16 | 全 D-NOTE ThreadStep | orc.ai: common.j=War3Patch.mpq:166690／common.ai=War3Patch.mpq:98429／scripts\orc.ai=War3x.mpq:23228 words=23980 symbols=1486 unsupported=1081 | steps=16 op_limit=0 suspended=5 sync_wait=0 resumed(11x code3) first=boot:main(code=3) | 5 线程（main＋4 子）runs≥1、last_exit 全 3（1 例 5）＝Sleep 挂起族；harvest=1 |
+| lt_base | 0 | — | none | steps=0 | 无 AI 玩家 |
+| lt_comp | 16 | 同 booty_comp | 同上 | 同上 | 同上 |
+
+- **原两停点双消**：`D-NOTE ScriptSourceUnavailable{slot:1}` 与 `A-UNDRIVEN StartMeleeAI` 均 0 行（comp）。
+- **AI 首跑**＝boot:main（main 内 StartMeleeAI→线程 0 首跑）返回码 3（Sleep 挂起 0.1s）→`ScheduleTimer(&[thread+0x28])`；**挂起 5 次**（线程 0 一次 0.1s＋子线程 1..4 各 Sleep 3.0/2.0/1.0/1.0s）→ **GameTick 唤醒续跑 11 次**（帧 3/43/83/123/163，窗口帧率 25ms/帧＝0.1s≈4 帧、1s≈40 帧，与排程秒数逐项对上）。
+- 新增读数面：trigger journal comp 多 11 条（booty 1873→1884／lt 1929→1940——AI 执行期触发器事件，机械事实）；audit unsupported=1081＝AI 三文件编译期声明式记录计数（审计字段，不入停点表）。
+- 基线一不跑 24000 长跑（验收 2＝合入后同一已提交基线补跑 200＋24000 双档）。
+
+## 后续（等待外部合入）
+
+- **推送门**：`80c935e4` 的 run.rs 匹配 `DriveNote::ThreadStep`——该变体属 R90 在途未合入的生产改动（`4cd45434` 基点的 DriveNote 是 {ScriptSourceUnavailable, UnitFailed, VmError, CodeRunPending, TimerReschedulePending, TimerRestartPending} 六变体，无 ThreadStep）。本机共享主目录工作树编译无碍（混合树全目标 0 error 已证）；**R90 落库前不推送**——否则他机在中间提交上全量门红本套件。收班推送前必核 R90 已入库。
+- R90（AI 续跑）与 JASS 整数→real 修正（编译器窗）合入后：以同一已提交基线隔离树补跑 200＋24000 双档（STOPMAP_FRAMES=24000 双跑 stops.tsv 字节全等＋独立重数），读数标提交号；重嵌共享停点表（`.zcode/plans/melee-stopmap-20261203.md` 两对标记，归 STOPMAP 复测刀＝本窗；从彼时 HEAD 构造增量）。
+
 ## 写入文件
 
 - `crates/war3/tests/stopmap/lane.rs`（#[path] 引入＋open() 装供给器＋Opened/Err 带 AiUnitAuditLog＋差异注释）
