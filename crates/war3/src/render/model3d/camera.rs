@@ -122,14 +122,17 @@ pub fn look_at_d3d_z_up(eye: [f32; 3], at: [f32; 3]) -> Mat4 {
 /// GL 域式（z/w∈[−1,+1]），须经 [`ndc_z_unit_range`] 适配〕）×
 /// [`look_at_d3d_z_up`]（≡原版
 /// `FUN_6f0d2ad0` 基，见其注记）。fov/near/far=相机记录域直传
-/// （E-0297⑮⑱：CAMS 三 float 零换算；near=文件域，见 [`SceneCamera`]）；**aspect＝帧 rect 宽/高＝
-/// 800/600**（E-0295 增补注记五勘误候选——w46 的 600/800 高/宽读法
-/// 致 vFOV/hFOV 双倒置 ~48°/~37° vs 原版 36°/46.8°，w51 asm 字节
-/// 公式直证后勘正）。[`Model3dRenderer::set_camera`] 消费面；
+/// （E-0297⑮⑱：CAMS 三 float 零换算；near=文件域，见 [`SceneCamera`]）；
+/// **aspect＝帧 rect 宽/高＝运行期宿主客户区值**（E-0295 事实⑮——
+/// `FUN_6f0d31d0(+0x114, aspect, …)` p2 即帧 rect 宽/高；取证基准
+/// 800/600＝装配缺省，**2026-12-04 拉伸跟随刀参数化**：调用方传实际
+/// 宽高〔E-0295 增补注记五勘误候选——w46 的 600/800 高/宽读法致
+/// vFOV/hFOV 双倒置 ~48°/~37° vs 原版 36°/46.8°，w51 asm 字节公式
+/// 直证后勘正〕）。[`Model3dRenderer::set_camera`] 消费面；
 /// 世界场景相机（E-0254 域）不经此面。
-pub fn bg_camera_mvp_e0295(camera: &SceneCamera) -> Mat4 {
+pub fn bg_camera_mvp_e0295(camera: &SceneCamera, aspect: f32) -> Mat4 {
     ndc_z_unit_range(&mat_mul(
-        &perspective_e0295(camera.fov, 800.0 / 600.0, camera.near, camera.far),
+        &perspective_e0295(camera.fov, aspect, camera.near, camera.far),
         &look_at_d3d_z_up(camera.eye, camera.at),
     ))
 }
@@ -326,12 +329,15 @@ impl Model3dRenderer {
     /// [`bg_camera_mvp_e0295`]（原版 `FUN_6f0d31d0` 公式面〔E-0297⑤〕
     /// ×fov 单位域〔E-0297⑱：CAMS FieldOfView 位级浮点零换算〕×aspect
     /// 宽/高轴序〔E-0295 增补注记五勘误候选〕接线
-    /// ——GL 式泛型 [`perspective`] 退役出此面）。
-    pub fn set_camera(&mut self, camera: &SceneCamera) {
+    /// ——GL 式泛型 [`perspective`] 退役出此面）。**aspect 参数化
+    /// （2026-12-04 拉伸跟随刀）**：E-0295⑮ p2=帧 rect 宽/高——运行期
+    /// 宿主客户区值（调用方传 surface 宽/高；旧恒 800/600=取证基准值，
+    /// 拉伸后背景恒按 4:3 投影=用户实测「有的元素不随窗口缩放」缺陷面）。
+    pub fn set_camera(&mut self, camera: &SceneCamera, aspect: f32) {
         self.camera_view = look_at_d3d_z_up(camera.eye, camera.at);
         self.camera_proj = ndc_z_unit_range(&perspective_e0295(
             camera.fov,
-            800.0 / 600.0,
+            aspect,
             camera.near,
             camera.far,
         ));

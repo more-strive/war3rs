@@ -85,3 +85,24 @@
   NVIDIA GeForce RTX 3060（DiscreteGpu/Vulkan，修复前=WARP），presented=90
   零 GPU-FAILED；世界链结构化行全绿（SESSION/SCENE-*/WORLD-STARTED/
   SCRIPT-MAIN ok）。按用户令定向验证（不满量）。
+
+## 追加缺陷④（同窗续刀）：拉伸时背景 3D 不随窗口缩放（2026-12-04）
+
+- **症状**（用户实测）：菜单页面拉伸时部分元素不按规则缩放——FDF 帧树
+  （按钮/文字/弹窗）已随 host 单值 scale 跟随（缺陷②刀），但**背景 3D
+  模型恒按 4:3 投影**（aspect 硬编码 800/600），与 UI 域分叉。
+- **根因**：`bg_camera_mvp_e0295`/`Model3dRenderer::set_camera` 的 aspect
+  钉死 `800.0/600.0`——E-0295 事实⑮ 原文即「p2=帧 rect 宽/高」**运行期
+  宿主客户区值**（取证基准 800/600 只是装配缺省时的读数），拉伸跟随刀
+  参数化遗漏面。
+- **修法**：`bg_camera_mvp_e0295(camera, aspect)` 与 `set_camera(camera,
+  aspect)` 参数化；menuflow 窗口帧传本帧 surface 宽/高。测试调用点（
+  menu_cull_e0303/model_coverage_audit/model_hole_audit/render_e0295/
+  menu_particles_e0326 共 9 处）传 `800.0/600.0` 保持基准读数。
+- **边界**：角层域=E-0306 契约 5（0.8×0.6 UI 域→NDC 满屏贴边）已定案
+  不动（非 4:3 下的原版行为无对拍证据，维持契约面）；世界场景相机
+  （`view_proj_of`，E-0254/E-0268 视口站域）不经此面——对局窗口拉伸归
+  后续对局域证据。
+- **验证**：render_e0295 5/5＋menu_cull 8/8＋menu_particles 3/3＋
+  model_coverage 4/4＋model_hole 10/10；menu_preview 窗口实跑 60 帧
+  adapter=RTX 3060 零 GPU 错误（按用户令定向验证）。

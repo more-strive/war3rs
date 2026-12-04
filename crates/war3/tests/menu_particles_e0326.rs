@@ -799,7 +799,7 @@ fn warp_gpu_mainmenu_particles_visible_pixel_diff_e0322() {
                 r.step_particles2_cpu(0.05);
             }
         }
-        r.set_camera(&cur_cam);
+        r.set_camera(&cur_cam, 800.0 / 600.0);
         if with_particles {
             r.upload_particles2();
         }

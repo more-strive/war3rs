@@ -97,7 +97,7 @@ fn bg_camera_mvp_wiring_e0295() {
         near: 7.0,
         far: 900.0,
     };
-    let mvp = bg_camera_mvp_e0295(&cam);
+    let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
     let exp = ndc_z_unit_range(&mat_mul(
         &perspective_e0295(cam.fov, 800.0 / 600.0, cam.near, cam.far),
         &look_at_d3d_z_up(cam.eye, cam.at),
@@ -297,7 +297,7 @@ fn bg_camera_aspect_axis_e0295w51() {
         near: 100.0,
         far: 70000.0,
     };
-    let mvp = bg_camera_mvp_e0295(&cam);
+    let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
     let exp = ndc_z_unit_range(&mat_mul(
         &perspective_e0295(cam.fov, 800.0 / 600.0, cam.near, cam.far),
         &look_at_d3d_z_up(cam.eye, cam.at),

@@ -78,7 +78,7 @@ fn bg_cpu_coverage_audit() {
     for phase in 0..8 {
         let t = phase as f32 * period / 8.0;
         let (cam, _face) = SceneCamera::animated_from(cam_node, t);
-        let mvp = bg_camera_mvp_e0295(&cam);
+        let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
         println!(
             "PHASE {phase} t={t:.0}ms eye={:?} at={:?}",
             cam.eye, cam.at
@@ -86,7 +86,7 @@ fn bg_cpu_coverage_audit() {
         let _ = mvp;
     }
     let (cam, _face) = SceneCamera::animated_from(cam_node, 0.0);
-    let mvp = bg_camera_mvp_e0295(&cam);
+    let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
     println!(
         "CAM t=0 eye={:?} at={:?} fov={} near={} far={}",
         cam.eye, cam.at, cam.fov, cam.near, cam.far
@@ -273,7 +273,7 @@ fn bg_part_screen_bbox() {
         .collect();
     let cam_node = model.cameras.first().unwrap();
     let (cam, _) = SceneCamera::animated_from(cam_node, 0.0);
-    let mvp = bg_camera_mvp_e0295(&cam);
+    let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
     for (pi, part) in mesh.parts.iter().enumerate() {
         let (lo, hi) = part.index_range;
         let mut vis = 0usize;

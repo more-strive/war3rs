@@ -458,7 +458,7 @@ fn warp_perspective_front_survives_back_culled() {
         ),
         1.0 / 3.0,
     );
-    let mvp = war3::render::model3d::bg_camera_mvp_e0295(&camera);
+    let mvp = war3::render::model3d::bg_camera_mvp_e0295(&camera, 800.0 / 600.0);
     let v = [
         centroid[0] as f32,
         centroid[1] as f32,

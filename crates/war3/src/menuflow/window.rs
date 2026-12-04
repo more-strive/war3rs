@@ -636,7 +636,11 @@ impl MenuApp {
                     {
                         let (cam, _face) =
                             crate::render::SceneCamera::animated_from(cam_node, t_abs as f32);
-                        st.renderer.set_camera(&cam);
+                        // aspect=本帧 surface 宽/高（E-0295⑮ 帧 rect 运行期值
+                        // ——2026-12-04 拉伸跟随：旧恒 800/600 致背景 3D 在
+                        // 非 4:3 窗口下不随窗口缩放〔与 FDF 域分叉〕）。
+                        st.renderer
+                            .set_camera(&cam, extent[0] as f32 / extent[1] as f32);
                         // 看板参考向量（E-0302 第 59 轮修订契约 9、第 62 轮增补 9）：引擎每帧取同一相机对象的
                         // 轨 #7／#8 之差（模型根空间）；产品以本帧相机对（eye／at）交入，`c＝normalize(at−eye)`。
                         st.renderer

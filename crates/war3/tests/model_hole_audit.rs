@@ -80,7 +80,7 @@ fn bg_hole_attribution() {
     let period = skeleton.period_ms.max(1) as f32;
     let cam_node = model.cameras.first().unwrap();
     let (cam, _) = SceneCamera::animated_from(cam_node, 0.0);
-    let mvp = bg_camera_mvp_e0295(&cam);
+    let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
     let near = cam.near.max(1.0);
 
     // 相位扫描(dump 首帧≈装配后 20-30s——单点 t=0 对拍会错位)。
@@ -261,7 +261,7 @@ fn bg_part15_dense_phase_sweep() {
     let period = skeleton.period_ms.max(1) as f32;
     let cam_node = model.cameras.first().unwrap();
     let (cam, _) = SceneCamera::animated_from(cam_node, 0.0);
-    let mvp = bg_camera_mvp_e0295(&cam);
+    let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
     for part_idx in [15usize, 16, 17] {
     let part = &mesh.parts[part_idx];
     let (lo, hi) = part.index_range;
