@@ -598,9 +598,9 @@ fn bin_booty_effective_chain_main_completes() {
     );
     assert!(
         stdout.contains(
-            "SCRIPT-COMPILE words=69592 symbols=3392 notes=1002 native_decls=1160 type_decls=91"
+            "SCRIPT-COMPILE words=69588 symbols=3392 notes=1002 native_decls=1160 type_decls=91"
         ),
-        "编译行钉值（K⑥ null 发射修复后应不变——仅既有 null 发射臂 b 域变更）：\n{stdout}"
+        "编译行钉值（2026-12-04 K⑥ real←int 字面量转换刀：words 69592→69588＝blizzard.j\n两处负整→real 赋值的 0x0c(b=4)+0x25+0x17 折叠为单条 0x0c(b=5)，槽态逐位等价）：\n{stdout}"
     );
     // config@装载核：完成（引擎 EAX==1 判定面）。
     assert!(
@@ -653,8 +653,9 @@ fn melee_path(archive_name: &str, tag: &str) -> PathBuf {
     tmp
 }
 
-/// 第二 melee 图钉值（2026-11-17 K⑥ 消费刀实测）：Plunder Isle 生效链
-/// （chain_hash=0x531fe96c/words=70662）main **执行至完成码 1**；--open-gate
+/// 第二 melee 图钉值（2026-11-17 K⑥ 消费刀实测；words 2026-12-04 K⑥ real←int
+/// 字面量转换刀 70662→70658——同 booty 折叠面）：Plunder Isle 生效链
+/// （chain_hash=0x531fe96c/words=70658）main **执行至完成码 1**；--open-gate
 /// 三站显式注入→GATE-OPENED state=GAME_STATE_PLAYING→世界帧驱动 game_ticks
 /// 真推进（受预算帧支配；世界引擎面非脚本面如实计数）。Booty Bay 之外的第
 /// 二张 melee 语料互证=非单图特调（E-0253 melee 71 名传递面同域支撑）。
@@ -700,8 +701,8 @@ fn bin_second_melee_map_main_completes_gate_opens() {
         "Plunder Isle 生效链哈希钉值：\n{stdout}"
     );
     assert!(
-        stdout.contains("SCRIPT-COMPILE words=70662 symbols=3395 notes=1002"),
-        "Plunder Isle 编译钉值：\n{stdout}"
+        stdout.contains("SCRIPT-COMPILE words=70658 symbols=3395 notes=1002"),
+        "Plunder Isle 编译钉值（70662→70658=2026-12-04 real←int 字面量折叠）：\n{stdout}"
     );
     assert!(
         stdout.contains("SCRIPT-MAIN ok code=1"),

@@ -138,6 +138,16 @@ pub const FN_CODEREF: u32 = 0x6f7e_9130;
 /// 但其发射体用跳转形）。
 pub const FN_BINARY: u32 = 0x6f7e_9300;
 
+/// `NodeCast` 代码生成体（FUN_6f7e9510，E-0211 增补K `e0211k-c-codegen`）：
+/// 子表达式求值后原位发射 `0x17{a=reg}`；解释器 `case 0x17`（`e0211j-e-interp`）
+/// 调 `FUN_6f053b90`（截断式 `i32→f32`）并将槽型置为 `5 (KIND_REAL)`。
+pub const FN_CAST: u32 = 0x6f7e_9510;
+/// Set 赋值矩阵检查尾（FUN_6f7ebc30，E-0211 增补K⑥ `e0211k6-c-chain`）：
+/// `case 5|10`（`real`／`real array`）当右值型为 `4 (integer)` 时插转换节点。
+pub const FN_SET_CHECK: u32 = 0x6f7e_bc30;
+/// 截断式 `i32→f32` 原语（FUN_6f053b90，E-0211 `e0211s-op17` / E-0250 / E-0328）。
+pub const FN_INT_TO_F32: u32 = 0x6f05_3b90;
+
 // ===== opcode（jass::stream 契约同值；本模块自持以便 #[path] 双编译） =====
 const OP_END: u8 = 0x01;
 const OP_FUNCDEF: u8 = 0x03;
@@ -568,6 +578,27 @@ fn lex(src: &str, file: &str, out: &mut Vec<(Tok, usize)>) -> Result<(), Compile
     Ok(())
 }
 
+/// `FUN_6f053b90`＝截断式 `i32→f32` 位型转换（E-0211 `e0211s-op17` / E-0250
+/// `softfloat::int_to_f32` / E-0328 `M-I2R` 同源转录；本模块为 `#[path]` 零
+/// crate 依赖双编译，故自持同形实现）。向零截断、无 IEEE 偶舍入：
+/// `0→0x0000_0000`；非零取 `|v|` 前导零 `nlz`、按 `nlz−8` 移位、`& 0x7fffff`
+/// 截断、指数 `(0x9e−nlz)<<23 | sign`。
+fn int_to_f32_bits(v: i32) -> u32 {
+    if v == 0 {
+        return 0;
+    }
+    let sign = (v as u32) & 0x8000_0000;
+    let abs = v.wrapping_abs() as u32;
+    let nlz = abs.leading_zeros() as i32;
+    let shifted = if nlz < 8 {
+        abs >> (8 - nlz)
+    } else {
+        abs << (nlz - 8)
+    };
+    let exp = (0x9e - nlz) as u32;
+    (exp << 23) | (shifted & 0x007f_ffff) | sign
+}
+
 // ===== 发射基础设施 =====
 
 /// 表达式求值结果落点：调用表达式=槽 0（NodeCall 不分配寄存器——0x15/0x16
@@ -819,6 +850,69 @@ impl<'a> Parser<'a> {
     }
 
     // ---- 表达式 ----
+    /// 递归识别仅由整数字面量、一元 `-` 与纯括号分组构成的原子表达式；
+    /// 仅匹配 `Tok::Int`，不触碰 `Tok::Real` / `null` / 标识符 / 调用。
+    /// 负号按引擎 `NodeUMinus`（`0x25` 整型 `wrapping_neg`）先于 `FUN_6f053b90`
+    /// 求值：故 `-0` 得 `0`（`+0.0f`）、`i32::MIN` 保持 `-2^31`。
+    fn match_int_literal_atom(&self, pos: usize) -> Option<(i32, usize)> {
+        match self.toks.get(pos).map(|t| &t.0)? {
+            Tok::Int(v) => Some((*v, pos + 1)),
+            Tok::Op1('-') => {
+                let (v, next) = self.match_int_literal_atom(pos + 1)?;
+                Some((v.wrapping_neg(), next))
+            }
+            Tok::Op1('(') => {
+                let (v, next) = self.match_int_literal_atom(pos + 1)?;
+                if matches!(self.toks.get(next).map(|t| &t.0), Some(Tok::Op1(')'))) {
+                    Some((v, next + 1))
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// 若 `self.pos` 处恰好为完整整数字面量表达式（其后不接二元运算符），返回
+    /// `(整数值, 结束位置)`；否则返回 `None` 以原样走通用表达式解析（保护 `1 + 2`
+    /// 等二元表达式左操作数不被单独改型）。
+    fn try_match_int_literal_expr(&self) -> Option<(i32, usize)> {
+        let (v, next) = self.match_int_literal_atom(self.pos)?;
+        let continues = matches!(
+            self.toks.get(next).map(|t| &t.0),
+            Some(Tok::Kw("and" | "or", _))
+                | Some(Tok::Op2(_))
+                | Some(Tok::Op1(
+                    '+' | '-' | '*' | '/' | '%' | '<' | '>' | '=' | '!' | '&' | '|'
+                ))
+        );
+        if continues {
+            None
+        } else {
+            Some((v, next))
+        }
+    }
+
+    /// 赋值／初值右值求值（E-0211 增补K⑥ `FUN_6f7ebc30` `case 5|10`：`real` 与
+    /// `real array` 接受 `integer` 并插入转换；原版经 `NodeCast` `FUN_6f7e9510`
+    /// 发射 `0x17`→`FUN_6f053b90`，因共享 `stream_vm.rs` 尚未实现 `0x17`，本侧对
+    /// 整数字面量在编译期按 `FUN_6f053b90` 逐位折叠为 `OP_LITERAL KIND_REAL`，
+    /// 与原版运行期槽态 `{kind: 5, value: int_to_f32_bits(v)}` 等价且零改 VM）。
+    fn parse_rhs_expr(
+        &mut self,
+        target_kind: Option<u8>,
+    ) -> Result<Result<Place, ()>, CompileError> {
+        if target_kind == Some(KIND_REAL) {
+            if let Some((v, next_pos)) = self.try_match_int_literal_expr() {
+                self.pos = next_pos;
+                let r = self.alloc();
+                self.emit(OP_LITERAL, r, KIND_REAL, 0, int_to_f32_bits(v));
+                return Ok(Ok(Place::Reg(r)));
+            }
+        }
+        self.parse_expr()
+    }
+
     /// 表达式入口＝or 级（优先级 or < and < 一元〔not/负〕；比较/算术二元
     /// =K② 界外——语句位由 [`Self::consume_binary_tail`] 消费并记录）。
     /// Ok(Err(()))=界外表达式（调用方记录）；Err(CompileError)=确定性语法错。
@@ -1382,7 +1476,7 @@ impl<'a> Parser<'a> {
                         let rhs_null_lit = matches!(self.peek(), Some(Tok::Kw("null", _)));
                         let rhs_pos = self.pos;
                         let ok;
-                        match self.parse_expr()? {
+                        match self.parse_rhs_expr(Some(kind))? {
                             Ok(Place::Reg(r)) => {
                                 if rhs_null_lit
                                     && self.pos == rhs_pos + 1
@@ -1462,8 +1556,13 @@ impl<'a> Parser<'a> {
                                 ),
                             });
                         }
+                        let decl_kind = self
+                            .locals
+                            .get(&name)
+                            .copied()
+                            .or_else(|| self.globals.get(&name).map(|(k, _)| *k));
                         let ok;
-                        match self.parse_expr()? {
+                        match self.parse_rhs_expr(decl_kind)? {
                             Ok(Place::Reg(vr)) => {
                                 let new = self.alloc();
                                 self.emit(OP_POP_ARG, new, 0, 0, 0);
@@ -1513,7 +1612,7 @@ impl<'a> Parser<'a> {
                         .copied()
                         .or_else(|| self.globals.get(&name).map(|(k, _)| *k));
                     let ok;
-                    match self.parse_expr()? {
+                    match self.parse_rhs_expr(decl_kind)? {
                         Ok(Place::Reg(r)) => {
                             if rhs_null_lit
                                 && self.pos == rhs_pos + 1
@@ -1792,7 +1891,7 @@ fn declare_global(p: &mut Parser<'_>, gline: usize, tyname: &str) -> Result<(), 
         p.reset_frame();
         let before = p.words.len();
         let ok;
-        match p.parse_expr()? {
+        match p.parse_rhs_expr(Some(kind))? {
             Ok(Place::Reg(r)) => {
                 p.init_words.extend(p.words.split_off(before));
                 p.init_emit(OP_VAR_WRITE, r, 0, 0, sym);

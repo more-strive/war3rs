@@ -1329,7 +1329,9 @@ fn bin_script_lane_double_run() {
     let _ = std::fs::remove_file(&map);
     assert_eq!(first, second, "双跑 stdout 逐字节相等（无墙钟确定性）");
     for needle in [
-        "script: lane=installed words=45226 symbols=2241 notes=670",
+        // words 45226→45222＝2026-12-04 K⑥ real←int 字面量转换刀（blizzard.j
+        // 两处负整→real 赋值 0x0c(b=4)+0x25+0x17 折叠为单条 0x0c(b=5)，槽态等价）。
+        "script: lane=installed words=45222 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
         "script config: ok code=1 ret=0",
         "script main: ok code=1",

@@ -1942,3 +1942,599 @@ fn uninitialized_slot_push_gate_still_rejects() {
         "提交域 0（kind 0）压栈=引擎码 6（K⑥ §3/§5⑥ 机械钥匙=提交域非值）"
     );
 }
+
+// ===== 增补K⑥ real←integer 赋值矩阵：全局初值／局部初值／set 写入整数字面量转换 =====
+// 证据：E-0211 增补K⑥（FUN_6f7ebc30 case 5|10 real←integer 插转换）＋
+//       FUN_6f7e9510（NodeCast 发射 0x17）＋解释器 case 0x17→FUN_6f053b90（E-0250
+//       softfloat::int_to_f32 / E-0328 M-I2R 截断式 i32→f32）。
+
+/// 在指令流中定位写向指定符号的 `(0x0c, a, b, c, imm)` + `(0x11, a, 0, 0, sym)` 对，
+/// 返回全部命中的 `(literal_kind, imm)`（按出现序）。
+fn find_literal_writes_to_sym(out: &compiler::CompileOutput, name: &str) -> Vec<(u32, u32)> {
+    let target = sym(out, name);
+    let w = &out.words;
+    let mut hits = Vec::new();
+    let mut i = 0;
+    while i + 3 < w.len() {
+        let (op0, a0, b0, c0, imm0) = decode(w, i);
+        let (op1, a1, _, _, imm1) = decode(w, i + 2);
+        if op0 == 0x0c && c0 == 0 && op1 == 0x11 && a1 == a0 && imm1 == target {
+            hits.push((b0, imm0));
+        }
+        i += 2;
+    }
+    hits
+}
+
+/// 三入口（全局初值／局部初值／set 写入含 real 数组与形参）的 120／1500／2000 转换，
+/// 并以同值 integer 声明及原生 real 字面量（含 `-0.0`）作对照。
+#[test]
+fn real_assignment_int_literal_three_entries_emission_and_run() {
+    let src = "\
+globals
+    constant real G_DELAY = 120
+    real g_clear = 1500
+    real g_mine = 2000
+    real g_set_target = 0.0
+    constant integer IG_DELAY = 120
+    integer ig_clear = 1500
+    constant real RG_NATIVE = 120.0
+endglobals
+function probe_real takes real p returns real
+    local real l_delay = 120
+    local real l_clear = 1500
+    local real l_mine = 2000
+    local real array ra
+    local integer il_clear = 1500
+    local integer array ia
+    local real r_neg_zero = -0.0
+    set g_set_target = 2000
+    set l_delay = 1500
+    set p = 120
+    set ra[0] = 120
+    set ra[1] = 1500
+    set ra[2] = 2000
+    set il_clear = 2000
+    set ia[0] = 120
+    return r_neg_zero
+endfunction
+function probe_real_entry takes nothing returns real
+    return probe_real(120)
+endfunction
+function read_globals takes nothing returns real
+    return G_DELAY + g_clear + g_mine + g_set_target
+endfunction
+function read_locals takes nothing returns real
+    local real a = 120
+    local real b = 1500
+    local real c = 2000
+    set a = 120
+    return a + b + c
+endfunction
+function read_array takes nothing returns real
+    local real array ra
+    set ra[0] = 120
+    set ra[1] = 1500
+    set ra[2] = 2000
+    return ra[0] + ra[1] + ra[2]
+endfunction
+function read_ints takes nothing returns integer
+    local integer a = 120
+    local integer b = 1500
+    set a = 2000
+    return IG_DELAY + ig_clear + a + b
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "real_int_three.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+
+    // 1) 发射层：三个入口的 real 目标均发射 KIND_REAL(5) + IEEE/FUN_6f053b90 位型。
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "G_DELAY"),
+        vec![(5, 120.0f32.to_bits())],
+        "全局常量 real=120 应转为 KIND_REAL 0x42f00000"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "g_clear"),
+        vec![(5, 1500.0f32.to_bits())],
+        "全局变量 real=1500 应转为 KIND_REAL 0x44bb8000"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "g_mine"),
+        vec![(5, 2000.0f32.to_bits())],
+        "全局变量 real=2000 应转为 KIND_REAL 0x44fa0000"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "g_set_target"),
+        vec![(5, 0.0f32.to_bits()), (5, 2000.0f32.to_bits())],
+        "set 全局 real=2000 应转为 KIND_REAL 0x44fa0000"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "l_delay"),
+        vec![(5, 120.0f32.to_bits()), (5, 1500.0f32.to_bits())],
+        "局部初值 real=120 与 set 局部 real=1500 均应为 KIND_REAL"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "l_clear"),
+        vec![(5, 1500.0f32.to_bits())],
+        "局部初值 real=1500 应为 KIND_REAL"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "l_mine"),
+        vec![(5, 2000.0f32.to_bits())],
+        "局部初值 real=2000 应为 KIND_REAL"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "p"),
+        vec![(5, 120.0f32.to_bits())],
+        "set real 形参=120 应为 KIND_REAL"
+    );
+    // 同值 integer 对照：保持 KIND_INTEGER(4) 与原整数位型。
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "IG_DELAY"),
+        vec![(4, 120)],
+        "integer 常量 120 必须保持整数位型"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "ig_clear"),
+        vec![(4, 1500)],
+        "integer 全局 1500 必须保持整数位型"
+    );
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "il_clear"),
+        vec![(4, 1500), (4, 2000)],
+        "integer 局部初值与 set 必须保持整数位型"
+    );
+    // 原生 real 字面量保护。
+    assert_eq!(
+        find_literal_writes_to_sym(&out, "RG_NATIVE"),
+        vec![(5, 120.0f32.to_bits())],
+        "原生 real 120.0 保持 KIND_REAL"
+    );
+
+    // 2) 运行期验证：VM 执行读回精确浮点位型与整数对照。
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut session = VmSession::new();
+    let init = run_named_in(&program, INIT_FUNC_NAME, false, BOOT_OP_LIMIT, &mut session);
+    assert!(
+        matches!(init, boot::RunOutcome::Ran { result: Ok(ref e), .. } if e.code == EXIT_COMPLETED)
+    );
+
+    let run_f = |name: &str, sess: &mut VmSession<'_>| -> i32 {
+        let outcome = run_named_in(&program, name, false, BOOT_OP_LIMIT, sess);
+        let boot::RunOutcome::Ran { result, .. } = outcome else {
+            panic!("{name}: 预期 Ran：{outcome:?}");
+        };
+        let exit = result.expect("vm err");
+        assert_eq!(exit.code, EXIT_COMPLETED, "{name} 应完成");
+        exit.return_value.expect("有返回值")
+    };
+    // probe_real_entry→probe_real(120) 既验证 -0.0 原生 real 符号位保留，
+    // 又经调用链执行 real 形参 `set p = 120` 与 `set g_set_target = 2000`。
+    let neg_zero_bits = run_f("probe_real_entry", &mut session) as u32;
+    assert_eq!(
+        neg_zero_bits,
+        (-0.0f32).to_bits(),
+        "原生 real -0.0 必须保留符号位 0x80000000"
+    );
+    assert_eq!(
+        run_f("read_globals", &mut session) as u32,
+        (120.0f32 + 1500.0 + 2000.0 + 2000.0).to_bits(),
+        "全局 real 120+1500+2000+2000 浮点加法结果"
+    );
+    assert_eq!(
+        run_f("read_locals", &mut session) as u32,
+        (120.0f32 + 1500.0 + 2000.0).to_bits(),
+        "局部 real 120+1500+2000 浮点加法结果"
+    );
+    assert_eq!(
+        run_f("read_array", &mut session) as u32,
+        (120.0f32 + 1500.0 + 2000.0).to_bits(),
+        "real 数组元素 set 120+1500+2000 浮点加法结果"
+    );
+    assert_eq!(
+        run_f("read_ints", &mut session),
+        120 + 1500 + 2000 + 1500,
+        "同值 integer 对照保持整数加法"
+    );
+}
+
+/// 负字面量、括号、各进制整数字面量与 FUN_6f053b90（E-0250/E-0328 截断式 i32→f32）
+/// 精度边界，及二元复合表达式／null 矩阵保护。
+#[test]
+fn real_assignment_int_literal_negative_and_precision_boundaries() {
+    // (源文本, 语义对应的 i32 值, 引擎 FUN_6f053b90 预期位型)
+    let samples: &[(&str, i32, u32)] = &[
+        ("0", 0, 0x0000_0000),                 // M-I2R1
+        ("-0", 0, 0x0000_0000),                // 整数 -0 == 0 → FUN_6f053b90(0) = +0.0（非 -0.0）
+        ("-120", -120, 0xc2f0_0000),           // 负 120
+        ("-123456", -123456, 0xc7f1_2000),     // E-0328 M-I2R2 真字节锚
+        ("--120", 120, 0x42f0_0000),           // 双重取负
+        ("(120)", 120, 0x42f0_0000),           // 括号分组
+        ("(-120)", -120, 0xc2f0_0000),         // 括号内负字面量
+        ("-(120)", -120, 0xc2f0_0000),         // 括号外负号
+        ("0x10", 16, 0x4180_0000),             // 0x 十六进制
+        ("$20", 32, 0x4200_0000),              // $ 十六进制
+        ("010", 8, 0x4100_0000),               // 八进制
+        ("'A'", 65, 0x4282_0000),              // 字符字面量
+        ("16777216", 16_777_216, 0x4b80_0000), // 2^24 精确上界
+        ("16777217", 16_777_217, 0x4b80_0000), // 2^24+1 向零截断
+        ("16777219", 16_777_219, 0x4b80_0001), // 2^24+3 向零截断（区别于 IEEE 偶舍 0x4b80_0002）
+        ("-16777219", -16_777_219, 0xcb80_0001),
+        ("2147483647", i32::MAX, 0x4eff_ffff), // i32::MAX 截断（区别于 IEEE 0x4f00_0000）
+        ("-2147483647", -i32::MAX, 0xceff_ffff),
+        ("-2147483648", i32::MIN, 0xcf00_0000), // i32::MIN = -2^31
+    ];
+
+    let mut src = String::from("globals\n");
+    for (idx, (lit, _, _)) in samples.iter().enumerate() {
+        src.push_str(&format!("    real g_{idx} = {lit}\n"));
+    }
+    src.push_str("endglobals\nfunction check_all takes nothing returns integer\n");
+    for (idx, (lit, _, _)) in samples.iter().enumerate() {
+        src.push_str(&format!("    local real l_{idx} = {lit}\n"));
+        src.push_str(&format!("    set l_{idx} = {lit}\n"));
+    }
+    // 保护复合二元表达式：以整数字面量起头的 `1 + 2` 不得把左操作数单独改成 KIND_REAL。
+    src.push_str("    local real bin_guard = 1 + 2\n");
+    src.push_str("    return 0\nendfunction\n");
+
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "real_bounds.j",
+            text: &src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+
+    for (idx, (lit, val, expect_bits)) in samples.iter().enumerate() {
+        // 与库内 E-0250/E-0328 同源软浮点模型交叉核对。
+        assert_eq!(
+            war3::world_runtime::softfloat::int_to_f32(*val).to_bits(),
+            *expect_bits,
+            "样本 {lit} 应与 softfloat::int_to_f32 逐位一致"
+        );
+        assert_eq!(
+            find_literal_writes_to_sym(&out, &format!("g_{idx}")),
+            vec![(5, *expect_bits)],
+            "全局 real = {lit} 位型不符"
+        );
+        assert_eq!(
+            find_literal_writes_to_sym(&out, &format!("l_{idx}")),
+            vec![(5, *expect_bits), (5, *expect_bits)],
+            "局部初值／set real = {lit} 位型不符"
+        );
+    }
+
+    // 复合表达式 `local real bin_guard = 1 + 2` 保护：不得把 `1` 错转成 KIND_REAL。
+    // 在 check_all 尾 `bin_guard` 之前找到两条相邻字面量 1 和 2，均应为 KIND_INTEGER(4)。
+    let bg_sym = sym(&out, "bin_guard");
+    let w = &out.words;
+    let write_pos = (0..w.len())
+        .step_by(2)
+        .find(|&i| {
+            let (op, _, _, _, imm) = decode(w, i);
+            op == 0x11 && imm == bg_sym
+        })
+        .expect("bin_guard 应有 0x11 写");
+    // bin_guard 写入前发射序：0x0c(1,b=4) → 0x13 → 0x0c(2,b=4) → 0x14 → 0x20 → 0x11
+    let (op_lhs, _, b_lhs, _, imm_lhs) = decode(w, write_pos - 10);
+    let (op_rhs, _, b_rhs, _, imm_rhs) = decode(w, write_pos - 6);
+    assert_eq!(
+        (op_lhs, b_lhs, imm_lhs),
+        (0x0c, 4, 1),
+        "1+2 左操作数须保 KIND_INTEGER"
+    );
+    assert_eq!(
+        (op_rhs, b_rhs, imm_rhs),
+        (0x0c, 4, 2),
+        "1+2 右操作数须保 KIND_INTEGER"
+    );
+
+    // 既有 null 矩阵保护：set real = null 仍编译错 0x28。
+    let null_set_src = "\
+function f takes nothing returns nothing
+    local real r = 0
+    set r = null
+endfunction
+";
+    let err = compile_unit(
+        &[SourceFile {
+            name: "real_null_set.j",
+            text: null_set_src,
+        }],
+        &opts,
+    )
+    .err()
+    .expect("set real = null 应编译错");
+    let CompileError::Parse { what, .. } = err else {
+        panic!("应 Parse 错：{err:?}");
+    };
+    assert!(
+        what.contains("Set 矩阵拒绝") && what.contains("0x28"),
+        "{what}"
+    );
+}
+
+/// 有效覆盖份语料（E-0130：地图档链首 + War3Patch > War3xLocal > War3x > war3）验证：
+/// 1. Booty Bay 与 Lost Temple 两张原版近战图编译 `<init>` 的三条目标常量
+///    （`bj_STOCK_RESTOCK_INITIAL_DELAY`=120、`bj_MELEE_CLEAR_UNITS_RADIUS`=1500、
+///    `bj_MELEE_MINE_SEARCH_RADIUS`=2000）及同源其余非零整→实全局常量均为 KIND_REAL；
+/// 2. 跑至 `boot:main` 结束采集 `Family1Armed.due` 与 `GroupEnumCollected.radius`，
+///    确认无小整数位型且精确命中 120.0f / 1500.0f / 2000.0f。
+#[test]
+fn corpus_effective_melee_real_constants_and_events() {
+    use std::num::NonZeroUsize;
+    use war3::game_session::{self, LoadPolicy, StartOutcome};
+    use war3::script_runtime::tick_exec::TriggerJournalOp;
+    use war3::world_entry::WorldEntryChain;
+
+    let root = Path::new(CORPUS);
+    if !root.join("War3Patch.mpq").is_file() || !root.join("war3.mpq").is_file() {
+        eprintln!("SKIP_ENV 缺 War3Patch.mpq / war3.mpq");
+        return;
+    }
+
+    struct EffectiveStore {
+        map: RefCell<MapArchive>,
+        game: Vec<RefCell<Archive>>,
+        crypt: CryptTable,
+    }
+    impl EffectiveStore {
+        fn open(root: &Path, map_path: &Path) -> Self {
+            let mut game = Vec::new();
+            for (name, _, _) in war3::loader::installroot::ARCHIVE_OPEN_TABLE.iter() {
+                let arch = Archive::open(&root.join(name)).expect("安装根 MPQ 开档");
+                game.push(RefCell::new(arch));
+            }
+            game.reverse();
+            EffectiveStore {
+                map: RefCell::new(MapArchive::open(map_path).expect("HM3W 开档")),
+                game,
+                crypt: CryptTable::new(),
+            }
+        }
+    }
+    impl FileStore for EffectiveStore {
+        fn read(&self, name: &str) -> Option<Vec<u8>> {
+            if let Ok(b) = self.map.borrow_mut().read(name.as_bytes()) {
+                return Some(b);
+            }
+            let nb = name.as_bytes();
+            for a in &self.game {
+                if let Ok(b) = a.borrow_mut().read_file(&self.crypt, nb) {
+                    return Some(b);
+                }
+            }
+            None
+        }
+    }
+
+    struct MinHost;
+    impl war3::worldstart::WorldStartHost for MinHost {
+        fn world_init(&mut self) -> bool {
+            true
+        }
+        fn gate_flag(&mut self) -> bool {
+            true
+        }
+        fn session_switch_reset(&mut self) -> bool {
+            true
+        }
+        fn gate_0x104(&mut self) -> bool {
+            true
+        }
+        fn mapset_ready(&mut self) -> bool {
+            true
+        }
+        fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+            true
+        }
+        fn rate_idx_param(&mut self) -> u32 {
+            0
+        }
+        fn probe_0210a0(&mut self) -> bool {
+            true
+        }
+        fn cgameui_present(&mut self) -> bool {
+            true
+        }
+        fn in_game_mode(&mut self) -> bool {
+            true
+        }
+        fn gfx_adapter_ok(&mut self) -> bool {
+            true
+        }
+        fn has_pending_result(&mut self) -> bool {
+            false
+        }
+    }
+
+    let maps = [
+        ("booty", "war3.mpq", "(2)BootyBay.w3m"),
+        ("lt", "War3x.mpq", "(4)LostTemple.w3m"),
+    ];
+    let crypt = CryptTable::new();
+
+    let mut failures: Vec<String> = Vec::new();
+    for (tag, arch_name, inner) in maps {
+        let mut arch = Archive::open(&root.join(arch_name)).expect("开地图所在 MPQ");
+        let w3m = arch.read_file(&crypt, inner.as_bytes()).expect("提取地图");
+        let tmp =
+            std::env::temp_dir().join(format!("e0211_real_lit_{tag}_{}.w3m", std::process::id()));
+        std::fs::write(&tmp, &w3m).expect("写临时地图");
+
+        let store = EffectiveStore::open(root, &tmp);
+        let unit = boot::load_script_unit(&store, "war3map.j").expect("三文件单元装载");
+        // E-0130 有效覆盖份（War3Patch.mpq 胜者）字节长钉值。
+        assert_eq!(
+            unit.common_j.len(),
+            166_690,
+            "{tag} common.j 应为 War3Patch 生效份"
+        );
+        assert_eq!(
+            unit.blizzard_j.len(),
+            451_847,
+            "{tag} blizzard.j 应为 War3Patch 生效份"
+        );
+
+        let out = compile_corpus(&unit);
+        let expected_consts: &[(&str, f32)] = &[
+            ("bj_STOCK_RESTOCK_INITIAL_DELAY", 120.0),
+            ("bj_MELEE_CLEAR_UNITS_RADIUS", 1500.0),
+            ("bj_MELEE_MINE_SEARCH_RADIUS", 2000.0),
+            ("bj_STOCK_RESTOCK_INTERVAL", 30.0),
+            ("bj_SMARTPAN_TRESHOLD_PAN", 500.0),
+            ("bj_SMARTPAN_TRESHOLD_SNAP", 3500.0),
+        ];
+        let mut const_records = Vec::new();
+        for &(cname, fval) in expected_consts {
+            let hits = find_literal_writes_to_sym(&out, cname);
+            eprintln!(
+                "[{tag}] const {cname}: hits={:?} (expect kind=5 bits=0x{:08x})",
+                hits.iter()
+                    .map(|(k, b)| format!("(kind={k}, imm=0x{b:08x}, f32={})", f32::from_bits(*b)))
+                    .collect::<Vec<_>>(),
+                fval.to_bits()
+            );
+            const_records.push((cname, fval, hits));
+        }
+
+        // 运行至 boot:main 结束，观测 Family1Armed.due 与 GroupEnumCollected.radius。
+        let session = match game_session::LoadSession::new(&tmp, LoadPolicy::default()).run() {
+            StartOutcome::Started(s) => s,
+            other => panic!("{tag} LoadSession 失败：{other:?}"),
+        };
+        let mut chain = WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
+        chain
+            .install_script_lane(out.words, out.symbol_names)
+            .expect("车道装载");
+        let init_out = chain.script_run_named(INIT_FUNC_NAME, false);
+        assert!(matches!(
+            init_out,
+            Some(boot::RunOutcome::Ran { result: Ok(ref e), .. }) if e.code == EXIT_COMPLETED
+        ));
+        let cfg_out = chain.script_boot_config();
+        assert!(matches!(
+            cfg_out,
+            Some(boot::RunOutcome::Ran { result: Ok(ref e), .. }) if e.code == EXIT_COMPLETED
+        ));
+        {
+            let exec = chain.script_exec_mut().expect("车道在场");
+            let host = exec.core.map_host_mut();
+            host.slot_states.insert(0, 1);
+            host.slot_states.insert(1, 1);
+            host.races.insert(0, 1);
+            host.races.insert(1, 2);
+            host.version = Some(1);
+        }
+        chain.register_tick_handlers();
+        let mut host = MinHost;
+        chain
+            .begin_world(&mut host, true, 0, 0)
+            .expect("begin_world");
+        let main_out = chain.script_run_named("main", false);
+        assert!(matches!(
+            main_out,
+            Some(boot::RunOutcome::Ran { result: Ok(ref e), .. }) if e.code == EXIT_COMPLETED
+        ));
+
+        let journal = chain
+            .script_exec_mut()
+            .expect("车道")
+            .core
+            .trigger_journal();
+        let armed_dues: Vec<(u32, f32, u32)> = journal
+            .iter()
+            .filter_map(|e| match e.op {
+                TriggerJournalOp::Family1Armed { node_seq, due, .. } => {
+                    Some((node_seq, due, due.to_bits()))
+                }
+                _ => None,
+            })
+            .collect();
+        let enum_radii: Vec<(i32, f32, u32, i32)> = journal
+            .iter()
+            .filter_map(|e| match e.op {
+                TriggerJournalOp::GroupEnumCollected {
+                    group,
+                    radius,
+                    count,
+                } => Some((group, radius, radius.to_bits(), count)),
+                _ => None,
+            })
+            .collect();
+        eprintln!("[{tag}] Family1Armed.due = {armed_dues:?}");
+        eprintln!("[{tag}] GroupEnumCollected = {enum_radii:?}");
+
+        for (cname, fval, hits) in const_records {
+            if hits != vec![(5, fval.to_bits())] {
+                failures.push(format!(
+                    "{tag} {cname} 产物应为 [(5, 0x{:08x})]，实得 {hits:?}",
+                    fval.to_bits()
+                ));
+            }
+        }
+        if !armed_dues
+            .iter()
+            .any(|&(_, d, b)| b == 120.0f32.to_bits() && d == 120.0)
+        {
+            failures.push(format!(
+                "{tag} Family1Armed.due 应含 120.0f（0x42f00000），实得 {armed_dues:?}"
+            ));
+        }
+        if !enum_radii
+            .iter()
+            .any(|&(_, r, b, _)| b == 1500.0f32.to_bits() && r == 1500.0)
+        {
+            failures.push(format!(
+                "{tag} GroupEnumCollected.radius 应含 1500.0f（0x44bb8000），实得 {enum_radii:?}"
+            ));
+        }
+        if !enum_radii
+            .iter()
+            .any(|&(_, r, b, _)| b == 2000.0f32.to_bits() && r == 2000.0)
+        {
+            failures.push(format!(
+                "{tag} GroupEnumCollected.radius 应含 2000.0f（0x44fa0000），实得 {enum_radii:?}"
+            ));
+        }
+        for &(_, d, b) in &armed_dues {
+            if d != 0.0 && d.abs() < 1e-4 {
+                failures.push(format!(
+                    "{tag} Family1Armed.due 残留小整数位型：due={d} bits=0x{b:08x}"
+                ));
+            }
+        }
+        for &(_, r, b, _) in &enum_radii {
+            if r != 0.0 && r.abs() < 1e-4 {
+                failures.push(format!(
+                    "{tag} GroupEnumCollected.radius 残留小整数位型：radius={r} bits=0x{b:08x}"
+                ));
+            }
+        }
+
+        let _ = std::fs::remove_file(&tmp);
+    }
+    assert!(
+        failures.is_empty(),
+        "有效覆盖份语料检查失败：\n{}",
+        failures.join("\n")
+    );
+}
