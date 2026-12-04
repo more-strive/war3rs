@@ -67,8 +67,13 @@ struct WindowGfx {
     window: Arc<Window>,
 }
 
-/// 三段适配器请求（ADR-0002 §3；menu_preview `preview_gfx` 同源复制——shell
-/// `Gfx` 为 crate 私有，工程胶水档头注记）。
+/// 三段适配器请求（**w45 定谳序**，与 menuflow `window_gfx` 单一源对齐——
+/// 2026-12-04 缺陷刀：本副本仍为 ADR-0002 §3 旧序〔首段 `force_fallback_
+/// adapter=true`=WARP 优先且几乎必中〕，世界相位窗口恒落 Microsoft Basic
+/// Render Driver ⇒ 呈现黑屏/丢 UI，即 w45 定谳的「WARP→DWM 合成路径缺陷」
+/// ——w45 修菜单侧时本姊妹胶水漏改）：①常规请求（硬适配器）→②枚举+
+/// `select_adapter_index`→③WARP 兜底（无独显机仍可窗）。无头验收面仍
+/// WARP（ADR-0002 §3 两域分离不变）。
 fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
     let instance = war3::render::headless_instance();
     let surface = instance
@@ -77,7 +82,7 @@ fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
     let adapter = match war3::render::pollster::block_on(instance.request_adapter(
         &wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::None,
-            force_fallback_adapter: true,
+            force_fallback_adapter: false,
             compatible_surface: Some(&surface),
             apply_limit_buckets: false,
         },
@@ -95,7 +100,7 @@ fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
                     war3::render::pollster::block_on(instance.request_adapter(
                         &wgpu::RequestAdapterOptions {
                             power_preference: wgpu::PowerPreference::None,
-                            force_fallback_adapter: false,
+                            force_fallback_adapter: true,
                             compatible_surface: Some(&surface),
                             apply_limit_buckets: false,
                         },
@@ -117,13 +122,23 @@ fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
         }))
         .map_err(|e| format!("request_device: {e:?}"))?;
     let caps = surface.get_capabilities(&adapter);
+    // 格式选择（w45 定谳另一半，menuflow 同源）：**首个非 sRGB 优先**——
+    // Intel Arc/Vulkan 下 sRGB swapchain 呈现丢 UI pass 输出（3D 层在、
+    // HUD 全不可见）；帧缓冲无 gamma=原版固定管线口径。
     let (format, present_mode, alpha_mode) = match (
-        caps.formats.first().copied(),
+        caps.formats.iter().copied().find(|f| !f.is_srgb()),
         derive_present_mode(&caps.present_modes),
         caps.alpha_modes.first().copied(),
     ) {
         (Some(f), Some(p), Some(a)) => (f, p, a),
-        _ => return Err("surface-capability-empty".to_string()),
+        _ => match (
+            caps.formats.first().copied(),
+            derive_present_mode(&caps.present_modes),
+            caps.alpha_modes.first().copied(),
+        ) {
+            (Some(f), Some(p), Some(a)) => (f, p, a),
+            _ => return Err("surface-capability-empty".to_string()),
+        },
     };
     Ok(WindowGfx {
         device,
@@ -520,13 +535,17 @@ impl ApplicationHandler for ClientApp {
         match window_gfx(Arc::new(window)) {
             Ok(gfx) => {
                 let size = gfx.window.inner_size();
-                let config = derive_surface_config(
+                let mut config = derive_surface_config(
                     size.width,
                     size.height,
                     gfx.format,
                     gfx.present_mode,
                     gfx.alpha_mode,
                 );
+                // COPY_SRC 恒开（w45 定谳，menuflow 侧同源）：swapchain 图像
+                // usage 集影响驱动呈现同步路径——本机 A/B 实证不带时偶丢
+                // UI pass 输出；恒开=诊断门与呈现共用一配置。
+                config.usage |= wgpu::TextureUsages::COPY_SRC;
                 gfx.surface.configure(&gfx.device, &config);
                 self.adapter_label = format!("{:?}", gfx.info);
                 self.started.get_or_insert_with(Instant::now);
@@ -565,13 +584,15 @@ impl ApplicationHandler for ClientApp {
             }
             WindowEvent::Resized(size) => {
                 if let Some(gfx) = self.gfx.as_mut() {
-                    let config = derive_surface_config(
+                    let mut config = derive_surface_config(
                         size.width,
                         size.height,
                         gfx.format,
                         gfx.present_mode,
                         gfx.alpha_mode,
                     );
+                    // COPY_SRC 恒开（w45 定谳；重配两路同源，resumed 处注记）。
+                    config.usage |= wgpu::TextureUsages::COPY_SRC;
                     gfx.surface.configure(&gfx.device, &config);
                 }
                 if let Some(gfx) = self.gfx.as_ref() {

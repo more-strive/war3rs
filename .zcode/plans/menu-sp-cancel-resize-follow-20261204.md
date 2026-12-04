@@ -68,3 +68,20 @@
   估算面沿留注记。
 - ESC 直切（CANCEL_TARGETS (4,2)）为既有承载未动；原版 SP ESC=FUN_6f2e4580(2) 同体
   （E-0064③ N 表），行为一致。
+
+## 追加缺陷③（同窗续刀）：创建游戏进去黑屏（2026-12-04）
+
+- **症状**（用户实测）：菜单创建游戏（Play）进世界相位后窗口无内容。
+- **根因**：`bin/game_client/windowed.rs` 的世界相机 `window_gfx` 仍是
+  ADR-0002 §3 旧序——首段 `force_fallback_adapter: true`（WARP 优先且几乎
+  必中）⇒ 世界相位窗口恒落 Microsoft Basic Render Driver（本机实测
+  adapter=WARP），命中 w45 窗口呈现缺陷定谳（WARP→DWM 合成路径丢
+  UI/黑屏）。w45 修菜单侧三段序时本姊妹胶水漏改；格式选择（sRGB 丢 UI）
+  与 COPY_SRC 恒开（呈现同步路径）两面同样未同步。
+- **修法**：三面全部对齐 menuflow `window_gfx` 单一源——①三段序（硬适配器
+  优先→枚举 select→WARP 兜底；无头验收面仍 WARP 两域分离不变）②首个非
+  sRGB 格式优先 ③surface config COPY_SRC 恒开（resumed/Resized 两路）。
+- **验证**：窗口模式 `--map (2)BootyBay.w3m --frames 90` 实跑——adapter=
+  NVIDIA GeForce RTX 3060（DiscreteGpu/Vulkan，修复前=WARP），presented=90
+  零 GPU-FAILED；世界链结构化行全绿（SESSION/SCENE-*/WORLD-STARTED/
+  SCRIPT-MAIN ok）。按用户令定向验证（不满量）。
