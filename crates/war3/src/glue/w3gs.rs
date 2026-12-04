@@ -367,43 +367,114 @@ pub fn decode_stat_string(encoded: &[u8]) -> Vec<u8> {
     out
 }
 
-/// 构造 `statString` 明文块：`u32 flags + u8 0 + u16 width + u16 height + u32 crc + cstr map_path + cstr host_name`。
+/// statString 明文块内 `map_path` 的 cstr 缓冲上限（`FUN_6f04dcb0(buf, 0x36)`，含 NUL；E-0331 增补 Q10b）。
+pub const STATSTR_MAP_PATH_CAP: usize = 0x36;
+/// statString 明文块内 `creator` 的 cstr 缓冲上限（`cap 0x10` → `stat+0x8a`）。
+pub const STATSTR_CREATOR_CAP: usize = 0x10;
+
+/// `statString` 明文块解码结果（E-0331 增补 Q10 布局；`stat` 结构域与 case 4 消费面见
+/// `glue/lansession/lmjoin_sel_e0331`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatStringPlain {
+    /// `stat+0x31`：游戏速度（`0=SLOW/1=NORMAL/2=FAST`；解码体校验 `<=2`，超限整块判失败）。
+    pub speed: u8,
+    /// `stat+0x34`：高级选项旗标（与速度**分立的独立字段、无位剥离**；`0x648`=默认旗标，
+    /// `AdvancedOptionsDisplay::SetFlags` 对其隐藏整板，E-0331 增补 Q10a/Q6）。
+    pub adv_flags: u32,
+    /// `stat+0x38`：地图宽（格）。
+    pub map_width: u16,
+    /// `stat+0x3a`：地图高（格）。
+    pub map_height: u16,
+    /// `stat+0x3c`：地图 CRC32。
+    pub map_crc: u32,
+    /// `stat+0x54`：地图相对路径（cap [`STATSTR_MAP_PATH_CAP`] 含 NUL）。
+    pub map_path: String,
+    /// `stat+0x8a`：创建者名（cap [`STATSTR_CREATOR_CAP`] 含 NUL）。
+    pub creator: String,
+    /// `stat+0x40..0x54`：可选 20B SHA-1（缺 ⇒ 原版清零，此处 `None`）。
+    pub map_sha1: Option<[u8; 20]>,
+}
+
+/// cstr 编码端内容上限（`cap` 含 NUL ⇒ 内容至多 `cap−1` 字节；原版按裸字节截断，不回落码点边界）。
+fn cstr_bytes_capped(s: &str, cap: usize) -> &[u8] {
+    let b = s.as_bytes();
+    if cap == 0 || b.len() < cap {
+        b
+    } else {
+        &b[..cap - 1]
+    }
+}
+
+/// 构造 `statString` 明文块并按 7-bit 掩码编码（E-0331 增补 Q10 双向布局）：
+/// `[0] u8 speed`、`[1..4] u32 adv_flags LE`、`[5..6] u16 map_w`、`[7..8] u16 map_h`、
+/// `[9..12] u32 map_crc`、`cstr map_path`、`cstr creator`、尾 `1B`（→`stat+0x30`）。
+/// `map_path`/`creator` 超上限按原版 cstr 读回口径截到 `cap−1` 字节内容。
+///
+/// **未决**：尾 `1B` 的取值来源未证（编码体 `0x6f841bf0` 尾段未逐句，任务记录未决①），产品取
+/// `0x00` 显式占位；20B SHA-1 支未在本构造器暴露（原版「缺则清零」为合法态）。
 pub fn build_stat_string_encoded(
-    game_flags: u32,
+    speed: u8,
+    adv_flags: u32,
     map_width: u16,
     map_height: u16,
     map_crc: u32,
     map_path: &str,
-    host_name: &str,
+    creator: &str,
 ) -> Vec<u8> {
-    let mut raw = Vec::with_capacity(16 + map_path.len() + host_name.len());
-    raw.extend_from_slice(&game_flags.to_le_bytes());
-    raw.push(0);
+    let mut raw = Vec::with_capacity(16 + map_path.len() + creator.len() + 2);
+    raw.push(speed);
+    raw.extend_from_slice(&adv_flags.to_le_bytes());
     raw.extend_from_slice(&map_width.to_le_bytes());
     raw.extend_from_slice(&map_height.to_le_bytes());
     raw.extend_from_slice(&map_crc.to_le_bytes());
-    raw.extend_from_slice(map_path.as_bytes());
+    raw.extend_from_slice(cstr_bytes_capped(map_path, STATSTR_MAP_PATH_CAP));
     raw.push(0);
-    raw.extend_from_slice(host_name.as_bytes());
+    raw.extend_from_slice(cstr_bytes_capped(creator, STATSTR_CREATOR_CAP));
     raw.push(0);
+    raw.push(0); // 尾 1B → stat+0x30（取值未证，任务记录未决①）
     encode_stat_string(&raw)
 }
 
-/// 解析 `statString` 明文块，提取 `(game_flags, speed, map_path, host_name)`。
-pub fn parse_stat_string_encoded(encoded: &[u8]) -> Option<(u32, u8, String, String)> {
+/// 解析 `statString` 明文块（E-0331 增补 Q10 解码体 `0x6f842750` 顺序读模型）：
+/// `speed <= 2` 门 → creator 后**必读 `1B`**（→`stat+0x30`）→ 恰余 20B 读 SHA-1、余 0 则 SHA-1
+/// 缺（原版清零），其余尾形判失败（尾游标==总长，`0x6f8428b5 cmp ecx,edx`）。
+///
+/// **未决**：尾门段 `0x6f84284f..0x6f8428b5` 未逐句转录，顺序读模型按摘要（任务记录未决②）。
+pub fn parse_stat_string_encoded(encoded: &[u8]) -> Option<StatStringPlain> {
     let raw = decode_stat_string(encoded);
-    if raw.len() < 15 {
+    let mut off = 0usize;
+    let speed = read_u8(&raw, &mut off)?;
+    if speed > 2 {
         return None;
     }
-    let flags = u32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]);
-    let speed = (flags & 0x03) as u8;
-    let rest = &raw[13..];
-    let z1 = rest.iter().position(|&b| b == 0)?;
-    let map_path = String::from_utf8_lossy(&rest[..z1]).into_owned();
-    let rest2 = &rest[z1 + 1..];
-    let z2 = rest2.iter().position(|&b| b == 0).unwrap_or(rest2.len());
-    let host_name = String::from_utf8_lossy(&rest2[..z2]).into_owned();
-    Some((flags, speed, map_path, host_name))
+    let adv_flags = read_u32_le(&raw, &mut off)?;
+    let map_width = read_u16_le(&raw, &mut off)?;
+    let map_height = read_u16_le(&raw, &mut off)?;
+    let map_crc = read_u32_le(&raw, &mut off)?;
+    let map_path = String::from_utf8_lossy(read_cstr_bytes(&raw, &mut off)?).into_owned();
+    let creator = String::from_utf8_lossy(read_cstr_bytes(&raw, &mut off)?).into_owned();
+    let _trailing = read_u8(&raw, &mut off)?; // → stat+0x30
+    let map_sha1 = if raw.len() - off == 20 {
+        let mut sha = [0u8; 20];
+        sha.copy_from_slice(&raw[off..off + 20]);
+        off += 20;
+        Some(sha)
+    } else {
+        None
+    };
+    if off != raw.len() {
+        return None;
+    }
+    Some(StatStringPlain {
+        speed,
+        adv_flags,
+        map_width,
+        map_height,
+        map_crc,
+        map_path,
+        creator,
+        map_sha1,
+    })
 }
 
 fn read_u32_le(b: &[u8], off: &mut usize) -> Option<u32> {
@@ -1327,7 +1398,8 @@ mod tests {
     #[test]
     fn gameinfo_roundtrip_with_statstring() {
         let stat = build_stat_string_encoded(
-            0x1234 | 2,
+            2,
+            0x1234,
             128,
             128,
             0xAB_CD_EF_01,
@@ -1354,6 +1426,7 @@ mod tests {
             game_name,
             stat_encoded,
             slots_total,
+            game_type,
             players_current,
             host_port,
             ..
@@ -1365,11 +1438,132 @@ mod tests {
         assert_eq!(slots_total, 8);
         assert_eq!(players_current, 1);
         assert_eq!(host_port, 6112);
-        let (flags, speed, map_path, host_name) = parse_stat_string_encoded(&stat_encoded).unwrap();
-        assert_eq!(speed, 2);
-        assert_eq!(map_path, "Maps\\(2)BootyBay.w3m");
-        assert_eq!(host_name, "Thrall");
-        assert_eq!(flags & 0x03, 2);
+        // game_type 是外层 GAMEINFO 字段（stat+0xa0 的唯一来源，E-0331 Q10b），不进 statString。
+        assert_eq!(game_type, 1);
+        let s = parse_stat_string_encoded(&stat_encoded).unwrap();
+        assert_eq!(s.speed, 2);
+        assert_eq!(s.adv_flags, 0x1234);
+        assert_eq!(s.map_width, 128);
+        assert_eq!(s.map_height, 128);
+        assert_eq!(s.map_crc, 0xAB_CD_EF_01);
+        assert_eq!(s.map_path, "Maps\\(2)BootyBay.w3m");
+        assert_eq!(s.creator, "Thrall");
+        assert_eq!(s.map_sha1, None);
+    }
+
+    /// E-0331 增补 Q10 证据向量（`evidence/summaries/e0331-mapinfo-layout-stmts.txt` §Q10；
+    /// 编码字面量经独立 Python 实现机械对拍钉死，非编码器自证）。
+    #[test]
+    fn stat_string_q10_layout_vectors_e0331() {
+        // 向量 A：速度 1（NORMAL）× 默认旗标 0x648 共存——speed 与 adv_flags 分立，无位剥离。
+        let enc = build_stat_string_encoded(1, 0x648, 128, 128, 0, "a", "T");
+        assert_eq!(
+            enc,
+            vec![
+                // chunk1: plain [01,48,06,00,00,80,00] → mask=0x03（bit1: 01 奇）
+                0x03, 0x01, 0x49, 0x07, 0x01, 0x01, 0x81, 0x01,
+                // chunk2: plain [80,00,00,00,00,00,61] → mask=0x81（bit7: 61 奇）
+                0x81, 0x81, 0x01, 0x01, 0x01, 0x01, 0x01, 0x61,
+                // chunk3: plain [00,54,00,00] → mask=0x01
+                0x01, 0x01, 0x55, 0x01, 0x01,
+            ]
+        );
+        let s = parse_stat_string_encoded(&enc).unwrap();
+        assert_eq!(s.speed, 1);
+        assert_eq!(s.adv_flags, 0x648);
+        assert_eq!(s.map_width, 128);
+        assert_eq!(s.map_height, 128);
+        assert_eq!(s.map_crc, 0);
+        assert_eq!(s.map_path, "a");
+        assert_eq!(s.creator, "T");
+        assert_eq!(s.map_sha1, None);
+        // 默认旗标 0x648 ⇒ SetFlags 隐藏整板（E-0331 Q6 门在 NORMAL 速度局可达）。
+        assert_eq!(
+            crate::glue::lansession::advopt_display::set_flags_text_keys(s.adv_flags),
+            None
+        );
+
+        // 向量 B：非默认旗标与速度独立——speed=2、flags=0x40（TeamsTogether）。
+        let enc_b = build_stat_string_encoded(2, 0x40, 64, 96, 0xDEAD_BEEF, "p.w3x", "host");
+        let s = parse_stat_string_encoded(&enc_b).unwrap();
+        assert_eq!(s.speed, 2);
+        assert_eq!(s.adv_flags, 0x40);
+        assert_eq!(s.map_width, 64);
+        assert_eq!(s.map_height, 96);
+        assert_eq!(s.map_crc, 0xDEAD_BEEF);
+        let keys = crate::glue::lansession::advopt_display::set_flags_text_keys(0x40).unwrap();
+        assert_eq!(keys[1], "YES", "TeamsTogetherValue");
+        assert_eq!(keys[0], "NO", "LockTeamsValue");
+
+        // 向量 C：speed > 2 ⇒ 解码整块失败（Q10 解码体校验 `<=2`）。
+        let mut bad = build_stat_string_encoded(1, 0x648, 128, 128, 0, "a", "T");
+        let mut plain = decode_stat_string(&bad);
+        plain[0] = 7;
+        bad = encode_stat_string(&plain);
+        assert!(parse_stat_string_encoded(&bad).is_none());
+
+        // 向量 D：截断/尾形边界。
+        // ① 缺尾 1B（creator 的 NUL 即终）⇒ None。
+        let mut plain = decode_stat_string(&build_stat_string_encoded(1, 0x648, 0, 0, 0, "a", "T"));
+        let n = plain.len();
+        plain.truncate(n - 1);
+        assert!(parse_stat_string_encoded(&encode_stat_string(&plain)).is_none());
+        // ② 尾多 1B（既非 20B SHA-1 也非恰尽）⇒ None。
+        let mut plain = decode_stat_string(&build_stat_string_encoded(1, 0x648, 0, 0, 0, "a", "T"));
+        plain.push(0x55);
+        assert!(parse_stat_string_encoded(&encode_stat_string(&plain)).is_none());
+        // ③ 恰余 20B ⇒ SHA-1 读入 `stat+0x40..0x54`。
+        let mut plain = decode_stat_string(&build_stat_string_encoded(1, 0x648, 0, 0, 0, "a", "T"));
+        plain.extend_from_slice(&[0x11u8; 20]);
+        let s = parse_stat_string_encoded(&encode_stat_string(&plain)).unwrap();
+        assert_eq!(s.map_sha1, Some([0x11u8; 20]));
+        // ④ map_path cap 0x36：80 字节内容截到 53 字节；creator cap 0x10：16 字节截到 15。
+        let long_path = format!("{}.w3x", "m".repeat(80));
+        let s = parse_stat_string_encoded(&build_stat_string_encoded(
+            1,
+            0x648,
+            0,
+            0,
+            0,
+            &long_path,
+            "0123456789ABCDEF",
+        ))
+        .unwrap();
+        assert_eq!(s.map_path.len(), STATSTR_MAP_PATH_CAP - 1);
+        assert_eq!(s.creator.len(), STATSTR_CREATOR_CAP - 1);
+
+        // 向量 E：game_type（外层 GAMEINFO）与 statString adv_flags 无关——同一 statString 配
+        // 两个 game_type 值，stat 解码结果不变；0x200 存档局位只在外层字段。
+        let stat = build_stat_string_encoded(1, 0x648, 128, 128, 0, "a.w3x", "h");
+        for game_type in [1u32, 0x201, 0x2FF] {
+            let pkt = UdpW3gsPacket::GameInfo {
+                product: PRODUCT_W3XP,
+                version: VERSION_127,
+                host_counter: 1,
+                entry_key: 1,
+                game_name: "g".to_string(),
+                stat_encoded: stat.clone(),
+                slots_total: 4,
+                game_type,
+                players_current: 1,
+                slots_open: 3,
+                uptime: 0,
+                host_port: 6112,
+            };
+            let back = UdpW3gsPacket::decode(&pkt.encode()).unwrap();
+            let UdpW3gsPacket::GameInfo {
+                game_type: gt,
+                stat_encoded,
+                ..
+            } = back
+            else {
+                panic!("wrong variant");
+            };
+            assert_eq!(gt, game_type, "game_type 透传");
+            let s = parse_stat_string_encoded(&stat_encoded).unwrap();
+            assert_eq!(s.adv_flags, 0x648, "game_type 不影响 statString 布局");
+            assert_eq!(s.speed, 1);
+        }
     }
 
     #[test]

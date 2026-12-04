@@ -66,7 +66,13 @@ pub struct DiscoveredLanGame {
     pub host_name: String,
     pub map_path: String,
     pub speed: u8,
-    pub game_flags: u32,
+    /// statString `adv_flags`（`stat+0x34`，与速度分立；E-0331 增补 Q10a 勘正后语义）。
+    pub adv_flags: u32,
+    /// 外层 GAMEINFO `game_type`（`stat+0xa0 game_type_flags` 的唯一来源，bit `0x200`=存档局；
+    /// E-0331 增补 Q10b）。
+    pub game_type: u32,
+    /// statString 解码是否成功（Q8：解码失败 ⇒ case 4 早退保持四件清空）。
+    pub stat_decoded: bool,
     pub players_current: u32,
     pub slots_total: u32,
     pub last_seen: Instant,
@@ -236,7 +242,7 @@ struct HostSession {
     host_name: String,
     map_path: String,
     speed: u8,
-    game_flags: u32,
+    adv_flags: u32,
     slots: Vec<SlotRecord9B>,
     player_names: BTreeMap<u8, String>,
     next_pid: u8,
@@ -446,7 +452,7 @@ impl LanNetworkHost {
         host_name: String,
         map_path: String,
         speed: u8,
-        game_flags: u32,
+        adv_flags: u32,
         slots: Vec<SlotRecord9B>,
     ) -> Result<u16, String> {
         self.stop();
@@ -493,7 +499,7 @@ impl LanNetworkHost {
             host_name,
             map_path,
             speed,
-            game_flags,
+            adv_flags,
             slots,
             player_names,
             next_pid: 2,
@@ -692,17 +698,25 @@ impl LanNetworkHost {
                             game_name,
                             stat_encoded,
                             slots_total,
+                            game_type,
                             players_current,
                             host_port,
                             ..
                         } => {
-                            let (game_flags, speed, map_path, host_name) =
-                                parse_stat_string_encoded(&stat_encoded).unwrap_or((
-                                    0,
+                            // statString 按 E-0331 增补 Q10 布局解析（speed u8 / adv_flags u32 分立）；
+                            // 解码失败条目按 Q8 保持摘要清空（`stat_decoded=false`），行面字段取中性缺省。
+                            let parsed = parse_stat_string_encoded(&stat_encoded);
+                            let (speed, adv_flags, map_path, host_name) = match &parsed {
+                                Some(s) => {
+                                    (s.speed, s.adv_flags, s.map_path.clone(), s.creator.clone())
+                                }
+                                None => (
                                     1,
+                                    crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
                                     String::new(),
                                     String::new(),
-                                ));
+                                ),
+                            };
                             let key = (host_counter, game_name.clone());
                             let entry = DiscoveredLanGame {
                                 host_ip: ip,
@@ -713,7 +727,9 @@ impl LanNetworkHost {
                                 host_name,
                                 map_path,
                                 speed,
-                                game_flags,
+                                adv_flags,
+                                game_type,
+                                stat_decoded: parsed.is_some(),
                                 players_current,
                                 slots_total: slots_total.max(1),
                                 last_seen: now,
@@ -796,8 +812,17 @@ impl HostSession {
     }
 
     fn build_game_info_packet(&self) -> Vec<u8> {
-        let flags = (self.game_flags & !0x03) | u32::from(self.speed.min(2));
-        let stat = build_stat_string_encoded(flags, 128, 128, 0, &self.map_path, &self.host_name);
+        // E-0331 增补 Q10：speed 与 adv_flags 是 statString 明文的两个分立字段，无位折叠。
+        // 地图尺寸/CRC 暂为占位（真值供给面沿 `0x3D MAPCHECK` 的 `map_bytes` 通道；任务记录未决⑦）。
+        let stat = build_stat_string_encoded(
+            self.speed,
+            self.adv_flags,
+            128,
+            128,
+            0,
+            &self.map_path,
+            &self.host_name,
+        );
         UdpW3gsPacket::GameInfo {
             product: PRODUCT_W3XP,
             version: VERSION_127,
@@ -806,6 +831,7 @@ impl HostSession {
             game_name: self.game_name.clone(),
             stat_encoded: stat,
             slots_total: self.slots.len().max(1) as u32,
+            // game_type 值域未证（任务记录未决⑥）：创常图暂取 1；存档局 bit 0x200 的完整构成待证。
             game_type: 1,
             players_current: self.players_current(),
             slots_open: self.slots_open(),
@@ -2281,7 +2307,7 @@ mod tests {
     fn host_advertise_and_client_discover_join_chat_over_loopback() {
         let (host_udp_port, discovery_port) = free_udp_ports();
 
-        // 房主实例：监听 + 广播广告。
+        // 房主实例：监听 + 广播广告（speed=1 NORMAL × 默认旗标 0x648 共存＝Q10 向量 A 过线形态）。
         let mut host = LanNetworkHost::new_with_port(discovery_port);
         let tcp_port = host
             .start_host(
@@ -2289,7 +2315,7 @@ mod tests {
                 "Thrall's Game".to_string(),
                 "Thrall".to_string(),
                 "Maps\\(2)BootyBay.w3m".to_string(),
-                2,
+                1,
                 0x648,
                 sample_slots(4),
             )
@@ -2319,7 +2345,13 @@ mod tests {
         assert_eq!(g.game_name, "Thrall's Game");
         assert_eq!(g.host_name, "Thrall");
         assert_eq!(g.map_path, "Maps\\(2)BootyBay.w3m");
-        assert_eq!(g.speed, 2);
+        assert_eq!(g.speed, 1);
+        assert_eq!(
+            g.adv_flags, 0x648,
+            "默认旗标在 NORMAL 速度局原样过线（Q10）"
+        );
+        assert_eq!(g.game_type, 1);
+        assert!(g.stat_decoded);
         assert_eq!(g.slots_total, 4);
         assert_eq!(g.players_current, 1);
         assert_eq!(g.host_port, tcp_port);
@@ -2468,5 +2500,50 @@ mod tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         assert_eq!(count, 0, "取消建房后客户端列表应清空");
+    }
+
+    /// E-0331 增补 Q10 验收 6：非默认旗标过线——房主 `(speed=0, adv_flags=0x608)` 广告，
+    /// 客机发现表读到原值（旧「速度折进低 2 位」读法会得到 `0x60A`）；速度与旗标独立可同时非默认。
+    #[test]
+    fn statstring_speed_and_adv_flags_independent_over_loopback() {
+        let (_host_udp_port, discovery_port) = free_udp_ports();
+        let non_default = crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS & !0x40; // 0x608：TeamsTogether 关
+        let mut host = LanNetworkHost::new_with_port(discovery_port);
+        host.start_host(
+            W3GS_DEFAULT_PORT,
+            "Adv Game".to_string(),
+            "Host".to_string(),
+            "Maps\\x.w3x".to_string(),
+            0, // SLOW
+            non_default,
+            sample_slots(2),
+        )
+        .expect("host bind");
+
+        let mut client = LanNetworkHost::new_with_port(discovery_port);
+        assert!(client.start_discovery());
+        let mut games = Vec::new();
+        for _ in 0..400 {
+            host.poll();
+            for ev in client.poll() {
+                if let LanNetEvent::GamesUpdated(g) = ev {
+                    games = g;
+                }
+            }
+            if !games.is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(games.len(), 1);
+        let g = &games[0];
+        assert_eq!(g.speed, 0, "速度独立字段");
+        assert_eq!(g.adv_flags, non_default, "非默认旗标原样过线（Q10）");
+        assert_ne!(g.adv_flags, crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS);
+        assert!(g.stat_decoded);
+        // 非默认旗标 ⇒ SetFlags 显示支可达（E-0331 Q6）。
+        assert!(
+            crate::glue::lansession::advopt_display::set_flags_text_keys(g.adv_flags).is_some()
+        );
     }
 }

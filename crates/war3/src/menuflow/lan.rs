@@ -49,6 +49,12 @@ pub struct LanGameEntry {
     pub host_name: String,
     pub map_path: String,
     pub speed: u8,
+    /// statString `adv_flags`（`stat+0x34`，与速度分立；E-0331 增补 Q10a）。
+    pub adv_flags: u32,
+    /// 外层 GAMEINFO `game_type`（bit `0x200`=存档局；`stat+0xa0` 的唯一来源，E-0331 Q10b）。
+    pub game_type: u32,
+    /// statString 解码成功与否（Q8：失败 ⇒ case 4 早退保持四件清空）。
+    pub stat_decoded: bool,
     pub current_players: u32,
     pub max_players: u32,
 }
@@ -78,6 +84,9 @@ pub struct LanJoinState {
     pub game_creator: String,
     /// `GameSpeedValue`（`+0x1dc`）串键（`SLOW`/`NORMAL`/`FAST`/`UNKNOWN`；`None`＝已清空）。
     pub game_speed_key: Option<&'static str>,
+    /// `AdvancedOptionsDisplay::SetFlags`（`0x6f2e7510`）的当前旗标输入（选中房间 `stat+0x34`，
+    /// E-0331 增补 Q8c/Q10a；`0x648` 默认旗标＝隐藏整板；清空体同值）。
+    pub adv_display_flags: u32,
     /// 已联动过的选中下标（选中变化检测；清选中→保持四件清空）。
     selection_synced: Option<usize>,
 }
@@ -98,6 +107,7 @@ impl Default for LanJoinState {
             map_info: MapInfoPaneState::default(),
             game_creator: String::new(),
             game_speed_key: None,
+            adv_display_flags: crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
             selection_synced: None,
         }
     }

@@ -1757,26 +1757,47 @@ fn t19_c4_lmjoin_selection_summary_state_machine() {
     assert!(!map_path_accepted("Maps\\a.w3m.bak", true));
 
     let mut lj = LanJoinState::default();
-    let game = |host: &str, path: &str, speed: u8| LanGameEntry {
-        game_name: "G".to_string(),
-        host_name: host.to_string(),
-        map_path: path.to_string(),
-        speed,
-        current_players: 1,
-        max_players: 2,
-    };
+    let game =
+        |host: &str, path: &str, speed: u8, adv_flags: u32, stat_decoded: bool| LanGameEntry {
+            game_name: "G".to_string(),
+            host_name: host.to_string(),
+            map_path: path.to_string(),
+            speed,
+            adv_flags,
+            game_type: 1,
+            stat_decoded,
+            current_players: 1,
+            max_players: 2,
+        };
+    let default_flags = war3::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS;
     // 选中未变化不联动。
     assert!(!sync_selection_summary(&mut lj, 0));
     lj.games = vec![
-        game("Thrall", "Maps\\Download\\TestMap.w3x", 0),
-        game("LongNameIs15char", "Maps\\save.w3z", 7),
+        game(
+            "Thrall",
+            "Maps\\Download\\TestMap.w3x",
+            0,
+            default_flags,
+            true,
+        ),
+        // 创建者 16 字节（截到 15）；`.w3z` 被后缀门拒；非默认旗标（TeamsTogether 关）。
+        game(
+            "LongNameIs15char",
+            "Maps\\save.w3z",
+            2,
+            default_flags & !0x40,
+            true,
+        ),
+        // statString 解码失败条目（Q8 早退支：四件保持清空）。
+        game("Broken", "Maps\\x.w3m", 1, 0x40, false),
     ];
 
-    // 选中 0：清空体 → 填三件；地图路径经后缀门进 200ms 防抖态。
+    // 选中 0：清空体 → 填四件；地图路径经后缀门进 200ms 防抖态；默认旗标 ⇒ SetFlags(0x648)。
     lj.selected_game = Some(0);
     assert!(sync_selection_summary(&mut lj, 5));
     assert_eq!(lj.game_creator, "Thrall");
     assert_eq!(lj.game_speed_key, Some("SLOW"));
+    assert_eq!(lj.adv_display_flags, default_flags, "默认旗标条目原值传递");
     assert_eq!(lj.map_info.pending_path, "Maps\\Download\\TestMap.w3x");
     assert!(lj.map_info.dirty);
     assert!(!lj.map_info.tick(100, &|_| panic!("未过防抖期不得装载")));
@@ -1793,15 +1814,24 @@ fn t19_c4_lmjoin_selection_summary_state_machine() {
         "选中未变化不重复联动"
     );
 
-    // 切到 1：先清空再填；`.w3z` 被后缀门拒 ⇒ 不置路径、显示保持清空；速度 7 ⇒ `UNKNOWN`；
-    // 创建者 16 字节按 statString 缓冲上限截到 15。
+    // 切到 1：先清空再填；`.w3z` 被后缀门拒 ⇒ 不置路径、显示保持清空；速度 2 ⇒ `FAST`；
+    // 创建者 16 字节按 statString 缓冲上限截到 15；非默认旗标原值传 SetFlags（Q10a：与速度分立）。
     lj.selected_game = Some(1);
     assert!(sync_selection_summary(&mut lj, 500));
     assert_eq!(lj.game_creator, "LongNameIs15cha");
-    assert_eq!(lj.game_speed_key, Some("UNKNOWN"));
+    assert_eq!(lj.game_speed_key, Some("FAST"));
+    assert_eq!(lj.adv_display_flags, default_flags & !0x40);
     assert!(lj.map_info.display.is_none());
     assert!(!lj.map_info.dirty);
     assert_eq!(lj.map_info.pending_path, "");
+
+    // 切到 2（解码失败）：Q8 早退支 ⇒ 四件保持清空（SetFlags 回默认旗标=隐藏态输入）。
+    lj.selected_game = Some(2);
+    assert!(sync_selection_summary(&mut lj, 550));
+    assert_eq!(lj.game_creator, "");
+    assert_eq!(lj.game_speed_key, None);
+    assert_eq!(lj.adv_display_flags, default_flags);
+    assert!(lj.map_info.display.is_none());
 
     // 清选中：只清不填。
     lj.selected_game = None;
@@ -1809,4 +1839,15 @@ fn t19_c4_lmjoin_selection_summary_state_machine() {
     assert_eq!(lj.game_creator, "");
     assert_eq!(lj.game_speed_key, None);
     assert!(lj.map_info.display.is_none());
+
+    // Q10b：slots_total 过 `1..=16` 合法门，越界即解码体早退（同清空）。
+    lj.games.push(LanGameEntry {
+        max_players: 17,
+        ..game("Full", "Maps\\x.w3m", 1, default_flags, true)
+    });
+    lj.selected_game = Some(3);
+    assert!(sync_selection_summary(&mut lj, 650));
+    assert_eq!(lj.game_creator, "", "slots_total=17 ⇒ 合法门早退保持清空");
+    assert_eq!(lj.game_speed_key, None);
+    assert!(lj.map_info.pending_path.is_empty());
 }

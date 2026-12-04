@@ -1756,6 +1756,9 @@ impl MenuRuntime {
                                 host_name: g.host_name.clone(),
                                 map_path: g.map_path.clone(),
                                 speed: g.speed,
+                                adv_flags: g.adv_flags,
+                                game_type: g.game_type,
+                                stat_decoded: g.stat_decoded,
                                 current_players: g.players_current,
                                 max_players: g.slots_total,
                             })
@@ -2477,10 +2480,11 @@ impl MenuRuntime {
                                 }
                             };
                             // E-0331 C3′：屏 8/11 `AdvancedOptionsDisplay` 子屏 `SetFlags`——屏 11＝本局
-                            // 旗标（创房携带；默认 `0x648` 隐藏整板）；屏 8 的旗标源（选中房间
-                            // `stat+0x34`）待协议层按增补 Q10 勘正 statString 布局后接入，暂保持清空态。
+                            // 旗标（创房携带；默认 `0x648` 隐藏整板）；屏 8＝选中房间 `stat+0x34`
+                            // （E-0331 增补 Q10a：statString 速度/旗标分立，LAN-STATSTRING-Q10-W 已按
+                            // Q10 勘正协议层并接线）。
                             let adv_flags: Option<u32> = match cur {
-                                8 => None,
+                                8 => lan_join.as_ref().map(|lj| lj.adv_display_flags),
                                 11 => lan_chatroom.as_ref().map(|c| c.adv_flags),
                                 _ => None,
                             };

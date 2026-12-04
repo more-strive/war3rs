@@ -2,44 +2,62 @@
 //! [`crate::glue::lansession::lmjoin_sel_e0331`]）。
 //!
 //! - [`sync_selection_summary`]：选中变化检测 → 清空四件（`FUN_6f2b15c0`）→ 选中条目落
-//!   `GameCreatorValue` 原文／`GameSpeedValue` 串键／`MapInfoPane::SetMapPath`（后缀门）；
+//!   `GameCreatorValue` 原文／`GameSpeedValue` 串键／`MapInfoPane::SetMapPath`（后缀门）／
+//!   `AdvancedOptionsDisplay::SetFlags`（`stat+0x34`，`0x648` 默认旗标隐藏整板）；
 //!   `MapInfoPane` 的 200ms 防抖装载由调用方按幕 `tick`；
 //! - [`fit_game_creator_text`]：`GameCreatorValue` 的截断省略文本（`FUN_6f2a2540`）。
 //!
-//! **未决**：`AdvancedOptionsDisplay::SetFlags(stat+0x34)` 的旗标源——产品 `glue/w3gs.rs` 的 statString
-//! 编解码按 E-0325 增补一读作「首 dword 低 2 位＝速度」，与增补 Q10 真字节（`speed u8` 与
-//! `adv_flags u32` 分立）不符；勘正归协议层（本窗白名单外），此前屏 8 高级选项显示保持清空态。
-//! 存档局（`stat+0xa0 & 0x200`）读存档取图路径支未取证，不落。
+//! Q8/Q10 门（2026-12-04 LAN-STATSTRING-Q10-W 接线）：statString 解码失败（`stat_decoded=false`）
+//! ⇒ 早退保持清空；slots_total `1..=16` 合法门（Q10b）；存档局（`stat+0xa0 & 0x200`，来源=外层
+//! GAMEINFO `game_type`）的存档读图支未取证（未决 d）⇒ 不走常图后缀支、`MapInfoPane` 保持清空。
 
 use crate::fdf::tree::FrameTree;
 use crate::glue::lansession::lmjoin_sel_e0331::{
     cstr_capped, fit_text_ellipsis, map_path_accepted, GAME_CREATOR_DST_CAP, STAT_CREATOR_CAP,
     STAT_MAP_PATH_CAP,
 };
+use crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS;
 
 use super::{game_speed_key, LanJoinState, UI_SCALE};
 
 /// case 4 体（`0x6f2dbd00`）：选中下标较上次联动变化时执行，返回是否发生联动。
 ///
 /// 清选中（`selected_game = None`，对应条目被移除后的 case 9 清空体）只清不填；无选中条目
-/// （下标越界）同。
+/// （下标越界）同；statString 解码失败同（Q8 早退支）。
 pub fn sync_selection_summary(lj: &mut LanJoinState, now_ms: u32) -> bool {
     if lj.selection_synced == lj.selected_game {
         return false;
     }
     lj.selection_synced = lj.selected_game;
+    // 清空体 `FUN_6f2b15c0`：MapInfoPane::Clear + AdvOptDisplay 隐藏（SetFlags 默认旗标同效）+
+    // GameCreatorValue/GameSpeedValue 置空。
     lj.map_info.clear();
     lj.game_creator.clear();
     lj.game_speed_key = None;
+    lj.adv_display_flags = ADV_OPT_DEFAULT_FLAGS;
     let Some(g) = lj.selected_game.and_then(|i| lj.games.get(i)) else {
         return true;
     };
+    // Q8：`FUN_6f283400` 解码失败 ⇒ 早退，四件保持清空。
+    if !g.stat_decoded {
+        return true;
+    }
+    // Q10b：GameInfoBlock `slots_total` 过 `1..=16` 合法门，否则解码体早退（同清空）。
+    if !(1..=16).contains(&g.max_players) {
+        return true;
+    }
     lj.game_creator = cstr_capped(&g.host_name, STAT_CREATOR_CAP).to_string();
     lj.game_speed_key = Some(game_speed_key(g.speed));
-    let path = cstr_capped(&g.map_path, STAT_MAP_PATH_CAP);
-    if map_path_accepted(path, true) {
-        lj.map_info.set_map_path(path, now_ms);
+    // Q8b：`stat+0xa0 & 0x200`（存档局，来源=外层 GAMEINFO `game_type`）走存档读图支——
+    // 未取证（未决 d）不落，常图后缀支被跳过，`MapInfoPane` 保持清空。
+    if g.game_type & 0x200 == 0 {
+        let path = cstr_capped(&g.map_path, STAT_MAP_PATH_CAP);
+        if map_path_accepted(path, true) {
+            lj.map_info.set_map_path(path, now_ms);
+        }
     }
+    // Q8c：`AdvancedOptionsDisplay::SetFlags(stat+0x34)`（`0x648` 隐藏，否则显示并填 7 值帧）。
+    lj.adv_display_flags = g.adv_flags;
     true
 }
 
@@ -104,8 +122,9 @@ mod tests {
     use crate::menuflow::lan::LanGameEntry;
     use crate::render::frameui::{layout_px_rects_with_widgets, WidgetRenderOverlay};
 
-    /// E-0331 增补 C4 接线面：屏 8 选中房间 → 清空体后填三件 → 200ms 防抖装载 → 地图信息子屏；
-    /// `GameCreatorValue` 截断省略文本。
+    /// E-0331 增补 C4 接线面：屏 8 选中房间 → 清空体后填四件 → 200ms 防抖装载 → 地图信息子屏；
+    /// `GameCreatorValue` 截断省略文本；`AdvancedOptionsDisplay::SetFlags` 按 `stat+0x34` 显隐
+    /// （Q8c/Q10a：默认 `0x648` 隐藏、非默认显示并填 7 值帧、切换房间读到新数据）。
     #[test]
     fn t_lmjoin_selection_summary_wired_on_screen8() {
         if !test_corpus_ready() {
@@ -115,13 +134,50 @@ mod tests {
         let mut m = assemble_lan_test_menu();
         click_test_control(&mut m, 2, "LocalAreaNetworkButton");
         assert_eq!(m.rt.mgr.current, Some(8));
+        let adv_inst = |m: &crate::menuflow::runtime::MenuRuntime| {
+            m.lan_join
+                .as_ref()
+                .unwrap()
+                .subscreens
+                .get(crate::menuflow::lan::subscreen::ADV_OPTIONS_DISPLAY)
+                .expect("屏 8 AdvancedOptionsDisplay 子屏")
+                .is_visible(crate::menuflow::lan::subscreen::ADV_OPTIONS_DISPLAY)
+        };
         {
             let lj = m.lan_join.as_mut().unwrap();
+            // 条目 0：默认旗标 0x648（隐藏整板）。
             lj.games.push(LanGameEntry {
                 game_name: "G".to_string(),
                 host_name: "Thrall".to_string(),
                 map_path: "Maps\\Download\\TestMap.w3x".to_string(),
                 speed: 2,
+                adv_flags: crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
+                game_type: 1,
+                stat_decoded: true,
+                current_players: 1,
+                max_players: 2,
+            });
+            // 条目 1：非默认旗标（TeamsTogether 关）＋有效 `.w3m` 路径。
+            lj.games.push(LanGameEntry {
+                game_name: "G2".to_string(),
+                host_name: "Jaina".to_string(),
+                map_path: "Maps\\(2)BootyBay.w3m".to_string(),
+                speed: 0,
+                adv_flags: crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS & !0x40,
+                game_type: 1,
+                stat_decoded: true,
+                current_players: 1,
+                max_players: 4,
+            });
+            // 条目 2：statString 解码失败（Q8 早退支）。
+            lj.games.push(LanGameEntry {
+                game_name: "G3".to_string(),
+                host_name: "Broken".to_string(),
+                map_path: "Maps\\x.w3m".to_string(),
+                speed: 1,
+                adv_flags: 0x40,
+                game_type: 1,
+                stat_decoded: false,
                 current_players: 1,
                 max_players: 2,
             });
@@ -135,7 +191,13 @@ mod tests {
             assert_eq!(lj.game_speed_key, Some("FAST"));
             assert!(lj.map_info.dirty, "第一拍应只置防抖路径");
             assert!(lj.map_info.display.is_none());
+            assert_eq!(
+                lj.adv_display_flags,
+                crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
+                "默认旗标条目：SetFlags(0x648) 输入"
+            );
         }
+        assert!(!adv_inst(&m), "默认旗标 ⇒ 高级选项整板隐藏（Q6 门）");
         // 第二拍（过 200ms）：装载——本机无该图 ⇒ `LoadMapInfo` 回退快照（裸文件名）。
         m.pump_case_timers(1.0);
         m.refresh();
@@ -159,12 +221,52 @@ mod tests {
         assert_eq!(inst.text_of("MapDescValue"), desc);
         // 回退支：体首早退 ⇒ 两图标隐藏、不定位顶行。
         assert!(!inst.is_visible("MaxPlayersIcon") && !inst.is_visible("AuthIcon"));
-        // 高级选项显示：旗标源未接入（协议层 statString 布局待按 Q10 勘正）⇒ 保持清空态（隐藏）。
-        assert!(!lj
-            .subscreens
-            .get(crate::menuflow::lan::subscreen::ADV_OPTIONS_DISPLAY)
-            .unwrap()
-            .is_visible(crate::menuflow::lan::subscreen::ADV_OPTIONS_DISPLAY));
+
+        // 切到条目 1（非默认旗标）：整板显示，TeamsTogetherValue=NO、其余按位表展开；
+        // 地图信息子屏随选中读到新数据。
+        m.lan_join.as_mut().unwrap().selected_game = Some(1);
+        m.pump_case_timers(2.0);
+        m.refresh();
+        {
+            let lj = m.lan_join.as_ref().unwrap();
+            assert_eq!(lj.game_creator, "Jaina");
+            assert_eq!(lj.game_speed_key, Some("SLOW"));
+            assert_eq!(
+                lj.adv_display_flags,
+                crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS & !0x40
+            );
+            assert!(lj.map_info.display.is_some(), "换选后地图信息读到新数据");
+        }
+        assert!(adv_inst(&m), "非默认旗标 ⇒ 整板显示");
+        {
+            let adv = m
+                .lan_join
+                .as_ref()
+                .unwrap()
+                .subscreens
+                .get(crate::menuflow::lan::subscreen::ADV_OPTIONS_DISPLAY)
+                .unwrap();
+            let yes = &m.lan_error_strings["YES"];
+            let no = &m.lan_error_strings["NO"];
+            assert_eq!(adv.text_of("LockTeamsValue"), yes);
+            assert_eq!(adv.text_of("TeamsTogetherValue"), no);
+        }
+
+        // 切到条目 2（解码失败）：Q8 早退支 ⇒ 四件保持清空（整板回隐藏）。
+        m.lan_join.as_mut().unwrap().selected_game = Some(2);
+        m.pump_case_timers(3.0);
+        m.refresh();
+        {
+            let lj = m.lan_join.as_ref().unwrap();
+            assert_eq!(lj.game_creator, "", "解码失败 ⇒ 房主名保持清空");
+            assert_eq!(lj.game_speed_key, None, "解码失败 ⇒ 速度保持清空");
+            assert!(lj.map_info.display.is_none(), "解码失败 ⇒ 地图信息保持清空");
+            assert_eq!(
+                lj.adv_display_flags,
+                crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS
+            );
+        }
+        assert!(!adv_inst(&m), "解码失败 ⇒ 整板隐藏（清空体态）");
 
         // `GameCreatorValue`：可用宽＝值帧宽 0.271875 − 标签文本宽（"游戏创建者：" 6 宽字符 × 0.013）。
         let slot = m.slots[8].as_ref().unwrap();
@@ -203,14 +305,15 @@ mod tests {
             "截断支：cap 钳＋退位环＋省略号"
         );
 
-        // 清选中：只清不填（case 9 清空体语义）。
+        // 清选中：只清不填（case 9 清空体语义；idx=-1 不触发 case 4 填充支，Q10c）。
         m.lan_join.as_mut().unwrap().selected_game = None;
-        m.pump_case_timers(2.0);
+        m.pump_case_timers(4.0);
         m.refresh();
         let lj = m.lan_join.as_ref().unwrap();
         assert_eq!(lj.game_creator, "");
         assert_eq!(lj.game_speed_key, None);
         assert!(lj.map_info.display.is_none());
+        assert!(!adv_inst(&m), "清选中 ⇒ 整板保持隐藏");
         assert_eq!(
             lj.subscreens
                 .get(MAP_INFO_PANE)
