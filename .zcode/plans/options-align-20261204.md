@@ -117,3 +117,43 @@
   tmp_aidrive_softprobe.rs、parallel-development-prompts-*.md）。
 - 出包：`war3rs.ps1 package-milestone` 双跑；发布包离屏复跑（`drive_opts.py`＋确定性读数）核对
   标签/复选框/滑条对齐后交用户目测。
+
+## 收尾回填（2026-12-04）
+
+- **落库与推送**：`c40976d97dfe`（基 `3923ba70`；18 文件＝7 src＋4 测改＋1 新套件＋Cargo.toml＋4 证据档＋
+  EVIDENCE 索引＋台账 R105＋本记录；1228 插入／95 删除）。回读：`git show HEAD:` e0224 blob 纯 LF、
+  台账 105 轮在档尾行完整；推送 `3923ba70..c40976d9`，`ls-remote`＝`c40976d97dfe…` 复核一致。
+- **验证基线注记（如实）**：主树终态聚焦门被他窗在途件挡红（`script_runtime/stream_vm.rs` E0408 等，
+  非本刀文件）——先期主树 `cargo check --features fontraster --all-targets` 与默认同门已各自全绿一次；
+  终态聚焦验证改在**隔离树**（`git archive 3923ba70`＋本刀 11 码/测文件＋testdata Junction＋独立
+  target）跑：`cargo check --all-targets` 两配置 rc=0，聚焦五套件 fontraster **42/42**（11+7+15+3+6）、
+  default **24/24**（1+2+15+0+6）。同域 53 目标×两配置的 2 红均 HEAD 存量（隔离 HEAD 纯净树同值复现，
+  A/B 定案见上）。变异红证 M1–M4 在主树改前完成（还原经 sha256 -c）。
+- **出包（主树脏盘面处置）**：主树 `crates/` 含他窗在途半成品（stream_vm/jass/ai 族）——不能在主树跑
+  `package-milestone`（会卷入他窗未提交码且 manifest 谎报 commit）。改在隔离树构建：内容与 `c40976d9`
+  逐字对齐（`git archive c40976d9 crates` 对拍，仅 7 文件 EOL-ONLY 差，零内容差）；`cargo build
+  --release -p war3 --features "render fontraster win32" --bin menu_preview` 两跑（第一跑 3m09s 重编、
+  第二跑 0.23s 空转 0 Compiling）。发布走 `publish_pkg.py`（逐行复刻 package-milestone 事务：stage→
+  哈希核→备份→move→回读校验；manifest 7 行 UTF-8 BOM 与在档格式逐字节同构）：
+  - 第一跑：`REPRO baseline-reset previous-commit=36a9ad72… current-commit=c40976d9… (new source
+    baseline)`＋`REPRO first-run sha256=97eb7dbcd02f4063d188991eb88676cda08c4e26ffc1e548ead35027506f3783`。
+  - 第二跑：`REPRO previous=97eb7dbc… current=97eb7dbc… result=match`（同文件比对——release 链未开
+    /Brepro，跨重链必换哈希的既有口径不变）。
+  - `dist/menu-preview/`：exe sha256 `97eb7dbc…f3783`、manifest `source-commit=c40976d97dfe…`。
+- **发布包离屏复跑读数**（`drive_opts.py` 配方，窗口创建即移 y=−30000，矩形采样 9,585 次零在屏，
+  exit 0；`px/pub2.*`；确定性对齐读数 `align3.py`，无视觉判读）：
+
+| 读数（墨心−布局心） | 修前 pub1 | 修后 pub2 |
+| --- | --- | --- |
+| GameplayOptionsTitle（cy 92.5） | +2.0 | **−0.5** |
+| 复选框标签×7（cy 163.0 等） | +3.5 | **−1.0..0.0**（且＝复选框墨心 −1.0，同行对齐） |
+| 分节标签 MouseScroll/KeyScroll | +3.0 | **−0.5** |
+| 滑条慢/快标签（cy 134.5/207.5） | 慢 +3.5；**快窗外（压滑条）** | **慢/快均 −0.5**（快 x[353..370) 在位） |
+| GamePort 标签（cy 421.5） | +4.0 | **−0.5** |
+| tab 按钮字（GameplayButtonText 等） | 偏低 | **+0.4** |
+
+- **待用户目测**：`dist/menu-preview/`（清单 `source-commit=c40976d97dfe…`、`sha256=97eb7dbc…f3783`）；
+  问题①请同时在原版核对「入场无 tab 面板、点游戏性才出现」是否与原版一致。
+- **清理**：删 `.local/head-tree-target/`（隔离 target，可重建）与 `.local/pkg-verify/`（archive 对拍件）；
+  保留 `.local/options-fix-20261204/` 全部脚本/日志/`px/pub1|pub2.*` 帧样本与在库 raw 转录（headtree
+  工作树本身可 `git archive` 重建，随 target 一并拆除）。未动 `testdata/`。
