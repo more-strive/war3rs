@@ -18,14 +18,14 @@ use war3::world_runtime::item::inventory::{
     unit_add_item, AddItemOutcome, CanAddProbes, ItemEventRecord, ItemEventSink,
     CAN_ADD_POWERUP_DISABLED,
 };
+use war3::world_runtime::item::inventory::{ITEM_DEFAULT_ORDER_ID, ORDER_DROP_ITEM_POINT};
 use war3::world_runtime::item::slk::ItemStats;
 use war3::world_runtime::item::{
-    ItemEventKind, ItemState, ITEM_FLAG_PICKED_UP_ONCE, ITEM_FLAG_POWERUP,
-    SELL_EVENT_PLAYER_PAWN, SELL_EVENT_PLAYER_SELL, SELL_EVENT_UNIT_PAWN, SELL_EVENT_UNIT_SELL,
+    ItemEventKind, ItemState, ITEM_FLAG_PICKED_UP_ONCE, ITEM_FLAG_POWERUP, SELL_EVENT_PLAYER_PAWN,
+    SELL_EVENT_PLAYER_SELL, SELL_EVENT_UNIT_PAWN, SELL_EVENT_UNIT_SELL,
 };
 use war3::world_runtime::spell::command_bar::RegisterArgs;
 use war3::world_runtime::spell::order_getters::OrderEventCtx;
-use war3::world_runtime::item::inventory::{ITEM_DEFAULT_ORDER_ID, ORDER_DROP_ITEM_POINT};
 
 // ===== 桥调用辅助 =====
 
@@ -67,7 +67,13 @@ fn create_unit(core: &mut TickExecCore, player: i32, x: f32, y: f32) -> i32 {
     call(
         core,
         "CreateUnit",
-        &[h_s(p), int_s(fourcc(b"Hamg") as i32), real_s(x), real_s(y), real_s(0.0)],
+        &[
+            h_s(p),
+            int_s(fourcc(b"Hamg") as i32),
+            real_s(x),
+            real_s(y),
+            real_s(0.0),
+        ],
     )
 }
 
@@ -111,7 +117,11 @@ fn i20_cross_unit_transfer_strips_owner_and_emits_event_pair() {
     assert!(core.unit_attach_inventory(b, AbilityInventory::new(6, 6.0)));
     assert!(!core.unit_attach_inventory(0x7fff_0000, AbilityInventory::new(6, 6.0)));
 
-    let it = call(&mut core, "UnitAddItemById", &[h_s(a), int_s(fourcc(b"aiab") as i32)]);
+    let it = call(
+        &mut core,
+        "UnitAddItemById",
+        &[h_s(a), int_s(fourcc(b"aiab") as i32)],
+    );
     assert_ne!(it, 0, "A 拾取成功");
     assert_eq!(core.items()[&it].owner_8c, Some(a));
     assert_eq!(slot_holding(&core, a, it), Some(0));
@@ -156,6 +166,100 @@ fn i20_cross_unit_transfer_strips_owner_and_emits_event_pair() {
     assert_eq!(call(&mut core, "UnitAddItem", &[h_s(a), h_s(0)]), 0);
 }
 
+// ===== I20：原持有者＝目标单位（外壳无异同比较——先剥离再入首空槽） =====
+
+#[test]
+fn i20_same_holder_readd_strips_first_then_restores() {
+    let mut core = TickExecCore::new();
+    core.install_item_data(&mini_item_data());
+    let a = create_unit(&mut core, 0, 100.0, 200.0);
+    assert!(core.unit_attach_inventory(a, AbilityInventory::new(6, 6.0)));
+    // `UnitAddItemToSlotById` 返布尔面；句柄经 `UnitItemInSlot` 取。
+    let mut add_at = |core: &mut TickExecCore, slot: i32| {
+        assert_eq!(
+            call(
+                core,
+                "UnitAddItemToSlotById",
+                &[h_s(a), int_s(fourcc(b"aiab") as i32), int_s(slot)]
+            ),
+            1,
+            "指定槽 {slot} 入包"
+        );
+        call(core, "UnitItemInSlot", &[h_s(a), int_s(slot)])
+    };
+    // 槽 1＝X、槽 3＝Y（槽 0／2 留空）。
+    let (x, y) = (add_at(&mut core, 1), add_at(&mut core, 3));
+    assert_ne!((x, y), (0, 0), "X/Y 指定槽入包");
+    assert_eq!(
+        (slot_holding(&core, a, x), slot_holding(&core, a, y)),
+        (Some(1), Some(3))
+    );
+
+    // `UnitAddItem(a, X)`：X 的原活持有者就是 a——外壳条件只有 `ref != 0 ∧
+    // IsLiveAgile(ref)`，仍先 `Unit_RemoveItem`（发 DROP）再 `Unit_AddItem` 入首空槽
+    // （发 PICKUP）；原槽清空，不在第二个槽重复写同一物品。
+    let events_before = core.item_events().len();
+    assert_eq!(call(&mut core, "UnitAddItem", &[h_s(a), h_s(x)]), 1);
+    assert_eq!(
+        slot_holding(&core, a, x),
+        Some(0),
+        "X 落首空槽 0（非原槽 1）"
+    );
+    assert_eq!(
+        call(&mut core, "UnitItemInSlot", &[h_s(a), int_s(1)]),
+        0,
+        "原槽 1 已空"
+    );
+    assert_eq!(
+        call(&mut core, "UnitItemInSlot", &[h_s(a), int_s(2)]),
+        0,
+        "无第二个槽引用 X"
+    );
+    assert_eq!(slot_holding(&core, a, y), Some(3), "Y 不动");
+    let tail: Vec<(ItemEventKind, i32, i32)> = core.item_events()[events_before..]
+        .iter()
+        .map(|r| (r.kind, r.unit, r.item))
+        .collect();
+    assert_eq!(
+        tail,
+        vec![(ItemEventKind::Drop, a, x), (ItemEventKind::Pickup, a, x)],
+        "同持有者再入包＝DROP 后 PICKUP"
+    );
+
+    // 满包同持有者再入包：剥离腾出的槽即首空槽——仍成功（非满库拒），包仍满。
+    for slot in [1, 2, 4, 5] {
+        assert_ne!(add_at(&mut core, slot), 0, "槽 {slot} 填满");
+    }
+    let full = |core: &TickExecCore| {
+        core.units()[&a]
+            .inventory
+            .as_ref()
+            .is_some_and(|inv| inv.is_full())
+    };
+    assert!(full(&core), "六格已满");
+    let events_before = core.item_events().len();
+    assert_eq!(
+        call(&mut core, "UnitAddItem", &[h_s(a), h_s(y)]),
+        1,
+        "满包同持有者再入包：先剥离腾槽"
+    );
+    assert_eq!(
+        slot_holding(&core, a, y),
+        Some(3),
+        "剥离腾出的槽 3 即首空槽"
+    );
+    assert!(full(&core), "仍满包");
+    let tail: Vec<(ItemEventKind, i32, i32)> = core.item_events()[events_before..]
+        .iter()
+        .map(|r| (r.kind, r.unit, r.item))
+        .collect();
+    assert_eq!(
+        tail,
+        vec![(ItemEventKind::Drop, a, y), (ItemEventKind::Pickup, a, y)],
+        "满包再入包同序"
+    );
+}
+
 // ===== I20：槽位面（指定槽/无效槽/占用槽→地面残留）＋移除两路 =====
 
 #[test]
@@ -193,7 +297,10 @@ fn i20_slot_natives_invalid_slot_leaves_item_on_ground() {
     assert_eq!(core.items().len(), count_before + 1);
     let fresh = *core.items().keys().next_back().unwrap();
     assert_eq!(core.items()[&fresh].owner_8c, None, "门失败＝地面物品");
-    assert_eq!((core.items()[&fresh].x, core.items()[&fresh].y), (50.0, 60.0));
+    assert_eq!(
+        (core.items()[&fresh].x, core.items()[&fresh].y),
+        (50.0, 60.0)
+    );
     // slot == -1（负数槽怪癖）：同样拒、零槽写。
     assert_eq!(
         call(
@@ -230,7 +337,11 @@ fn i20_slot_natives_invalid_slot_leaves_item_on_ground() {
     );
 
     // UnitRemoveItem（void）：持有中→落地；不持有→静默零变更。
-    let it2 = call(&mut core, "UnitAddItemById", &[h_s(a), int_s(fourcc(b"aiab") as i32)]);
+    let it2 = call(
+        &mut core,
+        "UnitAddItemById",
+        &[h_s(a), int_s(fourcc(b"aiab") as i32)],
+    );
     assert_ne!(it2, 0);
     call(&mut core, "UnitRemoveItem", &[h_s(a), h_s(it2)]);
     assert_eq!(core.items()[&it2].owner_8c, None);
@@ -239,9 +350,17 @@ fn i20_slot_natives_invalid_slot_leaves_item_on_ground() {
     assert_eq!(core.items()[&it2].owner_8c, None);
 
     // SetItemPosition：活持有者先剥离再落点。
-    let it3 = call(&mut core, "UnitAddItemById", &[h_s(a), int_s(fourcc(b"aiab") as i32)]);
+    let it3 = call(
+        &mut core,
+        "UnitAddItemById",
+        &[h_s(a), int_s(fourcc(b"aiab") as i32)],
+    );
     assert_ne!(it3, 0);
-    call(&mut core, "SetItemPosition", &[h_s(it3), real_s(11.0), real_s(22.0)]);
+    call(
+        &mut core,
+        "SetItemPosition",
+        &[h_s(it3), real_s(11.0), real_s(22.0)],
+    );
     assert_eq!(core.items()[&it3].owner_8c, None);
     assert_eq!((core.items()[&it3].x, core.items()[&it3].y), (11.0, 22.0));
     assert_eq!(call(&mut core, "UnitHasItem", &[h_s(a), h_s(it3)]), 0);
@@ -269,7 +388,11 @@ fn i20_full_inventory_gate_and_powerup_rollback() {
     let count_before = core.items().len();
     // Unit_AddItem 的 `AInv_AddItem` 找不到空槽 → 0x11；物品留地面且带 pickedUpOnce。
     assert_eq!(
-        call(&mut core, "UnitAddItemById", &[h_s(a), int_s(fourcc(b"aiab") as i32)]),
+        call(
+            &mut core,
+            "UnitAddItemById",
+            &[h_s(a), int_s(fourcc(b"aiab") as i32)]
+        ),
         0
     );
     assert_eq!(core.items().len(), count_before + 1);
@@ -294,7 +417,9 @@ fn i20_full_inventory_gate_and_powerup_rollback() {
         ainv_is_full: false,
         powerup_vt98_error: true,
     };
-    let out = unit_add_item(&mut inv, 0, 0x7000, 0x9000, &mut item, 1, 0, &fail, &mut sink);
+    let out = unit_add_item(
+        &mut inv, 0, 0x7000, 0x9000, &mut item, 1, 0, &fail, &mut sink,
+    );
     assert_eq!(out, Ok(AddItemOutcome::PowerupFailed));
     assert_eq!(item.owner_8c, None, "失败清 [item+0x8c]");
     assert_eq!(item.ability_count_98, 0, "倒序卸载全部能力");
@@ -309,7 +434,9 @@ fn i20_full_inventory_gate_and_powerup_rollback() {
         ..fail
     };
     let mut sink = Log::default();
-    let out = unit_add_item(&mut inv, 0, 0x7000, 0x9000, &mut item, 1, 0, &okp, &mut sink);
+    let out = unit_add_item(
+        &mut inv, 0, 0x7000, 0x9000, &mut item, 1, 0, &okp, &mut sink,
+    );
     assert_eq!(out, Ok(AddItemOutcome::PowerupUsed));
     assert!(item.destroyed);
     assert_eq!(sink.0.len(), 1);
@@ -357,24 +484,43 @@ fn i21_drop_and_use_dispatch_orders() {
     let a = create_unit(&mut core, 0, 0.0, 0.0);
     let tgt = create_unit(&mut core, 1, 30.0, 40.0);
     assert!(core.unit_attach_inventory(a, AbilityInventory::new(6, 6.0)));
-    let it = call(&mut core, "UnitAddItemById", &[h_s(a), int_s(fourcc(b"aiab") as i32)]);
+    let it = call(
+        &mut core,
+        "UnitAddItemById",
+        &[h_s(a), int_s(fourcc(b"aiab") as i32)],
+    );
     assert_ne!(it, 0);
 
     // 未持有的物品：4 重门（HasItem_core）拒，零下发。
-    let loose = call(&mut core, "CreateItem", &[int_s(fourcc(b"aiab") as i32), real_s(0.0), real_s(0.0)]);
+    let loose = call(
+        &mut core,
+        "CreateItem",
+        &[int_s(fourcc(b"aiab") as i32), real_s(0.0), real_s(0.0)],
+    );
     assert_ne!(loose, 0);
     assert_eq!(
-        call(&mut core, "UnitDropItemPoint", &[h_s(a), h_s(loose), real_s(1.0), real_s(2.0)]),
+        call(
+            &mut core,
+            "UnitDropItemPoint",
+            &[h_s(a), h_s(loose), real_s(1.0), real_s(2.0)]
+        ),
         0
     );
     assert!(orders_of(&core, a).is_empty());
 
     // 掉落点单 0xd0021。
     assert_eq!(
-        call(&mut core, "UnitDropItemPoint", &[h_s(a), h_s(it), real_s(10.0), real_s(20.0)]),
+        call(
+            &mut core,
+            "UnitDropItemPoint",
+            &[h_s(a), h_s(it), real_s(10.0), real_s(20.0)]
+        ),
         1
     );
-    assert_eq!(orders_of(&core, a).last(), Some(&(ORDER_DROP_ITEM_POINT as i32)));
+    assert_eq!(
+        orders_of(&core, a).last(),
+        Some(&(ORDER_DROP_ITEM_POINT as i32))
+    );
 
     // 掉落槽单 0xd0022+slot；槽越界（有符号门）拒且零下发。
     assert_eq!(
@@ -395,29 +541,50 @@ fn i21_drop_and_use_dispatch_orders() {
 
     // 掉落目标单：widget 解析非空→目标门→0xd0021；目标无效→0。
     assert_eq!(
-        call(&mut core, "UnitDropItemTarget", &[h_s(a), h_s(it), h_s(tgt)]),
+        call(
+            &mut core,
+            "UnitDropItemTarget",
+            &[h_s(a), h_s(it), h_s(tgt)]
+        ),
         1
     );
-    assert_eq!(orders_of(&core, a).last(), Some(&(ORDER_DROP_ITEM_POINT as i32)));
+    assert_eq!(
+        orders_of(&core, a).last(),
+        Some(&(ORDER_DROP_ITEM_POINT as i32))
+    );
     let n = orders_of(&core, a).len();
     assert_eq!(
-        call(&mut core, "UnitDropItemTarget", &[h_s(a), h_s(it), h_s(0x7fff_0000)]),
+        call(
+            &mut core,
+            "UnitDropItemTarget",
+            &[h_s(a), h_s(it), h_s(0x7fff_0000)]
+        ),
         0
     );
     assert_eq!(orders_of(&core, a).len(), n);
 
     // 使用：立即单 0xd0142（未注册 id 的立即核仍返 1）。
     assert_eq!(call(&mut core, "UnitUseItem", &[h_s(a), h_s(it)]), 1);
-    assert_eq!(orders_of(&core, a).last(), Some(&(ITEM_DEFAULT_ORDER_ID as i32)));
+    assert_eq!(
+        orders_of(&core, a).last(),
+        Some(&(ITEM_DEFAULT_ORDER_ID as i32))
+    );
 
     // 使用点单：`GetOrderFlags(0xd0142)==0` → 点核「已下发但返 false」（S8 证据）。
     let n = orders_of(&core, a).len();
     assert_eq!(
-        call(&mut core, "UnitUseItemPoint", &[h_s(a), h_s(it), real_s(5.0), real_s(6.0)]),
+        call(
+            &mut core,
+            "UnitUseItemPoint",
+            &[h_s(a), h_s(it), real_s(5.0), real_s(6.0)]
+        ),
         0
     );
     assert_eq!(orders_of(&core, a).len(), n + 1, "F==0 仍提交");
-    assert_eq!(orders_of(&core, a).last(), Some(&(ITEM_DEFAULT_ORDER_ID as i32)));
+    assert_eq!(
+        orders_of(&core, a).last(),
+        Some(&(ITEM_DEFAULT_ORDER_ID as i32))
+    );
     // 注册 F=2（点路由）后同调用返 1。
     core.spell_command_bar_mut().register_order(RegisterArgs {
         order_id: ITEM_DEFAULT_ORDER_ID,
@@ -425,7 +592,11 @@ fn i21_drop_and_use_dispatch_orders() {
         ..Default::default()
     });
     assert_eq!(
-        call(&mut core, "UnitUseItemPoint", &[h_s(a), h_s(it), real_s(5.0), real_s(6.0)]),
+        call(
+            &mut core,
+            "UnitUseItemPoint",
+            &[h_s(a), h_s(it), real_s(5.0), real_s(6.0)]
+        ),
         1
     );
 
@@ -434,21 +605,38 @@ fn i21_drop_and_use_dispatch_orders() {
         call(&mut core, "UnitUseItemTarget", &[h_s(a), h_s(it), h_s(tgt)]),
         1
     );
-    assert_eq!(orders_of(&core, a).last(), Some(&(ITEM_DEFAULT_ORDER_ID as i32)));
+    assert_eq!(
+        orders_of(&core, a).last(),
+        Some(&(ITEM_DEFAULT_ORDER_ID as i32))
+    );
     let n = orders_of(&core, a).len();
     assert_eq!(
-        call(&mut core, "UnitUseItemTarget", &[h_s(a), h_s(it), h_s(0x7fff_0000)]),
+        call(
+            &mut core,
+            "UnitUseItemTarget",
+            &[h_s(a), h_s(it), h_s(0x7fff_0000)]
+        ),
         0
     );
     assert_eq!(orders_of(&core, a).len(), n);
 
     // 订单前置门拒：单位技能链 `+0x40 > 0` → 归并 0xdd（OrderErrorOk 拒），零下发。
-    call(&mut core, "UnitAddAbility", &[h_s(a), int_s(fourcc(b"Aatk") as i32)]);
+    call(
+        &mut core,
+        "UnitAddAbility",
+        &[h_s(a), int_s(fourcc(b"Aatk") as i32)],
+    );
     core.spell_ensure_ability(a, fourcc(b"Aatk") as i32);
-    core.spell_ability_mut(a, fourcc(b"Aatk")).unwrap().disable_40 = 1;
+    core.spell_ability_mut(a, fourcc(b"Aatk"))
+        .unwrap()
+        .disable_40 = 1;
     let n = orders_of(&core, a).len();
     assert_eq!(
-        call(&mut core, "UnitDropItemPoint", &[h_s(a), h_s(it), real_s(1.0), real_s(2.0)]),
+        call(
+            &mut core,
+            "UnitDropItemPoint",
+            &[h_s(a), h_s(it), real_s(1.0), real_s(2.0)]
+        ),
         0
     );
     assert_eq!(orders_of(&core, a).len(), n, "门拒不落 Submit");
@@ -461,7 +649,11 @@ fn i22_event_getters_target_item_and_sold_item() {
     let mut core = TickExecCore::new();
     core.install_item_data(&mini_item_data());
     let a = create_unit(&mut core, 0, 0.0, 0.0);
-    let it = call(&mut core, "CreateItem", &[int_s(fourcc(b"aiab") as i32), real_s(0.0), real_s(0.0)]);
+    let it = call(
+        &mut core,
+        "CreateItem",
+        &[int_s(fourcc(b"aiab") as i32), real_s(0.0), real_s(0.0)],
+    );
     assert_ne!(it, 0);
 
     // GetOrderTargetItem：双键 0x80228/0x8024d + 活物品解引用。
@@ -472,7 +664,11 @@ fn i22_event_getters_target_item_and_sold_item() {
             ordered_unit: a,
             ..Default::default()
         });
-        assert_eq!(call(&mut core, "GetOrderTargetItem", &[]), it, "键 {key:#x}");
+        assert_eq!(
+            call(&mut core, "GetOrderTargetItem", &[]),
+            it,
+            "键 {key:#x}"
+        );
     }
     // 键外 → 0；目标为活单位（非物品）→ 0。
     core.set_order_event_ctx(OrderEventCtx {
@@ -531,8 +727,16 @@ fn i22_item_property_read_write() {
     s.powerup = true;
     core.domain_tables().item_db.insert(s);
 
-    let it = call(&mut core, "CreateItem", &[int_s(fourcc(b"aiab") as i32), real_s(0.0), real_s(0.0)]);
-    let unknown = call(&mut core, "CreateItem", &[int_s(fourcc(b"zzzz") as i32), real_s(0.0), real_s(0.0)]);
+    let it = call(
+        &mut core,
+        "CreateItem",
+        &[int_s(fourcc(b"aiab") as i32), real_s(0.0), real_s(0.0)],
+    );
+    let unknown = call(
+        &mut core,
+        "CreateItem",
+        &[int_s(fourcc(b"zzzz") as i32), real_s(0.0), real_s(0.0)],
+    );
     assert_ne!(it, 0);
     assert_ne!(unknown, 0);
 
@@ -540,21 +744,32 @@ fn i22_item_property_read_write() {
     assert_eq!(call(&mut core, "GetItemLevel", &[h_s(it)]), 4);
     assert_eq!(call(&mut core, "GetItemLevel", &[h_s(unknown)]), 0);
     assert_eq!(call(&mut core, "GetItemLevel", &[h_s(0)]), 0);
-    assert_eq!(call(&mut core, "GetItemType", &[h_s(it)]), ITEM_CLASS_ARTIFACT as i32);
+    assert_eq!(
+        call(&mut core, "GetItemType", &[h_s(it)]),
+        ITEM_CLASS_ARTIFACT as i32
+    );
     assert_eq!(call(&mut core, "GetItemType", &[h_s(unknown)]), 7);
     assert_eq!(call(&mut core, "GetItemType", &[h_s(0)]), 7);
     let aiab = fourcc(b"aiab") as i32;
     assert_eq!(call(&mut core, "IsItemIdPawnable", &[int_s(aiab)]), 1);
     assert_eq!(call(&mut core, "IsItemIdPowerup", &[int_s(aiab)]), 1);
     assert_eq!(call(&mut core, "IsItemIdSellable", &[int_s(aiab)]), 1);
-    assert_eq!(call(&mut core, "IsItemIdSellable", &[int_s(fourcc(b"zzzz") as i32)]), 0);
+    assert_eq!(
+        call(
+            &mut core,
+            "IsItemIdSellable",
+            &[int_s(fourcc(b"zzzz") as i32)]
+        ),
+        0
+    );
     // IsItemSellable 读**类型级** +0x50（非实例位）。
     assert_eq!(call(&mut core, "IsItemSellable", &[h_s(it)]), 1);
     assert_eq!(call(&mut core, "IsItemSellable", &[h_s(unknown)]), 0);
     assert_eq!(call(&mut core, "IsItemSellable", &[h_s(0)]), 0);
 
     // GetItemName：nil → 0（不 intern）；同类同名 intern 稳定；缺省 "Default string"。
-    core.domain_tables().set_item_name(fourcc(b"aiab"), "Slippers of Agility");
+    core.domain_tables()
+        .set_item_name(fourcc(b"aiab"), "Slippers of Agility");
     let n1 = call(&mut core, "GetItemName", &[h_s(it)]);
     let n2 = call(&mut core, "GetItemName", &[h_s(it)]);
     assert_ne!(n1, 0);
@@ -570,7 +785,11 @@ fn i22_item_property_read_write() {
     call(&mut core, "SetItemPlayer", &[h_s(it), h_s(p3)]);
     assert_eq!(call(&mut core, "GetItemPlayer", &[h_s(it)]), p3);
     call(&mut core, "SetItemPlayer", &[h_s(it), h_s(0)]);
-    assert_eq!(call(&mut core, "GetItemPlayer", &[h_s(it)]), p3, "nil 玩家静默");
+    assert_eq!(
+        call(&mut core, "GetItemPlayer", &[h_s(it)]),
+        p3,
+        "nil 玩家静默"
+    );
 
     // 写侧：drop id / 无敌 bit3 / 可典当 bit13 / user data。
     call(&mut core, "SetItemDropID", &[h_s(it), int_s(777)]);
@@ -594,7 +813,11 @@ fn i22_item_property_read_write() {
     assert!(core.unit_attach_inventory(hero, AbilityInventory::new(6, 6.0)));
     assert_eq!(call(&mut core, "UnitAddItem", &[h_s(hero), h_s(it)]), 1);
     call(&mut core, "SetItemVisible", &[h_s(it), int_s(0)]);
-    assert_eq!(call(&mut core, "IsItemVisible", &[h_s(it)]), 1, "持有中 no-op");
+    assert_eq!(
+        call(&mut core, "IsItemVisible", &[h_s(it)]),
+        1,
+        "持有中 no-op"
+    );
 }
 
 // ===== I23：矩形枚举（跳过已持有／矩形外；nil rect 无动作；槽 0xe/0xd 嵌套恢复） =====
@@ -606,18 +829,41 @@ fn i23_enum_items_in_rect_filter_and_nested_slots() {
     let hero = create_unit(&mut core, 0, 0.0, 0.0);
     assert!(core.unit_attach_inventory(hero, AbilityInventory::new(6, 6.0)));
 
-    let inside1 = call(&mut core, "CreateItem", &[int_s(fourcc(b"aiab") as i32), real_s(1.0), real_s(1.0)]);
-    let outside = call(&mut core, "CreateItem", &[int_s(fourcc(b"aiab") as i32), real_s(20.0), real_s(20.0)]);
-    let edge = call(&mut core, "CreateItem", &[int_s(fourcc(b"aiab") as i32), real_s(10.0), real_s(10.0)]);
+    let inside1 = call(
+        &mut core,
+        "CreateItem",
+        &[int_s(fourcc(b"aiab") as i32), real_s(1.0), real_s(1.0)],
+    );
+    let outside = call(
+        &mut core,
+        "CreateItem",
+        &[int_s(fourcc(b"aiab") as i32), real_s(20.0), real_s(20.0)],
+    );
+    let edge = call(
+        &mut core,
+        "CreateItem",
+        &[int_s(fourcc(b"aiab") as i32), real_s(10.0), real_s(10.0)],
+    );
     // 已持有物品（英雄 (0,0) 在矩形内）——枚举须跳过。
-    let held = call(&mut core, "UnitAddItemById", &[h_s(hero), int_s(fourcc(b"aiab") as i32)]);
+    let held = call(
+        &mut core,
+        "UnitAddItemById",
+        &[h_s(hero), int_s(fourcc(b"aiab") as i32)],
+    );
     assert_ne!(held, 0);
 
-    let rect = call(&mut core, "Rect", &[real_s(0.0), real_s(0.0), real_s(10.0), real_s(10.0)]);
+    let rect = call(
+        &mut core,
+        "Rect",
+        &[real_s(0.0), real_s(0.0), real_s(10.0), real_s(10.0)],
+    );
     let plans_before = core.domain_tables_ref().item_enum.enum_plans.len();
     // nil rect：无动作。
     call(&mut core, "EnumItemsInRect", &[h_s(0), h_s(0), h_s(1)]);
-    assert_eq!(core.domain_tables_ref().item_enum.enum_plans.len(), plans_before);
+    assert_eq!(
+        core.domain_tables_ref().item_enum.enum_plans.len(),
+        plans_before
+    );
 
     call(&mut core, "EnumItemsInRect", &[h_s(rect), h_s(0), h_s(1)]);
     let plan = core
@@ -658,9 +904,15 @@ fn i23_enum_items_in_rect_filter_and_nested_slots() {
             seen.push(c.enum_item());
             let outer = c.enum_item();
             let outer_filter = c.filter_item();
-            c.run_enum_in_rect([outer], true, true, |_| outer_filter != 0, |ic| {
-                seen.push(ic.enum_item());
-            });
+            c.run_enum_in_rect(
+                [outer],
+                true,
+                true,
+                |_| outer_filter != 0,
+                |ic| {
+                    seen.push(ic.enum_item());
+                },
+            );
             assert_eq!(c.enum_item(), outer, "内层弹后恢复外层槽 0xd");
         },
     );
@@ -685,8 +937,16 @@ fn i24_remove_item_from_stock_native() {
     assert!(core.domain_tables_ref().shop(shop).is_none());
 
     call(&mut core, "SetItemTypeSlots", &[h_s(shop), int_s(6)]);
-    call(&mut core, "AddItemToStock", &[h_s(shop), int_s(i1), int_s(2), int_s(3)]);
-    call(&mut core, "AddItemToStock", &[h_s(shop), int_s(i2), int_s(1), int_s(3)]);
+    call(
+        &mut core,
+        "AddItemToStock",
+        &[h_s(shop), int_s(i1), int_s(2), int_s(3)],
+    );
+    call(
+        &mut core,
+        "AddItemToStock",
+        &[h_s(shop), int_s(i2), int_s(1), int_s(3)],
+    );
     let has = |core: &TickExecCore, id: i32| {
         core.domain_tables_ref()
             .shop(shop)
@@ -704,7 +964,11 @@ fn i24_remove_item_from_stock_native() {
     // 再移除同 id（已空）/id=0/未知店：静默。
     call(&mut core, "RemoveItemFromStock", &[h_s(shop), int_s(i1)]);
     call(&mut core, "RemoveItemFromStock", &[h_s(shop), int_s(0)]);
-    call(&mut core, "RemoveItemFromStock", &[h_s(0x0BAD_0200), int_s(i2)]);
+    call(
+        &mut core,
+        "RemoveItemFromStock",
+        &[h_s(0x0BAD_0200), int_s(i2)],
+    );
     assert!(!has(&core, i1) && has(&core, i2));
     assert_eq!(core.domain_tables_ref().shops.len(), 1, "未知店不建实例");
 

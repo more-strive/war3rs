@@ -208,10 +208,7 @@ impl<'a> ItemOrderGates<'a> {
     }
 
     fn alive(&self) -> bool {
-        self.core
-            .units
-            .get(&self.unit)
-            .is_some_and(|u| !u.removed)
+        self.core.units.get(&self.unit).is_some_and(|u| !u.removed)
     }
 
     fn chain_error(&self, order_id: u32, slot: u32) -> u32 {
@@ -222,16 +219,16 @@ impl<'a> ItemOrderGates<'a> {
             .get(&self.unit)
             .map(|u| u.flags_5c)
             .unwrap_or(0);
-        let abil_err = self
-            .core
-            .spell_abilities
-            .get(&self.unit)
-            .map(|e| {
-                orders::chain_order_error(e.list.iter().map(|a| {
-                    orders::ability_order_error(a.disable_3c, a.disable_40, a.disable_44)
-                }))
-            })
-            .unwrap_or(0);
+        let abil_err =
+            self.core
+                .spell_abilities
+                .get(&self.unit)
+                .map(|e| {
+                    orders::chain_order_error(e.list.iter().map(|a| {
+                        orders::ability_order_error(a.disable_3c, a.disable_40, a.disable_44)
+                    }))
+                })
+                .unwrap_or(0);
         orders::can_issue_immediate(order_id, unit_flags, abil_err)
     }
 
@@ -398,11 +395,7 @@ impl TickExecCore {
 
     /// `Unit_AddItem@0x6f64be90(unit, item, flag=1)` 共用体：门 → 首空槽/powerup 分流
     /// （`unit_add_item`），事件并入发射序；入槽成功时英雄持有者增量三围绿字。
-    fn add_item_common(
-        &mut self,
-        unit: i32,
-        item_handle: i32,
-    ) -> Result<AddItemOutcome, u8> {
+    fn add_item_common(&mut self, unit: i32, item_handle: i32) -> Result<AddItemOutcome, u8> {
         let Some(u) = self.units.get_mut(&unit) else {
             return Err(CAN_ADD_OK);
         };
@@ -481,6 +474,10 @@ impl TickExecCore {
     /// `HasInventory` ∧ `CanAddItem(skip=1, is_powerup, 0)==0`（任一失败返 0）→
     /// **先剥离原活持有者**（`[item+0x8c/+0x90]` → `IsLiveAgile` → `Unit_RemoveItem`）→
     /// `Unit_AddItem(unit, item, 1)` 并透传布尔面。
+    ///
+    /// 外壳对原持有者与目标单位**不做异同比较**（`ref != 0 && IsLiveAgile(ref)` 即
+    /// 卸下）：同一单位对已在包内的物品再调本 native＝先卸（发 `DROP`）再入首空槽
+    /// （发 `PICKUP`），不会在第二个槽重复写入同一物品。
     pub fn unit_add_item_native(&mut self, unit: i32, item_handle: i32) -> bool {
         if unit == 0 || item_handle == 0 {
             return false;
@@ -506,7 +503,7 @@ impl TickExecCore {
         }
         let prev = self.items.get(&item_handle).and_then(|i| i.owner_8c);
         if let Some(prev) = prev {
-            if prev != unit && self.units.get(&prev).is_some_and(|u| !u.removed) {
+            if self.units.get(&prev).is_some_and(|u| !u.removed) {
                 self.unit_remove_item(prev, item_handle);
             }
         }
@@ -1167,10 +1164,9 @@ pub fn try_call_item(
         // ===== E-0309 增补五 I20：库存环 6 名 =====
         // UnitAddItem@0x6f1fa610 (Hunit;Hitem;)B：HasInv/CanAdd(1,pwr,0)→剥离原活持有者
         // →Unit_AddItem(1) 透传。
-        "UnitAddItem" => Some(Ok(bool_slot(core.unit_add_item_native(
-            int_arg(args, 0),
-            int_arg(args, 1),
-        )))),
+        "UnitAddItem" => Some(Ok(bool_slot(
+            core.unit_add_item_native(int_arg(args, 0), int_arg(args, 1)),
+        ))),
         // UnitAddItemToSlotById@0x6f1fa7b0 (Hunit;II)B：先造物→外层门→置 0x100→
         // Unit_AddItemToSlot(skip=0) 透传（门失败物品留地面）。
         "UnitAddItemToSlotById" => Some(Ok(bool_slot(core.unit_add_item_to_slot_by_id(
@@ -1188,15 +1184,13 @@ pub fn try_call_item(
             core.unit_remove_item_from_slot_native(int_arg(args, 0), int_arg(args, 1)),
         ))),
         // UnitHasItem@0x6f1fad90 (Hunit;Hitem;)B：门→Unit_HasItem_core。
-        "UnitHasItem" => Some(Ok(bool_slot(core.unit_has_item_native(
-            int_arg(args, 0),
-            int_arg(args, 1),
-        )))),
+        "UnitHasItem" => Some(Ok(bool_slot(
+            core.unit_has_item_native(int_arg(args, 0), int_arg(args, 1)),
+        ))),
         // UnitItemInSlot@0x6f1faf50 (Hunit;I)Hitem;：门→Unit_ItemInSlot_core。
-        "UnitItemInSlot" => Some(Ok(handle_slot(core.unit_item_in_slot_native(
-            int_arg(args, 0),
-            int_arg(args, 1),
-        )))),
+        "UnitItemInSlot" => Some(Ok(handle_slot(
+            core.unit_item_in_slot_native(int_arg(args, 0), int_arg(args, 1)),
+        ))),
         // ===== I21：使用与掉落 6 名（4 重前置门＋派发 E-0310 S8 三核） =====
         // UnitDropItemPoint@0x6f1fac20：点门 0x6f6806d0(0/0xdc)→COrderWidget(
         // target=0,item,x*,y*) 下发返 1。
@@ -1259,7 +1253,9 @@ pub fn try_call_item(
                 let mut log = Vec::new();
                 let ret = {
                     let mut g = ItemOrderGates::new(core, unit);
-                    issue_tgt_core(&mut g, &mut log, true, true, flags, order, owner, item, x, y)
+                    issue_tgt_core(
+                        &mut g, &mut log, true, true, flags, order, owner, item, x, y,
+                    )
                 };
                 apply_item_issue_log(core, unit, &log);
                 ret != 0
@@ -1414,11 +1410,7 @@ pub fn try_call_item(
             let Some(type_id) = core.items.get(&int_arg(args, 0)).map(|i| i.type_id_30) else {
                 return Some(Ok(string_slot(0)));
             };
-            let name = core
-                .hero_constants
-                .tables
-                .item_name(type_id)
-                .to_string();
+            let name = core.hero_constants.tables.item_name(type_id).to_string();
             let id = core.spell_orders.intern(&name);
             Some(Ok(string_slot(id)))
         }
@@ -1584,7 +1576,9 @@ pub fn try_call_item(
             Some(Ok(null_slot()))
         }
         // GetEnumItem@0x6f1e2170：槽 13（0xd）栈顶。
-        "GetEnumItem" => Some(Ok(handle_slot(core.hero_constants.tables.item_enum.enum_item()))),
+        "GetEnumItem" => Some(Ok(handle_slot(
+            core.hero_constants.tables.item_enum.enum_item(),
+        ))),
         // GetFilterItem@0x6f1e2490：槽 14（0xe）栈顶。
         "GetFilterItem" => Some(Ok(handle_slot(
             core.hero_constants.tables.item_enum.filter_item(),

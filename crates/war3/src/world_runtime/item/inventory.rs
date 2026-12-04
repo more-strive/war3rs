@@ -502,7 +502,8 @@ pub fn ainv_add_item(
 ) -> Option<u32> {
     for slot in 0..inv.get_size() as i32 {
         if inv.get_slot(slot as u32).is_none() {
-            return match ainv_add_to_slot(inv, owner_flags_5c, owner, item_handle, item, slot, sink) {
+            return match ainv_add_to_slot(inv, owner_flags_5c, owner, item_handle, item, slot, sink)
+            {
                 AddToSlotOutcome::Stored => Some(slot as u32),
                 _ => None,
             };
@@ -555,10 +556,12 @@ pub fn unit_add_item(
         };
         return Ok(AddItemOutcome::Stored { slot });
     }
-    Ok(match ainv_use_powerup(unit, item_handle, item, probes.powerup_vt98_error, sink) {
-        ActivateOutcome::PowerupFailed => AddItemOutcome::PowerupFailed,
-        _ => AddItemOutcome::PowerupUsed,
-    })
+    Ok(
+        match ainv_use_powerup(unit, item_handle, item, probes.powerup_vt98_error, sink) {
+            ActivateOutcome::PowerupFailed => AddItemOutcome::PowerupFailed,
+            _ => AddItemOutcome::PowerupUsed,
+        },
+    )
 }
 
 /// `Unit_AddItemToSlot@0x6f64bf00(unit, item, slot, play_sound, skip_check)`：
@@ -660,7 +663,8 @@ where
         .copied()
         .any(|id| id != 0 && is_active(id));
     if hit {
-        slot.unwrap_or(-1).wrapping_add(ORDER_ACTIVE_ITEM_BASE as i32) as u32
+        slot.unwrap_or(-1)
+            .wrapping_add(ORDER_ACTIVE_ITEM_BASE as i32) as u32
     } else {
         ITEM_DEFAULT_ORDER_ID
     }
@@ -922,7 +926,11 @@ mod tests {
                 u32::from_be_bytes(*b"AInv")
             ]
         );
-        assert_eq!(parse_abil_list("AIh1-AIx5_AIab\tAInv,AHer").len(), 4, "上限 4 截断");
+        assert_eq!(
+            parse_abil_list("AIh1-AIx5_AIab\tAInv,AHer").len(),
+            4,
+            "上限 4 截断"
+        );
         assert_eq!(unit_drop_item_slot_order(3), 0x00d0_025);
         assert_eq!(ORDER_DROP_ITEM_POINT, 0x00d0_021);
         assert_eq!(ITEM_DEFAULT_ORDER_ID, 0x00d0_142);
@@ -967,7 +975,15 @@ mod tests {
         assert_eq!(sink.0.len(), 1);
         // 幻象（bit30）入槽：成功但跳过 PICKUP。
         assert_eq!(
-            ainv_add_to_slot(&mut inv, UNIT_FLAG_ILLUSION, UNIT, 0x502, &mut other, 0, &mut sink),
+            ainv_add_to_slot(
+                &mut inv,
+                UNIT_FLAG_ILLUSION,
+                UNIT,
+                0x502,
+                &mut other,
+                0,
+                &mut sink
+            ),
             AddToSlotOutcome::Stored
         );
         assert_eq!(inv.get_slot(0), Some(0x502));
@@ -1012,7 +1028,9 @@ mod tests {
         let mut power = ItemState::new(3, 0.0, 0.0);
         power.flags_20 = crate::world_runtime::item::ITEM_FLAG_POWERUP;
         assert_eq!(
-            unit_add_item_to_slot_core(&mut inv, 0, UNIT, 0x503, &mut power, 1, 0, &probes, &mut sink),
+            unit_add_item_to_slot_core(
+                &mut inv, 0, UNIT, 0x503, &mut power, 1, 0, &probes, &mut sink
+            ),
             Ok(AddItemOutcome::Stored { slot: 1 })
         );
         assert_eq!(inv.get_slot(1), Some(0x503));
@@ -1022,7 +1040,17 @@ mod tests {
         let mut power2 = ItemState::new(4, 0.0, 0.0);
         power2.flags_20 = crate::world_runtime::item::ITEM_FLAG_POWERUP;
         assert_eq!(
-            unit_add_item_to_slot_core(&mut inv2, 0, UNIT, 0x504, &mut power2, 1, 0, &probes, &mut sink),
+            unit_add_item_to_slot_core(
+                &mut inv2,
+                0,
+                UNIT,
+                0x504,
+                &mut power2,
+                1,
+                0,
+                &probes,
+                &mut sink
+            ),
             Ok(AddItemOutcome::PowerupUsed)
         );
         assert!(power2.destroyed);
@@ -1030,7 +1058,9 @@ mod tests {
         // 指定槽越界：落槽失败 → 0x11。
         let mut item = usable_item(0x6b_6e_67, "AIab");
         assert_eq!(
-            unit_add_item_to_slot_core(&mut inv, 0, UNIT, 0x505, &mut item, 6, 0, &probes, &mut sink),
+            unit_add_item_to_slot_core(
+                &mut inv, 0, UNIT, 0x505, &mut item, 6, 0, &probes, &mut sink
+            ),
             Err(CAN_ADD_FULL)
         );
     }

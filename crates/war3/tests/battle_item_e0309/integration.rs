@@ -16,10 +16,11 @@ use war3::world_runtime::hero::xp::MiscGameHeroConstants;
 use war3::world_runtime::hero::{HeroState, PrimaryAttr};
 use war3::world_runtime::item::slk::ItemDataSlk;
 use war3::world_runtime::item::{
-    manipulated_item_route, ItemEventKind, ManipulatedItemRoute, CITEM_VTABLE, CITEM_VT_COLLISION_RADIUS,
-    CITEM_VT_GET_PLAYER, CITEM_VT_HIDE, CITEM_VT_INIT_FROM_TYPE, CITEM_VT_PLACE, CITEM_VT_POSITION,
-    CITEM_VT_SET_LIFE, ITEM_EVENT_PLAYER_DROP, ITEM_EVENT_PLAYER_PICKUP, ITEM_EVENT_PLAYER_USE,
-    ITEM_EVENT_UNIT_DROP, ITEM_EVENT_UNIT_PICKUP, ITEM_EVENT_UNIT_USE, MANIPULATED_ITEM_KEYS,
+    manipulated_item_route, ItemEventKind, ManipulatedItemRoute, CITEM_VTABLE,
+    CITEM_VT_COLLISION_RADIUS, CITEM_VT_GET_PLAYER, CITEM_VT_HIDE, CITEM_VT_INIT_FROM_TYPE,
+    CITEM_VT_PLACE, CITEM_VT_POSITION, CITEM_VT_SET_LIFE, ITEM_EVENT_PLAYER_DROP,
+    ITEM_EVENT_PLAYER_PICKUP, ITEM_EVENT_PLAYER_USE, ITEM_EVENT_UNIT_DROP, ITEM_EVENT_UNIT_PICKUP,
+    ITEM_EVENT_UNIT_USE, MANIPULATED_ITEM_KEYS,
 };
 use war3::world_runtime::softfloat::soft_add;
 

@@ -143,7 +143,13 @@ mod tests {
     fn null_filter_passes_and_null_action_skips_enum_slot() {
         let mut ctx = ItemEnumContext::default();
         let mut seen = Vec::new();
-        ctx.run_enum_in_rect([1, 2], false, false, |_| false, |c| seen.push(c.enum_item()));
+        ctx.run_enum_in_rect(
+            [1, 2],
+            false,
+            false,
+            |_| false,
+            |c| seen.push(c.enum_item()),
+        );
         assert!(seen.is_empty(), "action_present=false 不执行");
         // filter 仍逐件压弹后复位。
         assert_eq!(ctx.filter_stack, Vec::<i32>::new());
@@ -176,17 +182,29 @@ mod tests {
     fn nested_enum_depth_two_restores_stacks() {
         let mut ctx = ItemEnumContext::default();
         let mut log = Vec::new();
-        ctx.run_enum_in_rect([10, 11], true, true, |_| true, |c| {
-            let outer = c.enum_item();
-            log.push(("outer", outer));
-            // 嵌套期间栈顶换成内层件；弹后外层恢复。
-            let outer_filter = c.filter_item();
-            c.run_enum_in_rect([20], true, true, |_ic| outer_filter == 10, |ic| {
-                log.push(("inner", ic.enum_item()));
-            });
-            assert_eq!(c.filter_item(), outer_filter, "内层弹后恢复外层 Filter");
-            assert_eq!(c.enum_item(), outer, "内层弹后恢复外层 Enum");
-        });
+        ctx.run_enum_in_rect(
+            [10, 11],
+            true,
+            true,
+            |_| true,
+            |c| {
+                let outer = c.enum_item();
+                log.push(("outer", outer));
+                // 嵌套期间栈顶换成内层件；弹后外层恢复。
+                let outer_filter = c.filter_item();
+                c.run_enum_in_rect(
+                    [20],
+                    true,
+                    true,
+                    |_ic| outer_filter == 10,
+                    |ic| {
+                        log.push(("inner", ic.enum_item()));
+                    },
+                );
+                assert_eq!(c.filter_item(), outer_filter, "内层弹后恢复外层 Filter");
+                assert_eq!(c.enum_item(), outer, "内层弹后恢复外层 Enum");
+            },
+        );
         assert_eq!(log, vec![("outer", 10), ("inner", 20), ("outer", 11)]);
         assert!(ctx.enum_stack.is_empty() && ctx.filter_stack.is_empty());
     }

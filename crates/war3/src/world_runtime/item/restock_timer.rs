@@ -193,7 +193,10 @@ mod tests {
         assert_eq!(t.total_chunks_0x14, 2);
         assert_eq!(t.rem_chunks_0x16, 2);
         assert_eq!(t.rem_tail_0x18, 10.5);
-        assert_eq!(t.flags_0x10 & TIMER_FLAG_MULTI_CHUNK, TIMER_FLAG_MULTI_CHUNK);
+        assert_eq!(
+            t.flags_0x10 & TIMER_FLAG_MULTI_CHUNK,
+            TIMER_FLAG_MULTI_CHUNK
+        );
         assert_eq!(t.queued_delay, CHUNK_BASE);
         assert_eq!(t.duration(), 250.5);
         // rem_chunks=2 → 120 + (expire−now) + tail；expire−now=120 时回满 250.5。
@@ -207,7 +210,11 @@ mod tests {
         t.arm(250.5);
         t.cancel();
         assert!(!t.armed);
-        assert_eq!(t.flags_0x10 & TIMER_CANCEL_PENDING, 0, "周期节点不置取消挂起");
+        assert_eq!(
+            t.flags_0x10 & TIMER_CANCEL_PENDING,
+            0,
+            "周期节点不置取消挂起"
+        );
         assert_eq!(
             t.flags_0x10 & TIMER_FLAG_MULTI_CHUNK,
             TIMER_FLAG_MULTI_CHUNK,

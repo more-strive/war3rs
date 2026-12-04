@@ -957,7 +957,8 @@ fn ai_e0330_families_armed_all_zero_unsupported() {
                     matches!(cls, Class::ArmedReject)
                         && why.is_some_and(|w| w.contains("空上下文")),
                     "E-0330 {}（{}）应 ArmedReject/空上下文，实际 {cls:?} ({why:?})",
-                    spec.name, c
+                    spec.name,
+                    c
                 );
                 unguarded += 1;
             }
@@ -973,5 +974,91 @@ fn ai_e0330_families_armed_all_zero_unsupported() {
         }
     }
     assert_eq!(unguarded, 82, "G10 无守卫直解引用 82 名（S10.1）");
-    assert_eq!(guarded, 48, "G10 其余 48 名（15 无关＋20 守卫 void＋7 守卫返 0＋AI 入口 6）");
+    assert_eq!(
+        guarded, 48,
+        "G10 其余 48 名（15 无关＋20 守卫 void＋7 守卫返 0＋AI 入口 6）"
+    );
+}
+
+/// **全表 `TableUnsupported` 归零锁**（2026-12-04 ITEM2-W 接管收尾窗；契约=E-0309
+/// 增补五 I20–I24，行为验收=`battle_item_e0309::remain`）。
+///
+/// R94（REMAIN7-W：E-0328 M6–M7＋E-0314 T6 七名）与 R95（ITEM2-W：物品族余 33 名）
+/// 落码后，E-0211 注册表全表 1291 名再无 catch-all 兜底名：实测 1157 `ArmedOk`＋
+/// 134 `ArmedReject`＋0 `TableUnsupported`（2026-12-04 隔离树读数）。
+///
+/// 本测锁两件事，**不锁**全表 `ArmedOk`/`ArmedReject` 的具体分配（各族面由既有族测
+/// 分别锁，后续刀改分类不必动这里）：
+/// - 全表零 `TableUnsupported`——任何 native 退回「实现体未取证」/「仅 AI 块注册」即红；
+/// - 「物品」族 63 名全数有臂，且增补五 33 名（`ROSTER_SHA1 d37dd807…8473`）逐名在册、
+///   非 `TableUnsupported`。
+#[test]
+fn whole_table_zero_unsupported_and_item_e0309_remain33_armed() {
+    let all = classified();
+    assert_eq!(all.len(), NATIVE_TABLE.len(), "台账名数＝表长");
+    let unsupported: Vec<&str> = all
+        .iter()
+        .filter(|(_, (_, c, _))| matches!(c, Class::TableUnsupported))
+        .map(|(n, _)| *n)
+        .collect();
+    assert!(
+        unsupported.is_empty(),
+        "全表 TableUnsupported 应为零（R95 归零后回退：{unsupported:?}）"
+    );
+
+    let item_rows: Vec<_> = all.iter().filter(|(_, (f, _, _))| *f == "物品").collect();
+    assert_eq!(item_rows.len(), 63, "物品族名数");
+    assert!(
+        item_rows
+            .iter()
+            .all(|(_, (_, c, _))| matches!(c, Class::ArmedOk | Class::ArmedReject)),
+        "物品族应 100% 有臂"
+    );
+
+    // I20 库存环 6／I21 派发 6／I22 读写 15＋事件取值 2／I23 枚举 3／I24 商店 1。
+    const ITEM2_REMAIN33: [&str; 33] = [
+        "UnitAddItem",
+        "UnitAddItemToSlotById",
+        "UnitRemoveItem",
+        "UnitRemoveItemFromSlot",
+        "UnitHasItem",
+        "UnitItemInSlot",
+        "UnitDropItemPoint",
+        "UnitDropItemSlot",
+        "UnitDropItemTarget",
+        "UnitUseItem",
+        "UnitUseItemPoint",
+        "UnitUseItemTarget",
+        "GetItemLevel",
+        "GetItemName",
+        "GetItemPlayer",
+        "GetItemType",
+        "IsItemIdPawnable",
+        "IsItemIdPowerup",
+        "IsItemIdSellable",
+        "IsItemSellable",
+        "SetItemDropID",
+        "SetItemInvulnerable",
+        "SetItemPawnable",
+        "SetItemPlayer",
+        "SetItemPosition",
+        "SetItemUserData",
+        "SetItemVisible",
+        "GetOrderTargetItem",
+        "GetSoldItem",
+        "EnumItemsInRect",
+        "GetEnumItem",
+        "GetFilterItem",
+        "RemoveItemFromStock",
+    ];
+    for name in ITEM2_REMAIN33 {
+        let (fam, cls, why) = all
+            .get(name)
+            .unwrap_or_else(|| panic!("E-0309 增补五 {name} 应在台账中"));
+        assert_eq!(*fam, "物品", "E-0309 增补五 {name} 应属物品族");
+        assert!(
+            matches!(cls, Class::ArmedOk | Class::ArmedReject),
+            "E-0309 增补五 {name} 应有臂，实际 {cls:?} ({why:?})"
+        );
+    }
 }

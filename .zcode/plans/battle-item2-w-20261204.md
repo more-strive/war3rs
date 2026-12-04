@@ -45,7 +45,7 @@
 
 | 输入 | 预期 | 依据 |
 |---|---|---|
-| `UnitAddItem(u,i)`，i 原属活单位 p≠u | 先 `Unit_RemoveItem(p,i)`（发 DROP），再 `Unit_AddItem(u,i,1)`；成功返 i 句柄（bool 真） | 事实一 1 |
+| `UnitAddItem(u,i)`，i 原属活单位 p（外壳不比 p 与 u 异同，含 p＝u） | 先 `Unit_RemoveItem(p,i)`（发 DROP），再 `Unit_AddItem(u,i,1)`（发 PICKUP、入首空槽）；成功返 i 句柄（bool 真） | 事实一 1 |
 | `UnitAddItem` 门败（死亡位/无库存/满库） | 返 false，零事件；原持有者不剥离 | 事实一 1＋`Unit_CanAddItem` 6/6 |
 | `UnitAddItemToSlotById(u,id,slot)` | 先在单位位置造物；门败物品留地面返 false；成功置 `0x100`→`AddToSlot` 返 true | 事实一 1 |
 | `UnitItemInSlot(u,-1)` / `(u,6)` | 无符号越界→0 | 事实一 2 |
@@ -199,8 +199,8 @@
 
 ## 收尾实测（2026-12-04）
 
-- HEAD 核对：开工证据提交 `dbbf6c89`；验证时主目录 HEAD 已随他窗推进至 `0c21c1b1`。
-  本窗按 `window_stage.py` 圈定文件提交，零卷入他窗改动。
+- HEAD 核对：开工证据提交 `dbbf6c89`；提交基点 `577570de`（REMAIN7-W 落库后），提交
+  `02e19595`（11 文件）。本窗按 `window_stage.py` 圈定文件提交，零卷入他窗改动。
 - 证据身份：War3.exe `487622df…e0f2`、Game.dll `e04d1716…d0c3a`（与 EVIDENCE 基准一致）；
   证据静态 47/47（sha256 `3bb9d153…6c84`）、emu 136/136（sha256 `6d36f74c…c7a3`）。
 - `cargo test -p war3 --test battle_item_e0309` → **39 passed; 0 failed**（EXIT=0；含
@@ -216,4 +216,15 @@
   可以进行提交」后改用上两条窗口范围验收；`./war3rs.ps1 build` 同因未执行。
 - 结论：33 名全部实臂；窗口套件 39/39、物品库单测 58/58 全绿；证据缺口（U-I5/I6/I11/I20、
   `0x6f053df0` 位型、订单载荷 `obj` 槽、`'AAsp'` 类链）登记移交取证窗。
+
+## 接管收尾补记（2026-12-04，ZCode 接管窗）
+
+用户令「把 workbuddy 和 qoder 的都开发完进行提交」。Qoder 会话按用户「只确认当前窗口的可以进行提交」以窗口范围验收提交 `02e19595` 后收口；以下由接管窗补齐（台账 R95）：
+
+- **证据对位修正**：`UnitAddItem` 外壳原实现带 `prev != unit`（原持有者≠目标单位才剥离），本记录上方契约表亦曾误写为「p≠u」——E-0309 增补五 事实一 1 的外壳是 `ref != 0 && IsLiveAgile(ref)` 即调 `Unit_RemoveItem`，**不比较目标单位**。已去掉该条件：同持有者对已在包内的物品再调 `UnitAddItem`＝先卸（DROP）后入首空槽（PICKUP）；原实现会往第二个槽重复写同一物品、满包时误拒。新增验收 `remain::i20_same_holder_readd_strips_first_then_restores`（首空槽落位、原槽清空、满包仍成功、事件序逐项）。
+- **格式**：rustfmt 清掉本刀引入的 54 处格式差异（`item_natives.rs` 8、`inventory.rs` 8、`remain.rs` 33、`enumerate.rs` 2、`restock_timer.rs` 2、`integration.rs` 1）——只动行布局与尾逗号。
+- **共享审计**（REMAIN7-W 任务书约定「按两边实际合入后的审计结果报告全表数字」）：`native_coverage_audit_e0211.rs` 新增 `whole_table_zero_unsupported_and_item_e0309_remain33_armed`（全表零 `TableUnsupported`＋物品族 63/63＋增补五 33 名逐名在册；不锁全表 ArmedOk/ArmedReject 分配）。合并后实测：E-0211 注册表全表 **1291 名＝ArmedOk 1157／ArmedReject 134／TableUnsupported 0**（common.j 声明面 1160 名＝1108／52／0）。
+- **文档**：`docs/evidence/e0309.md` 消费注记三、`docs/EVIDENCE.md` E-0309 行、`docs/TRACKS.md` TR-BATTLE 己句两处、`.zcode/plans/battle-parity-ledger.md` R95 节。
+- **验证（隔离树 `.local/takeover-20261204/isoA`，独立 target；落库父提交 `0009c235`＋本补记）**：`battle_item_e0309` 40/40；`--lib world_runtime::item` 58/58；`native_coverage_audit_e0211` 15/15；`evidence_index_format` 5/5；`melee_closure_audit_e0269` 1/1；`cargo check -p war3 --all-targets` 退出码 0；触及文件 rustfmt `--check` 零差异。全量 `./war3rs.ps1 test`／`build` 按用户令（窗口范围验收、多窗在途）未跑，归收班/验收级。日志 `.local/takeover-20261204/{audit-final,focused-C,focused-D,focused-E}.log`。
+- **新增未决**：`restock_timer::split_chunks` 现用 IEEE `(dur/120).trunc()`＋`dur % 120.0`——E-0330 增补三（R93）已给出位级模型（软 fmod 尾差 12 ulp、整倍数多排 `1e-4f` 微段），接入点已留，替换归后续刀。
 
