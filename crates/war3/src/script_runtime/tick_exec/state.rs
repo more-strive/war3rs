@@ -1,0 +1,622 @@
+//! 执行域对象维护、事件上下文及科技树计数。
+
+use std::collections::BTreeMap;
+
+use super::{
+    DialogButtonRecord, FireTarget, GroupRecord, LocationRecord, TechTreeRecord, TickExecCore,
+    TimedTextRecord, TriggerJournalEntry, TriggerJournalOp, UnitPositionSource, UnitRecord,
+    DIALOG_BUTTON_HANDLE_BASE,
+};
+
+impl TickExecCore {
+    /// 世界单位集计数（removed=false 行——RemoveUnit 承载旗后口径；引擎
+    /// 对应面=句柄表活性，写方⑨沿留=记录形注记）。
+    pub fn world_unit_count(&self) -> usize {
+        self.units.values().filter(|u| !u.removed).count()
+    }
+
+    /// 落世界放置账本读面（第三源实体仓——ScriptUnit 路径；U-B6）。
+    /// 每调用每实例（活性剔除不发生：removed 旗只动记录面——移除写方⑨
+    /// 沿留，账本=落世界时点事实）。
+    pub fn world_store(&self) -> &crate::entity_store::EntityStore {
+        &self.world_store
+    }
+
+    /// 单位句柄→落世界实体锚（U-B6 落世界边读面；未登记/域外 None）。
+    pub fn world_entity_of(&self, handle: i32) -> Option<crate::world_entities::EntityId> {
+        self.unit_entity.get(&handle).copied()
+    }
+
+    /// 位置读穿源装配（增补六 C20；入口对账站调用，幂等覆盖同一个共享源）。
+    pub fn set_unit_position_source(&mut self, src: Option<std::rc::Rc<dyn UnitPositionSource>>) {
+        self.unit_position_source = src;
+    }
+
+    /// 单位现行世界位——**位置消费方的唯一取位函数**（增补六 C20）：在提供者
+    /// 管理下的单位（接过行走订单）由提供者现位作答（`FUN_6f03d790` 的读穿：
+    /// `pos(now)·32+下界`）；其余（未在管：未挂接／未接行走订单／已摘除）回退
+    /// 单位记录的放置事实。句柄无记录＝`None`。
+    pub fn unit_position(&self, handle: i32) -> Option<[f32; 2]> {
+        let rec = self.units.get(&handle)?;
+        if let (Some(src), Some(entity)) =
+            (&self.unit_position_source, self.unit_entity.get(&handle))
+        {
+            if let Some(p) = src.unit_position(*entity) {
+                return Some(p);
+            }
+        }
+        Some([rec.x, rec.y])
+    }
+
+    /// 放置链第⑤步「终值写回描述块」（增补六事实 AL／契约 C22：放置体
+    /// `FUN_6f635de0` 末 `*a2=pt.x; *a3=pt.y`——0x6f635ebc／0x6f635ec2）：
+    /// 钳制后的放置位才是单位位置的来源。句柄无记录＝零效果。
+    pub fn write_back_unit_position(&mut self, handle: i32, pos: [f32; 2]) {
+        if let Some(rec) = self.units.get_mut(&handle) {
+            rec.x = pos[0];
+            rec.y = pos[1];
+        }
+    }
+
+    /// Location 产生侧单一源（E-0253 §5：AGILE 借出→{+0x24,+0x28} 写→
+    /// `FUN_6f2651d0(obj,1)` 注册——Location/GetUnitLoc/GetStartLocationLoc
+    /// 三产生站同构）。
+    pub(crate) fn create_location(&mut self, x: f32, y: f32) -> i32 {
+        let h = self.next_location_handle;
+        self.next_location_handle = self.next_location_handle.wrapping_add(1);
+        self.locations.insert(
+            h,
+            LocationRecord {
+                x,
+                y,
+                destroy_requested: false,
+            },
+        );
+        h
+    }
+
+    /// location 句柄解析（FUN_6f1d0010 产品近似=句柄域判别——W-④ 同法；
+    /// 域外=None ⇒ 读侧 0.0f/写侧静默）。
+    pub(super) fn location_of(&self, handle: i32) -> Option<LocationRecord> {
+        self.locations.get(&handle).copied()
+    }
+
+    /// CreateUnit 世界成型体单一源（E-0211Y 三段+E-0253 §3 工厂调用面：
+    /// 玩家解析失败返 null 短路→工厂 FUN_6f630f20→`FUN_6f2651d0(unit,0)`
+    /// 注册。CreateUnit/CreateUnitAtLoc 两产生站共用）。**落世界边（W2
+    /// 线D=U-B6）**：句柄记录面同步登记第三源实体（ScriptUnit 源——放置
+    /// 事实五域原值；账本=[`Self::world_store`]）。
+    pub(super) fn create_unit_world(
+        &mut self,
+        owner_slot: Option<i32>,
+        unit_id: i32,
+        x: f32,
+        y: f32,
+        face: f32,
+    ) -> i32 {
+        let Some(owner) = owner_slot else {
+            return 0;
+        };
+        let h = self.next_unit_handle;
+        self.next_unit_handle += 1;
+        let hero = if crate::world_runtime::hero::is_hero_unit_id(unit_id as u32) {
+            Some(crate::world_runtime::hero::HeroState::default())
+        } else {
+            None
+        };
+        self.units.insert(
+            h,
+            UnitRecord {
+                owner,
+                unit_id,
+                x,
+                y,
+                face,
+                hero,
+                ..UnitRecord::default()
+            },
+        );
+        let entity = self.world_store.instantiate_script_unit(
+            unit_id,
+            crate::world_entities::ScriptUnitFacts {
+                handle: h,
+                owner,
+                x,
+                y,
+                face,
+            },
+        );
+        self.unit_entity.insert(h, entity);
+        h
+    }
+
+    /// 折叠域读（缺省 0.0——管理器 ctor 初值未证 W-⑤）。
+    pub(super) fn camera_fold(&self, idx: usize) -> f32 {
+        self.camera_bound_folds.map(|f| f[idx]).unwrap_or(0.0)
+    }
+
+    /// rect 四读（E-0245 事实面C：+0x24 minY/+0x28 minX/+0x2c maxY/+0x30
+    /// maxX——句柄解析失败四读恒返 0.0f）。
+    pub(super) fn rect_field(&self, handle: i32, which: usize) -> f32 {
+        self.rects
+            .get(&handle)
+            .map(|r| match which {
+                0 => r.min_y,
+                1 => r.min_x,
+                2 => r.max_y,
+                _ => r.max_x,
+            })
+            .unwrap_or(0.0)
+    }
+
+    /// 触发器事件 journal（只读视图——seq 单调；tick_runtime 世界 journal
+    /// 的执行域细粒度配对）。
+    pub fn trigger_journal(&self) -> &[TriggerJournalEntry] {
+        &self.journal
+    }
+
+    /// 清空 journal（长跑压面用；状态域不动）。
+    pub fn clear_trigger_journal(&mut self) {
+        self.journal.clear();
+    }
+
+    /// 落档一 edge（本模块内私有——domain 与桥共用）。
+    pub(super) fn journal_push(&mut self, op: TriggerJournalOp) {
+        let seq = self.journal.len() as u32 + 1;
+        self.journal.push(TriggerJournalEntry { seq, op });
+    }
+
+    pub(super) fn alloc_timer_handle(&mut self) -> i32 {
+        let h = self.next_timer_handle;
+        self.next_timer_handle += 1;
+        h
+    }
+
+    pub(super) fn next_node_seq(&mut self) -> u32 {
+        let s = self.next_seq;
+        self.next_seq += 1;
+        s
+    }
+
+    /// 族1 当前时刻（TimerStart/注册的 due 基——引擎=注册时读族时刻）。
+    pub(super) fn family_now(&self) -> f32 {
+        self.timer_domain.families[0].now_040
+    }
+
+    /// ctx 槽 5 读回面（fire 期间=Some(源句柄)）。
+    pub fn ctx_slot5(&self) -> Option<i32> {
+        self.ctx_slot5
+    }
+
+    /// JASS 流状态注入（宿主/测试固定口径）。引擎写方只有 init 与 step：进程
+    /// 启动 `init(0x69707365)`（＝缺省态）、`SetRandomSeed`、开局补料（后置）。
+    pub fn set_rng_state(&mut self, value: i32, index_word: u32) {
+        self.rng = crate::script_runtime::jass_rng::JassRng::new(value, index_word);
+    }
+
+    /// ctx 槽 10 读面（枚举窗观察）。
+    pub fn ctx_slot10(&self) -> Option<i32> {
+        self.ctx_slot10
+    }
+
+    /// ctx 槽 11 读面（ForForce 枚举窗观察）。
+    pub fn ctx_slot11(&self) -> Option<i32> {
+        self.ctx_slot11
+    }
+
+    /// RNG 当前值读面（步进对账——测试/宿主观察）。
+    pub fn rng_debug_value(&self) -> i32 {
+        self.rng.value()
+    }
+
+    /// RNG 当前索引字读面（`SetRandomSeed` K-5 打包对账）。
+    pub fn rng_debug_index_word(&self) -> u32 {
+        self.rng.index_word()
+    }
+
+    /// 单位类型旗标域直注（IsUnitType case3/4 测试/宿主面——写方=objdb
+    /// 集成沿留 U-D1）。
+    pub fn set_unit_type_flags(&mut self, unit: i32, flags: u32) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            rec.type_flags_1fc = flags;
+        }
+    }
+
+    /// +0x5c 旗标域直注（IsUnitType case0 排除位/case2 STRUCTURE 位）。
+    pub fn set_unit_flags_5c(&mut self, unit: i32, flags: u32) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            rec.flags_5c = flags;
+        }
+    }
+
+    /// +0x248 分类位掩码直注（IsUnitType 分类组测试面）。
+    pub fn set_unit_class_bits(&mut self, unit: i32, bits: u32) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            rec.class_bits_248 = bits;
+        }
+    }
+
+    /// fire 窗口 ctx 对（键+源）注入（GetTrainedUnit/GetSoldUnit 消费面
+    /// ——宿主/测试显式供给；引擎=fire 核窗口置位）。
+    /// ctx 槽 3 注入（GetTriggerPlayer 宿主面——fire 桶型定源产品面待
+    /// 证，先例=显式注入面）。
+    pub fn set_ctx_slot3(&mut self, player: i32) {
+        self.ctx_slot3 = Some(player);
+    }
+
+    /// ctx 槽 11 注入（GetEnumPlayer 宿主面——ForForce 跳板体未档）。
+    pub fn set_ctx_slot11(&mut self, player: i32) {
+        self.ctx_slot11 = Some(player);
+    }
+
+    pub fn set_event_ctx(&mut self, key: u32, source: i32) {
+        self.ctx_event_key = Some(key);
+        self.ctx_event_source = Some(source);
+    }
+
+    /// ctx 事件数据 `[+0x20]` 载荷注入（E-0278 面③：锦标赛双读键门后的
+    /// 返值域——`mov eax,[eax+0x20]`；与 set_event_ctx 同窗）。
+    pub fn set_event_ctx_field20(&mut self, value: i32) {
+        self.ctx_event_field20 = Some(value);
+    }
+
+    /// 作弊门 flags 字节注入（E-0278 面④：bit0x80=NoVictory/bit0x40=
+    /// NoDefeat；写方未证=显式输入，缺省 0=双作弊门关）。
+    pub fn set_cheat_flags(&mut self, flags: u8) {
+        self.cheat_flags = flags;
+    }
+
+    /// 科技树登记注入（E-0278 增补二 R10：GetOrAdd 分类门=配置键读
+    /// FUN_6f327020()[+0xb4]→bit4 结构族/能力表 FUN_6f66ec30→bit8——
+    /// 分类器键值面未转录=宿主显式供给；生灭接线=FUN_6f211a10/21d400/
+    /// 20b240 形的 add/remove 入口）。
+    pub fn techtree_register(&mut self, slot: i32, fourcc: i32, flags: u32) {
+        let reg = self
+            .tech_trees
+            .entry(slot)
+            .or_default()
+            .regs
+            .entry(fourcc)
+            .or_default();
+        reg.flags = flags;
+    }
+
+    /// 科技树增登记（FUN_6f211a10 形）。
+    pub fn techtree_add(&mut self, slot: i32, fourcc: i32, complete: bool) {
+        if let Some(tree) = self.tech_trees.get_mut(&slot) {
+            tree.add_unit(fourcc, complete);
+        }
+    }
+
+    /// 科技树删登记（FUN_6f21d400 形）。
+    pub fn techtree_remove(&mut self, slot: i32, fourcc: i32) {
+        if let Some(tree) = self.tech_trees.get_mut(&slot) {
+            tree.remove_unit(fourcc);
+        }
+    }
+
+    /// 科技树读面（计数器四域——B8/e2e 观测）。
+    pub fn tech_tree(&self, slot: i32) -> Option<&TechTreeRecord> {
+        self.tech_trees.get(&slot)
+    }
+
+    /// 类型名登记（E-0278m：FUN_6f1c2870 objdb 名查面的显式供给——
+    /// objdb 快照 U-D1 未集成的宿主注入域）。
+    pub fn typed_unit_name_register(&mut self, name: &str, fourcc: i32) {
+        self.typed_unit_names.insert(name.to_string(), fourcc);
+    }
+
+    // ===== E-0328 M2-W 桥辅助面 =====
+
+    /// 非 AI 剩余六族域只读视图。
+    pub fn misc_ui_flow(&self) -> &crate::world_runtime::misc_ui_flow::MiscUiFlowState {
+        &self.misc_ui_flow
+    }
+
+    /// 非 AI 剩余六族域可变视图。
+    pub fn misc_ui_flow_mut(&mut self) -> &mut crate::world_runtime::misc_ui_flow::MiscUiFlowState {
+        &mut self.misc_ui_flow
+    }
+
+    /// 非联网门（`0x6f30e910()==0`，`CNetSession+0x2288 ∈ {'LOOP','NONE'}`）。
+    ///
+    /// 会话域无网络会话模型——按「单机」承载（与 `map_host.local_slot` 缺省面一致）；
+    /// 联机同步域归 U-M1，宿主可用 [`Self::set_multiplayer`] 显式覆盖。
+    pub(crate) fn session_not_networked(&self) -> bool {
+        !self.multiplayer
+    }
+
+    /// 联机门显式注入（`IsUnitSelected` 本地表回落/`DisplayLoadDialog`/`ReloadGame`/
+    /// `SaveGame` 共用）。
+    pub fn set_multiplayer(&mut self, on: bool) {
+        self.multiplayer = on;
+    }
+
+    /// 非录像回放门（`0x6f30e9a0()==0`；`DisplayLoadDialog`/`SaveGame` 与非联网门并用）。
+    pub(crate) fn session_not_replay(&self) -> bool {
+        !self.replay
+    }
+
+    /// 录像回放门显式注入。
+    pub fn set_replay(&mut self, on: bool) {
+        self.replay = on;
+    }
+
+    /// fire 窗口 ctx 对（键+源）读面（E-0328 事件取值/存读档事件窗门共用）。
+    pub(crate) fn event_ctx_pair(&self) -> (Option<u32>, Option<i32>) {
+        (self.ctx_event_key, self.ctx_event_source)
+    }
+
+    /// 事件数据字段 `[evt+0x20]` 读面（`GetClickedDialog` 同窗——与 E-0278 面③
+    /// 锦标赛双读同一字段，`ctx_event_source` 是 `CScriptEvent+0x10` 源句柄，异域）。
+    pub(crate) fn event_ctx_field20(&self) -> Option<i32> {
+        self.ctx_event_field20
+    }
+
+    /// 事件数据字段 `[evt+0x2c]` 读面（`GetClickedButton`/`GetResearched`）。
+    pub(crate) fn event_ctx_field2c(&self) -> Option<i32> {
+        self.ctx_event_field2c
+    }
+
+    /// 事件数据字段 `[evt+0x44]` 读面（`GetResearched`）。
+    pub(crate) fn event_ctx_field44(&self) -> Option<i32> {
+        self.ctx_event_field44
+    }
+
+    /// ctx 事件数据 `[+0x2c]` 载荷注入（与 `set_event_ctx` 同窗）。
+    pub fn set_event_ctx_field2c(&mut self, value: i32) {
+        self.ctx_event_field2c = Some(value);
+    }
+
+    /// ctx 事件数据 `[+0x44]` 载荷注入（与 `set_event_ctx` 同窗）。
+    pub fn set_event_ctx_field44(&mut self, value: i32) {
+        self.ctx_event_field44 = Some(value);
+    }
+
+    /// `DialogClear`：清 `tick_exec.dialogs` 的按钮链表（E-0278 核 0x6f20bed0）。
+    pub(crate) fn dialog_clear_buttons(&mut self, dialog: i32) {
+        if let Some(rec) = self.dialogs.get_mut(&dialog) {
+            rec.buttons.clear();
+        }
+    }
+
+    /// `IsTimerDialogDisplayed` 读面（`tick_exec.timer_dialogs` 侧）。
+    pub(crate) fn timer_dialog_displayed(&self, handle: i32) -> Option<bool> {
+        self.timer_dialogs.get(&handle).and_then(|r| r.displayed)
+    }
+
+    /// Waygate 槽位（`'Awrp'` 能力 `[abil+0x6c]` 句柄，合法域 `1..=255`）。
+    ///
+    /// 能力记录域=`UnitRecord.abilities`（键=fourCC）；值=permanent 计数，
+    /// 不含 `[abil+0x6c]` 槽句柄。槽句柄由宿主经 [`Self::set_waygate_slot`] 显式注入
+    /// （能力实例槽域归 E-0310 域；本域只按合法域门读取）。
+    pub(crate) fn waygate_slot(&self, unit: i32) -> Option<i32> {
+        let rec = self.units.get(&unit)?;
+        if rec.removed {
+            return None;
+        }
+        // `'Awrp'` 能力在册？在册才允许查槽（0x6f46f440 FindAbility）——
+        // 「无能力实例」面返 None。
+        let awrp = crate::world_runtime::misc_ui_flow::FOURCC_AWRP as i32;
+        if !rec.abilities.contains_key(&awrp) {
+            return None;
+        }
+        let slot = self.waygate_slots.get(&unit).copied()?;
+        crate::world_runtime::misc_ui_flow::WaygateTable::slot_ok(slot).then_some(slot)
+    }
+
+    /// Waygate 能力槽句柄显式注入（能力实例 `[abil+0x6c]` 域——宿主/桥注入面）。
+    pub fn set_waygate_slot(&mut self, unit: i32, slot: i32) {
+        self.waygate_slots.insert(unit, slot);
+    }
+
+    /// `WaygateActivate` 同步单位能力 bit `0xb`（`0x6f1112c0` 侧写）。
+    pub(crate) fn set_waygate_ability_bit(&mut self, unit: i32, on: bool) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            if on {
+                rec.flags_5c |= 1 << 0xb;
+            } else {
+                rec.flags_5c &= !(1 << 0xb);
+            }
+        }
+    }
+
+    /// 作弊命令已知集合注入（`Cheat 0x6fbe3c8c` 静态命令表的产品面；表内容未逐条
+    /// 转录，缺省空＝全未命中——不猜表内容）。
+    pub fn register_cheat_command(&mut self, cmd: &str) {
+        self.cheat_commands.insert(cmd.to_string());
+    }
+
+    /// 单位可选旗（`byte[unit+0x20] & 2`——`SelectUnit` 加选门）。
+    pub(crate) fn unit_selectable_flag(&self, unit: i32) -> bool {
+        // `byte[unit+0x20]` 的 bit1 与 `UnitRecord.class_bits_248` 非同域；
+        // 证据未给该字节的字段名（`+0x20` 是 CUnit 首字段域，`+0x248` 才是分类位）。
+        // 产品面以 `class_bits_248 & 2` 承载可选旗（宿主显式注入），缺省不可选。
+        self.units
+            .get(&unit)
+            .map(|r| r.class_bits_248 & 2 != 0)
+            .unwrap_or(false)
+    }
+
+    /// 消息区单条投递（`DisplayTextToPlayer` 与既有 `DisplayTimedTextToPlayer` 同入
+    /// `timed_texts`——消息区单一真相；E-0328 M2-W 续作）。
+    pub(crate) fn timed_text_push(&mut self, rec: TimedTextRecord) {
+        self.timed_texts.push(rec);
+    }
+
+    /// `ClearTextMessages`：清空消息区（`[CGameUI+0x3e8]->0x6f0c2340`）。
+    pub(crate) fn timed_texts_clear(&mut self) {
+        self.timed_texts.clear();
+    }
+
+    /// `DestroyFilter`：移除 `filterfuncs` 记录（`0x6f26c5f0` 释放体）；返是否在册。
+    pub(crate) fn filterfunc_remove(&mut self, handle: i32) -> bool {
+        self.filterfuncs.remove(&handle).is_some()
+    }
+
+    /// 荒地格集写（E-0328 `SetBlight` 圆域/`SetBlightPoint` 单格；复用 E-0327
+    /// `geom_region.blight_cells` 与共享寻路格网 `bit 0x20` 写核——单一真相，
+    /// **不**经 `apply_blight_rect`：那是 `SetBlightRect` 专属写日志）。
+    ///
+    /// `cells`＝128 格整数坐标 `(gx, gy)`（`gx = floor(x/128)`）；逐格：域集插删＋
+    /// 该格 4×4 通行子格高字节 `0x20` 位写。返写入格数。
+    pub(crate) fn apply_blight_cells(
+        &mut self,
+        cells: impl Iterator<Item = (i32, i32)>,
+        add: bool,
+    ) -> usize {
+        let step = crate::world_runtime::player_trig_geom::geom_region::BLIGHT_STEP;
+        let mut written = 0usize;
+        for (gx, gy) in cells {
+            if add {
+                self.player_trig_geom.geom.blight_cells.insert((gx, gy));
+            } else {
+                self.player_trig_geom.geom.blight_cells.remove(&(gx, gy));
+            }
+            // `[min_y, min_x, max_y, max_x]`（`CRect` 布局）＝整格半开区间。
+            let aligned = [
+                gy as f32 * step,
+                gx as f32 * step,
+                (gy + 1) as f32 * step,
+                (gx + 1) as f32 * step,
+            ];
+            crate::script_runtime::player_trig_geom_natives::apply_blight_pathing_bit(
+                self, aligned, add,
+            );
+            written += 1;
+        }
+        written
+    }
+
+    /// 类型树子关系登记（config+0x16c/+0x170 域的显式供给）。
+    pub fn typed_children_register(&mut self, fourcc: i32, children: &[i32]) {
+        self.typed_children.insert(fourcc, children.to_vec());
+    }
+
+    /// 第二族关系登记（config+0x178/+0x17c 域的显式供给）。
+    pub fn typed_second_family_register(&mut self, fourcc: i32, items: &[i32]) {
+        self.typed_second_family.insert(fourcc, items.to_vec());
+    }
+
+    /// 字面量串表快照接线（编译产物 symtab——桥内串 id 解析面）。
+    pub fn set_literal_strings(&mut self, names: &[String]) {
+        self.literal_strings = names.to_vec();
+    }
+
+    /// FUN_6f215f40（E-0278m asm 定谳）：类型树递归计数。per 节点计数
+    /// =旗选 reg 域之和——bit0→[+0x1c]（互斥基值）else bit4→[+0x28]；
+    /// bit1→+= [+0x20]；bit2→+= [+0x24]；子项（config+0x16c/+0x170 列）
+    /// 同旗递归（bit5=停子递归）；bit3→第二族（config+0x178/+0x17c）
+    /// 逐项旗|2 递归；返回=子树和（EAX=ESI 累加）。
+    /// 节点 `[+0x28]` 值由 `node_28` 供给（`None`＝该节点无 `[+0x28]` 域记录）。
+    fn typed_count(
+        &self,
+        slot: i32,
+        fourcc: i32,
+        flags: u32,
+        node_28: impl Fn(&Self, i32, i32) -> Option<i32> + Copy,
+    ) -> i32 {
+        let mut total = 0i32;
+        let reg = self
+            .tech_trees
+            .get(&slot)
+            .and_then(|tree| tree.regs.get(&fourcc));
+        let val_28 = node_28(self, slot, fourcc);
+        if reg.is_some() || val_28.is_some() {
+            if flags & 1 != 0 {
+                total += reg.map_or(0, |r| r.active_1c);
+            } else if flags & 0x10 != 0 {
+                total += val_28.unwrap_or(0);
+            }
+            if flags & 2 != 0 {
+                total += reg.map_or(0, |r| r.queued_20);
+            }
+            if flags & 4 != 0 {
+                total += reg.map_or(0, |r| r.other_24);
+            }
+        }
+        if flags & 0x20 == 0 {
+            if let Some(children) = self.typed_children.get(&fourcc) {
+                for child in children {
+                    total += self.typed_count(slot, *child, flags, node_28);
+                }
+            }
+        }
+        if flags & 8 != 0 {
+            if let Some(items) = self.typed_second_family.get(&fourcc) {
+                for item in items {
+                    total += self.typed_count(slot, *item, flags | 2, node_28);
+                }
+            }
+        }
+        total
+    }
+
+    pub(super) fn typed_unit_count(&self, slot: i32, fourcc: i32, flags: u32) -> i32 {
+        self.typed_count(slot, fourcc, flags, |c, s, f| {
+            c.tech_trees
+                .get(&s)
+                .and_then(|t| t.regs.get(&f))
+                .map(|r| r.total_28)
+        })
+    }
+
+    /// 科技树递归计数（E-0328 `GetPlayerTechCount`/`SetPlayerTechResearched` 的
+    /// `FUN_6f2486d0 → FUN_6f215f40`）：节点 `[+0x28]`＝`tech_levels` 已研究等级，
+    /// 依赖表/第二族复用宿主注入的 `typed_children`/`typed_second_family`。
+    pub(crate) fn tech_tree_count(&self, slot: i32, tech: i32, flags: u32) -> i32 {
+        self.typed_count(slot, tech, flags, |c, s, f| {
+            c.tech_levels.get(&(s, f)).copied()
+        })
+    }
+
+    /// dialog 按钮登记（E-0278 面①：AddButton/AddQuitButton 共核——
+    /// 解析 miss=0 句柄静默返；quit/计分旗按 AddQuitButton 形）。
+    pub(super) fn dialog_add_button(
+        &mut self,
+        dialog: i32,
+        hotkey: i32,
+        quit: bool,
+        score_flag: Option<bool>,
+    ) -> i32 {
+        let Some(rec) = self.dialogs.get_mut(&dialog) else {
+            return 0;
+        };
+        rec.buttons.push(DialogButtonRecord {
+            hotkey,
+            quit,
+            score_flag,
+        });
+        let idx = rec.buttons.len() - 1;
+        let bh = DIALOG_BUTTON_HANDLE_BASE.wrapping_add(self.next_button_handle);
+        self.next_button_handle += 1;
+        self.dialog_buttons.insert(bh, (dialog, idx));
+        bh
+    }
+
+    /// 玩家观察者标志注入（IsPlayerObserver 显式输入面）。
+    pub fn set_player_observer(&mut self, slot: i32, observer: bool) {
+        self.player_observers.insert(slot, observer);
+    }
+
+    /// 组容器读面（枚举结果对账）。
+    pub fn group_members(&self, group: i32) -> Option<&[i32]> {
+        self.groups.get(&group).map(|g| g.members.as_slice())
+    }
+
+    /// 组容器读面（E-0292 勘误对齐 w36 R16——destroy_requested 审计）。
+    pub fn groups(&self) -> &BTreeMap<i32, GroupRecord> {
+        &self.groups
+    }
+
+    /// 族1 订阅目标对账面。
+    pub fn fire_target(&self, seq: u32) -> Option<FireTarget> {
+        self.targets.get(&seq).copied()
+    }
+
+    /// fire 窗口当前事件键读面（`GetManipulatedItem` 跳表分路用；与
+    /// [`TickExecCore::ctx_event_key`] 同窗同置同清）。
+    pub(crate) fn event_ctx_key(&self) -> Option<u32> {
+        self.ctx_event_key
+    }
+}

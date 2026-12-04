@@ -1,0 +1,324 @@
+//! 定时器 native 与触发器事件注册。
+
+use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::trigger_events::{
+    self, enum_arg_index, registration_native, TriggerEventReject,
+};
+use crate::tick_consumers::{
+    create_timer_e0231, get_expired_timer_e0231, timer_start_e0231, GetExpiredTimerOutcome,
+};
+
+use super::super::{va, FireTarget, TimerObject, TriggerJournalOp, HEVENT_HANDLE_BASE};
+use super::{
+    handle_arg, handle_slot, null_slot, player_slot_of, real_arg, unsupported, TickExecCore,
+};
+
+impl TickExecCore {
+    pub(super) fn call_timers(
+        &mut self,
+        name: &str,
+        args: &[Slot],
+    ) -> Option<Result<Slot, NativeUnsupported>> {
+        Some(match name {
+            // PauseTimer 0x6f1f1b00（E-0269 补记九/十：门 FUN_6f1d0dd0
+            // miss→静默；核 6f2227f0=vt+0x4c(node,1) 队列挂起——产品=
+            // paused 旗+到期抑制〔fire 路径门〕；周期重臂抑制=沿留）。
+            "PauseTimer" => {
+                let h = handle_arg(args, 0);
+                if let Some(t) = self.timers.get_mut(&h) {
+                    t.paused = true;
+                    crate::script_runtime::player_trig_geom_natives::sync_legacy_timer_pause(
+                        self, h,
+                    );
+                }
+                Ok(null_slot())
+            }
+
+            // FUN_6f25cce0→FUN_6f0437e0(timeout,0x80204,trigger,periodic,0)
+            // （增补P M②）：注册链五步中的①型门/③值域门经 registry；
+            // ②④步=引擎源对象挂接——产品面=族1 节点+隐式源句柄（注册产物
+            // Hevent=源句柄承载）。
+            "TriggerRegisterTimerEvent" => {
+                let t = handle_arg(args, 0);
+                let timeout = real_arg(args, 1);
+                let periodic = args.get(2).map(|s| s.value != 0).unwrap_or(false);
+                let rec = match self
+                    .registry
+                    .register(&self.host, name, t, None, None, None)
+                {
+                    Ok(rec) => rec,
+                    Err(_) => {
+                        // 拒因映射沿既有文案（本名恒在表——UnknownNative 不可达；
+                        // 引擎侧失败返面未取证=结构化拒）。
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: "TriggerRegisterTimerEvent",
+                            va: va::FN_SUB_TIMER_EVENT,
+                        });
+                        return Some(Err(unsupported(
+                            name,
+                            "注册链门拒（型门 FUN_6f1d1410/值域门——引擎侧失败返面未取证）",
+                            va::FN_SUB_TIMER_EVENT,
+                        )));
+                    }
+                };
+                let source = self.alloc_timer_handle();
+                let seq = self.next_node_seq();
+                let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, true);
+                let due = face.node.due_04;
+                self.targets.insert(
+                    seq,
+                    FireTarget::Trigger {
+                        trigger: t,
+                        source_handle: source,
+                    },
+                );
+                self.timer_domain.insert(0, face.node);
+                self.journal_push(TriggerJournalOp::Registered {
+                    native: "TriggerRegisterTimerEvent",
+                    key: rec.key,
+                    trigger: t,
+                    handle: source,
+                });
+                self.journal_push(TriggerJournalOp::Family1Armed {
+                    node_seq: seq,
+                    due,
+                    periodic,
+                });
+                Ok(handle_slot(source))
+            }
+            // 注册族其余 20 名（e0211p §2 五步同构）：①型门/③值域门经
+            // FUN_6f1fa060（Htrigger;Hunit;Hunitevent)Hevent：型门（单位解析
+            // FUN_6f1d1550 失败返 0 面=世界单位域缺席不建模 Y-②——源句柄
+            // 不验证，与 catch-all 其余注册族记录面同形）
+            // FUN_6f1d1410+单位解析 FUN_6f1d1550（失败**返 0 非错**）→
+            // **unitevent 值域门**（0x34..=0x58 ∪ 0x119..=0x129——体级范围
+            // 转录；common.j EVENT_UNIT_DEATH=53/ATTACKED=62 域内对合）→
+            // FUN_6f25ce40(trigger,unit,**event+0x80200**,0)（=M② 注册族
+            // 同构键式）→FUN_6f278a00+FUN_6f2651d0(0,1)——返事件句柄。
+            "TriggerRegisterUnitEvent" => {
+                let t = handle_arg(args, 0);
+                let u = handle_arg(args, 1);
+                let event = handle_arg(args, 2);
+                let _ = u;
+                let in_domain = (0x34..=0x58).contains(&event) || (0x119..=0x129).contains(&event);
+                if !in_domain {
+                    return Some(Ok(handle_slot(0)));
+                }
+                match self
+                    .registry
+                    .register(&self.host, name, t, Some(event as u32), None, None)
+                {
+                    Ok(rec) => {
+                        let handle = HEVENT_HANDLE_BASE + rec.seq as i32;
+                        self.journal_push(TriggerJournalOp::Registered {
+                            native: "TriggerRegisterUnitEvent",
+                            key: rec.key,
+                            trigger: t,
+                            handle,
+                        });
+                        Ok(handle_slot(handle))
+                    }
+                    Err(_) => {
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: "TriggerRegisterUnitEvent",
+                            va: va::FN_SUB_TIMER_EVENT,
+                        });
+                        Err(unsupported(
+                            name,
+                            "注册链门拒（型门 FUN_6f1d1410——触发器句柄未解析）",
+                            va::FN_SUB_TIMER_EVENT,
+                        ))
+                    }
+                }
+            }
+            // registry（枚举实参按签名机械定位——enum_arg_index，缺参
+            // 以 0xFFFF_FFFF 落值域外拒）；⑤记录；②④步=源对象挂接
+            // （FUN_6f0437e0 源 vt 槽2——源域未建模）→产品面=注册记录+
+            // Hevent 句柄（FUN_6f2651d0）。无自主触发面（沿守）。
+            _ if registration_native(name).is_some() => {
+                let nat = registration_native(name).expect("守内");
+                let t = handle_arg(args, 0);
+                let enum_value = enum_arg_index(nat)
+                    .map(|i| args.get(i).map(|s| s.value as u32).unwrap_or(u32::MAX));
+                // 区域族实参（TriggerRegisterEnter/LeaveRegion(trigger,region,
+                // filter)——[reg+0x34]/[reg+0x38] 落位面=E-0267 §6）；PlayerEvent
+                // 三族 whichPlayer(args[1])=源玩家槽绑定（E-0266 RemovePlayer
+                // 火面按玩家过滤）。
+                let mut binds = trigger_events::EventBinds::default();
+                if name == "TriggerRegisterEnterRegion" || name == "TriggerRegisterLeaveRegion" {
+                    binds.region = Some(handle_arg(args, 1));
+                    binds.filter = Some(handle_arg(args, 2));
+                }
+                if matches!(
+                    name,
+                    "TriggerRegisterPlayerEvent"
+                        | "TriggerRegisterPlayerStateEvent"
+                        | "TriggerRegisterPlayerAllianceChange"
+                ) {
+                    binds.player = player_slot_of(handle_arg(args, 1));
+                }
+                let reg_result = self
+                    .registry
+                    .register_binds(&self.host, name, t, enum_value, binds);
+                // 区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）：
+                // 静默返空句柄（JASS native 无异常面；缺席即返≠失败中止——
+                // 引擎侧返值未逐句=空句柄承载）。
+                if matches!(reg_result, Err(TriggerEventReject::RegionAbsent)) {
+                    self.journal_push(TriggerJournalOp::RegistrationRejected {
+                        native: nat.name,
+                        va: nat.va,
+                    });
+                    return Some(Ok(handle_slot(0)));
+                }
+                let rec = match reg_result {
+                    Ok(rec) => {
+                        // E-0242/E-0248：GameStateEvent 注册面双登记（专属
+                        // Registry 值域门/双桶模型+记录面沿桥）；失败=结构化拒
+                        // 与记录面同形（引擎侧失败返面未取证）。
+                        if name == "TriggerRegisterGameStateEvent" {
+                            let which = handle_arg(args, 1);
+                            let limitop = handle_arg(args, 2) as u32;
+                            if let Err(e) = self.game_state_events.register(
+                                &self.host,
+                                t,
+                                which,
+                                limitop,
+                                real_arg(args, 3),
+                            ) {
+                                let what = match e {
+                                    crate::script_runtime::variable_events::GameStateEventReject::TriggerNotResolved => {
+                                        "GameStateEvent 型门拒（FUN_6f1d1410）"
+                                    }
+                                    crate::script_runtime::variable_events::GameStateEventReject::OutOfDomain { .. } => {
+                                        "GameStateEvent 值域门拒（whichState>2——引擎侧失败返面未取证）"
+                                    }
+                                };
+                                self.journal_push(TriggerJournalOp::RegistrationRejected {
+                                    native: nat.name,
+                                    va: 0x6f1f_9650,
+                                });
+                                return Some(Err(unsupported(name, what, 0x6f1f_9650)));
+                            }
+                        }
+                        rec
+                    }
+                    Err(e) => {
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: nat.name,
+                            va: nat.va,
+                        });
+                        return Some(Err(unsupported(
+                            name,
+                            match e {
+                                TriggerEventReject::UnknownNative => "注册族表缺名（不造面）",
+                                TriggerEventReject::TriggerNotResolved => {
+                                    "注册链①型门拒（FUN_6f1d1410——引擎侧失败返面未取证）"
+                                }
+                                TriggerEventReject::Domain(_) => {
+                                    "注册链③值域门拒（枚举实参在值域外/缺失——引擎侧失败返面未取证）"
+                                }
+                                TriggerEventReject::RegionAbsent => {
+                                    "区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）"
+                                }
+                            },
+                            nat.va,
+                        )));
+                    }
+                };
+                let handle = HEVENT_HANDLE_BASE + rec.seq as i32;
+                self.journal_push(TriggerJournalOp::Registered {
+                    native: nat.name,
+                    key: rec.key,
+                    trigger: t,
+                    handle,
+                });
+                Ok(handle_slot(handle))
+            }
+            // FUN_6f1deab0（E-0231 K）：生成器槽7+句柄注册类型 1。
+            "CreateTimer" => {
+                let h = self.alloc_timer_handle();
+                let _face = create_timer_e0231(h as u32);
+                self.timers.insert(
+                    h,
+                    TimerObject {
+                        handler_entry: None,
+                        started: false,
+                        paused: false,
+                        destroy_requested: false,
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1f8fe0→FUN_6f22c070 四步（E-0231 K）：①惰建 ②handlerFunc
+            // 登记 ③[timer+0x44](timeout,1) 排程 ④0x80204 自订阅。
+            "TimerStart" => {
+                let h = handle_arg(args, 0);
+                let timeout = real_arg(args, 1);
+                let periodic = args.get(2).map(|s| s.value != 0).unwrap_or(false);
+                let entry = args.get(3).map(|s| s.value as u32).unwrap_or(0);
+                let Some(timer) = self.timers.get_mut(&h) else {
+                    // 解析门 FUN_6f1d0dd0 失败面：引擎返 0——产品同形。
+                    return Some(Ok(null_slot()));
+                };
+                let already = timer.started;
+                timer.handler_entry = Some(entry);
+                timer.started = true;
+                timer.paused = false;
+                let seq = self.next_node_seq();
+                let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, already);
+                let due = face.node.due_04;
+                self.targets.insert(seq, FireTarget::Timer { handle: h });
+                self.timer_domain.insert(0, face.node);
+                crate::script_runtime::player_trig_geom_natives::sync_legacy_timer_start(
+                    self, h, timeout, periodic,
+                );
+                // 监听挂载落档（④自订阅通道——FUN_6f0437e0 同原语）。
+                self.journal_push(TriggerJournalOp::Family1Armed {
+                    node_seq: seq,
+                    due,
+                    periodic,
+                });
+                Ok(null_slot())
+            }
+            // FUN_6f1e2410 双路（E-0231 K）：到期域路 [域+0x20] 写方未证
+            // （va::FN_EXPIRED_CONTEXT）——产品恒走会话参槽 5 路（=分发站
+            // ctx 四压的槽 5）；无 fire 上下文=0。
+            "GetExpiredTimer" => {
+                let slot5 = self.ctx_slot5;
+                let outcome = get_expired_timer_e0231(
+                    None,
+                    slot5.map(|v| v as u32).unwrap_or(0),
+                    slot5.is_some(),
+                );
+                match outcome {
+                    GetExpiredTimerOutcome::ExpiredContext { timer, .. } => {
+                        Ok(handle_slot(timer as i32))
+                    }
+                    GetExpiredTimerOutcome::SessionSlot5 { value } => Ok(handle_slot(value as i32)),
+                }
+            }
+            // FUN_6f1f8f50→FUN_6f2148d0：计算体未逐——结构化拒（不产 elapsed）。
+            "TimerGetElapsed" => Err(unsupported(
+                name,
+                "FUN_6f2148d0 elapsed 计算体未取（E-0231 K 沿留）",
+                va::FN_TIMER_ELAPSED_BODY,
+            )),
+
+            // FUN_6f1df790（E-0292 定谳，拒面解锁）：解析门 FUN_6f1d0dd0
+            // 三重静默门（句柄 miss→静默；句柄表 [ctx+0x19c] 12B/句柄基
+            // 0x100000→条目 vt+0x1c 借出失败→静默；代理桶 {+0xc,+0x10}
+            // null/≠lga+/+0x20 已设→静默）→尾跳 [CTimerWar3 vt+0x5c]=
+            // 0x6f0385d0（槽23 全族继承基表非销毁体）→0x6f10a830 登记
+            // 一次性 CSiRequest\<VPrRelation\> 延迟关系解除请求。**引擎
+            // 无立即容器除名/排程取消**（真回收=请求泵 E-0292 未决①）
+            // ——产品=destroy_requested 一次性旗标（幂等静默）。
+            "DestroyTimer" => {
+                if let Some(t) = self.timers.get_mut(&handle_arg(args, 0)) {
+                    t.destroy_requested = true;
+                }
+                Ok(null_slot())
+            }
+            _ => return None,
+        })
+    }
+}

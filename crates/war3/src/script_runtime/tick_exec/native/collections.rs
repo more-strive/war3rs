@@ -1,0 +1,454 @@
+//! 组、玩家组、过滤器、矩形和位置句柄的 native。
+
+use crate::jass::slot_kind;
+use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+
+use super::super::{
+    FilterFuncRecord, ForceRecord, ForforcePlan, ForgroupPlan, GroupRecord, RectRecord,
+    TriggerJournalOp, PLAYER_HANDLE_BASE,
+};
+use super::{
+    handle_arg, handle_slot, null_slot, player_slot_of, real_arg, unsupported, TickExecCore,
+};
+
+impl TickExecCore {
+    pub(super) fn call_collections(
+        &mut self,
+        name: &str,
+        args: &[Slot],
+    ) -> Option<Result<Slot, NativeUnsupported>> {
+        Some(match name {
+            // CreateGroup（E-0211 增补U 体读）：池对象+FUN_6f2651d0 注册——
+            // 产品=新 group 句柄（组操作族未实现=结构化拒；blizzard.j 全局
+            // 带 bj_lastCreatedGroup 消费）。
+            "CreateGroup" => {
+                let h = self.next_group_handle;
+                self.next_group_handle += 1;
+                // E-0269 §5 组域容器消费：句柄+空成员集（引擎=池对象+
+                // FUN_6f2651d0 注册；blizzard.j 全局带 bj_lastCreatedGroup
+                // 等消费）。
+                self.groups.insert(h, GroupRecord::default());
+                Ok(handle_slot(h))
+            }
+            // ——E-0269 §5 消费：组域枚举/回调/读回/回收 + RNG 双 native
+            // +SquareRoot（E-0253 §7 契约+E-0269 §5/§6 机械）——
+            // FUN_6f1e6960→FUN_6f211410：组门 FUN_6f1cfb10 miss→静默；
+            // boolexpr 门 FUN_6f1cec10 **null 免疫**（全收）；非 null
+            // filter=vt+0x78 求值体未取（E-0211 P② 沿留）=结构化拒
+            // （E-0245 ForceEnumPlayers 同策）。空间查询 FUN_6f02f3c0
+            // （CProximityMap）深体=E-0269 未决②沿留——产品=世界单位集
+            // 线性扫描：AGILE 活性（removed 旗行=活性集口径）+2D 距离
+            // 含闭；类型过滤 mask（[代理+0x44]==−1→mask=0）null filter
+            // 路径全过。组重建=清旧收新（组代理掩码重建）。
+            "GroupEnumUnitsInRange" => {
+                let g = handle_arg(args, 0);
+                let x = real_arg(args, 1);
+                let y = real_arg(args, 2);
+                let radius = real_arg(args, 3);
+                let filter = handle_arg(args, 4);
+                if !self.groups.contains_key(&g) {
+                    return Some(Ok(null_slot()));
+                }
+                if filter != 0 {
+                    return Some(Err(unsupported(
+                        name,
+                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
+                        0x6f1e_6960,
+                    )));
+                }
+                let r2 = radius * radius;
+                let members: Vec<i32> = self
+                    .units
+                    .iter()
+                    .filter(|(_, r)| !r.removed)
+                    .filter(|(h, r)| {
+                        // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
+                        let [ux, uy] = self.unit_position(**h).unwrap_or([r.x, r.y]);
+                        let dx = ux - x;
+                        let dy = uy - y;
+                        dx * dx + dy * dy <= r2
+                    })
+                    .map(|(h, _)| *h)
+                    .collect();
+                let count = members.len() as i32;
+                self.journal_push(TriggerJournalOp::GroupEnumCollected {
+                    group: g,
+                    radius,
+                    count,
+                });
+                self.groups.insert(
+                    g,
+                    GroupRecord {
+                        members,
+                        destroy_requested: false,
+                    },
+                );
+                Ok(null_slot())
+            }
+            // FUN_6f1e0c50→FUN_6f2122a0：组门 miss→静默；code 存
+            // [代理+0x3c]；FUN_6f2110e0(跳板,0xffffffff=全量) 快照收集
+            // FUN_6f275d90——产品=native 层登记计划（宿主
+            // drive_forgroup 排空：逐成员压槽 10→run entry→弹；跳板
+            // FUN_6f2123d0 恒返 1 不早退=全成员必执行）。
+            "ForGroup" => {
+                let g = handle_arg(args, 0);
+                let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
+                if !self.groups.contains_key(&g) {
+                    return Some(Ok(null_slot()));
+                }
+                let snapshot = self
+                    .groups
+                    .get(&g)
+                    .map(|r| r.members.clone())
+                    .unwrap_or_default();
+                self.journal_push(TriggerJournalOp::ForGroupPlanned {
+                    group: g,
+                    entry,
+                    members: snapshot.len() as i32,
+                });
+                self.forgroup_pending.push(ForgroupPlan {
+                    group: g,
+                    entry,
+                    snapshot,
+                });
+                Ok(null_slot())
+            }
+            // FUN_6f1e21b0（E-0269 §5 job f 字节直读 17B）：ctx 槽 10 读
+            // 回（FUN_6f26b670(ctx,10)——GetExpiredTimer 槽 5 同族）；非
+            // 枚举窗=0。
+            "GetEnumUnit" => Ok(handle_slot(self.ctx_slot10.unwrap_or(0))),
+            // GetEnumPlayer 0x6f1e2190（E-0269 增补段补记三 字节直读
+            // 17B 同形）：ctx 槽 11 读回（FUN_6f26b670(ctx,11)）；非枚举
+            // 窗=0。**E-0245 §5「压槽 8」与读侧 11 不对称=压侧读法待
+            // ForForce 跳板体复核（勘误候选注记）**。
+            "GetEnumPlayer" => Ok(handle_slot(self.ctx_slot11.unwrap_or(0))),
+            // FUN_6f1e69d0（E-0253 §3/§7 薄包装形）：FUN_6f1d0010 loc 解析
+            // →null→静默；解包 Location{+0x24=x,+0x28=y}→尾调 InRange
+            // 主形（filter/count 预置同 native 层——非空 filter 同拒）。
+            "GroupEnumUnitsInRangeOfLoc" => {
+                let g = handle_arg(args, 0);
+                let loc = handle_arg(args, 1);
+                let radius = real_arg(args, 2);
+                let filter = handle_arg(args, 3);
+                let Some(rec) = self.locations.get(&loc) else {
+                    return Some(Ok(null_slot()));
+                };
+                let (x, y) = (rec.x, rec.y);
+                if !self.groups.contains_key(&g) {
+                    return Some(Ok(null_slot()));
+                }
+                if filter != 0 {
+                    return Some(Err(unsupported(
+                        name,
+                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
+                        0x6f1e_69d0,
+                    )));
+                }
+                let r2 = radius * radius;
+                let members: Vec<i32> = self
+                    .units
+                    .iter()
+                    .filter(|(_, r)| !r.removed)
+                    .filter(|(h, r)| {
+                        // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
+                        let [ux, uy] = self.unit_position(**h).unwrap_or([r.x, r.y]);
+                        let dx = ux - x;
+                        let dy = uy - y;
+                        dx * dx + dy * dy <= r2
+                    })
+                    .map(|(h, _)| *h)
+                    .collect();
+                let count = members.len() as i32;
+                self.journal_push(TriggerJournalOp::GroupEnumCollected {
+                    group: g,
+                    radius,
+                    count,
+                });
+                self.groups.insert(
+                    g,
+                    GroupRecord {
+                        members,
+                        destroy_requested: false,
+                    },
+                );
+                Ok(null_slot())
+            }
+            // FUN_6f1df640（E-0253 §7+E-0269 §8+E-0292 勘误对齐 w36 R16）：
+            // vt+0x5c=延迟关系解除请求登记槽（槽族×4 共享——Rect/Force/
+            // Group/Location 同槽23 0x6f0385d0→0x6f10a830 CSiRequest
+            // <VPrRelation> 一次性幂等）——产品=置 destroy_requested 旗标，
+            // 不立即除名容器（真回收=请求泵沿留未决①；已请求组后续
+            // 枚举/ForGroup 仍命中=泵未跑行为）；miss→静默。
+            "DestroyGroup" => {
+                if let Some(rec) = self.groups.get_mut(&handle_arg(args, 0)) {
+                    rec.destroy_requested = true;
+                }
+                Ok(null_slot())
+            }
+            // ForceClear 0x6f1e0cf0（E-0269 补记九 体级）：force 门
+            // FUN_6f1cf750 miss→静默→**FUN_6f039900(0) 掩码清零**
+            // （E-0245 同原语直证）；filter 域不清（体仅掩码写）。
+            "ForceClear" => {
+                if let Some(rec) = self.forces.get_mut(&handle_arg(args, 0)) {
+                    rec.mask = 0;
+                }
+                Ok(null_slot())
+            }
+            // GroupEnumUnitsOfPlayer 0x6f1e6b10（E-0269 补记九 体级）：
+            // group 门+player 门双解析 miss→静默；filter null 免疫（非
+            // null=vt+0x78 界外拒——InRange 同策）；**FUN_6f2114c0
+            // ([player+0x30]=槽字节, filter, 0xffffffff 全量)**=owner 位
+            // 掩码枚举变体——产品=owner==slot 活性集扫描（集合语义一致
+            // 面注记同 InRange）。
+            "GroupEnumUnitsOfPlayer" => {
+                let g = handle_arg(args, 0);
+                let slot = player_slot_of(handle_arg(args, 1));
+                let filter = handle_arg(args, 2);
+                if !self.groups.contains_key(&g) {
+                    return Some(Ok(null_slot()));
+                }
+                let Some(slot) = slot else {
+                    return Some(Ok(null_slot()));
+                };
+                if filter != 0 {
+                    return Some(Err(unsupported(
+                        name,
+                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
+                        0x6f1e_6b10,
+                    )));
+                }
+                let members: Vec<i32> = self
+                    .units
+                    .iter()
+                    .filter(|(_, r)| !r.removed && r.owner == slot)
+                    .map(|(h, _)| *h)
+                    .collect();
+                let count = members.len() as i32;
+                self.journal_push(TriggerJournalOp::GroupEnumCollected {
+                    group: g,
+                    radius: 0.0,
+                    count,
+                });
+                self.groups.insert(
+                    g,
+                    GroupRecord {
+                        members,
+                        destroy_requested: false,
+                    },
+                );
+                Ok(null_slot())
+            }
+            // ForForce 0x6f1e0c30（E-0269 补记九 体级）：force 门→
+            // FUN_6f2121a0(code)（ForGroup 6f2122a0 同形——code 存代理+
+            // 计划登记）；成员=掩码槽序；驱动=宿主 drive_forforce
+            // （压槽 11——读侧字节直证；压侧张力注记）。
+            "ForForce" => {
+                let f = handle_arg(args, 0);
+                let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
+                let Some(rec) = self.forces.get(&f) else {
+                    return Some(Ok(null_slot()));
+                };
+                let snapshot: Vec<i32> = (0..16)
+                    .filter(|slot| rec.mask & (1 << slot) != 0)
+                    .map(|slot| PLAYER_HANDLE_BASE + slot)
+                    .collect();
+                let members = snapshot.len() as i32;
+                self.journal_push(TriggerJournalOp::ForGroupPlanned {
+                    group: f,
+                    entry,
+                    members,
+                });
+                self.forforce_pending.push(ForforcePlan {
+                    force: f,
+                    entry,
+                    snapshot,
+                });
+                Ok(null_slot())
+            }
+            // RemoveLocation 0x6f1f2d80（E-0269 §8+E-0292 勘误对齐 w36
+            // R16）：FUN_6f1d0010 门→vt+0x5c=延迟关系解除请求登记槽
+            //（槽族×4 共享）——产品=置 destroy_requested 旗标不立即除名
+            //（已请求 location 后续 GetLocationX/Y 仍命中=泵未跑行为）；
+            // miss→静默。PauseTimer 0x6f1f1b00=FUN_6f2227f0 暂停核沿留
+            // =结构化拒维持。
+            "RemoveLocation" => {
+                if let Some(rec) = self.locations.get_mut(&handle_arg(args, 0)) {
+                    rec.destroy_requested = true;
+                }
+                Ok(null_slot())
+            }
+
+            // FUN_6f1ef590（RRRR→Hrect）：四输入解引→min/max 双对折叠（x 对
+            // 与 y 对各自 min/max）→FUN_6f21a6f0(miny,minx,maxy,maxx) 直写
+            // 四字段→FUN_6f2651d0(实例,0) 句柄注册。布局={+0x24 minY,
+            // +0x28 minX, +0x2c maxY, +0x30 maxX}。
+            "Rect" => {
+                let (x1, y1, x2, y2) = (
+                    real_arg(args, 0),
+                    real_arg(args, 1),
+                    real_arg(args, 2),
+                    real_arg(args, 3),
+                );
+                let h = self.next_rect_handle;
+                self.next_rect_handle = self.next_rect_handle.wrapping_add(1);
+                self.rects.insert(
+                    h,
+                    RectRecord {
+                        min_y: y1.min(y2),
+                        min_x: x1.min(x2),
+                        max_y: y1.max(y2),
+                        max_x: x1.max(x2),
+                    },
+                );
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1e45f0/45d0/45b0/4590：解析→+0x24/+0x28/+0x2c/+0x30；
+            // **解析失败四读恒返 0.0f**（read_bytes 定值）。
+            "GetRectMinY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 0).to_bits() as i32,
+            }),
+            "GetRectMinX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 1).to_bits() as i32,
+            }),
+            "GetRectMaxY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 2).to_bits() as i32,
+            }),
+            "GetRectMaxX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self.rect_field(handle_arg(args, 0), 3).to_bits() as i32,
+            }),
+            // FUN_6f1ddfa0（()Hforce）：AGILE 实例借出链（E-0239 同链）→
+            // FUN_6f2651d0(实例,0) 注册——产品=新 force 句柄。
+            "CreateForce" => {
+                let h = self.next_force_handle;
+                self.next_force_handle = self.next_force_handle.wrapping_add(1);
+                self.forces.insert(h, ForceRecord::default());
+                Ok(handle_slot(h))
+            }
+            // FUN_6f1e0c70：force+玩家双解析门（任一失败静默）→
+            // FUN_6f209e10：`mask |= 1<<(玩家槽&31)`——成员=force 联盟域
+            // 代理 +0x78 位掩码。
+            "ForceAddPlayer" => {
+                if let (Some(rec), Some(slot)) = (
+                    self.forces.get_mut(&handle_arg(args, 0)),
+                    player_slot_of(handle_arg(args, 1)),
+                ) {
+                    rec.mask |= 1u32 << (slot & 31);
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e0e50：同构→FUN_6f227050：`mask & ~(1<<槽)` 清位。
+            "ForceRemovePlayer" => {
+                if let (Some(rec), Some(slot)) = (
+                    self.forces.get_mut(&handle_arg(args, 0)),
+                    player_slot_of(handle_arg(args, 1)),
+                ) {
+                    rec.mask &= !(1u32 << (slot & 31));
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e8140（Hplayer;Hforce)B：双解析门→FUN_6f21cd80 位测；
+            // 失败返 0。
+            "IsPlayerInForce" => {
+                let v = match (
+                    player_slot_of(handle_arg(args, 0)),
+                    self.forces.get(&handle_arg(args, 1)),
+                ) {
+                    (Some(slot), Some(rec)) => (rec.mask & (1u32 << (slot & 31))) != 0,
+                    _ => false,
+                };
+                Ok(Slot {
+                    kind: slot_kind::BOOLEAN,
+                    value: v as i32,
+                })
+            }
+            // FUN_6f1e0d90（Hforce,Hboolexpr）：枚举重建核 FUN_6f211290：
+            // ①FUN_6f039900(0) 清掩码；②filter 非空→boolexpr 父检查+
+            // [代理+0x38]=filter；③[代理+0x3c] 预设门（沿留⑤）；④i∈0..15：
+            // **[player+0x270]≠0 槽状态门**→无过滤器∨过滤器 vt+0x78 求值
+            // ≠0→置位。null 过滤器免疫（InitBlizzard 主带全 null）；非空
+            // filter 求值域=界外依赖→结构化拒（E-0242 P② 同策）。
+            "ForceEnumPlayers" => {
+                if handle_arg(args, 1) != 0 {
+                    return Some(Err(unsupported(
+                        name,
+                        "boolexpr/过滤器求值域未取证（vt+0x78 界外依赖）",
+                        0x6f1e_0d90,
+                    )));
+                }
+                if let Some(rec) = self.forces.get_mut(&handle_arg(args, 0)) {
+                    rec.mask = 0;
+                    for i in 0..16i32 {
+                        if self.map_host.slot_states.get(&i).copied().unwrap_or(0) != 0 {
+                            rec.mask |= 1u32 << i;
+                        }
+                    }
+                }
+                Ok(null_slot())
+            }
+            // FUN_6f1e0720（C→Hfilterfunc）：FUN_6f266f90 解析核——[ctx+0x210]
+            // code-id 哈希缓存查（E-0211S 同表第二次互证；hit=同 wrapper 节点
+            // 复用）→新借出实例交换 node[6]+vt+0x7c(code_id) 装码→
+            // FUN_6f2651d0(实例,0) 注册=**每次调用新句柄**。过滤器求值
+            // （vt+0x78）=界外依赖——产品=包装缓存+记录形。
+            "Filter" => {
+                let code_id = handle_arg(args, 0);
+                let node_seq = match self.filter_code_nodes.get(&code_id) {
+                    Some(s) => *s,
+                    None => {
+                        let s = self.next_node_seq();
+                        self.filter_code_nodes.insert(code_id, s);
+                        s
+                    }
+                };
+                let h = self.next_filter_handle;
+                self.next_filter_handle = self.next_filter_handle.wrapping_add(1);
+                self.filterfuncs
+                    .insert(h, FilterFuncRecord { code_id, node_seq });
+                Ok(handle_slot(h))
+            }
+
+            // FUN_6f1f0c10（RR→Hlocation）：AGILE 借出→{+0x24,+0x28} 写→
+            // 注册（借出形第二实参=1）——产生侧单一源。
+            "Location" => Ok(handle_slot(
+                self.create_location(real_arg(args, 0), real_arg(args, 1)),
+            )),
+            // FUN_6f1e3240/6f1e3260：FUN_6f1d0010 门→[+0x24]/[+0x28]；
+            // 解析失败恒返 0.0f（E-0253 §5 读侧定值）。
+            "GetLocationX" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self
+                    .location_of(handle_arg(args, 0))
+                    .map(|l| l.x)
+                    .unwrap_or(0.0)
+                    .to_bits() as i32,
+            }),
+            "GetLocationY" => Ok(Slot {
+                kind: slot_kind::REAL,
+                value: self
+                    .location_of(handle_arg(args, 0))
+                    .map(|l| l.y)
+                    .unwrap_or(0.0)
+                    .to_bits() as i32,
+            }),
+
+            // FUN_6f1df620/FUN_6f1f2dd0：解析→**vt+0x5c 析构槽**（jumptable
+            // 警告=Ghidra 恢复失败非语义——未决⑦ 逐类语义未证=结构化拒
+            // 沿守，与 DestroyTimer/DestroyTrigger 同策）。
+            "DestroyForce" => Err(unsupported(
+                name,
+                "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",
+                0x6f1d_f620,
+            )),
+            "RemoveRect" => Err(unsupported(
+                name,
+                "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",
+                0x6f1f_2dd0,
+            )),
+            _ => return None,
+        })
+    }
+}
