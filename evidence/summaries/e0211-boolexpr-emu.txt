@@ -1,0 +1,364 @@
+E-0211 增补（boolexpr 求值体）uc_emu32 真字节验收探针 probe_e0211_boolexpr_emu.py v1（BOOLEXPR-EV，2026-12-04）
+unicorn 2.1.4；uc_emu32.Machine；vt／字段来源＝e0211-boolexpr-static.txt §1/§4/§7/§8b/§11 与 E-0269 §2–§5；模型侧（model／model_fold／model_agg／model_group／model_setter）由反汇编读出后独立书写，不含执行台状态
+
+§E0 模拟台标定
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] E0.sha Game.dll sha256 与在档一致
+  [PASS] E0.selftest uc_emu32 标定自检：-- 自检 10/10 PASS
+  [PASS] E0.alloc 引擎分配/释放导入键：Storm.dll!#401／Storm.dll!#403（FUN_6f278820 建节点走此替身）
+
+§E1 And／Or／Not × {空, 叶0, 叶1} 全组合（EAX 与调用序对拍独立模型）
+  式 | 期望 EAX | 实得 EAX | 期望调用序 | 实得调用序
+  And(空,空) | 0 | 0 | - | -
+  And(空,F) | 0 | 0 | - | -
+  And(空,T) | 0 | 0 | - | -
+  And(F,空) | 0 | 0 | F | F
+  And(F,F) | 0 | 0 | F | F
+  And(F,T) | 0 | 0 | F | F
+  And(T,空) | 0 | 0 | T | T
+  And(T,F) | 0 | 0 | TF | TF
+  And(T,T) | 1 | 1 | TT | TT
+  Or(空,空) | 0 | 0 | - | -
+  Or(空,F) | 0 | 0 | F | F
+  Or(空,T) | 1 | 1 | T | T
+  Or(F,空) | 0 | 0 | F | F
+  Or(F,F) | 0 | 0 | FF | FF
+  Or(F,T) | 1 | 1 | FT | FT
+  Or(T,空) | 1 | 1 | T | T
+  Or(T,F) | 1 | 1 | T | T
+  Or(T,T) | 1 | 1 | T | T
+  Not(空) | 0 | 0 | - | -
+  Not(F) | 1 | 1 | F | F
+  Not(T) | 0 | 0 | T | T
+  [PASS] E1.table 21 式 EAX 与调用序全部对拍（不符=0）：And 左空/左假即 0 且右不调；Or 左真即 1 且右不调；Not 子空即 0
+  真值归一（叶返回 7／0xFFFFFFFF）：式 | 期望 | 实得 | 调用序
+  And(N7,T) | 1 | 1 | N7T
+  Or(N7,T) | 1 | 1 | N7
+  Not(N7) | 0 | 0 | N7
+  And(NF,T) | 1 | 1 | NFT
+  Or(NF,T) | 1 | 1 | NF
+  Not(NF) | 0 | 0 | NF
+  [PASS] E1.truthy 非 0/1 叶值：算子按 test 归一，EAX 恒为 0/1（不符=0）
+
+§E2 两层嵌套五式 × 全部叶赋值（EAX 与调用序对拍）
+  式 | 叶赋值 | 期望 | 实得 | 调用序
+  And(Or(L0,L1),Not(L2)) | 000 | 0 | 0 | L0L1
+  And(Or(L0,L1),Not(L2)) | 001 | 0 | 0 | L0L1
+  And(Or(L0,L1),Not(L2)) | 010 | 1 | 1 | L0L1L2
+  And(Or(L0,L1),Not(L2)) | 011 | 0 | 0 | L0L1L2
+  And(Or(L0,L1),Not(L2)) | 100 | 1 | 1 | L0L2
+  And(Or(L0,L1),Not(L2)) | 101 | 0 | 0 | L0L2
+  And(Or(L0,L1),Not(L2)) | 110 | 1 | 1 | L0L2
+  And(Or(L0,L1),Not(L2)) | 111 | 0 | 0 | L0L2
+  Or(And(L0,L1),And(Not(L2),L3)) | 0000 | 0 | 0 | L0L2L3
+  Or(And(L0,L1),And(Not(L2),L3)) | 0001 | 1 | 1 | L0L2L3
+  Or(And(L0,L1),And(Not(L2),L3)) | 0010 | 0 | 0 | L0L2
+  Or(And(L0,L1),And(Not(L2),L3)) | 0011 | 0 | 0 | L0L2
+  Or(And(L0,L1),And(Not(L2),L3)) | 0100 | 0 | 0 | L0L2L3
+  Or(And(L0,L1),And(Not(L2),L3)) | 0101 | 1 | 1 | L0L2L3
+  Or(And(L0,L1),And(Not(L2),L3)) | 0110 | 0 | 0 | L0L2
+  Or(And(L0,L1),And(Not(L2),L3)) | 0111 | 0 | 0 | L0L2
+  Or(And(L0,L1),And(Not(L2),L3)) | 1000 | 0 | 0 | L0L1L2L3
+  Or(And(L0,L1),And(Not(L2),L3)) | 1001 | 1 | 1 | L0L1L2L3
+  Or(And(L0,L1),And(Not(L2),L3)) | 1010 | 0 | 0 | L0L1L2
+  Or(And(L0,L1),And(Not(L2),L3)) | 1011 | 0 | 0 | L0L1L2
+  Or(And(L0,L1),And(Not(L2),L3)) | 1100 | 1 | 1 | L0L1
+  Or(And(L0,L1),And(Not(L2),L3)) | 1101 | 1 | 1 | L0L1
+  Or(And(L0,L1),And(Not(L2),L3)) | 1110 | 1 | 1 | L0L1
+  Or(And(L0,L1),And(Not(L2),L3)) | 1111 | 1 | 1 | L0L1
+  Not(And(Or(L0,Not(L1)),L2)) | 000 | 1 | 1 | L0L1L2
+  Not(And(Or(L0,Not(L1)),L2)) | 001 | 0 | 0 | L0L1L2
+  Not(And(Or(L0,Not(L1)),L2)) | 010 | 1 | 1 | L0L1
+  Not(And(Or(L0,Not(L1)),L2)) | 011 | 1 | 1 | L0L1
+  Not(And(Or(L0,Not(L1)),L2)) | 100 | 1 | 1 | L0L2
+  Not(And(Or(L0,Not(L1)),L2)) | 101 | 0 | 0 | L0L2
+  Not(And(Or(L0,Not(L1)),L2)) | 110 | 1 | 1 | L0L2
+  Not(And(Or(L0,Not(L1)),L2)) | 111 | 0 | 0 | L0L2
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00000 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00001 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00010 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00011 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00100 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00101 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00110 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 00111 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01000 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01001 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01010 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01011 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01100 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01101 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01110 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 01111 | 0 | 0 | L0
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10000 | 0 | 0 | L0L1L2
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10001 | 0 | 0 | L0L1L2
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10010 | 0 | 0 | L0L1L2
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10011 | 0 | 0 | L0L1L2
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10100 | 1 | 1 | L0L1L2L3
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10101 | 1 | 1 | L0L1L2L3
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10110 | 0 | 0 | L0L1L2L3L4
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 10111 | 1 | 1 | L0L1L2L3L4
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11000 | 1 | 1 | L0L1L3
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11001 | 1 | 1 | L0L1L3
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11010 | 0 | 0 | L0L1L3L4
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11011 | 1 | 1 | L0L1L3L4
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11100 | 1 | 1 | L0L1L3
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11101 | 1 | 1 | L0L1L3
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11110 | 0 | 0 | L0L1L3L4
+  And(And(L0,Or(L1,L2)),Or(Not(L3),L4)) | 11111 | 1 | 1 | L0L1L3L4
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0000 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0001 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0010 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0011 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0100 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0101 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0110 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 0111 | 1 | 1 | L0
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1000 | 1 | 1 | L0L1
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1001 | 1 | 1 | L0L1
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1010 | 1 | 1 | L0L1
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1011 | 1 | 1 | L0L1
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1100 | 1 | 1 | L0L1L2L3
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1101 | 0 | 0 | L0L1L2L3
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1110 | 0 | 0 | L0L1L2
+  Or(Not(And(L0,L1)),Not(Or(L2,L3))) | 1111 | 0 | 0 | L0L1L2
+  [PASS] E2.trees 五式两层嵌套共 80 向量（不符=0）：递归经 `mov eax,[ecx]; call [eax+0x78]`，子式值按 test 归一
+
+§E3 基类求值体（槽30）与经真 vt 的虚调用
+  CBooleanExpr::eval 0x6f1e0460 → 1；CBooleanBinaryOp::eval 0x6f1e0450 → 1
+  And(基类Expr,T) → 1（期望 1）调用序 T
+  Or(基类Expr,T) → 1（期望 1）调用序 -
+  Not(基类Expr) → 0（期望 0）调用序 -
+  And(基类Bop,F) → 0（期望 0）调用序 F
+  Or(F,基类Bop) → 1（期望 1）调用序 F
+  Not(基类Bop) → 0（期望 0）调用序 -
+  [PASS] E3.base 两基类体皆返 1；作子式时真值恒 1（不符=0）
+
+§E4 折算环 FUN_6f278bb0（ECX=触发器；kind=[this+0x48] 整数，经真 FUN_6f039860＋真句柄解析取得）
+  kind | 条件表（旧→新） | 期望 | 实得 | 调用序（期望＝实得）
+  0 | 空 | 0 | 0 | -
+  0 | T | 1 | 1 | T
+  0 | F | 0 | 0 | F
+  0 | T,F | 1 | 1 | TF
+  0 | F,T | 1 | 1 | FT
+  0 | 无包装,T | 1 | 1 | T
+  0 | 空子式,F | 0 | 0 | F
+  0 | T,空子式,F,T | 1 | 1 | TFT
+  0 | And(F,T),Not(F) | 1 | 1 | FF
+  1 | 空 | 0 | 0 | -
+  1 | T | 1 | 1 | T
+  1 | F | 0 | 0 | F
+  1 | T,F | 1 | 1 | TF
+  1 | F,T | 1 | 1 | FT
+  1 | 无包装,T | 1 | 1 | T
+  1 | 空子式,F | 0 | 0 | F
+  1 | T,空子式,F,T | 1 | 1 | TFT
+  1 | And(F,T),Not(F) | 1 | 1 | FF
+  2 | 空 | 1 | 1 | -
+  2 | T | 1 | 1 | T
+  2 | F | 0 | 0 | F
+  2 | T,F | 0 | 0 | TF
+  2 | F,T | 0 | 0 | FT
+  2 | 无包装,T | 0 | 0 | T
+  2 | 空子式,F | 0 | 0 | F
+  2 | T,空子式,F,T | 0 | 0 | TFT
+  2 | And(F,T),Not(F) | 0 | 0 | FF
+  3 | 空 | 0 | 0 | -
+  3 | T | 1 | 1 | T
+  3 | F | 0 | 0 | F
+  3 | T,F | 1 | 1 | TF
+  3 | F,T | 1 | 1 | FT
+  3 | 无包装,T | 1 | 1 | T
+  3 | 空子式,F | 0 | 0 | F
+  3 | T,空子式,F,T | 1 | 1 | TFT
+  3 | And(F,T),Not(F) | 1 | 1 | FF
+  4 | 空 | 0 | 0 | -
+  4 | T | 1 | 1 | T
+  4 | F | 0 | 0 | F
+  4 | T,F | 1 | 1 | TF
+  4 | F,T | 1 | 1 | FT
+  4 | 无包装,T | 1 | 1 | T
+  4 | 空子式,F | 0 | 0 | F
+  4 | T,空子式,F,T | 1 | 1 | TFT
+  4 | And(F,T),Not(F) | 1 | 1 | FF
+  5 | 空 | 0 | 0 | -
+  5 | T | 1 | 1 | T
+  5 | F | 0 | 0 | F
+  5 | T,F | 1 | 1 | TF
+  5 | F,T | 1 | 1 | FT
+  5 | 无包装,T | 1 | 1 | T
+  5 | 空子式,F | 0 | 0 | F
+  5 | T,空子式,F,T | 1 | 1 | TFT
+  5 | And(F,T),Not(F) | 1 | 1 | FF
+  6 | 空 | 1 | 1 | -
+  6 | T | 1 | 1 | T
+  6 | F | 0 | 0 | F
+  6 | T,F | 0 | 0 | TF
+  6 | F,T | 0 | 0 | FT
+  6 | 无包装,T | 0 | 0 | T
+  6 | 空子式,F | 0 | 0 | F
+  6 | T,空子式,F,T | 0 | 0 | TFT
+  6 | And(F,T),Not(F) | 0 | 0 | FF
+  7 | 空 | 0 | 0 | -
+  7 | T | 1 | 1 | T
+  7 | F | 0 | 0 | F
+  7 | T,F | 1 | 1 | TF
+  7 | F,T | 1 | 1 | FT
+  7 | 无包装,T | 1 | 1 | T
+  7 | 空子式,F | 0 | 0 | F
+  7 | T,空子式,F,T | 1 | 1 | TFT
+  7 | And(F,T),Not(F) | 1 | 1 | FF
+  [PASS] E4.fold kind 0–7 × 九表＝72 向量（不符=0）：andMode 仅 kind 2／6；空表 andMode=1 否则 0；逐条件全量求值无跨条件短路；序＝表头 +0x38 起沿节点 +0x4
+  [PASS] E4.unattached kind 单元未挂接（句柄/标签 −1）：解析返 0（0x6f03986b 执行前 EAX=0，共 2 次），该指令读址 0x78——真进程零页不可读即崩；执行台零页可读，读得 kind=0 ⇒ OR 折空表＝0（对照读数，不入契约）
+
+§E4b TriggerAddCondition 体 FUN_6f278820 真字节建链三次，再由折算环验证「先加先评」
+  加条件#1：返回值＝借出的 tcnd 包装＝是；[包装+0x24]＝条件对象＝是；引用计数＝2
+  加条件#2：返回值＝借出的 tcnd 包装＝是；[包装+0x24]＝条件对象＝是；引用计数＝2
+  加条件#3：返回值＝借出的 tcnd 包装＝是；[包装+0x24]＝条件对象＝是；引用计数＝2
+  链结构：头+0=符；头+4=符；节点1+0=符；节点1+4=符；节点2+0=符；节点2+4=符；节点3+0=符；节点3+4=符；节点1+8=符；节点2+8=符；节点3+8=符
+  [PASS] E4b.chain 三次建链后：头 +0x34＝最新节点、+0x38＝最旧节点，节点 +0 指向更旧、+4 指向更新、末节点 +4＝~头；折算环调用序 A,B,C,D＝入表序（不符=0）
+  [PASS] E4b.reject 以 tcnd 包装充当条件或传 null：包装照建入表，[包装+0x24] 被置空（折算环按 0 计）
+
+§E5 聚合器 FUN_6f279170：first=([this+0x58]==1)、last=[this+0x74]、raw=折算环裸值（单叶条件表给出）
+  kind | first | last | raw | 期望 EAX/新 last | 实得 EAX/新 last
+  0 | 0 | 0 | 0 | 0/0 | 0/0
+  0 | 0 | 0 | 1 | 1/1 | 1/1
+  0 | 0 | 1 | 0 | 0/0 | 0/0
+  0 | 0 | 1 | 1 | 1/1 | 1/1
+  0 | 1 | 0 | 0 | 0/0 | 0/0
+  0 | 1 | 0 | 1 | 1/1 | 1/1
+  0 | 1 | 1 | 0 | 0/0 | 0/0
+  0 | 1 | 1 | 1 | 1/1 | 1/1
+  1 | 0 | 0 | 0 | 1/0 | 1/0
+  1 | 0 | 0 | 1 | 0/1 | 0/1
+  1 | 0 | 1 | 0 | 1/0 | 1/0
+  1 | 0 | 1 | 1 | 0/1 | 0/1
+  1 | 1 | 0 | 0 | 1/0 | 1/0
+  1 | 1 | 0 | 1 | 0/1 | 0/1
+  1 | 1 | 1 | 0 | 1/0 | 1/0
+  1 | 1 | 1 | 1 | 0/1 | 0/1
+  2 | 0 | 0 | 0 | 0/0 | 0/0
+  2 | 0 | 0 | 1 | 1/1 | 1/1
+  2 | 0 | 1 | 0 | 0/0 | 0/0
+  2 | 0 | 1 | 1 | 1/1 | 1/1
+  2 | 1 | 0 | 0 | 0/0 | 0/0
+  2 | 1 | 0 | 1 | 1/1 | 1/1
+  2 | 1 | 1 | 0 | 0/0 | 0/0
+  2 | 1 | 1 | 1 | 1/1 | 1/1
+  3 | 0 | 0 | 0 | 0/0 | 0/0
+  3 | 0 | 0 | 1 | 1/1 | 1/1
+  3 | 0 | 1 | 0 | 1/0 | 1/0
+  3 | 0 | 1 | 1 | 0/1 | 0/1
+  3 | 1 | 0 | 0 | 0/0 | 0/0
+  3 | 1 | 0 | 1 | 0/1 | 0/1
+  3 | 1 | 1 | 0 | 0/0 | 0/0
+  3 | 1 | 1 | 1 | 0/1 | 0/1
+  4 | 0 | 0 | 0 | 0/0 | 0/0
+  4 | 0 | 0 | 1 | 1/1 | 1/1
+  4 | 0 | 1 | 0 | 0/0 | 0/0
+  4 | 0 | 1 | 1 | 0/1 | 0/1
+  4 | 1 | 0 | 0 | 0/0 | 0/0
+  4 | 1 | 0 | 1 | 1/1 | 1/1
+  4 | 1 | 1 | 0 | 0/0 | 0/0
+  4 | 1 | 1 | 1 | 1/1 | 1/1
+  5 | 0 | 0 | 0 | 0/0 | 0/0
+  5 | 0 | 0 | 1 | 0/1 | 0/1
+  5 | 0 | 1 | 0 | 1/0 | 1/0
+  5 | 0 | 1 | 1 | 0/1 | 0/1
+  5 | 1 | 0 | 0 | 1/0 | 1/0
+  5 | 1 | 0 | 1 | 0/1 | 0/1
+  5 | 1 | 1 | 0 | 1/0 | 1/0
+  5 | 1 | 1 | 1 | 0/1 | 0/1
+  6 | 0 | 0 | 0 | 0/0 | 0/0
+  6 | 0 | 0 | 1 | 1/1 | 1/1
+  6 | 0 | 1 | 0 | 0/0 | 0/0
+  6 | 0 | 1 | 1 | 0/1 | 0/1
+  6 | 1 | 0 | 0 | 0/0 | 0/0
+  6 | 1 | 0 | 1 | 1/1 | 1/1
+  6 | 1 | 1 | 0 | 0/0 | 0/0
+  6 | 1 | 1 | 1 | 1/1 | 1/1
+  7 | 0 | 0 | 0 | 0/0 | 0/0
+  7 | 0 | 0 | 1 | 0/1 | 0/1
+  7 | 0 | 1 | 0 | 0/0 | 0/0
+  7 | 0 | 1 | 1 | 0/1 | 0/1
+  7 | 1 | 0 | 0 | 0/0 | 0/0
+  7 | 1 | 0 | 1 | 0/1 | 0/1
+  7 | 1 | 1 | 0 | 0/0 | 0/0
+  7 | 1 | 1 | 1 | 0/1 | 0/1
+  [PASS] E5.agg kind 0–7 × first × last × raw＝64 向量（不符=0）：0/2 返 raw；1 返 (raw==0)；3 返 1 仅 ¬first∧changed；4/6 返 1 仅 raw∧(first∨last==0)；5 返 1 仅 ¬raw∧(first∨last≠0)；>6 返 0；每路皆写回 last=raw
+
+§E6 CFilterFunc::eval 0x6f1e04c0 门序、透传与调码体 FUN_6f1da9a0
+  向量 | 期望 EAX | 实得 EAX | VM 调用次数
+  code 引用为空 | 1 | 1 | 0
+  句柄越界 | 1 | 1 | 0
+  句柄条目标记失效 | 1 | 1 | 0
+  句柄表 tag 不符 | 1 | 1 | 0
+  代理 '+agl' 不符 | 1 | 1 | 0
+  代理休眠 | 1 | 1 | 0
+  VM 返 1、出参 0 | 0 | 0 | 1
+  VM 返 1、出参 1 | 1 | 1 | 1
+  VM 返 1、出参 7 | 7 | 7 | 1
+  VM 返 0（出参位置写 1） | 0 | 0 | 1
+  VM 返 2（出参位置写 1） | 0 | 0 | 1
+  VM 返 1、出参 0、返串非空 | 0 | 0 | 1
+  [PASS] E6.gates 门序五路（code 引用空／句柄不解析／'+agl' 不符／休眠）皆返 1 且不调 VM；调 VM 时 EAX=(返 1)?出参:0，出参原样透传不归一；返串非空即以 ECX=串调 0x6f7e3900（不符=0）
+  [PASS] E6.stale 内层码 [code 引用+0x24] 为空：调码体返 1 而未写出参 ⇒ 求值体读未初始化的 [ebp-8]，得上次调用残留 0x00005a5a
+  [PASS] E6.forward FUN_6f1da9a0(code 持有者,a1..a5)：调码实参＝(内层码,a1,a2,a3,a4,a5)、ECX=[0x6fbe4238] 宿主（≠槽栈对象 [宿主+0x1c]）、EAX 原样返回、ret 0x14 栈平衡
+
+§E7 组枚举逐单位回调 FUN_6f2162f0（ECX=单位, EDX=组）：门与槽事件序
+  向量 | 期望 EAX/计数 | 实得 EAX/计数 | 事件序（期望＝实得） | 叶调用序
+  上限已满（限 2、已入 2） | 0/2 | 0/2 | - | -
+  上限未满（限 2、已入 1） | 1/2 | 1/2 | ref(1,) push(7, 1, 0) add(1,) pop(7, 1) | -
+  不限上限（已入 5） | 1/6 | 1/6 | ref(1,) push(7, 1, 0) add(1,) pop(7, 1) | -
+  单位门不过 | 1/0 | 1/0 | ref(0,) | -
+  属主不符（组 3／单位 0） | 1/0 | 1/0 | ref(1,) | -
+  属主相符（组 0） | 1/1 | 1/1 | ref(1,) push(7, 1, 0) add(1,) pop(7, 1) | -
+  类型不符（组 9／单位 8） | 1/0 | 1/0 | ref(1,) type(8,) | -
+  类型相符（组 9／单位 9） | 1/1 | 1/1 | ref(1,) type(9,) push(7, 1, 0) add(1,) pop(7, 1) | -
+  空过滤式 | 1/1 | 1/1 | ref(1,) push(7, 1, 0) add(1,) pop(7, 1) | -
+  过滤式假 | 1/0 | 1/0 | ref(1,) push(7, 1, 0) pop(7, 1) | F
+  过滤式真 | 1/1 | 1/1 | ref(1,) push(7, 1, 0) add(1,) pop(7, 1) | T
+  过滤式真但入组返非 0 | 1/0 | 1/0 | ref(1,) push(7, 1, 0) add(1,) pop(7, 1) | T
+  复合过滤式 And(F,T) | 1/0 | 1/0 | ref(1,) push(7, 1, 0) pop(7, 1) | F
+  复合过滤式 Or(F,T) | 1/1 | 1/1 | ref(1,) push(7, 1, 0) add(1,) pop(7, 1) | FT
+  引用计数 1（释放即析构） | 1/0 | 1/0 | ref(1,) push(7, 1, 0) pop(7, 1) dtor(1,) | F
+  引用计数 1 且单位门不过 | 1/0 | 1/0 | ref(0,) | -
+  [PASS] E7.groupcb 十六向量全部对拍（不符=0）：上限门先行（已入≥上限即返 0 且不碰单位）；单位门→属主门→类型门→压槽7(引用,旗 0)→过滤式 vt+0x78→过则入组（返 0 才计数）→弹槽7(释放)→引用计数归零即调 vt 槽0
+
+§E8 setter FUN_6f1e7590(ECX=算子对象, a, b)：is-a 'bExp' 门与引用计数换手
+  合法双子式：字段=T/F 引用计数 T/F/OLD=6/6/1 本步析构=无
+  tcnd 包装充当子式：字段=空/空 引用计数 T/F/OLD=5/5/1 本步析构=无
+  两空：字段=空/空 引用计数 T/F/OLD=5/5/1 本步析构=无
+  旧子式计数 1 被置换：字段=T/空 引用计数 T/F/OLD=6/5/0 本步析构=OLD
+  同一叶作两子式：字段=T/T 引用计数 T/F/OLD=8/5/0 本步析构=无
+  原值重设：字段=T/T 引用计数 T/F/OLD=8/5/0 本步析构=无
+  以包装置换真子式：字段=空/F 引用计数 T/F/OLD=6/6/0 本步析构=无
+  [PASS] E8.setter 七步全部对拍（不符=0）：非 'bExp' 族实参按空处理；同值不换手不增计数；旧子式释放至 0 即调其 vt 槽0
+
+§E9 TriggerEvaluate 体 FUN_6f2798b0／TriggerExecute 体 FUN_6f279d30／fire FUN_6f27c020（VM 取 vm 与槽压弹走真体＋替身）
+  TriggerEvaluate：EAX=1；事件＝压槽2(this,旗0)→弹槽2(释放)；[0x58]/[0x5c]/[0x74]=[7, 0, 1]
+  TriggerExecute(旗0)：事件＝压槽2→动作环(旗)→弹槽2；条件叶未被调用；[0x58]/[0x5c]/[0x74]=['0x8', '0x1', '0xbad']
+  fire（[this+0x64] kind=0）：[0x58]++=1 后即返，不评条件、不进动作环
+  [PASS] E9.bodies TriggerEvaluate 不增 [0x58] 但走聚合器（含 last 写回）；TriggerExecute 增两计数、不评条件；fire 门 kind=0 即返（不符=0）
+  fire kind=0 条件序 T,T,F,T,F,F,T：动作=1101001（模型 1101001）；每次都评条件；[0x58]=7 [0x5c]=4
+  fire kind=1 条件序 T,T,F,T,F,F,T：动作=0010110（模型 0010110）；每次都评条件；[0x58]=7 [0x5c]=3
+  fire kind=3 条件序 T,T,F,T,F,F,T：动作=0011101（模型 0011101）；每次都评条件；[0x58]=7 [0x5c]=4
+  fire kind=4 条件序 T,T,F,T,F,F,T：动作=1001001（模型 1001001）；每次都评条件；[0x58]=7 [0x5c]=3
+  fire kind=5 条件序 T,T,F,T,F,F,T：动作=0010100（模型 0010100）；每次都评条件；[0x58]=7 [0x5c]=2
+  fire kind=6 条件序 T,T,F,T,F,F,T：动作=1001001（模型 1001001）；每次都评条件；[0x58]=7 [0x5c]=3
+  fire kind=7 条件序 T,T,F,T,F,F,T：动作=0000000（模型 0000000）；每次都评条件；[0x58]=7 [0x5c]=0
+  [PASS] E9.fire 七种 kind × 七步 fire 序列对拍聚合器模型（first=自增后 [0x58]==1）；执行计数＝触发了动作的步数（不符=0）
+
+§E10 P④ 写方真字节：挂接体 FUN_6f038110(实例, 域对象 q)→CTriggerWar3 槽9 FUN_6f278b10→IntMini 槽3 FUN_6f043d80，再经真折算环／fire 读 kind
+  向量 | 单元 {#1 句柄,标签,+4 ｜ #2 句柄,标签,+4 ｜ 自身 +0xc,+0x10} | 折算[T=1]/[T=0] | fire(T=1)
+  表项 0/1＝2/2、计数 8 | 0x28 0x696e7400 1 0x29 0x696e7401 1 0x27 0x2b747267 | 1/0 | 进动作环
+  表项 0/1＝0/0、计数 8 | 0x2b 0x696e7400 1 0x2c 0x696e7401 1 0x2a 0x2b747267 | 1/0 | 不进
+  表项 0/1＝7/2、计数 8 | 0x2e 0x696e7400 1 0x2f 0x696e7401 1 0x2d 0x2b747267 | 1/0 | 不进
+  表项 0/1＝2/0、计数 8 | 0x31 0x696e7400 1 0x32 0x696e7401 1 0x30 0x2b747267 | 1/0 | 不进
+  上下文为空 | 0xffffffff 0xffffffff 0 0xffffffff 0xffffffff 0 0xffffffff 0xffffffff | - | -
+  上下文非 '+agl' | 0xffffffff 0xffffffff 0 0xffffffff 0xffffffff 0 0xffffffff 0xffffffff | - | -
+  表计数 1（序号 1 越界） | 0x3a 0x696e7400 1 0xffffffff 0xffffffff 0 0x39 0x2b747267 | - | -
+  表项 0 为空 | 0xffffffff 0xffffffff 0 0x3d 0x696e7401 1 0x3c 0x2b747267 | - | -
+  [PASS] E10.attach 八向量全部对拍（不符=0）：挂接体抄 q 的 {+0x14,+0x18} 到实例 {+0xc,+0x10} 后调 vt 槽9；IntMini#1/#2 依次自 q 表项 0/1 抄句柄标签并 +4 自增；上下文空／非 '+agl'／序号越界／表项空则不动；挂得的 kind 值即时为真折算环（andMode 仅 2/6）与 fire 门（表项 1≠0）所用
+
+# SUMMARY: PASS=20 / FAIL=0

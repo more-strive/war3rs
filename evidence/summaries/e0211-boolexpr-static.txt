@@ -1,0 +1,608 @@
+E-0211 增补（boolexpr 求值体）零桥静态探针 probe_e0211_boolexpr_static.py v1（BOOLEXPR-EV，2026-12-04）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] S0.1 Game.dll sha256 与在档一致
+约定: .text VA 0x6f001000 大小 0x94d000；TD 名=.?AV<名>@@；COL{sig=0,off,cd,TD,CHD}；vt=COL 引用+4；fourCC 文本=位型小端字节倒读；capstone 5.0.7 线性反汇编文本原样入档
+
+§1 RTTI 类族（TD→COL→vt；槽7=tag getter；槽22=名 getter；槽30=vt+0x78 求值体）
+  [PASS] S1.CBooleanExpr TD=0x6fb82fd4 COL=0x6fa756e8 vt=0x6f966bec（实得 TD=0x6fb82fd4 COL=0x6fa756e8 vt=['0x6f966bec']）
+  [PASS] S1.CBooleanExpr.slots 槽数=31 槽7=0x6f1e72d0→'bExp'(0x62457870) 槽22=0x6f1e3450→"CBooleanExpr" 槽30=0x6f1e0460
+    vt 0x6f966bec 全槽: 6f0218c0 6f1d9870 6f056af0 6f021bb0 6f0562e0 6f056300 6f038eb0 6f1e72d0 6f0385c0 6f021750 6f021790 6f038bb0 6f038ba0 6f038610 6f021ca0 6f021ae0 6f021bc0 6f0217d0 6f021cf0 6f021b30 6f039300 6f038da0 6f1e3450 6f0385d0 6f021a90 6f0219d0 6f021760 6f021740 6f0217e0 6f0217c0 6f1e0460
+  [PASS] S1.CFilterFunc TD=0x6fb83008 COL=0x6fa758e8 vt=0x6f966d08（实得 TD=0x6fb83008 COL=0x6fa758e8 vt=['0x6f966d08']）
+  [PASS] S1.CFilterFunc.slots 槽数=32 槽7=0x6f1e7300→'+flt'(0x2b666c74) 槽22=0x6f1e3480→"CFilterFunc" 槽30=0x6f1e04c0
+    vt 0x6f966d08 全槽: 6f0218c0 6f1d9a20 6f056af0 6f021bb0 6f0562e0 6f056300 6f038eb0 6f1e7300 6f0385c0 6f021750 6f021790 6f038bb0 6f038ba0 6f1df8a0 6f1f34b0 6f1f0430 6f021bc0 6f0217d0 6f021cf0 6f021b30 6f039300 6f038da0 6f1e3480 6f0385d0 6f021a90 6f0219d0 6f021760 6f021740 6f0217e0 6f0217c0 6f1e04c0 6f1e76a0
+  [PASS] S1.CBooleanBinaryOp TD=0x6fb83038 COL=0x6fa759ec vt=0x6f966db4（实得 TD=0x6fb83038 COL=0x6fa759ec vt=['0x6f966db4']）
+  [PASS] S1.CBooleanBinaryOp.slots 槽数=31 槽7=0x6f1e72c0→'bbop'(0x62626f70) 槽22=0x6f1e3440→"CBooleanBinaryOp" 槽30=0x6f1e0450
+    vt 0x6f966db4 全槽: 6f0218c0 6f1d97d0 6f056af0 6f021bb0 6f0562e0 6f056300 6f038eb0 6f1e72c0 6f0385c0 6f021750 6f021790 6f038bb0 6f038ba0 6f1df830 6f1f3420 6f1f03a0 6f021bc0 6f0217d0 6f021cf0 6f021b30 6f039300 6f038da0 6f1e3440 6f0385d0 6f021a90 6f0219d0 6f021760 6f021740 6f0217e0 6f0217c0 6f1e0450
+  [PASS] S1.CBooleanAnd TD=0x6fb83058 COL=0x6fa75af0 vt=0x6f966e44（实得 TD=0x6fb83058 COL=0x6fa75af0 vt=['0x6f966e44']）
+  [PASS] S1.CBooleanAnd.slots 槽数=31 槽7=0x6f1e72b0→'bAnd'(0x62416e64) 槽22=0x6f1e3430→"CBooleanAnd" 槽30=0x6f1e0420
+    vt 0x6f966e44 全槽: 6f0218c0 6f1d9730 6f056af0 6f021bb0 6f0562e0 6f056300 6f038eb0 6f1e72b0 6f0385c0 6f021750 6f021790 6f038bb0 6f038ba0 6f1df830 6f1f3420 6f1f03a0 6f021bc0 6f0217d0 6f021cf0 6f021b30 6f039300 6f038da0 6f1e3430 6f0385d0 6f021a90 6f0219d0 6f021760 6f021740 6f0217e0 6f0217c0 6f1e0420
+  [PASS] S1.CBooleanOr TD=0x6fb83074 COL=0x6fa75bf8 vt=0x6f966ed4（实得 TD=0x6fb83074 COL=0x6fa75bf8 vt=['0x6f966ed4']）
+  [PASS] S1.CBooleanOr.slots 槽数=31 槽7=0x6f1e72f0→'+bOr'(0x2b624f72) 槽22=0x6f1e3470→"CBooleanOr" 槽30=0x6f1e0490
+    vt 0x6f966ed4 全槽: 6f0218c0 6f1d9980 6f056af0 6f021bb0 6f0562e0 6f056300 6f038eb0 6f1e72f0 6f0385c0 6f021750 6f021790 6f038bb0 6f038ba0 6f1df830 6f1f3420 6f1f03a0 6f021bc0 6f0217d0 6f021cf0 6f021b30 6f039300 6f038da0 6f1e3470 6f0385d0 6f021a90 6f0219d0 6f021760 6f021740 6f0217e0 6f0217c0 6f1e0490
+  [PASS] S1.CBooleanNot TD=0x6fb83090 COL=0x6fa75d00 vt=0x6f966f64（实得 TD=0x6fb83090 COL=0x6fa75d00 vt=['0x6f966f64']）
+  [PASS] S1.CBooleanNot.slots 槽数=31（末槽后为字符串池 'CBooleanAnd'） 槽7=0x6f1e72e0→'bNot'(0x624e6f74) 槽22=0x6f1e3460→"CBooleanNot" 槽30=0x6f1e0470
+    vt 0x6f966f64 全槽: 6f0218c0 6f1d98f0 6f056af0 6f021bb0 6f0562e0 6f056300 6f038eb0 6f1e72e0 6f0385c0 6f021750 6f021790 6f038bb0 6f038ba0 6f1df870 6f1f3470 6f1f03f0 6f021bc0 6f0217d0 6f021cf0 6f021b30 6f039300 6f038da0 6f1e3460 6f0385d0 6f021a90 6f0219d0 6f021760 6f021740 6f0217e0 6f0217c0 6f1e0470
+
+§2 InstanceGenerator<T>（vt 3 槽；slot0=取分配器→池分配＋默认构造）与 AGILE 类型注册（本 tag／父 tag／生成器）
+  [PASS] S2.CBooleanAnd.gen 生成器 TD=0x6fb83274 vt=0x6f966e34 槽={6f1e1000,6f1df380,6f1db230}；slot0=push 0 ; call 0x6f1e4360 ; lea ecx, [eax + 4] ; call 0x6f1e1070 ; ret；分配＋构造体 0x6f1e1070 以 RTTI 名串 0x6fb83060 调 FUN_6f04d150 并终写 vt 0x6f966e44
+  [PASS] S2.CBooleanAnd.reg 注册 thunk 0x6f1f2b00：FUN_6f0308c0(本 tag 'bAnd', 父 tag 'bbop', &生成器[0x6fbe4438])；分配器 0x6fbe443c 由 0x6f006600 初始化 FUN_6f04d0a0(分配器,1,0x2c) 并 atexit 登记析构 thunk 0x6f9460c0（mov ecx,分配器; jmp 0x6f04d0e0），随后装生成器 vt 0x6f966e34
+  [PASS] S2.CBooleanBinaryOp.gen 生成器 TD=0x6fb83204 vt=0x6f966da4 槽={6f1e1010,6f1df3b0,6f1db250}；slot0=push 0 ; call 0x6f1e4370 ; lea ecx, [eax + 4] ; call 0x6f1e1120 ; ret；分配＋构造体 0x6f1e1120 以 RTTI 名串 0x6fb83040 调 FUN_6f04d150 并终写 vt 0x6f966db4
+  [PASS] S2.CBooleanBinaryOp.reg 注册 thunk 0x6f1f2b20：FUN_6f0308c0(本 tag 'bbop', 父 tag 'bExp', &生成器[0x6fbe4450])；分配器 0x6fbe4454 由 0x6f006630 初始化 FUN_6f04d0a0(分配器,1,0x2c) 并 atexit 登记析构 thunk 0x6f9460d0（mov ecx,分配器; jmp 0x6f04d0e0），随后装生成器 vt 0x6f966da4
+  [PASS] S2.CBooleanExpr.gen 生成器 TD=0x6fb830d4 vt=0x6f966bdc 槽={6f1e1020,6f1df3e0,6f1db270}；slot0=push 0 ; call 0x6f1e4380 ; lea ecx, [eax + 4] ; call 0x6f1e11d0 ; ret；分配＋构造体 0x6f1e11d0 以 RTTI 名串 0x6fb82fdc 调 FUN_6f04d150 并终写 vt 0x6f966bec
+  [PASS] S2.CBooleanExpr.reg 注册 thunk 0x6f1f2b40：FUN_6f0308c0(本 tag 'bExp', 父 tag '+w3a', &生成器[0x6fbe4468])；分配器 0x6fbe446c 由 0x6f006660 初始化 FUN_6f04d0a0(分配器,1,0x24) 并 atexit 登记析构 thunk 0x6f9460e0（mov ecx,分配器; jmp 0x6f04d0e0），随后装生成器 vt 0x6f966bdc
+  [PASS] S2.CBooleanNot.gen 生成器 TD=0x6fb83340 vt=0x6f966f54 槽={6f1e1030,6f1df410,6f1db290}；slot0=push 0 ; call 0x6f1e4390 ; lea ecx, [eax + 4] ; call 0x6f1e1270 ; ret；分配＋构造体 0x6f1e1270 以 RTTI 名串 0x6fb83098 调 FUN_6f04d150 并终写 vt 0x6f966f64
+  [PASS] S2.CBooleanNot.reg 注册 thunk 0x6f1f2b60：FUN_6f0308c0(本 tag 'bNot', 父 tag 'bExp', &生成器[0x6fbe4480])；分配器 0x6fbe4484 由 0x6f006690 初始化 FUN_6f04d0a0(分配器,1,0x28) 并 atexit 登记析构 thunk 0x6f9460f0（mov ecx,分配器; jmp 0x6f04d0e0），随后装生成器 vt 0x6f966f54
+  [PASS] S2.CBooleanOr.gen 生成器 TD=0x6fb832dc vt=0x6f966ec4 槽={6f1e1040,6f1df440,6f1db2b0}；slot0=push 0 ; call 0x6f1e43a0 ; lea ecx, [eax + 4] ; call 0x6f1e1310 ; ret；分配＋构造体 0x6f1e1310 以 RTTI 名串 0x6fb8307c 调 FUN_6f04d150 并终写 vt 0x6f966ed4
+  [PASS] S2.CBooleanOr.reg 注册 thunk 0x6f1f2b80：FUN_6f0308c0(本 tag '+bOr', 父 tag 'bbop', &生成器[0x6fbe4498])；分配器 0x6fbe449c 由 0x6f0066c0 初始化 FUN_6f04d0a0(分配器,1,0x2c) 并 atexit 登记析构 thunk 0x6f946100（mov ecx,分配器; jmp 0x6f04d0e0），随后装生成器 vt 0x6f966ec4
+  [PASS] S2.CFilterFunc.gen 生成器 TD=0x6fb8319c vt=0x6f966cf8 槽={6f1e1050,6f1df470,6f1db2d0}；slot0=push 0 ; call 0x6f1e43b0 ; lea ecx, [eax + 4] ; call 0x6f1e13c0 ; ret；分配＋构造体 0x6f1e13c0 以 RTTI 名串 0x6fb83010 调 FUN_6f04d150 并终写 vt 0x6f966d08
+  [PASS] S2.CFilterFunc.reg 注册 thunk 0x6f1f2ba0：FUN_6f0308c0(本 tag '+flt', 父 tag 'bExp', &生成器[0x6fbe4408])；分配器 0x6fbe440c 由 0x6f0066f0 初始化 FUN_6f04d0a0(分配器,0x80,0x28) 并 atexit 登记析构 thunk 0x6f946110（mov ecx,分配器; jmp 0x6f04d0e0），随后装生成器 vt 0x6f966cf8
+  [PASS] S2.regsite 0x6f1c9460 调用/关键指令子序列 7 项按序命中=7；FUN_6f1c9460 依次调根 thunk 与六类注册 thunk
+  [PASS] S2.regbody 3 处语义钉值不符=0
+
+§3 六求值体（vt+0x78 槽30；thiscall，ECX=this，零栈参，EAX=0/1）
+  CBooleanExpr::eval 0x6f1e0460（6 B，sha256 2db31f4e09597946…）
+      0x6f1e0460: mov eax, 1
+      0x6f1e0465: ret
+  CFilterFunc::eval 0x6f1e04c0（117 B，sha256 78612ea321bc421d…）
+      0x6f1e04c0: push ebp
+      0x6f1e04c1: mov ebp, esp
+      0x6f1e04c3: sub esp, 8
+      0x6f1e04c6: push esi
+      0x6f1e04c7: mov esi, dword ptr [ecx + 0x24]
+      0x6f1e04ca: test esi, esi
+      0x6f1e04cc: je 0x6f1e052b
+      0x6f1e04ce: mov edx, dword ptr [esi + 0x10]
+      0x6f1e04d1: mov ecx, dword ptr [esi + 0xc]
+      0x6f1e04d4: call 0x6f037350
+      0x6f1e04d9: test eax, eax
+      0x6f1e04db: je 0x6f1e052b
+      0x6f1e04dd: xor ecx, ecx
+      0x6f1e04df: cmp dword ptr [eax + 0xc], 0x2b61676c
+      0x6f1e04e6: cmove ecx, eax
+      0x6f1e04e9: test ecx, ecx
+      0x6f1e04eb: je 0x6f1e052b
+      0x6f1e04ed: cmp dword ptr [ecx + 0x20], 0
+      0x6f1e04f1: jne 0x6f1e052b
+      0x6f1e04f3: push 0
+      0x6f1e04f5: push 0
+      0x6f1e04f7: push 0
+      0x6f1e04f9: lea eax, [ebp - 4]
+      0x6f1e04fc: mov dword ptr [ebp - 4], 0
+      0x6f1e0503: push eax
+      0x6f1e0504: lea eax, [ebp - 8]
+      0x6f1e0507: mov ecx, esi
+      0x6f1e0509: push eax
+      0x6f1e050a: call 0x6f1da9a0
+      0x6f1e050f: mov ecx, dword ptr [ebp - 4]
+      0x6f1e0512: mov esi, eax
+      0x6f1e0514: test ecx, ecx
+      0x6f1e0516: je 0x6f1e051d
+      0x6f1e0518: call 0x6f7e3900
+      0x6f1e051d: xor eax, eax
+      0x6f1e051f: cmp esi, 1
+      0x6f1e0522: pop esi
+      0x6f1e0523: cmove eax, dword ptr [ebp - 8]
+      0x6f1e0527: mov esp, ebp
+      0x6f1e0529: pop ebp
+      0x6f1e052a: ret
+      0x6f1e052b: mov eax, 1
+      0x6f1e0530: pop esi
+      0x6f1e0531: mov esp, ebp
+      0x6f1e0533: pop ebp
+      0x6f1e0534: ret
+  CBooleanBinaryOp::eval 0x6f1e0450（6 B，sha256 2db31f4e09597946…）
+      0x6f1e0450: mov eax, 1
+      0x6f1e0455: ret
+  CBooleanAnd::eval 0x6f1e0420（46 B，sha256 d63dfdaf7c469bd1…）
+      0x6f1e0420: push esi
+      0x6f1e0421: mov esi, ecx
+      0x6f1e0423: mov ecx, dword ptr [esi + 0x24]
+      0x6f1e0426: test ecx, ecx
+      0x6f1e0428: je 0x6f1e044a
+      0x6f1e042a: mov eax, dword ptr [ecx]
+      0x6f1e042c: call dword ptr [eax + 0x78]
+      0x6f1e042f: test eax, eax
+      0x6f1e0431: je 0x6f1e044a
+      0x6f1e0433: mov ecx, dword ptr [esi + 0x28]
+      0x6f1e0436: test ecx, ecx
+      0x6f1e0438: je 0x6f1e044a
+      0x6f1e043a: mov eax, dword ptr [ecx]
+      0x6f1e043c: call dword ptr [eax + 0x78]
+      0x6f1e043f: test eax, eax
+      0x6f1e0441: je 0x6f1e044a
+      0x6f1e0443: mov eax, 1
+      0x6f1e0448: pop esi
+      0x6f1e0449: ret
+      0x6f1e044a: xor eax, eax
+      0x6f1e044c: pop esi
+      0x6f1e044d: ret
+  CBooleanOr::eval 0x6f1e0490（46 B，sha256 9bb68e13ab0df8ea…）
+      0x6f1e0490: push esi
+      0x6f1e0491: mov esi, ecx
+      0x6f1e0493: mov ecx, dword ptr [esi + 0x24]
+      0x6f1e0496: test ecx, ecx
+      0x6f1e0498: je 0x6f1e04a3
+      0x6f1e049a: mov eax, dword ptr [ecx]
+      0x6f1e049c: call dword ptr [eax + 0x78]
+      0x6f1e049f: test eax, eax
+      0x6f1e04a1: jne 0x6f1e04b3
+      0x6f1e04a3: mov ecx, dword ptr [esi + 0x28]
+      0x6f1e04a6: test ecx, ecx
+      0x6f1e04a8: je 0x6f1e04ba
+      0x6f1e04aa: mov eax, dword ptr [ecx]
+      0x6f1e04ac: call dword ptr [eax + 0x78]
+      0x6f1e04af: test eax, eax
+      0x6f1e04b1: je 0x6f1e04ba
+      0x6f1e04b3: mov eax, 1
+      0x6f1e04b8: pop esi
+      0x6f1e04b9: ret
+      0x6f1e04ba: xor eax, eax
+      0x6f1e04bc: pop esi
+      0x6f1e04bd: ret
+  CBooleanNot::eval 0x6f1e0470（25 B，sha256 292bd56dcd30a381…）
+      0x6f1e0470: mov ecx, dword ptr [ecx + 0x24]
+      0x6f1e0473: test ecx, ecx
+      0x6f1e0475: je 0x6f1e0486
+      0x6f1e0477: mov eax, dword ptr [ecx]
+      0x6f1e0479: call dword ptr [eax + 0x78]
+      0x6f1e047c: test eax, eax
+      0x6f1e047e: jne 0x6f1e0486
+      0x6f1e0480: mov eax, 1
+      0x6f1e0485: ret
+      0x6f1e0486: xor eax, eax
+      0x6f1e0488: ret
+  [PASS] S3.count 六求值体字节段取齐
+  [PASS] S3.And 6 处语义钉值不符=0
+  [PASS] S3.base 4 处语义钉值不符=0
+  [PASS] S3.Not 4 处语义钉值不符=0
+  [PASS] S3.Or 6 处语义钉值不符=0
+  [PASS] S3.Filter 9 处语义钉值不符=0
+
+§4 默认构造器（vt 写站）与对象布局
+  [PASS] S4.CBooleanExpr 构造器 0x6f1d6710 字段写序=mov dword ptr [edi], 0x6f950bd0 ; mov dword ptr [edi + 0xc], 0xffffffff ; mov dword ptr [edi + 0x10], 0xffffffff ; mov dword ptr [edi + 0x20], 0 ; mov dword ptr [edi], 0x6f966bec
+  [PASS] S4.CFilterFunc 构造器 0x6f1d68a0 字段写序=mov dword ptr [edi], 0x6f950bd0 ; mov dword ptr [edi + 0xc], 0xffffffff ; mov dword ptr [edi + 0x10], 0xffffffff ; mov dword ptr [edi + 0x20], 0 ; mov dword ptr [edi], 0x6f966d08 ; mov dword ptr [edi + 0x24], 0
+  [PASS] S4.CBooleanBinaryOp 构造器 0x6f1d6680 字段写序=mov dword ptr [edi], 0x6f950bd0 ; mov dword ptr [edi + 0xc], 0xffffffff ; mov dword ptr [edi + 0x10], 0xffffffff ; mov dword ptr [edi + 0x20], 0 ; mov dword ptr [edi], 0x6f966db4 ; mov dword ptr [edi + 0x24], 0 ; mov dword ptr [edi + 0x28], 0
+  [PASS] S4.CBooleanAnd 构造器 0x6f1d65f0 字段写序=mov dword ptr [edi], 0x6f950bd0 ; mov dword ptr [edi + 0xc], 0xffffffff ; mov dword ptr [edi + 0x10], 0xffffffff ; mov dword ptr [edi + 0x20], 0 ; mov dword ptr [edi + 0x24], 0 ; mov dword ptr [edi + 0x28], 0 ; mov dword ptr [edi], 0x6f966e44
+  [PASS] S4.CBooleanOr 构造器 0x6f1d6810 字段写序=mov dword ptr [edi], 0x6f950bd0 ; mov dword ptr [edi + 0xc], 0xffffffff ; mov dword ptr [edi + 0x10], 0xffffffff ; mov dword ptr [edi + 0x20], 0 ; mov dword ptr [edi + 0x24], 0 ; mov dword ptr [edi + 0x28], 0 ; mov dword ptr [edi], 0x6f966ed4
+  [PASS] S4.CBooleanNot 构造器 0x6f1d6790 字段写序=mov dword ptr [edi], 0x6f950bd0 ; mov dword ptr [edi + 0xc], 0xffffffff ; mov dword ptr [edi + 0x10], 0xffffffff ; mov dword ptr [edi + 0x20], 0 ; mov dword ptr [edi], 0x6f966f64 ; mov dword ptr [edi + 0x24], 0
+  布局（CAgent 基类 vt 0x6f950bd0）：+0x00 vt｜+0x04 引用计数｜+0x0c handle=-1｜+0x10 tag=-1｜+0x14 CAgentPtr 子对象(FUN_6f055c90×2)｜+0x18 计数(→1)｜+0x20 休眠旗标｜And/Or/BinaryOp：+0x24 左子式、+0x28 右子式（0x2c B）；Not：+0x24 子式（0x28 B）；Filter：+0x24 code 引用（0x28 B）；Expr：无（0x24 B）
+
+§5 JASS 原生注册站（push sig; mov edx,name; mov ecx,fn; call 0x6f7e3710）
+  [PASS] S5.table 全表 2582 行，注册调用目标全为 0x6f7e3710
+  [PASS] S5.stubs 同名第二遍注册 1291 行（站 0x6f6f5d12…0x6f6fc1da，所在函数 0x6f6f5d00）体全为桩 0x6f70a0c0＝xor eax,eax; ret；真表 1291 行名唯一，两名集合相同
+  SHA1(全表 site|sig|name|fn) = 22a294ecd1d5cee96738c4ee44a344fe41810ebe
+  [PASS] S5.names 本面 39 名原生各唯一注册且体地址与在档一致（不符=[]）
+    Condition                sig=(C)Hconditionfunc;                           体=0x6f1db5c0 站=0x6f1ea4fa
+    Filter                   sig=(C)Hfilterfunc;                              体=0x6f1e0720 站=0x6f1ea522
+    And                      sig=(Hboolexpr;Hboolexpr;)Hboolexpr;             体=0x6f1da700 站=0x6f1ea55e
+    Or                       sig=(Hboolexpr;Hboolexpr;)Hboolexpr;             体=0x6f1f17a0 站=0x6f1ea572
+    Not                      sig=(Hboolexpr;)Hboolexpr;                       体=0x6f1f1600 站=0x6f1ea586
+    CreateTrigger            sig=()Htrigger;                                  体=0x6f1deda0 站=0x6f1ea892
+    TriggerAddCondition      sig=(Htrigger;Hboolexpr;)Htriggercondition;      体=0x6f1f9050 站=0x6f1eb09e
+    TriggerEvaluate          sig=(Htrigger;)B                                 体=0x6f1f90e0 站=0x6f1eb166
+    TriggerExecute           sig=(Htrigger;)V                                 体=0x6f1f9100 站=0x6f1eb13e
+    TriggerClearConditions   sig=(Htrigger;)V                                 体=0x6f1f90c0 站=0x6f1eb0c6
+    TriggerRemoveCondition   sig=(Htrigger;Htriggercondition;)V               体=0x6f1fa450 站=0x6f1eb0b2
+    TriggerAddAction         sig=(Htrigger;C)Htriggeraction;                  体=0x6f1f9010 站=0x6f1eb0da
+    TriggerClearActions      sig=(Htrigger;)V                                 体=0x6f1f90a0 站=0x6f1eb102
+    TriggerRemoveAction      sig=(Htrigger;Htriggeraction;)V                  体=0x6f1fa420 站=0x6f1eb0ee
+    EnableTrigger            sig=(Htrigger;)V                                 体=0x6f1e0010 站=0x6f1ea8ce
+    DisableTrigger           sig=(Htrigger;)V                                 体=0x6f1dfc50 站=0x6f1ea8e2
+    IsTriggerEnabled         sig=(Htrigger;)B                                 体=0x6f1e84b0 站=0x6f1ea8f6
+    GetTriggerEventId        sig=()Heventid;                                  体=0x6f1e5d90 站=0x6f1eb206
+    GetTriggerUnit           sig=()Hunit;                                     体=0x6f1e5e10 站=0x6f1eb1ca
+    GetTriggerPlayer         sig=()Hplayer;                                   体=0x6f1e5df0 站=0x6f1eb1de
+    GetTriggerWidget         sig=()Hwidget;                                   体=0x6f1e5e30 站=0x6f1eb1a2
+    GetTriggeringTrigger     sig=()Htrigger;                                  体=0x6f1e5ed0 站=0x6f1eb1f2
+    GetFilterUnit            sig=()Hunit;                                     体=0x6f1e24d0 站=0x6f1eb242
+    GetEnumUnit              sig=()Hunit;                                     体=0x6f1e21b0 站=0x6f1eb256
+    GetFilterPlayer          sig=()Hplayer;                                   体=0x6f1e24b0 站=0x6f1eb27e
+    GetEnumPlayer            sig=()Hplayer;                                   体=0x6f1e2190 站=0x6f1eb26a
+    GetFilterDestructable    sig=()Hdestructable;                             体=0x6f1e2470 站=0x6f1eb292
+    GetEnumDestructable      sig=()Hdestructable;                             体=0x6f1e2150 站=0x6f1eb2a6
+    GetFilterItem            sig=()Hitem;                                     体=0x6f1e2490 站=0x6f1eb2ba
+    GetEnumItem              sig=()Hitem;                                     体=0x6f1e2170 站=0x6f1eb2ce
+    ForGroup                 sig=(Hgroup;C)V                                  体=0x6f1e0c50 站=0x6f1eb4ae
+    ForForce                 sig=(Hforce;C)V                                  体=0x6f1e0c30 站=0x6f1eb58a
+    ForceEnumPlayers         sig=(Hforce;Hboolexpr;)V                         体=0x6f1e0d90 站=0x6f1eb53a
+    EnumItemsInRect          sig=(Hrect;Hboolexpr;C)V                         体=0x6f1e0230 站=0x6f1ec93a
+    GroupEnumUnitsOfType     sig=(Hgroup;SHboolexpr;)V                        体=0x6f1e6b50 站=0x6f1eb346
+    GroupEnumUnitsInRange    sig=(Hgroup;RRRHboolexpr;)V                      体=0x6f1e6960 站=0x6f1eb3aa
+    GroupEnumUnitsInRect     sig=(Hgroup;Hrect;Hboolexpr;)V                   体=0x6f1e6a50 站=0x6f1eb36e
+    GroupEnumUnitsOfPlayer   sig=(Hgroup;Hplayer;Hboolexpr;)V                 体=0x6f1e6b10 站=0x6f1eb396
+    GroupEnumUnitsSelected   sig=(Hgroup;Hplayer;Hboolexpr;)V                 体=0x6f1e6bf0 站=0x6f1eb3fa
+
+§6 创建链：原生→AGILE 借出→生成器新建实例→装子式/装码→VM 句柄登记
+  [PASS] S6.native.And 0x6f1da700 调用/关键指令子序列 17 项按序命中=17；And：取 'bAnd' 常量→类型节点→ctx(param_1=[节点+0x70]=生成器)→借出→[域对象+0x54]=新实例
+  [PASS] S6.native.Or 0x6f1f17a0 调用/关键指令子序列 12 项按序命中=12；Or：与 And 同形，tag '+bOr'
+  [PASS] S6.native.Not 0x6f1f1600 调用/关键指令子序列 14 项按序命中=14；Not：单子式内联写 [实例+0x24]（子式须 is-a 'bExp'）
+  [PASS] S6.native.Condition 0x6f1db5c0 调用/关键指令子序列 11 项按序命中=11；Condition：vm->FUN_6f266f90(code) 取 '+flt' 实例→is-a 校验→引用计数++→句柄登记
+  [PASS] S6.native.Filter 0x6f1e0720 调用/关键指令子序列 11 项按序命中=11；Filter：与 Condition 同一调用序列（两原生仅地址不同）
+  [PASS] S6.Filter==Condition Filter 与 Condition 两原生的 call 目标序列逐项相同
+  [PASS] S6.setter 6 处语义钉值不符=0
+  [PASS] S6.setcode 4 处语义钉值不符=0
+  [PASS] S6.setcode.slot CFilterFunc 独有槽31(+0x7c)=0x6f1e76a0 装码体（code 引用须 is-a 'hdlr' 0x68646c72），槽30=求值体
+  [PASS] S6.callcode 21 处语义钉值不符=0
+  ⇒ 调码体 FUN_6f1da9a0(code 持有者, a1..a5) ret 0x14：[持有者+0x24] 内层码为空即返 1（不调 VM、不写出参）；否则按 (内层码,a1,a2,a3,a4,a5) 压栈、ECX=[0x6fbe4238] 宿主本身调 FUN_6f1bfac0(ret 0x18)。
+      槽栈对象＝[宿主+0x1c]（FUN_6f1c3200 惰建后返回），与宿主非同一对象：压/弹槽的 this 是它，调码的 this 是宿主。
+      FUN_6f1bfac0 入口无条件 [a1]=0（出参先清零）、[a2] 为空串则取 FUN_6f7e2f40([宿主+8])，调 0x6f7e2fa0 后 EAX=状态码返回；求值体只认状态码==1
+  [PASS] S6.handle 7 处语义钉值不符=0
+  [PASS] S6.ctx 5 处语义钉值不符=0
+  [PASS] S6.1012b0 0x6f1012b0 调用/关键指令子序列 6 项按序命中=6；FUN_6f1012b0：[ipse+0x10](ctx,0)→域对象 q；q 槽3(ctx)；q 槽17(ctx)
+  [PASS] S6.domainvt 域对象类 CAgentBaseAbs vt=0x6f95288c：槽3=0x6f0f2350 槽17=0x6f0f3350
+  [PASS] S6.lend 16 处语义钉值不符=0
+  [PASS] S6.lendfire 0x6f0f3470 调用/关键指令子序列 4 项按序命中=4；槽17→FUN_6f0f3470(生成器)：以 q 的 {handle,tag} 对与 kind=2 发事件，param=生成器
+  [PASS] S6.handler 0x6f0307e0 调用/关键指令子序列 11 项按序命中=11；事件处理器 FUN_6f0307e0：kind=2→q=解析{handle,tag}；实例=生成器.槽0()；FUN_6f03aa50(q,实例)→[q+0x54]
+  [PASS] S6.install 0x6f031ce0 调用/关键指令子序列 4 项按序命中=4；AGILE 初始化 FUN_6f031ce0：装 [ipse+0x254]=0x6f0307e0（事件处理器）、改写 [ipse+0x10]=0x6f02f040（解析器）
+  [PASS] S6.resolver 4 处语义钉值不符=0
+  [PASS] S6.ipsector Ipse 构造器 FUN_6f103d60 缺省装 +0x10=0x6f102450（十六分支分派器）；FUN_6f1092e0 写 [ipse+0x254]
+
+§7 触发器衔接（原生→引擎方法）
+  [PASS] S7.AddCondition 0x6f1f9050 调用/关键指令子序列 9 项按序命中=9；TriggerAddCondition(t,c)：c 经 FUN_6f1cec10 解析→FUN_6f278820(c)→包装句柄
+  [PASS] S7.Evaluate 0x6f1f90e0 调用/关键指令子序列 2 项按序命中=2；TriggerEvaluate(t)：null→EAX=0；否则尾跳 FUN_6f2798b0
+  [PASS] S7.Execute 0x6f1f9100 调用/关键指令子序列 3 项按序命中=3；TriggerExecute(t)：FUN_6f279d30(0)
+  [PASS] S7.ClearConditions 0x6f1f90c0 调用/关键指令子序列 2 项按序命中=2；TriggerClearConditions(t)：尾跳 FUN_6f278e90
+  [PASS] S7.addcond.body 14 处语义钉值不符=0
+  [PASS] S7.addcond.link 8 处语义钉值不符=0
+  [PASS] S7.addcond.tag 节点=0xc B「.?AUTriggerConditionNode@@」{+0/+4 链,+8 包装}；包装类型 tag 'tcnd'；包装+0x24=条件 boolexpr（须 is-a 'bExp'，否则置空）
+  [PASS] S7.loop 21 处语义钉值不符=0
+  [PASS] S7.agg 25 处语义钉值不符=0
+  [PASS] S7.jumptable 聚合器七槽跳表 0x6f279210=6f2791a8,6f2791b4,6f2791a8,6f2791c5,6f2791db,6f2791f7,6f2791db
+  [PASS] S7.agg.kind 3 处语义钉值不符=0
+
+  折算环 FUN_6f278bb0 逐句（共 72 条）：
+      0x6f278bb0: push ebp
+      0x6f278bb1: mov ebp, esp
+      0x6f278bb3: push -1
+      0x6f278bb5: push 0x6f8cddf0
+      0x6f278bba: mov eax, dword ptr fs:[0]
+      0x6f278bc0: push eax
+      0x6f278bc1: sub esp, 8
+      0x6f278bc4: push ebx
+      0x6f278bc5: push esi
+      0x6f278bc6: push edi
+      0x6f278bc7: mov eax, dword ptr [0x6fb6a774]
+      0x6f278bcc: xor eax, ebp
+      0x6f278bce: push eax
+      0x6f278bcf: lea eax, [ebp - 0xc]
+      0x6f278bd2: mov dword ptr fs:[0], eax
+      0x6f278bd8: mov eax, ecx
+      0x6f278bda: mov dword ptr [ebp - 0x14], eax
+      0x6f278bdd: lea esi, [eax + 0x48]
+      0x6f278be0: mov ecx, esi
+      0x6f278be2: call 0x6f039860
+      0x6f278be7: cmp eax, 6
+      0x6f278bea: je 0x6f278bff
+      0x6f278bec: mov ecx, esi
+      0x6f278bee: call 0x6f039860
+      0x6f278bf3: mov dword ptr [ebp - 0x10], 0
+      0x6f278bfa: cmp eax, 2
+      0x6f278bfd: jne 0x6f278c06
+      0x6f278bff: mov dword ptr [ebp - 0x10], 1
+      0x6f278c06: mov esi, dword ptr [ebp - 0x14]
+      0x6f278c09: xor edi, edi
+      0x6f278c0b: mov ebx, 1
+      0x6f278c10: mov esi, dword ptr [esi + 0x38]
+      0x6f278c13: test esi, esi
+      0x6f278c15: jle 0x6f278c55
+      0x6f278c17: mov ecx, dword ptr [esi + 8]
+      0x6f278c1a: xor eax, eax
+      0x6f278c1c: test ecx, ecx
+      0x6f278c1e: je 0x6f278c30
+      0x6f278c20: mov ecx, dword ptr [ecx + 0x24]
+      0x6f278c23: test ecx, ecx
+      0x6f278c25: je 0x6f278c2e
+      0x6f278c27: mov eax, dword ptr [ecx]
+      0x6f278c29: call dword ptr [eax + 0x78]
+      0x6f278c2c: jmp 0x6f278c30
+      0x6f278c2e: xor eax, eax
+      0x6f278c30: test ebx, ebx
+      0x6f278c32: je 0x6f278c3f
+      0x6f278c34: test eax, eax
+      0x6f278c36: je 0x6f278c3f
+      0x6f278c38: mov ebx, 1
+      0x6f278c3d: jmp 0x6f278c41
+      0x6f278c3f: xor ebx, ebx
+      0x6f278c41: test edi, edi
+      0x6f278c43: jne 0x6f278c49
+      0x6f278c45: test eax, eax
+      0x6f278c47: je 0x6f278c4e
+      0x6f278c49: mov edi, 1
+      0x6f278c4e: mov esi, dword ptr [esi + 4]
+      0x6f278c51: test esi, esi
+      0x6f278c53: jg 0x6f278c17
+      0x6f278c55: cmp dword ptr [ebp - 0x10], 0
+      0x6f278c59: cmovne edi, ebx
+      0x6f278c5c: mov eax, edi
+      0x6f278c5e: mov ecx, dword ptr [ebp - 0xc]
+      0x6f278c61: mov dword ptr fs:[0], ecx
+      0x6f278c68: pop ecx
+      0x6f278c69: pop edi
+      0x6f278c6a: pop esi
+      0x6f278c6b: pop ebx
+      0x6f278c6c: mov esp, ebp
+      0x6f278c6e: pop ebp
+      0x6f278c6f: ret
+
+  聚合器 FUN_6f279170（含全部 kind 分支，止于末 ret 0x6f27920f；其后为跳表数据） 逐句（共 79 条）：
+      0x6f279170: push ebp
+      0x6f279171: mov ebp, esp
+      0x6f279173: push ecx
+      0x6f279174: push ebx
+      0x6f279175: push esi
+      0x6f279176: push edi
+      0x6f279177: mov edi, ecx
+      0x6f279179: call 0x6f278bb0
+      0x6f27917e: xor ebx, ebx
+      0x6f279180: lea ecx, [edi + 0x48]
+      0x6f279183: cmp dword ptr [edi + 0x58], 1
+      0x6f279187: mov esi, eax
+      0x6f279189: sete bl
+      0x6f27918c: xor eax, eax
+      0x6f27918e: cmp dword ptr [edi + 0x74], esi
+      0x6f279191: setne al
+      0x6f279194: mov dword ptr [ebp - 4], eax
+      0x6f279197: call 0x6f039860
+      0x6f27919c: cmp eax, 6
+      0x6f27919f: ja 0x6f279204
+      0x6f2791a1: jmp dword ptr [eax*4 + 0x6f279210]
+      0x6f2791a8: mov dword ptr [edi + 0x74], esi
+      0x6f2791ab: mov eax, esi
+      0x6f2791ad: pop edi
+      0x6f2791ae: pop esi
+      0x6f2791af: pop ebx
+      0x6f2791b0: mov esp, ebp
+      0x6f2791b2: pop ebp
+      0x6f2791b3: ret
+      0x6f2791b4: mov dword ptr [edi + 0x74], esi
+      0x6f2791b7: xor eax, eax
+      0x6f2791b9: pop edi
+      0x6f2791ba: test esi, esi
+      0x6f2791bc: pop esi
+      0x6f2791bd: sete al
+      0x6f2791c0: pop ebx
+      0x6f2791c1: mov esp, ebp
+      0x6f2791c3: pop ebp
+      0x6f2791c4: ret
+      0x6f2791c5: test ebx, ebx
+      0x6f2791c7: jne 0x6f279204
+      0x6f2791c9: cmp dword ptr [ebp - 4], ebx
+      0x6f2791cc: je 0x6f279204
+      0x6f2791ce: mov dword ptr [edi + 0x74], esi
+      0x6f2791d1: lea eax, [ebx + 1]
+      0x6f2791d4: pop edi
+      0x6f2791d5: pop esi
+      0x6f2791d6: pop ebx
+      0x6f2791d7: mov esp, ebp
+      0x6f2791d9: pop ebp
+      0x6f2791da: ret
+      0x6f2791db: test esi, esi
+      0x6f2791dd: je 0x6f279204
+      0x6f2791df: test ebx, ebx
+      0x6f2791e1: jne 0x6f2791e8
+      0x6f2791e3: cmp dword ptr [edi + 0x74], ebx
+      0x6f2791e6: jne 0x6f279204
+      0x6f2791e8: mov dword ptr [edi + 0x74], esi
+      0x6f2791eb: mov eax, 1
+      0x6f2791f0: pop edi
+      0x6f2791f1: pop esi
+      0x6f2791f2: pop ebx
+      0x6f2791f3: mov esp, ebp
+      0x6f2791f5: pop ebp
+      0x6f2791f6: ret
+      0x6f2791f7: test esi, esi
+      0x6f2791f9: jne 0x6f279204
+      0x6f2791fb: test ebx, ebx
+      0x6f2791fd: jne 0x6f2791e8
+      0x6f2791ff: cmp dword ptr [edi + 0x74], ebx
+      0x6f279202: jne 0x6f2791e8
+      0x6f279204: mov dword ptr [edi + 0x74], esi
+      0x6f279207: xor eax, eax
+      0x6f279209: pop edi
+      0x6f27920a: pop esi
+      0x6f27920b: pop ebx
+      0x6f27920c: mov esp, ebp
+      0x6f27920e: pop ebp
+      0x6f27920f: ret
+
+  CAgentPtr 取整 FUN_6f039860 逐句（共 5 条）：
+      0x6f039860: mov edx, dword ptr [ecx + 0xc]
+      0x6f039863: mov ecx, dword ptr [ecx + 8]
+      0x6f039866: call 0x6f037350
+      0x6f03986b: mov eax, dword ptr [eax + 0x78]
+      0x6f03986e: ret
+
+  句柄解析 FUN_6f037350 逐句（共 47 条）：
+      0x6f037350: push ebx
+      0x6f037351: push esi
+      0x6f037352: mov esi, dword ptr [0x6fbe40a8]
+      0x6f037358: mov ebx, edx
+      0x6f03735a: push edi
+      0x6f03735b: mov edi, ecx
+      0x6f03735d: shr edi, 0x1f
+      0x6f037360: test edi, edi
+      0x6f037362: jne 0x6f037378
+      0x6f037364: cmp ecx, dword ptr [esi + 0x1c]
+      0x6f037367: jae 0x6f037372
+      0x6f037369: mov eax, dword ptr [esi + 0xc]
+      0x6f03736c: cmp dword ptr [eax + ecx*8], -2
+      0x6f037370: je 0x6f03738e
+      0x6f037372: pop edi
+      0x6f037373: pop esi
+      0x6f037374: xor eax, eax
+      0x6f037376: pop ebx
+      0x6f037377: ret
+      0x6f037378: mov edx, ecx
+      0x6f03737a: and edx, 0x7fffffff
+      0x6f037380: cmp edx, dword ptr [esi + 0x3c]
+      0x6f037383: jae 0x6f037372
+      0x6f037385: mov eax, dword ptr [esi + 0x2c]
+      0x6f037388: cmp dword ptr [eax + edx*8], -2
+      0x6f03738c: jne 0x6f037372
+      0x6f03738e: test edi, edi
+      0x6f037390: je 0x6f0373ab
+      0x6f037392: mov eax, dword ptr [esi + 0x2c]
+      0x6f037395: and ecx, 0x7fffffff
+      0x6f03739b: pop edi
+      0x6f03739c: pop esi
+      0x6f03739d: mov ecx, dword ptr [eax + ecx*8 + 4]
+      0x6f0373a1: xor eax, eax
+      0x6f0373a3: cmp dword ptr [ecx + 0x18], ebx
+      0x6f0373a6: pop ebx
+      0x6f0373a7: cmove eax, ecx
+      0x6f0373aa: ret
+      0x6f0373ab: mov eax, dword ptr [esi + 0xc]
+      0x6f0373ae: pop edi
+      0x6f0373af: pop esi
+      0x6f0373b0: mov ecx, dword ptr [eax + ecx*8 + 4]
+      0x6f0373b4: xor eax, eax
+      0x6f0373b6: cmp dword ptr [ecx + 0x18], ebx
+      0x6f0373b9: pop ebx
+      0x6f0373ba: cmove eax, ecx
+      0x6f0373bd: ret
+
+  [PASS] S7.evaluate 0x6f2798b0 调用/关键指令子序列 8 项按序命中=8；FUN_6f2798b0：VM 槽2 压入 this（GetTriggeringTrigger）→聚合器→弹出
+  [PASS] S7.evaluate.noinc TriggerEvaluate 体 0x6f2798b0 全程 22 条、call 4 处，不增 [this+0x58]（fire/execute 才增）
+  FUN_6f2798b0 逐句：push esi ; mov esi, ecx ; mov ecx, dword ptr [0x6fbe4238] ; push edi ; call 0x6f1c3200 ; push 0 ; mov edi, eax ; push esi ; push 2 ; mov ecx, edi ; call 0x6f26b980 ; mov ecx, esi ; call 0x6f279170 ; push 1 ; push 2 ; mov ecx, edi ; mov esi, eax ; call 0x6f26b710 ; pop edi ; mov eax, esi ; pop esi ; ret
+  [PASS] S7.execute 0x6f279d30 调用/关键指令子序列 11 项按序命中=11；FUN_6f279d30(flag)：槽2 压入→eval 计数++→exec 计数++→动作环 FUN_6f279d80；全程不调聚合器/折算环
+  [PASS] S7.runner.noeval 动作环 FUN_6f279d80：借出 'tex' 执行对象→vt 槽2 初始化→FUN_6f27a5e0(动作链头 &this[0x3c], [this+0x78], flag)；体内无折算环/聚合器/vt+0x78 调用（子序列命中 8/8）
+  [PASS] S7.fire 0x6f27c020 调用/关键指令子序列 11 项按序命中=11；fire FUN_6f27c020：eval 计数++→[this+0x64] kind==0 即返→聚合器真→exec 计数++→动作环(0)
+
+§8 VM 槽栈：压 FUN_6f26b980(vm,idx,值,旗)／弹 FUN_6f26b710(vm,idx,释放)／读顶 FUN_6f26b670(vm,idx)
+  [PASS] S8.api 15 处语义钉值不符=0
+  槽=vm+0x94+idx*16{+0 容量,+4 计数,+8 基址,+0xc 粒度}；读顶=[基址+计数*4-4]，计数 0 即返 0；压先经 FUN_6f2651d0 派生句柄再入栈；弹出取顶后旗≠0 才经 FUN_6f2662e0 释放
+  取值原生→槽号（体=vm 惰建→push idx→FUN_6f26b670）：
+  [PASS] S8.slot.GetTriggerUnit GetTriggerUnit 0x6f1e5e10 → 槽 0
+  [PASS] S8.slot.GetTriggerWidget GetTriggerWidget 0x6f1e5e30 → 槽 1
+  [PASS] S8.slot.GetTriggeringTrigger GetTriggeringTrigger 0x6f1e5ed0 → 槽 2
+  [PASS] S8.slot.GetTriggerPlayer GetTriggerPlayer 0x6f1e5df0 → 槽 3
+  [PASS] S8.slot.GetTriggerEventId GetTriggerEventId 0x6f1e5d90 → 槽 6
+  [PASS] S8.slot.GetFilterUnit GetFilterUnit 0x6f1e24d0 → 槽 7
+  [PASS] S8.slot.GetFilterPlayer GetFilterPlayer 0x6f1e24b0 → 槽 8
+  [PASS] S8.slot.GetFilterDestructable GetFilterDestructable 0x6f1e2470 → 槽 9
+  [PASS] S8.slot.GetEnumUnit GetEnumUnit 0x6f1e21b0 → 槽 10
+  [PASS] S8.slot.GetEnumPlayer GetEnumPlayer 0x6f1e2190 → 槽 11
+  [PASS] S8.slot.GetEnumDestructable GetEnumDestructable 0x6f1e2150 → 槽 12
+  [PASS] S8.slot.GetEnumItem GetEnumItem 0x6f1e2170 → 槽 13
+  [PASS] S8.slot.GetFilterItem GetFilterItem 0x6f1e2490 → 槽 14
+
+§8b 枚举回调与过滤上下文（压槽→filter vt+0x78→过则入组/动作→弹槽）
+  [PASS] S8b.groupcb 0x6f2162f0 调用/关键指令子序列 24 项按序命中=24；组枚举逐单位回调 FUN_6f2162f0(ECX=单位, EDX=组)：上限门→单位引用→属主/类型门→槽7 压入引用→[组+0x38] 过滤式求值→过则入组并计数→弹槽7→释放引用
+  [PASS] S8b.selected 0x6f1e6bf0 调用/关键指令子序列 13 项按序命中=13；GroupEnumUnitsSelected 原生内联同序（选中集逐项：句柄解析→'+agl'→未休眠→槽7→过滤式→入组→弹槽7）
+  [PASS] S8b.enumsetup 0x6f222c60 调用/关键指令子序列 11 项按序命中=11；组枚举参数落位 FUN_6f222c60(组, 过滤式, 上限, 属主, 类型)：过滤式须 is-a 'bExp' 否则置空；[组+0x38]=过滤式 [+0x40]=属主 [-1 任意] [+0x44]=类型 [-1 任意] [+0x48]=上限 [0 不限] [+0x4c]=已入计数(清零)
+  [PASS] S8b.enumsetup.addr 5 处语义钉值不符=0
+  [PASS] S8b.forceenum 0x6f211290 调用/关键指令子序列 13 项按序命中=13；ForceEnumPlayers 体 FUN_6f211290(力, 过滤式, 数量, 模式)：槽8 压入玩家→[力+0x38] 过滤式（假即出局）→弹槽8
+  [PASS] S8b.forforce 0x6f2121a0 调用/关键指令子序列 14 项按序命中=14；ForForce 体 FUN_6f2121a0(力, code)：code 须 is-a 'hdlr' 存 [力+0x34]；16 槽位掩码内：槽 0xb 压入玩家→调 code→弹槽
+  [PASS] S8b.forgroup 0x6f2123d0 调用/关键指令子序列 13 项按序命中=13；ForGroup 逐成员回调 FUN_6f2123d0：'+agl' 且未休眠→槽 0xa 压入成员引用→调 code→弹槽
+  [PASS] S8b.dest 0x6f1df8d0 调用/关键指令子序列 14 项按序命中=14；可破坏物（destructable）枚举回调 0x6f1df8d0：槽 9 压入→过滤式求值→过且有动作则槽 0xc 压入→调动作→弹 0xc→弹 9
+  [PASS] S8b.item 0x6f1e98b0 调用/关键指令子序列 14 项按序命中=14；物品枚举回调 0x6f1e98b0：槽 0xe 压入→过滤式求值→过且有动作则槽 0xd 压入→调动作→弹 0xd→弹 0xe
+  ⇒ 过滤上下文无专设对象：被枚举物经 VM 槽栈入槽（单位 7／玩家 8／可破坏物 9／组成员 0xa／ForForce 玩家 0xb／枚举动作侧 0xc–0xe），过滤式 vt+0x78 求值期间在栈；过滤式即 boolexpr 实例本身（Leaf＝CFilterFunc，其 +0x24 存 code 引用；Condition(f) 与 Filter(f) 同建此类），触发器侧则多一层 tcnd 包装（包装+0x24 存同一 boolexpr 实例）
+
+§9 全 .text「call dword ptr [reg+0x78]」站点：通道 A=自候选入口线性扫描；通道 B=字节样例 FF /2 disp=0x78＋逐命中局部反汇编
+  候选入口 134627 个；通道 A 命中 54 处
+  [PASS] S9.twochannel 通道 B 字节样例（FF /2：disp8 形 FF 5x/9x 78、disp32 形 FF 9x 78 00000000，含 SIB 形 FF 54/94 sib 78…）原始命中 54 处，地址集合与通道 A 的 54 处逐一相同
+    0x6f0995f0 入口=0x6f099254 dword ptr [eax + 0x78]             | mov ecx, edi ; mov dword ptr [edi + 0xb0], eax ; mov eax, dword ptr [edi]
+    0x6f1c5092 入口=0x6f1c5090 dword ptr [eax + 0x78]             | mov eax, dword ptr [ecx]
+    0x6f1c67d2 入口=0x6f1c67d0 dword ptr [eax + 0x78]             | mov eax, dword ptr [ecx]
+    0x6f1ca488 入口=0x6f1ca427 dword ptr [eax + 0x78]             | mov dword ptr [esi], eax ; mov ecx, dword ptr [esi] ; mov eax, dword ptr [ecx]
+    0x6f1cd5b2 入口=0x6f1cd5b0 dword ptr [eax + 0x78]             | mov eax, dword ptr [ecx]
+    0x6f1df903 入口=0x6f1df8d0 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1df90a ; mov eax, dword ptr [ecx]
+    0x6f1dfaf7 入口=0x6f1dfac0 dword ptr [eax + 0x78]             | mov dword ptr [ebp - 0x40], esi ; mov eax, dword ptr [esi] ; mov ecx, esi
+    0x6f1e042c 入口=0x6f1e0420 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1e044a ; mov eax, dword ptr [ecx]
+    0x6f1e043c 入口=0x6f1e0420 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1e044a ; mov eax, dword ptr [ecx]
+    0x6f1e0479 入口=0x6f1e0470 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1e0486 ; mov eax, dword ptr [ecx]
+    0x6f1e049c 入口=0x6f1e0490 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1e04a3 ; mov eax, dword ptr [ecx]
+    0x6f1e04ac 入口=0x6f1e0490 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1e04ba ; mov eax, dword ptr [ecx]
+    0x6f1e6cee 入口=0x6f1e6bf0 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1e6cf5 ; mov eax, dword ptr [ecx]
+    0x6f1e9903 入口=0x6f1e98b0 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f1e990a ; mov eax, dword ptr [ecx]
+    0x6f211370 入口=0x6f211290 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f21137b ; mov eax, dword ptr [ecx]
+    0x6f216395 入口=0x6f2162f0 dword ptr [eax + 0x78]             | je 0x6f21639c ; mov eax, dword ptr [edi] ; mov ecx, edi
+    0x6f2343fc 入口=0x6f2343b0 dword ptr [eax + 0x78]             | mov eax, dword ptr [ecx] ; lea edx, [ebp - 0xc] ; push edx
+    0x6f259f2e 入口=0x6f259eb0 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f259f35 ; mov eax, dword ptr [ecx]
+    0x6f25a008 入口=0x6f259f90 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f25a013 ; mov eax, dword ptr [ecx]
+    0x6f25ed59 入口=0x6f25ed00 dword ptr [edx + 0x78]             | mov edx, dword ptr [esi] ; mov ecx, esi ; push eax
+    0x6f25f061 入口=0x6f25efa0 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f25f06c ; mov eax, dword ptr [ecx]
+    0x6f25f612 入口=0x6f25f5a0 dword ptr [eax + 0x78]             | call 0x6f26b980 ; mov ecx, dword ptr [edi + 0x44] ; mov eax, dword ptr [ecx]
+    0x6f25f8ff 入口=0x6f25f8b0 dword ptr [eax + 0x78]             | mov eax, dword ptr [esi] ; push dword ptr [ecx + 0x10] ; mov ecx, esi
+    0x6f278c29 入口=0x6f278bb0 dword ptr [eax + 0x78]             | test ecx, ecx ; je 0x6f278c2e ; mov eax, dword ptr [ecx]
+    0x6f37500b 入口=0x6f374e60 dword ptr [eax + 0x78]             | mov ecx, dword ptr [edi + 0xc] ; push dword ptr [ebp - 0x10] ; mov eax, dword ptr [ecx]
+    0x6f378310 入口=<未确认>      dword ptr [edx + 0x78]             | 
+    0x6f3a4a08 入口=0x6f3a49c0 dword ptr [eax + 0x78]             | mov ecx, esi ; push dword ptr [esi + 0x154] ; mov dword ptr [esi + 0x150], 0x3e800000
+    0x6f3a9df4 入口=0x6f3a9df4 dword ptr [eax + 0x78]             | 
+    0x6f3aa162 入口=0x6f3a9fb1 dword ptr [eax + 0x78]             | push 1 ; push edi ; mov eax, dword ptr [ecx]
+    0x6f3aa17f 入口=0x6f3a9fb1 dword ptr [eax + 0x78]             | push 1 ; push edi ; mov eax, dword ptr [ecx]
+    0x6f3aa198 入口=0x6f3a9fb1 dword ptr [eax + 0x78]             | push 1 ; push edi ; mov eax, dword ptr [ecx]
+    0x6f3ad0f3 入口=0x6f3ad030 dword ptr [eax + 0x78]             | push 1 ; push dword ptr [ebp - 0x14] ; mov eax, dword ptr [ecx]
+    0x6f3ad3c5 入口=0x6f3ad030 dword ptr [eax + 0x78]             | mov eax, dword ptr [ecx] ; push 1 ; push dword ptr [ebp - 0x10]
+    0x6f3aeabd 入口=0x6f3aea90 dword ptr [eax + 0x78]             | cmp dword ptr [ebp + 0x1c], 0 ; je 0x6f3aeac0 ; mov eax, dword ptr [edi]
+    0x6f3aec0e 入口=0x6f3aec00 dword ptr [eax + 0x78]             | mov esi, ecx ; je 0x6f3aec5a ; mov eax, dword ptr [esi]
+    0x6f3b3e11 入口=0x6f3b3de0 dword ptr [eax + 0x78]             | cmp dword ptr [ebp + 0x1c], 0 ; je 0x6f3b3e14 ; mov eax, dword ptr [edi]
+    0x6f3b3f4e 入口=0x6f3b3f40 dword ptr [eax + 0x78]             | mov esi, ecx ; je 0x6f3b3f9a ; mov eax, dword ptr [esi]
+    0x6f4adb5b 入口=0x6f4ada9a dword ptr [ebx + 0x78]             | call 0x6f3f79d0 ; push eax ; mov ecx, esi
+    0x6f4bc5f3 入口=0x6f4bc510 dword ptr [eax + 0x78]             | mov eax, dword ptr [esi] ; push 0x6fbb81d8 ; push dword ptr [ebp - 0x48]
+    0x6f4bd186 入口=0x6f4bd070 dword ptr [edi + 0x78]             | push 0x6fbb81d8 ; push dword ptr [ebp - 0x48] ; mov ecx, esi
+    0x6f4c72f4 入口=0x6f4c72d0 dword ptr [eax + 0x78]             | jne 0x6f4c72fd ; mov eax, dword ptr [esi] ; mov ecx, esi
+    0x6f4fc45d 入口=0x6f4fc2b0 dword ptr [ebx + 0x78]             | push eax ; push dword ptr [ebp - 0x1c] ; mov ecx, edi
+    0x6f5026f2 入口=0x6f50267f dword ptr [ebx + 0x78]             | push eax ; push edi ; mov ecx, esi
+    0x6f5a9f45 入口=0x6f5a9f09 dword ptr [eax + 0x78]             | mov ecx, esi ; push 0 ; push dword ptr [ebp - 0x48]
+    0x6f5ca696 入口=0x6f5ca5d0 dword ptr [eax + 0x78]             | push ebx ; mov eax, dword ptr [esi] ; mov ecx, esi
+    0x6f67709c 入口=0x6f677070 dword ptr [eax + 0x78]             | ret ; mov eax, dword ptr [esi] ; mov ecx, esi
+    0x6f6ad401 入口=0x6f6ad370 dword ptr [edx + 0x78]             | mov edx, dword ptr [ecx] ; push dword ptr [ebp + 8] ; push edi
+    0x6f6bb9c7 入口=0x6f6bb9b0 dword ptr [eax + 0x78]             | pop ebp ; ret 4 ; mov eax, dword ptr [ecx]
+    0x6f74eaf5 入口=0x6f74eaa0 dword ptr [eax + 0x78]             | mov dword ptr [esi + 0xec], eax ; mov eax, dword ptr [ebx] ; push esi
+    0x6f75cf09 入口=<未确认>      dword ptr [edx + 0x78]             | 
+    0x6f840f5a 入口=0x6f840f40 dword ptr [edx + 0x78]             | mov ecx, eax ; push esi ; push edi
+    0x6f849364 入口=0x6f84932f dword ptr [edx + 0x78]             | mov edx, dword ptr [esi] ; push 1 ; push dword ptr [eax + edi*4]
+    0x6f8985d8 入口=0x6f898560 dword ptr [edx + 0x78]             | push eax ; push ebx ; mov edx, dword ptr [edi]
+    0x6f8a4654 入口=0x6f8a4580 dword ptr [eax + 0x78]             | mov ecx, esi ; push 0 ; push dword ptr [ebp - 0x40]
+  ⇒ 可信入口确认 52 处，未确认 2 处（0x6f378310 0x6f75cf09）
+  [PASS] S9.unconf 未确认 2 处＝非 boolexpr 面且所在函数起点无任何 dword/imm32 引用（0x6f3782ad／0x6f75ced0 前邻有 int3 填充但零引用）；其余 52 处均自可信入口落定
+  [PASS] S9.boolexpr.sites boolexpr 求值站 11 处（算子递归 5＋触发器折算环 1＋枚举回调/原生 5）全部在表且各自自可信入口确认：0x6f1df903∈0x6f1df8d0 0x6f1e042c∈0x6f1e0420 0x6f1e043c∈0x6f1e0420 0x6f1e0479∈0x6f1e0470 0x6f1e049c∈0x6f1e0490 0x6f1e04ac∈0x6f1e0490 0x6f1e6cee∈0x6f1e6bf0 0x6f1e9903∈0x6f1e98b0 0x6f211370∈0x6f211290 0x6f216395∈0x6f2162f0 0x6f278c29∈0x6f278bb0
+
+§10 负结论（两独立通道）
+  [PASS] S10.a.CTriggerCondition CTriggerCondition vt=0x6f9752a0 槽数=30；vt+0x78=0x69725443（其上为类名字符串池 'CTrigger' 的首 dword，非 .text 指针⇒无槽30）；槽7 tag='tcnd'；RTTI 基类 5 项与 boolexpr 族 TD 无交
+  [PASS] S10.a.CTriggerWar3 CTriggerWar3 vt=0x6f975340 槽数=30；vt+0x78=0x69725443（其上为类名字符串池 'CTrigger' 的首 dword，非 .text 指针⇒无槽30）；槽7 tag='+trg'；RTTI 基类 5 项与 boolexpr 族 TD 无交
+  ⇒ 求值调用 [obj+0x78] 的接收者不可能是 tcnd/trg 对象；折算环先解引用 [包装+0x24] 再调
+  [PASS] S10.b.CBooleanExpr 求值体 0x6f1e0460 非 .text 引用=['.rdata:0x6f966c64']（恰为 vt 0x6f966bec 槽30）
+  [PASS] S10.b.CFilterFunc 求值体 0x6f1e04c0 非 .text 引用=['.rdata:0x6f966d80']（恰为 vt 0x6f966d08 槽30）
+  [PASS] S10.b.CBooleanBinaryOp 求值体 0x6f1e0450 非 .text 引用=['.rdata:0x6f966e2c']（恰为 vt 0x6f966db4 槽30）
+  [PASS] S10.b.CBooleanAnd 求值体 0x6f1e0420 非 .text 引用=['.rdata:0x6f966ebc']（恰为 vt 0x6f966e44 槽30）
+  [PASS] S10.b.CBooleanOr 求值体 0x6f1e0490 非 .text 引用=['.rdata:0x6f966f4c']（恰为 vt 0x6f966ed4 槽30）
+  [PASS] S10.b.CBooleanNot 求值体 0x6f1e0470 非 .text 引用=['.rdata:0x6f966fdc']（恰为 vt 0x6f966f64 槽30）
+  [PASS] S10.c.rtti 通道 A（RTTI）：TD 0x6fb82fd4 非 .text dword 出现＝自身 COL ['0x6fa756e8']、基类描述符 ['0x6fa75724']、其他 []；引用该描述符的基类指针数组元素 6 处（0x6fa7570c→CBooleanExpr 0x6fa75910→CFilterFunc 0x6fa75a14→CBooleanBinaryOp 0x6fa75b1c→CBooleanAnd 0x6fa75c24→CBooleanOr 0x6fa75d28→CBooleanNot）归属类＝['CBooleanAnd', 'CBooleanBinaryOp', 'CBooleanExpr', 'CBooleanNot', 'CBooleanOr', 'CFilterFunc']
+  ⇒ 除自身与五派生外，无其他类派生自 CBooleanExpr
+  [PASS] S10.c.agile 通道 B（FUN_6f0308c0 注册站静态父 tag 树，'bExp' 闭包）=['+bOr', '+flt', 'bAnd', 'bExp', 'bNot', 'bbop']（全树 1065 个 tag；同 tag 异父冲突 0）
+  [PASS] S10.d.0x6f036d40 0x6f036d40：E8/E9 直调=0；全节 dword 引用=0；全 .text 扫描直接目标计数=0、操作数引用=0（两通道皆零＝静态死函数）
+  [PASS] S10.d.0x6f032560 0x6f032560：E8/E9 直调=0；全节 dword 引用=0；全 .text 扫描直接目标计数=0、操作数引用=0（两通道皆零＝静态死函数）
+  [PASS] S10.d.writers [0x6fbc5fb0] 写站：通道 A（线性扫描，目的操作数）4 处＝通道 B（disp32 四字节出现，按操作码分类 89×2 8B×102 A1×68 C7×2 FF×15）中的写形 4 处＝0x6f032581 0x6f033875 0x6f036170 0x6f036d64；读/取址形 185 处
+  [PASS] S10.d.reach 写站可达性：0x6f032581（函数 0x6f032560，未定义区；直调 扫描 0／E8E9 0；dword 引用 0） ； 0x6f033875（函数 0x6f0337f0；直调 扫描 1／E8E9 1；dword 引用 0） ； 0x6f036170（函数 0x6f035f30；直调 扫描 3／E8E9 3；dword 引用 0） ； 0x6f036d64（函数 0x6f036d40，未定义区；直调 扫描 0／E8E9 0；dword 引用 0）
+  [PASS] S10.d.live 12 处语义钉值不符=0
+  [PASS] S10.d.dead 4 处语义钉值不符=0
+  [PASS] S10.d.reset 0x6f035f30 调用/关键指令子序列 7 项按序命中=7；重置体 FUN_6f035f30(arg)：析构并清零 Ipse 指针与 [0x6fbe40a4]；arg≠0 则以 AGILE 管理器再调 FUN_6f031ce0 重建
+  ⇒ E-0239 未决①闭合：[0x6fbc5fb0] 的非零写站仅 0x6f033875（FUN_6f0337f0 新建 Ipse 后写入，唯一调用者＝AGILE 初始化 FUN_6f031ce0，
+    以 tag 0x69707365 调用）；未定义区两写站所在函数静态死；0x6f036170 属重置体（清零后同体重建）。
+    +0x10：构造器缺省 FUN_6f102450 随即被 FUN_6f031ce0 经 FUN_6f1093f0 改写为 FUN_6f02f040（ECX=同对象 esi=[0x6fbc5fb0]）——
+    原判「运行期必非 Ipse 装载对象」不成立：是同一对象的解析器槽被覆写
+  [PASS] S10.e 原生侧常量副本 0x6f1e2ac0…0x6f1e2b10 六处在非 .text 节 dword 引用皆零（不驻任何静态 vt）；vt 侧副本 0x6f1e72b0…0x6f1e7300 六处各恰一次引用＝六类 vt 槽7；两侧 tag 位型集合相同
+  ⇒ 增补S「tag getter 零 dword 命中」系扫描对象为原生侧常量副本；vtable 可经 RTTI COL 反推
+
+§11 P④：触发器 kind 单元＝嵌 IntMini{vt,+4,句柄@+8,标签@+0xc} 于触发器 +0x48/+0x64；句柄/标签写站与挂接链——A＝触发器类地址带直接写；B＝经 IntMini 指针可达的被调体，再沿调用链上溯
+  [PASS] S11.A 通道 A：地址带 0x6f277000–0x6f27d000 共 279 函数，具触发器类证据者 16（CTriggerWar3 vt 槽／引 IntMini vt／引触发器 vt／调 FUN_6f039860）；其中写 +0x50/+0x54/+0x68/+0x6c/+0x70 者仅构造器 0x6f277600（初值 −1/−1、0、−1/−1）；无证据而写同偏移者 0x6f2774d0×5 0x6f2798f0×2 0x6f27a3f0×5 0x6f27a5e0×2 0x6f27bc80×2（他类旁证见 S11.A.other）
+  [PASS] S11.A.other 9 处语义钉值不符=0
+  [PASS] S11.B 通道 B：证据函数内取 IntMini 地址（lea +0x48/+0x64）共 7 处，其后首调用＝0x6f278b24→dword ptr [edx + 0xc] 0x6f278b31→dword ptr [eax + 0xc] 0x6f278bdd→0x6f039860 0x6f279180→0x6f039860 0x6f279493→0x6f043dd0 0x6f2794d2→0x6f043dd0 0x6f27c026→0x6f039860；被调体＝FUN_6f039860（三读）／IntMini 槽3 0x6f043d80（槽9 FUN_6f278b10）／0x6f043dd0（槽8 FUN_6f279450）
+  [PASS] S11.B.writes 三被调体对 [基址+{0,4,8,0xc}] 的写：FUN_6f039860 零／0x6f043dd0 零（上下文非空时转调 ctx->vt）／IntMini 槽3 0x6f043d80 三处＝**句柄/标签写站**
+  [PASS] S11.slot3 12 处语义钉值不符=0
+  ⇒ IntMini 槽3 FUN_6f043d80(IntMini, 序号, ctx) ret 8（实参序＝先序号后 ctx）：序号 < [ctx+0x74] 且 [ctx+0x64][序号] 非空 ⇒ [IntMini+8]=[表项+0x14]（句柄）、[IntMini+4]++、[IntMini+0xc]=[表项+0x18]（标签）；否则不动
+  [PASS] S11.trig9 0x6f278b10 调用/关键指令子序列 11 项按序命中=11；CTriggerWar3 槽9 FUN_6f278b10(this, ctx) ret 4：序号基＝FUN_6f0384d0(this,ctx)（恒 0）；IntMini#1 槽3(基, ctx)、IntMini#2 槽3(基+1, ctx)；返 基+2 ⇒ 两枚 kind 单元取 ctx 表项 0／1
+  [PASS] S11.chain 21 处语义钉值不符=0
+  [PASS] S11.vt vt 槽位：CTriggerWar3 槽8/9/10＝0x6f279450／0x6f278b10／0x6f278b50；CAgent 槽9/10＝0x6f0384d0／0x6f0384f0；IntMini 槽2/3/4＝0x6f043e10（detach）／0x6f043d80（挂接）／0x6f043e40；CAgentBaseAbs 槽13＝0x6f03a470
+  [PASS] S11.callers 挂接体 FUN_6f038110 的直接调用/跳转共 7 站：0x6f02f010／0x6f02f0c0／0x6f02f0e0 各一调用、0x6f036ce0 尾跳（转跳体）、借出处理器 FUN_6f0307e0 两站（kind 1 尾跳、kind 2 调用）、CAgentBaseAbs 槽13 FUN_6f03a470 一站（[this+0x54] 实例以 this 为上下文再挂接）
+  ⇒ P④ 闭合（写方）：CreateTrigger 等 lend 调用内——借出处理器 FUN_6f0307e0 kind 2 取新实例后调 FUN_6f038110(实例, 域对象 q)：
+    实例自身 {+0xc,+0x10} 先置 −1/−1，q 为 '+agl' 则抄 q 的 {+0x14,+0x18}，再调实例 vt 槽9(q)＝FUN_6f278b10：
+    IntMini#1 槽3(0, q)、IntMini#2 槽3(1, q) 自域对象表 q->[+0x64][0]/[1] 抄 {+0x14 句柄,+0x18 标签}（槽9 返 2）。
+    kind 读值＝该表项对象 [+0x78]（FUN_6f039860）；域对象 q 的缓存粒度未逐（若按类型缓存则 kind 为类型级共享）。CAgentBaseAbs 基类槽9/槽10 即此表的
+    写流/读流（FUN_6f0f2bc0／FUN_6f0f2ad0：+0x74 计数与 +0x64 指针数组逐项）；'+trg' 域对象的实际装入站与表项初值来源＝沿留。
+  [PASS] S11.basetable 7 处语义钉值不符=0
+  [PASS] S11.basetable.vt CAgentBaseAbs vt 0x6f95288c 槽9/槽10＝0x6f0f2bc0（写流：+0x74 计数、+0x64 指针数组逐项）／0x6f0f2ad0（读流：计数经 FUN_6f04d4f0，逐项经 FUN_6f0f2f90 落 +0x58 表子对象）
+
+# SUMMARY: PASS=133 / FAIL=0
