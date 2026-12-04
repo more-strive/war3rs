@@ -66,7 +66,6 @@
 5. R87 登记②（`GetPlayerController` 缺省 0/5）、③（登记面陈旧文案）非本刀面，原样沿留。
 
 ## 验证结果（实际输出）
-
 - 定向：`cargo test --workspace --test jass_compiler_e0211` **39 passed / 0 failed**（旧码基线：新增 3 测全红——`(4,120)` vs `(5,0x42f00000)`、语料常量 6 键×2 图全 (4,·)、事件 4 键 subnormal 实录；新码全绿）。
 - 同域回归（22 套件，全绿）：jass_stream 19／jass_vm_exec 7／jass_runtime 14／jass_trigger 5／jass_enum_rng 19／jass_tick_exec 18／game_client_script **7**（钉值更新后）／game_client_entry 7／world_entry_script **8**（钉值更新后）／world_formation_melee 4／melee_world_units 3／death_source 6／region_fire 5／trigger_journal 5／battle_ai_e0330 56／battle_ai_drive_e0330 20／battle_ai_drive_corpus 4／game_client_ai_g12 11／melee_parity_e2e_b8 4。
 - `cargo check --workspace --all-targets`：0 error；rustfmt 四文件 clean。
@@ -74,3 +73,11 @@
 - `./war3rs.ps1 build`：**EXIT=0**（release 40.93s）。
 - `evidence_index_format`：5/5（EVIDENCE.md E-0211 行增补 token `real←int 字面量三入口消费（R91，12-04 详档）` 复核过）。
 - 本窗改动面零新增 warning（18 条 lib warning＝HEAD 既有）。
+
+## 收尾记录（2026-12-04）
+
+- 落库提交 `b9335194`（基 aedd92ca＝R90 双笔；9 文件 825+/14−：源码 1＋测试 3＋证据档 1＋索引/轨道 2＋台账 1＋任务记录 1）。`git show --stat` 核对恰本窗清单；逐文件 blob sha256 与工作树一致 9/9。
+- 推送 `4cd45434..b9335194 main -> main`（`git ls-remote origin main` 同哈希）——含同班他窗四提交（R90 AIDRIVE-CONT-W×2、LAN-STATSTRING-Q10 回填、STOPMAP-G12-W×2）一并发布，各自提交信息完整自见。
+- `.local/jass-real-lit-20261204/` 保留件：`full_test.log`／`full_test_nofailfast.log`／`build.log`（三门日志）＋`warm1.log`＋`commit-msg.txt`／`backfill-msg.txt`；其余中间件已清理（任务记录内前后读数即基线/修正实录，语料临时件测试自清理）。
+- 记忆条目：`war3rs-jass-realint-literal-r91-20261204`（INDEX-battle 首行）。
+- 余下：无（未决 5 项见上文，各归取证窗/属主窗/停点窗）。
