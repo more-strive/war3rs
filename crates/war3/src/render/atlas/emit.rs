@@ -178,14 +178,14 @@ fn is_text_frame_kind(kind: Option<&str>) -> bool {
 
 /// TEXT 帧字体参数（E-0224② 运行侧参数面消费+E-0234① 阴影面；`None`=无
 /// 文本/无字号——跳过计数承载）。属性同名取最后声明（frameui 选型 5 同口径）。
-struct TextParams {
-    text: String,
-    font_size: u16,
+pub(super) struct TextParams {
+    pub(super) text: String,
+    pub(super) font_size: u16,
     /// 帧高链值入参（FIXEDSIZE=面像素高/y_scale 等价形、否则=字号×ui_scale）。
-    frame_height: f32,
-    font_flags: u32,
+    pub(super) frame_height: f32,
+    pub(super) font_flags: u32,
     /// FrameFont 首参＝字体名（E-0236① 恒等绑定输入；缺省 `None` → 默认档）。
-    font_name: Option<String>,
+    pub(super) font_name: Option<String>,
     align: crate::font::MarkupAlign,
     /// 垂直对齐（E-0224② FontJustificationV 三名表；缺省 Top=构造零值
     /// 推断级——模块声明 3）。
@@ -196,7 +196,7 @@ struct TextParams {
     highlight: Option<[f32; 4]>,
     /// FontDisabledColor（E-0275④ &0x100 支=旗标 0x80 置位源）。
     disabled: Option<[f32; 4]>,
-    char_spacing: f32,
+    pub(super) char_spacing: f32,
     /// 阴影面（E-0234① 消费刀）：`Some`=`FontShadowColor` 声明在场（门=
     /// 槽66 `FUN_6f0a9490(4)` 位——位 4 写方=影色 APPLY 推断级；**语料实证**
     /// 主菜单按钮/RealmSelect 文本全带=color+offset 成对声明，无色无影无
@@ -236,7 +236,7 @@ fn prop_f32(values: &[crate::fdf::Value]) -> Option<f32> {
 /// FrameFont `[名,高,串]`/FontColor `R G B[,A]`/FontFlags "名"/JustificationH
 /// 名/FontHeight 单值）。`y_scale`=全局 Y 分辨率缩放（FIXEDSIZE 行高源
 /// 面像素高/y_scale——E-0224① FUN_6f0cf000 等价形）。
-fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
+pub(super) fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
     // 文本（编译期字符串域已解析——Node.text；空文本跳过）。
     let text_node = node.text.as_ref()?;
     if text_node.value.is_empty() {

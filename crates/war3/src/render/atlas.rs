@@ -99,7 +99,7 @@ pub const TEXT_WRAP_SLACK_PX: f32 = 0.75;
 mod emit;
 mod providers;
 
-use emit::emit_frame;
+use emit::{emit_frame, text_params};
 pub use providers::*;
 
 // ─────────────────────────

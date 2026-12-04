@@ -60,7 +60,7 @@ impl<'a> AtlasGlyphProvider<'a> {
     /// 运行期字体钩=E-0275③ 装配带 `DAT_6fbb9ca8!=0` 字体名覆写死支的
     /// 运行期真值——帧名字面非可装载文件 ⇒ 接管；名缺席=父链 FRIZQT；
     /// 名==装载文件=恒等）。
-    fn cjk_takeover(&self, font_name: Option<&str>) -> bool {
+    pub(super) fn cjk_takeover(&self, font_name: Option<&str>) -> bool {
         self.cjk_cache.is_some()
             && match font_name {
                 Some(n) if !n.is_empty() => match self.font_file.as_deref() {
