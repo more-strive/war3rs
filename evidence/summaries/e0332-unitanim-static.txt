@@ -1,0 +1,358 @@
+E-0332 单位动画链·字节面探针 v1（UANIM-EV，2026-12-04）
+对象：testdata\WarcraftIIIFrozenThrone\Game.dll；通道：capstone 5.0.7 线性解码逐指令 pins＋E8／E9 rel32 与全镜像 dword 字节扫描；零 REA job、零 War3.exe 启动
+
+S0 对象与身份
+PASS S0.1 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基准 e04d1716…09d0c3a）
+
+S1 单位侧入口族（CUnit 虚表与漏斗）
+PASS S1.1 CUnit 虚表 0x6fa4a704（RTTI .?AVCUnit@@）：+0x78=0x6f6a0d80（建精灵）＋0x7c=0x6f6a0f60（换模型）＋0x8c=0x6f67bb90＋0x90=0x6f675e90＋0x98=0x6f6356e0
+PASS S1 CUnit vt+0x8c 体 FUN_6f67bb90：11 条 pins 逐字相同（入口 0x6f67bb90）
+PASS S1 CUnit vt+0x90 体 FUN_6f675e90：8 条 pins 逐字相同（入口 0x6f675e90）
+PASS S1 漏斗 FUN_6f6a0ae0：7 条 pins 逐字相同（入口 0x6f6a0ae0）
+PASS S1 主标签读取体 FUN_6f668db0：3 条 pins 逐字相同（入口 0x6f668db0）
+PASS S1 加标签体 FUN_6f64c440：10 条 pins 逐字相同（入口 0x6f64c440）
+PASS S1 撤标签体 FUN_6f6776c0：11 条 pins 逐字相同（入口 0x6f6776c0）
+PASS S1 CUnit 尾段初始化 FUN_6f67f060：2 条 pins 逐字相同（入口 0x6f67f060）
+PASS S1 CUnit 构造 FUN_6f643580：3 条 pins 逐字相同（入口 0x6f643580）
+PASS S1 精灵读取体 FUN_6f6a0ad0：2 条 pins 逐字相同（入口 0x6f6a0ad0）
+PASS S1 瞬态请求体 FUN_6f677dd0：11 条 pins 逐字相同（入口 0x6f677dd0）
+PASS S1 挂件基类 vt+0x90 体 FUN_6f6a1120：6 条 pins 逐字相同（入口 0x6f6a1120）
+PASS S1 挂件基类 vt+0x8c 体 FUN_6f6a11c0：6 条 pins 逐字相同（入口 0x6f6a11c0）
+PASS S1 特效图 vt+0x90 体 FUN_6f6bbcc0：9 条 pins 逐字相同（入口 0x6f6bbcc0）
+PASS S1 特效图 vt+0x8c 体 FUN_6f6bc3b0：5 条 pins 逐字相同（入口 0x6f6bc3b0）
+PASS S1.2 漏斗 FUN_6f6a0ae0 的引用全集＝E8 直调 7 站（0x6f675ebf／0x6f677e03／0x6f67bbbb／0x6f6a1143／0x6f6a11df／0x6f6bbe0b／0x6f6bc4f7），E9 与 dword 引用 0
+PASS S1.3 虚槽 +0x8c／+0x90 是挂件层级的统一动画标签接口：基类实现 FUN_6f6a11c0（+0x8c）／FUN_6f6a1120（+0x90）各被 88 张虚表共用（含 CWar3Image／CCaptainAI…；CUnit 以 FUN_6f67bb90／FUN_6f675e90 覆写），特效图实现 FUN_6f6bc3b0（+0x8c）／FUN_6f6bbcc0（+0x90）各 17 张（CEffectImage／CEffectImageFogged…）
+
+S2 单位动画标签词表 [0x6fbed148]（惰建：取用体 FUN_6f6a7700 → 登记体 FUN_6f6a6f50）
+PASS S2 词表取用体 FUN_6f6a7700：5 条 pins 逐字相同（入口 0x6f6a7700）
+PASS S2 词→标签体 FUN_6f6a6ef0：6 条 pins 逐字相同（入口 0x6f6a6ef0）
+PASS S2 名表登记体 FUN_6f18e490：3 条 pins 逐字相同（入口 0x6f18e490）
+PASS S2 名表查找体 FUN_6f18e3e0：3 条 pins 逐字相同（入口 0x6f18e3e0）
+PASS S2 数据装载换算体甲 FUN_6f338420：3 条 pins 逐字相同（入口 0x6f338420）
+PASS S2 数据装载换算体乙 FUN_6f338a20：4 条 pins 逐字相同（入口 0x6f338a20）
+PASS S2.1 登记体 FUN_6f6a6f50 全体＝`mov ecx,[0x6fbed148]; mov edx,<串>; push <id>; call 0x6f18e490` 重复 64 次（无其他指令形态；体止于 0x6f6a73d3 ret）
+PASS S2.2 64 项的 id 两两不同（0x00–0x3e 共 63 个＋0x80000000）
+    id 0x06 ← 'attack'      登记站 0x6f6a6f5d
+    id 0x00 ← 'birth'       登记站 0x6f6a6f6f
+    id 0x80000000 ← 'cinematic'   登记站 0x6f6a6f84
+    id 0x01 ← 'death'       登记站 0x6f6a6f96
+    id 0x02 ← 'decay'       登记站 0x6f6a6fa8
+    id 0x03 ← 'dissipate'   登记站 0x6f6a6fba
+    id 0x07 ← 'morph'       登记站 0x6f6a6fcc
+    id 0x0a ← 'portrait'    登记站 0x6f6a6fde
+    id 0x08 ← 'sleep'       登记站 0x6f6a6ff0
+    id 0x09 ← 'spell'       登记站 0x6f6a7002
+    id 0x04 ← 'stand'       登记站 0x6f6a7014
+    id 0x05 ← 'walk'        登记站 0x6f6a7026
+    id 0x0b ← 'alternate'   登记站 0x6f6a7038
+    id 0x0c ← 'alternateex' 登记站 0x6f6a704a
+    id 0x3e ← 'berserk'     登记站 0x6f6a705c
+    id 0x37 ← 'chain'       登记站 0x6f6a706e
+    id 0x14 ← 'channel'     登记站 0x6f6a7080
+    id 0x22 ← 'complete'    登记站 0x6f6a7092
+    id 0x21 ← 'critical'    登记站 0x6f6a70a4
+    id 0x15 ← 'defend'      登记站 0x6f6a70b6
+    id 0x35 ← 'drain'       登记站 0x6f6a70c8
+    id 0x38 ← 'eattree'     登记站 0x6f6a70da
+    id 0x3d ← 'entangle'    登记站 0x6f6a70ec
+    id 0x11 ← 'fast'        登记站 0x6f6a70fe
+    id 0x36 ← 'fill'        登记站 0x6f6a7110
+    id 0x3a ← 'flail'       登记站 0x6f6a7122
+    id 0x1b ← 'flesh'       登记站 0x6f6a7134
+    id 0x2b ← 'fifth'       登记站 0x6f6a7146
+    id 0x1a ← 'fire'        登记站 0x6f6a7158
+    id 0x27 ← 'first'       登记站 0x6f6a716a
+    id 0x30 ← 'five'        登记站 0x6f6a717c
+    id 0x2f ← 'four'        登记站 0x6f6a718e
+    id 0x2a ← 'fourth'      登记站 0x6f6a71a0
+    id 0x23 ← 'gold'        登记站 0x6f6a71b2
+    id 0x1c ← 'hit'         登记站 0x6f6a71c4
+    id 0x33 ← 'large'       登记站 0x6f6a71d6
+    id 0x18 ← 'left'        登记站 0x6f6a71e8
+    id 0x1e ← 'light'       登记站 0x6f6a71fa
+    id 0x0d ← 'looping'     登记站 0x6f6a720c
+    id 0x24 ← 'lumber'      登记站 0x6f6a721e
+    id 0x32 ← 'medium'      登记站 0x6f6a7230
+    id 0x1f ← 'moderate'    登记站 0x6f6a7242
+    id 0x3b ← 'off'         登记站 0x6f6a7254
+    id 0x2c ← 'one'         登记站 0x6f6a7266
+    id 0x39 ← 'puke'        登记站 0x6f6a7278
+    id 0x13 ← 'ready'       登记站 0x6f6a728a
+    id 0x19 ← 'right'       登记站 0x6f6a729c
+    id 0x28 ← 'second'      登记站 0x6f6a72ae
+    id 0x20 ← 'severe'      登记站 0x6f6a72c0
+    id 0x0e ← 'slam'        登记站 0x6f6a72d2
+    id 0x31 ← 'small'       登记站 0x6f6a72e4
+    id 0x10 ← 'spiked'      登记站 0x6f6a72f6
+    id 0x12 ← 'spin'        登记站 0x6f6a7308
+    id 0x3c ← 'swim'        登记站 0x6f6a731a
+    id 0x26 ← 'talk'        登记站 0x6f6a732c
+    id 0x29 ← 'third'       登记站 0x6f6a733e
+    id 0x2e ← 'three'       登记站 0x6f6a7350
+    id 0x0f ← 'throw'       登记站 0x6f6a7362
+    id 0x2d ← 'two'         登记站 0x6f6a7374
+    id 0x17 ← 'turn'        登记站 0x6f6a7386
+    id 0x16 ← 'victory'     登记站 0x6f6a7398
+    id 0x25 ← 'work'        登记站 0x6f6a73aa
+    id 0x1d ← 'wounded'     登记站 0x6f6a73bc
+    id 0x34 ← 'upgrade'     登记站 0x6f6a73ce
+PASS S2.3 主序列标签：birth=0／death=1／decay=2／dissipate=3／stand=4／walk=5／attack=6／morph=7／sleep=8／spell=9／portrait=0xa／alternate=0xb／cinematic=0x80000000
+PASS S2.4 串 0x6f98aaa4＝'animPropsCount'
+PASS S2.4 串 0x6f98aaf4＝'animProps'
+PASS S2.4 串 0x6f965c00＝' '
+PASS S2.4 串 0x6f95a550＝' \t\r\n",;'
+
+S3 JASS 动画 native（注册站绑定＋共核）
+PASS S3 SetUnitAnimation：2 条 pins 逐字相同（入口 0x6f1f7230）
+PASS S3 QueueUnitAnimation：2 条 pins 逐字相同（入口 0x6f1f26f0）
+PASS S3 SetUnitAnimationWithRarity：6 条 pins 逐字相同（入口 0x6f1f73c0）
+PASS S3 SetUnitAnimationByIndex：5 条 pins 逐字相同（入口 0x6f1f7250）
+PASS S3 共核 FUN_6f1f7280：11 条 pins 逐字相同（入口 0x6f1f7280）
+PASS S3 动画名分词体 FUN_6f1f84b0：8 条 pins 逐字相同（入口 0x6f1f84b0）
+PASS S3 体 FUN_6f1da540：5 条 pins 逐字相同（入口 0x6f1da540）
+PASS S3 JASS 串读取体 FUN_6f0516f0：2 条 pins 逐字相同（入口 0x6f0516f0）
+PASS S3 animPropsCount 读取体：3 条 pins 逐字相同（入口 0x6f322e40）
+PASS S3 animProps 读取体：8 条 pins 逐字相同（入口 0x6f322e10）
+PASS S3.SetUnitAnimation SetUnitAnimation＝0x6f1f7230：.text 内唯一 dword 引用 0x6f1ebbd0 是注册形 `push <签名>; mov edx,<名>; mov ecx,<函数>; call 0x6f7e3710`，名串读得 'SetUnitAnimation'、签名 '(Hunit;S)V'
+PASS S3.SetUnitAnimationByIndex SetUnitAnimationByIndex＝0x6f1f7250：.text 内唯一 dword 引用 0x6f1ebbf8 是注册形 `push <签名>; mov edx,<名>; mov ecx,<函数>; call 0x6f7e3710`，名串读得 'SetUnitAnimationByIndex'、签名 '(Hunit;I)V'
+PASS S3.QueueUnitAnimation QueueUnitAnimation＝0x6f1f26f0：.text 内唯一 dword 引用 0x6f1ebbbc 是注册形 `push <签名>; mov edx,<名>; mov ecx,<函数>; call 0x6f7e3710`，名串读得 'QueueUnitAnimation'、签名 '(Hunit;S)V'
+PASS S3.SetUnitAnimationWithRarity SetUnitAnimationWithRarity＝0x6f1f73c0：.text 内唯一 dword 引用 0x6f1ebbe4 是注册形 `push <签名>; mov edx,<名>; mov ecx,<函数>; call 0x6f7e3710`，名串读得 'SetUnitAnimationWithRarity'、签名 '(Hunit;SHraritycontrol;)V'
+PASS S3.AddUnitAnimationProperties AddUnitAnimationProperties＝0x6f1da540：.text 内唯一 dword 引用 0x6f1ebc0c 是注册形 `push <签名>; mov edx,<名>; mov ecx,<函数>; call 0x6f7e3710`，名串读得 'AddUnitAnimationProperties'、签名 '(Hunit;SB)V'
+PASS S3.6 按索引体 FUN_6f186820 的 E8／E9 引用＝5 站（0x6f1f7271〔SetUnitAnimationByIndex 内〕＋0x6f2bd80a／0x6f2c6b41／0x6f2edfc4／0x6f3b5d65），dword 引用 0
+
+S4 精灵建立、虚表与旗标（对局单位精灵的时钟支由旗位 0x40000 决定）
+PASS S4 精灵工厂 FUN_6f1850d0：10 条 pins 逐字相同（入口 0x6f1850d0）
+PASS S4 CSpriteUber_ 构造 FUN_6f180800：6 条 pins 逐字相同（入口 0x6f180800）
+PASS S4 挂件建精灵体 FUN_6f6a0d80：20 条 pins 逐字相同（入口 0x6f6a0d80）
+PASS S4 挂件换模型体 FUN_6f6a0f60：14 条 pins 逐字相同（入口 0x6f6a0f60）
+PASS S4 CUnit vt+0xa0 初始化体：3 条 pins 逐字相同（入口 0x6f634ef0）
+PASS S4 显式时间位开关 FUN_6f186500：3 条 pins 逐字相同（入口 0x6f186500）
+PASS S4 全局帧钟位开关 FUN_6f186e70：3 条 pins 逐字相同（入口 0x6f186e70）
+PASS S4 低 16 位开关 FUN_6f186f80：6 条 pins 逐字相同（入口 0x6f186f80）
+PASS S4 高 8 位开关 FUN_6f186d40：3 条 pins 逐字相同（入口 0x6f186d40）
+PASS S4 按标签置序列旗 FUN_6f1870f0：3 条 pins 逐字相同（入口 0x6f1870f0）
+PASS S4 模型侧桥 FUN_6f12f6a0：2 条 pins 逐字相同（入口 0x6f12f6a0）
+PASS S4 区间记录置位体 FUN_6f778080：3 条 pins 逐字相同（入口 0x6f778080）
+PASS S4 CUnit vt+0x88 体 FUN_6f653150：13 条 pins 逐字相同（入口 0x6f653150）
+PASS S4 挂件基类 vt+0x88 体 FUN_6f6a0b10：27 条 pins 逐字相同（入口 0x6f6a0b10）
+PASS S4 CUnit vt+0x98 体 FUN_6f6356e0：10 条 pins 逐字相同（入口 0x6f6356e0）
+PASS S4.1 虚表 0x6f9647bc（RTTI .?AVCSpriteUber_@@）：槽 +0xc=0x6f182300、槽 +0x10=0x6f1826c0
+PASS S4.1 虚表 0x6f96485c（RTTI .?AV?$TAllocatedHandleObjectLeaf@VCSpriteUber_@@$0IA@@@）：槽 +0xc=0x6f182300、槽 +0x10=0x6f1826c0
+PASS S4.1 虚表 0x6f9648d4（RTTI .?AV?$TAllocatedHandleObjectLeaf@VCSpriteMini_@@$0BAA@@@）：槽 +0xc=0x6f1820c0、槽 +0x10=0x6f1825e0
+PASS S4.2 建精灵体 FUN_6f6a0d80／换模型体 FUN_6f6a0f60 各为 106／106 张虚表的槽 +0x78／+0x7c（含 CUnit）；挂件基类槽 +0x88 体 FUN_6f6a0b10 为 105 张虚表共用（不含 CUnit）；CUnit 的槽 +0x88 由 FUN_6f653150 覆写（体首调 FUN_6f6a0b10）
+PASS S4.3 旗位 0x40000 开关体 FUN_6f186500 的引用全集＝E8 直调 2 站（0x6f6a0e04∈建精灵体、0x6f6a0fe7∈换模型体；两站前皆 `mov edx, 1`），E9 与 dword 引用 0
+PASS S4.4 旗位 0x20000 开关体 FUN_6f186e70 的引用全集＝E8 直调 2 站（0x6f2cece5／0x6f2ced5a，同在 FUN_6f2ce650），E9 与 dword 引用 0
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f1170eb or [ebx+0x28], 0x20000（宿主 0x6f116ee0）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f11a489 or [ecx+0x28], 0x20000（宿主 0x6f11a480）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f11a494 and [ecx+0x28], 0xfffdffff（宿主 0x6f11a480）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f11a4a9 or [ecx+0x28], 0x40000（宿主 0x6f11a480）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f11a4b4 and [ecx+0x28], 0xfffbffff（宿主 0x6f11a480）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f11a9e7 and [ebx+0x28], 0xfff8ffff（宿主 0x6f11a9a0）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f11ab67 or [ebx+0x28], 0x40000（宿主 0x6f11a9a0）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f186504 or [ecx+0x28], 0x40000（宿主 0x6f186500）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f18650c and [ecx+0x28], 0xfffbffff（宿主 0x6f186500）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f186e74 or [ecx+0x28], 0x20000（宿主 0x6f186e70）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f186e7c and [ecx+0x28], 0xfffdffff（宿主 0x6f186e70）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f7dabf7 and [eax+0x28], 0x0（宿主 0x6f7dab50）
+    立即数写 [reg+0x28] 触及位 0x60000：0x6f7daf81 and [eax+0x28], 0x0（宿主 0x6f7dab50）
+PASS S4.5 全 .text「or／and 立即数到 [reg+0x28]」触及位 0x20000／0x40000 的指令共 13 条：精灵带 0x6f18xxxx 内只有 FUN_6f186500／FUN_6f186e70 两体的 4 条；7 条在 0x6f11xxxx 另一类族（宿主归属未取证）；2 条是 0x6f7dab50 体内整字段清零（and 0）；位 0x20000 的精灵侧置位写方仅 FUN_6f186e70（2 站皆在胶合域 FUN_6f2ce650），单位建立路径不置该位
+    建精灵体内触及 [reg+0x28] 的指令：0x6f6a0da4 cmp dword ptr [esi + 0x28], 0；0x6f6a0db2 mov dword ptr [esi + 0x28], eax；0x6f6a0dc5 push dword ptr [ebx + 0x28]；0x6f6a0de8 mov ecx, dword ptr [esi + 0x28]；0x6f6a0df2 push dword ptr [ebx + 0x28]；0x6f6a0dfc mov ecx, dword ptr [esi + 0x28]；0x6f6a0e09 mov ecx, dword ptr [esi + 0x28]；0x6f6a0e1c mov ecx, dword ptr [esi + 0x28]；0x6f6a0e43 mov ecx, dword ptr [esi + 0x28]；0x6f6a0e5f mov ecx, dword ptr [esi + 0x28]；0x6f6a0e67 mov ecx, dword ptr [esi + 0x28]；0x6f6a0e76 mov ecx, dword ptr [esi + 0x28]；0x6f6a0ed2 mov ecx, dword ptr [esi + 0x28]；0x6f6a0f43 mov ecx, dword ptr [esi + 0x28]
+PASS S4.6 建精灵体 FUN_6f6a0d80 体内对 [+0x28] 的唯一写是 `mov [esi+0x28],eax`（单位自身 +0x28＝精灵指针，0x6f6a0db2；`push [ebx+0x28]` 读的是描述块字段），对精灵旗标无直接写、全经被调体：构造 0 → `|0x400000`（FUN_6f180800）→ `|0x3000000`（FUN_6f186d40，掩码 0xff000000）→ `|7`（FUN_6f186f80，掩码 u16）→ `|0x40000`（FUN_6f186500）⇒ 静态顺序值 0x03440007；换模型体 FUN_6f6a0f60 同四写（次序 0x3000000／7／0x40000），工厂实参恒 1
+PASS S4.7 常数：[0x6f95668c]=1000.0f、[0x6fb6a7a0]=1.0f、[0x6f956678]=0.001f、[0x6f950d88]=0.5f、[0x6f950d8c]=1.0f
+
+S5 时间推进（精灵四入口的三分支派发 → 三个模型入口 → 推进核）
+PASS S5 CSpriteUber_ 绘制入口 FUN_6f182300（槽 +0xc）：51 条 pins 逐字相同（入口 0x6f182300）
+PASS S5 CSpriteMini_ 绘制入口 FUN_6f1820c0（槽 +0xc）：35 条 pins 逐字相同（入口 0x6f1820c0）
+PASS S5 CSpriteMini_ 槽 +0x10 体 FUN_6f1825e0：27 条 pins 逐字相同（入口 0x6f1825e0）
+PASS S5 CSpriteUber_ 槽 +0x10 体 FUN_6f1826c0：43 条 pins 逐字相同（入口 0x6f1826c0）
+PASS S5 显式时间入口 FUN_6f12faa0：12 条 pins 逐字相同（入口 0x6f12faa0）
+PASS S5 全局帧钟入口 FUN_6f12ee90：9 条 pins 逐字相同（入口 0x6f12ee90）
+PASS S5 步长入口 FUN_6f12ef70：12 条 pins 逐字相同（入口 0x6f12ef70）
+PASS S5 模型派发前更新入口 FUN_6f12fb80：14 条 pins 逐字相同（入口 0x6f12fb80）
+PASS S5 帧钟推进体 FUN_6f77a340：12 条 pins 逐字相同（入口 0x6f77a340）
+PASS S5 步长推进体 FUN_6f77a360：6 条 pins 逐字相同（入口 0x6f77a360）
+PASS S5 显式时间推进体 FUN_6f77a4f0：4 条 pins 逐字相同（入口 0x6f77a4f0）
+PASS S5 帧钟读取体 FUN_6f154930：4 条 pins 逐字相同（入口 0x6f154930）
+PASS S5 时间推进核 FUN_6f77a1e0：73 条 pins 逐字相同（入口 0x6f77a1e0）
+PASS S5 序列时间记录推进体 FUN_6f77ba30：97 条 pins 逐字相同（入口 0x6f77ba30）
+PASS S5 真取模体 FUN_6f77be00：23 条 pins 逐字相同（入口 0x6f77be00）
+PASS S5 全局序列钟推进体 FUN_6f77b8a0：28 条 pins 逐字相同（入口 0x6f77b8a0）
+PASS S5 显式时间写体 FUN_6f186d60：2 条 pins 逐字相同（入口 0x6f186d60）
+PASS S5 游戏毫秒读取体 FUN_6f30d610：6 条 pins 逐字相同（入口 0x6f30d610）
+PASS S5 显式时间写方甲 FUN_6f1c5bb0：3 条 pins 逐字相同（入口 0x6f1c5bb0）
+PASS S5 显式时间写方乙 FUN_6f35efb0：2 条 pins 逐字相同（入口 0x6f35efb0）
+PASS S5 显式时间写方丙 FUN_6f368480：3 条 pins 逐字相同（入口 0x6f368480）
+PASS S5 置序列时刻入口 FUN_6f12f500：8 条 pins 逐字相同（入口 0x6f12f500）
+PASS S5 置序列时刻体 FUN_6f77a370：19 条 pins 逐字相同（入口 0x6f77a370）
+PASS S5 速率写体 FUN_6f77a500：5 条 pins 逐字相同（入口 0x6f77a500）
+PASS S5 CAnim 旗 8 开关体 FUN_6f77a420：6 条 pins 逐字相同（入口 0x6f77a420）
+PASS S5.1 显式时间入口 FUN_6f12faa0 0x6f12faa0 的引用全集＝E8 直调 5 站（0x6f12fb46／0x6f182160／0x6f1823c4／0x6f18263b／0x6f182741），E9 与 dword 引用 0
+PASS S5.1 全局帧钟入口 FUN_6f12ee90 0x6f12ee90 的引用全集＝E8 直调 8 站（0x6f0a456a／0x6f12ef2b／0x6f18213c／0x6f1823a4／0x6f182627／0x6f18272d／0x6f1992fa／0x6f763822），E9 与 dword 引用 0
+PASS S5.1 步长入口 FUN_6f12ef70 0x6f12ef70 的引用全集＝E8 直调 8 站（0x6f12f016／0x6f182182／0x6f1823e6／0x6f182653／0x6f182759／0x6f71518c／0x6f74ea16／0x6f751890），E9 与 dword 引用 0
+PASS S5.1 置序列时刻入口 FUN_6f12f500 0x6f12f500 的引用全集＝E8 直调 12 站（0x6f12f5be／0x6f182420／0x6f182786／0x6f183b82／0x6f183b95／0x6f1853b5／0x6f18606d／0x6f18657e／0x6f6f1fc7／0x6f6f20d6／0x6f6f2365／0x6f751877），E9 与 dword 引用 0
+PASS S5.1 时间推进核 FUN_6f77a1e0 0x6f77a1e0 的引用全集＝E8 直调 3 站（0x6f77a351／0x6f77a369／0x6f77a4f4），E9 与 dword 引用 0
+PASS S5.1 帧钟推进体 FUN_6f77a340 0x6f77a340 的引用全集＝E8 直调 1 站（0x6f12eea1），E9 与 dword 引用 0
+PASS S5.1 步长推进体 FUN_6f77a360 0x6f77a360 的引用全集＝E8 直调 1 站（0x6f12ef88），E9 与 dword 引用 0
+PASS S5.1 显式时间推进体 FUN_6f77a4f0 0x6f77a4f0 的引用全集＝E8 直调 1 站（0x6f12fab8），E9 与 dword 引用 0
+PASS S5.1 帧钟读取体 FUN_6f154930 0x6f154930 的引用全集＝E8 直调 5 站（0x6f7033b1／0x6f7327e3／0x6f7781c3／0x6f77a347／0x6f78539f），E9 与 dword 引用 0
+PASS S5.1 全局序列钟推进体 FUN_6f77b8a0 0x6f77b8a0 的引用全集＝E8 直调 1 站（0x6f77a27e），E9 与 dword 引用 0
+PASS S5.1 置序列时刻体 FUN_6f77a370 0x6f77a370 的引用全集＝E8 直调 1 站（0x6f12f535），E9 与 dword 引用 0
+PASS S5.1 速率写体 FUN_6f77a500 0x6f77a500 的引用全集＝E8 直调 1 站（0x6f12fb9f），E9 与 dword 引用 0
+PASS S5.1 序列初始化体 FUN_6f183a30 0x6f183a30 的引用全集＝E8 直调 4 站（0x6f1820d4／0x6f182314／0x6f1825f0／0x6f1826d0），E9 与 dword 引用 0
+PASS S5.1 游戏毫秒读取体 FUN_6f30d610 0x6f30d610 的引用全集＝E8 直调 2 站（0x6f1c5ed4／0x6f3684ec），E9 与 dword 引用 0
+PASS S5.2 显式时间写体 FUN_6f186d60（`mov [0x6fbe3d70],ecx; ret`）的引用全集＝E8 直调 3 站（0x6f1c5edb／0x6f35f6ea／0x6f3684f3）
+PASS S5.3 显式时间槽 [0x6fbe3d70] 的全镜像 dword 引用恰 5：四个精灵入口各一读站＋写体一写站；读站宿主＝['0x6f1820c0', '0x6f182300', '0x6f1825e0', '0x6f1826c0', '0x6f186d60']
+PASS S5.4 帧钟槽 [0x6fbdabe4] 的全镜像 dword 引用恰 2（读体 FUN_6f154930、写体 FUN_6f154940）
+PASS S5.5 显式时间槽 0x6fbe3d70 位于 .data 节未初始化尾部（虚拟尺寸 0xa163c＞原始尺寸 0x5f000，文件内无字节，静态初值 0，运行期值）
+PASS S5.5 帧钟槽 0x6fbdabe4 位于 .data 节未初始化尾部（虚拟尺寸 0xa163c＞原始尺寸 0x5f000，文件内无字节，静态初值 0，运行期值）
+PASS S5.5 词表槽 0x6fbed148 位于 .data 节未初始化尾部（虚拟尺寸 0xa163c＞原始尺寸 0x5f000，文件内无字节，静态初值 0，运行期值）
+PASS S5.5 OR 掩码槽 0x6fbee63c 位于 .data 节未初始化尾部（虚拟尺寸 0xa163c＞原始尺寸 0x5f000，文件内无字节，静态初值 0，运行期值）
+PASS S5.5 随机起始计数槽 0x6fbe3d6c 位于 .data 节未初始化尾部（虚拟尺寸 0xa163c＞原始尺寸 0x5f000，文件内无字节，静态初值 0，运行期值）
+
+S6 序列字 0xfffe 支 → 模型置序 → CAnim 置序（动画对象 +0x58 的写方链）
+PASS S6 精灵序列初始化体 FUN_6f183a30：113 条 pins 逐字相同（入口 0x6f183a30）
+PASS S6 模型置序入口 FUN_6f12fa70：17 条 pins 逐字相同（入口 0x6f12fa70）
+PASS S6 模型置序体 FUN_6f77a4a0：25 条 pins 逐字相同（入口 0x6f77a4a0）
+PASS S6 模型置序体（无引用入口的尾跳目标）FUN_6f77a450：30 条 pins 逐字相同（入口 0x6f77a450）
+PASS S6 零引用入口 FUN_6f12fa10：12 条 pins 逐字相同（入口 0x6f12fa10）
+PASS S6 CAnim 置序体 FUN_6f77b8e0：44 条 pins 逐字相同（入口 0x6f77b8e0）
+PASS S6 CAnim 旗 0x10 写入口 FUN_6f1330d0：4 条 pins 逐字相同（入口 0x6f1330d0）
+PASS S6 CAnim 旗 0x10 读入口 FUN_6f134be0：5 条 pins 逐字相同（入口 0x6f134be0）
+PASS S6 CAnim 旗 0x10 写体 FUN_6f777b50：12 条 pins 逐字相同（入口 0x6f777b50）
+PASS S6 CAnim 旗 0x10 读体 FUN_6f7784c0：3 条 pins 逐字相同（入口 0x6f7784c0）
+PASS S6.1 模型置序入口 FUN_6f12fa70 的引用全集＝E8 直调 15 站（首站 0x6f183b3f∈精灵序列初始化体 FUN_6f183a30；余 14 站宿主＝['0x6f185250', '0x6f185d80', '0x6f186a90', '0x6f1985f0', '0x6f2e13b0', '0x6f2e5240', '0x6f2e7ed0', '0x6f2efb20', '0x6f6f1f50', '0x6f6f20b0', '0x6f6f21e0', '0x6f751840', '0x6f76c710']），E9 与 dword 引用 0
+PASS S6.2 CAnim 置序体 FUN_6f77b8e0 的引用全集＝E8 直调 2 站：0x6f77a489∈FUN_6f77a450、0x6f77a4d3∈FUN_6f77a4a0（两站分属两个函数体）
+PASS S6.3 两体边界：FUN_6f77a450＝0x6f77a450..0x6f77a496（`ret 4`），FUN_6f77a4a0＝0x6f77a4a0..0x6f77a4df（`ret 4`），各自以 `push ebp; mov ebp,esp` 起
+PASS S6.4 FUN_6f77a450 的引用全集＝E9 尾跳 1 站（0x6f12fa2b∈FUN_6f12fa10），E8 与 dword 引用 0
+PASS S6.5 FUN_6f12fa10＝0x6f12fa10 起的独立函数（前为 int3×4、`push ebp; mov ebp,esp` 序言；体内 `mov ecx,[ecx+0x98]` 后尾跳 FUN_6f77a450），全镜像 E8／E9／dword 引用 0 ⇒ 静态不可达的只有这一支
+PASS S6.6 站点归属：0x6f12fa2b→FUN_6f12fa10、0x6f77a489→FUN_6f77a450、0x6f77a4d3→FUN_6f77a4a0
+PASS S6.7 CAnim 置序体 FUN_6f77b8e0：第三参（[ebp+8] 取低字节）先与 [anim+0xc] 比较、后写入 [anim+0x58]（0x6f77b942）；模型置序体 FUN_6f77a4a0 压入的第三参＝媒体序列号（data[8][seq*12+8] 映射后的 idx）
+
+S7 按索引请求体、序列请求体与队列末端
+PASS S7 按索引请求体 FUN_6f186820：177 条 pins 逐字相同（入口 0x6f186820）
+PASS S7 序列请求体 FUN_6f186590：65 条 pins 逐字相同（入口 0x6f186590）
+PASS S7 队尾推进体 FUN_6f183970：68 条 pins 逐字相同（入口 0x6f183970）
+PASS S7 模型回调登记入口 FUN_6f12fa50：9 条 pins 逐字相同（入口 0x6f12fa50）
+PASS S7 精灵挂模型体 FUN_6f186e90：15 条 pins 逐字相同（入口 0x6f186e90）
+PASS S7 模型装载登记站甲 FUN_6f185250：2 条 pins 逐字相同（入口 0x6f185250）
+PASS S7 模型装载登记站乙 FUN_6f186a90：2 条 pins 逐字相同（入口 0x6f186a90）
+PASS S7.1 队尾推进体 FUN_6f183970 的全镜像引用恰 3，皆代码内立即数 `mov edx, 0x6f183970` 紧接 `call 0x6f12fa50`（登记站 0x6f1853cb∈FUN_6f185250、0x6f186c35∈FUN_6f186a90、0x6f186eb1∈精灵挂模型体 FUN_6f186e90）
+PASS S7.2 模型回调登记入口 FUN_6f12fa50 的引用全集＝6 站（5 call＋1 jmp），其中 3 站登记 FUN_6f183970
+PASS S7.3 序列请求体 FUN_6f186590 的引用全集＝E8 直调 90 站（含单位漏斗内 0x6f6a0af3），E9 与 dword 引用 0
+PASS S7.4 按索引请求体 FUN_6f186820：环记录 +4 置 −2（按索引标记，非请求首 id）、+8 置 1、ids 列表=[索引]；索引 ≥ FUN_6f12f610(模型) 返回值 ⇒ 弹出并返回 0.0；时长＝FUN_6f12f630 给出的区间端点 ÷1000.0
+
+S8 引擎侧槽 +0x8c／+0x90 调用谱（挂件族对象的单位动画请求方；只列逐站核过对象归属者）
+PASS S8 站 0x6f6a0e95 指令窗（宿主 0x6f6a0d80）：7 条 pins 逐字相同（入口 0x6f6a0d80）
+PASS S8 站 0x6f6a0ea9 指令窗（宿主 0x6f6a0d80）：8 条 pins 逐字相同（入口 0x6f6a0d80）
+PASS S8 站 0x6f6a0ffc 指令窗（宿主 0x6f6a0f60）：7 条 pins 逐字相同（入口 0x6f6a0f60）
+PASS S8 站 0x6f6a1010 指令窗（宿主 0x6f6a0f60）：8 条 pins 逐字相同（入口 0x6f6a0f60）
+PASS S8 站 0x6f6a0b88 指令窗（宿主 0x6f6a0b10）：7 条 pins 逐字相同（入口 0x6f6a0b10）
+PASS S8 站 0x6f6a396d 指令窗（宿主 0x6f6a3650）：7 条 pins 逐字相同（入口 0x6f6a3650）
+PASS S8 站 0x6f6a39be 指令窗（宿主 0x6f6a3650）：7 条 pins 逐字相同（入口 0x6f6a3650）
+PASS S8 站 0x6f6a51f6 指令窗（宿主 0x6f6a5140）：7 条 pins 逐字相同（入口 0x6f6a5140）
+PASS S8 站 0x6f6110d7 指令窗（宿主 0x6f611010）：7 条 pins 逐字相同（入口 0x6f611010）
+PASS S8 站 0x6f613f1f 指令窗（宿主 0x6f613ef0）：7 条 pins 逐字相同（入口 0x6f613ef0）
+PASS S8 站 0x6f614632 指令窗（宿主 0x6f6145e0）：7 条 pins 逐字相同（入口 0x6f6145e0）
+PASS S8 站 0x6f614811 指令窗（宿主 0x6f6147e0）：7 条 pins 逐字相同（入口 0x6f6147e0）
+PASS S8 站 0x6f61f953 指令窗（宿主 0x6f61f880）：7 条 pins 逐字相同（入口 0x6f61f880）
+PASS S8 站 0x6f62a288 指令窗（宿主 0x6f62a1c0）：7 条 pins 逐字相同（入口 0x6f62a1c0）
+PASS S8 站 0x6f62d531 指令窗（宿主 0x6f62d500）：7 条 pins 逐字相同（入口 0x6f62d500）
+PASS S8 站 0x6f630f51 指令窗（宿主 0x6f630f20）：7 条 pins 逐字相同（入口 0x6f630f20）
+PASS S8 站 0x6f63a22e 指令窗（宿主 0x6f63a1f0）：7 条 pins 逐字相同（入口 0x6f63a1f0）
+PASS S8 站 0x6f64c72f 指令窗（宿主 0x6f64c6a0）：7 条 pins 逐字相同（入口 0x6f64c6a0）
+PASS S8 站 0x6f64c752 指令窗（宿主 0x6f64c6a0）：7 条 pins 逐字相同（入口 0x6f64c6a0）
+PASS S8 站 0x6f64c820 指令窗（宿主 0x6f64c780）：7 条 pins 逐字相同（入口 0x6f64c780）
+PASS S8 站 0x6f64c891 指令窗（宿主 0x6f64c780）：7 条 pins 逐字相同（入口 0x6f64c780）
+PASS S8 站 0x6f66b7d9 指令窗（宿主 0x6f66b7b0）：7 条 pins 逐字相同（入口 0x6f66b7b0）
+PASS S8 站 0x6f66b80d 指令窗（宿主 0x6f66b7b0）：4 条 pins 逐字相同（入口 0x6f66b7b0）
+PASS S8 站 0x6f678026 指令窗（宿主 0x6f677ef0）：7 条 pins 逐字相同（入口 0x6f677ef0）
+PASS S8 站 0x6f67e80b 指令窗（宿主 0x6f67e7b0）：13 条 pins 逐字相同（入口 0x6f67e7b0）
+PASS S8 站 0x6f67e8f1 指令窗（宿主 0x6f67e8c0）：7 条 pins 逐字相同（入口 0x6f67e8c0）
+PASS S8 站 0x6f67ea01 指令窗（宿主 0x6f67e9d0）：7 条 pins 逐字相同（入口 0x6f67e9d0）
+PASS S8 站 0x6f67ebd0 指令窗（宿主 0x6f67eb90）：9 条 pins 逐字相同（入口 0x6f67eb90）
+PASS S8 站 0x6f6a6147 指令窗（宿主 0x6f6a6050）：5 条 pins 逐字相同（入口 0x6f6a6050）
+PASS S8 站 0x6f6a6173 指令窗（宿主 0x6f6a6050）：6 条 pins 逐字相同（入口 0x6f6a6050）
+PASS S8 站 0x6f6b1fdb 指令窗（宿主 0x6f6b1ea0）：7 条 pins 逐字相同（入口 0x6f6b1ea0）
+PASS S8 站 0x6f6b3565 指令窗（宿主 0x6f6b3550）：11 条 pins 逐字相同（入口 0x6f6b3550）
+PASS S8 站 0x6f6baa01 指令窗（宿主 0x6f6ba9b0）：8 条 pins 逐字相同（入口 0x6f6ba9b0）
+PASS S8 站 0x6f6bc13f 指令窗（宿主 0x6f6bc120）：6 条 pins 逐字相同（入口 0x6f6bc120）
+PASS S8 站 0x6f6bc190 指令窗（宿主 0x6f6bc120）：2 条 pins 逐字相同（入口 0x6f6bc120）
+PASS S8 站 0x6f6bc183 指令窗（宿主 0x6f6bc120）：2 条 pins 逐字相同（入口 0x6f6bc120）
+PASS S8 站 0x6f6a68b7 指令窗（宿主 0x6f6a6830）：8 条 pins 逐字相同（入口 0x6f6a6830）
+PASS S8 站 0x6f1da5c6 指令窗（宿主 0x6f1da540）：4 条 pins 逐字相同（入口 0x6f1da540）
+PASS S8 双向站立请求体 FUN_6f6a6050：20 条 pins 逐字相同（入口 0x6f6a6050）
+PASS S8 出生/站立切换体 FUN_6f66b7b0：28 条 pins 逐字相同（入口 0x6f66b7b0）
+PASS S8 单位站立切换回调 FUN_6f64c6a0：7 条 pins 逐字相同（入口 0x6f64c6a0）
+PASS S8 单位行走切换回调 FUN_6f64c780：9 条 pins 逐字相同（入口 0x6f64c780）
+PASS S8 CUnit 槽 +0xc 更新体的四个死亡/腐朽/消散站 FUN_6f672d60：4 条 pins 逐字相同（入口 0x6f672d60）
+PASS S8 出生/站立两路请求体 FUN_6f6bc120：38 条 pins 逐字相同（入口 0x6f6bc120）
+PASS S8 标签 2 请求体甲 FUN_6f67e8c0：7 条 pins 逐字相同（入口 0x6f67e8c0）
+PASS S8 标签 2 请求体乙 FUN_6f67e9d0：7 条 pins 逐字相同（入口 0x6f67e9d0）
+PASS S8 标签 3 请求体 FUN_6f67eb90：3 条 pins 逐字相同（入口 0x6f67eb90）
+PASS S8 体 FUN_6f6147e0：10 条 pins 逐字相同（入口 0x6f6147e0）
+PASS S8 体 FUN_6f61f880：3 条 pins 逐字相同（入口 0x6f61f880）
+PASS S8 体 FUN_6f62d500：9 条 pins 逐字相同（入口 0x6f62d500）
+PASS S8 技能宿主 FUN_6f611010：7 条 pins 逐字相同（入口 0x6f611010）
+PASS S8 增益宿主 FUN_6f613ef0：11 条 pins 逐字相同（入口 0x6f613ef0）
+PASS S8 技能宿主 FUN_6f6145e0：9 条 pins 逐字相同（入口 0x6f6145e0）
+PASS S8 技能宿主 FUN_6f62a1c0：9 条 pins 逐字相同（入口 0x6f62a1c0）
+PASS S8.1 站 0x6f6a0e95 宿主 0x6f6a0d80 槽 +0x8c 实参 (0, 0x0, 0)：建精灵体 FUN_6f6a0d80（挂件族槽 +0x78，106 表共用，含 CUnit）
+PASS S8.2 站 0x6f6a0ea9 宿主 0x6f6a0d80 槽 +0x90 实参 (4, 0x0, 0)：同上
+PASS S8.3 站 0x6f6a0ffc 宿主 0x6f6a0f60 槽 +0x8c 实参 (0, 0x0, 0)：换模型体 FUN_6f6a0f60（挂件族槽 +0x7c，106 表共用，含 CUnit）
+PASS S8.4 站 0x6f6a1010 宿主 0x6f6a0f60 槽 +0x90 实参 (4, 0x0, 0)：同上
+PASS S8.5 站 0x6f6a0b88 宿主 0x6f6a0b10 槽 +0x8c 实参 (4, 0x0, 0)：挂件基类槽 +0x88 体 FUN_6f6a0b10（105 表共用，不含 CUnit；CUnit 槽 +0x88＝FUN_6f653150 体首调入）
+PASS S8.6 站 0x6f6a396d 宿主 0x6f6a3650 槽 +0x8c 实参 (1, 0x0, 0)：FUN_6f6a3650（this=esi；体内取 [esi+0x28] 交精灵体）
+PASS S8.7 站 0x6f6a39be 宿主 0x6f6a3650 槽 +0x8c 实参 (4, 0x0, 0)：同上
+PASS S8.8 站 0x6f6a51f6 宿主 0x6f6a5140 槽 +0x8c 实参 (4, 0x0, 1)：FUN_6f6a5140（this=edi；唯一调用站 0x6f6a5962∈CDestructable 槽 +0xc 体）
+PASS S8.9 站 0x6f6110d7 宿主 0x6f611010 槽 +0x8c 实参 (4, 0x0, 1)：CAbilityManaFlare 槽 +0x344；对象=[this+0x30]（零则 FUN_6f038ae0）经 FUN_6f46e560
+PASS S8.10 站 0x6f613f1f 宿主 0x6f613ef0 槽 +0x8c 实参 (4, 0x0, 1)：CBuffManaFlare 槽 +0x33c；对象同形
+PASS S8.11 站 0x6f614632 宿主 0x6f6145e0 槽 +0x8c 实参 (4, 0x0, 1)：CAbilityMagicLeash 槽 +0x388；对象同形
+PASS S8.12 站 0x6f614811 宿主 0x6f6147e0 槽 +0x8c 实参 (4, 0x0, 1)：FUN_6f6147e0；对象同形，且先 FUN_6f6776c0(对象,0xb)
+PASS S8.13 站 0x6f61f953 宿主 0x6f61f880 槽 +0x8c 实参 (4, 0x400, 1)：CBuffManaFlare 槽 +0x360；先 FUN_6f64c440(对象,0x14)
+PASS S8.14 站 0x6f62a288 宿主 0x6f62a1c0 槽 +0x8c 实参 (4, 0x0, 1)：CAbilityManaFlare 槽 +0x1a8；对象同形
+PASS S8.15 站 0x6f62d531 宿主 0x6f62d500 槽 +0x8c 实参 (4, 0x0, 1)：FUN_6f62d500；对象同形，且先 FUN_6f64c440(对象,0xb)；唯一调用站宿主＝CAbilityLocustSwarm 槽 +0x428
+PASS S8.16 站 0x6f630f51 宿主 0x6f630f20 槽 +0x8c 实参 (4, 0x0, 0)：FUN_6f630f20；对象＝FUN_6f65a140(…,0x502,1,−1) 返回值（对象归属未取证）
+PASS S8.17 站 0x6f63a22e 宿主 0x6f63a1f0 槽 +0x8c 实参 (1, 0x0, 1)：FUN_6f63a1f0（this=esi；调用站宿主含 CItem 槽 +0x124／+0x128 体）
+PASS S8.18 站 0x6f64c72f 宿主 0x6f64c6a0 槽 +0x8c 实参 (4, 0x0, 1)：FUN_6f64c6a0（this=单位；以立即数登记为精灵事件回调）
+PASS S8.19 站 0x6f64c752 宿主 0x6f64c6a0 槽 +0x8c 实参 (5, 0x40, 1)：同上
+PASS S8.20 站 0x6f64c820 宿主 0x6f64c780 槽 +0x8c 实参 (4, 0x0, 1)：FUN_6f64c780（同上；先 FUN_6f6776c0(this,0x11)）
+PASS S8.21 站 0x6f64c891 宿主 0x6f64c780 槽 +0x8c 实参 (5, 0x40, 1)：同上
+PASS S8.22 站 0x6f66b7d9 宿主 0x6f66b7b0 槽 +0x8c 实参 (0, 0x200, 1)：FUN_6f66b7b0（this=esi；调用站宿主含 CUnit 槽 +0x1ac／+0x40 体）
+PASS S8.23 站 0x6f66b80d 宿主 0x6f66b7b0 槽 +0x90 实参 (非三立即数)：同上；两路：(4,0x200,1) 经槽 +0x8c 或 (4,0,1) 经槽 +0x90
+PASS S8.24 站 0x6f678026 宿主 0x6f677ef0 槽 +0x8c 实参 (4, 0x200, 1)：FUN_6f677ef0（this=ebx，同对象调 FUN_6f6776c0；调用站宿主含 CEffectReincarnation 槽 +0x80、CAbilityAnimateDead 族槽 +0x438、CAbilityAncestralSpirit 槽 +0x424）
+PASS S8.25 站 0x6f67e80b 宿主 0x6f67e7b0 槽 +0x8c 实参 (1, 0x0, 1)：FUN_6f67e7b0（this=edi；唯一调用站 0x6f672e65∈CUnit 槽 +0xc 体 FUN_6f672d60）
+PASS S8.26 站 0x6f67e8f1 宿主 0x6f67e8c0 槽 +0x8c 实参 (2, 0x0, 0)：FUN_6f67e8c0（this=esi；[this+0x5c]&0x200 时清位并 FUN_6f64c440(this,0x1b)；调用站 0x6f672e98 同上体）
+PASS S8.27 站 0x6f67ea01 宿主 0x6f67e9d0 槽 +0x8c 实参 (2, 0x0, 0)：FUN_6f67e9d0（this=esi；同门，先 FUN_6f6776c0(this,0x1b)；调用站 0x6f672ea9 同上体）
+PASS S8.28 站 0x6f67ebd0 宿主 0x6f67eb90 槽 +0x8c 实参 (3, 0x0, 1)：FUN_6f67eb90（this=ecx→[ebp−0x48]；调用站 0x6f672ecb 同上体）
+PASS S8.29 站 0x6f6a6147 宿主 0x6f6a6050 槽 +0x8c 实参 (0, 0x0, 0)：FUN_6f6a6050（this=esi；[ebp+0xc]≠0 时先调）
+PASS S8.30 站 0x6f6a6173 宿主 0x6f6a6050 槽 +两路 实参 (非三立即数)：同上；两路：(4,0,(x==0)) 经槽 +0x90 或 (4,(x==0),1) 经槽 +0x8c
+PASS S8.31 站 0x6f6b1fdb 宿主 0x6f6b1ea0 槽 +0x8c 实参 (1, 0x0, 1)：CArtilleryLine 槽 +0xbc
+PASS S8.32 站 0x6f6b3565 宿主 0x6f6b3550 槽 +0x8c 实参 (1, 0x0, 1)：CBulletBase 槽 +0xa8
+PASS S8.33 站 0x6f6baa01 宿主 0x6f6ba9b0 槽 +0x8c 实参 (1, 0x0, 1)：CEffectImage 槽 +0x9c
+PASS S8.34 站 0x6f6bc13f 宿主 0x6f6bc120 槽 +0x8c 实参 (0, 0x0, 1)：FUN_6f6bc120（this=esi；对象归属未取证）
+PASS S8.35 站 0x6f6bc190 宿主 0x6f6bc120 槽 +0x8c 实参 (4, 0x0, 1)：同上
+PASS S8.36 站 0x6f6bc183 宿主 0x6f6bc120 槽 +0x90 实参 (4, 0x0, 1)：同上
+PASS S8.37 站 0x6f6a68b7 宿主 0x6f6a6830 槽 +0x90 实参 (非三立即数)：CDestructable 槽 +0x120 体 FUN_6f6a6830；(4,0,(x==0))，之前另经 FUN_6f6a0ad0 直请求 {4,0x1c} 旗 0
+PASS S8.38 站 0x6f1da5c6 宿主 0x6f1da540 槽 +0x8c 实参 (非三立即数)：AddUnitAnimationProperties；(FUN_6f668db0(unit),0,1)
+PASS S8.谱表完备性（多出站＝无；缺站＝无）：两种编码形（`call [reg+槽]` 全 .text 13／12 站；`mov r,[reg+槽]; call r` 147／32 站）落在上列宿主内的调用站恰为上列 38 站
+PASS S8.排除：以常量 (2／3／4／6,0,0) 调 `call [reg+0x90]` 的 5 站（0x6f845fb8／0x6f84edf3／0x6f84efbb／0x6f84fce6／0x6f8520bc）宿主皆 NetProvider 族虚方法，对象非挂件族，不入谱
+PASS S8.二级归属甲：FUN_6f67e7b0／e8c0／e9d0／eb90 四体的唯一调用站同在 CUnit 槽 +0xc 体 FUN_6f672d60（0x6f672e65／0x6f672e98／0x6f672ea9／0x6f672ecb）
+PASS S8.二级归属乙：FUN_6f66b7b0 的 4 个调用站宿主＝0x6f57f7e0，其中含 CUnit 槽 +0x1ac 体 FUN_6f66c930 与槽 +0x40 体 FUN_6f673c30
+PASS S8.二级归属丙：FUN_6f64c6a0 的引用恰 3，皆代码内 `push <本函数>; call FUN_6f18edb0`（精灵事件回调登记形），登记站宿主＝['0x6f653220', '0x6f66c930', '0x6f673c30']
+PASS S8.二级归属丙：FUN_6f64c780 的引用恰 3，皆代码内 `push <本函数>; call FUN_6f18edb0`（精灵事件回调登记形），登记站宿主＝['0x6f653220', '0x6f66c930', '0x6f673c30']
+PASS S8.二级归属丁：两切换回调的 3 个登记站宿主同集，其中 2 个即 CUnit 槽 +0x1ac／+0x40 体
+PASS S8.二级归属戊：FUN_6f6a5140 的调用站宿主含虚表槽 .?AVCDestructable@@+0xc
+PASS S8.二级归属戊：FUN_6f62d500 的调用站宿主含虚表槽 .?AVCAbilityLocustSwarm@@+0x428
+PASS S8.二级归属戊：FUN_6f677ef0 的调用站宿主含虚表槽 .?AVCEffectReincarnation@@+0x80
+PASS S8.二级归属戊：FUN_6f63a1f0 的调用站宿主含虚表槽 .?AVCItem@@+0x124
+PASS S8.两路甲：FUN_6f6a6050 在 [ebp+0xc]≠0 时先经槽 +0x8c 调 (0,0,0)（0x6f6a6147）；随后两路汇于 `push 4; call eax`（0x6f6a6173）：经槽 +0x90 者 (4,0,(x==0))，经槽 +0x8c 者 (4,(x==0),1)
+PASS S8.两路乙：FUN_6f6bc120 先经槽 +0x8c 调 (0,0,1)（0x6f6bc13f）；随后按 `comiss xmm1,xmm0; seta al` 两路经槽 +0x90（0x6f6bc183）或 +0x8c（0x6f6bc190）调同一实参 (4,0,1)
+PASS S8.入口封闭：FUN_6f67bb90 的 E8／E9 引用 0、dword 引用 1 处全为虚表槽 ⇒ 只能经虚调进入
+PASS S8.入口封闭：FUN_6f675e90 的 E8／E9 引用 0、dword 引用 1 处全为虚表槽 ⇒ 只能经虚调进入
+PASS S8.入口封闭：FUN_6f6a11c0 的 E8／E9 引用 0、dword 引用 88 处全为虚表槽 ⇒ 只能经虚调进入
+PASS S8.入口封闭：FUN_6f6a1120 的 E8／E9 引用 0、dword 引用 88 处全为虚表槽 ⇒ 只能经虚调进入
+PASS S8.入口封闭：FUN_6f6bbcc0 的 E8／E9 引用 0、dword 引用 17 处全为虚表槽 ⇒ 只能经虚调进入
+PASS S8.入口封闭：FUN_6f6bc3b0 的 E8／E9 引用 0、dword 引用 17 处全为虚表槽 ⇒ 只能经虚调进入
+PASS S8.入口封闭：FUN_6f6356e0 的 E8／E9 引用 0、dword 引用 6 处全为虚表槽 ⇒ 只能经虚调进入
+
+断言 258/258

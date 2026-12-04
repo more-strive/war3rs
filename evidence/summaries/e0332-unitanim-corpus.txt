@@ -1,0 +1,189 @@
+E-0332 单位动画链·语料清点探针 v1（UANIM-EV，2026-12-05）
+通道：probe_e0042_uidref.Mpq 解档＋本件 MDX 结构化解析（线格式取 E-0235 节体读体；全容器恰耗尽校验）；零 REA job、零 War3.exe 启动
+[PASS] C0 Game.dll sha256=e04d1716603c075e…（基准）
+[PASS] C0 单位词表：登记体 FUN_6f6a6f50 内 64 次登记、止于 0x6f6a73d3（静态探针 wordtable_static 同读）
+[PASS] C1 War3Patch.mpq sha256=873825f51ea7213e…（在档基线）
+[PASS] C1 War3xLocal.mpq sha256=973f32a69d4f4587…（在档基线）
+[PASS] C1 War3x.mpq sha256=511889af46359e9c…（在档基线）
+[PASS] C1 war3.mpq sha256=0516a94a2b31ddbf…（在档基线）
+C2 Units\**\*.mdx 生效件 742（四档 (listfile) 并集；生效档＝覆盖序 War3Patch ＞ War3xLocal ＞ War3x ＞ war3 内首个实含者）：War3Patch.mpq=31，War3xLocal.mpq=0，War3x.mpq=322，war3.mpq=389
+[PASS] C2 逐档计数之和＝生效件数 742
+[PASS] C3 结构化解析闭合：742/742 件全部恰耗尽（未闭合 0 件）
+[PASS] C4 版本直方图：v800=742
+C4 生效件中路径含 \portrait\ 或名尾 _portrait.mdx 者 332 件、其余 410 件
+C5 顶层分节直方图（出现件数）：ATCH=419，BONE=740，CAMS=403，CLID=374，EVTS=408，GEOA=477，GEOS=740，GLBS=364，HELP=622，LITE=28，MODL=742，MTLS=740，PIVT=742，PRE2=293，PREM=25，RIBB=39，SEQS=742，TEXS=742，TXAN=18，VERS=742
+C5 轨族直方图（分节·子块→条数）：ATCH·KATV=2394，ATCH·KGRT=74，ATCH·KGSC=107，ATCH·KGTR=8，BONE·KGRT=10812，BONE·KGSC=3068，BONE·KGTR=5383，CAMS·KCRL=96，CAMS·KCTR=140，CAMS·KTTR=127，GEOA·KGAC=15，GEOA·KGAO=1950，HELP·KGRT=8118，HELP·KGSC=431，HELP·KGTR=3639，LITE·KLAV=12，MTLS·KMTA=417，MTLS·KMTF=14，PRE2·KGRT=410，PRE2·KGTR=175，PRE2·KP2E=155，PRE2·KP2L=23，PRE2·KP2N=23，PRE2·KP2S=26，PRE2·KP2V=766，PRE2·KP2W=16，PREM·KPEV=59，RIBB·KGRT=15，RIBB·KGTR=6，RIBB·KRVS=60
+[PASS] C5 轨族直方图之和＝轨总数 38539
+C5 gen 内核子块族（BONE／HELP 及 LITE／ATCH／PREM／PRE2／RIBB 内核，分节·子块→条数）：ATCH·KGRT=74，ATCH·KGSC=107，ATCH·KGTR=8，BONE·KGRT=10812，BONE·KGSC=3068，BONE·KGTR=5383，HELP·KGRT=8118，HELP·KGSC=431，HELP·KGTR=3639，PRE2·KGRT=410，PRE2·KGTR=175，RIBB·KGRT=15，RIBB·KGTR=6
+[PASS] C5 gen 内核内无未列子块（严格解析器遇即计未闭合；C3 闭合 742/742）；gen 内核三臂轨 32246 条不出现在无内核分节
+C5 键数为 0 的轨（分节·子块→条数）：无
+C6 序列 5131 条：nonLooping（+0x54 u32 位 0）置位 2063、未置 3068；rarity≠0 共 906 条；syncPoint≠0 共 0 条；end==start 0 条；end<start 1 条
+C6 rarity≠0 的（序列名, rarity）前 24：'Stand - 2'×3=69，'Stand - 2'×2=59，'Stand - 3'×3=48，'Portrait - 2'×3=42，'Stand - 2'×4=37，'Stand -2'×3=20，'Stand - 3'×4=19，'Stand 2'×2=19，'Stand 2'×3=18，'Stand - 4'×4=17，'Portrait - 3'×3=16，'Stand - 3'×2=16，'Portrait 2'×2=15，'Stand - 4'×5=15，'Stand 3'×3=15，'Portrait -3'×3=13，'Stand -2'×4=13，'Portrait - 1'×3=12，'Portrait -2'×3=12，'Portrait 2'×3=12，'Portrait 3'×3=12，'Stand 3'×2=12，'Stand 3'×4=12，'Portrait - 2'×4=10
+C6 序列名直方图前 40：'Death'=388，'Walk'=345，'Stand'=274，'Decay Flesh'=208，'Portrait'=197，'Decay Bone'=195，'Stand - 2'=185，'Portrait Talk'=154，'Attack'=135，'Stand Ready'=134，'Spell'=130，'Portrait - 1'=110，'Stand - 3'=108，'Attack - 1'=105，'Stand - 1'=101，'Portrait - 2'=93，'Attack - 2'=88，'Dissipate'=68，'Stand 2'=61，'Stand Victory'=61，'Birth'=57，'Spell Slam'=54，'Portrait Talk - 1'=51，'Portrait Talk - 2'=46，'Stand 3'=44，'Portrait - 3'=42，'Stand - 4'=42，'Stand Channel'=41，'Stand -2'=39，'Stand -1'=33，'Stand -3'=31，'Attack -2'=30，'Death Swim'=30，'Stand Swim'=30，'Walk - 2'=30，'walk'=30，'Attack -1'=29，'Portrait -1'=29，'Walk Swim'=29，'Decay'=27
+C6 不同序列名 349 个
+[PASS] C6 序列计数三法一致
+C7 序列 id 集（分词模型）：全词入表 2999 条、遇表外词止 2132 条（表外词前 24：'-'=1262，'Bone'=197，'-2'=136，'2'=135，'-1'=114，'3'=72，'-3'=57，'1'=27，'4'=14，'Base'=13，'-4'=12，'Bones'=7，'StandHit'=7，'-Left'=5，'Bla'=5，'-1HVar2'=4，'nothing'=4，'oldStand'=4，'-Armed'=3，'-Right'=3，'BONE'=3，'CombatCritical'=3，'CombatWound'=3，'Devour'=3）；空集 63 条
+[PASS] C7 序列二分（全词入表／遇表外词止）之和＝序列数 5131
+[PASS] C8 请求 {birth}（id 0，exact=0）：零候选 684 件／单候选 58 件／多候选 0 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {death}（id 1，exact=0）：零候选 345 件／单候选 397 件／多候选 0 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {decay}（id 2，exact=0）：零候选 500 件／单候选 242 件／多候选 0 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {dissipate}（id 3，exact=0）：零候选 673 件／单候选 69 件／多候选 0 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {stand}（id 4，exact=0）：零候选 308 件／单候选 106 件／多候选 328 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {walk}（id 5，exact=0）：零候选 356 件／单候选 339 件／多候选 47 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {attack}（id 6，exact=0）：零候选 401 件／单候选 185 件／多候选 156 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {morph}（id 7，exact=0）：零候选 717 件／单候选 25 件／多候选 0 件（参考模型 ref_match_ce0）
+[PASS] C8 请求 {spell}（id 9，exact=0）：零候选 497 件／单候选 240 件／多候选 5 件（参考模型 ref_match_ce0）
+C8 加一个属性词后候选集改变的（主词+属性词→件数）：death+spell=3，death+alternate=14，death+fire=2，death+second=1，death+upgrade=1，death+swim=30，decay+alternate=2，decay+flesh=211，decay+upgrade=1，decay+swim=28，dissipate+alternate=5，dissipate+swim=2，stand+walk=4，stand+attack=4，stand+portrait=2，stand+alternate=30，stand+spin=4，stand+ready=136，stand+channel=42，stand+defend=6，stand+victory=62，stand+flesh=2，stand+hit=16，stand+gold=7，stand+lumber=8，stand+work=11，stand+talk=1，stand+first=5，stand+second=7，stand+third=3，stand+fourth=5，stand+fifth=2，stand+upgrade=1，stand+swim=30，walk+stand=4，walk+attack=4，walk+alternate=17，walk+fast=20，walk+spin=4，walk+channel=2，walk+defend=6，walk+gold=6，walk+lumber=7，walk+upgrade=1，walk+swim=31，attack+stand=4，attack+walk=4，attack+spell=36，attack+alternate=14，attack+slam=29，attack+spin=4，attack+ready=1，attack+defend=6，attack+gold=6，attack+lumber=7，attack+one=3，attack+two=5，attack+upgrade=1，attack+swim=28，morph+alternate=19，morph+defend=2，spell+attack=14，spell+alternate=11，spell+slam=27，spell+throw=8，spell+channel=5，spell+third=1，spell+two=5，spell+three=1，spell+upgrade=1，spell+chain=1，spell+eattree=1，spell+puke=2，spell+swim=24
+C8 多词 id 集（按词）直方图：portrait talk=361，decay flesh=212，stand ready=138，stand victory=62，spell slam=55，stand alternate=46，stand channel=46，walk swim=40，attack spell=39，attack slam=38，stand swim=32，death swim=30，decay swim=28，walk alternate=23，walk fast=20，morph alternate=18，attack swim=16，stand hit=16，death alternate=14，attack alternate=13，attack spell swim=12，portrait alternate=11，spell swim=11，spell throw=10，stand work=10，stand ready swim=9，portrait alternate alternateex=8，stand lumber=8，attack lumber=7，stand gold work=7，stand ready lumber=7，walk lumber=7，attack defend=6，attack gold=6，attack spell slam=6，portrait alternate alternateex talk=6，spell channel=6，stand defend=6，stand gold=6，stand lumber work=6
+[PASS] C9 全局轨 2527 条（含于 361 件）：全局号全部 < GLBS 条数（越界 0）
+C9 全局轨按（分节, 子块）：ATCH·KGRT=1，ATCH·KGSC=13，BONE·KGRT=905，BONE·KGSC=673，BONE·KGTR=451，CAMS·KCTR=5，GEOA·KGAC=3，GEOA·KGAO=1，HELP·KGRT=307，HELP·KGSC=14，HELP·KGTR=101，MTLS·KMTA=2，MTLS·KMTF=14，PRE2·KGRT=30，PRE2·KGTR=7
+C9 首键时刻≠0 的全局轨 818 条、涉 192 件（路径含 \portrait\ 或名尾 _portrait 的 157 件、其余 35 件）；对照：全局轨 2527／全轨 38539
+C9 首键≠0 全局轨细分：首键≥全局序列时长 818 条；末键≥时长 818 条；首键<0 0 条；单键轨 818 条
+C9 首键≠0 全局轨（件 | 分节 对象 | 子块 | 全局号 | 键数 | 首键 | 末键 | 线型 | 时长）前 60：
+    units\creeps\archnathid\archnathid_portrait.mdx | BONE BONE[12] 'Bone_Box24' | KGTR | g=0 | n=1 | t0=333 | t1=333 | lt=0 | dur=0
+    units\creeps\archnathidgreen\archnathidgreen_portrait.mdx | BONE BONE[12] 'Bone_Box24' | KGTR | g=0 | n=1 | t0=333 | t1=333 | lt=0 | dur=0
+    units\creeps\archnathidpurple\archnathidpurple_portrait.mdx | BONE BONE[12] 'Bone_Box24' | KGTR | g=0 | n=1 | t0=333 | t1=333 | lt=0 | dur=0
+    units\creeps\azuredragon\azuredragon_portrait.mdx | HELP HELP[0] 'Bone Frostwyrm01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\azuredragon\azuredragon_portrait.mdx | HELP HELP[1] 'Bone_Body01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\azuredragon\azuredragon_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\azuredragon\azuredragon_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGTR | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\azuredragonwelp\azuredragonwelp_portrait.mdx | HELP HELP[0] 'Bone Frostwyrm01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\azuredragonwelp\azuredragonwelp_portrait.mdx | HELP HELP[1] 'Bone_Body01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\azuredragonwelp\azuredragonwelp_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\azuredragonwelp\azuredragonwelp_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGTR | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord.mdx | ATCH ATCH[0] 'Origin Ref ' | KGSC | g=0 | n=1 | t0=333 | t1=333 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord.mdx | ATCH ATCH[16] 'Chest Ref' | KGSC | g=0 | n=1 | t0=333 | t1=333 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord.mdx | ATCH ATCH[1] 'OverHead Ref ' | KGSC | g=0 | n=1 | t0=333 | t1=333 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord_portrait.mdx | BONE BONE[4] 'Bone_Arm2_R01' | KGRT | g=0 | n=1 | t0=140000 | t1=140000 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord_portrait.mdx | BONE BONE[5] 'Bone_Hand_R 02' | KGRT | g=0 | n=1 | t0=140000 | t1=140000 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord_portrait.mdx | BONE BONE[6] 'Bone_Arm1_L01' | KGTR | g=0 | n=1 | t0=140000 | t1=140000 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord_portrait.mdx | BONE BONE[7] 'Bone_Arm2_L01' | KGRT | g=0 | n=1 | t0=140000 | t1=140000 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord_portrait.mdx | BONE BONE[7] 'Bone_Arm2_L01' | KGTR | g=0 | n=1 | t0=140000 | t1=140000 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord_portrait.mdx | BONE BONE[8] 'Bone_Hand_R 03' | KGRT | g=0 | n=1 | t0=140000 | t1=140000 | lt=0 | dur=0
+    units\creeps\banditlord\banditlord_portrait.mdx | BONE BONE[8] 'Bone_Hand_R 03' | KGTR | g=0 | n=1 | t0=140000 | t1=140000 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[15] 'Bone Cloak' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[16] 'Bone CloakB`' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[17] 'Bone CloakB2' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[20] 'Bone Arm Left1' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[21] 'Bone Arm Right1' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[22] 'Bone Scarf A' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[23] 'Bone Scarf B' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[24] 'Bone Scarf C' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[25] 'Bone Scarf A01' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[26] 'Bone Scarf B01' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | BONE BONE[27] 'Bone Scarf C01' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | HELP HELP[0] 'Bone_Root' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | HELP HELP[1] 'Bone Hip' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\bansheeghost\bansheeghost_portrait.mdx | PRE2 PRE2[0] 'BlizParticle03Walk' | KGRT | g=0 | n=1 | t0=23333 | t1=23333 | lt=0 | dur=0
+    units\creeps\beastmaster\beastmaster_portrait.mdx | BONE BONE[29] 'Bone Robe' | KGRT | g=0 | n=1 | t0=1833 | t1=1833 | lt=0 | dur=0
+    units\creeps\beastmaster\beastmaster_portrait.mdx | BONE BONE[31] 'Bone Robe C' | KGRT | g=0 | n=1 | t0=1833 | t1=1833 | lt=0 | dur=0
+    units\creeps\blackdragon\blackdragon_portrait.mdx | HELP HELP[0] 'Bone Frostwyrm01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\blackdragon\blackdragon_portrait.mdx | HELP HELP[1] 'Bone_Body01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\blackdragon\blackdragon_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\blackdragon\blackdragon_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGTR | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\blackdragonwelp\blackdragonwelp_portrait.mdx | HELP HELP[0] 'Bone Frostwyrm01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\blackdragonwelp\blackdragonwelp_portrait.mdx | HELP HELP[1] 'Bone_Body01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\blackdragonwelp\blackdragonwelp_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\blackdragonwelp\blackdragonwelp_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGTR | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragon\bronzedragon_portrait.mdx | HELP HELP[0] 'Bone Frostwyrm01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragon\bronzedragon_portrait.mdx | HELP HELP[1] 'Bone_Body01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragon\bronzedragon_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragon\bronzedragon_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGTR | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragonwelp\bronzedragonwelp_portrait.mdx | HELP HELP[0] 'Bone Frostwyrm01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragonwelp\bronzedragonwelp_portrait.mdx | HELP HELP[1] 'Bone_Body01' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragonwelp\bronzedragonwelp_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGRT | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\bronzedragonwelp\bronzedragonwelp_portrait.mdx | HELP HELP[7] 'Dummy Clouds' | KGTR | g=2 | n=1 | t0=20000 | t1=20000 | lt=0 | dur=0
+    units\creeps\burningarcher\burningarcher_portrait.mdx | HELP HELP[0] 'Bone_Root02' | KGTR | g=0 | n=1 | t0=33333 | t1=33333 | lt=0 | dur=0
+    units\creeps\burningarcher\burningarcher_portrait.mdx | HELP HELP[3] 'Bone_Arm1_R02' | KGRT | g=0 | n=1 | t0=33333 | t1=33333 | lt=0 | dur=0
+    units\creeps\burningarcher\burningarcher_portrait.mdx | HELP HELP[4] 'Bone_Arm1_L02' | KGRT | g=0 | n=1 | t0=33333 | t1=33333 | lt=0 | dur=0
+    units\creeps\burningarcher\burningarcher_portrait.mdx | HELP HELP[5] 'Bone_Arm2_L02' | KGRT | g=0 | n=1 | t0=33333 | t1=33333 | lt=0 | dur=0
+    units\creeps\chaoswarlockgreen\chaoswarlockgreen_portrait.mdx | BONE BONE[10] 'Sham_Cape21' | KGRT | g=0 | n=1 | t0=333 | t1=333 | lt=0 | dur=0
+    units\creeps\darktroll\darktroll_portrait.mdx | BONE BONE[1] 'Dummy01' | KGRT | g=0 | n=1 | t0=150000 | t1=150000 | lt=0 | dur=0
+    units\creeps\darktrolltrapper\darktrolltrapper_portrait.mdx | BONE BONE[1] 'Dummy01' | KGRT | g=0 | n=1 | t0=150000 | t1=150000 | lt=0 | dur=0
+[PASS] C9 首键≠0 计数与清单一致
+C9 GLBS 条目共 1017 条，其中时长 0 的 216 条、涉 216 件；首键≠0 全局轨按时长分：时长 0 的 818 条／时长>0 的 0 条；键数≠1 的 0 条；首键<时长 0 条
+C9 非全局轨 36012 条中首键时刻≠0 的 35473 条；（非全局轨×序列）332586 对的键覆盖：末键早于段始=43134，段内有键=214182，首键晚于段末=75270
+[PASS] C9 （非全局轨×序列）对数＝逐模型 Σ（非全局轨数×序列数）
+C10 Units\Human\Footman\Footman.mdx：war3.mpq 内 units\human\footman\footman.mdx，sha256=7ee255776a6e757bd89766354df763201cd0519c488585b7c30151d5e313fc13，105022 字节，v800，分节 VERS MODL SEQS MTLS TEXS GEOS GEOA BONE HELP ATCH PIVT EVTS CLID
+      SEQS[ 0] 'Stand - 1'                          [167,1667] len=1500 nonLooping=0 rarity=0 sync=0 ids={stand}
+      SEQS[ 1] 'Stand - 2'                          [1833,4333] len=2500 nonLooping=0 rarity=4 sync=0 ids={stand}
+      SEQS[ 2] 'Stand Victory'                      [4500,6833] len=2333 nonLooping=0 rarity=0 sync=0 ids={stand,victory}
+      SEQS[ 3] 'Stand - 4'                          [7000,12267] len=5267 nonLooping=0 rarity=5 sync=0 ids={stand}
+      SEQS[ 4] 'Attack - 1'                         [12500,13500] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack}
+      SEQS[ 5] 'Attack - 2'                         [13667,14667] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack}
+      SEQS[ 6] 'Walk'                               [17667,18467] len=800 nonLooping=0 rarity=0 sync=0 ids={walk}
+      SEQS[ 7] 'Stand Defend'                       [18833,19833] len=1000 nonLooping=0 rarity=0 sync=0 ids={stand,defend}
+      SEQS[ 8] 'Walk Defend'                        [20000,21100] len=1100 nonLooping=0 rarity=0 sync=0 ids={walk,defend}
+      SEQS[ 9] 'Death'                              [21333,24367] len=3034 nonLooping=1 rarity=0 sync=0 ids={death}
+      SEQS[10] 'Decay Flesh'                        [25000,85000] len=60000 nonLooping=1 rarity=0 sync=0 ids={decay,flesh}
+      SEQS[11] 'Attack Defend'                      [92200,93200] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack,defend}
+      SEQS[12] 'Decay Bone'                         [159967,219967] len=60000 nonLooping=1 rarity=0 sync=0 ids={decay}
+      GLBS=[]
+      全局轨 0：
+[PASS] C10 Units\Human\Footman\Footman.mdx 登记（war3.mpq，sha256=7ee255776a6e757bd89766354df763201cd0519c488585b7c30151d5e313fc13）
+C10 Units\Human\HeroPaladin\HeroPaladin.mdx：war3.mpq 内 units\human\heropaladin\heropaladin.mdx，sha256=66eb01b8d26ea5a75853f83920417967e5167828cc5493eca6e3b575bb07edc6，281412 字节，v800，分节 VERS MODL SEQS GLBS MTLS TEXS GEOS BONE HELP ATCH PIVT PRE2 RIBB EVTS CLID
+      SEQS[ 0] 'Stand - 1'                          [3333,6667] len=3334 nonLooping=0 rarity=0 sync=0 ids={stand}
+      SEQS[ 1] 'Stand - 2'                          [10000,16667] len=6667 nonLooping=0 rarity=5 sync=0 ids={stand}
+      SEQS[ 2] 'Stand - 3'                          [20000,26667] len=6667 nonLooping=0 rarity=7 sync=0 ids={stand}
+      SEQS[ 3] 'Stand Ready'                        [30000,31000] len=1000 nonLooping=0 rarity=0 sync=0 ids={stand,ready}
+      SEQS[ 4] 'Attack - 1'                         [33333,34333] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack}
+      SEQS[ 5] 'Attack - 2'                         [36667,37833] len=1166 nonLooping=1 rarity=0 sync=0 ids={attack}
+      SEQS[ 6] 'Death'                              [40000,41500] len=1500 nonLooping=1 rarity=0 sync=0 ids={death}
+      SEQS[ 7] 'Stand Victory'                      [46667,49333] len=2666 nonLooping=0 rarity=0 sync=0 ids={stand,victory}
+      SEQS[ 8] 'Spell'                              [53333,55500] len=2167 nonLooping=1 rarity=0 sync=0 ids={spell}
+      SEQS[ 9] 'Stand Channel'                      [60000,61667] len=1667 nonLooping=0 rarity=0 sync=0 ids={stand,channel}
+      SEQS[10] 'Stand Hit'                          [66667,67167] len=500 nonLooping=1 rarity=0 sync=0 ids={stand,hit}
+      SEQS[11] 'Dissipate'                          [73333,75333] len=2000 nonLooping=1 rarity=0 sync=0 ids={dissipate}
+      SEQS[12] 'Walk'                               [126667,127433] len=766 nonLooping=0 rarity=0 sync=0 ids={walk}
+      GLBS=[1600, 3333]
+      全局轨 3：BONE BONE[0] 'hero2' KGSC g=0 n=3 t0=0 t1=1600 lt=2；BONE BONE[1] 'hero3' KGSC g=1 n=5 t0=0 t1=3333 lt=2；BONE BONE[2] 'hero04' KGSC g=1 n=5 t0=0 t1=3333 lt=2
+[PASS] C10 Units\Human\HeroPaladin\HeroPaladin.mdx 登记（war3.mpq，sha256=66eb01b8d26ea5a75853f83920417967e5167828cc5493eca6e3b575bb07edc6）
+C10 Units\Human\Knight\Knight.mdx：war3.mpq 内 units\human\knight\knight.mdx，sha256=fd342464612c3f555d9369406a4c9e2f4ad62e2fd23f4ba5ea6f1e5069b78d0a，310404 字节，v800，分节 VERS MODL SEQS GLBS MTLS TEXS GEOS GEOA BONE HELP ATCH PIVT PRE2 EVTS CLID
+      SEQS[ 0] 'Walk'                               [333,900] len=567 nonLooping=0 rarity=0 sync=0 ids={walk}
+      SEQS[ 1] 'Stand -1'                           [1667,4500] len=2833 nonLooping=0 rarity=0 sync=0 ids={stand}
+      SEQS[ 2] 'Stand -2'                           [5667,9000] len=3333 nonLooping=0 rarity=4 sync=0 ids={stand}
+      SEQS[ 3] 'Stand -3'                           [9667,13333] len=3666 nonLooping=0 rarity=5 sync=0 ids={stand}
+      SEQS[ 4] 'Stand -4'                           [15567,17500] len=1933 nonLooping=0 rarity=3 sync=0 ids={stand}
+      SEQS[ 5] 'Attack -1'                          [21567,22667] len=1100 nonLooping=1 rarity=0 sync=0 ids={attack}
+      SEQS[ 6] 'Attack -2'                          [23700,24767] len=1067 nonLooping=1 rarity=3 sync=0 ids={attack}
+      SEQS[ 7] 'Death'                              [29700,34800] len=5100 nonLooping=1 rarity=0 sync=0 ids={death}
+      SEQS[ 8] 'Decay Flesh'                        [35000,95000] len=60000 nonLooping=1 rarity=0 sync=0 ids={decay,flesh}
+      SEQS[ 9] 'Stand Ready'                        [106667,109500] len=2833 nonLooping=0 rarity=0 sync=0 ids={stand,ready}
+      SEQS[10] 'Stand Victory'                      [170000,172833] len=2833 nonLooping=0 rarity=0 sync=0 ids={stand,victory}
+      SEQS[11] 'Decay Bone'                         [176667,236667] len=60000 nonLooping=1 rarity=0 sync=0 ids={decay}
+      GLBS=[0]
+      全局轨 3：ATCH ATCH[0] 'Origin Ref ' KGSC g=0 n=1 t0=333 t1=333 lt=0；ATCH ATCH[1] 'OverHead Ref ' KGSC g=0 n=1 t0=333 t1=333 lt=0；ATCH ATCH[16] 'Chest Ref' KGSC g=0 n=1 t0=333 t1=333 lt=0
+[PASS] C10 Units\Human\Knight\Knight.mdx 登记（war3.mpq，sha256=fd342464612c3f555d9369406a4c9e2f4ad62e2fd23f4ba5ea6f1e5069b78d0a）
+C10 Units\Human\HeroMountainKing\HeroMountainKing.mdx：War3Patch.mpq 内 units\human\heromountainking\heromountainking.mdx，sha256=e454b8cfc7e80cf795dd0b55b34a7676c63e77f4fbd4f516158a949a275cfb63，285253 字节，v800，分节 VERS MODL SEQS GLBS MTLS TEXS GEOS GEOA BONE HELP ATCH PIVT PRE2 EVTS CLID
+      SEQS[ 0] 'Stand - 1'                          [167,1667] len=1500 nonLooping=0 rarity=0 sync=0 ids={stand}
+      SEQS[ 1] 'Stand Ready'                        [2000,3500] len=1500 nonLooping=0 rarity=0 sync=0 ids={stand,ready}
+      SEQS[ 2] 'Stand - 2'                          [3667,5967] len=2300 nonLooping=0 rarity=3 sync=0 ids={stand}
+      SEQS[ 3] 'Stand - 3'                          [6133,9300] len=3167 nonLooping=0 rarity=5 sync=0 ids={stand}
+      SEQS[ 4] 'Stand - 4'                          [9433,14800] len=5367 nonLooping=0 rarity=5 sync=0 ids={stand}
+      SEQS[ 5] 'Attack -1'                          [14967,15967] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack}
+      SEQS[ 6] 'Attack -2'                          [16500,17500] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack}
+      SEQS[ 7] 'Walk'                               [18333,19167] len=834 nonLooping=0 rarity=0 sync=0 ids={walk}
+      SEQS[ 8] 'Death'                              [19333,21833] len=2500 nonLooping=1 rarity=0 sync=0 ids={death}
+      SEQS[ 9] 'Spell Throw'                        [23367,24733] len=1366 nonLooping=1 rarity=0 sync=0 ids={spell,throw}
+      SEQS[10] 'Spell Slam'                         [25300,26200] len=900 nonLooping=1 rarity=0 sync=0 ids={spell,slam}
+      SEQS[11] 'Dissipate'                          [30100,32100] len=2000 nonLooping=1 rarity=0 sync=0 ids={dissipate}
+      SEQS[12] 'Attack Slam'                        [32633,33633] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack,slam}
+      SEQS[13] 'Alternate Stand - 1'                [65167,66667] len=1500 nonLooping=0 rarity=0 sync=0 ids={stand,alternate}
+      SEQS[14] 'Alternate Ready'                    [67000,68500] len=1500 nonLooping=0 rarity=0 sync=0 ids={alternate,ready}
+      SEQS[15] 'Alternate Stand - 2'                [68667,70967] len=2300 nonLooping=0 rarity=3 sync=0 ids={stand,alternate}
+      SEQS[16] 'Alternate Stand - 3'                [71133,74300] len=3167 nonLooping=0 rarity=5 sync=0 ids={stand,alternate}
+      SEQS[17] 'Alternate Stand - 4'                [74433,79800] len=5367 nonLooping=0 rarity=5 sync=0 ids={stand,alternate}
+      SEQS[18] 'Alternate Attack -1'                [79967,80967] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack,alternate}
+      SEQS[19] 'Alternate Attack -2'                [81500,82500] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack,alternate}
+      SEQS[20] 'Alternate Walk'                     [83333,84167] len=834 nonLooping=0 rarity=0 sync=0 ids={walk,alternate}
+      SEQS[21] 'Alternate Death'                    [84333,86833] len=2500 nonLooping=1 rarity=0 sync=0 ids={death,alternate}
+      SEQS[22] 'Alternate Spell Throw'              [88367,89733] len=1366 nonLooping=1 rarity=0 sync=0 ids={spell,alternate,throw}
+      SEQS[23] 'Alternate Spell Slam'               [90300,91200] len=900 nonLooping=1 rarity=0 sync=0 ids={spell,alternate,slam}
+      SEQS[24] 'Alternate Dissipate'                [95100,97100] len=2000 nonLooping=1 rarity=0 sync=0 ids={dissipate,alternate}
+      SEQS[25] 'Attack Slam Alternate'              [98433,99433] len=1000 nonLooping=1 rarity=0 sync=0 ids={attack,alternate,slam}
+      SEQS[26] 'Morph Alternate'                    [99667,100000] len=333 nonLooping=1 rarity=0 sync=0 ids={morph,alternate}
+      GLBS=[68433, 70167, 0]
+      全局轨 7：BONE BONE[6] 'hero2' KGSC g=0 n=10 t0=0 t1=68433 lt=2；BONE BONE[7] 'hero3' KGSC g=1 n=14 t0=0 t1=70167 lt=2；BONE BONE[15] 'skirttop' KGTR g=2 n=1 t0=167 t1=167 lt=0；BONE BONE[15] 'skirttop' KGSC g=2 n=1 t0=167 t1=167 lt=0；BONE BONE[49] 'boneObject09' KGSC g=2 n=1 t0=167 t1=167 lt=0；BONE BONE[50] 'boneObject08' KGTR g=2 n=1 t0=167 t1=167 lt=0；BONE BONE[50] 'boneObject08' KGSC g=2 n=1 t0=167 t1=167 lt=0
+[PASS] C10 Units\Human\HeroMountainKing\HeroMountainKing.mdx 登记（War3Patch.mpq，sha256=e454b8cfc7e80cf795dd0b55b34a7676c63e77f4fbd4f516158a949a275cfb63）
+
+断言 29/29
