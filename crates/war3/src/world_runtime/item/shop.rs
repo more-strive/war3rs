@@ -51,6 +51,12 @@ pub const RESTOCK_EVENT_KEY: i32 = 0x000d_01c1;
 /// 距离门失败时对过远商店下发的默认订单（原版「商店太远」自动上前）。
 pub const ORDER_APPROACH_SHOP: u32 = 0x000d_000f;
 
+/// `Stock_IsFull@0x6f3d3590(stock, max)`：`|软减(stock, max)| < 0.001f`（严格 `seta`；
+/// 1-ulp 边界 `0x3a83126e → 真` / `0x3a83126f → 假`）。
+pub fn stock_is_full(stock: f32, max: f32) -> bool {
+    soft_sub(stock, max).abs() < SOLD_OUT_EPS
+}
+
 /// `SellGate` 报错码（E-0309 增补二 事实四 第 1/3/4/5 条）。
 pub const SELL_ERR_NO_SUCH_ITEM: u8 = 0xdd;
 /// 起计时中（`|进度| ≥ 2.0e-07`）。
@@ -356,7 +362,7 @@ impl ShopStock {
         let value = soft_add(s.stock, 1.0);
         s.write_stock(value);
         s.flags &= !SLOT_FLAG_SOLD_OUT;
-        if (s.stock_max - s.stock).abs() < SOLD_OUT_EPS {
+        if stock_is_full(s.stock, s.stock_max) {
             s.cancel_timer();
         }
         true
@@ -787,6 +793,38 @@ impl AllStockOp {
                 shop.remove_item_from_stock(item_id);
             }
         }
+    }
+}
+
+// ===== 售卖事件（`Unit_EmitSellItem@0x6f65f2d0`；E-0309 增补五 事实五／I24） =====
+
+/// `Unit_EmitSellItem(shop, buyer, item)` 的事件载荷。
+///
+/// 玩家级 `0x6f243fd0` 写四槽：`+0x20/+0x24`＝店主玩家、`+0x2c/+0x30`＝商店、
+/// `+0x38/+0x3c`＝买家、`+0x44/+0x48`＝物品；单位级 `0x80320` 写三槽：
+/// `+0x20/+0x24`＝商店、`+0x2c/+0x30`＝买家、`+0x38/+0x3c`＝物品。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SellItemEvent {
+    pub shop_player: i32,
+    pub shop: i32,
+    pub buyer: i32,
+    pub item: i32,
+}
+
+impl SellItemEvent {
+    /// 先发玩家级 `0x8030f`、再发单位级 `0x80320`。
+    pub const KEYS: [u32; 2] = [
+        crate::world_runtime::item::SELL_EVENT_PLAYER_SELL,
+        crate::world_runtime::item::SELL_EVENT_UNIT_SELL,
+    ];
+
+    /// `GetSoldItem@0x6f1e4ad0`：四键（`0x8030f/0x80315/0x80320/0x80326`）精确匹配；
+    /// 错键或空现场返 `0`。
+    pub fn item_for_key(&self, key: u32, context_present: bool) -> i32 {
+        if !context_present || !crate::world_runtime::item::SELL_EVENT_KEYS.contains(&key) {
+            return 0;
+        }
+        self.item
     }
 }
 
@@ -1420,5 +1458,36 @@ mod tests {
         assert!(!shop.remove_item_from_stock(7) || shop.slots[1].item_id == 0);
         assert!(!shop.remove_item_from_stock(0xdead));
         assert!(!shop.remove_item_from_stock(0));
+    }
+
+    #[test]
+    fn stock_is_full_strict_ulp_boundary() {
+        // |v| < 0.001f：0x3a83126e（1 ulp 下）→ 真；0x3a83126f（恰等）→ 假。
+        assert!(stock_is_full(f32::from_bits(0x3a83_126e), 0.0));
+        assert!(!stock_is_full(f32::from_bits(0x3a83_126f), 0.0));
+        assert!(stock_is_full(5.0, 5.0));
+        assert!(!stock_is_full(4.9, 5.0));
+        // 上偏差不计（abs）。
+        assert!(stock_is_full(5.0, 5.0 + f32::from_bits(0x3a83_126e)));
+    }
+
+    #[test]
+    fn sell_item_event_keys_and_get_sold_item() {
+        let ev = SellItemEvent {
+            shop_player: 0,
+            shop: 0x9000,
+            buyer: 0x8001,
+            item: 0x1234,
+        };
+        assert_eq!(
+            SellItemEvent::KEYS,
+            [0x8030f, 0x80320],
+            "玩家级先、单位级后"
+        );
+        for k in crate::world_runtime::item::SELL_EVENT_KEYS {
+            assert_eq!(ev.item_for_key(k, true), 0x1234);
+        }
+        assert_eq!(ev.item_for_key(0x80230, true), 0, "非售卖键 → 0");
+        assert_eq!(ev.item_for_key(0x8030f, false), 0, "空现场 → 0");
     }
 }

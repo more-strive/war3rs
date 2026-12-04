@@ -13,11 +13,15 @@
 //!   `tick_exec.rs`，故由宿主按需注入；`H7` 分配器另有 `GetRandomInt` 同式通道
 //!   （见 [`crate::world_runtime::hero::proper_name`]）。
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::world_runtime::hero::profile::ProfileCache;
+use crate::world_runtime::item::enumerate::ItemEnumContext;
 use crate::world_runtime::item::shop::ShopStock;
 use crate::world_runtime::item::slk::ItemDb;
+
+/// `GetItemName@0x6f1e2c20` 查无时的缺省名（`"Default string"@0x6f9882dc`）。
+pub const DEFAULT_ITEM_NAME: &str = "Default string";
 
 /// 域表容器（见模块头注）。
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -26,11 +30,39 @@ pub struct DomainTables {
     pub item_db: ItemDb,
     pub shops: BTreeMap<i32, ShopStock>,
     pub rand_words: VecDeque<u32>,
+    /// `GetItemName` 的 `ItemData.slk` `name` 列（无该列时宿主注入；缺省 `"Default string"`）。
+    pub item_names: BTreeMap<u32, String>,
+    /// 宿主登记的物品主动能力（`'AAsp'` 派生判定的替身——类链数据不可得，U-I11）。
+    pub item_active_abilities: BTreeSet<u32>,
+    /// `EnumItemsInRect`／`GetEnumItem`／`GetFilterItem` 的栈与计划队列。
+    pub item_enum: ItemEnumContext,
 }
 
 impl DomainTables {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 宿主注入物品显示名（`ItemData.slk` 无 `name` 列）。
+    pub fn set_item_name(&mut self, type_id: u32, name: impl Into<String>) {
+        self.item_names.insert(type_id, name.into());
+    }
+
+    /// `GetItemName` 读面：查无 → `"Default string"`。
+    pub fn item_name(&self, type_id: u32) -> &str {
+        self.item_names
+            .get(&type_id)
+            .map(String::as_str)
+            .unwrap_or(DEFAULT_ITEM_NAME)
+    }
+
+    /// 登记主动能力 fourCC（`CItem_GetOrder` 的派生检索替身）。
+    pub fn register_item_active_ability(&mut self, fourcc: u32) {
+        self.item_active_abilities.insert(fourcc);
+    }
+
+    pub fn is_item_active_ability(&self, fourcc: u32) -> bool {
+        self.item_active_abilities.contains(&fourcc)
     }
 
     /// 取一个显式注入的 RNG 字（缺省 0——`rand_words` 空时等价起点 0）。

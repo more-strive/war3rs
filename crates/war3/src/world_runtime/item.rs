@@ -34,10 +34,12 @@
 //!   未取证——池由宿主显式建立。
 
 pub mod bonus;
+pub mod enumerate;
 pub mod init;
 pub mod inventory;
 pub mod pool;
 pub mod random;
+pub mod restock_timer;
 pub mod shop;
 pub mod slk;
 
@@ -100,6 +102,25 @@ pub const ITEM_EVENT_UNIT_DROP: u32 = 0x80255;
 pub const ITEM_EVENT_UNIT_PICKUP: u32 = 0x80256;
 /// 单位 `EVENT_UNIT_USE_ITEM`（87）。
 pub const ITEM_EVENT_UNIT_USE: u32 = 0x80257;
+
+// ===== 售卖/典当事件四键（`GetSoldItem@0x6f1e4ad0` 跳表 0x6f1e4b34/2f1e4b40；E-0309 增补五 事实三/五） =====
+
+/// 玩家 `EVENT_PLAYER_UNIT_SELL_ITEM`（271）。
+pub const SELL_EVENT_PLAYER_SELL: u32 = 0x8030F;
+/// 玩家 `EVENT_PLAYER_UNIT_PAWN_ITEM`（277）。
+pub const SELL_EVENT_PLAYER_PAWN: u32 = 0x80315;
+/// 单位 `EVENT_UNIT_SELL_ITEM`（288）。
+pub const SELL_EVENT_UNIT_SELL: u32 = 0x80320;
+/// 单位 `EVENT_UNIT_PAWN_ITEM`（294）。
+pub const SELL_EVENT_UNIT_PAWN: u32 = 0x80326;
+
+/// `GetSoldItem` 精确匹配的四键。
+pub const SELL_EVENT_KEYS: [u32; 4] = [
+    SELL_EVENT_PLAYER_SELL,
+    SELL_EVENT_PLAYER_PAWN,
+    SELL_EVENT_UNIT_SELL,
+    SELL_EVENT_UNIT_PAWN,
+];
 
 /// 物品事件种类（丢弃／拾取／使用）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -222,6 +243,11 @@ pub struct ItemState {
     pub flags_20: u32,
     /// `+0x30` 类型 fourCC（`GetItemTypeId@0x6f1e2cc0`）。
     pub type_id_30: u32,
+    /// `+0x74` 玩家索引（`GetItemPlayer` 的 `vt+0x64` 读面；`SetItemPlayer` 写面）。
+    /// 装载规则未证（U-I5）：产品初值 `-1`＝地面未持有。
+    pub player_74: i32,
+    /// `+0xcc` 丢弃句柄（`SetItemDropID@0x6f1f5bb0` 直写 `unitId`）。
+    pub drop_id_cc: i32,
     /// `+0x80` user data（`GetItemUserData@0x6f1e2ce0`）。
     pub user_data_80: i32,
     /// `+0x84` 当前充能（`GetItemCharges@0x6f1e2be0`）。
@@ -252,6 +278,8 @@ impl ItemState {
             type_id_30: type_id,
             user_data_80: 0,
             charges_84: 0,
+            player_74: -1,
+            drop_id_cc: 0,
             owner_8c: None,
             ability_count_98: 0,
             abilities_9c: [0; ITEM_ABILITY_SLOTS],

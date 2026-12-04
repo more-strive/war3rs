@@ -27,6 +27,9 @@ mod integration;
 #[path = "battle_item_e0309/shopchain.rs"]
 mod shopchain;
 
+#[path = "battle_item_e0309/remain.rs"]
+mod remain;
+
 use war3::world_runtime::item::bonus;
 use war3::world_runtime::item::inventory::{
     unit_can_add_item, unit_has_inventory, AbilityInventory, CanAddItemInput,
@@ -300,6 +303,7 @@ fn v5_unit_can_add_item_six_codes() {
                 can_carry_6528a0: row.c8a0 != 0,
                 ainv_can_powerup: row.cpwr != 0,
                 ainv_is_full: row.full != 0,
+                powerup_vt98_error: false,
             },
         });
         assert_eq!(u32::from(got), *exp_txt, "can_add_{label_txt}");

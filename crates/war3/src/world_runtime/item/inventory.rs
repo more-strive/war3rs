@@ -136,6 +136,10 @@ pub struct AbilityInventory {
     pub slots: Vec<Option<i32>>,
     /// `vt+0x268(0)` 读数（`Unit_HasInventory` 门：须非 0）。
     pub vt268_available: bool,
+    /// `[inv+0x50]` 层的 `DataC`（`0x6f3f74d0` 读数；`AInv_CanPowerup` 与
+    /// `Unit_AddItemToSlot` 的合并 `use_pwr` 门源）。产品缺省 0（未装载）——
+    /// 注入面见 [`Self::with_data_c`]；装载体未证＝U-I6。
+    pub data_c_50: f32,
 }
 
 impl AbilityInventory {
@@ -146,12 +150,19 @@ impl AbilityInventory {
             level_slots,
             slots: vec![None; capacity_6c as usize],
             vt268_available: true,
+            data_c_50: 0.0,
         }
     }
 
     /// 覆写 `vt+0x268(0)` 读数（builder）。
     pub fn with_vt268(mut self, available: bool) -> Self {
         self.vt268_available = available;
+        self
+    }
+
+    /// 覆写 `[inv+0x50]` 的 `DataC` 读数（builder；`AInv_CanPowerup`／`use_pwr` 门源）。
+    pub fn with_data_c(mut self, data_c: f32) -> Self {
+        self.data_c_50 = data_c;
         self
     }
 
@@ -266,6 +277,8 @@ pub struct CanAddProbes {
     pub ainv_can_powerup: bool,
     /// `AInv_IsFull@0x6f540cc0` 返回值。
     pub ainv_is_full: bool,
+    /// powerup 即用失败注入（`CItem_Activate` 的 `vt+0x98 != 0` 分支；体未证＝U-I6）。
+    pub powerup_vt98_error: bool,
 }
 
 /// `Unit_CanAddItem@0x6f651470(unit, skip_check, is_powerup, strict_full)` 输入。
@@ -331,12 +344,12 @@ pub fn unit_emit(sink: &mut dyn ItemEventSink, kind: ItemEventKind, unit: i32, i
     });
 }
 
-/// `abilList` 逗号分隔串→能力 fourCC 列表（`CItem_Activate`：上限 4 槽
-/// `cmp ecx, 4; jae`；每段取 4 字节 ASCII，长度≠4 的段丢弃）。
+/// `abilList` 分词语料 `" ,-_\t"`（`0x6f9b7c08`；E-0309 增补五 事实一真字节）→
+/// 能力 fourCC 列表（`CItem_Activate`：上限 4 槽 `cmp ecx, 4; jae`；每段取 4 字节
+/// ASCII，长度≠4 的段丢弃；第 5 段告警并截断——告警面不建模）。
 pub fn parse_abil_list(abil_list: &str) -> Vec<u32> {
     abil_list
-        .split(',')
-        .map(|s| s.trim())
+        .split(|c: char| matches!(c, ' ' | ',' | '-' | '_' | '\t'))
         .filter(|s| !s.is_empty())
         .filter_map(|s| {
             let b = s.as_bytes();
@@ -353,43 +366,60 @@ pub enum ActivateOutcome {
     Stored,
     /// powerup：即用→发 PICKUP→销毁。
     PowerupUsed,
+    /// powerup 失败（`vt+0x98 != 0`）：倒序卸载回滚、清持有者，不销毁。
+    PowerupFailed,
 }
 
-/// `CItem_Activate@0x6f6387f0`：写入持有者 `[item+0x8c/+0x90]`；非 powerup 时调
-/// `item->vt[0x84]()` 隐藏地面实体、解析 `abilList` 上限 4 槽逐一挂载并记录于
-/// `[item+0x9c + i*0xc]`（计数 `[item+0x98]`）；powerup 路径：立即触发后发
-/// `PICKUP`（`0x6f65d5c0`）并经 `[item+0x54]->vt[0](&0.0f, 1)` 销毁。
-/// powerup 的「立即触发」效果体未证（U-I6）——不落效果。
+/// `CItem_Activate@0x6f6387f0`：写持有者 `[item+0x8c/+0x90]`，按 `" ,-_\t"`
+/// 分词上限 4 槽逐一挂载于 `[item+0x9c]`（计数 `[item+0x98]`）。
+///
+/// - 非 powerup：调 `item->vt[0x84]()` 隐藏地面实体（产品＝独立旗；首拾统计
+///   `[player+0x254]` 的 `0x100` 防重＋幻象跳过不建模）；**不发 PICKUP**（发射站＝
+///   `AInv_AddToSlot@0x6f524a92`，见 [`ainv_add_to_slot`]）。
+/// - powerup 成功：发 `PICKUP`（`0x6f65d5c0`）后 `[+0x54]->vt[0](&0.0f, 1)`＋
+///   `0x6f63a1f0` 销毁；失败（`fail_vt98`，体未证＝U-I6 注入）：倒序卸载回滚、
+///   清 `[+0x8c/+0x90]=-1`、不销毁。
 pub fn citem_activate(
     item: &mut ItemState,
     item_handle: i32,
     unit: i32,
+    is_powerup: bool,
+    fail_vt98: bool,
     sink: &mut dyn ItemEventSink,
 ) -> ActivateOutcome {
     item.owner_8c = Some(unit);
-    if item.is_powerup() {
-        unit_emit(sink, ItemEventKind::Pickup, unit, item_handle);
-        item.destroyed = true;
-        return ActivateOutcome::PowerupUsed;
-    }
-    item.ground_entity_hidden = true;
     let ids = parse_abil_list(&item.abil_list);
     let n = ids.len();
     item.abilities_9c = [0; crate::world_runtime::item::ITEM_ABILITY_SLOTS];
     item.abilities_9c[..n].copy_from_slice(&ids);
     item.ability_count_98 = n as u32;
-    ActivateOutcome::Stored
+    if !is_powerup {
+        item.ground_entity_hidden = true;
+        return ActivateOutcome::Stored;
+    }
+    if fail_vt98 {
+        item.abilities_9c = [0; crate::world_runtime::item::ITEM_ABILITY_SLOTS];
+        item.ability_count_98 = 0;
+        item.owner_8c = None;
+        return ActivateOutcome::PowerupFailed;
+    }
+    unit_emit(sink, ItemEventKind::Pickup, unit, item_handle);
+    item.destroyed = true;
+    ActivateOutcome::PowerupUsed
 }
 
-/// `CItem_Detach@0x6f63d220`：发 `DROP` 事件（`0x6f65c8b0`）→倒序卸载
-/// `[item+0x9c]` 全部能力（`0x6f471160`）→清 `[item+0x8c/+0x90] = -1`。
-/// 返回值＝卸载序（挂载序的倒序）。
+/// `CItem_Detach@0x6f63d220`：未持有（`[+0x8c/+0x90]` 空）静默；持有时先发
+/// `DROP`（`0x6f65c8b0`）→倒序卸载 `[item+0x9c]` 全部能力（`0x6f471160`）→
+/// 清 `[item+0x8c/+0x90] = -1`。返回值＝卸载序（挂载序的倒序）。
 pub fn citem_detach(
     item: &mut ItemState,
     item_handle: i32,
     unit: i32,
     sink: &mut dyn ItemEventSink,
 ) -> Vec<u32> {
+    if item.owner_8c.is_none() {
+        return Vec::new();
+    }
     unit_emit(sink, ItemEventKind::Drop, unit, item_handle);
     let count =
         (item.ability_count_98 as usize).min(crate::world_runtime::item::ITEM_ABILITY_SLOTS);
@@ -400,30 +430,109 @@ pub fn citem_detach(
     order
 }
 
-/// `Unit_AddItem` 结果。
+/// `Unit_AddItem`／`Unit_AddItemToSlot` 结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AddItemOutcome {
-    /// 入槽（`AInv_AddItem` 找到的首空槽）。
+    /// 入槽（`AInv_AddItem` 找到的首空槽／`AInv_AddToSlot` 指定槽）。
     Stored { slot: u32 },
     /// powerup 即用（不入槽）。
     PowerupUsed,
+    /// powerup 即用失败（回滚，不入槽、不销毁）。
+    PowerupFailed,
 }
 
-/// `Unit_AddItem@0x6f64be90(unit, item, flag)`：通过 `CanAddItem` 后，
-/// `is_powerup==0` → `AInv_AddItem@0x6f524800`（找首空槽调 `AInv_AddToSlot`）→
-/// `CItem_Activate`；`is_powerup!=0` → `AInv_UsePowerup@0x6f54e550`（立即触发不入槽
-/// ＝`CItem_Activate` powerup 路）。
+/// `AInv_AddToSlot@0x6f524870` 的可观察结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AddToSlotOutcome {
+    /// 写槽成功（含非幻象 `PICKUP` 发射）。
+    Stored,
+    /// 槽已占用／有符号越界（`slot >= size`）／`item==0`。
+    Rejected,
+    /// 原版 `slot=-1` 怪癖（有符号 `jl` 过门、无符号取槽空→写 `inv+0x64/+0x68`）：
+    /// 产品按安全门拒绝并显式记录，不改六格槽数组（`U-I20` 注）。
+    NegativeSlotQuirk,
+}
+
+/// `AInv_AddToSlot@0x6f524870(inv, item, slot, play_sound)`：
 ///
-/// 显式给定（未证＝U-I6）：内层 `CanAddItem` 的 `flag`→`skip_check`、
-/// `strict_full_inner`；`probes` 三谓词读数。`is_powerup`＝`[item+0x20]>>0xb&1`
-/// （E-0253 `UnitAddItemById` 的取法）。`Err`＝内层 `CanAddItem` 返回码。
+/// - 有符号 `jl`：`slot >= size` → `Rejected`；`slot < 0` 走原版怪癖分支，
+///   产品安全门返 [`AddToSlotOutcome::NegativeSlotQuirk`]（零写）；
+/// - 槽占用 → `Rejected`；否则 `CItem_Activate(item, owner, 0, slot, 1, [inv+0xb8])`
+///   → 写 `'+agl'` 句柄对到 `inv+0x70+slot*0xc` → **非幻象**
+///   （`([owner+0x5c] & 0x40000000) == 0`）发 `Unit_EmitPickup`；
+/// - `play_sound`／本地玩家比较与冷却组同步（U-I7）不建模。
+pub fn ainv_add_to_slot(
+    inv: &mut AbilityInventory,
+    owner_flags_5c: u32,
+    owner: i32,
+    item_handle: i32,
+    item: &mut ItemState,
+    slot: i32,
+    sink: &mut dyn ItemEventSink,
+) -> AddToSlotOutcome {
+    let size = inv.get_size() as i32;
+    if slot >= size {
+        return AddToSlotOutcome::Rejected;
+    }
+    if slot < 0 {
+        return AddToSlotOutcome::NegativeSlotQuirk;
+    }
+    if inv.get_slot(slot as u32).is_some() || item_handle == 0 {
+        return AddToSlotOutcome::Rejected;
+    }
+    citem_activate(item, item_handle, owner, false, false, sink);
+    if !inv.put(slot as u32, item_handle) {
+        return AddToSlotOutcome::Rejected;
+    }
+    if owner_flags_5c & UNIT_FLAG_ILLUSION == 0 {
+        unit_emit(sink, ItemEventKind::Pickup, owner, item_handle);
+    }
+    AddToSlotOutcome::Stored
+}
+
+/// `AInv_AddItem@0x6f524800(inv, item, play_sound)`：扫 `0..size` 取首个空槽调
+/// `AInv_AddToSlot`；6 格全满或 `size==0` 返 `None`。
+pub fn ainv_add_item(
+    inv: &mut AbilityInventory,
+    owner_flags_5c: u32,
+    owner: i32,
+    item_handle: i32,
+    item: &mut ItemState,
+    sink: &mut dyn ItemEventSink,
+) -> Option<u32> {
+    for slot in 0..inv.get_size() as i32 {
+        if inv.get_slot(slot as u32).is_none() {
+            return match ainv_add_to_slot(inv, owner_flags_5c, owner, item_handle, item, slot, sink) {
+                AddToSlotOutcome::Stored => Some(slot as u32),
+                _ => None,
+            };
+        }
+    }
+    None
+}
+
+/// `AInv_UsePowerup@0x6f54e550(inv, item, play_sound)`：`CItem_Activate(item, owner,
+/// 1, slot=-1, 1, [inv+0xb8])`（即用效果体未证＝U-I6，失败注入）。
+pub fn ainv_use_powerup(
+    owner: i32,
+    item_handle: i32,
+    item: &mut ItemState,
+    fail_vt98: bool,
+    sink: &mut dyn ItemEventSink,
+) -> ActivateOutcome {
+    citem_activate(item, item_handle, owner, true, fail_vt98, sink)
+}
+
+/// `Unit_AddItem@0x6f64be90(unit, item, skip_check)`：`CanAddItem(skip_check,
+/// is_powerup, 0) != 0` → `Err(码)`；非 powerup → `AInv_AddItem(play_sound=0)`
+/// （首空槽）；powerup → `AInv_UsePowerup`（调用方恒返 1）。
 pub fn unit_add_item(
     inv: &mut AbilityInventory,
     unit_flags_5c: u32,
     unit: i32,
     item_handle: i32,
     item: &mut ItemState,
-    flag: u32,
+    skip_check: u32,
     strict_full_inner: u32,
     probes: &CanAddProbes,
     sink: &mut dyn ItemEventSink,
@@ -432,7 +541,7 @@ pub fn unit_add_item(
     let rc = unit_can_add_item(&CanAddItemInput {
         flags_5c: unit_flags_5c,
         inventory: Some(inv),
-        skip_check: flag,
+        skip_check,
         is_powerup,
         strict_full: strict_full_inner,
         probes: *probes,
@@ -441,17 +550,71 @@ pub fn unit_add_item(
         return Err(rc);
     }
     if is_powerup == 0 {
-        // AInv_AddItem：找首空槽（过门后无空槽＝不可达位形，防御性拒码）。
-        let Some(idx) = inv.first_empty_slot() else {
+        let Some(slot) = ainv_add_item(inv, unit_flags_5c, unit, item_handle, item, sink) else {
             return Err(CAN_ADD_FULL);
         };
-        inv.put(idx, item_handle);
-        citem_activate(item, item_handle, unit, sink);
-        Ok(AddItemOutcome::Stored { slot: idx })
-    } else {
-        citem_activate(item, item_handle, unit, sink);
-        Ok(AddItemOutcome::PowerupUsed)
+        return Ok(AddItemOutcome::Stored { slot });
     }
+    Ok(match ainv_use_powerup(unit, item_handle, item, probes.powerup_vt98_error, sink) {
+        ActivateOutcome::PowerupFailed => AddItemOutcome::PowerupFailed,
+        _ => AddItemOutcome::PowerupUsed,
+    })
+}
+
+/// `Unit_AddItemToSlot@0x6f64bf00(unit, item, slot, play_sound, skip_check)`：
+/// 合并判定 `use_pwr = (float(0x6f3f74d0(inv,[inv+0x50])) != 0.0f) &&
+/// (([item+0x20] & 0x800) != 0)`（`DataC==0` 时即便 powerup 也回落入槽）；
+/// 过 `CanAddItem(skip_check, is_powerup, 0)` 后 `use_pwr` → `AInv_UsePowerup`
+/// （恒成功面返 `PowerupUsed`/`PowerupFailed`），否则 `AInv_AddToSlot(slot,
+/// play_sound)`。
+#[allow(clippy::too_many_arguments)]
+pub fn unit_add_item_to_slot_core(
+    inv: &mut AbilityInventory,
+    unit_flags_5c: u32,
+    unit: i32,
+    item_handle: i32,
+    item: &mut ItemState,
+    slot: i32,
+    skip_check: u32,
+    probes: &CanAddProbes,
+    sink: &mut dyn ItemEventSink,
+) -> Result<AddItemOutcome, u8> {
+    let is_powerup = item.is_powerup();
+    let rc = unit_can_add_item(&CanAddItemInput {
+        flags_5c: unit_flags_5c,
+        inventory: Some(inv),
+        skip_check,
+        is_powerup: u32::from(is_powerup),
+        strict_full: 0,
+        probes: *probes,
+    });
+    if rc != CAN_ADD_OK {
+        return Err(rc);
+    }
+    let use_pwr = ainv_can_powerup(inv.data_c_50) && is_powerup;
+    if use_pwr {
+        return Ok(
+            match ainv_use_powerup(unit, item_handle, item, probes.powerup_vt98_error, sink) {
+                ActivateOutcome::PowerupFailed => AddItemOutcome::PowerupFailed,
+                _ => AddItemOutcome::PowerupUsed,
+            },
+        );
+    }
+    match ainv_add_to_slot(inv, unit_flags_5c, unit, item_handle, item, slot, sink) {
+        AddToSlotOutcome::Stored => Ok(AddItemOutcome::Stored { slot: slot as u32 }),
+        _ => Err(CAN_ADD_FULL),
+    }
+}
+
+/// `Unit_HasItem_core@0x6f66a800`：`[unit+0x1f8]` 非空尾跳 `AInv_HasItem`。
+pub fn unit_has_item_core(inv: &AbilityInventory, item_handle: i32) -> bool {
+    inv.has_item(item_handle)
+}
+
+/// `Unit_ItemInSlot_core@0x6f6678b0`：`[unit+0x1f8]` 非空尾跳 `AInv_GetSlot`
+/// （无符号越界，含 `-1`/`6` → `None`）。
+pub fn unit_item_in_slot_core(inv: &AbilityInventory, slot: i32) -> Option<i32> {
+    inv.get_slot(slot as u32)
 }
 
 /// `Unit_RemoveItem@0x6f6775b0`：读单位位置 → `AInv_RemoveItem@0x549070`（调
@@ -472,30 +635,35 @@ pub fn unit_remove_item(
     Some([item.x, item.y])
 }
 
-/// `CItem_GetOrder@0x6f63ab40` 结果。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GetOrderOutcome {
-    /// `usable`（`0x200`）旗未置。
-    NotUsable,
-    /// `usable` 已置但无挂载能力。
-    NoActiveAbility,
-    /// 首个非空挂载能力（「激活命令 ID」取数槽未证——以能力 fourCC 承载）。
-    Ability(u32),
-}
+/// `CItem_GetOrder@0x6f63ab40(item, ignore_usable)`：`ignore_usable==0 &&
+/// ([item+0x20]&0x200)==0` → `0xd0142`；否则扫 `[item+0x9c]` 首个
+/// `IsDerivedFrom(vt[0x1c](), 'AAsp')` 命中返 `slot + 0xd0028`，无主动能力返
+/// `0xd0142`。`slot`＝`CItem_GetSlot@0x6f63ada0`（倒序查找，未命中 `-1`）。
+pub const ORDER_ACTIVE_ITEM_BASE: u32 = 0x00d0_028;
 
-/// `CItem_GetOrder@0x6f63ab40(item, 0)`：`usable 0x200` 门→扫描 `[item+0x9c]`
-/// 最多 4 槽挂载能力。
-pub fn citem_get_order(item: &ItemState) -> GetOrderOutcome {
-    if item.flags_20 & crate::world_runtime::item::ITEM_FLAG_USABLE == 0 {
-        return GetOrderOutcome::NotUsable;
+pub fn citem_get_order<F>(
+    item: &ItemState,
+    slot: Option<i32>,
+    ignore_usable: bool,
+    is_active: F,
+) -> u32
+where
+    F: Fn(u32) -> bool,
+{
+    if !ignore_usable && item.flags_20 & crate::world_runtime::item::ITEM_FLAG_USABLE == 0 {
+        return ITEM_DEFAULT_ORDER_ID;
     }
     let count =
         (item.ability_count_98 as usize).min(crate::world_runtime::item::ITEM_ABILITY_SLOTS);
-    item.abilities_9c[..count]
+    let hit = item.abilities_9c[..count]
         .iter()
-        .find(|&&id| id != 0)
-        .map(|&id| GetOrderOutcome::Ability(id))
-        .unwrap_or(GetOrderOutcome::NoActiveAbility)
+        .copied()
+        .any(|id| id != 0 && is_active(id));
+    if hit {
+        slot.unwrap_or(-1).wrapping_add(ORDER_ACTIVE_ITEM_BASE as i32) as u32
+    } else {
+        ITEM_DEFAULT_ORDER_ID
+    }
 }
 
 /// `UnitDropItemSlot@0x6f1fac80` 派发的目标命令＝`0xd0022 + slot`。
@@ -558,7 +726,7 @@ mod tests {
         let mut sink = Log::default();
         let mut item = usable_item(0x6b_6e_67, "AIab,Aamk,Amov,Atak,AInv,AHer");
         assert_eq!(
-            citem_activate(&mut item, 0x501, UNIT, &mut sink),
+            citem_activate(&mut item, 0x501, UNIT, false, false, &mut sink),
             ActivateOutcome::Stored
         );
         assert_eq!(item.owner_8c, Some(UNIT));
@@ -575,15 +743,40 @@ mod tests {
         );
         assert!(
             sink.0.is_empty(),
-            "非 powerup 入槽不自动发 PICKUP（发射站未取）"
+            "CItem_Activate 非 powerup 自身不发 PICKUP（发射站＝AInv_AddToSlot）"
         );
-        // GetOrder：usable 门→首个非空挂载能力。
+        // GetOrder：usable 门→首个非空挂载能力命中 → slot + 0xd0028。
+        let aiab = u32::from_be_bytes(*b"AIab");
         assert_eq!(
-            citem_get_order(&item),
-            GetOrderOutcome::Ability(u32::from_be_bytes(*b"AIab"))
+            citem_get_order(&item, Some(0), false, |id| id == aiab),
+            0x00d0_028
+        );
+        assert_eq!(
+            citem_get_order(&item, Some(1), false, |id| id == aiab),
+            0x00d0_029,
+            "订单号＝slot + 0xd0028"
+        );
+        assert_eq!(
+            citem_get_order(&item, None, false, |id| id == aiab),
+            0x00d0_027,
+            "未命中槽 -1 + 0xd0028"
+        );
+        assert_eq!(
+            citem_get_order(&item, Some(0), false, |id| id == 0xdead_beef),
+            0x00d0_142,
+            "无主动能力 → 默认订单"
         );
         item.flags_20 &= !crate::world_runtime::item::ITEM_FLAG_USABLE;
-        assert_eq!(citem_get_order(&item), GetOrderOutcome::NotUsable);
+        assert_eq!(
+            citem_get_order(&item, Some(0), false, |id| id == aiab),
+            0x00d0_142,
+            "不可用 → 默认订单"
+        );
+        assert_eq!(
+            citem_get_order(&item, Some(0), true, |id| id == aiab),
+            0x00d0_028,
+            "ignore_usable 跳过 usable 门"
+        );
         // Detach：先发 DROP，再倒序卸载，清持有者。
         let order = citem_detach(&mut item, 0x501, UNIT, &mut sink);
         assert_eq!(order.len(), 4);
@@ -604,6 +797,7 @@ mod tests {
             can_carry_6528a0: true,
             ainv_can_powerup: true,
             ainv_is_full: false,
+            powerup_vt98_error: false,
         };
         let mut inv = AbilityInventory::new(6, 1.0);
         // 门拒：死亡位→0x98。
@@ -622,20 +816,24 @@ mod tests {
             unit_add_item(&mut inv, 0, UNIT, 0x501, &mut item, 1, 0, &full, &mut sink),
             Err(CAN_ADD_FULL)
         );
-        // 入槽：首空槽 0。
+        // 入槽：首空槽 0，非幻象（flags 0）→ AInv_AddToSlot 发 PICKUP。
         assert_eq!(
             unit_add_item(&mut inv, 0, UNIT, 0x501, &mut item, 1, 0, &probes, &mut sink),
             Ok(AddItemOutcome::Stored { slot: 0 })
         );
         assert_eq!(inv.get_slot(0), Some(0x501));
         assert_eq!(item.ability_count_98, 1);
+        assert_eq!(sink.0.len(), 1);
+        assert_eq!(sink.0[0].kind, ItemEventKind::Pickup);
+        assert_eq!(sink.0[0].keys, [0x80231, 0x80256]);
+        assert_eq!(sink.0[0].item, 0x501);
         // 第二件：容量 1 已占→首空槽无→防御性 0x11（谓词未报满的不可达位形）。
         let mut item2 = usable_item(2, "AIab");
         assert_eq!(
             unit_add_item(&mut inv, 0, UNIT, 0x502, &mut item2, 1, 0, &probes, &mut sink),
             Err(CAN_ADD_FULL)
         );
-        assert!(sink.0.is_empty());
+        assert_eq!(sink.0.len(), 1, "满库拒绝无发射");
         // powerup 即用：不入槽，发 PICKUP，销毁。
         let mut power = ItemState::new(3, 0.0, 0.0);
         power.flags_20 = crate::world_runtime::item::ITEM_FLAG_POWERUP;
@@ -645,9 +843,10 @@ mod tests {
         );
         assert!(power.destroyed);
         assert!(!inv.has_item(0x503));
-        assert_eq!(sink.0.len(), 1);
-        assert_eq!(sink.0[0].kind, ItemEventKind::Pickup);
-        assert_eq!(sink.0[0].keys, [0x80231, 0x80256]);
+        assert_eq!(sink.0.len(), 2);
+        assert_eq!(sink.0[1].kind, ItemEventKind::Pickup);
+        assert_eq!(sink.0[1].keys, [0x80231, 0x80256]);
+        assert_eq!(sink.0[1].item, 0x503);
         // powerup 而 CanPowerup 假→0xd6（不销毁）。
         let mut power2 = ItemState::new(4, 0.0, 0.0);
         power2.flags_20 = crate::world_runtime::item::ITEM_FLAG_POWERUP;
@@ -678,6 +877,7 @@ mod tests {
             can_carry_6528a0: true,
             ainv_can_powerup: true,
             ainv_is_full: false,
+            powerup_vt98_error: false,
         };
         let mut inv = AbilityInventory::new(6, 6.0);
         let mut item = usable_item(1, "AIab");
@@ -685,6 +885,7 @@ mod tests {
             &mut inv, 0, UNIT, 0x501, &mut item, 1, 0, &probes, &mut sink,
         )
         .unwrap();
+        assert_eq!(sink.0.len(), 1, "入槽发 PICKUP");
         assert_eq!(
             unit_remove_item(&mut inv, UNIT, [128.0, -256.0], 0x501, &mut item, &mut sink),
             Some([128.0, -256.0])
@@ -692,14 +893,14 @@ mod tests {
         assert!(inv.is_empty(), "清槽位");
         assert_eq!(item.ability_count_98, 0);
         assert_eq!((item.x, item.y), (128.0, -256.0));
-        assert_eq!(sink.0.len(), 1);
-        assert_eq!(sink.0[0].kind, ItemEventKind::Drop);
+        assert_eq!(sink.0.len(), 2);
+        assert_eq!(sink.0[1].kind, ItemEventKind::Drop);
         // 不在库：零变更。
         assert_eq!(
             unit_remove_item(&mut inv, UNIT, [0.0, 0.0], 0x501, &mut item, &mut sink),
             None
         );
-        assert_eq!(sink.0.len(), 1);
+        assert_eq!(sink.0.len(), 2);
     }
 
     #[test]
@@ -711,8 +912,126 @@ mod tests {
         );
         assert!(parse_abil_list("").is_empty());
         assert!(parse_abil_list("abc,12345").is_empty(), "长度≠4 的段丢弃");
+        // 分词语料 `" ,-_\t"`：横线、下划线、制表符同为分隔。
+        assert_eq!(
+            parse_abil_list("AIh1-AIx5_AIab\tAInv"),
+            vec![
+                u32::from_be_bytes(*b"AIh1"),
+                u32::from_be_bytes(*b"AIx5"),
+                u32::from_be_bytes(*b"AIab"),
+                u32::from_be_bytes(*b"AInv")
+            ]
+        );
+        assert_eq!(parse_abil_list("AIh1-AIx5_AIab\tAInv,AHer").len(), 4, "上限 4 截断");
         assert_eq!(unit_drop_item_slot_order(3), 0x00d0_025);
         assert_eq!(ORDER_DROP_ITEM_POINT, 0x00d0_021);
         assert_eq!(ITEM_DEFAULT_ORDER_ID, 0x00d0_142);
+    }
+
+    #[test]
+    fn add_to_slot_negative_quirk_and_rejections() {
+        let mut sink = Log::default();
+        let mut inv = AbilityInventory::new(6, 6.0);
+        let mut item = usable_item(0x6b_6e_67, "AIab");
+        // 负槽：原版怪癖分支 → 安全门拒绝、零写。
+        assert_eq!(
+            ainv_add_to_slot(&mut inv, 0, UNIT, 0x501, &mut item, -1, &mut sink),
+            AddToSlotOutcome::NegativeSlotQuirk
+        );
+        assert!(inv.is_empty());
+        assert_eq!(item.owner_8c, None, "怪癖分支不激活");
+        // 有符号越界：slot >= size → Rejected。
+        assert_eq!(
+            ainv_add_to_slot(&mut inv, 0, UNIT, 0x501, &mut item, 6, &mut sink),
+            AddToSlotOutcome::Rejected
+        );
+        // item_handle==0 → Rejected。
+        assert_eq!(
+            ainv_add_to_slot(&mut inv, 0, UNIT, 0, &mut item, 0, &mut sink),
+            AddToSlotOutcome::Rejected
+        );
+        // 正常入槽：非幻象发 PICKUP。
+        assert_eq!(
+            ainv_add_to_slot(&mut inv, 0, UNIT, 0x501, &mut item, 2, &mut sink),
+            AddToSlotOutcome::Stored
+        );
+        assert_eq!(inv.get_slot(2), Some(0x501));
+        assert_eq!(sink.0.len(), 1);
+        assert_eq!(sink.0[0].kind, ItemEventKind::Pickup);
+        // 占用槽 → Rejected（无第二发射）。
+        let mut other = usable_item(0x6b_6e_67, "AIab");
+        assert_eq!(
+            ainv_add_to_slot(&mut inv, 0, UNIT, 0x502, &mut other, 2, &mut sink),
+            AddToSlotOutcome::Rejected
+        );
+        assert_eq!(sink.0.len(), 1);
+        // 幻象（bit30）入槽：成功但跳过 PICKUP。
+        assert_eq!(
+            ainv_add_to_slot(&mut inv, UNIT_FLAG_ILLUSION, UNIT, 0x502, &mut other, 0, &mut sink),
+            AddToSlotOutcome::Stored
+        );
+        assert_eq!(inv.get_slot(0), Some(0x502));
+        assert_eq!(sink.0.len(), 1, "幻象不发射");
+    }
+
+    #[test]
+    fn powerup_failure_rolls_back_without_destroy() {
+        let mut sink = Log::default();
+        let mut item = usable_item(0x6b_6e_67, "AIab,Aamk");
+        assert_eq!(
+            citem_activate(&mut item, 0x501, UNIT, true, true, &mut sink),
+            ActivateOutcome::PowerupFailed
+        );
+        assert_eq!(item.ability_count_98, 0, "失败回滚卸载");
+        assert_eq!(item.owner_8c, None, "失败清持有者");
+        assert!(!item.destroyed, "失败不销毁");
+        assert!(sink.0.is_empty(), "失败不发 PICKUP");
+        // 成功 powerup：发 PICKUP 后销毁。
+        let mut ok = usable_item(0x6b_6e_67, "AIab");
+        assert_eq!(
+            citem_activate(&mut ok, 0x502, UNIT, true, false, &mut sink),
+            ActivateOutcome::PowerupUsed
+        );
+        assert!(ok.destroyed);
+        assert_eq!(sink.0.len(), 1);
+        assert_eq!(sink.0[0].keys, [0x80231, 0x80256]);
+        assert_eq!(sink.0[0].item, 0x502);
+    }
+
+    #[test]
+    fn add_item_to_slot_core_data_c_gates_powerup() {
+        let probes = CanAddProbes {
+            can_carry_6528a0: true,
+            ainv_can_powerup: true,
+            ainv_is_full: false,
+            powerup_vt98_error: false,
+        };
+        // DataC==0：AInv_CanPowerup 假 → 即使 powerup 也回落入槽。
+        let mut sink = Log::default();
+        let mut inv = AbilityInventory::new(6, 6.0);
+        let mut power = ItemState::new(3, 0.0, 0.0);
+        power.flags_20 = crate::world_runtime::item::ITEM_FLAG_POWERUP;
+        assert_eq!(
+            unit_add_item_to_slot_core(&mut inv, 0, UNIT, 0x503, &mut power, 1, 0, &probes, &mut sink),
+            Ok(AddItemOutcome::Stored { slot: 1 })
+        );
+        assert_eq!(inv.get_slot(1), Some(0x503));
+        assert!(!power.destroyed, "回落入槽不销毁");
+        // DataC!=0：use_pwr 门成立 → 即用不占槽。
+        let mut inv2 = AbilityInventory::new(6, 6.0).with_data_c(1.0);
+        let mut power2 = ItemState::new(4, 0.0, 0.0);
+        power2.flags_20 = crate::world_runtime::item::ITEM_FLAG_POWERUP;
+        assert_eq!(
+            unit_add_item_to_slot_core(&mut inv2, 0, UNIT, 0x504, &mut power2, 1, 0, &probes, &mut sink),
+            Ok(AddItemOutcome::PowerupUsed)
+        );
+        assert!(power2.destroyed);
+        assert!(inv2.is_empty(), "即用不入槽");
+        // 指定槽越界：落槽失败 → 0x11。
+        let mut item = usable_item(0x6b_6e_67, "AIab");
+        assert_eq!(
+            unit_add_item_to_slot_core(&mut inv, 0, UNIT, 0x505, &mut item, 6, 0, &probes, &mut sink),
+            Err(CAN_ADD_FULL)
+        );
     }
 }

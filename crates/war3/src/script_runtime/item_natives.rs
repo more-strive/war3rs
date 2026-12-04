@@ -17,28 +17,49 @@
 //! （`0x6f1d9fb0`／`0x6f1f2d30` → 逐店回调）、`CreateItemPool`／`DestroyItemPool`
 //! （`0x6f1de230`／`0x6f1df680`＝增补三 U-I13）。
 //!
-//! 不入桥（native 体未取证）：`UnitHasItem`／`UnitItemInSlot`／`UnitRemoveItem`／
-//! `UnitAddItem`／`UnitUseItem*`／`UnitDropItem*`（Rust 面：
-//! [`TickExecCore::unit_remove_item`]）、`SetItem*` 其余名、枚举三名。
+//! 增补五（2026-12-04 ITEM2-W 消费窗，I20–I24 全链）入桥余留 33 名：
+//! - I20 库存环 6：`UnitAddItem`（剥离原活持有者）／`UnitAddItemToSlotById`（先造物
+//!   后门）／`UnitRemoveItem`／`UnitRemoveItemFromSlot`／`UnitHasItem`／`UnitItemInSlot`；
+//! - I21 派发 6：`UnitDropItem{Point,Slot,Target}`／`UnitUseItem{,Point,Target}`
+//!   （4 重前置门 → E-0310 S8 `issue_pt_core`／`issue_tgt_core`／immediate 核）；
+//! - I22 读写 15＋事件 2：`GetItem{Level,Name,Player,Type}`／`IsItemId*` 三／
+//!   `IsItemSellable`／`SetItem{DropID,Invulnerable,Pawnable,Player,Position,UserData,
+//!   Visible}`／`GetOrderTargetItem`／`GetSoldItem`；
+//! - I23 枚举 3：`EnumItemsInRect`／`GetEnumItem`／`GetFilterItem`；
+//! - I24 商店 1：`RemoveItemFromStock`。
+//!
+//! 仍未入门（证据缺口）：`SetItemDropID` 之后族外其余 `SetItem*` 名；`UnitDropItem*`
+//! 的 `0x6f1e9140` 派发体内体已按真字节路由（I21 表）。
 
 use std::collections::BTreeMap;
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
-use crate::script_runtime::tick_exec::TickExecCore;
+use crate::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 use crate::world_runtime::hero::attrs::{apply_attr_bonus_delta, HeroAttrBonuses};
 use crate::world_runtime::item::bonus::{collect_unit_bonuses, BonusAbility};
+use crate::world_runtime::item::enumerate::{ground_items_in_rect, ItemEnumPlan};
 use crate::world_runtime::item::inventory::{
-    unit_add_item, unit_remove_item, AbilityInventory, AddItemOutcome, CanAddProbes,
-    ItemEventRecord, ItemEventSink,
+    citem_get_order, unit_add_item, unit_add_item_to_slot_core, unit_can_add_item,
+    unit_drop_item_slot_order, unit_has_inventory, unit_has_item_core, unit_item_in_slot_core,
+    unit_remove_item, AbilityInventory, AddItemOutcome, CanAddItemInput, CanAddProbes,
+    ItemEventRecord, ItemEventSink, CAN_ADD_FULL, CAN_ADD_NO_INVENTORY, CAN_ADD_OK,
+    ITEM_DEFAULT_ORDER_ID, ORDER_DROP_ITEM_POINT,
 };
 use crate::world_runtime::item::random::{choose_random_item, place_random_item, ChooseFilter};
 use crate::world_runtime::item::shop::ItemDefaults;
 use crate::world_runtime::item::slk::{ItemDataSlk, ITEM_TYPE_ANY};
 use crate::world_runtime::item::{
     manipulated_item_route, set_item_charges, ItemState, ITEM_FLAG_DROPPABLE,
-    ITEM_FLAG_DROP_ON_DEATH, ITEM_FLAG_PICKED_UP_ONCE,
+    ITEM_FLAG_DROP_ON_DEATH, ITEM_FLAG_HIDDEN, ITEM_FLAG_INVULNERABLE, ITEM_FLAG_PAWNABLE,
+    ITEM_FLAG_PICKED_UP_ONCE,
 };
+use crate::world_runtime::spell::issue_core::{
+    ctor_and_submit, issue_pt_core, issue_tgt_core, order_error_ok, CtorArgs, IssueAction,
+    OrderGates,
+};
+use crate::world_runtime::spell::order_getters::ORDER_TARGET_KEYS;
+use crate::world_runtime::spell::orders;
 
 /// item 句柄基（`CreateItem 0x6f1de200`→`FUN_6f63a040`→`FUN_6f2651d0(item,0)` 句柄
 /// 注册——产品＝不透明唯一身份新分域，取 player 基 `0x3000_0000` 之下的空闲带）。
@@ -135,6 +156,15 @@ fn null_slot() -> Slot {
     Slot { kind: 0, value: 0 }
 }
 
+/// 串槽（`value`＝1 基驻留 id；0＝空串/未命中）。
+#[inline]
+fn string_slot(id: i32) -> Slot {
+    Slot {
+        kind: slot_kind::STRING,
+        value: id,
+    }
+}
+
 #[inline]
 fn unsupported(name: &str, what: &'static str, anchor: u32) -> NativeUnsupported {
     NativeUnsupported {
@@ -152,6 +182,107 @@ struct EventCollector(Vec<ItemEventRecord>);
 impl ItemEventSink for EventCollector {
     fn emit(&mut self, ev: ItemEventRecord) {
         self.0.push(ev);
+    }
+}
+
+/// `Unit_CanAddItem` 三谓词读数（体未证＝U-I6）——native 桥的固定注入：`skip_check=1`
+/// 使 `FUN_6f6528a0` 不参与；`AInv_CanPowerup` 取「放行」；`AInv_IsFull` 取「未满」
+/// （满库由 `AInv_AddItem`/`AInv_AddToSlot` 的落槽拒承载——可观察返回值同）。
+const NATIVE_PROBES: CanAddProbes = CanAddProbes {
+    can_carry_6528a0: true,
+    ainv_can_powerup: true,
+    ainv_is_full: false,
+    powerup_vt98_error: false,
+};
+
+/// 物品订单派发的门值供给（`Unit_CanIssue*` 三重禁用门归并；单单位口径，
+/// 与 `spell_natives::RuntimeGates` 同式——该结构体私有，故本地复刻）。
+struct ItemOrderGates<'a> {
+    core: &'a mut TickExecCore,
+    unit: i32,
+}
+
+impl<'a> ItemOrderGates<'a> {
+    fn new(core: &'a mut TickExecCore, unit: i32) -> Self {
+        ItemOrderGates { core, unit }
+    }
+
+    fn alive(&self) -> bool {
+        self.core
+            .units
+            .get(&self.unit)
+            .is_some_and(|u| !u.removed)
+    }
+
+    fn chain_error(&self, order_id: u32, slot: u32) -> u32 {
+        let _ = slot;
+        let unit_flags = self
+            .core
+            .units
+            .get(&self.unit)
+            .map(|u| u.flags_5c)
+            .unwrap_or(0);
+        let abil_err = self
+            .core
+            .spell_abilities
+            .get(&self.unit)
+            .map(|e| {
+                orders::chain_order_error(e.list.iter().map(|a| {
+                    orders::ability_order_error(a.disable_3c, a.disable_40, a.disable_44)
+                }))
+            })
+            .unwrap_or(0);
+        orders::can_issue_immediate(order_id, unit_flags, abil_err)
+    }
+
+    fn gate(&self, order_id: u32, slot: u32) -> u32 {
+        if !self.alive() {
+            return orders::ORDER_OK_ALT;
+        }
+        self.chain_error(order_id, slot)
+    }
+}
+
+impl OrderGates for ItemOrderGates<'_> {
+    fn can_issue_pt(&mut self, order_id: u32, slot: u32, _x: f32, _y: f32) -> u32 {
+        self.gate(order_id, slot)
+    }
+    fn can_issue_tgt(&mut self, order_id: u32, slot: u32, _widget: i32) -> u32 {
+        self.gate(order_id, slot)
+    }
+    fn can_issue_imm(&mut self, order_id: u32, slot: u32) -> u32 {
+        self.gate(order_id, slot)
+    }
+    fn can_issue_widget_pt(&mut self, order_id: u32, slot: u32, _x: f32, _y: f32, _i: bool) -> u32 {
+        self.gate(order_id, slot)
+    }
+    fn can_issue_widget_tgt(&mut self, order_id: u32, slot: u32, _w: i32, _i: bool) -> u32 {
+        self.gate(order_id, slot)
+    }
+    fn build_core(&mut self, _order_id: u32) -> u32 {
+        0
+    }
+}
+
+/// `bar->GetOrderFlags(orderId)`（首次调用装载 33 处已知站点）。
+fn order_flags_local(core: &mut TickExecCore, order_id: u32) -> u32 {
+    core.spell_orders.ensure_bar();
+    core.spell_orders.bar().get_order_flags(order_id)
+}
+
+/// 把下发日志的每次 `Submit` 记到单位（订单队列＋记录面；单目标口径）。
+fn apply_item_issue_log(core: &mut TickExecCore, unit: i32, actions: &[IssueAction]) {
+    for a in actions {
+        let IssueAction::Submit { order_id } = a else {
+            continue;
+        };
+        if let Some(rec) = core.units.get_mut(&unit) {
+            rec.immediate_orders.push((*order_id as i32, true));
+        }
+        core.spell_order_queues
+            .entry(unit)
+            .or_default()
+            .submit(*order_id, false);
     }
 }
 
@@ -255,22 +386,32 @@ impl TickExecCore {
     /// `Unit_AddItem` 段（已创建物品经双门入槽；门失败物品保留于地面——E-0253
     /// 「创建先于门」字面）。
     pub fn unit_add_item_handle(&mut self, unit: i32, item_handle: i32) -> i32 {
-        let Some(u) = self.units.get_mut(&unit) else {
-            return 0;
-        };
-        let Some(inv) = u.inventory.as_mut() else {
-            return 0;
-        };
-        let flags_5c = u.flags_5c;
         let Some(item) = self.items.get_mut(&item_handle) else {
             return 0;
         };
         item.flags_20 |= ITEM_FLAG_PICKED_UP_ONCE;
-        // Unit_AddItem(item, flag=1)；内层 strict_full 取外层实参形 0（内层实参未证＝U-I6）。
-        let probes = CanAddProbes {
-            can_carry_6528a0: true,
-            ainv_can_powerup: true,
-            ainv_is_full: false,
+        match self.add_item_common(unit, item_handle) {
+            Ok(AddItemOutcome::Stored { .. }) => item_handle,
+            _ => 0,
+        }
+    }
+
+    /// `Unit_AddItem@0x6f64be90(unit, item, flag=1)` 共用体：门 → 首空槽/powerup 分流
+    /// （`unit_add_item`），事件并入发射序；入槽成功时英雄持有者增量三围绿字。
+    fn add_item_common(
+        &mut self,
+        unit: i32,
+        item_handle: i32,
+    ) -> Result<AddItemOutcome, u8> {
+        let Some(u) = self.units.get_mut(&unit) else {
+            return Err(CAN_ADD_OK);
+        };
+        let Some(inv) = u.inventory.as_mut() else {
+            return Err(CAN_ADD_NO_INVENTORY);
+        };
+        let flags_5c = u.flags_5c;
+        let Some(item) = self.items.get_mut(&item_handle) else {
+            return Err(CAN_ADD_FULL);
         };
         let mut sink = EventCollector::default();
         let outcome = unit_add_item(
@@ -281,23 +422,259 @@ impl TickExecCore {
             item,
             1,
             0,
-            &probes,
+            &NATIVE_PROBES,
             &mut sink,
         );
         self.item_event_log.extend(sink.0);
-        match outcome {
-            Ok(AddItemOutcome::Stored { .. }) => {
-                let delta = self.mounted_attr_delta(item_handle);
-                if delta != HeroAttrBonuses::default() {
-                    if let Some(hero) = self.units.get_mut(&unit).and_then(|u| u.hero.as_mut()) {
-                        // player_handicap=1.0（`[player+0x29c]` 读数面沿 H2-W 桥同口径）。
-                        apply_attr_bonus_delta(hero, delta, &self.hero_constants, 1.0);
-                    }
+        if let Ok(AddItemOutcome::Stored { .. }) = outcome {
+            let delta = self.mounted_attr_delta(item_handle);
+            if delta != HeroAttrBonuses::default() {
+                if let Some(hero) = self.units.get_mut(&unit).and_then(|u| u.hero.as_mut()) {
+                    // player_handicap=1.0（`[player+0x29c]` 读数面沿 H2-W 桥同口径）。
+                    apply_attr_bonus_delta(hero, delta, &self.hero_constants, 1.0);
                 }
-                item_handle
             }
-            _ => 0,
         }
+        outcome
+    }
+
+    /// `Unit_AddItemToSlot@0x6f64bf00` 的桥用共用体（`skip_check=0`：内层门重过；
+    /// `use_pwr` 由 `DataC!=0 && bit11` 决定）。返回值＝native 的布尔面
+    /// （过门恒真——powerup 即用失败也返真）。
+    fn add_item_to_slot_common(&mut self, unit: i32, item_handle: i32, slot: i32) -> bool {
+        let Some(u) = self.units.get_mut(&unit) else {
+            return false;
+        };
+        let Some(inv) = u.inventory.as_mut() else {
+            return false;
+        };
+        let flags_5c = u.flags_5c;
+        let Some(item) = self.items.get_mut(&item_handle) else {
+            return false;
+        };
+        let mut sink = EventCollector::default();
+        let outcome = unit_add_item_to_slot_core(
+            inv,
+            flags_5c,
+            unit,
+            item_handle,
+            item,
+            slot,
+            0,
+            &NATIVE_PROBES,
+            &mut sink,
+        );
+        self.item_event_log.extend(sink.0);
+        let stored = matches!(outcome, Ok(AddItemOutcome::Stored { .. }));
+        if stored {
+            let delta = self.mounted_attr_delta(item_handle);
+            if delta != HeroAttrBonuses::default() {
+                if let Some(hero) = self.units.get_mut(&unit).and_then(|u| u.hero.as_mut()) {
+                    apply_attr_bonus_delta(hero, delta, &self.hero_constants, 1.0);
+                }
+            }
+        }
+        outcome.is_ok()
+    }
+
+    /// `UnitAddItem@0x6f1fa610(hunit, hitem) -> bool`（E-0309 增补五 I20）：
+    /// `HasInventory` ∧ `CanAddItem(skip=1, is_powerup, 0)==0`（任一失败返 0）→
+    /// **先剥离原活持有者**（`[item+0x8c/+0x90]` → `IsLiveAgile` → `Unit_RemoveItem`）→
+    /// `Unit_AddItem(unit, item, 1)` 并透传布尔面。
+    pub fn unit_add_item_native(&mut self, unit: i32, item_handle: i32) -> bool {
+        if unit == 0 || item_handle == 0 {
+            return false;
+        }
+        let gate_ok = {
+            let Some(u) = self.units.get(&unit) else {
+                return false;
+            };
+            let Some(item) = self.items.get(&item_handle) else {
+                return false;
+            };
+            unit_can_add_item(&CanAddItemInput {
+                flags_5c: u.flags_5c,
+                inventory: u.inventory.as_ref(),
+                skip_check: 1,
+                is_powerup: u32::from(item.is_powerup()),
+                strict_full: 0,
+                probes: NATIVE_PROBES,
+            }) == CAN_ADD_OK
+        };
+        if !gate_ok {
+            return false;
+        }
+        let prev = self.items.get(&item_handle).and_then(|i| i.owner_8c);
+        if let Some(prev) = prev {
+            if prev != unit && self.units.get(&prev).is_some_and(|u| !u.removed) {
+                self.unit_remove_item(prev, item_handle);
+            }
+        }
+        self.add_item_common(unit, item_handle).is_ok()
+    }
+
+    /// `UnitAddItemToSlotById@0x6f1fa7b0(hunit, itemId, slot) -> bool`（I20）：
+    /// **先于库存门在单位位置造物**（门失败物品留在地面不销毁）→ 外层门
+    /// `CanAddItem(1, is_powerup, 0)` → 置 `0x100`（pickedUpOnce）→
+    /// `Unit_AddItemToSlot(skip_check=0)` 透传。
+    pub fn unit_add_item_to_slot_by_id(&mut self, unit: i32, item_id: i32, slot: i32) -> bool {
+        if unit == 0 {
+            return false;
+        }
+        let Some(pos) = self.unit_position(unit) else {
+            return false;
+        };
+        let h = self.create_item(item_id, pos[0], pos[1]);
+        let gate_ok = {
+            let Some(u) = self.units.get(&unit) else {
+                return false;
+            };
+            let Some(item) = self.items.get(&h) else {
+                return false;
+            };
+            unit_can_add_item(&CanAddItemInput {
+                flags_5c: u.flags_5c,
+                inventory: u.inventory.as_ref(),
+                skip_check: 1,
+                is_powerup: u32::from(item.is_powerup()),
+                strict_full: 0,
+                probes: NATIVE_PROBES,
+            }) == CAN_ADD_OK
+        };
+        if !gate_ok {
+            return false;
+        }
+        if let Some(item) = self.items.get_mut(&h) {
+            item.flags_20 |= ITEM_FLAG_PICKED_UP_ONCE;
+        }
+        self.add_item_to_slot_common(unit, h, slot)
+    }
+
+    /// `UnitRemoveItem@0x6f1fb170(hunit, hitem)`（void）：`unit!=0 ∧ HasInventory ∧
+    /// item!=0` → `Unit_RemoveItem`，否则静默。
+    pub fn unit_remove_item_native(&mut self, unit: i32, item_handle: i32) -> bool {
+        if unit == 0 || item_handle == 0 {
+            return false;
+        }
+        let Some(u) = self.units.get(&unit) else {
+            return false;
+        };
+        if !unit_has_inventory(u.flags_5c, u.inventory.as_ref()) {
+            return false;
+        }
+        self.unit_remove_item(unit, item_handle)
+    }
+
+    /// `UnitRemoveItemFromSlot@0x6f1fb1b0(hunit, slot) -> Hitem`：门 → 槽物品 →
+    /// `Unit_RemoveItemFromSlot_core`（`unit_remove_item` 产品面）→ 返物品句柄。
+    pub fn unit_remove_item_from_slot_native(&mut self, unit: i32, slot: i32) -> i32 {
+        if unit == 0 {
+            return 0;
+        }
+        let item = {
+            let Some(u) = self.units.get(&unit) else {
+                return 0;
+            };
+            if !unit_has_inventory(u.flags_5c, u.inventory.as_ref()) {
+                return 0;
+            }
+            u.inventory
+                .as_ref()
+                .and_then(|inv| unit_item_in_slot_core(inv, slot))
+                .unwrap_or(0)
+        };
+        if item == 0 {
+            return 0;
+        }
+        if self.unit_remove_item(unit, item) {
+            item
+        } else {
+            0
+        }
+    }
+
+    /// `UnitHasItem@0x6f1fad90(hunit, hitem) -> bool`：
+    /// `unit!=0 ∧ HasInventory ∧ item!=0` → `Unit_HasItem_core`。
+    pub fn unit_has_item_native(&self, unit: i32, item_handle: i32) -> bool {
+        if unit == 0 || item_handle == 0 {
+            return false;
+        }
+        let Some(u) = self.units.get(&unit) else {
+            return false;
+        };
+        unit_has_inventory(u.flags_5c, u.inventory.as_ref())
+            && u.inventory
+                .as_ref()
+                .is_some_and(|inv| unit_has_item_core(inv, item_handle))
+    }
+
+    /// `UnitItemInSlot@0x6f1faf50(hunit, slot) -> Hitem`：
+    /// `unit!=0 ∧ HasInventory` → `Unit_ItemInSlot_core`（无符号越界/空 → 0）。
+    pub fn unit_item_in_slot_native(&self, unit: i32, slot: i32) -> i32 {
+        if unit == 0 {
+            return 0;
+        }
+        let Some(u) = self.units.get(&unit) else {
+            return 0;
+        };
+        if !unit_has_inventory(u.flags_5c, u.inventory.as_ref()) {
+            return 0;
+        }
+        u.inventory
+            .as_ref()
+            .and_then(|inv| unit_item_in_slot_core(inv, slot))
+            .unwrap_or(0)
+    }
+
+    /// 六个派发 native 的共同 4 重前置门：`unit!=0 ∧ HasInventory ∧ item!=0 ∧
+    /// HasItem_core`（`Q2-NOT-OWNED-ALL6`）。
+    fn item_dispatch_gate(&self, unit: i32, item_handle: i32) -> bool {
+        if unit == 0 || item_handle == 0 {
+            return false;
+        }
+        let Some(u) = self.units.get(&unit) else {
+            return false;
+        };
+        unit_has_inventory(u.flags_5c, u.inventory.as_ref())
+            && u.inventory
+                .as_ref()
+                .is_some_and(|inv| unit_has_item_core(inv, item_handle))
+    }
+
+    /// 单位归属玩家槽（`owner`）——`Issue*_Core` 的第 2 参。
+    fn unit_owner_slot_value(&self, unit: i32) -> Option<u32> {
+        self.units.get(&unit).map(|u| u.owner as u32)
+    }
+
+    /// `CItem_GetSlot` 产品面（`AInv_FindItemSlot` 倒序；未持有 `-1`）。
+    fn item_slot_of(&self, unit: i32, item_handle: i32) -> i32 {
+        self.units
+            .get(&unit)
+            .and_then(|u| u.inventory.as_ref())
+            .and_then(|inv| inv.hit_index(item_handle))
+            .map(|s| s as i32)
+            .unwrap_or(-1)
+    }
+
+    /// `CItem_GetOrder(item, 0)`：`usable(0x200)` 门 → 首个 `'AAsp'` 派生激活能力返
+    /// `slot + 0xd0028`，否则 `0xd0142`。
+    fn item_get_order(&self, unit: i32, item_handle: i32) -> u32 {
+        let Some(item) = self.items.get(&item_handle) else {
+            return ITEM_DEFAULT_ORDER_ID;
+        };
+        let slot = self.item_slot_of(unit, item_handle);
+        let slot = (slot >= 0).then_some(slot);
+        citem_get_order(item, slot, false, |id| {
+            self.hero_constants.tables.is_item_active_ability(id)
+        })
+    }
+
+    /// widget 位置（单位/物品；未命中 `None`）。
+    fn widget_position(&self, widget: i32) -> Option<(f32, f32)> {
+        if let Some(u) = self.units.get(&widget) {
+            return Some((u.x, u.y));
+        }
+        self.items.get(&widget).map(|i| (i.x, i.y))
     }
 
     /// `Unit_RemoveItem@0x6f6775b0`（native 体未取证——Rust 面）：脱槽→`CItem_Detach`
@@ -433,6 +810,56 @@ impl TickExecCore {
             .tables
             .shop_mut(unit)
             .set_item_type_slots(n);
+    }
+
+    /// `RemoveItemFromStock@0x6f1f2d40(Hunit;I)V`：`Unit_FindAbility('Asid')` 缺席 → 静默；
+    /// 否则 `SellItem_RemoveItemFromStock@0x6f40eaf0`（本产品面店实例＝Asid 存在性）。
+    pub fn shop_remove_item_from_stock_native(&mut self, unit: i32, item_id: i32) -> bool {
+        if unit == 0 {
+            return false;
+        }
+        let Some(shop) = self.hero_constants.tables.shops.get_mut(&unit) else {
+            return false;
+        };
+        shop.remove_item_from_stock(item_id as u32)
+    }
+
+    /// `GetItemName` 的名字表注入（UI 缓存 `"name"` 列产品面；缺省 `"Default string"`）。
+    pub fn install_item_name(&mut self, type_id: u32, name: &str) {
+        self.hero_constants.tables.set_item_name(type_id, name);
+    }
+
+    /// `CItem_GetOrder` 的 `'AAsp'` 派生激活能力登记（`IsDerivedFrom(vt[0x1c](), 'AAsp')`
+    /// 的注入面——能力 RTTI 未入档＝U-I6）。
+    pub fn register_item_active_ability(&mut self, fourcc: u32) {
+        self.hero_constants
+            .tables
+            .register_item_active_ability(fourcc);
+    }
+
+    /// `EnumItemsInRect@0x6f1e0230(Hrect;Hboolexpr;C)V`：nil rect → 无动作；否则按矩形快照
+    /// 地面物品（跳过已持有/矩形外）并登记待执行计划（回调与动作经槽 0xe/0xd 压弹栈执行）。
+    pub fn enum_items_in_rect_native(&mut self, rect: i32, filter: i32, action_entry: u32) {
+        let Some(r) = self.rect_of(rect) else {
+            return;
+        };
+        let snapshot = ground_items_in_rect(
+            self.items.iter().map(|(h, i)| (*h, i)),
+            r.min_x,
+            r.min_y,
+            r.max_x,
+            r.max_y,
+        );
+        self.hero_constants
+            .tables
+            .item_enum
+            .enum_plans
+            .push(ItemEnumPlan {
+                rect,
+                filter,
+                action_entry,
+                snapshot,
+            });
     }
 
     /// `AddItemToAllStock@0x6f1d9fb0`（逐店回调）；返回受影响店数。
@@ -735,6 +1162,437 @@ pub fn try_call_item(
         // 销毁，null 静默。
         "DestroyItemPool" => {
             core.item_pool_destroy(int_arg(args, 0));
+            Some(Ok(null_slot()))
+        }
+        // ===== E-0309 增补五 I20：库存环 6 名 =====
+        // UnitAddItem@0x6f1fa610 (Hunit;Hitem;)B：HasInv/CanAdd(1,pwr,0)→剥离原活持有者
+        // →Unit_AddItem(1) 透传。
+        "UnitAddItem" => Some(Ok(bool_slot(core.unit_add_item_native(
+            int_arg(args, 0),
+            int_arg(args, 1),
+        )))),
+        // UnitAddItemToSlotById@0x6f1fa7b0 (Hunit;II)B：先造物→外层门→置 0x100→
+        // Unit_AddItemToSlot(skip=0) 透传（门失败物品留地面）。
+        "UnitAddItemToSlotById" => Some(Ok(bool_slot(core.unit_add_item_to_slot_by_id(
+            int_arg(args, 0),
+            int_arg(args, 1),
+            int_arg(args, 2),
+        )))),
+        // UnitRemoveItem@0x6f1fb170 (Hunit;Hitem;)V：门→Unit_RemoveItem，否则静默。
+        "UnitRemoveItem" => {
+            core.unit_remove_item_native(int_arg(args, 0), int_arg(args, 1));
+            Some(Ok(null_slot()))
+        }
+        // UnitRemoveItemFromSlot@0x6f1fb1b0 (Hunit;I)Hitem;：槽物品→移除→返句柄。
+        "UnitRemoveItemFromSlot" => Some(Ok(handle_slot(
+            core.unit_remove_item_from_slot_native(int_arg(args, 0), int_arg(args, 1)),
+        ))),
+        // UnitHasItem@0x6f1fad90 (Hunit;Hitem;)B：门→Unit_HasItem_core。
+        "UnitHasItem" => Some(Ok(bool_slot(core.unit_has_item_native(
+            int_arg(args, 0),
+            int_arg(args, 1),
+        )))),
+        // UnitItemInSlot@0x6f1faf50 (Hunit;I)Hitem;：门→Unit_ItemInSlot_core。
+        "UnitItemInSlot" => Some(Ok(handle_slot(core.unit_item_in_slot_native(
+            int_arg(args, 0),
+            int_arg(args, 1),
+        )))),
+        // ===== I21：使用与掉落 6 名（4 重前置门＋派发 E-0310 S8 三核） =====
+        // UnitDropItemPoint@0x6f1fac20：点门 0x6f6806d0(0/0xdc)→COrderWidget(
+        // target=0,item,x*,y*) 下发返 1。
+        "UnitDropItemPoint" => {
+            let unit = int_arg(args, 0);
+            let item = int_arg(args, 1);
+            let (x, y) = (real_arg(args, 2), real_arg(args, 3));
+            let ok = if core.item_dispatch_gate(unit, item) {
+                if let Some(owner) = core.unit_owner_slot_value(unit) {
+                    let order = ORDER_DROP_ITEM_POINT;
+                    let mut log = Vec::new();
+                    let submitted = {
+                        let mut g = ItemOrderGates::new(core, unit);
+                        log.push(IssueAction::GateWidgetPt {
+                            order_id: order,
+                            slot: owner,
+                        });
+                        if order_error_ok(g.can_issue_widget_pt(order, owner, x, y, false)) {
+                            ctor_and_submit(
+                                &mut log,
+                                CtorArgs::widget(order, owner, Some(item), false, x, y),
+                            );
+                            true
+                        } else {
+                            false
+                        }
+                    };
+                    apply_item_issue_log(core, unit, &log);
+                    submitted
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            Some(Ok(bool_slot(ok)))
+        }
+        // UnitDropItemSlot@0x6f1fac80：有符号 0<=slot<InvSize → IssueTgt_Core(order=
+        // 0xd0022+slot, target=item)。
+        "UnitDropItemSlot" => {
+            let unit = int_arg(args, 0);
+            let item = int_arg(args, 1);
+            let slot = int_arg(args, 2);
+            let size = core
+                .units
+                .get(&unit)
+                .and_then(|u| u.inventory.as_ref())
+                .map(|i| i.get_size() as i32)
+                .unwrap_or(0);
+            let ok = if slot < 0 || slot >= size || !core.item_dispatch_gate(unit, item) {
+                false
+            } else if let Some(owner) = core.unit_owner_slot_value(unit) {
+                let order = unit_drop_item_slot_order(slot as u32);
+                let (x, y) = core
+                    .items
+                    .get(&item)
+                    .map(|i| (i.x, i.y))
+                    .unwrap_or((0.0, 0.0));
+                let flags = order_flags_local(core, order);
+                let mut log = Vec::new();
+                let ret = {
+                    let mut g = ItemOrderGates::new(core, unit);
+                    issue_tgt_core(&mut g, &mut log, true, true, flags, order, owner, item, x, y)
+                };
+                apply_item_issue_log(core, unit, &log);
+                ret != 0
+            } else {
+                false
+            };
+            Some(Ok(bool_slot(ok)))
+        }
+        // UnitDropItemTarget@0x6f1facf0：widget 解析非空 → 目标门 0x6f680780(0/0xdc)→
+        // COrderWidget(target=widget,item,pos)；失败降级点门 0x6f6806d0→target=0；双败返 0。
+        "UnitDropItemTarget" => {
+            let unit = int_arg(args, 0);
+            let item = int_arg(args, 1);
+            let target = int_arg(args, 2);
+            let ok = if !core.item_dispatch_gate(unit, item) {
+                false
+            } else if let Some((wx, wy)) = core.widget_position(target) {
+                if let Some(owner) = core.unit_owner_slot_value(unit) {
+                    let order = ORDER_DROP_ITEM_POINT;
+                    let mut log = Vec::new();
+                    let submitted = {
+                        let mut g = ItemOrderGates::new(core, unit);
+                        log.push(IssueAction::GateWidgetTgt {
+                            order_id: order,
+                            slot: owner,
+                        });
+                        if order_error_ok(g.can_issue_widget_tgt(order, owner, target, false)) {
+                            ctor_and_submit(
+                                &mut log,
+                                CtorArgs::widget(order, owner, Some(target), false, wx, wy),
+                            );
+                            true
+                        } else {
+                            log.push(IssueAction::GateWidgetPt {
+                                order_id: order,
+                                slot: owner,
+                            });
+                            if order_error_ok(g.can_issue_widget_pt(order, owner, wx, wy, false)) {
+                                ctor_and_submit(
+                                    &mut log,
+                                    CtorArgs::widget(order, owner, None, false, wx, wy),
+                                );
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                    };
+                    apply_item_issue_log(core, unit, &log);
+                    submitted
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            Some(Ok(bool_slot(ok)))
+        }
+        // UnitUseItem@0x6f1fb430：CItem_GetOrder(0)→IssueImm_Core(unit, owner, order)。
+        "UnitUseItem" => {
+            let unit = int_arg(args, 0);
+            let item = int_arg(args, 1);
+            let ok = if core.item_dispatch_gate(unit, item) {
+                if let Some(owner) = core.unit_owner_slot_value(unit) {
+                    let order = core.item_get_order(unit, item);
+                    let mut log = Vec::new();
+                    let ret = {
+                        let mut g = ItemOrderGates::new(core, unit);
+                        crate::world_runtime::spell::order_variants::
+                            issue_neutral_immediate_order_by_id(
+                                &mut g, &mut log, true, true, order, owner,
+                            )
+                    };
+                    apply_item_issue_log(core, unit, &log);
+                    ret != 0
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            Some(Ok(bool_slot(ok)))
+        }
+        // UnitUseItemPoint@0x6f1fb4a0：CItem_GetOrder(0)→IssuePt_Core。
+        "UnitUseItemPoint" => {
+            let unit = int_arg(args, 0);
+            let item = int_arg(args, 1);
+            let (x, y) = (real_arg(args, 2), real_arg(args, 3));
+            let ok = if core.item_dispatch_gate(unit, item) {
+                if let Some(owner) = core.unit_owner_slot_value(unit) {
+                    let order = core.item_get_order(unit, item);
+                    let flags = order_flags_local(core, order);
+                    let mut log = Vec::new();
+                    let ret = {
+                        let mut g = ItemOrderGates::new(core, unit);
+                        issue_pt_core(
+                            &mut g, &mut log, true, true, flags, order, owner, owner, x, y,
+                        )
+                    };
+                    apply_item_issue_log(core, unit, &log);
+                    ret != 0
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            Some(Ok(bool_slot(ok)))
+        }
+        // UnitUseItemTarget@0x6f1fb510：widget 解析非空→CItem_GetOrder(0)→IssueTgt_Core。
+        "UnitUseItemTarget" => {
+            let unit = int_arg(args, 0);
+            let item = int_arg(args, 1);
+            let target = int_arg(args, 2);
+            let ok = if !core.item_dispatch_gate(unit, item) {
+                false
+            } else if let Some((wx, wy)) = core.widget_position(target) {
+                if let Some(owner) = core.unit_owner_slot_value(unit) {
+                    let order = core.item_get_order(unit, item);
+                    let flags = order_flags_local(core, order);
+                    let mut log = Vec::new();
+                    let ret = {
+                        let mut g = ItemOrderGates::new(core, unit);
+                        issue_tgt_core(
+                            &mut g, &mut log, true, true, flags, order, owner, target, wx, wy,
+                        )
+                    };
+                    apply_item_issue_log(core, unit, &log);
+                    ret != 0
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            Some(Ok(bool_slot(ok)))
+        }
+        // ===== I22：读写族 15 名＋事件取值 2 名 =====
+        // GetItemLevel@0x6f1e2c00：[+0x30]→CItemDB[+0x38]，nil/查无 → 0。
+        "GetItemLevel" => {
+            let level = core
+                .items
+                .get(&int_arg(args, 0))
+                .and_then(|i| core.hero_constants.tables.item_db.get(i.type_id_30))
+                .map(|s| s.level_key_a)
+                .unwrap_or(0);
+            Some(Ok(int_slot(level)))
+        }
+        // GetItemName@0x6f1e2c20：nil → 0（不 intern）；否则 UI 缓存名（缺省
+        // "Default string"）→ intern 返 1 基串 id。
+        "GetItemName" => {
+            let Some(type_id) = core.items.get(&int_arg(args, 0)).map(|i| i.type_id_30) else {
+                return Some(Ok(string_slot(0)));
+            };
+            let name = core
+                .hero_constants
+                .tables
+                .item_name(type_id)
+                .to_string();
+            let id = core.spell_orders.intern(&name);
+            Some(Ok(string_slot(id)))
+        }
+        // GetItemPlayer@0x6f1e2c50：[+0x74]→玩家句柄（0..16 槽域），nil/越界 → 0。
+        "GetItemPlayer" => {
+            let h = core
+                .items
+                .get(&int_arg(args, 0))
+                .map(|i| i.player_74)
+                .filter(|idx| (0..16).contains(idx))
+                .map(|idx| PLAYER_HANDLE_BASE.wrapping_add(idx))
+                .unwrap_or(0);
+            Some(Ok(handle_slot(h)))
+        }
+        // GetItemType@0x6f1e2ca0：[+0x30]→CItemDB[+0x3c]；nil/查无 → 7（ITEM_TYPE_ANY）。
+        "GetItemType" => {
+            let t = core
+                .items
+                .get(&int_arg(args, 0))
+                .and_then(|i| core.hero_constants.tables.item_db.get(i.type_id_30))
+                .map(|s| s.class as i32)
+                .unwrap_or(ITEM_TYPE_ANY as i32);
+            Some(Ok(int_slot(t)))
+        }
+        // IsItemId{Pawnable,Powerup,Sellable}：CItemDB 查表 +0x54/+0x4c/+0x50；未知 → 0。
+        "IsItemIdPawnable" => Some(Ok(bool_slot(
+            core.hero_constants
+                .tables
+                .item_db
+                .get(int_arg(args, 0) as u32)
+                .is_some_and(|s| s.pawnable),
+        ))),
+        "IsItemIdPowerup" => Some(Ok(bool_slot(
+            core.hero_constants
+                .tables
+                .item_db
+                .get(int_arg(args, 0) as u32)
+                .is_some_and(|s| s.powerup),
+        ))),
+        "IsItemIdSellable" => Some(Ok(bool_slot(
+            core.hero_constants
+                .tables
+                .item_db
+                .get(int_arg(args, 0) as u32)
+                .is_some_and(|s| s.sellable),
+        ))),
+        // IsItemSellable@0x6f1e7cb0：类型级 CItemDB[+0x50]（非实例 +0x20）。
+        "IsItemSellable" => Some(Ok(bool_slot(
+            core.items
+                .get(&int_arg(args, 0))
+                .and_then(|i| core.hero_constants.tables.item_db.get(i.type_id_30))
+                .is_some_and(|s| s.sellable),
+        ))),
+        // SetItemDropID@0x6f1f5bb0：直写 [+0xcc]。
+        "SetItemDropID" => {
+            if let Some(item) = core.items.get_mut(&int_arg(args, 0)) {
+                item.drop_id_cc = int_arg(args, 1);
+            }
+            Some(Ok(null_slot()))
+        }
+        // SetItemInvulnerable@0x6f1f5c30：bit3。
+        "SetItemInvulnerable" => {
+            if let Some(item) = core.items.get_mut(&int_arg(args, 0)) {
+                item.set_flag(ITEM_FLAG_INVULNERABLE, int_arg(args, 1) != 0);
+            }
+            Some(Ok(null_slot()))
+        }
+        // SetItemPawnable@0x6f1f5c50：bit13。
+        "SetItemPawnable" => {
+            if let Some(item) = core.items.get_mut(&int_arg(args, 0)) {
+                item.set_flag(ITEM_FLAG_PAWNABLE, int_arg(args, 1) != 0);
+            }
+            Some(Ok(null_slot()))
+        }
+        // SetItemPlayer@0x6f1f5c80：玩家句柄→[+0x30] 槽→写 [+0x74]；任一 nil 静默。
+        "SetItemPlayer" => {
+            let item = int_arg(args, 0);
+            let player = int_arg(args, 1);
+            if let Some(slot) = player
+                .checked_sub(PLAYER_HANDLE_BASE)
+                .filter(|s| (0..16).contains(s))
+            {
+                if let Some(rec) = core.items.get_mut(&item) {
+                    rec.player_74 = slot;
+                }
+            }
+            Some(Ok(null_slot()))
+        }
+        // SetItemPosition@0x6f1f5cb0：活 '+agl' 持有者先 Unit_RemoveItem 再落地到 (x,y)。
+        "SetItemPosition" => {
+            let item = int_arg(args, 0);
+            if core.items.contains_key(&item) {
+                let prev = core.items.get(&item).and_then(|i| i.owner_8c);
+                if let Some(prev) = prev {
+                    if core.units.get(&prev).is_some_and(|u| !u.removed) {
+                        core.unit_remove_item(prev, item);
+                    }
+                }
+                if let Some(rec) = core.items.get_mut(&item) {
+                    rec.x = real_arg(args, 1);
+                    rec.y = real_arg(args, 2);
+                }
+            }
+            Some(Ok(null_slot()))
+        }
+        // SetItemUserData@0x6f1f5d70：直写 [+0x80]。
+        "SetItemUserData" => {
+            if let Some(item) = core.items.get_mut(&int_arg(args, 0)) {
+                item.user_data_80 = int_arg(args, 1);
+            }
+            Some(Ok(null_slot()))
+        }
+        // SetItemVisible@0x6f1f5d90：持有中 no-op；地面 show!=0 清 bit0 / show==0 置 bit0。
+        "SetItemVisible" => {
+            let item = int_arg(args, 0);
+            let show = int_arg(args, 1);
+            if let Some(rec) = core.items.get_mut(&item) {
+                if rec.owner_8c.is_none() {
+                    rec.set_flag(ITEM_FLAG_HIDDEN, show == 0);
+                }
+            }
+            Some(Ok(null_slot()))
+        }
+        // GetOrderTargetItem@0x6f1e38e0：双键 0x80228/0x8024d；目标须活物品。
+        "GetOrderTargetItem" => {
+            let ctx = *core.spell_orders.order_event();
+            let h = if ORDER_TARGET_KEYS.contains(&ctx.event) {
+                core.items
+                    .get(&ctx.target_widget)
+                    .filter(|i| !i.destroyed)
+                    .map(|_| ctx.target_widget)
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            Some(Ok(handle_slot(h)))
+        }
+        // GetSoldItem@0x6f1e4ad0：玩家级 0x8030f/0x80315 读 [+0x44/+0x48]（target_widget）；
+        // 单位级 0x80320/0x80326 读 [+0x38/+0x3c]（ordered_unit）；错键 → 0。
+        "GetSoldItem" => {
+            let ctx = *core.spell_orders.order_event();
+            let h = if ctx.event == crate::world_runtime::item::SELL_EVENT_PLAYER_SELL
+                || ctx.event == crate::world_runtime::item::SELL_EVENT_PLAYER_PAWN
+            {
+                ctx.target_widget
+            } else if ctx.event == crate::world_runtime::item::SELL_EVENT_UNIT_SELL
+                || ctx.event == crate::world_runtime::item::SELL_EVENT_UNIT_PAWN
+            {
+                ctx.ordered_unit
+            } else {
+                0
+            };
+            Some(Ok(handle_slot(h)))
+        }
+        // ===== I23：矩形枚举 3 名 =====
+        // EnumItemsInRect@0x6f1e0230：nil rect 无动作；否则登记地面物品快照计划。
+        "EnumItemsInRect" => {
+            core.enum_items_in_rect_native(
+                int_arg(args, 0),
+                int_arg(args, 1),
+                int_arg(args, 2) as u32,
+            );
+            Some(Ok(null_slot()))
+        }
+        // GetEnumItem@0x6f1e2170：槽 13（0xd）栈顶。
+        "GetEnumItem" => Some(Ok(handle_slot(core.hero_constants.tables.item_enum.enum_item()))),
+        // GetFilterItem@0x6f1e2490：槽 14（0xe）栈顶。
+        "GetFilterItem" => Some(Ok(handle_slot(
+            core.hero_constants.tables.item_enum.filter_item(),
+        ))),
+        // ===== I24：商店移除 1 名 =====
+        // RemoveItemFromStock@0x6f1f2d40：'Asid' 缺席静默；否则全槽自 0 取首个同 id。
+        "RemoveItemFromStock" => {
+            core.shop_remove_item_from_stock_native(int_arg(args, 0), int_arg(args, 1));
             Some(Ok(null_slot()))
         }
         _ => None,

@@ -16,7 +16,7 @@ use war3::world_runtime::hero::xp::MiscGameHeroConstants;
 use war3::world_runtime::hero::{HeroState, PrimaryAttr};
 use war3::world_runtime::item::slk::ItemDataSlk;
 use war3::world_runtime::item::{
-    manipulated_item_route, ManipulatedItemRoute, CITEM_VTABLE, CITEM_VT_COLLISION_RADIUS,
+    manipulated_item_route, ItemEventKind, ManipulatedItemRoute, CITEM_VTABLE, CITEM_VT_COLLISION_RADIUS,
     CITEM_VT_GET_PLAYER, CITEM_VT_HIDE, CITEM_VT_INIT_FROM_TYPE, CITEM_VT_PLACE, CITEM_VT_POSITION,
     CITEM_VT_SET_LIFE, ITEM_EVENT_PLAYER_DROP, ITEM_EVENT_PLAYER_PICKUP, ITEM_EVENT_PLAYER_USE,
     ITEM_EVENT_UNIT_DROP, ITEM_EVENT_UNIT_PICKUP, ITEM_EVENT_UNIT_USE, MANIPULATED_ITEM_KEYS,
@@ -433,7 +433,7 @@ fn hero_pickup_drop_aiab_refreshes_attrs_and_derived() {
         19
     );
     // 入槽即挂载：CItem_Activate 写持有者＋4 槽 abilList 首槽='AIab'＋隐藏地面实体；
-    // 非 powerup 入槽不自动发 PICKUP（发射站未取＝U-I11）。
+    // 非幻象持有者入槽发 PICKUP（E-0309 增补五 事实一/二：键 0x80231/0x80256）。
     let rec = &core.items()[&it];
     assert!(rec.is_owned());
     assert_eq!(rec.ability_count_98, 1);
@@ -444,7 +444,15 @@ fn hero_pickup_drop_aiab_refreshes_attrs_and_derived() {
         0,
         "[item+0x20] |= 0x100"
     );
-    assert!(core.item_events().is_empty());
+    assert_eq!(core.item_events().len(), 1);
+    assert_eq!(
+        (core.item_events()[0].kind, core.item_events()[0].item),
+        (ItemEventKind::Pickup, it)
+    );
+    assert_eq!(
+        core.item_events()[0].keys,
+        [ITEM_EVENT_PLAYER_PICKUP, ITEM_EVENT_UNIT_PICKUP]
+    );
     // 8 项衍生实时刷新：以含绿字的三围 25/22/26 重算（整数事实＋逐位＝公式直算）。
     let after = hero_of(&core, hero).derived_cache;
     let direct_after = {
@@ -496,9 +504,9 @@ fn hero_pickup_drop_aiab_refreshes_attrs_and_derived() {
         before,
         "丢弃后 8 项逐位复原"
     );
-    assert_eq!(core.item_events().len(), 1);
+    assert_eq!(core.item_events().len(), 2, "PICKUP(A) 后 DROP");
     assert_eq!(
-        core.item_events()[0].keys,
+        core.item_events()[1].keys,
         [ITEM_EVENT_PLAYER_DROP, ITEM_EVENT_UNIT_DROP]
     );
     assert!(!core.items()[&it].is_owned());
@@ -629,12 +637,7 @@ const BRIDGED: &[&str] = &[
     "RemoveItemFromAllStock",
     "CreateItemPool",
     "DestroyItemPool",
-];
-
-/// 不入桥（依据 E-0309：native **入口体**不在证据档内——只登记其核函数或未登记；
-/// U-I3/U-I6/U-I11 沿留）：落 `tick_exec` catch-all「实现体未取证」。
-/// 其中 `UnitRemoveItem` 的核已落 Rust 面（`TickExecCore::unit_remove_item`）。
-const NOT_BRIDGED: &[&str] = &[
+    // E-0309 增补五 I20–I24 全数入实臂。
     "UnitAddItem",
     "UnitAddItemToSlotById",
     "UnitRemoveItem",
@@ -661,7 +664,11 @@ const NOT_BRIDGED: &[&str] = &[
     "RemoveItemFromStock",
     "EnumItemsInRect",
     "GetEnumItem",
+    "GetFilterItem",
 ];
+
+/// 不入桥名单（增补五收口后为空——物品族 native 全部有实臂）。
+const NOT_BRIDGED: &[&str] = &[];
 
 /// 空参桥级分类（与 `native_coverage_audit_e0211` 同口径）。
 fn probe_class(core: &mut TickExecCore, name: &str) -> &'static str {
