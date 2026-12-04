@@ -33,8 +33,9 @@
 //! （war3_game 既有口径：模块不入 lib，bin 侧独立 crate root）。GameTick 车道
 //! 驱动=FrameDriver 帧泵既有面（`WorldTickHost` 定时器域读数=宿主显式供给）。
 
-use std::cell::RefCell;
+use std::fmt;
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 use war3::jass::stream::{StreamLoadError, EXIT_COMPLETED};
 use war3::loader::installroot::ARCHIVE_OPEN_TABLE;
@@ -45,6 +46,7 @@ use war3::script_runtime::boot::{
 };
 use war3::script_runtime::stream_vm::{VmError, VmExit};
 use war3::world_entry::WorldEntryChain;
+use war3::world_runtime::ai::drive::{AiCompiledUnit, AiScriptUnitSource, AiUnitFailure};
 
 /// 编译器双编译接入（tests `#[path]` 同法——增补K 既有口径：模块不入 lib，
 /// bin 侧独立 crate root 经路径接入；锚常量表=文档面 allow）。
@@ -68,14 +70,26 @@ pub struct TracedRead {
 
 /// 生效覆盖序脚本 store：地图档（嵌套挂载面，链首）+安装根四档
 /// （查找优先序=键降序 E-0044/E-0130：War3Patch(8)→War3xLocal(3)→War3x(1)
-/// →war3(0)）。读面成功路径逐条 trace（审计面）。
+/// →war3(0)）。读面成功路径逐条 trace（审计面）；使用 `Mutex` 满足
+/// `AiScriptUnitSource + Send + Sync` 并发约束（E-0330 G12）。
 pub struct ChainScriptStore {
-    map: RefCell<MapArchive>,
+    map: Mutex<MapArchive>,
     /// 查找序=优先序（开档序 ARCHIVE_OPEN_TABLE=war3→War3x→War3xLocal→
     /// War3Patch，构造时反转为键降序）。
-    game: Vec<(&'static str, RefCell<Archive>)>,
+    game: Vec<(&'static str, Mutex<Archive>)>,
     crypt: CryptTable,
-    reads: RefCell<Vec<TracedRead>>,
+    reads: Mutex<Vec<TracedRead>>,
+}
+
+impl fmt::Debug for ChainScriptStore {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let game_order: Vec<&'static str> = self.game.iter().map(|(tag, _)| *tag).collect();
+        let reads_count = self.reads.lock().map(|r| r.len()).unwrap_or(0);
+        f.debug_struct("ChainScriptStore")
+            .field("game_order", &game_order)
+            .field("reads_count", &reads_count)
+            .finish()
+    }
 }
 
 /// store 构造失败（地图档/安装档开档面；字段=诊断面，Debug 输出承载）。
@@ -91,46 +105,38 @@ impl ChainScriptStore {
     /// ——构造即反转，`open_archive_chain` 的插入序键语义 E-0044/E-0130）。
     pub fn open(root: &Path, map_path: &Path) -> Result<Self, StoreError> {
         let map = MapArchive::open(map_path).map_err(StoreError::MapOpen)?;
-        let mut game: Vec<(&'static str, RefCell<Archive>)> = Vec::new();
+        let mut game: Vec<(&'static str, Mutex<Archive>)> = Vec::new();
         for (name, _key, _flags) in ARCHIVE_OPEN_TABLE.iter() {
             let path = root.join(name);
             let arch = Archive::open(&path).map_err(|e| StoreError::ArchiveOpen(name, e))?;
-            game.push((name, RefCell::new(arch)));
+            game.push((name, Mutex::new(arch)));
         }
         game.reverse();
         Ok(ChainScriptStore {
-            map: RefCell::new(map),
+            map: Mutex::new(map),
             game,
             crypt: CryptTable::new(),
-            reads: RefCell::new(Vec::new()),
+            reads: Mutex::new(Vec::new()),
         })
     }
 
-    /// 带来源 trace 的读（FileStore::read 的审计形；同名同源去重不重复记）。
-    fn read_traced(&self, name: &str, source: &'static str, bytes: Vec<u8>) -> Option<Vec<u8>> {
-        let n = bytes.len();
-        self.reads.borrow_mut().push(TracedRead {
+    fn record_read(&self, name: &str, source: &'static str, bytes: usize) -> TracedRead {
+        let trace = TracedRead {
             served_name: name.to_string(),
             source,
-            bytes: n,
-        });
-        Some(bytes)
+            bytes,
+        };
+        self.reads
+            .lock()
+            .expect("ChainScriptStore reads lock")
+            .push(trace.clone());
+        trace
     }
 }
 
 impl FileStore for ChainScriptStore {
     fn read(&self, name: &str) -> Option<Vec<u8>> {
-        // 地图档先（嵌套挂载覆盖面，E-0098）；后安装档按键降序（E-0044）。
-        if let Ok(bytes) = self.map.borrow_mut().read(name.as_bytes()) {
-            return self.read_traced(name, "map", bytes);
-        }
-        let nb = name.as_bytes();
-        for (tag, a) in &self.game {
-            if let Ok(bytes) = a.borrow_mut().read_file(&self.crypt, nb) {
-                return self.read_traced(name, tag, bytes);
-            }
-        }
-        None
+        self.read_with_trace(name).map(|(bytes, _)| bytes)
     }
 }
 
@@ -143,21 +149,217 @@ pub trait ScriptStore: FileStore {
     fn reads(&self) -> Vec<TracedRead> {
         Vec::new()
     }
+    /// 按名读取并带回实际归档来源 trace（默认回退到 `FileStore::read`）。
+    fn read_with_trace(&self, name: &str) -> Option<(Vec<u8>, TracedRead)> {
+        let bytes = self.read(name)?;
+        let trace = TracedRead {
+            served_name: name.to_string(),
+            source: "store",
+            bytes: bytes.len(),
+        };
+        Some((bytes, trace))
+    }
 }
 
 impl ScriptStore for ChainScriptStore {
     fn exists(&self, name: &str) -> bool {
-        if self.map.borrow().contains(name.as_bytes()) {
+        if self
+            .map
+            .lock()
+            .expect("ChainScriptStore map lock")
+            .contains(name.as_bytes())
+        {
             return true;
         }
         let nb = name.as_bytes();
-        self.game
-            .iter()
-            .any(|(_, a)| a.borrow().find(&self.crypt, nb).is_some())
+        self.game.iter().any(|(_, a)| {
+            a.lock()
+                .expect("ChainScriptStore archive lock")
+                .find(&self.crypt, nb)
+                .is_some()
+        })
     }
 
     fn reads(&self) -> Vec<TracedRead> {
-        self.reads.borrow().clone()
+        self.reads
+            .lock()
+            .expect("ChainScriptStore reads lock")
+            .clone()
+    }
+
+    fn read_with_trace(&self, name: &str) -> Option<(Vec<u8>, TracedRead)> {
+        // 地图档先（嵌套挂载覆盖面，E-0098）；后安装档按键降序（E-0044/E-0130）。
+        if let Ok(bytes) = self
+            .map
+            .lock()
+            .expect("ChainScriptStore map lock")
+            .read(name.as_bytes())
+        {
+            let trace = self.record_read(name, "map", bytes.len());
+            return Some((bytes, trace));
+        }
+        let nb = name.as_bytes();
+        for (tag, a) in &self.game {
+            if let Ok(bytes) = a
+                .lock()
+                .expect("ChainScriptStore archive lock")
+                .read_file(&self.crypt, nb)
+            {
+                let trace = self.record_read(name, tag, bytes.len());
+                return Some((bytes, trace));
+            }
+        }
+        None
+    }
+}
+
+// ===== AI 三文件编译单元供给器（E-0330 G12 / Q1.2 + E-0130） =====
+
+/// 一次 AI 三文件编译单元供给的审计记录（请求名、实际来源归档与字节数、编译读数）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AiUnitAudit {
+    pub requested_script: String,
+    pub common_j: TracedRead,
+    pub common_ai: TracedRead,
+    pub script: TracedRead,
+    pub words: usize,
+    pub symbols: usize,
+    pub unsupported: usize,
+}
+
+/// 可在供给器所有权移交给 [`WorldEntryChain`] 后继续读取的审计句柄。
+#[derive(Debug, Clone, Default)]
+pub struct AiUnitAuditLog {
+    entries: Arc<Mutex<Vec<AiUnitAudit>>>,
+}
+
+impl AiUnitAuditLog {
+    /// 读取迄今已成功供给的 AI 三文件单元审计快照。
+    pub fn snapshot(&self) -> Vec<AiUnitAudit> {
+        self.entries.lock().expect("AiUnitAuditLog lock").clone()
+    }
+
+    fn push(&self, entry: AiUnitAudit) {
+        self.entries
+            .lock()
+            .expect("AiUnitAuditLog lock")
+            .push(entry);
+    }
+}
+
+/// 基于 [`ScriptStore`] 的 AI 三文件编译单元供给器（E-0330 G12）。
+///
+/// 生产入口以 [`ChainScriptStore`] 实例化（地图档链首 E-0098 → 安装根四档键降序
+/// `War3Patch(8) > War3xLocal(3) > War3x(1) > war3(0)` E-0044/E-0130）。按
+/// `CAiPlayer::StartScript@0x6f8a0b00` 固定序装载并编译
+/// `{common.j, common.ai, <请求脚本名>}`，交付 [`AiCompiledUnit`]：
+/// - 逐文件先按原名直查，再按 `scripts\<名>` 回落（与 `FUN_6f1f0910` /
+///   `boot::load_with_scripts_fallback` 同序）；
+/// - 严禁硬编码回退任何默认 `.ai` 文件名；空名返 [`AiUnitFailure::NameUnavailable`]，
+///   任一文件不可得、非 UTF-8 或编译失败返 [`AiUnitFailure::Unavailable`]。
+#[derive(Debug)]
+pub struct StoreAiUnitSource<S: ScriptStore + Send + Sync + fmt::Debug> {
+    store: S,
+    audits: AiUnitAuditLog,
+}
+
+/// 生产路径 AI 供给器类型别名（绑定 [`ChainScriptStore`] E-0130 生效覆盖序）。
+pub type ChainAiScriptUnitSource = StoreAiUnitSource<ChainScriptStore>;
+
+impl<S: ScriptStore + Send + Sync + fmt::Debug> StoreAiUnitSource<S> {
+    pub fn new(store: S) -> Self {
+        StoreAiUnitSource {
+            store,
+            audits: AiUnitAuditLog::default(),
+        }
+    }
+
+    /// 取得只读审计句柄（可在移交 `Box<dyn AiScriptUnitSource>` 前保存）。
+    pub fn audit_log(&self) -> AiUnitAuditLog {
+        self.audits.clone()
+    }
+}
+
+/// 逐文件先原名直查，后 `scripts\` 前缀回落（与 `boot::load_with_scripts_fallback`
+/// 同序，并保留实际命中的来源归档与字节数）。
+fn load_ai_file_with_fallback<S: ScriptStore>(
+    store: &S,
+    name: &str,
+) -> Option<(Vec<u8>, TracedRead)> {
+    store
+        .read_with_trace(name)
+        .or_else(|| store.read_with_trace(&format!("scripts\\{name}")))
+}
+
+impl<S: ScriptStore + Send + Sync + fmt::Debug> AiScriptUnitSource for StoreAiUnitSource<S> {
+    fn ai_script_unit(&self, script: &str) -> Result<AiCompiledUnit, AiUnitFailure> {
+        if script.is_empty() {
+            return Err(AiUnitFailure::NameUnavailable);
+        }
+        // E-0330 Q1.2（CAiPlayer::StartScript@0x6f8a0b00）：
+        // 严格按 common.j → common.ai → 请求脚本名三文件序装载。
+        let (common_j_bytes, common_j_trace) = load_ai_file_with_fallback(&self.store, "common.j")
+            .ok_or_else(|| {
+                AiUnitFailure::Unavailable("common.j 不可得（含 scripts\\ 回落）".to_string())
+            })?;
+        let (common_ai_bytes, common_ai_trace) =
+            load_ai_file_with_fallback(&self.store, "common.ai").ok_or_else(|| {
+                AiUnitFailure::Unavailable("common.ai 不可得（含 scripts\\ 回落）".to_string())
+            })?;
+        let (script_bytes, script_trace) = load_ai_file_with_fallback(&self.store, script)
+            .ok_or_else(|| {
+                AiUnitFailure::Unavailable(format!(
+                    "AI 脚本 {script:?} 不可得（含 scripts\\ 回落）"
+                ))
+            })?;
+
+        let to_utf8 = |bytes: Vec<u8>, label: &str| -> Result<String, AiUnitFailure> {
+            let len = bytes.len();
+            String::from_utf8(bytes)
+                .map_err(|_| AiUnitFailure::Unavailable(format!("{label} 非 UTF-8（{len} 字节）")))
+        };
+        let common_j = to_utf8(common_j_bytes, "common.j")?;
+        let common_ai = to_utf8(common_ai_bytes, "common.ai")?;
+        let script_text = to_utf8(script_bytes, script)?;
+
+        let opts = CompileOptions {
+            is_native: &|n| war3::jass::native(n).is_some(),
+        };
+        let compiled = compile_unit(
+            &[
+                SourceFile {
+                    name: "common.j",
+                    text: &common_j,
+                },
+                SourceFile {
+                    name: "common.ai",
+                    text: &common_ai,
+                },
+                SourceFile {
+                    name: script,
+                    text: &script_text,
+                },
+            ],
+            &opts,
+        )
+        .map_err(|e| {
+            AiUnitFailure::Unavailable(format!("AI 三文件单元编译失败 ({script}): {e:?}"))
+        })?;
+
+        self.audits.push(AiUnitAudit {
+            requested_script: script.to_string(),
+            common_j: common_j_trace,
+            common_ai: common_ai_trace,
+            script: script_trace,
+            words: compiled.words.len(),
+            symbols: compiled.symbol_names.len(),
+            unsupported: compiled.unsupported.len(),
+        });
+
+        Ok(AiCompiledUnit {
+            words: compiled.words,
+            symbol_names: compiled.symbol_names,
+        })
     }
 }
 
@@ -300,13 +502,40 @@ pub fn load_and_compile_unit(
 /// `run_init=true`（引擎形：`<init>` 链先行各 [`boot::BOOT_OP_LIMIT`]，结果
 /// 如实收集不设门）；config 结果 `==1` 才算过（引擎 EAX==1 判定——非 1=
 /// [`BootstrapFailure::ConfigNonCompletion`]，装载核失败面）。
+/// 若链上已通过 [`WorldEntryChain::set_ai_script_source`] 登记 AI 供给器，
+/// 重装车道时将由链级生命周期自动沿用。
+#[allow(dead_code)]
 pub fn install_and_boot_config(
     chain: &mut WorldEntryChain,
     unit: LoadedUnit,
 ) -> Result<ConfigReport, BootstrapFailure> {
+    install_and_boot_config_inner(chain, unit, None)
+}
+
+/// 车道安装＋AI 三文件供给器装配＋config 引导（装载核期；E-0211 J3 + E-0330 G12）。
+///
+/// 先完成脚本车道装载遍校验，再在 `config`／`main` 运行前通过
+/// [`WorldEntryChain::set_ai_script_source`] 安装 AI 供给器（同步绑定当前执行域
+/// `ai_drive`，并在后续重装车道时由链级生命周期自动沿用）；车道装载失败时不写入供给器。
+pub fn install_and_boot_config_with_ai(
+    chain: &mut WorldEntryChain,
+    unit: LoadedUnit,
+    ai_source: Box<dyn AiScriptUnitSource + Send + Sync>,
+) -> Result<ConfigReport, BootstrapFailure> {
+    install_and_boot_config_inner(chain, unit, Some(ai_source))
+}
+
+fn install_and_boot_config_inner(
+    chain: &mut WorldEntryChain,
+    unit: LoadedUnit,
+    ai_source: Option<Box<dyn AiScriptUnitSource + Send + Sync>>,
+) -> Result<ConfigReport, BootstrapFailure> {
     chain
         .install_script_lane(unit.compiled.words, unit.compiled.symbol_names)
         .map_err(BootstrapFailure::LaneInstall)?;
+    if let Some(source) = ai_source {
+        chain.set_ai_script_source(source);
+    }
     let outcome = chain
         .script_boot_config()
         .ok_or(BootstrapFailure::LaneMissing)?;

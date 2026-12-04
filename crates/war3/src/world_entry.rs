@@ -145,6 +145,7 @@ use crate::session_runtime::SlotAccessError;
 use crate::tick_runtime::{DriveReport, ScriptTickSummary, TickRuntime, WorldTickHost};
 use crate::world_events::{self, ConsumerEntry, ConsumerStatus};
 use crate::world_prelude::WorldPrelude;
+use crate::world_runtime::ai::drive::{AiCompiledUnit, AiScriptUnitSource, AiUnitFailure};
 use crate::world_runtime::{WorldPhase, WorldRuntime};
 use crate::worldstart::{WorldStartFailure, WorldStartHost};
 
@@ -336,6 +337,18 @@ pub struct HudFace {
     pub idle: crate::tick_consumers::IdleUi,
 }
 
+/// `WorldEntryChain` 持有的共享 AI 供给面适配（重装 `ScriptLane` 时把链级
+/// `Arc<dyn AiScriptUnitSource>` 重新绑定到新 `TickExecDomain::ai_drive`，同
+/// `unit_walk_source` 生命周期先例）。
+#[derive(Debug)]
+struct SharedAiScriptSource(std::sync::Arc<dyn AiScriptUnitSource + Send + Sync>);
+
+impl AiScriptUnitSource for SharedAiScriptSource {
+    fn ai_script_unit(&self, script: &str) -> Result<AiCompiledUnit, AiUnitFailure> {
+        self.0.ai_script_unit(script)
+    }
+}
+
 /// 脚本执行车道（链侧组合件，tick_exec 接线泵刀）：编译产物**所有权件**
 /// （指令字流/装载遍产物/symref 侧表——程序件 [`CompiledProgram`] 全借用形
 /// 帧内零克隆装配）+ GameTick 执行域 [`TickExecDomain`]（native 桥+四域
@@ -393,6 +406,9 @@ pub struct WorldEntryChain {
     selection: crate::world_state::SelectionModel,
     /// 脚本执行车道（None=未安装——GameTick 走 tick_runtime 形状面）。
     script: Option<ScriptLane>,
+    /// AI 三文件编译单元供给面（E-0330 G12；宿主按 E-0130 生效覆盖序装入，
+    /// 脚本车道重装时自动绑定到新执行域 `ai_drive`，不随旧域重置而丢失）。
+    ai_script_source: Option<std::sync::Arc<dyn AiScriptUnitSource + Send + Sync>>,
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
     script_ticks: Vec<TickExecReport>,
     /// 记录流站路由审计（帧尾逐事件落档，保序累计）。
@@ -412,7 +428,8 @@ pub struct WorldEntryChain {
     unit_commands: crate::world_runtime::motion_chain::UnitCommandRuntime,
     /// 单位命令消费带收集柄（泵观察者对 MemberA 订阅；FUN_6f216530 消费带
     /// 产品面——观察者成员位形未证〔沿留⑱〕=两成员之一订阅注记）。
-    unit_order_band: std::rc::Rc<std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>>,
+    unit_order_band:
+        std::rc::Rc<std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>>,
     /// 运动链装配期挂接状态（速度表＋自挂账＋累计计数；E-0250 消费注记四
     /// 「登记给整合窗」消费——[`crate::world_runtime::motion_wire`] 单一源）。
     motion_wire: crate::world_runtime::motion_wire::MotionWireState,
@@ -496,6 +513,7 @@ impl WorldEntryChain {
             prelude: None,
             selection: crate::world_state::SelectionModel::default(),
             script: None,
+            ai_script_source: None,
             script_ticks: Vec::new(),
             chain_routes: Vec::new(),
             in_game_0610: 0,
@@ -556,9 +574,12 @@ impl WorldEntryChain {
 
     /// 安装脚本执行车道：编译产物所有权件入链（装载遍校验=symref 侧表解析，
     /// 失败面结构化透出）+ 新建执行域（native 桥+四域状态+VM 会话域）。
-    /// 重复安装=后到覆盖（**执行域状态重置**——已注册触发器/timer/全局表
-    /// 不迁移，set_script_hook 先例）。安装后 `frame` 的 GameTick 子步走
-    /// 真实执行链（单一定时器管理器域——tick_runtime 形状域不双步）。
+    /// 重复安装=后到覆盖（**执行域状态重置**——已注册触发器/timer/全局表/
+    /// AI VM 与驱动注记不迁移，set_script_hook 先例；已通过
+    /// [`Self::set_ai_script_source`] 登记的链级 AI 供给面会自动绑定到新执行
+    /// 域，避免重装后静默回退为 `ScriptSourceUnavailable`）。安装后 `frame` 的
+    /// GameTick 子步走真实执行链（单一定时器管理器域——tick_runtime 形状域不
+    /// 双步）。
     pub fn install_script_lane(
         &mut self,
         words: Vec<u32>,
@@ -571,6 +592,14 @@ impl WorldEntryChain {
         domain
             .core
             .set_unit_position_source(Some(std::rc::Rc::clone(&self.unit_walk_source)));
+        // AI 三文件编译单元供给面（E-0330 G12）：链级供给随车道装入/重装自动绑定。
+        if let Some(source) = &self.ai_script_source {
+            domain
+                .ai_drive
+                .set_source(Box::new(SharedAiScriptSource(std::sync::Arc::clone(
+                    source,
+                ))));
+        }
         self.script = Some(ScriptLane {
             words,
             loaded,
@@ -579,6 +608,30 @@ impl WorldEntryChain {
         });
         self.script_ticks.clear();
         Ok(())
+    }
+
+    /// 安装 AI 三文件编译单元供给面（E-0330 G12）。
+    ///
+    /// - 车道尚未安装：保存于链级，待后续 [`Self::install_script_lane`] 自动装入；
+    /// - 车道已在场：保存于链级并立即装入当前执行域 `ai_drive`（沿
+    ///   `AiThreadDrive::set_source` 语义，迟装不丢在册启动请求）；
+    /// - 后续重装车道时沿用当前链级供给面，旧域 AI VM/注记则随车道重置清空。
+    pub fn set_ai_script_source(&mut self, source: Box<dyn AiScriptUnitSource + Send + Sync>) {
+        let shared: std::sync::Arc<dyn AiScriptUnitSource + Send + Sync> =
+            std::sync::Arc::from(source);
+        if let Some(lane) = self.script.as_mut() {
+            lane.domain
+                .ai_drive
+                .set_source(Box::new(SharedAiScriptSource(std::sync::Arc::clone(
+                    &shared,
+                ))));
+        }
+        self.ai_script_source = Some(shared);
+    }
+
+    /// 链级 AI 三文件编译单元供给面是否已安装。
+    pub fn ai_script_source_installed(&self) -> bool {
+        self.ai_script_source.is_some()
     }
 
     /// 车道是否已安装。
@@ -595,7 +648,9 @@ impl WorldEntryChain {
 
     /// 编译产物 symref 侧表（串 id→文本解析用，车道未安装=None）。
     pub fn script_symbols(&self) -> Option<&[String]> {
-        self.script.as_ref().map(|lane| lane.symbol_names.as_slice())
+        self.script
+            .as_ref()
+            .map(|lane| lane.symbol_names.as_slice())
     }
 
     /// **config 引导**（引擎形：run_init=true——〈init〉链先行各
@@ -1390,7 +1445,10 @@ impl WorldEntryChain {
     /// 覆写后，下一次对账站按会话地形重新供给矩形四字段（其余 cell 不动）；
     /// 地形缺席（无 w3e／原点缺席／零尺寸）时不供给＝缺省 `(0,0)`、上界
     /// `None`，[`Self::motion_wire_audit`] 明示。
-    pub fn set_motion_cells(&mut self, cells: crate::world_runtime::motion_chain::MotionChainCells) {
+    pub fn set_motion_cells(
+        &mut self,
+        cells: crate::world_runtime::motion_chain::MotionChainCells,
+    ) {
         self.unit_commands.set_cells(cells);
     }
 

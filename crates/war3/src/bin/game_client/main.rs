@@ -721,14 +721,15 @@ fn source_field(reads: &[script_bootstrap::TracedRead], logical: &str) -> String
     "missing".to_string()
 }
 
-/// 装载核期引导（解析→三文件单元→编译→车道→config）。逐阶段结构化输出；
+/// 装载核期引导（解析→三文件单元→编译→车道→AI 供给器→config）。逐阶段结构化输出；
 /// 失败/非完成=显式失败行+EXIT_SCRIPT（不进世界启动——禁「正常退出即启动
-/// 成功」）。时点=**begin_world 之前**（E-0211 J3：config@装载核 0x6f1c61fb）。
+/// 成功」）。时点=**begin_world 之前**（E-0211 J3：config@装载核 0x6f1c61fb；
+/// E-0330 G12：在 config/main 运行前安装 AI 三文件编译单元供给器）。
 fn script_bootstrap_stage(
     driver: &mut FrameDriver<ClientHost>,
     root: &Path,
     map_path: &str,
-) -> Result<(), i32> {
+) -> Result<script_bootstrap::AiUnitAuditLog, i32> {
     let store = match script_bootstrap::ChainScriptStore::open(root, Path::new(map_path)) {
         Ok(s) => s,
         Err(e) => {
@@ -780,8 +781,11 @@ fn script_bootstrap_stage(
     println!(
         "SCRIPT-COMPILE words={words} symbols={symbols} notes={notes} native_decls={decls} type_decls={types}"
     );
-    let report = match driver.act(|chain, _| script_bootstrap::install_and_boot_config(chain, unit))
-    {
+    let ai_source = script_bootstrap::ChainAiScriptUnitSource::new(store);
+    let ai_audits = ai_source.audit_log();
+    let report = match driver.act(|chain, _| {
+        script_bootstrap::install_and_boot_config_with_ai(chain, unit, Box::new(ai_source))
+    }) {
         Ok(r) => r,
         Err(script_bootstrap::BootstrapFailure::LaneInstall(e)) => {
             println!("SCRIPT-LANE-FAILED reason={e:?} (load_stream symref resolution)");
@@ -800,6 +804,9 @@ fn script_bootstrap_stage(
         }
     };
     println!(
+        "SCRIPT-AI-SOURCE installed=true chain=map-nested+Patch(8)>Local(3)>X(1)>war3(0) (E-0130/E-0330 G12)"
+    );
+    println!(
         "SCRIPT-CONFIG ok code={} ret={} init={}/{} (load-core station passed; begin_world next)",
         report.exit_code,
         report
@@ -809,7 +816,7 @@ fn script_bootstrap_stage(
         report.init.completed,
         report.init.ran,
     );
-    Ok(())
+    Ok(ai_audits)
 }
 
 // ---------------------------------------------------------------------------
@@ -1140,11 +1147,7 @@ fn build_geoset_cpu(
         uv_shift: 0,
     })
     .map_err(|e| format!("geoset build: {e}"))?;
-    let rebuild_corners = grid
-        .tile_byte
-        .iter()
-        .filter(|b| **b >> 4 != 14)
-        .count();
+    let rebuild_corners = grid.tile_byte.iter().filter(|b| **b >> 4 != 14).count();
     Ok(GeosetFaceCpu {
         rebuild_refs: refs.len(),
         rebuild_corners,
@@ -1384,9 +1387,8 @@ fn build_cliff_band_audit(
     for block in &mut repost.blocks {
         block.dirty |= 1;
         block.gate |= 2;
-        let block_origin =
-            block_origin_from_records(&records, data.width, block.col, block.row)
-                .unwrap_or([0.0, 0.0]);
+        let block_origin = block_origin_from_records(&records, data.width, block.col, block.row)
+            .unwrap_or([0.0, 0.0]);
         let outcome = dispatch_bit0(
             &records,
             &mut normals2,
@@ -2748,13 +2750,14 @@ fn real_main() -> i32 {
         Some(scene)
     });
 
-    // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀）：有效覆盖序三文件单元
-    //     →编译→车道安装→config（E-0211 J3：FUN_6f1e99f0 config 站=装载核
-    //     调用点 0x6f1c61fb——先于世界启动编排）。失败/非完成=结构化失败
-    //     （EXIT_SCRIPT），不进世界启动。
-    if let Err(code) = script_bootstrap_stage(&mut driver, &root, &map) {
-        return code;
-    }
+    // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀；2026-12-04 E-0330 G12）：
+    //     有效覆盖序三文件单元→编译→车道安装→AI 供给器安装→config（E-0211 J3：
+    //     FUN_6f1e99f0 config 站=装载核调用点 0x6f1c61fb——先于世界启动编排）。
+    //     失败/非完成=结构化失败（EXIT_SCRIPT），不进世界启动。
+    let ai_audits = match script_bootstrap_stage(&mut driver, &root, &map) {
+        Ok(audits) => audits,
+        Err(code) => return code,
+    };
 
     // 4. 世界启动编排（E-0231 事实A 十三段；JassSession 短路=JASS 失败面）。
     match driver.act(|chain, host| chain.begin_world(host, true, 0, 0)) {
@@ -2781,6 +2784,34 @@ fn real_main() -> i32 {
     match main_outcome {
         script_bootstrap::MainOutcome::Completed { .. } => {
             println!("SCRIPT-MAIN ok code=1 (world-start station)");
+            for a in ai_audits.snapshot() {
+                println!(
+                    "SCRIPT-AI-UNIT script={} common={}:{} common_ai={}:{} third={}:{} words={} symbols={} notes={}",
+                    a.requested_script,
+                    a.common_j.source,
+                    a.common_j.bytes,
+                    a.common_ai.source,
+                    a.common_ai.bytes,
+                    a.script.source,
+                    a.script.bytes,
+                    a.words,
+                    a.symbols,
+                    a.unsupported,
+                );
+            }
+            if let Some(exec) = driver.chain_mut().script_exec_mut() {
+                let ai_notes = exec.ai_drive.notes().len();
+                let ai_started = exec
+                    .core
+                    .ai()
+                    .players
+                    .values()
+                    .filter(|p| p.script_compiled)
+                    .count();
+                if ai_started > 0 || ai_notes > 0 {
+                    println!("SCRIPT-AI-DRIVE players={ai_started} notes={ai_notes}");
+                }
+            }
         }
         script_bootstrap::MainOutcome::Blocked { detail } => {
             println!("SCRIPT-MAIN-BLOCKED detail={detail} (no fake start; gate/frames skipped)");
