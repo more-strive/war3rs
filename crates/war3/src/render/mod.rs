@@ -220,11 +220,11 @@ pub mod texture;
 pub use adapter::select_adapter_index;
 pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 pub use anima_seqclock::{SeqClock, SeqSample, SequenceSpan};
-pub use geoset_anim::{
-    quantize_byte, visibility_byte, FRAME_BYTE_DEFAULT, GeosetAlpha, GeosetAlphaTable,
-};
 #[cfg(feature = "fontraster")]
-pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
+pub use atlas::{
+    emit_screen_text_quads, frame_rect_px, owned_text_extent_measurer, text_extent_of,
+    AtlasGlyphProvider, ScreenTextEmit, TEXT_WRAP_SLACK_PX,
+};
 pub use camview::{
     compose_3x4, compose_3x4_val, modelview_4x4, mul_4x4, projection_4x4, GL_MODE_MODELVIEW,
     GL_MODE_PROJECTION, GL_MODE_TEXTURE, IDENTITY_BASIS, PROJECTION_ZSCALE_BITS,
@@ -250,10 +250,12 @@ pub use frameui::{
     texture_runs_into, walk_screen, walk_screen_with_state, walk_screen_with_widgets, BackdropFace,
     BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
     GlyphEmitSlot, GlyphProvider, MapInfoIconOverlay, MapListRowOverlay, NoGlyphs,
-    OpenPopupOverlay, TextureRun, WidgetRenderOverlay,
-    BORDER_PIECE_ORDER, GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH,
-    SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
-    SOLID_WHITE_TEX_KEY,
+    OpenPopupOverlay, TextureRun, WidgetRenderOverlay, BORDER_PIECE_ORDER,
+    GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT,
+    SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
+};
+pub use geoset_anim::{
+    quantize_byte, visibility_byte, GeosetAlpha, GeosetAlphaTable, FRAME_BYTE_DEFAULT,
 };
 pub use gpu_ui::GpuUiRenderer;
 pub use layer_anim::LayerAnimTable;

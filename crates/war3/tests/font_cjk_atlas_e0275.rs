@@ -159,17 +159,26 @@ fn cjk_slot_pixels_come_from_dfst_face() {
             "判别前提：dfst 与 FRIZQT 对 {ch} 的位图不同"
         );
         let (slot, pixels, rect) = slot_pixels(&rt, size, ch, true);
+        // 行数钳（`FUN_6f0e2b10` e150a raw：位图行数 > 格高（＝像素高）时槽只
+        // 留 `min(rows, 格高)` 行——`param_4 = in_EDX < rows ? in_EDX : rows`；
+        // 2026-12-04 选项对齐刀消费）。像素取位图前「钳后行数」行。
+        let shown = dfst.1.min(u32::from(size));
         assert_eq!(
             rect,
-            (dfst.0, dfst.1),
-            "{ch}：CJK 槽像素矩形尺寸＝dfst 位图尺寸"
+            (dfst.0, shown),
+            "{ch}：CJK 槽像素矩形尺寸＝dfst 位图尺寸（行数钳 min(rows, 格高)）"
         );
-        assert_eq!(pixels, dfst.2, "{ch}：CJK 槽图集像素＝dfst 位图");
+        assert_eq!(
+            pixels,
+            dfst.2[..(dfst.0 * shown) as usize],
+            "{ch}：CJK 槽图集像素＝dfst 位图（钳后行）"
+        );
         assert_ne!(
-            pixels, frizqt.2,
+            pixels,
+            frizqt.2[..(frizqt.0 * frizqt.1.min(u32::from(size))) as usize].to_vec(),
             "{ch}：CJK 槽图集像素≠FRIZQT 位图（缺字方块）"
         );
-        // dst＝dfst 度量（轴承／宽高，基线系）。
+        // dst＝dfst 度量（轴承／宽／钳后高，基线系）。
         let (bearing_x, bearing_y) = {
             let mut guard = rt.cjk.borrow_mut();
             let e = guard.get_or_render(size, ch).expect("dfst 条目");
@@ -181,7 +190,7 @@ fn cjk_slot_pixels_come_from_dfst_face() {
                 bearing_x,
                 -bearing_y,
                 bearing_x + dfst.0 as f32,
-                -bearing_y + dfst.1 as f32,
+                -bearing_y + shown as f32,
             ],
             "{ch}：dst＝dfst 轴承／尺寸"
         );

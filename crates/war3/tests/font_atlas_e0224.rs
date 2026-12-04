@@ -571,7 +571,9 @@ mod real_corpus {
             });
             let page_base = list.textures.len() as u32;
             let provider = AtlasGlyphProvider::new(&cache, &atlas, page_base);
-            let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
+            let emit = emit_screen_text_quads(
+                &arena, &tree, root, host, 800.0, 1.0, &provider, None, None,
+            );
             total_quads += emit.quads.len();
             total_frames += emit.frames_emitted;
             total_skipped += emit.frames_skipped;
@@ -622,7 +624,8 @@ mod real_corpus {
             .textures
             .len() as u32;
             let provider = AtlasGlyphProvider::new(&cache, &atlas, page_base);
-            let emit2 = emit_screen_text_quads(&arena, &tree, r, host, 800.0, 1.0, &provider, None, None);
+            let emit2 =
+                emit_screen_text_quads(&arena, &tree, r, host, 800.0, 1.0, &provider, None, None);
             assert_eq!(emit2.quads, first, "命中路径二次发射同值");
         }
     }
@@ -711,7 +714,7 @@ mod real_corpus {
     /// StandardButtonTextTemplate（StandardTemplates.fdf:642）→MainMenu 全链：
     /// 模板合并属性（FrameFont MasterFont 0.013/JustH CENTER/JustV MIDDLE/
     /// FIXEDSIZE/FontColor）×父帧矩形继承镜像×真档栅格×db0c0 锚——
-    /// 垂直中锚首基线=T+(H−总高)/2+行进、水平中锚行心=矩形心；单帧 anchored
+    /// 垂直中锚行格顶=T+(H−总高)/2、首基线=行格顶+ascender，水平中锚行心=矩形心；单帧 anchored
     /// 产物 ⊆ 屏发射产物（text_params 解析/镜像/锚链端到端对合，守卫帧按
     /// 位掩码语义断言反向）；JUSTIFYTOP 覆写帧（RealmSelectMessage）顶锚；
     /// 双实例对跑等值。
@@ -770,8 +773,7 @@ mod real_corpus {
         // FDF 主色（ARGB 打包往返量化——E-0275④ RT 域 dword 承载面；
         // w30 刀7 三态选择链后屏发射=量化值，锚同步）。
         let color = {
-            let argb =
-                war3::font::statecolor::pack_argb(0.99, 0.827, 0.0705, 1.0);
+            let argb = war3::font::statecolor::pack_argb(0.99, 0.827, 0.0705, 1.0);
             let b = argb.to_le_bytes();
             [
                 f32::from(b[3]) / 255.0,
@@ -801,7 +803,17 @@ mod real_corpus {
         );
         assert!(!quads.is_empty(), "按钮文字真档出字");
         // ④ 垂直中锚（db0c0 MIDDLE 支）：单行（按钮宽容一行——首/末 quad
-        // 基线同值）→ first_baseline=T+(H−L)/2+L（L=行进=max(10,2)=10）。
+        // 基线同值）→ 行格顶=T+(H−L)/2（L=行进=max(10,2)=10）、首基线=行格顶
+        // ＋ascender（`FUN_6f0e2a50` 不变量 A−B=asc−bitmap_top；`+0x1b4`=
+        // round(asc/(|desc|+asc)×像素高)——FRIZQT__ 965/−250@10px=8）。2026-12-04
+        // 选项对齐刀勘误：旧锚「+L」把行格底沿误读成基线（全屏文字偏低）。
+        let fm = cache.borrow().face().metrics();
+        let asc =
+            war3::font::metrics::ascender_px_e0236(fm.ascender, fm.descender, font_size) as f32;
+        assert_eq!(
+            asc, 8.0,
+            "FRIZQT__ 965/−250@10px：round(7.94)=8（旧 em 比读法=10）"
+        );
         let bearing = |ch: char| {
             cache
                 .borrow_mut()
@@ -817,8 +829,8 @@ mod real_corpus {
         let line_advance = war3::font::markup_line_height(font_size as f32, 1.0);
         assert_eq!(
             fbl0,
-            t + (b - t - line_advance) * 0.5 + line_advance,
-            "Middle 首基线=T+(H−L)/2+L"
+            t + (b - t - line_advance) * 0.5 + asc,
+            "Middle 首基线=T+(H−L)/2+ascender"
         );
         // 水平中锚：行墨迹横向中心=矩形中心（JUSTIFYCENTER）。
         let x_min = quads.iter().map(|q| q.dst[0]).fold(f32::INFINITY, f32::min);
@@ -837,7 +849,8 @@ mod real_corpus {
         let flags_c = arena.body(frame).flags_c;
         let guarded =
             (flags_c & SLOT9_GUARD_VISIBLE_MASK) != 0 || (flags_c & SLOT9_GUARD_EXTRA_MASK) != 0;
-        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
+        let emit =
+            emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
         assert!(emit.frames_emitted > 0, "屏发射非空");
         for q in &quads {
             assert_eq!(
@@ -848,7 +861,7 @@ mod real_corpus {
         }
 
         // ⑥ JUSTIFYTOP 覆写帧（RealmSelectMessage 自带 JustV TOP——非模板值）：
-        // 顶锚首基线=T+行进。
+        // 顶锚行格顶=T、首基线=T+ascender（9px：round(965/1215×9)=7）。
         let msg = tree
             .nodes()
             .iter()
@@ -886,8 +899,14 @@ mod real_corpus {
                 .get_or_render(msize, mtext.chars().next().unwrap())
                 .expect("条目")
                 .bearing_y as f32;
-            let ml = war3::font::markup_line_height(msize as f32, 1.0);
-            assert_eq!(mquads[0].dst[1] + mb, mrect[1] + ml, "Top 首基线=T+行进");
+            let ml =
+                war3::font::metrics::ascender_px_e0236(fm.ascender, fm.descender, msize) as f32;
+            assert_eq!(ml, 7.0, "FRIZQT__@9px ascender=7");
+            assert_eq!(
+                mquads[0].dst[1] + mb,
+                mrect[1] + ml,
+                "Top 首基线=T+ascender"
+            );
         }
 
         // ⑦ 双实例对跑等值（无绝对像素锚纪律）。
@@ -938,7 +957,8 @@ mod real_corpus {
         let provider =
             AtlasGlyphProvider::new(&cache, &atlas, 0).with_font_file(war3::font::FRIZQT_TTF);
         assert_eq!(provider.font_file(), Some(war3::font::FRIZQT_TTF));
-        let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
+        let emit =
+            emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
         assert!(emit.frames_emitted > 0, "MainMenu 真树出字");
         assert_eq!(emit.frames_font_unverified, 0, "已声明文件 ⇒ 无未验帧");
         assert_eq!(
@@ -954,7 +974,8 @@ mod real_corpus {
         // ② 未声明文件 → 未验计数（不猜），且发射产物逐值不变。
         let plain = AtlasGlyphProvider::new(&cache, &atlas, 0);
         assert_eq!(plain.font_file(), None);
-        let emit2 = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &plain, None, None);
+        let emit2 =
+            emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &plain, None, None);
         assert_eq!(
             emit2.frames_font_unverified, emit2.frames_emitted,
             "未声明 ⇒ 全部未验"
@@ -988,17 +1009,38 @@ mod real_corpus {
             .expect("SinglePlayerButton 注册在册");
         let provider = AtlasGlyphProvider::new(&cache, &atlas, 0);
         // 基线（无悬停无按压）。
-        let base = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
+        let base =
+            emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, None);
         assert_eq!(base.frames_hover_hilite, 0, "静息态零高亮");
         assert!(base.frames_hilite_declared > 0, "语料声明面在场");
         // 悬停（无 0x200 旗=真值表不触发——原版一致承载）。
-        let hovered = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, Some(button), None);
+        let hovered = emit_screen_text_quads(
+            &arena,
+            &tree,
+            root,
+            host,
+            800.0,
+            1.0,
+            &provider,
+            Some(button),
+            None,
+        );
         assert_eq!(
             hovered.frames_hover_hilite, 0,
             "语料 FontFlags 无 HIGHLIGHTONMOUSEOVER——悬停支不触发（真值表）"
         );
         // 按压（域A bit2∧域B=按压高亮支）。
-        let pressed = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider, None, Some(button));
+        let pressed = emit_screen_text_quads(
+            &arena,
+            &tree,
+            root,
+            host,
+            800.0,
+            1.0,
+            &provider,
+            None,
+            Some(button),
+        );
         assert!(
             pressed.frames_hover_hilite >= 1,
             "按压触发高亮（域B∧按下）——实测 {}",

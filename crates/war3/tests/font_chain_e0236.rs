@@ -14,8 +14,8 @@ use war3::font::chain::{
     SET_FONT_FN,
 };
 use war3::font::metrics::{
-    cgxfont_metrics_e0236, em_ratio, pixel_height_e0236, round_half_away, FaceAspect,
-    CGX_HEIGHT_CAP,
+    ascender_px_e0236, ascender_ratio, cgxfont_metrics_e0236, em_ratio, pixel_height_e0236,
+    round_half_away, FaceAspect, CGX_HEIGHT_CAP,
 };
 use war3::font::textblock::{
     block_align, block_align_bits, ctx_line_height, ctx_rect_z, line_height_source, BlockChain,
@@ -364,24 +364,53 @@ fn cgxfont_metrics_chain() {
     assert_eq!(round_half_away(-2.5), -3);
     assert_eq!(round_half_away(-2.4), -2);
 
+    // face 度量三字段（2026-12-04 选项对齐刀补 descender——`+0x1b4` 占比分母）。
     let aspect = FaceAspect {
         units_per_em: 2048,
         ascender_units: 1491,
+        descender_units: -431,
     };
     let ratio = em_ratio(aspect);
     assert!((ratio - 1491.0 / 2048.0).abs() < 1e-6);
     assert_eq!(
         em_ratio(FaceAspect {
             units_per_em: 0,
-            ascender_units: 10
+            ascender_units: 10,
+            descender_units: -2,
         }),
         0.0
     );
 
     let m = cgxfont_metrics_e0236(16.0, 1.0, false, Some(aspect));
     assert_eq!(m.pixel_height, 16);
-    assert_eq!(m.ascender_px, round_half_away(ratio * 16.0));
-    assert_eq!(m.ascender_px, 12, "1491/2048×16≈11.65 → 12");
+    // +0x1b4 占比=ascender/(|descender|+ascender)（FUN_6f0e1200 汇编窗
+    // 0x6f0e12bd..0x6f0e1303 的 DIVSS 分母=|desc|+asc，e0236a raw）——非
+    // ascender/unitsPerEm（2026-12-04 勘误：旧断言沿 +0x1c4 的 em 比）。
+    assert!((ascender_ratio(aspect) - 1491.0 / 1922.0).abs() < 1e-6);
+    assert_eq!(m.ascender_px, round_half_away(1491.0 / 1922.0 * 16.0));
+    assert_eq!(m.ascender_px, 12, "1491/1922×16≈12.41 → 12");
+    // 判别锚：asc+|desc|≠unitsPerEm 的 face（FRIZQT__ 真档度量 965/−250/1000）
+    // ——两种占比在 13px 下差 3px（10 vs 13），汇编窗定谳取 10。
+    let frizqt = FaceAspect {
+        units_per_em: 1000,
+        ascender_units: 965,
+        descender_units: -250,
+    };
+    assert_eq!(
+        ascender_px_e0236(frizqt.ascender_units, frizqt.descender_units, 13),
+        10,
+        "965/1215×13≈10.32 → 10"
+    );
+    assert_eq!(
+        round_half_away(0.965 * 13.0),
+        13,
+        "旧 em 比读法=13（勘误前值）"
+    );
+    assert_eq!(
+        ascender_px_e0236(860, -140, 13),
+        11,
+        "dfst-m3u 860/1000×13≈11.18 → 11"
+    );
     assert_eq!(m.outline_height, None);
 
     let outlined = cgxfont_metrics_e0236(16.0, 1.0, true, Some(aspect));

@@ -2409,3 +2409,13 @@
 - **未决**：原①③沿留；新登记——屏 8 高级选项旗标源（`glue/w3gs.rs` statString 布局与增补 Q10 相抵，白名单外）、`MapDescValue` 多行截断体 `FUN_6f2a23d0`、`FUN_6f17fa90` 内环与 `FUN_6f2a2540` 退位环措辞差、文本宽估测承载（真实字形度量未接）、存档局支、归档内小地图真图、屏 11 入房客机端旗标、产物残差（列表内景仍亮 6–8、面板行位低 2–3 px）。原版一致性未验收。
 - **登记**：`docs/evidence/e0331.md` 消费认领节、`docs/EVIDENCE.md` E-0331 行、本节、任务记录；`docs/TRACKS.md` 未改（他窗在途）。
 - **下一入口**：他机原版侧同口径读数对版（列表内景残差／面板行位）；协议层按 Q10 勘正 statString 后接屏 8 高级选项旗标；归档小地图真图与 `MapDescValue` 多行截断取证。
+## 第 105 轮（2026-12-04，OPTIONS-ALIGN-W 纯消费写码窗——用户回执「选项子菜单要默认点击游戏性才出现背景框，还有有些操作和文字没有对齐」：问题①=证据链定谳原版入场即无 tab 面板（不改码，交用户核对）；问题②两根因修复＝行格内基线（全屏文字偏低 2–3px）＋自适应文本双路径同源真测（标签锚链 +0.75/跳下推、滑条右偏 15.6px、「快」压滑条）；四处证据勘误在档；零 REA job、零新 E-ID、零 War3.exe）
+
+- **任务与开工核**：纯消费写码窗；基点 HEAD `3923ba70`；`Game.dll` sha256 核吻合；任务记录 `.zcode/plans/options-align-20261204.md`；读数工场 `.local/options-fix-20261204/`（离屏驱动+确定性读数+在库 raw 转录）。
+- **问题①（背景框）**：槽 55 `FUN_6f2902c0` 入场隐三面板+OKButton（E-0167③）、E-0315① 三面板=纯显隐容器、离场对 tab==3 有专支、TL geoset 26–31 仅「Stand Alternate」可见——原版入场同样无面板，点 tab 才出现；发布包帧差分同形。**不改默认**（自动展开=用户覆写非还原），交用户在原版核对。
+- **问题②根因①**：原版基线=行格顶+`+0x1b4`×(行高/像素高)（`FUN_6f0d9360`→`FUN_6f0e2b10`→`FUN_6f0e2a50` 不变量 `A−B=asc−bitmap_top`；`+0x1b4=round_half_away(asc/(|desc|+asc)×像素高)` e0236a 汇编窗），quad 跨整行格；产品旧形把 E-0224①「y=−行高」（实为行格底沿）当基线→全屏文字偏低（dfst@13=2px、FRIZQT@13=3px）。**勘误三处**：E-0224③「+0x40 加四角 x」实为加四顶点 y（=e2a50 B 支补偿，轴误读销账）；E-0150④「天际线/shelf」实为纯算术三支表；E-0236⑤占比非 em 比。
+- **问题②根因②**：E-0315① `CTextFrame::sub[6/7]` 真实度量此前只供出字镜像且带 +0.75px 余量（101 轮引入，锚链逐跳下推：标签行格心 +2.25px、聊天支持 +3.375px）；控件布局求值器走英文键估测（`text_measurer` 恒 None）→滑条 `LEFT←「慢」RIGHT` 右偏 15.6px、「快」压滑条。修=两路同取 `render::text_extent_of` 无余量真测（余量 `TEXT_WRAP_SLACK_PX` 只进折行预算）＋Options 接 `owned_text_extent_measurer` 真测回调。
+- **落码**：`font/metrics.rs`（`ascender_ratio`/`ascender_px_e0236`/`glyph_cell_place_e0150`/`descender_units`）；`render/frameui/text.rs`（`GlyphProvider::cell_baseline` 缺省=行高旧形、真 face 覆写）；`render/atlas.rs`（行数钳 `min(rows,格高)`、真测、回调工厂）；`menuflow/options_widgets.rs`+`assemble.rs`（接线）；`render/mod.rs` 导出；新套件 `font_cellplace_e0150`。
+- **验证**：新套件 7/7；既有锚按勘误更新（font_chain 判别锚 965/−250@13→10；font_atlas Middle/Top 基线锚 asc@10px=8、@9px=7；font_cjk 槽高=钳后）；同域 53 目标×两配置**仅 2 红均 HEAD 存量**（e0307 part#13=103 轮已定因待重钉；font_pixels 8.9px=zh 语料陈旧阈值——隔离 HEAD 树同值 A/B 已证）；变异红证 M1–M4 全命中+字节级还原绿；rustfmt 触及文件全过（CRLF 保持）；临时探针 5 件删。修后读数：复选框标签墨心 162.5–163.5 对控件心 163.0、滑条 [58,345]、「快」左=355 不压滑条（套件断言非目测）。
+- **未决**：问题①请用户核对原版；e0307 重钉与 font_pixels 阈值归各自归属窗；e0224 新未决 i（水平左沿 pen 对产品 pen+bearing_x）/j（H 装载点 OUTLINE 差 2）/k（出结构指代）；非 FIXEDSIZE 整格缩放 s=L/fontpx 未折；其余自适应文本屏未接线（估测）；下拉框/编辑框文字未出字另刀；设备带 ±0.5 角偏置沿留。
+- **登记**：`docs/evidence/{e0150,e0224,e0236,e0315}.md` 勘误/消费注记、`docs/EVIDENCE.md` 四行增补 token、本节、任务记录；`docs/TRACKS.md` 未改（他窗在途件在途）。

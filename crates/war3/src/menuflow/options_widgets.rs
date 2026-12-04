@@ -151,6 +151,23 @@ pub struct OptionsWidgetsState {
     pub confirm_root: Option<FrameId>,
     /// 上一次渲染展开菜单时的逐项像素矩形缓存（供点击/悬停命中）。
     last_open_popup_rect: Option<([f32; 4], Vec<[f32; 4]>)>,
+    /// 文本帧自适应尺寸真测回调（E-0315 事实① `CTextFrame::sub[6/7]`＝真实字形
+    /// 度量）。`fontraster` 运行期由 menuflow 接线——**与出字路径同一函数**
+    /// （`render::text_extent_of`）；`None`＝无字体的测试档走内置确定性估测。
+    /// 2026-12-04 选项对齐刀：旧形控件布局恒走英文键名估测，zh-CN 下滑条
+    /// LEFT←「慢」RIGHT 锚比真测宽 15.6px（「快」标签压进滑条）。
+    pub text_measurer: Option<TextMeasurerHandle>,
+}
+
+/// 真测回调句柄（`&'static TextSizeFn` 的 `Debug`/`Clone` 载体——`dyn Fn` 自身
+/// 不实现 `Debug`）。
+#[derive(Clone, Copy)]
+pub struct TextMeasurerHandle(pub &'static crate::render::frameui::widgets::TextSizeFn<'static>);
+
+impl std::fmt::Debug for TextMeasurerHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("TextMeasurerHandle(..)")
+    }
 }
 
 impl OptionsWidgetsState {
@@ -288,6 +305,7 @@ impl OptionsWidgetsState {
             confirm_tree: None,
             confirm_root: None,
             last_open_popup_rect: None,
+            text_measurer: None,
         };
         this.sync_from_prefs(prefs);
         this.sync_panel_visibility(arena, 0);
@@ -413,6 +431,7 @@ impl OptionsWidgetsState {
         // 先用自适应文本布局求一遍基础矩形，算出各 Slider Thumb 精确 UI 偏移与展开菜单坐标。
         let base_overlay = WidgetRenderOverlay {
             enable_adaptive_text: true,
+            text_measurer: self.text_measurer.map(|h| h.0),
             ..Default::default()
         };
         let base_rects =
@@ -517,7 +536,7 @@ impl OptionsWidgetsState {
         });
 
         WidgetRenderOverlay {
-            text_measurer: None,
+            text_measurer: self.text_measurer.map(|h| h.0),
             enable_adaptive_text: true,
             checked_frames,
             slider_thumbs,

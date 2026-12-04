@@ -795,6 +795,26 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             &mut menu.rt.prefs,
             &resolve_str,
         );
+        // 文本帧自适应尺寸真测回调（E-0315 事实①——`CTextFrame::sub[6/7]` 取
+        // 真实字形度量）：控件布局求值器与出字路径同源（`render::text_extent_of`）。
+        // 2026-12-04 选项对齐刀：旧形控件布局恒走英文键名估测——zh-CN 下「慢」
+        // 标签真测 13px／估测 28.6px，滑条 LEFT←RIGHT 锚右偏 15.6px、「快」标签
+        // 压进滑条。闭包随 provider 持有 `'static` 缓存句柄，装配期泄漏一次。
+        #[cfg(feature = "fontraster")]
+        if let Some(f) = menu.font.as_ref() {
+            let mut provider =
+                crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, 0).with_font_file(f.file);
+            if let Some(cjk) = f.cjk_cache {
+                provider = provider.with_cjk_cache(cjk);
+            }
+            ow.text_measurer = Some(super::options_widgets::TextMeasurerHandle(&*Box::leak(
+                crate::render::owned_text_extent_measurer(
+                    provider,
+                    super::runtime::UI_SCALE,
+                    super::MENU_Y_SCALE,
+                ),
+            )));
+        }
         if let Ok(confirm_tree) = compiler.build("OptionsConfirmDialog", &dfa, &faces) {
             let cnode = def_node_from_tree(&confirm_tree, confirm_tree.root());
             let croot = menu.rt.mgr.arena.build_from_defs(&cnode);

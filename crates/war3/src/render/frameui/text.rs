@@ -52,6 +52,28 @@ pub trait GlyphProvider {
     fn glyph_emit_slot(&self, _size: u16, _ch: char) -> Option<GlyphEmitSlot> {
         None
     }
+
+    /// 行格内基线位置（追加段，2026-12-04 选项对齐刀：原版字形在行格内的纵向落位
+    /// 规则——行格顶起算、顶行在上像素系）。证据（全在库，零新取证）：
+    /// - `FUN_6f0da870`（e0111rj/e217a raw）：每字形 quad 的 y 跨**整行格**
+    ///   `[y, y+行高]`（顶边=`DAT_6fbbd394+fVar6+y`、底边=`DAT_6fbbd398+y`），
+    ///   再把 GLYPHBITMAPDATA `+0x40`×`fVar22` 加到**四角 y**（E-0224 事实③记作
+    ///   「加到四角 x＝右承载修正」＝轴误读，勘误候选）；
+    /// - `FUN_6f0e2b10`（e150a/e128a raw）→ `FUN_6f0e2a50`（e150b raw）：以
+    ///   `ascender(+0x1b4) − slot.bitmap_top(+0x68)` 求位图顶在格内的偏移 A、
+    ///   溢出量 B（三支恒有 `A − B = ascender − bitmap_top`），位图行数钳
+    ///   `min(rows, 格高)`；
+    /// - `FUN_6f0e1200`（e0236a 汇编窗）：`+0x1b4 = round_half_away(ascender/
+    ///   (|descender|+ascender) × 像素高)`。
+    ///
+    /// ⇒ 不变量：**基线 = 行格顶 + ascender × (行高/像素高)**（`fVar22`＝
+    /// `FUN_6f0d0310 出值/+0x1b0` 缩放）。E-0224 事实①「首行基线=−行高」的 `y`
+    /// 实为行格**底**沿。缺省实现＝`line_advance`（基线落在行格底——无 face 度量
+    /// 的占位 provider 沿用旧形，不冒充原版；真 face 由
+    /// [`crate::render::AtlasGlyphProvider`] 覆写）。
+    fn cell_baseline(&self, _size: u16, line_advance: f32) -> f32 {
+        line_advance
+    }
 }
 
 /// 空实现（栅格刀归位前占位：advance 缺席、零 glyph）。
@@ -159,8 +181,10 @@ pub struct GlyphEmitSlot {
     /// [`DrawList::textures`] 下标。
     pub texture: u32,
     /// 目的矩形（相对行基线原点的偏置+尺寸，顶行在上像素空间
-    /// `[dx, dy_top, dx+w, dy_top+h]`——度量源供给；含右承载 `+0x40×fVar22`
-    /// 修正面〔E-0224 事实③ GLYPHBITMAPDATA+0x40 项〕与角偏置由 provider 折入）。
+    /// `[dx, dy_top, dx+w, dy_top+h]`——度量源供给；位图顶=基线−bitmap_top
+    /// 即已含原版 `+0x40×fVar22` 整格平移〔`FUN_6f0e2a50` 出参 B，加到四角
+    /// **y**——2026-12-04 勘误：E-0224 事实③「加到四角 x＝右承载修正」为轴误读〕
+    /// 与格内偏移 A 的合成；设备带角偏置 DAT_6fbbd388..398 未折入沿留）。
     pub dst: [f32; 4],
 }
 
@@ -320,9 +344,15 @@ pub enum MarkupVAlign {
 /// （块底贴矩形底）。配合 FUN_6f0d7e30 发射空间（首行基线=−行高、逐行
 /// −行进，块基线跨度=[−总高,−行高]），换算到顶行在上的像素系
 /// （`rect_px=[l,t,r,b]`）：
-/// - Top：首基线 `t+行进`（与既有顶对齐工程承载 origin=帧顶+行高往返同值）；
+/// - Top：首行格底 `t+行进`（与既有顶对齐工程承载 origin=帧顶+行高往返同值）；
 /// - Middle：`t+(H−总高)/2+行进`；
-/// - Bottom：`t+H−总高+行进`（末行基线=底沿）。
+/// - Bottom：`t+H−总高+行进`（末行格底=底沿）。
+///
+/// **返回的 y＝首行格底沿（发射空间原点），不是基线**（2026-12-04 选项对齐刀
+/// 勘误：E-0224 事实①「首行基线=−行高」的 `y` 经 `FUN_6f0da870` quad 跨
+/// `[y, y+行高]`＋`FUN_6f0e2a50` 落位规则定谳为行格底；真基线=行格顶+
+/// [`GlyphProvider::cell_baseline`]，由 `emit_markup_rows_e0224` 折入——旧称
+/// `first_baseline` 的锚公式三支逐值不变）。
 ///
 /// 总高=行数×行进（db0c0 `(行−1)×ctx+0x6c+行×ctx+0x1c`，行距槽66 恒 0）；
 /// `+0x74/+0x78` 设备带归一消费面（FUN_6f0e2da0 带）仍未逐体——重建侧在
@@ -401,8 +431,9 @@ pub(crate) fn walk_markup_rows_e0224(
     rows
 }
 
-/// 行发射（sized/anchored 共用私有体：行 y=`origin[1]+i×line_advance`、
-/// 行 x=`origin[0]+start_x+笔位`；槽优先/`glyph_quad` 简单面回退）。
+/// 行发射（sized/anchored 共用私有体：行格底=`origin[1]+i×line_advance`、
+/// 基线=行格顶+[`GlyphProvider::cell_baseline`]（原版行格内落位规则，见该
+/// 方法注记）；行 x=`origin[0]+start_x+笔位`；槽优先/`glyph_quad` 简单面回退）。
 fn emit_markup_rows_e0224(
     rows: &[(Vec<crate::font::MarkupRowChar>, f32)],
     align: crate::font::MarkupAlign,
@@ -414,7 +445,9 @@ fn emit_markup_rows_e0224(
     let mut out = Vec::new();
     for (row_index, (chars, width)) in rows.iter().enumerate() {
         let start_x = align.start_x(*width);
-        let row_y = origin[1] + row_index as f32 * line_advance;
+        // 行格底（db0c0 块原点锚＋d7e30 首行 y=−行高、逐行 −行进）→ 行格顶 → 基线。
+        let cell_top = origin[1] + row_index as f32 * line_advance - line_advance;
+        let row_y = cell_top + provider.cell_baseline(font_size, line_advance);
         for rc in chars {
             let pen = [origin[0] + start_x + rc.x, row_y];
             let quad = match provider.glyph_emit_slot(font_size, rc.ch) {
@@ -464,7 +497,7 @@ pub fn text_markup_quads_e0224_sized(
 /// [`text_markup_quads_e0224_sized`] 的 origin 显式入参面由 E-0224 事实①
 /// FUN_6f0db0c0 对齐锚闭合——`frame_rect_px`（像素矩形 `[l,t,r,b]`，顶行在上）
 /// + JustH/JustV 经 [`text_anchor_e0224`] 解出锚（水平=左沿/中点/右沿、
-/// 垂直=Top/Middle/Bottom 三支首基线）后发射。原 origin 面（顶对齐+调用方
+/// 垂直=Top/Middle/Bottom 三支首行格底）后发射。原 origin 面（顶对齐+调用方
 /// 自算 x 锚）保留为覆写——既有测试/冒烟面不破。
 pub fn text_markup_quads_e0224_anchored(
     text: &str,

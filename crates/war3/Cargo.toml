@@ -120,6 +120,13 @@ required-features = ["render"]
 name = "font_atlas_e0224"
 required-features = ["render"]
 
+# 字形行格落位消费验收（2026-12-04 选项对齐刀）：FUN_6f0e2a50 逐支表＋不变量/
+# 占位 provider 旧形=无门+render 门；真档段（行格内基线=行格顶+ascender、行数钳、
+# 文本帧真测无余量、控件布局与出字镜像同源）=#[cfg(feature = "fontraster")] 门内。
+[[test]]
+name = "font_cellplace_e0150"
+required-features = ["render"]
+
 # E-0234① 阴影发射消费验收（2026-11-15 阴影刀）：
 [[test]]
 name = "font_shadow_e0234"

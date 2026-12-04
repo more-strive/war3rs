@@ -37,16 +37,23 @@
 //!    （2026-11-15 字体度量刀）。
 //! 3. **垂直/水平对齐锚**：**FUN_6f0db0c0 体**（在库 e0224a raw——档内
 //!    「+0x74/+0x78 未逐体」注记的锚计算即此体）三支锚公式闭合——水平=
-//!    左沿/中点/右沿（JustH）、垂直=Top/Middle/Bottom 首基线（JustV 三名表
+//!    左沿/中点/右沿（JustH）、垂直=Top/Middle/Bottom 首行格底（JustV 三名表
 //!    E-0100⑤；壳解码 e217a raw——E-0217①「bit3/5/4」序勘误），经
 //!    [`text_anchor_e0224`]/`text_markup_quads_e0224_anchored` 消费
 //!    （2026-11-15 字体度量刀；原顶对齐+左沿锚工程承载退役——Top 支与原
 //!    承载往返同值）。JustV 属性缺省=Top（CTextFrame 构造体未显式写
 //!    +0x21c，池零初始化**推断级**；语料按钮模板显式 JUSTIFYMIDDLE）。
+//!    **行格内基线**（2026-12-04 选项对齐刀）＝行格顶+ascender×缩放
+//!    （[`GlyphProvider::cell_baseline`]——`FUN_6f0e2a50`/`FUN_6f0e2b10`/
+//!    `FUN_6f0e1200` 在库定谳；旧「基线=行格底」为 E-0224①「首行基线=−行高」
+//!    的轴位误读，全屏文字因此低 2px〔dfst〕/3px〔FRIZQT〕）。
 //!    `+0x74/+0x78` 设备带归一消费面（FUN_6f0e2da0 带）仍未逐体＝沿留。
-//! 4. **GLYPHBITMAPDATA +0x40 右承载修正与设备带角偏置**（DAT_6fbbd388..398）
-//!    不折入——GlyphCache 度量面为 FT2 公开语义子集（E-0217 未决①既有声明
-//!    沿用）；四域值域/翻转惯例以页内子矩形直接归一承载。
+//! 4. **GLYPHBITMAPDATA +0x40＝纵向整格平移**（`FUN_6f0e2a50` 出参 B，发射体加到
+//!    四角 **y**——E-0224 事实③「加到四角 x＝右承载修正」勘误）：槽矩形按 FT
+//!    语义直接给位图位置即与原版「格内偏移 A＋平移 B」同位（不变量自检见
+//!    [`AtlasGlyphProvider::slot_of`]）；位图行数钳 `min(rows, 像素高)` 已折入。
+//!    设备带角偏置（DAT_6fbbd388..398 ±0.5）仍不折入＝沿留；四域值域/翻转惯例
+//!    以页内子矩形直接归一承载。
 //! 5. **原版 atlas 页组织**：未取证（E-0224 适用范围不含）——页尺寸/打包算法
 //!    =工程选择，见 `font::raster::GlyphAtlas` 模块声明。
 //!
@@ -70,13 +77,23 @@ use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use crate::font::chain::{select_text_font, TextFontSelection};
+use crate::font::metrics::{ascender_px_e0236, glyph_cell_place_e0150};
 use crate::font::raster::{GlyphAtlas, GlyphCache};
 use crate::font::textblock::{ctx_line_height, line_height_source};
+use crate::render::frameui::widgets::TextSizeFn;
 use crate::render::frameui::{
     font_pixel_height_e0224, glyph_cache_key, shadow_offset_e0234, shadow_quads_e0234,
     text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider, MarkupVAlign,
     SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
+
+/// 折行预算的工程容差（像素）。文本帧矩形＝真测自适应尺寸（E-0315 事实①：
+/// GetWidth=不折行单行宽）时，走查预算恰等于行宽——px↔UI 因子往返
+/// （`w/ui_scale×ui_scale`）的浮点噪声会让末字「溢出」折行（2026-12-03 局域网
+/// 对版窗回执）。容差只进**折行预算**，不进帧矩形（2026-12-04 选项对齐刀勘误：
+/// 旧形把余量加进测得尺寸，经锚链逐跳下推控件——TOPLEFT←BOTTOMLEFT 链每跳
+/// +0.75px）。整数推进下不改变任何原版折行判定（行宽超预算 ≥1px 即折）。
+pub const TEXT_WRAP_SLACK_PX: f32 = 0.75;
 
 /// 字形图集 GlyphProvider 实装（E-0224③ provider 供给面真身）。
 ///
@@ -190,6 +207,19 @@ impl<'a> AtlasGlyphProvider<'a> {
         self.atlas.borrow().len()
     }
 
+    /// face 的 ascender 像素（`CGxFont+0x1b4`＝`FUN_6f0e1200` 汇编窗：
+    /// `round_half_away(ascender/(|descender|+ascender) × 像素高)`，E-0236⑤）。
+    fn ascender_px(&self, cjk: bool, size: u16) -> i32 {
+        let m = self.cell_for(cjk).borrow().face().metrics();
+        ascender_px_e0236(m.ascender, m.descender, size)
+    }
+
+    /// 行格内基线（[`GlyphProvider::cell_baseline`] 真身）：`ascender × (行高/
+    /// 像素高)`——`fVar22`＝`FUN_6f0d0310 出值/+0x1b0` 缩放同式。
+    fn cell_baseline_of(&self, cjk: bool, size: u16, line_advance: f32) -> f32 {
+        self.ascender_px(cjk, size) as f32 * (line_advance / size as f32)
+    }
+
     /// 发射槽（glyph_emit_slot 本体；栅格失败=无槽）。
     fn slot_of(&self, size: u16, ch: char, cjk: bool) -> Option<GlyphEmitSlot> {
         // 双 face 键位（共享图集 tagging：CJK=bit31——size 域 ≤0x7FFF）。
@@ -200,6 +230,17 @@ impl<'a> AtlasGlyphProvider<'a> {
             let e = cache.get_or_render(size, ch).ok()?;
             (e.bearing_x, e.bearing_y, e.width, e.rows)
         };
+        // 行数钳（`FUN_6f0e2b10`：`param_4 = min(rows, 格高)`，节点 `+0x2c` 即钳后
+        // 行数——超出字形格高的底部行不进纹理格）。格高＝像素高（非 OUTLINE：
+        // `+0xa8`＝`+0xa4`；OUTLINE `−2` 内缩与寄存器实参来源沿留）。
+        let cell_h = size as u32;
+        let rows_shown = rows.min(cell_h);
+        // 落位不变量自检（`FUN_6f0e2a50` 三支 `A − B = ascender − bitmap_top`）：
+        // 槽矩形按 FT 语义直接给 `顶=基线−bitmap_top`，与原版「格内偏移 A＋整格
+        // 平移 B」合成逐值同位。
+        let (a, b) =
+            glyph_cell_place_e0150(cell_h, self.ascender_px(cjk, size), bearing_y, rows_shown);
+        debug_assert_eq!(a - b, self.ascender_px(cjk, size) - bearing_y);
         // 放置面（图集命中不重打包；miss=栅格入缓存后 shelf 追加）。
         // 注：查面先析出值再分支——match 暂不变借用会覆盖 None 臂的
         // borrow_mut（RefCell 双借用冲突）。
@@ -225,18 +266,19 @@ impl<'a> AtlasGlyphProvider<'a> {
         // +0x54=u_right、+0x50=v_top、+0x48=v_bottom）。
         let u0 = placement.x as f32 / pw;
         let u1 = (placement.x + placement.width) as f32 / pw;
+        // v 域只覆盖钳后行数（图集放置仍存整幅位图；超出格高的底部行不进 UV）。
         let v0 = placement.y as f32 / ph;
-        let v1 = (placement.y + placement.height) as f32 / ph;
+        let v1 = (placement.y + rows_shown) as f32 / ph;
         Some(GlyphEmitSlot {
             uv_domains: [v1, u0, v0, u1],
             texture: self.page_base + placement.page,
             // 目的矩形（相对笔位=行基线原点）：左=bearing_x、顶=−bearing_y
-            // （基线上方为正——屏幕 y-down 顶行在上消费形）。
+            // （基线上方为正——屏幕 y-down 顶行在上消费形）；高=钳后行数。
             dst: [
                 bearing_x as f32,
                 -(bearing_y as f32),
                 bearing_x as f32 + width as f32,
-                -(bearing_y as f32) + rows as f32,
+                -(bearing_y as f32) + rows_shown as f32,
             ],
         })
     }
@@ -284,6 +326,10 @@ impl GlyphProvider for AtlasGlyphProvider<'_> {
 
     fn glyph_emit_slot(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
         self.slot_of(size, ch, false)
+    }
+
+    fn cell_baseline(&self, size: u16, line_advance: f32) -> f32 {
+        self.cell_baseline_of(false, size, line_advance)
     }
 }
 
@@ -346,6 +392,10 @@ impl GlyphProvider for FaceView<'_, '_> {
         self.provider.slot_of(size, ch, self.cjk)
     }
 
+    fn cell_baseline(&self, size: u16, line_advance: f32) -> f32 {
+        self.provider.cell_baseline_of(self.cjk, size, line_advance)
+    }
+
     /// 旧简单整段面（接管路径不走——markup 感知面在 anchored；本臂按
     /// face 视图同形装配，legacy 调用者兼容）。
     fn glyph_quads(&self, text: &str, size: u16, base_rect: [f32; 4]) -> Vec<DrawQuad> {
@@ -397,6 +447,54 @@ pub fn emit_screen_text_quads(
     )
 }
 
+/// 文本帧自适应尺寸真测（E-0315 事实① `CTextFrame::sub[6/7]` 原版语义：
+/// GetWidth＝`FUN_6f17fb90` 不折行单行宽、GetHeight＝`FUN_6f17fcd0` 行数×行高
+/// ——发射器**同一推进源**（`walk_markup_rows_e0224` + provider face）在
+/// `max_width=∞` 下走查；返回 UI 域单位）。宽=各行真实行宽最大值、高=行数×行高，
+/// **不加任何余量**（余量只进折行预算，见 [`TEXT_WRAP_SLACK_PX`]）。无文本/无
+/// 字号的帧回退确定性估测 [`crate::render::frameui::widgets::default_text_extent_ui`]。
+///
+/// 控件布局与出字两条求值路径必须同用本函数（2026-12-04 选项对齐刀：旧形控件
+/// 布局走英文键名估测——滑条 LEFT←「慢」RIGHT 锚在 zh-CN 下右偏 15.6px、「快」
+/// 标签压进滑条；出字路径另加余量逐跳下推）。
+pub fn text_extent_of(
+    provider: &AtlasGlyphProvider<'_>,
+    node: &Node,
+    ui_scale: f32,
+    y_scale: f32,
+) -> [Option<f32>; 2] {
+    match text_params(node, ui_scale, y_scale) {
+        Some(p) => {
+            let face = provider.face_view(provider.cjk_takeover(p.font_name.as_deref()));
+            let rows = crate::render::frameui::text::walk_markup_rows_e0224(
+                &p.text,
+                p.font_size,
+                p.font_flags,
+                f32::INFINITY,
+                [1.0; 4],
+                p.char_spacing,
+                &face,
+            );
+            let w_px = rows.iter().map(|r| r.1).fold(0.0f32, f32::max);
+            let line_h = crate::font::markup_line_height(p.frame_height, y_scale);
+            let h_px = rows.len().max(1) as f32 * line_h;
+            [Some(w_px / ui_scale), Some(h_px / ui_scale)]
+        }
+        None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
+    }
+}
+
+/// 拥有型真测回调（供 `WidgetRenderOverlay::text_measurer` 消费——控件布局
+/// 求值器与出字镜像同源真测；`provider` 随闭包持有，`'static`＝缓存/图集句柄
+/// 本就 `'static` 泄漏承载）。
+pub fn owned_text_extent_measurer(
+    provider: AtlasGlyphProvider<'static>,
+    ui_scale: f32,
+    y_scale: f32,
+) -> Box<TextSizeFn<'static>> {
+    Box::new(move |node| text_extent_of(&provider, node, ui_scale, y_scale))
+}
+
 /// [`emit_screen_text_quads`] 带控件禁用态入参（E-0275⑤ 槽66 三态真值表
 /// 非激活支消费面）：`disabled`＝禁用控件帧集（本帧或祖先∈集=域A
 /// ACTIVE 清——非激活 ∧ 无 0x80 施加位 ⇒ 主色灰化 `gray_out`）。
@@ -414,36 +512,8 @@ pub fn emit_screen_text_quads_with_state(
 ) -> ScreenTextEmit {
     let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host));
-    // 文本实测回调（E-0315① 真实字形度量＝原版 `FUN_6f17fb90/fcd0` 语义）：
-    // 与发射器**同一推进源**（`walk_markup_rows_e0224` + provider face）在
-    // `max_width=∞` 下走查——宽=各行真实行宽最大值、高=行数×行高。盒宽因此
-    // 恰容整行（不折行——原版 GetWidth 即不折行单行宽），修「估测盒宽与真实
-    // 排布不符→末字溢出折行」缺陷（2026-12-03 用户回执：LAN 底栏说明行多折
-    // 一行）。+0.75px 安全余量吸收 px↔UI 因子往返浮点噪声。
-    let measure = |node: &Node| -> [Option<f32>; 2] {
-        match text_params(node, ui_scale, y_scale) {
-            Some(p) => {
-                let face = provider.face_view(provider.cjk_takeover(p.font_name.as_deref()));
-                let rows = crate::render::frameui::text::walk_markup_rows_e0224(
-                    &p.text,
-                    p.font_size,
-                    p.font_flags,
-                    f32::INFINITY,
-                    [1.0; 4],
-                    p.char_spacing,
-                    &face,
-                );
-                let w_px = rows.iter().map(|r| r.1).fold(0.0f32, f32::max);
-                let line_h = crate::font::markup_line_height(p.frame_height, y_scale);
-                let h_px = rows.len().max(1) as f32 * line_h;
-                [
-                    Some((w_px + 0.75) / ui_scale),
-                    Some((h_px + 0.75) / ui_scale),
-                ]
-            }
-            None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
-        }
-    };
+    // 文本自适应尺寸（E-0315 事实①）＝[`text_extent_of`]（与控件布局同一真测）。
+    let measure = |node: &Node| text_extent_of(provider, node, ui_scale, y_scale);
     solver.text_measure = Some(&measure);
     let mut out = ScreenTextEmit::default();
     emit_frame(
@@ -782,7 +852,9 @@ fn emit_frame(
                     }
                     let face = provider.face_view(cjk);
                     let px = layout_to_px(&rect, &host);
-                    let max_width = (px[2] - px[0]).max(0.0);
+                    // 折行预算＝帧宽＋工程容差（容差只进预算，不进帧矩形——
+                    // 见 [`TEXT_WRAP_SLACK_PX`]）。
+                    let max_width = (px[2] - px[0]).max(0.0) + TEXT_WRAP_SLACK_PX;
                     // 对齐锚（E-0224① db0c0 体：水平=左/中/右沿、垂直=JustV
                     // 三支首基线——模块声明 3；矩形=父帧矩形继承面既有回退，
                     // 不回退）。
