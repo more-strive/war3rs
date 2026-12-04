@@ -1,0 +1,198 @@
+//! 首帧装配：发射集走查合并 DrawList、槽3 路由普查与宿主矩形注入（`impl HudRuntime` 分文件承载）。
+
+use super::*;
+
+impl HudRuntime {
+    /// 首帧（结构级+布局轨+动态层）：发射集逐帧走查（槽9 序，E-0216）合并
+    /// DrawList + 39 名槽3 路由普查 + 发射成员宿主矩形注入（仲裁件②
+    /// 裁定「消费」）+ 结果屏动态发射（层 4：显示位在身时
+    /// [`ENDING_EMISSION`] 成员追加发射）。发射集外 34 名**不发射**（未决
+    /// 沿留①——非「隐藏」，是证据未及：余名归 `FUN_6f1c2a90` 惰建编排面；
+    /// GameResultDialog 一名已由动态层承载）。可重复调用（不改 arena 帧拓扑
+    /// 与显隐位；`&mut` 仅为布局轨提交与纹理在场核验读档——重复提交同
+    /// 矩形/同快照不改生效计数）。
+    ///
+    /// 时序前置：CGameUI 已构造（lifecycle.ui_built，§13 实测构造发生在装载
+    /// 屏期内）；未构造的会话（如 Glue 相位）不发射——空 DrawList + 空发射
+    /// 集如实返回（普查/登记计数仍报，布局生效=0）。
+    ///
+    /// 宿主矩形=资产上下文分辨率（LayoutRect c=[底0, 左0, 顶高, 右宽]，
+    /// frameui 顶行在上换算基准）；ui_scale=宽（E-0005 缺省 800；单一尺度=
+    /// frameui 选型 6 沿留）。
+    ///
+    /// 布局轨提交值=宿主矩形四分量（发射根矩形=宿主矩形，E-0216⑤ 与
+    /// walk 同值同源——不另造布局参数；E-0209g：+0x44..+0x50 写入方=
+    /// 拉取式布局求值，本刀以槽3 提交面承载首帧注入，求值瀑布面沿留）。
+    pub fn first_frame(&mut self) -> (DrawList, FirstFrameStats) {
+        let host = LayoutRect {
+            c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
+        };
+        let scale = self.ctx.width as f32;
+        // 普查（纯函数，bind 面事实——与发射门无关）。
+        let names: Vec<&'static str> = self.bindings.iter().map(|b| b.name).collect();
+        let census = slot3_census(&names);
+        let mut list = DrawList::default();
+        let mut walked: Vec<&'static str> = Vec::new();
+        if self.ui_built {
+            for name in FIRST_FRAME_EMISSION {
+                // 字段局部借用（bindings/arena/slot3_layout 不相交——布局轨
+                // 提交需要 &mut slot3_layout）。
+                let Some(b) = self.bindings.iter().find(|b| b.name == *name) else {
+                    continue; // 发射集成员绑定失败：frames_failed 已归因，不猜补
+                };
+                let Some(tree) = b.tree.as_ref() else {
+                    // 嵌套声明无独立树（当前发射集无此类；防御性跳过=未决①域内
+                    // 嵌套成员的发射须先解所属子树走查面）。
+                    continue;
+                };
+                walked.push(name);
+                let sub = walk_screen(&self.arena, tree, b.frame, host, scale, bg_resolver);
+                merge_draw_list(&mut list, sub);
+                // 布局轨提交：发射成员已登记 simple 族布局域 → 首帧宿主矩形
+                // 注入（0x6f0bd920 体序模型）；未登记=非 simple 类，不提交。
+                if self.slot3_layout.state(b.frame).is_some() {
+                    self.slot3_layout.apply_layout_rect(b.frame, host.c);
+                }
+            }
+            // 动态发射（会话驱动·结果状态面，层 4）：GameResultDialog 显示位
+            // 在身（Ending 相位 apply_snapshot 已 vt+0xd4 语义清位0）→ 子树
+            // 发射（E-0177：原版=GOM 惰建+模态显 one-shot；模型=结构恒在场，
+            // 以显示位承载动态面——隐藏位在身时 walk 守卫亦会跳过该子树，
+            // 显示位门控与守卫双保险同源）。发射集=ENDING_EMISSION（契约表
+            // 单一源）。
+            //
+            // 发射根矩形（机制④，刀C）：锚契约成员（[`ENDING_ROOT_ANCHOR`]）
+            // 以对话框矩形为 walk 宿主（根矩形/裁剪/px 基三合一），发射后
+            // [`translate_to_host`] 平移回屏坐标系；表外成员沿宿主矩形。
+            if self.result_dialog_visible() {
+                for &name in ENDING_EMISSION {
+                    let Some(b) = self.bindings.iter().find(|b| b.name == name) else {
+                        continue; // 契约成员绑定失败：报告已归因，不猜补
+                    };
+                    let Some(tree) = b.tree.as_ref() else {
+                        continue; // 嵌套声明无独立树（当前契约集无此类，防御性）
+                    };
+                    walked.push(name);
+                    match self.ending_emission_rect(name, host, scale) {
+                        Some(rect) => {
+                            let mut sub =
+                                walk_screen(&self.arena, tree, b.frame, rect, scale, bg_resolver);
+                            translate_to_host(&mut sub, &rect, &host);
+                            merge_draw_list(&mut list, sub);
+                        }
+                        None => {
+                            let sub =
+                                walk_screen(&self.arena, tree, b.frame, host, scale, bg_resolver);
+                            merge_draw_list(&mut list, sub);
+                        }
+                    }
+                }
+            }
+        }
+        // 纹理在场核验：链四档直查 → 未中者经裸名解析域回落（E-0183①：
+        // FDF 裸名→war3skins.txt 键→皮肤值路径→变体逐个在档检查；域门=
+        // ctx.skin）。读出即弃，只做在场性；解析命中记录 (裸名→变体路径)。
+        // 键序=先原样再补名逆形式：DrawList 纹理名经 frameui 入表端补名
+        // （E-0223⑤：名缺 '.' 补 '.blp'）后携带完成名，而 war3skins 键空间
+        // =裸名（E-0183① 三样例直等实证）——两域键形不同，完成名 miss 后
+        // 按 '.blp' 剥离（仅剥离后无点的形，=补名规则的逆）再查一次。
+        let mut missing_textures = Vec::new();
+        let mut skins_resolved: Vec<(String, String)> = Vec::new();
+        for path in &list.textures {
+            let mut hit = false;
+            for (_source, arc) in self.archives.iter_mut() {
+                if arc.read_file(&self.crypt, path.as_bytes()).is_ok() {
+                    hit = true;
+                    break;
+                }
+            }
+            if !hit {
+                if let Some(flow) = self.skins.as_mut() {
+                    let mut outcome = flow.resolve(path);
+                    if matches!(outcome, crate::assetreg::ResolveOutcome::Miss) {
+                        if let Some(bare) = path
+                            .strip_suffix(".blp")
+                            .filter(|s| !s.is_empty() && !s.contains('.'))
+                        {
+                            outcome = flow.resolve(bare);
+                        }
+                    }
+                    if let crate::assetreg::ResolveOutcome::Hit(value) = outcome {
+                        for variant in crate::assetflow::AssetFlow::split_variants(&value) {
+                            let mut vhit = false;
+                            for (_source, arc) in self.archives.iter_mut() {
+                                if arc.read_file(&self.crypt, variant.as_bytes()).is_ok() {
+                                    vhit = true;
+                                    break;
+                                }
+                            }
+                            if vhit {
+                                skins_resolved.push((path.clone(), variant.to_string()));
+                                hit = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if !hit {
+                missing_textures.push(path.clone());
+            }
+        }
+        // 解析命中重映射：DrawList 纹理表的裸名条目替换为解析路径（消费者
+        // 〔渲染层〕拿到即真实资产路径；quad.texture 下标随重建保持指向，
+        // 重映射后再去重——merge_draw_list 同形语义）。未解析条目原样保留
+        // （缺失面由 missing_textures 承载）。
+        if !skins_resolved.is_empty() {
+            let mut new_textures: Vec<String> = Vec::with_capacity(list.textures.len());
+            let mut index_map: Vec<u32> = Vec::with_capacity(list.textures.len());
+            for path in &list.textures {
+                let resolved = skins_resolved
+                    .iter()
+                    .find(|(k, _)| k == path)
+                    .map(|(_, v)| v.clone())
+                    .unwrap_or_else(|| path.clone());
+                if let Some(pos) = new_textures.iter().position(|p| p == &resolved) {
+                    index_map.push(pos as u32);
+                } else {
+                    index_map.push(new_textures.len() as u32);
+                    new_textures.push(resolved);
+                }
+            }
+            for q in list.quads.iter_mut() {
+                q.texture = index_map[q.texture as usize];
+            }
+            list.textures = new_textures;
+        }
+        // 生效域计数：登记面（ctor 形状）与生效面（已提交=+0x54 置位）。
+        let layout_registered = self
+            .bindings
+            .iter()
+            .filter(|b| self.slot3_layout.state(b.frame).is_some())
+            .count();
+        let layout_effective = self
+            .bindings
+            .iter()
+            .filter(|b| self.slot3_layout.state(b.frame).is_some_and(|s| s.valid))
+            .count();
+        let stats = FirstFrameStats {
+            phase: Some(self.snapshot.phase),
+            screen_enum: Some(self.snapshot.screen_enum),
+            ui_built: self.ui_built,
+            emission: walked,
+            bound_frames: self.bindings.len(),
+            arena_frames: self.report.arena_frames,
+            quads: list.quads.len(),
+            textures: list.textures.clone(),
+            missing_textures,
+            skins_resolved,
+            slot3: census,
+            layout_registered,
+            layout_effective,
+            result_dialog_visible: self.result_dialog_visible(),
+            result_variant: self.result_variant,
+            result_code_cache: self.result_code_cache,
+        };
+        (list, stats)
+    }
+}
