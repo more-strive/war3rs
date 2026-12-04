@@ -1,0 +1,49 @@
+# E-0328 增补（U-M9/U-M11/Q4）＋ E-0314 增补（水面两名）静态取证摘要（零桥 Capstone）
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Storm.dll sha256: f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+
+## §0 主注册块（0x6f1e9a50）× native_table.rs 机械对齐
+  GetAttacker                sig=()Hunit;                       fn=0x6f1e16b0 reg_site=0x6f1eaacc table_match=True
+  GetRescuer                 sig=()Hunit;                       fn=0x6f1e4630 reg_site=0x6f1eaae0 table_match=True
+  GetConstructedStructure    sig=()Hunit;                       fn=0x6f1e1d90 reg_site=0x6f1eab58 table_match=True
+  ForceEnumAllies            sig=(Hforce;Hplayer;Hboolexpr;)V   fn=0x6f1e0d10 reg_site=0x6f1eb56c table_match=True
+  ForceEnumEnemies           sig=(Hforce;Hplayer;Hboolexpr;)V   fn=0x6f1e0d50 reg_site=0x6f1eb580 table_match=True
+  SetWaterBaseColor          sig=(IIII)V                        fn=0x6f1f7d60 reg_site=0x6f1ef16c table_match=True
+  SetWaterDeforms            sig=(B)V                           fn=0x6f1f7da0 reg_site=0x6f1ef180 table_match=True
+  StringHash                 sig=(S)I                           fn=0x6f1f8470 reg_site=0x6f1e9c1c table_match=True
+  S2I                        sig=(S)I                           fn=0x6f1f33c0 reg_site=0x6f1e9ba4 table_match=True
+  GetTriggerUnit             sig=()Hunit;                       fn=0x6f1e5e10 reg_site=0x6f1eb1d4 table_match=True
+  GetDyingUnit               sig=()Hunit;                       fn=0x6f1e2110 reg_site=0x6f1eaaf4 table_match=True
+  GetKillingUnit             sig=()Hunit;                       fn=0x6f1e2dc0 reg_site=0x6f1eab08 table_match=True
+  GetConstructingStructure   sig=()Hunit;                       fn=0x6f1e1db0 reg_site=0x6f1eab30 table_match=True
+  GetCancelledStructure      sig=()Hunit;                       fn=0x6f1e1ba0 reg_site=0x6f1eab44 table_match=True
+  ForceEnumPlayers           sig=(Hforce;Hboolexpr;)V           fn=0x6f1e0d90 reg_site=0x6f1eb544 table_match=True
+  ForceEnumPlayersCounted    sig=(Hforce;Hboolexpr;I)V          fn=0x6f1e0dc0 reg_site=0x6f1eb558 table_match=True
+  IsPlayerAlly               sig=(Hplayer;Hplayer;)B            fn=0x6f1e8040 reg_site=0x6f1eca84 table_match=True
+  IsPlayerEnemy              sig=(Hplayer;Hplayer;)B            fn=0x6f1e8090 reg_site=0x6f1eca98 table_match=True
+  StringCase                 sig=(SB)S                          fn=0x6f1f83e0 reg_site=0x6f1e9c08 table_match=True
+  ReviveHeroLoc              sig=(Hunit;Hlocation;B)B           fn=0x6f1f3380 reg_site=0x6f1ebe54 table_match=True
+  ForceUICancel              sig=()V                            fn=0x6f1e0e80 reg_site=0x6f1edc2c table_match=True
+
+## §1 Q1 事件读取三名（E-0328 U-M11）＋ E-0269 对照
+  GetAttacker@0x6f1e16b0: 槽4(0x6f1e5db0)非空门 → 槽6+0x80200∈{0x80212→0x6f248390([+0x38/+0x3c]), 0x8023e→0x6f668640([+0x2c/+0x30])} → 0x6f2651d0(unit,0)
+  GetRescuer@0x6f1e4630:  槽4(0x6f1e5db0)非空门 → 槽6+0x80200∈{0x80213→0x6f248390([+0x38/+0x3c]), 0x8023f→0x6f668640([+0x2c/+0x30])} → 0x6f2651d0(unit,0)
+  GetConstructedStructure@0x6f1e1d90: 无槽4门 → 槽6+0x80200∈{0x8021c, 0x80241} → 尾跳 GetTriggerUnit@0x6f1e5e10(槽0)
+  对照 E-0269: GetDyingUnit/GetConstructingStructure/GetCancelledStructure 皆尾跳 0x6f1e5e10(非 0x6f1e4e5f)；GetKillingUnit 读体同对但判槽5空、无槽4门
+
+## §2 Q2 枚举包装两名（E-0328 U-M9：0x6f1e0d10/0x6f1e0d50 → 0x6f210c20/0x6f210cb0 → 0x6f211290）
+  0x6f210c20/0x6f210cb0: 写 [force+0x3c]=whichPlayer → 调 0x6f211290(filter,-1,mode=1/2) → 清 [force+0x3c]=0
+  0x6f211290: 仅扫槽 0..11 且 [player+0x270]!=0；先压槽 8 调 filter->vt[+0x78] 并弹槽 8，再按 0x6f1c4fe0(cand_slot, ref_slot) 判联盟
+
+## §3 Q3 水面两名（E-0314 增补：SetWaterBaseColor / SetWaterDeforms）
+  CTerrain 单例 [0x6fbee158] (size=0x22f0, ctor=0x6f70be00)：
+    +0x324 水体基色：默认值 [0x6fb6a508]=0xffffffff；唯一运行期写站 SetWaterBaseColor→0x6f76f890→0x6f73d9d0（A<<24|R<<16|G<<8|B 无钳位 &0xFF）
+    +0x73c 水面形变开关：默认值 0；唯一可达运行期写站 SetWaterDeforms→0x6f76f8a0（原样写 dword）；孤立 setter 0x6f76c650 全盘 0 调用/0 指针引用
+
+## §4 Q4 地址冲突终裁（native_table.rs 全对，e0328.md 叙述四处笔误）
+  StringHash: 真入口=0x6f1f8470（注册站 0x6f1e9c1c，前 0xcc，调 Storm.dll!#590）；e0328 记 0x6f1f8450 落在 StringCase@0x6f1f83e0 指令 0x6f1f844c call 末字节
+  S2I:        真入口=0x6f1f33c0（注册站 0x6f1e9ba4，前 0xcc，跳 MSVCR120.dll!atoi）；e0328 记 0x6f1f3390 落在 ReviveHeroLoc@0x6f1f3380 内部 test ecx,ecx
+  连带 ForceEnumAllies/Enemies: 真入口=0x6f1e0d10/0x6f1e0d50（注册站 0x6f1eb56c/0x6f1eb580）；e0328 行 99 记 0x6f1e0f40(中段)/0x6f1e0fc0(未注册 ret 0x18 助手)
+
+## 自检结果: PASS=175/175 FAIL=0
+# probe_output_sha256=67ff878a5be2c76e64174f410a799f460cbe2ce29b3a5e4844ed9824f33aa681

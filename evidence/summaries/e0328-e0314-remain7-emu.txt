@@ -1,0 +1,90 @@
+# E-0328 增补（U-M9/U-M11/Q4）＋ E-0314 增补（水面两名）uc_emu32 真字节对拍摘要
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Storm.dll sha256: f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+uc_emu32.py sha256: 09b83d26278b95d6c171d5501c55a18bd5b43c4005ca35a5dc2bd211d5ab988f (unicorn 2.1.4)
+替身清单（仅边界句柄/容器表/导入，不替代被测算式；argc 均经真实体 ret n 核验）：
+  A组: 0x6f1c3200(0) 取合成 jass_ctx；0x6f1cf390(0)/0x6f1d0a10(0) 合成事件句柄查表；0x6f037350(0) 合成 AGILE 表
+  B组: 0x6f1c3200(0)/0x6f1c3330(1)/0x6f23de10(0)/0x6f039860(0)/0x6f039900(1)/0x6f02fbf0(0)/0x6f26b980(3)/0x6f26b710(2)/0x6f1cf750(0)/0x6f1d03d0(0)/0x6f1cec10(0)
+  C组: FUN_6f72f790 门控测例仅桩 0x6f727fa0(2)/0x6f0e0490(1)/0x6f0e0380(1)/0x6f725ca0(1)/0x6f7231a0(1) 与 x87 返回 +7.5f 桩 0x6f727660(2)
+  D组: 0x6f0516f0(0) 合成 JASS 串表；Storm.dll!#590 转由独立 Storm.dll Machine 真字节执行 0x1503aad0；MSVCR120.dll!atoi(0)
+## 自检结果: PASS=73/73 FAIL=0
+
+## A 组：Q1 事件读取三名真字节对拍（GetAttacker / GetRescuer / GetConstructedStructure）
+  Q1-A1-empty-ctx              GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A2-invalid-reg            GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A3-wrong-evt-80213        GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A4-wrong-evt-8021c        GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A5-ply-80212-reads-38     GetAttacker              -> 0x00100001 (model=0x00100001)
+  Q1-A6-unit-8023e-reads-2c    GetAttacker              -> 0x00100002 (model=0x00100002)
+  Q1-A7-ply-sentinel           GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A8-unit-sentinel          GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A9-ply-dead-unit          GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A10-unit-dead-unit        GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-A11-unregistered-agile    GetAttacker              -> 0x00000000 (model=0x00000000)
+  Q1-R1-empty-ctx              GetRescuer               -> 0x00000000 (model=0x00000000)
+  Q1-R2-wrong-evt-80212        GetRescuer               -> 0x00000000 (model=0x00000000)
+  Q1-R3-wrong-evt-8023e        GetRescuer               -> 0x00000000 (model=0x00000000)
+  Q1-R4-ply-80213-reads-38     GetRescuer               -> 0x00100003 (model=0x00100003)
+  Q1-R5-unit-8023f-reads-2c    GetRescuer               -> 0x00100002 (model=0x00100002)
+  Q1-R6-ply-sentinel           GetRescuer               -> 0x00000000 (model=0x00000000)
+  Q1-R7-unit-dead              GetRescuer               -> 0x00000000 (model=0x00000000)
+  Q1-C1-empty-slot6            GetConstructedStructure  -> 0x00000000 (model=0x00000000)
+  Q1-C2-wrong-8021a            GetConstructedStructure  -> 0x00000000 (model=0x00000000)
+  Q1-C3-wrong-8021b            GetConstructedStructure  -> 0x00000000 (model=0x00000000)
+  Q1-C4-ply-8021c-no-slot4     GetConstructedStructure  -> 0x00100077 (model=0x00100077)
+  Q1-C5-unit-80241-lifo        GetConstructedStructure  -> 0x00100088 (model=0x00100088)
+  Q1-C6-80241-empty-slot0      GetConstructedStructure  -> 0x00000000 (model=0x00000000)
+  Q1-C7-8021c-zero-top         GetConstructedStructure  -> 0x00000000 (model=0x00000000)
+
+## B 组：Q2 枚举包装两名真字节对拍（ForceEnumAllies / ForceEnumEnemies / ForceEnumPlayers）
+  Q2-Allies-P0-nullflt           mask=0x0007 cnt=3 calls=[] [+0x3c]=0x0
+  Q2-Enemies-P0-nullflt          mask=0x0068 cnt=3 calls=[] [+0x3c]=0x0
+  Q2-Allies-P6-noselfbit         mask=0x0000 cnt=0 calls=[] [+0x3c]=0x0
+  Q2-Enemies-P6-noselfbit        mask=0x006f cnt=6 calls=[] [+0x3c]=0x0
+  Q2-Allies-P12-neutralref       mask=0x0009 cnt=2 calls=[] [+0x3c]=0x0
+  Q2-Enemies-P12-neutralref      mask=0x0066 cnt=4 calls=[] [+0x3c]=0x0
+  Q2-Allies-P0-flt-even          mask=0x0005 cnt=2 calls=[0, 1, 2, 3, 5, 6] [+0x3c]=0x0
+  Q2-Enemies-P0-flt-odd          mask=0x0028 cnt=2 calls=[0, 1, 2, 3, 5, 6] [+0x3c]=0x0
+  Q2-Allies-P0-flt-false         mask=0x0000 cnt=0 calls=[0, 1, 2, 3, 5, 6] [+0x3c]=0x0
+  Q2-Allies-null-player          mask=0x00a5 cnt=99 calls=[] [+0x3c]=0x0
+  Q2-Enemies-null-player         mask=0x005a cnt=99 calls=[] [+0x3c]=0x0
+  Q2-Allies-null-force           mask=0x0033 cnt=99 calls=[] [+0x3c]=0x0
+  Q2-Enemies-null-force          mask=0x0033 cnt=99 calls=[] [+0x3c]=0x0
+  Q2-Players-ref-nullflt         mask=0x006f cnt=6 calls=[] [+0x3c]=0x0
+  Q2-Players-ref-flt-lt4         mask=0x000f cnt=4 calls=[0, 1, 2, 3, 5, 6] [+0x3c]=0x0
+
+## C 组：Q3 水面两名真字节对拍（SetWaterBaseColor / SetWaterDeforms ＋ +0x73c 消费门）
+  Q3-COL-white             (255,255,255,255) -> 0xffffffff bytes=[B,G,R,A]=ffffffff
+  Q3-COL-black0            (0,0,0,0) -> 0x00000000 bytes=[B,G,R,A]=00000000
+  Q3-COL-distinct          (18,52,86,120) -> 0x78123456 bytes=[B,G,R,A]=56341278
+  Q3-COL-red-only          (255,0,0,128) -> 0x80ff0000 bytes=[B,G,R,A]=0000ff80
+  Q3-COL-blue-only         (0,0,255,64) -> 0x400000ff bytes=[B,G,R,A]=ff000040
+  Q3-COL-over255-wrap      (256,257,513,258) -> 0x02000101 bytes=[B,G,R,A]=01010002
+  Q3-COL-neg-wrap          (-1,-2,-3,-4) -> 0xfcfffefd bytes=[B,G,R,A]=fdfefffc
+  Q3-COL-highbits-zero     (256,512,768,1024) -> 0x00000000 bytes=[B,G,R,A]=00000000
+  Q3-COL-mixed-neg         (287454020,-128,300,2147483819) -> 0xab44802c bytes=[B,G,R,A]=2c8044ab
+  Q3-COL-default-back      (255,255,255,255) -> 0xffffffff bytes=[B,G,R,A]=ffffffff
+  Q3-DEF-false0            val=0x00000000 -> [CTerrain+0x73c]=0x00000000
+  Q3-DEF-true1             val=0x00000001 -> [CTerrain+0x73c]=0x00000001
+  Q3-DEF-42                val=0x0000002a -> [CTerrain+0x73c]=0x0000002a
+  Q3-DEF-neg1              val=0xffffffff -> [CTerrain+0x73c]=0xffffffff
+  Q3-DEF-0x100             val=0x00000100 -> [CTerrain+0x73c]=0x00000100
+  Q3-DEF-back0             val=0x00000000 -> [CTerrain+0x73c]=0x00000000
+  Q3-GATE-flag0-skip       SetWaterDeforms(0) -> water_z=12.5 deform_samples=0
+  Q3-GATE-flag1-apply      SetWaterDeforms(1) -> water_z=20.0 deform_samples=1
+  Q3-GATE-flag42-apply     SetWaterDeforms(42) -> water_z=20.0 deform_samples=1
+
+## D 组：Q4 真字节验证（StringHash@0x6f1f8470 ＋ Storm!#590；S2I@0x6f1f33c0）
+  Q4-SH-null               StringHash(None) -> 0x00000000 (model=0x00000000)
+  Q4-SH-empty              StringHash('') -> 0x00000000 (model=0x00000000)
+  Q4-SH-a                  StringHash('a') -> 0xa1614b4d (model=0xa1614b4d)
+  Q4-SH-A                  StringHash('A') -> 0xa1614b4d (model=0xa1614b4d)
+  Q4-SH-path-fwd           StringHash('a/b/c') -> 0xb8f6e3d7 (model=0xb8f6e3d7)
+  Q4-SH-path-back          StringHash('A\\B\\C') -> 0xb8f6e3d7 (model=0xb8f6e3d7)
+  Q4-S2I-null              S2I(None) -> 0 (exp=0)
+  Q4-S2I-empty             S2I('') -> 0 (exp=0)
+  Q4-S2I-pos               S2I('12345') -> 12345 (exp=12345)
+  Q4-S2I-neg               S2I('-42') -> -42 (exp=-42)
+  Q4-S2I-space-trail       S2I('  +77abc') -> 77 (exp=77)
+  Q4-S2I-nonnum            S2I('xyz') -> 0 (exp=0)
+# probe_output_sha256=d9549303a665319800c248d144da5b4d27261a145b37ed12c98f19d2281ca423
