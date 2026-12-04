@@ -284,6 +284,72 @@ pub fn soft_rcp(x: f32) -> f32 {
     f32::from_bits(r & exp_nonzero_mask(edi))
 }
 
+/// FUN_6f052f30：f32→i32 向零截断（纯位操作，无 FPU、无 FPCW 舍入模式依赖）。
+///
+/// 指数域 `<0x7f`（|v|<1）→0；`尾数|隐位` 按移位量 `0x96−exp` 右移（`exp≥0x96` 为左移），
+/// x86 移位对 32 取模——域外位形（|v|≥2^31、NaN/Inf）照算不入契约；符号 XOR/SUB。
+/// asm＝E-0269 job e0269b（`evidence/raw/out-20261118001923-e0269b-arm2-5vfo.json`）；
+/// E-0330 增补三 §1/S4 钉「`int(dur)` 对任意 FPCW 恒截断」。与
+/// `motion_angle::fixed_trunc` 同体（tests 以同源锁对拍）。
+pub fn soft_f32_to_i32(v: f32) -> i32 {
+    let bits = v.to_bits();
+    let exp = ((bits >> 23) & 0xff) as i32;
+    if exp < 0x7f {
+        return 0;
+    }
+    let mant = (bits & 0x007f_ffff) | 0x0080_0000;
+    let sign = ((bits as i32) >> 31) as u32;
+    let shift = 0x96 - exp;
+    let m = if shift >= 0 {
+        mant >> (shift & 31)
+    } else {
+        mant.wrapping_shl(((-shift) & 31) as u32)
+    };
+    (sign ^ m).wrapping_sub(sign) as i32
+}
+
+/// FUN_6f053b30 软浮点小数部（`t − trunc(t)`；E-0330 增补三 §1）。
+///
+/// `e<0`（|t|<1）直返；`e≥23`（|t|≥2^23，整值）返 0；否则掩码
+/// `0x80000000 sar (e+8)`＝位 [23−e..31] 取整数部分位型后 `soft_sub`——两操作数同号且
+/// 相差小于一倍，Sterbenz 精确，本步无舍入。
+pub fn soft_frac(t: f32) -> f32 {
+    let q = t.to_bits();
+    let e = ((q >> 23) & 0xff) as i32 - 127;
+    if e < 0 {
+        return t;
+    }
+    if e >= 23 {
+        return 0.0;
+    }
+    let mask = ((0x8000_0000u32 as i32) >> (e + 8)) as u32;
+    soft_sub(t, f32::from_bits(q & mask))
+}
+
+/// FUN_6f053df0 软浮点 `fmod(x, y)`（E-0330 增补三 §1；原 ABI `f(ecx=&out, edx=&x,
+/// [esp+4]=&y)` ret 4，本产品以返回值代出参）。
+///
+/// `ay=|y|`→`soft_mul(x, soft_rcp(ay))`（商）→[`soft_frac`]→`soft_mul(·, ay)`，再单次
+/// 夹回：`out≤0`（含 −0）且 `−ay≥out`→`soft_add(out, −ay)`；`out≥ay`→`soft_sub(out, ay)`。
+/// 非零结果符号＝x 符号（运算链自然携带）；`|out|<|y|`；零结果恒 `+0.0`（x=−120/−240、
+/// x=−0 时与 IEEE 的 −0 不同——真字节钉证，非 IEEE RN）。
+///
+/// **输入域**＝有限正规数（CAgentTimer／朝向归一化合同域）；NaN/Inf 未取证
+/// （E-0330 增补三 §6 未决①），本函数不设该域分支、对其行为不作宣称。
+pub fn soft_fmod(x: f32, y: f32) -> f32 {
+    let ay = f32::from_bits(y.to_bits() & 0x7fff_ffff);
+    let mut out = soft_mul(soft_frac(soft_mul(x, soft_rcp(ay))), ay);
+    if out == 0.0 || out.is_sign_negative() {
+        let neg_ay = -ay;
+        if !(neg_ay < out) {
+            out = soft_add(out, neg_ay);
+        }
+    } else if !(out < ay) {
+        out = soft_sub(out, ay);
+    }
+    out
+}
+
 /// FUN_6f054340=isqrt32（16 迭代位恢复式整平方根；ECX 入、EAX 出）。
 fn isqrt32(x: u32) -> u32 {
     let mut rem: u32 = 0;

@@ -5,7 +5,8 @@
 //! - 返回码分叉 `D01–D10`／`S1.5–S1.7`：2→排 `1.0s`、3→按 `[thread+0x28]`、
 //!   其余不重排；两通道**均不销毁线程**（槽恒占用）。
 //! - 定时投递 `T01–T07`：`0xd01bf` 族 1 一次性、旧单作废 `|=0x10000`、
-//!   `<=0` 钳 `0x38d1b717`、`>120` 分块＋软余量、世界活跃门、暂停门重排 `1.0s`。
+//!   非正时长步长 `0x38d1b717`、`>120` 分块＋软余量、世界活跃门、暂停门重排 `1.0s`
+//!   （分段/到期形按 E-0330 增补三 §4：`int(dur) idiv 120`、软 fmod 余量、整倍数微段）。
 //! - `Sleep` 与解释器 `P01–P06`：两段严格写序；`0x15` 后 `+0x34→3`／`+0x3c→4`；
 //!   三者均留下一条指令的 pc 与帧栈。
 //! - `run_init`／续跑优先 `R01–R05`；`code≠0` 五参 `F01–F05`；嵌套
@@ -141,6 +142,18 @@ native Player takes integer number returns player
 
 function main takes nothing returns nothing
     call StartMeleeAI(Player(2), \"longsleep.ai\")
+endfunction
+";
+
+/// `main` 调一次 `Sleep(120.0)`（整倍数时长：tail=+0.0，E-0330 增补三 §4 第 5 条）。
+const INTEGRAL_SLEEP_AI: &str = "\
+globals
+    integer g = 0
+endglobals
+
+function main takes nothing returns nothing
+    call Sleep(120.0)
+    set g = 1
 endfunction
 ";
 
@@ -353,6 +366,27 @@ fn step_notes(domain: &TickExecDomain) -> Vec<DriveNote> {
         .filter(|n| matches!(n, DriveNote::ThreadStep { .. }))
         .cloned()
         .collect()
+}
+
+/// E-0330 增补三摘要 `evidence/summaries/e0330-fmod-vectors.txt` 的 Sec V 真字节位型——
+/// 机械读、不手抄（全谱机械解析见 `battle_fmod_e0330`）。
+fn e0330_fmod_vector_bits(label: &str) -> u32 {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../evidence/summaries/e0330-fmod-vectors.txt");
+    let text = std::fs::read_to_string(&path).expect("e0330-fmod-vectors.txt 在仓");
+    let needle = format!(" {label} ");
+    let line = text
+        .lines()
+        .find(|l| l.contains(" = 0x") && l.contains(&needle))
+        .unwrap_or_else(|| panic!("向量 {label} 不在摘要"));
+    let hex: String = line
+        .split_once(" = 0x")
+        .unwrap()
+        .1
+        .chars()
+        .take_while(|c| c.is_ascii_hexdigit())
+        .collect();
+    u32::from_str_radix(&hex, 16).unwrap()
 }
 
 // ===== 1. 首跑与返回码落位（§3.1／D01–D10） =====
@@ -661,12 +695,13 @@ fn long_sleep_splits_into_chunks_then_remainder() {
         "首段=120.0s（T03）"
     );
     assert_eq!(plan.remaining_chunks, 2, "250.5/120 → 2 整段（T03）");
-    // U-AIC1：软浮点 `fmod` 体未转录，用 `soft_sub(dur, chunks*120)` 复算＝
-    // `0x41280000`；引擎钉 `0x4128000c`（差 12 ulp）。
+    // 余量＝软 fmod 核（E-0330 增补三 §1–§2；R96 换核）：位型机械读自增补三摘要
+    // `e0330-fmod-vectors.txt` V1 核钉。旧 U-AIC1 偏差钉 `0x41280000`
+    // （`soft_sub` 复算、差 12 ulp）依同摘要真字节撤销。
     assert_eq!(
         plan.remainder.to_bits(),
-        0x4128_0000,
-        "余量 10.5（U-AIC1 末位差已登记）"
+        e0330_fmod_vector_bits("250.5/120"),
+        "余量＝soft_fmod(250.5,120.0f)"
     );
 
     // 第 1 段到期：零 fire、余 chunks=1、再排 120s（T06）。
@@ -681,7 +716,13 @@ fn long_sleep_splits_into_chunks_then_remainder() {
     assert_eq!(thread(&domain, 2, 0).runs, 1);
     let plan = *domain.ai_drive.timers.plan(2, 0).expect("余量段挂单");
     assert_eq!(plan.remaining_chunks, 0);
-    assert_eq!(plan.segment.to_bits(), 0x4128_0000);
+    // 余量段步长＝`max(tail,1e-4f)`＝tail（增补三 §4.4；drive-emu T06 同记 `0x4128000c`）。
+    assert_eq!(
+        plan.segment.to_bits(),
+        e0330_fmod_vector_bits("250.5/120")
+    );
+    // deadline＝`soft_add(now, step)`（增补二 G2⑤）：截断式软加，240＋10.5000114→250.5。
+    assert_eq!(plan.due, 250.5, "余量段到期时刻");
 
     // 余量段到期：真 fire → 唤醒（T05）。
     tick(&mut domain, &map, 250.5);
@@ -692,6 +733,50 @@ fn long_sleep_splits_into_chunks_then_remainder() {
         Some(1)
     );
     assert_eq!(domain.ai_drive.timers.rearmed, 2, "两次中间段重排");
+    assert_eq!(domain.ai_drive.timers.fires, 1);
+}
+
+/// E-0330 增补三 §4 第 5 条（T2 实测）：整倍数时长 `tail=+0.0`，整段走完不走 fire 而
+/// 排 `0.0001f` 微段，微段到期才唤醒——比 IEEE 直觉多一段。
+#[test]
+fn integer_multiple_sleep_takes_micro_segment_before_wake() {
+    let mut domain = TickExecDomain::new();
+    domain
+        .ai_drive
+        .set_source(Box::new(MemSource::new(&[("longsleep.ai", INTEGRAL_SLEEP_AI)])));
+    domain.set_ai_world_active(true);
+    let map = map_prog(MAP_START_LONG_SLEEP);
+    host_run(&mut domain, &map);
+
+    let plan = *domain.ai_drive.timers.plan(2, 0).expect("首段挂单");
+    assert_eq!(plan.remaining_chunks, 1, "int(120)/120 → 1 整段（§4.1）");
+    assert_eq!(plan.segment, TIMER_CHUNK_SECONDS);
+    assert_eq!(
+        plan.remainder.to_bits(),
+        e0330_fmod_vector_bits("1*120/120"),
+        "tail=+0.0（V3 整倍数）"
+    );
+
+    // 整段到期（120.0s）：零 fire，排微段。
+    tick(&mut domain, &map, 120.0);
+    assert_eq!(thread(&domain, 2, 0).runs, 1, "整段到期不唤醒线程");
+    let plan = *domain.ai_drive.timers.plan(2, 0).expect("微段挂单");
+    assert_eq!(plan.remaining_chunks, 0);
+    assert_eq!(
+        plan.segment.to_bits(),
+        TIMER_MIN_SECONDS_BITS,
+        "tail=+0.0 → max(tail,0.0001f) 微段（T2）"
+    );
+
+    // 微段到期：真 fire → 唤醒。
+    tick(&mut domain, &map, plan.due);
+    let t = thread(&domain, 2, 0);
+    assert_eq!(t.runs, 2, "微段到期才唤醒");
+    assert_eq!(
+        domain.ai_drive.ai_global(2, "g").map(|c| c.value),
+        Some(1)
+    );
+    assert_eq!(domain.ai_drive.timers.rearmed, 1, "整段到期一次重排");
     assert_eq!(domain.ai_drive.timers.fires, 1);
 }
 
