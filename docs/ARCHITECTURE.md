@@ -59,6 +59,7 @@ flowchart TD
 - `glue`、`dialog`：屏幕静态表、屏幕管理器、事件链运行期、逐页纵向状态机、弹窗族与对话框。
 - `menuflow`：菜单流程统一实现（装配、运行期状态机、鼠标面、在窗运行）；`menu_preview` 与 `game_client` 菜单相位共用同一实现。
 - `prefs`、`audio`、`live_state`：偏好值、音频编排与后端契约、外部观测进入 Live 的显式门。
+  - `audio.rs` 定义静态音频契约和公开入口。`audio/` 下的 `backend.rs` 定义播放接口与后端，`director.rs` 编排屏幕与事件音频，`pool.rs` 装载资源并维护池状态，`pooled_playback.rs` 处理变体选择和池化播放。
 
 ### 3.3 会话、输入、脚本与世界
 
@@ -85,6 +86,7 @@ flowchart TD
 - 帧组合：`frame3d`（Terrain→Model→HUD 固定绘制序）、`game_frame`（对局帧装配）。
 - 模型与动画：`model3d`、`anima`、`drawpass`、`geoset_anim`、`model_lights`、`particles`、`scene_lights`。
   - `model3d.rs` 定义公开入口和渲染器状态。同目录下的 `mesh`、`camera`、`pipeline`、`animation`、`shading`、`particles` 和 `draw` 分别负责网格组装、相机、管线装配、动画、光照与雾、PRE2 粒子和绘制提交。
+  - `anima.rs` 定义骨架状态、变换和姿态求值入口。`anima/` 下的 `interpolation.rs` 处理键轨插值，`palette.rs` 构建蒙皮调色板并应用顶点变换，`tests.rs` 收录骨架动画单测。
 - 地形：`terrain`／`terrain_mesh`／`terrain_gpu`／`terrain_art`／`terrain_blend`／`terrain_textured`／`terrain_normal`／`terrain_geoset`／`terrain_geoset_gpu`／`terrain_geoset_source`／`terrain_overlay`／`ground_pass`。
 - 世界场景：`world_scene`、`entity_binding`／`entity_model_source`／`entity_render`、`selection_circle`、`team_colors`、`unit_shadow`。
 - 设备带与坐标：`viewport_station`、`vstream_station`、`world_coords`、`camview`。

@@ -54,6 +54,8 @@
 
 `script_runtime/compiler.rs` 从 2195 行拆至 901 行。词法、表达式和语句分别迁入 266、593 和 452 行的子模块。拆分后 `crates/war3/src` 有 45 个 Rust 文件超过 1000 行，含下节登记的保留项。[JASS 编译器拆分记录](../.zcode/plans/compiler-modules-20261204.md)
 
+`render/anima.rs` 从 1881 行拆至 512 行，插值、蒙皮调色板和单测迁入子模块，最长 784 行。`audio.rs` 从 1733 行拆至 578 行，后端、播放编排、资源池和池化播放迁入子模块，最长 401 行。[动画与音频拆分记录](../.zcode/plans/animation-audio-modules-20261204.md)
+
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
