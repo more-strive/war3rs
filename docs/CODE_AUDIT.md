@@ -48,7 +48,7 @@
 
 两次全库测试均停在菜单像素断言，实际 4331，预期 4446。定向回归见 [game_client 验证记录](../.zcode/plans/game-client-modules-20261204.md)和 [TickExec 验证记录](../.zcode/plans/tick-exec-modules-20261204.md)。
 
-上述两批落库后，`crates/war3/src` 有 48 个 Rust 文件超过 1000 行，含下节登记的保留项。下一批建议先检查 `model.rs`（2465 行），其容器解析、网格与材质、节点与动画已有清晰分界，现有 MDLX 与模型动画套件可覆盖主要入口。
+`model.rs` 从 2465 行拆至 269 行。容器分派、几何与材质、相机、节点、发射器、事件与声音、键轨、字节读取和错误分别由 `model/` 下的子模块承载，最长 535 行。拆分后 `crates/war3/src` 有 47 个 Rust 文件超过 1000 行，含下节登记的保留项。[MDLX 拆分记录](../.zcode/plans/model-modules-20261204.md)
 
 ## 沿留判定（例外条款成立或阻塞在案）
 

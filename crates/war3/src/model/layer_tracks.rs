@@ -1,5 +1,5 @@
 //! LAYS 层内子块解析（E-0235 事实⑧ 层读体 `FUN_6f828c60`；E-0303 第 56 轮事实⑯、第 59 轮契约 8、
-//! 第 61 轮事实㉗与落码契约 10）。`model.rs` 已超 1000 行——层内解析落本子模块。
+//! 第 61 轮事实㉗与落码契约 10）。
 //!
 //! 层＝`[incl][filterMode][shadingFlags][textureId][+0x24][+0x28][alpha f32]`（定长
 //! 0x1C）后接子块族到 incl 耗尽，按 tag 分派：
@@ -15,7 +15,8 @@
 //! 真档字节核对（2026-11-28 M2 窗，`.local` 转储）：`MainMenu3D_exp` 层 13＝
 //! `KMTF` lt0×30、gseq 21、值 18..47；`WarCraftIIILogo(_exp)` 层 0＝`KMTA` lt3×7。
 
-use super::{read_key_track, FlipbookKey, FlipbookTrack, KeyTrackF32, MdlxError};
+use super::tracks::read_key_track;
+use super::{FlipbookKey, FlipbookTrack, KeyTrackF32, MdlxError};
 
 /// 层定长头字节数（incl 起，到 alpha f32 止）。
 const LAYER_FIXED: usize = 0x1c;

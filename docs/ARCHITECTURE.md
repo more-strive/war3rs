@@ -55,6 +55,7 @@ flowchart TD
 - `fdf`、`framedef`、`frametype`：FDF 词法/语法、布局求值、属性、继承、帧工厂和帧类型。
 - `font`：字体注册、标记文本、字形 provider；FreeType 栅格化由 `fontraster` 门控制。
 - `assetreg`、`assetflow`、`uidref`、`model`：版本化资源名、资源池、UI 资源引用闭包，以及 MDL/MDLX 模型容器与分节解析。
+  - 2026-12-04 拆分后，`model.rs` 保留容器数据模型和公开入口。`model/container.rs` 分派 22 个分节，同目录的 `mesh.rs`、`camera.rs`、`nodes.rs`、`emitters.rs` 和 `events.rs` 各自承载相关记录与解析。
 - `glue`、`dialog`：屏幕静态表、屏幕管理器、事件链运行期、逐页纵向状态机、弹窗族与对话框。
 - `menuflow`：菜单流程统一实现（装配、运行期状态机、鼠标面、在窗运行）；`menu_preview` 与 `game_client` 菜单相位共用同一实现。
 - `prefs`、`audio`、`live_state`：偏好值、音频编排与后端契约、外部观测进入 Live 的显式门。
