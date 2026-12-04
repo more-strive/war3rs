@@ -218,3 +218,31 @@
 | ⑮ | 产物读数残差：屏 8 列表内景 26.4/26.9/31.9 对原版 ≈20；面板行位低 2–3 px | 待他机原版侧同口径读数后定因 |
 
 `docs/TRACKS.md` 未改（白名单外，且他窗在途）；LAN 轨道前沿行由下一入口承接。
+
+## 收尾回填（2026-12-04）
+
+- **落库与推送**：`36a9ad72e3dc`（基 `7dc9ab13`；18 文件＝14 码/测＋本记录＋3 份文档 blob——`docs/EVIDENCE.md`
+  E-0331 行、`docs/evidence/e0331.md` 消费认领节、菜单台账 R104；4905 插入／104 删除）。回读：`git show HEAD:`
+  三份文档与盘面逐字一致，本窗路径 `git status --porcelain` 全净，他窗在途 12 条未动。推送走全局配置的代理路径
+  （`ls-remote` 探通后 `push origin 36a9ad72:refs/heads/main`，快进 `7dc9ab13..36a9ad72`，未改任何配置）；
+  推后 `ls-remote`＝`36a9ad72e3dc0ebf…`，`origin/main...HEAD` 0/0。
+- **收尾包**（`./war3rs.ps1 package-milestone` 双跑，08:26–08:27，HEAD `36a9ad72`；出包时 `crates/` 盘面＝HEAD，
+  他窗仅余未跟踪测试件）：
+  - 第一跑：`REPRO baseline-reset previous-commit=5635c6cb4fd3f0f32fa657ed7075816d5cc3f036
+    current-commit=36a9ad72e3dc0ebf9261a108e1676555e5a1a278 (new source baseline)`＋
+    `REPRO first-run sha256=959a99c3c5159442f16daf0d409885383b37576b2486c68450ea34147e35559d`（war3 重编 39.18 s）。
+  - 第二跑：`REPRO previous=959a99c3c5159442f16daf0d409885383b37576b2486c68450ea34147e35559d
+    current=959a99c3c5159442f16daf0d409885383b37576b2486c68450ea34147e35559d result=match`。
+  - **实质口径（如实）**：第二跑 cargo 无事可做（0 Compiling、0.15 s），`match` 是同一文件的比对，不是重编复现。
+    release 链接未开 `/Brepro`，PE `TimeDateStamp`＝链接时刻——同源码真重链必换哈希（实测：批 d 的
+    `e24d4826…00c8` 与第一跑 `959a99c3…559d` 同源同机，`crates/` 内容零差异，仅因重链而异）。跨重链的
+    字节级可复现仍未成立（既有验收口径项，非本窗新增）。
+- **发布包复跑读数**（`dist/menu-preview/menu_preview.exe` sha256 `959a99c3…559d`，同驱动同场景 `px/pub1.*`）：
+  exit 0、矩形采样 10,702 次零在屏；`readout_cmp.py` 对 `after7` 逐行同构，差异仅 5 处墨迹计数 ±1–2 px 与
+  小地图矩形唯一色数 206→208（列表内景 26.4/27.0/31.9、面板行 y217–227／232–243／249–259、创建者／速度
+  y268–279／284–295、名行墨迹异或 598、选中条 6868、未选行 246、高级选项行位全同）。即交目测的包＝做读数的码。
+- **待用户目测**：`dist/menu-preview/`（清单 `source-commit=36a9ad72e3dc…`、`sha256=959a99c3…559d`）。
+- **清理**：`.local/lan-subscreen-20261203/` 2.2 GB→160 MB——删可再生的 `runroot/`（953 MB，`mk_runroot.py`
+  可重建：语料复制件＋`Maps/` 下两张测试图）与 `base-tree/`＋`base-target/`（1.1 GB，`build-base.sh` 自
+  `git archive dbbf6c89` 重建；基线 exe sha256 `d4de9562…104f3` 留 `build-base.log`）；保留验证与红绿日志、
+  `px/` 全部帧样本与读数（含修前 `after1`–`after5`）、驱动／读数／探针脚本、文档 blob。未动 `testdata/`。
