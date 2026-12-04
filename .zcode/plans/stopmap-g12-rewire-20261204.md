@@ -62,8 +62,24 @@
 
 ## 后续（等待外部合入）
 
-- **推送门**：`80c935e4` 的 run.rs 匹配 `DriveNote::ThreadStep`——该变体属 R90 在途未合入的生产改动（`4cd45434` 基点的 DriveNote 是 {ScriptSourceUnavailable, UnitFailed, VmError, CodeRunPending, TimerReschedulePending, TimerRestartPending} 六变体，无 ThreadStep）。本机共享主目录工作树编译无碍（混合树全目标 0 error 已证）；**R90 落库前不推送**——否则他机在中间提交上全量门红本套件。收班推送前必核 R90 已入库。
+- **推送门**：`80c935e4` 的 run.rs 匹配 `DriveNote::ThreadStep`——该变体属 R90 在途未合入的生产改动（`4cd45434` 基点的 DriveNote 是 {ScriptSourceUnavailable, UnitFailed, VmError, CodeRunPending, TimerReschedulePending, TimerRestartPending} 六变体，无 ThreadStep）。本机共享主目录工作树编译无碍（混合树全目标 0 error 已证）；**R90 落库前不推送**——否则他机在中间提交上全量门红本套件。收班推送前必核 R90 已入库。（收班核：R90=`b0b7037d`+`aedd92ca`、R91=`b9335194` 均已入库，门清，本窗随收班推送。）
 - R90（AI 续跑）与 JASS 整数→real 修正（编译器窗）合入后：以同一已提交基线隔离树补跑 200＋24000 双档（STOPMAP_FRAMES=24000 双跑 stops.tsv 字节全等＋独立重数），读数标提交号；重嵌共享停点表（`.zcode/plans/melee-stopmap-20261203.md` 两对标记，归 STOPMAP 复测刀＝本窗；从彼时 HEAD 构造增量）。
+
+## 基线二读数（2026-12-04；已提交基线＝隔离树 `git archive b9335194`〔含本窗接线 `80c935e4`＋R90 AI 续跑＋R91 real←int 修正〕；testdata Junction 指主目录安装源、独立 target、预热 `--no-run` 收敛后跑）
+
+落盘：`.local/stopmap-g12-rewire-20261204/out/{short,long,long-again}/`；日志 `run_short_b2.log`／`run_long_b2.log`；重数 `recount_short.log`／`recount_long.log`／`recount long-again`（均 ALL OK）。
+
+- 套件 4/4（短窗 1.39s）＋长跑 exit 0（156.19s，含双跑）。**R91 对拍预期逐项命中**：读数异常 6 行/跑→**0**（4 键 24 行清零）；subnormal due 0 行；`due=120.0` 补货定时器首现帧=**4799**（R87＝帧 0 即误 fire；预期≈4800）。
+- 短窗 200 帧：base 两图 0 停点行；comp 两图 16 行全 D-NOTE ThreadStep（首跑 boot:main code=3 Sleep 挂起 0.1s→5 挂起＋11 次 GameTick 唤醒续跑；5 线程；末态 harvest=1）——与基线一（混合树）**stops.tsv 逐跑字节全等**（`62cf4bbc…`/`2752ce65…`；base 同空表哈希）＝混合树在途态与落库态行为一致的交叉核对。
+- 长跑 24000 帧：booty_comp **1508** 行／lt_comp **1509** 行（全 D-NOTE ThreadStep：5 Suspended＋1503/1504 Resumed code3——AI 全程 10 分钟窗口真跑；0 op_limit＝`Sleep` 挂起形态主导）；base 两图 0 行。双跑确定性 4/4 `stops.tsv` 字节全等（长跑哈希 `101dd500…`／`e3a800d7…`）。
+- 跨基线读数变化（R91 下游，机械事实）：trigger journal 大幅收缩——R87 基线 `Family1Armed.due`＝120 亚常规（≈1.68e-43）致族 1 定时器当帧误 fire＋反复重排，现 `due=120.0f` 装一次、帧 4799 才 fire：短窗 base trigger 1873→**672**、comp 1884→**683**（lt 1929→**739**）；长跑 comp trigger=73610。
+- 脚本来源审计（comp 四跑同）：orc.ai 三文件＝War3Patch.mpq:166690／War3Patch.mpq:98429／War3x.mpq scripts\orc.ai:23228 words=23980 symbols=1486 unsupported=1081——E-0130 生效表逐字节命中。
+
+## 收尾记录（2026-12-04）
+
+- 文档增量（均从当时 HEAD 构造）：本记录；`.zcode/plans/melee-stopmap-20261203.md` 两对标记重嵌（splice 副本＝`.local/stopmap-g12-rewire-20261204/scratch/splice_stopmap.py`，引言行标注重嵌基线；R87 正文为历史记录原样保留）；对局台账 R92 节（末节追加）；`docs/TRACKS.md` 台账末节索引对局行（R92 前缀）。零新 E-ID、零 EVIDENCE 索引行改动（本窗零取证零消费登记面变化——接线与复测都是既有证据面的测试消费）。
+- 隔离树 `.local/stopmap-g12-rewire-20261204/iso/`：收班先删 Junction（主目录 testdata 完好）再拆树；保留件＝`out/`（基线二三档全套产物）＋`run_short_b2.log`／`run_long_b2.log`／`recount_*.log`＋两份 commit-msg 样本＋splice 副本；基线一产物 `short/` 同目录保留。
+- 推送：R90/R91 已入库、推送门清，随收班推 `199be47c..HEAD`；推后 `git ls-remote origin main` 核同哈希。
 
 ## 写入文件
 

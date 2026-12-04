@@ -122,64 +122,82 @@
 ## 停点表（机械嵌入；生成器＝`crates/war3/tests/melee_stopmap_e0269.rs`）
 
 <!-- STOPMAP:TABLE:BEGIN 机械嵌入（splice_stopmap.py 自 out/{short,long}/stopmap.md 拼接；勿手改） -->
-生成器＝`crates/war3/tests/melee_stopmap_e0269.rs`（规则表＝`stopmap/select.rs` 模块头；归类侧表＝`stopmap/classify.rs`）。完整产物（各跑分表、逐条 journal TSV、复跑块）在落盘目录 `.local/melee-stopmap-20261203/out/<用例>/<跑>/`；下文只嵌合并表与对账面。
+生成器＝`crates/war3/tests/melee_stopmap_e0269.rs`（规则表＝`stopmap/select.rs` 模块头；归类侧表＝`stopmap/classify.rs`）。完整产物（各跑分表、逐条 journal TSV、复跑块）在落盘目录 `.local/stopmap-g12-rewire-20261204/out/<用例>/<跑>/`；下文只嵌合并表与对账面。——本表＝STOPMAP-G12-W 重嵌（2026-12-04，测试车道接入 G12 AI 供给面后的当前表；读数基线＝隔离树 HEAD `b9335194`〔含 R90 AI 续跑＋R91 real←int〕＋本窗接线 `80c935e4`；上方 R87 正文读数＝该窗当时基线〔供给面未装〕的历史记录）。
 
 ### 短窗 200 帧（默认门）
 #### 跑清单
 
-| 跑 | 场景 | 地图（档:内路径） | 电脑控制者注入 | 帧数 | 游戏时 ms | 世界单位 | 墙钟 ms | journal 条数 trig/tick/orders/routes/events/stamps/drive | 停点行（按规则） | 读数异常行 | AI 末态签名（玩家槽→签名；空＝无 AI 玩家） | 引导停点 | 引导读数（main 出口码／编译期界外／〈init〉链／命令泵错误／命令链步数） |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| booty_base | base | war3.mpq:(2)BootyBay.w3m | none | 200 | 3000 | 71 | 183 | trigger=1873 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 6 |  | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
-| booty_comp | comp | war3.mpq:(2)BootyBay.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 200 | 3000 | 71 | 179 | trigger=1873 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=1 | 2（A-UNDRIVEN=1;D-NOTE=1） | 6 | 1:sc=true/flags=0x80181/vm=1/threads=1[0:0:false:0:0:0:-]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=0/script=orc.ai | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
-| lt_base | base | War3x.mpq:(4)LostTemple.w3m | none | 200 | 3000 | 121 | 198 | trigger=1929 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 6 |  | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
-| lt_comp | comp | War3x.mpq:(4)LostTemple.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 200 | 3000 | 121 | 196 | trigger=1929 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=1 | 2（A-UNDRIVEN=1;D-NOTE=1） | 6 | 1:sc=true/flags=0x80181/vm=1/threads=1[0:0:false:0:0:0:-]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=0/script=orc.ai | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| 跑 | 场景 | 地图（档:内路径） | 电脑控制者注入 | 帧数 | 游戏时 ms | 世界单位 | 墙钟 ms | journal 条数 trig/tick/orders/routes/events/stamps/drive | 停点行（按规则） | 读数异常行 | AI 末态签名（玩家槽→签名；空＝无 AI 玩家） | 引导停点 | AI 供给面（G12）／驱动步进 | 引导读数（main 出口码／编译期界外／〈init〉链／命令泵错误／命令链步数） |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| booty_base | base | war3.mpq:(2)BootyBay.w3m | none | 200 | 3000 | 71 | 188 | trigger=672 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 0 |  | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；none（无 AI 单元请求）；steps=0 op_limit=0 suspended=0 sync_wait=0 idle() resumed() first=- | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| booty_comp | comp | war3.mpq:(2)BootyBay.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 200 | 3000 | 71 | 275 | trigger=683 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=16 | 16（D-NOTE=16） | 0 | 1:sc=true/flags=0x687fb8/vm=1/threads=5[0:0:true:100:0:2:3,1:23798:true:3:0:3:3,2:19946:true:2:0:3:3,3:20856:true:1:0:5:3,4:12072:true:2:0:3:3]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=1/script=orc.ai | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；orc.ai: common.j=War3Patch.mpq:166690 common.ai=War3Patch.mpq:98429 scripts\orc.ai=War3x.mpq:23228 words=23980 symbols=1486 unsupported=1081；steps=16 op_limit=0 suspended=5 sync_wait=0 idle() resumed(11x code3) first=boot:main(code=3) | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| lt_base | base | War3x.mpq:(4)LostTemple.w3m | none | 200 | 3000 | 121 | 443 | trigger=728 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 0 |  | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；none（无 AI 单元请求）；steps=0 op_limit=0 suspended=0 sync_wait=0 idle() resumed() first=- | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| lt_comp | comp | War3x.mpq:(4)LostTemple.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 200 | 3000 | 121 | 292 | trigger=739 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=16 | 16（D-NOTE=16） | 0 | 1:sc=true/flags=0x687fb8/vm=1/threads=5[0:0:true:100:0:2:3,1:23798:true:3:0:3:3,2:19946:true:2:0:3:3,3:20856:true:1:0:5:3,4:12072:true:2:0:3:3]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=1/script=orc.ai | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；orc.ai: common.j=War3Patch.mpq:166690 common.ai=War3Patch.mpq:98429 scripts\orc.ai=War3x.mpq:23228 words=23980 symbols=1486 unsupported=1081；steps=16 op_limit=0 suspended=5 sync_wait=0 idle() resumed(11x code3) first=boot:main(code=3) | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
 
 
 #### 跨跑合并停点表（按首现帧序；同键聚合）
 
 | # | 首现帧 | 阶段 | 跑 | 源 | 规则 | 类别 | 名 | 地址锚 | 拒因 | 玩家 | 包裹层 | 次数 | 末次帧 | 首现定位 | 桥级分类 | 归类 | 证据指针／备注 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | -2 | boot:main | booty_comp lt_comp | ai-drive | D-NOTE | Pending | AiScriptUnitSource |  | 启动请求在册但宿主未装三文件单元供给面——线程不执行（每玩家一次；装上后可再记） | 1 | AiThreadDrive::notes | 2 | -2 | ai-drive#0 |  | 产品侧未接线 | E-0330 Q1.2（`CAiPlayer::StartScript@0x6f8a0b00`：经 `FUN_6f89d6f0` 按名读档链取 {common.j, common.ai, 脚本}→编译→建独立 VM→`StartThread(0)`；失败面细节未取证＝产品结构化记录）；E-0130（生效覆盖序：地图档链首＋安装根键降序——三文件单元供给序） 供给面 trait `AiScriptUnitSource` 与消费体 `AiThreadDrive::drive` 已在库（`cd3edf96`：`world_runtime/ai/drive.rs:74`／`:212`，注记落点 `:252`），缺宿主实现——`set_source`（`drive.rs:172`）全库零生产调用方（只有 `battle_ai_drive_*` 测试装），B8 正式入口（`WorldEntryChain` 脚本车道）未供给，故驱动在 `script_runtime/tick_exec.rs:5274`（宿主 run 尾）／`:5334`（帧泵尾）取到待首跑线程后判「线程不执行」。落码面＝入口面属主按 E-0130 生效序供给已编译单元（对局台账 R82 G12）；非证据空洞 |
-| 2 | -2 | boot:main | booty_comp lt_comp | ai-state | A-UNDRIVEN | Pending | StartMeleeAI |  | 置 script_compiled=true 后：首见 boot:main，逐帧采样至 frame:199（跨 201 帧）AiPlayerState 全字段未变（PartialEq 相等）；全程全部线程 ops_used==0（线程 1 条，code 0） | 1 | sc=true/flags=0x80181/vm=1/threads=1[0:0:false:0:0:0:-]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=0/script=orc.ai | 2 | -2 | ai-state#1 | ArmedOk | 产品侧未接线 | E-0330 Q1.2（`CAiPlayer::StartScript@0x6f8a0b00`）＋Q2.3（`CAiThread::Run@0x6f890960` op_limit 300,000／`OnTimer@0x6f8924a0`／定时器 `0xd01bf`）；E-0278 面⑥（StartMeleeAI 初分） 同帧 `D-NOTE ScriptSourceUnavailable{slot}` 为因、本行为果：桥臂 `script_runtime/ai_natives/entry.rs:54` 登记启动请求（脚本名实参已留存）→`world_runtime/ai/mod.rs:270 start_ai_script`（VM 代号自 1 起）→`player.rs:539 start_script` 置位并 `:550` 挂线程 0（code 0＝main）；其后因单元供给面缺席，逐帧采样至帧末 `runs=0`／`ops_used=0`（`991deb55` 基线上则是驱动整体缺席——R82 之前，参照读数见任务记录）。供给接上后预计顺次出现 `D-NOTE` 的 `CodeRunPending`／返回码处置类显式 Pending，各自在 R82 登记为证据空洞（AIDRIVE-EV 取证窗在途，闭合后以其 `e0330.md` 增补为准）：G1 `Run` 返回码分叉零真字节向量、G2 `CAiThread::ScheduleTimer@0x6f892360` 体、G3 `0x6f8a1ac0` 投递目标、G6 `FUN_6f7e2fa0` 五参、G7 VM 挂起返 3 与续跑体 `FUN_6f7f1970`（地址在档，本窗零 REA job） |
+| 1 | -2 | boot:main | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=0.1 秒排；线程 0 | 1 | AiThreadDrive::notes | 2 | -2 | ai-drive#0 |  | 待归类 |  |
+| 2 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 0 | 1 | AiThreadDrive::notes | 2 | 3 | ai-drive#1 |  | 待归类 |  |
+| 3 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=3 秒排；线程 1 | 1 | AiThreadDrive::notes | 2 | 3 | ai-drive#2 |  | 待归类 |  |
+| 4 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=2 秒排；线程 2 | 1 | AiThreadDrive::notes | 2 | 3 | ai-drive#3 |  | 待归类 |  |
+| 5 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=1 秒排；线程 3 | 1 | AiThreadDrive::notes | 2 | 3 | ai-drive#4 |  | 待归类 |  |
+| 6 | 3 | frame:3 | booty_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=2 秒排；线程 4 | 1 | AiThreadDrive::notes | 1 | 3 | ai-drive#5 |  | 待归类 |  |
+| 7 | 3 | frame:3 | lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=1 秒排；线程 4 | 1 | AiThreadDrive::notes | 1 | 3 | ai-drive#5 |  | 待归类 |  |
+| 8 | 43 | frame:43 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 3 | 1 | AiThreadDrive::notes | 8 | 163 | ai-drive#6 |  | 待归类 |  |
+| 9 | 43 | frame:43 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 4 | 1 | AiThreadDrive::notes | 4 | 163 | ai-drive#8 |  | 待归类 |  |
+| 10 | 83 | frame:83 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 2 | 1 | AiThreadDrive::notes | 4 | 163 | ai-drive#7 |  | 待归类 |  |
+| 11 | 123 | frame:123 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 1 | 1 | AiThreadDrive::notes | 4 | 163 | ai-drive#10 |  | 待归类 |  |
 
 
 #### 行数对账（落盘后回读核验；测试断言，不符即红）
 
 | 跑 | 停点行 | Σ聚合次数 | stops.tsv 数据行 | 七源 journal is_stop=1 行＋pre_run is_stop=1 行＋AI 快照行＋语料闭包行 | kinds.tsv 各源和＝journal 总数（trig/tick/orders/routes/events/stamps/drive） |
 |---|---|---|---|---|---|---|
-| booty_base | 0 | 0 | 0 | 0+0+0+0 | trigger=1873 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
-| booty_comp | 2 | 2 | 2 | 1+0+1+0 | trigger=1873 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=1 |
-| lt_base | 0 | 0 | 0 | 0+0+0+0 | trigger=1929 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
-| lt_comp | 2 | 2 | 2 | 1+0+1+0 | trigger=1929 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=1 |
+| booty_base | 0 | 0 | 0 | 0+0+0+0 | trigger=672 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
+| booty_comp | 16 | 16 | 16 | 16+0+0+0 | trigger=683 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=16 |
+| lt_base | 0 | 0 | 0 | 0+0+0+0 | trigger=728 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
+| lt_comp | 16 | 16 | 16 | 16+0+0+0 | trigger=739 tick=4301 unit_orders=0 routes=0 events=0 stamps=0 drive=16 |
 
 
 ### 长跑 24000 帧（环境变量门控）
 #### 跑清单
 
-| 跑 | 场景 | 地图（档:内路径） | 电脑控制者注入 | 帧数 | 游戏时 ms | 世界单位 | 墙钟 ms | journal 条数 trig/tick/orders/routes/events/stamps/drive | 停点行（按规则） | 读数异常行 | AI 末态签名（玩家槽→签名；空＝无 AI 玩家） | 引导停点 | 引导读数（main 出口码／编译期界外／〈init〉链／命令泵错误／命令链步数） |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| booty_base | base | war3.mpq:(2)BootyBay.w3m | none | 24000 | 360000 | 71 | 17575 | trigger=216073 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 6 |  | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
-| booty_comp | comp | war3.mpq:(2)BootyBay.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 24000 | 360000 | 71 | 18027 | trigger=216073 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1 | 2（A-UNDRIVEN=1;D-NOTE=1） | 6 | 1:sc=true/flags=0x80181/vm=1/threads=1[0:0:false:0:0:0:-]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=0/script=orc.ai | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
-| lt_base | base | War3x.mpq:(4)LostTemple.w3m | none | 24000 | 360000 | 121 | 19845 | trigger=216129 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 6 |  | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
-| lt_comp | comp | War3x.mpq:(4)LostTemple.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 24000 | 360000 | 121 | 18984 | trigger=216129 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1 | 2（A-UNDRIVEN=1;D-NOTE=1） | 6 | 1:sc=true/flags=0x80181/vm=1/threads=1[0:0:false:0:0:0:-]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=0/script=orc.ai | none | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| 跑 | 场景 | 地图（档:内路径） | 电脑控制者注入 | 帧数 | 游戏时 ms | 世界单位 | 墙钟 ms | journal 条数 trig/tick/orders/routes/events/stamps/drive | 停点行（按规则） | 读数异常行 | AI 末态签名（玩家槽→签名；空＝无 AI 玩家） | 引导停点 | AI 供给面（G12）／驱动步进 | 引导读数（main 出口码／编译期界外／〈init〉链／命令泵错误／命令链步数） |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| booty_base | base | war3.mpq:(2)BootyBay.w3m | none | 24000 | 360000 | 71 | 15870 | trigger=72107 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 0 |  | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；none（无 AI 单元请求）；steps=0 op_limit=0 suspended=0 sync_wait=0 idle() resumed() first=- | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| booty_comp | comp | war3.mpq:(2)BootyBay.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 24000 | 360000 | 71 | 16229 | trigger=73610 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1508 | 1508（D-NOTE=1508） | 0 | 1:sc=true/flags=0x687fb8/vm=1/threads=5[0:0:true:100:0:7:3,1:23798:true:2:0:301:3,2:19946:true:2:0:300:3,3:20856:true:1:0:600:3,4:12072:true:2:0:300:3]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=1/script=orc.ai | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；orc.ai: common.j=War3Patch.mpq:166690 common.ai=War3Patch.mpq:98429 scripts\orc.ai=War3x.mpq:23228 words=23980 symbols=1486 unsupported=1081；steps=1508 op_limit=0 suspended=5 sync_wait=0 idle() resumed(1503x code3) first=boot:main(code=3) | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| lt_base | base | War3x.mpq:(4)LostTemple.w3m | none | 24000 | 360000 | 121 | 15869 | trigger=72163 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 | 0（） | 0 |  | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；none（无 AI 单元请求）；steps=0 op_limit=0 suspended=0 sync_wait=0 idle() resumed() first=- | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
+| lt_comp | comp | War3x.mpq:(4)LostTemple.w3m | players_state[1].controller=1（MAP_CONTROL_COMPUTER） | 24000 | 360000 | 121 | 15461 | trigger=73667 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1509 | 1509（D-NOTE=1509） | 0 | 1:sc=true/flags=0x687fb8/vm=1/threads=5[0:0:true:100:0:7:3,1:23798:true:2:0:301:3,2:19946:true:2:0:300:3,3:20856:true:1:0:600:3,4:12072:true:2:0:301:3]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=1/script=orc.ai | none | installed=true（E-0330 G12：script_bootstrap::ChainScriptStore+StoreAiUnitSource，E-0130 生效序）；orc.ai: common.j=War3Patch.mpq:166690 common.ai=War3Patch.mpq:98429 scripts\orc.ai=War3x.mpq:23228 words=23980 symbols=1486 unsupported=1081；steps=1509 op_limit=0 suspended=5 sync_wait=0 idle() resumed(1504x code3) first=boot:main(code=3) | main_exit=1；compile_unsupported=1002 条（native 形参声明＝声明式记录非停点 1002 条；其余界外 0 条）；init_chain=1 个〈init〉函数（未完成 0）；chain_pump_errors=0；chain_steps=0 |
 
 
 #### 跨跑合并停点表（按首现帧序；同键聚合）
 
 | # | 首现帧 | 阶段 | 跑 | 源 | 规则 | 类别 | 名 | 地址锚 | 拒因 | 玩家 | 包裹层 | 次数 | 末次帧 | 首现定位 | 桥级分类 | 归类 | 证据指针／备注 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | -2 | boot:main | booty_comp lt_comp | ai-drive | D-NOTE | Pending | AiScriptUnitSource |  | 启动请求在册但宿主未装三文件单元供给面——线程不执行（每玩家一次；装上后可再记） | 1 | AiThreadDrive::notes | 2 | -2 | ai-drive#0 |  | 产品侧未接线 | E-0330 Q1.2（`CAiPlayer::StartScript@0x6f8a0b00`：经 `FUN_6f89d6f0` 按名读档链取 {common.j, common.ai, 脚本}→编译→建独立 VM→`StartThread(0)`；失败面细节未取证＝产品结构化记录）；E-0130（生效覆盖序：地图档链首＋安装根键降序——三文件单元供给序） 供给面 trait `AiScriptUnitSource` 与消费体 `AiThreadDrive::drive` 已在库（`cd3edf96`：`world_runtime/ai/drive.rs:74`／`:212`，注记落点 `:252`），缺宿主实现——`set_source`（`drive.rs:172`）全库零生产调用方（只有 `battle_ai_drive_*` 测试装），B8 正式入口（`WorldEntryChain` 脚本车道）未供给，故驱动在 `script_runtime/tick_exec.rs:5274`（宿主 run 尾）／`:5334`（帧泵尾）取到待首跑线程后判「线程不执行」。落码面＝入口面属主按 E-0130 生效序供给已编译单元（对局台账 R82 G12）；非证据空洞 |
-| 2 | -2 | boot:main | booty_comp lt_comp | ai-state | A-UNDRIVEN | Pending | StartMeleeAI |  | 置 script_compiled=true 后：首见 boot:main，逐帧采样至 frame:23999（跨 24001 帧）AiPlayerState 全字段未变（PartialEq 相等）；全程全部线程 ops_used==0（线程 1 条，code 0） | 1 | sc=true/flags=0x80181/vm=1/threads=1[0:0:false:0:0:0:-]/cmds=0/cur_thread=-1/pause_count=0/towns=0/harvest=0/script=orc.ai | 2 | -2 | ai-state#1 | ArmedOk | 产品侧未接线 | E-0330 Q1.2（`CAiPlayer::StartScript@0x6f8a0b00`）＋Q2.3（`CAiThread::Run@0x6f890960` op_limit 300,000／`OnTimer@0x6f8924a0`／定时器 `0xd01bf`）；E-0278 面⑥（StartMeleeAI 初分） 同帧 `D-NOTE ScriptSourceUnavailable{slot}` 为因、本行为果：桥臂 `script_runtime/ai_natives/entry.rs:54` 登记启动请求（脚本名实参已留存）→`world_runtime/ai/mod.rs:270 start_ai_script`（VM 代号自 1 起）→`player.rs:539 start_script` 置位并 `:550` 挂线程 0（code 0＝main）；其后因单元供给面缺席，逐帧采样至帧末 `runs=0`／`ops_used=0`（`991deb55` 基线上则是驱动整体缺席——R82 之前，参照读数见任务记录）。供给接上后预计顺次出现 `D-NOTE` 的 `CodeRunPending`／返回码处置类显式 Pending，各自在 R82 登记为证据空洞（AIDRIVE-EV 取证窗在途，闭合后以其 `e0330.md` 增补为准）：G1 `Run` 返回码分叉零真字节向量、G2 `CAiThread::ScheduleTimer@0x6f892360` 体、G3 `0x6f8a1ac0` 投递目标、G6 `FUN_6f7e2fa0` 五参、G7 VM 挂起返 3 与续跑体 `FUN_6f7f1970`（地址在档，本窗零 REA job） |
+| 1 | -2 | boot:main | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=0.1 秒排；线程 0 | 1 | AiThreadDrive::notes | 2 | -2 | ai-drive#0 |  | 待归类 |  |
+| 2 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 0 | 1 | AiThreadDrive::notes | 12 | 20003 | ai-drive#1 |  | 待归类 |  |
+| 3 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=3 秒排；线程 1 | 1 | AiThreadDrive::notes | 2 | 3 | ai-drive#2 |  | 待归类 |  |
+| 4 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=2 秒排；线程 2 | 1 | AiThreadDrive::notes | 2 | 3 | ai-drive#3 |  | 待归类 |  |
+| 5 | 3 | frame:3 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=1 秒排；线程 3 | 1 | AiThreadDrive::notes | 2 | 3 | ai-drive#4 |  | 待归类 |  |
+| 6 | 3 | frame:3 | booty_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=2 秒排；线程 4 | 1 | AiThreadDrive::notes | 1 | 3 | ai-drive#5 |  | 待归类 |  |
+| 7 | 3 | frame:3 | lt_comp | ai-drive | D-NOTE | 已实现 | Run@0x6f890960→ScheduleTimer(&[thread+0x28]) | 0x6f890960 | 返回码 3（Sleep 挂起）→按 [thread+0x28]=1 秒排；线程 4 | 1 | AiThreadDrive::notes | 1 | 3 | ai-drive#5 |  | 待归类 |  |
+| 8 | 43 | frame:43 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 3 | 1 | AiThreadDrive::notes | 1198 | 23963 | ai-drive#6 |  | 待归类 |  |
+| 9 | 43 | frame:43 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 4 | 1 | AiThreadDrive::notes | 599 | 23963 | ai-drive#8 |  | 待归类 |  |
+| 10 | 83 | frame:83 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 2 | 1 | AiThreadDrive::notes | 598 | 23923 | ai-drive#7 |  | 待归类 |  |
+| 11 | 123 | frame:123 | booty_comp lt_comp | ai-drive | D-NOTE | 已实现 | 续跑 FUN_6f7f1970 | 0x6f7f1970 | 自保存 pc 续跑，返回码 3；线程 1 | 1 | AiThreadDrive::notes | 600 | 23963 | ai-drive#10 |  | 待归类 |  |
 
 
 #### 行数对账（落盘后回读核验；测试断言，不符即红）
 
 | 跑 | 停点行 | Σ聚合次数 | stops.tsv 数据行 | 七源 journal is_stop=1 行＋pre_run is_stop=1 行＋AI 快照行＋语料闭包行 | kinds.tsv 各源和＝journal 总数（trig/tick/orders/routes/events/stamps/drive） |
 |---|---|---|---|---|---|---|
-| booty_base | 0 | 0 | 0 | 0+0+0+0 | trigger=216073 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
-| booty_comp | 2 | 2 | 2 | 1+0+1+0 | trigger=216073 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1 |
-| lt_base | 0 | 0 | 0 | 0+0+0+0 | trigger=216129 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
-| lt_comp | 2 | 2 | 2 | 1+0+1+0 | trigger=216129 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1 |
+| booty_base | 0 | 0 | 0 | 0+0+0+0 | trigger=72107 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
+| booty_comp | 1508 | 1508 | 1508 | 1508+0+0+0 | trigger=73610 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1508 |
+| lt_base | 0 | 0 | 0 | 0+0+0+0 | trigger=72163 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=0 |
+| lt_comp | 1509 | 1509 | 1509 | 1509+0+0+0 | trigger=73667 tick=516001 unit_orders=0 routes=0 events=0 stamps=0 drive=1509 |
 
 
 ### 与帧窗无关的结构性读数（取长跑产物；短窗同文）
@@ -209,12 +227,8 @@
 
 | # | 首现帧 | 阶段 | 跑 | 字段 | 整数位型 | 首现定位 | 次数 |
 |---|---|---|---|---|---|---|---|
-| 1 | -2 | boot:main | booty_base booty_comp lt_base lt_comp | `Family1Armed.due` | 120 | trigger-journal#23 | 4 |
-| 2 | -2 | boot:main | booty_base booty_comp lt_base lt_comp | `GroupEnumCollected.radius` | 1500 | trigger-journal#41 | 8 |
-| 3 | -2 | boot:main | booty_base booty_comp lt_base lt_comp | `GroupEnumCollected.radius` | 2000 | trigger-journal#45 | 8 |
-| 4 | 0 | frame:0 | booty_base booty_comp lt_base lt_comp | `TimerFire.due` | 120 | trigger-journal#68 | 4 |
 
-共 4 键、24 行（各跑 `anomalies.tsv` 行数之和；`int_bits`＝被按位型当实数读的整数）。
+共 0 键、0 行（各跑 `anomalies.tsv` 行数之和；`int_bits`＝被按位型当实数读的整数）。
 
 
 #### 语料闭包事实（`corpus_facts.txt` 同文；机械计数）
@@ -303,18 +317,21 @@ StartCampaignAI：函数体定义=false；native 声明=true；调用位 0 处
 
 <!-- STOPMAP:RUNLOG:BEGIN 机械嵌入（同上；勿手改） -->
 ```text
-# 短窗日志 run_short_final.log
+# 短窗日志 run_short_b2.log
 running 4 tests
+test stopmap_long_run ... ok
+test stopmap_entry_matches_b8_formal_entry ... ok
 test stopmap::synthetic::stopmap_rules_on_synthetic_entries ... ok
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+test stopmap_short_window ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
 short exit=0
-# 长跑日志 run_long_final.log
+# 长跑日志 run_long_b2.log
 running 1 test
 [booty_base] 双跑确定性：stops.tsv 0 行字节全等
-[booty_comp] 双跑确定性：stops.tsv 2 行字节全等
+[booty_comp] 双跑确定性：stops.tsv 1508 行字节全等
 [lt_base] 双跑确定性：stops.tsv 0 行字节全等
-[lt_comp] 双跑确定性：stops.tsv 2 行字节全等
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 150.31s
+[lt_comp] 双跑确定性：stops.tsv 1509 行字节全等
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 156.19s
 long exit=0
 # 独立重数 recount_short.log
 == booty_base == OK: no discrepancies
@@ -330,17 +347,17 @@ ALL OK
 ALL OK
 # stops.tsv 行数与 sha256（双跑确定性＝long 与 long-again 逐跑同哈希）
 short/booty_base rows=0 sha256=521fd39a764915dbe9d8d5c37345d588ba5a45ea37226ef3494dcc481d5cf9e7
-short/booty_comp rows=2 sha256=14e7461396f99e43a24e014172cdf8c54cf3d95e5917673ae8083beecd09728c
+short/booty_comp rows=16 sha256=62cf4bbcfb941c959bcf733a2d04ffc18bfceb3ae7b5eda8093b820f4d7d806c
 short/lt_base rows=0 sha256=521fd39a764915dbe9d8d5c37345d588ba5a45ea37226ef3494dcc481d5cf9e7
-short/lt_comp rows=2 sha256=14e7461396f99e43a24e014172cdf8c54cf3d95e5917673ae8083beecd09728c
+short/lt_comp rows=16 sha256=2752ce65f2457e55cc45cd66c1284bbb16e4176f760436971e68ec24ea35f9db
 long/booty_base rows=0 sha256=521fd39a764915dbe9d8d5c37345d588ba5a45ea37226ef3494dcc481d5cf9e7
-long/booty_comp rows=2 sha256=619ed5c99d6c5e4fa7625e9fcd56b1ba2f864ce03e8302417536365ffc3ca3bc
+long/booty_comp rows=1508 sha256=101dd500a8d7d72a38ad5c143e1f89e1cb3a6f542ac2ff9de818d68cd898c3e6
 long/lt_base rows=0 sha256=521fd39a764915dbe9d8d5c37345d588ba5a45ea37226ef3494dcc481d5cf9e7
-long/lt_comp rows=2 sha256=619ed5c99d6c5e4fa7625e9fcd56b1ba2f864ce03e8302417536365ffc3ca3bc
+long/lt_comp rows=1509 sha256=e3a800d76b38a2fc7f7200a5b7fa23aba7069457de3e14225ce515c8f400564a
 long-again/booty_base rows=0 sha256=521fd39a764915dbe9d8d5c37345d588ba5a45ea37226ef3494dcc481d5cf9e7
-long-again/booty_comp rows=2 sha256=619ed5c99d6c5e4fa7625e9fcd56b1ba2f864ce03e8302417536365ffc3ca3bc
+long-again/booty_comp rows=1508 sha256=101dd500a8d7d72a38ad5c143e1f89e1cb3a6f542ac2ff9de818d68cd898c3e6
 long-again/lt_base rows=0 sha256=521fd39a764915dbe9d8d5c37345d588ba5a45ea37226ef3494dcc481d5cf9e7
-long-again/lt_comp rows=2 sha256=619ed5c99d6c5e4fa7625e9fcd56b1ba2f864ce03e8302417536365ffc3ca3bc
+long-again/lt_comp rows=1509 sha256=e3a800d76b38a2fc7f7200a5b7fa23aba7069457de3e14225ce515c8f400564a
 ```
 <!-- STOPMAP:RUNLOG:END -->
 
