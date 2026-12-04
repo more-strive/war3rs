@@ -1,0 +1,587 @@
+//! 槽9 序帧树遍历 → DrawList：walk 族、布局矩形表与遍历上下文。
+
+use super::layout::LayoutSolver;
+use super::*;
+
+/// 槽9 序帧树遍历（E-0216 ①）。
+///
+/// - `root`＝遍历根帧（渲染根，`FUN_6f09be30` → 渲染根槽9 的对象侧）；
+///   其矩形取 `host_rect`（CILayer 宿主矩形模型，E-0216 ⑤；根自身布局
+///   输入不再求值），像素换算基准同源。
+/// - `ui_scale`＝偏移/宽高因子尺度（选型 6）。
+/// - `texture_of`＝定义树节点 → 纹理资产路径（缺省取
+///   [`backdrop_background`]）。
+///
+/// 槽9 序转录：守卫 → 槽46 边界 → 槽47 内衬（矩形相交）→ 翻转门 →
+/// 绘制三元组（槽11 背景子件 quad＝E-0223②③ 调制/Insets/Tile 面；槽12
+/// 空体；槽13 边框族＝E-0223④ 九宫发射）→ 子链递归 → 裁剪还原（局部
+/// 变量自然还原）。
+pub fn walk_screen(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+) -> DrawList {
+    walk_screen_with_state(arena, tree, root, host_rect, ui_scale, texture_of, &[])
+}
+
+/// [`walk_screen`] 带控件禁用态入参（E-0209② 四态背板消费面+E-0166/E-0296
+/// BN 门）：`disabled`＝禁用控件帧集（含子帧经父链继承判定）；禁用控件的
+/// CONTROL 族绑定面自常态 `ControlBackdrop` 切换为 `ControlDisabledBackdrop`
+/// （原版=四态预建背板切显隐——本层以同几何面帧换绑承载，纹理组即差量）。
+pub fn walk_screen_with_state(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+) -> DrawList {
+    walk_screen_with_state_and_skin(
+        arena, tree, root, host_rect, ui_scale, texture_of, disabled, None,
+    )
+}
+
+/// [`walk_screen_with_state`] 叠加 `DecorateFileNames` 皮肤键回调（E-0306 增补二事实㉔）：
+/// `skin_lookup` 对应全局装饰回调 `[0x6fbb9ca8] = FUN_6f2b7040`（查 `war3skins.txt`）。
+/// 当节点声明 `DecorateFileNames` 且 `skin_lookup` 在场时，对 `BackdropBackground` 与
+/// `BackdropEdgeFile` 先经皮肤表展开；未命中返回空串并按 `FUN_6f0932b0@0x6f0933c6` 跳过，
+/// 不误补 `.blp`。
+#[allow(clippy::too_many_arguments)]
+pub fn walk_screen_with_state_and_skin(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+) -> DrawList {
+    walk_screen_with_widgets(
+        arena,
+        tree,
+        root,
+        host_rect,
+        ui_scale,
+        texture_of,
+        disabled,
+        skin_lookup,
+        None,
+    )
+}
+
+/// [`walk_screen_with_state_and_skin`] 叠加表单控件渲染与自适应文本布局（E-0315 C1–C5）：
+/// 传入 `widgets` 时：
+/// - 启用 `CTextFrame` 自适应宽高与 `SliderThumbButtonFrame`/`PopupMenu` 隐式锚点；
+/// - `CCheckBox` 勾选态按启用/禁用叠加 `CheckBoxCheckHighlight`/`CheckBoxDisabledCheckHighlight`；
+/// - 主帧树走查完毕后按序叠画 `CEditBox` 光标、展开中 `CPopupMenu` 的 `CMenu` 浮层、
+///   以及 `COptionsConfirmDialog` `0xaa000000` 全屏暗幕。
+#[allow(clippy::too_many_arguments)]
+pub fn walk_screen_with_widgets(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+    widgets: Option<&WidgetRenderOverlay<'_>>,
+) -> DrawList {
+    let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    if let Some(w) = widgets {
+        solver = solver.with_widgets(w);
+    }
+    // 根矩形＝宿主矩形（不再求值根自身布局输入）。
+    solver.solved.insert(root, Some(host_rect));
+    let mut out = DrawList::default();
+    let clip = layout_to_px(&host_rect, &host_rect); // 全屏裁剪
+    let mut walker = FrameWalker {
+        solver: &mut solver,
+        host: host_rect,
+        texture_of: &texture_of,
+        out: &mut out,
+        disabled,
+        skin_lookup,
+        widgets,
+    };
+    walker.frame(root, clip);
+    if let Some(w) = widgets {
+        walker.emit_overlays(w, clip);
+    }
+    out
+}
+
+/// [`layout_px_rects`] 叠加 E-0315 表单控件与自适应文本布局（`CTextFrame::sub[6/7]`＋
+/// `SliderThumbButtonFrame`＋`PopupTitleFrame`/`PopupArrowFrame`）。
+pub fn layout_px_rects_with_widgets(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    widgets: &WidgetRenderOverlay<'_>,
+) -> Vec<(FrameId, [f32; 4])> {
+    let mut solver = LayoutSolver::new(arena, tree, ui_scale).with_widgets(widgets);
+    solver.solved.insert(root, Some(host_rect));
+    let mut out = Vec::new();
+    collect_rects(arena, &mut solver, root, host_rect, &mut out);
+    out
+}
+
+/// 布局求值矩形表（E-0244 接线面：`walk_screen` 同一求解器/同一遍历序的
+/// 无发射变体）——逐帧 `(FrameId, 像素矩形 [x0,y0,x1,y1])`。
+///
+/// 序＝槽9 子链 painter 序（后项绘于上）；**命中优先序归调用方**（引擎逐子
+/// 游走体未证〔E-0244 未决①〕——topmost-first=倒序为显式承载）。不可见
+/// （守卫位）帧不入表；布局未解帧（SlotQuadEval 哨兵）不入表。像素空间=
+/// [`walk_screen`] 同选型 3（`layout_to_px`：c1=左/c3=右、c2=上/c0=下，Y
+/// 向上布局→顶行在上像素空间，相对宿主原点）。
+pub fn layout_px_rects(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+) -> Vec<(FrameId, [f32; 4])> {
+    let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    solver.solved.insert(root, Some(host_rect));
+    let mut out = Vec::new();
+    collect_rects(arena, &mut solver, root, host_rect, &mut out);
+    out
+}
+
+/// `layout_px_rects` 递归体（`FrameWalker::frame` 同序：守卫→矩形→子链）。
+fn collect_rects(
+    arena: &FrameArena,
+    solver: &mut LayoutSolver<'_>,
+    id: FrameId,
+    host: LayoutRect,
+    out: &mut Vec<(FrameId, [f32; 4])>,
+) {
+    let flags = arena.body(id).flags_c;
+    if (flags & SLOT9_GUARD_VISIBLE_MASK) != 0 || (flags & SLOT9_GUARD_EXTRA_MASK) != 0 {
+        return;
+    }
+    if let Some(r) = solver.rect_of_frame(id) {
+        out.push((id, layout_to_px(&r, &host)));
+    }
+    for child in arena.children(id) {
+        collect_rects(arena, solver, child, host, out);
+    }
+}
+
+/// 遍历上下文（宿主矩形/纹理解析/输出沿树线程传递）。
+struct FrameWalker<'a, 'b, F> {
+    solver: &'a mut LayoutSolver<'b>,
+    host: LayoutRect,
+    texture_of: &'a F,
+    out: &'a mut DrawList,
+    /// 禁用控件帧集（E-0209② 四态背板消费面——CONTROL 绑定面按态换绑）。
+    disabled: &'a [FrameId],
+    /// `DecorateFileNames` 皮肤键解析回调（E-0306 增补二事实㉔，`[0x6fbb9ca8] = FUN_6f2b7040`）。
+    skin_lookup: Option<&'a dyn Fn(&str) -> Option<String>>,
+    /// 表单控件运行期叠加态（E-0315 C1–C5）。
+    widgets: Option<&'a WidgetRenderOverlay<'a>>,
+}
+
+impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
+    /// 消费 `DecorateFileNames`（E-0306 增补二事实㉔ `FUN_6f0932b0@0x6f09330c–0x6f0933a2`）：
+    /// 仅当节点声明 `DecorateFileNames` 且 `skin_lookup` 在场时经 `war3skins.txt` 展开；
+    /// 未命中或展开为空串 ⇒ 返回 `None`（原版 `FUN_6f2b7040` 清零首字节→空串以 0 传入 `0x6f0a62a0`）。
+    fn decorate_path<'p>(&self, node: &Node, raw: &'p str) -> Option<Cow<'p, str>> {
+        if raw.is_empty() {
+            return None;
+        }
+        if has_decorate_file_names(node) {
+            if let Some(lookup) = self.skin_lookup {
+                return lookup(raw).filter(|s| !s.is_empty()).map(Cow::Owned);
+            }
+        }
+        Some(Cow::Borrowed(raw))
+    }
+    /// 纹理去重入表（路径+生产端 flags 同下标；首见写入，flags 后见不覆
+    /// ——同一贴图异 flags 共用属未证面，登记沿留）。入表前名字完成：
+    /// **名缺 `.` 补 `.blp`**（E-0223⑤ `FUN_6f0c11e0` 名字完成端锚——
+    /// HTEXTURE 注册查建的前置面；含点路径原样，引擎完成面仅无点形态）。
+    fn texture_index(&mut self, path: &str, flags: u8) -> u32 {
+        let completed;
+        let path =
+            if path.contains('.') || path.starts_with("builtin://") || path.starts_with("atlas://")
+            {
+                path
+            } else {
+                completed = format!("{path}.blp");
+                completed.as_str()
+            };
+        match self.out.textures.iter().position(|p| p == path) {
+            Some(i) => i as u32,
+            None => {
+                self.out.textures.push(path.to_owned());
+                self.out.texture_flags.push(flags);
+                (self.out.textures.len() - 1) as u32
+            }
+        }
+    }
+
+    /// 背景片+边框九宫发射（槽11 段共用面）：`node`＝属性承载帧（owner
+    /// 自身或 [`control_backdrop`] 绑定面帧），`frame`＝几何承载帧矩形
+    /// （px 空间）。发射序=背景→UL→UR→BL→BR→L→R→T→B（E-0223 2026-12-01 勘误增补）。
+    fn emit_backdrop(&mut self, node: &Node, frame: PxRect, inset: PxRect, alpha: f32, flip: bool) {
+        let face = BackdropFace::of(node);
+        let scale = self.solver.scale;
+        // E-0223 2026-12-01 勘误增补（0x6f0a4726/0x6f093636..674/0x6f0a4ddb..e3a）：
+        // +0x1b8 = BackdropCornerSize（默认 0.025）驱动边框九宫厚度与边片 repeat；
+        // +0x1bc = BackdropBackgroundSize（默认 0.0）仅驱动背景平铺，缺席/0 回落 +0x1b8。
+        let corner_val = face
+            .corner_size
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(DEFAULT_BACKDROP_CORNER_SIZE);
+        let corner_px = (corner_val * scale)
+            .is_finite()
+            .then_some(corner_val * scale)
+            .filter(|s| *s > 0.0);
+        let bg_tile_val = face
+            .background_size
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(corner_val);
+        let bg_tile_px = (bg_tile_val * scale)
+            .is_finite()
+            .then_some(bg_tile_val * scale)
+            .filter(|s| *s > 0.0);
+        // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全矩形/bg_tile_px）
+        // ／Mirrored 水平翻转／常态全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
+        if let Some(raw_path) = (self.texture_of)(node) {
+            if let Some(path) = self.decorate_path(node, &raw_path) {
+                let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
+                if let Some(dst) = dst {
+                    let base_uv = match (face.tile, bg_tile_px) {
+                        (true, Some(s)) => [
+                            0.0,
+                            0.0,
+                            (frame[2] - frame[0]) / s,
+                            (frame[3] - frame[1]) / s,
+                        ],
+                        _ if face.mirrored => [1.0, 0.0, 0.0, 1.0],
+                        _ => [0.0, 0.0, 1.0, 1.0],
+                    };
+                    let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
+                    let index = self.texture_index(&path, ui_texture_flags(face.tile));
+                    self.out.quads.push(DrawQuad {
+                        dst,
+                        uv,
+                        uv_corners: None,
+                        texture: index,
+                        color: modulated_white_color(alpha, 1.0, None),
+                        frame_alpha: alpha,
+                        z: None, // 帧树 quad z 未证
+                    });
+                }
+            }
+        }
+        // 边框九宫（E-0223 2026-12-01 勘误增补：边厚取 corner_px；片元∩裁剪无效即跳）。
+        if let Some(s) = corner_px {
+            if let Some(edge_file_mode) = face.border_mode() {
+                let decorated_edge: Option<String> = if edge_file_mode {
+                    face.edge_file
+                        .as_deref()
+                        .and_then(|raw| self.decorate_path(node, raw).map(Cow::into_owned))
+                } else {
+                    None
+                };
+                for spec in backdrop_border_pieces(frame, s, edge_file_mode, face.half_sides) {
+                    if !face.piece_enabled(spec.piece) {
+                        continue;
+                    }
+                    let path = if edge_file_mode {
+                        decorated_edge.as_deref()
+                    } else {
+                        face.split_file_path(spec.piece)
+                    };
+                    let Some(path) = path else {
+                        continue; // 分文件缺贴图或 DecorateFileNames 皮肤键未命中=该片不发射
+                    };
+                    let Some(dst) = intersect_px(inset, spec.dst) else {
+                        continue;
+                    };
+                    // 边贴图 repeat 伸缩消费面定谳（`FUN_6f0a62dd`: `push 1` → 平铺位
+                    // 0xC = REPEAT）。
+                    let index = self.texture_index(path, ui_texture_flags(true));
+                    self.out.quads.push(DrawQuad {
+                        dst,
+                        uv: spec.uv,
+                        uv_corners: spec.uv_corners,
+                        texture: index,
+                        color: [1.0; 4], // 直发轨恒 0xFFFFFFFF（E-0223②(b)）
+                        frame_alpha: alpha,
+                        z: None,
+                    });
+                }
+            }
+        }
+    }
+
+    /// CONTROL 族绑定面帧（E-0069③ 绑定+E-0223④⑥ 几何；态选择=E-0209②
+    /// 四态机制消费）：owner 的背景面＝属性名引用的**子帧**（FDF 子帧形态
+    /// 不承载布局——原版侧背景面非独立布局帧：片元工厂四锚对宿主
+    /// `bd8a0`/insets、直发轨 `FUN_6f0a4cd0` 宿主矩形尺寸驱动，几何恒取
+    /// 宿主帧矩形）。**禁用控件**（本帧或祖先在 `disabled` 集）换绑
+    /// `ControlDisabledBackdrop` 面（原版=FUN_6f0be5a0 四态预建背板切显隐；
+    /// 本层同几何面换绑承载——纹理组即差量；Pushed/MouseOverHighlight
+    /// 两态沿留不消费）。面帧自身布局可解的罕见形由其自身走查发射（既有
+    /// 通例），此处只补无布局面帧——防双重发射。
+    fn control_backdrop_face_node(&mut self, id: FrameId) -> Option<&'b Node> {
+        let arena = self.solver.arena;
+        let disabled = frame_in_set(arena, id, self.disabled);
+        let name = self
+            .solver
+            .node_of_frame(id)
+            .and_then(|n| control_state_backdrop(n, disabled))
+            .map(str::to_owned)?;
+        let face_frame = arena
+            .children(id)
+            .into_iter()
+            .find(|c| arena.body(*c).fdf_name.as_deref() == Some(name.as_str()))?;
+        if self.solver.rect_of_frame(face_frame).is_some() {
+            return None;
+        }
+        self.solver.node_of_frame(face_frame)
+    }
+
+    fn frame(&mut self, id: FrameId, clip: PxRect) {
+        // 借用值先拷出（flags/alpha 为 Copy；Node 引用经 'b 独立存活）。
+        let arena = self.solver.arena;
+        let body = arena.body(id);
+        let flags = body.flags_c; // this+0xb0 门控 dword 的模型承载（cframe）
+        let alpha = body.alpha();
+        // 守卫（E-0216 ①；极性＝模块文档选型 1）。
+        if (flags & SLOT9_GUARD_VISIBLE_MASK) != 0 || (flags & SLOT9_GUARD_EXTRA_MASK) != 0 {
+            return;
+        }
+        // 槽46 边界矩形 → 槽47 内衬（矩形相交承载，选型 2）。
+        let bounds = self.solver.rect_of_frame(id);
+        let inset = bounds
+            .map(|r| intersect_px(clip, layout_to_px(&r, &self.host)))
+            .flatten()
+            .unwrap_or(clip);
+        // 翻转门（flags&4 ∧ flags&8，E-0216 ①/⑧）。
+        let flip = (flags & SLOT9_FLIP_U_BIT) != 0 && (flags & SLOT9_FLIP_V_BIT) != 0;
+        // 绘制三元组门（flags&3==0；守卫已保证到此处 &3==0，条件照录）。
+        if (flags & SLOT9_GUARD_VISIBLE_MASK) == 0 {
+            // 槽11 背景子件（FUN_6f18f030 → CSimpleTexture 族派发）+槽13/直发
+            // 轨边框九宫（E-0223②③④ 收口）；随后 CONTROL 族 ControlBackdrop
+            // 绑定面（E-0223②：CBackdropFrame 槽11 覆写=先 CFrame 槽11 全行为
+            // +背景片——绑定面随宿主绘制段发射）。
+            if let Some(frame) = bounds.map(|r| layout_to_px(&r, &self.host)) {
+                if let Some(node) = self.solver.node_of_frame(id) {
+                    self.emit_backdrop(node, frame, inset, alpha, flip);
+                }
+                if let Some(face_node) = self.control_backdrop_face_node(id) {
+                    self.emit_backdrop(face_node, frame, inset, alpha, flip);
+                }
+                // C2（E-0315 事实②）：CCheckBox 勾选高亮叠加（启用→CheckBoxCheckHighlight，
+                // 禁用→CheckBoxDisabledCheckHighlight；SetAllPoints 填满控件矩形）。
+                self.emit_checkbox_highlight(id, frame, inset, alpha, flip);
+            }
+            // 槽12 基体=空体（FUN_6f09bac0 return）。
+        }
+        // 子链遍历（this+0x1c 头 → node+8 兄弟；arena children Vec 序＝头插序）。
+        let children = arena.children(id);
+        for child in children {
+            self.frame(child, inset);
+        }
+        // 裁剪还原：inset 为局部变量，递归返回即还原（槽9 尾部语义）。
+    }
+
+    fn emit_checkbox_highlight(
+        &mut self,
+        id: FrameId,
+        frame: PxRect,
+        inset: PxRect,
+        alpha: f32,
+        flip: bool,
+    ) {
+        let Some(widgets) = self.widgets else {
+            return;
+        };
+        if !widgets.checked_frames.contains(&id) {
+            return;
+        }
+        let arena = self.solver.arena;
+        let disabled = frame_in_set(arena, id, self.disabled);
+        let Some(node) = self.solver.node_of_frame(id) else {
+            return;
+        };
+        let Some(hi_name) = checkbox_highlight_frame_name(node, disabled) else {
+            return;
+        };
+        let hi_node = arena
+            .children(id)
+            .into_iter()
+            .find(|c| arena.body(*c).fdf_name.as_deref() == Some(hi_name))
+            .and_then(|c| self.solver.node_of_frame(c));
+        let Some(hi_node) = hi_node else {
+            return;
+        };
+        let Some(raw_path) = highlight_alpha_file(hi_node) else {
+            return;
+        };
+        let Some(path) = self.decorate_path(hi_node, raw_path) else {
+            return;
+        };
+        let Some(dst) = intersect_px(inset, frame) else {
+            return;
+        };
+        let uv = if flip {
+            flip_uv_gate([0.0, 0.0, 1.0, 1.0])
+        } else {
+            [0.0, 0.0, 1.0, 1.0]
+        };
+        let index = self.texture_index(&path, UI_TEXTURE_FLAGS_BASE);
+        self.out.quads.push(DrawQuad {
+            dst,
+            uv,
+            uv_corners: None,
+            texture: index,
+            color: [1.0; 4],
+            frame_alpha: alpha,
+            z: None,
+        });
+    }
+
+    /// 发射主帧树之上的表单控件浮层（E-0315 C4/C5：光标、展开下拉菜单、确认暗幕）。
+    fn emit_overlays(&mut self, w: &WidgetRenderOverlay<'_>, clip: PxRect) {
+        if let Some(caret) = w.editbox_caret {
+            if let Some(dst) = intersect_px(clip, caret) {
+                let idx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: idx,
+                    color: [1.0, 1.0, 1.0, 1.0],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
+        if let Some(popup) = &w.open_popup {
+            if let Some(dst) = intersect_px(clip, popup.menu_px) {
+                let bg_idx = match popup.backdrop_tex.as_deref() {
+                    Some(p) if !p.is_empty() => self.texture_index(p, UI_TEXTURE_FLAGS_BASE),
+                    _ => self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE),
+                };
+                let bg_color = if popup.backdrop_tex.is_some() {
+                    [1.0; 4]
+                } else {
+                    [0.08, 0.08, 0.12, 0.94]
+                };
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: bg_idx,
+                    color: bg_color,
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+                if let Some(edge) = popup.edge_tex.as_deref().filter(|s| !s.is_empty()) {
+                    let s = popup.corner_px.max(4.0);
+                    for spec in backdrop_border_pieces(popup.menu_px, s, true, false) {
+                        if let Some(edst) = intersect_px(clip, spec.dst) {
+                            let idx = self.texture_index(edge, ui_texture_flags(true));
+                            self.out.quads.push(DrawQuad {
+                                dst: edst,
+                                uv: spec.uv,
+                                uv_corners: spec.uv_corners,
+                                texture: idx,
+                                color: [1.0; 4],
+                                frame_alpha: 1.0,
+                                z: None,
+                            });
+                        }
+                    }
+                }
+                if let Some(hi) = popup
+                    .hover_index
+                    .and_then(|i| popup.item_px.get(i).copied())
+                {
+                    if let Some(hdst) = intersect_px(clip, hi) {
+                        let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                        self.out.quads.push(DrawQuad {
+                            dst: hdst,
+                            uv: [0.0, 0.0, 1.0, 1.0],
+                            uv_corners: None,
+                            texture: widx,
+                            color: [0.22, 0.36, 0.62, 0.55],
+                            frame_alpha: 1.0,
+                            z: None,
+                        });
+                    }
+                }
+            }
+        }
+        // E-0317 C2：Skirmish MapListBox 可见行（选中底框 0x990000ff＋行图标 BLP）。
+        for row in &w.map_list_rows {
+            if row.selected {
+                if let Some(dst) = intersect_px(clip, row.row_px) {
+                    let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                    self.out.quads.push(DrawQuad {
+                        dst,
+                        uv: [0.0, 0.0, 1.0, 1.0],
+                        uv_corners: None,
+                        texture: widx,
+                        color: row.sel_bg_color,
+                        frame_alpha: 1.0,
+                        z: None,
+                    });
+                }
+            }
+            if let Some(dst) = intersect_px(clip, row.icon_px) {
+                let tidx = self.texture_index(row.icon_tex, UI_TEXTURE_FLAGS_BASE);
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: tidx,
+                    color: [1.0; 4],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
+        // E-0317 C4：MapInfoPane 图标（AuthIcon / MaxPlayersIcon）。
+        for ico in &w.map_info_icons {
+            if let Some(dst) = intersect_px(clip, ico.dst_px) {
+                let tidx = self.texture_index(ico.tex, UI_TEXTURE_FLAGS_BASE);
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: tidx,
+                    color: [1.0; 4],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
+        if let Some(scrim_color) = w.confirm_scrim {
+            let idx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+            self.out.quads.push(DrawQuad {
+                dst: clip,
+                uv: [0.0, 0.0, 1.0, 1.0],
+                uv_corners: None,
+                texture: idx,
+                color: scrim_color,
+                frame_alpha: 1.0,
+                z: None,
+            });
+        }
+    }
+}

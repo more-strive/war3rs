@@ -1,6 +1,6 @@
 //! 表单控件渲染与布局辅助（E-0315 契约 C1–C5，2026-12-02 M15）。
 //!
-//! 为 [`super::LayoutSolver`] 与 [`super::FrameWalker`] 提供：
+//! 为 [`super::layout::LayoutSolver`] 与 [`super::walk::FrameWalker`] 提供：
 //! - **C1 自适应文本尺寸**：`TEXT` 节点无显式宽高时按 `CTextFrame::sub[6/7]`（`0x6f0a9b80` /
 //!   `0x6f0a9770`）回退测量宽高（缺真实字体度量器时按 `Font` 字号与串长提供确定性估算，
 //!   空串与零值统一走 `TEXT_MIN_EXTENT = 1e-7f`）；
