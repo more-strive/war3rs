@@ -11,6 +11,12 @@
 
 use std::collections::BTreeMap;
 
+pub mod advopt_display;
+pub mod lmjoin_summary;
+pub mod mapinfo_pane;
+pub mod subscreen;
+pub use subscreen::LanSubScreens;
+
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
@@ -19,10 +25,10 @@ use crate::glue::lansession::{
     LAN_PLAYER_NAME_MAX_CHARS, LAN_PLAYER_NAME_PREF_ID,
 };
 use crate::glue::mapinfo::{
-    argb_to_rgba_f32, hit_test_row, MapInfoDisplay, COLOR_ROW_TEXT_FOCUSED_SEL,
+    argb_to_rgba_f32, hit_test_row, MapInfoDisplay, MapInfoPaneState, COLOR_ROW_TEXT_FOCUSED_SEL,
     COLOR_ROW_TEXT_NORMAL, COLOR_SEL_HIGHLIGHT_BG,
 };
-use crate::glue::maplist::{MAP_INFO_PANE_CONTAINER_FRAME, ROW_HEIGHT_UI};
+use crate::glue::maplist::ROW_HEIGHT_UI;
 use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,
@@ -30,10 +36,11 @@ use crate::glue::teamsetup::{
 use crate::glue::widgets::{EditBoxState, SliderState};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    layout_px_rects_with_widgets, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
+    layout_px_rects_with_widgets, MapListRowOverlay, WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
+use super::runtime::UI_SCALE;
 
 /// 局域网大厅房间条目（屏 8 `GameListContainer` 列表项）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,7 +54,9 @@ pub struct LanGameEntry {
 }
 
 /// 屏 8 `LocalMultiplayerJoin` 交互运行态（E-0323 C2）。
-#[derive(Debug, Clone)]
+///
+/// 不派生 `Clone`：[`Self::subscreens`] 持非 `Clone` 的独立帧池（E-0331 C1）。
+#[derive(Debug)]
 pub struct LanJoinState {
     /// `PlayerNameEditBox`（`+0x1c4`，max 15 字节，`FUN_6f0b05f0(0xf)`）。
     pub player_name: EditBoxState,
@@ -61,6 +70,16 @@ pub struct LanJoinState {
     pub first_visible: usize,
     /// 最近一次校验失败串键（如 `NETERROR_NOPLAYERNAMESPECIFIED` / `NETERROR_NOGAMESPECIFIED`）。
     pub last_error_key: Option<&'static str>,
+    /// 槽 55 三件子屏（`ListBoxWar3`/`MapInfoPane`/`AdvancedOptionsDisplay`；E-0331 事实②）。
+    pub subscreens: LanSubScreens,
+    /// 选中房间联动的 `CMapInfoPane`（`+0x1d0`）运行态（E-0331 增补 C4：case 4 清空体→`SetMapPath`）。
+    pub map_info: MapInfoPaneState,
+    /// `GameCreatorValue`（`+0x1d8`）的房主名原文（截断省略体在刷新期按帧宽做；空＝已清空）。
+    pub game_creator: String,
+    /// `GameSpeedValue`（`+0x1dc`）串键（`SLOW`/`NORMAL`/`FAST`/`UNKNOWN`；`None`＝已清空）。
+    pub game_speed_key: Option<&'static str>,
+    /// 已联动过的选中下标（选中变化检测；清选中→保持四件清空）。
+    selection_synced: Option<usize>,
 }
 
 impl Default for LanJoinState {
@@ -75,6 +94,11 @@ impl Default for LanJoinState {
             selected_game: None,
             first_visible: 0,
             last_error_key: None,
+            subscreens: LanSubScreens::default(),
+            map_info: MapInfoPaneState::default(),
+            game_creator: String::new(),
+            game_speed_key: None,
+            selection_synced: None,
         }
     }
 }
@@ -236,7 +260,9 @@ impl LanJoinState {
 }
 
 /// 屏 9 `LocalMultiplayerCreate` 附加控件态（`GameSpeedSlider` + 7 对高级选项点击；E-0323 C3）。
-#[derive(Debug, Clone)]
+///
+/// 不派生 `Clone`：[`Self::subscreens`] 持非 `Clone` 的独立帧池（E-0331 C1）。
+#[derive(Debug)]
 pub struct LanCreateExtras {
     /// `GameSpeedSlider`（min=0.0, max=2.0, step=1.0, initial=1.0=NORMAL）。
     pub speed_slider: SliderState,
@@ -248,6 +274,8 @@ pub struct LanCreateExtras {
     pub speed_labels: [String; 3],
     /// 滑条拖拽中。
     pub dragging_speed: bool,
+    /// 槽 55 三件子屏（`MapListBox`/`MapInfoPane`/`AdvancedOptionsPane`；E-0331 事实①）。
+    pub subscreens: LanSubScreens,
 }
 
 impl Default for LanCreateExtras {
@@ -277,6 +305,7 @@ impl LanCreateExtras {
             speed_label: labels[1].clone(),
             speed_labels: labels,
             dragging_speed: false,
+            subscreens: LanSubScreens::default(),
         }
     }
 
@@ -316,29 +345,41 @@ impl LanCreateExtras {
             }
         }
         if adv_visible {
-            for (idx, &(_, ctrl_name)) in ADV_OPT_PAIRS.iter().enumerate() {
-                if !adv.pair_enabled[idx] {
-                    continue;
-                }
-                if let Some(cr) = find_rect_by_name(arena, &rects, ctrl_name) {
-                    if point_in_rect(cr, x, y) {
-                        match idx {
-                            0 => adv.lock_teams = !adv.lock_teams,
-                            1 => adv.teams_together = !adv.teams_together,
-                            2 => adv.adv_shared_control = !adv.adv_shared_control,
-                            3 => adv.random_races = !adv.random_races,
-                            4 => adv.random_hero = !adv.random_hero,
-                            5 => adv.observers_menu = (adv.observers_menu + 1) % 3,
-                            6 => adv.map_visibility_menu = (adv.map_visibility_menu + 1) % 4,
-                            _ => {}
-                        }
-                        println!(
-                            "LMCREATE-ADVOPT-TOGGLE pair={idx} ctrl={ctrl_name} flags={:#x} (E-0323 C3 FUN_6f2c1510)",
-                            adv.pack_flags()
-                        );
-                        return true;
+            // E-0331 C3：七对控件在 `AdvancedOptionsPane` 子屏（独立帧池，不在宿主屏树）——
+            // 命中域＝子屏布局表平移到屏像素系；对序＝`ADV_OPT_PAIRS`（事实⑥ +0x168+4i/+0x184+4i）。
+            let mut hit_pair: Option<usize> = None;
+            if let Some(inst) = self.subscreens.get(subscreen::ADV_OPTIONS_PANE) {
+                let sub_rects = inst.screen_rects(arena, tree, root, host, ui_scale, &base_ov);
+                for (idx, &(_, ctrl_name)) in ADV_OPT_PAIRS.iter().enumerate() {
+                    if !adv.pair_enabled[idx] {
+                        continue;
+                    }
+                    if inst
+                        .rect_of(&sub_rects, ctrl_name)
+                        .is_some_and(|cr| point_in_rect(cr, x, y))
+                    {
+                        hit_pair = Some(idx);
+                        break;
                     }
                 }
+            }
+            if let Some(idx) = hit_pair {
+                match idx {
+                    0 => adv.lock_teams = !adv.lock_teams,
+                    1 => adv.teams_together = !adv.teams_together,
+                    2 => adv.adv_shared_control = !adv.adv_shared_control,
+                    3 => adv.random_races = !adv.random_races,
+                    4 => adv.random_hero = !adv.random_hero,
+                    5 => adv.observers_menu = (adv.observers_menu + 1) % 3,
+                    6 => adv.map_visibility_menu = (adv.map_visibility_menu + 1) % 4,
+                    _ => {}
+                }
+                println!(
+                    "LMCREATE-ADVOPT-TOGGLE pair={idx} ctrl={} flags={:#x} (E-0323 C3 FUN_6f2c1510；E-0331 C3 子屏命中域)",
+                    ADV_OPT_PAIRS[idx].1,
+                    adv.pack_flags()
+                );
+                return true;
             }
         }
         false
@@ -404,14 +445,7 @@ impl LanCreateExtras {
             let thumb_offset = (self.game_speed as f32 / 2.0) * track_ui;
             ov.slider_thumbs.insert(sfid, (false, thumb_offset));
         }
-        let checks = [
-            (ADV_OPT_PAIRS[0].1, adv.lock_teams),
-            (ADV_OPT_PAIRS[1].1, adv.teams_together),
-            (ADV_OPT_PAIRS[2].1, adv.adv_shared_control),
-            (ADV_OPT_PAIRS[3].1, adv.random_races),
-            (ADV_OPT_PAIRS[4].1, adv.random_hero),
-        ];
-        for (name, checked) in checks {
+        for (name, checked) in adv_checks(adv) {
             if checked {
                 if let Some(fid) = SkirmishMapListState::find_descendant_by_name(arena, root, name)
                 {
@@ -420,10 +454,43 @@ impl LanCreateExtras {
             }
         }
     }
+
+    /// E-0331 C3：`AdvancedOptionsPane` 子屏走查的已勾选复选框帧集——句柄取子屏
+    /// **独立帧池**（宿主屏树无这些帧，`find_descendant_by_name` 查不到）。
+    pub fn adv_checked_frames(
+        &self,
+        adv: &AdvancedOptionsState,
+    ) -> std::collections::HashSet<FrameId> {
+        let mut out = std::collections::HashSet::new();
+        let Some(inst) = self.subscreens.get(subscreen::ADV_OPTIONS_PANE) else {
+            return out;
+        };
+        for (name, checked) in adv_checks(adv) {
+            if checked {
+                if let Some(fid) = inst.frame(name) {
+                    out.insert(fid);
+                }
+            }
+        }
+        out
+    }
+}
+
+/// 5 个复选框对的 (控件帧名, 勾选态)；序＝`ADV_OPT_PAIRS` 前五对。
+fn adv_checks(adv: &AdvancedOptionsState) -> [(&'static str, bool); 5] {
+    [
+        (ADV_OPT_PAIRS[0].1, adv.lock_teams),
+        (ADV_OPT_PAIRS[1].1, adv.teams_together),
+        (ADV_OPT_PAIRS[2].1, adv.adv_shared_control),
+        (ADV_OPT_PAIRS[3].1, adv.random_races),
+        (ADV_OPT_PAIRS[4].1, adv.random_hero),
+    ]
 }
 
 /// 屏 11 `GameChatroom` 本地房主大厅交互状态（E-0323 C5）。
-#[derive(Debug, Clone)]
+///
+/// 不派生 `Clone`：[`Self::subscreens`] 持非 `Clone` 的独立帧池（E-0331 C1）。
+#[derive(Debug)]
 pub struct LanChatroomState {
     /// 本局名称（显示在 `GameNameValue`；`"GAMENAME"` 展开）。
     pub game_name: String,
@@ -453,6 +520,8 @@ pub struct LanChatroomState {
     pub my_pid: u8,
     /// 大厅内全部已入座玩家名（`player_id → name`；含本机）。
     pub player_names: BTreeMap<u8, String>,
+    /// 槽 55 三件子屏（`TeamSetup`/`MapInfoPane`/`AdvancedOptionsDisplay`；E-0243/E-0325）。
+    pub subscreens: LanSubScreens,
 }
 
 impl Default for LanChatroomState {
@@ -475,6 +544,7 @@ impl Default for LanChatroomState {
             multiplayer: false,
             my_pid: 0,
             player_names: BTreeMap::new(),
+            subscreens: LanSubScreens::default(),
         }
     }
 }
@@ -845,27 +915,8 @@ impl LanChatroomState {
                 }
             }
         }
-        if let (Some(ir), Some(disp)) = (
-            find_rect_by_name(arena, &rects, MAP_INFO_PANE_CONTAINER_FRAME),
-            self.map_display.as_ref(),
-        ) {
-            if let Some(mm_tex) = disp.minimap_source.placeholder_tex() {
-                let mm_rect =
-                    find_rect_by_name(arena, &rects, "MinimapImage").unwrap_or_else(|| {
-                        let side = (ir[2] - ir[0]).min(ir[3] - ir[1]).min(128.0).max(32.0);
-                        [
-                            ir[2] - side - 4.0,
-                            ir[1] + 4.0,
-                            ir[2] - 4.0,
-                            ir[1] + 4.0 + side,
-                        ]
-                    });
-                ov.map_info_icons.push(MapInfoIconOverlay {
-                    dst_px: mm_rect,
-                    tex: mm_tex,
-                });
-            }
-        }
+        // 地图信息（小地图占位等）自 E-0331 C2 起由 `MapInfoPane` 子屏承载（刷新期
+        // `lan::mapinfo_pane::sync_for_screen`），本面不再叠占位图。
         ov
     }
 }
@@ -957,11 +1008,11 @@ mod tests {
         "/../../testdata/WarcraftIIIFrozenThrone"
     );
 
-    fn test_corpus_ready() -> bool {
+    pub(super) fn test_corpus_ready() -> bool {
         std::path::Path::new(TEST_CORPUS).join("War3.mpq").is_file()
     }
 
-    fn assemble_lan_test_menu() -> crate::menuflow::runtime::MenuRuntime {
+    pub(super) fn assemble_lan_test_menu() -> crate::menuflow::runtime::MenuRuntime {
         let cfg = crate::menuflow::MenuConfig {
             datadir: Some(TEST_CORPUS.to_string()),
             prefs_store: crate::menuflow::PrefsStoreKind::Memory,
@@ -971,7 +1022,11 @@ mod tests {
         crate::menuflow::assemble::assemble(&cfg).expect("assemble LAN test menu")
     }
 
-    fn click_test_control(m: &mut crate::menuflow::runtime::MenuRuntime, screen: u8, name: &str) {
+    pub(super) fn click_test_control(
+        m: &mut crate::menuflow::runtime::MenuRuntime,
+        screen: u8,
+        name: &str,
+    ) {
         let slot = m.slots[screen as usize]
             .as_ref()
             .unwrap_or_else(|| panic!("screen {screen} slot missing"));

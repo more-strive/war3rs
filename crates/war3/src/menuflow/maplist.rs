@@ -49,6 +49,19 @@ pub type MapMinimapProbeFn = dyn Fn(&str, &str) -> bool;
 /// 双击判定窗口（毫秒；工程承载，区分双击导航/Play 与单击选行）。
 pub const DOUBLE_CLICK_WINDOW_MS: u32 = 400;
 
+/// `CMapInfoPane::LoadMapInfo` 的产品装载体：`.w3i` 解析器＋小地图探针＋WorldEdit 表 →
+/// `MapInfoDisplay`（无档/解析失败走 `UNKNOWNMAP_*` 回退）。
+fn load_map_info_with(
+    path: &str,
+    loader: &MapW3iFn,
+    probe: &MapMinimapProbeFn,
+    table: Option<&WorldEditLookupTable>,
+) -> MapInfoDisplay {
+    let w3i = loader(path);
+    let has_entry = |entry: &str| probe(path, entry);
+    parse_map_info_from_w3i_bytes_with_table(path, w3i.as_deref(), table, Some(&has_entry))
+}
+
 /// 鼠标点击 `MapListContainer` 后的分流结果（E-0317 契约 C3）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SkirmishMapClickOutcome {
@@ -499,14 +512,22 @@ impl SkirmishMapListState {
 
     /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤＋E-0321 C3/C4）。
     pub fn tick_map_info(&mut self, now_ms: u32) -> bool {
+        // 字段分借（装载器只借三源，`map_info` 独占可变）。
         let loader = &*self.w3i_loader;
         let probe = &*self.minimap_probe;
         let table = self.world_edit_table.as_ref();
         self.map_info.tick(now_ms, &|path: &str| -> MapInfoDisplay {
-            let w3i = loader(path);
-            let has_entry = |entry: &str| probe(path, entry);
-            parse_map_info_from_w3i_bytes_with_table(path, w3i.as_deref(), table, Some(&has_entry))
+            load_map_info_with(path, loader, probe, table)
         })
+    }
+
+    /// 本列表的地图信息装载闭包（`LoadMapInfo` 的产品承载：`.w3i` 解析器＋小地图探针＋WorldEdit 表；
+    /// 供他屏的 `MapInfoPaneState::tick` 复用同一装载源，E-0331 增补 C4 屏 8 选中联动）。
+    pub fn map_info_loader(&self) -> impl Fn(&str) -> MapInfoDisplay + '_ {
+        let loader = &*self.w3i_loader;
+        let probe = &*self.minimap_probe;
+        let table = self.world_edit_table.as_ref();
+        move |path: &str| load_map_info_with(path, loader, probe, table)
     }
 
     /// 选中地图全路径（Play 链装载请求行承载源；`FUN_6f29be90` 面）。
@@ -597,21 +618,29 @@ impl SkirmishMapListState {
             let icon_px = (ROW_HEIGHT_UI * ui_scale).max(12.0);
             let mut x_cursor = ir[0] + 4.0;
             let y0 = ir[1] + 4.0;
-            if let Some(tex) = disp.auth_icon {
+            // E-0331 C2′：屏 9 顶行三帧（`MaxPlayersIcon`/`MapNameValue`/`AuthIcon`）自本刀起由
+            // `MapInfoPane` 子屏承载（`LoadMapInfo` 顶行居中定位＋FDF 静态链），本面的左上角
+            // 启发式摆位不再叠画，防双画。
+            let host_icons = self.screen_id != 9;
+            if let (true, Some(tex)) = (host_icons, disp.auth_icon) {
                 overlay.map_info_icons.push(MapInfoIconOverlay {
                     dst_px: [x_cursor, y0, x_cursor + icon_px, y0 + icon_px],
                     tex,
                 });
                 x_cursor += icon_px + 4.0;
             }
-            if let Some(tex) = disp.max_players_icon {
+            if let (true, Some(tex)) = (host_icons, disp.max_players_icon) {
                 overlay.map_info_icons.push(MapInfoIconOverlay {
                     dst_px: [x_cursor, y0, x_cursor + icon_px, y0 + icon_px],
                     tex,
                 });
             }
-            // E-0321 C4：`MinimapImage` 占位贴图叠层（`Minimap-Unknown.blp`；归档内 TGA/BLP 解码沿留）
-            if let Some(mm_tex) = disp.minimap_source.placeholder_tex() {
+            // E-0321 C4：`MinimapImage` 占位贴图叠层（`Minimap-Unknown.blp`；归档内 TGA/BLP 解码沿留）。
+            // 屏 9 自 E-0331 C2 起由 `MapInfoPane` 子屏承载（`MinimapImage` 帧位＝`Layout`
+            // 写序列），本面不再叠占位图，防双画。
+            if let (true, Some(mm_tex)) =
+                (self.screen_id != 9, disp.minimap_source.placeholder_tex())
+            {
                 let mm_rect = rects
                     .iter()
                     .find_map(|&(fid, r)| {

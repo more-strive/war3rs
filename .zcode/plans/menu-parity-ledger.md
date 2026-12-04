@@ -2394,3 +2394,18 @@
 - **验证**：只读定因口径——定向套件 `menu_panel_alpha_fix_e0307` 四树实跑＋探针 A/B（WARP／硬件／旧侧）；无全量门（本窗零码）。主目录零改动（仅任务记录与本节）。
 - **未决（交用户裁决，归菜单线所属窗落码）**：①part#13 重钉值（本机 WARP＝4331；他机待复核）；②逐像素计数钉的跨适配器口径（精确计数只对特定适配器成立；bbox 两适配器一致）；③review-fix 记录「part#9：11-29 绿后某刀打破」与本窗结论相抵（该测试 12-01 18:43 才诞生，他机在档首跑即红），建议该窗改述；④他机机械复核（适配器实名、`2a8120cd`／`a9835c5f` 读数、part#10–13 读数）。
 - **登记**：本节、任务记录；不占新 E-ID（纯引用 E-0303 增补七／E-0307 事实④⑤）。
+
+## 第 104 轮（2026-12-04，LAN-SUBSCREEN-W 纯消费写码窗——E-0331 增补契约 C1／C2′／C3′／C4 全落：屏 8/9/11 子屏三件实例化＋`CMapInfoPane` 布局＋高级选项双面＋屏 8 选中联动；产物读数暴露并修两处缺口；零 REA job）
+
+- **任务与开工核**：纯消费写码窗；开工基点 `HEAD = dbf39e2f`（写码前 fetch 核对 `991deb55`＝origin/main；终态验证基 `ec92a2b0`）；`Game.dll` sha256 `e04d1716…0c3a` 核吻合；任务记录 `.zcode/plans/lan-subscreen-consume-20261203.md`；零 REA job、零 War3.exe 启动/attach、零视觉判读、零新 E-ID。
+- **落码**：
+  - **C1**：`menuflow/lan/subscreen.rs`——`SUBSCREEN_SPECS` 9 行（屏 8 `ListBoxWar3/MapInfoPane/AdvancedOptionsDisplay`→`GameListContainer/MapInfoPaneContainer/AdvancedOptionsContainer`；屏 9 `MapListBox/MapInfoPane/AdvancedOptionsPane`→三容器；屏 11 `TeamSetup/MapInfoPane/AdvancedOptionsDisplay`→三容器），每件独立帧池＋编译树、根矩形＝宿主容器布局矩形，刷新期合成进同一帧。
+  - **C2′**：`glue/mapinfo/layout_e0331.rs` 状态机（ctor `+0x194=0xffff`、屏 8/11 清位 7、`Layout` 写序列、顶行三帧居中 `top_row_writes`）＋`menuflow/lan/mapinfo_pane.rs` 应用面（值帧文本／图标显隐／占位小地图）。
+  - **C3′**：屏 9 `AdvancedOptionsPane` 七对（勾选态叠层＋子屏命中）；屏 8/11 `AdvancedOptionsDisplay` 按 `SetFlags (0x6f2e7510)` 填 7 值帧（`0x648` 隐藏整板）。
+  - **C4**：屏 11 三子屏；屏 8 case 4 选中联动（清空体→创建者截断文本／速度键／地图路径后缀门→`SetMapPath` 防抖装载）。
+- **产物读数暴露并修复**：①屏 9/10 帧泵未泵 `CMapInfoPane::Tick`（既有缺口，换选后右栏停留入场首项）→ 按 `file_list_for_screen_mut` 全部屏泵送；②列表框子屏整批在宿主表之后并入、半透明背板压暗列表行（本窗 C1 首版缺陷）→ 列表框子屏先于宿主表并入。两条均先红后绿留档。
+- **验证**：见任务记录（批 d 终态，HEAD `ec92a2b0`＋本窗改动）——套件 19/19、lib menuflow 55/55、同域 7 套件全绿、两特性 `check --workspace --all-targets` rc=0、rustfmt 14 文件 rc=0；单刀聚焦口径，未跑全量。
+- **产物读数（同机基线对拍，确定性分析，无视觉判读）**：屏 8 列表内景均值 41.1/42.2/50.0→26.4/26.9/31.9（原版转录 ≈20）；右栏面板标签行无→y217–227／232–243／≈249–259（原版转录 ≈214/229/245）、小地图框饰件出现；屏 9 换选右栏名行墨迹异或 2→598 px；列表选中条／未选行文字亮度回到基线水平（6868／246，对基线 6868／284）；高级选项面板七对出现。
+- **未决**：原①③沿留；新登记——屏 8 高级选项旗标源（`glue/w3gs.rs` statString 布局与增补 Q10 相抵，白名单外）、`MapDescValue` 多行截断体 `FUN_6f2a23d0`、`FUN_6f17fa90` 内环与 `FUN_6f2a2540` 退位环措辞差、文本宽估测承载（真实字形度量未接）、存档局支、归档内小地图真图、屏 11 入房客机端旗标、产物残差（列表内景仍亮 6–8、面板行位低 2–3 px）。原版一致性未验收。
+- **登记**：`docs/evidence/e0331.md` 消费认领节、`docs/EVIDENCE.md` E-0331 行、本节、任务记录；`docs/TRACKS.md` 未改（他窗在途）。
+- **下一入口**：他机原版侧同口径读数对版（列表内景残差／面板行位）；协议层按 Q10 勘正 statString 后接屏 8 高级选项旗标；归档小地图真图与 `MapDescValue` 多行截断取证。

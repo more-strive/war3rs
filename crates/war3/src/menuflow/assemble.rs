@@ -924,6 +924,39 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         ] {
             menu.lan_error_strings.insert(key, resolve_str(key));
         }
+        // E-0331 C2：`CMapInfoPane` 回退支 5 项 `UNKNOWNMAP_*`（`FUN_6f090b00` 按名取 UI 串；源
+        // `UI\FrameDef\GlobalStrings.fdf`）——`MapInfoDisplay` 存键名，地图信息子屏出字时展开。
+        for key in [
+            crate::glue::mapinfo::UNKNOWNMAP_SUGGESTEDPLAYERS,
+            crate::glue::mapinfo::UNKNOWNMAP_PLAYERCOUNT,
+            crate::glue::mapinfo::UNKNOWNMAP_MAPSIZE,
+            crate::glue::mapinfo::UNKNOWNMAP_TILESET,
+            crate::glue::mapinfo::UNKNOWNMAP_DESCRIPTION,
+        ] {
+            menu.lan_error_strings.insert(key, resolve_str(key));
+        }
+        // E-0331 C3′：`CAdvancedOptionsDisplay::SetFlags` 10 键（`FUN_6f090b00`；同源
+        // `UI\FrameDef\GlobalStrings.fdf`）——屏 8/11 高级选项显示子屏出字时展开。
+        for key in crate::glue::lansession::advopt_display::SET_FLAGS_KEYS {
+            menu.lan_error_strings.insert(key, resolve_str(key));
+        }
+        // E-0331 增补 C4：屏 8 `GameSpeedValue` 4 键表（`FUN_6f2e6350` 与屏 9 `FUN_6f2e6440` 同表）；
+        // `COLON_GAME_CREATOR`＝`GameCreatorLabel` 文本（截断省略体的可用宽＝值帧宽−标签文本宽）。
+        for key in ["SLOW", "NORMAL", "FAST", "UNKNOWN", "COLON_GAME_CREATOR"] {
+            menu.lan_error_strings.insert(key, resolve_str(key));
+        }
+
+        // E-0331 C1：屏 8/9/11 槽 55 三件子屏实例化（`FUN_6f0909c0(name)` 工厂→屏对象
+        // 字段；每件独立 FrameDef 编译树＋独立帧池，`menuflow::lan::subscreen` 档头）。
+        if let Some(lj) = menu.lan_join.as_mut() {
+            lj.subscreens = super::lan::LanSubScreens::build(8, &compiler, &dfa, &faces);
+        }
+        if let Some(ex) = menu.lan_create_extras.as_mut() {
+            ex.subscreens = super::lan::LanSubScreens::build(9, &compiler, &dfa, &faces);
+        }
+        if let Some(cr) = menu.lan_chatroom.as_mut() {
+            cr.subscreens = super::lan::LanSubScreens::build(11, &compiler, &dfa, &faces);
+        }
     }
 
     // 6. 三精灵层独立装载（E-0233①②+E-0235⑧+E-0273 复核勘误：每层版本化键

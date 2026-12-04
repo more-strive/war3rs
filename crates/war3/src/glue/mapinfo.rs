@@ -11,6 +11,9 @@
 
 use std::collections::HashMap;
 
+/// `CMapInfoPane` 布局写方纯数据面（E-0331 增补节逐句转录）。
+pub mod layout_e0331;
+
 use crate::glue::maplist::{
     MapEntry, ENTRY_TYPE_MAP, ENTRY_TYPE_MAP_UMS, ENTRY_TYPE_PARENT_DIR, ROW_ICON_TEXT_PAD_UI,
 };

@@ -802,13 +802,33 @@ impl MenuRuntime {
             }
         }
         let mut map_info_changed = false;
-        if let Some(cur @ (5 | 6 | 13 | 14)) = self.rt.mgr.current {
+        // `CMapInfoPane::Tick`（`0x6f2d8330`，200ms 防抖装载；E-0317⑤）按「持地图信息面的文件列表屏」
+        // 泵送＝`file_list_for_screen_mut` 的全部屏（5/6/9/10/13/14）。屏 9/10 原漏：E-0325 C3/C4 接入
+        // 列表态时未扩本块，换选后 `SetMapPath` 只置脏标、右栏停留在入场首项（产物离屏读数暴露）。
+        if let Some(cur) = self.rt.mgr.current {
             let now_ms = (now_secs.max(0.0) * 1000.0) as u32;
             if self
                 .file_list_for_screen_mut(cur)
                 .is_some_and(|ml| ml.tick_map_info(now_ms))
             {
                 map_info_changed = true;
+            }
+        }
+        // E-0331 增补 C4：屏 8 选中房间联动——case 4 清空体→选中条目（创建者/速度/地图路径）；
+        // `MapInfoPane` 200ms 防抖装载复用屏 9 地图列表的同一装载源。
+        if self.rt.mgr.current == Some(8) {
+            let now_ms = (now_secs.max(0.0) * 1000.0) as u32;
+            let loader = self
+                .lm_create_list
+                .as_ref()
+                .map(|lmc| lmc.map_info_loader());
+            if let Some(lj) = self.lan_join.as_mut() {
+                let _ = super::lan::lmjoin_summary::sync_selection_summary(lj, now_ms);
+                if let Some(load) = loader.as_ref() {
+                    if lj.map_info.tick(now_ms, load) {
+                        map_info_changed = true;
+                    }
+                }
             }
         }
         if (fired > 0 && !confirm_changed) || map_info_changed {
@@ -1901,6 +1921,7 @@ impl MenuRuntime {
                 lan_create_extras,
                 lm_load_list,
                 lan_chatroom,
+                lan_error_strings,
                 ..
             } = self;
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
@@ -2091,17 +2112,23 @@ impl MenuRuntime {
                                         slot.list.quads.extend(q);
                                     }
                                 }
-                                if let (Some(ir), Some(disp)) = (
-                                    super::maplist::SkirmishMapListState::find_container_rect(
-                                        &rt.mgr.arena,
-                                        &slot.tree,
-                                        slot.root,
-                                        *host,
-                                        UI_SCALE,
-                                        crate::glue::maplist::MAP_INFO_PANE_CONTAINER_FRAME,
-                                    ),
-                                    ml.map_info.display.as_ref(),
-                                ) {
+                                // 屏 9 的地图信息自 E-0331 C2 起由 `MapInfoPane` 子屏承载（FDF 帧位＋
+                                // `Layout` 写序列），不再走本粗略行发射；屏 5/6/10/13/14 维持原路。
+                                let info_rect = (cur != 9)
+                                    .then(|| {
+                                        super::maplist::SkirmishMapListState::find_container_rect(
+                                            &rt.mgr.arena,
+                                            &slot.tree,
+                                            slot.root,
+                                            *host,
+                                            UI_SCALE,
+                                            crate::glue::maplist::MAP_INFO_PANE_CONTAINER_FRAME,
+                                        )
+                                    })
+                                    .flatten();
+                                if let (Some(ir), Some(disp)) =
+                                    (info_rect, ml.map_info.display.as_ref())
+                                {
                                     let lines = [
                                         disp.map_name.as_str(),
                                         disp.suggested_players.as_str(),
@@ -2177,28 +2204,29 @@ impl MenuRuntime {
                                     UI_SCALE,
                                     widget_overlay.as_ref().unwrap_or(&fallback_ov),
                                 );
-                                let mut emit_line = |text: &str, r: [f32; 4], color: [f32; 4]| {
-                                    if text.is_empty() {
-                                        return;
-                                    }
-                                    let w = (r[2] - r[0]).max(1.0);
-                                    let q =
-                                        crate::render::frameui::text_markup_quads_e0224_anchored(
-                                            text,
-                                            px_h as u16,
-                                            0,
-                                            crate::font::MarkupAlign::Left,
-                                            crate::render::frameui::MarkupVAlign::Middle,
-                                            w,
-                                            color,
-                                            r,
-                                            px_h,
-                                            super::MENU_Y_SCALE,
-                                            0.0,
-                                            &provider,
-                                        );
-                                    slot.list.quads.extend(q);
-                                };
+                                let mut emit_line =
+                                    |text: &str, r: [f32; 4], color: [f32; 4], align: crate::font::MarkupAlign| {
+                                        if text.is_empty() {
+                                            return;
+                                        }
+                                        let w = (r[2] - r[0]).max(1.0);
+                                        let q =
+                                            crate::render::frameui::text_markup_quads_e0224_anchored(
+                                                text,
+                                                px_h as u16,
+                                                0,
+                                                align,
+                                                crate::render::frameui::MarkupVAlign::Middle,
+                                                w,
+                                                color,
+                                                r,
+                                                px_h,
+                                                super::MENU_Y_SCALE,
+                                                0.0,
+                                                &provider,
+                                            );
+                                        slot.list.quads.extend(q);
+                                    };
                                 match cur {
                                     8 => {
                                         if let Some(lj) = lan_join.as_ref() {
@@ -2213,6 +2241,55 @@ impl MenuRuntime {
                                                     &lj.player_name.text,
                                                     [eb[0] + pad, eb[1], eb[2] - pad, eb[3]],
                                                     [1.0; 4],
+                                                    crate::font::MarkupAlign::Left,
+                                                );
+                                            }
+                                            // E-0331 增补 C4：选中房间摘要两行（FDF `JUSTIFYRIGHT`、白字）——
+                                            // `GameCreatorValue`＝房主名经截断省略体（可用宽＝值帧宽−标签文本宽、
+                                            // 目标缓冲 16B）；`GameSpeedValue`＝4 键表串经 UI 串表展开。
+                                            if let Some(vr) = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "GameCreatorValue",
+                                            ) {
+                                                let creator =
+                                                    super::lan::lmjoin_summary::fit_game_creator_text(
+                                                        &slot.tree,
+                                                    &lj.game_creator,
+                                                    vr,
+                                                    &|k: &str| {
+                                                        lan_error_strings
+                                                            .get(k)
+                                                            .cloned()
+                                                            .unwrap_or_else(|| k.to_string())
+                                                    },
+                                                );
+                                                emit_line(
+                                                    &creator,
+                                                    vr,
+                                                    [1.0; 4],
+                                                    crate::font::MarkupAlign::Right,
+                                                );
+                                            }
+                                            if let Some(sr) = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "GameSpeedValue",
+                                            ) {
+                                                let speed = lj
+                                                    .game_speed_key
+                                                    .map(|k| {
+                                                        lan_error_strings
+                                                            .get(k)
+                                                            .cloned()
+                                                            .unwrap_or_else(|| k.to_string())
+                                                    })
+                                                    .unwrap_or_default();
+                                                emit_line(
+                                                    &speed,
+                                                    sr,
+                                                    [1.0; 4],
+                                                    crate::font::MarkupAlign::Right,
                                                 );
                                             }
                                             if let Some(ov) = widget_overlay.as_ref() {
@@ -2226,6 +2303,7 @@ impl MenuRuntime {
                                                             row.row_px[3],
                                                         ],
                                                         row.text_color,
+                                                        crate::font::MarkupAlign::Left,
                                                     );
                                                 }
                                             }
@@ -2242,6 +2320,7 @@ impl MenuRuntime {
                                                     &ex.speed_label,
                                                     sr,
                                                     [1.0, 0.85, 0.2, 1.0],
+                                                    crate::font::MarkupAlign::Left,
                                                 );
                                             }
                                         }
@@ -2253,7 +2332,12 @@ impl MenuRuntime {
                                                 &rects,
                                                 "GameNameValue",
                                             ) {
-                                                emit_line(&chat.game_name, gn, [1.0; 4]);
+                                                emit_line(
+                                                    &chat.game_name,
+                                                    gn,
+                                                    [1.0; 4],
+                                                    crate::font::MarkupAlign::Left,
+                                                );
                                             }
                                             if let Some(ov) = widget_overlay.as_ref() {
                                                 for row in &ov.map_list_rows {
@@ -2266,6 +2350,7 @@ impl MenuRuntime {
                                                             row.row_px[3],
                                                         ],
                                                         row.text_color,
+                                                        crate::font::MarkupAlign::Left,
                                                     );
                                                 }
                                             }
@@ -2280,6 +2365,7 @@ impl MenuRuntime {
                                                     &chat.chat_input.text,
                                                     [eb[0] + pad, eb[1], eb[2] - pad, eb[3]],
                                                     [1.0; 4],
+                                                    crate::font::MarkupAlign::Left,
                                                 );
                                             }
                                             if let Some(ta) = super::lan::find_rect_by_name(
@@ -2306,6 +2392,7 @@ impl MenuRuntime {
                                                             y0 + line_step,
                                                         ],
                                                         [1.0; 4],
+                                                        crate::font::MarkupAlign::Left,
                                                     );
                                                 }
                                             }
@@ -2322,7 +2409,163 @@ impl MenuRuntime {
                                 }
                             }
                         }
-                        frame.append(&slot.list, &slot.payload_cache);
+                        // E-0331 C1：屏 8/9/11 槽 55 三件子屏合成——以宿主容器帧矩形为子屏根
+                        // 矩形走查子屏树（独立帧池，`lan::subscreen` 档头），并入同一帧合成物；
+                        // 容器不可解（宿主面板隐藏）的子屏自然跳过。
+                        // 合成序（painter 序）：屏 8/9 的列表框子屏（背板＋滚动条）是列表行的底板，
+                        // 先于宿主表并入——宿主列表行由控件叠层发射在 `slot.list` 内，原版行帧为
+                        // 列表框运行期子帧（画在背板之上；与屏 5 原生 `MapListBox`「静态帧→行
+                        // 叠层」同序）；地图信息／高级选项／队伍子屏仍在其后。
+                        // （产物离屏读数暴露：整表之后并入时半透明背板压暗行文字与选中高亮。）
+                        let lan_list_screen = matches!(cur, 8 | 9);
+                        if !lan_list_screen {
+                            frame.append(&slot.list, &slot.payload_cache);
+                        }
+                        {
+                            use super::lan::subscreen::{
+                                adaptive_overlay, SubScreenInstance, ADV_OPTIONS_PANE,
+                                MAP_INFO_PANE,
+                            };
+                            use super::lan::LanSubScreens;
+                            // 屏 9：`AdvancedOptionsPane` 子屏叠层带 5 个复选框勾选态（句柄取子屏独立帧池）。
+                            let adv_checked = match cur {
+                                9 => lan_create_extras
+                                    .as_ref()
+                                    .zip(lm_create_list.as_ref())
+                                    .map(|(ex, ml)| ex.adv_checked_frames(&ml.adv_options)),
+                                _ => None,
+                            };
+                            // E-0331 C2：地图信息子屏同步——显示快照→值帧文本/图标/顶行定位/占位小地图＋
+                            // `Layout` 写序列落盘（屏 8＝选中房间联动〔C4：`SetMapPath` 后防抖装载〕；
+                            // 屏 9＝选中地图；屏 11＝创房/入房快照）。
+                            let map_display: Option<crate::glue::mapinfo::MapInfoDisplay> =
+                                match cur {
+                                    8 => {
+                                        lan_join.as_ref().and_then(|lj| lj.map_info.display.clone())
+                                    }
+                                    9 => lm_create_list
+                                        .as_ref()
+                                        .and_then(|ml| ml.map_info.display.clone()),
+                                    11 => lan_chatroom.as_ref().and_then(|c| c.map_display.clone()),
+                                    _ => None,
+                                };
+                            let resolve_key = |k: &str| {
+                                lan_error_strings
+                                    .get(k)
+                                    .cloned()
+                                    .unwrap_or_else(|| k.to_string())
+                            };
+                            let map_info_icons = {
+                                let subs: Option<&mut LanSubScreens> = match cur {
+                                    8 => lan_join.as_mut().map(|s| &mut s.subscreens),
+                                    9 => lan_create_extras.as_mut().map(|s| &mut s.subscreens),
+                                    11 => lan_chatroom.as_mut().map(|s| &mut s.subscreens),
+                                    _ => None,
+                                };
+                                match subs {
+                                    Some(subs) => super::lan::mapinfo_pane::sync_for_screen(
+                                        subs,
+                                        &rt.mgr.arena,
+                                        &slot.tree,
+                                        slot.root,
+                                        *host,
+                                        cur,
+                                        map_display.as_ref(),
+                                        &resolve_key,
+                                    ),
+                                    None => Vec::new(),
+                                }
+                            };
+                            // E-0331 C3′：屏 8/11 `AdvancedOptionsDisplay` 子屏 `SetFlags`——屏 11＝本局
+                            // 旗标（创房携带；默认 `0x648` 隐藏整板）；屏 8 的旗标源（选中房间
+                            // `stat+0x34`）待协议层按增补 Q10 勘正 statString 布局后接入，暂保持清空态。
+                            let adv_flags: Option<u32> = match cur {
+                                8 => None,
+                                11 => lan_chatroom.as_ref().map(|c| c.adv_flags),
+                                _ => None,
+                            };
+                            {
+                                let subs: Option<&mut LanSubScreens> = match cur {
+                                    8 => lan_join.as_mut().map(|s| &mut s.subscreens),
+                                    11 => lan_chatroom.as_mut().map(|s| &mut s.subscreens),
+                                    _ => None,
+                                };
+                                if let Some(subs) = subs {
+                                    super::lan::advopt_display::sync_for_screen(
+                                        subs,
+                                        adv_flags,
+                                        &resolve_key,
+                                    );
+                                }
+                            }
+                            let overlay_for =
+                                |inst: &SubScreenInstance| match (&adv_checked, inst.frame_def()) {
+                                    (Some(checked), ADV_OPTIONS_PANE) => {
+                                        crate::render::WidgetRenderOverlay {
+                                            enable_adaptive_text: true,
+                                            checked_frames: checked.clone(),
+                                            ..Default::default()
+                                        }
+                                    }
+                                    (_, MAP_INFO_PANE) => {
+                                        super::lan::mapinfo_pane::overlay_with_icons(
+                                            &map_info_icons,
+                                        )
+                                    }
+                                    _ => adaptive_overlay(inst),
+                                };
+                            let mut subs: Option<&mut LanSubScreens> = match cur {
+                                8 => lan_join.as_mut().map(|s| &mut s.subscreens),
+                                9 => lan_create_extras.as_mut().map(|s| &mut s.subscreens),
+                                11 => lan_chatroom.as_mut().map(|s| &mut s.subscreens),
+                                _ => None,
+                            };
+                            let mut n = 0usize;
+                            // 第一批：列表框子屏（背板＋滚动条）——宿主列表行的底板。
+                            if let Some(subs) = subs.as_deref_mut() {
+                                n += super::lan::subscreen::composite_screen(
+                                    subs,
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    &mut slot.payload_cache,
+                                    chain,
+                                    gamedir,
+                                    font.as_ref(),
+                                    Some(skin_resolver),
+                                    &mut frame,
+                                    overlay_for,
+                                    SubScreenInstance::is_list_box,
+                                );
+                            }
+                            if lan_list_screen {
+                                frame.append(&slot.list, &slot.payload_cache);
+                            }
+                            // 第二批：地图信息／高级选项／队伍子屏。
+                            if let Some(subs) = subs {
+                                n += super::lan::subscreen::composite_screen(
+                                    subs,
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    &mut slot.payload_cache,
+                                    chain,
+                                    gamedir,
+                                    font.as_ref(),
+                                    Some(skin_resolver),
+                                    &mut frame,
+                                    overlay_for,
+                                    |inst| !inst.is_list_box(),
+                                );
+                            }
+                            if n > 0 {
+                                println!(
+                                    "LAN-SUBSCREEN-COMPOSITE screen={cur} items={n} (E-0331 C1：子屏根矩形=容器帧矩形)"
+                                );
+                            }
+                        }
                         // E-0315 C5：OptionsConfirmDialog 打开时在暗幕之上叠加居中弹窗树。
                         if cur == 3 {
                             if let Some(ow) = options_widgets.as_ref() {
@@ -2899,7 +3142,10 @@ pub(super) fn load_cache_misses(
 impl FrameVisual {
     /// 绘制表和载荷一起合并。相同资源路径可复用，但不能从未参与本帧的
     /// 其他屏取图集：各屏同名 `atlas://` 页的快照包含不同的字形集合。
-    fn append(&mut self, src: &DrawList, cache: &HashMap<String, TexturePayload>) {
+    ///
+    /// `pub(super)`：屏 8/9/11 子屏合成（`lan::subscreen::composite_screen`）
+    /// 把逐件子屏绘制表并进同一帧合成物。
+    pub(super) fn append(&mut self, src: &DrawList, cache: &HashMap<String, TexturePayload>) {
         let mut map = Vec::with_capacity(src.textures.len());
         for (i, path) in src.textures.iter().enumerate() {
             let idx = match self.list.textures.iter().position(|p| p == path) {

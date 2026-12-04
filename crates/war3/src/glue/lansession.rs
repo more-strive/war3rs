@@ -23,6 +23,11 @@
 //! - CLoading 槽3 三分支与 `+0x1f0` 预算消费=常量登记（执行面=装载帧泵
 //!   〔每装载帧经槽55 驱动〕未建模，归 loading/game_session 既有域）。
 
+/// `CAdvancedOptionsDisplay`（屏 8/11 高级选项显示子屏）`SetFlags` 文本面（E-0331 增补 Q6）。
+pub mod advopt_display;
+/// 屏 8 `CLocalMultiplayerJoin` case 4 选中房间联动链纯数据（E-0331 增补 Q8/Q10/Q11）。
+pub mod lmjoin_sel_e0331;
+
 // ─────────────────────────
 // 活档锚常量（E-0271①②③④）
 // ─────────────────────────
