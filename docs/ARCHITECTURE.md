@@ -66,6 +66,7 @@ flowchart TD
 - `game_input`、`input_ring`：输入来源归一、四去向路由、镜头/命令队列总线、对局选择域与控制组。
 - `camstate`、`netcmd`、`netsession`、`hudframes`、`game_hud`：镜头状态、单位操作命令、会话状态机、HUD 帧族绑定与快照。
 - `jass`、`script_runtime`：JASS 注册表全表与指令流契约；源码→指令流编译器、指令流解释器、GameTick 执行域（JASS/Trigger/Timer 三面 native 桥）、触发器对象宿主与事件注册族、软浮点数学与 RNG。
+  - `script_runtime/compiler.rs` 定义编译入口、公开类型和共享发射状态。`compiler/lexer.rs` 扫描源码，`compiler/expr.rs` 编译表达式，`compiler/stmt.rs` 编译语句及控制流。`game_client`、`war3_game` 和相关集成测试经 `#[path]` 共用这套编译器。
   - 自 `68494a90`（2026-12-04）起，`script_runtime::tick_exec` 提供 `TickExecCore` 和公开导出。`tick_exec/runtime.rs` 管理 VM 会话与定时器，同目录的 `events.rs` 与 `journal.rs` 承载事件分发与日志回放，`native.rs` 调度 `native/` 下的实现。
 - 世界运行链：`worldstart`（初始化序）、`worldclock`（时钟泵）、`session_runtime`、`world_entry`（主菜单→地图装载→世界初始化→GameTick 的入口接缝）、`tick_runtime`／`tick_consumers`／`world_events`（世界 tick 消费链）、`frame_driver`（headless 确定性帧驱动）、`world_state`／`world_entities`／`entity_store`／`world_prelude`（世界快照、实体仓与前置快照）。
 - `world_runtime`：世界运行时装配及其子模块——移动（`motion_chain`／`motion_exec`／`movement`／`unit_orders`）、战斗（`attack_*`／`receive_damage`／`damage`／`combat_rules`）、生产与资源（`production*`／`economy`）、采集（`harvest`）、迷雾（`fog`）、寻路与订单验证（`pathing`／`order_validation`／`formation_band`）、区域检测与尸体腐化、软浮点 ABI。
