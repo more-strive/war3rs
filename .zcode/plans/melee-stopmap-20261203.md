@@ -478,3 +478,8 @@ python -I evidence/parsers/e0269-stopmap-recount.py <落盘根>/long
   `check_tree.log`／`check_main2.log`／`build38.log`／`*_main_short2.log`）、`scratch/splice_stopmap.py`
   （任务记录两对标记的重嵌脚本）。隔离树已拆（Junction 先删，主目录 `testdata` 完好；余 6 个
   `build_script_build.exe` 系统拒绝删除〔WinError 5，已知现象〕，约 1.2 MB，未再重试）。
+- **TRACKS 增量被盖与恢复**：`17513329`（AIDRIVE-EV，R86）入库时以旧工作树版重构 `docs/TRACKS.md`，盖掉了本窗
+  `5f4d18d8` 的两处增量（台账末节索引行的 R87 前缀、「停点盘点派刀输入」行）；台账与证据档是文末追加，未受影响。
+  处置：在当前 HEAD blob 上与 R86 增量合并后重构造、补提交（`git log`「恢复 STOPMAP-W 的 TRACKS 增量」）。
+  教训（入项目记忆）：共享长行文档的提交方若从工作树旧版而不是 HEAD 重构，会回滚别人已入库的增量——提交并推送后
+  要回读 HEAD，核对自家增量仍在。
