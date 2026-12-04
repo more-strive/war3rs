@@ -51,3 +51,10 @@
 - `./war3rs.ps1 test`（powershell 全量，混合在途树）：退出码 **101**——红在 `battle_item_e0309::integration::hero_pickup_drop_aiab_refreshes_attrs_and_derived`（37 passed/1 failed，该测试件属他窗 item2-w 在途改动，cargo 首红即停，evidence_index_format 件未及执行）；已跑 28 个件全绿。
 - 定向 `cargo test -p war3 --test evidence_index_format`：**5/5 PASS，退出码 0**（读工作树 EVIDENCE.md，含本窗 E-0330 行与他窗在途行，全部合规）。日志 `.local/test-fmodev-20261204.log`、`.local/test-fmt-fmodev.log`。
 - 文件面：`docs/evidence/e0330.md`（增补三，71 行插入，纯 LF 对齐 HEAD）、`docs/EVIDENCE.md`（仅 E-0330 行增补列）、`docs/TRACKS.md`（仅 TR-BATTLE 己句）、`.zcode/plans/battle-parity-ledger.md`（R93 节）、本记录、`evidence/parsers/probe_e0330_fmod.py`、`evidence/summaries/e0330-fmod-vectors.txt`。工作树他窗在途（model3d 族）未触碰。
+
+## 收尾补记（提交态事实）
+
+- 提交两笔：`67ac4014`（本窗七文件）＋`cf1f4803`（E-0229 行误回滚修复，1 行）。
+- **事故与修复**：`67ac4014` 的 EVIDENCE.md blob 构造于 menu 窗 `6202978b` 落库**之前**（旧基点 ae048c23），把该窗 E-0229 行的开发列/增补列增量（面2⑤⑧消费）回滚；行尾守卫只拦混合行尾（拦下了 TRACKS），未拦基点陈旧。`cf1f4803` 按父版逐行恢复，核毕=cf1f4803 的 EVIDENCE.md 对 `6202978b` 唯一分歧行=360（E-0330 本窗 token），E-0229 行=父版逐字节一致，其余 387 行零触碰。台账/TRACKS 两 blob 因行尾守卫返工重建于新基点，事后逐行核对零回滚。
+- 过程教训（已记多窗工具链账本）：blob 构造与 update-ref 之间他窗可落库——**提交前必须以当时 HEAD 重建 blob**，行尾守卫不兜底基点陈旧。
+- 工作树他窗在途（item2-w 物品族/remain7-w/menuflow/model3d 族等）全程零触碰；sentinel 收尾 clean。
