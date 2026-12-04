@@ -65,6 +65,7 @@ flowchart TD
 - `game_input`、`input_ring`：输入来源归一、四去向路由、镜头/命令队列总线、对局选择域与控制组。
 - `camstate`、`netcmd`、`netsession`、`hudframes`、`game_hud`：镜头状态、单位操作命令、会话状态机、HUD 帧族绑定与快照。
 - `jass`、`script_runtime`：JASS 注册表全表与指令流契约；源码→指令流编译器、指令流解释器、GameTick 执行域（JASS/Trigger/Timer 三面 native 桥）、触发器对象宿主与事件注册族、软浮点数学与 RNG。
+  - 自 `68494a90`（2026-12-04）起，`script_runtime::tick_exec` 提供 `TickExecCore` 和公开导出。`tick_exec/runtime.rs` 管理 VM 会话与定时器，同目录的 `events.rs` 与 `journal.rs` 承载事件分发与日志回放，`native.rs` 调度 `native/` 下的实现。
 - 世界运行链：`worldstart`（初始化序）、`worldclock`（时钟泵）、`session_runtime`、`world_entry`（主菜单→地图装载→世界初始化→GameTick 的入口接缝）、`tick_runtime`／`tick_consumers`／`world_events`（世界 tick 消费链）、`frame_driver`（headless 确定性帧驱动）、`world_state`／`world_entities`／`entity_store`／`world_prelude`（世界快照、实体仓与前置快照）。
 - `world_runtime`：世界运行时装配及其子模块——移动（`motion_chain`／`motion_exec`／`movement`／`unit_orders`）、战斗（`attack_*`／`receive_damage`／`damage`／`combat_rules`）、生产与资源（`production*`／`economy`）、采集（`harvest`）、迷雾（`fog`）、寻路与订单验证（`pathing`／`order_validation`／`formation_band`）、区域检测与尸体腐化、软浮点 ABI。
 
@@ -94,6 +95,7 @@ flowchart TD
 三个程序入口：
 
 - `game_client`：正式入口。`--map` 缺席为菜单相位（`menuflow`）；`--map` 在场为对局相位（窗口化呈现或无头离屏，对局入口地形走 Geoset 主路径）。
+  - 自 `1c7279c7`（2026-12-04）起，`bin/game_client/main.rs` 负责相位分派、安装根校验与世界入口装配。`cli`、`client_host`、`frame_run`、`headless`、`windowed`、`terrain` 分别承载参数解析、宿主接线、帧记账、无头呈现、窗口呈现与地形装配。
 - `war3_game`：headless 帧驱动入口（无墙钟、双跑同输出；开跑站、时间戳与记录流均为显式输入）。
 - `menu_preview`：主菜单预览包的薄壳（`package-milestone` 交付面），要求 `render + fontraster`。
 

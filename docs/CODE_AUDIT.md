@@ -39,6 +39,17 @@
 
 规范立档收编（前置）：b98a3ba7（PROJECT.md 规范节+PROMPT 接线+/target-audit 忽略行）。
 
+## 2026-12-04 拆分记录
+
+| 文件 | 拆分前 → 入口行数 | 职责拆分 | 提交 |
+|---|---:|---|---|
+| `bin/game_client/main.rs` | 3026 → 956 | 参数解析、客户端宿主、帧记账、无头呈现、窗口呈现、地形装配 | `1c7279c7` |
+| `script_runtime/tick_exec.rs` | 6193 → 644 | 状态访问与维护、对象记录、VM 与定时器、事件分发、日志回放、native 分派与各族实现 | `68494a90` |
+
+两次全库测试均停在菜单像素断言，实际 4331，预期 4446。定向回归见 [game_client 验证记录](../.zcode/plans/game-client-modules-20261204.md)和 [TickExec 验证记录](../.zcode/plans/tick-exec-modules-20261204.md)。
+
+上述两批落库后，`crates/war3/src` 有 48 个 Rust 文件超过 1000 行，含下节登记的保留项。下一批建议先检查 `model.rs`（2465 行），其容器解析、网格与材质、节点与动画已有清晰分界，现有 MDLX 与模型动画套件可覆盖主要入口。
+
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
