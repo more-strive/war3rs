@@ -30,7 +30,7 @@ use crate::glue::mapinfo::layout_e0331::{
 use crate::glue::mapinfo::MapInfoDisplay;
 use crate::render::frameui::{default_text_extent_ui, MapInfoIconOverlay, WidgetRenderOverlay};
 
-use super::super::runtime::UI_SCALE;
+use super::super::runtime::ui_scale_of;
 use super::subscreen::{SubScreenInstance, MAP_INFO_PANE};
 use super::LanSubScreens;
 
@@ -124,11 +124,12 @@ pub fn sync_map_info_pane(
     inst: &mut SubScreenInstance,
     st: &MapInfoPaneLayout,
     root_rect: LayoutRect,
+    ui_scale: f32,
     display: Option<&MapInfoDisplay>,
     resolve_key: &dyn Fn(&str) -> String,
 ) -> Vec<MapInfoIconOverlay> {
     debug_assert_eq!(inst.frame_def(), MAP_INFO_PANE);
-    let pane_width_ui = (root_rect.c[3] - root_rect.c[1]) / UI_SCALE;
+    let pane_width_ui = (root_rect.c[3] - root_rect.c[1]) / ui_scale;
     apply_pane_writes(
         inst,
         &pane::layout_writes(st, true, pane_width_ui, MINIMAP_EXTENT_UI),
@@ -188,7 +189,7 @@ pub fn sync_map_info_pane(
     let Some(tex) = display.and_then(|d| d.minimap_source.placeholder_tex()) else {
         return Vec::new();
     };
-    let rects = inst.rects(root_rect, &WidgetRenderOverlay::default());
+    let rects = inst.rects(root_rect, ui_scale, &WidgetRenderOverlay::default());
     let Some(dst_px) = inst.rect_of(&rects, PaneFrame::MinimapImage.name()) else {
         return Vec::new();
     };
@@ -210,7 +211,7 @@ pub(in crate::menuflow) fn sync_for_screen(
 ) -> Vec<MapInfoIconOverlay> {
     let Some(c) = subs
         .get(MAP_INFO_PANE)
-        .and_then(|inst| inst.container_px(arena, tree, root, host, UI_SCALE))
+        .and_then(|inst| inst.container_px(arena, tree, root, host, ui_scale_of(&host)))
     else {
         return Vec::new();
     };
@@ -222,6 +223,7 @@ pub(in crate::menuflow) fn sync_for_screen(
         inst,
         &st,
         SubScreenInstance::root_rect(c, host),
+        ui_scale_of(&host),
         display,
         resolve_key,
     )

@@ -119,4 +119,29 @@ impl EventRuntime {
             now_secs,
         )
     }
+
+    /// SP 模式选择点击边沿重布防（E-0270③ 消费链运行期承载，见
+    /// [`Self::dispatch_single_player`] 档注）：五模式钮/Cancel 分发后以
+    /// case0x16 布防体重布防 tag 0x1a——delay=`(4, 0x1a)` 已登记媒体时长，
+    /// 墙钟=当前 `timer_clock_secs`（调用方输入事件前已同步）。同 (4,0x1a)
+    /// 拆旧替换。
+    ///
+    /// **媒体缺席（`<=0.0`）=保持现状不拆旧**：`FUN_6f2e4580` 点击本不动
+    /// 0x1a 定时器——若走 [`Self::arm_case_timer`] 停摆臂（拆旧不建新）会把
+    /// 既有布防（如入场颗）一并拆掉，劣于不作为；缺席时返回 `false`=未布防，
+    /// 既有布防原样留防（入场颗到期照常执行切屏）。
+    pub fn arm_mode_transition(&mut self) -> bool {
+        let dur = self.timer_media_duration(4, cases::SP_EXIT_CASE);
+        if dur <= 0.0 {
+            return false;
+        }
+        let now = self.timer_clock_secs;
+        self.arm_case_timer(
+            4,
+            cases::SP_EXIT_CASE,
+            cases::SP_ARM_016_HANDLER,
+            dur,
+            now,
+        )
+    }
 }

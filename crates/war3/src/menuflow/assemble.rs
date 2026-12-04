@@ -816,7 +816,10 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             ow.text_measurer = Some(super::options_widgets::TextMeasurerHandle(&*Box::leak(
                 crate::render::owned_text_extent_measurer(
                     provider,
-                    super::runtime::UI_SCALE,
+                    // 装配期定标（host=装配宿主 800×600 → 1000）；测量句柄为
+                    // 'static 泄漏，窗口拉伸后自适应宽度估算沿用装配期值（沿留
+                    // 注记——宽度阈值估算面，非布局面）。
+                    super::runtime::ui_scale_of(&menu.host),
                     super::MENU_Y_SCALE,
                 ),
             )));

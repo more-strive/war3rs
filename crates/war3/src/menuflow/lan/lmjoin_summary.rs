@@ -18,7 +18,7 @@ use crate::glue::lansession::lmjoin_sel_e0331::{
 };
 use crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS;
 
-use super::{game_speed_key, LanJoinState, UI_SCALE};
+use super::{game_speed_key, LanJoinState};
 
 /// case 4 体（`0x6f2dbd00`）：选中下标较上次联动变化时执行，返回是否发生联动。
 ///
@@ -73,6 +73,7 @@ pub(in crate::menuflow) fn fit_game_creator_text(
     tree: &FrameTree,
     creator: &str,
     value_rect_px: [f32; 4],
+    ui_scale: f32,
     resolve_key: &dyn Fn(&str) -> String,
 ) -> String {
     use crate::render::frameui::widgets::{
@@ -98,7 +99,7 @@ pub(in crate::menuflow) fn fit_game_creator_text(
         }
         None => (0.015, 0.0),
     };
-    let value_w_ui = (value_rect_px[2] - value_rect_px[0]) / UI_SCALE;
+    let value_w_ui = (value_rect_px[2] - value_rect_px[0]) / ui_scale;
     let advance = |ch: char| {
         if ch.is_ascii() {
             font_h * 0.55
@@ -279,14 +280,14 @@ mod tests {
             &slot.tree,
             slot.root,
             m.host,
-            UI_SCALE,
+            m.ui_scale(),
             &ov,
         );
         let vr = super::super::find_rect_by_name(&m.rt.mgr.arena, &rects, "GameCreatorValue")
             .expect("GameCreatorValue 布局矩形");
         let strings = &m.lan_error_strings;
         let fit = |s: &str| {
-            fit_game_creator_text(&slot.tree, s, vr, &|k: &str| {
+            fit_game_creator_text(&slot.tree, s, vr, m.ui_scale(), &|k: &str| {
                 strings.get(k).cloned().unwrap_or_else(|| k.to_string())
             })
         };

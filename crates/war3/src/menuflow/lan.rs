@@ -40,7 +40,6 @@ use crate::render::frameui::{
 };
 
 use super::maplist::SkirmishMapListState;
-use super::runtime::UI_SCALE;
 
 /// 局域网大厅房间条目（屏 8 `GameListContainer` 列表项）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1366,7 +1365,7 @@ mod tests {
             dtree,
             droot,
             m.host,
-            crate::menuflow::runtime::UI_SCALE,
+            m.ui_scale(),
             &dlg_ov,
         );
         let text_r = find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogText")

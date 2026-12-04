@@ -376,11 +376,13 @@ fn menu_play_normal_entry_gate_rejection_no_selection() {
     let sk = center(probe_rect(&probe, 4, "SkirmishButton").expect("Skirmish 候选行"));
     let pl = center(probe_rect(&probe, 5, "PlayGameButton").expect("Play 候选行"));
     // 偏好空→列表空无选中（语料 Maps 树=空重打包：生产扫描源零条目）。
-    // 时序同 ⑧a：Skirmish 点击早于入场布防 0x1a 到期（帧 28）。
+    // 时序（2026-12-04 点击重布防刀后）：Skirmish 点击（帧 20）边沿重布防
+    // 0x1a（deadline=点击+0.666s≈帧 47，E-0270③ 消费链承载）；Play 点击
+    // （帧 52）落在切屏之后——旧「借入场颗到期（帧 28）」时序作废。
     let script = format!(
         "@0:mouse:l:down:{sx}:{sy};@1:mouse:l:up:{sx}:{sy};\
          @20:mouse:l:down:{kx}:{ky};@21:mouse:l:up:{kx}:{ky};\
-         @45:mouse:l:down:{px}:{py};@46:mouse:l:up:{px}:{py}",
+         @52:mouse:l:down:{px}:{py};@53:mouse:l:up:{px}:{py}",
         sx = sp.0,
         sy = sp.1,
         kx = sk.0,

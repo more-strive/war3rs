@@ -505,7 +505,7 @@ fn t7_c1_draw_subscreen_shifts_quads_to_screen_space() {
     let rr = SubScreenInstance::root_rect(c, HOST);
     let widgets = adaptive_overlay();
     let list =
-        war3::menuflow::lan::subscreen::draw_subscreen(adv, rr, [c[0], c[1]], &widgets, None);
+        war3::menuflow::lan::subscreen::draw_subscreen(adv, rr, [c[0], c[1]], UI_SCALE, &widgets, None);
     assert!(
         !list.quads.is_empty(),
         "AdvancedOptionsPane 子屏应发射背板 quad"
@@ -634,7 +634,7 @@ fn t9_c3_advanced_options_display_chain_geometry() {
             .container_px(&arena, &tree, root, HOST, UI_SCALE)
             .unwrap_or_else(|| panic!("屏 {screen} AdvancedOptionsContainer 未解"));
         let rr = SubScreenInstance::root_rect(c, HOST);
-        let rects = inst.rects(rr, &adaptive_overlay());
+        let rects = inst.rects(rr, UI_SCALE, &adaptive_overlay());
         let title = inst.rect_of(&rects, "AdvancedOptionsTitleLabel").unwrap();
         assert!(
             close(title[0], 0.0) && close(title[1], 0.0),
@@ -687,7 +687,7 @@ fn t10_c3_lmcreate_pane_checked_state_and_hit_testing() {
 
     // 声明序几何：标签 0 top=根 top+30px(0.03)、逐行 −0.008；控件右沿=根右沿−4px(0.004)。
     let widgets = adaptive_overlay();
-    let rects = inst.rects(rr, &widgets);
+    let rects = inst.rects(rr, UI_SCALE, &widgets);
     let first = inst.rect_of(&rects, ADV_OPT_PAIRS[0].0).unwrap();
     assert!(
         close(first[1], 30.0),
@@ -745,7 +745,7 @@ fn t10_c3_lmcreate_pane_checked_state_and_hit_testing() {
             checked_frames: checked.clone(),
             ..Default::default()
         };
-        draw_subscreen(inst, rr, [c[0], c[1]], &ov, None)
+        draw_subscreen(inst, rr, [c[0], c[1]], UI_SCALE, &ov, None)
             .quads
             .len()
     };
@@ -1232,6 +1232,7 @@ fn t14_c2_pane_sync_display_texts_and_minimap_overlay() {
             inst,
             &st,
             SubScreenInstance::root_rect(c, HOST),
+            UI_SCALE,
             None,
             &resolve,
         );
@@ -1263,6 +1264,7 @@ fn t14_c2_pane_sync_display_texts_and_minimap_overlay() {
             inst,
             &st,
             SubScreenInstance::root_rect(c, HOST),
+            UI_SCALE,
             Some(&disp),
             &resolve,
         )
@@ -1286,7 +1288,7 @@ fn t14_c2_pane_sync_display_texts_and_minimap_overlay() {
         .unwrap_or_else(|| panic!("应有占位小地图叠层：{:?}", ov));
     let rects = {
         let inst = subs.get(MAP_INFO_PANE).unwrap();
-        inst.rects(SubScreenInstance::root_rect(c, HOST), &adaptive_overlay())
+        inst.rects(SubScreenInstance::root_rect(c, HOST), UI_SCALE, &adaptive_overlay())
     };
     let inst = subs.get(MAP_INFO_PANE).unwrap();
     let mm_rect = inst.rect_of(&rects, "MinimapImage").unwrap();
@@ -1401,7 +1403,7 @@ fn t16_c2_top_row_applied_geometry() {
     // 同步后的子屏屏像素布局表。
     let solve = |subs: &mut LanSubScreens, disp: Option<&MapInfoDisplay>| {
         let inst = subs.get_mut(MAP_INFO_PANE).unwrap();
-        sync_map_info_pane(inst, &st, rr, disp, &resolve);
+        sync_map_info_pane(inst, &st, rr, UI_SCALE, disp, &resolve);
         let inst = subs.get(MAP_INFO_PANE).unwrap();
         inst.screen_rects(&arena, &tree, root, HOST, UI_SCALE, &adaptive_overlay())
     };
@@ -1630,9 +1632,9 @@ fn t18_c3_adv_options_display_applied_visibility_and_texts() {
             !inst.is_visible(ADV_OPTIONS_DISPLAY),
             "屏 {screen} Clear 后应隐藏"
         );
-        assert!(inst.rects(rr, &adaptive_overlay()).is_empty());
+        assert!(inst.rects(rr, UI_SCALE, &adaptive_overlay()).is_empty());
         assert_eq!(
-            draw_subscreen(inst, rr, [c[0], c[1]], &adaptive_overlay(), None)
+            draw_subscreen(inst, rr, [c[0], c[1]], UI_SCALE, &adaptive_overlay(), None)
                 .quads
                 .len(),
             0

@@ -489,7 +489,7 @@ mod tests {
             &slot.tree,
             slot.root,
             m.host,
-            runtime::UI_SCALE,
+            m.ui_scale(),
         );
         // 按名直查布局矩形（与鼠标候选域同一查法——find_child 会先命中
         // 模板声明帧〔EscMenuTemplates 的 OKButton 等〕，非屏实例帧）。
@@ -499,6 +499,36 @@ mod tests {
             .map(|&(_, r)| r)
             .unwrap_or_else(|| panic!("{name} 布局矩形已解"));
         ((r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5)
+    }
+
+    /// 窗口拉伸布局跟随（2026-12-04 缺陷刀回归）：`resize_host` 后按钮布局
+    /// 矩形随宿主宽等比移动（E-0224① 单值 scale=宽/0.8——原版布局相对宿主
+    /// 分辨率），鼠标钳制域同步（E-0244①）——拉伸前「按钮滞留 800×600
+    /// 像素域」的缺陷判据=2× 宽下中心坐标仍不变。
+    #[test]
+    fn resize_host_scales_button_layout_and_viewport() {
+        if !corpus_ready() {
+            println!("SKIP resize_host: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (x0, y0) = control_center(&m, 2, "SinglePlayerButton");
+        assert!((x0 - 800.0).abs() < 200.0, "缺省 800 宽下按钮在右列域（得 {x0}）");
+        // 拉伸到 1600×1200（等比 2×）。
+        m.resize_host(1600, 1200);
+        assert!((m.ui_scale() - 2000.0).abs() < f32::EPSILON, "定标随宽=2000");
+        let (x1, y1) = control_center(&m, 2, "SinglePlayerButton");
+        assert!(
+            (x1 - x0 * 2.0).abs() < 1.0 && (y1 - y0 * 2.0).abs() < 1.0,
+            "按钮中心等比跟随（{x0},{y0}→{x1},{y1}）"
+        );
+        assert_eq!(m.viewport.x1, 1600.0, "鼠标钳制域随宽（E-0244①）");
+        assert_eq!(m.viewport.y1, 1200.0);
+        // 缩回 800×600 恢复原位（幂等往返）。
+        m.resize_host(800, 600);
+        let (x2, y2) = control_center(&m, 2, "SinglePlayerButton");
+        assert!((x2 - x0).abs() < 1.0 && (y2 - y0).abs() < 1.0, "缩回复位（{x2},{y2}）");
     }
 
     fn dispatched(m: &MenuRuntime, screen: u8, case: u32) -> bool {
@@ -965,6 +995,57 @@ mod tests {
         assert_eq!(m.pump_case_timers(1.0), 1);
         assert!(dispatched(&m, 4, 0x1a), "到期回投分发到位");
         assert_eq!(m.rt.mgr.current, Some(4), "模式字段未写=结构化跳过不切屏");
+    }
+
+    /// SP 点击边沿重布防（用户实测时序回归，2026-12-04）：入场 0x1a 已到期
+    /// 消费（FieldUnset 跳过）**之后**用户才点击 Cancel——点击必须重布防
+    /// 0x1a（E-0270③ 消费链「已布防的 0x1a 到期」前提），否则屏 4 无退出
+    /// 路径（「单人模式进去出不来」）。时序=窗口模式真实墙钟：切屏登记
+    /// 媒体时长→入场 arm→越过 deadline 消费→t=1.5s 点击（同步墙钟）→
+    /// 重布防 deadline=1.5+0.666→推进→切屏 2。
+    #[test]
+    fn sp_cancel_after_entry_timer_expired_rearms_and_returns() {
+        if !corpus_ready() {
+            println!("SKIP sp_cancel_rearm: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        to_main_menu(&mut m);
+        let (cx, cy) = control_center(&m, 2, "SinglePlayerButton");
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx as i32, cy as i32);
+        assert_eq!(m.rt.mgr.current, Some(4), "入 SP（入场 0x1a 已布防）");
+        // 用户停留：越过入场 deadline（0.666s）→0x1a 到期消费（FieldUnset）。
+        assert_eq!(m.pump_case_timers(1.0), 1);
+        assert_eq!(m.rt.mgr.current, Some(4));
+        // 窗口模式输入前同步墙钟（window.rs 同款）；点击 Cancel。
+        m.rt.set_timer_clock(1.5);
+        let (bx, by) = control_center(&m, 4, "CancelButton");
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, bx as i32, by as i32);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, false, bx as i32, by as i32);
+        assert!(dispatched(&m, 4, 0x06), "CancelButton→case0x06");
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::TimerArmed {
+                    screen: 4,
+                    tag: 0x1a,
+                    site_va,
+                    ..
+                } if *site_va == crate::glue::cases::SP_ARM_016_HANDLER
+                    && m.rt.case_timers.iter().any(|t| t.tag == 0x1a)
+            )),
+            "点击边沿重布防 0x1a（case0x16 布防体，E-0270③ 未决① 工程承载）"
+        );
+        // 未到期停留；推进至新 deadline（1.5+0.666）→case0x1a→SetScreen(2)。
+        assert_eq!(m.pump_case_timers(1.8), 0, "未到新 deadline 不切屏");
+        assert_eq!(m.rt.mgr.current, Some(4));
+        assert_eq!(m.pump_case_timers(2.2), 1);
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(2),
+            "0x1a 到期→SetScreen([+0x2c0]=2) 返回主菜单"
+        );
     }
 
     /// LAN 失败支（E-0271①）：MM 点 LocalAreaNetworkButton→case3 三段→
@@ -2001,11 +2082,11 @@ mod tests {
             &slot5.tree,
             slot5.root,
             m.host,
-            runtime::UI_SCALE,
+            m.ui_scale(),
             crate::glue::maplist::MAP_LIST_CONTAINER_FRAME,
         )
         .expect("MapListContainer rect");
-        let row_h = crate::glue::maplist::ROW_HEIGHT_UI * runtime::UI_SCALE;
+        let row_h = crate::glue::maplist::ROW_HEIGHT_UI * m.ui_scale();
         let cx = ((list_rect[0] + list_rect[2]) * 0.5) as i32;
 
         // 单击行 1 = (4)LostTemple.w3x
@@ -2108,11 +2189,11 @@ mod tests {
                 &slot.tree,
                 slot.root,
                 m.host,
-                runtime::UI_SCALE,
+                m.ui_scale(),
                 crate::glue::maplist::FILE_LIST_CONTAINER_FRAME,
             )
             .unwrap_or_else(|| panic!("screen {scr} FileListFrame rect"));
-            let row_h = crate::glue::maplist::ROW_HEIGHT_UI * runtime::UI_SCALE;
+            let row_h = crate::glue::maplist::ROW_HEIGHT_UI * m.ui_scale();
             let cx = ((list_rect[0] + list_rect[2]) * 0.5) as i32;
             let cy0 = (list_rect[1] + row_h * 0.5) as i32;
             let cy1 = (list_rect[1] + row_h * 1.5) as i32;

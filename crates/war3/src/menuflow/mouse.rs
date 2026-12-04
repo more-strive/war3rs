@@ -22,7 +22,7 @@ use crate::glue::mousehit::{self, HitCandidate};
 use crate::input_ring::RingEntry;
 use crate::render::layout_px_rects;
 
-use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE, UI_SCALE};
+use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE};
 
 // ─────────────────────────
 // 输入喂入（归一化→路由→消费；窗口化/headless 共用单路径）
@@ -53,6 +53,7 @@ pub(crate) fn feed_button(
         if pressed {
             let now = m.rt.timer_clock_secs;
             let host = m.host;
+            let ui_scale = m.ui_scale();
             let confirm_hit =
                 (|| -> Option<Option<super::options_widgets::OptionsWidgetEffect>> {
                     let ow = m.options_widgets.as_mut()?;
@@ -69,7 +70,7 @@ pub(crate) fn feed_button(
                         ctree,
                         croot,
                         host,
-                        UI_SCALE,
+                        ui_scale,
                         &overlay,
                     );
                     let (fx, fy) = (x as f32, y as f32);
@@ -100,7 +101,7 @@ pub(crate) fn feed_button(
                         &slot.tree,
                         slot.root,
                         host,
-                        UI_SCALE,
+                        ui_scale,
                         x as f32,
                         y as f32,
                         now,
@@ -126,6 +127,7 @@ pub(crate) fn feed_button(
         match m.rt.mgr.current {
             Some(8) if pressed && mask == 1 => {
                 let host = m.host;
+            let ui_scale = m.ui_scale();
                 let handled = {
                     let slot = m.slots.get(8).and_then(|s| s.as_ref());
                     match (slot, m.lan_join.as_mut()) {
@@ -134,7 +136,7 @@ pub(crate) fn feed_button(
                             &slot.tree,
                             slot.root,
                             host,
-                            UI_SCALE,
+                            ui_scale,
                             x as f32,
                             y as f32,
                         ),
@@ -149,6 +151,7 @@ pub(crate) fn feed_button(
             Some(9) if mask == 1 => {
                 if pressed {
                     let host = m.host;
+            let ui_scale = m.ui_scale();
                     let extras_handled = {
                         let slot = m.slots.get(9).and_then(|s| s.as_ref());
                         match (
@@ -164,7 +167,7 @@ pub(crate) fn feed_button(
                                     &slot.tree,
                                     slot.root,
                                     host,
-                                    UI_SCALE,
+                                    ui_scale,
                                     x as f32,
                                     y as f32,
                                     adv_visible,
@@ -188,6 +191,7 @@ pub(crate) fn feed_button(
             }
             Some(11) if pressed && mask == 1 => {
                 let host = m.host;
+            let ui_scale = m.ui_scale();
                 let handled = {
                     let slot = m.slots.get(11).and_then(|s| s.as_ref());
                     match (slot, m.lan_chatroom.as_mut()) {
@@ -196,7 +200,7 @@ pub(crate) fn feed_button(
                             &slot.tree,
                             slot.root,
                             host,
-                            UI_SCALE,
+                            ui_scale,
                             x as f32,
                             y as f32,
                         ),
@@ -214,6 +218,7 @@ pub(crate) fn feed_button(
     if let Some(cur @ (5 | 6 | 9 | 10 | 13 | 14)) = m.rt.mgr.current {
         if !m.dialog_visible() && pressed && mask == 1 {
             let host = m.host;
+            let ui_scale = m.ui_scale();
             let now_ms = (m.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
             let outcome = {
                 let slot = m.slots.get(cur as usize).and_then(|s| s.as_ref());
@@ -232,7 +237,7 @@ pub(crate) fn feed_button(
                         &slot.tree,
                         slot.root,
                         host,
-                        UI_SCALE,
+                        ui_scale,
                         x as f32,
                         y as f32,
                         now_ms,
@@ -316,6 +321,7 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
     }
     if m.rt.mgr.current == Some(3) {
         let host = m.host;
+        let ui_scale = m.ui_scale();
         let move_effects = {
             let slot = m.slots.get(3).and_then(|s| s.as_ref());
             match (slot, m.options_widgets.as_mut()) {
@@ -324,7 +330,7 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
                     &slot.tree,
                     slot.root,
                     host,
-                    UI_SCALE,
+                    ui_scale,
                     x,
                     y,
                 ),
@@ -338,11 +344,12 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
     }
     if m.rt.mgr.current == Some(9) {
         let host = m.host;
+        let ui_scale = m.ui_scale();
         let moved = {
             let slot = m.slots.get(9).and_then(|s| s.as_ref());
             match (slot, m.lan_create_extras.as_mut()) {
                 (Some(slot), Some(ex)) => {
-                    ex.handle_mouse_move(&m.rt.mgr.arena, &slot.tree, slot.root, host, UI_SCALE, x)
+                    ex.handle_mouse_move(&m.rt.mgr.arena, &slot.tree, slot.root, host, ui_scale, x)
                 }
                 _ => false,
             }
@@ -365,7 +372,7 @@ fn update_hover(m: &mut MenuRuntime, x: f32, y: f32) {
     let next: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
         let cur = cur?;
         let slot = m.slots.get(cur as usize)?.as_ref()?;
-        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
+        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale());
         let cands = registered_candidates(m, cur, &rects);
         // 禁用控件不入悬停域（CControl 使能位门=E-0244 槽14 基座门 ∧
         // 域A(2) 高亮支——禁用态无 MouseEnter 输入）。
@@ -399,7 +406,7 @@ fn update_pressed(m: &mut MenuRuntime, down: bool, x: f32, y: f32) {
     let target: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
         let cur = cur?;
         let slot = m.slots.get(cur as usize)?.as_ref()?;
-        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
+        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale());
         let cands = registered_candidates(m, cur, &rects);
         // 禁用控件不入按压高亮域（同悬停门）。
         topmost_at(&cands, x, y)
@@ -433,7 +440,7 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
             if let Some(slot) = m.slots[cur as usize].as_ref() {
                 let root = slot.root;
                 let host = m.host;
-                let ui_scale = super::runtime::UI_SCALE;
+                let ui_scale = m.ui_scale();
                 let arena = &m.rt.mgr.arena;
                 let tree = &slot.tree;
                 let ml_opt = match cur {
@@ -504,7 +511,7 @@ fn consume_click(
         return;
     };
     // 布局矩形单一源（E-0222）：事件后即时求值（arena 变更零陈旧）。
-    let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, UI_SCALE);
+    let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale());
     let cands = registered_candidates(m, cur, &rects);
     let Some(top) = topmost_at(&cands, press.0 as f32, press.1 as f32) else {
         println!(
@@ -707,7 +714,7 @@ fn try_click_war3_dialog(m: &mut MenuRuntime, x: f32, y: f32) -> bool {
         tree,
         root,
         m.host,
-        UI_SCALE,
+        m.ui_scale(),
         &dlg_ov,
     );
     let mut hit_key: Option<u32> = None;
@@ -828,7 +835,7 @@ pub(crate) fn close_war3_dialog(m: &mut MenuRuntime, payload: u32, flag: u32) {
 /// 装配期候选表行（`MOUSE-CANDIDATES`：槽55 注册控件∧布局矩形——交付
 /// 「实际可操作控件清单」；测试坐标来源=此行机器可读）。
 pub(crate) fn print_candidates(m: &MenuRuntime, screen: u8, tree: &FrameTree, root: FrameId) {
-    let rects = layout_px_rects(&m.rt.mgr.arena, tree, root, m.host, UI_SCALE);
+    let rects = layout_px_rects(&m.rt.mgr.arena, tree, root, m.host, m.ui_scale());
     let cands = registered_candidates(m, screen, &rects);
     for c in &cands {
         let name = frame_label(&m.rt.mgr.arena, c.frame);

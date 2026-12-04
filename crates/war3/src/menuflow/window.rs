@@ -1185,6 +1185,9 @@ impl ApplicationHandler for MenuApp {
                 // COPY_SRC，恒开即诊断门与呈现共用一配置。
                 config.usage |= wgpu::TextureUsages::COPY_SRC;
                 gfx.surface.configure(&gfx.device, &config);
+                // 宿主域对齐建窗配置（clamp 后值；缺省 800×600 与装配值同——
+                // 适配器上限 clamp 场景下布局与渲染域一致，Resized 同源）。
+                self.menu.resize_host(w, h);
                 self.started.get_or_insert_with(Instant::now);
                 self.adapter_label = format!(
                     "{} ({:?}, {:?})",
@@ -1242,6 +1245,11 @@ impl ApplicationHandler for MenuApp {
                     // 旧深度与新色附着尺寸不符=wgpu 校验 panic，2026-11-18 实跑
                     // 最小化路径勘误）。
                     self.model3d.take();
+                    // 布局跟随（2026-12-04 缺陷刀）：宿主矩形/鼠标钳制域随客户区
+                    // 物理像素更新并单源重走（E-0235 勘误① 物理像素客户域×
+                    // E-0224① 单值 scale=宽/0.8——原版布局相对宿主分辨率，拉伸
+                    // 即按钮/命中域随宽缩放；此前滞留 800×600=按钮不动）。
+                    self.menu.resize_host(w, h);
                     gfx.window.request_redraw();
                 }
             }
@@ -1367,8 +1375,9 @@ impl ApplicationHandler for MenuApp {
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
-                // 物理像素=客户域（800×600 定径窗；引擎坐标=客户域像素——
-                // E-0174 D7 读侧；case9 视口钳制在鼠标面内）。
+                // 物理像素=客户域（缺省 800×600、随拉伸=resized_host 更新后的
+                // 客户域；引擎坐标=客户域像素——E-0174 D7 读侧；case9 视口钳制
+                // 在鼠标面内）。
                 mouse::feed_move(
                     &mut self.menu,
                     true,

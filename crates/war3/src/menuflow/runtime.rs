@@ -30,9 +30,23 @@ use crate::render::{DrawList, backdrop_background};
 use super::assemble::PatchResolver;
 use super::{AudioBackendBox, HOST_W, MenuPrefsStore};
 
-/// UI 定标（E-0235 增补·定标面勘误②：0.8 FDF 单位=宿主满宽——有效像素尺度
-/// =宿主宽/0.8；800×600 下=1000。menu_preview/game_client 同源值）。
-pub(super) const UI_SCALE: f32 = HOST_W as f32 / 0.8;
+/// UI 定标公式分母（E-0235 增补·定标面勘误②：0.8 FDF 单位=宿主满宽——
+/// 有效像素尺度=宿主宽/0.8；800×600 下=1000）。
+///
+/// **窗口拉伸跟随（2026-12-04 缺陷刀）**：定标随 [`MenuRuntime::host`] 宽度
+/// 求值（原版行为=布局相对宿主分辨率，单值 scale——宽屏下纵向间距同步放大
+/// 即原版「宽屏菜单按钮间距拉大」现象）；取值经 [`MenuRuntime::ui_scale`]
+/// 单一源，不再用编译期常量。
+pub(super) const UI_SCALE_DIV: f32 = 0.8;
+
+/// 缺省 UI 定标（装配期宿主 800×600 下的值；1000）。
+pub(super) const UI_SCALE: f32 = HOST_W as f32 / UI_SCALE_DIV;
+
+/// 布局定标（host 宽单一源的自由函数面——[`MenuRuntime::ui_scale`] 同式；
+/// 自由函数（walk/overlay 族）持 `LayoutRect` 无 runtime 时取值）。
+pub(super) fn ui_scale_of(host: &LayoutRect) -> f32 {
+    (host.c[3] - host.c[1]) / UI_SCALE_DIV
+}
 
 /// 激活门读数（逐控件 type/flags 归属不在库，调用方供给——激活路 type 集
 /// {6,10,0x10,0x14}（E-0094④ 跳表）取 10，flags 0=无 RETURN 不激活位）。
@@ -307,6 +321,32 @@ pub(crate) struct MenuRuntime {
 }
 
 impl MenuRuntime {
+    /// 当前 UI 定标（E-0235 勘误② 单一源：宿主满宽/0.8；随 `host` 宽度求值
+    /// ——窗口拉伸=宿主宽变化 ⇒ 布局随宽缩放，原版=布局相对宿主分辨率的
+    /// 单值 scale 行为。800 宽=1000 与既有缺省常量 [`UI_SCALE`] 同值）。
+    pub(crate) fn ui_scale(&self) -> f32 {
+        ui_scale_of(&self.host)
+    }
+
+    /// 宿主域更新（窗口拉伸/建窗；E-0235 勘误① 物理像素客户域）：写
+    /// `host`（布局单一源入参）与 `viewport`（鼠标钳制域，E-0244①）两读侧
+    /// 后 [`Self::refresh`] 单源重走当前屏——按钮/命中域随客户区缩放
+    /// （2026-12-04 缺陷刀：此前 Resized 只重配 surface，布局滞留 800×600
+    /// 像素域=拉伸后按钮不动、超域点击全失）。宽高=clamp 后 surface 配置值
+    /// （=实际渲染域）。
+    pub fn resize_host(&mut self, w: u32, h: u32) {
+        self.host = LayoutRect {
+            c: [0.0, 0.0, h as f32, w as f32],
+        };
+        self.viewport = crate::glue::mousehit::Viewport {
+            x0: 0.0,
+            x1: w as f32,
+            y0: 0.0,
+            y1: h as f32,
+        };
+        self.refresh();
+    }
+
     /// SetScreen 统一过渡入口（E-0008 状态机+E-0029 描述符×E-0129 编排；
     /// 支持域外屏=UnimplementedScreen 显式结构化行，不静默）。
     pub(super) fn switch_with_audio(&mut self, target: u8, path: &str) {
@@ -1922,7 +1962,7 @@ impl MenuRuntime {
                             &slot.tree,
                             slot.root,
                             self.host,
-                            UI_SCALE,
+                            self.ui_scale(),
                             container,
                         ) {
                             println!(
@@ -1931,7 +1971,7 @@ impl MenuRuntime {
                                 lr[1],
                                 lr[2],
                                 lr[3],
-                                (crate::glue::maplist::ROW_HEIGHT_UI * UI_SCALE).max(1.0)
+                                (crate::glue::maplist::ROW_HEIGHT_UI * self.ui_scale()).max(1.0)
                             );
                         }
                     }
@@ -1990,6 +2030,8 @@ impl MenuRuntime {
                 lan_error_strings,
                 ..
             } = self;
+            // 定标单一源（host 宽派生；2026-12-04 窗口拉伸跟随刀）。
+            let ui_scale = ui_scale_of(host);
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
             if let Some(cur) = rt.mgr.current {
                 if let Some(slot) = slots.get_mut(cur as usize) {
@@ -2010,7 +2052,7 @@ impl MenuRuntime {
                                     &slot.tree,
                                     slot.root,
                                     *host,
-                                    UI_SCALE,
+                                    ui_scale,
                                 )
                             })
                         } else if cur == 8 {
@@ -2020,7 +2062,7 @@ impl MenuRuntime {
                                     &slot.tree,
                                     slot.root,
                                     *host,
-                                    UI_SCALE,
+                                    ui_scale,
                                 )
                             })
                         } else if cur == 11 {
@@ -2030,7 +2072,7 @@ impl MenuRuntime {
                                     &slot.tree,
                                     slot.root,
                                     *host,
-                                    UI_SCALE,
+                                    ui_scale,
                                 )
                             })
                         } else if let Some(ml) = active_list {
@@ -2039,7 +2081,7 @@ impl MenuRuntime {
                                 &slot.tree,
                                 slot.root,
                                 *host,
-                                UI_SCALE,
+                                ui_scale,
                             );
                             if cur == 9 {
                                 if let Some(ex) = lan_create_extras.as_ref() {
@@ -2086,10 +2128,10 @@ impl MenuRuntime {
                                 provider = provider.with_cjk_cache(cjk);
                             }
                             let px_h = crate::font::metrics::pixel_height_e0236(
-                                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * UI_SCALE,
+                                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * ui_scale,
                                 super::MENU_Y_SCALE,
                             ) as f32;
-                            let x_left = host.c[0] + 0.0082 * UI_SCALE;
+                            let x_left = host.c[0] + 0.0082 * ui_scale;
                             let rect = [x_left, host.c[2] - px_h, x_left + 200.0, host.c[2]];
                             let quads = crate::render::frameui::text_markup_quads_e0224_anchored(
                                 text,
@@ -2132,11 +2174,11 @@ impl MenuRuntime {
                                     provider = provider.with_cjk_cache(cjk);
                                 }
                                 let px_h = crate::font::metrics::pixel_height_e0236(
-                                    0.011 * UI_SCALE,
+                                    0.011 * ui_scale,
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(10) as f32;
-                                let pad_px = crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * UI_SCALE;
+                                let pad_px = crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * ui_scale;
                                 for row in &ov.map_list_rows {
                                     let tx0 = (row.icon_px[2] + pad_px * 0.35).min(row.row_px[2]);
                                     let avail_w = (row.row_px[2] - tx0).max(0.0);
@@ -2187,7 +2229,7 @@ impl MenuRuntime {
                                             &slot.tree,
                                             slot.root,
                                             *host,
-                                            UI_SCALE,
+                                            ui_scale,
                                             crate::glue::maplist::MAP_INFO_PANE_CONTAINER_FRAME,
                                         )
                                     })
@@ -2204,7 +2246,7 @@ impl MenuRuntime {
                                     ];
                                     let line_step = px_h * 1.35;
                                     let mut y_cur = ir[1]
-                                        + crate::glue::maplist::ROW_HEIGHT_UI * UI_SCALE
+                                        + crate::glue::maplist::ROW_HEIGHT_UI * ui_scale
                                         + 8.0;
                                     let w = (ir[2] - ir[0] - 8.0).max(1.0);
                                     for text in lines {
@@ -2254,7 +2296,7 @@ impl MenuRuntime {
                                     provider = provider.with_cjk_cache(cjk);
                                 }
                                 let px_h = crate::font::metrics::pixel_height_e0236(
-                                    0.011 * UI_SCALE,
+                                    0.011 * ui_scale,
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(10) as f32;
@@ -2267,7 +2309,7 @@ impl MenuRuntime {
                                     &slot.tree,
                                     slot.root,
                                     *host,
-                                    UI_SCALE,
+                                    ui_scale,
                                     widget_overlay.as_ref().unwrap_or(&fallback_ov),
                                 );
                                 let mut emit_line =
@@ -2301,7 +2343,7 @@ impl MenuRuntime {
                                                 &rects,
                                                 "PlayerNameEditBox",
                                             ) {
-                                                let pad = (lj.player_name.border_size * UI_SCALE)
+                                                let pad = (lj.player_name.border_size * ui_scale)
                                                     .max(4.0);
                                                 emit_line(
                                                     &lj.player_name.text,
@@ -2321,9 +2363,10 @@ impl MenuRuntime {
                                                 let creator =
                                                     super::lan::lmjoin_summary::fit_game_creator_text(
                                                         &slot.tree,
-                                                    &lj.game_creator,
-                                                    vr,
-                                                    &|k: &str| {
+                                                        &lj.game_creator,
+                                                        vr,
+                                                        ui_scale,
+                                                        &|k: &str| {
                                                         lan_error_strings
                                                             .get(k)
                                                             .cloned()
@@ -2425,7 +2468,7 @@ impl MenuRuntime {
                                                 &rects,
                                                 "ChatEditBox",
                                             ) {
-                                                let pad = (chat.chat_input.border_size * UI_SCALE)
+                                                let pad = (chat.chat_input.border_size * ui_scale)
                                                     .max(4.0);
                                                 emit_line(
                                                     &chat.chat_input.text,
@@ -2652,7 +2695,7 @@ impl MenuRuntime {
                                             ctree,
                                             croot,
                                             *host,
-                                            UI_SCALE,
+                                            ui_scale,
                                             |n| backdrop_background(n).map(str::to_owned),
                                             &[],
                                             skin_cb,
@@ -2686,7 +2729,7 @@ impl MenuRuntime {
                         tree,
                         root,
                         *host,
-                        UI_SCALE,
+                        ui_scale,
                         |n| backdrop_background(n).map(str::to_owned),
                         &[],
                         skin_cb,
@@ -2707,7 +2750,7 @@ impl MenuRuntime {
                             tree,
                             root,
                             *host,
-                            UI_SCALE,
+                            ui_scale,
                             super::MENU_Y_SCALE,
                             &provider,
                             None,
@@ -2726,7 +2769,7 @@ impl MenuRuntime {
                                 tree,
                                 root,
                                 *host,
-                                UI_SCALE,
+                                ui_scale,
                                 &dlg_ov,
                             );
                             let text_rect =
@@ -2746,7 +2789,7 @@ impl MenuRuntime {
                                     });
                             if let Some(tr) = text_rect {
                                 let px_h = crate::font::metrics::pixel_height_e0236(
-                                    0.013 * UI_SCALE,
+                                    0.013 * ui_scale,
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(11) as f32;
@@ -2895,6 +2938,7 @@ pub(super) fn walk_and_load_with_widgets(
 ) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
+    let ui_scale = ui_scale_of(&host);
     // BN 门禁用控件帧集（E-0166×E-0296：MM 屏 BattleNetButton/RealmButton——
     // 背板四态换绑面〔E-0209②〕+文字灰化面〔E-0275⑤ 非激活支〕的输入）。
     let disabled_frames: Vec<crate::fdf::cframe::FrameId> = if screen == 2 && bn_buttons_disabled {
@@ -2913,7 +2957,7 @@ pub(super) fn walk_and_load_with_widgets(
             tree,
             root,
             host,
-            UI_SCALE,
+            ui_scale,
             |n| backdrop_background(n).map(str::to_owned),
             &disabled_frames,
             skin_cb,
@@ -2925,7 +2969,7 @@ pub(super) fn walk_and_load_with_widgets(
             tree,
             root,
             host,
-            UI_SCALE,
+            ui_scale,
             &disabled_frames,
             skin_resolver,
         )
@@ -2953,7 +2997,7 @@ pub(super) fn walk_and_load_with_widgets(
                     tree,
                     root,
                     host,
-                    UI_SCALE,
+                    ui_scale,
                     fid,
                     [
                         Some(logo.bounds.1[0] - logo.bounds.0[0]),
@@ -2965,10 +3009,10 @@ pub(super) fn walk_and_load_with_widgets(
             let dst = frame_rect.map(|r| {
                 let (left, bottom) = (r[0], r[3]);
                 [
-                    left + logo.bounds.0[0] * UI_SCALE,
-                    bottom - logo.bounds.1[1] * UI_SCALE,
-                    left + logo.bounds.1[0] * UI_SCALE,
-                    bottom - logo.bounds.0[1] * UI_SCALE,
+                    left + logo.bounds.0[0] * ui_scale,
+                    bottom - logo.bounds.1[1] * ui_scale,
+                    left + logo.bounds.1[0] * ui_scale,
+                    bottom - logo.bounds.0[1] * ui_scale,
                 ]
             });
             match dst {
@@ -3050,7 +3094,7 @@ pub(super) fn walk_and_load_with_widgets(
             tree,
             root,
             host,
-            UI_SCALE,
+            ui_scale,
             super::MENU_Y_SCALE,
             &provider,
             hover,
@@ -3068,9 +3112,9 @@ pub(super) fn walk_and_load_with_widgets(
         // SETFONT_HEIGHT_F32）；色=ctor 缺省白（E-0275⑤ 表「正常态
         // rt+0x1f4 ctor −1 白」）。
         if screen == 2 {
-            let x_right = host.c[3] - 0.0082 * UI_SCALE;
+            let x_right = host.c[3] - 0.0082 * ui_scale;
             let px_h = crate::font::metrics::pixel_height_e0236(
-                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * UI_SCALE,
+                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * ui_scale,
                 super::MENU_Y_SCALE,
             ) as f32;
             let rect = [x_right - 200.0, host.c[2] - px_h, x_right, host.c[2]];

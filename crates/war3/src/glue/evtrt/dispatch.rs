@@ -577,6 +577,17 @@ impl EventRuntime {
     /// case 号）——本面 0x14/0x15/0x16 布防臂 + [`EventRuntime::pump_case_timers`]
     /// 泵承载；入场布防=[`EventRuntime::arm_single_player_entry`]（分发时序
     /// 未证①注记）。
+    ///
+    /// **点击边沿重布防（E-0270③ 消费链的运行期承载）**：消费链「模式钮
+    /// 点击→（已布防的 tag 0x1a 到期）→case0x1a→SetScreen([+0x2c0])」要求
+    /// 点击时有一颗 0x1a 在防；入场那颗在媒体时长（0.666s）后即到期消费
+    /// （字段未写=FieldUnset 跳过），用户此后点击若无重布防则永不切屏
+    /// （屏 4 无退出路径——2026-12-04 用户实测「单人模式进去出不来」）。
+    /// 点击后是否重布防=E-0270 未决①（运行期语义沿留）——本面按工程承载
+    /// 声明补齐：以 case0x16 布防体（FUN_6f2c8d60，与入场直达承载同款）
+    /// 重布防，delay=`timer_media_duration(4, 0x1a)`（TopRight `{7,1}`
+    /// Death 真实媒体时长；同 (4,0x1a) 拆旧替换=FUN_6f7c0420，媒体缺席=
+    /// 停摆臂不建柄）。
     fn dispatch_single_player(&mut self, case: u32) {
         match case {
             0x00..=0x04 => {
@@ -593,6 +604,7 @@ impl EventRuntime {
                     value: id,
                 });
                 let _ = self.mgr.request_mode_select(id);
+                self.arm_mode_transition();
             }
             0x06 => {
                 self.log.push(ActionEvent::AudioCall {
@@ -605,6 +617,7 @@ impl EventRuntime {
                     value: 2,
                 });
                 let _ = self.mgr.request_mode_select(2);
+                self.arm_mode_transition();
             }
             // 过渡/退场布防体（E-0270 事实③勘正 E-0122⑤ 触发源定谳：case0x15
             // （FUN_6f2c8e30）隐藏 +0x2b8 后 arm tag 0x1a；case0x16
