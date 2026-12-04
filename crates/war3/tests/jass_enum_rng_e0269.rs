@@ -1,17 +1,19 @@
 //! E-0269 §5/§6 消费刀验收：组枚举链（GroupEnumUnitsInRange/ForGroup/
 //! GetEnumUnit/DestroyGroup）+RNG 双 native+SquareRoot。
 //!
-//! 证据契约（消费输入/预期）：
-//! - RNG 步进 `FUN_6f199400`（E-0253 §7 机械+表 dump job e-round2 1088B
-//!   =272 dword）——初值 {1, 0x040c1820}（四索引=各回绕域下界 4/12/24/28
-//!   起步）前 8 步 value/index_word 钉值（独立 Python 复算 oracle）；
-//!   零态起步=四索引全下溢回卷至 184/200/212/216；
-//! - GetRandomInt（asm E-0269 §12）：同种子 (1,10) 六步={1,3,5,8,3,1}
-//!   （`low+(u64)rand*(span+1)>>32`）；low==high→low（不步进）；span=
-//!   |high−low|（JLE 形）基准=param_1；
-//! - GetRandomReal（asm 直录）：退化门 |low−high|<1.6e-7（0x3456bf95
-//!   位比较）→返 *low（不步进）；主路径=soft_add(low, soft_mul(span,
-//!   frac)) 机械对拍（frac=(rand&0x7fffff)|0x3f800000）；
+//! 证据契约（消费输入/预期；RNG 三面 2026-12-04 按换核重钉——E-0253 增补二，
+//! 预期值取 `evidence/summaries/e0328-um18-rng-emu.txt` 执行通道）：
+//! - RNG 核 `FUN_6f199400`＝对 `0x6f964e48` 随机表（64 词）的字节偏移读法＋
+//!   `FUN_6f1ae7e0` 初始化（原「元素下标读法＋272 dword 表」已作废）——自指
+//!   状态 {1, 0x040c181c} 前 8 步 value 钉值＝执行 E2「产品自指钉状态」行；
+//!   index_word 逐钉＝回绕计数器算术（与表读法无关，原钉沿用）；零态 {0,0}
+//!   ＝init(0)，首步 0x16be8aa9（执行 E2 seed 0）；
+//! - GetRandomInt（增补二·6）：a==b→a（不步进）；否则
+//!   `a+((u64)r×(span+1)>>32)`，基址恒为首参、span＝按有符号大小择一的无符号差；
+//!   自指状态 (1,10)×6＝执行 E5「产品自指钉」行；
+//! - GetRandomReal（增补二·6）：退化门 |*a−*b|<2.0e-7（0x3456bf95）→返 *a
+//!   （不步进）；主路径 `soft_add(*a, soft_mul(span, soft_add(frac, −1.0f)))`
+//!   （frac=(rand&0x7fffff)|0x3f800000）；自指状态 (3,5)＝执行 E6；
 //! - SquareRoot：|x|≥6.4e-5（0x3a83126f 位比较）∧x≥0→soft_sqrt 同值；
 //!   负/小→0.0；
 //! - 枚举链（§5）：CreateGroup→GroupEnumUnitsInRange(null filter)→半径
@@ -54,37 +56,33 @@ fn retf(v: Slot) -> f32 {
     f32::from_bits(v.value as u32)
 }
 
-// ===== 1) RNG 步进位级（FUN_6f199400 机械+表 272 dword） =====
+// ===== 1) RNG 步进位级（FUN_6f199400 字节偏移读法；执行通道 E2） =====
 
 #[test]
 fn rng_step_sequence_bits() {
     let mut rng = JassRng::new(1, 0x040c_181c);
-    // 独立 Python 复算（初值 value=1；四索引 4/12/24/28=各回绕域下界起步，
-    // 第一步全部 iX=0 读表头；此后逐步入回绕带递减）。
+    // 真字节（e0328-um18-rng-emu.txt 执行 E2「产品自指钉状态」行）：8 步值。
+    // index_word＝回绕计数器算术：四索引 4/12/24/28 起步，第一步全部读址 0，
+    // 此后各按模数递减。
     let expect: [(i32, u32); 8] = [
         (0x06cd_cbde_u32 as i32, 0x0000_0000),
-        (0x45b8_2243_u32 as i32, 0xb8c8_d4d8),
-        (0x5d35_9417_u32 as i32, 0xb4bc_bcbc),
-        (0xad3b_0553_u32 as i32, 0xb0b0_a4a0),
-        (0x3467_54a2, 0xaca4_8c84),
-        (0x105a_9a3d, 0xa898_7468),
-        (0x1218_7176, 0xa48c_5c4c),
-        (0x48db_004a, 0xa080_4430),
+        (0x1d8c_5687_u32 as i32, 0xb8c8_d4d8),
+        (0xc107_943e_u32 as i32, 0xb4bc_bcbc),
+        (0xb8ad_a13e_u32 as i32, 0xb0b0_a4a0),
+        (0x728b_2ebd, 0xaca4_8c84),
+        (0x96dd_0362_u32 as i32, 0xa898_7468),
+        (0xe4d4_12ac_u32 as i32, 0xa48c_5c4c),
+        (0xa2ea_0640_u32 as i32, 0xa080_4430),
     ];
     for (step, (value, iw)) in expect.iter().enumerate() {
         let got = rng.next();
         assert_eq!(got, *value, "step {step} value");
         assert_eq!(rng.index_word(), *iw, "step {step} index_word");
     }
-    // 零态起步：四索引全下溢回卷（0−4<0→+184 等）→首步全读回绕带
-    // 184/200/212/216；首值=0+rotl3(t[212])^rotl2(t[200])^t[216]^rotl1(t[184])。
-    let t = &war3::script_runtime::jass_rng::RNG_TABLE;
-    let rotl3 = |v: u32| (v << 3) | (v >> 29);
-    let rotl2 = |v: u32| (v << 2) | (v >> 30);
-    let rotl1s = |v: u32| v.wrapping_shl(1) | u32::from((v & 0x8000_0000) != 0);
-    let mixed = rotl3(t[212]) ^ rotl2(t[200]) ^ t[216] ^ rotl1s(t[184]);
+    // 零态 {0,0}＝init(0)：首步真字节 0x16be8aa9（执行 E2 seed 0）；四计数器
+    // 全下溢回卷 → 0xb8c8d4d8（＝执行 E7「SetRandomSeed(0)」行索引字）。
     let mut zero = JassRng::new(0, 0);
-    assert_eq!(zero.next(), mixed as i32, "零态首值独立复算");
+    assert_eq!(zero.next() as u32, 0x16be_8aa9, "init(0) 首步真字节");
     assert_eq!(zero.index_word(), 0xb8c8_d4d8);
 }
 
@@ -94,8 +92,8 @@ fn rng_step_sequence_bits() {
 fn get_random_int_bridge() {
     let mut core = TickExecCore::new();
     core.set_rng_state(1, 0x040c_181c);
-    // Python 复算（span=|10−1|=9，INC→10）：low+(rand*10)>>32。
-    let expect = [1i32, 3, 4, 7, 3, 1];
+    // 真字节（执行 E5「产品自指钉」行）：span=|10−1|=9，INC→10，a+(r*10)>>32。
+    let expect = [1i32, 2, 8, 8, 5, 6];
     for (n, want) in expect.iter().enumerate() {
         let got = ret(core.try_call("GetRandomInt", &[i(1), i(10)]).expect("在档"));
         assert_eq!(got, *want, "step {n}");
@@ -107,7 +105,8 @@ fn get_random_int_bridge() {
         7
     );
     assert_eq!(core.rng_debug_value(), before, "等值臂不步进");
-    // 反序 span（JLE 形 |high−low|）：(10,1) 与 (1,10) 同种子同值。
+    // 反序实参：基址恒为首参（增补二·6——(10,1) 值域 [10,19]，非「双序含
+    // 端点 [low,high]」）；同种子同 rand，两值差＝span 9。
     core.set_rng_state(1, 0x040c_181c);
     let hi = ret(core.try_call("GetRandomInt", &[i(10), i(1)]).expect("在档"));
     core.set_rng_state(1, 0x040c_181c);
@@ -117,6 +116,7 @@ fn get_random_int_bridge() {
         9,
         "span=|high−low| 同种子同 rand，基准=param_1（差=span）"
     );
+    assert!((10..=19).contains(&hi), "倒序值域 [10,19]：{hi}");
 }
 
 // ===== 3) GetRandomReal 桥级（退化门+asm 装配机械对拍） =====
@@ -124,7 +124,7 @@ fn get_random_int_bridge() {
 #[test]
 fn get_random_real_bridge() {
     let mut core = TickExecCore::new();
-    // 退化门：|low−high|<1.6e-7 → 返 *low（不步进 RNG）。
+    // 退化门：|*low−*high|<2.0e-7（0x3456bf95）→ 返 *low（不步进 RNG）。
     core.set_rng_state(1, 0x040c_181c);
     let before = core.rng_debug_value();
     let v = retf(
@@ -133,21 +133,24 @@ fn get_random_real_bridge() {
     );
     assert_eq!(v.to_bits(), 3.0_f32.to_bits(), "退化门返 *low 位型");
     assert_eq!(core.rng_debug_value(), before, "退化门不步进");
-    // 主路径：机械对拍（同种子独立复算 frac 装配链——asm 位级直录）。
+    // 主路径：真字节 0x4086e5ef（执行 E6「产品自指钉」行）＋装配链机械对拍
+    // （增补二·6：u=soft_add(frac, [0x6fbb81d0]=−1.0f)，再 soft_mul(span,u)，
+    // 再 soft_add(*a,·)）。
     core.set_rng_state(1, 0x040c_181c);
     let got = retf(
         core.try_call("GetRandomReal", &[r(3.0), r(5.0)])
             .expect("在档"),
     );
+    assert_eq!(got.to_bits(), 0x4086_e5ef, "真字节位型");
     let mut oracle = JassRng::new(1, 0x040c_181c);
     let rand = oracle.next() as u32;
     let span = softfloat::soft_sub(5.0, 3.0);
     let frac = f32::from_bits((rand & 0x7f_ffff) | 0x3f80_0000);
     let want = softfloat::soft_add(
         3.0,
-        softfloat::soft_mul(span, softfloat::soft_add(frac, 0.0)),
+        softfloat::soft_mul(span, softfloat::soft_add(frac, -1.0)),
     );
-    assert_eq!(got.to_bits(), want.to_bits(), "主路径 asm 装配链位级");
+    assert_eq!(got.to_bits(), want.to_bits(), "主路径装配链位级");
 }
 
 // ===== 4) SquareRoot 桥级（|x| 门+x≥0→soft_sqrt） =====

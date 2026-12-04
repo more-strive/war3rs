@@ -1254,10 +1254,11 @@ fn math_and_string_bridge() {
         call(&mut core, "R2I", &[r(-3.9)]).value,
         math_str::r2i(-3.9)
     );
-    // SetRandomSeed：K-5 双字落 JASS RNG 状态（RNG-2）。
+    // SetRandomSeed：JASS 流调后＝init(12345) 步进一次（首抽另用）——
+    // E-0253 增补二·5；执行 E7：{a04d0406, 78b82040}。
     call(&mut core, "SetRandomSeed", &[i(12345)]);
-    assert_eq!(core.rng_debug_value(), 0x3039);
-    assert_eq!(core.rng_debug_index_word(), 0x7cc4_385c);
+    assert_eq!(core.rng_debug_value(), 0xa04d_0406_u32 as i32);
+    assert_eq!(core.rng_debug_index_word(), 0x78b8_2040);
     // ExecuteFunc：桥只登记请求。
     call(&mut core, "ExecuteFunc", &[s(8)]);
     assert_eq!(core.misc_ui_flow().execute_func_requests, vec!["runme"]);

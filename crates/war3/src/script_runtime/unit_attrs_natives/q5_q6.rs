@@ -742,8 +742,9 @@ pub(super) fn dispatch_q6(
             for (_, weight) in &entries {
                 total = soft_add(total, *weight);
             }
-            // V6 / ⑨：阈值 ∈ [0, 总权)。会话 RNG 经 GetRandomReal 抽取后按总权折回
-            // （会话 GetRandomReal 装配形为 [low+span, low+2·span)，减总权即其比例段）。
+            // V6 / ⑨：阈值 ∈ [0, 总权)。会话 `GetRandomReal(0, total)` 的值域即
+            // `[0, total)`（E-0253 增补二·6：`*a + span × u`，槽 `[0x6fbb81d0]`
+            // 运行期＝−1.0f）——抽得的原值即阈值，不再折回。
             let threshold = if total > 0.0 {
                 let draw = NativeBridge::try_call(
                     core,
@@ -751,10 +752,7 @@ pub(super) fn dispatch_q6(
                     &[real_slot(0.0), real_slot(total)],
                 );
                 match draw {
-                    Ok(slot_real) => {
-                        let out = f32::from_bits(slot_real.value as u32);
-                        crate::world_runtime::softfloat::soft_sub(out, total)
-                    }
+                    Ok(slot_real) => f32::from_bits(slot_real.value as u32),
                     Err(_) => 0.0,
                 }
             } else {

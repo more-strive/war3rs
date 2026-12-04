@@ -39,9 +39,9 @@ pub(super) fn dispatch(
         "I2R" => Ok(real_slot(math_str::i2r(int_arg(args, 0)))),
         // 0x6f052f80：向零截断＋饱和。
         "R2I" => Ok(int_slot(math_str::r2i(real_arg(args, 0)))),
-        // K-5 四素数打包 → JASS RNG 状态（值字/索引字）。其后的抽样流经
-        // `jass_rng::JassRng`——该核（E-0253 转录）与 E-0322/E-0328 真字节不符
-        // （U-M18，阻塞）；`0x6f675fe0` 的 45 流引擎 RNG 重填未转录（U-M10）。
+        // SetRandomSeed@0x6f1f64b0（E-0253 增补二·5）：JASS 流调后＝init(seed) 步进
+        // 一次（首抽另用，不进 GetRandom* 序列）；45 条引擎流的补料形归引擎流域，
+        // 产品未承载（后置）。
         "SetRandomSeed" => {
             let (s0, s1) = math_str::set_random_seed(int_arg(args, 0));
             core.set_rng_state(s0, s1);

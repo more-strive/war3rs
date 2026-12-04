@@ -16,6 +16,7 @@
 //!   请求返回值取首候选 `cands[0]` 时长。
 
 use crate::model::MdlxModel;
+use crate::script_runtime::jass_rng::TableRng;
 
 /// 胶合词表（事实③：`FUN_6f335320` 登记序＝词串序，id 恰按登记）。
 pub const GLUE_WORD_TABLE: [(&str, u32); 26] = [
@@ -68,73 +69,9 @@ pub const RECORD_FLAG_COMPLETED_HOLD: u32 = 0x0100_0000;
 /// CRT 静态初始化 `0x6f005600` 注入的全局 RNG 种子（`"SpRi"`，事实⑳ C2/C3）。
 pub const SPRITE_RNG_SEED: u32 = 0x5370_5269;
 
-/// 全局 RNG 查表 `Game.dll@0x6f964e48`（64 × u32 = 256 B，sha256 `ab809fa1…129f` 机械直提）。
-pub const SPRITE_RNG_TABLE: [u32; 64] = [
-    0x9927_148e,
-    0x08c7_aafd,
-    0x1f3e_e6d5,
-    0xda55_bbf6,
-    0x6a4a_a075,
-    0xff97_bde8,
-    0x9fbc_9bde,
-    0x46a1_8a81,
-    0x63e3_0b6e,
-    0x5d6c_7a76,
-    0xca69_d388,
-    0x25b9_47c3,
-    0x3fa2_ab83,
-    0xba7c_41a6,
-    0x0195_ace5,
-    0xc109_cf7e,
-    0x7170_62d9,
-    0x0205_db8d,
-    0x54ef_8724,
-    0x3037_d4c6,
-    0x7bcb_1bd0,
-    0xecd8_e4b8,
-    0xdcad_ce49,
-    0xc494_a913,
-    0x0dae_398f,
-    0x0edd_5218,
-    0x85f5_fa78,
-    0x6daf_d258,
-    0x3b53_b2a4,
-    0xbe50_a551,
-    0x11f4_2dfc,
-    0xf116_9848,
-    0x663d_df86,
-    0x2f2e_445e,
-    0x176b_0736,
-    0xb64c_298b,
-    0xe75f_89e2,
-    0xe121_a7cd,
-    0xed65_c94d,
-    0x239c_eefe,
-    0x04b7_7d33,
-    0x402a_9a9e,
-    0xf35b_10b3,
-    0x921c_7782,
-    0x571e_4e20,
-    0x8c06_7222,
-    0xfb73_2c67,
-    0xbf0a_c259,
-    0x0cf9_5c79,
-    0x6812_1a28,
-    0x4219_3474,
-    0xf884_c0b1,
-    0x9d15_f038,
-    0x6f3a_f260,
-    0x91eb_90b4,
-    0x6135_7f1d,
-    0x5603_325a,
-    0x932b_c5a3,
-    0x434b_0f80,
-    0x3ce0_a8f7,
-    0x2664_d196,
-    0x4fcc_45d7,
-    0xb5e9_b0c8,
-    0xea31_d600,
-];
+// 全局 RNG 的随机表＝单源 `crate::script_runtime::jass_rng::RNG_TABLE`
+// （`Game.dll@0x6f964e48`，64 × u32 = 256 B，sha256 `ab809fa1…129f` 机械直提）；
+// 初始化与步进核＝`TableRng`（`FUN_6f1ae7e0` / `FUN_6f199400`）。
 
 /// 序列名→胶合词表 id 集（事实⑲ B1：`FUN_6f18e410`＋`FUN_6f1a1f70`）。
 ///
@@ -295,10 +232,11 @@ pub fn filter_by_weight_flag(candidates: &mut Vec<usize>, weights: &[f32], flag:
     }
 }
 
-/// 全局精灵选序 RNG（事实⑳：`0x6fbe4044`，CRT `0x6f005600` 种子 `0x53705269` `"SpRi"`）。
+/// 全局精灵选序 RNG（事实⑳：`0x6fbe4044`，CRT `0x6f005600` 种子 `0x53705269` `"SpRi"`）——
+/// 核＝随机表核单源 [`TableRng`]。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpriteRng {
-    state: [u32; 2],
+    core: TableRng,
 }
 
 impl Default for SpriteRng {
@@ -310,62 +248,19 @@ impl Default for SpriteRng {
 impl SpriteRng {
     /// 按 `FUN_6f1ae7e0` 初始化 `[state0, state1]`（种子 `0x53705269` ⇒ `[0x53705269, 0x387c2070]`）。
     pub fn from_seed(seed: u32) -> Self {
-        let c_esi = seed % 0x3b;
-        let c_ecx = seed % 0x3d;
-        let c_mid = seed % 0x35;
-        let q4 = (((0xae4c_415du64 * u64::from(seed)) >> 32) >> 5) as u32;
-        let a4 = q4.wrapping_mul(17).wrapping_add(seed);
-        let s1 = (c_esi << 10) | (c_ecx << 2) | (c_mid << 18) | (a4 << 26);
-        Self { state: [seed, s1] }
+        Self {
+            core: TableRng::from_seed(seed),
+        }
     }
 
     /// 内部 64 位状态读出（审计/对拍面）。
     pub fn state(&self) -> [u32; 2] {
-        self.state
-    }
-
-    fn read_table_u32(byte_off: u32) -> u32 {
-        let idx = (byte_off as usize) >> 2;
-        let rem = (byte_off as usize) & 3;
-        if rem == 0 {
-            return SPRITE_RNG_TABLE[idx & 63];
-        }
-        let lo = SPRITE_RNG_TABLE[idx & 63].to_le_bytes();
-        let hi = SPRITE_RNG_TABLE[(idx + 1) & 63].to_le_bytes();
-        let mut buf = [0u8; 4];
-        for k in 0..4 {
-            let p = rem + k;
-            buf[k] = if p < 4 { lo[p] } else { hi[p - 4] };
-        }
-        u32::from_le_bytes(buf)
+        [self.core.value, self.core.index_word]
     }
 
     /// 步进一次产出 32 位随机数（`FUN_6f199400`）。
     pub fn next_u32(&mut self) -> u32 {
-        let v = self.state[1];
-        let mut ecx = (v >> 24) & 0xff;
-        let mut edx = (v >> 16) & 0xff;
-        let mut esi = (v >> 8) & 0xff;
-        let mut edi = v & 0xff;
-        ecx = ecx
-            .wrapping_sub(4)
-            .wrapping_add(if ecx < 4 { 0xbc } else { 0 });
-        edx = edx
-            .wrapping_sub(0x0c)
-            .wrapping_add(if edx < 0x0c { 0xd4 } else { 0 });
-        esi = esi
-            .wrapping_sub(0x18)
-            .wrapping_add(if esi < 0x18 { 0xec } else { 0 });
-        edi = edi
-            .wrapping_sub(0x1c)
-            .wrapping_add(if edi < 0x1c { 0xf4 } else { 0 });
-        let mix = Self::read_table_u32(esi).rotate_left(3)
-            ^ Self::read_table_u32(edx).rotate_left(2)
-            ^ Self::read_table_u32(edi)
-            ^ Self::read_table_u32(ecx).rotate_left(1);
-        self.state[0] = self.state[0].wrapping_add(mix);
-        self.state[1] = (ecx << 24) | (edx << 16) | (esi << 8) | edi;
-        self.state[0]
+        self.core.next_u32()
     }
 
     /// `[0, 1)` 浮点抽样（`FUN_6f1b8600`：低 23 位尾数拼 `[1,2)` 减 `1.0f`）。

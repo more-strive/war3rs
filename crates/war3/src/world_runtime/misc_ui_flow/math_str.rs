@@ -130,30 +130,18 @@ pub fn r2i(x: f32) -> i32 {
     }
 }
 
-/// `SetRandomSeed(seed)`（`0x6f1f6e30` → `0x6f1ae7e0`）的 4 素数状态打包（**K-5**）。
+/// `SetRandomSeed(seed)`（`0x6f1f64b0`，E-0253 增补二·5）调后 JASS 流状态
+/// `(值, 索引字)`：`init(seed)`（`0x6f1ae7e0`，**K-5** 四素数打包
+/// `(seed%61)<<2 | (seed%59)<<10 | (seed%53)<<18 | (seed%47)<<26`）再步进一次——
+/// 首抽值被 `0x6f675fe0` 取去补 45 条引擎流，不进 `GetRandom*` 序列。
 ///
-/// 返回 `(s0, s1)`：`s0 = seed`；`s1 = ((seed%47)*4 << 24) | ((seed%53)*4 << 16) |
-/// ((seed%59)*4 << 8) | ((seed%61)*4)`。`RNG-1..3` 真字节：`Seed(0)` → `(0, 0)`、
-/// `Seed(12345)` → `(0x00003039, 0x7cc4385c)`、`Seed(0x7fffffff)` →
-/// `(0x7fffffff, 0x5050d8e8)`。
-///
-/// 仅此打包面有证：其后 `0x6f675fe0` 对 45 组引擎 RNG 流的查表重填（表
-/// `0x6f964e48`）未转录，宿主 rand 面不随种子复位（U-M10）。`RNG-1..3` 的首抽
-/// `step0`（真字节 `0x16be8aa9`/`0xa04d0406`/`0x7736e4c0`）与
-/// [`crate::render::particle2::StormRng`]（E-0322 的 61 词表＋字节单位模数模型）
-/// 逐位一致，而与产品 JASS 流 [`crate::script_runtime::jass_rng::JassRng`]（E-0253
-/// 转录）全部不符——U-M18（阻塞）。
+/// 真字节（执行 E7）：`Seed(0)` → `(0x16be8aa9, 0xb8c8d4d8)`、`Seed(12345)` →
+/// `(0xa04d0406, 0x78b82040)`。45 流补料（流 k＝`init(L_{k+1}.值)`，L₁＝
+/// `init(首抽值)`）归引擎流域，产品未承载——本函数只返回 JASS 流。
 #[inline]
 pub fn set_random_seed(seed: i32) -> (i32, u32) {
-    let m47 = (seed % 47) * 4;
-    let m53 = (seed % 53) * 4;
-    let m59 = (seed % 59) * 4;
-    let m61 = (seed % 61) * 4;
-    let s1 = (((m47 as u32) & 0xff) << 24)
-        | (((m53 as u32) & 0xff) << 16)
-        | (((m59 as u32) & 0xff) << 8)
-        | ((m61 as u32) & 0xff);
-    (seed, s1)
+    let rng = crate::script_runtime::jass_rng::JassRng::after_set_random_seed(seed as u32);
+    (rng.value(), rng.index_word())
 }
 
 /// `StringHash(s)`（`0x6f1f8450`）：null/空串返 `0`；非空走 Storm!590

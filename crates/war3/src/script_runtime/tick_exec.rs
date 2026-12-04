@@ -1449,7 +1449,7 @@ impl TickExecCore {
             forforce_pending: Vec::new(),
             ctx_slot10: None,
             ctx_slot11: None,
-            rng: crate::script_runtime::jass_rng::JassRng::new(0, 0),
+            rng: crate::script_runtime::jass_rng::JassRng::default(),
             player_observers: BTreeMap::new(),
             journal: Vec::new(),
             map_host: MapHostState::default(),
@@ -2110,8 +2110,8 @@ impl TickExecCore {
         self.ctx_slot5
     }
 
-    /// RNG 状态注入（种子=运行期未证域 E-0269 未决⑤——宿主/测试显式
-    /// 固定口径；零态缺省=产品缺省面）。
+    /// JASS 流状态注入（宿主/测试固定口径）。引擎写方只有 init 与 step：进程
+    /// 启动 `init(0x69707365)`（＝缺省态）、`SetRandomSeed`、开局补料（后置）。
     pub fn set_rng_state(&mut self, value: i32, index_word: u32) {
         self.rng = crate::script_runtime::jass_rng::JassRng::new(value, index_word);
     }
@@ -2965,54 +2965,62 @@ impl NativeBridge for TickExecCore {
                 }
                 Ok(null_slot())
             }
-            // FUN_6f1e43e0（asm 全录 E-0269 §12）：low==high→low；span=
-            // |high−low|（JLE 形）；INC ESI（span+1）；rand=
-            // FUN_6f199400（单例 ECX=*0x6fbc5fb0）；MUL ESI 取高 32
-            // （EDX）+LEA EAX,[EDI+EDX]=low+EDX。
+            // FUN_6f1e43e0（E-0253 增补二·6，真字节逐句）：a==b→a（不步进）；
+            // 否则 span＝按有符号大小择一的 32 位回绕差（a>b 取 a−b，否则 b−a）；
+            // ECX=[0x6fbc5fb0]、INC ESI、call 0x6f199400、MUL ESI 取高 32
+            // （EDX）＋LEA EAX,[EDI+EDX]＝a＋EDX。基址恒为首参 a——倒序实参的
+            // 值域＝[a, a+|a−b|]（非「双序含端点 [low,high]」）。
             "GetRandomInt" => {
-                let low = args.get(0).map(|s| s.value).unwrap_or(0);
-                let high = args.get(1).map(|s| s.value).unwrap_or(0);
-                if low == high {
+                let a = args.get(0).map(|s| s.value).unwrap_or(0);
+                let b = args.get(1).map(|s| s.value).unwrap_or(0);
+                if a == b {
                     return Ok(Slot {
                         kind: slot_kind::INTEGER,
-                        value: low,
+                        value: a,
                     });
                 }
-                let span = if low > high { low - high } else { high - low };
+                let span = if a > b {
+                    a.wrapping_sub(b)
+                } else {
+                    b.wrapping_sub(a)
+                } as u32;
                 let rand = self.rng.next() as u32;
-                let v = low
-                    .wrapping_add(((rand as u64).wrapping_mul(span as u64 + 1) >> 32) as i32);
+                let high = (u64::from(rand) * u64::from(span.wrapping_add(1)) >> 32) as u32;
                 Ok(Slot {
                     kind: slot_kind::INTEGER,
-                    value: v,
+                    value: a.wrapping_add(high as i32),
                 })
             }
-            // FUN_6f1e4420（asm 全录 E-0269 §12）：|low−high|<
-            // DAT_6fb59468（0x3456bf95≈1.6e-7）→返 *low（退化门）；
-            // 否则 span=soft_sub(max,min)（swap 分支 JBE 形）→frac=
-            // (rand&0x7fffff)|0x3f800000∈[1.0,2.0)→soft_add(frac,0.0)
-            // 规格化 pass→soft_mul(span,frac)→soft_add(low,·)。全程软
-            // 浮点（world_runtime::softfloat 转录在库）。**区间装配=
-            // asm 位级直录**（[low+span,low+2·span) 形与直觉 [low,high)
-            // 相悖——按 asm 不猜，运行期取证若推翻归勘误）。
+            // FUN_6f1e4420（E-0253 增补二·6，真字节逐句；实参 float*）：
+            // ① d=soft_sub(*a,*b)；|d| < [0x6fb59468]（2.0e-7f）→返 *a（退化门，
+            //    不步进）——comiss 阈,|d|; jbe 继续；
+            // ② span＝*a>*b 取 d，否则 soft_sub(*b,*a)（只选算式，不交换基址）；
+            // ③ r=step()；frac=(r&0x7fffff)|0x3f800000∈[1,2)；u=soft_add(frac,
+            //    [0x6fbb81d0])——该槽运行期＝−1.0f（CRT 初始化器 0x6f001d80，
+            //    文件镜像为零）⇒ u∈[0,1)；t=soft_mul(span,u)；结果＝soft_add(*a,t)，
+            //    值域 [*a,*a+span)。全程软浮点（截断式，非 IEEE）。
             "GetRandomReal" => {
-                let low = real_arg(args, 0);
-                let high = real_arg(args, 1);
-                let diff_bits = crate::world_runtime::softfloat::soft_sub(low, high).to_bits()
-                    & 0x7fff_ffff;
-                if diff_bits < 0x3456_bf95 {
+                let a = real_arg(args, 0);
+                let b = real_arg(args, 1);
+                let diff = crate::world_runtime::softfloat::soft_sub(a, b);
+                if f32::from_bits(diff.to_bits() & 0x7fff_ffff) < 2.0e-7 {
                     return Ok(Slot {
                         kind: slot_kind::REAL,
-                        value: low.to_bits() as i32,
+                        value: a.to_bits() as i32,
                     });
                 }
-                let (hi, lo) = if low <= high { (high, low) } else { (low, high) };
-                let span = crate::world_runtime::softfloat::soft_sub(hi, lo);
+                let span = if a > b {
+                    diff
+                } else {
+                    crate::world_runtime::softfloat::soft_sub(b, a)
+                };
                 let rand = self.rng.next() as u32;
                 let frac = f32::from_bits((rand & 0x7f_ffff) | 0x3f80_0000);
-                let frac_n = crate::world_runtime::softfloat::soft_add(frac, 0.0);
-                let scaled = crate::world_runtime::softfloat::soft_mul(span, frac_n);
-                let out = crate::world_runtime::softfloat::soft_add(low, scaled);
+                let unit = crate::world_runtime::softfloat::soft_add(frac, -1.0);
+                let out = crate::world_runtime::softfloat::soft_add(
+                    a,
+                    crate::world_runtime::softfloat::soft_mul(span, unit),
+                );
                 Ok(Slot {
                     kind: slot_kind::REAL,
                     value: out.to_bits() as i32,

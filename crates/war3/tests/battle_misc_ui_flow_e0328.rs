@@ -439,8 +439,11 @@ fn substring_vectors() {
     );
 }
 
-// ===== SetRandomSeed（RNG-1..3）与 RNG 核冲突裁决 =====
+// ===== SetRandomSeed（RNG-1..3 init 打包＋调后状态）与 RNG 核（E-0253 增补二换核后正向） =====
 
+/// `init(seed)` 打包（RNG-1..3）与 `SetRandomSeed` 调后 JASS 流状态——调后＝
+/// `init(seed)` 步进一次，首抽另用、不进 `GetRandom*` 序列（E-0253 增补二·5；
+/// 调后五向量＝`e0328-um18-rng-emu.txt` 执行 E7）。
 #[test]
 fn set_random_seed_state_vectors() {
     for (id, seed, exp_s1) in [
@@ -448,33 +451,53 @@ fn set_random_seed_state_vectors() {
         ("RNG-2", 12345, 0x7cc4_385c),
         ("RNG-3", 0x7fff_ffff, 0x5050_d8e8),
     ] {
-        let (s0, s1) = math_str::set_random_seed(seed);
-        assert_eq!((s0, s1), (seed, exp_s1), "{id} Seed({seed})");
+        let init = JassRng::from_seed(seed as u32);
+        assert_eq!(
+            (init.value(), init.index_word()),
+            (seed, exp_s1),
+            "{id} init({seed})"
+        );
+    }
+    for (seed, value, index_word) in [
+        (0i32, 0x16be_8aa9u32, 0xb8c8_d4d8u32),
+        (12345, 0xa04d_0406, 0x78b8_2040),
+        (0x1234_5678, 0x28ea_c7b8, 0x7868_4868),
+        (0x6970_7365, 0x1c46_318e, 0xa434_30f0),
+        (-1, 0x6c19_b47a, 0xa098_b0c4),
+    ] {
+        assert_eq!(
+            math_str::set_random_seed(seed),
+            (value as i32, index_word),
+            "SetRandomSeed({seed})"
+        );
     }
 }
 
-/// `RNG-*` 的首抽 `step0` 裁决：E-0322 的 61 词表＋字节单位模数模型
-/// （[`StormRng`]）复现三条真字节与 E-0322 Q6 四步链；产品 JASS 流
-/// [`JassRng`]（E-0253 转录）三条全不符——**U-M18 偏差钉**（`GetRandomInt`/
-/// `GetRandomReal` 抽样流失真，阻塞）。
+/// `RNG-*` 首抽 `step0` 与 E-0322 Q6 四步链对真字节：E-0322 的 61 词表＋字节
+/// 单位模数模型（[`StormRng`]）与产品 JASS 流 [`JassRng`] 换核后同一实现
+/// （E-0253 增补二·1：字节偏移读法＝真核）。原 U-M18 偏差钉翻正向。
 #[test]
-fn rng_step0_adjudication_storm_model_vs_jass_rng() {
-    for (seed, exp) in [
-        (0u32, 0x16be_8aa9u32),
-        (12345, 0xa04d_0406),
-        (0x7fff_ffff, 0x7736_e4c0),
+fn rng_step0_true_bytes_storm_rng_and_jass_stream() {
+    // (种子, init 序列第 1 步, 第 2 步)——执行 E2 向量行。
+    for (seed, step0, step1) in [
+        (0u32, 0x16be_8aa9u32, 0xba39_c860u32),
+        (12345, 0xa04d_0406, 0x3098_dc7d),
+        (0x7fff_ffff, 0x7736_e4c0, 0xd986_5b23),
     ] {
         assert_eq!(
             StormRng::new(seed).next_u32(),
-            exp,
+            step0,
             "Seed({seed:#x}) step0 真字节"
         );
+        assert_eq!(JassRng::from_seed(seed).next() as u32, step0, "JASS 流同核");
+        // SetRandomSeed 调后：流值已是首抽 step0（另用，不进 GetRandom* 序列），
+        // 下一次抽样取 init 序列第 2 步。
         let (v, iw) = math_str::set_random_seed(seed as i32);
-        assert_eq!(StormRng::new(seed).idx_packed, iw, "两模型索引字同式");
-        assert_ne!(
+        assert_eq!(v as u32, step0, "调后流值＝首抽");
+        assert_eq!(
             JassRng::new(v, iw).next() as u32,
-            exp,
-            "U-M18：JassRng 首抽与真字节不符（核体勘误待落）"
+            step1,
+            "调后下一次抽样用第 2 步"
         );
     }
     let mut rng = StormRng::new(0x1234_5678);

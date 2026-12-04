@@ -26,71 +26,19 @@ use crate::render::model_shading::{
     select_lights_e0304, vertex_light_e0304, EngineLight, SceneFog, LIGHT_CAP_E0304,
 };
 use crate::render::wgpu;
+use crate::script_runtime::jass_rng::TableRng;
 
-/// 61 词 Storm 粒子 PRNG 表（`Game.dll` `@0x6f964e48`，244B sha256 `6f63efe3…1e67eed`）。
-pub const RNG_TABLE_E0322: [u32; 61] = [
-    0x9927_148e,
-    0x08c7_aafd,
-    0x1f3e_e6d5,
-    0xda55_bbf6,
-    0x6a4a_a075,
-    0xff97_bde8,
-    0x9fbc_9bde,
-    0x46a1_8a81,
-    0x63e3_0b6e,
-    0x5d6c_7a76,
-    0xca69_d388,
-    0x25b9_47c3,
-    0x3fa2_ab83,
-    0xba7c_41a6,
-    0x0195_ace5,
-    0xc109_cf7e,
-    0x7170_62d9,
-    0x0205_db8d,
-    0x54ef_8724,
-    0x3037_d4c6,
-    0x7bcb_1bd0,
-    0xecd8_e4b8,
-    0xdcad_ce49,
-    0xc494_a913,
-    0x0dae_398f,
-    0x0edd_5218,
-    0x85f5_fa78,
-    0x6daf_d258,
-    0x3b53_b2a4,
-    0xbe50_a551,
-    0x11f4_2dfc,
-    0xf116_9848,
-    0x663d_df86,
-    0x2f2e_445e,
-    0x176b_0736,
-    0xb64c_298b,
-    0xe75f_89e2,
-    0xe121_a7cd,
-    0xed65_c94d,
-    0x239c_eefe,
-    0x04b7_7d33,
-    0x402a_9a9e,
-    0xf35b_10b3,
-    0x921c_7782,
-    0x571e_4e20,
-    0x8c06_7222,
-    0xfb73_2c67,
-    0xbf0a_c259,
-    0x0cf9_5c79,
-    0x6812_1a28,
-    0x4219_3474,
-    0xf884_c0b1,
-    0x9d15_f038,
-    0x6f3a_f260,
-    0x91eb_90b4,
-    0x6135_7f1d,
-    0x5603_325a,
-    0x932b_c5a3,
-    0x434b_0f80,
-    0x3ce0_a8f7,
-    0x2664_d196,
-];
+/// 61 词 Storm 粒子 PRNG 表（`Game.dll` `@0x6f964e48`，244B sha256 `6f63efe3…1e67eed`）
+/// ——单源随机表 [`crate::script_runtime::jass_rng::RNG_TABLE`]（64 词）的前缀视图。
+pub const RNG_TABLE_E0322: [u32; 61] = {
+    let mut prefix = [0u32; 61];
+    let mut i = 0;
+    while i < 61 {
+        prefix[i] = crate::script_runtime::jass_rng::RNG_TABLE[i];
+        i += 1;
+    }
+    prefix
+};
 
 /// `0x6f95a884` = `2^-22`（零 dt 门与 XYQuad 基退化门）。
 pub const EPS_2_NEG_22: f32 = 2.384_185_8e-7;
@@ -110,7 +58,8 @@ const ROT_Z_POS_90: Mat4 = [
     0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
 ];
 
-/// 粒子发射器 61 词 Storm PRNG（`0x6f1ae7e0` 初始化 + `0x6f199400` 步进）。
+/// 粒子发射器 Storm PRNG（`0x6f1ae7e0` 初始化 + `0x6f199400` 步进）——核＝单源
+/// [`TableRng`]；字段保持粒子面的公开形状（`seed` 即当前值）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StormRng {
     pub seed: u32,
@@ -120,42 +69,23 @@ pub struct StormRng {
 impl StormRng {
     /// 按 `0x6f1ae7e0` 初始化 4 字节表偏移状态。
     pub fn new(seed: u32) -> Self {
-        let s0 = (seed % 61) << 2;
-        let s1 = (seed % 59) << 10;
-        let s2 = (seed % 53) << 18;
-        let s3 = (seed % 47) << 26;
+        let core = TableRng::from_seed(seed);
         Self {
-            seed,
-            idx_packed: s0 | s1 | s2 | s3,
+            seed: core.value,
+            idx_packed: core.index_word,
         }
     }
 
     /// 按 `0x6f199400` 步进一步并返回新 `u32`。
     pub fn next_u32(&mut self) -> u32 {
-        let mut b0 = (self.idx_packed & 0xff) as i32 - 0x1c;
-        let mut b1 = ((self.idx_packed >> 8) & 0xff) as i32 - 0x18;
-        let mut b2 = ((self.idx_packed >> 16) & 0xff) as i32 - 0x0c;
-        let mut b3 = ((self.idx_packed >> 24) & 0xff) as i32 - 0x04;
-        if b3 < 0 {
-            b3 += 0xbc;
-        }
-        if b2 < 0 {
-            b2 += 0xd4;
-        }
-        if b1 < 0 {
-            b1 += 0xec;
-        }
-        if b0 < 0 {
-            b0 += 0xf4;
-        }
-        let t = RNG_TABLE_E0322[(b3 >> 2) as usize].rotate_left(1)
-            ^ RNG_TABLE_E0322[(b2 >> 2) as usize].rotate_left(2)
-            ^ RNG_TABLE_E0322[(b1 >> 2) as usize].rotate_left(3)
-            ^ RNG_TABLE_E0322[(b0 >> 2) as usize];
-        self.seed = self.seed.wrapping_add(t);
-        self.idx_packed =
-            ((b3 as u32) << 24) | ((b2 as u32) << 16) | ((b1 as u32) << 8) | (b0 as u32);
-        self.seed
+        let mut core = TableRng {
+            value: self.seed,
+            index_word: self.idx_packed,
+        };
+        let out = core.next_u32();
+        self.seed = core.value;
+        self.idx_packed = core.index_word;
+        out
     }
 
     /// `0x6f19f64e..0x6f19f66b`：`[0.0, 1.0)` 均匀浮点。
