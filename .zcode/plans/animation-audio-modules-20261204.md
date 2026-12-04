@@ -13,4 +13,4 @@
 - 对照拆分前后的动画和音频函数体、常量及测试。九个 Rust 文件均通过 `rustfmt --check`。
 - 定向执行 `cargo test -p war3` 的八个集成测试套件（anima_billboard_e0302、anima_sampler_e0302、audio_backend_e0029_e0129、audio_e0129、audio_pool_e0237_e0129、audio_variant_e0280、model_anim_e0276、model_palette_e0260），58 条通过。
 - 用临时 `rustc --test` 宿主加载原动画模块，迁出的 19 条单测通过。临时宿主已清理。
-- 共享工作区的首次 `cargo check -p war3 --tests` 在菜单测试 `menuflow.rs:1893` 遇到 `tmp_root` 移动后借用（E0382）。随后启动 `./war3rs.ps1 test`，提交时仍在运行，全量结果待回填。
+- 共享工作区的首次 `cargo check -p war3 --tests` 在菜单测试 `menuflow.rs:1893` 遇到 `tmp_root` 移动后借用（E0382）。随后执行 `./war3rs.ps1 test`，共享工作区编译完成。库测试 918 条通过、1 条失败，命令退出码 101。失败项为 `menuflow::tests::skirmish_play_enters_loading_screen`（`menuflow.rs:1696`），断言实际值 1656、预期 1608。工作区测试在库测试失败处停止。
