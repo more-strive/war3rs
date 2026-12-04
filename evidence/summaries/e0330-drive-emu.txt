@@ -1,0 +1,101 @@
+# E-0330 增补二（AIDRIVE-EV）驱动路径空洞 G1–G11＋G10 uc_emu32 真字节验证
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## Group G1/G4/G11: CAiThread::Run@0x6f890960 返回码分叉与 [0x6fbf1854] 实测写/复原
+[PASS] D01: Run(code=0, rc=1): in_ctx=(0x10000400,0), rest=(0xdeadbeef,5), sched=[]
+[PASS] D02: Run(code=0, rc=2): in_ctx=(0x10000400,0), rest=(0xdeadbeef,5), sched=[('0x6fbb81d8', 1.0)]
+[PASS] D03: Run(code=0, rc=3): in_ctx=(0x10000400,0), rest=(0xdeadbeef,5), sched=[('0x1ffee4', 2.5)]
+[PASS] D04: Run(code=0, rc=4): in_ctx=(0x10000400,0), rest=(0xdeadbeef,5), sched=[]
+[PASS] D05: Run(code=0, rc=5): in_ctx=(0x10000400,0), rest=(0xdeadbeef,5), sched=[]
+[PASS] D06: Run(code=0, rc=7): in_ctx=(0x10000400,0), rest=(0xdeadbeef,5), sched=[]
+[PASS] D07: Run(code=0x1234, rc=1): in_ctx=(0x10000400,3), rest=(0xdeadbeef,0), sched=[]
+[PASS] D08: Run(code=0x1234, rc=2): in_ctx=(0x10000400,3), rest=(0xdeadbeef,0), sched=[('0x6fbb81d8', 1.0)]
+[PASS] D09: Run(code=0x1234, rc=3): in_ctx=(0x10000400,3), rest=(0xdeadbeef,0), sched=[('0x1ffee4', 4.25)]
+[PASS] D10: Run(code=0x1234, rc=7): in_ctx=(0x10000400,3), rest=(0xdeadbeef,0), sched=[]
+
+## Group G2: ScheduleTimer@0x6f892360 → CAgentTimer (Family1/120s/0.0001f) → OnExpire → OnTimer
+[PASS] T01: ScheduleTimer(2.5s): fam=Fam1, timer=th+0x44, ev=0xd01bf, dl=12.5, seq=101, target=th2
+[PASS] T02: dur=0.0/-5.0 钳至 0x38d1b717/0x38d1b717 (0.0001f)
+[PASS] T04: 重排取消前节点：old_node+0x10 |= 0x10000 (nd0=0x10000, nd1=0x10000)
+[PASS] T03: 250.5s 分块：chunks=2/2, soft-fmod rem=0x4128000c(10.5000114s), 首段=120.0s, dl=130.0
+[PASS] T06: 分块到期：第1次 rem_chunks=1(0 fire)；第2次 rem_chunks=0 排余量 0x4128000c(10.5000114s)(0 fire, flag 0x10 清)
+[PASS] T05: 余量到期：0x6fb59828=0xd01bf, timer 清零, vt+0xc 直调 CAiThread::OnTimer→Run([0x10000980])
+[PASS] T07: 端到端 OnExpire→OnTimer：pause=-1 重排 1.0s（0 Run）；world+0x3e0==0 OnTimer 返 0
+
+## Group G3: 0x6f8a1ac0 → 0x6f8953d0 延迟单位指令队列（与 CAiThread 无关）
+[PASS] Q01: 空队列 [+0x2dc]==0：零单位下单、零 CAiThread::OnTimer 触碰
+[PASS] Q02: 非空队列(can=1)：清空节点、下发单位单 order=0xd0003 给 u_src，零 CAiThread 触碰
+[PASS] Q03: 非空队列(can=0)：清空节点、跳过下单，零 CAiThread 触碰
+
+## Group G5: StartThread@0x6f89dc10（满 6 槽/空槽）与 Init@0x6f891030 同步首跑/重入
+[PASS] S01: 满 6 槽第 7 次 StartThread：0 分配、0 VM 派生、0 Init/Run、6 槽原封不动
+[PASS] S02: 空槽 3 StartThread(0x777)：写槽 3=(0x661,0x662)、派生 0x8000→0x8001、调 Init(3,ai_p,0x8001,0x777)
+[PASS] S03: CAiThread::Init 写字段、清 +0x28=0.0f、装回调 0x6f1c96b0 并同步直跑 Run
+[PASS] S04: Run 嵌套重入（槽 0→槽 1→槽 0→外层）：[0x6fbf1854] 与 [+0x29c] 严格栈式切/复原
+
+## Group G6: FUN_6f7e2fa0 → FUN_6f7f2b40 五参、续跑条件与退栈清理
+[PASS] F01: 首跑(pc=0,p5=0,rc=1)：压双帧(+0xb8=1)、进 entry_pc=0x06000100、返后复原 pc=0 并弹双帧
+[PASS] F02: 挂起(rc=3)：保留 [inst+0x20]=0x6000140 且零弹帧
+[PASS] F03: 续跑(pc!=0,p5=0,rc=2)：直接续跑 0x06000140、预算=p3(222222)，留 pc=0x06000160 且零弹帧
+[PASS] F04: 强重入(pc=0x06000160,p5=1,rc=1)：忽略保存 pc 从 entry_pc 起跑，返后恢复保存 pc=0x06000160
+[PASS] F05: p1 实参数组：逐项推栈 [(4, 42), (4, 99)]（遇 type==0 止）
+
+## Group G7: Sleep 写入序、解释器 0x6f7f1a20（0x15/op_limit/RETURN）与续跑体 FUN_6f7f1970
+[PASS] P01: Sleep(3.5f) 严格写入序：先 0x6f7e3b90 写 inst(+0x34=1,+0x38=0,+0x40=0.0f)，后 FloatStat::Set 写 [th+0x28]=3.5f
+[PASS] P02: Sleep 空上下文([0x6fbf1854]==0)：安全无副作用
+[PASS] P03: 真实解释器 0x15 调 Sleep(1.75f)：返 3、pc 留下一条 0x10002e18、+0x34=1、[th+0x28]=1.75f、TLS5 深度复 0
+[PASS] P06: 真实续跑体 FUN_6f7f1970 从 pc=0x10002e18 续跑：清 +0x34=0、硬编码预算=300000、执行 RETURN 返 1
+[PASS] P04: 真实解释器 0x15 置 +0x3c=1：返 4、pc 留下一条 0x10002e18
+[PASS] P05: 真实解释器 op_limit=1 耗尽：返 2、pc 留下一条 0x10002e58
+
+## Group G8: FUN_6f7e2f60 第 2 参=run_init 与有 pc 时续跑优先实测
+[PASS] R01: FUN_6f7e2f60(0,run_init=1,resume=1,300000) pc=0：先跑两枚 <init>(各 300000) 再跑 main
+[PASS] R02: FUN_6f7e2f60(0,run_init=0,resume=1,150000)：跳过 <init> 直跑 main
+[PASS] R03: 名查不中：返 5 且零 <init>/解释器调用
+[PASS] R04: 有 pc(0x08005555) 且 p3=1：续跑优先（走 FUN_6f7f1970 跳 <init>，预算硬编码 300000 而非 12345）
+[PASS] R05: 有 pc 但 p3=0：忽略保存 pc，重走 FUN_6f7f2940（预算=12345）
+
+## Group G9: CAiPlayer::EvalHeroSkill@0x6f89db40 → CAiThread::EvalHeroSkill@0x6f892030
+[PASS] H01: threads[0] 空：EvalHeroSkill 返 0、零调用
+[PASS] H02: hero_levels_code(+0x40)==0：EvalHeroSkill 返 0、零调用
+[PASS] H03: 完整序：切[0x6fbf1854]=threads[0]→置 cur_hero→建临时 VM 0xA999→跑 code(300000)→销 0xA999→清 cur_hero→复原→返 'AHbz'
+[PASS] H04: 二次回调返 'AHwe' 且 cur_hero 与 [0x6fbf1854] 严格复原
+
+## Group G10: 空上下文 [0x6fbf1854]==0（零页未映射）全 27 空守卫＋8 无守卫实跑
+[PASS] N01: Sleep@0x6f894ff0 空上下文安全 no-op（零崩溃）
+[PASS] N02: SetHeroLevels@0x6f894660 空上下文安全 no-op（零崩溃）
+[PASS] N03: SetNewHeroes@0x6f894880 空上下文安全 no-op（零崩溃）
+[PASS] N04: RemoveInjuries@0x6f893880 空上下文安全 no-op（零崩溃）
+[PASS] N05: RemoveSiege@0x6f893960 空上下文安全 no-op（零崩溃）
+[PASS] N06: SetCampaignAI@0x6f894260 空上下文安全 no-op（零崩溃）
+[PASS] N07: SetMeleeAI@0x6f894850 空上下文安全 no-op（零崩溃）
+[PASS] N08: SetTargetHeroes@0x6f894b50 空上下文安全 no-op（零崩溃）
+[PASS] N09: SetHeroesFlee@0x6f894710 空上下文安全 no-op（零崩溃）
+[PASS] N10: SetIgnoreInjured@0x6f8947e0 空上下文安全 no-op（零崩溃）
+[PASS] N11: SetPeonsRepair@0x6f8948e0 空上下文安全 no-op（零崩溃）
+[PASS] N12: SetRandomPaths@0x6f8949b0 空上下文安全 no-op（零崩溃）
+[PASS] N13: SetDefendPlayer@0x6f894360 空上下文安全 no-op（零崩溃）
+[PASS] N14: SetHeroesTakeItems@0x6f8947a0 空上下文安全 no-op（零崩溃）
+[PASS] N15: SetUnitsFlee@0x6f894c70 空上下文安全 no-op（零崩溃）
+[PASS] N16: SetGroupsFlee@0x6f894510 空上下文安全 no-op（零崩溃）
+[PASS] N17: SetSlowChopping@0x6f894a70 空上下文安全 no-op（零崩溃）
+[PASS] N18: SetSmartArtillery@0x6f894ad0 空上下文安全 no-op（零崩溃）
+[PASS] N19: SetWatchMegaTargets@0x6f894d10 空上下文安全 no-op（零崩溃）
+[PASS] N20: SetReplacementCount@0x6f894a30 空上下文安全 no-op（零崩溃）
+[PASS] N21: GetHeroId@0x6f88fdd0 空上下文安全返 0（注：TownWithMine 返 0 非 -1）
+[PASS] N22: GetHeroLevelAI@0x6f88fe50 空上下文安全返 0（注：TownWithMine 返 0 非 -1）
+[PASS] N23: GetMinesOwned@0x6f890090 空上下文安全返 0（注：TownWithMine 返 0 非 -1）
+[PASS] N24: GetGoldOwned@0x6f88fda0 空上下文安全返 0（注：TownWithMine 返 0 非 -1）
+[PASS] N25: TownWithMine@0x6f895760 空上下文安全返 0（注：TownWithMine 返 0 非 -1）
+[PASS] N26: TownHasMine@0x6f8956d0 空上下文安全返 0（注：TownWithMine 返 0 非 -1）
+[PASS] N27: TownHasHall@0x6f895690 空上下文安全返 0（注：TownWithMine 返 0 非 -1）
+[PASS] N28: GetAiPlayer@0x6f88f280 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f88f289（入口 0）
+[PASS] N29: StartThread@0x6f8950b0 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f8950bc（入口 0）
+[PASS] N30: CommandsWaiting@0x6f88e100 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f88e109（入口 0）
+[PASS] N31: MeleeDifficulty@0x6f891e70 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f891e76（入口 0）
+[PASS] N32: SetCaptainChanges@0x6f8942a0 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f8942ac（入口 0）
+[PASS] N33: GroupTimedLife@0x6f890a90 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f890a9c（入口 0）
+[PASS] N34: WaitGetEnemyBase@0x6f895be0 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f895be9（入口 0）
+[PASS] N35: GetUpgradeGoldCost@0x6f8908c0 空上下文无守卫直解引用空指针→陷阱（模拟异常 Invalid memory read (UC_ERR_READ_UNMAPPED) @0x6f8908ec（入口 0）
+
+# SUMMARY: PASS=79 / FAIL=0

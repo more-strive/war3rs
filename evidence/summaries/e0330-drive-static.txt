@@ -1,0 +1,70 @@
+# E-0330 增补二（AIDRIVE-EV）驱动路径空洞 G1–G11＋G10 零桥静态证据探针
+War3.exe sha256 = 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0.1: War3.exe SHA-256 匹配基准
+[PASS] S0.2: Game.dll SHA-256 匹配基准
+[PASS] S0.3: ImageBase=0x6f000000, .text=0x6f001000..0x6f94e000 (9752576 B)
+
+## S1 (G1): CAiThread::Run@0x6f890960 返回码分叉与无销毁/无清槽负证
+[PASS] S1.1: CAiThread::Run 完整体界 0x6f890960..0x6f890a70 (91 条指令)
+[PASS] S1.2: Run 真实机器码保存/切换/复原 [0x6fbf1854]（0x6f89098a / 0x6f890993 / 0x6f890a53）
+[PASS] S1.3: Run 保存/切换/复原 [CAiPlayer+0x29c]（cur_thread_idx ← [CAiThread+0x40]）
+[PASS] S1.4: code==0 调 FUN_6f7e2f60('main',0,1,1,0x493e0)；code!=0 调 FUN_6f7e2fa0(code,0,0,0x493e0,0,0)
+[PASS] S1.5: 返回码分叉：eax==2→ScheduleTimer(&1.0f@0x6fbb81d8)；eax==3→ScheduleTimer(&[thread+0x28])；其余跳至 0x6f890a39 不重排
+[PASS] S1.6: Run 全部直调列表=['0x6f044150', '0x6f044150', '0x6f7e2fa0', '0x6f7e2f60', '0x6f892360', '0x6f044150']（零销毁/零清槽调用）
+[PASS] S1.7: AI 块 +0x254 全部直接引用=['0x6f899514', '0x6f89db4c', '0x6f89dc42', '0x6f89dd60', '0x6f89dd7b']（仅存档/EvalHeroSkill/StartThread；无返回码清槽站）
+
+## S2 (G2): CAiThread::ScheduleTimer@0x6f892360 → CAgentTimer → Timer Family 1 → OnTimer
+[PASS] S2.1: ScheduleTimer(dur_ptr) = CAgentTimer::Start@0x6f0437e0(this+0x44, dur_ptr, 0xd01bf, this, periodic=0, clock=0), ret 4
+[PASS] S2.2: CAiThread::ctor@0x6f88b930 装三张虚表：CAiThread=0x6fa6a42c、FloatStat(+0x24)=0x6f96fd80、CAgentTimer(+0x44)=0x6f952aa0
+[PASS] S2.3: 虚槽闭环：CAgentTimer vt+8=0x6f0430d0(StartCore)、vt+0xc=0x6f043b70(OnExpire)；CAiThread vt+0xc=0x6f8924a0(OnTimer)；FloatStat vt+0=0x6f2298f0
+[PASS] S2.4: StartCore clock==0→Timer Family 1([mgr+0x40])；120s 分块 [0x6fbb8324](CRT 0x6f002120=0x78)；下界 [0x6fb59394]=0x38d1b717(0.0001f)
+[PASS] S2.5: OnExpire@0x6f043b70 填事件体 0x6fb59820(+8=id,+0x10=timer) 并直调目标 [target+0]->vt+0xc (=CAiThread::OnTimer)
+
+## S3 (G3): 0x6f8a1ac0 → 0x6f8953d0 为 CAiPlayer 延迟订单队列，与 CAiThread 无关
+[PASS] S3.1: 0x6f8a1ac0 == jmp 0x6f8953d0；唯一调用站 0x6f89dff3 (CAiPlayer::OnEvent case 0xd01bf)
+[PASS] S3.2: 0x6f8953d0 遍历 [CAiPlayer+0x2dc] 延迟单位指令队列（0x6f6526a0/0x6f67e640/0x6f662bf0），零引用 CAiThread/OnTimer/Run/+0x254
+[PASS] S3.3: CAiPlayer 自身 0xd01bf 定时器在 0x6f8939d0@0x6f893c41 挂 [CAiPlayer+0x6c]（0.001f@0x6fb59398，0x6f043700），独立于线程定时器
+
+## S4 (G4/G11): [0x6fbf1854] 全镜像双通道扫描与 e0330.md Q2.3 勘误核实
+[PASS] S4.1: 通道一（全 .text 4B+Capstone）：123 处引用 = 6 写站（['0x6f88c18d@0x6f88c180', '0x6f88c4c2@0x6f88c4c0', '0x6f890993@0x6f890960', '0x6f890a53@0x6f890960', '0x6f892063@0x6f892030', '0x6f8920dd@0x6f892030']）+ 117 读站 + 0 取址/他引
+[PASS] S4.2: 通道二（全非 .text 节指针=0 + RAII 助手调用站：ctor=0 内联，dtor 0x6f88c4c0 仅两处 SEH 展开 0x6f940bc3/0x6f940d33）
+[PASS] S4.3: 相邻 BSS 界隔离：0x6fbf1850 零引用，0x6fbf183c='AIgp' RTTI、0x6fbf1868='AI-1' RTTI，0x6fbf1854 为独立全局指针（G11：Q2.3 陈述为真，伪码系死存储优化省略）
+
+## S5 (G5): CAiPlayer::StartThread@0x6f89dc10、VM 派生与 CAiThread::Init 同步首跑
+[PASS] S5.1: StartThread(code)：ebx==6 直跳 0x6f89ddb6 尾返回（零分配/零调用/零副作用）；空槽则派生 VM 0x6f7e2f40 并调 0x6f891030
+[PASS] S5.2: CAiThread::Init@0x6f891030 写槽号/player/vm/code、清 [+0x28]=0.0f、装句柄回调 0x6f1c96b0，末尾同步直调 Run@0x6f890960
+[PASS] S5.3: CAiThread::Run 全 .text 唯二调用站=['0x6f8910a8', '0x6f8924f9']（Init 同步首跑 + OnTimer 定时续跑）
+[PASS] S5.4: 0x6f7eccb0 派生 0x28a8B 子 JassInstance（独立 pc/槽/帧栈，共享父 +0x2858 代码/+0x285c 全局表/+0x2880..+0x28a4，父 +0x1c++）
+
+## S6 (G6): FUN_6f7e2fa0 五参含义、无 <init> 与续跑条件
+[PASS] S6.1: FUN_6f7e2fa0(ecx=vm_id, edx=code, p1..p5)：解 inst/entry_pc 后转发 FUN_6f7f2b40(entry_pc, p1..p5), ret 0x14
+[PASS] S6.2: FUN_6f7f2b40 五参：p1=实参数组(+0xc), p2=out_ret(+0x10), p3=op_limit(+0x14), p4=未用(+0x18), p5=force_fresh(+0x1c)；续跑条件=[inst+0x20]!=0 && p5==0
+[PASS] S6.3: FUN_6f7f2b40 零引用 +0x2880（永不跑 <init>）；ret∈{2,3,4} 保 [inst+0x20] 与双帧，其余恢复 [inst+0x20] 并弹双帧
+
+## S7 (G7): Sleep 挂起链、解释器 0x15 臂与续跑体 FUN_6f7f1970
+[PASS] S7.1: Sleep@0x6f894ff0 先判 [0x6fbf1854]!=0（空则早退），解 CAiPlayer 后调 0x6f8a1400
+[PASS] S7.2: 0x6f8a1400 先调 0x6f7e3b90(&0.0f, 0) 置挂起帧，再按 [ai+0x29c] 取线程调 FloatStat::Set(thread+0x24, dur_ptr, 1) 写 [thread+0x28]
+[PASS] S7.3: 0x6f7e3b90 写 TLS 槽 5 栈顶 JassInstance 三字段：+0x34=1, +0x38=waitObj(0), +0x40=*durPtr(0.0f)
+[PASS] S7.4: 解释器 0x6f7f1a20：入口清 +0x34/+0x38/+0x3c；取指先推 +0x20+=8；0x15 臂 native 后检 +0x34!=0→返 3、+0x3c!=0→返 4，保留下一条 pc
+[PASS] S7.5: FUN_6f7f1970 硬编码 op_limit=0x493e0(300000) 从 [inst+0x20] 续跑 0x6f7f1a20；且 0x6f7f1a20 零引用第 4 参 [ebp+0x14]
+
+## S8 (G8): FUN_6f7e2f60 第 2 参=run_init 与有 pc 时续跑优先
+[PASS] S8.1: FUN_6f7e2f60(p1=out_ret, p2=run_init, p3=resume_if_pc, p4=op_limit)：p3!=0 && [inst+0x20]!=0 优先走 FUN_6f7f1970
+[PASS] S8.2: FUN_6f7f2940 确认第 2 栈参(ebp+0x10)=run_init（非 0 遍历 +0x2880 跑各 <init>，预算各 300000；名失配返 5）
+
+## S9 (G9): CAiPlayer::EvalHeroSkill@0x6f89db40 → CAiThread::EvalHeroSkill@0x6f892030
+[PASS] S9.1: 调用链唯一定点：0x6f88e230（英雄未用技能点循环→0x6f50bd70 学技）→ 0x6f89db40 → 0x6f892030
+[PASS] S9.2: CAiPlayer::EvalHeroSkill 查 threads[0](+0x254) 与 [+0x40] hero_levels_code，任一空返 0
+[PASS] S9.3: CAiThread::EvalHeroSkill 严格序：切[0x6fbf1854]→SetCurrentHero(hero)→派生临时 VM(0x6f7e2f40)→FUN_6f7e2fa0(&ret,300000)→销临时 VM(0x6f7e3900)→SetCurrentHero(0)→复原[0x6fbf1854]→返 ret
+
+## S10 (G10): 124 名 AI 专属 native 空上下文 [0x6fbf1854]==0 静态全分类
+[PASS] S10.1: 124 名全分类：无关上下文=15、空守卫 void=20、空守卫返 0=7、无守卫直解引用=80＋包装=2（共 82）
+SHA1(G10_NULLCTX_CLASS_124) = 1c4bb71c4bbf63be1e6bf1a709c4d518016f1df9
+  NON_CTX(15): ['CreepsOnMap', 'DebugBreak', 'DebugFI', 'DebugS', 'DebugUnitID', 'DisplayText', 'DisplayTextI', 'DisplayTextII', 'DisplayTextIII', 'DoAiScriptDebug', 'GetBuilding', 'GetEnemyPower', 'GetPlayerUnitTypeCount', 'IsTowered', 'UnitAlive']
+  GUARD_VOID(20): ['RemoveInjuries', 'RemoveSiege', 'SetCampaignAI', 'SetDefendPlayer', 'SetGroupsFlee', 'SetHeroLevels', 'SetHeroesFlee', 'SetHeroesTakeItems', 'SetIgnoreInjured', 'SetMeleeAI', 'SetNewHeroes', 'SetPeonsRepair', 'SetRandomPaths', 'SetReplacementCount', 'SetSlowChopping', 'SetSmartArtillery', 'SetTargetHeroes', 'SetUnitsFlee', 'SetWatchMegaTargets', 'Sleep']
+  GUARD_ZERO(7): ['GetGoldOwned', 'GetHeroId', 'GetHeroLevelAI', 'GetMinesOwned', 'TownHasHall', 'TownHasMine', 'TownWithMine']
+  UNGUARD_WRAP(2): ['GetUpgradeGoldCost', 'GetUpgradeWoodCost']
+  UNGUARD_DIRECT(80): ['AddAssault', 'AddDefenders', 'AddGuardPost', 'AttackMoveKill', 'AttackMoveXY', 'CaptainAtGoal', 'CaptainAttack', 'CaptainGoHome', 'CaptainGroupSize', 'CaptainInCombat', 'CaptainIsEmpty', 'CaptainIsFull', 'CaptainIsHome', 'CaptainReadiness', 'CaptainReadinessHP', 'CaptainReadinessMa', 'CaptainRetreating', 'CaptainVsPlayer', 'CaptainVsUnits', 'ClearCaptainTargets', 'ClearHarvestAI', 'CommandsWaiting', 'ConvertUnits', 'CreateCaptains', 'DisablePathing', 'FillGuardPosts', 'GetAiPlayer', 'GetAllianceTarget', 'GetCreepCamp', 'GetEnemyBase', 'GetEnemyExpansion', 'GetExpansionFoe', 'GetExpansionPeon', 'GetExpansionX', 'GetExpansionY', 'GetLastCommand', 'GetLastData', 'GetMegaTarget', 'GetNextExpansion', 'GetTownUnitCount', 'GetUnitBuildTime', 'GetUnitCount', 'GetUnitCountDone', 'GetUnitGoldCost', 'GetUnitWoodCost', 'GetUpgradeLevel', 'GroupTimedLife', 'HarvestGold', 'HarvestWood', 'IgnoredUnits', 'InitAssault', 'LoadZepWave', 'MeleeDifficulty', 'MergeUnits', 'PopLastCommand', 'PurchaseZeppelin', 'ResetCaptainLocs', 'ReturnGuardPosts', 'SetAllianceTarget', 'SetAmphibious', 'SetCaptainChanges', 'SetCaptainHome', 'SetExpansion', 'SetHeroesBuyItems', 'SetProduce', 'SetStagePoint', 'SetUpgrade', 'ShiftTownSpot', 'StartGetEnemyBase', 'StartThread', 'StopGathering', 'SuicidePlayer', 'SuicidePlayerUnits', 'SuicideUnit', 'SuicideUnitEx', 'TeleportCaptain', 'TownThreatened', 'UnitInvis', 'Unsummon', 'WaitGetEnemyBase']
+
+# SUMMARY: PASS=39 / FAIL=0
