@@ -369,6 +369,9 @@ fn summarize_script_tick(report: &TickExecReport) -> ScriptTickSummary {
             match f.target {
                 Some(FireTarget::Trigger { .. }) => s.trigger_fires += 1,
                 Some(FireTarget::Timer { .. }) => s.timer_fires += 1,
+                // AI 线程定时（E-0330 增补二）：族 1 面但非 JASS 订阅——
+                // 单独计进 family1_fires，不计入触发器/定时器两桶。
+                Some(FireTarget::AiThread { .. }) => {}
                 None => {}
             }
         } else {
@@ -600,6 +603,9 @@ impl WorldEntryChain {
                     source,
                 ))));
         }
+        // 世界活跃门（E-0330 增补二 §3.3）：本车道执行域在世界建成后才推进，
+        // `[0x6fbe4238]∧[+0x3e0]!=0` 恒真——线程定时事件可投递。
+        domain.set_ai_world_active(true);
         self.script = Some(ScriptLane {
             words,
             loaded,

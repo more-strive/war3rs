@@ -217,18 +217,47 @@ pub fn run_named_in(
     op_limit: u32,
     session: &mut crate::script_runtime::stream_vm::VmSession<'_>,
 ) -> RunOutcome {
+    run_named_with_state(program, name, run_init, op_limit, session, None).0
+}
+
+/// 会话形态按名运行 ＋ 续跑/取保存位置（E-0330 增补二 §3.4–§3.6 消费：
+/// `FUN_6f7e2f60` 的 `p3=resume_if_pc` 与 `FUN_6f7e2fa0` 的 `p5=force_fresh`
+/// 两条入口的产品面）。
+///
+/// - `resume = Some(state)`：**续跑优先**——跳过 `<init>` 链、自保存 pc 起算，
+///   op 预算固定 [`BOOT_OP_LIMIT`]（引擎硬编码 300,000，`R04` 实测：续跑时
+///   传入的 12345 被忽略）。名查仍先行（`R03`：名查不中返 5 且零调用）。
+/// - `resume = None`：`run_init` 控制 `<init>` 链（逐个 [`BOOT_OP_LIMIT`]）。
+///
+/// 第二返回值＝目标函数运行后的保存位置，**仅当返回码 ∈{2,3,4}** 时给出
+/// （`FUN_6f7e2fa0` 实测：这三种码保 pc 与双帧，其余复原旧 pc 并弹帧）。
+pub fn run_named_with_state(
+    program: &CompiledProgram<'_>,
+    name: &str,
+    run_init: bool,
+    op_limit: u32,
+    session: &mut crate::script_runtime::stream_vm::VmSession<'_>,
+    resume: Option<&crate::script_runtime::stream_vm::VmResumeState>,
+) -> (
+    RunOutcome,
+    Option<crate::script_runtime::stream_vm::VmResumeState>,
+) {
     let Some(target) = program
         .loaded
         .funcs
         .iter()
         .find(|f| f.name.as_deref() == Some(name))
     else {
-        return RunOutcome::FuncNotFound {
-            name: name.to_string(),
-        };
+        return (
+            RunOutcome::FuncNotFound {
+                name: name.to_string(),
+            },
+            None,
+        );
     };
     let mut init_results = Vec::new();
-    if run_init {
+    // 续跑优先：`[inst+0x20]!=0` 时不跑 `<init>`（`R01/R04` 对位）。
+    if run_init && resume.is_none() {
         for &idx in &program.loaded.init_funcs {
             let f = &program.loaded.funcs[idx];
             let mut vm = StreamVm::new(program.words, program.loaded, f.entry_word)
@@ -240,11 +269,35 @@ pub fn run_named_in(
     let mut vm = StreamVm::new(program.words, program.loaded, target.entry_word)
         .with_symbols(&program.symbol_names)
         .with_session(session);
-    let result = vm.run(op_limit);
-    RunOutcome::Ran {
-        init_results,
-        result,
+    if let Some(state) = resume {
+        vm.restore_state(state);
     }
+    let limit = if resume.is_some() {
+        BOOT_OP_LIMIT
+    } else {
+        op_limit
+    };
+    let result = vm.run(limit);
+    let state = match &result {
+        Ok(e)
+            if matches!(
+                e.code,
+                crate::jass::EXIT_OP_LIMIT
+                    | crate::jass::EXIT_SUSPEND
+                    | crate::jass::EXIT_SYNC_WAIT
+            ) =>
+        {
+            Some(vm.save_state())
+        }
+        _ => None,
+    };
+    (
+        RunOutcome::Ran {
+            init_results,
+            result,
+        },
+        state,
+    )
 }
 
 /// 源码内 `function <名>` 声明（token 级提取；与 `scan_source` 同口径——

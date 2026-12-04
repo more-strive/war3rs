@@ -9,6 +9,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::script_runtime::stream_vm::VmResumeState;
+
 use super::drive::ReturnCodeDisposition;
 
 /// 每玩家 AI 状态键（原版 `[CAiPlayer+0x24]` player_slot，0..=15）。
@@ -184,21 +186,32 @@ pub struct AiThread {
     pub code: u32,
     /// 槽号 0..5。
     pub slot: usize,
-    /// R79 静态读法面：是否已挂起等待定时器。只由 [`Self::on_vm_return`]／
-    /// [`Self::on_timer`] 写；**驱动未接线**——`Sleep` 臂与超限都不置位。
+    /// 是否已挂起等待定时器（`[+0x30]` 等待位的产品面）：返回码 2/3 置、
+    /// 定时事件放行时清。**线程槽恒占用**——`Run` 永不销毁线程、永不清
+    /// `[CAiPlayer+0x254+slot*0xc]`（S1.5–S1.7 两通道负证）。
     pub waiting: bool,
-    /// R79 静态读法面：挂起剩余秒数（显示记录，不改值语义；驱动未接线）。
+    /// 挂起剩余秒数（显示记录，不改值语义）。
     pub sleep_remaining: f32,
     /// 已消耗 op 计数（诊断/审计面，不参与门控）。
     pub ops_used: u32,
-    /// 最近一次 `Sleep (R)` 的请求时长（native 臂原样记到当前线程；**只记录**——
-    /// VM 挂起返 3 与 `0xd01bf` 排程产品未承载，VM 越过 `Sleep` 继续执行）。
+    /// 最近一次 `Sleep (R)` 的请求时长（native 臂原样记到当前线程；时序＝
+    /// **先**置挂起旗**后**写本字段——`P01–P03` 严格写序）。
     pub sleep_requested: Option<f32>,
-    /// 已执行的首跑次数（驱动每线程至多一次；重启 Pending）。
+    /// `[thread+0x28]` 睡眠时长（`FloatStat::Set` 写入面）——返回码 3 的
+    /// `ScheduleTimer(&[thread+0x28])` 取值来源（D03/D09/T01）。
+    pub sleep_duration: f32,
+    /// 已执行的运行次数（首跑 1 次，之后每次唤醒/续跑各 1 次）。
     pub runs: u32,
+    /// 续跑次数（自保存位置起跑的累计；`R04` 续跑优先）。
+    pub resumes: u32,
+    /// `<init>` 链实际执行次数（`run_init` 门＋续跑跳过——`R01/R02/R04`）。
+    pub init_runs: u32,
     /// 最近一次 VM 运行的观测结果（返回码原样落位；处置见
     /// [`Self::return_code_disposition`]；结构化失败时不变）。
     pub last_exit: Option<ThreadRunExit>,
+    /// 挂起/预算耗尽时的保存位置（`FUN_6f7e2fa0`：`ret∈{2,3,4}` 保 pc 与
+    /// 双帧；其余复原旧 pc 并弹帧＝本字段清空）。
+    pub resume: Option<VmResumeState>,
 }
 
 impl AiThread {
@@ -210,18 +223,26 @@ impl AiThread {
             sleep_remaining: 0.0,
             ops_used: 0,
             sleep_requested: None,
+            sleep_duration: 0.0,
             runs: 0,
+            resumes: 0,
+            init_runs: 0,
             last_exit: None,
+            resume: None,
         }
     }
 
-    /// `CAiThread::Run` 对最近返回码的处置：**恒 Pending**——`Run@0x6f890960` 的
-    /// 返回码分叉（返 2→排 `1.0s`／返 3→按时长排／其他→线程结束）只有伪码与
-    /// 结构锚，零真字节向量（任务记录 G1），驱动对任何码都不重排、不收尾。
-    /// 未跑过（无返回码）为 `None`。
+    /// `CAiThread::Run@0x6f890960` 对最近返回码的处置（§3.1 分叉）：
+    /// 返 2→排 `1.0s`（`0x6fbb81d8`）；返 3→按 `[thread+0x28]` 排；其余
+    /// 码不重排（线程槽仍占用）。未跑过（无返回码）为 `None`。
     pub fn return_code_disposition(&self) -> Option<ReturnCodeDisposition> {
         self.last_exit
-            .map(|e| ReturnCodeDisposition::EvidencePending { code: e.code })
+            .map(|e| ReturnCodeDisposition::of(e.code, self.sleep_duration))
+    }
+
+    /// 是否处于「可被定时事件唤醒」的挂起态。
+    pub fn is_suspended(&self) -> bool {
+        self.waiting && self.resume.is_some()
     }
 
     /// R79 静态读法（未接线——见 [`ThreadRunStep`]）：`CAiThread::Run` 收尾判定

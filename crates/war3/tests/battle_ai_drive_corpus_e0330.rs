@@ -316,12 +316,15 @@ fn corpus_three_file_unit_first_run_structural_invariants() {
         1,
         "返回码落位或结构化失败注记二居其一（停点不入钉）"
     );
-    assert!(
-        domain.ai_drive.notes().iter().all(|n| !matches!(
-            n,
-            DriveNote::TimerReschedulePending { .. } | DriveNote::TimerRestartPending { .. }
-        )),
-        "驱动不自发定时请求"
+    // §3.1 返回码分叉：仅 2（op 超限）与 3（Sleep 挂起）排定时。
+    let armed_expected = matches!(
+        t.last_exit.map(|e| e.code),
+        Some(war3::jass::EXIT_OP_LIMIT) | Some(war3::jass::EXIT_SUSPEND)
+    );
+    assert_eq!(
+        domain.ai_drive.timers.is_armed(1, 0),
+        armed_expected,
+        "返回码 2/3 才排定时（D01–D10）"
     );
     assert_eq!(
         (p.cur_thread_idx, domain.core.ai().current_slot),
@@ -333,5 +336,118 @@ fn corpus_three_file_unit_first_run_structural_invariants() {
         "human.ai first run: last_exit={:?} notes={:?}",
         t.last_exit,
         domain.ai_drive.notes()
+    );
+}
+
+/// §3.7③ 真档全链：`human.ai` 经实际 VM——**首遇 `Sleep` 返 3** → 挂起期
+/// 不执行后续 → `0xd01bf` 到期 → **自保存 pc 续跑**（不重跑 `<init>`）。
+///
+/// 停点（具体 op 数、具体睡眠秒数）是产品 VM 的可执行位置读数，**不入钉**；
+/// 钉的是返回码域、保存位置的保持与推进、`<init>` 不重跑三条结构不变量。
+#[test]
+fn corpus_real_ai_sleep_suspends_then_resumes_from_saved_pc() {
+    if read_script("common.ai").is_none() {
+        eprintln!("SKIP: 本机无 war3 语料（testdata/WarcraftIIIFrozenThrone）");
+        return;
+    }
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let map_out = compile_unit(
+        &[SourceFile {
+            name: "war3map.j",
+            text: MAP_START_HUMAN,
+        }],
+        &opts,
+    )
+    .expect("地图脚本编译");
+    let loaded = load_stream(&map_out.words, &|k| {
+        map_out.symbol_names.get(k as usize).cloned()
+    })
+    .expect("装载遍");
+    let map = CompiledProgram {
+        words: &map_out.words,
+        loaded: &loaded,
+        symbol_names: &map_out.symbol_names,
+    };
+
+    let mut domain = TickExecDomain::new();
+    domain.ai_drive.set_source(Box::new(CorpusSource));
+    domain.set_ai_world_active(true);
+    match domain.run_named(&map, "main") {
+        boot::RunOutcome::Ran { result: Ok(_), .. } => {}
+        other => panic!("地图 main 未正常运行: {other:?}"),
+    }
+
+    // ① 首遇 `Sleep`：解释器 `0x15` 后 `+0x34≠0` → 返回码 3。
+    let (code1, dispatched1, sleep1, pc1, init1) = {
+        let t = domain
+            .core
+            .ai()
+            .player_if(1)
+            .and_then(|p| p.threads.thread(0))
+            .expect("main 线程");
+        (
+            t.last_exit.map(|e| e.code),
+            t.last_exit.map(|e| e.dispatched),
+            t.sleep_duration,
+            t.resume.as_ref().map(|s| s.pc),
+            t.init_runs,
+        )
+    };
+    assert_eq!(
+        code1,
+        Some(war3::jass::EXIT_SUSPEND),
+        "真档 main 首次遇 Sleep 必须返 3（§3.6）"
+    );
+    assert!(dispatched1.unwrap_or(0) > 0, "挂起前已派发指令");
+    assert!(sleep1 > 0.0, "`[thread+0x28]` 睡眠时长为正");
+    let pc1 = pc1.expect("返回码 3 保留下一条指令的 pc 与帧栈");
+    eprintln!(
+        "human.ai suspend: code={code1:?} dispatched={dispatched1:?} sleep={sleep1} pc={pc1:#x} init_runs={init1}"
+    );
+
+    // ② 已排 `0xd01bf` 一次性定时，段长＝线程睡眠时长。
+    let (armed, due) = {
+        let plan = domain.ai_drive.timers.plan(1, 0).expect("挂起必排定时");
+        assert_eq!(plan.segment.to_bits(), sleep1.to_bits());
+        (true, plan.due)
+    };
+    assert!(armed);
+
+    // ③ 到期：族 1 fire → OnTimer → Run 续跑。
+    domain.on_game_tick(&map, true, false, due);
+    let (code2, runs2, resumes2, pc2, init2) = {
+        let t = domain
+            .core
+            .ai()
+            .player_if(1)
+            .and_then(|p| p.threads.thread(0))
+            .expect("main 线程");
+        (
+            t.last_exit.map(|e| e.code),
+            t.runs,
+            t.resumes,
+            t.resume.as_ref().map(|s| s.pc),
+            t.init_runs,
+        )
+    };
+    assert_eq!(runs2, 2, "定时事件触发第二次运行");
+    assert_eq!(resumes2, 1, "自保存位置续跑");
+    assert_eq!(init2, init1, "续跑不重跑 `<init>`（R04）");
+    assert_ne!(
+        code2,
+        Some(war3::jass::EXIT_ERROR),
+        "续跑未落结构化失败"
+    );
+    eprintln!("human.ai resume: code={code2:?} pc={pc2:?} init_runs={init2}");
+    if let (Some(a), Some(b)) = (Some(pc1), pc2) {
+        assert_ne!(a, b, "自保存 pc 推进到新停点（非从函数头重跑）");
+    }
+    // 上下文恢复不变量。
+    assert_eq!(
+        domain.core.ai().current_slot,
+        domain.core.ai().player_if(1).and_then(|_| None),
+        "运行窗收口：当前 AI 槽复原"
     );
 }

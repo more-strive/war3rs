@@ -262,14 +262,19 @@ pub struct TimerNode {
     pub period: f32,
 }
 
+/// 节点作废位（`[node+0x10] |= 0x10000`——`CAiThread::ScheduleTimer@0x6f892360`
+/// 重排时对旧节点的作废标记；E-0330 增补二 T04 真字节）。作废节点仍会被堆
+/// 弹出，但使能门不过＝**零 fire、零重臂**（与「单发入自由链」分边）。
+pub const NODE_CANCELLED_FLAG_010: u32 = 0x0001_0000;
+
 /// 节点是否周期（bit0 ∧ ~bit16=0x20000——fire 体周期位判定）。
 pub fn node_is_periodic(n: &TimerNode) -> bool {
     n.flags_010 & 0x1 != 0 && n.flags_010 & 0x2_0000 == 0
 }
 
-/// 节点使能门（`[+0x12]` bit0）。
+/// 节点使能门（`[+0x12]` bit0 ∧ 未作废）。
 pub fn node_enabled(n: &TimerNode) -> bool {
-    n.enabled_012 & 0x1 != 0
+    n.enabled_012 & 0x1 != 0 && n.flags_010 & NODE_CANCELLED_FLAG_010 == 0
 }
 
 /// 堆序比较（键=due_04 float；平键按 seq_014）。

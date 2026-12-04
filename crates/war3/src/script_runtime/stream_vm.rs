@@ -223,7 +223,8 @@ fn recip_approx(x: u32) -> u32 {
 
 use crate::jass::stream::{Instr, LoadedStream, OP_END};
 use crate::jass::{
-    slot_kind, EXIT_COMPLETED, EXIT_DIV_BY_ZERO, EXIT_ERROR, EXIT_OP_LIMIT, FN_INTERPRETER,
+    slot_kind, EXIT_COMPLETED, EXIT_DIV_BY_ZERO, EXIT_ERROR, EXIT_OP_LIMIT, EXIT_SUSPEND,
+    EXIT_SYNC_WAIT, FN_INTERPRETER,
 };
 
 /// 值槽（Instance 256×0x28B 数组元素的产品面。引擎元素三字段：+0x18
@@ -329,6 +330,15 @@ pub struct NativeUnsupported {
     pub anchor: u32,
 }
 
+/// 线程让步形状（解释器 `0x15` 臂返回后读的两枚实例旗标；S7.4）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThreadYield {
+    /// `inst+0x34≠0` → 返回码 [`crate::jass::EXIT_SUSPEND`]（3）。
+    Suspend,
+    /// `inst+0x3c≠0` → 返回码 [`crate::jass::EXIT_SYNC_WAIT`]（4）。
+    SyncWait,
+}
+
 /// native 调用桥（产品面：引擎 FUN_6f7ef590 按 callee {+0x20 参数数,+0x38
 /// 返回型} 编组 cdecl 直调——本机禁跑，产品以宿主回调承载）。
 pub trait NativeBridge {
@@ -350,6 +360,23 @@ pub trait NativeBridge {
     fn take_reentrant_calls(&mut self) -> Vec<u32> {
         Vec::new()
     }
+    /// 取走「线程让步」旗标（E-0330 增补二 S7.4：解释器 `0x15` 臂返回后读
+    /// `inst+0x34`→返 3／`inst+0x3c`→返 4，二者均保留下一条指令的 pc 与
+    /// 整个帧栈）。默认空＝无让步面（既有桥零改兼容）。
+    fn take_thread_yield(&mut self) -> Option<ThreadYield> {
+        None
+    }
+    /// 清让步旗标（解释器入口 `+0x34/+0x38/+0x3c` 清零——S7.4）。
+    fn clear_thread_yield(&mut self) {}
+    /// 取下一枚待跑子线程（`StartThread`→`Init` 同步直跑 `Run` 的进入字；
+    /// 取出时桥已把当前线程上下文切到子线程槽）。默认空＝无子线程面。
+    fn next_spawned_thread(&mut self) -> Option<u32> {
+        None
+    }
+    /// 子线程跑完：复原父线程上下文（`[+0x29c]`／`[0x6fbf1854]` 栈式复原）。
+    fn finish_spawned_thread(&mut self) {}
+    /// 子线程返回码回抛（嵌套在 VM 内跑完，排程由运行窗外补做）。
+    fn record_spawned_exit(&mut self, _exit: SpawnedThreadExit) {}
     /// 串数组写监视回调B（E-0242：解释器 case 0x12 值变化∧元素型==0xc 时
     /// 前置 EDX=1〔旧串替换出〕/后置 EDX=0〔新串写入〕——引擎经安装体
     /// FUN_6f7e38e0 挂 [Instance+0x28a0]、回调体 FUN_6f269860 按串值内容
@@ -446,6 +473,10 @@ impl Default for VmSession<'_> {
 /// 帧初始化 {+0x8c=0 实参栈空, +0xb8=0 边界假}；FUN_6f7f2940 运行帧
 /// +0xb8≠0=边界真）。局部表=帧 +0x94 内嵌 ScriptDataTable 同位；实参栈
 /// =帧 +0x8c 深度/+0xc 数组（FUN_6f7f3100 压/FUN_6f7f2fb0 弹）。
+///
+/// `Clone/PartialEq` ＝挂起保存位置（[`VmResumeState`]）的承载要求：
+/// 返回码 2/3/4 时帧栈原样留存，续跑时整体装回。
+#[derive(Debug, Clone, PartialEq)]
 pub struct Frame {
     /// 实参栈（0x13 压/0x0b 弹/0x16 返回地址槽压/0x27 弹——FUN_6f7f3020
     /// 经 3100 压 {型:1, 值:pc 字下标}）。
@@ -472,6 +503,35 @@ impl Frame {
             boundary: false,
         }
     }
+}
+
+/// 挂起/预算耗尽时的保存位置（引擎 `JassInstance+0x20` pc ＋ 256 槽数组 ＋
+/// 帧链 `+0x2860/64/68` 的产品面快照）。
+///
+/// E-0330 增补二 §3.4/§3.6：返回码 2／3／4 时引擎**保留** `[inst+0x20]` 与
+/// 双帧（`F01–F05`/`P04–P06` 实测），续跑自保存位置起、不再跑 `<init>`。
+/// 产品以本结构把三者一并搬进 [`crate::world_runtime::ai::AiThread`]。
+#[derive(Debug, Clone, PartialEq)]
+pub struct VmResumeState {
+    /// 下一条指令字下标（保存时 pc 已越过触发挂起的 `0x15`）。
+    pub pc: usize,
+    /// 槽数组（256 项；实例级跨帧共享——续跑必须整体恢复）。
+    pub slots: Vec<Slot>,
+    /// 帧栈（`frames[0]`=运行边界帧）。
+    pub frames: Vec<Frame>,
+}
+
+/// `StartThread` 子线程一次同步直跑的结果（`Init@0x6f891030` 尾 `Run` 的
+/// 产出；引擎在 `Run` 内即处置返回码，产品因嵌套在 VM 内而把结果回抛给桥，
+/// 由驱动在运行窗外补做排程）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpawnedThreadExit {
+    /// 子线程目标 code（＝`StartThread` 实参，进入字）。
+    pub code: u32,
+    /// 解释器返回码（`1/2/3/4/5/6/7`）。
+    pub exit: u32,
+    /// 返回码 ∈{2,3,4} 时的保存位置（其余为 `None`）。
+    pub resume: Option<VmResumeState>,
 }
 
 /// 最小解释器：槽数组（Instance 级跨帧共享）、pc（字下标）、帧栈。
@@ -594,11 +654,43 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
         }
     }
 
+    /// 取保存位置（引擎 `[inst+0x20]`/槽数组/帧链三件——挂起与续跑的承载面）。
+    pub fn save_state(&self) -> VmResumeState {
+        VmResumeState {
+            pc: self.pc,
+            slots: self.slots.clone(),
+            frames: self.frames.clone(),
+        }
+    }
+
+    /// 装回保存位置（续跑：跳过 `<init>` 与函数入口，直接自保存 pc 起算）。
+    pub fn restore_state(&mut self, state: &VmResumeState) {
+        self.pc = state.pc;
+        self.slots = state.slots.clone();
+        self.frames = state.frames.clone();
+    }
+
+    /// 压一层调用帧（`FUN_6f7e2fa0` 首跑的「双帧」形——`F01` 实测边界帧
+    /// `+0xb8=1` 与调用帧双压；`code≠0` 线程入口循此）。
+    pub fn push_call_frame(&mut self) {
+        self.frames.push(Frame::call_frame());
+    }
+
     /// 运行至退出（op 预算=派发条数上限，引擎 instance+0x44 同位；计数=
     /// **每次调用独立**——引擎 FUN_6f7f1a20 预算为调用局部参，重入调用各持
     /// 各的）。frames[0] 边界帧即本次运行的完成哨。
+    ///
+    /// 入口清让步旗标（`inst+0x34/+0x38/+0x3c` 清零——S7.4），避免上一次
+    /// 运行的挂起旗泄漏到本次。
     pub fn run(&mut self, op_limit: u32) -> Result<VmExit, VmError> {
         self.dispatched = 0;
+        if let Some(bridge) = self
+            .session
+            .as_deref_mut()
+            .and_then(|s| s.bridge.as_deref_mut())
+        {
+            bridge.clear_thread_yield();
+        }
         self.dispatch_loop(op_limit)
     }
 
@@ -1266,6 +1358,84 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                             Ok(exit) if exit.code == EXIT_COMPLETED => {}
                             other => return other,
                         }
+                    }
+                    // 0x15 收尾②：子线程同步直跑（`StartThread@0x6f89dc10`→
+                    // `Init@0x6f891030` 尾 `Run` 的嵌套形——S01–S04：子实例
+                    // 独立 pc/槽数组/帧栈，共享父代码、全局表与 `<init>`；
+                    // 嵌套严格栈式，内层跑完才回外层）。退出顺序天然逆序＝
+                    // 引擎「先内后外」同形；子线程返回码不向父传播（引擎
+                    // `Init` 直调 `Run` 后丢弃），但 ∈{2,3,4} 的保存位置与
+                    // 返回码回抛给桥，由驱动在运行窗外补做排程。
+                    loop {
+                        let child = match self
+                            .session
+                            .as_deref_mut()
+                            .and_then(|s| s.bridge.as_deref_mut())
+                        {
+                            Some(b) => b.next_spawned_thread(),
+                            None => None,
+                        };
+                        let Some(entry) = child else { break };
+                        let saved_pc = self.pc;
+                        let saved_dispatched = self.dispatched;
+                        let saved_slots = std::mem::take(&mut self.slots);
+                        let saved_frames = std::mem::take(&mut self.frames);
+                        self.slots = vec![Slot { kind: 0, value: 0 }; 256];
+                        self.frames = vec![Frame::boundary_frame()];
+                        self.pc = entry as usize;
+                        self.dispatched = 0;
+                        let nested = self.dispatch_loop(crate::script_runtime::boot::BOOT_OP_LIMIT);
+                        let child_exit = match &nested {
+                            Ok(e) => e.code,
+                            Err(_) => EXIT_ERROR,
+                        };
+                        let child_state = self.save_state();
+                        // 复原父实例（帧栈/槽/pc/计数四件整体换回）。
+                        self.pc = saved_pc;
+                        self.dispatched = saved_dispatched;
+                        self.slots = saved_slots;
+                        self.frames = saved_frames;
+                        let resumable = matches!(
+                            child_exit,
+                            EXIT_OP_LIMIT | EXIT_SUSPEND | EXIT_SYNC_WAIT
+                        );
+                        if let Some(bridge) = self
+                            .session
+                            .as_deref_mut()
+                            .and_then(|s| s.bridge.as_deref_mut())
+                        {
+                            bridge.finish_spawned_thread();
+                            bridge.record_spawned_exit(SpawnedThreadExit {
+                                code: entry,
+                                exit: child_exit,
+                                resume: resumable.then_some(child_state),
+                            });
+                            // 子线程的让步旗标不向父传播（引擎两实例分立）。
+                            bridge.clear_thread_yield();
+                        }
+                        if let Err(e) = nested {
+                            return Err(e);
+                        }
+                    }
+                    // 0x15 收尾③：让步旗标判定（S7.4：`+0x34`→3、`+0x3c`→4
+                    // ——此时 pc 已定位于 `0x15` 的下一条指令，帧栈为排空后
+                    // 状态，二者随返回码一并保留）。
+                    let pending_yield = match self
+                        .session
+                        .as_deref_mut()
+                        .and_then(|s| s.bridge.as_deref_mut())
+                    {
+                        Some(b) => b.take_thread_yield(),
+                        None => None,
+                    };
+                    match pending_yield {
+                        Some(ThreadYield::Suspend) => {
+                            return Ok(self.exit(EXIT_SUSPEND, None))
+                        }
+                        Some(ThreadYield::SyncWait) => {
+                            return Ok(self.exit(EXIT_SYNC_WAIT, None))
+                        }
+                        None => {}
                     }
                 }
                 op if engine_has_arm(op) => {

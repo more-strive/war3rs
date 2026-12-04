@@ -1103,6 +1103,10 @@ const PB: i32 = war3::script_runtime::tick_exec::PLAYER_HANDLE_BASE;
 fn ai5_add_assault_full_polarity() {
     use war3::world_runtime::ai::CAPTAIN_FLAG_FULL;
     let mut c = TickExecCore::new();
+    // G10 ④：CreateCaptains/AddAssault 等属无守卫名——需有效 AI 上下文。
+    c.ai_mut().current_slot = Some(2);
+    c.ai_mut().player(2).cur_thread_idx = 0;
+    c.ai_mut().player(2).threads.start(0);
     call_int(&mut c, "CreateCaptains", &[]);
     // AddAssault 缺员臂（qty=0）：返 0 且清 Attack FULL。
     call_int(&mut c, "InitAssault", &[]);
@@ -1218,6 +1222,10 @@ fn e0_natives_emu_78_vectors() {
     // ----- Group B：12 槽 LIFO 栈 / GetAiPlayer / 难度 / 敌基地（B01–B16）-----
     {
         let mut c = TickExecCore::new();
+        // G10 ④：命令栈四名（CommandsWaiting/GetLastCommand/GetLastData/
+        // PopLastCommand）属无守卫直解引用——空上下文为显式失败，故本组向量
+        // 在有效 AI 上下文（`[0x6fbf1854]!=0`）下测。
+        c.ai_mut().current_slot = Some(2);
         ck!("B01", {
             assert_eq!(call_int(&mut c, "CommandsWaiting", &[]), 0)
         });
@@ -1273,7 +1281,13 @@ fn e0_natives_emu_78_vectors() {
         });
         c.ai_mut().current_slot = None;
         ck!("B11", {
-            assert_eq!(call_int(&mut c, "GetAiPlayer", &[]), -1, "无 agent")
+            // G10 ④（N28 实测 UC_ERR_READ_UNMAPPED）覆盖 R79「空上下文返 -1」
+            // 读法：GetAiPlayer 无守卫，空上下文＝显式结构化拒，禁回退槽 0。
+            let err = c
+                .try_call("GetAiPlayer", &[])
+                .expect_err("空上下文无守卫名必须显式失败");
+            assert_eq!(err.name, "GetAiPlayer");
+            assert!(err.what.contains("空上下文"))
         });
         c.ai_mut().current_slot = Some(2);
         for (id, flags, want) in [

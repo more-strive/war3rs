@@ -63,26 +63,45 @@ pub fn dispatch(
             null_slot()
         }
         // ===== AI 专属：线程 / 睡眠 / 命令栈 =====
-        // Sleep (R)：把请求时长记到当前线程。**只记录**——VM 挂起返 3（解释器
-        // 0x15 臂 `inst+0x34≠0→3`，`0x6f8a1400`／`0x6f7e3b90`）与 `0xd01bf`
-        // 排程产品未承载：VM 越过 Sleep 继续执行（已知偏差，任务记录 G7）；
-        // 不置等待态、不排定时。
+        // Sleep (R)：**两段严格写序**（E-0330 增补二 §3.6／P01–P03 真字节）——
+        // 先 `0x6f7e3b90` 写 TLS5 栈顶实例 `+0x34=1`（挂起旗），**后**
+        // `FloatStat::Set` 写 `[thread+0x28]=dur`。产品对应面：先置
+        // `core.ai_suspend`，后写 `AiThread::sleep_duration`。解释器 `0x15`
+        // 返回后取旗返 3，`Run` 再按 `[+0x28]` 排 `0xd01bf`。
+        // 无当前线程（`[+0x29c]` 无效）＝不置旗（空上下文 Sleep 属空守卫
+        // void——G10 ②，`try_call_ai` 已在分派前拦下）。
         "Sleep" => {
             let secs = real_arg(args, 0);
             let s = current_ai_slot(core);
-            let ai = core.ai.player(s);
-            if let Ok(idx) = usize::try_from(ai.cur_thread_idx) {
-                if let Some(t) = ai.threads.thread_mut(idx) {
-                    t.sleep_requested = Some(secs);
+            let idx = core
+                .ai
+                .player_if(s)
+                .map(|p| p.cur_thread_idx)
+                .unwrap_or(-1);
+            if let Ok(idx) = usize::try_from(idx) {
+                if core.ai.player(s).threads.thread(idx).is_some() {
+                    // ① 挂起旗（先）。
+                    core.ai_suspend = true;
+                    // ② 睡眠时长（后）。
+                    if let Some(t) = core.ai.player(s).threads.thread_mut(idx) {
+                        t.sleep_requested = Some(secs);
+                        t.sleep_duration = secs;
+                    }
                 }
             }
             null_slot()
         }
-        // StartThread (C)：满 6 槽静默丢弃（Q2.3）。
+        // StartThread (C)：满 6 槽**静默零副作用**（`S01`：0 分配/0 VM/0
+        // Init/0 Run）；首空槽派生独立子实例（`0x28a8B` 子 `JassInstance`，
+        // 共享父代码/全局/`<init>`、独立 pc 与帧栈），由 `Init@0x6f891030`
+        // 尾同步直跑 `Run`——产品把该子实例登记到桥队列，VM 在 `0x15`
+        // 收尾时嵌套跑完（`S04`：`[0x6fbf1854]`/`[+0x29c]` 栈式复原）。
         "StartThread" => {
             let code = args.first().map_or(0, |v| v.value as u32);
             let s = current_ai_slot(core);
-            core.ai.player(s).start_thread(code);
+            if let Some(idx) = core.ai.player(s).start_thread(code) {
+                core.ai_spawn_queue.push_back((code, idx));
+            }
             null_slot()
         }
         // CommandsWaiting (): +0x1dc count；空栈 0（B01）。

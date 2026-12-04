@@ -1008,6 +1008,11 @@ pub enum FireTarget {
     Trigger { trigger: i32, source_handle: i32 },
     /// TimerStart 自订阅：timer 对象（handlerFunc 通道——E-0231 事实K）。
     Timer { handle: i32 },
+    /// AI 线程定时（`CAiThread::ScheduleTimer@0x6f892360`→E-0231 族 1 的
+    /// 一次性 `0xd01bf` 投递；E-0330 增补二 §3.2／T01–T07）。`slot`=拥有者
+    /// 玩家槽、`thread`=线程槽号——fire 时投到 `CAiThread::OnTimer@0x6f8924a0`
+    /// （世界活跃门＋暂停门），不是 JASS 订阅面。
+    AiThread { slot: i32, thread: usize },
 }
 
 /// Timer 对象（FUN_6f20d9a0 惰建于 [timer+0x40] 子对象+FUN_6f1f5650
@@ -1119,6 +1124,24 @@ pub struct TickExecCore {
     pub(crate) timers: BTreeMap<i32, TimerObject>,
     /// 族1 节点序号→订阅目标（[node+0x18] 宿主的产品面）。
     targets: BTreeMap<u32, FireTarget>,
+    /// AI 线程让步旗标（解释器 `inst+0x34`／`inst+0x3c` 的产品面；E-0330
+    /// 增补二 S7.4）。`Sleep` 臂**先**置挂起旗**后**写 `[thread+0x28]`（严格
+    /// 写序，P01–P03 实测），VM 于 `0x15` 返回后取走并返 3／4。
+    pub(crate) ai_suspend: bool,
+    /// 同步等待旗标（`inst+0x3c`；VM 0x15 后取走返 4）。
+    pub(crate) ai_sync_wait: bool,
+    /// 待同步直跑的子线程队列（`StartThread@0x6f89dc10`→`Init@0x6f891030`
+    /// 尾 `Run`；元素=(code 进入字, 子线程槽号)）。
+    pub(crate) ai_spawn_queue: std::collections::VecDeque<(u32, usize)>,
+    /// 子线程上下文保存栈（父 `[+0x29c]`——嵌套 StartThread 栈式复原，S04）。
+    pub(crate) ai_spawn_saved_idx: Vec<i32>,
+    /// 子线程返回码回抛队（运行窗外补做排程；元素=(子线程槽号, 结果)——
+    /// 由 `AiThreadDrive` 在运行窗收口时消费）。
+    pub(crate) ai_spawn_exits: Vec<(usize, crate::script_runtime::stream_vm::SpawnedThreadExit)>,
+    /// 世界活跃门读数（`[0x6fbe4238]∧[+0x3e0]!=0`——`CAiThread::OnTimer`
+    /// 的首门，T07 实测：世界未建时 OnTimer 零执行零重排）。宿主在世界建
+    /// 成后置真（stopmap 车道 F_WORLD 站）。
+    pub(crate) ai_world_active: bool,
     /// 分发站 ctx 四压的槽 5（源句柄）——fire 期间置、泵收口清
     /// （GetExpiredTimer 读回面，E-0231 事实K）。
     ctx_slot5: Option<i32>,
@@ -1421,6 +1444,12 @@ impl TickExecCore {
             timer_domain: TimerDomain::default(),
             timers: BTreeMap::new(),
             targets: BTreeMap::new(),
+            ai_suspend: false,
+            ai_sync_wait: false,
+            ai_spawn_queue: std::collections::VecDeque::new(),
+            ai_spawn_saved_idx: Vec::new(),
+            ai_spawn_exits: Vec::new(),
+            ai_world_active: false,
             ctx_slot5: None,
             ctx_event_source: None,
             ctx_event_key: None,
@@ -1593,6 +1622,54 @@ impl TickExecCore {
 
     pub(crate) fn family_now_crate(&self) -> f32 {
         self.family_now()
+    }
+
+    /// 族1 节点序号分配（与 JASS 定时器共用一处计数器——同一族堆内 seq 必须
+    /// 唯一，`targets` 键域不得撞车）。
+    pub(crate) fn next_node_seq_crate(&mut self) -> u32 {
+        self.next_node_seq()
+    }
+
+    /// 登记族1 订阅目标（AI 线程定时器面：`FireTarget::AiThread`）。
+    pub(crate) fn set_fire_target(&mut self, seq: u32, target: FireTarget) {
+        self.targets.insert(seq, target);
+    }
+
+    /// 除名族1 订阅目标（作废/回收）。
+    pub(crate) fn clear_fire_target(&mut self, seq: u32) {
+        self.targets.remove(&seq);
+    }
+
+    /// 作废族1 堆内某 seq 的节点（`[node+0x10] |= 0x10000`——T04 真字节：
+    /// 旧节点留在堆里直到被弹出，弹出时使能门不过＝零 fire 零重臂）。
+    pub(crate) fn cancel_family1_seq(&mut self, seq: u32) -> bool {
+        let mut hit = false;
+        for node in self
+            .timer_domain
+            .families[0]
+            .heap
+            .iter_mut()
+            .filter(|n| n.seq_014 == seq)
+        {
+            node.flags_010 |= crate::tick_consumers::NODE_CANCELLED_FLAG_010;
+            hit = true;
+        }
+        hit
+    }
+
+    /// 世界活跃门读数（`CAiThread::OnTimer` 首门）。
+    pub(crate) fn ai_world_active(&self) -> bool {
+        self.ai_world_active
+    }
+
+    /// 世界活跃门写面（宿主在世界建成后置真——stopmap 车道 F_WORLD 站）。
+    pub fn set_ai_world_active(&mut self, active: bool) {
+        self.ai_world_active = active;
+    }
+
+    /// 取走桥内字面量串表（AI 线程运行窗切表用；调用点负责复原）。
+    pub(crate) fn take_literal_strings(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.literal_strings)
     }
 
     pub(crate) fn rearm_timer_node_crate(&mut self, handle: i32, duration: f32, periodic: bool) {
@@ -5116,6 +5193,59 @@ impl NativeBridge for TickExecCore {
         }
         entries
     }
+
+    // ===== E-0330 增补二：线程让步／子线程（S7.4／S01–S04）=====
+
+    fn take_thread_yield(&mut self) -> Option<crate::script_runtime::stream_vm::ThreadYield> {
+        if std::mem::take(&mut self.ai_suspend) {
+            return Some(crate::script_runtime::stream_vm::ThreadYield::Suspend);
+        }
+        if std::mem::take(&mut self.ai_sync_wait) {
+            return Some(crate::script_runtime::stream_vm::ThreadYield::SyncWait);
+        }
+        None
+    }
+
+    fn clear_thread_yield(&mut self) {
+        // 解释器入口清 `+0x34/+0x38/+0x3c`（S7.4 实测）。
+        self.ai_suspend = false;
+        self.ai_sync_wait = false;
+    }
+
+    fn next_spawned_thread(&mut self) -> Option<u32> {
+        let (code, idx) = self.ai_spawn_queue.pop_front()?;
+        // 当前线程上下文切到子槽（`[+0x29c]`），父槽入栈待复原。
+        let saved = self
+            .ai
+            .current_slot
+            .map(|s| self.ai.player(s).cur_thread_idx)
+            .unwrap_or(-1);
+        self.ai_spawn_saved_idx.push(saved);
+        if let Some(slot) = self.ai.current_slot {
+            self.ai.player(slot).cur_thread_idx = idx as i32;
+        }
+        Some(code)
+    }
+
+    fn finish_spawned_thread(&mut self) {
+        // 栈式复原父 `[+0x29c]`（S04：嵌套 StartThread 严格逆序复原）。
+        let saved = self.ai_spawn_saved_idx.pop().unwrap_or(-1);
+        if let Some(slot) = self.ai.current_slot {
+            self.ai.player(slot).cur_thread_idx = saved;
+        }
+    }
+
+    fn record_spawned_exit(&mut self, exit: crate::script_runtime::stream_vm::SpawnedThreadExit) {
+        // 子线程槽号＝本层子线程（`next_spawned_thread` 已切好上下文）。
+        let idx = self
+            .ai
+            .current_slot
+            .map(|s| self.ai.player(s).cur_thread_idx)
+            .filter(|i| *i >= 0)
+            .map(|i| i as usize)
+            .unwrap_or(0);
+        self.ai_spawn_exits.push((idx, exit));
+    }
 }
 
 /// 一次族 fire 的执行记录（分发站→点火→动作帧栈执行全链可观察面）。
@@ -5188,7 +5318,6 @@ impl TickExecDomain {
     }
 
     /// `0xd01bf` 线程定时事件显式入口（`CAiThread::OnTimer@0x6f8924a0`；A12 暂停门）。
-    /// 排程原语未取证——驱动不自发排定时，到点由宿主显式投递本入口。
     pub fn ai_thread_timer(
         &mut self,
         slot: i32,
@@ -5198,6 +5327,12 @@ impl TickExecDomain {
         let action = self.ai_drive.thread_timer(&mut self.core, slot, thread_idx);
         self.core.set_literal_strings(&host_literals);
         action
+    }
+
+    /// 世界活跃门写面（`CAiThread::OnTimer@0x6f8924a0` 首门——宿主在世界
+    /// 建成后置真；世界未建时线程定时事件零执行零重排，T07）。
+    pub fn set_ai_world_active(&mut self, active: bool) {
+        self.core.set_ai_world_active(active);
     }
 
     /// 全局变量读面（〈init〉产物对账：PLAYER_COLOR_RED 等常量带；未初始化
@@ -5423,6 +5558,20 @@ impl TickExecDomain {
                     record.action_runs.push((entry, r));
                 }
                 self.core.ctx_slot5 = None;
+            }
+            Some(FireTarget::AiThread { slot, thread }) => {
+                // AI 线程定时（`ScheduleTimer@0x6f892360`→族 1 一次性
+                // `0xd01bf`）：先分块推进（中间段零 fire 重排），末段才投
+                // `CAiThread::OnTimer`（世界活跃门＋暂停门＋Run）。
+                if !self.core.ai_world_active() {
+                    // T07：世界未活跃→零执行零重排（事件被吞，计划丢弃）。
+                    self.ai_drive.timers.discard(seq);
+                    return record;
+                }
+                let fired = self.ai_drive.on_thread_timer_expiry(&mut self.core, seq, fire.due);
+                if fired {
+                    self.ai_drive.thread_timer(&mut self.core, slot, thread);
+                }
             }
             None => {
                 // 裸节点（宿主直注——tick_runtime 形状测试面）：无执行。

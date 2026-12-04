@@ -18,7 +18,7 @@ use war3::script_runtime::tick_exec::TriggerJournalOp;
 use war3::script_runtime::trigger_events::{self, DispatchOutcome};
 use war3::tick_runtime::JournalOp;
 use war3::world_entry::{ChainRoute, ChainRouteOutcome};
-use war3::world_runtime::ai::drive::{AiUnitFailure, DriveNote, DrivePhase};
+use war3::world_runtime::ai::drive::{AiUnitFailure, DriveNote, DrivePhase, ThreadDisposition};
 use war3::world_runtime::motion_chain::MotionChainRow;
 use war3::world_runtime::unit_orders::OrderIntake;
 
@@ -545,24 +545,34 @@ fn stopmap_rules_on_synthetic_entries() {
             Some(("ai-drive", "D-NOTE", "native")),
         ),
         (
-            DriveNote::CodeRunPending {
+            // 返回码 2／3 现为已实现（排定时），停点族＝「已实现」。
+            DriveNote::ThreadStep {
                 slot: 1,
                 thread: 1,
                 code: EXIT_OP_LIMIT,
+                disposition: ThreadDisposition::OpLimitYield { secs: 1.0 },
             },
-            Some(("ai-drive", "D-NOTE", "Pending")),
+            Some(("ai-drive", "D-NOTE", "已实现")),
         ),
         (
-            DriveNote::TimerReschedulePending {
+            DriveNote::ThreadStep {
                 slot: 1,
                 thread: 0,
-                secs: 1.0,
+                code: war3::jass::EXIT_SUSPEND,
+                disposition: ThreadDisposition::Suspended { secs: 2.5 },
             },
-            Some(("ai-drive", "D-NOTE", "Pending")),
+            Some(("ai-drive", "D-NOTE", "已实现")),
         ),
         (
-            DriveNote::TimerRestartPending { slot: 1, thread: 0 },
-            Some(("ai-drive", "D-NOTE", "Pending")),
+            DriveNote::ThreadStep {
+                slot: 1,
+                thread: 0,
+                code: war3::jass::EXIT_COMPLETED,
+                disposition: ThreadDisposition::Idle {
+                    code: war3::jass::EXIT_COMPLETED,
+                },
+            },
+            Some(("ai-drive", "D-NOTE", "已实现")),
         ),
     ] {
         let s = select::drive_note(0, 3, 100, &note);

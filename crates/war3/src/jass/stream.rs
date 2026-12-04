@@ -69,6 +69,14 @@ pub mod slot_kind {
 pub const EXIT_COMPLETED: u32 = 1;
 /// 返回码：op 预算耗尽（主环 while 计数 < instance+0x44）。
 pub const EXIT_OP_LIMIT: u32 = 2;
+/// 返回码：线程挂起（解释器 `0x15` 臂返回后读 `inst+0x34≠0`——`Sleep`
+/// 两段写入序的第一段 `0x6f7e3b90` 置位；E-0330 增补二 §3.6／S7.4）。
+/// 语义＝**保留下一条指令的 pc 与整个帧栈**，线程槽占用不减，由
+/// `CAiThread::ScheduleTimer` 按 `[thread+0x28]` 重排唤醒。
+pub const EXIT_SUSPEND: u32 = 3;
+/// 返回码：同步等待（解释器 `0x15` 臂返回后读 `inst+0x3c≠0`——S7.4 第二旗标
+/// 通道）。与 [`EXIT_SUSPEND`] 同保 pc 与帧栈，但**不按睡眠时长排程**。
+pub const EXIT_SYNC_WAIT: u32 = 4;
 /// 返回码：函数名未定义（FUN_6f7f2940 符号表查不中）。
 pub const EXIT_FUNC_NOT_FOUND: u32 = 5;
 /// 返回码：错误（0x0e 符号解析失败 / 0x13 exitwhen 检查失败臂）。

@@ -26,9 +26,11 @@
 pub mod captain;
 pub mod drive;
 pub mod economy;
+pub mod nullctx;
 pub mod player;
 pub mod table;
 pub mod tactical;
+pub mod timer;
 
 pub use captain::{
     AiCaptain, CaptainSide, CAPTAIN_FLAG_AMPHIBIOUS, CAPTAIN_FLAG_DISABLE_PATHING,
@@ -37,7 +39,12 @@ pub use captain::{
 };
 pub use drive::{
     AiCompiledUnit, AiScriptUnitSource, AiThreadDrive, AiUnitFailure, DriveNote, DrivePhase,
-    DriveReport, ReturnCodeDisposition,
+    DriveReport, ReturnCodeDisposition, ThreadDisposition,
+};
+pub use nullctx::{NullCtxClass, G10_NULLCTX_CLASS_124_SHA1};
+pub use timer::{
+    ThreadTimerPlan, ThreadTimers, TimerExpiry, AI_THREAD_TIMER_EVENT, TIMER_CHUNK_SECONDS,
+    TIMER_MIN_SECONDS, TIMER_MIN_SECONDS_BITS,
 };
 pub use economy::{
     CostBook, ProduceRoute, TownMineProbe, UpgradeLevelBook, FREE_HERO_START,

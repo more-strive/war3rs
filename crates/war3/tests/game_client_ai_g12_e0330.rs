@@ -39,6 +39,7 @@ use script_bootstrap::{
 };
 use war3::jass::stream::EXIT_COMPLETED;
 use war3::script_runtime::boot::FileStore;
+use war3::tick_runtime::WorldTickHost;
 use war3::world_entry::WorldEntryChain;
 use war3::world_runtime::ai::drive::{AiScriptUnitSource, AiUnitFailure, DriveNote};
 use war3::world_runtime::ai::{COMMON_AI_SHA256, COMMON_AI_SIZE};
@@ -1057,4 +1058,200 @@ fn bin_game_client_installs_ai_source_in_script_bootstrap_stage() {
         ai_pos < main_pos,
         "AI 供给器须在 main 运行前安装：\n{stdout}"
     );
+}
+
+// ===== 7) 两图 × 两档帧窗：首跑／挂起／唤醒次数与下一处真实停点 =====
+//
+// 任务书验收项：「G12 合入后复跑 Booty Bay、Lost Temple 带电脑玩家样本及无电脑
+// 对照，跑 200 帧与 `STOPMAP_FRAMES=24000` 两档，记录各自首跑/挂起/唤醒次数与
+// 下一处真实停点」。本用例即该读数面：走生产链（`ChainAiScriptUnitSource` ＋
+// `install_and_boot_config_with_ai`）后逐帧 `WorldEntryChain::frame`，在每帧尾
+// 抄录 AI 线程驱动读数。
+//
+// 档位＝环境变量 `AIDRIVE_FRAMES`（缺省 200；长档取 24000，与 `STOPMAP_FRAMES`
+// 同值域）。长档跑时较长，默认门不跑。
+
+/// 帧窗档位环境变量。
+const AIDRIVE_FRAMES_ENV: &str = "AIDRIVE_FRAMES";
+/// 缺省帧窗（与 stopmap 短窗同值）。
+const AIDRIVE_FRAMES_DEFAULT: usize = 200;
+
+/// 最小世界 tick 宿主（`stopmap::lane::ExecHost` 同形：25ms 命令步长、
+/// 可暂停、泵事件只计数；**三读数必给**——`timer_gate_38` 默认 false 会把
+/// 整条脚本 tick 挡在门外，族 1 时间轴 `[+0x40]` 不推进、AI 线程定时永不
+/// 到期）。
+struct PlainTickHost {
+    pumped: u32,
+    /// `[timer+0x48]` 每步刷新值源（秒域；帧时间轴）。
+    now_sec: f32,
+    /// `[timer+0x4c]&1` 暂停位。
+    paused: bool,
+}
+
+impl WorldTickHost for PlainTickHost {
+    fn command_chain_step(&mut self) -> Option<i32> {
+        Some(25)
+    }
+    fn can_pause(&mut self, _who: u8) -> bool {
+        true
+    }
+    fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {
+        self.pumped += 1;
+    }
+    fn timer_gate_38(&mut self) -> bool {
+        true
+    }
+    fn timer_pause_bit_04c(&mut self) -> bool {
+        self.paused
+    }
+    fn timer_refresh_048(&mut self) -> f32 {
+        self.now_sec
+    }
+}
+
+/// 一条跑线的 AI 线程读数快照。
+#[derive(Debug, Clone)]
+struct AiThreadReading {
+    slot: i32,
+    script: String,
+    /// `[CAiPlayer+0x2bc]` 六槽线程数。
+    threads: usize,
+    /// 首跑次数（`runs` 累计，槽 0）。
+    runs: u32,
+    resumes: u32,
+    init_runs: u32,
+    last_code: Option<u32>,
+    last_dispatched: Option<u32>,
+    /// 保存位置 pc（挂起/预算耗尽时保留）。
+    resume_pc: Option<usize>,
+    /// 下一处真实停点：`[+0x34]` 挂起旗（真＝挂在 Sleep）。
+    suspended: bool,
+}
+
+/// 单跑：装生产链→起世界→跑 `frames` 帧→抄读数。
+fn measure_one(
+    map_archive: &str,
+    map_inner: &str,
+    tag: &str,
+    computers: &[(i32, i32)],
+    frames: usize,
+) -> Option<Vec<AiThreadReading>> {
+    let map_tmp = extract_map(map_archive, map_inner, tag);
+    let store = ChainScriptStore::open(&corpus_root(), &map_tmp).expect("ChainScriptStore");
+    let unit = load_and_compile_unit(&store, map_tmp.to_str().expect("UTF-8"), true)
+        .expect("主脚本三文件编译");
+    let ai_source = ChainAiScriptUnitSource::new(store);
+    let mut chain = WorldEntryChain::new(open_session(&map_tmp), NonZeroUsize::new(2).unwrap(), 1);
+    let _ = std::fs::remove_file(&map_tmp);
+    install_and_boot_config_with_ai(&mut chain, unit, Box::new(ai_source))
+        .expect("config 应完成");
+    {
+        let exec = chain.script_exec_mut().expect("车道在场");
+        let mh = exec.core.map_host_mut();
+        mh.slot_states.insert(0, 1);
+        for &(slot, race) in computers {
+            mh.slot_states.insert(slot, 1);
+            mh.races.insert(slot, race);
+            mh.players_state.entry(slot).or_default().controller = 1; // 电脑
+        }
+        mh.races.insert(0, 1);
+        mh.version = Some(1);
+    }
+    let mut host = OpenStartHost;
+    // 三键 handler 注册（`FUN_6f3551a0` 站；`stopmap::lane::open` 同位——
+    // 未注册时 `handler_for` 恒 None，`dispatch_event` 的 GameTick 下游链
+    // （`timer_tap`→`script_game_tick`）整条不执行，族 1 时间轴冻结在 0）。
+    chain.register_tick_handlers();
+    chain.begin_world(&mut host, true, 0, 0).expect("begin_world");
+    run_main_at_world_start(&mut chain).expect("车道在场");
+
+    let mut tick_host = PlainTickHost {
+        pumped: 0,
+        now_sec: 0.0,
+        paused: false,
+    };
+    // 开跑站链（`stopmap::lane::open` F_GATE 同式）：未开时 `state_0278 <
+    // STATE_PLAYING`，`TickRuntime::drive` 记 `GateClosed` 且不派发 GameTick
+    // ——族 1 时间轴不推进，AI 线程睡眠定时永不到期。
+    let desc = [0u32; war3::netsession::DESCRIPTOR_DWORDS];
+    let opened = chain.net_join(&mut tick_host, 0, 1, true, &desc, 1, 7).is_ok()
+        && chain.net_event_state3(&mut tick_host, 0, 1).is_ok()
+        && chain.net_event_playing(&mut tick_host, 0, 1).is_ok();
+    assert!(opened, "开跑站链（{tag}）");
+    let mut blocked = false;
+    for i in 0..frames {
+        let ts = 25 * (i as i32 + 1);
+        tick_host.now_sec = ts as f32 * 0.001;
+        if chain.frame(&mut tick_host, ts).is_err() {
+            blocked = true;
+            break;
+        }
+    }
+
+    let exec = chain.script_exec_mut().expect("车道在场");
+    // 族 1＝AI 线程定时器族（E-0330 §3.2）：时间轴读 `families[1].now_040`。
+    let now1 = exec.core.timer_domain.families[1].now_040;
+    let now0 = exec.core.timer_domain.families[0].now_040;
+    let ticks1 = exec.core.timer_domain.families[1].tick_count_044;
+    let now = now1;
+    let mut out = Vec::new();
+    for &(slot, _) in computers {
+        let Some(p) = exec.core.ai().player_if(slot) else {
+            continue;
+        };
+        let Some(t) = p.threads.thread(0) else {
+            continue;
+        };
+        out.push(AiThreadReading {
+            slot,
+            script: p.script_name.clone().unwrap_or_default(),
+            threads: p.threads.active(),
+            runs: t.runs,
+            resumes: t.resumes,
+            init_runs: t.init_runs,
+            last_code: t.last_exit.map(|e| e.code),
+            last_dispatched: t.last_exit.map(|e| e.dispatched),
+            resume_pc: t.resume.as_ref().map(|s| s.pc),
+            suspended: t.waiting,
+        });
+    }
+    let timers = &exec.ai_drive.timers;
+    eprintln!(
+        "[AIDRIVE {tag}] frames={frames} blocked={blocked} fam1_now={now1:.3}s \
+         fam0_now={now0:.3}s fam1_ticks={ticks1} \
+         timers={{armed:{},cancelled:{},rearmed:{},fires:{}}} pumped={} notes={:?}",
+        timers.armed,
+        timers.cancelled,
+        timers.rearmed,
+        timers.fires,
+        tick_host.pumped,
+        exec.ai_drive.notes()
+    );
+    for r in &out {
+        eprintln!("[AIDRIVE {tag}] {r:?}");
+    }
+    Some(out)
+}
+
+#[test]
+fn two_maps_two_frame_tiers_ai_thread_frontier() {
+    if !install_ready() {
+        eprintln!("SKIP_ENV 安装根语料不全：{CORPUS}");
+        return;
+    }
+    let frames = std::env::var(AIDRIVE_FRAMES_ENV)
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(AIDRIVE_FRAMES_DEFAULT);
+    // 两图：Booty Bay（人族电脑槽 1）与 Lost Temple（兽族槽 1／人族槽 2）。
+    let booty = measure_one("war3.mpq", "(2)BootyBay.w3m", "bootybay", &[(1, 1)], frames)
+        .expect("Booty Bay 跑线");
+    let lt = measure_one("War3x.mpq", "(4)LostTemple.w3m", "losttemple", &[(1, 2), (2, 1)], frames)
+        .expect("Lost Temple 跑线");
+    assert!(!booty.is_empty(), "Booty Bay 电脑玩家 AI 线程应在册");
+    assert!(!lt.is_empty(), "Lost Temple 电脑玩家 AI 线程应在册");
+    for r in booty.iter().chain(lt.iter()) {
+        assert!(r.runs >= 1, "AI main 至少首跑一次：{r:?}");
+        assert!(r.init_runs <= r.runs, "`<init>` 次数不超过运行次数：{r:?}");
+    }
 }

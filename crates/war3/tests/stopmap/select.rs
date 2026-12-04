@@ -61,7 +61,7 @@ use war3::script_runtime::tick_exec::TriggerJournalOp;
 use war3::script_runtime::trigger_events::DispatchOutcome;
 use war3::tick_runtime::JournalOp;
 use war3::world_entry::ChainRouteOutcome;
-use war3::world_runtime::ai::drive::DriveNote;
+use war3::world_runtime::ai::drive::{DriveNote, ThreadDisposition};
 use war3::world_runtime::ai::{AiPlayerState, AI_THREAD_SLOTS};
 use war3::world_runtime::motion_chain::MotionChainRow;
 use war3::world_runtime::unit_orders::OrderIntake;
@@ -807,27 +807,47 @@ pub fn drive_note(idx: usize, frame: i32, ts_ms: i32, note: &DriveNote) -> StopR
                 *slot,
             )
         }
-        DriveNote::CodeRunPending { slot, thread, code } => (
-            "Pending",
-            format!("code:{code}"),
-            String::new(),
-            format!("code≠0 线程的按码执行 Pending（FUN_6f7e2fa0 仅伪码）；线程 {thread}"),
-            *slot,
-        ),
-        DriveNote::TimerReschedulePending { slot, thread, secs } => (
-            "Pending",
-            "ScheduleTimer@0x6f892360".into(),
-            "0x6f892360".into(),
-            format!("A12 暂停门要求重排 {secs} 秒——`ScheduleTimer` 体与 `0xd01bf` 投递链未取证，不排定时；线程 {thread}"),
-            *slot,
-        ),
-        DriveNote::TimerRestartPending { slot, thread } => (
-            "Pending",
-            "续跑体 FUN_6f7f1970".into(),
-            "0x6f7f1970".into(),
-            format!("暂停门放行但线程已跑过——重启（续跑体）未承载；线程 {thread}"),
-            *slot,
-        ),
+        DriveNote::ThreadStep {
+            slot,
+            thread,
+            code: _,
+            disposition,
+        } => {
+            // 返回码处置（§3.1）：2/3 已排定时、4 保位不排、其余空闲收尾。
+            let (family, name, anchor, reason) = match disposition {
+                ThreadDisposition::OpLimitYield { secs } => (
+                    "已实现",
+                    "Run@0x6f890960→ScheduleTimer".into(),
+                    "0x6f890960".into(),
+                    format!("返回码 2（op 超限）→排 {secs} 秒（0x6fbb81d8）；线程 {thread}"),
+                ),
+                ThreadDisposition::Suspended { secs } => (
+                    "已实现",
+                    "Run@0x6f890960→ScheduleTimer(&[thread+0x28])".into(),
+                    "0x6f890960".into(),
+                    format!("返回码 3（Sleep 挂起）→按 [thread+0x28]={secs} 秒排；线程 {thread}"),
+                ),
+                ThreadDisposition::SyncWait => (
+                    "已实现",
+                    "Run@0x6f890960（返回码 4）".into(),
+                    "0x6f890960".into(),
+                    format!("返回码 4（同步等待）：保 pc 与帧、槽占用、不排程；线程 {thread}"),
+                ),
+                ThreadDisposition::Idle { code } => (
+                    "已实现",
+                    format!("Run@0x6f890960（返回码 {code}）"),
+                    "0x6f890960".into(),
+                    format!("非重排返回码：线程空闲、槽保留、不排程；线程 {thread}"),
+                ),
+                ThreadDisposition::Resumed { code } => (
+                    "已实现",
+                    "续跑 FUN_6f7f1970".into(),
+                    "0x6f7f1970".into(),
+                    format!("自保存 pc 续跑，返回码 {code}；线程 {thread}"),
+                ),
+            };
+            (family, name, anchor, reason, *slot)
+        }
     };
     StopRow {
         source: AI_DRIVE,

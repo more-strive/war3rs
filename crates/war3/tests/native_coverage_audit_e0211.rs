@@ -907,9 +907,15 @@ fn misc_ui_flow_e0328_six_families_classification() {
 /// 契约 AI1–AI8，行为验收=`battle_ai_e0330`）。
 ///
 /// 「AI 入口/难度」6 名与「AI 专属（仅 AI 块注册）」124 名两族在本窗后全部有臂，
-/// 且 130 名权威表（`world_runtime::ai::E0330_NATIVES`，真 handler VA）全部空参 ArmedOk。
-/// 这同时收官 `E-0211` 未决⑥（AI natives 运行期真分发注册表）：真运行期块
-/// `0x6f892dc0` 的 124 名 handler 语义已入共享 JASS native 表。
+/// 零 `TableUnsupported`。这同时收官 `E-0211` 未决⑥（AI natives 运行期真分发注册表）：
+/// 真运行期块 `0x6f892dc0` 的 124 名 handler 语义已入共享 JASS native 表。
+///
+/// **R90 勘（E-0330 增补二 G10 消费）**：原断言「130 名全部空参 ArmedOk」被 G10
+/// 真字节证据推翻——124 名 AI 专属 native 中 82 名属「无守卫直解引用」
+/// （`[0x6fbf1854]==0` 空上下文实测 `UC_ERR_READ_UNMAPPED`，N28–N35），产品侧
+/// 按 C10 契约改为**显式结构化拒**（`ArmedReject`／拒因含「空上下文」），
+/// 零回退槽 0。故本断言按 `nullctx::classify` 分：15 无关＋20 守卫 void＋7
+/// 守卫返 0 仍 ArmedOk，82 无守卫名须 ArmedReject 且拒因锚定 G10。
 #[test]
 fn ai_e0330_families_armed_all_zero_unsupported() {
     let all = classified();
@@ -937,17 +943,37 @@ fn ai_e0330_families_armed_all_zero_unsupported() {
         );
     }
 
-    // 130 名权威表全部空参 ArmedOk。
+    // 130 名权威表：空上下文按 G10 四类分流（R90 勘，见上注释）。
     let table = war3::world_runtime::ai::E0330_NATIVES;
     assert_eq!(table.len(), 130, "E-0330 权威表 130 名");
+    let mut unguarded = 0usize;
+    let mut guarded = 0usize;
     for spec in table {
         let (_, cls, why) = all
             .get(spec.name)
             .unwrap_or_else(|| panic!("E-0330 {} 应在台账中", spec.name));
-        assert!(
-            matches!(cls, Class::ArmedOk),
-            "E-0330 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
-            spec.name
-        );
+        match war3::world_runtime::ai::nullctx::classify(spec.name) {
+            Some(c) if c.is_unguarded() => {
+                // 无守卫直解引用：空上下文必须显式拒，拒因锚 G10。
+                assert!(
+                    matches!(cls, Class::ArmedReject)
+                        && why.is_some_and(|w| w.contains("空上下文")),
+                    "E-0330 {}（{}）应 ArmedReject/空上下文，实际 {cls:?} ({why:?})",
+                    spec.name, c
+                );
+                unguarded += 1;
+            }
+            _ => {
+                // 无关／守卫 void／守卫返 0／AI 入口 6 名：空参 ArmedOk。
+                assert!(
+                    matches!(cls, Class::ArmedOk),
+                    "E-0330 {} 应为 ArmedOk，实际 {cls:?} ({why:?})",
+                    spec.name
+                );
+                guarded += 1;
+            }
+        }
     }
+    assert_eq!(unguarded, 82, "G10 无守卫直解引用 82 名（S10.1）");
+    assert_eq!(guarded, 48, "G10 其余 48 名（15 无关＋20 守卫 void＋7 守卫返 0＋AI 入口 6）");
 }

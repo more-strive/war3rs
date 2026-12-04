@@ -18,6 +18,7 @@
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
+use crate::world_runtime::ai::nullctx::{self, NullCtxClass};
 
 pub mod economy;
 pub mod entry;
@@ -39,9 +40,25 @@ pub(crate) fn bool_arg(args: &[Slot], idx: usize) -> bool {
 
 #[inline]
 pub(crate) fn real_arg(args: &[Slot], idx: usize) -> f32 {
-    args.get(idx)
-        .map(|s| f32::from_bits(s.value as u32))
-        .unwrap_or(0.0)
+    // 实参按**值形态**归一（native 形参 real）：真档 `common.ai` 大量写
+    // `call Sleep(2)`／`Sleep(5)` 这类整数字面量，JASS 弱类型在 native 边界
+    // 按形参类型转换（解释器 0x12 臂 native 类别域），产品编译器不插 I2R：
+    //   - 多数实参标 `INTEGER(4)` 且 value=整数字面量；
+    //   - 部分实参标 `REAL(5)` 但 value 仍是整数字面量（如 `Sleep(2)` 在
+    //     `BuildLoop` 内），位模式解出 3e-45 次正规——线程以次正规时长忙循环。
+    // 正规 real 字面量的位模式 ≥ 0x0080_0000（`0.1f`=0x3dcccccd），故次正规
+    // 域（0<bits<0x0080_0000）内的REAL槽值必为未转换的整数字面量，按数值解。
+    match args.get(idx) {
+        Some(s) => {
+            let bits = s.value as u32;
+            if s.kind == slot_kind::INTEGER || (bits != 0 && bits < 0x0080_0000) {
+                s.value as f32
+            } else {
+                f32::from_bits(bits)
+            }
+        }
+        None => 0.0,
+    }
 }
 
 #[inline]
@@ -103,13 +120,20 @@ pub(crate) fn player_slot_of(handle: i32) -> Option<i32> {
 
 /// 取当前执行线程的所属 AI 玩家槽（原版 `[0x6fbf1854]→CAiThread+0x2c` 的读方）。
 ///
-/// 有运行窗（`world_runtime::ai::drive` 首跑期置 `current_slot`）时取该槽；
-/// 窗外回落槽 0——**该兜底无证据**：原版空上下文下各 AI native 的行为只有
-/// `GetAiPlayer`（B11→-1）／`SetNewHeroes`／`SetReplacementCount`（C17 空上下文
-/// no-op）三名有向量，其余未取证（任务记录 G10），不得视作与引擎一致。
+/// 有运行窗（`world_runtime::ai::drive` 运行时置 `current_slot`）时取该槽。
+/// **空上下文不得到这里**：[`try_call_ai`] 已按 G10 分类把 42 名空守卫名
+/// 与 82 名无守卫名在分派前分流（无守卫＝显式失败），能走到本函数的只剩
+/// 15 名「不读 `[0x6fbf1854]`」的 native 与有运行窗的情形——**没有**「回退
+/// 玩家槽 0」这一路径（G10 末句：全 124 名零一例回退到槽 0）。
 pub(crate) fn current_ai_slot(core: &TickExecCore) -> i32 {
     core.ai.current_slot.unwrap_or(0)
 }
+
+/// 无守卫 native 在空上下文下的结构化拒绝理由（G10 ④：82 名直解引用
+/// `[0x6fbf1854]`，真字节实测 `UC_ERR_READ_UNMAPPED`——产品显式失败，
+/// 不以槽 0 兜底、不以 0 值冒充成功）。
+pub(crate) const NULLCTX_NO_GUARD: &str =
+    "AI 空上下文（[0x6fbf1854]==0）无守卫直解引用——引擎实测崩溃（G10 ④／N28–N35）";
 
 /// 130 名总分派入口（AI 入口/难度 → 标志位/英雄 → 经济 → 战术）。
 pub fn try_call_ai(
@@ -119,6 +143,20 @@ pub fn try_call_ai(
 ) -> Option<Result<Slot, NativeUnsupported>> {
     if !is_ai_native(name) {
         return None;
+    }
+    // G10 空上下文分类（E-0330 G10／S10.1）：分派前按四类分流。
+    if core.ai.current_slot.is_none() {
+        match nullctx::classify(name) {
+            Some(NullCtxClass::UnguardWrap) | Some(NullCtxClass::UnguardDirect) => {
+                return Some(Err(unsupported(name, NULLCTX_NO_GUARD)));
+            }
+            // 空守卫 void：零副作用 no-op（N01–N27 实测零崩溃）。
+            Some(NullCtxClass::GuardVoid) => return Some(Ok(null_slot())),
+            // 空守卫返 0（含 `TownWithMine` 返 0 而非 -1）。
+            Some(NullCtxClass::GuardZero) => return Some(Ok(int_slot(0))),
+            // 不读 `[0x6fbf1854]`：照常分派。
+            Some(NullCtxClass::Unrelated) | None => {}
+        }
     }
     // 入口 6 名 + 难度/调试/线程/命令栈。
     if let Some(res) = entry::dispatch(core, name, args) {
