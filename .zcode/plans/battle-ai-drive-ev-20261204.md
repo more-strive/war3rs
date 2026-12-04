@@ -66,3 +66,4 @@
 - `cargo test --workspace --test evidence_index_format`（前置 `D:\c-migrated\rustup\toolchains\stable-x86_64-pc-windows-msvc\bin`）：**5 passed; 0 failed; 0 ignored**（0.01s）。
 - 临时文件清理：`.local/aidrive-ev/` 已删除；全交付件行尾核查无混行（`e0330.md`/`EVIDENCE.md` 纯 CRLF，其余纯 LF）。
 - 运行期/真机验证：未执行（零 War3.exe 启动/attach）。
+- **落库与推送核对**：主提交 `17513329`（9 文件，UTF-8 `git cat-file` 核对完整，已推送 `origin/main`）。同分钟先落库的 `5f4d18d8`（STOPMAP-W R87）在 `battle-parity-ledger.md` 的 R87 节已由 `17513329` 保留（R86→R87 升序并存），在 `docs/TRACKS.md` 的 R87 前缀与派刀输入行已由 `324f4ae1` 在当前 HEAD 上与 R86 合并恢复；九文件零漏改、零越界。
