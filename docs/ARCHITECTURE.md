@@ -114,7 +114,7 @@ flowchart TD
 
 `harness` 提供场景 schema、计划、事件/指标 diff、渲染 runner 接口和 K2 标定断言；`harness-render` 增加帧哈希消费面。`war3-recorder` 在 Windows 原版侧通过 SendInput/PostMessage、DXGI Desktop Duplication 和 WASAPI loopback 生成哈希事实流。它不注入 DLL、不参与成品运行，也不把原始媒体提交到仓库。
 
-测试按证据 ID 拆分为大量 `crates/war3/tests/*` 集成测试。审计类测试打印支持面台账：`melee_closure_audit_e0269` 只断言 116 名不落「不在注册表」、不锁支持数（`12a61a17` 实测 Armed 116／未转录 0）；`native_coverage_audit_e0211` 不锁全表总数，但对已清零的族加了有臂数锁——该文件现有 14 例＝2 例台账＋12 例族级锁（族级锁清单以该文件的测试用例为准；文件头「例外」段只列了最早两族 E-0311、E-0319）。常用门禁是：
+测试按证据 ID 拆分为大量 `crates/war3/tests/*` 集成测试。审计类测试打印支持面台账：`melee_closure_audit_e0269` 只断言 116 名不落「不在注册表」、不锁支持数（`12a61a17` 实测 Armed 116／未转录 0）；`native_coverage_audit_e0211` 不锁全表总数，但对已清零的族加了有臂数锁——该文件现有 15 例＝2 例台账＋12 例族级锁＋1 例全表归零锁（`whole_table_zero_unsupported_and_item_e0309_remain33_armed`，R95 `f5a03a80`；`70213a2f` 全量门实测 15/15；族级锁清单以该文件的测试用例为准；文件头「例外」段只列了最早两族 E-0311、E-0319）。常用门禁是：
 
 ```text
 ./war3rs.ps1 test
@@ -154,9 +154,9 @@ Glue Play 请求
 当前架构已具备解析、UI 数据模型、菜单纵向链、JASS 编译与执行、世界运行链和 wgpu 呈现切片，但仍不是完整 War3 客户端：
 
 - 自主运动未闭合：运动执行核的运行期常量（七 cell 静态初值）与到期派发目标体已按 E-0250 增补四取证并落码（对局台账 R34／R35），单位行走每帧步进链与 A\* 路径内核亦已落码（R40／R43／R55）；残面＝他机最小 2 项运行期核验与静态可选项（见 `TRACKS.md` TR-BATTLE）。
-- 脚本接口面：common.j 声明的 1160 名 native 中 1120 名有臂（ArmedOk 1068／ArmedReject 52），TableUnsupported 40 名（物品 33／地形水面 2／其他 5）；全表 1291 名为 ArmedOk 1199／ArmedReject 52／TableUnsupported 40——均为 `12a61a17` 桥级台账实测。有臂不代表行为闭合（台账见 `native_coverage_audit_e0211`）。
+- 脚本接口面：common.j 声明的 1160 名 native 中 1160 名有臂（ArmedOk 1108／ArmedReject 52），TableUnsupported 0 名；全表 1291 名为 ArmedOk 1157／ArmedReject 134／TableUnsupported 0——`70213a2f` 桥级台账实测（`12a61a17` 时点：common.j 有臂 1120〔ArmedOk 1068／ArmedReject 52〕、TableUnsupported 40，全表 ArmedOk 1199／ArmedReject 52／TableUnsupported 40；其后 R94 `577570de`、R95 `02e19595`＋`f5a03a80` 入桥归零）。有臂不代表行为闭合（台账见 `native_coverage_audit_e0211`）。
 - 生产真完成站已取证（E-0256 增补八，对局台账 R75）并落码（PO1 消费提交 `7eaab4ab`，U-PO1..U-PO3 沿留）；寻路内核已落码（A\* 四体与路径收口 C24..C32，R43／R55），残面＝他机 2 项运行期核验与静态可选项。
-- AI 脚本域 130 名（入口 6＋AI 专属 124）已按 E-0330 AI1–AI8 落码（对局台账 R79，`5acbe048`；两臂勘正 `a927d961`），但 AI 线程驱动路径产品侧未接线：`StartMeleeAI` 建独立 VM 登记主线程后，线程执行与定时回调（E-0330 Q2.3 的 `CAiThread::Run`／`OnTimer`）零调用方，`ai_natives/entry.rs` 的「由 tick_exec 驱动」注释与事实不符（`review-fix-20261203.md`「未决」节）。
+- AI 脚本域 130 名（入口 6＋AI 专属 124）已按 E-0330 AI1–AI8 落码（对局台账 R79，`5acbe048`；两臂勘正 `a927d961`）；AI 线程驱动路径产品侧已接线——直跑部分 R82（`cd3edf96`）、生产入口三文件供给面 R88（`3923ba70`：`game_client` 脚本启动链 config 前装配 E-0130 生效序供给器）、首跑→Sleep 挂起→GameTick 定时唤醒→自保存位置续跑全链 R90（`b0b7037d`／`aedd92ca`，消费 E-0330 增补二 §3.1–3.7）；沿留 U-AIC2（线程定时不入 `world_state` 存档线）／U-AIC3（`EvalHeroSkill` 上游英雄回调调用点）／U-AIC4（`0xd01c2` 扫描定时与线程解耦），U-AIC1（软 fmod 余量 12 ulp）已由 R93 `67ac4014` 取证销案（E-0330 增补三；`world_runtime/ai/timer.rs` 仍以 `soft_sub` 复算，替换归写码窗）。
 - 生产路径音频后端为 Null，没有真实声音输出。
 - 原版运行期一致性目前没有任何功能面通过验收（现行口径见 PROJECT.md／TRACKS.md）。
 - 联网客户端表面、网络服务端和最终成品入口属于后续工作。
