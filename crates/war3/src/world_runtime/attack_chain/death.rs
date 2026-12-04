@@ -1,0 +1,148 @@
+// ===== 死亡处理（FUN_6f656da0 七步全序；callee 级=E-0264 面⑤） =====
+
+use super::*;
+
+/// 死亡处理输入（运行期域显式供给）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DeathProcessInputs {
+    /// 垂死单位（句柄/EntityId 整值——GetTriggerUnit/GetDyingUnit 源对象）。
+    pub dying: u32,
+    /// 击杀源（攻击者句柄；None=无归因）。
+    pub killer: Option<u32>,
+    /// unit+0x19 旗（0x800=赏金门/0x200=资源支门——E-0264 面⑤）。
+    pub flags_0x19: u32,
+    /// 赏金读值（FUN_6f662900 哈希表读——运行期值）。
+    pub bounty_gold: i32,
+    /// 玩家资源 stat 当前值（FUN_6f039860 读面——显式供给）。
+    pub bounty_stat_current: i32,
+    /// 垂死单位订单队列计数（FUN_6f24bec0 +0x2b0 面）。
+    pub dying_order_queue: u32,
+}
+
+/// 死亡处理 journal 行（七步内子行；步序=`trigger_events::DEATH_CHAIN_STEPS`）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum DeathProcessOp {
+    /// ①停单（vt+0x98+FUN_6f24bec0 订单队列移除 +0x2b0/+0x2b4）。
+    HaltOrders { queue_removed: u32 },
+    /// ②剥离带（FUN_6f358af0/vt+0x1cc(0xffff,0)/FUN_6f4713d0——意图面）。
+    StripBuffs,
+    /// ③赏金门关（+0x19&0x800 清）。
+    BountyGateClosed,
+    /// ③赏金支（读→当前→差值写；0x248 峰值=E-0264 面⑤注记）。
+    BountyAwarded {
+        read: i32,
+        current: i32,
+        written: i32,
+    },
+    /// ③资源支（+0x19&0x200→FUN_6f662960+FUN_6f23dac0(-x)——意图行，
+    /// 资源域不在本刀）。
+    ResourcesIntent,
+    /// ④life 归零（FUN_6f03afb0 直写——E-0264 面⑤；非 vt+0x124 路径）。
+    LifeZeroed { old: f32 },
+    /// ⑤造尸（FUN_6f630f20=FUN_6f65a140(…,0x502,1,0xffffffff)+vt+0x8c(4,0,0)）。
+    CorpseCreated { kind: u32 },
+    /// ⑤腐化就绪位（+0x5c|=0x200——写方=死亡处理器侧=E-0247 域；
+    /// 腐化触发体 FUN_6f67e8c0 为独立后续站）。
+    DecayReadyBitSet,
+    /// ⑥旗标（+0x5c|=0x100∪|=0x20；+0x17&=~0xc000）。
+    DeathFlagsSet { flags_5c: u32 },
+    /// ⑦三键发射契约（引擎序 0x80214→0x80235→0x80259——真分发归
+    /// `tick_exec::emit_unit_death` 单一源）。
+    EmitUnitDeath { keys: [u32; 3], killer: Option<u32> },
+}
+
+/// 死亡处理产出。
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeathProcessReport {
+    pub ops: Vec<DeathProcessOp>,
+    /// 三键发射契约（键序=引擎序）。
+    pub emission: DeathEmissionContract,
+}
+
+/// 三键发射契约（E-0263 引擎序；调用方持契约走 script 层单一源分发）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DeathEmissionContract {
+    /// 引擎序键（0x80214 owner 玩家桶→0x80235 单位自桶→0x80259 widget 面）。
+    pub keys: [u32; 3],
+    /// 垂死单位（事件源对象——GetTriggerUnit/GetDyingUnit 面）。
+    pub dying: u32,
+    /// 击杀源（GetKillingUnit 面；击杀源玩家对 [evt+0x2c/0x30]=归因域）。
+    pub killer: Option<u32>,
+}
+
+/// 死亡处理器转录（七步全序；`target.damage.life` 已由管线落血——本函数
+/// ④步按 FUN_6f03afb0 直写归零）。
+pub fn death_process(
+    inputs: &DeathProcessInputs,
+    target: &mut AttackTargetFace,
+) -> DeathProcessReport {
+    let mut ops = Vec::new();
+    // ①停单（队列移除+本面 halt 由调用方对攻击周期施加）。
+    ops.push(DeathProcessOp::HaltOrders {
+        queue_removed: inputs.dying_order_queue,
+    });
+    // ②剥离带（意图面）。
+    ops.push(DeathProcessOp::StripBuffs);
+    // ③赏金/资源支（+0x19 双门）。
+    if inputs.flags_0x19 & chain_gates::BOUNTY_GATE_0X800 != 0 {
+        let written = inputs.bounty_stat_current.wrapping_add(inputs.bounty_gold);
+        ops.push(DeathProcessOp::BountyAwarded {
+            read: inputs.bounty_gold,
+            current: inputs.bounty_stat_current,
+            written,
+        });
+    } else {
+        ops.push(DeathProcessOp::BountyGateClosed);
+    }
+    if inputs.flags_0x19 & chain_gates::RESOURCES_GATE_0X200 != 0 {
+        ops.push(DeathProcessOp::ResourcesIntent);
+    }
+    // ④life 归零（FUN_6f03afb0 直写）。
+    let old = target.damage.life.value_78;
+    target.damage.life.value_78 = 0.0;
+    ops.push(DeathProcessOp::LifeZeroed { old });
+    // ⑤尸体+腐化就绪位（+0x5c|=0x200——写方=死亡处理器侧；与⑥旗标同
+    // dword 单源=承伤域 flags_0x5c，腐化域只镜像）。
+    ops.push(DeathProcessOp::CorpseCreated {
+        kind: chain_va::CORPSE_KIND,
+    });
+    target.damage.flags_0x5c |= decay_mod::FLAG_READY_0x200;
+    target.decay.flags_5c = target.damage.flags_0x5c;
+    ops.push(DeathProcessOp::DecayReadyBitSet);
+    // ⑥旗标（0x100|0x20；+0x17 清位带）。
+    target.damage.flags_0x5c |= rd::gates::FLAG_DEAD | chain_gates::DEATH_FLAG_0X20;
+    target.decay.flags_5c = target.damage.flags_0x5c;
+    ops.push(DeathProcessOp::DeathFlagsSet {
+        flags_5c: target.damage.flags_0x5c,
+    });
+    // ⑦三键发射契约（引擎序单一源引用）。
+    let keys_arr = [
+        *trigger_events::death_emission_keys(true).first().unwrap(),
+        *trigger_events::death_emission_keys(true).get(1).unwrap(),
+        *trigger_events::death_emission_keys(true).get(2).unwrap(),
+    ];
+    ops.push(DeathProcessOp::EmitUnitDeath {
+        keys: keys_arr,
+        killer: inputs.killer,
+    });
+    DeathProcessReport {
+        ops,
+        emission: DeathEmissionContract {
+            keys: keys_arr,
+            dying: inputs.dying,
+            killer: inputs.killer,
+        },
+    }
+}
+
+/// 腐化触发站（FUN_6f67e8c0 独立后续站——死亡处理器只置就绪位；本包装=
+/// `unit_decay::decay_trigger` 单一源直通，DecayTime 常量运行期值显式）。
+pub fn begin_decay(
+    target: &mut AttackTargetFace,
+    decay_time_value: f32,
+    vt_8c_return: f32,
+    journal: &mut Vec<DecayOp>,
+) -> bool {
+    target.decay.flags_5c = target.damage.flags_0x5c;
+    decay_trigger(&mut target.decay, decay_time_value, vt_8c_return, journal)
+}
