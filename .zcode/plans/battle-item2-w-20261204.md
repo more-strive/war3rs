@@ -227,4 +227,5 @@
 - **文档**：`docs/evidence/e0309.md` 消费注记三、`docs/EVIDENCE.md` E-0309 行、`docs/TRACKS.md` TR-BATTLE 己句两处、`.zcode/plans/battle-parity-ledger.md` R95 节。
 - **验证（隔离树 `.local/takeover-20261204/isoA`，独立 target；落库父提交 `0009c235`＋本补记）**：`battle_item_e0309` 40/40；`--lib world_runtime::item` 58/58；`native_coverage_audit_e0211` 15/15；`evidence_index_format` 5/5；`melee_closure_audit_e0269` 1/1；`cargo check -p war3 --all-targets` 退出码 0；触及文件 rustfmt `--check` 零差异。全量 `./war3rs.ps1 test`／`build` 按用户令（窗口范围验收、多窗在途）未跑，归收班/验收级。日志 `.local/takeover-20261204/{audit-final,focused-C,focused-D,focused-E}.log`。
 - **新增未决**：`restock_timer::split_chunks` 现用 IEEE `(dur/120).trunc()`＋`dur % 120.0`——E-0330 增补三（R93）已给出位级模型（软 fmod 尾差 12 ulp、整倍数多排 `1e-4f` 微段），接入点已留，替换归后续刀。
+- **补记提交**：`f5a03a80`（基点 `0009c235`，12 文件；提交字节与隔离树验证字节逐一相同）。
 

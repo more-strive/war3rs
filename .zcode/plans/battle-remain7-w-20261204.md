@@ -1,7 +1,7 @@
 # REMAIN7-W 任务记录（2026-12-04，对局线 TR-BATTLE；台账轮 R94）
 
 - **窗口身份**：纯消费写码窗（零 REA job、零新 E-ID、零 `War3.exe` 启动/attach）
-- **接管声明（2026-12-04 17:20 起）**：用户令 ZCode 窗口接管本刀收尾（WorkBuddy 会话卡在全量门步骤）。此后本记录、台账 R94 节、共享档增量与提交由接管窗维护；WorkBuddy 会话请勿再改动本刀文件或提交。轮号统一为 **R94**（R93 属 FMODEV 取证班）；详见文末「接管与正式验证」。
+- **接管声明（2026-12-04 17:20 起）**：用户令 ZCode 窗口接管本刀收尾（当时 WorkBuddy 会话卡在全量门步骤）。接管窗先在盘面完成 rustfmt 17 处与轮号统一（**R94**；R93 属 FMODEV 取证班——证据档消费注记、EVIDENCE 两行、两份测试件共十余处误记 R93），随后 WorkBuddy 会话按用户指示以窗口范围验收自行提交 `577570de`，接管窗转为独立复核，见文末「接管窗独立复核」。
 - **开工基线**：`HEAD = ae048c238dc8a2e5b3467342a8568e7c32c5e84d`；`python -I scripts/window_stage.py sentinel --fix` → `SENTINEL: clean (index == HEAD tree)`
 - **目标二进制实测 sha256**（与 E-0328 增补二 / E-0314 增补一基线逐位吻合）：
   - `testdata/WarcraftIIIFrozenThrone/War3.exe`：`487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`
@@ -146,3 +146,10 @@
 
 1. `war3rs.ps1` 的 `Invoke-Cargo` 用 `Start-Process`，本机环境同时存在 `HTTPS_PROXY`/`https_proxy`（`HTTP_PROXY`/`http_proxy` 同）→ `Start-Process` 抛「已添加项。字典中的关键字」直接 127 假红。解法：同一会话内先 `Remove-Item Env:\https_proxy; Remove-Item Env:\http_proxy` 再调脚本（`SetEnvironmentVariable($null)` 不解此症）。
 2. `docs/EVIDENCE.md`／`docs/TRACKS.md` 的 HEAD blob 本身含 1 行 CRLF（混合行尾），`window_stage.py commit` 对「H 混合」一律拒绝，须走 `PATH=BLOBFILE`；且 blob **必须以提交当时的 HEAD 重建**（本窗第一次构造于 `6202978b`，随后 FMODEV 窗推进到 `5c6e7115` 并改了这两份文档——陈旧基点会把别窗增量回滚，同 `cf1f4803` 事故）。重建后 `identical_to_work=True`，逐行只差本窗 2 行／1 行。
+
+## 接管窗独立复核（2026-12-04，ZCode 窗）
+
+- **提交字节核对**：`577570de` 的 14 个代码/测试文件与接管窗隔离验证过的字节**逐字节相同**（含 rustfmt 17 处与 R94 标签统一，均已在提交前落盘面）；`docs/evidence/e0328.md`／`e0314.md` 同。EVIDENCE 只动 344／358 两行、E-0330 与 E-0229 行原样；TRACKS 只动第 44 行且保留 FMODEV 尾句；台账在 R93 块前补一空行并追加 R94 块。
+- **隔离树聚焦复跑**（`.local/takeover-20261204/isoA`，独立 target；基点 `67ac4014`＋本刀最终字节）：`battle_event_payload_e0328` 2/2、`battle_misc_ui_flow_e0328` 30/30、`battle_misc_ui_flow_e0328_bridge` 13/13、`battle_terrain_widget_e0314` 8/8、`evidence_index_format` 5/5、`native_coverage_audit_e0211` 14/14、`render_terrain_water_e0300` 7/7——合计 **79/79**，日志 `.local/takeover-20261204/focused-A.log`。
+- **实现审读**：`world_aux.rs` 的 M6 读体（键集选对、哨兵／未登记／已销毁→0、`GetConstructedStructure` 无槽 4 门）与 M7 体（外壳三步、槽 `0..11`、`EMPTY` 跳过、`IsPlayerAlly(cand, ref)` 单向）逐句对得上 E-0328 增补二 Q1／Q2。
+- **全表读数（与 ITEM2-W 合并后）**：E-0211 注册表 1291 名＝ArmedOk 1157／ArmedReject 134／TableUnsupported 0（见台账 R95）。全量 `./war3rs.ps1 test`／`build` 两窗均按用户令未跑。
