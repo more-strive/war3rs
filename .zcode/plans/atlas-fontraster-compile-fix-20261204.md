@@ -29,3 +29,11 @@
 
 - 建议：重构/写码窗收刀的聚焦验证清单纳入预览特性组合 check（与「lib 内联测试聚焦盲区」同族的口径缺口）；
 - 本刀出现前的既有警告（unused doc comment 等）非本刀面，归所属窗。
+
+## 出包读数（回填）
+
+- 提交 `3b2e1d485b699d70e8f1b562671eb317ce5b5c64`（4 文件：atlas.rs/emit.rs/providers.rs＋本记录）；
+- `package-milestone`（CARGO_NET_OFFLINE=true）run1＝新基线 `09240c65→3b2e1d48`，release 47.98s；
+- run2＝`REPRO match`，终包 sha256
+  `3df83ce7b3daea72dc2d92f3dde753740b0c9182339092360deb13319918fc73`
+  （source-commit=3b2e1d485b699…；两跑退出码均 0，落盘日志口径）。
