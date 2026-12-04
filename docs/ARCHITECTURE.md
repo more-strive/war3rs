@@ -83,6 +83,7 @@ flowchart TD
 - 呈现与 UI：`params`、`shell`、`adapter`、`present`、`frameui`、`gpu_ui`、`quad`、`texture`、`device`、`atlas`。
 - 帧组合：`frame3d`（Terrain→Model→HUD 固定绘制序）、`game_frame`（对局帧装配）。
 - 模型与动画：`model3d`、`anima`、`drawpass`、`geoset_anim`、`model_lights`、`particles`、`scene_lights`。
+  - `model3d.rs` 定义公开入口和渲染器状态。同目录下的 `mesh`、`camera`、`pipeline`、`animation`、`shading`、`particles` 和 `draw` 分别负责网格组装、相机、管线装配、动画、光照与雾、PRE2 粒子和绘制提交。
 - 地形：`terrain`／`terrain_mesh`／`terrain_gpu`／`terrain_art`／`terrain_blend`／`terrain_textured`／`terrain_normal`／`terrain_geoset`／`terrain_geoset_gpu`／`terrain_geoset_source`／`terrain_overlay`／`ground_pass`。
 - 世界场景：`world_scene`、`entity_binding`／`entity_model_source`／`entity_render`、`selection_circle`、`team_colors`、`unit_shadow`。
 - 设备带与坐标：`viewport_station`、`vstream_station`、`world_coords`、`camview`。

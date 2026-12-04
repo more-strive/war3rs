@@ -1,0 +1,226 @@
+//! GEOS 网格与材质层组装。
+
+use crate::model::MdlxModel;
+use crate::render::model_shading::ShadeLight;
+
+use super::MenuMaterial;
+
+/// 网格部件（一 geoset 一部件；索引区间进共享索引缓冲；纹理槽 None=灰阶）。
+pub struct MeshPart {
+    pub index_range: (u32, u32),
+    /// 纹理表下标（`ModelMesh::texture_paths`）；None=灰阶（1×1 白贴图）。
+    pub texture_slot: Option<usize>,
+    /// TEXS.flags 低 2 位（`0x6f13c250`＋`FUN_6f0eb600`：bit0=WrapWidth→U Repeat、
+    /// bit1=WrapHeight→V Repeat，缺位=ClampToEdge；无层/越界默认 3）。
+    pub texture_wrap: u8,
+    /// 层0 filter_mode 文件原值；对局旧承载仍读取此字段。
+    pub filter_mode: u32,
+    pub menu_material: MenuMaterial,
+}
+
+/// 展开后的网格（全 geoset 合批顶点 {pos3,uv2}×20B；段表→TriangleList
+/// 索引流 CPU 展开）。
+#[derive(Default)]
+pub struct ModelMesh {
+    pub vertices: Vec<[f32; 5]>,
+    pub indices: Vec<u32>,
+    pub parts: Vec<MeshPart>,
+    /// 唯一 TEXS 路径表（部件 texture_slot 解引用源；原样大小写）。
+    pub texture_paths: Vec<String>,
+    /// 越界 UV 集号拒绝计数。旧注「E-0274 事实⑦怪癖——MainMenu3d g27 uv_slot=1 仅 1 UVAS 集」
+    /// 系把层 `+0x24`（纹理动画号）误当 UV 集号的读法（E-0303 事实㊲㊹，2026-11-28 勘正）：
+    /// UV 集号读层 `+0x28` 后菜单 8 模型本计数全 0；与 [`crate::render::drawpass::MenuPassTable`]
+    /// 同口径。
+    pub uv_slot_rejected: usize,
+    /// 非三角形设备图元段计数（POINTS/LINES/LINE_STRIP——TriangleList 管线
+    /// 无等价发射；跳过并计数=结构化承载，三角形族语料不触）。
+    pub line_prim_segments: usize,
+    /// 逐部件 geoset 下标（与 `parts` 同序——GEOA 可见度表的配对键）。
+    pub part_geoset: Vec<u32>,
+    /// 逐部件顶点区间 `[起,止)`（与 `parts` 同序；`vertices` 下标——逐帧层动画写顶点用）。
+    pub part_vertex_range: Vec<(usize, usize)>,
+    /// GEOA 可见度表（E-0235 刀8+E-0276 ②+E-0235 ㉗+E-0274 ③④+E-0302；
+    /// [`super::Model3dRenderer::render`] 逐帧门控单一源）。
+    pub geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
+    /// 逐部件层动画表（E-0303 契约 10 KMTF 翻页轨与契约 11 TXAN 纹理矩阵；菜单路径每帧
+    /// 有效纹理号／UV 纹理矩阵的采样源，翻页候选贴图已登记进 `texture_paths`）。
+    /// 仅 [`ModelMesh::build_menu`] 建内容；[`ModelMesh::build`]（对局实体／审计）＝空表。
+    pub layer_anim: crate::render::layer_anim::LayerAnimTable,
+    /// 逐顶点法线 NRMS（与 `vertices` 同序；几何集无 NRMS＝零向量如实承载）——E-0304 契约 3 的逐顶点
+    /// 光照输入（GL 缺省不归一化，语料须自带单位法线）。
+    pub normals: Vec<[f32; 3]>,
+    /// 模型 LITE 灯表（E-0304 事实⑧㉘）——仅 [`ModelMesh::build_menu`] 建内容（菜单背景渲染器经
+    /// [`super::Model3dRenderer::set_scene_shading`] 消费）；[`ModelMesh::build`]（对局实体／审计）＝空表。
+    pub lights: Vec<ShadeLight>,
+}
+
+impl ModelMesh {
+    /// 通用构造（对局实体 `entity_render`／`game_frame`、审计与对拍）：层动画表为**空表**、
+    /// 纹理表＝层 0 静态贴图——E-0303 契约 10／11（KMTF 翻页／TXAN 纹理平移）只接菜单路径
+    /// （[`Self::build_menu`]），对局实体路径的旧整轨入口不接（对局线要用须另立契约）。
+    pub fn build(model: &MdlxModel) -> Self {
+        Self::build_impl(model, false)
+    }
+
+    /// 菜单路径构造（背景／角层装配 `menuflow::assemble::assemble_model_art`）：在通用构造之上
+    /// 建逐部件层动画表（E-0303 契约 10 KMTF 翻页轨、契约 11 TXAN 纹理矩阵），翻页候选贴图
+    /// 追加登记进 `texture_paths`（只追加——静态槽号不变）。
+    pub fn build_menu(model: &MdlxModel) -> Self {
+        Self::build_impl(model, true)
+    }
+
+    fn build_impl(model: &MdlxModel, with_layer_anim: bool) -> Self {
+        let mut vertices = Vec::new();
+        let mut indices = Vec::new();
+        let mut parts = Vec::new();
+        let mut texture_paths: Vec<String> = Vec::new();
+        let mut uv_slot_rejected = 0usize;
+        let mut line_prim_segments = 0usize;
+        let mut part_geoset: Vec<u32> = Vec::new();
+        let mut part_vertex_range: Vec<(usize, usize)> = Vec::new();
+        let mut part_layers: Vec<Option<&crate::model::MaterialLayer>> = Vec::new();
+        let mut normals: Vec<[f32; 3]> = Vec::new();
+        for (gs_index, gs) in model.geosets.iter().enumerate() {
+            if gs.positions.is_empty() || gs.indices.is_empty() {
+                continue;
+            }
+            part_geoset.push(gs_index as u32);
+            // 层0 配对前置（三源定谳：材质索引→层0）。**UV 集号＝层 +0x28**
+            // （`MaterialLayer::uv_set_id`；E-0303 事实㊲：装载期 `@0x6f13cb3d` 写趟记录
+            // +0x14；旧读法取层 +0x24＝纹理动画号——MainMenu3d 层 27 因此被当越界拒绝，
+            // 2026-11-28 M2 刀②勘正）。**0xffffffff=无指定→缺省首 UVAS 集**（E-0274⑤⑦
+            // 消费勘误 2026-11-20：菜单语料 18/18 geoset 恰 1 UVAS 集、17/18 层=-1，
+            // 原版满屏纹理与旧「无流→UV[0,0]」读法机械矛盾——-1 语义=缺省集合，语料域内
+            // 与「唯一集」重合；零 UVAS 集=真无流 None；越界值仍拒绝+计数）。
+            let layer = model
+                .materials
+                .get(gs.material_index() as usize)
+                .and_then(|m| m.layers.first());
+            part_layers.push(layer);
+            let uv = match layer.map(|l| l.uv_set_id()).unwrap_or(0xffff_ffff) {
+                0xffff_ffff => gs.uv_sets.first(),
+                set if (set as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[set as usize]),
+                _ => {
+                    uv_slot_rejected += 1;
+                    None
+                }
+            };
+            let vstart = vertices.len();
+            let base = vertices.len() as u32;
+            for (i, p) in gs.positions.iter().enumerate() {
+                let t = uv.and_then(|s| s.get(i)).copied().unwrap_or([0.0, 0.0]);
+                vertices.push([p[0], p[1], p[2], t[0], t[1]]);
+                normals.push(gs.normals.get(i).copied().unwrap_or([0.0; 3]));
+            }
+            part_vertex_range.push((vstart, vertices.len()));
+            // 段表（E-0285 定谳链单一源：PTYP→mode 映射+模合并+G1/G2 不变式
+            // 构建断言）；三角形族设备图元按 GL 语义展开（GL_TRIANGLES=
+            // floor(n/3) 三角〔GL 语义：不完整尾三角不画〕；STRIP 奇数三角
+            // 绕序翻转；FAN 首顶点扇出）。
+            let segs = crate::render::drawpass::geoset_segments(gs);
+            let start = indices.len() as u32;
+            let mut cursor = 0usize;
+            for seg in &segs {
+                let chunk = &gs.indices[cursor..cursor + seg.count as usize];
+                cursor += seg.count as usize;
+                match seg.mode {
+                    // mode3=GL_TRIANGLES。
+                    3 => {
+                        for tri in chunk.chunks_exact(3) {
+                            indices.extend_from_slice(&[
+                                base + u32::from(tri[0]),
+                                base + u32::from(tri[1]),
+                                base + u32::from(tri[2]),
+                            ]);
+                        }
+                    }
+                    // mode4=GL_TRIANGLE_STRIP（GL 规范分解：三角 j=(j,j+1,j+2)，
+                    // 奇数 j 绕序翻转 (j+1,j,j+2)——绕序保持是语义：菜单路径剔除
+                    // 开后它决定正面；对局路径剔除关=视觉等价）。
+                    4 => {
+                        for j in 0..chunk.len().saturating_sub(2) {
+                            let (a, b, c) = (j, j + 1, j + 2);
+                            let tri = if j % 2 == 0 { [a, b, c] } else { [b, a, c] };
+                            indices.extend_from_slice(&[
+                                base + u32::from(chunk[tri[0]]),
+                                base + u32::from(chunk[tri[1]]),
+                                base + u32::from(chunk[tri[2]]),
+                            ]);
+                        }
+                    }
+                    // mode5=GL_TRIANGLE_FAN（首顶点扇出：(0,j,j+1)）。
+                    5 => {
+                        for j in 1..chunk.len().saturating_sub(1) {
+                            indices.extend_from_slice(&[
+                                base + u32::from(chunk[0]),
+                                base + u32::from(chunk[j]),
+                                base + u32::from(chunk[j + 1]),
+                            ]);
+                        }
+                    }
+                    // mode0/1/2=POINTS/LINES/LINE_STRIP——无三角形等价发射。
+                    _ => line_prim_segments += 1,
+                }
+            }
+            // 纹理槽配对（三源定谳）：层0 textureId→TEXS；replaceable≠0
+            // =换色域未取→灰阶回退；层缺席=回退。
+            let texture_slot = layer.and_then(|l| {
+                crate::render::layer_anim::texture_slot_for(model, l.texture_id, &mut texture_paths)
+            });
+            let texture_wrap = layer
+                .and_then(|l| model.textures.get(l.texture_id as usize))
+                .map(|t| (t.flags & 3) as u8)
+                .unwrap_or(3);
+            parts.push(MeshPart {
+                index_range: (start, indices.len() as u32),
+                texture_slot,
+                texture_wrap,
+                filter_mode: layer.map(|l| l.filter_mode).unwrap_or(0),
+                menu_material: layer
+                    .map(|l| MenuMaterial::from_layer(l.filter_mode, l.shading_flags, l.alpha_f32))
+                    .unwrap_or_default(),
+            });
+        }
+        // 逐部件层动画表（E-0303 契约 10／11，仅菜单构造）：翻页候选贴图随后登记进同一纹理表。
+        let layer_anim = if with_layer_anim {
+            crate::render::layer_anim::LayerAnimTable::build(
+                model,
+                &part_layers,
+                &mut texture_paths,
+            )
+        } else {
+            crate::render::layer_anim::LayerAnimTable::default()
+        };
+        Self {
+            vertices,
+            normals,
+            indices,
+            parts,
+            texture_paths,
+            uv_slot_rejected,
+            line_prim_segments,
+            geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable::build(model, &part_geoset),
+            part_geoset,
+            part_vertex_range,
+            layer_anim,
+            // E-0304：灯表只接菜单构造（对局实体路径的光照面未证）。
+            lights: if with_layer_anim {
+                ShadeLight::from_model(model)
+            } else {
+                Vec::new()
+            },
+        }
+    }
+}
+
+/// 逐顶点所属部件下标（自 `ModelMesh::part_vertex_range` 展开；越界段按截断承载）。
+pub(super) fn part_of_vertex(mesh: &ModelMesh) -> Vec<u16> {
+    let mut out = vec![0u16; mesh.vertices.len()];
+    for (part, &(lo, hi)) in mesh.part_vertex_range.iter().enumerate() {
+        let hi = hi.min(out.len());
+        if lo < hi {
+            out[lo..hi].fill(part as u16);
+        }
+    }
+    out
+}
