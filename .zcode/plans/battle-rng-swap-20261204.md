@@ -106,8 +106,8 @@
 - HEAD 漂移：开工 `4c0cc79f`→提交前 `dbbf6c89`（其间 `9ac2f6dc`〔RNG-EV 任务记录回填〕、`dbbf6c89`〔ITEM2-EV 增补五〕两笔均纯文档、不触本窗文件）；隔离树建自 `dbbf6c89`。提交前 `git fetch`：`origin/main`＝本机 HEAD＝`dbbf6c89`，开工基 `4c0cc79f` 已在 origin/main 可见。
 - 轮号：取 **R85**——R84 已被 REMAIN7-EV 在盘面认领（`e0328.md`／`e0314.md`／`docs/EVIDENCE.md`／对局台账的未提交在途稿均写「R84」，HEAD 尚无）。
 - 共享件提交形：blob＝`git show HEAD:`＋本窗增量；盘面＝现盘面＋本窗增量（`e0328.md`、`docs/EVIDENCE.md`、对局台账盘面含 REMAIN7-EV 在途内容，照留不卷入；`e0253.md` 盘面因 `claim` 追加成混合行尾，blob 自 HEAD 字节重建后写回盘面）。施加脚本 `.local/rng-swap-20261204/apply_docs.py`（每锚恰一次断言）。
-- 提交：主提交（代码＋文档一笔，`scripts/window_stage.py commit`）；落库提交号与推送结果由收尾回填提交补记。
-- `.local/rng-swap-20261204/`：保留日志（`red-run.log`、`targeted-6.log`、`lib-1.log`、`check-1.log`、`official-*.log`、`final-check.log`）、`scratch/init_equiv.rs`（等价对拍源）、`apply_docs.py` 与 blob 样本；隔离树 `iso/`（先删 Junction）与独立 `target/` 为主提交落库后清理，结果见收尾回填。
+- 提交：主提交 `ec92a2b0`（代码＋文档一笔，`scripts/window_stage.py commit`，18 件：11 个 Rust 文件＋本记录按路径、6 份共享文档走 BLOBFILE；`git show --stat` 回读相符，提交后六个 BLOBFILE 件均报 `SKIP-WORKTREE-SYNC`——盘面或已等于新 blob，或载有 REMAIN7-EV 在途内容，均未被覆盖）。推送：`git push origin main` rc=0（经全局配置代理，`dbbf6c89..ec92a2b0`），推后 `git fetch` 核对 `origin/main`＝本机 HEAD＝`ec92a2b0`（ahead/behind 0/0）。逐档核对（盘面 vs 新 HEAD）：`e0253.md`／`e0269.md` 盘面＝HEAD；`e0328.md`／`docs/EVIDENCE.md`／对局台账盘面只多 REMAIN7-EV 在途内容；`docs/TRACKS.md` 盘面＝HEAD＋REMAIN7-EV 在途句（其已叠在本窗 R85 句之后）。
+- `.local/rng-swap-20261204/`（3.6M）：保留日志（`red-run.log`、`targeted-6.log`、`lib-1.log`、`check-1.log`、`official-*.log`、`final-check.log`、`no-run-1..8.log`）、`scratch/init_equiv.rs`（等价对拍源）、`apply_docs.py`／`fill_task_record.py`／`blob_hunks.py` 与 `docs/` 下的 blob 样本；隔离树 `iso/`（273M，先以 `rmjunction.ps1` 删 `testdata` Junction，`testdata` 实物未动）与独立 `target/`（12G）已删，`rm` rc=0 零残留。
 
 ## 文件面
 
