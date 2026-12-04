@@ -18,17 +18,17 @@ use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
 use crate::game_input::route::InputRouter;
 use crate::glue::evtrt::{
-    self, ActionEvent, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, OptionsControlValue,
-    SiblingRow, ESC_KEY_CODE,
+    self, ActionEvent, ESC_KEY_CODE, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace,
+    OptionsControlValue, SiblingRow,
 };
 use crate::glue::mousehit::Viewport;
 use crate::glue::screenmgr::{self, BuildError, ExtEvent, ScreenEvent};
 use crate::mpq::chain::{ArchiveChain, OpenedFile};
 use crate::render::UI_TEXTURE_FLAGS_BASE;
-use crate::render::{backdrop_background, DrawList};
+use crate::render::{DrawList, backdrop_background};
 
 use super::assemble::PatchResolver;
-use super::{AudioBackendBox, MenuPrefsStore, HOST_W};
+use super::{AudioBackendBox, HOST_W, MenuPrefsStore};
 
 /// UI 定标（E-0235 增补·定标面勘误②：0.8 FDF 单位=宿主满宽——有效像素尺度
 /// =宿主宽/0.8；800×600 下=1000。menu_preview/game_client 同源值）。
@@ -296,6 +296,10 @@ pub(crate) struct MenuRuntime {
     pub lan_chatroom: Option<super::lan::LanChatroomState>,
     /// 局域网真 UDP 6112 发现与 TCP 建房/加入/大厅多玩家同步传输宿主（E-0325 增补一 C7）。
     pub lan_net: super::lan_net::LanNetworkHost,
+    /// Play 交接载荷（Skirmish Play→启动体面登记；一次 Play 恰一次——
+    /// `LoadEntryRequested` 消费块写入，菜单相位终止时移交世界相位。
+    /// E-0229 面2⑤⑧；交接形=menuflow [`super::PlayHandoff`]）。
+    pub play_handoff: Option<super::PlayHandoff>,
     /// 本地化 `"GAMENAME"` 局名模板（E-0325 C3/C4）。
     pub lan_gamename_template: String,
     /// 本地化局域网校验报错串表（E-0325 C2/C3/C4）。
@@ -318,7 +322,11 @@ impl MenuRuntime {
             AUDIO_RAND,
         ) {
             Ok(_outcome) => {
-                println!("SCREEN-SWITCHED from={} to={} path={path}", opt_u8(from), target);
+                println!(
+                    "SCREEN-SWITCHED from={} to={} path={path}",
+                    opt_u8(from),
+                    target
+                );
                 for e in &self.rt.mgr.log[log0..] {
                     if let ScreenEvent::Ext(x) = e {
                         match x {
@@ -700,7 +708,7 @@ impl MenuRuntime {
     /// 首候选时长；层模型缺席或零匹配时返回 `0.0`（走 `FUN_6f7c0480` 媒体缺席停摆臂）。
     pub fn query_corner_media_duration(&self, layer: u8, ids: &[u32]) -> f32 {
         use super::cornerseq::{LAYER_CORNERS, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
-        use crate::glue::seqreq::{SequenceQueue, SpriteRng, SubmitOutcome, FLAG_REPLACE};
+        use crate::glue::seqreq::{FLAG_REPLACE, SequenceQueue, SpriteRng, SubmitOutcome};
 
         let slots: &[usize] = match layer {
             LAYER_TOP_LEFT => &[0],
@@ -1230,38 +1238,65 @@ impl MenuRuntime {
                 _ => {}
             }
         }
-        // Skirmish Play→装载屏入口（w37 R3·E-0229 面2 链尾+e0212j 启动体）：
-        // route 面只发 [`ExtEvent::LoadEntryRequested`]（启动体尾
-        // FUN_6f2e6520=SetScreen(1) 平面切屏）；本步消费=统一过渡切屏
-        // （CLoading 懒建既有钩子）+装载任务种子（标识值域=运行期数据，
-        // 单任务显式承载；请求名/预算文本源=Skirmish 地图选择态沿留）。
+        // Skirmish Play→装载屏入口（w37 R3·E-0229 面2 链尾+e0212j 启动体）。
+        // 本块=Play 处理器 `FUN_6f2da110` 体消费面：
+        // ① 地图门 `FUN_6f292200`（E-0229 面2⑤ 体级=E-0317② 谓词
+        //    `has_valid_map_selection`：选中条目非空∧type∉{5,6}）——失败=
+        //    取串 FUN_6f090b00(0x200)+错误框 FUN_6f29e8f0(0,0,0,4,1)，无请求
+        //    填充无通道无启动体（停留屏 5）；
+        // ② 地图路径 `FUN_6f29be90`（entry+0x4c 全路径；E-0316③）；
+        // ③ 启动体面：route 面只发 [`ExtEvent::LoadEntryRequested`]（启动体尾
+        //    FUN_6f2e6520=SetScreen(1) 平面切屏）；本步消费=统一过渡切屏
+        //    （CLoading 懒建既有钩子）+装载任务种子（标识值域=运行期数据，
+        //    单任务显式承载；请求名/预算文本源=装载请求载荷域沿留）；
+        // ④ 请求登记 `FUN_6f2d8970` 载荷具名形（`+0x14`=路径 0x104、`+0xc`
+        //    =param_3；门位 0x200=档内路径探测形——E-0229 面2⑤）+旗标打包器
+        //    `FUN_6f2c1510` 产物随行（param_4 域；E-0321①）→写入
+        //    [`Self::play_handoff`]，菜单相位终止时移交世界相位（启动体尾
+        //    FUN_6f1c5bb0 世界启动面的产品承载；通道段折并=
+        //    `game_session::LoadSession::from_play_request`——一次 Play 恰
+        //    一次装载请求）。
         if self.rt.mgr.log[since..]
             .iter()
             .any(|e| matches!(e, ScreenEvent::Ext(ExtEvent::LoadEntryRequested { .. })))
         {
-            println!(
-                "LOAD-ENTRY-REQUESTED source=skirmish-play (启动体 FUN_6f2848d0→SetScreen(1))"
-            );
-            self.switch_with_audio(1, "skirmish-play-start");
-            switched = true;
-            if self.loading.is_some() {
-                self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
-                {
-                    let (map_path, adv_flags) = self
-                        .map_list
-                        .as_ref()
-                        .map(|ml| {
-                            (
-                                ml.selected_map_path().map(str::to_string),
-                                ml.adv_options.pack_flags(),
-                            )
-                        })
-                        .unwrap_or((None, crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS));
+            let selection = self
+                .map_list
+                .as_ref()
+                .filter(|ml| ml.browser.has_valid_map_selection())
+                .and_then(|ml| ml.selected_map_path().map(str::to_string));
+            if let Some(map_path) = selection {
+                let adv_flags = self
+                    .map_list
+                    .as_ref()
+                    .map(|ml| ml.adv_options.pack_flags())
+                    .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS);
+                println!(
+                    "LOAD-ENTRY-REQUESTED source=skirmish-play (启动体 FUN_6f2848d0→SetScreen(1))"
+                );
+                self.switch_with_audio(1, "skirmish-play-start");
+                switched = true;
+                if self.loading.is_some() {
+                    self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
                     println!(
-                        "LOAD-REQUEST source=skirmish-play map={} adv_flags={adv_flags:#x} (E-0316 C5＋E-0321 C1 FUN_6f2c1510)",
-                        map_path.as_deref().unwrap_or("none-selected")
+                        "LOAD-REQUEST source=skirmish-play map={map_path} adv_flags={adv_flags:#x} (E-0316 C5＋E-0321 C1 FUN_6f2c1510)"
+                    );
+                    self.play_handoff = Some(super::PlayHandoff {
+                        request: crate::game_session::PlayRequest {
+                            map_path: map_path.clone().into(),
+                            flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                        },
+                        adv_flags,
+                    });
+                    println!(
+                        "PLAY-REQUEST-REGISTERED map={map_path} flags={:#x} gate_bit=true (+0xc=param_3/+0x14=路径0x104；通道段折并=game_session::from_play_request；E-0229 面2⑤)",
+                        crate::game_session::PLAY_REQUEST_GATE_BIT
                     );
                 }
+            } else {
+                println!(
+                    "PLAY-GATE-REJECTED reason=no-map-selection (FUN_6f292200 失败→FUN_6f090b00(0x200)+FUN_6f29e8f0(0,0,0,4,1) 错误框面；E-0229 面2⑤+E-0317②)"
+                );
             }
         }
         // 退出链边沿（E-0114② case0xc/0xd → FUN_6f057820→6f057830 系统族；
@@ -1868,9 +1903,37 @@ impl MenuRuntime {
         // 屏 6/10/13/14 走模式根枚举；set_screen 直切与 switch_with_audio 两入口同归此单一收口点，loaded 旗防重入）。
         match self.rt.mgr.current {
             Some(5) => {
-                if let Some(ml) = self.map_list.as_mut() {
-                    if !ml.loaded {
+                let fresh_load = self.map_list.as_ref().is_some_and(|ml| !ml.loaded);
+                if fresh_load {
+                    if let Some(ml) = self.map_list.as_mut() {
                         ml.load_from_pref(&mut self.rt.prefs);
+                    }
+                    // 装载几何审计行（工程承载=MOUSE-CANDIDATES 同族：列表行命中
+                    // =容器矩形+行高，行帧为动态渲染叠加非槽55 注册控件——装配期
+                    // 候选表不覆盖，此行=子进程测试坐标单一源）。
+                    let container = self
+                        .map_list
+                        .as_ref()
+                        .map(|ml| ml.container_frame)
+                        .unwrap_or_default();
+                    if let Some(slot) = self.slots.get(5).and_then(|s| s.as_ref()) {
+                        if let Some(lr) = super::maplist::SkirmishMapListState::find_container_rect(
+                            &self.rt.mgr.arena,
+                            &slot.tree,
+                            slot.root,
+                            self.host,
+                            UI_SCALE,
+                            container,
+                        ) {
+                            println!(
+                                "MAPLIST-GEOMETRY container={container} rect=[{:.0},{:.0},{:.0},{:.0}] row_h={:.1} (装载几何审计——列表行命中测试坐标源)",
+                                lr[0],
+                                lr[1],
+                                lr[2],
+                                lr[3],
+                                (crate::glue::maplist::ROW_HEIGHT_UI * UI_SCALE).max(1.0)
+                            );
+                        }
                     }
                 }
             }
@@ -2425,11 +2488,11 @@ impl MenuRuntime {
                             frame.append(&slot.list, &slot.payload_cache);
                         }
                         {
-                            use super::lan::subscreen::{
-                                adaptive_overlay, SubScreenInstance, ADV_OPTIONS_PANE,
-                                MAP_INFO_PANE,
-                            };
                             use super::lan::LanSubScreens;
+                            use super::lan::subscreen::{
+                                ADV_OPTIONS_PANE, MAP_INFO_PANE, SubScreenInstance,
+                                adaptive_overlay,
+                            };
                             // 屏 9：`AdvancedOptionsPane` 子屏叠层带 5 个复选框勾选态（句柄取子屏独立帧池）。
                             let adv_checked = match cur {
                                 9 => lan_create_extras
@@ -2934,7 +2997,16 @@ pub(super) fn walk_and_load_with_widgets(
                         let f = frame_rect.unwrap_or([0.0; 4]);
                         println!(
                             "LOGO-EMIT screen={screen} frame-rect=[{:.0},{:.0},{:.0},{:.0}] dst=[{:.0},{:.0},{:.0},{:.0}] texture={} seq={} (E-0297 契约：内容定尺寸·原点=帧矩形左下角·静态 Stand=层 alpha 恒 1)",
-                            f[0], f[1], f[2], f[3], dst[0], dst[1], dst[2], dst[3], logo.texture_path, logo.sequences.len()
+                            f[0],
+                            f[1],
+                            f[2],
+                            f[3],
+                            dst[0],
+                            dst[1],
+                            dst[2],
+                            dst[3],
+                            logo.texture_path,
+                            logo.sequences.len()
                         );
                     }
                 }
@@ -3052,7 +3124,9 @@ pub(super) fn walk_and_load_with_widgets(
     {
         let _ = font;
         if verbose {
-            println!("TEXT-EMIT-SKIPPED screen={screen} reason=fontraster-feature-off (结构化降级，不静默)");
+            println!(
+                "TEXT-EMIT-SKIPPED screen={screen} reason=fontraster-feature-off (结构化降级，不静默)"
+            );
         }
     }
     degraded

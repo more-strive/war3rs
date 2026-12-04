@@ -11,7 +11,11 @@
 //! SinglePlayer/Options 纵向——第 50 轮 A4 运行期实证消费〔boot 不经 Title
 //! 键盘门；Title/E-0126⑩ 建模沿留〕——消费 `glue::screenmgr`/`glue::evtrt`
 //! 运行期+E-0029×E-0129 音频过渡+menu_preview 同源装配，证据契约见 menuflow.rs
-//! 档头）。`--map` 在场 → 对局相位（下文世界入口链，行为不变）。
+//! 档头）。**Skirmish Play 交接（2026-12-04 单人 Play 生产断点刀）**：菜单内
+//! Main Menu→Single Player→Skirmish→选图→Play＝启动体面（E-0229 面2⑤⑧）
+//! →`MenuExit::Play` 交接→世界相位以 `LoadSession::from_play_request` 消费
+//! （origin=MenuPlay；一次 Play 恰一次装载请求；地图门拒=E-0229 面2⑤ 失败
+//! 尾不交接）。`--map` 在场 → 对局相位（下文世界入口链，行为不变）。
 //!
 //! # 目标链（用户令 → 本仓落点）
 //!
@@ -84,7 +88,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use war3::assetflow::AssetFlow;
-use war3::devchain::backend::{fullscreen_select, ModePrefs};
+use war3::devchain::backend::{ModePrefs, fullscreen_select};
 use war3::entity_store::DooFamilyBands;
 use war3::frame_driver::FrameDriver;
 use war3::game_hud::{HudAssetContext, HudRuntime};
@@ -104,7 +108,7 @@ use war3::script_runtime::ScriptSource;
 use war3::world_entry::{EntryStartError, WorldEntryChain};
 use war3::worldstart::WorldStartFailure;
 
-use self::cli::{parse_args, parse_input_script, Args, USAGE};
+use self::cli::{Args, USAGE, parse_args, parse_input_script};
 use self::client_host::ClientHost;
 use self::headless::run_headless;
 use self::terrain::{build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu};
@@ -378,7 +382,9 @@ fn print_ignored_args(args: &Args) -> usize {
 }
 
 /// 菜单相位入口（装配+运行=menuflow 单一源；证据契约见 menuflow.rs 档头）。
-fn run_menu_phase(args: &Args) -> i32 {
+/// 返回交接形：`MenuExit::Play`=Skirmish Play 请求在案，移交世界相位
+/// （启动体尾 FUN_6f1c5bb0 世界启动面的产品承载，E-0229 面2⑧）。
+fn run_menu_phase(args: &Args) -> war3::menuflow::MenuExit {
     println!("MENU-MODE phase=menu (boot→Title→MainMenu；--map 缺席=菜单相位，原版启动链同序)");
     print_ignored_args(args);
     // 输入脚本 fail-fast 解析（文法与世界相位共用单文法）。
@@ -387,7 +393,7 @@ fn run_menu_phase(args: &Args) -> i32 {
         Some(Ok(s)) => Some(s),
         Some(Err(why)) => {
             eprintln!("ARG-ERROR: --input-script {why}");
-            return EXIT_USAGE;
+            return war3::menuflow::MenuExit::Code(EXIT_USAGE);
         }
     };
     let cfg = war3::menuflow::MenuConfig {
@@ -408,7 +414,7 @@ fn run_menu_phase(args: &Args) -> i32 {
         // 对局入口菜单相位保持缺省行为）。
         time_offset_ms: 0,
     };
-    war3::menuflow::run(cfg, schedule.as_ref())
+    war3::menuflow::run_with_play_handoff(cfg, schedule.as_ref())
 }
 
 fn real_main() -> i32 {
@@ -418,9 +424,35 @@ fn real_main() -> i32 {
         Err(code) => return code,
     };
     // 相位分派（2026-11-16 菜单相位追加；2026-11-18 起实现体=war3::menuflow
-    // 统一模块——与 menu_preview 交付 exe 同一源）：`--map` 缺席=菜单相位。
-    let Some(map) = args.map.clone() else {
-        return run_menu_phase(&args);
+    // 统一模块——与 menu_preview 交付 exe 同一源）：`--map` 缺席=菜单相位；
+    // Play 请求在案=移交世界相位（E-0229 面2⑧：启动体尾 FUN_6f1c5bb0 世界
+    // 启动面——一次 Play 恰一次装载请求，经 LoadSession::from_play_request
+    // 消费）。
+    // 安装根先行（菜单 Play 交接的路径解析承载位：引擎侧 Ordinal_289/Storm
+    // 对请求 `+0x14` 路径按安装根解析〔E-0048 路径域〕；产品=相对路径按
+    // --datadir 接绝对——LoadSession 存在门=进程 CWD 语义，组合根解析）。
+    let root: PathBuf = match &args.datadir {
+        Some(p) => PathBuf::from(p),
+        None => exe_dir(),
+    };
+    let (map, play_handoff) = match args.map.clone() {
+        Some(map) => (map, None),
+        None => match run_menu_phase(&args) {
+            war3::menuflow::MenuExit::Code(code) => return code,
+            war3::menuflow::MenuExit::Play(handoff) => {
+                let resolved = if handoff.request.map_path.is_absolute() {
+                    handoff.request.map_path.clone()
+                } else {
+                    root.join(&handoff.request.map_path)
+                };
+                let map = resolved.display().to_string();
+                println!(
+                    "MENU-PLAY-HANDOFF map={map} flags={:#x} adv_flags={:#x} origin=menu-play (启动体尾 FUN_6f1c5bb0 世界启动面；请求路径按安装根解析=组合根承载，E-0229 面2⑧+E-0048 路径域)",
+                    handoff.request.flags, handoff.adv_flags
+                );
+                (map, Some(handoff))
+            }
+        },
     };
 
     // 0b. 输入脚本 fail-fast 解析（坏 token=用法错，不进装载）。
@@ -449,11 +481,8 @@ fn real_main() -> i32 {
     );
     let gate = activate_gate(args.activate_gate_open);
 
-    // 1. 安装根前检（目录+Game.dll+四 MPQ；名表单一源=ARCHIVE_OPEN_TABLE）。
-    let root: PathBuf = match &args.datadir {
-        Some(p) => PathBuf::from(p),
-        None => exe_dir(),
-    };
+    // 1. 安装根前检（目录+Game.dll+四 MPQ；名表单一源=ARCHIVE_OPEN_TABLE；
+    //    root=相位分派处已解——菜单 Play 交接解析与此前检同源）。
     if let Some(missing) = install_root_missing(&root) {
         println!(
             "INSTALL-ROOT-ERROR root={} missing={missing}",
@@ -464,7 +493,15 @@ fn real_main() -> i32 {
     println!("INSTALL-ROOT root={}", root.display());
 
     // 2. 装载（LoadSession 单一源；HUD 绑定=GameHost 内部同一接口，E-0209）。
-    let session = match LoadSession::new(&map, LoadPolicy::default()).run() {
+    //    菜单 Play 交接=from_play_request（origin=MenuPlay，E-0229 面2⑧ 接缝
+    //    ——classify→存在门→容器链同链；-loadfile 形=new 保持不变）。
+    let from_menu_play = play_handoff.is_some();
+    let session = match match play_handoff {
+        Some(handoff) => {
+            LoadSession::from_play_request(handoff.request, LoadPolicy::default()).run()
+        }
+        None => LoadSession::new(&map, LoadPolicy::default()).run(),
+    } {
         StartOutcome::Started(s) => s,
         StartOutcome::Failed(f) => {
             println!(
@@ -486,7 +523,12 @@ fn real_main() -> i32 {
     };
     let map_name = session.hud_snapshot().map_name.clone();
     let players = session.hud_snapshot().player_count;
-    println!("SESSION-STARTED map={map_name} players={players}");
+    let origin_label = if from_menu_play {
+        "menu-play"
+    } else {
+        "loadfile"
+    };
+    println!("SESSION-STARTED map={map_name} players={players} origin={origin_label}");
     let mut hud = match HudRuntime::bind(
         &session,
         HudAssetContext::new(&root).with_resolution(HOST_W, HOST_H),
@@ -854,7 +896,9 @@ fn real_main() -> i32 {
             war3::netsession::state_name(driver.chain().world().session_gate_state())
         );
     } else {
-        println!("GATE-CLOSED reason=no-open-gate (trigger source unproven; explicit injection discipline)");
+        println!(
+            "GATE-CLOSED reason=no-open-gate (trigger source unproven; explicit injection discipline)"
+        );
     }
 
     // 6. 帧循环（入口显式时间戳→FrameInput；模式分派）。

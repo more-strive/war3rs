@@ -5,16 +5,15 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use super::mouse;
-use super::runtime::{opt_u8, InputReadings, MenuRuntime};
-use super::{MenuConfig, HOST_H, HOST_W};
-use crate::game_input::source::{host_mouse_button, HostMouseButton, InputOrigin, NormalizedInput};
+use super::runtime::{InputReadings, MenuRuntime, opt_u8};
+use super::{HOST_H, HOST_W, MenuConfig};
+use crate::game_input::source::{HostMouseButton, InputOrigin, NormalizedInput, host_mouse_button};
 use crate::glue::evtrt;
 use crate::render::frameui::submit_audit_e0234;
 use crate::render::shell::CLEAR_COLOR;
 use crate::render::{
-    clamp_surface_extent, derive_present_mode, derive_surface_config, pollster,
-    select_adapter_index, upload_rgba8_mips, wgpu, GpuUiRenderer, MAX_QUADS_PER_BATCH,
-    WINDOW_TITLE,
+    GpuUiRenderer, MAX_QUADS_PER_BATCH, WINDOW_TITLE, clamp_surface_extent, derive_present_mode,
+    derive_surface_config, pollster, select_adapter_index, upload_rgba8_mips, wgpu,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, WindowEvent};
@@ -850,7 +849,11 @@ impl MenuApp {
                 audit.stats.draw_acc_05c,
                 audit.stats.prims_acc_060,
                 audit.stats.calls_064,
-                if FINISH_GATE_FLAG_504_20 { "closed" } else { "open" },
+                if FINISH_GATE_FLAG_504_20 {
+                    "closed"
+                } else {
+                    "open"
+                },
                 ui.texture_epoch(),
             );
             let texs = self.tex_cache.as_ref().expect("上行刚建");
@@ -977,10 +980,7 @@ impl MenuApp {
                 if let Some((t, eye, at, fov, near, far)) = bg_cam_diag {
                     println!(
                         "DUMP-CAM t={:.1}ms eye=({:.2},{:.2},{:.2}) at=({:.2},{:.2},{:.2}) fov={:.5} near={:.1} far={:.1}",
-                        t,
-                        eye[0], eye[1], eye[2],
-                        at[0], at[1], at[2],
-                        fov, near, far
+                        t, eye[0], eye[1], eye[2], at[0], at[1], at[2], fov, near, far
                     );
                 }
             }
@@ -1020,7 +1020,12 @@ impl MenuApp {
                 }
             }
         }
-        let exit_now = self.exit_requested || self.menu.exit_requested || self.budget_hit();
+        // Play 交接（E-0229 面2⑧ 启动体尾=世界启动面）：请求在案=菜单相位
+        // 终止条件（与退出链/预算同门）。
+        let exit_now = self.exit_requested
+            || self.menu.exit_requested
+            || self.menu.play_handoff.is_some()
+            || self.budget_hit();
         if exit_now {
             self.exit_requested = true;
             el.exit();
@@ -1441,9 +1446,13 @@ impl ApplicationHandler for MenuApp {
     }
 }
 
-/// 在窗菜单运行入口（winit 事件循环+预算；返回进程退出码——退出链/预算/
-/// 关窗统一码 0，GPU 失败码 5）。
-pub(super) fn run_windowed(menu: MenuRuntime, cfg: &MenuConfig, started: Instant) -> i32 {
+/// 在窗菜单运行入口（winit 事件循环+预算；返回 [`super::MenuExit`]——退出
+/// 链/预算/关窗=码 0，GPU 失败码 5，Play 请求在案=移交世界相位）。
+pub(super) fn run_windowed(
+    menu: MenuRuntime,
+    cfg: &MenuConfig,
+    started: Instant,
+) -> super::MenuExit {
     println!(
         "MODE menuflow=1 windowed=1 (winit event loop + GpuUiRenderer direct; budgets frames={:?} ms={:?})",
         cfg.budget_frames, cfg.budget_ms
@@ -1452,14 +1461,14 @@ pub(super) fn run_windowed(menu: MenuRuntime, cfg: &MenuConfig, started: Instant
         Ok(el) => el,
         Err(e) => {
             println!("GPU-FAILED stage=event-loop kind={e:?}");
-            return super::EXIT_GPU;
+            return super::MenuExit::Code(super::EXIT_GPU);
         }
     };
     event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = MenuApp::new(menu, cfg);
     if event_loop.run_app(&mut app).is_err() {
         println!("GPU-FAILED stage=window kind=event-loop-run");
-        return super::EXIT_GPU;
+        return super::MenuExit::Code(super::EXIT_GPU);
     }
     let adapter = app.adapter_label.clone();
     app.menu.print_audio_calls();
@@ -1481,9 +1490,20 @@ pub(super) fn run_windowed(menu: MenuRuntime, cfg: &MenuConfig, started: Instant
         adapter
     );
     if app.error {
-        return super::EXIT_GPU;
+        return super::MenuExit::Code(super::EXIT_GPU);
     }
-    super::EXIT_OK
+    // Play 交接面（启动体尾=世界启动；E-0229 面2⑧）：请求在案→移交世界
+    // 相位（组合根 game_client 消费）。
+    if let Some(handoff) = app.menu.play_handoff.take() {
+        println!(
+            "MENU-EXIT outcome=play map={} flags={:#x}",
+            handoff.request.map_path.display(),
+            handoff.request.flags
+        );
+        return super::MenuExit::Play(handoff);
+    }
+    println!("MENU-EXIT outcome=code");
+    super::MenuExit::Code(super::EXIT_OK)
 }
 
 #[cfg(test)]

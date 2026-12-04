@@ -154,8 +154,60 @@ pub struct MenuConfig {
     pub time_offset_ms: u64,
 }
 
+// ---------------------------------------------------------------------------
+// Play 交接（启动体尾=世界启动面的产品承载；E-0229 面2⑤⑧）
+// ---------------------------------------------------------------------------
+
+/// Skirmish Play 交接载荷：菜单相位在启动体面终止，装载请求移交世界相位。
+///
+/// 证据（全部在库，零新取证）：
+/// - 请求形=[`game_session::PlayRequest`]（`FUN_6f2d8970` 载荷具名形：
+///   `+0x14`=路径缓冲 0x104、`+0xc`=param_3（门位 0x200 选路径源）——
+///   E-0229 面2⑤；通道段折并=`game_session::LoadSession::from_play_request`
+///   〔572de224 刀F3 既有消费——接收端派发环 E-0229 未决4 未证，不建通道
+///   模型〕）；
+/// - `adv_flags`=旗标打包器 `FUN_6f2c1510` 产物（param_4，落请求对象
+///   `+0x10`；E-0321① 7 对控件位表——世界相位消费沿留，随行承载不冒充
+///   已消费）；
+/// - 交接时点=启动体序（E-0229 面2⑧：`FUN_6f2848d0` 路径门+SetScreen(1
+///   Loading)+**FUN_6f1c5bb0 世界启动**）——菜单相位终止=世界启动面的产品
+///   承载；装载屏逐帧预算泵（E-0271④ `FUN_6f30e910` 会话装载查询）与真实
+///   装载会话的逐帧耦合=沿留（menuflow 档头登记，呈现归 TR-GLUE 后刀）。
+#[derive(Debug, Clone)]
+pub struct PlayHandoff {
+    /// 装载请求（一次 Play 恰一次装载请求——`FUN_6f2da110` 请求填充面）。
+    pub request: crate::game_session::PlayRequest,
+    /// 旗标打包器产物（param_4 域；世界相位消费沿留）。
+    pub adv_flags: u32,
+}
+
+/// 菜单流程运行结果：进程退出码（既有语义）或 Play 交接（移交世界相位）。
+#[derive(Debug)]
+pub enum MenuExit {
+    /// 退出链/预算/GPU 失败（码位=EXIT_*）。
+    Code(i32),
+    /// Play 请求登记→移交世界相位（正常入口 Main Menu→Single Player→
+    /// Skirmish→选图→Play 的第一处生产断点）。
+    Play(PlayHandoff),
+}
+
 /// 菜单流程入口（装配→无头/在窗运行；返回进程退出码）。
+///
+/// 诊断入口（menu_preview）不接世界相位：Play 交接按既有语义返回正常码
+/// （交接面结构化行已出；组合根用 [`run_with_play_handoff`]）。
 pub fn run(cfg: MenuConfig, schedule: Option<&BTreeMap<u64, Vec<NormalizedInput>>>) -> i32 {
+    match run_with_play_handoff(cfg, schedule) {
+        MenuExit::Code(code) => code,
+        MenuExit::Play(_) => EXIT_OK,
+    }
+}
+
+/// 菜单流程入口（交接形；game_client 组合根消费 `MenuExit::Play` 落世界相位
+/// ——启动体尾 FUN_6f1c5bb0 世界启动面的产品承载，E-0229 面2⑧）。
+pub fn run_with_play_handoff(
+    cfg: MenuConfig,
+    schedule: Option<&BTreeMap<u64, Vec<NormalizedInput>>>,
+) -> MenuExit {
     let started = std::time::Instant::now();
     match assemble::assemble(&cfg) {
         Ok(menu) => {
@@ -165,7 +217,7 @@ pub fn run(cfg: MenuConfig, schedule: Option<&BTreeMap<u64, Vec<NormalizedInput>
                 window::run_windowed(menu, &cfg, started)
             }
         }
-        Err(code) => code,
+        Err(code) => MenuExit::Code(code),
     }
 }
 
@@ -289,10 +341,23 @@ fn feed_script_inputs(
     schedule: &BTreeMap<u64, Vec<NormalizedInput>>,
 ) -> KeyTally {
     use crate::game_input::KeyKind;
+    // 帧节拍=25ms（frame_driver `fixed_cadence` 同源锚：0 起×25ms）——
+    // headless 无墙钟的显式工程承载：E-0270⑤ 墙钟定时器泵在脚本帧界推进
+    // （此前 headless 只喂键鼠面不推钟，定时器回投链〔SP→Skirmish case0x1a
+    // 等〕在脚本驱动下不可达；窗口化=window.rs 主帧循环真墙钟同序：泵先于
+    // 本帧输入）。既有短脚本（帧 ≤13=0.325s）零波及：布防延迟下界=0.2s
+    // （0x13 显式 +0.2s，E-0270⑤）且须先入屏 4/5 布防带。
+    const FRAME_SECS: f64 = 0.025;
     let mut t = KeyTally::default();
-    'outer: for (_, events) in schedule {
+    'outer: for (frame, events) in schedule {
+        if menu.exit_requested || menu.play_handoff.is_some() {
+            break 'outer;
+        }
+        let now = *frame as f64 * FRAME_SECS;
+        menu.rt.set_timer_clock(now);
+        menu.pump_case_timers(now);
         for e in events {
-            if menu.exit_requested {
+            if menu.exit_requested || menu.play_handoff.is_some() {
                 break 'outer;
             }
             match e {
@@ -328,7 +393,7 @@ fn run_headless(
     mut menu: MenuRuntime,
     schedule: Option<&BTreeMap<u64, Vec<NormalizedInput>>>,
     started: std::time::Instant,
-) -> i32 {
+) -> MenuExit {
     println!("MODE menuflow=1 headless=1 (scripted key feed; not a behavior-evidence run)");
     let tally = match schedule {
         Some(s) => {
@@ -368,7 +433,18 @@ fn run_headless(
         "SUMMARY faces_fed={} elapsed_ms=0 adapter=headless",
         tally.faces_fed
     );
-    EXIT_OK
+    // Play 交接面（启动体尾=世界启动；E-0229 面2⑧）：请求在案→移交世界
+    // 相位（组合根 game_client 消费；menu_preview 包装层回正常码）。
+    if let Some(handoff) = menu.play_handoff.take() {
+        println!(
+            "MENU-EXIT outcome=play map={} flags={:#x}",
+            handoff.request.map_path.display(),
+            handoff.request.flags
+        );
+        return MenuExit::Play(handoff);
+    }
+    println!("MENU-EXIT outcome=code");
+    MenuExit::Code(EXIT_OK)
 }
 
 // ---------------------------------------------------------------------------
@@ -1544,9 +1620,30 @@ mod tests {
         assert_eq!(m.rt.mgr.current, Some(4), "FUN_6f2e4170((教程旗!=0)*2+4)→4");
     }
 
+    /// Skirmish 地图列表合成扫描源（`Maps\FrozenThrone` 两图；生产=散文件树
+    /// read_dir——语料 Maps 树=空重打包，M17 注记同款承载）。
+    fn inject_skirmish_scan(m: &mut MenuRuntime) {
+        if let Some(ml) = m.map_list.as_mut() {
+            ml.set_scan(Box::new(|rel: &str| {
+                let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
+                if norm.ends_with("Maps/FrozenThrone") {
+                    Ok(vec![
+                        ("(4)LostTemple.w3x".to_string(), false),
+                        ("(8)ScorchedEarth.w3x".to_string(), false),
+                    ])
+                } else {
+                    Ok(Vec::new())
+                }
+            }));
+        }
+    }
+
     /// Skirmish Play→装载屏真实入口（w37 R3·E-0229 面2 链尾+e0212j 启动体）：
-    /// case0x0b→route LoadEntryRequested→pump 统一切屏 1+CLoading 懒建+队列
-    /// 种子——Loading「正常入口可达」⛔→✅；预算文本源=地图选择态沿留。
+    /// case0x0b→地图门（选中非空）→route LoadEntryRequested→pump 统一切屏 1
+    /// +CLoading 懒建+队列种子+**Play 请求登记**（`FUN_6f2d8970` 载荷面→
+    /// `play_handoff`）——Loading「正常入口可达」⛔→✅；预算文本源=装载请求
+    /// 载荷域沿留。地图门拒分支另测
+    /// `skirmish_play_map_gate_rejects_without_selection`。
     #[test]
     fn skirmish_play_enters_loading_screen() {
         if !corpus_ready() {
@@ -1554,12 +1651,24 @@ mod tests {
             return;
         }
         let mut m = assemble_menu();
+        // 合成扫描源+偏好串（地图门需要非空选中——E-0229 面2⑤ FUN_6f292200）。
+        inject_skirmish_scan(&mut m);
+        let map_rel = r"Maps\FrozenThrone\(8)ScorchedEarth.w3x";
+        m.rt.prefs.write_text(0x43, Some(map_rel));
         to_main_menu(&mut m);
         click_control(&mut m, 2, "SinglePlayerButton");
         assert_eq!(m.rt.mgr.current, Some(4));
         click_control(&mut m, 4, "SkirmishButton");
         assert_eq!(m.pump_case_timers(1.0), 1);
         assert_eq!(m.rt.mgr.current, Some(5), "SP→Skirmish");
+        assert!(
+            m.map_list
+                .as_ref()
+                .unwrap()
+                .browser
+                .has_valid_map_selection(),
+            "偏好回选成立（地图门输入面，E-0316③/E-0317②）"
+        );
         // Play：route 面 LoadEntryRequested→pump 消费（启动体尾 SetScreen(1)）。
         click_control(&mut m, 5, "PlayGameButton");
         assert!(dispatched(&mut m, 5, 0x0b), "PlayGameButton case0x0b");
@@ -1573,6 +1682,28 @@ mod tests {
         assert!(
             (3.0..=300.0).contains(&loading.budget),
             "预算算式空集 basis=3.0（文本源沿留）"
+        );
+        // Play 请求登记（`FUN_6f2d8970` 载荷具名形；一次 Play 恰一次——E-0229
+        // 面2⑤；通道段折并=game_session::from_play_request 消费位）。
+        let handoff = m.play_handoff.as_ref().expect("Play 请求登记在案");
+        assert_eq!(
+            handoff.request.map_path.to_string_lossy(),
+            map_rel,
+            "请求 +0x14 路径=选中项全路径（FUN_6f29be90 面）"
+        );
+        assert_eq!(
+            handoff.request.flags,
+            crate::game_session::PLAY_REQUEST_GATE_BIT,
+            "请求 +0xc=param_3（门位 0x200=档内路径探测形——E-0229 面2⑤）"
+        );
+        assert!(handoff.request.gate_bit());
+        assert_eq!(
+            handoff.adv_flags,
+            0x600 | 0x40 | 0x30 | 0x8,
+            "随行旗标=FUN_6f2c1510 打包器产物：LockTeams 0x600+TeamsTogether 0x40\
+             +(+0x198 菜单 idx0→0x30〔E-0321① 勘正=ObserversMenu〕)+(+0x19c 菜单 \
+             idx0→0x8〔=MapVisibility〕)；注意 0x648（ADV_OPT_DEFAULT_FLAGS）=引擎\
+             默认旗标寄存器值（FUN_6f2e5de0），非打包器产物"
         );
         // 预算 tick 到完成（会话装载=false 支：耗尽→满标度+完成通知）。
         let done = m.pump_loading_tick(10.0, false, 0);
@@ -1589,6 +1720,192 @@ mod tests {
             )),
             "入口请求事件在案"
         );
+    }
+
+    /// Play 地图门拒分支（E-0229 面2⑤ 失败尾）：无选中→`FUN_6f292200` 失败
+    /// →取串 FUN_6f090b00(0x200)+错误框 FUN_6f29e8f0(0,0,0,4,1)，无启动体面
+    /// ——不切屏 1、不建装载运行态、不登记请求（停留屏 5）。
+    #[test]
+    fn skirmish_play_map_gate_rejects_without_selection() {
+        if !corpus_ready() {
+            println!("SKIP skirmish_play_gate: corpus missing ({CORPUS})");
+            return;
+        }
+        let mut m = assemble_menu();
+        // 偏好串空→懒装载跳过（MAPLIST-SKIP）→列表空无选中（地图门输入=∅）。
+        to_main_menu(&mut m);
+        click_control(&mut m, 2, "SinglePlayerButton");
+        click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
+        assert_eq!(m.rt.mgr.current, Some(5));
+        assert!(
+            !m.map_list
+                .as_ref()
+                .unwrap()
+                .browser
+                .has_valid_map_selection(),
+            "无选中（地图门拒输入面）"
+        );
+        click_control(&mut m, 5, "PlayGameButton");
+        assert!(dispatched(&mut m, 5, 0x0b), "case0x0b 照常分发（route 面）");
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(5),
+            "门拒：停留 Skirmish（失败尾=取串+错误框，无启动体）"
+        );
+        assert!(m.loading.is_none(), "无 CLoading 懒建");
+        assert!(
+            m.play_handoff.is_none(),
+            "无请求登记（一次 Play 一次请求的拒绝侧）"
+        );
+    }
+
+    /// 世界启动宿主（world_entry_e0231 `FullHost` 同面：全门放行+速率档 0；
+    /// 仅 `WorldStartHost`——接缝测到 `begin_world` 终门为止）。
+    #[derive(Default)]
+    struct SeamWorldStartHost;
+
+    impl crate::worldstart::WorldStartHost for SeamWorldStartHost {
+        fn world_init(&mut self) -> bool {
+            true
+        }
+        fn gate_flag(&mut self) -> bool {
+            true
+        }
+        fn session_switch_reset(&mut self) -> bool {
+            true
+        }
+        fn gate_0x104(&mut self) -> bool {
+            true
+        }
+        fn mapset_ready(&mut self) -> bool {
+            true
+        }
+        fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+            true
+        }
+        fn rate_idx_param(&mut self) -> u32 {
+            0
+        }
+        fn probe_0210a0(&mut self) -> bool {
+            true
+        }
+        fn cgameui_present(&mut self) -> bool {
+            true
+        }
+        fn in_game_mode(&mut self) -> bool {
+            true
+        }
+        fn gfx_adapter_ok(&mut self) -> bool {
+            true
+        }
+        fn has_pending_result(&mut self) -> bool {
+            false
+        }
+    }
+
+    /// 接缝回归（正常入口第一处生产断点）：Main Menu→Single Player→Skirmish
+    /// →选择已入语料的近战图〔war3.mpq 内 `(2)BootyBay.w3m` 提取承载——生产
+    /// FS 扫描=散文件树，语料 Maps 树空重打包故以临时盘真档+合成扫描闭包对
+    /// 合，M17 注记同款〕→Play→**请求登记→`LoadSession::from_play_request`
+    /// （origin=MenuPlay）→`WorldEntryChain` 可观测状态**（E-0229 面2⑤⑧×
+    /// E-0212 装载链×E-0231 刀5 接缝；组合根 game_client `main.rs` 同序）。
+    #[test]
+    fn menu_play_handoff_reaches_load_session_and_world_entry_chain() {
+        use std::num::NonZeroUsize;
+        use std::sync::atomic::{AtomicU32, Ordering};
+
+        if !corpus_ready() {
+            println!("SKIP menu_play_seam: corpus missing ({CORPUS})");
+            return;
+        }
+        // Booty Bay 提取到临时盘（world_entry_e0231 同法；序号唯一防并行互踩）。
+        static SEQ: AtomicU32 = AtomicU32::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let src = std::path::Path::new(CORPUS).join("war3.mpq");
+        let mut archive = crate::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+        let crypt = crate::mpq::CryptTable::new();
+        let blob = archive
+            .read_file(&crypt, b"(2)BootyBay.w3m")
+            .expect("BootyBay 提取失败");
+        let tmp_root = std::env::temp_dir().join(format!("menu_play_seam_{seq}"));
+        let maps_dir = tmp_root.join("Maps");
+        std::fs::create_dir_all(&maps_dir).expect("临时 Maps 目录建");
+        let map_abs = maps_dir.join("(2)BootyBay.w3m");
+        std::fs::write(&map_abs, &blob).expect("临时容器写盘");
+        let map_rel_pref = format!(r"{}\Maps\(2)BootyBay.w3m", tmp_root.display());
+
+        let mut m = assemble_menu();
+        // 合成扫描源（真档在临时盘；扫描闭包按绝对 scan_root 回条目——生产=
+        // 散文件树 read_dir 同形）。
+        let root_uri = tmp_root.display().to_string().replace('\\', "/");
+        if let Some(ml) = m.map_list.as_mut() {
+            ml.set_scan(Box::new(move |rel: &str| {
+                let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
+                if norm == format!("{root_uri}/Maps") {
+                    Ok(vec![("(2)BootyBay.w3m".to_string(), false)])
+                } else {
+                    Ok(Vec::new())
+                }
+            }));
+        }
+        // 偏好串=临时盘绝对路径（装载/回选/选中全走真实链；引擎侧偏好域=安装
+        // 根相对或绝对皆 Storm 解析域，E-0048——测试以绝对路径承载真档对合）。
+        m.rt.prefs.write_text(0x43, Some(map_rel_pref.as_str()));
+
+        // 菜单输入链（真实输入事件面：click_control=命中→槽3 分发同 bin 鼠标链）。
+        to_main_menu(&mut m);
+        click_control(&mut m, 2, "SinglePlayerButton");
+        click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
+        assert_eq!(m.rt.mgr.current, Some(5), "SP→Skirmish（case0x1a 回投）");
+        assert!(
+            m.map_list
+                .as_ref()
+                .unwrap()
+                .browser
+                .has_valid_map_selection(),
+            "真档回选成立（偏好全路径→FS 条目命中）"
+        );
+        click_control(&mut m, 5, "PlayGameButton");
+        assert!(dispatched(&mut m, 5, 0x0b));
+        assert_eq!(m.rt.mgr.current, Some(1), "启动体→SetScreen(1)");
+        let handoff = m.play_handoff.take().expect("Play 请求登记");
+        assert!(handoff.request.gate_bit(), "档内路径探测形（门位 0x200）");
+
+        // 世界相位消费（组合根 game_client main.rs 同序；E-0229 面2⑧ 接缝）。
+        let session = match crate::game_session::LoadSession::from_play_request(
+            handoff.request,
+            crate::game_session::LoadPolicy::default(),
+        )
+        .run()
+        {
+            crate::game_session::StartOutcome::Started(s) => s,
+            other => panic!("Booty Bay Play 请求应成功入会话，得 {other:?}"),
+        };
+        assert_eq!(
+            session.origin(),
+            crate::game_session::LoadOrigin::MenuPlay { gate_bit: true },
+            "装载来源=菜单 Play（两源可辨，E-0229 面2⑤）"
+        );
+        assert_eq!(
+            session.hud_snapshot().map_name,
+            "Booty Bay",
+            "会话地图名（w3i 面）"
+        );
+        // 世界入口链（E-0231 刀5 接缝面；2 槽/本机槽 1——world_entry 同基线）。
+        let mut chain =
+            crate::world_entry::WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
+        let mut host = SeamWorldStartHost;
+        chain
+            .begin_world(&mut host, true, 0, 0)
+            .expect("世界启动编排过终门（FUN_6f1c5bb0 十三段）");
+        assert_eq!(
+            chain.chain_phase(),
+            crate::world_entry::ChainPhase::WorldInitialized,
+            "接缝可观测态：世界编排终门已过、走时门未开（WorldInitialized）"
+        );
+        let _ = std::fs::remove_dir_all(&tmp_root);
     }
 
     /// Skirmish 地图列表流程（E-0316 C5 接线，M17）：偏好串→屏 5 入场懒装载
@@ -1813,12 +2130,13 @@ mod tests {
                 m.feed_skirmish_key(0x202),
                 "Backspace dir_up on screen {scr}"
             );
-            assert!(m
-                .file_list_for_screen(scr)
-                .unwrap()
-                .browser
-                .sub_path
-                .is_empty());
+            assert!(
+                m.file_list_for_screen(scr)
+                    .unwrap()
+                    .browser
+                    .sub_path
+                    .is_empty()
+            );
 
             // 双击文件行 1 → 派发 case 0 (OK)
             let before = m.rt.log.len();

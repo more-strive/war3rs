@@ -9,18 +9,18 @@ use std::path::{Path, PathBuf};
 
 #[cfg(feature = "fontraster")]
 use super::runtime::FontRuntime;
-use super::runtime::{chain_read, walk_and_load, MenuRuntime, ScreenVisual};
+use super::runtime::{MenuRuntime, ScreenVisual, chain_read, walk_and_load};
 use super::{AudioBackendBox, MenuPrefsStore, PrefsStoreKind};
 use crate::audio::{AudioDirector, LoopFrameState, NameResolver, NullBackend};
-use crate::fdf::cframe::{def_node_from_tree, FrameId};
+use crate::fdf::cframe::{FrameId, def_node_from_tree};
 use crate::fdf::dfa::Dfa;
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::Definitions;
 use crate::fdf::value::ValueFaces;
+use crate::glue::Screens;
 use crate::glue::builders;
 use crate::glue::screenmgr;
-use crate::glue::Screens;
-use crate::loader::installroot::{open_install_root_default, InstallRootError, OpenedInstallRoot};
+use crate::loader::installroot::{InstallRootError, OpenedInstallRoot, open_install_root_default};
 use crate::mpq::chain::ArchiveChain;
 use crate::pe::PeImage;
 use crate::render::DrawList;
@@ -138,7 +138,7 @@ pub(super) fn open_root_with_chain(
 #[cfg(feature = "fontraster")]
 fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime, String> {
     use crate::font::raster::{Align, FreetypeLibrary};
-    use crate::loader::installroot::{hex_lower, Sha256};
+    use crate::loader::installroot::{Sha256, hex_lower};
 
     let ttf = chain_read(chain, gamedir, "Fonts\\FRIZQT__.TTF")
         .map_err(|e| format!("Fonts\\FRIZQT__.TTF: {e}"))?;
@@ -307,7 +307,10 @@ fn load_menu_fog(
                 Ok(fog) => {
                     println!(
                         "MODEL3D-BG-FOG ok path={path} section=MenuZFog index={SPRITE_LAYER_VERSION} mode={} start={} end={} density={} color=({},{},{})",
-                        fog.mode, fog.start, fog.end, fog.density,
+                        fog.mode,
+                        fog.start,
+                        fog.end,
+                        fog.density,
                         (fog.color[0] * 255.0).round() as u32,
                         (fog.color[1] * 255.0).round() as u32,
                         (fog.color[2] * 255.0).round() as u32
@@ -648,7 +651,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             "SCREEN-BUILT index={i} class={class} name={name} quads={} textures={} tex-idx-max={} payload-ok={}/{}",
             slot.list.quads.len(),
             textures,
-            tex_idx_max.map(|n| n.to_string()).unwrap_or_else(|| "-".into()),
+            tex_idx_max
+                .map(|n| n.to_string())
+                .unwrap_or_else(|| "-".into()),
             textures - degraded,
             textures
         );
@@ -725,6 +730,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         chain,
         gamedir: gamedir.clone(),
         lan_net: crate::menuflow::lan_net::LanNetworkHost::default(),
+        play_handoff: None,
         host,
         viewport: crate::glue::mousehit::Viewport {
             x0: 0.0,
@@ -1287,7 +1293,11 @@ fn assemble_logo_sprite(
         println!(
             "LOGO-ASSEMBLE-PENDING reason=not-quad geosets={} verts={} (结构锚=1 geoset/4 顶点/6 索引)",
             model.geosets.len(),
-            model.geosets.first().map(|g| g.positions.len()).unwrap_or(0)
+            model
+                .geosets
+                .first()
+                .map(|g| g.positions.len())
+                .unwrap_or(0)
         );
         return None;
     }
@@ -1370,7 +1380,7 @@ pub(super) fn reapply_options_init(rt: &mut crate::glue::evtrt::EventRuntime, wh
 
 fn apply_options_init_tagged(rt: &mut crate::glue::evtrt::EventRuntime, line: &str) {
     use crate::glue::evtrt::opttabs::{
-        apply_options_prefs_init, PrefsInitEvent, OPTIONS_INIT_SEQUENCE, OPTIONS_INIT_VT10C_SLOTS,
+        OPTIONS_INIT_SEQUENCE, OPTIONS_INIT_VT10C_SLOTS, PrefsInitEvent, apply_options_prefs_init,
     };
     // 读前置物化（FUN_6f023ed0 未命中 atol 默认值回存——读闭包 Fn 域，
     // 先读后查两段承载）。
@@ -1434,7 +1444,10 @@ fn load_prefs(rt: &mut crate::glue::evtrt::EventRuntime, kind: PrefsStoreKind) -
             #[cfg(feature = "win32")]
             {
                 let mut store = crate::prefs::win32_registry::Win32Registry::new();
-                match rt.prefs.load_from_registry(&mut store, crate::prefs::Selector::All) {
+                match rt
+                    .prefs
+                    .load_from_registry(&mut store, crate::prefs::Selector::All)
+                {
                     Ok(()) => println!(
                         "PREF-LOADED store=registry selector=all (E-0005/32/36 读链：HKCU→HKLM 回落)"
                     ),

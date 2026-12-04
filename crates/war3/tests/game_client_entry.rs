@@ -321,3 +321,96 @@ fn input_script_bad_token_usage_error() {
     ]);
     assert_eq!(code, 2, "坏 token 应码 2（先于 --map 缺失检查面）：");
 }
+
+// ---------------------------------------------------------------------------
+// ⑧ 菜单相位正常入口 Play 交接（2026-12-04 单人 Play 生产断点刀；E-0229 面
+//    2⑤⑧×E-0316/E-0317×E-0212×E-0231 接缝；headless 帧节拍=25ms 显式工程
+//    承载——E-0270⑤ 墙钟定时器泵脚本帧界推进）。真机/在窗验证归 TR-HARNESS。
+// ---------------------------------------------------------------------------
+
+/// 从装配 stdout 提取注册控件矩形（MOUSE-CANDIDATES 行）。
+fn probe_rect(out: &str, screen: u8, name: &str) -> Option<[i32; 4]> {
+    let want = format!("MOUSE-CANDIDATES screen={screen} name={name} ");
+    for line in out.lines() {
+        if let Some(rest) = line.strip_prefix(&want) {
+            let Some(rect) = rest.split("rect=[").nth(1) else {
+                continue;
+            };
+            let body = rect.trim_end_matches(']');
+            let nums: Vec<i32> = body
+                .split(',')
+                .filter_map(|s| s.trim().parse().ok())
+                .collect();
+            if nums.len() == 4 {
+                return Some(nums.try_into().ok()?);
+            }
+        }
+    }
+    None
+}
+
+fn center(r: [i32; 4]) -> (i32, i32) {
+    ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+}
+
+/// ⑧a〔正例沿留注记〕bin 级「选图→Play→世界全链」headless 不可达：偏好种
+/// 子无 CLI/文件通道——`skirmish_V1` 缺省=空串（E-0009 表，crates/war3/src/
+/// prefs/table.rs）→ 屏 5 懒装载按 E-0316② 空串早退（MAPLIST-SKIP，列表空
+/// 无行可点）；`--prefs-store registry` 在缺省 feature（win32 关）下=结构化
+/// 跳过。正例全链回归=lib 接缝测
+/// `menuflow::tests::menu_play_handoff_reaches_load_session_and_world_entry_
+/// chain`（真实输入链→Play 请求→LoadSession(origin=MenuPlay)→
+/// WorldEntryChain::begin_world=WorldInitialized）；真偏好数据/在窗 e2e 归
+/// TR-HARNESS/他机。
+
+/// ⑧b 正常入口门拒分支（E-0229 面2⑤ 失败尾）：无选中 Play→错误框面，不切
+/// 屏 1、不交接、不进世界相位（停留 Skirmish，退出码 0）。
+#[test]
+fn menu_play_normal_entry_gate_rejection_no_selection() {
+    if !install_ready() {
+        eprintln!("SKIP_ENV 安装根语料不全：{CORPUS}");
+        return;
+    }
+    let (_c, probe) = run_bin(&["--headless", "--prefs-store", "memory", "--datadir", CORPUS]);
+    let sp = center(probe_rect(&probe, 2, "SinglePlayerButton").expect("SP 候选行"));
+    let sk = center(probe_rect(&probe, 4, "SkirmishButton").expect("Skirmish 候选行"));
+    let pl = center(probe_rect(&probe, 5, "PlayGameButton").expect("Play 候选行"));
+    // 偏好空→列表空无选中（语料 Maps 树=空重打包：生产扫描源零条目）。
+    // 时序同 ⑧a：Skirmish 点击早于入场布防 0x1a 到期（帧 28）。
+    let script = format!(
+        "@0:mouse:l:down:{sx}:{sy};@1:mouse:l:up:{sx}:{sy};\
+         @20:mouse:l:down:{kx}:{ky};@21:mouse:l:up:{kx}:{ky};\
+         @45:mouse:l:down:{px}:{py};@46:mouse:l:up:{px}:{py}",
+        sx = sp.0,
+        sy = sp.1,
+        kx = sk.0,
+        ky = sk.1,
+        px = pl.0,
+        py = pl.1,
+    );
+    let (code, out) = run_bin(&[
+        "--headless",
+        "--prefs-store",
+        "memory",
+        "--datadir",
+        CORPUS,
+        "--input-script",
+        &script,
+    ]);
+    assert_eq!(code, 0, "门拒=原版正确行为（非进程失败）：\n{out}");
+    assert!(
+        out.contains("MAPLIST-SKIP reason=pref-empty"),
+        "偏好空跳过行：\n{out}"
+    );
+    assert!(
+        out.contains("PLAY-GATE-REJECTED reason=no-map-selection"),
+        "地图门拒行（FUN_6f292200 失败尾）：\n{out}"
+    );
+    assert!(
+        out.contains("SCREENSET final-current=5"),
+        "停留 Skirmish：\n{out}"
+    );
+    assert!(!out.contains("LOAD-ENTRY-REQUESTED"), "零启动体面：\n{out}");
+    assert!(!out.contains("MENU-PLAY-HANDOFF"), "零交接：\n{out}");
+    assert!(!out.contains("SESSION-STARTED"), "零世界相位：\n{out}");
+}
