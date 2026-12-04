@@ -60,3 +60,5 @@
   - Lost Temple（电脑槽 1 orc.ai／槽 2 human.ai）：`timers={armed:33,cancelled:0,rearmed:0,fires:23}`；两槽各 `runs=2,resumes=1,init_runs=1,last_code=3,dispatched=36`、`resume_pc=0x2f86(12166)/0x2f50(12112)`、挂起中；5 线程/槽，首跑＋续跑＋交替 33 条。
   - **下一处真实停点**：两图主线程均停在 `Exit 3`（Sleep 挂起）＋`suspended=true`＋`resume_pc≠0`——即链已推进到「挂起—定时唤醒—自保存 pc 续跑」循环内，非 R82/R88 的 `Exit 2/300000＋CodeRunPending` 死停点。
 - 长档 `AIDRIVE_FRAMES=24000`（隔离树 `--nocapture`，退出码 0，`finished in 68.02s`）：Booty Bay `fam1_now=600.000s,fam1_ticks=72000,timers={armed:1508,fires:1503},pumped=72000`、线程 `runs=7,resumes=6,init_runs=1,last_code=3,dispatched=4,resume_pc=12112,suspended=true`；Lost Temple `timers={armed:3012,fires:3002}`、两槽各 `runs=7,resumes=6,init_runs=1,last_code=3,resume_pc=12166/12112,suspended=true`。**两档结论一致**：240 秒（200 帧）与 600 秒（24000 帧）均稳定停在 `Exit 3` 挂起循环，续跑计数随定时到期持续递增，无卡死/无 pc 丢失。
+
+- **提交号**：`b0b7037d`（24 文件；`sentinel --fix` clean → `window_stage.py commit`；两 BLOBFILE 文件 EOL 归一后提交字节读回核验含本窗改动）。本窗工作树干净退场。
