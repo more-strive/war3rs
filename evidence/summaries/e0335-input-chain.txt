@@ -1,0 +1,71 @@
+# e0335 对局输入与命令链（INPUT-EV 2026-12-05）Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 目标哈希＝开工基线
+
+## A. Q3 CWorldFrameWar3 vt 切基（TD/COL/写站/slot）
+  [PASS] vt[-1]@0x6f98dcbc=COL(WaypointIndicator) 1 槽表界
+  [PASS] 0x6f98dcc4=COL(RallyIndicator) 1 槽表界
+  [PASS] 0x6f98dccc=COL pTD 名=.?AVCWorldFrameWar3@@
+  [PASS] CWorldFrameWar3 vt[0]=0x6f031fb0(AddRef)
+  [PASS] vt[10]=FUN_6f3683f0（逐事件世界拾取，0.12s 节流门 [+0x1c4]/[+0x390]）
+  [PASS] vt[11]=FUN_6f368480（状态更新：节流累积器复位＋选容器 UI 刷新）
+  [PASS] vt[12]=FUN_6f3681c0（光标刷新，21 形）
+  [PASS] vt[14]=FUN_6f367c70（光标/信号总装，0x1a0068 发送）
+  [PASS] vt[16]=FUN_6f368160（move 臂：CSelectionManager/CDragScrollManager）
+  [PASS] ctor 写 [this+0xb4]=0x6f98ddb8（副 vt 字段，字节 C7 86 B4 00 00 00 …）
+  [PASS] CWorldFrameWar3 vt 写站恰 2: ['0x6f35f000', '0x6f36031d']
+  [PASS] 0x6f368440 首字节=0x43（FUN_6f3683f0 体内 modrm，非函数序言）→ 勘误候选：非独立第二体
+
+## B. Q2 框选/点选链（模式 vt＋事件码＋0x1a0068）
+  [PASS] CDragSelectMode vt=0x6f98beb0
+  [PASS] CDragSelectMode vt[10]=0x6f3908f0（EnableDragSelect 取消槽 [+0x28]）
+  [PASS] CDragSelectMode slot3=0x6f39fd20（事件臂）
+  [PASS] CTarget/CDragScroll/CSignal vt=0x6f98be80/ee0/bf10
+  [PASS] 路由器 0x400500c9..cd 跳表=['6f09b545', '6f09b565', '6f09b59c', '6f09b5b8', '6f09b5d4']
+  [PASS] c9 臂→call [vt+0x3c]
+  [PASS] ca 臂→call [vt+0x40]
+  [PASS] cb 臂→call [vt+0x44]
+  [PASS] cc 臂→call [vt+0x48]
+  [PASS] cd 臂→call [vt+0x4c]
+  [PASS] 0x1a0068 dword 站恰 10: ['0x6f351b19', '0x6f35f96e', '0x6f35f973', '0x6f367e35', '0x6f367ee5', '0x6f367fb6', '0x6f368087', '0x6f39fcda', '0x6f39fd2a', '0x6f3a095c']
+  [PASS] 发送站含 CWorldFrameWar3 slot14 体 0x6f367c70
+  [PASS] FUN_6f379120 E8 调用站恰 7: ['0x6f372b27', '0x6f373967', '0x6f375da7', '0x6f379894', '0x6f379a0d', '0x6f379e85', '0x6f39a38d']
+  [PASS] FUN_6f373c00 E8 调用站恰 5（对合 E-0262 callers=5）
+  [PASS] FUN_6f363020 E8 调用站恰 21（全在 FUN_6f3681c0 体内）
+
+## C. Q1 CCommandBar vt 与记录侧
+  [PASS] CCommandBar vt-1 COL pTD 名=.?AVCCommandBar@@
+  [PASS] vt[0]=0x6f0baa00、vt[2]覆写=0x6f38a210
+  [PASS] 表界 vt[27]=0（27 槽）
+  [PASS] 表界后=PDB 源路径串（CCommandBar.cpp 带）
+  [PASS] CCommandBar_Ctor@0x6f37fc80 E8 站 1
+  [PASS] CCommandBar_FindButton@0x6f398950 E8 站 30（≥14）
+
+## D. Q5 CSelectionWar3/CUnitSet vt
+  [PASS] CSelectionWar3 vt[-1] COL→TD 名
+  [PASS] CSelectionWar3 vt 4 槽
+  [PASS] CSelectionWar3 vt 写站恰 2: ['0x6f26eddb', '0x6f26f15c']（ctor@~0x6f26ed7c 邻域 0x6f26eddb＋0x6f26f15c）
+  [PASS] ctor 写站字节 C7 06 08 4A 97 6F（imm32@0x6f26eddb）
+  [PASS] CUnitSet vt=0x6f970764 写站恰 15
+  [PASS] CUnitSet vt 4 槽（与 CSelectionWar3 共 3 槽＝公共基）
+  [PASS] FUN_6f272110 读 [this+0x1c0]（同步选表容器）→ 勘误候选：E-0328『[sel+0x00]』标注
+
+## E. Q4 UI 点单带通道扫描（负结论多通道）
+  [PASS] 0x6f69c830: E8=0 push=0 C7=0 rdata/data=0
+  [PASS] 0x6f69d0c0: E8=0 push=1 C7=0 rdata/data=0
+  [PASS] 0x6f69d360: E8=0 push=0 C7=0 rdata/data=0
+  [PASS] 0x6f69deb0: E8=0 push=1 C7=0 rdata/data=0
+  [PASS] 0x6f69d910: E8=0 push=0 C7=0 rdata/data=0
+  [PASS] 0x6f69e060: E8=0 push=1 C7=0 rdata/data=0
+  [PASS] 0x6f69e240: E8=0 push=0 C7=0 rdata/data=0
+  [PASS] 0x6f69e770: E8=0 push=1 C7=0 rdata/data=0
+  [PASS] 四内层体各恰 1 push 站（外层体尾＝回调指针传参）
+  [PASS] FUN_6f272150 E8 站 19，其中 0x6f69 带占 17（四件套体全经遍历原语）
+
+## F. uc_emu32 真字节对拍（三式）
+  [PASS] F1 FUN_6f272110：[this+0x1c0] 传穿到 FUN_6f272150 的 ECX（同步选表容器转发）
+   F2 ctor 中途止（预期：深层子对象无替身）: EmuError
+  [PASS] F2 CCommandBar_Ctor：[this]=0x6f990030、TSHashTable ctor 命中 3/2
+   F3 ctor 中途止（预期）: EmuError
+  [PASS] F3 CWorldFrameWar3 ctor：[this]=0x6f98dcd0、[this+0xb4]=0x6f98ddb8
+
+-- 合计 54 PASS / 0 FAIL

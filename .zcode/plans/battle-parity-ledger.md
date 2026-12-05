@@ -2049,3 +2049,21 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **收窄追加与勘误候选**：`e0209.md`（沿留①②⑤）、`e0255.md`（映射收口＋候选五条）、`e0264.md`（未决①）；E-0333 勘误候选表 K1–K5（E-0196／E-0213「单调转发」、E-0255 四处、E-0259「小地图尺寸域」语义——dword 下标读法已与 ctor 对拍一致）。他档原文不改，归归属窗裁决。
 - **未决（移交，八条）**：世界血条发射体入口清单；`[0x6fb593f4]` 运行期写方；healthbars 二级间接 8 站；小地图基矩阵／绘制管线／事件 u·v 产生方；肖像装载链与调度链；Q1 tooltip 构建体与四把本地化键名；运行期取值配方（只写不执行）；建模边界。
 - **验证口径**：六探针 226/226、六摘要双跑同哈希；`cargo test -p war3 --test evidence_index_format` 实跑结果记任务记录。**全量未跑**（2026-12-05 用户令「多窗口开发不要全量跑」——本窗零 `crates/` 触碰）。零 REA job、零 War3.exe 启动／attach。
+
+
+### R103 第③轮（2026-12-05）＝纯取证：INPUT-EV 对局输入与命令链（E-0335 新登）
+
+- 对局帧类定谳＝CWorldFrameWar3（vt=0x6f98dcd0 57 槽、副 vt +0xb4=0x6f98ddb8、ctor=FUN_6f35efb0、[CGameUI+0x3bc] 直证）；slot10/11/12=FUN_6f3683f0/6f368480/6f3681c0（逐事件世界拾取/状态更新/光标刷新 21 形）；鼠标路由=CLayerInputObserver 槽3 路由器 0x400500c9..cd 五码→当前输入目标 vt+0x3c..4c；门翻转体 0x6f34ebd0（[wf+0x1c0/0x1c4]）。
+- 模式族四 vt 全闭（CTargetMode 0x6f98be80/CDragSelectMode 0x6f98beb0/CDragScrollMode 0x6f98bee0/CSignalMode 0x6f98bf10，各 11 槽）；框选链=0x400500c9 按下→CDragSelectMode slot3→FUN_6f373690→FUN_6f379120＋0x1a0068 信号（slot14 FUN_6f367c70 发，带矩形角）→FUN_6f373ac0(CSelectionManager)；FUN_6f379120 E8 恰 7 站六宿主（未决④ 主闭合）。
+- CCommandBar vt=0x6f990030（27 槽、唯一覆写 vt[2]=deleting dtor；ctor 真字节对拍过）——增补二沿留半边收窄；点击→订单换算体=子按钮帧挂接仍沿留。
+- CSelectionWar3 vt=0x6f974a08（4 槽）＋ctor 布局（双 TSHashTable +0x14/+0xdc）；CUnitSet vt=0x6f970764（4 槽，共基 3 槽）；UI 点单带内层体=选择遍历原语 FUN_6f272150 逐单位回调（正边新证），泵侧注册站沿留；E-0262 勘误候选四条（vt 基/FUN_6f368440 伪影/FUN_6f363020×21 定性/布局行对象归属）。
+- 探针 `probe_e0335_input_chain.py` 54 PASS/0 FAIL 双跑同哈希；零 REA job、零 War3.exe、零 crates/；全量未跑（多窗口令，本窗只跑 evidence_index_format）。
+
+
+### R103 第③轮（2026-12-05）＝纯取证：INPUT-EV 对局输入与命令链（E-0335 新登）
+
+- 对局帧类定谳＝CWorldFrameWar3（vt=0x6f98dcd0 57 槽、副 vt +0xb4=0x6f98ddb8、ctor=FUN_6f35efb0、[CGameUI+0x3bc] 直证）；slot10/11/12=FUN_6f3683f0/6f368480/6f3681c0（逐事件世界拾取/状态更新/光标刷新 21 形）；鼠标路由=CLayerInputObserver 槽3 路由器 0x400500c9..cd 五码→当前输入目标 vt+0x3c..4c；门翻转体 0x6f34ebd0（[wf+0x1c0/0x1c4]）。
+- 模式族四 vt 全闭（CTargetMode 0x6f98be80/CDragSelectMode 0x6f98beb0/CDragScrollMode 0x6f98bee0/CSignalMode 0x6f98bf10，各 11 槽）；框选链=0x400500c9 按下→CDragSelectMode slot3→FUN_6f373690→FUN_6f379120＋0x1a0068 信号（slot14 FUN_6f367c70 发，带矩形角）→FUN_6f373ac0(CSelectionManager)；FUN_6f379120 E8 恰 7 站六宿主（未决④ 主闭合）。
+- CCommandBar vt=0x6f990030（27 槽、唯一覆写 vt[2]=deleting dtor；ctor 真字节对拍过）——增补二沿留半边收窄；点击→订单换算体=子按钮帧挂接仍沿留。
+- CSelectionWar3 vt=0x6f974a08（4 槽）＋ctor 布局（双 TSHashTable +0x14/+0xdc）；CUnitSet vt=0x6f970764（4 槽，共基 3 槽）；UI 点单带内层体=选择遍历原语 FUN_6f272150 逐单位回调（正边新证），泵侧注册站沿留；E-0262 勘误候选四条（vt 基/FUN_6f368440 伪影/FUN_6f363020×21 定性/布局行对象归属）。
+- 探针 `probe_e0335_input_chain.py` 54 PASS/0 FAIL 双跑同哈希；零 REA job、零 War3.exe、零 crates/；全量未跑（多窗口令，本窗只跑 evidence_index_format）。
