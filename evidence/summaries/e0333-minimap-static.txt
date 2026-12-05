@@ -1,0 +1,235 @@
+E-0333 对局小地图（CMinimap）字节面探针 v1（HUD-EV Q2，2026-12-05）
+对象：testdata\WarcraftIIIFrozenThrone\Game.dll；通道：capstone 5.0.7 线性解码＋E8／E9 rel32 与全镜像字节扫描（Bin 复用 hudres_static）；零 REA job、零 War3.exe 启动
+PASS Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+§1 虚表与 RTTI
+  .?AVCMinimap@@ vt 0x6f99244c 58 槽：+0x00=6f031fb0 +0x04=6f38ac20 +0x28=6f0a22b0 +0x2c=6f3a45a0 +0x30=6f3a3120 +0x38=6f3a2e10 +0x3c=6f3a30d0 +0x40=6f3a2fa0 +0x68=6f3a2d90 +0xe4=6f39a680
+PASS CMinimap 虚表 0x6f99244c：58 槽；+0x04=FUN_6f38ac20、+0x28=FUN_6f0a22b0、+0x2c=FUN_6f3a45a0、+0x30=FUN_6f3a3120、+0x38=FUN_6f3a2e10、+0x3c=FUN_6f3a30d0、+0x40=FUN_6f3a2fa0、+0x68=FUN_6f3a2d90、+0xe4=FUN_6f39a680
+PASS 槽 +0x2c FUN_6f3a45a0：无 E8／E9；dword 引用恰虚表槽 ⇒ 只经虚表派发进入
+PASS 槽 +0x30 FUN_6f3a3120：无 E8／E9；dword 引用恰虚表槽 ⇒ 只经虚表派发进入
+PASS 槽 +0x38 FUN_6f3a2e10：无 E8／E9；dword 引用恰虚表槽 ⇒ 只经虚表派发进入
+PASS 槽 +0x3c FUN_6f3a30d0：无 E8／E9；dword 引用恰虚表槽 ⇒ 只经虚表派发进入
+PASS 槽 +0x40 FUN_6f3a2fa0：无 E8／E9；dword 引用恰虚表槽 ⇒ 只经虚表派发进入
+PASS 槽 +0x68 FUN_6f3a2d90：无 E8／E9；dword 引用恰虚表槽 ⇒ 只经虚表派发进入
+PASS 槽 +0xe4 FUN_6f39a680：无 E8／E9；dword 引用恰虚表槽 ⇒ 只经虚表派发进入
+
+§2 整函数钉（自入口线性解码到 ret 或在册跳转表基址：指令条数＋全文 sha256 前 16 位）
+  FUN_6f382140  697 条 08d09aac57f9f051
+  FUN_6f38ac20   18 条 660f8420737f5fa7
+  FUN_6f3913b0   84 条 66e476e40011e8f5
+  FUN_6f0a22b0   21 条 276b7c841ad3a104
+  FUN_6f3a45a0  252 条 284ea3e3093d1282
+  FUN_6f3a3120  837 条 2071ec7cf82fb960
+  FUN_6f3a2e10  106 条 7db1bf3bfc6faee5
+  FUN_6f3a30d0   27 条 b5875e9428fa7a0c
+  FUN_6f3a2fa0   83 条 c5b6b6ed165e0102
+  FUN_6f3a2d90    6 条 41a70722407779ae
+  FUN_6f39a680  982 条 697161bb12fab044
+  FUN_6f395480  380 条 86f1482ebd329347
+  FUN_6f1f1bd0   28 条 a7a9a3537e36fd05
+  FUN_6f1f1c30   41 条 571e93a613446ad4
+  FUN_6f393280  181 条 c331d721a19dfcf0
+  FUN_6f383100    8 条 8d5a11d0441fa4dc
+  FUN_6f383130    8 条 161034c32fb9d541
+  FUN_6f383170    7 条 cc79f072b3171bb7
+  FUN_6f3a0920   56 条 e9d4ed845e5f2aec
+  FUN_6f3a0250   25 条 9ff743bc39230e25
+  FUN_6f34daa0   20 条 4f185a386301688f
+  FUN_6f34dae0   51 条 f379c86871cccc1e
+  FUN_6f346440  121 条 a8fadda886cef925
+  FUN_6f3a4aa0   25 条 efc53b7ed4b50575
+  FUN_6f3a76d0   15 条 88c6eabe6ea28dea
+  FUN_6f3a54f0   19 条 51536a654b779e77
+  FUN_6f1a8140   93 条 2eab642383e8c481
+  FUN_6f0d3340   14 条 8da5ff9036ef4cd6
+  FUN_6f0d0c20   36 条 b4641bad8e7f9256
+  FUN_6f1ab2d0   35 条 a304e83796265713
+  FUN_6f027fb0   73 条 c26916af470234c3
+  FUN_6f3bacc0   18 条 77df4da7cf8180f7
+PASS 32 体整函数钉与在档期望逐项相同
+
+§3 逐地址引证（该址指令文本须含片段；指令全文见整函数钉）
+    0x6f382178  mov dword ptr [edi], 0x6f99244c
+    0x6f34aa1d  call 0x6f382140
+    0x6f3a3236  movss xmm3, dword ptr [edi + 0x75c]
+    0x6f3a323e  movss xmm0, dword ptr [edi + 0x750]
+    0x6f3a325e  addss xmm3, dword ptr [edi + 0x768]
+    0x6f3a326e  movss xmm3, dword ptr [edi + 0x754]
+    0x6f3a328a  addss xmm3, dword ptr [edi + 0x76c]
+    0x6f3a329a  movss xmm3, dword ptr [edi + 0x758]
+    0x6f3a32aa  addss xmm3, dword ptr [edi + 0x770]
+    0x6f3932de  movss xmm3, dword ptr [ebp + 0xc]
+    0x6f3932e6  movss xmm2, dword ptr [ebp + 8]
+    0x6f3932eb  movss xmm5, dword ptr [ebx + 0x75c]
+    0x6f3932f3  movss xmm0, dword ptr [ebx + 0x750]
+    0x6f3932fb  movss xmm4, dword ptr [ebx + 0x754]
+    0x6f393303  movss xmm1, dword ptr [ebx + 0x758]
+    0x6f393332  addss xmm5, dword ptr [ebx + 0x768]
+    0x6f39334a  addss xmm4, dword ptr [ebx + 0x76c]
+    0x6f393359  addss xmm1, dword ptr [ebx + 0x770]
+    0x6f393361  movq qword ptr [ecx + 8], xmm5
+    0x6f39336e  mov dword ptr [ecx + 0x10], eax
+    0x6f39337c  mov dword ptr [edi + esi*8 + 0x10], 0
+    0x6f393384  movss xmm1, dword ptr [ebx + 0x644]
+    0x6f39338c  comiss xmm1, xmm0
+    0x6f393397  ja 0x6f3933a6
+    0x6f39338f  movss xmm2, dword ptr [ebx + 0x64c]
+    0x6f393399  comiss xmm0, xmm2
+    0x6f39339c  jbe 0x6f3933a3
+    0x6f3933a6  movss xmm0, dword ptr [ebx + 0x648]
+    0x6f3933ae  comiss xmm0, xmm3
+    0x6f3933b9  ja 0x6f3933c8
+    0x6f3933b1  movss xmm2, dword ptr [ebx + 0x650]
+    0x6f3933bb  comiss xmm3, xmm2
+    0x6f3933be  jbe 0x6f3933c5
+    0x6f3933cb  movss dword ptr [ecx + 8], xmm0
+    0x6f3933d0  movss dword ptr [edi + esi*8 + 0xc], xmm1
+    0x6f3933d6  mov dword ptr [edi + esi*8 + 0x20], 1
+    0x6f3a2ebf  movss xmm3, dword ptr [esi + 0x738]
+    0x6f3a2eca  mulss xmm3, dword ptr [edi + 0x28]
+    0x6f3a2ecf  movss xmm0, dword ptr [esi + 0x72c]
+    0x6f3a2ed7  mulss xmm0, dword ptr [edi + 0x24]
+    0x6f3a2ee0  movss xmm0, dword ptr [esi + 0x73c]
+    0x6f3a2eed  addss xmm3, dword ptr [esi + 0x744]
+    0x6f3a2ef5  movss dword ptr [ebp + 8], xmm3
+    0x6f3a2efa  movss xmm3, dword ptr [esi + 0x730]
+    0x6f3a2f0b  addss xmm3, dword ptr [esi + 0x748]
+    0x6f3a2f13  movss dword ptr [ebp - 0x10], xmm3
+    0x6f3a2f18  call 0x6f383100
+    0x6f3a2f28  mov dword ptr [ebp - 0x1c], eax
+    0x6f3a2f2d  movss dword ptr [ebp - 0x18], xmm0
+    0x6f3a2f41  movss dword ptr [ebp - 0x14], xmm0
+    0x6f3a2f46  call dword ptr [eax + 0x10]
+    0x6f3a2e61  test dword ptr [esi + 0x608], eax
+    0x6f3a2e71  mov dword ptr [esi + 0x60c], eax
+    0x6f3a2e77  call 0x6f0bc8d0
+    0x6f3a2e7c  push 0x10064
+    0x6f3a2e83  call 0x6f0566d0
+    0x6f3a2e90  mov eax, dword ptr [esi + 0x604]
+    0x6f3a2eb2  call 0x6f343250
+    0x6f3a2f4b  cmp edi, 1
+    0x6f3a2f58  mov dword ptr [esi + 0x60c], 0
+    0x6f3a301b  movss xmm0, dword ptr [esi + 0x72c]
+    0x6f3a3023  movss xmm4, dword ptr [esi + 0x738]
+    0x6f3a302b  mulss xmm0, dword ptr [edi + 0x24]
+    0x6f3a3033  mulss xmm4, dword ptr [edi + 0x28]
+    0x6f3a3038  mov dword ptr [ebp - 0x20], 0x10065
+    0x6f3a303f  movss xmm3, dword ptr [esi + 0x730]
+    0x6f3a3053  mov dword ptr [ebp - 0x28], 0x6f992578
+    0x6f3a305a  movss xmm0, dword ptr [esi + 0x73c]
+    0x6f3a3067  addss xmm4, dword ptr [esi + 0x744]
+    0x6f3a3073  addss xmm3, dword ptr [esi + 0x748]
+    0x6f3a3081  mov eax, dword ptr [esi + 0x60c]
+    0x6f3a308f  movss dword ptr [ebp - 0x14], xmm4
+    0x6f3a3094  movss dword ptr [ebp - 0x10], xmm3
+    0x6f3a3099  call dword ptr [eax + 0x10]
+    0x6f3a2fee  cmp dword ptr [esi + 0x60c], 0
+    0x6f3a34b5  movss xmm2, dword ptr [edi + 0x75c]
+    0x6f3a34bf  movss xmm0, dword ptr [edi + 0x750]
+    0x6f3a34c7  mulss xmm0, dword ptr [ebp - 0xe8]
+    0x6f3a34d9  mulss xmm2, dword ptr [ebp - 0xe4]
+    0x6f3a34e7  movss xmm1, dword ptr [edi + 0x760]
+    0x6f3a350d  movss xmm0, dword ptr [edi + 0x754]
+    0x6f3a3515  mulss xmm0, dword ptr [ebp - 0xe8]
+    0x6f3a351d  mulss xmm5, dword ptr [ebp - 0x104]
+    0x6f3a3525  movss xmm4, dword ptr [edi + 0x760]
+    0x6f3a3539  mulss xmm0, dword ptr [ebp - 0x108]
+    0x6f3a3541  addss xmm2, dword ptr [edi + 0x768]
+    0x6f3a3549  mulss xmm4, dword ptr [ebp - 0x104]
+    0x6f3a3551  addss xmm1, dword ptr [edi + 0x76c]
+    0x6f3a355d  movss xmm0, dword ptr [edi + 0x754]
+    0x6f3a3565  mulss xmm0, dword ptr [ebp - 0x108]
+    0x6f3a356d  addss xmm5, dword ptr [edi + 0x768]
+    0x6f3a3579  movss xmm0, dword ptr [0x6f950d88]
+    0x6f3a3581  subss xmm5, xmm2
+    0x6f3a358d  mulss xmm5, xmm0
+    0x6f3a3591  subss xmm4, xmm1
+    0x6f3a3598  xorps xmm2, xmmword ptr [0x6f95a590]
+    0x6f3a359f  mulss xmm4, xmm0
+    0x6f3a35b4  movq qword ptr [edi + 0x584], xmm0
+    0x6f3a35cf  movq qword ptr [edi + 0x590], xmm2
+    0x6f3a35f0  movq qword ptr [edi + 0x59c], xmm0
+    0x6f3a3611  movq qword ptr [edi + 0x5a8], xmm5
+    0x6f3a377d  movss xmm1, dword ptr [edi + 0x404]
+    0x6f3a3785  movss xmm2, dword ptr [0x6fb69bac]
+    0x6f3a378d  comiss xmm1, xmm2
+    0x6f3a3796  jbe 0x6f3a37a6
+    0x6f3a3798  movss xmm0, dword ptr [0x6f95ad98]
+    0x6f3a37a0  subss xmm0, xmm1
+    0x6f3a37a9  divss xmm0, xmm2
+    0x6f3a37b0  mulss xmm0, dword ptr [0x6f9641c0]
+    0x6f3a37b8  addss xmm0, dword ptr [0x6f95d80c]
+    0x6f3a37c0  cvttss2si eax, xmm0
+    0x6f3a37c4  movzx eax, al
+    0x6f3a37c7  shl eax, 0x18
+    0x6f3a45da  addss xmm0, dword ptr [edi + 0x404]
+    0x6f3a461d  call 0x6f0a2300
+    0x6f3a4647  call dword ptr [eax + 0xe4]
+    0x6f3a47cb  call 0x6f3b89f0
+    0x6f3a47e7  call 0x6f0e38a0
+    0x6f3a31ba  test byte ptr [edi + 0xb0], 3
+    0x6f3a31d4  cmp dword ptr [edi + 0x1cc], 0
+    0x6f3a361f  call 0x6f0e38e0
+    0x6f3a3648  call 0x6f197840
+    0x6f3a3778  call 0x6f197840
+    0x6f3a38e5  call 0x6f1ab2d0
+    0x6f3a38f5  call 0x6f0e3540
+    0x6f3a3940  mov eax, dword ptr [edi + 0x7c4]
+    0x6f3a3a6b  call 0x6f197840
+    0x6f39ace3  movdqu xmmword ptr [esi + 0x72c], xmm0
+    0x6f39ad2b  movdqu xmmword ptr [esi + 0x750], xmm0
+    0x6f39ad5f  movdqu xmmword ptr [esi + 0x774], xmm0
+    0x6f39aef7  movdqu xmmword ptr [edi + 0x798], xmm0
+    0x6f39ac28  call 0x6f0d3340
+    0x6f39ac5c  call 0x6f0d3340
+    0x6f39ac8e  call 0x6f0d3340
+    0x6f39af5d  mov ecx, 0x6f951d9c
+    0x6f39af41  call 0x6f6fe6d0
+    0x6f39af69  call 0x6f6fea00
+    0x6f38310c  mov dword ptr [ecx + 8], 0x10064
+    0x6f3a0290  call 0x6f398520
+    0x6f3a0297  call 0x6f34daa0
+    0x6f34dad6  call 0x6f346440
+PASS 141 条逐地址引证全部命中
+
+§4 引用普查与负结论（E8／E9 rel32 与全镜像字节扫描）
+    PingMinimap 原生 FUN_6f1f1bd0：dword 引用 0x6f1edd2c（.text）；两邻指令：6f1edd26 mov edx, 0x6f96d5ec；6f1edd2b mov ecx, 0x6f1f1bd0
+PASS PingMinimap 原生 FUN_6f1f1bd0：无 E8／E9；dword 引用恰 1 处＝原生注册序列「mov edx, 串 PingMinimap」＋「mov ecx, 本函数」＋call（0x6f1edd2c）⇒ 只经原生表进入
+    PingMinimapEx 原生 FUN_6f1f1c30：dword 引用 0x6f1edd40（.text）；两邻指令：6f1edd3a mov edx, 0x6f96d604；6f1edd3f mov ecx, 0x6f1f1c30
+PASS PingMinimapEx 原生 FUN_6f1f1c30：无 E8／E9；dword 引用恰 1 处＝原生注册序列「mov edx, 串 PingMinimapEx」＋「mov ecx, 本函数」＋call（0x6f1edd40）⇒ 只经原生表进入
+    ping 写入调用站 0x6f1f1c20 宿主 FUN_6f1f1bd0
+    ping 写入调用站 0x6f1f1ca8 宿主 FUN_6f1f1c30
+    ping 写入调用站 0x6f25134e 宿主 FUN_6f2511d0
+    ping 写入调用站 0x6f35a0ce 宿主 FUN_6f35a010
+PASS ping 写入 FUN_6f393280 的 E8 调用站宿主恰四：PingMinimap、PingMinimapEx、FUN_6f2511d0、FUN_6f35a010
+    PanCameraTo 调用站 0x6f376e2e 宿主 FUN_6f376d70
+    PanCameraTo 调用站 0x6f376e93 宿主 FUN_6f376e40
+    PanCameraTo 调用站 0x6f3a0297 宿主 FUN_6f3a0250
+    PanCameraTo 调用站 0x6f3a4e6a 宿主 FUN_6f3a4aa0
+    PanCameraTo 调用站 0x6f3c306b 宿主 FUN_6f3c3040
+PASS CGameUI::PanCameraTo FUN_6f34daa0 的 E8 调用站宿主恰五：FUN_6f376d70、FUN_6f376e40、拖拽处理 FUN_6f3a0250、点击处理 FUN_6f3a4aa0、FUN_6f3c3040
+PASS 点击处理 FUN_6f3a4aa0：唯一引用＝路由器 FUN_6f3a0920 内 E9 尾跳 0x6f3a094d，无 E8、无 dword 引用
+  世界点选取 FUN_6f3a76d0：E8 调用站 5 宿主 FUN_6f377b90 FUN_6f3a0fa0 FUN_6f3a4aa0 FUN_6f3a5df0 FUN_6f3a6ac0
+PASS 世界点选取 FUN_6f3a76d0 的 E8 调用站宿主含点击处理 FUN_6f3a4aa0（其余：FUN_6f377b90 FUN_6f3a0fa0 FUN_6f3a5df0 FUN_6f3a6ac0）
+PASS 全镜像串 "war3mapMap" 命中 2 处，名集恰 {war3mapMap.blp, war3mapMap.tga}（无 .bmp）
+  [0x6fb69bac] 像内位型＝0000803f（1.0）
+PASS alpha 脉冲周期 [0x6fb69bac] 位于 .data（运行期值未证，执行台按输入处理）
+
+§5 串常量与浮点常量位型
+PASS 12 个串常量逐字节相同（war3mapMap.blp／.tga、CMinimap.cpp 路径、MapPing、PingColor、PingAttackColor、MinimapIndicator／Waypoint／CreepCamp／CreepCampTough、CameraMargins、CGameUI.cpp）
+  0x6f950d84 = 0x00000000 (0.0)
+  0x6f950d88 = 0x3f000000 (0.5)
+  0x6f950d8c = 0x3f800000 (1.0)
+  0x6f951e30 = 0x7f800000 (inf)
+  0x6f95a590 = 0x80000000 (-0.0)
+  0x6f95ad98 = 0x40000000 (2.0)
+  0x6f95be1c = 0x3c23d70a (0.009999999776482582)
+  0x6f95d544 = 0x3fc00000 (1.5)
+  0x6f95d80c = 0x43000000 (128.0)
+  0x6f95fe7c = 0x40400000 (3.0)
+  0x6f9641c0 = 0x42fe0000 (127.0)
+  0x6f98e014 = 0xff800000 (-inf)
+  0x6f994ed0 = 0x43800000 (256.0)
+PASS 13 个常量位型逐 dword 相同（0.0／0.5／1.0／2.0／+inf／−inf／256.0／0.01／127.0／128.0／3.0／1.5／符号掩码）
+
+断言 21/21

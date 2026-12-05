@@ -1,0 +1,44 @@
+[PASS] Game.dll sha256 = 基线
+
+§1 矩阵乘 FUN_6f1a8140(ecx=dst, edx=B, 栈参 A；ret 4)：3×3 列主序 C=A×B——C[3c+r] = ((A[r]·B[3c] + A[3+r]·B[3c+1]) + A[6+r]·B[3c+2])；eax=dst
+[PASS] 64 例九元逐位一致（含 eax=dst；例 0 恒等左因子、例 1 全 −0.0 右因子 ⇒ 符号随 A；随机尾数／指数 [2^−20,2^20)）
+
+§2 向量变换 FUN_6f0d0c20(ecx=out, edx=v, 栈参 M；ret 4)：out[r] = ((v.x·m[r] + v.y·m[3+r]) + v.z·m[6+r])；eax=out
+[PASS] 64 例三元逐位一致（含 eax=out；例 0 v=(1,0,0) ⇒ out=(m[0], m[1], m[2])）
+
+§3 点累加变换 FUN_6f1ab2d0(ecx=状态块, 栈参 点 p；ret 4)：acc[0x24+r·4] = acc + ((p.x·b[r] + p.y·b[3+r]) + p.z·b[6+r])，b=状态块 +0..+0x20
+[PASS] 64 例累加器三元逐位一致；+0x34 哨兵不变
+
+§4 ping 写入片段 FUN_6f393280 0x6f3932de..0x6f3933d6（ebx=小地图, edi=环表, esi=槽×0x28, [ebp+8]=x、[ebp+0xc]=y、[ebp+0x10]=z）：
+  (px,py,pz) = apply(M(+0x750), x, y)；px = clamp(px, [+0x648], [+0x650])；py = clamp(py, [+0x644], [+0x64c])；
+  槽 +8／+0xc 先存未钳值后被钳后值覆写；槽 +0x10 存 pz 后清 0；[ebp+0x10] 置 1.0f
+  定向例（x, y → px, py）：[(5.0, 7.0, 5.0, 7.0), (-5.0, 150.0, 1.0, 100.0), (50.0, 50.0, 51.0, 50.0), (nan, 3.0, nan, nan), (3.0, nan, nan, nan)]
+[PASS] 45 例（40 随机矩阵＋界内／越界／域退化为点／x 为 NaN／y 为 NaN）槽 +8／+0xc／+0x10 与 [ebp+0x10] 逐位一致
+
+§5 Draw 相机目标→像素片段 0x6f3a3220..0x6f3a32ba（edi=小地图；[ebp−0x130]=x、[ebp−0x12c]=y）：[ebp−0x118／−0x11c／−0x114] = apply(M(+0x750), x, y)，无钳制
+[PASS] 40 例三元逐位一致（与 §4 同系数同次序，差在无钳制）；两输入未被改写
+
+§6 Draw 视口矩形片段 0x6f3a34b5..0x6f3a361f（edi=小地图；[ebp−0xe8]／[ebp−0xe4]＝对角 1 的 (x,y)、[ebp−0x108]／[ebp−0x104]＝对角 2 的 (x,y)）：
+  c1 = apply(M(+0x750), x1, y1)，c2 = apply(M(+0x750), x2, y2)；hdx = (c2.x−c1.x)·0.5，hdy = (c2.y−c1.y)·0.5；
+  [+0x584]=(−hdx,hdy,0)、[+0x590]=(−hdx,−hdy,0)、[+0x59c]=(hdx,hdy,0)、[+0x5a8]=(hdx,−hdy,0)（负号＝xorps 符号掩码）
+[PASS] 40 例四角 12 元逐位一致（z 恒 +0.0）；四个输入量未被改写
+
+§7 按下片段 0x6f3a2ebf..0x6f3a2f18（esi=小地图, edi=事件；u=[evt+0x24]、v=[evt+0x28]）：wx = ((v·m[3] + u·m[0]) + m[6])，wy = ((u·m[1] + v·m[4]) + m[7])，m=M(+0x72c)
+[PASS] 40 例（含 u=v=0 ⇒ (m[6], m[7] 常数列)）[ebp+8]／[ebp−0x10] 逐位一致
+
+§8 拖拽片段 0x6f3a301b..0x6f3a3099（同系数；eax=0 为门查询返回值，[esi+0x60c]=拖拽中按钮）：
+  [ebp−0x28]=0x6f992578（CMinimapDragEvent 虚表）、[ebp−0x20]=0x10065、[ebp−0x18]=按钮、[ebp−0x14]=wx、[ebp−0x10]=wy；[ebp−0x24]／[ebp−0x1c]／[ebp−4]=0
+[PASS] 20 例事件块八元（虚表／+4／+8=0x10065／+0xc／+0x10 按钮／+0x14 wx／+0x18 wy／[ebp−4]）逐位一致
+
+§9 Draw alpha 脉冲片段 0x6f3a377d..0x6f3a37ca（edi=小地图；t=[+0x404]，T=[0x6fb69bac]）：
+  t′ = (t ≤ T) ? t : 2.0f − t（comiss 无序亦走此支）；alpha = cvttss2si(t′/T·127.0f + 128.0f) 取低 8 位；色 = alpha << 24
+  T=2.0 时 (t=0, 0.5, 2, 3, 4, 5, −1, NaN) → alpha：[128, 159, 255, 64, 1, 194, 64, 0]
+[PASS] 24 例 eax 逐位一致（含 t=0／t=T／t=2T 周期折返／越周期／t<0／NaN ⇒ cvttss2si 定值 0x80000000 取低 8 位＝0）
+
+§10 ctor FUN_6f382140 渐变表片段 0x6f382ed1..0x6f382eec（edi=小地图；表指针=[edi+0x5fc]）：表[i] = 0xff − i，i = 0..0xff；表外一字不写
+[PASS] 2 例（两种哨兵；表前 1 项／表后 2 项哨兵不变）256 项逐项一致
+
+§11 ctor 两处容器长度写 0x6f382f27..0x6f382f34／0x6f382feb..0x6f382ff8（edi=小地图）：lea eax,[edi+0x19c]／[edi+0x1ac] 后 [eax+4]=2 ⇒ [+0x1a0]=2、[+0x1b0]=2
+[PASS] 2 站 eax＝容器基址（+0x19c／+0x1ac）、仅 +0x1a0／+0x1b0 两槽写 2（邻槽哨兵不变）
+
+合计：PASS 12／FAIL 0

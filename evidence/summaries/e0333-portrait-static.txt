@@ -1,0 +1,200 @@
+E-0333 对局肖像／信息面板与 HP·MP 条字节面探针 v1（HUD-EV Q3＋Q4，2026-12-05）
+对象：testdata\WarcraftIIIFrozenThrone\Game.dll；通道：capstone 5.0.7 线性解码＋E8／E9 rel32 与全镜像字节扫描＋污点扫描（Bin 复用 hudres_static）；零 REA job、零 War3.exe 启动
+PASS Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+§1 虚表与 RTTI
+  .?AVCPortraitButton@@ vt 0x6f9922fc 73 槽：+0x110=6f3bd260 +0x114=6f3b9170 +0x118=6f3b9970 +0x11c=6f3be560 +0x120=6f3be500
+  .?AVCInfoBar@@ vt 0x6f99197c 27 槽；.?AVCUnit@@ vt 0x6fa4a704：+0xec=6f668670 +0x12c=6f667a40 +0x130=6f667b40
+PASS CPortraitButton（73 槽）+0x110=FUN_6f3bd260、+0x114=FUN_6f3b9170、+0x118=FUN_6f3b9970；CInfoBar 27 槽；CUnit +0xec=FUN_6f668670、+0x12c／+0x130=FUN_6f667a40／6f667b40
+PASS FUN_6f3bd260：无 E8／E9；dword 引用恰虚表槽 0x6f99240c ⇒ 只经虚表派发进入
+PASS FUN_6f668670：无 E8／E9；dword 引用恰虚表槽 0x6fa4a7f0 ⇒ 只经虚表派发进入
+PASS FUN_6f667a40：无 E8／E9；dword 引用恰虚表槽 0x6fa4a830 ⇒ 只经虚表派发进入
+PASS FUN_6f667b40：无 E8／E9；dword 引用恰虚表槽 0x6fa4a834 ⇒ 只经虚表派发进入
+
+§2 整函数钉（自入口线性解码到 ret 或在册跳转表基址：指令条数＋全文 sha256 前 16 位）
+  FUN_6f3bd260  168 条 7863138d15654a2c
+  FUN_6f3b1220   31 条 d7f12c0c98e46351
+  FUN_6f398dd0   40 条 895926ac9cec3540
+  FUN_6f324cd0    7 条 27110119b0fe850c
+  FUN_6f327020   57 条 2cbf80322f295bcb
+  FUN_6f3b2ce0   39 条 fea0fdfe57de84fe
+  FUN_6f38f4c0   18 条 4109a3cfbde07941
+  FUN_6f398ff0   42 条 835c65bbbcb4b1c1
+  FUN_6f052af0   27 条 433aa288f6830fce
+  FUN_6f0527e0   78 条 33cf1bf7aa99ad51
+  FUN_6f053ff0   42 条 a9cb0d1a5344cd7b
+  FUN_6f03ae60   10 条 a3a5b126927a08f2
+  FUN_6f354fc0    7 条 4ebf2ff0b32940d4
+  FUN_6f3837f0   74 条 f20725163b84e037
+  FUN_6f0bf8d0   11 条 fc96b6f997ef5227
+  FUN_6f0bfa70   11 条 5a755bb57d5b906e
+  FUN_6f0b9d30   44 条 1978a69711668c4a
+  FUN_6f0b92e0   64 条 dfb6d13727e6a13d
+  FUN_6f650fd0   66 条 4a687547241fa110
+  FUN_6f6512b0  140 条 9a5009556512c791
+  FUN_6f8a2e10   59 条 313ef8314a8425bc
+  FUN_6f8a2ec0   57 条 aa2c1082c5db459b
+  FUN_6f8a0ec0  166 条 817ad4117a3e2529
+  FUN_6f89aa30   22 条 29ced9f18be714c3
+  FUN_6f8a2dc0   26 条 e77972fdaf37a136
+  FUN_6f894360   21 条 67a10170ed51bf0e
+  FUN_6f368e90  298 条 8661fa1e16b731b7
+  FUN_6f023310  518 条 235e5d245e364592
+  FUN_6f667a40   13 条 edfcf5e2c3a8fce6
+  FUN_6f667b40    8 条 2f35d619c49a4b18
+  FUN_6f57b710    2 条 a334417af8911c66
+  FUN_6f256b50   44 条 179843794aec7591
+PASS 32 体整函数钉与在档期望逐项相同
+
+§3 逐地址引证（该址指令文本须含片段；指令全文见整函数钉）
+    0x6f3bd2bb  cmp dword ptr [eax + 0xc], 0x2b61676c
+    0x6f3bd2d4  cmp dword ptr [edx + 0x20], 0
+    0x6f3bd2de  test dword ptr [esi + 0x5c], 0x100
+    0x6f3bd2e9  call 0x6f38f650
+    0x6f3bd2f3  mov ebx, dword ptr [esi + 0x30]
+    0x6f3bd30f  mov ebx, dword ptr [eax + 0xa8]
+    0x6f3bd330  call 0x6f324cd0
+    0x6f3bd33a  call 0x6f3b2ce0
+    0x6f3bd34b  inc dword ptr [ecx + 4]
+    0x6f3bd3ac  mov dword ptr [edi + 0x23c], ebx
+    0x6f3bd3b2  call 0x6f3bb8c0
+    0x6f3bd3c6  test byte ptr [ebx + 0x20], 8
+    0x6f3bd3d2  call 0x6f0bf8d0
+    0x6f3bd3df  call 0x6f0bfa70
+    0x6f3bd3f0  call 0x6f03ae60
+    0x6f3bd3fa  comiss xmm0, dword ptr [0x6fbb81d4]
+    0x6f3bd407  jbe 0x6f3bd410
+    0x6f3bd409  call 0x6f0bfa70
+    0x6f3bd410  call 0x6f0bf8d0
+    0x6f3bd437  call 0x6f18edb0
+    0x6f3bd451  call 0x6f18ec00
+    0x6f3bd464  dec dword ptr [esi + 4]
+    0x6f324cd5  call 0x6f327020
+    0x6f324cdf  mov eax, dword ptr [eax + 0x38]
+    0x6f32706c  push 0
+    0x6f327071  mov ecx, 0x6fbe6114
+    0x6f327076  call 0x6f32d970
+    0x6f327080  mov dword ptr [esi + 4], edi
+    0x6f327086  mov dword ptr [esi + 0x18], ecx
+    0x6f32708b  call dword ptr [edx]
+    0x6f3b122a  cmp dword ptr [esi + 0x128], edi
+    0x6f3b1232  test edi, edi
+    0x6f3b1242  mov dword ptr [ecx + 0x90], 0
+    0x6f3b124c  call dword ptr [eax + 0x64]
+    0x6f3b1252  call 0x6f398dd0
+    0x6f3b1259  mov dword ptr [esi + 0x128], edi
+    0x6f3b125f  mov dword ptr [esi + 0x12c], ecx
+    0x6f3b126b  mov dword ptr [ecx + 0x90], 1
+    0x6f3b1275  call dword ptr [eax + 0x68]
+    0x6f398dd8  cmp edx, 7
+    0x6f398ddd  jmp dword ptr [edx*4 + 0x6f398e30]
+    0x6f38f4cc  push 7
+    0x6f38f4ce  call 0x6f3b1220
+    0x6f39900c  ucomiss xmm0, dword ptr [0x6fbb81d4]
+    0x6f399017  jnp 0x6f399043
+    0x6f399030  call 0x6f052af0
+    0x6f399043  mov eax, dword ptr [0x6fbb81d4]
+    0x6f052b1d  mov dword ptr [esi], 0x3f800000
+    0x6f052b0f  call 0x6f0527e0
+    0x6f054013  mov edi, dword ptr [edx*4 + 0x6f952fc0]
+    0x6f05401c  sub eax, dword ptr [edx*4 + 0x6f952fc4]
+    0x6f05403e  add edi, 0x7e800000
+    0x6f3bbdbf  mov dword ptr [ebp - 0x11c], 0xff00ff00
+    0x6f3bbdc9  call 0x6f398ff0
+    0x6f3bbdce  movss xmm0, dword ptr [0x6f97b498]
+    0x6f3bbddf  subss xmm1, dword ptr [0x6f950d88]
+    0x6f3bbdfa  mulss xmm1, dword ptr [0x6f95ad98]
+    0x6f3bbe20  divss xmm1, xmm0
+    0x6f3bbe26  divss xmm1, dword ptr [0x6f97b49c]
+    0x6f3bbe2e  mulss xmm1, dword ptr [0x6f956ab0]
+    0x6f3bbe54  call 0x6f0bfa30
+    0x6f3bbd99  comiss xmm0, dword ptr [0x6f994eb8]
+    0x6f3bbe79  comiss xmm0, dword ptr [0x6fbb81d4]
+    0x6f0bf8e0  call 0x6f0b9d30
+    0x6f0bfa80  call 0x6f0b92e0
+    0x6f650fe5  test byte ptr [esi + 0x5c], 0x40
+    0x6f650fef  test byte ptr [esi + 0x20], 1
+    0x6f651032  call dword ptr [eax + 0xec]
+    0x6f65104c  push 0x6f6512b0
+    0x6f651051  call 0x6f661060
+    0x6f6512e0  call 0x6f398ff0
+    0x6f6512e5  movss xmm0, dword ptr [0x6fb593f4]
+    0x6f6512f3  seta al
+    0x6f6512fc  call dword ptr [eax + 0xec]
+    0x6f651306  call 0x6f8a2e10
+    0x6f651321  call 0x6f8a2ec0
+    0x6f651428  call 0x6f8a2dc0
+    0x6f8a2e7a  test dword ptr [eax + 0x2d0], 0x200000
+    0x6f8a2e8f  call 0x6f8a0ec0
+    0x6f8a2f39  call 0x6f89aa30
+    0x6f894388  or dword ptr [eax + 0x2d0], 0x200000
+    0x6f368fa3  call 0x6f34f3a0
+    0x6f368fa8  cmp dword ptr [eax + 0x1d8], 0
+    0x6f368fbc  mov dword ptr [esi + 0x180], eax
+    0x6f368fcd  mov dword ptr [esi + 0x17c], eax
+    0x6f36c342  cmp dword ptr [ebx + 0x1d8], 0
+    0x6f36c36f  call 0x6f37a570
+    0x6f0237ca  mov dword ptr [ecx + 0x1d8], eax
+    0x6f0237a5  mov dword ptr [ecx + 0x1d0], eax
+PASS 89 条逐地址引证全部命中
+
+§4 引用普查与负结论（E8／E9 rel32 与全镜像字节扫描）
+PASS 肖像 SetUnit FUN_6f3bd260：无 E8／E9；dword 引用恰 0x6f99240c（CPortraitButton vt+0x110）⇒ 只经虚表派发进入
+PASS Detail 切换 FUN_6f3b1220：E8 调用站 12、宿主 FUN_6f38f4c0 FUN_6f3a9d20 FUN_6f3ad030
+PASS 按索引取 Detail 帧 FUN_6f398dd0：E8 调用站 21、宿主 19 个
+PASS 生命比例 FUN_6f398ff0：E8 调用站 52、宿主 40 个
+PASS 路径壳 FUN_6f324cd0：E8 调用站 4、宿主 FUN_6f3a7880 FUN_6f3afd10 FUN_6f3b3370 FUN_6f3bd260
+PASS 模型装载 FUN_6f3b2ce0：E8 调用站 4、宿主 FUN_6f3afd10 FUN_6f3b9170 FUN_6f3b9970 FUN_6f3bd260
+PASS 清肖像 FUN_6f38f650：E8 调用站 7、宿主 7 个
+PASS 肖像双条 FUN_6f3bb8c0：E8 调用站 2、宿主 FUN_6f3a4900 FUN_6f3bd260
+PASS 回调注册体 FUN_6f650fd0：E8 调用站 3、宿主 FUN_6f4768c0 FUN_6f67dc40 FUN_6f88d6e0
+  生命比例调用站宿主：6f3bb8c0 6f3bd490 6f3be9a0 6f407260 6f475eb0 6f4be810 6f4f0be0 6f52b420 6f5cc1b0 6f5cc310 6f5dec30 6f5e4250 6f5e4ac0 6f5e4ee0 6f5e5050 6f5e5280 6f5e7530 6f5ea490 6f5eac60 6f5eb310 6f5eb390 6f5ebe40 6f5ef460 6f5f03f0 6f5f0ac0 6f5f12c0 6f5f20b0 6f5f2290 6f5f2950 6f5f2a10 6f5f2ab0 6f5f3680 6f620870 6f633000 6f6512b0 6f8981d0 6f899c20 6f8a58c0 6f8a5ab0 6f8aa730
+PASS 每帧回调 FUN_6f6512b0：无 E8／E9；dword 引用恰 1 处＝注册体 FUN_6f650fd0 内 `push 0x6f6512b0`（0x6f65104c，随后 call FUN_6f661060）⇒ 非静态不可达
+PASS 叠加注册 FUN_6f661060：E8 调用站 124、宿主 113
+PASS 指示器显示 FUN_6f8a2e10：E8 调用站 1（宿主 FUN_6f6512b0），无 dword 引用
+PASS 指示器隐藏 FUN_6f8a2ec0：E8 调用站 1（宿主 FUN_6f6512b0），无 dword 引用
+PASS FUN_6f8a0ec0：E8 调用站 3（宿主 FUN_6f8a2dc0 FUN_6f8a2e10），无 dword 引用
+PASS FUN_6f89aa30：E8 调用站 1（宿主 FUN_6f8a2ec0），无 dword 引用
+PASS CPortraitMask 构造 FUN_6f3837f0：无 E8／E9、无 dword 引用（全镜像）
+PASS CGameUI 取用体 FUN_6f34f3a0：E8 调用站 479；全局 [0x6fbe6350] dword 引用恰 5
+
+§5 CGameUI+0x1d8（profile 'healthbars'）读者污点扫描
+  .text 内字节模式 d8 01 00 00：327 处；含该模式的函数：247 个（入口表全量筛选）
+    污点命中 0x6f0237ca  mov dword ptr [ecx + 0x1d8], eax （基址 ecx＝CGameUI 指针，宿主 FUN_6f023310）
+    污点命中 0x6f368fa8  cmp dword ptr [eax + 0x1d8], 0 （基址 eax＝CGameUI 指针，宿主 FUN_6f368e90）
+    污点命中 0x6f36c342  cmp dword ptr [ebx + 0x1d8], 0 （基址 ebx＝CGameUI 指针，宿主 FUN_6f36c240）
+    二级间接（未追踪）0x6f368591  自 CGameUI+0x250 取指针（宿主 FUN_6f368480）
+    二级间接（未追踪）0x6f379a74  自 CGameUI+0x3c8 取指针（宿主 FUN_6f379560）
+    二级间接（未追踪）0x6f379aaa  自 CGameUI+0x3c8 取指针（宿主 FUN_6f379560）
+    二级间接（未追踪）0x6f39a6cc  自 CGameUI+0x3bc 取指针（宿主 FUN_6f39a680）
+    二级间接（未追踪）0x6f3bb008  自 CGameUI+0x3bc 取指针（宿主 FUN_6f3baf40）
+    二级间接（未追踪）0x6f3bb44e  自 CGameUI+0x3bc 取指针（宿主 FUN_6f3baf40）
+    二级间接（未追踪）0x6f3bda0e  自 CGameUI+0x3bc 取指针（宿主 FUN_6f3bd740）
+    二级间接（未追踪）0x6f3bdfe3  自 CGameUI+0x3bc 取指针（宿主 FUN_6f3bd740）
+PASS 污点命中恰 3 站＝写 0x6f0237ca（FUN_6f023310 偏好写入块）＋读 0x6f368fa8（FUN_6f368e90）＋读 0x6f36c342（FUN_6f36c240）⇒「healthbars 偏好零读者」不成立
+PASS 二级间接 8 站逐一列出（CGameUI+0x250／+0x3c8／+0x3bc；不据此下负结论）
+  全局 [0x6fbe6350] 引用：6f34a306 6f34bfdd 6f34f3c9 6f34f403 6f34f412
+
+§6 串常量、浮点常量、倒数表与跳转表
+PASS 5 个串常量逐字节相同（portraitModelPath／%u / %u／空串／CInfoBar.cpp／CPortraitButton.cpp）
+  0x6f950d88 = 0x3f000000 (0.5)
+  0x6f952fc0 = 0x00800000 (1.1754943508222875e-38)
+  0x6f952fc4 = 0x007fc011 (1.1732008456257271e-38)
+  0x6f956ab0 = 0x437f0000 (255.0)
+  0x6f95ad98 = 0x40000000 (2.0)
+  0x6f96548c = 0x3e99999a (0.30000001192092896)
+  0x6f97b498 = 0x3f19999a (0.6000000238418579)
+  0x6f97b49c = 0x3f4ccccd (0.800000011920929)
+  0x6f994eb8 = 0x3da00000 (0.078125)
+  0x6fb593f4 = 0x3f19999a (0.6000000238418579)
+PASS 10 个常量位型逐 dword 相同（0.6／0.5／255.0／2.0／0.3／0.8／0.078125／生命阈值单元 0.6／倒数表前两项）
+PASS Detail 索引跳转表 0x6f398e30 八项＝6f398de4 6f398dee 6f398df8 6f398e02 6f398e0c 6f398e16 6f398e20 6f398e2a
+  倒数表 0x6f952fc0（1025×int，.rdata）：T[0]=0x00800000 T[1]=0x007fc011 T[1023]=0x00001002 T[1024]=0x00000000 sha256=00217ccf4688f6710bf65f677a8f4a81e535ab86997bcdbb2ce76c49265269b1
+PASS 倒数表 1025 项逐字节钉（两表首尾相接：第二表项＝T[idx+1]）
+  四键哈希表 0x6f964420（16×int）sha256=1d98b6505dac9f4ff4d68980f1d923e2256493807a85164fecef88c0f2a38a1f
+PASS 四键哈希表 16 项逐字节钉
+PASS [0x6fbb81d4] 在 .data 原始数据末尾 0x6fbb8000 之后（BSS 运行期单元，像内无初值；运行期值 0.0f 引 E-0250）；[0x6fb593f4] 在原始数据内（像内 0.6f）
+  [0x6fb593f4] dword 引用 12 处，宿主：6f475eb0 6f480000 6f5e6d70 6f5eb390 6f5ec390 6f5f1400 6f5f2480 6f5f3680 6f6512b0 6f8ad600
+PASS [0x6fb593f4] dword 引用恰 12 处，宿主含每帧回调 FUN_6f6512b0 与 FUN_6f475eb0（像内 0.6f；运行期写方未证）
+
+断言 34/34
