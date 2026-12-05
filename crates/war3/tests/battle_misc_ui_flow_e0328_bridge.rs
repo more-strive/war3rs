@@ -132,7 +132,10 @@ fn selection_bridge() {
         "联机不查本地表"
     );
     core.set_multiplayer(false);
-    // GroupEnumUnitsSelected：组须在册；非空 filter＝求值体未取→结构化拒。
+    // GroupEnumUnitsSelected：组须在册；含叶 filter＝native 臂内同步嵌套 VM 调用
+    // （未接项 U1 的无 VM 面）→结构化拒。旧注「非空 filter＝求值体未取→结构化拒」
+    // 作废——E-0211 增补Z C7／Z6：null／不可达／非 bExp 族＝置空全收、无叶复合式
+    // 精确求值（验收＝`battle_boolexpr_e0211::filter_stations`）。
     let g = iv(&mut core, "CreateGroup", &[]);
     let stale = iv(&mut core, "CreateGroup", &[]);
     call(&mut core, "GroupEnumUnitsSelected", &[h(g), p(0), i(0)]);
@@ -141,10 +144,11 @@ fn selection_bridge() {
     call(&mut core, "GroupEnumUnitsSelected", &[h(g), p(0), i(0)]);
     assert_eq!(core.groups()[&g].members.len(), 11, "清空重建");
     assert!(core.groups()[&stale].members.is_empty(), "未枚举的组不动");
+    // `Filter(code)` 同建 CFilterFunc 叶（增补Z Z5）。
     let f = iv(&mut core, "Filter", &[i(0x1000)]);
     let e = err(&mut core, "GroupEnumUnitsSelected", &[h(g), p(0), h(f)]);
     assert_eq!(e.anchor, 0x6f1e_6bf0);
-    assert!(e.what.contains("boolexpr vt+0x78"));
+    assert!(e.what.contains("boolexpr"), "{}", e.what);
     // ClearSelection：清本地玩家同步选集。
     call(&mut core, "ClearSelection", &[]);
     assert!(core.misc_ui_flow().selection.selected_units(0).is_empty());
@@ -1573,7 +1577,8 @@ fn seed_alliance_graph(core: &mut TickExecCore) {
 /// `ForceEnumAllies`/`ForceEnumEnemies`（E-0328 增补二 Q2，真字节 15/15）：
 ///
 /// - 外壳三步：force 无效→直接返回；player 无效→**早退不清掩码、零 filter**；
-///   filter 非空→结构化拒（求值体界外）零副作用；
+///   过滤式经 is-a `bExp` 门——null／不可达／非 bExp 族置空全过、无叶复合式臂内
+///   精确求值、含叶＝结构化拒（无 VM 面；E-0211 增补Z C7）零副作用；
 /// - 核 `0x6f211290`：清掩码/计数→槽 `0..11` 升序、`EMPTY` 跳过（不压槽 8）、
 ///   先 filter 后判 `IsPlayerAlly(cand, whichPlayer)`（**单向**）→命中置位＋计数；
 /// - 嵌套：调用前槽 8 有值，调用后复原。
@@ -1646,16 +1651,26 @@ fn m7_force_enum_allies_enemies_q2_vectors() {
     call(&mut core, "ForceEnumEnemies", &[h(0), h(0), p(0)]);
     assert_eq!(mask_of(&mut core), before, "无效 force 零副作用");
 
-    // 非空 filter：结构化拒（boolexpr vt+0x78 求值体界外），掩码不动。
-    let e = err(&mut core, "ForceEnumAllies", &[h(force), h(0x1234), p(0)]);
-    assert!(
-        e.what.contains("boolexpr") || e.what.contains("求值体"),
-        "filter 拒因应锚定 E-0211 P②：{}",
-        e.what
-    );
+    // 含叶 filter（`Filter(code)` 建 CFilterFunc 叶）：native 臂内同步嵌套 VM 调用
+    // （无 VM 在场）＝结构化拒，掩码不动。旧锚「非空 filter（裸句柄 0x1234）即拒」
+    // 作废——E-0211 增补Z C7：不可达／非 bExp 族＝置空全过（见下）。
+    let flt = iv(&mut core, "Filter", &[i(0x1000)]);
+    let e = err(&mut core, "ForceEnumAllies", &[h(force), h(flt), p(0)]);
+    assert!(e.what.contains("boolexpr"), "{}", e.what);
     assert_eq!(mask_of(&mut core), before, "filter 拒零副作用");
-    let e = err(&mut core, "ForceEnumEnemies", &[h(force), h(0x1234), p(0)]);
-    assert!(e.what.contains("boolexpr") || e.what.contains("求值体"));
+    let e = err(&mut core, "ForceEnumEnemies", &[h(force), h(flt), p(0)]);
+    assert!(e.what.contains("boolexpr"), "{}", e.what);
+    assert_eq!(mask_of(&mut core), before, "filter 拒零副作用");
+
+    // 不可达 filter 句柄＝null 同效（增补Z C7 首段 is-a 'bExp' 门置空）：照常枚举。
+    call(&mut core, "ForceEnumAllies", &[h(force), h(0x1234), p(0)]);
+    assert_eq!(mask_of(&mut core), 0x0007, "不可达 filter＝置空全过");
+    call(&mut core, "ForceEnumEnemies", &[h(force), h(0x1234), p(0)]);
+    assert_eq!(
+        mask_of(&mut core),
+        0x0068,
+        "不可达 filter＝置空全过（Enemies）"
+    );
 
     // 嵌套过滤恢复：调用前槽 8 有值，调用后原值复原。
     core.set_ctx_slot11(0x0000_0007); // 无关槽位不参与

@@ -10,9 +10,8 @@ use crate::world_runtime::unit_attrs::{
 
 use super::{
     bool_arg, bool_slot, handle_slot, int_arg, int_slot, null_slot, player_slot, real_arg,
-    real_slot, text_arg, unit_exists, unsupported, EVENT_FIELD_UNMAPPED, FILTER_UNSUPPORTED,
-    FOG_DOMAIN_PENDING, OWNER_BATCH_PENDING, REGION_PENDING, TRANSPORT_PENDING,
-    UNIT_ID_TYPE_PENDING,
+    real_slot, text_arg, unit_exists, unsupported, EVENT_FIELD_UNMAPPED, FOG_DOMAIN_PENDING,
+    OWNER_BATCH_PENDING, REGION_PENDING, TRANSPORT_PENDING, UNIT_ID_TYPE_PENDING,
 };
 
 pub(super) fn dispatch_q5(
@@ -389,6 +388,9 @@ pub(super) fn dispatch_q5(
                 count_limit,
             ))
         }
+        // 过滤式经 is-a `bExp` 门（E-0211 增补Z C7／Z6）：null／不可达／非 bExp 族
+        // ＝置空全收；无叶复合式臂内精确求值（假＝空组重建）；含叶＝同步嵌套 VM 调用
+        // （未接项 U1 的无 VM 面）＝结构化拒，零副作用。
         "GroupEnumUnitsInRect" => {
             let g = int_arg(args, 0);
             let r_h = int_arg(args, 1);
@@ -399,19 +401,24 @@ pub(super) fn dispatch_q5(
             let Some(rect) = core.rects().get(&r_h).copied() else {
                 return Some(Ok(null_slot()));
             };
-            if filter != 0 {
-                return Some(Err(unsupported(name, FILTER_UNSUPPORTED)));
-            }
-            let members: Vec<i32> = core
-                .units
-                .iter()
-                .filter(|(_, r)| !r.removed)
-                .filter(|(h, r)| {
-                    let [ux, uy] = core.unit_position(**h).unwrap_or([r.x, r.y]);
-                    ux >= rect.min_x && ux <= rect.max_x && uy >= rect.min_y && uy <= rect.max_y
-                })
-                .map(|(h, _)| *h)
-                .collect();
+            let pass = match core.filter_verdict_in_arm(filter) {
+                Some(Err(e)) => return Some(Err(unsupported(name, e.what))),
+                Some(Ok(v)) => v,
+                None => true,
+            };
+            let members: Vec<i32> = if !pass {
+                Vec::new()
+            } else {
+                core.units
+                    .iter()
+                    .filter(|(_, r)| !r.removed)
+                    .filter(|(h, r)| {
+                        let [ux, uy] = core.unit_position(**h).unwrap_or([r.x, r.y]);
+                        ux >= rect.min_x && ux <= rect.max_x && uy >= rect.min_y && uy <= rect.max_y
+                    })
+                    .map(|(h, _)| *h)
+                    .collect()
+            };
             core.unit_attrs
                 .events
                 .push(UnitBoundaryEvent::GroupEnumBoundary {
@@ -486,9 +493,14 @@ pub(super) fn dispatch_q5(
                     "of_type_counted",
                 ));
             }
-            if filter != 0 {
-                return Some(Err(unsupported(name, FILTER_UNSUPPORTED)));
-            }
+            // 过滤式口径同 InRect（is-a `bExp` 门置空全收；无叶复合式精确求值——
+            // 假＝空组；含叶＝未接项 U1 的无 VM 面＝结构化拒，零副作用）。
+            let pass = match core.filter_verdict_in_arm(filter) {
+                Some(Err(e)) => return Some(Err(unsupported(name, e.what))),
+                Some(Ok(v)) => v,
+                None => true,
+            };
+            let members = if pass { candidates } else { Vec::new() };
             core.unit_attrs
                 .events
                 .push(UnitBoundaryEvent::GroupEnumBoundary {
@@ -496,7 +508,7 @@ pub(super) fn dispatch_q5(
                     kind: "of_type",
                     count_limit: None,
                 });
-            core.group_replace_members(g, candidates);
+            core.group_replace_members(g, members);
             Some(Ok(null_slot()))
         }
         _ => None,
@@ -554,6 +566,11 @@ fn enum_units_in_range_counted(
 /// 「先判上限（`cap != 0 && count >= cap` 无符号早退；上限 0 与 -1 均不限）
 /// → 压 ctx 槽 7 → filter `vt+0x78` → 组 contains 去重（命中不入计数）
 /// → inc → 弹槽（flag=1 释放）」。
+///
+/// filter 判位＝压槽 7 之后（E-0211 增补Z C7／Z6：null／不可达／非 `bExp` 族＝置空
+/// 全过；无叶复合式臂内精确求值；含叶＝须同步调 JASS 过滤函数——native 臂内无 VM
+/// 在场时＝结构化拒，拒前先弹槽〔零残留〕，未接项 U1 的无 VM 面）。候选为空时
+/// filter 不被求值（引擎同形——逐候选才调）。
 fn apply_counted_enum(
     core: &mut TickExecCore,
     name: &str,
@@ -575,11 +592,15 @@ fn apply_counted_enum(
             break;
         }
         core.unit_attrs.ctx_push(CTX_FILTER_SLOT, h);
-        if filter != 0 {
-            core.unit_attrs.ctx_pop(CTX_FILTER_SLOT, true);
-            return Err(unsupported(name, FILTER_UNSUPPORTED));
-        }
-        if !members.contains(&h) {
+        let pass = match core.filter_verdict_in_arm(filter) {
+            Some(Err(e)) => {
+                core.unit_attrs.ctx_pop(CTX_FILTER_SLOT, true);
+                return Err(unsupported(name, e.what));
+            }
+            Some(Ok(v)) => v,
+            None => true,
+        };
+        if pass && !members.contains(&h) {
             members.push(h);
             count += 1;
         }

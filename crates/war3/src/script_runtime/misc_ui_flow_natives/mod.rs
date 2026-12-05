@@ -43,9 +43,6 @@ pub(crate) const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（
 /// 产出串不在字面量表——VM 串模型限。
 pub(crate) const STR_OUT_UNREACHABLE: &str =
     "运行期串堆不达桥：产出串不在字面量表（VM 串模型限——平台沿留）";
-/// 非空 filter/boolexpr 枚举（E-0211 P② 沿留——与既有组枚举臂同文）。
-pub(crate) const FILTER_UNEVIDENCED: &str =
-    "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）";
 /// 宿主无存档盘面——返回值不可判。
 pub(crate) const NO_SAVE_DISK: &str = "宿主无存档盘面：返回值不可判（交界事件已登记 save_io）";
 

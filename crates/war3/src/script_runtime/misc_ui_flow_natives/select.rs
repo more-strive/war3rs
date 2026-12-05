@@ -6,10 +6,7 @@
 //! `IsUnitSelected 0x6f1e8c40`、`SelectUnit 0x6f1f3d10`、`SyncSelections 0x6f1f88a0`。
 //! 状态体＝[`crate::world_runtime::misc_ui_flow::selection`]。
 
-use super::{
-    bool_arg, bool_slot, handle_arg, local_slot, null_slot, player_slot, unsupported,
-    FILTER_UNEVIDENCED,
-};
+use super::{bool_arg, bool_slot, handle_arg, local_slot, null_slot, player_slot, unsupported};
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{GroupRecord, TickExecCore};
 use crate::world_runtime::misc_ui_flow::selection::SelectionState;
@@ -64,16 +61,22 @@ pub(super) fn dispatch(
                 .map(|r| r.race_flags);
             bool_slot(SelectionState::player_selectable(player_slot(h), flags))
         }
-        // 枚举 player 同步选表经 filter 填入 group。
+        // 枚举 player 同步选表经 filter 填入 group。过滤式经 is-a `bExp` 门
+        // （E-0211 增补Z C7／Z6——原生体 0x6f1e6bf0 内联同序槽 7）：null／不可达／
+        // 非 bExp 族＝置空全收；无叶复合式臂内精确求值（假＝空组重建）；含叶＝同步
+        // 嵌套 VM 调用（未接项 U1 的无 VM 面）＝结构化拒，拒位在外壳首位。
         "GroupEnumUnitsSelected" => {
             let g = handle_arg(args, 0);
             let p = handle_arg(args, 1);
             let filter = handle_arg(args, 2);
-            if filter != 0 {
-                return Some(Err(unsupported(name, FILTER_UNEVIDENCED)));
-            }
+            let pass = match core.filter_verdict_in_arm(filter) {
+                Some(Err(e)) => return Some(Err(unsupported(name, e.what))),
+                Some(Ok(v)) => v,
+                None => true,
+            };
             if let Some(slot) = player_slot(p) {
                 let members = core.misc_ui_flow.selection.selected_units(slot);
+                let members = if pass { members } else { Vec::new() };
                 if core.groups.contains_key(&g) {
                     core.groups.insert(
                         g,

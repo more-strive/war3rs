@@ -23,6 +23,8 @@ mod common;
 // 测试 crate 根的子模块目录＝根文件所在目录（`tests/`），子模块文件放同名子目录须显式 path。
 #[path = "battle_boolexpr_e0211/domain.rs"]
 mod domain;
+#[path = "battle_boolexpr_e0211/filter_stations.rs"]
+mod filter_stations;
 #[path = "battle_boolexpr_e0211/jass.rs"]
 mod jass;
 #[path = "battle_boolexpr_e0211/product.rs"]

@@ -17,8 +17,6 @@ use crate::world_runtime::unit_attrs::{movement, state};
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
 const STR_RESULT: &str = "native 返回串不在字面量串表（运行期串堆不达桥，无法 intern）";
-pub(super) const FILTER_UNSUPPORTED: &str =
-    "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）";
 pub(super) const EVENT_FIELD_UNMAPPED: &str =
     "19 名事件取值具体事件对象字段偏移未展开（E-0318 未决⑦）";
 pub(super) const FOG_DOMAIN_PENDING: &str =

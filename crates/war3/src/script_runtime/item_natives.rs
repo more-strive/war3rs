@@ -836,9 +836,19 @@ impl TickExecCore {
 
     /// `EnumItemsInRect@0x6f1e0230(Hrect;Hboolexpr;C)V`：nil rect → 无动作；否则按矩形快照
     /// 地面物品（跳过已持有/矩形外）并登记待执行计划（回调与动作经槽 0xe/0xd 压弹栈执行）。
-    pub fn enum_items_in_rect_native(&mut self, rect: i32, filter: i32, action_entry: u32) {
+    ///
+    /// 含叶过滤式（E-0211 增补Z C7／Z6——R99 未接项 U5）：引擎于首个地面物品处即调
+    /// `filter->vt[0x78]`（回调 `0x6f1e98b0` 步 4）＝native 臂内同步嵌套 VM 调用
+    /// （未接项 U1 的无 VM 面）→结构化拒、零副作用（不登记计划）；nil rect／空快照
+    /// ＝引擎零 filter 调用，照常登记。null／不可达／非 `bExp` 族＝置空全过（照常）。
+    pub fn enum_items_in_rect_native(
+        &mut self,
+        rect: i32,
+        filter: i32,
+        action_entry: u32,
+    ) -> Result<(), NativeUnsupported> {
         let Some(r) = self.rect_of(rect) else {
-            return;
+            return Ok(());
         };
         let snapshot = ground_items_in_rect(
             self.items.iter().map(|(h, i)| (*h, i)),
@@ -847,6 +857,11 @@ impl TickExecCore {
             r.max_x,
             r.max_y,
         );
+        if !snapshot.is_empty() {
+            if let Some(Err(e)) = self.filter_verdict_in_arm(filter) {
+                return Err(unsupported("EnumItemsInRect", e.what, 0x6f1e_0230));
+            }
+        }
         self.hero_constants
             .tables
             .item_enum
@@ -857,6 +872,7 @@ impl TickExecCore {
                 action_entry,
                 snapshot,
             });
+        Ok(())
     }
 
     /// `AddItemToAllStock@0x6f1d9fb0`（逐店回调）；返回受影响店数。
@@ -1567,12 +1583,16 @@ pub fn try_call_item(
         }
         // ===== I23：矩形枚举 3 名 =====
         // EnumItemsInRect@0x6f1e0230：nil rect 无动作；否则登记地面物品快照计划。
+        // 含叶过滤式＝引擎会实际调 filter 处（rect 门后、快照非空）结构化拒、零
+        // 副作用（E-0211 增补Z C7／Z6——R99 未接项 U5；未接项 U1 的无 VM 面）。
         "EnumItemsInRect" => {
-            core.enum_items_in_rect_native(
+            if let Err(e) = core.enum_items_in_rect_native(
                 int_arg(args, 0),
                 int_arg(args, 1),
                 int_arg(args, 2) as u32,
-            );
+            ) {
+                return Some(Err(e));
+            }
             Some(Ok(null_slot()))
         }
         // GetEnumItem@0x6f1e2170：槽 13（0xd）栈顶。

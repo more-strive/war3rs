@@ -568,9 +568,24 @@ fn e0327_p1_player_suite_a1_to_a10() {
     );
     assert_eq!(core.forces()[&f].mask, 0b1111); // slot 12 excluded!
     assert_eq!(core.player_trig_geom().players.force_counts[&f], 4);
-    assert!(core
-        .try_call("ForceEnumPlayersCounted", &[sl_h(f), sl_h(99), sl_i(2)])
-        .is_err());
+    // E-0211 增补Z C7（旧锚「非空 filter 即拒」作废）：不可达 filter 句柄＝置空
+    // 全过；含叶 filter（`Filter(code)` 建 CFilterFunc 叶）＝native 臂内同步嵌套
+    // VM 调用＝无 VM 在场时结构化拒、零副作用（验收全集见
+    // `battle_boolexpr_e0211::filter_stations`）。
+    call_ok(
+        &mut core,
+        "ForceEnumPlayersCounted",
+        &[sl_h(f), sl_h(99), sl_i(2)],
+    );
+    assert_eq!(core.forces()[&f].mask, 0b0011, "不可达 filter＝置空");
+    assert_eq!(core.player_trig_geom().players.force_counts[&f], 2);
+    let leaf = call_ok(&mut core, "Filter", &[sl_i(0x1000)]).value;
+    let e = core
+        .try_call("ForceEnumPlayersCounted", &[sl_h(f), sl_h(leaf), sl_i(2)])
+        .expect_err("含叶 filter 应结构化拒");
+    assert!(e.what.contains("boolexpr"), "{}", e.what);
+    assert_eq!(core.forces()[&f].mask, 0b0011, "filter 拒零副作用");
+    assert_eq!(core.player_trig_geom().players.force_counts[&f], 2);
 
     // A10: IsMaskedToPlayer & IsLocationMaskedToPlayer（复用 E-0323 迷雾核）
     *core.terrain_widget_mut().terrain.domain_mut() = TerrainDomain {

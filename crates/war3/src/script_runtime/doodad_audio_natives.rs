@@ -414,6 +414,12 @@ fn dispatch_doodad(
             }
             Some(Ok(null_slot()))
         }
+        // EnumDestructablesInRect@0x6f1e0140→0x6f02f3f0(cb=0x6f1df8d0)：逐个压槽 9→
+        // 过滤式 vt+0x78→过则有动作则压槽 0xc→调动作→弹 0xc→弹 9（E-0324 D2）。
+        // 含叶过滤式（E-0211 增补Z C7／Z6——R99 未接项 U5）：引擎于首个可破坏物处
+        // 即调 filter＝native 臂内同步嵌套 VM 调用（未接项 U1 的无 VM 面）→结构化
+        // 拒、零副作用（不登记计划）；nil rect／空快照＝引擎零 filter 调用，照常
+        // 登记；null／不可达／非 bExp 族＝置空全过（照常）。
         "EnumDestructablesInRect" => {
             let rect_h = int_arg(args, 0);
             let filter = int_arg(args, 1);
@@ -423,6 +429,11 @@ fn dispatch_doodad(
                     .doodad_audio
                     .destructables
                     .handles_in_rect(rect.min_x, rect.min_y, rect.max_x, rect.max_y);
+                if !snapshot.is_empty() {
+                    if let Some(Err(e)) = core.filter_verdict_in_arm(filter) {
+                        return Some(Err(unsupported(name, e.what)));
+                    }
+                }
                 core.doodad_audio
                     .events
                     .enum_plans

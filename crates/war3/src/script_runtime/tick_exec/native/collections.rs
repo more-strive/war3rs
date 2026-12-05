@@ -27,25 +27,32 @@ impl ExprRealm for TickExecCore {
 }
 
 impl TickExecCore {
-    /// 枚举过滤式求值：句柄经 is-a `bExp` 门——不可达／非 `bExp` 族＝**置空**
-    /// （`None`＝无过滤＝全过）；可解析树经 `boolexpr::eval_expr` 精确求值
-    /// （`Some(Ok(v))`——无叶树如 `And(null,null)`＝假）；**含叶**＝须逐被枚举物
-    /// 压槽（单位 7／玩家 8）后同步调 JASS 过滤函数＝在库重入协议不足→结构化拒
-    /// （未接项 U1；锚=原生体）。过滤期的逐物槽事件序模型见
-    /// `world_runtime::boolexpr::group_callback`。
+    /// 枚举过滤式的一次性臂内判定（各 filter 站共用；E-0211 增补Z C7／Z6——
+    /// U5 消费 2026-12-05）。句柄经 is-a `bExp` 门（组枚举＝`FUN_6f222c60`；力枚举
+    /// 核＝`0x6f211290` 首段「以 'bExp' 校验」〔E-0328 Q2〕）——不可达／非 `bExp`
+    /// 族＝**置空**（`None`＝无过滤＝全过）；可解析树经 `boolexpr::eval_expr` 精确
+    /// 求值（`Some(Ok(v))`——无叶树如 `And(null,null)`＝假）；**含叶**＝须逐被枚举物
+    /// 压槽（单位 7／玩家 8／可破坏物 9／物品 0xe）后同步调 JASS 过滤函数——native
+    /// 臂内无 VM 在场时＝结构化停（未接项 U1 的无 VM 面；拒因／锚由调用方按其
+    /// 原生体口径包装）。
+    pub(crate) fn filter_verdict_in_arm(
+        &mut self,
+        filter: i32,
+    ) -> Option<Result<bool, boolexpr::EvalBlocked>> {
+        self.host.boolexpr_node(filter)?;
+        Some(boolexpr::eval_expr(self, filter).map(|v| v != 0))
+    }
+
+    /// native 臂内过滤式求值（VM 在场；E-0211 增补Z C7／Z6）——组／力四站的自带
+    /// 拒锚形（锚＝各原生体）。
     fn eval_filter_in_arm(
         &mut self,
         filter: i32,
         name: &str,
         anchor: u32,
     ) -> Option<Result<bool, NativeUnsupported>> {
-        if self.host.boolexpr_node(filter).is_none() {
-            return None;
-        }
-        Some(match boolexpr::eval_expr(self, filter) {
-            Ok(v) => Ok(v != 0),
-            Err(e) => Err(unsupported(name, e.what, anchor)),
-        })
+        self.filter_verdict_in_arm(filter)
+            .map(|r| r.map_err(|e| unsupported(name, e.what, anchor)))
     }
 }
 

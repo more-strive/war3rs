@@ -32,8 +32,6 @@ use timer_unit::dispatch_timer_unit;
 use trigger_coroutine::dispatch_trigger_coroutine;
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
-const FILTER_UNSUPPORTED: &str =
-    "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）";
 
 #[inline]
 fn int_arg(args: &[Slot], idx: usize) -> i32 {
