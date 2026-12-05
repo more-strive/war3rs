@@ -48,5 +48,6 @@
 
 - 探针 `evidence/parsers/probe_e0332b_unitanim_ev2_emu.py` **41/41 PASS**；`--write` 双跑同 sha256 `be07050752db3a19e090fec538ac828cfb09ae1b5210196696cecee77253f397`、`--check` 逐字节一致（摘要 `evidence/summaries/e0332b-unitanim-ev2-emu.txt`）。
 - 零 REA job、零 War3.exe 启动/attach、零 `crates/` 触碰（工作树他窗在途 crates 文件只读未碰）。
-- `cargo test -p war3 --test evidence_index_format`：见收班跑数（须 5/5）；**全量未跑（多窗口令）**。
+- `cargo test -p war3 --test evidence_index_format`：**5 passed / 0 failed（5/5）**——盘面终态（本班 EVIDENCE 三处增量＋他窗在途行共表）实跑；**全量未跑（多窗口令）**。
+- **提交与提交后自纠（如实记档）**：代码零、账目首笔 `a7ffa4d2`（9 文件：e0336.md 新建＋e0332.md 增补节＋e0264.md 指针段＋EVIDENCE/TRACKS/台账三 BLOBFILE＋探针＋摘要＋本任务记录）。回读抓到 EVIDENCE 索引头计数未随行数更新（建 blob 时计数 replace 作用在被 join 丢弃的副本上——334 行对 333 头，守卫计数断言必红；盘面 334/334 且守卫 5/5 绿系读盘面所致）→纯文档修正 `031ffd59`（计数头 333→334）。共享文档走「HEAD＋替换串」生成时，替换必须作用在最终 join 的同一份字节上，入库前对 HEAD blob 复核一遍。
 - 坑实录：①派发族穷举首轮漏 FUN_6f18ea90/e700 包装（kind7 泵差点误判为死代码）——「穷尽」须覆盖包装链全集后重扫；②`ucomiss;lahf;test ah,0x44;jp` 习语首轮读成有序/非序——emu 输出与模型矛盾时以 emu 为准回读字节（jp＝有序且不等）；③FUN_6f03d9f0 位级偏置首轮算成 ×2^40——位加的指数增量按 0x02800000>>23=5 计算；④uc_emu32 桩 argc 错引起栈失衡（fetch 毒值）——替身须按真实 ret n 对齐；闭包晚绑定（lambda 捕获循环变量）两处；⑤x87 栈平衡：回调内部槽请求的 ST0 返回必须逐个弹。
