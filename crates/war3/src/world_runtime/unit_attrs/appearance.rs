@@ -1,6 +1,7 @@
 //! E-0318 Q4（36 名）：外观、动画、数据、视野、库存、商店与单位池管理（U6）。
 
 use crate::world_runtime::item::inventory::{unit_has_inventory, AbilityInventory};
+use crate::world_runtime::unit_anim;
 
 use super::{
     unit_attrs_va, unit_field_bits, unit_flags_5c, UnitAttrState, UnitBoundaryEvent, UnitLookAt,
@@ -104,47 +105,44 @@ pub fn set_unit_scale(state: &mut UnitAttrState, unit: i32, x: f32, y: f32, z: f
     state.push_event(UnitBoundaryEvent::SetScale { unit, x, y, z });
 }
 
-/// 动画四式共核 `0x6f1f7280` 的稀有度标志映射：rarity 1 → `0x10`，其余 → `0x20`（U6）。
+/// 动画四式共核 `0x6f1f7280` 的稀有度标志映射（U2-W 落码；E-0332 勘误候选 6 勘正极性）：
+/// `SetUnitAnimationWithRarity 0x6f1f73c0`＝`dec [rarity]; mov eax,0x10; jne; mov eax,0x20` ⇒
+/// **rarity 1 → `0x20`（留最小权重），其余 → `0x10`（留最大权重）**（E-0332 事实⑨、S3 pins 6＋D 节 0／1／2／5 四例执行）。
+/// 旧读法「1→0x10、其余→0x20」反向，不作前提。
 pub const fn animation_rarity_flag(rarity: i32) -> u32 {
-    if rarity == 1 {
-        0x10
-    } else {
-        0x20
-    }
+    crate::world_runtime::unit_anim::jass::rarity_flag(rarity)
 }
 
-/// `SetUnitAnimation` / `QueueUnitAnimation` / `SetUnitAnimationWithRarity` 共核（U6）。
+/// `SetUnitAnimation` / `QueueUnitAnimation` / `SetUnitAnimationWithRarity` 共核 `FUN_6f1f7280`（U6；E-0332 事实⑨）。
+///
+/// `flag`＝请求旗：`SetUnitAnimation` 0、`QueueUnitAnimation` 2、稀有度 native 取 [`animation_rarity_flag`]。
+/// 请求 id 向量＝JASS 侧分词 id（表外词取 4）后接对象数据 animProps 词，**直交请求体、不写标签表**
+/// （载荷经 [`UnitBoundaryEvent::AnimRequest`] 交媒体在场侧 `world_runtime::unit_anim`）。
 pub fn set_unit_animation_common(
     state: &mut UnitAttrState,
     unit: i32,
     anim_name: String,
-    queued: bool,
-    rarity: i32,
+    flag: u32,
 ) {
-    let rarity_flag = animation_rarity_flag(rarity);
-    state.push_trace(
-        "anim_common",
-        unit_attrs_va::ANIM_COMMON_CORE,
-        unit,
-        &[u32::from(queued), rarity_flag],
-    );
+    unit_anim::jass::common_core(state, unit, &anim_name, flag);
     let rec = state.record_or_default_mut(unit);
-    if queued {
+    if flag & unit_anim::ring::FLAG_QUEUE_BITS != 0 {
         rec.queued_animations.push(anim_name.clone());
     } else {
         rec.animation_name = Some(anim_name.clone());
-        rec.animation_rarity_flag = Some(rarity_flag);
+        rec.animation_rarity_flag = (flag & 0x30 != 0).then_some(flag & 0x30);
     }
     state.push_event(UnitBoundaryEvent::Animation {
         unit,
-        queued,
+        queued: flag & unit_anim::ring::FLAG_QUEUE_BITS != 0,
         name: Some(anim_name),
         index: None,
-        rarity_flag,
+        rarity_flag: flag & 0x30,
     });
 }
 
-/// `SetUnitAnimationByIndex`（`0x6f1f7250`，U6）：`0x6f6a0ad0` → `0x6f186820`。
+/// `SetUnitAnimationByIndex`（`0x6f1f7250`，U6；E-0332 事实④⑨）：`0x6f6a0ad0`→`FUN_6f186820(精灵, idx, 0)`
+/// （记录首 id −2、候选 `[idx]`；`idx ≥ 序列数` 无符号比较 ⇒ 记录弹出、返 0.0）。
 pub fn set_unit_animation_by_index(state: &mut UnitAttrState, unit: i32, index: i32) {
     state.push_trace("model_fetch", unit_attrs_va::MODEL_FETCH, unit, &[]);
     state.push_trace(
@@ -153,6 +151,7 @@ pub fn set_unit_animation_by_index(state: &mut UnitAttrState, unit: i32, index: 
         unit,
         &[index as u32],
     );
+    unit_anim::jass::by_index(state, unit, index as u32);
     state.record_or_default_mut(unit).animation_index = Some(index);
     state.push_event(UnitBoundaryEvent::Animation {
         unit,
@@ -163,7 +162,8 @@ pub fn set_unit_animation_by_index(state: &mut UnitAttrState, unit: i32, index: 
     });
 }
 
-/// `AddUnitAnimationProperties`（`0x6f1da540`，U6）。
+/// `AddUnitAnimationProperties`（`0x6f1da540`，U6；E-0332 事实①⑨）：逐空格词查词表（表外→stand 4），`add` 真加次标签、
+/// 假撤；**每处理一词即经 CUnit 槽 `+0x8c` 以主标签重发请求**（载荷＝当时整张标签表）。
 pub fn add_unit_animation_properties(
     state: &mut UnitAttrState,
     unit: i32,
@@ -174,6 +174,7 @@ pub fn add_unit_animation_properties(
         .record_or_default_mut(unit)
         .animation_props
         .push((prop.clone(), add));
+    let _requests = unit_anim::jass::add_properties(state, unit, &prop, add);
     state.push_event(UnitBoundaryEvent::AnimationProperty { unit, prop, add });
 }
 

@@ -323,7 +323,7 @@ fn er_destroy_releases_and_rebind() {
 /// （GNDX 全 0 骨）×1 材质×1 层 texture_id 0×TEXS 单路径。
 fn synth_boned_model() -> MdlxModel {
     let mut m = MdlxModel::default();
-    // 周期 1200>键轨尾帧 1000：t∈(1000,1200) 段=尾帧保持语义可测。
+    // 周期 1200>键轨尾帧 1000：t∈(1000,1200) 段＝末键→首键的回绕段语义可测。
     m.sequences.push(Sequence {
         name: "Stand".into(),
         interval: (0, 1200),
@@ -435,12 +435,15 @@ fn er_skinning_displacement_truth() {
     let wrap = reg.snapshot(EntityId::new(0), 1700).expect("回卷快照");
     assert_eq!(wrap.anim_time_ms, 500);
     assert_eq!(wrap.vertices, snap.vertices, "t+period 回卷同值");
-    // 序列域内越键轨尾帧（1000<t<1200）=尾帧保持（sample_track 边界语义）。
+    // 序列域内越键轨尾帧（1000<t<1200）＝回绕段：域内末键（t=1000，位移 10）与首键（t=0，位移 0）成段，
+    // 跨度 1200−1000=200、帧内分 (1100−1000)/200=0.5 ⇒ 位移 5（E-0332 落码契约 7／9：对局实体采样改走
+    // 现行采样核 `Skeleton::evaluate_in_sequence`，定位体 FUN_6f789eb0 的回绕段语义——H1 18689 次含
+    // e0−1／e0 时刻；推翻旧「尾帧保持 ⇒ 11.0」读法）。
     let tail = reg.snapshot(EntityId::new(0), 1100).expect("尾帧快照");
     assert_eq!(tail.anim_time_ms, 1100);
     assert!(
-        (tail.vertices[0][0] - 11.0).abs() < 1e-4,
-        "越尾=尾帧保持 → {}",
+        (tail.vertices[0][0] - 6.0).abs() < 1e-4,
+        "越尾＝回绕段中点位移 5+bind X=1 → {}",
         tail.vertices[0][0]
     );
 }

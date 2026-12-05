@@ -1,0 +1,486 @@
+//! 单位动画链台架（E-0332 落码契约 3–7；事实④⑤⑥⑦⑧）——纯消费写码（2026-12-05 UANIM-W，对局线）。
+//!
+//! 一个单位精灵的动画运行态＝**请求环**（环记录 0x1c 步）＋**序列字** `[精灵+0x2c]`（0xfffe 待初始化／0xffff 环空／
+//! 媒体序列号）＋**CAnim 动画对象时钟**（[`AnimClock`]）。每帧 `draw(now)`＝精灵绘制入口的动画段：
+//!
+//! 1. 速率 `[精灵+0x190]`→`[动画对象+0x48]`（`FUN_6f12fb80`）；
+//! 2. 序列字 0xfffe ⇒ **序列初始化体** `FUN_6f183a30`：环空 ⇒ 序列字 0xffff、置 SEQS[0]；否则按权重以全局精灵 RNG
+//!    在环头记录候选中抽一媒体序列号（**单候选也抽一次**，F2）⇒ 通知槽 8（环头首 id）⇒ 记录旗 0x80／0x100／0x200／
+//!    0x800 的旁路（速率通知／CAnim 旗 0x10 保存恢复／精灵旗标——本面只登记 [`AnimSideEvent`]）⇒ 记录旗 `&= ~0xac0` ⇒
+//!    模型置序 `FUN_6f12fa70(模型, 序列号, 精灵旗标 0x4000000 ? 8 : 0)` ⇒ 记录旗 0x40（随机起步）⇒ 计数槽
+//!    `[0x6fbe3d6c]=(旧值+0x6b)&0xff`、该序列时刻＝区间起点＋计数（置位帧不推进）；
+//! 3. **显式时间推进核** `FUN_6f77a1e0(now=[0x6fbe3d70])`（[`AnimClock`]）⇒ **回绕核** `FUN_6f77ba30`：非循环命界钳位、
+//!    置停活位、首次命界回调；循环真模回绕、每次回绕回调；
+//! 4. 回调＝**队尾推进体** `FUN_6f183970`：循环回绕 ⇒ 队深 >1 弹头、否则重选重起；非循环结束 ⇒ 记录旗 0x400 或队深 >1
+//!    弹头接后继、否则打滞留标 `0x1000000` 停末帧。保持门按「开」建模（单位侧登记方未取证，E-0332 未决 1）。
+//!
+//! **采样输入**（契约 7）＝（媒体序列号 `[动画对象+0x58]`，时间记录的绝对时刻，全局序列钟数组）——见
+//! [`UnitAnim::sample_input`]；采样核在呈现侧（`render::anima::Skeleton::evaluate_in_sequence`）。
+//!
+//! **边界（如实，未证处不外推）**：
+//! - 与菜单路径 `glue::seqreq::SequenceQueue` 的队尾语义不同（本面：循环头每圈回绕重选重起、旗 0x400＝非循环播完即弹头；
+//!   菜单面沿 E-0306 事实㉑ 的旧读法不动）——两套并存，互不改写。
+//! - 替换请求的「当前序列」取自精灵槽 16（`vt[0x40]`）：未初始化＝0xfffe（E-0306b F2 执行读数）；已初始化时的返回体未取证，
+//!   本面按「环头记录首 id」承载（与首 id 同域可比的前提，推断级）——只影响 [`UnitAnim::notifies`] 审计流，无消费方。
+//! - 旧记录激活字的释放门、相位携带、CAnim 旗 0x10 保存／恢复两体、旗 bit12 换内容支、深队列排队判据、按索引体排队路、
+//!   kind 8 事件触发时机与速度分量判据＝E-0332 未决 3／5，不落。
+
+pub mod clock;
+pub mod engine;
+pub mod jass;
+pub mod media;
+pub mod ring;
+pub mod wordtable;
+
+pub use clock::AnimClock;
+pub use media::{UnitMedia, UnitSeqMeta};
+pub use ring::RingRecord;
+
+use crate::glue::seqreq::SpriteRng;
+
+use self::ring::{BY_INDEX_FIRST_ID, SEQ_WORD_EMPTY, SEQ_WORD_PENDING};
+
+/// 建精灵体四写后的精灵旗标（`FUN_6f6a0d80`：构造 `|0x400000`→`|0x3000000`→`|7`→`|0x40000`；S4.6／G0）。
+pub const SPRITE_FLAGS_UNIT: u32 = 0x0344_0007;
+/// 精灵旗标位：置位时置序第三参含 8（该帧 dt=0；写方未取证，E-0332 未决 2——缺省未置）。
+pub const SPRITE_FLAG_0X4000000: u32 = 0x0400_0000;
+/// 随机起步计数槽步长与有效位（`[0x6fbe3d6c]=(旧值+0x6b)&0xff`）。
+pub const RANDOM_START_STEP: u32 = 0x6b;
+pub const RANDOM_START_SLOT_MASK: u32 = 0xff;
+/// 单位标签表容量（加次标签体 `FUN_6f64c440`：count ≥ 6 ⇒ 拒）。
+pub const UNIT_TAG_TABLE_CAP: usize = 6;
+
+/// 全局面（进程级槽位）：全局精灵 RNG `[0x6fbe4044]`、随机起步计数槽 `[0x6fbe3d6c]`、全局 OR 掩码 `[0x6fbee63c]`
+/// （三槽静态初值 0，S5.5）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitAnimGlobals {
+    pub rng: SpriteRng,
+    /// 随机起步计数槽（低 8 位有效）。
+    pub random_start_counter: u32,
+    /// 全局 OR 掩码（`FUN_6f77a400(ecx≠0)` 置 bit3＝全部动画对象冻结、ecx=0 清除）。
+    pub or_mask: u32,
+}
+
+impl Default for UnitAnimGlobals {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl UnitAnimGlobals {
+    /// 起始态：RNG 按 CRT 静态初始化播种（`0x53705269` ⇒ `[53705269, 387c2070]`，A4）、两槽 0。
+    pub fn new() -> Self {
+        Self {
+            rng: SpriteRng::default(),
+            random_start_counter: 0,
+            or_mask: 0,
+        }
+    }
+
+    /// 全局 OR 掩码开关体 `FUN_6f77a400`：`on` ⇒ `or [0x6fbee63c], 8`；否则 `and ~8`（G8）。
+    pub fn set_freeze_all(&mut self, on: bool) {
+        if on {
+            self.or_mask |= clock::OR_MASK_FREEZE;
+        } else {
+            self.or_mask &= !clock::OR_MASK_FREEZE;
+        }
+    }
+}
+
+/// 序列初始化体对记录旗 0x80／0x100／0x200／0x800 的旁路（机制面只登记，行为未建模）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnimSideEvent {
+    /// CUnit 槽 +0x8c 的 mode≠0 支：`vt[0x98]()`（`FUN_6f6356e0`，订单相关性通知；体未逐）。
+    OrderNotify,
+    /// 记录旗 0x80：初始化后 `vt[0x2c](1.0f)`（速率通知）。
+    RateNotify,
+    /// 记录旗 0x100／0x200：初始化时经 CAnim 旗 0x10 保存／恢复（载荷＝命中的旗位；两体未执行向量）。
+    SaveRestore(u32),
+    /// 记录旗 0x800：精灵旗标 `|= 0x800`。
+    SpriteFlagOr(u32),
+}
+
+/// 采样输入（契约 7）：当前媒体序列号、该序列时间记录的绝对时刻、全局序列钟数组（与 GLBS 时长表同序）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SampleInput<'a> {
+    pub seq: usize,
+    pub t_abs_ms: i64,
+    pub global_durs: &'a [u32],
+    pub global_times: &'a [u32],
+}
+
+/// 单位精灵的动画运行态（请求环＋序列字＋动画对象时钟＋单位标签表）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnitAnim {
+    pub(crate) tags: Vec<u32>,
+    records: Vec<RingRecord>,
+    seq_word: u16,
+    sprite_rate: f32,
+    sprite_flags: u32,
+    sprite_flag_0x4000000: bool,
+    hold_gate_open: bool,
+    clock: AnimClock,
+    /// 槽 8（`vt[0x20]`）通知流：环头记录首 id／`-1`。
+    notifies: Vec<i32>,
+    side_events: Vec<AnimSideEvent>,
+    pub(crate) events: std::collections::BTreeMap<u8, engine::SwitchCallback>,
+}
+
+impl UnitAnim {
+    /// 建立单位精灵（次序同引擎）：装载复位把 `[+0x4c]` 置为**帧钟槽当时值** `load_clock_ms`（与首个对局毫秒异域 ⇒
+    /// 首帧 delta＝两者之差，E-0332 未决 4）；标签表初值 `[0]`（CUnit 尾段初始化 `FUN_6f67f060`：`+0x2d8=1`）；
+    /// 序列字 0xfffe；速率 1.0；精灵旗标 [`SPRITE_FLAGS_UNIT`]。
+    pub fn new(media: &UnitMedia, load_clock_ms: i32) -> Self {
+        Self {
+            tags: vec![0],
+            records: Vec::new(),
+            seq_word: SEQ_WORD_PENDING,
+            sprite_rate: 1.0,
+            sprite_flags: SPRITE_FLAGS_UNIT,
+            sprite_flag_0x4000000: false,
+            hold_gate_open: true,
+            clock: AnimClock::reset(media.len(), &media.global_durs, load_clock_ms),
+            notifies: Vec::new(),
+            side_events: Vec::new(),
+            events: std::collections::BTreeMap::new(),
+        }
+    }
+
+    // ───── 读数面 ─────
+
+    /// 单位标签表（`unit+0x2e0[]`：主标签在前）。
+    pub fn tags(&self) -> &[u32] {
+        &self.tags
+    }
+
+    /// 请求环（自头至尾）。
+    pub fn records(&self) -> &[RingRecord] {
+        &self.records
+    }
+
+    /// 环深。
+    pub fn depth(&self) -> usize {
+        self.records.len()
+    }
+
+    /// 序列字 `[精灵+0x2c]`（0xfffe 待初始化／0xffff 环空／媒体序列号）。
+    pub fn seq_word(&self) -> u16 {
+        self.seq_word
+    }
+
+    /// 动画对象时钟。
+    pub fn clock(&self) -> &AnimClock {
+        &self.clock
+    }
+
+    /// 当前媒体序列号（序列字为 0xfffe／0xffff 时 `None`）。
+    pub fn seq(&self) -> Option<usize> {
+        match self.seq_word {
+            SEQ_WORD_PENDING | SEQ_WORD_EMPTY => None,
+            s => Some(usize::from(s)),
+        }
+    }
+
+    /// 槽 8 通知流（审计面；取走即清）。
+    pub fn take_notifies(&mut self) -> Vec<i32> {
+        std::mem::take(&mut self.notifies)
+    }
+
+    /// 旁路事件流（审计面；取走即清）。
+    pub fn take_side_events(&mut self) -> Vec<AnimSideEvent> {
+        std::mem::take(&mut self.side_events)
+    }
+
+    /// 精灵旗标。
+    pub fn sprite_flags(&self) -> u32 {
+        self.sprite_flags
+    }
+
+    /// 采样输入（契约 7）：（媒体序列号， 时间记录的绝对时刻, 全局钟数组）。序列字非媒体序列号时 `None`。
+    /// 标签表整体同步（媒体在场侧消费脚本域 `AddUnitAnimationProperties` 的重发载荷＝当时整张标签表，
+    /// `AnimRequest::via_unit_slot`；S8.38）。媒体无关侧的标签真身在 `UnitAttrRecord::anim_tags`。
+    pub fn set_tags(&mut self, tags: Vec<u32>) {
+        self.tags = tags;
+    }
+
+    pub fn sample_input(&self) -> Option<SampleInput<'_>> {
+        let seq = self.seq()?;
+        let t_abs_ms = i64::from(self.clock.times.get(seq)?.time_ms);
+        Some(SampleInput {
+            seq,
+            t_abs_ms,
+            global_durs: &self.clock.global_durs,
+            global_times: &self.clock.global_times,
+        })
+    }
+
+    // ───── 写入面（旗标／速率／门） ─────
+
+    /// 速率写 `[精灵+0x190]`（下一帧绘制经 `FUN_6f12fb80` 交 `[动画对象+0x48]`；G6）。
+    pub fn set_sprite_rate(&mut self, rate: f32) {
+        self.sprite_rate = rate;
+    }
+
+    /// 精灵旗标位 0x4000000（置序第三参含 8 的门；写方未取证——显式输入）。
+    pub fn set_sprite_flag_0x4000000(&mut self, on: bool) {
+        self.sprite_flag_0x4000000 = on;
+        if on {
+            self.sprite_flags |= SPRITE_FLAG_0X4000000;
+        } else {
+            self.sprite_flags &= !SPRITE_FLAG_0X4000000;
+        }
+    }
+
+    /// 保持门（`[精灵+0x6c]!=0 ∧ vt[0x6c]()==0` ⇒ 队尾回调早返）。单位侧登记方未取证（E-0332 未决 1）——缺省门开；
+    /// `open=false` 只作 G12 读数的显式输入。
+    pub fn set_hold_gate_open(&mut self, open: bool) {
+        self.hold_gate_open = open;
+    }
+
+    /// 暂停开关 `FUN_6f12f6e0(模型, edx≠0)` 的单位精灵承载：置 CAnim 旗 bit3 ⇒ delta=0；`[+0x4c]` 仍取当前毫秒（G7）。
+    pub fn set_paused(&mut self, on: bool) {
+        self.clock.set_paused(on);
+    }
+
+    /// 全局序列钟推进体 `FUN_6f77b8a0(动画对象, delta)` 的直调面（G10：负 delta 的无符号除法语义）。
+    pub fn advance_global_clocks(&mut self, delta_ms: i32) {
+        self.clock.advance_global_clocks(delta_ms);
+    }
+
+    // ───── 请求（契约 3；事实④） ─────
+
+    /// 序列请求体 `FUN_6f186590(精灵, ids, (数, 旗))`。返回首候选时长（秒）；零匹配 0.0（新记录弹出、环不变）。
+    pub fn request_ids(&mut self, media: &UnitMedia, ids: &[u32], flag: u32) -> f32 {
+        let flag = flag & ring::REQUEST_FLAG_MASK;
+        let cands = ring::resolve_candidates(media, ids, flag);
+        if cands.is_empty() {
+            return 0.0;
+        }
+        let first_id = ids[0] as i32;
+        let duration = media.seqs[cands[0]].duration_sec();
+        self.commit(
+            RingRecord {
+                flags: flag & ring::RECORD_FLAG_MASK,
+                first_id,
+                candidates: cands,
+            },
+            flag,
+            media,
+        );
+        duration
+    }
+
+    /// 按索引体 `FUN_6f186820(精灵, idx, 旗)`：记录首 id −2、候选 `[idx]`；`idx ≥ 序列数`（无符号）⇒ 记录弹出、返 0.0。
+    pub fn request_index(&mut self, media: &UnitMedia, index: u32, flag: u32) -> f32 {
+        if index as usize >= media.len() {
+            return 0.0;
+        }
+        let flag = flag & ring::REQUEST_FLAG_MASK;
+        let duration = media.seqs[index as usize].duration_sec();
+        self.commit(
+            RingRecord {
+                flags: flag & ring::RECORD_FLAG_MASK,
+                first_id: BY_INDEX_FIRST_ID,
+                candidates: vec![index as usize],
+            },
+            flag,
+            media,
+        );
+        duration
+    }
+
+    /// 请求体的入环（A12 pins；E6–E8、D）。
+    fn commit(&mut self, rec: RingRecord, flag: u32, media: &UnitMedia) {
+        if flag & ring::FLAG_QUEUE_BITS != 0 {
+            // 排队：入队前环尾记录（下标 [精灵+0x36]）首候选为循环且无 bit1 ⇒ 新记录当场弹出（`FUN_6f184260`）。
+            let tail_looping = self
+                .records
+                .last()
+                .and_then(|r| r.candidates.first().copied())
+                .and_then(|c| media.get(c))
+                .is_some_and(UnitSeqMeta::looping);
+            let head_held = self
+                .records
+                .first()
+                .is_some_and(|r| r.flags & ring::RECORD_FLAG_COMPLETED_HOLD != 0);
+            self.records.push(rec);
+            if head_held {
+                // 环头带滞留标 ⇒ 先弹头、序列字 0xfffe、通知 −1。
+                self.records.remove(0);
+                self.seq_word = SEQ_WORD_PENDING;
+                self.notify(-1);
+            }
+            if tail_looping && flag & ring::FLAG_FORCE_LOOP_ENQUEUE == 0 {
+                self.records.pop();
+            }
+        } else {
+            // 替换：截到深 1（旗 bit12 换内容支未执行向量，不落）、序列字 0xfffe、当前序列首 id 变则通知 −1。
+            let current = self.current_first_id();
+            let first_id = rec.first_id;
+            self.records.clear();
+            self.records.push(rec);
+            self.seq_word = SEQ_WORD_PENDING;
+            if current != first_id {
+                self.notify(-1);
+            }
+        }
+    }
+
+    /// 精灵槽 16（`vt[0x40]`）的承载：环空／待初始化 ⇒ 0xfffe（`-2`）；否则环头记录首 id（推断级，见模头）。
+    fn current_first_id(&self) -> i32 {
+        if self.records.is_empty() || self.seq().is_none() {
+            BY_INDEX_FIRST_ID
+        } else {
+            self.records[0].first_id
+        }
+    }
+
+    fn notify(&mut self, id: i32) {
+        self.notifies.push(id);
+    }
+
+    // ───── 每帧（契约 4／5／6） ─────
+
+    /// 精灵绘制入口的动画段（`FUN_6f182300` 走旗位 0x40000 支）：返回 Draw 返回值——端回调中止（保持门关）为 0。
+    /// `now`＝显式时间槽 `[0x6fbe3d70]`（对局毫秒）。
+    pub fn draw(&mut self, g: &mut UnitAnimGlobals, media: &UnitMedia, now: i32) -> u32 {
+        // FUN_6f12fb80：[精灵+0x190]→[动画对象+0x48]。
+        self.clock.rate = self.sprite_rate;
+        if self.seq_word == SEQ_WORD_PENDING {
+            self.init_sequence(g, media);
+        }
+        self.advance(g.or_mask, now, media)
+    }
+
+    /// 序列初始化体 `FUN_6f183a30`（序列字 0xfffe 支；A11 pins、F1／F2、G4 前置、G5）。
+    fn init_sequence(&mut self, g: &mut UnitAnimGlobals, media: &UnitMedia) {
+        let Some(head) = self.records.first().cloned() else {
+            // 环深 0：序列字 0xffff、置 SEQS[0]。
+            self.seq_word = SEQ_WORD_EMPTY;
+            self.clock.set_sequence(media, 0, 0);
+            return;
+        };
+        // FUN_6f1a2f40：环头候选按权重抽一媒体序列号（单候选也抽一次）。
+        let weights = media.weights();
+        let Some(seq) = g.rng.select_candidate(&head.candidates, &weights) else {
+            return;
+        };
+        self.seq_word = seq as u16;
+        self.notify(head.first_id);
+        if head.flags & ring::FLAG_RATE_NOTIFY != 0 {
+            self.side_events.push(AnimSideEvent::RateNotify);
+        }
+        if head.flags & (ring::FLAG_SAVE_0X100 | ring::FLAG_RESTORE_0X200) != 0 {
+            self.side_events.push(AnimSideEvent::SaveRestore(
+                head.flags & (ring::FLAG_SAVE_0X100 | ring::FLAG_RESTORE_0X200),
+            ));
+        }
+        if head.flags & ring::FLAG_SPRITE_0X800 != 0 {
+            self.sprite_flags |= 0x800;
+            self.side_events.push(AnimSideEvent::SpriteFlagOr(0x800));
+        }
+        self.records[0].flags &= !ring::INIT_CLEARED_FLAGS;
+        let third = if self.sprite_flag_0x4000000 { 0x8 } else { 0 };
+        self.clock.set_sequence(media, seq, third);
+        if head.flags & ring::FLAG_RANDOM_START != 0 {
+            g.random_start_counter =
+                g.random_start_counter.wrapping_add(RANDOM_START_STEP) & RANDOM_START_SLOT_MASK;
+            self.clock
+                .set_sequence_time(media, seq, g.random_start_counter as i32);
+        }
+    }
+
+    /// 显式时间推进核 `FUN_6f77a1e0`＋回绕核 `FUN_6f77ba30`（A6／A7 pins；G1–G11）。
+    fn advance(&mut self, or_mask: u32, now: i32, media: &UnitMedia) -> u32 {
+        let c = &mut self.clock;
+        // 1. 旗 bit0x20 ⇒ dt_f=0 并清位；否则 dt_f = float32(int32(now − [+0x4c])) × 1.0f。
+        let dt_f = if c.flags & clock::ANIM_FLAG_ZERO_DT != 0 {
+            c.flags &= !clock::ANIM_FLAG_ZERO_DT;
+            0.0
+        } else {
+            now.wrapping_sub(c.last_ms) as f32 * 1.0
+        };
+        // 2. [+0x4c] = now（恒写）。
+        c.last_ms = now;
+        // 3.–4. 暂停门 `(旗 | [0x6fbee63c]) & 8`——掩码只参与判定、**不回写** `[+0x54]`（E-0300 W18 A；
+        //    A14 pins：`FUN_6f77a400(0)` 只清掩码槽，若回写则 bit3 冻结粘住，与 G8b 清后帧 dt=16 相悖）。
+        let paused = (c.flags | or_mask) & clock::ANIM_FLAG_PAUSED != 0;
+        let delta = if paused {
+            0
+        } else {
+            clock::round_half_away(c.rate * dt_f)
+        };
+        c.delta_ms = delta;
+        // 5. 旗含 0x80 ⇒ 全局序列钟推进（FUN_6f77b8a0）。
+        if c.flags & clock::ANIM_FLAG_HAS_GLOBALS != 0 {
+            c.advance_global_clocks(delta);
+        }
+        // 6. t = 时间记录.时刻 − 区间.起点 + delta ⇒ 回绕核。
+        let seq = c.seq();
+        let Some(meta) = media.get(seq) else {
+            return 1;
+        };
+        let Some(rec) = c.times.get_mut(seq) else {
+            return 1;
+        };
+        if rec.word & clock::TIME_WORD_ACTIVE_MASK == 0 {
+            // 激活字门：低 31 位为 0 ⇒ 返 1（不推进）。
+            return 1;
+        }
+        let start = meta.start_ms as i32;
+        let len = meta.len_i32();
+        let t = rec.time_ms.wrapping_sub(start).wrapping_add(delta);
+        let forward = c.rate >= 0.0;
+        let (frame, hit) = clock::wrap_frame(t, len, meta.looping(), forward);
+        let mut callback = false;
+        if meta.non_looping {
+            if hit {
+                // 命界 ⇒ +4 置 bit31、钳 [0, len]；首次命界（bit31 原为清）才回调。
+                callback = rec.word & clock::TIME_WORD_ENDED == 0;
+                rec.word |= clock::TIME_WORD_ENDED;
+            } else {
+                rec.word &= !clock::TIME_WORD_ENDED;
+            }
+        } else {
+            callback = hit;
+        }
+        rec.time_ms = start.wrapping_add(frame);
+        if callback && !self.queue_tail(media) {
+            // 端回调中止 ⇒ 回绕核返 0 ⇒ 推进核返 0 ⇒ 该帧 Draw 返回 0。
+            return 0;
+        }
+        1
+    }
+
+    /// 队尾推进体 `FUN_6f183970`（A10 pins；G1–G4、G12／G13）。返回假＝保持门关的早返（回调返回 0）。
+    fn queue_tail(&mut self, media: &UnitMedia) -> bool {
+        // 先过保持门：vt[0x68]()（[精灵+0x6c]!=0）非零且 vt[0x6c]() 为零 ⇒ 直接返回（eax=0）。
+        if !self.hold_gate_open {
+            return false;
+        }
+        // 序列字 ≤ −1（0xffff／0xfffe）⇒ 不动。
+        let Some(seq) = self.seq() else {
+            return true;
+        };
+        let looping = media.get(seq).is_some_and(UnitSeqMeta::looping);
+        if looping {
+            // 循环序列在自己的回绕帧：队深 >1 ⇒ 弹头；队深 ≤1 ⇒ 重选、自区间起点重起。两者皆序列字 0xfffe＋通知 −1。
+            if self.records.len() > 1 {
+                self.records.remove(0);
+            }
+            self.seq_word = SEQ_WORD_PENDING;
+            self.notify(-1);
+        } else if !self.records.is_empty()
+            && (self.records[0].flags & ring::FLAG_POP_AT_END != 0 || self.records.len() > 1)
+        {
+            // 非循环命界：记录旗 0x400 或队深 >1 ⇒ 弹头接后继。
+            self.records.remove(0);
+            self.seq_word = SEQ_WORD_PENDING;
+            self.notify(-1);
+        } else if let Some(head) = self.records.first_mut() {
+            // 队深 ≤1 且无 0x400 ⇒ 打滞留标、停在末帧。
+            head.flags |= ring::RECORD_FLAG_COMPLETED_HOLD;
+        }
+        true
+    }
+}

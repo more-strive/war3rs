@@ -958,7 +958,9 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
         .unwrap();
     assert_eq!(core.player_state(0, 5), Some(0));
 
-    // U6 动画稀有度（1->0x10 其余->0x20）+ 商店 + 单位池
+    // U6 动画稀有度 + 商店 + 单位池。
+    // 极性按 E-0332 更正（事实⑨／S3 pins 6／D 节 WithRarity 四例：rarity 1→旗 0x20 留最小权重、其余→0x10
+    // 留最大权重；0→0x10、2→0x10、5→0x10）——推翻 E-0318 ④ 旧读法「1→0x10、其余→0x20」。
     core.try_call(
         "SetUnitAnimationWithRarity",
         &[slot_h(u), slot_s(4), slot_h(1)],
@@ -966,7 +968,7 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
     .unwrap();
     assert_eq!(
         core.unit_attrs().record(u).unwrap().animation_rarity_flag,
-        Some(0x10)
+        Some(0x20)
     );
     core.try_call(
         "SetUnitAnimationWithRarity",
@@ -975,7 +977,7 @@ fn u5_to_u8_damage_stock_pool_ally_events_and_restore_unit() {
     .unwrap();
     assert_eq!(
         core.unit_attrs().record(u).unwrap().animation_rarity_flag,
-        Some(0x20)
+        Some(0x10)
     );
     let pool = core.try_call("CreateUnitPool", &[]).unwrap().value;
     core.try_call(

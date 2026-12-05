@@ -3,6 +3,7 @@
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_runtime::hero::xp::get_hero_level;
+use crate::world_runtime::unit_anim::jass;
 use crate::world_runtime::unit_attrs::appearance;
 
 use super::{
@@ -87,7 +88,12 @@ pub(super) fn dispatch_q4(
                 Err(e) => return Some(Err(e)),
             };
             if unit_exists(core, u) {
-                appearance::set_unit_animation_common(&mut core.unit_attrs, u, anim, false, 0);
+                appearance::set_unit_animation_common(
+                    &mut core.unit_attrs,
+                    u,
+                    anim,
+                    jass::NATIVE_FLAG_SET,
+                );
             }
             Some(Ok(null_slot()))
         }
@@ -98,7 +104,12 @@ pub(super) fn dispatch_q4(
                 Err(e) => return Some(Err(e)),
             };
             if unit_exists(core, u) {
-                appearance::set_unit_animation_common(&mut core.unit_attrs, u, anim, true, 0);
+                appearance::set_unit_animation_common(
+                    &mut core.unit_attrs,
+                    u,
+                    anim,
+                    jass::NATIVE_FLAG_QUEUE,
+                );
             }
             Some(Ok(null_slot()))
         }
@@ -113,8 +124,7 @@ pub(super) fn dispatch_q4(
                     &mut core.unit_attrs,
                     u,
                     anim,
-                    false,
-                    int_arg(args, 2),
+                    jass::rarity_flag(int_arg(args, 2)),
                 );
             }
             Some(Ok(null_slot()))

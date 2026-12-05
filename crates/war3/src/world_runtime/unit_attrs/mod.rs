@@ -244,6 +244,11 @@ pub struct UnitAttrRecord {
     pub animation_rarity_flag: Option<u32>,
     pub queued_animations: Vec<String>,
     pub animation_props: Vec<(String, bool)>,
+    /// 单位动画标签表 `unit+0x2e0[]`（E-0332 事实①②；初值 `[0]`——CUnit 尾段初始化 `FUN_6f67f060`：`+0x2d8=1`）。
+    pub anim_tags: Vec<u32>,
+    /// 对象数据 `animProps` 词 id（型别记录 `[unit+0x30]`+0x100／+0x104 的显式输入镜像；装载来源未取证——
+    /// E-0332 未决 2；缺省空）。
+    pub anim_props: Vec<u32>,
     pub look_at: Option<UnitLookAt>,
     pub rally_point: Option<[f32; 2]>,
     pub rally_unit: Option<i32>,
@@ -301,6 +306,8 @@ impl Default for UnitAttrRecord {
             animation_rarity_flag: None,
             queued_animations: Vec::new(),
             animation_props: Vec::new(),
+            anim_tags: vec![0],
+            anim_props: Vec::new(),
             look_at: None,
             rally_point: None,
             rally_unit: None,
@@ -368,6 +375,20 @@ pub struct UnitPoolRecord {
 pub struct UnitEventPump {
     pub active: bool,
     pub slots: BTreeMap<String, i32>,
+}
+
+/// 动画请求载荷（E-0332 契约 3／⑨：JASS 动画 native 交请求体的输入形——媒体在场侧
+/// `world_runtime::unit_anim` 解析候选）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnimRequest {
+    /// 请求 id 向量（共核＝JASS 侧分词 id〔表外词取 4〕后接对象数据 animProps 词；槽重发＝标签表快照）。
+    pub ids: Vec<u32>,
+    /// 请求旗（`SetUnitAnimation` 0／`QueueUnitAnimation` 2／`SetUnitAnimationWithRarity` 稀有度旗 0x10／0x20）。
+    pub flag: u32,
+    /// 按索引请求的序列号（`SetUnitAnimationByIndex`；记录首 id −2、越界丢弃）。
+    pub index: Option<u32>,
+    /// 是否经 CUnit 槽 `+0x8c` 进入（主标签重发：标签表已被本调用改写）；假＝共核直交请求体、不写标签表。
+    pub via_unit_slot: bool,
 }
 
 /// 边界调用事件记录（保留原版调用序与载荷，供诊断与单测对拍）。
@@ -483,6 +504,11 @@ pub enum UnitBoundaryEvent {
         unit: i32,
         prop: String,
         add: bool,
+    },
+    /// 动画请求载荷（E-0332 契约 3／⑨；模型无关——媒体在场侧解析候选）。
+    AnimRequest {
+        unit: i32,
+        request: AnimRequest,
     },
     LookAt {
         unit: i32,

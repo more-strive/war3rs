@@ -253,6 +253,14 @@ impl SpriteRng {
         }
     }
 
+    /// 以既知两字状态构造（新增接口，不改旧行为；E-0332 F1 位级向量的入态对拍面——
+    /// `value`／`index_word` 同 [`Self::state`] 两字序）。
+    pub fn from_state(value: u32, index_word: u32) -> Self {
+        Self {
+            core: TableRng::from_state(value, index_word),
+        }
+    }
+
     /// 内部 64 位状态读出（审计/对拍面）。
     pub fn state(&self) -> [u32; 2] {
         [self.core.value, self.core.index_word]

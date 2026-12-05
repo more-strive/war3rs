@@ -6,10 +6,9 @@
 //!   0x30 调色板蒙皮=逐式转录零加权/多骨组=首员承载 U-① 未定谳/序列选一=
 //!   首循环）全部继承，本模块不新增承载、不开新语义（2026-11-27 注：四元数
 //!   分量序已由 E-0302 事实⑨定谳为 (x,y,z,w)、多骨组＝等权平均 E-0276 ④——
-//!   `anima` 共享代码已改，本模块经继承随之生效；键范围与 PIVT 的引擎语义只落
-//!   菜单路径 `Skeleton::evaluate_in_sequence`＋骨调色板 `T(−P)·W`（E-0302 第 57 轮
-//!   落码契约），对局实体路径仍走旧整轨入口 `Skeleton::evaluate`〔不含枢轴差〕、
-//!   调色板世界变换直乘，归对局线另立契约）；
+//!   `anima` 共享代码已改，本模块经继承随之生效；**对局实体路径的采样已改走 E-0332 落码契约 7**
+//!   （2026-12-05 UANIM-W：`Skeleton::evaluate_in_sequence`＋骨调色板 `T(−P)·W`——键范围与
+//!   枢轴差的引擎语义自此在实体路径生效；旧整轨入口 `Skeleton::evaluate` 只余旧组合层与测试对照）；
 //! - **E-0235 刀2/刀3**（[`crate::render::model3d::ModelMesh`] GEOS 合批+材质
 //!   配对三源定谳+纹理槽解析；灰部件白贴图回退=刀3 既有承载）；
 //! - **E-0229 增补十二**（[`crate::world_entities::EntityId`] 实体锚；实体=静态
@@ -83,6 +82,12 @@ pub enum BindError {
     AlreadyBound { entity: EntityId },
     /// 生命周期面：实体未绑定（snapshot/destroy 无对象）。
     EntityNotBound { entity: EntityId },
+    /// 采样序列号越界（契约 7 有状态入口 [`EntityRenderRegistry::snapshot_at`]：`seq` ≥ 绑定模型的序列数）。
+    SequenceOutOfRange {
+        entity: EntityId,
+        seq: usize,
+        count: usize,
+    },
 }
 
 impl BindError {
@@ -95,6 +100,7 @@ impl BindError {
             BindError::GroupTableMismatch { .. } => "MTGC/MATS 表失配（组门）",
             BindError::AlreadyBound { .. } => "实体已有渲染绑定（生命周期门）",
             BindError::EntityNotBound { .. } => "实体无渲染绑定（生命周期门）",
+            BindError::SequenceOutOfRange { .. } => "采样序列号越界（契约 7 入参门）",
         }
     }
 }
@@ -216,6 +222,8 @@ struct EntityBinding {
     source: ModelSource,
     /// 首循环序列（E-0235 刀10 承载）。
     sequence: Option<SequenceBinding>,
+    /// 首循环序列在 SEQS 的下标（契约 7 无状态折算面的采样序列号；无循环序列＝`None`）。
+    first_loop_index: Option<usize>,
     /// 静态放置变换（快照顶点已乘；旧入口=单位）。
     transform: ModelTransform,
 }
@@ -409,6 +417,7 @@ impl EntityRenderRegistry {
             missing_textures,
             animated,
             source,
+            first_loop_index: model.sequences.iter().position(|s| s.non_looping == 0),
             sequence,
             transform,
         };
@@ -426,6 +435,13 @@ impl EntityRenderRegistry {
     }
 
     /// 渲染快照（动画时间=显式 GameTick 毫秒；确定性：同输入同输出）。
+    ///
+    /// 采样＝E-0332 落码契约 7（现行采样核 `Skeleton::evaluate_in_sequence`＋骨调色板 `T(−P)·W`）。
+    /// 采样输入的**无状态折算面**（沿本模块「显式 GameTick 毫秒」承载，非引擎有状态钟）：
+    /// 序列＝绑定首循环序列（无循环序列＝SEQS[0] 起点）、区间内时刻＝`game_time_ms.rem_euclid(周期)`、
+    /// 全局钟＝区间内时刻对各 GLBS 时长取模（沿旧入口「`t mod dur`」的工程承载与「t＋周期 快照全等」不变式）。
+    /// 引擎真值＝逐对象显式时间钟（`world_runtime::unit_anim::UnitAnim::draw` 每帧推进）——有状态入口见
+    /// [`Self::snapshot_at`]；呈现侧逐实例姿态接线未落（E-0332 未决 6）。
     pub fn snapshot(
         &self,
         entity: EntityId,
@@ -436,26 +452,113 @@ impl EntityRenderRegistry {
             .get(&entity)
             .ok_or(BindError::EntityNotBound { entity })?;
         let period_eff = b.skeleton.period_ms.max(1);
+        let anim_time_ms = game_time_ms.rem_euclid(period_eff as i32) as u32;
+        let seq = b.first_loop_index.unwrap_or(0);
+        let t_abs_ms = b
+            .skeleton
+            .sequences()
+            .get(seq)
+            .map_or(i64::from(anim_time_ms), |&(start, _)| {
+                i64::from(start) + i64::from(anim_time_ms)
+            });
+        let global_times: Vec<u32> = b
+            .skeleton
+            .global_sequences()
+            .iter()
+            .map(|&dur| {
+                if dur == 0 {
+                    0
+                } else {
+                    i64::from(anim_time_ms).rem_euclid(i64::from(dur)) as u32
+                }
+            })
+            .collect();
+        self.snapshot_ctx(
+            b,
+            entity,
+            game_time_ms,
+            seq,
+            anim_time_ms,
+            t_abs_ms,
+            &global_times,
+        )
+    }
+
+    /// **契约 7 有状态入口**：采样输入由调用方给——`(seq, t_abs_ms, global_times)`＝
+    /// [`crate::world_runtime::unit_anim::UnitAnim::sample_input`]（媒体序列号、该序列时间记录的绝对时刻、
+    /// 全局序列钟数组）。`seq` 越绑定模型的序列数 ⇒ [`BindError::SequenceOutOfRange`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn snapshot_at(
+        &self,
+        entity: EntityId,
+        game_time_ms: i32,
+        seq: usize,
+        t_abs_ms: i64,
+        global_times: &[u32],
+    ) -> Result<EntityRenderSnapshot, BindError> {
+        let b = self
+            .bindings
+            .get(&entity)
+            .ok_or(BindError::EntityNotBound { entity })?;
+        let sequences = b.skeleton.sequences();
+        let Some(&(start, _)) = sequences.get(seq) else {
+            return Err(BindError::SequenceOutOfRange {
+                entity,
+                seq,
+                count: sequences.len(),
+            });
+        };
+        let anim_time_ms = (t_abs_ms - i64::from(start)).clamp(0, i64::from(u32::MAX)) as u32;
+        self.snapshot_ctx(
+            b,
+            entity,
+            game_time_ms,
+            seq,
+            anim_time_ms,
+            t_abs_ms,
+            global_times,
+        )
+    }
+
+    /// 快照内核（两入口共用）：按采样输入求世界矩阵→蒙皮→静态放置变换。
+    #[allow(clippy::too_many_arguments)]
+    fn snapshot_ctx(
+        &self,
+        b: &EntityBinding,
+        entity: EntityId,
+        game_time_ms: i32,
+        seq: usize,
+        anim_time_ms: u32,
+        t_abs_ms: i64,
+        global_times: &[u32],
+    ) -> Result<EntityRenderSnapshot, BindError> {
         let (anim_time_ms, world) = if b.animated {
-            let t = game_time_ms.rem_euclid(period_eff as i32) as u32;
-            (t, b.skeleton.evaluate(t as f32))
+            let ctx = crate::render::anima::SeqTime {
+                seq,
+                t_abs: t_abs_ms,
+                global_durs: b.skeleton.global_sequences(),
+                global_times,
+            };
+            (anim_time_ms, b.skeleton.evaluate_in_sequence(&ctx))
         } else {
             (0, Vec::new())
         };
         // 蒙皮（模型局部域，**0x30 调色板路径**——E-0260 ②消费+E-0276
         // 事实④组合升级：逐几何集调色板带〔条目=**组成员逐分量等权平均**
         // （FUN_6f12e200 全分支定谳）〕→逐顶点 GNDX u8 直索引→行·(x,y,z)
-        // +平移；零加权）→ 静态放置变换 T·Rz·S（世界域）、UV 不变。旧入口
-        // transform=单位：apply 逐值恒等（scale=1/rot=0/trans=0），既有 8 测
-        // 真值不漂移。变换在蒙皮后施加（骨骼姿态→世界摆放）。
+        // +平移；零加权）→ 静态放置变换 T·Rz·S（世界域）、UV 不变。
+        // 变换在蒙皮后施加（骨骼姿态→世界摆放）。节点旗标 0x40 的 lock_z_fix 与
+        // 看板臂属对局宿主朝向面（E-0332 未决 6），本入口不施加。
         let vertices: Vec<[f32; 5]> = if b.animated {
-            // 调色板带（单一源 [`anima::build_palette_band`]——E-0265 ①
-            // 世界变换直乘口径；PIVT 补偿试验 2026-11-21 回滚〔e0301 注记〕）。
+            // 调色板带＝骨调色板 `T(−P本)·W本`（E-0302 契约 7；与 `evaluate_in_sequence`
+            // 的枢轴差成对——世界矩阵含 `P本−P父`，条目撤回本节点枢轴）。
             let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = b
                 .vertex_nodes
                 .palette_members
                 .iter()
-                .map(|band| crate::render::anima::build_palette_band(band, &world))
+                .map(|band| {
+                    crate::render::anima::build_bone_palette_band(band, &world, b.skeleton.pivots())
+                })
                 .collect();
             b.mesh
                 .vertices
