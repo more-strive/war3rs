@@ -48,4 +48,17 @@ Q-C（最先）tooltip 构建体与四把维护键名；Q-A 小地图基矩阵/�
 - 六探针合计 295/295；六摘要 `--write` 双跑同 sha256、`--check` 逐字节一致。
 - 定向套件 `cargo test -p war3 --test evidence_index_format`：见下（主目录他窗在途 lib 改动时按 INPUT-EV2 先例走隔离树实跑）。
 
-（实跑数字见收班段补记）
+主目录实跑（提交 `3466dde8` 前）：首跑「列内容_开发增补单段上限」红（token 段 52 字>50）→缩至 40 字后 5/5 绿；提交后 HEAD 复跑 5/5 绿：
+
+  running 5 tests
+  test 表结构_连续无空行且行数与索引头计数一致 ... ok
+  test 列内容_标题56状态枚举日期规范 ... ok
+  test 行序_id升序且唯一 ... ok
+  test 列内容_开发增补单段上限 ... ok
+  test 链接_格式与详情档在档 ... ok
+
+  test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+  EXIT=0
+
+- **全量未跑（多窗口令 2026-12-05）**：`./war3rs.ps1 test`／`build`、`cargo test --workspace` 均未跑——本窗零 `crates/` 触碰（`evidence_index_format` 只读 docs/，不受他窗在途 lib 改动影响，主目录直跑）。
+- 提交 `3466dde8` 回读核对：files changed=17（4 blob＋6 探针＋6 摘要＋本记录）、+2512/−3；e0333.md 增补节/EVIDENCE token/TRACKS 三处/台账 R107 在 HEAD 逐项在位；SKIP-WORKTREE-SYNC 四条＝盘面保留他窗在途态（正常回执）。
