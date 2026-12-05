@@ -12,6 +12,7 @@ pub mod appearance;
 pub mod movement;
 pub mod pool_events;
 pub mod predicates;
+pub mod provider_publish;
 mod registry;
 pub mod state;
 
@@ -270,6 +271,10 @@ pub struct UnitAttrRecord {
     pub show_elements: Vec<i32>,
     /// `ShowUnit` 第二趟注册表侧元素表（`0x6fbe40a8` 复验面，E-0318 V5）。
     pub show_registry_elements: Vec<i32>,
+    /// CUnit `+0xb4`：生命属性发布节点句柄（E-0264 增补⑥；0=未建）。
+    pub life_attr_node: u32,
+    /// CUnit `+0xd8`：法力属性发布节点句柄（E-0264 增补⑥；0=未建）。
+    pub mana_attr_node: u32,
 }
 
 impl Default for UnitAttrRecord {
@@ -321,6 +326,8 @@ impl Default for UnitAttrRecord {
             detected_players: 0,
             show_elements: Vec::new(),
             show_registry_elements: Vec::new(),
+            life_attr_node: 0,
+            mana_attr_node: 0,
         }
     }
 }

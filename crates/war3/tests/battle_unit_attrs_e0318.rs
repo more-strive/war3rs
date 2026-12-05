@@ -552,10 +552,22 @@ fn t15_to_t27_remaining_true_byte_vectors() {
     core.unit_attrs_mut().enable_trace();
 
     // T15: KillUnit -> vt+0x124(0.0f)（无 tag 门），SetUnitInvulnerable -> tag 门 + vt+0xa8。
+    // ATTRPUB-W（E-0264 增补⑥，battle R109）起 kill_unit 追加死亡退订衔接四跳——原版退订站
+    // ＝死亡处理器 FUN_6f656da0 调 FUN_6f67fc20/FUN_6f67fd40 → FUN_6f3c64f0（只退订＋句柄
+    // 字段清零，不清属性值；E-0264 面⑤ callee 级＋⑥ 门序），产品衔接于死亡入口；
+    // 首跳 vt_124 契约与实参不变。
     core.try_call("KillUnit", &[slot_h(u)]).unwrap();
     let t15k = core.unit_attrs_mut().take_trace();
-    assert_eq!(t15k.len(), 1);
-    assert_eq!(t15k[0].site, "vt_124");
+    assert_eq!(
+        t15k.iter().map(|s| s.site).collect::<Vec<_>>(),
+        vec![
+            "vt_124",
+            "attr_publish_station",
+            "attr_unsubscribe",
+            "attr_publish_station",
+            "attr_unsubscribe",
+        ]
+    );
     assert_eq!(t15k[0].args, vec![0.0_f32.to_bits()]);
     assert_eq!(core.terrain_widget().widgets[&u].get_life(), 0.0);
     core.try_call("KillUnit", &[slot_h(0)]).unwrap();

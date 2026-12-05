@@ -2107,3 +2107,10 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验收**：探针＋摘要见上；负结论双通道（FUN_6f77a400＝E8/E9＋dword、kind5 唯一站宿主零引用、FUN_6f67f1e0/270 非直调引用恰 2）；`cargo test -p war3 --test evidence_index_format` 5/5（本班增量上）；全量未跑（多窗口令）。
 - **未决（移交）**：'lga+' 记录 +0xc0/+0xc4 写方；CUnit vt+0x40/+0x1ac/+0x80 运行期调用节奏（一次性登记再武装）；kind7 出参在带渲染体的消费与 [unit+0x300/0x2f8/0x2fc] 写方；未决 4／7 仅运行期；Q6 余站与 FUN_6f3a77b0 死代码来源；vt 槽 28（保持门）单位侧虚调面。
 - **账目**：`docs/evidence/e0336.md` 新建＋`docs/EVIDENCE.md` E-0336 行（计数 334）＋E-0332 行增补 token＋`docs/evidence/e0332.md` 增补（UANIM-EV2）节＋`docs/evidence/e0264.md` 指针段＋`docs/TRACKS.md` 三处（TR-BATTLE ⓪ 挂号／台账末节索引对局行 R108／前沿句 ⓪ 插入）＋本节；零 crates/。
+## R109（2026-12-06 ATTRPUB-W 纯消费写码窗：E-0264 增补⑥ 属性提供者发布体落码——门序双体纯核＋kill_unit 死亡退订衔接〔只退订不清值，翻案落产品〕；零 REA job、零新 E-ID、零 War3.exe 启动/attach）
+
+- 落码：`world_runtime/unit_attrs/provider_publish.rs` 新子模块（`publish_life`/`publish_mana` 同构门序核＋`AttrPublishEnv` 四原语 trait〔退订 FUN_6f3c64f0／推送 FUN_6f045670／建节点 FUN_6f03af40・FUN_6f404e60；FUN_6f0454d0 容器表登记归建节点体内未取证〕＋`death_unsubscribe` 衔接）；`mod.rs` 增 UnitAttrRecord +0xb4/+0xd8 句柄字段；`state.rs` kill_unit 只加衔接行。§3 九例机械对拍：死亡位退订＋句柄清零（hp-dead 钉＝发布体自身清零）／生命侧 0x40∧符号位／法力侧上限输入形（FUN_6f03ae60 调用方先读）／句柄非零推送 ECX=句柄值本身／零→建节点存回（8 跑＋形例＝摘要 6＋3；落点 5 退订/1 推送/2 建节点）。
+- 产品核对：无「死亡清零」既有行为（值域不在 unit_attrs；death.rs 七步模型无两站；regen.rs 同址异义不改）——零行为改动纯追加；UPRES-W 消费注记三沿留「⑥不在本刀」由本刀闭。
+- 验证：`battle_attrpub_e0264` 15/15＋同域定向 15 二进制 195/0〔合计 200/0〕，清单见 e0264.md 消费注记四；`cargo check --workspace --all-targets` 零错；单文件 rustfmt --edition 2021；隔离树＝git archive HEAD＋本窗文件面＋testdata Junction、独立 target；**全量未跑（多窗口令）**。
+- 沿留：容器表与句柄解析本体、0x40 位与符号语义命名、法力值 int 原读、悬空句柄、消费方接线（详见 e0264.md 消费注记四）。
+

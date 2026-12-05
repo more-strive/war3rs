@@ -8,7 +8,10 @@ use crate::world_runtime::damage::{
     UnitRef, WidgetDamageData, WidgetRef,
 };
 
-use super::{unit_attrs_va, unit_field_bits, unit_flags_5c, UnitAttrState, UnitBoundaryEvent};
+use super::{
+    provider_publish, unit_attrs_va, unit_field_bits, unit_flags_5c, UnitAttrState,
+    UnitBoundaryEvent,
+};
 
 /// `GetUnitState`（`0x6f1e6600`，U4 / T08）：
 /// 有符号 `< 4` 预检 → 单位门（调用方保证）→ 无符号 `(state_id as u32) < 4` → `0x6f669b40`；
@@ -32,10 +35,12 @@ pub fn get_unit_state(
     val
 }
 
-/// `KillUnit`（`0x6f1efcd0`，U4 / T15）：无 tag 门，直派 `vt+0x124(0.0f)`。
+/// `KillUnit`（`0x6f1efcd0`，U4 / T15）：无 tag 门，直派 `vt+0x124(0.0f)`；
+/// 追加 E-0264 增补⑥ 死亡退订衔接（两侧发布体站只退订、句柄清零，不清属性值）。
 pub fn kill_unit(state: &mut UnitAttrState, unit: i32) {
     state.push_trace("vt_124", 0x124, unit, &[0.0_f32.to_bits()]);
     state.push_event(UnitBoundaryEvent::SetLife { unit, life: 0.0 });
+    provider_publish::death_unsubscribe(state, unit);
 }
 
 /// `SetUnitInvulnerable`（`0x6f1f7690`，U4 / T15）：tag 门 → `vt+0xa8(flag)`。
