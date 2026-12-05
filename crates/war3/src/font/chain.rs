@@ -418,6 +418,92 @@ pub fn resolve_font_selection(
     }
 }
 
+// ─────────────────────────
+// 四-b、字号父链（E-0334 事实⑤＝C6 高链全句；2026-12-05 M-TEXT-2 消费）
+// ─────────────────────────
+
+/// 高链缺省档槽 0 字号（`DAT_6f96439c[0]` 0.02×0.6＝0.012，
+/// `FUN_6f175f10`→`FUN_6f78a2d0` y×0.6；＝[`crate::font::SLOT_EFFECTIVE_SCALE`]）。
+pub fn default_slot_height() -> f32 {
+    crate::font::SLOT_EFFECTIVE_SCALE
+}
+
+/// 第 2 分支字号换算（`FUN_6f17fb40(柄)`＝`(float)(uint)[CGxFont+0x1b0] ÷ Y × 0.6`；
+/// probe hexp：FUN_6f0cf000 uint→f32 相除（divss）、FUN_6f17fb40 再 ×0.6——运算次序
+/// `先 ÷Y 后 ×0.6`）。
+pub fn handle_px_height_to_ui(px_height: u32, viewport_y: f32) -> f32 {
+    (px_height as f32 / viewport_y) * 0.6
+}
+
+/// 高链逐帧供体（`FUN_6f0999d0` 每帧判本帧 `+0x34`／`+0x30`）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameHeightFacet {
+    /// 帧字号 `+0x34`（0＝未设）。
+    pub size: f32,
+    /// 帧字体柄 `+0x30` 非 0 时的 `(柄, 面像素高 uint〔CGxFont+0x1b0〕)`；
+    /// `None`＝柄 0。
+    pub handle_pxh: Option<(FontHandle, u32)>,
+}
+
+/// 字号父链解析结果（`FUN_6f0999d0` 四分支）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FontHeightSelection {
+    /// 分支 1：本帧 `+0x34` > 0 → 高＝自身字号（**柄链独立继续走父链**——
+    /// [`resolve_font_selection`] 与本链互不掺和）。
+    OwnFrame(f32),
+    /// 分支 2：本帧字号 ≤0 且柄 ≠0 → 高＝`FUN_6f17fb40(柄)`；**递归止于此，
+    /// 不到全局槽表**。
+    FromHandle { handle: FontHandle, height: f32 },
+    /// 分支 4：父链尽（根帧柄/字号皆 0）→ 全局槽表槽 0（柄＝`DAT_6fbe3b74[0]`、
+    /// 高＝0.012）——**不取任何屏对象字段**。
+    DefaultSlot { height: f32 },
+}
+
+/// 沿帧链解析字号（`FUN_6f0999d0` 四分支真字节，E-0334 事实⑤）。
+///
+/// `own`＝本帧供体；`ancestors`＝父链自近及远（每帧同样两判）。cjk 旗标
+/// （`DAT_6fbbd35c`，由 LANGID 判别——[`crate::font::locale_flag`] 单源）不参与
+/// 高链，只参与对步进宽域（E-0334 事实⑦）。
+///
+/// 前提注记（E-0334 未决③，不猜）：分支 4 成立的前提是**链上各帧柄/字号皆
+/// 0**；真实屏根帧是否自设字体未取证——若自设则链止于分支 2（高＝柄像素高
+/// 换算），缺省不是 0.012。现产品按「根帧柄/字号皆 0」承载（与既有
+/// [`resolve_font_selection`] 缺省档回退同前提）。
+pub fn resolve_font_height(
+    own: FrameHeightFacet,
+    ancestors: &[FrameHeightFacet],
+    viewport_y: f32,
+) -> FontHeightSelection {
+    // 分支 1（本帧字号 >0）。
+    if own.size > 0.0 {
+        return FontHeightSelection::OwnFrame(own.size);
+    }
+    // 分支 2（本帧字号 ≤0 且柄 ≠0）——止于此，不到全局槽表。
+    if let Some((handle, pxh)) = own.handle_pxh {
+        return FontHeightSelection::FromHandle {
+            handle,
+            height: handle_px_height_to_ui(pxh, viewport_y),
+        };
+    }
+    // 分支 3：上行到父帧重复 1–2（高仍取祖先字号分支、柄链取最近祖先柄——
+    // 两链独立）。
+    for a in ancestors {
+        if a.size > 0.0 {
+            return FontHeightSelection::OwnFrame(a.size);
+        }
+        if let Some((handle, pxh)) = a.handle_pxh {
+            return FontHeightSelection::FromHandle {
+                handle,
+                height: handle_px_height_to_ui(pxh, viewport_y),
+            };
+        }
+    }
+    // 分支 4：根到全局槽表（槽 0＝FRIZQT__.TTF @ 0.012）。
+    FontHeightSelection::DefaultSlot {
+        height: default_slot_height(),
+    }
+}
+
 /// 文本字体名与「实际装载字体文件」的对齐结论（渲染侧回退计数用）。
 ///
 /// 语义边界：FDF 名经恒等绑定（[`font_file_for_name`]）后若不能开档即走默认档

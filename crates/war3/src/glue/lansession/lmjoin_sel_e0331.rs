@@ -99,8 +99,11 @@ fn prev_codepoint_start(bytes: &[u8], pos: usize) -> usize {
 /// 截断省略体 `FUN_6f2a2540(src, font, max_w, font_h, dst, dst_cap)`（`0x6f2a2540..0x6f2a26a1`，
 /// E-0331 增补 Q11 逐句语义表）。
 ///
-/// - `advance(ch)`：单码点渲染宽（UI 域；原版由 `FUN_6f17fa90(font, …)` 的字形宽累加给出——内环
-///   `0x6f0db5c0` 未展开，本函数取「累加 ≤ `max_w`」口径，边界归属未证）。
+/// - `advance(ch)`：单码点渲染宽（UI 域；原版由 `FUN_6f17fa90(font, …)` 的字形宽累加给出。
+///   **E-0334 事实⑦ C8 已闭内环**（`0x6f0db5c0` 适配环逐式＝
+///   [`crate::render::frameui::fit_e0334`]，预算式/首超停/used_w 位级在案）——本函数
+///   「累加 ≤ max_w」口径为外层承载近似，接线点＝`(取整宽, 原宽, kern)` 三元组适配器
+///   （产品 GlyphProvider 只出单 advance，三元组接缝待真字体适配窗；此处不猜））。
 ///
 /// 写序：
 /// 1. 空串 → 空；

@@ -84,12 +84,14 @@ use std::borrow::Cow;
 pub mod backend;
 pub mod border;
 pub mod editbox;
+pub mod fit_e0334;
 pub mod text;
 pub mod widgets;
 
 pub use backend::*;
 pub use border::*;
 pub use editbox::*;
+pub use fit_e0334::*;
 pub use text::*;
 pub use widgets::*;
 

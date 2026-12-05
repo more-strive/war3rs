@@ -26,7 +26,9 @@ use crate::fdf::Value;
 /// 回退至 [`TEXT_MIN_EXTENT`]（`1e-7f`）。
 pub type TextSizeFn<'a> = dyn Fn(&Node) -> [Option<f32>; 2] + 'a;
 
-/// 展开中的 `CPopupMenu` 置顶覆盖绘制描述（E-0315 事实④）。
+/// 展开中的 `CPopupMenu` 置顶覆盖绘制描述（E-0315 事实④；悬停高亮色＝
+/// `MenuTextHighlightColor`→`+0x204` 的承载——E-0334 事实④ apply[21] 位 2，
+/// 2026-12-05 M-TEXT-2 由工程硬编码色改接证据值）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct OpenPopupOverlay {
     /// 宿主 `CPopupMenu` 帧（用于定位弹出位置与获取内嵌 `CMenu` 样式）。
@@ -43,6 +45,10 @@ pub struct OpenPopupOverlay {
     pub edge_tex: Option<String>,
     /// 边框角尺寸（像素）。
     pub corner_px: f32,
+    /// 悬停高亮色（`[r,g,b,a]`——项高亮色 `+0x204` 展包；高亮 quad 的绘制站
+    /// 未取证〔E-0334 只闭色写方 `FUN_6f0b3790`→项 `+0x1f8〕，quad 形态＝
+    /// 工程承载、色＝证据值）。
+    pub hover_color: [f32; 4],
 }
 
 /// `CMapListBoxItem` 单行覆盖绘制描述（E-0317 契约 C2）。
@@ -99,6 +105,25 @@ impl EditBoxCaretOverlay {
             color,
         })
     }
+}
+
+/// `CEditBox` 主文字帧 `+0x254` 出字描述（E-0334 C1／C4；2026-12-05 M-TEXT-2）。
+///
+/// ctor 终态＝柄 0／字号 0／JustV 2（BOTTOM）／JustH 0（LEFT）／主色白／文字
+/// 旗标块含 `0x3008`（E-0334 事实①(b)）。帧只有 LEFT←容器 LEFT 单锚＋自适应
+/// 单行尺寸 ⇒ 六求值器纵向以容器中线居中——单行（旗标 `IGNORENEWLINES`）下
+/// 「容器矩形＋Middle」与原版自适应帧等价（M-CARET-W K5 同口径）。字体按
+/// C6 父链：FDF `EditTextHeight` 未设 ⇒ 缺省档槽 0（[`EDITBOX_TEXT_FONT_HEIGHT_UI`]）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct EditBoxTextOverlay {
+    /// 正文（`+0x254` 文本；运行期 `SetText` 回写面）。
+    pub text: String,
+    /// 文本容器 `+0x250` 像素矩形（`UpdateTextInset` 内缩；兼裁切语义承载）。
+    pub container_px: [f32; 4],
+    /// 字号（UI 域 y 单位）——`EditTextHeight` >0 取之（C6 分支 1），否则缺省档。
+    pub font_height_ui: f32,
+    /// 主色（ctor 白 `0xFFFFFFFF`；FDF `EditTextColor` 覆写——C2 位 4）。
+    pub color: [f32; 4],
 }
 
 /// 编辑框光标色——FDF `EditCursorColor`（E-0334 事实②：`FUN_6f0b0210` 覆写 `+0x258`
@@ -170,6 +195,9 @@ pub struct WidgetRenderOverlay<'a> {
     pub confirm_scrim: Option<[f32; 4]>,
     /// C5：可见中的 `CEditBox` 光标帧出字描述（聚焦且非闪烁隐相时由控件叠层给出）。
     pub editbox_caret: Option<EditBoxCaretOverlay>,
+    /// E-0334 C1/C4：可见中的 `CEditBox` 主文字帧 `+0x254` 出字描述（屏 3
+    /// `GamePortEditBox` 正文；2026-12-05 M-TEXT-2）。
+    pub editbox_text: Option<EditBoxTextOverlay>,
     /// E-0317 C2：Skirmish `MapListBox` 可见行列表（高亮底框＋行图标＋文本数据）。
     pub map_list_rows: Vec<MapListRowOverlay>,
     /// E-0317 C4：Skirmish `MapInfoPane` 图标层（`AuthIcon`/`MaxPlayersIcon`）。
@@ -283,6 +311,132 @@ pub fn popup_button_inset(node: &Node) -> Option<f32> {
 /// 节点是否为 `TEXT` 族帧（需走 `CTextFrame::sub[6/7]` 自适应尺寸）。
 pub fn is_text_frame(node: &Node) -> bool {
     node_frame_type(node) == Some("TEXT")
+}
+
+// ─────────────────────────
+// C7：CTextButtonFrame 内建文字帧习语（E-0334 事实⑥，2026-12-05 M-TEXT-2）
+// ─────────────────────────
+
+/// 内建文字帧旗标字位 1（命中测试跳过位——`+0xc`）。
+pub const FRAME_FLAG_HIT_SKIP: u32 = 0x2;
+
+/// `CTextButtonFrame` ctor 习语（`FUN_6f0b2010`@`0x6f0b20df`，字节
+/// `8B8EE40100008B411083C80209410C`＝`[内帧+0xc] |= [内帧+0x10] | 2`）：内建
+/// 文字帧旗标字获得其 `+0x10` 模板位＋位 1（按钮帧自身 `+0xc` 不含位 1——
+/// D-s 双通道：ctor 真体域 +0xc 写站唯一作用于内帧＋执行台按钮自身终态）。
+/// M-TEXT-W 未决⑤所记偏移 `inner+0x30 |= inner+0x34 | 2` 勘正。
+pub fn text_button_inner_flags_idiom(inner_flags_c: u32, inner_flags_10: u32) -> u32 {
+    inner_flags_c | (inner_flags_10 | FRAME_FLAG_HIT_SKIP)
+}
+
+/// 命中测试跳过判（`FUN_6f0996e0`：`+0xc` 位 1 置位的帧自身不作命中目标——
+/// 子帧遍历后、矩形判定前 `0x6f09983e test byte ptr [edi+0xc],2`／`0x6f099842
+/// jne`，字节 `F6470C02`／`7516`）。产品命中域＝声明候选表（E-0244）不逐帧
+/// 走查，TEXT 子帧天然不在候选内——本判为习语的纯核承载。
+pub fn inner_text_frame_hit_skippable(flags_c: u32) -> bool {
+    flags_c & FRAME_FLAG_HIT_SKIP != 0
+}
+
+// ─────────────────────────
+// C4：EditTextFrame TEXT 子帧通道映射（E-0334 事实② 通道＋事实③ 语料面，
+// 2026-12-05 M-TEXT-2；接线点登记——本地屏带 EditTextFrame 的三件
+// 〔SinglePlayerMenu NewProfileEditBox／ScoreScreen SaveReplayFileEditBox／
+// EscMenuSaveGamePanel SaveGameFileEditBox〕尚未有承载屏）
+// ─────────────────────────
+
+/// `EditTextFrame` 通道下 `+0x254` 的文字面终态（E-0334 事实②：TEXT 定义
+/// `apply`→基座→FRAME 施加→尾段 SetFont；JustH 被尾段 `FUN_6f0a9fc0(+0x254,0)`
+/// **强制 0**——TEXT 定义给 1 亦被覆写）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct EditTextFrameFace {
+    /// FrameFont 首参＝柄落 `+0x254` 的字体名（恒等绑定输入）。
+    pub font_name: Option<String>,
+    /// FrameFont 次参＝字号（`+0x34`；TEXT 定义 FontHeight）。
+    pub font_height: Option<f32>,
+    /// FontColor（ctor 白缺省）。
+    pub color: [f32; 4],
+    /// FontFlags 含 FIXEDSIZE（语料三文字模板均带）。
+    pub fixed_size: bool,
+    /// JustV＝TEXT 定义值（语料模板无对齐属性 ⇒ 构造 0=TOP）。
+    pub just_v: u32,
+    /// JustH＝尾段强制 0（LEFT）。
+    pub just_h: u32,
+}
+
+/// 由 TEXT 定义节点取 `EditTextFrame` 通道文字面（`node`＝按 `EditTextFrame`
+/// 名解析到的同文件 TEXT 定义〔INHERITS 已编译消解〕）。通道体序：节点 `+0x8`
+/// ＝1（已消费）→ 走查器 TEXT apply → 尾段 SetFont——本函数承载**终态读面**，
+/// 不建帧。
+pub fn editbox_text_frame_face(text_def: &Node) -> EditTextFrameFace {
+    let frame_font = node_str_prop(text_def, "FrameFont");
+    let font_height = text_def
+        .properties
+        .iter()
+        .rev()
+        .find(|p| p.name == "FrameFont" || p.name == "FontHeight")
+        .and_then(|p| p.values.get(1))
+        .and_then(|v| match v {
+            Value::Num(s) => s.parse::<f32>().ok(),
+            _ => None,
+        });
+    let color = text_def
+        .properties
+        .iter()
+        .rev()
+        .find(|p| p.name == "FontColor")
+        .map(|prop| {
+            let f = |i: usize| {
+                prop.values
+                    .get(i)
+                    .and_then(|v| match v {
+                        Value::Num(s) => s.parse::<f32>().ok(),
+                        _ => None,
+                    })
+                    .unwrap_or(1.0)
+            };
+            [
+                f(0),
+                f(1),
+                f(2),
+                if prop.values.len() >= 4 { f(3) } else { 1.0 },
+            ]
+        })
+        .unwrap_or([1.0; 4]);
+    let fixed_size = text_def
+        .properties
+        .iter()
+        .rev()
+        .find(|p| p.name == "FontFlags")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            Value::Str(s) => Some(s.split_whitespace().any(|t| t == "FIXEDSIZE")),
+            _ => None,
+        })
+        .unwrap_or(false);
+    let just_v = text_def
+        .properties
+        .iter()
+        .rev()
+        .find(|p| p.name == "FontJustificationV")
+        .and_then(|p| p.values.first())
+        .map(|v| match v {
+            Value::Ident(s) => match s.as_str() {
+                "JUSTIFYMIDDLE" => 1u32,
+                "JUSTIFYBOTTOM" => 2,
+                _ => 0,
+            },
+            Value::Num(s) => s.parse::<i32>().unwrap_or(0).clamp(0, 2) as u32,
+            _ => 0,
+        })
+        .unwrap_or(0);
+    EditTextFrameFace {
+        font_name: frame_font.map(str::to_string),
+        font_height,
+        color,
+        fixed_size,
+        just_v,
+        just_h: 0,
+    }
 }
 
 /// 内置确定性文本自适应尺寸估算（UI 域单位；在未提供真实字形测量器或无 `fontraster` 特性时使用）。

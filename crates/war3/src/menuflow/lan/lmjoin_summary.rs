@@ -65,8 +65,10 @@ pub fn sync_selection_summary(lj: &mut LanJoinState, now_ms: u32) -> bool {
 ///
 /// - 值帧宽＝`GameCreatorValue` 布局矩形宽（FDF `Width 0.271875`）；标签文本宽＝`GameCreatorLabel`
 ///   文本键展开后的估测宽（`CTextFrame` 自适应文本尺寸的内置估测口径：ASCII `0.55×字高`、宽字符
-///   `1.0×字高`）；单码点宽同口径——原版为真字形宽（`FUN_6f17fa90`，内环未展开，见
-///   [`fit_text_ellipsis`] 档注）。
+///   `1.0×字高`）；单码点宽同口径——原版为真字形宽（`FUN_6f17fa90`；内环
+///   `0x6f0db5c0` 已由 E-0334 事实⑦ C8 闭合，逐式在
+///   [`crate::render::frameui::fit_e0334`]——本函数估测为外层承载近似，真字体
+///   三元组适配器接线点沿留，见 [`fit_text_ellipsis`] 档注）。
 /// - `creator` 为空＝已清空（返回空串）。
 #[cfg_attr(not(feature = "fontraster"), allow(dead_code))]
 pub(in crate::menuflow) fn fit_game_creator_text(

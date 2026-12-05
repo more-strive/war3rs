@@ -17,13 +17,15 @@ use crate::fdf::Value;
 use crate::glue::evtrt::optsedit::texquality_derive;
 use crate::glue::widgets::{
     match_display_mode, CheckBoxState, ConfirmOutcome, DisplayModeEntry, EditBoxState,
-    OptionsConfirmState, PopupMenuState, SliderLayout, SliderState, OPTIONS_CONFIRM_SCRIM_ARGB,
+    OptionsConfirmState, PopupMenuState, SliderLayout, SliderState, EDITBOX_TEXT_FONT_HEIGHT_UI,
+    OPTIONS_CONFIRM_SCRIM_ARGB,
 };
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
     default_text_extent_ui, layout_px_rects_with_widgets, node_f32_prop, node_str_prop,
-    popup_menu_frame_name, popup_title_frame_name, slider_thumb_frame_name, MarkupVAlign,
-    OpenPopupOverlay, RuntimeText, RuntimeTextMap, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
+    popup_menu_frame_name, popup_title_frame_name, slider_thumb_frame_name, EditBoxTextOverlay,
+    MarkupVAlign, OpenPopupOverlay, RuntimeText, RuntimeTextMap, WidgetRenderOverlay,
+    SLOT9_GUARD_VISIBLE_MASK,
 };
 
 use super::lan::editbox_caret_overlay;
@@ -230,7 +232,8 @@ impl OptionsWidgetsState {
                     if let Some(inset) = node_f32_prop(node, "PopupButtonInset") {
                         st.button_inset = inset;
                     }
-                    // 读取内嵌 CMenu 节点的样式与 FDF 静态 MenuItem（E-0315 事实④ `apply[21]`）。
+                    // 读取内嵌 CMenu 节点的样式与 FDF 静态 MenuItem（E-0315 事实④ `apply[21]`；
+                    // 项字号/高亮色＝E-0334 事实④ C5——2026-12-05 M-TEXT-2 补站）。
                     if let Some(menu_name) = popup_menu_frame_name(node) {
                         if let Some(mnode) = node_by_name.get(menu_name) {
                             if let Some(ih) = node_f32_prop(mnode, "MenuItemHeight") {
@@ -239,10 +242,40 @@ impl OptionsWidgetsState {
                             if let Some(bd) = node_f32_prop(mnode, "MenuBorder") {
                                 st.border = bd;
                             }
+                            // `MenuFontHeight` → `FUN_6f0b3740`（`+0x208`；0＝未设走父链）。
+                            if let Some(fh) = node_f32_prop(mnode, "MenuFontHeight") {
+                                st.item_font_height = fh;
+                            }
+                            // `MenuTextHighlightColor` → `A<<24|R<<16|G<<8|B` →
+                            // `FUN_6f0b3790`（`+0x204`；FDF 分量序 R G B [A]，缺省
+                            // A=1.0——`FUN_6f08be70`，E-0334 事实④末条）。
+                            if let Some(prop) = mnode
+                                .properties
+                                .iter()
+                                .rev()
+                                .find(|p| p.name == "MenuTextHighlightColor")
+                            {
+                                let comp = |i: usize| -> f32 {
+                                    prop.values.get(i).and_then(val_f32).unwrap_or(1.0)
+                                };
+                                let byte = |c: f32| -> u32 { (c * 255.0) as u32 & 0xFF };
+                                st.highlight_argb = byte(comp(3)) << 24
+                                    | byte(comp(0)) << 16
+                                    | byte(comp(1)) << 8
+                                    | byte(comp(2));
+                            }
                             for p in &mnode.properties {
                                 if p.name == "MenuItem" {
                                     if let Some(Value::Str(raw)) = p.values.first() {
-                                        st.add_item(resolve_str(raw));
+                                        // 第三值 n（语料全 −2 ⇒ 文件序尾插；位置规则见
+                                        // [`PopupMenuState::add_item_at`]，E-0334 事实④）。
+                                        let n = p
+                                            .values
+                                            .get(1)
+                                            .and_then(val_f32)
+                                            .map(|v| v as i32)
+                                            .unwrap_or(-2);
+                                        st.add_item_at(resolve_str(raw), n);
                                     }
                                 }
                             }
@@ -266,18 +299,38 @@ impl OptionsWidgetsState {
         if let Some(fid) = arena.find_child("GamePortEditBox") {
             let mut st = EditBoxState::default();
             if let Some(node) = node_by_name.get("GamePortEditBox") {
+                // C2 八属性写站的 FDF 读站（E-0334 事实②；INHERITS 施加后同名属性
+                // 已入宿主节点——apply.rs 编译期消解）。语料三模板均无字体/文字
+                // 属性 ⇒ 这些读站现多为零读数，站面按证据补齐。
                 if let Some(bd) = node_f32_prop(node, "EditBorderSize") {
                     st.border_size = bd;
                 }
+                // 属性名＝`EditTextOffset`（E-0334 勘误候选 6：属性表 0x6f958914
+                // token 0x15c；`EditTextInset` 是 `UpdateTextInset` 的方法名用词
+                // ——2026-12-05 M-TEXT-2 改，M-CARET-W 未决 5 销案）。
                 if let Some(prop) = node
                     .properties
                     .iter()
                     .rev()
-                    .find(|p| p.name == "EditTextInset")
+                    .find(|p| p.name == "EditTextOffset")
                 {
                     let x = prop.values.first().and_then(val_f32).unwrap_or(0.0);
                     let y = prop.values.get(1).and_then(val_f32).unwrap_or(0.0);
                     st.text_inset = [x, y];
+                }
+                // `EditMaxChars`（位 0x40 → `+0x1f0`）——slot55 硬值在其后施加
+                // （apply 序＝E-0289 事实③）。
+                if let Some(mc) = node_f32_prop(node, "EditMaxChars") {
+                    st.set_max_chars(mc.max(0.0) as usize);
+                }
+                // `EditText`（位 0x10 → `FUN_6f0b0450(…,1)`→SetText；ctor 第 4 栈参
+                // 同通道终态）。
+                if let Some(t) = node_str_prop(node, "EditText") {
+                    st.set_text(resolve_str(t));
+                }
+                // `EditTextHeight`（位 0x20 → `FUN_6f0b0500` 六帧同写＋`+0x24c`）。
+                if let Some(h) = node_f32_prop(node, "EditTextHeight") {
+                    st.set_text_height(h);
                 }
             }
             // E-0289 事实③：`COptionsMenu::slot55` 对 `GamePortEditBox` 调 `FUN_6f0b05f0(5)`。
@@ -464,10 +517,17 @@ impl OptionsWidgetsState {
                 (rect_map.get(&pfid), self.popups.get(&pfid))
             {
                 if pm.open && !pm.items.is_empty() {
+                    // 项宽估测口径沿留（项字号取 `MenuFontHeight`，缺省 0.011——
+                    // 语料 `StandardPopupMenuMenuTemplate FrameFont "MasterFont",0.011`）。
+                    let item_font = if pm.item_font_height > 0.0 {
+                        pm.item_font_height
+                    } else {
+                        0.011
+                    };
                     let item_ws: Vec<f32> = pm
                         .items
                         .iter()
-                        .map(|s| (s.chars().count() as f32) * 0.011 * 0.6)
+                        .map(|s| (s.chars().count() as f32) * item_font * 0.6)
                         .collect();
                     let ml = pm.layout_menu(&item_ws);
                     let mw = ml.width * ui_scale;
@@ -496,6 +556,15 @@ impl OptionsWidgetsState {
                         })
                         .unwrap_or((None, None, 10.0));
                     self.last_open_popup_rect = Some((menu_px, item_px.clone()));
+                    // 悬停高亮色＝项高亮色 `+0x204`（`MenuTextHighlightColor` 展包；
+                    // ctor 缺省白——E-0334 事实④）。
+                    let a = ((pm.highlight_argb >> 24) & 0xFF) as f32 / 255.0;
+                    let hover_color = [
+                        ((pm.highlight_argb >> 16) & 0xFF) as f32 / 255.0,
+                        ((pm.highlight_argb >> 8) & 0xFF) as f32 / 255.0,
+                        (pm.highlight_argb & 0xFF) as f32 / 255.0,
+                        a,
+                    ];
                     open_popup = Some(OpenPopupOverlay {
                         popup_frame: pfid,
                         menu_px,
@@ -504,6 +573,7 @@ impl OptionsWidgetsState {
                         backdrop_tex,
                         edge_tex,
                         corner_px,
+                        hover_color,
                     });
                 }
             }
@@ -516,6 +586,11 @@ impl OptionsWidgetsState {
             editbox_caret_overlay(eb, name, tree, *r, ui_scale)
         });
 
+        // 可见中的 `CEditBox` 主文字帧 `+0x254`（E-0334 C1/C4：屏 3
+        // `GamePortEditBox` 正文——M-CARET-W 未决②/⑩ 销案，2026-12-05 M-TEXT-2）。
+        // 可见门＝编辑框所在面板为当前 tab（走查叠层不读帧可见守卫）。
+        let editbox_text = self.editbox_text_overlay(tree, &rect_map, ui_scale);
+
         let confirm_scrim = self.confirm.open.then(|| {
             let a = ((OPTIONS_CONFIRM_SCRIM_ARGB >> 24) & 0xff) as f32 / 255.0;
             [0.0, 0.0, 0.0, a]
@@ -527,9 +602,85 @@ impl OptionsWidgetsState {
         ov.open_popup = open_popup;
         ov.confirm_scrim = confirm_scrim;
         ov.editbox_caret = editbox_caret;
+        ov.editbox_text = editbox_text;
         // 下拉框标题文字（`SetText` 回写面——出字器消费）。
         ov.runtime_text = self.popup_title_runtime_text(arena, tree);
         ov
+    }
+
+    /// `GamePortEditBox` 主文字帧 `+0x254` 出字描述（E-0334 C1／C4）。字号＝
+    /// `EditTextHeight` >0 取之（C6 分支 1：自身字号 >0 返回 `+0x34`），否则
+    /// 缺省档槽 0（[`EDITBOX_TEXT_FONT_HEIGHT_UI`]）；色＝FDF `EditTextColor`
+    /// （C2 位 4，ctor 白缺省）；旗标＝ctor `0x3008`（出字器固定，C1）。
+    /// 所在面板非当前 tab ⇒ `None`（编辑框随面板隐藏）。
+    fn editbox_text_overlay(
+        &self,
+        tree: &FrameTree,
+        rect_map: &HashMap<FrameId, [f32; 4]>,
+        ui_scale: f32,
+    ) -> Option<EditBoxTextOverlay> {
+        let (fid, (_, _, eb)) = self.editboxes.iter().next()?;
+        let r = *rect_map.get(fid)?;
+        // 面板可见门：沿 FDF 树父链找编辑框所属面板（OPTIONS_PANEL_NAMES 之一），
+        // 恰当前 tab 面板可见。父链上无面板＝全屏直挂（不过门）。
+        if let Some(node) = tree
+            .nodes()
+            .iter()
+            .find(|n| n.name.as_deref() == Some("GamePortEditBox"))
+        {
+            let mut cur = node.parent;
+            let mut panel_tab: Option<u8> = None;
+            while let Some(pid) = cur {
+                let p = &tree.nodes()[pid.index()];
+                if let Some(idx) = OPTIONS_PANEL_NAMES
+                    .iter()
+                    .position(|nm| Some(*nm) == p.name.as_deref())
+                {
+                    panel_tab = Some(idx as u8);
+                    break;
+                }
+                cur = p.parent;
+            }
+            if let Some(tab) = panel_tab {
+                if tab != self.active_tab {
+                    return None;
+                }
+            }
+        }
+        let node = tree
+            .nodes()
+            .iter()
+            .find(|n| n.name.as_deref() == Some("GamePortEditBox"));
+        let font_height_ui = if eb.text_height > 0.0 {
+            eb.text_height
+        } else {
+            EDITBOX_TEXT_FONT_HEIGHT_UI
+        };
+        // 主色（C2 `EditTextColor` 位 4 → `+0x254` 与 `+0x258` 同写——此处主文字
+        // 帧 `+0x254` 面；ctor 缺省白）。
+        let color = node
+            .and_then(|n| {
+                n.properties
+                    .iter()
+                    .rev()
+                    .find(|p| p.name == "EditTextColor")
+            })
+            .map(|prop| {
+                let comp = |i: usize| prop.values.get(i).and_then(val_f32).unwrap_or(1.0);
+                [
+                    comp(0),
+                    comp(1),
+                    comp(2),
+                    if prop.values.len() >= 4 { comp(3) } else { 1.0 },
+                ]
+            })
+            .unwrap_or([1.0; 4]);
+        Some(EditBoxTextOverlay {
+            text: eb.text.clone(),
+            container_px: eb.container_rect_px(r, ui_scale),
+            font_height_ui,
+            color,
+        })
     }
 
     /// 各下拉框标题文字的运行期覆写表（E-0315 事实④：标题＝选中项文本——
@@ -539,8 +690,10 @@ impl OptionsWidgetsState {
     /// `0x6f0b38c0..0x6f0b38cf` 对该帧调 `FUN_6f0aa2b0(1)`（`rt+0x21c` 写＋脏 `+0x224`）。
     /// 字体经父链取按钮 `FrameFont`（出字器承载）。
     ///
-    /// 编辑框 `GamePortEditBox` 文字**不在表内**：原版文字帧 `CEditBox+0x254` 的构造侧
-    /// 字体/对齐赋值未取证（E-0108 未决③），闭后经本通道接线。
+    /// 编辑框 `GamePortEditBox` 文字不在本表（它不是按钮 TEXT 子帧）——其主文字
+    /// 帧 `+0x254` ctor 终态已由 E-0334 事实①闭合（柄 0／字号 0／JustV 2／JustH 0／
+    /// 白／旗标 0x3008），经 [`Self::editbox_text_overlay`] 通道出字
+    /// （2026-12-05 M-TEXT-2）。
     fn popup_title_runtime_text(&self, arena: &FrameArena, tree: &FrameTree) -> RuntimeTextMap {
         let mut out = RuntimeTextMap::new();
         for (&pfid, (pname, _, _, pm)) in &self.popups {

@@ -297,7 +297,8 @@ pub struct MenuLayout {
     pub items: Vec<MenuItemLayout>,
 }
 
-/// `CPopupMenu` + 内嵌 `CMenu` 运行期状态机（E-0315 契约 C4）。
+/// `CPopupMenu` + 内嵌 `CMenu` 运行期状态机（E-0315 契约 C4；项字号/高亮色面＝
+/// E-0334 事实④／C5，2026-12-05 M-TEXT-2）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct PopupMenuState {
     pub items: Vec<String>,
@@ -310,6 +311,16 @@ pub struct PopupMenuState {
     pub bottom_up: bool,
     pub button_inset: f32,
     pub enabled: bool,
+    /// 项字号（`MenuFontHeight` → `FUN_6f0b3740`：`+0x208`＝值并对既有各项
+    /// `FUN_6f09cea0`；之后新增项 ctor 即取该字号）。0＝未设 ⇒ 项字号 0（柄 0
+    /// ⇒ 走 C6 父链）——E-0334 事实④。
+    pub item_font_height: f32,
+    /// 项高亮色（`MenuTextHighlightColor` → `A<<24|R<<16|G<<8|B` →
+    /// `FUN_6f0b3790`：`+0x204` 并对既有各项 `FUN_6f0aa280` 高亮色 `+0x1f8`）。
+    /// ctor 缺省＝`[0x6fb663d4]`＝0xFFFFFFFF（白）；FDF 分量序 R G B [A]（缺省
+    /// A=1.0，仅 3 值不再 consume——`FUN_6f08be70`）。语料模板
+    /// `0.99 0.827 0.0705 1.0` ⇒ `0xFFFCD211`。E-0334 事实④ apply[21] 位 2。
+    pub highlight_argb: u32,
 }
 
 impl Default for PopupMenuState {
@@ -325,19 +336,71 @@ impl Default for PopupMenuState {
             bottom_up: false,
             button_inset: 0.0,
             enabled: true,
+            item_font_height: 0.0,
+            highlight_argb: 0xFFFF_FFFF,
         }
     }
 }
 
+/// 展开菜单项文字面（`CListBoxItem`——项帧自身即文字帧，vtable `0x6f95b9dc`
+/// 槽 31/32/33＝`CTextFrame` 族覆写，对齐/色/旗标直接写在项帧上、无内层文字
+/// 帧；E-0334 事实④／C5）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ListBoxItemFace {
+    /// JustV＝1（MIDDLE）。
+    pub just_v: u32,
+    /// JustH＝0（LEFT）。
+    pub just_h: u32,
+    /// 主色＝ctor 白（`FUN_6f0b3000` 对项写 ctor 白）。
+    pub color_argb: u32,
+    /// 高亮色＝菜单 `+0x204`。
+    pub highlight_argb: u32,
+    /// 项字号＝菜单 `+0x208`；`None`＝≤0 ⇒ 柄 0 走 C6 父链。
+    pub font_height_ui: Option<f32>,
+}
+
 impl PopupMenuState {
-    /// `CPopupMenu::AddItem` (`0x6f0b3af0`)：首项入表自动置选中 `0`。
+    /// `CPopupMenu::AddItem` (`0x6f0b3af0`)：首项入表自动置选中 `0`。静态
+    /// `MenuItem` 全 n＝−2 ⇒ 文件序尾插（[`Self::add_item_at`] −2 支）。
     pub fn add_item(&mut self, text: impl Into<String>) -> usize {
-        self.items.push(text.into());
-        let idx = self.items.len() - 1;
+        self.add_item_at(text, -2)
+    }
+
+    /// `AddItem` 第三参 n 的位置规则（E-0334 事实④ `0x6f0b3082` 字节
+    /// `8B7D0C477906`＝`mov edi,[ebp+0xc]; inc edi; jns`）：n≥−1 → 位置＝n＋1
+    /// （−1＝头插、0＝第 2 位）；n≤−2 → 位置＝count（尾插，`+0x24`＝count＋1）。
+    /// 搬移不更新既有项 `+0x24`（产品 items 表无该序号字段，注记承载）。
+    pub fn add_item_at(&mut self, text: impl Into<String>, n: i32) -> usize {
+        let text = text.into();
+        let idx = if n >= -1 {
+            (n + 1).max(0) as usize
+        } else {
+            self.items.len()
+        };
+        let idx = idx.min(self.items.len());
+        self.items.insert(idx, text);
         if self.items.len() == 1 {
             self.selected = Some(0);
         }
         idx
+    }
+
+    /// 项文字面（C5：JustV 1／JustH 0／主色 ctor 白／高亮色＝菜单 `+0x204`／
+    /// 项字号＝菜单 `+0x208`、≤0 ⇒ 父链）。项矩形＝`CMenu::Layout`
+    /// （[`Self::layout_menu`]，E-0315④ 既有承载）。项内逐项内缩写方未取证
+    /// （E-0334 未决②，不下负结论）——本面不含内缩。
+    pub fn listbox_item_face(&self) -> ListBoxItemFace {
+        ListBoxItemFace {
+            just_v: 1,
+            just_h: 0,
+            color_argb: 0xFFFF_FFFF,
+            highlight_argb: self.highlight_argb,
+            font_height_ui: if self.item_font_height > 0.0 {
+                Some(self.item_font_height)
+            } else {
+                None
+            },
+        }
     }
 
     /// `CPopupMenu::SelectItem` (`0x6f0b41a0`)：程序侧设选中索引（不发用户变更通知）。
@@ -485,7 +548,14 @@ pub struct EditBoxState {
     pub max_chars: usize,
     pub focused: bool,
     pub border_size: f32,
+    /// 文本内缩偏移（`EditTextOffset` → `+0x224/+0x228`；属性名＝E-0334 勘误候选 6——
+    /// 属性表 `0x6f958914` token `0x15c`，`EditTextInset` 是方法名用词）。
     pub text_inset: [f32; 2],
+    /// 编辑框字号（`EditTextHeight` → `FUN_6f0b0500`：`+0x24c` 与六内建帧
+    /// `+0x34` 同写；0＝未设 ⇒ 主文字帧 `+0x254` 走 C6 父链取缺省档；E-0334 C2）。
+    /// 六帧同写后的字号变更广播（`CTextFrame` 槽 32×5＋基广播×6）为内建帧组
+    /// ctor 语义，产品只承载值本身（帧组未建模；E-0334 事实②）。
+    pub text_height: f32,
     /// `+0x244` 闪烁累加器（秒；ctor `0x6f0ae3ae` 清零）。
     pub blink_acc: f32,
     /// `+0x248` 闪烁使能（ctor `0x6f0ae3b8` 清零；焦点进入＝`周期 > 0`，失焦＝0）。
@@ -503,6 +573,7 @@ impl Default for EditBoxState {
             focused: false,
             border_size: 0.009,
             text_inset: [0.0, 0.0],
+            text_height: 0.0,
             blink_acc: 0.0,
             blink_enabled: false,
             caret_visible: false,
@@ -530,6 +601,17 @@ impl EditBoxState {
             let cur = self.text.clone();
             self.set_text(cur);
         }
+    }
+
+    /// `EditTextHeight` 施加（apply[10] 位 `0x20` → `FUN_6f0b0500`：`+0x24c` 与六
+    /// 内建帧 `+0x34` 同写；E-0334 事实②）。返回是否发生变值（`FUN_6f09cea0`
+    /// 变值才写 ⇒ 同值重复施加零广播——广播体本身为内建帧组语义，产品不建模）。
+    pub fn set_text_height(&mut self, height: f32) -> bool {
+        if self.text_height == height {
+            return false;
+        }
+        self.text_height = height;
+        true
     }
 
     /// `CEditBox::UpdateTextInset` (`0x6f0ae8e0`) 文本容器 TOPLEFT 偏移：`(+border + inset_x, -border)`。

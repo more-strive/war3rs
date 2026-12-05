@@ -18,17 +18,17 @@ use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
 use crate::game_input::route::InputRouter;
 use crate::glue::evtrt::{
-    self, ActionEvent, ESC_KEY_CODE, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace,
-    OptionsControlValue, SiblingRow,
+    self, ActionEvent, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, OptionsControlValue,
+    SiblingRow, ESC_KEY_CODE,
 };
 use crate::glue::mousehit::Viewport;
 use crate::glue::screenmgr::{self, BuildError, ExtEvent, ScreenEvent};
 use crate::mpq::chain::{ArchiveChain, OpenedFile};
 use crate::render::UI_TEXTURE_FLAGS_BASE;
-use crate::render::{DrawList, backdrop_background};
+use crate::render::{backdrop_background, DrawList};
 
 use super::assemble::PatchResolver;
-use super::{AudioBackendBox, HOST_W, MenuPrefsStore};
+use super::{AudioBackendBox, MenuPrefsStore, HOST_W};
 
 /// UI 定标公式分母（E-0235 增补·定标面勘误②：0.8 FDF 单位=宿主满宽——
 /// 有效像素尺度=宿主宽/0.8；800×600 下=1000）。
@@ -762,7 +762,7 @@ impl MenuRuntime {
     /// 首候选时长；层模型缺席或零匹配时返回 `0.0`（走 `FUN_6f7c0480` 媒体缺席停摆臂）。
     pub fn query_corner_media_duration(&self, layer: u8, ids: &[u32]) -> f32 {
         use super::cornerseq::{LAYER_CORNERS, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
-        use crate::glue::seqreq::{FLAG_REPLACE, SequenceQueue, SpriteRng, SubmitOutcome};
+        use crate::glue::seqreq::{SequenceQueue, SpriteRng, SubmitOutcome, FLAG_REPLACE};
 
         let slots: &[usize] = match layer {
             LAYER_TOP_LEFT => &[0],
@@ -2406,17 +2406,18 @@ impl MenuRuntime {
                                     ui_scale,
                                     widget_overlay.as_ref().unwrap_or(&fallback_ov),
                                 );
-                                let mut emit_text = |text: &str,
-                                                     r: [f32; 4],
-                                                     color: [f32; 4],
-                                                     align: crate::font::MarkupAlign,
-                                                     h: f32,
-                                                     flags: u32| {
-                                    if text.is_empty() {
-                                        return;
-                                    }
-                                    let w = (r[2] - r[0]).max(1.0);
-                                    let q =
+                                let mut emit_text =
+                                    |text: &str,
+                                     r: [f32; 4],
+                                     color: [f32; 4],
+                                     align: crate::font::MarkupAlign,
+                                     h: f32,
+                                     flags: u32| {
+                                        if text.is_empty() {
+                                            return;
+                                        }
+                                        let w = (r[2] - r[0]).max(1.0);
+                                        let q =
                                         crate::render::frameui::text_markup_quads_e0224_anchored(
                                             text,
                                             h as u16,
@@ -2431,8 +2432,8 @@ impl MenuRuntime {
                                             0.0,
                                             &provider,
                                         );
-                                    slot.list.quads.extend(q);
-                                };
+                                        slot.list.quads.extend(q);
+                                    };
                                 match cur {
                                     8 => {
                                         if let Some(lj) = lan_join.as_ref() {
@@ -2441,8 +2442,11 @@ impl MenuRuntime {
                                                 &rects,
                                                 "PlayerNameEditBox",
                                             ) {
-                                                let (px_eb, container) =
-                                                    editbox_text_emit_args(&lj.player_name, eb, ui_scale);
+                                                let (px_eb, container) = editbox_text_emit_args(
+                                                    &lj.player_name,
+                                                    eb,
+                                                    ui_scale,
+                                                );
                                                 emit_text(
                                                     &lj.player_name.text,
                                                     container,
@@ -2580,8 +2584,11 @@ impl MenuRuntime {
                                                 &rects,
                                                 "ChatEditBox",
                                             ) {
-                                                let (px_eb, container) =
-                                                    editbox_text_emit_args(&chat.chat_input, eb, ui_scale);
+                                                let (px_eb, container) = editbox_text_emit_args(
+                                                    &chat.chat_input,
+                                                    eb,
+                                                    ui_scale,
+                                                );
                                                 emit_text(
                                                     &chat.chat_input.text,
                                                     container,
@@ -2647,10 +2654,10 @@ impl MenuRuntime {
                             frame.append(&slot.list, &slot.payload_cache);
                         }
                         {
-                            use super::lan::LanSubScreens;
                             use super::lan::subscreen::{
                                 SubScreenInstance, ADV_OPTIONS_PANE, MAP_INFO_PANE,
                             };
+                            use super::lan::LanSubScreens;
                             // 子屏叠层的文本真测回调（各屏 LanSubScreens 持共享句柄——第 106 轮 ②）。
                             let subs_meas = super::lan::lan_subscreen_measurer(
                                 cur,
@@ -3262,6 +3269,19 @@ pub(super) fn walk_and_load_with_widgets(
                 &provider,
             );
             slot.list.quads.extend(caret_quads);
+        }
+        // `CEditBox` 主文字帧 `+0x254`（E-0334 C1/C4：屏 3 `GamePortEditBox` 正文，
+        // 2026-12-05 M-TEXT-2；画在光标之后＝主文字压光标——容器子链头插序同屏
+        // 8/11 局域网动态文字站）。旗标 0x3008、JustH Left、单行等价 Middle
+        // （`editbox_main_text_quads` 注记）。
+        if let Some(txt) = widgets.and_then(|w| w.editbox_text.as_ref()) {
+            let txt_quads = crate::render::frameui::editbox_main_text_quads(
+                txt,
+                ui_scale,
+                super::MENU_Y_SCALE,
+                &provider,
+            );
+            slot.list.quads.extend(txt_quads);
         }
         // 版本串帧（E-0166④：代码建 CTextFrame@MainMenu+0x24c——非 FDF；
         // 显示门 DAT_6fbe55a8≠0=TFT 同 Logo=true 承载；文本="1.27.0.52240"

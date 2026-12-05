@@ -503,12 +503,15 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 {
                     if let Some(hdst) = intersect_px(clip, hi) {
                         let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                        // 悬停高亮色＝项高亮色 +0x204（E-0334 事实④ apply[21] 位 2：
+                        // MenuTextHighlightColor→FUN_6f0b3790；高亮 quad 绘制站未取证，
+                        // quad 形态＝工程承载、色＝证据值〔2026-12-05 M-TEXT-2 撤硬编码〕）。
                         self.out.quads.push(DrawQuad {
                             dst: hdst,
                             uv: [0.0, 0.0, 1.0, 1.0],
                             uv_corners: None,
                             texture: widx,
-                            color: [0.22, 0.36, 0.62, 0.55],
+                            color: popup.hover_color,
                             frame_alpha: 1.0,
                             z: None,
                         });

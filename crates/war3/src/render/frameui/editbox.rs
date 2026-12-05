@@ -20,9 +20,9 @@
 //! 容器视口时的滚动，E-0108 槽 66 行）未逐体——此处只按容器（`CScrollFrame`
 //! 裁切容器）裁切字形 quad，不做滚动。
 
-use crate::fdf::layout::{ANCHOR_SLOT_COUNT, AnchorBinding, LayoutRect, SlotQuadEval};
+use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
 use crate::font::markup_line_height;
-use crate::glue::widgets::EDITBOX_PREFIX_MEASURE_FLAGS;
+use crate::glue::widgets::{EDITBOX_PREFIX_MEASURE_FLAGS, EDITBOX_TEXT_FONT_FLAGS};
 use crate::render::frameui::text::{text_markup_quads_e0224_anchored, walk_markup_rows_e0224};
 use crate::render::frameui::{DrawQuad, GlyphProvider, MarkupVAlign};
 
@@ -172,4 +172,38 @@ pub fn editbox_caret_quads(
     .iter()
     .filter_map(|q| clip_axis_aligned_quad(q, caret.container_px))
     .collect()
+}
+
+/// 编辑框主文字帧 `+0x254` 出字（E-0334 C1／C4；2026-12-05 M-TEXT-2——屏 3
+/// `GamePortEditBox` 正文自本函数落）。旗标 0x3008（ctor 旗标站
+/// `FUN_6f0a93e0(+0x254, 0x3008)`：IGNORECOLORCODES｜IGNORENEWLINES｜FIXEDSIZE），
+/// JustH 0＝LEFT、单行等价 Middle（见 [`EditBoxTextOverlay`] 注记）；max_w＝容器宽。
+/// 槽 66 选区滚动算术未取证（M-CARET-W 未决 1）——正文不裁切不滚动，与屏 8/11
+/// 局域网动态文字承载同形。
+pub fn editbox_main_text_quads(
+    overlay: &super::widgets::EditBoxTextOverlay,
+    ui_scale: f32,
+    y_scale: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    if overlay.text.is_empty() {
+        return Vec::new();
+    }
+    let px_h =
+        crate::font::metrics::pixel_height_e0236(overlay.font_height_ui * ui_scale, y_scale) as f32;
+    let w = (overlay.container_px[2] - overlay.container_px[0]).max(1.0);
+    text_markup_quads_e0224_anchored(
+        &overlay.text,
+        px_h as u16,
+        EDITBOX_TEXT_FONT_FLAGS,
+        crate::font::MarkupAlign::Left,
+        MarkupVAlign::Middle,
+        w,
+        overlay.color,
+        overlay.container_px,
+        px_h,
+        y_scale,
+        0.0,
+        provider,
+    )
 }
