@@ -10,17 +10,24 @@
 //!   `FUN_6f75abb0`/世界渲染带 `FUN_6f76d720`）；
 //! - **单位侧影源 `FUN_6f64c1e0`**：影态 `unit+0x25c`（-4/-1 关、
 //!   **-3/-2=隐藏期间影保持哨兵**、>=0 影柄）+`unit+0x260` 第二影柄；
-//!   清除支/显示支（影名=**配置对象（`FUN_6f327020`）+0x4c**）；影态
+//!   清除支/显示支（影名＝外观定义表 `FUN_6f327020` 键 **`'shadow'`@0x6f98a958**→节点
+//!   **`+0x4c`**，查表未命中返 0——E-0264 增补节 ⑩；变体选择域＝该节点字段本身，查表
+//!   本体 E-0333 H21）；影态
 //!   状态机 `FUN_6f67c700`（+0x264 可见参数）/`FUN_6f67c650`（+0x270/
 //!   +0x274 对）；
 //! - 叠层域复位体 `FUN_6f67f060`（+0x25c=-1/+0x260=-1 等——
 //!   [`ShadowLifecycle::reset`] 域表）；
-//! - 影名前缀串 'ReplaceableTextures\Shadows\'@0x6fa5919c（xrefs 恰 2）。
+//! - 影名前缀串 'ReplaceableTextures\Shadows\'@0x6fa5919c（xrefs 恰 2）；
+//! - UberSplat 地面叠层句柄 `unit+0x2d0`（`FUN_6f65a0f0` 门序——E-0264 增补节 ⑦，
+//!   见 [`ubersplat`]）。
 //!
 //! 未闭边界（结构化，不猜不吞）：
 //! - 叠层对象系统 `FUN_6f713250`/贴印几何=render 装载域（同选圈）；
-//! - per-单位影名变体选择域（未决⑩）与两角点 `FUN_6f339400/6f339470`
-//!   几何=呈现另刀；本模块=**状态域+偏好位域**。
+//! - 两角点 `FUN_6f339400/6f339470` 几何=呈现另刀；本模块=**状态域+偏好位域**；
+//! - 外观定义字段的值（shadow／uberSplat／scaleFactor）一律显式输入（查表本体
+//!   `FUN_6f327020`＝E-0333 H21，不在本线实现）。
+
+pub mod ubersplat;
 
 // ===== 常量锚（E-0264 面④ 摘要 t19..t24） =====
 
@@ -32,8 +39,15 @@ pub const CTX_SHADOW_FLAGS_SLOT: u32 = 0x970;
 pub const CTX_UNIT_SHADOWS_BIT: u32 = 0x100;
 /// 单位侧影源（FUN_6f64c1e0：死亡处理器 (0,0) 清除步同体）。
 pub const FN_UNIT_SHADOW_SOURCE: u32 = 0x6f64_c1e0;
-/// 影名配置读（FUN_6f326210：配置对象 FUN_6f327020()+0x4c）。
+/// 影名读（FUN_6f326210：ecx=外观定义配置——`FUN_6f327020(edx='shadow'@0x6f98a958)` 查表未命中
+/// 返 0、命中取 `[node+0x4c]`；E-0264 增补节 ⑩ 定谳。旧注「配置对象()+0x4c」的「配置对象」
+/// 实为外观定义查表的命中节点）。
 pub const FN_SHADOW_NAME_OF_CONFIG: u32 = 0x6f32_6210;
+/// 外观定义键串 'shadow'@0x6f98a958（与 'portraitModelPath'／'uberSplat'／'scaleFactor' 同表族）。
+pub const STR_APPEARANCE_SHADOW: u32 = 0x6f98_a958;
+/// 外观定义节点字段 `[node+0x4c]`（影名变体；同表族：+0x38 portraitModelPath／+0x48 uberSplat／
+/// +0x54 scaleFactor）。
+pub const APPEARANCE_FIELD_SHADOW_NAME: u32 = 0x4c;
 /// 影印链装载驱动（FUN_6f713b20；贴印体 FUN_6f713920 唯一 caller）。
 pub const FN_STAMP_DRIVER: u32 = 0x6f71_3b20;
 /// 叠层域复位体（FUN_6f67f060）。

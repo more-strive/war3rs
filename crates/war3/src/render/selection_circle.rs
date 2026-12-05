@@ -1,23 +1,37 @@
-//! 选圈呈现生命周期（E-0264 面① 消费；纯消费零新取证，2026-11-18）。
+//! 选圈呈现生命周期（E-0264 面① 消费，2026-11-18；E-0264 增补节 ②⑤⑧⑨ 消费，2026-12-06）。
 //!
-//! 可执行转录（e0264.md 面①/摘要 t1..t10）：生命周期 FUN_6f637360（三重
-//! 门→建圈→`FUN_6f02a260("ColorNeutral")` 上色）×建圈体 FUN_6f76d5f0
-//! （**Dotted 实参=!本地玩家**——三圈管理器 FUN_6f67a2e0 钉）×形状锚
-//! FUN_6f703a70（`max(scaleX,scaleY)` 对 Profile 阈值**首超即档**→键
-//! `Size%02d`/`Texture{Dotted}%02d`）×隐藏 FUN_6f76f910；消费面=E-0262
-//! 选择域快照差分（[`SelectionCircles::sync_selection`]）。
+//! 可执行转录（e0264.md 面①/摘要 t1..t10＋增补节 UPRES-EV）：生命周期 FUN_6f637360（三重
+//! 门→建圈→`FUN_6f02a260("ColorNeutral")` 上色）×建圈体 FUN_6f76d5f0（**Dotted 实参=!本地
+//! 玩家**——三圈管理器 FUN_6f67a2e0 钉）×形状锚 FUN_6f703a70（`max(scaleX,scaleY)` 对
+//! Profile 阈值**阈值 > max 即档**→键 `Size%02d`/`Texture{Dotted}%02d`）×隐藏 FUN_6f76f910；
+//! 消费面=E-0262 选择域快照差分（[`SelectionCircles::sync_selection`]）。
+//!
+//! 子模块：
+//! - [`radius`]：半径乘链＝`f32((GEAR·外观定义['scaleFactor'].+0x54)×2)`（增补节 ②）；
+//! - [`tiers`]：分档链全式（增补节 ⑨——档值与纹理名＝Profile 文档显式输入）；
+//! - [`state_wrap`]：态值包装 `FUN_6f6a0b10` 调用序＋CUnit vt+0x88 包装（增补节 ⑤）；
+//! - [`anchors`]：Tokenizer 虚表／SelectionCircle 串普查／CUnit vt 呈现域槽位勘误（增补节 ⑧⑤）。
 //!
 //! 未闭边界（结构化，不猜不吞）：
-//! - 半径来源 FUN_6f635d00=**推断级**（未决②——精确乘链 ECX 折叠未逐）→
-//!   scale=显式输入；
-//! - Profile 键值面（`Size%02d`/`Texture%02d` 的档值与纹理名——源文件
-//!   未决⑨）→阈值表与档值=显式输入，本模块只产**键名**；
+//! - Profile 盘上源文件身份沿留（管理器 `[0x6fbed44c]` 初装未取证——消费窗按 E-0095 文法＋
+//!   键名承接，档值/纹理名显式输入）；
+//! - 外观定义字段的值（scaleFactor／uberSplat／shadow）一律显式输入——查表本体
+//!   `FUN_6f327020`＝E-0333 H21，不在此实现；
 //! - 叠层装载 FUN_6f713250/FUN_6f6fe6d0 纹理读面=render 装载域（另刀）；
-//! - 顶点色施加/玩家→TeamColor 索引解析（未决③④）；目标指示环
-//!   FUN_6f3634f0 8 槽族=另刀。
+//! - 顶点色施加（未决③）；玩家→TeamColor 索引解析站与消费链见
+//!   [`crate::render::team_colors::player_index`]（未决④，E-0264 增补节）；
+//! - SelectionCircle 串 45 站的逐站语义沿留未逐（普查锚见 [`anchors`]）；
+//! - 目标指示环 FUN_6f3634f0 8 槽族=另刀。
 
 use crate::game_input::selection::SelectionSnapshot;
 use std::collections::BTreeMap;
+
+pub mod anchors;
+pub mod radius;
+pub mod state_wrap;
+pub mod tiers;
+
+pub use tiers::ShapeProfile;
 
 // ===== 常量锚（E-0264 面① 摘要 t1..t8） =====
 
@@ -28,13 +42,15 @@ pub const FN_LIFECYCLE: u32 = 0x6f63_7360;
 pub const FN_CIRCLE_MANAGER: u32 = 0x6f67_a2e0;
 /// 建圈体（FUN_6f76d5f0：半尺寸×2 组→形状锚→叠层系统 FUN_6f713250）。
 pub const FN_CIRCLE_BUILD: u32 = 0x6f76_d5f0;
-/// 形状锚（FUN_6f703a70：max→档数→`Size%02d`/`Texture%s%02d` 键）。
+/// 形状锚（FUN_6f703a70：max→档数→`Size%02d`/`Texture%s%02d` 键——全式见 [`tiers`]）。
 pub const FN_SHAPE_ANCHOR: u32 = 0x6f70_3a70;
 /// 隐藏站（FUN_6f76f910；callers 九站含 vt+0x80 体）。
 pub const FN_CIRCLE_HIDE: u32 = 0x6f76_f910;
-/// 析构释放三柄 0x44/0x48/0x278（FUN_6f67a100）。
+/// 析构释放三柄 0x44/0x48/0x278（FUN_6f67a100；亦为 vt+0x88 包装尾调实参 -1——见 [`state_wrap`]）。
 pub const FN_CIRCLE_FREE: u32 = 0x6f67_a100;
-/// CUnit vtable（呈现域 26 槽全表锚）。
+/// CUnit vtable（呈现域槽表见 [`anchors::CUNIT_VT_PRESENTATION_SLOTS`]）。**槽位勘误**（E-0264
+/// 增补节 ⑤）：vt+0x88＝`FUN_6f653150`（态值包装），vt+0x8c＝`FUN_6f67bb90`（真态设体）——
+/// E-0264 t1 旧记「+0x8c=FUN_653150」读错一位。
 pub const VT_CUNIT: u32 = 0x6fa4_a704;
 /// 圈柄槽：unit+0x44（本地方）。
 pub const SLOT_LOCAL_44: u32 = 0x44;
@@ -94,30 +110,28 @@ impl CircleColor {
     }
 }
 
-/// 形状档（FUN_6f703a70：`max(scaleX,scaleY)` 对阈值表**首超即档**）。
+/// 形状档（FUN_6f703a70：`max(scaleX,scaleY)` 对 Profile 阈值**阈值 > max 即档**）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CircleShape {
-    /// 档序（0 起；Profile 键 `Size%02d` 的档值面=显式输入）。
-    pub tier: u8,
+    /// 档序（`i32`：档数 0 时为 −1；Profile 键 `Size%02d` 的档值面=显式输入）。
+    pub tier: i32,
     /// 变体。
     pub variant: CircleVariant,
 }
 
-/// 形状档选择（FUN_6f703a70 转录：`FUN_6f701fb0(0)-1` 档数→逐档
-/// `FUN_6f701dd0(0)` 阈值首超即档；阈值=Profile 域显式输入升序表）。
+/// 形状档选择（FUN_6f703a70 转录：`FUN_6f701fb0` 档数→逐档 `FUN_6f701dd0` 阈值，
+/// **首个「阈值 > max」的档即档**；全不超→末档 `档数−1`）。
 ///
-/// `thresholds` 空或全不超→末档（`档数−1` 语义：FUN_6f701fb0 返回档数）。
-pub fn shape_for(scale_x: f32, scale_y: f32, thresholds: &[f32], local: bool) -> CircleShape {
-    let m = scale_x.max(scale_y);
-    let mut tier = thresholds.len().saturating_sub(1) as u8;
-    for (i, t) in thresholds.iter().enumerate() {
-        if m > *t {
-            tier = i as u8;
-            break;
-        }
-    }
+/// 比较方向按已钉函数体字节（`comiss xmm0(阈值),[ebp-0x210](max); ja`）；w25 R3 旧式「max >
+/// 阈值」为读反（E-0264 增补节 ⑨ 消费刀勘误）。
+pub fn shape_for(
+    scale_x: f32,
+    scale_y: f32,
+    profile: &ShapeProfile<'_>,
+    local: bool,
+) -> CircleShape {
     CircleShape {
-        tier,
+        tier: tiers::tier_chain(scale_x, scale_y, profile).tier,
         variant: CircleVariant::from_local_player(local),
     }
 }
@@ -126,15 +140,13 @@ impl CircleShape {
     /// Profile 档键（`Size%02d`——Ordinal_578 拼名后查 Profile；档值面
     /// =显式输入，本面只产键名）。
     pub fn size_key(self) -> String {
-        format!("Size{:02}", self.tier)
+        tiers::size_key(self.tier)
     }
 
     /// Profile 纹理键（`Texture{Dotted}%02d`）。
     pub fn texture_key(self) -> String {
-        match self.variant {
-            CircleVariant::Plain => format!("Texture{:02}", self.tier),
-            CircleVariant::Dotted => format!("TextureDotted{:02}", self.tier),
-        }
+        let dotted = self.variant == CircleVariant::Dotted;
+        tiers::texture_key(self.tier, dotted)
     }
 }
 
@@ -182,10 +194,10 @@ pub struct ShowInput {
     pub local: bool,
     /// 关系色请求。
     pub color: CircleColor,
-    /// scale 两轴（半径源=推断级未决②→显式）。
+    /// scale 两轴（建圈体半尺寸源——半径乘链见 [`radius::selection_radius`]，屏上接线另刀）。
     pub scale: [f32; 2],
-    /// Profile 阈值表（升序；源文件未决⑨→显式）。
-    pub thresholds: &'static [f32],
+    /// Profile 分档面（'NumSizes'＋'Size%02d' 逐档阈值；盘上源文件身份沿留→显式输入）。
+    pub profile: ShapeProfile<'static>,
 }
 
 impl SelectionCircles {
@@ -207,12 +219,7 @@ impl SelectionCircles {
             unit,
             variant: CircleVariant::from_local_player(input.local),
             color: input.color.resolve(input.friend_fallback_gate_18),
-            shape: shape_for(
-                input.scale[0],
-                input.scale[1],
-                input.thresholds,
-                input.local,
-            ),
+            shape: shape_for(input.scale[0], input.scale[1], &input.profile, input.local),
         };
         self.circles.insert(unit, entry);
         self.journal.push(CircleOp::Created(entry));
@@ -268,9 +275,13 @@ mod tests {
     use super::*;
     use crate::game_input::selection::SelectionMember;
 
-    /// Profile 阈值表（语料三档 Large/Med/Small 对位——**值=示意输入非
-    /// 证**：档值面未决⑨，测试只锁首超即档的机械形；表序=档序降阈）。
-    const TIERS: &[f32] = &[80.0, 40.0, 20.0];
+    /// Profile 分档示意表（**值＝示意输入非证**：档值面盘上源文件身份沿留，测试只锁分档机械形；
+    /// 表序＝档序升阈——E-0264 增补节 ⑨：首个「阈值 > max」的档即档，全不超→末档）。
+    const TIERS: &[f32] = &[20.0, 40.0, 80.0];
+    const PROFILE: ShapeProfile<'static> = ShapeProfile {
+        num_sizes: 3,
+        sizes: TIERS,
+    };
 
     fn input(local: bool, color: CircleColor) -> ShowInput {
         ShowInput {
@@ -280,24 +291,24 @@ mod tests {
             local,
             color,
             scale: [100.0, 100.0],
-            thresholds: TIERS,
+            profile: PROFILE,
         }
     }
 
     #[test]
-    fn shape_tier_first_exceed_and_keys() {
-        // 首超即档：100>80→档 0；50>40→档 1；30 全不超→末档 2。
-        let s = shape_for(100.0, 60.0, TIERS, true);
+    fn shape_tier_threshold_above_max_and_keys() {
+        // 阈值 > max 即档：10→20>10 档 0；30→40>30 档 1；100 全不超→末档 2。
+        let s = shape_for(10.0, 5.0, &PROFILE, true);
         assert_eq!(s.tier, 0);
         assert_eq!(s.size_key(), "Size00");
         assert_eq!(s.texture_key(), "Texture00");
-        let s = shape_for(50.0, 0.0, TIERS, false);
+        let s = shape_for(30.0, 0.0, &PROFILE, false);
         assert_eq!((s.tier, s.variant), (1, CircleVariant::Dotted));
         assert_eq!(s.texture_key(), "TextureDotted01");
-        let s = shape_for(30.0, 30.0, TIERS, true);
-        assert_eq!(s.tier, 2, "末档阈值 20 首超");
-        let s = shape_for(10.0, 5.0, TIERS, true);
+        let s = shape_for(100.0, 60.0, &PROFILE, true);
         assert_eq!(s.tier, 2, "全不超→末档（档数−1 语义）");
+        let s = shape_for(40.0, 40.0, &PROFILE, true);
+        assert_eq!(s.tier, 2, "40>40 不成立→末档");
     }
 
     #[test]

@@ -7,8 +7,12 @@
 //!   unit+0x48==-1` 三重门→建圈 FUN_6f76d5f0→ColorNeutral 首上色）；
 //! - 三圈管理器 FUN_6f67a2e0（**Dotted 实参=!本地玩家**；ColorFriend→
 //!   ColorNeutral 回退 `unit+0x18&1` 门；本地 0x44/非本地 0x278 柄域）；
-//! - 形状锚 FUN_6f703a70（max→Profile 阈值**首超即档**→键 `Size%02d`/
-//!   `Texture{Dotted}%02d`——档值面=Profile 域未决⑨显式输入）；
+//! - 形状锚 FUN_6f703a70（max→Profile 阈值分档→键 `Size%02d`/
+//!   `Texture{Dotted}%02d`——档值面=Profile 域未决⑨显式输入）。**比较方向改向
+//!   （2026-12-06，E-0264 增补节 ⑨／UPRES-W 消费刀）**：已钉函数体字节
+//!   `comiss xmm0(阈值),[ebp-0x210](max); ja → 档=i`——**首个「阈值 > max」的档
+//!   即档，全不超→末档**；本套件 w25 R3 旧向量「max > 阈值首超即档＋降序表」为读反，
+//!   向量已按字节方向重写（依据逐处注明）；
 //! - 语料对合（探针 G 组/E-0130 生效清单钉 war3.mpq 域）：
 //!   `ReplaceableTextures\Selection\SelectionCircle{Large,Med,Small}{,Dotted}
 //!   .blp` 恰 6+`UI\Feedback\selectioncircle\selectioncircle.mdx`+
@@ -21,7 +25,7 @@ use std::path::Path;
 use war3::game_input::selection::{SelectionMember, SelectionSnapshot};
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::render::selection_circle::{
-    shape_for, CircleColor, CircleOp, CircleVariant, SelectionCircles, ShowInput,
+    shape_for, CircleColor, CircleOp, CircleVariant, SelectionCircles, ShapeProfile, ShowInput,
 };
 
 const CORPUS: &str = concat!(
@@ -89,8 +93,15 @@ fn corpus_selection_circle_assets_full_spectrum() {
 
 #[test]
 fn selection_sync_drives_circle_lifecycle() {
-    // Profile 阈值表（示意值——档值面未决⑨显式输入；表序=档序降阈）。
-    const TIERS: &[f32] = &[80.0, 40.0, 20.0];
+    // Profile 分档示意表（值＝示意输入——档值面盘上源文件身份沿留）。**表序＝档序升阈**
+    // （依据：E-0264 增补节 ⑨＋已钉函数体字节 `comiss xmm0(阈值),[ebp-0x210](max); ja → 档=i`
+    // ——首个「阈值 > max」的档即档，全不超→末档；2026-12-06 UPRES-W 消费刀自旧降序表
+    // [80,40,20]＋「max > 阈值」旧式改向，旧式为读反）。
+    const TIERS: &[f32] = &[20.0, 40.0, 80.0];
+    const PROFILE: ShapeProfile<'static> = ShapeProfile {
+        num_sizes: 3,
+        sizes: TIERS,
+    };
     let mut circles = SelectionCircles::new();
 
     // 首选：两单位入圈（本地 Plain/敌对色请求→Enemy 保留；Dotted=非本地）。
@@ -106,17 +117,20 @@ fn selection_sync_drives_circle_lifecycle() {
             CircleColor::Neutral
         },
         scale: [100.0, 100.0],
-        thresholds: TIERS,
+        profile: PROFILE,
     });
     assert_eq!(circles.units(), vec![1, 2]);
     let c1 = circles.circle_of(1).unwrap();
     assert_eq!(c1.variant, CircleVariant::Plain, "本地=Plain");
-    assert_eq!(c1.shape.tier, 0, "100>80 首超即档");
-    assert_eq!(c1.shape.texture_key(), "Texture00");
+    assert_eq!(
+        c1.shape.tier, 2,
+        "100 全不超（20/40 均 ≤ 100）→末档 2（依据：阈值 > max 即档）"
+    );
+    assert_eq!(c1.shape.texture_key(), "Texture02");
     assert_eq!(c1.color.pref_key(), "ColorEnemy");
     let c2 = circles.circle_of(2).unwrap();
     assert_eq!(c2.variant, CircleVariant::Dotted, "非本地=Dotted");
-    assert_eq!(c2.shape.texture_key(), "TextureDotted00");
+    assert_eq!(c2.shape.texture_key(), "TextureDotted02");
 
     // journal 序：两建圈。
     assert_eq!(
@@ -124,7 +138,7 @@ fn selection_sync_drives_circle_lifecycle() {
         vec![CircleOp::Created(c1), CircleOp::Created(c2)]
     );
 
-    // 换选：1 退出隐藏、3 新增（Med 档+Friend 回退门）。
+    // 换选：1 退出隐藏、3 新增（档 1＋Friend 回退门）。
     let b = SelectionSnapshot::from_members(&[SelectionMember(2), SelectionMember(3)]);
     circles.sync_selection(&b, |u| ShowInput {
         gate_29c: true,
@@ -132,8 +146,8 @@ fn selection_sync_drives_circle_lifecycle() {
         friend_fallback_gate_18: u == 3,
         local: false,
         color: CircleColor::Friend,
-        scale: [50.0, 50.0],
-        thresholds: TIERS,
+        scale: [30.0, 30.0],
+        profile: PROFILE,
     });
     assert_eq!(circles.units(), vec![2, 3]);
     let c3 = circles.circle_of(3).unwrap();
@@ -142,7 +156,10 @@ fn selection_sync_drives_circle_lifecycle() {
         CircleColor::Neutral,
         "Friend→Neutral 回退（unit+0x18&1）"
     );
-    assert_eq!(c3.shape.tier, 1, "50>40 首超即档（Med）");
+    assert_eq!(
+        c3.shape.tier, 1,
+        "20 ≤ 30 不取、40 > 30→档 1（依据：阈值 > max 即档）"
+    );
     assert_eq!(c3.shape.size_key(), "Size01");
 
     // 门败面：gate_30e9a0 非零（世界域门关）→新增零建圈。
@@ -158,10 +175,14 @@ fn selection_sync_drives_circle_lifecycle() {
         local: true,
         color: CircleColor::Neutral,
         scale: [10.0, 10.0],
-        thresholds: TIERS,
+        profile: PROFILE,
     });
     assert_eq!(circles.units(), vec![2, 3], "门关=零建圈零隐藏");
 
-    // 形状锚机械面复读：全不超→末档。
-    assert_eq!(shape_for(10.0, 10.0, TIERS, true).tier, 2);
+    // 形状锚机械面复读（字节方向——依据：E-0264 增补节 ⑨）：10→档 0（20 > 10）；30→档 1
+    // （40 > 30）；80→末档 2（80 > 80 不成立）；100→末档 2。
+    assert_eq!(shape_for(10.0, 10.0, &PROFILE, true).tier, 0);
+    assert_eq!(shape_for(30.0, 30.0, &PROFILE, true).tier, 1);
+    assert_eq!(shape_for(80.0, 80.0, &PROFILE, true).tier, 2);
+    assert_eq!(shape_for(100.0, 100.0, &PROFILE, true).tier, 2);
 }
