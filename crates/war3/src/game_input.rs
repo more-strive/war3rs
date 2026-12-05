@@ -40,21 +40,57 @@ use crate::window::pump::{is_activate_type, targets::OBJ_FLAGS_NO_ACTIVATE};
 
 // ===== 子模块（输入与命令域窗口·队列刀，2026-11-14） =====
 
+/// 能力按钮事件臂与派发合同（E-0335 INPUT-EV2 增补 Q1 消费，2026-12-06
+/// INPUT-W——CAbilityButton 基类语义＋键表走查＋刷新侧链锚）。
+pub mod ability_button;
+/// 对局命令分发注册链（E-0335 INPUT-EV2 增补 Q2 消费，2026-12-06 INPUT-W
+/// ——15 项注册表＋64 桶哈希＋包装观察者 thunk＋命令对象布局）。
+pub mod cmd_dispatch;
+/// 对局输入域布局锚（E-0335＋INPUT-EV2 消费，2026-12-06 INPUT-W——四布局
+/// 锚与键事件布局常量；字节形只进测试断言）。
+pub mod layout_anchors;
+/// 对局模式族与框选信号（E-0335 Q2 消费，2026-12-06 INPUT-W——四模式 vt/
+/// slot3 三臂/0x1a0068 布局/c9 主链形状）。
+pub mod modes;
+/// 拾取谓词与光标前置门（E-0335 INPUT-EV2 增补 Q4 消费，2026-12-06
+/// INPUT-W——点选谓词＋前置门链；比较器体未在档→稳定性显式输入）。
+pub mod pickup;
 /// 输入→镜头/命令队列总线（出站缓冲镜像+镜头暂存+总线 ledger）。
 pub mod queue;
 /// 输入环 → 四去向路由（页面事件/会话命令/离场链/焦点效果；P1 窗口与输入
 /// 刀面 2026-11-16——E-0094④/E-0117④/E-0174 D7/E-0167⑥/E-0177 消费）。
 pub mod route;
+/// 对局鼠标/键路由分档（E-0335 Q3 消费，2026-12-06 INPUT-W——分档/总门/
+/// 三级目标/c8..cd 五臂/键族臂；raw 逐句转录纯核）。
+pub mod router_arms;
+/// 对局选择域：选集存储/变更+控制组+选择族命令构造与 wire 序列化
+/// （E-0262 消费刀，2026-11-17——选择命令数据链，不含输入起源）。
+pub mod selection;
 /// 输入来源域与环记录/winit 归一化（E-0174 D7 × E-0117 ②④ × E-0094 ④）。
 pub mod source;
 /// winit 宿主输入适配面（render 门——winit 为 render feature 依赖；P1
 /// 客户端窗口输入面，2026-11-16：WindowEvent→InputRing 帧间采集）。
 #[cfg(feature = "render")]
 pub mod winit_host;
-/// 对局选择域：选集存储/变更+控制组+选择族命令构造与 wire 序列化
-/// （E-0262 消费刀，2026-11-17——选择命令数据链，不含输入起源）。
-pub mod selection;
+/// 世界帧输入态机（E-0335 Q3 消费，2026-12-06 INPUT-W——slot9/10/11/12＋
+/// 门翻转体 0x6f34ebd0 两向写）。
+pub mod worldframe;
 
+pub use ability_button::{
+    dispatch_walk, handle_event, AbilityArmInputs, AbilityArmOutcome, DisabledDirectFireReadings,
+    KeyTableNode, WalkStep,
+};
+pub use cmd_dispatch::{wire_code, CommandObject, CommandRegistry, RegNode, REGISTRY_TABLE};
+pub use layout_anchors::{
+    ABILITY_SENTINEL, ABILITY_SLOT_FAMILY_OFFSETS, ABILITY_SLOT_FAMILY_VALUES, CABILITYBUTTON_VT,
+    CCOMMANDBAR_VT, CSELECTION_CTOR, CSELECTION_CTOR_STATIONS, CSELECTION_VT, CUNITSET_VT,
+    CWORLDFRAME_CTOR, CWORLDFRAME_VT,
+};
+pub use modes::{drag_select_slot3_dispatch, DragCompleteEvent, SIG_DRAG_COMPLETE};
+pub use pickup::{
+    cursor_class_gates, pick_nearest, CursorGateInputs, CursorGateOutcome, PickupUnit,
+    SortStability, CURSOR_Y_THRESHOLD,
+};
 pub use queue::{
     BusLedgerRow, CameraCommandQueue, InputCommandBus, PanApply, QueuedPan, StampDisposition,
     StampedAuditRow, TickCommandRead, OUTBOUND_CHAIN_CONTRACT,
@@ -63,12 +99,20 @@ pub use route::{
     apply_exit, apply_focus, apply_page, ExitRoute, FocusEffect, InputRouter, RouteContext,
     RoutePhase, RouteRecord, RouteReject, Routed, EXIT_CHAIN_STAGES,
 };
+pub use router_arms::{
+    resolve_target, route_key, route_mouse, InputEventSnapshot, InputTargets, KeyDispatch,
+    KeyTargets, MouseDispatch,
+};
 pub use source::{
     class_of_event, class_of_normalized, host_close, host_focus, host_mouse_button,
     host_mouse_move, host_wheel, key_kind_from_ring, no_session_note, normalize_ring,
     pop_normalized, ring_key, winit_key, HostMouseButton, InputClass, InputOrigin,
     ModifierSnapshot, NormalizedInput, SourcedInput, StampedInput, WinitKeyInput,
     FOCUS_LOSS_EFFECTS, WINIT_UNADAPTED_FAMILIES,
+};
+pub use worldframe::{
+    gate_flip, throttle_reset, world_pickup_gate, GateFlip, GateFlipRecord, WorldFrameInputState,
+    THROTTLE_GATE_SECS,
 };
 
 // ===== 输入面 =====

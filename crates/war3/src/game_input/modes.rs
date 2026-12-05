@@ -1,0 +1,319 @@
+//! 对局模式族与框选信号（E-0335 Q2 消费；纯核——模式 vt/事件臂三臂/0x1a0068
+//! 布局/c9 按下主链形状）。
+//!
+//! # 证据链（E-0335 Q2）
+//!
+//! - **模式族 vt（RTTI 七跳直猎全闭，各 11 槽）**：CTargetMode=0x6f98be80、
+//!   CDragSelectMode=0x6f98beb0、CDragScrollMode=0x6f98bee0、CSignalMode=
+//!   0x6f98bf10；CSelectMode vt=0x6f98e0ec（slot3=0x6f3756a0＝键触发选择
+//!   变更边：0x40060064 站→FUN_6f375ca0→FUN_6f379120）。基构 FUN_6f055c90
+//!   写基表 vt=0x6f95651c（全引擎 ~200 个小模式基）。公共形状 {slot0=
+//!   0x6f031fb0 AddRef, slot2=0x6f056af0 注册, slot3=事件臂, slot4/5=
+//!   0x6f0562e0/0x6f056300, slot10=各模式（+0x28＝E-0328 取消框选槽）}。
+//! - **CDragSelectMode slot3=0x6f39fd20 仅三臂**：`[事件+8]==0x1a0068`→
+//!   0x6f3a6a70；`==0x400500c9`→0x6f3a4fe0；`==0x40060064`→0x6f3a1cb0；
+//!   他码返 0。CDragScroll slot3=0x6f39fcd0（亦含 0x1a0068 比对）、
+//!   CSignal slot3=0x6f3a0920、CTarget slot3=0x6f3a09b0。
+//! - **c9 按下（`[事件+0x14]==1` 左键）→0x6f3a4fe0**：FUN_6f3ae4d0(1) 取拾取
+//!   态对象→**FUN_6f373690**（点选拾取核）→命中则 FUN_6f398520（选择带公共
+//!   助手）＋FUN_6f356e50。
+//! - **FUN_6f373690**＝FUN_6f37a620(this,&this[0x24]) 光标下单位拾入数组
+//!   （[this+0x38]=计数/[this+0x3c]=表）→逐项 TRefCnt→清 [+0x34/0x38/0x3c]→
+//!   [+0x1c] 暂存→读 DAT_6fbb9e04/0c 鼠标缓存→尾段 FUN_6f379120（应用，
+//!   与 [`super::selection::FN_SELECTION_APPLY`] 同址单一源）。
+//! - **拖拽完成信号 0x1a0068**：发送方=CWorldFrameWar3 slot14（FUN_6f367c70，
+//!   [`super::layout_anchors::wf_slots::SLOT14_SIGNAL_ASSEMBLY`]）——result==2
+//!   臂构造事件（`[+0x10]=按键位、[+0x14]/[+0x1c]=矩形两角、[+0x24/+0x28]=
+//!   坐标、[+0x30]`）经自家 vt slot4 注入模式链。**消费方=0x6f3a6a70**：
+//!   `[事件+0x28]==1`（左键拖拽）→**FUN_6f373ac0**（[CGameUI+0x24c]
+//!   CSelectionManager、&[事件+0x14]、&[事件+0x1c]、[事件+0x10]）→
+//!   FUN_6f379120 应用框选。0x1a0068 dword 站恰 10（摘要 B 节）。
+//! - **FUN_6f379120 六宿主**（E8 站恰 7）：0x6f372a90（空快照重选包装）、
+//!   0x6f373690（点选/框选核）、0x6f375ca0（CSelectMode 键臂）、0x6f379560、
+//!   0x6f379b40（组唤回，在档）、0x6f39a0e0。
+//!
+//! # 边界（未证不实现）
+//!
+//! - FUN_6f366950 光标类判定内层与 FUN_6f373ac0→FUN_6f373690 的矩形→单位
+//!   过滤段（FUN_6f37a620 内层）＝增补 Q4 沿留（[`super::pickup`] 只承载
+//!   已证谓词层）。
+//! - slot5 链各模式注册序未逐（E-0335 沿留）——本面不建模注册序。
+//! - CSignalMode/CTargetMode/CDragScrollMode 的 slot3 臂级逐句未取（仅 vt
+//!   与 0x1a0068 比对在档）——三臂表只锁 CDragSelectMode。
+
+use super::selection::FN_SELECTION_APPLY;
+
+/// 拖拽完成信号码（0x1a0068）。
+pub const SIG_DRAG_COMPLETE: u32 = 0x1a_0068;
+
+/// 四模式族 vt（各 11 槽；顺序＝CTarget/CDragSelect/CDragScroll/CSignal）。
+pub const MODE_VTS: [u32; 4] = [0x6f98_be80, 0x6f98_beb0, 0x6f98_bee0, 0x6f98_bf10];
+/// CSelectMode vt（键触发选择变更边宿主）。
+pub const CSELECT_MODE_VT: u32 = 0x6f98_e0ec;
+/// 模式基构（FUN_6f055c90）与基表 vt（0x6f95651c；全引擎小模式基）。
+pub const FN_MODE_BASE_CTOR: u32 = 0x6f05_5c90;
+pub const MODE_BASE_VT: u32 = 0x6f956_51c;
+
+/// 各模式 slot3 事件臂体（顺序对齐 [`MODE_VTS`]；CDragSelect 三臂表已闭）。
+pub const MODE_SLOT3_ARMS: [u32; 4] = [0x6f3a_09b0, 0x6f39_fd20, 0x6f39_fcd0, 0x6f3a_0920];
+/// CSelectMode slot3（0x6f3756a0）。
+pub const CSELECT_SLOT3: u32 = 0x6f37_56a0;
+/// CSelectMode 键臂中继（0x40060064 站→FUN_6f375ca0→FUN_6f379120）。
+pub const FN_CSELECT_KEY_RELAY: u32 = 0x6f37_5ca0;
+
+/// CDragSelectMode slot3 三臂（码→臂体；他码返 0=不消费）。
+pub const DRAG_SELECT_SLOT3_BODY: u32 = 0x6f39_fd20;
+/// CDragSelectMode vt[10]＝取消框选槽体（0x6f3908f0；E-0328 取消框选槽
+/// +0x28 域）。
+pub const DRAG_SELECT_SLOT10_CANCEL: u32 = 0x6f39_08f0;
+pub const DRAG_SELECT_ARMS: [(u32, u32); 3] = [
+    (SIG_DRAG_COMPLETE, 0x6f3a_6a70),
+    (super::router_arms::mouse_codes::C9_PRESS, 0x6f3a_4fe0),
+    (super::router_arms::key_codes::ESC_MAIN, 0x6f3a_1cb0),
+];
+
+/// c9 按下臂链锚（0x6f3a4fe0）。
+pub const FN_C9_PRESS_ARM: u32 = 0x6f3a_4fe0;
+/// 拾取态对象取用（FUN_6f3ae4d0(1)）。
+pub const FN_PICK_STATE_FETCH: u32 = 0x6f3a_e4d0;
+/// 点选拾取核（FUN_6f373690）。
+pub const FN_POINT_SELECT_CORE: u32 = 0x6f37_3690;
+/// 选择带公共助手（FUN_6f398520；E8 站 16 全在选择带）。
+pub const FN_SELECT_BAND_HELPER: u32 = 0x6f39_8520;
+/// 点选后副站（FUN_6f356e50）。
+pub const FN_POINT_SELECT_AFTER: u32 = 0x6f35_6e50;
+/// 框选应用宿主（FUN_6f373ac0；[CGameUI+0x24c] CSelectionManager 宿主域）。
+pub const FN_DRAG_APPLY: u32 = 0x6f37_3ac0;
+/// 拖拽完成消费臂（0x6f3a6a70）。
+pub const FN_DRAG_COMPLETE_CONSUMER: u32 = 0x6f3a_6a70;
+/// ESC 臂体（0x6f3a1cb0）。
+pub const FN_ESC_ARM: u32 = 0x6f3a_1cb0;
+/// 空快照重选包装（FUN_6f372a90；六宿主之一）。
+pub const FN_EMPTY_SNAPSHOT_RESELECT: u32 = 0x6f37_2a90;
+
+/// CSelectionManager 宿主域（[CGameUI+0x24c]；E-0193d 槽号×4 规则 +0x93）。
+pub const CGAMEUI_SELECTION_FIELD: u32 = 0x24c;
+
+/// 0x1a0068 事件布局域偏移（发送方 slot14 result==2 臂构造形）。
+pub mod sig_layout {
+    /// `[+0x10]`＝按键位。
+    pub const KEY_BIT_OFF: u32 = 0x10;
+    /// `[+0x14]`＝矩形角 A（x）。
+    pub const RECT_A_OFF: u32 = 0x14;
+    /// `[+0x1c]`＝矩形角 B。
+    pub const RECT_B_OFF: u32 = 0x1c;
+    /// `[+0x24]/[+0x28]`＝坐标 (x,y)。
+    pub const PT_OFF: u32 = 0x24;
+    /// `[+0x30]`＝尾字（业务语义未证，按域承载）。
+    pub const TAIL_OFF: u32 = 0x30;
+}
+
+/// 0x1a0068 事件快照（构造域显式承载——发送方 slot14 的 result==2 臂产物；
+/// f32 域按值读写）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DragCompleteEvent {
+    /// `[+0x10]` 按键位（==1＝左键拖拽）。
+    pub key_bit: u32,
+    /// `[+0x14]` 矩形角 A (x,y)。
+    pub rect_a: (f32, f32),
+    /// `[+0x1c]` 矩形角 B (x,y)。
+    pub rect_b: (f32, f32),
+    /// `[+0x24]/[+0x28]` 坐标 (x,y)。
+    pub pt: (f32, f32),
+    /// `[+0x30]` 尾字。
+    pub tail: u32,
+}
+
+impl DragCompleteEvent {
+    /// 消费门（0x6f3a6a70 臂）：`[事件+0x28]==1`（坐标 y 位型==1.0 拖拽）。
+    pub fn consumer_gate(&self) -> bool {
+        self.pt.1 == 1.0
+    }
+
+    /// 消费链形状（门过→FUN_6f373ac0（selmgr、&rect_a、&rect_b、按键位）→
+    /// FUN_6f379120）；门不过=不消费（返 None）。selmgr=宿主显式输入。
+    pub fn consume(&self, selmgr: u32) -> Option<DragApplyRecord> {
+        if !self.consumer_gate() {
+            return None;
+        }
+        Some(DragApplyRecord {
+            selmgr,
+            rect_a: self.rect_a,
+            rect_b: self.rect_b,
+            key_bit: self.key_bit,
+            apply_fn: FN_DRAG_APPLY,
+            selection_apply: FN_SELECTION_APPLY,
+        })
+    }
+}
+
+/// FUN_6f373ac0 调用形状账（实参序＝(selmgr, &[+0x14], &[+0x1c], [+0x10])）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DragApplyRecord {
+    pub selmgr: u32,
+    pub rect_a: (f32, f32),
+    pub rect_b: (f32, f32),
+    pub key_bit: u32,
+    pub apply_fn: u32,
+    pub selection_apply: u32,
+}
+
+/// c9 按下臂形状（0x6f3a4fe0）：`[事件+0x14]==1`（左键）才走拾取核。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PressArmShape {
+    /// `[事件+0x14]` 钮掩码。
+    pub bits: u32,
+}
+
+impl PressArmShape {
+    /// 左键按下判定（==1）。
+    pub fn is_left_press(&self) -> bool {
+        self.bits == 1
+    }
+
+    /// 按下链形状账（FUN_6f3ae4d0(1)→FUN_6f373690→命中→FUN_6f398520+
+    /// FUN_6f356e50）；命中=FUN_6f373690 拾取核产出（[`super::pickup`]
+    /// 消费）——此处只记链边不判命中。
+    pub fn chain(&self) -> Option<PressChainRecord> {
+        if !self.is_left_press() {
+            return None;
+        }
+        Some(PressChainRecord {
+            pick_state_fetch: FN_PICK_STATE_FETCH,
+            point_select_core: FN_POINT_SELECT_CORE,
+            band_helper: FN_SELECT_BAND_HELPER,
+            after: FN_POINT_SELECT_AFTER,
+            selection_apply: FN_SELECTION_APPLY,
+        })
+    }
+}
+
+/// c9 按下链边账。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PressChainRecord {
+    pub pick_state_fetch: u32,
+    pub point_select_core: u32,
+    pub band_helper: u32,
+    pub after: u32,
+    pub selection_apply: u32,
+}
+
+/// FUN_6f373690 点选核的域读点（raw 字面偏移；拾取数组域）。
+pub mod point_select_layout {
+    /// `[this+0x34]`（清零域之一/暂存邻域）。
+    pub const SCRATCH_OFF: u32 = 0x34;
+    /// `[this+0x38]`＝拾取数组计数。
+    pub const COUNT_OFF: u32 = 0x38;
+    /// `[this+0x3c]`＝拾取数组表。
+    pub const TABLE_OFF: u32 = 0x3c;
+    /// `[this+0x1c]`＝暂存域。
+    pub const STASH_OFF: u32 = 0x1c;
+    /// `[this+0x24]`＝FUN_6f37a620 出参基址（&this[0x24]＝字节 +0x90）。
+    pub const PICKUP_OUT_BASE: u32 = 0x24;
+    /// 光标缓存读点（DAT_6fbb9e04/0c——ca 臂坐标缓存同源）。
+    pub const CURSOR_CACHE: u32 = 0x6fbb_9e04;
+}
+
+/// FUN_6f379120 六宿主清单（E8 站恰 7 的宿主域；审计面）。
+pub const SELECTION_APPLY_HOSTS: [u32; 6] = [
+    0x6f37_2a90, // 空快照重选包装
+    0x6f37_3690, // 点选/框选核
+    0x6f37_5ca0, // CSelectMode 键臂中继
+    0x6f37_9560,
+    0x6f37_9b40, // 组唤回（在档）
+    0x6f39_a0e0,
+];
+
+/// 模式 slot3 分派核（CDragSelectMode 形：三臂表逐项对拍，他码返 None）。
+/// `code`=[事件+8]。
+pub fn drag_select_slot3_dispatch(code: u32) -> Option<u32> {
+    DRAG_SELECT_ARMS
+        .iter()
+        .find(|(c, _)| *c == code)
+        .map(|&(_, body)| body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// CDragSelectMode slot3 三臂（0x1a0068/0x400500c9/0x40060064）与他码零。
+    #[test]
+    fn drag_select_three_arms() {
+        assert_eq!(
+            drag_select_slot3_dispatch(SIG_DRAG_COMPLETE),
+            Some(0x6f3a_6a70)
+        );
+        assert_eq!(
+            drag_select_slot3_dispatch(crate::game_input::router_arms::mouse_codes::C9_PRESS),
+            Some(0x6f3a_4fe0)
+        );
+        assert_eq!(
+            drag_select_slot3_dispatch(crate::game_input::router_arms::key_codes::ESC_MAIN),
+            Some(0x6f3a_1cb0)
+        );
+        assert_eq!(drag_select_slot3_dispatch(0x4005_00cc), None, "他码返 0");
+        assert_eq!(drag_select_slot3_dispatch(0), None);
+    }
+
+    /// 0x1a0068 消费门（[事件+0x28]==1）与消费链形状。
+    #[test]
+    fn drag_complete_consumer_gate_and_chain() {
+        let hit = DragCompleteEvent {
+            key_bit: 1,
+            rect_a: (10.0, 20.0),
+            rect_b: (30.0, 40.0),
+            pt: (1.5, 1.0),
+            tail: 0,
+        };
+        assert!(hit.consumer_gate());
+        let rec = hit.consume(0x24C0).expect("门过");
+        assert_eq!(rec.selmgr, 0x24C0);
+        assert_eq!(rec.rect_a, (10.0, 20.0));
+        assert_eq!(rec.rect_b, (30.0, 40.0));
+        assert_eq!(rec.apply_fn, FN_DRAG_APPLY);
+        // 选择应用体=selection 域单一源（不复制锚）。
+        assert_eq!(rec.selection_apply, FN_SELECTION_APPLY);
+        // 门不过（y 位型≠1.0）。
+        let miss = DragCompleteEvent {
+            pt: (1.5, 2.0),
+            ..hit
+        };
+        assert!(!miss.consumer_gate());
+        assert!(miss.consume(0x24C0).is_none());
+    }
+
+    /// c9 按下臂形状（[事件+0x14]==1 才走链）。
+    #[test]
+    fn press_arm_left_gate() {
+        let left = PressArmShape { bits: 1 };
+        assert!(left.is_left_press());
+        let chain = left.chain().expect("左键出链");
+        assert_eq!(chain.point_select_core, FN_POINT_SELECT_CORE);
+        assert_eq!(chain.selection_apply, FN_SELECTION_APPLY);
+        let right = PressArmShape { bits: 2 };
+        assert!(!right.is_left_press());
+        assert!(right.chain().is_none());
+        let none = PressArmShape { bits: 0 };
+        assert!(none.chain().is_none());
+    }
+
+    /// 模式族锚自洽：四 vt 各异、slot3 臂表位序对齐、选择应用宿主含点选核。
+    #[test]
+    fn mode_anchors_shape() {
+        assert_eq!(MODE_VTS.len(), 4);
+        assert_eq!(MODE_SLOT3_ARMS.len(), 4);
+        // 四 vt 互异。
+        for i in 0..MODE_VTS.len() {
+            for j in (i + 1)..MODE_VTS.len() {
+                assert_ne!(MODE_VTS[i], MODE_VTS[j]);
+            }
+        }
+        // CDragSelectMode slot3（位序 1）＝三臂表宿主。
+        assert_eq!(MODE_SLOT3_ARMS[1], DRAG_SELECT_SLOT3_BODY);
+        // 六宿主含点选核与组唤回（组唤回=selection 域在档锚）。
+        assert!(SELECTION_APPLY_HOSTS.contains(&FN_POINT_SELECT_CORE));
+        assert!(SELECTION_APPLY_HOSTS.contains(&crate::game_input::selection::FN_GROUP_RECALL_UI));
+        assert_eq!(SELECTION_APPLY_HOSTS.len(), 6);
+    }
+}

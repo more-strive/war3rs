@@ -2114,3 +2114,13 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 验证：`battle_attrpub_e0264` 15/15＋同域定向 15 二进制 195/0〔合计 200/0〕，清单见 e0264.md 消费注记四；`cargo check --workspace --all-targets` 零错；单文件 rustfmt --edition 2021；隔离树＝git archive HEAD＋本窗文件面＋testdata Junction、独立 target；**全量未跑（多窗口令）**。
 - 沿留：容器表与句柄解析本体、0x40 位与符号语义命名、法力值 int 原读、悬空句柄、消费方接线（详见 e0264.md 消费注记四）。
 
+
+## R110（2026-12-06 INPUT-W 纯消费写码窗：E-0335＋INPUT-EV2 增补六件落码——鼠标/键路由分档·世界帧输入态机·模式族与框选信号·能力按钮事件臂与派发合同·命令分发注册链·拾取谓词与光标前置门＋四布局锚；新套件 battle_input_e0335 10/10；零 REA job、零新 E-ID、零 War3.exe 启动/attach）
+
+- **号位说明**：R110 顺延自 R109（ATTRPUB-W，`f240f54c`——本刀开工时台账末节 R108，编码期间 ATTRPUB-W 落库 R109，核号守卫拦截后顺延）；追加前重读末节与核号（R110 零占用才落）。任务记录 `.zcode/plans/battle-input-consume-20261206.md`。
+- **范围**：任务书六件（a–f）全落。权威契约＝e0335.md 全文＋INPUT-EV2 增补节；验收向量＝两摘要（54/58 断言，sha256 身份钉）＋两探针源机械解析（15 项 expect 字典／基类八槽族／包装六槽／字节门六处／阈值位型）；raw 复用面＝E-0162 e162a＋E-0244 job b（FUN_6f09b490 体＋helper 族 14 体——臂级逐句转录与目标链裁定）。
+- **落码**：新 `game_input/{router_arms,worldframe,modes,ability_button,cmd_dispatch,pickup,layout_anchors}.rs` 七子模块＋`game_input.rs` 挂载与 re-export 行；bin 接线＝零改动（纯核模型，宿主入口归下一刀）；既有套件零改锚。
+- **勘误处置**：E-0244 事实③ 三级目标序「80→8c→90」经本班 raw 复用件（job b 四 helper 体逐字）裁定＝嵌套 if 误读，生效序＝80＞90＞8c（E-0335 口径维持；E-0244 归属窗勘正）；glue::mousehit TargetChain 序同波及（菜单线不碰只登记）。
+- **验收**（隔离树基 `d968a28c`＋本窗 9 文件、独立 target）：新套件 `battle_input_e0335` **10/10**；lib game_input **49/49**；同域定向回归 **25 套件 228 测试 0 红**（点名 16＋grep 补全 9 逐项勾对）；`cargo check --workspace --all-targets` 零错；rustfmt 单文件；**全量未跑（多窗口令）**。
+- **沿留**：92 派生类 +0x340/+0x344 覆写体与注入站／热键字符→触发码换算站与聊天互斥门写方／slot5 链注册序／[0x6fbb9d8c] 时机／fire 终端观察者对构造方／FUN_6f373c00 逐句／FUN_6f366950 深判内层与比较器体／广播臂子链构建写方。
+- **账目**：e0335.md 消费注记（INPUT-W）＋EVIDENCE E-0335 行（开发列落码待验＋增补 token）＋TRACKS 三处（TR-BATTLE ⓪／台账末节索引对局行 R109／前沿句 ⓪）＋本节；零 crates/ 外文件。
