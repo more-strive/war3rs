@@ -1,0 +1,95 @@
+E-0264 增补（UPRES-EV 2026-12-05）字节面探针 v1——对局单位呈现深层（未决①②④⑤⑥⑦⑧⑨⑩＋E-0333 线索级复核）
+对象：testdata\WarcraftIIIFrozenThrone\Game.dll；通道：capstone 5.0.7 线性解码＋E8/E9 rel32 与全镜像 dword 扫描＋虚表/RTTI 读取＋写形字节扫描（Bin 复用 hudres_static）；零 REA job、零 War3.exe 启动
+PASS Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+§2 CUnit vt 呈现域槽（对 E-0264 t1「+0x8c=FUN_653150」的槽位修正：FUN_653150 实占 +0x88）
+  +0x064=FUN_6f6688d0  +0x088=FUN_6f653150  +0x08c=FUN_6f67bb90  +0x098=FUN_6f6356e0  +0x0ec=FUN_6f668670  +0x12c=FUN_6f667a40  +0x130=FUN_6f667b40
+PASS CUnit vt：+0x88=FUN_6f653150（态值包装 FUN_6a0b10＋FUN_67a100(-1)）、+0x8c=FUN_6f67bb90（真态设体，E-0265 勘误对合）、+0xec=FUN_6f668670、+0x12c/+0x130=FUN_6f667a40/6f667b40
+PASS FUN_6f653150：无 E8/E9；dword 引用恰 CUnit vt+0x088 ⇒ 虚表派发
+PASS FUN_6f668670：无 E8/E9；dword 引用恰 CUnit vt+0x0ec ⇒ 虚表派发
+PASS FUN_6f67bb90（真态设体）dword 引用含 CUnit vt+0x8c；体=门[c]→vt+0x98、[unit+0x2e0]=a、FUN_6f6a0ae0(unit,&[unit+0x2e0],[unit+0x2d8])
+
+§3 常量与串钉（浮点单元、Profile/配置键串、SetImageColor native 行、BSS 边界）
+PASS 0x6fb593d8 = 0x3e99999a (0.30000001192092896)
+PASS 0x6fb593ec = 0x3f000000 (0.5)
+PASS 0x6fb593f4 = 0x3f19999a (0.6000000238418579)
+PASS 16 个串常量逐字节相同
+PASS 0x6fbb81d4 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbb81e0 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbb823c 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbb8248 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbb8258 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbb8284 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbb828c 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbf1938 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbf1948 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fbf194c 在 .data 原始末尾 0x6fbb8000 之后（BSS 运行期单元）
+PASS 0x6fb593d8/0x6fb593ec/0x6fb593f4 在 .data 原始数据内（像内 0.3f/0.5f/0.6f）
+PASS SetImageColor native 注册行 @0x6f1ef24d＝push 名串＋mov edx,'(Himage;IIII)V'＋mov ecx,FUN_6f1f59b0
+
+§4 [0x6fb593f4]（0.6f）全像普查＋写形字节扫描（两通道零写站）
+  0x6f475f72 host=FUN_6f475eb0  comiss xmm0, dword ptr [0x6fb593f4]
+  0x6f47600d host=FUN_6f475eb0  movss xmm0, dword ptr [0x6fb593f4]
+  0x6f480804 host=FUN_6f480000  comiss xmm0, dword ptr [0x6fb593f4]
+  0x6f5e6dd3 host=FUN_6f5e6d70  mov edx, 0x6fb593f4
+  0x6f5eb457 host=FUN_6f5eb390  movss xmm0, dword ptr [0x6fb593f4]
+  0x6f5ec566 host=FUN_6f5ec390  push 0x6fb593f4
+  0x6f5f14b3 host=FUN_6f5f1400  mov edx, 0x6fb593f4
+  0x6f5f2514 host=FUN_6f5f2480  push 0x6fb593f4
+  0x6f5f36c5 host=FUN_6f5f3680  movss xmm0, dword ptr [0x6fb593f4]
+  0x6f6512e9 host=FUN_6f6512b0  movss xmm0, dword ptr [0x6fb593f4]
+  0x6f6513d9 host=FUN_6f6512b0  movss xmm0, dword ptr [0x6fb593f4]
+  0x6f8ad646 host=FUN_6f8ad600  push 0x6fb593f4
+PASS 全镜像 dword 引用恰 12 站（FUN_6512b0×2／FUN_475eb0×2／FUN_480000／0x6f5e-5f 域 6 站／FUN_8ad600）
+PASS 12 站指令形全为读（movss/comiss/push）＝零写站（通道 1）
+  写形字节扫描（通道 2）：mov [0x6fb593f4],r32（89 + ModRM /5 族）与 movss [0x6fb593f4],xmm（F3 0F 11 05）命中 0 处
+PASS 写形编码零命中（通道 2）⇒ 0.6f 为像内初始化常量、全像零运行期写方
+
+§5 'SelectionCircle' 串 xref 普查（E-0262 事实⑦ 39 站口径的全镜像 dword 复查）
+  45 站 / 31 宿主：FUN_6f335e90 FUN_6f336bd0 FUN_6f336bf0 FUN_6f336c10 FUN_6f35efb0 FUN_6f363d50 FUN_6f364120 FUN_6f366ba0 FUN_6f36c960 FUN_6f371aa0 FUN_6f374e60 FUN_6f3926c0 FUN_6f3b37f0 FUN_6f635d00 FUN_6f637360 FUN_6f637400 FUN_6f637520 FUN_6f637540 FUN_6f637730 FUN_6f63d570 FUN_6f63def0 FUN_6f6740d0 FUN_6f67a0e0 FUN_6f67a100 FUN_6f67a1e0 FUN_6f67a2e0 FUN_6f67bcf0 FUN_6f680070 FUN_6f680220 FUN_6f703a70 FUN_6f74da00
+PASS 45 站 / 31 宿主（带端 0x6f74daeb=FUN_6f74da00 与 E-0262 记载对合；39→45 为全镜像 dword 口径差）
+PASS FUN_6f635d00 含 1 站（半径体/队色总装/分档体/三圈管理器/叠层创建）
+PASS FUN_6f335e90 含 3 站（半径体/队色总装/分档体/三圈管理器/叠层创建）
+PASS FUN_6f703a70 含 3 站（半径体/队色总装/分档体/三圈管理器/叠层创建）
+PASS FUN_6f67a2e0 含 4 站（半径体/队色总装/分档体/三圈管理器/叠层创建）
+PASS FUN_6f74da00 含 1 站（半径体/队色总装/分档体/三圈管理器/叠层创建）
+
+§6 CSelectionCircleTokenizer 虚表反索（E-0264 未决⑧/E-0262 沿留 前半）
+PASS vt=0x6f98a548：vt-4=COL 0x6fa864e8、RTTI 名 .?AVCSelectionCircleTokenizer@@
+PASS 虚表恰 1 槽：+0x00=FUN_6f31e790（标量 deleting dtor：基析构 FUN_6f31c360＋位1→Storm 0x6f1205ce 释放）
+PASS dtor 体尾删除＝call Storm 0x6f1205ce（未决⑧ vtable 反索闭合）
+PASS COL+0xc→TD 0x6fb8d468（TD+8 名串直读）
+
+§7 血条/阈值链钉（FUN_650fd0 注册体、FUN_6512b0、FUN_66a930、FUN_8a2e10/8a0ec0、FUN_475eb0、FUN_8ad600）
+PASS 6 体整函数钉
+PASS FUN_6f650fd0（每帧回调注册体）E8 调用站恰 3：FUN_6f4768c0／6f67dc40／6f88d6e0
+PASS FUN_6f661060(0x6f6512b0, ctx{obj,unit,flag}, 0x16, owner, 0x17, owner, 0xb, CallForHelp 常量, x, y, 0x1f)
+PASS 布防监视键 0xd01b3（目标 unit+0x7c 句柄对；选择器 [unit+0x5c] 位4 → 0x6fbb81e0 : 0x6fb593ec）
+PASS 叠加注册体 FUN_6f661060：E8 站 124／宿主 113（E-0333 portrait-static §4 口径复核）
+
+§8 叠加回调家族（0x6f5c–0x6f5f 谓词域＋受击防抖＋处理器表）
+PASS FUN_6f5f3680（血条谓词）：无 E8 站；dword 引用恰 0x6f5e6264＝FUN_6f5e61b0 内 push imm32 实参
+PASS FUN_6f5e61b0（安装体）dword 引用恰处理器表槽 0x6fa0ab5c／0x6fa0b35c
+PASS 处理器表 0x6fa0ab38／0x6fa0b338 各 20 槽、槽9=FUN_6f5e61b0、槽0 相异（两态类）
+PASS FUN_6f5e60b0（值查询）E8 站 3：宿主 FUN_6f5e3e10×2（防抖体）＋FUN_6f5eff20；防抖＝+0x158 计数≥3 隐藏（FUN_6f0434f0+FUN_6f662bc0(unit,1)）
+
+§9 healthbars 读站下游（FUN_368e90 建帧总装／FUN_36c240 事件冲刷＋键旗→闪圈扇出）
+PASS FUN_6f368e90：E8 调用站 1、宿主含 FUN_6f368480
+PASS FUN_6f36c240：E8 调用站 19（宿主 16 个；portrait-static §4 口径复核）
+PASS FUN_6f37a570：E8 调用站 9、宿主含 FUN_6f36c240 FUN_6f376360 FUN_6f376c60 FUN_6f38c070 FUN_6f3a1f30 FUN_6f3a20a0
+PASS FUN_6f37a400：E8 调用站 5、宿主含 FUN_6f370920 FUN_6f37a570 FUN_6f673c30 FUN_6f67c4d0
+PASS FUN_6f364c30：E8 调用站 3、宿主含 FUN_6f37a570 FUN_6f37a900 FUN_6f37be80
+PASS FUN_6f37a570＝[CGameUI+0x3bc] 容器→FUN_6f364c30＝容器+0x620 列表 {+4 计数, +8 数组}→逐元素 FUN_6f37a400
+PASS 闪圈支＝FUN_6f6376f0(元素,1,是否本机槽记录)＋[元素+0x280]|=0x100＋FUN_6f24a530/FUN_6f1bde60 发布
+
+§10 ⑤⑥⑦⑩④ 体钉（态值域/发布体/UberSplat/配置 getter 族/色链/SetImageColor）
+PASS 20 体整函数钉
+PASS FUN_6f73c7c0(ctx, handle, &color)：[ctx+0x2cc + handle×160 + 0x48] = [color]（CImage 记录 stride 0xa0、色域 +0x48）
+PASS FUN_6f1f59b0（SetImageColor 薄壳：idx==-1 早退；RGBA 打包 edx=((b3<<8|b2)<<8|b1)<<8|b0）dword 引用恰 native 行
+PASS FUN_6f7369f0（CImage 色三模式 tick：直传/基色×scale 混合×2 → FUN_6f73c7c0）唯一 E8 宿主 FUN_6f7376b0（其上层 FUN_6f7378d0）
+
+§11 Profile 分档带（FUN_703a70＋三读包装＋[0x6fbed44c] 管理器域）
+PASS [0x6fbed44c]（Profile 文档管理器）全镜像 15 引用全落 0x6f701–0x6f709 读带（写侧经基指针寻址，未在此列）
+PASS 分档循环：NumSizes 取档数→'Size%02d' 逐档 FUN_6f18b030 阈值→'Texture%s%02d'（Dotted 变体 0x6fa57614）→FUN_6f18afb0 安装
+
+断言 56/56

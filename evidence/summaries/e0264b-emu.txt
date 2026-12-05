@@ -1,0 +1,41 @@
+[PASS] Game.dll sha256 = 基线
+  倒数表/引擎分配器导入替身：FUN_6f120628 分配、FUN_6f1205ce 释放（自检同款）
+
+§1 选圈半径 FUN_6f635d00(ecx=obj)（真字节；FUN_6f3260b0 真体→FUN_6f327020 替身；FUN_6f02a2f0 入口改写 fld m32 桩）：
+  st0=FUN_6f3260b0()(→查表未命中 fld1 / 命中 fld [node+0x54])；fstp s；st0=GEAR(桩)；fmul s；fadd st(0),st(0)；包装器 fstp m32 捕获
+  模型=精确积×2 单次 f32 舍入（f32 平局点 80 位内可精确表示→单次舍入等价）；用例限正号（符号=xor 标准 x87 语义，静态对读）
+  坑实录：替身桩一度写成 DD 05=fld m64（读 4B f32+4B 零=denormal→f32 全零假象）；正确=D9 05=fld m32
+[PASS] 23 例（正号定向＋随机）f32 逐位一致
+  定向例（gear,scale,源→f32）：0x3f800000·0x3f800000·tbl→00000040 | 0x40000000·0x3f800000·tbl→00008040 | 0x3dcccccd·0x3f800000·tbl→cdcc4c3e | 0x3f800000·0x3e99999a·tbl→9a99193f | 0x40490fdb·0x3eaaaaab·tbl→920a0640 | 0x3fc00000·0x3f400000·tbl→00001040
+
+§2 玩家→色纹理索引 FUN_6f324c90(ecx=slot)（真字节；FUN_6f1c3330 真体；合成 game/槽记录/[0x6fbe6184]）:
+  slot≥0x10→[0x6fbe6184]-1；game=0→slot；槽记录 0→slot；[记录+0x264]==-1→slot；否则 [记录+0x264] mod [0x6fbe6184]
+[PASS] 11 例返回一致
+
+§3 属性发布体 FUN_6f67fc20（生命侧）/ FUN_6f67fd40（法力侧）（真字节；FUN_6f03af40/FUN_6f404e60/FUN_6f03ae60 真体；
+  FUN_6f037350 解析、FUN_6f045670 推送、FUN_6f0454d0 建表、FUN_6f3c64f0 退订替身；Storm 分配导入替身）：
+  门=死亡位([u+0x5c]&0x100)→退订；生命侧 [u+0x20]&0x40 ∧ 符号非负；法力侧 上限([prov+0x84])>0（FUN_6f03ae60 读 [u+0xc0/0xc4] 句柄对）
+  有提供者→FUN_6f045670(节点,&值)；无→FUN_6f03af40(容器,&out,&值,0x6fbb81d4) 建节点存 [u+0xb4]/[u+0xd8]
+[PASS] 生命侧 6 例＋法力侧 3 例门序/实参/落点一致
+
+§4 UberSplat 创建 FUN_6f65a0f0(ecx=unit)（真字节；FUN_6f326810 真体→FUN_6f327020 替身；清旧/目标点/创建替身）：
+  FUN_6f677720(unit) 清旧→外观定义['uberSplat' 表 0x6f98a94c] 节点+0x48 门→FUN_6f666d50(unit,&out,0) 目标点→
+  FUN_6f76d8d0(&out, cfg+0x48, 1)→[unit+0x2d0]=柄
+[PASS] 配置节点 0 → 只清旧、+0x2d0 不动；节点+0x48=0xBEEF0001 → 清旧＋目标点(unit,&调用方栈槽,0)＋创建(&同槽,0xBEEF0001,1)→+0x2d0（槽内容写入 {1,2,3}）
+
+§5 态值包装 FUN_6f6a0b10(ecx=unit, a, b) 调用序（真字节；vt+0x64/+0x98/+0x8c 与八个体替身只记序回链值）：
+  b≠0→vt+0x98；vt+0x64(0x6f765130)→FUN_6f187220→FUN_6f35a2f0→FUN_6f6a7730→FUN_6f6a7760→FUN_6f6a7700→
+  FUN_6f33def0(容器,a,链值)→vt+0x64([u+0x24])→FUN_6f6a1200(unit,链值)→vt+0x8c(4,0,0)→FUN_6f1870f0(容器,5)；a=0→全跳
+[PASS] a=0 全跳；b≠0 先 vt+0x98；主序 v64(0x6f765130)→五链→33def0(容器,a,0x1005)→v64(0x5a)→6a1200(unit,0x51510000)→v8c(4,0,0)→1870f0(容器,5)
+
+§6 键旗式 FUN_6f36c240(ecx=this)（真字节；FUN_6f0576f0/FUN_6f34f3a0/FUN_6f37a570 替身；[this+0x240]=0 跳事件路）：
+  f1=K2‖K112、f2=K2‖K113；healthbars 偏好([CGameUI+0x1d8])≠0 ⇒ 双旗取反；FUN_6f37a570(this, edx=f1, 栈参=f2)
+[PASS] 16 例（3 键×偏好）FUN_6f37a570 收 (edx=旗1, 栈参=旗2) 全一致
+
+§7 0.6 阈值切片（EFLAGS 位逐位）：
+  SL-A 0x6f6512e5..0x6f6512f9（movss [0x6fb593f4]；comiss 0.6,frac；seta；movzx；push）→栈顶旗
+  SL-B 0x6f475f6b..0x6f475f75（movss frac；comiss frac,0.6）→ja（=frac>0.6）EFLAGS
+  SL-C 0x6f476009..0x6f476013（movss 0.6；comiss 0.6,frac）→jae（=0.6≥frac 且有序）EFLAGS
+[PASS] 24 例（12 定向含 ±inf/NaN＋12 随机）三切片一致：seta=0.6>frac（NaN→0）；ja=frac>0.6；jae=0.6≥frac（NaN 不跳＝继续）
+
+合计：PASS 8／FAIL 0

@@ -1224,3 +1224,19 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 
 
 - **互指（2026-12-05，对局线×世界渲染轨 UANIM-EV 纯取证窗，battle R98，E-0332）**：单位动画链（标签词表→请求环→选序→显式时间推进→一帧采样）契约闭合——对局单位模型的采样输入＝「当前序列号（动画对象 +0x58）＋该序列时间记录＋全局序列钟数组」，采样规则与本线菜单路径同一组体；叙事、勘误候选与未决只在 `docs/evidence/e0332.md` 与对局台账 R98，本线不重复。
+
+
+### w44 第⑲轮（2026-12-05）＝纯取证：对局单位呈现深层（UPRES-EV 窗；E-0264 未决②④⑤⑥⑦⑧⑨⑩收窄＋E-0333 未决①②③指针；零 REA job／零 crates/／零 War3.exe）
+
+- **取证面与交付**（详情档＝`docs/evidence/e0264.md`「增补：UPRES-EV 取证窗」节；探针 `evidence/parsers/probe_e0264b_static.py` 56/56＋`probe_e0264b_emu.py` 8/8 双跑同哈希，摘要 `evidence/summaries/e0264b-static.txt` sha256 `b0464bdc136ecf5725a40bf44791f03da7ca24cebc0ed14654df76474d33a92d`／`e0264b-emu.txt` `2043292d00a01a110a0248aa2b883ed40d10e540092ed48161b66c413f9bdb27`；零 REA job、零 War3.exe 启动/attach、零 `crates/` 行为码；全量未跑〔多窗口令，只跑 `evidence_index_format`〕）：
+  - **②选圈半径公式（执行台 23 例逐位）**：`FUN_6f635d00`＝`FUN_6f02a2f0('SelectionCircle','ScaleFactor',0)`（注册表优先／Profile 文档双源）×`FUN_6f3260b0()`（外观定义 `'scaleFactor'@0x6f98a970` 表键、未命中 fld1）×2——`f32((GEAR·cfg.+0x54)×2)`。
+  - **⑤态值帧域**：FUN_653150 实占 CUnit **vt+0x88**（t1「+0x8c」槽位勘误，+0x8c=FUN_67bb90 与 E-0265 对合）；真设体 FUN_67bb90＝`[unit+0x2e0]=态值`＋FUN_6f6a0ae0 通知；FUN_6f6a0b10 调用序全式（执行台逐站）。
+  - **⑥翻案**：+0xb0/+0xd4 双体＝**属性提供者发布体**（死亡位→只退订；法力侧上限>0 门；FUN_6f045670 推送／FUN_6f03af40 族建句柄），非「清零」。
+  - **⑦定谳**：unit+0x2d0＝**UberSplat 地面叠层句柄**（外观定义 `'uberSplat'@0x6f98a94c` 节点+0x48 门→FUN_666d50→FUN_76d8d0）。
+  - **④定谳**：玩家→TeamColor 索引＝`[槽记录+0x264] mod [0x6fbe6184]`（FUN_324c90）＋FUN_31f0d0 观察关系四关系色域（62f0/f4/f8/fc）→FUN_339390 双纹理槽。
+  - **⑧闭半**：CSelectionCircleTokenizer vt=0x6f98a548 单槽 dtor；SelectionCircle 串全镜像 45 站/31 宿主（E-0262 39 站口径差注记）；逐站语义沿留。
+  - **⑨半闭**：分档链全式（NumSizes/Size%02d/Texture%s%02d/Dotted；Profile 管理器 [0x6fbed44c]）；盘上源文件身份沿留。
+  - **⑩定谳**：影名变体＝外观定义 `'shadow'@0x6f98a958` 节点+0x4c（与 portraitModelPath/uberSplat/scaleFactor 同表族）。
+  - **①未定位维持＋E-0333 线索改判**：FUN_6512b0/650fd0 链＝**仇恨/CallForHelp 叠加域**（CallForHelp/CreepCallForHelp 常量实参、键 0xd01b3 布防监视、0.6f=低血阈值缺省且 FLTB buff 可覆盖）；[0x6fb593f4] 全像 12 站零写方（两通道）；叠加回调家族（FUN_661060 124 站）血条谓词族 FUN_5f3680/FUN_5e61b0/FUN_5e3e10 与处理器表两态类——**屏上 quad 发射体仍未定位**（新候选=处理器表绘制臂＋CImage 域 FUN_73c7c0 色槽族）；healthbars 读站下游＝闪选圈＋发布链（非血条）；SetImageColor native 薄壳锚 0x6f1ef24d。
+  - **③未定位维持＋新形状面**：走查缓存宿主 FUN_748610 无 GEOA 施加；候选=FUN_749a00/FUN_749c10 内层与材质层带。
+- **下一窗入口**：血条 quad 发射体（处理器表两态类绘制臂）、GEOA 施加体（FUN_749a00 内层）、E-0254 未决①–⑥（次目标，本班未取）。零新 E-ID（全为既有面收窄）。
