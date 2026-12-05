@@ -1,0 +1,44 @@
+E-0264 增补二（UPRES-EV2 2026-12-06）语料面探针 v1——[SelectionCircle]/[TeamColorFilter] 盘上真值
+对象：testdata\WarcraftIIIFrozenThrone 四档基线（E-0130）；通道：probe_e0130_mpq_effective.Arch＋
+  PKWARE explode 支路（E-0025 转录＋E-0040 buf=payload[2]）；零 REA job、零 War3.exe 启动
+  [PASS] War3Patch.mpq sha256＝在档基线
+  [PASS] War3xLocal.mpq sha256＝在档基线
+  [PASS] War3x.mpq sha256＝在档基线
+  [PASS] war3.mpq sha256＝在档基线
+  [PASS] War3Patch.mpq UI\MiscData.txt＝9954 B sha256 前 16＝d097d3cbb4a03719
+  War3xLocal.mpq：MISSING
+  [PASS] War3x.mpq UI\MiscData.txt＝9790 B sha256 前 16＝1cea8de34b852f6d
+  [PASS] war3.mpq UI\MiscData.txt＝7060 B sha256 前 16＝cadf7bfe15269494
+  [PASS] War3xLocal.mpq 无 UI\MiscData.txt（MISSING）
+  [PASS] 生效档＝War3Patch.mpq（E-0130 优先序先命中；E-0300 FogOfWar 同判）
+  [PASS] [ SelectionCircle ] 生效档逐键原文＝期望（15 键）
+    NumSizes=3
+    Size00=100
+    Texture00=ReplaceableTextures\Selection\SelectionCircleSmall
+    TextureDotted00=ReplaceableTextures\Selection\SelectionCircleSmallDotted
+    Size01=300
+    Texture01=ReplaceableTextures\Selection\SelectionCircleMed
+    TextureDotted01=ReplaceableTextures\Selection\SelectionCircleMedDotted
+    Texture02=ReplaceableTextures\Selection\SelectionCircleLarge
+    TextureDotted02=ReplaceableTextures\Selection\SelectionCircleLargeDotted
+    ScaleFactor=72
+    ImageWalkableZOffset=15
+    ColorFriend=255,0,255,0
+    ColorNeutral=255,255,255,0
+    ColorEnemy=255,255,0,0
+    AllyOffset=0.2
+  [PASS] [ TeamColorFilter ] 生效档逐键原文＝期望（4 键）
+    ColorIndexPlayer=1
+    ColorIndexAlly=2
+    ColorIndexCreep=12
+    ColorIndexEnemy=0
+  [PASS] 三档（War3Patch/War3x/war3.mpq）[SelectionCircle] 节值逐键相同
+  [PASS] Size02 键缺席——分档循环上界=NumSizes−1=2（i∈{0,1}）恒不读 Size02 阈值（缺省 0.0 不入比较）
+  [PASS] 语料分档走查 m=10 → 档 0（Texture00）
+  [PASS] 语料分档走查 m=99 → 档 0（Texture00）
+  [PASS] 语料分档走查 m=100 → 档 1（Texture01）
+  [PASS] 语料分档走查 m=299 → 档 1（Texture01）
+  [PASS] 语料分档走查 m=300 → 档 2（Texture02）
+  [PASS] 语料分档走查 m=1000 → 档 2（Texture02）
+
+断言 19/19

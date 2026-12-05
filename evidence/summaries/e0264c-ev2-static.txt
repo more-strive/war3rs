@@ -1,0 +1,247 @@
+E-0264 增补二（UPRES-EV2 2026-12-06）字节面探针 v1——选圈/队色/UberSplat/态值链接线输入取证
+对象：testdata\WarcraftIIIFrozenThrone\Game.dll；通道：capstone 5.0.7 线性解码＋E8/E9 rel32 与全镜像 dword 扫描（Bin 复用 hudres_static）；零 REA job、零 War3.exe 启动
+
+§2 Q1 分档链 FUN_6f703a70：四直呼站 scaleX/scaleY/Dotted 构造＋真签名
+PASS 0x6f703a83 movss xmm0,[ecx]（scaleX）＝f30f1001
+PASS 0x6f703b0a comiss xmm0(阈值),[ebp-0x210](max)＝0f2f85f0fdffff
+PASS 0x6f703b11 ja＝阈值>max 即档（K1 方向）＝7707
+PASS 0x6f703ac2 lea edi,[eax-1]（循环上界=档数−1）＝8d78ff
+PASS 0x6f703ac5 test edi,edi＝85ff
+PASS 0x6f703ac7 jle＝档数≤1 不入循环＝7e53
+PASS 0x6f703b16 jl 0x6f703ad0（i<档数−1 继续）＝7cb8
+PASS 0x6f703b1c cmp [ebp-0x214],0（Dotted 旗=[ebp+0xc]）＝83bdecfdffff00
+PASS 0x6f703b2e cmove eax,ecx（旗 0→空串 0x6f950d90）＝0f44c1
+PASS 0x6f76d605 push [ebp+8]（先压＝Dotted 旗→被调 [ebp+0xc]）＝ff7508
+PASS 0x6f76d60c push 0x104（后压＝容量→被调 [ebp+8]）＝6804010000
+PASS 0x6f76d611 lea edx,[ebp-0x108]（edx=出参名缓冲）＝8d95f8feffff
+PASS 0x6f76d658 call FUN_6f703a70（建圈体站）＝e81364f9ff
+PASS 0x6f74da8b call FUN_6f703a70（UI 圈建站）＝e8e05ffbff
+PASS 0x6f75e415 call FUN_6f703a70（UI 圈刷新站）＝e85656faff
+PASS 0x6f76f696 call FUN_6f703a70（重建链站）＝e8d543f9ff
+PASS 0x6f7020f6 mov edx,[ebp+0xc]＝8b550c
+PASS 0x6f7020f9 mov ecx,[ebp+8]＝8b4d08
+PASS 0x6f7020fc call 0x6f7002c0（ecx=出参名缓冲, edx=容量）＝e8bfe1ffff
+PASS 0x6f76d617 movss xmm2,[edi]＝f30f1017
+PASS 0x6f76d61b mulss xmm2,[0x6f950d88]（k=0.5f）＝f30f5915880d956f
+PASS 0x6f76d623 movss xmm1,[edi+4]＝f30f104f04
+PASS 0x6f74da1d mov eax,[eax+0xf0]（宿主 vt+0xf0 scale getter）＝8b80f0000000
+PASS 0x6f74da71 movss [ebp-0x12c],xmm1（sx=s）＝f30f118dd4feffff
+PASS 0x6f74da79 movss [ebp-0x128],xmm1（sy=s）＝f30f118dd8feffff
+PASS 0x6f74da52 push 0（Dotted=0）＝6a00
+PASS 0x6f76f617 movss xmm0,[esi]（重建链 w）＝f30f1006
+PASS 0x6f76f621 mulss xmm0,[0x6f950d88]＝f30f5905880d956f
+PASS 0x6f76f679 movss xmm0,[esi+4]（h）＝f30f104604
+PASS 0x6f02a311 cmp [ebx+4],0（偏好域 1）＝837b0400
+PASS 0x6f02a317 cmp [ebx+8],0（偏好域 2）＝837b0800
+PASS 0x6f02a331 call FUN_6f022010（注册表侧 float 取值，st0 通道）＝e8da7cffff
+PASS 0x6f02a353 call FUN_6f18b1a0（Profile 文档选择器）＝e8480e1600
+PASS 0x6f02a36d call FUN_6f18b030（文档读，[ebp+8]=序号）＝e8be0c1600
+PASS 0x6f02a372 fld [ebp-4]（miss=出参预置 0.0f）＝d945fc
+PASS 0x6f31f0eb cmp [0x6fbe61ec],0＝833dec61be6f00
+PASS 0x6f31f157 mov eax,[0x6fbe62f0]（idx==本机）＝a1f062be6f
+PASS 0x6f31f17e mov eax,[0x6fbe62f4]（本机盟）＝a1f462be6f
+PASS 0x6f31f18a mov eax,[0x6fbe62fc]（其余）＝a1fc62be6f
+PASS 0x6f31f193 cmovae eax,[0x6fbe62f8]（idx≥0xc）＝0f4305f862be6f
+PASS 0x6f324cc1 xor edx,edx; div [0x6fbe6184]＝33d2f7358461be6f
+PASS 0x6f335f0e mov [0x6fbe6184],eax（族计数写站·总装体）＝a38461be6f
+PASS 0x6f31f1d6 je +0x10（61ec 写站 blob：同值早退）＝7410
+PASS 0x6f31f1d8 mov [0x6fbe61ec],ecx（面板旗写站·blob）＝890dec61be6f
+PASS 0x6f3360e3 mov [0x6fbe62f0],eax（ColorIndexPlayer）＝a3f062be6f
+PASS 0x6f3360f9 mov [0x6fbe62f4],eax（ColorIndexAlly）＝a3f462be6f
+PASS 0x6f33610f mov [0x6fbe62f8],eax（ColorIndexCreep）＝a3f862be6f
+PASS 0x6f33612a mov [0x6fbe62fc],eax（ColorIndexEnemy）＝a3fc62be6f
+PASS 0x6f3393ab push 1（D7 真址：0x6f3393ab）＝6a01
+PASS 0x6f3393ad lea esi,[eax*4]（0x6f3393ad＝lea 非 push）＝8d348500000000
+PASS 0x6f3393c4 push 2（TeamGlow 槽）＝6a02
+PASS 0x6f67772c js（柄<0 哨兵跳过释放）＝782f
+PASS 0x6f677738 mov cl,[eax+0x28]（u8 本地槽=移位量）＝8a4828
+PASS 0x6f67773b shl dx,cl（16 位移位：cl≥16→dx=0）＝66d3e2
+PASS 0x6f677740 test word [esi+0x2c],dx（可见位门）＝6685562c
+PASS 0x6f67774b pop edi; mov [esi+0x2d0],-1（不可见支）＝5fc786d0020000ffffff
+PASS 0x6f67775e mov [esi+0x2d0],-1（可见支/哨兵支汇合）＝c786d0020000ffffffff
+PASS 0x6f6a0b2e push 0x6f765130（getter 忽略，留栈作 33def0 第 6 参）＝683051766f
+PASS 0x6f6a0b33 call [eax+0x64]（CUnit vt+0x64=FUN_6f6688d0）＝ff5064
+PASS 0x6f6a0b64 movzx eax,byte [esi+0x24]（第二读=字节）＝0fb64624
+PASS 0x6f35a30f sbb ecx,ecx（out<2→-1）＝1bc9
+PASS 0x6f35a311 and ecx,0x200（ecx 返回留存=0x200/0，D3）＝81e100020000
+PASS 0x6f765133 mov eax,[ecx]（标签头）＝8b01
+PASS 0x6f76513a cmp eax,'SPL\0'（0x4c5053 标签分派）＝3d53504c00
+PASS 0x6f7784c0 mov eax,[ecx+0x54]; and eax,0x10; ret（链尾位测试）＝8b415483e010c3
+PASS 整函数钉 0x6f703a70＝74 条/540de5fc0360a389
+PASS 整函数钉 0x6f701fb0＝15 条/a3dc129d6072725f
+PASS 整函数钉 0x6f701dd0＝15 条/39077fe0f5729afe
+PASS 整函数钉 0x6f7020d0＝23 条/14f247232d65eca7
+PASS 整函数钉 0x6f74da00＝72 条/742b7e11adbfbdc0
+PASS 整函数钉 0x6f75e340＝56 条/62cf790bd381bbcf
+PASS 整函数钉 0x6f76f5f0＝55 条/eae9ba6af60430ad
+PASS 整函数钉 0x6f76d5f0＝56 条/b56a46bd1bda4df6
+PASS 整函数钉 0x6f18aff0＝20 条/bbe06991bc5fb0c2
+PASS 整函数钉 0x6f18b030＝20 条/bcb0f05aa827de14
+PASS FUN_6f703a70 直呼站恰 4（E8 扫描）：[(1869929099, 1869928960), (1869997077, 1869996864), (1870059096, 1870058992), (1870067350, 1870067184)]
+PASS [0x6f950d88]=0.5f（世界侧半尺寸系数）
+PASS [0x6f950d84]=0.0f
+PASS 串 0x6f989534=ColorFriend
+PASS 串 0x6f989540=ColorNeutral
+PASS 串 0x6f989550=ColorEnemy
+PASS UI 圈建站上色键=ColorFriend（FUN_6f701d50(节=SelectionCircle,键)）
+
+§3 Q2 GEAR 双源 getter FUN_6f02a2f0：注册表双域先／Profile 文档后／序号参／miss=0.0f
+PASS 整函数钉 0x6f02a2f0＝60 条/4b0116e5895614e4
+PASS 整函数钉 0x6f022250＝28 条/273f5a08fb0eb8f3
+PASS 整函数钉 0x6f022010＝50 条/c5e88516bffef470
+PASS 整函数钉 0x6f021fb0＝33 条/77350a74711281ae
+PASS 整函数钉 0x6f18aff0＝20 条/bbe06991bc5fb0c2
+PASS 整函数钉 0x6f18b030＝20 条/bcb0f05aa827de14
+PASS 偏好表查 FUN_6f6d5df0＝双域读原语（E-0127 域）
+PASS 第三栈参＝值序号（传 FUN_6f18b030 第 3 参＝FUN_6f1897b0 链内序号，E-0026）
+PASS FUN_6f18aff0 出参预置 0（miss→0.0f 的真源）
+
+§4 Q3 队色链：FUN_6f32df50 判据体／两变体（D5）／六全局写站／总装体尾
+PASS 整函数钉 0x6f32df50＝16 条/95cde228ec4e2c95
+PASS 整函数钉 0x6f3266d0＝61 条/86ec91d2fa02c057
+PASS 整函数钉 0x6f3266e0＝56 条/4b4316b1e1fe1e76
+PASS 整函数钉 0x6f31f0d0＝92 条/9c42242b5acd3bb4
+PASS 整函数钉 0x6f335e90＝225 条/14e3f9aec7fab0bb
+PASS 整函数钉 0x6f34d480＝30 条/79cae47fc19be051
+PASS 整函数钉 0x6f3b96e0＝173 条/1385f3cb9cb7ba48
+PASS FUN_6f32df50 直呼恰 1＝消费链 0x6f31f120
+PASS FUN_6f32df50 零 dword 引用（纯直呼体）
+PASS 两变体零 dword 引用；唯一入口链＝E9 尾跳＋FUN_6f3b9705 一站
+PASS FUN_6f3266d0 唯一引用＝6f3266e0 尾跳
+PASS FUN_6f3266e0 直呼恰 1＝FUN_6f3b96e0
+PASS 串 0x6f98955c=ColorIndexPlayer
+PASS 串 0x6f989570=TeamColorFilter
+PASS 串 0x6f989580=ColorIndexAlly
+PASS 串 0x6f989590=ColorIndexCreep
+PASS 串 0x6f9895a0=ColorIndexEnemy
+PASS 四关系色域 [0x6fbe62f0] 写站恰 1＝0x6f3360e4（总装体尾）
+PASS 四关系色域 [0x6fbe62f4] 写站恰 1＝0x6f3360fa（总装体尾）
+PASS 四关系色域 [0x6fbe62f8] 写站恰 1＝0x6f336110（总装体尾）
+PASS 四关系色域 [0x6fbe62fc] 写站恰 1＝0x6f33612b（总装体尾）
+PASS [0x6fbe61ec] 全镜像 dword 引用恰 4＝['0x6f31f0ed', '0x6f31f1d2', '0x6f31f1da', '0x6f33e1b4']（读 2 cmp＋读 1 cmp＋写 1 mov）
+PASS [0x6fbe61ec] 写站＝0x6f31f1d8（blob；blob 直呼站见下）
+PASS 61ec 写站 blob 直呼站恰 3＝[('0x6f2ef09b', '0x6f2ef090'), ('0x6f34d4a2', '0x6f34d480'), ('0x6f34d4bf', '0x6f34d480')]（0x6f2ef09b 宿主回溯失败＝thunk 邻体）
+PASS 四关系色源＝FUN_6f02a380(ecx='TeamColorFilter' 节, edx=ColorIndex* 键, 序号 0)
+PASS 三关系色值 61a4/a8/ac＝FUN_6f02a260(ecx='SelectionCircle' 节!, ColorFriend/Neutral/Enemy)
+
+§5 Q4 UberSplat：FUN_6f677720 清旧体／FUN_6f65a0f0 三站节奏／FUN_6f764ac0 cfg 消费域
+PASS 整函数钉 0x6f677720＝23 条/482cdb2264fe0262
+PASS 整函数钉 0x6f76f020＝9 条/e667db29e431d4eb
+PASS 整函数钉 0x6f76db60＝19 条/a888adf0ea78aadd
+PASS 整函数钉 0x6f65a0f0＝27 条/fd761aec3312f866
+PASS 整函数钉 0x6f326810＝7 条/5baa187e3723a652
+PASS 整函数钉 0x6f76d8d0＝33 条/3d0e90bab8730475
+PASS 整函数钉 0x6f764ac0＝68 条/e51ecdabb24839bf
+PASS 整函数钉 0x6f76d790＝35 条/4c395cbb9efa47e6
+PASS FUN_6f677720 直呼恰 4（死亡处理器/刷新体/两站）：[('0x6f3db413', '0x6f3db390'), ('0x6f656edd', '0x6f656da0'), ('0x6f65a0fa', '0x6f65a0f0'), ('0x6f65c353', '0x6f65c350')]
+PASS FUN_6f65a0f0 直呼恰 3＝呈现重建带/模型态切换站/生命周期大站：[(1866314449, 1866314336), (1869002777, 1869002672), (1869064917, 1869064480)]
+PASS FUN_6f326810＝FUN_6f327020(ecx=[unit+0x30], edx='uberSplat')→[node+0x48]
+PASS FUN_6f76d8d0＝ecx/edx 互换 thunk→FUN_6f764ac0(ecx=cfg 值, edx=&out, 栈旗)
+PASS 0x6f764afc cfg 消费域＝cmp dword ptr [esi + 0x60], 0
+PASS 0x6f764b0d cfg 消费域＝movss xmm0, dword ptr [esi + 0x24]
+PASS 0x6f764b12 cfg 消费域＝lea ecx, [esi + 0x54]
+PASS 0x6f764b1f cfg 消费域＝movss xmm0, dword ptr [esi + 0x28]
+PASS 0x6f764b2b cfg 消费域＝mov eax, dword ptr [esi + 0x38]
+PASS 0x6f764b3f cfg 消费域＝movss xmm0, dword ptr [esi + 0x20]
+PASS 0x6f764b46 cfg 消费域＝mov eax, dword ptr [esi + 0x34]
+PASS 0x6f764b57 cfg 消费域＝mov eax, dword ptr [esi + 0x30]
+PASS 0x6f764b5f cfg 消费域＝movss xmm0, dword ptr [esi + 0x2c]
+PASS cfg 查/建容器单例 [0x6fbee0fc]（FUN_6f76a490 查／FUN_6f763420 建）
+PASS 创建尾＝FUN_6f76d790（ret 0x1c 七栈参）
+
+§6 Q5 态值包装链余体：vt+0x64 getter／187220 链位测试／35a2f0 ecx／三惰性单例／33def0 六参
+PASS 整函数钉 0x6f187220＝5 条/f6497c07c1e594a5
+PASS 整函数钉 0x6f134be0＝5 条/fcec16456f55e13b
+PASS 整函数钉 0x6f7784c0＝3 条/3561d51f56ce9d58
+PASS 整函数钉 0x6f35a2f0＝30 条/08d601df4aabefc9
+PASS 整函数钉 0x6f6a7730＝9 条/ce9d02220ba3eb6a
+PASS 整函数钉 0x6f6a7760＝9 条/bb6fdc2272c9f6ec
+PASS 整函数钉 0x6f6a7700＝9 条/c8d294e8aedff28e
+PASS 整函数钉 0x6f1870f0＝42 条/9b316d375e19b8d8
+PASS 整函数钉 0x6f6688d0＝2 条/74c7ffc15026489e
+PASS 整函数钉 0x6f765130＝71 条/a1eaf4cb710ab554
+PASS CUnit vt 0x6fa4a704 +0x64＝FUN_6f6688d0（体=mov eax,[ecx+0x58]）
+PASS 0x6f6a7730 惰性单例表 [0x6fbed140]
+PASS 0x6f6a7760 惰性单例表 [0x6fbed144]
+PASS 0x6f6a7700 惰性单例表 [0x6fbed148]
+PASS 三单例未初始化→FUN_6f18e390(ecx=0x6f95a550) 建表＋填充体 6f6a73e0/6f6a74c0/6f6a6f50
+PASS FUN_33def0 调用栈形＝6 参（ret 0x18）：{7700 表,7760 表,7730 表,35a2f0 旗,[u+0x58],0x6f765130}
+PASS FUN_6f33def0 入口序言（三跳转发壳＝E-0279 ③ 在档）
+
+§7 ⑧ 'SelectionCircle' 45 站逐站 callee 分类（站后首个 call 目标；语义不展开）
+PASS 普查＝45 站/31 宿主（对合 e0264b §5 的 45/31）
+  host FUN_6f335e90（3 站）面③总装体： 0x6f336126→0x6f02a260 0x6f33614e→0x6f02a260 0x6f336170→0x6f02a260
+PASS FUN_6f335e90 站清点 3
+  host FUN_6f336bd0（1 站）未逐（callee 分类见括注）： 0x6f336bd8→0x6f02a260
+PASS FUN_6f336bd0 站清点 1
+  host FUN_6f336bf0（1 站）未逐（callee 分类见括注）： 0x6f336bf8→0x6f02a260
+PASS FUN_6f336bf0 站清点 1
+  host FUN_6f336c10（1 站）未逐（callee 分类见括注）： 0x6f336c18→0x6f02a260
+PASS FUN_6f336c10 站清点 1
+  host FUN_6f35efb0（3 站）未逐（callee 分类见括注）： 0x6f35f636→0x6f02a260 0x6f35f656→0x6f02a260 0x6f35f676→0x6f02a260
+PASS FUN_6f35efb0 站清点 3
+  host FUN_6f363d50（2 站）目标指示环(t21)： 0x6f363e91→0x6f02a2f0 0x6f363fd8→0x6f02a2f0
+PASS FUN_6f363d50 站清点 2
+  host FUN_6f364120（2 站）类型初始化带(t18)： 0x6f3642c2→0x6f02a2f0 0x6f3644af→0x6f02a2f0
+PASS FUN_6f364120 站清点 2
+  host FUN_6f366ba0（1 站）未逐（callee 分类见括注）： 0x6f366ba7→0x6f02a2f0
+PASS FUN_6f366ba0 站清点 1
+  host FUN_6f36c960（1 站）未逐（callee 分类见括注）： 0x6f36c967→0x6f02a2f0
+PASS FUN_6f36c960 站清点 1
+  host FUN_6f371aa0（1 站）未逐（callee 分类见括注）： 0x6f371caa→0x6f02a260
+PASS FUN_6f371aa0 站清点 1
+  host FUN_6f374e60（1 站）未逐（callee 分类见括注）： 0x6f37503e→0x6f02a2f0
+PASS FUN_6f374e60 站清点 1
+  host FUN_6f3926c0（1 站）未逐（callee 分类见括注）： 0x6f3926c7→0x6f02a260
+PASS FUN_6f3926c0 站清点 1
+  host FUN_6f3b37f0（1 站）未逐（callee 分类见括注）： 0x6f3b388d→0x6f02a2f0
+PASS FUN_6f3b37f0 站清点 1
+  host FUN_6f635d00（1 站）②半径体： 0x6f635d17→0x6f02a2f0
+PASS FUN_6f635d00 站清点 1
+  host FUN_6f637360（1 站）选圈生命周期(t17)： 0x6f6373db→0x6f02a260
+PASS FUN_6f637360 站清点 1
+  host FUN_6f637400（1 站）未逐（callee 分类见括注）： 0x6f637428→0x6f02a260
+PASS FUN_6f637400 站清点 1
+  host FUN_6f637520（1 站）未逐（callee 分类见括注）： 0x6f637528→0x6f02a2f0
+PASS FUN_6f637520 站清点 1
+  host FUN_6f637540（1 站）选圈生命周期族： 0x6f6375c8→0x6f02a260
+PASS FUN_6f637540 站清点 1
+  host FUN_6f637730（2 站）未逐（callee 分类见括注）： 0x6f637775→0x6f02a2f0 0x6f6377b6→0x6f02a2f0
+PASS FUN_6f637730 站清点 2
+  host FUN_6f63d570（1 站）未逐（callee 分类见括注）： 0x6f63d587→0x6f02a2f0
+PASS FUN_6f63d570 站清点 1
+  host FUN_6f63def0（1 站）未逐（callee 分类见括注）： 0x6f63df2b→0x6f02a2f0
+PASS FUN_6f63def0 站清点 1
+  host FUN_6f6740d0（2 站）未逐（callee 分类见括注）： 0x6f6741a8→0x6f02a260 0x6f6741c4→0x6f02a260
+PASS FUN_6f6740d0 站清点 2
+  host FUN_6f67a0e0（1 站）67a 带（析构族）： 0x6f67a0e7→0x6f02a2f0
+PASS FUN_6f67a0e0 站清点 1
+  host FUN_6f67a100（2 站）叠层全释放(⑤vt+0x88 链)： 0x6f67a121→0x6f02a2f0 0x6f67a135→0x6f02a2f0
+PASS FUN_6f67a100 站清点 2
+  host FUN_6f67a1e0（1 站）67a 带（析构族）： 0x6f67a22f→0x6f02a2f0
+PASS FUN_6f67a1e0 站清点 1
+  host FUN_6f67a2e0（4 站）三圈管理器(t17)： 0x6f67a38d→0x6f02a2f0 0x6f67a3a1→0x6f02a2f0 0x6f67a46f→0x6f02a260 0x6f67a48b→0x6f02a260
+PASS FUN_6f67a2e0 站清点 4
+  host FUN_6f67bcf0（1 站）未逐（callee 分类见括注）： 0x6f67bd1f→0x6f02a2f0
+PASS FUN_6f67bcf0 站清点 1
+  host FUN_6f680070（1 站）未逐（callee 分类见括注）： 0x6f6800c1→0x6f02a2f0
+PASS FUN_6f680070 站清点 1
+  host FUN_6f680220（1 站）未逐（callee 分类见括注）： 0x6f6802db→0x6f02a2f0
+PASS FUN_6f680220 站清点 1
+  host FUN_6f703a70（3 站）⑨分档体： 0x6f703ab7→0x6f701fb0 0x6f703af1→0x6f701dd0 0x6f703b52→0x6f7020d0
+PASS FUN_6f703a70 站清点 3
+  host FUN_6f74da00（1 站）UI 圈建（本班站1）： 0x6f74daeb→0x6f701d50
+PASS FUN_6f74da00 站清点 1
+
+§8 D7 真址与六全局 BSS 断言
+PASS 真 push 1＝0x6f3393ab；0x6f3393ad＝lea esi,[eax*4]（旧探针 CITES 表偏 2，本班按真址钉）
+PASS 0x6fbe6184 在 .data 原始末尾 0x6fbb8000 之后（BSS 零初始化运行期单元）
+PASS 0x6fbe6188 在 .data 原始末尾 0x6fbb8000 之后（BSS 零初始化运行期单元）
+PASS 0x6fbe61ec 在 .data 原始末尾 0x6fbb8000 之后（BSS 零初始化运行期单元）
+PASS 0x6fbe62f0 在 .data 原始末尾 0x6fbb8000 之后（BSS 零初始化运行期单元）
+PASS 0x6fbe62f4 在 .data 原始末尾 0x6fbb8000 之后（BSS 零初始化运行期单元）
+PASS 0x6fbe62f8 在 .data 原始末尾 0x6fbb8000 之后（BSS 零初始化运行期单元）
+PASS 0x6fbe62fc 在 .data 原始末尾 0x6fbb8000 之后（BSS 零初始化运行期单元）
+PASS [0x6fbe6184] 全镜像 dword 引用恰 6（读 5＋写 1＝0x6f335f0e）
+
+断言 198/198

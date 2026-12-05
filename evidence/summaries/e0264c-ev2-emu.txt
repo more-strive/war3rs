@@ -1,0 +1,68 @@
+E-0264 增补二（UPRES-EV2 2026-12-06）真字节执行对拍探针 v1——K1 分档环／消费链／清旧体／GEAR 缺省路径
+[PASS] Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+§1 分档环 FUN_6f703a70(ecx=&{sx,sy}, edx=出参名缓冲, 栈:容量,Dotted)（真字节；内层 FUN_6f18aff0/
+  6f18b030 替身回表值→FUN_6f701fb0/6f701dd0 真字节含 fld 浮点通道；FUN_6f7020d0 替身记键；
+  sprintf 0x6f1205d4 桩（cdecl argc=0，%02d Python 格式=C 等价））：
+  模型＝K1：m=max(sx,sy)；tier=档数−1；for i in 0..档数−2：thr[i]>m 即档=i 止；纹理键=Texture%s%02d
+  [PASS] 20 例真字节＝模型（档位＋纹理键逐例）
+  asc m=30 n=3 dotted=0 → 档=1 纹理键=Texture01
+  asc m=30 n=3 dotted=0 → 档=1 纹理键=Texture01
+  asc m=30 n=3 dotted=0 → 档=1 纹理键=Texture01
+  asc m=40 n=3 dotted=0 → 档=2 纹理键=Texture02
+  asc m=50 n=3 dotted=0 → 档=2 纹理键=Texture02
+  asc m=100 n=3 dotted=0 → 档=2 纹理键=Texture02
+  desc m=30 n=3 dotted=0 → 档=0 纹理键=Texture00
+  desc m=50 n=3 dotted=0 → 档=0 纹理键=Texture00
+  desc m=79 n=3 dotted=0 → 档=0 纹理键=Texture00
+  desc m=80 n=3 dotted=0 → 档=2 纹理键=Texture02
+  desc m=100 n=3 dotted=0 → 档=2 纹理键=Texture02
+  n2 m=30 n=2 dotted=0 → 档=1 纹理键=Texture01
+  n2 m=30 n=2 dotted=0 → 档=1 纹理键=Texture01
+  n2 m=50 n=2 dotted=0 → 档=1 纹理键=Texture01
+  n1 m=100 n=1 dotted=0 → 档=0 纹理键=Texture00
+  n0 m=100 n=0 dotted=0 → 档=-1 纹理键=Texture-1
+  dotted m=30 n=3 dotted=1 → 档=1 纹理键=TextureDotted01
+  sy-wins m=50 n=3 dotted=0 → 档=2 纹理键=Texture02
+  sx-wins m=50 n=3 dotted=0 → 档=2 纹理键=Texture02
+  eq-max m=40 n=3 dotted=0 → 档=2 纹理键=Texture02
+
+§2 消费链 FUN_6f31f0d0(ecx=idx, edx=fallback)＋解析站 FUN_6f324c90（真字节；FUN_6f32df50 替身回旗、
+  FUN_6f1c4fe0 替身回盟位、FUN_6f1c3330 真体）：回退门→互盟扫描 i∈0..0xc→四关系色域→FUN_6f324c90
+  [PASS] 14 例真字节＝模型（回退门/扫描/四域/取余逐例）
+  idx>=0x10 → 0x00000aaa
+  idx==0xf → 0x00000bbb
+  panel → 0x00000ccc
+  no-game → 0x00000ddd
+  local>=0x10 → 0x00000eee
+  self → 0x01110000
+  ally-dom → 0x02220000
+  other-dom → 0x04440000
+  creep-dom → 0x03330000
+  scan-hit → 0x00000007
+  scan-norec → 0x00000005
+  scan-fam12 → 0x00000007
+  one-way → 0x04440000
+  color-neg1 → 0x00000005
+
+§3 清旧体 FUN_6f677720(ecx=unit)（真字节；FUN_6f76f020/FUN_6f76db60 替身记支）：
+  柄<0（js）跳过释放→仍写 [u+0x2d0]=-1；柄≥0：dx=1<<u8[game+0x28]（16 位 shl：槽≥16→dx=0），
+  word[u+0x2c]&dx≠0→可见支 FUN_6f76db60、否则不可见支 FUN_6f76f020；两支汇合均写 [u+0x2d0]=-1
+  [PASS] 6 例真字节＝模型（门/移位/双支/-1 写逐例）
+  visible 柄=5 位=0x0008 槽=3 → 支=db60 [u+0x2d0]=-1
+  invisible 柄=5 位=0x0000 槽=3 → 支=f020 [u+0x2d0]=-1
+  slot>=16 柄=5 位=0x0008 槽=20 → 支=f020 [u+0x2d0]=-1
+  slot15-bit15 柄=5 位=0x8000 槽=15 → 支=db60 [u+0x2d0]=-1
+  handle-1 柄=-1 位=0x0008 槽=3 → 支=None [u+0x2d0]=-1
+  handle-4 柄=-4 位=0x0000 槽=3 → 支=None [u+0x2d0]=-1
+
+§4 GEAR 双源缺省路径 FUN_6f02a2f0＋FUN_6f635d00（真字节；FUN_6f021fb0 替身回宿主、FUN_6f022250 替身、
+  FUN_6f022010 入口 fld m32 patch、FUN_6f18b030 替身回文档值/miss、FUN_6f327020 替身 miss→真字节 fld1）：
+  半径=st0(FUN_6f3260b0)×st0(FUN_6f02a2f0)×2；包装器 fstp m32 捕获（只建一次——TB 缓存在册）
+  reg-inactive+doc-miss → 半径=0（期望 0）
+  reg-miss+doc-miss → 半径=0（期望 0）
+  reg-hit-2.0 → 半径=4（期望 4）
+  doc-hit-1.5 → 半径=3（期望 3）
+  [PASS] 4 例缺省/命中路径真字节＝模型（双源×外观 miss fld1×2）
+
+合计：PASS 4／FAIL 0

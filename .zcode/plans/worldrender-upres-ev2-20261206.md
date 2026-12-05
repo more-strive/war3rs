@@ -1,0 +1,33 @@
+# UPRES-EV2 任务记录（2026-12-06 开工并收班）
+
+- **窗口身份**：UPRES-EV2 纯取证窗（世界渲染线——承接 `docs/evidence/e0264.md`「消费注记三」（UPRES-W，w44 第⑳轮）登记的接线输入缺口与勘误候选，把 W1–W5 屏上接线点缺的输入补到可落码；零 REA job、零 War3.exe 启动/attach、零 `crates/` 行为码；零桥 capstone＋`uc_emu32`＋语料）。任务书＝`.zcode/plans/parallel-development-prompts-20261205c.md`「预备任务书 › UPRES-EV2」（第十二批补位十）。
+- **开工基线**：
+  - 开工 `git log -3 --oneline`：HEAD=`62c27715`；**会话中途他窗落库两笔（M-TEXT-EV2：`01736ba1`／`2b2f28a2`——e0334/e0108/e0315 增补与菜单台账 R111，非本窗文件面）→共享文档 blob 基点过期，收班前自新 HEAD 重放本窗行编辑（见「账目落点」）**。AGENTS.md 用户令段已重读（开工＋收班各一次；「多窗口开发不要全量跑」2026-12-05 令在库——本窗零 crates/ 触碰、只跑 `evidence_index_format`；收班重读无新令入库）。
+  - 会话中途限流打断一次（编排窗通知，02:20:56 前后）：核盘面无半截登记件（仅 `.local/` 工场临时件），从断点续跑。
+  - 目标二进制实测 sha256：`testdata/WarcraftIIIFrozenThrone/Game.dll`＝`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（吻合）。
+  - `python -I evidence/parsers/uc_emu32.py testdata/WarcraftIIIFrozenThrone/Game.dll --selftest`：`-- 自检 10/10 PASS`。
+  - `python -I scripts/window_stage.py sentinel --fix`：clean。
+  - 本机替代句已照办（`war3rs-window-common-prompt` 不存在，不停工不凭印象补）：公共纪律以 AGENTS.md／docs/COLLABORATION.md／evidence/README.md／docs/EVIDENCE.md「登记格式」为准；本机记忆 15 份已读（parallel-window-coordination-gotchas／shared-doc-blob-eol-window-stage-trap／war3rs-window-m-test-race-traps／python-heredoc-edit-gotchas／reread-agents-orders-land-mid-session／brief-verify-list-item-by-item／isolated-tree-verify-traps／subagent-negative-claim-recheck-recipe／uc-emu32-stub-argc-ret-n-x87-st0／corpus-mpq-baseline-testdata-explode／vtable-hunt-rtti-chain-recipe／zero-bridge-pe-mapping-e8scan-recipe／ghidra-thiscall-ecx-folding／e0264-upres-ev-knife／e0264-upres-consume-knife）。
+  - 查库先行：`docs/evidence/e0264.md` 全文＋`e0321.md`③／`e0300.md`（FogOfWar 节取法）／`e0095.md`／`e0157.md`／`e0333.md` H21·C6／`e0262.md`事实⑦／`e0265.md`／`e0279.md` 增补⑤／`e0235.md` SelectionCircle 提及处；两摘要 `e0264b-{static,emu}.txt`＋两探针；UPRES-W/UPRES-EV 两任务记录＋世界渲染台账 w44 第⑲⑳轮。命中即引：E-0130（四档链）/E-0026（键链序号取值）/E-0127（偏好域）/E-0194（61ec）/E-0213（槽记录域）/E-0257（CGameState）/E-0300（MiscData 同判）/E-0321③（配置单例初装）/E-0328（FUN_6f1c4fe0）/E-0333 H21·C6（外观查表/装载链）/E-0336（lahf 习语/事件域）。
+  - 工场：`.local/upres-ev2-20261206/`（临时扫站器 scan_e8/site_ctx/readmem/scan_refs、函数转储、blob 编辑件、发现脚本 discover_corpus——不入库）。
+- **目标（任务书 Q1–Q5）**：Q1 分档链调用站＋K1 执行台；Q2 [SelectionCircle] 语料＋GEAR 双源缺省；Q3 队色链三洞＋消费链执行台＋D7 真址；Q4 UberSplat 清旧体/节奏/cfg；Q5 态值链余体＋D3＋45 站分类（取到哪算哪）。
+- **交付**：`docs/evidence/e0264.md` 文末「增补二：UPRES-EV2 取证窗对消费注记三洞表的收窄」（消费注记三/四原文零改动；增补节原句不改、勘误在增补二内改述）；EVIDENCE E-0264 行增补 token 两段；TRACKS 三处（台账末节索引世界渲染行前置第㉑轮／TR-BATTLE 新增「已取证」项／TR-RENDER 前沿句首⓪）；世界渲染台账 w44 第㉑轮节；三探针＋三摘要；本记录。零新 E-ID（预占 E-0337 未用——全为 E-0264 既有面收窄，登记前 `git show HEAD:docs/EVIDENCE.md` 核末号 E-0336＋`docs/evidence/` 无同号未跟踪件复核）。
+- **资源/REA 依赖**：零 REA job。通道＝`evidence/parsers/zero_disasm_func.py`（整函数线性解码）＋自写 scratch 扫站器（E8/E9 rel32、站点回溯宿主、逐址字节/指令读取、全像 dword 引用分类）＋`uc_emu32`（selftest 10/10）＋`probe_e0130_mpq_effective.Arch`＋内联 PKWARE explode 支路（E-0025 转录＋E-0040 buf=payload[2]，表区 E-0130 raw e6/e22a）。
+- **验证结果（聚焦口径；全量未跑——多窗口令；主目录 `crates/` 有他窗在途件未触碰）**：
+  - `probe_e0264c_ev2_static.py`：**198/198**（--write 双跑同哈希 `fc271bed6d2be614261ebb2274046091fd0fe1a3370a7c516ad7670455d50bab`，--check OK）；36 整函数钉（--gen 取值）＋47 站字节钉＋调用站/写站/dword 全像分类＋45 站普查对合＋六全局 BSS 断言。
+  - `probe_e0264c_ev2_emu.py`：**四节全绿（PASS 44／FAIL 0）**（§1 分档环 20 例／§2 消费链 14 例／§3 清旧体 6 例／§4 GEAR 4 例；--write 双跑同哈希 `d7d6b7ff55872afbf5e4b2d55aafd9d73db8d26b088c918889f257dcc21d225d`，--check OK）。
+  - `probe_e0264c_selection_corpus.py`：**19/19**（四档 sha256 钉＋生效档 [SelectionCircle]/[TeamColorFilter] 逐键原文＋三档同值＋Size02 缺席＋分档走查六例；--write 双跑同哈希 `d5171063a6c66d2b4b84ab1fd1a8d379ef1b52d58b420962d8da198e0224bbd2`，--check OK）。
+  - `evidence_index_format`：**隔离树实跑 5 passed / 0 failed**（树＝`git archive HEAD`＋本窗 9 件叠加＋`testdata` Junction、复用主目录 `target/`；基点两跑——首跑基 `62c27715`、**中途他窗落库（M-TEXT-EV2：01736ba1／2b2f28a2）后共享 blob 过期，自新 HEAD 重放本窗三处编辑（邻窗 token 保留断言过）再跑基 `2b2f28a2`＝5/5**；主目录工作树 EVIDENCE.md 为他窗在途底稿故按简报改隔离树取数；行序/列数/标题56/状态枚举/日期/开发45/增补50/链接在档全过）。
+- **坑实录（本窗自纠，归档防复发）**：
+  - 探针手编字节 25 处失配（movss/comiss/call rel32/SIB/disp32 编码心算错）——一律以实读回填（--gen＋readmem 逐址取真字节再钉）。
+  - uc_emu32 替身读错寄存器：FUN_6f18aff0 的节名在 EDX（FUN_6f701fb0 体 `mov edx,ecx`）、键在栈首参——ECX=mgr（BSS=0），按 ECX 读串即 UNMAPPED。
+  - `%02d` 符号性：档数 0→tier=0xFFFFFFFF，C sprintf 按有符号打 "-1"，Python 桩须 s32 转换（先按无符号打长串、后又见 Texture02 假象，根因即此＋下条的叠加）。
+  - `add_func_hook` 同址静默去重：§4 想换 FUN_6f18b030 替身行为，第二次 add 被忽略——供值改走共享 `rig.profile` 表（§1 内层替身统一供值）。
+  - registry-hit 桩 patch blob 写进了堆分配没写进函数入口（真字节照跑注册表哈希走查→深层 UNMAPPED）——`rig.w(FN, blob)` 直写入口。
+  - emu 状态泄漏：sec_consumer 忘写 `[0x6fbe4238]`（P_GAME 恒 0→全走 game 缺门）；setup 需带 game_on。
+  - 测试数据自坑：互盟扫描的门＝**本机槽记录**旗（slot3 记录旗=0 时扫描根本不进）——scan 例的本机记录须旗=1。
+  - 共享 blob 编辑重放双追加：EVIDENCE blob 在一次中断后重放把 token 追加两次——回 HEAD blob 重放一次干净编辑＋计数断言（token x1）。
+  - bash heredoc 长内容被截断（在册坑复发）：e0264.md 增补二 22 行半截——Write 落盘 supplement2.md＋python 断言锚点拼接（assert 145 行边界）修复。
+  - TRACKS/EVIDENCE 的 shell 管道显示 mojibake 是显示层假象——一律 python `sys.stdout.reconfigure(encoding="utf-8")` 或 Read 工具核读。
+- **未决与沿留**：见 e0264.md 增补二「沿留」段（①血条发射体／③GEOA 维持；偏好双域内层/文档选择器/cfg 容器查建/事件派发体/blob 两通知体/0x6f2ef09b 宿主/+0x54&0x10 位语义/运行期读数配方）。
+- **账目落点与收班核对**：e0264.md 增补二（盘面直接追加，LF 保持）＋EVIDENCE.md（HEAD blob 重建＋仅本窗行，PATH=BLOBFILE 提交）＋TRACKS.md（同法三处，CR 字节数不变断言过）＋台账第㉑轮节（盘面追加）＋三探针/三摘要＋本记录。提交走 `window_stage.py commit`（不用 git add -A/裸 commit）；提交后 `git show --stat` 回读核对文件数与零卷入；隔离树（`git archive HEAD`＋本窗文件＋testdata Junction）跑 `evidence_index_format`——读数见「验证结果」段；收班重读 AGENTS.md 用户令段（无新令入库）＋`git log -3 --oneline`。
