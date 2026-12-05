@@ -80,11 +80,11 @@ use crate::font::chain::{select_text_font, TextFontSelection};
 use crate::font::metrics::{ascender_px_e0236, glyph_cell_place_e0150};
 use crate::font::raster::{GlyphAtlas, GlyphCache};
 use crate::font::textblock::{ctx_line_height, line_height_source};
-use crate::render::frameui::widgets::TextSizeFn;
+use crate::render::frameui::widgets::{RuntimeText, RuntimeTextMap, TextSizeFn};
 use crate::render::frameui::{
-    font_pixel_height_e0224, glyph_cache_key, shadow_offset_e0234, shadow_quads_e0234,
-    text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider, MarkupVAlign,
-    SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    font_pixel_height_e0224, glyph_cache_key, node_frame_type, shadow_offset_e0234,
+    shadow_quads_e0234, text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider,
+    MarkupVAlign, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// 折行预算的工程容差（像素）。文本帧矩形＝真测自适应尺寸（E-0315 事实①：
@@ -99,7 +99,7 @@ pub const TEXT_WRAP_SLACK_PX: f32 = 0.75;
 mod emit;
 mod providers;
 
-use emit::{emit_frame, text_params};
+use emit::emit_frame;
 pub use providers::*;
 
 // ─────────────────────────
@@ -157,6 +157,7 @@ pub fn emit_screen_text_quads(
         hover,
         pressed,
         &[],
+        None,
     )
 }
 
@@ -176,7 +177,29 @@ pub fn text_extent_of(
     ui_scale: f32,
     y_scale: f32,
 ) -> [Option<f32>; 2] {
-    match text_params(node, ui_scale, y_scale) {
+    match node
+        .text
+        .as_ref()
+        .map(|t| t.value.as_str())
+        .filter(|t| !t.is_empty())
+    {
+        Some(text) => text_extent_of_text(provider, node, None, text, ui_scale, y_scale),
+        // 无文本/空文本＝估测回退（旧读数逐值不变）。
+        None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
+    }
+}
+
+/// [`text_extent_of`] 的文本可替换形（运行期文本覆写面：`text`＝`SetText` 回写缓冲；
+/// `inherited_font`＝父链字体一跳，见 [`emit::inherited_frame_font`]；无字号回退同上）。
+fn text_extent_of_text(
+    provider: &AtlasGlyphProvider<'_>,
+    node: &Node,
+    inherited_font: Option<&[crate::fdf::Value]>,
+    text: &str,
+    ui_scale: f32,
+    y_scale: f32,
+) -> [Option<f32>; 2] {
+    match emit::text_params_for(node, inherited_font, text, None, ui_scale, y_scale) {
         Some(p) => {
             let face = provider.face_view(provider.cjk_takeover(p.font_name.as_deref()));
             let rows = crate::render::frameui::text::walk_markup_rows_e0224(
@@ -199,7 +222,8 @@ pub fn text_extent_of(
 
 /// 拥有型真测回调（供 `WidgetRenderOverlay::text_measurer` 消费——控件布局
 /// 求值器与出字镜像同源真测；`provider` 随闭包持有，`'static`＝缓存/图集句柄
-/// 本就 `'static` 泄漏承载）。
+/// 本就 `'static` 泄漏承载）。定标 `ui_scale` 为创建期常量——窗口会拉伸的宿主
+/// 用 [`scale_tracked_text_extent_measurer`]。
 pub fn owned_text_extent_measurer(
     provider: AtlasGlyphProvider<'static>,
     ui_scale: f32,
@@ -208,9 +232,23 @@ pub fn owned_text_extent_measurer(
     Box::new(move |node| text_extent_of(&provider, node, ui_scale, y_scale))
 }
 
+/// 随定标真测回调（同 [`owned_text_extent_measurer`]，唯 `ui_scale` 取自共享单元
+/// ——每次调用读当前值；宿主 `resize_host` 后写单元即跟随，`'static` 闭包只需
+/// 泄漏一次）。
+pub fn scale_tracked_text_extent_measurer(
+    provider: AtlasGlyphProvider<'static>,
+    y_scale: f32,
+    ui_scale: std::rc::Rc<std::cell::Cell<f32>>,
+) -> Box<TextSizeFn<'static>> {
+    Box::new(move |node| text_extent_of(&provider, node, ui_scale.get(), y_scale))
+}
+
 /// [`emit_screen_text_quads`] 带控件禁用态入参（E-0275⑤ 槽66 三态真值表
 /// 非激活支消费面）：`disabled`＝禁用控件帧集（本帧或祖先∈集=域A
-/// ACTIVE 清——非激活 ∧ 无 0x80 施加位 ⇒ 主色灰化 `gray_out`）。
+/// ACTIVE 清——非激活 ∧ 无 0x80 施加位 ⇒ 主色灰化 `gray_out`）；
+/// `runtime_text`＝运行期文本覆写表（`SetText` 回写面——出字顶替 `Node.text`，
+/// 自适应测量同取覆写文本）。
+#[allow(clippy::too_many_arguments)]
 pub fn emit_screen_text_quads_with_state(
     arena: &FrameArena,
     tree: &FrameTree,
@@ -222,11 +260,31 @@ pub fn emit_screen_text_quads_with_state(
     hover: Option<FrameId>,
     pressed: Option<FrameId>,
     disabled: &[FrameId],
+    runtime_text: Option<&RuntimeTextMap>,
 ) -> ScreenTextEmit {
     let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host));
-    // 文本自适应尺寸（E-0315 事实①）＝[`text_extent_of`]（与控件布局同一真测）。
-    let measure = |node: &Node| text_extent_of(provider, node, ui_scale, y_scale);
+    solver.runtime_text = runtime_text;
+    // 文本自适应尺寸（E-0315 事实①）＝[`text_extent_of`]（与控件布局同一真测；
+    // 覆写帧取覆写文本；父链字体由镜像侧按帧求得一跳）。
+    let measure = |frame: FrameId,
+                   node: &Node,
+                   inherited_font: Option<&[crate::fdf::Value]>|
+     -> [Option<f32>; 2] {
+        // 文本源：运行期覆写在场即顶替编译期 `Node.text`；两者皆无或为空＝估测回退
+        // （旧读数逐值不变；覆写空串＝`SetText("")` 无字形）。
+        let text = runtime_text
+            .and_then(|m| m.get(&frame))
+            .map(|rt| rt.text.as_str())
+            .or_else(|| node.text.as_ref().map(|t| t.value.as_str()))
+            .filter(|t| !t.is_empty());
+        match text {
+            Some(text) => {
+                text_extent_of_text(provider, node, inherited_font, text, ui_scale, y_scale)
+            }
+            None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
+        }
+    };
     solver.text_measure = Some(&measure);
     let mut out = ScreenTextEmit::default();
     emit_frame(
@@ -283,8 +341,12 @@ struct TextLayoutMirror<'a> {
     solved: std::collections::HashMap<FrameId, Option<LayoutRect>>,
     solving: Vec<FrameId>,
     /// 文本实测回调（E-0315① `CTextFrame::sub[6/7]` 真实字形度量——发射路径
-    /// 经 provider 同一推进源测量；缺席=确定性估测回退）。
-    text_measure: Option<&'a dyn Fn(&Node) -> [Option<f32>; 2]>,
+    /// 经 provider 同一推进源测量；缺席=确定性估测回退）。入参＝帧句柄（查
+    /// [`Self::runtime_text`] 覆写）＋节点＋父链字体一跳。
+    text_measure:
+        Option<&'a dyn Fn(FrameId, &Node, Option<&[crate::fdf::Value]>) -> [Option<f32>; 2]>,
+    /// 运行期文本覆写表（`SetText` 回写面；出字与自适应测量同取）。
+    runtime_text: Option<&'a RuntimeTextMap>,
 }
 
 impl<'a> TextLayoutMirror<'a> {
@@ -303,6 +365,7 @@ impl<'a> TextLayoutMirror<'a> {
             solved: std::collections::HashMap::new(),
             solving: Vec::new(),
             text_measure: None,
+            runtime_text: None,
         }
     }
 
@@ -311,6 +374,17 @@ impl<'a> TextLayoutMirror<'a> {
         self.node_of
             .get(name)
             .map(|&id| self.tree.node(id).expect("节点在树"))
+    }
+
+    /// 父链字体一跳（E-0275② 字号解析链 `FUN_6f0999d0`：自有 `+0x34>0` 直取，否则
+    /// `+0x20` 父链）：帧自身无 `FrameFont`/`FontHeight` 声明时取外层
+    /// `TEXTBUTTON`/`GLUETEXTBUTTON` 的 `FrameFont`（FDF `ButtonText` 子帧的声明关系）。
+    fn inherited_frame_font(&self, frame: FrameId, node: &Node) -> Option<&'a [crate::fdf::Value]> {
+        if emit::has_own_font(node) {
+            return None;
+        }
+        let parent = self.arena.parent(frame)?;
+        emit::button_frame_font(self.node_of_frame(parent)?)
     }
 
     /// 帧矩形（memo；环=哨兵失败——LayoutSolver 语义同形）。
@@ -385,7 +459,7 @@ impl<'a> TextLayoutMirror<'a> {
         let (width_factor, height_factor) = if crate::render::frameui::widgets::is_text_frame(node)
         {
             let measured = match self.text_measure {
-                Some(measure) => measure(node),
+                Some(measure) => measure(frame, node, self.inherited_frame_font(frame, node)),
                 None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
             };
             (

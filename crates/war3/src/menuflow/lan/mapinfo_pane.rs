@@ -16,9 +16,10 @@
 //! **未决（证据未闭合前不猜）**：
 //! - `MapDescValue` 多行截断（`LoadMapInfo` `0x6f2b3b8b`：`[+0x180]!=0` ⇒ `FUN_6f2a23d0`
 //!   按宽/字高折行截断；体未逐句）——本面原样写全文，不折行不截高；
-//! - 顶行 `w_name`：原版取 `FUN_6f17fb90(字体, 文本)` 真字形串宽；产品文本帧矩形全走
-//!   `default_text_extent_ui` 确定性估测（frameui 求解器未接真测回调），此处取同一估测——
-//!   与 `MapNameValue` 帧矩形（`AuthIcon` 右挂的相对源）同源自洽，但与真字形宽有偏差；
+//! - 顶行 `w_name`：原版取 `FUN_6f17fb90(字体, 文本)` 真字形串宽——2026-12-05（菜单台账第
+//!   106 轮 ②）起 [`sync_map_info_pane_with`] 带测量器时取 `render::text_extent_of` 同源真测
+//!   （子屏叠层同持该回调 ⇒ 与 `MapNameValue` 帧矩形同源）；无测量器（测试/无字体档）
+//!   [`sync_map_info_pane`] 保持 `default_text_extent_ui` 估测读数；
 //! - 归档内小地图真图（`MinimapPreviewSource::MapArchiveEntry`）解码沿留，本面只落占位图。
 
 use crate::fdf::cframe::{FrameArena, FrameId};
@@ -28,7 +29,9 @@ use crate::glue::mapinfo::layout_e0331::{
     self as pane, MapInfoPaneLayout, PaneAnchor, PaneFrame, PaneWrite,
 };
 use crate::glue::mapinfo::MapInfoDisplay;
-use crate::render::frameui::{default_text_extent_ui, MapInfoIconOverlay, WidgetRenderOverlay};
+use crate::render::frameui::{
+    default_text_extent_ui, MapInfoIconOverlay, TextSizeFn, WidgetRenderOverlay,
+};
 
 use super::super::runtime::ui_scale_of;
 use super::subscreen::{SubScreenInstance, MAP_INFO_PANE};
@@ -128,6 +131,21 @@ pub fn sync_map_info_pane(
     display: Option<&MapInfoDisplay>,
     resolve_key: &dyn Fn(&str) -> String,
 ) -> Vec<MapInfoIconOverlay> {
+    sync_map_info_pane_with(inst, st, root_rect, ui_scale, display, resolve_key, None)
+}
+
+/// [`sync_map_info_pane`] 带文本真测回调形（`measurer`＝`render::text_extent_of` 同源回调；
+/// `None`＝内置估测，与旧读数逐值相同）。
+#[allow(clippy::too_many_arguments)]
+pub fn sync_map_info_pane_with(
+    inst: &mut SubScreenInstance,
+    st: &MapInfoPaneLayout,
+    root_rect: LayoutRect,
+    ui_scale: f32,
+    display: Option<&MapInfoDisplay>,
+    resolve_key: &dyn Fn(&str) -> String,
+    measurer: Option<&TextSizeFn<'_>>,
+) -> Vec<MapInfoIconOverlay> {
     debug_assert_eq!(inst.frame_def(), MAP_INFO_PANE);
     let pane_width_ui = (root_rect.c[3] - root_rect.c[1]) / ui_scale;
     apply_pane_writes(
@@ -157,12 +175,19 @@ pub fn sync_map_info_pane(
     // 早退——不定位、两图标保持隐藏；非回退按地图名空门与认证状态落写（后写定两图标终态）。
     if let Some(d) = display.filter(|d| !d.is_fallback) {
         let name = inst.text_of(PaneFrame::MapNameValue.name()).to_string();
-        // 地图名帧宽＝运行期文本的自适应宽（原版 `CTextFrame::sub[6]`；`MapNameValue` 无声明宽，
-        // 是 `AuthIcon` 右挂的相对源）。求解器的缺省自适应量只读静态 `Text` 属性，运行期
-        // `SetText` 文本不进其测量 ⇒ 按同一估测函数对运行期文本求宽并写成显式 `Width`。
+        // 地图名帧宽＝运行期文本的自适应宽（原版 `CTextFrame::sub[6]`＝`FUN_6f17fb90` 不折行
+        // 单行宽；`MapNameValue` 无声明宽，是 `AuthIcon` 右挂的相对源）：有测量器＝真字形
+        // 串宽（`SetText` 已落节点文本，回调读运行期文本）；无测量器＝估测函数对运行期
+        // 文本求宽（求解器缺省自适应量只读静态 `Text` 属性）。两路都写成显式 `Width`。
         let w_name = inst
             .node(PaneFrame::MapNameValue.name())
-            .map(|n| default_text_extent_ui(inst.tree.node(n).expect("节点在树"), Some(&name))[0])
+            .map(|n| {
+                let node = inst.tree.node(n).expect("节点在树");
+                match measurer {
+                    Some(m) => m(node)[0],
+                    None => default_text_extent_ui(node, Some(&name))[0],
+                }
+            })
             .unwrap_or(None)
             .unwrap_or(0.0);
         if !name.is_empty() {
@@ -215,27 +240,29 @@ pub(in crate::menuflow) fn sync_for_screen(
     else {
         return Vec::new();
     };
+    let measurer = subs.text_measurer.map(|h| h.0);
     let Some(inst) = subs.get_mut(MAP_INFO_PANE) else {
         return Vec::new();
     };
     let st = MapInfoPaneLayout::for_screen(screen);
-    sync_map_info_pane(
+    sync_map_info_pane_with(
         inst,
         &st,
         SubScreenInstance::root_rect(c, host),
         ui_scale_of(&host),
         display,
         resolve_key,
+        measurer,
     )
 }
 
-/// 子屏走查叠层：自适应文本＋地图信息叠层（小地图占位等，容器相对像素系）。
-pub(in crate::menuflow) fn overlay_with_icons(
+/// 子屏走查叠层：自适应文本＋地图信息叠层（小地图占位等，容器相对像素系）；
+/// `measurer`＝文本真测回调（`None`＝内置估测）。
+pub(in crate::menuflow) fn overlay_with_icons<'a>(
     icons: &[MapInfoIconOverlay],
-) -> WidgetRenderOverlay<'static> {
-    WidgetRenderOverlay {
-        enable_adaptive_text: true,
-        map_info_icons: icons.to_vec(),
-        ..Default::default()
-    }
+    measurer: Option<&'a TextSizeFn<'a>>,
+) -> WidgetRenderOverlay<'a> {
+    let mut ov = WidgetRenderOverlay::adaptive(measurer);
+    ov.map_info_icons = icons.to_vec();
+    ov
 }

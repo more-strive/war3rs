@@ -235,6 +235,13 @@ pub(crate) struct MenuRuntime {
     pub font: Option<FontRuntime>,
     #[cfg(not(feature = "fontraster"))]
     pub font: Option<()>,
+    /// 文本帧自适应尺寸真测回调共享句柄（E-0315 事实①；第 106 轮 ③）：闭包每次调用读
+    /// 当前定标——`refresh` 写入（`resize_host` → `refresh` 单源），各屏控件状态体持其
+    /// `handle()`。门关＝占位零面。
+    #[cfg(feature = "fontraster")]
+    pub text_measurer: Option<super::text_measurer::SharedTextMeasurer>,
+    #[cfg(not(feature = "fontraster"))]
+    pub text_measurer: Option<()>,
     /// 背景层模型（E-0233① 资产身份=E-0235 解析面；Expansion 变体优先）。
     pub model_bg: Option<crate::model::MdlxModel>,
     /// 背景网格（CPU 展开；刀3 纹理配对三源定谳消费面）。
@@ -1957,14 +1964,16 @@ impl MenuRuntime {
                         .map(|ml| ml.container_frame)
                         .unwrap_or_default();
                     if let Some(slot) = self.slots.get(5).and_then(|s| s.as_ref()) {
-                        if let Some(lr) = super::maplist::SkirmishMapListState::find_container_rect(
-                            &self.rt.mgr.arena,
-                            &slot.tree,
-                            slot.root,
-                            self.host,
-                            self.ui_scale(),
-                            container,
-                        ) {
+                        if let Some(lr) = self.map_list.as_ref().and_then(|ml| {
+                            ml.container_rect(
+                                &self.rt.mgr.arena,
+                                &slot.tree,
+                                slot.root,
+                                self.host,
+                                self.ui_scale(),
+                                container,
+                            )
+                        }) {
                             println!(
                                 "MAPLIST-GEOMETRY container={container} rect=[{:.0},{:.0},{:.0},{:.0}] row_h={:.1} (装载几何审计——列表行命中测试坐标源)",
                                 lr[0],
@@ -2008,6 +2017,7 @@ impl MenuRuntime {
                 rt,
                 director,
                 font,
+                text_measurer,
                 host,
                 dialog_tree,
                 dialog_root,
@@ -2032,6 +2042,11 @@ impl MenuRuntime {
             } = self;
             // 定标单一源（host 宽派生；2026-12-04 窗口拉伸跟随刀）。
             let ui_scale = ui_scale_of(host);
+            // 真测回调跟随当前定标（第 106 轮 ③：旧形 'static 句柄持装配期定标）。
+            #[cfg(feature = "fontraster")]
+            if let Some(m) = text_measurer {
+                m.set_ui_scale(ui_scale);
+            }
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
             if let Some(cur) = rt.mgr.current {
                 if let Some(slot) = slots.get_mut(cur as usize) {
@@ -2224,7 +2239,7 @@ impl MenuRuntime {
                                 // `Layout` 写序列），不再走本粗略行发射；屏 5/6/10/13/14 维持原路。
                                 let info_rect = (cur != 9)
                                     .then(|| {
-                                        super::maplist::SkirmishMapListState::find_container_rect(
+                                        ml.container_rect(
                                             &rt.mgr.arena,
                                             &slot.tree,
                                             slot.root,
@@ -2300,10 +2315,15 @@ impl MenuRuntime {
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(10) as f32;
-                                let fallback_ov = crate::render::WidgetRenderOverlay {
-                                    enable_adaptive_text: true,
-                                    ..Default::default()
-                                };
+                                let fallback_ov = crate::render::WidgetRenderOverlay::adaptive(
+                                    super::lan::lan_subscreen_measurer(
+                                        cur,
+                                        lan_join.as_ref(),
+                                        lan_create_extras.as_ref(),
+                                        lan_chatroom.as_ref(),
+                                    )
+                                    .map(|h| h.0),
+                                );
                                 let rects = crate::render::frameui::layout_px_rects_with_widgets(
                                     &rt.mgr.arena,
                                     &slot.tree,
@@ -2533,9 +2553,16 @@ impl MenuRuntime {
                         {
                             use super::lan::LanSubScreens;
                             use super::lan::subscreen::{
-                                ADV_OPTIONS_PANE, MAP_INFO_PANE, SubScreenInstance,
-                                adaptive_overlay,
+                                SubScreenInstance, ADV_OPTIONS_PANE, MAP_INFO_PANE,
                             };
+                            // 子屏叠层的文本真测回调（各屏 LanSubScreens 持共享句柄——第 106 轮 ②）。
+                            let subs_meas = super::lan::lan_subscreen_measurer(
+                                cur,
+                                lan_join.as_ref(),
+                                lan_create_extras.as_ref(),
+                                lan_chatroom.as_ref(),
+                            )
+                            .map(|h| h.0);
                             // 屏 9：`AdvancedOptionsPane` 子屏叠层带 5 个复选框勾选态（句柄取子屏独立帧池）。
                             let adv_checked = match cur {
                                 9 => lan_create_extras
@@ -2611,18 +2638,18 @@ impl MenuRuntime {
                             let overlay_for =
                                 |inst: &SubScreenInstance| match (&adv_checked, inst.frame_def()) {
                                     (Some(checked), ADV_OPTIONS_PANE) => {
-                                        crate::render::WidgetRenderOverlay {
-                                            enable_adaptive_text: true,
-                                            checked_frames: checked.clone(),
-                                            ..Default::default()
-                                        }
+                                        let mut ov =
+                                            crate::render::WidgetRenderOverlay::adaptive(subs_meas);
+                                        ov.checked_frames = checked.clone();
+                                        ov
                                     }
                                     (_, MAP_INFO_PANE) => {
                                         super::lan::mapinfo_pane::overlay_with_icons(
                                             &map_info_icons,
+                                            subs_meas,
                                         )
                                     }
-                                    _ => adaptive_overlay(inst),
+                                    _ => crate::render::WidgetRenderOverlay::adaptive(subs_meas),
                                 };
                             let mut subs: Option<&mut LanSubScreens> = match cur {
                                 8 => lan_join.as_mut().map(|s| &mut s.subscreens),
@@ -2683,10 +2710,13 @@ impl MenuRuntime {
                                     if let (Some(ctree), Some(croot)) =
                                         (ow.confirm_tree.as_ref(), ow.confirm_root)
                                     {
-                                        let confirm_overlay = crate::render::WidgetRenderOverlay {
-                                            enable_adaptive_text: true,
-                                            ..Default::default()
-                                        };
+                                        let confirm_overlay =
+                                            crate::render::WidgetRenderOverlay::adaptive(
+                                                options_widgets
+                                                    .as_ref()
+                                                    .and_then(|ow| ow.text_measurer)
+                                                    .map(|h| h.0),
+                                            );
                                         let lookup = |key: &str| skin_resolver.resolve(key);
                                         let skin_cb: Option<&dyn Fn(&str) -> Option<String>> =
                                             Some(&lookup);
@@ -2717,10 +2747,12 @@ impl MenuRuntime {
             }
             if dialog_visible {
                 if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
-                    let dlg_ov = crate::render::WidgetRenderOverlay {
-                        enable_adaptive_text: true,
-                        ..Default::default()
-                    };
+                    #[cfg(feature = "fontraster")]
+                    let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(
+                        text_measurer.as_ref().map(|m| m.handle().0),
+                    );
+                    #[cfg(not(feature = "fontraster"))]
+                    let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(None);
                     let lookup = |key: &str| skin_resolver.resolve(key);
                     let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = Some(&lookup);
                     #[allow(unused_mut)]
@@ -3089,7 +3121,8 @@ pub(super) fn walk_and_load_with_widgets(
         if let Some(cjk) = f.cjk_cache {
             provider = provider.with_cjk_cache(cjk);
         }
-        let emit = crate::render::emit_screen_text_quads(
+        // 运行期文本覆写（第 106 轮 ①：控件叠层携 `SetText` 回写面——下拉框标题等）。
+        let emit = crate::render::emit_screen_text_quads_with_state(
             arena,
             tree,
             root,
@@ -3099,6 +3132,8 @@ pub(super) fn walk_and_load_with_widgets(
             &provider,
             hover,
             pressed,
+            &[],
+            widgets.map(|w| &w.runtime_text),
         );
         let glyph_quads = emit.quads.len();
         slot.list.quads.extend(emit.quads);

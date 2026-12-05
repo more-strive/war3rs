@@ -747,6 +747,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         frame: None,
         visual_epoch: 0,
         font,
+        text_measurer: None,
         model_bg: None,
         model_mesh: None,
         model_fog: None,
@@ -805,7 +806,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         // 真实字形度量）：控件布局求值器与出字路径同源（`render::text_extent_of`）。
         // 2026-12-04 选项对齐刀：旧形控件布局恒走英文键名估测——zh-CN 下「慢」
         // 标签真测 13px／估测 28.6px，滑条 LEFT←RIGHT 锚右偏 15.6px、「快」标签
-        // 压进滑条。闭包随 provider 持有 `'static` 缓存句柄，装配期泄漏一次。
+        // 压进滑条。第 106 轮 ③：改共享测量器——定标随 `refresh` 跟踪 `host` 宽
+        // （旧 `'static` 句柄滞留装配期定标 1000，拉伸后估测不跟随）；闭包随
+        // provider 持有 `'static` 缓存句柄，装配期泄漏一次。
         #[cfg(feature = "fontraster")]
         if let Some(f) = menu.font.as_ref() {
             let mut provider =
@@ -813,17 +816,18 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             if let Some(cjk) = f.cjk_cache {
                 provider = provider.with_cjk_cache(cjk);
             }
-            ow.text_measurer = Some(super::options_widgets::TextMeasurerHandle(&*Box::leak(
-                crate::render::owned_text_extent_measurer(
-                    provider,
-                    // 装配期定标（host=装配宿主 800×600 → 1000）；测量句柄为
-                    // 'static 泄漏，窗口拉伸后自适应宽度估算沿用装配期值（沿留
-                    // 注记——宽度阈值估算面，非布局面）。
-                    super::runtime::ui_scale_of(&menu.host),
-                    super::MENU_Y_SCALE,
-                ),
-            )));
+            menu.text_measurer = Some(super::text_measurer::SharedTextMeasurer::new(
+                provider,
+                super::runtime::ui_scale_of(&menu.host),
+                super::MENU_Y_SCALE,
+            ));
         }
+        // 各屏控件状态体的回调句柄（第 106 轮 ②：LAN 子屏／地图列表等自适应文本帧同源真测）。
+        #[cfg(feature = "fontraster")]
+        let meas = menu.text_measurer.as_ref().map(|m| m.handle());
+        #[cfg(not(feature = "fontraster"))]
+        let meas: Option<super::text_measurer::TextMeasurerHandle> = None;
+        ow.text_measurer = meas;
         if let Ok(confirm_tree) = compiler.build("OptionsConfirmDialog", &dfa, &faces) {
             let cnode = def_node_from_tree(&confirm_tree, confirm_tree.root());
             let croot = menu.rt.mgr.arena.build_from_defs(&cnode);
@@ -857,6 +861,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
 
         let mut ml = super::maplist::SkirmishMapListState::new(&gamedir);
         ml.set_world_edit_table(we_table.clone());
+        ml.text_measurer = meas;
         // CSkirmish::slot55 构造尾：按屏 5 子树初始隐藏 AdvancedOptionsPanel，保留 MapInfoPanel 可见（E-0321①）。
         if let Some(root5) = menu.slots.get(5).and_then(|s| s.as_ref()).map(|s| s.root) {
             ml.sync_panel_visibility_for_root(&mut menu.rt.mgr.arena, root5);
@@ -872,6 +877,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             None,
         );
         cc.set_world_edit_table(we_table.clone());
+        cc.text_measurer = meas;
         menu.custom_campaign_list = Some(cc);
 
         let mut vr = super::maplist::SkirmishMapListState::new_file_list(
@@ -881,6 +887,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             None,
         );
         vr.set_world_edit_table(we_table.clone());
+        vr.text_measurer = meas;
         menu.view_replay_list = Some(vr);
 
         let mut ls = super::maplist::SkirmishMapListState::new_file_list(
@@ -890,6 +897,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             Some("Default"),
         );
         ls.set_world_edit_table(we_table.clone());
+        ls.text_measurer = meas;
         menu.load_saved_list = Some(ls);
 
         menu.campaign_state = Some(crate::glue::maplist::CampaignMenuState::new(
@@ -927,6 +935,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
 
         let mut lmc = super::maplist::SkirmishMapListState::new_lm_create(&gamedir);
         lmc.set_world_edit_table(we_table.clone());
+        lmc.text_measurer = meas;
         if let Some(root9) = menu.slots.get(9).and_then(|s| s.as_ref()).map(|s| s.root) {
             lmc.sync_panel_visibility_for_root(&mut menu.rt.mgr.arena, root9);
         }
@@ -940,6 +949,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             Some("Default"),
         );
         lml.set_world_edit_table(we_table);
+        lml.text_measurer = meas;
         menu.lm_load_list = Some(lml);
 
         menu.lan_chatroom = Some(super::lan::LanChatroomState::default());
@@ -977,14 +987,18 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
 
         // E-0331 C1：屏 8/9/11 槽 55 三件子屏实例化（`FUN_6f0909c0(name)` 工厂→屏对象
         // 字段；每件独立 FrameDef 编译树＋独立帧池，`menuflow::lan::subscreen` 档头）。
+        // 子屏实例化后接文本真测回调（第 106 轮 ②；`build` 产新结构体，须在其后写）。
         if let Some(lj) = menu.lan_join.as_mut() {
             lj.subscreens = super::lan::LanSubScreens::build(8, &compiler, &dfa, &faces);
+            lj.subscreens.text_measurer = meas;
         }
         if let Some(ex) = menu.lan_create_extras.as_mut() {
             ex.subscreens = super::lan::LanSubScreens::build(9, &compiler, &dfa, &faces);
+            ex.subscreens.text_measurer = meas;
         }
         if let Some(cr) = menu.lan_chatroom.as_mut() {
             cr.subscreens = super::lan::LanSubScreens::build(11, &compiler, &dfa, &faces);
+            cr.subscreens.text_measurer = meas;
         }
     }
 

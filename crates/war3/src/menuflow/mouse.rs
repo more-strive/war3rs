@@ -61,10 +61,8 @@ pub(crate) fn feed_button(
                         return None;
                     }
                     let (ctree, croot) = (ow.confirm_tree.as_ref()?, ow.confirm_root?);
-                    let overlay = crate::render::WidgetRenderOverlay {
-                        enable_adaptive_text: true,
-                        ..Default::default()
-                    };
+                    let overlay =
+                        crate::render::WidgetRenderOverlay::adaptive(ow.text_measurer.map(|h| h.0));
                     let crects = crate::render::layout_px_rects_with_widgets(
                         &m.rt.mgr.arena,
                         ctree,
@@ -705,10 +703,12 @@ fn try_click_war3_dialog(m: &mut MenuRuntime, x: f32, y: f32) -> bool {
         return false;
     };
     let [ok_vis, yes_vis, no_vis] = crate::glue::popupface::dialog_button_visibility(mode);
-    let dlg_ov = crate::render::WidgetRenderOverlay {
-        enable_adaptive_text: true,
-        ..Default::default()
-    };
+    #[cfg(feature = "fontraster")]
+    let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(
+        m.text_measurer.as_ref().map(|mm| mm.handle().0),
+    );
+    #[cfg(not(feature = "fontraster"))]
+    let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(None);
     let rects = crate::render::frameui::layout_px_rects_with_widgets(
         &m.rt.mgr.arena,
         tree,

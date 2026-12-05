@@ -72,6 +72,21 @@ pub struct MapInfoIconOverlay {
     pub tex: &'static str,
 }
 
+/// 运行期文本覆写（原版 `CTextFrame::SetText`（`FUN_6f0aa130`，E-0275④ `+0x1e8`→`rt+0x1e4/1e8/1ec`
+/// ＋脏位组）写入的文本缓冲——FDF 编译期 `Text` 之外由代码回写的文字面；出字器对覆写帧
+/// 以 `text` 顶替 `Node.text`）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct RuntimeText {
+    /// 运行期文本（已展开的显示串）。
+    pub text: String,
+    /// 垂直对齐覆写（`JustV` setter `FUN_6f0aa2b0`：`rt+0x21c=param`＋脏 `+0x224`，1=MIDDLE
+    /// ——代码置位后写胜 FDF 声明）；`None`＝沿用 FDF `FontJustificationV`／构造缺省。
+    pub valign: Option<super::MarkupVAlign>,
+}
+
+/// 运行期文本覆写表（帧句柄→覆写；帧池域＝传入叠层的那棵帧树）。
+pub type RuntimeTextMap = HashMap<FrameId, RuntimeText>;
+
 /// 表单控件运行期渲染叠加状态（E-0315 C1–C5 + E-0317 C2/C4，可选传入 `walk_screen_with_widgets`）。
 #[derive(Default)]
 pub struct WidgetRenderOverlay<'a> {
@@ -93,6 +108,20 @@ pub struct WidgetRenderOverlay<'a> {
     pub map_list_rows: Vec<MapListRowOverlay>,
     /// E-0317 C4：Skirmish `MapInfoPane` 图标层（`AuthIcon`/`MaxPlayersIcon`）。
     pub map_info_icons: Vec<MapInfoIconOverlay>,
+    /// 运行期文本覆写表（`SetText` 回写面——出字器消费；走查侧布局不读）。
+    pub runtime_text: RuntimeTextMap,
+}
+
+impl<'a> WidgetRenderOverlay<'a> {
+    /// 自适应文本叠层（E-0315 事实①：`enable_adaptive_text` ＋ 真测回调在场即接；
+    /// 回调缺席＝内置确定性估测回退）。
+    pub fn adaptive(text_measurer: Option<&'a TextSizeFn<'a>>) -> Self {
+        Self {
+            text_measurer,
+            enable_adaptive_text: true,
+            ..Default::default()
+        }
+    }
 }
 
 /// 返回 `Frame` 节点的类型名（如 `"TEXT"`、`"SLIDER"`、`"GLUECHECKBOX"`）。

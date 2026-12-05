@@ -78,6 +78,8 @@ pub mod mouse;
 // E-0315 消费刀（2026-12-02 M15）：Options 屏（屏 3）三面板与全部表单控件全链运行态。
 pub mod options_widgets;
 pub mod runtime;
+// 菜单台账第 106 轮（2026-12-05 M-TEXT-W）：文本真测回调共享句柄（随 resize_host 定标）。
+pub mod text_measurer;
 pub mod window;
 
 use std::collections::BTreeMap;

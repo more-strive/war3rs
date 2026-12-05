@@ -122,6 +122,9 @@ pub struct SkirmishMapListState {
     pub last_saved_meta: Option<SavedGameListMetadata>,
     /// LoadSaved（屏 14）读 `.w3z` 失败时按 `FUN_6f2dbb90` 标记需调 `list->vt+0x12c` 刷新列表（E-0329 C3）。
     pub needs_list_refresh: bool,
+    /// 文本帧自适应尺寸真测回调句柄（E-0315 事实①；第 106 轮 ②——列表屏标签/标题帧
+    /// 同源真测，命中面与渲染面同一测量器；装配期由 menuflow 接线，`None`＝内置估测回退）。
+    pub text_measurer: Option<super::text_measurer::TextMeasurerHandle>,
 }
 
 impl SkirmishMapListState {
@@ -188,6 +191,7 @@ impl SkirmishMapListState {
             last_replay_meta: None,
             last_saved_meta: None,
             needs_list_refresh: false,
+            text_measurer: None,
         }
     }
 
@@ -290,8 +294,7 @@ impl SkirmishMapListState {
         ui_scale: f32,
         delta: i32,
     ) -> bool {
-        let Some(lr) =
-            Self::find_container_rect(arena, tree, root, host, ui_scale, self.container_frame)
+        let Some(lr) = self.container_rect(arena, tree, root, host, ui_scale, self.container_frame)
         else {
             return false;
         };
@@ -536,6 +539,7 @@ impl SkirmishMapListState {
     }
 
     /// 查找指定名帧在当前屏树内的像素矩形（启用 E-0315 自适应文本布局，防锚定于无显式尺寸 TEXT 的容器丢解）。
+    /// 内置估测形（无测量器——测试/无字体档）；运行期命中面走 [`Self::container_rect`]。
     pub fn find_container_rect(
         arena: &FrameArena,
         tree: &FrameTree,
@@ -544,14 +548,46 @@ impl SkirmishMapListState {
         ui_scale: f32,
         frame_name: &str,
     ) -> Option<[f32; 4]> {
-        let adaptive = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        Self::find_container_rect_with(arena, tree, root, host, ui_scale, frame_name, None)
+    }
+
+    /// [`Self::find_container_rect`] 带测量器形（`measurer`＝文本真测回调，`None`＝估测）。
+    pub fn find_container_rect_with(
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        frame_name: &str,
+        measurer: Option<&crate::render::frameui::widgets::TextSizeFn<'_>>,
+    ) -> Option<[f32; 4]> {
+        let adaptive = WidgetRenderOverlay::adaptive(measurer);
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &adaptive);
         rects.into_iter().find_map(|(fid, r)| {
             (arena.body(fid).fdf_name.as_deref() == Some(frame_name)).then_some(r)
         })
+    }
+
+    /// 本列表的容器像素矩形（自适应文本布局＋本状态体持有的真测回调——与
+    /// [`Self::build_render_overlay`] 渲染面同一测量器，第 106 轮 ②）。
+    pub fn container_rect(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        frame_name: &str,
+    ) -> Option<[f32; 4]> {
+        Self::find_container_rect_with(
+            arena,
+            tree,
+            root,
+            host,
+            ui_scale,
+            frame_name,
+            self.text_measurer.map(|h| h.0),
+        )
     }
 
     /// E-0317/E-0320：构建单人文件列表屏渲染叠加层（列表容器可见行＋`MapInfoPaneContainer` 图标）。
@@ -563,10 +599,7 @@ impl SkirmishMapListState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
-        let mut overlay = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        let mut overlay = WidgetRenderOverlay::adaptive(self.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &overlay);
         let list_rect = rects.iter().find_map(|&(fid, r)| {
             (arena.body(fid).fdf_name.as_deref() == Some(self.container_frame)).then_some(r)
@@ -741,8 +774,7 @@ impl SkirmishMapListState {
         now_ms: u32,
         prefs: &mut RuntimePreferences,
     ) -> SkirmishMapClickOutcome {
-        let Some(lr) =
-            Self::find_container_rect(arena, tree, root, host, ui_scale, self.container_frame)
+        let Some(lr) = self.container_rect(arena, tree, root, host, ui_scale, self.container_frame)
         else {
             return SkirmishMapClickOutcome::NotHandled;
         };

@@ -26,7 +26,14 @@ pub(super) fn emit_frame(
     if is_text_frame_kind(solver.arena.body(id).fdf_kind.as_deref()) {
         match (solver.node_of_frame(id), solver.rect_of_frame(id)) {
             (Some(node), Some(rect)) => {
-                if let Some(params) = text_params(node, ui_scale, y_scale) {
+                // 文本源：运行期覆写（`SetText` 回写面，`WidgetRenderOverlay::runtime_text`）
+                // 顶替编译期 `Node.text`；字体＝自有声明，缺则父链一跳（按钮 `FrameFont`）。
+                let inherited_font = solver.inherited_frame_font(id, node);
+                let params = match solver.runtime_text.and_then(|m| m.get(&id)) {
+                    Some(rt) => text_params_runtime(node, inherited_font, rt, ui_scale, y_scale),
+                    None => text_params(node, inherited_font, ui_scale, y_scale),
+                };
+                if let Some(params) = params {
                     // 三态色选择（E-0275⑤ 槽66 真值表——
                     // [`crate::font::statecolor::select_state_color`] 单源）：
                     // 域A=ACTIVE（激活域恒置——非激活面=控件使能域未建沿
@@ -224,6 +231,24 @@ fn last_prop<'a>(node: &'a Node, name: &str) -> Option<&'a [crate::fdf::Value]> 
         .map(|p| p.values.as_slice())
 }
 
+/// 帧自有无字体声明（`FrameFont`/`FontHeight` 任一在场）。
+pub(super) fn has_own_font(node: &Node) -> bool {
+    last_prop(node, "FrameFont").is_some() || last_prop(node, "FontHeight").is_some()
+}
+
+/// 按钮帧的 `FrameFont`（父链字体一跳的供体：仅 `TEXTBUTTON`/`GLUETEXTBUTTON`——
+/// FDF `ButtonText` 子帧自身无字体声明时字号/字体名取自外层按钮，如
+/// `StandardPopupMenuTitleTextTemplate` ← `StandardPopupMenuTitleTemplate`）。
+pub(super) fn button_frame_font(parent_node: &Node) -> Option<&[crate::fdf::Value]> {
+    if !matches!(
+        node_frame_type(parent_node),
+        Some("TEXTBUTTON" | "GLUETEXTBUTTON")
+    ) {
+        return None;
+    }
+    last_prop(parent_node, "FrameFont")
+}
+
 /// 属性浮点（Num 字面解析；非数=None）。
 fn prop_f32(values: &[crate::fdf::Value]) -> Option<f32> {
     values.first().and_then(|v| match v {
@@ -235,16 +260,60 @@ fn prop_f32(values: &[crate::fdf::Value]) -> Option<f32> {
 /// TEXT 帧字体参数提取（模块声明 2 换算承载；语料形状=E-0103 36 字体属性族：
 /// FrameFont `[名,高,串]`/FontColor `R G B[,A]`/FontFlags "名"/JustificationH
 /// 名/FontHeight 单值）。`y_scale`=全局 Y 分辨率缩放（FIXEDSIZE 行高源
-/// 面像素高/y_scale——E-0224① FUN_6f0cf000 等价形）。
-pub(super) fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
+/// 面像素高/y_scale——E-0224① FUN_6f0cf000 等价形）。编译期 `Node.text` 源。
+pub(super) fn text_params(
+    node: &Node,
+    inherited_font: Option<&[crate::fdf::Value]>,
+    ui_scale: f32,
+    y_scale: f32,
+) -> Option<TextParams> {
     // 文本（编译期字符串域已解析——Node.text；空文本跳过）。
     let text_node = node.text.as_ref()?;
     if text_node.value.is_empty() {
         return None;
     }
+    text_params_for(
+        node,
+        inherited_font,
+        &text_node.value,
+        None,
+        ui_scale,
+        y_scale,
+    )
+}
+
+/// [`text_params`] 的运行期覆写形：`rt.text` 顶替编译期文本（`SetText` 写 `rt+0x1e8`；
+/// 空串＝无字形，跳过），`rt.valign` 在场即顶替 FDF `FontJustificationV`（代码置位
+/// `FUN_6f0aa2b0` 后写胜声明）。
+pub(super) fn text_params_runtime(
+    node: &Node,
+    inherited_font: Option<&[crate::fdf::Value]>,
+    rt: &RuntimeText,
+    ui_scale: f32,
+    y_scale: f32,
+) -> Option<TextParams> {
+    if rt.text.is_empty() {
+        return None;
+    }
+    text_params_for(node, inherited_font, &rt.text, rt.valign, ui_scale, y_scale)
+}
+
+/// 参数提取本体（两文本源共用）：`text`＝生效文本；`valign`＝垂直对齐覆写（`None`＝
+/// FDF 声明/构造缺省）；`inherited_font`＝帧自有声明缺席时的父链字体一跳
+/// （[`button_frame_font`]——E-0275② `FUN_6f0999d0`「自有 `+0x34>0` 直取否则父链」）。
+pub(super) fn text_params_for(
+    node: &Node,
+    inherited_font: Option<&[crate::fdf::Value]>,
+    text: &str,
+    valign: Option<MarkupVAlign>,
+    ui_scale: f32,
+    y_scale: f32,
+) -> Option<TextParams> {
     // 字号：FRAME 型 FrameFont 高（values[1]）优先、FontHeight 单值次之
-    // （E-0224②：FrameFont 0x17d→def+0x8c=高、FontHeight 0x16d→def+0x194）。
-    let frame_font = last_prop(node, "FrameFont");
+    // （E-0224②：FrameFont 0x17d→def+0x8c=高、FontHeight 0x16d→def+0x194）；
+    // 两者皆缺＝取父链字体一跳（仍缺 ⇒ 无字号，跳过计数承载）——`inherited_font`
+    // 由调用方保证「自身两类声明皆缺」时才在场（`TextLayoutMirror::inherited_frame_font`）。
+    let frame_font = last_prop(node, "FrameFont").or(inherited_font);
     let font_height = last_prop(node, "FontHeight");
     let rel = match (frame_font, font_height) {
         (Some(v), _) if v.len() >= 2 => match &v[1] {
@@ -317,6 +386,8 @@ pub(super) fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<Te
             _ => MarkupVAlign::Top,
         })
         .unwrap_or(MarkupVAlign::Top);
+    // 运行期覆写在场即胜（`FUN_6f0aa2b0` 代码置位后写）。
+    let align_v = valign.unwrap_or(align_v);
     // 颜色（FontColor R G B[,A]；缺省 A=1.0——E-0224② setter 缺省面）。
     let color = last_prop(node, "FontColor")
         .map(|v| {
@@ -375,7 +446,7 @@ pub(super) fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<Te
         })
     };
     Some(TextParams {
-        text: text_node.value.clone(),
+        text: text.to_string(),
         font_size,
         frame_height,
         font_flags,

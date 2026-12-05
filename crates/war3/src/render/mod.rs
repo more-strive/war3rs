@@ -222,7 +222,8 @@ pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 pub use anima_seqclock::{SeqClock, SeqSample, SequenceSpan};
 #[cfg(feature = "fontraster")]
 pub use atlas::{
-    emit_screen_text_quads, frame_rect_px, owned_text_extent_measurer, text_extent_of,
+    emit_screen_text_quads, emit_screen_text_quads_with_state, frame_rect_px,
+    owned_text_extent_measurer, scale_tracked_text_extent_measurer, text_extent_of,
     AtlasGlyphProvider, ScreenTextEmit, TEXT_WRAP_SLACK_PX,
 };
 pub use camview::{
@@ -250,7 +251,8 @@ pub use frameui::{
     texture_runs_into, walk_screen, walk_screen_with_state, walk_screen_with_widgets, BackdropFace,
     BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
     GlyphEmitSlot, GlyphProvider, MapInfoIconOverlay, MapListRowOverlay, NoGlyphs,
-    OpenPopupOverlay, TextureRun, WidgetRenderOverlay, BORDER_PIECE_ORDER,
+    OpenPopupOverlay, RuntimeText, RuntimeTextMap, TextureRun, WidgetRenderOverlay,
+    BORDER_PIECE_ORDER,
     GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT,
     SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
 };

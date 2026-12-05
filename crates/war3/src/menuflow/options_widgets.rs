@@ -22,8 +22,8 @@ use crate::glue::widgets::{
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
     default_text_extent_ui, layout_px_rects_with_widgets, node_f32_prop, node_str_prop,
-    popup_menu_frame_name, popup_title_frame_name, slider_thumb_frame_name, OpenPopupOverlay,
-    WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
+    popup_menu_frame_name, popup_title_frame_name, slider_thumb_frame_name, MarkupVAlign,
+    OpenPopupOverlay, RuntimeText, RuntimeTextMap, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// Options 三子面板帧名（顺序对应 tab `0/1/2`：Gameplay/Video/Sound，E-0167 事实②）。
@@ -159,16 +159,9 @@ pub struct OptionsWidgetsState {
     pub text_measurer: Option<TextMeasurerHandle>,
 }
 
-/// 真测回调句柄（`&'static TextSizeFn` 的 `Debug`/`Clone` 载体——`dyn Fn` 自身
-/// 不实现 `Debug`）。
-#[derive(Clone, Copy)]
-pub struct TextMeasurerHandle(pub &'static crate::render::frameui::widgets::TextSizeFn<'static>);
-
-impl std::fmt::Debug for TextMeasurerHandle {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("TextMeasurerHandle(..)")
-    }
-}
+/// 真测回调句柄（`&'static TextSizeFn` 的 `Debug`/`Clone` 载体）——定义见
+/// [`super::text_measurer`]（第 106 轮迁出共享；本路径保留供既有消费面）。
+pub use super::text_measurer::TextMeasurerHandle;
 
 impl OptionsWidgetsState {
     /// 装配期构建：从 `OptionsMenu` 帧树扫描全部表单控件，装载静态 `MenuItem` 并按 `prefs` 置初值。
@@ -429,11 +422,7 @@ impl OptionsWidgetsState {
         }
 
         // 先用自适应文本布局求一遍基础矩形，算出各 Slider Thumb 精确 UI 偏移与展开菜单坐标。
-        let base_overlay = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            text_measurer: self.text_measurer.map(|h| h.0),
-            ..Default::default()
-        };
+        let base_overlay = WidgetRenderOverlay::adaptive(self.text_measurer.map(|h| h.0));
         let base_rects =
             layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_overlay);
         let rect_map: HashMap<FrameId, [f32; 4]> = base_rects.into_iter().collect();
@@ -535,55 +524,42 @@ impl OptionsWidgetsState {
             [0.0, 0.0, 0.0, a]
         });
 
-        WidgetRenderOverlay {
-            text_measurer: self.text_measurer.map(|h| h.0),
-            enable_adaptive_text: true,
-            checked_frames,
-            slider_thumbs,
-            open_popup,
-            confirm_scrim,
-            editbox_caret,
-            map_list_rows: Vec::new(),
-            map_info_icons: Vec::new(),
-        }
+        let mut ov = WidgetRenderOverlay::adaptive(self.text_measurer.map(|h| h.0));
+        ov.checked_frames = checked_frames;
+        ov.slider_thumbs = slider_thumbs;
+        ov.open_popup = open_popup;
+        ov.confirm_scrim = confirm_scrim;
+        ov.editbox_caret = editbox_caret;
+        // 下拉框标题文字（`SetText` 回写面——出字器消费）。
+        ov.runtime_text = self.popup_title_runtime_text(arena, tree);
+        ov
     }
 
-    /// 产出各动态文本覆写（`PopupTitleFrame` 的当前项、`GamePortEditBox` 文本、确认框倒计时数字）。
-    pub fn dynamic_text_overrides(
-        &self,
-        arena: &FrameArena,
-        tree: &FrameTree,
-    ) -> HashMap<FrameId, String> {
-        let mut node_by_name: HashMap<&str, &Node> = HashMap::new();
-        for n in tree.nodes() {
-            if let Some(nm) = n.name.as_deref() {
-                node_by_name.insert(nm, n);
-            }
-        }
-        let mut out = HashMap::new();
+    /// 各下拉框标题文字的运行期覆写表（E-0315 事实④：标题＝选中项文本——
+    /// `FUN_6f0b41a0` 选中即 `SetText(FUN_6f0b2470(标题按钮), 项文本)`〔域 B `0x100` 未置〕，
+    /// `AddItem` 首项回写同形）。落点＝标题按钮的 **TEXT 子帧**（`FUN_6f0b2470`＝
+    /// `return [ECX+0x1e4]` 取字帧；按钮帧自身无文本）。垂直对齐＝MIDDLE：`CPopupMenu` ctor
+    /// `0x6f0b38c0..0x6f0b38cf` 对该帧调 `FUN_6f0aa2b0(1)`（`rt+0x21c` 写＋脏 `+0x224`）。
+    /// 字体经父链取按钮 `FrameFont`（出字器承载）。
+    ///
+    /// 编辑框 `GamePortEditBox` 文字**不在表内**：原版文字帧 `CEditBox+0x254` 的构造侧
+    /// 字体/对齐赋值未取证（E-0108 未决③），闭后经本通道接线。
+    fn popup_title_runtime_text(&self, arena: &FrameArena, tree: &FrameTree) -> RuntimeTextMap {
+        let mut out = RuntimeTextMap::new();
         for (&pfid, (pname, _, _, pm)) in &self.popups {
             let title = pm.title_text();
             if title.is_empty() {
                 continue;
             }
-            if let Some(tname) = node_by_name
-                .get(pname.as_str())
-                .and_then(|n| popup_title_frame_name(n))
-            {
-                if let Some(tfid) = arena
-                    .children(pfid)
-                    .into_iter()
-                    .find(|c| arena.body(*c).fdf_name.as_deref() == Some(tname))
-                {
-                    out.insert(tfid, title.to_string());
-                    for gc in arena.children(tfid) {
-                        out.insert(gc, title.to_string());
-                    }
-                }
+            if let Some(tfid) = popup_title_text_frame(arena, tree, pfid, pname) {
+                out.insert(
+                    tfid,
+                    RuntimeText {
+                        text: title.to_string(),
+                        valign: Some(MarkupVAlign::Middle),
+                    },
+                );
             }
-        }
-        for (&efid, (_, _, eb)) in &self.editboxes {
-            out.insert(efid, eb.text.clone());
         }
         out
     }
@@ -935,6 +911,29 @@ impl OptionsWidgetsState {
     pub fn measure_text_node_ui(node: &Node) -> [Option<f32>; 2] {
         default_text_extent_ui(node, None)
     }
+}
+
+/// 下拉框标题按钮的 TEXT 子帧句柄（`PopupTitleFrame` 名→下拉框子帧→其 `TEXT` 子帧；
+/// 对位原版 `CTextButtonFrame+0x1e4` 取字帧 `FUN_6f0b2470`）。
+fn popup_title_text_frame(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    pfid: FrameId,
+    popup_name: &str,
+) -> Option<FrameId> {
+    let tname = popup_title_frame_name(
+        tree.nodes()
+            .iter()
+            .find(|n| n.name.as_deref() == Some(popup_name))?,
+    )?;
+    let button = arena
+        .children(pfid)
+        .into_iter()
+        .find(|c| arena.body(*c).fdf_name.as_deref() == Some(tname))?;
+    arena
+        .children(button)
+        .into_iter()
+        .find(|c| arena.body(*c).fdf_kind.as_deref() == Some("TEXT"))
 }
 
 fn val_f32(v: &Value) -> Option<f32> {

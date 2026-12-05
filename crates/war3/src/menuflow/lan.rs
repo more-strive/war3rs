@@ -150,10 +150,7 @@ impl LanJoinState {
         x: f32,
         y: f32,
     ) -> bool {
-        let base_ov = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(eb_rect) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
             if point_in_rect(eb_rect, x, y) {
@@ -223,10 +220,7 @@ impl LanJoinState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
-        let mut ov = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
         if self.player_name.focused {
             if let Some(r) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
@@ -341,10 +335,7 @@ impl LanCreateExtras {
         adv_visible: bool,
         adv: &mut AdvancedOptionsState,
     ) -> bool {
-        let base_ov = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
             if point_in_rect(sr, x, y) {
@@ -408,10 +399,7 @@ impl LanCreateExtras {
         if !self.dragging_speed {
             return false;
         }
-        let base_ov = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
             self.update_speed_from_x(sr, x);
@@ -704,10 +692,7 @@ impl LanChatroomState {
         x: f32,
         y: f32,
     ) -> bool {
-        let base_ov = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
             if point_in_rect(eb, x, y) {
@@ -888,10 +873,7 @@ impl LanChatroomState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
-        let mut ov = WidgetRenderOverlay {
-            enable_adaptive_text: true,
-            ..Default::default()
-        };
+        let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
         if self.chat_input.focused {
             if let Some(r) = find_rect_by_name(arena, &rects, "ChatEditBox") {
@@ -947,6 +929,23 @@ pub(super) fn find_rect_by_name(
     rects
         .iter()
         .find_map(|&(fid, r)| (arena.body(fid).fdf_name.as_deref() == Some(name)).then_some(r))
+}
+
+/// 屏 8/9/11 各自 `LanSubScreens` 持有的文本真测回调句柄（刷新期无状态上下文的叠层
+/// 构造面——`runtime::refresh` 的 LAN 动态文字发射与子屏合成；第 106 轮 ②）。
+pub(in crate::menuflow) fn lan_subscreen_measurer(
+    screen: u8,
+    lan_join: Option<&LanJoinState>,
+    lan_create_extras: Option<&LanCreateExtras>,
+    lan_chatroom: Option<&LanChatroomState>,
+) -> Option<super::text_measurer::TextMeasurerHandle> {
+    let subs = match screen {
+        8 => lan_join.map(|s| &s.subscreens),
+        9 => lan_create_extras.map(|s| &s.subscreens),
+        11 => lan_chatroom.map(|s| &s.subscreens),
+        _ => None,
+    }?;
+    subs.text_measurer
 }
 
 fn point_in_rect(r: [f32; 4], x: f32, y: f32) -> bool {

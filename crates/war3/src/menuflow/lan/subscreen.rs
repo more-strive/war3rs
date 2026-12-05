@@ -125,6 +125,9 @@ pub struct LanSubScreens {
     pub items: Vec<SubScreenInstance>,
     /// 编译失败的 FrameDef 名（结构化降级，不静默）。
     pub missing: Vec<&'static str>,
+    /// 文本帧自适应尺寸真测回调句柄（E-0315 事实①；第 106 轮 ②——子屏走查叠层与
+    /// `MapInfoPane` 顶行宽同源真测；装配期由 menuflow 接线，`None`＝内置估测回退）。
+    pub text_measurer: Option<super::super::text_measurer::TextMeasurerHandle>,
 }
 
 impl LanSubScreens {
@@ -148,6 +151,7 @@ impl LanSubScreens {
             screen,
             items: Vec::new(),
             missing: Vec::new(),
+            text_measurer: None,
         };
         for spec in Self::specs(screen) {
             match compiler.build(spec.frame_def, dfa, faces) {
@@ -501,17 +505,6 @@ fn shift_quads(quads: &mut [crate::render::DrawQuad], origin_px: [f32; 2]) {
         q.dst[1] += origin_px[1];
         q.dst[2] += origin_px[0];
         q.dst[3] += origin_px[1];
-    }
-}
-
-/// 子屏走查用基础叠层（E-0315 C1 自适应文本尺寸；控件态由调用方在其上追加）。
-/// 签名对齐 [`composite_screen`] 的 `overlay_for` 回调，可直接传入。
-pub(in crate::menuflow) fn adaptive_overlay(
-    _inst: &SubScreenInstance,
-) -> WidgetRenderOverlay<'static> {
-    WidgetRenderOverlay {
-        enable_adaptive_text: true,
-        ..Default::default()
     }
 }
 
