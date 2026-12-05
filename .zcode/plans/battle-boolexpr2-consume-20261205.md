@@ -202,6 +202,7 @@ journal：叶＝`ConditionRun{trigger, entry, outcome}`（过滤叶 `trigger=0`�
 - rustfmt 单文件（`--edition 2021`，CRLF 保持）：本窗全部触及文件就位；`stream_vm.rs` 两处 HEAD 既存差异（子线程代码段）不动。
 - **VM 核套件逐位不变**：`jass_vm_exec_e0211`／`jass_stream_e0211`／`jass_compiler_e0211`／`jass_rng_core_e0253`／`game_client_script` 与 R99 同域套件原样绿（读数见上）。
 - clippy 未跑（任务书验证口径未列；多窗口期不跑整树门）。
+- **收班对账补跑**（提交 `8fc54a9c` 之后）：按自动发现二进制归一复核任务书「VM 核套件（grep `stream_vm`／`jass_vm` 全取）」＝39 个，上列清单**漏 `battle_quest_board_e0311`**（其子模块目录去 `battle_` 前缀，按同名目录 grep 所漏）；按触及模块另复核域套件，漏 `receive_damage_e0240`／`tick_runtime_e0231`。三套连同经 `tests/common` 间接引用 VM 核、运行期会执行 JASS 的 16 套在主目录 `target/` 补跑（`reg-supp.log`，HEAD `8fc54a9c`）：**19 个二进制 192 passed／0 failed，EXIT=0**（`battle_fmod_e0330` 9、`battle_prod_attack_gather_r75` 4、`battle_quest_board_e0311` 13、`battle_unit_anim_e0332` 19、`camera_state_e0213` 15、`camstate_e0213` 16、`entity_model_binding_e0229_e0235` 9、`entity_render_e0235` 9、`evtctx_e0206` 8、`game_host_chain_e0212_e0209` 5、`jass_e0211` 7、`netcmd_pump_e0210_e0178` 5、`receive_damage_e0240` 19、`replay_playback_e0214` 8、`save_write_orch_e0092` 10、`tick_runtime_e0231` 25、`world_scene_e0249` 5、`world_scene_e0281` 4、`world_scene_threemaps_e0282` 2）。经 `tests/common` 间接引用的其余约 166 套（菜单／渲染／存档等域）未逐个跑——归全量门（多窗口令未跑）。
 
 **VM 核改动面复核（收班前）**：0x12 臂两处写监视通知后的续体泵**已撤**——产品内无 `on_string_array_write` 实现方（仅测试桥），该泵无承载路径，按「`stream_vm.rs` 改动限定在通道所需最小面」不留；0x12 臂对 HEAD 零差。串线写监视整线＝未接（调用方与 VM 侧泵一并登记）。
 
