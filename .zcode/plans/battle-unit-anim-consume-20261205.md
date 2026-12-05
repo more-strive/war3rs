@@ -103,3 +103,12 @@
 - 对局台账追加 `R100` 节；`docs/TRACKS.md` TR-BATTLE 两句（新增「已落码（battle R100…）」条＋R98 条「下一步」句改已消费）；`docs/matrix.md` E-0265 行加 E-0332 引用与 U-B 已闭；`README.md` 对局线「单位动画链写码在途」句改已落码待验。
 - 未同步（归下一次账目窗，任务书限两句）：TRACKS「台账末节索引」行与 TR-BATTLE「前沿与下一入口」行仍停 R99／R86 时点。
 - 本窗新观察 11–16（事实⑦ 第 3 式 OR 掩码不写回、⑩ 决策表一格笔误、D 节 `'Stand - 2'` 请求向量列、S8 压栈前提升址与两路）只登记不改原档，待取证窗定谳。
+
+## 补充令对账（2026-12-05，收班提交 `ca20d90d` 之后；编排窗转达「多窗口开发不要全量跑」补充句）
+
+- **作废三句**：「正式数（全量 --no-fail-fast 与 build）走隔离树」「红集对 GATE-W 读数逐套件对账」「基线：HEAD 全量门…以自己隔离树实跑为准」——未跑 `./war3rs.ps1 test`／`build`、未跑 `cargo test --workspace`（隔离树同）、未做 GATE-W 对账，与上「验证结果」口径一致。
+- **台账与文件面**：追加前重读台账末节＝R99（BOOLEXPR-W）→ 本窗顺延 R100；`script_runtime/unit_attrs_natives/` 下只动了 `q4.rs`，`q5_q6.rs`（BOOLEXPR-2 文件面）与 `mod.rs` 未碰。
+- **对账发现的缺口（如实记）**：任务书「验证」段「至少含」点名的回归清单里，`menu_layer_flipbook_e0303`／`menu_layer_alpha_e0303`／`world_scene_e0249`／`world_scene_e0281`／`world_scene_threemaps_e0282` 五件未进提交前的终态重跑清单；`cargo check` 只查了 `-p war3 --all-targets`、未按任务书查 `--workspace`。已在已提交 HEAD `ca20d90d` 的隔离树（`git archive ca20d90d`，独立 target，testdata junction，零叠加）补跑：
+  - `cargo check --workspace --all-targets` EXIT=0（`war3`＋`war3-recorder`，`Finished … in 1m 30s`）。`war3-recorder` 只用 `war3::harness`，不涉本窗改动面；被改函数的调用方只有 `q4.rs`，`win32`／`harness`／`fontraster` 门后源码与测试不引用本窗改动面（grep 核对），故未另跑 `--all-features`。
+  - 定向 **27 个二进制 216 过／1 红**（原 21 个逐套件同数＋补齐六件）：`menu_layer_flipbook_e0303` 9/9、`menu_layer_alpha_e0303` 4/4、`world_scene_e0249` 5/5、`world_scene_e0281` 4/4、`world_scene_threemaps_e0282` 2/2、`melee_stopmap_e0269` 4/4；红仍只有 e0307 那一例（消息同前）。停点表：`melee_stopmap_e0269` 对套件内嵌基线零变化（未设 `STOPMAP_OUT`／`STOPMAP_FRAMES`，默认帧窗）。
+- 上述读数已回填 `e0332.md` 消费注记「验证」、台账 R100「验收」与 TRACKS R100 条；全量仍未跑（多窗口令）。日志 `.local/uanim-w-20261205/iso2_check_ws.log`／`iso2_test.log`。
