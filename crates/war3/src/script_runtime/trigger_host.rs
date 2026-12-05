@@ -1,34 +1,57 @@
-//! 触发器对象域宿主（E-0211 增补M 消费，2026-11-14；体级锚随项注记）。
+//! 触发器对象域宿主（E-0211 增补M 消费，2026-11-14；增补Z 消费 2026-12-05——
+//! 体级锚随项注记）。
 //!
-//! **证据面**（`evidence/summaries/e0211m-trigger.txt`+面2 既有 raw）：
-//! - **CreateTrigger**＝FUN_6f1deda0：类型门（FUN_6f038b20）→会话+0x54
-//!   生成器引用→**生成器虚调槽 7（vt+0x1c）**建 CTriggerWar3 对象→引用
-//!   计数++→FUN_6f2651d0(handle,0) 句柄注册→返回句柄。句柄值=对象身份
+//! **证据面**（`evidence/summaries/e0211m-trigger.txt`+面2 既有 raw；boolexpr 面＝
+//! `docs/evidence/e0211.md` 增补Z＋`evidence/summaries/e0211-boolexpr-{static,emu}.txt`）：
+//! - **CreateTrigger**＝FUN_6f1deda0：类型门（FUN_6f038b20）→会话+0x54 生成器
+//!   引用→借出事件处理器 `FUN_6f0307e0`（kind 2）经**生成器槽 0**取新 CTriggerWar3
+//!   实例→**挂接体 `FUN_6f038110(实例, 域对象 q)`→槽 9 `FUN_6f278b10`：两枚 kind
+//!   单元取 q 表项 0／1**（勘误候选 13：槽 7＝tag getter，非创建槽）→引用计数
+//!   ++→FUN_6f2651d0(handle,0) 句柄注册→返回句柄。句柄值=对象身份
 //!   （GetHandleId 恒等——面2 定案）。
-//! - **Condition(code)**＝FUN_6f1db5c0：FUN_6f266f90(code) 取函数对象→
-//!   槽 7 建 CTriggerCondition 包装→注册。
-//! - **And/Or/Not**＝FUN_6f1da700/6f1f17a0/6f1f1600：生成器建 boolexpr
-//!   节点→操作数装载（Not 单操作数存对象 +0x24〔obj[9]〕；And 经
-//!   FUN_6f1e7590 双操作数）→注册。
-//! - **TriggerAddCondition**＝FUN_6f1f9050：FUN_6f1d1410 句柄→对象
-//!   （类型 ID 门 0x2b61676c+0x20 旗标）→FUN_6f278820 挂接→注册
-//!   triggercondition 句柄。
+//! - **Condition(code)**＝FUN_6f1db5c0：vm->FUN_6f266f90(code) 取 **'+flt' 实例
+//!   （CFilterFunc 叶——勘误候选 13：原注「槽 7 建 CTriggerCondition 包装」读反；
+//!   tcnd 包装只在 TriggerAddCondition 出现）**→is-a 校验→引用计数++→句柄
+//!   登记。`Filter(code)`＝FUN_6f1e0720 同一调用序列（Z5）——桥侧经
+//!   [`TriggerHost::attach_boolexpr`] 同建叶。
+//! - **And/Or/Not**＝FUN_6f1da700/6f1f17a0/6f1f1600：借出建 boolexpr 节点→**双子式
+//!   经 setter FUN_6f1e7590（And/Or）／单子式内联写 +0x24（Not）：实参须 is-a
+//!   'bExp' 否则按空**（C1／E8）→注册。
+//! - **TriggerAddCondition**＝FUN_6f1f9050：FUN_6f1cec10 句柄→对象→**FUN_6f278820
+//!   恒建 tcnd 包装并头插入表（c 为 null 亦然）；`[包装+0x24]`＝c 当且仅当 c is-a
+//!   'bExp'，否则 0**→注册 triggercondition 句柄。tcnd 包装不在 'bExp' 族内——
+//!   再入式即被置空（勘误候选 15）。
 //! - **TriggerAddAction**＝FUN_6f1f9010：对象取→FUN_6f278690(code) 包
 //!   CTriggerAction→注册 triggeraction 句柄。
-//! - **TriggerExecute**＝FUN_6f1f9100→FUN_6f279d30：执行上下文推
-//!   （FUN_6f26b980(2,·,0)）→+0x58/+0x5c 计数++→FUN_6f279d80→
-//!   **动作环 FUN_6f27a5e0**：走 param_1+8 链表逐节点→TriggerActionNode
-//!   分配（15 参槽编组 FUN_6f27a3f0）→**动作对象虚调槽 7=同步执行 JASS
-//!   函数**；返回值不收集（动作为 takes nothing returns nothing）。
+//! - **TriggerExecute**＝FUN_6f1f9100→**FUN_6f279d30(0)：压槽 2→+0x58/+0x5c
+//!   计数++→动作环 FUN_6f279d80(0)**——**全程不调折算环／聚合器**（E9：条件叶
+//!   未被调用、[+0x74] 不动；「TriggerExecute 前置条件」不存在——Z7）。
+//!   动作环：走 param_1+8 链表逐节点→TriggerActionNode 分配（15 参槽编组
+//!   FUN_6f27a3f0）→**动作对象虚调槽 7=同步执行 JASS 函数**；返回值不收集
+//!   （动作为 takes nothing returns nothing）。
 //!   **TriggerExecuteWait**（0x6f1f9120）同链仅 wait 位参 0→1——位参经
 //!   FUN_6f279d80 透传落 [会话+0x6c]（6f27a5e0 首段体证）；消费方
 //!   FUN_6f27a190 未逐=沿留，产品面与 TriggerExecute 同体。
-//! - **TriggerEvaluate**（FUN_6f2798b0→聚合器）：增补P M① 已闭折算环
-//!   FUN_6f278bb0+聚合器 FUN_6f279170 体级语义——本模块**真执行**
-//!   [`TriggerHost::aggregate`]（AND/OR 并行折无短路+七槽表+acc 持久化）；
-//!   boolexpr 子树求值（vt+0x78 各类型体）=P② 未闭：**条件在档=结构化停**
-//!   （空条件表折算闭：AND=1/OR=0）；上下文推退（FUN_6f26b980(2,·,0)/
-//!   FUN_6f26b710(2,1)）=栈域未建模注记。
+//! - **TriggerEvaluate**（FUN_6f1f90e0：null→EAX=0；尾跳 FUN_6f2798b0：压槽 2→
+//!   聚合器→弹槽 2，**不增 [this+0x58]**）：聚合器＝折算环 FUN_6f278bb0（C4）+七路
+//!   表 FUN_6f279170（C5）——经 [`crate::world_runtime::boolexpr`] **真执行**；
+//!   boolexpr 子树求值体（vt+0x78 槽 30）已闭（增补Z）。
+//!   **叶（CFilterFunc）求值须同步调 JASS 条件函数**：本宿主层无 VM 在场——
+//!   带叶条件＝结构化停（native 臂内 VM 在场，在库重入协议
+//!   `take_reentrant_calls` 无返回值回传通道＝不足，未接项 U1）；域层（VM 外
+//!   fire）由 `tick_exec` 的 realm 同步调码。上下文推退（压槽 2／弹槽 2）在
+//!   臂内无观察面（叶不可调）＝沿留（U4）。
+//! - **kind 来源（C8）**：折算／聚合 kind（`[this+0x48]` IntMini#1）与 fire 门
+//!   kind（`[this+0x64]` IntMini#2）在 CreateTrigger 挂接时取自域对象 q 表项 0／1
+//!   的 `[+0x78]`——**非逐触发器独立量**（勘误候选 14：单元所指＝域对象表项
+//!   整数对象，非 boolexpr 算子码；候选 17：原 `set_eval_kinds` 逐触发器写面
+//!   撤销）。产品＝类型级 [`TriggerKindSource`]；实值运行期未取，沿用建模锚
+//!   「零条件＝AND 折算＝真／fire 门 kind≠0」（E-0269 §4）。fire 门逐触发器值
+//!   另由 IntMini#2 统计值承载（E-0327 ③ Enable/DisableTrigger 写域——
+//!   [`TriggerHost::set_gate_stat_064`]，非 kind 输入面）。
+//! - **折算环遍历序＝入表序**（勘误候选 16：原注「折算可交换故语义无差」理由
+//!   不成立——Z3／E4b 先加先评，条件函数副作用可观察）；`conditions` 下标序即
+//!   入表序。
 //! - **明确不支持**：DestroyTrigger/TriggerClearActions（增补P M③ 已定性
 //!   薄壳——槽23/槽13 共享销毁链体未转录）；事件注册族（TriggerRegisterXxx
 //!   ——**增补P M② 已闭注册族+分发站链，消费=`crate::script_runtime::trigger_events`**；
@@ -45,22 +68,22 @@
 use std::collections::BTreeMap;
 
 use crate::script_runtime::stream_vm::Slot;
+use crate::world_runtime::boolexpr::{
+    self, EvalBlocked, ExprNode, ExprRealm, LeafOutcome, TriggerKindSource, TriggerRealm, NIL,
+};
 
-/// 条件评估证据边界（结构化——锚=证据位）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EvalUnsupported {
-    pub what: &'static str,
-    pub anchor: u32,
-}
+/// 条件评估结构化停（锚=证据位；与 `world_runtime::boolexpr::EvalBlocked` 同型）。
+pub type EvalUnsupported = EvalBlocked;
 
-/// 评估链锚（E-0211 增补P M①；与 trigger_events::va 同值——本模块内聚）。
+/// 评估链锚（E-0211 增补P M①；与 `world_runtime::boolexpr::va` 同值——本模块内聚）。
 pub mod va {
-    /// 折算环 `FUN_6f278bb0`（192B；AND/OR 并行折无短路）。
-    pub const FN_EVAL_LOOP: u32 = 0x6f27_8bb0;
-    /// 聚合器 `FUN_6f279170`（160B；七槽跳表 @0x6f279210+0xa0）。
-    pub const FN_EVAL_AGGREGATOR: u32 = 0x6f27_9170;
-    /// 点火体 `FUN_6f27c020`（47B；计数→kind 门→评估→TEST→动作环）。
-    pub const FN_FIRE: u32 = 0x6f27_c020;
+    use crate::world_runtime::boolexpr::va;
+    /// 折算环 `FUN_6f278bb0`（遍历＝入表序；AND/OR 并行折、跨条件无短路）。
+    pub const FN_EVAL_LOOP: u32 = va::FN_EVAL_LOOP;
+    /// 聚合器 `FUN_6f279170`（七槽跳表 0x6f279210）。
+    pub const FN_EVAL_AGGREGATOR: u32 = va::FN_EVAL_AGGREGATOR;
+    /// 点火体 `FUN_6f27c020`（计数→kind 门→评估→TEST→动作环）。
+    pub const FN_FIRE: u32 = va::FN_FIRE;
 }
 
 /// 句柄起点（0..0x1000 保留给槽号域——产品面区分面，引擎无此约束）。
@@ -73,10 +96,26 @@ pub struct TriggerUnsupported {
     pub anchor: u32,
 }
 
-/// boolexpr 树节点（And/Or/Not/叶子=Condition(code)——操作数域按发射体）。
+/// 宿主层带叶条件的拒因（未接项 U1）：叶须同步执行 JASS 条件函数——native 臂内
+/// （VM 在场）在库重入协议 `take_reentrant_calls` 时序在 native 返回之后且无
+/// 返回值回传通道，不足以承载「压槽→调 VM→状态码==1 取出参原值」。
+pub const LEAF_NEEDS_VM: &str = "boolexpr 叶须同步执行 JASS 条件函数——native 臂内同步嵌套 \
+     VM 调用在库重入协议不足（E-0211 增补Z C2；未接项 U1）";
+
+/// `Condition(null)`／`Filter(null)` 的叶拒因（未接项 U2）：空实参路
+/// `FUN_6f266f90(null)` 体未取（增补Z 沿留⑤）——返「空码实例」还是空句柄两种
+/// 读法叶值相反（门①真 vs 包装内层空计假），产品不选边。
+pub const LEAF_NULL_CODE: &str = "Condition(null) 空实参路 FUN_6f266f90 内部未取（E-0211 增补Z \
+     沿留⑤；未接项 U2）——boolexpr 叶值不选边";
+
+/// code→CFilterFunc 解析核（`Condition`／`Filter` 两原生共用；内部未取）。
+const FN_CODE_RESOLVE: u32 = 0x6f26_6f90;
+
+/// boolexpr 树读面（C1 对象模型的句柄形：叶＝`Condition(code)`／`Filter(code)` 的
+/// 进入字；And/Or/Not 子式句柄——空子式＝0）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BoolExpr {
-    /// Condition(code)：叶=JASS 条件函数进入字。
+    /// 叶＝JASS 条件函数进入字（CFilterFunc 的 code 引用所指）。
     Leaf(u32),
     And(i32, i32),
     Or(i32, i32),
@@ -87,7 +126,9 @@ pub enum BoolExpr {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrigObj {
     Trigger {
-        /// 已挂 boolexpr 句柄（添加序）。
+        /// 条件表：tcnd 包装的内层 boolexpr 句柄（**入表序＝AddCondition 调用序＝
+        /// 折算遍历序**；包装空／内层被置空＝0，按假计）。包装句柄另见
+        /// E-0327 的 `condition_wrappers`。
         conditions: Vec<i32>,
         /// 已挂动作进入字（添加序——动作环执行序；**插入位未证**：挂接体
         /// FUN_6f278690 未取，走序（节点+4=next）闭——产品=添加序承载）。
@@ -95,26 +136,25 @@ pub enum TrigObj {
         /// `[trig+0x20]` 使能旗标（==0 各门放行；E-0211 增补P M⑤ 字段表；
         /// 写方未在档——默认 0=启用）。
         flag_020: i32,
-        /// `[trig+0x64]` CAgentPtr 单元 B 指向 boolexpr 的算子码（fire 体
-        /// kind≠0 门读数——FUN_6f039860 经单元解析被指对象 +0x78）。
-        /// **写方未定位=P④、值↔ctor 映射未证=P③**：显式输入，默认 0=
-        /// 引擎 kind==0「不评估不执行」门（FUN_6f27c020 TEST 定谳）。
+        /// `[trig+0x64]` IntMini#2 统计值＝fire 门 kind 读值（FUN_6f039860 经句柄
+        /// 解析被指对象的 `[+0x78]`——所指＝域对象 q 表项 1 的整数对象，非
+        /// boolexpr 算子码〔勘误候选 14〕）。建触发器时取
+        /// [`TriggerKindSource::gate_initial`]（挂接链，C8）；此后逐触发器写方＝
+        /// E-0327 ③ `EnableTrigger`(push 1)／`DisableTrigger`(push 0)。
         gate_kind_064: u8,
-        /// `[trig+0x48]` CAgentPtr 单元 A 同上读数（折算环+聚合器的 kind 源
-        /// ——FUN_6f278bb0/6f279170 均经 +0x48 单元）。P③/P④ 边界同上。
-        eval_kind_048: u8,
-        /// `[trig+0x58]` 求值计数（fire 体 ++；==1 兼作首条件旗）。
+        /// `[trig+0x58]` 求值计数（fire 体／TriggerExecute ++；==1 兼作首评估旗）。
         eval_count_058: u32,
-        /// `[trig+0x5c]` 执行计数（评估过 TEST 后 ++）。
+        /// `[trig+0x5c]` 执行计数（聚合器真后 ++）。
         exec_count_05c: u32,
         /// `[trig+0x60]` 待决/等待计数（特例键 0x80274 递减 clamp≥0）。
         pending_060: i32,
-        /// `[trig+0x74]` 末次求值结果累加器（聚合器全支写——M①）。
+        /// `[trig+0x74]` 上次折算裸值（聚合器全路径写回——M①／Z4）。
         last_result_074: i32,
     },
     BoolExpr(BoolExpr),
-    /// triggercondition/triggeraction 包装句柄（AddCondition/AddAction 的
-    /// 返回值——引擎各自注册新句柄；产品=包装既有对象）。
+    /// triggercondition／triggeraction 包装句柄（AddCondition/AddAction 的
+    /// 返回值——引擎各自注册新句柄；产品=包装既有对象；内层 0＝包装 `+0x24`
+    /// 被置空〔实参非 `bExp` 族／null〕）。
     Wrapper(i32),
 }
 
@@ -134,6 +174,9 @@ pub struct TriggerHost {
     ring: Vec<u32>,
     /// 战斗事件通知池（P2 战斗基础刀面——Pending 承载，见 [`BattleEventNotice`]）。
     battle_notices: Vec<BattleEventNotice>,
+    /// 两枚 kind 的类型级来源（C8：CreateTrigger 挂接时取域对象 q 表项 0／1——
+    /// 非逐触发器量）。
+    kinds: TriggerKindSource,
 }
 
 /// 战斗事件通知（P2 战斗基础刀面 2026-11-16）。
@@ -158,6 +201,140 @@ pub struct BattleEventNotice {
     pub amount: Option<f32>,
 }
 
+/// 叶读数（宿主层叶求值的读数供给面——无 VM 在场时以显式值代替调码；产品
+/// 运行路径不设，带叶即结构化停）。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct LeafReadings {
+    /// 叶进入字→出参原值（状态码视为 1）。
+    pub values: BTreeMap<u32, i32>,
+    /// 叶调用轨迹（进入字，按调用序）。
+    pub trace: Vec<u32>,
+}
+
+impl LeafReadings {
+    pub fn new(pairs: &[(u32, i32)]) -> Self {
+        LeafReadings {
+            values: pairs.iter().copied().collect(),
+            trace: Vec::new(),
+        }
+    }
+}
+
+/// 触发器 `this` 域访问面（分发站对宿主的门读数与动作环推入）。
+pub trait HostAccess {
+    fn host(&mut self) -> &mut TriggerHost;
+    fn trigger(&self) -> i32;
+}
+
+/// 宿主层触发器 realm（[`TriggerRealm`] 的 `TriggerHost` 适配：叶无 VM 可调——
+/// 结构化停；`leaf_readings` 可选读数供给）。
+pub struct HostRealm<'a> {
+    host: &'a mut TriggerHost,
+    trigger: i32,
+    /// 叶读数供给（`None`＝带叶即结构化停）。
+    pub leaf_readings: Option<LeafReadings>,
+}
+
+impl<'a> HostRealm<'a> {
+    pub fn new(host: &'a mut TriggerHost, trigger: i32) -> Self {
+        HostRealm {
+            host,
+            trigger,
+            leaf_readings: None,
+        }
+    }
+}
+
+impl HostAccess for HostRealm<'_> {
+    fn host(&mut self) -> &mut TriggerHost {
+        self.host
+    }
+
+    fn trigger(&self) -> i32 {
+        self.trigger
+    }
+}
+
+impl ExprRealm for HostRealm<'_> {
+    fn boolexpr_node(&self, handle: i32) -> Option<ExprNode> {
+        self.host.boolexpr_node(handle)
+    }
+
+    fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked> {
+        match &mut self.leaf_readings {
+            Some(readings) => {
+                readings.trace.push(code);
+                Ok(LeafOutcome::Ran {
+                    status: 1,
+                    out: readings.values.get(&code).copied().unwrap_or(0),
+                })
+            }
+            None => Err(TriggerHost::leaf_blocked(code)),
+        }
+    }
+}
+
+impl TriggerRealm for HostRealm<'_> {
+    fn eval_count_058(&self) -> u32 {
+        self.host.trigger_eval_count(self.trigger)
+    }
+
+    fn set_eval_count_058(&mut self, v: u32) {
+        self.host.set_trigger_eval_count(self.trigger, v);
+    }
+
+    fn exec_count_05c(&self) -> u32 {
+        self.host.trigger_exec_count(self.trigger)
+    }
+
+    fn set_exec_count_05c(&mut self, v: u32) {
+        self.host.set_trigger_exec_count(self.trigger, v);
+    }
+
+    fn last_result_074(&self) -> i32 {
+        self.host.trigger_last_result(self.trigger)
+    }
+
+    fn set_last_result_074(&mut self, v: i32) {
+        self.host.set_trigger_last_result(self.trigger, v);
+    }
+
+    fn fold_kind(&self) -> i32 {
+        self.host.kinds.fold_kind
+    }
+
+    fn gate_kind_064(&self) -> i32 {
+        self.host.trigger_gate_kind(self.trigger)
+    }
+
+    fn cond_inner(&self, index: usize) -> Option<i32> {
+        self.host.trigger_cond_inner(self.trigger, index)
+    }
+}
+
+/// 宿主本体的对象域面（供建式 setter 的 is-a 门复用；宿主直接求叶恒结构化停）。
+impl ExprRealm for TriggerHost {
+    fn boolexpr_node(&self, handle: i32) -> Option<ExprNode> {
+        match self.objects.get(&handle)? {
+            TrigObj::BoolExpr(BoolExpr::Leaf(code)) => Some(ExprNode::Filter { code: *code }),
+            TrigObj::BoolExpr(BoolExpr::And(left, right)) => Some(ExprNode::And {
+                left: *left,
+                right: *right,
+            }),
+            TrigObj::BoolExpr(BoolExpr::Or(left, right)) => Some(ExprNode::Or {
+                left: *left,
+                right: *right,
+            }),
+            TrigObj::BoolExpr(BoolExpr::Not(child)) => Some(ExprNode::Not { child: *child }),
+            _ => None,
+        }
+    }
+
+    fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked> {
+        Err(Self::leaf_blocked(code))
+    }
+}
+
 impl TriggerHost {
     pub fn new() -> Self {
         TriggerHost {
@@ -166,6 +343,22 @@ impl TriggerHost {
             pending: Vec::new(),
             ring: Vec::new(),
             battle_notices: Vec::new(),
+            kinds: TriggerKindSource::MODEL_ANCHOR,
+        }
+    }
+
+    /// 宿主层叶结构化停（U1／U2——锚=证据位；域层 realm 对 `code==0` 同用）。
+    pub(crate) fn leaf_blocked(code: u32) -> EvalBlocked {
+        if code == 0 {
+            EvalBlocked {
+                what: LEAF_NULL_CODE,
+                anchor: FN_CODE_RESOLVE,
+            }
+        } else {
+            EvalBlocked {
+                what: LEAF_NEEDS_VM,
+                anchor: boolexpr::va::FN_FILTER_EVAL,
+            }
         }
     }
 
@@ -184,11 +377,101 @@ impl TriggerHost {
         self.battle_notices.len()
     }
 
+    /// 两枚 kind 的类型级来源（C8）。
+    pub fn kind_source(&self) -> TriggerKindSource {
+        self.kinds
+    }
+
+    /// 改写类型级 kind 来源（C8 输入面单点——此后**新建**触发器取初值；已建触发器
+    /// 的 fire 门统计值不受影响）。
+    pub fn set_kind_source(&mut self, source: TriggerKindSource) {
+        self.kinds = source;
+    }
+
+    /// fire 门统计值逐触发器写面（IntMini#2 单元——E-0327 ③ Enable/DisableTrigger
+    /// 写域的产品显式输入；**非 kind 输入面**）。非触发器=No-op。
+    pub fn set_gate_stat_064(&mut self, handle: i32, value: u8) {
+        if let Some(TrigObj::Trigger { gate_kind_064, .. }) = self.trigger_of_mut(handle) {
+            *gate_kind_064 = value;
+        }
+    }
+
+    /// 宿主层触发器 realm（[`TriggerRealm`] 适配——分发站／入口体的 `this` 域）。
+    pub fn realm(&mut self, trigger: i32) -> HostRealm<'_> {
+        HostRealm::new(self, trigger)
+    }
+
+    // —— 触发器 `this` 域字段访问面（宿主层／域层两 realm 适配共用；非触发器
+    //    句柄＝零值读／No-op 写）——
+
+    pub(crate) fn trigger_eval_count(&self, handle: i32) -> u32 {
+        match self.trigger_of(handle) {
+            Some(TrigObj::Trigger { eval_count_058, .. }) => *eval_count_058,
+            _ => 0,
+        }
+    }
+
+    pub(crate) fn set_trigger_eval_count(&mut self, handle: i32, v: u32) {
+        if let Some(TrigObj::Trigger { eval_count_058, .. }) = self.trigger_of_mut(handle) {
+            *eval_count_058 = v;
+        }
+    }
+
+    pub(crate) fn trigger_exec_count(&self, handle: i32) -> u32 {
+        match self.trigger_of(handle) {
+            Some(TrigObj::Trigger { exec_count_05c, .. }) => *exec_count_05c,
+            _ => 0,
+        }
+    }
+
+    pub(crate) fn set_trigger_exec_count(&mut self, handle: i32, v: u32) {
+        if let Some(TrigObj::Trigger { exec_count_05c, .. }) = self.trigger_of_mut(handle) {
+            *exec_count_05c = v;
+        }
+    }
+
+    pub(crate) fn trigger_last_result(&self, handle: i32) -> i32 {
+        match self.trigger_of(handle) {
+            Some(TrigObj::Trigger {
+                last_result_074, ..
+            }) => *last_result_074,
+            _ => 0,
+        }
+    }
+
+    pub(crate) fn set_trigger_last_result(&mut self, handle: i32, v: i32) {
+        if let Some(TrigObj::Trigger {
+            last_result_074, ..
+        }) = self.trigger_of_mut(handle)
+        {
+            *last_result_074 = v;
+        }
+    }
+
+    pub(crate) fn trigger_gate_kind(&self, handle: i32) -> i32 {
+        match self.trigger_of(handle) {
+            Some(TrigObj::Trigger { gate_kind_064, .. }) => i32::from(*gate_kind_064),
+            _ => 0,
+        }
+    }
+
+    pub(crate) fn trigger_cond_inner(&self, handle: i32, index: usize) -> Option<i32> {
+        match self.trigger_of(handle) {
+            Some(TrigObj::Trigger { conditions, .. }) => conditions.get(index).copied(),
+            _ => None,
+        }
+    }
+
     fn register(&mut self, obj: TrigObj) -> i32 {
         let h = self.next_handle;
         self.next_handle += 1;
         self.objects.insert(h, obj);
         h
+    }
+
+    /// 桥侧叶登记（`Filter(code)` 原生——Z5：与 Condition 同建 CFilterFunc）。
+    pub(crate) fn attach_boolexpr(&mut self, handle: i32, expr: BoolExpr) {
+        self.objects.insert(handle, TrigObj::BoolExpr(expr));
     }
 
     fn trigger_of(&self, handle: i32) -> Option<&TrigObj> {
@@ -201,18 +484,6 @@ impl TriggerHost {
     fn trigger_of_mut(&mut self, handle: i32) -> Option<&mut TrigObj> {
         match self.objects.get_mut(&handle) {
             Some(t @ TrigObj::Trigger { .. }) => Some(t),
-            _ => None,
-        }
-    }
-
-    /// boolexpr 句柄解析（含 Wrapper 解引一层——AddCondition 返回值可再入树）。
-    fn boolexpr_of(&self, handle: i32) -> Option<&BoolExpr> {
-        match self.objects.get(&handle) {
-            Some(TrigObj::BoolExpr(b)) => Some(b),
-            Some(TrigObj::Wrapper(inner)) => match self.objects.get(inner) {
-                Some(TrigObj::BoolExpr(b)) => Some(b),
-                _ => None,
-            },
             _ => None,
         }
     }
@@ -241,37 +512,37 @@ impl TriggerHost {
     /// 回落其余桥面）；`Err`＝本域名但证据未闭合（结构化拒绝）。
     pub fn call(&mut self, name: &str, args: &[Slot]) -> Result<Option<Slot>, TriggerUnsupported> {
         match name {
-            // FUN_6f1deda0：生成器槽 7 建对象+句柄注册。
+            // FUN_6f1deda0：生成器槽 0 建对象+挂接链（kind 取域对象表项 0／1）
+            // +句柄注册。
             "CreateTrigger" => Ok(Some(Self::handle_slot(self.register(TrigObj::Trigger {
                 conditions: Vec::new(),
                 actions: Vec::new(),
                 flag_020: 0,
-                // E-0269 §4 消费桥推断（analyst-inference 双锚：引擎 melee
-                // 实测武装〔语料接线〕+折算环 asm 零条件 AND∈{2,6}=true）：
-                // 新触发器运行期根 kind∈{2,6}（AND 折算）——**不得**按
-                // kind=0→OR 空=false 建模（U-B1 现产品缺陷根因）。ctor 嵌入
-                // IntMini {0,−1,−1} 的 attach 实值=运行期 dump 沿留（e0269
-                // 未决①），产品按 AND 族初值承载。
-                gate_kind_064: 2,
-                eval_kind_048: 2,
+                // 挂接链初值＝类型级 kind 源的 fire 门分量（C8）。建模锚＝E-0269
+                // §4 消费桥推断（analyst-inference）：新触发器运行期 fire 门
+                // kind≠0、折算 kind∈{2,6}（AND 折算）——**不得**按 kind=0→OR
+                // 空=false 建模（U-B1 现产品缺陷根因）。
+                gate_kind_064: self.kinds.gate_initial as u8,
                 eval_count_058: 0,
                 exec_count_05c: 0,
                 pending_060: 0,
                 last_result_074: 0,
             })))),
-            // FUN_6f1db5c0：code→CTriggerCondition 包装。
+            // FUN_6f1db5c0：code→CFilterFunc 叶。
             "Condition" => {
                 let entry = args.first().map(|s| s.value as u32).unwrap_or(0);
                 Ok(Some(Self::handle_slot(
                     self.register(TrigObj::BoolExpr(BoolExpr::Leaf(entry))),
                 )))
             }
-            // FUN_6f1da700/6f1f17a0：双操作数 boolexpr 节点。
+            // FUN_6f1da700/6f1f17a0：双操作数 boolexpr 节点——setter FUN_6f1e7590
+            // 的 is-a 'bExp' 门（非 bExp 族实参按空；C1／E8）。
             "And" | "Or" => {
                 let (a, b) = (
                     args.first().map(|s| s.value).unwrap_or(0),
                     args.get(1).map(|s| s.value).unwrap_or(0),
                 );
+                let (a, b) = boolexpr::setter_args(self, a, b);
                 let node = if name == "And" {
                     BoolExpr::And(a, b)
                 } else {
@@ -281,20 +552,27 @@ impl TriggerHost {
                     self.register(TrigObj::BoolExpr(node)),
                 )))
             }
-            // FUN_6f1f1600：单操作数（存对象 +0x24）。
+            // FUN_6f1f1600：单操作数（内联写对象 +0x24——子式同门）。
             "Not" => {
                 let a = args.first().map(|s| s.value).unwrap_or(0);
+                let a = if self.boolexpr_node(a).is_some() {
+                    a
+                } else {
+                    NIL
+                };
                 Ok(Some(Self::handle_slot(
                     self.register(TrigObj::BoolExpr(BoolExpr::Not(a))),
                 )))
             }
-            // FUN_6f1f9050：挂 boolexpr→注册 triggercondition 句柄。
+            // FUN_6f1f9050→FUN_6f278820：恒建 tcnd 包装并头插入表（null 亦然）；
+            // [包装+0x24]＝c 当且仅当 c is-a 'bExp'。
             "TriggerAddCondition" => {
                 let t = args.first().map(|s| s.value).unwrap_or(0);
                 let expr = args.get(1).map(|s| s.value).unwrap_or(0);
+                let inner = boolexpr::setter_args(self, expr, NIL).0;
                 if let Some(TrigObj::Trigger { conditions, .. }) = self.trigger_of_mut(t) {
-                    conditions.push(expr);
-                    let wrapper = self.register(TrigObj::Wrapper(expr));
+                    conditions.push(inner);
+                    let wrapper = self.register(TrigObj::Wrapper(inner));
                     Ok(Some(Self::handle_slot(wrapper)))
                 } else {
                     Ok(Some(Self::null_slot()))
@@ -312,33 +590,38 @@ impl TriggerHost {
                     Ok(Some(Self::null_slot()))
                 }
             }
-            // FUN_6f1f9100→FUN_6f279d30→动作环 FUN_6f27a5e0：动作按添加序
-            // 同步执行（产品=推入 pending，由 VM 0x15 收尾排空——时序等价：
-            // 动作 native 先于 0x15 后续指令）。TriggerExecuteWait
+            // FUN_6f1f9100→FUN_6f279d30(0)：压槽 2→[0x58]++→[0x5c]++→动作环
+            // FUN_6f279d80(0)——动作按添加序同步执行（产品=推入 pending，由 VM
+            // 0x15 收尾排空——时序等价：动作 native 先于 0x15 后续指令）。
+            // **不调折算环／聚合器**（Z7／E9）。TriggerExecuteWait
             // （0x6f1f9120）与 TriggerExecute 同体、仅 wait 位参不同：
             // FUN_6f279d30(1)→FUN_6f279d80(param)→FUN_6f27a5e0 首段把位参
             // 落 [会话+0x6c]（6f27a5e0 体直证；**消费方 FUN_6f27a190 未逐**
             // ——本产品无会话对象，wait 位不建模；动作环执行面同体）。
             "TriggerExecute" | "TriggerExecuteWait" => {
                 let t = args.first().map(|s| s.value).unwrap_or(0);
-                let actions = match self.trigger_of(t) {
-                    Some(TrigObj::Trigger { actions, .. }) => actions.clone(),
-                    _ => Vec::new(),
-                };
-                self.pending.extend_from_slice(&actions);
+                if self.trigger_of(t).is_some() {
+                    let mut realm = self.realm(t);
+                    boolexpr::execute(&mut realm);
+                    let actions = match realm.host.trigger_of(t) {
+                        Some(TrigObj::Trigger { actions, .. }) => actions.clone(),
+                        _ => Vec::new(),
+                    };
+                    realm.host.pending.extend_from_slice(&actions);
+                }
                 Ok(Some(Self::null_slot()))
             }
-            // FUN_6f2798b0→聚合器 FUN_6f279170（增补P M① 体级闭合）：
-            // 真折算+七槽表；句柄解析门失败=返 false（FUN_6f1d1410 失败路）。
-            // 条件在档=P② 结构化停；本 native 无点火头 ++（面2 序）。
+            // FUN_6f1f90e0→FUN_6f2798b0：null→EAX=0；压槽 2→聚合器（折算环
+            // FUN_6f278bb0+七路表 FUN_6f279170 真执行）→弹槽 2；**不增 [0x58]**
+            // （Z7／E9）。带叶条件＝宿主层无 VM 可调→结构化停（U1／U2）。
             "TriggerEvaluate" => {
                 let t = args.first().map(|s| s.value).unwrap_or(0);
-                let count = match self.trigger_of(t) {
-                    Some(TrigObj::Trigger { eval_count_058, .. }) => *eval_count_058,
-                    _ => return Ok(Some(Self::bool_slot(false))),
-                };
-                match self.aggregate(t, count) {
-                    Ok(v) => Ok(Some(Self::bool_slot(v))),
+                if self.trigger_of(t).is_none() {
+                    return Ok(Some(Self::bool_slot(false)));
+                }
+                let mut realm = self.realm(t);
+                match boolexpr::evaluate(&mut realm) {
+                    Ok(eax) => Ok(Some(Self::bool_slot(eax != 0))),
                     Err(e) => Err(TriggerUnsupported {
                         what: e.what,
                         anchor: e.anchor,
@@ -376,70 +659,17 @@ impl TriggerHost {
         }
     }
 
-    /// 条件评估（E-0211 增补P M① 体级转录——FUN_6f278bb0+FUN_6f279170）。
-    ///
-    /// **折算环**：走条件链（链锚 +0x34/+0x38、节点 +4=next——遍历向与插入
-    /// 反序，折算可交换故语义无差），逐条件 `v = obj ? obj.vt+0x78() : 0`；
-    /// AND 折累（初 1，&=v≠0）与 OR 折累（初 0，|=v≠0）**并行无短路**；
-    /// kind∈{2,6} 返 AND 折否则 OR 折（尾 CMOVNZ）。**空条件表**：AND=1/
-    /// OR=0（初值直落——闭语义）。
-    ///
-    /// **聚合器**（FUN_6f279170）：first=[+0x58]==1（`first_flag_count`=
-    /// 计数当前值——点火体 ++ 后传入/TriggerEvaluate 原值传入）；acc=
-    /// [+0x74] 旧值；kind=+0x48 单元算子码（`TrigObj::Trigger` 的
-    /// `eval_kind_048` 字段）；七槽表 case0·2=直返折算/1=取反/3=!first∧
-    /// acc≠result/4·6=result∧(first∨acc==0)/5=!result∧(first∨acc≠0)/
-    /// 默认=0；**全支写** [+0x74]=result。
-    ///
-    /// **P② 边界**：boolexpr 各类型 vt+0x78 求值体未取——条件在档=结构化
-    /// 停（不猜值）；kind↔ctor 写值映射经 E-0269 §4 消费桥收口（新触发器
-    /// =AND 族 2/2 初值——引擎行为一致面建模）。
-    pub fn aggregate(
-        &mut self,
-        handle: i32,
-        first_flag_count: u32,
-    ) -> Result<bool, EvalUnsupported> {
-        let Some(TrigObj::Trigger {
-            conditions,
-            eval_kind_048,
-            last_result_074,
-            ..
-        }) = self.objects.get_mut(&handle)
-        else {
-            // 句柄不解析=无聚合面（调用方按门形处理；TriggerEvaluate 返 false）。
+    /// 条件评估（TriggerEvaluate 体 FUN_6f2798b0 的聚合器面——折算环
+    /// FUN_6f278bb0〔遍历＝入表序、AND/OR 并行折跨条件无短路〕+七路表
+    /// FUN_6f279170〔first=[+0x58]==1、全路径写回 [+0x74]〕，转录在
+    /// [`crate::world_runtime::boolexpr`]）。句柄不解析＝无聚合面（返 false）。
+    /// 带叶条件＝宿主层结构化停（U1／U2）。
+    pub fn aggregate(&mut self, handle: i32) -> Result<bool, EvalUnsupported> {
+        if self.trigger_of(handle).is_none() {
             return Ok(false);
-        };
-        let kind = *eval_kind_048;
-        // 折算环 FUN_6f278bb0：AND/OR 并行折无短路——**初值即空表结果**
-        // （AND 折累初 1/OR 折累初 0，闭语义）；条件在档=首条件即结构化停
-        // （引擎恒走完全表，产品不猜单条件值——累计形随 P② 闭合恢复）。
-        let (and_acc, or_acc) = (true, false);
-        for &cond in conditions.iter() {
-            // P②：该条件的 boolexpr vt+0x78 求值体未取。树在档性不改变边界。
-            let _ = self.boolexpr_of(cond);
-            return Err(EvalUnsupported {
-                what: "boolexpr vt+0x78 子树求值体未取（P②——条件在档触发器评估）",
-                anchor: va::FN_EVAL_LOOP,
-            });
         }
-        let fold = if kind == 2 || kind == 6 {
-            and_acc
-        } else {
-            or_acc
-        };
-        // 聚合器 FUN_6f279170 七槽表（acc=旧值读先于写）。
-        let first = first_flag_count == 1;
-        let acc = *last_result_074;
-        let out = match kind {
-            0 | 2 => fold,
-            1 => !fold,
-            3 => !first && acc != fold as i32,
-            4 | 6 => fold && (first || acc == 0),
-            5 => !fold && (first || acc != 0),
-            _ => false,
-        };
-        *last_result_074 = fold as i32;
-        Ok(out)
+        let mut realm = self.realm(handle);
+        boolexpr::evaluate(&mut realm).map(|eax| eax != 0)
     }
 
     /// 对账面：句柄→对象查询。
@@ -447,31 +677,29 @@ impl TriggerHost {
         self.objects.get(&handle)
     }
 
-    /// 对账面：boolexpr 树解析（Wrapper 解引）。
+    /// 对账面：boolexpr 树解析（仅 `bExp` 族——tcnd 包装不再入树〔勘误候选 15〕）。
     pub fn boolexpr(&self, handle: i32) -> Option<&BoolExpr> {
-        self.boolexpr_of(handle)
+        match self.objects.get(&handle) {
+            Some(TrigObj::BoolExpr(b)) => Some(b),
+            _ => None,
+        }
+    }
+
+    /// 对账面：句柄→boolexpr 对象节点（C1；空句柄／非 `bExp` 族〔含 tcnd 包装、
+    /// 触发器句柄〕／不可达＝None——即「空子式」）。
+    pub fn boolexpr_node(&self, handle: i32) -> Option<ExprNode> {
+        ExprRealm::boolexpr_node(self, handle)
+    }
+
+    /// 对账面：句柄是否 `bExp` 族对象（建式 is-a 门）。
+    pub fn is_boolexpr(&self, handle: i32) -> bool {
+        self.boolexpr_node(handle).is_some()
     }
 
     /// 分发站访问面（E-0211 增补P M②/M⑤ 消费，刀6）：触发器对象可变引用
     /// （非 Trigger 对象/句柄空=None；分发站=`crate::script_runtime::trigger_events`）。
     pub fn trigger_mut(&mut self, handle: i32) -> Option<&mut TrigObj> {
         self.trigger_of_mut(handle)
-    }
-
-    /// 双 kind 单元写面（+0x64 门 kind 与 +0x48 折算/聚合 kind）。**P③/P④
-    /// 已由 E-0269 §4 收口**（消费桥推断：新触发器=AND 族〔ctor 初值 2/2，
-    /// 见 `Trigger` 构造〕；写方运行期 dump=e0269 未决①沿留）——本面保留
-    /// 为非 AND 族测试与运行期写方落码后的供给通道。非触发器=No-op。
-    pub fn set_eval_kinds(&mut self, handle: i32, gate_kind_064: u8, eval_kind_048: u8) {
-        if let Some(TrigObj::Trigger {
-            gate_kind_064: g,
-            eval_kind_048: e,
-            ..
-        }) = self.trigger_of_mut(handle)
-        {
-            *g = gate_kind_064;
-            *e = eval_kind_048;
-        }
     }
 
     /// 分发站点火尾（FUN_6f27c020→FUN_6f279d80(0) 动作环——与 TriggerExecute

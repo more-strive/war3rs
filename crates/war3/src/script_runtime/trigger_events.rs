@@ -24,10 +24,13 @@
 //!   [node+0x18] vt 槽3=分发站同槽）——本域仍**无自主触发面**：注册与分发
 //!   全是显式调用；执行链接线（GameTick→四族→族1 fire→本域）=
 //!   `crate::script_runtime::tick_exec`。
-//! - 评估双通道：`EvalInput::Real`＝M① 真执行（折算环+七槽表）；kind↔ctor
-//!   映射（P③）与双单元写方（P④）未闭——kind=触发器显式字段；boolexpr
-//!   子树求值（P②，vt+0x78 各类型体未取）——条件在档=结构化
-//!   [`DispatchOutcome::EvalBlocked`]。`EvalInput::Reading`＝读数面（既有）。
+//! - 评估双通道：`EvalInput::Real`＝真执行（增补Z：折算环 FUN_6f278bb0+七路表
+//!   FUN_6f279170+boolexpr 子树求值体经 `crate::world_runtime::boolexpr` 转录）；
+//!   kind＝类型级 `trigger_host::TriggerKindSource`（C8）＋fire 门逐触发器统计值。
+//!   **叶（CFilterFunc）求值须同步调 JASS 条件函数**：宿主层／native 臂内在库
+//!   重入协议不足＝结构化 [`DispatchOutcome::EvalBlocked`]（未接项 U1）；域层
+//!   （VM 外 fire）经 [`dispatch_in`] 的 realm 同步调码。`EvalInput::Reading`＝
+//!   读数面（既有）。
 //! - 源有效性门公式（`[[源+0xc]+0x28]&[+0x24]==0xffffffff→0`）=源对象内部
 //!   域未建模——读数显式供给。
 
@@ -616,8 +619,9 @@ pub enum DispatchOutcome {
     SourceInvalid,
     /// 点火完成（FUN_6f27c020 全序）。
     Fired(FireReport),
-    /// 真评估结构化停（P② boolexpr vt+0x78 求值体未取；计数 ++ 已按引擎序
-    /// 先行落账——点火头 ++ 先于评估）。
+    /// 真评估结构化停（boolexpr 求值体已闭〔增补Z〕——停因＝叶须同步调 JASS
+    /// 条件函数而调用域无此通道〔未接项 U1／U2〕；计数 ++ 已按引擎序先行
+    /// 落账——点火头 ++ 先于评估）。
     EvalBlocked { what: &'static str, anchor: u32 },
 }
 
@@ -645,122 +649,19 @@ pub enum EvalInput {
     /// 读数供给（宿主/既有测试面）：`gate_kind`=[trig+0x64] 单元算子码读数
     /// （P③ 未决不推导）；`result`=聚合器返回值读数。
     Reading { gate_kind: u8, result: bool },
-    /// 真评估（M① 已闭）：gate kind=触发器 `gate_kind_064` 字段；评估=
-    /// [`TriggerHost::aggregate`]（FUN_6f278bb0 折算环+FUN_6f279170 七槽表
-    /// 真执行；条件在档=P② 结构化停）。
+    /// 真评估：点火体 FUN_6f27c020——fire 门 kind=realm 的 `[trig+0x64]` 读数
+    /// （逐触发器统计值）；评估＝`world_runtime::boolexpr::fire`（折算环
+    /// FUN_6f278bb0+聚合器 FUN_6f279170 真执行；叶经 realm 调码，无通道＝
+    /// 结构化停〔未接项 U1〕）。
     Real,
 }
 
-/// 分发站（FUN_6f27b0b0→FUN_6f27c020 可执行转录）。
-///
-/// `source_valid`=源有效性门读数（源对象内部域未建模——读数供给）。
-/// **无自主触发面**——本函数只被显式调用（源侧 walker=E-0231 增补Q 定谳
-/// FUN_6f0370f0；消费接线=`crate::script_runtime::tick_exec`）。
-pub fn dispatch(
-    host: &mut TriggerHost,
-    target_trigger: i32,
-    event_key: u32,
-    source_valid: bool,
-    eval: EvalInput,
-) -> DispatchOutcome {
-    // 解析+型门（FUN_6f037350→'lga+'）——读面一次绑定。
-    let (flag_020, pending_060, eval_count, exec_count, gate_kind_field) =
-        match host.trigger_mut(target_trigger) {
-            Some(TrigObj::Trigger {
-                flag_020,
-                pending_060,
-                gate_kind_064,
-                eval_count_058,
-                exec_count_05c,
-                ..
-            }) => (
-                *flag_020,
-                *pending_060,
-                *eval_count_058,
-                *exec_count_05c,
-                *gate_kind_064,
-            ),
-            _ => return DispatchOutcome::TriggerNotResolved,
-        };
-    // 使能门（[+0x20]==0 放行）。
-    if flag_020 != 0 {
-        return DispatchOutcome::Disabled;
-    }
-    // 特例键 0x80274：待决计数递减 clamp≥0，返 1 不点火。
-    if event_key == KEY_PENDING_DECREMENT {
-        let remaining = (pending_060 - 1).max(0);
-        if let Some(TrigObj::Trigger { pending_060, .. }) = host.trigger_mut(target_trigger) {
-            *pending_060 = remaining;
-        }
-        return DispatchOutcome::PendingDecrement { remaining };
-    }
-    // 源有效性门（读数供给）。
-    if !source_valid {
-        return DispatchOutcome::SourceInvalid;
-    }
-    // 上下文栈四压 {2,trig,0}/{4,源,1}/{5,源句柄,1}/{6,键−0x80200}（形状
-    // 登记；栈域未建模；槽 5 读回消费=GetExpiredTimer——tick_exec 承载）
-    // → 点火体 FUN_6f27c020：**[+0x58]++ 先行**（引擎序：++→kind 门→评估）。
-    let new_eval_count = eval_count + 1;
-    if let Some(TrigObj::Trigger { eval_count_058, .. }) = host.trigger_mut(target_trigger) {
-        *eval_count_058 = new_eval_count;
-    }
-    let (gate_kind, eval_result) = match eval {
-        EvalInput::Reading { gate_kind, result } => (gate_kind, result),
-        EvalInput::Real => {
-            if gate_kind_field != 0 {
-                match host.aggregate(target_trigger, new_eval_count) {
-                    Ok(result) => (gate_kind_field, result),
-                    Err(e) => {
-                        return DispatchOutcome::EvalBlocked {
-                            what: e.what,
-                            anchor: e.anchor,
-                        }
-                    }
-                }
-            } else {
-                (gate_kind_field, false)
-            }
-        }
-    };
-    let kind_gate_open = gate_kind != 0;
-    let (evaluated, eval_passed) = if kind_gate_open {
-        // FUN_6f279170 评估；TEST 位=执行门。
-        (true, eval_result)
-    } else {
-        (false, false)
-    };
-    // 聚合器全支写 [trig+0x74]=result（M①；勘正：原实现仅 TEST 过写——评估
-    // 执行即写）。Real 面 aggregate 内已写；Reading 面在此补写。
-    if evaluated {
-        if matches!(eval, EvalInput::Reading { .. }) {
-            if let Some(TrigObj::Trigger {
-                last_result_074, ..
-            }) = host.trigger_mut(target_trigger)
-            {
-                *last_result_074 = i32::from(eval_result);
-            }
-        }
-    }
-    let mut new_exec_count = exec_count;
-    let mut actions_queued = 0;
-    if evaluated && eval_passed {
-        new_exec_count += 1;
-        if let Some(TrigObj::Trigger { exec_count_05c, .. }) = host.trigger_mut(target_trigger) {
-            *exec_count_05c = new_exec_count;
-        }
-        // 动作环 FUN_6f279d80(0)——与 TriggerExecute 同环（pending 推入）。
-        actions_queued = host.push_actions_for_fire(target_trigger);
-    }
-    DispatchOutcome::Fired(FireReport {
-        eval_count_058: new_eval_count,
-        kind_gate_open,
-        evaluated,
-        eval_passed,
-        exec_count_05c: new_exec_count,
-        actions_queued,
-    })
-}
+// ===== 分发站＋点火体（实现=trigger_events/dispatch.rs；增补Z 消费——泛化到
+// 触发器 realm，宿主层 dispatch／域层 dispatch_in 共用同一门序） =====
+
+mod dispatch;
+
+pub use dispatch::{dispatch, dispatch_in};
 
 // ===== 死亡链执行序模型（E-0247 消费刀 2026-11-17；档=
 // `docs/evidence/e0247.md`+crossnotify 增补）=====

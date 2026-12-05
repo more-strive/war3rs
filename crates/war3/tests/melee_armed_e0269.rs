@@ -113,7 +113,7 @@ fn zero_condition_trigger_evaluate_true_and_execute_runs() {
     assert_eq!(trace, 1, "TriggerExecute 动作执行（无 set_eval_kinds）");
 }
 
-// ===== 2) ctor 初值=AND 族 2/2（消费桥承载面） =====
+// ===== 2) 建触发器初值＝类型级 kind 源（建模锚：折算 AND 族、fire 门≠0） =====
 
 #[test]
 fn create_trigger_ctor_kinds_are_and_family() {
@@ -124,20 +124,30 @@ fn create_trigger_ctor_kinds_are_and_family() {
     let r = domain.run_named(&program, "<init>");
     assert!(matches!(r, boot::RunOutcome::Ran { .. }));
     run(&mut domain, &program, "main");
-    // 对象域读面：新触发器双 kind=2/2（E-0269 §4 消费桥——非 0）。
+    // **旧锚改注（E-0211 增补Z C8，2026-12-05）**：原断言「新触发器双 kind=2/2」
+    // 把 fire 门与折算 kind 当作逐触发器字段——Z8 定谳两枚 kind 在 CreateTrigger
+    // 挂接时取自域对象 q 表项 0／1 的 `[+0x78]`（非逐触发器量、实值运行期未
+    // 取），产品改类型级 `TriggerKindSource`（勘误候选 14／17）：折算 kind＝源
+    // （建模锚 2）、fire 门初值＝源的 gate 分量（建模锚≠0）——E-0269 §4 消费桥
+    // 「折算 AND 族／fire 门≠0」两点保持。
     use war3::script_runtime::stream_vm::NativeBridge;
     let t = domain
         .core
         .try_call("CreateTrigger", &[])
         .expect("句柄")
         .value;
+    let source = domain.core.host.kind_source();
+    assert_eq!(source, war3::world_runtime::boolexpr::TriggerKindSource::MODEL_ANCHOR);
+    assert!(
+        war3::world_runtime::boolexpr::and_mode(source.fold_kind),
+        "折算 AND 族（零条件＝真）"
+    );
     match domain.core.host.object(t) {
         Some(war3::script_runtime::trigger_host::TrigObj::Trigger {
-            gate_kind_064,
-            eval_kind_048,
-            ..
+            gate_kind_064, ..
         }) => {
-            assert_eq!((*gate_kind_064, *eval_kind_048), (2, 2), "ctor=AND 族初值");
+            assert_ne!(*gate_kind_064, 0, "fire 门初值≠0");
+            assert_eq!(i32::from(*gate_kind_064), source.gate_initial);
         }
         other => panic!("触发器对象在场：{other:?}"),
     }
@@ -160,8 +170,9 @@ fn gate_kind_zero_blocks_fire_while_eval_still_true() {
         .try_call("CreateTrigger", &[])
         .expect("CreateTrigger")
         .value;
-    // 显式关 gate（+0x64 kind=0）：FUN_6f27c020 JZ 跳过全部。
-    domain.core.host.set_eval_kinds(t, 0, 2);
+    // 显式关 fire 门统计值（+0x64 kind=0；折算 kind 仍取类型级来源=2——
+    // E-0211 增补Z C8）：FUN_6f27c020 JZ 跳过全部。
+    domain.core.host.set_gate_stat_064(t, 0);
     // TriggerEvaluate 照跑（评估≠fire 门）：零条件 AND=1。
     let v = domain
         .core

@@ -84,6 +84,12 @@ fn stopmap_rules_on_synthetic_entries() {
                 entry: 3,
                 outcome: Ok(exit(code)),
             },
+            // 条件叶逐条调码行（E-0211 增补Z）——与动作行同两规则。
+            TriggerJournalOp::ConditionRun {
+                trigger: 1,
+                entry: 3,
+                outcome: Ok(exit(code)),
+            },
             TriggerJournalOp::TimerHandlerRun {
                 handle: 5,
                 entry: 3,
@@ -106,6 +112,11 @@ fn stopmap_rules_on_synthetic_entries() {
             outcome: Some(Err(bad())),
         },
         TriggerJournalOp::ActionRun {
+            entry: 3,
+            outcome: Err(bad()),
+        },
+        TriggerJournalOp::ConditionRun {
+            trigger: 1,
             entry: 3,
             outcome: Err(bad()),
         },

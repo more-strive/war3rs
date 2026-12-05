@@ -170,8 +170,10 @@ pub struct VariableDispatchRecord {
 /// notify 键门 [evt+8]==0x80268 在本路结构性成立（evt 键恒
 /// [`KEY_VAR_CHANGED_EVENT`]——回调B 单一构造方）。源有效性门读数 true
 /// ＝本域注册源在档（`tick_exec` 族1 fire 同口径）；评估
-/// `EvalInput::Real`（触发器 `gate_kind_064`/`eval_kind_048` 为 P③/P④
-/// 边界显式输入——默认 0=kind 门关不评估，与引擎 kind==0 门同形）。
+/// `EvalInput::Real`（两枚 kind＝类型级来源 [`crate::world_runtime::boolexpr::
+/// TriggerKindSource`]＋fire 门统计值——E-0211 增补Z C8，旧注「`gate_kind_064`/
+/// `eval_kind_048` 逐触发器显式输入、默认 0」作废；本路宿主层 realm 无 VM 在场，
+/// 条件叶＝结构化停 `EvalBlocked`，零条件触发器照常点火）。
 pub fn notify_string_write(
     registry: &VariableEventRegistry,
     host: &mut TriggerHost,

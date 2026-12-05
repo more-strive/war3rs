@@ -2,7 +2,7 @@
 
 use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::VmError;
-use crate::script_runtime::trigger_events::{self, DispatchOutcome, EvalInput};
+use crate::script_runtime::trigger_events::{self, DispatchOutcome};
 
 use super::{TickExecDomain, TriggerJournalOp};
 
@@ -238,7 +238,7 @@ impl TickExecDomain {
     /// FUN_6f633650 素 CEvent→dedw notify FUN_6f25e6d0 归因转换→sub 桶）。
     /// 每键=在册门 FUN_6f0566d0 零注册短路（gate 先于 AGILE 借出）→
     /// FUN_6f245080 激发核转录（journal `DeathFireCore`）→按注册序逐触发器
-    /// 走分发站 [`trigger_events::dispatch`]（journal `Dispatched`）→
+    /// 走分发站 [`Self::fire_trigger`]（journal `Dispatched`）→
     /// Fired+eval_passed 弹动作环（journal `ActionRun`——execute_family1_fire
     /// 同形）。
     ///
@@ -283,23 +283,10 @@ impl TickExecDomain {
             let mut dispatched = Vec::new();
             let mut action_runs = Vec::new();
             for trigger in targets {
-                let outcome = trigger_events::dispatch(
-                    &mut self.core.host,
-                    trigger,
-                    *key,
-                    source_valid,
-                    EvalInput::Real,
-                );
-                self.core.journal_push(TriggerJournalOp::Dispatched {
-                    trigger,
-                    key: *key,
-                    outcome: outcome.clone(),
-                });
-                if let DispatchOutcome::Fired(report) = &outcome {
-                    if report.eval_passed {
-                        action_runs.extend(self.drain_action_entries(program));
-                    }
-                }
+                // 分发站→点火（域层 realm：条件函数真求值——槽 2 窗口在内；E-0211
+                // 增补Z）→动作环；分发站逐门结果落档在 fire_trigger 内。
+                let (outcome, runs) = self.fire_trigger(program, trigger, *key, source_valid);
+                action_runs.extend(runs);
                 dispatched.push((trigger, outcome));
             }
             // 回收位（FUN_6f2662e0 对应面——窗口收口清）。
@@ -325,7 +312,7 @@ impl TickExecDomain {
     /// （`registered_for_region`——他 region 行拒）→filter 门（带 filter 行
     /// 过 `filter_eval(handle)`——评价面=调用方供给，filterfunc VM 调用
     /// 接线=下一刀）→零目标短路→`RegionFireCore`+ctx 事件源槽（进/出
-    /// 单位=GetTriggerUnit 族底座）→`trigger_events::dispatch` 逐触发器→
+    /// 单位=GetTriggerUnit 族底座）→`Self::fire_trigger` 逐触发器→
     /// Fired+eval_passed 弹动作→窗口收口清。
     pub fn emit_region_event(
         &mut self,
@@ -384,23 +371,10 @@ impl TickExecDomain {
         let mut dispatched = Vec::new();
         let mut action_runs = Vec::new();
         for trigger in after_filter {
-            let outcome = trigger_events::dispatch(
-                &mut self.core.host,
-                trigger,
-                key,
-                source_valid,
-                EvalInput::Real,
-            );
-            self.core.journal_push(TriggerJournalOp::Dispatched {
-                trigger,
-                key,
-                outcome: outcome.clone(),
-            });
-            if let DispatchOutcome::Fired(report) = &outcome {
-                if report.eval_passed {
-                    action_runs.extend(self.drain_action_entries(program));
-                }
-            }
+            // 分发站→点火（域层 realm：条件函数真求值——槽 2 窗口在内；E-0211
+            // 增补Z）→动作环；分发站逐门结果落档在 fire_trigger 内。
+            let (outcome, runs) = self.fire_trigger(program, trigger, key, source_valid);
+            action_runs.extend(runs);
             dispatched.push((trigger, outcome));
         }
         self.core.ctx_event_source = None;
@@ -427,7 +401,7 @@ impl TickExecDomain {
     /// 每键：journal `ItemFireCore`→在册门（`registered_for` 空＝短路，引擎 gate
     /// `FUN_6f0566d0` 先于借出）→fire 窗口置事件源槽（单位——wrapper
     /// `FUN_6f24d3c0(unit)` 填充）、事件键、被操作物品槽（`GetManipulatedItem`
-    /// 读回面）→`trigger_events::dispatch` 逐触发器→Fired+eval_passed 弹动作→窗口
+    /// 读回面）→`Self::fire_trigger` 逐触发器→Fired+eval_passed 弹动作→窗口
     /// 收口清。镜像 [`TickExecDomain::emit_unit_death`]。两键均按注册表全量分发
     /// （owner 玩家桶／单位自桶的过滤面未建模——与死亡发射同口径）。
     pub fn emit_item_event(
@@ -472,23 +446,10 @@ impl TickExecDomain {
             let mut dispatched = Vec::new();
             let mut action_runs = Vec::new();
             for trigger in targets {
-                let outcome = trigger_events::dispatch(
-                    &mut self.core.host,
-                    trigger,
-                    key,
-                    source_valid,
-                    EvalInput::Real,
-                );
-                self.core.journal_push(TriggerJournalOp::Dispatched {
-                    trigger,
-                    key,
-                    outcome: outcome.clone(),
-                });
-                if let DispatchOutcome::Fired(report) = &outcome {
-                    if report.eval_passed {
-                        action_runs.extend(self.drain_action_entries(program));
-                    }
-                }
+                // 分发站→点火（域层 realm：条件函数真求值——槽 2 窗口在内；E-0211
+                // 增补Z）→动作环；分发站逐门结果落档在 fire_trigger 内。
+                let (outcome, runs) = self.fire_trigger(program, trigger, key, source_valid);
+                action_runs.extend(runs);
                 dispatched.push((trigger, outcome));
             }
             self.core.ctx_event_source = None;
@@ -532,7 +493,7 @@ impl TickExecDomain {
     ///   交互方至 `[+0x38/+0x3c]`；
     /// - 单位级：`0x6f67b560` 写交互方至 `[+0x2c/+0x30]`，玩家级对不填
     ///   （零初始化对——`GetAttacker` 在单位级键下不读它）。
-    /// →`trigger_events::dispatch` 逐触发器→Fired+eval_passed 弹动作→窗口收口
+    /// →`Self::fire_trigger` 逐触发器→Fired+eval_passed 弹动作→窗口收口
     /// 清（两对一并清）。
     pub fn emit_unit_interaction(
         &mut self,
@@ -569,23 +530,10 @@ impl TickExecDomain {
             let mut dispatched = Vec::new();
             let mut action_runs = Vec::new();
             for trigger in targets {
-                let outcome = trigger_events::dispatch(
-                    &mut self.core.host,
-                    trigger,
-                    key,
-                    source_valid,
-                    EvalInput::Real,
-                );
-                self.core.journal_push(TriggerJournalOp::Dispatched {
-                    trigger,
-                    key,
-                    outcome: outcome.clone(),
-                });
-                if let DispatchOutcome::Fired(report) = &outcome {
-                    if report.eval_passed {
-                        action_runs.extend(self.drain_action_entries(program));
-                    }
-                }
+                // 分发站→点火（域层 realm：条件函数真求值——槽 2 窗口在内；E-0211
+                // 增补Z）→动作环；分发站逐门结果落档在 fire_trigger 内。
+                let (outcome, runs) = self.fire_trigger(program, trigger, key, source_valid);
+                action_runs.extend(runs);
                 dispatched.push((trigger, outcome));
             }
             self.core.ctx_event_source = None;
@@ -640,23 +588,10 @@ impl TickExecDomain {
             let mut dispatched = Vec::new();
             let mut action_runs = Vec::new();
             for trigger in targets {
-                let outcome = trigger_events::dispatch(
-                    &mut self.core.host,
-                    trigger,
-                    key,
-                    source_valid,
-                    EvalInput::Real,
-                );
-                self.core.journal_push(TriggerJournalOp::Dispatched {
-                    trigger,
-                    key,
-                    outcome: outcome.clone(),
-                });
-                if let DispatchOutcome::Fired(report) = &outcome {
-                    if report.eval_passed {
-                        action_runs.extend(self.drain_action_entries(program));
-                    }
-                }
+                // 分发站→点火（域层 realm：条件函数真求值——槽 2 窗口在内；E-0211
+                // 增补Z）→动作环；分发站逐门结果落档在 fire_trigger 内。
+                let (outcome, runs) = self.fire_trigger(program, trigger, key, source_valid);
+                action_runs.extend(runs);
                 dispatched.push((trigger, outcome));
             }
             self.core.ctx_event_source = None;

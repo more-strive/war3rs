@@ -86,6 +86,8 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::TimerFire { .. } => "TimerFire",
         TriggerJournalOp::Dispatched { .. } => "Dispatched",
         TriggerJournalOp::ActionRun { .. } => "ActionRun",
+        // E-0211 增补Z 消费（2026-12-05）：条件叶逐条调码行（域层 fire 路径）。
+        TriggerJournalOp::ConditionRun { .. } => "ConditionRun",
         TriggerJournalOp::TimerHandlerRun { .. } => "TimerHandlerRun",
         TriggerJournalOp::ReentrantDrain { .. } => "ReentrantDrain",
         TriggerJournalOp::HostRun { .. } => "HostRun",
@@ -364,8 +366,9 @@ endfunction
 
 // ===== 3) 回放确定性：同程序同带⇒同 journal+同域可观察面 =====
 
-/// 带含：门关帧/暂停帧/周期重臂窗/SetEvalKinds（P③/P④ 产品显式输入）；
-/// 双跑 journal 全量相等+定时器域/注册表/全局 hits 同值。
+/// 带含：门关帧/暂停帧/周期重臂窗/类型级 kind 源＋fire 门统计值（产品显式输入
+/// ——E-0211 增补Z C8：两枚 kind 出自域对象表，旧带步 `SetEvalKinds{trigger,..}`
+/// 逐触发器写面撤销）；双跑 journal 全量相等+定时器域/注册表/全局 hits 同值。
 #[test]
 fn replay_tape_determinism() {
     let src = "\
@@ -399,19 +402,20 @@ endfunction
         let t = domain.core.registry.registrations()[0].trigger;
         t
     };
-    // 带构造（先起一域定 SetEvalKinds 的触发器句柄，回放带按句柄复放）。
+    // 带构造（先起一域定 fire 门统计值步骤的触发器句柄，回放带按句柄复放）。
     let probe = {
         let mut d = replay(&program, &[ReplayStep::Call { name: "arm" }]);
         eval_kinds(&mut d)
     };
     let tape: Vec<ReplayStep<'_>> = vec![
         ReplayStep::Call { name: "<init>" },
-        ReplayStep::Call { name: "arm" },
-        ReplayStep::SetEvalKinds {
-            trigger: probe,
-            gate_kind_064: 2,
-            eval_kind_048: 2,
+        // 建触发器前给类型级 kind 源（折算 AND 族／fire 门初值 2）。
+        ReplayStep::SetKindSource {
+            fold_kind: 2,
+            gate_initial: 2,
         },
+        ReplayStep::Call { name: "arm" },
+        ReplayStep::SetGateStat { trigger: probe, value: 2 },
         ReplayStep::Tick {
             gate_open: false,
             paused: false,

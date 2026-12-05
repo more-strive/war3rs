@@ -2,6 +2,8 @@
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::trigger_host::{BoolExpr, TriggerHost};
+use crate::world_runtime::boolexpr::{self, ExprNode, ExprRealm, LeafOutcome};
 
 use super::super::{
     FilterFuncRecord, ForceRecord, ForforcePlan, ForgroupPlan, GroupRecord, RectRecord,
@@ -10,6 +12,42 @@ use super::super::{
 use super::{
     handle_arg, handle_slot, null_slot, player_slot_of, real_arg, unsupported, TickExecCore,
 };
+
+/// native 臂内过滤式求值（VM 在场；E-0211 增补Z C7／Z6）。
+impl ExprRealm for TickExecCore {
+    fn boolexpr_node(&self, handle: i32) -> Option<ExprNode> {
+        self.host.boolexpr_node(handle)
+    }
+
+    /// 叶须同步调 JASS 过滤函数——native 臂内在库重入协议不足＝结构化停
+    /// （未接项 U1；拒因与宿主层同源）。
+    fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, boolexpr::EvalBlocked> {
+        Err(TriggerHost::leaf_blocked(code))
+    }
+}
+
+impl TickExecCore {
+    /// 枚举过滤式求值：句柄经 is-a `bExp` 门——不可达／非 `bExp` 族＝**置空**
+    /// （`None`＝无过滤＝全过）；可解析树经 `boolexpr::eval_expr` 精确求值
+    /// （`Some(Ok(v))`——无叶树如 `And(null,null)`＝假）；**含叶**＝须逐被枚举物
+    /// 压槽（单位 7／玩家 8）后同步调 JASS 过滤函数＝在库重入协议不足→结构化拒
+    /// （未接项 U1；锚=原生体）。过滤期的逐物槽事件序模型见
+    /// `world_runtime::boolexpr::group_callback`。
+    fn eval_filter_in_arm(
+        &mut self,
+        filter: i32,
+        name: &str,
+        anchor: u32,
+    ) -> Option<Result<bool, NativeUnsupported>> {
+        if self.host.boolexpr_node(filter).is_none() {
+            return None;
+        }
+        Some(match boolexpr::eval_expr(self, filter) {
+            Ok(v) => Ok(v != 0),
+            Err(e) => Err(unsupported(name, e.what, anchor)),
+        })
+    }
+}
 
 impl TickExecCore {
     pub(super) fn call_collections(
@@ -33,13 +71,12 @@ impl TickExecCore {
             // ——E-0269 §5 消费：组域枚举/回调/读回/回收 + RNG 双 native
             // +SquareRoot（E-0253 §7 契约+E-0269 §5/§6 机械）——
             // FUN_6f1e6960→FUN_6f211410：组门 FUN_6f1cfb10 miss→静默；
-            // boolexpr 门 FUN_6f1cec10 **null 免疫**（全收）；非 null
-            // filter=vt+0x78 求值体未取（E-0211 P② 沿留）=结构化拒
-            // （E-0245 ForceEnumPlayers 同策）。空间查询 FUN_6f02f3c0
-            // （CProximityMap）深体=E-0269 未决②沿留——产品=世界单位集
+            // 过滤式经 FUN_6f222c60 的 is-a 'bExp' 门——null／不可达／非 bExp 族
+            // ＝置空全收（E-0211 增补Z C7）；可解析树臂内精确求值；含叶＝同步
+            // 嵌套 VM 调用在库协议不足＝结构化拒（未接项 U1）。空间查询
+            // FUN_6f02f3c0（CProximityMap）深体=E-0269 未决②沿留——产品=世界单位集
             // 线性扫描：AGILE 活性（removed 旗行=活性集口径）+2D 距离
-            // 含闭；类型过滤 mask（[代理+0x44]==−1→mask=0）null filter
-            // 路径全过。组重建=清旧收新（组代理掩码重建）。
+            // 含闭。组重建=清旧收新（组代理掩码重建）。
             "GroupEnumUnitsInRange" => {
                 let g = handle_arg(args, 0);
                 let x = real_arg(args, 1);
@@ -49,15 +86,13 @@ impl TickExecCore {
                 if !self.groups.contains_key(&g) {
                     return Some(Ok(null_slot()));
                 }
-                if filter != 0 {
-                    return Some(Err(unsupported(
-                        name,
-                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
-                        0x6f1e_6960,
-                    )));
-                }
+                let pass = match self.eval_filter_in_arm(filter, name, 0x6f1e_6960) {
+                    Some(Err(e)) => return Some(Err(e)),
+                    Some(Ok(pass)) => Some(pass),
+                    None => None,
+                };
                 let r2 = radius * radius;
-                let members: Vec<i32> = self
+                let mut members: Vec<i32> = self
                     .units
                     .iter()
                     .filter(|(_, r)| !r.removed)
@@ -70,6 +105,9 @@ impl TickExecCore {
                     })
                     .map(|(h, _)| *h)
                     .collect();
+                if pass == Some(false) {
+                    members.clear();
+                }
                 let count = members.len() as i32;
                 self.journal_push(TriggerJournalOp::GroupEnumCollected {
                     group: g,
@@ -137,15 +175,14 @@ impl TickExecCore {
                 if !self.groups.contains_key(&g) {
                     return Some(Ok(null_slot()));
                 }
-                if filter != 0 {
-                    return Some(Err(unsupported(
-                        name,
-                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
-                        0x6f1e_69d0,
-                    )));
-                }
+                // 过滤式同 InRange（is-a 'bExp' 门置空；含叶＝未接项 U1 结构化拒）。
+                let pass = match self.eval_filter_in_arm(filter, name, 0x6f1e_69d0) {
+                    Some(Err(e)) => return Some(Err(e)),
+                    Some(Ok(pass)) => Some(pass),
+                    None => None,
+                };
                 let r2 = radius * radius;
-                let members: Vec<i32> = self
+                let mut members: Vec<i32> = self
                     .units
                     .iter()
                     .filter(|(_, r)| !r.removed)
@@ -158,6 +195,9 @@ impl TickExecCore {
                     })
                     .map(|(h, _)| *h)
                     .collect();
+                if pass == Some(false) {
+                    members.clear();
+                }
                 let count = members.len() as i32;
                 self.journal_push(TriggerJournalOp::GroupEnumCollected {
                     group: g,
@@ -210,19 +250,21 @@ impl TickExecCore {
                 let Some(slot) = slot else {
                     return Some(Ok(null_slot()));
                 };
-                if filter != 0 {
-                    return Some(Err(unsupported(
-                        name,
-                        "boolexpr vt+0x78 求值体未取（E-0211 P② 沿留——非空 filter 枚举界外）",
-                        0x6f1e_6b10,
-                    )));
-                }
-                let members: Vec<i32> = self
+                // 过滤式同 InRange（is-a 'bExp' 门置空；含叶＝未接项 U1 结构化拒）。
+                let pass = match self.eval_filter_in_arm(filter, name, 0x6f1e_6b10) {
+                    Some(Err(e)) => return Some(Err(e)),
+                    Some(Ok(pass)) => Some(pass),
+                    None => None,
+                };
+                let mut members: Vec<i32> = self
                     .units
                     .iter()
                     .filter(|(_, r)| !r.removed && r.owner == slot)
                     .map(|(h, _)| *h)
                     .collect();
+                if pass == Some(false) {
+                    members.clear();
+                }
                 let count = members.len() as i32;
                 self.journal_push(TriggerJournalOp::GroupEnumCollected {
                     group: g,
@@ -366,23 +408,23 @@ impl TickExecCore {
                 })
             }
             // FUN_6f1e0d90（Hforce,Hboolexpr）：枚举重建核 FUN_6f211290：
-            // ①FUN_6f039900(0) 清掩码；②filter 非空→boolexpr 父检查+
-            // [代理+0x38]=filter；③[代理+0x3c] 预设门（沿留⑤）；④i∈0..15：
-            // **[player+0x270]≠0 槽状态门**→无过滤器∨过滤器 vt+0x78 求值
-            // ≠0→置位。null 过滤器免疫（InitBlizzard 主带全 null）；非空
-            // filter 求值域=界外依赖→结构化拒（E-0242 P② 同策）。
+            // ①FUN_6f039900(0) 清掩码；②过滤式经 is-a 'bExp' 门——null／不可达／
+            // 非 bExp 族＝置空（E-0211 增补Z C7；原「非空即拒」读法作废）；③[代理
+            // +0x3c] 预设门（沿留⑤）；④i∈0..15：**[player+0x270]≠0 槽状态门**→
+            // 压槽 8→过滤器 vt+0x78 求值≠0→置位→弹槽 8（Z6）。可解析树臂内精确
+            // 求值；含叶＝同步嵌套 VM 调用在库协议不足→结构化拒（未接项 U1）。
             "ForceEnumPlayers" => {
-                if handle_arg(args, 1) != 0 {
-                    return Some(Err(unsupported(
-                        name,
-                        "boolexpr/过滤器求值域未取证（vt+0x78 界外依赖）",
-                        0x6f1e_0d90,
-                    )));
-                }
+                let pass = match self.eval_filter_in_arm(handle_arg(args, 1), name, 0x6f1e_0d90) {
+                    Some(Err(e)) => return Some(Err(e)),
+                    Some(Ok(pass)) => Some(pass),
+                    None => None,
+                };
                 if let Some(rec) = self.forces.get_mut(&handle_arg(args, 0)) {
                     rec.mask = 0;
                     for i in 0..16i32 {
-                        if self.map_host.slot_states.get(&i).copied().unwrap_or(0) != 0 {
+                        if pass.unwrap_or(true)
+                            && self.map_host.slot_states.get(&i).copied().unwrap_or(0) != 0
+                        {
                             rec.mask |= 1u32 << i;
                         }
                     }
@@ -392,8 +434,9 @@ impl TickExecCore {
             // FUN_6f1e0720（C→Hfilterfunc）：FUN_6f266f90 解析核——[ctx+0x210]
             // code-id 哈希缓存查（E-0211S 同表第二次互证；hit=同 wrapper 节点
             // 复用）→新借出实例交换 node[6]+vt+0x7c(code_id) 装码→
-            // FUN_6f2651d0(实例,0) 注册=**每次调用新句柄**。过滤器求值
-            // （vt+0x78）=界外依赖——产品=包装缓存+记录形。
+            // FUN_6f2651d0(实例,0) 注册=**每次调用新句柄**。E-0211 增补Z Z5：
+            // `Filter` 与 `Condition` 同建 CFilterFunc 叶——宿主对象域同登记
+            // （可入 And/Or/Not；求值面=枚举过滤站）。
             "Filter" => {
                 let code_id = handle_arg(args, 0);
                 let node_seq = match self.filter_code_nodes.get(&code_id) {
@@ -408,6 +451,7 @@ impl TickExecCore {
                 self.next_filter_handle = self.next_filter_handle.wrapping_add(1);
                 self.filterfuncs
                     .insert(h, FilterFuncRecord { code_id, node_seq });
+                self.host.attach_boolexpr(h, BoolExpr::Leaf(code_id as u32));
                 Ok(handle_slot(h))
             }
 

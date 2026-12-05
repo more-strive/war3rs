@@ -4,9 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::script_runtime::boot::{CompiledProgram, BOOT_OP_LIMIT};
 use crate::script_runtime::stream_vm::{StreamVm, StringHeap, VarCell, VmError, VmSession};
-use crate::script_runtime::trigger_events::{
-    dispatch, DispatchOutcome, EvalInput, KEY_TIMER_EVENT,
-};
+use crate::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
 use crate::tick_consumers::FireReport;
 
 use super::{FireTarget, ForgroupMemberRun, TickExecCore, TriggerJournalOp};
@@ -47,8 +45,8 @@ pub struct TickExecReport {
 pub struct TickExecDomain {
     /// 桥+四域状态（fire 期间被会话借用）。
     pub core: TickExecCore,
-    globals: BTreeMap<String, VarCell>,
-    strings: StringHeap,
+    pub(super) globals: BTreeMap<String, VarCell>,
+    pub(super) strings: StringHeap,
     /// AI 线程驱动（E-0330 Q2.3 直跑部分；调用点＝[`Self::run_named_full`] 尾与
     /// [`Self::on_game_tick`] 尾）。
     pub ai_drive: crate::world_runtime::ai::drive::AiThreadDrive,
@@ -265,24 +263,12 @@ impl TickExecDomain {
                 // ctx 四压 {2,trig,0}/{4,源,1}/{5,源句柄,1}/{6,键−0x80200}
                 // ——槽 5 读回面：fire 期间置、收口清。
                 self.core.ctx_slot5 = Some(source_handle);
-                let outcome = dispatch(
-                    &mut self.core.host,
-                    trigger,
-                    KEY_TIMER_EVENT,
-                    true, // 源有效性门读数：本域注册源在档（引擎内部域未建模）。
-                    EvalInput::Real,
-                );
-                // 分发站逐门结果落档（journal——刀16）。
-                self.core.journal_push(TriggerJournalOp::Dispatched {
-                    trigger,
-                    key: KEY_TIMER_EVENT,
-                    outcome,
-                });
-                if let DispatchOutcome::Fired(report) = &outcome {
-                    if report.eval_passed {
-                        record.action_runs = self.drain_action_entries(program);
-                    }
-                }
+                // 分发站→点火（域层 realm：条件函数真求值——槽 2 窗口在内）→
+                // 动作环；源有效性门读数：本域注册源在档（引擎内部域未建模）。
+                let (outcome, action_runs) =
+                    self.fire_trigger(program, trigger, KEY_TIMER_EVENT, true);
+                // 分发站逐门结果落档（journal——刀16）在 fire_trigger 内。
+                record.action_runs = action_runs;
                 self.core.ctx_slot5 = None;
                 record.dispatch = Some(outcome);
             }
@@ -375,24 +361,13 @@ impl TickExecDomain {
         program: &CompiledProgram<'_>,
         entry: u32,
     ) -> Result<crate::script_runtime::stream_vm::VmExit, VmError> {
-        self.core.set_literal_strings(program.symbol_names);
-        let mut session = VmSession {
-            globals: std::mem::take(&mut self.globals),
-            strings: std::mem::take(&mut self.strings),
-            bridge: Some(&mut self.core),
-        };
-        let result = {
-            let mut vm = StreamVm::new(program.words, program.loaded, entry as usize)
-                .with_symbols(&program.symbol_names)
-                .with_session(&mut session);
-            vm.run(BOOT_OP_LIMIT)
-        };
-        let VmSession {
-            globals, strings, ..
-        } = session;
-        self.globals = globals;
-        self.strings = strings;
-        result
+        run_core_entry(
+            &mut self.core,
+            &mut self.globals,
+            &mut self.strings,
+            program,
+            entry,
+        )
     }
 
     /// ForGroup 计划排空（E-0269 §5 消费：跳板 FUN_6f2123d0 逐成员等位
@@ -459,4 +434,35 @@ impl TickExecDomain {
         }
         runs
     }
+}
+
+/// 单条进入字执行的自由函数形（[`TickExecDomain::run_entry`] 同体）——域层触发器
+/// realm 的叶调码复用（E-0211 增补Z C2：条件函数与动作环同一执行面）。
+pub(super) fn run_core_entry(
+    core: &mut TickExecCore,
+    globals: &mut BTreeMap<String, VarCell>,
+    strings: &mut StringHeap,
+    program: &CompiledProgram<'_>,
+    entry: u32,
+) -> Result<crate::script_runtime::stream_vm::VmExit, VmError> {
+    core.set_literal_strings(program.symbol_names);
+    let mut session = VmSession {
+        globals: std::mem::take(globals),
+        strings: std::mem::take(strings),
+        bridge: Some(core),
+    };
+    let result = {
+        let mut vm = StreamVm::new(program.words, program.loaded, entry as usize)
+            .with_symbols(&program.symbol_names)
+            .with_session(&mut session);
+        vm.run(BOOT_OP_LIMIT)
+    };
+    let VmSession {
+        globals: session_globals,
+        strings: session_strings,
+        ..
+    } = session;
+    *globals = session_globals;
+    *strings = session_strings;
+    result
 }

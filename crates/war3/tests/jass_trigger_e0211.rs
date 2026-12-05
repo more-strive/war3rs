@@ -340,9 +340,13 @@ fn host_boolexpr_tree_and_attach() {
         Some(TrigObj::Trigger { conditions, .. }) => assert_eq!(conditions, &vec![and]),
         other => panic!("trigger 对象形态：{other:?}"),
     }
-    // TriggerEvaluate：证据未闭合=结构化拒绝。
+    // TriggerEvaluate：宿主层无 VM 在场→叶求值体结构化拒。
+    // **旧锚改注（E-0211 增补Z C2，2026-12-05）**：原锚 0x6f278bb0（折算环，
+    // P② 时代「子树求值体未取」）——求值体已闭，折算环只读叶值；现停点＝
+    // CFilterFunc 叶求值体 `FUN_6f1e04c0` 调 VM 之前（宿主层无调码通道，未接项
+    // U1）。
     let err = host.call("TriggerEvaluate", &[mk(t)]).unwrap_err();
-    assert_eq!(err.anchor, 0x6f27_8bb0);
+    assert_eq!(err.anchor, 0x6f1e_04c0);
     // DestroyTrigger 同（体未取）。
     let err = host.call("DestroyTrigger", &[mk(t)]).unwrap_err();
     assert_eq!(err.anchor, 0x6f1d_f7d0);

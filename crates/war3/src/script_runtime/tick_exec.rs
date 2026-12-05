@@ -139,6 +139,8 @@ use crate::script_runtime::variable_events::{GameStateEventRegistry, GameStateSt
 use crate::tick_consumers::TimerDomain;
 
 mod access;
+/// 域层触发器 realm（E-0211 增补Z：fire 条件函数同步调码＋槽 2 窗口）。
+mod boolexpr_eval;
 mod events;
 mod journal;
 mod native;

@@ -9,8 +9,8 @@
 //! | boot | B-WORLD | `begin_world` 返 `Err(EntryStartError)`（世界启动编排短路；不落 journal） |
 //! | boot | B-GATE | 开跑站链三站未全过（`net_join`／`net_event_state3`／`net_event_playing`；显式注入面不落 `chain_routes`） |
 //! | boot-init | T-INIT | config（`run_init=true`）先行重跑的〈init〉链逐函数结局：`Err(VmError)` 或出口码≠完成码（引擎形不设门、不落 journal——`RunOutcome::init_results`） |
-//! | trigger-journal | T-ERR | `HostRun`/`ActionRun`/`TimerHandlerRun`/`ForGroupMemberRun` 的 `outcome=Err(VmError)` |
-//! | trigger-journal | T-EXIT | 同上四 kind 的 `outcome=Ok(exit)` 且出口码≠完成码 1（2 op 预算耗尽／5 名查不中／6 运行期错误／7 除零） |
+//! | trigger-journal | T-ERR | `HostRun`/`ActionRun`/`ConditionRun`/`TimerHandlerRun`/`ForGroupMemberRun` 的 `outcome=Err(VmError)` |
+//! | trigger-journal | T-EXIT | 同上五 kind 的 `outcome=Ok(exit)` 且出口码≠完成码 1（2 op 预算耗尽／5 名查不中／6 运行期错误／7 除零） |
 //! | trigger-journal | T-NOTFOUND | `HostRun{ran:false}`（引擎返回码 5） |
 //! | trigger-journal | T-REJ | `RegistrationRejected{native,va}` |
 //! | trigger-journal | T-EVAL | `Dispatched{outcome:EvalBlocked{..}}` |
@@ -342,6 +342,28 @@ pub fn trigger(
             ts,
             "",
             format!("ActionRun:entry={}:{}", e, entry(names, *e)),
+            detail,
+        ),
+        // 条件叶逐条调码行（E-0211 增补Z：域层 fire 路径）——条件函数自身失败／未完成
+        // 即停点（叶按「状态码≠1」计 0 后动作不放行，停点不抹）。
+        TriggerJournalOp::ConditionRun {
+            trigger,
+            entry: e,
+            outcome,
+        } => outcome_row(
+            TRIGGER,
+            outcome,
+            "T-ERR",
+            "T-EXIT",
+            seq,
+            frame,
+            ts,
+            "",
+            format!(
+                "ConditionRun:trigger={trigger}:entry={}:{}",
+                e,
+                entry(names, *e)
+            ),
             detail,
         ),
         TriggerJournalOp::TimerHandlerRun {

@@ -356,7 +356,8 @@ endfunction
         chain.script_run_named("arm", false),
         Some(RunOutcome::Ran { .. })
     ));
-    // P③ 边界：eval kind 双字段=显式输入（默认 0=引擎 kind==0 不评估）。
+    // 触发器两枚 kind＝类型级来源（E-0211 增补Z C8：域对象 q 表项 0／1，非逐触发
+    // 量）——旧锚「eval kind 双字段=显式输入（默认 0）」作废，本测试不再注入。
     let triggers: Vec<i32> = chain
         .script_exec_mut()
         .expect("车道")
@@ -367,12 +368,6 @@ endfunction
         .map(|r| r.trigger)
         .collect();
     assert_eq!(triggers.len(), 1);
-    chain
-        .script_exec_mut()
-        .unwrap()
-        .core
-        .host
-        .set_eval_kinds(triggers[0], 2, 2);
     frames(&mut chain, &mut host, &[0, 25, 50]);
     let summaries = script_tick_summaries(chain.ticks().journal());
     assert!(
@@ -404,10 +399,18 @@ endfunction
     assert_eq!(s2, Some(1), "动作序=添加序");
 }
 
-// ===== 3) P②：条件在档=评估结构化停（链级红线不静默） =====
+// ===== 3) P②（旧锚改注）：条件函数＝链级真求值并放行动作 =====
+//
+// **旧锚改注（E-0211 增补Z C2／C6，2026-12-05）**：原断言「条件在档＝分发站
+// EvalBlocked@0x6f278bb0、零动作执行」是 P② 时代「条件在档＝结构化停」的产品
+// 面形状，被增补Z 闭合的 CFilterFunc 叶求值体（`FUN_6f1e04c0`：门序→调 VM→
+// `EAX=(状态码==1)?出参:0`）推翻——折算环只读叶值、不自带停点。产品自本刀起
+// fire 路径（VM 外）以域层 realm 同步调码求条件叶（`tick_exec::boolexpr_eval`）；
+// 「链级红线不静默」改由条件函数自身失败＝journal `ConditionRun` 行承载（见
+// `battle_boolexpr_e0211::domain_fire_evaluates_conditions_for_real`）。
 
 #[test]
-fn p2_condition_blocks_at_chain_level() {
+fn condition_evaluates_for_real_at_chain_level() {
     let src = "\
 type trigger extends handle
 type boolexpr extends handle
@@ -445,32 +448,33 @@ endfunction
         .iter()
         .map(|r| r.trigger)
         .collect();
-    let t = *triggers.last().unwrap();
-    chain
-        .script_exec_mut()
-        .unwrap()
-        .core
-        .host
-        .set_eval_kinds(t, 2, 2);
+    let _t = *triggers.last().unwrap();
     // due=0.02：ts=25（now=0.025）到期=末帧（last_script_ticks=末帧语义）。
     frames(&mut chain, &mut host, &[0, 25]);
-    // 分发站=EvalBlocked（P② 锚 0x6f278bb0）；零动作执行。
-    let blocked = chain
+    // 分发站＝Fired 且评估通过（条件函数 cond 同步调码返 true→叶 1→AND 折算 1）。
+    let fired = chain
         .last_script_ticks()
         .iter()
         .flat_map(|t| &t.fires)
-        .find(|f| matches!(f.dispatch, Some(DispatchOutcome::EvalBlocked { .. })))
-        .expect("P② 结构化停");
-    assert!(matches!(
-        &blocked.dispatch,
-        Some(DispatchOutcome::EvalBlocked { anchor, .. }) if *anchor == 0x6f27_8bb0
-    ));
-    assert!(blocked.action_runs.is_empty());
+        .find(|f| matches!(f.dispatch, Some(DispatchOutcome::Fired(_))))
+        .expect("条件真→点火");
+    let Some(DispatchOutcome::Fired(report)) = &fired.dispatch else {
+        panic!("分发站结果：{:?}", fired.dispatch)
+    };
+    assert!(
+        report.kind_gate_open && report.evaluated && report.eval_passed,
+        "{report:?}"
+    );
+    assert_eq!(
+        fired.action_runs.len(),
+        1,
+        "动作环真跑（条件不再结构化停）"
+    );
     let hits = match chain.script_run_named("read_hits", false) {
         Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
         _ => panic!(),
     };
-    assert_eq!(hits, Some(0), "条件在档=动作不执行（不静默放行）");
+    assert_eq!(hits, Some(1), "条件真＝动作执行");
 }
 
 // ===== 4) 无车道=回落既有形状面（默认钩 None；零 ScriptTick 边） =====
@@ -1151,9 +1155,11 @@ fn booty_bay_corpus_lane_smoke() {
         );
         // ④ Melee 触发器（E-0269 §1 接线／§3 评估链）：零条件、单动作；聚合器七槽表
         //    全支写 [trig+0x74]＝折算值（零条件 AND 折算＝true⇒1）；TriggerEvaluate
-        //    本 native 无点火头 ++、TriggerExecute 不经 fire 站⇒[+0x58]/[+0x5c] 两计数
-        //    保持 0（§3 fire 站才 ++；§9⑤）；journal 恰一条 ReentrantDrain 携 1 进入
-        //    字＝动作环经 VM 0x15 尾重入排空真跑。
+        //    本 native 无点火头 ++（[+0x58] 不动）；**TriggerExecute 两计数各 ++**
+        //    （E-0211 增补Z Z7／E9：压槽 2→evalCount++→execCount++→动作环，不评
+        //    条件——**旧锚改注 2026-12-05**：原断言「TriggerExecute 不经 fire 站⇒
+        //    两计数保持 0」出自 E-0269 §3，被增补Z 真字节 E9 推翻）；journal 恰一条
+        //    ReentrantDrain 携 1 进入字＝动作环经 VM 0x15 尾重入排空真跑。
         match core.host.object(melee_trig) {
             Some(TrigObj::Trigger {
                 conditions,
@@ -1165,8 +1171,8 @@ fn booty_bay_corpus_lane_smoke() {
             }) => {
                 assert!(conditions.is_empty(), "零条件（E-0269 §1）");
                 assert_eq!(actions.len(), 1, "单动作（E-0269 §1）");
-                assert_eq!(*eval_count_058, 0, "未经 fire 站（E-0269 §3）");
-                assert_eq!(*exec_count_05c, 0, "未经 fire 站（E-0269 §3）");
+                assert_eq!(*eval_count_058, 1, "TriggerExecute evalCount++（增补Z C6）");
+                assert_eq!(*exec_count_05c, 1, "TriggerExecute execCount++（增补Z C6）");
                 assert_eq!(*last_result_074, 1, "零条件 AND 折算＝true（E-0269 §3/§4）");
             }
             other => panic!("Melee 触发器对象应 在场：{other:?}"),

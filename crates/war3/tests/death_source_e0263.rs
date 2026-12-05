@@ -101,6 +101,8 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::TimerFire { .. } => "TimerFire",
         TriggerJournalOp::Dispatched { .. } => "Dispatched",
         TriggerJournalOp::ActionRun { .. } => "ActionRun",
+        // E-0211 增补Z 消费（2026-12-05）：条件叶逐条调码行。
+        TriggerJournalOp::ConditionRun { .. } => "ConditionRun",
         TriggerJournalOp::TimerHandlerRun { .. } => "TimerHandlerRun",
         TriggerJournalOp::ReentrantDrain { .. } => "ReentrantDrain",
         TriggerJournalOp::HostRun { .. } => "HostRun",

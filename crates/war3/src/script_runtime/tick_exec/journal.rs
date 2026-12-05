@@ -78,6 +78,14 @@ pub enum TriggerJournalOp {
         entry: u32,
         outcome: Result<crate::script_runtime::stream_vm::VmExit, VmError>,
     },
+    /// 条件函数单条执行（E-0211 增补Z C2：fire／折算环遇叶＝同步调 JASS 条件
+    /// 函数——进入字→结果。非 1 状态码／产品面结构化失败照实落档＝叶计 0，
+    /// 停点不抹）。
+    ConditionRun {
+        trigger: i32,
+        entry: u32,
+        outcome: Result<crate::script_runtime::stream_vm::VmExit, VmError>,
+    },
     /// TimerStart 通路 handlerFunc 直执行（E-0231 事实K：timer 对象域
     /// 分发站/fire 门未转录〔未决⑨〕→handler 直执行=动作环等位）。
     TimerHandlerRun {
@@ -224,13 +232,12 @@ pub enum ReplayStep<'a> {
         paused: bool,
         now: f32,
     },
-    /// 产品侧显式输入（P③/P④ 边界：+0x64 门 kind/+0x48 折算 kind 的引擎
-    /// 写方未证——宿主/测试显式供给不推导；非引擎事件=不落 journal）。
-    SetEvalKinds {
-        trigger: i32,
-        gate_kind_064: u8,
-        eval_kind_048: u8,
-    },
+    /// 产品侧显式输入（C8：kind＝**类型级来源**——建触发器前给值，此后新建触发器
+    /// 取初值；实值运行期未取＝宿主/测试显式供给不推导；非引擎事件=不落 journal）。
+    SetKindSource { fold_kind: i32, gate_initial: i32 },
+    /// 产品侧显式输入（fire 门统计值＝IntMini#2 单元——E-0327 ③
+    /// Enable/DisableTrigger 写域；非引擎事件=不落 journal）。
+    SetGateStat { trigger: i32, value: u8 },
 }
 
 /// 回放：全新 [`TickExecDomain`] 顺序消费输入带，返回执行域（调用方经
@@ -254,14 +261,18 @@ pub fn replay(program: &CompiledProgram<'_>, tape: &[ReplayStep<'_>]) -> TickExe
             } => {
                 domain.on_game_tick(program, gate_open, paused, now);
             }
-            ReplayStep::SetEvalKinds {
-                trigger,
-                gate_kind_064,
-                eval_kind_048,
-            } => domain
-                .core
-                .host
-                .set_eval_kinds(trigger, gate_kind_064, eval_kind_048),
+            ReplayStep::SetKindSource {
+                fold_kind,
+                gate_initial,
+            } => domain.core.host.set_kind_source(
+                crate::world_runtime::boolexpr::TriggerKindSource {
+                    fold_kind,
+                    gate_initial,
+                },
+            ),
+            ReplayStep::SetGateStat { trigger, value } => {
+                domain.core.host.set_gate_stat_064(trigger, value);
+            }
         }
     }
     domain

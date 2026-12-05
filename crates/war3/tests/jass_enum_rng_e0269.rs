@@ -345,20 +345,33 @@ endfunction
     assert!(domain.core.groups()[&planned[0].0].destroy_requested);
 }
 
-// ===== 6) 非 null filter=结构化拒（E-0211 P② 沿留面如实） =====
+// ===== 6) 非 boolexpr 族 filter＝置空全收（旧锚改注） =====
 
+/// **旧锚改注（E-0211 增补Z C7／§E6，2026-12-05）**：原断言「非空 filter 必拒
+/// @0x6f1e6960」是 P② 沿留面——组枚举参数落位体 `FUN_6f222c60` 对过滤式做
+/// is-a 'bExp' 门，非 boolexpr 族句柄即置空（逐单位回调按空过滤式＝全过），
+/// 不拒。裸句柄 0x1234 非 boolexpr 族→不拒、空场全收 0；含叶过滤式的结构化拒
+/// （锚＝各原生体）见 `battle_boolexpr_e0211::c7_filter_in_arm_enum`。
 #[test]
-fn group_enum_nonnull_filter_rejected() {
+fn group_enum_non_boolexpr_filter_cleared() {
     let mut core = TickExecCore::new();
     let g = ret(core.try_call("CreateGroup", &[]).unwrap());
-    let err = core
-        .try_call(
-            "GroupEnumUnitsInRange",
-            &[i(g), r(0.0), r(0.0), r(100.0), i(0x1234)],
-        )
-        .expect_err("非空 filter 必拒");
-    assert_eq!(err.name, "GroupEnumUnitsInRange");
-    assert_eq!(err.anchor, 0x6f1e_6960);
+    core.try_call(
+        "GroupEnumUnitsInRange",
+        &[i(g), r(0.0), r(0.0), r(100.0), i(0x1234)],
+    )
+    .expect("非 boolexpr 族 filter 不拒");
+    let counts: Vec<i32> = core
+        .trigger_journal()
+        .iter()
+        .filter_map(|e| match &e.op {
+            TriggerJournalOp::GroupEnumCollected {
+                group, count, ..
+            } if *group == g => Some(*count),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(counts, vec![0], "置空过滤式＝空场全收 0");
 }
 
 // ===== 7) Sin/Cos 位级（E-0269 增补段：主臂 asm+6f052f30+表+定标；2026-12-01 B6 勘正） =====

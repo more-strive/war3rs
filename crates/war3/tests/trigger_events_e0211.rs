@@ -636,7 +636,7 @@ fn no_auto_fire_from_game_tick_drive() {
 // ===== Real 评估通道（M① 折算环+聚合器真执行——2026-11-16 刀1） =====
 
 /// 七槽表全谱（空条件表：fold=kind∈{2,6}?AND(1):OR(0)；first=首火）+
-/// acc 持久化 + P② 结构化停（条件在档）+ kind==0 门。
+/// acc 持久化 + 叶条件宿主层结构化停 + kind==0 门。
 #[test]
 fn dispatch_real_evaluation_seven_slot_table() {
     // (kind, 首火 out, 次火 out)——次火时 acc=首火 fold。
@@ -652,8 +652,13 @@ fn dispatch_real_evaluation_seven_slot_table() {
     ];
     for &(kind, first_out, second_out) in table {
         let mut host = TriggerHost::new();
+        // E-0211 增补Z C8（勘误候选 17）：kind＝类型级来源——原逐触发器
+        // `set_eval_kinds(t, kind, kind)` 写面撤销，初值须在建触发器前给。
+        host.set_kind_source(war3::world_runtime::boolexpr::TriggerKindSource {
+            fold_kind: i32::from(kind),
+            gate_initial: i32::from(kind),
+        });
         let t = trigger_with_action(&mut host);
-        host.set_eval_kinds(t, kind, kind);
         let expect = |out: bool, n: u32, exec_before: u32| {
             if kind == 0 {
                 DispatchOutcome::Fired(war3::script_runtime::trigger_events::FireReport {
@@ -702,14 +707,18 @@ fn dispatch_real_evaluation_seven_slot_table() {
     }
 }
 
-/// P② 结构化停：条件在档 → EvalBlocked（锚=折算环），计数 ++ 已按引擎序
-/// 先行落账；动作不点火。
+/// 叶条件宿主层结构化停 → EvalBlocked；计数 ++ 已按引擎序先行落账；动作不点火。
+///
+/// **旧锚改注（E-0211 增补Z 消费，2026-12-05）**：原断言「P② boolexpr vt+0x78
+/// 子树求值体未取／锚=折算环 0x6f278bb0」被证据推翻——求值体已闭；现停因＝
+/// 叶须同步调 JASS 条件函数而宿主层无 VM 在场（未接项 U1），锚＝
+/// CFilterFunc::eval 0x6f1e04c0。域层（VM 外 fire）同一条件＝真求值，见
+/// `battle_boolexpr_e0211::domain`。
 #[test]
 fn dispatch_real_condition_blocked_p2() {
     let mut host = TriggerHost::new();
     let t = trigger_with_action(&mut host);
-    host.set_eval_kinds(t, 2, 2);
-    // 挂一个条件（boolexpr vt+0x78 求值体未取=P②）。
+    // 挂一个叶条件（宿主层不可调码＝结构化停）。
     let cond = host
         .call(
             "Condition",
@@ -734,8 +743,8 @@ fn dispatch_real_condition_blocked_p2() {
     assert_eq!(
         dispatch(&mut host, t, KEY_TIMER_EVENT, true, EvalInput::Real),
         DispatchOutcome::EvalBlocked {
-            what: "boolexpr vt+0x78 子树求值体未取（P②——条件在档触发器评估）",
-            anchor: 0x6f27_8bb0,
+            what: war3::script_runtime::trigger_host::LEAF_NEEDS_VM,
+            anchor: 0x6f1e_04c0,
         }
     );
     // 引擎序：点火头 ++ 先于评估——计数已落账。
@@ -757,7 +766,7 @@ fn dispatch_real_condition_blocked_p2() {
 }
 
 /// TriggerEvaluate native（FUN_6f2798b0→聚合器真执行）：空条件+kind=2 →
-/// true；条件在档 → 结构化拒（锚=折算环）；句柄不解析 → false。
+/// true；叶条件 → 宿主层结构化拒（未接项 U1）；句柄不解析 → false。
 #[test]
 fn trigger_evaluate_native_real() {
     let mut host = TriggerHost::new();
@@ -775,8 +784,9 @@ fn trigger_evaluate_native_real() {
         .unwrap()
         .unwrap();
     assert_eq!(v.value, 1, "默认 AND 族：零条件折空表=1（melee 武装门）");
-    // 显式改门 kind=0（gate 关）：评估照跑但 fire 门关（dispatch 面）。
-    host.set_eval_kinds(t, 0, 2);
+    // 显式关 fire 门统计值（+0x64 kind=0；E-0327 ③ 写域——折算 kind 仍取
+    // 类型级来源=2）：评估照跑但 fire 门关（dispatch 面）。
+    host.set_gate_stat_064(t, 0);
     let v = host
         .call(
             "TriggerEvaluate",

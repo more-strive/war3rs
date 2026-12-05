@@ -221,12 +221,13 @@ endfunction
     }
 }
 
-// ===== 3) 周期触发器：重臂续订+kind 门/条件结构化停 =====
+// ===== 3) 周期触发器：重臂续订+kind 门/条件真求值 =====
 
 /// 周期 0.02：三个子步窗内两次 fire（重臂 due=now+period）；条件在档
-/// （TriggerAddCondition）→ 真评估=P② 结构化停（EvalBlocked，计数先行）。
+/// （TriggerAddCondition）→ 真评估（E-0211 增补Z C2：域层同步调码；旧锚
+/// 「P② 结构化停 EvalBlocked@0x6f278bb0」被叶求值体闭合推翻——2026-12-05 改注）。
 #[test]
-fn periodic_trigger_rearm_and_p2_block() {
+fn periodic_trigger_rearm_and_condition_evaluates() {
     let src = "\
 type trigger extends handle
 type boolexpr extends handle
@@ -275,7 +276,7 @@ endfunction
     let hits = run_fn(&mut domain, &program, "read_hits");
     assert_eq!(hits.return_value, Some(2), "两次 fire 各执行一次动作");
 
-    // P②：条件在档=评估结构化停（不执行动作）。
+    // 条件在档＝真求值：cond 返 true→叶 1→AND 折算 1→点火（t2 未挂动作＝动作环空）。
     run_fn(&mut domain, &program, "arm_cond");
     let all: Vec<i32> = domain
         .core
@@ -284,9 +285,9 @@ endfunction
         .iter()
         .map(|r| r.trigger)
         .collect();
-    let t2 = *all.last().unwrap();
+    let _t2 = *all.last().unwrap();
     // r3 窗（now=0.062）：t1 重臂节点（due=0.061）与 t2（due=0.061）同窗到期
-    // ——平键按 seq：t1 先（再执行一击）→ t2 后（条件在档=P② 结构化停）。
+    // ——平键按 seq：t1 先（再执行一击）→ t2 后（条件真点火、零动作）。
     let r3 = domain.on_game_tick(&program, true, false, 0.062);
     assert_eq!(r3.fires.len(), 2);
     assert!(
@@ -294,14 +295,16 @@ endfunction
         "t1 重臂续 fire"
     );
     let f = &r3.fires[1];
+    let Some(DispatchOutcome::Fired(report)) = &f.dispatch else {
+        panic!("t2 条件真应点火：{:?}", f.dispatch)
+    };
     assert!(
-        matches!(&f.dispatch, Some(DispatchOutcome::EvalBlocked { anchor, .. }) if *anchor == 0x6f27_8bb0),
-        "P② 结构化停：{:?}",
-        f.dispatch
+        report.kind_gate_open && report.evaluated && report.eval_passed,
+        "{report:?}"
     );
-    assert!(f.action_runs.is_empty(), "评估停→动作不执行");
+    assert!(f.action_runs.is_empty(), "t2 未挂动作＝动作环空");
     let hits = run_fn(&mut domain, &program, "read_hits");
-    assert_eq!(hits.return_value, Some(3), "t1 三击+t2 零执行");
+    assert_eq!(hits.return_value, Some(3), "t1 三击+t2 零动作");
 }
 
 // ===== 4) 门与暂停读数：gate_open=false 零步进；paused 拦截；族2/3/4 形状 =====
@@ -1332,11 +1335,18 @@ fn initbase_four_family_containers() {
         Some(1 << 5),
         "清零重建=槽状态门"
     );
-    // 非空 filter=界外依赖（vt+0x78 求值域）→结构化拒。
-    let err = core
-        .try_call("ForceEnumPlayers", &[force, i(0x50)])
-        .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1e_0d90);
+    // 非 boolexpr 族 filter＝置空全收（**旧锚改注**：E-0211 增补Z Z6／S8b——
+    // ForceEnumPlayers 核体 FUN_6f211290 存过滤式前经 is-a 查询调用；原断言「非空
+    // filter=界外依赖→结构化拒@0x6f1e0d90」属 P② 沿留面，2026-12-05 翻）。裸句柄
+    // 0x50 非 boolexpr 族→置空→按槽状态门重建（掩码不变）；含叶过滤式的结构化拒
+    // 见 `battle_boolexpr_e0211::c7_filter_in_arm_enum`。
+    core.try_call("ForceEnumPlayers", &[force, i(0x50)])
+        .expect("非 boolexpr 族 filter 不拒");
+    assert_eq!(
+        core.forces().get(&fb).map(|r| r.mask),
+        Some(1 << 5),
+        "置空过滤式＝槽状态门重建（掩码不变）"
+    );
     // 解析失败静默/返 0。
     core.try_call("ForceAddPlayer", &[i(0x99), i(p0)]).unwrap();
     core.try_call("ForceRemovePlayer", &[force, i(0x99)])

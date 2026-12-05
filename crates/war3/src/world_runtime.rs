@@ -317,6 +317,11 @@ pub mod attack_tail_slots;
 /// 2/3/5/6/7/8=结构化 Unsupported（沿留⑤）。
 pub mod attack_chain;
 
+/// boolexpr 求值核（E-0211 增补Z 消费，2026-12-05）：六类对象模型／六求值体／
+/// 折算环 FUN_6f278bb0／聚合器 FUN_6f279170／TriggerEvaluate·TriggerExecute·
+/// fire 入口体／kind 来源＋组枚举逐单位回调门序——落码契约 C1–C8。
+pub mod boolexpr;
+
 /// 三模块 host 钩的合并标记（钩面不在此复制；实现方逐 trait 实现即可传入全部方法）。
 pub trait RuntimeHost: WorldStartHost + ClockHost + crate::netsession::SessionHost {}
 impl<T: WorldStartHost + ClockHost + crate::netsession::SessionHost> RuntimeHost for T {}
