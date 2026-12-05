@@ -38,7 +38,7 @@
 ## 验证结果
 
 - `python -I evidence/parsers/probe_e0335b_input_ev2.py testdata/...Game.dll`：**58 PASS / 0 FAIL**，双跑同哈希（见上）。
-- `cargo test -p war3 --test evidence_index_format`：提交后实跑＝**5/5 绿**（见收班提交后补记）。
+- `cargo test -p war3 --test evidence_index_format`：**主目录实跑因他窗在途 lib 红无法编过**（E0616 `menuflow/options_widgets.rs:634`／E0308+E0277 `render/frameui/fit_e0334.rs:271` 等四错——全在他窗在途未提交文件，本窗零 crates/ 触碰）；改按隔离树配方（`git archive HEAD`＝`3c8a86f4`＋testdata Junction，`.local/iso-inputev2/`）实跑＝**5 passed / 0 failed**（表结构_连续无空行且行数与索引头计数一致／行序_id升序且唯一／列内容_标题56状态枚举日期规范／列内容_开发增补单段上限／链接_格式与详情档在档，五项全绿）。收班后另发现并自纠登记笔误一处（e0335 增补节 Q1「CCommandButton TD 0x6fb8e554+0x28 邻位」实距＋0x24，见同笔自纠提交）。
 - 全量未跑（多窗口令）。零 crates/ 触碰。
 
 ## 未决项（移交）
