@@ -2,8 +2,13 @@
 //! 零新 REA job）。
 //!
 //! 消费面（证据 ID 全在库）：
-//! - **E-0255**（f5ead32e 消费面）：资源读数链 `resource_readout`（结果码门
-//!   →观察槽→/10）/结果码投影层 4c（值域 {0,1,2,3}+缓存站+GOM 变体链）；
+//! - **E-0255**（f5ead32e 消费面）：资源读数链 `resource_readout`（观察槽
+//!   →/10；门＝本机容器 OBSERVER 格——E-0333 K3 勘正旧「结果码门」读法）/
+//!   结果码投影层 4c（值域 {0,1,2,3}+缓存站+GOM 变体链）；
+//! - **E-0333**（①／K3，2026-12-05 HUD-W 消费）：读数站门与结果码投影解耦
+//!   ——结果码另走 `HudWiringReport::result_code`（本机槽 state 0 原值读）；
+//!   腿三投影判据＝值域内非零∧一次性门（工程判据，投影时机未证 E-0209
+//!   未决①；旧锚 `readout.result`／`game_over_armed` 被推翻，逐处改注）；
 //! - **E-0255 取证增补一**（bcee4a16）：AGILE 子格两极模型锚+胜负布尔唯一
 //!   写站+六键矩阵三列全谱（`game_hud::resources` 锚常量族，本套件钉值）；
 //! - **E-0245**（写侧）：`TickExecCore.player_states` 值表=W1-B 资源域对接点
@@ -94,8 +99,10 @@ fn wiring_normal_phase_readout_and_quads_positive() {
     let readout = report.readout.as_ref().expect("显式投影全槽在域");
     assert_eq!(readout.gold, 500, "×10 编码读侧 /10");
     assert_eq!(readout.lumber, 250);
-    assert_eq!(readout.result, 0);
-    assert!(!readout.game_over_armed, "未分胜负不触发");
+    // E-0333 K3 改注：结果码不在读数面（另走 result_code）；读数站门＝OBSERVER
+    // 格——观察槽＝本机槽时门不读（旧锚 readout.result／!game_over_armed 撤）。
+    assert_eq!(report.result_code, Some(0));
+    assert_eq!(readout.observer, None, "观察槽＝本机槽 ⇒ 门不读");
     assert!(report.result_projection.is_none(), "未触发不投影");
 
     // 结构性 quad 证明：ctor 四帧 DrawList 实产 14 quads（语料钉值）。
@@ -119,7 +126,8 @@ fn wiring_normal_phase_readout_and_quads_positive() {
 // 验收②：结果码投影+Ending 链接线
 // ─────────────────────────
 
-/// 结果码 3（QuitOnly）→读数站判据 armed→apply_result_code 一次性施加→
+/// 结果码 3（QuitOnly）→腿三工程判据（值域内非零∧一次性门；E-0333 K3：
+/// 旧「读数站判据 armed」推翻）→apply_result_code 一次性施加→
 /// 变体按钮显隐（Quit 恒显/Continue·Restart 隐）→Ending 投影经
 /// apply_snapshot 同一通道显隐位在身→Ending quad 钉值 21。
 #[test]
@@ -131,7 +139,12 @@ fn result_code_projection_drives_ending_chain() {
     let mut link = HudSessionLink::new(0);
     let report = link.apply(&mut rt, &session, &proj);
     let readout = report.readout.as_ref().expect("投影在域");
-    assert!(readout.game_over_armed, "结果非零∧观察本 cover");
+    assert_eq!(
+        report.result_code,
+        Some(3),
+        "结果码=本机槽 state 0 原值读（与读数站门无关——K3）"
+    );
+    assert_eq!(readout.observer, None);
     assert_eq!(
         report.result_projection,
         Some(Ok(3)),
@@ -179,7 +192,7 @@ fn result_code_projection_drives_ending_chain() {
     assert!(stats.emission.contains(&"GameResultDialog"));
 
     // 真实离场链（ExitToMenu 原子三步穿 Ending）后：接线腿一驱动隐藏恢复
-    // +一次性门不重投影（结果码仍 3 在域，armed 仍真，但同码已施加）。
+    // +一次性门不重投影（结果码仍 3 在域，但同码已施加）。
     match session.submit(SessionCommand::ExitToMenu) {
         CommandResult::Exited(phases) => assert_eq!(
             phases,
@@ -198,8 +211,8 @@ fn result_code_projection_drives_ending_chain() {
 // 域外/缺席（结构化错误不猜）
 // ─────────────────────────
 
-/// 结果码域外（44=写方收窄沿留①污染面）：读数保守透出原值，投影不投
-/// （值域门外显）、缓存站零扰动、GRD 保持隐藏、quad 结构面不变。
+/// 结果码域外（44=写方收窄沿留①污染面）：结果码原值保守透出（`result_code`），
+/// 投影不投（值域门外显）、缓存站零扰动、GRD 保持隐藏、quad 结构面不变。
 #[test]
 fn out_of_domain_result_never_projects() {
     let session = real_session();
@@ -208,8 +221,11 @@ fn out_of_domain_result_never_projects() {
     let mut link = HudSessionLink::new(0);
     let report = link.apply(&mut rt, &session, &proj);
     let readout = report.readout.as_ref().expect("gold/lumber 在域");
-    assert_eq!(readout.result, 44, "原值保守透出");
-    assert!(readout.game_over_armed, "域外按已分胜负保守读观察槽");
+    // E-0333 K3 改注：旧锚「域外按已分胜负保守读观察槽」推翻——读数站门＝
+    // OBSERVER 格（观察槽＝本机槽时不读），与结果码值无关；原值自 result_code
+    // 保守透出。
+    assert_eq!(report.result_code, Some(44), "原值保守透出");
+    assert_eq!(readout.observer, None, "门与结果码无关（K3）");
     assert_eq!(
         report.result_projection, None,
         "值域 0..=3 门外不投（写方收窄沿留①）"

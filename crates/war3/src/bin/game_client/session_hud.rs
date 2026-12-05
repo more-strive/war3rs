@@ -1,5 +1,5 @@
 //! game_client 会话→HUD 动态面接线（2026-11-17 W2 写码班线F；纯消费零新
-//! REA job）。
+//! REA job；2026-12-05 HUD-W 按 E-0333 K3 改腿三判据）。
 //!
 //! 三腿链（证据 ID 全在库；`game_hud` 既有契约层单源消费不复制）：
 //! 1. **会话相位→HUD 动态面**（腿一）：每 HUD 触点
@@ -7,8 +7,8 @@
 //!    求值（`phase==Ending`⇒GameResultDialog 显示位在身；非 Ending⇒隐藏位）。
 //!    Ending 输入态=会话生命周期承载（原版=离场链原子三步，不可驻留）。
 //! 2. **资源读数**（腿二，E-0255 §3 读数站模型
-//!    [`war3::game_hud::resources::resource_readout`]）：值源=玩家资源域
-//!    投影态 [`ResourceProjection`]——两源：
+//!    [`war3::game_hud::resources::resource_readout`]；E-0333 ④／契约 H4
+//!    定谳其门）：值源=玩家资源域投影态 [`ResourceProjection`]——两源：
 //!    - **脚本车道值表拷出快照**（[`ResourceOrigin::ScriptLaneSnapshot`]）：
 //!      W1-B 对接点=`script_runtime::tick_exec::TickExecCore.player_states`
 //!      （E-0245 SetPlayerState 写侧 ×10 编码值表；引擎产出前提=车道真跑了
@@ -16,25 +16,34 @@
 //!    - **显式输入投影态**（[`ResourceOrigin::ExplicitSeed`]）：**W2-D 玩家
 //!      资源域未收口**（并行窗交付面）——显式构造值表如实注记，非引擎语义
 //!      断言；空表=结构化缺席（不猜 0，`resource_readout` 返 None）。
-//! 3. **结果码投影+Ending 链**（腿三，E-0255 §2 层 4c）：读数站触发布尔
-//!    `game_over_armed`（结果非零∧观察本 cover——`FUN_6f3ac2c0` 尾段判据）
-//!    ⇒ [`HudRuntime::apply_result_code`]（值域 {0,1,2,3} 门+缓存站+GOM
-//!    变体链 4b）；域外值=写方收窄沿留①不投不猜。一次性门：同码不重施加
-//!    （引擎=GOM 创建期 one-shot，E-0177）；错误/重投时序由调用方看
-//!    [`HudWiringReport`]。
+//!    - 读数站门＝本机容器 OBSERVER 格（state 11，`+0xf0`）：观察槽≠本机槽
+//!      时读门（≠0 读观察槽容器、=0 读本机容器）；观察槽＝本机槽时门不读。
+//! 3. **结果码投影+Ending 链**（腿三，E-0255 §2 层 4c）：结果码＝本机槽
+//!    state 0 原值读（[`game_result_code`]）⇒ [`HudRuntime::apply_result_code`]
+//!    （值域 {0,1,2,3} 门+缓存站+GOM 变体链 4b）；域外值=写方收窄沿留①
+//!    不投不猜。一次性门：同码不重施加（引擎=GOM 创建期 one-shot，E-0177）；
+//!    错误/重投时序由调用方看 [`HudWiringReport`]。
+//!    **投影判据＝工程判据**（值域内非零 ∧ 一次性门）：结果码屏上投影时机
+//!    未证（E-0209 未决①）。旧判据「读数站触发布尔（结果非零∧观察本
+//!    cover——`FUN_6f3ac2c0` 尾段判据）」被 **E-0333 K3 推翻**：读数站门＝
+//!    本机容器 OBSERVER 格（与结果码无关）、`FUN_6f3ac2c0`＝tooltip 构建体
+//!    （站尾判据＝悬停旗∧悬停盖）——读数字段 `result`／`cover_local`／
+//!    `game_over_armed` 已自 [`ResourceReadout`] 撤出，结果码另走本腿读面。
 //!
 //! **显式不猜**（未证域不落行为）：
-//! - 投影态的**产生时机**（引擎侧资源初始化写站/胜负布尔置位时机——增补B
-//!   观察级不存在统一原语直写；本模型只读投影，不产值不产时机）；
-//! - 胜负布尔格（+0xf0）不接行为（读方 44 站逐站语义=E-0255 增补一沿留①′；
-//!   锚=AGILE 容器常量族在 `game_hud::resources`）；
-//! - 资源读数格式化文案不产（cover 文本帧=代码域零 FDF 帧，数值面透出即止
-//!   ——E-0255 沿留④）；
+//! - 投影态的**产生时机**（引擎侧资源初始化写站/OBSERVER 格置位时机——
+//!   增补B 观察级不存在统一原语直写；本模型只读投影，不产值不产时机）；
+//! - OBSERVER 格（state 11／`+0xf0`）**未入快照拷出面**（[`CONSUMED_STATES`]
+//!   不含 11）——车道快照下观察槽覆盖时读数=结构化缺席；`tick_exec` 侧该格
+//!   的产品承载 `verdict_cell`（旧名「胜负布尔格」，E-0255 增补一沿留①′）
+//!   与 state 11 的接线归 E-0255 归属窗（e0333 消费注记未决项）；
+//! - 读数站文本/色值写方已落 `war3::game_hud::resources::stations`（E-0333
+//!   ④）；**屏上文本发射无帧域承载**（E-0209 沿留）——只透出数值面；
 //! - 本机槽/观察槽=显式输入（宿主 +0x28 word 写方未接线）。
 
 use std::collections::BTreeMap;
 
-use war3::game_hud::resources::{resource_readout, ResourceReadout};
+use war3::game_hud::resources::{game_result_code, resource_readout, ResourceReadout, ResultCode};
 use war3::game_hud::{HudRuntime, HudVariantError};
 use war3::game_session::GameSession;
 use war3::glue::ingame::Phase;
@@ -46,7 +55,8 @@ use war3::world_entry::WorldEntryChain;
 // ─────────────────────────
 
 /// 消费态集（读数域单一源：state 0=GAME_RESULT 原值读/1=GOLD/2=LUMBER——
-/// E-0255 §2/§3；余态消费方按需扩，快照不盲抄全表）。
+/// E-0255 §2/§3；余态消费方按需扩，快照不盲抄全表。OBSERVER 格 state 11
+/// 未入——见模块头「显式不猜」）。
 pub const CONSUMED_STATES: [i32; 3] = [0, 1, 2];
 
 /// 投影态来源（诚实面：值从哪来）。
@@ -136,15 +146,17 @@ pub struct HudWiringReport {
     pub phase: Phase,
     /// 资源读数（腿二；None=域缺席——不猜 0）。
     pub readout: Option<ResourceReadout>,
-    /// 结果码投影（腿三；None=未触发——判据不成立/已施加/域外）。
-    /// `Err`=值域门外显（写方收窄沿留①）。
+    /// 结果码原值读（腿三输入；本机槽 state 0 原值——None=域缺席不猜 0）。
+    pub result_code: Option<i32>,
+    /// 结果码投影（腿三；None=未触发——域外/零/已施加/域缺席）。
+    /// `Err`=施加侧错误外显（写方收窄沿留①）。
     pub result_projection: Option<Result<i32, HudVariantError>>,
     /// 投影态来源。
     pub domain_origin: Option<ResourceOrigin>,
 }
 
-/// 会话→HUD 动态面接线链（三腿序=引擎语义序：相位快照→资源读数→结果码
-/// 投影；幂等面=`result_applied` 一次性门）。
+/// 会话→HUD 动态面接线链（三腿序：相位快照→资源读数→结果码投影；幂等面=
+/// `result_applied` 一次性门）。
 pub struct HudSessionLink {
     /// 本机槽（显式输入——宿主 +0x28 word 写方未接线）。
     local_slot: i32,
@@ -182,25 +194,29 @@ impl HudSessionLink {
         // 腿一：会话相位→HUD 动态面（层 4 求值——Ending 显隐位）。
         hud.update(session);
         let phase = session.phase();
-        // 腿二：资源读数（E-0255 §3 读数站模型；值源=投影态）。
-        let readout = resource_readout(self.local_slot, self.observed_slot, &|slot, state| {
-            domain.get(slot, state)
-        });
-        // 腿三：结果码投影+Ending 链——判据=读数站触发布尔∧值域内非零
-        // （域外=写方收窄沿留①不投）∧一次性门（同码不重施加）。
+        let read = |slot: i32, state: i32| domain.get(slot, state);
+        // 腿二：资源读数（E-0255 §3 读数站模型；门＝OBSERVER 格——E-0333 ④；
+        // 值源=投影态）。
+        let readout = resource_readout(self.local_slot, self.observed_slot, &read);
+        // 腿三：结果码投影+Ending 链——**工程判据**（投影时机未证 E-0209
+        // 未决①）：本机槽 state 0 原值读 → 值域 {0,1,2,3} 内非零（域外=写方
+        // 收窄沿留①不投）∧ 一次性门（同码不重施加）。E-0333 K3：旧判据
+        // 「读数站触发布尔」推翻（读数站门与结果码无关）。
+        let result_code = game_result_code(self.local_slot, &read);
         let mut result_projection = None;
-        if let Some(r) = &readout {
-            let in_domain_nonzero =
-                war3::game_hud::resources::ResultCode::of(r.result).is_some_and(|c| c.decided());
-            if r.game_over_armed && in_domain_nonzero && self.result_applied != Some(r.result) {
-                let outcome = hud.apply_result_code(r.result);
-                self.result_applied = Some(r.result);
-                result_projection = Some(outcome.map(|_| r.result));
+        if let Some(code) =
+            result_code.filter(|c| ResultCode::of(*c).is_some_and(ResultCode::decided))
+        {
+            if self.result_applied != Some(code) {
+                let outcome = hud.apply_result_code(code);
+                self.result_applied = Some(code);
+                result_projection = Some(outcome.map(|_| code));
             }
         }
         HudWiringReport {
             phase,
             readout,
+            result_code,
             result_projection,
             domain_origin: domain.origin(),
         }
@@ -238,13 +254,22 @@ pub fn domain_snapshot(chain: &mut WorldEntryChain, slots: &[i32]) -> ResourcePr
 // 结构化行
 // ─────────────────────────
 
-/// 接线报告结构化单行（HUD-WIRING；对齐 entry 既有行风格）。
+/// 接线报告结构化单行（HUD-WIRING；对齐 entry 既有行风格）。读数段
+/// `observer=on|off|n/a`＝读数站门（n/a＝观察槽＝本机槽，门不读）。
 pub fn wiring_line(report: &HudWiringReport) -> String {
     let readout = match &report.readout {
-        Some(r) => format!(
-            "gold={} lumber={} result={} armed={} cover-local={}",
-            r.gold, r.lumber, r.result, r.game_over_armed, r.cover_local
-        ),
+        Some(r) => {
+            let observer = match r.observer {
+                None => "n/a",
+                Some(true) => "on",
+                Some(false) => "off",
+            };
+            format!("gold={} lumber={} observer={}", r.gold, r.lumber, observer)
+        }
+        None => "absent".to_string(),
+    };
+    let result = match report.result_code {
+        Some(code) => code.to_string(),
         None => "absent".to_string(),
     };
     let projection = match &report.result_projection {
@@ -253,13 +278,14 @@ pub fn wiring_line(report: &HudWiringReport) -> String {
         None => "none".to_string(),
     };
     format!(
-        "HUD-WIRING phase={:?} domain={} readout[{}] result-code-projection={}",
+        "HUD-WIRING phase={:?} domain={} readout[{}] result={} result-code-projection={}",
         report.phase,
         report
             .domain_origin
             .map(ResourceOrigin::label)
             .unwrap_or("absent"),
         readout,
+        result,
         projection,
     )
 }

@@ -102,8 +102,14 @@
 //! ② 运行期数值面——**资源数字已接（层 6，2026-11-17 E-0255 §3 消费刀）**：
 //!   gold/lumber 读数站模型面=[`resources::resource_readout`]（值源=玩家状态
 //!   域 ×10 编码值表 /10 读侧，W1-B 资源域对接=`script_runtime::tick_exec`
-//!   `player_states` 值表；cover=零 FDF 帧名全代码建帧故无帧写方——数值面
-//!   透出、格式化文案不产）。单位面板内容/技能/战斗规则仍任务范围外；
+//!   `player_states` 值表；~~cover=零 FDF 帧名全代码建帧故无帧写方~~——
+//!   E-0333 勘注：资源条四站盖是代码建帧，文本帧在条 `+0x124..+0x130`，
+//!   写方已证）。**E-0333 消费（2026-12-05 HUD-W，契约 H1–H9）**：四读数站
+//!   （gold/lumber/food/upkeep）文本与色值写方全集落
+//!   [`resources::stations`]（门＝本机容器 OBSERVER 格，格式 `%u`／`%u/%u`），
+//!   刷新链／联盟槽／悬停／四态背板／文本状态色见 [`resources`] 各子模块；
+//!   **屏上文本发射仍无帧域承载（E-0209 沿留）——只落模型不造帧**。
+//!   单位面板内容/技能/战斗规则仍任务范围外；
 //!   动态层（层 4）只承载**快照可驱动**字段（相位）。
 //! ③ 布局/动画/alpha 面全部未决项随 frameui 模块选型沿留（E-0216 模块
 //!   文档选型 1-8）。
@@ -135,7 +141,9 @@
 //!   （wire 映射=GRD_BUTTONS 单一源）。**E-0255 §2 定谳升级**：结果码=[本机
 //!   槽 AGILE 域节点+0x78] 原值、值域 {0,1,2,3}（0=Continue/1=Restart/
 //!   2=两者/3=仅 Quit）、`FUN_6f1c3360` 真形=48B 除数形（勘误 E-0231/E-0196
-//!   旧读法）——投影入口=[`HudRuntime::apply_result_code`]（值域门+缓存站
+//!   旧读法；**E-0333 K1 再勘注**：取格后 idx∈{1,2} 再 `/10`、其余原值——
+//!   [`resources::read_chain`]；读数站门＝OBSERVER 格非结果码〔K3〕）
+//!   ——投影入口=[`HudRuntime::apply_result_code`]（值域门+缓存站
 //!   模型 [`CGameUI+0x3bc]+0x230+变体链）；值源=资源域值表 state 0 原值读
 //!   （[`resources::game_result_code`]；JASS `SetPlayerState(p,0,v)`=已证
 //!   写方 E-0245+E-0255 §2 对称闭合；引擎侧 ≥3 直接写站=写方收窄沿留①
@@ -167,6 +175,8 @@ use crate::render::frameui::{walk_screen, DrawList};
 pub mod backdrop;
 pub mod context;
 pub mod data;
+pub mod minimap;
+pub mod portrait;
 pub mod resources;
 pub mod stats;
 

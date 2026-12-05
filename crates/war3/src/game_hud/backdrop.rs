@@ -21,16 +21,28 @@
 //!    +脏标（[`BACKDROP_DIRTY_FIELD_OFF`]）；
 //! 4. [`ATTR_DOMAIN_WRITES`]（增补E 消费段，2026-11-17 W2 班线F）——ATTR
 //!    域值直通 def 偏移全表+取值原语族（施加体读侧↔属性写侧双端对合）。
+//! 5. [`four_state`]（E-0333 ⑥／契约 H7，2026-12-05 HUD-W 消费）——状态位
+//!    写方全集（置位／清位／使能槽／变化槽）与位→面板帧映射 `FUN_6f0bf4f0`
+//!    三段（收口下条「位义未逐位」）；
+//! 6. [`text_color`]（E-0333 ⑥／契约 H8）——文本帧状态色选择与灰度体。
 //!
 //! **显式不猜**（未证域不落行为，只登记）：
-//! - 旗标字各位→四态背板面帧的映射（E-0255 §1 只证机制链，位义未逐位）；
+//! - ~~旗标字各位→四态背板面帧的映射~~ **已收口**（E-0333 ⑥：
+//!   `FUN_6f0bf4f0` 三段映射落 [`four_state`]；旧句「E-0255 §1 只证机制
+//!   链，位义未逐位」止于 E-0255 范围——位义＝位 1 enabled／位 2 高亮／
+//!   位 4 pushed，选板四态见 [`four_state::four_state`]）；
 //! - vt+0xf0 内 `FUN_6f09cca0(0,0,0)` 臂（体未投=不透明步，事件面只记录
-//!   「臂存在且形参三零」不伪造语义）；
+//!   「臂存在且形参三零」不伪造语义；E-0333 ⑥ 补其触发门＝变化位含 1 ∧
+//!   悬停对象为本控件 ∧ ¬enabled，落 [`four_state::state_changed`]——体
+//!   内部仍未投）；
 //! - 第五/六槽语料属性名全对合（第五槽 HIGHLIGHT↔0x12 为语料型名对合标注，
 //!   非引擎名录直证；第六槽属性名 E-0255 沿留⑥——模型恒空槽）；
 //! - def 侧 STRSET 偏移→FDF 属性名全映射（E-0073 属性注册表域，沿留⑤）。
 
 use crate::fdf::tree::{FrameTree, Node, NodeId, NodeKind};
+
+pub mod four_state;
+pub mod text_color;
 
 // ─────────────────────────
 // 引擎锚（E-0255 §1 / E-0209 消费注记五 asm 定谳）
@@ -230,8 +242,10 @@ pub struct StateDispatch {
 /// [`STATE_SET_PRIMITIVE_VA`]/清位 [`STATE_CLEAR_PRIMITIVE_VA`] asm 形转录）。
 ///
 /// 事件面：旗标字变化 ⇒ [`StateDispatch`]（vt+0xf0→观察者查询 0x40090068
-/// →vt[0] 分发——E-0255 §1 四态显隐切换真身链）。位→背板面帧映射未证：
-/// 本模型只承载旗标带与分发事件，不选面（显式不猜清单见模块头）。
+/// →`vt[0]` 分发——E-0255 §1 四态显隐切换真身链）。**E-0333 ⑥ 勘注**：位→
+/// 面板帧映射已由 [`four_state`]（`FUN_6f0bf4f0` 三段）收口；本模型保留为
+/// 旗标带与分发事件的既有读面（完整写方含能力位／四态槽／引用计数＝
+/// [`four_state::ControlState`]），不选面。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ControlButtonState {
     flags: u32,
