@@ -821,6 +821,21 @@ impl UnitAttrState {
         self.events.push(ev);
     }
 
+    /// 取走队列内全部 [`UnitBoundaryEvent::AnimRequest`]（E-0332 消费注记二：呈现侧媒体在场面的取用口）。
+    /// 只取该族、按入队序返回 `(单位, 载荷)`；其余事件族**原序留在队列**（既有读取面不受影响）。
+    pub fn take_anim_requests(&mut self) -> Vec<(i32, AnimRequest)> {
+        let mut out = Vec::new();
+        let mut keep = Vec::with_capacity(self.events.len());
+        for ev in self.events.drain(..) {
+            match ev {
+                UnitBoundaryEvent::AnimRequest { unit, request } => out.push((unit, request)),
+                other => keep.push(other),
+            }
+        }
+        self.events = keep;
+        out
+    }
+
     /// 校验 CUnit tag 门（11 个 tag 校验体共用：`+0x0c == 0x2b61676c`）。
     pub fn check_tag_gate(&mut self, unit: i32) -> bool {
         let ok = self

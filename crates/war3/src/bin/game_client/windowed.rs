@@ -9,15 +9,18 @@ use war3::game_hud::HudRuntime;
 use war3::game_input::winit_host::WinitInputHost;
 use war3::glue::evtrt::ActivateGate;
 use war3::netcmd::SendGateReadings;
-use war3::render::frame3d::WorldModels;
+use war3::render::frame3d::{PoseRef, WorldModels};
 use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
-use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu, WorldScene};
+use war3::render::world_scene::{
+    build_world_models_gpu, UnitPoseLayer, WorldModelsGpu, WorldScene,
+};
 use war3::render::{
     derive_present_mode, derive_surface_config, select_adapter_index, upload_rgba8_mips, wgpu,
     Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR, WINDOW_TITLE,
 };
 use war3::world_entry::ChainPhase;
+use war3::world_state::ScriptUnitsFace;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -218,6 +221,10 @@ struct ClientApp {
     overlay_gpu: Option<(wgpu::TextureFormat, TerrainOverlayGpu)>,
     /// 世界模型 GPU 面（同上格式绑定；绘制清单逐帧刷新=场景差分单一源）。
     world_gpu: Option<(wgpu::TextureFormat, WorldModelsGpu)>,
+    /// 本帧场景差分所用的脚本单位面快照（逐实例姿态层与场景见同一活性集；E-0332 消费注记二）。
+    unit_face: ScriptUnitsFace,
+    /// 对局逐实例姿态层（世界场景在场期一份：单位动画链宿主＋姿态顶点缓冲）。
+    unit_pose: Option<UnitPoseLayer>,
     cadence: WallCadence,
     budget_frames: Option<u64>,
     budget_ms: Option<u64>,
@@ -268,6 +275,8 @@ impl ClientApp {
             geoset_gpu: None,
             overlay_gpu: None,
             world_gpu: None,
+            unit_face: ScriptUnitsFace::empty(),
+            unit_pose: None,
             cadence: WallCadence::new(),
             budget_frames: args.max_frames,
             budget_ms: args.max_ms,
@@ -313,6 +322,7 @@ impl ClientApp {
         if let Some(scene) = self.world_scene.as_mut() {
             let face = self.driver.chain().world_state().script_units;
             scene.update_script_units(&face, |p| self.hud.read_texture_bytes(p));
+            self.unit_face = face;
         }
         // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略=帧 ts 算术
         // 秒；写方未证=E-0231 未决⑧，显式输入非引擎语义断言）。
@@ -432,6 +442,15 @@ impl ClientApp {
             }
             if let Some((_, g)) = self.world_gpu.as_mut() {
                 g.refresh_draws(scene);
+                // 单位动画链呈现步（E-0332 消费注记二）：tick 后取用边界事件载荷、逐实例推进
+                // （now＝本帧入口时间戳，显式输入）、姿态顶点缓冲重写——与场景差分同一脚本单位面快照。
+                let layer = self
+                    .unit_pose
+                    .get_or_insert_with(|| UnitPoseLayer::new(&gfx.device, &gfx.queue));
+                let attrs = self.driver.chain_mut().unit_attrs_mut();
+                if let Some(attrs) = attrs {
+                    layer.step(g, scene, &self.unit_face, attrs, ts_ms);
+                }
             }
         }
         // RenderFrame（两面齐备=地形+模型挂接；否则 HUD-only 帧契约合法缺席
@@ -450,6 +469,15 @@ impl ClientApp {
             },
             (None, Some((_, o))) => TerrainLayer::Overlay(o),
             (None, None) => TerrainLayer::None,
+        };
+        // 逐实例姿态引用（与绘制清单平行同序；E-0332 消费注记二）——无姿态件＝空表 ⇒ 既有入口。
+        let poses: Vec<Option<PoseRef>> = match (
+            self.unit_pose.as_ref(),
+            self.world_gpu.as_ref(),
+            self.world_scene.as_ref(),
+        ) {
+            (Some(layer), Some((_, g)), Some(scene)) => layer.pose_refs(g, scene),
+            _ => Vec::new(),
         };
         let world_models = self
             .world_gpu
@@ -480,7 +508,11 @@ impl ClientApp {
             hud_textures: texs,
             camera: None,
         };
-        let rendered = frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR);
+        let rendered = if poses.is_empty() {
+            frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR)
+        } else {
+            frame3d.render_frame_posed(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR, &poses)
+        };
         match rendered {
             Ok(_outcome) => {}
             Err(e) => {
@@ -611,6 +643,7 @@ impl ApplicationHandler for ClientApp {
         self.gpu_textures.take();
         self.geoset_gpu.take();
         self.world_gpu.take();
+        self.unit_pose.take();
     }
 }
 

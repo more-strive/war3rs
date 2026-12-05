@@ -43,6 +43,10 @@ use crate::world_entities::{EntityId, EntityInstance};
 use crate::world_prelude::WorldPrelude;
 use crate::world_state::ScriptUnitsFace;
 
+mod pose;
+
+pub use pose::{PoseStep, UnitPoseLayer};
+
 /// 场景实例来源域（审计分类；与 [`crate::world_entities::EntitySource`]
 /// 对位但按呈现消费面收窄）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -490,15 +494,31 @@ impl WorldScene {
 
     /// 可绘制视图（可见∧模型已装载；模型下标+变换）。
     pub fn draws(&self) -> impl Iterator<Item = (usize, &ModelTransform)> + '_ {
-        self.instances.iter().filter_map(|inst| {
+        self.draw_instances().map(|(_, m, t)| (m, t))
+    }
+
+    /// 可绘制实例的三元视图（实例下标、模型下标、放置变换）——与 [`Self::draws`] 同过滤同序
+    /// （逐实例姿态面按实体定位实例；E-0332 消费注记二）。
+    pub fn draw_instances(&self) -> impl Iterator<Item = (usize, usize, &ModelTransform)> + '_ {
+        self.instances.iter().enumerate().filter_map(|(i, inst)| {
             if !inst.visible {
                 return None;
             }
             let &m = inst.model.as_ref()?;
             self.models[m].face.as_ref()?;
             let t = inst.transform.as_ref()?;
-            Some((m, t))
+            Some((i, m, t))
         })
+    }
+
+    /// 实体→场景实例下标（不在集＝`None`）。
+    pub fn instance_of(&self, entity: EntityId) -> Option<usize> {
+        self.instance_index.get(&entity).copied()
+    }
+
+    /// 场景模型的装载面（下标越界／装载失败＝`None`）。
+    pub fn model_face(&self, model: usize) -> Option<&ModelFace> {
+        self.models.get(model).and_then(|m| m.face.as_ref())
     }
 
     /// 实例全集（审计/测试面）。
@@ -718,6 +738,11 @@ impl WorldModelsGpu {
                 });
             }
         }
+    }
+
+    /// 场景模型下标→渲染器下标（装载失败位＝`None`；逐实例姿态面定位渲染器用）。
+    pub fn renderer_of_model(&self, model: usize) -> Option<usize> {
+        self.scene_model_map.get(model).copied().flatten()
     }
 }
 

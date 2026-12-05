@@ -1,0 +1,210 @@
+//! 对局逐实例姿态层（E-0332 消费注记二：单位动画链宿主 × 世界场景 × 世界模型 GPU 面；2026-12-05 UANIM-2）。
+//!
+//! 每呈现帧一步 [`UnitPoseLayer::step`]。活性集＝脚本单位面（须与 `WorldScene::update_script_units`
+//! **同一快照**——场景与宿主见同一活性集，离场同帧生效）＋各单位的媒体（场景模型装载面的
+//! `MdlxModel`→[`UnitMedia`]，按场景模型下标缓存）。步内次序：①宿主对账挂接（＝建精灵）→
+//! ②取用边界事件队列的 `AnimRequest` 并施加 → ③逐实例 `draw(now)` → ④有采样输入的可绘制单位求
+//! 一帧姿态顶点字节、写入其实例自持的顶点缓冲（缓冲按实体复用、内容逐帧重写）。
+//!
+//! 姿态引用 [`PoseRef`] 与绘制清单平行同序（[`UnitPoseLayer::pose_refs`]＝`WorldScene::draw_instances`
+//! 序＝`WorldModelsGpu::refresh_draws` 产物序——调用方不得截短清单）；无姿态实例回退共享顶点缓冲。
+//!
+//! 工程承载声明（未证处不外推）：`now`＝调用方显式交入的呈现帧时间戳；不可见单位不产姿态但照常
+//! 推进（隐藏精灵是否推进未取证）。采样输入取动画对象序列域
+//! （`crate::world_runtime::unit_anim::UnitAnim::render_sample_input`——序列字 0xfffe 的回绕／弹头帧按
+//! 旧序列的时间记录呈现，不丢帧）；动画对象序列越时间记录表（异常域）的单位回退共享顶点缓冲。
+
+use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
+
+use crate::render::anima::SeqTime;
+use crate::render::frame3d::PoseRef;
+use crate::render::wgpu;
+use crate::world_entities::EntityId;
+use crate::world_runtime::unit_anim::present::{AnimUnit, UnitAnimHost};
+use crate::world_runtime::unit_anim::UnitMedia;
+use crate::world_runtime::unit_attrs::UnitAttrState;
+use crate::world_state::ScriptUnitsFace;
+
+use super::{WorldModelsGpu, WorldScene};
+
+/// 一步的增量读数（审计面）：宿主计数取本步前后差；`posed`／`unposed`＝本帧可绘制实例分账。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PoseStep {
+    pub attached: u32,
+    pub detached: u32,
+    pub applied: u32,
+    pub deferred: u32,
+    pub dropped: u32,
+    /// 本帧带姿态的可绘制实例数。
+    pub posed: usize,
+    /// 本帧无姿态（走共享顶点缓冲）的可绘制实例数。
+    pub unposed: usize,
+}
+
+struct PoseBuffer {
+    reference: PoseRef,
+    /// 缓冲容量（字节）。
+    capacity: usize,
+    /// 最近一次重写时的层帧号（姿态撤销判据）。
+    frame: u64,
+}
+
+/// 对局逐实例姿态层（世界场景在场期一份；设备/队列在构造时绑定）。
+pub struct UnitPoseLayer {
+    anim: UnitAnimHost,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    /// 带姿态实例的顶点缓冲（按实体）。
+    poses: BTreeMap<EntityId, PoseBuffer>,
+    /// 媒体缓存（场景模型下标→媒体；装载失败位＝`None`）。
+    media: Vec<Option<Rc<UnitMedia>>>,
+    frame: u64,
+}
+
+impl UnitPoseLayer {
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+        Self {
+            anim: UnitAnimHost::new(),
+            device: device.clone(),
+            queue: queue.clone(),
+            poses: BTreeMap::new(),
+            media: Vec::new(),
+            frame: 0,
+        }
+    }
+
+    /// 单位动画链宿主（读面）。
+    pub fn anim(&self) -> &UnitAnimHost {
+        &self.anim
+    }
+
+    /// 单位动画链宿主（写面——装载钟策略、显式请求入口等）。
+    pub fn anim_mut(&mut self) -> &mut UnitAnimHost {
+        &mut self.anim
+    }
+
+    /// 实体的当前姿态引用（本帧无姿态＝`None`）。
+    pub fn pose_of(&self, entity: EntityId) -> Option<&PoseRef> {
+        self.poses.get(&entity).map(|pb| &pb.reference)
+    }
+
+    /// 姿态缓冲数（审计面）。
+    pub fn pose_len(&self) -> usize {
+        self.poses.len()
+    }
+
+    /// 脚本单位实体的媒体（场景模型装载面 → [`UnitMedia`]；按场景模型下标缓存）。
+    fn media_of(&mut self, scene: &WorldScene, entity: EntityId) -> Option<Rc<UnitMedia>> {
+        let inst = scene.instance_of(entity)?;
+        let model = scene.instances()[inst].model?;
+        let slot = self.media.get_mut(model)?;
+        if let Some(media) = slot {
+            return Some(media.clone());
+        }
+        let media = Rc::new(UnitMedia::from_model(&scene.model_face(model)?.model));
+        *slot = Some(media.clone());
+        Some(media)
+    }
+
+    /// 呈现帧一步（次序见模块头）。`face`＝本帧场景差分所用的同一脚本单位面快照；
+    /// `now_ms`＝本呈现帧时间戳（对局毫秒；显式输入）。
+    pub fn step(
+        &mut self,
+        gpu: &WorldModelsGpu,
+        scene: &WorldScene,
+        face: &ScriptUnitsFace,
+        attrs: &mut UnitAttrState,
+        now_ms: i32,
+    ) -> PoseStep {
+        self.media.resize(scene.models().len(), None);
+        let units: Vec<AnimUnit> = face
+            .units
+            .iter()
+            .map(|u| AnimUnit {
+                entity: u.entity,
+                handle: u.handle,
+                media: self.media_of(scene, u.entity),
+            })
+            .collect();
+        let before = self.anim.counts;
+        self.anim.step(&units, attrs, now_ms);
+        let after = self.anim.counts;
+        let mut handle_of: HashMap<EntityId, i32> = HashMap::with_capacity(face.units.len());
+        for u in &face.units {
+            handle_of.insert(u.entity, u.handle);
+        }
+        self.frame += 1;
+        let frame = self.frame;
+        let mut posed = 0usize;
+        let mut unposed = 0usize;
+        for (i, model, _) in scene.draw_instances() {
+            let entity = scene.instances()[i].entity;
+            let posed_here = (|| -> Option<usize> {
+                let handle = *handle_of.get(&entity)?;
+                let input = self.anim.get(handle)?.anim.render_sample_input()?;
+                let renderer = gpu.renderer_of_model(model)?;
+                let ctx = SeqTime {
+                    seq: input.seq,
+                    t_abs: input.t_abs_ms,
+                    global_durs: input.global_durs,
+                    global_times: input.global_times,
+                };
+                let bytes = gpu.renderers.get(renderer)?.pose_vertex_bytes(&ctx)?;
+                match self.poses.get_mut(&entity) {
+                    Some(pb) if pb.reference.renderer == renderer && pb.capacity >= bytes.len() => {
+                        self.queue.write_buffer(&pb.reference.buffer, 0, &bytes);
+                        pb.frame = frame;
+                    }
+                    _ => {
+                        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+                            label: Some("war3-world-unit-pose-vertices"),
+                            size: bytes.len().max(256) as u64,
+                            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                            mapped_at_creation: false,
+                        });
+                        self.queue.write_buffer(&buffer, 0, &bytes);
+                        self.poses.insert(
+                            entity,
+                            PoseBuffer {
+                                reference: PoseRef { renderer, buffer },
+                                capacity: bytes.len().max(256),
+                                frame,
+                            },
+                        );
+                    }
+                }
+                Some(renderer)
+            })();
+            match posed_here {
+                Some(_) => posed += 1,
+                None => unposed += 1,
+            }
+        }
+        self.poses.retain(|_, pb| pb.frame == frame);
+        PoseStep {
+            attached: after.attached - before.attached,
+            detached: after.detached - before.detached,
+            applied: after.applied - before.applied,
+            deferred: after.deferred - before.deferred,
+            dropped: after.dropped - before.dropped,
+            posed,
+            unposed,
+        }
+    }
+
+    /// 与绘制清单平行同序的姿态引用表（`WorldScene::draw_instances` 序——即
+    /// `WorldModelsGpu::refresh_draws` 产物序；须在清单刷新之后、场景再变动之前调用）。
+    pub fn pose_refs(&self, gpu: &WorldModelsGpu, scene: &WorldScene) -> Vec<Option<PoseRef>> {
+        scene
+            .draw_instances()
+            .map(|(i, model, _)| {
+                let pb = self.poses.get(&scene.instances()[i].entity)?;
+                (Some(pb.reference.renderer) == gpu.renderer_of_model(model)).then(|| PoseRef {
+                    renderer: pb.reference.renderer,
+                    buffer: pb.reference.buffer.clone(),
+                })
+            })
+            .collect()
+    }
+}

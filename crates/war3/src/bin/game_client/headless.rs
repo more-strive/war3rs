@@ -9,12 +9,15 @@ use war3::game_input::winit_host::WinitInputHost;
 use war3::game_input::NormalizedInput;
 use war3::glue::evtrt::ActivateGate;
 use war3::netcmd::SendGateReadings;
-use war3::render::frame3d::WorldModels;
+use war3::render::frame3d::{PoseRef, WorldModels};
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
-use war3::render::world_scene::{build_world_models_gpu, WorldModelsGpu, WorldScene};
+use war3::render::world_scene::{
+    build_world_models_gpu, UnitPoseLayer, WorldModelsGpu, WorldScene,
+};
 use war3::render::{
     upload_rgba8_mips, wgpu, Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR,
 };
+use war3::world_state::ScriptUnitsFace;
 
 use super::cli::Args;
 use super::client_host::ClientHost;
@@ -138,9 +141,11 @@ pub(super) fn run_headless(
     // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——末帧一次
     // 收面，无头固定步进段内新增/移动/移除累计于面内；单位模型装载走 HUD
     // 同一读档闭包）。
+    let mut unit_face = ScriptUnitsFace::empty();
     if let Some(scene) = world_scene.as_mut() {
         let face = driver.chain().world_state().script_units;
         scene.update_script_units(&face, |p| hud.read_texture_bytes(p));
+        unit_face = face;
     }
 
     // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 组合
@@ -216,6 +221,26 @@ pub(super) fn run_headless(
             let mut world_gpu = world_scene.as_ref().and_then(|s| {
                 build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
             });
+            // 单位动画链呈现步（E-0332 消费注记二）：末帧一次——各实例挂接（建精灵）＋取用边界
+            // 事件载荷＋首绘一次（now＝末帧时间戳，显式输入；缺省装载钟策略 ⇒ 首绘 dt=0）＋姿态缓冲。
+            let last_ts = frame_i.checked_sub(1).map(|i| ts_of(i, 25)).unwrap_or(0);
+            let pose_layer: Option<UnitPoseLayer> = match (world_gpu.as_mut(), world_scene.as_ref())
+            {
+                (Some(w), Some(s)) => {
+                    let mut layer = UnitPoseLayer::new(&gfx.device, &gfx.queue);
+                    if let Some(attrs) = driver.chain_mut().unit_attrs_mut() {
+                        layer.step(w, s, &unit_face, attrs, last_ts);
+                    }
+                    Some(layer)
+                }
+                _ => None,
+            };
+            // 逐实例姿态引用（与绘制清单平行同序）；无姿态件＝空表 ⇒ 既有入口。
+            let poses: Vec<Option<PoseRef>> = match (&pose_layer, &world_gpu, world_scene.as_ref())
+            {
+                (Some(layer), Some(w), Some(s)) => layer.pose_refs(w, s),
+                _ => Vec::new(),
+            };
             let frame = RenderFrame {
                 terrain,
                 model: ModelSlot::Absent,
@@ -240,7 +265,7 @@ pub(super) fn run_headless(
                 hud_textures: &textures,
                 camera: None,
             };
-            let (mut encoder, outcome) =
+            let (mut encoder, outcome) = if poses.is_empty() {
                 match gfx
                     .frame3d
                     .encode_frame(&gfx.device, &gfx.queue, &view, frame, CLEAR_COLOR)
@@ -250,7 +275,23 @@ pub(super) fn run_headless(
                         println!("GPU-FAILED stage=encode_frame kind={e}");
                         return EXIT_GPU;
                     }
-                };
+                }
+            } else {
+                match gfx.frame3d.encode_frame_posed(
+                    &gfx.device,
+                    &gfx.queue,
+                    &view,
+                    frame,
+                    CLEAR_COLOR,
+                    &poses,
+                ) {
+                    Ok(pair) => pair,
+                    Err(e) => {
+                        println!("GPU-FAILED stage=encode_frame kind={e}");
+                        return EXIT_GPU;
+                    }
+                }
+            };
             // 读回（bytes_per_row 256 对齐剥行——离屏参照面同形）。
             let bpr = (HOST_W * 4).next_multiple_of(256);
             let readback = gfx.device.create_buffer(&wgpu::BufferDescriptor {
@@ -300,7 +341,7 @@ pub(super) fn run_headless(
             let coverage = pixels.chunks_exact(4).filter(|px| px[3] > 0).count();
             tally.presented += 1;
             println!(
-                "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={}",
+                "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={} unit_poses={}",
                 stats.quads,
                 stats.textures.len(),
                 coverage,
@@ -312,6 +353,7 @@ pub(super) fn run_headless(
                     None => "none".to_string(),
                 },
                 outcome.world_model_instances,
+                poses.iter().filter(|p| p.is_some()).count(),
             );
         }
         Err(e) => {

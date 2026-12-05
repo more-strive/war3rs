@@ -65,6 +65,7 @@ pub use camera::{
     CAMS_CTOR_F32_0X60, CAMS_CTOR_F32_0X64, CAMS_CTOR_TRACK_GSEQ_NONE, CAMS_CTOR_TRACK_LINE_TYPE,
     LAYER_DEFAULT_HOST_RECT_E0295,
 };
+pub use instance_pose::POSE_VERTEX_STRIDE;
 pub use mesh::{MeshPart, ModelMesh};
 pub use pipeline::{menu_effective_state, DepthCompare, MenuMaterial, PartDepthState};
 
@@ -73,6 +74,7 @@ use self::pipeline::PartPipeline;
 mod animation;
 mod camera;
 mod draw;
+mod instance_pose;
 mod mesh;
 mod particles;
 mod pipeline;

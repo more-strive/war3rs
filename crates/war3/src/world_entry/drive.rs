@@ -382,6 +382,16 @@ impl WorldEntryChain {
             );
         }
     }
+
+    /// 单位属性子域的可变访问（脚本车道在场时；`None`＝未安装）。呈现侧边界事件取用面
+    /// （`UnitAttrState::take_anim_requests`——E-0332 消费注记二）从帧循环触达用；不推进任何域。
+    pub fn unit_attrs_mut(
+        &mut self,
+    ) -> Option<&mut crate::world_runtime::unit_attrs::UnitAttrState> {
+        self.script
+            .as_mut()
+            .map(|lane| lane.domain.core.unit_attrs_mut())
+    }
 }
 
 /// `frame` 内的信用直供桥（刀6）：`command_chain_step` 由本链持有的记录链

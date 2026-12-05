@@ -225,6 +225,15 @@ pub struct WorldModelDraw {
     pub world: crate::render::model3d::Mat4,
 }
 
+/// 逐实例姿态引用（E-0332 消费注记二；2026-12-05 UANIM-2）：`buffer`＝该实例本帧的姿态
+/// 顶点缓冲（与渲染器顶点缓冲同形——[`crate::render::model3d::Model3dRenderer::pose_vertex_bytes`]
+/// 产物）；`renderer`＝所属渲染器下标（与绘制清单该项不符的姿态引用被忽略）。
+#[derive(Clone)]
+pub struct PoseRef {
+    pub renderer: usize,
+    pub buffer: wgpu::Buffer,
+}
+
 /// 世界模型层（多渲染器×多实例单 pass 组合面——实例间深度交互由
 /// 单 pass 保障；渲染器=唯一模型，实例=实体放置）。
 pub struct WorldModels<'a> {
@@ -518,8 +527,39 @@ impl Frame3d {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         view: &wgpu::TextureView,
+        frame: RenderFrame<'_>,
+        clear: wgpu::Color,
+    ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
+        self.encode_impl(device, queue, view, frame, clear, None)
+    }
+
+    /// 组合一帧·逐实例姿态入口（E-0332 消费注记二；2026-12-05 UANIM-2）：`poses` 与
+    /// `frame.world_models.draws` **平行同序**——`Some(PoseRef)`＝该实例顶点流取姿态缓冲
+    /// （放置仍由实例 uniform 段承载），`None`／越出清单长度＝走共享顶点缓冲。每渲染器实例
+    /// 分两段发射：无姿态件在前（[`crate::render::model3d::Model3dRenderer::draw_instances`]
+    /// 既有面）、有姿态件在后；实例 uniform 段按该段序写入。`poses` 全 `None` 时与
+    /// [`Self::encode_frame`] 命令流相同。
+    pub fn encode_frame_posed(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        view: &wgpu::TextureView,
+        frame: RenderFrame<'_>,
+        clear: wgpu::Color,
+        poses: &[Option<PoseRef>],
+    ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
+        self.encode_impl(device, queue, view, frame, clear, Some(poses))
+    }
+
+    /// 两组合入口共体（`poses=None`＝无姿态列表的既有入口）。
+    fn encode_impl(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        view: &wgpu::TextureView,
         mut frame: RenderFrame<'_>,
         clear: wgpu::Color,
+        poses: Option<&[Option<PoseRef>]>,
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
         self.validate(view, &frame)?;
         let mut outcome = FrameOutcome {
@@ -603,16 +643,35 @@ impl Frame3d {
                     outcome.anim_applied = Some(t);
                 }
             }
+            // 实例段序（E-0332 消费注记二）：无姿态列表＝绘制清单原序；有＝每渲染器先无姿态件、
+            // 后有姿态件（姿态件的实例 uniform 段下标随之排段——`write_instance_uniforms` 段序同此）。
+            let mut unposed: Vec<Vec<usize>> = vec![Vec::new(); wm.renderers.len()];
+            let mut posed: Vec<Vec<(usize, PoseRef)>> = vec![Vec::new(); wm.renderers.len()];
+            for (k, d) in wm.draws.iter().enumerate() {
+                if d.renderer >= unposed.len() {
+                    continue;
+                }
+                let pose = poses
+                    .and_then(|poses| poses.get(k))
+                    .and_then(Option::as_ref)
+                    .filter(|p| p.renderer == d.renderer)
+                    .cloned();
+                match pose {
+                    Some(p) => posed[d.renderer].push((k, p)),
+                    None => unposed[d.renderer].push(k),
+                }
+            }
             let mut per_renderer: Vec<usize> = vec![0; wm.renderers.len()];
             let mut worlds: Vec<Vec<crate::render::model3d::Mat4>> =
                 vec![Vec::new(); wm.renderers.len()];
-            for d in wm.draws.iter() {
-                if let (Some(w), Some(c)) =
-                    (worlds.get_mut(d.renderer), per_renderer.get_mut(d.renderer))
-                {
-                    w.push(d.world);
-                    *c += 1;
+            for (r, w) in worlds.iter_mut().enumerate() {
+                for &k in &unposed[r] {
+                    w.push(wm.draws[k].world);
                 }
+                for &(k, _) in &posed[r] {
+                    w.push(wm.draws[k].world);
+                }
+                per_renderer[r] = w.len();
             }
             for (r, w) in wm.renderers.iter_mut().zip(&worlds) {
                 r.write_instance_uniforms(&wm.view_proj, w);
@@ -643,8 +702,11 @@ impl Frame3d {
                     occlusion_query_set: None,
                     multiview_mask: None,
                 });
-                for (r, &c) in wm.renderers.iter().zip(&per_renderer) {
-                    r.draw_instances(&mut pass, c);
+                for (r, (un, po)) in wm.renderers.iter().zip(unposed.iter().zip(&posed)) {
+                    r.draw_instances(&mut pass, un.len());
+                    for (j, (_, pose)) in po.iter().enumerate() {
+                        r.draw_pose_instance(&mut pass, &pose.buffer, (un.len() + j) as u32);
+                    }
                 }
             }
         }
@@ -695,6 +757,22 @@ impl Frame3d {
         clear: wgpu::Color,
     ) -> Result<FrameOutcome, Frame3dError> {
         let (encoder, outcome) = self.encode_frame(device, queue, view, frame, clear)?;
+        queue.submit(Some(encoder.finish()));
+        Ok(outcome)
+    }
+
+    /// 组合并提交一帧·逐实例姿态入口（[`Self::encode_frame_posed`] 的提交便捷面）。
+    pub fn render_frame_posed(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        view: &wgpu::TextureView,
+        frame: RenderFrame<'_>,
+        clear: wgpu::Color,
+        poses: &[Option<PoseRef>],
+    ) -> Result<FrameOutcome, Frame3dError> {
+        let (encoder, outcome) =
+            self.encode_frame_posed(device, queue, view, frame, clear, poses)?;
         queue.submit(Some(encoder.finish()));
         Ok(outcome)
     }

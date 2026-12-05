@@ -29,6 +29,7 @@ pub mod clock;
 pub mod engine;
 pub mod jass;
 pub mod media;
+pub mod present;
 pub mod ring;
 pub mod wordtable;
 
@@ -205,6 +206,22 @@ impl UnitAnim {
 
     pub fn sample_input(&self) -> Option<SampleInput<'_>> {
         let seq = self.seq()?;
+        let t_abs_ms = i64::from(self.clock.times.get(seq)?.time_ms);
+        Some(SampleInput {
+            seq,
+            t_abs_ms,
+            global_durs: &self.clock.global_durs,
+            global_times: &self.clock.global_times,
+        })
+    }
+
+    /// 本帧**呈现用**采样输入（契约 7 定义的域：媒体序列号＝动画对象 `[+0x58]` 态字节＝[`AnimClock::seq`]，
+    /// 时刻＝该序列时间记录）。与 [`Self::sample_input`] 的唯一差别在**序列字 0xfffe 的回绕／弹头帧**：
+    /// 精灵序列字已回 0xfffe（下一帧绘制入口才初始化后继），而动画对象的序列与其时间记录仍是旧序列——
+    /// 该帧按旧序列的时间记录呈现（G2／G3／G4 的 `sw=fffe` 行 `idx`＝旧序列、`t`＝回绕后时刻）。
+    /// 序列号越动画对象时间记录表 ⇒ `None`。
+    pub fn render_sample_input(&self) -> Option<SampleInput<'_>> {
+        let seq = self.clock.seq();
         let t_abs_ms = i64::from(self.clock.times.get(seq)?.time_ms);
         Some(SampleInput {
             seq,

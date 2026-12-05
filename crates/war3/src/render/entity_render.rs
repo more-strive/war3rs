@@ -532,16 +532,17 @@ impl EntityRenderRegistry {
         t_abs_ms: i64,
         global_times: &[u32],
     ) -> Result<EntityRenderSnapshot, BindError> {
-        let (anim_time_ms, world) = if b.animated {
+        let (anim_time_ms, world, skinned) = if b.animated {
             let ctx = crate::render::anima::SeqTime {
                 seq,
                 t_abs: t_abs_ms,
                 global_durs: b.skeleton.global_sequences(),
                 global_times,
             };
-            (anim_time_ms, b.skeleton.evaluate_in_sequence(&ctx))
+            let (world, skinned) = skin_pose(&b.skeleton, &b.vertex_nodes, &b.mesh.vertices, &ctx);
+            (anim_time_ms, world, skinned)
         } else {
-            (0, Vec::new())
+            (0, Vec::new(), Vec::new())
         };
         // 蒙皮（模型局部域，**0x30 调色板路径**——E-0260 ②消费+E-0276
         // 事实④组合升级：逐几何集调色板带〔条目=**组成员逐分量等权平均**
@@ -550,36 +551,13 @@ impl EntityRenderRegistry {
         // 变换在蒙皮后施加（骨骼姿态→世界摆放）。节点旗标 0x40 的 lock_z_fix 与
         // 看板臂属对局宿主朝向面（E-0332 未决 6），本入口不施加。
         let vertices: Vec<[f32; 5]> = if b.animated {
-            // 调色板带＝骨调色板 `T(−P本)·W本`（E-0302 契约 7；与 `evaluate_in_sequence`
-            // 的枢轴差成对——世界矩阵含 `P本−P父`，条目撤回本节点枢轴）。
-            let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = b
-                .vertex_nodes
-                .palette_members
-                .iter()
-                .map(|band| {
-                    crate::render::anima::build_bone_palette_band(band, &world, b.skeleton.pivots())
-                })
-                .collect();
+            // 蒙皮核＝[`skin_pose`]（对局逐实例姿态与本快照共用的单一源）。
             b.mesh
                 .vertices
                 .iter()
-                .enumerate()
-                .map(|(i, v)| {
-                    let p = b
-                        .vertex_nodes
-                        .geoset_of_vertex
-                        .get(i)
-                        .and_then(|&s| palette.get(s))
-                        .and_then(|band| {
-                            b.vertex_nodes
-                                .group_of_vertex
-                                .get(i)
-                                .and_then(|&g| band.get(g as usize))
-                        })
-                        .map_or([v[0], v[1], v[2]], |e| {
-                            palette_transform_vertex(e, [v[0], v[1], v[2]])
-                        });
-                    let w = b.transform.apply(p);
+                .zip(&skinned)
+                .map(|(v, p)| {
+                    let w = b.transform.apply(*p);
                     [w[0], w[1], w[2], v[3], v[4]]
                 })
                 .collect()
@@ -661,4 +639,46 @@ impl EntityRenderRegistry {
         ids.sort_unstable();
         ids
     }
+}
+
+/// E-0332 落码契约 7 采样核的蒙皮单帧（模型局部域；有状态快照 [`EntityRenderRegistry::snapshot_at`]
+/// 与对局逐实例姿态 `Model3dRenderer::pose_vertex_bytes` 共用的单一源——2026-12-05 UANIM-2）。
+///
+/// 按采样输入 `(媒体序列号, 绝对时刻, 全局钟)` 求全骨世界矩阵（`Skeleton::evaluate_in_sequence`，
+/// 不带看板）→ 骨调色板带 `T(−P本)·W本`（E-0302 契约 7；与 `evaluate_in_sequence` 的枢轴差成对——
+/// 世界矩阵含 `P本−P父`，条目撤回本节点枢轴）→ 逐顶点 GNDX 直索引选条目 → 行·(x,y,z)+平移
+/// （零加权；带/组越界＝绑定姿态原值）。返回 `(全骨世界矩阵, 逐顶点局部位置)`；静态放置变换
+/// 不在此施加。
+pub fn skin_pose(
+    skeleton: &Skeleton,
+    vertex_nodes: &VertexNodeMap,
+    vertices: &[[f32; 5]],
+    ctx: &crate::render::anima::SeqTime,
+) -> (Vec<Xform>, Vec<[f32; 3]>) {
+    let world = skeleton.evaluate_in_sequence(ctx);
+    let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = vertex_nodes
+        .palette_members
+        .iter()
+        .map(|band| crate::render::anima::build_bone_palette_band(band, &world, skeleton.pivots()))
+        .collect();
+    let skinned = vertices
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            vertex_nodes
+                .geoset_of_vertex
+                .get(i)
+                .and_then(|&s| palette.get(s))
+                .and_then(|band| {
+                    vertex_nodes
+                        .group_of_vertex
+                        .get(i)
+                        .and_then(|&g| band.get(g as usize))
+                })
+                .map_or([v[0], v[1], v[2]], |e| {
+                    palette_transform_vertex(e, [v[0], v[1], v[2]])
+                })
+        })
+        .collect();
+    (world, skinned)
 }
