@@ -151,3 +151,11 @@ grep 取全（`tests/` 内引用 `game_hud`／`session_hud` 的差集；新基�
 - `docs/TRACKS.md` 四处（TR-BATTLE 已落码条插在 R101 条前／E-0333 取证条尾句／台账末节索引对局行〔R106 句按号降序插在 R107 句之后〕／前沿与下一入口行句首⓪插入、旧文保留）
 - `docs/matrix.md` 对局 HUD 动态面行；README 对局线句
 - 提交走 `scripts/window_stage.py commit -F <消息文件> --base <HEAD>`：**六份文档一律同一 Bash 序列内自当时 HEAD blob 重建「HEAD＋仅本窗增量」**（`.local/hud-w-20261205/apply_docs.py --blobs`）——盘面六件或是过时底稿、或叠有他窗在途节（台账工作树曾另有在途 R108），不按盘面路径入库。
+
+## 十、提交与提交后自纠
+
+- 提交：`ebc5265d`（`feat(battle): E-0333 落码契约 H1–H21 消费刀…`；`window_stage.py commit --base 80da8693`，`files changed=24`＝17 个代码文件＋任务记录＋六份文档 blob）。提交序列内：`SENTINEL: clean`、台账核号（R105／R107 在、R106 未占）、取数基守卫（`ee0e669a..80da8693` 的 `crates/` 与构建配置无差异）、dry-run 与正式提交同树。四个 CRLF 检出形代码件按行尾守卫规则②归一 LF 入库。
+- 回读核对（`post_verify.py` 31 项全过）：提交文件集＝本窗清单、零卷入；六份文档入库字节＝提交序列内自 HEAD 重建的 blob；`EVIDENCE.md` 行数 394 不变、仅 E-0255／E-0333 两行变、孤立 CR 1 不变；`TRACKS.md` 行数 +1（已落码条）、CR 数不变；台账节序 …R104→R105→R106→R107→R108，撤掉 R106 节后与父提交逐字相同；`e0333.md` 对父提交纯追加 16359 B；代码文件行尾（`game_hud.rs` 纯 CRLF 既有形，其余 16 件纯 LF）；行为码两件入库版不含键名族前缀（H3 红线）。
+- 提交后守卫：隔离树 docs 取 `ebc5265d` 后 `evidence_index_format` 5/5。
+- 盘面处置：`window_stage` 对 `TRACKS.md`（盘面==基点）自动对齐 blob；其余五份收到 `SKIP-WORKTREE-SYNC`——其中 `e0333.md`／台账／`matrix.md`／`README.md` 四件经 `wt_align.py`（结构断言＋「自记录指纹以来盘面未被并发改动」断言）对齐到已提交 blob（LF 件写 blob 字节、CRLF 检出形件写 blob×CRLF；台账只换本窗 R106 节、其后各节原样保留），对齐后 `git status` 四件干净。**`docs/EVIDENCE.md` 盘面未动**：它是他窗在途底稿（与 HEAD 相差 7 行——E-0229／E-0262／E-0310／E-0334／E-0335 五行为他窗在途，E-0255／E-0333 两行为本窗已入库行），后窗提交该档须自 HEAD blob 重建，不得按盘面整文件入库。
+- 全量未跑（多窗口令）。
