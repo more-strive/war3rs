@@ -2432,3 +2432,12 @@
 - **工场结论**：产品整屏像素差不可作信号——LAN 屏 UI quad 仅覆盖 480000 px 的 0.9–5.4%，其余为持续动画的全屏背景精灵层 `GlueSpriteLayerBackground_V1`（`MainMenu3D_exp.mdx`），整屏差 93–99% 落在覆盖区外＝背景动画相位，相位随跑间帧率变（75 fps／60 fps／卡顿 `FPS: 18`、`FPS: 1`）；改用「quad 导出多重集对拍＋覆盖区内像素分账」（`quadcmp.py`／`quadphase.py`／`coverdiff.py`，任务记录产物读数节）。
 - **未决**：①编辑框文字帧出字规则（转取证）；②展开菜单项文字；③编辑框光标 x 估测；④标题 `JustV=1` 增补登记请求（`0x6f0b38c0..0x6f0b38cf`）；⑤字体父链只消费一跳＋CTextButtonFrame ctor 内帧哨兵 `inner+0x30 |= … | 2` 未登记；⑥`fit_game_creator_text` 仍估测（`0x6f0db5c0` 内环未展开）；⑦屏 6/7 战役下拉标题同通道未接；⑧屏 1/2/4/7/12/15 产品不建叠层（是否改自适应走查归各屏消费窗）；⑨顶行 0.825px 位移登记。
 - **登记**：`docs/evidence/e0315.md` 消费注记三、`docs/EVIDENCE.md` E-0315 行、`docs/TRACKS.md` TR-GLUE／TR-FONT 前沿各一句、本节、任务记录。
+
+## 第 107 轮（2026-12-05，M-TEXT-EV 菜单纯取证窗——文字面证据洞五问闭卷：编辑框文字帧、展开菜单项帧、字体父链、逐码点适配内环；E-0334 契约闭合）
+
+- **任务与开工核**：派工窗（M-TEXT-W 第 106 轮转出的文字面证据洞闭卷，交写码窗契约）；开工 HEAD `daf5db8b`（登记时 `94438d9a`，其间 UANIM-W/BOOLEXPR-2/HUD-EV 三窗收班）；`Game.dll` sha256 `e04d1716…` 核符；零 REA job、零 War3.exe 启动/attach、零 crates 行为码、零视觉判读；任务记录 `.zcode/plans/menu-text-ev-20261205.md`。
+- **证据（零桥两通道）**：Capstone 线性反汇编（盘面文件直读）＋`uc_emu32` Unicorn 真字节执行台；语料＝E-0130 基线两档全 FDF（War3Patch 60 件 zlib59+stored1／War3xLocal 37 件 explode，档 sha256 对基线即红）。新登 E-0334（契约闭合，343/343 双跑同哈希 `5f116e85…`）；增补/勘误落 e0315（Q5 只登记＋C5 缺口闭＋UpdateTextInset 第三站＋属性名 `EditTextOffset`）/e0108（未决③ EditBox 半边载入，销案候选）/e0331（Q11 内环闭合）/e0275（`FUN_6f0ca1d0` 精化：非屏帧 ctor，SetFont 只作用惰性 CMessageFrame 子帧）/e0224（对步进 W=min、行宽式、db920 恒除 X、缓存键、+0xa4/+0x1b0 分工、JustV ctor 显式 0、RGBA 存储序）。
+- **五问结论（可落码分支）**：Q1 编辑框 `+0x254` ctor 终态（柄0/字号0/JustV 2/JustH 0/白/旗标 0x3008）＋负结论双通道（ctor 真体域 `[0x6f0ae290,0x6f0ae858)` 零字体写方·深度1·全 .text 取针追踪 104 站仅 2 直调站；执行台终态）＋写方全集四路＋ctor 第 4 栈参＝初始文本（运行时类传 0）＋槽66 测宽实参（柄=父链/len=游标/旗标 0xC000）；Q2 项帧＝CListBoxItem（项帧自身即文字帧，JustV 1/JustH 0/项字号=菜单 +0x208）；Q3 父链四分支终止条件＋缺省档槽 0=FRIZQT @0.012＋CTextButtonFrame 习语 `[内帧+0xc]|=[内帧+0x10]|2`（D-s 写站唯一）；Q4 适配环/测宽环全式（预算/首超/CJK/斜体/FIXEDSIZE/字距/+0xa4 与 +0x1b0 分工/db920 无斜体例外恒除 X）；Q5 标题 JustV=1 只登记。语料映射：本地屏编辑框三件走 EditTextFrame→模板 MasterFont 0.015、两件无字体属性走内建 +0x254。
+- **验证**：`evidence/parsers/probe_e0334_menu_text_fonts_emu.py` `--write` 双跑同哈希＋`--check` OK（343/343，74,404B；缺 MPQ 306/1 SKIP）；`cargo test -p war3 --test evidence_index_format` 5/5 绿。全量未跑（多窗口令 2026-12-05）。
+- **未决（交后续）**：①编辑框运行期初始文本 SetText 调用站（ctor 侧已闭）；②项内逐项内缩写方；③真实屏根帧是否自设字体；④字形度量生成侧与真字体 +0xa4/+0x1b0 关系；⑤kerning 包装带真体与 kern 原始单位；⑥定义域外输入（max_w≤0/NaN、x87 双舍入）；⑦`FUN_6f0b0350` 调用站；⑧格式化旗标 0x200/0x400 源名；⑨`FUN_6f2a2540` 外层。
+- **登记**：`docs/evidence/e0334.md`（新）、EVIDENCE.md 332 条、TRACKS TR-GLUE/TR-FONT 前沿各一句、五档增补、本节、任务记录。

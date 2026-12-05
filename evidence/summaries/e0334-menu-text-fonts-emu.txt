@@ -1,0 +1,480 @@
+# 菜单文字面证据洞取证摘要（静态＋Unicorn 真字节对拍；M-TEXT-EV 纯取证窗，2026-12-05）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## A. 目标身份与静态校验（vtable/RTTI、属性名表、常量、静态初始化 thunk）
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] Game.dll sha256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] RTTI vt=0x6f95a760=CFrame | got=.?AVCFrame@@
+  [PASS] RTTI vt=0x6f95a9d4=CScrollFrame | got=.?AVCScrollFrame@@
+  [PASS] RTTI vt=0x6f95add4=CHighlightFrame | got=.?AVCHighlightFrame@@
+  [PASS] RTTI vt=0x6f95b050=CTextFrame | got=.?AVCTextFrame@@
+  [PASS] RTTI vt=0x6f95b9dc=CListBoxItem | got=.?AVCListBoxItem@@
+  [PASS] RTTI vt=0x6f95bcbc=CEditBox | got=.?AVCEditBox@@
+  [PASS] RTTI vt=0x6f95bf60=CTextButtonFrame | got=.?AVCTextButtonFrame@@
+  [PASS] RTTI vt=0x6f95c204=CMenu | got=.?AVCMenu@@
+  [PASS] vt=0x6f95a760 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f09b8b0 0x6f09b8e0 0x6f09b7f0
+  [PASS] vt=0x6f95a9d4 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f09b8b0 0x6f09b8e0 0x6f09b7f0
+  [PASS] vt=0x6f95add4 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f09b8b0 0x6f09b8e0 0x6f09b7f0
+  [PASS] vt=0x6f95b050 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f0a9d10 0x6f0a9d30 0x6f09b7f0
+  [PASS] vt=0x6f95b9dc 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f0a9d10 0x6f0a9d30 0x6f09b7f0
+  [PASS] vt=0x6f95bcbc 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f09b8b0 0x6f09b8e0 0x6f09b7f0
+  [PASS] vt=0x6f95bf60 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f09b8b0 0x6f09b8e0 0x6f09b7f0
+  [PASS] vt=0x6f95c204 槽31/32/33 字体广播族（仅 CTextFrame 族覆写＝基广播＋重测量） | got=0x6f09b8b0 0x6f09b8e0 0x6f09b7f0
+  [PASS] 属性表 0x6f9588f4 EditBorderSize | name=EditBorderSize token=0x158
+  [PASS] 属性表 0x6f9588fc EditCursorColor | name=EditCursorColor token=0x159
+  [PASS] 属性表 0x6f958904 EditText | name=EditText token=0x15a
+  [PASS] 属性表 0x6f95890c EditTextColor | name=EditTextColor token=0x15b
+  [PASS] 属性表 0x6f958914 EditTextOffset | name=EditTextOffset token=0x15c
+  [PASS] 属性表 0x6f95891c EditTextFrame | name=EditTextFrame token=0x15d
+  [PASS] 属性表 0x6f958924 EditTextHeight | name=EditTextHeight token=0x15e
+  [PASS] 属性表 0x6f95892c EditMaxChars | name=EditMaxChars token=0x15f
+  [PASS] 属性表 0x6f958934 EditSetFocus | name=EditSetFocus token=0x160
+  [PASS] 属性表 0x6f95893c EditHighlightInitial | name=EditHighlightInitial token=0x161
+  [PASS] 属性表 0x6f958944 EditHighlightColor | name=EditHighlightColor token=0x162
+  [PASS] 属性表 0x6f958a1c FrameFont | name=FrameFont token=0x17d
+  [PASS] 属性表 0x6f958a0c FontFlags | name=FontFlags token=0x17b
+  [PASS] 属性表 0x6f958994 FontColor | name=FontColor token=0x16c
+  [PASS] 属性表 0x6f958b34 MenuItemHeight | name=MenuItemHeight token=0x1a0
+  [PASS] 属性表 0x6f958b3c MenuTextHighlightColor | name=MenuTextHighlightColor token=0x1a1
+  [PASS] 属性表 0x6f958b44 MenuFontHeight | name=MenuFontHeight token=0x1a2
+  [PASS] 属性表 0x6f958b4c MenuBorder | name=MenuBorder token=0x1a3
+  [PASS] 常量 缺省字号槽表[0] 0.02f | va=0x6f96439c bits=0x3ca3d70a
+  [PASS] 常量 缺省字号槽表[1] 0.02f | va=0x6f9643a0 bits=0x3ca3d70a
+  [PASS] 常量 缺省字号槽表[2] +inf | va=0x6f9643a4 bits=0x7f800000
+  [PASS] 常量 缺省字号槽表[3] π | va=0x6f9643a8 bits=0x40490fdb
+  [PASS] 常量 域高 0.6f | va=0x6f97b498 bits=0x3f19999a
+  [PASS] 常量 域宽 0.8f | va=0x6f97b49c bits=0x3f4ccccd
+  [PASS] 常量 零 0.0f | va=0x6f950d84 bits=0x00000000
+  [PASS] 常量 半 0.5f | va=0x6f950d88 bits=0x3f000000
+  [PASS] 常量 一 1.0f | va=0x6f950d8c bits=0x3f800000
+  [PASS] 常量 255.0f | va=0x6f956ab0 bits=0x437f0000
+  [PASS] 常量 +inf | va=0x6fb66378 bits=0x7f800000
+  [PASS] 常量 CMenu 缺省文字色 ARGB 白 | va=0x6fb663d4 bits=0xffffffff
+  [PASS] 常量 CEditBox IME 右留白 0.005f | va=0x6f95be18 bits=0x3ba3d70a
+  [PASS] 常量 布局零阈 2.38e-7f | va=0x6f95a884 bits=0x34800000
+  [PASS] 字形对偏置表 0x6f95d6a0＝{1-1,1-l,l-1}→1.0（E-0234） | got=[(49, 49, 1065353216), (49, 108, 1065353216), (108, 49, 1065353216)]
+  [PASS] Q5 静态字节 0x6f0b38c0 | got=8B8EE4010000
+  [PASS] Q5 静态字节 0x6f0b38c6 | got=6A01
+  [PASS] Q5 静态字节 0x6f0b38cd | got=8BC8
+  [PASS] Q5 控制流：[按钮+0x1e4]→FUN_6f0b2470 取文字帧→FUN_6f0aa2b0(1) 写 +0x21c | targets=0x6f0b2470,0x6f0aa2b0
+
+## A2. FDF 语料（有效源 War3Patch.mpq ＞ War3xLocal.mpq；扇区压缩 zlib／PKWARE explode）
+  [PASS] War3Patch.mpq sha256 对 E-0130 有效源基线（覆盖序 War3Patch ＞ War3xLocal） | 873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+  [PASS] War3xLocal.mpq sha256 对 E-0130 有效源基线（覆盖序 War3Patch ＞ War3xLocal） | 973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+  [PASS] War3Patch.mpq (listfile) 可读（扇区 zlib）
+  [PASS] War3xLocal.mpq (listfile) 可读（扇区 zlib）
+  [PASS] 两档全 FDF 读取闭合：War3Patch.mpq 60 件（zlib 59＋未压缩 1）／War3xLocal.mpq 37 件（全 PKWARE explode 扇区，未加密） | dist={'War3Patch.mpq': {'stored': 1, 'zlib': 59}, 'War3xLocal.mpq': {'explode': 37}} fails=[]
+  War3Patch.mpq 唯一未压缩 FDF：UI/FrameDef/Glue/MultiplayerMenu.fdf
+  [PASS] War3xLocal.mpq StandardTemplates.fdf sha256（42243B） | 5abcba7ab502e5bb5f703eb6e6428aa557f675a4e626049b56fbf256c0c3d73a
+  [PASS] War3Patch.mpq 不覆盖 StandardTemplates.fdf（有效源＝War3xLocal 版）
+  [PASS] War3Patch.mpq UI/FrameDef/Glue/OptionsMenu.fdf 字节数|sha256 对 E-0167 锚 | (27371, '9fbd1b7013d0d33b22989cdf89034b7361bdae08dcffb584a062cefd9d27fe85')
+  [PASS] War3Patch.mpq UI/FrameDef/UI/EscMenuSaveGamePanel.fdf 字节数|sha256 对 E-0167 锚 | (8028, '17f03b83046add9e8f6958c001a918250b99795a2a6debcf923506269d823b46')
+  [PASS] War3Patch.mpq EscMenuTemplates.fdf 字节数|sha256（本件新锚） | (16134, '89467e8c1905e0894e381195225c5b0d7c7258f900d7018582694ec8193a4ea7')
+  War3xLocal.mpq 版 OptionsMenu.fdf（被 War3Patch 版覆盖，非有效源）：(26111, '6667fbecb1f3270a943b962974282d1a6b5c5cb3a23ae292bf948b80948335ea')
+  [PASS] StandardEditBoxTemplate 无 FrameFont／EditTextHeight／EditTextColor（仅 Height/EditBorderSize/EditCursorColor/背板） | Frame "EDITBOX" "StandardEditBoxTemplate" {     Height 0.04,     EditBorderSize 0.009,     EditCursorColor 1.0 1.0 1.0,      ControlBackdrop "StandardEditBoxBac
+  [PASS] StandardPopupMenuMenuTemplate：FrameFont MasterFont 0.011／高亮色 0.99 0.827 0.0705 1.0／项高 0.014／边 0.009
+  [PASS] StandardPopupMenuTitleTemplate：按钮 FrameFont 0.011；子 TEXT 仅 FontJustificationOffset 0.01 0.0＋FIXEDSIZE（无 JustV 属性）
+  [PASS] 两档全 FDF 的 EDITBOX 帧枚举（精确类型名；属性按词边界） | n=55
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | BattleNetChatEditBox | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | ChannelNameField | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetCustomCreatePanel.fdf | CreateGameNameEditBox | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetCustomLoadPanel.fdf | CreateGameNameEditBox | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetFriendsPane.fdf | AddFriendEditBox | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | AccountName | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CEAccountName | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CENewEmail | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CEOldEmail | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CERepeatNewEmail | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPAccountName | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPNewPassword | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPPassword | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPRepeatNewPassword | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | EBEmail | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | EBRepeatEmail | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAAccountName | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAPassword | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NARepeatPassword | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | PRAccountName | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | PREmail | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | Password | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetProfilePanel.fdf | ProfileAdditionalField | 属性=-
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetProfilePanel.fdf | ProfileHomepageField | 属性=-
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetTemplates.fdf | BattleNetChatDisplayEditBoxTemplate | 属性=-
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\BattleNetTemplates.fdf | BattleNetEditBoxTemplate | 属性=-
+  EDITBOX War3Patch.mpq | UI\FrameDef\Glue\LocalMultiplayerJoin.fdf | PlayerNameEditBox | 属性=-
+  EDITBOX War3Patch.mpq | UI\FrameDef\UI\EscMenuSaveGamePanel.fdf | SaveGameFileEditBox | 属性=EditTextFrame
+  EDITBOX War3Patch.mpq | UI\FrameDef\UI\EscMenuTemplates.fdf | EscMenuEditBoxTemplate | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetChannelList.fdf | ChannelEditBox | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | BattleNetChatEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | ChannelNameField | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetClanPane.fdf | ClanManagementMOTDEditBox | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetClanPane.fdf | ClanNameField | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetClanPane.fdf | ClanTagField | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomJoinPanel.fdf | JoinGameNameEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | CreateGameNameEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | CreateGamePasswordEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | JoinGameNameEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | JoinGamePasswordEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | AccountName | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPAccountName | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPNewPassword | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPPassword | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPRepeatNewPassword | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAAccountName | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAPassword | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NARepeatPassword | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | Password | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetProfilePanel.fdf | ProfileAdditionalField | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\BattleNetProfilePanel.fdf | ProfileHomepageField | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\ScoreScreen.fdf | SaveReplayFileEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\SinglePlayerMenu.fdf | NewProfileEditBox | 属性=EditTextFrame
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\StandardTemplates.fdf | StandardDecoratedEditBoxTemplate | 属性=-
+  EDITBOX War3xLocal.mpq | UI\FrameDef\Glue\StandardTemplates.fdf | StandardEditBoxTemplate | 属性=-
+  [PASS] MenuItem 第二值普查：War3Patch 32 行／War3xLocal 68 行全部＝-2（尾插 ⇒ 静态菜单项序＝文件序） | got={'War3Patch.mpq': (32, ['-2']), 'War3xLocal.mpq': (68, ['-2'])}
+  [PASS] 两档全 FDF 的 EDITBOX 族仅一件派生型且两档同文：GLUEEDITBOX GamePortEditBox（UI/FrameDef/Glue/OptionsMenu.fdf） | n=2
+  [PASS] GLUEEDITBOX GamePortEditBox 块（War3Patch.mpq）＝INHERITS WITHCHILDREN StandardEditBoxTemplate＋Width 0.08＋SetPoint LEFT GamePortLabel RIGHT 0.026875 0.0；无任何字体/文字属性 | Frame "GLUEEDITBOX" "GamePortEditBox" INHERITS WITHCHILDREN "StandardEditBoxTemplate" {                 Width 0.08,                 SetPoint LEFT, "Ga
+  [PASS] GLUEEDITBOX GamePortEditBox 块（War3xLocal.mpq）＝INHERITS WITHCHILDREN StandardEditBoxTemplate＋Width 0.08＋SetPoint LEFT GamePortLabel RIGHT 0.026875 0.0；无任何字体/文字属性 | Frame "GLUEEDITBOX" "GamePortEditBox" INHERITS WITHCHILDREN "StandardEditBoxTemplate" {                 Width 0.08,                 SetPoint LEFT, "Ga
+  [PASS] EditTextFrame 41 处（War3Patch 23／War3xLocal 18）所指 TEXT 帧均在同文件内定义且带 INHERITS（祖先链同名查找的可命中形态，见 C 节） | n=41
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | BattleNetChatEditBox → ChatEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | ChannelNameField → ChannelNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetCustomCreatePanel.fdf | CreateGameNameEditBox → CreateGameNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetCustomLoadPanel.fdf | CreateGameNameEditBox → CreateGameNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetFriendsPane.fdf | AddFriendEditBox → AddFriendEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | AccountName → AccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CEAccountName → CEAccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CENewEmail → CENewEmailEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CEOldEmail → CEOldEmailEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CERepeatNewEmail → CERepeatNewEmailEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPAccountName → CPAccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPNewPassword → CPNewPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPPassword → CPPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPRepeatNewPassword → CPRepeatNewPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | EBEmail → EBEmailEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | EBRepeatEmail → EBRepeatEmailEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAAccountName → NAAccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAPassword → NAPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NARepeatPassword → NARepeatPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | PRAccountName → PRAccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | PREmail → PREmailEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | Password → PasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3Patch.mpq | UI\FrameDef\UI\EscMenuSaveGamePanel.fdf | SaveGameFileEditBox → SaveGameFileEditBoxText INHERITS EscMenuEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | BattleNetChatEditBox → ChatEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetChatPanel.fdf | ChannelNameField → ChannelNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomJoinPanel.fdf | JoinGameNameEditBox → JoinGameNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | CreateGameNameEditBox → CreateGameNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | CreateGamePasswordEditBox → CreateGamePasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | JoinGameNameEditBox → JoinGameNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetCustomPanel.fdf | JoinGamePasswordEditBox → JoinGamePasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | AccountName → AccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPAccountName → CPAccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPNewPassword → CPNewPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPPassword → CPPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | CPRepeatNewPassword → CPRepeatNewPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAAccountName → NAAccountNameEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NAPassword → NAPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | NARepeatPassword → NARepeatPasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\BattleNetMain.fdf | Password → PasswordEditBoxText INHERITS BattleNetEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\ScoreScreen.fdf | SaveReplayFileEditBox → SaveReplayFileEditBoxText INHERITS StandardDecoratedEditBoxTextTemplate
+  EditTextFrame War3xLocal.mpq | UI\FrameDef\Glue\SinglePlayerMenu.fdf | NewProfileEditBox → NewProfileEditBoxText INHERITS StandardEditBoxTextTemplate
+  [PASS] 本地屏三编辑框的 EditTextFrame 指向：NewProfileEditBox→StandardEditBoxTextTemplate／SaveReplayFileEditBox→StandardDecoratedEditBoxTextTemplate／SaveGameFileEditBox→EscMenuEditBoxTextTemplate | got={'EscMenuSaveGamePanel.fdf/SaveGameFileEditBox': 'EscMenuEditBoxTextTemplate', 'ScoreScreen.fdf/SaveReplayFileEditBox': 'StandardDecoratedEditBoxTextTemplate', 'SinglePlayerMenu.fdf/NewProfileEditBox': 'StandardEditBoxTextTemplate'}
+  [PASS] 本地屏（非 BattleNet）带 EditTextFrame 的编辑框恰三件，所指模板均在下列三件之内 | local=[('War3Patch.mpq', 'EscMenuSaveGamePanel.fdf', 'SaveGameFileEditBox', 'EscMenuEditBoxTextTemplate'), ('War3xLocal.mpq', 'ScoreScreen.fdf', 'SaveReplayFileEditBox', 'StandardDecoratedEditBoxTextTemplate'), ('War3xLocal.mpq', 'SinglePlayerMenu.fdf', 'NewProfileEditBox', 'StandardEditBoxTextTemplate')]
+  [PASS] 本地屏（非 BattleNet、非模板）EDITBOX 帧恰四件：三件走 EditTextFrame、仅 LocalMultiplayerJoin.fdf PlayerNameEditBox 无任何字体/文字属性（⇒ 内建 +0x254 文字帧＝ctor 终态，见 B 节） | got=[('War3Patch.mpq', 'EscMenuSaveGamePanel.fdf', 'SaveGameFileEditBox', 'EditTextFrame'), ('War3Patch.mpq', 'LocalMultiplayerJoin.fdf', 'PlayerNameEditBox', '-'), ('War3xLocal.mpq', 'ScoreScreen.fdf', 'SaveReplayFileEditBox', 'EditTextFrame'), ('War3xLocal.mpq', 'SinglePlayerMenu.fdf', 'NewProfileEditBox', 'EditTextFrame')]
+  [PASS] 本地屏编辑框块原文 EDITBOX NewProfileEditBox（War3xLocal.mpq；基模板 StandardEditBoxTemplate） | Frame "EDITBOX" "NewProfileEditBox" INHERITS WITHCHILDREN "StandardEditBoxTemplate" { Height 0.04, Width 0.18, SetPoint TOPLEFT, "ProfileAddText", BOTTOMLEFT, 0.0, -0.001, TabFocusNext "AddProfileButton", EditTextFrame "NewProfileEditBoxText", Frame "TEXT" "NewProfileEditBoxText" INHERITS "StandardEditBoxTextTemplate" { } }
+  [PASS] 本地屏编辑框块原文 EDITBOX SaveReplayFileEditBox（War3xLocal.mpq；基模板 StandardDecoratedEditBoxTemplate） | Frame "EDITBOX" "SaveReplayFileEditBox" INHERITS WITHCHILDREN "StandardDecoratedEditBoxTemplate" { Width 0.362, Height 0.037, SetPoint BOTTOM, "SaveReplayDeleteButton", TOP, 0.0, 0.005, TabFocusNext "SaveReplaySaveButton", EditTextFrame "SaveReplayFileEditBoxText", Frame "TEXT" "SaveReplayFileEditBoxText" INHERITS "StandardDecoratedEditBoxTextTemplate" { } }
+  [PASS] 本地屏编辑框块原文 EDITBOX SaveGameFileEditBox（War3Patch.mpq；基模板 EscMenuEditBoxTemplate） | Frame "EDITBOX" "SaveGameFileEditBox" INHERITS WITHCHILDREN "EscMenuEditBoxTemplate" { Width 0.362, Height 0.037, SetPoint BOTTOM, "SaveGameDeleteButton", TOP, 0.0, 0.005, TabFocusDefault, TabFocusNext "SaveGameSaveButton", EditTextFrame "SaveGameFileEditBoxText", Frame "TEXT" "SaveGameFileEditBoxText" INHERITS "EscMenuEditBoxTextTemplate" { } }
+  [PASS] 本地屏编辑框块原文 EDITBOX PlayerNameEditBox（War3Patch.mpq；基模板 StandardEditBoxTemplate） | Frame "EDITBOX" "PlayerNameEditBox" INHERITS WITHCHILDREN "StandardEditBoxTemplate" { Width 0.37, SetPoint TOPLEFT, "PlayerNameLabel", BOTTOMLEFT, 0.0, -0.001, TabFocusDefault, TabFocusNext "LoadButton", }
+  [PASS] 编辑框文字模板 TEXT StandardEditBoxTextTemplate（War3xLocal.mpq）：DecorateFileNames＋FrameFont MasterFont 0.015＋FontColor 1.0 1.0 1.0＋FontFlags FIXEDSIZE（无对齐属性） | Frame "TEXT" "StandardEditBoxTextTemplate" { DecorateFileNames, FrameFont "MasterFont", 0.015, "", FontColor 1.0 1.0 1.0, FontFlags "FIXEDSIZE", }
+  [PASS] 对应 EDITBOX 模板 StandardEditBoxTemplate（War3xLocal.mpq）：Height 0.04／EditBorderSize 0.009／EditCursorColor 白／背板 StandardEditBoxBackdrop；无字体/文字属性 | Frame "EDITBOX" "StandardEditBoxTemplate" { Height 0.04, EditBorderSize 0.009, EditCursorColor 1.0 1.0 1.0, ControlBackdrop "StandardEditBoxBackdrop",
+  [PASS] 编辑框文字模板 TEXT StandardDecoratedEditBoxTextTemplate（War3xLocal.mpq）：DecorateFileNames＋FrameFont MasterFont 0.015＋FontColor 1.0 1.0 1.0＋FontFlags FIXEDSIZE（无对齐属性） | Frame "TEXT" "StandardDecoratedEditBoxTextTemplate" { DecorateFileNames, FrameFont "MasterFont", 0.015, "", FontColor 1.0 1.0 1.0, FontFlags "FIXEDSIZ
+  [PASS] 对应 EDITBOX 模板 StandardDecoratedEditBoxTemplate（War3xLocal.mpq）：Height 0.04／EditBorderSize 0.009／EditCursorColor 白／背板 StandardDecoratedEditBoxBackdrop；无字体/文字属性 | Frame "EDITBOX" "StandardDecoratedEditBoxTemplate" { Height 0.04, EditBorderSize 0.009, EditCursorColor 1.0 1.0 1.0, ControlBackdrop "StandardDecorate
+  [PASS] 编辑框文字模板 TEXT EscMenuEditBoxTextTemplate（War3Patch.mpq）：DecorateFileNames＋FrameFont MasterFont 0.015＋FontColor 1.0 1.0 1.0＋FontFlags FIXEDSIZE（无对齐属性） | Frame "TEXT" "EscMenuEditBoxTextTemplate" { DecorateFileNames, FrameFont "MasterFont", 0.015, "", FontColor 1.0 1.0 1.0, FontFlags "FIXEDSIZE", }
+  [PASS] 对应 EDITBOX 模板 EscMenuEditBoxTemplate（War3Patch.mpq）：Height 0.04／EditBorderSize 0.009／EditCursorColor 白／背板 EscMenuEditBoxBackdrop；无字体/文字属性 | Frame "EDITBOX" "EscMenuEditBoxTemplate" { Height 0.04, EditBorderSize 0.009, EditCursorColor 1.0 1.0 1.0, ControlBackdrop "EscMenuEditBoxBackdrop", F
+  [PASS] 本地屏编辑框文字帧块原文 TEXT NewProfileEditBoxText（War3xLocal.mpq）＝仅 INHERITS StandardEditBoxTextTemplate、无本地覆盖属性（字体/色/旗标/对齐全取自模板） | Frame "TEXT" "NewProfileEditBoxText" INHERITS "StandardEditBoxTextTemplate" { }
+  [PASS] 本地屏编辑框文字帧块原文 TEXT SaveReplayFileEditBoxText（War3xLocal.mpq）＝仅 INHERITS StandardDecoratedEditBoxTextTemplate、无本地覆盖属性（字体/色/旗标/对齐全取自模板） | Frame "TEXT" "SaveReplayFileEditBoxText" INHERITS "StandardDecoratedEditBoxTextTemplate" { }
+  [PASS] 本地屏编辑框文字帧块原文 TEXT SaveGameFileEditBoxText（War3Patch.mpq）＝仅 INHERITS EscMenuEditBoxTextTemplate、无本地覆盖属性（字体/色/旗标/对齐全取自模板） | Frame "TEXT" "SaveGameFileEditBoxText" INHERITS "EscMenuEditBoxTextTemplate" { }
+  [PASS] 语料负结论第二通道（子串直数，不经块解析／正则）：`Frame "EDITBOX" "`／`Frame "GLUEEDITBOX" "`／任何以 EDITBOX 结尾的帧型／`EditTextFrame "`／`MenuItem "` 两档出现数＝29/1/30/23/32 与 26/1/27/18/68——与上列枚举（55／2／41／100）逐项相等，且 EDITBOX 族无第三种帧型 | got=(EDITBOX, GLUEEDITBOX, *EDITBOX, EditTextFrame, MenuItem)={'War3Patch.mpq': (29, 1, 30, 23, 32), 'War3xLocal.mpq': (26, 1, 27, 18, 68)}
+  [PASS] 语料负结论第二通道：非 BattleNet 文件内以 EDITBOX 结尾的帧＝{GamePortEditBox, PlayerNameEditBox, NewProfileEditBox, SaveReplayFileEditBox, SaveGameFileEditBox} 五件非模板＋三件模板；MenuItem 行全部以 -2 结尾；GamePortEditBox 块（至首个 `}`）不含 FrameFont／FontColor／FontFlags／EditText／EditMaxChars／Justification／UseString／FontHeight 任一子串 | 非BattleNet=[('EscMenuSaveGamePanel.fdf', 'SaveGameFileEditBox'), ('EscMenuTemplates.fdf', 'EscMenuEditBoxTemplate'), ('LocalMultiplayerJoin.fdf', 'PlayerNameEditBox'), ('OptionsMenu.fdf', 'GamePortEditBox'), ('ScoreScreen.fdf', 'SaveReplayFileEditBox'), ('SinglePlayerMenu.fdf', 'NewProfileEditBox'), ('StandardTemplates.fdf', 'StandardDecoratedEditBoxTemplate'), ('StandardTemplates.fdf', 'StandardEditBoxTemplate')] 违例MenuItem=[] 命中子串=[]
+
+## B. Q1 CEditBox ctor FUN_6f0ae290 真字节执行：内建帧终态／SetPoint 站／槽66 测宽实参
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] 缺省档槽字体初始化：槽0/槽1＝FRIZQT__.TTF @0.012（0.02×0.6） | got=[('6f0da200', 0), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] +0x250 文字容器＝CScrollFrame（父＝编辑框自身；ctor 内无 SetPoint；字体柄/字号 0） | vt=0x6f95a9d4 parent=0x10000aa0(+0x250=0)
+  [PASS] +0x250 容器滚动域 ±inf（+0x170/+0x174=−inf、+0x178/+0x17c=+inf）＋旗标 +0xc/+0x10 位 8 | got=['0xff800000', '0xff800000', '0x7f800000', '0x7f800000']
+  [PASS] 编辑框自身字体柄/字号＝0（StandardEditBoxTemplate 无 FrameFont ⇒ 无写方） | h30=0x0 s34=0x0
+  [PASS] +0x254＝CTextFrame（父＝容器 +0x250） | vt=0x6f95b050 parent=0x10000d20
+  [PASS] +0x258＝CTextFrame（父＝容器 +0x250） | vt=0x6f95b050 parent=0x10000d20
+  [PASS] +0x25c＝CTextFrame（父＝容器 +0x250） | vt=0x6f95b050 parent=0x10000d20
+  [PASS] +0x260＝CTextFrame（父＝编辑框自身） | vt=0x6f95b050 parent=0x10000aa0
+  [PASS] +0x268＝CTextFrame（父＝编辑框自身） | vt=0x6f95b050 parent=0x10000aa0
+  [PASS] +0x264＝CHighlightFrame（父＝容器） | vt=0x6f95add4 parent=0x10000d20
+  [PASS] +0x26c＝CHighlightFrame（父＝编辑框自身） | vt=0x6f95add4 parent=0x10000aa0
+  [PASS] +0x270＝CHighlightFrame（父＝容器） | vt=0x6f95add4 parent=0x10000d20
+  [PASS] +0x254 主文字帧终态：柄 0／字号 0／JustV=2(BOTTOM)／JustH=0(LEFT)／主色 0xFFFFFFFF／旗标含 0x3008 | h30=0 s34=0 justV=2 justH=0 color=ffffffff flags=00003008
+  [PASS] 内建文字帧旗标字 +0xc 位1 置位（ctor 习语 `[f+0xc] |= [f+0x10]|2`；命中测试站 0x6f09983e 对该位跳过自身）
+  [PASS] +0x258 终态：主色 0xFFFFFFFF／JustV=1／文本='|'／隐藏(+0xb0 位1) | color=FFFFFFFF justV=1 text='|' hidebit=1
+  [PASS] +0x25c 终态：主色 0xFFFFFF00／JustV=2／文本=None／隐藏(+0xb0 位1) | color=FFFFFF00 justV=2 text=None hidebit=1
+  [PASS] +0x260 终态：主色 0xFFFF8000／JustV=2／文本=''／隐藏(+0xb0 位1) | color=FFFF8000 justV=2 text='' hidebit=1
+  [PASS] +0x268 终态：主色 0xFFFFFFFF／JustV=0／文本=None／隐藏(+0xb0 位1) | color=FFFFFFFF justV=0 text=None hidebit=1
+  [PASS] 高亮帧色 +0x28c＝{+0x264:0x80C00000,+0x26c:0xD0003000,+0x270:0x80FFFFFF}／+0x170=2
+  [PASS] SetPoint 站①—④（ctor）：+0x264/+0x270 高亮帧 TOP(1)←容器 TOP、BOTTOM(7)←容器 BOTTOM 零偏移 | n=26
+  [PASS] SetPoint 站⑤—⑦（UpdateTextInset(1)，边距 0）：容器 TOPLEFT(0)←自身 (ix+b, −b)；+0x260 RIGHT(5)←自身 (−b−0.005, 0)；容器 BOTTOMRIGHT(8)←自身 (−b, b+iy) | got=[(268438996, 0, 268438356, 0, 0, 2147483648, 1), (268441860, 5, 268438356, 5, 3148076810, 0, 1), (268438996, 8, 268438356, 8, 2147483648, 0, 1)]
+  [PASS] SetPoint 站⑧—⑪：+0x254 恒置／+0x258·+0x25c·+0x264（flag≠0）LEFT(3)←容器 LEFT 零偏移 | got=[(268439380, 3, 268438996, 3, 0, 0, 1), (268439972, 3, 268438996, 3, 0, 0, 1), (268441268, 3, 268438996, 3, 0, 0, 1), (268440580, 3, 268438996, 3, 0, 0, 1)]
+  [PASS] SetPoint 站⑫—㉖（槽66 ×3，每轮 5 站）：光标 +0x258/尾帧 +0x25c LEFT←w；选区 +0x264 LEFT←w+影dy、RIGHT←尾宽+w+影dx；+0x268 BOTTOMLEFT(6)←自身 TOPLEFT(0)←w+影dx | n=26 got[11:16]=[(268439972, 3, 268438996, 3, 0, 0, 1), (268441268, 3, 268438996, 3, 0, 0, 1), (268440580, 3, 268438996, 3, 0, 0, 1), (268440580, 5, 268438996, 3, 0, 0, 1), (268443156, 6, 268438356, 0, 0, 0, 1)]
+  [PASS] 槽66 测宽实参 ×3：字体柄＝FUN_6f0999b0(+0x254)（父链尽→槽0 缺省柄）／len=游标偏移 0／高＝FUN_6f0999d0(+0x254)=0.012／间距 0／旗标 0xC000 | got=[(286326784, 0, 1011129254, 0, 49152), (286326784, 0, 1011129254, 0, 49152), (286326784, 0, 1011129254, 0, 49152)]
+  [PASS] SetText("ABCDE")：+0x1e8=5、游标 +0x21c＝串首+5
+  [PASS] 槽66 测宽 len＝游标偏移（5） | got=[(286326784, 5, 1011129254, 0, 49152)]
+  [PASS] 槽66 光标帧 +0x258 SetPoint(LEFT←容器 LEFT, x=w) | got=(268439972, 3, 268438996, 3, 0, 0, 1)
+  [PASS] ctor 第 4 栈参＝初始文本：给 "INIT" ⇒ +0x1e4 文本 "INIT"／+0x1e8=4／游标＝串尾（+0x21c＝串首+4）／槽66 测宽 len 逐轮 4／SetPoint 26 站 | got=(文本, +0x1e8, 游标偏移, 槽66 测宽 len 逐轮, SetPoint 站数)=('INIT', 4, 4, [4, 4, 4], 26)
+
+## B-s. Q1 负结论通道一（字节级）：CEditBox ctor FUN_6f0ae290 真体域调用站普查——盘面文件 Capstone 线性反汇编（取数不经执行台）
+  [PASS] ctor 真体域＝[0x6f0ae290, 0x6f0ae858)：367 条指令、末条 ret 0x10 @0x6f0ae855；体前＝前函数 ret＋6×CC；体后＝8×CC＋跳板（非体） | size=0x5c8 insns=367 end=0x6f0ae858
+  [PASS] 体内直调全集＝19 目标 43 站（无跳出体外的直跳）：6f0a1290×1 6f0a3c20×1 6f0a66a0×3 6f0a6e40×3 6f0a6e70×3 6f0a93e0×4 6f0a9560×5 6f0aa130×2 6f0aa210×2 6f0aa2b0×4 6f0ae8e0×1 6f0b0210×1 6f0b0450×1 6f0b0a70×1 6f0bd750×1 6f0bd8a0×4 6f0bddc0×1 6f0bf060×1 6f120628×4 | got=6f0a1290×1 6f0a3c20×1 6f0a66a0×3 6f0a6e40×3 6f0a6e70×3 6f0a93e0×4 6f0a9560×5 6f0aa130×2 6f0aa210×2 6f0aa2b0×4 6f0ae8e0×1 6f0b0210×1 6f0b0450×1 6f0b0a70×1 6f0bd750×1 6f0bd8a0×4 6f0bddc0×1 6f0bf060×1 6f120628×4 outs=[]
+  [PASS] 负结论（通道一）：体内零直调字体写方 FUN_6f09ce60（SetFont）／FUN_6f09cea0（字号）；零 +0x30/+0x34 操作数（任何指令） | font=[] fld=[]
+  [PASS] 体内间接调用 7 站全是 `mov ecx,[esi+槽]`→`mov eax,[ecx]`→`call [eax+0xd0]`（槽52＝隐藏，E-0059 命名）：槽＝{+0x258,+0x264,+0x25c,+0x260,+0x268,+0x26c,+0x270}；+0x254 不在其中 | got=[('0x6f0ae483', 'call', 'dword ptr [eax + 0xd0]'), ('0x6f0ae578', 'call', 'dword ptr [eax + 0xd0]'), ('0x6f0ae5d4', 'call', 'dword ptr [eax + 0xd0]'), ('0x6f0ae63c', 'call', 'dword ptr [eax + 0xd0]'), ('0x6f0ae6c3', 'call', 'dword ptr [eax + 0xd0]'), ('0x6f0ae6f8', 'call', 'dword ptr [eax + 0xd0]'), ('0x6f0ae7ed', 'call', 'dword ptr [eax + 0xd0]')] prev=[('+0x258', 0), ('+0x264', 0), ('+0x25c', 0), ('+0x260', 0), ('+0x268', 0), ('+0x26c', 0), ('+0x270', 0)]
+  [PASS] 槽52 目标：CFrame／CScrollFrame／CHighlightFrame＝FUN_6f09a320；CTextFrame／CEditBox＝FUN_6f0a3430 | got={'CFrame': '0x6f09a320', 'CScrollFrame': '0x6f09a320', 'CHighlightFrame': '0x6f09a320', 'CTextFrame': '0x6f0a3430', 'CEditBox': '0x6f0a3430'}
+  [PASS] JustV 写站 FUN_6f0aa2b0 ×4＝{+0x254←2, +0x258←1, +0x25c←2, +0x260←2}；JustH 写体 FUN_6f0a9fc0 零调用（+0x254 的 JustH＝0 沿 CTextFrame ctor 初值） | got=[('0x6f0ae42b', '0x254', 2), ('0x6f0ae456', '0x258', 1), ('0x6f0ae5c7', '0x25c', 2), ('0x6f0ae61f', '0x260', 2)]
+  [PASS] 文字旗标写站 FUN_6f0a93e0 ×4＝{+0x254←0x3008, +0x258←0x3008, +0x25c←8, +0x260←8} | got=[('0x6f0ae41e', '+0x254', '0x3008'), ('0x6f0ae466', '+0x258', '0x3008'), ('0x6f0ae5a4', '+0x25c', '0x8'), ('0x6f0ae5fc', '+0x260', '0x8')]
+  [PASS] SetPoint 写站 FUN_6f0bd8a0 ×4＝{+0x264←锚 TOP(1), +0x264←锚 BOTTOM(7), +0x270←锚 TOP(1), +0x270←锚 BOTTOM(7)}；+0x250 容器零站 | got=[('0x6f0ae52e', '0x264', 1), ('0x6f0ae56b', '0x264', 7), ('0x6f0ae7a3', '0x270', 1), ('0x6f0ae7e0', '0x270', 7)]
+  [PASS] 内建帧指针写站 9 处（`mov [esi+槽], reg` 各一次）：+0x250/+0x254/+0x258/+0x264/+0x25c/+0x260/+0x26c/+0x268/+0x270 | got=[('0x6f0ae3f9', '0x250'), ('0x6f0ae404', '0x254'), ('0x6f0ae43f', '0x258'), ('0x6f0ae4c2', '0x264'), ('0x6f0ae58d', '0x25c'), ('0x6f0ae5e5', '0x260'), ('0x6f0ae676', '0x26c'), ('0x6f0ae6ac', '0x268'), ('0x6f0ae737', '0x270')]
+  [PASS] 体内内联分配 4 站（operator new＝导入转跳 FUN_6f120628；实参 尺寸,源文件名,行,0）：容器 0x180 一站＋高亮帧 0x2a4 三站 | got=(站, 尺寸, 源文件名)=[('0x6f0ae3cc', '0x180', 'CEditBox.cpp'), ('0x6f0ae49d', '0x2a4', 'CHighlightFrame.h'), ('0x6f0ae653', '0x2a4', 'CEditBox.cpp'), ('0x6f0ae712', '0x2a4', 'CHighlightFrame.h')]
+  [PASS] ctor 尾段静态字节 0x6f0ae7f3＝FUN_6f0b0210(编辑框, &0xFFFFFFFF)（光标色＝白） | got=518BC48BCEC700FFFFFFFFE80D1A0000
+  [PASS] ctor 尾段静态字节 0x6f0ae80c＝FUN_6f0b0450(编辑框, 第4栈参 ?: 空串, 1)（初始文本站） | got=8B45148BCE6A0185C0740350EB0568900D956FE82C1C0000
+  [PASS] ctor 尾段静态字节 0x6f0ae803＝FUN_6f0ae8e0(编辑框, 1)（UpdateTextInset） | got=6A018BCEE8D4000000
+  [PASS] ctor 尾段静态字节 0x6f0ae824＝FUN_6f0a1290(编辑框, 2) | got=6A028BCEE8632AFFFF
+  [PASS] ctor 尾段静态字节 0x6f0ae834＝FUN_6f0bf060(编辑框, 0x400b0068, 编辑框, 1) | got=6A01566868000B408BCEE81D0801
+  [PASS] ctor 尾段静态字节 0x6f288784＝运行时类 ctor FUN_6f288780 压 (0,0,0,父) 调基 ctor ⇒ 初始文本位＝0 | got=6A006A006A00FF75088BF1E8FC5AE2FFC7
+  [PASS] 深度 1（18 个体内直调目标＋槽52 两体）：零直调字体写方、零 +0x30/+0x34 操作数；线性解码贴合下一序言锚 | bad=[]
+  深度 1 体域：6f0a1290→6f0a12b0 6f0a3c20→6f0a3ce0 6f0a66a0→6f0a6790 6f0a6e40→6f0a6e70 6f0a6e70→6f0a6ea0 6f0a93e0→6f0a9490 6f0a9560→6f0a95f0 6f0aa130→6f0aa210 6f0aa210→6f0aa240 6f0aa2b0→6f0aa4c0 6f0ae8e0→6f0aebd0 6f0b0210→6f0b0230 6f0b0450→6f0b04d0 6f0b0a70→6f0b0fc0 6f0bd750→6f0bd7c0 6f0bd8a0→6f0bd920 6f0bddc0→6f0bded0 6f0bf060→6f0bf0c0 6f09a320→6f09a370 6f0a3430→6f0a35b0
+  [PASS] 写体自身字节面：SetFont FUN_6f09ce60 体内对 +0x30/+0x34 的访问仅＝读旧柄 @0x6f09ce66、写柄 @0x6f09ce8d（不触 +0x34）；字号体 FUN_6f09cea0 仅＝ucomiss 先比 @0x6f09cea8、movss 后写 @0x6f09ceb5（不触 +0x30；同值不写的执行面见 C 节） | SetFont=[(1862913638, 'mov', 'ecx, dword ptr [esi + 0x30]'), (1862913677, 'mov', 'dword ptr [esi + 0x30], eax')] 字号体=[(1862913704, 'ucomiss', 'xmm0, dword ptr [ecx + 0x34]'), (1862913717, 'movss', 'dword ptr [ecx + 0x34], xmm0')]
+  [PASS] 全 .text 取针追踪：`mov REG,[基+0x254]` 104 站（含他类同位移字段）中，指针流入 ecx 后直调 SetFont／字号体的仅 2 站＝FUN_6f0b0350@0x6f0b0371（SetFont，八帧之首）与 FUN_6f0b0500@0x6f0b0535（字号体，六帧之二）；经该指针直写 +0x30/+0x34 零站 | sites=104 A=(取针址,call址,目标,所在函数)=[('0x6f0b0365', '0x6f0b0371', '0x6f09ce60', '0x6f0b0350'), ('0x6f0b0520', '0x6f0b0535', '0x6f09cea0', '0x6f0b0500')] B=[]
+  边界：更深层的传递效应与间接调用目标不静态展开，由 B 节执行台终态（真字节走完全链后柄/字号读出 0）覆盖；指针经实参外传（EditTextFrame 走查器以 edx=+0x254 交给 TEXT apply）与 EDITBOX 自身 FrameFont 两路由 C 节向量 3／5–6 承载。
+
+## C. Q1 写方：EDITBOX 属性→定义侧→apply[10] FUN_6f0937d0 真字节（EditTextHeight／色／内缩／边距／文本／字数＋EditTextFrame 通道）
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] apply 位 0x20（EditTextHeight 0.011）→FUN_6f0b0500：{+0x258,+0x254,+0x25c,+0x264,+0x268,+0x260}+0x34＝0.011、编辑框 +0x24c＝0.011；字体柄 +0x30 不动 | +0x34=['0x3c343958', '0x3c343958', '0x3c343958', '0x3c343958', '0x3c343958', '0x3c343958'] eb+0x24c=0x3c343958
+  [PASS] FUN_6f0999d0(+0x254)＝0.011（自身字号 >0 分支） | got=0x3c343958
+  [PASS] 向量 1 走查：基座→FRAME 施加→FUN_6f0959a0(ed,编辑框)（ed+0x50 位 2 未置 ⇒ 零 SetFont）；字号变更广播 CTextFrame 槽32 FUN_6f0a9d30 ×5＋基广播 FUN_6f09b8e0 ×6（+0x264 高亮帧走基广播） | setFont=[] n9d30=5 n98e0=6
+  [PASS] 同值重复施加：FUN_6f09cea0 变值才写 ⇒ 零广播
+  [PASS] apply 位 4（EditTextColor A,R,G,B=(1,0.8,0.5,0.25)）→FUN_6f0b04d0 写 +0x254 与 +0x258 主色 0xFFCC7F3F；位 8（EditCursorColor）→FUN_6f0b0210 随后覆写 +0x258 为 0x7FFF0000（A<<24|R<<16|G<<8|B，各分量 (int)(c×255)） | f254=FFCC7F3F f258=7FFF0000
+  [PASS] apply 位 0x10（EditText，FUN_6f0b0450(…,1)→槽66→+0x254 文本）＋位 0x40（EditMaxChars 5→+0x1f0）：+0x1e8=4、+0x254 文本="PORT"
+  [PASS] 尾段：def+0x1e8≠0→FUN_6f0b0260(编辑框,1)（焦点）；def+0x1ec≠0→FUN_6f0af1e0(编辑框)（初始高亮） | got=[('6f0b0260', 268438176, 1, [1]), ('6f0af1e0', 268438176, 1, [])]
+  [PASS] 位 1 EditBorderSize→+0x220；位 2 EditTextOffset→+0x224/+0x228
+  [PASS] 位 1→FUN_6f0b01f0→UpdateTextInset(0) 四站：(ix+b,−b)／(−b−0.005,0)／(−b, iy+b)／+0x254 LEFT；位 2→FUN_6f0b05b0→同四站重算；位 0x10→槽66 五站 | n=13
+  [PASS] 槽66 测宽实参（apply 位 0x10 时字号已是 0.011）：柄＝槽0 缺省柄／len=游标 4／高 0.011／旗标 0xC000 | got=[(286326784, 4, 1010055512, 0, 49152)]
+  [PASS] 分发表 0x6f95a4a0[6]＝FUN_6f092fd0（TEXT）、[10]＝FUN_6f0937d0（EDITBOX）
+  [PASS] FUN_6f084eb0：EditTextFrame 名经祖先链(def+0x44)同名且帧型 6 的子定义命中→节点 +0x8=1（已消费）、def+0x1f0＝该 TEXT 定义
+  [PASS] 尾段：def+0x1f0≠0→走查器 FUN_6f095a50(TEXT 定义,编辑框,(第2参,+0x254,第3参))→TEXT apply(edx=+0x254)→基座→FRAME 施加→FUN_6f0959a0(TEXT 定义,+0x254)→SetFont(+0x254,名) | got=[('6f095a50', '0x1000b590'), ('6f092fd0', '0x1000b590'), ('6f09ce60', '0x10000ea0')]
+  [PASS] EditTextFrame 施加终态：+0x254 柄＝该 FrameFont／字号＝FontHeight 0.013／主色 0x7FCC9966／JustV＝0／JustH 被尾段 FUN_6f0a9fc0(+0x254,0) 强制 0（TEXT 定义给 1）／文本="HELLO" | h30=11110000 s34=3c54fdf4 col=7FCC9966 jv=0 jh=0 text='HELLO'
+  [PASS] 建字体实参：(名 MasterFont, 旗标 0, 高 0.011)；JustH 写站序列＝TEXT apply FUN_6f0a9fc0(+0x254,1)→尾段 FUN_6f0a9fc0(+0x254,0) | got=('6f17f870', 'MasterFont', 0, 1010055512) jh=[('0x10000ea0', 1), ('0x10000ea0', 0)]
+  [PASS] FUN_6f0999b0(+0x254)＝自身柄 0x11110000（自身柄分支）
+  [PASS] FUN_6f0b0350(编辑框,"ChatFont",0.015,0)：{+0x254,+0x258,+0x25c,+0x260,+0x264,+0x268,+0x26c,+0x270} 逐帧 FUN_6f09ce60(帧,名,字号,旗标)→+0x30＝柄；+0x34 不动 | fonts=8 setfont=['0x10000ea0', '0x100010f0', '0x10001600', '0x10001850', '0x10001350', '0x10001d60', '0x10001ab0', '0x100038d0']
+  [PASS] 旗标重映射 FUN_6f099ac0：dl 位0→1、位1→2（旗标 0x00→0x0） | got=[0]
+  [PASS] 旗标重映射 FUN_6f099ac0：dl 位0→1、位1→2（旗标 0x01→0x1） | got=[1]
+  [PASS] 旗标重映射 FUN_6f099ac0：dl 位0→1、位1→2（旗标 0x02→0x2） | got=[2]
+  [PASS] 旗标重映射 FUN_6f099ac0：dl 位0→1、位1→2（旗标 0x03→0x3） | got=[3]
+  [PASS] 旗标重映射 FUN_6f099ac0：dl 位0→1、位1→2（旗标 0x40→0x0） | got=[0]
+  [PASS] 旗标重映射 FUN_6f099ac0：dl 位0→1、位1→2（旗标 0xFF→0x3） | got=[3]
+  [PASS] FUN_6f09ce60(编辑框,"ChatFont",0.015,0) 直调：只写编辑框自身柄（+0x30），字号 +0x34 不写；{+0x250,+0x254,+0x258,+0x25c,+0x260,+0x264,+0x268,+0x26c,+0x270} 九内建帧柄/字号全 0（无广播）；建字体 1 次 | self=(柄 11110000, 字号 0) 内建帧(柄,字号)集合=[(0, 0)] flog=[('6f17f870', 'ChatFont', 0, 1014350479)]
+  [PASS] EDITBOX 定义带 FrameFont 位：apply[10]→FUN_6f092c50→6f092e70→6f092a90→FUN_6f0959a0(ed,编辑框)→SetFont(编辑框,"SelfFont")——柄只落编辑框自身；内建帧（含 +0x254）柄/字号仍 0，FUN_6f0999b0(+0x254) 经父链取到编辑框柄（替身清单约束下链内无槽31/32 广播） | trace=['6f092c50', '6f092e70', '6f092a90', '6f0959a0', '6f09ce60'] flog=[('6f17f870', 'SelfFont', 0, 1014350479)]
+
+## D. Q3 字体父链 FUN_6f0999d0／6f0999b0 分支真字节＋缺省档槽初始化 FUN_6f175e20→6f175da0＋CTextButtonFrame ctor FUN_6f0b2010
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] 缺省档槽表 DAT_6fbe3b74[0]/[1]＝FUN_6f17f870 返回柄（槽 0＝父链终点柄，FUN_6f175f00 取 [ecx*4+表]，父链恒 ecx=0） | slot0=11110000 slot1=11110000
+  [PASS] 真 CFrame ctor：+0x20 父指针成链（根父 0）、根自身柄/字号 0
+  [PASS] 分支 根缺省：链上柄/字号全 0 → 高＝DAT_6f96439c[0] 0.02×0.6＝0.012（bits 0x3C449BA6；FUN_6f175f10→FUN_6f78a2d0 y×0.6）；柄＝DAT_6fbe3b74[0] | got=(3C449BA6,11110000)
+  [PASS] 分支 自身字号 >0：返回 +0x34（柄与字号两条链彼此独立：柄仍走父链→槽 0）
+  [PASS] 自身字号 ≤0（−1.0）视同未设 → 下行
+  [PASS] 分支 自身柄≠0 且字号 ≤0：高＝FUN_6f17fb40(柄)＝面像素高 17÷DAT_6fbbd358 600×0.6＝0.017000000923871994；柄＝自身柄 | got=(3C8B4396,10000e60)
+  [PASS] 分支 自身柄≠0 且字号 ≤0：高＝FUN_6f17fb40(柄)＝面像素高 17÷DAT_6fbbd358 768×0.6＝0.01328125037252903；柄＝自身柄 | got=(3C59999A,10001100)
+  [PASS] 分支 自身柄≠0 且字号 ≤0：高＝FUN_6f17fb40(柄)＝面像素高 24÷DAT_6fbbd358 1080×0.6＝0.0133333345875144；柄＝自身柄 | got=(3C5A740F,100013a0)
+  [PASS] 分支 自身柄≠0 且字号 ≤0：高＝FUN_6f17fb40(柄)＝面像素高 13÷DAT_6fbbd358 600×0.6＝0.013000000268220901；柄＝自身柄 | got=(3C54FDF4,10001640)
+  [PASS] 分支 父递归：父字号 0.013 → 0.013；柄父链无 → 槽 0
+  [PASS] 柄取最近祖先柄 H2；高仍取父字号 0.013（两链独立）
+  [PASS] 父字号 0 → 父走柄分支：高＝FUN_6f17fb40(H2)
+  [PASS] 根帧柄≠0：递归止于根帧柄分支（不到全局槽表）
+  [PASS] 根帧柄/字号 0：递归至父指针 0 → 全局槽表（屏缺省档不取任何屏对象字段）
+  [PASS] FUN_6f175e20 静态字节 0x6f175e88（LANGID 判别：0x41e/0x404/0x411/0x412/0x804→1，其余→0） | got=3D1E040000
+  [PASS] FUN_6f175e20 静态字节 0x6f175e91（LANGID 判别：0x41e/0x404/0x411/0x412/0x804→1，其余→0） | got=3D04040000
+  [PASS] FUN_6f175e20 静态字节 0x6f175e98（LANGID 判别：0x41e/0x404/0x411/0x412/0x804→1，其余→0） | got=3D10040000
+  [PASS] FUN_6f175e20 静态字节 0x6f175e9f（LANGID 判别：0x41e/0x404/0x411/0x412/0x804→1，其余→0） | got=3D12040000
+  [PASS] FUN_6f175e20 静态字节 0x6f175ef0（LANGID 判别：0x41e/0x404/0x411/0x412/0x804→1，其余→0） | got=3D04080000
+  [PASS] FUN_6f175e20 静态字节 0x6f175ea6（LANGID 判别：0x41e/0x404/0x411/0x412/0x804→1，其余→0） | got=B901000000
+  [PASS] FUN_6f175e20 静态字节 0x6f175ef7（LANGID 判别：0x41e/0x404/0x411/0x412/0x804→1，其余→0） | got=33C9
+  [PASS] FUN_6f175e20 LANGID=0x000 → FUN_6f0da200(0)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 0), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x409 → FUN_6f0da200(0)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 0), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x804 → FUN_6f0da200(1)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 1), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x404 → FUN_6f0da200(1)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 1), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x411 → FUN_6f0da200(1)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 1), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x412 → FUN_6f0da200(1)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 1), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x41E → FUN_6f0da200(1)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 1), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x410 → FUN_6f0da200(0)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 0), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f175e20 LANGID=0x413 → FUN_6f0da200(0)；槽 0/槽 1 两次 FUN_6f17f870("FRIZQT__.TTF",0,0.02×0.6) | got=[('6f0da200', 0), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] 无 config.txt（FUN_6f18ae80 返 0）→ 不读 LANGID → FUN_6f0da200(0) | got=[('6f0da200', 0), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254), ('6f17f870', 'FRIZQT__.TTF', 0, 1011129254)]
+  [PASS] FUN_6f0b2010(按钮,父,0,0)：+0x1e4＝CTextFrame 内建文字帧（父＝按钮自身、+4 引用计数终值 2＝ctor 挂链后显式 inc）、SetAllPoints(内帧,按钮,1) 真字节 | vt=0x6f95bf60 inner_vt=0x6f95b050 parent=0x10001fd0 ref=2 ents=[('0x100092b4', '0x10002084', 1)]
+  [PASS] ctor 习语真义：[内帧+0xc] |= [内帧+0x10] | 2（位 1 置位于内帧旗标字；按钮帧自身 +0xc 不含位 1）——M-TEXT-W「inner+0x30|=inner+0x34|2」偏移勘正 | inner+0xc=00000002 inner+0x10=00000000 btn+0xc=00000000
+  [PASS] 内建文字帧初值：JustV(+0x21c)=0(TOP)／JustH(+0x220)=0(LEFT)／主色 0xFFFFFFFF／柄 0／字号 0（ctor FUN_6f0a9000 显式写 0 ⇒ E-0224「JustV 缺省 Top 推断级」闭合候选） | jv=0 jh=0 col=FFFFFFFF
+  [PASS] FUN_6f0b2470(按钮)＝[+0x1e4] 内建文字帧；+0x1e8..+0x1f4 清零
+  [PASS] 命中测试 FUN_6f0996e0(帧,点)：+0xc 位 1 置位的帧自身不作命中目标（Show 后同一帧：ctor 置位→0、清位→返帧、复置→0；独立 CTextFrame 对照同形） | inner: on=0 cleared=10009200 reon=0 | 对照 CTextFrame(+0xc 初值 0): off=1000adb0 on=0 off2=1000adb0 | +0xb0&3=(0, 0) inner=10009200 bare=1000adb0
+  [PASS] 静态字节 0x6f09983e `test byte ptr [edi+0xc],2`／0x6f099842 `jne`（子帧遍历后、矩形判定前）
+  [PASS] D-x 静态字节 0x6f0ca1e6 | got=83BE68010000
+  [PASS] D-x 静态字节 0x6f0ca1f4 | got=68F4010000
+  [PASS] D-x 静态字节 0x6f0ca23e | got=8B411083C80209410C
+  [PASS] D-x 静态字节 0x6f0ca25d | got=B910D4956F
+  [PASS] D-x 静态字节 0x6f0ca276 | got=C704248FC2753C
+  [PASS] D-x 静态字节 0x6f0ca287 | got=8B8668010000
+  [PASS] D-x 静态字节 0x6f0a7f1d | got=6835010000
+  [PASS] D-x 静态字节 0x6f0a7f22 | got=6834B0956F
+  [PASS] D-x 静态字节 0x6f0a7f27 | got=68B4010000
+  [PASS] D-x 静态字节 0x6f0a7f5e | got=C20400
+  [PASS] D-x 控制流：FUN_6f0ca1d0 → [this+0x168]==0 时 建帧包装 FUN_6f0a7ef0(…,键 0x1f4；分配实参 (0x1b4B, "CMessageFrame.cpp", 行 0x135, 0)、ret 4) → 锚装配 FUN_6f0bd750 → 旗标 FUN_6f0a7d10 → 路径 FUN_6f153e10("FRIZQT__.TTF") → SetFont FUN_6f09ce60(子帧,…,0x3c75c28f,0)；返回 [this+0x168] | targets=['0x6f0a7ef0', '0x6f0bd750', '0x6f0a7d10', '0x6f153e10', '0x6f09ce60']
+  [PASS] D-x FUN_6f0ca1d0(this) 真字节执行：返回 [this+0x168]＝新建子帧；SetFont 只作用于子帧（FRIZQT__.TTF @0x3c75c28f＝0.015f、旗标 0）；子帧旗标 +0xc 位 1 置位、引用计数 +1；this 自身柄/字号仍 0 | got: ret=1000b180 child=1000b180 setfont=[(268480896, 'FRIZQT__.TTF', '3C75C28F', 0)] host(h30=0 s34=0) child(+0xc=2 ref+1)
+  [PASS] D-x 二次调用：子帧已建 ⇒ 不再建帧、不再 SetFont（惰性单例形）
+
+## D-s. Q3 b 负结论通道一（字节级）：CTextButtonFrame ctor FUN_6f0b2010 真体域 +0xc 写站普查（盘面文件 Capstone 线性反汇编）
+  [PASS] ctor 真体域＝[0x6f0b2010, 0x6f0b20f8)：65 条指令、末条 ret 0xc；直调 3 站＝基 ctor FUN_6f0aaac0／建子文字帧 FUN_6f0a9560／SetAllPoints FUN_6f0bd750；间接 1 站＝替换旧 +0x1e4 时 call [eax]（槽0 释放） | end=0x6f0b20f8 insns=65 direct=6f0a9560×1 6f0aaac0×1 6f0bd750×1
+  [PASS] 体内 +0xc 写站唯一：`mov ecx,[esi+0x1e4]`→`mov eax,[ecx+0x10]`→`or eax,2`→`or [ecx+0xc],eax` @0x6f0b20df——this 指向内帧（字节 8B8EE40100008B411083C80209410C）；对 [esi+0xc]（按钮自身）零写 | got=[(1863000287, 'or', 'dword ptr [ecx + 0xc], eax')] prev=['mov ecx, dword ptr [esi + 0x1e4]', 'mov eax, dword ptr [ecx + 0x10]', 'or eax, 2']
+  [PASS] ctor 序：+0x1e4..+0x1f4 先清零（5 站）→建子帧（edi）→`inc [edi+4]` @0x6f0b20a9 引用＋1→SetAllPoints(edi+0xb4, 按钮锚 ebx=esi+0xb4, 1) 与 `mov [esi+0x1e4],edi` @0x6f0b20c8→槽习语 | stores=[('0x6f0b2062', '0x1e4'), ('0x6f0b206c', '0x1e8'), ('0x6f0b2078', '0x1ec'), ('0x6f0b208a', '0x1f0'), ('0x6f0b2094', '0x1f4'), ('0x6f0b20c8', '0x1e4')]
+  [PASS] 基 ctor FUN_6f0aaac0 体域 [0x6f0aaac0, 0x6f0aab34)：35 条指令、末条 ret 0xc；体内 +0xc 零写；直调＝FUN_6f056af0／FUN_6f0bddc0 | end=0x6f0aab34 insns=35
+  边界：按钮自身 +0xc 的终态读数（不含位 1）由 D 节执行台给出；基 ctor 更深层未静态展开。
+
+## E. Q2 展开菜单项：CMenu ctor／AddItem FUN_6f0b2f70→CListBoxItem／项字号·高亮色 FUN_6f0b3740·6f0b3790／apply[21] FUN_6f0945a0／颜色属性解析 FUN_6f08be70
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] FUN_6f0b2dc0 CMenu ctor(父,0,0)：+0x1e4=1（需重排）／项高 +0x1fc=0.02／边 +0x200=0.005／高亮色 +0x204=[0x6fb663d4]=0xFFFFFFFF／项字号 +0x208=0／最小宽 +0x20c=0；自身柄/字号 0 | vt=0x6f95c204 h30=0 s34=0
+  [PASS] FUN_6f0b2f70(菜单,文本,-2)：新建 CListBoxItem（父＝菜单）→SetText→FUN_6f0b3000：JustV=1／JustH=0／主色 ctor 白／高亮色＝菜单+0x204／菜单字号 +0x208≤0 故字号 0（柄 0⇒父链）／文字旗标 |=0x208／控制旗标置 0x200 清 0x10／序号 +0x24＝位置+1（-2＝尾插） | it1=(1872083420, 268438176, 1, 0, 4294967295, 4294967295, 0, 0, 'Item One', 1, 520, 512, 0) it2=(1872083420, 268438176, 1, 0, 4294967295, 4294967295, 0, 0, 'Item Two', 2) items=['0x10000cd0', '0x10009b60'] dirty=1
+  [PASS] FUN_6f0b3740(菜单,0.011)：+0x208＝0.011 并对既有各项 FUN_6f09cea0；之后新增项 ctor 即取 0.011
+  [PASS] FUN_6f0b3790(菜单,&ARGB)：+0x204＝ARGB 并对既有各项 FUN_6f0aa280（高亮色 +0x1f8）
+  [PASS] FUN_6f0b2f70(菜单,文本,1)：定位插到位置 n+1＝1（数组后移）；+0x24＝n+2 且不随搬移更新 | items=['0x10000cd0', '0x10009b60', '0x1000a5f0', '0x1000a0a0'] +0x24=[1, 2, 3, 3]
+  [PASS] FUN_6f0b2f70 第三参 n：`mov edi,[ebp+0xc]; inc edi; jns`（0x6f0b3082）⇒ n≥-1 时位置＝n+1（-1＝头插、0＝第 2 位，+0x24＝n+2）；n≤-2 时位置＝count（尾插，+0x24＝count+1）——语料 MenuItem 第二值恒 -2 ⇒ 静态序＝文件序 | items=['0x1000ab20', '0x10000cd0', '0x10009b60', '0x1000a5f0', '0x1000a0a0'] itm=1000ab20 +0x24=1 bytes=8B7D0C477906
+  [PASS] apply[21] FUN_6f0945a0：位 1→+0x1fc←MenuItemHeight 0.014；位 4→+0x200←MenuBorder 0.009（均置需重排）；mask&3→FUN_6f0b3740(MenuFontHeight 0.011)；逐 MenuItem（计数 +0x198／表 +0x19c，步长 8）{串,值}→FUN_6f096ac0→FUN_6f0b2f70(菜单,串,值) | n=8 texts=['Alpha', 'Beta', 'Gamma']
+  [PASS] apply[21] 位 2：A(+0x1a8)<<24|R(+0x1ac)<<16|G(+0x1b0)<<8|B(+0x1b4)→FUN_6f0b3790（语料值 0.99 0.827 0.0705 1.0 ⇒ A=FF R=FC G=D2 B=11 ⇒ 0xFFFCD211） | +0x204=FFFCD211 hi=['FFFCD211', 'FFFCD211', 'FFFCD211', 'FFFCD211', 'FFFCD211', 'FFFCD211', 'FFFCD211', 'FFFCD211']
+  [PASS] FUN_6f08be70 读到第 4 值（下一 token＝浮点 1.0）：def+0x1a8..+0x1b4＝(第4值, c0, c1, c1…)＝(A, R, G, B)；随后 consume 逗号 | got=[1.0, 0.9900000095367432, 0.8270000219345093, 0.07050000131130219] used=[44]
+  [PASS] FUN_6f08be70 仅 3 值（下一 token＝逗号 0x2c）：第 4 分量缺省 1.0，不再 consume ⇒ 打包 A<<24|R<<16|G<<8|B＝0xAARRGGBB（FDF 分量序 R G B [A]） | got=[1.0, 1.0, 1.0, 1.0] used=[]
+  [PASS] 第 4 值 0.0：A=0.0（全透明） | got=[0.0, 0.5, 0.25, 0.125]
+
+## F. Q4 逐码点适配：旗标重映射 FUN_6f17e9c0／取整原语／分辨率缓存 FUN_6f0cf660／解析器 FUN_6f0d8780／格式化 FUN_6f0cf4f0／对步进 FUN_6f0d76d0·6f0d7870／适配环 FUN_6f0db5c0／测宽环 FUN_6f0db920／包装体 FUN_6f17fa90·6f17fb90
+  合成度量（非真字体）：面像素高 11、X=800、Y=600、+0x1c4=1/64；字形条目 {码点:(+0x28, +0x34)}＝0:(6,6) 1:(5,5) A:(7,6.2) B:(8,8.25) C:(9,9) D:(10,10.5) E:(11,11) F:(6,6) V:(8,8) Z:(9,9) c:(4,4) l:(3,3) n:(6,6) r:(5,5) |:(1,1) U+4E2D:(11,11)；kern：(A,V)=−64、(V,A)=+64（仅负值生效）；字形对偏置表 0x6f95d6a0（E-0234）
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] F 静态字节 0x6f0db755 | got=F6C210
+  [PASS] F 静态字节 0x6f0db76d | got=D95DF4
+  [PASS] F 静态字节 0x6f0db7c6 | got=F30F1145F4
+  [PASS] F 静态字节 0x6f0db7e8 | got=0F2FC8
+  [PASS] F 静态字节 0x6f0db7eb | got=0F87
+  [PASS] F 静态字节 0x6f0db7fd | got=8945E4
+  [PASS] F 静态字节 0x6f0db800 | got=C745F0
+  [PASS] F 静态字节 0x6f0db8a6 | got=7521
+  [PASS] F 静态字节 0x6f0db8c5 | got=F30F5ED0
+  [PASS] F 静态字节 0x6f0dbb75 | got=F30F5EC8
+  [PASS] F 静态字节 0x6f0db615 | got=A154D3BB6F
+  [PASS] F 静态字节 0x6f0d77d7 | got=0F2FC876030F28C8
+  [PASS] F 静态字节 0x6f0d784e | got=D84508
+  [PASS] F 静态字节 0x6f0d7764 | got=85C90F48D1
+  [PASS] F 静态字节 0x6f0d0313 | got=85C97407
+  [PASS] F 静态字节 0x6f0d0350 | got=D80D880D956F
+  [PASS] F 静态字节 0x6f0d0436 | got=0F2F4508
+  [PASS] F 静态字节 0x6f0cf648 | got=70F50C6F70F50C6FB2F50C6FD2F50C6F
+  [PASS] F1 FUN_6f17e9c0(旗标)→引擎位：0x100→1／0x200→4／0x400→8／0x800→0x10／0x40→2／0x1000→0x200／0x2000→0x400／0x4000→0x800／0x8000→0x1000（逐位或，其余位丢弃） | in=['0', '1', '8', '40', '100', '200', '400', '800', '1000', '2000', '4000', '8000', 'FFFF', '4485', '10040'] out=['0', '0', '0', '2', '1', '4', '8', '10', '200', '400', '800', '1000', '1E1F', '808', '2']
+  [PASS] F2 FUN_6f7712e0(float)→int：向零截断（NaN／±inf 走 CRT _except1，不在定义域内未建模） | in=(0.0, 1.0, 1.5, 1.999, 27.5, 28.5, -1.5, -0.5, 734.6667, 2147483520.0) got=[0, 1, 1, 1, 27, 28, -1, 0, 734, 2147483520]
+  [PASS] F3 FUN_6f0d0310(ecx=斜体位, x)：非斜体＝trunc(x×DAT_6fbbd358 ± 0.5) 半元舍入取整（FUN_6f0d0430＝符号原语：x<0 取 −1.0 否则 +1.0）；斜体＝恒等 | got=[12.0, 7.0, 12.0, 7.0, 8.0, 0.0, -8.0, 0.019999999552965164]
+  [PASS] F4 FUN_6f0cf660：设备矩形 (a,b,c,d)（FUN_6f0e2e30 取，替身）→ DAT_6fbbd354＝d−b（X 轴）、DAT_6fbbd358＝c−a（Y 轴）、DAT_6fbba21c/218＝1.0/X、1.0/Y；零尺寸取缺省常量 0x6f95d530={0,0,480,640} ⇒ X=640／Y=480 | got=[(640, 480, 986500301, 990414985), (800, 600, 983815946, 987395086), (640, 480, 986500301, 990414985), (640, 480, 986500301, 990414985)]
+  [PASS] F5 解析器 FUN_6f0d8780：返回码 0=|c／|C＋8 位十六进制（全合法且余长≥10，消费 10 字节）／1=|r／|R／2=行断（裸 \n、\r、\r\n、|n、|N）／4=字形或字面 '|'；禁色位→|c｜|r 回退字面、禁行断位→|n｜|N 回退字面（裸换行不受限）；码点经 FUN_6f0501a0 UTF-8 解码（19 向量） | got=[(4, 65, 1), (4, 20013, 3), (0, 99, 10), (0, 67, 10), (1, 114, 2), (1, 82, 2), (2, 110, 2), (2, 78, 2), (4, 124, 1), (4, 124, 1), (2, 10, 1), (2, 10, 2), (2, 13, 1), (4, 124, 1), (4, 124, 1), (4, 124, 1), (4, 124, 1), (4, 124, 1), (4, 124, 1)]
+  [PASS] F5 解析器色出参：FUN_6f029c80(0xff, 第 2 对, 第 3 对, 第 4 对)＝0xFF<<24|R<<16|G<<8|B（首对弃用、alpha 恒 FF；E-0111① 对合） | got=[(0, 'FF345678'), (0, 'FFFFEE00')]
+  [PASS] F6 格式化 FUN_6f0cf4f0：(旗标 & 0x600)==0 → 原串直通（返回原指针、buf 不写）；否则逐 token 改写进 buf 并返回 buf：色/复位 token 在旗标 0x200 置位时丢弃并 *状态++（未置位照抄）、行断 token 恒丢弃（旗标 0x400 置位时 *状态++）、其余照抄 | got=[(False, 'C', 2), (False, '|cFF0000ABC', 1), (True, None, 0), (False, 'ABCD', 1), (False, 'A|xBC', 0), (True, None, 0)]
+  [PASS] F7 FUN_6f0d76d0(字体,(prev,cur))＝ceil( W(prev) ＋ min(kern,0)×[字体+0x1c4] ) ＋ 字形对偏置(prev,cur)；W＝min(+0x34 原宽, (float)(uint)+0x28 取整宽)（非 CJK）；只取负 kern；prev 无表项→W=0；miss 时建对缓存节点 {+0 prev, +0x14 键＝prev<<16|cur&0xffff, +0x18 |=2, +0x1c 值} | got=[7.0, 8.0, 6.0, 8.0, 6.0, 4.0, 5.0, 7.0, 0.0]
+  [PASS] F7 对缓存命中（节点 +0x18 位 1）→ 直接返回节点 +0x1c（不再计算）
+  [PASS] F7 CJK 位 DAT_6fbbd35c=1：W＝+0x34 原宽（不与 +0x28 取小），kern 门与取负不变 | got=[7.0, 9.0, 6.0]
+  [PASS] F8 FUN_6f0d7870(字体,(prev,cur))（引擎位 0x10 等宽；此检 +0x1c4 置 1.0）：h＝+0x1b0；a＝trunc(原宽(prev)×+0x1c4)≥h→h；否则 e＝h−a 取偶、edi＝h−e/2；b＝trunc(原宽(cur)×+0x1c4)≥h→edi；否则 r＝h−b：偶→r/2＋edi、奇→(r−1)/2＋edi；任一字形无表项→0 | got=[10.0, 11.0, 11.0, 12.0, 13.0, 11.0, 0.0]
+  F9/F10/F11 各向量行：箭头右侧为读码模型值（独立于执行台手写），左为真字节执行结果全等判定
+  [PASS] F9 适配环 b'ABCDE' h=0.02 max_w=0.03 旗标=0x800 → 容纳字数=2 used_w=0x3CB2BC0C 已消费字节=3 | got=(2, 1018346508, 3)
+  [PASS] F9 适配环 b'ABCD' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=4 used_w=0x3D3DE7CD 已消费字节=4 | got=(4, 1027467213, 4)
+  [PASS] F9 适配环 b'AV' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=2 used_w=0x3C9C648A 已消费字节=2 | got=(2, 1016882314, 2)
+  [PASS] F9 适配环 b'1l' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=2 used_w=0x3C49138D 已消费字节=2 | got=(2, 1011422093, 2)
+  [PASS] F9 适配环 b'l1' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=2 used_w=0x3C49138D 已消费字节=2 | got=(2, 1011422093, 2)
+  [PASS] F9 适配环 b'1A' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=2 used_w=0x3C860D09 已消费字节=2 | got=(2, 1015418121, 2)
+  [PASS] F9 适配环 b'|cFF0000AB' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=10 used_w=0x3D9C648A 已消费字节=10 | got=(10, 1033659530, 10)
+  [PASS] F9 适配环 b'|cFF0000AB' h=0.02 max_w=1.0 旗标=0x0 → 容纳字数=0 used_w=0x00000000 已消费字节=10 | got=(0, 0, 10)
+  [PASS] F9 适配环 b'AB\nCD' h=0.02 max_w=1.0 旗标=0x0 → 容纳字数=2 used_w=0x3CA7904A 已消费字节=3 | got=(2, 1017614410, 3)
+  [PASS] F9 适配环 b'AB|nCD' h=0.02 max_w=1.0 旗标=0x0 → 容纳字数=2 used_w=0x3CA7904A 已消费字节=4 | got=(2, 1017614410, 4)
+  [PASS] F9 适配环 b'AB|nCD' h=0.02 max_w=1.0 旗标=0x1000 → 容纳字数=6 used_w=0x3D6500EF 已消费字节=6 | got=(6, 1030029551, 6)
+  [PASS] F9 适配环 b'\xe4\xb8\xadA' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=2 used_w=0x3CC9138D 已消费字节=4 | got=(2, 1019810701, 4)
+  [PASS] F9 适配环 b'ZAZ' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=3 used_w=0x3D0BA2E9 已消费字节=3 | got=(3, 1024172777, 3)
+  [PASS] F9 适配环 b'ABCDE' h=0.02 max_w=0.03 旗标=0x88 → 容纳字数=5 used_w=0x3DA7904B 已消费字节=5 | got=(5, 1034391627, 5)
+  [PASS] F9 适配环 b'ABCDE' h=0.02 max_w=0.03 旗标=0x804 → 容纳字数=3 used_w=0x3D000000 已消费字节=4 | got=(3, 1023410176, 4)
+  [PASS] F9 适配环 b'ABCDE' h=0.0 max_w=0.03 旗标=0x800 → 容纳字数=3 used_w=0x3D000000 已消费字节=4 | got=(3, 1023410176, 4)
+  [PASS] F9 适配环 b'ABCDE' h=0.02 max_w=0.03 旗标=0x810 → 容纳字数=2 used_w=0x3CDF6B0E 已消费字节=3 | got=(2, 1021274894, 3)
+  [PASS] F9 适配环 b'ABCD' h=0.02 max_w=0.03 旗标=0x800 长度=3 → 容纳字数=2 used_w=0x3CB2BC0C 已消费字节=3 | got=(2, 1018346508, 3)
+  [PASS] F9 适配环 CJK=1 b'ABCDE' h=0.02 max_w=0.03 旗标=0x800 → 容纳字数=2 used_w=0x3CB2BC0C 已消费字节=2（首超时不推进指针 ⇒ 已消费不含首超字） | got=(2, 1018346508, 2)
+  [PASS] F9 适配环 CJK=1 b'ABCD' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=4 used_w=0x3D49138D 已消费字节=4（首超时不推进指针 ⇒ 已消费不含首超字） | got=(4, 1028199309, 4)
+  [PASS] F9 适配环 CJK=1 b'AV' h=0.02 max_w=1.0 旗标=0x800 → 容纳字数=2 used_w=0x3C9C648A 已消费字节=2（首超时不推进指针 ⇒ 已消费不含首超字） | got=(2, 1016882314, 2)
+  [PASS] F9 适配环 CJK=1 b'AB|cFF0000CD' h=0.02 max_w=0.03 旗标=0x0 → 容纳字数=2 used_w=0x3CB2BC0C 已消费字节=12（首超时不推进指针 ⇒ 已消费不含首超字） | got=(2, 1018346508, 12)
+  [PASS] F9 字形节点在但位图数据指针（节点 +0x3c）为 0 ⇒ 该字形不计宽、不计数字、不成为前字：b'ZAZ' → 容纳字数=1 used_w=0x3C1C648A（仅 A：ceil(0＋7)×12/11÷800） | got=(1, 1008493706, 3)
+  [PASS] F9c +0xa4=11／+0x1b0=13：适配环 b'ABCDE' h=0.0 max_w=0.03 旗标=0x800 → 容纳字数=2 used_w=0x3CC1A10C 已消费字节=3（缺省高取 +0x1b0：h=13/600 ⇒ s=13；预算仍按 +0xa4） | got=(2, 1019322636, 3)
+  [PASS] F9c +0xa4=11／+0x1b0=13：适配环 b'ABCDE' h=0.02 max_w=0.03 旗标=0x800 → 容纳字数=2 used_w=0x3CB2BC0C 已消费字节=3（缺省高取 +0x1b0：h=13/600 ⇒ s=13；预算仍按 +0xa4） | got=(2, 1018346508, 3)
+  [PASS] F9c +0xa4=11／+0x1b0=13：适配环 b'ABCDE' h=0.0 max_w=0.03 旗标=0x804 → 容纳字数=2 used_w=0x3CC1A10C 已消费字节=3（缺省高取 +0x1b0：h=13/600 ⇒ s=13；预算仍按 +0xa4） | got=(2, 1019322636, 3)
+  [PASS] F9c +0xa4=11／+0x1b0=13：适配环 b'ABCDE' h=0.0 max_w=1.0 旗标=0x800 → 容纳字数=5 used_w=0x3D88253C 已消费字节=5（缺省高取 +0x1b0：h=13/600 ⇒ s=13；预算仍按 +0xa4） | got=(5, 1032332604, 5)
+  [PASS] F10c +0xa4=11／+0x1b0=13：测宽环 b'ABCDE' h=0 → 走 +0x1b0 缺省（宽=0x3D88253C）；b'ABCDE' h=0.02 → 缺省不动（宽=0x3D7B5871） | got=[1032332604, 1031493745]
+  [PASS] F8c 等宽步进 FUN_6f0d7870 的 h 取 +0x1b0（＝13；(A,B) 由 h=11 的 10.0 变 12.0） | got=12.0
+  [PASS] F10 测宽环 b'ABC' h=0.02 间距缩放=0.0 旗标=0x0 → 宽=0x3D060D09 | got=3D060D09
+  [PASS] F10 测宽环 b'AB\nCD' h=0.02 间距缩放=0.0 旗标=0x0 → 宽=0x3D16CEAA | got=3D16CEAA
+  [PASS] F10 测宽环 b'ABCDE' h=0.0 间距缩放=0.0 旗标=0x0 → 宽=0x3D666666 | got=3D666666
+  [PASS] F10 测宽环 b'ABCDE' h=0.02 间距缩放=0.0 旗标=0x810 → 宽=0x3D99999A | got=3D99999A
+  [PASS] F10 测宽环 b'ABCDE' h=0.02 间距缩放=0.25 旗标=0x0 → 宽=0x3D9403BA | got=3D9403BA
+  [PASS] F10 测宽环 b'|cFF0000AB' h=0.02 间距缩放=0.0 旗标=0x800 → 宽=0x3D9C648A | got=3D9C648A
+  [PASS] F10 测宽环 b'\xe4\xb8\xadA' h=0.02 间距缩放=0.0 旗标=0x88 → 宽=0x382B95CD | got=382B95CD
+  [PASS] F10 测宽环 b'ABCDE' h=0.02 间距缩放=0.0 旗标=0x80 → 宽=0x38D67B41 | got=38D67B41
+  [PASS] F10 测宽环 b'ABC' h=0.02 间距缩放=0.0 旗标=0x4 → 宽=0x3CF5C28F | got=3CF5C28F
+  [PASS] F10 测宽环 b'ABCDE' h=0.0 间距缩放=0.0 旗标=0x88 → 宽=0x38C49BA5 | got=38C49BA5
+  [PASS] F10 测宽环 b'ABCDE' h=0.0 间距缩放=0.0 旗标=0x4 → 宽=0x3D666666 | got=3D666666
+  F10 式：行宽＝Σ对步进(前字,当前字)＋末字宽 w（w＝CJK ? +0x34 : (float)(uint)+0x28），多行取最大；出参＝行宽 × s ÷ 面像素高 ÷ X（斜体不免除）；s 同 F3；h==0 或旗标位 2 置位 → h＝面像素高(+0x1b0)÷Y
+  [PASS] F11 FUN_6f17fa90 b'ABCDE' h=0.012 max_w=0.03 → 容纳字数=3 used_w(UI 域)=0x3CDF6B0F | got=(3, '3CDF6B0F')
+  [PASS] F11 FUN_6f17fa90 b'ABCDEFGHIJ' h=0.012 max_w=0.03 → 容纳字数=3 used_w(UI 域)=0x3CDF6B0F | got=(3, '3CDF6B0F')
+  [PASS] F11 FUN_6f17fa90 b'1l1l1l' h=0.015 max_w=0.025 → 容纳字数=4 used_w(UI 域)=0x3CEA96CF | got=(4, '3CEA96CF')
+  F11a 式（FUN_6f17fa90(柄,串,(h,max_w,长度,&used_w,前字初值,旗标))）：h÷0.6、max_w÷0.8 入引擎域 → FUN_6f0cefa0 → FUN_6f0cf4f0(旗标 0x800 ⇒ 直通) → FUN_6f0db5c0(字体+0x20, 串, (h',max_w',长度,&used_w,前字初值,0x800,0))；返回容纳字数，used_w×0.8 回 UI 域
+  [PASS] F11 FUN_6f17fb90 b'ABC' h=0.012 间距缩放=0.0 旗标=0x0(引擎位 0x0) → 宽(UI 域)=0x3CD67B42 | got=3CD67B42
+  [PASS] F11 FUN_6f17fb90 b'AB\nCD' h=0.012 间距缩放=0.0 旗标=0x0(引擎位 0x0) → 宽(UI 域)=0x3CF14AAA | got=3CF14AAA
+  [PASS] F11 FUN_6f17fb90 b'ABCDE' h=0.011 间距缩放=0.0 旗标=0x1000(引擎位 0x200) → 宽(UI 域)=0x3D3851EB | got=3D3851EB
+  [PASS] F11 FUN_6f17fb90 b'ABCDE' h=0.011 间距缩放=0.0 旗标=0x800(引擎位 0x10) → 宽(UI 域)=0x3D6147AF | got=3D6147AF
+  [PASS] F11 FUN_6f17fb90 b'|cFF0000AB' h=0.011 间距缩放=0.0 旗标=0x4000(引擎位 0x800) → 宽(UI 域)=0x3D656042 | got=3D656042
+  [PASS] F11 FUN_6f17fb90 b'|cFF0000AB' h=0.011 间距缩放=0.0 旗标=0x1000(引擎位 0x200) → 宽(UI 域)=0x00000000 | got=00000000
+  [PASS] F11 FUN_6f17fb90 b'ABCDE' h=0.011 间距缩放=0.25 旗标=0x0(引擎位 0x0) → 宽(UI 域)=0x3D591687 | got=3D591687
+  F11b 式（FUN_6f17fb90(柄,串,(长度,h,&宽,间距缩放,旗标))）：*宽 清零 → h÷0.6 → 旗标经 FUN_6f17e9c0 重映射 → FUN_6f0cf0a0 → FUN_6f0cf4f0(引擎位 & 0x600 ⇒ 改写，否则直通) → FUN_6f0db920(字体+0x20, 串, (长度,h',&宽,间距缩放,引擎位)) → *宽×0.8。槽66 调用间距缩放＝0 ⇒ 环内 (int)(面像素高×间距缩放) 项恒 0
+
+## Z. 替身清单（执行台内被替换的叶子体；其余全部真字节）
+  B/D：FUN_6f175e20 叶子替身（字体系统初始化 6f0cf220／config.txt 读取 6f18ae80·6f18b1d0·6f18aff0／路径 6f153e10／建字体 6f17f870→合成柄 0x11110000）
+  B：FUN_6f0bd630 布局失效入队替身（1 栈参）；FUN_6f17fb90 测宽体替身（记录实参、回写合成宽）；FUN_6f0bd8a0 记录（不落锚）
+  C：6f095840/6f095b20/6f096a70/6f0956b0/6f095930/6f095690/6f095ac0/6f0957b0/6f095ab0（FRAME 施加内与字体无关的子体）、6f080680、6f0be300、6f096ac0（串模板解析→恒等）、6f0b0260（焦点）、6f0af1e0（初始高亮）为记录实参的替身；定义侧记录为合成（字段偏移取自 E-0224/E-0085）
+  D：字体柄对象合成（柄+0x20→CGxFont、+0x1b0 面像素高；DAT_6fbbd358 探针置环境值）；FUN_6f175e20 叶子替身同 B；命中测试的帧矩形为合成布局结果（+0x108/+0xb4 域四边＋有效位）
+  D-x：FUN_6f0a7ef0 建帧包装（返真 CFrame ctor 建的合成帧）／FUN_6f153e10 路径拼装／FUN_6f0a7d10 旗标体为替身；FUN_6f09ce60 SetFont 为记录替身；FUN_6f0bd750 锚装配走真字节
+  E：MENU 定义侧记录为合成（字段偏移取自 E-0085／本档）；FUN_6f092c50 基座替身；FUN_6f096ac0 恒等；FUN_6f08be70 的值读取原语 FUN_6f07f8b0（RAM 补丁 fld 桩喂值）／6f07fcf0／6f07f860 为替身（词法器读数本体＝E-0071/E-0086 既档）
+  F：合成 CGxFont／GLYPHBITMAPDATA（度量值取自探针表，非真字体）；字形缓存槽 FUN_6f0dd110、FreeType 包装带 6f7c1980／6f7c1ac0／6f0e1bb0、对缓存探查／建项 6f0ddeb0／6f0dc2e0、设备矩形 FUN_6f0e2e30 为替身；MSVCR120!ceil 以 x87 ST0 返回而导入桩只能回 EAX/XMM0，故执行台内把 thunk 0x6f771f86 改写为 `fld qword [slot]; ret`（值＝Python math.ceil）；strtol 替身写真 end；DAT_6fbbd354/358/35c 探针置值
+
+-- SUMMARY PASS=343 FAIL=0 SKIP=0
