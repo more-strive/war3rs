@@ -8,7 +8,8 @@
 //!   ⇒ `"%u"` 仅占用；食物占用 > 上限 ⇒ 色 `0xffff0000`，否则 `0xffffffff`；
 //! - 维护＝档位＋文案（观察者门≠0 ⇒ 观察者路）；
 //! - 站尾：悬停旗 `+0x158`≠0 ∧ `+0x15c`==本站盖 ⇒ 重建 tooltip（构建体
-//!   `FUN_6f3ac2c0` 内部未证——本模块只落触发条件，不造 tooltip）。
+//!   `FUN_6f3ac2c0`——本模块只落触发条件 [`tooltip_rebuild`]，构建面＝
+//!   [`super::tooltip`]〔增补 C1，HUD-W2 消费〕，不造 tooltip 帧）。
 //!
 //! **屏上发射**：本模块只产文本与色值（写方模型的值域面），不造帧——
 //! 现有帧域无文本帧承载（E-0209 沿留；登记于消费注记）。
@@ -47,7 +48,7 @@ pub const COLOR_OVER: u32 = 0xffff_0000;
 pub const HOVER_FLAG_OFF: usize = 0x158;
 /// 资源条悬停盖槽。
 pub const HOVER_COVER_OFF: usize = 0x15c;
-/// tooltip 构建体（内部未证）。
+/// tooltip 构建体（增补 C1 取证；构建面＝`super::tooltip`，本模块只持锚值）。
 pub const TOOLTIP_BUILDER_VA: u32 = 0x6f3a_c2c0;
 
 /// 读数站。
@@ -237,7 +238,8 @@ pub fn readout(
     })
 }
 
-/// 站尾 tooltip 重建触发条件（构建体内部未证）：悬停旗≠0 ∧ 悬停盖==本站盖。
+/// 站尾 tooltip 重建触发条件（构建面＝`super::tooltip::build` 的衔接输入）：
+/// 悬停旗≠0 ∧ 悬停盖==本站盖。
 pub fn tooltip_rebuild(hover_flag: i32, hover_cover: u32, station_cover: u32) -> bool {
     hover_flag != 0 && hover_cover == station_cover
 }

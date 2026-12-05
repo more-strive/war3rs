@@ -2124,3 +2124,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验收**（隔离树基 `d968a28c`＋本窗 9 文件、独立 target）：新套件 `battle_input_e0335` **10/10**；lib game_input **49/49**；同域定向回归 **25 套件 228 测试 0 红**（点名 16＋grep 补全 9 逐项勾对）；`cargo check --workspace --all-targets` 零错；rustfmt 单文件；**全量未跑（多窗口令）**。
 - **沿留**：92 派生类 +0x340/+0x344 覆写体与注入站／热键字符→触发码换算站与聊天互斥门写方／slot5 链注册序／[0x6fbb9d8c] 时机／fire 终端观察者对构造方／FUN_6f373c00 逐句／FUN_6f366950 深判内层与比较器体／广播臂子链构建写方。
 - **账目**：e0335.md 消费注记（INPUT-W）＋EVIDENCE E-0335 行（开发列落码待验＋增补 token）＋TRACKS 三处（TR-BATTLE ⓪／台账末节索引对局行 R109／前沿句 ⓪）＋本节；零 crates/ 外文件。
+
+## R111（2026-12-06 HUD-W2 纯消费写码窗：E-0333 增补（HUD-EV2，R107）落码契约 C1–C6 与勘误候选 K6/K7 消费——tooltip 四盖构建体·维护文案真键名接入（H3 源码红线解除改正面断言）·观察者路玩家名惰建·小地图基矩阵五项式与合成段乘序〔K6〕·点击体/相机移动体·肖像装载链九步与 'lga+' 池双表解析·相机通道回调·选择→脏链；零 REA job、零新 E-ID、零 War3.exe 启动/attach）
+
+- **落码**：新 `game_hud/resources/{tooltip_keys,tooltip}.rs`＋`game_hud/minimap/base_matrix.rs`＋`game_hud/portrait/{load_chain,handle_pool}.rs` 五子模块；接线＝`resources.rs`/`minimap.rs`/`portrait.rs` 声明行与增补取证后的过时注释改注、`upkeep.rs`/`stations.rs` 键名面句改注；`bin/game_client/session_hud.rs` 零改动（屏上帧承载仍缺——无接线点，任务记录披露）。新套件 `tests/battle_hud_e0333b`（12 测：预期值全自增补三摘要＋static §6 语料行＋探针源字面清单机械解析；字节钉＝整函数 58 域 sha256＋引证站 104＋Detail 五 push＋S 乘数 256.0＋33 串逐字节＋UPKEEP_OBSERVING 零命中＋E8/dword 引用普查）；`battle_hud_e0333.rs` 只改被 C2 过时化的红线断言（改「键名恰为 C2 四键族」正面断言，逐处注明依据）与头注。
+- **C2 查表序对拍**：`glue::getstr::GetStringTables`（主表 0x6fbb9cd4 优先〔miss/值空〕→回退表 0x6fbb9cac）与增补 A→B 同表同序——只消费不改 glue，套件文本逐值对拍；A/B 串表内容归属＝E-0246 未决②维持（两域显式输入）。**`FUN_6f037350` 负路槽值措辞定谳**：增补「负路槽==−2 ⇒ 0」指汇编 je/jne 极性，行为面两路同向（槽≠−2 ⇒ 0）——47 条钉体本地逐句解码复核，套件加 emu 未覆盖注例。
+- **K6 处置**：合成段乘序＝乘序式与操作数链 19 站字节钉（`M(+0x798)=S×M(+0x708)` 勘正面落模型），无执行台向量不造预期值；**C4 有意口径**：`FUN_6f1a8330` 基构建体体未转录＝显式输入，emu §2 整链首元向量在档不复现（登记）。
+- **验收**（隔离树基 `62c27715`＋本窗文件、独立 target、testdata junction）：新套件 `battle_hud_e0333b` **12/12**；`battle_hud_e0333` **28/28**（红线改写后）；lib `game_hud::` **19/19**；任务书点名回归 20 套件＋grep 补全逐项勾对、`native_coverage_audit_e0211` 单跑与纯 HEAD 基线表逐行对照、`evidence_index_format`；`cargo check --workspace --all-targets` 零错；rustfmt 单文件＋行尾按字节核。**全量未跑（多窗口令）**。
+- **账目**：e0333.md 消费注记二（HUD-W2）＋EVIDENCE E-0333 行开发列＋台账本节＋TRACKS 四处＋matrix 对局 HUD 行；README 对局线无现成句未动（登记）；共享文档自 HEAD blob 重建差量提交，未卷入他窗在途件。

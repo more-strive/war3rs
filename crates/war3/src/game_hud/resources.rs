@@ -42,7 +42,8 @@
 //! - 屏上文本发射：读数站只产文本与色值，现有帧域无文本帧承载（E-0209
 //!   沿留）——不造帧；
 //! - tooltip 构建体 `FUN_6f3ac2c0` 内部（E-0333 原未决⑥；已由同日增补契约
-//!   C1–C3 取证，本窗未消费）——只落触发条件；
+//!   C1–C3 取证，**HUD-W2 已消费**＝[`tooltip`] 构建／[`tooltip_keys`] 键面与
+//!   两串表查表）——屏上帧承载仍缺（不造帧）；
 //! - 结果码 ≥3 的引擎侧直接写站（E-0255 §2 写方收窄沿留①）——JASS 写方
 //!   已证，模型值源=资源域值表显式供给。
 
@@ -52,6 +53,8 @@ pub mod food_cap;
 pub mod hover;
 pub mod read_chain;
 pub mod stations;
+pub mod tooltip;
+pub mod tooltip_keys;
 pub mod upkeep;
 
 use crate::glue::gameover;

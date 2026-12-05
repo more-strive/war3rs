@@ -6,9 +6,10 @@
 //! 按探针 LCG 镜像输入、以测试侧独立 oracle 对拍（小地图＝float32 单次舍入：
 //! f64 宽格式运算后收窄，2p+2≤53 无双舍入；软浮点＝探针整数位级模型的逐式
 //! 转录）；调用序列类预期＝探针 oracle 的逐字转录（摘要只列例名）。
-//! 占位标签（`[none]`／`[low]`／…）只存在于本测试——本窗任务书内四把本地化
-//! 键名未取证（E-0333 原未决⑥；同日增补契约 C2 已取证、未接入），行为码零
-//! 键名串。
+//! 占位标签（`[none]`／`[low]`／…）只存在于本测试——H3 验收取 hudres-emu §5
+//! 的替身标签面（真键名已由同日增补契约 C2 取证＝R107 `3466dde8`，并经
+//! HUD-W2 接入 `game_hud::resources::tooltip_keys`——键名面与增补摘要的
+//! 对拍见套件 `battle_hud_e0333b`；upkeep／stations 仍零键名串＝枚举面）。
 
 mod common;
 
@@ -28,6 +29,7 @@ use war3::game_hud::resources::food_cap::{self, Source};
 use war3::game_hud::resources::hover::{self, HoverEnv, HoverOp, ResourceCover};
 use war3::game_hud::resources::read_chain;
 use war3::game_hud::resources::stations::{self, Station};
+use war3::game_hud::resources::tooltip_keys;
 use war3::game_hud::resources::upkeep::{self, TextKey, TextPlan};
 use war3::game_hud::resources::{divisor_shape, player_state_read, resource_readout};
 use war3::world_runtime::attack_tail_slots::{
@@ -1140,15 +1142,21 @@ fn h3_upkeep_text_plan_matches_summary_vectors() {
     assert_eq!(upkeep::OBSERVER_SPACE_VA, 0x6f96_5c00);
     assert_eq!(upkeep::NAME_TRUNC_CALL_VA, 0x6f3b_eca3);
 
-    // 红线：行为码不含任何键名串（四键占位标签亦不得出现在源码）。
-    for path in [
-        "crates/war3/src/game_hud/resources/upkeep.rs",
-        "crates/war3/src/game_hud/resources/stations.rs",
-    ] {
-        let src = std::fs::read_to_string(repo_root().join(path)).unwrap();
-        assert!(
-            !src.contains("UPKEEP_"),
-            "{path} 含键名串（本窗未消费增补 C2——键名接入时同步改本断言）"
+    // 红线解除（依据：增补契约 C2 取证四键族，R107 `3466dde8`；HUD-W2 消费
+    // ——键名面落 `game_hud/resources/tooltip_keys.rs`，upkeep／stations
+    // 仍零键名串＝枚举面）。正面断言＝键名恰为 C2 四键族（档 0/1→
+    // UPKEEP_NONE、2→UPKEEP_LOW、3→UPKEEP_HIGH、≥4→UPKEEP_HIGH%d
+    // ×(档−2)）；与摘要逐字对拍详 `battle_hud_e0333b::
+    // c2_key_names_match_summary_pins`（tooltip-static §2 逐字节）。
+    assert_eq!(
+        (0..=3).map(upkeep::text_key).collect::<Vec<_>>(),
+        [TextKey::None, TextKey::None, TextKey::Low, TextKey::High,]
+    );
+    for (tier, n) in [(4u32, 2u32), (7, 5), (9, 7)] {
+        assert_eq!(
+            tooltip_keys::key_name(TextKey::HighN(n)),
+            format!("UPKEEP_HIGH{n}"),
+            "档 {tier} 第四键族构造（tooltip-static §2 钉）"
         );
     }
 }
