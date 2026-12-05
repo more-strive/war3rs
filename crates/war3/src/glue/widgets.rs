@@ -30,6 +30,19 @@ pub const EVENT_MENU_SELECTION_CHANGED: u32 = 0x4013_0064;
 
 /// `CEditBox` IME 指示右边界留白（`[0x6f95be18] = 0.005f`，E-0315 事实⑤）。
 pub const EDITBOX_IME_RIGHT_GAP: f32 = f32::from_bits(0x3ba3_d70a);
+/// `CEditBox` 光标闪烁周期（秒）——ctor `FUN_6f0ae290@0x6f0ae3a4`
+/// `mov [this+0x240], 0x3f000000`（槽 11 `FUN_6f0afbe0` 每满一周期翻转一次光标帧显隐）。
+pub const EDITBOX_CARET_BLINK_PERIOD_SECS: f32 = f32::from_bits(0x3f00_0000);
+/// `CEditBox` 主文字帧 `+0x254` 的文字旗标块（E-0334 事实①(b)：含位 `0x3008`＝
+/// IGNORECOLORCODES `0x1000`｜IGNORENEWLINES `0x2000`｜FIXEDSIZE `0x8`，E-0111③ 八名表）。
+pub const EDITBOX_TEXT_FONT_FLAGS: u32 = 0x3008;
+/// 槽 66 测光标前缀宽的旗标实参 `0xC000`（E-0334 事实①/C3；经 `FUN_6f17e9c0` 重映射＝
+/// 禁色＋禁行断 ⇒ 色码/行断码按字面 `|` 计宽）——FDF 位域＝IGNORECOLORCODES｜IGNORENEWLINES。
+pub const EDITBOX_PREFIX_MEASURE_FLAGS: u32 = 0x3000;
+/// `StandardEditBoxTemplate` 族编辑框主文字帧字号（UI 域 y 单位）：FDF 无字体属性 ⇒
+/// `+0x254` 柄/字号 0 ⇒ 父链尽落缺省档槽 0（E-0334 C1/C6；值＝
+/// [`crate::font::SLOT_EFFECTIVE_SCALE`]）。
+pub const EDITBOX_TEXT_FONT_HEIGHT_UI: f32 = crate::font::SLOT_EFFECTIVE_SCALE;
 
 /// `COptionsConfirmDialog` 暗幕 ARGB 颜色（`FUN_6f29e790@0x6f29e82f = 0xaa000000`，E-0315 事实⑤）。
 pub const OPTIONS_CONFIRM_SCRIM_ARGB: u32 = 0xaa00_0000;
@@ -473,6 +486,12 @@ pub struct EditBoxState {
     pub focused: bool,
     pub border_size: f32,
     pub text_inset: [f32; 2],
+    /// `+0x244` 闪烁累加器（秒；ctor `0x6f0ae3ae` 清零）。
+    pub blink_acc: f32,
+    /// `+0x248` 闪烁使能（ctor `0x6f0ae3b8` 清零；焦点进入＝`周期 > 0`，失焦＝0）。
+    pub blink_enabled: bool,
+    /// 光标帧 `+0x258` 是否可见（`+0xb0` 位 1＝隐藏的反；ctor 后隐藏）。
+    pub caret_visible: bool,
 }
 
 impl Default for EditBoxState {
@@ -484,6 +503,9 @@ impl Default for EditBoxState {
             focused: false,
             border_size: 0.009,
             text_inset: [0.0, 0.0],
+            blink_acc: 0.0,
+            blink_enabled: false,
+            caret_visible: false,
         }
     }
 }
@@ -518,6 +540,65 @@ impl EditBoxState {
     /// `CEditBox::UpdateTextInset` (`0x6f0ae8e0`) IME 指示 RIGHT 偏移：`-(border + 0.005f)`。
     pub fn ime_indicator_offset_x(&self) -> f32 {
         -self.border_size - EDITBOX_IME_RIGHT_GAP
+    }
+
+    /// 文本容器 `+0x250` 像素矩形（`[左, 上, 右, 下]`，顶行在上）——`UpdateTextInset` 两站：
+    /// 容器 TOPLEFT←自身 `(inset_x + b, −b)`、BOTTOMRIGHT←自身 `(−b, b + inset_y)`
+    /// （E-0315 事实⑤＋E-0334 事实①(c)(d)）；`frame_px`＝编辑框自身矩形，`ui_scale`＝UI 单位→像素。
+    pub fn container_rect_px(&self, frame_px: [f32; 4], ui_scale: f32) -> [f32; 4] {
+        let b = self.border_size * ui_scale;
+        let [inset_x, inset_y] = self.text_inset;
+        [
+            frame_px[0] + b + inset_x * ui_scale,
+            frame_px[1] + b,
+            frame_px[2] - b,
+            frame_px[3] - (b + inset_y * ui_scale),
+        ]
+    }
+
+    /// 焦点进入／离开 `FUN_6f0b0260(编辑框, on)`（E-0169c raw；字节 `0x6f0b0260`）：
+    /// `on≠0` → 光标帧 `vt+0xd4` 显、`+0x244 = 0`、`+0x248 = (0.0 < +0x240)`；
+    /// `on=0` → 光标帧 `vt+0xd0` 隐、`+0x248 = 0`（累加器不动）。域 A `0x20` 位＝`focused`。
+    pub fn set_focused(&mut self, on: bool) {
+        self.focused = on;
+        if on {
+            self.caret_visible = true;
+            self.blink_acc = 0.0;
+            self.blink_enabled = 0.0 < EDITBOX_CARET_BLINK_PERIOD_SECS;
+        } else {
+            self.caret_visible = false;
+            self.blink_enabled = false;
+        }
+    }
+
+    /// 抬起点击 `CGlueEditBoxWar3` 槽 15 `FUN_6f0afac0`（E-0108d raw）：光标帧 `vt+0xd4` 显、
+    /// `+0x244 = 0`、`+0x248 = (0.0 < +0x240)`（闪烁相位重启）。
+    pub fn caret_click(&mut self) {
+        self.caret_visible = true;
+        self.blink_acc = 0.0;
+        self.blink_enabled = 0.0 < EDITBOX_CARET_BLINK_PERIOD_SECS;
+    }
+
+    /// 每帧推进 `CGlueEditBoxWar3` 槽 11 `FUN_6f0afbe0(dt)`（E-0108d raw；基线 asm
+    /// `0x6f0afc0f..0x6f0afc84`）：`+0x248` 为 0 → 不动；否则 `+0x244 += dt`，周期
+    /// `+0x240 <= 累加` → `累加 -= 周期`，若仍 `周期 <= 累加` → `累加 = 0`；随后按光标帧
+    /// `+0xb0 & 3` 翻转显隐（可见→隐，隐藏→显）。返回 `true`＝本次翻转了光标显隐。
+    /// `dt`＝基体 `FUN_6f0a3680` 出参（帧更新面内时为帧间隔秒；调用方保证非负）。
+    pub fn tick(&mut self, dt: f32) -> bool {
+        if !self.blink_enabled {
+            return false;
+        }
+        let acc = self.blink_acc + dt;
+        self.blink_acc = acc;
+        if EDITBOX_CARET_BLINK_PERIOD_SECS <= acc {
+            self.blink_acc = acc - EDITBOX_CARET_BLINK_PERIOD_SECS;
+            if EDITBOX_CARET_BLINK_PERIOD_SECS <= self.blink_acc {
+                self.blink_acc = 0.0;
+            }
+            self.caret_visible = !self.caret_visible;
+            return true;
+        }
+        false
     }
 
     /// `CEditBox::InsertChar` (`0x6f0b0060`)：`len + ch.len_utf8() <= max_chars` 门。

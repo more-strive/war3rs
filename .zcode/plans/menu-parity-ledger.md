@@ -2441,3 +2441,12 @@
 - **验证**：`evidence/parsers/probe_e0334_menu_text_fonts_emu.py` `--write` 双跑同哈希＋`--check` OK（343/343，74,404B；缺 MPQ 306/1 SKIP）；`cargo test -p war3 --test evidence_index_format` 5/5 绿。全量未跑（多窗口令 2026-12-05）。
 - **未决（交后续）**：①编辑框运行期初始文本 SetText 调用站（ctor 侧已闭）；②项内逐项内缩写方；③真实屏根帧是否自设字体；④字形度量生成侧与真字体 +0xa4/+0x1b0 关系；⑤kerning 包装带真体与 kern 原始单位；⑥定义域外输入（max_w≤0/NaN、x87 双舍入）；⑦`FUN_6f0b0350` 调用站；⑧格式化旗标 0x200/0x400 源名；⑨`FUN_6f2a2540` 外层。
 - **登记**：`docs/evidence/e0334.md`（新）、EVIDENCE.md 332 条、TRACKS TR-GLUE/TR-FONT 前沿各一句、五档增补、本节、任务记录。
+
+## 第 108 轮（2026-12-05，M-CARET-W 菜单纯消费写码窗——用户回执「创建游戏输入框的竖线超出输入框高度、且不闪」：光标＝`'|'` 字形帧＋0.5 s 闪烁；零 REA job、零新 E-ID、零 War3.exe）
+
+- **任务与开工核**：用户当面回执（屏 8 `LocalMultiplayerJoin` 的 `PlayerNameEditBox`；同族屏 11 `ChatEditBox`、屏 3 `GamePortEditBox`）；开工 HEAD `2343135f`（登记时 `3b159791`，其间 INPUT-EV 收班）；`Game.dll` sha256 `e04d1716…` 核符；零 REA job（全部既有在库证据＋基线零桥字节直读）、零 War3.exe 启动/attach、零视觉判读；任务记录 `.zcode/plans/menu-editbox-caret-20261205.md`。
+- **定因（确定性读数）**：产品此前光标＝硬编码实心矩形（`lan.rs::editbox_caret_rect`：屏 8 读数 `[77.25, 92.0, 78.75, 124.0]`＝宽 1.5px×高 32px，编辑框 `[26.25, 88.0, 396.25, 128.0]` 高 40px、文字行高仅 11px）、x＝字符数×7px、无闪烁逻辑、零测试锚。原版＝`CEditBox` 内建 `CTextFrame +0x258` 以主文字同字体画 `'|'`（E-0334 事实①②）、槽 66 每轮 `SetPoint(LEFT←容器 LEFT, x=前缀真测宽)`、单 LEFT 锚纵向以容器中线居中（E-0222 事实②）、高＝一行行高（E-0315 事实①）、槽 11 每 0.5 s 翻转显隐（E-0108d；周期＝ctor `0x3f000000`）。
+- **落码**：`EditBoxState` 闪烁状态机（焦点进入/离开 `FUN_6f0b0260`、抬起槽 15、每帧槽 11）；新模块 `render::frameui::editbox`（光标帧出字描述＋`SlotQuadEval` px 域求解＋`'|'` 字形发射＋容器裁切）；走查器撤实心 quad；屏 8/11/3 同通道；泵挂 `pump_case_timers`（窗口主循环＋headless）；屏 8/11 正文同取缺省档 0.012／0x3008／容器矩形；`sync_caret_visual`（失焦落在未消费的鼠标按下时补走画面——`fontraster` 档 e2e 暴露的残留光标）。
+- **验证（定向口径）**：新套件 `menu_editbox_caret_e0315` 默认 8/8、`fontraster` 9/9；crate 内 e2e `menuflow::lan::tests::e2e_t7` 两档；同域 6 套件默认 45/0、`fontraster` 57/0；lib 过滤 `menuflow::`/`render::frameui`/`glue::widgets::` 61/0、62/0；`cargo check -p war3 --all-targets` 双配置零错误。全量未跑（多窗口令 2026-12-05）。
+- **未决（交后续）**：任务记录①–⑩——槽 66 选区滚动算术、屏 3 编辑框正文未出字（编辑框出字面刀）、E-0334 未决③、`FUN_6f0a3680` dt 钳位写方、`EditTextOffset` 读名、槽 15 抬起路由（无证据未接线）、`(vt+0x20)(1)` 槽 8、光标帧文字旗标块；下一刀候选＝用户对修正后包的目测回执。
+- **登记**：e0315 消费注记四、e0108 增补Z（槽 11 显隐位 `+0xb0` 勘误）、EVIDENCE.md E-0315/E-0108 两行、TRACKS TR-GLUE/TR-FONT 前沿各一句、本节、任务记录。

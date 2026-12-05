@@ -730,6 +730,8 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         chain,
         gamedir: gamedir.clone(),
         lan_net: crate::menuflow::lan_net::LanNetworkHost::default(),
+        caret_pump_prev_secs: None,
+        frame_caret_visible: false,
         play_handoff: None,
         host,
         viewport: crate::glue::mousehit::Viewport {

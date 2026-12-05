@@ -26,6 +26,8 @@ use crate::render::frameui::{
     OpenPopupOverlay, RuntimeText, RuntimeTextMap, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
 };
 
+use super::lan::editbox_caret_overlay;
+
 /// Options 三子面板帧名（顺序对应 tab `0/1/2`：Gameplay/Video/Sound，E-0167 事实②）。
 pub const OPTIONS_PANEL_NAMES: [&str; 3] = ["GameplayPanel", "VideoPanel", "SoundPanel"];
 
@@ -342,7 +344,7 @@ impl OptionsWidgetsState {
         }
         self.open_popup = None;
         self.dragging_slider = None;
-        self.focused_editbox = None;
+        self.blur_editbox();
     }
 
     /// 同步 `GameplayPanel`/`VideoPanel`/`SoundPanel` 可见守卫位（仅 `active_tab` 面板可见）。
@@ -507,16 +509,11 @@ impl OptionsWidgetsState {
             }
         }
 
-        // 聚焦中 EditBox 的光标竖线矩形（E-0315 事实⑤）。
+        // 可见中的 `CEditBox` 光标帧（`+0x258`＝`'|'` 字形帧；E-0315 C5 光标面收口）。
         let editbox_caret = self.focused_editbox.and_then(|efid| {
             let r = rect_map.get(&efid)?;
-            let (_, _, eb) = self.editboxes.get(&efid)?;
-            let [ox_ui, oy_ui] = eb.text_clip_offset();
-            let prefix_chars = eb.text[..eb.cursor].chars().count() as f32;
-            let cx = r[0] + ox_ui * ui_scale + prefix_chars * 8.0;
-            let cy0 = r[1] + (-oy_ui).max(0.004) * ui_scale;
-            let cy1 = (r[3] - (-oy_ui).max(0.004) * ui_scale).max(cy0 + 10.0);
-            Some([cx, cy0, cx + 1.5, cy1])
+            let (name, _, eb) = self.editboxes.get(&efid)?;
+            editbox_caret_overlay(eb, name, tree, *r, ui_scale)
         });
 
         let confirm_scrim = self.confirm.open.then(|| {
@@ -627,7 +624,7 @@ impl OptionsWidgetsState {
                 .unwrap_or(0.016);
             let ev = update_slider_from_px(sl, sr, thumb_len_ui, ui_scale, x, y);
             self.dragging_slider = Some(sfid);
-            self.focused_editbox = None;
+            blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
             return Some(vec![OptionsWidgetEffect::PrefEdited {
                 pref_id: *pref_id,
                 value: ev.value.round() as i32,
@@ -641,7 +638,7 @@ impl OptionsWidgetsState {
                 continue;
             };
             if point_in_rect(cr, x, y) {
-                self.focused_editbox = None;
+                blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
                 if let Some(ev) = cb.click_toggle() {
                     return Some(vec![OptionsWidgetEffect::PrefEdited {
                         pref_id: *pref_id,
@@ -659,7 +656,7 @@ impl OptionsWidgetsState {
                 continue;
             };
             if point_in_rect(pr, x, y) {
-                self.focused_editbox = None;
+                blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
                 let w_ui = (pr[2] - pr[0]) / ui_scale;
                 pm.open_menu(w_ui);
                 if pm.open {
@@ -675,18 +672,20 @@ impl OptionsWidgetsState {
                 continue;
             };
             if point_in_rect(er, x, y) {
-                eb.focused = true;
+                // 命中按下＝槽 14 `FUN_6f0afa70` → `FUN_6f0b0260(编辑框, 1)`（光标立显、闪烁相位归零）。
+                eb.set_focused(true);
                 eb.move_end();
                 self.focused_editbox = Some(efid);
                 return Some(vec![OptionsWidgetEffect::VisualOnly]);
             }
         }
-        if let Some(prev) = self.focused_editbox.take() {
-            if let Some((_, _, eb)) = self.editboxes.get_mut(&prev) {
-                eb.focused = false;
-            }
-        }
+        self.blur_editbox();
         None
+    }
+
+    /// 焦点编辑框失焦（`FUN_6f0b0260(编辑框, 0)`：光标帧隐、闪烁使能清零）。
+    fn blur_editbox(&mut self) {
+        blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
     }
 
     /// 鼠标移动（拖拽滑条实时改值、展开菜单项悬停高亮）。
@@ -774,13 +773,13 @@ impl OptionsWidgetsState {
     /// 聚焦中 `EditBox` 特殊键（Backspace / Delete / Left / Right / Home / End / ESC）。
     pub fn handle_edit_key(&mut self, engine_key: u32) -> Option<Vec<OptionsWidgetEffect>> {
         let efid = self.focused_editbox?;
+        if engine_key == 0x200 {
+            // ESC（`0x200`）失焦：槽 21 → `FUN_6f0aecb0`＋槽 66 → `FUN_6f0b0260(编辑框, 0)`。
+            self.blur_editbox();
+            return Some(vec![OptionsWidgetEffect::VisualOnly]);
+        }
         let (_, pref_id, eb) = self.editboxes.get_mut(&efid)?;
         match engine_key {
-            0x200 => {
-                eb.focused = false;
-                self.focused_editbox = None;
-                Some(vec![OptionsWidgetEffect::VisualOnly])
-            }
             0x202 => {
                 if eb.backspace() {
                     let val = eb.text.parse::<i32>().unwrap_or(0);
@@ -940,6 +939,19 @@ fn val_f32(v: &Value) -> Option<f32> {
     match v {
         Value::Num(s) => s.parse::<f32>().ok(),
         _ => None,
+    }
+}
+
+/// 焦点编辑框失焦（`FUN_6f0b0260(编辑框, 0)`：光标帧隐、闪烁使能清零）。字段级入参——
+/// 调用点多持 `self.sliders`／`self.checkboxes`／`self.popups` 的可变借用，整 `self` 借用冲突。
+fn blur_focused_editbox(
+    editboxes: &mut HashMap<FrameId, (String, u32, EditBoxState)>,
+    focused: &mut Option<FrameId>,
+) {
+    if let Some(prev) = focused.take() {
+        if let Some((_, _, eb)) = editboxes.get_mut(&prev) {
+            eb.set_focused(false);
+        }
     }
 }
 

@@ -33,10 +33,11 @@ use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,
 };
-use crate::glue::widgets::{EditBoxState, SliderState};
+use crate::glue::widgets::{EditBoxState, SliderState, EDITBOX_TEXT_FONT_HEIGHT_UI};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    layout_px_rects_with_widgets, MapListRowOverlay, WidgetRenderOverlay,
+    editbox_cursor_color, layout_px_rects_with_widgets, EditBoxCaretOverlay, MapListRowOverlay,
+    WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
@@ -94,7 +95,7 @@ impl Default for LanJoinState {
     fn default() -> Self {
         let mut player_name = EditBoxState::default();
         player_name.set_max_chars(LAN_PLAYER_NAME_MAX_CHARS);
-        player_name.focused = true;
+        player_name.set_focused(true);
         Self {
             player_name,
             games: Vec::new(),
@@ -120,7 +121,7 @@ impl LanJoinState {
                 self.player_name.set_text(name);
             }
         }
-        self.player_name.focused = true;
+        self.player_name.set_focused(true);
     }
 
     /// `FUN_6f2e4350`（`0x6f2e43b3..0x6f2e43c3`）：离开屏 8 时将非空玩家名写回偏好 `0x41`。
@@ -154,14 +155,14 @@ impl LanJoinState {
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(eb_rect) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
             if point_in_rect(eb_rect, x, y) {
-                self.player_name.focused = true;
+                self.player_name.set_focused(true);
                 self.player_name.cursor = self.player_name.text.len();
                 return true;
             }
         }
         if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
             if point_in_rect(gl_rect, x, y) {
-                self.player_name.focused = false;
+                self.player_name.set_focused(false);
                 let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
                 if let Some(row) =
                     hit_test_row(gl_rect, row_h, self.first_visible, self.games.len(), x, y)
@@ -171,7 +172,7 @@ impl LanJoinState {
                 return true;
             }
         }
-        self.player_name.focused = false;
+        self.player_name.set_focused(false);
         false
     }
 
@@ -222,10 +223,8 @@ impl LanJoinState {
     ) -> WidgetRenderOverlay<'static> {
         let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
-        if self.player_name.focused {
-            if let Some(r) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
-                ov.editbox_caret = Some(editbox_caret_rect(r, &self.player_name, ui_scale));
-            }
+        if let Some(r) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
+            ov.editbox_caret = editbox_caret_overlay(&self.player_name, "PlayerNameEditBox", tree, r, ui_scale);
         }
         if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
             let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
@@ -525,7 +524,7 @@ impl Default for LanChatroomState {
     fn default() -> Self {
         let mut chat_input = EditBoxState::default();
         chat_input.set_max_chars(CHAT_EDIT_MAX_CHARS);
-        chat_input.focused = true;
+        chat_input.set_focused(true);
         Self {
             game_name: String::new(),
             host_player: "Player".to_string(),
@@ -572,7 +571,7 @@ impl LanChatroomState {
         self.game_speed = game_speed;
         self.return_screen = return_screen;
         self.chat_input.set_text("");
-        self.chat_input.focused = true;
+        self.chat_input.set_focused(true);
         self.chat_lines.clear();
 
         // 构造初始槽位带：槽 0=本地房主（Occupied, Human/Random），槽 1..slot_count=Open。
@@ -625,7 +624,7 @@ impl LanChatroomState {
         self.player_names = player_names;
         self.my_pid = my_pid;
         self.multiplayer = true;
-        self.chat_input.focused = true;
+        self.chat_input.set_focused(true);
         println!(
             "LAN-CLIENT-JOINED pid={my_pid} slots={} names={} (E-0325 增补一 C7 0x04 SLOTINFOJOIN)",
             self.slots.len(),
@@ -696,14 +695,14 @@ impl LanChatroomState {
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
             if point_in_rect(eb, x, y) {
-                self.chat_input.focused = true;
+                self.chat_input.set_focused(true);
                 self.chat_input.cursor = self.chat_input.text.len();
                 return true;
             }
         }
         if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
             if point_in_rect(ts, x, y) {
-                self.chat_input.focused = false;
+                self.chat_input.set_focused(false);
                 let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
                 if let Some(idx) = hit_test_row(ts, row_h, 0, self.slots.len(), x, y) {
                     self.selected_slot = Some(idx);
@@ -713,7 +712,7 @@ impl LanChatroomState {
                 return true;
             }
         }
-        self.chat_input.focused = false;
+        self.chat_input.set_focused(false);
         false
     }
 
@@ -875,10 +874,8 @@ impl LanChatroomState {
     ) -> WidgetRenderOverlay<'static> {
         let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
-        if self.chat_input.focused {
-            if let Some(r) = find_rect_by_name(arena, &rects, "ChatEditBox") {
-                ov.editbox_caret = Some(editbox_caret_rect(r, &self.chat_input, ui_scale));
-            }
+        if let Some(r) = find_rect_by_name(arena, &rects, "ChatEditBox") {
+            ov.editbox_caret = editbox_caret_overlay(&self.chat_input, "ChatEditBox", tree, r, ui_scale);
         }
         if let Some(ts_rect) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
             let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
@@ -952,11 +949,28 @@ fn point_in_rect(r: [f32; 4], x: f32, y: f32) -> bool {
     x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]
 }
 
-fn editbox_caret_rect(r: [f32; 4], eb: &EditBoxState, ui_scale: f32) -> [f32; 4] {
-    let pad = (eb.border_size * ui_scale).max(4.0);
-    let char_count = eb.text[..eb.cursor.min(eb.text.len())].chars().count() as f32;
-    let cx = (r[0] + pad + char_count * 7.0).min((r[2] - pad).max(r[0] + pad));
-    [cx, r[1] + 4.0, cx + 1.5, (r[3] - 4.0).max(r[1] + 6.0)]
+/// `CEditBox` 光标帧出字描述（`+0x258`＝`'|'` 字形帧；E-0315 C5 光标面收口）：
+/// 光标帧隐藏（未聚焦／闪烁隐相）→ `None`；容器＝编辑框矩形按 `UpdateTextInset` 内缩；
+/// 字体＝主文字帧同链（缺省档，E-0334 C1/C6）；色＝FDF `EditCursorColor`（缺省 ctor 白）。
+/// `r`＝编辑框自身像素矩形，`frame_name`＝其帧名（取 FDF 节点读光标色）。
+pub(in crate::menuflow) fn editbox_caret_overlay(
+    eb: &EditBoxState,
+    frame_name: &str,
+    tree: &FrameTree,
+    r: [f32; 4],
+    ui_scale: f32,
+) -> Option<EditBoxCaretOverlay> {
+    let node = tree
+        .nodes()
+        .iter()
+        .find(|n| n.name.as_deref() == Some(frame_name));
+    EditBoxCaretOverlay::new(
+        eb.caret_visible,
+        eb.text[..eb.cursor.min(eb.text.len())].to_string(),
+        eb.container_rect_px(r, ui_scale),
+        EDITBOX_TEXT_FONT_HEIGHT_UI,
+        editbox_cursor_color(node),
+    )
 }
 
 #[cfg(test)]
@@ -1416,5 +1430,126 @@ mod tests {
             after > before,
             "屏 9 地图列表应响应向下滚轮（before={before}, after={after}）"
         );
+    }
+
+    /// E-0315 C5 光标面（M-CARET-W，2026-12-05）：屏 8 玩家名框入屏即聚焦（`LanJoinState`
+    /// 缺省＝`FUN_6f0b0260(1)` 终态），`MenuRuntime::pump_case_timers` 每帧推进槽 11
+    /// `FUN_6f0afbe0`——累加每满 0.5 s 翻转一次光标显隐并重走画面；点编辑框外失焦后不再
+    /// 推进；点回编辑框光标立显、相位归零。`fontraster` 门内另验画面载体：可见相文本容器内
+    /// 有且仅有一个窄条字形 quad（`'|'`），隐相/失焦无。
+    #[test]
+    fn e2e_t7_lmjoin_caret_blinks_through_case_timer_pump() {
+        if !test_corpus_ready() {
+            return;
+        }
+        type Menu = crate::menuflow::runtime::MenuRuntime;
+        fn state(m: &Menu) -> (bool, bool, f32) {
+            let eb = &m.lan_join.as_ref().expect("lan_join").player_name;
+            (eb.focused, eb.caret_visible, eb.blink_acc)
+        }
+        /// 屏 8 玩家名框像素矩形（自适应文本叠层布局——编辑框矩形须带叠层才可解）。
+        fn editbox_rect(m: &Menu) -> [f32; 4] {
+            let slot = m.slots[8].as_ref().expect("screen 8 slot");
+            let ov = WidgetRenderOverlay::adaptive(None);
+            let rects = layout_px_rects_with_widgets(
+                &m.rt.mgr.arena,
+                &slot.tree,
+                slot.root,
+                m.host,
+                m.ui_scale(),
+                &ov,
+            );
+            find_rect_by_name(&m.rt.mgr.arena, &rects, "PlayerNameEditBox")
+                .expect("PlayerNameEditBox")
+        }
+        /// 鼠标左键按下＋抬起（宿主源）。
+        fn press_at(m: &mut Menu, x: i32, y: i32) {
+            for down in [true, false] {
+                crate::menuflow::mouse::feed_button(
+                    m,
+                    crate::game_input::source::InputOrigin::Host,
+                    1,
+                    down,
+                    x,
+                    y,
+                );
+            }
+        }
+        /// 文本容器（编辑框按 0.009 边框内缩）内的窄条 quad 数——`'|'` 字形判据
+        /// （边框贴片全在容器外的边带、背板贴片整框宽，皆不入计）。
+        #[cfg(feature = "fontraster")]
+        fn caret_quad_count(m: &Menu) -> usize {
+            let eb = editbox_rect(m);
+            let inset = 0.009 * m.ui_scale();
+            let c = [
+                eb[0] + inset - 0.5,
+                eb[1] + inset - 0.5,
+                eb[2] - inset + 0.5,
+                eb[3] - inset + 0.5,
+            ];
+            m.frame
+                .as_ref()
+                .expect("frame visual")
+                .list
+                .quads
+                .iter()
+                .filter(|q| {
+                    let d = q.dst;
+                    d[0] >= c[0]
+                        && d[2] <= c[2]
+                        && d[1] >= c[1]
+                        && d[3] <= c[3]
+                        && d[2] - d[0] <= 4.0
+                })
+                .count()
+        }
+
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+        // 入屏即聚焦：光标立显、相位 0。
+        assert_eq!(state(&m), (true, true, 0.0));
+        #[cfg(feature = "fontraster")]
+        assert_eq!(caret_quad_count(&m), 1, "聚焦可见相：容器内恰一个 '|' 字形 quad");
+
+        // 泵（首拍记时基 dt=0）：0.25 s 未满周期不翻转；再 0.25 s 恰满 0.5 s → 隐并重走画面。
+        assert_eq!(m.pump_case_timers(10.0), 0);
+        assert_eq!(m.pump_case_timers(10.25), 0);
+        assert_eq!(state(&m), (true, true, 0.25));
+        let epoch0 = m.visual_epoch;
+        assert_eq!(m.pump_case_timers(10.5), 0);
+        assert_eq!(state(&m), (true, false, 0.0));
+        assert!(m.visual_epoch > epoch0, "光标翻转应重走画面");
+        #[cfg(feature = "fontraster")]
+        assert_eq!(caret_quad_count(&m), 0, "闪烁隐相：无光标 quad");
+
+        // 再 0.5 s → 显。
+        assert_eq!(m.pump_case_timers(11.0), 0);
+        assert_eq!(state(&m), (true, true, 0.0));
+
+        // 键入 3 字后点空白处（编辑框外）失焦：光标隐、使能 0；此后泵 2 s 不推进。
+        for ch in "abc".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        let eb = editbox_rect(&m);
+        press_at(&mut m, 10, 10);
+        assert!(10.0 < eb[0] || 10.0 > eb[2], "测试点须在编辑框外");
+        assert_eq!(state(&m), (false, false, 0.0));
+        assert_eq!(m.pump_case_timers(13.0), 0);
+        assert_eq!(state(&m), (false, false, 0.0));
+        #[cfg(feature = "fontraster")]
+        assert_eq!(caret_quad_count(&m), 0, "失焦：无光标 quad");
+
+        // 点回 PlayerNameEditBox（按下槽 14 → `FUN_6f0b0260(1)`）：光标立显、相位归零；
+        // 泵 0.5 s 再翻隐。
+        press_at(
+            &mut m,
+            ((eb[0] + eb[2]) * 0.5) as i32,
+            ((eb[1] + eb[3]) * 0.5) as i32,
+        );
+        assert_eq!(state(&m), (true, true, 0.0));
+        assert_eq!(m.pump_case_timers(13.25), 0);
+        assert_eq!(m.pump_case_timers(13.5), 0);
+        assert_eq!(state(&m), (true, false, 0.0));
     }
 }

@@ -78,8 +78,9 @@ pub fn walk_screen_with_state_and_skin(
 /// 传入 `widgets` 时：
 /// - 启用 `CTextFrame` 自适应宽高与 `SliderThumbButtonFrame`/`PopupMenu` 隐式锚点；
 /// - `CCheckBox` 勾选态按启用/禁用叠加 `CheckBoxCheckHighlight`/`CheckBoxDisabledCheckHighlight`；
-/// - 主帧树走查完毕后按序叠画 `CEditBox` 光标、展开中 `CPopupMenu` 的 `CMenu` 浮层、
-///   以及 `COptionsConfirmDialog` `0xaa000000` 全屏暗幕。
+/// - 主帧树走查完毕后按序叠画展开中 `CPopupMenu` 的 `CMenu` 浮层、
+///   以及 `COptionsConfirmDialog` `0xaa000000` 全屏暗幕（输入框光标＝`'|'` 字形，
+///   归文字发射站）。
 #[allow(clippy::too_many_arguments)]
 pub fn walk_screen_with_widgets(
     arena: &FrameArena,
@@ -455,22 +456,10 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
         });
     }
 
-    /// 发射主帧树之上的表单控件浮层（E-0315 C4/C5：光标、展开下拉菜单、确认暗幕）。
+    /// 发射主帧树之上的表单控件浮层（E-0315 C4/C5：展开下拉菜单、确认暗幕）。
+    /// `CEditBox` 光标不在此发射——它是光标帧的 `'|'` 字形（`EditBoxCaretOverlay`），
+    /// 由文字发射站出字（[`super::editbox::editbox_caret_quads`]）。
     fn emit_overlays(&mut self, w: &WidgetRenderOverlay<'_>, clip: PxRect) {
-        if let Some(caret) = w.editbox_caret {
-            if let Some(dst) = intersect_px(clip, caret) {
-                let idx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
-                self.out.quads.push(DrawQuad {
-                    dst,
-                    uv: [0.0, 0.0, 1.0, 1.0],
-                    uv_corners: None,
-                    texture: idx,
-                    color: [1.0, 1.0, 1.0, 1.0],
-                    frame_alpha: 1.0,
-                    z: None,
-                });
-            }
-        }
         if let Some(popup) = &w.open_popup {
             if let Some(dst) = intersect_px(clip, popup.menu_px) {
                 let bg_idx = match popup.backdrop_tex.as_deref() {

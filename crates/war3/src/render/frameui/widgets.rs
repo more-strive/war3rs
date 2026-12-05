@@ -10,7 +10,8 @@
 //!   按 `CSlider::slot66`（`0x6f0ab550`）动态定位水平 `LEFT→LEFT` / 垂直 `BOTTOM→BOTTOM`；
 //! - **C4 `CPopupMenu` + `CMenu`**：`PopupTitleFrame` `SetAllPoints` 填满、`PopupArrowFrame`
 //!   `RIGHT→RIGHT` 偏 `-PopupButtonInset`、展开态 `CMenu` 置顶背板/悬停高亮；
-//! - **C5 `CEditBox` + `COptionsConfirmDialog`**：`0xaa000000` 全屏暗幕与输入框光标。
+//! - **C5 `CEditBox` + `COptionsConfirmDialog`**：`0xaa000000` 全屏暗幕；输入框光标
+//!   ＝光标帧出字描述 [`EditBoxCaretOverlay`]（`'|'` 字形，出字在 [`super::editbox`]）。
 
 use std::collections::{HashMap, HashSet};
 
@@ -65,6 +66,71 @@ pub struct MapListRowOverlay {
     pub badge: Option<String>,
 }
 
+/// `CEditBox` 光标帧 `+0x258` 出字描述（E-0315 契约 C5 光标面；帧身份/锚/色＝
+/// E-0334 事实①②，单锚纵向派生＝E-0222 事实②）。原版光标＝内建 `CTextFrame`
+/// 以主文字同字体画 `'|'`；帧求解与出字见 [`super::editbox`]。
+#[derive(Debug, Clone, PartialEq)]
+pub struct EditBoxCaretOverlay {
+    /// 光标前缀——主文字 `+0x254` 的 `text[0..cursor)`；槽 66 以其单行宽作光标帧
+    /// LEFT 槽的 x 偏移（`FUN_6f17fb90`，旗标 0xC000）。
+    pub prefix: String,
+    /// 文本容器 `+0x250` 像素矩形 `[左, 上, 右, 下]`（编辑框矩形按 `UpdateTextInset`
+    /// 内缩；光标帧的相对帧兼裁切矩形）。
+    pub container_px: [f32; 4],
+    /// 主文字帧字号（UI 域 y 单位）——光标帧 `+0x258` 与 `+0x254` 同父链同字体。
+    pub font_height_ui: f32,
+    /// 光标帧主色（ctor `0xFFFFFFFF`；FDF `EditCursorColor` 覆写）。
+    pub color: [f32; 4],
+}
+
+impl EditBoxCaretOverlay {
+    /// 由光标帧可见位构建：`visible=false`（未聚焦或闪烁隐相）→ `None`。
+    pub fn new(
+        visible: bool,
+        prefix: impl Into<String>,
+        container_px: [f32; 4],
+        font_height_ui: f32,
+        color: [f32; 4],
+    ) -> Option<Self> {
+        visible.then(|| Self {
+            prefix: prefix.into(),
+            container_px,
+            font_height_ui,
+            color,
+        })
+    }
+}
+
+/// 编辑框光标色——FDF `EditCursorColor`（E-0334 事实②：`FUN_6f0b0210` 覆写 `+0x258`
+/// 主色；打包 `A<<24|R<<16|G<<8|B`，各分量 `(int)(c×255)`；三值形第 4 分量缺省 1.0
+/// ——事实④末条）。FDF 分量序 R G B [A]。节点无该属性＝ctor 白 `0xFFFFFFFF`。
+pub fn editbox_cursor_color(node: Option<&Node>) -> [f32; 4] {
+    let Some(prop) = node.and_then(|n| {
+        n.properties
+            .iter()
+            .rev()
+            .find(|p| p.name == "EditCursorColor")
+    }) else {
+        return [1.0; 4];
+    };
+    let comp = |i: usize, default: f32| -> f32 {
+        prop.values
+            .get(i)
+            .and_then(|v| match v {
+                Value::Num(s) => s.parse::<f32>().ok(),
+                _ => None,
+            })
+            .unwrap_or(default)
+    };
+    let byte = |c: f32| (c * 255.0) as u8;
+    [
+        byte(comp(0, 1.0)) as f32 / 255.0,
+        byte(comp(1, 1.0)) as f32 / 255.0,
+        byte(comp(2, 1.0)) as f32 / 255.0,
+        byte(comp(3, 1.0)) as f32 / 255.0,
+    ]
+}
+
 /// `CMapInfoPane` 图标覆盖绘制描述（`AuthIcon` / `MaxPlayersIcon`，E-0317 契约 C4）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MapInfoIconOverlay {
@@ -102,8 +168,8 @@ pub struct WidgetRenderOverlay<'a> {
     pub open_popup: Option<OpenPopupOverlay>,
     /// C5：`COptionsConfirmDialog` 全屏暗幕颜色（`0xaa000000` → `[0,0,0,170/255]`）。
     pub confirm_scrim: Option<[f32; 4]>,
-    /// C5：聚焦中 `CEditBox` 光标竖线像素矩形 `[x0, y0, x1, y1]`。
-    pub editbox_caret: Option<[f32; 4]>,
+    /// C5：可见中的 `CEditBox` 光标帧出字描述（聚焦且非闪烁隐相时由控件叠层给出）。
+    pub editbox_caret: Option<EditBoxCaretOverlay>,
     /// E-0317 C2：Skirmish `MapListBox` 可见行列表（高亮底框＋行图标＋文本数据）。
     pub map_list_rows: Vec<MapListRowOverlay>,
     /// E-0317 C4：Skirmish `MapInfoPane` 图标层（`AuthIcon`/`MaxPlayersIcon`）。

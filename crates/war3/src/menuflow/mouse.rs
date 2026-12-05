@@ -29,8 +29,22 @@ use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE};
 // ─────────────────────────
 
 /// 鼠标键喂入（掩码域：1=左/2=中/4=右/8=X1/0x10=X2——`mouse_button_gate`
-/// 单一源产出，本面不重译）。
+/// 单一源产出，本面不重译）。路由后做光标显隐对齐（E-0315 C5 光标面：编辑框
+/// 聚焦/失焦可能发生在未被消费的按下上——点在编辑框外的空白处——落回常规链不重走
+/// 画面；原版光标帧隐/显即标脏重绘，故在此单点补齐）。
 pub(crate) fn feed_button(
+    m: &mut MenuRuntime,
+    origin: InputOrigin,
+    mask: u32,
+    pressed: bool,
+    x: i32,
+    y: i32,
+) {
+    feed_button_routed(m, origin, mask, pressed, x, y);
+    m.sync_caret_visual();
+}
+
+fn feed_button_routed(
     m: &mut MenuRuntime,
     origin: InputOrigin,
     mask: u32,

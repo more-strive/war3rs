@@ -317,6 +317,13 @@ pub(crate) struct MenuRuntime {
     pub lan_chatroom: Option<super::lan::LanChatroomState>,
     /// 局域网真 UDP 6112 发现与 TCP 建房/加入/大厅多玩家同步传输宿主（E-0325 增补一 C7）。
     pub lan_net: super::lan_net::LanNetworkHost,
+    /// 上次 `CEditBox` 光标闪烁泵的墙钟（秒）——相邻两泵之差＝槽 11 的帧间隔 `dt`；
+    /// `None`＝尚未泵过（首帧 `dt=0`）。
+    pub caret_pump_prev_secs: Option<f64>,
+    /// 最近一次画面重走时的编辑框光标可见位（[`MenuRuntime::caret_visible_now`] 快照）：
+    /// 事件路径改了光标显隐而未重走画面时，[`MenuRuntime::sync_caret_visual`] 据此补走
+    /// （原版光标帧 `vt+0xd0`/`vt+0xd4` 隐显即标脏重绘）。
+    pub(crate) frame_caret_visible: bool,
     /// Play 交接载荷（Skirmish Play→启动体面登记；一次 Play 恰一次——
     /// `LoadEntryRequested` 消费块写入，菜单相位终止时移交世界相位。
     /// E-0229 面2⑤⑧；交接形=menuflow [`super::PlayHandoff`]）。
@@ -424,7 +431,7 @@ impl MenuRuntime {
                     }
                 } else if target == 11 {
                     if let Some(chat) = self.lan_chatroom.as_mut() {
-                        chat.chat_input.focused = true;
+                        chat.chat_input.set_focused(true);
                     }
                 } else if target == 8 && !self.lan_net.is_hosting() && !self.lan_net.is_client() {
                     // 进入屏 8 LMJoin：启动 UDP 6112 非阻塞找房广播（E-0325 增补一 C7）。
@@ -886,10 +893,77 @@ impl MenuRuntime {
                 }
             }
         }
-        if (fired > 0 && !confirm_changed) || map_info_changed {
+        // `CEditBox` 光标闪烁：槽 11 `FUN_6f0afbe0(dt)` 每帧推进（`dt`＝相邻两帧泵的墙钟差，
+        // 首帧 0；只泵当前屏的编辑框——基体 `FUN_6f0a3680` 对不在更新面的帧返 0＝不推进）。
+        let caret_toggled = self.pump_editbox_caret(now_secs);
+        if (fired > 0 && !confirm_changed) || map_info_changed || caret_toggled {
             self.refresh();
         }
         fired
+    }
+
+    /// 当前屏 `CEditBox` 的槽 11 推进（E-0108d raw `FUN_6f0afbe0`；状态转录在
+    /// [`crate::glue::widgets::EditBoxState::tick`]）。返回 `true`＝有光标显隐翻转
+    /// （调用方据此重走画面）。未聚焦/闪烁使能清零的编辑框不受影响。
+    pub fn pump_editbox_caret(&mut self, now_secs: f64) -> bool {
+        // 帧间隔源同粒子面先例（`particle_dt_secs`，E-0322 C2）：时钟不前进＝0。
+        let dt = match self.caret_pump_prev_secs {
+            Some(prev) if now_secs > prev => (now_secs - prev) as f32,
+            _ => 0.0,
+        };
+        self.caret_pump_prev_secs = Some(now_secs);
+        let mut toggled = false;
+        match self.rt.mgr.current {
+            Some(3) => {
+                if let Some(ow) = self.options_widgets.as_mut() {
+                    for (_, _, eb) in ow.editboxes.values_mut() {
+                        toggled |= eb.tick(dt);
+                    }
+                }
+            }
+            Some(8) => {
+                if let Some(lj) = self.lan_join.as_mut() {
+                    toggled |= lj.player_name.tick(dt);
+                }
+            }
+            Some(11) => {
+                if let Some(chat) = self.lan_chatroom.as_mut() {
+                    toggled |= chat.chat_input.tick(dt);
+                }
+            }
+            _ => {}
+        }
+        toggled
+    }
+
+    /// 当前屏编辑框光标可见位（状态源：屏 3 聚焦编辑框／屏 8 玩家名框／屏 11 聊天框——
+    /// 与 `pump_editbox_caret` 同一张屏表）。
+    pub(crate) fn caret_visible_now(&self) -> bool {
+        match self.rt.mgr.current {
+            Some(3) => self.options_widgets.as_ref().is_some_and(|ow| {
+                ow.focused_editbox
+                    .and_then(|f| ow.editboxes.get(&f))
+                    .is_some_and(|(_, _, eb)| eb.caret_visible)
+            }),
+            Some(8) => self
+                .lan_join
+                .as_ref()
+                .is_some_and(|lj| lj.player_name.caret_visible),
+            Some(11) => self
+                .lan_chatroom
+                .as_ref()
+                .is_some_and(|chat| chat.chat_input.caret_visible),
+            _ => false,
+        }
+    }
+
+    /// 光标显隐与画面载体对齐：原版光标帧隐/显（`vt+0xd0`/`vt+0xd4`）即标脏重绘；
+    /// 产品画面只在 `refresh()` 重建，故鼠标事件路由完后核对一次——聚焦/失焦改了
+    /// 光标可见位而事件未被消费（如点在编辑框外的空白处）时补走一次画面。
+    pub(crate) fn sync_caret_visual(&mut self) {
+        if self.caret_visible_now() != self.frame_caret_visible {
+            self.refresh();
+        }
     }
 
     /// 消费 Options 表单控件交互副作用（E-0315 C2–C5）：同步 `rt.ok_values`/`rt.prefs`
@@ -1499,7 +1573,7 @@ impl MenuRuntime {
                         .is_some_and(|lj| lj.has_player_name());
                     if !has_name {
                         if let Some(lj) = self.lan_join.as_mut() {
-                            lj.player_name.focused = true;
+                            lj.player_name.set_focused(true);
                         }
                         self.show_lan_error("NETERROR_NOPLAYERNAMESPECIFIED", Some(8));
                     } else {
@@ -1521,7 +1595,7 @@ impl MenuRuntime {
                         .is_some_and(|lj| lj.has_player_name());
                     if !has_name {
                         if let Some(lj) = self.lan_join.as_mut() {
-                            lj.player_name.focused = true;
+                            lj.player_name.set_focused(true);
                         }
                         self.show_lan_error("NETERROR_NOPLAYERNAMESPECIFIED", Some(8));
                     } else {
@@ -1543,7 +1617,7 @@ impl MenuRuntime {
                         .is_some_and(|lj| lj.has_player_name());
                     if !has_name {
                         if let Some(lj) = self.lan_join.as_mut() {
-                            lj.player_name.focused = true;
+                            lj.player_name.set_focused(true);
                         }
                         self.show_lan_error("NETERROR_NOPLAYERNAMESPECIFIED", Some(8));
                     } else {
@@ -2332,29 +2406,33 @@ impl MenuRuntime {
                                     ui_scale,
                                     widget_overlay.as_ref().unwrap_or(&fallback_ov),
                                 );
-                                let mut emit_line =
-                                    |text: &str, r: [f32; 4], color: [f32; 4], align: crate::font::MarkupAlign| {
-                                        if text.is_empty() {
-                                            return;
-                                        }
-                                        let w = (r[2] - r[0]).max(1.0);
-                                        let q =
-                                            crate::render::frameui::text_markup_quads_e0224_anchored(
-                                                text,
-                                                px_h as u16,
-                                                0,
-                                                align,
-                                                crate::render::frameui::MarkupVAlign::Middle,
-                                                w,
-                                                color,
-                                                r,
-                                                px_h,
-                                                super::MENU_Y_SCALE,
-                                                0.0,
-                                                &provider,
-                                            );
-                                        slot.list.quads.extend(q);
-                                    };
+                                let mut emit_text = |text: &str,
+                                                     r: [f32; 4],
+                                                     color: [f32; 4],
+                                                     align: crate::font::MarkupAlign,
+                                                     h: f32,
+                                                     flags: u32| {
+                                    if text.is_empty() {
+                                        return;
+                                    }
+                                    let w = (r[2] - r[0]).max(1.0);
+                                    let q =
+                                        crate::render::frameui::text_markup_quads_e0224_anchored(
+                                            text,
+                                            h as u16,
+                                            flags,
+                                            align,
+                                            crate::render::frameui::MarkupVAlign::Middle,
+                                            w,
+                                            color,
+                                            r,
+                                            h,
+                                            super::MENU_Y_SCALE,
+                                            0.0,
+                                            &provider,
+                                        );
+                                    slot.list.quads.extend(q);
+                                };
                                 match cur {
                                     8 => {
                                         if let Some(lj) = lan_join.as_ref() {
@@ -2363,13 +2441,15 @@ impl MenuRuntime {
                                                 &rects,
                                                 "PlayerNameEditBox",
                                             ) {
-                                                let pad = (lj.player_name.border_size * ui_scale)
-                                                    .max(4.0);
-                                                emit_line(
+                                                let (px_eb, container) =
+                                                    editbox_text_emit_args(&lj.player_name, eb, ui_scale);
+                                                emit_text(
                                                     &lj.player_name.text,
-                                                    [eb[0] + pad, eb[1], eb[2] - pad, eb[3]],
+                                                    container,
                                                     [1.0; 4],
                                                     crate::font::MarkupAlign::Left,
+                                                    px_eb,
+                                                    crate::glue::widgets::EDITBOX_TEXT_FONT_FLAGS,
                                                 );
                                             }
                                             // E-0331 增补 C4：选中房间摘要两行（FDF `JUSTIFYRIGHT`、白字）——
@@ -2393,11 +2473,13 @@ impl MenuRuntime {
                                                             .unwrap_or_else(|| k.to_string())
                                                     },
                                                 );
-                                                emit_line(
+                                                emit_text(
                                                     &creator,
                                                     vr,
                                                     [1.0; 4],
                                                     crate::font::MarkupAlign::Right,
+                                                    px_h,
+                                                    0,
                                                 );
                                             }
                                             if let Some(sr) = super::lan::find_rect_by_name(
@@ -2414,16 +2496,18 @@ impl MenuRuntime {
                                                             .unwrap_or_else(|| k.to_string())
                                                     })
                                                     .unwrap_or_default();
-                                                emit_line(
+                                                emit_text(
                                                     &speed,
                                                     sr,
                                                     [1.0; 4],
                                                     crate::font::MarkupAlign::Right,
+                                                    px_h,
+                                                    0,
                                                 );
                                             }
                                             if let Some(ov) = widget_overlay.as_ref() {
                                                 for row in &ov.map_list_rows {
-                                                    emit_line(
+                                                    emit_text(
                                                         &row.text,
                                                         [
                                                             row.row_px[0] + 4.0,
@@ -2433,6 +2517,8 @@ impl MenuRuntime {
                                                         ],
                                                         row.text_color,
                                                         crate::font::MarkupAlign::Left,
+                                                        px_h,
+                                                        0,
                                                     );
                                                 }
                                             }
@@ -2445,11 +2531,13 @@ impl MenuRuntime {
                                                 &rects,
                                                 "GameSpeedValue",
                                             ) {
-                                                emit_line(
+                                                emit_text(
                                                     &ex.speed_label,
                                                     sr,
                                                     [1.0, 0.85, 0.2, 1.0],
                                                     crate::font::MarkupAlign::Left,
+                                                    px_h,
+                                                    0,
                                                 );
                                             }
                                         }
@@ -2461,16 +2549,18 @@ impl MenuRuntime {
                                                 &rects,
                                                 "GameNameValue",
                                             ) {
-                                                emit_line(
+                                                emit_text(
                                                     &chat.game_name,
                                                     gn,
                                                     [1.0; 4],
                                                     crate::font::MarkupAlign::Left,
+                                                    px_h,
+                                                    0,
                                                 );
                                             }
                                             if let Some(ov) = widget_overlay.as_ref() {
                                                 for row in &ov.map_list_rows {
-                                                    emit_line(
+                                                    emit_text(
                                                         &row.text,
                                                         [
                                                             row.row_px[0] + 4.0,
@@ -2480,6 +2570,8 @@ impl MenuRuntime {
                                                         ],
                                                         row.text_color,
                                                         crate::font::MarkupAlign::Left,
+                                                        px_h,
+                                                        0,
                                                     );
                                                 }
                                             }
@@ -2488,13 +2580,15 @@ impl MenuRuntime {
                                                 &rects,
                                                 "ChatEditBox",
                                             ) {
-                                                let pad = (chat.chat_input.border_size * ui_scale)
-                                                    .max(4.0);
-                                                emit_line(
+                                                let (px_eb, container) =
+                                                    editbox_text_emit_args(&chat.chat_input, eb, ui_scale);
+                                                emit_text(
                                                     &chat.chat_input.text,
-                                                    [eb[0] + pad, eb[1], eb[2] - pad, eb[3]],
+                                                    container,
                                                     [1.0; 4],
                                                     crate::font::MarkupAlign::Left,
+                                                    px_eb,
+                                                    crate::glue::widgets::EDITBOX_TEXT_FONT_FLAGS,
                                                 );
                                             }
                                             if let Some(ta) = super::lan::find_rect_by_name(
@@ -2512,7 +2606,7 @@ impl MenuRuntime {
                                                     chat.chat_lines[start..].iter().enumerate()
                                                 {
                                                     let y0 = ta[1] + (k as f32) * line_step;
-                                                    emit_line(
+                                                    emit_text(
                                                         line,
                                                         [
                                                             ta[0] + 4.0,
@@ -2522,6 +2616,8 @@ impl MenuRuntime {
                                                         ],
                                                         [1.0; 4],
                                                         crate::font::MarkupAlign::Left,
+                                                        px_h,
+                                                        0,
                                                     );
                                                 }
                                             }
@@ -2856,6 +2952,7 @@ impl MenuRuntime {
         }
         self.frame = Some(frame);
         self.visual_epoch += 1;
+        self.frame_caret_visible = self.caret_visible_now();
         // 工程诊断面（缺省关）：逐 quad 明细行——dst 矩形/纹理下标/调制色
         // （消费侧对拍用，w49 台账「消费侧对拍」主刀的输入面）。
         if std::env::var_os("WAR3_DUMP_QUADS").is_some() {
@@ -2912,6 +3009,23 @@ impl MenuRuntime {
     pub fn print_audio_calls(&self) {
         self.director.backend.print_calls();
     }
+}
+
+/// 编辑框主文字帧 `CEditBox+0x254` 的出字实参（屏 8/11 局域网动态文字发射站）：
+/// `(行高 px, 文本容器矩形)`——LEFT←容器 LEFT 单锚（纵向以容器中线居中）、字体＝缺省档
+/// （FDF 无字体属性 ⇒ 父链尽）、文字旗标 0x3008（E-0334 事实①(b)(d)／C1）——与光标帧
+/// `+0x258` 同字体同步进源（光标出字在 `walk_and_load_with_widgets`）。
+#[cfg(feature = "fontraster")]
+fn editbox_text_emit_args(
+    eb: &crate::glue::widgets::EditBoxState,
+    frame_px: [f32; 4],
+    ui_scale: f32,
+) -> (f32, [f32; 4]) {
+    let px_h = crate::font::metrics::pixel_height_e0236(
+        crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI * ui_scale,
+        super::MENU_Y_SCALE,
+    ) as f32;
+    (px_h, eb.container_rect_px(frame_px, ui_scale))
 }
 
 /// 单屏重走+纹理装载（`walk_screen`→缓存补缺→TEXT 出字〔fontraster 门内〕
@@ -3137,6 +3251,18 @@ pub(super) fn walk_and_load_with_widgets(
         );
         let glyph_quads = emit.quads.len();
         slot.list.quads.extend(emit.quads);
+        // `CEditBox` 光标帧 `+0x258`（`'|'` 字形，E-0315 C5 光标面收口）：控件叠层携出字描述
+        // 时在屏文字之后出字；局域网动态文字（含编辑框主文字 `+0x254`）在其后发射＝主文字
+        // 画在光标之上（容器子链头插序：`0x254` 先建后画）。
+        if let Some(caret) = widgets.and_then(|w| w.editbox_caret.as_ref()) {
+            let caret_quads = crate::render::frameui::editbox_caret_quads(
+                caret,
+                ui_scale,
+                super::MENU_Y_SCALE,
+                &provider,
+            );
+            slot.list.quads.extend(caret_quads);
+        }
         // 版本串帧（E-0166④：代码建 CTextFrame@MainMenu+0x24c——非 FDF；
         // 显示门 DAT_6fbe55a8≠0=TFT 同 Logo=true 承载；文本="1.27.0.52240"
         // 〔%d.%d.%d.%d 1/0x1b/0/0xcc10——日期时间戳为压栈死参〕；锚=
