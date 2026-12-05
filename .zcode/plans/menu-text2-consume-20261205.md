@@ -68,4 +68,9 @@
 
 ## 提交与提交后自纠
 
-（收班时回填）
+- **代码＋账目首笔 `ccf5be0cb636`**（17 文件：12 码件＋e0334.md 消费注记＋菜单台账 R109 节＋TRACKS/EVIDENCE blob 外科＋本任务记录；`git show --stat` 回读对账恰为本刀清单，他窗行零回退——EVIDENCE E-0333 行、对局台账 R107 节保全 grep 确认）。
+- **过程两笔拒收与自纠**：①首跑提交脚本 print 输出在 GBK 控制台崩（`python -I` 忽略 PYTHONIOENCODING 的已知坑）——输出改落文件；同跑窗口 HUD-EV2 落库顶走 HEAD（a9e3daa7→3466dde8），blob 从新 HEAD 重建（六锚点在新基重断言恰 1）后重提。②`menuflow/runtime.rs` 被 eol 守卫拒（HEAD blob＝CRLF、盘面被 rustfmt 转 LF——「CRLF 文件按既有行尾写」纪律踩坑）——盘面字节级转回 CRLF 后过。
+- **提交树自洽**：验证基 8d5d77ab 与提交父间三笔（3c8a86f4/a9e3daa7/3466dde8）`git diff 8d5d77ab..ccf5be0c~1 -- crates/` 为空＝纯文档——提交 crates 内容＝隔离树验证态，无需换基重验。
+- **共享档四份全走 HEAD-blob 重建 `PATH=BLOBFILE`**（工作树他窗在途件零卷入；SKIP-WORKTREE-SYNC 回执正常，盘面保留本窗形）。
+- 中间产物与验证日志：`.local/mtext2-20261205/`（reg_default.log／reg_fontraster.log／commit 脚本与 blob 构造件；隔离树收尾先 `rmdir testdata` 摘 junction 再删树——见收尾清理段）。
+
