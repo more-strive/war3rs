@@ -123,12 +123,43 @@
 
 ## 操作纪律偏差（如实记录）
 
-- 2026-12-05 11:36:20–11:36:38 左右，本窗用改动前包（`dist/menu-preview` 4b7ef8a9 版）取离屏基线帧时，自写驱动的 5ms 轮询抢到产品的 18×18 辅助窗并移走，**真正的 800×600 主窗口未被移出屏幕，在屏上停留约 15–20 秒**（主菜单屏、未切屏），随后驱动崩掉并收掉进程。原因＝把原 0.1s 轮询定位改紧后漏加「客户域 800×600」筛窗条件。已当场向用户报告；驱动重写为「巡视线程覆盖本进程全部顶层窗口＋在屏超 0.1s 即杀进程＋累计暴露超限即杀＋不抢焦点启动」，此后各跑巡视读数见产物读数节。
+- 2026-12-05 11:36:20–11:36:38 左右，本窗用改动前包（`dist/menu-preview` 4b7ef8a9 版）取离屏基线帧时，自写驱动的 5ms 轮询抢到产品的 18×18 辅助窗并移走，**真正的 800×600 主窗口未被移出屏幕，在屏上停留约 15–20 秒**（主菜单屏、未切屏），随后驱动崩掉并收掉进程。原因＝把原 0.1s 轮询定位改紧后漏加「客户域 800×600」筛窗条件。已当场向用户报告；驱动重写为「巡视线程覆盖本进程全部顶层窗口＋在屏超 0.1s 即杀进程＋累计暴露超限即杀＋不抢焦点启动」。
+- 2026-12-05 约 12:36（新包 LAN 基线帧首次尝试，落在 12:35:21–12:36:31 之间）：他窗 cargo 争用下产品主窗口在屏超过当时的杀进程阈值 0.1 s，巡视线程按设计杀掉本进程——主窗口在屏闪现约 0.1–0.2 秒（启动当轮、尚未开始点击，即主菜单/加载屏；当时未加暴露计时，下界＝阈值 0.1 s）。处置：杀阈值放宽到 0.5 s、加累计暴露计量（在屏采样超 200 次即杀）与逐窗暴露时长输出后重跑；此后各跑巡视读数见产物读数节。
 - 同期本机有用户自启的 `war3.exe`（PID 23776，`D:\Game\Warcraft III-1.26\war3.exe`，11:27:23 由 `siyou_client.exe` 启动）在运行——非本窗启动，本窗未触碰；其占 `127.0.0.1:6112` 致 lib 回环网测试红（见验证结果）。
 
-## 产物读数（出包后补记）
+## 产物读数（出包后补记；2026-12-05 补）
 
-（待回填）
+**包**：`dist/menu-preview/menu_preview.exe` sha256 `968ca8ee13573470dcb22edb2021b10b1c72a88319b3846147ede43e7fc5ec12`（10,497,536 B；`manifest.txt` source-commit `02ddab12f30c71a6a8aa24cde6a1a223fe5448ae`，features `render, fontraster, win32`）；隔离树 `war3rs.ps1 package-milestone` 双跑 `result=match`（首跑 1m50s、二跑 0.37s），隔离树 dist／`target/release`／manifest／发布 `dist` 四方哈希一致。基线＝改动前 `dist/menu-preview`（4b7ef8a9 版，sha256 `5318c4f5247eae726b278ead9e4ff86f2c980d703c919061152668eb30108f07`，备份 `.local/menu-text-20261205/base/`）。
+
+**方法**：自写离屏驱动 `drive_text.py`（仅 menu_preview 自产程序，零 War3.exe；窗口模式＋巡视线程把本进程全部顶层窗口钉在 (-30000,-30000)＋不抢焦点启动）按同一脚本点击，PrintWindow 取稳态帧；像素读数＝确定性逐矩形差（阈值 16，base→new 与同包双跑各一组，两包各跑两轮 base-r1/r2、new-r1/r2）；结构读数＝产品自身 `WAR3_DUMP_QUADS` quad 导出逐帧块多重集对拍（`quadcmp.py`／`quadphase.py`）＋像素差按「UI quad 覆盖区内／外」分账（`coverdiff.py`）。原始输出 `.local/menu-text-20261205/{readings-final.txt,coverdiff.txt,coverdiff-options.txt,quadcmp-base-r2-new-r2.txt,quadphase-options-r2.txt}`。
+
+**①Options 下拉框标题（墨迹>0 成立）**——base→new 标题矩形内变化像素（r1 对／r2 对）：
+
+| 帧 | 变化 px | 新包墨盒（客户区 px，800×600） |
+| --- | --- | --- |
+| ChatSupportMenu「默认的」 | 152／152 | (113,464)–(143,474) |
+| ResolutionMenu「800x600x32」 | 290／292 | (156,159)–(214,168) |
+| ModelDetailMenu／AnimQualityMenu／TextureQualityMenu／ParticlesMenu／LightsMenu／ShadowsMenu／OcclusionMenu／SpellFilterMenu | 62／55／43／51／52／59／45／72（两轮同值） | 各 1 字形，如 (158,197)–(166,206) |
+| ProviderMenu「Miles Emulated 3D」 | 309／309 | (137,359)–(238,369) |
+
+- 同包双跑（base-r1 vs base-r2）11 个标题矩形内变化像素**全 0** ⇒ 上述变化全部来自新增标题文字；墨盒与探针 T 读数逐框吻合、行格心＝标题矩形心。
+- 结构对拍（屏 3 全部 29 个帧块按序配对，base-r2 vs new-r2）：每块差异**仅为新增标题字形 quad**——入场/游戏性 tab 每块 +3、视频 tab 每块 +18（分辨率 10 字形＋其余 8 框各 1）、声音 tab 每块 +17；除版本号数字 quad 的逐轮切换外**无任何既有 quad 被移除／移位／改色**。
+- 像素分账（base-r2→new-r2，整屏＝覆盖区内＋覆盖区外）：入场 1954＝240＋1714、游戏性 tab 1064＝262＋802、视频 tab 1466＝716＋750、声音 tab 1225＝320＋905。覆盖区内＝标题矩形（152／714／310）＋版本号数字切换（y586–596）＋零星 2–10 px（同包双跑 tab1 覆盖区内 133＝版本数字 122＋零星 11，同类）；覆盖区外＝背景精灵层动画相位与 FPS 文字（同包双跑 688–1710 px）。new-options r1 在屏 3 有 5 次 `FPS: 1` 读数（卡顿），故该跑视频/声音 tab 整屏差 2.4–2.5 万 px 为过渡态，一律取 r2 对。
+
+**编辑框 `GamePortEditBox`（矩形 (117,402)–(197,442)）**：base→new 变化 **0 px**（两轮同值；内框墨迹 40/40 不变）——文字未出，符合定因＝证据洞（未决①）。
+
+**②自适应文本真测接线（LAN 屏 8/9/10，接线前后矩形差表）**：
+
+| 帧 | 标签矩形内变化 px（base-r1→new／base-r2→new-r2） | 覆盖区内变化 px（r2 对） | 覆盖区外变化 px（r2 对） | 终帧 quad 多重集 |
+| --- | --- | --- | --- | --- |
+| 屏 8 `LocalMultiplayerJoin` | CustomCreateTitle 3/2、CustomCreateInfo 2/2、GameListTitle 5/2、GameListLabel 0/0、PlayerNameLabel 0/0 | 8 | 352 | 265/265 逐项相同 |
+| 屏 9 `LocalMultiplayerCreate` | GameSpeedLabel 3/2、GameSettingsTitle 1/1、MapListLabel 0/0 | 116 | 638 | 319/319 逐项相同 |
+| 屏 10 `LocalMultiplayerLoad` | LocalMultiplayerLoadTitle 5/2 | 69 | 8608 | 67/67 逐项相同 |
+
+- 标签墨迹像素数两包相等（GameListLabel 88/88、PlayerNameLabel 192/192、MapListLabel 166/166、GameSettingsTitle 409–411、GameListTitle 348–349、CustomCreateTitle 405–413、CustomCreateInfo 780–788、LocalMultiplayerLoadTitle 590–595）⇒ 既有文字发射像素不因走查侧改真测而变（R101 起发射侧已是镜像真测）。
+- **整屏差不可作信号（工场结论）**：屏 8/9/10 的 UI quad 只覆盖 480000 px 的 3.7%／5.4%／0.9%，其余是全屏背景精灵层（`GlueSpriteLayerBackground_V1`＝`MainMenu3D_exp.mdx`，持续动画）——整屏差的 93–99% 落在覆盖区外＝背景动画相位；相位随跑间帧率变（base-r1 以 75 fps 跑；base-r2 在屏 10 期间读到 `FPS: 18` 卡顿、该屏只出 350 帧；new 两跑稳定 60 fps、439/440 帧）。同包双跑：new 319–1221 px、base 1586–14121 px；base→new 360–9018 px。覆盖区内残余 8–140 px 全在 y586–596＝版本号数字 quad 的逐轮切换（同包双跑同样有 51–130 px）。**接线前后 LAN 屏既有 UI quad 逐项不动**，无与原版转录相抵的位移可登记。
+
+**巡视／暴露读数**：带计时的三跑主窗口在屏时长 10.1 ms（new-lan）／12.0 ms（base-lan-r2）／15.7 ms（new-lan-r2，创建当轮即移出；18×18 辅助窗 0 ms）；较早五跑（base-options／new-options／base-options-r2／new-options-r2／base-lan）在计时加入前跑，巡视未报超限（当时阈值 0.1 s，即主窗口在屏 <0.1 s），未单独计时。
 
 ## 未决项（登记，不猜）
 
