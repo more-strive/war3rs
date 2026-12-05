@@ -2051,16 +2051,7 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证口径**：六探针 226/226、六摘要双跑同哈希；`cargo test -p war3 --test evidence_index_format` 实跑结果记任务记录。**全量未跑**（2026-12-05 用户令「多窗口开发不要全量跑」——本窗零 `crates/` 触碰）。零 REA job、零 War3.exe 启动／attach。
 
 
-### R103 第③轮（2026-12-05）＝纯取证：INPUT-EV 对局输入与命令链（E-0335 新登）
-
-- 对局帧类定谳＝CWorldFrameWar3（vt=0x6f98dcd0 57 槽、副 vt +0xb4=0x6f98ddb8、ctor=FUN_6f35efb0、[CGameUI+0x3bc] 直证）；slot10/11/12=FUN_6f3683f0/6f368480/6f3681c0（逐事件世界拾取/状态更新/光标刷新 21 形）；鼠标路由=CLayerInputObserver 槽3 路由器 0x400500c9..cd 五码→当前输入目标 vt+0x3c..4c；门翻转体 0x6f34ebd0（[wf+0x1c0/0x1c4]）。
-- 模式族四 vt 全闭（CTargetMode 0x6f98be80/CDragSelectMode 0x6f98beb0/CDragScrollMode 0x6f98bee0/CSignalMode 0x6f98bf10，各 11 槽）；框选链=0x400500c9 按下→CDragSelectMode slot3→FUN_6f373690→FUN_6f379120＋0x1a0068 信号（slot14 FUN_6f367c70 发，带矩形角）→FUN_6f373ac0(CSelectionManager)；FUN_6f379120 E8 恰 7 站六宿主（未决④ 主闭合）。
-- CCommandBar vt=0x6f990030（27 槽、唯一覆写 vt[2]=deleting dtor；ctor 真字节对拍过）——增补二沿留半边收窄；点击→订单换算体=子按钮帧挂接仍沿留。
-- CSelectionWar3 vt=0x6f974a08（4 槽）＋ctor 布局（双 TSHashTable +0x14/+0xdc）；CUnitSet vt=0x6f970764（4 槽，共基 3 槽）；UI 点单带内层体=选择遍历原语 FUN_6f272150 逐单位回调（正边新证），泵侧注册站沿留；E-0262 勘误候选四条（vt 基/FUN_6f368440 伪影/FUN_6f363020×21 定性/布局行对象归属）。
-- 探针 `probe_e0335_input_chain.py` 54 PASS/0 FAIL 双跑同哈希；零 REA job、零 War3.exe、零 crates/；全量未跑（多窗口令，本窗只跑 evidence_index_format）。
-
-
-### R103 第③轮（2026-12-05）＝纯取证：INPUT-EV 对局输入与命令链（E-0335 新登）
+## R103（2026-12-05 INPUT-EV 纯取证窗：对局输入与命令链取证班——E-0335 新登；零码、零 REA job、零 War3.exe 启动/attach）
 
 - 对局帧类定谳＝CWorldFrameWar3（vt=0x6f98dcd0 57 槽、副 vt +0xb4=0x6f98ddb8、ctor=FUN_6f35efb0、[CGameUI+0x3bc] 直证）；slot10/11/12=FUN_6f3683f0/6f368480/6f3681c0（逐事件世界拾取/状态更新/光标刷新 21 形）；鼠标路由=CLayerInputObserver 槽3 路由器 0x400500c9..cd 五码→当前输入目标 vt+0x3c..4c；门翻转体 0x6f34ebd0（[wf+0x1c0/0x1c4]）。
 - 模式族四 vt 全闭（CTargetMode 0x6f98be80/CDragSelectMode 0x6f98beb0/CDragScrollMode 0x6f98bee0/CSignalMode 0x6f98bf10，各 11 槽）；框选链=0x400500c9 按下→CDragSelectMode slot3→FUN_6f373690→FUN_6f379120＋0x1a0068 信号（slot14 FUN_6f367c70 发，带矩形角）→FUN_6f373ac0(CSelectionManager)；FUN_6f379120 E8 恰 7 站六宿主（未决④ 主闭合）。
@@ -2078,3 +2069,13 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **未接／拒接（沿留）**：行走↔站立切换的触发（kind 8 事件面、`cur` 语义——`SwitchInputs` 仍显式输入，不拿产品订单态冒充）；死亡·腐朽·消散四站生命周期调用点（`FUN_6f672d60` 条件未逐）；出生站立两路的运行期选择条件（S8.23／S8.30——只留 `birth_stand` 显式入口，不自动调用）；换模型（场景无换模型路径）；保持门登记方、精灵旗标 0x4000000 与 animProps 装载来源、深队列等未执行向量、首帧 delta；对局宿主矩阵与带基的单位位置／朝向／缩放对拍。**产品侧既有承载登记（非本刀面）**：边界事件队列其余族在 `crates/war3/src/` 内仍零读者零清理方（生产长局只增不减，归账目窗／整合窗）；`WorldModelsGpu` 仅视图格式变化时重建、首帧后装载的模型无渲染器（既有）；隐藏精灵推进语义未取证。
 - **验收（隔离树取数；预期值只取在档契约）**：新套件 `battle_unit_anim_integrate_e0332` **12/12**（证据身份＋取用面＋挂接＝建精灵＋媒体同源＋G1–G11 逐帧经宿主请求入口／经脚本 native 两路＋请求次序・暂存・弃件＋出生站立显式入口＋姿态字节逐位＝`snapshot_at`＋逐实例姿态帧字节＝菜单采样核帧＋两段实例序＋Booty Bay 真场景姿态层随活性集）；先红后绿（红＝实现前 35 处编译错）；同域定向两基——基 A **60 个二进制 413 过／e0307 既有红 1**（任务书 27 个点名 ∪ 8 个必跑 ∪ 在库 `menu_*`／`game_client_*` 38 件 ∪ 新套件的并集；对开工 HEAD 纯隔离树基线 59 个 401／1 逐二进制差＝仅新套件）、基 B **61 个二进制 420 过／2 红**（并入新入库的 `menu_editbox_caret_e0315`〔8 过〕；对基 A 逐二进制差＝该件＋`evidence_index_format` 1 例——本窗换基时隔离树非 crates 文件未同步完整的环境红〔索引取自新 HEAD 而 `e0334.md` 详情档未入树〕，补齐后单独复跑 5/5）；红＝`menu_panel_alpha_fix_e0307::warp_top_right_panel_parts_render_nonzero_at_stand` part#9 2991≠2990，照实留红；停点表 `stops.tsv`×4 与 `stopmap_aggregate.tsv` 两基均对纯 HEAD 基线逐字节相同（61 件中差仅墙钟列与输出目录名）；`cargo check --workspace --all-targets` 两基零错；13 个触及文件单文件 `rustfmt --check` 全过、行尾形保持；本窗新增行 clippy 零命中（触及文件内既有告警 3 处为 HEAD 旧代码行）。R100 套件 `battle_unit_anim_e0332` 19/19 逐位不变；审计零变化（零 native 改动）。
 - **验证口径**：2026-12-05 用户令「多窗口开发不要全量跑」——**全量未跑**（`./war3rs.ps1 test`／`build`、`cargo test --workspace`），归收班/验收级；日志 `.local/uanim2-20261205/` 不入库。
+## R105（2026-12-05 INPUT-EV2 纯取证窗：E-0335 增补——能力类基座 CAbilityButton 与事件臂对拍合同／泵侧注册链〔负结论推翻〕／键布局／拾取·光标内层／选集 ctor 全清单〔勘误候选④ 翻回案〕；零码、零 REA job、零 War3.exe 启动/attach）
+
+- **号位说明**：R105 顺延自 R104（UANIM-2）；收班前已做 **R103 双节去重**（两节逐行相同→删后节；保留节头改「## R103（2026-12-05 INPUT-EV 纯取证窗：对局输入与命令链取证班——E-0335 新登；零码、零 REA job、零 War3.exe 启动/attach）」，节内文字未动）。任务记录 `.zcode/plans/battle-input-ev2-20261205.md`（开工基 `e4eac14d`，收班 HEAD 前移至 `8d5d77ab` 后换基重建 blob）。
+- **Q1**：CAbilityButton＝92 能力派生类公共基座（vt=0x6f997a60 210 槽；92 站 C7 06 基写）；事件臂 slot3=0x6f4065e0＝[事件+8] 对拍 [vt+0x308]/[+0x318] 取值器（基实现=0xd0142 哨兵，uc_emu32 过）→+0x330/334→+0x338/33c 基体＝+0x20&0x80 双态锁存＋禁用支 COrderImm(0x6f673200)→0x6f674540 直发；派发合同＝走查体 0x6f056340 写 [事件+8]=节点+0xc 再 call slot3；刷新侧=0x6f358b10→0x6f34ed40（可选/可见门→FindButton→0x6f3afe40 刷按钮）；键事件布局=[+8] 码、[+0x10] 键值（CButtonFrame 槽3 定谳）；CCommandButton vt=0x6f98f6a8 29 槽（vt[12]→[+0x190] rec→0x6f3afe40 路）。
+- **Q2（负结论推翻）**：e0335「全镜像 dword 扫零」勘误——四外层体各 2 站全 B8 形；FUN_6f6a05c0＝15 连注册体（0xa0000|0x10..0x1e→执行体，←0x6f1cd125）、FUN_6f6a04e0＝注销体（←0x6f1c2154）；注册=0x6f3119c0 建包装观察者（vt=0x6f986ff4；slot3=0x6f30fee0 thunk：edx=[+0x18]、call [+0x14]，真字节过）；fire 终端=观察者对 vt+0x10；E-0262 SEND_PATHS（0x16..0x1c）对面＝同码接收侧表；命令对象布局 {+0x15 槽、+0x18 旗标、+0x1c 订单 id、+0x28/2c 坐标}。
+- **Q3/Q4**：聊天 handler=0x6f3515c0（[+0x15] 槽、[+0x18] 串）；CCommandBar 光标读法 0x6f399560/0x6f3995d0＝句柄对→'lga+'→[obj+0x54]；FUN_6f37a620＝点选拾取谓词（vt+0xe0 投影→dist² 对 [this+0x90/94]→0x6f374a30 排序→0x6f881240/比较器 0x6f373160）；FUN_6f366950＝光标判定前置门（拖拽零尺寸∧y<0.577f→0x6f0a19d0→0x6f3655d0）。
+- **Q5（勘误候选④ 翻回案）**：CSelectionWar3 ctor=0x6f26ed70 全字段清单（+0x0c=~&+8 哨兵组、双 TSHashTable +0x14/+0xdc、+0x1b0.. 哨兵组、**+0x1bc..+0x1e0 内嵌 CUnitSet（[+0x1c4]=0x6f970764）**）；CUnitSet 双形态（内嵌＋独立 ctor）；E-0262 事实② 原文维持。
+- 探针 `probe_e0335b_input_ev2.py` 58 PASS/0 FAIL 双跑同哈希（`ab72840ce2d3dc30f5b6796c6f4ddc92d80929d21fd20f5e3db6bc94e85cb2ef`）；零 REA job、零 War3.exe、零 crates/；全量未跑（多窗口令，本窗只跑 evidence_index_format）。
+- **沿留移交**：①92 派生类 +0x340 覆写体（逐能力动作）与「UI 点击→触发码事件注入站」；②热键字符→按钮触发码换算站＋聊天/消息帧互斥门写方；③slot5 链各模式注册次序与 [0x6fbb9d8c] 常驻目标注册时机；④CUnitSet 独立 ctor 全清单与布局；⑤fire 终端观察者对（this+4/this+0x10）对象的构造方与身份。
+
