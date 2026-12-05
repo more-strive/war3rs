@@ -1,0 +1,49 @@
+[PASS] Game.dll sha256 = 基线
+E-0333 增补（HUD-EV2 Q-C）tooltip／维护文案真键名／玩家名惰建 真字节执行对拍探针 v1
+[PASS] Game.dll sha256 = 基线（替身清单见头注；本地化值＝语料原文 UTF-8，static 探针 §6 钉）
+
+§1 tooltip FUN_6f3ac2c0 黄金／木材盖支（/10 截断、'%s %d'、UBERTIP 行、尾段字段）
+[PASS] 黄金盖支返回 0
+[PASS] 黄金支 printf＝'%s %d' % (COLON_GOLD 文, 12345/10=1234)（实测 b'\xe9\xbb\x84\xe9\x87\x91\xef\xbc\x9a 1234'）
+[PASS] 黄金支查表序＝[A]COLON_GOLD→[A]RESOURCE_UBERTIP_GOLD（实测 [('A', 'COLON_GOLD'), ('A', 'RESOURCE_UBERTIP_GOLD')]）
+[PASS] FUN_6f3b3f40 行＝(黄金行, NULL, UBERTIP_GOLD, 0,0,0,0)
+[PASS] 尾段：[tip+0x90]=1、[bar+0x158]=1、[bar+0x15c]=盖
+[PASS] tooltip vt 调用序＝vt+0x74(盖)→vt+0x68()（实测 [(268438848, 268440176), (268438848, None)]）
+[PASS] 木材支 printf＝'%s %d' % (COLON_LUMBER 文, 250/10=25)（实测 b'\xe6\x9c\xa8\xe6\x9d\x90\xef\xbc\x9a 25'）
+[PASS] 木材支查表序＝[A]COLON_LUMBER→[A]RESOURCE_UBERTIP_LUMBER
+[PASS] 木材支行＝(木材行, NULL, UBERTIP_LUMBER, …)
+
+§2 食物盖支（FUN_6f247d20／6f247ce0 真字节；'%s %s%d/%d%s'；超载色 |CFFFF0000…|R）
+[PASS] 食物支超载 printf＝'%s %s%d/%d%s'（实测 b'\xe9\xa3\x9f\xe7\x89\xa9\xef\xbc\x9a |CFFFF000060/50|R'）
+[PASS] 食物支未超载色＝空串（实测 b'\xe9\xa3\x9f\xe7\x89\xa9\xef\xbc\x9a 30/50'）
+[PASS] 上限 0 ⇒ 钳 min(50,0,100)=0（'%s %s%d/%d%s' 分母 0；实测 b'\xe9\xa3\x9f\xe7\x89\xa9\xef\xbc\x9a |CFFFF000060/0|R'）
+
+§3 维护盖支（FUN_6f3beb90→FUN_6f3bec10 真键名；%s %d%% 两税行；INFO/WOOD 逐档环；K=[0x6fbb8248] 预置 1.0）
+[PASS] 维护支第一 printf＝'%s %d%%' % (COLON_GOLD_INCOME_RATE 文, 100−格13)（实测 '黄金收入速率： 90%'）
+[PASS] 第二 printf＝'|n%s %d%%' % (COLON_LUMBER_INCOME_RATE 文, 100−格14)（实测 '|n木材采集率： 80%'）
+[PASS] INFO/WOOD 环 3 例逐条一致（首条 '|N0-40 食物：|Cff00ff00无维修费用|R (0% G，0% L)'）
+[PASS] 维护支三行＝(档文案[|Cffffff00低维], 税率行[黄金收入速率： 90%|n木材采集率： 80%], UBERTIP+环[247 B])
+
+§4 门与空路径（tooltip 帧空／槽记录空 ⇒ 不触任何写）
+[PASS] tooltip 帧取用为 0 ⇒ 无 printf/行装填/悬停旗写
+[PASS] 槽记录空 ⇒ 全静
+
+§5 FUN_6f3bec10 直呼（真键名；UPKEEP_HIGH%d 构造＝sprintf(buf,0x104,"UPKEEP_HIGH%d",档−2)；缺键回退 UPKEEP_HIGH+" %d"）
+[PASS] 档 1：键序 ['UPKEEP_NONE']、文本 '|Cff00ff00无维修费用'
+[PASS] 档 2：键序 ['UPKEEP_LOW']、文本 '|Cffffff00低维修费用'
+[PASS] 档 3：键序 ['UPKEEP_HIGH']、文本 '|Cffff0000高维修费用'
+[PASS] 档 4：键序 ['UPKEEP_HIGH2']、文本 'X2文'
+[PASS] 档 7：键序 ['UPKEEP_HIGH5']、文本 'X5文'
+[PASS] 档 9：键序 ['UPKEEP_HIGH7', 'UPKEEP_HIGH7', 'UPKEEP_HIGH']、文本 '|Cffff0000高维修费用 7'
+[PASS] 无 UPKEEP 键、档 4 ⇒ 键序 [HIGH2×2, UPKEEP_HIGH×2]、文本＝空＋" 2"（实测 ' 2'）
+[PASS] 本地化表空、档 0 ⇒ 跳表项 0＝UPKEEP_NONE（A/B 各查一次）、缓冲清空（实测 键 [('A', 'UPKEEP_NONE'), ('B', 'UPKEEP_NONE')] 文 b''）
+[PASS] 本地化表空、档 4 ⇒ 缓冲＝" 2"（实测 b' 2'）
+
+§6 观察者路：FUN_6f24a890 真字节（l10n 'PLAYER'＝"玩家"＋sprintf(" %d",槽+1)→SStrCat→名字域写）；FUN_6f2a2540 记参
+[PASS] FUN_6f2a2540 名＝"玩家 3"（l10n PLAYER＋' %d' % (槽2+1)；实测 '玩家 3'）
+[PASS] 名字域惰建写＝"玩家 3"（FUN_6f051310 记录）
+[PASS] FUN_6f2a2540(buf, size)＝(文案缓冲, 0x80) 且写入名字
+[PASS] 名字域非空 ⇒ 不惰建、FUN_6f2a2540 用现有名（实测 '已改名'；set=None）
+
+
+合计：PASS 32／FAIL 0

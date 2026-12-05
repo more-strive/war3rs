@@ -1,0 +1,23 @@
+[PASS] Game.dll sha256 = 基线
+E-0333 增补（HUD-EV2 Q-B）肖像模型装载链与句柄解析体 真字节执行对拍探针 v1
+[PASS] Game.dll sha256 = 基线（替身清单见头注）
+
+§1 FUN_6f3b2ce0（肖像装载；路径 0 ⇒ 全静；链序 mgr→SPN→c1→c2→c3→load→team(−1)→store→release）
+[PASS] 路径 0 ⇒ 全静（实测 []）
+[PASS] 链序＝mgr→SPN→c1→c2→c3→load→team→store→release（实测 ['mgr', 'chain', 'chain', 'chain', 'chain', 'load', 'team', 'store', 'release']）
+[PASS] load 调用＝FUN_6f33def0(ecx=mgr, edx=路径, 栈=链值)（实测 ('load', 1364262912, 268435520, 1515847680)）
+[PASS] team 调用＝FUN_6f339390(ecx=mgr, edx=−1, 栈=[ebp+0xc]=0)（实测 ('team', 1364262912, 4294967295, 0, 1870025008)）
+[PASS] store 调用＝(肖像, mgr, 0, FUN_6f765130)（实测 ('store', 268435456, [1364262912, 0], 1870025008)）
+[PASS] release(mgr)
+
+§2 FUN_6f037350（[0x6fbe40a8] 池：{+0xc 低表,+0x1c 低界,+0x2c 负表,+0x3c 负界}；槽标记 −2；条目 [t+i×8+4]；[条目+0x18]==edx）
+[PASS] 低 0/标签合 ⇒ 条目（ecx=0x00000000, edx=0x2b61676c → 0x10000120）
+[PASS] 低 0/标签不符 ⇒ 0（ecx=0x00000000, edx=0x11223344 → 0x00000000）
+[PASS] 低 1 槽≠−2 ⇒ 0（ecx=0x00000001, edx=0x2b61676c → 0x00000000）
+[PASS] 低越界（≥低界 2）⇒ 0（ecx=0x00000002, edx=0x2b61676c → 0x00000000）
+[PASS] 负 idx0/标签合 ⇒ 条目（ecx=0x80000000, edx=0x2b61676c → 0x10000120）
+[PASS] 负 idx1 标签不符 ⇒ 0（ecx=0x80000001, edx=0x2b61676c → 0x00000000）
+[PASS] 负越界（idx≥负界 2）⇒ 0（ecx=0x80000002, edx=0x2b61676c → 0x00000000）
+
+
+合计：PASS 14／FAIL 0

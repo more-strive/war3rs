@@ -1,0 +1,49 @@
+PASS Game.dll sha256 = 基线
+E-0333 增补（HUD-EV2 Q-B）肖像链路/解析域/五站/选择→脏链/图标 Update 字节面探针 v1（2026-12-05 HUD-EV2）
+
+§1 整函数钉
+PASS FUN_6f3b2ce0：39 条 fea0fdfe57de84fe
+PASS FUN_6f037350：47 条 364201929ce2e2a3
+PASS FUN_6f3ad030：366 条 255f66493abd2004
+PASS FUN_6f354fc0：7 条 4ebf2ff0b32940d4
+PASS FUN_6f3a7760：29 条 ef4c174bbeee099e
+PASS FUN_6f3a77b0：70 条 a1baa77ae20d28f7
+PASS FUN_6f3a7880：15 条 9497875a199d031c
+
+§2 逐地址引证
+PASS 0x6f3b2cf2 含 'call 0x6f1850d0'；装载链①：FUN_6f1850d0(1)→临时模型容器
+PASS 0x6f3b2d05 含 'call 0x6f35a2f0'；装载链②：FUN_6f35a2f0(esi, −1, FUN_6f765130)
+PASS 0x6f3b2d0b 含 'call 0x6f6a7730'；装载链③④⑤：6f6a7730→6f6a7760→6f6a7700（句柄链，E-0279 增补⑤同族）
+PASS 0x6f3b2d22 含 'call 0x6f33def0'；装载⑥：FUN_6f33def0(ecx=mgr, edx=路径, 栈=链值)
+PASS 0x6f3b2d2f 含 'call 0x6f339390'；装载⑦：FUN_6f339390(ecx=mgr, edx=−1, 栈=[ebp+0xc])＝TeamColor 槽写（idx=−1 无队色）
+PASS 0x6f3b2d3e 含 'call 0x6f0a3a10'；装载⑧：FUN_6f0a3a10(ecx=肖像, mgr, 0, FUN_6f765130)＝模型存入肖像
+PASS 0x6f3b2d45 含 'call 0x6f04f1a0'；装载⑨：FUN_6f04f1a0(mgr)＝临时容器释放
+PASS 0x6f3b2ce3 含 'cmp dword ptr [ebp + 8], 0'；路径 0 ⇒ 全静
+PASS 0x6f037352 含 'mov esi, dword ptr [0x6fbe40a8]'；解析体：池单例 [0x6fbe40a8]
+PASS 0x6f037364 含 'cmp ecx, dword ptr [esi + 0x1c]'；低界 +0x1c
+PASS 0x6f037369 含 'mov eax, dword ptr [esi + 0xc]'；低表 +0xc
+PASS 0x6f037380 含 'cmp edx, dword ptr [esi + 0x3c]'；负界 +0x3c（idx=ecx&0x7fffffff）
+PASS 0x6f037385 含 'mov eax, dword ptr [esi + 0x2c]'；负表 +0x2c
+PASS 0x6f0373a3 含 'cmp dword ptr [ecx + 0x18], ebx'；条目 +0x18＝类型标签槽（ebx=edx=标签）
+PASS 0x6f3a7770 含 'call 0x6f037350'；相机回调门＝FUN_6f037350([wrapper+0xc],[wrapper+0x10])（句柄对）
+PASS 0x6f3a777b 含 'cmp dword ptr [eax + 0xc], 0x2b61676c'；对象 +0xc == 'lga+'（E-0333 SetUnit 同检查）
+PASS 0x6f3a77a1 含 'call 0x6f18ead0'；通道 6＝FUN_6f18ead0(obj, 6)（edx=6）→ [edi]=eax
+PASS 0x6f3a780b 含 'call 0x6f46f440'；通道 5 前置：变体查询 FUN_6f57b710→FUN_6f46f440（非 0 ⇒ [变体+0xa8]）
+PASS 0x6f3ad1ac 含 'mov edx, 0x6f98ea34'；FUN_6f3ad030：'DisplayEnemyInventory'（Misc）经 FUN_6f02a380，门 [world+0x334]≠0
+PASS 0x6f3ad1a1 含 'cmp dword ptr [eax + 0x334], 0'
+PASS 0x6f3ad0e1 含 'call 0x6f3b1220'；五站 Detail 索引＝push 5／6／3／2／1（Item/Destructable/Cargo/Building/Unit）
+PASS 0x6f3ad1f8 含 'mov ebx, 1'
+PASS 0x6f3ad207 含 'test eax, 0x2000000'；单位 +0x5c 位 0x2000000/0x4000000 门
+
+§3 引用普查与链路枚举
+PASS FUN_6f3ad030 E8 调用站恰 1（宿主 FUN_6f3a9d20＝信息面板总刷新）；全镜像 dword 引用 0
+PASS FUN_6f3ad030 内五处 FUN_6f3b1220 的 Detail 索引＝5/6/3/2/1（[('0x6f3ad0e1', '5'), ('0x6f3ad13a', '6'), ('0x6f3ad391', '3'), ('0x6f3ad3a4', '2'), ('0x6f3ad3b3', '1')]）
+PASS 脏标志写方 FUN_6f354fc0 E8 调用站 30（选择事件源全集；0x6f23/24/25/34/35/38/39/3c 带）
+PASS 消费体 FUN_6f352bf0：E8/E9 引用 0、dword 引用恰 1＝.rdata 帧回调表站 0x6f98c418（邻槽含 FUN_6f0a22b0＝CMinimap Update——每帧 handler 表注册进入，静态无直调）
+PASS 肖像总调度 FUN_6f34e780 E8 调用站恰 2：FUN_6f352bf0（脏链）＋FUN_6f3b4e60
+PASS 图标 Update FUN_6f399720 E8 调用站恰 3：FUN_6f39a510／6f3ac790（tooltip 邻体 0x6f3ac790）／6f3b5010
+PASS 图标 Update FUN_6f3997c0 E8 调用站恰 3：FUN_6f39a510／6f3ac790（tooltip 邻体 0x6f3ac790）／6f3b5010
+PASS 串 'DisplayEnemyInventory' 全档恰 1（.rdata 0x6f98ea34）
+
+
+断言 39/39

@@ -1,0 +1,211 @@
+PASS Game.dll sha256 = 基线 e04d1716…09d0c3a
+E-0333 增补（HUD-EV2 Q-C）tooltip／键名／广播宿主／行选择子上游 字节面探针 v1（2026-12-05 HUD-EV2）
+对象：testdata\WarcraftIIIFrozenThrone\Game.dll；通道：capstone 线性解码＋E8/E9 与全镜像 dword/字节扫描＋语料面（四 MPQ 按名提取）
+
+§1 整函数钉（自入口线性解码到 ret：指令条数＋全文 sha256 前 16）
+PASS FUN_6f3ac2c0：432 条 ae9f790b9e1d973f（期望 432 条 ae9f790b9e1d973f）
+PASS FUN_6f3bec10：139 条 22cda8bca889a997（期望 139 条 22cda8bca889a997）
+PASS FUN_6f090b00：44 条 63e5c1a88b901636（期望 44 条 63e5c1a88b901636）
+PASS FUN_6f06b030：50 条 6b5e43a0161d0443（期望 50 条 6b5e43a0161d0443）
+PASS FUN_6f090d60：60 条 5b19c9d899a5501f（期望 60 条 5b19c9d899a5501f）
+PASS FUN_6f096ac0：18 条 1334fa6e17e47e46（期望 18 条 1334fa6e17e47e46）
+PASS FUN_6f066590：307 条 dff49888154068d8（期望 307 条 dff49888154068d8）
+PASS FUN_6f090b70：23 条 e4ef918f715bbc81（期望 23 条 e4ef918f715bbc81）
+PASS FUN_6f090aa0：22 条 b586ebca410cc249（期望 22 条 b586ebca410cc249）
+PASS FUN_6f943670：43 条 5a9d74dcefaa88b6（期望 43 条 5a9d74dcefaa88b6）
+PASS FUN_6f943720：43 条 cbaca33138714c8b（期望 43 条 cbaca33138714c8b）
+PASS FUN_6f6d81c0：14 条 5a27966e097da9cc（期望 14 条 5a27966e097da9cc）
+PASS FUN_6f6e8230：3 条 857157da2f6596fb（期望 3 条 857157da2f6596fb）
+PASS FUN_6f24a890：50 条 a758130e8f2ecda5（期望 50 条 a758130e8f2ecda5）
+PASS FUN_6f356f30：218 条 2e124fd3cdc20c6c（期望 218 条 2e124fd3cdc20c6c）
+PASS FUN_6f359b30：14 条 1a342b1e567185d7（期望 14 条 1a342b1e567185d7）
+PASS FUN_6f029470：71 条 155475cc2a0157d5（期望 71 条 155475cc2a0157d5）
+PASS FUN_6f027fb0：73 条 c26916af470234c3（期望 73 条 c26916af470234c3）
+PASS FUN_6f0297d0：42 条 31d49182bf4a6647（期望 42 条 31d49182bf4a6647）
+PASS FUN_6f029930：19 条 d2b87cf9c6e689d9（期望 19 条 d2b87cf9c6e689d9）
+PASS FUN_6f029960：96 条 6897363fea71f90c（期望 96 条 6897363fea71f90c）
+PASS FUN_6f029ba0：2 条 d68cad1af8663e38（期望 2 条 d68cad1af8663e38）
+PASS FUN_6f02a9e0：82 条 df8ee66348590d5d（期望 82 条 df8ee66348590d5d）
+PASS FUN_6f02aaf0：185 条 8e5e8677f5c31698（期望 185 条 8e5e8677f5c31698）
+PASS FUN_6f052f30：31 条 09211257ce782718（期望 31 条 09211257ce782718）
+  FUN_6f002a30  20 条 99f1b5ab5938862d
+PASS FUN_6f002a30 钉值记录（20 条 99f1b5ab5938862d）
+  FUN_6f002a50  13 条 f596b219d49acf69
+PASS FUN_6f002a50 钉值记录（13 条 f596b219d49acf69）
+
+§2 键名与格式串逐字节（含串首字节＝0 检查；空串以首字节 0 断言）
+PASS 0x6f950d90 = ''（空串，首字节 0）
+PASS 0x6f951b14 = 'Misc'
+PASS 0x6f951c54 = 'UI\FrameDef\FrameDef.toc'
+PASS 0x6f951f54 = 'FoodCeiling'
+PASS 0x6f951f60 = 'UpkeepUsage'
+PASS 0x6f951f6c = 'UpkeepGoldTax'
+PASS 0x6f951f7c = 'UpkeepLumberTax'
+PASS 0x6f965c00 = ' '
+PASS 0x6f972c3c = 'PLAYER'
+PASS 0x6f972c44 = ' %d'
+PASS 0x6f97a41c = '|R'
+PASS 0x6f982988 = '%s %d'
+PASS 0x6f98d9f0 = 'Switching replay view to %s'
+PASS 0x6f991bbc = '|CFFFF0000'
+PASS 0x6f991de4 = 'COLON_FOOD'
+PASS 0x6f991e00 = 'COLON_GOLD'
+PASS 0x6f991e0c = 'RESOURCE_UBERTIP_GOLD'
+PASS 0x6f991f90 = 'COLON_LUMBER'
+PASS 0x6f991fa0 = 'RESOURCE_UBERTIP_LUMBER'
+PASS 0x6f991fc4 = 'RESOURCE_UBERTIP_SUPPLY'
+PASS 0x6f991fdc = 'UPKEEP_NONE'
+PASS 0x6f991fe8 = 'UPKEEP_LOW'
+PASS 0x6f991ff4 = 'UPKEEP_HIGH'
+PASS 0x6f992000 = 'COLON_GOLD_INCOME_RATE'
+PASS 0x6f992018 = '%s %d%%'
+PASS 0x6f992020 = 'RESOURCE_UBERTIP_UPKEEP'
+PASS 0x6f993ec4 = 'UPKEEP_HIGH%d'
+PASS 0x6f993f84 = 'COLON_LUMBER_INCOME_RATE'
+PASS 0x6f993fa0 = '|n%s %d%%'
+PASS 0x6f993fac = 'RESOURCE_UBERTIP_UPKEEP_INFO'
+PASS 0x6f993fcc = 'RESOURCE_UBERTIP_UPKEEP_INFO_WOOD'
+PASS 0x6f993ff0 = '%s %s%d/%d%s'
+PASS 0x6fa531b4 = 'FrameDef'
+
+§3 逐地址引证（该址指令文本须含片段）
+    0x6f3ac37a  mov ecx, 0x6f991e00
+PASS 引证 0x6f3ac37a 含 'mov ecx, 0x6f991e00'
+    0x6f3ac3c3  mov ecx, 0x6f991e0c
+PASS 引证 0x6f3ac3c3 含 'mov ecx, 0x6f991e0c'
+    0x6f3ac3a4  push 0x6f982988
+PASS 引证 0x6f3ac3a4 含 'push 0x6f982988'
+    0x6f3ac3e4  mov ecx, 0x6f991f90
+PASS 引证 0x6f3ac3e4 含 'mov ecx, 0x6f991f90'
+    0x6f3ac42d  mov ecx, 0x6f991fa0
+PASS 引证 0x6f3ac42d 含 'mov ecx, 0x6f991fa0'
+    0x6f3ac40e  push 0x6f982988
+PASS 引证 0x6f3ac40e 含 'push 0x6f982988'
+    0x6f3ac46d  mov ecx, 0x6f992000
+PASS 引证 0x6f3ac46d 含 'mov ecx, 0x6f992000'
+    0x6f3ac48c  push 0x6f992018
+PASS 引证 0x6f3ac48c 含 'push 0x6f992018'
+    0x6f3ac4b9  mov ecx, 0x6f993f84
+PASS 引证 0x6f3ac4b9 含 'mov ecx, 0x6f993f84'
+    0x6f3ac4cf  push 0x6f993fa0
+PASS 引证 0x6f3ac4cf 含 'push 0x6f993fa0'
+    0x6f3ac508  mov ecx, 0x6f992020
+PASS 引证 0x6f3ac508 含 'mov ecx, 0x6f992020'
+    0x6f3ac51a  mov ecx, 0x6f993fac
+PASS 引证 0x6f3ac51a 含 'mov ecx, 0x6f993fac'
+    0x6f3ac52c  mov ecx, 0x6f993fcc
+PASS 引证 0x6f3ac52c 含 'mov ecx, 0x6f993fcc'
+    0x6f3ac714  mov ecx, 0x6f991de4
+PASS 引证 0x6f3ac714 含 'mov ecx, 0x6f991de4'
+    0x6f3ac747  mov eax, 0x6f991bbc
+PASS 引证 0x6f3ac747 含 'mov eax, 0x6f991bbc'
+    0x6f3ac754  push 0x6f993ff0
+PASS 引证 0x6f3ac754 含 'push 0x6f993ff0'
+    0x6f3ac773  mov ecx, 0x6f991fc4
+PASS 引证 0x6f3ac773 含 'mov ecx, 0x6f991fc4'
+    0x6f3ac727  mov eax, 0x6f97a41c
+PASS 引证 0x6f3ac727 含 'mov eax, 0x6f97a41c'
+    0x6f3ac686  call dword ptr [eax + 0x74]
+PASS 引证 0x6f3ac686 含 'call dword ptr [eax + 0x74]'
+    0x6f3ac6bc  call 0x6f3b3f40
+PASS 引证 0x6f3ac6bc 含 'call 0x6f3b3f40'
+    0x6f3ac6cf  call dword ptr [eax + 0x68]
+PASS 引证 0x6f3ac6cf 含 'call dword ptr [eax + 0x68]'
+    0x6f3ac6d2  mov dword ptr [ebx + 0x158], 1
+PASS 引证 0x6f3ac6d2 含 'mov dword ptr [ebx + 0x158], 1'
+    0x6f3ac36d  cmp eax, dword ptr [ebx + 0x134]
+PASS 引证 0x6f3ac36d 含 'cmp eax, dword ptr [ebx + 0x134]'
+    0x6f3ac3d7  cmp eax, dword ptr [ebx + 0x138]
+PASS 引证 0x6f3ac3d7 含 'cmp eax, dword ptr [ebx + 0x138]'
+    0x6f3ac441  cmp eax, dword ptr [ebx + 0x13c]
+PASS 引证 0x6f3ac441 含 'cmp eax, dword ptr [ebx + 0x13c]'
+    0x6f3ac6f5  cmp eax, dword ptr [ebx + 0x140]
+PASS 引证 0x6f3ac6f5 含 'cmp eax, dword ptr [ebx + 0x140]'
+    0x6f3beccf  mov ecx, 0x6f991fdc
+PASS 引证 0x6f3beccf 含 'mov ecx, 0x6f991fdc'
+    0x6f3becf1  mov ecx, 0x6f991fe8
+PASS 引证 0x6f3becf1 含 'mov ecx, 0x6f991fe8'
+    0x6f3bed13  mov ecx, 0x6f991ff4
+PASS 引证 0x6f3bed13 含 'mov ecx, 0x6f991ff4'
+    0x6f3bed34  push 0x6f993ec4
+PASS 引证 0x6f3bed34 含 'push 0x6f993ec4'
+    0x6f3bed70  push 0x6f972c44
+PASS 引证 0x6f3bed70 含 'push 0x6f972c44'
+    0x6f3bed65  mov ecx, 0x6f991ff4
+PASS 引证 0x6f3bed65 含 'mov ecx, 0x6f991ff4'
+    0x6f24a8c0  mov ecx, 0x6f972c3c
+PASS 引证 0x6f24a8c0 含 'mov ecx, 0x6f972c3c'
+    0x6f24a8d0  push 0x6f972c44
+PASS 引证 0x6f24a8d0 含 'push 0x6f972c44'
+    0x6f356f9b  push 0x6f98d9f0
+PASS 引证 0x6f356f9b 含 'push 0x6f98d9f0'
+    0x6f3571ee  call 0x6f3b2860
+PASS 引证 0x6f3571ee 含 'call 0x6f3b2860'
+    0x6f359b4b  call 0x6f3b2860
+PASS 引证 0x6f359b4b 含 'call 0x6f3b2860'
+    0x6f029511  mov dword ptr [0x6fb592f0], 0
+PASS 引证 0x6f029511 含 'mov dword ptr [0x6fb592f0], 0'
+    0x6f0294fb  mov dword ptr [0x6fb592f0], edi
+PASS 引证 0x6f0294fb 含 'mov dword ptr [0x6fb592f0], edi'
+    0x6f028034  call 0x6f029470
+PASS 引证 0x6f028034 含 'call 0x6f029470'
+    0x6f02983b  call 0x6f027fb0
+PASS 引证 0x6f02983b 含 'call 0x6f027fb0'
+    0x6f6d81c3  mov edx, 0x6fa531b4
+PASS 引证 0x6f6d81c3 含 'mov edx, 0x6fa531b4'
+    0x6f6d81de  push 0x6f6e8230
+PASS 引证 0x6f6d81de 含 'push 0x6f6e8230'
+    0x6f0282bc  mov ecx, 0x6f951c54
+PASS 引证 0x6f0282bc 含 'mov ecx, 0x6f951c54'
+    0x6f0282c1  call 0x6f090b70
+PASS 引证 0x6f0282c1 含 'call 0x6f090b70'
+    0x6f090aba  mov ecx, 0x6fbb9cfc
+PASS 引证 0x6f090aba 含 'mov ecx, 0x6fbb9cfc'
+
+§4 引用普查与初始化站（E8/E9 rel32 与全镜像 dword 扫描）
+PASS tooltip FUN_6f3ac2c0 E8 调用站恰 5（悬停处理＋四读数站）
+PASS 广播宿主 A FUN_6f356f30（回放观察槽切换）E8 调用站恰 4：FUN_6f1cd100／6f3520f0／6f3531b0／6f3a0660
+PASS 广播宿主 B FUN_6f359b30（CGameUI+0x3cc 转发）E8 调用站恰 1：FUN_6f67a2e0
+PASS 行选择子写方 FUN_6f029470 相对引用恰 1：0x6f028034 call（宿主 FUN_6f027fb0）
+PASS 启动体 FUN_6f027fb0 E8 调用站恰 1：FUN_6f0297d0
+PASS 启动包装 FUN_6f0297d0：E8/E9 与全镜像 dword 引用皆 0（入口链终端，静态不可达属正常）
+PASS A 表插装体 FUN_6f090d60 E8 调用站恰 1：FUN_6f6e8230
+PASS FUN_6f6e8230 全镜像 dword 引用恰 1：0x6f6d81df（push 回调形，宿主 FUN_6f6d81c0＝profile 'FrameDef' 键注册体）
+PASS CRT 初始化体 FUN_6f002a30：E8 调用站 0、dword 引用恰 1＝CRT 初始化表站 0x6f94edd4
+PASS CRT 初始化体 FUN_6f002a50：E8 调用站 0、dword 引用恰 1＝CRT 初始化表站 0x6f94edd0
+PASS 两表 ctor FUN_6f943670：E8/E9 引用 0、dword 引用恰 1＝FUN_6f002a30/a50 内站 0x6f002a3b（初始化体经指针站间接进入）
+PASS 两表 ctor FUN_6f943720：E8/E9 引用 0、dword 引用恰 1＝FUN_6f002a30/a50 内站 0x6f002a5b（初始化体经指针站间接进入）
+PASS 本地化查表原语 FUN_6f090b00 E8 调用站 745（全集计数，逐宿主不列）
+PASS 哈希查体 FUN_6f06b030 E8 调用站恰 7：FUN_6f060bd0／6f066590（toc 查重）／6f090b00×2／6f090d60／6f096ac0×2
+PASS dword refs 0x6fbb80e8：恰 2 处（实测 2）
+PASS dword refs 0x6fbb8110：恰 2 处（实测 2）
+PASS dword refs 0x6fbb8248：恰 75 处（实测 75）
+PASS dword refs 0x6fbb9cfc：恰 8 处（实测 8）
+PASS dword refs 0x6fb592f4：恰 3 处（实测 3）
+
+§5 串 'UPKEEP_OBSERVING' 全档字节扫描
+PASS 全档字节扫描 'UPKEEP_OBSERVING'＝0 命中（Game.dll 不引用该键；观察者路键名＝PLAYER＋' %d' 经 FUN_6f24a890）
+
+§6 语料面：FrameDef.toc 与 GlobalStrings.fdf（testdata 基线四 MPQ；链序 E-0130）
+PASS FrameDef.toc：War3Patch/War3xLocal 缺档；War3x.mpq=2763 B e3b79847814f2117；war3.mpq=2355 B e21528614fe6c23a
+PASS FrameDef.toc（War3x.mpq 生效档）条目 73（实测 73）
+PASS GlobalStrings.fdf 生效档＝War3Patch.mpq（69972 B sha256 8f15e34c8b05a915）；在档性 War3Patch.mpq=69972B War3xLocal.mpq=66041B War3x.mpq=MISSING war3.mpq=47867B
+PASS InfoPanelStrings.fdf 生效档＝War3Patch.mpq（10282 B sha256 6dc41dd490bbc8ab）；在档性 War3Patch.mpq=10282B War3xLocal.mpq=10287B War3x.mpq=MISSING war3.mpq=MISSING
+PASS GlobalStrings.fdf：UPKEEP_NONE "|Cff00ff00无维修费用"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：UPKEEP_LOW "|Cffffff00低维修费用"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：UPKEEP_HIGH "|Cffff0000高维修费用"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：RESOURCE_UBERTIP_GOLD "黄金是从金矿中采集到的。"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：RESOURCE_UBERTIP_LUMBER "木材是砍伐树木得到的。"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：RESOURCE_UBERTIP_UPKEEP "维修费用的高低取决于你目前部队所耗损的食物量。"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：RESOURCE_UBERTIP_SUPPLY "你目前使用的食物数量超过你所能携带的数值。"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：PLAYER "玩家"（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：COLON_LUMBER "木材："（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：COLON_LUMBER_INCOME_RATE "木材采集率："（UTF-8）逐字节命中
+PASS InfoPanelStrings.fdf：COLON_GOLD "黄金："（UTF-8）逐字节命中
+PASS InfoPanelStrings.fdf：COLON_FOOD "食物："（UTF-8）逐字节命中
+PASS InfoPanelStrings.fdf：COLON_GOLD_INCOME_RATE "黄金收入速率："（UTF-8）逐字节命中
+PASS GlobalStrings.fdf：RESOURCE_UBERTIP_UPKEEP_INFO "|N%d-%d食物：%s|R (%d%%收入)" 格式行逐字节命中
+PASS GlobalStrings.fdf：RESOURCE_UBERTIP_UPKEEP_INFO_WOOD "|N%d-%d 食物：%s|R (%d%% G，%d%% L)" 格式行逐字节命中
+
+
+断言 146/146

@@ -1,0 +1,59 @@
+PASS Game.dll sha256 = 基线
+E-0333 增补（HUD-EV2 Q-A）小地图基矩阵/合成段/点击/相机移动体 字节面探针 v1（2026-12-05 HUD-EV2）
+
+§1 整函数钉
+PASS FUN_6f0d3340：14 条 8da5ff9036ef4cd6
+PASS FUN_6f1a85a0：33 条 b177f6ade679a5f4
+PASS FUN_6f1a9110：25 条 1fceb047b331794e
+PASS FUN_6f1a8330：68 条 445402edc415a57b
+PASS FUN_6f3a4aa0：25 条 efc53b7ed4b50575
+PASS FUN_6f3a0250：25 条 9ff743bc39230e25
+PASS FUN_6f0d2370：308 条 3e13f98337a8dc7b
+
+§2 合成段操作数设定链逐地址引证（乘序字节级定谳；FUN_6f1a8140 的 C=A×B 语义＝E-0333 H10 执行台）
+PASS 0x6f39ac2d 含 'lea ecx, [edi + 0x69c]'；call@0x6f39ac28 结果→[edi+0x678]（第一 FUN_6f0d3340 落位）
+PASS 0x6f39ac37 含 'movdqu xmmword ptr [edi + 0x678], xmm0'
+PASS 0x6f39ac63 含 'lea esi, [edx + 0x6c0]'；call@0x6f39ac5c 结果→[edi+0x6c0]（第二，ctx=&[ebp-0x178]）
+PASS 0x6f39ac73 含 'movdqu xmmword ptr [esi], xmm0'
+PASS 0x6f39ac9f 含 'movdqu xmmword ptr [edx + 0x708], xmm0'；call@0x6f39ac8e 结果→[edi+0x708]（第三，同 ctx）
+PASS 0x6f39acc3 含 'push eax'；乘链①：A=&[edi+0x6e4]（push@acc3）
+PASS 0x6f39acc4 含 'push esi'；乘链①：A（栈顶）=&[edi+0x6c0]、B=edx=&[edi+0x678] → M(0x6c0)×M(0x678)
+PASS 0x6f39acc5 含 'lea edx, [edi + 0x678]'
+PASS 0x6f39acd2 含 'lea ecx, [ebp - 0x154]'；乘链②：dst=&[ebp-0x154]、B=①积、A=&[edi+0x6e4]（①留下的栈参）→ M(0x6e4)×(M(0x6c0)×M(0x678))
+PASS 0x6f39ace3 含 'movdqu xmmword ptr [esi + 0x72c], xmm0'；②积→[edi+0x72c]
+PASS 0x6f39acf0 含 'lea edi, [esi + 0x708]'；乘链③：B=&[edi+0x708]、A=&[edi+0x69c]（push@ad15）→ M(0x69c)×M(0x708)
+PASS 0x6f39ad15 含 'push eax'
+PASS 0x6f39ad2b 含 'movdqu xmmword ptr [esi + 0x750], xmm0'；③积→[edi+0x750]
+PASS 0x6f39ad49 含 'lea eax, [esi + 0x654]'；乘链④：A=&[edi+0x654]、B=edx=&[edi+0x750]（lea@ad1b）→ M(0x654)×M(0x750)
+PASS 0x6f39ad5f 含 'movdqu xmmword ptr [esi + 0x774], xmm0'；④积→[edi+0x774]
+PASS 0x6f39ad82 含 'movss xmm2, dword ptr [0x6f994ed0]'；S 对角=[+0x20c,+0x210,ebp-0x78,ebp-0x4c]×256.0（8 字节步距块 @ebp-0x120）
+PASS 0x6f39ad95 含 'mulss xmm0, xmm2'
+PASS 0x6f39aee6 含 'push eax'；乘链⑤：A=&S(@ebp-0x120)、B=edx=&[edi+0x708] → S×M(0x708)
+PASS 0x6f39aef7 含 'movdqu xmmword ptr [edi + 0x798], xmm0'；⑤积→[obj+0x798]（对 E-0333 §5「M(+0x798)=M(+0x708)×S」的乘序更正）
+
+§3 点击体／相机移动体／基矩阵薄壳 逐地址引证
+PASS 0x6f3a4aa9 含 'cmp dword ptr [eax + 0x10], 1'；点击体：左键门＝[evt+0x10]==1
+PASS 0x6f3a4ab2 含 'movss xmm0, dword ptr [eax + 0x14]'；点集＝{[evt+0x14],[evt+0x18],0}（世界坐标，FUN_6f383100 构造时已换算）
+PASS 0x6f3a4ad1 含 'call 0x6f3a76d0'；世界点选取 FUN_6f3a76d0(ecx=minimap, &点)
+PASS 0x6f3a4ad8 含 'call 0x6f398520'；刷新链：FUN_6f398520(this)→FUN_6f356e50
+PASS 0x6f3a4adf 含 'call 0x6f356e50'
+PASS 0x6f3a0259 含 'cmp edx, 0x10065'；相机移动体：evt+8==0x10065（拖拽）→ PanCameraTo
+PASS 0x6f3a0261 含 'cmp edx, 0x50064'；evt+8==0x50064 → 尾跳 FUN_6f3a54f0
+PASS 0x6f3a0273 含 'jmp 0x6f3a54f0'
+PASS 0x6f3a0297 含 'call 0x6f34daa0'；PanCameraTo(ecx=FUN_6f398520(this), wx=[evt+0x14], wy=[evt+0x18])
+PASS 0x6f0d3346 含 'call 0x6f1a85a0'；FUN_6f0d3340：①ecx=ctx 调 FUN_6f1a85a0 → st0=f
+PASS 0x6f0d334b 含 'push ecx'；②fstp [esp]＝FUN_6f1a9110 的 f 参
+PASS 0x6f0d3354 含 'call 0x6f1a9110'；③FUN_6f1a9110(ecx=ctx, [ebp+8]=out, f) → 返回 out
+PASS 0x6f1a9121 含 'divss xmm0, dword ptr [ebp + 0xc]'；FUN_6f1a9110：w=1.0f/f
+PASS 0x6f1a9140 含 'mulps xmm0, xmm1'；基 9 元 ×w（movups/mulps ×2 + 标量尾元）
+PASS 0x6f1a85ad 含 'mulss xmm3, dword ptr [ecx + 0x10]'；FUN_6f1a85a0 五项式首项 [c0]·[c10]·[c20]
+PASS 0x6f1a8622 含 'ret'；FUN_6f1a85a0 以 st0 返回（fld [ebp-4]）
+
+§4 事件构造体与引用普查
+PASS ClickEvent 虚表 0x6f99256c dword 引用＝['0x6f383127']（构造体域）
+PASS DragEvent 虚表 0x6f992578 dword 引用＝['0x6f383157', '0x6f3a3056']（构造体域）
+PASS FUN_6f3a76d0 E8 调用站 5（含点击体）
+PASS FUN_6f356e50（UI 刷新原语，全镜像 63 站）在点击体内恰 2 站：['0x6f3a4adf', '0x6f3a4e25']
+
+
+断言 47/47
