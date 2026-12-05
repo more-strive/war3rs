@@ -57,7 +57,7 @@
 ## 验证结果
 
 - 探针 `--write` 双跑同哈希 sha256 `49021dcecf870251ca0edb01c52df16e3d06d6bad4766ebd056a4c83fb303d80`（133/133 PASS，23,525B），`--check` 逐字节一致。
-- `cargo test -p war3 --test evidence_index_format`：**5/5 绿**（EVIDENCE 行改后主目录直跑；守卫只读 docs/，他窗在途 lib 件未阻编译）。
+- `cargo test -p war3 --test evidence_index_format`：**5/5 绿**——主目录直跑被本窗提交后他窗在途 lib 件堵编译（6 个 rustc 错非本班面，本班零 crates/）；按任务书预案改隔离树 `git archive HEAD`〔01736ba1，提交后基〕＋testdata junction＋独立 target 复跑＝**5 passed / 0 failed**（日志 `.local/mtext-ev2-20261206/eif.log` 为堵编译实况；隔离树跑毕 junction 已摘、树已清）。
 - 全量 `./war3rs.ps1 test`／`build` 未跑（多窗口令 2026-12-05，AGENTS.md／CLAUDE.md；收班前 git log＋令段已重读）。
 - 摘要洁检：零环境身份串（grep D:/、Administrator、E:/Migrated＝0 命中）。
 
