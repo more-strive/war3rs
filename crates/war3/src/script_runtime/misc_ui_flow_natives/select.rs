@@ -8,7 +8,9 @@
 
 use super::{bool_arg, bool_slot, handle_arg, local_slot, null_slot, player_slot, unsupported};
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
-use crate::script_runtime::tick_exec::{GroupRecord, TickExecCore};
+use crate::script_runtime::tick_exec::{
+    FilterVerdict, GroupEnumStation, GroupFinish, GroupRecord, TickExecCore,
+};
 use crate::world_runtime::misc_ui_flow::selection::SelectionState;
 
 pub(super) fn dispatch(
@@ -63,29 +65,50 @@ pub(super) fn dispatch(
         }
         // 枚举 player 同步选表经 filter 填入 group。过滤式经 is-a `bExp` 门
         // （E-0211 增补Z C7／Z6——原生体 0x6f1e6bf0 内联同序槽 7）：null／不可达／
-        // 非 bExp 族＝置空全收；无叶复合式臂内精确求值（假＝空组重建）；含叶＝同步
-        // 嵌套 VM 调用（未接项 U1 的无 VM 面）＝结构化拒，拒位在外壳首位。
+        // 非 bExp 族＝置空全收；无叶复合式臂内精确求值（假＝空组重建）；含叶＝
+        // 逐候选压槽 7 同步调 JASS 过滤函数——VM 在场走续体通道（E-0211 增补Z U1
+        // 闭合）、不在场＝结构化拒（拒位在外壳首位）。
         "GroupEnumUnitsSelected" => {
             let g = handle_arg(args, 0);
             let p = handle_arg(args, 1);
             let filter = handle_arg(args, 2);
-            let pass = match core.filter_verdict_in_arm(filter) {
-                Some(Err(e)) => return Some(Err(unsupported(name, e.what))),
-                Some(Ok(v)) => v,
-                None => true,
+            let selected = |core: &mut TickExecCore| -> Vec<i32> {
+                player_slot(p).map_or_else(Vec::new, |slot| {
+                    core.misc_ui_flow.selection.selected_units(slot)
+                })
             };
-            if let Some(slot) = player_slot(p) {
-                let members = core.misc_ui_flow.selection.selected_units(slot);
-                let members = if pass { members } else { Vec::new() };
-                if core.groups.contains_key(&g) {
-                    core.groups.insert(
-                        g,
-                        GroupRecord {
-                            members,
-                            destroy_requested: false,
-                        },
-                    );
+            let members = match core.filter_in_arm(filter) {
+                FilterVerdict::Blocked(e) => return Some(Err(unsupported(name, e.what))),
+                FilterVerdict::PerCandidate => {
+                    let candidates = selected(core);
+                    return Some(core.enum_start_in_arm(
+                        Box::new(GroupEnumStation::new(
+                            "GroupEnumUnitsSelected",
+                            crate::jass::native("GroupEnumUnitsSelected").map_or(0, |e| e.fn_va),
+                            g,
+                            GroupFinish::Selected,
+                        )),
+                        filter,
+                        candidates,
+                    ));
                 }
+                FilterVerdict::Once(pass) => {
+                    let members = selected(core);
+                    if pass {
+                        members
+                    } else {
+                        Vec::new()
+                    }
+                }
+            };
+            if player_slot(p).is_some() && core.groups.contains_key(&g) {
+                core.groups.insert(
+                    g,
+                    GroupRecord {
+                        members,
+                        destroy_requested: false,
+                    },
+                );
             }
             null_slot()
         }

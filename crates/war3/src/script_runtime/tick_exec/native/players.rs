@@ -2,10 +2,33 @@
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::tick_exec::FireStation;
 use crate::script_runtime::trigger_events::{self, DispatchOutcome, EvalInput};
 
 use super::super::{TriggerJournalOp, PLAYER_HANDLE_BASE};
 use super::{handle_arg, handle_slot, null_slot, player_slot_of, unsupported, TickExecCore};
+
+/// `RemovePlayer` 臂内 fire 站（VM 在场——条件叶经续体通道同步调码，E-0211 增补Z
+/// U1）：收尾＝容器 +0x270=2（6f24bee0 主支末步——在全部目标的 fire 之后）。
+#[derive(Debug)]
+pub(crate) struct PlayerResultStation {
+    slot: i32,
+}
+
+impl FireStation for PlayerResultStation {
+    fn name(&self) -> &str {
+        "RemovePlayer"
+    }
+
+    fn anchor(&self) -> u32 {
+        0x6f1f_2db0
+    }
+
+    fn finish(self: Box<Self>, core: &mut TickExecCore) -> Result<Slot, NativeUnsupported> {
+        core.map_host.slot_states.insert(self.slot, 2);
+        Ok(null_slot())
+    }
+}
 
 impl TickExecCore {
     pub(super) fn call_players(
@@ -79,6 +102,18 @@ impl TickExecCore {
                             .iter()
                             .map(|r| r.trigger)
                             .collect();
+                        if self.vm_attended() {
+                            // 臂内（VM 在场）：目标环走续体帧——带叶条件的触发器
+                            // 条件函数同步调码、真则动作在 0x15 尾执行（槽 2 窗口＝
+                            // 目标触发器）；站收尾在帧内（E-0211 增补Z U1 闭合）。
+                            return Some(
+                                self.fire_start_in_arm(
+                                    Box::new(PlayerResultStation { slot }),
+                                    targets.into_iter().map(|t| (t, key)).collect(),
+                                )
+                                .map(|_| null_slot()),
+                            );
+                        }
                         for t in targets {
                             let outcome = trigger_events::dispatch(
                                 &mut self.host,

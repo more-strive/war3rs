@@ -35,7 +35,7 @@ use std::collections::BTreeMap;
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
-use crate::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
+use crate::script_runtime::tick_exec::{EnumStation, Gate, TickExecCore, PLAYER_HANDLE_BASE};
 use crate::world_runtime::hero::attrs::{apply_attr_bonus_delta, HeroAttrBonuses};
 use crate::world_runtime::item::bonus::{collect_unit_bonuses, BonusAbility};
 use crate::world_runtime::item::enumerate::{ground_items_in_rect, ItemEnumPlan};
@@ -284,6 +284,60 @@ fn apply_item_issue_log(core: &mut TickExecCore, unit: i32, actions: &[IssueActi
 }
 
 /// 物品域 Rust 面（native 桥与宿主共用）。
+/// `EnumItemsInRect@0x6f1e0230` 逐件站（VM 在场的回调同步执行——E-0309 增补五
+/// 事实四：压过滤槽 0xe→过滤→过且有动作压枚举槽 0xd→执行动作→弹 0xd→弹 0xe）。
+#[derive(Debug)]
+struct ItemEnumStation {
+    action_entry: u32,
+}
+
+impl EnumStation for ItemEnumStation {
+    fn name(&self) -> &str {
+        "EnumItemsInRect"
+    }
+
+    fn anchor(&self) -> u32 {
+        0x6f1e_0230
+    }
+
+    fn before(&mut self, _core: &mut TickExecCore, _candidate: i32) -> Gate {
+        Gate::Next
+    }
+
+    fn enter(&mut self, core: &mut TickExecCore, candidate: i32) {
+        core.hero_constants.tables.item_enum.push_filter(candidate);
+    }
+
+    fn leave(&mut self, core: &mut TickExecCore) {
+        core.hero_constants.tables.item_enum.pop_filter();
+    }
+
+    fn act(
+        &mut self,
+        core: &mut TickExecCore,
+        candidate: i32,
+    ) -> Result<Option<u32>, NativeUnsupported> {
+        // 步 4：`code_ref != 0` 时压 Enum 槽 0xd→执行→弹 0xd。
+        if self.action_entry == 0 {
+            return Ok(None);
+        }
+        core.hero_constants.tables.item_enum.push_enum(candidate);
+        Ok(Some(self.action_entry))
+    }
+
+    fn act_done(&mut self, core: &mut TickExecCore) {
+        core.hero_constants.tables.item_enum.pop_enum();
+    }
+
+    fn finish(
+        self: Box<Self>,
+        _core: &mut TickExecCore,
+        _kept: Vec<i32>,
+    ) -> Result<Slot, NativeUnsupported> {
+        Ok(null_slot())
+    }
+}
+
 impl TickExecCore {
     /// 显式挂接库存（`[CUnit+0x1f8]`＝'AInv' 快表槽的写方＝objdb 集成沿留 U-D1——
     /// 宿主/测试面；`Unit_HasInventory` 的 `inv` 非空门即由此满足）。
@@ -838,9 +892,10 @@ impl TickExecCore {
     /// 地面物品（跳过已持有/矩形外）并登记待执行计划（回调与动作经槽 0xe/0xd 压弹栈执行）。
     ///
     /// 含叶过滤式（E-0211 增补Z C7／Z6——R99 未接项 U5）：引擎于首个地面物品处即调
-    /// `filter->vt[0x78]`（回调 `0x6f1e98b0` 步 4）＝native 臂内同步嵌套 VM 调用
-    /// （未接项 U1 的无 VM 面）→结构化拒、零副作用（不登记计划）；nil rect／空快照
-    /// ＝引擎零 filter 调用，照常登记。null／不可达／非 `bExp` 族＝置空全过（照常）。
+    /// `filter->vt[0x78]`（回调 `0x6f1e98b0`）。**VM 在场**＝回调同步执行（逐件站
+    /// [`ItemEnumStation`]：过滤叶与动作经续体通道调码——E-0211 增补Z U1 闭合；
+    /// 不登记计划）；**VM 不在场**（直调桥）＝含叶结构化拒、零副作用（不登记计划）。
+    /// nil rect／空快照＝引擎零 filter 调用。null／不可达／非 `bExp` 族＝置空全过。
     pub fn enum_items_in_rect_native(
         &mut self,
         rect: i32,
@@ -857,6 +912,13 @@ impl TickExecCore {
             r.max_x,
             r.max_y,
         );
+        if self.vm_attended() {
+            // 回调同步执行（E-0309 增补五 事实四：压 0xe→过滤→过且有动作压 0xd→
+            // 执行→弹 0xd→弹 0xe，恒返 1）——挂起载体＝本站拒因。
+            return self
+                .enum_start_in_arm(Box::new(ItemEnumStation { action_entry }), filter, snapshot)
+                .map(|_| ());
+        }
         if !snapshot.is_empty() {
             if let Some(Err(e)) = self.filter_verdict_in_arm(filter) {
                 return Err(unsupported("EnumItemsInRect", e.what, 0x6f1e_0230));
@@ -1582,9 +1644,9 @@ pub fn try_call_item(
             Some(Ok(handle_slot(h)))
         }
         // ===== I23：矩形枚举 3 名 =====
-        // EnumItemsInRect@0x6f1e0230：nil rect 无动作；否则登记地面物品快照计划。
-        // 含叶过滤式＝引擎会实际调 filter 处（rect 门后、快照非空）结构化拒、零
-        // 副作用（E-0211 增补Z C7／Z6——R99 未接项 U5；未接项 U1 的无 VM 面）。
+        // EnumItemsInRect@0x6f1e0230：nil rect 无动作；VM 在场＝回调同步执行
+        // （逐件站——不登记计划）；无 VM 在场（直调桥）＝登记地面物品快照计划，
+        // 含叶结构化拒、零副作用（E-0211 增补Z C7／Z6、U1 闭合）。
         "EnumItemsInRect" => {
             if let Err(e) = core.enum_items_in_rect_native(
                 int_arg(args, 0),

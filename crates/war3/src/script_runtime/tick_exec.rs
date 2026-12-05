@@ -89,8 +89,9 @@
 //! 原语携旧值释放；type∈{5,9} 聚合重建+type∈{0,6,7} 特例支=界外依赖登记
 //! 不实现）；槽状态双读 +0x270/+0x268（fail=5）+SetPlayerState {0xf,0x10}×10
 //! 与 {1,2}×10+10⁷ 钳；Rect=min/max 折叠+{+0x24..+0x30} 四读（miss 0.0）；
-//! Force=域代理 +0x78 位掩码容器+清零重建枚举（槽状态门；null 过滤器免疫
-//! ——非空=vt+0x78 求值域界外结构化拒）；Filter=code-id 缓存（E-0211S 同表
+//! Force=域代理 +0x78 位掩码容器+清零重建枚举（槽状态门；null 过滤器免疫；
+//! 过滤式经 is-a `bExp` 门置空全收、无叶臂内精确求值、含叶 VM 在场逐候选同步
+//! 调码〔`native/nested.rs` 续体通道〕、无 VM 在场结构化拒）；Filter=code-id 缓存（E-0211S 同表
 //! 二次互证）+每次新实例新句柄；科技 GetOrAdd+[记录+0x18]+零科技缺省
 //! false；四读侧 gamespeed host+0x30+0x47/雾 host+0x34+0x14·0x10/version
 //! [0x6fb592f0] 静态 -1 如实。Booty Bay main 推进：
@@ -156,6 +157,10 @@ pub use events::{
     KEY_UNIT_CONSTRUCT_FINISH, KEY_UNIT_RESCUED,
 };
 pub use journal::{replay, ReplayStep, TriggerJournalEntry, TriggerJournalOp};
+pub(crate) use native::collections::{
+    FilterVerdict, ForceEnumStation, ForceFinish, GroupEnumStation, GroupFinish,
+};
+pub(crate) use native::nested::{EnumStation, FireStation, Gate};
 pub use native::{is_convert_identity, sig_argc, sig_ret, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO};
 pub use records::{
     AgentPtrPair, CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord,
@@ -539,6 +544,10 @@ pub struct TickExecCore {
     /// 域聚合根（选择双表＋对话/文本/电影滤镜/过场 UI＋世界辅助交互＋数学串＋科技＋
     /// 对局流程/存读档/战役/地图标志/作弊/预载）。
     pub(crate) misc_ui_flow: crate::world_runtime::misc_ui_flow::MiscUiFlowState,
+    // ===== native 臂内同步嵌套 VM 调用（E-0211 增补Z 未接项 U1／U4 消费）=====
+    /// 续体通道状态（VM 在场旗＋挂起帧栈——`native/nested.rs`；字段私有＝仅
+    /// tick_exec 模块树内访问，站侧一律经 `vm_attended()` 等方法择路）。
+    nested: native::nested::NestedState,
 }
 
 impl TickExecCore {
@@ -658,6 +667,7 @@ impl TickExecCore {
             multiplayer: false,
             replay: false,
             misc_ui_flow: crate::world_runtime::misc_ui_flow::MiscUiFlowState::new(),
+            nested: native::nested::NestedState::default(),
         }
     }
 }

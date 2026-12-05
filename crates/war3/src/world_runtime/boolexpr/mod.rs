@@ -13,10 +13,12 @@
 //! 内存管理面，产品以所有权代之，不建模。
 
 pub mod group_enum;
+pub mod machine;
 pub mod slot;
 pub mod va;
 
 pub use group_enum::{group_callback, GroupGate, GroupOutcome, GroupStep};
+pub use machine::{EvalKind, EvalOutcome, ExprMachine, Step, TriggerEvalMachine};
 
 /// 空句柄／空子式槽（引擎＝空指针 0；产品句柄域自 0x1000 起，0 保留为空）。
 pub const NIL: i32 = 0;
@@ -73,6 +75,12 @@ pub trait ExprRealm {
     fn boolexpr_node(&self, handle: i32) -> Option<ExprNode>;
     /// 叶求值（Z5 门序与调码体的域内等价）。
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked>;
+    /// 叶请求（续体形求值机 [`machine::ExprMachine`] 用）：`Ok(None)`＝叶须由调用方
+    /// 同步嵌套调 VM、机器挂起（结局经机器 `resume` 回填）；`Ok(Some)`＝即时取值；
+    /// `Err`＝结构化停。缺省＝委派 `eval_leaf`（即时形——既有 realm 零改）。
+    fn leaf_request(&mut self, code: u32) -> Result<Option<LeafOutcome>, EvalBlocked> {
+        self.eval_leaf(code).map(Some)
+    }
 }
 
 /// vt+0x78 槽 30 求值（Z2 六求值体逐句）：子式递归 `eval(子)`，子式值按非零

@@ -29,6 +29,10 @@ pub fn compile(src: &str) -> compiler::CompileOutput {
     out
 }
 
+/// 驱动面别名（`nested.rs` 等子模块的函数签名简写）。
+pub type Domain = TickExecDomain;
+pub type Prog<'a> = CompiledProgram<'a>;
+
 /// 装配件（所有权件——CompiledProgram 全借用形）。
 pub struct Assembled<'a> {
     loaded: war3::jass::stream::LoadedStream,

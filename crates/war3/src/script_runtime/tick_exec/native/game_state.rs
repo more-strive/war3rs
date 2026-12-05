@@ -2,10 +2,30 @@
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::tick_exec::FireStation;
 use crate::script_runtime::variable_events::{GameStateLine, KEY_STATE_EVENT_SECOND_STAGE};
 
 use super::super::TriggerJournalOp;
 use super::{handle_arg, null_slot, real_arg, TickExecCore};
+
+/// `SetIntegerGameState` 整数线二段通知的臂内 fire 站（VM 在场——条件叶经续体通道
+/// 同步调码，E-0211 增补Z U1）：无站级收尾。
+#[derive(Debug)]
+pub(crate) struct GameStateWriteStation;
+
+impl FireStation for GameStateWriteStation {
+    fn name(&self) -> &str {
+        "SetIntegerGameState"
+    }
+
+    fn anchor(&self) -> u32 {
+        0x6f1f_5ac0
+    }
+
+    fn finish(self: Box<Self>, _core: &mut TickExecCore) -> Result<Slot, NativeUnsupported> {
+        Ok(null_slot())
+    }
+}
 
 impl TickExecCore {
     pub(super) fn call_game_state(
@@ -31,6 +51,20 @@ impl TickExecCore {
                         old: diff.old,
                         new: diff.new,
                     });
+                    if self.vm_attended() {
+                        // 臂内（VM 在场）：命中订阅走续体帧——带叶条件的触发器
+                        // 条件函数同步调码、真则动作在 0x15 尾执行；逐目标落
+                        // Dispatched（帧内自记）（E-0211 增补Z U1 闭合）。
+                        let hits: Vec<(i32, u32)> = self
+                            .game_state_events
+                            .integer_write_hits(state, value)
+                            .map(|s| (s.trigger, KEY_STATE_EVENT_SECOND_STAGE))
+                            .collect();
+                        return Some(
+                            self.fire_start_in_arm(Box::new(GameStateWriteStation), hits)
+                                .map(|_| null_slot()),
+                        );
+                    }
                     // 整数线二段（E-0242/E-0248 全环）：差报→notify→槽30
                     // 比较→CScriptEvent{[obj+0x34]}→分发站；逐到达落
                     // Dispatched 边（dispatch 纯函数不自记）。

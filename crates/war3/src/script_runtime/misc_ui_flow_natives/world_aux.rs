@@ -16,7 +16,8 @@ use super::{
 };
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{
-    AgentPtrPair, RectRecord, TickExecCore, PLAYER_HANDLE_BASE,
+    AgentPtrPair, FilterVerdict, ForceEnumStation, ForceFinish, RectRecord, TickExecCore,
+    PLAYER_HANDLE_BASE,
 };
 use crate::world_runtime::misc_ui_flow::world_aux::{
     self, corpse_facing_rad, CorpseRecord, UNIT_FLAG_RESOURCE,
@@ -288,11 +289,11 @@ pub(super) fn dispatch(
         // 外壳三步（`0x6f1e0d10`/`0x6f1e0d50`）：force 解析失败→直接返回；
         // player 解析失败→**早退且不清掩码**；filter 经 is-a `bExp` 门（E-0211
         // 增补Z C7／Z6——核 `0x6f211290` 首段「以 'bExp' 校验」）：null／不可达／非
-        // bExp 族＝置空（恒真）；无叶复合式臂内精确求值；含叶→须逐候选压槽 8 同步调
-        // JASS 过滤函数＝native 臂内无 VM 在场时结构化拒、零副作用（未接项 U1 的
-        // 无 VM 面；旧注「求值体未取→非空即拒」作废）。
+        // bExp 族＝置空（恒真）；无叶复合式臂内精确求值；含叶→逐候选压槽 8 同步调
+        // JASS 过滤函数——VM 在场走续体站、无 VM 在场结构化拒、零副作用（E-0211
+        // 增补Z U1 闭合；旧注「求值体未取→非空即拒」作废）。
         "ForceEnumAllies" | "ForceEnumEnemies" => {
-            match force_enum(core, args, name == "ForceEnumAllies") {
+            match force_enum(core, args, name, name == "ForceEnumAllies") {
                 Ok(()) => null_slot(),
                 Err(msg) => return Some(Err(unsupported(name, msg))),
             }
@@ -396,8 +397,9 @@ fn resolve_event_unit(core: &TickExecCore, pair: Option<AgentPtrPair>) -> i32 {
 ///    计数原样、`filter` 零调用（真字节 `Q2-*-null-player`）；
 /// 3. `filter` 经 is-a `bExp` 门（E-0211 增补Z C7／Z6）：null／不可达／非 `bExp`
 ///    族＝置空（恒真）；无叶复合式臂内精确求值（假＝全候选出局→掩码 0／计数 0）；
-///    **含叶** → 须逐候选压 ctx 槽 8 同步调 JASS 过滤函数——native 臂内无 VM 在场
-///    时＝结构化拒、零副作用（未接项 U1 的无 VM 面）；
+///    **含叶** → 逐候选压 ctx 槽 8 同步调 JASS 过滤函数——VM 在场经
+///    `ForceEnumStation` 续体站（压槽→求值→弹槽→联盟门→置位由站承载），无 VM
+///    在场＝结构化拒、零副作用（E-0211 增补Z U1 闭合）；
 /// 4. 清 `[force+0x24]` 掩码／`[force+0x40]` 计数、持久化 `filter` 至
 ///    `[force+0x38]`；
 /// 5. 槽 `cand = 0..11` 升序（严格，不含中立 `12..15`）：槽状态 `== 0`
@@ -408,7 +410,12 @@ fn resolve_event_unit(core: &TickExecCore, pair: Option<AgentPtrPair>) -> i32 {
 ///    取真／Enemies 取假，命中则 `mask |= 1 << cand`、计数 +1。
 ///
 /// 返 `Err(常量)`＝结构化拒消息；`Ok(())`＝已执行（含两步早退的零副作用路径）。
-fn force_enum(core: &mut TickExecCore, args: &[Slot], allies: bool) -> Result<(), &'static str> {
+fn force_enum(
+    core: &mut TickExecCore,
+    args: &[Slot],
+    name: &str,
+    allies: bool,
+) -> Result<(), &'static str> {
     let force = handle_arg(args, 0);
     let filter = handle_arg(args, 1);
     let which = handle_arg(args, 2);
@@ -421,10 +428,26 @@ fn force_enum(core: &mut TickExecCore, args: &[Slot], allies: bool) -> Result<()
         return Ok(());
     };
     // 外壳 3：filter 的 is-a `bExp` 门＋臂内判定（拒＝零副作用，掩码不动）。
-    let pass = match core.filter_verdict_in_arm(filter) {
-        Some(Err(e)) => return Err(e.what),
-        Some(Ok(v)) => v,
-        None => true,
+    let pass = match core.filter_in_arm(filter) {
+        FilterVerdict::Blocked(e) => return Err(e.what),
+        // 含叶、VM 在场：逐候选「压槽 8→求值→弹槽 8→联盟门→置位」由站承载
+        // （E-0211 增补Z U1 闭合）；挂起载体＝本站拒因（名／锚）。
+        FilterVerdict::PerCandidate => {
+            return core
+                .enum_start_in_arm(
+                    Box::new(ForceEnumStation::new(
+                        name,
+                        crate::jass::native(name).map_or(0, |e| e.fn_va),
+                        force,
+                        ForceFinish::Alliance { ref_slot, allies },
+                    )),
+                    filter,
+                    (0..FORCE_ENUM_SLOT_LIMIT).collect(),
+                )
+                .map(|_| ())
+                .map_err(|e| e.what);
+        }
+        FilterVerdict::Once(pass) => pass,
     };
     // 核体：清掩码/计数，filter(null→无) 持久化。
     let mut mask = 0u32;
@@ -459,9 +482,9 @@ fn force_enum(core: &mut TickExecCore, args: &[Slot], allies: bool) -> Result<()
 /// 压 ctx 槽 8（`GetFilterPlayer`）→ 求值 filter → 弹回原值。
 ///
 /// 过滤式的判定在 [`force_enum`] 外壳 3 一次取定（置空恒真／无叶复合式精确求值；
-/// 含叶在 native 臂内无 VM 在场时已于该处结构化拒），故本域求值体恒真；压/弹仍照
-/// 核体次序执行，使「filter 先于联盟判定」与槽 8 嵌套恢复（调用后原值复原）在
-/// 桥级可观测。
+/// 含叶＝VM 在场已于该处转逐候选续体站、不在场结构化拒），故本域求值体恒真；
+/// 压/弹仍照核体次序执行，使「filter 先于联盟判定」与槽 8 嵌套恢复（调用后原值
+/// 复原）在桥级可观测。
 fn force_filter_pass(core: &mut TickExecCore, cand: i32) -> bool {
     let saved = core.player_trig_geom.triggers.event_ctx.slot8_filter_player;
     core.player_trig_geom.triggers.event_ctx.slot8_filter_player = PLAYER_HANDLE_BASE + cand;

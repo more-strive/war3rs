@@ -37,10 +37,11 @@
 //!   表 FUN_6f279170（C5）——经 [`crate::world_runtime::boolexpr`] **真执行**；
 //!   boolexpr 子树求值体（vt+0x78 槽 30）已闭（增补Z）。
 //!   **叶（CFilterFunc）求值须同步调 JASS 条件函数**：本宿主层无 VM 在场——
-//!   带叶条件＝结构化停（native 臂内 VM 在场，在库重入协议
-//!   `take_reentrant_calls` 无返回值回传通道＝不足，未接项 U1）；域层（VM 外
-//!   fire）由 `tick_exec` 的 realm 同步调码。上下文推退（压槽 2／弹槽 2）在
-//!   臂内无观察面（叶不可调）＝沿留（U4）。
+//!   带叶条件＝结构化停；域层（VM 外 fire）由 `tick_exec` 的 realm 同步调码；
+//!   native 臂内（VM 在场）经桥边界续体通道同步调码并压弹槽 2（
+//!   `crate::script_runtime::tick_exec::native::nested`——E-0211 增补Z 未接项
+//!   U1／U4 闭合，2026-12-05）。`Condition(null)` 空实参路（FUN_6f266f90 沿留⑤）
+//!   叶值不选边＝结构化停（U2 沿留）。
 //! - **kind 来源（C8）**：折算／聚合 kind（`[this+0x48]` IntMini#1）与 fire 门
 //!   kind（`[this+0x64]` IntMini#2）在 CreateTrigger 挂接时取自域对象 q 表项 0／1
 //!   的 `[+0x78]`——**非逐触发器独立量**（勘误候选 14：单元所指＝域对象表项
@@ -96,9 +97,10 @@ pub struct TriggerUnsupported {
     pub anchor: u32,
 }
 
-/// 宿主层带叶条件的拒因（未接项 U1）：叶须同步执行 JASS 条件函数——native 臂内
-/// （VM 在场）在库重入协议 `take_reentrant_calls` 时序在 native 返回之后且无
-/// 返回值回传通道，不足以承载「压槽→调 VM→状态码==1 取出参原值」。
+/// 带叶条件的结构化停拒因：叶须同步执行 JASS 条件函数而调用域无 VM 在场
+/// （宿主层／直调桥）。VM 在场的 native 臂内另以本拒因为**续体挂起载体**
+/// （站登记请求后返回同形拒因，桥边界续体通道吸收——`tick_exec::native::nested`）；
+/// 文本沿旧（直调面测试锚）。
 pub const LEAF_NEEDS_VM: &str = "boolexpr 叶须同步执行 JASS 条件函数——native 臂内同步嵌套 \
      VM 调用在库重入协议不足（E-0211 增补Z C2；未接项 U1）";
 
@@ -158,14 +160,23 @@ pub enum TrigObj {
     Wrapper(i32),
 }
 
+/// TriggerExecute／臂内 fire 入队的动作条目（进入字＋所属触发器——重入排空逐条
+/// 围栏的槽 2 窗口目标；`trigger==0`＝无窗）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PendingAction {
+    pub entry: u32,
+    pub trigger: i32,
+}
+
 /// 触发器对象域宿主（产品面纯模型——句柄注册表+boolexpr 树+动作队列）。
 #[derive(Debug, Default)]
 pub struct TriggerHost {
     objects: BTreeMap<i32, TrigObj>,
     next_handle: i32,
-    /// TriggerExecute 推入的动作进入字（添加序；由桥的
-    /// `take_reentrant_calls` 全量取走=嵌套动作环）。
-    pending: Vec<u32>,
+    /// TriggerExecute 推入的动作（添加序；由桥的 `take_reentrant_calls` 全量取走
+    /// ＝嵌套动作环）——条目携所属触发器：0x15 排空逐条围栏据此界定 ctx 槽 2 窗口
+    /// （C6／Z7：压槽 2→动作环→弹槽 2；E-0211 增补Z 未接项 U4 闭合）。
+    pending: Vec<PendingAction>,
     /// fire 通路动作环（分发站点火 [`Self::push_actions_for_fire`] 压入、
     /// [`Self::pop_pending_action_entry`] 逐条弹出）。**与 `pending` 分队**
     /// （刀16 勘正）：引擎=每触发器独立动作链表，各动作环调用
@@ -607,7 +618,11 @@ impl TriggerHost {
                         Some(TrigObj::Trigger { actions, .. }) => actions.clone(),
                         _ => Vec::new(),
                     };
-                    realm.host.pending.extend_from_slice(&actions);
+                    realm.host.pending.extend(
+                        actions
+                            .iter()
+                            .map(|&entry| PendingAction { entry, trigger: t }),
+                    );
                 }
                 Ok(Some(Self::null_slot()))
             }
@@ -645,6 +660,14 @@ impl TriggerHost {
     /// **全量**取走嵌套环；fire 环余留=[`Self::pop_pending_action_entry`]
     /// 队列，互不越界）。
     pub fn take_pending_action_entries(&mut self) -> Vec<u32> {
+        self.take_pending_actions()
+            .into_iter()
+            .map(|p| p.entry)
+            .collect()
+    }
+
+    /// 同上，条目携所属触发器（槽 2 窗口目标——产品桥 `native.rs` 重入排空用）。
+    pub fn take_pending_actions(&mut self) -> Vec<PendingAction> {
         std::mem::take(&mut self.pending)
     }
 
@@ -715,7 +738,11 @@ impl TriggerHost {
             _ => Vec::new(),
         };
         let n = actions.len();
-        self.pending.extend_from_slice(&actions);
+        self.pending
+            .extend(actions.iter().map(|&entry| PendingAction {
+                entry,
+                trigger: handle,
+            }));
         n
     }
 

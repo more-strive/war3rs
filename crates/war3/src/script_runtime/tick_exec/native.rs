@@ -1,15 +1,17 @@
 //! NativeBridge 的接管顺序、参数槽与未实现回报。
 
 use crate::jass::{self, slot_kind};
-use crate::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, Slot};
+use crate::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, NestedOutcome, Slot};
 
 use super::{TickExecCore, TriggerJournalOp, PLAYER_HANDLE_BASE};
 
-mod collections;
+pub(super) mod collections;
 mod event_context;
 mod game_state;
 mod map_setup;
 mod math;
+/// native 臂内同步嵌套 VM 调用——核侧续体（E-0211 增补Z U1／U4）。
+pub(crate) mod nested;
 mod players;
 mod presentation;
 mod timers;
@@ -134,6 +136,12 @@ impl NativeBridge for TickExecCore {
         }
         // 触发器域（增补M）：单一分派经 TriggerHost::call；同步跟踪 AddCondition/AddAction 包装句柄供 E-0327 Remove* 卸载。
         if TRIGGER_DOMAIN.contains(&name) {
+            // 臂内 `TriggerEvaluate`（VM 在场）＝续体通道：带叶条件同步嵌套求值
+            // （E-0211 增补Z C6／C2——未接项 U1 闭合）；VM 不在场（直调桥）走下方
+            // 宿主层一次性判定（含叶结构化拒）。
+            if name == "TriggerEvaluate" && self.vm_attended() {
+                return self.trigger_evaluate_in_arm(handle_arg(args, 0));
+            }
             return match self.host.call(name, args) {
                 Ok(slot) => {
                     let out = slot.unwrap_or_else(null_slot);
@@ -271,16 +279,42 @@ impl NativeBridge for TickExecCore {
         self.try_call(name, args).unwrap_or_else(|_| null_slot())
     }
 
+    // ===== native 臂内同步嵌套 VM 调用（E-0211 增补Z U1／U4——native/nested.rs）=====
+
+    fn vm_attend(&mut self, on: bool) {
+        self.nested_vm_attend(on);
+    }
+
+    fn take_nested_call(&mut self) -> Option<u32> {
+        self.nested_take_call()
+    }
+
+    fn resume_nested(&mut self, outcome: NestedOutcome) -> Result<Slot, NativeUnsupported> {
+        self.nested_resume(outcome)
+    }
+
     fn take_reentrant_calls(&mut self) -> Vec<u32> {
-        let entries = self.host.take_pending_action_entries();
-        if !entries.is_empty() {
-            // 0x15 尾重入排空（嵌套 TriggerExecute 动作环）——非空才落档
-            // （每次 native 调用尾都会询问，空=零边）。
-            self.journal_push(TriggerJournalOp::ReentrantDrain {
-                entries: entries.clone(),
-            });
+        let items = self.host.take_pending_actions();
+        if items.is_empty() {
+            return Vec::new();
         }
+        // 0x15 尾重入排空（嵌套 TriggerExecute 动作环）——非空才落档
+        // （每次 native 调用尾都会询问，空=零边）。条目的槽 2 窗口上下文交围栏
+        // （`reentrant_run_begin`／`_end`——E-0211 增补Z U4）。
+        let entries: Vec<u32> = items.iter().map(|p| p.entry).collect();
+        self.journal_push(TriggerJournalOp::ReentrantDrain {
+            entries: entries.clone(),
+        });
+        self.nested_reentrant_batch(&items);
         entries
+    }
+
+    fn reentrant_run_begin(&mut self, entry: u32) {
+        self.nested_reentrant_begin(entry);
+    }
+
+    fn reentrant_run_end(&mut self) {
+        self.nested_reentrant_end();
     }
 
     // ===== E-0330 增补二：线程让步／子线程（S7.4／S01–S04）=====

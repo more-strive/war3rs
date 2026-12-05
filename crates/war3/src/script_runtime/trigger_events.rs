@@ -27,10 +27,13 @@
 //! - 评估双通道：`EvalInput::Real`＝真执行（增补Z：折算环 FUN_6f278bb0+七路表
 //!   FUN_6f279170+boolexpr 子树求值体经 `crate::world_runtime::boolexpr` 转录）；
 //!   kind＝类型级 `trigger_host::TriggerKindSource`（C8）＋fire 门逐触发器统计值。
-//!   **叶（CFilterFunc）求值须同步调 JASS 条件函数**：宿主层／native 臂内在库
-//!   重入协议不足＝结构化 [`DispatchOutcome::EvalBlocked`]（未接项 U1）；域层
-//!   （VM 外 fire）经 [`dispatch_in`] 的 realm 同步调码。`EvalInput::Reading`＝
-//!   读数面（既有）。
+//!   **叶（CFilterFunc）求值须同步调 JASS 条件函数**：宿主层（无 VM 在场）＝
+//!   结构化 [`DispatchOutcome::EvalBlocked`]；域层（VM 外 fire）经
+//!   [`dispatch_in`] 的 realm 同步调码；native 臂内（VM 在场——`RemovePlayer`／
+//!   `SetIntegerGameState` 写监视）经分发站三段
+//!   [`dispatch_pre`]／点火体／[`dispatch_post`] 由续体帧驱动（`tick_exec::
+//!   native::nested`，动作入 0x15 尾嵌套环——E-0211 增补Z U1 闭合）。
+//!   `EvalInput::Reading`＝读数面（既有）。
 //! - 源有效性门公式（`[[源+0xc]+0x28]&[+0x24]==0xffffffff→0`）=源对象内部
 //!   域未建模——读数显式供给。
 
@@ -620,8 +623,8 @@ pub enum DispatchOutcome {
     /// 点火完成（FUN_6f27c020 全序）。
     Fired(FireReport),
     /// 真评估结构化停（boolexpr 求值体已闭〔增补Z〕——停因＝叶须同步调 JASS
-    /// 条件函数而调用域无此通道〔未接项 U1／U2〕；计数 ++ 已按引擎序先行
-    /// 落账——点火头 ++ 先于评估）。
+    /// 条件函数而调用域无 VM 在场（宿主层），或空码叶〔U2〕；计数 ++ 已按
+    /// 引擎序先行落账——点火头 ++ 先于评估）。
     EvalBlocked { what: &'static str, anchor: u32 },
 }
 
@@ -651,8 +654,8 @@ pub enum EvalInput {
     Reading { gate_kind: u8, result: bool },
     /// 真评估：点火体 FUN_6f27c020——fire 门 kind=realm 的 `[trig+0x64]` 读数
     /// （逐触发器统计值）；评估＝`world_runtime::boolexpr::fire`（折算环
-    /// FUN_6f278bb0+聚合器 FUN_6f279170 真执行；叶经 realm 调码，无通道＝
-    /// 结构化停〔未接项 U1〕）。
+    /// FUN_6f278bb0+聚合器 FUN_6f279170 真执行；叶经 realm 调码，无 VM 在场＝
+    /// 结构化停）。
     Real,
 }
 
@@ -661,7 +664,7 @@ pub enum EvalInput {
 
 mod dispatch;
 
-pub use dispatch::{dispatch, dispatch_in};
+pub use dispatch::{dispatch, dispatch_in, dispatch_post, dispatch_pre, ActionRing, PreGate};
 
 // ===== 死亡链执行序模型（E-0247 消费刀 2026-11-17；档=
 // `docs/evidence/e0247.md`+crossnotify 增补）=====

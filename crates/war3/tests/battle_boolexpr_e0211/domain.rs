@@ -1,13 +1,13 @@
 //! 域层（VM 外）fire 的条件函数真求值 e2e（C2／C4／C6 消费）＋native 臂内
-//! 未接项（U1）的结构化停与在库重入通道承载面（TriggerExecute 不评条件）。
+//! TriggerEvaluate／TriggerExecute 承载面（臂内带叶求值＝续体通道，见 `nested.rs`；
+//! TriggerExecute 不评条件、动作经 0x15 重入排空执行）。
 #![allow(dead_code)]
 
 use war3::jass::EXIT_COMPLETED;
-use war3::script_runtime::boot;
 use war3::script_runtime::stream_vm::{VmError, VmExit};
 use war3::script_runtime::tick_exec::TriggerJournalOp;
 use war3::script_runtime::trigger_events::DispatchOutcome;
-use war3::world_runtime::boolexpr::{self as bx, TriggerRealm};
+use war3::world_runtime::boolexpr::TriggerRealm;
 
 use super::jass;
 
@@ -199,9 +199,11 @@ fn domain_fire_evaluates_conditions_for_real() {
     assert_eq!(jass::read_int(&mut domain, &program, "read_a4_hits"), 0);
 }
 
-/// native 臂内（VM 在场）：带叶条件的 `TriggerEvaluate`＝同步嵌套 VM 调用，
-/// 在库重入协议不足（U1）→结构化拒（锚＝CFilterFunc::eval 体）；无叶条件臂内
-/// 精确求值；`TriggerExecute` 增两计数且不评条件（动作经 0x15 重入排空执行）。
+/// native 臂内（VM 在场）：带叶条件的 `TriggerEvaluate`＝同步嵌套 VM 调用（桥边界
+/// 续体通道——E-0211 增补Z 未接项 U1 闭合，2026-12-05 BOOLEXPR-2；旧锚「在库重入
+/// 协议不足→结构化拒〔锚＝CFilterFunc::eval 体〕」作废，验收全集见 `nested.rs`）；
+/// 无叶条件臂内精确求值；`TriggerExecute` 增两计数且不评条件（动作经 0x15 重入
+/// 排空执行）。
 const SRC_IN_ARM: &str = "\
 type trigger extends handle
 type boolexpr extends handle
@@ -253,27 +255,23 @@ endfunction
 ";
 
 #[test]
-fn in_arm_leaf_evaluate_is_structured_stop_and_execute_skips_conditions() {
+fn in_arm_leaf_evaluate_runs_leaf_and_execute_skips_conditions() {
+    // 旧名 `in_arm_leaf_evaluate_is_structured_stop_and_execute_skips_conditions`
+    // （锚「臂内带叶 TriggerEvaluate＝结构化拒」）已被 E-0211 增补Z C2／C6 推翻——
+    // 改注并随行为更名（2026-12-05 BOOLEXPR-2，未接项 U1 闭合）。
     let out = jass::compile(SRC_IN_ARM);
     let asm = jass::assemble(&out);
     let program = asm.program();
     let mut domain = jass::boot_domain(&program);
     jass::run_fn(&mut domain, &program, "arm");
-    match domain.run_named(&program, "in_arm_eval") {
-        boot::RunOutcome::Ran { result, .. } => match result {
-            Err(VmError::NativeUnsupported { name, anchor, what }) => {
-                assert_eq!(name, "TriggerEvaluate");
-                assert_eq!(anchor, bx::va::FN_FILTER_EVAL);
-                assert!(what.contains("boolexpr"), "{what}");
-            }
-            other => panic!("臂内带叶 TriggerEvaluate 须结构化拒：{other:?}"),
-        },
-        other => panic!("{other:?}"),
-    }
+    // 臂内带叶 TriggerEvaluate：叶同步嵌套执行、返回真值（U1 已接）。
+    let exit = jass::run_fn(&mut domain, &program, "in_arm_eval");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(1));
     assert_eq!(
         jass::read_int(&mut domain, &program, "read_c_hits"),
-        0,
-        "未调条件函数"
+        1,
+        "条件函数同步执行一次"
     );
 
     // 无叶条件：臂内 TriggerEvaluate 精确求值（Or(空,空)＝假）。
@@ -289,9 +287,10 @@ fn in_arm_leaf_evaluate_is_structured_stop_and_execute_skips_conditions() {
     assert_eq!((realm.eval_count_058(), realm.exec_count_05c()), (1, 1));
     drop(realm);
     assert_eq!(jass::read_int(&mut domain, &program, "read_a_hits"), 1);
+    // c_hits 的 1 来自首段臂内 TriggerEvaluate；TriggerExecute 不再增（不评条件）。
     assert_eq!(
         jass::read_int(&mut domain, &program, "read_c_hits"),
-        0,
+        1,
         "TriggerExecute 不评条件"
     );
 }

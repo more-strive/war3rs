@@ -1,7 +1,9 @@
 //! E-0318 Q5（41 名）＋ Q6（28 名）谓词、型别、睡眠、组、事件泵与恢复 JASS 分发。
 
 use crate::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, Slot};
-use crate::script_runtime::tick_exec::{TickExecCore, TriggerJournalOp};
+use crate::script_runtime::tick_exec::{
+    FilterVerdict, GroupEnumStation, GroupFinish, TickExecCore, TriggerJournalOp,
+};
 use crate::world_runtime::cache_hashtable::{StoredKind, StoredValue};
 use crate::world_runtime::softfloat::soft_add;
 use crate::world_runtime::unit_attrs::{
@@ -389,8 +391,9 @@ pub(super) fn dispatch_q5(
             ))
         }
         // 过滤式经 is-a `bExp` 门（E-0211 增补Z C7／Z6）：null／不可达／非 bExp 族
-        // ＝置空全收；无叶复合式臂内精确求值（假＝空组重建）；含叶＝同步嵌套 VM 调用
-        // （未接项 U1 的无 VM 面）＝结构化拒，零副作用。
+        // ＝置空全收；无叶复合式臂内精确求值（假＝空组重建）；含叶＝逐候选压槽 7
+        // 同步调 JASS 过滤函数——VM 在场走续体通道（E-0211 增补Z U1 闭合）、不在场
+        // ＝结构化拒，零副作用。
         "GroupEnumUnitsInRect" => {
             let g = int_arg(args, 0);
             let r_h = int_arg(args, 1);
@@ -401,14 +404,7 @@ pub(super) fn dispatch_q5(
             let Some(rect) = core.rects().get(&r_h).copied() else {
                 return Some(Ok(null_slot()));
             };
-            let pass = match core.filter_verdict_in_arm(filter) {
-                Some(Err(e)) => return Some(Err(unsupported(name, e.what))),
-                Some(Ok(v)) => v,
-                None => true,
-            };
-            let members: Vec<i32> = if !pass {
-                Vec::new()
-            } else {
+            let collect = |core: &mut TickExecCore| -> Vec<i32> {
                 core.units
                     .iter()
                     .filter(|(_, r)| !r.removed)
@@ -418,6 +414,32 @@ pub(super) fn dispatch_q5(
                     })
                     .map(|(h, _)| *h)
                     .collect()
+            };
+            let members = match core.filter_in_arm(filter) {
+                FilterVerdict::Blocked(e) => return Some(Err(unsupported(name, e.what))),
+                FilterVerdict::PerCandidate => {
+                    let candidates = collect(core);
+                    return Some(core.enum_start_in_arm(
+                        Box::new(GroupEnumStation::new(
+                            "GroupEnumUnitsInRect",
+                            crate::jass::native("GroupEnumUnitsInRect").map_or(0, |e| e.fn_va),
+                            g,
+                            GroupFinish::Members {
+                                boundary: "in_rect",
+                            },
+                        )),
+                        filter,
+                        candidates,
+                    ));
+                }
+                FilterVerdict::Once(pass) => {
+                    let members = collect(core);
+                    if pass {
+                        members
+                    } else {
+                        Vec::new()
+                    }
+                }
             };
             core.unit_attrs
                 .events
@@ -458,6 +480,7 @@ pub(super) fn dispatch_q5(
                 count_limit,
                 candidates,
                 "in_rect_counted",
+                None,
             ))
         }
         "GroupEnumUnitsOfType" | "GroupEnumUnitsOfTypeCounted" => {
@@ -491,16 +514,35 @@ pub(super) fn dispatch_q5(
                     count_limit,
                     candidates,
                     "of_type_counted",
+                    None,
                 ));
             }
-            // 过滤式口径同 InRect（is-a `bExp` 门置空全收；无叶复合式精确求值——
-            // 假＝空组；含叶＝未接项 U1 的无 VM 面＝结构化拒，零副作用）。
-            let pass = match core.filter_verdict_in_arm(filter) {
-                Some(Err(e)) => return Some(Err(unsupported(name, e.what))),
-                Some(Ok(v)) => v,
-                None => true,
+            // 过滤式口径同 InRect（置空全收；无叶复合式精确求值——假＝空组；含叶＝
+            // VM 在场逐候选续体、不在场结构化拒，零副作用）。
+            let members = match core.filter_in_arm(filter) {
+                FilterVerdict::Blocked(e) => return Some(Err(unsupported(name, e.what))),
+                FilterVerdict::PerCandidate => {
+                    return Some(core.enum_start_in_arm(
+                        Box::new(GroupEnumStation::new(
+                            "GroupEnumUnitsOfType",
+                            crate::jass::native("GroupEnumUnitsOfType").map_or(0, |e| e.fn_va),
+                            g,
+                            GroupFinish::Members {
+                                boundary: "of_type",
+                            },
+                        )),
+                        filter,
+                        candidates,
+                    ));
+                }
+                FilterVerdict::Once(pass) => {
+                    if pass {
+                        candidates
+                    } else {
+                        Vec::new()
+                    }
+                }
             };
-            let members = if pass { candidates } else { Vec::new() };
             core.unit_attrs
                 .events
                 .push(UnitBoundaryEvent::GroupEnumBoundary {
@@ -550,6 +592,7 @@ fn enum_units_in_range_counted(
         count_limit,
         candidates,
         "in_range_counted",
+        Some(radius),
     );
     if res.is_ok() {
         let count = core.groups().get(&g).map_or(0, |grp| grp.members.len()) as i32;
@@ -568,9 +611,11 @@ fn enum_units_in_range_counted(
 /// → inc → 弹槽（flag=1 释放）」。
 ///
 /// filter 判位＝压槽 7 之后（E-0211 增补Z C7／Z6：null／不可达／非 `bExp` 族＝置空
-/// 全过；无叶复合式臂内精确求值；含叶＝须同步调 JASS 过滤函数——native 臂内无 VM
-/// 在场时＝结构化拒，拒前先弹槽〔零残留〕，未接项 U1 的无 VM 面）。候选为空时
-/// filter 不被求值（引擎同形——逐候选才调）。
+/// 全过；无叶复合式臂内精确求值）；**含叶**＝须同步调 JASS 过滤函数——VM 在场走
+/// 逐候选续体（自首件〔槽 7 已压〕接手——E-0211 增补Z U1 闭合）、不在场＝结构化拒，
+/// 拒前先弹槽〔零残留〕。候选为空时 filter 不被求值（引擎同形——逐候选才调）。
+/// `collected_radius`＝收尾后补 journal `GroupEnumCollected`（半径两站）。
+#[allow(clippy::too_many_arguments)]
 fn apply_counted_enum(
     core: &mut TickExecCore,
     name: &str,
@@ -579,21 +624,44 @@ fn apply_counted_enum(
     count_limit: i32,
     candidates: Vec<i32>,
     kind: &'static str,
+    collected_radius: Option<f32>,
 ) -> Result<Slot, NativeUnsupported> {
     let unlimited = count_limit <= 0;
     let mut count = 0i32;
-    let mut members: Vec<i32> = core
+    let base: Vec<i32> = core
         .groups()
         .get(&g)
         .map(|grp| grp.members.clone())
         .unwrap_or_default();
-    for h in candidates {
+    let mut members = base.clone();
+    let mut rest = candidates.into_iter();
+    while let Some(h) = rest.next() {
         if !unlimited && count >= count_limit {
             break;
         }
         core.unit_attrs.ctx_push(CTX_FILTER_SLOT, h);
         let pass = match core.filter_verdict_in_arm(filter) {
             Some(Err(e)) => {
+                if core.vm_attended() {
+                    // 含叶、VM 在场：自本件（槽 7 已压）起逐候选续体——去重基线＝
+                    // 调用时既有成员（首件即遇叶，`members` 尚未增）。
+                    let mut station = GroupEnumStation::new(
+                        name,
+                        crate::jass::native(name).map_or(0, |e| e.fn_va),
+                        g,
+                        GroupFinish::Members { boundary: kind },
+                    )
+                    .counted(count_limit, base);
+                    if let Some(radius) = collected_radius {
+                        station = station.collected(radius);
+                    }
+                    return core.enum_start_entered_in_arm(
+                        Box::new(station),
+                        filter,
+                        rest.collect(),
+                        h,
+                    );
+                }
                 core.unit_attrs.ctx_pop(CTX_FILTER_SLOT, true);
                 return Err(unsupported(name, e.what));
             }

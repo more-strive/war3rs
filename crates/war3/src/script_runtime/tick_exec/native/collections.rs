@@ -4,11 +4,13 @@ use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::trigger_host::{BoolExpr, TriggerHost};
 use crate::world_runtime::boolexpr::{self, ExprNode, ExprRealm, LeafOutcome};
+use crate::world_runtime::unit_attrs::{UnitBoundaryEvent, CTX_FILTER_SLOT};
 
 use super::super::{
     FilterFuncRecord, ForceRecord, ForforcePlan, ForgroupPlan, GroupRecord, RectRecord,
     TriggerJournalOp, PLAYER_HANDLE_BASE,
 };
+use super::nested::{EnumStation, Gate};
 use super::{
     handle_arg, handle_slot, null_slot, player_slot_of, real_arg, unsupported, TickExecCore,
 };
@@ -19,8 +21,8 @@ impl ExprRealm for TickExecCore {
         self.host.boolexpr_node(handle)
     }
 
-    /// 叶须同步调 JASS 过滤函数——native 臂内在库重入协议不足＝结构化停
-    /// （未接项 U1；拒因与宿主层同源）。
+    /// 叶须同步调 JASS 过滤函数——一次性判定路径无 VM 在场＝结构化停（拒因与
+    /// 宿主层同源；VM 在场的臂内路径经 [`super::nested`] 的 `ArmRealm` 续体）。
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, boolexpr::EvalBlocked> {
         Err(TriggerHost::leaf_blocked(code))
     }
@@ -32,9 +34,9 @@ impl TickExecCore {
     /// 核＝`0x6f211290` 首段「以 'bExp' 校验」〔E-0328 Q2〕）——不可达／非 `bExp`
     /// 族＝**置空**（`None`＝无过滤＝全过）；可解析树经 `boolexpr::eval_expr` 精确
     /// 求值（`Some(Ok(v))`——无叶树如 `And(null,null)`＝假）；**含叶**＝须逐被枚举物
-    /// 压槽（单位 7／玩家 8／可破坏物 9／物品 0xe）后同步调 JASS 过滤函数——native
-    /// 臂内无 VM 在场时＝结构化停（未接项 U1 的无 VM 面；拒因／锚由调用方按其
-    /// 原生体口径包装）。
+    /// 压槽（单位 7／玩家 8／可破坏物 9／物品 0xe）后同步调 JASS 过滤函数——
+    /// VM 在场时各站转逐候选续体站（[`Self::filter_in_arm`]），无 VM 在场时＝
+    /// 结构化停（拒因／锚由调用方按其原生体口径包装）。
     pub(crate) fn filter_verdict_in_arm(
         &mut self,
         filter: i32,
@@ -43,16 +45,294 @@ impl TickExecCore {
         Some(boolexpr::eval_expr(self, filter).map(|v| v != 0))
     }
 
-    /// native 臂内过滤式求值（VM 在场；E-0211 增补Z C7／Z6）——组／力四站的自带
-    /// 拒锚形（锚＝各原生体）。
-    fn eval_filter_in_arm(
-        &mut self,
-        filter: i32,
-        name: &str,
-        anchor: u32,
-    ) -> Option<Result<bool, NativeUnsupported>> {
-        self.filter_verdict_in_arm(filter)
-            .map(|r| r.map_err(|e| unsupported(name, e.what, anchor)))
+    /// 过滤式的臂内判定→站内分流（E-0211 增补Z C7／Z6）：置空／无叶＝一次性判定
+    /// （逐候选等价——叶-free 树与被枚举物无关）；含叶＝VM 不在场结构化停（拒因＝
+    /// 叶位；锚由调用方按原生体包装）／VM 在场逐候选续体（[`Self::enum_start_in_arm`]，
+    /// 未接项 U1 的枚举面）。**仅当候选非空才调**（引擎逐候选才调过滤式）。
+    pub(crate) fn filter_in_arm(&mut self, filter: i32) -> FilterVerdict {
+        match self.filter_verdict_in_arm(filter) {
+            None => FilterVerdict::Once(true),
+            Some(Ok(v)) => FilterVerdict::Once(v),
+            Some(Err(e)) => {
+                if self.vm_attended() {
+                    FilterVerdict::PerCandidate
+                } else {
+                    FilterVerdict::Blocked(e)
+                }
+            }
+        }
+    }
+}
+
+/// 过滤式的臂内判定结果（站内分流用）。
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum FilterVerdict {
+    /// 置空／无叶：一次性判定（全过或全否）。
+    Once(bool),
+    /// 含叶、VM 不在场：结构化停。
+    Blocked(boolexpr::EvalBlocked),
+    /// 含叶、VM 在场：逐候选续体。
+    PerCandidate,
+}
+
+/// 组枚举站的收尾形。
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum GroupFinish {
+    /// `GroupEnumUnitsSelected`：玩家同步选表的组记录整写。
+    Selected,
+    /// 组属性域族：边界事件→成员整写。
+    Members { boundary: &'static str },
+    /// 本文件族：journal `GroupEnumCollected`→组记录整写。
+    Collected { radius: f32 },
+}
+
+/// 组枚举站（九站共用；过滤槽 7＝`GetFilterUnit`——`ctx_push`／`ctx_pop(…, true)`）。
+/// `*Counted`：先判上限（`cap != 0 && count >= cap`；上限 ≤0 不限）→压槽 7→过滤→
+/// 组 contains 去重（命中不入计数）→计数→弹槽。
+#[derive(Debug)]
+pub(crate) struct GroupEnumStation {
+    name: String,
+    anchor: u32,
+    g: i32,
+    finish: GroupFinish,
+    /// `*Counted`：上限（原值）与去重基线（调用时既有成员）。
+    counted: Option<(i32, Vec<i32>)>,
+    /// `*Counted` 已收录数。
+    added: i32,
+    /// 收尾后补 journal `GroupEnumCollected` 的半径（`…Counted` 两站）。
+    radius: Option<f32>,
+}
+
+impl GroupEnumStation {
+    pub(crate) fn new(name: &str, anchor: u32, g: i32, finish: GroupFinish) -> Self {
+        GroupEnumStation {
+            name: name.to_string(),
+            anchor,
+            g,
+            finish,
+            counted: None,
+            added: 0,
+            radius: None,
+        }
+    }
+
+    /// `*Counted` 形（上限＋去重基线）。
+    pub(crate) fn counted(mut self, count_limit: i32, base: Vec<i32>) -> Self {
+        self.counted = Some((count_limit, base));
+        self
+    }
+
+    /// 收尾后补 journal `GroupEnumCollected`（半径枚举两 Counted 站）。
+    pub(crate) fn collected(mut self, radius: f32) -> Self {
+        self.radius = Some(radius);
+        self
+    }
+}
+
+impl EnumStation for GroupEnumStation {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn anchor(&self) -> u32 {
+        self.anchor
+    }
+
+    fn before(&mut self, _core: &mut TickExecCore, _candidate: i32) -> Gate {
+        match self.counted {
+            Some((limit, _)) if limit > 0 && self.added >= limit => Gate::Stop,
+            _ => Gate::Next,
+        }
+    }
+
+    fn enter(&mut self, core: &mut TickExecCore, candidate: i32) {
+        core.unit_attrs.ctx_push(CTX_FILTER_SLOT, candidate);
+    }
+
+    fn leave(&mut self, core: &mut TickExecCore) {
+        core.unit_attrs.ctx_pop(CTX_FILTER_SLOT, true);
+    }
+
+    fn admit(&mut self, _core: &mut TickExecCore, candidate: i32) -> bool {
+        let Some((_, base)) = &self.counted else {
+            return true;
+        };
+        if base.contains(&candidate) {
+            return false;
+        }
+        self.added += 1;
+        true
+    }
+
+    fn finish(
+        self: Box<Self>,
+        core: &mut TickExecCore,
+        kept: Vec<i32>,
+    ) -> Result<Slot, NativeUnsupported> {
+        match self.finish {
+            GroupFinish::Selected => {
+                if core.groups.contains_key(&self.g) {
+                    core.group_replace_members(self.g, kept);
+                }
+            }
+            GroupFinish::Members { boundary } => {
+                // `*Counted`＝既有成员（去重基线）＋新收录；非计数站＝留集整写。
+                let count_limit = self.counted.as_ref().map(|(l, _)| *l);
+                let members = match self.counted {
+                    Some((_, base)) => base.into_iter().chain(kept).collect(),
+                    None => kept,
+                };
+                core.unit_attrs
+                    .events
+                    .push(UnitBoundaryEvent::GroupEnumBoundary {
+                        group: self.g,
+                        kind: boundary,
+                        count_limit,
+                    });
+                core.group_replace_members(self.g, members);
+                if let Some(radius) = self.radius {
+                    core.journal_push(TriggerJournalOp::GroupEnumCollected {
+                        group: self.g,
+                        radius,
+                        count: core.groups.get(&self.g).map_or(0, |grp| grp.members.len()) as i32,
+                    });
+                }
+            }
+            GroupFinish::Collected { radius } => {
+                core.journal_push(TriggerJournalOp::GroupEnumCollected {
+                    group: self.g,
+                    radius,
+                    count: kept.len() as i32,
+                });
+                core.group_replace_members(self.g, kept);
+            }
+        }
+        Ok(null_slot())
+    }
+}
+
+/// 力枚举站的收尾形。
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum ForceFinish {
+    /// `ForceEnumPlayers`：掩码整写。
+    Mask,
+    /// `ForceEnumPlayersCounted`：上限（无符号比较）＋计数写回。
+    Counted { limit: u32 },
+    /// `ForceEnumAllies`／`ForceEnumEnemies`：联盟门（参考玩家槽；取向）＋计数写回。
+    Alliance { ref_slot: i32, allies: bool },
+}
+
+/// 力枚举站（四站共用；过滤槽 8＝`GetFilterPlayer`）。过滤前门：Counted 上限
+/// （`cnt >= limit`）先于槽状态门（`[cand+0x270] == 0` 跳过、不调过滤式）。
+#[derive(Debug)]
+pub(crate) struct ForceEnumStation {
+    name: String,
+    anchor: u32,
+    f: i32,
+    finish: ForceFinish,
+    /// 槽 8 复原值（入窗时记）。
+    saved: Option<i32>,
+    /// 已收录数。
+    admitted: u32,
+}
+
+impl ForceEnumStation {
+    pub(crate) fn new(name: &str, anchor: u32, f: i32, finish: ForceFinish) -> Self {
+        ForceEnumStation {
+            name: name.to_string(),
+            anchor,
+            f,
+            finish,
+            saved: None,
+            admitted: 0,
+        }
+    }
+}
+
+impl EnumStation for ForceEnumStation {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn anchor(&self) -> u32 {
+        self.anchor
+    }
+
+    fn before(&mut self, core: &mut TickExecCore, candidate: i32) -> Gate {
+        if matches!(self.finish, ForceFinish::Counted { limit } if self.admitted >= limit) {
+            return Gate::Stop;
+        }
+        if core
+            .map_host
+            .slot_states
+            .get(&candidate)
+            .copied()
+            .unwrap_or(0)
+            == 0
+        {
+            Gate::Skip
+        } else {
+            Gate::Next
+        }
+    }
+
+    fn enter(&mut self, core: &mut TickExecCore, candidate: i32) {
+        let s = &mut core.player_trig_geom.triggers.event_ctx.slot8_filter_player;
+        self.saved = Some(*s);
+        *s = PLAYER_HANDLE_BASE.wrapping_add(candidate);
+    }
+
+    fn leave(&mut self, core: &mut TickExecCore) {
+        if let Some(saved) = self.saved.take() {
+            core.player_trig_geom.triggers.event_ctx.slot8_filter_player = saved;
+        }
+    }
+
+    fn admit(&mut self, core: &mut TickExecCore, candidate: i32) -> bool {
+        if let ForceFinish::Alliance { ref_slot, allies } = self.finish {
+            // 联盟方向：候选者对参考玩家的 ALLIANCE_PASSIVE(type 0) 位。
+            let allied = (core.alliance_mask(candidate, 0) & (1u32 << (ref_slot & 31))) != 0;
+            if allied != allies {
+                return false;
+            }
+        }
+        self.admitted += 1;
+        true
+    }
+
+    fn finish(
+        self: Box<Self>,
+        core: &mut TickExecCore,
+        kept: Vec<i32>,
+    ) -> Result<Slot, NativeUnsupported> {
+        let mask = kept.iter().fold(0u32, |m, &slot| m | (1u32 << (slot & 31)));
+        match self.finish {
+            ForceFinish::Mask => {
+                if let Some(rec) = core.forces.get_mut(&self.f) {
+                    rec.mask = mask;
+                }
+            }
+            ForceFinish::Counted { .. } => {
+                if let Some(rec) = core.forces.get_mut(&self.f) {
+                    rec.mask = mask;
+                    core.player_trig_geom
+                        .players
+                        .force_counts
+                        .insert(self.f, kept.len() as u32);
+                }
+            }
+            ForceFinish::Alliance { .. } => {
+                if let Some(rec) = core.forces.get_mut(&self.f) {
+                    rec.mask = mask;
+                    rec.filter = None;
+                }
+                core.player_trig_geom
+                    .players
+                    .force_counts
+                    .insert(self.f, kept.len() as u32);
+            }
+        }
+        Ok(null_slot())
     }
 }
 
@@ -79,8 +359,8 @@ impl TickExecCore {
             // +SquareRoot（E-0253 §7 契约+E-0269 §5/§6 机械）——
             // FUN_6f1e6960→FUN_6f211410：组门 FUN_6f1cfb10 miss→静默；
             // 过滤式经 FUN_6f222c60 的 is-a 'bExp' 门——null／不可达／非 bExp 族
-            // ＝置空全收（E-0211 增补Z C7）；可解析树臂内精确求值；含叶＝同步
-            // 嵌套 VM 调用在库协议不足＝结构化拒（未接项 U1）。空间查询
+            // ＝置空全收（E-0211 增补Z C7）；可解析树臂内精确求值；含叶＝VM 在场
+            // 逐候选续体站、无 VM 在场结构化拒（E-0211 增补Z U1 闭合）。空间查询
             // FUN_6f02f3c0（CProximityMap）深体=E-0269 未决②沿留——产品=世界单位集
             // 线性扫描：AGILE 活性（removed 旗行=活性集口径）+2D 距离
             // 含闭。组重建=清旧收新（组代理掩码重建）。
@@ -93,28 +373,49 @@ impl TickExecCore {
                 if !self.groups.contains_key(&g) {
                     return Some(Ok(null_slot()));
                 }
-                let pass = match self.eval_filter_in_arm(filter, name, 0x6f1e_6960) {
-                    Some(Err(e)) => return Some(Err(e)),
-                    Some(Ok(pass)) => Some(pass),
-                    None => None,
-                };
                 let r2 = radius * radius;
-                let mut members: Vec<i32> = self
-                    .units
-                    .iter()
-                    .filter(|(_, r)| !r.removed)
-                    .filter(|(h, r)| {
-                        // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
-                        let [ux, uy] = self.unit_position(**h).unwrap_or([r.x, r.y]);
-                        let dx = ux - x;
-                        let dy = uy - y;
-                        dx * dx + dy * dy <= r2
-                    })
-                    .map(|(h, _)| *h)
-                    .collect();
-                if pass == Some(false) {
-                    members.clear();
-                }
+                let collect = |core: &mut TickExecCore| -> Vec<i32> {
+                    core.units
+                        .iter()
+                        .filter(|(_, r)| !r.removed)
+                        .filter(|(h, r)| {
+                            // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
+                            let [ux, uy] = core.unit_position(**h).unwrap_or([r.x, r.y]);
+                            let dx = ux - x;
+                            let dy = uy - y;
+                            dx * dx + dy * dy <= r2
+                        })
+                        .map(|(h, _)| *h)
+                        .collect()
+                };
+                // 过滤式：置空／无叶＝一次性判定；含叶＝VM 在场逐候选续体（续体通道，
+                // E-0211 增补Z U1）、不在场结构化拒。
+                let members = match self.filter_in_arm(filter) {
+                    FilterVerdict::Blocked(e) => {
+                        return Some(Err(unsupported(name, e.what, 0x6f1e_6960)))
+                    }
+                    FilterVerdict::PerCandidate => {
+                        let candidates = collect(self);
+                        return Some(self.enum_start_in_arm(
+                            Box::new(GroupEnumStation::new(
+                                "GroupEnumUnitsInRange",
+                                0x6f1e_6960,
+                                g,
+                                GroupFinish::Collected { radius },
+                            )),
+                            filter,
+                            candidates,
+                        ));
+                    }
+                    FilterVerdict::Once(pass) => {
+                        let members = collect(self);
+                        if pass {
+                            members
+                        } else {
+                            Vec::new()
+                        }
+                    }
+                };
                 let count = members.len() as i32;
                 self.journal_push(TriggerJournalOp::GroupEnumCollected {
                     group: g,
@@ -182,29 +483,49 @@ impl TickExecCore {
                 if !self.groups.contains_key(&g) {
                     return Some(Ok(null_slot()));
                 }
-                // 过滤式同 InRange（is-a 'bExp' 门置空；含叶＝未接项 U1 结构化拒）。
-                let pass = match self.eval_filter_in_arm(filter, name, 0x6f1e_69d0) {
-                    Some(Err(e)) => return Some(Err(e)),
-                    Some(Ok(pass)) => Some(pass),
-                    None => None,
-                };
                 let r2 = radius * radius;
-                let mut members: Vec<i32> = self
-                    .units
-                    .iter()
-                    .filter(|(_, r)| !r.removed)
-                    .filter(|(h, r)| {
-                        // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
-                        let [ux, uy] = self.unit_position(**h).unwrap_or([r.x, r.y]);
-                        let dx = ux - x;
-                        let dy = uy - y;
-                        dx * dx + dy * dy <= r2
-                    })
-                    .map(|(h, _)| *h)
-                    .collect();
-                if pass == Some(false) {
-                    members.clear();
-                }
+                let collect = |core: &mut TickExecCore| -> Vec<i32> {
+                    core.units
+                        .iter()
+                        .filter(|(_, r)| !r.removed)
+                        .filter(|(h, r)| {
+                            // 位置经读穿函数取（增补六 C20）；不在提供者里回退放置事实。
+                            let [ux, uy] = core.unit_position(**h).unwrap_or([r.x, r.y]);
+                            let dx = ux - x;
+                            let dy = uy - y;
+                            dx * dx + dy * dy <= r2
+                        })
+                        .map(|(h, _)| *h)
+                        .collect()
+                };
+                // 过滤式：置空／无叶＝一次性判定；含叶＝VM 在场逐候选续体（续体通道，
+                // E-0211 增补Z U1）、不在场结构化拒。
+                let members = match self.filter_in_arm(filter) {
+                    FilterVerdict::Blocked(e) => {
+                        return Some(Err(unsupported(name, e.what, 0x6f1e_69d0)))
+                    }
+                    FilterVerdict::PerCandidate => {
+                        let candidates = collect(self);
+                        return Some(self.enum_start_in_arm(
+                            Box::new(GroupEnumStation::new(
+                                "GroupEnumUnitsInRangeOfLoc",
+                                0x6f1e_69d0,
+                                g,
+                                GroupFinish::Collected { radius },
+                            )),
+                            filter,
+                            candidates,
+                        ));
+                    }
+                    FilterVerdict::Once(pass) => {
+                        let members = collect(self);
+                        if pass {
+                            members
+                        } else {
+                            Vec::new()
+                        }
+                    }
+                };
                 let count = members.len() as i32;
                 self.journal_push(TriggerJournalOp::GroupEnumCollected {
                     group: g,
@@ -257,21 +578,41 @@ impl TickExecCore {
                 let Some(slot) = slot else {
                     return Some(Ok(null_slot()));
                 };
-                // 过滤式同 InRange（is-a 'bExp' 门置空；含叶＝未接项 U1 结构化拒）。
-                let pass = match self.eval_filter_in_arm(filter, name, 0x6f1e_6b10) {
-                    Some(Err(e)) => return Some(Err(e)),
-                    Some(Ok(pass)) => Some(pass),
-                    None => None,
+                let collect = |core: &mut TickExecCore| -> Vec<i32> {
+                    core.units
+                        .iter()
+                        .filter(|(_, r)| !r.removed && r.owner == slot)
+                        .map(|(h, _)| *h)
+                        .collect()
                 };
-                let mut members: Vec<i32> = self
-                    .units
-                    .iter()
-                    .filter(|(_, r)| !r.removed && r.owner == slot)
-                    .map(|(h, _)| *h)
-                    .collect();
-                if pass == Some(false) {
-                    members.clear();
-                }
+                // 过滤式同 InRange（置空／无叶一次性判定；含叶＝VM 在场逐候选续体、
+                // 不在场结构化拒）。
+                let members = match self.filter_in_arm(filter) {
+                    FilterVerdict::Blocked(e) => {
+                        return Some(Err(unsupported(name, e.what, 0x6f1e_6b10)))
+                    }
+                    FilterVerdict::PerCandidate => {
+                        let candidates = collect(self);
+                        return Some(self.enum_start_in_arm(
+                            Box::new(GroupEnumStation::new(
+                                "GroupEnumUnitsOfPlayer",
+                                0x6f1e_6b10,
+                                g,
+                                GroupFinish::Collected { radius: 0.0 },
+                            )),
+                            filter,
+                            candidates,
+                        ));
+                    }
+                    FilterVerdict::Once(pass) => {
+                        let members = collect(self);
+                        if pass {
+                            members
+                        } else {
+                            Vec::new()
+                        }
+                    }
+                };
                 let count = members.len() as i32;
                 self.journal_push(TriggerJournalOp::GroupEnumCollected {
                     group: g,
@@ -419,24 +760,43 @@ impl TickExecCore {
             // 非 bExp 族＝置空（E-0211 增补Z C7；原「非空即拒」读法作废）；③[代理
             // +0x3c] 预设门（沿留⑤）；④i∈0..15：**[player+0x270]≠0 槽状态门**→
             // 压槽 8→过滤器 vt+0x78 求值≠0→置位→弹槽 8（Z6）。可解析树臂内精确
-            // 求值；含叶＝同步嵌套 VM 调用在库协议不足→结构化拒（未接项 U1）。
+            // 求值；含叶＝VM 在场逐候选续体站、无 VM 在场结构化拒（U1 闭合）。
             "ForceEnumPlayers" => {
-                let pass = match self.eval_filter_in_arm(handle_arg(args, 1), name, 0x6f1e_0d90) {
-                    Some(Err(e)) => return Some(Err(e)),
-                    Some(Ok(pass)) => Some(pass),
-                    None => None,
-                };
-                if let Some(rec) = self.forces.get_mut(&handle_arg(args, 0)) {
-                    rec.mask = 0;
-                    for i in 0..16i32 {
-                        if pass.unwrap_or(true)
-                            && self.map_host.slot_states.get(&i).copied().unwrap_or(0) != 0
-                        {
-                            rec.mask |= 1u32 << i;
+                let f = handle_arg(args, 0);
+                let filter = handle_arg(args, 1);
+                match self.filter_in_arm(filter) {
+                    FilterVerdict::Blocked(e) => Err(unsupported(name, e.what, 0x6f1e_0d90)),
+                    FilterVerdict::PerCandidate => {
+                        // 逐候选：力门先行（句柄不解析→静默、过滤式零调用——同核
+                        // 外壳次序，E-0328 增补二 Q2）→压槽 8→过滤→弹槽 8→置位。
+                        if !self.forces.contains_key(&f) {
+                            return Some(Ok(null_slot()));
                         }
+                        self.enum_start_in_arm(
+                            Box::new(ForceEnumStation::new(
+                                "ForceEnumPlayers",
+                                0x6f1e_0d90,
+                                f,
+                                ForceFinish::Mask,
+                            )),
+                            filter,
+                            (0..16i32).collect(),
+                        )
+                    }
+                    FilterVerdict::Once(pass) => {
+                        if let Some(rec) = self.forces.get_mut(&f) {
+                            rec.mask = 0;
+                            for i in 0..16i32 {
+                                if pass
+                                    && self.map_host.slot_states.get(&i).copied().unwrap_or(0) != 0
+                                {
+                                    rec.mask |= 1u32 << i;
+                                }
+                            }
+                        }
+                        Ok(null_slot())
                     }
                 }
-                Ok(null_slot())
             }
             // FUN_6f1e0720（C→Hfilterfunc）：FUN_6f266f90 解析核——[ctx+0x210]
             // code-id 哈希缓存查（E-0211S 同表第二次互证；hit=同 wrapper 节点

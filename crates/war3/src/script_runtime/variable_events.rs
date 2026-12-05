@@ -152,6 +152,17 @@ impl VariableEventRegistry {
     }
 }
 
+/// 写监视命中订阅（槽30→比较核 FUN_6f1e0540〔值/limit〕真者——保序＝节点序；
+/// 宿主层 [`notify_string_write`] 与臂内 fire 续体帧的目标环共用同一判定）。
+pub fn hits_in<'a>(
+    subs: &'a [VariableEventSubscription],
+    value: f32,
+) -> impl Iterator<Item = VariableEventSubscription> + 'a {
+    subs.iter()
+        .copied()
+        .filter(move |sub| compare(sub.op_key, value, sub.limit))
+}
+
 /// 一次通知到一条订阅的二段分发结果（对账面——逐订阅分发站逐门结果）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct VariableDispatchRecord {
@@ -186,18 +197,13 @@ pub fn notify_string_write(
     };
     // evt={+8=0x80268, +0x10=值}——[域+0x254]=EDX/[域+0x24c]=键的参数直供承载。
     let value = if replaced_out { 1.0f32 } else { 0.0f32 };
-    subs.iter()
-        .filter_map(|&sub| {
-            // 槽30→比较核 FUN_6f1e0540（值/limit）；假→不产二段事件。
-            if compare(sub.op_key, value, sub.limit) {
-                // 真→栈构 CEvent{0x80202}→二段分发→分发站（既有实现复用）。
-                let outcome = dispatch(host, sub.trigger, KEY_VAR_EVENT, true, EvalInput::Real);
-                Some(VariableDispatchRecord {
-                    subscription: sub,
-                    outcome,
-                })
-            } else {
-                None
+    hits_in(subs, value)
+        .map(|sub| {
+            // 真→栈构 CEvent{0x80202}→二段分发→分发站（既有实现复用）。
+            let outcome = dispatch(host, sub.trigger, KEY_VAR_EVENT, true, EvalInput::Real);
+            VariableDispatchRecord {
+                subscription: sub,
+                outcome,
             }
         })
         .collect()
@@ -442,6 +448,20 @@ impl GameStateEventRegistry {
         &self.subscriptions
     }
 
+    /// 整数线写通知的命中订阅（槽30 比较核真者——保序＝注册序；臂内 fire 续体帧
+    /// 的目标环取自此面，与 [`Self::notify_integer_write`] 同一判定）。
+    pub fn integer_write_hits(
+        &self,
+        state: i32,
+        new: i32,
+    ) -> impl Iterator<Item = GameStateEventSubscription> + '_ {
+        self.subscriptions
+            .iter()
+            .filter(move |s| s.which_state == state)
+            .copied()
+            .filter(move |s| compare(s.op_key, new as f32, s.limit))
+    }
+
     /// 整数线写通知（差报 FUN_6f10d5d0→notify→槽30 比较（整→浮站点未逐
     /// =U-VE-2 同注记，`new as f32`）→二段 CScriptEvent{[obj+0x34]}→
     /// 分发站——与 [`notify_string_write`] 同形合流）。订阅匹配=which_state
@@ -454,30 +474,23 @@ impl GameStateEventRegistry {
         _old: i32,
         new: i32,
     ) -> Vec<VariableDispatchRecord> {
-        self.subscriptions
-            .iter()
-            .filter(|s| s.which_state == state)
-            .filter_map(|&s| {
-                let value = new as f32;
-                if compare(s.op_key, value, s.limit) {
-                    let outcome = dispatch(
-                        host,
-                        s.trigger,
-                        KEY_STATE_EVENT_SECOND_STAGE,
-                        true,
-                        EvalInput::Real,
-                    );
-                    Some(VariableDispatchRecord {
-                        subscription: VariableEventSubscription {
-                            seq: s.seq,
-                            op_key: s.op_key,
-                            limit: s.limit,
-                            trigger: s.trigger,
-                        },
-                        outcome,
-                    })
-                } else {
-                    None
+        self.integer_write_hits(state, new)
+            .map(|s| {
+                let outcome = dispatch(
+                    host,
+                    s.trigger,
+                    KEY_STATE_EVENT_SECOND_STAGE,
+                    true,
+                    EvalInput::Real,
+                );
+                VariableDispatchRecord {
+                    subscription: VariableEventSubscription {
+                        seq: s.seq,
+                        op_key: s.op_key,
+                        limit: s.limit,
+                        trigger: s.trigger,
+                    },
+                    outcome,
                 }
             })
             .collect()

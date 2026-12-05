@@ -206,23 +206,42 @@ pub(super) fn dispatch_player(
             // 过滤式经 is-a `bExp` 门（E-0211 增补Z C7／Z6——核 `0x6f211290` 首段
             // 「以 'bExp' 校验」；R99 未接项 U5）：null／不可达／非 bExp 族＝置空全
             // 过；无叶复合式臂内精确求值（假＝掩码 0／计数 0——逐候选皆出局）；含叶
-            // ＝须逐候选压槽 8 同步调 JASS 过滤函数＝native 臂内无 VM 在场时结构化
-            // 拒、零副作用（未接项 U1 的无 VM 面；旧注「非空即拒」作废）。
-            let pass = match core.filter_verdict_in_arm(filter) {
-                Some(Err(e)) => return Some(Err(unsupported(name, e.what))),
-                Some(Ok(v)) => v,
-                None => true,
-            };
-            let (mask, cnt) = if pass {
-                force_enum_players_counted(&core.map_host.slot_states, limit)
-            } else {
-                (0, 0)
-            };
-            if let Some(rec) = core.forces.get_mut(&f) {
-                rec.mask = mask;
-                core.player_trig_geom.players.force_counts.insert(f, cnt);
+            // ＝须逐候选压槽 8 同步调 JASS 过滤函数——VM 在场走逐候选续体（E-0211
+            // 增补Z U1 闭合；力门先行）、不在场＝结构化拒、零副作用（旧注「非空即
+            // 拒」作废）。
+            match core.filter_in_arm(filter) {
+                FilterVerdict::Blocked(e) => return Some(Err(unsupported(name, e.what))),
+                FilterVerdict::PerCandidate => {
+                    // 力门先行（句柄不解析→静默、过滤式零调用——同核外壳次序）。
+                    if !core.forces.contains_key(&f) {
+                        return Some(Ok(null_slot()));
+                    }
+                    return Some(core.enum_start_in_arm(
+                        Box::new(ForceEnumStation::new(
+                            "ForceEnumPlayersCounted",
+                            crate::jass::native(name).map_or(0, |e| e.fn_va),
+                            f,
+                            ForceFinish::Counted {
+                                limit: limit as u32,
+                            },
+                        )),
+                        filter,
+                        (0..12).collect(),
+                    ));
+                }
+                FilterVerdict::Once(pass) => {
+                    let (mask, cnt) = if pass {
+                        force_enum_players_counted(&core.map_host.slot_states, limit)
+                    } else {
+                        (0, 0)
+                    };
+                    if let Some(rec) = core.forces.get_mut(&f) {
+                        rec.mask = mask;
+                        core.player_trig_geom.players.force_counts.insert(f, cnt);
+                    }
+                    null_slot()
+                }
             }
-            null_slot()
         }
         "IsMaskedToPlayer" => {
             let x = real_arg(args, 0);

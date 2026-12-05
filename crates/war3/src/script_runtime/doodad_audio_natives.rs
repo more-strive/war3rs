@@ -8,7 +8,7 @@
 
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
-use crate::script_runtime::tick_exec::TickExecCore;
+use crate::script_runtime::tick_exec::{EnumStation, Gate, TickExecCore};
 use crate::world_runtime::doodad_audio::{
     calc_create_flags, EnumDestructablesPlan, SndDef, SoundInstance, SoundWaitFrame,
     THEMATIC_MUSIC_FLAGS,
@@ -218,6 +218,59 @@ pub(crate) fn sync_legacy_kill_when_done(core: &mut TickExecCore, handle: i32) {
     }
 }
 
+/// `EnumDestructablesInRect@0x6f1e0140` 逐件站（VM 在场的回调同步执行——E-0324
+/// D2：压过滤槽 9→过滤→过且有动作压枚举槽 0xc→执行动作→弹 0xc→弹 9）。
+#[derive(Debug)]
+struct DestructableEnumStation {
+    action_entry: u32,
+}
+
+impl EnumStation for DestructableEnumStation {
+    fn name(&self) -> &str {
+        "EnumDestructablesInRect"
+    }
+
+    fn anchor(&self) -> u32 {
+        0x6f1e_0140
+    }
+
+    fn before(&mut self, _core: &mut TickExecCore, _candidate: i32) -> Gate {
+        Gate::Next
+    }
+
+    fn enter(&mut self, core: &mut TickExecCore, candidate: i32) {
+        core.doodad_audio.events.push_filter(candidate);
+    }
+
+    fn leave(&mut self, core: &mut TickExecCore) {
+        core.doodad_audio.events.pop_filter();
+    }
+
+    fn act(
+        &mut self,
+        core: &mut TickExecCore,
+        candidate: i32,
+    ) -> Result<Option<u32>, NativeUnsupported> {
+        if self.action_entry == 0 {
+            return Ok(None);
+        }
+        core.doodad_audio.events.push_enum(candidate);
+        Ok(Some(self.action_entry))
+    }
+
+    fn act_done(&mut self, core: &mut TickExecCore) {
+        core.doodad_audio.events.pop_enum();
+    }
+
+    fn finish(
+        self: Box<Self>,
+        _core: &mut TickExecCore,
+        _kept: Vec<i32>,
+    ) -> Result<Slot, NativeUnsupported> {
+        Ok(null_slot())
+    }
+}
+
 /// D1/D2：可破坏物＋装饰物＋可跟踪物（33 名）。
 fn dispatch_doodad(
     core: &mut TickExecCore,
@@ -417,9 +470,10 @@ fn dispatch_doodad(
         // EnumDestructablesInRect@0x6f1e0140→0x6f02f3f0(cb=0x6f1df8d0)：逐个压槽 9→
         // 过滤式 vt+0x78→过则有动作则压槽 0xc→调动作→弹 0xc→弹 9（E-0324 D2）。
         // 含叶过滤式（E-0211 增补Z C7／Z6——R99 未接项 U5）：引擎于首个可破坏物处
-        // 即调 filter＝native 臂内同步嵌套 VM 调用（未接项 U1 的无 VM 面）→结构化
-        // 拒、零副作用（不登记计划）；nil rect／空快照＝引擎零 filter 调用，照常
-        // 登记；null／不可达／非 bExp 族＝置空全过（照常）。
+        // 即调 filter。**VM 在场**＝回调同步执行（逐件站——过滤叶与动作经续体通道
+        // 调码，E-0211 增补Z U1 闭合；不登记计划）；**VM 不在场**（直调桥）＝含叶
+        // 结构化拒、零副作用（不登记计划）。nil rect／空快照＝引擎零 filter 调用；
+        // null／不可达／非 bExp 族＝置空全过。
         "EnumDestructablesInRect" => {
             let rect_h = int_arg(args, 0);
             let filter = int_arg(args, 1);
@@ -429,6 +483,15 @@ fn dispatch_doodad(
                     .doodad_audio
                     .destructables
                     .handles_in_rect(rect.min_x, rect.min_y, rect.max_x, rect.max_y);
+                if core.vm_attended() {
+                    // 回调同步执行（E-0324 D2：压槽 9→过滤→过则有动作压槽 0xc→
+                    // 调动作→弹 0xc→弹 9）——挂起载体＝本站拒因。
+                    return Some(core.enum_start_in_arm(
+                        Box::new(DestructableEnumStation { action_entry }),
+                        filter,
+                        snapshot,
+                    ));
+                }
                 if !snapshot.is_empty() {
                     if let Some(Err(e)) = core.filter_verdict_in_arm(filter) {
                         return Some(Err(unsupported(name, e.what)));

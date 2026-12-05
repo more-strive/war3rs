@@ -384,6 +384,42 @@ pub trait NativeBridge {
     /// VariableEvent 消费方在实现内接
     /// [`crate::script_runtime::variable_events::notify_string_write`]。
     fn on_string_array_write(&mut self, _text: &str, _replaced_out: bool) {}
+
+    // ===== native 臂内同步嵌套 VM 调用（E-0211 增补Z 未接项 U1／U4 消费——桥边界
+    // 续体通道）=====
+    /// VM 运行窗标记（[`StreamVm::run`] 入口 true／出口 false）。出口时桥须丢弃
+    /// 未回填的挂起帧（零残留）。缺省空＝无续体面（既有桥零改兼容）。
+    fn vm_attend(&mut self, _on: bool) {}
+    /// 取挂起的嵌套调用请求（进入字）：native 臂内须同步调 JASS 函数的站（过滤叶／
+    /// 条件叶／枚举动作）在返回结构化拒的同时登记请求；VM 于 0x15 臂返回后
+    /// 取走、压边界帧跑完、经 [`Self::resume_nested`] 回填，直到取尽（挂起以拒因
+    /// 为载体——不参与泵的调用方仍得结构化拒，无占位槽可泄漏；0x12 臂写监视
+    /// 通知后未接泵——产品内无调用方，接线时须补）。
+    fn take_nested_call(&mut self) -> Option<u32> {
+        None
+    }
+    /// 嵌套调用结局回填并续体：`Ok`＝本站完成的最终返回槽；`Err`＝续体再次挂起
+    /// （同一拒因载体）或结构化拒。缺省＝桥无续体面。
+    fn resume_nested(&mut self, _outcome: NestedOutcome) -> Result<Slot, NativeUnsupported> {
+        Err(NativeUnsupported {
+            name: String::new(),
+            what: "桥无续体面（resume_nested 缺省——桥未实现续体通道）",
+            anchor: 0,
+        })
+    }
+    /// 重入排空逐条围栏（[`Self::take_reentrant_calls`] 取走的每条进入字运行前／
+    /// 后各一调）：宿主借此界定逐动作的上下文窗（如 ctx 槽 2）。缺省空。
+    fn reentrant_run_begin(&mut self, _entry: u32) {}
+    fn reentrant_run_end(&mut self) {}
+}
+
+/// 嵌套调用结局（[`NativeBridge::resume_nested`] 实参）：`Unreachable`＝进入字不是
+/// 本程序函数（E-0211 增补Z Z5 门②：句柄不解析→真且不调 VM）；`Ran`＝已在共享
+/// 实例压边界帧跑完（解释器结局原样）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NestedOutcome {
+    Unreachable,
+    Ran(Result<VmExit, VmError>),
 }
 
 /// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥+
@@ -690,8 +726,76 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
             .and_then(|s| s.bridge.as_deref_mut())
         {
             bridge.clear_thread_yield();
+            // VM 运行窗（native 臂内续体通道——E-0211 增补Z U1；无续体面的桥零改）。
+            bridge.vm_attend(true);
         }
-        self.dispatch_loop(op_limit)
+        let out = self.dispatch_loop(op_limit);
+        if let Some(bridge) = self
+            .session
+            .as_deref_mut()
+            .and_then(|s| s.bridge.as_deref_mut())
+        {
+            bridge.vm_attend(false);
+        }
+        out
+    }
+
+    /// 共享实例压边界帧跑单个进入字（独立派发计数＝FUN_6f7f1a20 调用局部计数
+    /// 同形——重入排空与续体泵共用的唯一嵌套执行面；FUN_6f7e2fa0 双帧形的
+    /// 边界帧半体）。
+    fn run_nested_entry(&mut self, entry: u32) -> Result<VmExit, VmError> {
+        let saved_pc = self.pc;
+        let saved_dispatched = self.dispatched;
+        self.dispatched = 0;
+        self.frames.push(Frame::boundary_frame());
+        self.pc = entry as usize;
+        let nested = self.dispatch_loop(crate::script_runtime::boot::BOOT_OP_LIMIT);
+        self.frames.pop();
+        self.pc = saved_pc;
+        self.dispatched = saved_dispatched;
+        nested
+    }
+
+    /// native 结局落定——续体泵（E-0211 增补Z U1）：桥在结构化拒内挂起嵌套请求
+    /// 时，逐请求压边界帧跑进入字、结局回填续体，直到取尽。证据侧对应＝调码体
+    /// `FUN_6f1da9a0`→`FUN_6f1bfac0`（同一 Instance、先清出参、EAX＝状态码）。
+    fn settle_native(
+        &mut self,
+        ret: Result<Slot, NativeUnsupported>,
+    ) -> Result<Slot, NativeUnsupported> {
+        let mut ret = ret;
+        loop {
+            let entry = match self
+                .session
+                .as_deref_mut()
+                .and_then(|s| s.bridge.as_deref_mut())
+            {
+                Some(b) => b.take_nested_call(),
+                None => None,
+            };
+            let Some(entry) = entry else {
+                return ret;
+            };
+            // Z5 门②：进入字非本程序函数＝句柄不解析→真且不调 VM。
+            let outcome = if self
+                .loaded
+                .funcs
+                .iter()
+                .any(|f| f.entry_word == entry as usize)
+            {
+                NestedOutcome::Ran(self.run_nested_entry(entry))
+            } else {
+                NestedOutcome::Unreachable
+            };
+            ret = match self
+                .session
+                .as_deref_mut()
+                .and_then(|s| s.bridge.as_deref_mut())
+            {
+                Some(b) => b.resume_nested(outcome),
+                None => return ret,
+            };
+        }
     }
 
     /// 主派发环（run 与重入排空共用；预算按传入 `op_limit` 对 `dispatched`
@@ -1315,6 +1419,8 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         Some(b) => b.try_call(&name, &args),
                         None => return Err(VmError::NativeBridgeMissing { name }),
                     };
+                    // 续体泵先行（臂内挂起的嵌套请求在此落定——E-0211 增补Z U1）。
+                    let ret = self.settle_native(ret);
                     let ret = match ret {
                         Ok(slot) => slot,
                         Err(e) => {
@@ -1345,15 +1451,22 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         None => Vec::new(),
                     };
                     for entry in pending {
-                        let saved_pc = self.pc;
-                        let saved_dispatched = self.dispatched;
-                        self.dispatched = 0;
-                        self.frames.push(Frame::boundary_frame());
-                        self.pc = entry as usize;
-                        let nested = self.dispatch_loop(crate::script_runtime::boot::BOOT_OP_LIMIT);
-                        self.frames.pop();
-                        self.pc = saved_pc;
-                        self.dispatched = saved_dispatched;
+                        // 逐条围栏（宿主界定逐动作的上下文窗——ctx 槽 2，增补Z U4）。
+                        if let Some(bridge) = self
+                            .session
+                            .as_deref_mut()
+                            .and_then(|s| s.bridge.as_deref_mut())
+                        {
+                            bridge.reentrant_run_begin(entry);
+                        }
+                        let nested = self.run_nested_entry(entry);
+                        if let Some(bridge) = self
+                            .session
+                            .as_deref_mut()
+                            .and_then(|s| s.bridge.as_deref_mut())
+                        {
+                            bridge.reentrant_run_end();
+                        }
                         match nested {
                             Ok(exit) if exit.code == EXIT_COMPLETED => {}
                             other => return other,

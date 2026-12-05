@@ -1,5 +1,5 @@
 //! 产品触发器域契约验收（`TriggerHost`+`trigger_events`+`tick_exec` 桥）：
-//! C1 对象模型、C2 叶门（U1／U2 未接项）、C6 入口计数、C7 枚举过滤、
+//! C1 对象模型、C2 叶门（宿主层无 VM 在场＝结构化停；U2 沿留）、C6 入口计数、C7 枚举过滤、
 //! C8 类型级 kind 源，以及 §E9 fire 向量经产品分发站对拍。
 #![allow(dead_code)]
 

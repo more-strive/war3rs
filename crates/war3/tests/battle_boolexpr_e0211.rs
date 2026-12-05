@@ -11,11 +11,15 @@
 //! 1. 纯核（`war3::world_runtime::boolexpr`，arena realm——本文件）跑全量引擎向量；
 //! 2. 产品触发器域（`TriggerHost`+`trigger_events`——`product.rs`）跑同批向量
 //!    与 C1/C6/C7/C8 契约；
-//! 3. 域层（VM 外 fire）JASS 条件函数真求值 e2e（`domain.rs`）。
+//! 3. 域层（VM 外 fire）JASS 条件函数真求值 e2e（`domain.rs`）；
+//! 4. native 臂内同步嵌套 VM 调用（桥边界续体通道——`machine.rs` 纯核求值机
+//!    对拍、`nested.rs` 产品 e2e；E-0211 增补Z 未接项 U1／U4／U5 闭合，
+//!    2026-12-05 BOOLEXPR-2）：臂内 `TriggerEvaluate`／枚举过滤式逐候选／物品·
+//!    可破坏物回调／臂内 fire 两站同步调码，`TriggerExecute` 动作的槽 2 窗口。
 //!
-//! 未接项（任务书记录 U1–U5）：native 臂内同步嵌套 VM 调用在库协议不足——
-//! 带叶条件的 `TriggerEvaluate`／枚举过滤式保持结构化拒；`Condition(null)`
-//! 的空实参路（FUN_6f266f90 沿留⑤）叶值不选边＝结构化停。
+//! 沿留：`Condition(null)`／`Filter(null)` 的空实参路（FUN_6f266f90 沿留⑤）叶值
+//! 不选边＝结构化停（U2）；无 VM 在场的直调桥对含叶式仍为结构化拒
+//! （`filter_stations.rs`）。
 
 #![allow(dead_code)]
 
@@ -27,6 +31,10 @@ mod domain;
 mod filter_stations;
 #[path = "battle_boolexpr_e0211/jass.rs"]
 mod jass;
+#[path = "battle_boolexpr_e0211/machine.rs"]
+mod machine;
+#[path = "battle_boolexpr_e0211/nested.rs"]
+mod nested;
 #[path = "battle_boolexpr_e0211/product.rs"]
 mod product;
 #[path = "battle_boolexpr_e0211/vec.rs"]
