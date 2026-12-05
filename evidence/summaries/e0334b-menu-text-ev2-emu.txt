@@ -1,0 +1,167 @@
+# 菜单文字面第二班取证摘要（静态＋Unicorn 真字节对拍；M-TEXT-EV2 纯取证窗，2026-12-06）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## A. 目标身份与本班锚
+
+## A. 目标身份与本班锚
+  [PASS] Game.dll sha256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 常量 槽66 右缘边距常量 0.01f | va=0x6f95be1c bits=0x3c23d70a
+  [PASS] 常量 符号位掩码 -0.0 | va=0x6f95a590 bits=0x80000000
+  [PASS] 常量 0.5f（右越界半视口居中） | va=0x6f950d88 bits=0x3f000000
+  [PASS] 布局子对象 vtable（CFrame 0x6f95a848／CScrollFrame 覆写 0x6f95aabc）槽4 同体＝GetRect FUN_6f0bce10 | got=0x6f0bce10/0x6f0bce10
+  [PASS] layout vt+0x18/+0x1c＝GetWidth/GetHeight 基体（0x6f0bce40/0x6f0bcdf0，两表同值） | got=0x6f0bce40/0x6f0bcdf0
+  [PASS] CScrollFrame ctor 布局表覆写站 0x6f0a3c4e＝mov [esi+0xb4],0x6f95aabc（站 0x6f0a3c54 起 4 字节＝imm32） | got=C786B4000000BCAA956F
+  [PASS] CEditBox vt+0x20（槽8）＝FUN_6f09cf10（CScrollFrame 同槽同体＝基共享） | got=0x6f09cf10
+  [PASS] CTextFrame vt+0x108（槽66 上冒体）＝FUN_6f0aa2d0 | got=0x6f0aa2d0
+  [PASS] 槽66 FUN_6f0b0a70 真体域＝[0x6f0b0a70,0x6f0b0fb6)（363 条指令） | got=[0x6f0b0a70,0x6f0b0fb6) 363 条
+
+## B. Q1 CEditBox 槽66 FUN_6f0b0a70 真字节：选区滚动算术／滚动域钳入／槽8 实参／GetRect 门
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] 容器布局子对象 [+0x250+0xb4] vtable＝0x6f95aabc（CScrollFrame ctor 0x6f0a3c54 覆写） | got=0x6f95aabc
+  [PASS] ctor 初始化 +0x214/+0x218（选区端实测宽）＝0（0x6f0ae339/0x6f0ae343） | got=0/0
+  [PASS] ctor 不写 +0x22c（滚动态）＝零初始化（BSS 零页） | got=0
+  [PASS] SetText 24 字节：+0x1e8=24、游标＝串尾
+  [PASS] V1 全文适配（vw=200）：scroll_x=0、态=1、scroll_y=0 | got scroll=0x0 态=1 want=(0.0, 0.0, 1)
+  [PASS] V1 槽8 实参＝0（域A 位2 禁用与位0x20 焦点皆清） | got=[(268438176, 0)]
+  [PASS] V2 右越界（vw=100，游标=尾）：态 1→0、scroll=vw×0.5−w=−70 | got=(0xc28c0000,0) want=(-70.0, 0.0, 0)
+  [PASS] V3 左支（scroll=−70、游标=3，前字出左缘）：scroll=−w(前缀 max(3−15,0))=0 | got=0x80000000 want=0x80000000
+  [PASS] V4 左支 15 字保留带（scroll=−100、游标=20）：scroll=−w(前缀 5)=−25 | got=0xc1c80000
+  [PASS] V5 第三分支态1 保持（scroll=−25、游标=20）：scroll 不变 | got=(0xc1c80000,1)
+  [PASS] V6 第三分支态1 min 钳（scroll=−90、游标=20，w_prev=95）：scroll=max(−90,−95)保持−90 | got=(0xc2b40000,1) want=(-90.0, 0.0, 1)
+  [PASS] V7 左支深滚动（scroll=−98、游标=20）：−scroll=98>w_prev=95 → scroll=−w(前缀5)=−25 | got=(0xc1c80000,1) want=(-25.0, 0.0, 1)
+  [PASS] V8 第三分支态0 右缘钳（scroll=−70、游标=尾）：scroll=vw−w−c=−20.01 | got=(0xc28c0000,0) want=(-70.0, 0.0, 0)
+  [PASS] V9 游标≤1（游标=1）：态=1、scroll=0 | got=(0x80000000,1)
+  [PASS] V10 滚动域钳入（min_x=−10、max_x=+8）：scroll=−10（候选 −70 被钳） | got=0xc1200000
+  [PASS] V11 GetRect 门（+0x54=0）：槽66 早退——滚动不动、槽8 不调、SetPoint 五站已发 | scroll=0xc2040000 slot8=[]
+  [PASS] V12 槽8 实参＝1（域A 位0x20 焦点置位） | got=[(268438176, 1)]
+  [PASS] V13 选区端消费：+0x264 LEFT(锚3) x=+0x214+w=103.5、RIGHT(锚5) x=+0x218+w=107.5（+0x268 同取 +0x218+w） | got=[(3, '0x42cf0000'), (5, '0x42d70000')] want=[(3,0x42cf0000),(5,0x42d70000)]
+  槽66 全式：①SetText(+0x254, 全文)；②柄/高链 FUN_6f0999b0/6f0999d0(+0x254)；③edi=显示文本 FUN_6f0a99a0(+0x254,1)（空→strdup "" 行0x271）；④w=测宽(柄,edi,len=游标偏移,h,&w,0,0xC000)；⑤SetPoint 五站（光标+0x258 与尾帧+0x25c LEFT←w；选区+0x264 LEFT←+0x214+w、RIGHT←+0x218+w；+0x268 BOTTOMLEFT←自身 TOPLEFT←+0x218+w）；⑥GetRect 门＝容器布局子对象槽4 FUN_6f0bce10（[+0x54]≠0 → 出参16B=[+0x44..+0x50] 四浮点、返1；门闭→早退）；⑦槽8(禁用|焦点)；⑧vw=rect[3]−rect[1]；⑨全文宽、w(游标−1 前缀)（游标≤1→0 且态=1）；⑩滚动算术（模型 slot66_model）；⑪scroll_x 钳入 [max(0,min_x),max_x]、scroll_y=同形钳(0)；⑫+0x254 槽66 上冒；⑬free edi（行 0x28d/0x2f5）
+  滚动态 +0x22c 迁移（真字节）：ctor 零；Home(0x20a) 写 1（0x6f0aefb2）；游标≤1 写 1；全文适配视口写 1；溢出且（态≠0→w_cursor>vw 清 0）→（态=0 时 全文宽−vw>w_prev 置 1）；第三分支界＝态1:−w(游标−1 前缀)、态0:vw−w_cursor−0.01；右越界=vw×0.5−w_cursor；左支=−w(前缀 max(游标−15,0))；scroll_y 恒=clamp(0,[min_y,max_y])（±inf→0）
+
+## C. Q2 CScreenFrame 真 ctor＝FUN_6f0c9bf0：屏帧自身柄/字号零写（负结论双通道）
+  [PASS] CScreenFrame ctor 真体域 [0x6f0c9bf0,…)（63 条指令） | lo=0x6f0c9bf0 n=63
+  [PASS] ctor 体零 +0x30/+0x34 操作数（负结论通道一·字节面） | hits=[]
+  [PASS] ctor 体零 SetFont(6f09ce60)/字号(6f09cea0) 直调 | calls含=['0x6f0a0b80', '0x6f0a1270', '0x6f771ab4']
+  [PASS] ctor vt 写站 0x6f0c9c26＝mov [ebx],0x6f95d2e4 | got=C703E4D2956F
+  [PASS] ctor 布局表写站 0x6f0c9c2c＝mov [ebx+0xb4],0x6f95d3cc | got=C783B4000000CCD3956F
+  [PASS] ctor [ebx+0x168]=0（惰性 CMessageFrame 槽，E-0334 事实⑤ 呼应） | got=C7836801000000000000
+  [PASS] 创建点 0x6f0c9fa0 体域零 SetFont/字号直调 | n_calls=2
+  [PASS] 创建点 0x6f2a78c0 体域零 SetFont/字号直调 | n_calls=11
+  [PASS] 创建点 0x6f349fa0 体域零 SetFont/字号直调 | n_calls=80
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] ctor 后 vt=0x6f95d2e4／布局表 [+0xb4]=0x6f95d3cc | vt=0x6f95d2e4 lay=0x6f95d3cc
+  [PASS] ctor 后屏帧自身柄 [+0x30]=0／字号 [+0x34]=0（负结论通道二·执行台）——未决③ 闭：字体父链缺省档 0.012 前提成立（屏根帧不自设字体） | h30=0x0 s34=0x0
+  [PASS] ctor 后 +0x168/+0x16c＝0（子帧槽清零）
+
+## D. Q3 CListBoxItem：布局求值槽＝自适应宽高（无内缩项，未决② 负结论双通道）＋悬停高亮绘制站＝项 slot66→惰性高亮子件
+  [PASS] CListBoxItem vt 对 CTextFrame 差集＝{+004 dtor,+0ec 槽59,+108 槽66,+110..+11c 尾表} | got={'0x004': '0x6f0aca80', '0x0ec': '0x6f0acb40', '0x108': '0x6f0acd20', '0x110': '0x6f0acb10', '0x114': '0x6fa6f384', '0x118': '0x6f0a9cc0', '0x11c': '0x6f0bd240'}
+  [PASS] 项布局子对象表 0x6f95baf4 +0x18/+0x1c＝CTextFrame 自适应宽高体（0x6f0a9b80/0x6f0a9770）——无内缩求值项 | got=0x6f0a9b80/0x6f0a9770
+  [PASS] 项第二 ctor vt 写站 0x6f0ac8a7＝mov [esi],0x6f95b9dc（AddItem 内联用） | got=C706DCB9956FC786
+  [PASS] 项第二 ctor +0x240/+0x244（高亮条两色）写站＝清零 | got=C7864002000000000000
+  [PASS] CTextFrame ctor 0x6f0a9000 初始化 +0x214=−0.015f（0xbc75c28f）／+0x218=0——项文字位置偏移缺省（未决② 补记） | got=C786140200008FC275BC
+  [PASS] +0x240 setter FUN_6f095630＝全档 dword/E9 零引用（未接线死体；写方活体＝FUN_6f0a9390 32 站，TEXT apply[6] 内 0x6f093062） | dword=0 e9=0
+  [PASS] +0x244 setter FUN_6f095410＝全档 dword/E9 零引用（未接线死体；写方活体＝FUN_6f0a9390 32 站，TEXT apply[6] 内 0x6f093062） | dword=0 e9=0
+  [PASS] +0x214 setter FUN_6f095510＝全档 dword/E9 零引用（未接线死体；写方活体＝FUN_6f0a9390 32 站，TEXT apply[6] 内 0x6f093062） | dword=0 e9=0
+  [PASS] +0x218 setter FUN_6f095540＝全档 dword/E9 零引用（未接线死体；写方活体＝FUN_6f0a9390 32 站，TEXT apply[6] 内 0x6f093062） | dword=0 e9=0
+  [PASS] FUN_6f0a9390 写站：[f+0x210]=[edx+0]／[f+0x214]=[edx+4]（真体） | got=[('0x6f0a93a6', 'mov dword ptr [esi + 0x210], eax'), ('0x6f0a93af', 'mov dword ptr [esi + 0x214], eax')]
+  [PASS] apply 表 [15]（0x6f95a4dc）＝FUN_6f093ef0（LISTBOXITEM 属性体：TEXT apply 先行＋色块→项 +0x240/+0x244）
+  [PASS] apply 表 [23]（0x6f95a4fc）＝FUN_6f0947a0（def+0x1b0 经 +0x1b8 掩码→帧 +0x214／+0x20c）
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] AddItem("ITEM1",−2) 经内联 ctor FUN_6f0ac870（0x6f0b2fc4 站）建 CListBoxItem＝AddItem 返回值 | item=0x10000db0 vt=0x6f95b9dc
+  [PASS] 项 +0x214=−0.015f／+0x218=0（CTextFrame ctor 缺省继承——项内缩＝文字偏移链，非逐项内缩写方） | got=0xbc75c28f/0x0
+  [PASS] 项终态：JustV=1／JustH=0／主色白／序号 +0x24=1／高亮条两色 +0x240/+0x244=0（语料菜单高亮走 +0x1f8 文字色通道） | justV=1 justH=0 color=ffffffff idx=1 c240=00000000 c244=00000000
+  [PASS] 项布局子对象表 [+0xb4]＝0x6f95baf4 | got=0x6f95baf4
+  [PASS] 项 slot66（非悬停）→ 惰性建高亮子件 [+0x1b0]＝CHighlightFrame（0x2a4，FUN_6f0a66a0 ctor） | child=0x10001010 vt=0x6f95add4
+  [PASS] 子件 +0x170=1（FUN_6f0a6e70）／色 +0x28c＝[+0x244]=0（FUN_6f0a6e40 变值才写） | f170=1 c28c=00000000
+  [PASS] 子件隐藏（+0xb0&3≠0，槽52 vt+0xd0） | b0=0000000d
+  [PASS] 悬停（域A 位0x20）→ slot66 vt+0xd4 显子件 | b0=0000000c
+  [PASS] 悬停色通道：slot66 读 [+0x240] → FUN_6f0a6e40 写子件 +0x28c=0xFF00FF00 | c28c=ff00ff00
+  [PASS] 域B 0x100＝FUN_6f0be300 置位时入粘滞：FUN_6f0bf320 只清 cur（0x381→0x281）谓词仍真→slot66 非悬停支复写子件色=[+0x244]=0（可高亮门运行期经此对不可关） | b=00000381→00000281 c28c=00000000
+  未决② 定谳（负结论双通道）：①字节级——CListBoxItem 全体域（两 ctor／6f0b2f70→6f0b3000／apply[15] FUN_6f093ef0／apply[21] FUN_6f0945a0／CMenu::Layout 6f0b3430／项 slot66 6f0acd20）零逐项内缩写站；项布局子对象表 +0x18/+0x1c＝自适应宽高无内缩项；②执行台——AddItem 后项 +0x214=−0.015f／+0x218=0（ctor 缺省）。项文字横向位置＝CTextFrame 自身偏移链（+0x214/+0x218），运行期写方＝FUN_6f0a9390（32 站，TEXT apply[6] 0x6f093062 即 FontJustificationOffset 通道）；四个独立 setter（6f095510/6f095540/6f095630/6f095410）全档零引用＝死体
+  悬停高亮绘制站（M-TEXT-2 接线点）：项 slot66 FUN_6f0acd20＝基体 CTextFrame::slot66（0x6f0aa2d0）＋域B 0x100 门（FUN_6f0be380）＋FUN_6f0acb10→FUN_6f0be850(kind0) 惰性取/建高亮子件（+0x1b0，CHighlightFrame 0x2a4，SetAllPoints 后即隐）＋FUN_6f0a6e70(子,1)（+0x170=1）＋色选（悬停 [+0x240]／非悬停 [+0x244]）经 FUN_6f0a6e40 写子件 +0x28c（变值才写＋标脏 [+0x168]=1）＋显隐 vt+0xd4/+0xd0（禁用位2∧域B 0x10 时不隐）。语料菜单两色恒 0（第二 ctor 清零，setter 死体）——可见高亮＝+0x1f8 文字色通道（MenuTextHighlightColor→菜单 +0x204→项 +0x1f8，E-0334 事实④）
+
+## E. Q4 真字体度量链（FUN_6f0e1200）＋kern 原始单位＝字体单位（mode2）＋字形条目生成站
+  [PASS] 静态字节 0x6f0e1204：DAT_6fbbd358（Y）int32 读（floor 2.0/Y 分母；探针 w32 整数写） | got=A158D3BB6F
+  [PASS] 静态字节 0x6f0e1287：test [edi+0x1b8],1（斜体旗标位0） | got=F687B801000001
+  [PASS] 静态字节 0x6f0e128e：mov [edi+0xa4],eax（字号链 cap 32 后写） | got=8987A4000000
+  [PASS] 静态字节 0x6f0e1336：mov [edi+0x1b4],eax（ascender 占比行值） | got=8987B4010000
+  [PASS] 静态字节 0x6f0e133c：mov [edi+0x1b0],edx（＝+0xa4 直拷，E-0224 互证节落定） | got=8997B0010000
+  [PASS] 静态字节 0x6f0e136d：movss [edi+0x1c4],xmm1（sc 写站） | got=F30F118FC4010000
+  [PASS] 静态字节 0x6f0e12bd：movsx ecx,word [esi+0x46]（face ascender；movsx=0FBF） | got=0FBF4E46
+  [PASS] 静态字节 0x6f0e1353：movzx ecx,word [ecx+0xc]（x_ppem＝sc 分子） | got=0FB7490C
+  [PASS] 静态字节 0x6f0e135b：movzx ecx,word [esi+0x44]（face unitsPerEm＝sc 分母） | got=0FB74E44
+  [PASS] 静态字节 0x6f0d7752：push 2（kern mode=2＝原始字体单位，站 0x6f0d775a call 6f7c1ac0） | got=6A02
+  [PASS] FUN_6f7c1ac0 mode0＝(x+0x20)&~0x3F（26.6 半格舍入＝整像素）；mode2（引擎取）跳过缩放与舍入＝原始字体单位 | got=8B0683C02083E0C0
+  [PASS] kern 只取负值＝xor edx,edx; test ecx,ecx; cmovs edx,ecx（0x6f0d76d0 真体） | got=33D285C90F48
+  [PASS] FUN_6f0d9360 生成站：[esi+0x28]=取整宽／[esi+0x30]=同值（后随旗标位0 测试） | got=894628894630F687B8
+  [PASS] 生成站：movss [esi+0x34],xmm0（原宽 f32＝出参 [ebp-0x1c]） | got=F30F114634
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] V-E1 请求 0.012（Y=600→7.2px）半元取整→+0xa4=7、+0xa8=7（非斜体） | a4=7 a8=7
+  [PASS] V-E1b +0x1b0＝+0xa4 直拷=7；+0x1b4＝trunc(965/1215×7+0.5)=6 | b0=7 b4=6
+  [PASS] V-E2 请求 0.022（13.2px→13）：+0xa4=13；+0x1b4＝trunc(965/1215×13+0.5)=trunc(10.825)=10（e0236 判别锚） | a4=13 b4=10
+  [PASS] V-E2b +0x1c4＝x_ppem÷unitsPerEm＝13/1000（f32 位级） | sc=0.013000000268220901 bits=3c54fdf4
+  [PASS] V-E3 斜体旗标位0：+0xa8＝+0xa4−2＝10；+0x1b0 恒＝+0xa4 | a4=12 a8=10 b0=12
+  [PASS] V-E4 请求 0.08（48px）→cap 32（字号链上限真体） | a4=32
+  [PASS] +0x1c0＝有效请求原值（floor 门只进 +0xa4 计算前的 xmm0）
+  度量链全式（FUN_6f0e1200 真体）：+0xa4＝trunc(半元取整(max(请求,2.0/Y))) 上限 32（0x6f0d0310 符号 ±0.5＋0x6f7712e0 截断）；+0xa8＝+0xa4（斜体旗标位0 且 >2 时 −2）；+0x1b0＝+0xa4 直拷（0x6f0e133c）；+0x1b4＝round_half(ascender/(ascender+|descender|)×+0xa4)（face+0x46/+0x48 word、0x6f0d0430 符号链——e0236 勘误注记逐位复核）；+0x1c4＝x_ppem(word[size+0xc])÷unitsPerEm(word[face+0x44])（0x6f0e136d）。字形条目生成（FUN_6f0d9360 站 0x6f0d9424/0x6f0d9453）：+0x28＝出参[ebp-0x28]（取整宽 int）、+0x30＝同值（旗标位1→+2）、+0x34＝出参[ebp-0x1c]（原宽 f32）、+0x3c/+0x40/+0x44＝位图组（出参由 FUN_6f0e2b10＝FT 装载＋位图行取填写；FT slot 内部换算沿留）。kern（未决⑤ 闭）：对步进缺项路 0x6f0d775a call 6f7c1ac0(mode=2)＝驱动级 get_kerning 原始值（字体单位；mode2 在 FUN_6f7c2630 缩放与 (x+0x20)&~0x3F 舍入之前直返）；引擎 cmovs 只取负值后 ×sc（+0x1c4）换算像素——e0334 合成 (kern −64, sc 1/64)＝−1px 与此一致
+
+## F. Q5 槽8 体（FUN_6f09cf10→FUN_6f09cee0 换焦点帧）＋dt 钳位零写方（负结论）＋光标帧旗标块＋槽15 路由（查库引 E-0244）
+  [PASS] 静态字节 0x6f09cf19：mov eax,[0x6fbb9d94]（全局焦点帧；A1 直址形） | got=A1949DBB6F
+  [PASS] 静态字节 0x6f09cf27：call FUN_6f09cee0（真体：旧焦点 vt+0xa0 槽40、新焦点 vt+0x9c 槽39 尾跳） | got=E8B4FFFFFF
+  [PASS] 静态字节 0x6f09ceeb：FUN_6f09cee0：target==old → no-op（je 0x6f09cf0e） | got=7421
+  [PASS] 静态字节 0x6f09cf01：FUN_6f09cee0：target≠0 → 不跳（后段 mov [全局],esi＋jmp vt+0x9c） | got=740B
+  [PASS] FUN_6f0a3680 dt 钳位门＝cmp [+0x1a4],0 / je（clamp(dt,0,+0x1a8)，真体） | got=83BFA40100000074
+  [PASS] CEditBox 族区间 [0x6f0ae290,0x6f0b1300) 内 +0x1a4/+0x1a8 零写站（重同步扫描；使能位不写→dt 钳位门恒闭，M-CARET-W 未决4 闭） | ce_hits=[]
+  [PASS] 钳上限缺省写站 0x6f0a2cdb＝mov [esi+0x1a8],0x3f000000（0.5f，CFrame 族构造链） | got=C786A80100000000003F
+  [PASS] 槽11 显隐分支＝test byte [光标帧+0xb0],3（非 +0x2c&3；e0108 摘要勘误已在档 e0108 增补Z） | got=8B8E58020000F681B0000000038B017510
+  [PASS] 节点池 0x6fbb8770 经 thunk 0x6f002470 初始化 | elem=0x8 cap=0x400
+  [PASS] 节点池 0x6fbb8784 经 thunk 0x6f002430 初始化 | elem=0x10 cap=0x400
+  [PASS] 节点池 0x6fbb8798 经 thunk 0x6f002450 初始化 | elem=0x10 cap=0x100
+  [PASS] 节点池 0x6fbb9e38 经 thunk 0x6f002b50 初始化 | elem=0x10 cap=0x80
+  [PASS] 节点池 0x6fbba0d4 经 thunk 0x6f002de0 初始化 | elem=0x14 cap=0x100
+  [PASS] 节点池 0x6fbba138 经 thunk 0x6f002f70 初始化 | elem=0x14 cap=0x40
+  [PASS] ctor 后 +0x1a4＝0（钳位门闭）／+0x1a8＝0.5f（钳上限缺省；负结论通道二） | a4=0 a8=3f000000
+  [PASS] 光标帧 +0x258 文字旗标块 [[+0x1f0]]＝0x3008（FIXEDSIZE 8｜IGNORECOLORCODES 0x1000｜IGNORENEWLINES 0x2000——与主文字帧同族；M-CARET-W 未决9 闭） | flags=00003008
+  [PASS] 槽8(1)＝FUN_6f09cee0 换全局焦点帧 0x6fbb9d94→本编辑框 | glob=0x10000aa0
+  [PASS] 槽8(0) 且本框为当前焦点＝清全局（arg=0 经 cmove：非当前焦点则原样喂回＝no-op） | glob=0x00000000
+  槽15 路由（M-CARET-W 未决7 闭·查库命中即引不重取）：E-0244 事实③ 鼠标族投递目标三级优先＝DAT_6fbb9d80（捕获）→DAT_6fbb9d8c（接管者）→DAT_6fbb9d90（活动控件）；事实④ CControl 槽15＝0x6f0bedf0 抬起点击（CEditBox 族覆写＝0x6f0afac0），点击门＝事件+0x14 钮掩码==this+0x1dc（同钮捕获校验）∧域B bit1==0；捕获 setter＝FUN_6f09c6f0/FUN_6f09c750（DAT_6fbb9d7c/9d80）。产品接线（第 108 轮 caret_click）路由条件补注即可
+
+## G. Q6：FontFlags 八名表全录（0x200 有名／0x400 无名）＋FUN_6f2a2540 外层（省略号串）＋6f7712e0 域外路径＋初始文本来源
+  [PASS] FontFlags 名表 0x6f959c98 全录（8 项）＝FIXEDSIZE 8／PASSWORDFIELD 100／FIXEDCOLOR 10／NONPROPORTIONAL 20／HIGHLIGHTONMOUSEOVER 200／NOWRAP 1／IGNORECOLORCODES 1000／IGNORENEWLINES 2000 | got=[('FIXEDSIZE', 8), ('PASSWORDFIELD', 256), ('FIXEDCOLOR', 16), ('NONPROPORTIONAL', 32), ('HIGHLIGHTONMOUSEOVER', 512), ('NOWRAP', 1), ('IGNORECOLORCODES', 4096), ('IGNORENEWLINES', 8192)]
+  [PASS] 未决⑧ 闭：格式化旗标 0x200＝HIGHLIGHTONMOUSEOVER（有名）；0x400＝名表无条目（无名，格式化改写支仅登记向量沿 E-0334）
+  [PASS] FUN_6f2a2540 直调集含 {6f2a2300 改写体, 6f17fa90 适配, 6f050150/6f050190 字符界步进, 6f771a66 strncpy, 6f120634/6f12063a 拷贝/拼接} | got=['0x6f050150', '0x6f050190', '0x6f120634', '0x6f12063a', '0x6f1206e2', '0x6f17fa90', '0x6f2a2300', '0x6f771125', '0x6f771a66']
+  FUN_6f2a2540 外层全式（未决⑨ 闭）：串空→dst[0]=0；FUN_6f2a2300 改写后 FUN_6f17fa90(旗标 0x800、前字 0.0) 得 fit；fit==0→dst[0]=0；FUN_6f050150 自串首逐字符前进 fit 次得字节截点 esi（esi==0→dst[0]=0）；rawlen≤esi→整串拷贝（FUN_6f120634，钳 [ebp+0x14]）；否则 strncpy(dst,src,min(esi,limit−1))＋dst[esi]=0→按字符边界回退裁尾（先 −1 再 FUN_6f050190 至多 3 站，每站清尾）→FUN_6f12063a 拼接 "..."（0x6f974f6c）
+  [PASS] FUN_6f7712e0 域外门：cmp eax,0x7f800000 / jae 0x6f77146b（NaN/±inf） | got=3D0000807F0F834C
+  [PASS] 0x6f77146b＝mov edx,8; call 0x6f77147d（CRT FP 异常通道：fnstcw 掩码测试→fldcw 强制→求值；掩码全开时返回 edx=0x80000000） | got=BA08000000E80800000033C0
+  未决⑥（静态可及部分）闭：FUN_6f7712e0 域外（NaN/±inf、|x|≥2^52 级）＝CRT FP 异常通道 0x6f77147d（edX=8/0x10 按情形）——预算式 max_w≤0 → budget=trunc(0+1.0)=1（非异常，容纳 0–1 字）；NaN 走异常路（Rust 侧不仿真，登记即可）。预算式 x87 双舍入边界已由 R109 消费窗 64 位有效数有理数精确仿真消解（e0334 消费注记）
+  [PASS] GamePort SetText 站 0x6f2952ad＝call 0x6f0b0450（E8） | got=E89EB1E1FF
+  [PASS] GamePortEditBox 初始文本＝FUN_6f295030（Options 装载主体）站 0x6f2952ad：FUN_6f023ed0(mgr,0x2f) 取配置值→FUN_6f1205d4 以 "%u"（0x6f964e34）格式化→FUN_6f0b0450 SetText([控件+0x228],1)（未决① GamePort 半闭） | fmt='%u'
+  PlayerNameEditBox 初始文本＝负结论三通道：①FUN_6f0b0450 全档 72 E8 站中 LocalMultiplayerJoin 装载带（0x6f2e/0x6f2f）零站；②ctor 第 4 栈参＝0（E-0334 事实① 运行时类 FUN_6f288780 传 0）；③FDF 块无 EditText/Text 属性（E-0334 事实③ 语料普查）。初始文本＝空（编辑框自用户输入起才非空）。CTextFrame::SetText(FUN_6f0aa130) 直写 +0x254 的旁路通道未逐站追踪（超出本问预算，沿留）
+  FUN_6f0b0350（ChatFont 八帧柄）调用站四件＝0x6f2b7fa2（FUN_6f2b7560）／0x6f2bc203（FUN_6f2bbe90）／0x6f2bce70（FUN_6f2bcd60）〔聊天屏带，联网面出范围〕／0x6f37f661（FUN_6f37f380）（未决⑦ 前半：站已录，语义归聊天面刀）。FUN_6f099ac0（旗标重映射）调用方＝SetFont 自身 0x6f09ce83＋FUN_6f34f480 双站（0x6f34f580/0x6f34f5ad）（未决⑦ 后半：非菜单线，沿留）
+
+## Z. 替身清单（执行台内被替换的叶子体；其余全部真字节）
+  B：FUN_6f17fb90 测宽替身（width_of(ln)=ln×5px；模型同参）；槽8 FUN_6f09cf10 记录替身（argc=1＝真体 ret 4，真体另证于本班：FUN_6f09cf10→FUN_6f09cee0 换全局焦点帧 0x6fbb9d94）；容器布局 GetRect 走真字节（写 +0x44..+0x54 四浮点＋门 +0x54=1）
+  C：FUN_6f771ab4（4 槽 vector 构造原语）替身 argc=5；基 ctor FUN_6f0a0b80 及其余全真字节
+  E：FUN_6f7c3d30（FT_Request_Size）替身＝写 word[size+0xc/+0xe]＝E_PPEM（真体读 face/size 词再经驱动级分派，级联不入证据）；合成对象＝font(0x300)/handle(+0xa0→H,H+0x24→face)/face{+0x44 upem,+0x46 asc,+0x48 desc,+0x58→size}/size{+0xc x_ppem,+0xe y_ppem}；6f0e1bb0＝[ecx+0x24] 直取真体；DAT_6fbbd358 探针置值
+
+-- SUMMARY PASS=133 FAIL=0 SKIP=0
