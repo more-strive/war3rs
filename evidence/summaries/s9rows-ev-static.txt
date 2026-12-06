@@ -18,6 +18,7 @@
 [PASS] q1_sb_setheight_call
 [PASS] q1_sb_neg
 [PASS] q1_sb_setpoint
+[PASS] q1_cap_start
 [PASS] q1_cap_div
 [PASS] q1_cap_conv
 [PASS] q1_cap_negbase
@@ -28,6 +29,7 @@
 [PASS] q1_row_y_formula
 [PASS] q1_row_i_cvt
 [PASS] q1_row_x
+[PASS] q1_row_setpoint_call
 [PASS] q1_cvt_table
 [PASS] q1_negmask
 [PASS] q1_row_create_hook
@@ -88,6 +90,8 @@
 [PASS] q5_rec_create
 [PASS] q5_handle_copy
 [PASS] q5_rec_fields
+[PASS] q5_rec_copy1
+[PASS] q5_rec_copy2
 [PASS] q5_out_dword
   沿留：kind 值（record+0x38b8）在 WorldLoad 解析域内的填充内环未逐句；FUN_6f76df00=记录显示名填充体（边界在档）。
 
@@ -141,4 +145,4 @@
 
 ## 摘要
   行锚公式：row.SetPoint(TOPLEFT→容器TOPLEFT, x=[+0x204], y=−([+0x200]+i×([+0x230]+[+0x234])))；row.SetHeight([+0x230]=0.02)；row.SetWidth(w−2×[+0x204])；容量=(h−[+0x208]−[+0x200])/([+0x230]+[+0x234])（负域 1−x 取负）；滚动条 SetHeight(h−[+0x208]−[+0x200])、SetPoint(TOPRIGHT→容器TOPRIGHT, −[+0x20c], −[+0x200])；四内缩 ctor 全 0.013125f。
-  检查 125 项：PASS 125 / FAIL 0
+  检查 129 项：PASS 129 / FAIL 0

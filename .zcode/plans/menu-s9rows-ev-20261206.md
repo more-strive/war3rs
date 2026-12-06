@@ -38,7 +38,9 @@
 
 ## 收班
 
-- **主提交**（见提交消息回填）：码面零改动（纯取证窗）；新增探针 `evidence/parsers/probe_s9rows_ev_static.py`（125/125）＋摘要 `evidence/summaries/s9rows-ev-static.txt`（sha256 `4e807710…f87dd`，--write 双跑同哈希＋--check 一致）＋四详情档「增补（S9ROWS-EV）」节＋EVIDENCE 四行增补 token＋TRACKS 四处＋菜单台账 R117 节＋本记录。共享文档全走 HEAD blob（基＝提交时 HEAD，锚断言全 1）。
+- **主提交 `68fa0bbf`**（2026-12-06 20:29；files changed=10 逐项核对，+538/−8）：探针＋摘要＋四详情档「增补（S9ROWS-EV）」节＋EVIDENCE 四行增补 token＋TRACKS 四处（总览 TR-GLUE 行/台账末节索引菜单行 116→117/TR-GLUE 待取证⑦闭/TR-GLUE 前沿⑩）＋菜单台账 R117 节＋本记录。共享文档全走 HEAD blob（blob 基 `7eb3ede3`＝提交时 HEAD；期间他窗 FXENV-EV3 落库一次，blob 重建锚断言全 1 后提交）。
 - **查库修正如实记**：LMCREATE-W 洞单③（MinimapImage 装载体）在 E-0321 已闭——本窗查库命中后转引用，不重复取证；洞单其余六问确认真洞后本窗闭。
-- **钉值交叉核**：`pin_crosscheck.py` 对本提交跑（结果见提交消息回填）；每问钉值均进探针与摘要。
+- **文档门**：`evidence_index_format` 隔离树（`git archive` 基＋本窗 blob 置入＋testdata Junction）5/5——首跑 1 红＝E-0331 增补 token 段 52 字超 50，缩短后绿（隔离树与共享 target 遭他窗构建锁排队，读数以后台完成日志为准）。
+- **钉值交叉核**：`pin_crosscheck.py 68fa0bbf`＝点名地址 145 个、双零命中 4 个（`0x6f28e000` 段首站／`0x6f28e250` 行 SetPoint 调用站／`0x6f6fc6d0`/`0x6f76baa0` 记录域拷构造 callee）→按纪律补钉：探针加 4 检查（125→**129/129 PASS**），摘要换版 sha256 `2d6e89df97cd1f4f7d4549d4cd7b46189352b773b9355eba79cdd2003e3b8499`（5054B，--write 双跑同哈希＋--check 一致），四详情档/台账/TRACKS 的 sha 引用随本补丁笔同批更新（`patch_docs.py` 对 HEAD 已入库文本原地替换，锚断言全 1）。
+- **账目补丁提交**（见提交消息回填）：探针＋摘要＋四详情档＋TRACKS＋台账（PATH=BLOBFILE）＋本记录。
 - 全量未跑（多窗口令 2026-12-05）；原版一致性口径不适用（纯取证）。
