@@ -1,0 +1,58 @@
+# E-0313 增补（FXENV-EV3）真字节执行台摘要（闪电每帧体·RNG 开局·光照读数·差报方向）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+## S 闪电专用 RNG 槽 0x6fbf16a0 开局状态（全新实例；只跑静态初始化）
+  [PASS] S.pre-init 初始化前槽=[0, 0]（BSS 零态或未映射）
+  [PASS] S.post-crt-init CRT 初始化（0x6f944720 全表）后槽={0x00000000, 0x00000000}
+  [PASS] S.init0-model init(0) 模型={0x00000000, 0x00000000}（种子站 0x6f019200 push 0）
+  [PASS] S.t3-contamination {0x12345678,0x7c746084} 步进 18 次={0xee721ed6, 0x34708874}＝旧 T4 geo.rng-slot-value 门值（同台复用残留，非开局态）
+  S 合计 4/4
+  S 合计 4/4
+
+## S2 FUN_6f771fe0 fmod thunk 补真语义（弹两参压一参；site hook 记被除数/算除数）
+  [PASS] S.fmod-thunk-bytes thunk=jmp [0x6f94e3f8]（ff25f8e3946f）
+  [PASS] S.fmod-thunk-pad thunk 后 int3 垫区可覆写（cccccccccccccccc）
+## F 每帧体 fmod 相位（FUN_6f87b3b0 真字节；FUN_6f771fe0 thunk 补真语义）
+  [PASS] F.v1-scale2 scale=2.0 dt=0.3 phase0=0.5 → 0x3f4ccccd（模型 (double)(f32和) mod (double)scale→f32 = 0x3f4ccccd）
+  [PASS] F.v1b-wrap wrap 向量 0x3e9999a0（模型 0x3e9999a0）
+  [PASS] F.v2-zero-clear scale=0 → 清 0（ucomiss/la/test 0x44/jnp 相等支）
+  [PASS] F.v3-nan-fmod scale=NaN → 走 fmod 支，结果 NaN 位型 0x7fc00000
+  [PASS] F.v4-neg-dt 负 dt → fmod 保号 0xbe99999a（模型 0xbe99999a，无钳制）
+  F 合计 5/5
+  F 合计 5/5
+## U 每帧体脏位重生成＋UV/索引装配＋0.75/0.25 抖动（真字节，非对角）
+  [PASS] U.frame1-points 帧一 10 点逐位一致（gen1 存储→blend gen2；点 0 不抖动）
+  [PASS] U.frame1-count 点向量 count=cap=10（resize 精确配额）
+  [PASS] U.frame1-rng RNG 末态 {0xd050bd26, 0x78b07c08}（两代各 3×(n−2)=9 步）
+  [PASS] U.uv-pairs 20 UV 对逐位一致（内点 v=0.0/1.0 交替；首末列 4 对=(0或1, 0.5) 常量覆写）
+  [PASS] U.uv-cache UV 向量 count=cap=2·n=20（缓存字段 [+0x68]=cap）
+  [PASS] U.idx-words 索引字=身份序 0..19
+  [PASS] U.vecB-zero 向量 B（+0x58）= 2·n×12B 全零（resize 零填充，本帧体不写值）
+  [PASS] U.dirty-cleared 帧尾脏位清 0
+  [PASS] U.buf-init 全局缓冲惰初始化一次（[0x6fbf16b4]bit0=1，cap=10）；FUN_6f77121f 调 1 次
+  [PASS] U.regstatic-once 登记壳恰调 1 次（惰初始化门）
+  [PASS] U.frame2-points 帧二（dirty=0）10 点逐位一致（无重生成，仅 gen3+blend＝逐帧抖动）
+  [PASS] U.frame2-rng RNG 末态 {0x05e9f8ce, 0x18641444}（仅一代 9 步）
+  [PASS] U.cache-hit-uv 缓存命中（2n==[+0x68]）→ UV 不重建（canary 保留）
+  [PASS] U.cache-hit-points 缓存命中帧 10 点仍逐位抖动（gen4+blend）
+  [PASS] U.cache-hit-dirty 脏位清 0
+  [PASS] U.point0-anchored 点 0 = A 原值（blend 环 i=1..n−1）
+  U 合计 16/16
+  U 合计 16/16
+## L 光照回调读数三体（真字节）＋Q5 差报方向定谳
+  [PASS] L.A1 a=+0x398=2 b=+0x39c=3 T=0.5 → 0x3eaaaaab（=（a×T)÷b；IEEE 0.3333333432674408≈1/3，|Δ|≤4 ulp＝软除 LUT 谱 §S）
+  [PASS] L.A2 a=7 b=3 T=0.5 → 0x3f955555（IEEE 1.1666666269302368）
+  [PASS] L.A3-t0 T=0 → 0x00000000
+  [PASS] L.B 槽 edx=8 [srec+0x1c] 12B 快照透传（真字节三体直跑）
+  [PASS] L.C [+0x18c] 12B 直拷
+  [PASS] Q5.softsub soft_sub(edx=&2.5, 栈=&1.0) → 0x3fc00000＝*edx−*栈参（1.5）
+  [PASS] Q5.diff-1to2.5 cur=1.0 v=2.5 → 差报 0x3fc00000＝v−cur＝新−旧（A1 行 1 同值；接收方 ecx=域）
+  [PASS] Q5.diff-.05to2.5 cur=0.05 v=2.5 → 0x401ccccc（A1 行 7 同值 2.45）
+  L 合计 8/8
+  L 合计 8/8
+## M 管理器逐记录壳 FUN_6f87b640（真字节；FUN_6f87b3b0 记录桩）
+  [PASS] M.order 处理序=[slot2, slot0]（esi 逆序 dec 遍历 count−1→0；slot1 旗=0 跳过）
+  [PASS] M.dt-value dt 以值传参进每帧体（push 槽 movss 装载）
+  M 合计 2/2
+  M 合计 2/2
+
+checks: 37 / 37

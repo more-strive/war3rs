@@ -1,0 +1,126 @@
+# E-0313 增补（FXENV-EV3）静态取证摘要（闪电每帧体·脏位站·RNG 槽·复用表·差报方向）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 函数清单（EV3 新开面；入口/首指令字节门/角色）
+  FUN_6f87b3b0 0x6f87b3b0  head=558bec83ec140f57  # 闪电记录每帧体（fmod 相位/脏位门/UV·索引装配/全局缓冲惰初始化＋二次生成＋0.75·0.25 抖动）
+  FUN_6f87b640 0x6f87b640  head=558bec56578bf98b  # 闪电管理器逐记录壳（esi 逆序 dec 遍历；[mgr+0x28] 旗表 0 跳过；dt 值传参 push 槽）
+  FUN_6f87a7f0 0x6f87a7f0  head=558bec568b750c57  # Move 端点写站（A/B 各自写后 [+0x48]=1）
+  FUN_6f87a1f0 0x6f87a1f0  head=558bec6aff681106  # 创建/字段装填体（SLK 行→记录；Duration→[+0x44] 站 0x6f87a3e9；脏位站×3）
+  FUN_6f87b1e0 0x6f87b1e0  head=558bec8b49088b45  # SetColor 核（仅写 [+0x38]，不置脏）
+  FUN_6f76eca0 0x6f76eca0  head=558becff75085251  # Move 壳（push idx/&A/&B 共栈转发 FUN_6f87a7f0）
+  FUN_6f76f580 0x6f76f580  head=558bec8b4508518b  # SetColor 壳（argb 装栈转发 FUN_6f87b1e0）
+  FUN_6f879ed0 0x6f879ed0  head=568bf1c706000000  # 闪电记录 ctor（[+0x48]=1 站 0x6f879f6f＝Create 置脏）
+  FUN_6f771fe0 0x6f771fe0  head=ff25f8e3946fcccc  # CRT fmod 导入 thunk（jmp [0x6f94e3f8]；st1=被除数/st0=除数）
+  FUN_6f77121f 0x6f77121f  head=558becff7508e84c  # 静态析构登记壳（FUN_6f771176=_onexit 链；返回值被调用方忽略）
+  FUN_6f0d3620 0x6f0d3620  head=558bec568bf1578b  # 12B 元素 resize（[+0]=n 精确配额，尾部 mov [esi+4],n；新元素零填充）
+  FUN_6f0f1be0 0x6f0f1be0  head=558bec568bf1578b  # 8B 元素 resize（UV 对；cap=2n）
+  FUN_6f0f1b80 0x6f0f1b80  head=558bec568bf1578b  # 2B 元素 resize（索引字；cap=2n）
+  FUN_6f019200 0x6f019200  head=6a00b9a016bf6fe8  # 闪电 RNG 槽静态播种站（push 0; mov ecx,0x6fbf16a0; call FUN_6f1ae7e0）
+  FUN_6f713ca0 0x6f713ca0  head=558bec83ec08538b  # 贴花槽分配体（[coll+0x14] 复用表 LIFO 尾弹；空则新槽；FUN_6f7290b0 装填；失败回推返 −1）
+  FUN_6f736910 0x6f736910  head=558bec538b5d0856  # 贴花销毁核（FUN_6f736350 释放＋索引无条件压 [coll+0x14] 尾）
+  FUN_6f7426d0 0x6f7426d0  head=558bec5153568bf1  # 贴花集合逐记录宿主（完结 ret0 索引压 [coll+0x14] 尾）
+  FUN_6f76d800 0x6f76d800  head=558bec515356578b  # CreateUbersplat 核（行解析→FUN_6f713ca0）
+  FUN_6f76f020 0x6f76f020  head=83f9ff741451e835  # DestroyUbersplat 核（转发 FUN_6f736910）
+  FUN_6f87b910 0x6f87b910  head=558bec6aff687806  # CSplatEmitter ctor（vt 0x6fa67ae8；内嵌 RNG [+0x94] seed0＋导入双 16 位重播种——非闪电槽）
+  FUN_6f36ea90 0x6f36ea90  head=558bec83ec0c568b  # 光照回调 A（out=([light+0x398]×T)÷[light+0x39c]；除数=遗留 push 字节流）
+  FUN_6f362650 0x6f362650  head=558bec8b899c0100  # 光照回调 B（[light+0x19c]→FUN_6f3431c0→槽 edx=8→12B）
+  FUN_6f36ea70 0x6f36ea70  head=f30f7e818c010000  # 光照回调 C（[light+0x18c] 12B 直拷）
+  FUN_6f18e700 0x6f18e700  head=558bec8b4110568b  # 槽取数体（edx=槽号选址；[esi+0xd]bit4 刷新回调门；[esi+0x1c] 12B 出参）
+  FUN_6f03afb0 0x6f03afb0  head=558bec8b510c83ec  # float 属性写核（v=[ebp+8] 按引用；diff=soft_sub(edx=&v,栈=&钳后值)＝新−旧）
+  FUN_6f10e2c0 0x6f10e2c0  head=558bec5156578bf9  # 差报接收（域基值+diff 软加、钳 [域+0x80,+0x84]、写 [域+0x78]、FUN_6f10e820 发布）
+  FUN_6f0528b0 0x6f0528b0  head=558bec518b45088b  # 软减（dst=*edx−*栈参）
+
+## §2 专用 RNG 槽 0x6fbf16a0／0x6fbf16a8 引用普查与静态播种
+  0x6fbf16a0 .text imm32=['0x6f019203', '0x6f87a521', '0x6f87a55f', '0x6f87a5a3'] 非.text=无  # 播种站＋几何体三步进站
+  0x6fbf16a8 .text imm32=['0x6f87b56d', '0x6f87b5a1'] 非.text=无  # 惰初始化清零站＋push 实参站
+  播种站 0x6f019200 = 6a00b9a016bf6fe8d4551900c3  # push 0; mov ecx,0x6fbf16a0; call FUN_6f1ae7e0(初始化体) → init(0)={0,0}
+  .rdata 注册位=0x6f9509c8（CRT 初始化函数指针表项，静态初始化时执行）
+  同族直存 BSS RNG 槽（static-init 播种站逐个解码）：
+    mov ecx,0x6fbe3f74 @0x6f005562  seed=0
+    mov ecx,0x6fbe3f94 @0x6f005592  seed=0
+    mov ecx,0x6fbe4044 @0x6f005605  seed=0x53705269（'SpRi' FourCC）
+    mov ecx,0x6fbe610c @0x6f008e32  seed=0
+    mov ecx,0x6fbe6dc4 @0x6f009662  seed=0
+    mov ecx,0x6fbf16a0 @0x6f019202  seed=0
+    FUN_6f87b910（CSplatEmitter ctor）内嵌 RNG [esi+0x94]：seed0 站 0x6f87ba15＋导入 [0x6f94e414] 双 16 位重播种站 0x6f87baae（非闪电槽）
+
+## §3 闪电域 0x6f879000..0x6f87d000 脏位 [+0x48]／Duration [+0x44] 普查（函数界走查＋disp8 兜底扫）
+    +0x48  0x6f879f6f  mov dword ptr [esi + 0x48], 1
+    +0x48  0x6f87a365  mov dword ptr [ecx + 0x48], 1
+    +0x48  0x6f87a389  mov dword ptr [ecx + 0x48], 1
+    +0x48  0x6f87a3a0  mov dword ptr [eax + 0x48], 1
+    +0x48  0x6f87a813  mov dword ptr [edx + 0x48], 1
+    +0x48  0x6f87a836  mov dword ptr [ecx + 0x48], 1
+    +0x48  0x6f87aa42  mov dword ptr [edi + 0x48], 1
+    +0x48  0x6f87affc  mov dword ptr [esp + 0x48], 0
+    +0x48  0x6f87b1bd  mov dword ptr [ecx + 0x48], 1
+    +0x48  0x6f87b265  mov dword ptr [ecx + 0x48], 1
+    +0x48  0x6f87b2e4  mov dword ptr [ecx + 0x48], 1
+    +0x48  0x6f87b3fc  cmp dword ptr [esi + 0x48], 0
+    +0x48  0x6f87b558  mov dword ptr [esi + 0x48], 0
+    +0x48  0x6f87b96c  mov dword ptr [esi + 0x48], 0
+    +0x48  0x6f87c49d  cmp eax, dword ptr [edi + 0x48]
+    +0x48  0x6f87c553  mov edx, dword ptr [edi + 0x48]
+    +0x44  0x6f87a3e9  movss dword ptr [ecx + 0x44], xmm0
+    +0x44  0x6f87a786  mov ecx, dword ptr [ecx + 0x44]
+    +0x44  0x6f87a79c  fld dword ptr [eax + 0x44]
+    +0x44  0x6f87a9fc  mov dword ptr [esp + 0x44], eax
+    +0x44  0x6f87aa25  mov eax, dword ptr [esp + 0x44]
+    +0x44  0x6f87ac73  mov dword ptr [esp + 0x44], eax
+    +0x44  0x6f87ad88  movss xmm4, dword ptr [esp + 0x44]
+    +0x44  0x6f87af27  mov dword ptr [esp + 0x44], eax
+    +0x44  0x6f87aff4  mov dword ptr [esp + 0x44], 0
+    +0x44  0x6f87b965  mov dword ptr [esi + 0x44], 0
+    +0x44  0x6f87ba5c  lea ecx, [edx + 0x44]
+  disp8 兜底扫（[reg+0x44] 形态原始字节对）=4 处（含数据区噪声，逐条经函数走查归类）
+
+## §4 每帧体 UV/索引装配与抖动关键字节钉值
+  [0x6f87b3c2] = 0f2ec89ff6c4447b  # ucomiss xmm1,xmm0; lahf; test ah,0x44; jnp 清 0 支（相等→清）
+  [0x6f87b3cb] = f30f104508f30f58467c0f5ac0  # addss dt+phase→cvtps2pd→fld；除数同路→call FUN_6f771fe0
+  [0x6f87b3f0] = d95e7c  # fstp dword [esi+0x7c]（double→f32 舍入存相位）
+  [0x6f87b3fc] = 837e48000f  # cmp [esi+0x48],0; je（脏位门）
+  [0x6f87b40b] = 50  # push &[esi+0x4c]（重生成 out=点向量 [+0x4c]）
+  [0x6f87b41c] = 03ff  # add edi,edi（2n）→inv=1/(2n−2) [ebp+8 槽复用]
+  [0x6f87b442] = 3b7e68  # cmp edi(2n),[esi+0x68]（UV 向量 cap＝重建缓存键）
+  [0x6f87b4ee] = c745f40000003f  # 边界对 v=0x3f000000（0.5f）内点 v=0.0/0x3f800000（1.0f）
+  [0x6f87b51d] = c745f00000803f  # 末列 u 常量 1.0f 覆写（pair[2n−2/2n−1]）
+  [0x6f87b4c6] = 8b46780f  # mov eax,[esi+0x78]（索引字数组）→word[i]=i 身份序
+  [0x6f87b558] = c7464800000000  # mov [esi+0x48],0（两路汇合清脏）
+  [0x6f87b55f] = a1b416bf6f  # mov eax,[0x6fbf16b4]（惰初始化门 bit0）
+  [0x6f87b575] = 6830dd946f  # push 0x6f94dd30（缓冲释放 thunk＝free [0x6fbf16b0]）
+  [0x6f9654a0] = 0000403f  # rec 点权 0.75f
+  [0x6f9517a0] = 0000803e  # 缓冲点权 0.25f
+  [0x6f87a813] = c7424801000000  # Move A 写后 [+0x48]=1
+  [0x6f87a836] = c7414801000000  # Move B 写后 [+0x48]=1
+  [0x6f87b1ef] = 894138  # SetColor 核写 [rec+0x38]（无 +0x48 站＝不置脏）
+  [0x6f879f6f] = c7464801000000  # 记录 ctor [+0x48]=1（Create 置脏站）
+  [0x6f87a3e9] = f30f114144  # 创建体 Duration→[ecx+0x44]（SLK Duration 列入记录）
+  [0x6f87b965] = c7464400000000  # FUN_6f87b910 重置路径 [esi+0x44]=0（写站非读站）
+  [0x6f36ead5] = e8  # call FUN_6f0527e0（软乘 [light+0x398]×T）
+  [0x6f36eadf] = e8  # call FUN_6f052af0（软除 ÷[light+0x39c]＝遗留 push 除数）
+  [0x6f03b011] = 8b5508  # mov edx,[ebp+8]＝&v（指针参；soft_sub 被减数=新值）
+  [0x6f03b01a] = 50e8  # push &[ebp-4]（钳后当前值）→call FUN_6f0528b0
+  [0x6f10e2de] = e8  # FUN_6f10e2c0 内 soft_add(基+diff)→钳→写 [域+0x78]
+
+## §5 CRT fmod（FUN_6f771fe0＝jmp [0x6f94e3f8]）三调用站实参装载序（st1=被除数,st0=除数）
+  0x6f87b3dd: dd45f00f5ac1  # 闪电相位：fld (double)(f32(dt+phase))→st1；fld (double)TexCoordScale→st0
+  0x6f134072: dd45d4d9e889  # 分数提取站：fld x→st1；fld1→st0＝frac(x)（fmod(x,1.0) 语义定谳）
+  0x6f87c78f: dd45f8d9e8e8  # 昼夜色表站：fld 值→st1；fld1→st0 同形
+
+## §6 差报方向字节链（FUN_6f03afb0 尾段）
+  0x6f03b00c..0f: 8b018d4dec8b55088945fc8d45fc50e890780100508bcee8
+  读式：eax=[ecx]=钳后当前值→[ebp-4]；edx=[ebp+8]=&v；push &[ebp-4]；call FUN_6f0528b0
+  FUN_6f0528b0 语义（E-0253 增补二·6）＝dst=*edx−*栈参 ⇒ diff=v−钳后当前值＝新−旧；
+  FUN_6f10e2c0(ecx=域,栈=&diff)：基值+diff 软加→钳 [域+0x80,+0x84]→写 [域+0x78]→FUN_6f10e820(域,&基,0) 发布。
+
+## §7 贴花复用表 [coll+0x14]（{+0 容量,+4 计数,+8 数组}）四链站
+  [0x6f713d2a] = 8b431c  # alloc 体读 [coll+0x1c] 数组（计数 [coll+0x18]）
+  [0x6f713d37] = 8b00  # eax=[array+(count−1)*4]＝LIFO 尾弹
+  [0x6f73696d] = 891a  # 销毁核 [array+count*4]=ebx（索引）＋[coll+0x18]+1
+  [0x6f73691a] = 3b5e08  # cmp ebx,[coll+8]（h≥count 无操作）
+  [0x6f742769] = 891c91  # 完结宿主 [array+count*4]=ebx（索引，非指针）
+  [0x6f713e1d] = 890491  # 装填失败回推 [ecx+edx*4],eax（[ebp-4]=槽号）→or eax,-1 返 −1
+  [0x6f76d8c2] = e8  # FUN_6f76d800 尾 call FUN_6f713ca0（同表弹尾）
+  [0x6f76f034] = e8  # FUN_6f76f020 尾 call FUN_6f736910
+
+checks: 76 / 76
