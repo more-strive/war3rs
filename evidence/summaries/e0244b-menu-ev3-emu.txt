@@ -1,0 +1,41 @@
+# E-0244 事实③ 勘误裁决（MENU-EV3 Q1）uc_emu32 真字节向量
+  [PASS] E0.sha：Game.dll sha256 与在档一致
+  [PASS] E0.selftest：uc_emu32 标定自检：-- 自检 10/10 PASS
+  台架：三对象@0x10000330,0x10000440,0x10000550 三虚表@0x10000230,0x10000340,0x10000450 九槽哨兵@0x14000000..（每对象一页偏移）
+
+§E1 四纯 helper（ca/cb/cc/cd）九组合
+  [PASS] E1.FUN_6f09bc10_ca.grid：九组合＋全零全合（生效序 C＞A＞T；CAT→CAP vt+0x40；CA0→CAP vt+0x40；C0T→CAP vt+0x40；C00→CAP vt+0x40；0AT→ACT vt+0x40；0A0→ACT vt+0x40；00T→TAKE vt+0x40；000(零派发)→[]；000(零派发)→[]）；栈参=事件指针 0x100007a0 实证
+  [PASS] E1.FUN_6f09bc80_cb.grid：九组合＋全零全合（生效序 C＞A＞T；CAT→CAP vt+0x44；CA0→CAP vt+0x44；C0T→CAP vt+0x44；C00→CAP vt+0x44；0AT→ACT vt+0x44；0A0→ACT vt+0x44；00T→TAKE vt+0x44；000(零派发)→[]；000(零派发)→[]）；栈参=事件指针 0x10000a20 实证
+  [PASS] E1.FUN_6f09bbd0_cc.grid：九组合＋全零全合（生效序 C＞A＞T；CAT→CAP vt+0x48；CA0→CAP vt+0x48；C0T→CAP vt+0x48；C00→CAP vt+0x48；0AT→ACT vt+0x48；0A0→ACT vt+0x48；00T→TAKE vt+0x48；000(零派发)→[]；000(零派发)→[]）；栈参=事件指针 0x10000ca0 实证
+  [PASS] E1.FUN_6f09bd40_cd.grid：九组合＋全零全合（生效序 C＞A＞T；CAT→CAP vt+0x4c；CA0→CAP vt+0x4c；C0T→CAP vt+0x4c；C00→CAP vt+0x4c；0AT→ACT vt+0x4c；0A0→ACT vt+0x4c；00T→TAKE vt+0x4c；000(零派发)→[]；000(零派发)→[]）；栈参=事件指针 0x10000f20 实证
+
+§E2 c8 体 FUN_6f09bb60（激活支＋派发链）九组合
+  [PASS] E2.c8.CAT：C=True A=True T=True →CAP vt+56(n=1)
+  [PASS] E2.c8.CA0：C=True A=True T=False →CAP vt+56(n=1)
+  [PASS] E2.c8.C0T：C=True A=False T=True →TAKE vt+28(n=1)；CAP vt+56(n=1)
+  [PASS] E2.c8.C00：C=True A=False T=False →CAP vt+56(n=1)
+  [PASS] E2.c8.0AT：C=False A=True T=True →ACT vt+56(n=1)
+  [PASS] E2.c8.0A0：C=False A=True T=False →ACT vt+56(n=1)
+  [PASS] E2.c8.00T：C=False A=False T=True →TAKE vt+28(n=1)；TAKE vt+56(n=1)
+  [PASS] E2.c8.000：C=False A=False T=False →零派发
+  [PASS] E2.c8.bits0：[事件+0x18]==0 →激活支不触发（无 vt+0x1c），直派接管者 vt+0x38——激活门含新按位实证
+  [PASS] E2.c8.bits0_cap：A≠0 时即使 C=0 也无激活支（A 非零短路边）＋捕获直取
+
+§E3 c9 体 FUN_6f09bcc0（主派＋副派门＋清站）九组合与门向量
+  [PASS] E3.c9.CAT：bits=1 →副派整段跳过（含清站）；主派=CAP vt+0x3c；[9d90] 保持 0x10000550
+  [PASS] E3.c9.CA0：bits=1 →副派整段跳过（含清站）；主派=CAP vt+0x3c；[9d90] 保持 0x10000550
+  [PASS] E3.c9.C0T：bits=1 →副派整段跳过（含清站）；主派=CAP vt+0x3c；[9d90] 保持 0x00000000
+  [PASS] E3.c9.C00：bits=1 →副派整段跳过（含清站）；主派=CAP vt+0x3c；[9d90] 保持 0x00000000
+  [PASS] E3.c9.0AT：bits=1 →副派整段跳过（含清站）；主派=ACT vt+0x3c；[9d90] 保持 0x10000550
+  [PASS] E3.c9.0A0：bits=1 →副派整段跳过（含清站）；主派=ACT vt+0x3c；[9d90] 保持 0x10000550
+  [PASS] E3.c9.00T：bits=1 →副派整段跳过（含清站）；主派=TAKE vt+0x3c；[9d90] 保持 0x00000000
+  [PASS] E3.c9.000：bits=1 →副派整段跳过（含清站）；主派=无；[9d90] 保持 0x00000000
+  [PASS] E3.c9.sec_CAT：副派链＝[9d90 vt+0x94]（活控件本体，零栈参）→[9d90]=0→链2（80 else 8c）胜者 vt+0x98＝捕获；[9d90] 清零实证（got CAP vt+60→ACT vt+148→CAP vt+152）
+  [PASS] E3.c9.sec_0AT：关键位形：主派/副派1＝活动控件；清站后链2 无 90 项 →副派2＝接管者——90 只在主链生效（got ACT vt+60→ACT vt+148→TAKE vt+152）
+  [PASS] E3.c9.sec_0A0：链2 两零 →副派2 缺席（无接管者）；清站仍执行（got ACT vt+60→ACT vt+148）
+  [PASS] E3.c9.sec_C0T：A==0 →副派整段（含清站）不执行；[9d90] 本为零（got CAP vt+60）
+  [PASS] E3.c9.allzero：三全局全零 →零派发返 1
+
+§E4 ca 体事件镜像核（bc10 写 0x6fb6630c..0x6fb66338 12 dword）
+  [PASS] E4.ca_mirror：镜像全等：12 dword [p+4..p+0x30]→[0x6fb6630c..0x6fb66338]（5a5a0001,5a5a0002,5a5a0003…）
+-- 自检 30/30 PASS

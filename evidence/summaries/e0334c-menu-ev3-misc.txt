@@ -1,0 +1,37 @@
+# E-0334 文末小件四项（MENU-EV3 Q6）静态字节钉
+
+§X0 目标
+  [PASS] X0.sha：Game.dll sha256 与在档一致
+
+§X1 SetText 写面＋+0x254 旁路站
+  [PASS] X1.body：FUN_6f0aa130 0x6f0aa130 len=0xde sha256=e64e3f2294ea772f7bb9f6a0bf1392ef370488ba3136a4769c8123b0110f7005（尾 ret 4）
+  [PASS] X1.no254：SetText 体内零 +0x254 操作数（54 02 00 00 序列不在场）——写面＝{+0x1e8,+0x1e4,+0x22c,+0x230,+0x224,+0x1ec,+0x23c}＋尾 FUN_6f0bd630(+0xb4 域)
+  [PASS] X1.tail：旗站 0x6f0aa1ac＝[+0x22c]=1、[+0x230]=1、[+0x224]=1、[+0x23c]=1（0x6f0aa1fe）
+  [PASS] X1.bypass：旁路站 0x6f0ae404＝mov [esi+0x254],eax（eax=FUN_6f0a9560(ecx,0) 子帧）——宿主=CTextFrame ctor FUN_6f0ae290（[esi]=vt 0x6f95bcbc）
+  [PASS] X1.vt：ctor 0x6f0ae2cf＝mov [esi],0x6f95bcbc（CTextFrame vtable 钉）
+  [PASS] X1.siblings：三子帧槽＝+0x250（0x6f0ae3f9）、+0x254（0x6f0ae404）、+0x258（0x6f0ae43f）——E-0273 刀二已名 +0x258=光标帧
+
+§X2 apply[15] +0x244 支定义侧色块
+  [PASS] X2.body：FUN_6f093ef0 len=0x115（基 apply=FUN_6f092fd0；尾 ret 0xc）
+  [PASS] X2.scale：打包乘数 0x6f956ab0＝255.0f
+  [PASS] X2.gate240：+0x240 支门＝test byte [esi+0x21c],1（bit0）→def+0x1fc..+0x208（已录面）
+  [PASS] X2.gate244：+0x244 支门＝test byte [esi+0x21c],2（bit1）
+  [PASS] X2.chan244：+0x244 支四通道＝def+0x20c/+0x210/+0x214/+0x218（×255.0f→cvttss2si→movzx byte 钳→shl 8 累或）→0x6f093ff1 mov [edi+0x244],eax
+  [PASS] X2.dirty：两支尾＝call [vt+0x108] 脏站（0x6f093f7d/0x6f093ff9）
+
+§X3 apply 表唯一性＋分派器＋apply[23]
+  [PASS] X3.solo_6f093ef0：0x6f093ef0 全文件恰 1 次 dword（表内 idx=15）
+  [PASS] X3.solo_6f0947a0：0x6f0947a0 全文件恰 1 次 dword（表内 idx=23）
+  [PASS] X3.dispatch：分派器 FUN_6f095a50 门＝[this+0x38]==0
+  [PASS] X3.idxtbl：站 0x6f095a60＝mov eax,[esi+0x2c]→0x6f095a63＝mov eax,[eax*4+0x6f95a4a0]——apply 索引=FDF 解析域运行期值（+0x2c 无 imm 写站），帧型定名止于同表同分派器
+  [PASS] X3.a23：apply[23] FUN_6f0947a0 len=0x97
+  [PASS] X3.a23_base：基 apply＝FUN_6f092c50（同表 idx2）；[this+0x1a8]/[+0x1ac] 门→FUN_6f095a50 透传（[def+0x204]/[def+0x208] 载荷）
+  [PASS] X3.a23_writes：两写站＝[arg+0x214]=[this+0x1b0]（门 +0x1b8 bit1）/ [arg+0x20c]=[this+0x1b4]（门 bit2）＋FUN_6f0b4df0 各一——写 def 色通道两格＝apply[15] 打包源
+
+§X4 FUN_6f0e2ac0 谓词体
+  [PASS] X4.body：FUN_6f0e2ac0 len=0x49
+  [PASS] X4.mgr：管理器门＝FUN_6f7c1980()==0→返 0
+  [PASS] X4.keysel：键选择＝cmp [ebp+8],0；mov ecx,0xaa；mov eax,0xa8；cmovne eax,ecx（arg≠0→0xaa、arg==0→0xa8）
+  [PASS] X4.exist：FUN_6f7c2350(this,键)≠0→返 0（键已在场即假）
+  [PASS] X4.pred：尾＝FUN_6f7c3a10(ecx=[this+0x54], edx=0)→neg/sbb/inc 布尔返回（≠0⇒1）——谓词体，非换算算术体
+-- 自检 25/25 PASS

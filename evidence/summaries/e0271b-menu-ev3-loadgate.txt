@@ -1,0 +1,66 @@
+# E-0271 未决③④＋E-0238 未决③④收口（MENU-EV3 Q3）静态字节钉
+
+§L0 目标
+  [PASS] L0.sha：Game.dll sha256 与在档一致
+
+§L1 门三体整函数钉＋关键站
+  [PASS] L1.FUN_6f840080：FUN_6f840080 0x6f840080 len=0xc7 sha256=cc101606dd9c1bbc8391f338ee4c1c6378fa62befec6120e845f46c7c526f678
+  [PASS] L1.FUN_6f840010：FUN_6f840010 0x6f840010 len=0x22 sha256=3b074622548dca19e4a2cb70542f5ea36ab9eae525b2f6612b8c517658dbe4b2
+  [PASS] L1.FUN_6f83fa50：FUN_6f83fa50 0x6f83fa50 len=0x1b sha256=bd5a28a1aa09f8c7efb122193f1e2fdd2f752e8f855eb383b280f1d887651bde
+  [PASS] L1.tag_BNET：0x6f8400a0＝cmp esi,0x424e4554（'BNET'）→构造器 0x6f847440
+  [PASS] L1.tag_LOOP：0x6f8400a8＝cmp esi,0x4c4f4f50（'LOOP'）→构造器 0x6f845d60
+  [PASS] L1.tag_NPCT：0x6f8400b0＝cmp esi,0x5443504e（'NPCT'）→构造器 0x6f84ab40
+  [PASS] L1.singleton：单例键 0xe：FUN_6f04efb0(0xe)；已存在→0x6f84013c mov eax,6（错误码 6＝已初始化）
+  [PASS] L1.connect：连接门＝[provider vt+4](provider,arg2,arg3)；返≠1→[vt+0](this,1) 拆＋*arg3=0
+  [PASS] L1.success：成功支：FUN_6f8401f0(ecx=0x6fbf018c,provider) 注册＋FUN_6f04f010(0xe,edx=provider) 单例写入；返 1
+  [PASS] L1.errcode4：双错误出口：0x6f840131＝未知 tag/构造败→mov eax,4；0x6f84013c＝已初始化→mov eax,6
+  [PASS] L1.noop：FUN_6f8455b0＝单 ret（空体 no-op）
+  [PASS] L1.provider0：FUN_6f0572e0＝单例槽 0 薄壳（xor ecx,ecx; jmp FUN_6f04efb0）
+  [PASS] L1.status94：FUN_6f840010 尾＝mov eax,[ecx];pop ebx;mov eax,[eax+0x94];jmp eax——vt+0x94 尾跳取字节（无 provider→al=bl=0）
+  [PASS] L1.hook0c：FUN_6f83fa50＝mov edx,[eax];mov ecx,eax;push esi;call [edx+0xc]——vt+0xc 转发（实参=调用方 esi）
+
+§L2 FUN_6f30e610 十站 tag 表
+  [PASS] L2.site_0x6f1cd692：0x6f1cd692＝mov ecx,0x4c4f4f50（'LOOP'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f285188：0x6f285188＝mov ecx,0x4c4f4f50（'LOOP'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f2c81e1：0x6f2c81e1＝mov ecx,0x424e4554（'BNET'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f2d876b：0x6f2d876b＝mov ecx,0x4c4f4f50（'LOOP'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f2d885b：0x6f2d885b＝mov ecx,0x4c4f4f50（'LOOP'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f2d894b：0x6f2d894b＝mov ecx,0x4c4f4f50（'LOOP'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f2d8a3b：0x6f2d8a3b＝mov ecx,0x4c4f4f50（'LOOP'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f2d912c：0x6f2d912c＝mov ecx,0x5443504e（'NPCT'）→call FUN_6f30e610
+  [PASS] L2.site_0x6f2edd5c：0x6f2edd5c＝mov ecx,0x4c4f4f50（'LOOP'）→call FUN_6f30e610
+  [PASS] L2.e8_total：FUN_6f30e610 E8 callers 全集＝10 站（LOOP×8+NPCT×1+BNET×1）
+  [PASS] L2.fastcall：FUN_6f30e610＝(ecx=tag, edx=hook 值)；站 0x6f30e7b1＝mov ecx,ebx(tag);push &buf;lea edx,[ebp-0x2ac];call 门；返≠1→投递 {5}
+  [PASS] L2.attach：挂接存站：[edi+0x2288]=tag、[edi+0x228c]=buf[0]、[edi+0x2264]=movzx 6f840010 字节
+  [PASS] L2.hookarg：hook 实参＝mov ecx,[ebp-0x2b0]（门出参 buf+0xc）→movzx eax,al→[edi+0x2264]→call FUN_6f83fa50
+
+§L3 remaining 消费侧 FUN_6f2ed9d0
+  [PASS] L3.gates：双门＝[this+0x1e4]（装载中）≠0 且 [this+0x168]≠4（state 4 早退）
+  [PASS] L3.activate：激活链＝FUN_6f2e72b0(1)（state←1，音频）→FUN_6f09c6f0（捕获 setter）→[vt+0x1c](this,1)（槽7 激活）
+  [PASS] L3.timer：remaining>0 才 FUN_6f7c0480(ecx=this+0x16c, remaining,2,this,0)＝CEventTimer 起（0 ≤ remaining 门＝comiss xmm0,xmm1;jae 出）
+
+§L4 时间源 FUN_6f154da0
+  [PASS] L4.body：FUN_6f154da0 0x36 字节整函数钉
+  [PASS] L4.gettick：0x6f154da4＝call [0x6f94e1d8]＝KERNEL32!GetTickCount（无参）
+  [PASS] L4.table：符号修正表 0x6f9517c0＝{0.0, 2^32}（shr eax,0x1f 索引；即 E-0224 那张表）
+  [PASS] L4.mul001：乘数 0x6f956678＝0.001f——返回值＝GetTickCount 毫秒×0.001＝秒（f32）
+
+§L5 装载泵 7 站非站形实参全定谳
+  [PASS] L5.site_0x6f1cd10f：0x6f1cd10f＝mov [esp],0（片=0.00）→call FUN_6f2b3590
+  [PASS] L5.site_0x6f1cd184：0x6f1cd184＝mov [esp],0x3d4ccccd（片=0.05）→call FUN_6f2b3590
+  [PASS] L5.site_0x6f1cd201：0x6f1cd201＝mov [esp],0（片=0.00）→call FUN_6f2b3590
+  [PASS] L5.site_0x6f1cd32e：0x6f1cd32e＝mov [esp],0x3dcccccd（片=0.10）→call FUN_6f2b3590
+  [PASS] L5.site_0x6f1cd342：0x6f1cd342＝mov [esp],0（片=0.00）→call FUN_6f2b3590
+  [PASS] L5.site_0x6f2265bf：0x6f2265bf＝mov [esp],0（片=0.00）→call FUN_6f2b3590
+  [PASS] L5.site_cc90c：0x6f1cc90c＝push ecx;mov [esp],ecx——该支 ecx=0x6f1cc8e3 xor 清零 ⇒ 片=0.0（7 站全常数；jne 0x6f1ccc99 静态不可达）
+  合并直方图＝0.0×28／0.01×1／0.02×1／0.05×2／0.1×7／0.2×1／0.25×1／0.28×1／0.3×1（36 站形＋7 站本形；0.03 旁路实参不在站内——E-0238 事实⑤ 口径扩展）
+
+§L6 满标度查询 FUN_6f186590(1,4)
+  [PASS] L6.null：[this+0x30]==0 →FLDZ 返 0.0（首失败门）
+  [PASS] L6.index：返回值＝[[this+0x30]+0x24][7×[[desc+0x10]→[0]]+0x14]（序列表 7 dword 记录＋0x14 f32）——写入 [ebp+8] 作 x87 返回
+  [PASS] L6.desc：desc＝FUN_6f1837e0(&this+0x34)；desc+0xc==0 →FLDZ 0.0（第二门）；[this+0x34]≤1 且 arg2&3==0 →FLDZ 0.0（第三门）
+  [PASS] L6.child：调用站 0x6f2e734a 前段：esi＝FUN_6f0a3300([CLoading+0x18c])（装载条子对象查询）
+  [PASS] L6.cb：回调注册＝FUN_6f18ed70(ecx=esi, edx=0, 栈:{0, edi(this), 0x6f2aec90, …})——条值回调体 0x6f2aec90（E-0238 事实③）
+  [PASS] L6.query：0x6f2e734a＝FUN_6f186590(ecx=esi, edx=&[ebp-0x88]{0}, 1, 4)→FSTP [0x6fbe56bc]＝满标度（值面=运行期序列态：配方不执行）
+  [PASS] L6.key：旁路站 0x6f2e730f＝FUN_6f0aa130(ecx=[edi+0x190], edx=键 0x6f984ec8)——键='LOADING_LOADING'（Q6 SetText 关联）
+-- 自检 49/49 PASS

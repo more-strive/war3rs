@@ -1,0 +1,54 @@
+# E-0244 事实③ 勘误裁决（MENU-EV3 Q1）静态字节钉
+# 零桥 capstone 直读盘面 Game.dll；整函数 sha256＋链形指令逐体断言
+
+§S0 目标与分派骨架
+  [PASS] S0.sha：Game.dll sha256 与在档一致
+  [PASS] S0.cmp_c8：0x6f09b4a0 cmp eax,0x400500c8（c8 族门槛）
+  [PASS] S0.dispatch_bytes：0x6f09b530 sub eax,0x400500c9;cmp eax,4;ja→0x6f09b61c（got 2dc900054083f8040f87de000000）
+  [PASS] S0.jmp_jt：0x6f09b53e jmp dword [eax*4+0x6f09b790]（got ff248590b7096f）
+  [PASS] S0.jt5：跳表 0x6f09b790 五项＝c9/cA/cB/cC/cD→0x6f09b545/565/59c/5b8/5d4（got 6f09b545,6f09b565,6f09b59c,6f09b5b8,6f09b5d4）
+  [PASS] S0.arm_c9_gate：c9 臂壳 0x6f09b545 带&2 离场门（test byte [0x6fb662e8],2）
+  [PASS] S0.arm_cA_gate：cA 臂壳 0x6f09b565 无&2 离场门（test byte [0x6fb662e8],2）
+  [PASS] S0.arm_cB_gate：cB 臂壳 0x6f09b59c 带&2 离场门（test byte [0x6fb662e8],2）
+  [PASS] S0.arm_cC_gate：cC 臂壳 0x6f09b5b8 带&2 离场门（test byte [0x6fb662e8],2）
+  [PASS] S0.arm_cD_gate：cD 臂壳 0x6f09b5d4 带&2 离场门（test byte [0x6fb662e8],2）
+  [PASS] S0.arm_c8：0x6f09b4ff c8 臂壳：test byte [0x6fb662e8],2→call FUN_6f09bb60
+
+§S1 六体整函数 sha256 钉＋同构证明
+  [PASS] S1.FUN_6f09bb60_c8：FUN_6f09bb60_c8 0x6f09bb60 len=99 sha256=a0598fc2e84596f87e9f79aa8ae01295862662772638e36cc5637770573d26e9（尾 pop ebp/esi＋ret 4；slot=vt+0x38）
+  [PASS] S1.FUN_6f09bcc0_c9：FUN_6f09bcc0_c9 0x6f09bcc0 len=118 sha256=92f3c668b3ccea38c373c47edb2bbbb4b5c3578558a42e8b378b214a6d03eb14（尾 pop ebp/esi＋ret 4；slot=vt+0x3c）
+  [PASS] S1.FUN_6f09bc10_ca：FUN_6f09bc10_ca 0x6f09bc10 len=109 sha256=228086ea3e41b4fbbde1962ac30f7b3221c6e65c1a45910a31f8f29c442ba7ac（尾 pop ebp/esi＋ret 4；slot=vt+0x40）
+  [PASS] S1.FUN_6f09bc80_cb：FUN_6f09bc80_cb 0x6f09bc80 len=50 sha256=bf829ab608a08a06d8404f53adb84118011f963b742d015c4b4ff04538c4be49（尾 pop ebp/esi＋ret 4；slot=vt+0x44）
+  [PASS] S1.FUN_6f09bbd0_cc：FUN_6f09bbd0_cc 0x6f09bbd0 len=50 sha256=979a8a9cc8403e7f0b66ad7fcb90433f1640c4aac935133aabd3cb26f39ced2b（尾 pop ebp/esi＋ret 4；slot=vt+0x48）
+  [PASS] S1.FUN_6f09bd40_cd：FUN_6f09bd40_cd 0x6f09bd40 len=50 sha256=6321b2c430645261c0bc9d51bd3d88369c51a05ce24c6018ab108aab0f714d40（尾 pop ebp/esi＋ret 4；slot=vt+0x4c）
+  [PASS] S1.iso3：bc80/bbd0/bd40 除偏移 0x28 一字节（call [eax+imm8]=0x44/0x48/0x4c）外逐字节全等＝逐字同构
+  [PASS] S1.iso_ca_chain：bc10 链核[0x46..0x59]＝bc80 链核[0x09..0x1c]＝20 字节 CHAIN_CORE（80 test/jne 直取→默认 8c＋cmovne 90 覆盖）；下游 push edx vs push [ebp+8]、slot 0x40 vs 0x44 两形异
+
+§S2 四 helper 全指令表逐体断言
+  [PASS] S2.FUN_6f09bc10_ca：FUN_6f09bc10_ca＝序言→mov ecx,[9d80] 提前装载→事件镜像 12 站（0x6fb6630c..0x6fb66338，13 dword）→test/jne→默认 8c＋cmovne 90 覆盖→全零 je→push edx→call [eax+0x40]→mov eax,1
+  [PASS] S2.FUN_6f09bc80_cb：FUN_6f09bc80_cb＝序言→80 test/jne 直取→默认 8c＋cmovne 90 覆盖→全零 je 跳过→push [ebp+8]→call [eax+0x44]→mov eax,1（恰一站派发）
+  [PASS] S2.FUN_6f09bbd0_cc：FUN_6f09bbd0_cc 与 bc80 逐字同构（仅 slot=0x48）
+  [PASS] S2.FUN_6f09bd40_cd：FUN_6f09bd40_cd 与 bc80 逐字同构（仅 slot=0x4c）
+
+§S3 c9 体 FUN_6f09bcc0（双链＋清站＋事件门）
+  [PASS] S3.chain1：链1 0x6f09bcc3＝80(test/jne 直取)→默认 8c＋cmovne 90（90 先取入 edx 变体）
+  [PASS] S3.primary：主派 0x6f09bce6＝mov eax,[ecx];push esi;call [eax+0x3c]（slot15）
+  [PASS] S3.gate：副派门 0x6f09bcf6＝cmp [esi+0x18],0; jne 尾（[事件+0x18]==0 才走副派）
+  [PASS] S3.sec94：副派1 0x6f09bcfc＝mov eax,[edx](=9d90 活控件);mov ecx,edx;call [eax+0x94]（零栈参·ecx=this）
+  [PASS] S3.chain2：链2 0x6f09bd06＝80(test)→默认 8c＋cmovne 80——无 90 项（80 else 8c 两序）
+  [PASS] S3.clear：0x6f09bd16＝mov dword [0x6fbb9d90],0（清活控件站，副派路径恒执行）
+  [PASS] S3.sec98：副派2 0x6f09bd20＝test ecx,ecx;je;mov eax,[ecx];call [eax+0x98]（零栈参；胜者=链2 值＝80 else 8c）
+
+§S4 c8 体 FUN_6f09bb60（守卫＋接管激活支＋尾部同链）
+  [PASS] S4.guard：守卫 0x6f09bb67＝mov eax,[esi+0x14];mov ecx,[esi+0x18];not eax;test ecx,eax;jne 尾——派发条件＝[+0x18] & ~[+0x14]==0（新按⊆已按；越出新按即离场不派）
+  [PASS] S4.act_gate：激活门 0x6f09bb73＝[9d90]==0 ∧ [esi+0x18]≠0 ∧ [9d8c]≠0 三连门
+  [PASS] S4.act_call：激活站 0x6f09bb8a＝mov eax,[edx];mov ecx,edx;push 1;call [eax+0x1c]（接管者槽7(1)）
+  [PASS] S4.reload：0x6f09bb93＝mov eax,[0x6fbb9d90]（激活后重取活控件）
+  [PASS] S4.chain：尾链 0x6f09bb98＝edx=8c→ecx=80(test/jne 直取)→否则 8c 默认＋cmovne 90 覆盖→全零 je→mov eax,[ecx];push esi;call [eax+0x38]（slot14）——与四 helper 同构
+
+§S5 三全局操作数字节 .text 出现计数
+  [PASS] S5.mov ecx,[0x6fbb9d80]：操作数字节 8b0d809dbb6f 在 .text 前 2.6MB 出现 6 次（≥5）
+  [PASS] S5.mov ecx,[0x6fbb9d8c]：操作数字节 8b0d8c9dbb6f 在 .text 前 2.6MB 出现 8 次（≥5）
+  [PASS] S5.mov eax,[0x6fbb9d90]：操作数字节 a1909dbb6f 在 .text 前 2.6MB 出现 7 次（≥5）
+  [PASS] S5.mov dword [0x6fbb9d90],0：操作数字节 c705909dbb6f00000000 在 .text 前 2.6MB 出现 2 次（≥1）
+-- 自检 39/39 PASS

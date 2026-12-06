@@ -1,0 +1,45 @@
+# E-0331 未决③（MENU-EV3 Q2）LAN 房间列表行文本装配探针
+# 零桥 capstone 静态钉＋uc_emu32 Storm.dll 四序号真体执行
+
+§R0 目标与整函数钉
+  [PASS] R0.sha：Game.dll sha256 与在档一致
+  [PASS] R0.body：FUN_6f2c5c80 0x6f2c5c80 len=0x149 sha256=598774a22ceadda2dd73fcb3305d8a71629ad1ec4035bc966c3dee2c552689ff（尾 ret 0xc）
+
+§R1 行装配七站
+  [PASS] R1.key_obs：0x6f2c5cbd＝mov ecx,0x6f984fbc；字面量='GAMELIST_OBSERVERS'
+  [PASS] R1.key_ref：0x6f2c5ccf＝mov ecx,0x6f984fd0；字面量='GAMELIST_REFEREES'
+  [PASS] R1.lookup：0x6f2c5cd9＝call FUN_6f090b00（ecx=键、edx=buf@ebp-0x44、cap=0x40）
+  [PASS] R1.fallback：0x6f2c5ce5＝mov ecx,0x6f950d90;cmove eax,ecx（查得空→回落''；got b9900d956f0f44c1）
+  [PASS] R1.fmt：格式串 0x6f984fe4='(%u/%u)%s'（0x6f2c5d00 push 站）
+  [PASS] R1.fmt_args：实参序（cdecl 右→左）＝0x40,buf2,fmt,[esi+0xc4],[esi+0xbc],名——首 %u←[this+0xc4]（块+0xb8）、次 %u←[this+0xbc]（块+0xb0，Q10 对合 slots_total 位）
+  [PASS] R1.snprintf：0x6f2c5d08＝call 0x6f1205d4＝jmp [0x6f94e5c4]＝Storm!#578（有界格式化）
+  [PASS] R1.strlen：0x6f2c5d33＝call 0x6f1206e2＝jmp [0x6f94e750]＝Storm!#506（strlen，仅首参有效）
+  [PASS] R1.measure：0x6f2c5d41＝call FUN_6f17fb90（ecx=font=[ebp+0xc]、edx=&buf2、栈:len,f,[ebp+0x10],out=&[ebp-0xc8]）——测宽写 [ebp-0xc8]
+  [PASS] R1.const：常数 0x6f986398＝f32 0.3375（bytes cdccac3e）
+  [PASS] R1.trunc：0x6f2c5d77＝call FUN_6f2a2540（src=this+0xc 块首局名、font、max_w=0.3375−测宽、font_h=[ebp+0x10]、dst=ebp-0xc4、cap=0x40）
+  [PASS] R1.col501：0x6f2c5d86＝call 0x6f120634＝Storm!#501（行,截断名@ebp-0xc4,0x40）＝覆写起点
+  [PASS] R1.col503_色彩头：0x6f2c5d93＝call 0x6f12063a＝Storm!#503＝有界追加（行,0x6f984ff0,0x40）
+  [PASS] R1.col503_buf2：0x6f2c5da2＝call 0x6f12063a＝Storm!#503＝有界追加（行,&buf2,0x40）
+  [PASS] R1.col503_色彩尾：0x6f2c5daf＝call 0x6f12063a＝Storm!#503＝有界追加（行,0x6f97a41c,0x40）
+  [PASS] R1.color_strings：字面量：0x6f984ff0=' |CFFFED312'、0x6f97a41c='|R'——观察者/裁判尾注金色码包裹
+
+§R3 两谓词（观察者/裁判位）
+  [PASS] R3.obs_src：FUN_6f2c6c20 0x6f2c6c33＝lea edx,[ecx+0xc]（解码源=块=this+0xc；statString 在块+0x3c＝this+0x48，Q10 item+0xc+0x3c 对合）→call FUN_6f283400(ecx=&out,edx=块)
+  [PASS] R3.obs_bit：FUN_6f2c6c20 0x6f2c6c5e＝shr eax,4;and eax,1——返回 adv_flags bit4（GAMELIST_OBSERVERS）；解码失败 xor eax,eax；尾 ret
+  [PASS] R3.ref_bit：FUN_6f2e0990 0x6f2e09ce＝shr eax,0x16;and eax,1——返回 adv_flags bit0x16（GAMELIST_REFEREES）；解码失败 xor eax,eax；尾 ret
+
+§R4 IAT 桩与 Storm 序号
+  [PASS] R4.storm501：0x6f120634＝jmp [0x6f94e680]＝Storm.dll!#501→真体 0x1503a6c0
+  [PASS] R4.storm503：0x6f12063a＝jmp [0x6f94e684]＝Storm.dll!#503→真体 0x1503ac60
+  [PASS] R4.storm578：0x6f1205d4＝jmp [0x6f94e5c4]＝Storm.dll!#578→真体 0x1503ae30
+  [PASS] R4.storm506：0x6f1206e2＝jmp [0x6f94e750]＝Storm.dll!#506→真体 0x1503ab50
+
+§R5 Storm 真体执行向量（Storm.dll 镜像）
+  [PASS] R5.snprintf：Storm!#578(buf,0x40,"(%u/%u)%s",3,8,"OBSERVERS")→b'(3/8)OBSERVERS'（eax=0xe）
+  [PASS] R5.501_overwrite：Storm!#501(dst,src,8) dst预填'AAA…'→b'BC\x00AAAAA'——dst[0] 起覆写＋NUL 收尾，尾部原字节保留；返回拷贝长度 2（eax=0x2）
+  [PASS] R5.501_cap：Storm!#501(dst,src,4) src=10字符→b'012\x00AA'——cap−1 字符＋NUL@dst[3]；返回 3（eax=0x3）
+  [PASS] R5.503_cat：Storm!#503(dst,src,8) dst='Hello'→b'HelloBC\x00'——dst 的 NUL 处接续 src；返回新长度 7（eax=0x7）
+  [PASS] R5.503_cat_empty：Storm!#503(dst,src,8) dst空→b'BC\x00AAAA\x00'——追加＋cap−1 守卫 NUL@dst[7]；返回 2（eax=0x2）
+  [PASS] R5.503_cat_nonul：Storm!#503(dst,src,8) dst 无 NUL→b'AAAAAAA\x00'——串尾扫描越出 cap ⇒ 不拷贝、仅守卫 NUL@dst[7]，src 不动；返回 cap−1（eax=0x7）
+  [PASS] R5.506_strlen：Storm!#506("abcd")→4＝strlen
+-- 自检 32/32 PASS
