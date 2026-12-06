@@ -12,8 +12,10 @@
 //!   0x6f350a70＋[this+0x108] 非零四门→**拖拽零尺寸门**（[+0x138]−[+0x130]==0
 //!   ∧ [+0x134]−[+0x12c]==0）→`y<[0x6f98e000]=0.577f`（世界区上界）→
 //!   0x6f0a19d0 命中测试→0x6f3655d0 深判（result 返调用方 slot14）。
-//! - **比较器 0x6f373160 体未在档**→qsort 段稳定性＝显式输入
-//!   （[`SortStability`]）并登记消费注记。
+//! - **比较器 0x6f373160 真值（INPUT-EV3 Q4；emu A1–A5 五向量钉）**：
+//!   `a.d²>b.d²→+1`，否则（相等 A3／a=NaN 无序 A4／±0.0 等值 A5）一律 −1，
+//!   永不返 0——qsort 段稳定性＝显式输入（[`SortStability`]）维持；d²=NaN
+//!   条目单独成组承载（引擎落位未取证，见 [`PickupScan`]）。
 //!
 //! # 边界（未证不实现，沿留）
 //!
@@ -35,7 +37,9 @@ pub const FN_PICKUP: u32 = 0x6f37_a620;
 pub const FN_INSERT_SORT: u32 = 0x6f37_4a30;
 /// qsort（0x6f881240；msvcrt qsort 同址带）。
 pub const FN_QSORT: u32 = 0x6f88_1240;
-/// qsort 比较器（0x6f373160；**体未在档**——稳定性显式输入）。
+/// qsort 比较器体（0x6f373160；真值纯核=[`comparator`]——INPUT-EV3 Q4
+/// A1–A5：a.d²>b.d²→+1 否则 −1 永不返 0；等距序由 qsort 0x6f881240 实现定
+/// ＝未取证→[`SortStability`] 显式输入维持）。
 pub const FN_COMPARATOR: u32 = 0x6f37_3160;
 /// 拾取链初始化体（FUN_6f371580）。
 pub const FN_PICKUP_INIT: u32 = 0x6f37_1580;
@@ -78,6 +82,23 @@ pub mod cbar_cursor {
 }
 
 // ─────────────────────────
+// 比较器真值（INPUT-EV3 Q4）
+// ─────────────────────────
+
+/// qsort 比较器真值（0x6f373160 纯核；INPUT-EV3 Q4 emu A1–A5 五向量钉）：
+/// 元素={+0 句柄, +4 f32 距离²}、cdecl (a,b)——`comiss a.d²,b.d²→seta→
+/// lea eax,[eax*2-1]`：**a.d²>b.d²→+1，否则一律 −1**（等距 A3／a=NaN 无序
+/// A4／+0.0 对 −0.0 等值 A5），永不返 0。b=NaN 时 comiss 同样无序→seta=0
+/// →−1（指令语义推导；摘要无此向量，不作断言）。
+pub fn comparator(a_d2: f32, b_d2: f32) -> i32 {
+    if a_d2 > b_d2 {
+        1
+    } else {
+        -1
+    }
+}
+
+// ─────────────────────────
 // 拾取纯核
 // ─────────────────────────
 
@@ -93,7 +114,8 @@ pub struct PickupUnit {
     pub selectable: bool,
 }
 
-/// 排序稳定性（比较器 0x6f373160 体未在档→显式输入；消费注记登记）。
+/// 排序稳定性（等距键次序=显式输入维持：比较器对等值两向皆 −1〔A3/A5〕
+/// ——序由 qsort 0x6f881240 实现定＝未取证；INPUT-EV3 Q4 消费注记登记）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SortStability {
     /// 距离相等时保持输入序（稳定）。
@@ -110,36 +132,66 @@ pub struct PickupOutcome {
     pub stability: SortStability,
 }
 
+/// 拾取扫描结果（INPUT-W2 表示法，INPUT-EV3 Q4 消费）：有限 d² 条目参与近
+/// 优先序（等距序=[`SortStability`] 显式输入维持）；**d²=NaN 条目单独成组**
+/// ——引擎对其落位未取证（比较器对无序对恒返 −1〔A4〕、qsort 0x6f881240
+/// 实现未逐句），不冒充排序产物（消费注记登记）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct PickupScan {
+    /// 有限 d² 候选的最近可选命中（无有限可选=None）。
+    pub nearest: Option<PickupOutcome>,
+    /// d²=NaN 条目的 id（输入序原样保留——分组承载，位置未取证）。
+    pub nan_unplaced: Vec<u32>,
+}
+
 /// 点选拾取谓词纯核（FUN_6f37a620 形状：投影→dist²→近优先排序→逐个可选
-/// 门取最近）。`cursor`=(this+0x90, this+0x94) 光标屏幕坐标。
+/// 门取最近）。`cursor`=(this+0x90, this+0x94) 光标屏幕坐标。不再 unwrap
+/// （旧 `partial_cmp().unwrap()` 对等距返 Equal、对 NaN panic——两点均与
+/// INPUT-EV3 Q4 比较器真值相悖，撤除）：有限 d² 按 [`SortStability`] 近优先
+/// 排；d²=NaN 条目单独成组（[`PickupScan::nan_unplaced`]），零 panic。
 pub fn pick_nearest(
     units: &[PickupUnit],
     cursor: (f32, f32),
     stability: SortStability,
-) -> Option<PickupOutcome> {
-    let mut scored: Vec<(u32, f32, bool)> = units
-        .iter()
-        .map(|u| {
-            let dx = u.proj.0 - cursor.0;
-            let dy = u.proj.1 - cursor.1;
-            (u.id, dx * dx + dy * dy, u.selectable)
-        })
-        .collect();
+) -> PickupScan {
+    let mut finite: Vec<(u32, f32, bool)> = Vec::new();
+    let mut nan_unplaced: Vec<u32> = Vec::new();
+    for u in units {
+        let dx = u.proj.0 - cursor.0;
+        let dy = u.proj.1 - cursor.1;
+        let d2 = dx * dx + dy * dy;
+        if d2.is_nan() {
+            // d²=NaN 条目单独成组（位置未取证——不参与序，输入序保留）。
+            nan_unplaced.push(u.id);
+        } else {
+            finite.push((u.id, d2, u.selectable));
+        }
+    }
     // 近优先排序（FUN_6f374a30 插入排＋qsort 两道原语的合并承载——两道皆
-    // 近优先向；相等键的次序由 stability 显式定）。
+    // 近优先向；相等键的次序由 stability 显式定）。有限域 cmp 恒全序（NaN
+    // 已分组；±0.0 等值=Equal，与比较器 A5 同语义），None 支不可达。
+    let cmp_finite = |a: &(u32, f32, bool), b: &(u32, f32, bool)| match a.1.partial_cmp(&b.1) {
+        Some(o) => o,
+        // 不可达（NaN 已分组）；±0.0 等值=Equal（比较器 A5 同语义）。
+        None => std::cmp::Ordering::Equal,
+    };
     match stability {
-        SortStability::Stable => scored.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap()),
-        SortStability::Unstable => scored.sort_unstable_by(|a, b| a.1.partial_cmp(&b.1).unwrap()),
+        SortStability::Stable => finite.sort_by(cmp_finite),
+        SortStability::Unstable => finite.sort_unstable_by(cmp_finite),
     }
     // 逐个可选门取最近（TRefCnt 判定域=调用方投影前置；可选门=显式读数）。
-    scored
+    let nearest = finite
         .into_iter()
         .find(|(_, _, sel)| *sel)
         .map(|(id, d2, _)| PickupOutcome {
             id,
             dist_sq: d2,
             stability,
-        })
+        });
+    PickupScan {
+        nearest,
+        nan_unplaced,
+    }
 }
 
 // ─────────────────────────
@@ -212,6 +264,8 @@ mod tests {
     use super::*;
 
     /// 拾取谓词：距离²基点域与近优先取最近；可选门滤近不可选。
+    /// （INPUT-W2 改锚——INPUT-EV3 Q4：pick_nearest 返 [`PickupScan`]，
+    /// 有限域走 `nearest`；NaN 分组断言在新套件 battle_input_e0335b。）
     #[test]
     fn pickup_distance_and_nearest() {
         // 基点 (10,20)；单位 A proj (13,20)→d²=9；B proj (10,21)→d²=1。
@@ -227,11 +281,15 @@ mod tests {
                 selectable: true,
             },
         ];
-        let out = pick_nearest(&units, (10.0, 20.0), SortStability::Stable).expect("可选在");
+        let out = pick_nearest(&units, (10.0, 20.0), SortStability::Stable)
+            .nearest
+            .expect("可选在");
         assert_eq!(out.id, 2, "近优先取 B（d²=1<9）");
         assert_eq!(out.dist_sq, 1.0);
         // 距离公式逐项：A d²=(13-10)²+(20-20)²=9。
-        let out_a = pick_nearest(&units[..1], (10.0, 20.0), SortStability::Stable).unwrap();
+        let out_a = pick_nearest(&units[..1], (10.0, 20.0), SortStability::Stable)
+            .nearest
+            .unwrap();
         assert_eq!(out_a.dist_sq, 9.0);
         // 不可选滤除：近者不可选→取次近可选。
         let mixed = [
@@ -246,7 +304,9 @@ mod tests {
                 selectable: true,
             },
         ];
-        let out2 = pick_nearest(&mixed, (10.0, 20.0), SortStability::Unstable).unwrap();
+        let out2 = pick_nearest(&mixed, (10.0, 20.0), SortStability::Unstable)
+            .nearest
+            .unwrap();
         assert_eq!(out2.id, 2, "近者不可选→次近可选");
         // 全不可选/空表。
         let none = pick_nearest(
@@ -258,11 +318,28 @@ mod tests {
             (10.0, 20.0),
             SortStability::Stable,
         );
-        assert!(none.is_none());
-        assert!(pick_nearest(&[], (0.0, 0.0), SortStability::Stable).is_none());
+        assert!(none.nearest.is_none());
+        assert!(pick_nearest(&[], (0.0, 0.0), SortStability::Stable)
+            .nearest
+            .is_none());
         // 稳定性显式入账。
         assert_eq!(out.stability, SortStability::Stable);
         assert_eq!(out2.stability, SortStability::Unstable);
+    }
+
+    /// 比较器真值（INPUT-EV3 Q4 emu A1–A5 形状的形状面速查——向量机械对拍
+    /// 与探针解析在新套件 battle_input_e0335b S2；此处只钉类型极性）。
+    #[test]
+    fn comparator_truth_shape() {
+        assert_eq!(comparator(1.0, 4.0), -1, "A1 近序 −1");
+        assert_eq!(comparator(4.0, 1.0), 1, "A2 远序 +1");
+        assert_eq!(comparator(4.0, 4.0), -1, "A3 等距 −1（永不返 0）");
+        assert_eq!(
+            comparator(f32::from_bits(0x7fc0_0000), 1.0),
+            -1,
+            "A4 a=NaN 无序 −1"
+        );
+        assert_eq!(comparator(0.0, -0.0), -1, "A5 ±0.0 等值 −1");
     }
 
     /// 光标前置门链：四门序→零尺寸门→y 阈值→深判。

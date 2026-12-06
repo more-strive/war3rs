@@ -32,6 +32,22 @@ const SHA_B: &str = "ab72840ce2d3dc30f5b6796c6f4ddc92d80929d21fd20f5e3db6bc94e85
 // 机械解析器（行定位＋十六进制 token＋探针 b"…" 解码）
 // ─────────────────────────
 
+/// 测试用 TRefCnt 台账（INPUT-W2 改锚配套——KeyTable 换持显式回调承载）。
+#[derive(Default)]
+struct RefTallyB {
+    retained: Vec<u32>,
+    released: Vec<u32>,
+}
+
+impl ability_button::KeyTableRefs for RefTallyB {
+    fn retain(&mut self, obj: u32) {
+        self.retained.push(obj);
+    }
+    fn release(&mut self, obj: u32) {
+        self.released.push(obj);
+    }
+}
+
 fn read_repo(p: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../").join(p);
     std::fs::read_to_string(&path)
@@ -584,33 +600,34 @@ fn s5_ability_button_behavior() {
     let rec = ability_button::DirectFireRecord::build(7, 0x11);
     assert_eq!(rec.ctor, ability_button::CORDER_IMM_CTOR);
     assert_eq!(rec.submit, ability_button::FN_SUBMIT_ORDER);
-    // 派发走查（命中写注册码→call slot3；失效摘链；无键 Miss）。
-    let nodes = [
-        ability_button::KeyTableNode {
-            key: 0x10,
-            alive: true,
-            reg_code: 0xa0010,
-            vt: Some(0xf00),
-        },
-        ability_button::KeyTableNode {
-            key: 0x12,
-            alive: false,
-            reg_code: 0xa0012,
-            vt: None,
-        },
-    ];
-    match ability_button::dispatch_walk(&nodes, 0x10) {
-        ability_button::WalkStep::Hit { reg_code, .. } => assert_eq!(reg_code, 0xa0010),
-        other => panic!("走查形状 {other:?}"),
-    }
+    // 派发走查（INPUT-W2 改锚——INPUT-EV3 Q1/Q3 定谳〔emu B/C 节 13 向量〕：
+    // 旧平铺切片「首个命中定谳」形与走查体逐句相悖撤除，改容器模型 KeyTable
+    // ＝命中改写事件码、死节点顶层摘链；深度对拍在新套件 battle_input_e0335b
+    // S3/S4）。
+    let mut refs = RefTallyB::default();
+    let mut tbl = ability_button::KeyTable::new();
     assert_eq!(
-        ability_button::dispatch_walk(&nodes, 0x12),
-        ability_button::WalkStep::Unlinked
+        tbl.register(0x10, 0xa0010, 0xf00, &mut refs),
+        ability_button::RegisterOutcome::Created {
+            bucket: 0,
+            resize_check: true
+        }
     );
-    assert_eq!(
-        ability_button::dispatch_walk(&nodes, 0x13),
-        ability_button::WalkStep::Miss
-    );
+    let mut ev = ability_button::WalkEvent {
+        code: 0x1122,
+        stamp_c: 0,
+    };
+    let rep = tbl.walk(0x10, &mut ev, &mut |_, _| false);
+    assert_eq!(rep.hits, vec![0xa0010], "命中＝注册码改写值入 hits");
+    assert_eq!(ev.code, 0xa0010, "[事件+8] 改写＝注册码（站 0x6f05644c）");
+    // 失效节点（obj=0）顶层走查摘链（INPUT-EV3 C7 形）。
+    tbl.buckets[0][0].obj = 0;
+    let rep2 = tbl.walk(0x10, &mut ev, &mut |_, _| false);
+    assert_eq!(rep2.unlinked.len(), 1, "死节点摘链");
+    assert!(tbl.buckets[0].is_empty(), "空桶清零");
+    // 无同键节点＝空报（旧 Miss 形的容器承载）。
+    let rep3 = tbl.walk(0x13, &mut ev, &mut |_, _| false);
+    assert!(rep3.hits.is_empty() && !rep3.any_nonzero);
     // 刷新侧链锚（摘要 B 节壳行＋边行；FindButton 体 VA 在摘要 A C 节）。
     let b = read_repo(SUM_B);
     let a = read_repo(SUM_A);
@@ -867,7 +884,10 @@ fn s7_pickup_and_cursor_gates() {
         pickup::cbar_cursor::FN_HANDLE_PAIR_B,
         first_hex(line_of(&b, "0x6f3995d0"))
     );
-    // 拾取行为：近优先＋可选门取最近（契约形状）。
+    // 拾取行为：近优先＋可选门取最近（INPUT-W2 改锚——INPUT-EV3 Q4：旧
+    // partial_cmp().unwrap() 对等距返 Equal/遇 NaN panic 与比较器真值相悖
+    // 撤除；pick_nearest 返 PickupScan＝有限近优先＋d²=NaN 单列，向量对拍在
+    // 新套件 battle_input_e0335b S2/S7）。
     let units = [
         pickup::PickupUnit {
             id: 1,
@@ -880,7 +900,9 @@ fn s7_pickup_and_cursor_gates() {
             selectable: true,
         },
     ];
-    let out = pickup::pick_nearest(&units, (10.0, 20.0), pickup::SortStability::Stable).unwrap();
+    let out = pickup::pick_nearest(&units, (10.0, 20.0), pickup::SortStability::Stable)
+        .nearest
+        .expect("可选在");
     assert_eq!(out.id, 2, "近优先");
     assert_eq!(out.dist_sq, 1.0);
     let mixed = [
@@ -897,7 +919,8 @@ fn s7_pickup_and_cursor_gates() {
     ];
     assert_eq!(
         pickup::pick_nearest(&mixed, (10.0, 20.0), pickup::SortStability::Unstable)
-            .unwrap()
+            .nearest
+            .expect("可选在")
             .id,
         2,
         "近者不可选→次近可选"

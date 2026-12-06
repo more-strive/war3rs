@@ -271,7 +271,9 @@ pub const FN_LOCAL_SLOT: u32 = 0x6f1c_3330;
 pub const FN_SELECTABLE_GATE: u32 = 0x6f27_2c50;
 /// 可见门（FUN_6f66e710）。
 pub const FN_VISIBLE_GATE: u32 = 0x6f66_e710;
-/// 按钮重绘（0x6f3afe40(rec,0)；与 CCommandButton vt[12] 路同体）。
+/// rec 方法（0x6f3afe40(rec,0)：arg0==0 释 [rec+0x6d4]——INPUT-EV3 Q2 勘误
+/// 「非按钮重绘」；常量名沿 INPUT-W 旧名不改避免波及消费方，只勘本注释；
+/// 与 CCommandButton vt[12] 路同体）。
 pub const FN_BUTTON_REPAINT: u32 = 0x6f3a_fe40;
 /// [vt+0x308] 结果→edx 站（0x6f3d7c10；0x6f358b10 E8 站 4 之一）。
 pub const REFRESH_EDX_SITE: u32 = 0x6f3d_7c10;

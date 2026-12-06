@@ -46,6 +46,10 @@ pub mod ability_button;
 /// 对局命令分发注册链（E-0335 INPUT-EV2 增补 Q2 消费，2026-12-06 INPUT-W
 /// ——15 项注册表＋64 桶哈希＋包装观察者 thunk＋命令对象布局）。
 pub mod cmd_dispatch;
+/// 输入三目标全局写站与 setter 纯核（E-0335 INPUT-EV3 增补 Q2 消费，
+/// 2026-12-06 INPUT-W2——五全局 12 写站清单＋通知对显式输出；静态字节钉级，
+/// 不接调用方不改读方）。
+pub mod input_targets;
 /// 对局输入域布局锚（E-0335＋INPUT-EV2 消费，2026-12-06 INPUT-W——四布局
 /// 锚与键事件布局常量；字节形只进测试断言）。
 pub mod layout_anchors;
@@ -53,7 +57,7 @@ pub mod layout_anchors;
 /// slot3 三臂/0x1a0068 布局/c9 主链形状）。
 pub mod modes;
 /// 拾取谓词与光标前置门（E-0335 INPUT-EV2 增补 Q4 消费，2026-12-06
-/// INPUT-W——点选谓词＋前置门链；比较器体未在档→稳定性显式输入）。
+/// INPUT-W——点选谓词＋前置门链；INPUT-W2 补比较器真值＋NaN 分组）。
 pub mod pickup;
 /// 输入→镜头/命令队列总线（出站缓冲镜像+镜头暂存+总线 ledger）。
 pub mod queue;
@@ -77,10 +81,17 @@ pub mod winit_host;
 pub mod worldframe;
 
 pub use ability_button::{
-    dispatch_walk, handle_event, AbilityArmInputs, AbilityArmOutcome, DisabledDirectFireReadings,
-    KeyTableNode, WalkStep,
+    alias_thunk, handle_event, slot4_forward, AbilityArmInputs, AbilityArmOutcome,
+    DisabledDirectFireReadings, KeyTable, KeyTableNode, KeyTableRefs, RegisterOutcome,
+    Slot3Handler, Slot5Host, WalkEvent, WalkReport,
 };
 pub use cmd_dispatch::{wire_code, CommandObject, CommandRegistry, RegNode, REGISTRY_TABLE};
+pub use input_targets::{
+    active_set, capture_cond_clear, capture_set, focus_cond, focus_set, key_broadcast_set,
+    takeover_set, KeyBroadcastOutcome, NotifyCall, SetterOutcome, WriteForm, WriteStation,
+    ACTIVE_WRITE_STATIONS, CAPTURE_WRITE_STATIONS, FOCUS_WRITE_STATIONS,
+    KEY_BROADCAST_WRITE_STATIONS, TAKEOVER_WRITE_STATIONS,
+};
 pub use layout_anchors::{
     ABILITY_SENTINEL, ABILITY_SLOT_FAMILY_OFFSETS, ABILITY_SLOT_FAMILY_VALUES, CABILITYBUTTON_VT,
     CCOMMANDBAR_VT, CSELECTION_CTOR, CSELECTION_CTOR_STATIONS, CSELECTION_VT, CUNITSET_VT,
@@ -88,8 +99,8 @@ pub use layout_anchors::{
 };
 pub use modes::{drag_select_slot3_dispatch, DragCompleteEvent, SIG_DRAG_COMPLETE};
 pub use pickup::{
-    cursor_class_gates, pick_nearest, CursorGateInputs, CursorGateOutcome, PickupUnit,
-    SortStability, CURSOR_Y_THRESHOLD,
+    comparator, cursor_class_gates, pick_nearest, CursorGateInputs, CursorGateOutcome,
+    PickupOutcome, PickupScan, PickupUnit, SortStability, CURSOR_Y_THRESHOLD,
 };
 pub use queue::{
     BusLedgerRow, CameraCommandQueue, InputCommandBus, PanApply, QueuedPan, StampDisposition,
