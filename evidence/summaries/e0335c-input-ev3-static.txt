@@ -1,0 +1,110 @@
+# e0335c 对局输入链增补（INPUT-EV3 2026-12-06）静态件 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 目标哈希＝开工基线
+  [PASS] Q1 注册体 node+0xc=第2实参 站字节（0x6f056c25: 8B 45 0C 89 47 0C）
+  [PASS] Q1 注册体 node+4=第1实参（0x6f056c18: 8B 45 08 … 0x6f056c22: 89 47 04）
+  [PASS] Q1 注册体 obj 换持写 [edi+8]=ebx（0x6f056c42: 89 5F 08）
+  [PASS] Q1 首节点钩 0x6f0566b0（66 FF 41 02 80 39 00 0F 84）
+  [PASS] Q1 注册尾 0x6f056c52 mov ecx,[ebp-0xc]（8B 4D F4）
+  [PASS] Q3 走查命中站 0x6f056446（8B 4D 0C 8B 43 0C 51 89 41 08）
+  [PASS] Q3 走查 slot3 虚调 0x6f056454（FF 50 0C）
+  [PASS] Q3 走查死节点摘链门 0x6f0563ea（80 38 01＝byte[容器]==1 才摘）
+  [PASS] Q3 节点分配池名 push 0x6fb7b5c0 @0x6f056bd8（68 C0 B5 B7 6F）
+  [PASS] Q3 节点释放池 mov ecx,0x6fbb8784 @0x6f056b9f（B9 84 87 BB 6F）
+  [PASS] Q3 命中续走（0x6f05646a test esi,esi→0x6f05646e mov edi,esi 链推进，无跳出口）
+  [PASS] Q1 slot4 转发域序（8B 45 08 8B 11 50 FF 70 08 FF 52 14）
+  [PASS] Q1 别名 thunk 0x6f0991f0（8B 45 08 89 48 0C … FF→0x6f0562e0）
+  [PASS] Q1 vt12 路 [this+0x190] 站（8B 8E 90 01 00 00）
+  [PASS] Q1 vt12 尾跳 0x6f3925b7（E9 rel→0x6f39a4c0）
+  [PASS] Q1 0x6f39a4f1 栈改写传 0（C7 04 24 00 00 00 00）
+  [PASS] Q1 0x6f39a500 call FUN_6f18ed70
+  [PASS] Q1 slot3 读 [e+8]（8B 55 08）与 0x1a0068 比对（3D 68 00 1A 00 @0x6f39fcd9）
+  [PASS] Q1 slot3 0x1a0064 臂 sub eax,0x1a0064（2D 64 00 1A 00）
+  [PASS] Q1 注入体 [e+0x28]==1 门（8B 47 28 83 F8 01）
+  [PASS] Q1 注入体 ==4 比对（83 F8 04）
+  [PASS] Q1 注入体 ecx=[game+0x250]（8B 8E 50 02 00 00）
+  [PASS] Q1 注入体 直调栈顶 slot3（FF 52 0C）@0x6f3a0f8c
+  [PASS] Q1 栈顶取顶器 0x6f34f760 首读（83 B9 BC 01 00 00 00）
+  [PASS] Q1 取顶器 数组寻址（8B 81 C0 01 00 00 8D 04 90）
+  [PASS] Q1 ebx=&[g+0x1b4] 站（8D 9E B4 01 00 00）
+  [PASS] Q1 [g+0x1b4] 写站 0x6f356be1（89 3B）
+  [PASS] Q1 存档栈 push 原语 0x6f34cd93（8B 45 08 8B 00 89 01）
+  [PASS] Q1 存档栈 count++（FF 46 04）@0x6f34cd9a
+  [PASS] Q1 FUN_6f356e50 恢复形（push 0；call 0x6f34f760；push eax；call 0x6f356ac0）
+  [PASS] Q3 CGameUI ctor 自注册 push 0x40060064 @0x6f34a4fe
+  [PASS] Q3 CGameUI ctor 自注册 push 0x40060066 @0x6f34a511
+  [PASS] Q3 CGameUI ctor 自注册 push 0x40060065 @0x6f34a523
+  [PASS] Q3 CGameUI ctor 自注册 push 0x40060067 @0x6f34a535
+  [PASS] Q3 CGameUI ctor 自注册 push 0x400500c8 @0x6f34a547
+  [PASS] Q3 CGameUI ctor 自注册 push 0x40040065 @0x6f34a559
+  [PASS] Q1 wf ctor 调用点 push edi（CGameUI 实例）@0x6f34a348
+  [PASS] Q3 wf ctor 注册 push 0x001a0064 @0x6f35f94b
+  [PASS] Q3 wf ctor 注册 push 0x001a0065 @0x6f35f95b
+  [PASS] Q3 wf ctor 注册 push 0x001a0068 @0x6f35f96d
+  [PASS] Q3 wf ctor 注册 push 0x400500c9 @0x6f35f97f
+  [PASS] Q3 CGameUI ctor 0x1a0066 注册 push @0x6f34b6ae
+  [PASS] Q3 CGameUI ctor 初始 handler push 1 @0x6f34b6d8（6A 01）
+  [PASS] Q3 CGameUI ctor 0x1a0066/67 经 wf slot2 虚调（FF 50 08）@0x6f34b6ba
+  [PASS] Q1 使能门 cmp [ecx+0x1ac],0（83 B9 AC 01 00 00 00）
+  [PASS] Q1 转发目标读 [ecx+0x1b4]（8B 89 B4 01 00 00）
+  [PASS] Q1 转发尾跳 slot3（FF 60 0C）
+  [PASS] Q1 slot14 0x1a0065 push @0x6f367f63
+  [PASS] Q1 事件 +0x28←[鼠标事件+0x14]（读 8B 43 14；写 89 85 78 FF FF FF）
+  [PASS] Q1 slot14 fire 经 vt+0x10（FF 50 10）@0x6f368013
+  [PASS] Q1 事件 ctor 调用 @0x6f367f6e（E8 →0x6f35edb0）
+  [PASS] Q2 写站 0x6fbb9d80 @0x6f09c750（89 0D <m32>）；890d809dbb6f
+  [PASS] Q2 写站 0x6fbb9d80 @0x6f09ddfc（A3 <m32>）；a3809dbb6fc3
+  [PASS] Q2 写站 0x6fbb9d8c @0x6f099077（C7 05 <m32>,0）；c7058c9dbb6f
+  [PASS] Q2 写站 0x6fbb9d8c @0x6f09bf6b（C7 05 <m32>,0）；c7058c9dbb6f
+  [PASS] Q2 写站 0x6fbb9d8c @0x6f09cf59（89 35 <m32>）；89358c9dbb6f
+  [PASS] Q2 写站 0x6fbb9d90 @0x6f099093（C7 05 <m32>,0）；c705909dbb6f
+  [PASS] Q2 写站 0x6fbb9d90 @0x6f09bd16（C7 05 <m32>,0）；c705909dbb6f
+  [PASS] Q2 写站 0x6fbb9d90 @0x6f09cfe9（89 35 <m32>）；8935909dbb6f
+  [PASS] Q2 写站 0x6fbb9d94 @0x6f0990af（C7 05 <m32>,0）；c705949dbb6f
+  [PASS] Q2 写站 0x6fbb9d94 @0x6f09cef9（89 35 <m32>）；8935949dbb6f
+  [PASS] Q2 条件清 FUN_6f09ddf0（A1 <9d80>；…；A3 <9d80>）
+  [PASS] Q2 拆除体 FUN_6f098f50 调 FUN_6f09ddf0（E8）@0x6f098f5e
+  [PASS] Q2 接管者 setter 旧通知 call [eax+0x8c]（FF 90 8C 00 00 00）
+  [PASS] Q2 接管者 setter 新通知尾跳 jmp [eax+0x88]（FF A0 88 00 00 00）
+  [PASS] Q2 键广播目标 setter 旧通知 vt+0x74（FF 50 74）@0x6f09ca03
+  [PASS] Q2 键广播目标 setter 新通知 vt+0x70（FF 50 70）@0x6f09ca14
+  [PASS] Q2 setter 清 [0x6fbb9e18]（C7 05 …0）@0x6f09ca17
+  [PASS] Q2 9d88 写站 @0x6f09ca06（89 35 <m32>）
+  [PASS] Q2 9d88 条件清置零站 @0x6f09905b（C7 05 <m32>,0）
+  [PASS] Q4 比较器域序（55 8B EC 8B 45 08 8B 4D 0C F3 0F 10 40 04 33 C0）
+  [PASS] Q4 comiss xmm0,[ecx+4]（0F 2F 41 04）@0x6f373170
+  [PASS] Q4 seta al（0F 97 C0）@0x6f373174
+  [PASS] Q4 lea eax,[eax*2-1]（8D 04 45 FF FF FF FF）@0x6f373177
+  [PASS] Q4 尾 5D C3 @0x6f37317e
+  [PASS] Q5 'lga+' 门 0x6f373c7e（81 78 0C 6C 67 61 2B）
+  [PASS] Q5 [obj+0x20]==0 门（83 7A 20 00）@0x6f373c94
+  [PASS] Q5 体内 call 0x6f66e460 恰 5 站；hits=['0x6f373c9e', '0x6f373d57', '0x6f373f57', '0x6f374234', '0x6f3742c0']
+  [PASS] Q5 体内 call 0x6f66ea60 恰 5 站；hits=['0x6f373cab', '0x6f373d64', '0x6f373f64', '0x6f374241', '0x6f3742cd']
+  [PASS] Q5 体内 call 0x6f651540 恰 6 站；hits=['0x6f373cde', '0x6f373f4a', '0x6f374009', '0x6f374062', '0x6f37412b', '0x6f3742b3']
+  [PASS] Q5 体内 call 0x6f1bf980 恰 2 站；hits=['0x6f373dfc', '0x6f37414e']
+  [PASS] Q5 体内 call 0x6f1c8d30 恰 2 站；hits=['0x6f373e1b', '0x6f374167']
+  [PASS] Q5 体内 call 0x6f1cb860 恰 1 站；hits=['0x6f374359']
+  [PASS] Q5 预算门 cmp byte [ecx],3（80 39 03）@0x6f37433f
+  [PASS] Q5 预算值 mov edx,0xc（BA 0C 00 00 00）@0x6f374342
+  [PASS] Q5 cmove eax,edx（0F 44 C2）@0x6f37434d
+  [PASS] Q5 min 钳 cmovl ecx,eax（0F 42 C8）@0x6f374352
+  [PASS] Q8 基表八槽族锚（+330/+334/+338/+33C）；330=0x6f405a10 334=0x6f405ab0 338=0x6f40a510 33c=0x6f41d170
+  [PASS] Q8 基 +0x340/+0x344＝0x6f3ea1d0/0x6f3ea220
+  [PASS] Q8 基按下动作＝mov eax,[ecx]; jmp [eax+0x318]（FF A0 18 03 00 00 无副作用桩）
+  [PASS] Q8 基释放动作 0x6f3ea220＝裸 ret（C3，无操作）
+  [PASS] Q8 Spell 族 +0x340 覆写体首 3B（57 8B F9）@0x6f3ea1e0
+  [PASS] Q8 Spell 族 +0x314 门 call [eax+0x314]（FF 90 14 03 00 00）@0x6f3ea1e5
+  [PASS] Q8 Spell 族尾跳 [eax+0x378]（FF A0 78 03 00 00）@0x6f3ea1f4
+  [PASS] Q8 Spell 族 +0x348 读（FF 90 48 03 00 00）@0x6f3ea1fb 与 +0x308 对拍（FF 92 08 03 00 00）@0x6f3ea207
+  [PASS] Q8 InProgress 族 +0x340＝B8 01 00 00 00 C3 @0x6f405140
+  [PASS] Q8 Spell 族 +0x344 覆写体 0x6f3ea290 首 2B（56 57）
+  [PASS] Q8 Aura 族 +0x340 覆写体门序（0x6f3e1640: [this+0x30]→0x6f654a10→call [eax+0x320]→0x6f654740→0xdd 折返）
+  [PASS] Q8 92 基写站复现（C7 06 <vt>）；count=92
+  [PASS] Q7 CNetData ctor（0x6f3011e0..0x6f301534）零 [x+0xc]/[x+0x18] 写站；hits=[]
+  [PASS] Q7 env+8 对象 X 哨兵初始化（[X+4]=&X+4＝89 00；not eax＝F7 D0）@0x6f301c73
+  [PASS] Q7 fire 终端观察者域（FUN_6f30ada0 读 [this+4]/[this+0x10] 经 vt+0x10）
+  [PASS] Q6 vt+0xb4 自调（FF 50 B4）@0x6f0996a5
+  [PASS] Q6 子链头 [this+0x1c]（8B 76 1C）
+  [PASS] Q6 递归取 [node+0xc]（8B 4E 0C）
+  [PASS] Q6 链推进 [node+8]（8B 76 08）
+
+-- 合计 107 PASS / 0 FAIL

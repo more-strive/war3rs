@@ -1,0 +1,28 @@
+# e0335c INPUT-EV3 真字节件（uc_emu32）Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 目标哈希＝开工基线
+## A. Q4 qsort 比较器 0x6f373160（元素 {+0 句柄, +4 f32 距离²}；cdecl (a,b)）
+  [PASS] A1 近序 a.d²=1.0 < b.d²=4.0 → −1；eax=4294967295 want=4294967295
+  [PASS] A2 远序 a.d²=4.0 > b.d²=1.0 → +1；eax=1 want=1
+  [PASS] A3 等距 a.d²=b.d²=4.0 → −1（comiss 等值 seta=0）；eax=4294967295 want=4294967295
+  [PASS] A4 a=NaN b=1.0（无序 seta=0）→ −1；eax=4294967295 want=4294967295
+  [PASS] A5 a=+0.0 b=−0.0（等值 seta=0）→ −1；eax=4294967295 want=4294967295
+## B. Q1/Q3 注册体内段 0x6f056b10（this=容器描述；栈参 (key, regCode, obj)；node 三域写站）
+  [PASS] B1 新建路（eax＝尾段首节点钩→扩容体 0x6f055fd0 残值，非合同值不钉）；eax=0x4
+  [PASS] B2 桶头=新节点；node=0x100002c0
+  [PASS] B3 node[0]=自环（首节点 next=self）；next=0x100002c0
+  [PASS] B4 node+4=key；0x40060064
+  [PASS] B5 node+8=obj（TRefCnt 换持）；0x100001c0
+  [PASS] B6 node+0xc=regCode（注册码＝第2实参）；0x000d0012
+  [PASS] B7 obj TRefCnt +1（5→6）；rc=6
+  [PASS] B8 同 key 同 obj 再注册→命中路（跳过首节点钩；eax=注册码残值 0x000d0012、桶头不变、+0xc 重写同值）；eax=0xd0012 node=0x100002c0 +0xc=0x000d0012
+## C. Q3 走查体 0x6f056340（环形桶合成表：命中写 [事件+8]=node+0xc→call [node vt+0xc]；返回值=任一 handler 返非零；死节点摘链门＝walk 深度 byte0==1 仅顶层）
+  [PASS] C1 走查返回 0（handler 返 0）；eax=0x0
+  [PASS] C2 命中被调恰 1 次（环形一 circum 即出）；calls=1
+  [PASS] C3 [事件+8] 被改写为 node+0xc（0x000d0012）；code=0xd0012
+  [PASS] C4 call [node vt+0xc] ecx=node+8 obj；ecx=0x10000300
+  [PASS] C5 桶头恢复（游标拆卸复原）；head=0x10000400
+  [PASS] C6 任一 handler 返非零 → 走查返回 1；eax=0x1
+  [PASS] C7 顶层（深度==1）：死节点摘除（单死节点出环→空桶）；eax=0x0 head=0x00000000 nodeA[0]=0x00000000
+  [PASS] C8 嵌套（深度==2）：死节点跳过（环不变、byte0 恢复 1）；eax=0x0 head=0x10000400 byte0=1
+
+-- 合计 22 PASS / 0 FAIL

@@ -2157,3 +2157,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **沿留/新登未决**：U-9（TextTag 屏投影与 vel 积分——帧渲染域 0x6f0caa90→0x6f0cb4a0→0x6f0cb110 与排版 FUN_6f0d7e30 已定位未逐句）；U-10（pool₂ 语义与双池勘正候选）；U-11（贴花渲染渐变采样）；U-12（属性差报消费链 FUN_6f10e2c0 下游）；[light+0x398]/[+0x39c] 装配站（同形偏移 84 站不可区分）；FUN_6f7668e0/6f766ad0 环境子系统归型。
 - **验证**：探针裸跑 74/74＋56/56；--write 双跑同哈希＋--check 逐字节一致；evidence_index_format 见任务记录收班节；**全量未跑（多窗口令）**。
 - **账目**：e0313.md 增补（FXENV-EV2）节＋EVIDENCE E-0313 行增补段（HEAD blob 重建、仅本行增量）＋TRACKS 四处（索引 TR-BATTLE 行／台账末节索引对局行／TR-BATTLE 前沿句 ⓪／TR-RENDER 前沿行 Q5 一句；HEAD blob 重建）＋台账本节（追加前重读 HEAD 末节 R113；先落保号、后到让号）＋任务记录 `.zcode/plans/battle-fxenv-ev2-20261206.md`；探针两件入 `evidence/parsers/`、摘要两件入 `evidence/summaries/`；诊断脚本留 `.local/fxenv-ev2-20261206/`。零 REA job、零 War3.exe 启动/attach、零 crates/ 改动。
+
+
+## R115（2026-12-06 INPUT-EV3 纯取证窗：E-0335 增补——沿留八条收口：注入链闭环〔UI 点击命令卡→slot14 解光标类==1→0x1a0065 事件 ctor 0x6f35edb0→wf.slot4 走查〔obj=CGameUI〕→CGameUI slot3=FUN_6f3519c0 使能门→[CGameUI+0x1b4] 转发〔FUN_6f356ac0 唯一写站族〕→模式 0x1a0065 臂→0x6f3a0f50 注入体→FUN_6f34f760 存档栈顶→直调 slot3〕＋三全局写站全集〔9d80 第二写站 FUN_6f09ddf0 条件清·9d8c setter FUN_6f09cf40 slot34/35 通知对·9d88 setter FUN_6f09c9f0〕＋slot5 注册序 E8 恰 12 站＋走查体逐句〔桶游标拼接·命中续走·返回值累积·死节点摘链门＝走查深度计数 byte0==1 仅顶层——0x6f0566c0 inc/0x6f0562d0 dec〕＋qsort 比较器 0x6f373160 全录（等距/NaN→−1 永不返 0）＋FUN_6f3655d0 结构面＋FUN_6f373c00 逐句（'lga+' 门/收集三体/容量两体/预算 0xc 消费点〔pByte==3→预算:=0xc→min→FUN_6f1cb860〕/快照输出）＋0x40040064 广播子链形状〔node{+8=next,+0xc=child}〕＋fire 终端观察者对负结论补强〔CNetData ctor 零 +0xc/+0x18 写站·FUN_6f301c60 哨兵〕＋92 派生类 +0x340/+0x344 普查〔基 no-op 桩＋Spell 族 0x6f3ea1e0/Aura 族 0x6f3e1640/InProgress 族 0x6f405140 三型逐句；0x6f674540 E8 恰 14 站五站∈按下/释放带〕；static 107/107＋emu 22/22 双跑同哈希；零 REA job、零 War3.exe 启动/attach、零 crates/）
+
+- 探针：`evidence/parsers/probe_e0335c_input_ev3_static.py`（107/107）→ `evidence/summaries/e0335c-input-ev3-static.txt`（sha256 `742927e8…`）＋`probe_e0335c_input_ev3_emu.py`（22/22；环形桶合成表＋池钩＋FS 两形 NOP）→ `evidence/summaries/e0335c-input-ev3-emu.txt`（sha256 `c76b641b…`）；双跑同哈希＋--check 一致。
+- 落档：`docs/evidence/e0335.md` 文末「增补（INPUT-EV3）」节（沿留八条逐问收窄/闭＋勘误候选二则：FUN_6f3afe40「按钮重绘」措辞、slot6/7 包装 0x6f09c9f0 定性）；EVIDENCE E-0335 行增补 token；TRACKS 三处。
+- 沿留移交：栈顶对象身份与触发码 fire 站（Q1 末跳）；热键字符→触发码换算体；FUN_6f3655d0 逐句；fire 终端观察者对安装站（E-0250 沿留① 维持）；广播子链 AddChild 站；pickup 比较器接线＝下一写码窗收口（SortStability 显式输入按比较器真值承载）。
+- 全量未跑（多窗口令 2026-12-05）；本窗零 crates/ 触碰，验证＝evidence_index_format（隔离树）。
