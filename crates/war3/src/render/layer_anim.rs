@@ -45,6 +45,7 @@ use crate::render::anima::{
     SeqTime, TexAnimMat, TrackRange,
 };
 use crate::render::geoset_anim::visibility_byte;
+use crate::render::team_colors::texture_slot::{TeamColorInput, KEY_TEAM_COLOR, KEY_TEAM_GLOW};
 
 /// `globalSeqId==0xffffffff`＝非全局序列（轨头模板）。
 const GSEQ_NONE: u32 = 0xffff_ffff;
@@ -98,37 +99,58 @@ pub struct LayerAnimTable {
     alpha: Vec<Option<AlphaSource>>,
 }
 
-/// TEXS 下标→纹理表槽：replaceable≠0（换色域未取）＝None＝灰阶；同路径去重，未登记则追加。
+/// TEXS 下标→纹理表槽：replaceable==0＝同路径去重登记；replaceable==1／2 且有
+/// [`TeamColorInput`]＝对应队色槽（e0279 增补（SPLAT-EV）B 节：匹配键 1=TeamColor、
+/// 2=TeamGlow 由字节背书；TEAMCOLOR-W 消费，2026-12-06）；无队色输入＝None＝灰阶
+/// （E-0235 刀3 回退维持）；其余 replaceable 值（站点键 0x15/0x16/0x1f/运行期键——
+/// 纹理语义不在证据内）维持 None。
 pub(crate) fn texture_slot_for(
     model: &MdlxModel,
     texture_id: u32,
     texture_paths: &mut Vec<String>,
+    team: Option<&TeamColorInput>,
 ) -> Option<usize> {
     let tex = model.textures.get(texture_id as usize)?;
-    (tex.replaceable == 0).then(|| {
-        if let Some(pos) = texture_paths.iter().position(|p| *p == tex.path) {
-            pos
-        } else {
-            texture_paths.push(tex.path.clone());
-            texture_paths.len() - 1
+    match tex.replaceable {
+        0 => {
+            if let Some(pos) = texture_paths.iter().position(|p| *p == tex.path) {
+                Some(pos)
+            } else {
+                texture_paths.push(tex.path.clone());
+                Some(texture_paths.len() - 1)
+            }
         }
-    })
+        KEY_TEAM_COLOR => team.map(|t| t.color_slot),
+        KEY_TEAM_GLOW => team.map(|t| t.glow_slot),
+        _ => None,
+    }
 }
 
-/// 已登记纹理的槽查找（不追加）。
-fn registered_slot(model: &MdlxModel, texture_id: u32, texture_paths: &[String]) -> Option<usize> {
+/// 已登记纹理的槽查找（不追加；队色键同 [`texture_slot_for`] 口径）。
+fn registered_slot(
+    model: &MdlxModel,
+    texture_id: u32,
+    texture_paths: &[String],
+    team: Option<&TeamColorInput>,
+) -> Option<usize> {
     let tex = model.textures.get(texture_id as usize)?;
-    (tex.replaceable == 0)
-        .then(|| texture_paths.iter().position(|p| *p == tex.path))
-        .flatten()
+    match tex.replaceable {
+        0 => texture_paths.iter().position(|p| *p == tex.path),
+        KEY_TEAM_COLOR => team.map(|t| t.color_slot),
+        KEY_TEAM_GLOW => team.map(|t| t.glow_slot),
+        _ => None,
+    }
 }
 
 impl LayerAnimTable {
     /// 以模型与逐部件层 0 建（`ModelMesh::build` 调用）：建翻页源、把翻页候选贴图登记进 `texture_paths`。
+    /// `team`＝队色输入（TEAMCOLOR-W 消费：replaceable==1/2 的翻页候选与槽查找
+    /// 取对应队色槽；None＝无输入＝灰阶回退维持，E-0303 口径不变）。
     pub fn build(
         model: &MdlxModel,
         part_layers: &[Option<&MaterialLayer>],
         texture_paths: &mut Vec<String>,
+        team: Option<&TeamColorInput>,
     ) -> Self {
         let flipbook_enabled = model
             .materials
@@ -150,11 +172,12 @@ impl LayerAnimTable {
                 flip.push(None);
                 continue;
             };
-            // 翻页候选贴图进纹理表（越界纹理号不入表 ⇒ 槽 None＝灰阶垫）。
+            // 翻页候选贴图进纹理表（越界纹理号不入表 ⇒ 槽 None＝灰阶垫；队色键
+            // 同 texture_slot_for 口径——有输入取队色槽、无输入 None）。
             for key in &track.keys {
                 if (key.value as usize) < model.textures.len() {
                     let before = texture_paths.len();
-                    texture_slot_for(model, key.value, texture_paths);
+                    texture_slot_for(model, key.value, texture_paths, team);
                     flip_texture_count += usize::from(texture_paths.len() > before);
                 }
             }
@@ -170,13 +193,9 @@ impl LayerAnimTable {
             }));
         }
         let tex_slot_of_id: Vec<Option<usize>> = (0..model.textures.len() as u32)
-            .map(|id| registered_slot(model, id, texture_paths))
+            .map(|id| registered_slot(model, id, texture_paths, team))
             .collect();
-        let tex_wrap_of_id: Vec<u8> = model
-            .textures
-            .iter()
-            .map(|t| (t.flags & 3) as u8)
-            .collect();
+        let tex_wrap_of_id: Vec<u8> = model.textures.iter().map(|t| (t.flags & 3) as u8).collect();
         let texanim: Vec<Option<TexAnimSource>> = part_layers
             .iter()
             .map(|layer| layer.and_then(|l| texanim_source(model, l, &tex_slot_of_id)))

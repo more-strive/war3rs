@@ -11,8 +11,9 @@
 //!   `i∈0..0xc`——`FUN_6f1c4fe0(idx,i) ∧ FUN_6f1c4fe0(i,idx)` 命中→`FUN_6f324c90(i)`；否则
 //!   `idx==本机`→`[0x6fbe62f0]`、`FUN_6f1c4fe0(本机,idx)≠0`→`[0x6fbe62f4]`、`idx ≥ 0xc`→
 //!   `[0x6fbe62f8]`、其余→`[0x6fbe62fc]`（四域＝总装体尾 `FUN_6f02a380(0)`×4 所赋关系色索引）。
-//! - **施加 `FUN_6f339390(模型, idx, fallback)`**：`TeamColor[索引]`→槽 1、`TeamGlow[索引]`→槽 2
-//!   （`FUN_6f186f40`；索引无界检）。
+//! - **施加 `FUN_6f339390(模型, idx, fallback)`**：`TeamColor[索引]`→匹配键 1、`TeamGlow[索引]`→
+//!   匹配键 2（两跳 `FUN_6f186f40`——「(1)/(2)」记法经 e0279 增补（SPLAT-EV，2026-12-06）定谳为
+//!   材质 replaceableId 匹配键，**非纹理槽号**，旧读作废；索引无界检）。
 //!
 //! `FUN_6f1c4fe0(game, cand, ref)`＝读 `Player(cand)` 的 `ALLIANCE_PASSIVE (type=0)` 位掩码测
 //! `1 << (ref & 31)`（E-0328）——增补节称「观察者扫描／本机观察 idx」，按该定性即「cand 视 ref
@@ -21,7 +22,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::texture_slot::{KEY_TEAM_COLOR, KEY_TEAM_GLOW};
 use super::TeamColorAssembly;
+use crate::model::MdlxModel;
 
 /// 解析站（FUN_6f324c90：ecx=slot）。
 pub const FN_COLOR_INDEX: u32 = 0x6f32_4c90;
@@ -35,7 +38,9 @@ pub const FN_LOCAL_RECORD_FLAG: u32 = 0x6f32_df50;
 pub const FN_ALLIANCE_PASSIVE_TEST: u32 = 0x6f1c_4fe0;
 /// 双纹理槽施加（FUN_6f339390：ecx=模型，edx=idx，栈参 fallback）。
 pub const FN_APPLY_TEAM_TEXTURES: u32 = 0x6f33_9390;
-/// 纹理槽写体（FUN_6f186f40(模型, 名, 槽)）。
+/// 纹理槽写体（FUN_6f186f40(model, edx=纹理句柄, [esp+4]=材质 replaceableId 匹配键)
+/// ret 4——e0279 增补（SPLAT-EV）A 节参数向定谳，2026-12-06；旧读「(模型, 名, 槽)」
+/// 作废。承载见 [`super::texture_slot`]）。
 pub const FN_TEXTURE_SLOT_SET: u32 = 0x6f18_6f40;
 /// 变体：`(ecx, edx=fallback)`→消费链→`TeamColor[索引]` 名（FUN_6f3266d0；语义未落码——增补节
 /// 该句与字节有出入，登记取证窗）。
@@ -223,4 +228,116 @@ pub fn apply_team_textures(
         team_color,
         team_glow,
     })
+}
+
+// ===== (b) 替换算子与逐层有效纹理表（e0279 增补（SPLAT-EV）B 节消费，2026-12-06） =====
+
+/// 单条替换算子：匹配键 ← TeamColor／TeamGlow 名（`FUN_6f339390` 两跳
+/// `FUN_6f186f40` 各自的（匹配键, 名）对；S10 第 64 行）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TeamTextureReplacement {
+    /// 匹配键（TeamColor=1／TeamGlow=2——MDLX replaceableId 由匹配键字节背书）。
+    pub key: u32,
+    /// 纹理名（`TeamColor%02u`／`TeamGlow%02u`，取自总装配）。
+    pub name: String,
+}
+
+/// 两条替换算子（键 1←`TeamColor[索引]`、键 2←`TeamGlow[索引]`）。
+///
+/// 名字面与 [`apply_team_textures`] 同源同解析（消费链未定／索引越出数组＝
+/// `None` 同步）；键 0x15/0x16/0x1f 与运行期解析值键的纹理语义不在证据内——
+/// 只登记不实现（[`super::texture_slot`] 站点表）。
+pub fn replacement_operators(
+    team: &TeamColorAssembly,
+    idx: u32,
+    fallback: u32,
+    env: &ColorIndexEnv,
+) -> Option<[TeamTextureReplacement; 2]> {
+    let slots = apply_team_textures(team, idx, fallback, env)?;
+    Some([
+        TeamTextureReplacement {
+            key: KEY_TEAM_COLOR,
+            name: slots.team_color,
+        },
+        TeamTextureReplacement {
+            key: KEY_TEAM_GLOW,
+            name: slots.team_glow,
+        },
+    ])
+}
+
+/// 队色／队辉已装纹理句柄（对 [`TeamTextureHandles::index`] 的两张队色纹理——
+/// 装载域归 render 装载面，句柄值显式输入）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TeamTextureHandles {
+    /// 队色下标（句柄对应 `[index]`——caller 侧对应关系入参化）。
+    pub index: u32,
+    /// 键 1（`TeamColor[index]`）已装纹理句柄。
+    pub color: u32,
+    /// 键 2（`TeamGlow[index]`）已装纹理句柄。
+    pub glow: u32,
+}
+
+/// 一层的施加后有效纹理（B 节「施加后的逐层有效纹理表」读面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayerEffectiveTexture {
+    /// 键命中且有输入 ⇒ 队色纹理句柄。
+    Replaced {
+        /// 命中键（1=TeamColor／2=TeamGlow）。
+        key: u32,
+        /// 队色纹理句柄。
+        texture: u32,
+    },
+    /// 无输入或键未命中 ⇒ 维持层自身（层 texture_id 越 TEXS 界同此态——越界读
+    /// 不建模，登记）。
+    KeepLayer,
+}
+
+/// 施加后的逐层有效纹理表（模型＋队色下标＋队色纹理句柄 ⇒ 每层有效纹理；
+/// 无队色输入（`None`）⇒ 全层维持层自身＝「维持现状」）。
+///
+/// 层序＝geoset 主序 × 层 0..n（`MaterialLayer` 序）。键匹配语义＝层引用 TEXS
+/// 记录的 replaceable（B 节：1=TeamColor、2=TeamGlow 由匹配键字节背书）；
+/// 其余 replaceable 值（站点键 0x15/0x16/0x1f/运行期键）纹理语义不在证据内＝
+/// 维持层自身。
+pub fn effective_layer_textures(
+    model: &MdlxModel,
+    handles: Option<&TeamTextureHandles>,
+) -> Vec<Vec<LayerEffectiveTexture>> {
+    model
+        .geosets
+        .iter()
+        .map(|gs| {
+            model
+                .materials
+                .get(gs.material_index() as usize)
+                .map(|m| {
+                    m.layers
+                        .iter()
+                        .map(|l| {
+                            let key = model
+                                .textures
+                                .get(l.texture_id as usize)
+                                .map(|t| t.replaceable);
+                            match (handles, key) {
+                                (Some(h), Some(k)) if k == KEY_TEAM_COLOR => {
+                                    LayerEffectiveTexture::Replaced {
+                                        key: k,
+                                        texture: h.color,
+                                    }
+                                }
+                                (Some(h), Some(k)) if k == KEY_TEAM_GLOW => {
+                                    LayerEffectiveTexture::Replaced {
+                                        key: k,
+                                        texture: h.glow,
+                                    }
+                                }
+                                _ => LayerEffectiveTexture::KeepLayer,
+                            }
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        })
+        .collect()
 }

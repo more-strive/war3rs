@@ -2,8 +2,24 @@
 
 use crate::model::MdlxModel;
 use crate::render::model_shading::ShadeLight;
+use crate::render::team_colors::texture_slot::TeamColorInput;
 
 use super::MenuMaterial;
+
+/// 队色建网格输入（TEAMCOLOR-W 消费 (d) 逐实例绑定的建网格面）：队色下标＋两张
+/// 队色纹理路径——构造期先登记进 `texture_paths`（去重同既有登记）换算成
+/// [`TeamColorInput`] 槽对，再按层 replaceable==1/2 分派队色槽。路径格式归
+/// [`crate::render::team_colors::corpus_paths`]（装载域=render 装载域，同选圈
+/// 边界沿留）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TeamColorMeshInput {
+    /// 队色下标（消费链落定的索引）。
+    pub index: u32,
+    /// 键 1（TeamColor）已装纹理路径。
+    pub color_path: String,
+    /// 键 2（TeamGlow）已装纹理路径。
+    pub glow_path: String,
+}
 
 /// 网格部件（一 geoset 一部件；索引区间进共享索引缓冲；纹理槽 None=灰阶）。
 pub struct MeshPart {
@@ -59,17 +75,31 @@ impl ModelMesh {
     /// 纹理表＝层 0 静态贴图——E-0303 契约 10／11（KMTF 翻页／TXAN 纹理平移）只接菜单路径
     /// （[`Self::build_menu`]），对局实体路径的旧整轨入口不接（对局线要用须另立契约）。
     pub fn build(model: &MdlxModel) -> Self {
-        Self::build_impl(model, false)
+        Self::build_impl(model, false, None)
     }
 
     /// 菜单路径构造（背景／角层装配 `menuflow::assemble::assemble_model_art`）：在通用构造之上
     /// 建逐部件层动画表（E-0303 契约 10 KMTF 翻页轨、契约 11 TXAN 纹理矩阵），翻页候选贴图
     /// 追加登记进 `texture_paths`（只追加——静态槽号不变）。
     pub fn build_menu(model: &MdlxModel) -> Self {
-        Self::build_impl(model, true)
+        Self::build_impl(model, true, None)
     }
 
-    fn build_impl(model: &MdlxModel, with_layer_anim: bool) -> Self {
+    /// 队色建网格（TEAMCOLOR-W 消费 (d)，2026-12-06）：两张队色纹理路径先登记进
+    /// `texture_paths`（槽 0/1），层 replaceable==1/2 部件取对应队色槽（e0279 增补
+    /// （SPLAT-EV）B 节匹配键字节背书）；逐实例＝每实体独立建网格（引擎形＝逐模型
+    /// 对象写自身 geoset 材质表 FUN_6f339390 的 7 宿主形——产品逐实例方案是产品
+    /// 架构面，引擎侧「模型是否跨单位共享、队列形何时冲刷」未取证）。菜单路径
+    /// （层动画表）无队色入口＝沿留。
+    pub fn build_with_team(model: &MdlxModel, team: &TeamColorMeshInput) -> Self {
+        Self::build_impl(model, false, Some(team))
+    }
+
+    fn build_impl(
+        model: &MdlxModel,
+        with_layer_anim: bool,
+        team_spec: Option<&TeamColorMeshInput>,
+    ) -> Self {
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
         let mut parts = Vec::new();
@@ -80,6 +110,24 @@ impl ModelMesh {
         let mut part_vertex_range: Vec<(usize, usize)> = Vec::new();
         let mut part_layers: Vec<Option<&crate::model::MaterialLayer>> = Vec::new();
         let mut normals: Vec<[f32; 3]> = Vec::new();
+        // 队色输入换算（槽对）：两张队色路径先登记（去重同既有登记语义），部件
+        // 循环与层动画表才能按 replaceable==1/2 分派队色槽。
+        let team: Option<TeamColorInput> = team_spec.map(|t| {
+            let slot_of = |paths: &mut Vec<String>, path: &str| {
+                if let Some(pos) = paths.iter().position(|p| p == path) {
+                    pos
+                } else {
+                    paths.push(path.to_string());
+                    paths.len() - 1
+                }
+            };
+            TeamColorInput {
+                index: t.index,
+                color_slot: slot_of(&mut texture_paths, &t.color_path),
+                glow_slot: slot_of(&mut texture_paths, &t.glow_path),
+            }
+        });
+        let team = team.as_ref();
         for (gs_index, gs) in model.geosets.iter().enumerate() {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
@@ -162,10 +210,16 @@ impl ModelMesh {
                     _ => line_prim_segments += 1,
                 }
             }
-            // 纹理槽配对（三源定谳）：层0 textureId→TEXS；replaceable≠0
-            // =换色域未取→灰阶回退；层缺席=回退。
+            // 纹理槽配对（三源定谳）：层0 textureId→TEXS；replaceable==1/2 且有
+            // 队色输入＝队色槽（TEAMCOLOR-W 消费，e0279 增补（SPLAT-EV）B 节）；
+            // 无输入/其余 replaceable 值＝灰阶回退维持；层缺席=回退。
             let texture_slot = layer.and_then(|l| {
-                crate::render::layer_anim::texture_slot_for(model, l.texture_id, &mut texture_paths)
+                crate::render::layer_anim::texture_slot_for(
+                    model,
+                    l.texture_id,
+                    &mut texture_paths,
+                    team,
+                )
             });
             let texture_wrap = layer
                 .and_then(|l| model.textures.get(l.texture_id as usize))
@@ -187,6 +241,7 @@ impl ModelMesh {
                 model,
                 &part_layers,
                 &mut texture_paths,
+                team,
             )
         } else {
             crate::render::layer_anim::LayerAnimTable::default()

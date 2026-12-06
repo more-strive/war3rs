@@ -41,8 +41,10 @@
 //! - 空模型：挂接但零部件/零索引（`ModelEmpty`）。
 //! - 模型缺纹理：部件 `texture_slot=Some(s)` 越界载荷表
 //!   （`ModelTextureMissing`）——**帧级检不静默白贴图回退**；renderer
-//!   内灰阶回退仅对 `texture_slot=None` 的 replaceable 部件（E-0235 刀3
-//!   设计，两层语义不混淆）。
+//!   内灰阶回退仅对**未提供队色输入**的 replaceable 部件（E-0235 刀3 设计；
+//!   e0279 增补（SPLAT-EV）B 节 TEAMCOLOR-W 消费，2026-12-06：replaceable==1/2
+//!   且建网格带队色输入 [`ModelMesh::build_with_team`] ⇒ 对应队色槽〔匹配键
+//!   字节背书〕，无输入与其余 replaceable 值维持灰阶——两层语义不混淆）。
 //! - HUD 缺纹理：quad 纹理下标越界纹理表（`HudTextureMissing`——
 //!   gpu_ui 绑定面同款检前置复演，编码期不再可失败）。
 //! - 空 terrain 的拒绝在 `TerrainGpu::new` 上游门（既有

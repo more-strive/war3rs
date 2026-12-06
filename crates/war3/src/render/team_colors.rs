@@ -17,8 +17,15 @@
 //!   索引解析站与消费链（未决④）＝[`player_index`]（E-0264 增补节 ④ 消费，
 //!   2026-12-06）；
 //! - `FUN_6f6fe6d0` 纹理读面=render 装载域（同选圈边界）。
+//! - 施加端 `FUN_6f339390`（[`player_index`]）的调用方勘误＝7 宿主（S10 第 65 行：
+//!   较旧读「callers 6」多 `0x6f335140`，在总装体 `FUN_6f335e90` 邻域；e0279 增补
+//!   （SPLAT-EV）C 节，2026-12-06——旧读作废；表见 [`texture_slot::APPLY_SHELL_HOSTS`]）。
 
 pub mod player_index;
+/// 键匹配替换纯核（E-0279 增补（SPLAT-EV）A/B 节消费，2026-12-06 TEAMCOLOR-W）——
+/// FUN_6f186f40 参数向（edx=纹理句柄、栈参=材质 replaceableId 匹配键）与材质表
+/// 布局（步长 0x2c、ID@+0x14/+0x18、纹理槽@+0x1c）的运行期视图/写核/MDLX 适配。
+pub mod texture_slot;
 
 // ===== 常量锚（E-0264 面③ 摘要 t14..t16） =====
 

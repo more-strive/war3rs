@@ -27,8 +27,11 @@
 //!   反例）。着色=E-0274 事实③调制公式**菜单缺省恒等承载**（基色/标量/
 //!   帧字节写方=求值/安装域未证沿留——同「趟色 A≈1.0」缺省口径；旧
 //!   「纹理色×深度 ramp」零证据占位 2026-11-20 消费刀退役——屏幕级像素
-//!   对拍定谳其为菜单整体偏暗/贴图平色主根因）；replaceable 贴图
-//!   （replaceable≠0）换色域未取=灰阶回退；**UV 集号＝层 `+0x28`
+//!   对拍定谳其为菜单整体偏暗/贴图平色主根因）；replaceable 贴图＝队色域
+//!   （e0279 增补（SPLAT-EV）B 节 TEAMCOLOR-W 消费，2026-12-06：replaceable==1/2
+//!   且建网格带队色输入〔[`ModelMesh::build_with_team`]〕⇒ 对应队色槽〔匹配键
+//!   字节=S10 第 64 行〕；无输入＝灰阶回退维持；其余 replaceable 值灰阶——站点键
+//!   0x15/0x16/0x1f/运行期键纹理语义不在证据内）；**UV 集号＝层 `+0x28`
 //!   （[`crate::model::MaterialLayer::uv_set_id`]；E-0303 事实㊲，2026-11-28 勘正旧
 //!   「层 uvSlot 域〔+0x24〕」读法——+0x24 是纹理动画号，非 UV 集号）：0xffffffff=
 //!   无指定→缺省首 UVAS 集〔E-0274 勘误〕；越界引用拒绝+计数如实承载——与
@@ -66,7 +69,7 @@ pub use camera::{
     LAYER_DEFAULT_HOST_RECT_E0295,
 };
 pub use instance_pose::POSE_VERTEX_STRIDE;
-pub use mesh::{MeshPart, ModelMesh};
+pub use mesh::{MeshPart, ModelMesh, TeamColorMeshInput};
 pub use pipeline::{menu_effective_state, DepthCompare, MenuMaterial, PartDepthState};
 
 use self::pipeline::PartPipeline;

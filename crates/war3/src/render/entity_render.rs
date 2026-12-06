@@ -292,6 +292,37 @@ impl EntityRenderRegistry {
                 evidence: "调用侧直接供给已解析模型资源（显式语料承载）",
             },
             ModelTransform::identity(),
+            None,
+        )
+    }
+
+    /// 按队色输入绑定（TEAMCOLOR-W 消费 (d)，e0279 增补（SPLAT-EV）B 节，2026-12-06）。
+    ///
+    /// 逐实例最小改法：模型资源共享、队色随玩家变 ⇒ 每实体绑定期独立建网格
+    /// （[`ModelMesh::build_with_team`]），队色输入烘焙进部件纹理槽（replaceable==1/2
+    /// →队色/队辉槽；引擎形＝逐模型对象写自身 geoset 材质表 FUN_6f339390 的 7 宿主
+    /// 含 SetUnit 肖像 FUN_6f3bd260——产品逐实例方案是产品架构面，引擎侧「模型是否
+    /// 跨单位共享、队列形何时冲刷」未取证）。两张队色纹理路径须由调用方计入
+    /// `supplied_textures`（缺失面如实报 Missing）；批内混玩家＝逐实体各自带输入，
+    /// 批渲染只读逐部件槽、无共享可变态。
+    pub fn bind_with_team(
+        &mut self,
+        entity: EntityId,
+        obj_id: [u8; 4],
+        resource: ModelResource,
+        supplied_textures: &[&str],
+        team: &crate::render::model3d::TeamColorMeshInput,
+    ) -> Result<BindReport, BindError> {
+        self.bind_inner(
+            entity,
+            obj_id,
+            resource,
+            supplied_textures,
+            ModelSource::ExplicitCorpus {
+                evidence: "调用侧直接供给已解析模型资源（显式语料承载）",
+            },
+            ModelTransform::identity(),
+            Some(team),
         )
     }
 
@@ -348,6 +379,7 @@ impl EntityRenderRegistry {
             supplied_textures,
             source,
             plan.transform,
+            None,
         )
     }
 
@@ -360,6 +392,7 @@ impl EntityRenderRegistry {
         supplied_textures: &[&str],
         source: ModelSource,
         transform: ModelTransform,
+        team: Option<&crate::render::model3d::TeamColorMeshInput>,
     ) -> Result<BindReport, BindError> {
         if self.bindings.contains_key(&entity) {
             return Err(BindError::AlreadyBound { entity });
@@ -375,7 +408,12 @@ impl EntityRenderRegistry {
             }
         };
         let sequence = first_loop_sequence(&model);
-        let mesh = ModelMesh::build(&model);
+        // 队色输入（TEAMCOLOR-W (d)）：有输入＝逐实体队色建网格（部件槽烘焙）；
+        // 无输入＝既有承载不变。
+        let mesh = match team {
+            Some(t) => ModelMesh::build_with_team(&model, t),
+            None => ModelMesh::build(&model),
+        };
         let skeleton = Skeleton::build(&model);
         let nodes = skeleton.node_count();
         // 逐顶点节点带下标（GNDX→MTGC/MATS 组链解析——`resolve_vertex_nodes`
