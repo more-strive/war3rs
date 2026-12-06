@@ -1,0 +1,19 @@
+sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] V2a 索引体 subdiv/计数/内容  sx=4 sy=3 n=36 idx=[0, 0, 5, 1, 6, 2, 7, 3]
+[PASS] V2b 索引体 subdiv/计数/内容  sx=2 sy=2 n=16 idx=[0, 0, 3, 1, 4, 2, 5, 5]
+[PASS] V3 填充 贴地+特殊+20+type表+UV（9 顶点逐位）
+[PASS] V3 槽界 +0x30..+0x44（x0/y0/zmax/x1/y1/zmin）  (-896.0, -896.0, -93.0, -640.0, -640.0, 83.0)
+[PASS] V4 恒高支 z=pos.z+constHeight+z表  got 510.5 want 510.5
+[PASS] V5 水上抬升 max(water_z+2, 贴地)+type表
+[PASS] V6 类号表 state/fmt 镜像  [9, 9, 13, 13, 8, 13, 9, 9, 13, 13, 8, 13]
+[PASS] V6 绘制 逐顶点色支（序列/流/state/fmt/三角带）  ['SetVertexFormatA', 'SetVertexFormatB', 'VertexStream', 'BindTexture', 'DrawIndexed', 'EndBatch']
+[PASS] V6 绘制 常量色支 stride0（imageType≠0 不乘雾）  val=0xff0000ff
+[PASS] V6b FUN_6f7261d0 影支 常量色×雾（真字节）  got 0xff000080 want 0xff000080
+[PASS] V6b FUN_6f7261d0 非影支 原色直返  got 0xff0000ff
+[PASS] V7 建站 字段/flags=0xb(1|2|8)/纹理/位置/计数  (1120403456, 1115684864, 1112014848, 1107296256, 1, 4294967295, 1515847680, 11, [10.0, 20.0, 30.0], 1)
+[PASS] V7 建站 空槽复用（bit0=0 扫描）  eax=0 count=1
+[PASS] V8 走查器 脏→填充清脏/位2 置清按视域交叠  f0=0x7 f1=0x3 f2=0x7 z0=3.0
+[PASS] V9 逐顶点色 雾支（基色×雾替身全顶点）  want=0x60080608 got=['0x60080608', '0x60080608', '0x60080608']
+[PASS] V10 逐顶点色 水上 alpha=基α×LUTα/255  want=0x80203040 got=['0x80203040', '0x80203040', '0x80203040']
+[PASS] V11 克隆追加 几何重建同内容+纹理同句柄+flags|=9  ret=4 flags=0xb tex=0x5a5a0003
+-- PASS=17 FAIL=0

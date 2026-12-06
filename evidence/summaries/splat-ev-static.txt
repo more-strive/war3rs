@@ -1,0 +1,86 @@
+sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S1 分派器跳表 17 臂  ['0x6f76f06c', '0x6f76f078', '0x6f76f08b', '0x6f76f09e', '0x6f76f0bd', '0x6f76f0b1', '0x6f76f0cc', '0x6f76f0d1', '0x6f76f0dd', '0x6f76f0fa', '0x6f76f0e9', '0x6f76f10b', '0x6f76f11c', '0x6f76f132', '0x6f76f137', '0x6f76f143', '0x6f76f121']
+[PASS] S1 case1 投影臂 push{0,0,1}→6f737620(1,0,0)  ['push 0', 'push 0', 'push 1', 'call 0x6f771060', 'mov ecx, eax']
+[PASS] S1 case2 影回退臂 push{1,1,0}→6f737620(0,1,1)  ['push 1', 'push 1', 'push 0', 'call 0x6f771060', 'mov ecx, eax']
+[PASS] S1 case3 影回退臂 push{2,1,0}→6f737620(0,1,2)  ['push 2', 'push 1', 'push 0', 'call 0x6f771060', 'mov ecx, eax']
+[PASS] S1 case→6f737400(1,0)  ['push 0', 'push 1', 'call 0x6f771060', 'mov ecx, eax']
+[PASS] S1 case→6f737400(2,0)  ['push 0', 'push 2', 'call 0x6f771060', 'mov ecx, eax']
+[PASS] S1 case→6f737400(3,0)  ['push 0', 'push 3', 'call 0x6f771060', 'mov ecx, eax']
+[PASS] S1 case→6f737400(5,0)  ['push 0', 'push 5', 'call 0x6f771060', 'mov ecx, eax']
+[PASS] S1 case0=terrain(case 6f771060+jmp 6f736980)
+[PASS] S1 case7=jmp 6f714040（水体提交）  ['call 0x6f771060', 'mov ecx, eax', 'jmp 0x6f714040']
+[PASS] S1 case0xe=jmp 6f7378d0（UberSplat 绘）
+[PASS] S2 层跳表 22 臂  ['0x6f3630a5', '0x6f3630b7', '0x6f3630c5', '0x6f3630d6', '0x6f3630e7', '0x6f3630f8', '0x6f363109', '0x6f36311a', '0x6f36312b', '0x6f36313c', '0x6f36315e', '0x6f3631c0', '0x6f3631da', '0x6f3631b0', '0x6f363180', '0x6f3631a2', '0x6f3631ea', '0x6f363191', '0x6f363253', '0x6f36314d', '0x6f36316f', '0x6f363289']
+[PASS] S2 帧层发射序（6f3681c0 层号序）  [0, 1, 13, 19, 9, 2, 3, 8, 17, 14, 5, 10, 12, 11, 4, 7, 6, 20, 15, 18, 21]
+[PASS] S3 门序 class==arg1/submode 族  ['mov ecx, dword ptr [ebp + 8]', 'cmp dword ptr [esi], ecx', 'jne 0x6f73745d', 'mov ecx, dword ptr [ebp + 0xc]', 'dec ecx', 'je 0x6f737439', 'dec ecx', 'jne 0x6f737440']
+[PASS] S3 submode 位义 test 0x200 双向
+[PASS] S3 门 (f&0x40)∨[0x6fbed448]≠0∨(f&0x20)∧(f&4)
+[PASS] S3 call 6f737310 前 FUN_6f737400 零 edx 写（edx 调用方链携带）  []
+[PASS] S4 FUN_6f713250 八建站站址  ['0x6f7291d7', '0x6f74dab1', '0x6f74dbf5', '0x6f74df50', '0x6f76d445', '0x6f76d59f', '0x6f76d695', '0x6f76d714']
+[PASS] S4 索引体 FUN_6f7176c0 三调用站（建站/克隆/尺寸 setter）  ['0x6f71336a', '0x6f721fa1', '0x6f73ca01']
+[PASS] S4 刷新走查器 FUN_6f7414b0 唯一调用方 6f714d10（每帧地形更新）  ['0x6f714d7b']
+[PASS] S4 顶点填充 FUN_6f740f10 两调用站（走查器/单槽站）  ['0x6f7373e7', '0x6f7414e9']
+[PASS] S4b 单槽刷新+绘站位 FUN_6f7373d0（idx→槽；6f740f10+6f737310；ret 4）
+[PASS] S4b FUN_6f76f190 薄壳（push ecx=槽号；world→6f7373d0）唯一调用站 0x6f76f198
+[PASS] S4 mark-all-dirty FUN_6f73ed40 五调用宿主（地形编辑族）  ['0x6f714130', '0x6f71ad20', '0x6f71b5e0', '0x6f7236b0', '0x6f738ab0']
+[PASS] S4 克隆体 or [x+4],9（active|脏）
+[PASS] S5 imageType z 抬升表 10 项  [1.0, 3.0, 0.0, 5.0, 0.800000011920929, 0.0, 64.0, -64.0, 6.400000095367432, 128.0]
+[PASS] S5 z 钳初值 ±inf
+[PASS] S5 网格/细分系数
+[PASS] S5 特殊格 z 抬升 20.0
+[PASS] S5 UV 系数 128/−128 与半/1/2/128
+[PASS] S5 槽色初值 0xffffffff
+[PASS] S5 CTerrain ctor 初值 mov [ebx+0x970],0x7d91  c78370090000917d0000
+[PASS] S6 +0x970 访存 census 72 站（test21/or15/and14/mov13/xor9）  {'mov': 13, 'test': 21, 'or': 15, 'and': 14, 'xor': 9}
+[PASS] S6 影投影门 byte test 0x80 @0x6f737626／unitshadows 门 0x100 @0x6f737667
+[PASS] S6 八 XOR 翻转站静态零引用（E8+全镜像 dword 双通道）  []
+[PASS] S7 串 shadowOffset  'shadowOffset'
+[PASS] S7 串 shadowSize  'shadowSize'
+[PASS] S7 串 ShadowOnWater  'ShadowOnWater'
+[PASS] S7 串 Occlusion  'Occlusion'
+[PASS] S7 串 MarkImage  'MarkImage'
+[PASS] S7 串 MarkColor  'MarkColor'
+[PASS] S7 串 ImageWalkableZOffset  'ImageWalkableZOffset'
+[PASS] S7 串 SelectionCircle  'SelectionCircle'
+[PASS] S7 串 ColorFriend  'ColorFriend'
+[PASS] S7 串 Dotted  'Dotted'
+[PASS] S7 串 ReplaceableTextures\Shadows\  'ReplaceableTextures\\Shadows\\'
+[PASS] S7 ImageWalkableZOffset .text 引用 7 站  ['0x6f3644aa', '0x6f366ba2', '0x6f637770', '0x6f6377b1', '0x6f63df26', '0x6f6800bc', '0x6f6802d6']
+[PASS] S8 FUN_6f73c830 Dotted=bit8(0x100) 置清、零脏位
+[PASS] S8 FUN_6f73c770 bit9(0x200) 置清+|8
+[PASS] S8 FUN_6f73cbe0 bit10(0x400) 置清+|8
+[PASS] S8 FUN_6f73c7e0 恒高 bit4(0x10) 置清+constHeight→[slot+8]+|8
+[PASS] S8 FUN_6f73c910 位置 vec3→+0xc/+0x10/+0x14+|8
+[PASS] S8 FUN_6f73c7c0 色→[slot+0x48]（零脏位）
+[PASS] S8 FUN_6f73c9d0 尺寸→+0x20/+0x24+索引体重跑+|8
+[PASS] S8 FUN_6f73c8d0 原点→+0x18/+0x1c+|8
+[PASS] S8 mark-all 对全槽 |8（esi+eax−0x9c 寻址）
+[PASS] S9 imageType==0 拼 Shadows 前缀（0x6fa5919c）+ 槽表注册（+0x2d4）
+[PASS] S10 FUN_6f186f40 薄壳（[obj+0x20]→6f134530(1,edx=纹理,[ebp+8]=匹配键)）
+[PASS] S10 FUN_6f134530 门 [model+0x94]&0x10→6f1328c0／else 6f1329b0
+[PASS] S10 FUN_6f132ca0 材质表 {count+0xc,base+0x10} 步长 0x2c、ID dword ×2（+0x14/+0x18）
+[PASS] S10 FUN_6f135bf0 ID@+0x14 比较→纹理槽 +0x1c 写（FUN_6f04f200 加引用）
+[PASS] S10 FUN_6f186f40 调用 7 站 5 宿主  [('0x6f336dd0', 2), ('0x6f339390', 2), ('0x6f36d230', 1), ('0x6f5da920', 1), ('0x6f6a6d90', 1)]
+[PASS] S10 FUN_6f339390 双槽（TeamColor[0x6fbe6188]→匹配键1／TeamGlow[0x6fbe61a0]→2）
+[PASS] S10 FUN_6f339390 调用 7 宿主  ['0x6f335140', '0x6f3393e0', '0x6f3b2ce0', '0x6f3b3370', '0x6f3bd260', '0x6f6a1200', '0x6f6bd850']
+[PASS] S11 FUN_6f76d5f0 建圈：tier(ecx=&{w,h})/尺寸=全{w,h}/原点={w/2,h/2}/type=1/Dotted→bit8
+[PASS] S11 FUN_6f76d6d0 单位影：type=0/尺寸={p1}/原点={p2}/ret 8
+[PASS] S11 FUN_6f76d4f0 标记：'Occlusion'/'MarkImage' 安装/type=3/'MarkColor' 上色
+[PASS] S11 FUN_6f74da00 UI 圈建站：vt+0xf0 尺寸/{s,s}/tier/type=1/可视门 vt+0xd0→FUN_6f73c770/ColorFriend 上色
+[PASS] S11 FUN_6f75e340 UI 圈刷新：[u+0x8c]==-1 早退/尺寸 setter+原点 setter(×0.5)/tier 重装
+[PASS] S12 FUN_6f637730：vt+0xe0 可走查询/GEAR('SelectionCircle'.'ImageWalkableZOffset')/脉冲+位移双圈
+[PASS] S12 脉冲薄壳 6f76f520→6f73c7e0／6f76f540→6f73c910／6f76f4e0→6f73c770+6f73cbe0
+[PASS] S13 FUN_6f339400=外观['shadowOffset']→{node+0x80,+0x84}
+[PASS] S13 FUN_6f339470=外观['shadowSize']→{node+0x88,+0x8c}
+[PASS] S13 FUN_6f339450=外观['ShadowOnWater']→[node+0x90]
+[PASS] S13 影显示支：size=shadowOffset／origin=shadowSize／FUN_6f76d6d0→+0x25c  {'0x6f64c2ec': '0x6f326210', '0x6f64c311': '0x6f76d720', '0x6f64c337': '0x6f339400', '0x6f64c35b': '0x6f339470', '0x6f64c387': '0x6f76d6d0', '0x6f64c394': '0x6f339450', '0x6f64c3a2': '0x6f339400', '0x6f64c3c6': '0x6f339470', '0x6f64c3f2': '0x6f76d6d0', '0x6f64c40a': '0x6f76f4e0'}
+[PASS] S13 第二影：ShadowOnWater 门→size/origin 对调→FUN_6f76d6d0→+0x260→FUN_6f76f4e0(1)
+[PASS] S13 特例支 FUN_6f76d720(名,&pos,1)→+0x25c=-2
+[PASS] S14 FUN_6f7378d0：门 [x+0x970]&0x4000→6f7276d0→6f7376b0([x+0xb0])→6f737400(4,0)
+[PASS] S15 FUN_6f7261d0：out=[slot+0x48]；imageType==0→FUN_6f63e110(ecx=out,edx=链载 base,雾=ctx+0x2fc)
+[PASS] S16 FUN_6f741330：bit7=雾／bit9∧bit10=水alpha／无旗→4B SetCount
+[PASS] S17 绘制：格式(0,3)／色支 [+0x84]==[+0x54]→[+0x88] stride4（逐顶点）否则 6f7261d0 stride0／类号表 state/fmt／DrawIndexed(4,[+0x94],[+0x98])
+[PASS] S18 索引体：subdiv=2−trunc(size·−0.0078125)→+0x28/+0x2c／u16 索引 2·((H−1)W+H)−2→+0x94
+[PASS] S18 填充体：采样 FUN_6f727a80(rec,7)／恒高支 [slot+0x14]+[slot+8]／水上 max(水面+2,采样)／特殊格 +20.0／imageType z 表／UV 式系数 [0x6fa59564]
+[PASS] S18 走查器：位1 失→清位4／脏→填充+清位3／矩形 6f6efef0→块可见(+0x4e bit0)→6f6eff30→位4
+-- PASS=84 FAIL=0
