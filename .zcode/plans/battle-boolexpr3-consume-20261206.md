@@ -129,3 +129,7 @@
 
 - git log 再核＋AGENTS.md 用户令段重读：提交时 HEAD `45d5df36`（班中他窗落库七笔——HUD-EV3 四笔〔996be9e1/447923f6/101859f6/73f98fc9〕占对局台账 R117、SPLAT-EV 两笔、LMCREATE-W 两笔〔7b4d7cf8/45d5df36，菜单线 crates 码＋菜单台账 R115〕——本窗按先落保号顺延为 **R118**；七笔与本窗 17 个 crates/tests 文件面零交集〔逐笔 diff --name-only 核对在案〕；主树并集编译核 `cargo check -p war3 --lib` 零错）；无影响本窗文件面的新令；多窗口令（2026-12-05）有效——全量未跑。
 - 共享文档提交走 HEAD＋仅本窗增量 blob，盘面他窗在途件（MENU-EV3 的 native_ledger.rs/e0262/e0310、menu_lan_e0325.rs、e0264/e0268/e0279/e0300/e0313.md）只读不碰、不卷入。
+
+## 账目补丁（编排窗核账转来，2026-12-06）
+
+- 核 7e8a3842 三处与事实不符，纯文档一笔修正（PATH=BLOBFILE、基=fa182115、零 crates/）：① EVIDENCE E-0211 行开发列 token 轮号笔误「增补Z-2 消费=C9·C10·C12 落码（R117）」→**（R118）**（R117=HUD-EV3；台账节/提交消息均 R118）；② TRACKS 两处「零 crates/」与本窗事实相反（本窗改 14 个 crates/ 源码＋7 个 tests 文件）——核账单点名的 TR-BATTLE 挂号行 R118 段末与台账末节索引对局行 R118 句末，改「零 REA job、零新 E-ID、零 War3.exe 启动/attach」（同台账 R118 节原形）；③ 同病第三处一并同笔修正并披露＝前沿行 R118 段「零 job 零 War3.exe 零 crates/」同形改写。evidence_index_format 隔离树（git archive fa182115＋两 blob 置入、独立 target、testdata Junction）实绩见 patch-eif.log。本补丁提交号见提交消息与收班回执。
