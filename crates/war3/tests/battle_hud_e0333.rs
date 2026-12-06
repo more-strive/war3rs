@@ -2090,9 +2090,21 @@ fn h5_tick_arms_broadcast_once() {
         },
         "+0x144≠0 ⇒ 每 tick 追加 FPS／内存文本体"
     );
+    // 锚更新依据：E-0333 增补（HUD-EV3）Q2 接收者落点（K3 对合）——
+    // BindOp::FpsText/MemText 补 `[bar+0x148]`/`[bar+0x14c]` 落点字段（HUD-W3）。
     assert!(
-        matches!(out.as_slice(), [BindOp::FpsText, BindOp::MemText]),
-        "FPS 文本体在前、内存文本体在后"
+        matches!(
+            out.as_slice(),
+            [
+                BindOp::FpsText {
+                    receiver_off: chain::FPS_RENDER_OFF
+                },
+                BindOp::MemText {
+                    receiver_off: chain::MEM_RENDER_OFF
+                }
+            ]
+        ),
+        "FPS 文本体在前、内存文本体在后（落点 0x148/0x14c）"
     );
     assert_eq!(
         (

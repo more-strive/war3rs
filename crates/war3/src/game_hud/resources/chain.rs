@@ -46,6 +46,12 @@ pub const SLOT_FIELD_OFF: usize = 0x150;
 pub const ARMED_FLAG_OFF: usize = 0x154;
 /// FPS／内存文本体开关字段 `[条+0x144]`。
 pub const FPS_MEM_FLAG_OFF: usize = 0x144;
+/// FPS 渲染对象槽 `[条+0x148]`（E-0333 增补 Q2 站 0x6f397e95——
+/// [`BindOp::FpsText`] 接收者落点）。
+pub const FPS_RENDER_OFF: usize = 0x148;
+/// mem 渲染对象槽 `[条+0x14c]`（站 0x6f397f48——[`BindOp::MemText`]
+/// 接收者落点）。
+pub const MEM_RENDER_OFF: usize = 0x14c;
 /// kind 6／7 支的返回值（两者不触任何站）。
 pub const EMIT_KIND_RETURN: i32 = 1;
 
@@ -223,10 +229,17 @@ pub enum BindOp {
     },
     /// 四站刷新 `FUN_6f3b9220`（读本机容器）。
     RefreshStations,
-    /// FPS 文本体 `FUN_6f3b0bc0`。
-    FpsText,
-    /// 内存文本体 `FUN_6f3b18e0`。
-    MemText,
+    /// FPS 文本体 `FUN_6f3b0bc0`——接收者落点 `[bar+0x148]`（E-0333 增补 Q2
+    /// K3 对合：写站 `FUN_6f0c1020` 接收者；HUD-W3 补落点字段）。
+    FpsText {
+        /// 接收者落点槽（FPS=`0x148`）。
+        receiver_off: usize,
+    },
+    /// 内存文本体 `FUN_6f3b18e0`——接收者落点 `[bar+0x14c]`（同上）。
+    MemText {
+        /// 接收者落点槽（mem=`0x14c`）。
+        receiver_off: usize,
+    },
 }
 
 /// 资源条绑定态（ctor 三字段）。
@@ -333,8 +346,12 @@ pub fn tick(
     };
     let fps_mem = bind.show_fps_mem;
     if fps_mem {
-        out.push(BindOp::FpsText);
-        out.push(BindOp::MemText);
+        out.push(BindOp::FpsText {
+            receiver_off: FPS_RENDER_OFF,
+        });
+        out.push(BindOp::MemText {
+            receiver_off: MEM_RENDER_OFF,
+        });
     }
     TickPlan { broadcast, fps_mem }
 }

@@ -6,10 +6,12 @@
 //!   投递；处理器在场 ⇒ 静态事件 `{+8=进入码,+0xc=盖}` 投递处理器 →
 //!   `FUN_6f3a7400`；
 //! - 离开支（vt `+0x60`＝`FUN_6f3a29c0`，不看该字段）⇒ 静态事件 `{+8=离开码}`；
-//! - 悬停处理 `FUN_6f3a7400`：本机观察者门≠0 ⇒ 即返；偏好 0x2a 关 ⇒ 止于
-//!   偏好门；事件码 5 ⇒ tooltip（构建体 `FUN_6f3ac2c0`——内部未证，不造）；
-//!   事件码 6 ⇒ tooltip 帧 `[+0x90]`=0、vt+0x64、资源条悬停旗 `+0x158`／
-//!   `+0x15c` 清零。
+//! - 悬停处理 `FUN_6f3a7400` 四门（E-0333 增补 Q3 emu §2 V6 对拍）：本机
+//!   观察者门≠0 ⇒ 即返；偏好 0x2a 关 ⇒ 止于偏好门；**tooltip 帧惰取空 ⇒
+//!   静**（HUD-W3 补门——原模型缺此门，`HoverEnv::tooltip_frame`==0 承载）；
+//!   事件码 5 ⇒ tooltip（构建体 `FUN_6f3ac2c0`——Q3 帧本体已消费
+//!   `tooltip_frame::replay_build`，屏上不造）；事件码 6 ⇒ tooltip 帧
+//!   `[+0x90]`=0、vt+0x64、资源条悬停旗 `+0x158`／`+0x15c` 清零。
 //!
 //! **有意口径**：盖 `+0x70` 帧的 `[+0x90]`=1／vt+0x68 调用（字节钉
 //! `0x6f3a2463..0x6f3a2476`）未在执行台覆盖（探针盖 +0x70=0）——不落。
@@ -96,11 +98,15 @@ pub enum HoverOp {
     HideTooltip,
 }
 
-/// 悬停处理 `FUN_6f3a7400`：观察者门≠0 即返；偏好关即返；码 5 建 tooltip、
-/// 码 6 隐 tooltip 并清资源条悬停旗；其余码未证不落。
+/// 悬停处理 `FUN_6f3a7400`：观察者门≠0 即返；偏好关即返；tooltip 帧惰取空
+/// （`tooltip_frame`==0）即返（E-0333 增补 Q3 emu §2 V6——HUD-W3 补门）；码 5
+/// 建 tooltip、码 6 隐 tooltip 并清资源条悬停旗；其余码未证不落。
 fn handle(code: u32, env: &mut HoverEnv, out: &mut Vec<HoverOp>) {
     if env.observer || !env.pref_on {
         return;
+    }
+    if env.tooltip_frame == 0 {
+        return; // 惰取 FUN_6f34f8b0 空 ⇒ 静（V6 四门之三）
     }
     if code == 5 {
         out.push(HoverOp::Tooltip);

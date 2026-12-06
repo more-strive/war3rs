@@ -37,9 +37,13 @@
 //!
 //! 验收＝`tests/battle_hud_e0333.rs`（minimap-emu §1–§11；minimap-static
 //! §1／§3／§4／§5 字节钉）＋`tests/battle_hud_e0333b.rs`（增补 minimap-emu
-//! §1–§4；minimap-static §1–§4）。E-0259 旧读法勘正（K4）：`in_ECX[0x17e]` 等
+//! §1–§4；minimap-static §1–§4）＋`tests/battle_hud_e0333c.rs`（增补
+//! HUD-EV3 Q4 转录级）。E-0259 旧读法勘正（K4）：`in_ECX[0x17e]` 等
 //! dword 下标＝+0x5f8／+0x5fc／+0x1a0／+0x1b0，语义＝渐变表＋两容器长度，
-//! 非「小地图尺寸域」。
+//! 非「小地图尺寸域」。相机视口地面多边形 `FUN_6f0d2370`（E-0333 增补 Q4，
+//! 8 顶点装配合同、变换核显式输入）＝本文件 [`viewport_poly`] 子模块——
+//! [`viewport_corners`] 四角面是该多边形 Draw 消费（裁剪→min/max）的下游
+//! 换算面，语义独立不互写。
 
 /// 3 元向量（x, y, z）。
 pub type Vec3 = [f32; 3];
@@ -49,6 +53,10 @@ pub type Mat3 = [f32; 9];
 /// 基矩阵构建、合成段乘序（K6）、点击体与相机移动体（增补 Q-A／契约 C4–C5；
 /// HUD-W2 消费，2026-12-06）。
 pub mod base_matrix;
+
+/// 相机视口地面多边形（增补 HUD-EV3 Q4；HUD-W3 消费，2026-12-06——转录级、
+/// 未对拍；变换核 `FUN_6f1abb40` 显式输入）。
+pub mod viewport_poly;
 
 // ─────────────────────────
 // 引擎锚（E-0333 ②／③；minimap-static §3 逐地址引证）

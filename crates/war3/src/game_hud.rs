@@ -178,6 +178,7 @@ pub mod data;
 pub mod minimap;
 pub mod portrait;
 pub mod resources;
+pub mod simple_render;
 pub mod stats;
 
 pub use context::*;

@@ -127,10 +127,11 @@ pub const SELECTION_PENDING: &[&str] = &[
 ];
 
 /// 资源栏数据源未证清单（2026-11-17 E-0255 §3 消费刀改写：gold/lumber 值源
-/// 与读数站写方已证，余洞收缩至四件）。
+/// 与读数站写方已证；2026-12-06 HUD-W3 依 E-0255 增补（HUD-EV3）Q1 改判
+/// 第②条：写站 FUN_6f0c1020 体已提取并落码 [`super::simple_render`]）。
 pub const RESOURCE_BAR_PENDING: &[&str] = &[
     "cover[2]/[3] 刷新体未投（FUN_6f3b4960/6f3b3960，E-0255 §3 沿留④）",
-    "cover 文本站 FUN_6f0c1020 体与格式串 DAT_6f964e34 内容未提取（沿留④）——数值面已证、格式化文案不产",
+    "格式化文案面（调用方预格式化域，如 DAT_6f964e34）内容未取证——写站体已证（E-0255 增补 Q1：格式串不解释、原样存储）并落码 simple_render::write_text（HUD-W3 消费）；文案仍归调用方域不产",
     "0x8026b..0x80270 六观察者键族注册侧体与逐键键义（沿留⑦）",
     "gold/lumber 读数站 ECX 桥（Ghidra 吞；「各 cover 持状态域句柄」=结构性推断已标注，沿留③）",
 ];

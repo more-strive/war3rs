@@ -43,17 +43,24 @@
 //!   沿留）——不造帧；
 //! - tooltip 构建体 `FUN_6f3ac2c0` 内部（E-0333 原未决⑥；已由同日增补契约
 //!   C1–C3 取证，**HUD-W2 已消费**＝[`tooltip`] 构建／[`tooltip_keys`] 键面与
-//!   两串表查表）——屏上帧承载仍缺（不造帧）；
+//!   两串表查表）——屏上帧承载仍缺（不造帧）；E-0333 增补（HUD-EV3）Q3
+//!   tooltip 帧本体已取证，**HUD-W3 已消费**＝[`tooltip_frame`]（行集链/
+//!   终局布局/处理器四门——构建体行集经 [`tooltip_frame::replay_build`] 进
+//!   帧，仍不接屏上）；
+//! - 资源条建帧契约（E-0333 增补 Q2，**HUD-W3 已消费**＝[`build_contract`]
+//!   契约表＋FPS/mem 两帧参数与两站接收者落点）——屏上发射沿留不变；
 //! - 结果码 ≥3 的引擎侧直接写站（E-0255 §2 写方收窄沿留①）——JASS 写方
 //!   已证，模型值源=资源域值表显式供给。
 
 pub mod alliance;
+pub mod build_contract;
 pub mod chain;
 pub mod food_cap;
 pub mod hover;
 pub mod read_chain;
 pub mod stations;
 pub mod tooltip;
+pub mod tooltip_frame;
 pub mod tooltip_keys;
 pub mod upkeep;
 
