@@ -82,6 +82,7 @@
 - **取数基守卫与换基重验**：开工派工基＝513dba97；班中 crates/ 变（SPLAT-W render 面、BOOLEXPR-4 tick_exec 面）→隔离树两度换基（85d1eea7 树先行新套件 15/16〔余一红＝测试 e8_pins 前缀解析非模型〕→838eb447 终基全绿双跑一致）；主目录在途半成品期共享树 check 曾现他窗 E0432 瞬态（BOOLEXPR-4 收班记录同款——本窗零因果，权威数只认隔离树）。
 - **共享文档纪律**：五文档全自收班时 HEAD blob 重建仅本窗增量（assemble.py/锚断言恰一次；TRACKS 三处首版脚本路径分隔符 OSError——前四档已落盘、TRACKS 单独补写成功；五文档落盘后 grep 复核＋evidence_index_format 隔离复核 5/5）；盘面他窗在途件只读不碰不卷入。
 - **沿留移交**：Q7/Q8 补钉（零钉——HUD-EV4）；FPS/mem 两站正文逐句（56/78 条未转录）；FDF `String` 语句解析（fdf/**）；变换核 FUN_6f1abb40 逐式与 ctx 构建（增补未决③）；增补未决①②④⑤⑥⑦⑧维持；屏上发射窗入口清单＝e0333.md 消费注记三 (e)。
+- **核账补项（编排窗核账转来）**：E-0333 行「开发」列补回「battle R111」段——d3dae25d 改写该列时把 H1–H21＋C1–C6 的落码轮次指针吃掉（838eb447 版原文该列含「；battle R111」〔列内括号〕）；按核账应文补为括号外独立段（自成一段 11 字不触上限），该行其余列与 E-0255 行一字不动；EVIDENCE.md 走 HEAD blob＋仅此一行增量（盘面 M-MISC-W1 在途三行 E-0238/E-0244/E-0271 不卷入）。落点＝35370aa4 后的核账补丁提交。
 - **收尾清理**：隔离树 testdata Junction 先摘（主 testdata Game.dll 在位复核）→树与独立 target rm（可再生成——git archive 基＋叠件配方与本消息在案）；`.local/hud-w3/` 留小档九件作账目复现（assemble.py/sections 三节/anchor-check/blobs 快照/commit-msg/ResourceBar.fdf 语料抽取件〔sha16 88a62703a9a8a023 对拍源〕——下窗可复跑）。
 
 
