@@ -53,6 +53,8 @@
 
 ## 收班
 
-- 提交：window_stage sentinel→PATH=BLOBFILE 六 blob（e0231/e0245/e0269/e0278/e0319/EVIDENCE/TRACKS/台账——七件）＋盘面路径三新件（双探针双摘要＋本任务记录）；核号与提交同原子序列。
-- HEAD 前移记录：开工 419061ad→收班时 1748120c（6b62b54c INPUT-EV3=R115／06dc832b／1748120c 菜单 R114——均零 crates/，隔离树取数基=收班时 HEAD）；台账号=R116（追加前重读末节=R115 核定）。
-- 提交后核对：git show --stat 逐文件 ±行数与预期增量核对；盘面 SKIP-WORKTREE-SYNC 回执按「归一后==新 blob=良性」判读。
+- 提交：**9498a4de**（files changed=13 回读核对：五 e-doc 增补节 12–17 行/档＋EVIDENCE 5 换 5＋TRACKS 3 换 3＋台账 R116 节 8 行＋双探针 568/482 行＋双摘要 1220/56 行＋本任务记录 58 行——零卷入他窗件）；共享文档全走 PATH=BLOBFILE（基 1748120c 守卫过，HEAD 未动直提）；首次 COMMIT-REFUSE＝entries 文件 CRLF 尾污染 4 个盘面路径实参（tr -d '\r' 后重提，无半提交）。
+- SKIP-WORKTREE-SYNC 八条「盘面已偏离基点」回执判读＝良性（五 e-doc 盘面=CRLF 检出形＋LF 追加，归一后==新 blob；EVIDENCE/TRACKS 盘面==blob 字节一致实测 True/True——盘面无落后态，后窗按盘面路径提交不会回退）。
+- 提交消息 UTF-8 字节核（4652 B 解码无损；GBK 控制台乱码=显示现象）。
+- HEAD 前移记录：开工 419061ad→blob 基 1748120c（6b62b54c INPUT-EV3=R115／06dc832b／1748120c 菜单 R114——均零 crates/，隔离树取数基=1748120c）→提交后 9498a4de；台账号=R116（追加前重读末节=R115 核定，提交前终核再过）。
+- 隔离树清理：testdata Junction 先摘、`dir /S /AL` 零重解析点核后 rm（配方照 isolated-tree-verify-traps）。
