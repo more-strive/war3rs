@@ -17,14 +17,20 @@
 //!    2026-12-05 BOOLEXPR-2）：臂内 `TriggerEvaluate`／枚举过滤式逐候选／物品·
 //!    可破坏物回调／臂内 fire 两站同步调码，`TriggerExecute` 动作的槽 2 窗口。
 //!
-//! 沿留：`Condition(null)`／`Filter(null)` 的空实参路（FUN_6f266f90 沿留⑤）叶值
-//! 不选边＝结构化停（U2）；无 VM 在场的直调桥对含叶式仍为结构化拒
-//! （`filter_stations.rs`）。
+//! 增补Z-2 消费（2026-12-06 BOOLEXPR-3）：条件表活走查（`walk.rs`——删自身/
+//! 整表清终止）、臂内 fire 槽面（`ctxslot.rs`——槽 3 三态/槽 6 分量窗）、比较
+//! 包装钉值（`cmpint.rs`——CMP_INT 早退/INT2F 位型）。U2 定谳改锚：空码叶＝
+//! `InnerCodeEmpty` 计 0、非结构化停（旧注「不选边＝停」作废）；无 VM 在场的
+//! 直调桥对含叶式仍为结构化拒（`filter_stations.rs`）。
 
 #![allow(dead_code)]
 
 mod common;
 // 测试 crate 根的子模块目录＝根文件所在目录（`tests/`），子模块文件放同名子目录须显式 path。
+#[path = "battle_boolexpr_e0211/cmpint.rs"]
+mod cmpint;
+#[path = "battle_boolexpr_e0211/ctxslot.rs"]
+mod ctxslot;
 #[path = "battle_boolexpr_e0211/domain.rs"]
 mod domain;
 #[path = "battle_boolexpr_e0211/filter_stations.rs"]
@@ -39,6 +45,8 @@ mod nested;
 mod product;
 #[path = "battle_boolexpr_e0211/vec.rs"]
 mod vec;
+#[path = "battle_boolexpr_e0211/walk.rs"]
+mod walk;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;

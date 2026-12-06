@@ -4,7 +4,7 @@ use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::VmError;
 use crate::script_runtime::trigger_events::{self, DispatchOutcome};
 
-use super::{TickExecDomain, TriggerJournalOp};
+use super::{CtxSlot3, TickExecDomain, TriggerJournalOp};
 
 /// 死亡链分发宿主桶（E-0263 §5 asm 钉三桶——**勘正 E-0247「全域带」读法：
 /// 玩家单位带实=owner 玩家对象桶分发**；单位线=单位自桶；widget 面=dedw
@@ -277,7 +277,11 @@ impl TickExecDomain {
             });
             // fire 核窗口：事件源槽=CScriptEvent{+0x10}（FUN_6f2651d0
             // (source,1) 源句柄注册面——GetTriggerUnit 读回；ctx 压槽3=
-            // 分发宿主对象=形状登记不落地）。
+            // 分发宿主对象=形状在档〔E-0263 FUN_6f26b980；Z-2§5 压 this〕、
+            // 值面未钉→窗内槽 3=Undetermined——读方结构化拒禁静默 0，
+            // E-0211 增补Z-2 C12）。
+            let saved_slot3 = self.core.ctx_slot3;
+            self.core.ctx_slot3 = CtxSlot3::Undetermined;
             self.core.ctx_event_source = Some(unit);
             self.core.ctx_event_key = Some(*key);
             let mut dispatched = Vec::new();
@@ -290,6 +294,7 @@ impl TickExecDomain {
                 dispatched.push((trigger, outcome));
             }
             // 回收位（FUN_6f2662e0 对应面——窗口收口清）。
+            self.core.ctx_slot3 = saved_slot3;
             self.core.ctx_event_source = None;
             self.core.ctx_event_key = None;
             keys.push(DeathKeyReport {
@@ -367,6 +372,10 @@ impl TickExecDomain {
                 bound.iter().any(|r| r.filter.is_some()).then_some(true)
             },
         });
+        // 区域通知尾压槽 3 形状在档（E-0263 FUN_6f2483c0→ctx 压槽3）而值面未钉
+        // →窗内槽 3=Undetermined（C12——读方结构化拒禁静默 0）。
+        let saved_slot3 = self.core.ctx_slot3;
+        self.core.ctx_slot3 = CtxSlot3::Undetermined;
         self.core.ctx_event_source = Some(unit);
         let mut dispatched = Vec::new();
         let mut action_runs = Vec::new();
@@ -377,6 +386,7 @@ impl TickExecDomain {
             action_runs.extend(runs);
             dispatched.push((trigger, outcome));
         }
+        self.core.ctx_slot3 = saved_slot3;
         self.core.ctx_event_source = None;
         RegionEmissionReport {
             key,
@@ -440,6 +450,10 @@ impl TickExecDomain {
                 source_valid,
                 bucket,
             });
+            // 物品事件窗：槽 3 压栈面在档证据未及（物品线 notify 体未逐）→
+            // Undetermined（C12 红线：来源未定禁静默 0）。
+            let saved_slot3 = self.core.ctx_slot3;
+            self.core.ctx_slot3 = CtxSlot3::Undetermined;
             self.core.ctx_event_source = Some(unit);
             self.core.ctx_event_key = Some(key);
             self.core.ctx_event_item = Some(item);
@@ -452,6 +466,7 @@ impl TickExecDomain {
                 action_runs.extend(runs);
                 dispatched.push((trigger, outcome));
             }
+            self.core.ctx_slot3 = saved_slot3;
             self.core.ctx_event_source = None;
             self.core.ctx_event_key = None;
             self.core.ctx_event_item = None;
@@ -518,6 +533,9 @@ impl TickExecDomain {
                 });
                 continue;
             }
+            // 交互事件窗：槽 3 压栈面在档证据未及 → Undetermined（C12 红线）。
+            let saved_slot3 = self.core.ctx_slot3;
+            self.core.ctx_slot3 = CtxSlot3::Undetermined;
             self.core.ctx_event_source = Some(target);
             self.core.ctx_event_key = Some(key);
             if player_level {
@@ -536,6 +554,7 @@ impl TickExecDomain {
                 action_runs.extend(runs);
                 dispatched.push((trigger, outcome));
             }
+            self.core.ctx_slot3 = saved_slot3;
             self.core.ctx_event_source = None;
             self.core.ctx_event_key = None;
             self.core.clear_event_ctx_agent_pairs();
@@ -582,6 +601,9 @@ impl TickExecDomain {
                 });
                 continue;
             }
+            // 建造/升级载荷窗：槽 3 压栈面在档证据未及 → Undetermined（C12 红线）。
+            let saved_slot3 = self.core.ctx_slot3;
+            self.core.ctx_slot3 = CtxSlot3::Undetermined;
             self.core.ctx_event_source = Some(structure);
             self.core.ctx_event_key = Some(key);
             self.core.clear_event_ctx_agent_pairs();
@@ -594,6 +616,7 @@ impl TickExecDomain {
                 action_runs.extend(runs);
                 dispatched.push((trigger, outcome));
             }
+            self.core.ctx_slot3 = saved_slot3;
             self.core.ctx_event_source = None;
             self.core.ctx_event_key = None;
             keys.push(PayloadKeyReport {

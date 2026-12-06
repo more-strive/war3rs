@@ -3,9 +3,9 @@
 use std::collections::BTreeMap;
 
 use super::{
-    AgentPtrPair, DialogButtonRecord, FireTarget, GroupRecord, LocationRecord, TechTreeRecord,
-    TickExecCore, TimedTextRecord, TriggerJournalEntry, TriggerJournalOp, UnitPositionSource,
-    UnitRecord, DIALOG_BUTTON_HANDLE_BASE,
+    AgentPtrPair, CtxSlot3, DialogButtonRecord, FireTarget, GroupRecord, LocationRecord,
+    TechTreeRecord, TickExecCore, TimedTextRecord, TriggerJournalEntry, TriggerJournalOp,
+    UnitPositionSource, UnitRecord, DIALOG_BUTTON_HANDLE_BASE,
 };
 
 impl TickExecCore {
@@ -238,10 +238,11 @@ impl TickExecCore {
 
     /// fire 窗口 ctx 对（键+源）注入（GetTrainedUnit/GetSoldUnit 消费面
     /// ——宿主/测试显式供给；引擎=fire 核窗口置位）。
-    /// ctx 槽 3 注入（GetTriggerPlayer 宿主面——fire 桶型定源产品面待
-    /// 证，先例=显式注入面）。
+    /// ctx 槽 3 注入（GetTriggerPlayer/GetWinningPlayer 读面——三态模型
+    /// [`CtxSlot3::Pushed`]：激发核/PEVT 通知窗压栈的显式供给形；E-0211
+    /// 增补Z-2 C12，2026-12-06。空槽＝缺省 [`CtxSlot3::Empty`] 无需注入）。
     pub fn set_ctx_slot3(&mut self, player: i32) {
-        self.ctx_slot3 = Some(player);
+        self.ctx_slot3 = CtxSlot3::Pushed(player);
     }
 
     /// ctx 槽 11 注入（GetEnumPlayer 宿主面——ForForce 跳板体未档）。

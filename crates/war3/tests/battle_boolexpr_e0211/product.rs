@@ -158,8 +158,10 @@ fn c1_host_object_model() {
     }
 }
 
-/// C2／U1／U2：宿主层（无 VM 在场）带叶条件＝结构化停（不猜值）；无叶树精确
-/// 求值；`Condition(null)` 空实参路不选边＝结构化停。
+/// C2／U1：宿主层（无 VM 在场）带叶条件＝结构化停（不猜值）；无叶树精确
+/// 求值；空码叶＝计 0 非停（增补Z-2 U2 定谳＋C9——2026-12-06 改锚，依据
+/// Z-2§1 F2：引擎调码体见内层码空直返 1 不写出参＝无 VM 调用、叶值残留面，
+/// 产品偏差①计 0；旧锚「`Condition(null)` 不选边＝结构化停」作废）。
 #[test]
 fn c2_host_level_leaf_is_structured_stop() {
     let mut host = TriggerHost::new();
@@ -173,12 +175,16 @@ fn c2_host_level_leaf_is_structured_stop() {
         bx::va::FN_FILTER_EVAL,
         "拒锚＝CFilterFunc::eval 体"
     );
-    // U2：`Condition(null)` 的叶。
+    // U2 定谳（改锚）：`Condition(null)` 建非空叶（F1.null——解析核无零特判），
+    // 叶求值＝InnerCodeEmpty 计 0（偏差①）——AND 折算单条件假、非结构化停。
     let t_null = trig(&mut host);
     let c_null = cond(&mut host, 0);
     call(&mut host, "TriggerAddCondition", &[t_null, c_null]);
-    let err = eval_bool(&mut host, t_null).unwrap_err();
-    assert!(err.contains("Condition(null)"), "{err}");
+    assert_eq!(
+        eval_bool(&mut host, t_null),
+        Ok(false),
+        "空码叶计 0（偏差①）——非停（C9）"
+    );
 
     // 无叶树：TriggerEvaluate 精确求值且不增计数。
     let t2 = trig(&mut host);

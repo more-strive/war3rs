@@ -389,9 +389,11 @@ endfunction
 ";
 
 #[test]
-fn in_arm_structured_stop_closes_slot2_window() {
-    // U2 现状（Condition(null) 叶＝结构化停，不是挂起）：窗口随停收口——后续顶层
-    // 运行读回的槽 2 不再是已停的触发器。
+fn in_arm_null_code_leaf_counts_zero_window_clean() {
+    // U2 定谳（Z-2§1 F2／C9——2026-12-06 改锚；旧名
+    // in_arm_structured_stop_closes_slot2_window 的「结构化停」作废）：
+    // `Condition(null)` 叶＝InnerCodeEmpty 计 0、不调 VM（无 ConditionRun 行）——
+    // TriggerEvaluate 正常返回假、槽 2 窗照常收口。
     let out = jass::compile(SRC_LEAK);
     let asm = jass::assemble(&out);
     let program = asm.program();
@@ -400,18 +402,16 @@ fn in_arm_structured_stop_closes_slot2_window() {
     let before = jass::read_int(&mut domain, &program, "read_seen");
     jass::run_fn(&mut domain, &program, "arm_null");
     let gt = jass::read_int(&mut domain, &program, "read_gt");
-    match domain.run_named(&program, "eval_gt") {
-        boot::RunOutcome::Ran {
-            result: Err(VmError::NativeUnsupported { name, .. }),
-            ..
-        } => assert_eq!(name, "TriggerEvaluate"),
-        other => panic!("U2 空码叶须结构化停：{other:?}"),
-    }
+    assert_eq!(
+        run_bool(&mut domain, &program, "eval_gt"),
+        0,
+        "空码叶计 0（偏差①）——非停（停前 gt={gt}）"
+    );
     jass::run_fn(&mut domain, &program, "top_seen");
     assert_eq!(
         jass::read_int(&mut domain, &program, "read_seen"),
         before,
-        "结构化停后槽 2 复原（停前 gt={gt}）"
+        "求值窗照常收口（停前 gt={gt}）"
     );
     assert!(
         condition_runs(&domain).is_empty(),
@@ -1291,9 +1291,11 @@ fn in_arm_fire_remove_player_runs_leaf_condition_then_action_ring() {
 }
 
 #[test]
-fn in_arm_fire_null_code_condition_is_dispatch_outcome_not_native_stop() {
-    // U2 现状在 fire 面：`Condition(null)` 叶＝该目标的分发结果 `EvalBlocked`
-    // （与宿主层路径同一结局形），不是 native 级结构化停——站照常收尾。
+fn in_arm_fire_null_code_condition_counts_zero_not_blocked() {
+    // U2 定谳在 fire 面（Z-2§1 F2／C9——2026-12-06 改锚；旧名
+    // in_arm_fire_null_code_condition_is_dispatch_outcome_not_native_stop 的
+    // 「Dispatched{EvalBlocked}」作废）：`Condition(null)` 叶计 0 → 聚合假 →
+    // Fired 未通过（非 EvalBlocked、非 native 级停）——动作不排、站照常收尾。
     let out = jass::compile(SRC_FIRE);
     let asm = jass::assemble(&out);
     let program = asm.program();
@@ -1308,27 +1310,37 @@ fn in_arm_fire_null_code_condition_is_dispatch_outcome_not_native_stop() {
         5,
         "native 后续语句照跑"
     );
-    assert_eq!(jass::read_int(&mut domain, &program, "read_a_hits"), 0);
-    let blocked = domain
-        .core
-        .trigger_journal()
-        .iter()
-        .filter(|e| {
-            matches!(
-                &e.op,
-                TriggerJournalOp::Dispatched {
-                    trigger: t,
-                    outcome: war3::script_runtime::trigger_events::DispatchOutcome::EvalBlocked { .. },
-                    ..
-                } if *t == gt
-            )
-        })
-        .count();
-    assert_eq!(blocked, 1, "空码叶＝该目标 Dispatched{{EvalBlocked}}");
     assert_eq!(
-        counts(&mut domain, gt).0,
-        1,
-        "点火头 ++ 先行（门前计数已落）"
+        jass::read_int(&mut domain, &program, "read_a_hits"),
+        0,
+        "聚合假＝动作不排"
+    );
+    assert!(
+        domain.core.trigger_journal().iter().any(|e| matches!(
+            &e.op,
+            TriggerJournalOp::Dispatched {
+                trigger: t,
+                outcome: war3::script_runtime::trigger_events::DispatchOutcome::Fired(r),
+                ..
+            } if *t == gt && !r.eval_passed
+        )),
+        "空码叶计 0＝该目标 Fired 未通过（非 EvalBlocked）"
+    );
+    assert!(
+        !domain.core.trigger_journal().iter().any(|e| matches!(
+            &e.op,
+            TriggerJournalOp::Dispatched {
+                trigger: t,
+                outcome: war3::script_runtime::trigger_events::DispatchOutcome::EvalBlocked { .. },
+                ..
+            } if *t == gt
+        )),
+        "无 EvalBlocked 行（C9 改锚）"
+    );
+    assert_eq!(
+        counts(&mut domain, gt),
+        (1, 0, 0),
+        "点火头 ++ 先行、聚合假不排执行、last=raw=0"
     );
     assert_eq!(domain.core.map_host().slot_states.get(&1).copied(), Some(2));
 }

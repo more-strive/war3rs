@@ -7,7 +7,7 @@ use crate::script_runtime::stream_vm::{StreamVm, StringHeap, VarCell, VmError, V
 use crate::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
 use crate::tick_consumers::FireReport;
 
-use super::{FireTarget, ForgroupMemberRun, TickExecCore, TriggerJournalOp};
+use super::{CtxSlot3, FireTarget, ForgroupMemberRun, TickExecCore, TriggerJournalOp};
 
 /// 一次族 fire 的执行记录（分发站→点火→动作帧栈执行全链可观察面）。
 #[derive(Debug, Clone, PartialEq)]
@@ -261,7 +261,11 @@ impl TickExecDomain {
                 source_handle,
             }) => {
                 // ctx 四压 {2,trig,0}/{4,源,1}/{5,源句柄,1}/{6,键−0x80200}
-                // ——槽 5 读回面：fire 期间置、收口清。
+                // ——槽 5 读回面：fire 期间置、收口清。槽 3：timer 线压栈面
+                // 在档证据未及 → Undetermined（E-0211 增补Z-2 C12 红线——
+                // 来源未定禁静默 0，GetTriggerPlayer 读方拒）。
+                let saved_slot3 = self.core.ctx_slot3;
+                self.core.ctx_slot3 = CtxSlot3::Undetermined;
                 self.core.ctx_slot5 = Some(source_handle);
                 // 分发站→点火（域层 realm：条件函数真求值——槽 2 窗口在内）→
                 // 动作环；源有效性门读数：本域注册源在档（引擎内部域未建模）。
@@ -269,6 +273,7 @@ impl TickExecDomain {
                     self.fire_trigger(program, trigger, KEY_TIMER_EVENT, true);
                 // 分发站逐门结果落档（journal——刀16）在 fire_trigger 内。
                 record.action_runs = action_runs;
+                self.core.ctx_slot3 = saved_slot3;
                 self.core.ctx_slot5 = None;
                 record.dispatch = Some(outcome);
             }

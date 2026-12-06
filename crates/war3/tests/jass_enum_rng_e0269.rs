@@ -365,9 +365,9 @@ fn group_enum_non_boolexpr_filter_cleared() {
         .trigger_journal()
         .iter()
         .filter_map(|e| match &e.op {
-            TriggerJournalOp::GroupEnumCollected {
-                group, count, ..
-            } if *group == g => Some(*count),
+            TriggerJournalOp::GroupEnumCollected { group, count, .. } if *group == g => {
+                Some(*count)
+            }
             _ => None,
         })
         .collect();
@@ -667,8 +667,14 @@ fn is_unit_type_hero_structure_classification() {
 #[test]
 fn event_source_reader_trio() {
     let mut core = TickExecCore::new();
-    // GetTriggerPlayer：缺席=结构化拒；注入=读回。
-    assert!(core.try_call("GetTriggerPlayer", &[]).is_err());
+    // GetTriggerPlayer：空槽=0（改锚 2026-12-06，依据=E-0211 增补Z-2 §F6.gettp2
+    // 真字节：FUN_6f26b670(vm,3) 槽 3 读顶、计数 0 分支返 0——旧注「缺席=结构化拒」
+    // 作废）；注入=读回（F6.gettp 读顶）。
+    assert_eq!(
+        ret(core.try_call("GetTriggerPlayer", &[]).unwrap()),
+        0,
+        "空槽读顶返 0（Z-2§5 F6.gettp2）"
+    );
     core.set_ctx_slot3(0x3000_0002);
     assert_eq!(
         ret(core.try_call("GetTriggerPlayer", &[]).unwrap()),

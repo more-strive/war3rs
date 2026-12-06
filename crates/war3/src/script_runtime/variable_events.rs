@@ -58,6 +58,11 @@ pub const EPS_NOT_EQUAL: f32 = 0.0010000000474974513;
 /// 操作数＝(值=evt+0x10，limit=[obj+0x38])——按 §6 调用形对位（推导级
 /// 注记）；软减 FUN_6f0528b0 取差后 ABS——产品=f32 直减（同标准语义，
 /// 位保留）。**switch 无 default→未知键恒 0**（引擎无臂直落）。
+///
+/// 增补Z-2 真字节钉值对拍（Z-2§5 F0.jt/F6.cmpops/cmpfloat，2026-12-06——逐条
+/// 相符零改）：跳表 0x6f1e0618 索引=op−0x80101、越界（0x80100）ja→0＝`_` 臂；
+/// EQ＝|a−b|<ε2 严格（1e-9→1、2.5e-7→0）；NE＝|a−b|≥ε1 含等（0.002f32−0.001f32
+/// 邻值差精确=ε1→1、1e-7/1e-4→0）；六 op 于 (6.0, 5.0)→[0,0,0,1,1,1]。
 pub fn compare(op_key: u32, value: f32, limit: f32) -> bool {
     match op_key {
         // 0x80101 LESS_THAN：*ECX<=*EDX ∧ *EDX!=*ECX（≤∧≠）。
@@ -74,6 +79,18 @@ pub fn compare(op_key: u32, value: f32, limit: f32) -> bool {
         0x80106 => (value - limit).abs() >= EPS_NOT_EQUAL,
         _ => false,
     }
+}
+
+/// 整数线槽 30 包装 CMP_INT `0x6f259e60`（GSVT 通知用；Z-2§5 F6.cmpint/cmpint2
+/// 真字节，2026-12-06 钉值）：int→float 转换站 INT2F `0x6f053b90` 在**包装内**
+/// （`new as f32` 与 INT2F 于已取证值域同位型——0/6/−3 位型钉见
+/// `tests/battle_boolexpr_e0211/cmpint.rs`；大数舍入未取证不加断言）；**op==
+/// 0x80106 早退恒真**（真体 [esi+0x34]==0x80106 即返 1——不转换不比较）。
+pub fn compare_int_wrapped(op_key: u32, new: i32, limit: f32) -> bool {
+    if op_key == LIMITOP_KEY_BASE + 5 {
+        return true;
+    }
+    compare(op_key, new as f32, limit)
 }
 
 /// 一条 VariableEvent 订阅（填充体 FUN_6f25d0f0 的产品面）。
@@ -448,8 +465,10 @@ impl GameStateEventRegistry {
         &self.subscriptions
     }
 
-    /// 整数线写通知的命中订阅（槽30 比较核真者——保序＝注册序；臂内 fire 续体帧
-    /// 的目标环取自此面，与 [`Self::notify_integer_write`] 同一判定）。
+    /// 整数线写通知的命中订阅（槽30 CMP_INT 包装真者——保序＝注册序；臂内 fire
+    /// 续体帧的目标环取自此面，与 [`Self::notify_integer_write`] 同一判定）。
+    /// 整数线比较经 [`compare_int_wrapped`]（CMP_INT 0x6f259e60——NE 早退＋
+    /// INT2F 转换在包装内；Z-2§5 F6.cmpint/cmpint2，2026-12-06 钉值）。
     pub fn integer_write_hits(
         &self,
         state: i32,
@@ -459,7 +478,7 @@ impl GameStateEventRegistry {
             .iter()
             .filter(move |s| s.which_state == state)
             .copied()
-            .filter(move |s| compare(s.op_key, new as f32, s.limit))
+            .filter(move |s| compare_int_wrapped(s.op_key, new, s.limit))
     }
 
     /// 整数线写通知（差报 FUN_6f10d5d0→notify→槽30 比较（整→浮站点未逐

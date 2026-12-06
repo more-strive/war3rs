@@ -177,12 +177,23 @@ pub(super) fn dispatch_player(
         "GetFilterPlayer" => {
             handle_slot(core.player_trig_geom.triggers.event_ctx.slot8_filter_player)
         }
-        "GetWinningPlayer" => handle_slot(
-            core.player_trig_geom
-                .triggers
-                .event_ctx
-                .get_winning_player(core.ctx_event_key, core.ctx_slot3),
-        ),
+        // GetWinningPlayer 0x6f1e67e0：门 ==0x80200（slot6==0）取槽 3——三态同步
+        // （E-0211 增补Z-2 C12，2026-12-06）：空槽=0／已压=该值；来源未定＝结构化
+        // 拒（红线：禁静默 0——GetTriggerPlayer 同策；锚=读方原生体）。
+        "GetWinningPlayer" => match core.ctx_slot3 {
+            crate::script_runtime::tick_exec::CtxSlot3::Undetermined => {
+                return Some(Err(unsupported(
+                    name,
+                    "ctx 槽 3 来源未定（fire 核/PEVT 压槽 3 形状在档 Z-2§5、该窗值面未钉——禁静默 0；锚 0x6f1e67e0）",
+                )));
+            }
+            state => handle_slot(
+                core.player_trig_geom
+                    .triggers
+                    .event_ctx
+                    .get_winning_player(core.ctx_event_key, state.resolved()),
+            ),
+        },
         "GetTournamentFinishNowPlayer" => {
             let h = core
                 .player_trig_geom

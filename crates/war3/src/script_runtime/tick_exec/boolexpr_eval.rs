@@ -13,7 +13,9 @@ use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::{StringHeap, VarCell, VmError, VmExit};
 use crate::script_runtime::trigger_events::{self, DispatchOutcome, EvalInput};
 use crate::script_runtime::trigger_host::{HostAccess, TriggerHost};
-use crate::world_runtime::boolexpr::{EvalBlocked, ExprNode, ExprRealm, LeafOutcome, TriggerRealm};
+use crate::world_runtime::boolexpr::{
+    CondRemoval, EvalBlocked, ExprNode, ExprRealm, LeafOutcome, TriggerRealm,
+};
 
 use super::runtime::run_core_entry;
 use super::{TickExecCore, TickExecDomain, TriggerJournalOp};
@@ -46,13 +48,14 @@ impl ExprRealm for CoreRealm<'_> {
         self.core.host.boolexpr_node(handle)
     }
 
-    /// 叶求值（Z5 门序的域内等价）：①`code==0`＝`Condition(null)` 空实参路未取
-    /// →结构化停（U2，不选边）；②进入字非本程序函数＝句柄不解析→**真**且不调
-    /// VM；③调码＝同步跑该进入字，`EAX=(状态码==1)?出参原值:0`（C2）。条件函数
-    /// 逐条落 journal（[`TriggerJournalOp::ConditionRun`]——失败不抹停点）。
+    /// 叶求值（Z5 门序的域内等价）：①`code==0`＝空码叶——引擎调码体见内层码空
+    /// 直返 1 不写出参（Z-2§1 F2），无 VM 调用，偏差①计 0（C9，2026-12-06——旧注
+    /// 「U2 不选边＝结构化停」作废）；②进入字非本程序函数＝句柄不解析→**真**且
+    /// 不调 VM；③调码＝同步跑该进入字，`EAX=(状态码==1)?出参原值:0`（C2）。条件
+    /// 函数逐条落 journal（[`TriggerJournalOp::ConditionRun`]——失败不抹停点）。
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked> {
         if code == 0 {
-            return Err(TriggerHost::leaf_blocked(code));
+            return Ok(LeafOutcome::InnerCodeEmpty);
         }
         if !self
             .program
@@ -116,6 +119,10 @@ impl TriggerRealm for CoreRealm<'_> {
 
     fn cond_inner(&self, index: usize) -> Option<i32> {
         self.core.host.trigger_cond_inner(self.trigger, index)
+    }
+
+    fn take_cond_removals(&mut self) -> Vec<CondRemoval> {
+        self.core.host.take_trigger_cond_removals(self.trigger)
     }
 }
 

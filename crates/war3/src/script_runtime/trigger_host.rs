@@ -40,8 +40,9 @@
 //!   带叶条件＝结构化停；域层（VM 外 fire）由 `tick_exec` 的 realm 同步调码；
 //!   native 臂内（VM 在场）经桥边界续体通道同步调码并压弹槽 2（
 //!   `crate::script_runtime::tick_exec::native::nested`——E-0211 增补Z 未接项
-//!   U1／U4 闭合，2026-12-05）。`Condition(null)` 空实参路（FUN_6f266f90 沿留⑤）
-//!   叶值不选边＝结构化停（U2 沿留）。
+//!   U1／U4 闭合，2026-12-05）。`Condition(null)`／`Filter(null)` 空码叶＝
+//!   `InnerCodeEmpty` 计 0（偏差①）、不调 VM、非结构化停（增补Z-2 U2 定谳
+//!   ＋C9 消费，2026-12-06；旧注「FUN_6f266f90 沿留⑤不选边＝结构化停」作废）。
 //! - **kind 来源（C8）**：折算／聚合 kind（`[this+0x48]` IntMini#1）与 fire 门
 //!   kind（`[this+0x64]` IntMini#2）在 CreateTrigger 挂接时取自域对象 q 表项 0／1
 //!   的 `[+0x78]`——**非逐触发器独立量**（勘误候选 14：单元所指＝域对象表项
@@ -104,13 +105,18 @@ pub struct TriggerUnsupported {
 pub const LEAF_NEEDS_VM: &str = "boolexpr 叶须同步执行 JASS 条件函数——native 臂内同步嵌套 \
      VM 调用在库重入协议不足（E-0211 增补Z C2；未接项 U1）";
 
-/// `Condition(null)`／`Filter(null)` 的叶拒因（未接项 U2）：空实参路
-/// `FUN_6f266f90(null)` 体未取（增补Z 沿留⑤）——返「空码实例」还是空句柄两种
-/// 读法叶值相反（门①真 vs 包装内层空计假），产品不选边。
-pub const LEAF_NULL_CODE: &str = "Condition(null) 空实参路 FUN_6f266f90 内部未取（E-0211 增补Z \
-     沿留⑤；未接项 U2）——boolexpr 叶值不选边";
+/// （已删）`LEAF_NULL_CODE` 拒因——增补Z-2 定谳后成死码删除（2026-12-06）：U2
+/// 定谳＝`Condition(null)`/`Filter(null)` 建**非空**叶（解析核 code==0 无零特判，
+/// F1.null），空码叶求值＝调码体见内层码空直返 1 不写出参（Z-2§1 F2——叶值＝
+/// 未初始化栈残留面，非恒真/恒假）。产品沿消费注记Z 有意偏差①**计 0**、不调 VM、
+/// 非结构化停——见 [`LeafOutcome::InnerCodeEmpty`] 消费面（C9）。
 
-/// code→CFilterFunc 解析核（`Condition`／`Filter` 两原生共用；内部未取）。
+/// code→CFilterFunc 解析核（`Condition`／`Filter` 两原生共用；Z-2§1 逐句在档——
+/// 哈希键=code 直查无零特判〔F1.null〕、缓存命中恒等返回〔F1.cache〕、装码换手
+/// 旧引用只减一〔F1.seth/oldkeep〕。产品按调用新建句柄、无按 code 缓存——
+/// F1.cache/seth/oldkeep＝已取证未消费（消费注记Z-3 登记））。证据锚保留
+/// （va-anchor 纪律；拒因消费面撤出后暂无读数站）。
+#[allow(dead_code)]
 const FN_CODE_RESOLVE: u32 = 0x6f26_6f90;
 
 /// boolexpr 树读面（C1 对象模型的句柄形：叶＝`Condition(code)`／`Filter(code)` 的
@@ -188,6 +194,10 @@ pub struct TriggerHost {
     /// 两枚 kind 的类型级来源（C8：CreateTrigger 挂接时取域对象 q 表项 0／1——
     /// 非逐触发器量）。
     kinds: TriggerKindSource,
+    /// 条件表删除事件日志（按触发器；增补Z-2 C10 删自身向——TriggerRemoveCondition/
+    /// TriggerClearConditions 记录、折算环走查方取走判「删自身／整表清＝终止」，
+    /// 见 [`crate::world_runtime::boolexpr::CondRemoval`]）。
+    cond_removals: BTreeMap<i32, Vec<boolexpr::CondRemoval>>,
 }
 
 /// 战斗事件通知（P2 战斗基础刀面 2026-11-16）。
@@ -272,6 +282,11 @@ impl ExprRealm for HostRealm<'_> {
     }
 
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked> {
+        // 空码叶（C9／Z-2§1）：引擎调码体见内层码空直返 1 不写出参——无 VM 调用、
+        // 叶值＝残留面；产品偏差①计 0（读数注入面对空码不记调用——引擎无调用）。
+        if code == 0 {
+            return Ok(LeafOutcome::InnerCodeEmpty);
+        }
         match &mut self.leaf_readings {
             Some(readings) => {
                 readings.trace.push(code);
@@ -280,7 +295,7 @@ impl ExprRealm for HostRealm<'_> {
                     out: readings.values.get(&code).copied().unwrap_or(0),
                 })
             }
-            None => Err(TriggerHost::leaf_blocked(code)),
+            None => Err(TriggerHost::leaf_blocked()),
         }
     }
 }
@@ -321,6 +336,10 @@ impl TriggerRealm for HostRealm<'_> {
     fn cond_inner(&self, index: usize) -> Option<i32> {
         self.host.trigger_cond_inner(self.trigger, index)
     }
+
+    fn take_cond_removals(&mut self) -> Vec<boolexpr::CondRemoval> {
+        self.host.take_trigger_cond_removals(self.trigger)
+    }
 }
 
 /// 宿主本体的对象域面（供建式 setter 的 is-a 门复用；宿主直接求叶恒结构化停）。
@@ -342,7 +361,10 @@ impl ExprRealm for TriggerHost {
     }
 
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked> {
-        Err(Self::leaf_blocked(code))
+        if code == 0 {
+            return Ok(LeafOutcome::InnerCodeEmpty);
+        }
+        Err(Self::leaf_blocked())
     }
 }
 
@@ -355,21 +377,17 @@ impl TriggerHost {
             ring: Vec::new(),
             battle_notices: Vec::new(),
             kinds: TriggerKindSource::MODEL_ANCHOR,
+            cond_removals: BTreeMap::new(),
         }
     }
 
-    /// 宿主层叶结构化停（U1／U2——锚=证据位；域层 realm 对 `code==0` 同用）。
-    pub(crate) fn leaf_blocked(code: u32) -> EvalBlocked {
-        if code == 0 {
-            EvalBlocked {
-                what: LEAF_NULL_CODE,
-                anchor: FN_CODE_RESOLVE,
-            }
-        } else {
-            EvalBlocked {
-                what: LEAF_NEEDS_VM,
-                anchor: boolexpr::va::FN_FILTER_EVAL,
-            }
+    /// 宿主层叶结构化停（非零码无 VM 可调——U1；锚=证据位）。`code==0` 空码叶
+    /// 不再经此（Z-2§1 定谳：调码体直返 1 不写出参、无 VM 调用——各 realm 的
+    /// `eval_leaf` 对空码直返 [`LeafOutcome::InnerCodeEmpty`]，偏差①计 0；C9）。
+    pub(crate) fn leaf_blocked() -> EvalBlocked {
+        EvalBlocked {
+            what: LEAF_NEEDS_VM,
+            anchor: boolexpr::va::FN_FILTER_EVAL,
         }
     }
 
@@ -471,6 +489,57 @@ impl TriggerHost {
             Some(TrigObj::Trigger { conditions, .. }) => conditions.get(index).copied(),
             _ => None,
         }
+    }
+
+    /// 条件表删除事件记录（增补Z-2 C10 删自身向——折算环走查终止判定的写入侧）。
+    pub(crate) fn record_cond_removal(&mut self, handle: i32, removal: boolexpr::CondRemoval) {
+        self.cond_removals.entry(handle).or_default().push(removal);
+    }
+
+    /// 条件表删除事件取走（本触发器、按发生序；走查方逐条件求值后取）。
+    pub fn take_trigger_cond_removals(&mut self, handle: i32) -> Vec<boolexpr::CondRemoval> {
+        self.cond_removals
+            .get_mut(&handle)
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+
+    /// TriggerRemoveCondition 的条件表删除半体（首个同内层项；删除位入事件日志
+    /// ——Z-2§2 F3.rem 删除三清伴生面〔节点 {+0,+4,+8}／Storm 释放／包装拆接〕
+    /// 无产品对象，见消费注记Z-3）。返回删除位（`None`＝未在表）。
+    pub fn remove_trigger_condition(&mut self, handle: i32, expr: i32) -> Option<usize> {
+        let pos = match self.trigger_mut(handle) {
+            Some(TrigObj::Trigger { conditions, .. }) => {
+                conditions.iter().position(|&c| c == expr)?
+            }
+            _ => return None,
+        };
+        if let Some(TrigObj::Trigger { conditions, .. }) = self.trigger_mut(handle) {
+            conditions.remove(pos);
+        }
+        self.record_cond_removal(handle, boolexpr::CondRemoval { pos, clear: false });
+        Some(pos)
+    }
+
+    /// TriggerClearConditions 的条件表清空半体（返回被清内层项；整表清事件入
+    /// 日志——引擎链头复原空表自环＝走查沿 +4 读空终止，F3.clear）。
+    pub fn clear_trigger_conditions(&mut self, handle: i32) -> Vec<i32> {
+        let cleared = matches!(self.trigger_mut(handle), Some(TrigObj::Trigger { .. }));
+        if !cleared {
+            return Vec::new();
+        }
+        let drained = match self.trigger_mut(handle) {
+            Some(TrigObj::Trigger { conditions, .. }) => std::mem::take(conditions),
+            _ => unreachable!("上方 matches! 已判触发器（产品面协议错）"),
+        };
+        self.record_cond_removal(
+            handle,
+            boolexpr::CondRemoval {
+                pos: 0,
+                clear: true,
+            },
+        );
+        drained
     }
 
     fn register(&mut self, obj: TrigObj) -> i32 {
@@ -628,7 +697,8 @@ impl TriggerHost {
             }
             // FUN_6f1f90e0→FUN_6f2798b0：null→EAX=0；压槽 2→聚合器（折算环
             // FUN_6f278bb0+七路表 FUN_6f279170 真执行）→弹槽 2；**不增 [0x58]**
-            // （Z7／E9）。带叶条件＝宿主层无 VM 可调→结构化停（U1／U2）。
+            // （Z7／E9）。带叶条件＝宿主层无 VM 可调→结构化停（U1）；空码叶＝
+            // 计 0 非停（U2 定谳＋C9，2026-12-06）。
             "TriggerEvaluate" => {
                 let t = args.first().map(|s| s.value).unwrap_or(0);
                 if self.trigger_of(t).is_none() {
@@ -686,7 +756,7 @@ impl TriggerHost {
     /// FUN_6f278bb0〔遍历＝入表序、AND/OR 并行折跨条件无短路〕+七路表
     /// FUN_6f279170〔first=[+0x58]==1、全路径写回 [+0x74]〕，转录在
     /// [`crate::world_runtime::boolexpr`]）。句柄不解析＝无聚合面（返 false）。
-    /// 带叶条件＝宿主层结构化停（U1／U2）。
+    /// 带叶条件＝宿主层结构化停（U1）；空码叶＝计 0（C9）。
     pub fn aggregate(&mut self, handle: i32) -> Result<bool, EvalUnsupported> {
         if self.trigger_of(handle).is_none() {
             return Ok(false);

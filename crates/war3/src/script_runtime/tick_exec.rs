@@ -209,6 +209,39 @@ pub trait UnitPositionSource: std::fmt::Debug {
     fn unit_position(&self, unit: crate::world_entities::EntityId) -> Option<[f32; 2]>;
 }
 
+/// ctx 槽 3 三态（E-0211 增补Z-2 C12 消费，2026-12-06；Z-2§5 定谳面）。
+///
+/// 引擎槽 3 的压栈体只有两处：激发核 `0x6f245080`（压 `this`）与 PEVT 通知
+/// `0x6f25ef50`（压播放器；特族三槽序 7→0→3）——分发站四压 {2,4,5,6} **槽 3
+/// 全程零压**（F6.disp）。读方 `GetTriggerPlayer 0x6f1e5df0`＝`FUN_6f26b670(vm,3)`
+/// 读顶：空槽返 0（F6.gettp2）、已压读该值（F6.gettp）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum CtxSlot3 {
+    /// 无事件窗（槽栈空）——读顶返 0（F6.gettp2）。缺省态（纯 JASS 执行、
+    /// TriggerExecute 动作窗、臂内 fire 窗〔分发站不压不清〕）。
+    #[default]
+    Empty,
+    /// 已压（激发核/PEVT 通知窗——读顶＝该值）。宿主/测试显式注入面
+    /// （[`TickExecCore::set_ctx_slot3`]；产品内压栈体的值面未钉的窗不用此态）。
+    Pushed(i32),
+    /// 来源未定——引擎在该窗**确实压槽 3**（形状在档：fire 核 FUN_6f26b980、
+    /// 区域通知尾 FUN_6f2483c0〔E-0263〕；Z-2§5 压 `this`／压播放器）而产品
+    /// 未钉该窗压的是什么值。读＝结构化拒（红线：禁静默 0）。
+    Undetermined,
+}
+
+impl CtxSlot3 {
+    /// 已定值：`Empty`＝`None`（读侧 `unwrap_or(0)`＝空槽 0）、`Pushed(v)`＝
+    /// `Some(v)`；`Undetermined` 不经此（读方先行拒）。
+    pub(crate) fn resolved(self) -> Option<i32> {
+        match self {
+            CtxSlot3::Empty => None,
+            CtxSlot3::Pushed(v) => Some(v),
+            CtxSlot3::Undetermined => None,
+        }
+    }
+}
+
 /// GameTick 执行域核心（native 桥+四域状态）。
 #[derive(Debug, Default)]
 pub struct TickExecCore {
@@ -252,11 +285,13 @@ pub struct TickExecCore {
     /// 直读=`CALL 0x6f1e5d90 取当前键→+0x80200→减段键→JZ 匹配臂→返源`
     /// ——与源槽同窗同置同清）。
     pub(crate) ctx_event_key: Option<u32>,
-    /// ctx 槽 3（trigger player：GetTriggerPlayer 0x6f1e5df0 字节直读
-    /// 17B=`session; PUSH 3; CALL 6f26b670`——与槽 10/11 同族；fire 窗
-    /// 置位语义=player 事件桶〔E-0263 压槽3=源——桶型定源产品面待证〕，
-    /// 宿主/测试显式注入，缺省缺席=结构化拒〔GetTriggerUnit 同策〕）。
-    pub(crate) ctx_slot3: Option<i32>,
+    /// ctx 槽 3 三态（E-0211 增补Z-2 C12 消费，2026-12-06）：无事件窗＝空槽
+    /// [`CtxSlot3::Empty`]（读顶返 0，F6.gettp2）；激发核/PEVT 通知窗压栈＝
+    /// [`CtxSlot3::Pushed`]（读顶＝该值，F6.gettp）；fire 核/区域通知压槽 3 形状
+    /// 在档〔E-0263 FUN_6f26b980/FUN_6f2483c0；Z-2§5 压 this/压播放器〕而**值面
+    /// 未钉**＝[`CtxSlot3::Undetermined`]（读＝结构化拒——禁静默 0）。臂内 fire
+    /// 窗不压不清（分发站槽 3 零压——空槽仍空、外层已压沿读）。
+    pub(crate) ctx_slot3: CtxSlot3,
     /// ctx 事件数据 `[+0x20]` 载荷（E-0278 面③：锦标赛双读 asm 手解——
     /// 键门〔ctx_event_key==0x80302/0x80301〕+事件有效性门
     /// 〔FUN_6f1e5dd0=`FUN_6f1d1410()`→`[+0x5c]`≠0〕后 `mov eax,[eax+0x20]`
@@ -567,7 +602,7 @@ impl TickExecCore {
             ctx_slot5: None,
             ctx_event_source: None,
             ctx_event_key: None,
-            ctx_slot3: None,
+            ctx_slot3: CtxSlot3::Empty,
             ctx_event_field20: None,
             ctx_event_field2c: None,
             ctx_event_field44: None,

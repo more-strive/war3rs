@@ -136,18 +136,18 @@ pub(super) fn dispatch_trigger_coroutine(
         }
         "TriggerClearConditions" => {
             let t = int_arg(args, 0);
-            if let Some(TrigObj::Trigger { conditions, .. }) = core.host.trigger_mut(t) {
-                for expr in conditions.drain(..) {
-                    core.player_trig_geom
-                        .triggers
-                        .destroyed_boolexprs
-                        .insert(expr);
-                }
+            // 清空半体经宿主（整表清事件入删除日志——折算环走查终止判定，
+            // E-0211 增补Z-2 C10/F3.clear；链头复原空表自环伴生面无产品对象）。
+            for expr in core.host.clear_trigger_conditions(t) {
                 core.player_trig_geom
                     .triggers
-                    .condition_wrappers
-                    .retain(|_, (owner, _)| *owner != t);
+                    .destroyed_boolexprs
+                    .insert(expr);
             }
+            core.player_trig_geom
+                .triggers
+                .condition_wrappers
+                .retain(|_, (owner, _)| *owner != t);
             null_slot()
         }
         "TriggerRemoveCondition" => {
@@ -169,11 +169,10 @@ pub(super) fn dispatch_trigger_coroutine(
                 }
                 _ => (tc != 0).then_some(tc),
             };
-            if let (Some(expr), Some(TrigObj::Trigger { conditions, .. })) =
-                (target_expr, core.host.trigger_mut(t))
-            {
-                if let Some(pos) = conditions.iter().position(|&c| c == expr) {
-                    conditions.remove(pos);
+            if let Some(expr) = target_expr {
+                // 删除半体经宿主（删除位入删除日志——C10/F3.remself；产品按首个
+                // 同内层项删的已知简化见消费注记Z-3）。
+                if core.host.remove_trigger_condition(t, expr).is_some() {
                     core.player_trig_geom
                         .triggers
                         .destroyed_boolexprs

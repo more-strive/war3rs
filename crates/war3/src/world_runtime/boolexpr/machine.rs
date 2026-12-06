@@ -13,8 +13,8 @@
 //! `resume`）。
 
 use super::{
-    aggregate_table, and_mode, leaf_value, EvalBlocked, ExprNode, ExprRealm, FireResult,
-    LeafOutcome, TriggerRealm, NIL,
+    aggregate_table, and_mode, leaf_value, CondRemoval, EvalBlocked, ExprNode, ExprRealm,
+    FireResult, LeafOutcome, TriggerRealm, NIL,
 };
 
 /// 机器一步的结果：`Suspended`＝在叶处挂起（续体保留，经 `resume` 回填后续跑）；
@@ -256,12 +256,22 @@ impl TriggerEvalMachine {
                                 let r = v != 0;
                                 *and_acc &= r;
                                 *or_acc |= r;
-                                *index += 1;
-                                *expr = None;
+                                // 删自身／整表清＝走查终止（引擎=节点三清沿 +4 读空
+                                // ——C10／F3.remself；与直写形 fold 同判）。
+                                if fold_removed_current(realm, *index) {
+                                    let raw = i32::from(if *and_mode { *and_acc } else { *or_acc });
+                                    self.stage = Stage::Aggregate { raw };
+                                } else {
+                                    *index += 1;
+                                    *expr = None;
+                                }
                             }
                         }
                         continue;
                     }
+                    // 本条件求值窗前清残留（与直写形 fold 同——上一走查中断的
+                    // 未取事件不越窗）。
+                    realm.take_cond_removals();
                     match realm.cond_inner(*index) {
                         None => {
                             let raw = i32::from(if *and_mode { *and_acc } else { *or_acc });
@@ -305,32 +315,47 @@ impl TriggerEvalMachine {
         outcome: &LeafOutcome,
     ) -> Result<Step<EvalOutcome>, EvalBlocked> {
         match &mut self.stage {
-            Stage::Fold { expr: Some(m), .. } if m.is_suspended() => {
+            Stage::Fold {
+                and_mode,
+                index,
+                and_acc,
+                or_acc,
+                expr,
+            } => {
+                let Some(m) = expr else {
+                    return Err(ExprMachine::protocol_error());
+                };
+                if !m.is_suspended() {
+                    return Err(ExprMachine::protocol_error());
+                }
                 match m.resume(realm, outcome)? {
                     Step::Suspended => return Ok(Step::Suspended),
-                    Step::Done(v) => self.absorb(v),
+                    Step::Done(v) => {
+                        let r = v != 0;
+                        *and_acc &= r;
+                        *or_acc |= r;
+                        // 删自身／整表清＝走查终止（同 step 侧——C10）。
+                        if fold_removed_current(realm, *index) {
+                            let raw = i32::from(if *and_mode { *and_acc } else { *or_acc });
+                            self.stage = Stage::Aggregate { raw };
+                        } else {
+                            *index += 1;
+                            *expr = None;
+                        }
+                    }
                 }
             }
             _ => return Err(ExprMachine::protocol_error()),
         }
         self.step(realm)
     }
+}
 
-    /// 一条条件求值完成：累计并行（跨条件无短路）、游标前移。
-    fn absorb(&mut self, v: i32) {
-        if let Stage::Fold {
-            index,
-            and_acc,
-            or_acc,
-            expr,
-            ..
-        } = &mut self.stage
-        {
-            let r = v != 0;
-            *and_acc &= r;
-            *or_acc |= r;
-            *index += 1;
-            *expr = None;
-        }
-    }
+/// 刚求值的条件被删／整表清（增补Z-2 C10 删自身向；删除位＝本下标或整表清）
+/// ——折算环走查终止判定，[`super::fold`] 与 [`TriggerEvalMachine`] 同判。
+fn fold_removed_current<R: TriggerRealm + ?Sized>(realm: &mut R, index: usize) -> bool {
+    realm
+        .take_cond_removals()
+        .iter()
+        .any(|rm: &CondRemoval| rm.clear || rm.pos == index)
 }

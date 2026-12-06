@@ -55,6 +55,9 @@ pub enum LeafOutcome {
     Ran { status: i32, out: i32 },
     /// 内层码空（调码体直接返 1、不写出参——求值体读未初始化出参，属原版未定义
     /// 行为面〔E6.stale 残留值不入契约〕）。**有意偏差**：产品计 0（C2 注记）。
+    /// 增补Z-2 定谳（Z-2§1 F2）：此路无 VM 调用（门序在 VM 前）——产品在「计 0」
+    /// 之外**不结构化停**（C9 消费，2026-12-06——`Condition(null)`/`Filter(null)`
+    /// 建非空叶、叶值非恒真非恒假）。
     InnerCodeEmpty,
 }
 
@@ -81,6 +84,20 @@ pub trait ExprRealm {
     fn leaf_request(&mut self, code: u32) -> Result<Option<LeafOutcome>, EvalBlocked> {
         self.eval_leaf(code).map(Some)
     }
+}
+
+/// 条件表删除事件（增补Z-2 C10 删自身向的产品承载，2026-12-06）：引擎=包装节点
+/// 三清〔{+0,+4,+8}〕⇒走查沿 +4 读空终止；产品条件表=内层句柄 `Vec`（无节点
+/// 对象——伴生面「无产品对象」见消费注记Z-3），事件以「删除位下标／整表清」
+/// 承载，由折算环取走判终止。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CondRemoval {
+    /// 删除时该内层项在条件表中的下标（TriggerRemoveCondition 删首个同内层项
+    /// ——产品已知简化：同一 boolexpr 重复入表时引擎按包装节点删、产品按首个
+    /// 同内层项删，可观测面登记不改）。
+    pub pos: usize,
+    /// 整表清（TriggerClearConditions——引擎链头复原空表自环）。
+    pub clear: bool,
 }
 
 /// vt+0x78 槽 30 求值（Z2 六求值体逐句）：子式递归 `eval(子)`，子式值按非零
@@ -162,24 +179,48 @@ pub trait TriggerRealm: ExprRealm {
     /// 条件链第 `index` 项包装的内层 boolexpr（**活读**——引擎沿链活走）：
     /// `None`＝链尾；`Some(NIL)`＝包装空或包装 +0x24 空。
     fn cond_inner(&self, index: usize) -> Option<i32>;
+    /// 条件表删除事件取走（本 realm 绑定触发器、自上次取走以来按发生序；
+    /// 增补Z-2 C10 删自身向——折算环据此判「刚求值的条件被删／整表清 ⇒ 走查
+    /// 终止」，引擎=节点三清沿 +4 读空〔F3.remself/clear〕）。缺省＝无事件
+    /// （纯核 arena 零改）。
+    fn take_cond_removals(&mut self) -> Vec<CondRemoval> {
+        Vec::new()
+    }
 }
 
 /// 折算环 FUN_6f278bb0（C4／Z3）：自最旧节点起沿 `+4` 逐条件（＝入表序），
 /// `r=真值(eval(内层))`、包装空或内层空计 0；AND 累计与 OR 累计**并行、跨条件
 /// 全量求值无短路**；返回 `andMode ? AND 累计 : OR 累计`；空表 `andMode`→真。
+///
+/// **活走查**（增补Z-2 C10／Z-2§2 F3，2026-12-06 消费）：臂内头插即入走查、
+/// 删未访即跳（其后顺延）、**删自身／整表清即终止**（引擎=节点三清沿 +4 读空；
+/// 结果＝已走部分的累计）——删除事件经 [`TriggerRealm::take_cond_removals`]。
 pub fn fold<R: TriggerRealm + ?Sized>(realm: &mut R) -> Result<bool, EvalBlocked> {
     let and_mode = and_mode(realm.fold_kind());
     let mut and_acc = true;
     let mut or_acc = false;
     let mut index = 0;
     while let Some(inner) = realm.cond_inner(index) {
+        // 本条件求值窗前清残留（上一走查中断的未取事件不越窗——每迭代窗独立）。
+        realm.take_cond_removals();
         let r = if inner == NIL {
             false
         } else {
             eval_expr(realm, inner)? != 0
         };
+        // 折算先于终止判定（引擎环序：eval→折算→沿 +4 前进——被删条件自身的
+        // 值计入已走累计）。
         and_acc = and_acc && r;
         or_acc = or_acc || r;
+        // 删自身／整表清＝走查终止（引擎=节点三清沿 +4 读空——F3.remself/clear）：
+        // 本下标元素被删或整表清 ⇒ 本轮累计即结果（后继条件不再走）。
+        if realm
+            .take_cond_removals()
+            .iter()
+            .any(|rm| rm.clear || rm.pos == index)
+        {
+            break;
+        }
         index += 1;
     }
     Ok(if and_mode { and_acc } else { or_acc })

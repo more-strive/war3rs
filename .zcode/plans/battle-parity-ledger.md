@@ -2176,3 +2176,9 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 产物：`evidence/parsers/probe_jgap_ev_static.py`（91/91）＋`probe_jgap_ev_emu.py`（31/31）→`evidence/summaries/jgap-ev-static.txt`（sha256 `73eda1d1…`）＋`jgap-ev-emu.txt`（sha256 `3a791cfe…`）；--write 双跑同哈希＋--check 逐字节一致；uc_emu32 --selftest 10/10 开工先过。
 - 定谳八条（详五档「增补（JGAP-EV）」节）：①注册链型门 21 名门拒全返 0；②销毁壳/清链核/槽23；③elapsed 链；④owner 写原语；⑤blight 定界；⑥AI guard 三体；⑦门体定性＋尾跳真体；⑧VersionSupported 初始化站。
 - 验证：evidence_index_format 隔离树（git archive 收班 HEAD＋本窗六 blob 叠置）5/5；审计套件复跑同值；全量未跑（多窗口令 2026-12-05）。
+
+## R118（2026-12-06 BOOLEXPR-3 纯消费写码窗：E-0211 增补Z-2 C9/C10/C12 消费——空码叶 Condition(null)/Filter(null) 计 0 非停三层接通〔leaf_blocked 撤零码分支/CoreRealm::eval_leaf/ArmRealm::leaf_request——InnerCodeEmpty 即时结局不调 VM〕＋条件表活走查 C10：CondRemoval 删除事件日志＋fold/TriggerEvalMachine 删自身/整表清终止〔折算先于终止；「有后继」变体=契约文本推导非向量〕＋臂内 fire 槽 3 三态 CtxSlot3〔Empty→0＝F6.gettp2／Pushed 沿读／Undetermined 拒禁静默 0〕＋两读方同步〔GetTriggerPlayer/GetWinningPlayer〕＋槽 6 分量目标窗〔ctx_event_key 置本 fire 键——GetTriggerEventId=0xd 钉〕＋域层六 fire 窗 Undetermined 标记＋CMP_INT 0x80106 早退恒真＋INT2F 位型钉〔compare 六 op 对拍相符零改〕；battle_boolexpr_e0211 47→67〔walk 8＋ctxslot 5＋cmpint 7；旧锚三处改注＋jass_enum_rng 一处〕；审计「ctx 槽 3 缺席」拒行消失=改判投影；零 REA job、零新 E-ID、零 War3.exe 启动/attach）
+
+- 开工：HEAD 93328b11（开工时对局台账末节 R116〔JGAP-EV，9498a4de〕；收班时 R117 已被 HUD-EV3〔996be9e1〕占用——先落保号顺延、本窗让号为 R118；实开工至收班 HEAD 自 06dc832b 前移十一笔，均零本窗 crates/ 文件面交集）。
+- 落点：e0211.md「消费注记Z-3」节（逐件落点/被改旧行为五项/已取证未消费〔F1.cache/seth/oldkeep——产品无按 code 缓存〕/沿留〔C11=BOOLEXPR-4 待开〕）；EVIDENCE E-0211 行开发列；TRACKS 三处。
+- 验证：定向 48 二进制全过 EXIT=0（隔离树 93328b11＋本窗文件、独立 target）；审计基线 1157/134＋1108/52 → 终态 1158/133＋1109/51（拒因直方图恰一行不同=改判投影，族表逐行相同）；cargo check -p war3 --all-targets EXIT=0；rustfmt 全过；全量未跑（多窗口令 2026-12-05）。

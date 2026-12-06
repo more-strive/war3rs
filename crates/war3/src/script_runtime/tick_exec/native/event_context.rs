@@ -1,6 +1,7 @@
 //! 触发器回调上下文的读取 native。
 
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
+use crate::script_runtime::tick_exec::CtxSlot3;
 use crate::script_runtime::trigger_events;
 
 use super::{handle_slot, unsupported, TickExecCore};
@@ -41,14 +42,18 @@ impl TickExecCore {
                 },
             )),
             // GetTriggerPlayer 0x6f1e5df0（E-0269 补记七 字节直读 17B）：
-            // ctx 槽 3 读回（session+PUSH 3+6f26b670——GetEnumUnit/Player
-            // 同族）；缺席=结构化拒（GetTriggerUnit 同策——引擎读 ctx 缺
-            // 席面未取证不猜 0）。
+            // ctx 槽 3 读顶（session+PUSH 3+6f26b670——GetEnumUnit/Player 同族）。
+            // 三态（E-0211 增补Z-2 C12/Z-2§5，2026-12-06）：空槽返 0（F6.gettp2
+            // ——FUN_6f26b670 计数 0 分支）；已压读该值（F6.gettp——激发核/PEVT
+            // 通知窗）；来源未定＝结构化拒（fire 核/区域通知压槽 3 形状在档
+            // E-0263、值面未钉——禁静默 0）。臂内 fire 不压不清（分发站槽 3
+            // 零压）：空槽仍空、外层已压沿读——均非拒。
             "GetTriggerPlayer" => match self.ctx_slot3 {
-                Some(h) => Ok(handle_slot(h)),
-                None => Err(unsupported(
+                CtxSlot3::Empty => Ok(handle_slot(0)),
+                CtxSlot3::Pushed(h) => Ok(handle_slot(h)),
+                CtxSlot3::Undetermined => Err(unsupported(
                     name,
-                    "ctx 槽 3 缺席（trigger-player 窗口——fire 桶型定源产品面待证，宿主 set_ctx_slot3 注入）",
+                    "ctx 槽 3 来源未定（fire 核压 this／PEVT 压播放器形状在档 Z-2§5、该窗值面未钉——禁静默 0）",
                     0x6f1e_5df0,
                 )),
             },

@@ -23,8 +23,13 @@ impl ExprRealm for TickExecCore {
 
     /// 叶须同步调 JASS 过滤函数——一次性判定路径无 VM 在场＝结构化停（拒因与
     /// 宿主层同源；VM 在场的臂内路径经 [`super::nested`] 的 `ArmRealm` 续体）。
+    /// 空码叶＝即时 `InnerCodeEmpty`（C9——无 VM 调用、偏差①计 0：
+    /// `Filter(null)` 过滤式全拒即由此自然得出）。
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, boolexpr::EvalBlocked> {
-        Err(TriggerHost::leaf_blocked(code))
+        if code == 0 {
+            return Ok(LeafOutcome::InnerCodeEmpty);
+        }
+        Err(TriggerHost::leaf_blocked())
     }
 }
 

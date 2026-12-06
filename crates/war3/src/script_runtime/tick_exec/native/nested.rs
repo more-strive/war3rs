@@ -25,8 +25,11 @@
 //! 臂内 fire（同 U1 面——`RemovePlayer`／`SetIntegerGameState` 写监视）：逐目标
 //! 「分发站前门→压槽 2→点火体（[`bx::TriggerEvalMachine`] Fire 形——条件叶同步
 //! 调码）→分发站后段（动作入 0x15 尾排空）→弹槽 2→落 `Dispatched`」，站侧半体见
-//! [`FireStation`]、续体帧见 [`FireFrame`]。叶位结构化停（U2 现状等）＝该目标的
-//! 分发结果 `Dispatched{EvalBlocked}`（与宿主层路径同一结局形），非 native 级停。
+//! [`FireStation`]、续体帧见 [`FireFrame`]。空码叶＝即时 `InnerCodeEmpty` 计 0
+//! （C9，2026-12-06——旧注「U2 结构化停＝Dispatched{EvalBlocked}」作废；`Err`
+//! 分支保留为直写形/协议错防面）。**槽 3 不压不清**（Z-2§5 分发站四压 {2,4,5,6}
+//! 槽 3 零压——臂内 fire 窗空槽仍空〔GetTriggerPlayer＝0〕、外层已压则沿读）；
+//! 槽 6 分量＝目标窗内 `ctx_event_key` 置本 fire 键（GetTriggerEventId/键门读）。
 
 use std::fmt;
 
@@ -139,8 +142,8 @@ pub(crate) enum ArmFrame {
 pub(crate) struct FireFrame {
     station: Option<Box<dyn FireStation>>,
     targets: std::vec::IntoIter<(i32, u32)>,
-    /// 当前目标（触发器, 键, 槽 2 窗号）。
-    cur: Option<(i32, u32, usize)>,
+    /// 当前目标（触发器, 键, 槽 2 窗号, 入窗前 `ctx_event_key`——槽 6 分量窗）。
+    cur: Option<(i32, u32, usize, Option<u32>)>,
     /// 当前目标的点火体（挂起时在位）。
     machine: Option<bx::TriggerEvalMachine>,
 }
@@ -184,9 +187,10 @@ impl FireFrame {
             })
     }
 
-    /// 当前目标收口（弹槽 2）。
+    /// 当前目标收口（弹槽 2＋复原槽 6 分量窗的 `ctx_event_key`）。
     fn close(&mut self, core: &mut TickExecCore) {
-        if let Some((_, _, window)) = self.cur.take() {
+        if let Some((_, _, window, saved_key)) = self.cur.take() {
+            core.ctx_event_key = saved_key;
             close_window(core, window);
         }
     }
@@ -198,7 +202,7 @@ impl FireFrame {
         core: &mut TickExecCore,
         leaf: Option<&LeafOutcome>,
     ) -> Result<Tick, EvalBlocked> {
-        let (t, key, _) = self.cur.expect("点火时无入窗目标（产品面协议错）");
+        let (t, key, ..) = self.cur.expect("点火时无入窗目标（产品面协议错）");
         let machine = self.machine.as_mut().expect("点火体不在位（产品面协议错）");
         let step = match leaf {
             None => machine.step(&mut ArmRealm::new(core, t)),
@@ -264,9 +268,15 @@ impl FireFrame {
                     Self::journal(core, t, key, outcome);
                     continue;
                 }
-                // 上下文四压之槽 2 窗口＝目标触发器（条件叶与动作环同窗）。
+                // 上下文四压之槽 2 窗口＝目标触发器（条件叶与动作环同窗）；
+                // 槽 6 分量＝目标窗内 `ctx_event_key` 置本 fire 键（分发站四压之
+                // {6,键−0x80200}——GetTriggerEventId＝槽 6 读、GetTrainedUnit/
+                // GetDyingUnit 等键门＝`0x6f1e5d90`(GetTriggerEventId)+0x80200
+                // 段比〔E-0231/E-0269〕；外层键窗复原随收口）。
                 let window = open_window(core, t);
-                self.cur = Some((t, key, window));
+                let saved_key = core.ctx_event_key;
+                core.ctx_event_key = Some(key);
+                self.cur = Some((t, key, window, saved_key));
                 self.machine = Some(bx::TriggerEvalMachine::new(EvalKind::Fire));
             }
             match self.ignite(core, leaf)? {
@@ -559,15 +569,23 @@ impl ExprRealm for ArmRealm<'_> {
     }
 
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked> {
+        // 空码叶＝即时结局（C9——调码体直返 1 不写出参、无 VM 调用、偏差①计 0）；
         // 直写形不用于臂内（须走 leaf_request 续体形）。
-        Err(TriggerHost::leaf_blocked(code))
+        if code == 0 {
+            return Ok(LeafOutcome::InnerCodeEmpty);
+        }
+        Err(TriggerHost::leaf_blocked())
     }
 
-    /// 叶请求：`code==0`→`LEAF_NULL_CODE`（U2 现状）；VM 不在场→`LEAF_NEEDS_VM`；
-    /// 否则登记请求、挂起。
+    /// 叶请求：`code==0`→即时 `InnerCodeEmpty`（C9——Z-2§1 定谳：引擎调码体见
+    /// 内层码空直返 1 不写出参、无 VM 调用〔F2〕，非结构化停）；VM 不在场→
+    /// `LEAF_NEEDS_VM`；否则登记请求、挂起。
     fn leaf_request(&mut self, code: u32) -> Result<Option<LeafOutcome>, EvalBlocked> {
-        if code == 0 || !self.core.nested.attended {
-            return Err(TriggerHost::leaf_blocked(code));
+        if code == 0 {
+            return Ok(Some(LeafOutcome::InnerCodeEmpty));
+        }
+        if !self.core.nested.attended {
+            return Err(TriggerHost::leaf_blocked());
         }
         self.core.nested_request(code, CallKind::Leaf);
         Ok(None)
@@ -614,6 +632,11 @@ impl TriggerRealm for ArmRealm<'_> {
     fn cond_inner(&self, index: usize) -> Option<i32> {
         let t = self.trigger();
         self.core.host.trigger_cond_inner(t, index)
+    }
+
+    fn take_cond_removals(&mut self) -> Vec<bx::CondRemoval> {
+        let t = self.trigger();
+        self.core.host.take_trigger_cond_removals(t)
     }
 }
 
