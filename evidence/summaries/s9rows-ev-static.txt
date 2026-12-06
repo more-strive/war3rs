@@ -1,0 +1,144 @@
+[PASS] P0 game_dll_sha256  e04d1716603c075e
+
+## Q1/Q2 行锚公式（E-0169 增补；槽72=FUN_6f28df10 布局体、ctor=FUN_6f288a90、行帧工厂=FUN_6f28d830、行项 ctor=FUN_6f288a20）
+[PASS] q1_ctor_vt  mov dword ptr [esi], 0x6f976390
+[PASS] q1_ctor_layoutvt
+[PASS] q1_ctor_inset_200  mov dword ptr [esi + 0x200], 0x3c570a3d
+[PASS] q1_ctor_inset_204  mov dword ptr [esi + 0x204], 0x3c570a3d
+[PASS] q1_ctor_inset_208  mov dword ptr [esi + 0x208], 0x3c570a3d
+[PASS] q1_ctor_inset_20c  mov dword ptr [esi + 0x20c], 0x3c570a3d
+[PASS] q1_ctor_rowh
+[PASS] q1_ctor_gap0
+[PASS] q1_ctor_sb0
+[PASS] q1_const_inset
+[PASS] q1_const_rowh
+[PASS] q1_getrect_virtual
+[PASS] q1_wh_sub
+[PASS] q1_sb_h_args
+[PASS] q1_sb_setheight_call
+[PASS] q1_sb_neg
+[PASS] q1_sb_setpoint
+[PASS] q1_cap_div
+[PASS] q1_cap_conv
+[PASS] q1_cap_negbase
+[PASS] q1_rowh_load
+[PASS] q1_roww_sub
+[PASS] q1_row_setheight
+[PASS] q1_row_setwidth
+[PASS] q1_row_y_formula
+[PASS] q1_row_i_cvt
+[PASS] q1_row_x
+[PASS] q1_cvt_table
+[PASS] q1_negmask
+[PASS] q1_row_create_hook
+[PASS] q1_obs_type3
+[PASS] q1_obs_type4
+[PASS] q1_obs_type5
+[PASS] q1_array_expand
+[PASS] q1_row_destroy
+[PASS] q1_dirty
+[PASS] q1_expand_body
+[PASS] q1_factory
+[PASS] q1_itemctor_vt
+[PASS] q1_itemctor_zero_1e4  mov dword ptr [esi + 0x1e4], 0
+[PASS] q1_itemctor_zero_1e8  mov dword ptr [esi + 0x1e8], 0
+[PASS] q1_itemctor_zero_1ec  mov dword ptr [esi + 0x1ec], 0
+[PASS] q1_itemctor_zero_1f0  mov dword ptr [esi + 0x1f0], 0
+[PASS] q1_itemctor_zero_1f4  mov dword ptr [esi + 0x1f4], 0
+[PASS] q1_rtti_item  .?AVCListBoxItemWar3@@
+[PASS] q1_rtti_list  .?AVCListBoxWar3@@
+
+## Q3 MinimapImage 分派薄壳 FUN_6f294f60（主体已闭于 e0321「M18 消费项勘误定谳」节——本节=薄壳逐句；引 E-0321 优先级链）
+[PASS] q3_null_clear
+[PASS] q3_gates
+[PASS] q3_ctx_init
+[PASS] q3_auth_call
+[PASS] q3_hide_flag
+[PASS] q3_load
+[PASS] q3_apply
+[PASS] q3_unknown_blp  UI\Widgets\Glues\Minimap-Unknown.blp
+
+## Q4 显示名 FUN_6f76dfc0（E-0316 增补）
+[PASS] q4_cache_lookup
+[PASS] q4_miss_create
+[PASS] q4_miss_remove
+[PASS] q4_gate
+[PASS] q4_copy_0x7c
+[PASS] q4_alias_jmp  E9 -> 0x6f76dfc0
+[PASS] q4_recname_filler
+
+## Q5 auth kind 选站（E-0317 增补）＋FUN_6f76e060 开档记录构建体
+[PASS] q5_kind_src
+[PASS] q5_refresh_ptr_form
+[PASS] q5_w3i_init
+[PASS] q5_open_call
+[PASS] q5_auth_table  [(0, 'ui\\widgets\\glues\\Icon-Map-Authenticated.blp'), (1, 'ui\\widgets\\glues\\Icon-Map-Blizzard.blp'), (3, 'ui\\widgets\\glues\\Icon-Map-Unknown.blp'), (4, 'ui\\widgets\\glues\\Icon-Map-AuthentificationFail.blp')]
+[PASS] q5_search_loop
+[PASS] q5_kind2_skip
+[PASS] q5_cached_skip
+[PASS] q5_icon_set
+[PASS] q5_kind_cache
+[PASS] q5_maxp_table
+[PASS] q5_minimap_call
+[PASS] q5_force_gates
+[PASS] q5_open_cache
+[PASS] q5_ismap_gate
+[PASS] q5_arch_open
+[PASS] q5_alloc_wl
+[PASS] q5_rec_create
+[PASS] q5_handle_copy
+[PASS] q5_rec_fields
+[PASS] q5_out_dword
+  沿留：kind 值（record+0x38b8）在 WorldLoad 解析域内的填充内环未逐句；FUN_6f76df00=记录显示名填充体（边界在档）。
+
+## Q6 MapDescValue 多行截断 FUN_6f2a23d0（闭 E-0331 未决 b）
+[PASS] q6_div
+[PASS] q6_wrap_call
+[PASS] q6_min
+[PASS] q6_empty
+[PASS] q6_single_copy
+[PASS] q6_line_cap
+[PASS] q6_append
+[PASS] q6_no_ellipsis  body 无截断省略体 FUN_6f2a2540 调用
+[PASS] q6_site
+  语义：FUN_6f2a23d0(ecx=源串, edx=度量值, A=最大高[edi+0x180], B=行高(度量链出), C=行宽, out, out_size)→FUN_6f17fda0 空格折行→取前 min(折行数, A/B) 行（逐行拷贝上限 0x200B）拼接，无省略号。
+
+## Q7 行子件构造 vt[68]=FUN_6f294260（补 E-0317 事实④）
+[PASS] q7_hl_alloc
+[PASS] q7_hl_ctor
+[PASS] q7_hl_allpoints
+[PASS] q7_hl_mode
+[PASS] q7_hl_color
+[PASS] q7_hl_hide
+[PASS] q7_hl2_color
+[PASS] q7_const_sec  0x228888ff
+[PASS] q7_const_sel
+[PASS] q7_hl_rtti  .?AVCHighlightFrame@@
+[PASS] q7_hlctor_face
+[PASS] q7_hl_no_texture  ctor 无 SetTexture 族调用（纯色帧）
+[PASS] q7_mode_setter
+[PASS] q7_color_setter
+[PASS] q7_icon_ctor
+[PASS] q7_icon_pt
+[PASS] q7_icon_sz
+[PASS] q7_icon_tbl
+[PASS] q7_badge_create
+[PASS] q7_badge_pt
+[PASS] q7_badge_font
+[PASS] q7_badge_setfont
+[PASS] q7_badge_color
+[PASS] q7_badge_shadow
+[PASS] q7_badge_flags
+[PASS] q7_name_create
+[PASS] q7_name_pt
+[PASS] q7_name_font
+[PASS] q7_name_shadow
+[PASS] q7_name_flags
+[PASS] q7_name_justv
+[PASS] q7_ctf_factory
+[PASS] q7_rtti_errata
+  勘误候选（E-0317④）：类名 CMapListBoxItem → RTTI 真名 CListBoxItemWar3（分配名串=CMapListBoxItem.cpp）。
+
+## 摘要
+  行锚公式：row.SetPoint(TOPLEFT→容器TOPLEFT, x=[+0x204], y=−([+0x200]+i×([+0x230]+[+0x234])))；row.SetHeight([+0x230]=0.02)；row.SetWidth(w−2×[+0x204])；容量=(h−[+0x208]−[+0x200])/([+0x230]+[+0x234])（负域 1−x 取负）；滚动条 SetHeight(h−[+0x208]−[+0x200])、SetPoint(TOPRIGHT→容器TOPRIGHT, −[+0x20c], −[+0x200])；四内缩 ctor 全 0.013125f。
+  检查 125 项：PASS 125 / FAIL 0
