@@ -22,15 +22,21 @@
 //!   菜单面沿 E-0306 事实㉑ 的旧读法不动）——两套并存，互不改写。
 //! - 替换请求的「当前序列」取自精灵槽 16（`vt[0x40]`）：未初始化＝0xfffe（E-0306b F2 执行读数）；已初始化时的返回体未取证，
 //!   本面按「环头记录首 id」承载（与首 id 同域可比的前提，推断级）——只影响 [`UnitAnim::notifies`] 审计流，无消费方。
-//! - 旧记录激活字的释放门、相位携带、CAnim 旗 0x10 保存／恢复两体、旗 bit12 换内容支、深队列排队判据、按索引体排队路、
-//!   kind 8 事件触发时机与速度分量判据＝E-0332 未决 3／5，不落。
+//! - E-0336 消费（UANIM-3，2026-12-06）已落：深队列排队判据＝入队前环尾记录首候选的循环性、旗 bit12＝换头保尾／
+//!   无 bit12＝截深 1、CAnim 旗 0x10 保存／恢复两体与初始化体接线、kind7＋kind8 每帧泵与两切换回调
+//!   （[`switch`]）、生命周期四站消息驱动与出生两路（[`lifecycle`]）。仍不落：旧记录激活字的释放门、相位携带、
+//!   零匹配请求在深队列上的截尾（`FUN_6f186590` 零候选支 `(旗&3)==0 ∧ 深>1` ⇒ 弹尾至深 1——只记）、
+//!   初始化体把记录旗 0x800 并入置序第三参与入口清精灵旗 0x4000000（R100 读法不同，列勘误候选）。
 
 pub mod clock;
 pub mod engine;
 pub mod jass;
+pub mod lifecycle;
 pub mod media;
 pub mod present;
 pub mod ring;
+pub mod sprite_event;
+pub mod switch;
 pub mod wordtable;
 
 pub use clock::AnimClock;
@@ -40,6 +46,8 @@ pub use ring::RingRecord;
 use crate::glue::seqreq::SpriteRng;
 
 use self::ring::{BY_INDEX_FIRST_ID, SEQ_WORD_EMPTY, SEQ_WORD_PENDING};
+use self::sprite_event::{EventOut, SpriteEvent, EVENT_KINDS};
+use self::switch::UnitSide;
 
 /// 建精灵体四写后的精灵旗标（`FUN_6f6a0d80`：构造 `|0x400000`→`|0x3000000`→`|7`→`|0x40000`；S4.6／G0）。
 pub const SPRITE_FLAGS_UNIT: u32 = 0x0344_0007;
@@ -88,17 +96,36 @@ impl UnitAnimGlobals {
     }
 }
 
-/// 序列初始化体对记录旗 0x80／0x100／0x200／0x800 的旁路（机制面只登记，行为未建模）。
+/// 序列初始化体对记录旗的旁路与单位侧机制的审计事件（机制面只登记，行为未建模的以载荷注明）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnimSideEvent {
-    /// CUnit 槽 +0x8c 的 mode≠0 支：`vt[0x98]()`（`FUN_6f6356e0`，订单相关性通知；体未逐）。
+    /// CUnit 槽 +0x8c 的 mode≠0 支：`vt[0x98]()`（`FUN_6f6356e0`，订单相关性通知；体未逐——E-0336 ④ 钉值级）。
     OrderNotify,
     /// 记录旗 0x80：初始化后 `vt[0x2c](1.0f)`（速率通知）。
     RateNotify,
-    /// 记录旗 0x100／0x200：初始化时经 CAnim 旗 0x10 保存／恢复（载荷＝命中的旗位；两体未执行向量）。
-    SaveRestore(u32),
-    /// 记录旗 0x800：精灵旗标 `|= 0x800`。
+    /// 记录旗 0x800：R100 读法「置精灵旗标 0x800」（初始化体 pins 读法不同——列勘误候选，行为沿 R100）。
     SpriteFlagOr(u32),
+    /// 走速注册体的直写支 `FUN_6f186f60(精灵, [unit+0x300])`（体未登记）：载荷＝`[unit+0x300]` 位型。
+    WalkSpeedDirectWrite(u32),
+    /// 走速查询覆写臂的因子 `FUN_6f185a40(精灵)` 未登记且未给显式输入 ⇒ 不写覆写。
+    SpeedOverrideUnmodelled,
+    /// 旗 0x10 恢复体 `FUN_6f1330d0(模型, edx)` 在初始化体的调用：(站, 实参 edx≠0, 返回值)。
+    FlagRestore {
+        station: RestoreStation,
+        set: bool,
+        returned: u32,
+    },
+    /// 以地址身份登记的回调（体未登记）被派发：(kind, 回调地址)。
+    OpaqueDispatch { kind: u8, callback: u32 },
+}
+
+/// 旗 0x10 恢复体在初始化体里的两站。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RestoreStation {
+    /// 置序前（实参＝记录旗 `0x100 ∧ ¬0x200`）。
+    PreSet,
+    /// 置序后（实参＝保存值≠0）。
+    PostSet,
 }
 
 /// 采样输入（契约 7）：当前媒体序列号、该序列时间记录的绝对时刻、全局序列钟数组（与 GLBS 时长表同序）。
@@ -110,7 +137,7 @@ pub struct SampleInput<'a> {
     pub global_times: &'a [u32],
 }
 
-/// 单位精灵的动画运行态（请求环＋序列字＋动画对象时钟＋单位标签表）。
+/// 单位精灵的动画运行态（请求环＋序列字＋动画对象时钟＋单位标签表＋精灵事件表＋单位侧输入面）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnitAnim {
     pub(crate) tags: Vec<u32>,
@@ -124,13 +151,22 @@ pub struct UnitAnim {
     /// 槽 8（`vt[0x20]`）通知流：环头记录首 id／`-1`。
     notifies: Vec<i32>,
     side_events: Vec<AnimSideEvent>,
-    pub(crate) events: std::collections::BTreeMap<u8, engine::SwitchCallback>,
+    /// 精灵事件表 `[精灵+0x10][kind]`（kind0..8）。
+    events: [SpriteEvent; EVENT_KINDS],
+    /// 单位侧输入面（记录域读数／`[unit+0x1ec]`／`[unit+0x1fc]`／`[unit+0x280]`／`[unit+0x2f8..0x304]`／查询因子）。
+    pub side: UnitSide,
+    /// 槽 `+0x8c`／`+0x90` 入口调用审计流（取走即清）。
+    slot_calls: Vec<engine::SlotCall>,
+    /// 请求体 `FUN_6f186590` 入口审计流：(ids, 旗)（取走即清）。
+    request_log: Vec<(Vec<u32>, u32)>,
+    /// 最近一帧泵的两出参（初值＝绘制入口的预置值，见 [`switch::PUMP_PRESET`]）。
+    pump_out: [EventOut; 2],
 }
 
 impl UnitAnim {
     /// 建立单位精灵（次序同引擎）：装载复位把 `[+0x4c]` 置为**帧钟槽当时值** `load_clock_ms`（与首个对局毫秒异域 ⇒
     /// 首帧 delta＝两者之差，E-0332 未决 4）；标签表初值 `[0]`（CUnit 尾段初始化 `FUN_6f67f060`：`+0x2d8=1`）；
-    /// 序列字 0xfffe；速率 1.0；精灵旗标 [`SPRITE_FLAGS_UNIT`]。
+    /// 序列字 0xfffe；速率 1.0；精灵旗标 [`SPRITE_FLAGS_UNIT`]；精灵事件表取 ctor 初值。
     pub fn new(media: &UnitMedia, load_clock_ms: i32) -> Self {
         Self {
             tags: vec![0],
@@ -143,7 +179,11 @@ impl UnitAnim {
             clock: AnimClock::reset(media.len(), &media.global_durs, load_clock_ms),
             notifies: Vec::new(),
             side_events: Vec::new(),
-            events: std::collections::BTreeMap::new(),
+            events: std::array::from_fn(|k| SpriteEvent::new(k as u8)),
+            side: UnitSide::default(),
+            slot_calls: Vec::new(),
+            request_log: Vec::new(),
+            pump_out: switch::PUMP_PRESET,
         }
     }
 
@@ -174,6 +214,11 @@ impl UnitAnim {
         &self.clock
     }
 
+    /// 动画对象时钟（可写——旗 0x10 两体等的显式输入面）。
+    pub fn clock_mut(&mut self) -> &mut AnimClock {
+        &mut self.clock
+    }
+
     /// 当前媒体序列号（序列字为 0xfffe／0xffff 时 `None`）。
     pub fn seq(&self) -> Option<usize> {
         match self.seq_word {
@@ -190,6 +235,23 @@ impl UnitAnim {
     /// 旁路事件流（审计面；取走即清）。
     pub fn take_side_events(&mut self) -> Vec<AnimSideEvent> {
         std::mem::take(&mut self.side_events)
+    }
+
+    /// 槽 `+0x8c`／`+0x90` 入口调用流（审计面；取走即清）。
+    pub fn take_slot_calls(&mut self) -> Vec<engine::SlotCall> {
+        std::mem::take(&mut self.slot_calls)
+    }
+
+    /// 请求体 `FUN_6f186590` 入口流 (ids, 旗)（审计面；取走即清）。
+    pub fn take_request_log(&mut self) -> Vec<(Vec<u32>, u32)> {
+        std::mem::take(&mut self.request_log)
+    }
+
+    /// 环头记录旗的手工置位（读数夹具用——对拍替换路保头旗的行为）。
+    pub fn set_head_record_flags(&mut self, flags: u32) {
+        if let Some(head) = self.records.first_mut() {
+            head.flags = flags;
+        }
     }
 
     /// 精灵旗标。
@@ -266,9 +328,11 @@ impl UnitAnim {
 
     // ───── 请求（契约 3；事实④） ─────
 
-    /// 序列请求体 `FUN_6f186590(精灵, ids, (数, 旗))`。返回首候选时长（秒）；零匹配 0.0（新记录弹出、环不变）。
+    /// 序列请求体 `FUN_6f186590(精灵, ids, (数, 旗))`。返回首候选时长（秒）；零匹配 0.0（新记录弹出、环不变——
+    /// 深队列上的截尾支未落，见模头）。
     pub fn request_ids(&mut self, media: &UnitMedia, ids: &[u32], flag: u32) -> f32 {
         let flag = flag & ring::REQUEST_FLAG_MASK;
+        self.request_log.push((ids.to_vec(), flag));
         let cands = ring::resolve_candidates(media, ids, flag);
         if cands.is_empty() {
             return 0.0;
@@ -306,10 +370,11 @@ impl UnitAnim {
         duration
     }
 
-    /// 请求体的入环（A12 pins；E6–E8、D）。
+    /// 请求体的入环（A12 pins；E6–E8、D；E-0336 ⑦：G1–G4、附录 U3）。
     fn commit(&mut self, rec: RingRecord, flag: u32, media: &UnitMedia) {
         if flag & ring::FLAG_QUEUE_BITS != 0 {
-            // 排队：入队前环尾记录（下标 [精灵+0x36]）首候选为循环且无 bit1 ⇒ 新记录当场弹出（`FUN_6f184260`）。
+            // 排队：判据＝**入队前环尾记录**（下标 [精灵+0x36]）首候选为循环且无 bit1 ⇒ 新记录当场弹出
+            // （`FUN_6f184260`；E-0336 ⑦ 定谳——E-0306 事实㉑「队头」读法证伪）。
             let tail_looping = self
                 .records
                 .last()
@@ -330,8 +395,25 @@ impl UnitAnim {
             if tail_looping && flag & ring::FLAG_FORCE_LOOP_ENQUEUE == 0 {
                 self.records.pop();
             }
+        } else if flag & ring::FLAG_KEEP_TAIL_0X1000 != 0 {
+            // 替换·保队换头（旗 bit12；0x6f18677f–0x6f1867c5）：环头内容换为新请求、**环头旗保持旧值**、尾保留；
+            // 序列字 0xfffe、当前序列首 id 变则通知 −1。环空 ⇒ 新记录独占（引擎此处环头指针为空，无向量）。
+            let current = self.current_first_id();
+            let head_flags = self.records.first().map_or(0, |r| r.flags);
+            let first_id = rec.first_id;
+            if self.records.is_empty() {
+                self.records.push(rec);
+            } else {
+                self.records[0] = rec;
+                self.records[0].flags = head_flags;
+            }
+            self.seq_word = SEQ_WORD_PENDING;
+            if current != first_id {
+                self.notify(-1);
+            }
         } else {
-            // 替换：截到深 1（旗 bit12 换内容支未执行向量，不落）、序列字 0xfffe、当前序列首 id 变则通知 −1。
+            // 替换·截队换头（无 bit12 ⇒ `while 深>1 弹尾`——旧头弃、新记录独占；E-0336 ⑦ 定谳）：序列字 0xfffe、
+            // 当前序列首 id 变则通知 −1。
             let current = self.current_first_id();
             let first_id = rec.first_id;
             self.records.clear();
@@ -359,18 +441,30 @@ impl UnitAnim {
     // ───── 每帧（契约 4／5／6） ─────
 
     /// 精灵绘制入口的动画段（`FUN_6f182300` 走旗位 0x40000 支）：返回 Draw 返回值——端回调中止（保持门关）为 0。
-    /// `now`＝显式时间槽 `[0x6fbe3d70]`（对局毫秒）。
+    /// `now`＝显式时间槽 `[0x6fbe3d70]`（对局毫秒）。帧推进之后走**每帧泵**（两派发站 0x6f182499／0x6f1824a9：
+    /// 先 kind7 后 kind8——E-0336 ②；出参留 [`Self::last_pump`]）。
     pub fn draw(&mut self, g: &mut UnitAnimGlobals, media: &UnitMedia, now: i32) -> u32 {
         // FUN_6f12fb80：[精灵+0x190]→[动画对象+0x48]。
         self.clock.rate = self.sprite_rate;
         if self.seq_word == SEQ_WORD_PENDING {
             self.init_sequence(g, media);
         }
-        self.advance(g.or_mask, now, media)
+        let ret = self.advance(g.or_mask, now, media);
+        self.pump_out = self.pump(media);
+        ret
     }
 
-    /// 序列初始化体 `FUN_6f183a30`（序列字 0xfffe 支；A11 pins、F1／F2、G4 前置、G5）。
-    fn init_sequence(&mut self, g: &mut UnitAnimGlobals, media: &UnitMedia) {
+    /// 最近一帧泵的两出参（首字＝记录 cur；后两字＝绘制入口的预置值 kind7 {1.0,1.0,1.0}、kind8 {0,0,0}）。
+    pub fn last_pump(&self) -> [EventOut; 2] {
+        self.pump_out
+    }
+
+    /// 序列初始化体 `FUN_6f183a30`（序列字 0xfffe 支；A11 pins、F1／F2、G4 前置、G5；E-0336 ⑦ 旗 0x10 两体接线——
+    /// 附录 U5B／U5C）：入口保存动画对象旗 0x10；记录旗含 0x300 ⇒ 置序前恢复（实参＝`0x100 ∧ ¬0x200`）、置序后
+    /// 恢复（实参＝保存值≠0）；随机起步在两站之后。
+    pub fn init_sequence(&mut self, g: &mut UnitAnimGlobals, media: &UnitMedia) {
+        // 入口：保存体 FUN_6f134be0（模型在 ⇒ 读动画对象旗 0x10；环空支同样经过、不恢复）。
+        let saved = self.clock.save_flag_0x10();
         let Some(head) = self.records.first().cloned() else {
             // 环深 0：序列字 0xffff、置 SEQS[0]。
             self.seq_word = SEQ_WORD_EMPTY;
@@ -387,18 +481,35 @@ impl UnitAnim {
         if head.flags & ring::FLAG_RATE_NOTIFY != 0 {
             self.side_events.push(AnimSideEvent::RateNotify);
         }
-        if head.flags & (ring::FLAG_SAVE_0X100 | ring::FLAG_RESTORE_0X200) != 0 {
-            self.side_events.push(AnimSideEvent::SaveRestore(
-                head.flags & (ring::FLAG_SAVE_0X100 | ring::FLAG_RESTORE_0X200),
-            ));
-        }
         if head.flags & ring::FLAG_SPRITE_0X800 != 0 {
             self.sprite_flags |= 0x800;
             self.side_events.push(AnimSideEvent::SpriteFlagOr(0x800));
         }
         self.records[0].flags &= !ring::INIT_CLEARED_FLAGS;
         let third = if self.sprite_flag_0x4000000 { 0x8 } else { 0 };
+        let restores = head.flags & (ring::FLAG_SAVE_0X100 | ring::FLAG_RESTORE_0X200) != 0;
+        if restores {
+            // 置序前：实参＝记录旗 0x100 ∧ ¬0x200（0x300 ⇒ 0）。
+            let set = head.flags & ring::FLAG_SAVE_0X100 != 0
+                && head.flags & ring::FLAG_RESTORE_0X200 == 0;
+            let returned = self.clock.restore_flag_0x10(set);
+            self.side_events.push(AnimSideEvent::FlagRestore {
+                station: RestoreStation::PreSet,
+                set,
+                returned,
+            });
+        }
         self.clock.set_sequence(media, seq, third);
+        if restores {
+            // 置序后：实参＝保存值≠0。
+            let set = saved != 0;
+            let returned = self.clock.restore_flag_0x10(set);
+            self.side_events.push(AnimSideEvent::FlagRestore {
+                station: RestoreStation::PostSet,
+                set,
+                returned,
+            });
+        }
         if head.flags & ring::FLAG_RANDOM_START != 0 {
             g.random_start_counter =
                 g.random_start_counter.wrapping_add(RANDOM_START_STEP) & RANDOM_START_SLOT_MASK;

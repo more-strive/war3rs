@@ -27,9 +27,13 @@ use war3::render::model3d::ModelMesh;
 use war3::render::Skeleton;
 use war3::world_entities::EntityId;
 use war3::world_runtime::unit_anim::clock;
-use war3::world_runtime::unit_anim::engine::{
-    self, BidirectionalSecond, BirthStandSecond, SwitchCallback, SwitchInputs, UNIT_REQUESTER_SITES,
-};
+// UANIM-3 迁移（2026-12-06 消费刀；任务记录「方案」）：`BirthStandSecond`／`SwitchCallback`／`SwitchInputs`
+// 随 R100 台架撤销——生命周期站走 `lifecycle::post_message`、切换回调输入走 `switch::UnitSide`、
+// 事件登记走 `sprite_event`。
+use war3::world_runtime::unit_anim::engine::{self, BidirectionalSecond, UNIT_REQUESTER_SITES};
+use war3::world_runtime::unit_anim::lifecycle;
+use war3::world_runtime::unit_anim::sprite_event::{self, EventCallback};
+use war3::world_runtime::unit_anim::switch;
 use war3::world_runtime::unit_anim::{
     jass, media, ring, wordtable, UnitAnim, UnitAnimGlobals, UnitMedia,
 };
@@ -2925,36 +2929,53 @@ fn c8_unit_requesters_follow_site_args() {
     let mut a = fresh();
     a.change_model(&md);
     assert_eq!(a, replay(&[3, 4]), "换模型体＝S8.3→S8.4");
-    // 死亡／腐朽（骨）／消散／站立恢复：各一站。
-    let mut a = fresh();
-    a.request_death(&md);
-    assert_eq!(a, replay(&[25]), "死亡请求体＝S8.25");
-    let mut a = fresh();
-    a.request_decay_bone(&md);
-    assert_eq!(a, replay(&[27]), "腐朽（骨）请求体＝S8.27");
-    let mut a = fresh();
-    a.request_dissipate(&md);
-    assert_eq!(a, replay(&[28]), "消散请求体＝S8.28");
+    // UANIM-3 迁移（E-0336 ⑤）：死亡／腐朽／消散＝CUnit 槽 +0xc 消息分派体驱动（U6 向量）——
+    // 0xD0155→(1,0,1)＋清 bit0；0xD0159→撤 flesh＋(2,0,0)＋清 0x400 置 0x800；0xD015B→(3,0,1)。
+    let (mut a, mut flags_5c) = (fresh(), 0);
+    a.post_message(&md, lifecycle::MSG_DEATH, &mut flags_5c);
+    assert_eq!(a, replay(&[25]), "死亡站＝消息 0xD0155→S8.25（U6：无守卫）");
+    let (mut a, mut flags_5c) = (fresh(), engine::FLAG_5C_READY_0X200);
+    a.post_message(&md, lifecycle::MSG_DECAY_BONE, &mut flags_5c);
+    assert_eq!(
+        a,
+        replay(&[27]),
+        "腐朽（骨）站＝消息 0xD0159→S8.27（U6：flesh 位 0x200 门开）"
+    );
+    assert_eq!(
+        flags_5c,
+        engine::FLAG_5C_READY_0X200 | lifecycle::FLAG_5C_DECAYED_0X800,
+        "0xD0159 后＝flesh 位保持＋|0x800（U6：0x200→0xa00）"
+    );
+    let (mut a, mut flags_5c) = (fresh(), 0);
+    a.post_message(&md, lifecycle::MSG_DISSIPATE, &mut flags_5c);
+    assert_eq!(a, replay(&[28]), "消散站＝消息 0xD015B→S8.28（U6）");
     let mut a = fresh();
     a.request_stand_restore(&md);
     assert_eq!(a, replay(&[24]), "站立恢复＝S8.24");
-    // 腐朽（肉）：`[unit+0x5c]` 无就绪位＝S8.26；就绪位置位 ⇒ 先清位并加 `flesh`(0x1b)，再发 S8.26。
+    // 腐朽（肉）站：守卫 `[unit+0x5c]&0x200`。UANIM-3 锚改（E-0336 ⑤／U6）：守卫关 ⇒ 整体跳过、零槽调用
+    // （旧读法「无守卫直发 S8.26」作废——U6：0xD0158∧0x000 ⇒ 槽序列 []）；守卫开 ⇒ 清 bit0、加 flesh、
+    // (2,0,0)、|0x400，**0x200 保持**（旧读法「清就绪位」作废——U6：0x201→0x600）。
     let (mut a, mut flags_5c) = (fresh(), 0);
-    a.request_decay_flesh(&md, &mut flags_5c);
+    let before = a.clone();
+    a.post_message(&md, lifecycle::MSG_DECAY_FLESH, &mut flags_5c);
     assert_eq!(
-        (a.clone(), flags_5c),
-        (replay(&[26]), 0),
-        "腐朽（肉）请求体（无就绪位）＝S8.26"
+        a, before,
+        "腐朽（肉）站（无就绪位）＝整体跳过（U6：零槽调用）"
     );
     let (mut a, mut flags_5c) = (fresh(), engine::FLAG_5C_READY_0X200 | 0x40);
-    a.request_decay_flesh(&md, &mut flags_5c);
-    assert_eq!(flags_5c, 0x40, "就绪位被清、余位不动");
+    a.post_message(&md, lifecycle::MSG_DECAY_FLESH, &mut flags_5c);
+    assert_eq!(
+        flags_5c, 0x640,
+        "bit0 清、flesh 位 0x200 保持、|0x400、余位不动（U6：0x201→0x600）"
+    );
     let mut want = fresh();
     want.set_tags(vec![engine::TAG_DECAY, engine::TAG_FLESH]);
     site_call(&mut want, &md, 26);
-    assert_eq!(a, want, "腐朽（肉）请求体（就绪位置位）＝加 flesh 后 S8.26");
+    assert_eq!(a, want, "腐朽（肉）站（就绪位置位）＝加 flesh 后 S8.26");
 
-    // 出生／站立切换体：站 `(0,0x200,1)` 后走两路之一（S8.22–S8.23）。
+    // 出生／站立切换体（S8.22–S8.23）：UANIM-3 迁移（E-0336 ⑥定谳）——第二站按返回时长选路
+    // （时长 ≠0.0f ⇒ +0x90 路 `(4,0,1)`；==0.0f ⇒ +0x8c 路 `(4,0x200,1)`），显式两路入口撤销。
+    // footman birth 候选时长非零 ⇒ +0x90 路（时长 ==0 的 +0x8c 路由新套件 U2B／f1_f2 向量钉）。
     let tp = two_path_of(s8_row_line(site_row(23)), 0);
     assert_eq!(
         (tp.slot_a, tp.slot_b),
@@ -2962,17 +2983,15 @@ fn c8_unit_requesters_follow_site_args() {
         "S8.23 两路槽序"
     );
     let mut a = fresh();
-    a.request_birth_stand(&md, BirthStandSecond::FlagRestore);
+    let dur = a.request_birth_stand(&md, true).expect("arg1≠0 ⇒ 有请求");
+    // footman 词表无 birth ⇒ `(0,0x200,1)` 零候选 ⇒ 返 0.0 ⇒ +0x8c 路（U2 `00000000` 行、F2 同族）；
+    // 时长≠0 的 +0x90 路由新套件 `f1_f2_birth_stand_two_routes`（def_media，返回位型 0x40533333）钉。
+    assert_eq!(dur, 0.0, "footman 无 birth ⇒ 零候选返 0.0");
     assert_eq!(
         a,
         replay(&[22, 24]),
-        "出生／站立切换体·恢复路＝S8.22→(4,0x200,1)"
+        "出生／站立切换体·时长==0 ⇒ +0x8c 路＝S8.22→(4,0x200,1)"
     );
-    let mut want = replay(&[22]);
-    want.slot_90(&md, tp.b[0] as u32, tp.b[1] as u32, tp.b[2] as u32);
-    let mut a = fresh();
-    a.request_birth_stand(&md, BirthStandSecond::Plain);
-    assert_eq!(a, want, "出生／站立切换体·普通路＝S8.22→(4,0,1) 经 +0x90");
 
     // 双向站立请求体：`[ebp+0xc]≠0` 时先 `(0,0,0)`（S8.29），随后两路之一（S8.30）。
     for x in [0u8, 1] {
@@ -3011,12 +3030,13 @@ fn c8_i0_i1_i2_switch_callbacks() {
     for seg in body.split('；') {
         let v = float_after(seg, "]=") as f32;
         if seg.contains("速率门") {
-            assert_eq!(engine::SWITCH_RATE_GATE, v, "I0 速率门");
+            // UANIM-3 迁移：三常数落 `switch`（E-0336 ③——值不变，模块换位）。
+            assert_eq!(switch::SWITCH_RATE_GATE, v, "I0 速率门");
         } else if seg.contains("站立") {
-            assert_eq!(engine::STAND_VEL_GATE, v, "I0 站立分量门");
+            assert_eq!(switch::STAND_VEL_GATE, v, "I0 站立分量门");
         } else {
             assert!(seg.contains("行走"), "I0 段 {seg}");
-            assert_eq!(engine::WALK_VEL_GATE, v, "I0 行走分量门");
+            assert_eq!(switch::WALK_VEL_GATE, v, "I0 行走分量门");
         }
         gates.push((int_after(seg, "[") as u32, v));
     }
@@ -3041,18 +3061,18 @@ fn c8_i0_i1_i2_switch_callbacks() {
         let close = at + t[at..].find(')').unwrap();
         let th = ints(&parse_lit(&format!("{}]", &t[at..close]), 0).unwrap().0);
         assert_eq!(th.len(), 2, "I1 阈值 {t}");
-        let inp = SwitchInputs {
-            rate: float_after(t, "速率 ") as f32,
-            stand_vel_over_gate: false,
-            walk_vel_over_gate: false,
-            fast_lo: th[0] as f32,
-            fast_hi: th[1] as f32,
-        };
+        // UANIM-3 迁移（E-0336 ③）：速度输入＝`UnitSide` 显式输入面——I1 表速率列＝读出域（旧 `SwitchInputs.rate`
+        // 同域），存 `lga_rate_c0`（存储域＝读出÷32，指数域≠0 ⇒ 位级 +0x02800000 恰 ×32）；分量 0.0 ⇒ 两分量门
+        // 皆不过（同旧显式输入）；阈值 `[0x2f8]`／`[0x2fc]`（旧 fast_lo／fast_hi 同域）。
+        let rate = float_after(t, "速率 ") as f32;
         let cur = int_after(t, "当前标签 ") as i32;
         let (stand, walk) = t.split_once("；行走回调⇒").unwrap();
         let mut a = UnitAnim::new(&md, load);
         a.set_tags(vec![engine::TAG_BIRTH]);
-        a.stand_switch(&md, &inp, cur);
+        a.side.lga_rate_c0 = rate / 32.0;
+        a.side.f2f8 = th[0] as f32;
+        a.side.f2fc = th[1] as f32;
+        a.stand_switch(&md, cur);
         assert_eq!(
             tag_list(&a),
             u32s(&lists_after(stand, "标签表")[0]),
@@ -3061,7 +3081,10 @@ fn c8_i0_i1_i2_switch_callbacks() {
         assert_eq!(ring_of(&a), rings_in(stand)[0], "I1 站立环 {t}");
         let mut a = UnitAnim::new(&md, load);
         a.set_tags(vec![engine::TAG_BIRTH]);
-        a.walk_switch(&md, &inp, cur);
+        a.side.lga_rate_c0 = rate / 32.0;
+        a.side.f2f8 = th[0] as f32;
+        a.side.f2fc = th[1] as f32;
+        a.walk_switch(&md, cur);
         assert_eq!(
             tag_list(&a),
             u32s(&lists_after(walk, "标签表")[0]),
@@ -3073,22 +3096,19 @@ fn c8_i0_i1_i2_switch_callbacks() {
     assert_eq!(cells, 6, "I1 六例");
 
     // I2：登记站立回调为 kind 8（速率 300、阈值 (0,300)——探针源输入）；派发一次⇒回调执行且登记位自清；
-    // 再派发不进回调（引擎返 −1）。
+    // 再派发不进回调（引擎返 −1）。UANIM-3 迁移（E-0336 ①②）：事件核落 `sprite_event`（ctor 初值
+    // kind8 cur=−1、派发＝一次性清登记位），速率输入同 I1 换 `UnitSide`。
     let i2 = pass_line(emu(), "I2");
-    let kind = engine::SPRITE_EVENT_KIND_SWITCH;
-    let inp = SwitchInputs {
-        rate: 300.0,
-        stand_vel_over_gate: false,
-        walk_vel_over_gate: false,
-        fast_lo: 0.0,
-        fast_hi: 300.0,
-    };
+    let kind = sprite_event::EVENT_KIND_SWITCH;
     let mut a = UnitAnim::new(&md, load);
     a.set_tags(vec![engine::TAG_BIRTH]);
+    a.side.lga_rate_c0 = 300.0 / 32.0;
+    a.side.f2f8 = 0.0;
+    a.side.f2fc = 300.0;
     assert!(!a.event_registered(kind), "I2 未登记");
-    a.register_event(kind, SwitchCallback::Stand);
+    a.register_event(kind, EventCallback::StandSwitch, 0.0);
     assert!(a.event_registered(kind), "I2 登记位");
-    assert!(a.dispatch_event(&md, kind, &inp), "I2 首派发进回调");
+    assert!(a.dispatch_event(&md, kind).ran, "I2 首派发进回调");
     assert_eq!(
         tag_list(&a),
         u32s(&lists_after(i2, "标签表")[0]),
@@ -3097,7 +3117,7 @@ fn c8_i0_i1_i2_switch_callbacks() {
     assert_eq!(ring_of(&a), rings_in(i2)[0], "I2 回调后环");
     assert!(!a.event_registered(kind), "I2 登记位自清");
     let after = a.clone();
-    assert!(!a.dispatch_event(&md, kind, &inp), "I2 再派发不进回调");
+    assert!(!a.dispatch_event(&md, kind).ran, "I2 再派发不进回调");
     assert_eq!(a, after, "I2 再派发状态不变");
 }
 

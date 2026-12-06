@@ -8,7 +8,8 @@
 //! 2. 挂接＝建精灵（S8.1–S8.2）——宿主实例环＝`UnitAnim::build_sprite` 直调＝D 行 `SetUnitAnimation('stand')` 环；
 //! 3. 宿主实例经「请求入口／脚本域 native→边界事件→取用→`draw(now)`」的逐帧读数＝G 节逐帧读数；
 //! 4. 挂接前入队的请求紧随建精灵按序施加；媒体缺席／离场请求取走即弃；暂存不泄漏；
-//! 5. 出生站立＝显式入口（宿主环＝`UnitAnim::request_birth_stand` 直调环）；
+//! 5. 出生站立＝时长选路入口（E-0336 ⑥定谳，UANIM-3 迁移：`arg1≠0 ⇒ +0x8c(0,0x200,1)` 取时长，
+//!    第二站按时长 ≠0/+0x90、==0/+0x8c；宿主环＝`UnitAnim::request_birth_stand` 直调环）；
 //! 6. 姿态顶点字节＝契约 7 有状态采样核（`EntityRenderRegistry::snapshot_at` 同上下文顶点）；
 //! 7. 逐实例姿态路径的帧字节＝菜单路径采样核走共享顶点缓冲的帧字节（无位组、无 0x40 旗标节点）；
 //! 8. 同渲染器「无姿态件＋有姿态件」两段实例序：实例计数入 outcome、两者都到达像素、与清单先后无关。
@@ -47,8 +48,10 @@ use war3::render::Skeleton;
 use war3::world_entities::EntityId;
 use war3::world_entry::WorldEntryChain;
 use war3::world_runtime::unit_anim::clock;
-use war3::world_runtime::unit_anim::engine::BirthStandSecond;
+// UANIM-3 迁移（2026-12-06 消费刀；任务记录「方案」）：宿主通用闭包入口 `request` 撤销——
+// G 节场景请求改走本文件 `host_request`（直取实例 `get_mut(handle)` 后同体调用）；出生站立改时长选路。
 use war3::world_runtime::unit_anim::jass::{NATIVE_FLAG_QUEUE, NATIVE_FLAG_SET};
+use war3::world_runtime::unit_anim::media::UnitSeqMeta;
 use war3::world_runtime::unit_anim::present::{
     AnimUnit, LoadClock, UnitAnimHost, PENDING_MAX_AGE_STEPS,
 };
@@ -541,6 +544,23 @@ fn frame_count(tag: &str) -> usize {
 // 宿主小工具
 // ─────────────────────────
 
+/// UANIM-3 迁移（2026-12-06 消费刀）：宿主通用闭包入口 `request` 已撤销（E-0336 消费把宿主入口收窄为
+/// `post_message`／`birth_stand`／`arm_switch`／`side_mut`——见 present.rs 模头）——G 节场景请求的测试侧
+/// 直取实例 `get_mut(handle)` 后同体调用；语义与旧入口一致（未挂接＝假、body 不调）。
+fn host_request(
+    host: &mut UnitAnimHost,
+    handle: i32,
+    body: impl FnOnce(&mut UnitAnim, &UnitMedia),
+) -> bool {
+    match host.get_mut(handle) {
+        Some(inst) => {
+            body(&mut inst.anim, &inst.media);
+            true
+        }
+        None => false,
+    }
+}
+
 fn unit(entity: u32, handle: i32, md: &UnitMedia) -> AnimUnit {
     AnimUnit {
         entity: EntityId::new(entity),
@@ -842,7 +862,7 @@ fn c3_g_frames_through_host_request_entry() {
     host.sync(std::slice::from_ref(&u), 0);
     assert_eq!(host.get(101).unwrap().load_clock_ms, load);
     assert_eq!(host.get(101).unwrap().anim.clock().last_ms, load);
-    assert!(host.request(101, |a, m| {
+    assert!(host_request(&mut host, 101, |a, m| {
         a.slot_8c(m, 1, 0, 1);
     }));
     check_frames(&mut host, 101, take!(0), "G1");
@@ -863,7 +883,7 @@ fn c3_g_frames_through_host_request_entry() {
     let u = unit(102, 102, &md);
     host.sync(std::slice::from_ref(&u), 0);
     assert_eq!(host.counts.detached, 1, "换场销毁上一场景实例");
-    host.request(102, |a, m| {
+    host_request(&mut host, 102, |a, m| {
         a.slot_8c(m, 5, 0, 1);
     });
     check_frames(&mut host, 102, take!(1), "G2");
@@ -871,7 +891,7 @@ fn c3_g_frames_through_host_request_entry() {
     // G3：Death＋排队 Walk（旗 2）——命界帧弹头、下一帧初始化后继。
     let u = unit(103, 103, &md);
     host.sync(std::slice::from_ref(&u), 0);
-    host.request(103, |a, m| {
+    host_request(&mut host, 103, |a, m| {
         a.slot_8c(m, 1, 0, 1);
         a.slot_8c(m, 5, 2, 1);
     });
@@ -880,7 +900,7 @@ fn c3_g_frames_through_host_request_entry() {
     // G4：循环头 Stand（旗 0x10 单候选）＋排队 Death——循环头在自己的回绕帧弹头。
     let u = unit(104, 104, &md);
     host.sync(std::slice::from_ref(&u), 0);
-    host.request(104, |a, m| {
+    host_request(&mut host, 104, |a, m| {
         a.slot_8c(m, 4, 0x10, 1);
     });
     let g4p = pass_starts(emu(), "G4 前置");
@@ -892,7 +912,7 @@ fn c3_g_frames_through_host_request_entry() {
         Some(int_after(g4p, " t=") as i32),
         "G4 前置时刻"
     );
-    host.request(104, |a, m| {
+    host_request(&mut host, 104, |a, m| {
         a.slot_8c(m, 1, 2, 1);
     });
     check_frames(&mut host, 104, take!(3), "G4");
@@ -902,7 +922,7 @@ fn c3_g_frames_through_host_request_entry() {
     let u = unit(105, 105, &md);
     host.sync(std::slice::from_ref(&u), 0);
     host.globals.random_start_counter = 0;
-    host.request(105, |a, m| {
+    host_request(&mut host, 105, |a, m| {
         a.slot_8c(m, 5, 0x40, 1);
     });
     host.advance(FIRST_DRAW_MS);
@@ -927,15 +947,15 @@ fn c3_g_frames_through_host_request_entry() {
     // G6：速率 1→0.5→−0.5；G7：暂停／恢复／同毫秒重绘；G8：全局 OR 掩码（同一实例连续）。
     let u = unit(106, 106, &md);
     host.sync(std::slice::from_ref(&u), 0);
-    host.request(106, |a, m| {
+    host_request(&mut host, 106, |a, m| {
         a.slot_8c(m, 4, 0x10, 1);
     });
     check_frames(&mut host, 106, take!(5), "G6a");
-    host.request(106, |a, _| a.set_sprite_rate(0.5));
+    host_request(&mut host, 106, |a, _| a.set_sprite_rate(0.5));
     check_frames(&mut host, 106, take!(6), "G6b");
-    host.request(106, |a, _| a.set_sprite_rate(-0.5));
+    host_request(&mut host, 106, |a, _| a.set_sprite_rate(-0.5));
     check_frames(&mut host, 106, take!(7), "G6c");
-    host.request(106, |a, _| {
+    host_request(&mut host, 106, |a, _| {
         a.set_sprite_rate(1.0);
         a.set_paused(true);
     });
@@ -945,7 +965,7 @@ fn c3_g_frames_through_host_request_entry() {
         0,
         "G7 暂停帧旗标含 8"
     );
-    host.request(106, |a, _| a.set_paused(false));
+    host_request(&mut host, 106, |a, _| a.set_paused(false));
     check_frames(&mut host, 106, take!(9), "G7b");
     check_frames(&mut host, 106, take!(10), "G7c");
     assert_eq!(
@@ -989,7 +1009,7 @@ fn c3_g_frames_through_host_request_entry() {
         u32s(&ints(&parse_lit(g9, init_at).unwrap().0)),
         "G9 全局钟初值"
     );
-    host.request(109, |a, m| {
+    host_request(&mut host, 109, |a, m| {
         a.slot_8c(m, 5, 0, 1);
     });
     check_frames(&mut host, 109, take!(13), "G9");
@@ -1008,7 +1028,7 @@ fn c3_g_frames_through_host_request_entry() {
         .filter(|l| l.trim_start().starts_with("直调 FUN_6f77b8a0"))
     {
         let delta = int_after(l, "delta=") as i32;
-        host.request(109, |a, _| a.advance_global_clocks(delta));
+        host_request(&mut host, 109, |a, _| a.advance_global_clocks(delta));
         let at = l.find("钟=").unwrap() + "钟=".len();
         assert_eq!(
             host.get(109).unwrap().anim.clock().global_times,
@@ -1021,7 +1041,7 @@ fn c3_g_frames_through_host_request_entry() {
     let kn = media_of(&c10_models()["Knight.mdx"]);
     let u = unit(111, 111, &kn);
     host.sync(std::slice::from_ref(&u), 0);
-    host.request(111, |a, m| {
+    host_request(&mut host, 111, |a, m| {
         a.slot_8c(m, 4, 0x10, 1);
     });
     check_frames(&mut host, 111, take!(14), "G11");
@@ -1034,10 +1054,10 @@ fn c3_g_frames_through_host_request_entry() {
     );
     assert_eq!((host.counts.attached, host.counts.detached), (8, 7));
     // 未挂接句柄的请求入口＝拒。
-    assert!(!host.request(999, |a, m| {
+    assert!(!host_request(&mut host, 999, |a, m| {
         a.slot_8c(m, 1, 0, 1);
     }));
-    assert!(host.birth_stand(999, BirthStandSecond::Plain).is_none());
+    assert!(host.birth_stand(999, true).is_none());
 }
 
 /// 同一批 G 场景改由脚本域 native 驱动：`appearance::*`→`AnimRequest` 入队→`step` 内取用→`draw(now)`。
@@ -1164,7 +1184,7 @@ fn c4_request_order_defer_drop() {
     }
     assert_eq!(host.counts.dropped, 2, "过期暂存计入丢弃");
     assert!(st.take_anim_requests().is_empty());
-    assert!(!host.request(6, |_, _| {}), "媒体缺席单位无实例");
+    assert!(!host_request(&mut host, 6, |_, _| {}), "媒体缺席单位无实例");
 
     // 离场：实例销毁。
     appearance::set_unit_animation_common(&mut st, 5, "walk".into(), NATIVE_FLAG_SET);
@@ -1173,32 +1193,61 @@ fn c4_request_order_defer_drop() {
     host.sync(&[], 6_000);
     assert!(host.get(5).is_none(), "离场实例销毁");
     assert_eq!(host.counts.detached, 1);
-    assert!(!host.request(5, |_, _| {}), "离场后请求入口＝拒");
+    assert!(!host_request(&mut host, 5, |_, _| {}), "离场后请求入口＝拒");
 }
 
 // ═══════════════════════════
 // 契约 5：出生站立＝显式入口
 // ═══════════════════════════
 
+/// UANIM-3 锚改（E-0336 ⑥）配媒体：无 birth 序列——`(0,0x200,1)` 零候选 ⇒ 返 0.0 ⇒ 第二站走 +0x8c 路
+/// （U2B 同族向量；时长逐位型钉在新套件 `u2_birth_route_by_duration_bits`）。
+fn no_birth_media() -> UnitMedia {
+    UnitMedia {
+        seqs: vec![
+            UnitSeqMeta::new("death", 0, 2600, true, 0.0),
+            UnitSeqMeta::new("walk", 2600, 7600, false, 0.0),
+            UnitSeqMeta::new("stand", 7600, 10600, false, 0.0),
+        ],
+        global_durs: Vec::new(),
+    }
+}
+
+/// UANIM-3 锚改（E-0336 ⑥）配媒体：含 birth 序列（时长 3.3s ≠0）——第二站走 +0x90 路
+/// （新套件 `f1_f2_birth_stand_two_routes`／U2 `40533333` 行同形）。
+fn birth_media() -> UnitMedia {
+    UnitMedia {
+        seqs: vec![
+            UnitSeqMeta::new("birth", 0, 3300, true, 0.0),
+            UnitSeqMeta::new("stand", 3300, 6300, false, 0.0),
+            UnitSeqMeta::new("walk", 6300, 11300, false, 0.0),
+        ],
+        global_durs: Vec::new(),
+    }
+}
+
 #[test]
 fn c5_birth_stand_explicit_entry() {
-    let md = footman();
     let load = load_clock_ms();
-    for second in [BirthStandSecond::FlagRestore, BirthStandSecond::Plain] {
+    // UANIM-3 锚改（E-0336 ⑥定谳）：显式两路入口撤销——第二站按返回时长选路。两路各用一媒体钉：
+    // birth 媒体时长非零 ⇒ +0x90 路；无 birth 媒体零候选 ⇒ 返 0.0 ⇒ +0x8c 路。
+    for md in [birth_media(), no_birth_media()] {
         let mut host = UnitAnimHost::new();
         host.set_load_clock(LoadClock::Fixed(load));
         let u = unit(9, 9, &md);
         host.sync(std::slice::from_ref(&u), 0);
         let mut direct = UnitAnim::new(&md, load);
         direct.build_sprite(&md);
-        let want = direct.request_birth_stand(&md, second);
+        let want = direct
+            .request_birth_stand(&md, true)
+            .expect("arg1≠0 ⇒ 有请求");
         let got = host
-            .birth_stand(9, second)
-            .unwrap_or_else(|| panic!("已挂接：{second:?}"));
-        assert_eq!(got.to_bits(), want.to_bits(), "返回首候选时长 {second:?}");
+            .birth_stand(9, true)
+            .unwrap_or_else(|| panic!("已挂接"));
+        assert_eq!(got.to_bits(), want.to_bits(), "返回首站时长");
         let got = host.get(9).unwrap();
-        assert_eq!(ring_of(&got.anim), ring_of(&direct), "宿主环 {second:?}");
-        assert_eq!(got.anim.tags(), direct.tags(), "标签表 {second:?}");
+        assert_eq!(ring_of(&got.anim), ring_of(&direct), "宿主环");
+        assert_eq!(got.anim.tags(), direct.tags(), "标签表");
         assert_eq!(got.anim.records()[0].flags, direct.records()[0].flags);
     }
 }
@@ -1442,7 +1491,7 @@ fn c6_pose_bytes_equal_stateful_snapshot() {
     host.set_load_clock(LoadClock::Fixed(load_clock_ms()));
     let u = unit(0, 3, &md);
     host.sync(std::slice::from_ref(&u), 0);
-    host.request(3, |a, m| {
+    host_request(&mut host, 3, |a, m| {
         a.slot_8c(m, 1, 0, 1);
         a.slot_8c(m, 5, 2, 1);
     });

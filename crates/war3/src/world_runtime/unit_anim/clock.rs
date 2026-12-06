@@ -24,6 +24,8 @@ pub const ANIM_FLAG_PAUSED: u32 = 0x8;
 pub const OR_MASK_FREEZE: u32 = ANIM_FLAG_PAUSED;
 /// 旗 bit5：本帧 dt_f=0 并清位（置序体第三参含 8／随机起步置时刻体）。
 pub const ANIM_FLAG_ZERO_DT: u32 = 0x20;
+/// 旗 bit4：保存／恢复体 `FUN_6f134be0`／`FUN_6f1330d0` 的载荷位（E-0336 ⑦；请求旗 bit8／bit9 经初始化体驱动）。
+pub const ANIM_FLAG_SAVE_RESTORE: u32 = 0x10;
 /// 旗 bit6：已有当前序列（置序体置位；Reset 清）。
 pub const ANIM_FLAG_HAS_SEQ: u32 = 0x40;
 /// 旗 bit7：推进全局序列钟（构造期常量；本面＝有全局序列即置，G9 口径）。
@@ -114,6 +116,26 @@ impl AnimClock {
         } else {
             self.flags &= !ANIM_FLAG_PAUSED;
         }
+    }
+
+    /// 旗 0x10 保存体 `FUN_6f134be0(模型)`（E-0336 ⑦；G5）：读动画对象旗 `[+0x54]&0x10`
+    /// （模型不在 ⇒ 0——产品恒有动画对象）。
+    pub fn save_flag_0x10(&self) -> u32 {
+        self.flags & ANIM_FLAG_SAVE_RESTORE
+    }
+
+    /// 旗 0x10 恢复体 `FUN_6f1330d0(模型, edx)`（E-0336 ⑦；G5）：门 `[+0x54]&0x80` 清 ⇒ 返 0、不动旗；
+    /// 门开 ⇒ edx≠0 置 0x10（另搬运旁数据 +0x64..+0x74——不在本面）、edx==0 清 0x10（另清旁数据），返 1。
+    pub fn restore_flag_0x10(&mut self, set: bool) -> u32 {
+        if self.flags & ANIM_FLAG_HAS_GLOBALS == 0 {
+            return 0;
+        }
+        if set {
+            self.flags |= ANIM_FLAG_SAVE_RESTORE;
+        } else {
+            self.flags &= !ANIM_FLAG_SAVE_RESTORE;
+        }
+        1
     }
 
     /// 置序体 `FUN_6f77b8e0(序列号, 旗)`（经模型置序体 `FUN_6f77a4a0` 的单位路径；媒体序列号恒等映射）。

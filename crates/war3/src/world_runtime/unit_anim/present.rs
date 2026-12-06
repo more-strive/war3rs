@@ -17,8 +17,11 @@
 //!   （≙引擎漏斗 `FUN_6f6a0ae0`：精灵空媒体 ⇒ 返 0.0、不入环）；
 //! - 装载钟策略 [`LoadClock`]：缺省 `AtAttach`（装载钟＝挂接站 `now` ⇒ 首绘 dt=0）；`Fixed` 为显式输入。
 //!   引擎首帧 delta 真值沿留未决 4。
-//! - 死亡·腐朽·消散四站、出生站立两路、行走↔站立切换的**调用点不在本面**（触发条件未逐）——
-//!   只提供 [`UnitAnimHost::request`] 通用入口与 [`UnitAnimHost::birth_stand`] 显式选路入口。
+//! - 生命周期四站＝**消息驱动**入口 [`UnitAnimHost::post_message`]（E-0336 ⑤：CUnit 槽 +0xc 消息分派体选站、
+//!   处理器内守卫；`[unit+0x5c]` 由调用方持有）；出生→站立 [`UnitAnimHost::birth_stand`]（E-0336 ⑥：第二站按返回
+//!   时长选路）；切换回调登记 [`UnitAnimHost::arm_switch`]（三登记宿主块本体——块前的门与运行期调用节奏沿留，
+//!   E-0336 未决 2）；单位侧输入面 [`UnitAnimHost::side_mut`]。四站的**发送方**（死亡转移体 `FUN_6f65ab50` 的条件树）
+//!   与 vt+0x40／+0x1ac 的调用节奏不在本面——宿主不插调用点。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -26,7 +29,8 @@ use std::rc::Rc;
 use crate::world_entities::EntityId;
 use crate::world_runtime::unit_attrs::{AnimRequest, UnitAttrState};
 
-use super::engine::BirthStandSecond;
+use super::lifecycle::MessageOutcome;
+use super::switch::UnitSide;
 use super::{UnitAnim, UnitAnimGlobals, UnitMedia};
 
 /// 暂存请求的存活步数上限（每经一次取用步且仍不可施加则计一步；超过即弃）。
@@ -282,22 +286,41 @@ impl UnitAnimHost {
         self.advance(now_ms);
     }
 
-    /// 模型级请求入口（生命周期调用点由调用方决定——四站／切换的触发条件未逐，宿主不插调用点）。
-    /// 返回假＝句柄未挂接。
-    pub fn request(&mut self, handle: i32, body: impl FnOnce(&mut UnitAnim, &UnitMedia)) -> bool {
+    /// 生命周期消息入口（E-0336 ⑤）：`id`＝`[msg+8]` 消息 id，`flags_5c`＝`[unit+0x5c]`（调用方持有——
+    /// 未挂接时不动）。返回分派结果；未挂接 `None`。
+    pub fn post_message(
+        &mut self,
+        handle: i32,
+        id: u32,
+        flags_5c: &mut u32,
+    ) -> Option<MessageOutcome> {
+        let inst = self.instances.get_mut(&handle)?;
+        Some(inst.anim.post_message(&inst.media, id, flags_5c))
+    }
+
+    /// 出生→站立切换体 `FUN_6f66b7b0`（E-0336 ⑥；S8.22–S8.23）：`arg1_nonzero`＝arg1≠0 门，第二站按返回时长选路。
+    /// 返回首站时长（秒）；arg1==0 或未挂接 ⇒ `None`。
+    pub fn birth_stand(&mut self, handle: i32, arg1_nonzero: bool) -> Option<f32> {
+        let inst = self.instances.get_mut(&handle)?;
+        inst.anim.request_birth_stand(&inst.media, arg1_nonzero)
+    }
+
+    /// 切换回调登记宿主块本体（E-0336 ②）：kind 1／kind 4 击杀回调、kind 8 站立／行走回调（速度有序相等习语）、
+    /// 走速注册。一次性登记的再武装＝再调用。返回假＝句柄未挂接。
+    pub fn arm_switch(&mut self, handle: i32) -> bool {
         match self.instances.get_mut(&handle) {
             Some(inst) => {
-                body(&mut inst.anim, &inst.media);
+                inst.anim.arm_switch();
                 true
             }
             None => false,
         }
     }
 
-    /// 出生／站立切换体 `FUN_6f66b7b0`（S8.22–S8.23）的显式选路入口；运行期选择条件不猜。
-    /// 返回首候选时长（秒）；未挂接 `None`。
-    pub fn birth_stand(&mut self, handle: i32, second: BirthStandSecond) -> Option<f32> {
-        let inst = self.instances.get_mut(&handle)?;
-        Some(inst.anim.request_birth_stand(&inst.media, second))
+    /// 单位侧输入面（读出域记录值／`[unit+0x1ec]`／`[unit+0x2f8..0x304]`／走速查询因子——写方沿留运行期，显式输入）。
+    pub fn side_mut(&mut self, handle: i32) -> Option<&mut UnitSide> {
+        self.instances
+            .get_mut(&handle)
+            .map(|inst| &mut inst.anim.side)
     }
 }
