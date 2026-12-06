@@ -16,8 +16,11 @@
 //!   cur（0x381→0x281）谓词仍真——运行期经此对不可关（D 节末站）；
 //! - 两色写方＝apply[15] `FUN_6f093ef0`（LISTBOXITEM 属性体：TEXT apply[6]
 //!   先行＋定义侧色块 def+0x1fc..+0x208 ×255 打包→项 `+0x240`（站
-//!   0x6f093f75）；`+0x244` 同体另一支站 0x6f093ff1）——语料菜单两色恒 0
-//!   （第二 ctor 清零站 0x6f0ac8b7/c1；四个独立 setter 全档 dword/E9 零
+//!   0x6f093f75）；`+0x244` 同体另一支站 0x6f093ff1）——两支逐位链/门/脏站
+//!   与 apply[23] 动态供给侧已落 [`crate::fdf::fields::listboxitem_apply`]
+//!   （MENU-EV3 §X2/X3，2026-12-06 M-MISC-W2；通道→shl 装配序=显式输入枚举
+//!   未自拟；apply 表 idx=FDF 解析域运行期值，不接调用方）——语料菜单两色
+//!   恒 0（第二 ctor 清零站 0x6f0ac8b7/c1；四个独立 setter 全档 dword/E9 零
 //!   引用＝死体），**可见高亮＝`+0x1f8` 文字色通道**（MenuTextHighlightColor
 //!   →菜单 `+0x204`→项 `+0x1f8`，E-0334 事实④/C5 既有承载不变）。
 //!
@@ -112,9 +115,10 @@ pub struct ListBoxItemHiState {
     pub dom_a: u32,
     /// 域B（可高亮粘滞门）。
     pub dom_b: DomainB,
-    /// 高亮条悬停色（`+0x240`；apply[15] 站 0x6f093f75 写方——语料恒 0）。
+    /// 高亮条悬停色（`+0x240`；apply[15] 站 0x6f093f75 写方——写体见
+    /// `fdf::fields::listboxitem_apply`〔MENU-EV3 §X2〕；语料恒 0）。
     pub color_hover: u32,
-    /// 高亮条静置色（`+0x244`；apply[15] 站 0x6f093ff1——语料恒 0）。
+    /// 高亮条静置色（`+0x244`；apply[15] 站 0x6f093ff1——写体同上；语料恒 0）。
     pub color_rest: u32,
     /// 惰性高亮子件（`+0x1b0`；首轮 slot66 建）。
     pub child: Option<HighlightChild>,

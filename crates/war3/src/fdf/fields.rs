@@ -58,11 +58,13 @@ pub const CRT_MAGIC_PACK_VA: u32 = 0x6fa5_ab10;
 // ===== 子模块（2026-11-14 规范一致性重构续班拆出；crate::fdf::fields::* 经 re-export 路径零变） =====
 
 pub mod convert;
+pub mod listboxitem_apply;
 pub mod masks;
 pub mod rcstring;
 pub mod text_apply;
 
 pub use convert::*;
+pub use listboxitem_apply::*;
 pub use masks::*;
 pub use rcstring::*;
 pub use text_apply::*;

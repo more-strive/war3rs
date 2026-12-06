@@ -483,6 +483,33 @@ pub const TEXT_OFF_PTR: usize = 0x1ec;
 /// SetText 脏位组偏移（+0x224/+0x22c/+0x230/+0x23c）。
 pub const TEXT_OFF_DIRTY: [usize; 4] = [0x224, 0x22c, 0x230, 0x23c];
 
+// ─────────────────────────
+// SetText +0x254 旁路负锚＋CTextFrame ctor 三子帧槽站
+// （E-0334 增补「MENU-EV3：Q6 小件四项」X1；2026-12-06 M-MISC-W2）
+// ─────────────────────────
+
+/// SetText 整函数字节钉（FUN_6f0aa130 len 0xde，sha256 `e64e3f22…f7005`，
+/// 尾 ret 4；MENU-EV3 §X1.body）。
+pub const TEXTFRAME_SET_TEXT_SHA256: &str =
+    "e64e3f2294ea772f7bb9f6a0bf1392ef370488ba3136a4769c8123b0110f7005";
+/// SetText 体 +0x254 偏移命名（**负锚**：§X1.no254 `54 02 00 00` 操作数序列
+/// 不在场——写面＝{+0x1e8,+0x1e4,+0x22c,+0x230,+0x224,+0x1ec,+0x23c}＋尾
+/// FUN_6f0bd630(+0xb4 域,0x100)；旁路＝构造期子帧槽赋值，SetText 不写）。
+pub const TEXT_OFF_SUBFRAME_254: usize = 0x254;
+/// CTextFrame 帧型 ctor（FUN_6f0ae290）＝+0x254 全带唯一写站宿主（§X1.bypass：
+/// `mov [esi+0x254],eax`@0x6f0ae404，eax=FUN_6f0a9560(ecx,0) 子帧构造返回；
+/// [esi]=vt 0x6f95bcbc——与既有 [`TEXTFRAME_CTOR`]=0x6f0a9000（池运行对象
+/// 构造体）异体同名族，命名按「帧型 ctor」区分）。
+pub const TEXTFRAME_FRAMED_CTOR: u32 = 0x6f0a_e290;
+/// CTextFrame ctor vtable 钉（§X1.vt：`mov [esi],0x6f95bcbc`@0x6f0ae2cf）。
+pub const TEXTFRAME_CTOR_VT: u32 = 0x6f95_bcbc;
+/// ctor 三子帧槽站：+0x250@0x6f0ae3f9。
+pub const TEXTFRAME_CTOR_SLOT250_STATION: u32 = 0x6f0a_e3f9;
+/// ctor 三子帧槽站：+0x254@0x6f0ae404（+0x254 唯一写站）。
+pub const TEXTFRAME_CTOR_SLOT254_STATION: u32 = 0x6f0a_e404;
+/// ctor 三子帧槽站：+0x258@0x6f0ae43f（光标帧；E-0273 刀二已名）。
+pub const TEXTFRAME_CTOR_SLOT258_STATION: u32 = 0x6f0a_e43f;
+
 /// 版本文本帧挂接字段（E-0166 事实①/④：代码建 CTextFrame → MainMenu
 /// this+0x24c；与 `crate::fdf::slot55` MAIN_MENU_TABLE「CTextFrame(代码建)」
 /// 行同字段对合）。
