@@ -1,0 +1,71 @@
+# E-0313 增补（FXENV-EV2）静态取证摘要（逐帧老化·贴花相位·闪电几何·宿主链）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 函数清单（FXENV-EV2 新开面；入口/首指令字节门/角色）
+  FUN_6f8781e0 0x6f8781e0  head=558bec538bd95633  # TextTag 池逐帧推进核（跳过门 0x12／age+=dt／Permanent alpha／淡出/销毁分派）
+  FUN_6f878260 0x6f878260  head=558bec8b4d08f30f  # TextTag 淡出核（clamp((lsp−age)/(lsp−fp),0,0.99)×base_alpha）
+  FUN_6f877060 0x6f877060  head=558bec5657ff7508  # TextTag 销毁核（bit4 拦截/vt+4 删帧/压空闲/活跃−1；自动销毁与 DestroyTextTag 同体）
+  FUN_6f8770e0 0x6f8770e0  head=558bec8b450883f8  # TextTag 记录查找（h≥100→0；bit4→0）
+  FUN_6f878010 0x6f878010  head=558bec83ec0c5357  # SetTextTagText 池侧核（删旧帧/FUN_6f0cece0 建帧/FUN_6f0cea80/FUN_6f0ceab0 挂屏）
+  FUN_6f876b00 0x6f876b00  head=558bec83ec0c5657  # TextTag 全参创建体（pool₂ 通道：pos/vel/height/color/lifespan/fadepoint/旗）
+  FUN_6f26e900 0x6f26e900  head=558becf30f104508  # native→池₁ 转接（add ecx,0x2c8→FUN_6f8781e0，dt 值传参）
+  FUN_6f368480 0x6f368480  head=558bec6aff68a8b7  # CGameUI 每帧宿主（vt 0x6f98dcfc；dt=[+0x238] IdleTick 累计；尾清零）
+  FUN_6f766bc0 0x6f766bc0  head=558bec6aff68cb45  # pool₂ 惰建访问器（[0x6f770f50()+0x30]；ctor FUN_6f876550(串id, 0.05f)）
+  FUN_6f766c80 0x6f766c80  head=558becf30f104508  # pool₂ 推进壳（FUN_6f766bc0→FUN_6f8781e0）
+  FUN_6f770670 0x6f770670  head=558becf30f104508  # 环境上下文逐帧总推进（vt+0x20/子系统/TextTag/天气/闪电/尾段）
+  FUN_6f73ec80 0x6f73ec80  head=558bec568bf1e855  # 贴花相位推进核（dt→tick ×256；三相位；完结 DestroyImage+复位返 0）
+  FUN_6f7426d0 0x6f7426d0  head=558bec5153568bf1  # 贴花集合逐记录宿主（[coll+8] 计数/[coll+0xc] 数组；完结压 [coll+0x14] 复用表）
+  FUN_6f742860 0x6f742860  head=558bec568bf1e865  # 贴花总推进宿主（FUN_6f7276d0 + [world+0xb0]→FUN_6f7426d0）
+  FUN_6f72e0e0 0x6f72e0e0  head=33c083792cff0f95  # 贴花推进门（[rec+0x2c]!=-1 → 1）
+  FUN_6f87a410 0x6f87a410  head=558bec83e4f883ec  # 闪电几何生成体（段点数 trunc(len/AvgSegLen+2)+1；噪声∈(−1,1]×NS×len）
+  FUN_6f87b3b0 0x6f87b3b0  head=558bec83ec140f57  # 闪电记录每帧体（TexCoordScale fmod 相位/脏位门重生成/0.75×rec+0.25×全局缓冲抖动）
+  FUN_6f87b640 0x6f87b640  head=558bec56578bf98b  # 闪电管理器逐记录（旗表 0 跳过→FUN_6f87b3b0）
+  FUN_6f766820 0x6f766820  head=558becf30f104508  # 闪电推进壳（管理器访问器 0x6f766760→FUN_6f87b640）
+  FUN_6f262a60 0x6f262a60  head=558bec6aff68d1bc  # CGameState ctor（+0x2c8 池内嵌；+0x5c/+0x80 属性对象；+0x28 格构造）
+  FUN_6f36ea90 0x6f36ea90  head=558bec83ec0c568b  # 光照装载回调 A（out=(T×[light+0x39c])÷[light+0x398] 软乘软除）
+  FUN_6f362650 0x6f362650  head=558bec8b899c0100  # 光照装载回调 B（[light+0x19c]→FUN_6f3431c0 取 12B→out）
+  FUN_6f36ea70 0x6f36ea70  head=f30f7e818c010000  # 光照装载回调 C（[light+0x18c] 12B 快照→out）
+
+## §2 E8 调用方普查（直调站点）
+  FUN_6f8781e0 callers(E8)=['0x6f26e914', '0x6f766c95']  # native 转接／pool₂ 壳
+  FUN_6f878260 callers(E8)=['0x6f87822f']  # 推进核淡出支
+  FUN_6f877060 callers(E8)=['0x6f8770b4', '0x6f878239']  # native 销毁／推进核销毁支（自动销毁同体）
+  FUN_6f878010 callers(E8)=['0x6f26ddda']  # SetTextTagText 转接
+  FUN_6f876b00 callers(E8)=['0x6f76d778']  # pool₂ 全参创建转发
+  FUN_6f876550 callers(E8)=['0x6f262d30', '0x6f766c2c']  # CGameState ctor 池内嵌／pool₂ 惰建＝双池两 ctor 站
+  FUN_6f73ec80 callers(E8)=['0x6f7426f9']  # 贴花集合宿主
+  FUN_6f7426d0 callers(E8)=['0x6f74287c']  # 贴花总推进
+  FUN_6f742860 callers(E8)=['0x6f7706f5']  # 环境总推进内
+  FUN_6f87a410 callers(E8)=['0x6f87b40c', '0x6f87b5a6']  # 每帧体重生成／第二缓冲（噪声双采样）
+  FUN_6f87b3b0 callers(E8)=['0x6f87b66b']  # 管理器逐记录
+  FUN_6f87b640 callers(E8)=['0x6f766835']  # 闪电推进壳
+  FUN_6f766820 callers(E8)=['0x6f770705']  # 环境总推进尾段
+  FUN_6f26e900 callers(E8)=['0x6f3688ba']  # CGameUI 帧宿主
+  FUN_6f36ea90 callers(E8)=[]  # A6 回调注册（装载链指针承载）
+  FUN_6f362650 callers(E8)=[]  # A6 回调注册
+  FUN_6f36ea70 callers(E8)=[]  # A6 回调注册
+## §3 常量钉值（文件镜像）
+  [0x6f964d88] = 0x3f7d70a4  # TextTag 淡出钳制上界 0.99f
+  [0x6f95ad98] = 0x40000000  # 闪电段点数 +2.0f／字高钳制分子 2.0
+  [0x6f994ed0] = 0x43800000  # 贴花 dt→tick 系数 256.0f
+  [0x6f95be14] = 0x3b800000  # 贴花推进 dt 门 0.00390625f（2^-8＝1 tick）
+  [0x6f9517a0] = 0x3e800000  # 闪电每帧抖动：全局缓冲点权 0.25f
+  [0x6f9654a0] = 0x3f400000  # 闪电每帧抖动：rec 段点权 0.75f
+  [0x6f950d8c] = 0x3f800000  # 通用 1.0f
+  [0x6f95d544] = 0x3fc00000  # FUN_6f7637e0 精灵表快速旗速度 1.5f
+  [0x6fb78224] = 0x00000064  # TextTag 池容量 cell=100
+  [0x6fa67a48] = 0x00000064  # native 侧槽界 cell=100
+
+## §4 add ecx,0x2c8 转接站表（native→池₁ 通路全集）
+  站点=['0x6f265fca', '0x6f2669a3', '0x6f26c7f0', '0x6f26dc9e', '0x6f26dcb3', '0x6f26dcce', '0x6f26dcee', '0x6f26dd03', '0x6f26dd96', '0x6f26ddb3', '0x6f26ddce', '0x6f26ddf3', '0x6f26de0e', '0x6f26e909', '0x6f8cbcc6']（15 处）
+
+## §5 闪电专用 RNG 状态槽 0x6fbf16a0
+  0x6fbf16a0 文件映射=无（.data rsize 尾后＝BSS 语义，文件无值）
+  .text imm32 引用=['0x6f019203', '0x6f87a521', '0x6f87a55f', '0x6f87a5a3']（三站 mov ecx=槽＋第二 RNG 族 0x6fbf16a8 区）
+
+## §6 CGameUI 帧宿主（FUN_6f368480）dt 槽语义
+  [CGameUI+0x23c]＝AsyncIdleTick 事件载荷累计（FUN_6f3617d0 写），帧头取出清零→[+0x390] 累计钟
+  [CGameUI+0x238]＝IdleTick 事件载荷累计（FUN_6f361830 写），TextTag 推进 dt 源，帧尾清零
+  帧头 FUN_6f30d610（游戏毫秒）→FUN_6f186d60（写显式时间槽 [0x6fbe3d70]，E-0332 S5.2 同站）
+
+checks: 56 / 56

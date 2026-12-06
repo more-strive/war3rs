@@ -1,0 +1,89 @@
+# E-0313 增补（FXENV-EV2）真字节执行台摘要（逐帧老化·贴花相位·闪电几何）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+## T1 漂浮文字逐帧推进核 FUN_6f8781e0／淡出核 FUN_6f878260／销毁核 FUN_6f877060（真字节）
+  [PASS] T1.skip-destroyed age=0.0（已销毁槽不推进）
+  [PASS] T1.permanent.age age=15.0（rec1 自身 10+5=15）
+  [PASS] T1.permanent.alpha +0x27=ff（Permanent 写 +0x28）
+  [PASS] T1.fade.eq-fp-age age=90.0（85+5=90）
+  [PASS] T1.fade.eq-fp-noalpha +0x27=c8（age==fadepoint → comiss jbe 跳过，不淡出）
+  [PASS] T1.fade.eq-fp-model 模型=200（同支）
+  [PASS] T1.fade.eq-fp got=90 expect=90 age=90.0
+  [PASS] T1.fade.just-over got=198 expect=198 age=90.001953125
+  [PASS] T1.fade.near-end got=1 expect=1 age=99.90625
+  [PASS] T1.fade.crossed-lsp got=0 expect=0 age=105.0
+  [PASS] T1.fade.neg-span got=198 expect=198 age=25.0
+  [PASS] T1.fade.nan-age got=90 expect=90 age=nan
+  [PASS] T1.destroy.bit4 flags=0x11（bit4 置）
+  [PASS] T1.destroy.active 活跃数=1（初值 4，销毁 rec2/3/4 −3）
+  [PASS] T1.destroy.freelist 空闲计数=3
+  [PASS] T1.destroy.freelist-slot 空闲表=[3, 4, 2]（实测压序 3,4,2：第一轮 rec3(100+5=105) 销毁、第二轮 rec4 先于 rec2；LIFO 尾插）
+  [PASS] T1.destroy.dtor vt+4 析构桩被调 3 次
+  [PASS] T1.destroy.double 空闲=3 活跃=1（双销拦截）
+  [PASS] T1.lookup.h100 FUN_6f8770e0(100)=0（cmp eax,0x64 jb）
+  T1 合计 19/19
+
+## T2 地面贴花相位推进核 FUN_6f73ec80（真字节；DestroyImage 完结站为记录桩）
+  [PASS] T2.v1.mid ret=1 +4=256 相位=0
+  [PASS] T2.v1.flip ret=1 +4=512 相位=1
+  [PASS] T2.v2.paused ret=1 +4=512（钳到 birth）相位=1
+  [PASS] T2.v3.to2 ret=1 +4=768 相位=2（256+512=768；相位切换帧 jmp 跳过 decay 判断，不连推）
+  [PASS] T2.v4.done ret=0 img=0xffffffff +4=0
+  [PASS] T2.v4.destroyimg DestroyImage 栈参=[img=5]（dlog 元组=(name,ecx,edx,args)）；dlog 末条=('destroy_img', 268436768, 0, [5])
+  [PASS] T2.v5.gate-eq ret=1 +4=100（dt≤2^-8 不推进）
+  [PASS] T2.v6.one-tick ret=1 +4=101（tick=trunc(0.005×256)=1）
+  [PASS] T2.v7.no-img ret=1 +4=100（门 [rec+0x2c]!=-1 不过）
+  [PASS] T2.tick.0.005 模型=1（×256 截断）
+  [PASS] T2.tick.0.00390625 模型=1（×256 截断）
+  [PASS] T2.tick.1.0 模型=256（×256 截断）
+  [PASS] T2.tick.2.0 模型=512（×256 截断）
+  [PASS] T2.tick.0.0039 模型=0（×256 截断）
+  T2 合计 14/14
+
+## T3 闪电几何生成体 FUN_6f87a410（真字节；sqrt 站点代算；专用 RNG 槽 0x6fbf16a0）
+  [PASS] T3.count 段点数=8（模型 trunc(100/20+2)+1=8）ret=268437352
+  [PASS] T3.points 8 点逐位一致（含噪声扰动，RNG 初态 0x12345678/0x7c746084）
+  [PASS] T3.rng-state 末状态 {0xee721ed6, 0x34708874}
+  [PASS] T3.rng-steps 步进 3×6 次
+  T3 合计 4/4
+
+## T4 静态字节门（ctor 初始值站／常量／关键指令字节）
+  [PASS] ctor.scale-vt
+  [PASS] ctor.scale-base0
+  [PASS] ctor.scale-veleval
+  [PASS] ctor.isday-vt
+  [PASS] ctor.isday-base0
+  [PASS] ctor.isday-veleval
+  [PASS] ctor.tod-elemctor-arg
+  [PASS] ctor.pool-embed
+  [PASS] tod-elemctor
+  [PASS] adv.test-0x12
+  [PASS] adv.test-0x08
+  [PASS] adv.alpha-copy
+  [PASS] adv.destroy-tail
+  [PASS] fade.clamp-const
+  [PASS] fade.alpha-write
+  [PASS] fade.const-value
+  [PASS] lookup.bound
+  [PASS] splat.mul256
+  [PASS] splat.phase0
+  [PASS] splat.gate-img
+  [PASS] splat.const-256
+  [PASS] splat.gate-dt
+  [PASS] geo.rng-slot1
+  [PASS] geo.rng-slot2
+  [PASS] geo.rng-slot3
+  [PASS] geo.rng-slot-value
+  [PASS] geo.avgseg-read
+  [PASS] geo.add2
+  [PASS] geo.const-2
+  [PASS] frame.dirty-gate
+  [PASS] frame.blend-075
+  [PASS] frame.blend-025
+  [PASS] adv.loop-bound
+  [PASS] host.todtag-adv
+  [PASS] host.dt-clear
+  [PASS] light.mul39c
+  [PASS] light.div398
+  T4 合计 37/37
+
+checks: 74 / 74
