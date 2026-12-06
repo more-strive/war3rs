@@ -190,10 +190,12 @@ fn evtrt_screen_19_20_dispatch_wired() {
     assert!(rt.teamsetup.log.iter().any(|e| matches!(
         e,
         TeamSetupEvent::RaceSet {
-            race: 1,
+            race: 0x41,
             accepted: true
         }
     )));
+    // ↑ race=arg 原值锚改（2026-12-06 M-MISC-W2，依据＝MENU-EV3 §T6.cd20
+    // 字节钉「[row+0x188]=arg」——写 arg 原值先行，旧「掩码后=1」承载撤销）。
     // case0 行重建（+0x16c 计数门：0≠4→重建）。
     rt.dispatch_case(19, 0, 0);
     assert!(rt

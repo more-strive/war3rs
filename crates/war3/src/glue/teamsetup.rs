@@ -12,11 +12,14 @@
 //!   （域B 清位）→+0x1b0 帧 +0xc|=0x10|2 标志合并→事件注册对
 //!   FUN_6f0b4070(0/1/3,this,1)+FUN_6f0bf020(4/5,this,1)（direct 4/5）→
 //!   取串 0x100+文本装配+颜色 0xffff0000+刷新。
-//! - **TeamSetup 槽3（FUN_6f296bb0）11 case**：case0→行重建 FUN_6f29a520；
-//!   case1/2/4→行操作(event+0x10)；case3→FUN_6f29d1c0(+0x14)+行操作(+0x10)；
+//! - **TeamSetup 槽3（FUN_6f296bb0）case0..9/0xb 十一臂**（MENU-EV3 §T2 跳表
+//!   字节钉勘误定谳，2026-12-06 M-MISC-W2）：case0→行重建 FUN_6f29a520；
+//!   case1/2/3→行操作(event+0x10)；case4→FUN_6f29d1c0(+0x14)＋行操作(+0x10)；
 //!   case5→行操作×2；case6→队伍 setter(team)；case7→种族 setter(race)；
-//!   case8→残障 setter(v)；case9→颜色 setter(color)；case0xa→计数/数组线性
-//!   查行选中；case0xb→（E-0273 表）。
+//!   case8→残障 setter(v)；case9→颜色 setter(color)；case0xa 非臂（与越界
+//!   同落出口 0x6f296c65）；case0xb→计数/数组线性查行选中 FUN_6f296df0
+//!   （E-0277 事实② 的 case3/4 归属互换与 0xa/0xb 错位＝勘误候选，原文不改
+//!   ——见 e0273.md 消费注记二）。
 //! - **行操作 FUN_6f29a640(idx)**：`idx*9+[全局+8]` 基址+`+0x170[idx*4]` 行帧
 //!   ——**9B 步长槽记录带**（对 E-0229 行区 1B/9B 定谳）。
 //! - **setter 族**：队伍（team<0xc=12 队上限）；种族（`race&0xffffffbf` 掩码
@@ -79,8 +82,10 @@ pub const FN_PS_HANDICAP_SELECT: u32 = 0x6f29_6d40;
 
 /// 队伍上限（`team<0xc`＝12 队；证据字面 0xc）。
 pub const TEAM_CAP: u32 = 12;
-/// 种族扩展位屏蔽掩码（`race&0xffffffbf`——0x40 位屏蔽后 {1,2,4,8}）。
-pub const RACE_MASK: u32 = 0x00ff_ffbf;
+/// 种族扩展位屏蔽掩码（`race&0xffffffbf`＝~0x40——E-0277② 原文字面＋
+/// MENU-EV3 §T6「(arg−1)&~0x40」同形；旧承载 0x00ff_ffbf 高 16 位多清零，
+/// 2026-12-06 M-MISC-W2 按证据改）。
+pub const RACE_MASK: u32 = 0xffff_ffbf;
 /// race 位码域 {HUMAN=1, ORC=2, NE=8, UNDEAD=4, RANDOM=0x20}（PS case1
 /// switch {1→1,2→2,3→8,4→4,default→0x20}——**选项序→位码**，3→8 定谳）。
 pub const RACE_RANDOM: u32 = 0x20;
@@ -207,24 +212,34 @@ impl RowBand {
         true
     }
 
-    /// TeamSetup case0xa 线性查行（FUN_6f296df0：+0x180 数组按 event+0x14
+    /// TeamSetup case0xb 线性查行（FUN_6f296df0：+0x180 数组按 event+0x14
     /// 线性查→选中 FUN_6f2917f0+FUN_6f28ccb0(idx)）。
     pub fn linear_find(&self, key: u32, keys: &[u32]) -> Option<usize> {
         keys.iter().position(|&k| k == key)
     }
 }
 
-/// TeamSetup 槽3 case 分发表（11 case；handler 体=薄壳族——表值为
-/// 目标体 VA 或委托标记）。
+/// TeamSetup 槽3 case 分发表（case0..9/0xb 十一臂——case0xa 与越界同落出口
+/// 非臂；handler 体=薄壳族——表值为目标体 VA 或委托标记）。
+///
+/// **勘误采纳（2026-12-06 M-MISC-W2）**：case1/2/3＝行操作(+0x10)、case4＝
+/// `FUN_6f29d1c0(+0x14)`＋行操作(+0x10)、case0xa 非臂、case0xb＝FUN_6f296df0
+/// 线性查行——依据＝MENU-EV3 跳表字节钉（probe_e0273b §T2：case0xa→出口
+/// 0x6f296c65、case0xb→0x6f296df0）＋raw e277a 伪码逐句（`FUN_6f298820`＝纯
+/// `FUN_6f29a640(+0x10)`、`FUN_6f298840`＝`FUN_6f29d1c0(+0x14)`+`FUN_6f29a640(+0x10)`）；
+/// E-0277 事实② 的 case3/case4 归属互换＝勘误候选（原文不改，见 e0273.md
+/// 消费注记二）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TeamSetupCase {
     /// case0：行重建（FUN_6f29a520）。
     RowRebuild,
-    /// case1/2/4：行操作(event+0x10)（FUN_6f29a640）。
+    /// case1/2/3：行操作(event+0x10)（FUN_6f29a640；raw e277a：case3 体
+    /// FUN_6f298820 同构）。
     RowOpAt10,
-    /// case3：FUN_6f29d1c0(+0x14)+行操作(+0x10)。
+    /// case4：FUN_6f29d1c0(+0x14)＋行操作(+0x10)（raw e277a：case4 体
+    /// FUN_6f298840）。
     Body14ThenRowOp,
-    /// case5：行操作(+0x10)+行操作(+0x14)。
+    /// case5：行操作(+0x10)＋行操作(+0x14)。
     RowOpPair,
     /// case6：队伍 setter（FUN_6f29c260）。
     SetTeam,
@@ -234,25 +249,24 @@ pub enum TeamSetupCase {
     SetHandicap,
     /// case9：颜色 setter（FUN_6f29c5d0）。
     SetColor,
-    /// case0xa：线性查行选中（FUN_6f296df0）。
+    /// case0xb：线性查行选中（FUN_6f296df0；字节钉——case0xa 非臂）。
     LinearFindSelect,
-    /// case0xb：（E-0273 表在库；体=E-0273⑥）。
-    EbPerE0273,
 }
 
-/// TeamSetup 槽3 case → 语义（E-0277 事实② 定谳表）。
+/// TeamSetup 槽3 case → 语义（MENU-EV3 §T2 跳表字节钉＋raw e277a 伪码定谳表；
+/// E-0277 事实② 的 case3/4 归属与 0xa/0xb 两点被证据改判——见枚举 doc）。
 pub fn teamsetup_case(case: u32) -> Option<TeamSetupCase> {
     Some(match case {
         0 => TeamSetupCase::RowRebuild,
-        1 | 2 | 4 => TeamSetupCase::RowOpAt10,
-        3 => TeamSetupCase::Body14ThenRowOp,
+        1 | 2 | 3 => TeamSetupCase::RowOpAt10,
+        4 => TeamSetupCase::Body14ThenRowOp,
         5 => TeamSetupCase::RowOpPair,
         6 => TeamSetupCase::SetTeam,
         7 => TeamSetupCase::SetRace,
         8 => TeamSetupCase::SetHandicap,
         9 => TeamSetupCase::SetColor,
-        0xa => TeamSetupCase::LinearFindSelect,
-        0xb => TeamSetupCase::EbPerE0273,
+        0xb => TeamSetupCase::LinearFindSelect,
+        // case0xa 与越界同落出口 0x6f296c65（§T2.jt 字节钉）——非臂。
         _ => return None,
     })
 }
@@ -314,7 +328,8 @@ pub struct SlotDomain {
 }
 
 impl SlotDomain {
-    /// 队伍 setter（FUN_6f29c260：`team<0xc` 门→+0x18c 写；越界拒绝）。
+    /// 队伍 setter（FUN_6f29c260：`team<0xc` 门→+0x18c 写→FUN_6f3266a0…；
+    /// MENU-EV3 §T6.c260——越界拒绝）。
     pub fn set_team(&mut self, team: u32) -> bool {
         if team >= TEAM_CAP {
             return false;
@@ -323,26 +338,31 @@ impl SlotDomain {
         true
     }
 
-    /// 种族 setter（FUN_6f29cd20：`race&0xffffffbf` 掩码后 {1,2,4,8} 门→
-    /// +0x188 写；掩码后非位码拒绝）。
+    /// 种族 setter（FUN_6f29cd20；MENU-EV3 §T6.cd20 字节钉定谳，2026-12-06
+    /// M-MISC-W2 按证据改）：**先无条件写 +0x188＝arg 原值**（0x40 扩展位
+    /// 保留——旧承载「掩码后非位码拒绝」与写序钉相反）＋`(arg−1)&0xffffffbf
+    /// ≤0x1f` 索引门→u8 跳表（表 `0x6f29cdbc`）＝菜单下标（E-0321②
+    /// [`race_menu_index`]）。返回＝索引门通过位（菜单更新支；false＝越门
+    /// 不进跳表——写已发生）。
     pub fn set_race(&mut self, race: u32) -> bool {
-        let masked = race & RACE_MASK;
-        if !race_code_valid(masked) {
-            return false;
-        }
-        self.race = masked;
-        true
+        self.race = race;
+        (race.wrapping_sub(1) & RACE_MASK) <= 0x1f
     }
 
-    /// 残障 setter（FUN_6f29c670：档归并→+0x194 写——任何 u32 值都可归档）。
-    pub fn set_handicap(&mut self, v: u32) {
+    /// 残障 setter（FUN_6f29c670；MENU-EV3 §T6.c670）：+0x194 写；`==0x64`
+    /// （100）→尾跳 FUN_6f0b41a0([row+0x1c0]) 刷新——返回＝0x64 特值刷新位
+    /// （2026-12-06 M-MISC-W2 按证据补门形）。
+    pub fn set_handicap(&mut self, v: u32) -> bool {
         self.handicap = v;
+        v == 0x64
     }
 
-    /// 颜色 setter（FUN_6f29c5d0：分类承载→+0x198 写；域语义由
-    /// [`classify_color`] 分类面承载）。
-    pub fn set_color(&mut self, color: u32) {
+    /// 颜色 setter（FUN_6f29c5d0；MENU-EV3 §T6.c5d0）：+0x198 写；`==0xff`→
+    /// FUN_6f0909c0 工厂（ecx=`0x6f979cfc`、push 4）——返回＝0xff 特值工厂位
+    /// （2026-12-06 M-MISC-W2 按证据补门形；分类面 [`classify_color`] 保留）。
+    pub fn set_color(&mut self, color: u32) -> bool {
         self.color = color;
+        color == 0xff
     }
 }
 
@@ -406,27 +426,37 @@ pub fn classify_spectate(v: u32) -> SpectateDomain {
     }
 }
 
-/// 屏族事件（OptionsTabs 同形的子日志面；E-0277② handler 体语义全序）。
+/// 屏族事件（OptionsTabs 同形的子日志面；MENU-EV3 §T2 勘误后体语义全序）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TeamSetupEvent {
     /// case0：行重建（+0x16c 计数门）。
     RowRebuilt,
-    /// case1/2/4：行操作(event+0x10)（FUN_6f29a640：idx*9 基址+行帧）。
+    /// case1/2/3：行操作(event+0x10)（FUN_6f29a640：idx*9 基址+行帧）。
     RowOp { idx: u32 },
-    /// case3：FUN_6f29d1c0(+0x14)+行操作(+0x10)（双载荷——次载荷未达时
+    /// case4：FUN_6f29d1c0(+0x14)＋行操作(+0x10)（双载荷——次载荷未达时
     /// 只承主载荷，注记型）。
     Body14ThenRowOp { payload10: u32 },
     /// case5：行操作对（+0x10/+0x14）。
     RowOpPair,
     /// case6：队伍 setter（<12 门）。
     TeamSet { team: u32, accepted: bool },
-    /// case7：种族 setter（0x40 掩码后位码门）。
+    /// case7：种族 setter（先写 arg 原值＋(arg−1)&~0x40≤0x1f 索引门）。
     RaceSet { race: u32, accepted: bool },
-    /// case8：残障 setter（档归并）。
-    HandicapSet { v: u32, tier: u32 },
-    /// case9：颜色 setter（分类面）。
-    ColorSet { color: u32, special: bool },
-    /// case0xa：线性查行选中。
+    /// case8：残障 setter（档归并＋0x64 特值刷新位）。
+    HandicapSet {
+        v: u32,
+        tier: u32,
+        /// `==0x64`（100）→尾跳 FUN_6f0b41a0 刷新位（MENU-EV3 §T6.c670）。
+        refresh: bool,
+    },
+    /// case9：颜色 setter（分类面＋0xff 特值工厂位）。
+    ColorSet {
+        color: u32,
+        special: bool,
+        /// `==0xff`→FUN_6f0909c0 工厂位（ecx=0x6f979cfc；MENU-EV3 §T6.c5d0）。
+        factory: bool,
+    },
+    /// case0xb：线性查行选中。
     LinearSelect { key: u32, found: Option<u32> },
     /// PlayerSlot case1：种族选择全序（同值无操作=None 写路）。
     PsRaceSelect {
@@ -519,27 +549,31 @@ impl TeamSetupRt {
             TeamSetupCase::SetRace => {
                 let accepted = self.domain.set_race(payload);
                 self.log.push(TeamSetupEvent::RaceSet {
-                    race: payload & RACE_MASK,
+                    race: payload,
                     accepted,
                 });
             }
             TeamSetupCase::SetHandicap => {
                 let tier = handicap_tier(payload);
-                self.domain.set_handicap(payload);
-                self.log
-                    .push(TeamSetupEvent::HandicapSet { v: payload, tier });
+                let refresh = self.domain.set_handicap(payload);
+                self.log.push(TeamSetupEvent::HandicapSet {
+                    v: payload,
+                    tier,
+                    refresh,
+                });
             }
             TeamSetupCase::SetColor => {
                 let special = !matches!(classify_color(payload), ColorValue::Player(_));
-                self.domain.set_color(payload);
+                let factory = self.domain.set_color(payload);
                 self.log.push(TeamSetupEvent::ColorSet {
                     color: payload,
                     special,
+                    factory,
                 });
             }
             TeamSetupCase::LinearFindSelect => {
-                // +0x180 键数组以行带计数域承载（键表=运行期装载域，
-                // 显式输入面：按 key==idx 恒等带承载）。
+                // case0xb（FUN_6f296df0）：+0x180 键数组以行带计数域承载（键表=
+                // 运行期装载域，显式输入面：按 key==idx 恒等带承载）。
                 let keys: Vec<u32> = (0..self.band.count as u32).collect();
                 let found = self.band.linear_find(payload, &keys).map(|i| i as u32);
                 self.log.push(TeamSetupEvent::LinearSelect {
@@ -547,7 +581,6 @@ impl TeamSetupRt {
                     found,
                 });
             }
-            TeamSetupCase::EbPerE0273 => {}
         }
         Some(sem)
     }
@@ -945,6 +978,10 @@ pub fn team_popup_entries(
 pub use crate::glue::slot_perm::{
     player_slot_control_enabled, player_slot_control_mask, PlayerSlotControl, SlotPermissionContext,
 };
+
+/// 屏 21 槽3 转发体＋TeamSetup/PlayerSlot 槽3 跳表锚表（E-0273 增补 MENU-EV3；
+/// 2026-12-06 M-MISC-W2 消费窗）。
+pub mod screen21_forward;
 
 #[cfg(test)]
 mod tests;

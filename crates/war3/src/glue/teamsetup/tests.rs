@@ -25,15 +25,28 @@ fn handicap_tables() {
     assert_eq!(handicap_tier(60), 0, "else 档");
 }
 
-/// 种族 setter 掩码门（0x40 扩展位屏蔽；非位码拒绝）。
+/// 种族 setter 写序与索引门（MENU-EV3 §T6.cd20 字节钉：先写 +0x188＝arg 原值
+/// ＋(arg−1)&0xffffffbf≤0x1f 索引门；2026-12-06 M-MISC-W2 按证据改——旧
+/// 「掩码后非位码拒绝」承载与写序钉相反）。
 #[test]
 fn race_setter_mask() {
     let mut d = SlotDomain::default();
-    assert!(d.set_race(1));
-    assert!(d.set_race(0x41), "0x41&mask=1 过门");
+    assert!(d.set_race(1), "写 1；门 (0)&~0x40=0≤0x1f");
     assert_eq!(d.race, 1);
-    assert!(!d.set_race(3), "3 非位码拒绝");
-    assert!(!d.set_race(0x20), "0x20 掩码后=0x20 非 {{1,2,4,8}} 拒绝");
+    assert!(
+        d.set_race(0x41),
+        "写 0x41（0x40 扩展位保留）；门 (0x40)&~0x40=0"
+    );
+    assert_eq!(d.race, 0x41, "+0x188 写 arg 原值");
+    assert!(d.set_race(3), "写 3（非位码照写）；门 2≤0x1f");
+    assert_eq!(d.race, 3);
+    assert!(d.set_race(0x20), "写 0x20；门 (0x1f)&~0x40=0x1f≤0x1f");
+    assert!(
+        !d.set_race(0x21),
+        "门 (0x20)&~0x40=0x20>0x1f→越门（写已发生）"
+    );
+    assert_eq!(d.race, 0x21);
+    assert!(!d.set_race(0), "门 (−1)&~0x40=0xffffffbf>0x1f");
 }
 
 /// 队伍 12 上限门。
@@ -111,12 +124,35 @@ fn delegate_pairs_in_library() {
     assert_eq!(TEAM_SETUP_PAIRS[9], (4, 9));
 }
 
-/// TeamSetup case 表全覆盖（11 case）。
+/// TeamSetup case 表（MENU-EV3 §T2 跳表字节钉勘误定谳，2026-12-06
+/// M-MISC-W2：case0xa 非臂、case0xb=LinearFindSelect、case3/4 归属按 raw
+/// e277a 伪码）。
 #[test]
 fn teamsetup_case_table() {
-    for c in 0..=0xb {
-        assert!(teamsetup_case(c).is_some(), "case {c} 在表");
+    for c in [0u32, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xb] {
+        assert!(teamsetup_case(c).is_some(), "case {c:#x} 在表");
     }
+    assert!(
+        teamsetup_case(0xa).is_none(),
+        "case0xa 与越界同落出口 0x6f296c65＝非臂（§T2.jt 字节钉）"
+    );
     assert!(teamsetup_case(0xc).is_none());
     assert_eq!(teamsetup_case(6), Some(TeamSetupCase::SetTeam));
+    // case3/4 归属勘误（raw e277a：FUN_6f298820=纯行操作、FUN_6f298840=
+    // FUN_6f29d1c0+行操作；E-0277 事实② 归属互换＝勘误候选）。
+    assert_eq!(
+        teamsetup_case(3),
+        Some(TeamSetupCase::RowOpAt10),
+        "case3→FUN_6f298820＝同构行操作(+0x10)"
+    );
+    assert_eq!(
+        teamsetup_case(4),
+        Some(TeamSetupCase::Body14ThenRowOp),
+        "case4→FUN_6f298840＝FUN_6f29d1c0(+0x14)+行操作(+0x10)"
+    );
+    assert_eq!(
+        teamsetup_case(0xb),
+        Some(TeamSetupCase::LinearFindSelect),
+        "case0xb→FUN_6f296df0 线性查行"
+    );
 }
