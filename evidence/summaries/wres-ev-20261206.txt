@@ -1,0 +1,160 @@
+[PASS] 0 Game.dll sha256 = e04d1716…0c3a
+== A. 常量钉值（.rdata） ==
+[PASS] A 常量 @0x6f950d84 = 0（位型比对）
+[PASS] A 常量 @0x6f95d54c = -2（位型比对）
+[PASS] A 常量 @0x6f95ad94 = 0.95（位型比对）
+[PASS] A 常量 @0x6f95ad98 = 2（位型比对）
+[PASS] A 符号掩码 @0x6f95a590 = 4×0x80000000
+[PASS] A 恒等列常量 @0x6f95ac20 = {1,0,0,0}
+[PASS] A 内部格式 LUT @0x6f95fa40 = {GL_RGBA8,GL_RGBA4,GL_RGB5_A1,GL_RGB5}
+[PASS] A G 位魔数表 @0x6f9517c0 = {0.0,2^32}
+== B. 虚表槽位 ==
+[PASS] B1 设备单例 vt(0x6f95d960)+0x48(槽18) = FUN_6f0f11d0 视口/裁剪盒
+[PASS] B2 vt+0x4c(槽19) = FUN_6f0f1100 投影脏检分派器
+[PASS] B3 vt+0x50(槽20) = FUN_6f0f11b0 基A setter
+[PASS] B4 vt+0x54(槽21) = FUN_6f0f12c0 基B setter
+[PASS] B5 vt+0x5c(槽23) = FUN_6f0f1150 纹理层矩阵装载
+[PASS] B6 GL vt+0(槽0) = FUN_6f0eb600 纹理上传
+[PASS] B7 GL vt+0xa8(槽42) = FUN_6f0ebab0 纹理创建
+== C. Q1a 投影值 16 浮点生产体 ==
+[PASS] C1a FUN_6f0d31d0 引 1.0f（sqrt(aspect²+1) 归一门）
+[PASS] C1b 引 0.5f（fov 半角因子）
+[PASS] C1c 引 -2.0f（m[14] 系数）
+[PASS] C1d 双 libm 调用（sqrt＋tan 族）
+[PASS] C1e FUN_6f0d31d0 尾 ret 0x10（4 栈参）
+[PASS] C2a FUN_6f0d31d0 callers = {0x6f190279∈FUN_6f190210}（全 .text 唯一）
+[PASS] C2b FUN_6f190210 头部恒等 init（FUN_6f0d0af0 调用站 0x6f190222）
+[PASS] C2c far=[this+0xac] movss 站
+[PASS] C2d near=[this+0xcc] movss 站
+[PASS] C2e fov=[this+0x114] movss 站
+[PASS] C3a FUN_6f190160 callers ⊇ {0x6f3469ab(相机带), 0x6f0a2798}
+[PASS] C3b FUN_6f190210 caller = 0x6f190167（FUN_6f190160 薄包装）
+[PASS] C3c FUN_6f190160 薄包装序言（push ebp;…;push [ebp+8];push edx）
+[PASS] C3d FUN_6f346980 caller = 0x6f3685c5∈FUN_6f368480（CGameUI 每帧总装）
+[PASS] C3e FUN_6f346980: mov ecx,[esi+0x34]（3D 相机对象域 disp8）
+[PASS] C4a FUN_6f0d30f0 引 2.0f（glOrtho 2/(r-l) 族）
+[PASS] C4b FUN_6f0d30f0 尾 pop ebp; ret 0x18（6 栈参）
+[PASS] C5 FUN_6f0d6990 = 取整边界正交包装（FUN_6f7712e0×4→FUN_6f0d30f0）
+[PASS] C6 FUN_6f0d2ad0 = look-at（forward sqrt 归一＋尾 FUN_6f1ab2d0 位移合成）
+[PASS] C7 槽19 wrapper FUN_6f0e3940 callers = 13 站（E8 全 .text 谱）
+[PASS] C8 FUN_6f378850/FUN_6f3accf0 生产体=恒等 4×4（FUN_6f0d0af0）
+[PASS] C9 FUN_6f0dee80 生产体=FUN_6f0d6990 取整正交
+[PASS] C10 FUN_6f190000/呈现环 FUN_6f175550 生产体=FUN_6f0d30f0 glOrtho
+[PASS] C11 FUN_6f0f1100: edi=0x3c 环＋esi=ctx+0xfc 比对域（16 dword）
+[PASS] C12 槽20/21 wrapper callers 抽样在谱（0x6f19 实例装配/0x6f13 模型带）
+== D. Q1b 平移槽/常量块（六通道） ==
+[PASS] D1 DAT_6fbb82c4 push 站 = {0x6f26de73 注册, 0x6f27d45e/0x6f27d708 读, 0x6f76ebd1 装载传参}
+[PASS] D2 DAT_6fbb82c4 零绝对写站（89/A3 通道全零）
+[PASS] D3 DAT_6fbede80 push 站 = 11（E-0254 census 复核）
+[PASS] D4 唯一 B8 站 = 0x6f017c75 int2float thunk
+[PASS] D5 thunk 0x6f017c75 零调用/零指针引用（仅指令内字节自身=死件）
+[PASS] D6 DAT_6fbede80 零绝对写站（六通道；.data 初值=运行值）
+[PASS] D7 FUN_6f0529d0 = 软浮点加（指数掩码 0x7f800000，and ebx 形）
+[PASS] D8 FUN_6f052f30 = 软浮点 float→int（mov ecx,0x96）
+[PASS] D9 FUN_6f053b90 = 软浮点 int→float（lea eax,[edx+0x7f]）
+[PASS] D10 FUN_6f052af0 = 软浮点除（相等比较→1.0f 快路）
+[PASS] D11 DAT_6fbb82c4 = .data BSS 尾（raw 映射之外——无文件初值；CRT 初始化器承载，E-0138 伪影教训对照）
+[PASS] D11b CRT 初始化站 0x6f001e05: mov ecx,0x6fbb82c4
+[PASS] D12 DAT_6fbede80 = .data BSS 尾（raw 之外——无文件初值；此前「.data 斜坡」读数=毗邻节伪影，撤回）
+[PASS] D13 FUN_6f26de60: push &DAT_6fbb82c4 → FUN_6f043700
+[PASS] D14 0x8026a imm32 = 0x6f26de6f（注册键）
+[PASS] D15 thunk = mov ecx,0x6fbede80; jmp FUN_6f053b90（int→float 写入形）
+== E. Q1c/d CGxDevice ctor 矩阵相位 ==
+[PASS] E1 ctor[0x6f0e3f09] = [esi]=CGxDevice::vftable
+[PASS] E2 相位③: [esi+0x13c]=1.0f（基A diag idx0）
+[PASS] E3 相位③: [esi+0x16c]=1.0f（基B diag idx0）
+[PASS] E4 相位④: [esi+0x1a4]=1.0f（纹理层0 idx0）
+[PASS] E5 层0 非对角 +0x1b4=0 写站在场（行主序恒等完整，无缺元怪癖——早前列表读错已仲裁勘正）
+[PASS] E6 层0 diag idx5=+0x1b8=1.0f 在场
+[PASS] E7 层0 diag idx10/15=+0x1cc/+0x1e0=1.0f 在场（4×4 行主序恒等 {0,5,10,15}）
+[PASS] E8 尾相位: +0x19c/+0x1a0 后写 0（E-0254 in_ECX[0x67]/[0x68] 实址）
+[PASS] E9 尾相位: +0x224=0/+0x228=6（PTYP 域初值）
+[PASS] E10 尾相位: +0x388/+0x504=0x7f（渲染态脏掩码）
+[PASS] E11 相位②: lea ecx,[esi+0xfc]（投影影子恒等前置）
+[PASS] E12 相位⑤: FUN_6f0e4520(&+0x22c/&+0x3a8)（两块 8×0x24 级状态）
+[PASS] E13 FUN_6f0d0af0 diag +0x00 =1.0f（4×4 恒等）
+[PASS] E13 FUN_6f0d0af0 diag +0x14 =1.0f（4×4 恒等）
+[PASS] E13 FUN_6f0d0af0 diag +0x28 =1.0f（4×4 恒等）
+[PASS] E13 FUN_6f0d0af0 diag +0x3c =1.0f（4×4 恒等）
+[PASS] E14 FUN_6f0d0af0 尾 ret
+[PASS] E15 FUN_6f0e4520: edi=7 环＋esi+=0x24（8×0x24 级块步长）
+[PASS] E16 FUN_6f0e4430 级块常量 {+0x14=0xff000000, +0x18=-1}
+[PASS] E17 尾相位: lea eax,[esi+0x4c8] 双区清零环（+0x34c/+0x4c8 平行域）
+  注: ctx+0x3f0 = 块2(+0x3a8) 内级块3 起点（0x48=3×0x24；FUN_6f0e4430 域）——E-0268「另属」判读的实址定位
+[PASS] E19 FUN_6f0e71a0（槽20 体）: 12 dword → ctx+0x13c
+[PASS] E20 FUN_6f0e7230（槽21 体）: 12 dword → ctx+0x16c
+[PASS] E21 槽20/21 体尾各置 ctx+0xbe0=1 脏旗
+[PASS] E22 FUN_6f0f1150: layer*0x40（shl edi,6）＋基址 ctx+0x1a4
+[PASS] E23 glMatrixMode(0x1702 GL_TEXTURE) 站
+== F. Q1e 变换追旋族宿主 ==
+[PASS] F1 FUN_6f1aac70 引 2.0f（四元数→3×3 双倍角因子）
+[PASS] F2 FUN_6f1aac70 = 四元数追旋（FUN_6f1aa2b0 合成站 0x6f1aadc9）
+[PASS] F3 FUN_6f1aae00 = 轴角追旋（FUN_6f1aae50→FUN_6f1aa2b0）
+[PASS] F4 [0x6fbee648] 写站 = {0x6f12ed62/0x6f12edb3(89 形), 0x6f13ad82/0x6f77ffe6(A3 形)}
+[PASS] F5 追旋宿主三站经 [0x6fbee648]
+[PASS] F6 FUN_6f77b560: mov ecx,[0x6fbee648]（字节钉）
+[PASS] F7 FUN_6f780210: mov ecx,[0x6fbee648]（字节钉）
+== G. Q2 域 8/9 Listener 表/键 ==
+[PASS] G1 表名串 'Listener' @0x6f98b29c
+[PASS] G2 键串 'ListenerDistance' @0x6f98b2a8
+[PASS] G3 键串 'ListenerAOA' @0x6f98b2bc
+[PASS] G4 FUN_6f02a2f0 尾 ret 4（ecx=表, edx=键, 栈=档位）
+[PASS] G5 返回 = fld dword [ebp-4]（单浮点 st0——非 st0/st1 双值）
+[PASS] G6 fallback = FUN_6f18b030（Profile 文档浮点读）
+[PASS] G7 前置 FUN_6f021fb0（双库门对象，E8 站）
+[PASS] G8 FUN_6f341350（默认表）内 4 站 FUN_6f02a2f0
+[PASS] G9 默认表站1: ecx='Listener', edx='ListenerDistance'
+[PASS] G10 默认表站3: edx='ListenerAOA'
+[PASS] G11 FUN_6f345760(8, v_Distance, dur, 0)——域 8
+[PASS] G12 FUN_6f345760(9, v_AOA, dur, 1)——域 9（度旗=1）
+[PASS] G13 哨兵 K=[0x6f950d84]=0.0f（读数==0 → 档 0 重读）
+[PASS] G14 war3.mpq UI/SoundInfo/MiscData.txt = 127B sha256[:16] d731cba5ce65733f
+[PASS] G15 [Listener] 节三键原文（Distance 6 档 1700..800／AOA 6 档 85..25／MaxCinematicDistance=1500）
+[PASS] G16 War3x.mpq 无该档（唯一承载档=war3.mpq，零覆盖）
+[PASS] G16 War3xLocal.mpq 无该档（唯一承载档=war3.mpq，零覆盖）
+[PASS] G16 War3Patch.mpq 无该档（唯一承载档=war3.mpq，零覆盖）
+[PASS] G17 war3.mpq UI/MiscData.txt 无 Listener 键
+== H. Q3 wpm 装载时序 ==
+[PASS] H1 装载期重建 FUN_6f715bd0 站 = 0x6f76eb48
+[PASS] H2 wpm 装载 FUN_6f02f680 站 = 0x6f76ebe7（0x76eb48 之后 0x9f 字节）
+[PASS] H3 FUN_6f732820 编排链站 ⊇ {0x6f76eaad, 0x6f76eb2b}（重建触发段，早于 H1）
+[PASS] H4 FUN_6f02f680 栈参 = &DAT_6fbede80、&DAT_6fbb82c4（ecx=host, edx=wpm 名）
+[PASS] H5 FUN_6f73ced0 = mov eax,[ebp+8]; mov [ecx+0x824],eax
+[PASS] H6 FUN_6f73ced0 尾 ret 4
+[PASS] H7 FUN_6f771060 = 裸 ret（cdecl 不弹参→栈遗留=+0x824 实参）
+[PASS] H8 尾段: push 0x6f770be0（FUN_6f771060 实参＝栈遗留 → ctx+0x824=0x6f770be0≠0）
+[PASS] H9 尾段: [ctx+0x22ec] = FUN_6f770d70 回调
+[PASS] H10 FUN_6f76da70: 4CC 'tarc' 相机命令注册
+[PASS] H11 其余三 4CC = 'ppir'/'vwvm'/'dnar' 在场
+== I. Q4 BLP tag→texobj[7] 与调色板位切 ==
+[PASS] I1 mov eax,[ebp-0x5cc]（BLP obj+0x1c = tag 域）站
+[PASS] I2 add eax,-2; cmp eax,3; ja→0（tag∈{2..5} 界）
+[PASS] I3 jmp dword [eax*4+0x6f193d04]
+[PASS] I4 跳表 {tag2→0x6f193cb0, tag3→0x6f193c9b, tag4→0x6f193ca2, tag5→0x6f193ca9}
+[PASS] I5 索引值 {tag3→2, tag4→1, tag5→3}（E-0112 对合逐值）
+[PASS] I6 FUN_6f0eb600: mov eax,[esi+0x1c]（texobj[7] 索引，disp8 形）
+[PASS] I7 LUT 读 = [idx*4+0x6f95fa40]
+[PASS] I8 GL_BGRA(0x1908) cmove 旁路（idx==0 支）
+[PASS] I9 FUN_6f7bf140 头部 α=8∧tag2 委派 FUN_6f7bf850 站
+[PASS] I10 switch: add eax,-2; cmp 3; ja 0x6f7bf820（0f87 长形）
+[PASS] I11 跳表 {tag2→…24c, tag3→…5ed, tag4→…47e, tag5→…788}
+[PASS] I12 tag5 块无 [edx+0x10]（α 深度）读取——α 平面零消费（(5,8) 张力字节定谳）
+[PASS] I13 tag5 位切 = R&0xf8<<5·G&0xfc·B>>3（RGB565）常量站
+[PASS] I14 tag4 位切 {0xf0 色掩码, 0xfff0 α 掩码(and ax,di), α1/4/8 三支链}
+[PASS] I15 tag3 α8 掩码 mov ecx,0xff80（α.bit7→bit15）
+[PASS] I16 FUN_6f7beed0 无 [obj+0x1c]（tag）读取——JPEG 路与 tag 无关
+[PASS] I17 FUN_6f7beed0 读 [obj+0x14]/[+0x18] = 宽/高（disp8 形）
+[PASS] I18 FUN_6f7beed0 委托站 0x6f771a66（IJL 导入包装域）在场
+[PASS] I19 FUN_6f7bf990（解码分派）唯一 E8 caller = FUN_6f1957a0
+[PASS] I20 FUN_6f1957a0: cmp [esi+0x10],eax（alpha 深度 0 旗出口）
+== J. ±1 LSB 实验：自构 Q16 定点整数 IDCT vs float64（ocean_h.03 mip0） ==
+[PASS] J1b War3x.mpq Textures/ocean_h.03.blp = 32570B（E-0305 事实② 对合）
+[PASS] J2 ocean_h.03 = kind0(JPEG) tag4 α8（E-0305 事实② 复核）
+[PASS] J3 probe_e0305 浮点解码 4 分量平面在场
+[PASS] J4 SOF0 = 4 分量全 1×1 采样（E-0305 事实③ 复核）
+[PASS] J5 系数块数 = 4×32×32
+[PASS] J6 整数(Q16) vs float64：max|Δ| = 0（≤1 LSB）
+  统计: 像素=262144 max|Δ|=0 mean|Δ|=0.2000 Δ≥0.5 占比=6.3915% Δ>1 像素=0
+[PASS] J7 （统计行，非断言）整数域与浮点域同域定谳输入
+== 合计: pass=146 fail=0 ==
+== sha256(本摘要 stdout) 将由 --write 双跑核对 ==

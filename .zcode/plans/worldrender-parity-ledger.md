@@ -1270,3 +1270,18 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
   - **⑧ 45 站全分类（洞 #7 闭至分类级）**：逐站 callee 全落四类读带（`FUN_6f02a260` 色值四读／`FUN_6f02a2f0` GEAR／分档体自身三站／UI 圈上色 `FUN_6f701d50`）；零 native 注册形、零表填充形站点。
   - **勘误候选汇总**：t33 可见性门基/截断（基=CGameState、截断=16 位 shl）；增补节⑦／摘要 §4「配置缺 +0x2d0 不动」；产品 tiers.rs 头注签名槽位；E-0194「面板当前对象」→0/1 旗；增补节④末句 D5 读法；D7 真址 `0x6f3393ab`（新探针按真址钉，旧探针不改）。
 - **下一窗入口**：写码窗消费（W1–W5 接线输入补齐——gear 语料值 72／ShapeProfile 语料实例 {3, [100,300]}／逐单位形状式／ColorIndexEnv 六全局语义／清旧体 −1 写语义）＋产品 `tiers.rs` 头注勘误与 `ubersplat.rs`「只清旧」读法复核；①血条 quad 发射体／③GEOA 施加体维持待取证。零新 E-ID（全为 E-0264 既有面收窄）。
+
+### w44 第㉒轮（2026-12-06）＝纯取证：三档旧账收口（WRES-EV 窗；E-0254 未决①–⑥全收口＋两勘误／E-0298 未决④销案／E-0305 未决②③收口＋④取帧配方；零 REA job／零 crates／零 War3.exe）
+
+- **取证面**（详情档＝e0254.md／e0298.md／e0305.md 各「增补（WRES-EV 取证窗，2026-12-06）」节；探针 `evidence/parsers/probe_wres_ev_20261206.py` sha256 `f0c0d6a3…a364`，摘要 `evidence/summaries/wres-ev-20261206.txt` sha256 `15309e33…74c0f` 双跑同哈希 **146/146**；节表驱动全 .text 0x94D000 六通道扫描——短扫 0x5DA300 曾漏 0x6f5DB300 以上整带已弃）：
+  - **Q1a（E-0254 未决①）**：3D 透视构造体＝FUN_6f0d31d0（唯一 caller FUN_6f190210@0x6f190279；f=1/tan(fov·0.5/√(aspect²+1))、m11=1/m15=0/m14=−2fn/(f−n)）；3D 场景相机面 FUN_6f190210（fov/near/far=[this+0x114/0xcc/0xac]）基 A=FUN_6f0d2ad0 look-at；宿主链＝FUN_6f368480→FUN_6f346980([CGameUI+0x19c]→[+0x34])→FUN_6f190160→FUN_6f190210（E-0268 R2′ 收口）；2D 族＝glOrtho 6f0d30f0/取整正交 6f0d6990/恒等 6f0d0af0；设备单例 vt＝**0x6f95d960**（0x6f95d8c0 另表分立）；槽 19 wrapper callers 13 站全谱。
+  - **Q1b（未决②）**：FUN_6f052xxx＝软浮点原语族（「槽访问族」前提勘正作废）；DAT_6fbb82c4/DAT_6fbede80＝BSS 尾无文件初值（.reloc 伪影中间读数已仲裁撤回，E-0138 同型二连）；六通道零绝对写站；「光标边缘检测→槽值直接写点」＝静态无。
+  - **Q1c（未决③）**：+0x16c＝基 B＝MODELVIEW 右因子＝模型/实例局部变换域（槽 21 写方 17 站全谱〔含 0x6f87abb7/b0d9 两站，接手窗复扫补录〕；相机面只写 A；槽 20/21 体=12 dword 拷+0xbe0 脏旗）。
+  - **Q1d（未决⑤）**：ctor 13 相位全序；E-254 事实A「4×4 恒等」读法勘正（基A/B=两个 3×4；纹理层 0/1=4×4 行主序恒等 stride 0x40）；「+0x1b8 缺写站怪癖」三通道仲裁=列表错位无怪癖；ctx+0x3f0＝块 2 级块 3 起点；纹理层 stride 与 PTYP 域张力在档。
+  - **Q1e（未决⑥）**：FUN_6f1aac70/6f1aae00＝节点世界矩阵追旋原语；[0x6fbee648] 写站 4 站全谱。
+  - **Q2（未决④）**：域 8='Listener'.'ListenerDistance'／域 9='Listener'.'ListenerAOA'；FUN_6f02a2f0＝(表,键,档) 单浮点（「(gear)／双值返回」勘正）；语料＝war3.mpq UI\SoundInfo\MiscData.txt `[Listener]` 三键（127B d731cba5…，唯一承载零覆盖）。
+  - **Q3（E-0298 未决④销案）**：wpm 晚于首建无显示时序依赖（plane0/路径网格两域分立）；尾段 ctx+0x824←0x6f770be0（声音发射器指针兼重建模式旗）quirk＋尾段四体全读闭。
+  - **Q4②（E-0305 未决②）**：tag→[7]=switch{2→0,3→2,4→1,5→3}（E-0112 装载侧缺口补钉）→上传 LUT——tag5→GL_RGB5＝alpha 上传面即弃（21 件不消费定谳）；JPEG 路零 tag 读取；调色板 tag3/4/5 位切与 α 分派逐值字节复核（tag5 case 无 α 读取）。
+  - **Q4③（未决③）**：Q16 定点整数 IDCT vs float64——uint8 域逐位一致（max|Δ|=0；舍入前 mean 0.2/6.39%∈[0.5,1.0)）＝±1 LSB 为舍入域现象；未决①（ijl15）界不变；**未决④＝六步取帧配方只写不执行**。
+- **验证**：零行为码不跑全量；探针双跑 EXIT=0、双跑同哈希；`evidence_index_format` 提交后跑（结果见任务记录 .zcode/plans/worldrender-wres-ev-20261206.md）。
+- **下一窗入口**：相机域→3D 相机对象（[CGameUI+0x19c]+0x34）字段施加面取证（角度域槽→对象字段＝相机域→投影链最后一环）；E-0264 屏上接线消费（W1–W5 输入已由㉑轮补齐）；E-0305 未决④原版取帧（他机/用户手动，按配方）。零新 E-ID。
