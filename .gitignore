@@ -27,6 +27,7 @@ target2
 /target-dooiso/
 /target-evsrc2/
 /target-isolated-gf/
+/target-boolexpr4/
 
 # Python 字节码缓存（evidence/parsers 解析脚本运行产物）
 __pycache__/
