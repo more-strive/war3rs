@@ -122,6 +122,7 @@ Q4 串线写监视（U-VE-1/U-VE-2）、Q5 余项（沿留②③④⑥⑧，取�
   五处）——EVIDENCE/TRACKS 两 blob 首建时点已在 `043ee278` 之后（两轮构建字节全同＝同基），提交前重验
   「blob 对 HEAD 仅本窗增量」（EVIDENCE 2 行/TRACKS 6 行 diff）与隔离树取数基（archive 含 WRES-EV 件）；
   隔离树 5/5 所测即提交字节。台账/e0211/e0242 未被他窗触及（diff 复核仅本窗增量）。
+- **账目补丁（编排窗核账补项）**：30b0d8e1 给 e0242.md 追加了收窄节但 EVIDENCE.md 的 E-0242 行漏配增补 token（任务书「产出」清单漏列、按「撞面」段「确有收窄的 E-0242 行」应动）——补笔提交：E-0242 行增补列追加「E-0211增补Z-2收窄U-VE-1/U-VE-2（12-06）」（33 字≤50；自 HEAD blob 重建、仅改本行、PATH=BLOBFILE）；evidence_index_format 隔离树 5/5（warm target，所测即提交字节）。
 - 零 REA job、零 War3.exe 启动/attach、零探针通道；`crates/` 零触碰；他窗在途件只读不碰。
 - 诊断脚本留 `.local/boolexpr-ev2-20261206/`（dbg_f8_ecx.py/dbg_f8_decode.py/dbg_f6_boundary.py——外部工作区，
   不入仓）；`.local/boolexpr-ev2-20261205/` 前任草稿转储原样保留。

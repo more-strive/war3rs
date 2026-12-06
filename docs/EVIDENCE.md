@@ -270,7 +270,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0239 | boolexpr 类型注册与生成器静态面 | 部分证据 | 落码待验（E-0211 增补Z C1–C8 消费；详档） | 2026-11-16 | 勘误E-0211增补M·S（槽7/EAX/+0x70）·E-0231班十八；余见档；未决①–④闭=E-0211增补Z | [e0239.md](evidence/e0239.md) |
 | E-0240 | 伤害 native→生命值变化静态链 | 部分证据 | 落码待验（入口契约+承伤管线两刀） | 2026-11-16 | E-0211增补T/P互证；combat_rules KillUnit锚承接；余见档 | [e0240.md](evidence/e0240.md) |
 | E-0241 | war3mapUnits.doo 单位放置记录静态取证 | 部分证据 | 落码待验（mapload/units_doo.rs 解析器，2026-11-16） | 2026-11-16 | 承接E-0229增补十三未决14·15；勘误五则归归属窗；余见档 | [e0241.md](evidence/e0241.md) |
-| E-0242 | VariableEvent/GameStateEvent 源侧静态链 | 部分证据 | 落码待验（variable_events.rs 源侧写监视，2026-11-16） | 2026-11-16 | 收口E-0231沿留⑥⑦；E-0211增补P/Q承接；Variable链闭；余见档 | [e0242.md](evidence/e0242.md) |
+| E-0242 | VariableEvent/GameStateEvent 源侧静态链 | 部分证据 | 落码待验（variable_events.rs 源侧写监视，2026-11-16） | 2026-11-16 | 收口E-0231沿留⑥⑦；E-0211增补P/Q承接；Variable链闭；余见档；E-0211增补Z-2收窄U-VE-1/U-VE-2（12-06） | [e0242.md](evidence/e0242.md) |
 | E-0243 | F-BIND55-EXT 扩屏九页槽55 字段对表 | 部分证据 | 落码待验（tables_ext 八屏表+extras；详见档消费注记） | 2026-11-16 | 勘误候选归E-0064/E-0124；E-0166⑥补员；余见档 | [e0243.md](evidence/e0243.md) |
 | E-0244 | 前端鼠标命中与控件激活静态链 | 部分证据 | 落码待验（mousehit+布局矩形接线；游走体①收口） | 2026-11-17 | n..p 班=游走体 FUN_6f0cb000 子表扫描+归一链；未决①销案 | [e0244.md](evidence/e0244.md) |
 | E-0245 | InitBlizzard 后续 native：联盟/槽状态/Rect/Force 容器族 | 部分证据 | 落码待验（tick_exec 四族容器二十四臂，2026-11-17） | 2026-11-16 | 承接E-0211Y停点；勘误候选归E-0211W·S；余见档 | [e0245.md](evidence/e0245.md) |
