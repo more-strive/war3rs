@@ -2,6 +2,10 @@
 
 use super::*;
 
+use crate::world_runtime::unit_anim::lifecycle::{DeathTransitionInputs, DeathTransitionOutcome};
+use crate::world_runtime::unit_anim::media::UnitMedia;
+use crate::world_runtime::unit_anim::UnitAnim;
+
 /// 死亡处理输入（运行期域显式供给）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DeathProcessInputs {
@@ -49,6 +53,9 @@ pub enum DeathProcessOp {
     /// ⑦三键发射契约（引擎序 0x80214→0x80235→0x80259——真分发归
     /// `tick_exec::emit_unit_death` 单一源）。
     EmitUnitDeath { keys: [u32; 3], killer: Option<u32> },
+    /// ⑧死亡转移一次（E-0336 增补（二）＝e0247.md「增补四（UANIM-EV3）」；仅
+    /// [`death_process_with_death_transition`] 产生——`death_process` 既有调用序零变化）。
+    DeathTransitionDispatched { outcome: DeathTransitionOutcome },
 }
 
 /// 死亡处理产出。
@@ -145,4 +152,39 @@ pub fn begin_decay(
 ) -> bool {
     target.decay.flags_5c = target.damage.flags_0x5c;
     decay_trigger(&mut target.decay, decay_time_value, vt_8c_return, journal)
+}
+
+// ===== 死亡站的动画投递（E-0336 增补（二）＝e0247.md「增补四（UANIM-EV3）」；UANIM-W4 消费） =====
+
+/// 死亡站的动画转移通道（调用方持有的单位面；`death_process` 之后紧跟）。
+#[derive(Debug)]
+pub struct DeathAnimChannel<'a> {
+    pub anim: &'a mut UnitAnim,
+    pub media: &'a UnitMedia,
+    /// `unit+0x5c`（调用方持有——死亡处理已置 `0x100|0x20|0x200` 的镜像由调用方带）。
+    pub flags_5c: &'a mut u32,
+    /// `unit+0x60` bit6（0xD0157 条件支的 edi；字段语义未取证——显式输入）。
+    pub f60_bit6: bool,
+    /// 树内外部调用读数（`FUN_6f46f040`／`FUN_6f631570`／`FUN_6f1e7af0`）。
+    pub ext: DeathTransitionInputs,
+}
+
+/// 死亡处理七步＋死亡转移一次（`FUN_6f65ab50(this, 0, 0)`——arg0=0／arg1=0，与 emu D3 同形；
+/// 死亡解挂体 `FUN_6f5c8a80` 的其余内部步骤未钉、不实现——见 e0247.md 增补四）。
+/// [`death_process`] 的既有签名与行为零变化（本入口＝其超集包装；`execute.rs` 既有调用点不动），
+/// 投递序追加为 report.ops 尾行。attack_chain 域无 UnitAnim 通道、对局宿主侧接线＝下一窗
+/// （e0336.md 消费注记二）。
+pub fn death_process_with_death_transition(
+    inputs: &DeathProcessInputs,
+    target: &mut AttackTargetFace,
+    ch: DeathAnimChannel<'_>,
+) -> DeathProcessReport {
+    let mut report = death_process(inputs, target);
+    let outcome = ch
+        .anim
+        .death_transition(ch.media, ch.flags_5c, true, false, ch.f60_bit6, ch.ext);
+    report
+        .ops
+        .push(DeathProcessOp::DeathTransitionDispatched { outcome });
+    report
 }

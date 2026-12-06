@@ -82,6 +82,20 @@ pub const F1FC_SWIM_0X20: u32 = 0x20;
 pub const F280_SWIM_BIT: u32 = 5;
 /// 走速注册体的登记浮点：−1.0f。
 pub const WALK_SPEED_REGISTER_FLOAT: f32 = -1.0;
+/// `[unit+0x280]` bit4（初始化写入的 `FUN_6f679fd0(记录)` 位；e0336.md 增补（四））。
+pub const F280_BIT4_0X10: u32 = 0x10;
+/// `[unit+0x280]` bit5（swim 状态位）。
+pub const F280_BIT5_0X20: u32 = 0x20;
+/// swim 三站的清除掩码（全 .text 83/81 形扫描——e0336.md 增补（四））。
+pub const F280_SWIM_CLEAR_MASK_0XDF: u32 = 0xdf;
+/// swim bit5 三写体（调用方与触发时机＝运行期配方，未取证——三站纯函数不接调用方）。
+pub const SWIM_WRITE_BODIES: [u32; 3] = [0x6f65_5820, 0x6f66_6d50, 0x6f67_a860];
+/// 初始化写入体＝单位初始化体 `FUN_6f66c930`（站 0x6f66ce1b/2d/ca7c-daac）。
+pub const FN_UNIT_INIT_BODY: u32 = 0x6f66_c930;
+/// 初始化写入的移动记录读链（`FUN_6f668680`→`FUN_6f03f510`）。
+pub const SIDE_INIT_MOVE_CHAIN: [u32; 2] = [0x6f66_8680, 0x6f03_f510];
+/// 初始化写入的 bit4 来源体。
+pub const FN_SIDE_INIT_BIT4: u32 = 0x6f67_9fd0;
 
 /// 绘制入口两出参的预置值（0x6f182447／0x6f18245c）：kind7 {1.0,1.0,1.0}、kind8 {0,0,0}（派发只改首字）。
 pub const PUMP_PRESET: [EventOut; 2] = [
@@ -130,6 +144,65 @@ pub fn rate_readout(stored: f32) -> f32 {
 /// 仅 ZF（相等）⇒ 1 位 ⇒ 奇 ⇒ jnp 跳。即 jp ⇔ 非有序相等。
 pub fn ordered_equal(a: f32, b: f32) -> bool {
     a == b
+}
+
+/// `FUN_6f66c930` 初始化写入的来源面（e0336.md 增补（四）——字段语义未取证，不解释）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SideInitSources {
+    /// init 块 `+0x184`（→ `[unit+0x2f8]`）。
+    pub block_184: f32,
+    /// init 块 `+0x188`（→ `[unit+0x2fc]`）。
+    pub block_188: f32,
+    /// 移动记录 `+0x6c`（→ `[unit+0x1fc]`；经 `FUN_6f668680`→`FUN_6f03f510`）。
+    pub move_rec_6c: u32,
+    /// `FUN_6f679fd0(记录)` 读数（→ `[unit+0x280]` bit4）。
+    pub bit4_set: bool,
+}
+
+/// `[unit+0x280]` 的 swim 三写站（e0336.md 增补（四）；触发时机＝运行期配方，未取证——显式触发输入，不接调用方）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SwimWriteStation {
+    /// `FUN_6f655820`：清 0xDF。
+    Clear6f655820,
+    /// `FUN_6f666d50`：置 0x20＋清 0xDF。
+    SetThenClear6f666d50,
+    /// `FUN_6f67a860`：置＋清＋置。
+    SetClearSet6f67a860,
+}
+
+impl UnitSide {
+    /// 初始化写入（`FUN_6f66c930`；e0336.md 增补（四）；站 0x6f66ce1b/2d/ca7c-daac）：
+    /// `[unit+0x2f8]`←init 块+0x184、`[unit+0x2fc]`←init 块+0x188、`[unit+0x1fc]`←移动记录+0x6c、
+    /// `[unit+0x280]` bit4←`FUN_6f679fd0(记录)`。来源字段语义未取证——显式输入，不解释。
+    /// 同属 FUN_6f66c930 的出生→站立触发＝创建站登记面（见 `unit_attrs::UnitBirthInit`）。
+    pub fn apply_side_init(&mut self, src: &SideInitSources) {
+        self.f2f8 = src.block_184;
+        self.f2fc = src.block_188;
+        self.f1fc = src.move_rec_6c;
+        if src.bit4_set {
+            self.f280 |= F280_BIT4_0X10;
+        } else {
+            self.f280 &= !F280_BIT4_0X10;
+        }
+    }
+
+    /// swim bit5 写站纯函数（三体六站——e0336.md 增补（四）；触发显式输入，不接调用方）。
+    pub fn apply_swim_write_station(&mut self, station: SwimWriteStation) {
+        match station {
+            SwimWriteStation::Clear6f655820 => {
+                self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
+            }
+            SwimWriteStation::SetThenClear6f666d50 => {
+                self.f280 |= F280_BIT5_0X20;
+                self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
+            }
+            SwimWriteStation::SetClearSet6f67a860 => {
+                self.f280 |= F280_BIT5_0X20;
+                self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
+                self.f280 |= F280_BIT5_0X20;
+            }
+        }
+    }
 }
 
 impl UnitAnim {

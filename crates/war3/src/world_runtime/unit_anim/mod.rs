@@ -4,11 +4,13 @@
 //! 媒体序列号）＋**CAnim 动画对象时钟**（[`AnimClock`]）。每帧 `draw(now)`＝精灵绘制入口的动画段：
 //!
 //! 1. 速率 `[精灵+0x190]`→`[动画对象+0x48]`（`FUN_6f12fb80`）；
-//! 2. 序列字 0xfffe ⇒ **序列初始化体** `FUN_6f183a30`：环空 ⇒ 序列字 0xffff、置 SEQS[0]；否则按权重以全局精灵 RNG
-//!    在环头记录候选中抽一媒体序列号（**单候选也抽一次**，F2）⇒ 通知槽 8（环头首 id）⇒ 记录旗 0x80／0x100／0x200／
-//!    0x800 的旁路（速率通知／CAnim 旗 0x10 保存恢复／精灵旗标——本面只登记 [`AnimSideEvent`]）⇒ 记录旗 `&= ~0xac0` ⇒
-//!    模型置序 `FUN_6f12fa70(模型, 序列号, 精灵旗标 0x4000000 ? 8 : 0)` ⇒ 记录旗 0x40（随机起步）⇒ 计数槽
-//!    `[0x6fbe3d6c]=(旧值+0x6b)&0xff`、该序列时刻＝区间起点＋计数（置位帧不推进）；
+//! 2. 序列字 0xfffe ⇒ **序列初始化体** `FUN_6f183a30`：**入口清精灵旗 0x4000000、残值入第三参候选**（K4，
+//!    e0336.md 增补（三）站 0x6f183a5d/a62）；环空 ⇒ 序列字 0xffff、置 SEQS[0]；否则按权重以全局精灵 RNG
+//!    在环头记录候选中抽一媒体序列号（**单候选也抽一次**，F2）⇒ 通知槽 8（环头首 id）⇒ 记录旗 0x80／0x100／0x200 的
+//!    旁路（速率通知／CAnim 旗 0x10 保存恢复——本面只登记 [`AnimSideEvent`]）⇒ **记录旗 0x800 并入第三参候选**
+//!    （K4 站 0x6f183ad1/ad9——0x800 是记录旗非精灵旗）⇒ 记录旗 `&= ~0xac0` ⇒ 模型置序
+//!    `FUN_6f12fa70(模型, 序列号, 第三参候选≠0 ? 8 : 0)`（K4 站 0x6f183b37–3f：`neg edi; sbb edi,edi; and edi,8`）⇒
+//!    记录旗 0x40（随机起步）⇒ 计数槽 `[0x6fbe3d6c]=(旧值+0x6b)&0xff`、该序列时刻＝区间起点＋计数（置位帧不推进）；
 //! 3. **显式时间推进核** `FUN_6f77a1e0(now=[0x6fbe3d70])`（[`AnimClock`]）⇒ **回绕核** `FUN_6f77ba30`：非循环命界钳位、
 //!    置停活位、首次命界回调；循环真模回绕、每次回绕回调；
 //! 4. 回调＝**队尾推进体** `FUN_6f183970`：循环回绕 ⇒ 队深 >1 弹头、否则重选重起；非循环结束 ⇒ 记录旗 0x400 或队深 >1
@@ -25,8 +27,9 @@
 //! - E-0336 消费（UANIM-3，2026-12-06）已落：深队列排队判据＝入队前环尾记录首候选的循环性、旗 bit12＝换头保尾／
 //!   无 bit12＝截深 1、CAnim 旗 0x10 保存／恢复两体与初始化体接线、kind7＋kind8 每帧泵与两切换回调
 //!   （[`switch`]）、生命周期四站消息驱动与出生两路（[`lifecycle`]）。仍不落：旧记录激活字的释放门、相位携带、
-//!   零匹配请求在深队列上的截尾（`FUN_6f186590` 零候选支 `(旗&3)==0 ∧ 深>1` ⇒ 弹尾至深 1——只记）、
-//!   初始化体把记录旗 0x800 并入置序第三参与入口清精灵旗 0x4000000（R100 读法不同，列勘误候选）。
+//!   零匹配请求在深队列上的截尾（`FUN_6f186590` 零候选支 `(旗&3)==0 ∧ 深>1` ⇒ 弹尾至深 1——只记）。
+//! - E-0336 增补消费（UANIM-W4，2026-12-06）：K4 真字节定谳落码（e0336.md 增补（三）——第三参＝(入口精灵旗
+//!   0x4000000 残值 ∨ 记录旗 0x800)?8:0 且入口清精灵旗；R100「置精灵旗 0x800」读法勘误，emu K1–K3 位级）。
 
 pub mod clock;
 pub mod engine;
@@ -103,7 +106,9 @@ pub enum AnimSideEvent {
     OrderNotify,
     /// 记录旗 0x80：初始化后 `vt[0x2c](1.0f)`（速率通知）。
     RateNotify,
-    /// 记录旗 0x800：R100 读法「置精灵旗标 0x800」（初始化体 pins 读法不同——列勘误候选，行为沿 R100）。
+    /// 记录旗 0x800 的旁路。**K4 勘误后不再发射**（e0336.md 增补（三）：0x800 是记录旗非精灵旗，真字节把它并入
+    /// 置序第三参候选、不清不置精灵旗标——R100「置精灵旗标 0x800」读法作废；枚举臂保留作审计面占位，
+    /// 旧向量解析遇它按 K4 改判）。
     SpriteFlagOr(u32),
     /// 走速注册体的直写支 `FUN_6f186f60(精灵, [unit+0x300])`（体未登记）：载荷＝`[unit+0x300]` 位型。
     WalkSpeedDirectWrite(u32),
@@ -460,11 +465,19 @@ impl UnitAnim {
     }
 
     /// 序列初始化体 `FUN_6f183a30`（序列字 0xfffe 支；A11 pins、F1／F2、G4 前置、G5；E-0336 ⑦ 旗 0x10 两体接线——
-    /// 附录 U5B／U5C）：入口保存动画对象旗 0x10；记录旗含 0x300 ⇒ 置序前恢复（实参＝`0x100 ∧ ¬0x200`）、置序后
-    /// 恢复（实参＝保存值≠0）；随机起步在两站之后。
+    /// 附录 U5B／U5C；E-0336 增补（三）K4 真字节——emu K1–K3 位级）：**入口清精灵旗 0x4000000、残值入第三参候选**；
+    /// 记录旗含 0x300 ⇒ 置序前恢复（实参＝`0x100 ∧ ¬0x200`）、置序后恢复（实参＝保存值≠0）；记录旗 0x800 并入
+    /// 第三参候选；随机起步在两站之后。
     pub fn init_sequence(&mut self, g: &mut UnitAnimGlobals, media: &UnitMedia) {
         // 入口：保存体 FUN_6f134be0（模型在 ⇒ 读动画对象旗 0x10；环空支同样经过、不恢复）。
         let saved = self.clock.save_flag_0x10();
+        // K4（站 0x6f183a5d `and eax,0xfbffffff`＋0x6f183a62 `and edi,0x4000000`）：入口清精灵旗 0x4000000、残值入 edi。
+        let sprite_residual = if self.sprite_flag_0x4000000 {
+            SPRITE_FLAG_0X4000000
+        } else {
+            0
+        };
+        self.set_sprite_flag_0x4000000(false);
         let Some(head) = self.records.first().cloned() else {
             // 环深 0：序列字 0xffff、置 SEQS[0]。
             self.seq_word = SEQ_WORD_EMPTY;
@@ -481,12 +494,15 @@ impl UnitAnim {
         if head.flags & ring::FLAG_RATE_NOTIFY != 0 {
             self.side_events.push(AnimSideEvent::RateNotify);
         }
+        // K4（站 0x6f183ad1 `and eax,0x800`＋0x6f183ad9 `or edi,eax`）：记录旗 0x800 并入第三参候选
+        // （0x800 是记录旗非精灵旗——R100「置精灵旗标 0x800」读法勘误，e0336.md 增补（三）；不再发 SpriteFlagOr）。
+        let mut third_candidate = sprite_residual;
         if head.flags & ring::FLAG_SPRITE_0X800 != 0 {
-            self.sprite_flags |= 0x800;
-            self.side_events.push(AnimSideEvent::SpriteFlagOr(0x800));
+            third_candidate |= ring::FLAG_SPRITE_0X800;
         }
         self.records[0].flags &= !ring::INIT_CLEARED_FLAGS;
-        let third = if self.sprite_flag_0x4000000 { 0x8 } else { 0 };
+        // K4（站 0x6f183b37–3f `neg edi; sbb edi,edi; and edi,8`）：第三参 ∈ {0,8}。
+        let third = if third_candidate != 0 { 0x8 } else { 0 };
         let restores = head.flags & (ring::FLAG_SAVE_0X100 | ring::FLAG_RESTORE_0X200) != 0;
         if restores {
             // 置序前：实参＝记录旗 0x100 ∧ ¬0x200（0x300 ⇒ 0）。

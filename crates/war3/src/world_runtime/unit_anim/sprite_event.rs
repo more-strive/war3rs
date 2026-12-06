@@ -14,7 +14,8 @@
 //! - **旧派发包装** `FUN_6f18ead0(精灵, edx=kind)`：局部槽清零后走派发核，返回出参首字（＝派发后记录 cur）。
 //! - 派发核传给回调的浮点实参＝核内清零的栈槽（恒 0.0f），与登记时写入 +0x18 的浮点无关（本面回调不读它）。
 //!
-//! 边界（如实，未证处不外推）：有序表插入、kind0–6／9 以外的事件族用途不建模；回调体只承载本面登记过的五种
+//! 边界（如实，未证处不外推）：有序表链结构不建模（插入条件判定已落——[`ordered_table_insert_required`]，
+//! e0336.md 增补（一）Q7 T8 定谳）、kind0–6／9 以外的事件族用途不建模；回调体只承载本面登记过的五种
 //! （站立切换／行走切换／两走速查询体）与地址身份登记（体未登记——派发只留审计事件）。
 
 use super::media::UnitMedia;
@@ -47,6 +48,15 @@ pub const EVENT_RESULT_INITIAL: i32 = -1;
 pub const EVENT_RESULT_INITIAL_WALK_SPEED: i32 = 0x3f80_0000;
 /// 重发体 `FUN_6f677dd0` 的停止值（派 kind8 返回 −2 ⇒ 不重发）。
 pub const EVENT_REISSUE_STOP: i32 = -2;
+
+/// 有序表插入体（kind0 族；e0336.md 增补（一）Q7——T8 定谳）。
+pub const FN_ORDERED_INSERT: u32 = 0x6f18_ee20;
+/// 有序表插入条件判定体尾段（`FUN_6f18ecd0`）。
+pub const FN_ORDERED_GATE_BODY: u32 = 0x6f18_ecd0;
+/// 有序表双链根偏移（`[owner+0x14]`）与头走查起（`[owner+0x1c]`；比较域＝对象 `+0x18` 浮点，降序）。
+pub const ORDERED_TABLE_ROOT_OFFSET: u32 = 0x14;
+pub const ORDERED_TABLE_HEAD_OFFSET: u32 = 0x1c;
+pub const ORDERED_TABLE_FLOAT_OFFSET: u32 = 0x18;
 
 /// 登记体 `FUN_6f18edb0`（经 `FUN_6f18ecd0`）。
 pub const FN_EVENT_REGISTER: u32 = 0x6f18_edb0;
@@ -127,6 +137,15 @@ impl EventOut {
             words: [cur as u32, 0, 0],
         }
     }
+}
+
+/// 有序表插入条件（e0336.md 增补（一）Q7——T8 定谳；`FUN_6f18ecd0` 尾段
+/// `test [记录+0xd],1; jne →FUN_6f18ee20; test 回调,回调; je 跳`）＝**旗 bit0 ∨ 回调≠0**。
+/// 命中 ⇒ 另入有序表 `FUN_6f18ee20`（按 `+0x18` 浮点降序插于首个 ≤ 者，双链根 `[owner+0x14]`、
+/// 头走查起 `[owner+0x1c]`）。回调≠0 以登记回调在场承载（`Option` 有值；地址身份回调含地址 0 的
+/// `Opaque` 形在产品无构造点）。表本体（链结构）不建模——本面只落判定。
+pub fn ordered_table_insert_required(flags: u8, callback: Option<EventCallback>) -> bool {
+    flags & EVENT_FLAG_ORDERED_TABLE != 0 || callback.is_some()
 }
 
 /// 一次派发的读数：是否进了回调、出参。

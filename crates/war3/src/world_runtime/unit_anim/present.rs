@@ -4,6 +4,10 @@
 //! - **进程一份**＝引擎进程级槽位的承载：[`UnitAnimGlobals`]（全局精灵 RNG／随机起步计数槽／全局 OR 掩码）
 //!   ＋逐在场单位一份 [`UnitAnimInstance`]（[`UnitAnim`]＋共享媒体 [`Rc`]`<[`UnitMedia`]>`＋装载钟读数）；
 //! - **挂接＝建精灵**（S8.1–S8.2：`+0x8c(0,0,0)` 后 `+0x90(4,0,0)`，经 [`UnitAnim::build_sprite`]）；
+//! - **挂接＝出生→站立消费**（E-0336 增补（一）：创建站（script 域 `CreateUnit` 臂）在 [`UnitAttrState::
+//!   birth_stand_pending`] 登记「出生→站立待施加」（并列生命周期请求队列——非 [`AnimRequest`] 族），
+//!   [`UnitAnimHost::take_requests`] 取走后已挂接者当场施加、未挂接者暂存至首次挂接、媒体缺席者弃；
+//!   施加＝同体初始化写入＋`request_birth_stand(media, true)`，每单位恰一次）；
 //! - **边界事件消费站**：[`UnitAttrState::take_anim_requests`] 取走 `AnimRequest` 一族，按既定桥映射施加
 //!   （按索引→`request_index`；经 CUnit 槽重发→`set_tags`＋`slot_8c`；共核直交→`request_ids`）；
 //! - **每帧推进**：逐实例 [`UnitAnim::draw`]`(now)`——`now`＝调用方显式交入的呈现帧时间戳（对局毫秒；
@@ -27,10 +31,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use crate::world_entities::EntityId;
-use crate::world_runtime::unit_attrs::{AnimRequest, UnitAttrState};
+use crate::world_runtime::unit_attrs::{AnimRequest, UnitAttrState, UnitBirthStandPending};
 
 use super::lifecycle::MessageOutcome;
-use super::switch::UnitSide;
+use super::switch::{SideInitSources, UnitSide};
 use super::{UnitAnim, UnitAnimGlobals, UnitMedia};
 
 /// 暂存请求的存活步数上限（每经一次取用步且仍不可施加则计一步；超过即弃）。
@@ -66,6 +70,8 @@ pub struct UnitAnimInstance {
     pub load_clock_ms: i32,
     /// 最近一次 `draw` 的返回值（端回调中止＝0）。
     pub last_ret: u32,
+    /// 出生→站立已施加（创建站桥——每单位恰一次；E-0336 增补（一））。
+    pub birth_stand_applied: bool,
 }
 
 /// 宿主计数（审计面；单调累加）。
@@ -78,6 +84,10 @@ pub struct HostCounts {
     pub dropped: u32,
     /// 推进次数（逐实例逐帧计）。
     pub advanced: u32,
+    /// 出生→站立施加次数（创建站桥消费；每单位恰一次）。
+    pub birth_stand_applied: u32,
+    /// 出生→站立待施加在媒体缺席单位上的弃数。
+    pub birth_stand_dropped: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +112,8 @@ pub struct UnitAnimHost {
     live: BTreeMap<i32, Live>,
     /// 挂接前入队、尚不可施加的请求（句柄→入队序）。
     pending: BTreeMap<i32, Vec<Pending>>,
+    /// 出生→站立待施加、尚未挂接的登记（创建站桥暂存——首次挂接时消费）。
+    birth_stand_deferred: BTreeMap<i32, UnitBirthStandPending>,
     load_clock: LoadClock,
     /// 计数（审计面）。
     pub counts: HostCounts,
@@ -125,6 +137,25 @@ fn apply(a: &mut UnitAnim, media: &UnitMedia, req: &AnimRequest) {
     }
 }
 
+/// 出生→站立的施加（E-0336 增补（一）；每单位恰一次——`birth_stand_applied` 旗防重）：
+/// 同体 `FUN_6f66c930` 的初始化写入（e0336.md 增补（四）；来源＝登记载荷，创建站现缺省零——真值
+/// UANIM-EV4/运行期沿留）→`request_birth_stand(media, true)`＝`FUN_6f66b7b0(记录, birth=1, ubersplat=1)`
+/// （站 0x6f66ceb9）。**裁定（消费注记二）**：创建站的 `FUN_6f66b7b0` 与挂接时的 [`UnitAnim::build_sprite`]
+/// （建精灵体 `FUN_6f6a0d80` 的 S8.1–S8.2 两站）是**两次独立请求**——两体不同、站形不同
+/// （`(0,0x200,1)`→时长选路 vs `(0,0,0)`/`(4,0,0)`），创建路径证据只点名初始化体尾段；
+/// 保守形＝既有 build_sprite 保留、另投出生→站立一次。
+fn apply_birth_stand(inst: &mut UnitAnimInstance, pending: &UnitBirthStandPending) {
+    let src = SideInitSources {
+        block_184: pending.init.block_184,
+        block_188: pending.init.block_188,
+        move_rec_6c: pending.init.move_rec_6c,
+        bit4_set: pending.init.bit4_set,
+    };
+    inst.anim.side.apply_side_init(&src);
+    inst.anim.request_birth_stand(&inst.media, true);
+    inst.birth_stand_applied = true;
+}
+
 impl UnitAnimHost {
     pub fn new() -> Self {
         Self {
@@ -132,6 +163,7 @@ impl UnitAnimHost {
             instances: BTreeMap::new(),
             live: BTreeMap::new(),
             pending: BTreeMap::new(),
+            birth_stand_deferred: BTreeMap::new(),
             load_clock: LoadClock::AtAttach,
             counts: HostCounts::default(),
         }
@@ -185,6 +217,7 @@ impl UnitAnimHost {
         for h in &gone {
             self.live.remove(h);
             self.pending.remove(h);
+            self.birth_stand_deferred.remove(h);
             if self.instances.remove(h).is_some() {
                 self.counts.detached += 1;
             }
@@ -216,8 +249,14 @@ impl UnitAnimHost {
                         anim,
                         load_clock_ms,
                         last_ret: 0,
+                        birth_stand_applied: false,
                     };
                     inst.anim.build_sprite(&inst.media);
+                    // 出生→站立消费（E-0336 增补（一）；首挂接时消费创建站登记——见 apply_birth_stand 裁定）。
+                    if let Some(pending) = self.birth_stand_deferred.remove(&u.handle) {
+                        apply_birth_stand(&mut inst, &pending);
+                        self.counts.birth_stand_applied += 1;
+                    }
                     if let Some(list) = self.pending.remove(&u.handle) {
                         let n = list.len() as u32;
                         for p in list {
@@ -235,7 +274,8 @@ impl UnitAnimHost {
     }
 
     /// 取用一步：施加已挂接单位的请求；媒体缺席的弃；尚未入活性集的暂存（有界——每经一步计一步，
-    /// 超过 [`PENDING_MAX_AGE_STEPS`] 即弃）。
+    /// 超过 [`PENDING_MAX_AGE_STEPS`] 即弃）。同时取走创建站的出生→站立登记（已挂接者当场施加、
+    /// 未挂接者暂存至首次挂接、媒体缺席者弃）。
     pub fn take_requests(&mut self, attrs: &mut UnitAttrState) {
         let mut expired = Vec::new();
         for (h, list) in &mut self.pending {
@@ -248,6 +288,21 @@ impl UnitAnimHost {
         }
         for h in expired {
             self.counts.dropped += self.pending.remove(&h).map_or(0, |l| l.len() as u32);
+        }
+        for (h, pending) in attrs.take_birth_stand_pending() {
+            match self.instances.get_mut(&h) {
+                Some(inst) if !inst.birth_stand_applied => {
+                    apply_birth_stand(inst, &pending);
+                    self.counts.birth_stand_applied += 1;
+                }
+                Some(_) => {}
+                None if self.live.get(&h) == Some(&Live::Medialess) => {
+                    self.counts.birth_stand_dropped += 1;
+                }
+                None => {
+                    self.birth_stand_deferred.insert(h, pending);
+                }
+            }
         }
         for (unit, request) in attrs.take_anim_requests() {
             match self.instances.get_mut(&unit) {

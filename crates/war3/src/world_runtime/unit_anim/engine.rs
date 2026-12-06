@@ -225,13 +225,55 @@ pub fn main_tag(tags: &[u32]) -> u32 {
     tags.first().copied().unwrap_or(0)
 }
 
-/// 双向站立请求体 `FUN_6f6a6050` 第二站的两路（S8.30／S8 两路甲；选路条件未逐——显式选路）。
+/// 双向站立请求体 `FUN_6f6a6050` 第二站的两路（S8.30／S8 两路甲；选路条件未逐——显式选路。
+/// 真选路＝[`UnitAnim::request_revive_stand`] 的 arg1 门＋排除查询极性，e0336.md 增补（一）emu R1/R2）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BidirectionalSecond {
     /// 经槽 `+0x90`：`(4,0,(x==0))`。
     ViaSlot90,
     /// 经槽 `+0x8c`：`(4,(x==0),1)`。
     ViaSlot8c,
+}
+
+/// 复生体 `FUN_6f6a6050` 的显式输入（树内非动画面；e0336.md 增补（一））。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReviveInputs {
+    /// `FUN_6f6a4f70(单位, 0, 0x6fbed0f0)` 排除查询读数。第三实参常量 `0x6fbed0f0` 未钉——只登记不展开。
+    pub exclusion_query: u32,
+    /// 归一替路读数 `[vt+0x130](&out)`（`|x−1.0|<0.001f` 时取；替值显式输入）。
+    pub vt130_normalized: f32,
+    /// 归一钳制上界 `[0x6fb593ec]`（否则 `min(x, 钳)`）。
+    pub clamp_6fb593ec: f32,
+}
+
+/// 复生体树内非动画调用记录（显式输入的调用面；引擎序）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReviveCall {
+    /// `FUN_6f03ed90([unit+0x70], edi, 0)`——edi＝调用方遗留值＝无效参（勿转录成行为）。
+    LifeWrite6f03ed90,
+    /// `FUN_6f633860`。
+    Call6f633860,
+    /// `vt+0xf4()`。
+    VtSlot0xf4,
+    /// `vt+0x148(0,1,1)`。
+    VtSlot0x148,
+    /// `FUN_6f233bc0([0x6fbe4238]+0x34, …)`。
+    Call6f233bc0,
+    /// `FUN_6f6a4f70(单位, 0, 0x6fbed0f0)` 排除查询。
+    ExclusionQuery6f6a4f70,
+    /// 尾段 `FUN_6f6a6740`。
+    Tail6f6a6740,
+}
+
+/// 复生体 `FUN_6f6a6050` 的产出。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReviveOutcome {
+    /// 归一后的 arg0（软减 1.0f；`|x−1.0|<0.001f` ⇒ `vt+0x130` 替值、否则 `min(x, 钳)`）——下游消费点未钉，只记录。
+    pub normalized: f32,
+    /// 排除查询读数是否为 0（两路第二站的极性位）。
+    pub exclusion_zero: bool,
+    /// 非动画调用记录（引擎序；不含两站与尾段——见 [`ReviveCall`] 尾臂）。
+    pub calls: Vec<ReviveCall>,
 }
 
 impl UnitAnim {
@@ -317,5 +359,75 @@ impl UnitAnim {
             BidirectionalSecond::ViaSlot8c => self.slot_8c(media, TAG_STAND, x_is_zero, 1),
             BidirectionalSecond::ViaSlot90 => self.slot_90(media, TAG_STAND, 0, x_is_zero),
         }
+    }
+
+    /// 复生体 `FUN_6f6a6050(单位, arg0=&浮点, arg1)` 全式（e0336.md 增补（一）；emu R1/R2 位级；301B，ret 8）：
+    /// - 门 vt+0x13c≠0（CUnit 下＝`FUN_6f671fc0`＝`[+0x5c]` 死亡位 0x100 取值器——**已死才走**；链式读法勘正）；
+    /// - arg0 归一（软减 1.0f；`|x−1.0|<0.001f`〔0x6fb59398〕⇒ 取 `[vt+0x130](&out)` 替值、否则 `min(x, [0x6fb593ec])`）；
+    /// - 非动画调用做显式输入的调用记录（`FUN_6f03ed90([unit+0x70], edi, 0)` 的 edi＝调用方遗留值＝无效参，勿转录成行为）；
+    /// - **arg1≠0 ⇒ `+0x8c(0,0,0)`→`+0x90(4,0,(排除查询==0))`；arg1==0 ⇒ `+0x8c(4,(排除查询==0),1)`**；
+    /// - 尾 `FUN_6f6a6740`。
+    ///
+    /// `death_bit_set`＝门读数（`[flags_5c>>8]&1`——flags_5c 由调用方持有）。门未过 ⇒ `None`（不投）。
+    pub fn request_revive_stand(
+        &mut self,
+        media: &UnitMedia,
+        death_bit_set: bool,
+        arg0: f32,
+        arg1_nonzero: bool,
+        inputs: ReviveInputs,
+    ) -> Option<ReviveOutcome> {
+        if !death_bit_set {
+            return None;
+        }
+        // arg0 归一（软浮点减法与硬件 f32 语义一致；阈值常量 [0x6fb59398]=0.001f）。
+        let normalized = if (arg0 - 1.0).abs() < 0.001 {
+            inputs.vt130_normalized
+        } else {
+            arg0.min(inputs.clamp_6fb593ec)
+        };
+        let mut calls = vec![
+            ReviveCall::LifeWrite6f03ed90,
+            ReviveCall::Call6f633860,
+            ReviveCall::VtSlot0xf4,
+            ReviveCall::VtSlot0x148,
+            ReviveCall::Call6f233bc0,
+            ReviveCall::ExclusionQuery6f6a4f70,
+        ];
+        let exclusion_zero = inputs.exclusion_query == 0;
+        if arg1_nonzero {
+            self.slot_8c(media, TAG_BIRTH, 0, 0);
+            self.slot_90(media, TAG_STAND, 0, u32::from(exclusion_zero));
+        } else {
+            self.slot_8c(media, TAG_STAND, u32::from(exclusion_zero), 1);
+        }
+        calls.push(ReviveCall::Tail6f6a6740);
+        Some(ReviveOutcome {
+            normalized,
+            exclusion_zero,
+            calls,
+        })
+    }
+
+    /// 0xD01DA 处理链模型（e0336.md 增补（一）；静态探针 20/21）：世界消息分派包装 `FUN_6f407770` 的 case 0xD01DA
+    /// →观察者解析体 `FUN_6f3dbe50`（观察者对 `[obj+0x138/0x13c]`/`[0x144/0x148]` 经 `FUN_6f044150` 解析→
+    /// 对解析出的单位 `vt+0x130(&out,1)`）→**复生体（arg1＝该调用返回值）**。
+    /// `observer_vt130_ret`＝`vt+0x130(&out,1)` 返回值显式输入（观察者对解析未钉——不落）；门与两路见
+    /// [`Self::request_revive_stand`]。英雄复活是否投 0xD01DA 未取证——接线沿留（e0336.md 消费注记二）。
+    pub fn revive_message_dispatch(
+        &mut self,
+        media: &UnitMedia,
+        death_bit_set: bool,
+        observer_vt130_ret: u32,
+        inputs: ReviveInputs,
+    ) -> Option<ReviveOutcome> {
+        self.request_revive_stand(
+            media,
+            death_bit_set,
+            // arg0＝vt+0x130 的 out（观察者链替值面——显式输入直通）。
+            inputs.vt130_normalized,
+            observer_vt130_ret != 0,
+            inputs,
+        )
     }
 }

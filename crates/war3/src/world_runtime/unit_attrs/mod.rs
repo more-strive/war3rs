@@ -398,6 +398,30 @@ pub struct AnimRequest {
     pub via_unit_slot: bool,
 }
 
+/// 单位初始化写入的来源面快照（`FUN_6f66c930`；e0336.md 增补（四）——字段语义未取证，不解释）。
+/// 产品侧 init 块/移动记录无承载＝登记时显式交入（创建站现按缺省零登记，真值＝UANIM-EV4/运行期沿留）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct UnitBirthInit {
+    /// init 块 `+0x184`（→ `[unit+0x2f8]`）。
+    pub block_184: f32,
+    /// init 块 `+0x188`（→ `[unit+0x2fc]`）。
+    pub block_188: f32,
+    /// 移动记录 `+0x6c`（→ `[unit+0x1fc]`）。
+    pub move_rec_6c: u32,
+    /// `[unit+0x280]` bit4（`FUN_6f679fd0(记录)`）。
+    pub bit4_set: bool,
+}
+
+/// 出生→站立待施加的登记载荷（创建站→呈现宿主桥；E-0336 增补（一）：
+/// 凡经共享建单位体 `FUN_6f65a140` 的创建路径都在初始化体尾段触发出生→站立(record, birth=1, ubersplat=1)——
+/// 站 `0x6f66ceb9`）。与 [`AnimRequest`] 分立：出生→站立不是 JASS 动画 native 语义，加字段会改既有契约形
+/// 与全部构造点（UANIM-W4 消费注记二「请求桥二选一」＝并列生命周期请求队列）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct UnitBirthStandPending {
+    /// 初始化写入来源面（同体 `FUN_6f66c930` 的写方，随出生→站立同站登记）。
+    pub init: UnitBirthInit,
+}
+
 /// 边界调用事件记录（保留原版调用序与载荷，供诊断与单测对拍）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum UnitBoundaryEvent {
@@ -641,6 +665,8 @@ pub struct UnitAttrState {
     pub ctx_stacks: BTreeMap<i32, Vec<i32>>,
     /// ctx 对象表登记（`0x6f2651d0` 派生面：句柄 → 对象；V5 集结登记不占槽 7）。
     pub ctx_handles: BTreeMap<i32, i32>,
+    /// 出生→站立待施加登记（E-0336 增补（一）创建站→呈现宿主桥；句柄升序——取走即清）。
+    pub birth_stand_pending: BTreeMap<i32, UnitBirthStandPending>,
     /// 可选调用轨迹记录（默认关闭，开启后逐调用记录供 T01–T27 检验）。
     pub trace: Option<UnitKernelTrace>,
 }
@@ -664,6 +690,7 @@ impl UnitAttrState {
             id_to_string: BTreeMap::new(),
             ctx_stacks: BTreeMap::new(),
             ctx_handles: BTreeMap::new(),
+            birth_stand_pending: BTreeMap::new(),
             trace: None,
         }
     }
@@ -841,6 +868,19 @@ impl UnitAttrState {
         }
         self.events = keep;
         out
+    }
+
+    /// 出生→站立待施加登记（E-0336 增补（一）创建站：初始化体尾段站 `0x6f66ceb9`＝出生→站立(record,1,1)；
+    /// 同体初始化写方随登记携带）。同句柄重登记以最新载荷覆盖。
+    pub fn mark_birth_stand_pending(&mut self, unit: i32, pending: UnitBirthStandPending) {
+        self.birth_stand_pending.insert(unit, pending);
+    }
+
+    /// 取走全部出生→站立待施加登记（句柄升序；取走即清——呈现宿主取用口）。
+    pub fn take_birth_stand_pending(&mut self) -> Vec<(i32, UnitBirthStandPending)> {
+        std::mem::take(&mut self.birth_stand_pending)
+            .into_iter()
+            .collect()
     }
 
     /// 校验 CUnit tag 门（11 个 tag 校验体共用：`+0x0c == 0x2b61676c`）。

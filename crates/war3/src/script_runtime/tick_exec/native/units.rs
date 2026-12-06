@@ -120,6 +120,18 @@ impl TickExecCore {
                     real_arg(args, 3),
                     real_arg(args, 4),
                 );
+                // 出生→站立创建站登记（E-0336 增补（一）：CreateUnit native→工厂 FUN_6f630f20@0x6f630f36 经共享
+                // 建单位体 FUN_6f65a140 ⇒ 初始化体尾段站 0x6f66ceb9＝出生→站立(record,1,1)；同体初始化写入随
+                // 登记携带——init 块/移动记录产品无承载＝缺省零登记，真值＝UANIM-EV4/运行期沿留）。
+                // 其余创建入口（CreateUnitAtLoc/CreateBlightedGoldmine/CreateUnitByName/
+                // CreateUnitAtLocByName/RestoreUnit/PlaceRandomUnit/units.doo 放置/训练完成/造尸）的
+                // FUN_6f65a140 30 方逐一归属＝UANIM-EV4，不接（见 e0336.md 消费注记二）。
+                if h != 0 {
+                    self.unit_attrs.mark_birth_stand_pending(
+                        h,
+                        crate::world_runtime::unit_attrs::UnitBirthStandPending::default(),
+                    );
+                }
                 Ok(handle_slot(h))
             }
             // FUN_6f1def50（Hplayer;IHlocation;R→Hunit）：location 解析器
