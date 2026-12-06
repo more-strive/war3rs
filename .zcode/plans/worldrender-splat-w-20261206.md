@@ -45,3 +45,9 @@
 - 全量未跑（多窗口令 2026-12-05）。
 
 ## 收班（提交后回填）
+
+- 主提交 **42f6785e**（`feat(worldrender): SPLAT-W 纯消费写码落库…`，基 68fa0bbf〔提交前 HEAD 终核；班中 HEAD 五笔前移均纯文档零 crates/〕；本窗曾以 76415ab1 首提，**数十秒内守卫式 amend** 为 42f6785e——amend 原因＝提交消息里「定向 97 个套件 0/11」实参序笔误（应为「定向 11 个套件 97/0」，fill_msg 参序 bug；消息文字修正在案，内容零变、files changed 仍=14）。files changed=**14** 回读核对＝码/套件 7 件（fallback.rs 347±＋三新子模块＋device.rs 11±＋splat_w 新套件 859 行＋stategl/w13 改锚）＋任务记录＋五共享文档 blob（e0300 +15／e0313 +4／台账 +7／TRACKS 6±／EVIDENCE 2±），零卷入他窗在途件（HUD-W3 game_hud/**、INPUT-W2 game_input/**、BOOLEXPR-4 script_runtime/**、MENU-EV3 evidence 件全数未触碰）。
+- 提交后盘面核：五共享文档 **disk raw == HEAD blob 全等（5/5）**——window_stage 自动对齐无 SKIP 残留；e0300（CRLF blob）盘面 CRLF 形、e0313/台账（LF blob）盘面 raw 形、TRACKS/EVIDENCE（混合形）raw 形；git status 我的文件面全部转净。
+- evidence_index_format：隔离树（blob 置入）**5 passed / 0 failed**（本轮最终全量重编跑内；主目录直跑无效＝共享文档走 BLOBFILE，未跑）。
+- 隔离树清理：testdata Junction 先摘、零重解析点核实后 rm；`.local/splat-w-20261206/` 中间件（blob/脚本/日志）随目录清理（数字全量入本记录）。
+- 全量未跑（多窗口令 2026-12-05）；零 REA job；零 War3.exe 启动/attach；零新 E-ID。
