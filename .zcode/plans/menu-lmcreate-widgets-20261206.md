@@ -138,4 +138,8 @@
 
 ## 登记与收班
 
-（提交后回填：提交号、files changed 核对、盘面对齐、隔离树清理。）
+- **主提交 `7b4d7cf8`**（2026-12-06 14:45；files changed=16 逐项核对，+1545/−95）：码/套件 7 件（`menuflow/{lan,runtime,assemble}.rs`、`render/frameui.rs`、`render/frameui/backend.rs`、`tests/menu_lan_e0325.rs`、新 `tests/menu_lmcreate_widgets_e0325.rs`）＋任务记录＋菜单台账 R115 节＋四详情档消费注记（e0325 二／e0315 五／e0331 三／e0223 六）＋EVIDENCE 四行开发列 token 与状态句＋TRACKS 八行（总览 TR-GLUE 行、台账末节索引菜单行、TR-GLUE 可写刀/待取证/前沿、TR-RENDER 可写刀/待取证/前沿）＋README 菜单线句。零卷入他窗在途件（battle 线 `script_runtime/*` 等仍未提交，未动）。
+- **blob 基＝`73f98fc9`**（`--base` 钉定＝提交时 HEAD）：开工 `93328b11` 之后他窗先落后落 SPLAT-EV（`28d6a41b`／`e896d34f`）与 HUD-EV3 四笔，均纯文档零 `crates/`——取数基守卫 `git diff --quiet 93328b11 73f98fc9 -- crates/ Cargo.toml Cargo.lock .cargo` 无变，代码验证不必重取；文档门 `evidence_index_format` 按最终 HEAD 的 blob 复跑 5/5。
+- **提交后盘面核**：EVIDENCE／TRACKS／README／台账／e0315 五件由 `_post_commit_sync` 自动对齐（盘面==新 blob 字节）；e0325／e0331／e0223 三件回 `SKIP-WORKTREE-SYNC`（纯 LF blob＋CRLF 盘面）＝良性——核盘面归一后==基点 blob、无他窗在途，手工写回「新 blob×CRLF 检出形」后 `git status` 净。两件 `EOL-NORMALIZE`（`frameui.rs`／`backend.rs` 盘面 CRLF 检出形→入库 LF）为守卫规则②的常规回执。
+- **隔离树清理**：`cmd /c rmdir tree\testdata` 摘 Junction（主 `testdata` 完好）→ `dir /S /AL` 零重解析点 → `rm -rf tree`。工件留存 `.local/lmcreate-w-20261206/`：`measure-before.txt`／`measure-after.txt`（修前/修后读数）、`run3-dotA/`（`run.log`＋`s9.png`＋`s9_dotA_c.png`）、`final.summary.txt` 与各轮日志、`run-INCIDENT-wholecrate-aborted.log`（事故记录）、驱动与账目脚本、`menu_preview.exe`（`bf074491…`，本刀构建，供复测；发布位 `dist/menu-preview/` 未动仍为第 114 轮包 `453ccdf3…`；主目录 `target/release/menu_preview.exe` 被本次构建覆盖为同哈希——可再生构建产物）。
+- 本节为提交后回填（账目补丁提交）。全量未跑（多窗口令 2026-12-05）。
