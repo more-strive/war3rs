@@ -97,8 +97,7 @@ fn prev_codepoint_start(bytes: &[u8], pos: usize) -> usize {
 }
 
 /// 截断省略体 `FUN_6f2a2540(src, font, max_w, font_h, dst, dst_cap)`（`0x6f2a2540..0x6f2a26a1`，
-/// E-0331 增补 Q11 逐句语义表）。
-///
+/// E-0331 增补 Q11 逐句语义表）。///
 /// - `advance(ch)`：单码点渲染宽（UI 域；原版由 `FUN_6f17fa90(font, …)` 的字形宽累加给出。
 ///   **E-0334 事实⑦ C8 已闭内环**（`0x6f0db5c0` 适配环逐式＝
 ///   [`crate::render::frameui::fit_e0334`]，预算式/首超停/used_w 位级在案）——本函数
@@ -172,6 +171,183 @@ pub fn fit_text_ellipsis(
     }
     buf.extend_from_slice(ELLIPSIS.as_bytes());
     String::from_utf8_lossy(&buf).into_owned()
+}
+
+// ===========================================================================
+// LAN 房间列表行文本装配（FUN_6f2c5c80 纯核；E-0331 增补「MENU-EV3：未决③ 闭」
+// ＝probe_e0331c_menu_ev3_rowtext.py 32/32。2026-12-06 M-MISC-W2 消费窗落码）
+// ===========================================================================
+
+/// 行装配体（FUN_6f2c5c80，len 0x149 整函数钉 sha256 `598774a2…89ff`，尾 ret 0xc）。
+///
+/// **接线点登记（未接线）**：FUN_6f2c5c80 的写目的地（`Storm!#501` 覆写的「行」
+/// 缓冲）在 `docs/evidence/e0331.md` 增补节与探针里均未钉到字段/出参级——E-0317
+/// 契约 C2 是屏 5 `CMapListBoxItem`（地图列表）面，本装配体是屏 8 房间列表行；
+/// 产品 `menuflow/lan.rs` 的 `MapListRowOverlay.text`（`format!("{} ({})", …)`）
+/// 只是结构复用承载。故本窗只落纯核、不改 lan.rs；待「行」缓冲归属（vtable 槽/
+/// 出参面）取证后接线。
+pub const FN_GAME_LIST_ROW_TEXT: u32 = 0x6f2c_5c80;
+/// 观察者谓词体（FUN_6f2c6c20＝(adv_flags>>4)&1；§R3.obs_bit 字节钉）。
+pub const FN_ROW_TEXT_PRED_OBSERVERS: u32 = 0x6f2c_6c20;
+/// 裁判谓词体（FUN_6f2e0990＝(adv_flags>>0x16)&1；§R3.ref_bit 字节钉）。
+pub const FN_ROW_TEXT_PRED_REFEREES: u32 = 0x6f2e_0990;
+/// 测宽体（FUN_6f17fb90；§R1.measure：ecx=font、edx=&buf2、栈:len,f,out）。
+pub const FN_MEASURE_WIDTH: u32 = 0x6f17_fb90;
+/// 截断省略体（FUN_6f2a2540＝Q11 既有承载 [`fit_text_ellipsis`]）。
+pub const FN_FIT_ELLIPSIS: u32 = 0x6f2a_2540;
+
+/// Storm 导入桩（IAT jmp 槽；§R4 四钉）。
+pub const IAT_STORM_501: u32 = 0x6f94_e680;
+/// Storm!#503 IAT 槽。
+pub const IAT_STORM_503: u32 = 0x6f94_e684;
+/// Storm!#578 IAT 槽。
+pub const IAT_STORM_578: u32 = 0x6f94_e5c4;
+/// Storm!#506 IAT 槽。
+pub const IAT_STORM_506: u32 = 0x6f94_e750;
+/// Storm!#501 跳板站（`0x6f120634＝jmp [IAT_STORM_501]`；真体 0x1503a6c0）。
+pub const STORM_ORDINAL_501_VA: u32 = 0x6f12_0634;
+/// Storm!#503 跳板站（真体 0x1503ac60）。
+pub const STORM_ORDINAL_503_VA: u32 = 0x6f12_063a;
+/// Storm!#578 跳板站（真体 0x1503ae30）。
+pub const STORM_ORDINAL_578_VA: u32 = 0x6f12_05d4;
+/// Storm!#506 跳板站（真体 0x1503ab50）。
+pub const STORM_ORDINAL_506_VA: u32 = 0x6f12_06e2;
+
+/// 行/截断/标签/查表缓冲 cap（§R1 每站 0x40；`GAMELIST_OBSERVERS` 查表 cap 同）。
+pub const GAME_LIST_ROW_CAP: usize = 0x40;
+/// 行标题可用宽常数（`0x6f986398`＝f32 0.3375，bytes `cdccac3e`；§R1.const）。
+pub const GAME_LIST_ROW_MAX_W: f32 = 0.3375;
+/// `GAMELIST_OBSERVERS` 键串 VA（§R1.key_obs）。
+pub const GAMELIST_OBSERVERS_KEY_VA: u32 = 0x6f98_4fbc;
+/// `GAMELIST_REFEREES` 键串 VA（§R1.key_ref）。
+pub const GAMELIST_REFEREES_KEY_VA: u32 = 0x6f98_4fd0;
+/// 查得空回落 `''` 串 VA（§R1.fallback：`mov ecx,0x6f950d90;cmove eax,ecx`）。
+pub const GAMELIST_FALLBACK_EMPTY_VA: u32 = 0x6f95_0d90;
+/// 格式串 VA＋字面值（§R1.fmt：`"(%u/%u)%s"`；首 %u←块+0xb8（当前数）、
+/// 次 %u←块+0xb0（Q10 对合 slots_total））。
+pub const GAMELIST_ROW_FMT_VA: u32 = 0x6f98_4fe4;
+/// 格式串字面值。
+pub const GAMELIST_ROW_FMT: &str = "(%u/%u)%s";
+/// 色码头 VA＋字面值（§R1.col503_色彩头：`" |CFFFED312"`）。
+pub const GAMELIST_ROW_COLOR_HEAD_VA: u32 = 0x6f98_4ff0;
+/// 色码头字面值。
+pub const GAMELIST_ROW_COLOR_HEAD: &str = " |CFFFED312";
+/// 色码尾 VA＋字面值（§R1.col503_色彩尾：`"|R"`）。
+pub const GAMELIST_ROW_COLOR_TAIL_VA: u32 = 0x6f97_a41c;
+/// 色码尾字面值。
+pub const GAMELIST_ROW_COLOR_TAIL: &str = "|R";
+/// 观察者位（adv_flags bit4；§R3.obs_bit `shr eax,4;and eax,1`）。
+pub const ADV_FLAG_OBSERVERS: u32 = 1 << 4;
+/// 裁判位（adv_flags bit0x16；§R3.ref_bit `shr eax,0x16;and eax,1`）。
+pub const ADV_FLAG_REFEREES: u32 = 1 << 0x16;
+
+/// Storm!#501（真体 0x1503a6c0）覆写原语：`dst[0]` 起覆写＋NUL 收尾＋cap−1
+/// 截断，返回拷贝长度（§R5.501_overwrite/501_cap 向量位级；尾部原字节保留）。
+/// `cap == 0` 契约外（向量最小 cap=4），不定义。
+pub fn storm_str_501(dst: &mut [u8], src: &[u8], cap: usize) -> usize {
+    assert!(cap >= 1 && cap <= dst.len(), "cap 契约外");
+    let n = src.len().min(cap - 1);
+    dst[..n].copy_from_slice(&src[..n]);
+    dst[n] = 0;
+    n
+}
+
+/// Storm!#503（真体 0x1503ac60）有界追加原语：在 `dst[..cap]` 的首个 NUL 处
+/// 接续 `src`（受 `cap−1` 界）；`dst[..cap]` 内无 NUL ⇒ 不拷贝、仅守卫
+/// `NUL@dst[cap−1]`；返回新长度（§R5.503_cat/cat_empty/cat_nonul 向量位级）。
+/// 守卫站与追加尾 NUL 的写序不可分辨（向量两形同果），按行为级落。
+pub fn storm_str_503(dst: &mut [u8], src: &[u8], cap: usize) -> usize {
+    assert!(cap >= 1 && cap <= dst.len(), "cap 契约外");
+    match dst[..cap].iter().position(|&b| b == 0) {
+        Some(p) => {
+            let room = cap - p - 1;
+            let n = src.len().min(room);
+            dst[p..p + n].copy_from_slice(&src[..n]);
+            dst[p + n] = 0;
+            dst[cap - 1] = 0;
+            p + n
+        }
+        None => {
+            dst[cap - 1] = 0;
+            cap - 1
+        }
+    }
+}
+
+/// Storm!#506（真体 0x1503ab50）＝strlen（§R5.506 向量；仅首参有效）。
+pub fn storm_str_506(s: &[u8]) -> usize {
+    s.iter().position(|&b| b == 0).unwrap_or(s.len())
+}
+
+/// Storm!#578（真体 0x1503ae30）有界格式化承载形：Rust 格式化后按 `cap−1`
+/// 字节截断＋NUL 语义（§R5.snprintf 向量；`%u`/`%s`/`%%` 展开属 CRT 公有行为
+/// ——引擎体 `0x1503a3f0` 委托 MSVCR `!_vsnprintf`，格式串字节已 §R1 钉）。
+pub fn storm_str_578_capped(body: String, cap: usize) -> Vec<u8> {
+    let mut b = body.into_bytes();
+    b.truncate(cap - 1);
+    b
+}
+
+/// LAN 房间列表行文本装配纯核（FUN_6f2c5c80 七站序；**静态钉级**——整函数无
+/// 执行台向量，站序/字段源均 §R1/§R3 静态字节钉）。
+///
+/// - 输入：局名（`this+0xc` 块首）、当前数（块+0xb8→`[this+0xc4]`）、总槽
+///   （块+0xb0→`[this+0xbc]`）、`adv_flags`（Q10 解码出参块+0x34）、两条标签
+///   本地化串（键名是钉、串值是本地化面＝显式输入）、测宽闭包
+///   （FUN_6f17fb90 承载：输入 buf2 与 font_h、输出宽）、font_h、截断内环
+///   advance（[`fit_text_ellipsis`] 既有承载的逐字宽闭包）；
+/// - 输出＝行文本字节串（cap 0x40）＝局名（截断）＋金色码包裹的
+///   `(cur/max)观察者/裁判标签`。
+pub fn game_list_row_text(
+    game_name: &str,
+    cur: u32,
+    max: u32,
+    adv_flags: u32,
+    observers_label: &str,
+    referees_label: &str,
+    measure: &dyn Fn(&[u8], f32) -> f32,
+    font_h: f32,
+    advance: &dyn Fn(char) -> f32,
+) -> Vec<u8> {
+    // ① 键选：观察者谓词≠0→OBSERVERS；否则裁判谓词≠0→REFEREES；两假→查表
+    //    空回落 ''（cmove；§R1.key_obs/key_ref/fallback＋§R3 两谓词位）。
+    let label = if adv_flags & ADV_FLAG_OBSERVERS != 0 {
+        observers_label
+    } else if adv_flags & ADV_FLAG_REFEREES != 0 {
+        referees_label
+    } else {
+        ""
+    };
+    // ② 格式化：Storm!#578(buf2, 0x40, "(%u/%u)%s", cur, max, label)——
+    //    首 %u←[this+0xc4]、次 %u←[this+0xbc]（§R1.fmt_args）。
+    let buf2 = storm_str_578_capped(format!("({}/{}){}", cur, max, label), GAME_LIST_ROW_CAP);
+    // ③ 测宽：Storm!#506 strlen(buf2)→FUN_6f17fb90(ecx=font, edx=&buf2, len, f, out)。
+    let _ = storm_str_506(&buf2);
+    let w = measure(&buf2, font_h);
+    // ④ 截断：FUN_6f2a2540(src=局名, font, max_w=0.3375−测宽, font_h, dst, 0x40)；
+    //    fit_chars==0→空（Q11 既有承载）。
+    let truncated = fit_text_ellipsis(
+        game_name,
+        GAME_LIST_ROW_MAX_W - w,
+        GAME_LIST_ROW_CAP,
+        advance,
+    );
+    // ⑤ 列装：#501 覆写行＝截断局名→#503 ×3（色码头→buf2→色码尾；cap 0x40 每站）。
+    let mut row = [0u8; GAME_LIST_ROW_CAP];
+    storm_str_501(&mut row, truncated.as_bytes(), GAME_LIST_ROW_CAP);
+    storm_str_503(
+        &mut row,
+        GAMELIST_ROW_COLOR_HEAD.as_bytes(),
+        GAME_LIST_ROW_CAP,
+    );
+    storm_str_503(&mut row, &buf2, GAME_LIST_ROW_CAP);
+    storm_str_503(
+        &mut row,
+        GAMELIST_ROW_COLOR_TAIL.as_bytes(),
+        GAME_LIST_ROW_CAP,
+    );
+    let len = storm_str_506(&row);
+    row[..len].to_vec()
 }
 
 #[cfg(test)]
