@@ -43,3 +43,11 @@
 - `evidence_index_format`：隔离树（git archive HEAD 93328b11＋本窗全部 blob/新件叠置、独立 target、testdata Junction）实跑——见收班节回填。
 - 全量未跑（多窗口令 2026-12-05）；本窗零 crates/ 触碰。
 - 断点续跑说明：本窗曾遇模型流中断一次（编排窗续跑指令），续跑点=「写静态探针」；续跑后先 `git status`/`ls` 核对落点（盘面仅 probe_splat_ev_emu.py）再续，未重开工。
+
+## 收班（提交后回填）
+
+- 主提交 **28d6a41b**（`feat(worldrender): SPLAT-EV 纯取证窗落库…`，基于 93328b11）：files changed=**13** 回读核对＝8 blob 条目（五证据档＋EVIDENCE＋TRACKS＋世界渲染台账）＋5 工作树件（双探针 737+575 行、双摘要 19+86 行、本任务记录 45 行）＋1615/−9；五条 SKIP-WORKTREE-SYNC＝五证据档盘面偏离基点（本窗追加段）——良性，已逐一 cat-file 核等后把盘面写平（blob 字节，disk==blob 五/五）。
+- **evidence_index_format**：隔离树（`git archive 93328b11`＋本窗 8 blob/5 新件叠置、独立 target、testdata Junction）实跑 **5 passed / 0 failed**（首轮红＝增补 token 单段超 50 字上限＋字面 `|` 未转义致列数 9 断言炸——token 拆短段＋`bit9|bit10`→`bit9·bit10` 后绿；拆分后 EVIDENCE 行仍满足 7 列）。主目录直跑无效（共享文档走 BLOBFILE），未跑。
+- 提交脚本守卫：八 blob 双通道基点守卫（追加式 startswith／替换式「逆替换还原==HEAD blob」逐字节）＋HEAD CAS＝window_stage 自带；blob 基=93328b11 守卫全过。
+- 全量未跑（多窗口令 2026-12-05）；零 crates/ 触碰；零 REA job；零 War3.exe 启动/attach；零新 E-ID（E-0337 未用）。
+- 收尾清理：隔离树已 rm（junction 先摘、0 重解析点核实）；`.local/splat-ev/` 中间件（blob/脚本/分段稿）随目录清理（内容已全量入 git）。
