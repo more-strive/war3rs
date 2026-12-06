@@ -7,7 +7,10 @@
 //!   钳制到视口 `[DAT_6fbb8904..0x6fbb8910] ±1.0`）；投递原语
 //!   `FUN_6f05ae90`=侵入链 splice+注册序回调 **consume-stop**。
 //! - **③目标三级优先**：鼠标族投递目标=`DAT_6fbb9d80（捕获）→
-//!   DAT_6fbb9d8c（接管者）→DAT_6fbb9d90（活动控件）`（五臂同构）。
+//!   DAT_6fbb9d90（活动控件）→DAT_6fbb9d8c（接管者）`（六链位体一律）。
+//!   E-0244 事实③ 勘误（MENU-EV3，cdba4aab）——原文「80→8c→90」为嵌套 if
+//!   误读；条件装载链＝`mov ecx,[9d80]; test; jne 直取`，否则默认 `[9d8c]`
+//!   ＋`cmovne [9d90]` 覆盖，全零不派发返 1。
 //! - **④控件接收面**：CControl 槽14/15/16=命中按下/抬起点击/按住跟踪
 //!   （0x6f0bec20/0x6f0bedf0/0x6f0bedb0；Button/CheckBox 族继承不改写）。
 //!   槽14 门=`事件钮掩码 & this+0x1e0（接受钮集）≠0 ∧ this+0x1dc==0（未
@@ -21,7 +24,7 @@
 //!   平行件 0x40090065（通知）/0x40090067（拖跟）。
 //!
 //! **⑧命中定位模型（hitwalk 班收口·未决① 销案）**：**分层委托定谳**——
-//! 三级链目标（DAT_6fbb9d80→8c→90）→目标槽 14/15/16→基座自测（槽10→
+//! 三级链目标（DAT_6fbb9d80→90→8c，生效序勘误后）→目标槽 14/15/16→基座自测（槽10→
 //! `FUN_6f0bd460`）→**子域坐标归一**（`(x−[+0x130])/([+0x138]−[+0x130])`、
 //! `(y−[+0x12c])/([+0x134]−[+0x12c])`+四×四矩阵 `FUN_6f18fd70`）→**子命中
 //! 区表扫描** `FUN_6f0cb000`（游标=this+0xc、count=this+0x14、步长 0x18 线性
@@ -123,7 +126,9 @@ pub fn clamp_to_viewport(x: f32, y: f32, vp: &Viewport) -> (f32, f32) {
 // ③目标三级优先（五臂同构）
 // ─────────────────────────
 
-/// 鼠标族投递目标链（DAT_6fbb9d80 捕获→9d8c 接管者→9d90 活动控件）。
+/// 鼠标族投递目标链（生效序＝DAT_6fbb9d80 捕获→9d90 活动控件→9d8c 接管者；
+/// E-0244 事实③ 勘误（MENU-EV3，cdba4aab）——原文「捕获→接管者→活动控件」
+/// 是嵌套 if 误读）。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TargetChain {
     /// 捕获目标（FUN_6f09c6f0 setter 域；弹层/接管面写）。
@@ -135,9 +140,13 @@ pub struct TargetChain {
 }
 
 impl TargetChain {
-    /// 三级优先解析（五臂同构：捕获最优先，其次接管者，末活动控件）。
+    /// 三级优先解析（六链位体一律：捕获非零直取；否则默认接管者、活动控件
+    /// 非零覆盖；全零不派发返 None）。E-0244 事实③ 勘误（MENU-EV3，
+    /// cdba4aab）——原「捕获→接管者→活动控件」为嵌套 if 误读，emu §E1
+    /// 九组合（8 非零＋全零）派发目标全合：CAT/CA0/C0T/C00→捕获、
+    /// 0AT/0A0→活动控件、00T→接管者、000→零派发。
     pub fn resolve(&self) -> Option<FrameId> {
-        self.capture.or(self.takeover).or(self.active)
+        self.capture.or(self.active).or(self.takeover)
     }
 }
 
@@ -424,41 +433,46 @@ mod tests {
         );
     }
 
-    /// 三级目标优先（捕获>接管者>活动控件；全空=None）。
+    /// 三级目标优先（E-0244 事实③ 勘误·MENU-EV3：捕获＞活动控件＞接管者；
+    /// 全空=None＝零派发）。九组合全表＝emu §E1 第 7–10 行四 helper 网格
+    /// 交叉一致的派发目标（机械解析自摘要——生成器
+    /// `.local/menu-misc-w1/gen_tables.py`，不手抄）。
     #[test]
     fn target_chain_priority() {
+        // 组合串=C(capture)A(active)T(takeover) 在位；目标=CAP/ACT/TAKE/零派发。
+        const E1_GRID: [(&str, &str); 8] = [
+            ("CAT", "CAP"),
+            ("CA0", "CAP"),
+            ("C0T", "CAP"),
+            ("C00", "CAP"),
+            ("0AT", "ACT"),
+            ("0A0", "ACT"),
+            ("00T", "TAKE"),
+            ("000", "零派发"),
+        ];
         let f1 = frame(1);
         let f2 = frame(2);
         let f3 = frame(3);
-        assert_eq!(TargetChain::default().resolve(), None);
-        assert_eq!(
-            TargetChain {
-                active: Some(f3),
-                ..Default::default()
-            }
-            .resolve(),
-            Some(f3)
-        );
-        assert_eq!(
-            TargetChain {
-                takeover: Some(f2),
-                active: Some(f3),
-                ..Default::default()
-            }
-            .resolve(),
-            Some(f2),
-            "接管者优先于活动控件"
-        );
-        assert_eq!(
-            TargetChain {
-                capture: Some(f1),
-                takeover: Some(f2),
-                active: Some(f3),
-            }
-            .resolve(),
-            Some(f1),
-            "捕获最优先"
-        );
+        let cap = Some(f1);
+        let act = Some(f3);
+        let take = Some(f2);
+        for (combo, want) in E1_GRID {
+            let chain = TargetChain {
+                capture: if combo.contains('C') { cap } else { None },
+                active: if combo.contains('A') { act } else { None },
+                takeover: if combo.contains('T') { take } else { None },
+            };
+            let got = chain.resolve();
+            let want = match want {
+                "CAP" => cap,
+                "ACT" => act,
+                "TAKE" => take,
+                _ => None,
+            };
+            assert_eq!(got, want, "组合 {combo} 派发目标");
+        }
+        // 缺省链（全空）＝零派发。
+        assert_eq!(TargetChain::default().resolve(), None, "全零零派发");
     }
 
     /// 槽14/15 门形状。

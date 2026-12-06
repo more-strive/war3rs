@@ -20,13 +20,18 @@
 //!    `FSTP [EDX]` 写进调用方出参槽，装载屏对象为空时无条件写 0。回调由装载态
 //!    设置体 [`FN_LOADING_STATE_SET`] 的 state 0 支经 [`FN_BAR_VALUE_REGISTER`]
 //!    注册，并在同支以 [`FN_BAR_VALUE_QUERY`]（实参 `(1,4)`）取满标度存
-//!    `DAT_6fbe56bc`（`0x6f2e734a` 取、`0x6f2e7351` `FSTP` 落）。
+//!    `DAT_6fbe56bc`（`0x6f2e734a` 取、`0x6f2e7351` `FSTP` 落）——满标度＝
+//!    装载条动画对象当前序列的序列表记录 `+0x14` f32 标量（三重 FLDZ 失败
+//!    门；E-0238 增补·MENU-EV3 §L6，[`bar_value_query`] 纯核）。
 //!
 //! **时间片发放面**（`0x6f1c5bb0` / `0x6f02fcf0` 等宿主）：全 `.text` 内指向
 //! [`FN_PROGRESS_CALLBACK`] 的 `CALL` 共 **43 站**，其中 36 站为
 //! `PUSH ECX; MOV [ESP],imm32; CALL` 形（[`SLICE_STATIONS`] 表列值域）；36 站里
 //! **23 站片值为 0.0**——只重绘、不推进目标（对应上面「零片只挡累加」）。余 7 站
-//! 用其它实参形式（未逐站定值）。
+//! 非 imm32 形**已逐站定值**（全常数：0.0×5／0.05×1／0.1×1——
+//! [`SLICE_STATIONS_NON_IMM32`]；E-0238 增补·MENU-EV3 §L5）；与 36 站形合并
+//! 直方图＝0.0×28／0.01×1／0.02×1／0.05×2／0.1×7／0.2×1／0.25×1／0.28×1／
+//! 0.3×1（[`SLICE_STATION_HISTOGRAM`]；0.03 旁路实参不在站内）。
 //!
 //! **补间推进体** [`FN_FRAME_TICK`]（`0x6f2b5054`，非 pump 体）：就绪位非零则
 //! `CALL 补间体; FSTP ST0`（丢弃返回值）再 `CALL 0x6f145880`。全 `.text` 内指向
@@ -64,6 +69,9 @@ pub const FN_LOADING_STATE_SET: u32 = 0x2e_72b0;
 /// 条值回调注册原语 `FUN_6f18ed70`（→ `FUN_6f18ecd0(...,6)`）。
 pub const FN_BAR_VALUE_REGISTER: u32 = 0x18_ed70;
 /// 条值满标度查询 `FUN_6f186590`（实参 `(1,4)`，返回 float）。
+///
+/// 返回语义已证（E-0238 增补·MENU-EV3 §L6）＝序列表记录 `+0x14` f32 标量
+/// （整函数 len 0x28C 钉）；纯核＝[`bar_value_query`]。
 pub const FN_BAR_VALUE_QUERY: u32 = 0x18_6590;
 /// 对局启动装载时序体 `FUN_6f1c5bb0`（时间片发放站点全集）。
 pub const FN_LOAD_SEQUENCE: u32 = 0x1c_5bb0;
@@ -98,9 +106,11 @@ pub const PROGRESS_FULL: f32 = 1.0;
 pub const SLICE_START: f32 = 0.01;
 /// 站形实测小片（`0x3ca3d70a` = 0.02f，1 站）。
 pub const SLICE_002: f32 = 0.02;
-/// 站形实测小片（`0x3d4ccccd` = 0.05f，1 站）。
+/// 站形实测小片（`0x3d4ccccd` = 0.05f；站形 1 站＋非站形 `0x6f1cd184` 一站
+/// ＝合并 2 站——E-0238 增补·MENU-EV3 §L5 直方图）。
 pub const SLICE_005: f32 = 0.05;
-/// 常规段边界时间片（`0x3dcccccd` = 0.1f，6 站）。
+/// 常规段边界时间片（`0x3dcccccd` = 0.1f；站形 6 站＋非站形 `0x6f1cd32e`
+/// 一站＝合并 7 站——E-0238 增补·MENU-EV3 §L5 直方图）。
 pub const SLICE_STEP: f32 = 0.1;
 /// 站形实测中片（`0x3e4ccccd` = 0.2f，1 站）。
 pub const SLICE_020: f32 = 0.2;
@@ -142,7 +152,9 @@ pub struct LoadingProgress {
 
 impl LoadingProgress {
     /// 新建：`target`/`displayed` 归零（槽55 尾部清零对），满标度由调用方给
-    /// （原版取自 `FUN_6f186590(1,4)`，未取到前为 0）。
+    /// （原版取自 `FUN_6f186590(1,4)`＝装载条动画对象当前序列的序列表记录
+    /// `+0x14` 标量〔[`bar_value_query`]；E-0238 增补·MENU-EV3〕，未取到前
+    /// 为 0）。
     pub fn new(full_scale: f32) -> Self {
         Self {
             ready: false,
@@ -254,6 +266,69 @@ pub const SLICE_STATIONS: [f32; 9] = [
     SLICE_028,
     SLICE_030,
 ];
+
+/// 七站非 imm32 形实参定值（E-0238 增补·MENU-EV3 §L5；站址→位型；站址沿用
+/// 本档无 `0x6f` 前缀的模块内偏移形）。全常数、无动态片值：0.0×5／0.05×1
+/// （`0x3d4ccccd`）／0.1×1（`0x3dcccccd`）；`0x6f1cc90c`＝`push ecx;mov
+/// [esp],ecx` 形，该支 ecx=`0x6f1cc8e3 xor` 清零 ⇒ 片=0.0（jne 0x6f1ccc99
+/// 静态不可达）。
+pub const SLICE_STATIONS_NON_IMM32: [(u32, u32); 7] = [
+    (0x1c_d10f, 0x0000_0000), // 0.00
+    (0x1c_d184, 0x3d4c_cccd), // 0.05
+    (0x1c_d201, 0x0000_0000), // 0.00
+    (0x1c_d32e, 0x3dcc_cccd), // 0.10
+    (0x1c_d342, 0x0000_0000), // 0.00
+    (0x22_65bf, 0x0000_0000), // 0.00
+    (0x1c_c90c, 0x0000_0000), // push ecx 形；该支 ecx 清零 ⇒ 0.0
+];
+
+/// 时间片值合并直方图（36 站形＋7 站非站形；E-0238 增补·MENU-EV3 §L5 合并
+/// 行——值→站数，合计 43；0.03 属 [`FN_SESSION_SWITCH`] 旁路实参不在站内）。
+pub const SLICE_STATION_HISTOGRAM: [(f32, u32); 9] = [
+    (0.0, 28),
+    (SLICE_START, 1),
+    (SLICE_002, 1),
+    (SLICE_005, 2),
+    (SLICE_STEP, 7),
+    (SLICE_020, 1),
+    (SLICE_MAP, 1),
+    (SLICE_028, 1),
+    (SLICE_030, 1),
+];
+
+/// [`bar_value_query`] 输入（三重门的读数与序列表记录标量——值面＝运行期
+/// 序列态，**显式输入不设默认值**）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BarValueQueryInput {
+    /// `[this+0x30]` 序列表对象在位（非空）。
+    pub seq_table_present: bool,
+    /// `desc+0xc` 描述表在位（非空；desc=`FUN_6f1837e0(&this+0x34)`）。
+    pub desc_present: bool,
+    /// `[this+0x34]` 序列计数域（≤1 且 arg2&3==0 → 0.0）。
+    pub seq_count: u32,
+    /// 第二栈参（调用站 0x6f2e734a 形＝4；4&3==0）。
+    pub arg2: u32,
+    /// 序列表记录 `+0x14` f32 标量（索引＝`7×[[desc+0x10]→[0]]+0x14` 的运行
+    /// 期序列定位结果——记录标量直接显式输入，不建模索引解引用）。
+    pub record_scalar: f32,
+}
+
+/// 条值满标度查询纯核（`FUN_6f186590(ecx=this, edx=&out, 1, 4)`；E-0238
+/// 增补·MENU-EV3 §L6，整函数 len 0x28C 钉）：返回＝序列表记录 `+0x14`
+/// f32 标量。三重 FLDZ 失败门**逐条判、按原序**：`[this+0x30]` 空→0.0；
+/// `desc+0xc` 空→0.0；`[this+0x34]≤1 且 arg2&3==0`→0.0。
+pub fn bar_value_query(inp: &BarValueQueryInput) -> f32 {
+    if !inp.seq_table_present {
+        return 0.0; // 门1：FLDZ
+    }
+    if !inp.desc_present {
+        return 0.0; // 门2：FLDZ
+    }
+    if inp.seq_count <= 1 && (inp.arg2 & 3) == 0 {
+        return 0.0; // 门3：FLDZ
+    }
+    inp.record_scalar
+}
 
 #[cfg(test)]
 mod tests {

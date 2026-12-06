@@ -298,8 +298,10 @@ pub struct EventRuntime {
     /// 按 `(screen, tag)` 登记的层媒体秒时长表（由角层序列请求 `SequenceQueue::submit`
     /// 真实返回值喂入；缺席返回 `0.0`——走 `FUN_6f7c0480` 媒体缺席停摆臂）。
     pub timer_media_durations: BTreeMap<(u8, u32), f32>,
-    /// LAN 会话生成门读数（E-0271① 未决③：FUN_6f840080 门语义未证——
-    /// **显式输入**；menuflow 菜单相位无网络栈→Failed 承载声明）。
+    /// LAN 会话生成门读数（E-0271 增补·MENU-EV3：FUN_6f840080 门语义已证
+    /// 〔六出口 {1,4,6}；`lansession::provider_attach` 纯核＋
+    /// `lan_gate_from_attach` 折算〕；读数仍**显式输入**——menuflow 菜单
+    /// 相位无网络栈→Failed 承载声明）。
     pub lan_gate: crate::glue::lansession::LanGate,
     /// 观看最近回放门读数（E-0277①：回放档在场/双门/版本对=环境事实
     /// **显式输入**；menuflow 菜单相位无回放档挂接→Default 全关承载）。

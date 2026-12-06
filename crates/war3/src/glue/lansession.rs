@@ -15,8 +15,10 @@
 //! **建模边界（未证处不实现）**：
 //! - 逐网络消息→事件号/kind 值映射=**P3 未证面**（E-0271 未决①）——本模块
 //!   只登记已证投递载荷 {5}（失败支），其余消息族 Pending；
-//! - FUN_6f840080/FUN_6f840010/FUN_6f83fa50 会话挂接三体细面未逐（未决③）
-//!   ——outcome 为**显式输入**（[`LanGate`]），不内建判定；
+//! - FUN_6f840080/FUN_6f840010/FUN_6f83fa50 会话挂接三体**已逐**（E-0271
+//!   增补·MENU-EV3：tag 分派/连接门/错误码 {1,4,6}/vt+0x94 状态字节/vt+0xc
+//!   转发——[`provider_attach`] 纯核承载，读数仍显式输入：菜单相位无网络栈，
+//!   [`LanGate`] 承载声明不变）；
 //! - 网络泵（FUN_6f30ba60→FUN_6f30b940 入队→泵→屏槽3）为异步域——模型以
 //!   **同步内联合成回投**承载（消费方立即 `dispatch_case`，注记在
 //!   [`FAILURE_DELIVERY`]）；
@@ -119,7 +121,9 @@ pub const LOAD_PAYLOAD_FIELDS: [u32; 9] = [0x0, 0x4, 0x8, 0xc, 0x10, 0x14, 0x118
 pub const PROVIDER_BNET: u32 = 0x424e_4554;
 /// `FUN_6f840080` 网络提供器 4CC：本地回环（`'LOOP'`→`0x6f845d60`；E-0323①）。
 pub const PROVIDER_LOOP: u32 = 0x4c4f_4f50;
-/// `FUN_6f840080` 网络提供器 4CC：局域网 TCP/IP（`'TCPN'`→`0x6f84ab40`；E-0323①）。
+/// `FUN_6f840080` 网络提供器 4CC：局域网 TCP/IP（原版 tag 串＝`'NPCT'`
+/// 0x5443504e→构造器 0x6f84ab40〔E-0271 增补·MENU-EV3 §L1〕；产品常量名
+/// 写作 PROVIDER_TCPN——同一 dword、字节序命名之差，不改名；E-0323①）。
 pub const PROVIDER_TCPN: u32 = 0x5443_504e;
 /// `FUN_6f840080` 提供器工厂入口 VA（E-0323①）。
 pub const FN_NET_PROVIDER_ATTACH: u32 = 0x6f84_0080;
@@ -181,11 +185,151 @@ pub fn format_lan_game_name(template: &str, player_name: &str) -> String {
 }
 
 // ─────────────────────────
+// 会话挂接门与时间源（E-0271 增补·MENU-EV3；静态钉级消费）
+// ─────────────────────────
+
+/// 单例槽 0xe 已存在时的返回码（`mov eax,6`，0x6f84013c；§L1 singleton）。
+pub const ATTACH_ERR_INITIALIZED: u32 = 6;
+/// 未知 tag 或构造失败的返回码（`mov eax,4`，0x6f840131；§L1 errcode4）。
+pub const ATTACH_ERR_UNKNOWN_OR_CTOR: u32 = 4;
+/// 连接门返 1（成功）时的返回码（§L1 success）。
+pub const ATTACH_OK: u32 = 1;
+
+/// `provider_attach` 六出口（FUN_6f840080 形；错误码在 [`ATTACH_ERR_INITIALIZED`]
+/// ／[`ATTACH_ERR_UNKNOWN_OR_CTOR`]／载荷 code 三族）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProviderAttachOutcome {
+    /// 单例槽 0xe（FUN_6f04efb0(0xe)）已存在→返 6（已初始化）。
+    AlreadyInitialized,
+    /// 非 'BNET'/'LOOP'/'NPCT' 三 tag→返 4。
+    UnknownTag,
+    /// 构造失败→返 4。
+    ConstructorFailed,
+    /// 连接门返 r≠1→`[vt+0](this,1)` 拆＋`*arg3=0`→返该错误码。
+    ConnectFailed {
+        /// 连接门返回值（≠1；即返回的错误码）。
+        code: u32,
+        /// 拆除步已发生（`[vt+0](this,1)`）。
+        teardown: bool,
+        /// 门出参 buf 已清零（`*arg3=0`）。
+        arg3_zeroed: bool,
+    },
+    /// 连接门返 1→FUN_6f8401f0(ecx=0x6fbf018c, provider) 注册＋
+    /// FUN_6f04f010(0xe, provider) 单例写入→返 1。
+    Attached {
+        /// 注册步已发生（FUN_6f8401f0）。
+        registered: bool,
+        /// 单例写入已发生（FUN_6f04f010(0xe, …)）。
+        singleton_write: bool,
+        /// 返回值＝1。
+        ret: u32,
+    },
+}
+
+/// 会话挂接门纯核（FUN_6f840080(ecx=tag, edx=arg2, 栈 arg3=&buf) 六出口；
+/// E-0271 增补·MENU-EV3 §L1——静态钉级，读数显式输入不内建真判定）。
+///
+/// 输入＝tag fourcc、单例槽 0xe 是否已存在、tag 构造器是否构造成功、
+/// provider 连接门 `[vt+4](provider, arg2, arg3)` 返回值。门序：已存在→6；
+/// 非 'BNET'(0x424e4554)/'LOOP'(0x4c4f4f50)/'NPCT'(0x5443504e)→4；构造败→4；
+/// 连接门 r≠1→拆除＋arg3 清零＋返 r；r==1→注册＋单例写入＋返 1。
+pub fn provider_attach(
+    tag: u32,
+    slot0e_exists: bool,
+    ctor_ok: bool,
+    connect_ret: u32,
+) -> ProviderAttachOutcome {
+    if slot0e_exists {
+        return ProviderAttachOutcome::AlreadyInitialized;
+    }
+    match tag {
+        PROVIDER_BNET | PROVIDER_LOOP | PROVIDER_TCPN => {}
+        _ => return ProviderAttachOutcome::UnknownTag,
+    }
+    if !ctor_ok {
+        return ProviderAttachOutcome::ConstructorFailed;
+    }
+    if connect_ret != ATTACH_OK {
+        return ProviderAttachOutcome::ConnectFailed {
+            code: connect_ret,
+            teardown: true,
+            arg3_zeroed: true,
+        };
+    }
+    ProviderAttachOutcome::Attached {
+        registered: true,
+        singleton_write: true,
+        ret: ATTACH_OK,
+    }
+}
+
+/// `provider_attach` 结果折算生成体门读数（返 1 支＝[`LanGate::Attached`]，
+/// 其余出口＝[`LanGate::Failed`]——失败投递 {5} 支）。
+pub fn lan_gate_from_attach(outcome: &ProviderAttachOutcome) -> LanGate {
+    match outcome {
+        ProviderAttachOutcome::Attached { .. } => LanGate::Attached,
+        _ => LanGate::Failed,
+    }
+}
+
+/// 挂接状态字节纯核（FUN_6f840010＝单例 0xe→`[provider vt+0x94]` 尾跳取
+/// 字节；无 provider→al=bl=0，有→读数＝显式输入字节——vt 面不在模型内）。
+pub fn attach_status_byte(provider_present: bool, status: u8) -> u8 {
+    if provider_present {
+        status
+    } else {
+        0
+    }
+}
+
+/// FUN_6f30e610 十站 tag 表·逐站钉 9 站（E-0271 增补·MENU-EV3 §L2 第 23–31
+/// 行：站址→(tag, 名)；第 8 个 LOOP 站（E8 全集 10−9=1 差额）无逐站钉，
+/// 不补猜——全集计数见 [`E8_TOTAL_CALLERS`]）。
+pub const TAG_SITES: [(u32, u32, &str); 9] = [
+    (0x6f1c_d692, PROVIDER_LOOP, "LOOP"),
+    (0x6f28_5188, PROVIDER_LOOP, "LOOP"),
+    (0x6f2c_81e1, PROVIDER_BNET, "BNET"),
+    (0x6f2d_876b, PROVIDER_LOOP, "LOOP"),
+    (0x6f2d_885b, PROVIDER_LOOP, "LOOP"),
+    (0x6f2d_894b, PROVIDER_LOOP, "LOOP"),
+    (0x6f2d_8a3b, PROVIDER_LOOP, "LOOP"),
+    (0x6f2d_912c, PROVIDER_TCPN, "NPCT"),
+    (0x6f2e_dd5c, PROVIDER_LOOP, "LOOP"),
+];
+/// FUN_6f30e610 E8 callers 全集＝10（LOOP×8＋NPCT×1＝MM case3 LAN 0x6f2d912c
+/// ＋BNET×1＝BN init 0x6f2c81e1；§L2 e8_total——逐站钉 9＋未逐站钉 LOOP 1）。
+pub const E8_TOTAL_CALLERS: usize = 10;
+/// LOOP 逐站钉数（8−1=7；差额站无地址钉）。
+pub const TAG_SITES_LOOP_PINNED: usize = 7;
+
+/// 时间源标度 0.001f（0x6f956678 常量；§L4 mul001）。
+pub const TIME_SOURCE_SCALE: f32 = 0.001;
+
+/// 时间源纯核（FUN_6f154da0＝KERNEL32!GetTickCount→movd/cvtdq2pd 有符号
+/// dword→f64→`shr eax,0x1f` 索引符号修正表 {0.0, 2^32}@0x6f9517c0（负值加
+/// 2^32）→×0.001f→cvtpd2ps 收 f32 秒）。
+///
+/// **有意口径**：乘法精度域摘要未钉到指令级——按「cvtpd2ps 收尾」读作
+/// **f64 域乘**（乘数＝f32 常量 0.001 的 f64 精确加宽）后收 f32。
+pub fn time_source_secs(tick: u32) -> f32 {
+    let signed = tick as i32;
+    // movd/cvtdq2pd：有符号 dword→f64；符号修正表第二项 2^32 只在负值
+    // （高位 1）时加——两步合成＝无符号值域扩展。
+    let mut secs = signed as f64;
+    if signed < 0 {
+        secs += 4_294_967_296.0;
+    }
+    (secs * f64::from(TIME_SOURCE_SCALE)) as f32
+}
+
+// ─────────────────────────
 // 会话生成体域（最小模型）
 // ─────────────────────────
 
-/// 会话生成门读数（**显式输入**——FUN_6f840080 门语义未证〔E-0271 未决③〕，
-/// 不内建判定；menuflow 菜单相位无网络栈→Failed 承载声明）。
+/// 会话生成门读数（门语义已证＝E-0271 增补·MENU-EV3：FUN_6f840080 六出口
+/// 错误码 {1,4,6}——[`provider_attach`] 纯核＋[`lan_gate_from_attach`] 折算；
+/// 读数仍是**显式输入**——menuflow 菜单相位无网络栈→Failed 承载声明不变，
+/// 运行期 provider 不在场面，非语义未证）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LanGate {
     /// FUN_6f840080(&buf)==1：会话挂接支。
