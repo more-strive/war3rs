@@ -1,0 +1,215 @@
+[PASS] Game.dll sha256 基线
+probe_e0333d_hud_ev3_static — E-0333 增补（HUD-EV3）Q1–Q4 静态字节钉
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 整函数钉（入口→条数→指令文本 sha256 前 16 位；自入口线性解码至首 ret）
+[PASS] FUN_6f0c1020 文本写站(CSimpleRender.cpp:0x1b9) 整函数钉 64 条 sha16=7332dfa5898e5c52（期望 64 条 7332dfa5898e5c52）
+[PASS] FUN_6f0aa130 CTextFrame SetViewText(CTextFrame.cpp:0x221) 整函数钉 62 条 sha16=55c7c68b3aed4f7e（期望 62 条 55c7c68b3aed4f7e）
+[PASS] FUN_6f397b60 CResourceBar 建帧体(vt 槽9) 整函数钉 285 条 sha16=f546c76b16b47a7b（期望 285 条 f546c76b16b47a7b）
+[PASS] FUN_6f383c30 CResourceBar ctor 整函数钉 62 条 sha16=bd0d01099d51dcf7（期望 62 条 bd0d01099d51dcf7）
+[PASS] FUN_6f383d30 CResourceCover ctor 整函数钉 34 条 sha16=ecef855ae4485e9a（期望 34 条 ecef855ae4485e9a）
+[PASS] FUN_6f3b4720 盖绑定三字段写 整函数钉 12 条 sha16=d00d209c46935b84（期望 12 条 d00d209c46935b84）
+[PASS] FUN_6f3b0bc0 FPS 文本站 整函数钉 56 条 sha16=e745577b8e98758e（期望 56 条 e745577b8e98758e）
+[PASS] FUN_6f3b18e0 mem 文本站 整函数钉 78 条 sha16=34064695177e558c（期望 78 条 34064695177e558c）
+[PASS] FUN_6f0bfb10 CSimpleRender ctor(vt 0x6f95ce00) 整函数钉 28 条 sha16=0255cb1082793992（期望 28 条 0255cb1082793992）
+[PASS] FUN_6f0bf740 CSimpleRender 基构(vt 0x6f95cd88) 整函数钉 41 条 sha16=c0c1c14f969d8bd8（期望 41 条 c0c1c14f969d8bd8）
+[PASS] FUN_6f0bfa30 色写(ARGB 字节 +0x68..0x6b) 整函数钉 15 条 sha16=f8e360a51a17e86d（期望 15 条 f8e360a51a17e86d）
+[PASS] FUN_6f0c0b40 字体+比例写(+0x90 比例) 整函数钉 59 条 sha16=27f4418516c824c6（期望 59 条 27f4418516c824c6）
+[PASS] FUN_6f0b95d0 兴趣位置位(+0x8c) 整函数钉 22 条 sha16=c405adb727ef5a9c（期望 22 条 c405adb727ef5a9c）
+[PASS] FUN_6f0bf9a0 挂接(parent,2,1) 整函数钉 42 条 sha16=5ed652d196ad4212（期望 42 条 5ed652d196ad4212）
+[PASS] FUN_6f34f8b0 tooltip 惰取(CGameUI+0x1cc) 整函数钉 51 条 sha16=29f8ca3ddfbddc67（期望 51 条 29f8ca3ddfbddc67）
+[PASS] FUN_6f384d50 CToolTipWar3 派生 ctor 整函数钉 96 条 sha16=c4f9ad56cdff9243（期望 96 条 c4f9ad56cdff9243）
+[PASS] FUN_6f384770 CToolTip 基 ctor 整函数钉 341 条 sha16=ac74fafdaf55a093（期望 341 条 ac74fafdaf55a093）
+[PASS] FUN_6f0c30a0 tooltip 背景 ctor(0x34B) 整函数钉 60 条 sha16=8f27b3a98a685f81（期望 60 条 8f27b3a98a685f81）
+[PASS] FUN_6f0bfbd0 tooltip 图标 ctor(0xe8B) 整函数钉 62 条 sha16=10e005492c15bb6e（期望 62 条 10e005492c15bb6e）
+[PASS] FUN_6f3a7400 处理器派发(进入→构建/离开→隐藏) 整函数钉 37 条 sha16=465bb6fea21ef446（期望 37 条 465bb6fea21ef446）
+[PASS] FUN_6f3b3f40 行集包装(ret 0x1c=7 栈参) 整函数钉 31 条 sha16=5aa235df6dae2b9b（期望 31 条 5aa235df6dae2b9b）
+[PASS] FUN_6f3b3de0 行集核(行1/行2/成本三值) 整函数钉 103 条 sha16=9c95bc3befa0b2f5（期望 103 条 9c95bc3befa0b2f5）
+[PASS] FUN_6f3bc700 vt+0x6c 终局布局 整函数钉 202 条 sha16=ea4ee57931843a2c（期望 202 条 ea4ee57931843a2c）
+[PASS] FUN_6f3b4470 vt+0x74 盖记录三字段 整函数钉 9 条 sha16=1e324034bd009e2a（期望 9 条 1e324034bd009e2a）
+[PASS] FUN_6f0ba100 显(vt+0x68) 整函数钉 49 条 sha16=2d8be590ae42249b（期望 49 条 2d8be590ae42249b）
+[PASS] FUN_6f0b96b0 隐(vt+0x64) 整函数钉 39 条 sha16=dcb6b53534eb650f（期望 39 条 dcb6b53534eb650f）
+[PASS] FUN_6f0d2370 小地图相机视口地面多边形(8 顶点) 整函数钉 308 条 sha16=53d3605ae25e7b1e（期望 308 条 53d3605ae25e7b1e）
+
+## §2 站位引证
+[PASS] 建帧体 [bar+0x124]=GoldText 帧 站 0x6f397bac 含「mov dword ptr [esi + 0x124], eax」
+[PASS] 建帧体 盖0 分配 0x130B(CResourceBar.cpp:0x108) 站 0x6f397bb2 含「call 0x6f120628」
+[PASS] 建帧体 [bar+0x134]=盖0 站 0x6f397bde 含「mov dword ptr [esi + 0x134], eax」
+[PASS] 建帧体 盖0 绑定(5,6,[bar+0x160]) 站 0x6f397c37 含「call 0x6f3b4720」
+[PASS] 建帧体 [bar+0x128]=LumberText 帧 站 0x6f397c59 含「mov dword ptr [esi + 0x128], eax」
+[PASS] 建帧体 [bar+0x130]=SupplyText 帧 站 0x6f397db3 含「mov dword ptr [esi + 0x130], eax」
+[PASS] 建帧体 [bar+0x144]=0(FPS 布防旗清零) 站 0x6f397e54 含「mov dword ptr [esi + 0x144], 0」
+[PASS] 建帧体 [bar+0x148]=FPS 渲染对象 站 0x6f397e95 含「mov dword ptr [esi + 0x148], eax」
+[PASS] 建帧体 [bar+0x14c]=mem 渲染对象 站 0x6f397f48 含「mov dword ptr [esi + 0x14c], eax」
+[PASS] 建帧体 FPS 色 0xc0ffff40 站 0x6f397ed0 含「mov dword ptr [ebp - 0x10], 0xc0ffff40」
+[PASS] 建帧体 FPS 锚 y=-0.0625 站 0x6f397ee7 含「mov dword ptr [esp + 4], 0xbd800000」
+[PASS] 建帧体 FPS 字体比例 0.01 站 0x6f397e9b 含「mov dword ptr [esp], 0x3c23d70a」
+[PASS] ctor [bar+0x150]=0xc 站 0x6f383c6a 含「mov dword ptr [esi + 0x150], 0xc」
+[PASS] ctor [bar+0x160]=0(处理器槽清零) 站 0x6f383c99 含「mov dword ptr [esi + 0x160], 0」
+[PASS] ctor [bar+0x160]=处理器(0x10B) 站 0x6f383cf0 含「mov dword ptr [esi + 0x160], edi」
+[PASS] 盖 ctor +0x124/+0x128/+0x12c 清零 站 0x6f383d74 含「mov dword ptr [esi + 0x124], 0」
+[PASS] 文本写站 旧缓冲 +0x9c 站 0x6f0c1026 含「mov eax, dword ptr [esi + 0x9c]」
+[PASS] 文本写站 +0xa4/+0xa8 清零 站 0x6f0c1037 含「mov dword ptr [esi + 0xa4], 0」
+[PASS] 文本写站 分配断言行 0x1b9 站 0x6f0c109c 含「push 0x1b9」
+[PASS] 文本写站 释放断言行 0x1b8 站 0x6f0c108c 含「push 0x1b8」
+[PASS] 文本写站 旧引用槽清零 站 0x6f0c10d9 含「mov dword ptr [esi + 0xa0], 0」
+[PASS] 文本写站 尾调重排队(0) 站 0x6f0c10e7 含「call 0x6f0bd630」
+[PASS] 惰取 [CGameUI+0x1cc] 门 站 0x6f34f8d8 含「cmp dword ptr [esi + 0x1cc], 0」
+[PASS] 惰取 tooltip 分配 0x188B(CGameUI.cpp:0x18f6) 站 0x6f34f8ed 含「push 0x188」
+[PASS] 惰取 tooltip ctor 站 0x6f34f912 含「call 0x6f384d50」
+[PASS] 惰取 [CGameUI+0x1cc]=tooltip 站 0x6f34f929 含「mov dword ptr [esi + 0x1cc], eax」
+[PASS] 惰取 tooltip 锚 y=0.1625 站 0x6f34f92f 含「mov dword ptr [esp + 4], 0x3e266666」
+[PASS] 惰取 tooltip 锚 slot8↔[CGameUI+0x428] slot8 站 0x6f34f948 含「call 0x6f0bd8a0」
+[PASS] 派生 ctor vt=0x6f98f364 站 0x6f384d9c 含「mov dword ptr [esi], 0x6f98f364」
+[PASS] 派生 ctor [tip+0x180]=渲染 3 站 0x6f384dd9 含「mov dword ptr [esi + 0x180], eax」
+[PASS] 派生 ctor 渲染 3 初值 " " 站 0x6f384e74 含「call 0x6f0c1020」
+[PASS] 派生 ctor 宽 0.21 三连 站 0x6f384e7c 含「mov dword ptr [esp], 0x3e570a3d」
+[PASS] 基 ctor vt=0x6f98f2e4 站 0x6f3847af 含「mov dword ptr [edi], 0x6f98f2e4」
+[PASS] 基 ctor [tip+0x124]=parent 站 0x6f3847ee 含「mov dword ptr [edi + 0x124], esi」
+[PASS] 基 ctor [tip+0x128]=渲染 1 站 0x6f3848e8 含「mov dword ptr [edi + 0x128], eax」
+[PASS] 基 ctor [tip+0x12c]=渲染 2 站 0x6f3849b4 含「mov dword ptr [edi + 0x12c], eax」
+[PASS] 基 ctor 成本渲染 [tip+0x130+4i] 站 0x6f384b69 含「mov dword ptr [edi + esi*4 + 0x130], eax」
+[PASS] 基 ctor 图标 [tip+0x140+4i] 站 0x6f384a99 含「mov dword ptr [edi + esi*4 + 0x140], eax」
+[PASS] 基 ctor [tip+0x150]=0x160B 子对象(flag 门) 站 0x6f384c46 含「mov dword ptr [edi + 0x150], eax」
+[PASS] 派发 事件码 5=进入 站 0x6f3a7447 含「cmp dword ptr [ecx + 8], 5」
+[PASS] 派发 进入→tooltip 构建 站 0x6f3a747e 含「call 0x6f3ac2c0」
+[PASS] 派发 离开 [tip+0x90]=0 站 0x6f3a7451 含「mov dword ptr [eax + 0x90], 0」
+[PASS] 派发 离开 vt+0x64 隐 站 0x6f3a745b 含「call dword ptr [edx + 0x64]」
+[PASS] 派发 离开 [bar+0x158]=0 站 0x6f3a745e 含「mov dword ptr [esi + 0x158], 0」
+[PASS] 构建尾 vt+0x74(盖) 站 0x6f3ac686 含「call dword ptr [eax + 0x74]」
+[PASS] 构建尾 行集(行1,行2,行3,0,0,0,0) 站 0x6f3ac6bc 含「call 0x6f3b3f40」
+[PASS] 构建尾 [tip+0x90]=1 站 0x6f3ac6c5 含「mov dword ptr [edi + 0x90], 1」
+[PASS] 构建尾 vt+0x68 显 站 0x6f3ac6cf 含「call dword ptr [eax + 0x68]」
+[PASS] 构建尾 [bar+0x158]=1 站 0x6f3ac6d2 含「mov dword ptr [ebx + 0x158], 1」
+[PASS] 构建尾 [bar+0x15c]=盖 站 0x6f3ac6dc 含「mov dword ptr [ebx + 0x15c], esi」
+[PASS] 行集包装 门=行1 非空 站 0x6f3b3f43 含「cmp dword ptr [ebp + 8], 0」
+[PASS] 行集包装 vt+0x78 站 0x6f3b3f4e 含「call dword ptr [eax + 0x78]」
+[PASS] 行集包装 行3→渲染(+0x180) 站 0x6f3b3f5d 含「mov ecx, dword ptr [esi + 0x180]」
+[PASS] 行集包装 [tip+0x184] 旗 站 0x6f3b3f69 含「mov dword ptr [esi + 0x184], 1」
+[PASS] 行集核 渲染1(+0x128)=行1 站 0x6f3b3e1b 含「call 0x6f0c1020」
+[PASS] 行集核 渲染2(+0x12c)=行2 站 0x6f3b3e30 含「call 0x6f0c1020」
+[PASS] 行集核 成本1→渲染[+0x130]("%d") 站 0x6f3b3e74 含「call 0x6f0c1020」
+[PASS] 行集核 成本1 旗=+0x168 站 0x6f3b3e79 含「mov dword ptr [edi + 0x168], 1」
+[PASS] 行集核 成本2 旗=+0x16c 站 0x6f3b3ebd 含「mov dword ptr [edi + 0x16c], 1」
+[PASS] 行集核 成本3 旗=+0x170 站 0x6f3b3f01 含「mov dword ptr [edi + 0x170], 1」
+[PASS] 行集核 尾调 vt+0x6c 站 0x6f3b3f1e 含「call dword ptr [eax + 0x6c]」
+[PASS] 终局布局 旗游标 +0x164+4i 站 0x6f3bc75d 含「lea eax, [edi + 0x164]」
+[PASS] 终局布局 图标游标 +0x140+4i 站 0x6f3bc769 含「lea esi, [edi + 0x140]」
+[PASS] 终局布局 成本渲染=[esi-0x10] 站 0x6f3bc79c 含「mov ecx, dword ptr [esi - 0x10]」
+[PASS] 终局布局 图标皮肤序 +0x14 站 0x6f3bc775 含「cmp dword ptr [esi + 0x14], ebx」
+[PASS] 终局布局 显图标 站 0x6f3bc797 含「call 0x6f0bfa70」
+[PASS] 终局布局 隐未武装对 站 0x6f3bc7d5 含「call 0x6f0bf8d0」
+[PASS] 终局布局 渲染2 旗门 站 0x6f3bc7ea 含「cmp dword ptr [edi + 0x174], 0」
+[PASS] 终局布局 [tip+0x178]=1 站 0x6f3bc9cf 含「mov dword ptr [edi + 0x178], 1」
+[PASS] vt+0x74 [tip+0x124]=盖 站 0x6f3b447a 含「mov dword ptr [ecx + 0x124], eax」
+[PASS] vt+0x74 [tip+0x178]=1 站 0x6f3b4480 含「mov dword ptr [ecx + 0x178], 1」
+[PASS] 多边形 门读 [cam+0x3c] 站 0x6f0d23af 含「movss xmm0, dword ptr [edi + 0x3c]」
+[PASS] 多边形 门阈 2^-23 站 0x6f0d23d7 含「movss xmm0, dword ptr [0x6f95a884]」
+[PASS] 多边形 t1=b/(a+1.0) 站 0x6f0d25ae 含「divss xmm2, xmm0」
+[PASS] 多边形 t2=b/(a-1.0) 站 0x6f0d25b2 含「divss xmm4, xmm1」
+[PASS] 多边形 符号翻转 站 0x6f0d25b6 含「xorps xmm2, xmm3」
+[PASS] 多边形 v7 存 [out+0x54] 站 0x6f0d2821 含「movq qword ptr [esi + 0x54], xmm2」
+
+## §3 串钉（全镜像单命中）
+[PASS] 串 0x6f993f28 = 'ResourceBarGoldText'
+[PASS] 串 0x6f993f3c = 'ResourceBarLumberText'
+[PASS] 串 0x6f993f54 = 'ResourceBarUpkeepText'
+[PASS] 串 0x6f993f6c = 'ResourceBarSupplyText'
+[PASS] 串 0x6f993ed8 = 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\UI/CResourceBar.cpp'
+[PASS] 串 0x6f994928 = 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\UI/CToolTipWar3.cpp'
+[PASS] 串 0x6f98c4f8 = 'CGameUI.cpp'
+[PASS] 串 0x6f98fddc = 'ToolTipBorder'
+[PASS] 串 0x6f98fdec = 'ToolTipBackground'
+[PASS] 串 0x6f994978 = 'ToolTipName'
+[PASS] 串 0x6f994984 = 'ToolTipDesc'
+[PASS] 串 0x6f994990 = 'ToolTipCost'
+[PASS] 串 0x6f97756c = 'MasterFont'
+[PASS] 串 0x6f994008 = ' FPS: %-4.1f'
+[PASS] 串 0x6f952fb0 = '%d'
+[PASS] 串 0x6f965c00 = ' '
+[PASS] 串 0x6f98e3d4 = 'ToolTipManaIcon'
+[PASS] 串 0x6f98e3e4 = 'ToolTipGoldIcon'
+[PASS] 串 0x6f98e3f4 = 'ToolTipLumberIcon'
+[PASS] 串 0x6f98e408 = 'ToolTipSupplyIcon'
+[PASS] 串 0x6f95ce40 = 'CSimpleRender.cpp'
+
+## §4 浮点常数
+[PASS] 位型 0x3c99999a = 0.01875000074505806（盖高）
+[PASS] 位型 0x3d933333 = 0.07187499850988388（盖宽）
+[PASS] 位型 0x3c800000 = 0.015625（FPS/mem 帧高）
+[PASS] 位型 0x3c23d70a = 0.009999999776482582（字体比例）
+[PASS] 位型 0x3e266666 = 0.16249999403953552（tooltip 锚 y）
+[PASS] 位型 0x3e570a3d = 0.20999999344348907（tooltip 宽）
+[PASS] 位型 0xbb83d70a = -0.004023437388241291（图标 0 号锚 y）
+[PASS] 位型 0xbba3d70a = -0.004999999888241291（行锚 y）
+[PASS] 位型 0x3ba3d70a = 0.004999999888241291（渲染 1 锚 x）
+[PASS] 位型 0x3bcccccd = 0.0062500000931322575（图标步进 x）
+[PASS] 位型 0x3b4ccccd = 0.0031250000465661287（成本渲染锚 x）
+[PASS] 位型 0x3be56041 = 0.00699999975040555（子对象锚 x）
+[PASS] 位型 0x3bba5e35 = 0.005687499884516001（子对象锚 y）
+[PASS] 位型 0x3c19999a = 0.00937500037252903（图标边长）
+[PASS] 位型 0xbd800000 = -0.0625（FPS/mem 锚 y）
+[PASS] 位型 0xbed58106 = -0.4169999957084656（FPS 锚 x）
+[PASS] 位型 0xbeb8f5c3 = -0.36125001311302185（mem 锚 x）
+[PASS] [0x6f994e88] = 0.013375001028180122（成本行高）
+[PASS] [0x6f994ec4] = 0.20999999344348907（tooltip 最小宽）
+[PASS] [0x6f95be18] = 0.004999999888241291（行间隙）
+[PASS] [0x6f95be1c] = 0.009999999776482582（布局内边距）
+[PASS] [0x6f950d8c] = 1.0（minimap 门参考高度）
+[PASS] [0x6f95a884] = 2.384185791015625e-07（minimap 门阈值）
+[PASS] 符号掩码 [0x6f95a590] = -0.0×4
+[PASS] minimap 种子 [0x6f95d5c0] = (-1.0, -1.0, -1.0)
+[PASS] minimap 种子 [0x6f95d5a0] = (-1.0, 1.0, -1.0)
+[PASS] minimap 种子 [0x6f95d590] = (1.0, 1.0, -1.0)
+[PASS] minimap 种子 [0x6f95d580] = (-1.0, -1.0, 1.0)
+[PASS] minimap 种子 [0x6f95d560] = (-1.0, 1.0, 1.0)
+[PASS] minimap 种子 [0x6f95d550] = (1.0, 1.0, 1.0)
+[PASS] minimap 种子 [0x6f95d570] = (1.0, -1.0, 1.0)
+
+## §5 虚表钉
+[PASS] CToolTipWar3 vt 0x6f98f364 COL=0x6fa87a24
+[PASS] CToolTip 基 vt 0x6f98f2e4 COL=0x6fa879d4
+[PASS] vt+0x64(隐)=0x6f0b96b0
+[PASS] vt+0x68(显)=0x6f0ba100
+[PASS] vt+0x6c(终局布局)=0x6f3bc700
+[PASS] vt+0x74(盖记录)=0x6f3b4470
+[PASS] vt+0x78(清行3旗)=0x6f38f800
+[PASS] 基 vt+0x6c=0x6f3bc3d0（派生覆写）
+[PASS] CResourceBar vt 槽9=FUN_6f397b60
+[PASS] CSimpleRender vt 0x6f95ce00 非空
+[PASS] CSimpleRender vt 全镜像 dword 引用恰 2（ctor 写站）
+
+## §6 调用站普查
+[PASS] FUN_6f397b60 E8/E9 零（vt-only）
+[PASS] FUN_6f397b60 dword 引用恰 1（vt 槽）
+[PASS] FUN_6f3b3f40 E8 恰 11
+[PASS] FUN_6f3b3de0 E8 恰 11
+[PASS] FUN_6f3bc700 E8/E9 零（vt-only）
+[PASS] FUN_6f384d50 E8 恰 1（惰取体）
+[PASS] FUN_6f0bfb10 E8 恰 18
+[PASS] FUN_6f0c1020 E8 恰 80
+[PASS] 帧名串 0x6f993f28 dword 引用恰 1（建帧体站）
+[PASS] 帧名串 0x6f993f3c dword 引用恰 1（建帧体站）
+[PASS] 帧名串 0x6f993f54 dword 引用恰 1（建帧体站）
+[PASS] 帧名串 0x6f993f6c dword 引用恰 1（建帧体站）
+[PASS] tooltip 类面（vt31 槽＋行集链＋两 ctor）+0x164 写站恰基 ctor 清零（1 站，宿主：['0x6f384770']；带外 0）
+
+## §7 语料（ResourceBar.fdf，War3Patch.mpq 生效档）
+[PASS] ResourceBar.fdf 在档（War3Patch）
+[PASS] ResourceBar.fdf sha256=88a62703a9a8a023…（1584B 基线）
+[PASS] ResourceBar.fdf 含 'Frame "SIMPLEFRAME" "ResourceBarFrame"'
+[PASS] ResourceBar.fdf 含 'String "ResourceBarTextTemplate" {'
+[PASS] ResourceBar.fdf 含 'Font "MasterFont",0.01,'
+[PASS] ResourceBar.fdf 含 'TextLength 8,'
+[PASS] ResourceBar.fdf 含 'String "ResourceBarGoldText" INHERITS "ResourceBarTextTemplate"'
+[PASS] ResourceBar.fdf 含 'String "ResourceBarLumberText" INHERITS "ResourceBarTextTemplate"'
+[PASS] ResourceBar.fdf 含 'String "ResourceBarSupplyText" INHERITS "ResourceBarTextTemplate"'
+[PASS] ResourceBar.fdf 含 'String "ResourceBarUpkeepText" {'
+[PASS] ResourceBar.fdf 含 'Anchor TOPRIGHT, -0.26484375, -0.003125,'
+[PASS] ResourceBar.fdf 含 'Anchor TOPRIGHT, -0.178125, -0.003125,'
+[PASS] ResourceBar.fdf 含 'Anchor TOPRIGHT, -0.09140625, -0.003125,'
+[PASS] ResourceBar.fdf 含 'Anchor TOPRIGHT, -0.003125, -0.003125,'
+[PASS] ResourceBar.fdf 含 'Width 0.33828125,'
+[PASS] ResourceBar.fdf 含 'Height 0.0218,'
+
+## 断言合计：197 PASS / 0 FAIL

@@ -1,0 +1,66 @@
+[PASS] Game.dll sha256 基线
+probe_e0333d_hud_ev3_emu — E-0333 增补（HUD-EV3）Q1/Q3 真字节执行对拍
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+uc_emu32 --selftest：开工窗已过 10/10（本探针复跑 Machine 构建即依赖同一执行台）
+
+## §1 文本写站 FUN_6f0c1020（真字节；合成 CSimpleRender）
+[PASS] V1 适配路：缓冲＝『1234\0』（memmove len+1 含 NUL）
+[PASS] V1 容量不变（+0x98=0x40）
+[PASS] V1 +0xa4/+0xa8 清零
+[PASS] V1 尾调 FUN_6f0bd630(this,0) 一次
+[PASS] V1 +0xa0 原本为空 ⇒ 无释放
+[PASS] V2 空串：旧缓冲首字节清零（原地）
+[PASS] V2 +0xa0 旧引用释放一次且槽清零
+[PASS] V2 +0xa0=0
+[PASS] V2 不拷贝、仍重排队
+[PASS] V2 +0xa4/+0xa8 清零
+[PASS] V3 NULL：仍重排队
+[PASS] V3 NULL：+0xa0 为空 ⇒ 无释放
+[PASS] V3 +0xa4/+0xa8 清零
+[PASS] V4 限长路：SStrCopy(buf,src,8)＝『1234\0』（NUL 截断）got=b'1234\x00\x00\x00\x00\x00\x00\x00\x00'
+[PASS] V4 strcopy 实参 (dst=buf, src, max=+0x94=8)
+[PASS] V4 仍重排队
+[PASS] V5 超长：容量=8
+[PASS] V5 超长：新缓冲=intern 拷贝『12345678\0』
+[PASS] V5 旧缓冲释放路径（#403 替身不还原内容）
+[PASS] V5 仍重排队
+
+## §2 tooltip 行集链 FUN_6f3b3f40→FUN_6f3b3de0→vt+0x6c=FUN_6f3bc700（真字节；合成 CToolTipWar3）
+[PASS] V1 资源形 渲染1(+0x128)=『Line1』
+[PASS] V1 渲染2(+0x12c)=『Line2』旗+0x174=1
+[PASS] V1 渲染3(+0x180)=『Ubertip』旗+0x184=1
+[PASS] V1 成本渲染零写
+[PASS] V1 成本旗 +0x168/+0x16c/+0x170=0
+[PASS] V1 vt+0x78 恰一次（包装入口）
+[PASS] V1 隐=4 对交错 8 记录；显=渲染2/渲染3（尾段重锚后各显一次）
+[PASS] V1 无图标纹理写（皮肤序分支未过）
+[PASS] V1 渲染2 重锚 (slot0, rel=渲染1, id6, 0, -0.005, 1)
+[PASS] V1 渲染3 重锚 rel=渲染2（+0x174≠0）
+[PASS] V1 宽=max(W1,0.20999999)+0.01=0.2199999988079071
+[PASS] V1 高=r1+0+0+(r2+0.005)+(r3+0.005)+0.01（got=0.07999999076128006 exp=0.07999999076128006）
+[PASS] V1 [tip+0x178]=1
+[PASS] V1 显/隐桩记录齐（vt+0x64/68 本链未经——由调用方担）
+[PASS] V2 成本形 渲染[+0x130]=『100』（wsprintf %%d）
+[PASS] V2 渲染[+0x134]=『50』
+[PASS] V2 渲染[+0x138] 不写、旗+0x170=0
+[PASS] V2 成本旗 +0x164=0、+0x168=+0x16c=1（写方＝旗槽 +0x164+4k）
+[PASS] V2 显序=pair0,pair1＋尾段显渲染2/渲染3（动态配对：跳过路径不推进游标，武装旗按序消耗对；got 显=['0x10002ff0', '0x10002a70', '0x100030e0', '0x10002bd0', '0x100027b0', '0x10002910'] 隐=['0x100031d0', '0x10002d30', '0x100032c0', '0x10002e90']）
+[PASS] V2 隐序=pair2,pair3（隐藏环自 shown_count=2 起；渲染序与图标序严格同对＝写方旗 +1 槽与游标驻留互补，显示配对正确）
+[PASS] V2 图标纹理写=图标0/图标1（显出对的皮肤序分支）
+[PASS] V2 渲染2 重锚 rel=图标0（shown_count=2≠0）
+[PASS] V2 高=r1+成本行0.013375+0+(r2+0.005)+(r3+0.005)+0.01（got=0.09337499737739563 exp=0.09337499737739563）
+[PASS] V2 wsprintf 两调（『%d』格式串 @0x6f952fb0）
+[PASS] V3 行1 NULL ⇒ 全链零记录
+[PASS] V4 空行2：不写渲染2、旗+0x174=0
+[PASS] V4 渲染3 重锚 rel=渲染1（+0x174=0 且 shown_count=0）
+[PASS] V5 vt+0x74(arg≠0)：[tip+0x124]=arg、[tip+0x178]=1
+[PASS] V5 vt+0x74(arg=0)：两字段不动
+[PASS] V6 离开：vt+0x64 恰一次
+[PASS] V6 离开：[tip+0x90]=0
+[PASS] V6 离开：[bar+0x158]=0、[bar+0x15c]=0
+[PASS] V6 离开：不路由构建体
+[PASS] V6 进入：路由 FUN_6f3ac2c0(bar, 盖)
+[PASS] V6 偏好 0x2a 关 ⇒ 全静
+[PASS] V6 观察者门≠0 ⇒ 全静
+
+## 断言合计：57 PASS / 0 FAIL
