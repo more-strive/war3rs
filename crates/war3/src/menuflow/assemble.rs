@@ -942,7 +942,14 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             lmc.sync_panel_visibility_for_root(&mut menu.rt.mgr.arena, root9);
         }
         menu.lm_create_list = Some(lmc);
-        menu.lan_create_extras = Some(super::lan::LanCreateExtras::new(&resolve_str));
+        // LMCREATE-W（E-0315 C3／E-0331 事实①）：滑条 FDF apply 面——`SliderMinValue/
+        // MaxValue/StepSize/InitialValue/LayoutHorizontal`＋拇指帧宽；随后按槽 55 入屏序
+        // 刷新 `GameSpeedValue`（屏 9 语料 `SliderInitialValue 2` → `FAST`）。
+        let mut lm_create_extras = super::lan::LanCreateExtras::new(&resolve_str);
+        if let Some(slot9) = menu.slots.get(9).and_then(|s| s.as_ref()) {
+            lm_create_extras.apply_fdf_slider(&menu.rt.mgr.arena, &slot9.tree, slot9.root);
+        }
+        menu.lan_create_extras = Some(lm_create_extras);
 
         let mut lml = super::maplist::SkirmishMapListState::new_file_list(
             10,

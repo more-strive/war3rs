@@ -2176,7 +2176,10 @@ impl MenuRuntime {
                                 if let Some(ex) = lan_create_extras.as_ref() {
                                     ex.apply_to_overlay(
                                         &rt.mgr.arena,
+                                        &slot.tree,
                                         slot.root,
+                                        *host,
+                                        ui_scale,
                                         &ml.adv_options,
                                         &mut ov,
                                     );
@@ -2372,9 +2375,11 @@ impl MenuRuntime {
                             }
                         }
                         // E-0323 C2/C3/C5：局域网屏动态文字发射（屏 8 PlayerNameEditBox/房间行、
-                        // 屏 9 GameSpeedValue、屏 11 GameNameValue/TeamSetup 槽位/ChatTextArea/ChatEditBox）。
+                        // 屏 11 GameNameValue/TeamSetup 槽位/ChatTextArea/ChatEditBox）。屏 9
+                        // `GameSpeedValue` 不在此直发——走控件叠层的运行期文本覆写
+                        // （`LanCreateExtras::apply_to_overlay`，LMCREATE-W K4）。
                         #[cfg(feature = "fontraster")]
-                        if matches!(cur, 8 | 9 | 11) {
+                        if matches!(cur, 8 | 11) {
                             if let Some(f) = font.as_ref() {
                                 let page_base = slot.list.textures.len() as u32;
                                 let mut provider = crate::render::AtlasGlyphProvider::new(
@@ -2548,24 +2553,6 @@ impl MenuRuntime {
                                                         0,
                                                     );
                                                 }
-                                            }
-                                        }
-                                    }
-                                    9 => {
-                                        if let Some(ex) = lan_create_extras.as_ref() {
-                                            if let Some(sr) = super::lan::find_rect_by_name(
-                                                &rt.mgr.arena,
-                                                &rects,
-                                                "GameSpeedValue",
-                                            ) {
-                                                emit_text(
-                                                    &ex.speed_label,
-                                                    sr,
-                                                    [1.0, 0.85, 0.2, 1.0],
-                                                    crate::font::MarkupAlign::Left,
-                                                    px_h,
-                                                    0,
-                                                );
                                             }
                                         }
                                     }
@@ -3517,8 +3504,13 @@ impl FrameVisual {
                         );
                         (1, 1, vec![0, 0, 0, 0])
                     });
-                    // E-0223⑤/E-0234：不透明载荷→0；含 alpha→2。
-                    let mode = if payload.2.chunks_exact(4).all(|c| c[3] == 255) {
+                    // E-0223⑤/E-0234：不透明载荷→0；含 alpha→2。合成纯色载体
+                    // （`builtin://solid_white`）恒走载体混合档——半透明度在顶点色上
+                    // （ARGB 半透色：E-0317④ 0x990000ff／E-0315⑤ 0xaa000000），
+                    // 载荷不透明位不表达其混合语义（LMCREATE-W K5）。
+                    let mode = if path == crate::render::SOLID_WHITE_TEX_KEY {
+                        crate::render::frameui::SOLID_FILL_BLEND_MODE
+                    } else if payload.2.chunks_exact(4).all(|c| c[3] == 255) {
                         0
                     } else {
                         2
@@ -3677,6 +3669,60 @@ mod tests {
                 .map(|q| q.texture)
                 .collect::<Vec<_>>(),
             [0, 1, 0],
+        );
+    }
+
+    /// LMCREATE-W K5：合成纯色载体 [`crate::render::SOLID_WHITE_TEX_KEY`] 的逐纹理档＝
+    /// [`crate::render::frameui::SOLID_FILL_BLEND_MODE`]（载体所承载的是 ARGB 半透色
+    /// 〔E-0317④ `0x990000ff`／E-0315⑤ `0xaa000000`〕，半透明度在顶点色上——载荷不透明位
+    /// 不表达其混合语义）；不透明载荷→0、含 α 载荷→2 的既有承载不变；同一载体二次并入
+    /// 沿用首见档（不重复入表）。
+    #[test]
+    fn frame_composition_solid_fill_carrier_uses_fill_blend_mode() {
+        let quad = |texture| crate::render::frameui::DrawQuad {
+            dst: [0.0; 4],
+            uv: [0.0; 4],
+            uv_corners: None,
+            texture,
+            color: [0.0, 0.0, 1.0, 0.6],
+            frame_alpha: 1.0,
+            z: None,
+        };
+        let solid = crate::render::SOLID_WHITE_TEX_KEY;
+        let fill_mode = crate::render::frameui::SOLID_FILL_BLEND_MODE;
+        // 哨兵不占用原版 AlphaMode 枚举域（E-0085②/E-0100⑤：0..5）。
+        assert!(fill_mode > 5);
+        let list = DrawList {
+            textures: vec![solid.into(), "art.blp".into(), "alpha.blp".into()],
+            quads: vec![quad(0), quad(1), quad(2)],
+            ..Default::default()
+        };
+        let cache = HashMap::from([
+            (solid.to_string(), (1, 1, vec![255, 255, 255, 255])),
+            ("art.blp".to_string(), (1, 1, vec![0, 0, 0, 255])),
+            ("alpha.blp".to_string(), (1, 1, vec![255, 255, 255, 128])),
+        ]);
+        let mut frame = FrameVisual::default();
+        frame.append(&list, &cache);
+        assert_eq!(frame.list.textures, [solid, "art.blp", "alpha.blp"]);
+        assert_eq!(frame.list.texture_modes, [fill_mode, 0, 2]);
+
+        let again = DrawList {
+            textures: vec![solid.into()],
+            quads: vec![quad(0)],
+            ..Default::default()
+        };
+        frame.append(&again, &cache);
+        assert_eq!(frame.list.textures.len(), 3, "载体不重复入表");
+        assert_eq!(frame.list.texture_modes, [fill_mode, 0, 2]);
+        assert_eq!(
+            frame
+                .list
+                .quads
+                .iter()
+                .map(|q| q.texture)
+                .collect::<Vec<_>>(),
+            [0, 1, 2, 0]
         );
     }
 }

@@ -245,10 +245,14 @@ fn t3_lmcreate_pref_0x45_adv_options_speed_and_subtree_visibility() {
     assert!(mode.apply_lm_create_case(2));
     assert_eq!(mode, SkirmishPanelMode::MapInfo);
 
+    // LMCREATE-W（E-0315 事实③）：`default`＝`CSlider` ctor 缺省（值 0.0／上限 1.0）→`SLOW`；
+    // 未应用 FDF 时值域上限 1.0，`set_speed(2)` 按 `FUN_6f0ab440` 的 `[min,max]` 钳制落
+    // `NORMAL`。真语料的值域/初值来自 FDF apply（`SliderMaxValue 2`／`SliderInitialValue 2`）。
     let mut ex = LanCreateExtras::default();
-    assert_eq!(game_speed_key(ex.game_speed), "NORMAL");
+    assert_eq!(game_speed_key(ex.game_speed), "SLOW");
+    assert_eq!(ex.set_speed(1), "NORMAL");
     assert_eq!(ex.set_speed(0), "SLOW");
-    assert_eq!(ex.set_speed(2), "FAST");
+    assert_eq!(ex.set_speed(2), "NORMAL");
     assert_eq!(game_speed_key(99), "UNKNOWN");
 
     let Some((dfa, faces, compiler)) = load_fdf_corpus() else {
@@ -256,6 +260,12 @@ fn t3_lmcreate_pref_0x45_adv_options_speed_and_subtree_visibility() {
         return;
     };
     let (mut arena, tree, root) = build_fdf_root(&compiler, &dfa, &faces, 9);
+    // FDF apply 面（装配序＝入屏写方，E-0331 事实①）：值域 0..2、初值 2→`FAST`。
+    assert!(ex.apply_fdf_slider(&arena, &tree, root));
+    assert_eq!(ex.game_speed, 2);
+    assert_eq!(ex.set_speed(0), "SLOW");
+    assert_eq!(ex.set_speed(1), "NORMAL");
+    assert_eq!(ex.set_speed(2), "FAST");
     let mut lmc = SkirmishMapListState::new_lm_create(CORPUS);
     lmc.sync_panel_visibility_for_root(&mut arena, root);
     let info_fid =
@@ -272,7 +282,7 @@ fn t3_lmcreate_pref_0x45_adv_options_speed_and_subtree_visibility() {
     assert_eq!(arena.body(adv_fid).flags_c & SLOT9_GUARD_VISIBLE_MASK, 0);
 
     let mut ov = lmc.build_render_overlay(&arena, &tree, root, HOST, 1000.0);
-    ex.apply_to_overlay(&arena, root, &lmc.adv_options, &mut ov);
+    ex.apply_to_overlay(&arena, &tree, root, HOST, 1000.0, &lmc.adv_options, &mut ov);
     let list = walk_screen_with_widgets(
         &arena,
         &tree,

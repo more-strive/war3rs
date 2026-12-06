@@ -235,7 +235,8 @@ impl DrawQuad {
 /// 不透明位→`0=DISABLE`/含 α→`2=BLEND`；同下标对齐，空/短表＝全 0
 /// 〔不透明，外部手构列表缺省〕——mode 2 的混合方程=BLEND_SRC/DST 表
 /// 档 2（SRC_ALPHA, ONE_MINUS_SRC_ALPHA）+alpha test ref 4/255〔E-0234
-/// 六表族，`blend_pair_e0234`/`alpha_test_ref_e0234` 单源〕）。
+/// 六表族，`blend_pair_e0234`/`alpha_test_ref_e0234` 单源〕；合成纯色载体
+/// [`SOLID_WHITE_TEX_KEY`] 记产品内建档 [`SOLID_FILL_BLEND_MODE`]）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DrawList {
     pub quads: Vec<DrawQuad>,
@@ -285,6 +286,22 @@ pub fn modulated_white_color(host_alpha: f32, self_alpha: f32, rgb: Option<[f32;
 
 /// 纯色 1×1 白色合成纹理键（供暗幕/悬停条/光标竖线经 `textureSample * color` 绘制）。
 pub const SOLID_WHITE_TEX_KEY: &str = "builtin://solid_white";
+
+/// 合成纯色载体 [`SOLID_WHITE_TEX_KEY`] 的逐纹理绘制档（LMCREATE-W，2026-12-06）。**产品
+/// 内建载体专用值，不在原版 `AlphaMode` 枚举域 `0..5` 内**（E-0085②/E-0100⑤：
+/// `DISABLE=0/ALPHAKEY=1/BLEND=2/ADD=3/MODULATE=4/MODULATE2X=5`）——`DrawList::texture_modes`
+/// 对该载体记此值，`FramePipeline` 据此选载体管线：
+/// - **RGB**＝BLEND 档 2 同式 `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`＋alpha test ref 4/255
+///   （E-0223⑤×E-0234 表对）——载体所承载的是 ARGB 半透色（行选中底框 `0x990000ff`
+///   E-0317④、确认暗幕 `0xaa000000` E-0315⑤），半透明度在顶点色上，载荷不透明位
+///   〔`append` 自载荷 α 定档的等价判据〕不表达其混合语义；
+/// - **α 通道**＝覆盖累加 `(ONE, ONE_MINUS_SRC_ALPHA)`。产品为两段合成（UI 画入透明
+///   目标，再经 `crate::render::quad` 的 `(ONE, ONE_MINUS_SRC_ALPHA)` 叠到场景）：与
+///   原版单段 GL 的 RGB 结果相等的充要条件是目标 α＝覆盖度 `1−Π(1−a_k)`。沿档 2 单式
+///   （α 自混 `a²+d(1−a)`）时半透纯色叠不透明底残留 `a−a²` 场景渗漏、叠空底只剩 `a²`
+///   覆盖度。带纹理的 BLEND quad 的同类渗漏＝渲染线未决（`render_direct_e0216` 的 α
+///   自混锚在内），本档只修载体。
+pub const SOLID_FILL_BLEND_MODE: u8 = 0xff;
 
 // ── 子模块注记：布局求值器与槽9 序遍历/发射 walker 各自成文件；槽9 常量、DrawList、颜色调制与像素矩形原语留根 ──
 mod layout;

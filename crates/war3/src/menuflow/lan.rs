@@ -33,11 +33,11 @@ use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,
 };
-use crate::glue::widgets::{EditBoxState, SliderState, EDITBOX_TEXT_FONT_HEIGHT_UI};
+use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState, EDITBOX_TEXT_FONT_HEIGHT_UI};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    editbox_cursor_color, layout_px_rects_with_widgets, EditBoxCaretOverlay, EditBoxTextOverlay,
-    MapListRowOverlay, WidgetRenderOverlay,
+    editbox_cursor_color, layout_px_rects_with_widgets, node_f32_prop, slider_thumb_frame_name,
+    EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
@@ -270,20 +270,56 @@ impl LanJoinState {
 /// 屏 9 `LocalMultiplayerCreate` 附加控件态（`GameSpeedSlider` + 7 对高级选项点击；E-0323 C3）。
 ///
 /// 不派生 `Clone`：[`Self::subscreens`] 持非 `Clone` 的独立帧池（E-0331 C1）。
+///
+/// 滑条面（LMCREATE-W，2026-12-06；E-0315 事实③＋契约 C3）：[`Self::new`] 取 `CSlider`
+/// ctor 缺省，[`Self::apply_fdf_slider`] 读 FDF 属性（屏 9 语料 `0..=2`／步进 `1`／
+/// `SliderInitialValue 2`／拇指 `0.016`）；入屏标签＝槽 55 入屏序内的 `FUN_6f2e6440`
+/// （E-0331 事实①）。
 #[derive(Debug)]
 pub struct LanCreateExtras {
-    /// `GameSpeedSlider`（min=0.0, max=2.0, step=1.0, initial=1.0=NORMAL）。
+    /// `GameSpeedSlider`（值域/步进/初值来自 FDF apply）。
     pub speed_slider: SliderState,
-    /// 当前速度档整数值（`0=SLOW / 1=NORMAL / 2=FAST`）。
+    /// 当前速度档整数值（`0=SLOW / 1=NORMAL / 2=FAST`；键 `UNKNOWN` 时保持前值）。
     pub game_speed: u8,
-    /// 当前速度本地化显示文本（写入 `GameSpeedValue`）。
+    /// 当前速度本地化显示文本（`FUN_6f2e6440` 写入 `GameSpeedValue` 的串）。
     pub speed_label: String,
-    /// 三档本地化文本表 `[SLOW, NORMAL, FAST]`。
-    pub speed_labels: [String; 3],
+    /// 四键本地化文本表 `[SLOW, NORMAL, FAST, UNKNOWN]`（[`SPEED_KEY_TABLE`] 同序）。
+    pub speed_labels: [String; 4],
     /// 滑条拖拽中。
     pub dragging_speed: bool,
+    /// 拇指按钮帧沿滑条轴的长度（FDF UI 单位）：`SliderThumbButtonFrame` 指名帧的
+    /// `Width`〔垂直取 `Height`〕；缺席回退 [`DEFAULT_THUMB_LEN_UI`]。
+    pub thumb_len_ui: f32,
     /// 槽 55 三件子屏（`MapListBox`/`MapInfoPane`/`AdvancedOptionsPane`；E-0331 事实①）。
     pub subscreens: LanSubScreens,
+}
+
+/// `FUN_6f2e6440`（屏 9）／`FUN_6f2e6350`（屏 8）共用的四键表（E-0325 ③／E-0331 增补 a）：
+/// 下标＝截断后的滑条值 `0/1/2`，其余 → `3`。
+pub const SPEED_KEY_TABLE: [&str; 4] = ["SLOW", "NORMAL", "FAST", "UNKNOWN"];
+
+/// 拇指帧宽缺席时的工程缺省（Options 屏 `build_render_overlay` 同值；按钮帧 ctor 缺省宽未取证）。
+const DEFAULT_THUMB_LEN_UI: f32 = 0.016;
+
+/// 帧树按名取节点（`FrameTree::nodes` 线性查）。
+fn node_of_frame<'a>(
+    tree: &'a FrameTree,
+    name: Option<&str>,
+) -> Option<&'a crate::fdf::tree::Node> {
+    let name = name?;
+    tree.nodes()
+        .iter()
+        .find(|n| n.name.as_deref() == Some(name))
+}
+
+/// `FUN_6f2e6440` 键表下标：截断滑条值 → `0/1/2`，其余 → `3`（`UNKNOWN`）。
+fn speed_key_index(value: f32) -> usize {
+    match value.trunc() as i32 {
+        0 => 0,
+        1 => 1,
+        2 => 2,
+        _ => 3,
+    }
 }
 
 impl Default for LanCreateExtras {
@@ -294,36 +330,90 @@ impl Default for LanCreateExtras {
 
 impl LanCreateExtras {
     pub fn new(resolve_str: impl Fn(&str) -> String) -> Self {
-        let slider = SliderState {
-            layout: crate::glue::widgets::SliderLayout::Horizontal,
-            min: 0.0,
-            max: 2.0,
-            value: 1.0,
-            step_size: 1.0,
-            stepped: true,
-        };
-        let labels = [
-            resolve_str("SLOW"),
-            resolve_str("NORMAL"),
-            resolve_str("FAST"),
-        ];
         Self {
-            speed_slider: slider,
-            game_speed: 1,
-            speed_label: labels[1].clone(),
-            speed_labels: labels,
+            // `CSlider` ctor 缺省（E-0315 事实③）：`+0x1ec=0.0f`／`+0x1f0=1.0f`／
+            // `+0x1f4=0.0f`／`+0x1f8=0.01f`／`+0x1e4=0`（水平）＝`SliderState::default()`。
+            speed_slider: SliderState::default(),
+            game_speed: 0,
+            speed_label: resolve_str(SPEED_KEY_TABLE[0]),
+            speed_labels: SPEED_KEY_TABLE.map(|k| resolve_str(k)),
             dragging_speed: false,
+            thumb_len_ui: DEFAULT_THUMB_LEN_UI,
             subscreens: LanSubScreens::default(),
         }
     }
 
-    /// 设置游戏速度档（`FUN_6f2e6440` 语义：截断整数→`SLOW`/`NORMAL`/`FAST`/`UNKNOWN`）。
+    /// FDF apply 面（E-0315 契约 C3；`OptionsWidgetsState::assemble` 同式）：读
+    /// `GameSpeedSlider` 节点的 `SliderMinValue`/`SliderMaxValue`/`SliderStepSize`/
+    /// `SliderInitialValue`/`SliderLayoutVertical` 与 `SliderThumbButtonFrame` 指名帧的
+    /// 轴向长度，随后按入屏序刷新标签（E-0331 事实①）。返回是否找到滑条节点。
+    pub fn apply_fdf_slider(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+    ) -> bool {
+        let Some(sfid) =
+            SkirmishMapListState::find_descendant_by_name(arena, root, "GameSpeedSlider")
+        else {
+            return false;
+        };
+        let Some(node) = node_of_frame(tree, arena.body(sfid).fdf_name.as_deref()) else {
+            return false;
+        };
+        let st = &mut self.speed_slider;
+        if let Some(mn) = node_f32_prop(node, "SliderMinValue") {
+            st.min = mn;
+        }
+        if let Some(mx) = node_f32_prop(node, "SliderMaxValue") {
+            st.max = mx;
+        }
+        if let Some(step) = node_f32_prop(node, "SliderStepSize") {
+            st.set_step_size(step);
+        }
+        if let Some(init) = node_f32_prop(node, "SliderInitialValue") {
+            let _ = st.set_value(init, false);
+        }
+        st.layout = if node
+            .properties
+            .iter()
+            .any(|p| p.name == "SliderLayoutVertical")
+        {
+            SliderLayout::Vertical
+        } else {
+            SliderLayout::Horizontal
+        };
+        let vertical = st.layout == SliderLayout::Vertical;
+        self.thumb_len_ui = slider_thumb_frame_name(node)
+            .and_then(|tn| node_of_frame(tree, Some(tn)))
+            .and_then(|tn| {
+                if vertical {
+                    tn.layout.height
+                } else {
+                    tn.layout.width
+                }
+            })
+            .map(|v| v as f32)
+            .unwrap_or(DEFAULT_THUMB_LEN_UI);
+        self.sync_speed_from_slider();
+        true
+    }
+
+    /// `FUN_6f2e6440`（E-0325 ③）：截断滑条值查四键表→写标签。入屏站＝槽 55 序内调用
+    /// （E-0331 事实①），交互站＝`0x40100064`→`case 4`。
+    pub fn sync_speed_from_slider(&mut self) -> &'static str {
+        let idx = speed_key_index(self.speed_slider.value);
+        if idx < 3 {
+            self.game_speed = idx as u8;
+        }
+        self.speed_label = self.speed_labels[idx].clone();
+        SPEED_KEY_TABLE[idx]
+    }
+
+    /// 整档设值：`CSlider::SetValue`（`0x6f0ab3b0`，钳 `[min,max]`）→`FUN_6f2e6440` 键表。
     pub fn set_speed(&mut self, speed: u8) -> &'static str {
-        let clamped = speed.min(2);
-        self.game_speed = clamped;
-        self.speed_slider.value = clamped as f32;
-        self.speed_label = self.speed_labels[clamped as usize].clone();
-        game_speed_key(clamped)
+        let _ = self.speed_slider.set_value(f32::from(speed), false);
+        self.sync_speed_from_slider()
     }
 
     /// 处理屏 9 鼠标左键按下：`GameSpeedSlider` 设值 / `AdvancedOptionsPanel` 5 个复选框与 2 个下拉循环切换。
@@ -345,7 +435,7 @@ impl LanCreateExtras {
         if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
             if point_in_rect(sr, x, y) {
                 self.dragging_speed = true;
-                self.update_speed_from_x(sr, x);
+                self.update_speed_from_x(sr, x, ui_scale);
                 return true;
             }
         }
@@ -407,7 +497,7 @@ impl LanCreateExtras {
         let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
-            self.update_speed_from_x(sr, x);
+            self.update_speed_from_x(sr, x, ui_scale);
             return true;
         }
         false
@@ -421,31 +511,68 @@ impl LanCreateExtras {
         false
     }
 
-    fn update_speed_from_x(&mut self, sr: [f32; 4], x: f32) {
-        let w = (sr[2] - sr[0]).max(1.0);
-        let frac = ((x - sr[0]) / w).clamp(0.0, 1.0);
-        let stepped = (frac * 2.0).round() as u8;
-        let key = self.set_speed(stepped);
+    /// `FUN_6f0ab440`（E-0315 事实③；`SliderState::set_value_from_coord` 承载，Options 屏
+    /// `update_slider_from_px` 同式）：`coord`＝相对滑条左沿的水平 UI 坐标，轨道长＝
+    /// `sliderW−thumbW`——步进量化与钳制后查 `FUN_6f2e6440` 键表。
+    fn update_speed_from_x(&mut self, sr: [f32; 4], x: f32, ui_scale: f32) {
+        let slider_len_ui = (sr[2] - sr[0]) / ui_scale;
+        let coord_ui = (x - sr[0]) / ui_scale;
+        self.speed_slider
+            .set_value_from_coord(coord_ui, 0.0, slider_len_ui, self.thumb_len_ui);
+        let key = self.sync_speed_from_slider();
         println!(
-            "LMCREATE-SPEED-CHANGED speed={} key={key} label={} (E-0323 C3 FUN_6f2e6440)",
+            "LMCREATE-SPEED-CHANGED speed={} key={key} label={} (E-0325 ③ FUN_6f2e6440；E-0315 ③ FUN_6f0ab440)",
             self.game_speed, self.speed_label
         );
     }
 
-    /// 将滑条拇指位置与已勾选高级选项注入屏 9 `WidgetRenderOverlay`。
+    /// 将滑条拇指位置、速度值文本与已勾选高级选项注入屏 9 `WidgetRenderOverlay`。
+    ///
+    /// - 拇指偏移＝`vt[69] 0x6f0ab140`（E-0315 事实③）：`pos=(sliderW−thumbW)×(value−min)/(max−min)`，
+    ///   滑条矩形取拇指偏移注入前的自适应基础布局（Options 屏同式）。
+    /// - 速度值文本＝`FUN_6f2e6440` 写 `GameSpeedValue (+0x1d8)`（E-0325 ③）＝`CTextFrame::SetText`
+    ///   （E-0275 ④）→ 运行期文本覆写（第 106 轮 M-TEXT-W 承载）：字体/色/对齐/阴影取帧自身
+    ///   模板，`valign: None`＝沿用 FDF `FontJustificationV`。
+    #[allow(clippy::too_many_arguments)]
     pub fn apply_to_overlay(
         &self,
         arena: &FrameArena,
+        tree: &FrameTree,
         root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
         adv: &AdvancedOptionsState,
         ov: &mut WidgetRenderOverlay<'_>,
     ) {
         if let Some(sfid) =
             SkirmishMapListState::find_descendant_by_name(arena, root, "GameSpeedSlider")
         {
-            let track_ui = 0.14f32;
-            let thumb_offset = (self.game_speed as f32 / 2.0) * track_ui;
-            ov.slider_thumbs.insert(sfid, (false, thumb_offset));
+            let measurer = ov.text_measurer;
+            let base = WidgetRenderOverlay::adaptive(measurer);
+            let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base);
+            if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
+                let vertical = self.speed_slider.layout == SliderLayout::Vertical;
+                let slider_len_ui = if vertical {
+                    (sr[3] - sr[1]) / ui_scale
+                } else {
+                    (sr[2] - sr[0]) / ui_scale
+                };
+                let off_ui = self
+                    .speed_slider
+                    .thumb_offset(slider_len_ui, self.thumb_len_ui);
+                ov.slider_thumbs.insert(sfid, (vertical, off_ui));
+            }
+        }
+        if let Some(vfid) =
+            SkirmishMapListState::find_descendant_by_name(arena, root, "GameSpeedValue")
+        {
+            ov.runtime_text.insert(
+                vfid,
+                RuntimeText {
+                    text: self.speed_label.clone(),
+                    valign: None,
+                },
+            );
         }
         for (name, checked) in adv_checks(adv) {
             if checked {
@@ -1034,10 +1161,17 @@ mod tests {
 
     #[test]
     fn lan_create_speed_and_chatroom_format() {
+        // ctor 缺省（E-0315 事实③ value=0.0）→ 键 SLOW；值域取屏 9 语料
+        // （`SliderMinValue 0`/`SliderMaxValue 2`/`SliderStepSize 1`；FDF apply 面
+        // 的真语料向量见 `menu_lmcreate_widgets_e0325`）。
         let mut extras = LanCreateExtras::default();
-        assert_eq!(extras.game_speed, 1);
-        assert_eq!(game_speed_key(extras.game_speed), "NORMAL");
+        assert_eq!(extras.game_speed, 0);
+        assert_eq!(game_speed_key(extras.game_speed), "SLOW");
+        extras.speed_slider.min = 0.0;
+        extras.speed_slider.max = 2.0;
+        extras.speed_slider.set_step_size(1.0);
         assert_eq!(extras.set_speed(0), "SLOW");
+        assert_eq!(extras.set_speed(1), "NORMAL");
         assert_eq!(extras.set_speed(2), "FAST");
         assert_eq!(game_speed_key(9), "UNKNOWN");
 
@@ -1266,9 +1400,11 @@ mod tests {
             SkirmishPanelMode::MapInfo
         );
 
-        let ex = m.lan_create_extras.as_mut().expect("lan_create_extras");
-        assert_eq!(game_speed_key(ex.game_speed), "NORMAL");
-        assert_eq!(ex.set_speed(2), "FAST");
+        // 入屏态＝FDF `SliderInitialValue 2` → 槽 55 序内 `FUN_6f2e6440` → `FAST`
+        // （E-0315 C3／E-0331 事实①／E-0325 ③）。
+        let ex = m.lan_create_extras.as_ref().expect("lan_create_extras");
+        assert_eq!(game_speed_key(ex.game_speed), "FAST");
+        assert_eq!(ex.speed_slider.value, 2.0);
 
         {
             let lmc = m.lm_create_list.as_mut().unwrap();

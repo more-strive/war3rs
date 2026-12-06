@@ -271,6 +271,9 @@ pub struct FramePipeline {
     /// RGB/alpha 双通道+alpha test ref 4/255 discard——E-0234 表对档 2，
     /// 见 [`SHADER_FS_PLAIN_BLEND`]；其余 mode 值走不透明管=缺省承载）。
     pipeline_blend2: wgpu::RenderPipeline,
+    /// 合成纯色载体档管线（[`SOLID_FILL_BLEND_MODE`]）：同一 blend 着色器，RGB 因子
+    /// 同档 2，α 通道＝覆盖累加 `(ONE, ONE_MINUS_SRC_ALPHA)`。
+    pipeline_solid_fill: wgpu::RenderPipeline,
     bind_group_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     sampler_repeat: wgpu::Sampler,
@@ -397,6 +400,45 @@ impl FramePipeline {
             multiview_mask: None,
             cache: None,
         });
+        // 合成纯色载体档（`SOLID_FILL_BLEND_MODE`，LMCREATE-W）：同一 blend 着色器
+        // （alpha test ref 4/255 同），RGB 因子同档 2；α 通道＝覆盖累加
+        // `(ONE, ONE_MINUS_SRC_ALPHA)`——产品两段合成（UI 画入透明目标→
+        // `quad::with_blend` `(ONE, ONE_MINUS_SRC_ALPHA)` 叠场景）与原版单段 GL 的
+        // RGB 结果相等的充要条件＝目标 α 为覆盖度 `1−Π(1−a_k)`；档 2 单式的 α 自混
+        // `a²+d(1−a)` 会让半透纯色叠不透明底残留 `a−a²` 场景渗漏、叠空底只剩 `a²`
+        // 覆盖度。带纹理 BLEND quad 的同类渗漏沿档 2 单式不动（渲染线未决）。
+        let blend_solid_fill = Some(wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::SrcAlpha,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::One,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+        });
+        let pipeline_solid_fill = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("war3-s2-frameui-pipeline-solid-fill"),
+            layout: Some(&pipeline_layout),
+            vertex: vertex_state(&shader_blend),
+            fragment: Some(wgpu::FragmentState {
+                module: &shader_blend,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: blend_solid_fill,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
         // 采样契约单源：E-0223⑤ UI 生产端 flags（LINEAR+单层禁 mip+寻址分流）。
         let sampler = device.create_sampler(&ui_sampler_descriptor(false));
         // 平铺位 0xC → 双轴 REPEAT（缺省 CLAMP_TO_EDGE 同上单源）。
@@ -404,19 +446,21 @@ impl FramePipeline {
         Self {
             pipeline,
             pipeline_blend2,
+            pipeline_solid_fill,
             bind_group_layout,
             sampler,
             sampler_repeat,
         }
     }
 
-    /// 按逐纹理 AlphaMode 选管（0/缺省=不透明；2=BLEND 档 2；其余值走
-    /// 不透明=缺省承载——UI 生产端域仅 {0,2}，E-0223⑤）。
+    /// 按逐纹理 AlphaMode 选管（0/缺省=不透明；2=BLEND 档 2；合成纯色载体档
+    /// [`SOLID_FILL_BLEND_MODE`]〔产品内建值，非原版枚举〕走载体管线；其余值走
+    /// 不透明=缺省承载——原版枚举域生产端仅 {0,2}，E-0223⑤）。
     fn pipeline_for_mode(&self, mode: u8) -> &wgpu::RenderPipeline {
-        if mode == 2 {
-            &self.pipeline_blend2
-        } else {
-            &self.pipeline
+        match mode {
+            2 => &self.pipeline_blend2,
+            SOLID_FILL_BLEND_MODE => &self.pipeline_solid_fill,
+            _ => &self.pipeline,
         }
     }
 
