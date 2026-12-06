@@ -48,4 +48,8 @@
 
 ## 收班
 
-（主提交后回填）
+- 主提交＝**961956a07dd**（files changed=12 回读核对＝7 码/套件件＋任务记录＋四共享文档 blob〔e0335.md/e0335 增补节/EVIDENCE E-0335 行/TRACKS 三处/对局台账 R125 节〕，+1946/−122 零卷入他窗件）；共享四文档 disk==blob 字节一致 4/4（window_stage 自动对齐无 SKIP 残留）；号位终值 R125（班中 R120–R124 五窗相继先落）。
+- 隔离树清理＝testdata Junction 先摘、重解析点核零后 tree/tree2/target rm；.local/input-w2-20261206/ 留小档（blob 构造脚本 build_blobs.py＋增量四件 note2-＊＋驱动 run_tests.sh/commit.sh＋提取器 extract_audit.py＋日志与审计表基/终各一份）作账目复现记录；探针/摘要（INPUT-EV3 四件）不动。
+- 验证终态（末基 c697240b）＝四套件 39/39＋lib 过滤面 50/50＋check --all-targets EXIT=0；审计两表 102 行逐字同（base 4bd9b934 表 vs 末基表）；换基链七基全绿（4bd9b934/85d1eea7/838eb447/35370aa4/c7e1af11/704161cc/c697240b——每基 landing 均与本窗 game_input 面零交集 patch 重验）；evidence_index_format tree2（1d12f15c 基＋终版 blob）5/5。
+- 全量未跑（多窗口令 2026-12-05）。下一窗入口＝INPUT-W3（沿留移交清单见 e0335.md 消费注记二与对局台账 R125 节）。
+
