@@ -219,7 +219,8 @@ impl EnumStation for GroupEnumStation {
 /// 力枚举站的收尾形。
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum ForceFinish {
-    /// `ForceEnumPlayers`：掩码整写。
+    /// `ForceEnumPlayers`：掩码整写＋计数 cell 写回（[force+0x40]＝F5.force
+    /// 计数=3 对应面）。
     Mask,
     /// `ForceEnumPlayersCounted`：上限（无符号比较）＋计数写回。
     Counted { limit: u32 },
@@ -228,7 +229,9 @@ pub(crate) enum ForceFinish {
 }
 
 /// 力枚举站（四站共用；过滤槽 8＝`GetFilterPlayer`）。过滤前门：Counted 上限
-/// （`cnt >= limit`）先于槽状态门（`[cand+0x270] == 0` 跳过、不调过滤式）。
+/// （`cnt >= limit`）先于槽状态门（`[cand+0x270] == 0` 跳过、不调过滤式）——
+/// 引擎核 `0x6f211290` 计数门逐迭代活读计数 cell、收满即断且其后下标零触
+/// （F5.cap：cap=2 ⇒ 下标只探到 3；探针 max(PLAYER_GET)=3）。
 #[derive(Debug)]
 pub(crate) struct ForceEnumStation {
     name: String,
@@ -287,6 +290,20 @@ impl EnumStation for ForceEnumStation {
         *s = PLAYER_HANDLE_BASE.wrapping_add(candidate);
     }
 
+    /// 逐候选活过滤指针（Z-2§4 F5.livefilter：引擎核逐迭代活读
+    /// [force+0x38]——核入口持久化的 filter cell；写方＝枚举核入口自身
+    /// 〔E-0328 核逐句 #1〕，JASS 可见改写＝同 force 嵌套枚举的入口持久化
+    /// ——本站逐候选重读记录格承载）。仅 Mask/Counted 两臂启用（其 native
+    /// 臂已做入口持久化）；Alliance 臂（world_aux.rs，本窗文件面外）无入口
+    /// 持久化承载——沿帧捕获过滤＝「本次调用 filter」等价形，入口持久化＋
+    /// 逐迭代活读登记为已取证未消费（消费注记Z-4）。
+    fn station_filter(&mut self, core: &mut TickExecCore) -> Option<Option<i32>> {
+        if matches!(self.finish, ForceFinish::Alliance { .. }) {
+            return None;
+        }
+        Some(core.forces.get(&self.f).and_then(|r| r.filter))
+    }
+
     fn leave(&mut self, core: &mut TickExecCore) {
         if let Some(saved) = self.saved.take() {
             core.player_trig_geom.triggers.event_ctx.slot8_filter_player = saved;
@@ -316,6 +333,12 @@ impl EnumStation for ForceEnumStation {
                 if let Some(rec) = core.forces.get_mut(&self.f) {
                     rec.mask = mask;
                 }
+                // 计数 cell 写回（引擎＝入口清零＋逐收增量；产品＝收尾整写
+                // ——无中段读方前提下等价，消费注记Z-4 有意口径）。
+                core.player_trig_geom
+                    .players
+                    .force_counts
+                    .insert(self.f, kept.len() as u32);
             }
             ForceFinish::Counted { .. } => {
                 if let Some(rec) = core.forces.get_mut(&self.f) {
@@ -438,9 +461,15 @@ impl TickExecCore {
             }
             // FUN_6f1e0c50→FUN_6f2122a0：组门 miss→静默；code 存
             // [代理+0x3c]；FUN_6f2110e0(跳板,0xffffffff=全量) 快照收集
-            // FUN_6f275d90——产品=native 层登记计划（宿主
-            // drive_forgroup 排空：逐成员压槽 10→run entry→弹；跳板
-            // FUN_6f2123d0 恒返 1 不早退=全成员必执行）。
+            // FUN_6f275d90（调用时快照——Z-2§4 F5.snap/C11）——产品=native
+            // 层登记计划（宿主 drive_forgroup 排空：逐成员压槽 10→run
+            // entry→弹；逐项活门=驱动时活性复检）。**断走门裁定（Z-2§4
+            // F5.break0×E-0269 并立一致）**：走查核 0x6f2110e0 内部对回调
+            // 返回值有「0 即断」门（探针直控桩实测），但原生 ForGroup 路径
+            // 的回调恒为跳板 FUN_6f2123d0——体级定谳「恒返 1（不早退），
+            // 非零错误走 FUN_6f7e3900 后仍恒返 1」（E-0269）⇒ 门在原生路径
+            // 不可达；产品走查/跳板同体（run_entry 即跳板等位、无独立回调层
+            // 可返 0）⇒ 无断走形＝全成员必执行（行为对拍相符，不改）。
             "ForGroup" => {
                 let g = handle_arg(args, 0);
                 let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
@@ -635,29 +664,22 @@ impl TickExecCore {
             }
             // ForForce 0x6f1e0c30（E-0269 补记九 体级）：force 门→
             // FUN_6f2121a0(code)（ForGroup 6f2122a0 同形——code 存代理+
-            // 计划登记）；成员=掩码槽序；驱动=宿主 drive_forforce
-            // （压槽 11——读侧字节直证；压侧张力注记）。
+            // 计划登记）；驱动=宿主 drive_forforce。**成员非登记时快照**：
+            // 引擎 0x6f2121a0＝掩码逐位活走查（Z-2§4 F5.forforce——B-新①
+            // 定谳「力＝活读」），登记时点活读只作 journal 计数。
             "ForForce" => {
                 let f = handle_arg(args, 0);
                 let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
                 let Some(rec) = self.forces.get(&f) else {
                     return Some(Ok(null_slot()));
                 };
-                let snapshot: Vec<i32> = (0..16)
-                    .filter(|slot| rec.mask & (1 << slot) != 0)
-                    .map(|slot| PLAYER_HANDLE_BASE + slot)
-                    .collect();
-                let members = snapshot.len() as i32;
+                let members = (0..16).filter(|slot| rec.mask & (1 << slot) != 0).count() as i32;
                 self.journal_push(TriggerJournalOp::ForGroupPlanned {
                     group: f,
                     entry,
                     members,
                 });
-                self.forforce_pending.push(ForforcePlan {
-                    force: f,
-                    entry,
-                    snapshot,
-                });
+                self.forforce_pending.push(ForforcePlan { force: f, entry });
                 Ok(null_slot())
             }
             // RemoveLocation 0x6f1f2d80（E-0269 §8+E-0292 勘误对齐 w36
@@ -761,11 +783,18 @@ impl TickExecCore {
                 })
             }
             // FUN_6f1e0d90（Hforce,Hboolexpr）：枚举重建核 FUN_6f211290：
-            // ①FUN_6f039900(0) 清掩码；②过滤式经 is-a 'bExp' 门——null／不可达／
-            // 非 bExp 族＝置空（E-0211 增补Z C7；原「非空即拒」读法作废）；③[代理
-            // +0x3c] 预设门（沿留⑤）；④i∈0..15：**[player+0x270]≠0 槽状态门**→
-            // 压槽 8→过滤器 vt+0x78 求值≠0→置位→弹槽 8（Z6）。可解析树臂内精确
-            // 求值；含叶＝VM 在场逐候选续体站、无 VM 在场结构化拒（U1 闭合）。
+            // ①入口三清——FUN_6f039900(0) 清掩码＋清计数、'bExp' 校验并持久化
+            // filter 至 [force+0x38]（E-0328 Q2 核逐句 #1）；②过滤式经 is-a
+            // 'bExp' 门——null／不可达／非 bExp 族＝置空（E-0211 增补Z C7；原
+            // 「非空即拒」读法作废）；③[代理+0x3c] 预设门（沿留⑤）；④i∈0..11
+            // 严格升序（`cmp edi,0xc; jb`——**中立槽 12..15 不探**，E-0328 勘注；
+            // F5.force 活下标 0..11＝PLAYER_GET 12 次，Z-2§4）：**[player+0x270]
+            // ≠0 槽状态门**→压槽 8→过滤器 vt+0x78 求值≠0→置位→弹槽 8（Z6）。
+            // 可解析树臂内精确求值；含叶＝VM 在场逐候选续体站、无 VM 在场结构化
+            // 拒（U1 闭合）。门序（F5.fe1..3）：力借用先于过滤借用——力句柄不
+            // 解析⇒过滤式零调用；过滤借用返 0⇒置空全入；产品＝分类（只读树形、
+            // 不调过滤函数）先于力门，无可观测差异——拒因先后为产品面，不改
+            // （消费注记Z-4）。
             "ForceEnumPlayers" => {
                 let f = handle_arg(args, 0);
                 let filter = handle_arg(args, 1);
@@ -773,10 +802,22 @@ impl TickExecCore {
                     FilterVerdict::Blocked(e) => Err(unsupported(name, e.what, 0x6f1e_0d90)),
                     FilterVerdict::PerCandidate => {
                         // 逐候选：力门先行（句柄不解析→静默、过滤式零调用——同核
-                        // 外壳次序，E-0328 增补二 Q2）→压槽 8→过滤→弹槽 8→置位。
+                        // 外壳次序，E-0328 增补二 Q2；F5.fe1）→核入口三清→压槽 8
+                        // →过滤→弹槽 8→置位。
                         if !self.forces.contains_key(&f) {
                             return Some(Ok(null_slot()));
                         }
+                        let persisted = if filter != 0 && self.host.boolexpr_node(filter).is_some()
+                        {
+                            Some(filter)
+                        } else {
+                            None
+                        };
+                        if let Some(rec) = self.forces.get_mut(&f) {
+                            rec.mask = 0;
+                            rec.filter = persisted;
+                        }
+                        self.player_trig_geom.players.force_counts.insert(f, 0);
                         self.enum_start_in_arm(
                             Box::new(ForceEnumStation::new(
                                 "ForceEnumPlayers",
@@ -785,19 +826,30 @@ impl TickExecCore {
                                 ForceFinish::Mask,
                             )),
                             filter,
-                            (0..16i32).collect(),
+                            (0..12i32).collect(),
                         )
                     }
                     FilterVerdict::Once(pass) => {
                         if let Some(rec) = self.forces.get_mut(&f) {
                             rec.mask = 0;
-                            for i in 0..16i32 {
+                            rec.filter = if filter != 0 && self.host.boolexpr_node(filter).is_some()
+                            {
+                                Some(filter)
+                            } else {
+                                None
+                            };
+                            let mut count = 0u32;
+                            for i in 0..12i32 {
                                 if pass
                                     && self.map_host.slot_states.get(&i).copied().unwrap_or(0) != 0
                                 {
                                     rec.mask |= 1u32 << i;
+                                    count += 1;
                                 }
                             }
+                            // 计数 cell（[force+0x40]）产品承载＝force_counts（E-0327
+                            // 同格；F5.force 计数=3 对应面）。
+                            self.player_trig_geom.players.force_counts.insert(f, count);
                         }
                         Ok(null_slot())
                     }

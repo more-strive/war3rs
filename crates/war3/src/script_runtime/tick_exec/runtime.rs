@@ -7,7 +7,9 @@ use crate::script_runtime::stream_vm::{StreamVm, StringHeap, VarCell, VmError, V
 use crate::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
 use crate::tick_consumers::FireReport;
 
-use super::{CtxSlot3, FireTarget, ForgroupMemberRun, TickExecCore, TriggerJournalOp};
+use super::{
+    CtxSlot3, FireTarget, ForgroupMemberRun, TickExecCore, TriggerJournalOp, PLAYER_HANDLE_BASE,
+};
 
 /// 一次族 fire 的执行记录（分发站→点火→动作帧栈执行全链可观察面）。
 #[derive(Debug, Clone, PartialEq)]
@@ -376,9 +378,16 @@ impl TickExecDomain {
     }
 
     /// ForGroup 计划排空（E-0269 §5 消费：跳板 FUN_6f2123d0 逐成员等位
-    /// ——压 ctx 槽 10→run entry→弹槽 10；恒返 1 不早退=全成员必执行；
-    /// 驱动时 AGILE 活性复检=removed 旗行跳过〔引擎 FUN_6f2110e0 逐成员
-    /// 复检形〕；嵌套 ForGroup=新计划入队尾，本循环自然排空）。
+    /// ——压 ctx 槽 10→run entry→弹槽 10；嵌套 ForGroup=新计划入队尾，
+    /// 本循环自然排空）。走查形对齐（E-0211 增补Z-2 Z-2§4／C11，2026-12-06
+    /// BOOLEXPR-4）：**调用时快照**（登记时点 members.clone()＝引擎
+    /// FUN_6f275d90 新数组+逐项引用——走查中 GroupAddUnit 的新成员不访，
+    /// F5.snap）；**逐项活门**（驱动时活性复检=removed 旗行跳过、其后成员
+    /// 照走＝引擎句柄表项 −2 已销门 F5.livegate 的产品承载——活性集口径）；
+    /// **无断走**（跳板恒返 1＝全成员必执行，E-0269；F5.break0 的走查核
+    /// 内部 0 断走门在原生路径不可达——裁定见 collections.rs ForGroup 臂
+    /// 注释）；成员 run 结局（含 Err＝引擎跳板「非零错误走 FUN_6f7e3900 后
+    /// 仍恒返 1」形）不影响走查续行。
     pub fn drive_forgroup(&mut self, program: &CompiledProgram<'_>) -> Vec<ForgroupMemberRun> {
         let mut runs = Vec::new();
         while !self.core.forgroup_pending.is_empty() {
@@ -415,11 +424,29 @@ impl TickExecDomain {
 
     /// ForForce 计划排空（E-0269 补记九：逐成员压 ctx 槽 11→run entry→
     /// 弹——GetEnumPlayer 字节直证读侧；E-0245「压槽 8」张力注记维持）。
+    /// 走查核＝**活掩码位**（E-0211 增补Z-2 Z-2§4 F5.forforce：引擎
+    /// 0x6f2121a0 逐位活走查——每步按「大于当前位的最低置位」活读力掩码，
+    /// 臂内 ForceRemovePlayer／ForceAddPlayer 即时生效〔清位跳过〕，掩码
+    /// 清空／无更大置位即止）。臂内**增位**一向无向量覆盖（Z-2§4 只钉臂内
+    /// 清位）——本式按「逐位活读」同式处理＝契约文本推导、非向量（增位在
+    /// 当前位之下不复访、之上即入走查）。
     pub fn drive_forforce(&mut self, program: &CompiledProgram<'_>) -> Vec<ForgroupMemberRun> {
         let mut runs = Vec::new();
         while !self.core.forforce_pending.is_empty() {
             let plan = self.core.forforce_pending.remove(0);
-            for member in plan.snapshot {
+            let mut current: i32 = -1;
+            loop {
+                let mask = self
+                    .core
+                    .forces
+                    .get(&plan.force)
+                    .map(|r| r.mask)
+                    .unwrap_or(0);
+                let Some(slot) = ((current + 1)..16).find(|&s| mask & (1u32 << s) != 0) else {
+                    break;
+                };
+                current = slot;
+                let member = PLAYER_HANDLE_BASE.wrapping_add(slot);
                 self.core.ctx_slot11 = Some(member);
                 let outcome = self.run_entry(program, plan.entry);
                 self.core.ctx_slot11 = None;

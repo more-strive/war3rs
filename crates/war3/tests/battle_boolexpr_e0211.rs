@@ -22,6 +22,10 @@
 //! 包装钉值（`cmpint.rs`——CMP_INT 早退/INT2F 位型）。U2 定谳改锚：空码叶＝
 //! `InnerCodeEmpty` 计 0、非结构化停（旧注「不选边＝停」作废）；无 VM 在场的
 //! 直调桥对含叶式仍为结构化拒（`filter_stations.rs`）。
+//!
+//! 增补Z-2 C11 消费（2026-12-06 BOOLEXPR-4）：走查形（`walkform.rs`——ForForce
+//! 活掩码位 F5.forforce／组走查快照＋活门 F5.snap·livegate／力核活下标 0..11＋
+//! cap 活读 F5.force·cap＋逐迭代活读过滤指针 F5.livefilter／门序 F5.fe1..3）。
 
 #![allow(dead_code)]
 
@@ -47,6 +51,8 @@ mod product;
 mod vec;
 #[path = "battle_boolexpr_e0211/walk.rs"]
 mod walk;
+#[path = "battle_boolexpr_e0211/walkform.rs"]
+mod walkform;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;

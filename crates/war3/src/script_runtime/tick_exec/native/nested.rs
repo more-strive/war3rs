@@ -90,6 +90,12 @@ pub(crate) trait EnumStation: fmt::Debug {
     fn anchor(&self) -> u32;
     /// 过滤前门（上限／槽状态门）。
     fn before(&mut self, core: &mut TickExecCore, candidate: i32) -> Gate;
+    /// 站侧逐候选活过滤指针（`None`＝无活源，用帧捕获过滤句柄；力站＝引擎核
+    /// 入口持久化 `[force+0x38]` 的逐迭代活读——E-0211 增补Z-2 Z-2§4
+    /// F5.livefilter，BOOLEXPR-4 消费）。
+    fn station_filter(&mut self, _core: &mut TickExecCore) -> Option<Option<i32>> {
+        None
+    }
     /// 候选入窗（压过滤槽）。
     fn enter(&mut self, core: &mut TickExecCore, candidate: i32);
     /// 候选出窗（弹过滤槽）。
@@ -403,7 +409,10 @@ impl EnumFrame {
                 self.cur = Some(candidate);
             }
             let candidate = self.cur.expect("入窗候选缺席（产品面协议错）");
-            let Some(filter) = self.filter else {
+            // 逐候选过滤句柄：站侧活源优先（力站逐迭代活读 [force+0x38]——
+            // Z-2§4 F5.livefilter），缺省沿帧捕获（调用时快照形）。
+            let live = self.station().station_filter(core);
+            let Some(filter) = live.unwrap_or(self.filter) else {
                 if self.admitted(core, candidate)? {
                     return Ok(Flow::Suspended);
                 }

@@ -47,15 +47,16 @@ pub struct ForgroupPlan {
 }
 
 /// ForForce 待驱动计划（E-0269 补记九：ForForce 0x6f1e0c30=force 门→
-/// FUN_6f2121a0(code)——ForGroup 6f2122a0 同形计划面；成员=force 掩码
-/// 槽句柄；驱动压 ctx 槽 11〔GetEnumPlayer 字节直证读侧〕——**E-0245
-/// 「压槽 8」张力注记维持**，压侧跳板体未档）。
+/// FUN_6f2121a0(code)——ForGroup 6f2122a0 同形计划面；驱动压 ctx 槽 11
+/// 〔GetEnumPlayer 字节直证读侧〕——**E-0245「压槽 8」张力注记维持**，压侧
+/// 跳板体未档）。**无成员快照**：引擎 0x6f2121a0＝掩码逐位**活走查**（臂内
+/// ForceRemovePlayer／ForceAddPlayer 即时生效、清空即止——E-0211 增补Z-2
+/// Z-2§4 F5.forforce，B-新①「力＝活读」定谳）；排空核逐迭代活读
+/// [`super::TickExecCore::forces`] 掩码。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ForforcePlan {
     pub force: i32,
     pub entry: u32,
-    /// 成员玩家句柄快照（掩码槽序 PLAYER_HANDLE_BASE+slot）。
-    pub snapshot: Vec<i32>,
 }
 
 /// 一次 ForGroup 成员回调执行记录。

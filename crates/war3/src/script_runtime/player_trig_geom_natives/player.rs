@@ -223,10 +223,23 @@ pub(super) fn dispatch_player(
             match core.filter_in_arm(filter) {
                 FilterVerdict::Blocked(e) => return Some(Err(unsupported(name, e.what))),
                 FilterVerdict::PerCandidate => {
-                    // 力门先行（句柄不解析→静默、过滤式零调用——同核外壳次序）。
+                    // 力门先行（句柄不解析→静默、过滤式零调用——同核外壳次序；
+                    // F5.fe1）。核入口三清（掩码/计数清零＋'bExp' 校验并持久化
+                    // filter 至 [force+0x38]——E-0328 核逐句 #1；逐候选活读承载，
+                    // Z-2§4 F5.livefilter）。
                     if !core.forces.contains_key(&f) {
                         return Some(Ok(null_slot()));
                     }
+                    let persisted = if filter != 0 && core.host.boolexpr_node(filter).is_some() {
+                        Some(filter)
+                    } else {
+                        None
+                    };
+                    if let Some(rec) = core.forces.get_mut(&f) {
+                        rec.mask = 0;
+                        rec.filter = persisted;
+                    }
+                    core.player_trig_geom.players.force_counts.insert(f, 0);
                     return Some(core.enum_start_in_arm(
                         Box::new(ForceEnumStation::new(
                             "ForceEnumPlayersCounted",
@@ -248,6 +261,11 @@ pub(super) fn dispatch_player(
                     };
                     if let Some(rec) = core.forces.get_mut(&f) {
                         rec.mask = mask;
+                        rec.filter = if filter != 0 && core.host.boolexpr_node(filter).is_some() {
+                            Some(filter)
+                        } else {
+                            None
+                        };
                         core.player_trig_geom.players.force_counts.insert(f, cnt);
                     }
                     null_slot()
