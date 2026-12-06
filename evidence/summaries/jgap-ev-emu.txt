@@ -1,0 +1,56 @@
+== JGAP-EV 真字节执行对拍（uc_emu32 10/10 自检通过后运行）==
+
+-- E1 FUN_6f2148d0 运行支（真链：vt+0x1c→真软浮点减）--
+[PASS] E1.返 EAX=out 指针  0x10000080
+[PASS] E1.elapsed=timeout−remaining 位级  2.75
+[PASS] E1.精度向量 0.3−(0.7−0.1) 位级（软浮点真值）  -0.2999999523162842 bits=989999be
+    E1b 修正注记：朴素双精度预期 −0.30000001192092896(0xBD99999A)≠引擎真值 −0.2999999523162842
+    (0xBD999998)——0x6f0528b0 软浮点减在 f32 域逐段舍入，落码侧不得以 f64 朴素算术造预期值。
+-- E2 FUN_6f2148d0 暂停支（FUN_6f215560 桩供 remaining）--
+[PASS] E2.暂停支 elapsed=timeout−remaining=5.75 位级  5.75
+
+-- E3 DestroyTrigger null 句柄：静默返 --
+[PASS] E3.null→EAX=0 静默返  0x0
+-- E4 DestroyTrigger 命中：真壳→真 slot23 派发链 --
+[PASS] E4.解析桩命中
+[PASS] E4.槽23 体代理桶查命中
+[PASS] E4.派发进 PrRelation 真体入口
+[PASS] E4.ECX=合成桶  0x10000020
+
+-- E5 TriggerClearActions 壳→清动作链真体（1 节点链）--
+[PASS] E5.载荷 rc 1→0 析构恰一次  1
+[PASS] E5.free 实参序=(node,0x6fb887e8,-2,0)  ['0x10000070', '0x6fb887e8', '0xfffffffe', '0x0']
+[PASS] E5.链头清零→循环退出
+[PASS] E5.节点载荷槽清零（[nd+8]=0 幂等写）
+
+-- E6 FUN_6f67b5b0 owner 写原语 --
+[PASS] E6a.同主快路零人口调用  []
+[PASS] E6a.同主快路 [unit+0x58] 保持
+[PASS] E6b.人口对两次（旧退新计）  ['0x10000300', '0xfffffffd', '0x10000700', '0x3']
+[PASS] E6b.旧主 food=-3 位级（ecx=oldp）  ['0x10000300', '0xfffffffd']
+[PASS] E6b.新主 food=+3（ecx=newp）  ['0x10000700', '0x3']
+[PASS] E6b.终写 [unit+0x58]=0x22
+
+-- E7 FUN_6f029960 写站算术真字节（0x6f029a2a..0x6f029a3e 段直驱；sbb/inc 幂语＋写门）--
+    静态读法：写站门序=记录命中(FUN_6f1206dc)→esi<[ebp-0x60](version) 门 jae 跳过→版本串解析匹配门
+    （FUN_6f0545c0 真解析 vs [0x6fb592d8] 三元）→写 [esi*4+0x6fbb80e0]=(version≥[esi*4+0x6fb592c8]) sbb/inc。
+    本段直驱=绕 Storm 依赖壳（FUN_6f313340/FUN_6f1206dc），算术与写门以真字节执行。
+[PASS] E7.v=0,esi=0 → 写 0（0≥1 假）  ['0x0', '0xbeef']
+[PASS] E7.v=1,esi=0 → 写 1（1≥1 真）  ['0x1', '0xbeef']
+[PASS] E7.v=1,esi=1 → 写 0（1≥2 假）  ['0xdead', '0x0']
+[PASS] E7.v=2,esi=1 → 写 1（2≥2 真）  ['0xdead', '0x1']
+[PASS] E7.写门 v=1,esi=1 → jae 跳写（表保持毒化）  ['0xdead', '0xbeef']
+    定谳：表[0x6fbb80e0][i]=(version≥阈值[i])，阈值表=[1,2]（0x6fb592c8 静态）；写门=esi<version——
+    version=0（RoC）循环全跳写=表保持未初始化；version=1（TFT）仅写 table[0]=1（table[1] 保持 BSS）——
+    VersionSupported(1) 运行期返 BSS 值（静态镜像 0=假）＝版本号<表项数的槽位恒不可达。
+
+-- E8 FUN_6f6608c0 掩码走查 + FUN_6f893810 门极性 --
+[PASS] E8.flag≠0 支：迭代原语命中→item 返回
+[PASS] E8.[item+0x3c]≤0 → 旗 or 2 + vt+0xc8 调
+[PASS] E8.写后旗=2
+[PASS] E9a.守卫域空（对全 1）→ 0x6f89ea30 不调
+[PASS] E9a.FUN_6f6698f0(unit) 仍命中
+[PASS] E9b.守卫域非空 → 0x6f89ea30(guard,unit) 调
+[PASS] E9b.第二实体门后 0x6f8aa520 调
+
+-- 断言 31 项：PASS=31 FAIL=0 --

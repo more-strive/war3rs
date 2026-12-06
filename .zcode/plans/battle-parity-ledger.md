@@ -2165,3 +2165,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 落档：`docs/evidence/e0335.md` 文末「增补（INPUT-EV3）」节（沿留八条逐问收窄/闭＋勘误候选二则：FUN_6f3afe40「按钮重绘」措辞、slot6/7 包装 0x6f09c9f0 定性）；EVIDENCE E-0335 行增补 token；TRACKS 三处。
 - 沿留移交：栈顶对象身份与触发码 fire 站（Q1 末跳）；热键字符→触发码换算体；FUN_6f3655d0 逐句；fire 终端观察者对安装站（E-0250 沿留① 维持）；广播子链 AddChild 站；pickup 比较器接线＝下一写码窗收口（SortStability 显式输入按比较器真值承载）。
 - 全量未跑（多窗口令 2026-12-05）；本窗零 crates/ 触碰，验证＝evidence_index_format（隔离树）。
+
+## R116（2026-12-06 JGAP-EV 纯取证窗：ArmedReject 拒因面八问——Q1 注册链型门 21 站返面（15 xor0＋3 继承＋3 区域族双解析无短路 join xor·门后零写副作用）＋Q2 销毁壳双体逐句＋清动作链核（+0x44 链·rc 释放对·free 实参序 emu）＋CTriggerWar3/CGroup 槽23=共享体直读（E-292 未决②半闭）＋Q3 elapsed 链闭（CAgentTimer vt 0x6f95254c·slot4/6/7 三 getter·软浮点真值修正 0xBD999998）＋Q4 owner 写原语逐站（人口 ±food 位级 emu·0xd01a2 所有权事件键）＋Q5 blight 两体定界（6f473160=6f473110 体内段·6f473110=序列化写体 vt+0x50=SaveGame 环·0x6f473a70 两核共驱＋tile 核体内 7 站）＋Q6 AI guard 三体逐句（6f893810/6f6608c0/6f88e130＋门极性 emu）＋Q8 FUN_6f1da950=门体定性勘正（E8 调用者 7 站）＋尾跳真体 6f2293b0/6f21a330＋VersionSupported 初始化站 FUN_6f029960（阈值表 [1,2]@0x6fb592c8·写门 esi<version·sbb/inc emu 四向量·RoC 全不写/TFT 仅 table[0]=1）；Q7 visitor 查库已闭引不取（产品拒面待消费）；探针 probe_jgap_ev_{static,emu}.py（91/91＋31/31）双摘要双跑同哈希；消费入口＝写码窗八问拒因面落码；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零 crates/）
+
+- 开工：HEAD 419061ad（收班时 HEAD 前移多笔——6b62b54c INPUT-EV3=R115／06dc832b 账目补丁／1748120c 菜单 R114，均纯文档或菜单面零 crates/，隔离树取数基=收班时 HEAD）；审计直方图复跑（NATIVE_AUDIT_NAMES=1 主树实跑）：全表 1291＝ArmedOk 1157／ArmedReject 134／TableUnsupported 0／NotInTable 0／Panic 0；common.j 1160＝ArmedOk 1108／ArmedReject 52。
+- 拒因名单（script_runtime grep）：Q1=注册链①型门拒×19＋注册链门拒×1（TriggerRegisterTimerEvent 专臂）；Q2=DestroyTrigger/TriggerClearActions 各 1＋vt+0x5c×2（RemoveRect/DestroyForce）；Q3=TimerGetElapsed；Q4=SetUnitOwner；Q5=SetBlightLoc；Q6=RecycleGuardPosition；Q8=SaveGameCache/ReloadGameCachesFromDisk/VersionSupported。Q7（GetTournamentScore visitor）=e0278 增补未决②已闭——只引不取。
+- 产物：`evidence/parsers/probe_jgap_ev_static.py`（91/91）＋`probe_jgap_ev_emu.py`（31/31）→`evidence/summaries/jgap-ev-static.txt`（sha256 `73eda1d1…`）＋`jgap-ev-emu.txt`（sha256 `3a791cfe…`）；--write 双跑同哈希＋--check 逐字节一致；uc_emu32 --selftest 10/10 开工先过。
+- 定谳八条（详五档「增补（JGAP-EV）」节）：①注册链型门 21 名门拒全返 0；②销毁壳/清链核/槽23；③elapsed 链；④owner 写原语；⑤blight 定界；⑥AI guard 三体；⑦门体定性＋尾跳真体；⑧VersionSupported 初始化站。
+- 验证：evidence_index_format 隔离树（git archive 收班 HEAD＋本窗六 blob 叠置）5/5；审计套件复跑同值；全量未跑（多窗口令 2026-12-05）。
