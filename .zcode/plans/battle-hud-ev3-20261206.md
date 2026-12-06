@@ -54,3 +54,4 @@
 - BLOBFILE 盘面回齐：EVIDENCE.md/TRACKS.md disk==blob True/True（SKIP-WORKTREE-SYNC 无残留）。
 - 隔离树清理： Junction 未建（archive 自带 testdata 真目录，经验证可读后直接使用）；收班后整树 rm（可再生）。
 - 双探针/双摘要最终态：static 197/197、emu 57/57，`--write` 双跑同 sha256、`--check` 一致（提交前复核）。
+- TRACKS 行写法账目补丁（编排窗核账指出）：R117 段原误以自创记号 ☢ 置于 P2 之前——补丁 **101859f6**（101859f65e83）按 e896d34f 版同行惯例改形「P2  ⓪ R117 …（整句不变）；⓪ R116 …」，去 ☢（改后全文 0 次）、其余一字不动；索引行与前沿句行不动；PATH=BLOBFILE 一笔。
