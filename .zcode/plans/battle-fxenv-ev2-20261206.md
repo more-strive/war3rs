@@ -50,4 +50,8 @@
 
 ## 收班
 
-（提交后回填）
+- **提交**：b33fd408（files changed=9，1181+/5−；回读核对逐文件：EVIDENCE 1 换 1〔仅 E-0313 行增补段〕、TRACKS 4 换 4〔索引 TR-BATTLE 行／台账末节索引对局行 R114 头插／TR-BATTLE 前沿句 ⓪ 段替换·原 R113 段降「此前⓪」／TR-RENDER 前沿行尾 Q5 一句〕、台账 9+〔R114 节〕、e0313.md 68+〔增补 A–H 节〕、探针两件＋摘要两件＋任务记录新增）。共享文档三件走 PATH=BLOBFILE（盘面字节=提交字节；SKIP-WORKTREE-SYNC 三条「盘面已偏离基点」＝盘面即新 blob 终态，良性不覆盖）。
+- **验证终数**：emu 探针 74/74（双跑同哈希 fe32a30f…b7a571）、static 探针 56/56（双跑同哈希 49fd6085…c202853）；evidence_index_format 主目录直跑 5/5（盘面共享文档无他窗在途 hunk、终态即提交字节——未走隔离树）；提交前核号 git log -1=ea097361、sentinel clean；提交后 python 字节回读四份文档内容断言全过。**全量未跑（多窗口令 2026-12-05）**。
+- **零 REA job、零 War3.exe 启动/attach、零 crates/ 改动、零新 E-ID（预占 E-0337 未用；EVIDENCE 末号仍 E-0336）**。
+- 台账 R114 保号成功（追加前 HEAD 末节=R113；中途 419061ad/ea097361/c24cc006 三笔他窗落库均未触对局台账，blob 构造于 b33fd408 父=ea097361 基）。
+
