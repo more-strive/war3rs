@@ -18,7 +18,7 @@
 
 ## 工件
 
-- 探针五份：`evidence/parsers/probe_e0244b_menu_ev3_static.py`（39/39）／`probe_e0244b_menu_ev3_emu.py`（30/30）／`probe_e0331c_menu_ev3_rowtext.py`（32/32）／`probe_e0271b_menu_ev3_loadgate.py`（49/49）／`probe_e0273b_menu_ev3_teamsetup.py`（39/39）／`probe_e0334c_menu_ev3_misc.py`（25/25）——各 --write 双跑同哈希、--check 逐字节一致。
+- 探针六份：`evidence/parsers/probe_e0244b_menu_ev3_static.py`（39/39）／`probe_e0244b_menu_ev3_emu.py`（30/30）／`probe_e0331c_menu_ev3_rowtext.py`（32/32）／`probe_e0271b_menu_ev3_loadgate.py`（49/49）／`probe_e0273b_menu_ev3_teamsetup.py`（39/39）／`probe_e0334c_menu_ev3_misc.py`（25/25）——各 --write 双跑同哈希、--check 逐字节一致。
 - 摘要五份：`evidence/summaries/` 同名 .txt（sha256：e0244b-static `7faec8db…`／e0244b-emu `a3f75d19…`／e0331c `14f31712…`／e0271b `d79509af…`／e0273b `1e84b476…`／e0334c `b628dfe7…`）。
 - 登记节：e0244.md 勘误节＋e0331/e0271/e0238/e0273.md 各增补（MENU-EV3）节＋e0334.md 增补（MENU-EV3：Q6）节；EVIDENCE.md 六行（E-0238/E-0244/E-0271/E-0273/E-0331/E-0334）增补 token；TRACKS.md 三处（总览 TR-GLUE 行挂号句＋台账末节索引菜单行 115→116＋TR-GLUE 前沿行句首⓪）；菜单台账第 116 轮节；本记录。
 
