@@ -556,15 +556,22 @@ impl OptionsWidgetsState {
                         })
                         .unwrap_or((None, None, 10.0));
                     self.last_open_popup_rect = Some((menu_px, item_px.clone()));
-                    // 悬停高亮色＝项高亮色 `+0x204`（`MenuTextHighlightColor` 展包；
-                    // ctor 缺省白——E-0334 事实④）。
-                    let a = ((pm.highlight_argb >> 24) & 0xFF) as f32 / 255.0;
-                    let hover_color = [
-                        ((pm.highlight_argb >> 16) & 0xFF) as f32 / 255.0,
-                        ((pm.highlight_argb >> 8) & 0xFF) as f32 / 255.0,
-                        (pm.highlight_argb & 0xFF) as f32 / 255.0,
-                        a,
-                    ];
+                    // C11 改接（2026-12-06 M-TEXT-3；被改旧行为注记）：悬停 quad
+                    // 色通道＝高亮子件活动色——悬停 `[+0x240]`／非悬停 `[+0x244]`
+                    // （e0334 增补 C 节色选站，纯核 `listbox_highlight_e0334b`）。
+                    // 两色写方＝apply[15] `FUN_6f093ef0`（定义侧色块 def+0x1fc..
+                    // +0x208 ×255 打包）——语料菜单两色恒 0（第二 ctor 清零站
+                    // 0x6f0ac8b7/c1、四个独立 setter 全档零引用死体），且语料
+                    // `MenuItem` 定义无该色块 ⇒ 恒 0＝证据值；FDF 读站（apply[15]
+                    // 属性名未取证）登记沿留。子件色 0 ⇒ walk.rs 不画悬停 quad；
+                    // 可见高亮仍走 `+0x1f8` 文字色通道（`highlight_argb`＝`+0x204`
+                    // 既有 C5 承载，本结构不再携带展包）。
+                    let (color_hover, color_rest) = (0u32, 0u32);
+                    let highlight_child_color = if pm.hover_index.is_some() {
+                        color_hover
+                    } else {
+                        color_rest
+                    };
                     open_popup = Some(OpenPopupOverlay {
                         popup_frame: pfid,
                         menu_px,
@@ -573,7 +580,7 @@ impl OptionsWidgetsState {
                         backdrop_tex,
                         edge_tex,
                         corner_px,
-                        hover_color,
+                        highlight_child_color,
                     });
                 }
             }
@@ -680,6 +687,16 @@ impl OptionsWidgetsState {
             container_px: eb.container_rect_px(r, ui_scale),
             font_height_ui,
             color,
+            // C10 槽 66 滚动承载（2026-12-06 M-TEXT-3）：正文/光标共用；无槽 66
+            // 持久态槽位（+0x22c/+0x168 对应字段未建）⇒ ctor 缺省种子＝工程承载
+            // 近似（当前产品编辑框正文全文适配视口，scroll≡0 行为不变）——
+            // 持久槽登记归后续窗（editbox.rs 模块注记）。
+            scroll: Some(
+                crate::render::frameui::editbox_scroll_e0334b::EditBoxScrollCarrier::from_editbox(
+                    eb.text.len(),
+                    eb.cursor,
+                ),
+            ),
         })
     }
 

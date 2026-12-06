@@ -2434,6 +2434,12 @@ impl MenuRuntime {
                                         );
                                         slot.list.quads.extend(q);
                                     };
+                                // C10（2026-12-06 M-TEXT-3）：编辑框主文字直发的
+                                // quad 收集后延后并入（`emit_text` 闭包独占借用
+                                // `slot.list.quads`——E0501；编辑框与行/聊天区文本
+                                // 无重叠，painter 序后移无视觉差）。
+                                let mut deferred_editbox_quads: Vec<crate::render::DrawQuad> =
+                                    Vec::new();
                                 match cur {
                                     8 => {
                                         if let Some(lj) = lan_join.as_ref() {
@@ -2442,18 +2448,35 @@ impl MenuRuntime {
                                                 &rects,
                                                 "PlayerNameEditBox",
                                             ) {
-                                                let (px_eb, container) = editbox_text_emit_args(
+                                                let (_, container) = editbox_text_emit_args(
                                                     &lj.player_name,
                                                     eb,
                                                     ui_scale,
                                                 );
-                                                emit_text(
-                                                    &lj.player_name.text,
-                                                    container,
-                                                    [1.0; 4],
-                                                    crate::font::MarkupAlign::Left,
-                                                    px_eb,
-                                                    crate::glue::widgets::EDITBOX_TEXT_FONT_FLAGS,
+                                                // C10（2026-12-06 M-TEXT-3）：编辑框主文字
+                                                // 改走 `editbox_main_text_quads` 同一承载
+                                                // （旧 `emit_text` 无滚动无裁切）——旗标
+                                                // 0x3008/JustH Left/单行等价 Middle/白/
+                                                // 缺省档逐值同（E-0334 C1）；滚动承载 ctor
+                                                // 缺省种子＝工程承载近似（editbox.rs 注记）。
+                                                let txt_ov =
+                                                    crate::render::frameui::EditBoxTextOverlay {
+                                                        text: lj.player_name.text.clone(),
+                                                        container_px: container,
+                                                        font_height_ui: crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI,
+                                                        color: [1.0; 4],
+                                                        scroll: Some(crate::render::frameui::editbox_scroll_e0334b::EditBoxScrollCarrier::from_editbox(
+                                                            lj.player_name.text.len(),
+                                                            lj.player_name.cursor,
+                                                        )),
+                                                    };
+                                                deferred_editbox_quads.extend(
+                                                    crate::render::frameui::editbox_main_text_quads(
+                                                        &txt_ov,
+                                                        ui_scale,
+                                                        super::MENU_Y_SCALE,
+                                                        &provider,
+                                                    ),
                                                 );
                                             }
                                             // E-0331 增补 C4：选中房间摘要两行（FDF `JUSTIFYRIGHT`、白字）——
@@ -2584,18 +2607,32 @@ impl MenuRuntime {
                                                 &rects,
                                                 "ChatEditBox",
                                             ) {
-                                                let (px_eb, container) = editbox_text_emit_args(
+                                                let (_, container) = editbox_text_emit_args(
                                                     &chat.chat_input,
                                                     eb,
                                                     ui_scale,
                                                 );
-                                                emit_text(
-                                                    &chat.chat_input.text,
-                                                    container,
-                                                    [1.0; 4],
-                                                    crate::font::MarkupAlign::Left,
-                                                    px_eb,
-                                                    crate::glue::widgets::EDITBOX_TEXT_FONT_FLAGS,
+                                                // C10（2026-12-06 M-TEXT-3）：同屏 8——编辑框
+                                                // 主文字改走 `editbox_main_text_quads` 同一
+                                                // 承载（滚动＋容器裁切），逐值同（E-0334 C1）。
+                                                let txt_ov =
+                                                    crate::render::frameui::EditBoxTextOverlay {
+                                                        text: chat.chat_input.text.clone(),
+                                                        container_px: container,
+                                                        font_height_ui: crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI,
+                                                        color: [1.0; 4],
+                                                        scroll: Some(crate::render::frameui::editbox_scroll_e0334b::EditBoxScrollCarrier::from_editbox(
+                                                            chat.chat_input.text.len(),
+                                                            chat.chat_input.cursor,
+                                                        )),
+                                                    };
+                                                deferred_editbox_quads.extend(
+                                                    crate::render::frameui::editbox_main_text_quads(
+                                                        &txt_ov,
+                                                        ui_scale,
+                                                        super::MENU_Y_SCALE,
+                                                        &provider,
+                                                    ),
                                                 );
                                             }
                                             if let Some(ta) = super::lan::find_rect_by_name(
@@ -2632,6 +2669,7 @@ impl MenuRuntime {
                                     }
                                     _ => {}
                                 }
+                                slot.list.quads.extend(deferred_editbox_quads);
                                 for (k, payload) in provider.page_payloads().into_iter().enumerate()
                                 {
                                     let key = format!("atlas://lan/page{k}");
@@ -3260,10 +3298,29 @@ pub(super) fn walk_and_load_with_widgets(
         slot.list.quads.extend(emit.quads);
         // `CEditBox` 光标帧 `+0x258`（`'|'` 字形，E-0315 C5 光标面收口）：控件叠层携出字描述
         // 时在屏文字之后出字；局域网动态文字（含编辑框主文字 `+0x254`）在其后发射＝主文字
-        // 画在光标之上（容器子链头插序：`0x254` 先建后画）。
+        // 画在光标之上（容器子链头插序：`0x254` 先建后画）。C10（2026-12-06
+        // M-TEXT-3）：光标随滚动平移——位移自正文承载解析（同一承载同一测宽源，
+        // E-0334 增补 A 节⑤）。屏 8/11 局域网读 `editbox_scroll` 携出面（直发站
+        // 同一承载），屏 3 回读 `editbox_text` 自带承载；缺席＝位移 0。
+        let editbox_scroll_shift_px = widgets
+            .and_then(|w| {
+                w.editbox_scroll
+                    .as_ref()
+                    .or_else(|| w.editbox_text.as_ref())
+            })
+            .and_then(|txt| {
+                crate::render::frameui::editbox::resolve_editbox_scroll_shift_px(
+                    txt,
+                    ui_scale,
+                    super::MENU_Y_SCALE,
+                    &provider,
+                )
+            })
+            .unwrap_or(0.0);
         if let Some(caret) = widgets.and_then(|w| w.editbox_caret.as_ref()) {
-            let caret_quads = crate::render::frameui::editbox_caret_quads(
+            let caret_quads = crate::render::frameui::editbox::editbox_caret_quads_scrolled(
                 caret,
+                editbox_scroll_shift_px,
                 ui_scale,
                 super::MENU_Y_SCALE,
                 &provider,
@@ -3273,7 +3330,7 @@ pub(super) fn walk_and_load_with_widgets(
         // `CEditBox` 主文字帧 `+0x254`（E-0334 C1/C4：屏 3 `GamePortEditBox` 正文，
         // 2026-12-05 M-TEXT-2；画在光标之后＝主文字压光标——容器子链头插序同屏
         // 8/11 局域网动态文字站）。旗标 0x3008、JustH Left、单行等价 Middle
-        // （`editbox_main_text_quads` 注记）。
+        // （`editbox_main_text_quads` 注记）。C10：滚动在场＝水平滚动＋容器裁切。
         if let Some(txt) = widgets.and_then(|w| w.editbox_text.as_ref()) {
             let txt_quads = crate::render::frameui::editbox_main_text_quads(
                 txt,

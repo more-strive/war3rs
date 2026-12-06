@@ -16,15 +16,78 @@
 //! 显隐与闪烁相位在 [`crate::glue::widgets::EditBoxState`]（焦点进入 `FUN_6f0b0260`、
 //! 抬起点击槽 15、每帧推进槽 11 `FUN_6f0afbe0`，周期 0.5 s）。
 //!
-//! 工程承载注记（原版未证处，不冒充原版行为）：槽 66 的选区滚动算术（光标越出
-//! 容器视口时的滚动，E-0108 槽 66 行）未逐体——此处只按容器（`CScrollFrame`
-//! 裁切容器）裁切字形 quad，不做滚动。
+//! C10 滚动承载（2026-12-06 M-TEXT-3，替换旧「正文不裁切不滚动」承载）：
+//! 主文字出字按 `EditBoxTextOverlay.scroll` 承载态经 [`super::editbox_scroll_e0334b`]
+//! 槽 66 滚动状态机求水平滚动并容器裁切（正文单行不折行＝旗标 0x3008——越出
+//! 容器视口＝水平滚动＋容器裁切，E-0334 增补 A 节）；光标随滚动平移
+//! [`editbox_caret_quads_scrolled`]（位移在发射站自正文承载解析——同一承载
+//! 同一测宽源）。承载缺口注记：产品无槽 66 持久态槽位（`+0x22c`/`+0x168`
+//! 对应字段未建，本窗文件面不含 `glue/widgets.rs`）——接线点每帧以 ctor 缺省
+//! （state=0、scroll_x=0、±inf 域）种子重算＝**工程承载近似**，迟滞臂（左支
+//! 15 字保留带/第三分支保持）在持久态缺席下不可复现；当前产品编辑框正文均
+//! 全文适配视口（scroll≡0，行为不变），持久槽登记归后续窗。
 
 use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
 use crate::font::markup_line_height;
 use crate::glue::widgets::{EDITBOX_PREFIX_MEASURE_FLAGS, EDITBOX_TEXT_FONT_FLAGS};
+use crate::render::frameui::editbox_scroll_e0334b::{slot66_scroll_arith, SLOT66_RIGHT_MARGIN};
 use crate::render::frameui::text::{text_markup_quads_e0224_anchored, walk_markup_rows_e0224};
 use crate::render::frameui::{DrawQuad, GlyphProvider, MarkupVAlign};
+
+/// 字符界下取整（引擎测宽环按字节余长逐 token 计宽——截断多字节序的计宽面
+/// 未逐字节取证；产品测宽按字符界下取整承载，ASCII 编辑框内容两者恒等）。
+fn floor_char_boundary(s: &str, mut n: usize) -> usize {
+    if n >= s.len() {
+        return s.len();
+    }
+    while n > 0 && !s.is_char_boundary(n) {
+        n -= 1;
+    }
+    n
+}
+
+/// 槽 66 水平滚动位移（像素；右移正）解析（C10 接线面）。
+///
+/// 由正文承载态经滚动状态机求 `scroll_x`（UI 域）×`ui_scale` 折算像素；
+/// `None`＝无承载（不滚动）。测宽＝前缀单行宽（旗标 0xC000 同参——
+/// [`text_single_line_width_px`]），vw＝容器像素宽折算 UI 域；边距常量
+/// `0x6f95be1c`＝0.01（引擎矩形域 UI 单位）。
+pub fn resolve_editbox_scroll_shift_px(
+    overlay: &super::widgets::EditBoxTextOverlay,
+    ui_scale: f32,
+    y_scale: f32,
+    provider: &dyn GlyphProvider,
+) -> Option<f32> {
+    let carrier = overlay.scroll.as_ref()?;
+    let px_h =
+        crate::font::metrics::pixel_height_e0236(overlay.font_height_ui * ui_scale, y_scale) as f32;
+    let text = overlay.text.as_str();
+    let vw_ui = (overlay.container_px[2] - overlay.container_px[0]) / ui_scale;
+    let measure = |n: usize| -> f32 {
+        let n = floor_char_boundary(text, n);
+        text_single_line_width_px(
+            &text[..n],
+            px_h as u16,
+            EDITBOX_PREFIX_MEASURE_FLAGS,
+            0.0,
+            provider,
+        ) / ui_scale
+    };
+    let scroll = slot66_scroll_arith(
+        text.len(),
+        carrier.cursor.min(text.len()),
+        carrier.state,
+        carrier.scroll_x,
+        vw_ui,
+        SLOT66_RIGHT_MARGIN,
+        &measure,
+        carrier.min_x,
+        carrier.max_x,
+        carrier.min_y,
+        carrier.max_y,
+    );
+    Some(scroll.x * ui_scale)
+}
 
 /// 光标帧文本（ctor `SetText("|")`，E-0334 摘要 B 节 `+0x258` 终态）。
 pub const EDITBOX_CARET_TEXT: &str = "|";
@@ -121,9 +184,23 @@ pub fn clip_axis_aligned_quad(quad: &DrawQuad, clip: [f32; 4]) -> Option<DrawQua
 
 /// 光标帧字形 quad 序：`'|'` 以光标帧字号出字（JustH 0＝左沿、JustV 1＝块心＝矩形心，
 /// 帧矩形恰为一行格 ⇒ 与正文同格同基线），裁切到文本容器。帧矩形不可解或字形
-/// 全在容器外 → 空序。
+/// 全在容器外 → 空序。无滚动（`shift_px=0` 捷径）。
 pub fn editbox_caret_quads(
     caret: &super::widgets::EditBoxCaretOverlay,
+    ui_scale: f32,
+    y_scale: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    editbox_caret_quads_scrolled(caret, 0.0, ui_scale, y_scale, provider)
+}
+
+/// [`editbox_caret_quads`] 带槽 66 滚动平移（C10：光标随滚动平移——
+/// `SetPoint(LEFT←容器 LEFT, x＝w)` 的 w 经滚动位移平移，E-0334 增补 A 节
+/// ⑤）。`shift_px`＝已解析的水平滚动位移（像素，右移正；发射站自正文承载
+/// [`resolve_editbox_scroll_shift_px`] 解析——同一承载同一测宽源）。
+pub fn editbox_caret_quads_scrolled(
+    caret: &super::widgets::EditBoxCaretOverlay,
+    shift_px: f32,
     ui_scale: f32,
     y_scale: f32,
     provider: &dyn GlyphProvider,
@@ -150,11 +227,13 @@ pub fn editbox_caret_quads(
     } else {
         crate::fdf::layout::TEXT_MIN_EXTENT
     };
-    let Some(rect) = caret_frame_rect_px(caret.container_px, prefix_w, bar_w, line_h) else {
+    let Some(rect) = caret_frame_rect_px(caret.container_px, prefix_w - shift_px, bar_w, line_h)
+    else {
         return Vec::new();
     };
-    // 旗标 0：光标帧文字旗标块未取证；单个 `|` 居串尾按字面计（E-0334 事实⑦ 解析器
-    // 返码 4），禁色/禁行断位对其无作用。
+    // 旗标 0：光标帧文字旗标块＝0x3008（E-0334 增补 F 节未决9 闭——与主文字
+    // 帧同族；单个 `|` 居串尾按字面计（E-0334 事实⑦ 解析器返码 4），禁色/禁
+    // 行断位对其无作用——本窗不改旗标承载，沿 M-CARET-W 既有出字注记）。
     text_markup_quads_e0224_anchored(
         EDITBOX_CARET_TEXT,
         px_h,
@@ -178,8 +257,11 @@ pub fn editbox_caret_quads(
 /// `GamePortEditBox` 正文自本函数落）。旗标 0x3008（ctor 旗标站
 /// `FUN_6f0a93e0(+0x254, 0x3008)`：IGNORECOLORCODES｜IGNORENEWLINES｜FIXEDSIZE），
 /// JustH 0＝LEFT、单行等价 Middle（见 [`EditBoxTextOverlay`] 注记）；max_w＝容器宽。
-/// 槽 66 选区滚动算术未取证（M-CARET-W 未决 1）——正文不裁切不滚动，与屏 8/11
-/// 局域网动态文字承载同形。
+///
+/// C10（2026-12-06 M-TEXT-3，替换旧「正文不裁切不滚动」承载）：`scroll` 承载
+/// 在场＝槽 66 滚动状态机求水平滚动（[`resolve_editbox_scroll_shift_px`]）——
+/// 发射矩形随滚动平移后容器裁切（正文单行不折行＝旗标 0x3008，越出容器视口
+/// ＝水平滚动＋容器裁切，E-0334 增补 A 节）；`None`＝旧承载（不滚动不裁切）。
 pub fn editbox_main_text_quads(
     overlay: &super::widgets::EditBoxTextOverlay,
     ui_scale: f32,
@@ -192,6 +274,30 @@ pub fn editbox_main_text_quads(
     let px_h =
         crate::font::metrics::pixel_height_e0236(overlay.font_height_ui * ui_scale, y_scale) as f32;
     let w = (overlay.container_px[2] - overlay.container_px[0]).max(1.0);
+    // C10：滚动位移在场＝发射矩形随滚动平移＋容器裁切；缺席＝旧承载。
+    let Some(shift_px) = resolve_editbox_scroll_shift_px(overlay, ui_scale, y_scale, provider)
+    else {
+        return text_markup_quads_e0224_anchored(
+            &overlay.text,
+            px_h as u16,
+            EDITBOX_TEXT_FONT_FLAGS,
+            crate::font::MarkupAlign::Left,
+            MarkupVAlign::Middle,
+            w,
+            overlay.color,
+            overlay.container_px,
+            px_h,
+            y_scale,
+            0.0,
+            provider,
+        );
+    };
+    let rect = [
+        overlay.container_px[0] - shift_px,
+        overlay.container_px[1],
+        overlay.container_px[2] - shift_px,
+        overlay.container_px[3],
+    ];
     text_markup_quads_e0224_anchored(
         &overlay.text,
         px_h as u16,
@@ -200,10 +306,13 @@ pub fn editbox_main_text_quads(
         MarkupVAlign::Middle,
         w,
         overlay.color,
-        overlay.container_px,
+        rect,
         px_h,
         y_scale,
         0.0,
         provider,
     )
+    .into_iter()
+    .filter_map(|q| clip_axis_aligned_quad(&q, overlay.container_px))
+    .collect()
 }

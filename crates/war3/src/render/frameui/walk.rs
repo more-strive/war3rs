@@ -501,20 +501,29 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                     .hover_index
                     .and_then(|i| popup.item_px.get(i).copied())
                 {
-                    if let Some(hdst) = intersect_px(clip, hi) {
-                        let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
-                        // 悬停高亮色＝项高亮色 +0x204（E-0334 事实④ apply[21] 位 2：
-                        // MenuTextHighlightColor→FUN_6f0b3790；高亮 quad 绘制站未取证，
-                        // quad 形态＝工程承载、色＝证据值〔2026-12-05 M-TEXT-2 撤硬编码〕）。
-                        self.out.quads.push(DrawQuad {
-                            dst: hdst,
-                            uv: [0.0, 0.0, 1.0, 1.0],
-                            uv_corners: None,
-                            texture: widx,
-                            color: popup.hover_color,
-                            frame_alpha: 1.0,
-                            z: None,
-                        });
+                    // C11 改接（2026-12-06 M-TEXT-3；被改旧行为注记）：悬停高亮
+                    // quad＝高亮子件色通道（项 +0x240/+0x244 色选→子件 +0x28c，
+                    // E-0334 增补 C 节绘制站；色＝ARGB 打包）。语料菜单两色恒 0
+                    // （第二 ctor 清零站 0x6f0ac8b7/c1、apply[15] 无语料定义色块）
+                    // ⇒ 子件色 0 时不得画工程承载色（增补契约 C11）——旧 +0x204
+                    // 展包 quad 承载废止；可见高亮仍走 +0x1f8 文字色通道（C5 既有
+                    // statecolor 承载不变）。
+                    if popup.highlight_child_color != 0 {
+                        if let Some(hdst) = intersect_px(clip, hi) {
+                            let widx =
+                                self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                            self.out.quads.push(DrawQuad {
+                                dst: hdst,
+                                uv: [0.0, 0.0, 1.0, 1.0],
+                                uv_corners: None,
+                                texture: widx,
+                                color: crate::render::frameui::listbox_highlight_e0334b::unpack_argb_e0334b(
+                                    popup.highlight_child_color,
+                                ),
+                                frame_alpha: 1.0,
+                                z: None,
+                            });
+                        }
                     }
                 }
             }

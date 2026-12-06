@@ -36,8 +36,8 @@ use crate::glue::teamsetup::{
 use crate::glue::widgets::{EditBoxState, SliderState, EDITBOX_TEXT_FONT_HEIGHT_UI};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    editbox_cursor_color, layout_px_rects_with_widgets, EditBoxCaretOverlay, MapListRowOverlay,
-    WidgetRenderOverlay,
+    editbox_cursor_color, layout_px_rects_with_widgets, EditBoxCaretOverlay, EditBoxTextOverlay,
+    MapListRowOverlay, WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
@@ -224,7 +224,13 @@ impl LanJoinState {
         let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
         if let Some(r) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
-            ov.editbox_caret = editbox_caret_overlay(&self.player_name, "PlayerNameEditBox", tree, r, ui_scale);
+            ov.editbox_caret =
+                editbox_caret_overlay(&self.player_name, "PlayerNameEditBox", tree, r, ui_scale);
+            // C10 滚动承载携出面（2026-12-06 M-TEXT-3）：主文字走 runtime 局域网
+            // 直发站，本描述供走查光标站滚动位移解析——与直发站同一承载同一测宽
+            // 源（E-0334 增补 A 节⑤）；承载 ctor 缺省种子＝工程承载近似（持久槽
+            // 缺口登记，editbox.rs 模块注记）。
+            ov.editbox_scroll = Some(editbox_text_overlay_scroll(&self.player_name, r, ui_scale));
         }
         if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
             let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
@@ -875,7 +881,10 @@ impl LanChatroomState {
         let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
         if let Some(r) = find_rect_by_name(arena, &rects, "ChatEditBox") {
-            ov.editbox_caret = editbox_caret_overlay(&self.chat_input, "ChatEditBox", tree, r, ui_scale);
+            ov.editbox_caret =
+                editbox_caret_overlay(&self.chat_input, "ChatEditBox", tree, r, ui_scale);
+            // C10 滚动承载携出面（屏 11，同屏 8 注记）。
+            ov.editbox_scroll = Some(editbox_text_overlay_scroll(&self.chat_input, r, ui_scale));
         }
         if let Some(ts_rect) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
             let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
@@ -971,6 +980,32 @@ pub(in crate::menuflow) fn editbox_caret_overlay(
         EDITBOX_TEXT_FONT_HEIGHT_UI,
         editbox_cursor_color(node),
     )
+}
+
+/// `CEditBox` 主文字帧 `+0x254` 出字描述（C10 滚动承载携出面；2026-12-06
+/// M-TEXT-3）：屏 8/11 局域网编辑框无 FrameFont/文字属性（E-0334 C4——
+/// `PlayerNameEditBox` 三通道负结论；`ChatEditBox` 同带）⇒ 字号＝缺省档
+/// [`EDITBOX_TEXT_FONT_HEIGHT_UI`]、色＝ctor 缺省白；容器＝`UpdateTextInset`
+/// 内缩矩形（同 [`editbox_caret_overlay`]）。滚动载体＝ctor 缺省种子（持久槽
+/// 缺口登记——editbox.rs 模块注记）。消费面＝走查光标站滚动位移解析
+/// （`WidgetRenderOverlay::editbox_scroll`）与 runtime 局域网直发站主文字。
+pub(in crate::menuflow) fn editbox_text_overlay_scroll(
+    eb: &EditBoxState,
+    r: [f32; 4],
+    ui_scale: f32,
+) -> EditBoxTextOverlay {
+    EditBoxTextOverlay {
+        text: eb.text.clone(),
+        container_px: eb.container_rect_px(r, ui_scale),
+        font_height_ui: EDITBOX_TEXT_FONT_HEIGHT_UI,
+        color: [1.0; 4],
+        scroll: Some(
+            crate::render::frameui::editbox_scroll_e0334b::EditBoxScrollCarrier::from_editbox(
+                eb.text.len(),
+                eb.cursor,
+            ),
+        ),
+    }
 }
 
 #[cfg(test)]
@@ -1510,7 +1545,11 @@ mod tests {
         // 入屏即聚焦：光标立显、相位 0。
         assert_eq!(state(&m), (true, true, 0.0));
         #[cfg(feature = "fontraster")]
-        assert_eq!(caret_quad_count(&m), 1, "聚焦可见相：容器内恰一个 '|' 字形 quad");
+        assert_eq!(
+            caret_quad_count(&m),
+            1,
+            "聚焦可见相：容器内恰一个 '|' 字形 quad"
+        );
 
         // 泵（首拍记时基 dt=0）：0.25 s 未满周期不翻转；再 0.25 s 恰满 0.5 s → 隐并重走画面。
         assert_eq!(m.pump_case_timers(10.0), 0);

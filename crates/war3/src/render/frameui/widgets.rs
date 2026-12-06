@@ -26,9 +26,15 @@ use crate::fdf::Value;
 /// 回退至 [`TEXT_MIN_EXTENT`]（`1e-7f`）。
 pub type TextSizeFn<'a> = dyn Fn(&Node) -> [Option<f32>; 2] + 'a;
 
-/// 展开中的 `CPopupMenu` 置顶覆盖绘制描述（E-0315 事实④；悬停高亮色＝
-/// `MenuTextHighlightColor`→`+0x204` 的承载——E-0334 事实④ apply[21] 位 2，
-/// 2026-12-05 M-TEXT-2 由工程硬编码色改接证据值）。
+/// 展开中的 `CPopupMenu` 置顶覆盖绘制描述（E-0315 事实④）。
+///
+/// **2026-12-06 M-TEXT-3 改接（被改旧行为注记，E-0334 增补契约 C11）**：悬停
+/// 高亮 quad 的色通道自「`MenuTextHighlightColor`→`+0x204` 展包」（M-TEXT-2
+/// 旧承载）改接**高亮子件色通道**（项 `+0x240/+0x244`→子件 `+0x28c`，色选
+/// 悬停/非悬停——e0334 增补 C 节绘制站）；语料菜单两色恒 0（第二 ctor 清零
+/// 站 0x6f0ac8b7/c1、四独立 setter 死体）⇒ 子件色 0 时**不画** quad。可见
+/// 高亮仍走 `+0x1f8` 文字色通道（`+0x204` 经 C5 既有 statecolor 承载，本结构
+/// 不再携带该色——`highlight_argb` 在 [`crate::glue::widgets::PopupMenuState`]）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct OpenPopupOverlay {
     /// 宿主 `CPopupMenu` 帧（用于定位弹出位置与获取内嵌 `CMenu` 样式）。
@@ -45,10 +51,10 @@ pub struct OpenPopupOverlay {
     pub edge_tex: Option<String>,
     /// 边框角尺寸（像素）。
     pub corner_px: f32,
-    /// 悬停高亮色（`[r,g,b,a]`——项高亮色 `+0x204` 展包；高亮 quad 的绘制站
-    /// 未取证〔E-0334 只闭色写方 `FUN_6f0b3790`→项 `+0x1f8〕，quad 形态＝
-    /// 工程承载、色＝证据值）。
-    pub hover_color: [f32; 4],
+    /// 高亮子件活动色（ARGB `A<<24|R<<16|G<<8|B`——悬停 `[+0x240]`／非悬停
+    /// `[+0x244]` 色选，E-0334 增补 C 节；**0＝语料恒值 ⇒ 悬停 quad 不画**，
+    /// C11 改接）。纯核＝[`super::listbox_highlight_e0334b`]。
+    pub highlight_child_color: u32,
 }
 
 /// `CMapListBoxItem` 单行覆盖绘制描述（E-0317 契约 C2）。
@@ -74,7 +80,9 @@ pub struct MapListRowOverlay {
 
 /// `CEditBox` 光标帧 `+0x258` 出字描述（E-0315 契约 C5 光标面；帧身份/锚/色＝
 /// E-0334 事实①②，单锚纵向派生＝E-0222 事实②）。原版光标＝内建 `CTextFrame`
-/// 以主文字同字体画 `'|'`；帧求解与出字见 [`super::editbox`]。
+/// 以主文字同字体画 `'|'`；帧求解与出字见 [`super::editbox`]。C10 滚动平移
+/// （2026-12-06 M-TEXT-3）不入本结构——位移在发射站自正文承载解析后经
+/// `editbox_caret_quads_scrolled` 传入（同一承载同一测宽源）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct EditBoxCaretOverlay {
     /// 光标前缀——主文字 `+0x254` 的 `text[0..cursor)`；槽 66 以其单行宽作光标帧
@@ -124,6 +132,10 @@ pub struct EditBoxTextOverlay {
     pub font_height_ui: f32,
     /// 主色（ctor 白 `0xFFFFFFFF`；FDF `EditTextColor` 覆写——C2 位 4）。
     pub color: [f32; 4],
+    /// C10 槽 66 滚动承载（2026-12-06 M-TEXT-3）：`Some`＝按槽 66 滚动状态机
+    /// 求水平滚动并容器裁切（替换旧「正文不裁切不滚动」承载——E-0334 增补
+    /// 契约 C10；正文单行不折行旗标 0x3008 不变）；`None`＝旧行为。
+    pub scroll: Option<super::editbox_scroll_e0334b::EditBoxScrollCarrier>,
 }
 
 /// 编辑框光标色——FDF `EditCursorColor`（E-0334 事实②：`FUN_6f0b0210` 覆写 `+0x258`
@@ -198,6 +210,13 @@ pub struct WidgetRenderOverlay<'a> {
     /// E-0334 C1/C4：可见中的 `CEditBox` 主文字帧 `+0x254` 出字描述（屏 3
     /// `GamePortEditBox` 正文；2026-12-05 M-TEXT-2）。
     pub editbox_text: Option<EditBoxTextOverlay>,
+    /// E-0334 C10 槽 66 滚动承载携出面（2026-12-06 M-TEXT-3 接线）：屏 8/11
+    /// 局域网编辑框主文字走 runtime 局域网直发站（非 `editbox_text` 站——两站
+    /// 并存会双发），光标平移须与直发站**同一承载同一测宽源**——本字段携正文
+    /// 出字描述（文本/容器/字号/滚动载体）供走查光标站位移解析（E-0334 增补
+    /// A 节⑤：SetPoint x＝w 经滚动平移）；屏 3 光标位移读 `editbox_text` 自带
+    /// 承载（本字段缺席）。`None`＝位移 0。
+    pub editbox_scroll: Option<EditBoxTextOverlay>,
     /// E-0317 C2：Skirmish `MapListBox` 可见行列表（高亮底框＋行图标＋文本数据）。
     pub map_list_rows: Vec<MapListRowOverlay>,
     /// E-0317 C4：Skirmish `MapInfoPane` 图标层（`AuthIcon`/`MaxPlayersIcon`）。

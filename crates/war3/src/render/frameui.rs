@@ -84,14 +84,20 @@ use std::borrow::Cow;
 pub mod backend;
 pub mod border;
 pub mod editbox;
+pub mod editbox_scroll_e0334b;
 pub mod fit_e0334;
+pub mod glyph_real_e0334b;
+pub mod listbox_highlight_e0334b;
 pub mod text;
 pub mod widgets;
 
 pub use backend::*;
 pub use border::*;
 pub use editbox::*;
+pub use editbox_scroll_e0334b::*;
 pub use fit_e0334::*;
+pub use glyph_real_e0334b::*;
+pub use listbox_highlight_e0334b::*;
 pub use text::*;
 pub use widgets::*;
 
