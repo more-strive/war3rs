@@ -11,7 +11,12 @@
 //!   `effectId` 字节翻转、使能去重与音区回调、末条覆盖删除与本地化警告；
 //! - [`image_splat`]（**E5**）：图像 0xa0 池（U-5 显式安全口径）＋地面贴花 0x50 池
 //!   （`UberSplatData.slk` 22 列、内建 `imageType=4` 图像槽、`Reset/Finish`、双销别名）；
-//! - [`texttag`]（**E6**）：漂浮文字内嵌池硬上限 100（`99→0` 分配序、位域分离、双销拦截安全）。
+//! - [`texttag`]（**E6**）：漂浮文字内嵌池硬上限 100（`99→0` 分配序、位域分离、双销拦截安全）；
+//!
+//! E-0313 增补（FXENV-EV2 → FXENV-W 消费，2026-12-06）：[`FxEnvState::advance_frame`]
+//! 显式逐帧推进入口＋E7 TextTag 逐帧老化/淡出/自动销毁（[`texttag`]）＋E8 贴花相位推进
+//! （[`image_splat`]）＋E9 闪电段几何生成核（[`lightning`]，专用 RNG 显式播种）＋
+//! E10 ctor 初值钉值注记（[`daynight`]，行为面不变）。
 
 pub mod daynight;
 pub mod effect;
@@ -141,5 +146,17 @@ impl FxEnvState {
             image_splat: ImageSplatManager::new(),
             texttags: TextTagPool::new(),
         }
+    }
+
+    /// **显式逐帧推进入口**（E-0313 增补 B 节；帧宿主 `FUN_6f368480` 中段序）：
+    /// 先池₁ TextTag 推进（[`TextTagPool::advance`]），再环境推进里的贴花相位推进
+    /// （`FUN_6f770670 → FUN_6f742860 → FUN_6f7426d0` 链＝[`ImageSplatManager::advance_ubersplats`]）。
+    ///
+    /// 引擎 dt 源＝`[CGameUI+0x238]`（IdleTick 载荷累计，E-0231 事实G 写站；帧尾清零）
+    /// ——**调用点接线不在本刀**（帧宿主 slot11 中段「dt 取 IdleTick 累计、帧尾清零」
+    /// 归帧宿主建模窗）；pool₂ TextTag／闪电／天气的逐帧推进不进本入口（另窗）。
+    pub fn advance_frame(&mut self, dt: f32) {
+        self.texttags.advance(dt);
+        self.image_splat.advance_ubersplats(dt);
     }
 }

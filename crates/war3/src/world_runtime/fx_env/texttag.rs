@@ -1,4 +1,5 @@
-//! E6 漂浮文字 TextTag 内嵌池（E-0313 Q4；`e0313-fx-env-emu.txt` D3 全量对拍）。
+//! E6 漂浮文字 TextTag 内嵌池（E-0313 Q4；`e0313-fx-env-emu.txt` D3 全量对拍）
+//! ＋E7 逐帧老化/淡出/自动销毁（E-0313 增补 A 节；`e0313b-fxenv-ev2-emu.txt` T1 19/19）。
 //!
 //! 关键证据锚：
 //! - 池硬上限 **100**（静态 cell `[0x6fb78224] = 100`，内嵌于 `CGameState+0x2c8`）；
@@ -6,12 +7,23 @@
 //! - 记录 0x34 B 初值：`lifespan=100.0`, `fadepoint=90.0`, `color=0xffffffff`, `alpha_aux=0xff`,
 //!   `has_frame=false`, `flags=0x9`（`ACTIVE | PERMANENT`）；
 //! - `Suspended`（`bit1 = 0x2`）与 `Visibility`（`bit2 = 0x4 = !visible`）分属两位；
-//! - **`DestroyTextTag` 双销安全**：`bit4 (0x10)` 拦截二次销毁，不重复入空闲表、不重复减活跃数。
+//! - **`DestroyTextTag` 双销安全**：`bit4 (0x10)` 拦截二次销毁，不重复入空闲表、不重复减活跃数；
+//! - **E7 推进核 `FUN_6f8781e0`**：跳过门 `test [rec+0x30], 0x12`（bit1∪bit4；bit2 隐藏不跳，
+//!   隐藏的照常老化）→ `age += dt` → Permanent(bit3) 支 alpha 复位 → 非 Permanent：
+//!   `lifespan ≤ age ⇒ destroy_text_tag` 同体自动销毁，否则淡出核；
+//! - **淡出核 `FUN_6f878260`**：`age ≤ fadepoint`（含恰等、NaN 无序）不动 alpha；
+//!   `A = trunc(base_alpha × clamp((lsp−age)/(lsp−fp), 0, 0.99f))`——钳制上界
+//!   `[0x6f964d88] = 0x3f7d70a4 = 0.99f`，**非常量 1.0**；`+0x27`＝颜色 dword 的 A 字节，
+//!   基础 alpha 取 `+0x28` 字节。
 
+use super::cvttss2si_i32;
 use super::pack_argb_bytes;
 
 /// 漂浮文字池硬上限（`[0x6fb78224] = 100`）。
 pub const TEXTTAG_POOL_CAPACITY: usize = 100;
+
+/// 淡出钳制上界（`[0x6f964d88] = 0x3f7d70a4 = 0.99f`；**非 1.0**）。
+pub const TEXTTAG_FADE_CLAMP: f32 = 0.99;
 
 /// TextTag 记录位域（`+0x30`）。
 pub const TT_FLAG_ACTIVE: u32 = 0x01;
@@ -19,6 +31,10 @@ pub const TT_FLAG_SUSPENDED: u32 = 0x02;
 pub const TT_FLAG_HIDDEN: u32 = 0x04;
 pub const TT_FLAG_PERMANENT: u32 = 0x08;
 pub const TT_FLAG_DESTROYED: u32 = 0x10;
+
+/// E7 推进核跳过门掩码（`test [rec+0x30], 0x12`＝bit1 Suspended ∪ bit4 已销毁；
+/// **bit2 隐藏不跳**，隐藏的照常老化）。
+pub const TT_SKIP_MASK: u32 = TT_FLAG_SUSPENDED | TT_FLAG_DESTROYED;
 
 /// TextTag 槽记录（`0x34` B）。
 #[derive(Debug, Clone, PartialEq)]
@@ -72,6 +88,35 @@ impl TextTagRecord {
             text: String::new(),
             text_height: 0.0,
         }
+    }
+
+    /// 颜色 dword 的 A 字节读改写助手（`+0x27`＝`+0x24` dword 最高字节）。
+    #[inline]
+    fn set_alpha_byte(&mut self, a: u32) {
+        self.color = (self.color & 0x00FF_FFFF) | ((a & 0xFF) << 24);
+    }
+
+    /// `FUN_6f878260` 淡出核（`dt` 栈参实际未用）：
+    /// `comiss age, fadepoint; jbe ⇒ 不动`（age==fp 恰等也跳；NaN 无序同跳）；
+    /// `t = (lsp−age)/(lsp−fp)`（divss）钳 `[0, 0.99f]`；
+    /// `A = trunc(base_alpha(+0x28 字节) × t)`（cvttss2si 截断、按字节写回）。
+    pub fn fade_core(&mut self) {
+        // `!(age > fp)` 精确镜像 jbe：age==fp 与 NaN（无序）都走不动分支
+        if !(self.age > self.fadepoint) {
+            return;
+        }
+        let t = (self.lifespan - self.age) / (self.lifespan - self.fadepoint);
+        let t = if !(t > 0.0) {
+            0.0
+        } else if !(t <= TEXTTAG_FADE_CLAMP) {
+            TEXTTAG_FADE_CLAMP
+        } else {
+            t
+        };
+        let base = (self.alpha_aux_28 & 0xFF) as f32;
+        // cvttss2si 截断后按字节写（探针模型 `trunc_i(...) & 0xFF` 同式）
+        let a = (cvttss2si_i32(base * t) as u32) & 0xFF;
+        self.set_alpha_byte(a);
     }
 }
 
@@ -260,6 +305,40 @@ impl TextTagPool {
     pub fn set_fadepoint(&mut self, handle: i32, fadepoint: f32) {
         if let Some(rec) = self.live_slot_mut(handle) {
             rec.fadepoint = fadepoint;
+        }
+    }
+
+    /// **E7 推进核 `FUN_6f8781e0(mgr, dt 值传参)`**（E-0313 增补 A 节；emu T1 19/19）：
+    /// 按下标遍历全部槽（含已销毁槽，走 0x12 门跳过）——
+    /// ① 跳过门 `flags & 0x12`（bit1 Suspended ∪ bit4 已销毁任一即跳；bit2 隐藏不跳）；
+    /// ② `age += dt`（addss）；
+    /// ③ Permanent(bit3) 支：颜色 dword 的 A 字节 ← 基础 alpha 字节（每帧复位，不动淡出）；
+    /// ④ 非 Permanent：`lifespan ≤ age ⇒ 自动销毁`（复用 [`Self::destroy_text_tag`] 同一体，
+    ///    与 `DestroyTextTag` 同核 `FUN_6f877060`：bit4 置、压空闲表、活跃 −1、双销拦截；
+    ///    槽数组不收缩，下轮被 0x12 门跳过）；
+    /// ⑤ 否则淡出核 [`TextTagRecord::fade_core`]。
+    ///
+    /// 屏投影与 vel 积分不在本核（U-9 沿留）；dt 源＝`[CGameUI+0x238]`（IdleTick 载荷累计）。
+    pub fn advance(&mut self, dt: f32) {
+        let n = self.slots.len();
+        for i in 0..n {
+            if self.slots[i].flags & TT_SKIP_MASK != 0 {
+                continue;
+            }
+            {
+                let rec = &mut self.slots[i];
+                rec.age += dt;
+                if rec.flags & TT_FLAG_PERMANENT != 0 {
+                    let base = rec.alpha_aux_28 & 0xFF;
+                    rec.set_alpha_byte(base);
+                    continue;
+                }
+            }
+            if self.slots[i].lifespan <= self.slots[i].age {
+                self.destroy_text_tag(i as i32);
+            } else {
+                self.slots[i].fade_core();
+            }
         }
     }
 }

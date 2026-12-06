@@ -1,18 +1,34 @@
-//! E2 闪电管理器与 `Splats\LightningData.slk`（E-0313 Q2；`e0313-fx-env-emu.txt` B1–B5）。
+//! E2 闪电管理器与 `Splats\LightningData.slk`（E-0313 Q2；`e0313-fx-env-emu.txt` B1–B5）
+//! ＋E9 段几何生成核（E-0313 增补 D 节；`e0313b-fxenv-ev2-emu.txt` T3 4/4）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
 //! - 纹理路径=`Dir + "\\" + file`（**`Dir == ""` 仍拼 `"\\"`**）；`file` 缺失不装纹理但 `valid = true`；
 //! - `AddLightning` 先取终点 `(x2,y2)` 后取起点 `(x1,y1)` 地面高；`checkVisibility=true` 先测起点后测终点；
 //! - 句柄=`索引 + 1`（`0`=空）；颜色打包无钳制 `cvttss2si(c*255) & 0xff`；getter 走软浮点 `fdiv(byte, 255)`；
-//! - `DestroyLightning` 双销别名怪癖精确复刻（不判已销，重复压空闲表）。
+//! - `DestroyLightning` 双销别名怪癖精确复刻（不判已销，重复压空闲表）；
+//! - **E9 生成核 `FUN_6f87a410`**：段点数 `n = trunc(len/ASL + 2.0f) + 1`（divss＋addss＋trunc）；
+//!   `len = sqrt(d·d)` 走 cvtss2sd→`_libm_sse2_sqrt_precise`→cvtsd2ss（f64 精度路径）；
+//!   `inv = 1.0f/(n−1)`＝1/段数；乘序＝先 `d×(float)i`、再 `×inv` 两步 f32；噪声
+//!   `f=(rand & 0x7fffff) | 0x3f800000 ∈[1,2)`、`rand<0 ⇒ 2−f 否则 f−2 ∈(−1,1]`；
+//!   `pts[i] = A + d×i×inv + noise×(NoiseScale×len)`；`pts[0]=A`、`pts[n−1]=B`；
+//! - **专用 RNG 槽 `0x6fbf16a0`**（≠ JASS 全局流 `[0x6fbc5fb0]`）：核与 E-0253 增补二·4 同式
+//!   （复用 [`TableRng`]）；**开局状态与播种站未取证**（静态摘要 §5 四站 imm32 引用中
+//!   `0x6f019203` 未定性；执行台 T4 记录的 `{0xee721ed6, 0x34708874}` 是 T3 跑完 18 步后的
+//!   末状态＝同台残留）——产品做成显式输入，**不设开局默认值**，未播种时生成返 `None`；
+//! - 每帧体 `FUN_6f87b3b0`（fmod 相位／脏位门／0.75·0.25 抖动）只有概述级转录、无执行台向量
+//!   ＝未消费（FXENV-EV3 待配向量）；`Duration` 无逐帧消费定谳（仅元数据＋getter）。
 
 use std::collections::BTreeMap;
 
+use crate::script_runtime::jass_rng::TableRng;
 use crate::slk::{parse_slk, SlkError};
 use crate::world_runtime::softfloat::{int_to_f32, soft_div};
 
-use super::{pack_argb_unclamped_f32, slk_cell_f32, slk_cell_i32, slk_cell_str, slk_header_map};
+use super::{
+    cvttss2si_i32, pack_argb_unclamped_f32, slk_cell_f32, slk_cell_i32, slk_cell_str,
+    slk_header_map,
+};
 
 /// `CLightningInfo`（`vt = 0x6fa5a6ec`）单行记录。
 #[derive(Debug, Clone, PartialEq)]
@@ -141,6 +157,11 @@ pub struct LightningManager {
     pub table: LightningDataTable,
     pub records: Vec<LightningRecord>,
     pub free_indices: Vec<usize>,
+    /// **E9 闪电专用 RNG 槽**（引擎 `0x6fbf16a0`，`{值, 索引字}`，核＝[`TableRng`]）。
+    /// 显式输入：**不设开局默认值**——专用槽的静态初始化与播种站未取证
+    /// （静态摘要 §5 的 `0x6f019203` 一站未定性；执行台记录的 `{0xee721ed6, 0x34708874}`
+    /// 是 T3 同台跑完 18 步后的末状态残留，非开局状态）。未播种时生成返 `None`。
+    pub segment_rng: Option<TableRng>,
     /// 审计轨迹：地面高查询序 `(x, y)`（验证先终点后起点）。
     pub ground_z_log: Vec<(f32, f32)>,
     /// 审计轨迹：可见性查询序 `(x, y)`（验证先起点后终点）。
@@ -345,5 +366,86 @@ impl LightningManager {
             return None;
         }
         self.records.get((handle - 1) as usize)
+    }
+
+    // ===== E9 段几何生成（E-0313 增补 D 节；emu T3 4/4） =====
+
+    /// 播种专用 RNG（`FUN_6f1ae7e0` init；E-0322 钉值 `{seed, (seed%61)<<2 | …}`）。
+    pub fn seed_segment_rng(&mut self, seed: u32) {
+        self.segment_rng = Some(TableRng::from_seed(seed));
+    }
+
+    /// 显式状态注入（宿主/测试固定口径）。
+    pub fn set_segment_rng_state(&mut self, value: u32, index_word: u32) {
+        self.segment_rng = Some(TableRng::from_state(value, index_word));
+    }
+
+    /// **生成核 `FUN_6f87a410(rec, out)`**（E-0313 增补 D 节；`d = B − A`）：
+    /// `len = sqrt(d·d)`——精度路径 `cvtss2sd → _libm_sse2_sqrt_precise → cvtsd2ss`
+    /// ＝f64 开方后回 f32（点积 mulss×3＋addss×2 链，T3 对角支已逐位对拍；
+    /// 非对角求和序向量未钉）；段点数 `n = trunc(len/ASL + 2.0f) + 1`；
+    /// `pts[0]=A`、`pts[n−1]=B`；中间点 `i=1..n−2` 每点三次取随机数（专用 RNG 槽）：
+    /// `f = (rand & 0x7fffff) | 0x3f800000 ∈[1,2)`，`rand<0 ⇒ 2.0f − f，否则 f − 2.0f`
+    /// （∈(−1,1]，符号位选支）；`pts[i] = A + d×(float)i×inv + noise×(NoiseScale×len)`，
+    /// `inv = 1.0f/(n−1)`＝1/段数，乘序＝先 `d×i`、再 `×inv` 两步 f32，噪声写回后
+    /// 原地三分量各自加（**结合序依契约 D 节文字、非向量**——T3 起点 A=(0,0,0)
+    /// 分不出「先加基向量再原地加噪声」与「A 加（基向量加噪声）」）。
+    ///
+    /// 病态输入（`avg_seg_len ≤ 0`／非有限 `len` 等）不加断言、不写猜测分支：
+    /// 仅当截断后 `n < 2`（仅病态可达）返 `None` 不产几何，引擎侧对应行为未取证。
+    pub fn geometry_core(rec: &LightningRecord, rng: &mut TableRng) -> Option<Vec<[f32; 3]>> {
+        let d = [
+            rec.end[0] - rec.start[0],
+            rec.end[1] - rec.start[1],
+            rec.end[2] - rec.start[2],
+        ];
+        let l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        let len = (f64::from(l2).sqrt()) as f32;
+        let n = cvttss2si_i32(len / rec.avg_seg_len + 2.0f32) + 1;
+        if !(n >= 2) {
+            return None;
+        }
+        let n = n as usize;
+        let inv = 1.0f32 / ((n - 1) as f32);
+        let nsl = rec.noise_scale * len;
+        let mut pts = Vec::with_capacity(n);
+        pts.push(rec.start);
+        for i in 1..n - 1 {
+            let mut noise = [0.0f32; 3];
+            for v in &mut noise {
+                let r = rng.next_u32();
+                // f=(rand & 0x7fffff) | 0x3f800000 ∈[1,2)；rand 符号位选支 ∈(−1,1]
+                let f = f32::from_bits((r & 0x007F_FFFF) | 0x3F80_0000);
+                *v = if r & 0x8000_0000 != 0 {
+                    2.0f32 - f
+                } else {
+                    f - 2.0f32
+                };
+            }
+            let fi = i as f32;
+            // 乘序两步 f32：d×i 先、×inv 后；先 A 加基向量，再原地加噪声
+            let mut p = [
+                rec.start[0] + d[0] * fi * inv,
+                rec.start[1] + d[1] * fi * inv,
+                rec.start[2] + d[2] * fi * inv,
+            ];
+            p[0] += noise[0] * nsl;
+            p[1] += noise[1] * nsl;
+            p[2] += noise[2] * nsl;
+            pts.push(p);
+        }
+        pts.push(rec.end);
+        Some(pts)
+    }
+
+    /// 对句柄记录跑生成核并步进专用 RNG；未播种（开局状态未取证）返 `None`。
+    /// 每帧体 `FUN_6f87b3b0`（TexCoordScale 相位／脏位门重生成／0.75·0.25 抖动）只有
+    /// 概述级转录、无执行台向量＝未消费（FXENV-EV3 待配向量），本方法只承载生成核。
+    pub fn generate_geometry(&mut self, handle: i32) -> Option<Vec<[f32; 3]>> {
+        let rec = self.get(handle)?.clone();
+        let mut rng = self.segment_rng.take()?;
+        let pts = Self::geometry_core(&rec, &mut rng);
+        self.segment_rng = Some(rng);
+        pts
     }
 }

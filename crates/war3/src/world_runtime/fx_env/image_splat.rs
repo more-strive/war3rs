@@ -30,6 +30,13 @@ pub const IMG_FLAG_ABOVE_WATER_ALPHA: u32 = 0x0400;
 /// 图像 `type == 0` 阴影前缀（`0x6fa5919c`）。
 pub const IMAGE_SHADOWS_PREFIX: &str = "ReplaceableTextures\\Shadows\\";
 
+/// E8 贴花推进 dt 门（`[0x6f95be14] = 0x3b800000 = 0.00390625f = 2^-8`；
+/// `comiss gate, dt; jae ⇒ 跳过`＝dt ≤ 门值不推进，含恰等）。
+pub const UBERSPLAT_DT_GATE: f32 = 0.003_906_25;
+
+/// E8 贴花 dt→tick 系数（`[0x6f994ed0] = 0x43800000 = 256.0f`；与 E5 `trunc(v*256)` 同式）。
+pub const UBERSPLAT_TICK_SCALE: f32 = 256.0;
+
 /// 图像记录（`0xa0` B，`FUN_6f70d8e0`）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ImageRecord {
@@ -603,5 +610,84 @@ impl ImageSplatManager {
             }
         }
         u.phase_start_tick = u.birth_ticks.wrapping_add(u.paused_ticks);
+    }
+
+    // ===== E8 逐帧相位推进（E-0313 增补 C 节；emu T2 14/14） =====
+
+    /// **单记录推进核 `FUN_6f73ec80(rec, dt 值传参) → eax`**：`true`＝推进中（返 1，含门拦）、
+    /// `false`＝完结（返 0）。
+    /// 门① `[rec+0x2c] != -1`（有内建图像，`FUN_6f72e0e0`）；
+    /// 门② `dt ≤ 2^-8` 不推进（`comiss gate, dt; jae ⇒ 跳`，含恰等；NaN 无序照走推进）；
+    /// `tick = trunc(dt × 256.0f)`。三相位顺序判断，**相位切换的那一帧不连推 decay**：
+    /// 0 birth：`+4 += tick`，`≥ birth_ticks ⇒ 相位 1`；
+    /// 1 paused：暂停中 `+4 = birth_ticks`（钳到 birth 末），否则 `+4 += tick`、
+    ///   `≥ paused_ticks + birth_ticks ⇒ 相位 2`；
+    /// 2 decay：`+4 += tick`，`≥ total_ticks ⇒ DestroyImage(内建图像槽)、image_slot = −1、
+    ///   +4 = 0、返 0`。
+    ///
+    /// 推进体不写 `current_color`（`+0x34` 的渐变在渲染提交边界算，U-11 沿留）。
+    pub fn advance_ubersplat(&mut self, handle: i32, dt: f32) -> bool {
+        if handle < 0 || (handle as usize) >= self.ubersplats.len() {
+            return true;
+        }
+        let idx = handle as usize;
+        if self.ubersplats[idx].image_slot == -1 {
+            return true; // 门①
+        }
+        if UBERSPLAT_DT_GATE >= dt {
+            return true; // 门②（NaN 无序 → `>=` 为 false → 照走推进，与 jae 极性一致）
+        }
+        let tick = ticks_256(dt); // FUN_6f7712e0(dt × 256.0f)＝trunc
+        match self.ubersplats[idx].phase_4c {
+            0 => {
+                let u = &mut self.ubersplats[idx];
+                u.phase_start_tick = u.phase_start_tick.wrapping_add(tick);
+                if u.phase_start_tick >= u.birth_ticks {
+                    u.phase_4c = 1;
+                }
+            }
+            1 => {
+                if self.ubersplats[idx].paused_flag_48 {
+                    // 暂停支：钳到 birth 末，不推进
+                    self.ubersplats[idx].phase_start_tick = self.ubersplats[idx].birth_ticks;
+                } else {
+                    let u = &mut self.ubersplats[idx];
+                    u.phase_start_tick = u.phase_start_tick.wrapping_add(tick);
+                    if u.phase_start_tick >= u.birth_ticks.wrapping_add(u.paused_ticks) {
+                        u.phase_4c = 2;
+                        // 相位切换帧 jmp（0x6f73ecf5）：不连推 decay
+                    }
+                }
+            }
+            2 => {
+                let done = {
+                    let u = &mut self.ubersplats[idx];
+                    u.phase_start_tick = u.phase_start_tick.wrapping_add(tick);
+                    u.phase_start_tick >= u.total_ticks
+                };
+                if done {
+                    let img = self.ubersplats[idx].image_slot;
+                    self.destroy_image(img); // FUN_6f736750(rec->world, img)
+                    let u = &mut self.ubersplats[idx];
+                    u.image_slot = -1;
+                    u.phase_start_tick = 0;
+                    return false;
+                }
+            }
+            _ => {}
+        }
+        true
+    }
+
+    /// **集合宿主 `FUN_6f7426d0`**（引擎对象结构＝`[coll+8]` 计数／`[coll+0xc]` 数组，产品按
+    /// `Vec` 下标序遍历即等价）：逐记录 [`Self::advance_ubersplat`]；返 0 的完结记录下标压
+    /// [`Self::ubersplat_free`]——E5 D2 已载同一张 LIFO 空闲表的弹出序与 DestroyUbersplat
+    /// 的入表序，完结入表接到同体（后续创建复用该槽）。
+    pub fn advance_ubersplats(&mut self, dt: f32) {
+        for idx in 0..self.ubersplats.len() {
+            if !self.advance_ubersplat(idx as i32, dt) {
+                self.ubersplat_free.push(idx);
+            }
+        }
     }
 }

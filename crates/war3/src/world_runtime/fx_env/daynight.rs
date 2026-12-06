@@ -99,6 +99,10 @@ pub struct FloatStatAttr {
 }
 
 impl Default for FloatStatAttr {
+    /// 引擎 ctor 三属性初值＝`{base 0, vel −1, eval −1}`（E-0313 增补 E 节 U-8 闭；T4 九站钉），
+    /// 但 `FUN_6f10d790` 对 `vel = eval = −1` 的开局求值**未取证**——产品保持 `{1, 0, 0}`
+    /// 等价约定不改（按 `base + vel×eval` 算术去读 `{0,−1,−1}` 也得 1.0，那是巧合不是证据；
+    /// 开局 `GetTimeOfDayScale` 读数＝消费注记二登记的未决项）。
     fn default() -> Self {
         Self {
             base: 1.0,
@@ -123,10 +127,13 @@ impl FloatStatAttr {
         v
     }
 
-    /// `FUN_6f03afb0`：计算软浮点差报 `diff = target - read_clamped()` 并回写基值。
+    /// `FUN_6f03afb0` 写核行为面（E-0313 增补 E 节）：引擎**不直接回写 `base/vel/eval`**——
+    /// 钳制后发差报给 `FUN_6f10e2c0`（下游回写方未逐＝U-12）。产品保持「`base = target`、
+    /// `vel = eval = 0`」的无状态等价约定（本产品无差报消费链），并在注记登记约定差异。
     ///
-    /// 注：E-0313 A1 实测钉死的是 `diff` 位型；`FUN_6f03afb0` 内部对 `base/vel/eval` 的
-    /// 回写细节未单独取证，此处采用清零斜率并落 `base = target` 的无状态等价约定。
+    /// `diff` 方向：A1 执行台向量七行全为**新−旧**（如当前 1 → 写 2.5 得 diff=1.5；
+    /// 当前 0.05 → 2.45），本函数与既有套件按 A1 对拍＝`target − cur`；增补 E 节文字
+    /// 「软减(当前值, v)＝旧−新」与向量相反，勘误候选归 E-0313 归属窗（行为面以机器向量为准）。
     pub fn write_diff(&mut self, target: f32) -> f32 {
         let cur = self.read_clamped();
         let diff = soft_sub(target, cur);
@@ -233,10 +240,13 @@ impl Default for DayNightState {
 }
 
 impl DayNightState {
-    /// 构造零初始化的昼夜状态。
+    /// 构造昼夜状态（开局初值＝E-0313 增补 E 节 ctor 钉值，U-8 已闭）。
     ///
-    /// 注：`CGameState` ctor 对 `time_of_day` / `is_day` 的开局初始赋值未纳入 E-0313 实证，
-    /// 此处保持零初始化（`0.0` / `0`）不猜初值；开局同步需由地图加载/ctor 取证补齐。
+    /// `CGameState` ctor `FUN_6f262a60`（emu T4 九站）：`TIME_OF_DAY` 格元素
+    /// `{base 0.0, vel −1, eval −1}`、`+0x5c` 速率属性对象与 `+0x80` is_day 属性对象同形
+    /// `{0, −1, −1}`——**TIME_OF_DAY 开局 0.0、is_day 开局 0，与产品零初始化一致**
+    /// （`vel/eval = −1` 的初值语义属引擎属性系统内域，产品模型无对应槽；
+    /// 开局 `GetTimeOfDayScale` 读数未取证＝消费注记二登记的未决项）。
     pub fn new() -> Self {
         Self {
             constants: DayNightConstants::default(),
