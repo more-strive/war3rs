@@ -49,6 +49,8 @@
 
 ## 收班（提交后动作回填区）
 
-- 提交号：见 git log（本节由收班笔回填实际值）。
-- files changed：见提交消息。
-- evidence_index_format 隔离树结果：见提交消息。
+- 提交号：主提交 **996be9e1**（ecad 前缀 996be9e1ecad0d0d0939aaf65c7abdb58cc8f9a1），files changed=**10** 回读核对：e0255/e0333 增补节（+10/+38 行）／EVIDENCE 两行增补 token（PATH=BLOBFILE，4±）／TRACKS 三处（PATH=BLOBFILE，6±）／台账 R117 节（+3）／任务记录（+54）／双探针（697+492 行）／双摘要（66+215 行）；零卷入他窗件（BOOLEXPR-3 的 `crates/script_runtime/**` 在途件与 MENU-EV3 的 e0262/e0310/native_ledger 均未入）。
+- evidence_index_format：**隔离树（git archive e896d34f＋本窗 10 件叠置、独立 CARGO_TARGET_DIR、testdata junction）5 passed / 0 failed**；主树未跑（BOOLEXPR-3 在途 `crates/` 改动）。
+- BLOBFILE 盘面回齐：EVIDENCE.md/TRACKS.md disk==blob True/True（SKIP-WORKTREE-SYNC 无残留）。
+- 隔离树清理： Junction 未建（archive 自带 testdata 真目录，经验证可读后直接使用）；收班后整树 rm（可再生）。
+- 双探针/双摘要最终态：static 197/197、emu 57/57，`--write` 双跑同 sha256、`--check` 一致（提交前复核）。
