@@ -56,4 +56,8 @@ U-9／U-10／U-11／U-12；E9 每帧体与 dirty 字段现状；E11；专用 RNG
 
 ## 收班
 
-（见提交消息——提交后回填实际值）
+- **提交**：e03c698f（files changed=11 回读核对＝5 源码〔mod/texttag/image_splat/daynight/lightning〕＋新套件 battle_fx_env_e0313b 637 行＋任务记录＋台账 R120 节＋e0313.md 消费注记二＋EVIDENCE E-0313 行＋TRACKS 三处；＋1034/−16，零卷入他窗件）。共享四文档走 PATH=BLOBFILE（基 0a3d8e2b；提交后盘面核 disk==blob 四/四 True，无 SKIP-WORKTREE-SYNC 残留）；五源码件 EOL-NORMALIZE 五条＝autocrlf 检出形常规回执。
+- **验证终数**：battle_fx_env_e0313b 8/8；battle_fx_env_e0313 8/8（含 fx_env_e0313 子模块）；native_coverage_audit_e0211 8/8 两表 1158/133＋1109/51＝BOOLEXPR-3 终态同值；battle_cache_hashtable_e0319 30/30；jass_rng_core_e0253 19/19；jass_enum_rng_e0269 15/15；battle_misc_ui_flow_e0328 15/15；cargo check -p war3 --all-targets EXIT=0；rustfmt 6 件全过；evidence_index_format 隔离树（git archive HEAD＋本窗 4 blob 叠置）**5 passed/0 failed EXIT=0**——首跑红＝开发列消费 token 插括号内致单段 59 字超 45（分段只在括号外 ； 切），移出括号独立段后绿；班中 HEAD 两度前移（fa182115→0a3d8e2b 均纯文档）blob 随之重建复跑同 5/5。**全量未跑（多窗口令 2026-12-05）**。
+- **号位**：开工核定 R117（任务书派出时点）→ 班中被 HUD-EV3（R117）、BOOLEXPR-3（R118）、UANIM-EV3（R119）相继先落占用 → 按先落保号顺延取 **R120**（追加前重读 HEAD 末节＝R119 核定；提交前 HEAD=0a3d8e2b）。
+- **收尾清理**：隔离树 testdata Junction 先摘（dir /S /AL 复核 0 重解析点）→ tree＋target（独立 CARGO_TARGET_DIR）rm；`.local/fxenv-w/` 留四件小档（build_blobs.py 构造脚本／commit-msg.txt／两增量暂存文件）作账目复现记录。零 REA job、零 War3.exe 启动/attach、零新 E-ID（EVIDENCE 末号仍 E-0336）。
+
