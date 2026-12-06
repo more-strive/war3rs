@@ -1,0 +1,36 @@
+probe_e0336c_unitanim_ev3_static — E-0336 增补（UANIM-EV3）字节面普查
+对象 E:\MigratedData\WorkCode\CodeGame\war3rs\testdata\WarcraftIIIFrozenThrone\Game.dll
+[PASS] 0 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] 1 CUnit vt：+0x13c=6f671fc0（[unit+0x5c]>>8&1 取值器）＋0x40=6f673c30＋0x1ac=6f66c930＋0x80=6f67c4d0＋0x8c/0x90
+[PASS] 2 CDestructable/CItem vt+0x13c 同体=6f635550（vt+0x12c 出参 vs 1.0f setae）；CDestructable vt+0x120=6f6a6830
+[PASS] 3 建单位体 FUN_6f65a140：站 0x6f65a3be=call [eax+0x1ac]（实参序 push [ebp+0x1c]→push [ebp+0x18]→push &[ebp-0x1dc]→push esi=record；esi=edx 参=档案记录）
+[PASS] 4 FUN_6f66c930 尾段：push 1／push 1／push edi(=arg0=记录)／call FUN_6f66b7b0（站 0x6f66ceb9）＝出生→站立(记录,1,1)
+[PASS] 5 门与请求站：FUN_6f6a6050 入口 call [vt+0x13c]+test（0x6f6a6059/5f）；FUN_6f66b7b0 的 (0,0x200,1) 站 0x6f66b7d9=call [vt+0x8c]
+[PASS] 6 CUnit vt+0x13c 体 9B：mov eax,[ecx+0x5c]; shr eax,8; and eax,1; ret（=死亡位 0x100 取值器）
+[PASS] 7 CDestructable/CItem vt+0x13c 体头：funnel vt+0x12c 出参 → comiss 1.0f setae
+[PASS] 8 vt+0x13c 直呼站全集：74 站／68 含入函数（首站 6f0ef046∈FUN_6f0eefa0，末站 6f89c946∈FUN_6f89c920）
+[PASS]   8b DestructableRestoreLife FUN_6f1df980 对 FUN_6f6a6050 为 E8 直调（站 0x6f1df997），非 vt+0x13c 站——链式勘正
+[PASS] 9 FUN_6f66b7b0 E8 直调恰 4：FUN_6f57f7e0(0x6f57f9ce)／FUN_6f653220(0x6f654297)／FUN_6f66c930(0x6f66ceb9)／FUN_6f673c30(0x6f673e22)
+[PASS] 10 FUN_6f6a6050（复生体）E8 直调恰 2：FUN_6f1df980=DestructableRestoreLife(0x6f1df997)／FUN_6f3dbe50(0x6f3dbeb4)
+[PASS] 11 三槽体（vt+0x1ac/+0x40/+0x80）纯虚：E8/E9 全零＋push/B8 全零
+[PASS] 12 vt+0x1ac 调用站恰 6：FUN_6f65a140(0x6f65a3be 建单位体)／FUN_6f3613d0／FUN_6f36f950×2／FUN_6f6387f0→内嵌 6f638be0（观察链广播）／FUN_6f63a040
+[PASS] 13 FUN_6f6a6050/FUN_6f66b7b0 全节段 dword 引用＝空（纯直调体）
+[PASS] 14 FUN_6f57f7e0 唯一引用＝.rdata:0x6fa17944 表项（订单域回调表；E8/push 全零）
+[PASS] 15 K4 入口清旗：0x6f183a5d and eax,0xfbffffff（清 0x4000000）＋0x6f183a62 and edi,0x4000000（残值入 edi）
+[PASS] 16 K4 并入：0x6f183ad1 and eax,0x800（记录旗 0x800）＋0x6f183ad9 or edi,eax（与精灵旗残值合并）
+[PASS] 17 K4 第三参成形：0x6f183b37 neg edi; sbb edi,edi; and edi,8（∈{0,8}）→ 0x6f183b3f call FUN_6f12fa70（ecx=模型、edx=选序）
+[PASS] 18 记录旗 &=0xfffff53f（~0xac0：清 0x40|0x80|0x200|0x800，保 0x100）站 0x6f183ae4
+[PASS] 19 24 id→桩→处理器映射逐项吻合
+    映射表：0D0146→6f67ee40；0D0147→6f67ece0；0D0148→or dword ptr [esi+0x20], 0x200；0D014C→and dword ptr [esi+0x20], 0xfffffdff；0D0153→6f67ead0；0D0154→6f67ecb0；0D0155→6f67e7b0；0D0156→6f67e840；0D0157→6f67e860；0D0158→6f67e8c0；0D0159→6f67e9d0；0D015A→6f67eac0；0D015B→6f67eb90；0D015C→6f67ed90；0D015D→6f67e740；0D015E→6f67e780；0D0162→6f67a7a0；0D0164→6f67edd0；0D019D→6f673b30；0D019F→6f65c480；0D01A1→6f6730e0；0D01A4→6f67e4f0；0D01B3→and dword ptr [esi+0x5c], 0xffffffbf；0D01D4→6f66e050
+[PASS] 20 FUN_6f407770 的 0xD01DA case（0x6f4077e2 sub eax,9→je 0x6f4077f0）
+[PASS] 21 0xD01DA case 体＝call FUN_6f3dbe50（0x6f4077f0）；FUN_6f3dbe50 站 0x6f3dbeb4→FUN_6f6a6050
+[PASS] 22 FUN_6f672880＝0xD01DA 自投/解绑体（arg1≠0→vt+8 自投；arg1==0→FUN_6f056e00 解绑）
+[PASS] 23 FUN_6f32ff90 列名＝'modelColor'（[0x6f98aa8c]，→[rec+0xac]→[unit+0x2d4]）
+[PASS] 24 [unit+0x280] bit5（0x20/0xDF）写站恰 6：FUN_6f655820 清／FUN_6f666d50 置清／FUN_6f67a860 置清置
+[PASS] 25 FUN_6f6a6050 两路：arg1≠0→+0x8c(0,0,0)+0x90(4,0,(v==0))（push eax 在 0x6f6a6156）；arg1==0→+0x8c(4,(v==0),1)（push 1 在 0x6f6a6161）
+[PASS] 26 FUN_6f6a6050 生命写站：push edi（调用方遗留值，两 E8 方均未设——无效参）→ call FUN_6f03ed90（ecx=[unit+0x70]）
+[PASS] 27 FUN_6f03ed40(容器, 值, 掩码)：FUN_6f037350([+8],[+0xc])→记录→edx=[rec+0x94]→字节 [edx+0x3f] 按掩码合并→shl 24 并入 [edx+0x3c]
+[PASS] 28 负结论（通道一）：FUN_6f037350 调用方 889 个的 0x40B 尾窗内 mov [eax+0xc0/0xc4],r32 写站＝0（记录速率写方不在调用方邻域）
+[PASS] 29 负结论（通道二）：0x6f03d9b0/9f0 访问族邻域（0x6f03d9b0..0x6f03dabf）全为读体（+0xc4/+0xcc/+0xc0×32 指数重构/+0x88/+0xa8/+0x98），无写体兄弟
+
+断言 31/31
