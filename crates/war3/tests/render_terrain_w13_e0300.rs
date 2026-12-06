@@ -27,7 +27,7 @@ use war3::render::terrain_block_bounds::{
 use war3::render::terrain_cliff_fallback::{
     FallbackRegistry, CLASS_MARKER_2, CLASS_MARKER_3, CLASS_MARKER_5, CLASS_SELECTION_CIRCLE,
     CLASS_SHADOW, CLASS_UBERSPLAT, CLONE_FLAGS, CREATE_FLAGS, FN_CREATE_SLOT, FN_GHOST_CLONE_VT24,
-    FN_UBERSPLAT_CREATE, FN_UNIT_ASSIGN_UBERSPLAT, SLOT_ACTIVE, SLOT_CREATE_BIT1, SLOT_MARKED,
+    FN_UBERSPLAT_CREATE, FN_UNIT_ASSIGN_UBERSPLAT, SLOT_ACTIVE, SLOT_MARKED, SLOT_SHOWN,
 };
 use war3::render::terrain_cliff_glstate::{
     alpha_ref, blend_calls, blend_dst, blend_src, fallback_class, DeviceState, GlCall,
@@ -391,8 +391,10 @@ fn q3_fallback_first_create_clone_and_six_classes() {
     assert_eq!(FN_UNIT_ASSIGN_UBERSPLAT, 0x6f65_a0f0);
     assert_eq!(FN_UBERSPLAT_CREATE, 0x6f72_90b0);
     assert_eq!(FN_GHOST_CLONE_VT24, 0x6f6b_d110);
-    assert_eq!(CREATE_FLAGS, SLOT_ACTIVE | SLOT_CREATE_BIT1);
-    assert_eq!(CREATE_FLAGS, 0x3);
+    // SPLAT-W 改锚（依据＝增补（SPLAT-EV）A 节③–⑥＋V7 位级）：建站终态 flags=0xb
+    // （1|2|8——ctor 2→装纹理|1→位置 setter|8），旧读法「首建 0x3」勘正。
+    assert_eq!(CREATE_FLAGS, SLOT_ACTIVE | SLOT_SHOWN | SLOT_MARKED);
+    assert_eq!(CREATE_FLAGS, 0xb);
     assert_eq!(CLONE_FLAGS, SLOT_ACTIVE | SLOT_MARKED);
     assert_eq!(CLONE_FLAGS, 0x9);
 
@@ -413,22 +415,36 @@ fn q3_fallback_first_create_clone_and_six_classes() {
     assert_eq!(fallback_class(CLASS_UBERSPLAT, 0).unwrap().state, 0x8);
     assert_eq!(fallback_class(CLASS_MARKER_5, 0).unwrap().state, 0xd);
 
-    // 摘要 Q3b-E1：首建 FUN_6f713250(class=4) -> slot0 (cls=4, flg=0x3) →
-    // 克隆 FUN_6f721e40(slot0) -> slot1 (cls=4, flg=0xb), count=2。
+    // 摘要 Q3b-E1（SPLAT-W 改锚，依据＝增补（SPLAT-EV）A 节＋V7/V11 位级）：
+    // 首建 FUN_6f713250(imageType=4) -> slot0 (cls=4, flg=0xb〔1|2|8〕) →
+    // 克隆 FUN_6f721e40(slot0) -> slot1 (cls=4, flg=0xb〔0xb|9〕), count=2。
+    // 建站签名按 A 节五栈参（file/&size/&origin/&pos/imageType）重构，
+    // 纹理安装以显式输入闭包承载（旧形参 vertex_count/index_count/constant_color
+    // 是旧消费域模型的派生输入，索引数等现由索引体 FUN_6f7176c0 生成）。
     let mut reg = FallbackRegistry::new();
     let tex0 = TextureKey::Path("Splats\\Test.blp".to_string());
     let tex1 = TextureKey::Resolved("Splats\\Test.blp#clone".to_string());
-    let s0 = reg.create_slot(CLASS_UBERSPLAT, tex0.clone(), 4, 6, true);
-    assert_eq!(s0, 0);
-    let slot0 = reg.slot(s0).unwrap();
-    assert_eq!((slot0.class, slot0.flags), (CLASS_UBERSPLAT, 0x3));
-    assert_eq!(slot0.texture, tex0);
+    let mut install = |file: &str, _image_type: u32| -> Option<TextureKey> {
+        Some(TextureKey::Path(file.to_string()))
+    };
+    let s0 = reg.create_slot(
+        CLASS_UBERSPLAT,
+        "Splats\\Test.blp",
+        [64.0, 64.0],
+        [32.0, 32.0],
+        [0.0, 0.0, 0.0],
+        &mut install,
+    );
+    assert_eq!(s0, Some(0));
+    let slot0 = reg.slot(0).unwrap();
+    assert_eq!((slot0.class, slot0.flags), (CLASS_UBERSPLAT, 0xb));
+    assert_eq!(slot0.texture, Some(tex0));
 
-    let s1 = reg.clone_slot(s0, tex1.clone()).expect("克隆槽 0");
+    let s1 = reg.clone_slot(0, tex1.clone()).expect("克隆槽 0");
     assert_eq!(s1, 1);
-    let slot1 = reg.slot(s1).unwrap();
+    let slot1 = reg.slot(1).unwrap();
     assert_eq!((slot1.class, slot1.flags), (CLASS_UBERSPLAT, 0xb));
-    assert_eq!(slot1.texture, tex1);
+    assert_eq!(slot1.texture, Some(tex1));
     assert_eq!(reg.count(), 2);
 }
 

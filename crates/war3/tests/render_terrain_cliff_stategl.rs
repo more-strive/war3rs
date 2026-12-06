@@ -15,21 +15,28 @@ mod vectors;
 
 use war3::render::terrain_cliff_device::{DeviceCall, VertexFormat};
 use war3::render::terrain_cliff_fallback::{
-    fallback_calls, fallback_pass_calls, FallbackObject, FallbackRegistry, SLOT_GATE_40, SLOT_VISIBLE,
+    fallback_calls, fallback_pass_calls, FallbackObject, FallbackRegistry, SLOT_GATE_40,
+    SLOT_VISIBLE,
 };
 use war3::render::terrain_cliff_glstate::{
     alpha_ref, blend_calls, effective, effective_mask, fallback_class, fallback_station,
     material_reset_ad, projection_effective, projection_station, texture_unit_calls, DeviceState,
-    FallbackDraw, GlCall, UnitState, ALPHAREF_TABLE, APPLIER_MASK, BASE_INIT,
-    BLEND_TABLE, CLASS_FMT, CLASS_STATE, FALLBACK_BLEND_MODE, FALLBACK_DRAW_MODE,
-    GL_ALWAYS, GL_BACK, GL_CULL_FACE, GL_FOG, GL_FRONT, GL_LEQUAL, GL_LIGHTING,
-    PROJECTION_BLEND_MODE, PROJECTION_RECORD, PROJECTION_UNIT_MODE,
+    FallbackDraw, GlCall, UnitState, ALPHAREF_TABLE, APPLIER_MASK, BASE_INIT, BLEND_TABLE,
+    CLASS_FMT, CLASS_STATE, FALLBACK_BLEND_MODE, FALLBACK_DRAW_MODE, GL_ALWAYS, GL_BACK,
+    GL_CULL_FACE, GL_FOG, GL_FRONT, GL_LEQUAL, GL_LIGHTING, PROJECTION_BLEND_MODE,
+    PROJECTION_RECORD, PROJECTION_UNIT_MODE,
 };
 use war3::render::terrain_cliff_model::TextureKey;
 
 /// 逐位施加调用（施加位→GL 枚举，与 `DeviceState::apply` 的位序表一致）。
 fn applier(bit: usize, on: bool) -> GlCall {
-    let cap = |c: u32| if on { GlCall::Enable(c) } else { GlCall::Disable(c) };
+    let cap = |c: u32| {
+        if on {
+            GlCall::Enable(c)
+        } else {
+            GlCall::Disable(c)
+        }
+    };
     match bit {
         0 => cap(GL_LIGHTING),
         1 => cap(GL_FOG),
@@ -116,7 +123,10 @@ fn polarity_and_tables_match_vectors() {
 fn projection_station_real_chain() {
     let unit = 0x2600;
     let mut st = DeviceState::fresh();
-    assert!(st.at_rest(), "W12-4 上电 shadow=(0x7f,0) 已与 (0x7f,0) 一致");
+    assert!(
+        st.at_rest(),
+        "W12-4 上电 shadow=(0x7f,0) 已与 (0x7f,0) 一致"
+    );
     let first = projection_station(&mut st, unit);
     assert_eq!(first, expected_tail(unit, PROJECTION_BLEND_MODE));
     assert_eq!(first.len(), 9);
@@ -146,7 +156,10 @@ fn fallback_station_real_chain() {
     let _ = projection_station(&mut st, unit);
     let fb4 = fallback_class(4, 0).unwrap();
     assert_eq!(fb4.bits, vectors::FB4_BITS);
-    assert_eq!((fb4.state, fb4.fmt), (vectors::CLASS_STATE[4], vectors::CLASS_FMT[4]));
+    assert_eq!(
+        (fb4.state, fb4.fmt),
+        (vectors::CLASS_STATE[4], vectors::CLASS_FMT[4])
+    );
     let draw = FallbackDraw {
         class: 4,
         bit9: 0,
@@ -160,39 +173,44 @@ fn fallback_station_real_chain() {
     assert_eq!(calls, want, "类 4 首施放＝差量 0→0x8（bit3 关 DepthMask）");
     let fb2 = fallback_class(2, 0).unwrap();
     assert_eq!(fb2.bits, vectors::FB2_BITS);
-    let calls = fallback_station(
-        &mut st,
-        unit,
-        FallbackDraw {
-            class: 2,
-            ..draw
-        },
-    )
-    .unwrap();
+    let calls = fallback_station(&mut st, unit, FallbackDraw { class: 2, ..draw }).unwrap();
     let mut want = expected_appliers(&vectors::DIFF_8_TO_D);
     want.extend(expected_tail(unit, fb2.fmt));
-    assert_eq!(calls, want, "类 4→2＝差量 0x8→0xd（bit0 关 Lighting、bit2 ALWAYS）");
+    assert_eq!(
+        calls, want,
+        "类 4→2＝差量 0x8→0xd（bit0 关 Lighting、bit2 ALWAYS）"
+    );
     assert!(fallback_class(6, 0).is_none());
     assert!(fallback_class(4, 2).is_none());
 }
 
 /// 0xa0 回退对象：调用流字段绑定类号表／混合档／带绘制；注册表门序。
+/// （SPLAT-W：V6 位级发射序＝格式→顶点流→绑定→绘制→结束；槽记录按增补（SPLAT-EV）
+/// A 节渲染侧字段扩展——色分支改 `color_count==vertex_count` 判逐顶点〔勘误②〕，
+/// 旧 `constant_color: true`（当时 stride=4）字节语义等价改锚。）
 #[test]
 fn fallback_calls_and_registry() {
     let obj = FallbackObject {
         class: 4,
         flags: SLOT_VISIBLE | SLOT_GATE_40,
-        texture: TextureKey::DefaultBucket,
+        texture: Some(TextureKey::DefaultBucket),
         vertex_count: 4,
         index_count: 6,
-        constant_color: true,
+        color_count: 4,
+        ..FallbackObject::default()
     };
     let calls = fallback_calls(&obj).unwrap();
     assert_eq!(calls.len(), 5);
-    assert_eq!(calls[0], DeviceCall::SetVertexFormat(VertexFormat::FALLBACK));
-    match &calls[1] {
+    assert_eq!(
+        calls[0],
+        DeviceCall::SetVertexFormat(VertexFormat::FALLBACK)
+    );
+    match &calls[2] {
         DeviceCall::BindTexture { state, blend, .. } => {
-            assert_eq!((*state, *blend), (vectors::CLASS_STATE[4], FALLBACK_BLEND_MODE));
+            assert_eq!(
+                (*state, *blend),
+                (vectors::CLASS_STATE[4], FALLBACK_BLEND_MODE)
+            );
         }
         other => panic!("bind 位序不符：{other:?}"),
     }

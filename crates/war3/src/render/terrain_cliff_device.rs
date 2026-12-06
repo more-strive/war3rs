@@ -273,14 +273,17 @@ impl VertexStream {
         }
     }
 
-    /// 回退绘制 `FUN_6f737310` 的发射实参 `(pos,count,0xc, normal,0xc, color,stride, 蒙皮 0/0,
-    /// uv,8, uv1 0/0)`：常量色支 `stride=4`（`obj+0x84==obj+0x54`）；逐顶点支 `stride=0`（置空规则）。
-    pub const fn fallback(count: u32, constant_color: bool) -> Self {
+    /// 回退绘制 `FUN_6f737310` 的发射实参（V6 位级；SPLAT-EV 勘误①②采纳）：`ECX=顶点数
+    /// [obj+0x54], EDX=位置指针[obj+0x58], 栈{0xc, 法线[obj+0x68], 0xc, 色指针, stride,
+    /// 0,0, UV[obj+0x78], 8, 0,0}`——`per_vertex_color`（`[obj+0x84]==[obj+0x54]`，色数==
+    /// 顶点数）⇒ 逐顶点色 `stride=4`；否则 `FUN_6f7261d0` 单常量色 `stride=0`（置空规则；
+    /// 旧读法「equal⇒常量色 stride4」标反，增补十 B 原文不改）。
+    pub const fn fallback(count: u32, per_vertex_color: bool) -> Self {
         Self {
             count,
             pos_stride: 12,
             nrm_stride: 12,
-            color_stride: if constant_color { 4 } else { 0 },
+            color_stride: if per_vertex_color { 4 } else { 0 },
             skin_stride: 0,
             uv0_stride: 8,
             uv1_stride: 0,
