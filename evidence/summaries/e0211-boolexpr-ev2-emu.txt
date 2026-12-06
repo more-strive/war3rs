@@ -1,0 +1,91 @@
+# E-0211 增补Z-2（BOOLEXPR-EV2）真字节验收向量（emu）
+
+§F0 模拟台标定
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] F0.sha Game.dll sha256 与在档一致
+  [PASS] F0.selftest uc_emu32 标定自检：-- 自检 10/10 PASS
+  [PASS] F0.keys 导入键齐：分配/释放＋Storm 名查两桩＝#590/#509
+  [PASS] F0.jt 比较核跳表 0x6f1e0618＝{0x80101→0x6f1e0591(LT),0x80102→05a6(LE),0x80103→05bb(EQ·ε2),0x80104→05ea(GE),0x80105→05ff(GT),0x80106→055e(NE·ε1)}（索引＝op−0x80101；0x80100 越界 ja→0）
+  [PASS] F0.eps 双 ε 位型：NE·ε1 [0x6fb59398]=0x3A83126F（0.001）、EQ·ε2 [0x6fb59468]=0x3456BF95（2.0000000233721948e-07）——与 E-0242 登记 ε=2e-7/0.001 同值
+  [PASS] F0.vt vt 槽30/31 钉值：CFilterFunc=(0x6f1e04c0,0x6f1e76a0)；CTriggerCondition=(0x69725443,'regg')＝类名池（非求值接收者）；CJassFunc 槽30=0x6fa75944（类名池）
+  [PASS] F0.tcndtag 0x6f27a1a0＝mov eax,0x74636e64（'tcnd' 常量 getter 真体，TriggerAddCondition 借出链 tag 源）
+
+§F1 Q1/U2 解析核 FUN_6f266f90（ECX=vm, 栈参=code；ret 4）：code==0 无特判
+  [PASS] F1.null code==0 ⇒ 照常建非空 CFilterFunc（vt=真 0x6f966d08、[F+4]=2 两手换入）并挂 'hdlr' J（[J+0x24]=code=0、vt=真 0x6f966c7c）——哈希键=code 直查无零特判；借出序 '+flt'→'hdlr'（得 F=0x10003a20 J=0x10003b20）
+  [PASS] F1.reg 两实例各 FUN_6f039050(·, 0x80267, vm) 登记 1 次（F 与 J 各一）
+  [PASS] F1.cache 二次同 code ⇒ 缓存命中恒等返回 F，零借出零上下文（对 {F+0xc,+0x10}→'+agl' 格＋[格+0x20]==0 验旧缓存）
+  [PASS] F1.code1234 code=1234 ⇒ 新缓存节点，J'[+0x24]=1234（真体 FUN_6f1f5650 直写）
+  [PASS] F1.seth FUN_6f1e76a0(F888, 77)：体内 FUN_6f269690(vm,77) 缓存命中恒等（零借出）→ is-a 'hdlr' 过 ⇒ [F888+0x24]=J77、[J77+4]+1；旧 J888 引用减一未析构（缓存节点仍持有，rc 3→2）
+  [PASS] F1.oldkeep 换手旧引用只减一（J888 rc 3→2；缓存节点仍持有、[J888+0x24]=888 保持；F888 换持 J77）——换码不自减到位
+
+§F2 Q1 CFilterFunc::eval 0x6f1e04c0：code==0 ⇒ FUN_6f1da9a0 返 1 不写出参 ⇒ 读未初始化 [ebp-8]
+  [PASS] F2.residue 空码叶 eval → 0x5a5a1234（恰为种入 [ebp-8] 的栈残留字；FUN_6f1da9a0 见 [J+0x24]==0 直返 1 不触出参）
+  [PASS] F2.carry 真叶（code=4321）→ 0x22222222（VM 出参透传）；随后空叶同帧 → 仍 0x22222222（继承上一叶出参，非恒真/恒假）——Condition(null)/Filter(null) 原版行为＝未定义残留（U2 定谳：建非空叶，非空句柄）
+  [PASS] F2.gate 子码持有对失效 ⇒ 返 1、VM 零调（门序：J 空→对解析→'+agl' 格→休眠旗）
+
+§F3 Q1/U3 折算环 FUN_6f278bb0＝条件表活走查（臂内真字节增删清即时生效）
+  [PASS] F3.add 叶 a 臂内真体头插 d（借出链建 tcnd 包装 w'，[w'+0x24]=wd，节点挂新端）⇒ 走查序 a,b,c,d（旧新端节点 +4 被真体回链到新节点）；OR 折全真＝1
+  [PASS] F3.rem 叶 b 臂内真体删 c（未访）⇒ 走查 a2,b2 即止、c 零调；c 节点 {+0,+4,+8} 三清＋Storm 释放；包装先 vt 槽23 拆接再释放（rc 2→1 不析构）；哨兵链头槽 [+0x34] 正常回写新末端 n_b2
+  [PASS] F3.remself 叶 b 删自身（走查指针正踏其节点）⇒ 求值返回后节点已三清，沿 +4 读空终止；删末端节点后头双槽 [+0x34]/[+0x38] 均回写剩余末端 n_a3（哨兵双链正常维护，无滞留）
+  [PASS] F3.clear 叶 a 臂内整表清 ⇒ 只走 a4（b4 零调）；两包装各 vt 槽23 拆接一次；链头复原空表自环（[+0x34]=头、[+0x38]=~头）；andMode 折空表＝剩余累计 1（真）
+  [PASS] F3.stable 无臂内改表 ⇒ 旧→新全走无短路（x1=1,x2=0 ⇒ OR 折 1）——活走查非快照的对照面
+
+§F4 Q1/沿留③ 调码状态体 FUN_6f1bfac0：a2 出参先清零／retstr 惰建／状态 1·6·2 三臂／深度回拨
+  [PASS] F4.st1 状态 1 ⇒ EAX=1、出参 a2 先清后写 VM 值 0x1111、retstr 惰建 1 次＋串释放置空 1 次、深度回拨 FUN_6f1cb7a0(host+0xc, 2)（[host+0x10]=3 保持）
+  [PASS] F4.st6 状态 6 ⇒ EAX=6、出参 a2 先清后写 VM 值 0x1111、retstr 惰建 1 次＋串释放置空 1 次、深度回拨 FUN_6f1cb7a0(host+0xc, 2)（[host+0x10]=3 保持）
+  [PASS] F4.st2 状态 2 ⇒ EAX=2、出参 a2 先清后写 VM 值 0x1111、retstr 惰建 1 次＋FUN_6f18cb00(0x6f966000, 3) 1 次〔真体 lea edx,[eax+1]＝状态+1〕、深度回拨 FUN_6f1cb7a0(host+0xc, 2)（[host+0x10]=3 保持）
+  [PASS] F4.st0 状态 0 ⇒ EAX=0、出参 a2 先清后写 VM 值 0x1111、retstr 惰建 1 次、串不释放、深度回拨 FUN_6f1cb7a0(host+0xc, 2)（[host+0x10]=3 保持）
+  [PASS] F4.freez 释放目标＝FUN_6f7e2f40 惰建串（0x6f7e3900 真体 thiscall）
+
+§F5 Q2/B-新①② 走查形：力核活下标＋活过滤指针／ForForce 活掩码／组走查快照＋活门＋回调 0 断走／ForceEnumPlayers 门序
+  [PASS] F5.force 力核（filter,-1,0）⇒ 活下标 0..11 逐位：PLAYER_GET 12 次、{1,3,5} 过滤全收 ⇒ 掩码=0x2A（FORCE_ADD or 1<<i）、计数 IntMini=3、槽 8 压弹各 3 次（MINT ok=3）、联盟门零触（mode 0）
+  [PASS] F5.cap cap=2 ⇒ 逐迭代活读计数（FUN_6f039860），收满 2 即断（下标只探到 3；掩码=0x0A、计数=2）
+  [PASS] F5.livefilter 过滤指针逐迭代活读：p1 首评（玩家 1 过）即写 [force+0x38]=p2 ⇒ 玩家 3/5 用 p2（=0 拒）——走查序 p1,p2,p2、掩码=0x02；过滤式为活指针非快照
+  [PASS] F5.forforce ForForce(55) ⇒ 掩码逐位活读：玩家 1 调码（vmrun#1）臂内清位 5 ⇒ 位 3 仍走、位 5 跳过——槽 0xb 压弹 2 次、掩码终值 0x0A；状态 1 ⇒ retstr 建/释配对（每玩家各一）
+  [PASS] F5.snap 组走查 ⇒ FUN_6f275d90 调用时快照（新数组＋逐项引用计数+1）：回调在首项臂内向活链追加 D，走查仍按快照 A,B,C 三项（D 不访）；cap=-1 ⇒ min(-1,计数)=计数
+  [PASS] F5.livegate 回调 A 臂内清 B 表项 ⇒ B 的逐项活门（表项 −2 校验）拒之——走查 A,C；快照不保护已销句柄
+  [PASS] F5.break0 回调首项返 0 ⇒ 走查即断（后续项零调）；快照条目仍逐项释放（引用计数回 5）
+  [PASS] F5.cap2 cap=2 ⇒ 走查数=min(2, 快照计数)——只访 A,B
+  [PASS] F5.fe1 力借用(0x6f1cf750 替身)返 0 ⇒ 整体不枚举：借用事件恰 1 次（过滤借用零触）、掩码 0——力句柄门先于过滤门（B-新② 字节定谳）
+  [PASS] F5.fe2 力解析过、过滤借用返 0 ⇒ 过滤置空全过：{1,3,5} 全入（掩码 0x2A）——借用序＝力→过滤（两替身按 ECX 分派）
+  [PASS] F5.fe3 两借用均过 ⇒ 走查同力核（过滤 pf 逐玩家三评，全 1 收）——0x6f1e0d90 尾经 0x6f211270(force,filter,-1)→0x6f211290(force,filter,-1,0)
+
+§F6 Q3 分发站四压／激发核槽3／PEVT 通知／GSVT 通知／GetTriggerPlayer／比较核与两槽30包装／INT2F
+  [PASS] F6.disp 分发站(0x80210) ⇒ EAX=1；压序 2=触发器/4=源格/5=源借出（各 MINT+RETAIN；MINT 句柄序＝弹出序＝压序 2,4,5）、6=id−0x80200（PUSH_I 裸值无 MINT）；弹 2,4,5（release）、6 裸弹；**槽 3 全程零压**（激发核专职）；fire 门 kind=0 ⇒ evalCount=1 即返（execCount/聚合零触）
+  [PASS] F6.disp2 源借出经 HP_RESOLVE＝[{格+0x24,+0x28}→句柄表→休眠门→[obj+0x54]]；[事件+0xc]＝源格不回写
+  [PASS] F6.80274 事件 0x80274 ⇒ 不压槽不 fire：[trig+0x60] 地板递减 3→2；EAX=1
+  [PASS] F6.80274b 0→0 钳制（cmovg 取 max(0, 值)）
+  [PASS] F6.firecore 激发核 ⇒ 分配 0x14 记录{vt=0x6f9717e0, +8=事件, +0x10=MINT(a2) 铸柄〔'wscd' is-a 门〕}；压槽 3=this（MINT this）；this->vt 槽4(record) 分发（route 事件）；释放句柄、弹槽 3、rc 1→0 析构（recdtor 钩）；两铸柄＝this 与 a2
+  [PASS] F6.pevt 通用族(0x80400) ⇒ CTX_P({param+0x20,+0x24}→HP_RESOLVE→[域+0x54]=播放器) 压槽 3；订阅广播 FUN_6f206680(reg+0x24, param)；[事件+0xc]=reg 回写；reg vt 槽4(事件) 分发；弹槽 3
+  [PASS] F6.pevt2 特族(0x80212) ⇒ param vt 槽25 取单元→压槽 7；[reg+0x48] 过滤式求值（epf=1 过）；弹槽 7；CTX_U({reg+0x2c,+0x30}) 压槽 0；再通用段压槽 3——三槽序 7→0→3，各槽一压一弹
+  [PASS] F6.pevt3 过滤式=0 ⇒ 弹槽 7 后整体返 0（槽 0/3 不压、广播与分发零触）
+  [PASS] F6.gsvt GSVT 通知 ⇒ id==0x80268 门过；槽31 真体取 vm+0x3c+[+0x40]*16 值格；FUN_6f039860 读现值 6；槽30 包装 CMP_RAW(6)：{值, 阈值 5.0, op=0x80104(GE)} → 1 ⇒ 栈记录{vt, 0, op, reg2, 0} 经 vt 槽4 分发
+  [PASS] F6.gsvt2 比较=0（op=0x80101 LT：b>f 假）⇒ 不分发仍返 1（fire 门在包装返回值）
+  [PASS] F6.cmpops CMP_CORE(f=6.0, b=5.0) 六 op 0x80101..06＝[LT,LE,EQ·ε2,GE,GT,NE·ε1]→[0,0,0,1,1,1]；0x80100 越界（索引 −1 ja）→ 0
+  [PASS] F6.cmpfloat 浮点边界（双 ε 已 F0 钉值：ε1=0.001=NE、ε2=2.0000000234e-07=EQ）：diff=1e-9<ε2 ⇒ EQ=1；diff=2.5e-7≥ε2 ⇒ EQ=0；软浮点减 0.002−0.001 精确＝ε1 ⇒ NE=1（comiss ja＝ε1>|diff| 才拒＝≥ 含等）；diff=1e-7<ε1 ⇒ NE=0——EQ=1 ⟺ |a−b|<2.0000000234e-07、NE=1 ⟺ |a−b|≥0.001
+  [PASS] F6.cmpint CMP_INT(reg{op=GT, 阈值 5.0}, 值 6) ⇒ INT2F(6)=6.0f 后同核＝1（int→float 转换站在包装内）
+  [PASS] F6.cmpint2 op=0x80106 ⇒ 不转换不比较恒返 1（真体 [esi+0x34]==0x80106 早退）
+  [PASS] F6.int2f INT2F(&out, n)：0→0x00000000；6→0x40C00000；−3→0xC0400000（符号位取自原值，量级经 FUN_6f052b50 归一）——U-VE-2 转换站位型定谳
+  [PASS] F6.gettp GetTriggerPlayer ⇒ FUN_6f26b670(vm,3) 槽 3 读顶＝入栈铸柄（PUSH_H 先 FUN_6f2651d0 派生句柄再入栈）
+  [PASS] F6.gettp2 空槽 ⇒ 读顶返 0（FUN_6f26b670 计数 0 分支）
+
+§F7 Q4/U-VE-1 安装体与 CTXSWAP／回调B 引用计数臂／回调A 名查激发（出口失衡实证）／解释器四切片
+  [PASS] F7.ctxswap FUN_6f1c96b0(holder, vm) ⇒ FUN_6f7e38e0 装 pair B：[vm+0x28a0]=0x6f2698b0（真体 edx 立数）、[vm+0x28a4]=holder+0x1c（lea eax,[ecx+0x1c]）——引擎唯一 E8 站 0x6f1c96bf
+  [PASS] F7.instb0 FUN_6f7e38c0(edx=0x6f269860, cookie) ⇒ pair A：[vm+0x2898]=回调A、[vm+0x289c]=cookie——引擎站 0x6f1c829b/0x6f1cd317 同形（mov edx,0x6f269860 直装；会话级联合安装=FUN_6f7e3200，站 0x6f1c5e7e/79 双回调字面压栈）
+  [PASS] F7.refcb 回调B(a1=holder{[a1]=vm}, edx=δ, ecx=句柄)：δ=0 → 尾跳真 RETAIN(vm, 句柄)；δ=1 → RELEASE；其余 δ → ret 4 零操作；出口落哨兵（EAX=0、ESP 回 S+4）
+  [PASS] F7.refnull U-VE-1（前置站半边）：null 旧值 ⇒ 回调B 无零分支，RELEASE(vm, 0) 直传——真释放体对 0 的处置属运行期（本台替身只记录，沿守）
+  [PASS] F7.namecb 回调A(a1=holder, **ECX=键、EDX=新值**)：prologue push ecx＝FUN_6f26b810 的隐式栈参（其 [ebp+8] 正落此槽）→ Storm #590 散列→桶链→#509 8 字节等 命中 ⇒ [gs+0x254]=EDX（值）、[gs+0x24c]=0x80268、[节点+0x18] vt 槽4(gs+0x244) 尾跳（route 三参齐）
+  [PASS] F7.namecb_exit 回调A 出口实测（两臂同形）：prologue 4 推（ebp/esi/edi/**ecx=键**——末推即 FUN_6f26b810 的隐式栈参）＋epilogue 3 弹＋ret 4 的**净效果＝ret 8 等价**：hit 落调用方返回址、EAX=1（路由体返回值）、ESP=入口+8（cookie 已清）——调用点干净，无失衡
+  [PASS] F7.namemiss 未登记键（散列同桶、#509 不等）⇒ 链走邻节点后 miss：零路由、[+0x254]/[+0x24c] 原值；miss 臂同形落返回址、EAX=0、ESP=入口+8
+  [PASS] F7.uve1 U-VE-1（名查半边）定谳：**ECX＝名查键指针**（隐式栈参）；ECX=0（null 键，数组首写前置站形）⇒ Storm #590 以 0 为键串（真 Storm 读零页——本台替身恒散列）、桶内 #509 对 [0..8] 比较＝miss、零路由零写、出口同形落返回址 EAX=0——null 键名查读零页＝登记事实，运行期沿守
+  [PASS] F7.pre 0x12 前置切片（0x6f7f1e79→0x6f7f1ecf）：pair B 在∧[esi+0x18]−5==7 ⇒ push cookie、ecx=旧值、EDX=1 → 回调B RELEASE(vm, 旧值)——「前=释放旧值」真字节
+  [PASS] F7.pre9 型 9（−5=4≠7/6）⇒ 两臂皆跳、零回调（jl 门）
+  [PASS] F7.post 0x12 后置切片（0x6f7f1eea→0x6f7f1f1c）：同门 ⇒ ecx=新值、EDX=0 → RETAIN(vm, 新值)——「后=持有新值」
+  [PASS] F7.c11 case 0x11 切片（0x6f7f1da2→…）：三重门〔pair A 在∧入口 EAX 非零∧[ebp-0x14]==0（新键）〕⇒ pair A 名查（ECX=[ebp+0x10]=键、EDX=edi=新值）→ [gs+0x254]=新值——「全局变量新键=名查激发」真字节（回调A 出口 ret 8 等价落 0x6f7f1dcf＝SL_C11_OUT 站钩收口；入口 EAX＝解释器现场非零旗，本台以 1 过门）
+  [PASS] F7.newk 0x12 新键切片（0x6f7f1f3e→…）：[ebp-0x18]==0 门 ⇒ pair A 名查（ECX=[ebp-0x14]=键、EDX=esi=新值）——数组写序列的「新键=名查激发」与 case 0x11 同通道
+
+§F8 Q5/沿留⑥ CTriggerWar3 槽8 FUN_6f279450 → FUN_6f043dd0 上下文转调
+  [PASS] F8.ctx0 out=0 ⇒ FUN_6f279450 双站 test edi/je 全跳（FUN_6f043dd0 零调）；FUN_6f0385c0(0)→0、esi 单增（0x6f2794ae）⇒ EAX=esi+1=2
+  [PASS] F8.ctx out≠0 ⇒ 双站 FUN_6f043dd0(thiscall ECX＝cell)：站1=t+0x48、站2=t+0x64（站间 inc esi），栈参 (seq, out, &local 32B, 0)、seq＝FUN_6f0385c0(out) 基值逐站 +1（本台基 0）；体内 FUN_6f0f26e0(ecx=out, blob, 0)＋FUN_6f0f25d0(ecx=out, seq, 1, [blob+8])——内层 ECX＝out 参数（cell 只进 FUN_6f043dd0 且体未读）；blob 16B 模板＝movdqu [0x6f975400]/[0x6f9753f0]（+0xc=2/1 两站异、[+8]=4448），随附 16B 零＋0/-1/-1；EAX＝基+2
+
+-- 自检 69/69 PASS
