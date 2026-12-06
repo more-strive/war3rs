@@ -37,4 +37,11 @@
 - `evidence_index_format`：隔离树（git archive HEAD＋本窗 blob/新件叠置、独立 CARGO_TARGET_DIR、testdata 直用）实跑值见「收班」节回填；全量未跑（多窗口令 2026-12-05）。
 - 静态普查留痕：vt+0x13c 直呼 78 站/66 函数；FUN_6f66b7b0 恰 4 E8 方；FUN_6f6a6050 恰 2；FUN_6f65ab50 恰 2；三槽体 E8/push 全零；swim bit5 恰 3 体 6 站；0xD01DA 四站。
 
-（收班节由收班笔回填 evidence_index_format 实际值与提交号。）
+## 收班（回填）
+
+- 提交号 **580ca555**（files changed=11 回读核对＝六共享文件〔e0336 +33／e0247 +8／e0333 +4／EVIDENCE 6±／TRACKS 6±／台账 +2〕＋探针两件＋摘要两件＋本记录，零卷入他窗件；e0247.md 一条 SKIP-WORKTREE-SYNC＝盘面停留旧版〔disk==前基 blob 逐字〕，提交后已自 580ca555 blob 写回 ×CRLF 检出形，status 净；其余五件盘面归一后==blob 核等）。
+- `evidence_index_format` 隔离树实跑（git archive 45d5df36＋本窗 6 blob/5 新件叠置、独立 CARGO_TARGET_DIR=C:/Temp/uanimev3-target、testdata Junction）：首跑 **4 passed/1 failed**＝「链接_格式与详情档在档」报「链接缺右括号」——归因＝增补 token 被我误插到链接格（行尾追加落在 `[eXXX.md](…)` 同格），撤出改插**增补格尾、链接列前**后 **5 passed/0 failed**；BOOLEXPR-3（7e8a3842）落库后 EVIDENCE/TRACKS/台账三 blob 自新 HEAD 重建，复跑同 **5 passed/0 failed**。全量未跑（多窗口令 2026-12-05）。
+- 号位账：开工核定台账 R117；班中 R117 被 HUD-EV3（996be9e1）先落、顺延 R118 后又被 BOOLEXPR-3（7e8a3842）先落——终取 **R119**；TRACKS 三句与台账节均以 7e8a3842 时点 HEAD blob 重建后前插。
+- 提交消息笔误自纠注：消息里「台账 R118 节（追加前重读末节＝R118 核定…」应为「台账 **R119** 节（…＝R118 核定…」——节本体、TRACKS、索引行均为 R119 无误，仅消息一处旧号残字，按「历史不改＋勘误注记档」收口（本节即勘误注）。
+- 收尾清理：隔离树摘 Junction 后删（0 重解析点核后 rm）；`.local/uanim-ev3-20261206/` 留 survey1–17／blob 六件／reg/commit 脚本与 msg.txt（可再生成，不入仓）。
+
