@@ -25,6 +25,11 @@
 - **全量未跑（多窗口令 2026-12-05）**；本窗零 crates/ 触碰。
 - MENU-EV3（e0244 勘误）收班时未在 HEAD 见其落库——本班按 e0335.md 现载口径引用并注明待其定谳（生效序 80＞90＞8c 口径维持）。
 
+## 收班
+
+- 主提交＝**6b62b54c**（files changed=9 回读核对：EVIDENCE 1 换 1／TRACKS 6 换 6〔挂号行/索引行/前沿句三处各 1 换 1＋行内两处〕／台账 R115 节 8＋／e0335.md 81＋／双探针 249＋333 新增／双摘要 28＋110 新增／任务记录新增；共享文档 PATH=BLOBFILE 提交后盘面核＝四件 disk==blob 字节一致〔EVIDENCE/TRACKS CR=1 混合形、台账与 e0335 纯 LF〕——本窗无 SKIP-WORKTREE-SYNC 残留）。
+- 隔离树已清（testdata Junction 先摘、零重解析点残留核 0 后 rm）；探索脚本与反汇编工作稿留 `.local/input-ev3-20261206/`（不入仓）。
+
 ## 账目
 
 - `docs/evidence/e0335.md` 文末「增补（INPUT-EV3）」节（INPUT-W 消费注记原文未动）＋EVIDENCE E-0335 行增补 token＋TRACKS 三处（TR-BATTLE 挂号行/台账末节索引对局行/前沿句）＋台账 **R115** 节（开工时末节 R113→收班时 R114 FXENV-EV2 先落，按先落保号顺延）——共享文档全走 HEAD blob（PATH=BLOBFILE）。
