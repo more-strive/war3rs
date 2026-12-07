@@ -2783,3 +2783,101 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   宿主A/B 上游（世界帧驱动侧）／0x6fbb82d4 运行期写方／FloatMini 句柄域宿主链／LoadGame 恢复真链
   （运行期域）／0x6f036d80 四微壳 setter vt 槽归属（零直调零表引用=运行期间接面）。全量未跑
   （多窗口令 2026-12-05，纯取证窗无测试面）。
+
+## R166（2026-12-07 BLIGHT-EV3 对局线纯取证窗：E-0278 增补（BLIGHT-EV3）＝增补（BLIGHT-EV2，R160）沿留八件定谳；零桥探针 17/17 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV2）沿留八件全量定谳；文件面=docs/evidence/e0278.md＋
+  evidence/parsers/probe_e0278_blight_ev3_static.py＋evidence/summaries/blight-ev3-static.txt。
+- **①FUN_6f231ea0 行窗表生成式＝库引定谳**：ecx=r/edx=&out{3 dword}；FUN_6f231e40 缓存槽
+  （DAT_6fbe47a8 容量/DAT_6fbe47ac 基址，miss→FUN_6f2331d0＝标准 Bresenham 1/8 圆弧
+  d=3−2R/dE=6/dSE=10−4R）→镜像 2R+1 行 {dx0,dx1} 8B/行；FUN_6f232c20 扩 Span 数组
+  （tag s___AUSpan___6fb8302c＝tile 核释放站同 tag 对合）；中心 Span[r]={−r,+r}（e0323
+  K-2④＋e0259 §127）；blight 调用形=ecx=esi(r)/edx=&[ebp-0xa0]（EV2 B 节站
+  0x6f4735e4..0x6f473611＋本窗体头 FUN_6f231e40 钉形）。
+- **②0x6f41 两建造消费站深体**：FUN_6f41cac0（86 条 ret）＝腐地需求监视体——esi=
+  [this+0x30] 单位（null→FUN_6f038ae0）→vt+0xb8 点→期望=[this+0x20] bit7（腐地需求旗）
+  vs 实测=FUN_6f030e80(点,0x20,0)（站 0x6f41cb16）∧[unit+0x5c]&0x10==0；相等→静默；
+  失配→FUN_6f66ea60→0x2000000/0x4000000 门→blighted 支 FUN_6f3f8360(0,0,1,1) 键→
+  FUN_6f46f440→FUN_6f471160→or [this+0x20],0x80→FUN_6f67ceb0／非 blighted 支 and ~0x80→
+  FUN_6f67d180。FUN_6f41da10（78 条；0x6f41da8e 宿主）＝能力侧腐地同步体——FUN_6f3f7fb0
+  键→FUN_6f46f440→能力缺支 FUN_6f471160 摘除／无能力支 FUN_6f3c5870 建+vt+0x84+
+  FUN_6f46dd80 挂通知／双全支点位读 0x20→blighted→[能力+0x20] bit0x80 清＋
+  FUN_6f41cac0 重入监视。E8 调用者=FUN_6f41cac0 恰 4 站（0x6f3fb7c7/0x6f40654c/
+  0x6f419072/0x6f41daa6）＋FUN_6f41da10 恰 1 站（0x6f64c9f8）＝建造/订单域对账站锁定；
+  [unit+0x5c]&0x10 门／FUN_6f3f8360·FUN_6f3f7fb0 能力键构造体＝沿留。
+- **③效果注册表派发站归属定谳＝Agile tag 树（E-0211/E-0239 域）非 FXENV E-0313**：
+  注册桩 0x6f4730b0（无序言碎片；EV2「含入=FUN_6f473080」＝find_entry 回溯归并形，
+  FUN_6f473080 体实止 0x6f4730a4 ret 4）＝push 0x6fbe7988→call 0x6f0219a0（体=mov eax,
+  0x2b773361;ret＝父 tag 常量 getter，形同 E-0239 'aga' getter）→mov ecx,'Xbli'→call
+  0x6f0308c0（ECX=own tag/EDX=父 tag/栈参=工厂单例＝E-0211 boot 注册形；节点
+  {+0x70=域对象,+0x78=父tag}＝E-0239 §2）＝'Xbli' tag 节点域对象=InstanceGenerator
+  工厂单例；桩唯一调用者 0x6f4695ee＝E-0333 在档 0x6f469571 起 5 字节步距纯 call 带
+  （delta=0x7d=25×5，真派发方=FUN_6f1c9460 域选择子带）＝类注册 boot 带站；EV2
+  「chunk-save tag 写站」读法退役；'Xbli' 全 .text imm 恰 3 站复验；0x2b773361 BE='+w3a'
+  （业务名未证＝登记面）。
+- **④FUN_6f473a10 死码定谳（四通道完备性）**：E8=0/E9=0/.text imm32=0/全文件 imm32=0
+  （.data/.rdata 含）＝死码；完备性论据=直接转移仅 E8/E9 rel32 两形、绝对编码全以 imm32
+  字面量字节形态在镜像＝全文件扫覆盖；体=[0x6f473a10,0x6f473a67) 38 条 ret 0xc（世界
+  两点→0x6f1ce680×2→0x6f473a70——EV2 读法对合）；callee 0x6f473a70 活（E8 9 站）；
+  连带=FUN_6f473080（19 条 dispose+FUN_6f04d1f0 池释放形）引用通道同全零＝第二死码候选
+  （登记不消费）；残余=运行期改写面不在静态域。
+- **⑤esi≥3 支世界重建逐项＝公式全转录＋基面勘正**：±384 常量不在 esi≥3 支（384.0f
+  仅 esi==2 十字臂）；基面=FUN_6f76d960(edx=0, ecx=&[ebp-0xb0]) 四界对（体头直通
+  FUN_6f724e60 四界 getter 版＝e0298 §326；GetWorldBounds 0x6f1e6910 同源＝e0328；
+  CFogOfWarMap +0x44..+0x50 即此 4 dword＝e0259 §40；+0x44/+0x48=(origin_y,origin_x)
+  ＝e0323 K-2③）；逐行 rect={y_min=(edi−1)×128+origin_y, x_min=(x0c−1)×128+origin_x,
+  y_max=(edi+1)×128+origin_y, x_max=(x1c+1)×128+origin_x}（软积 FUN_6f053b90+FUN_6f0527e0
+  ＋软加 FUN_6f0529d0；flag≠0 站 0x6f4736ac..0x6f4737a4／==0 镜像 0x6f47382b..0x6f47391f；
+  rect 布局 y-first＝0x6f0304f0 实参序）；单格支=对齐中心±128 不加基面；行填 x1 含式
+  双证（钳 W−1＋世界跨 (x1c+1)×128）；双行填同行重刷幂等观察；四界值=地图运行期数据
+  （装载期站 0x6f76ebcc 填充＝e0298 §582）＝显式输入域。
+- **⑥bit15 位域机制全形＋业务名候选登记**：格网=CFogOfWarMap（e0259 §106 字节链）写表
+  [+0x34]；置位=OR 玩家位（1<<(slot&31)，slot≤15；≥16 位移出=0＝R152 位级）＋
+  FUN_6f233960 对账写回；清除=FUN_6f2334f0 AND 0x8000 恒保留；读方=FUN_6f233dc0 上传
+  mask=u16([+0x3c])|0x8000 进 FUN_6f770710（e0259 §224）＝渲染上传参与位；
+  FUN_6f233960 体（157 条）＝对 (+0x30,+0x34) 逐 dword 双 cell 按 [+0x3c] 掩码对账
+  0x8000/0x80000000 位写回 +0x34＋[+0x24] bit0 门；同表双生产者勘正候选（e0259 §58）=
+  FUN_6f2322b0 噪点 |=0x7fff（bits0-14 随机）确写 [+0x34]＝与玩家位同表共存；业务名
+  候选=「腐地纹理渲染上传参与位」；[+0x3c] 掩码业务名未证（本机玩家掩码候选＝登记
+  不猜）；bit15 与玩家 15 位同形共用可能＝登记面。
+- **⑦0x6fb59398 阈语义定谳**：=(float)0.001（.data raw 镜像 u32=0x3a83126f；体站
+  0x6f4729bb）；FUN_6f472930 体=[0x6f472930,0x6f472a0d) 74 条 ret 4（EV2 记 65 条＝
+  计数口径差，体末址本窗补录）：FUN_6f03b720(&[+0x5c]) 点→arg≠0→inc [+0x54]→r'=
+  f32([+0x54])×[+0x50]→FUN_6f472160(ecx=&点, edx=&r', add=([+0x38]≠0), mask=zx([+0x58]),
+  0) 重驱（edx=&radius 形参位钉形）→清理支（[+0x30]≠0）：|r'−[+0x40]|<0.001f
+  （and 0x7fffffff+comiss ja）或 r'>[+0x40]（comiss jbe 反门）→FUN_6f0434f0(&[+0x24])
+  撤布防＋FUN_6f3f7f90→FUN_6f02f230(tag 0x6f472ab0) 通知＝**扩张动画半径到达/越过目标
+  即收尾**；CEffectBlight 三 f32＝[+0x40] 目标半径/[+0x50] 每步增量/[+0x48] 周期
+  （+0x54 步数）＝动画模型完整。
+- **⑧create 槽运行期派发定谳**：FUN_6f472c80 全文件唯一 imm=vt 0x6f9adc98 slot0 本身
+  （file 0x9ad098；E8/E9 全零复验）＝纯虚调面；FUN_6f1012b0 全体 30 条新档（字节干净
+  ——E-0211 沿留阻塞面仅 0x6fbc5fb0 写站值）：eax=[0x6fbc5fb0]（BSS 无镜像）→call
+  [eax+0x10](edi=调用方前置 edi/edx=0)→借出实例→arg2≠0→[实例 vt+0xc](ebx)；
+  [ebp+8]≠0→[实例 vt+0x44](ebx)→ret 实例——借出函数 [mgr+0x10] 体静态不可达
+  （0x6fbc5fb0 BSS）＝create 零 E8 成因；生成器 vt slot11=0x6f472d90 'Xbli' getter／
+  slot2=0x6f472a90 与 EV2 G 表尾槽对合；E-0245 §33 借出链第四互证＝通道归属 Agile 域；
+  BOOLEXPR-W6 R162 沿留「生成器槽0 间接调用站全集」由本窗接喂（零其他静态通道）。
+- **落码契约 C-B8..C-B14（交纯消费写码窗）**：C-B8 行窗表生成式（显式输入表承载）；
+  C-B9 两建造体站级转录；C-B10 注册/派发通道（借出链显式输入）；C-B11 死码（零消费
+  不转录）；C-B12 世界重建公式（y-first＋origin 显式输入）；C-B13 bit15 位域（AND
+  0x8000 保留形已在 C-B2）；C-B14 收敛阈值 0.001f＋动画模型。沿留＝[+0x3c]/[unit+
+  0x5c]&0x10 业务名／能力键构造体／0x2b773361 业务名／借出函数体／四界值（地图数据）／
+  FUN_6f473080 死码候选消费面。
+- 取证件＝零桥探针 evidence/parsers/probe_e0278_blight_ev3_static.py（17/17 PASS）→
+  摘要 evidence/summaries/blight-ev3-static.txt（120,917 B，sha256
+  1398a65c00cb7b4225192daed197f8562c87beab2c77d2f7512baf5895009e7e）双跑同哈希 --check
+  一致；查库命中即引＝e0259/e0323/e0328/e0298/e0211 增补S/e0239/e0245/e0178/E-0333
+  （零重复取证）。
+- 账目＝docs/evidence/e0278.md 增补（BLIGHT-EV3）节（BLOBFILE 自 HEAD 字节构造、纯 LF，
+  不含他窗在途段）＋EVIDENCE E-0278 行增补 token（BLOBFILE 同法、锚唯一预验、CR 恰 1
+  守恒、token 段≤50 字）＋TRACKS TR-BATTLE 概要行 ⓪ R166 段（BLOBFILE 同法、行头插式
+  newest-first 沿守）＋本节（BLOBFILE 同法、台账纯 LF）＋任务记录
+  .zcode/plans/battle-blight-ev3-20261207.md（工作树直列）。
+- 号位史＝开工（HEAD=31b9fc78 末节 R161）初认 R162，班中 R162（BOOLEXPR-W6 ca621b67）/
+  R163（SAVELD-W2 0ebde286）两窗相继先落保号，HUD-EV6 在途让号中，本窗 blob 构造前重读
+  HEAD 末节终核取号（认领未落任何提交＝让号干净）；他窗在途件（blight-w2/timer-ev2/
+  hud-ev6）零触碰零卷入。
+- 沿留＝[+0x3c] u16 掩码业务名（本机玩家掩码候选未证）/[unit+0x5c]&0x10 业务名/能力键
+  构造体 FUN_6f3f8360·FUN_6f3f7fb0 深体/0x2b773361（'+w3a'）业务名/借出函数 [mgr+0x10]
+  体（0x6fbc5fb0 BSS 运行期）/四界值=地图运行期数据/FUN_6f473080 死码候选消费面/运行期
+  改写面（死码固有界）。全量未跑（多窗口令 2026-12-05）。
