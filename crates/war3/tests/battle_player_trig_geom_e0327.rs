@@ -1566,3 +1566,101 @@ fn e0327_all_89_natives_bridge_smoke_ok() {
         );
     }
 }
+
+/// `TriggerClearActions`（`0x6f1f90a0`→`FUN_6f278dc0`，E-0245 增补 JGAP-EV Q2）
+/// 的清链与动作包装同步：壳 null 支静默 void、类型门拒零副作用、只清 `+0x44`
+/// 动作链（条件／计数保持）、旧 triggeraction 包装句柄不得误删清空后同 code
+/// 入口的新动作。`TriggerRemoveAction` 对照面＝`0x6f1fa420`→`0x6f27b7b0`。
+#[test]
+fn e0327_trigger_clear_actions_wrapper_sync() {
+    let mut core = TickExecCore::new();
+    let t1 = call_ok(&mut core, "CreateTrigger", &[]).value;
+    let t2 = call_ok(&mut core, "CreateTrigger", &[]).value;
+    let cond = call_ok(&mut core, "Condition", &[sl_i(700)]).value;
+    let tc = call_ok(&mut core, "TriggerAddCondition", &[sl_h(t1), sl_h(cond)]).value;
+    let w1 = call_ok(&mut core, "TriggerAddAction", &[sl_h(t1), sl_i(901)]).value;
+    let w2 = call_ok(&mut core, "TriggerAddAction", &[sl_h(t1), sl_i(902)]).value;
+    let w_other = call_ok(&mut core, "TriggerAddAction", &[sl_h(t2), sl_i(903)]).value;
+    assert!(w1 != 0 && w2 != 0 && w_other != 0);
+    if let Some(TrigObj::Trigger {
+        eval_count_058,
+        exec_count_05c,
+        gate_kind_064,
+        last_result_074,
+        ..
+    }) = core.host.trigger_mut(t1)
+    {
+        *eval_count_058 = 5;
+        *exec_count_05c = 2;
+        *gate_kind_064 = 3;
+        *last_result_074 = 1;
+    }
+
+    // 句柄无效 / 类型不符（条件包装 tc）：静默 void，包装表与动作链均不变。
+    assert!(core.try_call("TriggerClearActions", &[]).is_ok());
+    assert!(core.try_call("TriggerClearActions", &[sl_h(0)]).is_ok());
+    assert!(core.try_call("TriggerClearActions", &[sl_h(tc)]).is_ok());
+    assert_eq!(core.player_trig_geom().triggers.action_wrappers.len(), 3);
+
+    // 命中：清 t1 动作链；条件、计数、另一触发器与 t2 的包装全保持。
+    call_ok(&mut core, "TriggerClearActions", &[sl_h(t1)]);
+    if let Some(TrigObj::Trigger {
+        actions,
+        conditions,
+        eval_count_058,
+        exec_count_05c,
+        gate_kind_064,
+        last_result_074,
+        ..
+    }) = core.host.object(t1)
+    {
+        assert!(actions.is_empty(), "动作链应清空");
+        assert_eq!(conditions, &[cond], "条件链保留");
+        assert_eq!(
+            (
+                *eval_count_058,
+                *exec_count_05c,
+                *gate_kind_064,
+                *last_result_074
+            ),
+            (5, 2, 3, 1),
+            "计数/裸值保留"
+        );
+    } else {
+        panic!("应命中触发器");
+    }
+    if let Some(TrigObj::Trigger { actions, .. }) = core.host.object(t2) {
+        assert_eq!(actions, &[903], "另一触发器不受影响");
+    } else {
+        panic!("应命中 t2");
+    }
+    {
+        let wrappers = &core.player_trig_geom().triggers.action_wrappers;
+        assert!(!wrappers.contains_key(&w1), "清链后旧包装 {w1} 应失效");
+        assert!(!wrappers.contains_key(&w2), "清链后旧包装 {w2} 应失效");
+        assert_eq!(wrappers.get(&w_other), Some(&(t2, 903)));
+    }
+
+    // 旧包装句柄对 TriggerRemoveAction 为 no-op：不误删清空后同入口的新动作。
+    let w3 = call_ok(&mut core, "TriggerAddAction", &[sl_h(t1), sl_i(901)]).value;
+    assert_ne!(w3, 0);
+    call_ok(&mut core, "TriggerRemoveAction", &[sl_h(t1), sl_h(w1)]);
+    call_ok(&mut core, "TriggerRemoveAction", &[sl_h(t1), sl_h(w2)]);
+    if let Some(TrigObj::Trigger { actions, .. }) = core.host.object(t1) {
+        assert_eq!(actions, &[901], "旧包装误删了新动作");
+    } else {
+        panic!("应命中触发器");
+    }
+
+    // 新包装仍可精确摘除。
+    call_ok(&mut core, "TriggerRemoveAction", &[sl_h(t1), sl_h(w3)]);
+    if let Some(TrigObj::Trigger { actions, .. }) = core.host.object(t1) {
+        assert!(actions.is_empty());
+    } else {
+        panic!("应命中触发器");
+    }
+
+    // 重复清空＝空链静默 void。
+    call_ok(&mut core, "TriggerClearActions", &[sl_h(t1)]);
+    call_ok(&mut core, "TriggerClearActions", &[sl_h(t1)]);
+}

@@ -54,8 +54,20 @@
 //! - **折算环遍历序＝入表序**（勘误候选 16：原注「折算可交换故语义无差」理由
 //!   不成立——Z3／E4b 先加先评，条件函数副作用可观察）；`conditions` 下标序即
 //!   入表序。
-//! - **明确不支持**：DestroyTrigger/TriggerClearActions（增补P M③ 已定性
-//!   薄壳——槽23/槽13 共享销毁链体未转录）；事件注册族（TriggerRegisterXxx
+//! - **TriggerClearActions**（`0x6f1f90a0`→`FUN_6f278dc0`；E-0245 增补
+//!   JGAP-EV Q2 消费，2026-12-07）：壳体＝`FUN_6f1d1410` 解析门，null/类型
+//!   不符→静默 void；命中→尾跳清动作链核，循环摘 `[trig+0x44]` 链头（节点
+//!   `{+0,+4=ptr-diff 编码双链,+8=引用计数载荷}`，载荷 rc→0 调 `vt[0]` 析构、
+//!   节点经 `0x6f1205ce` 释放），链头空即退出——**只清动作链**，条件链
+//!   （`+0x34`）／事件注册环（`+0x2c`）／计数与裸值（`+0x58/+0x5c/+0x60/+0x74`）
+//!   不动（三联族分立：`8dc0`=动作、`8e90`=条件、`8f70`=事件）。产品＝drain
+//!   `actions`（[`TriggerHost::clear_trigger_actions`]），包装句柄同步见
+//!   `player_trig_geom_natives::sync_legacy_clear_actions`。
+//!   **已入 VM 队列的动作不受清链影响**（`TriggerExecute` 调用时快照进
+//!   `pending`）；引擎侧执行环与 `+0x44` 链的引用关系未取证（未决 U-2，见
+//!   `docs/evidence/e0245.md` 消费注记）。
+//! - **明确不支持**：DestroyTrigger（增补P M③ 已定性薄壳——槽23 共享销毁链体
+//!   未转录）；事件注册族（TriggerRegisterXxx
 //!   ——**增补P M② 已闭注册族+分发站链，消费=`crate::script_runtime::trigger_events`**；
 //!   源侧 walker=E-0231 增补Q 定谳 FUN_6f0370f0，执行链接线=
 //!   `crate::script_runtime::tick_exec`）。
@@ -542,6 +554,26 @@ impl TriggerHost {
         drained
     }
 
+    /// `TriggerClearActions` 清动作链半体（壳 `0x6f1f90a0`→核 `FUN_6f278dc0`；
+    /// E-0245 增补 JGAP-EV Q2）：
+    ///
+    /// - 句柄无效／非触发器对象（条件包装、boolexpr、triggeraction 包装）＝
+    ///   类型门拒，静默 void 且零副作用——壳 null 支 `pop ebp; ret` 同形
+    ///   （`FUN_6f1d1410` 解析失败）。
+    /// - 命中＝摘 `[trig+0x44]` 链全部节点（载荷引用计数释放＋节点 free），
+    ///   返回被清动作进入字（添加序）。节点释放循环的逐句转录见
+    ///   `evidence/summaries/jgap-ev-static.txt` §Q2／emu E5；产品以
+    ///   `actions` 表承载链，drain 即「链头清空→循环退出」。
+    /// - **只清动作链**：条件表、事件注册与 `+0x58/+0x5c/+0x60/+0x74` 计数
+    ///   一律保留（三联族分立）。已入 `pending`/`ring` 的动作条目不动
+    ///   （队列与链分立，未决 U-2）。
+    pub fn clear_trigger_actions(&mut self, handle: i32) -> Option<Vec<u32>> {
+        match self.trigger_of_mut(handle) {
+            Some(TrigObj::Trigger { actions, .. }) => Some(std::mem::take(actions)),
+            _ => None,
+        }
+    }
+
     fn register(&mut self, obj: TrigObj) -> i32 {
         let h = self.next_handle;
         self.next_handle += 1;
@@ -713,14 +745,18 @@ impl TriggerHost {
                     }),
                 }
             }
-            // FUN_6f1df7d0/FUN_6f1f90a0 体未取（引用计数释放/清链语义）。
+            // FUN_6f1f90a0→FUN_6f278dc0：解析门（FUN_6f1d1410）null/类型不符
+            // →静默 void；命中→清 [trig+0x44] 动作链（条件/事件/计数不动）。
+            // E-0245 增补 JGAP-EV Q2 消费（2026-12-07）。
+            "TriggerClearActions" => {
+                let t = args.first().map(|s| s.value).unwrap_or(0);
+                self.clear_trigger_actions(t);
+                Ok(Some(Self::null_slot()))
+            }
+            // FUN_6f1df7d0 体未取（引用计数释放/槽23 销毁链语义）。
             "DestroyTrigger" => Err(TriggerUnsupported {
                 what: "DestroyTrigger（FUN_6f1df7d0 体未取）",
                 anchor: 0x6f1d_f7d0,
-            }),
-            "TriggerClearActions" => Err(TriggerUnsupported {
-                what: "TriggerClearActions（FUN_6f1f90a0 体未取）",
-                anchor: 0x6f1f_90a0,
             }),
             _ => Ok(None),
         }

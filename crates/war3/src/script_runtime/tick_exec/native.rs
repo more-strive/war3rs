@@ -160,6 +160,13 @@ impl NativeBridge for TickExecCore {
                             entry,
                             out.value,
                         );
+                    } else if name == "TriggerClearActions" {
+                        // 包装句柄随载荷析构失效（E-0245 Q2 清链）——摘除本触发器的
+                        // action_wrappers 映射，旧句柄不再解析到后来同入口的新动作。
+                        crate::script_runtime::player_trig_geom_natives::sync_legacy_clear_actions(
+                            self,
+                            handle_arg(args, 0),
+                        );
                     }
                     Ok(out)
                 }

@@ -216,6 +216,27 @@ pub(crate) fn sync_legacy_add_action(
     }
 }
 
+/// `TriggerClearActions`（`0x6f1f90a0`→`FUN_6f278dc0`，E-0245 增补 JGAP-EV Q2）
+/// 的动作包装同步钩子。
+///
+/// 清链核逐节点释放载荷：`dec [载荷+4]`→0 时 `call [载荷 vt]`（`vt[0]` 析构）。
+/// 产品侧对应语义＝清空瞬间全部 triggeraction 句柄不再解析（引擎句柄表注销
+/// 动作在 `vt[0]` 深体内，未逐——见 `docs/evidence/e0245.md` 消费注记未决 U-1），
+/// 故摘除本触发器的 `action_wrappers` 映射：旧包装句柄对 `TriggerRemoveAction`
+/// 成为 no-op，**不会误删此后注册的同 code 入口新动作**。
+///
+/// 先做触发器类型门：无效／错误类型句柄零副作用（与壳 null 支静默同形）。
+/// 条件、事件注册与计数不经此处（清链只触 `+0x44`）。
+pub(crate) fn sync_legacy_clear_actions(core: &mut TickExecCore, trigger: i32) {
+    if !matches!(core.host.object(trigger), Some(TrigObj::Trigger { .. })) {
+        return;
+    }
+    core.player_trig_geom
+        .triggers
+        .action_wrappers
+        .retain(|_, (owner, _)| *owner != trigger);
+}
+
 /// 驱动 `CBuffTimedLife` 到期（`0xd01c4` → `vt+0x1a8` → `SetWidgetLife(0.0f)`，对拍 D4.7）。
 pub fn expire_unit_timed_life(core: &mut TickExecCore, unit: i32) -> bool {
     if !core.player_trig_geom.timers_units.expire_timed_life(unit) {

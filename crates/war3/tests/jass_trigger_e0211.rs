@@ -386,3 +386,205 @@ fn action_entry_word_is_code_slot_value() {
     assert_eq!(host.take_pending_action_entries(), vec![77]);
     assert!(host.take_pending_action_entries().is_empty(), "取走即清");
 }
+
+// ===== 6) TriggerClearActions：类型门＋只清动作链＋队列分立（E-0245 JGAP-EV Q2） =====
+//
+// 证据：`0x6f1f90a0` 壳（解析门 null→静默 void；命中→尾跳 `FUN_6f278dc0`）＋
+// `FUN_6f278dc0` 逐句（循环摘 `[trig+0x44]` 链、载荷 rc 释放、节点 free、
+// 链头空退出）——`docs/evidence/e0245.md`「增补（JGAP-EV 2026-12-06）」、
+// `evidence/summaries/jgap-ev-static.txt` §Q2、`jgap-ev-emu.txt` E5。
+// 三联族分立（动作 `8dc0`／条件 `8e90`／事件 `8f70`）。
+
+#[test]
+fn trigger_clear_actions_clears_chain_only_e0245() {
+    use war3::script_runtime::trigger_host::TrigObj;
+
+    let mut host = TriggerHost::new();
+    let h = |v: i32| Slot {
+        kind: slot_kind::HANDLE,
+        value: v,
+    };
+    let code = |v: i32| Slot {
+        kind: slot_kind::CODE,
+        value: v,
+    };
+
+    let t1 = host.call("CreateTrigger", &[]).unwrap().unwrap().value;
+    let t2 = host.call("CreateTrigger", &[]).unwrap().unwrap().value;
+    let leaf = host.call("Condition", &[code(70)]).unwrap().unwrap().value;
+    let tc = host
+        .call("TriggerAddCondition", &[h(t1), h(leaf)])
+        .unwrap()
+        .unwrap()
+        .value;
+
+    // 多动作（t1 三枚 / t2 一枚）＋计数与裸值显式注入（清链不得触碰）。
+    let a1 = host
+        .call("TriggerAddAction", &[h(t1), code(11)])
+        .unwrap()
+        .unwrap()
+        .value;
+    host.call("TriggerAddAction", &[h(t1), code(12)]).unwrap();
+    host.call("TriggerAddAction", &[h(t1), code(13)]).unwrap();
+    host.call("TriggerAddAction", &[h(t2), code(21)]).unwrap();
+    if let Some(TrigObj::Trigger {
+        eval_count_058,
+        exec_count_05c,
+        gate_kind_064,
+        last_result_074,
+        ..
+    }) = host.trigger_mut(t1)
+    {
+        *eval_count_058 = 4;
+        *exec_count_05c = 2;
+        *gate_kind_064 = 3;
+        *last_result_074 = 1;
+    }
+
+    // 句柄无效 / 错误类型（条件包装、boolexpr、动作包装）：静默 void 且零副作用。
+    for wrong in [0, tc, leaf, a1] {
+        let out = host
+            .call("TriggerClearActions", &[h(wrong)])
+            .unwrap_or_else(|e| panic!("错误句柄 {wrong} 应静默：{e:?}"));
+        let out = out.expect("TriggerClearActions 属本域");
+        assert_eq!(out.value, 0, "void 返回");
+        assert_eq!(out.kind, 0, "void 槽型");
+    }
+    match host.object(t1) {
+        Some(TrigObj::Trigger { actions, .. }) => assert_eq!(actions, &[11, 12, 13]),
+        other => panic!("触发器对象形态：{other:?}"),
+    }
+
+    // 队列分立（未决 U-2 的产品现状）：先 Execute 入队（`+0x58/+0x5c` 各 ++），
+    // 再清链——已入队条目保留、计数不被清链改写。
+    host.call("TriggerExecute", &[h(t1)]).unwrap();
+
+    // 命中：清空 t1 动作链（返回被清进入字＝添加序）。
+    assert_eq!(host.clear_trigger_actions(t1), Some(vec![11, 12, 13]));
+    assert_eq!(
+        host.take_pending_action_entries(),
+        vec![11, 12, 13],
+        "清链不动已入队动作（TriggerExecute 调用时快照）"
+    );
+
+    // 只清动作链：条件、计数、裸值、另一触发器全保持。
+    match host.object(t1) {
+        Some(TrigObj::Trigger {
+            actions,
+            conditions,
+            eval_count_058,
+            exec_count_05c,
+            gate_kind_064,
+            last_result_074,
+            ..
+        }) => {
+            assert!(actions.is_empty(), "动作链应清空");
+            assert_eq!(conditions, &vec![leaf], "条件链保留（三联族分立）");
+            // TriggerExecute 使 +0x58/+0x5c 各 ++（4→5／2→3）；清链不再改动。
+            assert_eq!(*eval_count_058, 5);
+            assert_eq!(*exec_count_05c, 3);
+            assert_eq!(*gate_kind_064, 3);
+            assert_eq!(*last_result_074, 1);
+        }
+        other => panic!("触发器对象形态：{other:?}"),
+    }
+    match host.object(t2) {
+        Some(TrigObj::Trigger { actions, .. }) => assert_eq!(actions, &[21], "另一触发器不受影响"),
+        other => panic!("触发器对象形态：{other:?}"),
+    }
+
+    // 重复清空＝空链仍静默 void。
+    assert_eq!(host.clear_trigger_actions(t1), Some(Vec::new()));
+    host.call("TriggerClearActions", &[h(t1)]).unwrap();
+
+    // 清空后的重新注册：动作重新可被调度。
+    host.call("TriggerAddAction", &[h(t1), code(14)]).unwrap();
+    host.call("TriggerExecute", &[h(t1)]).unwrap();
+    assert_eq!(host.take_pending_action_entries(), vec![14]);
+}
+
+// ===== 7) TriggerClearActions → TriggerExecute：旧动作不再被随后一次执行调度 =====
+
+#[test]
+fn clear_actions_stops_old_actions_then_reregister_runs_e0245() {
+    let src = "\
+type trigger extends handle
+globals
+    integer hits = 0
+    integer old_hits = 0
+endglobals
+function Old takes nothing returns nothing
+    set old_hits = old_hits + 1
+endfunction
+function New takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function arm takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerAddAction(t, function Old)
+    call TriggerClearActions(t)
+    call TriggerAddAction(t, function New)
+    call TriggerExecute(t)
+    call TriggerAddAction(t, function New)
+    call TriggerClearActions(t)
+    call TriggerAddAction(t, function New)
+    call TriggerExecute(t)
+endfunction
+function read_hits takes nothing returns integer
+    return hits
+endfunction
+function read_old_hits takes nothing returns integer
+    return old_hits
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut bridge = TriggerBridge::new();
+    let mut session = VmSession::with_bridge(&mut bridge);
+    let init = run_named_in(&program, "<init>", false, BOOT_OP_LIMIT, &mut session);
+    assert!(matches!(init, boot::RunOutcome::Ran { .. }));
+    let outcome = run_named_in(&program, "arm", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(ran.expect("vm err").code, EXIT_COMPLETED);
+
+    // 旧动作（清空前注册）一次都没被调度。
+    let exit = match run_named_in(
+        &program,
+        "read_old_hits",
+        false,
+        BOOT_OP_LIMIT,
+        &mut session,
+    ) {
+        boot::RunOutcome::Ran { result, .. } => result.expect("vm err"),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(0), "清空后旧动作仍被调度");
+
+    // 两次「清空→重注册同 code 入口→执行」各恰执行一次（共 2）。
+    let exit = match run_named_in(&program, "read_hits", false, BOOT_OP_LIMIT, &mut session) {
+        boot::RunOutcome::Ran { result, .. } => result.expect("vm err"),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(
+        exit.return_value,
+        Some(2),
+        "清空后重新注册同入口未恰执行一次"
+    );
+}
