@@ -8,7 +8,7 @@
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{
-    FilterVerdict, ForceEnumStation, ForceFinish, StartLocationRecord, TickExecCore,
+    FilterVerdict, ForceEnumStation, ForceFinish, RectRecord, StartLocationRecord, TickExecCore,
     PLAYER_HANDLE_BASE,
 };
 use crate::script_runtime::trigger_host::TrigObj;

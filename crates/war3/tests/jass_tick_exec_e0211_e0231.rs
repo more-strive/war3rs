@@ -1480,6 +1480,7 @@ fn initbase_four_family_containers() {
             min_y: -10.0,
             max_x: 30.0,
             max_y: 40.0,
+            destroy_requested: false,
         }),
         "x/y 对各自折叠"
     );
@@ -1599,11 +1600,107 @@ fn initbase_four_family_containers() {
     assert_eq!(core.map_host().item_type_slots, Some(4));
     assert_eq!(core.map_host().unit_type_slots, Some(8));
 
-    // —— 析构槽二名（未决⑦：vt+0x5c 体未转录=结构化拒沿守）——
-    let err = core.try_call("DestroyForce", &[force]).unwrap_err();
-    assert_eq!(err.anchor, 0x6f1df620);
-    let err = core.try_call("RemoveRect", &[r]).unwrap_err();
-    assert_eq!(err.anchor, 0x6f1f2dd0);
+    // —— 析构槽二名（E-0292 定谳＋R137 消费：vt+0x5c=延迟关系解除请求登记槽
+    // ——CForce/CRectWar3 槽23 直读 0x6f0385d0〔e0290n〕→薄壳代理桶查→真体
+    // 0x6f10a830 CSiRequest<VPrRelation> 一次性幂等；产品=命中置 destroy_requested
+    // 旗标**不除名容器**，miss→静默 void；真回收=PrRelation 请求泵=未决①沿留）——
+    // 首调登记（force）：旗标置位、掩码/读侧原样（泵未跑行为）。
+    core.try_call("DestroyForce", &[force]).unwrap();
+    assert_eq!(
+        core.forces()
+            .get(&fb)
+            .map(|rec| (rec.mask, rec.destroy_requested)),
+        Some((1 << 5, true)),
+        "DestroyForce 首调登记（掩码不除名）"
+    );
+    assert_eq!(
+        core.try_call("IsPlayerInForce", &[p5(), force])
+            .unwrap()
+            .value,
+        1,
+        "已请求 force 成员读侧照常命中"
+    );
+    // 重复幂等（引擎=桶+0x20 已设→解析门 null 静默——观察面一致）。
+    core.try_call("DestroyForce", &[force]).unwrap();
+    assert_eq!(
+        core.forces()
+            .get(&fb)
+            .map(|rec| (rec.mask, rec.destroy_requested)),
+        Some((1 << 5, true)),
+        "重复 DestroyForce 幂等静默"
+    );
+    // 无效句柄三态静默：null／未知／跨域（rect/filter 句柄不入 force 域）。
+    for bad in [i(0), i(0x99), i(rb), i(fa.value)] {
+        core.try_call("DestroyForce", &[bad]).unwrap();
+    }
+    assert_eq!(core.forces().len(), 1, "无效句柄零对象变化");
+    // 首调登记（rect）：旗标置位、边界原样。
+    core.try_call("RemoveRect", &[r]).unwrap();
+    assert_eq!(
+        core.rects().get(&rb).map(|rec| {
+            (
+                (rec.min_x, rec.min_y, rec.max_x, rec.max_y),
+                rec.destroy_requested,
+            )
+        }),
+        Some(((-20.0, -10.0, 30.0, 40.0), true)),
+        "RemoveRect 首调登记（边界不除名）"
+    );
+    assert_eq!(
+        f32::from_bits(core.try_call("GetRectMinX", &[r]).unwrap().value as u32),
+        -20.0,
+        "已请求 rect 读侧照常命中"
+    );
+    // 重复幂等+无效句柄三态静默（force/filter 句柄不入 rect 域）。
+    core.try_call("RemoveRect", &[r]).unwrap();
+    for bad in [i(0), i(0x99), i(fb), i(fa.value)] {
+        core.try_call("RemoveRect", &[bad]).unwrap();
+    }
+    assert_eq!(
+        core.rects().get(&rb).map(|rec| rec.destroy_requested),
+        Some(true),
+        "重复/无效句柄幂等静默"
+    );
+    // 共用分配入口（alloc_rect_crate）创建的 rect 登记同形：RectFromLoc（geom
+    // 分派）＋GetWorldBounds（misc_ui_flow 分派）。
+    let l1 = core.try_call("Location", &[f(5.0), f(6.0)]).unwrap();
+    let l2 = core.try_call("Location", &[f(50.0), f(60.0)]).unwrap();
+    let rfl = core.try_call("RectFromLoc", &[l1, l2]).unwrap();
+    let wb = core.try_call("GetWorldBounds", &[]).unwrap();
+    core.try_call("RemoveRect", &[rfl]).unwrap();
+    core.try_call("RemoveRect", &[wb]).unwrap();
+    assert_eq!(
+        core.rects()
+            .get(&rfl.value)
+            .map(|rec| rec.destroy_requested),
+        Some(true),
+        "RectFromLoc 共用分配入口登记同形"
+    );
+    assert_eq!(
+        core.rects().get(&wb.value).map(|rec| rec.destroy_requested),
+        Some(true),
+        "GetWorldBounds 共用分配入口登记同形"
+    );
+    // 几何更新站保留旗标：MoveRectTo（平移核携旗）＋SetRect（整记录替换分派层
+    // 保留）——四字段照既有核更新、destroy_requested 不丢。
+    core.try_call("MoveRectTo", &[r, f(10.0), f(20.0)]).unwrap();
+    assert_eq!(
+        core.rects().get(&rb).map(|rec| rec.destroy_requested),
+        Some(true),
+        "MoveRectTo 后旗标保留"
+    );
+    core.try_call("SetRect", &[r, f(-5.0), f(-6.0), f(7.0), f(8.0)])
+        .unwrap();
+    assert_eq!(
+        core.rects().get(&rb).map(|rec| {
+            (
+                (rec.min_x, rec.min_y, rec.max_x, rec.max_y),
+                rec.destroy_requested,
+            )
+        }),
+        Some(((-5.0, -6.0, 7.0, 8.0), true)),
+        "SetRect 整记录替换后旗标保留+四字段更新"
+    );
     let _ = ForceRecord::default(); // derive 完整性（记录面 Default）
 }
 

@@ -89,7 +89,7 @@ pub(super) fn dispatch_geom_region(
         }
         "SetRect" => {
             let rh = int_arg(args, 0);
-            if core.rects.contains_key(&rh) {
+            if let Some(cur) = core.rects.get(&rh).copied() {
                 let dom = core.terrain_widget.terrain.domain();
                 let updated = clamp_and_fold_rect(
                     &dom,
@@ -98,20 +98,34 @@ pub(super) fn dispatch_geom_region(
                     real_arg(args, 3),
                     real_arg(args, 4),
                 );
-                core.rects.insert(rh, updated);
+                // 引擎核整记录替换不触代理桶（E-0292 R137）——请求旗从旧记录保留。
+                core.rects.insert(
+                    rh,
+                    RectRecord {
+                        destroy_requested: cur.destroy_requested,
+                        ..updated
+                    },
+                );
             }
             null_slot()
         }
         "SetRectFromLoc" => {
             let rh = int_arg(args, 0);
-            if core.rects.contains_key(&rh) {
+            if let Some(cur) = core.rects.get(&rh).copied() {
                 if let (Some(l1), Some(l2)) = (
                     core.locations.get(&int_arg(args, 1)).copied(),
                     core.locations.get(&int_arg(args, 2)).copied(),
                 ) {
                     let dom = core.terrain_widget.terrain.domain();
                     let updated = clamp_and_fold_rect(&dom, l1.x, l1.y, l2.x, l2.y);
-                    core.rects.insert(rh, updated);
+                    // 请求旗保留（同 SetRect——E-0292 R137）。
+                    core.rects.insert(
+                        rh,
+                        RectRecord {
+                            destroy_requested: cur.destroy_requested,
+                            ..updated
+                        },
+                    );
                 }
             }
             null_slot()

@@ -715,6 +715,7 @@ impl TickExecCore {
                         min_x: x1.min(x2),
                         max_y: y1.max(y2),
                         max_x: x1.max(x2),
+                        destroy_requested: false,
                     },
                 );
                 Ok(handle_slot(h))
@@ -903,20 +904,27 @@ impl TickExecCore {
                     .to_bits() as i32,
             }),
 
-            // FUN_6f1df620/FUN_6f1f2dd0：解析→**vt+0x5c 槽**（E-0292 定谳=
-            // 延迟关系解除请求登记槽——DestroyTimer/DestroyTrigger/
-            // DestroyGroup/RemoveLocation 已对齐 destroy_requested 形；Force/
-            // Rect 对齐未消费＝结构化拒沿守，E-0292 勘误候选登记面）。
-            "DestroyForce" => Err(unsupported(
-                name,
-                "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",
-                0x6f1d_f620,
-            )),
-            "RemoveRect" => Err(unsupported(
-                name,
-                "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",
-                0x6f1f_2dd0,
-            )),
+            // FUN_6f1df620/FUN_6f1f2dd0（E-0292 定谳＋R137 消费）：解析→
+            // **vt+0x5c 槽**=延迟关系解除请求登记槽（DestroyTimer/DestroyTrigger/
+            // DestroyGroup/RemoveLocation 同形）——CForce（vt 0x6f970610）/
+            // CRectWar3（vt 0x6f970d94）槽23 直读 0x6f0385d0（e0290n 双读
+            // d085036f）→薄壳代理桶查→真体 0x6f10a830 `[桶+0x20]==0` 幂等门
+            // →CSiRequest<VPrRelation> 构造挂桶——产品=键命中置 destroy_requested
+            // 一次性旗标（幂等静默），**不除名容器/不清成员掩码或边界**（已请求
+            // 对象后续读侧仍命中=泵未跑行为；真回收=PrRelation 请求泵=E-0292
+            // 未决①沿留）；miss（null/未知/跨域句柄）→静默 void。
+            "DestroyForce" => {
+                if let Some(rec) = self.forces.get_mut(&handle_arg(args, 0)) {
+                    rec.destroy_requested = true;
+                }
+                Ok(null_slot())
+            }
+            "RemoveRect" => {
+                if let Some(rec) = self.rects.get_mut(&handle_arg(args, 0)) {
+                    rec.destroy_requested = true;
+                }
+                Ok(null_slot())
+            }
             _ => return None,
         })
     }

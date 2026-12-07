@@ -229,6 +229,9 @@ pub struct ForceRecord {
     /// 当前过滤器域〔代理+0x38〕（ForceEnumPlayers 非空 filter 装入——
     /// 求值 vt+0x78=界外依赖，产品=记录承载）。
     pub filter: Option<i32>,
+    /// E-0292 勘误对齐（2026-12-07 R137）：DestroyForce=延迟关系解除请求登记
+    /// （同 vt+0x5c 槽族），不立即除名容器。
+    pub destroy_requested: bool,
 }
 
 /// 事件载荷 `CAgentPtr` 对（E-0328 增补二 Q1：`[evtData+0x2c/+0x30]` 单位级
@@ -286,6 +289,10 @@ pub struct RectRecord {
     pub min_x: f32,
     pub max_y: f32,
     pub max_x: f32,
+    /// E-0292 勘误对齐（2026-12-07 R137）：RemoveRect=延迟关系解除请求登记
+    /// （同 vt+0x5c 槽族），不立即除名容器；几何更新站（SetRect/
+    /// MoveRectTo 族整记录替换）须保留已有旗标。
+    pub destroy_requested: bool,
 }
 
 /// location 容器记录面（E-0253 事实面E：Location 0x6f1f0c10——AGILE 借出

@@ -150,6 +150,7 @@ pub(super) fn dispatch(
                 min_y: dom.min_y,
                 max_x: dom.max_x,
                 max_y: dom.max_y,
+                destroy_requested: false,
             });
             core.misc_ui_flow.world.world_bounds_rect = Some(h);
             handle_slot(h)

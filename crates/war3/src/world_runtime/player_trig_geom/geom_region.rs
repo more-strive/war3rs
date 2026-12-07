@@ -55,6 +55,9 @@ pub fn clamp_and_fold_rect(
         min_x: cx1.min(cx2),
         max_y: cy1.max(cy2),
         max_x: cx1.max(cx2),
+        // 引擎核无销毁态语义（E-0292：请求旗=代理桶承载，非对象字段）——
+        // 构造恒 false；SetRect/SetRectFromLoc 分派站从旧记录保留（R137）。
+        destroy_requested: false,
     }
 }
 
@@ -68,6 +71,9 @@ pub fn move_rect_to(r: RectRecord, new_x: f32, new_y: f32) -> RectRecord {
         min_x: soft_add(r.min_x, dx),
         max_y: soft_add(r.max_y, dy),
         max_x: soft_add(r.max_x, dx),
+        // 平移核变换原记录——销毁请求旗天然携带（E-0292 R137：MoveRectTo 族
+        // 不清代理桶请求位）。
+        destroy_requested: r.destroy_requested,
     }
 }
 
