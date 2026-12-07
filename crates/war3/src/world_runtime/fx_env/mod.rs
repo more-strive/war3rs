@@ -22,6 +22,9 @@
 //! 壳逆序遍历＋旗表跳过）与 E12 专用 RNG 开局 `{0,0}`（[`lightning`]）入
 //! [`FxEnvState::advance_frame`]（环境总推进 `FUN_6f770670` 内序：贴花链先、闪电尾段
 //! 0x6f770705 后）；pool₂ TextTag／天气仍不进本入口（另窗）。
+//! E-0313 增补（FXENV-EV3）E11 光照回调三条读数（[`daynight`]：`read_light_day_blend`／
+//! `read_light_colormap_slot`／`read_light_snapshot`，勘后读式）接现有昼夜光照域可调用
+//! 边界（2026-12-07 E11-W；装配槽显式输入，消费站接线归帧宿主/渲染窗）。
 
 pub mod daynight;
 pub mod effect;

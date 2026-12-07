@@ -5,7 +5,11 @@
 //! - `FUN_6f26df90` 重挂钟：`rate = soft_div(soft_mul(scale, DayHours), DayLength)`；
 //! - `CGameState::vt+0x0c FUN_6f26b550` 19 键跳表 `0x6f26b5f0[0..15]`；
 //! - `FUN_6f266020` 昼夜判别：`eps = [0x6fb5939c] = 0x3c23d70a (0.01f)` 经软浮点加减；
-//! - `SetDayNightModels`（光照域 `[+0x338]/[+0x33c]` 惰建复用）vs `SetSkyModel`（先释重建）。
+//! - `SetDayNightModels`（光照域 `[+0x338]/[+0x33c]` 惰建复用）vs `SetSkyModel`（先释重建）；
+//! - E11 光照回调三条读数（EV2 F 节＋EV3 C 节勘后）：`FUN_6f36ea90`
+//!   `out=([light+0x398]×T)÷[light+0x39c]`、`FUN_6f362650`（`[light+0x19c]`→槽 edx=8→
+//!   `[rec+0x1c]` 12B）、`FUN_6f36ea70`（`[light+0x18c]` 12B 直拷）——
+//!   `read_light_day_blend`/`read_light_colormap_slot`/`read_light_snapshot`。
 
 use crate::world_runtime::softfloat::{soft_add, soft_div, soft_mul, soft_sub};
 
@@ -24,6 +28,29 @@ pub const EVT_BECOME_NIGHT: u32 = 0x80265;
 
 /// `CGameState::vt+0x0c FUN_6f26b550` 跳表索引（`0x6f26b5f0[0..15]`）。
 pub const GAMESTATE_JUMP_TABLE: [u8; 16] = [0, 1, 6, 6, 6, 2, 6, 3, 4, 6, 6, 6, 6, 6, 6, 5];
+
+// ── E11 光照回调读数偏移/门位钉（E-0313 EV2 F 节＋EV3 C 节勘后；`light`＝`[CGameUI+0x3bc]`）──
+
+/// `[light+0x398]`：昼归一插值软乘操作数（装配站沿留＝显式输入）。
+pub const LIGHT_BLEND_MUL_OFF: u32 = 0x398;
+/// `[light+0x39c]`：昼归一插值软除操作数（装配站沿留＝显式输入）。
+pub const LIGHT_BLEND_DIV_OFF: u32 = 0x39c;
+/// `[light+0x19c]`：光照色表对象指针（`FUN_6f362650` 链入参；装配沿留＝显式输入）。
+pub const LIGHT_COLORMAP_OBJ_OFF: u32 = 0x19c;
+/// `[light+0x18c]`：12B 快照直拷源（`FUN_6f36ea70`；装配沿留＝显式输入）。
+pub const LIGHT_SNAPSHOT_OFF: u32 = 0x18c;
+/// `FUN_6f3431c0` 读 `[obj+0x34]`＝内层取数体上下文（`FUN_6f18e700` 的 ecx）。
+pub const LIGHT_SLOT_HOST_OFF: u32 = 0x34;
+/// `FUN_6f18e700` 读 `[inner+0x10]`＝槽表基（表项 4B 记录指针）。
+pub const LIGHT_SLOT_TABLE_OFF: u32 = 0x10;
+/// 槽号＝`edx=8`（`FUN_6f3431c0` 内 `mov edx,8`；push 的 3 不参与选址，EV3 C 节）。
+pub const LIGHT_SLOT_INDEX: usize = 8;
+/// `[rec+0x0d]` 门字节 bit4＝刷新回调门（置位时读数前分派刷新回调）。
+pub const SLOT_GATE_REFRESH: u8 = 0x10;
+/// `[rec+0x0d]` 门字节 bit2＝刷新回调臂选择（置＝`vt+8`、清＝`vt+4`；回调体未取证）。
+pub const SLOT_GATE_VT8: u8 = 0x04;
+/// `[rec+0x1c]`：12B 快照出参（`FUN_6f18e700` 的读数源）。
+pub const LIGHT_SLOT_SNAPSHOT_OFF: u32 = 0x1c;
 
 /// `Units\MiscData.txt` `[Misc]` 昼夜与特效常量。
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -188,8 +215,32 @@ pub struct LightModelSlot {
     pub load_requests: u32,
 }
 
-/// 光照域 `[CGameUI+0x3bc]` 模型状态（A6 渲染提交边界）。
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// `FUN_6f18e700` 槽记录（`[inner+0x10]` 槽表项指向的记录）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct LightSlotRecord {
+    /// `[rec+0x0d]` 门字节：bit4 刷新回调门、bit2 臂选择。
+    pub gate: u8,
+    /// `[rec+0x1c]` 12B 快照出参（快照装配沿留＝显式输入）。
+    pub snapshot: [f32; 3],
+}
+
+/// `[obj+0x34]` → 槽取数体 `FUN_6f18e700` 上下文（ecx=inner）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LightSlotHost {
+    /// `[inner+0x10]` 槽表：表项 4B 记录指针（`None`＝空项）；本读数仅消费槽 8，
+    /// 其余槽号的其他引擎消费方不在本读数面（登记沿留）。
+    pub slot_table: Vec<Option<LightSlotRecord>>,
+}
+
+/// `[light+0x19c]` 光照色表对象（`FUN_6f362650` 链入参；装配沿留＝显式输入）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LightColormapObject {
+    /// `[obj+0x34]`（`FUN_6f3431c0` 读出转交 `FUN_6f18ea90→FUN_6f18e700`）。
+    pub slot_host: Option<LightSlotHost>,
+}
+
+/// 光照域 `[CGameUI+0x3bc]` 模型状态（A6 渲染提交边界＋E11 三条读数源）。
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct LightDomainState {
     pub next_object_id: u32,
     pub day_slot: Option<LightModelSlot>,
@@ -197,6 +248,18 @@ pub struct LightDomainState {
     pub sky_slot: Option<LightModelSlot>,
     pub sky_rc_path: Option<String>,
     pub sky_releases: u32,
+    /// `[light+0x398]` 昼归一插值软乘操作数（装配站沿留＝显式输入；EV2 F 节）。
+    pub blend_mul_398: f32,
+    /// `[light+0x39c]` 昼归一插值软除操作数（装配站沿留＝显式输入）。
+    pub blend_div_39c: f32,
+    /// `[light+0x19c]` 光照色表对象（装配沿留＝显式输入；`None`＝未装）。
+    pub colormap_obj_19c: Option<LightColormapObject>,
+    /// `[light+0x18c]` 12B 快照（装配沿留＝显式输入）。
+    pub snapshot_18c: [f32; 3],
+    /// 审计：读色表槽时 bit4 置位的刷新回调分派次数（回调体未取证＝不造重算）。
+    pub colormap_refresh_dispatches: u32,
+    /// 审计：最近一次刷新回调臂（`Some(4/8)`＝bit2 清/置选 `vt+4`/`vt+8`）。
+    pub last_colormap_refresh_arm: Option<u32>,
 }
 
 /// `CGameState` 昼夜时钟＋天空状态机（E1）。
@@ -479,5 +542,63 @@ impl DayNightState {
                 self.light.sky_rc_path = None;
             }
         }
+    }
+
+    // ── E11 光照回调三条读数（渲染提交边界只记读数；消费站＝帧宿主 FUN_6f368480 内
+    // day/night 模型推进 FUN_6f184f00 与光照链——接线归帧宿主窗/渲染窗，本域只交付
+    // 可调用读数边界）──
+
+    /// 光照回调 A `FUN_6f36ea90`（E11 勘后读式，EV3 C 节定谳）：
+    /// `out = soft_div(soft_mul([light+0x398], T), [light+0x39c])`。
+    ///
+    /// 字节流：`soft_mul(ecx=&乘积, edx=&[light+0x398], 栈=&T)`（站 0x6f36ead5）→
+    /// `soft_div(ecx=&out, edx=&乘积, 栈=遗留 push &[light+0x39c])`（站 0x6f36eadf）——
+    /// EV2 F 节「(T×[+0x39c])÷[+0x398]」两操作数互换勘误（EV3 C 节）。
+    /// `T`＝格 2 `TIME_OF_DAY`：引擎取数链 `FUN_6f1c3200([0x6fbe4238])→FUN_6f2676d0(game,2)
+    /// →FUN_6f03adf0`，产品以现有 `time_of_day` 入口承载（格 2 同步约定，消费注记一）。
+    /// 向量：emu L.A1 `0x3eaaaaab`、L.A2 `0x3f955555`、L.A3-t0 `0x00000000`。
+    pub fn read_light_day_blend(&self) -> f32 {
+        soft_div(
+            soft_mul(self.light.blend_mul_398, self.time_of_day),
+            self.light.blend_div_39c,
+        )
+    }
+
+    /// 光照回调 B `FUN_6f362650`（EV3 C 节）：`obj=[light+0x19c]` → `FUN_6f3431c0` 读
+    /// `[obj+0x34]`、`mov edx,8` → `FUN_6f18ea90` → 槽取数体 `FUN_6f18e700`：
+    /// 槽表 `[inner+0x10]`、槽号＝edx=8（push 的 3 不参与选址）、门 `[rec+0x0d]`、
+    /// 出参 `[rec+0x1c]` 12B 快照。
+    ///
+    /// bit4 置位＝读数前分派刷新回调（bit2 选 `vt+8`、清＝`vt+4`）——**回调体未取证**，
+    /// 产品只登记分派审计（[`LightDomainState::colormap_refresh_dispatches`]/
+    /// [`LightDomainState::last_colormap_refresh_arm`]），不造快照重算（快照维持显式输入）。
+    /// obj/host 缺、表越界、槽空的引擎 null 路径未取证＝产品显式 `None`（安全边，登记）。
+    /// 向量：emu L.B 槽 edx=8 `[srec+0x1c]` 12B 透传（合成槽表）。
+    pub fn read_light_colormap_slot(&mut self) -> Option<[f32; 3]> {
+        let (gate, snapshot) = {
+            let slot = self
+                .light
+                .colormap_obj_19c
+                .as_ref()?
+                .slot_host
+                .as_ref()?
+                .slot_table
+                .get(LIGHT_SLOT_INDEX)
+                .and_then(|s| s.as_ref())?;
+            (slot.gate, slot.snapshot)
+        };
+        if gate & SLOT_GATE_REFRESH != 0 {
+            self.light.colormap_refresh_dispatches =
+                self.light.colormap_refresh_dispatches.wrapping_add(1);
+            self.light.last_colormap_refresh_arm =
+                Some(if gate & SLOT_GATE_VT8 != 0 { 8 } else { 4 });
+        }
+        Some(snapshot)
+    }
+
+    /// 光照回调 C `FUN_6f36ea70`：`out = [light+0x18c]` 12B 直拷（EV2 F 节＋EV3 C 节
+    /// emu L.C；装配沿留＝显式输入）。
+    pub fn read_light_snapshot(&self) -> [f32; 3] {
+        self.light.snapshot_18c
     }
 }
