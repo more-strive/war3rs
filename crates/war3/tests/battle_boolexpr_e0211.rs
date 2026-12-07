@@ -26,6 +26,14 @@
 //! 增补Z-2 C11 消费（2026-12-06 BOOLEXPR-4）：走查形（`walkform.rs`——ForForce
 //! 活掩码位 F5.forforce／组走查快照＋活门 F5.snap·livegate／力核活下标 0..11＋
 //! cap 活读 F5.force·cap＋逐迭代活读过滤指针 F5.livefilter／门序 F5.fe1..3）。
+//!
+//! 增补Z-3 消费（2026-12-07 BOOLEXPR-W6）：调码壳全形（`shell.rs`——op 预算
+//! 0x493e0/超时叶=0 出参零写 H1.oplimit/布尔位型透传 G1.ret_arm/出口站恰 6 无
+//! 0 号站 G1.exits）、0x12 通知 VM-attended 边界（`shell.rs`——通知后泵挂起请
+//! 求同步跑完/未变化零通知 G2.post_skip/0x11 写先于名查 G2.c11_order）、槽8
+//! 带写契约（`slot8.rs`——seq 基恒 0 H2.zero/双站记录 H2.station1·slot8/
+//! REQAPP·REQFLUSH 字节布局 G3）、kind 来源勘误注记（`shell.rs` C16——无类型
+//! 级缓存 H3.qcache）。
 
 #![allow(dead_code)]
 
@@ -47,6 +55,10 @@ mod machine;
 mod nested;
 #[path = "battle_boolexpr_e0211/product.rs"]
 mod product;
+#[path = "battle_boolexpr_e0211/shell.rs"]
+mod shell;
+#[path = "battle_boolexpr_e0211/slot8.rs"]
+mod slot8;
 #[path = "battle_boolexpr_e0211/vec.rs"]
 mod vec;
 #[path = "battle_boolexpr_e0211/walk.rs"]

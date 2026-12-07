@@ -2,10 +2,14 @@
 //! 模型（C1）、六求值体（C2／C3）、折算环 FUN_6f278bb0（C4）、聚合器
 //! FUN_6f279170（C5）、入口衔接 TriggerEvaluate／TriggerExecute／fire（C6）、
 //! kind 来源（C8）；过滤槽号与组枚举逐单位回调门序（C7）见 [`group_enum`]。
+//! 增补Z-3 消费（C13–C16，2026-12-07）：调码壳全形归调码面注记
+//! （`stream_vm::CALL_SHELL_OP_LIMIT` 等）；槽8 带写契约＝[`slot8_band`]；
+//! kind 来源勘误注记见 [`TriggerKindSource`]。
 //!
 //! 证据：`docs/evidence/e0211.md` 增补Z（Z1–Z9）＋
-//! `evidence/summaries/e0211-boolexpr-{static,emu}.txt`；验收＝
-//! `tests/battle_boolexpr_e0211.rs`（预期值取 emu 摘要 §E1–§E10 行机械解析）。
+//! `evidence/summaries/e0211-boolexpr-{static,emu}.txt`＋增补Z-3
+//! `e0211-boolexpr-ev3-{static,emu}.txt`；验收＝
+//! `tests/battle_boolexpr_e0211.rs`（预期值取 emu 摘要 §E1–§E10/§H 行机械解析）。
 //!
 //! 纯核边界：本模块不持有 VM、不落 journal——叶求值的「调码」与触发器 `this`
 //! 域读写经 [`ExprRealm`]／[`TriggerRealm`] 两 trait 供给（宿主层＝结构化停；
@@ -15,10 +19,15 @@
 pub mod group_enum;
 pub mod machine;
 pub mod slot;
+pub mod slot8_band;
 pub mod va;
 
 pub use group_enum::{group_callback, GroupGate, GroupOutcome, GroupStep};
 pub use machine::{EvalKind, EvalOutcome, ExprMachine, Step, TriggerEvalMachine};
+pub use slot8_band::{
+    slot8_write, ReqAppRecord, ReqFlushRecord, Slot8Record, RECORD_BYTES, REQFLUSH_KIND_TRIGGER,
+    REQFLUSH_TAG, SEQ_BASE, SLOT8_EAX, TEMPLATE_STATION1_KIND_SLOT, TEMPLATE_STATION2_KIND_SLOT,
+};
 
 /// 空句柄／空子式槽（引擎＝空指针 0；产品句柄域自 0x1000 起，0 保留为空）。
 pub const NIL: i32 = 0;
@@ -306,6 +315,15 @@ pub fn fire<R: TriggerRealm + ?Sized>(realm: &mut R) -> Result<FireResult, EvalB
 /// 为类型级单点。表项实值属运行期域（未取）；`gate_initial` 只是建触发器时的
 /// 初值——此后 fire 门逐触发器值由 IntMini#2 统计值承载（E-0327 ③
 /// Enable/DisableTrigger 写域）。
+///
+/// **C16 勘误注记（Z-3§4，2026-12-07）**：q 解析核（`FUN_6f02f040`→
+/// `FUN_6f03a290` 根单例惰建→`FUN_6f03a170` 自由链出新 q，[q+0x10]=请求
+/// tag 写站、q 经 EAX 返回）真体三跑对拍＝**无类型级缓存**（同 tag 两跑两
+/// 枚 q、推回自由链后复用——emu H3.qcache）——消费注记Z C8「若 q 按类型
+/// 缓存，则全部 CTriggerWar3 实例共用同一对 kind 值」的前提条件**不成立，
+/// 该读法作废**。产品类型级单点建模**保留不变**（登记非行为改判）：引擎面
+/// ＝kind 对随 q 实例走（逐解析新分配、自由链复用）、q 表项值域仍属沿留①
+/// 运行期配方。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TriggerKindSource {
     /// 域对象 q 表项 0 的 `[+0x78]`（折算／聚合 kind）。

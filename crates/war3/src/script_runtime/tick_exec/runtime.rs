@@ -481,7 +481,10 @@ impl TickExecDomain {
 }
 
 /// 单条进入字执行的自由函数形（[`TickExecDomain::run_entry`] 同体）——域层触发器
-/// realm 的叶调码复用（E-0211 增补Z C2：条件函数与动作环同一执行面）。
+/// realm 的叶调码复用（E-0211 增补Z C2：条件函数与动作环同一执行面）。op 预算＝
+/// 调码壳预算 [`crate::script_runtime::stream_vm::CALL_SHELL_OP_LIMIT`]（C13，
+/// 2026-12-07：引擎调码壳 FUN_6f1bfac0 第 3 栈参明写 0x493e0＝300000——域层叶与
+/// 动作环单条进入字共面同预算；数值与 [`BOOT_OP_LIMIT`] 同值）。
 pub(super) fn run_core_entry(
     core: &mut TickExecCore,
     globals: &mut BTreeMap<String, VarCell>,
@@ -489,6 +492,7 @@ pub(super) fn run_core_entry(
     program: &CompiledProgram<'_>,
     entry: u32,
 ) -> Result<crate::script_runtime::stream_vm::VmExit, VmError> {
+    use crate::script_runtime::stream_vm::CALL_SHELL_OP_LIMIT;
     core.set_literal_strings(program.symbol_names);
     let mut session = VmSession {
         globals: std::mem::take(globals),
@@ -499,7 +503,7 @@ pub(super) fn run_core_entry(
         let mut vm = StreamVm::new(program.words, program.loaded, entry as usize)
             .with_symbols(&program.symbol_names)
             .with_session(&mut session);
-        vm.run(BOOT_OP_LIMIT)
+        vm.run(CALL_SHELL_OP_LIMIT)
     };
     let VmSession {
         globals: session_globals,

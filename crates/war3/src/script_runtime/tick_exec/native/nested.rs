@@ -695,6 +695,13 @@ fn close_window(core: &mut TickExecCore, window: usize) {
 }
 
 /// 嵌套请求结局→（journal 行，叶结局）。不可达＝不调 VM（无行）。
+/// **C13 调码壳全形（Z-3§1，2026-12-07）**：本映射＝臂内叶调码壳
+/// （`FUN_6f1bfac0`→`FUN_6f7e2fa0` 边界帧半体
+/// `crate::script_runtime::stream_vm::CALL_SHELL_OP_LIMIT`）
+/// 的落定面——出参清零形＝`return_value.unwrap_or(0)`（超时 rc=2 出参零写＝叶 0
+/// 确定面，emu H1.oplimit）；状态臂 1/2/6 销子 VM＝逐调实例 drop（结构面差异
+/// 登记）、2 附「Script function timeout!」日志臂＝引擎诊断通道（产品承载＝
+/// ConditionRun 行 status=2）；其余码原样（H1.arm3/7/0：1/2/6 之外不销不日志）。
 fn outcome_row(
     trigger: i32,
     pending: Pending,
