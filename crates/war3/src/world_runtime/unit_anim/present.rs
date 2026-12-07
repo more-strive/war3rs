@@ -138,8 +138,9 @@ fn apply(a: &mut UnitAnim, media: &UnitMedia, req: &AnimRequest) {
 }
 
 /// 出生→站立的施加（E-0336 增补（一）；每单位恰一次——`birth_stand_applied` 旗防重）：
-/// 同体 `FUN_6f66c930` 的初始化写入（e0336.md 增补（四）；来源＝登记载荷，创建站现缺省零——真值
-/// UANIM-EV4/运行期沿留）→`request_birth_stand(media, true)`＝`FUN_6f66b7b0(记录, birth=1, ubersplat=1)`
+/// 同体 `FUN_6f66c930` 的初始化写入（R141 §(六) 勘正读法；来源＝登记载荷，缺省零＝近似
+/// 非真值——块+0x6c 真值＝`FUN_6f65b3c0(记录)` 类型表项，显式输入沿留）→
+/// `request_birth_stand(media, true)`＝`FUN_6f66b7b0(记录, birth=1, ubersplat=1)`
 /// （站 0x6f66ceb9）。**裁定（消费注记二）**：创建站的 `FUN_6f66b7b0` 与挂接时的 [`UnitAnim::build_sprite`]
 /// （建精灵体 `FUN_6f6a0d80` 的 S8.1–S8.2 两站）是**两次独立请求**——两体不同、站形不同
 /// （`(0,0x200,1)`→时长选路 vs `(0,0,0)`/`(4,0,0)`），创建路径证据只点名初始化体尾段；
@@ -148,7 +149,7 @@ fn apply_birth_stand(inst: &mut UnitAnimInstance, pending: &UnitBirthStandPendin
     let src = SideInitSources {
         block_184: pending.init.block_184,
         block_188: pending.init.block_188,
-        move_rec_6c: pending.init.move_rec_6c,
+        block_6c: pending.init.block_6c,
         bit4_set: pending.init.bit4_set,
     };
     inst.anim.side.apply_side_init(&src);

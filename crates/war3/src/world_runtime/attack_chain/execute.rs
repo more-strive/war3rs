@@ -69,7 +69,10 @@ impl Default for MissInputs {
 }
 
 /// 攻击执行输入（E-0257 Execute 实参域+运行期显式供给）。
-#[derive(Debug, Clone, PartialEq)]
+///
+/// derive＝仅 Debug：`death_anim`（死亡站动画通道，含 `&mut UnitAnim`）不可 Clone/PartialEq
+/// （UANIM-W5 接线；通道缺席 `None`＝既有形零变化）。
+#[derive(Debug)]
 pub struct AttackExecuteInputs<'a> {
     /// 攻击者（句柄/EntityId 整值——伤害包源对象）。
     pub attacker: u32,
@@ -99,6 +102,12 @@ pub struct AttackExecuteInputs<'a> {
     pub effect: EffectAssemblyInputs,
     /// 死亡处理输入（致死时消费）。
     pub death: DeathProcessInputs,
+    /// 死亡站动画通道（UANIM-W5 宿主侧接线——e0336.md 消费注记二沿留的切换点）：
+    /// `Some` ⇒ 致死时按引擎时序先投死亡转移一次（`FUN_6f65ab50(1,1)`，站 0x6f65c51a，
+    /// 先于七步）再走七步＝[`death_process_with_death_transition`]；`None` ⇒ 纯七步
+    /// （[`death_process`] 既有形零变化）。生产宿主（tick_exec/host 域）接线＝后续窗；
+    /// `flags_5c` 镜像不得与 `target` 别名（调用方持有）。
+    pub death_anim: Option<DeathAnimChannel<'a>>,
 }
 
 /// 武器槽输入（E-0257 来源拷贝表 rec 索引钉定；i∈{0,1}）。
@@ -265,10 +274,11 @@ pub struct AttackExecuteReport {
 /// 2/3/5/6/7/8→结构化 Unsupported/default→零动作）→miss 三源→
 /// 〔missed→MissText 零承伤〕→弹道生成 journal→应用门→掷算→伤害包
 /// （dt=0x10/attacktype=0/flags 按远程位/weapontype=武器声槽）→
-/// 承伤管线（`receive_damage` 单一源）→致死→死亡处理七步。
+/// 承伤管线（`receive_damage` 单一源）→致死→死亡站（通道在场＝转移前置＋七步，引擎时序
+/// R141/UANIM-EV4 §(二)；缺席＝纯七步）。
 #[allow(clippy::too_many_arguments)]
 pub fn execute_attack(
-    inputs: &AttackExecuteInputs<'_>,
+    inputs: &mut AttackExecuteInputs<'_>,
     cycle: &AttackCycleState,
     target: Option<&mut AttackTargetFace>,
     globals: &mut RuntimeGlobals,
@@ -476,9 +486,14 @@ pub fn execute_attack(
                 target: target.handle,
                 amount: applied.applied,
             });
-            // 致死→死亡处理七步（E-0247 跨越 Died 支）。
+            // 致死→死亡站（E-0247 跨越 Died 支）。引擎时序（R141/UANIM-EV4 §(二)）＝
+            // 0xd019f 守卫 FUN_6f65c480 内转移 `FUN_6f65ab50(1,1)`（站 0x6f65c51a）先于
+            // 0xD0164→FUN_6f656da0 七步——通道在场 ⇒ 转移前置包装；缺席 ⇒ 纯七步（既有形）。
             let death_report = if applied.death == crate::entity_store::DeathGateOutcome::Died {
-                let report = death_process(&inputs.death, target);
+                let report = match inputs.death_anim.take() {
+                    Some(ch) => death_process_with_death_transition(&inputs.death, target, ch),
+                    None => death_process(&inputs.death, target),
+                };
                 events.push(AttackChainEvent::Death {
                     dying: target.handle,
                     killer: inputs.death.killer,

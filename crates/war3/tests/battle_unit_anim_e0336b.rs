@@ -29,7 +29,7 @@ use war3::world_runtime::unit_anim::clock;
 use war3::world_runtime::unit_anim::engine::{ReviveInputs, SLOT_8C, SLOT_90};
 use war3::world_runtime::unit_anim::lifecycle::{
     self, DeathTransitionCall, DeathTransitionInputs, DeathTransitionSkip, HandlerShape,
-    HANDLER_TABLE, MSG_0XD015A, MSG_REVIVE_0XD01DA,
+    HANDLER_TABLE, MSG_0XD015A, MSG_DEATH, MSG_REVIVE_0XD01DA,
 };
 use war3::world_runtime::unit_anim::media;
 use war3::world_runtime::unit_anim::present::{AnimUnit, UnitAnimHost};
@@ -38,7 +38,7 @@ use war3::world_runtime::unit_anim::sprite_event::{
 };
 use war3::world_runtime::unit_anim::switch::{
     SideInitSources, SwimWriteStation, UnitSide, F280_BIT4_0X10, F280_BIT5_0X20,
-    F280_SWIM_CLEAR_MASK_0XDF, SIDE_INIT_MOVE_CHAIN, SWIM_WRITE_BODIES,
+    F280_SWIM_CLEAR_MASK_0XDF, SIDE_INIT_TYPE_CHAIN, SWIM_WRITE_BODIES,
 };
 use war3::world_runtime::unit_anim::{UnitAnim, UnitAnimGlobals, UnitMedia, SPRITE_FLAG_0X4000000};
 use war3::world_runtime::unit_attrs::{UnitAttrState, UnitBirthInit, UnitBirthStandPending};
@@ -553,7 +553,7 @@ fn side_init_and_swim_stations() {
     let src = SideInitSources {
         block_184: 1.5,
         block_188: 2.5,
-        move_rec_6c: 0x20,
+        block_6c: 0x20,
         bit4_set: true,
     };
     side.apply_side_init(&src);
@@ -568,28 +568,89 @@ fn side_init_and_swim_stations() {
     });
     assert_eq!(side0.f280 & F280_BIT4_0X10, 0);
 
-    // swim 三站（触发显式输入，不接调用方）。
-    // 初值含 0xDF 各位与 bit5（0x20）——清掩码 0xDF 不含 bit5（0x20 ∉ 0xDF? 0xDF = 1101_1111：bit5=0 ✓）。
+    // swim 写站（**R141 面⑤勘正形**——e0336d 摘要 v3 体转录；旧「置+清／置+清+置」读法退役）。
+    // 初值含 0xDF 各位与 bit5（0x20）——清掩码 0xDF 不含 bit5（0xDF = 1101_1111：bit5=0 ✓）。
     let base: u32 = 0x1ff;
+    // FUN_6f655820 清站（体 0x590 站 0x6f655db0 `and 0xDF`）。
     let mut s1 = UnitSide::default();
     s1.f280 = base;
     s1.apply_swim_write_station(SwimWriteStation::Clear6f655820);
     assert_eq!(s1.f280 & F280_SWIM_CLEAR_MASK_0XDF, 0, "清 0xDF");
     assert_eq!(s1.f280 & F280_BIT5_0X20, F280_BIT5_0X20, "清站不动 bit5");
 
+    // FUN_6f666d50 0x142 支（站 0x6f666e89 `call FUN_6f631570; test eax; je 清`）：
+    // 查询≠0 ⇒ or 0x20（站 0x6f666e92）；==0 ⇒ and 0xDF（站 0x6f666e9b）。
     let mut s2 = UnitSide::default();
     s2.f280 = base & !F280_BIT5_0X20;
-    s2.apply_swim_write_station(SwimWriteStation::SetThenClear6f666d50);
-    assert_eq!(s2.f280 & F280_BIT5_0X20, F280_BIT5_0X20, "置 0x20");
-    assert_eq!(s2.f280 & F280_SWIM_CLEAR_MASK_0XDF, 0, "清 0xDF");
+    s2.apply_swim_write_station(SwimWriteStation::QueryBranch6f666d50 {
+        query_nonzero: true,
+    });
+    assert_eq!(s2.f280 & F280_BIT5_0X20, F280_BIT5_0X20, "查询≠0 ⇒ 置");
+    assert_eq!(
+        s2.f280 & F280_SWIM_CLEAR_MASK_0XDF,
+        base & F280_SWIM_CLEAR_MASK_0XDF,
+        "置支不清 0xDF"
+    );
+    let mut s2b = UnitSide::default();
+    s2b.f280 = base;
+    s2b.apply_swim_write_station(SwimWriteStation::QueryBranch6f666d50 {
+        query_nonzero: false,
+    });
+    // 清支＝`and 0xffffffdf`——掩码**不含 bit5**（0xDF=1101_1111）：bit5 保留、清 0xDF 各位。
+    assert_eq!(
+        s2b.f280 & F280_BIT5_0X20,
+        F280_BIT5_0X20,
+        "清支掩码不含 bit5 ⇒ 保留"
+    );
+    assert_eq!(s2b.f280 & F280_SWIM_CLEAR_MASK_0XDF, 0, "清支清 0xDF 各位");
 
+    // FUN_6f67a860 三独立入口（R141 勘正「置+清+置」＝三入口）：
+    // 0x6f67a860 条件置（arg≠0⇒站 0x6f67a869 or 0x20／arg==0⇒je 落清）；
+    // 0x6f67a874 清；0x6f67a880 置。
     let mut s3 = UnitSide::default();
     s3.f280 = base & !F280_BIT5_0X20;
-    s3.apply_swim_write_station(SwimWriteStation::SetClearSet6f67a860);
-    assert_eq!(s3.f280 & F280_BIT5_0X20, F280_BIT5_0X20, "置后清后仍置");
-    assert_eq!(s3.f280 & F280_SWIM_CLEAR_MASK_0XDF, 0, "0xDF 终清");
-    // 初始化写链身份（e0336.md 增补（四）：经 FUN_6f668680→FUN_6f03f510；bit4 来源 FUN_6f679fd0）。
-    assert_eq!(SIDE_INIT_MOVE_CHAIN, [0x6f66_8680, 0x6f03_f510]);
+    s3.apply_swim_write_station(SwimWriteStation::CondEntry6f67a860 { arg_nonzero: true });
+    assert_eq!(
+        s3.f280 & F280_BIT5_0X20,
+        F280_BIT5_0X20,
+        "条件置入口 arg≠0 ⇒ 置"
+    );
+    let mut s3b = UnitSide::default();
+    s3b.f280 = base;
+    s3b.apply_swim_write_station(SwimWriteStation::CondEntry6f67a860 { arg_nonzero: false });
+    // arg==0 ⇒ je 落清入口：`and 0xffffffdf` 保留 bit5、清 0xDF 各位。
+    assert_eq!(
+        s3b.f280 & F280_BIT5_0X20,
+        F280_BIT5_0X20,
+        "落清入口：掩码不含 bit5 ⇒ 保留"
+    );
+    assert_eq!(
+        s3b.f280 & F280_SWIM_CLEAR_MASK_0XDF,
+        0,
+        "落清入口清 0xDF 各位"
+    );
+    let mut s3c = UnitSide::default();
+    s3c.f280 = base;
+    s3c.apply_swim_write_station(SwimWriteStation::ClearEntry6f67a874);
+    assert_eq!(
+        s3c.f280 & F280_BIT5_0X20,
+        F280_BIT5_0X20,
+        "清入口 0x6f67a874：掩码不含 bit5 ⇒ 保留"
+    );
+    let mut s3d = UnitSide::default();
+    s3d.f280 = base & !F280_BIT5_0X20;
+    s3d.apply_swim_write_station(SwimWriteStation::SetEntry6f67a880);
+    assert_eq!(
+        s3d.f280 & F280_BIT5_0X20,
+        F280_BIT5_0X20,
+        "置入口 0x6f67a880"
+    );
+    // 初始化写链身份（R141 §(六) 站序全链：FUN_668680 选择子→FUN_6f03f510 池→FUN_6f115350 高位写；
+    // bit4 来源 FUN_6f679fd0）。
+    assert_eq!(
+        SIDE_INIT_TYPE_CHAIN,
+        [0x6f66_8680, 0x6f03_f510, 0x6f03_7350, 0x6f11_5350]
+    );
     assert_eq!(SWIM_WRITE_BODIES.len(), 3);
 }
 
@@ -631,7 +692,7 @@ fn birth_stand_wiring_create_station_to_host() {
             init: UnitBirthInit {
                 block_184: 1.5,
                 block_188: 2.5,
-                move_rec_6c: 0x20,
+                block_6c: 0x20,
                 bit4_set: true,
             },
         },
@@ -710,7 +771,11 @@ fn bare_target(handle: u32) -> AttackTargetFace {
 }
 
 #[test]
-fn death_station_hookup_transition_once() {
+fn death_station_hookup_engine_order() {
+    // **UANIM-W5 改置**（R141/UANIM-EV4 §(二) 引擎时序定谳；E-0247 增补三/四）：
+    // 转移 `FUN_6f65ab50(1,1)`（站 0x6f65c51a∈FUN_6f65c480 守卫内）**先于** 0xD0164→
+    // FUN_6f656da0 七步——ops[0]＝转移行、七步随序；实参＝宿主侧 (1,1)（R124 旧 (0,0)
+    // ＝FUN_6f5c8a80 解挂体形，非本站）。
     let md = def_media();
     let inputs = DeathProcessInputs {
         dying: 7,
@@ -723,7 +788,8 @@ fn death_station_hookup_transition_once() {
     let mut target = bare_target(7);
     let mut anim = fresh(&md);
     anim.side.f1fc = 0x20;
-    // 调用方镜像＝death_process 已置位的 `unit+0x5c`（0x100 死亡|0x20 旗|0x200 腐化就绪）。
+    // 调用方镜像＝**死亡前**旗域（转移站先于七步——0x100/0x20/0x200 已在＝本测试的
+    // flags_5c 供给面；七步置位不在转移可见面由调用序承载）。
     let mut flags_5c = 0x320u32;
     let ext = DeathTransitionInputs {
         fn_6f46f040: 0,
@@ -741,22 +807,27 @@ fn death_station_hookup_transition_once() {
             ext,
         },
     );
-    // 七步既有序保持（EmitUnitDeath 仍倒数第二）；新增⑧行。
+    // 序：ops[0]＝转移（前置），EmitUnitDeath（⑦）＝七步末行。
+    let Some(DeathProcessOp::DeathTransitionDispatched { outcome }) = report.ops.first() else {
+        panic!("首行＝死亡转移（引擎时序前置）");
+    };
     assert!(matches!(
-        report.ops.iter().rev().nth(1),
+        report.ops.last(),
         Some(DeathProcessOp::EmitUnitDeath { .. })
     ));
-    let Some(DeathProcessOp::DeathTransitionDispatched { outcome }) = report.ops.last() else {
-        panic!("尾行＝死亡转移");
-    };
-    // flags=0x320 ∧ f1fc=0x20 ∧ FUN_6f631570=1 ⇒ 与 emu D3 同形（0xD0158 被跳、arg1=0 不投 0xD0155）。
+    // (1,1) 形：arg0≠0 ⇒ 无 FUN_6f655ee0/FUN_6f6607d0 调用记录；arg1≠0 ⇒ 尾投 0xD0155。
+    // 树序：0xD015A →（f1fc=0x20∧FUN_6f631570=1 ⇒ 0x1000 置）→ bit4/0xD0157 跳 →
+    // 0x200 支投 0xD0159（0x1000 已置 ⇒ 跳 0xD0158）→ 0xD0154 → arg1≠0 投 0xD0155。
     assert_eq!(
         outcome.delivered,
-        vec![MSG_0XD015A, 0xd0159, 0xd0154],
-        "死亡转移 D3 同形"
+        vec![MSG_0XD015A, 0xd0159, 0xd0154, MSG_DEATH],
+        "(1,1)：D3 序＋arg1≠0 尾投死亡消息"
     );
-    assert!(outcome.calls.contains(&DeathTransitionCall::Post6607d0));
-    // flags_5c 镜像：0xD0159 DecayBone 站（0x200 守卫过）清 bit0／0x400、置 0x800。
+    assert!(outcome.calls.contains(&DeathTransitionCall::Pre470ca0));
+    assert!(!outcome.calls.contains(&DeathTransitionCall::Pre655ee0));
+    assert!(!outcome.calls.contains(&DeathTransitionCall::Post6607d0));
+    // flags_5c 镜像：0x1000 置（f1fc 门）＋0xD0159 DecayBone 站清 bit0／0x400、置 0x800。
+    assert_eq!(flags_5c & 0x1000, 0x1000, "FUN_6f631570≠0 ⇒ flash 位");
     assert_eq!(flags_5c & 0x800, 0x800);
     assert_eq!(flags_5c & 0x400, 0);
     assert_eq!(flags_5c & 0x1, 0);

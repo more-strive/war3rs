@@ -398,16 +398,20 @@ pub struct AnimRequest {
     pub via_unit_slot: bool,
 }
 
-/// 单位初始化写入的来源面快照（`FUN_6f66c930`；e0336.md 增补（四）——字段语义未取证，不解释）。
-/// 产品侧 init 块/移动记录无承载＝登记时显式交入（创建站现按缺省零登记，真值＝UANIM-EV4/运行期沿留）。
+/// 单位初始化写入的来源面快照（`FUN_6f66c930`；R141/UANIM-EV4 §(六) 勘正读法）。
+/// 产品侧 init 块/类型表项无承载＝登记时显式交入；**缺省零＝安全近似非真值**
+/// （块+0x184/0x188＝帧栈残留拷贝——R141 静态定谳填充站零；块+0x6c 真值＝`FUN_6f65b3c0(记录)`
+/// 类型表项，深体未转录＝显式输入沿留）。
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct UnitBirthInit {
     /// init 块 `+0x184`（→ `[unit+0x2f8]`）。
     pub block_184: f32,
     /// init 块 `+0x188`（→ `[unit+0x2fc]`）。
     pub block_188: f32,
-    /// 移动记录 `+0x6c`（→ `[unit+0x1fc]`）。
-    pub move_rec_6c: u32,
+    /// **init 块 `+0x6c`**（→ `[unit+0x1fc]`；站 0x6f66cda7..cdac）＝`FUN_6f65b3c0(记录)`
+    /// 返回值（类型表项——R141 勘正「移动记录+0x6c」读法；后续选择子链＝
+    /// `unit_anim::switch::side_type_selector`→`movement_record_apply_slot`）。
+    pub block_6c: u32,
     /// `[unit+0x280]` bit4（`FUN_6f679fd0(记录)`）。
     pub bit4_set: bool,
 }

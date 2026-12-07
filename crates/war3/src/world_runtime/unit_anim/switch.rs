@@ -88,12 +88,33 @@ pub const F280_BIT4_0X10: u32 = 0x10;
 pub const F280_BIT5_0X20: u32 = 0x20;
 /// swim 三站的清除掩码（全 .text 83/81 形扫描——e0336.md 增补（四））。
 pub const F280_SWIM_CLEAR_MASK_0XDF: u32 = 0xdf;
-/// swim bit5 三写体（调用方与触发时机＝运行期配方，未取证——三站纯函数不接调用方）。
+/// swim bit5 写站宿主三体（R141 面⑤：FUN_6f655820 清站／FUN_6f666d50 查询支／FUN_6f67a860
+/// 三入口族——形见 [`SwimWriteStation`]）。
 pub const SWIM_WRITE_BODIES: [u32; 3] = [0x6f65_5820, 0x6f66_6d50, 0x6f67_a860];
+/// FUN_6f67a860 三独立入口（R141 勘正＝e0336 增补（四）「置+清+置」表述勘正）：
+/// 条件置入口／清入口／置入口。
+pub const SWIM_ENTRIES_6F67A860: [u32; 3] = [0x6f67_a860, 0x6f67_a874, 0x6f67_a880];
+/// FUN_6f655820 的唯一可见进入＝native 臂 `0x6f1db100` 尾跳
+/// （`call FUN_6f76e610; mov cl,al; jmp FUN_6f655820`；注册对 edx=串 VA 0x6f96d3bc
+/// ='ChooseRandomNPBuilding'、ecx=0x6f1db100——R141 面⑤；语义链存疑＝登记）。
+pub const FN_SWIM_NATIVE_ARM: u32 = 0x6f1d_b100;
+/// swim 判定量查询体 `FUN_6f631570`（'lga+' 容器旗双位查询组合——见 [`swim_gate_query`]）。
+pub const FN_SWIM_GATE_QUERY: u32 = 0x6f63_1570;
+/// 容器旗查询原语 `FUN_6f030eb0`（深体未转录＝显式输入沿留）。
+pub const FN_CONTAINER_FLAG_QUERY: u32 = 0x6f03_0eb0;
 /// 初始化写入体＝单位初始化体 `FUN_6f66c930`（站 0x6f66ce1b/2d/ca7c-daac）。
 pub const FN_UNIT_INIT_BODY: u32 = 0x6f66_c930;
-/// 初始化写入的移动记录读链（`FUN_6f668680`→`FUN_6f03f510`）。
-pub const SIDE_INIT_MOVE_CHAIN: [u32; 2] = [0x6f66_8680, 0x6f03_f510];
+/// 初始化写入的类型选择子链（R141 面⑥站序全链：块+0x6c→[unit+0x1fc]→`FUN_6f668680`
+/// 选择子查表→`FUN_6f03f510`(容器,N)→[rec+0xa8]→`FUN_6f115350` 高 2 位写）。
+pub const SIDE_INIT_TYPE_CHAIN: [u32; 4] = [0x6f66_8680, 0x6f03_f510, 0x6f03_7350, 0x6f11_5350];
+/// 块+0x6c 填充体＝`FUN_6f65b3c0(记录)`（类型表项；深体＝FUN_6f17a710 掩码＋
+/// [0x6fbec494]/[0x6fbec48c] 表遍历未转录＝显式输入沿留——R141 面⑥）。
+pub const FN_SIDE_INIT_TYPE_ENTRY: u32 = 0x6f65_b3c0;
+/// 类型选择子表（byte 表，64 项——`side_type_selector` 的查表体；零桥直读与摘要行 1379 全等）。
+pub const TYPE_SELECTOR_TABLE_VA: u32 = 0x6f66_86c0;
+/// 选择子跳转表（5 项——零桥直读：{a6,94,9a,a0,a6} ⇒ byte→N＝[0,6,4,2,0]；
+/// 摘要线性扫「74」＝错位边界伪影）。
+pub const TYPE_SELECTOR_JUMP_VA: u32 = 0x6f66_86ac;
 /// 初始化写入的 bit4 来源体。
 pub const FN_SIDE_INIT_BIT4: u32 = 0x6f67_9fd0;
 
@@ -146,39 +167,105 @@ pub fn ordered_equal(a: f32, b: f32) -> bool {
     a == b
 }
 
-/// `FUN_6f66c930` 初始化写入的来源面（e0336.md 增补（四）——字段语义未取证，不解释）。
+/// `FUN_6f66c930` 初始化写入的来源面（R141 面⑥勘正读法——e0336.md 增补（六））。
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct SideInitSources {
-    /// init 块 `+0x184`（→ `[unit+0x2f8]`）。
+    /// init 块 `+0x184`（→ `[unit+0x2f8]`；站 0x6f66ce1b）。
     pub block_184: f32,
-    /// init 块 `+0x188`（→ `[unit+0x2fc]`）。
+    /// init 块 `+0x188`（→ `[unit+0x2fc]`；站 0x6f66ce27）。
     pub block_188: f32,
-    /// 移动记录 `+0x6c`（→ `[unit+0x1fc]`；经 `FUN_6f668680`→`FUN_6f03f510`）。
-    pub move_rec_6c: u32,
+    /// **init 块 `+0x6c`**（→ `[unit+0x1fc]`；站 0x6f66cda7..cdac）＝`FUN_6f65b3c0(记录)`
+    /// 返回值（类型表项——R141 勘正「移动记录+0x6c」读法；真值＝显式输入，
+    /// 深体未转录沿留；缺省零＝安全近似**非真值**）。
+    pub block_6c: u32,
     /// `FUN_6f679fd0(记录)` 读数（→ `[unit+0x280]` bit4）。
     pub bit4_set: bool,
 }
 
-/// `[unit+0x280]` 的 swim 三写站（e0336.md 增补（四）；触发时机＝运行期配方，未取证——显式触发输入，不接调用方）。
+/// `[unit+0x280]` bit5 的 swim 写站全集（**R141 面⑤勘正形**——v3 体转录；e0336.md 增补（四）
+/// 旧读法「FUN_666d50＝置+清／FUN_67a860＝置+清+置」退役＝表述勘正）。
+///
+/// 触发形（R141 面⑤定谳，调用方沿留——不造生产调用方）：[`SwimWriteStation::QueryBranch6f666d50`]
+/// ＝**每读出**（FUN_666d50 相机管理器域读出原语 36 E8 方广泛调用，swim 同步泵挂在读出站）；
+/// [`SwimWriteStation::Clear6f655820`]＝native 臂 [`FN_SWIM_NATIVE_ARM`] 尾跳（注册名
+/// 'ChooseRandomNPBuilding'，语义链存疑＝登记）；三入口族＝运行期间接面（零 E8/零 imm32/
+/// 零 dword＝调用方沿留）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SwimWriteStation {
-    /// `FUN_6f655820`：清 0xDF。
+    /// `FUN_6f655820` 清站：体 0x590 站 0x6f655db0 `and 0xDF`（唯一可见进入＝native 臂尾跳）。
     Clear6f655820,
-    /// `FUN_6f666d50`：置 0x20＋清 0xDF。
-    SetThenClear6f666d50,
-    /// `FUN_6f67a860`：置＋清＋置。
-    SetClearSet6f67a860,
+    /// `FUN_6f666d50` 0x142 支（站 0x6f666e89 `call FUN_6f631570; test eax; je 清`）：
+    /// 查询≠0 ⇒ `or 0x20`（站 0x6f666e92）、==0 ⇒ `and 0xDF`（站 0x6f666e9b）。
+    QueryBranch6f666d50 {
+        /// `FUN_6f631570` 返值≠0（组合读数见 [`swim_gate_query`]——容器旗显式输入）。
+        query_nonzero: bool,
+    },
+    /// `FUN_6f67a860` 条件置入口（`cmp [ebp+8],0; je 0x6f67a874`）：arg≠0 ⇒ `or 0x20`
+    /// （站 0x6f67a869）、arg==0 ⇒ 落入清入口。
+    CondEntry6f67a860 {
+        /// 栈参≠0。
+        arg_nonzero: bool,
+    },
+    /// `FUN_6f67a874` 清入口：`and 0xffffffdf`（ret 4）。
+    ClearEntry6f67a874,
+    /// `FUN_6f67a880` 置入口：`or 0x20`（ret）。
+    SetEntry6f67a880,
+}
+
+/// `FUN_6f631570`＝'lga+' 容器旗双位查询组合（swim 判定量）：
+/// 首查询 `FUN_6f030eb0(容器,&x,2,0)`（旗 2）、次查询 `FUN_6f030eb0(容器,&x,0x40,0)`（旗 0x40），
+/// **返 1 ⇔ 首查询≠0 ∧ 次查询==0**（v3 体 dump 0x6f631594..9d：`test esi; je 出口;
+/// test eax; jne 出口; mov eax,1`）。
+///
+/// 勘误候选（归 E-0336 归属窗复核）：e0336.md §(五) prose「esi==0 ∧ eax≠0 返 1」（＝位 2 清∧
+/// 位 0x40 置）与体 dump **反极性**——本窗按体 dump 落码（手抄读法让位字节转录）。
+/// 容器＝`[unit+0x164]`（产品无承载）＋`FUN_6f030eb0` 深体未转录 ⇒ 两查询读数显式输入。
+pub fn swim_gate_query(bit2_query_nonzero: bool, bit40_query_nonzero: bool) -> bool {
+    bit2_query_nonzero && !bit40_query_nonzero
+}
+
+/// 类型选择子 byte→N 映射（跳转表 `0x6f6686ac` 5 项零桥直读：
+/// entry = {0x6f6686a6(N=0), 0x6f668694(N=6), 0x6f66869a(N=4), 0x6f6686a0(N=2), 0x6f6686a6(N=0)}）。
+pub const SELECTOR_BYTE_TO_N: [u32; 5] = [0, 6, 4, 2, 0];
+
+/// 类型选择子 64 项 byte 表（`0x6f6686c0` 直读；id15→2、id31→3、余大分 4/0/1——摘要行 1379 全等）。
+pub const TYPE_SELECTOR_TABLE: [u8; 64] = [
+    0, 1, 4, 0, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 4, 2, // 0..15
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, // 16..31
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, // 32..47
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, // 48..63
+];
+
+/// `FUN_6f668680` 全模型（类型表项→选择子 N）：`dec ecx; cmp 0x3f; ja→N=0`（项 0/越界 ⇒ 0）；
+/// `movzx eax, byte [ecx-1+表]`；`jmp [byte*4+跳转表]` ⇒ N∈{0,2,4,6}（byte→N 见
+/// [`SELECTOR_BYTE_TO_N`]）。
+///
+/// 输入 `type_entry`＝init 块+0x6c（`FUN_6f65b3c0(记录)` 类型表项——显式输入，深体沿留）。
+pub fn side_type_selector(type_entry: u32) -> u32 {
+    if type_entry == 0 || type_entry > 64 {
+        return 0;
+    }
+    SELECTOR_BYTE_TO_N[TYPE_SELECTOR_TABLE[(type_entry - 1) as usize] as usize]
+}
+
+/// `FUN_6f115350` 写形（移动记录+0x88 高 2 位）：`[rec+0x88] = ([rec+0x88]&0x3fffffff) |
+/// ((slot&0xff)<<30)`（体转录；slot＝`FUN_6f03f510` 的 `N>>1` 槽直通——`FUN_6f037350`
+/// callee 不清栈形）。`FUN_6f115350` 头段另有 `FUN_6f114e90(this,−1,1,0,1)` 调用＝未钉只登记；
+/// 池解析（`FUN_6f037350`/`[rec+0xa8]`）＝显式输入沿留（'lga+' 池产品无承载）。
+pub fn movement_record_apply_slot(rec_88: u32, slot: u32) -> u32 {
+    (rec_88 & 0x3fff_ffff) | ((slot & 0xff) << 30)
 }
 
 impl UnitSide {
-    /// 初始化写入（`FUN_6f66c930`；e0336.md 增补（四）；站 0x6f66ce1b/2d/ca7c-daac）：
-    /// `[unit+0x2f8]`←init 块+0x184、`[unit+0x2fc]`←init 块+0x188、`[unit+0x1fc]`←移动记录+0x6c、
-    /// `[unit+0x280]` bit4←`FUN_6f679fd0(记录)`。来源字段语义未取证——显式输入，不解释。
+    /// 初始化写入（`FUN_6f66c930`；站 0x6f66ce1b/2d/ca7c-daac）：
+    /// `[unit+0x2f8]`←init 块+0x184、`[unit+0x2fc]`←init 块+0x188、
+    /// `[unit+0x1fc]`←**块+0x6c**（`FUN_6f65b3c0(记录)` 类型表项——R141 面⑥勘正；真值
+    /// 显式输入，缺省零＝登记面近似）、`[unit+0x280]` bit4←`FUN_6f679fd0(记录)`。
     /// 同属 FUN_6f66c930 的出生→站立触发＝创建站登记面（见 `unit_attrs::UnitBirthInit`）。
     pub fn apply_side_init(&mut self, src: &SideInitSources) {
         self.f2f8 = src.block_184;
         self.f2fc = src.block_188;
-        self.f1fc = src.move_rec_6c;
+        self.f1fc = src.block_6c;
         if src.bit4_set {
             self.f280 |= F280_BIT4_0X10;
         } else {
@@ -186,22 +273,49 @@ impl UnitSide {
         }
     }
 
-    /// swim bit5 写站纯函数（三体六站——e0336.md 增补（四）；触发显式输入，不接调用方）。
+    /// swim bit5 写站纯函数（R141 面⑤勘正形——e0336d 摘要 v3 体转录；触发形见
+    /// [`SwimWriteStation`] 文档，显式触发输入，不造调用方）。
     pub fn apply_swim_write_station(&mut self, station: SwimWriteStation) {
         match station {
             SwimWriteStation::Clear6f655820 => {
                 self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
             }
-            SwimWriteStation::SetThenClear6f666d50 => {
-                self.f280 |= F280_BIT5_0X20;
+            SwimWriteStation::QueryBranch6f666d50 { query_nonzero } => {
+                if query_nonzero {
+                    // 站 0x6f666e92：or [esi+0x280],0x20。
+                    self.f280 |= F280_BIT5_0X20;
+                } else {
+                    // 站 0x6f666e9b：and [esi+0x280],0xffffffdf。
+                    self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
+                }
+            }
+            SwimWriteStation::CondEntry6f67a860 { arg_nonzero } => {
+                if arg_nonzero {
+                    // 站 0x6f67a869：or 0x20 后 ret 4。
+                    self.f280 |= F280_BIT5_0X20;
+                } else {
+                    // je 0x6f67a874：落入清入口。
+                    self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
+                }
+            }
+            SwimWriteStation::ClearEntry6f67a874 => {
                 self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
             }
-            SwimWriteStation::SetClearSet6f67a860 => {
-                self.f280 |= F280_BIT5_0X20;
-                self.f280 &= !F280_SWIM_CLEAR_MASK_0XDF;
+            SwimWriteStation::SetEntry6f67a880 => {
                 self.f280 |= F280_BIT5_0X20;
             }
         }
+    }
+
+    /// 每读出触发形接线（`FUN_6f666d50` 0x142 支）：读出原语每次读出 → `FUN_6f631570` 查询
+    /// →置/清 bit5。两查询读数（`FUN_6f030eb0` 旗 2／旗 0x40）显式输入——'lga+' 容器旗产品
+    /// 无承载（R124「只登记不落」维持）。返回 `FUN_6f631570` 组合读数。
+    pub fn swim_readout_write(&mut self, bit2_nonzero: bool, bit40_nonzero: bool) -> bool {
+        let gate = swim_gate_query(bit2_nonzero, bit40_nonzero);
+        self.apply_swim_write_station(SwimWriteStation::QueryBranch6f666d50 {
+            query_nonzero: gate,
+        });
+        gate
     }
 }
 

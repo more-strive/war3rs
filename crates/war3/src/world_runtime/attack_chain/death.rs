@@ -53,8 +53,10 @@ pub enum DeathProcessOp {
     /// ⑦三键发射契约（引擎序 0x80214→0x80235→0x80259——真分发归
     /// `tick_exec::emit_unit_death` 单一源）。
     EmitUnitDeath { keys: [u32; 3], killer: Option<u32> },
-    /// ⑧死亡转移一次（E-0336 增补（二）＝e0247.md「增补四（UANIM-EV3）」；仅
+    /// ⓪死亡转移一次（E-0336 增补（二）＝e0247.md「增补四（UANIM-EV3）」；仅
     /// [`death_process_with_death_transition`] 产生——`death_process` 既有调用序零变化）。
+    /// **序＝引擎时序（R141/UANIM-EV4 §(二)）**：转移在七步**之前**（0xd019f 守卫
+    /// FUN_6f65c480 内、先于 0xD0164→FUN_6f656da0 七步）——本 op 居 ops 首行。
     DeathTransitionDispatched { outcome: DeathTransitionOutcome },
 }
 
@@ -156,7 +158,8 @@ pub fn begin_decay(
 
 // ===== 死亡站的动画投递（E-0336 增补（二）＝e0247.md「增补四（UANIM-EV3）」；UANIM-W4 消费） =====
 
-/// 死亡站的动画转移通道（调用方持有的单位面；`death_process` 之后紧跟）。
+/// 死亡站的动画转移通道（调用方持有的单位面；引擎序＝转移**先于** `death_process` 七步——
+/// UANIM-W5 改置，见 [`death_process_with_death_transition`]）。
 #[derive(Debug)]
 pub struct DeathAnimChannel<'a> {
     pub anim: &'a mut UnitAnim,
@@ -169,22 +172,33 @@ pub struct DeathAnimChannel<'a> {
     pub ext: DeathTransitionInputs,
 }
 
-/// 死亡处理七步＋死亡转移一次（`FUN_6f65ab50(this, 0, 0)`——arg0=0／arg1=0，与 emu D3 同形；
-/// 死亡解挂体 `FUN_6f5c8a80` 的其余内部步骤未钉、不实现——见 e0247.md 增补四）。
-/// [`death_process`] 的既有签名与行为零变化（本入口＝其超集包装；`execute.rs` 既有调用点不动），
-/// 投递序追加为 report.ops 尾行。attack_chain 域无 UnitAnim 通道、对局宿主侧接线＝下一窗
-/// （e0336.md 消费注记二）。
+/// 死亡站宿主侧包装＝**死亡转移一次（前置）＋死亡处理七步**。
+///
+/// 引擎时序（R141/UANIM-EV4 §(二) 定谳；E-0247 增补三/四复验）：HP 跨早警带→0xd019f→
+/// FUN_6f65c480 守卫→**死亡转移 `FUN_6f65ab50(1,1)`（站 0x6f65c51a，守卫内）**→（后续路径）
+/// 0xD0164→`FUN_6f656da0` 七步。本包装按引擎序：转移先于七步——
+/// `DeathTransitionDispatched` 居 `report.ops` 首行（R124 尾行接线＝时序偏差，已按证据改置）。
+///
+/// 实参＝宿主侧站形 **(1,1)**（arg0=1／arg1=1——`FUN_6f65ab50` 恰 2 E8 方：`FUN_6f5c8a80(0,0)`
+/// 解挂体与本站 (1,1)；R124 旧取 (0,0)＝解挂体形，非死亡站宿主）。行为差：arg1≠0 ⇒ 转移树尾
+/// 投 0xD0155（MSG_DEATH——处理器经 [`UnitAnim::post_message`] 既有建模）；arg0≠0 ⇒ 无
+/// `FUN_6f655ee0`/`FUN_6f6607d0` 调用记录。`ch.flags_5c`＝调用方持有的 `[unit+0x5c]` 镜像
+/// （转移站读**死亡前**旗域——前置后七步置的 0x200/0x100/0x20 不在转移可见面）。
+/// 死亡解挂体 `FUN_6f5c8a80` 的其余内部步骤与 `FUN_6f65c480` 体尾（0xD0153/0xD0178/0xD0144
+/// ＋`FUN_6f675070(4)`＋尾跳 `FUN_6f6607d0`）未入本包装——见 e0247.md 增补三/四。
+/// [`death_process`] 的既有签名与行为零变化（`execute.rs` 的 `None` 通道路径＝既有形）。
 pub fn death_process_with_death_transition(
     inputs: &DeathProcessInputs,
     target: &mut AttackTargetFace,
     ch: DeathAnimChannel<'_>,
 ) -> DeathProcessReport {
-    let mut report = death_process(inputs, target);
+    // 转移一次（前置——引擎 0xd019f 守卫内站 0x6f65c51a 的 (1,1) 形）。
     let outcome = ch
         .anim
-        .death_transition(ch.media, ch.flags_5c, true, false, ch.f60_bit6, ch.ext);
+        .death_transition(ch.media, ch.flags_5c, false, true, ch.f60_bit6, ch.ext);
+    let mut report = death_process(inputs, target);
     report
         .ops
-        .push(DeathProcessOp::DeathTransitionDispatched { outcome });
+        .insert(0, DeathProcessOp::DeathTransitionDispatched { outcome });
     report
 }

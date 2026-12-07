@@ -142,6 +142,8 @@ fn inputs<'a>(weapon: &'a WeaponSlotInputs) -> AttackExecuteInputs<'a> {
         // R27：效果装配输入全零面（local_48=0→公共尾落 FUN_6f3f88b0 未支持臂）。
         effect: EffectAssemblyInputs::default(),
         death: death_inputs(),
+        // UANIM-W5：死亡站动画通道缺席＝纯七步既有形（引擎时序接线＝通道在场分支）。
+        death_anim: None,
     }
 }
 
@@ -154,7 +156,7 @@ fn rd_inputs() -> ReceiveDamageInputs {
 
 /// execute_attack 全参装配（固定 cap=DAT_6fbb81d8 运行期 1.0f——E-0269）。
 fn run(
-    inputs: &AttackExecuteInputs<'_>,
+    inputs: &mut AttackExecuteInputs<'_>,
     cycle: &AttackCycleState,
     target: Option<&mut AttackTargetFace>,
     draws: &mut dyn Iterator<Item = u64>,
@@ -204,7 +206,7 @@ fn t1_target_resolution_gates() {
     i.masks_closed = true;
     i.walker_target = None;
     let report = run(
-        &i,
+        &mut i,
         &AttackCycleState::default(),
         None,
         &mut std::iter::repeat(0),
@@ -217,7 +219,7 @@ fn t1_target_resolution_gates() {
     i2.ability_flag_0x200 = true;
     i2.walker_target = None;
     let report2 = run(
-        &i2,
+        &mut i2,
         &AttackCycleState::default(),
         None,
         &mut std::iter::repeat(0),
@@ -237,7 +239,7 @@ fn t2_weapon_switch_branches() {
         let w = weapon(wtype);
         let mut t = target_face(30.0);
         let report = run(
-            &inputs(&w),
+            &mut inputs(&w),
             &cycle,
             Some(&mut t),
             &mut std::iter::repeat(0x8000_0000),
@@ -250,7 +252,12 @@ fn t2_weapon_switch_branches() {
     for wtype in [2, 3, 5, 6, 7, 8] {
         let w = weapon(wtype);
         let mut t = target_face(30.0);
-        let report = run(&inputs(&w), &cycle, Some(&mut t), &mut std::iter::repeat(0));
+        let report = run(
+            &mut inputs(&w),
+            &cycle,
+            Some(&mut t),
+            &mut std::iter::repeat(0),
+        );
         // E-0257 增补一：效果派发骨架（六槽表；handled=false 默认供给）。
         let slot = effect_case_slot(wtype).unwrap();
         assert_eq!(
@@ -277,7 +284,12 @@ fn t2_weapon_switch_branches() {
     // default（0）=已证零动作。
     let w = weapon(0);
     let mut t = target_face(30.0);
-    let report = run(&inputs(&w), &cycle, Some(&mut t), &mut std::iter::repeat(0));
+    let report = run(
+        &mut inputs(&w),
+        &cycle,
+        Some(&mut t),
+        &mut std::iter::repeat(0),
+    );
     assert_eq!(report.outcome, AttackOutcome::DefaultNoDamage { wtype: 0 });
     assert_eq!(t.damage.life.value_78, 30.0);
 }
@@ -295,7 +307,7 @@ fn t3_miss_sources_and_zero_damage() {
     }];
     let mut t = target_face(30.0);
     let report = run(
-        &i,
+        &mut i,
         &AttackCycleState::default(),
         Some(&mut t),
         &mut std::iter::repeat(0),
@@ -317,7 +329,7 @@ fn t3_miss_sources_and_zero_damage() {
     i3.miss.defender_height = 9.0;
     let mut t3 = target_face(30.0);
     let report3 = run(
-        &i3,
+        &mut i3,
         &AttackCycleState::default(),
         Some(&mut t3),
         &mut std::iter::repeat(0),
@@ -327,7 +339,7 @@ fn t3_miss_sources_and_zero_damage() {
     i3.miss.defender_height = 5.0;
     let mut t3b = target_face(30.0);
     let report3b = run(
-        &i3,
+        &mut i3,
         &AttackCycleState::default(),
         Some(&mut t3b),
         &mut std::iter::repeat(0x8000_0000),
@@ -343,7 +355,7 @@ fn t4_hit_amount_and_packet_fields() {
     // 近战位（ranged=0→flags 0x100）：draw=0x80000000→每骰 3→2d6=6+plus 1=7。
     let mut t = target_face(30.0);
     let report = run(
-        &inputs(&w),
+        &mut inputs(&w),
         &AttackCycleState::default(),
         Some(&mut t),
         &mut std::iter::repeat(0x8000_0000),
@@ -370,7 +382,7 @@ fn t4_hit_amount_and_packet_fields() {
     i.ranged_bit = true;
     let mut t2 = target_face(30.0);
     let report2 = run(
-        &i,
+        &mut i,
         &AttackCycleState::default(),
         Some(&mut t2),
         &mut std::iter::repeat(0x8000_0000),
@@ -384,7 +396,7 @@ fn t4_hit_amount_and_packet_fields() {
     // draw=0xFFFFFFFF→每骰 5→2d6=10+1=11（掷算值域上界侧）。
     let mut t3 = target_face(30.0);
     let report3 = run(
-        &inputs(&w),
+        &mut inputs(&w),
         &AttackCycleState::default(),
         Some(&mut t3),
         &mut std::iter::repeat(0xFFFF_FFFF),
@@ -399,7 +411,7 @@ fn t5_dt_gate_armor_not_applied_for_attack_packets() {
     let w = weapon(1);
     let mut t = target_face(30.0); // armor_e0=5.0。
     let report = run(
-        &inputs(&w),
+        &mut inputs(&w),
         &AttackCycleState::default(),
         Some(&mut t),
         &mut std::iter::repeat(0x8000_0000),
@@ -424,7 +436,7 @@ fn t6_lethal_death_seven_steps_and_emission() {
     let w = weapon(1);
     let mut t = target_face(10.0); // draw=0xFFFFFFFF→amount 11→life 0。
     let report = run(
-        &inputs(&w),
+        &mut inputs(&w),
         &AttackCycleState::default(),
         Some(&mut t),
         &mut std::iter::repeat(0xFFFF_FFFF),
@@ -482,7 +494,7 @@ fn t6_lethal_death_seven_steps_and_emission() {
     i.death.flags_0x19 = 0;
     let mut t2 = target_face(10.0);
     let report2 = run(
-        &i,
+        &mut i,
         &AttackCycleState::default(),
         Some(&mut t2),
         &mut std::iter::repeat(0xFFFF_FFFF),
@@ -498,7 +510,7 @@ fn t6_lethal_death_seven_steps_and_emission() {
     i3.death.flags_0x19 = 0x200;
     let mut t3 = target_face(10.0);
     let report3 = run(
-        &i3,
+        &mut i3,
         &AttackCycleState::default(),
         Some(&mut t3),
         &mut std::iter::repeat(0xFFFF_FFFF),
@@ -518,7 +530,7 @@ fn t7_dead_gate_blocks_repeat_hits() {
     let w = weapon(1);
     let mut t = target_face(10.0);
     let r1 = run(
-        &inputs(&w),
+        &mut inputs(&w),
         &AttackCycleState::default(),
         Some(&mut t),
         &mut std::iter::repeat(0xFFFF_FFFF),
@@ -533,7 +545,7 @@ fn t7_dead_gate_blocks_repeat_hits() {
     );
     // 第二击：+0x5c&0x100 已死门→管线 DeadGate 拒（E-0247 重复写零防线）。
     let r2 = run(
-        &inputs(&w),
+        &mut inputs(&w),
         &AttackCycleState::default(),
         Some(&mut t),
         &mut std::iter::repeat(0xFFFF_FFFF),
@@ -620,12 +632,12 @@ fn t9_multi_attack_stream_with_reschedule() {
     let mut draws = [0x8000_0000u64, 0xFFFF_FFFFu64]
         .into_iter()
         .flat_map(|d| [d, d]);
-    let r1 = run(&inputs(&w), &cycle, Some(&mut t), &mut draws.by_ref());
+    let r1 = run(&mut inputs(&w), &cycle, Some(&mut t), &mut draws.by_ref());
     assert!(matches!(r1.outcome, AttackOutcome::Hit { applied, .. } if applied == 7.0));
     // 攻击发生→FUN_6f509f90 重调度。
     cycle.attack_happened(0.0, 1, &values, presence);
     assert_eq!(cycle.timers.due(ChannelId::A), Some(1.0));
-    let r2 = run(&inputs(&w), &cycle, Some(&mut t), &mut draws.by_ref());
+    let r2 = run(&mut inputs(&w), &cycle, Some(&mut t), &mut draws.by_ref());
     assert!(matches!(r2.outcome, AttackOutcome::Hit { applied, .. } if applied == 11.0));
     assert_eq!(t.damage.life.value_78, 30.0 - 7.0 - 11.0);
     // 两击一次死亡皆无。
@@ -648,7 +660,12 @@ fn t10_attacker_halted_blocks_execution() {
     let mut cycle = AttackCycleState::default();
     cycle.halt(); // 死亡处理器第一步 vt+0x98 停单面。
     let mut t = target_face(30.0);
-    let report = run(&inputs(&w), &cycle, Some(&mut t), &mut std::iter::repeat(0));
+    let report = run(
+        &mut inputs(&w),
+        &cycle,
+        Some(&mut t),
+        &mut std::iter::repeat(0),
+    );
     assert_eq!(report.outcome, AttackOutcome::SilentReturn);
     assert!(report.ops.is_empty());
     assert_eq!(t.damage.life.value_78, 30.0, "停单攻击者零伤害");
@@ -706,7 +723,7 @@ fn t12_deterministic_replay() {
         let mut draws = draws_vec.into_iter();
         (
             run(
-                &inputs(&w),
+                &mut inputs(&w),
                 &AttackCycleState::default(),
                 Some(&mut t),
                 &mut draws.by_ref(),
@@ -807,7 +824,7 @@ fn case4_forced_missile_and_flag_gate() {
     i.missile_flag = false;
     let mut t = target_face(30.0);
     let report = run(
-        &i,
+        &mut i,
         &cycle,
         Some(&mut t),
         &mut std::iter::repeat(0x8000_0000),
@@ -826,7 +843,7 @@ fn case4_forced_missile_and_flag_gate() {
     i4.missile_flag = false;
     let mut t4 = target_face(30.0);
     let report4 = run(
-        &i4,
+        &mut i4,
         &cycle,
         Some(&mut t4),
         &mut std::iter::repeat(0x8000_0000),
@@ -849,7 +866,7 @@ fn effect_band_handled_arm() {
     let mut i = inputs(&w);
     i.effect_band_handled = true;
     let mut t = target_face(30.0);
-    let report = run(&i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
+    let report = run(&mut i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
     assert_eq!(
         report.outcome,
         AttackOutcome::EffectBranch {
@@ -3347,7 +3364,7 @@ fn r27_execute_wires_effect_assembly() {
     let mut i = inputs(&w);
     i.effect = asm_inputs();
     let mut t = target_face(30.0);
-    let report = run(&i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
+    let report = run(&mut i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
     let assembled: Vec<_> = report
         .ops
         .iter()
@@ -3414,7 +3431,12 @@ fn r27_execute_wires_effect_assembly() {
     ] {
         let w = weapon(wtype);
         let mut t = target_face(30.0);
-        let report = run(&inputs(&w), &cycle, Some(&mut t), &mut std::iter::repeat(0));
+        let report = run(
+            &mut inputs(&w),
+            &cycle,
+            Some(&mut t),
+            &mut std::iter::repeat(0),
+        );
         let mut want = prefix();
         want.extend([
             AttackChainOp::WeaponSwitch { wtype },
@@ -3441,7 +3463,7 @@ fn r27_execute_wires_effect_assembly() {
         i.ability_flag_0x200 = true;
         i.effect.ability_flag_0x200 = true;
         let mut t = target_face(30.0);
-        let report = run(&i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
+        let report = run(&mut i, &cycle, Some(&mut t), &mut std::iter::repeat(0));
         let mut want = prefix();
         want.extend([
             AttackChainOp::WeaponSwitch { wtype },
