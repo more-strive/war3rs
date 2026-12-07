@@ -233,6 +233,70 @@ pub fn drag_select_slot3_dispatch(code: u32) -> Option<u32> {
         .map(|&(_, body)| body)
 }
 
+// ─────────────────────────
+// 三模式 slot3 臂表（INPUT-EV3 Q1 消费，2026-12-07 INPUT-W3）
+// ─────────────────────────
+
+/// 信号抬起码（0x1a0064；slot14 result==1 臂的成对码）。
+pub const SIG_BUTTON_RELEASE: u32 = 0x1a_0064;
+/// 信号按键码（0x1a0065＝命令卡按钮按下信号；slot14 result==1 臂构造——
+/// 注入链消费面=[`super::handler_stack`]）。
+pub const SIG_BUTTON_PRESS: u32 = 0x1a_0065;
+
+/// CDragScrollMode slot3（0x6f39fcd0）臂表（INPUT-EV3 Q1 逐项；**档面标
+/// 「五臂」而列名恰四——第五臂未转录＝登记**，表按列名四项落）。
+pub const DRAG_SCROLL_ARMS: [(u32, u32); 4] = [
+    (SIG_BUTTON_RELEASE, 0x6f3a_5da0),
+    (SIG_BUTTON_PRESS, 0x6f3a_0f50),
+    (SIG_DRAG_COMPLETE, 0x6f3a_6a00),
+    (super::router_arms::mouse_codes::C9_PRESS, 0x6f3a_4fa0),
+];
+
+/// CSignalMode slot3（0x6f3a0920）臂表（五项；0x10064/0x40060064 为档面
+/// 字面码原样）。
+pub const SIGNAL_ARMS: [(u32, u32); 5] = [
+    (SIG_BUTTON_RELEASE, 0x6f3a_5df0),
+    (0x0001_0064, 0x6f3a_4aa0),
+    (SIG_BUTTON_PRESS, 0x6f3a_0fa0),
+    (SIG_DRAG_COMPLETE, 0x6f3a_0250),
+    (super::router_arms::key_codes::ESC_MAIN, 0x6f3a_1f00),
+];
+
+/// CTargetMode slot3（0x6f3a09b0）臂表（六项；0x10064/0x30064/0x30065 为
+/// 档面字面码原样）。
+pub const TARGET_ARMS: [(u32, u32); 6] = [
+    (0x0001_0064, 0x6f3a_4af0),
+    (0x0003_0064, 0x6f39_f3e0),
+    (0x0003_0065, 0x6f3a_1aa0),
+    (super::router_arms::mouse_codes::C9_PRESS, 0x6f3a_5530),
+    (super::router_arms::mouse_codes::CA_MOVE, 0x6f3a_1920),
+    (SIG_BUTTON_RELEASE, 0x6f3a_0a14),
+];
+
+/// 模式身份（臂表选择键；与 [`MODE_SLOT3_ARMS`] 位序对齐）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModeKind {
+    Target,
+    DragSelect,
+    DragScroll,
+    Signal,
+}
+
+/// 模式对象 slot3 分派（三模式臂表查臂；他码返 None＝不消费返 0 形）。
+/// CDragSelect 走 [`drag_select_slot3_dispatch`] 同表。
+pub fn dispatch_mode_arm(kind: ModeKind, code: u32) -> Option<u32> {
+    let table: &[(u32, u32)] = match kind {
+        ModeKind::Target => &TARGET_ARMS,
+        ModeKind::DragSelect => &DRAG_SELECT_ARMS,
+        ModeKind::DragScroll => &DRAG_SCROLL_ARMS,
+        ModeKind::Signal => &SIGNAL_ARMS,
+    };
+    table
+        .iter()
+        .find(|(c, _)| *c == code)
+        .map(|&(_, body)| body)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,5 +379,63 @@ mod tests {
         assert!(SELECTION_APPLY_HOSTS.contains(&FN_POINT_SELECT_CORE));
         assert!(SELECTION_APPLY_HOSTS.contains(&crate::game_input::selection::FN_GROUP_RECALL_UI));
         assert_eq!(SELECTION_APPLY_HOSTS.len(), 6);
+    }
+
+    /// 三模式臂表（INPUT-EV3 Q1 逐项）：0x1a0065 注入臂归属、字面码原样、
+    /// 他码返 None。
+    #[test]
+    fn mode_arm_tables_ev3() {
+        use crate::game_input::router_arms::{key_codes, mouse_codes};
+        // CDragScroll 四臂（档面「五臂」列名四——登记注记在常量上）。
+        assert_eq!(DRAG_SCROLL_ARMS.len(), 4);
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::DragScroll, SIG_BUTTON_PRESS),
+            Some(0x6f3a_0f50)
+        );
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::DragScroll, SIG_BUTTON_RELEASE),
+            Some(0x6f3a_5da0)
+        );
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::DragScroll, SIG_DRAG_COMPLETE),
+            Some(0x6f3a_6a00)
+        );
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::DragScroll, mouse_codes::C9_PRESS),
+            Some(0x6f3a_4fa0)
+        );
+        // CSignal 五臂。
+        assert_eq!(SIGNAL_ARMS.len(), 5);
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::Signal, SIG_BUTTON_PRESS),
+            Some(0x6f3a_0fa0)
+        );
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::Signal, 0x0001_0064),
+            Some(0x6f3a_4aa0)
+        );
+        assert_eq!(dispatch_mode_arm(ModeKind::Signal, 0x0003_0064), None);
+        // CTarget 六臂。
+        assert_eq!(TARGET_ARMS.len(), 6);
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::Target, 0x0003_0065),
+            Some(0x6f3a_1aa0)
+        );
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::Target, mouse_codes::CA_MOVE),
+            Some(0x6f3a_1920)
+        );
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::Target, SIG_BUTTON_RELEASE),
+            Some(0x6f3a_0a14)
+        );
+        assert_eq!(
+            dispatch_mode_arm(ModeKind::Target, key_codes::ESC_MAIN),
+            None,
+            "CTarget 无 ESC 臂（档面列名六项不含）"
+        );
+        // 两信号码互异且与拖拽码不撞。
+        assert_ne!(SIG_BUTTON_PRESS, SIG_BUTTON_RELEASE);
+        assert_ne!(SIG_BUTTON_PRESS, SIG_DRAG_COMPLETE);
     }
 }

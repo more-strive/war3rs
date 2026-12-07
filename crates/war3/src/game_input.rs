@@ -43,9 +43,17 @@ use crate::window::pump::{is_activate_type, targets::OBJ_FLAGS_NO_ACTIVATE};
 /// 能力按钮事件臂与派发合同（E-0335 INPUT-EV2 增补 Q1 消费，2026-12-06
 /// INPUT-W——CAbilityButton 基类语义＋键表走查＋刷新侧链锚）。
 pub mod ability_button;
+/// CAbilityButton 派生类 +0x340/+0x344 覆写（E-0335 INPUT-EV3 增补 Q8 消费，
+/// 2026-12-07 INPUT-W3——92 派生类普查分型＋基 no-op＋Spell/Aura/InProgress
+/// 三型 +0x340 逐句）。
+pub mod ability_override;
 /// 对局命令分发注册链（E-0335 INPUT-EV2 增补 Q2 消费，2026-12-06 INPUT-W
 /// ——15 项注册表＋64 桶哈希＋包装观察者 thunk＋命令对象布局）。
 pub mod cmd_dispatch;
+/// 注入链与 handler 栈（E-0335 INPUT-EV3 增补 Q1 消费，2026-12-07 INPUT-W3
+/// ——0x1a0065 信号→CGameUI slot3 门→[0x1b4] 转发→模式臂→存档栈顶 slot3
+/// 直调闭环；切换体主干序＋存档栈两原语＋注入体三臂逐句）。
+pub mod handler_stack;
 /// 输入三目标全局写站与 setter 纯核（E-0335 INPUT-EV3 增补 Q2 消费，
 /// 2026-12-06 INPUT-W2——五全局 12 写站清单＋通知对显式输出；静态字节钉级，
 /// 不接调用方不改读方）。
@@ -70,6 +78,10 @@ pub mod router_arms;
 /// 对局选择域：选集存储/变更+控制组+选择族命令构造与 wire 序列化
 /// （E-0262 消费刀，2026-11-17——选择命令数据链，不含输入起源）。
 pub mod selection;
+/// 选择提交原语 FUN_6f373c00 逐句模型（E-0335 INPUT-EV3 增补 Q5 消费，
+/// 2026-12-07 INPUT-W3——九步控制流＋预算 0xc 消费点逐句；谓词/TRefCnt=
+/// 显式输入）。
+pub mod selection_commit;
 /// 输入来源域与环记录/winit 归一化（E-0174 D7 × E-0117 ②④ × E-0094 ④）。
 pub mod source;
 /// winit 宿主输入适配面（render 门——winit 为 render feature 依赖；P1
@@ -85,7 +97,17 @@ pub use ability_button::{
     DisabledDirectFireReadings, KeyTable, KeyTableNode, KeyTableRefs, RegisterOutcome,
     Slot3Handler, Slot5Host, WalkEvent, WalkReport,
 };
+pub use ability_override::{
+    aura_press, base_press, base_release, inprogress_press, spell_press, OverrideKind, OverrideRow,
+    SpellPressOutcome, OVERRIDE_CENSUS,
+};
 pub use cmd_dispatch::{wire_code, CommandObject, CommandRegistry, RegNode, REGISTRY_TABLE};
+pub use handler_stack::{
+    inject_scroll_press, key_dispatch_forward, restore_top, signal_press_arm, slot14_signal_arm,
+    slot3_gate, switch_handler, ChainOutcome, CursorInfoFrame, DispatchOutcome, GameUiState,
+    HandlerArchiveStack, HandlerOps, InjectOutcome, InjectReleaseRecord, KeyForwardOutcome,
+    SignalArmRecord, SignalPressEvent, Slot14ArmInputs, Slot14Outcome, SwitchRecord,
+};
 pub use input_targets::{
     active_set, capture_cond_clear, capture_set, focus_cond, focus_set, key_broadcast_set,
     takeover_set, KeyBroadcastOutcome, NotifyCall, SetterOutcome, WriteForm, WriteStation,
@@ -97,7 +119,10 @@ pub use layout_anchors::{
     CCOMMANDBAR_VT, CSELECTION_CTOR, CSELECTION_CTOR_STATIONS, CSELECTION_VT, CUNITSET_VT,
     CWORLDFRAME_CTOR, CWORLDFRAME_VT,
 };
-pub use modes::{drag_select_slot3_dispatch, DragCompleteEvent, SIG_DRAG_COMPLETE};
+pub use modes::{
+    dispatch_mode_arm, drag_select_slot3_dispatch, DragCompleteEvent, ModeKind, SIG_BUTTON_PRESS,
+    SIG_BUTTON_RELEASE, SIG_DRAG_COMPLETE,
+};
 pub use pickup::{
     comparator, cursor_class_gates, pick_nearest, CursorGateInputs, CursorGateOutcome,
     PickupOutcome, PickupScan, PickupUnit, SortStability, CURSOR_Y_THRESHOLD,
@@ -113,6 +138,10 @@ pub use route::{
 pub use router_arms::{
     resolve_target, route_key, route_mouse, InputEventSnapshot, InputTargets, KeyDispatch,
     KeyTargets, MouseDispatch,
+};
+pub use selection_commit::{
+    commit, CommitInputs, CommitMember, CommitPath, CommitRefs, CommitReport, CommitSnapshot,
+    MemberFacts, SlotValidBits,
 };
 pub use source::{
     class_of_event, class_of_normalized, host_close, host_focus, host_mouse_button,
