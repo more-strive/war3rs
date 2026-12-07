@@ -98,6 +98,7 @@
 - `battle_boolexpr_e0211` **93/93**（80→+13：shell.rs 7＋slot8.rs 6）；
 - `jass_stream_e0211` 19／`jass_tick_exec_e0211_e0231` 23／`jass_vm_exec_e0211` 7／`native_coverage_audit_e0211` 15／`trigger_events_e0211` 11／`variable_events_e0242` 4（同域六套件 79 测全绿）；
 - `cargo check -p war3 --all-targets` EXIT=0（本窗九文件零新增告警）；
+- `evidence_index_format` **5/5 EXIT=0**（提交后 HEAD=ca621b67 终态文档同步隔离树实跑——EVIDENCE 开发段 40 字≤45 机械锁）；
 - rustfmt 九触及件全过、抽查幂等（新件逐字节复跑一致）；行尾原生保持（LF 五件：stream_vm/boolexpr mod/slot8_band/shell/slot8；CRLF 四件：runtime/boolexpr_eval/nested/根测试——全纯无混合）；
 - LNK1104 一次（七套件并发链失败）＝`--no-run` 一轮收敛复跑绿；
 - 首跑红四测自纠如实：①Z-3 摘要 sha 钉测试误用相对路径（workdir 不符）②station_blob 两模板异字节断言误写四字节（LE 高三字节同 0，实异恰 1 字节＝[+0xc] 低字节）③C14 raw session 未跑 `<init>`＝全局声明面以 VarCell 显式种子承载〔arr=STRING/pump_hits=INTEGER〕④超时 e2e 漏 run_fn("arm")＋tick 时刻沿 domain.rs 用 0.06。
@@ -114,3 +115,8 @@
 ## 班中在途件对账（零触碰零卷入）
 
 - 他窗新在途（班中先后出现）：`blight_core.rs`（BLIGHT 消费窗半成品，破 lib 编译——本窗零触碰走隔离树）、`units.rs`/`state.rs`（tick_exec 域他窗在途）、`world_entry/**`（FHDRV-W 已落 R161）、`flow_save.rs`×2＋`cache_hashtable_natives.rs`（SAVELD-W2）、`e0231.md`（TIMER-EV2）、`e0335.md`（归属不明）；开工时 rustfmt 残留两件（stream_vm.rs/ai_natives/entry.rs）机械证 format-only 后 checkout 还原（本窗基线净化，与在途改动无关）。
+
+## 提交与共享文档对账
+
+- 主提交＝**ca621b67**（14 文件：9 代码/测试＋e0211.md 直列追加＋三共享文档 BLOBFILE 自 HEAD=31b9fc78 字节构造＋本记录）；提交后 `git diff HEAD~1 HEAD` 三共享文档逐行核他窗段落存在性全过＝EVIDENCE 仅 E-0211 行变更（R122 段保留＋本窗 token 追加、E-0313 行零牵连）／TRACKS 仅 TR-BATTLE 行变更（R162 头插、R161 FHDRV-W/R160 BLIGHT-EV2/R159 段全保留）／台账 +8 行零删除（R160/R161 节原样）；CR 总数守恒（EVIDENCE/TRACKS 各恰 1）；台账梯次 …R160/R161/R162 零重复。
+- 收班补记＝本小提交（任务记录验证结果补 evidence_index_format 读数与提交号）。
