@@ -175,6 +175,7 @@ use crate::render::frameui::{walk_screen, DrawList};
 pub mod backdrop;
 pub mod context;
 pub mod data;
+pub mod emission;
 pub mod minimap;
 pub mod portrait;
 pub mod resources;

@@ -36,7 +36,9 @@
 //!   句沿留登记（已取证未消费清单）。
 //!
 //! **屏上发射不在本契约**（登记不造帧——String 帧矩形/盖命中测试/字形 quad
-//! 入口清单见 e0333.md 消费注记三）。[`super::chain::BindOp::FpsText`]/
+//! 入口清单见 e0333.md 消费注记三；该清单已由 HUD-W5 消费＝
+//! [`crate::game_hud::emission`]——`FDF_ANCHORS`/盖几何/绑定常数与本契约的
+//! FPS/mem 锚均为其发射面输入）。[`super::chain::BindOp::FpsText`]/
 //! [`super::chain::BindOp::MemText`] 自本增补起带接收者落点字段。
 //!
 //! 验收＝`tests/battle_hud_e0333c.rs`（static §1/§2/§3/§4/§7 机械解析＋
@@ -123,6 +125,13 @@ pub const FDF_ANCHORS: [(usize, f32, f32); 4] = [
 /// ＋Width 0.07578125／Height 0.01640625（语料档承载——非 §7 子串钉，登记
 /// 「已取证未消费：FDF String 语句解析」，本契约只钉值）。
 pub const FDF_UPKEEP_WIDTH: f32 = 0.0757_8125;
+/// JUSTIFYCENTER 帧槽（语料档：UpkeepText 独立声明；余三 INHERITS 帧
+/// ＝JUSTIFYRIGHT——语料档声明序逐帧对位，屏上发射面（game_hud::emission）
+/// 消费。HUD-W5 追加，语料档 sha16 `88a62703a9a8a023` 钉定）。
+pub const FDF_JUSTIFY_CENTER_SLOT: usize = 0x12c;
+/// 全部四帧无 FontJustificationV 声明（语料档直读）⇒ 垂直对齐＝构造清零面
+/// 0＝JUSTIFYTOP（E-0224② 编码 0x175→0）。HUD-W5 追加。
+pub const FDF_JUSTIFY_V_UNDECLARED: bool = true;
 /// 语料档路径（MPQ 内形态）。
 pub const FDF_PATH: &str = "UI\\FrameDef\\UI\\ResourceBar.fdf";
 /// 语料档 sha256 前 16 位。

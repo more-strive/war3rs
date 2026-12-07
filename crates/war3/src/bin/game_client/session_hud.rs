@@ -38,7 +38,10 @@
 //!   的产品承载 `verdict_cell`（旧名「胜负布尔格」，E-0255 增补一沿留①′）
 //!   与 state 11 的接线归 E-0255 归属窗（e0333 消费注记未决项）；
 //! - 读数站文本/色值写方已落 `war3::game_hud::resources::stations`（E-0333
-//!   ④）；**屏上文本发射无帧域承载**（E-0209 沿留）——只透出数值面；
+//!   ④）；屏上文本发射面已落 `war3::game_hud::emission`（E-0333 消费注记三
+//!   (e) 屏上发射边界清单三件——HUD-W5 消费：String 帧字形 quad／盖命中
+//!   测试／tooltip final_layout quad，quad/纹理记录承载）——本链仍只透出
+//!   数值面（发射面消费＝调用方按 `emission` 域组合，接入归后续窗）；
 //! - 本机槽/观察槽=显式输入（宿主 +0x28 word 写方未接线）。
 
 use std::collections::BTreeMap;
