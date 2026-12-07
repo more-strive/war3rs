@@ -36,6 +36,8 @@ mod select;
 mod tech;
 mod world_aux;
 
+pub(crate) use world_aux::blight_bounds;
+
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};

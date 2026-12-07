@@ -411,6 +411,57 @@ pub const TRIGGER_FIELD_NOTES: [&str; 6] = [
     "+0x78 raw（语义未证——E-0211 沿留，承载不应用）",
 ];
 
+// ---------------------------------------------------------------------------
+// blight 域存档面（E-0278 增补（JGAP-EV）§Q5 FUN_6f473110 体级，2026-12-07
+// JGAP-Q6-W 消费窗；写入体转录＝站级，捕获源/枚举序未证不入五面模型帧）
+// ---------------------------------------------------------------------------
+
+/// blight 域序列化写体入口（`FUN_6f473110`，jgap-ev-static.txt §Q5 全 26 条；
+/// `0x6f473160`=体中段标号非入口——尾段=+0x58 写+ret 4）。
+pub const FN_BLIGHT_SAVE_WRITE: u32 = 0x6f47_3110;
+/// blight 域对象 vtable 基（`0x6f9adca0`；+0x50=槽 20＝SaveGame 序列化环
+/// `call [eax+0x50]` 域；.rdata 引用 `0x6f9adcf0`＝+0x50 槽位自证）。
+pub const BLIGHT_VT_BASE: u32 = 0x6f9a_dca0;
+
+/// blight 域七字段序（E-0278 增补（JGAP-EV）§Q5 体级直录）：`(域对象偏移,
+/// 是否 f32)`，序＝`FUN_6f04e1d0`（dword 写原语，E-0210 同体）{+0x20,+0x38}
+/// →`FUN_6f0527d0`（f32 写原语）{+0x40,+0x48,+0x50}→`FUN_6f04e1d0`
+/// {+0x54,+0x58}——存档序列化域第二体级字段序证据（第一=触发器六字段）。
+pub const BLIGHT_SAVE_FIELDS: [(u32, bool); 7] = [
+    (0x20, false),
+    (0x38, false),
+    (0x40, true),
+    (0x48, true),
+    (0x50, true),
+    (0x54, false),
+    (0x58, false),
+];
+
+/// 一个 blight 域存档面（七字段序=[`BLIGHT_SAVE_FIELDS`]；字段=raw 位型——
+/// 七域语义未证；域对象枚举序=序列化环调用面未开（E-0211 槽 18 形只在触发
+/// 器域钉过），捕获侧未接线＝不入 [`SavegameContent`] 模型帧）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlightDomainSaveFace {
+    /// 七字段 raw 位型（序=[`BLIGHT_SAVE_FIELDS`]；f32 域按位型直写）。
+    pub fields: [u32; 7],
+}
+
+/// `FUN_6f473110` blight 域序列化写体站级转录（jgap-ev-static.txt §Q5 直录）：
+/// ecx=域对象(this)、[ebp+8]=流写器、`ret 4`；dword 域写站形
+/// `push [edi+off]→call`（ecx=写器）、f32 域写站形
+/// `mov eax,[edi+off]→mov [ebp+8],eax→lea edx,[ebp+8]→call`（值经栈槽、
+/// edx=&槽）；序=[`BLIGHT_SAVE_FIELDS`]。
+pub fn blight_domain_save_write(w: &mut WireWriter, face: &BlightDomainSaveFace) {
+    for (&(off, is_float), &raw) in BLIGHT_SAVE_FIELDS.iter().zip(face.fields.iter()) {
+        let _ = off; // 偏移注记（字段语义未证＝raw 承载，见档头）
+        if is_float {
+            w.write_float(f32::from_bits(raw)); // FUN_6f0527d0（IEEE LE）
+        } else {
+            w.write_dword(raw); // FUN_6f04e1d0
+        }
+    }
+}
+
 /// 一条触发器存档面（六字段序=[`TRIGGER_SAVE_FIELDS`]；句柄=身份标签，
 /// 模型层——原版写方枚举序未证）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -461,6 +512,9 @@ pub const SAVEGAME_PENDING: &[&str] = &[
      ——脚本全局/串堆不入档，恢复后脚本域=重新装载产物",
     "触发器写方枚举序/档内身份编码未证——句柄=模型身份标签；未注册触发器\
      不入捕获面",
+    "blight 域面（E-0278 增补 JGAP-EV §Q5 FUN_6f473110 七字段序）捕获源与\
+     序列化环枚举序未证——写入体转录与面类型在库（blight_domain_save_write），\
+     未入五面模型帧",
 ];
 
 // ---------------------------------------------------------------------------

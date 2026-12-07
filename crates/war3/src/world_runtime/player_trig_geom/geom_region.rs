@@ -140,15 +140,26 @@ pub struct RegionRecord {
     pub destroy_requested: bool,
 }
 
-/// `SetBlightRect` 写操作日志条目（C8.1 对拍＋U3 视觉刷新边界）。
+/// `SetBlightRect` 写操作日志条目（C8.1 对拍＋U3 视觉刷新边界＋E-0278 增补
+/// （JGAP-EV）§Q5 本体升级，2026-12-07 JGAP-Q6-W）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BlightWriteRecord {
     pub player_slot: i32,
+    /// 玩家掩码（本体 0x6f1f406e..0x6f1f4081：slot byte→`1u16<<(slot&31)`
+    /// movzx——刷写原语 value 实参；[`crate::world_runtime::player_trig_geom::
+    /// blight_core::blight_slot_mask`] 形）。
+    pub player_mask: u32,
     /// 对齐后的 `[min_y, min_x, max_y, max_x]`。
     pub aligned_rect: [f32; 4],
-    /// 固定寻路位 `0x20`。
+    /// 固定寻路位 `0x20`（`0x6f472713: mov dl, 0x20`）。
     pub path_bit: u8,
     pub add_blight: bool,
+    /// 布防门控（`0x6f47276a: test eax,eax; je`——add≠0 才布防
+    /// `0x6f02f3f0(0x4fb0000, callback 0x6f472880)`；消费域＝事件系统沿留）。
+    pub event_armed: bool,
+    /// 刷写原语钳后格界 `[x0, y0, x1, y1]`（`0x6f473a70` cells_clamped——
+    /// 负→0、上界 [W-1]/[H-1]；记录面，格效果沿既有 C8.1 round 口径）。
+    pub brush_cells: [i32; 4],
 }
 
 /// P4 几何/区域/荒地/高度采样扩展仓库。
@@ -161,6 +172,13 @@ pub struct GeomRegionStore {
     /// `SetBlightRect` 对齐写记录与荒地 128 格集合。
     pub blight_log: Vec<BlightWriteRecord>,
     pub blight_cells: BTreeSet<(i32, i32)>,
+    /// `0x6f473a70` 刷写原语站记录（SetBlightRect 升级域；SetBlightLoc 臂
+    /// 刷写面经 blight_loc_log 承载——行填 callee 体未逐＝行站实参记录）。
+    pub blight_brush_log: Vec<crate::world_runtime::player_trig_geom::blight_core::BlightBrushCall>,
+    /// `FUN_6f472160` SetBlightLoc 写方核站级转录记录（E-0278 增补（JGAP-EV）
+    /// §Q5＋JGAP-Q6-W 补录；tile 核体未逐＝依赖接口登记）。
+    pub blight_loc_log:
+        Vec<crate::world_runtime::player_trig_geom::blight_core::BlightLocWriteRecord>,
     /// `GetLocationZ` 显式地形高度采样表（键 = `(x.to_bits(), y.to_bits())`，优先于默认 0.0）。
     pub terrain_z_samples: BTreeMap<(u32, u32), f32>,
     /// `GetLocationZ` 显式可行走装饰物高度表（`Some(z)` 时取 `max(terrain_z, z)`）。
@@ -306,19 +324,43 @@ impl GeomRegionStore {
         }
     }
 
-    /// `SetBlightRect`（`0x6f1f4030 -> 0x6f472530`，C8.1）。
+    /// `SetBlightRect`（`0x6f1f4030 -> 0x6f472530`，C8.1＋E-0278 增补
+    /// （JGAP-EV）§Q5 本体升级：mask=刷写 value 实参、布防仅 add≠0
+    /// （`0x6f47276a: test eax,eax; je`）、刷写原语 `0x6f473a70` 站记录）。
+    /// `grid_wh`＝寻路格网界（宿主供给——刷写原语钳形）。
     pub fn apply_blight_rect(
         &mut self,
         player_slot: i32,
+        player_mask: u32,
         rect: RectRecord,
         add_blight: bool,
+        grid_wh: (i32, i32),
     ) -> BlightWriteRecord {
         let aligned = align_blight_rect(rect);
+        // 刷写原语站记录（格量化沿既有 C8.1 round 口径——0x6f1ce680 网格
+        // 对象原点/缩放未取，不混改格效果；钳形＝blight_brush_6f473a70 单源）。
+        let qx = |v: f32| (v / BLIGHT_STEP).round() as i32;
+        let brush = crate::world_runtime::player_trig_geom::blight_core::blight_brush_6f473a70(
+            grid_wh,
+            add_blight,
+            player_mask,
+            [
+                qx(aligned[1]),
+                qx(aligned[0]),
+                qx(aligned[3]),
+                qx(aligned[2]),
+            ],
+        );
+        let brush_cells = brush.cells_clamped;
+        self.blight_brush_log.push(brush);
         let rec = BlightWriteRecord {
             player_slot,
+            player_mask,
             aligned_rect: aligned,
             path_bit: PATHING_BIT_BLIGHT,
             add_blight,
+            event_armed: add_blight,
+            brush_cells,
         };
         self.blight_log.push(rec);
 

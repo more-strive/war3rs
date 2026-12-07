@@ -18,12 +18,17 @@
 //!   `UnitApplyTimedLife`（7+1 族 4CC、`SUMMONED(4)`、人口退还防重退、`0xd01c4` 与到期致死）
 //!   及 `UnitPauseTimedLife`、`SetUnitBlendTime`、`SetUnitTimeScale`、`SetUnitFacingTimed`。
 
+pub mod blight_core;
 pub mod coroutine;
 pub mod geom_region;
 pub mod player;
 pub mod timer_unit;
 pub mod trigger_event;
 
+pub use blight_core::{
+    align_blight_radius, blight_brush_6f473a70, blight_loc_write_6f472160, blight_slot_mask,
+    BlightBrushCall, BlightLocWriteRecord, BlightTileCoreCall,
+};
 pub use coroutine::{CoroutineFrameState, JassCoroutineFrame, SyncBarrierRecord, CMD_SYNC_READY};
 pub use geom_region::{
     align_blight_coord, align_blight_rect, clamp_and_fold_rect, move_rect_to, rect_center_x,

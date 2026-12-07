@@ -532,7 +532,9 @@ fn blight_at(core: &TickExecCore, x: f32, y: f32) -> bool {
 }
 
 /// `SetBlight` 圆域的地图 128 格界（寻路格网只覆盖地图——界外格无可观测写）。
-fn blight_bounds(dom: &TerrainDomain) -> (i32, i32, i32, i32) {
+/// `pub(crate)`：SetBlightLoc 臂（tick_exec/native/units.rs）U-M12 圆域最小
+/// 读法同源消费（JGAP-Q6-W）。
+pub(crate) fn blight_bounds(dom: &TerrainDomain) -> (i32, i32, i32, i32) {
     let step = world_aux::BLIGHT_STEP;
     (
         (dom.min_x / step).floor() as i32 - 1,

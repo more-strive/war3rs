@@ -260,10 +260,18 @@ pub(super) fn dispatch_geom_region(
                 core.rects.get(&int_arg(args, 1)).copied(),
             ) {
                 let add = bool_arg(args, 2);
+                // 本体 0x6f1f406e..0x6f1f4081：slot byte→`1u16<<(slot&31)`
+                // movzx＝刷写 value 实参；界＝宿主寻路格网（刷写原语钳形）。
+                let mask =
+                    crate::world_runtime::player_trig_geom::blight_core::blight_slot_mask(slot);
+                let grid_wh = {
+                    let grid = &core.terrain_widget.pathing;
+                    (grid.width() as i32, grid.height() as i32)
+                };
                 let rec = core
                     .player_trig_geom
                     .geom
-                    .apply_blight_rect(slot, rect, add);
+                    .apply_blight_rect(slot, mask, rect, add, grid_wh);
                 apply_blight_pathing_bit(core, rec.aligned_rect, add);
             }
             null_slot()

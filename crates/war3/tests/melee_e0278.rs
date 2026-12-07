@@ -297,13 +297,13 @@ fn goldmine_factory_and_target_order() {
 /// - `RecycleGuardPosition`：E-0278 增补（JGAP-EV）§Q6＋JGAP-Q5-W（R145）真臂
 ///   落码（FUN_6f892d20 三体站级转录）——空参按「FUN_6f1d1550 解析门→null→
 ///   静默 ret」返回 nothing；该旧锚自本窗起退役，消费验收=battle_recycle_guard_e0278。
+/// - `SetBlightLoc`：E-0278 增补（JGAP-EV）§Q5＋JGAP-Q6-W（R152）真臂落码
+///   （FUN_6f472160 写方核站级转录）——空参按「player 门 0x6f1d03d0→null→
+///   静默 void」返回 nothing；该旧锚自本窗起退役，消费验收=battle_blight_core_e0278。
 #[test]
 fn structured_rejections_carry_evidence() {
     let mut core = TickExecCore::new();
-    for (name, anchor) in [
-        ("SetBlightLoc", 0x6f1f_3f80),
-        ("GetTournamentScore", 0x6f1e_5b40),
-    ] {
+    for (name, anchor) in [("GetTournamentScore", 0x6f1e_5b40)] {
         let err = core.try_call(name, &[]).unwrap_err();
         assert!(err.anchor == anchor, "{name} 锚位不符");
     }

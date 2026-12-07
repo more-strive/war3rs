@@ -508,14 +508,53 @@ impl TickExecCore {
                 }
                 Ok(null_slot())
             }
-            // FUN_6f1f3f80（e0253 §6）：player+loc 双门→slot byte→
-            // FUN_6f472160 写方（softfloat 坐标对+FUN_6f473180 blight tile
-            // 核+FUN_6f02f3c0 事件布防 0x4fb0000）——blight 地形域深体。
-            "SetBlightLoc" => Err(unsupported(
-                name,
-                "blight 地形写方 FUN_6f473160/6f473180 域未逐（E-0278 面⑦）",
-                0x6f1f_3f80,
-            )),
+            // FUN_6f1f3f80（e0253 §6＋e0278 增补（JGAP-EV）§Q5＋JGAP-Q6-W
+            // 本体补录全 32 条，2026-12-07 R152 真臂）：player 门 0x6f1d03d0
+            // （null je 静默 void）→slot byte `[player+0x30]`→mask=
+            // `1u16<<(slot&31)` movzx（16 位移位）→loc 门 0x6f1d0010（null
+            // 静默）→x=[loc+0x24]/y=[loc+0x28]→0x6f02f150 域钳→
+            // `FUN_6f472160(ecx=&点, edx=radius, 栈 add/mask/0)`。核链
+            // [`Self` 域 blight_loc_write_6f472160 站级转录]：中心/半径 128
+            // 对齐→tile 核 FUN_6f473180 调用站（体未逐＝依赖接口沿留）→
+            // add 布防 0x4fb0000/callback 0x6f472880（0x6f02f3c0 七推形）／
+            // add==0 移除 stat 对（0x6f472bd0/0x6f472bf0）。格效果＝U-M12
+            // 圆域最小读法（blight_disc_cells×r'，radius≤0→零格＝r' 对
+            // 0/1 位级归 0 的退化面）经 apply_blight_cells 单源；tile 核
+            // 逐格判式沿留＝消费注记未决 1。
+            "SetBlightLoc" => {
+                let Some(slot) = player_slot_of(handle_arg(args, 0)) else {
+                    return Some(Ok(null_slot()));
+                };
+                let Some(loc) = self.location_of(handle_arg(args, 1)) else {
+                    return Some(Ok(null_slot()));
+                };
+                let radius = real_arg(args, 2);
+                let add = args.get(3).map(|s| s.value != 0).unwrap_or(false);
+                let (cx, cy, bounds) = {
+                    let dom = self.terrain_widget.terrain.domain();
+                    let (cx, cy) = dom.clamp_xy(loc.x, loc.y);
+                    let bounds = crate::script_runtime::misc_ui_flow_natives::blight_bounds(&dom);
+                    (cx, cy, bounds)
+                };
+                let rec =
+                    crate::world_runtime::player_trig_geom::blight_core::blight_loc_write_6f472160(
+                        slot,
+                        [cx, cy],
+                        radius,
+                        add,
+                    );
+                // 格效果＝U-M12 圆域最小读法（对齐中心＋对齐半径 r'；
+                // blight_disc_cells 内部再对齐＝幂等）。
+                let cells = crate::world_runtime::misc_ui_flow::world_aux::blight_disc_cells(
+                    cx,
+                    cy,
+                    rec.radius_aligned,
+                    Some(bounds),
+                );
+                self.player_trig_geom.geom.blight_loc_log.push(rec);
+                self.apply_blight_cells(cells.into_iter(), add);
+                Ok(null_slot())
+            }
             // FUN_6f1fa700（e0253 §3）：unit 门→位置读→FUN_6f63a040 物品
             // 创建→双门→[item+0x20]|=0x100→句柄——CItem 域深体沿留。
             "UnitAddItemById" => Err(unsupported(
