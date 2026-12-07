@@ -224,11 +224,20 @@ mod tests {
             shift2: 16,
             shift3: 24,
         };
-        let chans = [1.0, 0.0, 0.0, 1.0];
-        assert_eq!(apply15_pack(&chans, &map_a), 0xff00_00ff, "map_a 形");
+        // 非对称通道样本：四量化值互异（255/127/63/191）⇒ 两映射结果互异可区分；
+        // 原样本 [1.0,0.0,0.0,1.0] 只有通道 0/3 两枚 255，镜像映射同得
+        // 0xFF0000FF＝不可区分（旧 map_b 期望 0x0000ffff 与输入不自洽）。
+        // 逐位推导（§X2 钉形：×255.0f→cvttss2si 截断→u8 钳→shl 累或）：
+        // 1.0→0xFF、0.5→127.5→0x7F、0.25→63.75→0x3F、0.75→191.25→0xBF。
+        let chans = [1.0, 0.5, 0.25, 0.75];
+        assert_eq!(
+            apply15_pack(&chans, &map_a),
+            0xff7f_3fbf, // 255<<24 | 127<<16 | 63<<8 | 191
+            "map_a 形（枚举承载≠断言原版）"
+        );
         assert_eq!(
             apply15_pack(&chans, &map_b),
-            0x0000_ffff,
+            0xbf3f_7fff, // 255 | 127<<8 | 63<<16 | 191<<24
             "map_b 形（枚举承载≠断言原版）"
         );
         // u8 钳：1.2×255=306→(int)306→&0xff=50。
@@ -272,48 +281,74 @@ mod tests {
         );
         let (fwd, writes) = apply23_colour_channels([true, true], 6, 0x11, 0x22);
         assert_eq!(fwd, vec![0x1a8, 0x1ac]);
-        assert_eq!(writes.len(), 1, "bit2→[def+0x20c]=[this+0x1b4]");
-        assert_eq!(writes[0], (APPLY23_WRITE2_STATION, 0x20c, 0x22));
+        // gate=6＝bit1+bit2 同置：两写站都执行（§X3.a23_writes 两门各自独立），
+        // 体序＝站址序（0x6f094809 < 0x6f094825）。
+        assert_eq!(
+            writes,
+            vec![
+                (APPLY23_WRITE1_STATION, 0x214, 0x11),
+                (APPLY23_WRITE2_STATION, 0x20c, 0x22),
+            ],
+            "双门：bit1→[def+0x214]=[this+0x1b0] 先行，bit2→[def+0x20c]=[this+0x1b4] 随后"
+        );
         let (_, writes) = apply23_colour_channels([false, false], 0, 0, 0);
         assert!(writes.is_empty());
     }
 
-    /// 谓词四步短路序（闭包注入三体）。
+    /// 谓词四步短路序（闭包注入三体；键选择＝§X4.keysel：arg≠0→0xaa、
+    /// arg==0→0xa8——键在场闭包匹配实际所选键，传入键值逐次钉）。
     #[test]
     fn predicate_short_circuit() {
         let calls_cell = std::cell::RefCell::new(Vec::<&'static str>::new());
+        let keys_cell = std::cell::RefCell::new(Vec::<u32>::new());
         let mgr = || {
             calls_cell.borrow_mut().push("mgr");
             1u32
         };
-        let exists = |k: u32| {
+        // 键在场闭包：匹配实际所选键——非零入参实选 0xaa（旧用例只认 0xa8，
+        // 与 arg=1 的实选键不匹配＝断言与键选择不自洽，按 §X4.keysel 修正）。
+        let exists_aa = |k: u32| {
             calls_cell.borrow_mut().push("exists");
-            u32::from(k == 0xa8) // 键 0xa8 已在场
+            keys_cell.borrow_mut().push(k);
+            u32::from(k == 0xaa) // 键 0xaa 已在场
         };
         let tail = |v: u32| {
             calls_cell.borrow_mut().push("tail");
             7u32 + v
         };
-        assert_eq!(predicate_6f0e2ac0(1, &mgr, &exists, &tail), 0, "键在场即假");
+        assert_eq!(
+            predicate_6f0e2ac0(1, &mgr, &exists_aa, &tail),
+            0,
+            "键在场即假"
+        );
         assert_eq!(*calls_cell.borrow(), vec!["mgr", "exists"]);
-        let exists2 = |_: u32| {
+        assert_eq!(&*keys_cell.borrow(), &[0xaa], "arg=1 ⇒ 键 0xaa");
+        // 键不存在 → 走尾调用（tail(0)=0→布尔 0；tail(0)+1≠0→布尔 1）。
+        let exists_absent = |k: u32| {
             calls_cell.borrow_mut().push("exists");
+            keys_cell.borrow_mut().push(k);
             0u32
         };
         let tail0 = |v: u32| {
             calls_cell.borrow_mut().push("tail");
             v // 0→布尔 0
         };
-        assert_eq!(predicate_6f0e2ac0(1, &mgr, &exists2, &tail0), 0);
+        assert_eq!(predicate_6f0e2ac0(1, &mgr, &exists_absent, &tail0), 0);
         let tail1 = |v: u32| {
             calls_cell.borrow_mut().push("tail");
             1u32 + v
         };
-        assert_eq!(predicate_6f0e2ac0(0, &mgr, &exists2, &tail1), 1, "≠0⇒1");
+        assert_eq!(
+            predicate_6f0e2ac0(0, &mgr, &exists_absent, &tail1),
+            1,
+            "≠0⇒1"
+        );
         assert_eq!(
             *calls_cell.borrow(),
             vec!["mgr", "exists", "mgr", "exists", "tail", "mgr", "exists", "tail"]
         );
+        // 键值全序列钉：arg=1→0xaa、arg=0→0xa8（两向键选择，§X4.keysel）。
+        assert_eq!(&*keys_cell.borrow(), &[0xaa, 0xaa, 0xa8]);
         // 管理器门 0→返 0 且不进键选择。
         let mgr0 = || 0u32;
         let absent = |_: u32| panic!("short-circuit failed");
