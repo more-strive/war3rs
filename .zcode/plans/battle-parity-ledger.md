@@ -2609,3 +2609,48 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 取证件：零桥探针 `evidence/parsers/probe_e0336e_uanim_ev5_static.py`（14/14，sha256 `a6f315c9…6821b`）→摘要 `evidence/summaries/e0336e-uanim-ev5-static.txt`（46,725 B，sha256 `712248fa…63b2d`，双跑同哈希＋`--check` 逐字节一致三跑）；账目＝`docs/evidence/e0336.md` 增补（UANIM-EV5）节（工作树直列追加，CRLF 保持，+64 行）＋EVIDENCE E-0336 行增补 token（BLOBFILE 自基 3760c061 字节构造、锚唯一预验；首提交 470295b5 基陈旧顶他窗段＝本修复提交重建）＋TRACKS TR-BATTLE 概要行 R158 段（BLOBFILE 同法，行头插式 newest-first 沿守）＋本节（BLOBFILE 同法，台账纯 LF）＋任务记录 `.zcode/plans/battle-uanim-ev5-20261207.md`（工作树直列）。
 - 号位史＝开工（HEAD=1130636d 末节 R153）初认 R154，班中 R154（TIMER-W2 e094d30d）/R155（Q8B-EV2 4b3aae5c）/R156（HUD-W6 2cc46520）三窗相继先落保号，本窗四轮让号实取 **R158**（修复复提交＝首提交 470295b5 blob 基陈旧〔2cc46520〕顶 FXENV-U13-W R157 段、本提交以 3760c061 基重建共稿并改号 R158）（追加前重读基 3760c061 末节=157 核定；认领未落任何提交，让号干净）；他窗在途件（blight-ev2/fxenv-u13w/jgap-q7-tournament 的 crates/tests/e0335 件）零触碰零卷入。
 - 沿留＝FUN_6f03ecf0/ed10 运行期进入面（若存在＝计算寻址）＋三 thunk（0x6f655da0/db0/dc0）与 FUN_6f67a860 三入口/位1 族运行期调用方＋FUN_6f34f3a0 单例身份＋FUN_6f3613d0 链入站 edi 链源＋FUN_6f5cb480/6f6bb450/6f5cb751 体域归属＋buf 第 3 float（[ebp-0x14]）消费方＋FUN_6f65a140 内 0x502/1/−1 常量落位（EV4 面⑥沿留面）。消费接口＝ecf0/ed10 死码候选处置归消费窗裁定／FUN_6f630f20 中间层（vt+0x8c(4,0,0) stand）可补产品创建臂／FUN_6f66c930 平 ret＋块自收割形＝恢复/重显路真形（restore 面若接 re-init 按本形）／3-float 读出链＝e0336 ③ 读出域容器侧对拍核。
+
+## R159（2026-12-07 JGAP-Q7-W 纯消费写码窗：E-0278 面③未决②定谳消费＝GetTournamentScore 真臂落码＋boolexpr 拒面发生器换棒＋audit 翻面；四共享文档增量遭陈旧基 blob 整档替换抹除后重放让号；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针）
+
+- 真臂＝presentation.rs `GetTournamentScore`（(Hplayer;)I，0x6f1e5b40）：player 解析门
+  （null/域外→0＝GetPlayerStructureCount 先例形）→owner==slot∧非 removed 行走查
+  （walker FUN_6f661060＝SEH 通用对象枚举查询〔e0250 沿留⑳〕，走查序引擎未钉〔和可
+  交换〕＝产品 BTreeMap 句柄序）→visitor 逐员（raw e0278e 伪码全文转录）：
+  `[unit+0x5c]&0x40000000` 跳过门括全累加体→贡献=`FUN_6f66a020()`+`FUN_6f671380()`+
+  `max(0,[[unit+0x1f0]+0x8c])`——双 stat 两体查库未入档＝依赖接口显式输入域
+  `tournament_unit_stats`（state.rs `tournament_unit_stat_register` 注入，缺行=0，语义
+  不猜）；英雄段门（race ∈'A'..'Z'∧[+0x1f0]≠0）产品承载=rec.hero.is_some()（
+  is_hero_unit_id 同谓词合流，引擎两门独立第三态面不构形＝注记）＋HeroState.xp
+  （E-0308 'AHer' FindAbility 快表锚复用零重证）；SetHeroXP 桥通道复用作 xp 注入。
+- 连带翻面＝battle_boolexpr_e0211 三件（walkform/domain/nested）拒面发生器
+  `GetTournamentScore(null)`→`GetTriggerUnit()`（零参、fire 事件源槽缺席＝E-0263 §5
+  结构化拒——三调用站均无 fire 窗恒拒；「深体未逐型」耐久候选〔R138 教训口径〕；
+  ctx_event_source 写站普查＝events.rs 事件窗＋state.rs 显式注入，timer fire 零触碰），
+  「首跳 Err、后继两跳 Ok」覆盖不变；melee_e0278 `structured_rejections_carry_evidence`
+  随最后一名锚退役摘除（头注登记退役史全六名：UnitAddItemById/CachePlayerHeroData/
+  StartMeleeAI/RecycleGuardPosition/SetBlightLoc/GetTournamentScore）。
+- 验证＝隔离树（git archive HEAD=e094d30d＋本窗八件、独立 target、testdata Junction）
+  cargo check -p war3 --all-targets EXIT=0（触及件零警告）＋触及六套件 132 测 0 红
+  EXIT=0（boolexpr 80＋tournament_score 新套件 3＋tick_exec 23＋native_audit 15＋
+  melee_e0278 10＋closure_audit 1）＋audit 翻面 ArmedOk 1186→1187/ArmedReject 105→104
+  （--nocapture 实读）＋rustfmt 八触及件幂等、行尾原生保持（CRLF 六/LF 两）；主目录
+  班中被他窗在途件 battle_fx_env_e0313d（format string :1254）挡 --all-targets＝零触碰
+  不代修（R142/R152 先例；该件已由 FXENV-U13-W 落库）。全量未跑（多窗口令
+  2026-12-05）。
+- 号位史＝开工（HEAD=e094d30d 末节 R154）拟认 R155；班中 R155（Q8B-EV2）/R156
+  （HUD-W6 2cc46520）两窗相继先落保号，本窗拟取 R157 并落库（b1c497e9）；同刻
+  FXENV-U13-W/UANIM-EV5 两窗亦自基 2cc46520 各建 blob 认 R157 相继落库——两窗陈旧基
+  blob 整档替换抹除本窗四份共享文档增量（EVIDENCE token/TRACKS 行/台账节被抹、
+  e0278 注记三幸存），本窗八代码件全数幸存；台账号位在档序 R157=FXENV-U13-W/
+  R158=UANIM-EV5，本窗重放让号实取 **R159**（追加前重读 HEAD=470295b5 末节=158
+  核定；撞面检查＝本窗八代码文件 e094d30d..2cc46520 零他窗触碰、b1c497e9 后无窗
+  触碰）。
+- 账目＝docs/evidence/e0278.md 消费注记三号位勘正（R157→R159 两处＋撞号注记）＋
+  EVIDENCE E-0278 行 token 重挂＋TRACKS TR-BATTLE R159 概要行头插＋本节（四共享文档
+  BLOBFILE 自 HEAD=470295b5 字节构造、锚唯一预验、EVIDENCE/TRACKS 历史 CRLF 行字节级
+  保留）＋任务记录 .zcode/plans/battle-jgap-q7-tournament-20261207.md 号位史勘正
+  （工作树直列）。
+- 沿留＝FUN_6f66a020/FUN_6f671380 两体（取证窗候选面，语义候选 HP/双 stat 不落码）/
+  walker FUN_6f661060 跳表各臂＋成员谓词全形（死亡/隐藏过滤＝e0250 沿留⑳延伸）/负
+  英雄分钳位（负 xp 经 JASS 桥不可达＝按可达态验收）/race 门与 [+0x1f0] 门独立性
+  第三态面/GetTriggerUnit 发生器缺席面（引擎 ctx 缺席读数＝E-0263 §5 沿留）。

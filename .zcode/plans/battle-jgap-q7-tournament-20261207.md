@@ -100,9 +100,7 @@
 
 ### 账目落点
 
-- `docs/evidence/e0278.md` 消费注记三（BLOBFILE 自 HEAD=2cc46520 字节构造，纯 LF）。
-- `docs/EVIDENCE.md` E-0278 行增补 token（BLOBFILE 同法）。
-- `docs/TRACKS.md` TR-BATTLE 行头插 R157 概要（BLOBFILE 同法；blob 含 1 个历史 CR 字节字节级保留）。
-- `.zcode/plans/battle-parity-ledger.md` R157 节（BLOBFILE 同法，台账纯 LF）。
-- 号位史：开工（HEAD=e094d30d 末节 R154）拟认 R155，班中 R155（Q8B-EV2）/R156（HUD-W6 2cc46520）两窗相继先落保号，本窗让号实取 **R157**（追加前重读 HEAD 末节=156 核定）。
+- **落库与竞速事故实录**：本窗主提交 `b1c497e9`（八代码件＋任务记录，四共享文档按当时 HEAD=2cc46520 blob 构造）落库后，同刻 FXENV-U13-W（3760c061）与 UANIM-EV5（470295b5，后自修复复提交 f8a70517 号位改 R158）两窗亦自陈旧基 2cc46520 各建 blob 认 R157 相继落库——两窗陈旧基 blob 整档替换抹除本窗 EVIDENCE token/TRACKS 行/台账节三件（e0278 注记三幸存、八代码件全数幸存）。
+- **重放让号（对局台账 R159）**：台账号位在档序 R157=FXENV-U13-W/R158=UANIM-EV5，本窗按重放配方自 HEAD=f8a70517 重建四共享文档增量（e0278 注记三号位勘正 R157→R159 两处＋撞号注记；EVIDENCE token 重挂；TRACKS R159 行头插；台账 R159 节），BLOBFILE 锚唯一预验、历史 CRLF 行字节级保留。
+- 号位史总叙：开工（HEAD=e094d30d 末节 R154）拟认 R155→让号（R155=Q8B-EV2/R156=HUD-W6 落库）→拟取 R157 落库（b1c497e9）→三窗撞号 R157 且增量被抹→重放让号实取 **R159**（追加前重读 HEAD=f8a70517 末节=158 核定）。
 
