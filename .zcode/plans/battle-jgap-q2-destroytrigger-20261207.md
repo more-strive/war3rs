@@ -127,4 +127,13 @@
 
 ## 收班
 
-（提交后回填）
+- 提交 **`8224e7c22b37`**（window_stage 临时 index，files changed=11 回读核对＝五码件＋
+  e0245/e0292 两注记＋EVIDENCE 净增量 2/2＋TRACKS 1/1＋台账 +8/0＋本记录 130 行；
+  `git show --stat` 逐件归属核过，三共享文档行落库 grep 核 2/1/1）；CAS 一次过、零卷入
+  （提交时工作树仅余他窗 Force/Rect 对齐窗在途 records.rs/新任务记录，零触碰）。
+- SKIP-WORKTREE-SYNC 三件＝脚本未回写盘面（本窗已自行以 blob 字节同步
+  EVIDENCE/TRACKS/台账盘面，盘面==入库字节）；EOL-NORMALIZE 两件＝e0245/e0292 盘面
+  autocrlf 检出形归一入库形。
+- 提交后动作＝本节回填（R132/R133 先例同法，独立登记批提交）。
+- 全量未跑（多窗口令 2026-12-05）；本窗零 REA job、零 War3.exe 启动/attach、零运行期
+  探针、零新 E-ID。
