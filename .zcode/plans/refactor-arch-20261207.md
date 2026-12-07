@@ -1,0 +1,159 @@
+# 架构重构计划 R1–R5
+
+日期：2026-12-07。基线：当前工作树（多窗在途，未取固定 commit；各刀开工前以本窗 `git status` 圈定文件，提交走 `scripts/window_stage.py commit`）。
+
+性质：**纯工程重构**——零行为语义改动、零新增 E-ID、不伪造行为证据（AGENTS：纯工程面不产出行为证据）。任何一刀若被迫触及行为面（坐标、时序、参数、文本、判定），立即停刀回退，先补证据再议。
+
+边界：不改任何原版契约，不重排证据表，不合并"证据面"与"实现面"（`devchain` 是原版设备链读数，`render` 是 wgpu 实现，两者永久分立）。
+
+## 0. 现状核对（本计划全部事实的可核位置）
+
+| 编号 | 问题 | 关键位置 | 判定方式 |
+|---|---|---|---|
+| R1 | `render` 名义可选、实际必选 | `glue/evtrt.rs:68` 无门 `pub mod realmselect;`；`glue/evtrt/realmselect.rs:76` 无条件取 `crate::render::frameui::SLOT9_GUARD_VISIBLE_MASK` | 常量定义在 `render/frameui.rs:110`，而 `render` 为 `#[cfg(feature = "render")]`；无 render 时 `crate::render` 不存在 |
+| R2 | 下层反向依赖 UI 容器 | `glue/seqreq.rs`（522 行）被 `world_runtime/unit_anim/{media,ring,mod}.rs`、`menuflow/{assemble,cornerseq,runtime}.rs` 消费 | 依赖面：seqreq 只依赖 `model::MdlxModel`、`script_runtime::jass_rng::TableRng`；无反向（jass_rng 仅在文档注释提及 seqreq） |
+| R3 | `render` ↔ `world_runtime` 数学互引 | render 取 sim：`vstream_station.rs:17`（softfloat）、`terrain_cliff_fallback/{index_body,vertex_fill,walk}.rs`（`fx_env::cvttss2si_i32`）、`world_scene/pose.rs`（unit_anim 宿主 trait）；sim 取 render：`world_runtime/unit_anim/clock.rs:17`（`anima_seqclock::true_mod`） | 双向 `crate::` 引用计数：render→world_runtime 12 处、world_runtime→render 2 处（其中 1 处为文档注释） |
+| R4 | 旧世界接缝与正式世界域并存 | 面：`runtime_host.rs:308`（`trait WorldRuntime`）、`runtime_host.rs:316`（`trait TickConsumer`）、`runtime_host/session.rs:362,367`（`attach_world`/`attach_tick_consumer`）、`runtime_host/session.rs:101`（`world_ticks`）、`runtime_host/world.rs:11`（无参 `world_tick`）、字段 `world_ticks`/`world_frames`（`runtime_host.rs:431,440`） | 全 `crates/` grep：产品调用点 **0**，唯一实现方与调用方均为 `tests/game_host_chain_e0212_e0209.rs`、`tests/runtime_assembly_e0231.rs`；`TickRecord`/`WorldTickError` 亦仅存于 `runtime_host` + 这两套测试 |
+| R5 | 单文件规模越线 | 见 §R5 清单（已扣除内联测试） | 每文件 `#[cfg(test)]` 行号切分实测 |
+
+## 边界规则（新增回归口径，各刀同守）
+
+1. 任何非 `#[cfg(feature = "render")]` 模块不得引用 `crate::render::*`（R1 落地后由 `cargo check -p war3 --no-default-features` 机械守）。
+2. 分层方向只允许向下：`render`/`menuflow`/`script_runtime`/`world_runtime` 可依赖 `fdf`/`font`/`hudframes`/`mpq`/`model` 等数据层；反方向依赖必须在计划内登记为例外并注明理由。
+3. 纯数学/软浮点原语（`true_mod`、`cvttss2si_i32`、`soft_add`/`soft_mul`）只允许存在于顶层 `math`，两侧（渲染、模拟）一律向下引用。
+4. 证据常量表（`glue/cases.rs`、`seqreq::GLUE_WORD_TABLE` 等）迁移时保持元素顺序与字节值不变，只改路径不改内容。
+
+---
+
+## R1 feature 门穿孔（低风险，先做）
+
+**问题**：`SLOT9_GUARD_VISIBLE_MASK` 与同级 `SLOT9_GUARD_EXTRA_MASK` 是帧体 `flags_c` 的位掩码（UI 数据契约），却定义在 GPU 层 `render/frameui.rs`。非渲染侧有 12 处取值 + 4 处 import（`menuflow/{campaign,lan,lan/subscreen,maplist,options_widgets}.rs`、`glue/evtrt/realmselect.rs`），其中 `glue/evtrt/realmselect.rs:76` 是**非门禁模块里的编译期常量**，使 `render` 从"可选"变成"必选"。
+
+**目标态**：掩码常量落在无门数据层；`render` 真正可关。
+
+**改动清单**：
+1. 在 `crates/war3/src/fdf/` 新增位掩码归属（如 `fdf/flags.rs`），迁入两个 mask 常量，附原地址/证据注记随迁（注记内容不改）。
+2. `fdf.rs` 导出；`render/frameui.rs` 改为 `pub use crate::fdf::flags::{SLOT9_GUARD_VISIBLE_MASK, SLOT9_GUARD_EXTRA_MASK};` 保留旧路径，15 处调用点本刀不动。
+3. 不改 `glue/evtrt/realmselect.rs` 的语义，只让来源变成无门模块。
+
+**验收**：`cargo check -p war3 --no-default-features`（本刀前必失败、本刀后必通过）；`cargo check -p war3` 仍绿；定向套件 `glue_*`、`frameui_e0216`。
+
+**风险**：低。但首次跑 `--no-default-features` 会暴露**其他**同类穿孔，数量未知 —— 因此本刀先只量不改：若暴露 ≤3 处且同型，本刀一并收；超过则登记为 R1b，不在一刀内扩散。
+
+---
+
+## R2 seqreq 落户（低风险）
+
+**问题**：序列抽签/权重/RNG/播放队列逻辑（522 行）落在 `glue`（菜单与屏幕容器）里，消费方却包含模拟层与脚本层，形成"世界层→资源层"的倒流边。
+
+**目标态**：`seqreq` 成为顶层中立模块，依赖只有 `model` 与 `script_runtime::jass_rng`，方向单一。
+
+**改动清单**：
+1. 新建 `crates/war3/src/seqreq.rs`（超过 600 行再按 `SpriteRng`/`SequenceQueue`/权重族拆目录），文件头 `//!` 迁原文并补一行"自 `glue/seqreq.rs` 迁入，内容零改动"。
+2. `glue/seqreq.rs` 原地改为一版 `pub use crate::seqreq::*;` 兼容别名，消费方本刀零改动。
+3. 第二刀（同批次内单独提交）：把 `world_runtime/unit_anim/*`、`menuflow/*` 的 import 改为 `crate::seqreq`，删别名，`glue/mod.rs` 去 `pub mod seqreq`。
+
+**验收**：`cargo check -p war3`；定向套件：cornerseq/unit_anim 相关套件（按实际编排取本域两份）＋ 双跑哈希不变的菜单面套件。
+
+**风险**：中低。`GLUE_WORD_TABLE` 是证据常量表，按边界规则 4 只搬不改；若迁移中发现该表被 `menuflow` 以字面量重复登记，登记未决、不当场合并。
+
+---
+
+## R3 数学原语下沉（中低风险）
+
+**问题**：`render` 与 `world_runtime` 通过三个纯函数互相借用，形成模块级双向依赖，导致两侧无法独立编译与独立测试，也让架构图上"render 只消费世界快照"的定位失真。
+
+**范围（只切数学，不动宿主 trait）**：
+- `render/anima_seqclock.rs:84` `true_mod` → `math`
+- `world_runtime/fx_env/mod.rs:95` `cvttss2si_i32` → `math`
+- `world_runtime/softfloat.rs:162,249` `soft_mul`/`soft_add`（整族）→ `math`
+- **不在范围**：`render/world_scene/pose.rs` 对 `unit_anim::present::{AnimUnit, UnitAnimHost}` 的使用是宿主 trait 反转（render 实现 sim 定义的接口），方向正确，保留；`render/entity_render.rs:526` 对 `sample_input` 仅文档链接，本刀不改。
+
+**改动清单**：新建 `crates/war3/src/math/`（`true_mod.rs`、`cvttss2si.rs`、`softfloat.rs`），原位置各留 `pub use` 兼容一版；第二刀删兼容。
+
+**验收**：`cargo check -p war3` 与 `--no-default-features` 双面绿；`grep` 断言：`world_runtime/` 内不再出现 `crate::render`，`render/` 内不再出现 `crate::world_runtime::{softfloat,fx_env,anima_seqclock}`。软浮点原语必须有既有回归套件在跑（`battle_fmod_e0330` 等），数值不得变化。
+
+**风险**：中。软浮点属原版数值契约，搬文件不改实现；任何一处算法改动即为越界，停刀。
+
+---
+
+## R4 旧世界接缝销账（中风险，需一次做完）
+
+**问题**：`runtime_host` 同时持有"正式世界域"（`WorldRuntime`+`TickRuntime`，`world_tick_frame` 单泵）与"旧世界接缝"（`dyn WorldRuntime` + 无参 `world_tick` + `world_ticks` 计数）。文档自认接缝为"零原版语义承载的预留面"，且两者"并存不互通"。产品侧零调用，只有两套测试在维护它 —— 这是会随时间恶化的债务：每加一处世界接线都要判断走哪条路。
+
+**目标态**：宿主只有一条世界驱动路径（正式单泵），接缝面整段删除。
+
+**改动清单**：
+1. 删 `runtime_host.rs:308` `trait WorldRuntime`、`:316` `trait TickConsumer`。
+2. 删 `runtime_host/session.rs:362,367` 两个 attach、`:101` `world_ticks()`、字段 `world_ticks`；`runtime_host/world.rs:11` 无参 `world_tick` 整段删。
+3. `TickRecord` / `WorldTickError` 随删（已核：仅 `runtime_host` 内部与两套测试引用）。
+4. 两套测试改写：`game_host_chain_e0212_e0209.rs` 的接缝段（约 737–811）与 `runtime_assembly_e0231.rs`（约 483–484、556–574）改为断言正式链路（未接世界=`NotInGame`/`NoWorld` 的同义结构化拒绝，由 `world_tick_frame` 面表达），或整段删除并保留一条"旧接缝已销账"的注记。
+5. 文档同步：`docs/ARCHITECTURE.md:104` 的"旧世界接缝预留面"句改为正式表述；`runtime_host.rs` 模块头 §"世界接缝"整节删除。
+
+**前置确认**：`world_tick_frame` 是唯一正式路径 —— 现有断言 `runtime_assembly_e0231.rs:483` 已证明两计数分立，本刀把这个事实变成唯一事实。
+
+**验收**：定向套件 `game_host_chain_e0212_e0209`、`runtime_assembly_e0231` 绿；`game_client` / `menu_preview` / `war3_game` 三入口编译通过；`grep -rn "attach_world\|world_ticks(" crates/` 结果为空。
+
+**风险**：中。公开 API 删除不可半途（删一半会留下编译不过的中间态），必须一刀闭合；若发现任何产品调用点（当前 grep 为 0，但多窗在途可能变更），立即停刀并在任务记录登记冲突。
+
+---
+
+## R5 单文件规模（长期，逐刀）
+
+**口径更正（2026-12-07）**：上一轮把 `menuflow.rs` 的 2344 行整体判为"逻辑超线"，实测 `#[cfg(test)]` 起于第 456 行，本体 456 行（含 62 行模块文档），内联测试 1888 行 —— **不构成红线违规，撤回该结论**。内联测试模块属项目既有惯例（测试置于文件尾），本计划不动。
+
+**真越线清单（代码行，已扣除内联测试）**：
+
+| 文件 | 代码行 | 内联测试 | 备注 |
+|---|---|---|---|
+| `menuflow/runtime.rs` | 3675 | 112 | `impl MenuRuntime` 占 337–3109；其中 `refresh` 单方法 2022–3089 ≈ **1068 行** |
+| `menuflow/lan_net.rs` | 2265 | 285 | 局域网网络面 |
+| `render/particle2.rs` | 1709 | 0 | PRE2 粒子 |
+| `script_runtime/item_natives.rs` | 1676 | 0 | 物品类 native 实现族 |
+| `script_runtime/stream_vm.rs` | 1567 | 0 | 指令流解释器 |
+| `menuflow/window.rs` | 1522 | 45 | 在窗运行 |
+| `menuflow/lan.rs` | 1146 | 593 | |
+
+**拆法（沿用项目既有的"分文件 impl"约定，参照 `glue/evtrt/{register,dispatch,timers,options}.rs`）**：
+
+1. `menuflow/runtime.rs`：按方法族把 `impl MenuRuntime` 迁出为同目录分文件 impl —— 宿主与度量（`ui_scale`/`resize_host`）、装载泵（`loading_*`）、选项与偏好（`edit_option_control`/`stored_int`/`apply_options_widget_effects`/`feed_options_*`/`save_prefs`）、按键面（`feed_face`）、定时器与光标（`pump_case_timers`/`pump_editbox_caret`/`caret_*`）、文件列表（`file_list_*`/`trigger_file_list_activate`）、LAN 屏泵（`pump_lan_*`）、刷新与发射（`refresh`/`dialog_visible`/`print_audio_calls`）。
+2. **`refresh` 必须先内部再分**：1068 行的单方法按"帧树重走 / 槽9 守卫 / 纹理重映射"三段切出私有函数，再谈迁文件 —— 只搬文件不改复杂度等于把问题挪了个位置。
+3. `particle2.rs`、`item_natives.rs`、`stream_vm.rs`：按数据域/指令族切，不借机改任何行为参数。
+4. 每切一刀独立提交，提交信息附"纯位移，零行为改动"声明。
+
+**验收**：每刀只跑同域定向套件（渲染粒子套件、native 审计套件、菜单面双跑套件），多窗期不跑全量并注明"全量未跑（多窗口令）"；渲染/菜单面用既有双跑哈希口径确认字节不变。
+
+**风险**：中高。纯位移也可能引入可见回归，故逐刀提交、每刀可独立回滚；`refresh` 的切片若发现三段耦合过深（共享可变状态），登记未决后停在"先切私有函数"这一层，不强行拆模块。
+
+---
+
+## 批次与顺序
+
+| 批次 | 内容 | 前置 | 说明 |
+|---|---|---|---|
+| A | R1、R2 | 无 | 低风险、互不重叠，可在同一窗顺序做 |
+| B | R3 | R2 落地 | R2 先把 seqreq 移出 glue，R3 的边界判断更干净 |
+| C | R4 | 确认产品侧无接缝调用点 | 一次做完，不留半删状态 |
+| D | R5 | 无 | 长期逐刀，可与 C 并行；每刀单独提交 |
+
+## 明确不做
+
+- 不合并 `devchain` 与 `render`（证据面 vs 实现面，永久分立）。
+- 不动 `Pending`/`Unsupported` 契约，不把未闭合面改成默认值。
+- 不为重构新增或改写 E-ID，不改任何原版行为参数、坐标、时序、文本。
+- 不重排证据常量表内容。
+- 不借重构顺手"优化"渲染/菜单的可见效果。
+- 不动内联测试的组织方式（测试留文件尾是惯例）。
+
+## 验证口径
+
+- 纯工程面 → 不需要新行为证据；每刀：触及面 `cargo check -p war3` + 同域定向套件实际输出。
+- R1 追加 `cargo check -p war3 --no-default-features`，此后该命令成为常规门。
+- 多窗期一律不跑 `./war3rs.ps1 test`/`build` 全量，任务记录如实写"全量未跑（多窗口令）"。
+
+## 未决项
+
+- R1：`--no-default-features` 下可能另有同类穿孔，数量未知，首刀只量。
+- R3：`render` 侧是否还有未发现的 sim 内部实调（当前仅确认 doc link 与三处数学）。
+- R4：多窗在途是否已有新代码接入接缝面（本窗 grep 为 0，落地前需重查）。
+- R5：`refresh` 三段是否可切成无共享状态的纯函数，需看帧树走查的可测性后定。

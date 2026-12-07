@@ -1176,7 +1176,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                     vertex_nodes,
                     // E-0306 M9/M12：逐序列胶合 id 集表＋运行时元数据（序列请求匹配与选序输入）。
                     seq_id_sets: super::cornerseq::sequence_id_sets(model),
-                    seq_meta: crate::glue::seqreq::MediaSeqMeta::from_model(model),
+                    seq_meta: crate::seqreq::MediaSeqMeta::from_model(model),
                 });
         } else {
             println!(

@@ -114,6 +114,9 @@ pub mod live_state;
 pub mod loader;
 pub mod loadsrc;
 pub mod mapload;
+/// 中立数学原语（真模／软浮点／截断换算）：render 与 world_runtime 同向下引用，
+/// 不承载任何一侧的业务语义。
+pub mod math;
 /// 菜单流程统一实现（render 门内：game_client 菜单相位 × menu_preview 交付
 /// exe 共用单一源；2026-11-18 菜单流程交付窗）。
 #[cfg(feature = "render")]
@@ -135,6 +138,8 @@ pub mod rtti;
 pub mod runtime_host;
 pub mod save;
 pub mod script_runtime;
+/// 序列请求／队列原语（E-0306）：菜单角层与单位动画共用，无 UI 容器依赖。
+pub mod seqreq;
 pub mod session_runtime;
 pub mod slk;
 pub mod soundinfo;

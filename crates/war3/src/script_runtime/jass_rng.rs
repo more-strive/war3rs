@@ -15,7 +15,7 @@
 //! - `init(seed) = {seed, (seed%61)<<2 | (seed%59)<<10 | (seed%53)<<18 | (seed%47)<<26}`。
 //!
 //! 同表同核的三个取用方都委托本模块（单一实现）：JASS 流 [`JassRng`]、粒子发射器
-//! `render::particle2::StormRng`、精灵选序 `glue::seqreq::SpriteRng`。
+//! `render::particle2::StormRng`、精灵选序 `crate::seqreq::SpriteRng`。
 
 /// 随机表 `Game.dll@0x6f964e48`（64 词 256 B，小端；sha256
 /// `ab809fa11d38d2f59a23157edec2c1cea21e74e2ae53b2f1fc0b76c9aaba129f`）。

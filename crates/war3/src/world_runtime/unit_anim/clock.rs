@@ -12,9 +12,10 @@
 //!   `[+0x50]=delta`；旗含 0x80 ⇒ 推进全局序列钟。
 //! - **全局序列钟 `FUN_6f77b8a0(动画对象, delta)`**：`钟[i] = (u32)(钟[i]+delta) % 时长[i]`（无符号除法——负 delta 按
 //!   2³² 回绕后取模）；时长 0 ⇒ 不除、写 0。初值 [0,0]；Reset 不清。
-//! - **真取模体 `FUN_6f77be00`**：复用 [`crate::render::anima_seqclock::true_mod`]（只引不改）。
+//! - **真取模体 `FUN_6f77be00`**：复用 [`crate::math::true_mod::true_mod`]（只引不改；
+//!   2026-12-07 架构刀 R3 自 `render::anima_seqclock` 下沉，消 sim→render 反向依赖）。
 
-use crate::render::anima_seqclock::true_mod;
+use crate::math::true_mod::true_mod;
 
 use super::media::UnitMedia;
 

@@ -105,11 +105,11 @@ pub use widgets::*;
 // 槽9 序常量（E-0216 ①）
 // ─────────────────────────
 
-/// 槽9 守卫可见位掩码（this+0xb0 `&3`；E-0216 ①/E-0094 对合；极性见模块文档
-/// 选型 1）。
-pub const SLOT9_GUARD_VISIBLE_MASK: u32 = 3;
-/// 槽9 守卫附加位（this+0xb0 `&0x20`；E-0216 ①）。
-pub const SLOT9_GUARD_EXTRA_MASK: u32 = 0x20;
+// 2026-12-07 架构刀 R1：两个守卫掩码已下沉到无 `render` 门的 `fdf::frameflags`
+// （`glue`/`menuflow` 消费它们，留在本层会让 `render` 名义可选、实际必选）。
+// 此处保留 re-export，旧路径 `crate::render::frameui::SLOT9_GUARD_*` 零变。
+pub use crate::fdf::frameflags::{SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK};
+
 /// 翻转门 u 位（this+0xb0 `&4`；须与 `&8` 同时置位，E-0216 ①/⑧）。
 pub const SLOT9_FLIP_U_BIT: u32 = 4;
 /// 翻转门 v 位（this+0xb0 `&8`）。

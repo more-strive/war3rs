@@ -5,7 +5,7 @@
 //! 正确舍入）、+0x18 权重（`FUN_6f7852b0` 运行时换算 `1.0f / (float)pow(2.0, rarity)`）、候选 id 集＝
 //! 媒体侧分词所得（升序）。验收＝真实构造体 × 生效语料 742 件 5131 条逐条对拍（emu C1–C4）。
 
-use crate::glue::seqreq::rarity_to_weight;
+use crate::seqreq::rarity_to_weight;
 use crate::model::MdlxModel;
 
 use super::wordtable::media_id_set;

@@ -20,7 +20,7 @@
 //! [`UnitAnim::sample_input`]；采样核在呈现侧（`render::anima::Skeleton::evaluate_in_sequence`）。
 //!
 //! **边界（如实，未证处不外推）**：
-//! - 与菜单路径 `glue::seqreq::SequenceQueue` 的队尾语义不同（本面：循环头每圈回绕重选重起、旗 0x400＝非循环播完即弹头；
+//! - 与菜单路径 `crate::seqreq::SequenceQueue` 的队尾语义不同（本面：循环头每圈回绕重选重起、旗 0x400＝非循环播完即弹头；
 //!   菜单面沿 E-0306 事实㉑ 的旧读法不动）——两套并存，互不改写。
 //! - 替换请求的「当前序列」取自精灵槽 16（`vt[0x40]`）：未初始化＝0xfffe（E-0306b F2 执行读数）；已初始化时的返回体未取证，
 //!   本面按「环头记录首 id」承载（与首 id 同域可比的前提，推断级）——只影响 [`UnitAnim::notifies`] 审计流，无消费方。
@@ -46,7 +46,7 @@ pub use clock::AnimClock;
 pub use media::{UnitMedia, UnitSeqMeta};
 pub use ring::RingRecord;
 
-use crate::glue::seqreq::SpriteRng;
+use crate::seqreq::SpriteRng;
 
 use self::ring::{BY_INDEX_FIRST_ID, SEQ_WORD_EMPTY, SEQ_WORD_PENDING};
 use self::sprite_event::{EventOut, SpriteEvent, EVENT_KINDS};

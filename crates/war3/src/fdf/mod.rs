@@ -21,6 +21,8 @@ pub mod apply;
 pub mod cframe;
 pub mod dfa;
 pub mod fields;
+/// 帧体标志位常量（无 `render` 门：`glue`/`menuflow` 直接消费）。
+pub mod frameflags;
 pub mod frontend;
 pub mod instantiate;
 pub mod layout;

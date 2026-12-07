@@ -182,7 +182,7 @@ pub struct CornerModelAssembly {
     /// 逐媒体序列的胶合词表 id 集（E-0306 增补节 M9 消费刀；按事实⑲ B1 升序排序）。
     pub seq_id_sets: Vec<Option<Vec<u32>>>,
     /// 逐媒体序列运行时元数据（E-0306 增补二 M12：ids/weight/duration/non_looping）。
-    pub seq_meta: Vec<crate::glue::seqreq::MediaSeqMeta>,
+    pub seq_meta: Vec<crate::seqreq::MediaSeqMeta>,
 }
 
 /// MainMenu Logo 精灵装配（E-0124 MainMenu.fdf L12 SPRITE "WarCraftIIILogo"
@@ -757,12 +757,12 @@ impl MenuRuntime {
     }
 
     /// 按角层序列请求查询真实媒体时长秒数（E-0306 增补二事实㉓×E-0270 事实⑤）：
-    /// 通过 [`crate::glue::seqreq::SequenceQueue::submit`] 对已装配的真实角层模型
+    /// 通过 [`crate::seqreq::SequenceQueue::submit`] 对已装配的真实角层模型
     /// （`TopLeftPanel-Expansion.mdx` / `TopRightPanel-Expansion.mdx`）元数据求取
     /// 首候选时长；层模型缺席或零匹配时返回 `0.0`（走 `FUN_6f7c0480` 媒体缺席停摆臂）。
     pub fn query_corner_media_duration(&self, layer: u8, ids: &[u32]) -> f32 {
         use super::cornerseq::{LAYER_CORNERS, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
-        use crate::glue::seqreq::{SequenceQueue, SpriteRng, SubmitOutcome, FLAG_REPLACE};
+        use crate::seqreq::{SequenceQueue, SpriteRng, SubmitOutcome, FLAG_REPLACE};
 
         let slots: &[usize] = match layer {
             LAYER_TOP_LEFT => &[0],

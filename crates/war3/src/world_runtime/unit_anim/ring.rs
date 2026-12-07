@@ -11,9 +11,9 @@
 //! - **环记录**（0x1c 步）：+0 旗＝`旗 & 0xfc0`（低两位与 bit2／3／4／5 不入记录）、+4 请求首词 id（按索引请求为 −2）、
 //!   +0xc 候选数、+0x10 候选数组指针（**媒体序列号**，非词 id）。
 //! - **候选**＝E-0306 事实⑲ 匹配核（有序位图 `(mask,−extra)` 最大化＋主词必中门＋精确门＋同分同词过滤）在单位词表上的
-//!   复核（`glue::seqreq::match_candidates`，只引不改）＋极端权重过滤（`FUN_6f1a2300`）＋首候选截断（A12 bit3）。
+//!   复核（`crate::seqreq::match_candidates`，只引不改）＋极端权重过滤（`FUN_6f1a2300`）＋首候选截断（A12 bit3）。
 
-pub use crate::glue::seqreq::{
+pub use crate::seqreq::{
     FLAG_EXACT, FLAG_MAX_WEIGHT, FLAG_MIN_WEIGHT, RECORD_FLAG_COMPLETED_HOLD, RECORD_FLAG_MASK,
 };
 
@@ -62,13 +62,13 @@ pub struct RingRecord {
 /// `(旗&3)==0 ∧ 深>1 ⇒ 弹尾至深 1` 支，未落，见模头）。
 pub fn resolve_candidates(media: &super::media::UnitMedia, ids: &[u32], flag: u32) -> Vec<usize> {
     let mut cands =
-        crate::glue::seqreq::match_candidates(&media.id_sets(), ids, flag & FLAG_EXACT != 0);
+        crate::seqreq::match_candidates(&media.id_sets(), ids, flag & FLAG_EXACT != 0);
     if cands.is_empty() {
         return cands;
     }
     if flag & (FLAG_MAX_WEIGHT | FLAG_MIN_WEIGHT) != 0 {
         let weights = media.weights();
-        crate::glue::seqreq::filter_by_weight_flag(&mut cands, &weights, flag);
+        crate::seqreq::filter_by_weight_flag(&mut cands, &weights, flag);
     }
     if flag & FLAG_FIRST_CANDIDATE_ONLY != 0 {
         cands.truncate(1);

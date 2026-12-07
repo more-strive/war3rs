@@ -14,7 +14,7 @@
 //!
 //! 模型承载：只写 RealmSelect 帧自身 `flags_c` 低 2 位（与
 //! [`crate::glue::screenmgr::GlueMgr::show_war3_dialog`] 的屏隐同承载）；后代
-//! 不写位——槽9 守卫（[`crate::render::frameui::SLOT9_GUARD_VISIBLE_MASK`]）使
+//! 不写位——槽9 守卫（[`crate::fdf::frameflags::SLOT9_GUARD_VISIBLE_MASK`]）使
 //! 整棵子树退出绘制与 `layout_px_rects` 命中。
 //!
 //! 沿留（不实现）：realm 模式进入链本体（case 2/0x12/0x13→`FUN_6f2ec560`→
@@ -73,7 +73,10 @@ pub const fn visibility_for_case(case: u32) -> Option<bool> {
 }
 
 /// 隐藏位＝槽9 守卫可见掩码（`flags_c` 低 2 位）。
-const HIDDEN_BITS: u32 = crate::render::frameui::SLOT9_GUARD_VISIBLE_MASK;
+///
+/// 2026-12-07 架构刀 R1：来源改指无 `render` 门的 `fdf::frameflags`（本模块不受
+/// render 门约束，原引用使 `--no-default-features` 无法编译）；值不变。
+const HIDDEN_BITS: u32 = crate::fdf::frameflags::SLOT9_GUARD_VISIBLE_MASK;
 
 /// 结构化拒绝（不静默）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

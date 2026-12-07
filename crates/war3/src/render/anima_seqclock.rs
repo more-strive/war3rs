@@ -78,19 +78,10 @@ impl SequenceSpan {
     }
 }
 
-/// 真模 FUN_6f77be00 逐式（ECX=t、EDX=len）：len=0 返 0；t≥0 ⇒ `t%len`；
-/// 否则 `len−(−t)%len`。字面转录——`t` 为 len 的负整数倍时返 `len`（非 0），
-/// 下一次推进经回绕核再折回区间内。
-pub fn true_mod(t: i64, len: i64) -> i64 {
-    if len == 0 {
-        return 0;
-    }
-    if t >= 0 {
-        t % len
-    } else {
-        len - (-t) % len
-    }
-}
+// 2026-12-07 架构刀 R3：`true_mod` 已下沉到中立 `math`（`world_runtime` 侧需要
+// 它，反向引用 `render` 会让 sim 层在无 render 门时无法编译）。此处保留 re-export，
+// 旧路径 `crate::render::anima_seqclock::true_mod` 零变；算法逐字未改。
+pub use crate::math::true_mod::true_mod;
 
 /// 回绕核 FUN_6f77ba30 的帧内时间与停活位：入参 `t=(时间−区间起点)+delta`，
 /// 返回 `(帧内时间, 是否停活)`。`forward`=向前播放（速率 1.0f 恒真；反向支
