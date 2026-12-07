@@ -21,6 +21,7 @@
 //!    软乘常量）值未取。
 
 use crate::math::softfloat::{soft_add, soft_div, soft_f32_to_i32, soft_fmod, soft_mul, soft_sub};
+use crate::world_runtime::camera_fog::fog_map::bresenham_circle_spans;
 use crate::world_runtime::player_trig_geom::geom_region::{
     align_blight_coord, BLIGHT_HALF_STEP, BLIGHT_STEP,
 };
@@ -251,15 +252,28 @@ pub fn blight_loc_write_6f472160(
 /// C-B3：`0x6f1ce680` 格网坐标变换核（体=[0x6f1ce680,0x6f1ce718) 61 条 ret 0x10；
 /// E8 调用者 28 站＝雾带/blight 三核/地形带/natives 共享原语）。
 pub const FN_GRID_XFORM_6F1CE680: u32 = 0x6f1c_e680;
-/// C-B1：`FUN_6f231ea0` 行窗表生成器（8B/行 {x0off,x1off}；体未逐＝沿留，
-/// 表内容=显式输入）。
+/// C-B1/C-B8：`FUN_6f231ea0` 行窗表生成器（ecx=r/edx=&out{3 dword}；8B/行
+/// {dx0,dx1}）。**C-B8 生成式定谳（EV3 ①）＝FUN_6f231e40 缓存槽（DAT_6fbe47a8
+/// 容量/DAT_6fbe47ac 基址，miss→FUN_6f2331d0 Bresenham 1/8 圆弧）→镜像 2R+1
+/// 行＋中心 Span[r]={−r,+r} 半宽内插（e0323 K-2④＋e0259 §127）**——产品消费
+/// =单源 `camera_fog::fog_map::bresenham_circle_spans`＋[`row_window_table`]
+/// （引擎缓存/重建体沿留）。
 pub const FN_ROW_WINDOW_TABLE_6F231EA0: u32 = 0x6f23_1ea0;
 /// tile 核 `FUN_6f473180` 内行窗表释放站（FUN_6f1205ce(表,0x6fb8302c,−2,0)）。
 pub const TILE_CORE_ROW_TABLE_TAG: u32 = 0x6fb8_302c;
-/// `FUN_6f473a10`＝世界两点刷写辅助体（体=[0x6f473a10,0x6f473a67) ret 0xc：
-/// 两点→0x6f1ce680×2→0x6f473a70(flag,value,x0,y0,x1,y1)；三通道零引用＝
-/// 死码/编辑器残面候选，登记面不裁决——jgap §Q5 粗区间归并勘误已归档）。
+/// `FUN_6f473a10`＝世界两点刷写辅助体（体=[0x6f473a10,0x6f473a67) 38 条
+/// ret 0xc：两点→0x6f1ce680×2→0x6f473a70(flag,value,x0,y0,x1,y1)）。
+/// **C-B11 死码定谳（EV3 ④）＝四通道完备性全零**（E8 直调 0／E9 尾跳 0／
+/// .text imm32 0／全文件 imm32 0〔.data/.rdata 全节含〕；完备性论据=直接
+/// 转移仅 E8/E9 rel32 两形、绝对编码 push/mov/C7/jmp [imm]/数据指针/跳表
+/// 基址全以 imm32 字面量字节形态在镜像＝全文件扫覆盖）；**零消费面不落码
+/// 只注记**；callee 0x6f473a70 活（E8 9 站＝SetBlightPoint/SetBlightRect/
+/// tile 核 6 站＋死码体内 0x6f473a5a）；残余=运行期改写面不在静态域（固有界）。
 pub const FN_TWO_POINT_BRUSH_6F473A10: u32 = 0x6f47_3a10;
+/// 第二死码候选（EV3 ④连带观察：`FUN_6f473080` 19 条体＝dispose 实例+
+/// FUN_6f04d1f0 池释放形；引用通道 E8/E9/全文件 imm 同全零＝同判据；
+/// 登记不消费）。
+pub const FN_GENERATOR_DISPOSE_CANDIDATE_6F473080: u32 = 0x6f47_3080;
 /// 单格支公共尾站 0x6f4739ee（世界矩形重建＋0x6f0304f0(dl=0x20) 寻路位写）。
 pub const TILE_CORE_SINGLE_TAIL_SITE: u32 = 0x6f47_39ee;
 
@@ -277,7 +291,8 @@ pub const FN_IS_POINT_BLIGHTED: u32 = 0x6f1e_8250;
 pub const PATH_BIT_0X20_READERS: [u32; 4] = [0x6f1e_825d, 0x6f41_cb16, 0x6f41_da8e, 0x6f6a_39d4];
 /// 0x6f41 建造域两消费站（深体沿留＝建筑窗接口）。
 pub const BUILD_DOMAIN_CONSUME_SITES: [u32; 2] = [0x6f41_cb16, 0x6f41_da8e];
-/// 站 0x6f41cb16 含入体（FUN_6f41cac0）。
+/// 站 0x6f41cb16 含入体（FUN_6f41cac0＝腐地需求监视体；C-B9 深体已转录——
+/// 见 [`build_blight_monitor_6f41cac0`]）。
 pub const FN_BUILD_CONSUME_HOST_1: u32 = 0x6f41_cac0;
 
 /// C-B5：可破坏物类 tag 常量（`FUN_6f6a4440`＝`mov eax,0x2b773364; ret` 2 条直书）。
@@ -315,8 +330,10 @@ pub const FN_EFFECT_MESSAGE_GATE: u32 = 0x6f47_3050;
 /// 〔[+0x48]=period f32，min 门 [0x6fb69c44]〕＋FUN_6f472930(1)；vt 归属沿留——
 /// 不在 G 节 64 槽 dump 内，调用链未逐站钉死，不与消息门混并）。
 pub const FN_EFFECT_REARM: u32 = 0x6f47_3b10;
-/// 步进体 `FUN_6f472930`（65 条 ret 4；E8 调用者 4 站=0x6f405fcb∈FUN_6f405ed0/
-/// 0x6f472c5d∈FUN_6f472bf0/0x6f473067∈FUN_6f473050/0x6f473b4b∈FUN_6f473b10）。
+/// 步进体 `FUN_6f472930`（**C-B14 计数勘正（EV3 ⑦）＝74 条 ret 4、体末址
+/// 0x6f472a0d〔EV2 记 65 条＝计数口径差〕**；E8 调用者 4 站=0x6f405fcb∈
+/// FUN_6f405ed0/0x6f472c5d∈FUN_6f472bf0/0x6f473067∈FUN_6f473050/0x6f473b4b∈
+/// FUN_6f473b10）。
 pub const FN_EFFECT_STEP: u32 = 0x6f47_2930;
 /// 移除重驱 walk `FUN_6f472bf0`（56 条：[+0x38]≠0∧[+0x20]&1 门→FUN_6f03e260
 /// 区域命中→FUN_6f472930(0)＝blight 移除后重叠效果各自重刷）。
@@ -326,12 +343,18 @@ pub const FN_EFFECT_WALK_FLAGS: u32 = 0x6f47_2bd0;
 /// 布防核 `FUN_6f02f3c0`（0x4fb0000 半径空间查询——E-0269 域归属）。
 pub const FN_SPACE_ENUM_RADIUS: u32 = 0x6f02_f3c0;
 /// 效果四CC 键 `'Xbli'`（0x58626c69；getter FUN_6f472d90/FUN_6f472d60 双体
-/// 〔R152「旗写」勘误坐实＝fourCC getter〕＋chunk-save tag 站 0x6f4730bd；
-/// 在库引用恰 3 站）。
+/// 〔R152「旗写」勘误坐实＝fourCC getter〕；在库引用恰 3 站＝getter×2＋
+/// 0x6f4730bd）。**C-B10 勘正（EV3 ③）：0x6f4730bd＝注册桩 0x6f4730b0 内
+/// `mov ecx,0x58626c69` 站**——EV2「chunk-save tag 站」读法随注册站定谳
+/// 退役＝Agile 类注册 boot 带站；EV2「含入=FUN_6f473080」＝find_entry 回溯
+/// 归并形（体实止 0x6f4730a4）。
 pub const FOURCC_XBLI: u32 = 0x5862_6c69;
 /// 工厂单例槽（`InstanceGenerator<CEffectBlight>` [0x6fbe7988]；生成器 vt
-/// 0x6f9adc98＝静态初始化站 0x6f00b336 直书；create 槽 FUN_6f472c80 零 E8＝
-/// 通用效果注册表虚调派发——FXENV E-0313 域沿留）。
+/// 0x6f9adc98＝静态初始化站 0x6f00b336 直书）。**C-B10 定谳（EV3 ③⑧）：
+/// 注册/派发通道归属 Agile tag 树域（E-0211/E-0239），非 FXENV E-0313**——
+/// create 槽 FUN_6f472c80 零 E8 成因＝借出函数 [mgr+0x10] 体静态不可达
+/// （0x6fbc5fb0 BSS 单例无文件镜像）＝运行期虚调派发（e0245 §33 借出链
+/// 第四互证）。
 pub const EFFECT_GENERATOR_SINGLETON: u32 = 0x6fbe_7988;
 /// FloatMini 子对象 vt（TIMER-W2 常量互证）。
 pub const EFFECT_FLOATMINI_VT: u32 = 0x6f96_fd80;
@@ -339,7 +362,8 @@ pub const EFFECT_FLOATMINI_VT: u32 = 0x6f96_fd80;
 pub const EFFECT_CAGENT_BASE_VT: u32 = 0x6f95_254c;
 /// 步进体清理支 stat 通知 tag（FUN_6f02f230 edx 实参站 0x6f4729fa）。
 pub const EFFECT_STEP_STAT_TAG: u32 = 0x6f47_2ab0;
-/// 清理支阈值常量槽（0x6fb59398；值域沿留——movss comiss ja 门）。
+/// 清理支阈值常量槽（0x6fb59398；**C-B14 值域定谳（EV3 ⑦）＝(float)0.001**
+/// u32 0x3a83126f、.data raw 文件镜像 raw=6f12833a；体站 0x6f4729bb movss）。
 pub const EFFECT_STEP_CLEANUP_TH: u32 = 0x6fb5_9398;
 
 /// blight/雾 128 格 u16 玩家掩码格网（C-B2 消费：引擎网格对象 `[+0x34]` 缓冲
@@ -471,15 +495,16 @@ pub struct BlightTileCoreOutcome {
     pub brush_calls: Vec<BlightBrushCall>,
     /// esi≥3：直调行填站 `(fn_va, row, x0, x1)`（置位=FUN_6f2332d0 0x6f473699/
     /// 6a7 形，清位=FUN_6f2334f0 0x6f473818/826 形）；表内容 None＝空列表
-    /// （行窗表生成式沿留，不猜）。
+    /// （宿主显式供给；C-B8 [`row_window_table`] 生成式承载）。
     pub row_fill_calls: Vec<(u32, i32, i32, i32)>,
 }
 
 /// C-B1：`FUN_6f473180` 三分支转录（ecx=grid、栈 add/mask/&点/&r'）。
 /// `cx,cy`=0x6f1ce680 出参（格心）、`esi`=int(aligned_radius/128)（FUN_6f052af0
 /// 软除＋FUN_6f052f30 f→i——臂侧 [`tile_core_esi`]）、`mask`=刷写 value
-/// （u16 玩家掩码）、`row_window`=FUN_6f231ea0 表内容（沿留：None=esi≥3 支
-/// 不产站）。分支判式=`cmp esi,1; jbe 单格`／`cmp esi,2; je 十字盘`／其余行窗。
+/// （u16 玩家掩码）、`row_window`=FUN_6f231ea0 表内容（C-B8 [`row_window_table`]
+/// 生成式承载；None=esi≥3 支不产站）。分支判式=`cmp esi,1; jbe 单格`／
+/// `cmp esi,2; je 十字盘`／其余行窗。
 pub fn blight_tile_core_fill(
     geom: &GridGeom,
     cx: i32,
@@ -680,3 +705,401 @@ pub const EFFECT_PUMP_RECORD: EffectPumpRecord = EffectPumpRecord {
     redispatch_walk: FN_EFFECT_REDISPATCH_WALK,
     walk_flags: FN_EFFECT_WALK_FLAGS,
 };
+
+// ===== BLIGHT-W3（R166 增补（BLIGHT-EV3）契约消费 C-B8..C-B14，2026-12-08） =====
+//
+// 主证：docs/evidence/e0278.md 增补（BLIGHT-EV3，R166）＋
+// evidence/summaries/blight-ev3-static.txt（S0/F/G/A/B/C/D/E 节，sha256
+// 1398a65c…）＋probe_e0278_blight_ev3_static.py（17/17）。查库命中即引＝
+// e0323 K-2③④＋B3／e0259 §40/§58/§106/§127/§224/§235／e0328 GetWorldBounds／
+// e0298 §326/§582／e0211 增补S＋boot 注册形／e0239 §2/§4/§5／e0245 §33／
+// e0178 §47／E-0333／E-0308（零重复取证）。C-B11 死码＝零消费不转录（注记见
+// [`FN_TWO_POINT_BRUSH_6F473A10`]／[`FN_GENERATOR_DISPOSE_CANDIDATE_6F473080`]）。
+
+// ---- C-B8：行窗表生成链显式输入承载 ----
+
+/// 缓存槽取数体 `FUN_6f231e40`（DAT_6fbe47a8 容量/DAT_6fbe47ac 基址，
+/// miss→[`FN_ROW_WINDOW_REBUILD_6F2331D0`] 重建；产品不镜像缓存＝纯
+/// memoization，每调生成位等价——缓存/重建体沿留）。
+pub const FN_ROW_WINDOW_CACHE_6F231E40: u32 = 0x6f23_1e40;
+/// Bresenham 八分弧重建体 `FUN_6f2331d0`（标准 1/8 圆弧 d=3−2R/dE=6/
+/// dSE=10−4R；体沿留——生成式经 fog 单源镜像）。
+pub const FN_ROW_WINDOW_REBUILD_6F2331D0: u32 = 0x6f23_31d0;
+/// 行窗缓存容量槽 DAT_6fbe47a8。
+pub const ROW_WINDOW_CACHE_CAPACITY: u32 = 0x6fbe_47a8;
+/// 行窗缓存基址槽 DAT_6fbe47ac。
+pub const ROW_WINDOW_CACHE_BASE: u32 = 0x6fbe_47ac;
+/// Span 数组扩展体 `FUN_6f232c20`（r·2+1 项×8B；tag s___AUSpan___6fb8302c
+/// ＝[`TILE_CORE_ROW_TABLE_TAG`] 同 tag 对合）。
+pub const FN_SPAN_ARRAY_GROW_6F232C20: u32 = 0x6f23_2c20;
+/// tile 核内行窗表调用形站窗（EV2 B 节站级：[ebp-0xa0..0x98] 先零→ecx=r/
+/// edx=&[ebp-0xa0]；EV3 体头 24 条含 FUN_6f231e40 钉形复验）。
+pub const TILE_CORE_ROW_TABLE_CALL_WINDOW: (u32, u32) = (0x6f47_35e4, 0x6f47_3611);
+
+/// C-B8：blight 行窗表生成（FUN_6f231ea0 消费形转录）：行
+/// edi=max(cy−r,0)..min(cy+r,H)、跨度行基 ebx=max(0,r−cy)×8、
+/// x0c=max(span0+cx,0)/x1c=min(span1+cx,W)（EV2 B 节已录；row=H 尾行由
+/// [`row_fill_set`]/[`row_fill_clear`] 自带 row≥H jae 退守卫）。表内容=单源
+/// `camera_fog::fog_map::bresenham_circle_spans`（FUN_6f2331d0+FUN_6f231ea0
+/// 严格镜像，e0323 B3.4–B3.6；中心 Span[r]={−r,+r} 半宽内插含）。返回
+/// `(row, x0off, x1off)`＝[`blight_tile_core_fill`] `row_window` 实参形。
+/// 引擎缓存槽（DAT_6fbe47a8/47ac）＝纯 memoization（沿留）。
+pub fn row_window_table(r: i32, cy: i32, h: i32) -> Vec<(i32, i32, i32)> {
+    let spans = bresenham_circle_spans(r);
+    if spans.is_empty() {
+        return Vec::new();
+    }
+    let r0 = (cy - r).max(0);
+    let r1 = (cy + r).min(h);
+    let mut rows = Vec::new();
+    let mut edi = r0;
+    while edi <= r1 {
+        let idx = (edi - cy + r) as usize;
+        let [dx0, dx1] = spans[idx];
+        rows.push((edi, dx0, dx1));
+        edi += 1;
+    }
+    rows
+}
+
+// ---- C-B9：0x6f41 两建造消费站深体站级转录 ----
+
+/// 能力侧腐地同步体 `FUN_6f41da10`（体=[0x6f41da10,0x6f41dac5) 78 条 ret；
+/// 0x6f41da8e 站宿主＝[`PATH_BIT_0X20_READERS`] 第 3 站）。
+pub const FN_BUILD_CONSUME_HOST_2: u32 = 0x6f41_da10;
+/// 单位 null 兜底 `FUN_6f038ae0`（监视体 [this+0x30]==0 支；体沿留）。
+pub const FN_UNIT_FALLBACK_6F038AE0: u32 = 0x6f03_8ae0;
+/// 点解包核 `FUN_6f03b720`（[unit vt+0xb8](&out3) 出参→点；两体共用）。
+pub const FN_POINT_UNWRAP_6F03B720: u32 = 0x6f03_b720;
+/// 单位位置提供者 vtable 槽（[unit vt+0xb8]；两体同形）。
+pub const VT_SLOT_UNIT_POSITION_B8: u32 = 0xb8;
+/// 失配前置通知 `FUN_6f66ea60(unit,1)`（体沿留；返 0＝直接进施加支）。
+pub const FN_MISMATCH_NOTIFY_6F66EA60: u32 = 0x6f66_ea60;
+/// 失配双门位（[unit+0x5c]：前置通知≠0 后须 0x2000000 置；0x4000000 缺＝
+/// 静默跳过——业务名沿留）。
+pub const UNIT_MISMATCH_GATES: [u32; 2] = [0x0200_0000, 0x0400_0000];
+/// 单位 0x5c 字节门 0x10（实测「blighted 计」双门之一；业务名沿留）。
+pub const UNIT_FLAG_GATE_0X10: u32 = 0x10;
+/// 腐地需求旗位（[this+0x20] bit7＝0x80；[能力+0x20] bit0x80 同形清面）。
+pub const ABILITY_BLIGHT_REQ_BIT: u32 = 0x80;
+/// 能力初始化 vtable 槽（[ability vt+0x84]＝同步体缺支建路径；体沿留）。
+pub const VT_SLOT_ABILITY_INIT_84: u32 = 0x84;
+/// 能力键构造体（监视体 blighted 支=`FUN_6f3f8360(0,0,1,1)`／同步体=
+/// `FUN_6f3f7fb0(0,0,1,1)`；体沿留）。
+pub const FN_ABILITY_KEY_BUILD_A_6F3F8360: u32 = 0x6f3f_8360;
+pub const FN_ABILITY_KEY_BUILD_B_6F3F7FB0: u32 = 0x6f3f_7fb0;
+/// FindAbility 同形原语 `FUN_6f46f440`（E-0308 同形；体沿留）。
+pub const FN_FIND_ABILITY_6F46F440: u32 = 0x6f46_f440;
+/// 能力摘除 `FUN_6f471160`（两体共用；体沿留）。
+pub const FN_ABILITY_REMOVE_6F471160: u32 = 0x6f47_1160;
+/// 能力建 `FUN_6f3c5870`（同步体缺支；体沿留）。
+pub const FN_ABILITY_CREATE_6F3C5870: u32 = 0x6f3c_5870;
+/// 单位能力挂通知 `FUN_6f46dd80(unit,能力)`（体沿留）。
+pub const FN_ABILITY_ATTACH_6F46DD80: u32 = 0x6f46_dd80;
+/// blighted 支单位通知 `FUN_6f67ceb0`（体沿留）。
+pub const FN_UNIT_NOTIFY_BLIGHTED_6F67CEB0: u32 = 0x6f67_ceb0;
+/// 非 blighted 支单位通知 `FUN_6f67d180`（体沿留）。
+pub const FN_UNIT_NOTIFY_PLAIN_6F67D180: u32 = 0x6f67_d180;
+/// 监视体 E8 调用者恰 4 站（建造/订单域 0x6f3f/0x6f40/0x6f41＋同步体回入站）。
+pub const BUILD_MONITOR_CALL_SITES: [u32; 4] = [0x6f3f_b7c7, 0x6f40_654c, 0x6f41_9072, 0x6f41_daa6];
+/// 同步体 E8 调用者恰 1 站（0x6f64 单位域）＝建造/订单域对账站锁定。
+pub const BUILD_SYNC_CALL_SITE: u32 = 0x6f64_c9f8;
+
+/// C-B9：监视体 `FUN_6f41cac0` 站级转录产物（86 条 ret；期望/实测/门全显式
+/// 输入——深 callee 体＝依赖接口沿留：[`FN_ABILITY_KEY_BUILD_A_6F3F8360`] 键
+/// 构造、[`FN_FIND_ABILITY_6F46F440`]、通知族）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuildBlightMonitorOutcome {
+    /// 期望＝[this+0x20] bit7（腐地需求旗）。
+    pub expected: bool,
+    /// 实测＝FUN_6f030e80(&点,0x20,0)≠0 ∧ [unit+0x5c]&0x10==0（站 0x6f41cb16）。
+    pub actual: bool,
+    /// expected==actual → 静默 ret（零写面零通知）。
+    pub silent: bool,
+    /// 失配路径被门拦（前置通知≠0∧0x2000000 置∧0x4000000 缺）＝静默跳过。
+    pub gated_out: bool,
+    /// blighted 支（actual≠expected∧actual）：键→FindAbility 命中→摘除＋
+    /// or bit0x80＋[`FN_UNIT_NOTIFY_BLIGHTED_6F67CEB0`]。
+    pub blighted_support: bool,
+    /// 非 blighted 支：and ~bit0x80＋[`FN_UNIT_NOTIFY_PLAIN_6F67D180`]。
+    pub plain_side: bool,
+    /// blighted 支 FindAbility 命中（宿主查询显式输入）→摘除站实达。
+    pub ability_removed: bool,
+}
+
+/// C-B9：监视体转录（输入＝宿主显式域：`expected`=[this+0x20] bit7、
+/// `blighted_raw`=FUN_6f030e80 实测≠0、`unit_flag_0x10`=[unit+0x5c]&0x10、
+/// `notify_ok`=FUN_6f66ea60(unit,1)≠0、双门位、`ability_hit`=FUN_6f46f440
+/// 键查命中）。分支序＝0x6f41cb1b..0x6f41cb8b 直录。
+pub fn build_blight_monitor_6f41cac0(
+    expected: bool,
+    blighted_raw: bool,
+    unit_flag_0x10: bool,
+    notify_ok: bool,
+    gate_0x2000000: bool,
+    gate_0x4000000: bool,
+    ability_hit: bool,
+) -> BuildBlightMonitorOutcome {
+    // 0x6f41cb1b..0x6f41cb2e：ebx=(实测≠0 ∧ 门 0x10 未置)。
+    let actual = blighted_raw && !unit_flag_0x10;
+    let out =
+        |silent: bool, gated_out: bool, blighted: bool, removed: bool| BuildBlightMonitorOutcome {
+            expected,
+            actual,
+            silent,
+            gated_out,
+            blighted_support: blighted,
+            plain_side: !silent && !gated_out && !blighted,
+            ability_removed: removed,
+        };
+    // 0x6f41cb2e：cmp ebx,expected；je 静默 ret。
+    if expected == actual {
+        return out(true, false, false, false);
+    }
+    // 0x6f41cb33..0x6f41cb4f：前置通知≠0→0x2000000 置→0x4000000 缺＝静默。
+    if notify_ok && gate_0x2000000 && !gate_0x4000000 {
+        return out(false, true, false, false);
+    }
+    // 0x6f41cb51：blighted 支 or bit0x80＋FUN_6f67ceb0／0x6f41cb8b 非 blighted
+    // 支 and ~bit0x80＋FUN_6f67d180。
+    out(false, false, actual, actual && ability_hit)
+}
+
+/// C-B9：同步体 `FUN_6f41da10` 站级转录产物（78 条 ret；FUN_6f3f7fb0 键→
+/// FUN_6f46f440 查 `found` 为宿主显式输入）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuildBlightSyncOutcome {
+    /// esi==0（能力实参空）0x6f41dab2 支：found≠0→[`FN_ABILITY_REMOVE_6F471160`]
+    /// 摘除；否则零写（ret）。
+    NoAbilityArg { removed: bool },
+    /// esi≠0∧found==0（缺支）0x6f41da3c 支：[`FN_ABILITY_CREATE_6F3C5870`] 建
+    /// →[vt+0x84] 初始化→[`FN_ABILITY_ATTACH_6F46DD80`] 挂通知。
+    AbilityCreated { init_slot: u32, attach: u32 },
+    /// esi≠0∧found≠0∧实测≠0∧0x10 门通 0x6f41da9d 支：[能力+0x20] bit0x80 清
+    /// ＋FUN_6f41cac0(能力) 重入监视（站 0x6f41daa6）。
+    ClearedAndMonitored,
+    /// esi≠0∧found≠0∧（实测==0∨0x10 门拦）：保持零写。
+    Kept,
+}
+
+/// C-B9：同步体转录（`ability_arg`=edx 能力非空、`found`=FUN_6f46f440 键查
+/// 命中、`blighted_raw`/`unit_flag_0x10` 同监视体形＝0x6f41da8e 站实测）。
+pub fn build_blight_sync_6f41da10(
+    ability_arg: bool,
+    found: bool,
+    blighted_raw: bool,
+    unit_flag_0x10: bool,
+) -> BuildBlightSyncOutcome {
+    // 0x6f41da34：test esi,esi；je 0x6f41dab2。
+    if !ability_arg {
+        return BuildBlightSyncOutcome::NoAbilityArg { removed: found };
+    }
+    // 0x6f41da38：test edi,edi；jne 0x6f41da5d 双全支。
+    if !found {
+        return BuildBlightSyncOutcome::AbilityCreated {
+            init_slot: VT_SLOT_ABILITY_INIT_84,
+            attach: FN_ABILITY_ATTACH_6F46DD80,
+        };
+    }
+    // 0x6f41da93..0x6f41da9b：实测≠0∧0x10 未置→清＋重入监视；否则保持。
+    if blighted_raw && !unit_flag_0x10 {
+        BuildBlightSyncOutcome::ClearedAndMonitored
+    } else {
+        BuildBlightSyncOutcome::Kept
+    }
+}
+
+// ---- C-B10：效果注册/派发通道显式输入（Agile tag 树域定谳） ----
+
+/// 类注册桩 `0x6f4730b0`（6 条无序言碎片；体=[0x6f4730b0,0x6f4730c7)）＝
+/// push 0x6fbe7988→call [`FN_PARENT_TAG_GETTER_6F0219A0`]→mov edx,eax→
+/// mov ecx,'Xbli'（站 0x6f4730bd）→call [`FN_AGILE_TAG_REGISTER_6F0308C0`]→ret。
+pub const FN_BLIGHT_CLASS_REG_STUB: u32 = 0x6f47_30b0;
+/// 父 tag 常量 getter `FUN_6f0219a0`（体=mov eax,0x2b773361;ret 2 条；E8
+/// 调用者 56 站泛域）。
+pub const FN_PARENT_TAG_GETTER_6F0219A0: u32 = 0x6f02_19a0;
+/// 父 tag 常量 0x2b773361（BE='+w3a'；业务名未证＝登记面）。
+pub const BLIGHT_PARENT_TAG: u32 = 0x2b77_3361;
+/// Agile tag 注册站 `FUN_6f0308c0`（ECX=own tag/EDX=父 tag/栈参=工厂单例＝
+/// E-0211 boot 注册形；节点 {+0x70=域对象,+0x78=父tag}＝e0239 §2）。
+pub const FN_AGILE_TAG_REGISTER_6F0308C0: u32 = 0x6f03_08c0;
+/// 注册桩唯一调用者 0x6f4695ee（E-0333 0x6f469571 起 5 字节步距纯 call 带
+/// delta=0x7d=25×5；真派发方=FUN_6f1c9460 域选择子带——勿按线性解码伪宿主
+/// 归属）＝类注册 boot 带站。
+pub const CLASS_REG_STUB_CALLER: u32 = 0x6f46_95ee;
+/// Agile 借出链核 `FUN_6f1012b0`（30 条 ret 4：eax=[`LEND_MANAGER_SLOT`]→
+/// call [eax+0x10](edi=调用方前置 edi/edx=0)→edi=借出实例→esi(arg2)≠0→
+/// [实例 vt+0xc](ebx)；[ebp+8]≠0→[实例 vt+0x44](ebx)→ret 实例）。
+pub const FN_LEND_CHAIN_CORE_6F1012B0: u32 = 0x6f10_12b0;
+/// 借出管理器 BSS 单例槽 0x6fbc5fb0（无文件镜像＝借出函数 [mgr+0x10] 体
+/// 静态不可达＝create 槽零 E8 成因定谳；E-0211 沿留既档）。
+pub const LEND_MANAGER_SLOT: u32 = 0x6fbc_5fb0;
+/// 生成器 vt 0x6f9adc98（slot0=FUN_6f472c80 create 槽——全文件唯一 imm 引用
+/// =vt 槽本身＝纯虚调面；slot2=FUN_6f472a90〔EV2 G 表尾槽对合〕；slot11=
+/// FUN_6f472d90 'Xbli' getter〔借出机制反查 tag 面〕）。
+pub const GENERATOR_VT: u32 = 0x6f9a_dc98;
+
+/// C-B10：'Xbli' 类注册通道转录记录（EV3 ③——EV2「chunk-save tag 写站」读法
+/// 随注册站定谳退役）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlightClassRegistration {
+    /// 工厂单例（[`EFFECT_GENERATOR_SINGLETON`]＝注册栈参＝域对象）。
+    pub factory: u32,
+    /// 父 tag getter（[`FN_PARENT_TAG_GETTER_6F0219A0`]）。
+    pub parent_tag_getter: u32,
+    /// 父 tag（[`BLIGHT_PARENT_TAG`]）。
+    pub parent_tag: u32,
+    /// own tag（[`FOURCC_XBLI`]；站 0x6f4730bd∈桩内 mov ecx）。
+    pub own_tag: u32,
+    /// Agile tag 注册站（[`FN_AGILE_TAG_REGISTER_6F0308C0`]）。
+    pub register: u32,
+    /// 注册桩（[`FN_BLIGHT_CLASS_REG_STUB`]）。
+    pub stub: u32,
+    /// 桩唯一调用者（[`CLASS_REG_STUB_CALLER`]＝E-0333 call 带站）。
+    pub caller: u32,
+}
+
+/// C-B10 在库定谳值。
+pub const BLIGHT_CLASS_REGISTRATION: BlightClassRegistration = BlightClassRegistration {
+    factory: EFFECT_GENERATOR_SINGLETON,
+    parent_tag_getter: FN_PARENT_TAG_GETTER_6F0219A0,
+    parent_tag: BLIGHT_PARENT_TAG,
+    own_tag: FOURCC_XBLI,
+    register: FN_AGILE_TAG_REGISTER_6F0308C0,
+    stub: FN_BLIGHT_CLASS_REG_STUB,
+    caller: CLASS_REG_STUB_CALLER,
+};
+
+// ---- C-B12：esi≥3 支世界重建公式（y-first rect＋origin 对显式输入） ----
+
+/// 四界 getter `FUN_6f76d960`（edx=0 支直通 [`FN_WORLD_BOUNDS_CORE_6F724E60`]
+/// ＝e0298 §326；GetWorldBounds 0x6f1e6910 同源＝e0328；CFogOfWarMap
+/// +0x44..+0x50 即此 4 dword＝e0259 §40）。
+pub const FN_WORLD_BOUNDS_6F76D960: u32 = 0x6f76_d960;
+/// 四界 getter 核 `FUN_6f724e60`（体=[0x6f724e60,0x6f724ec0)）。
+pub const FN_WORLD_BOUNDS_CORE_6F724E60: u32 = 0x6f72_4e60;
+/// flag≠0 支每行世界重建站窗（0x6f4736ac..0x6f4737a4）。
+pub const WORLD_REBUILD_SITES_ADD: (u32, u32) = (0x6f47_36ac, 0x6f47_37a4);
+/// flag==0 镜像支站窗（0x6f47382b..0x6f47391f）。
+pub const WORLD_REBUILD_SITES_CLEAR: (u32, u32) = (0x6f47_382b, 0x6f47_391f);
+/// 单格支世界重建站窗（0x6f473988..0x6f4739f6——对齐中心 ±128 不加基面）。
+pub const WORLD_REBUILD_SITES_SINGLE: (u32, u32) = (0x6f47_3988, 0x6f47_39f6);
+
+/// C-B12：esi≥3 支每行世界矩形重建（EV3 ⑤公式全转录）。`edi`=行、`x0c`/`x1c`
+/// =外层钳后格界、`origin`=[origin_x, origin_y]（[`GridGeom::origin`] 形：
+/// +0x48/+0x44；**四界值＝地图运行期数据**〔装载期 FUN_6f76e960 站 0x6f76ebcc
+/// 填充＝e0298 §582〕＝宿主显式输入）。软链=int→f32（FUN_6f053b90）→×128.0f
+/// （FUN_6f0527e0）→+origin（FUN_6f0529d0）。返回 **y-first
+/// {y_min,x_min,y_max,x_max}**（0x6f0304f0 站 ecx=&rect 实参序）：
+/// y_min=(edi−1)×128+origin_y／x_min=(x0c−1)×128+origin_x／y_max=(edi+1)×128+
+/// origin_y／x_max=(x1c+1)×128+origin_x。**±384 不在 esi≥3 支**（384.0f=
+/// [ebp-0x50]=3.0f×128.0f 仅 esi==2 十字臂——EV2 已录，勘正面）。
+pub fn world_rect_row_6f4736ac(edi: i32, x0c: i32, x1c: i32, origin: [f32; 2]) -> [f32; 4] {
+    [
+        soft_add(soft_mul(int_to_f32(edi - 1), BLIGHT_STEP), origin[1]),
+        soft_add(soft_mul(int_to_f32(x0c - 1), BLIGHT_STEP), origin[0]),
+        soft_add(soft_mul(int_to_f32(edi + 1), BLIGHT_STEP), origin[1]),
+        soft_add(soft_mul(int_to_f32(x1c + 1), BLIGHT_STEP), origin[0]),
+    ]
+}
+
+/// C-B12：单格支世界矩形（同构 y-first；对齐中心 ±128 不加基面——
+/// [`WORLD_REBUILD_SITES_SINGLE`] 站级）。
+pub fn world_rect_single_6f473988(ax: f32, ay: f32) -> [f32; 4] {
+    [
+        soft_sub(ay, BLIGHT_STEP),
+        soft_sub(ax, BLIGHT_STEP),
+        soft_add(ay, BLIGHT_STEP),
+        soft_add(ax, BLIGHT_STEP),
+    ]
+}
+
+// ---- C-B13：格网 bit15 位域机制承载（清除 AND 0x8000 保留形已在 C-B2） ----
+
+/// 对账写回体 `FUN_6f233960`（体=[0x6f233960,0x6f233b10) 157 条 ret＝对
+/// (+0x30 可见表,+0x34 blight 表) 逐 dword 双 cell 按 [+0x3c] u16 掩码对账
+/// 0x8000/0x80000000 位（A 侧掩码命中∧B 侧 0x7fff 位合取、写回 +0x34）＋
+/// [+0x24] bit0／[+0x10][+0x14] 门；产品不镜像（引擎内表对账面登记）。
+pub const FN_BLIGHT_GRID_RECONCILE_6F233960: u32 = 0x6f23_3960;
+/// 地形上传驱动 `FUN_6f233dc0`（14 条：FUN_6f233960 对账→mask=u16([+0x3c])|
+/// 0x8000→[`FN_UPLOAD_SINK_6F770710`]([+0x64],[+0x6c],mask)＝**腐地纹理渲染
+/// 上传参与位**（业务名候选三证：清除保留∧上传 0x8000∧对账面——e0259 §224）。
+pub const FN_TERRAIN_UPLOAD_6F233DC0: u32 = 0x6f23_3dc0;
+/// 渲染上传接收核 `FUN_6f770710`（库引 e0259 §224）。
+pub const FN_UPLOAD_SINK_6F770710: u32 = 0x6f77_0710;
+/// 上传掩码恒置位 bit15（u16([+0x3c])|0x8000；[+0x3c] 掩码业务名未证＝登记面；
+/// bit15 与玩家 15 位同形共用可能＝登记面）。
+pub const GRID_UPLOAD_MASK_BIT15: u16 = 0x8000;
+/// 噪点/随机纹理带写核 `FUN_6f2322b0`（78 条：4×FUN_6f02f5a0(0,0x20,0,0)
+/// and al,0x20 随机→`or word,0x7fff` 站 0x6f232347 确写 [+0x34]＝**同表双
+/// 生产者勘正候选**（e0259 §58）——bits0-14 与 blight 玩家位同表共存、
+/// bit15 不触；产品格网侧噪点位不建模〔渲染域沿留〕位等价成立）。
+pub const FN_NOISE_PRODUCER_6F2322B0: u32 = 0x6f23_22b0;
+
+// ---- C-B14：收敛阈值 0.001f＋扩张动画模型 ----
+
+/// 清理支阈值定谳值（0x6fb59398 文件镜像 u32=0x3a83126f=(float)0.001；
+/// .data raw 文件镜像 raw=6f12833a〔小端字节序〕）。
+pub const EFFECT_STEP_CLEANUP_THRESHOLD: f32 = 0.001;
+/// 步进体末址补录（体=[0x6f472930,0x6f472a0d) 74 条 ret 4；EV2 记 65 条＝
+/// 计数口径差——EV3 体末址勘正）。
+pub const FN_EFFECT_STEP_BODY_END: u32 = 0x6f47_2a0d;
+/// CEffectBlight 扩张动画模型字段语义定谳（EV3 ⑦）：[+0x40] 目标半径／
+/// [+0x50] 每步增量／[+0x48] 周期／[+0x54] 步数＝动画模型完整。
+pub const EFFECT_FIELD_TARGET_RADIUS: u32 = 0x40;
+pub const EFFECT_FIELD_STEP_INCREMENT: u32 = 0x50;
+pub const EFFECT_FIELD_PERIOD: u32 = 0x48;
+pub const EFFECT_FIELD_STEPS: u32 = 0x54;
+
+/// C-B14：清理支到达谓词（站 0x6f4729bb..0x6f4729e8 直录）：d=r'−[+0x40]
+/// （FUN_6f0528b0）取 |d|（and 0x7fffffff）；**0.001>|d| → 收尾**（comiss
+/// 0x6fb59398 ja）；否则 **r'>[+0x40] → 收尾**（comiss jbe 反门）＝扩张动画
+/// 半径到达/越过目标即收尾。
+#[inline]
+pub fn effect_step_cleanup_reached(step_radius: f32, target_radius: f32) -> bool {
+    let d = soft_sub(step_radius, target_radius);
+    let abs_d = f32::from_bits(d.to_bits() & 0x7fff_ffff);
+    if EFFECT_STEP_CLEANUP_THRESHOLD > abs_d {
+        return true; // comiss xmm0(0.001),|d|; ja 0x6f4729ea
+    }
+    step_radius > target_radius // comiss xmm0(r'),[+0x40]; jbe skip
+}
+
+/// C-B14：FUN_6f472930 全体流站级转录产物（步进＋重驱＋清理支）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EffectStepFullOutcome {
+    /// 步进段（[`effect_step_6f472930`] 单源；steps/inc→r'/flag/mask）。
+    pub step: EffectStepOutcome,
+    /// [+0x30]≠0 门（清理检查支是否执行——cmp/je 0x6f472a06 直录）。
+    pub cleanup_gate: bool,
+    /// 门开且到达/越过目标（0.001>|d| ∨ r'>[+0x40]）。
+    pub cleanup_reached: bool,
+    /// 撤布防站实达（FUN_6f0434f0(&[+0x24])）。
+    pub disarm: bool,
+    /// stat 通知 tag 走查实达（FUN_6f3f7f90(esi,0)→FUN_6f02f230 edx=
+    /// [`EFFECT_STEP_STAT_TAG`]）。
+    pub stat_walk: u32,
+}
+
+/// C-B14：全体流转录（前五参＝[`effect_step_6f472930`] 形；`target_radius`/
+/// `cleanup_gate`＝宿主载入 [+0x40]/[+0x30] 显式输入）。
+pub fn effect_step_full_6f472930(
+    steps_before: u32,
+    mult: f32,
+    step: i32,
+    add_flag: bool,
+    mask: u16,
+    target_radius: f32,
+    cleanup_gate: bool,
+) -> EffectStepFullOutcome {
+    let step_out = effect_step_6f472930(steps_before, mult, step, add_flag, mask);
+    let reached = cleanup_gate
+        && effect_step_cleanup_reached(f32::from_bits(step_out.radius_step_bits), target_radius);
+    EffectStepFullOutcome {
+        cleanup_gate,
+        cleanup_reached: reached,
+        disarm: reached,
+        stat_walk: if reached { EFFECT_STEP_STAT_TAG } else { 0 },
+        step: step_out,
+    }
+}

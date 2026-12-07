@@ -2881,3 +2881,60 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   构造体 FUN_6f3f8360·FUN_6f3f7fb0 深体/0x2b773361（'+w3a'）业务名/借出函数 [mgr+0x10]
   体（0x6fbc5fb0 BSS 运行期）/四界值=地图运行期数据/FUN_6f473080 死码候选消费面/运行期
   改写面（死码固有界）。全量未跑（多窗口令 2026-12-05）。
+
+## R167（2026-12-08 BLIGHT-W3 对局线纯消费写码窗：E-0278 消费注记五＝增补（BLIGHT-EV3，R166）落码契约 C-B8..C-B14 七件消费；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV3）落码契约全七件；文件面=world_runtime/
+  player_trig_geom/blight_core.rs＋tests/battle_blight_core_e0278.rs 扩展＋
+  docs/evidence/e0278.md 消费注记五＋EVIDENCE E-0278 行消费 token＋TRACKS
+  TR-BATTLE 段＋本节＋任务记录 .zcode/plans/battle-blight-w3-20261207.md。
+- **C-B8 行窗表生成式承载**：生成链常量（FUN_6f231e40 缓存槽/DAT_6fbe47a8
+  容量/DAT_6fbe47ac 基址/FUN_6f2331d0 八分弧重建体沿留/FUN_6f232c20 扩 Span/
+  调用窗 0x6f4735e4..3611）＋`row_window_table(r,cy,h)`＝EV2 B 节消费形（行
+  edi=max(cy−r,0)..min(cy+r,H)、跨度 idx=edi−cy+r）×单源 camera_fog::fog_map
+  ::bresenham_circle_spans（FUN_6f2331d0+FUN_6f231ea0 严格镜像＝e0323
+  B3.4–B3.6；中心 Span[r]={−r,+r} 含）＝引擎缓存槽纯 memoization 沿留、每调
+  生成位等价；row_window=None 显式供给语义保留。
+- **C-B9 两建造体站级转录**：`build_blight_monitor_6f41cac0` 七参显式输入→
+  BuildBlightMonitorOutcome（silent/gated_out/blighted_support/plain_side/
+  ability_removed；臂序 0x6f41cb1b..cb8b 直录：实测=pathing 0x20 读∧0x10 门/
+  相等静默/0x4000000 缺 gated_out/blighted 支摘除+or 0x80+FUN_6f67ceb0/plain
+  支 and ~0x80+FUN_6f67d180）＋`build_blight_sync_6f41da10` 四臂枚举（
+  NoAbilityArg{removed}/AbilityCreated{vt+0x84,FUN_6f46dd80}/
+  ClearedAndMonitored{bit0x80 清+FUN_6f41cac0 重入}/Kept）＋常量全表钉（门
+  0x10/双门 [0x2000000,0x4000000]/bit0x80/vt 槽 0xb8·0x84/键构造
+  FUN_6f3f8360·6f3f7fb0/通知族/调用者面 4+1 站锁定）。
+- **C-B10 注册/借出通道显式输入**：BLIGHT_CLASS_REGISTRATION 七域记录（stub
+  0x6f4730b0/父 getter 0x6f0219a0/父 tag 0x2b773361/own 'Xbli'/Agile 注册
+  0x6f0308c0/工厂 0x6fbe7988/调用者 0x6f4695ee）＋FUN_6f1012b0 核/
+  LEND_MANAGER_SLOT 0x6fbc5fb0（BSS 静态不可达＝create 零 E8 成因沿留）/
+  GENERATOR_VT 0x6f9adc98；退役读法注记更新（FOURCC_XBLI 0x6f4730bd=注册桩
+  mov ecx 站——EV2「chunk-save tag」退役；EV2「含入=FUN_6f473080」＝归并形；
+  FXENV 归属→Agile tag 树域定谳）。
+- **C-B11 死码零消费**：FN_TWO_POINT_BRUSH_6F473A10 死码定谳注记（四通道全零
+  ＋完备性论据；零行为转录）＋FN_GENERATOR_DISPOSE_CANDIDATE_6F473080 第二
+  候选登记不消费；callee 0x6f473a70 活 9 站对合（TILE_CORE_BRUSH_SITES 第 7
+  站＝死码体内站）。
+- **C-B12 世界重建公式**：world_rect_row_6f4736ac y-first 四元组 [y_min,
+  x_min,y_max,x_max]（软链 int→f32→×128→+origin 位型；origin=[origin_x,
+  origin_y]=+0x48/+0x44 显式输入＝地图运行期数据宿主供给）＋
+  world_rect_single_6f473988 对齐中心 ±128 不加基面＋站窗三常量（ADD/CLEAR/
+  SINGLE）；±384 勘正面对合（仅 esi==2 十字臂）。
+- **C-B13 bit15 位域承载**：对账 FUN_6f233960/上传 FUN_6f233dc0 mask=u16
+  ([+0x3c])|0x8000/接收 FUN_6f770710/噪点 FUN_6f2322b0 |=0x7fff 同表双生产者
+  勘正候选四常量＋GRID_UPLOAD_MASK_BIT15；业务名候选「腐地纹理渲染上传参与
+  位」（三证）登记；清除 AND 0x8000 保留形 C-B2 沿守＋w3 测试复锚；[+0x3c]
+  业务名/bit15 玩家位共用可能＝登记面。
+- **C-B14 阈值＋动画模型**：EFFECT_STEP_CLEANUP_THRESHOLD=0.001f（u32
+  0x3a83126f 钉；槽注记值域定谳）＋effect_step_cleanup_reached 谓词（|d| and
+  0x7fffffff；0.001>|d|→收尾；否则 r'>[+0x40]→收尾）＋effect_step_full_
+  6f472930 全体流（[+0x30]≠0 gate/到达→FUN_6f0434f0 撤布防+EFFECT_STEP_STAT_
+  TAG 通知走查）＋动画模型字段语义四钉（0x40 目标/0x50 步增/0x48 周期/0x54
+  步数）＋FN_EFFECT_STEP 74 条/末址 0x6f472a0d 勘正注记＋FN_EFFECT_STEP_BODY_
+  END。
+- **验证**：battle_blight_core_e0278 25/25（18 既有沿守＋w3_* 七测新增）＋
+  同域回归 battle_player_trig_geom_e0327 7/7＋jass_tick_exec_e0211_e0231 23/
+  23＋melee_e0278 10/10＋native_coverage_audit_e0211 15/15＋cargo check -p
+  war3 --all-targets 0 error＋rustfmt 双件 --check 清（LF 行尾守恒）；聚焦口
+  径全量未跑（多窗口令 2026-12-05）。号位史＝开工（HEAD=87d87cb1 末节 R166）
+  认领 R167，blob 构造前重读核定未前移；他窗在途件零触碰零卷入。

@@ -818,8 +818,355 @@ fn w2_effect_step_pump() {
     assert_eq!(
         war3::world_runtime::player_trig_geom::blight_core::EFFECT_STEP_CLEANUP_TH,
         0x6fb5_9398,
-        "清理支阈值槽（值域沿留）"
+        "清理支阈值槽（C-B14 值域定谳=0.001f）"
     );
+}
+
+// ===== BLIGHT-W3（R166 增补（BLIGHT-EV3）契约消费 C-B8..C-B14，2026-12-08） =====
+
+use war3::world_runtime::camera_fog::fog_map::bresenham_circle_spans;
+use war3::world_runtime::player_trig_geom::blight_core::{
+    blight_tile_core_fill as w3_fill, build_blight_monitor_6f41cac0, build_blight_sync_6f41da10,
+    effect_step_cleanup_reached, effect_step_full_6f472930, row_window_table,
+    world_rect_row_6f4736ac, world_rect_single_6f473988, BuildBlightSyncOutcome,
+    BLIGHT_CLASS_REGISTRATION, BLIGHT_PARENT_TAG, BUILD_MONITOR_CALL_SITES, BUILD_SYNC_CALL_SITE,
+    CLASS_REG_STUB_CALLER, EFFECT_FIELD_PERIOD, EFFECT_FIELD_STEPS, EFFECT_FIELD_STEP_INCREMENT,
+    EFFECT_FIELD_TARGET_RADIUS, EFFECT_STEP_CLEANUP_THRESHOLD, FN_ABILITY_ATTACH_6F46DD80,
+    FN_ABILITY_CREATE_6F3C5870, FN_ABILITY_KEY_BUILD_A_6F3F8360, FN_ABILITY_KEY_BUILD_B_6F3F7FB0,
+    FN_ABILITY_REMOVE_6F471160, FN_BLIGHT_GRID_RECONCILE_6F233960, FN_BUILD_CONSUME_HOST_2,
+    FN_EFFECT_STEP_BODY_END, FN_FIND_ABILITY_6F46F440, FN_GENERATOR_DISPOSE_CANDIDATE_6F473080,
+    FN_LEND_CHAIN_CORE_6F1012B0, FN_MISMATCH_NOTIFY_6F66EA60, FN_NOISE_PRODUCER_6F2322B0,
+    FN_POINT_UNWRAP_6F03B720, FN_ROW_WINDOW_CACHE_6F231E40, FN_ROW_WINDOW_REBUILD_6F2331D0,
+    FN_SPAN_ARRAY_GROW_6F232C20, FN_TERRAIN_UPLOAD_6F233DC0, FN_UNIT_FALLBACK_6F038AE0,
+    FN_UNIT_NOTIFY_BLIGHTED_6F67CEB0, FN_UNIT_NOTIFY_PLAIN_6F67D180, FN_UPLOAD_SINK_6F770710,
+    FN_WORLD_BOUNDS_6F76D960, FN_WORLD_BOUNDS_CORE_6F724E60, GENERATOR_VT, GRID_UPLOAD_MASK_BIT15,
+    LEND_MANAGER_SLOT, ROW_WINDOW_CACHE_BASE, ROW_WINDOW_CACHE_CAPACITY,
+    TILE_CORE_ROW_TABLE_CALL_WINDOW, UNIT_FLAG_GATE_0X10, UNIT_MISMATCH_GATES,
+    VT_SLOT_ABILITY_INIT_84, VT_SLOT_UNIT_POSITION_B8, WORLD_REBUILD_SITES_ADD,
+    WORLD_REBUILD_SITES_CLEAR, WORLD_REBUILD_SITES_SINGLE,
+};
+
+/// C-B8：行窗表生成式（FUN_6f231ea0 消费形＋fog 单源镜像位等价＋tile 核
+/// 集成双行填）。
+#[test]
+fn w3_row_window_table_generation() {
+    // 生成链常量（EV3 ①库引：缓存槽→Bresenham 重建→扩 Span→tile 核调用窗）。
+    assert_eq!(FN_ROW_WINDOW_TABLE_6F231EA0, 0x6f23_1ea0);
+    assert_eq!(FN_ROW_WINDOW_CACHE_6F231E40, 0x6f23_1e40, "缓存槽取数体");
+    assert_eq!(FN_ROW_WINDOW_REBUILD_6F2331D0, 0x6f23_31d0, "八分弧重建体");
+    assert_eq!(ROW_WINDOW_CACHE_CAPACITY, 0x6fbe_47a8, "DAT 容量槽");
+    assert_eq!(ROW_WINDOW_CACHE_BASE, 0x6fbe_47ac, "DAT 基址槽");
+    assert_eq!(FN_SPAN_ARRAY_GROW_6F232C20, 0x6f23_2c20, "扩 Span（8B/行）");
+    assert_eq!(
+        TILE_CORE_ROW_TABLE_CALL_WINDOW,
+        (0x6f47_35e4, 0x6f47_3611),
+        "tile 核调用形站窗（EV2 B 节）"
+    );
+    // 2r+1 行窗（EV2 消费形：行 edi=max(cy−r,0)..min(cy+r,H)、跨度 idx=edi−cy+r）。
+    let win = row_window_table(3, 10, 32);
+    assert_eq!(win.len(), 7, "2r+1=7 行");
+    assert_eq!(win[0], (7, -1, 1), "首行 dy=−3");
+    assert_eq!(
+        win[3],
+        (10, -3, 3),
+        "中心行 Span[r]={{−r,+r}}（e0259 §127）"
+    );
+    assert_eq!(win[6], (13, -1, 1), "尾行 dy=+3");
+    // 与 fog 单源位等价（生成式共享 bresenham_circle_spans——e0323 B3.4–B3.6
+    // 锁面；对称性结构锚）。
+    let spans = bresenham_circle_spans(3);
+    assert_eq!(spans.len(), 7);
+    for (i, &(row, dx0, dx1)) in win.iter().enumerate() {
+        assert_eq!(row, 7 + i as i32, "行序=cy−r+i");
+        assert_eq!((dx0, dx1), (spans[i][0], spans[i][1]), "表内容=单源镜像");
+        assert_eq!((dx0, dx1), (spans[6 - i][0], spans[6 - i][1]), "对称");
+        assert!(dx0 <= 0 && dx1 >= 0);
+    }
+    // 行窗剪裁：cy=1、h=4 → 行 0..=4（r0=max(−2,0)=0、r1=min(4,4)=4；
+    // idx=edi−cy+r=edi+2∈[2,6]——跨度基跳过 max(0,r−cy)=2 行）。
+    let clipped = row_window_table(3, 1, 4);
+    assert_eq!(clipped.len(), 5);
+    assert_eq!(clipped[0].0, 0);
+    assert_eq!((clipped[0].1, clipped[0].2), (spans[2][0], spans[2][1]));
+    assert_eq!(clipped[4].0, 4);
+    // r≤0 → 空表（生成器空域——tile 核 esi≥3 支不会到达）。
+    assert!(row_window_table(0, 5, 32).is_empty());
+    // tile 核集成：表喂 esi=3 支产双行填站对 (row−1,row)；行窗全窗 7 行→14 站。
+    let geom = w2_geom(64, 64);
+    let out = w3_fill(&geom, 20, 10, 3, true, 2, Some(&win));
+    assert_eq!(out.branch, TileBranch::RowWindow);
+    assert_eq!(out.row_fill_calls.len(), 14, "7 行×双行填");
+    let (set1, set2, clr1, _clr2) = TILE_CORE_ROWDIRECT_SITES;
+    assert_eq!(
+        out.row_fill_calls[0],
+        (set1, 6, win[0].1 + 20 - 1, 20 + win[0].2)
+    );
+    assert_eq!(
+        out.row_fill_calls[1],
+        (set2, 7, win[0].1 + 20 - 1, 20 + win[0].2)
+    );
+    assert_eq!(
+        out.row_fill_calls[13],
+        (set2, 13, win[6].1 + 20 - 1, 20 + win[6].2),
+        "末行 (edi,edi) 对"
+    );
+    let outc = w3_fill(&geom, 20, 10, 3, false, 2, Some(&win));
+    assert_eq!(outc.row_fill_calls[0].0, clr1, "flag==0 镜像");
+}
+
+/// C-B9：0x6f41 两建造体站级转录（监视/同步对四臂×2＋常量钉）。
+#[test]
+fn w3_build_monitor_sync_pair() {
+    // 常量钉（EV3 ②）。
+    assert_eq!(FN_BUILD_CONSUME_HOST_1, 0x6f41_cac0, "监视体");
+    assert_eq!(FN_BUILD_CONSUME_HOST_2, 0x6f41_da10, "同步体");
+    assert_eq!(FN_UNIT_FALLBACK_6F038AE0, 0x6f03_8ae0);
+    assert_eq!(FN_POINT_UNWRAP_6F03B720, 0x6f03_b720);
+    assert_eq!(VT_SLOT_UNIT_POSITION_B8, 0xb8, "[unit vt+0xb8] 位置提供者");
+    assert_eq!(FN_MISMATCH_NOTIFY_6F66EA60, 0x6f66_ea60);
+    assert_eq!(UNIT_MISMATCH_GATES, [0x0200_0000, 0x0400_0000]);
+    assert_eq!(UNIT_FLAG_GATE_0X10, 0x10);
+    assert_eq!(VT_SLOT_ABILITY_INIT_84, 0x84, "[ability vt+0x84] 初始化槽");
+    assert_eq!(FN_ABILITY_KEY_BUILD_A_6F3F8360, 0x6f3f_8360);
+    assert_eq!(FN_ABILITY_KEY_BUILD_B_6F3F7FB0, 0x6f3f_7fb0);
+    assert_eq!(FN_FIND_ABILITY_6F46F440, 0x6f46_f440);
+    assert_eq!(FN_ABILITY_REMOVE_6F471160, 0x6f47_1160);
+    assert_eq!(FN_ABILITY_CREATE_6F3C5870, 0x6f3c_5870);
+    assert_eq!(FN_ABILITY_ATTACH_6F46DD80, 0x6f46_dd80);
+    assert_eq!(FN_UNIT_NOTIFY_BLIGHTED_6F67CEB0, 0x6f67_ceb0);
+    assert_eq!(FN_UNIT_NOTIFY_PLAIN_6F67D180, 0x6f67_d180);
+    assert_eq!(
+        BUILD_MONITOR_CALL_SITES,
+        [0x6f3f_b7c7, 0x6f40_654c, 0x6f41_9072, 0x6f41_daa6],
+        "监视体 E8 调用者恰 4 站"
+    );
+    assert_eq!(BUILD_SYNC_CALL_SITE, 0x6f64_c9f8, "同步体恰 1 站（0x6f64）");
+    // 监视体臂①：expected==actual → 静默（零写面）。
+    let m = build_blight_monitor_6f41cac0(true, true, false, true, true, true, true);
+    assert!(m.silent && !m.gated_out && !m.blighted_support && !m.plain_side);
+    let m = build_blight_monitor_6f41cac0(false, false, true, false, false, false, false);
+    assert!(m.silent, "期望=实测=0（0x10 置）同静默");
+    // 监视体臂②：失配×门 0x4000000 缺 → 静默跳过（gated_out）。
+    let m = build_blight_monitor_6f41cac0(true, false, false, true, true, false, false);
+    assert!(m.gated_out && !m.silent && !m.plain_side && !m.blighted_support);
+    // 监视体臂③：失配非 blighted（actual=0）→ and ~bit0x80 支。
+    let m = build_blight_monitor_6f41cac0(true, false, false, true, true, true, false);
+    assert!(m.plain_side && !m.silent && !m.gated_out);
+    // 监视体臂③'：前置通知返 0 → 仍进施加（FUN_6f66ea60==0 跳门）。
+    let m = build_blight_monitor_6f41cac0(true, false, false, false, false, false, false);
+    assert!(m.plain_side, "通知 0＝门组整体跳过");
+    // 监视体臂④：失配 blighted（actual=1）∧FindAbility 命中 → 摘除＋or bit0x80。
+    let m = build_blight_monitor_6f41cac0(false, true, false, true, true, true, true);
+    assert!(m.blighted_support && m.ability_removed);
+    // 监视体臂④'：FindAbility 未命中 → 摘除站不达、仍置位＋通知。
+    let m = build_blight_monitor_6f41cac0(false, true, false, true, true, true, false);
+    assert!(m.blighted_support && !m.ability_removed);
+    // 同步体臂①：esi==0∧found → 摘除。
+    assert_eq!(
+        build_blight_sync_6f41da10(false, true, true, false),
+        BuildBlightSyncOutcome::NoAbilityArg { removed: true }
+    );
+    // 同步体臂②：esi==0∧未found → 零写。
+    assert_eq!(
+        build_blight_sync_6f41da10(false, false, true, false),
+        BuildBlightSyncOutcome::NoAbilityArg { removed: false }
+    );
+    // 同步体臂③：缺支 → 建＋vt+0x84 初始化＋FUN_6f46dd80 挂通知。
+    assert_eq!(
+        build_blight_sync_6f41da10(true, false, true, false),
+        BuildBlightSyncOutcome::AbilityCreated {
+            init_slot: VT_SLOT_ABILITY_INIT_84,
+            attach: FN_ABILITY_ATTACH_6F46DD80
+        }
+    );
+    // 同步体臂④：双全∧实测∧门通 → bit0x80 清＋FUN_6f41cac0 重入监视。
+    assert_eq!(
+        build_blight_sync_6f41da10(true, true, true, false),
+        BuildBlightSyncOutcome::ClearedAndMonitored
+    );
+    // 同步体臂④'：双全∧实测=0 → 保持；双全∧0x10 置 → 保持。
+    assert_eq!(
+        build_blight_sync_6f41da10(true, true, false, false),
+        BuildBlightSyncOutcome::Kept
+    );
+    assert_eq!(
+        build_blight_sync_6f41da10(true, true, true, true),
+        BuildBlightSyncOutcome::Kept
+    );
+}
+
+/// C-B10：'Xbli' 注册/派发通道常量钉（EV3 ③⑧——EV2 归并形退役锚）。
+#[test]
+fn w3_registry_dispatch_channel() {
+    let r = BLIGHT_CLASS_REGISTRATION;
+    assert_eq!(r.stub, 0x6f47_30b0, "注册桩（6 条无序言碎片）");
+    assert_eq!(r.parent_tag_getter, 0x6f02_19a0, "mov eax,0x2b773361;ret");
+    assert_eq!(r.parent_tag, 0x2b77_3361, "父 tag（BE='+w3a'）");
+    assert_eq!(BLIGHT_PARENT_TAG, 0x2b77_3361);
+    assert_eq!(r.own_tag, 0x5862_6c69, "'Xbli'");
+    assert_eq!(r.register, 0x6f03_08c0, "Agile tag 注册站");
+    assert_eq!(r.factory, 0x6fbe_7988, "工厂单例＝域对象栈参");
+    assert_eq!(r.caller, 0x6f46_95ee, "桩唯一调用者（E-0333 call 带）");
+    assert_eq!(CLASS_REG_STUB_CALLER, 0x6f46_95ee);
+    // EV2 归并形退役锚：FUN_6f473080 体实止 0x6f4730a4（注册桩≠其含入）。
+    assert_eq!(
+        FN_GENERATOR_DISPOSE_CANDIDATE_6F473080, 0x6f47_3080,
+        "EV2「含入=FUN_6f473080」＝find_entry 回溯归并形（体止 0x6f4730a4）"
+    );
+    // 借出链（EV3 ⑧）：核体＋BSS 单例槽＋生成器 vt 三槽。
+    assert_eq!(FN_LEND_CHAIN_CORE_6F1012B0, 0x6f10_12b0, "借出链核 30 条");
+    assert_eq!(
+        LEND_MANAGER_SLOT, 0x6fbc_5fb0,
+        "BSS 单例（无文件镜像＝[mgr+0x10] 静态不可达）"
+    );
+    assert_eq!(GENERATOR_VT, 0x6f9a_dc98, "生成器 vt");
+    // create 槽零 E8 成因＝纯虚调面（vt slot0 唯一 imm 引用＝vt 槽本身）。
+    assert_eq!(
+        war3::world_runtime::player_trig_geom::blight_core::EFFECT_GENERATOR_SINGLETON,
+        r.factory
+    );
+}
+
+/// C-B11：死码定谳零消费面（注记锚——四通道全零不落码；callee 活性站表对合）。
+#[test]
+fn w3_dead_code_adjudication() {
+    assert_eq!(FN_TWO_POINT_BRUSH_6F473A10, 0x6f47_3a10, "死码体入口");
+    assert_eq!(
+        FN_GENERATOR_DISPOSE_CANDIDATE_6F473080, 0x6f47_3080,
+        "第二死码候选（同判据登记不消费）"
+    );
+    // callee 0x6f473a70 活（E8 9 站＝三核 8 站＋死码体内 0x6f473a5a）——
+    // TILE_CORE_BRUSH_SITES 第 7 站即死码体内站（∉FUN_6f473180，R160 勘正）。
+    assert_eq!(TILE_CORE_BRUSH_SITES.len(), 7);
+    assert_eq!(
+        TILE_CORE_BRUSH_SITES[6], 0x6f47_3a5a,
+        "第 7 站＝死码体内站（EV3 D 节 9 站表末位对合）"
+    );
+    assert_eq!(
+        FN_BLIGHT_BRUSH, 0x6f47_3a70,
+        "刷写原语活（EV3 D 节：E8 9 站含死码体内站）"
+    );
+}
+
+/// C-B12：esi≥3 支世界重建公式（y-first rect＋origin 对显式输入＋软链位型）。
+#[test]
+fn w3_world_rect_rebuild() {
+    assert_eq!(
+        FN_WORLD_BOUNDS_6F76D960, 0x6f76_d960,
+        "四界 getter（edx=0 支）"
+    );
+    assert_eq!(FN_WORLD_BOUNDS_CORE_6F724E60, 0x6f72_4e60, "四界核");
+    assert_eq!(
+        WORLD_REBUILD_SITES_ADD,
+        (0x6f47_36ac, 0x6f47_37a4),
+        "flag≠0 支站窗"
+    );
+    assert_eq!(
+        WORLD_REBUILD_SITES_CLEAR,
+        (0x6f47_382b, 0x6f47_391f),
+        "flag==0 镜像支站窗"
+    );
+    assert_eq!(
+        WORLD_REBUILD_SITES_SINGLE,
+        (0x6f47_3988, 0x6f47_39f6),
+        "单格支站窗"
+    );
+    // origin=(0,0)：edi=5/x0c=2/x1c=6 → y-first {512,128,768,896}（全整确位型）。
+    let r = world_rect_row_6f4736ac(5, 2, 6, [0.0, 0.0]);
+    assert_eq!(r, [512.0, 128.0, 768.0, 896.0], "y-first 四元组");
+    assert!(r[0] < r[2] && r[1] < r[3], "y_min<y_max ∧ x_min<x_max");
+    // 基面加合（origin 对＝CFogOfWarMap +0x48/+0x44 运行期值——显式输入）：
+    // origin=[−1024,−2048]（origin_x=−1024、origin_y=−2048）。
+    let r = world_rect_row_6f4736ac(5, 2, 6, [-1024.0, -2048.0]);
+    assert_eq!(
+        r,
+        [
+            512.0 - 2048.0, // y_min=4×128+origin_y
+            128.0 - 1024.0, // x_min=1×128+origin_x
+            768.0 - 2048.0, // y_max=6×128+origin_y
+            896.0 - 1024.0, // x_max=7×128+origin_x
+        ],
+        "origin_y 进 y 侧／origin_x 进 x 侧（+0x44/+0x48 语义）"
+    );
+    // 单格支：对齐中心 ±128 不加基面（y-first 同构）。
+    let s = world_rect_single_6f473988(128.0, 384.0);
+    assert_eq!(s, [256.0, 0.0, 512.0, 256.0]);
+    // x1 端含式双证（EV3 ⑤）：世界跨 (x1c+1)×128＝x_max 即 0x6f0304f0 实参序。
+    assert_eq!(
+        world_rect_row_6f4736ac(1, 1, 1, [0.0, 0.0]),
+        [0.0, 0.0, 256.0, 256.0],
+        "edi=1/x0c=1/x1c=1（单行单格窗）"
+    );
+}
+
+/// C-B13：bit15 位域机制承载（上传掩码/清除保留/噪点同表双生产者勘正候选面）。
+#[test]
+fn w3_bit15_upload_face() {
+    assert_eq!(
+        FN_BLIGHT_GRID_RECONCILE_6F233960, 0x6f23_3960,
+        "对账写回体（157 条）"
+    );
+    assert_eq!(FN_TERRAIN_UPLOAD_6F233DC0, 0x6f23_3dc0, "上传驱动（14 条）");
+    assert_eq!(FN_UPLOAD_SINK_6F770710, 0x6f77_0710, "渲染上传接收核");
+    assert_eq!(FN_NOISE_PRODUCER_6F2322B0, 0x6f23_22b0, "噪点 |=0x7fff 核");
+    assert_eq!(GRID_UPLOAD_MASK_BIT15, 0x8000);
+    // 上传掩码形：mask=u16([+0x3c])|0x8000（恒置位）。
+    let base: u16 = 0x0002;
+    assert_eq!(base | GRID_UPLOAD_MASK_BIT15, 0x8002);
+    // 清除保留（FUN_6f2334f0 AND 0x8000——C-B2 已落，本处对 bit15 渲染面
+    // 语义复锚）：bit15 存活格清玩家位后仍留 0x8000。
+    let mut grid: BlightCellGrid = std::collections::BTreeMap::new();
+    row_fill_set(&mut grid, 0, 0, 2, 8, 8, 0x8000 | 0x0002);
+    row_fill_clear(&mut grid, 0, 0, 2, 8, 8);
+    for (_, v) in grid.iter() {
+        assert_eq!(*v, 0x8000, "玩家位清零、bit15 保留＝上传参与位存活");
+    }
+    // 噪点同表共存（FUN_6f2322b0 `or word,0x7fff` 站位等价）：|0x7fff 不触
+    // bit15（双生产者勘正候选面——e0259 §58）。
+    let v = 0x8000u16 | 0x0004;
+    assert_eq!(v | 0x7fff, 0x8000 | 0x7fff, "bit15 不被噪点支清除");
+    assert_eq!(0x8000u16 & 0x7fff, 0, "噪点位域=bits0-14（与 bit15 分立）");
+}
+
+/// C-B14：收敛阈值 0.001f＋扩张动画模型（清理谓词位型＋全体流门/收尾）。
+#[test]
+fn w3_effect_step_cleanup_threshold() {
+    // 阈值位型（0x6fb59398 文件镜像 u32=0x3a83126f）。
+    assert_eq!(EFFECT_STEP_CLEANUP_THRESHOLD.to_bits(), 0x3a831_26f);
+    assert_eq!(EFFECT_STEP_CLEANUP_THRESHOLD, 0.001);
+    // 体末址补录（EV2 记 65 条＝计数口径差）。
+    assert_eq!(FN_EFFECT_STEP_BODY_END, 0x6f47_2a0d);
+    // 动画模型字段语义（EV3 ⑦）。
+    assert_eq!(EFFECT_FIELD_TARGET_RADIUS, 0x40, "[+0x40] 目标半径");
+    assert_eq!(EFFECT_FIELD_STEP_INCREMENT, 0x50, "[+0x50] 每步增量");
+    assert_eq!(EFFECT_FIELD_PERIOD, 0x48, "[+0x48] 周期");
+    assert_eq!(EFFECT_FIELD_STEPS, 0x54, "[+0x54] 步数");
+    // 清理谓词：|d|<0.001 → 收尾（comiss 0x6fb59398 ja）。
+    assert!(effect_step_cleanup_reached(100.0, 100.0), "|d|=0<0.001");
+    assert!(
+        effect_step_cleanup_reached(100.0005, 100.0),
+        "|d|=0.0005<0.001"
+    );
+    // r'>target → 收尾（comiss jbe 反门——越过目标面）。
+    assert!(effect_step_cleanup_reached(100.5, 100.0), "r'>target");
+    // r'<target 且 |d|≥阈值 → 继续。
+    assert!(!effect_step_cleanup_reached(50.0, 99.0), "扩张中（|d|=49）");
+    assert!(!effect_step_cleanup_reached(0.0, 128.0), "首步（步数 0）");
+    // 全体流：gate 关=清理检查整支跳过（cmp [+0x30],0 je）。
+    let o = effect_step_full_6f472930(0, 64.0, 1, true, 2, 32.0, false);
+    assert!(!o.cleanup_gate && !o.cleanup_reached && !o.disarm);
+    assert_eq!(o.stat_walk, 0);
+    assert_eq!(f32::from_bits(o.step.radius_step_bits), 64.0, "步进段单源");
+    // gate 开∧到达（steps=3→r'=192>target=128）→ 撤布防＋stat tag 走查。
+    let o = effect_step_full_6f472930(2, 64.0, 1, true, 2, 128.0, true);
+    assert!(o.cleanup_gate && o.cleanup_reached && o.disarm);
+    assert_eq!(
+        o.stat_walk, EFFECT_STEP_STAT_TAG,
+        "FUN_6f02f230 edx=0x6f472ab0 通知走查"
+    );
+    // gate 开∧未到达 → 不收尾。
+    let o = effect_step_full_6f472930(0, 32.0, 1, true, 2, 128.0, true);
+    assert!(o.cleanup_gate && !o.cleanup_reached && !o.disarm && o.stat_walk == 0);
 }
 
 /// C-B7：寻路位 0x20 读写对站级锚＋IsPointBlighted 薄包装＋0x6f41 两建造
