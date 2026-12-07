@@ -413,20 +413,42 @@ pub const TRIGGER_FIELD_NOTES: [&str; 6] = [
 
 // ---------------------------------------------------------------------------
 // blight 域存档面（E-0278 增补（JGAP-EV）§Q5 FUN_6f473110 体级，2026-12-07
-// JGAP-Q6-W 消费窗；写入体转录＝站级，捕获源/枚举序未证不入五面模型帧）
+// JGAP-Q6-W 消费窗；R160 增补（BLIGHT-EV2）枚举序定谳＝写/读全同序＋ref
+// 走查捕获源序；活效果对象产品捕获面未建模，不入五面模型帧）
 // ---------------------------------------------------------------------------
 
 /// blight 域序列化写体入口（`FUN_6f473110`，jgap-ev-static.txt §Q5 全 26 条；
 /// `0x6f473160`=体中段标号非入口——尾段=+0x58 写+ret 4）。
 pub const FN_BLIGHT_SAVE_WRITE: u32 = 0x6f47_3110;
-/// blight 域对象 vtable 基（`0x6f9adca0`；+0x50=槽 20＝SaveGame 序列化环
-/// `call [eax+0x50]` 域；.rdata 引用 `0x6f9adcf0`＝+0x50 槽位自证）。
-pub const BLIGHT_VT_BASE: u32 = 0x6f9a_dca0;
+/// blight 域对象（CEffectBlight）vtable 实基（**R160 勘正**：`0x6f9adca8`——
+/// COL 0x6f9adca4→TD '.?AVCEffectBlight@@' RTTI 锚；旧基 `0x6f9adca0`=
+/// 前类 `InstanceGenerator<CEffectBlight>` 尾槽（BLIGHT_VT_LEGACY_DUMP_BASE），
+/// 64 槽 dump 以旧基起算、槽偏移−8=实基偏移；写体实挂 vt+0x48=`0x6f9adcf0`
+/// ＝+0x50 槽位自证数值不变）。
+pub const BLIGHT_VT_BASE: u32 = 0x6f9a_dca8;
+/// G 节 64 槽 dump 旧基（`InstanceGenerator<CEffectBlight>` 尾槽 0x6f472a90；
+/// jgap §Q5「vt 基 0x6f9adca0+0x50=槽20」基址偏 8 勘误已归档）。
+pub const BLIGHT_VT_LEGACY_DUMP_BASE: u32 = 0x6f9a_dca0;
+/// 序列化读对偶体（`FUN_6f472f40`，vt+0x4c＝实基；R160：65 条，**序全同**
+/// ＝FUN_6f04d4f0 dword×4（+0x20/+0x38/+0x54/+0x58 直写）＋FUN_6f0527b0
+/// f32×3（经 +0x3c/+0x44/+0x4c FloatMini vt[0] setter 写入——镜像
+/// +0x40/+0x48/+0x50 同步）＝**写/读序一致＝枚举序定谳**）。
+pub const FN_BLIGHT_SAVE_READ: u32 = 0x6f47_2f40;
+/// ref 走查体（`FUN_6f472a20`，vt+0x44＝实基；FUN_6f039810 dword 走查原语
+/// ＋FUN_6f03ac00 FloatMini 走查原语＋FUN_6f1a7bf0 注册核）＝**捕获源枚举序**。
+pub const FN_BLIGHT_REF_WALK: u32 = 0x6f47_2a20;
+/// ref 走查序（域对象偏移序＝捕获源枚举序；含 FloatMini 三子对象
+/// +0x3c/+0x44/+0x4c——序列化环不经过它们、走 f32 镜像 +0x40/+0x48/+0x50）。
+pub const BLIGHT_REF_WALK_ORDER: [u32; 7] = [0x20, 0x38, 0x3c, 0x44, 0x4c, 0x54, 0x58];
 
-/// blight 域七字段序（E-0278 增补（JGAP-EV）§Q5 体级直录）：`(域对象偏移,
-/// 是否 f32)`，序＝`FUN_6f04e1d0`（dword 写原语，E-0210 同体）{+0x20,+0x38}
-/// →`FUN_6f0527d0`（f32 写原语）{+0x40,+0x48,+0x50}→`FUN_6f04e1d0`
-/// {+0x54,+0x58}——存档序列化域第二体级字段序证据（第一=触发器六字段）。
+/// blight 域七字段序（E-0278 增补（JGAP-EV）§Q5 体级直录；R160 读对偶序
+/// 全同＝枚举序定谳）：`(域对象偏移, 是否 f32)`，序＝`FUN_6f04e1d0`（dword
+/// 写原语，E-0210 同体）{+0x20,+0x38}→`FUN_6f0527d0`（f32 写原语）{+0x40,
+/// +0x48,+0x50}→`FUN_6f04e1d0` {+0x54,+0x58}——存档序列化域第二体级字段
+/// 序证据（第一=触发器六字段）。语义（R160 ctor/写读体定谳）：+0x20 门域
+/// dword、+0x38 add 旗、+0x40/+0x48/+0x50 f32 镜像三元（FloatMini 子对象
+/// +0x3c/+0x44/+0x4c 的镜像；+0x48 兼周期 f32）、+0x54 步数 dword（周期泵
+/// inc 写面）、+0x58 u16 玩家掩码。
 pub const BLIGHT_SAVE_FIELDS: [(u32, bool); 7] = [
     (0x20, false),
     (0x38, false),
@@ -437,9 +459,9 @@ pub const BLIGHT_SAVE_FIELDS: [(u32, bool); 7] = [
     (0x58, false),
 ];
 
-/// 一个 blight 域存档面（七字段序=[`BLIGHT_SAVE_FIELDS`]；字段=raw 位型——
-/// 七域语义未证；域对象枚举序=序列化环调用面未开（E-0211 槽 18 形只在触发
-/// 器域钉过），捕获侧未接线＝不入 [`SavegameContent`] 模型帧）。
+/// 一个 blight 域存档面（七字段序=[`BLIGHT_SAVE_FIELDS`]；字段=raw 位型。
+/// R160：写/读序全同＝枚举序定谳；捕获源序=[`BLIGHT_REF_WALK_ORDER`]；
+/// 活效果对象产品捕获面未建模＝不入 [`SavegameContent`] 模型帧）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlightDomainSaveFace {
     /// 七字段 raw 位型（序=[`BLIGHT_SAVE_FIELDS`]；f32 域按位型直写）。
@@ -453,13 +475,30 @@ pub struct BlightDomainSaveFace {
 /// edx=&槽）；序=[`BLIGHT_SAVE_FIELDS`]。
 pub fn blight_domain_save_write(w: &mut WireWriter, face: &BlightDomainSaveFace) {
     for (&(off, is_float), &raw) in BLIGHT_SAVE_FIELDS.iter().zip(face.fields.iter()) {
-        let _ = off; // 偏移注记（字段语义未证＝raw 承载，见档头）
+        let _ = off; // 偏移注记（语义=R160 定谳见 BLIGHT_SAVE_FIELDS 档注）
         if is_float {
             w.write_float(f32::from_bits(raw)); // FUN_6f0527d0（IEEE LE）
         } else {
             w.write_dword(raw); // FUN_6f04e1d0
         }
     }
+}
+
+/// `FUN_6f472f40` 序列化读体站级转录（R160：65 条；**序=[`BLIGHT_SAVE_FIELDS`]
+/// 与写体全同**）：dword×4（FUN_6f04d4f0）+0x20/+0x38/+0x54/+0x58 直写；
+/// f32×3（FUN_6f0527b0）经 +0x3c/+0x44/+0x4c FloatMini vt[0] setter 写入
+/// （镜像 +0x40/+0x48/+0x50 同步——产品 face 位型等价直写）。字段语义
+/// 见 [`BLIGHT_SAVE_FIELDS`] 档注。
+pub fn blight_domain_save_read(
+    face: &mut BlightDomainSaveFace,
+    w: &mut WireReader<'_>,
+) -> Result<(), ContentError> {
+    for (slot, &(off, is_float)) in BLIGHT_SAVE_FIELDS.iter().enumerate() {
+        let _ = off; // 偏移注记（语义=R160 定谳见 BLIGHT_SAVE_FIELDS 档注）
+        let _ = is_float; // 读体原语形：dword=FUN_6f04d4f0／f32=FUN_6f0527b0
+        face.fields[slot] = w.read_dword()?;
+    }
+    Ok(())
 }
 
 /// 一条触发器存档面（六字段序=[`TRIGGER_SAVE_FIELDS`]；句柄=身份标签，
@@ -512,9 +551,10 @@ pub const SAVEGAME_PENDING: &[&str] = &[
      ——脚本全局/串堆不入档，恢复后脚本域=重新装载产物",
     "触发器写方枚举序/档内身份编码未证——句柄=模型身份标签；未注册触发器\
      不入捕获面",
-    "blight 域面（E-0278 增补 JGAP-EV §Q5 FUN_6f473110 七字段序）捕获源与\
-     序列化环枚举序未证——写入体转录与面类型在库（blight_domain_save_write），\
-     未入五面模型帧",
+    "blight 域面（E-0278 增补 JGAP-EV §Q5 七字段序；R160 增补（BLIGHT-EV2）\
+     写/读序全同＝枚举序定谳＋ref 走查捕获源序）序列化环已闭（写/读转录在库\
+     blight_domain_save_write/read）——活效果对象产品捕获面未建模，未入五面\
+     模型帧",
 ];
 
 // ---------------------------------------------------------------------------

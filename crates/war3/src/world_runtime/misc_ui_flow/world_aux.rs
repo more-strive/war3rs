@@ -378,6 +378,23 @@ pub fn blight_cell_of(x: f32, y: f32) -> (i32, i32) {
     )
 }
 
+/// `SetBlightPoint` 对齐形格量化（BLIGHT-W2 R160 C-B3 消费）：E-0328 增补一
+/// 静态摘录「`FUN_6f472320` 先做 `t=v±64` 归一＋`fmod(t,128)` 对齐」（对齐式
+/// 在案）＋R160 `0x6f1ce680` 变换核定谳 `cell=int((v−origin)×invScale)`——
+/// 产品合成形：两轴先 [`align_blight_coord`]（`±64/128` 归一，单源
+/// geom_region），对齐坐标再 `/128` 整除取格（origin=0/invScale=1/128 缩放
+/// 形；网格对象字段**运行期值域**沿留＝blight_core GridGeom 显式输入注记）。
+/// 非对齐世界点与 `blight_cell_of`（floor 直接量化，fmod 分解测试锚——语义
+/// 不动）在格上可差 `{0,1}`：原版核走对齐形，本式为忠实面。
+#[inline]
+pub fn blight_cell_aligned(x: f32, y: f32) -> (i32, i32) {
+    use crate::world_runtime::player_trig_geom::geom_region::align_blight_coord;
+    (
+        (align_blight_coord(x) / BLIGHT_STEP) as i32,
+        (align_blight_coord(y) / BLIGHT_STEP) as i32,
+    )
+}
+
 /// `SetBlight(player,x,y,radius,add)` 圆域格集——**产品近似（U-M12），非原版判据**。
 /// 原版链 `0x6f1f3f20 → 0x6f02f150(域钳) → 0x6f472160（E-0278 在档外层伪码：中心
 /// `v<0 ? −64 : +64` 对齐后 `fmod 128` 归一）→ 0x6f473180`（「blight tile 核」，体未

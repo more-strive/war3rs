@@ -515,12 +515,13 @@ impl TickExecCore {
             // 静默）→x=[loc+0x24]/y=[loc+0x28]→0x6f02f150 域钳→
             // `FUN_6f472160(ecx=&点, edx=radius, 栈 add/mask/0)`。核链
             // [`Self` 域 blight_loc_write_6f472160 站级转录]：中心/半径 128
-            // 对齐→tile 核 FUN_6f473180 调用站（体未逐＝依赖接口沿留）→
-            // add 布防 0x4fb0000/callback 0x6f472880（0x6f02f3c0 七推形）／
-            // add==0 移除 stat 对（0x6f472bd0/0x6f472bf0）。格效果＝U-M12
-            // 圆域最小读法（blight_disc_cells×r'，radius≤0→零格＝r' 对
-            // 0/1 位级归 0 的退化面）经 apply_blight_cells 单源；tile 核
-            // 逐格判式沿留＝消费注记未决 1。
+            // 对齐→tile 核 FUN_6f473180（**BLIGHT-W2 R160 C-B1 三分支全形
+            // 消费**：esi≤1 单格 2×2／esi==2 十字盘五矩形＝定谳精确格集；
+            // esi≥3 行窗表 FUN_6f231ea0 生成式沿留＝该支保持 U-M12 圆域
+            // 近似〔消费注记四登记〕）→add 布防 0x4fb0000/callback
+            // 0x6f472880／add==0 移除 stat 对。radius≤0→esi=0→仍走单格支
+            // 2×2（R160 定谳推翻产品旧「radius≤0→零格」退化面＝U-M12 防御
+            // 非原版行为）。
             "SetBlightLoc" => {
                 let Some(slot) = player_slot_of(handle_arg(args, 0)) else {
                     return Some(Ok(null_slot()));
@@ -543,16 +544,49 @@ impl TickExecCore {
                         radius,
                         add,
                     );
-                // 格效果＝U-M12 圆域最小读法（对齐中心＋对齐半径 r'；
-                // blight_disc_cells 内部再对齐＝幂等）。
-                let cells = crate::world_runtime::misc_ui_flow::world_aux::blight_disc_cells(
-                    cx,
-                    cy,
-                    rec.radius_aligned,
-                    Some(bounds),
+                // tile 核三分支（BLIGHT-W2 R160 C-B1）：esi=int(r'/128)；格心=
+                // 0x6f1ce680(对齐中心)＝对齐坐标/128 整除（C-B3 变换核
+                // origin=0/invScale=1/128 缩放形——字段值域沿留注记见
+                // blight_core GridGeom）。esi≥3 行窗表 FUN_6f231ea0 生成式
+                // 沿留（表内容=显式输入未取证不猜）＝该支保持 U-M12 圆域
+                // 最小读法（消费注记四登记）。
+                use crate::world_runtime::player_trig_geom::blight_core as bcore;
+                let esi = bcore::tile_core_esi(rec.radius_aligned);
+                let gcx = (rec.center_aligned[0] / 128.0) as i32;
+                let gcy = (rec.center_aligned[1] / 128.0) as i32;
+                let geom = bcore::GridGeom {
+                    origin: [0.0, 0.0],
+                    inv_scale: [1.0 / 128.0, 1.0 / 128.0],
+                    wh: (i32::MAX / 4, i32::MAX / 4),
+                    log2_w: 0,
+                };
+                let outcome = bcore::blight_tile_core_fill(
+                    &geom,
+                    gcx,
+                    gcy,
+                    esi,
+                    add,
+                    rec.player_mask as u16,
+                    None,
                 );
+                let player_mask16 = rec.player_mask as u16;
+                let mut cells = bcore::tile_core_outcome_cells(&outcome);
+                if outcome.branch == bcore::TileBranch::RowWindow {
+                    cells = crate::world_runtime::misc_ui_flow::world_aux::blight_disc_cells(
+                        cx,
+                        cy,
+                        rec.radius_aligned,
+                        Some(bounds),
+                    );
+                }
+                // 格界钳（引擎 0x6f1ce680 出参已钳格网界、callee 再钳——产品
+                // 稀疏面以寻路格网 bounds 收口，负格/界外格无可观测写）。
+                let (b0, b1, b2, b3) = bounds;
+                cells.retain(|&(gx, gy)| gx >= b0 && gy >= b1 && gx <= b2 && gy <= b3);
+                cells.sort_unstable();
+                cells.dedup();
                 self.player_trig_geom.geom.blight_loc_log.push(rec);
-                self.apply_blight_cells(cells.into_iter(), add);
+                self.apply_blight_cells(cells.into_iter(), add, player_mask16);
                 Ok(null_slot())
             }
             // FUN_6f1fa700（e0253 §3）：unit 门→位置读→FUN_6f63a040 物品

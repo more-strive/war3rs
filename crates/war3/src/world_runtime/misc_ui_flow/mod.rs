@@ -66,13 +66,13 @@ pub use tech_upgrade::{
     UPGRADE_PROGRESS_CLAMP,
 };
 pub use world_aux::{
-    blight_cell_of, blight_disc_cells, corpse_facing_rad, creep_candidate, is_suspended_xp,
-    object_name_or_default, range_index_pick, strip_extension, CorpseRecord, IndicatorRecord,
-    MinimapPing, MinimapState, MiscWorldState, WaygateEntry, WaygateTable, ALT_MINIMAP_ICON_WIDTH,
-    BLIGHT_HALF_STEP, BLIGHT_STEP, CELL_CENTER_HALF, DEFAULT_OBJECT_NAME, DEG2RAD_CORPSE,
-    FOURCC_AWRP, HERO_ID_TOP_RANGE, INDICATOR_SLOTS, MINIMAP_RING_SLOTS, PREF_ALLY_COLOR_FILTER,
-    PREF_CREEP_CAMP_FILTER, START_LOC_PRIO_LIMIT, UNIT_FLAG_ILLUSION, UNIT_FLAG_RESOURCE,
-    WAYGATE_SLOT_MAX,
+    blight_cell_aligned, blight_cell_of, blight_disc_cells, corpse_facing_rad, creep_candidate,
+    is_suspended_xp, object_name_or_default, range_index_pick, strip_extension, CorpseRecord,
+    IndicatorRecord, MinimapPing, MinimapState, MiscWorldState, WaygateEntry, WaygateTable,
+    ALT_MINIMAP_ICON_WIDTH, BLIGHT_HALF_STEP, BLIGHT_STEP, CELL_CENTER_HALF, DEFAULT_OBJECT_NAME,
+    DEG2RAD_CORPSE, FOURCC_AWRP, HERO_ID_TOP_RANGE, INDICATOR_SLOTS, MINIMAP_RING_SLOTS,
+    PREF_ALLY_COLOR_FILTER, PREF_CREEP_CAMP_FILTER, START_LOC_PRIO_LIMIT, UNIT_FLAG_ILLUSION,
+    UNIT_FLAG_RESOURCE, WAYGATE_SLOT_MAX,
 };
 
 /// 静态探针摘要 SHA-256（`evidence/summaries/e0328-misc-ui-flow-static.txt`，69/69）。

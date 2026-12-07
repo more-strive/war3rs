@@ -116,7 +116,14 @@ fn q5_blight_save_write_transcription() {
         FN_BLIGHT_SAVE_WRITE, 0x6f47_3160,
         "0x6f473160=体中段标号非入口（jgap §Q5 勘正面）"
     );
-    assert_eq!(BLIGHT_VT_BASE, 0x6f9a_dca0, "vt 基（+0x50=槽 20）");
+    // BLIGHT-W2 R160 勘正：vt 实基=0x6f9adca8（写体槽=vt+0x48=0x6f9adcf0 数值
+    // 不变）；旧基 0x6f9adca0=InstanceGenerator<CEffectBlight> 尾槽（dump 基）。
+    assert_eq!(BLIGHT_VT_BASE, 0x6f9a_dca8, "vt 实基（R160 勘正）");
+    assert_eq!(
+        war3::save::content::BLIGHT_VT_LEGACY_DUMP_BASE,
+        0x6f9a_dca0,
+        "旧 dump 基=InstanceGenerator<CEffectBlight> 尾槽"
+    );
     assert_eq!(
         BLIGHT_SAVE_FIELDS,
         [
@@ -332,7 +339,7 @@ fn q5_set_blight_loc_arm() {
     // 格效果＝U-M12 圆域最小读法（blight_disc_cells×r'）——对齐中心所在格在集。
     let got = &core.player_trig_geom().geom.blight_cells;
     assert!(!got.is_empty(), "add 支格效果非空（U-M12 最小读法）");
-    assert!(got.contains(&(2, 2)), "对齐中心 (256,256) 所在 128 格");
+    assert!(got.contains_key(&(2, 2)), "对齐中心 (256,256) 所在 128 格");
     // 寻路位经 apply_blight_cells 单源写（共享格网 bit 0x20）。
     assert_eq!(
         call_ok(&mut core, "IsPointBlighted", &[sl_r(300.0), sl_r(320.0)]).value,
@@ -469,5 +476,565 @@ fn q5_core_va_anchors() {
             0x6f47_3a5a,
         ],
         "tile 核体内 7 刷写站（jgap §Q5 直录）"
+    );
+}
+
+// ===== BLIGHT-W2（R160 增补（BLIGHT-EV2）契约消费 C-B1..C-B7，2026-12-07） =====
+
+use war3::save::content::{
+    blight_domain_save_read, BLIGHT_REF_WALK_ORDER, FN_BLIGHT_REF_WALK, FN_BLIGHT_SAVE_READ,
+};
+use war3::world_runtime::player_trig_geom::blight_core::{
+    blight_tile_core_fill, effect_step_6f472930, grid_cell_of, row_fill_clear, row_fill_set,
+    tile_core_esi, tile_core_outcome_cells, BlightCellGrid, GridGeom, TileBranch,
+    BUILD_DOMAIN_CONSUME_SITES, DESTRUCT_CLASS_TAG, DESTRUCT_FLAG_KILLED, DESTRUCT_VISITOR_CHAIN,
+    EFFECT_FLOATMINI_VT, EFFECT_GENERATOR_SINGLETON, EFFECT_MSG_PERIODIC, EFFECT_PUMP_RECORD,
+    EFFECT_STEP_STAT_TAG, EFFECT_VT_BASE, EFFECT_VT_LEGACY_DUMP_BASE, FN_BUILD_CONSUME_HOST_1,
+    FN_DESTRUCT_DEATH_DISPATCH, FN_DESTRUCT_KILL_CORE, FN_DESTRUCT_TAG_GETTER,
+    FN_EFFECT_MESSAGE_GATE, FN_EFFECT_REARM, FN_EFFECT_REDISPATCH_WALK, FN_EFFECT_STEP,
+    FN_EFFECT_WALK_FLAGS, FN_GRID_XFORM_6F1CE680, FN_IS_POINT_BLIGHTED, FN_PATH_BIT_READ_6F030E80,
+    FN_PATH_BIT_WRITE_6F0304F0, FN_ROW_WINDOW_TABLE_6F231EA0, FN_TWO_POINT_BRUSH_6F473A10,
+    FN_VISITOR_TAG_CMP, FOURCC_XBLI, PATH_BIT_0X20_READERS, TILE_CORE_CROSS_RECTS,
+    TILE_CORE_ROWDIRECT_SITES, TILE_CORE_SINGLE_RECT, TILE_CORE_SINGLE_TAIL_SITE,
+    VT_SLOT_DESTRUCT_KILL,
+};
+
+/// W2 网格几何（origin=0/invScale=1/128 缩放形——字段值域沿留，宿主显式供给）。
+fn w2_geom(w: i32, h: i32) -> GridGeom {
+    GridGeom {
+        origin: [0.0, 0.0],
+        inv_scale: [1.0 / 128.0, 1.0 / 128.0],
+        wh: (w, h),
+        log2_w: 0,
+    }
+}
+
+/// C-B1：tile 核三分支判式（esi≤1 单格 2×2／esi==2 十字盘五矩形／esi≥3 行窗
+/// 双行填）＋寻路位站锚。
+#[test]
+fn w2_tile_core_three_branches() {
+    let geom = w2_geom(512, 512);
+    // esi=0/1：单格支（同一矩形站 0x6f473983——radius≤0 不空刷，R160 推翻
+    // 产品旧「radius≤0→零格」退化面）。
+    for esi in [0, 1] {
+        let out = blight_tile_core_fill(&geom, 4, 7, esi, true, 2, None);
+        assert_eq!(out.branch, TileBranch::Single, "esi={esi} 单格支");
+        assert_eq!(out.brush_calls.len(), 1, "esi={esi} 恰一矩形");
+        assert_eq!(
+            out.brush_calls[0].cells_in,
+            [3, 6, 4, 7],
+            "x:[cx−1,cx]×y:[cy−1,cy]"
+        );
+        assert_eq!(
+            out.brush_calls[0].row_fill_fn, FN_BRUSH_ROW_FILL_SET,
+            "add=true 置位原语"
+        );
+    }
+    // esi==2：十字盘五矩形（B 节 push 序逐站解出）。
+    let out2 = blight_tile_core_fill(&geom, 4, 7, 2, true, 2, None);
+    assert_eq!(out2.branch, TileBranch::Cross);
+    assert_eq!(out2.brush_calls.len(), 5);
+    let want: [(u32, [i32; 4]); 5] = [
+        (0x6f47_3355, [1, 6, 6, 7]), // x:[cx−3,cx+2]×y:[cy−1,cy]
+        (0x6f47_336e, [2, 5, 5, 5]), // x:[cx−2,cx+1]×y:[cy−2,cy−2]
+        (0x6f47_3382, [2, 8, 5, 8]), // x:[cx−2,cx+1]×y:[cy+1,cy+1]
+        (0x6f47_339e, [3, 4, 4, 4]), // x:[cx−1,cx]×y:[cy−3,cy−3]
+        (0x6f47_33b3, [3, 9, 4, 9]), // x:[cx−1,cx]×y:[cy+2,cy+2]
+    ];
+    for (i, (_site, rect)) in want.iter().enumerate() {
+        assert_eq!(
+            out2.brush_calls[i].cells_in, *rect,
+            "十字盘矩形 {i}（cx=4,cy=7）"
+        );
+    }
+    assert_eq!(TILE_CORE_CROSS_RECTS.len(), 5);
+    assert_eq!(TILE_CORE_SINGLE_RECT, (0x6f47_3983, [-1, -1, 0, 0]));
+    // 站表常量锚（B 节站址序）。
+    let sites: Vec<u32> = TILE_CORE_CROSS_RECTS.iter().map(|(s, _)| *s).collect();
+    assert_eq!(
+        sites,
+        [
+            0x6f47_3355,
+            0x6f47_336e,
+            0x6f47_3382,
+            0x6f47_339e,
+            0x6f47_33b3
+        ]
+    );
+    // esi≥3：显式行窗表→双行填直调站（外层钳 x0<0→0、x1≥W→W；行对
+    // (edi−1,edi)；add=false 镜像 FUN_6f2334f0 站形）。
+    let win = [(7, -5, 5)]; // 行 cy、偏移 ±5
+    let out3 = blight_tile_core_fill(&geom, 4, 7, 3, true, 2, Some(&win));
+    assert_eq!(out3.branch, TileBranch::RowWindow);
+    assert_eq!(out3.row_fill_calls.len(), 2, "双行填对");
+    let (set1, set2, clr1, clr2) = TILE_CORE_ROWDIRECT_SITES;
+    assert_eq!(set1, 0x6f47_3699);
+    assert_eq!(set2, 0x6f47_36a7);
+    assert_eq!(clr1, 0x6f47_3818);
+    assert_eq!(clr2, 0x6f47_3826);
+    assert_eq!(
+        out3.row_fill_calls[0],
+        (set1, 6, -1, 9),
+        "row=edi−1、x0−1=−1（外层钳后 x0=0 再减 1＝引擎直录形；callee 内层 cmovs 钳负）"
+    );
+    assert_eq!(
+        out3.row_fill_calls[1],
+        (set2, 7, -1, 9),
+        "row=edi（两站同 x0−1 直录形；callee 内层钳负）"
+    );
+    let out3c = blight_tile_core_fill(&geom, 4, 7, 3, false, 2, Some(&win));
+    assert_eq!(out3c.row_fill_calls[0].0, clr1, "flag==0 镜像 FUN_6f2334f0");
+    assert_eq!(out3c.row_fill_calls[1].0, clr2);
+    // row_window=None（表内容沿留）＝esi≥3 支不产站。
+    let out3n = blight_tile_core_fill(&geom, 4, 7, 3, true, 2, None);
+    assert!(out3n.row_fill_calls.is_empty(), "行窗表沿留＝空站");
+    // esi 钉值：tile_core_esi=int(r'/128)（软除＋f→i）。
+    assert_eq!(tile_core_esi(align_blight_radius(0.0)), 0);
+    assert_eq!(tile_core_esi(align_blight_radius(128.0)), 1);
+    assert_eq!(tile_core_esi(align_blight_radius(256.0)), 2);
+    assert_eq!(
+        tile_core_esi(align_blight_radius(300.0)),
+        2,
+        "r'=256（+64 形对齐）"
+    );
+    assert_eq!(tile_core_esi(align_blight_radius(384.0)), 3);
+    // 软 fmod 位型（E-0330 12ulp 商偏差域实测）：383+64=447→余 63→384→esi=3
+    // （+64 门半整上收形——383 与 384 同支，位型以软浮点实测为准）。
+    assert_eq!(
+        tile_core_esi(align_blight_radius(383.0)),
+        3,
+        "软 fmod 位型实测：447−fmod(447,128)=384→esi=3"
+    );
+    // 格集展开：esi==2 十字盘合计 24 格（12+4+4+2+2）。
+    let cells = tile_core_outcome_cells(&out2);
+    assert_eq!(
+        cells.len(),
+        24,
+        "十字盘格数（横条 12＋上下条 4×2＋单行 2×2）"
+    );
+    assert!(cells.contains(&(4, 7)), "中心格∈横条");
+    // 寻路位站锚（公共纪律：常量锚并本测）。
+    assert_eq!(FN_GRID_XFORM_6F1CE680, 0x6f1c_e680);
+    assert_eq!(
+        FN_ROW_WINDOW_TABLE_6F231EA0, 0x6f23_1ea0,
+        "行窗表生成器（沿留）"
+    );
+    assert_eq!(
+        FN_TWO_POINT_BRUSH_6F473A10, 0x6f47_3a10,
+        "两点刷写辅助体（死码候选）"
+    );
+    assert_eq!(TILE_CORE_SINGLE_TAIL_SITE, 0x6f47_39ee, "单格支公共尾站");
+}
+
+/// C-B2：行填对 u16 per-cell 值语义（OR 玩家掩码多玩家位共存／AND-0x8000
+/// 清全部玩家位保 bit15）＋钳形（row≥H jae 退、x0 负→0、x1≥W−1 钳）。
+#[test]
+fn w2_row_fill_pair_semantics() {
+    let mut grid: BlightCellGrid = BlightCellGrid::new();
+    // 置位：两玩家位 OR 共存（引擎 or u16,value 直录）。
+    row_fill_set(&mut grid, 3, 2, 4, 8, 8, 0x0002);
+    row_fill_set(&mut grid, 3, 2, 4, 8, 8, 0x0004);
+    assert_eq!(grid[&(2, 3)], 0x0006, "多玩家位 OR 共存");
+    assert_eq!(grid[&(4, 3)], 0x0006);
+    // 清位：AND 0x8000 清全部玩家位（不对称——非清自身位）。
+    row_fill_clear(&mut grid, 3, 2, 4, 8, 8);
+    assert!(
+        !grid.contains_key(&(2, 3)),
+        "清位后空掩码删条目（产品 bit15 恒 0）"
+    );
+    // bit15 保留形：手工置 bit15 后清位不删条目。
+    grid.insert((5, 3), 0x8002);
+    row_fill_clear(&mut grid, 3, 5, 5, 8, 8);
+    assert_eq!(grid.get(&(5, 3)), Some(&0x8000), "AND 0x8000 保留 bit15");
+    // 钳形：x0 负→0（cmovs）、x1≥W−1→W−1（dec+cmp+cmovge）。
+    let mut g2: BlightCellGrid = BlightCellGrid::new();
+    row_fill_set(&mut g2, 0, -3, 100, 8, 8, 0x0001);
+    assert_eq!(g2[&(0, 0)], 0x0001, "x0 负→0");
+    assert_eq!(g2[&(7, 0)], 0x0001, "x1 钳 W−1=7");
+    assert!(!g2.contains_key(&(8, 0)), "钳外不写");
+    // row≥H jae 退（无符号形：负 row 转大无符号亦退）。
+    let mut g3: BlightCellGrid = BlightCellGrid::new();
+    row_fill_set(&mut g3, 8, 0, 2, 8, 8, 0x0001);
+    row_fill_set(&mut g3, -1, 0, 2, 8, 8, 0x0001);
+    assert!(g3.is_empty(), "row≥H／负 row 全退");
+}
+
+/// C-B3：0x6f1ce680 坐标变换转录（origin/invScale 缩放形＋sar31/not/and
+/// 无分支钳位型）。
+#[test]
+fn w2_grid_cell_xform() {
+    let geom = w2_geom(8, 8);
+    // 基本换算：int((x−0)×1/128)。
+    assert_eq!(grid_cell_of(&geom, 0.0, 0.0), (0, 0));
+    assert_eq!(grid_cell_of(&geom, 127.9, 0.0), (0, 0), "f→i 截断");
+    assert_eq!(grid_cell_of(&geom, 128.0, 256.0), (1, 2));
+    // 负值→0（sar31=−1→not=0→and 0）：引擎无分支钳下界形。
+    assert_eq!(grid_cell_of(&geom, -100.0, -1.0), (0, 0));
+    // 正超界→W−1/H−1（sar31=0→not=−1→and 界）。
+    assert_eq!(grid_cell_of(&geom, 1.0e9, -1.0e9), (7, 0));
+    // origin/invScale 显式形（C-B3 公式面——字段值域沿留的缩放验证）。
+    let g2 = GridGeom {
+        origin: [1024.0, -256.0],
+        inv_scale: [1.0 / 64.0, 1.0 / 256.0],
+        wh: (100, 50),
+        log2_w: 0,
+    };
+    assert_eq!(
+        grid_cell_of(&g2, 1088.0, 0.0),
+        (1, 1),
+        "(1088−1024)/64=1、(0−(−256))/256=1"
+    );
+    // f→i 截断（FUN_6f052f30 trunc 形）：y 分量 128/256=0.5→0。
+    assert_eq!(grid_cell_of(&g2, 1088.0, -128.0), (1, 0));
+}
+
+/// C-B4：CEffectBlight 七字段枚举序定谳消费——vt 实基勘正＋写/读序对拍
+/// ＋ref 走查捕获源序。
+#[test]
+fn w2_effect_save_read_write_order() {
+    assert_eq!(
+        EFFECT_VT_BASE, 0x6f9a_dca8,
+        "CEffectBlight vt 实基（R160 勘正）"
+    );
+    assert_eq!(
+        EFFECT_VT_LEGACY_DUMP_BASE, 0x6f9a_dca0,
+        "旧 dump 基＝InstanceGenerator<CEffectBlight> 尾槽"
+    );
+    assert_eq!(FN_BLIGHT_SAVE_READ, 0x6f47_2f40, "读对偶体（vt+0x4c）");
+    assert_eq!(FN_BLIGHT_REF_WALK, 0x6f47_2a20, "ref 走查体（vt+0x44）");
+    assert_eq!(
+        BLIGHT_REF_WALK_ORDER,
+        [0x20, 0x38, 0x3c, 0x44, 0x4c, 0x54, 0x58],
+        "捕获源枚举序（FloatMini 三子对象；序列化环走 f32 镜像）"
+    );
+    // 写→读往返：序全同（写 28B＝读 7×dword 位型）。
+    let face = BlightDomainSaveFace {
+        fields: [
+            0x1122_3344,
+            0x0000_0001,
+            3.5f32.to_bits(),
+            (-2.0f32).to_bits(),
+            0.25f32.to_bits(),
+            0x0000_00ff,
+            0xa5a5_5a5a,
+        ],
+    };
+    let mut w = war3::save::content::WireWriter::new();
+    blight_domain_save_write(&mut w, &face);
+    let bytes = w.into_bytes();
+    assert_eq!(bytes.len(), 28);
+    let mut rd = war3::save::content::WireReader::new(&bytes);
+    let mut back = BlightDomainSaveFace { fields: [0; 7] };
+    blight_domain_save_read(&mut back, &mut rd).expect("读应完整");
+    assert_eq!(back.fields, face.fields, "写/读序全同＝枚举序定谳");
+}
+
+/// C-B5：0x4fb0000 可破坏物访客链转录记录（tag/致死槽/旗/动作核＋三核布防站）。
+#[test]
+fn w2_destruct_visitor_chain() {
+    assert_eq!(DESTRUCT_CLASS_TAG, 0x2b77_3364, "FUN_6f6a4440 mov eax 直书");
+    assert_eq!(FN_DESTRUCT_TAG_GETTER, 0x6f6a_4440);
+    assert_eq!(FN_DESTRUCT_KILL_CORE, 0x6f6a_63f0, "动作核（12 条）");
+    assert_eq!(DESTRUCT_FLAG_KILLED, 0x100, "[obj+0x20] 已致死旗");
+    assert_eq!(VT_SLOT_DESTRUCT_KILL, 0x98, "可破坏物致死槽");
+    assert_eq!(FN_DESTRUCT_DEATH_DISPATCH, 0x6f6a_6d60, "死亡状态投递体");
+    assert_eq!(FN_VISITOR_TAG_CMP, 0x6f02_fbf0, "tag 同判原语");
+    let ch = DESTRUCT_VISITOR_CHAIN;
+    assert_eq!(ch.enum_mask, BLIGHT_EVENT_4FB0000);
+    assert_eq!(ch.callback, FN_BLIGHT_EVENT_CALLBACK);
+    assert_eq!(ch.tag, DESTRUCT_CLASS_TAG);
+    assert_eq!(ch.kill_core, FN_DESTRUCT_KILL_CORE);
+    assert_eq!(ch.killed_flag, DESTRUCT_FLAG_KILLED);
+    assert_eq!(ch.kill_slot, VT_SLOT_DESTRUCT_KILL);
+    // 布防三核登记站（FUN_6f472160/6f472320/6f472530 dword 引用面——F 节）。
+    assert_eq!(
+        war3::world_runtime::player_trig_geom::blight_core::VISITOR_CALLBACK_ARM_SITES,
+        [0x6f47_2293, 0x6f47_2475, 0x6f47_2773]
+    );
+    assert_eq!(
+        war3::world_runtime::player_trig_geom::blight_core::FN_SPACE_ENUM_RADIUS,
+        0x6f02_f3c0,
+        "布防核（E-0269 域归属）"
+    );
+}
+
+/// C-B6：周期泵/步进体转录——r'=f32([+0x54])×[+0x50] 位型＋arg==0 不步进＋
+/// 泵站记录常量。
+#[test]
+fn w2_effect_step_pump() {
+    // arg≠0：步数 +1；r'=f32(steps)×mult。
+    let o1 = effect_step_6f472930(0, 32.0, 1, true, 2);
+    assert_eq!(o1.steps, 1);
+    assert_eq!(f32::from_bits(o1.radius_step_bits), 32.0, "f32(1)×32.0");
+    let o2 = effect_step_6f472930(4, 16.0, 1, true, 0x0002);
+    assert_eq!(o2.steps, 5);
+    assert_eq!(f32::from_bits(o2.radius_step_bits), 80.0, "f32(5)×16.0");
+    assert!(o2.flag, "域旗透传（[+0x38]≠0 setne 形）");
+    assert_eq!(o2.mask, 0x0002, "u16 掩码透传（[+0x58] movzx）");
+    // arg==0：步数不变（cmp/je 形——移除重驱 walk push 0 支）。
+    let o0 = effect_step_6f472930(7, 16.0, 0, false, 0);
+    assert_eq!(o0.steps, 7);
+    assert_eq!(f32::from_bits(o0.radius_step_bits), 112.0);
+    // 泵站记录。
+    assert_eq!(EFFECT_MSG_PERIODIC, 0x0d01c1);
+    assert_eq!(
+        EFFECT_PUMP_RECORD.message_slot, 0x0c,
+        "vt+0x0c 消息门（实基偏移）"
+    );
+    assert_eq!(EFFECT_PUMP_RECORD.gate, FN_EFFECT_MESSAGE_GATE);
+    assert_eq!(
+        FN_EFFECT_MESSAGE_GATE, 0x6f47_3050,
+        "消息门体（cmp 0xd01c1→步进）"
+    );
+    assert_eq!(EFFECT_PUMP_RECORD.rearm, FN_EFFECT_REARM);
+    assert_eq!(FN_EFFECT_REARM, 0x6f47_3b10, "重布防体（vt 归属沿留）");
+    assert_eq!(EFFECT_PUMP_RECORD.step_fn, FN_EFFECT_STEP);
+    assert_eq!(FN_EFFECT_STEP, 0x6f47_2930);
+    assert_eq!(
+        EFFECT_PUMP_RECORD.step_call_sites,
+        [0x6f40_5fcb, 0x6f47_2c5d, 0x6f47_3067, 0x6f47_3b4b],
+        "步进体 E8 调用者 4 站（G 节）"
+    );
+    assert_eq!(
+        EFFECT_PUMP_RECORD.redispatch_walk,
+        FN_EFFECT_REDISPATCH_WALK
+    );
+    assert_eq!(FN_EFFECT_REDISPATCH_WALK, 0x6f47_2bf0);
+    assert_eq!(EFFECT_PUMP_RECORD.walk_flags, FN_EFFECT_WALK_FLAGS);
+    assert_eq!(FN_EFFECT_WALK_FLAGS, 0x6f47_2bd0);
+    // 效果对象域锚。
+    assert_eq!(FOURCC_XBLI, 0x5862_6c69, "'Xbli'");
+    assert_eq!(EFFECT_GENERATOR_SINGLETON, 0x6fbe_7988, "工厂单例槽");
+    assert_eq!(
+        EFFECT_FLOATMINI_VT, 0x6f96_fd80,
+        "FloatMini vt（TIMER-W2 互证）"
+    );
+    assert_eq!(
+        war3::world_runtime::player_trig_geom::blight_core::EFFECT_CAGENT_BASE_VT,
+        0x6f95_254c,
+        "CAgent 基 vt（TIMER-W2 互证）"
+    );
+    assert_eq!(EFFECT_STEP_STAT_TAG, 0x6f47_2ab0, "清理支 stat 通知 tag");
+    assert_eq!(
+        war3::world_runtime::player_trig_geom::blight_core::EFFECT_STEP_CLEANUP_TH,
+        0x6fb5_9398,
+        "清理支阈值槽（值域沿留）"
+    );
+}
+
+/// C-B7：寻路位 0x20 读写对站级锚＋IsPointBlighted 薄包装＋0x6f41 两建造
+/// 消费站。
+#[test]
+fn w2_path_bit_reader_sites() {
+    assert_eq!(FN_PATH_BIT_WRITE_6F0304F0, 0x6f03_04f0, "写原语（dl=0x20）");
+    assert_eq!(FN_PATH_BIT_READ_6F030E80, 0x6f03_0e80, "读原语（位参打包）");
+    assert_eq!(
+        FN_IS_POINT_BLIGHTED, 0x6f1e_8250,
+        "薄包装（native 表 1299 行对合）"
+    );
+    let entry = NATIVE_TABLE
+        .iter()
+        .find(|e| e.name == "IsPointBlighted")
+        .expect("在表");
+    assert_eq!(entry.fn_va, 0x6f1e_8250);
+    assert_eq!(entry.sig, "(RR)B");
+    assert_eq!(
+        PATH_BIT_0X20_READERS,
+        [0x6f1e_825d, 0x6f41_cb16, 0x6f41_da8e, 0x6f6a_39d4],
+        "0x20 位读者恰 4 站（N12）"
+    );
+    assert_eq!(
+        BUILD_DOMAIN_CONSUME_SITES,
+        [0x6f41_cb16, 0x6f41_da8e],
+        "0x6f41 建造域两站（深体沿留＝建筑窗接口）"
+    );
+    assert_eq!(FN_BUILD_CONSUME_HOST_1, 0x6f41_cac0, "站 0x6f41cb16 含入体");
+}
+
+/// 行为面（BLIGHT-W2）：SetBlightLoc esi 分段（esi≤2 定谳矩形精确化／esi≥3
+/// 近似沿留）＋radius≤0→esi=0→单格 2×2（推翻旧零格退化面）＋玩家掩码格网
+/// 位写（OR 共存/清除全清）。
+#[test]
+fn w2_set_blight_loc_branches() {
+    let mut core = TickExecCore::new();
+    let p1 = player(&mut core, 1);
+    let p2 = player(&mut core, 2);
+    fn grid(core: &TickExecCore) -> &BlightCellGrid {
+        &core.player_trig_geom().geom.blight_cells
+    }
+    // esi=0（radius=0）：单格支 2×2（格心=对齐中心/128＝(2,2)）。
+    let loc0 = location(&mut core, 256.0, 256.0);
+    call_ok(
+        &mut core,
+        "SetBlightLoc",
+        &[sl_h(p1), sl_h(loc0), sl_r(0.0), sl_b(true)],
+    );
+    let got: Vec<(i32, i32)> = grid(&core).keys().copied().collect();
+    assert_eq!(got.len(), 4, "radius=0→esi=0→2×2（R160 定谳）");
+    for c in [(1, 1), (1, 2), (2, 1), (2, 2)] {
+        assert!(got.contains(&c), "单格支矩形含 {c:?}");
+    }
+    assert_eq!(grid(&core)[&(2, 2)], 0x0002, "slot1 掩码 2");
+    // esi=1（radius 64→r'=128）：第二单格支 2×2（域内点 (640,512)→格 (5,4)，
+    // 与前者不重叠；默认 TerrainDomain=[0,1024]×[0,768] margin=128）。
+    let loc1 = location(&mut core, 640.0, 512.0);
+    call_ok(
+        &mut core,
+        "SetBlightLoc",
+        &[sl_h(p2), sl_h(loc1), sl_r(64.0), sl_b(true)],
+    );
+    let got1: Vec<(i32, i32)> = grid(&core).keys().copied().collect();
+    assert_eq!(got1.len(), 4 + 4, "esi=1→又一 2×2（域内不重叠）");
+    for c in [(4, 3), (4, 4), (5, 3), (5, 4)] {
+        assert!(got1.contains(&c), "第二单格支矩形含 {c:?}（got1={got1:?}）");
+    }
+    assert_eq!(grid(&core)[&(5, 4)], 0x0004, "slot2 掩码 4");
+    // esi=2（radius 300→r'=256）：十字盘 24 格（原 U-M12 近似换定谳矩形；
+    // 输入 (500,500)→对齐中心 (512,512) 格 (4,4)——cx,cy≥3 取全 24 格形，
+    // 近负域中心的负偏移角被刷写原语钳＝引擎忠实收缩形）。
+    let loc2 = location(&mut core, 500.0, 500.0);
+    call_ok(
+        &mut core,
+        "SetBlightLoc",
+        &[sl_h(p1), sl_h(loc2), sl_r(300.0), sl_b(true)],
+    );
+    let got2: Vec<(i32, i32)> = grid(&core).keys().copied().collect();
+    let cross: Vec<(i32, i32)> = {
+        let mut v = Vec::new();
+        for gy in 3..=4 {
+            for gx in 1..=6 {
+                v.push((gx, gy));
+            }
+        }
+        for gx in 2..=5 {
+            v.push((gx, 2));
+            v.push((gx, 5));
+        }
+        for gx in 3..=4 {
+            v.push((gx, 1));
+            v.push((gx, 6));
+        }
+        v
+    };
+    let cross_count = cross.iter().filter(|c| got2.contains(c)).count();
+    assert_eq!(cross_count, 24, "esi=2 十字盘 24 格全写（格心 (4,4)）");
+    // 与既有 8 格交叠＝横条含第二单格支 2×2 全部（(4,3),(4,4),(5,3),(5,4)）。
+    assert_eq!(
+        got2.len(),
+        8 + 24 - 5,
+        "总格数＝8 既有＋24 十字盘−5 交叠（横条 4＋上条 (2,2)）"
+    );
+    // 同格双玩家 OR 共存：slot2 单格支叠上十字盘西北角格 (1,1)。
+    let loc3 = location(&mut core, 320.0, 384.0);
+    call_ok(
+        &mut core,
+        "SetBlightLoc",
+        &[sl_h(p2), sl_h(loc3), sl_r(64.0), sl_b(true)],
+    );
+    let rec = core
+        .player_trig_geom()
+        .geom
+        .blight_loc_log
+        .last()
+        .expect("记录应在库")
+        .clone();
+    assert_eq!(
+        rec.center_aligned,
+        [384.0, 384.0],
+        "对齐中心（320→384＝+64 门）"
+    );
+    assert_eq!(
+        grid(&core)[&(3, 3)],
+        0x0002 | 0x0004,
+        "单格支 [2,2,3,3] 交叠十字盘横条格 (3,3)——OR 共存（C-B2）"
+    );
+    // add=false：清除支=AND 0x8000 清全部玩家位（含他玩家位）。
+    call_ok(
+        &mut core,
+        "SetBlightLoc",
+        &[sl_h(p1), sl_h(loc3), sl_r(64.0), sl_b(false)],
+    );
+    assert!(
+        !grid(&core).contains_key(&(3, 3)),
+        "清除全清（AND 0x8000，产品 bit15 恒 0＝删条目）"
+    );
+    // esi≥3（radius 600→r'=640→esi=5）：行窗表沿留＝U-M12 圆域近似（在案面；
+    // 域内点 (640,512)——圆域被 blight_bounds 钳界内）。
+    let loc4 = location(&mut core, 640.0, 512.0);
+    call_ok(
+        &mut core,
+        "SetBlightLoc",
+        &[sl_h(p1), sl_h(loc4), sl_r(600.0), sl_b(true)],
+    );
+    let rec4 = core
+        .player_trig_geom()
+        .geom
+        .blight_loc_log
+        .last()
+        .expect("记录应在库")
+        .clone();
+    assert_eq!(rec4.radius_aligned.to_bits(), 640.0f32.to_bits(), "r'=640");
+    let approx =
+        war3::world_runtime::misc_ui_flow::world_aux::blight_disc_cells(640.0, 512.0, 640.0, None);
+    assert!(!approx.is_empty(), "esi≥3 近似面在案（非空）");
+    assert!(
+        grid(&core).keys().any(|k| approx.contains(k)),
+        "esi≥3 格效果经近似面写入"
+    );
+}
+
+/// 行为面（BLIGHT-W2）：SetBlight 共核 esi 分段＋SetBlightPoint 对齐形
+/// 格量化（非对齐世界点 x=100→格 1——与 floor 直接量化差 {0,1} 面锁定）。
+#[test]
+fn w2_set_blight_and_point_align() {
+    let mut core = TickExecCore::new();
+    let p1 = player(&mut core, 1);
+    // SetBlight radius=0→单格支 2×2（对齐中心 (0,0)→格 (0,0)）。
+    call_ok(
+        &mut core,
+        "SetBlight",
+        &[sl_h(p1), sl_r(0.0), sl_r(0.0), sl_r(0.0), sl_b(true)],
+    );
+    let got: Vec<(i32, i32)> = core
+        .player_trig_geom()
+        .geom
+        .blight_cells
+        .keys()
+        .copied()
+        .collect();
+    // 对齐中心 (0,0)→单格支矩形 [−1,−1,0,0]——负半边被刷写原语 0x6f473a70
+    // 负→0 钳（R152 直录 test+cmovs）＝引擎忠实形 1 格；cx≥1 时全 2×2
+    // （w2_set_blight_loc_branches 第一段 (256,256)→4 格对证）。
+    assert_eq!(got.len(), 1, "esi=0 单格支（(0,0) 中心＝负半边被原语钳）");
+    assert!(got.contains(&(0, 0)), "余格 (0,0)");
+    // SetBlightPoint：非对齐点 x=100 → 对齐形格 1（align(100)=128）。
+    call_ok(
+        &mut core,
+        "SetBlightPoint",
+        &[sl_h(p1), sl_r(100.0), sl_r(300.0), sl_b(true)],
+    );
+    let got = &core.player_trig_geom().geom.blight_cells;
+    assert!(
+        got.contains_key(&(1, 2)),
+        "对齐形格量化：x=100→格 1（align 128）、y=300→格 2（align 256）"
+    );
+    assert_eq!(
+        war3::world_runtime::misc_ui_flow::world_aux::blight_cell_aligned(100.0, 300.0),
+        (1, 2),
+        "对齐形函数直验"
+    );
+    assert_eq!(
+        war3::world_runtime::misc_ui_flow::world_aux::blight_cell_of(100.0, 300.0),
+        (0, 2),
+        "floor 直接量化语义不动（fmod 分解测试锚——差 0/1 面在案）"
+    );
+    // 对齐点两者同格（幂等域）。
+    assert_eq!(
+        war3::world_runtime::misc_ui_flow::world_aux::blight_cell_aligned(256.0, 256.0),
+        (2, 2)
+    );
+    assert_eq!(
+        war3::world_runtime::misc_ui_flow::world_aux::blight_cell_of(256.0, 256.0),
+        (2, 2)
     );
 }

@@ -564,6 +564,11 @@ fn world_aux_bridge() {
     assert!(e.what.contains("产出串不在字面量表"), "不静默返 null");
     // 荒地位（共享寻路格高字节 bit 0x20）：SetBlightPoint 单格写/清；IsPointBlighted。
     // 格下标＝产品近似 `blight_cell_of`（U-M12，非原版判式）——此处只验桥 ↔ 域存储一致。
+    // BLIGHT-W2 R160 C-B3：SetBlightPoint 格量化=对齐形（FUN_6f472320 先
+    // ±64/128 对齐再 0x6f1ce680 换算）——输入 (100,300)→align(100)=128、
+    // align(300)=256＝写格 (1,2)（世界 [128,256)×[256,384)＝原 floor 直接
+    // 量化点的东格——对齐形差 {0,1} 面锁定）；IsPointBlighted 查询点取写格
+    // 世界域内 (200,300)（寻路格 (38,33)∈写区）。
     let (c, row) =
         war3::world_runtime::terrain_widget::pathing_cell_of(200.0, 300.0, -1024.0, -768.0);
     let mask = u32::from(PATHING_BIT_BLIGHT) << 24;
@@ -571,11 +576,15 @@ fn world_aux_bridge() {
     call(
         &mut core,
         "SetBlightPoint",
-        &[p(0), r(200.0), r(300.0), i(1)],
+        &[p(0), r(100.0), r(300.0), i(1)],
     );
     assert_eq!(iv(&mut core, "IsPointBlighted", &[r(200.0), r(300.0)]), 1);
-    assert_eq!(iv(&mut core, "IsPointBlighted", &[r(100.0), r(100.0)]), 0);
-    assert!(core.player_trig_geom().geom.blight_cells.contains_key(&(1, 2)));
+    assert_eq!(iv(&mut core, "IsPointBlighted", &[r(60.0), r(300.0)]), 0);
+    assert!(core
+        .player_trig_geom()
+        .geom
+        .blight_cells
+        .contains_key(&(1, 2)));
     let after = core.terrain_widget().pathing.get_cell(c as u32, row as u32);
     assert_eq!(
         after.map(|v| v & !mask),
@@ -587,10 +596,12 @@ fn world_aux_bridge() {
         Some(mask),
         "寻路子格高字节 bit 0x20"
     );
+    // 清除输入点=写清同格 (1,2)（对齐形对称——(200,300) 会对齐到东格
+    // (2,2)＝清他格）。
     call(
         &mut core,
         "SetBlightPoint",
-        &[p(0), r(200.0), r(300.0), i(0)],
+        &[p(0), r(100.0), r(300.0), i(0)],
     );
     assert_eq!(
         iv(&mut core, "IsPointBlighted", &[r(200.0), r(300.0)]),
@@ -607,16 +618,10 @@ fn world_aux_bridge() {
     // (0,0) 格 (0,0) 的负偏移角被刷写原语 0x6f473a70 负→0 钳＝引擎忠实形
     // 6 格（机械直列：矩形1→行0 x∈{0,1,2}／矩形2→{0,1}／矩形3→行1 {0,1}／
     // 矩形4→(0,0)／矩形5→(0,2)）；U-M12 近似面退役（esi≤2 定谳矩形）。
-    let expect: std::collections::BTreeSet<(i32, i32)> = [
-        (0, 0),
-        (1, 0),
-        (2, 0),
-        (0, 1),
-        (1, 1),
-        (0, 2),
-    ]
-    .into_iter()
-    .collect();
+    let expect: std::collections::BTreeSet<(i32, i32)> =
+        [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (0, 2)]
+            .into_iter()
+            .collect();
     let got: std::collections::BTreeSet<(i32, i32)> = core
         .player_trig_geom()
         .geom
@@ -624,7 +629,10 @@ fn world_aux_bridge() {
         .keys()
         .copied()
         .collect();
-    assert_eq!(got, expect, "桥落格集＝tile 核 esi 分段形（BLIGHT-W2 R160）");
+    assert_eq!(
+        got, expect,
+        "桥落格集＝tile 核 esi 分段形（BLIGHT-W2 R160）"
+    );
     assert!(got.contains(&(0, 0)) && got.len() > 1);
     let n = got.len();
     call(

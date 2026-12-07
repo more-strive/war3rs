@@ -171,7 +171,11 @@ pub struct GeomRegionStore {
     pub region_grid_bounds: Option<(i32, i32, i32, i32)>,
     /// `SetBlightRect` 对齐写记录与荒地 128 格集合。
     pub blight_log: Vec<BlightWriteRecord>,
-    pub blight_cells: BTreeSet<(i32, i32)>,
+    /// 荒地 128 格玩家掩码格网（BLIGHT-W2 R160 C-B2 升级：引擎 blight/雾
+    /// 格网 u16 cell 位型稀疏承载——值=玩家位 OR 形〔bit15 业务名沿留、产品
+    /// 恒 0〕；置位 `|=mask` 多玩家位共存、清除 `&=0x8000` 清全部玩家位；
+    /// 空掩码删条目。只写域——真值面=共享寻路格网 bit 0x20）。
+    pub blight_cells: BTreeMap<(i32, i32), u16>,
     /// `0x6f473a70` 刷写原语站记录（SetBlightRect 升级域；SetBlightLoc 臂
     /// 刷写面经 blight_loc_log 承载——行填 callee 体未逐＝行站实参记录）。
     pub blight_brush_log: Vec<crate::world_runtime::player_trig_geom::blight_core::BlightBrushCall>,
@@ -369,12 +373,17 @@ impl GeomRegionStore {
         let y1 = (aligned[2] / BLIGHT_STEP).round() as i32;
         let x1 = (aligned[3] / BLIGHT_STEP).round() as i32;
         if x1.saturating_sub(x0) <= 1024 && y1.saturating_sub(y0) <= 1024 {
+            // C-B2 掩码形（R160 FUN_6f2332d0/6f2334f0 per-cell 值语义）。
+            let mask16 = player_mask as u16;
             for gy in y0..y1 {
                 for gx in x0..x1 {
                     if add_blight {
-                        self.blight_cells.insert((gx, gy));
-                    } else {
-                        self.blight_cells.remove(&(gx, gy));
+                        *self.blight_cells.entry((gx, gy)).or_insert(0) |= mask16;
+                    } else if let Some(e) = self.blight_cells.get_mut(&(gx, gy)) {
+                        *e &= 0x8000;
+                        if *e == 0 {
+                            self.blight_cells.remove(&(gx, gy));
+                        }
                     }
                 }
             }

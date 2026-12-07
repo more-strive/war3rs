@@ -261,9 +261,12 @@ pub(super) fn dispatch(
         }
         // 0x6f030e80(x,y,0x20,0) → 0x6f030d70：查询寻路图荒地位。
         "IsPointBlighted" => bool_slot(blight_at(core, real_arg(args, 0), real_arg(args, 1))),
-        // 0x6f02f150 域钳中心 → 0x6f472160 中心 128 对齐 → 0x6f473180 半径内逐格。
+        // 0x6f1f3f20 → 0x6f02f150 域钳中心 → 0x6f472160（SetBlightLoc 共体）→
+        // 0x6f473180。BLIGHT-W2 R160 C-B1 消费＝esi 分段：esi≤1/esi==2 走
+        // tile 核定谳矩形（单格 2×2／十字盘五矩形），esi≥3 行窗表 FUN_6f231ea0
+        // 生成式沿留＝U-M12 圆域近似（消费注记四）；radius≤0→esi=0→单格支。
         "SetBlight" => {
-            if player_slot(handle_arg(args, 0)).is_some() {
+            if let Some(slot) = player_slot(handle_arg(args, 0)) {
                 let (x, y, r, add) = (
                     real_arg(args, 1),
                     real_arg(args, 2),
@@ -273,17 +276,55 @@ pub(super) fn dispatch(
                 let dom = core.terrain_widget.terrain.domain();
                 let (cx, cy) = dom.clamp_xy(x, y);
                 let bounds = blight_bounds(&dom);
-                let cells = world_aux::blight_disc_cells(cx, cy, r, Some(bounds));
-                core.apply_blight_cells(cells.into_iter(), add);
+                use crate::world_runtime::player_trig_geom::blight_core as bc;
+                use crate::world_runtime::player_trig_geom::geom_region::align_blight_coord;
+                let mask32 = bc::blight_slot_mask(slot);
+                let esi = bc::tile_core_esi(bc::align_blight_radius(r));
+                let ax = align_blight_coord(cx);
+                let ay = align_blight_coord(cy);
+                let geom = bc::GridGeom {
+                    origin: [0.0, 0.0],
+                    inv_scale: [1.0 / 128.0, 1.0 / 128.0],
+                    wh: (i32::MAX / 4, i32::MAX / 4),
+                    log2_w: 0,
+                };
+                let outcome = bc::blight_tile_core_fill(
+                    &geom,
+                    (ax / 128.0) as i32,
+                    (ay / 128.0) as i32,
+                    esi,
+                    add,
+                    mask32 as u16,
+                    None,
+                );
+                let mut cells = bc::tile_core_outcome_cells(&outcome);
+                if outcome.branch == bc::TileBranch::RowWindow {
+                    cells = world_aux::blight_disc_cells(
+                        cx,
+                        cy,
+                        bc::align_blight_radius(r),
+                        Some(bounds),
+                    );
+                }
+                let (b0, b1, b2, b3) = bounds;
+                cells.retain(|&(gx, gy)| gx >= b0 && gy >= b1 && gx <= b2 && gy <= b3);
+                cells.sort_unstable();
+                cells.dedup();
+                core.apply_blight_cells(cells.into_iter(), add, mask32 as u16);
             }
             null_slot()
         }
         // 0x6f472320 → 0x6f0304f0：单格写 bit 0x20（无域钳——链上无 0x6f02f150）。
+        // BLIGHT-W2 R160 C-B3 消费＝格量化对齐形（核先 ±64/128 对齐再
+        // 0x6f1ce680 换算——E-0328 增补一在案＋R160 定谳；blight_cell_of
+        // floor 直接量化语义不动＝fmod 分解测试锚）。
         "SetBlightPoint" => {
-            if player_slot(handle_arg(args, 0)).is_some() {
+            if let Some(slot) = player_slot(handle_arg(args, 0)) {
                 let (x, y, add) = (real_arg(args, 1), real_arg(args, 2), bool_arg(args, 3));
-                let cell = world_aux::blight_cell_of(x, y);
-                core.apply_blight_cells(std::iter::once(cell), add);
+                let cell = world_aux::blight_cell_aligned(x, y);
+                let mask32 =
+                    crate::world_runtime::player_trig_geom::blight_core::blight_slot_mask(slot);
+                core.apply_blight_cells(std::iter::once(cell), add, mask32 as u16);
             }
             null_slot()
         }

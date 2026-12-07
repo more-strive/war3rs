@@ -542,20 +542,32 @@ impl TickExecCore {
     /// `geom_region.blight_cells` 与共享寻路格网 `bit 0x20` 写核——单一真相，
     /// **不**经 `apply_blight_rect`：那是 `SetBlightRect` 专属写日志）。
     ///
-    /// `cells`＝128 格整数坐标 `(gx, gy)`（`gx = floor(x/128)`）；逐格：域集插删＋
-    /// 该格 4×4 通行子格高字节 `0x20` 位写。返写入格数。
+    /// `cells`＝128 格整数坐标 `(gx, gy)`（BLIGHT-W2 R160 C-B3 后＝
+    /// `grid_cell_of`/对齐形换算）；`mask`＝玩家掩码 u16（核链 value 实参——
+    /// R160 C-B2 `FUN_6f2332d0/6f2334f0` per-cell 值语义：置位 `|=mask` 多玩家
+    /// 位共存／清除 `&=0x8000` 清全部玩家位〔bit15 保留、产品恒 0＝空掩码删
+    /// 条目〕）＋该格 4×4 通行子格高字节 `0x20` 位写。返写入格数。
     pub(crate) fn apply_blight_cells(
         &mut self,
         cells: impl Iterator<Item = (i32, i32)>,
         add: bool,
+        mask: u16,
     ) -> usize {
         let step = crate::world_runtime::player_trig_geom::geom_region::BLIGHT_STEP;
         let mut written = 0usize;
         for (gx, gy) in cells {
             if add {
-                self.player_trig_geom.geom.blight_cells.insert((gx, gy));
-            } else {
-                self.player_trig_geom.geom.blight_cells.remove(&(gx, gy));
+                *self
+                    .player_trig_geom
+                    .geom
+                    .blight_cells
+                    .entry((gx, gy))
+                    .or_insert(0) |= mask;
+            } else if let Some(e) = self.player_trig_geom.geom.blight_cells.get_mut(&(gx, gy)) {
+                *e &= 0x8000;
+                if *e == 0 {
+                    self.player_trig_geom.geom.blight_cells.remove(&(gx, gy));
+                }
             }
             // `[min_y, min_x, max_y, max_x]`（`CRect` 布局）＝整格半开区间。
             let aligned = [
