@@ -695,4 +695,49 @@ impl TickExecCore {
     pub(crate) fn event_ctx_key(&self) -> Option<u32> {
         self.ctx_event_key
     }
+
+    // ===== E-0269 增补（JGAP-EV）Q4 owner 写原语消费面（2026-12-07 JGAP-Q4-W） =====
+
+    /// SetUnitOwner 所有权转移站登记面读视图（每次跨主转移恰一条；同主快路
+    /// 零登记——emu E6a 零副作用口径）。
+    pub fn owner_transfers(&self) -> &[super::native::units::OwnerTransferRecord] {
+        &self.owner_transfers
+    }
+
+    /// 本机槽 `[host+0x28]` u16 显式注入（Q4 ⑨门；载体分立见
+    /// [`TickExecCore`] 字段注——与 `map_host.local_slot`(+0x2a) 不混同）。
+    pub fn set_local_slot_host28(&mut self, slot: Option<i32>) {
+        self.local_slot_host28 = slot;
+    }
+
+    /// 本机槽 `[host+0x28]` 读面。
+    pub fn local_slot_host28(&self) -> Option<i32> {
+        self.local_slot_host28
+    }
+
+    /// `[player+0x80]` food made 掩码格读面（缺省 0——AGILE 格引擎写方沿留）。
+    pub fn player_food_made_cell(&self, slot: i32) -> i32 {
+        self.player_food_made_cells.get(&slot).copied().unwrap_or(0)
+    }
+
+    /// `[player+0x80]` 格显式注入（测试/宿主预置；引擎写方=会话域沿留）。
+    pub fn set_player_food_made_cell(&mut self, slot: i32, value: i32) {
+        self.player_food_made_cells.insert(slot, value);
+    }
+
+    /// `[player+0x248]` 掩码上限格读面（缺省 0；Q4 ⑥⑧ 无符号 max 维护门）。
+    pub fn player_food_made_cap(&self, slot: i32) -> i32 {
+        self.player_food_made_caps.get(&slot).copied().unwrap_or(0)
+    }
+
+    /// `[player+0x248]` 上限格显式注入（测试/宿主预置）。
+    pub fn set_player_food_made_cap(&mut self, slot: i32, value: i32) {
+        self.player_food_made_caps.insert(slot, value);
+    }
+
+    /// Q4 ⑤′ 能力记录 `[rec+0xe0]` 型别顶替显式注入（vt+0x368 门命中面；
+    /// 缺省无顶替=基型 [unit+0x30]）。
+    pub fn set_owner_transfer_type_override(&mut self, unit: i32, type_id: i32) {
+        self.owner_transfer_type_override.insert(unit, type_id);
+    }
 }

@@ -8,6 +8,92 @@ use super::{
     handle_arg, handle_slot, null_slot, player_slot_of, real_arg, unsupported, TickExecCore,
 };
 
+/// `[unit+0x64]` Q4 位门（jgap-ev-static §Q4 0x6f67b66b..0x6f67b778 直录；
+/// 与 E-0318 `unit_field_bits::FLAGS_64_FOOD_*`（0x200/0x300）同域并存）。
+mod flags64 {
+    /// bit8→FUN_6f23e630(基型,0)@旧主（else-if 对首选）。
+    pub const TECH_RELEASE_STRUCTURES: u32 = 0x8;
+    /// bit0x10→FUN_6f249350(基型)@旧主（bit8 未置时 else-if 次选）。
+    pub const TECH_RELEASE_ALT: u32 = 0x10;
+    /// bit1→FUN_6f24d520(基型,0)@新主（else-if 对首选）。
+    pub const TECH_GRANT_STRUCTURES: u32 = 0x1;
+    /// bit2→FUN_6f23ddd0(基型)@新主（bit1 未置时 else-if 次选）。
+    pub const TECH_GRANT_ALT: u32 = 0x2;
+    /// bit0x800→⑥ 旧主 +0x80 掩码格减（FUN_6f662900 面）。
+    pub const FOOD_MADE_OLD: u32 = 0x800;
+    /// bit0x200→⑦ 旧主人口退（FUN_6f662960→neg→FUN_6f23dac0 面）。
+    pub const FOOD_USED_OLD: u32 = 0x200;
+    /// bit0x100→⑦ 新主人口计（同原语对；emu E6b 旧 −3/新 +3 位级）。
+    pub const FOOD_USED_NEW: u32 = 0x100;
+    /// bit0x400→⑧ 新主 +0x80 掩码格加（同⑥形）。
+    pub const FOOD_MADE_NEW: u32 = 0x400;
+}
+
+/// 深尾段 0xd01a2 所有权变更事件记录结构（Q4 摘要 0x6f67ba40..ba6d 六字段
+/// 直录：{tag 0x6fa4bb2c, 0, key 0xd01a2, unit, 旧槽, 新槽}）。`unit vt+0x10`
+/// post 派发深体=依赖接口沿留——本结构只承载不点火。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerChangeEvent {
+    /// `[ebp-0x48]` tag 0x6fa4bb2c。
+    pub tag: u32,
+    /// `[ebp-0x44]` 恒 0（asm 原样直写）。
+    pub zero: u32,
+    /// `[ebp-0x40]` 事件键 0xd01a2。
+    pub key: u32,
+    /// `[ebp-0x3c]` 单位句柄。
+    pub unit: i32,
+    /// `[ebp-0x38]` 旧主槽。
+    pub old_slot: i32,
+    /// `[ebp-0x34]` 新主槽。
+    pub new_slot: i32,
+}
+
+/// SetUnitOwner 所有权转移站登记面（FUN_6f67b5b0 体级消费——e0269 增补
+/// （JGAP-EV）Q4；每次跨主转移恰一条，①同主快路零副作用零登记）。callee
+/// 深体一律依赖接口沿留：本记录只登记门命中面＋算子 delta＋终写事实。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerTransferRecord {
+    pub unit: i32,
+    /// `[unit+0x58]` 旧值（终写前）。
+    pub old_slot: i32,
+    /// `[unit+0x58]` 终写值（0x6f67b842）。
+    pub new_slot: i32,
+    /// native 包装实参形（补记九）：JASS bool 第三参。
+    pub flag: i32,
+    /// 包装常数第三实参（0x6f1f7870 尾 push 1→栈参 [ebp+0x10]）。
+    pub flag3: i32,
+    /// ③ `[新玩家+0x268]==0`（USER 控制器）门命中（FUN_6f03f7a0+vt+0x98 臂沿留）。
+    pub attach_user_branch: bool,
+    /// ④ 选区支：true=FUN_6f673200(0xd0004)→FUN_6f662bf0 重建支；
+    /// false=FUN_6f656750 支（两臂深体沿留）。
+    pub selection_reissue_branch: bool,
+    /// ⑤ 科技树对偶四支（[unit+0x64] 位门两 else-if 对；基型 [unit+0x30]；
+    /// 四 callee 深体沿留）。
+    pub tech_release_bit8: bool,
+    pub tech_release_bit10: bool,
+    pub tech_grant_bit1: bool,
+    pub tech_grant_bit2: bool,
+    /// ⑤′ 型别顶替生效值（None=基型 [unit+0x30]；仅 ⑥⑦⑧ 消费）。
+    pub type_override: Option<i32>,
+    /// ⑥ 旧主 `[+0x80]` 掩码格 delta（bit0x800 门；FUN_6f662900 面，可 0）。
+    pub food_made_old_delta: Option<i32>,
+    /// ⑧ 新主 `[+0x80]` 掩码格 delta（bit0x400 门；两侧后随 `[+0x248]`
+    /// 无符号 max 上限维护——格/上限产品面见 TickExecCore 字段）。
+    pub food_made_new_delta: Option<i32>,
+    /// ⑦ 旧主人口 delta（bit0x200；FUN_6f662960→neg→FUN_6f23dac0 面）。
+    pub food_used_old_delta: Option<i32>,
+    /// ⑦ 新主人口 delta（bit0x100；e0327 D4.2 同原语互证）。
+    pub food_used_new_delta: Option<i32>,
+    /// ⑨ 本机槽门 `[host+0x28]==旧槽` 命中（FUN_6f6ad4e0 臂沿留）。
+    pub local_slot_gate_hit: bool,
+    /// ⑨ `[unit+0x248]` bit0x10→FUN_6f67ff30(1) 臂（沿留）。
+    pub local_arm_bit10: bool,
+    /// ⑨ `[unit+0x248]` bit0x40→FUN_6f680380(1) 臂（沿留）。
+    pub local_arm_bit40: bool,
+    /// 深尾段 0xd01a2 事件记录结构（vt+0x10 post 派发沿留）。
+    pub ownership_event: OwnerChangeEvent,
+}
+
 impl TickExecCore {
     pub(super) fn call_units(
         &mut self,
@@ -94,14 +180,25 @@ impl TickExecCore {
                 }
             }
 
-            // SetUnitOwner 0x6f1f7870（E-0269 补记九 体级）：unit/player
-            // 双解析门→FUN_6f67b5b0([player+0x30]=槽字节, flag, 1)——写
-            // 原语体未逐（生效条件未证）=结构化拒（禁猜 owner 写效果）。
-            "SetUnitOwner" => Err(unsupported(
-                name,
-                "ownership 写原语 FUN_6f67b5b0 体未逐（双解析门+槽字节实参形状在档——e0269 补记九）",
-                0x6f1f_7870,
-            )),
+            // SetUnitOwner 0x6f1f7870（E-0269 补记九 包装形状＋E-0269 增补
+            // （JGAP-EV）Q4 写原语 FUN_6f67b5b0 体级消费，2026-12-07 R138）：
+            // unit/player 双解析门（解析失败静默 void——void 返 native 包装
+            // 门）→FUN_6f67b5b0(unit, 槽字节 [player+0x30], flag, **常数 1**)。
+            // 逐站转录见 [`Self::owner_transfer_6f67b5b0`]；callee 深体一律
+            // 依赖接口沿留（深尾段整体沿留＝0xd01a2 记录结构承载、vt+0x10
+            // post 派发体不点火）。
+            "SetUnitOwner" => {
+                let unit = handle_arg(args, 0);
+                let Some(owner) = self.units.get(&unit).map(|r| r.owner) else {
+                    return Some(Ok(null_slot()));
+                };
+                let Some(new_slot) = player_slot_of(handle_arg(args, 1)) else {
+                    return Some(Ok(null_slot()));
+                };
+                let flag = args.get(2).map(|s| s.value).unwrap_or(0);
+                self.owner_transfer_6f67b5b0(unit, owner, new_slot, flag, 1);
+                Ok(null_slot())
+            }
 
             // ===== E-0211 增补Y 单位面（2026-11-16 JASS 执行闭环班·刀三；
             // 体级取证 e0211y-unit-callees）+E-0253 世界成型升级 =====
@@ -271,7 +368,6 @@ impl TickExecCore {
                 if added {
                     rec.abilities.insert(ability, 0);
                 }
-                drop(rec);
                 // E-0310 S2：同步 spell 域 CAbility 容器（单一源）。
                 if added {
                     self.spell_ensure_ability(unit_handle, ability);
@@ -372,5 +468,151 @@ impl TickExecCore {
             }
             _ => return None,
         })
+    }
+
+    /// ownership 写原语 FUN_6f67b5b0 体级转录（thiscall ECX=unit；栈参
+    /// (new_slot, flag, flag3)——e0269 增补（JGAP-EV）Q4 逐站；asm 地址序
+    /// 0x6f67b5b0..0x6f67babf）。①同主快路零副作用零登记（emu E6a）；跨主
+    /// 走 ②–⑪ 站：门命中面与算子 delta 入 [`OwnerTransferRecord`]，callee
+    /// 深体依赖接口沿留；终写 `[unit+0x58]`=新槽（emu E6b：人口对两次位级
+    /// ＋终写）。
+    fn owner_transfer_6f67b5b0(
+        &mut self,
+        unit: i32,
+        old_slot: i32,
+        new_slot: i32,
+        flag: i32,
+        flag3: i32,
+    ) {
+        // ① 同主快路（0x6f67b5e3 `cmp esi,edi; je 0x6f67baae` 尾 epilogue）：
+        // 零副作用零登记（emu E6a：零人口调用＋[unit+0x58] 保持）。
+        if new_slot == old_slot {
+            return;
+        }
+        // ② 双解析（0x6f67b5f5–612：FUN_6f1c3200 会话→FUN_6f1c3330 旧/新槽
+        // →玩家对象）。产品=槽键读面；引擎 `[edi+0x268]` 无门直引面由包装门
+        // 保证非空＝注记沿留（不建 null 臂）。
+        let (base_type, flags_5c, class_bits) = match self.units.get(&unit) {
+            Some(r) => (r.unit_id, r.flags_5c, r.class_bits_248),
+            None => return,
+        };
+        let (flags_20, flags_64) = match self.unit_attrs.record(unit) {
+            Some(r) => (r.flags_20, r.flags_64),
+            None => (0, 0),
+        };
+        // ⑤′ 能力记录 +0xe0 型别顶替（0x6f67b6b3–6e2：FUN_6f61be20(1,0,1,1)
+        // →FUN_6f46f440→vt+0x368 门≠0→[rec+0xe0]；vt 门=依赖接口沿留，命中
+        // 面=显式输入）。仅 ⑥⑦⑧ 消费顶替型（⑤ 用基型）。
+        let type_override = self.owner_transfer_type_override.get(&unit).copied();
+        let food_type = type_override.unwrap_or(base_type);
+        let (food_made, food_used) = self
+            .unit_attrs
+            .type_data_of(food_type)
+            .map(|t| (t.food_made, t.food_used))
+            .unwrap_or((0, 0));
+        // ③ USER 控制器门（0x6f67b619 `[新玩家+0x268]==0`→sete；读序同
+        // GetPlayerController：players_state→session_controllers→缺省 5）。
+        // FUN_6f03f7a0(unit+0x164,旗)+vt+0x98 臂=沿留。
+        let attach_user_branch = self
+            .map_host
+            .players_state
+            .get(&new_slot)
+            .map(|r| r.controller)
+            .or_else(|| self.map_host.session_controllers.get(&new_slot).copied())
+            .unwrap_or(5)
+            == 0;
+        // ④ 选区支门（0x6f67b638：`[unit+0x20] bit0==0 ∧ [unit+0x5c]
+        // bit0x100==0`→FUN_6f673200（ecx=0xd0004 选区事件键，edx=旧槽，栈
+        // 0/1/1）→FUN_6f662bf0；否则 FUN_6f656750——两臂深体沿留）。
+        let selection_reissue_branch = (flags_20 & 0x1) == 0 && (flags_5c & 0x100) == 0;
+        // ⑤ 科技树对偶（0x6f67b66b–6b3：[unit+0x64] 位门两 else-if 对，
+        // 基型=[unit+0x30]——bit8/bit0x10@旧主、bit1/bit2@新主；四 callee
+        // FUN_6f23e630/6f249350/6f24d520/6f23ddd0 深体沿留）。
+        let tech_release_bit8 = flags_64 & flags64::TECH_RELEASE_STRUCTURES != 0;
+        let tech_release_bit10 = !tech_release_bit8 && flags_64 & flags64::TECH_RELEASE_ALT != 0;
+        let tech_grant_bit1 = flags_64 & flags64::TECH_GRANT_STRUCTURES != 0;
+        let tech_grant_bit2 = !tech_grant_bit1 && flags_64 & flags64::TECH_GRANT_ALT != 0;
+        // ⑥⑦⑧ delta 面（位门→FUN_6f662900/6f662960 面；缺 type_data=0 同
+        // GetUnitFoodMade/Used miss 面）。站随位必跑（delta 0 也登记）。
+        let food_made_old_delta =
+            (flags_64 & flags64::FOOD_MADE_OLD != 0).then_some(food_made.wrapping_neg());
+        let food_used_old_delta =
+            (flags_64 & flags64::FOOD_USED_OLD != 0).then_some(food_used.wrapping_neg());
+        let food_used_new_delta = (flags_64 & flags64::FOOD_USED_NEW != 0).then_some(food_used);
+        let food_made_new_delta = (flags_64 & flags64::FOOD_MADE_NEW != 0).then_some(food_made);
+        // ⑥ 旧主 `[+0x80]` 格减＋`[+0x248]` 无符号 max 上限维护
+        //（0x6f67b6e5–72f：FUN_6f039860/900 对＋cmp/jbe 门——32 位回绕）。
+        if let Some(delta) = food_made_old_delta {
+            let cell = self.player_food_made_cells.entry(old_slot).or_insert(0);
+            *cell = cell.wrapping_add(delta);
+            let new_cell = *cell;
+            let cap = self.player_food_made_caps.entry(old_slot).or_insert(0);
+            if (new_cell as u32) > (*cap as u32) {
+                *cap = new_cell;
+            }
+        }
+        // ⑦ 人口转移（0x6f67b732/74f：FUN_6f662960→neg→FUN_6f23dac0 面=
+        // adjust_player_food_used——e0327 D4.2 同原语互证；emu E6b 位级）。
+        if let Some(delta) = food_used_old_delta {
+            self.adjust_player_food_used(old_slot, delta);
+        }
+        if let Some(delta) = food_used_new_delta {
+            self.adjust_player_food_used(new_slot, delta);
+        }
+        // ⑧ 新主 `[+0x80]` 格加＋上限维护（0x6f67b76f–7b4，同⑥形）。
+        if let Some(delta) = food_made_new_delta {
+            let cell = self.player_food_made_cells.entry(new_slot).or_insert(0);
+            *cell = cell.wrapping_add(delta);
+            let new_cell = *cell;
+            let cap = self.player_food_made_caps.entry(new_slot).or_insert(0);
+            if (new_cell as u32) > (*cap as u32) {
+                *cap = new_cell;
+            }
+        }
+        // ⑨ 本机槽门（0x6f67b7b4/7bb：FUN_6f6ad4e0(unit) 沿留；
+        // `[host+0x28]` u16==旧槽→[unit+0x248] bit0x10→FUN_6f67ff30(1)·
+        // bit0x40→FUN_6f680380(1)——臂沿留，登记门面）。
+        let local_slot_gate_hit = self.local_slot_host28 == Some(old_slot);
+        let local_arm_bit10 = local_slot_gate_hit && (class_bits & 0x10 != 0);
+        let local_arm_bit40 = local_slot_gate_hit && (class_bits & 0x40 != 0);
+        // ⑪ 终写（0x6f67b842 `[unit+0x58]=新槽`；前站 FUN_6f66b670（flag3 门
+        // =包装常数 1 恒命中，臂沿留）、后站 FUN_6f03ee00/6f03f620（+0x164
+        // 双挂）、FUN_6f676620/6f6aa8e0、选区集双读+FUN_6f0528b0 f32 差+
+        // FUN_6f653170（FUN_6f64d6f0/660 深体未取＝集值未钉，差不可算）、
+        // FUN_6f1ccf30——全沿留）。深尾段（race 门/0x80000·0x40000 位站/
+        // 0xd01a2 post/vt +0xb4·+0x194·+0x1cc 三站/尾链含 `[unit+0x5c]&~4`
+        // 尾写）=整体依赖接口沿留；0xd01a2 记录结构（0x6f67ba40–ba6d）承载。
+        if let Some(rec) = self.units.get_mut(&unit) {
+            rec.owner = new_slot;
+        }
+        self.owner_transfers.push(OwnerTransferRecord {
+            unit,
+            old_slot,
+            new_slot,
+            flag,
+            flag3,
+            attach_user_branch,
+            selection_reissue_branch,
+            tech_release_bit8,
+            tech_release_bit10,
+            tech_grant_bit1,
+            tech_grant_bit2,
+            type_override,
+            food_made_old_delta,
+            food_made_new_delta,
+            food_used_old_delta,
+            food_used_new_delta,
+            local_slot_gate_hit,
+            local_arm_bit10,
+            local_arm_bit40,
+            ownership_event: OwnerChangeEvent {
+                tag: 0x6fa4_bb2c,
+                zero: 0,
+                key: 0xd01a2,
+                unit,
+                old_slot,
+                new_slot,
+            },
+        });
     }
 }

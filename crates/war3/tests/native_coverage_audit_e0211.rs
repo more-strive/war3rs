@@ -659,10 +659,11 @@ fn unit_attrs_e0318_family_armed_163_of_163() {
     }
     assert_eq!(total, 163, "单位族总数应为 163");
     assert_eq!(
-        ok_count, 161,
-        "单位族 163 名中 161 名空参 ArmedOk + 2 名具名 ArmedReject"
+        ok_count, 162,
+        "单位族 163 名中 162 名空参 ArmedOk + 1 名具名 ArmedReject\
+         （SetUnitOwner 真臂落码 R138：ArmedReject→ArmedOk）"
     );
-    assert_eq!(rejects, BTreeSet::from(["IsUnitIdType", "SetUnitOwner"]));
+    assert_eq!(rejects, BTreeSet::from(["IsUnitIdType"]));
 }
 
 /// E-0323 镜头（46/46）与战争迷雾/可见性（29/29）两族全量清零锁

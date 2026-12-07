@@ -161,6 +161,7 @@ pub(crate) use native::collections::{
     FilterVerdict, ForceEnumStation, ForceFinish, GroupEnumStation, GroupFinish,
 };
 pub(crate) use native::nested::{EnumStation, FireStation, Gate};
+pub use native::units::{OwnerChangeEvent, OwnerTransferRecord};
 pub use native::{is_convert_identity, sig_argc, sig_ret, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO};
 pub use records::{
     AgentPtrPair, CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord,
@@ -585,6 +586,27 @@ pub struct TickExecCore {
     /// 域聚合根（选择双表＋对话/文本/电影滤镜/过场 UI＋世界辅助交互＋数学串＋科技＋
     /// 对局流程/存读档/战役/地图标志/作弊/预载）。
     pub(crate) misc_ui_flow: crate::world_runtime::misc_ui_flow::MiscUiFlowState,
+    // ===== E-0269 增补（JGAP-EV）Q4 owner 写原语消费状态（2026-12-07 JGAP-Q4-W） =====
+    /// SetUnitOwner 所有权转移站登记面（FUN_6f67b5b0 体级消费；每次跨主转移
+    /// 恰一条——①同主快路=零副作用零登记，emu E6a）。
+    pub(crate) owner_transfers: Vec<native::units::OwnerTransferRecord>,
+    /// `[player+0x80]` AGILE 格值（food made 掩码域产品面，键=玩家槽；
+    /// FUN_6f039860/6f039900 同原语对——E-0245 M① 读/E-0245 置清写互证）。
+    /// 引擎侧写方=会话/运行域沿留＝显式输入缺省 0。
+    player_food_made_cells: BTreeMap<i32, i32>,
+    /// `[player+0x248]` 掩码上限维护格（只升不降——Q4 ⑥⑧ `cmp/jbe` 无符号
+    /// max 门；键=玩家槽）。写方沿留＝显式输入缺省 0。
+    player_food_made_caps: BTreeMap<i32, i32>,
+    /// 本机槽 **`[host+0x28]` u16** 显式输入（Q4 ⑨门 `==旧槽`＋FUN_6f1ccf30
+    /// 实参＋FUN_6f1c3330 本机玩家解析三站的同值载体）。与 `map_host.local_slot`
+    /// （`[host+0x2a]` word——GetLocalPlayer 面，E-0253）邻位并存＝既有张力
+    /// 注记（裁决归 E-0245/E-0211 归属窗）；本窗按载体显式分立不混同。
+    /// 与 `[host+0x80]` AGILE 格双载体恒等亦未单证＝产品单源，缺省 None
+    /// （非本机/未接线）。
+    local_slot_host28: Option<i32>,
+    /// Q4 ⑤′ 能力记录 `[rec+0xe0]` 型别顶替显式输入（键=单位句柄；vt+0x368
+    /// 门=依赖接口沿留，命中面显式——缺省无顶替=基型 [unit+0x30]）。
+    owner_transfer_type_override: BTreeMap<i32, i32>,
     // ===== native 臂内同步嵌套 VM 调用（E-0211 增补Z 未接项 U1／U4 消费）=====
     /// 续体通道状态（VM 在场旗＋挂起帧栈——`native/nested.rs`；字段私有＝仅
     /// tick_exec 模块树内访问，站侧一律经 `vm_attended()` 等方法择路）。
@@ -709,6 +731,11 @@ impl TickExecCore {
             replay: false,
             preload_clock_ms: None,
             misc_ui_flow: crate::world_runtime::misc_ui_flow::MiscUiFlowState::new(),
+            owner_transfers: Vec::new(),
+            player_food_made_cells: BTreeMap::new(),
+            player_food_made_caps: BTreeMap::new(),
+            local_slot_host28: None,
+            owner_transfer_type_override: BTreeMap::new(),
             nested: native::nested::NestedState::default(),
         }
     }

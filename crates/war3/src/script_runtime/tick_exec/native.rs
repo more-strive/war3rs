@@ -15,7 +15,7 @@ pub(crate) mod nested;
 mod players;
 mod presentation;
 mod timers;
-mod units;
+pub(crate) mod units;
 
 /// Convert* 恒等族块界（E-0211 增补T：0x6f1db6d0..0x6f1db9f0 连续 44 个
 /// native 全域 `return param_1`——块字节读 `55 8B EC 8B 45 08 5D C3` 每
