@@ -117,6 +117,31 @@ impl WorldEntryChain {
         drop(bridge);
         *script_ticks = script_ticks_taken;
         *chain_pump_errors = pump_errors_snapshot;
+        // ── 帧宿主步（E-0313 EV2 B 节＝CGameUI 每帧宿主 FUN_6f368480，2026-12-07
+        // FXHOST-W 接线）：中段读 `[CGameUI+0x238]`（IdleTick 载荷累计——本帧泵步
+        // 经 tick_runtime dispatch_event→IdleUi.on_idle_tick 写入，E-0231 事实G
+        // FUN_6f361830）→ 池₁ TextTag 推进（FUN_6f26e900 调用站 0x6f3688ba E8 钉）
+        // → 环境总推进（贴花链→闪电尾段 0x6f770705，EV2 C/D 节）→ 帧尾清零
+        // （`mov [esi+0x238],0` @0x6f368a51 字节钉＝无条件直写）。
+        // 门＝CGameUI 在场（宿主 vt 派发域；与累加写门同一读数域，事实G getter 门
+        // 同型）。无脚本车道＝产品无 fx_env 推进目标（引擎侧管理器独立存在——
+        // 池₁ 内嵌 CGameState+0x2c8），清零照跑（帧尾直写无车道分支）。
+        // 缺证调用边（fx_env 消费注记三 U-FH-1..3）：FUN_6f770670 实参同源未逐句
+        // byte-pin（按同值承载＝清零在两推进后，若实参确为 +0x238 严格等价）；
+        // 帧宿主与泵的主循环相对序未证（产品取泵累计→帧宿主消费同帧序）；门关
+        // 帧宿主是否照跑未证（产品=过顶门即跑，门关帧 dt 恒 0）。+0x23c 帧头取出
+        // 清零→[+0x390] 与显式时间槽 [0x6fbe3d70]（精灵显式时钟域）不接线＝
+        // U-FH-4（沿现有入口）。
+        if host.cgameui_present() {
+            // 中段读（引擎=中段 movss；帧尾清零前无第二写源）。
+            let idle_dt = ticks.consumers.idle_ui.idle_secs_238;
+            if let Some(lane) = script.as_mut() {
+                // 池₁ TextTag→贴花→闪电（advance_frame 单一源，W4 内序）。
+                lane.domain.core.fx_env_mut().advance_frame(idle_dt);
+            }
+            // 帧尾清零（0x6f368a51 直写语义；下一帧读数归零＝无重复消费）。
+            ticks.consumers.idle_ui.idle_secs_238 = 0.0;
+        }
         // 预算支帧尾（FUN_6f310c80 归零→FUN_6f30b460）：草稿写回持久源
         // **先于**观察者排空——Save 臂本帧新布防的预算不被本帧草稿覆盖
         // （同帧互斥：预算 0 帧内布防则本帧预算支未跑、无归零请求，见

@@ -1,0 +1,525 @@
+//! 帧宿主接线验收（E-0231 事实G＋E-0313「增补（FXENV-EV2）」B 节消费；FXHOST-W
+//! 2026-12-07 纯消费写码窗，零 REA job 零新 E-ID 零 War3.exe）：
+//!
+//! 正常对局帧链（[`WorldEntryChain::frame`]／[`FrameDriver::push_frame`]）把泵步
+//! 累计的 `[CGameUI+0x238]`（IdleTick 载荷累计——E-0231 事实G `FUN_6f361830`
+//! 写站，产品=`TickConsumers.idle_ui.idle_secs_238`）交给
+//! [`FxEnvState::advance_frame`]（池₁ TextTag→贴花→闪电已证顺序）并按帧尾清零
+//! 字节钉（`mov [esi+0x238],0` @0x6f368a51）清零。AsyncIdleTick 的 +0x23c 累计
+//! 沿现有入口不清（U-FH-4）；精灵显式时钟与世界时钟不在本套件面。
+//!
+//! 断言全走**实际环境状态**（TextTag age／闪电 uv_phase／贴花相位 tick）与既有
+//! 报告读数（`hud_face().idle`／tick journal `IdleDownstream`），不直调
+//! `advance_frame`。
+//!
+//! 证据（在库，零新取证）：
+//! - E-0231 事实G（三事件键消费链；IdleTick handler `FUN_6f34d440`→
+//!   `FUN_6f361830` 累加 +0x238；cgameui getter 门）；
+//! - E-0313 EV2 B 节（帧宿主 `FUN_6f368480`：中段读 +0x238→`FUN_6f26e900` 池₁
+//!   TextTag〔调用站 0x6f3688ba E8 钉〕→`FUN_6f770670` 环境总推进→帧尾清零）；
+//!   emu T4 host 段（`host.todtag-adv`／`host.dt-clear` 0x6f368a51 字节钉）；
+//! - E-0313 EV2 C/D 节＋消费注记三（advance_frame 内序＝TextTag→贴花→闪电；
+//!   贴花 2^-8 门；闪电每帧体三段）。
+//!
+//! 缺证调用边（fx_env 消费注记四 U-FH-1..4）不在断言面：FUN_6f770670 实参同源
+//! 未逐句、帧宿主与泵主循环相对序未证、门关帧宿主照跑未证、+0x23c 帧头消费未接。
+//!
+//! 语料门：war3.mpq（Booty Bay 真档链）缺失即 panic（基准必在）。
+
+use std::num::NonZeroUsize;
+use std::path::{Path, PathBuf};
+
+use war3::frame_driver::{FrameDriver, FrameInput};
+use war3::game_session::{self, LoadPolicy, StartOutcome};
+use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::tick_runtime::{JournalOp, WorldTickHost};
+use war3::world_entry::{FrameBlocked, WorldEntryChain};
+use war3::world_runtime::fx_env::image_splat::UberSplatDataRow;
+use war3::world_runtime::fx_env::lightning::LightningDataRow;
+use war3::worldclock::PAYLOAD_SCALE;
+use war3::worldstart::WorldStartHost;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// war3.mpq 档内 (2)BootyBay.w3m 提取到临时盘（world_entry_e0231 同法）。
+fn booty_path(tag: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let src = Path::new(CORPUS).join("war3.mpq");
+    assert!(src.exists(), "缺基准语料 war3.mpq");
+    let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+    let crypt = war3::mpq::CryptTable::new();
+    let blob = archive
+        .read_file(&crypt, b"(2)BootyBay.w3m")
+        .expect("BootyBay 提取失败");
+    let tmp = std::env::temp_dir().join(format!("fxhost_booty_{tag}_{seq}.w3m"));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    tmp
+}
+
+/// 装载完成的会话（Booty Bay）。
+fn loaded_session(tag: &str) -> game_session::GameSession {
+    let tmp = booty_path(tag);
+    let out = game_session::LoadSession::new(&tmp, LoadPolicy::default()).run();
+    let _ = std::fs::remove_file(&tmp);
+    match out {
+        StartOutcome::Started(s) => s,
+        other => panic!("Booty Bay 应成功入会话，得 {other:?}"),
+    }
+}
+
+/// 入口链（2 槽、本机槽 1——跳过自适应支；world_entry_e0231 基线）。
+fn mk_chain(tag: &str) -> WorldEntryChain {
+    WorldEntryChain::new(loaded_session(tag), NonZeroUsize::new(2).unwrap(), 1)
+}
+
+/// 合并 host：worldstart 全门放行（rate=0 档＝每 turn 3 子步 15ms）+ tick 宿主
+/// 信用供给 25/步；事实G 消费者门读数（CGameUI 在场等）由 `consumer_gates` 显式
+/// 开关——帧宿主步与累加写门同一读数域（E-0231 事实G getter 门同型）。
+#[derive(Default)]
+struct FullHost {
+    /// CGameUI 在场读数（默认关＝消费链零边；开＝累加+帧宿主步活跃）。
+    consumer_gates: bool,
+}
+
+impl WorldStartHost for FullHost {
+    fn world_init(&mut self) -> bool {
+        true
+    }
+    fn gate_flag(&mut self) -> bool {
+        true
+    }
+    fn session_switch_reset(&mut self) -> bool {
+        true
+    }
+    fn gate_0x104(&mut self) -> bool {
+        true
+    }
+    fn mapset_ready(&mut self) -> bool {
+        true
+    }
+    fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+        true
+    }
+    fn rate_idx_param(&mut self) -> u32 {
+        0
+    }
+    fn probe_0210a0(&mut self) -> bool {
+        true
+    }
+    fn cgameui_present(&mut self) -> bool {
+        true
+    }
+    fn in_game_mode(&mut self) -> bool {
+        true
+    }
+    fn gfx_adapter_ok(&mut self) -> bool {
+        true
+    }
+    fn has_pending_result(&mut self) -> bool {
+        false
+    }
+}
+
+impl WorldTickHost for FullHost {
+    fn can_pause(&mut self, _who: u8) -> bool {
+        true
+    }
+    fn command_chain_step(&mut self) -> Option<i32> {
+        Some(25) // 有限信用（PAUSED 回充形态可退出；本套件不进暂停面）
+    }
+    fn cgameui_present(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn idle_second_hop_armed(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn timer_gate_38(&mut self) -> bool {
+        self.consumer_gates
+    }
+    fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {}
+    fn hud_refresh(&mut self, _cause: war3::tick_runtime::HudRefreshCause) {}
+}
+
+/// F3 开跑合法链（join→state3→playing；站体单一源，触发源未证=显式注入）。
+fn open_gate(chain: &mut WorldEntryChain, host: &mut FullHost) {
+    let desc = [0u32; DESCRIPTOR_DWORDS];
+    assert!(chain.net_join(host, 0, 1, true, &desc, 1, 7).unwrap());
+    assert!(chain.net_event_state3(host, 0, 1).unwrap());
+    assert!(chain.net_event_playing(host, 0, 1).unwrap());
+}
+
+/// 空程序脚本车道（fx_env 宿主=TickExecCore；空字流装载遍零函数＝合法车道）。
+fn install_empty_lane(chain: &mut WorldEntryChain) {
+    chain
+        .install_script_lane(Vec::new(), Vec::new())
+        .expect("空字流车道装载");
+}
+
+/// fx 环境观测件：TextTag（age）＋闪电（uv_phase，TCS=2.0）＋贴花（birth=1.0s）。
+/// 返回 (texttag 句柄, lightning 句柄, ubersplat 句柄)。
+fn seed_fx_observables(chain: &mut WorldEntryChain) -> (i32, i32, i32) {
+    let domain = chain.script_exec_mut().expect("车道在");
+    let fx = domain.core.fx_env_mut();
+    // 池₁ TextTag（初 flags=ACTIVE|PERMANENT、age=0、lifespan=100）。
+    let tt = fx.texttags.create_text_tag();
+    assert!(tt != 0, "池未满（首个句柄=99，0=null）");
+    // 闪电：合成行（AvgSegLen=20→n=7、TCS=2.0、NS=0.5）；A=(0,0,0) B=(100,0,0)。
+    fx.lightning.table.insert_row(LightningDataRow {
+        name: "FXHOST".to_string(),
+        comment: String::new(),
+        dir: String::new(),
+        file: String::new(),
+        texture_path: None,
+        avg_seg_len: 20.0,
+        width: 3.0,
+        color: 0xFFFF_FFFF,
+        noise_scale: 0.5,
+        tex_coord_scale: 2.0,
+        duration: 3.0,
+        valid: true,
+    });
+    let lt = fx.lightning.add_lightning_ex(
+        Some("FXHOST"),
+        false,
+        0.0,
+        0.0,
+        0.0,
+        100.0,
+        0.0,
+        0.0,
+        |_, _| true,
+    );
+    assert!(lt != 0, "闪电句柄=索引+1");
+    // 贴花：合成行（birth=1.0s=256 tick、pause=0、decay=2.0s）。
+    fx.image_splat.ubersplat_table.insert_row(UberSplatDataRow {
+        name: "FXHOST".to_string(),
+        comment: String::new(),
+        dir: String::new(),
+        file: String::new(),
+        texture_path: String::new(),
+        scale: 2.0,
+        birth_time: 1.0,
+        pause_time: 0.0,
+        decay: 2.0,
+        blend_mode: 0,
+        start_color: 0xFFFF_FFFF,
+        middle_color: 0xFFFF_FFFF,
+        end_color: 0xFFFF_FFFF,
+        sound: String::new(),
+    });
+    let ub = fx
+        .image_splat
+        .create_ubersplat(0.0, 0.0, "FXHOST", 255, 255, 255, 255, false, false);
+    assert!(ub >= 0, "贴花槽分配（headless 图像面零失败）");
+    (tt, lt, ub)
+}
+
+/// 泵步 IdleTick 载荷（机械同式：`(emitted_ms as f64 as f32) * PAYLOAD_SCALE`；
+/// RATE_TABLE[0]=3 子步×5ms=15ms）。
+fn idle_dt_15ms() -> f32 {
+    15.0f32 * PAYLOAD_SCALE
+}
+
+/// 闪电 uv_phase 一步（每帧体 ①：f32 和 addss 先行→CRT fmod f64 域→as f32）。
+fn uv_phase_step(dt: f32, phase: f32) -> f32 {
+    (f64::from(dt + phase) % f64::from(2.0f32)) as f32
+}
+
+/// 贴花相位 tick（`trunc(dt×256)`；dt≤2^-8 门=0 tick 不推）。
+fn uber_tick(dt: f32) -> i32 {
+    war3::world_runtime::fx_env::cvttss2si_i32(dt * 256.0f32)
+}
+
+// ===== 面一：IdleTick 累计值进入环境推进＋帧尾清零（契约行 1–4） =====
+
+/// 门开帧：泵 3 子步 15ms→IdleTick 0.015 累计→帧宿主步推进三域→帧尾清零。
+#[test]
+fn idle_accumulation_enters_fx_env_advance_and_frame_tail_clears() {
+    let mut chain = mk_chain("adv");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+
+    let dt = idle_dt_15ms();
+    let r1 = chain.frame(&mut host, 30).expect("帧 1");
+    assert!(r1.gate_open);
+    assert!(r1.cause.idle_tick, "本帧派发 IdleTick");
+
+    // 累计面：journal IdleDownstream 记录消费时刻累加器读数=本帧载荷。
+    let idle_down = chain
+        .ticks()
+        .journal()
+        .iter()
+        .filter_map(|e| match e.op {
+            JournalOp::IdleDownstream { secs_238, .. } => Some(secs_238),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(idle_down, vec![dt], "IdleTick 载荷累计进入累加器（事实G）");
+
+    // 推进面（实际环境状态）：池₁ TextTag age／闪电 uv_phase／贴花相位 tick。
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    let rec = fx.lightning.get(lt).unwrap();
+    let uber = fx.image_splat.ubersplat(ub).unwrap();
+    assert_eq!(fx.texttags.get(tt).unwrap().age.to_bits(), dt.to_bits());
+    assert_eq!(
+        rec.uv_phase.to_bits(),
+        uv_phase_step(dt, 0.0).to_bits(),
+        "闪电相位=每帧体①经帧链驱动"
+    );
+    assert_eq!(uber.phase_start_tick, uber_tick(dt), "贴花+4=tick 前进");
+
+    // 帧尾清零面（0x6f368a51）：帧后累加器读数归零（hud_face 既有读数）。
+    assert_eq!(
+        chain.hud_face().idle.idle_secs_238,
+        0.0,
+        "帧尾清零＝下一帧读数归零"
+    );
+    // AsyncIdle 累计沿现有入口不清（U-FH-4）：本帧 delta=30→0.03 留存。
+    let async_expect = 30.0f32 * PAYLOAD_SCALE;
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        async_expect.to_bits()
+    );
+}
+
+// ===== 面二：下一帧无新累计＝无重复消费（契约行 4） =====
+
+/// ts 停走（delta=0→无 turn→无 IdleTick）帧：dt=0.0 推进，age/uv_phase/贴花
+/// 位型逐位不变——累计值不被二次消费。
+#[test]
+fn next_frame_without_new_accumulation_consumes_zero() {
+    let mut chain = mk_chain("no2x");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+
+    let dt = idle_dt_15ms();
+    chain.frame(&mut host, 30).expect("帧 1");
+    chain.frame(&mut host, 60).expect("帧 2"); // 再 15ms→age=dt+dt
+    let age2 = dt + dt;
+    let phase2 = uv_phase_step(dt, uv_phase_step(dt, 0.0));
+    let tick2 = uber_tick(dt) + uber_tick(dt);
+
+    // 帧 3：ts 不走（60→60）→delta=0→预算枯竭（余 10<25）→零子步零 IdleTick。
+    let r3 = chain.frame(&mut host, 60).expect("帧 3");
+    assert!(!r3.cause.idle_tick, "无新累计帧零 IdleTick");
+    assert_eq!(r3.cause.game_ticks, 0);
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    let rec = fx.lightning.get(lt).unwrap();
+    let uber = fx.image_splat.ubersplat(ub).unwrap();
+    assert_eq!(
+        fx.texttags.get(tt).unwrap().age.to_bits(),
+        age2.to_bits(),
+        "dt=0 帧 age 位型不变＝无重复消费"
+    );
+    assert_eq!(rec.uv_phase.to_bits(), phase2.to_bits());
+    assert_eq!(uber.phase_start_tick, tick2);
+    assert_eq!(chain.hud_face().idle.idle_secs_238, 0.0);
+}
+
+// ===== 面三：退出后拒绝推进（契约行 6） =====
+
+/// ExitToMenu 后 frame=Err(SessionExited)（帧宿主步不达），fx_env 状态冻结。
+#[test]
+fn exit_refuses_frame_host_advance() {
+    let mut chain = mk_chain("exit");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, _ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+
+    let dt = idle_dt_15ms();
+    chain.frame(&mut host, 30).expect("帧 1");
+    let age1 = chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .fx_env()
+        .texttags
+        .get(tt)
+        .unwrap()
+        .age;
+    assert_eq!(age1.to_bits(), dt.to_bits());
+    let phase1 = chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .fx_env()
+        .lightning
+        .get(lt)
+        .unwrap()
+        .uv_phase;
+
+    // 退出链（glue 离场三段）→ Exited；帧拒绝＝帧宿主步不达。
+    use war3::game_session::{CommandResult, SessionCommand};
+    match chain.session_mut().submit(SessionCommand::ExitToMenu) {
+        CommandResult::Exited(_) => {}
+        other => panic!("应 Exited，得 {other:?}"),
+    }
+    assert_eq!(chain.frame(&mut host, 60), Err(FrameBlocked::SessionExited));
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    assert_eq!(
+        fx.texttags.get(tt).unwrap().age.to_bits(),
+        age1.to_bits(),
+        "拒绝帧不推进"
+    );
+    assert_eq!(fx.lightning.get(lt).unwrap().uv_phase, phase1);
+}
+
+// ===== 面四：无脚本域路径（契约行 7） =====
+
+/// 车道未装＝无 fx_env 推进目标：帧不 panic、累加器每帧清零、AsyncIdle 累计
+/// 沿现有入口留存（U-FH-4）。
+#[test]
+fn no_script_lane_clears_accumulator_and_keeps_async_entry() {
+    let mut chain = mk_chain("nolane");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    assert!(chain.script_exec_mut().is_none(), "车道未装前置");
+
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert!(chain.script_exec_mut().is_none());
+    assert_eq!(
+        chain.hud_face().idle.idle_secs_238,
+        0.0,
+        "无车道帧宿主步清零照跑（帧尾直写无车道分支）"
+    );
+    let async1 = 30.0f32 * PAYLOAD_SCALE;
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        async1.to_bits()
+    );
+
+    chain.frame(&mut host, 60).expect("帧 2");
+    assert_eq!(chain.hud_face().idle.idle_secs_238, 0.0);
+    let async2 = (30.0f32 * PAYLOAD_SCALE) + async1;
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        async2.to_bits(),
+        "+0x23c 沿现有入口累加不清（U-FH-4）"
+    );
+}
+
+// ===== 面五：门关＝累加与消费两侧同眠（契约行 5） =====
+
+/// cgameui_present=false：零累计（journal 零 IdleDownstream 边）零消费
+/// （fx_env 全零）——帧宿主步与累加写门同一读数域。
+#[test]
+fn consumer_gate_closed_dormant_on_both_sides() {
+    let mut chain = mk_chain("gateoff");
+    let mut host = FullHost::default(); // consumer_gates=false
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+
+    chain.frame(&mut host, 30).expect("帧 1");
+    chain.frame(&mut host, 60).expect("帧 2");
+    let idle_edges = chain
+        .ticks()
+        .journal()
+        .iter()
+        .filter(|e| matches!(e.op, JournalOp::IdleDownstream { .. }))
+        .count();
+    assert_eq!(idle_edges, 0, "门关＝零累加边（dispatch_event 既有门）");
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    assert_eq!(fx.texttags.get(tt).unwrap().age, 0.0, "门关＝帧宿主步不达");
+    assert_eq!(fx.lightning.get(lt).unwrap().uv_phase, 0.0);
+    assert_eq!(fx.image_splat.ubersplat(ub).unwrap().phase_start_tick, 0);
+}
+
+// ===== 面六：FrameDriver 正常帧链路径（任务书「从正常 FrameDriver…帧入口驱动」） =====
+
+/// `FrameDriver::push_frame` 同步获得帧宿主步（接线在 chain.frame 内——驱动器
+/// 零改动随链获得）：推进+清零+无重复消费全链一致。
+#[test]
+fn frame_driver_push_frame_wires_same_step() {
+    let chain = mk_chain("driver");
+    let host = FullHost {
+        consumer_gates: true,
+    };
+    let mut driver = FrameDriver::new(chain, host);
+    let mut handles = (0i32, 0i32, -1i32);
+    driver.act(|chain, host| {
+        chain.begin_world(host, true, 0xaa, 0xbb).unwrap();
+        open_gate(chain, host);
+        chain.register_tick_handlers();
+        install_empty_lane(chain);
+        handles = seed_fx_observables(chain);
+        chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    });
+
+    let dt = idle_dt_15ms();
+    let rep = driver.push_frame(FrameInput::tick(30));
+    assert!(rep.drive.expect("帧报告").cause.idle_tick);
+    let (tt, lt, _ub) = handles;
+    let fx = driver
+        .chain_mut()
+        .script_exec_mut()
+        .expect("车道在")
+        .core
+        .fx_env();
+    assert_eq!(
+        fx.texttags.get(tt).unwrap().age.to_bits(),
+        dt.to_bits(),
+        "正常帧链驱动同一帧宿主步"
+    );
+    assert_eq!(
+        fx.lightning.get(lt).unwrap().uv_phase.to_bits(),
+        uv_phase_step(dt, 0.0).to_bits()
+    );
+    assert_eq!(driver.chain().hud_face().idle.idle_secs_238, 0.0);
+
+    // 无新累计帧（ts 停走）同链一致：位型不变。
+    driver.push_frame(FrameInput::tick(60));
+    let age2 = dt + dt;
+    let phase2 = uv_phase_step(dt, uv_phase_step(dt, 0.0));
+    driver.push_frame(FrameInput::tick(60));
+    let fx = driver
+        .chain_mut()
+        .script_exec_mut()
+        .expect("车道在")
+        .core
+        .fx_env();
+    assert_eq!(fx.texttags.get(tt).unwrap().age.to_bits(), age2.to_bits());
+    assert_eq!(
+        fx.lightning.get(lt).unwrap().uv_phase.to_bits(),
+        phase2.to_bits()
+    );
+}

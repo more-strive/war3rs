@@ -160,9 +160,11 @@ impl FxEnvState {
     /// （`FUN_6f770670` 尾段 0x6f770705 → 壳 `FUN_6f87b640`＝[`LightningManager::advance`]，
     /// FXENV-EV3 A 节调用边）。
     ///
-    /// 引擎 dt 源＝`[CGameUI+0x238]`（IdleTick 载荷累计，E-0231 事实G 写站；帧尾清零）
-    /// ——**调用点接线不在本刀**（帧宿主 slot11 中段「dt 取 IdleTick 累计、帧尾清零」
-    /// 归帧宿主建模窗）；pool₂ TextTag／天气的逐帧推进不进本入口（另窗）。
+    /// 引擎 dt 源＝`[CGameUI+0x238]`（IdleTick 载荷累计，E-0231 事实G 写站；帧尾清零
+    /// @0x6f368a51 字节钉）——**调用点已接**（2026-12-07 FXHOST-W：`world_entry::
+    /// frame` 帧宿主步＝E-0313 EV2 B 节帧宿主 `FUN_6f368480` 中段序；门=
+    /// cgameui_present；缺证调用边 U-FH-1..3 见 `evidence/e0313.md` 消费注记四）；
+    /// pool₂ TextTag／天气的逐帧推进不进本入口（另窗）。
     pub fn advance_frame(&mut self, dt: f32) {
         self.texttags.advance(dt);
         self.image_splat.advance_ubersplats(dt);

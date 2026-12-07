@@ -133,7 +133,11 @@ pub fn handler_for(handlers_registered: bool, key: u32) -> Option<u32> {
 /// `|ms|×0.001f`，worldclock::PAYLOAD_SCALE 单一源）。
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct IdleUi {
-    /// `[CGameUI+0x238]` 闲置秒累加器（FUN_6f361830）。
+    /// `[CGameUI+0x238]` 闲置秒累加器（FUN_6f361830）。**帧宿主消费已接线**
+    /// （E-0313 EV2 B 节＝`FUN_6f368480` 中段读→池₁ TextTag→环境总推进→帧尾
+    /// 清零 `mov [esi+0x238],0` @0x6f368a51 字节钉；2026-12-07 FXHOST-W 接线
+    /// ＝`world_entry::frame` 帧宿主步，门=cgameui_present）：每次 `frame`
+    /// 成功后本字段归零＝消费面「读→推进→清零」三步。
     pub idle_secs_238: f32,
     /// `[CGameUI+0x23c]` 异步闲置秒累加器（FUN_6f3617d0）。
     pub async_secs_23c: f32,
