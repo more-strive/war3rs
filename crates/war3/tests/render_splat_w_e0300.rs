@@ -26,8 +26,13 @@
 //! `FUN_6f7261d0` 单常量色 stride 0。槽界命名勘误（本套件按 V3 数据定谳）：+0x38＝zmin
 //! （初 +inf）、+0x44＝zmax（初 −inf）——摘要行名的「zmax/zmin」与数据互换。
 
+use war3::game_input::selection::{SelectionMember, SelectionSnapshot};
 use war3::render::frame_splat::{
     SplatFrame, SplatStation, StationEmission, DISPATCH_FALLBACK_ARMS, FRAME_STATION_ORDER,
+};
+use war3::render::selection_circle::{
+    CircleColor, RelationColors, SelectionCircleConfig, SelectionCirclePool, SelectionCircles,
+    ShapeProfile, ShowInput,
 };
 use war3::render::terrain_cliff_device::DeviceCall;
 use war3::render::terrain_cliff_fallback::{
@@ -37,10 +42,11 @@ use war3::render::terrain_cliff_fallback::{
     FN_CONSTANT_COLOR, FN_CREATE_SLOT, FN_FALLBACK, FN_FALLBACK_DRAW, FN_FRUSTUM, FN_INDEX_BODY,
     FN_MAGIC_MUL, FN_POSITION_SETTER, FN_SINGLE_HANDLER, FN_SINGLE_SHELL, FN_SINGLE_SLOT_STATION,
     FN_TEXTURE_CLONE, FN_TEXTURE_DESTROY, FN_TEXTURE_INSTALL, FN_VERTEX_COLOR, FN_VERTEX_FILL,
-    FN_WALKER, GRID_COEF, GRID_STEP, INDEX_BODY_STATIONS, SLOT_ACTIVE, SLOT_CONST_HEIGHT, SLOT_FOG,
-    SLOT_GATE_40, SLOT_MARKED, SLOT_SHOWN, SLOT_STRIDE, SLOT_SUB200, SLOT_VISIBLE,
-    SLOT_WATER_ALPHA, SPECIAL_Z, SUBDIV_COEF, VERTEX_FILL_STATIONS, WALKER_ONLY_CALLER,
-    WATER_BITS_BASE, WATER_BITS_MASK, WATER_LIFT, WATER_SUB, Z_TABLE, Z_TABLE_ADDR,
+    FN_WALKER, GRID_COEF, GRID_STEP, INDEX_BODY_STATIONS, SLOT_ACTIVE, SLOT_CONST_HEIGHT,
+    SLOT_DOTTED, SLOT_FOG, SLOT_GATE_40, SLOT_MARKED, SLOT_SHOWN, SLOT_STRIDE, SLOT_SUB200,
+    SLOT_VISIBLE, SLOT_WATER_ALPHA, SPECIAL_Z, SUBDIV_COEF, VERTEX_FILL_STATIONS,
+    WALKER_ONLY_CALLER, WATER_BITS_BASE, WATER_BITS_MASK, WATER_LIFT, WATER_SUB, Z_TABLE,
+    Z_TABLE_ADDR,
 };
 use war3::render::terrain_cliff_glstate::{CLASS_FMT, CLASS_STATE};
 use war3::render::terrain_cliff_model::TextureKey;
@@ -1345,4 +1351,150 @@ fn splat_w2_force_refresh() {
     let i1 = reg.clone_append(&s10);
     assert!(walk::force_refresh(&mut reg, i1, &grid, None, Some(&ci)));
     assert_eq!(reg.slot(i1).unwrap().color_count, s10.vertex_count);
+}
+
+// ─────────────────────────
+// SELPOOL-W：选圈类槽建站→走查器→站 7 发射（E-0264 面①生命周期×E-0300 增补（SPLAT-EV）
+// A 建站契约×e0268 增补 A/B 站序；契约与未决边界＝render/selection_circle/pool.rs 模块头）
+// ─────────────────────────
+
+/// 语料形 `[SelectionCircle]` 配置（增补二 Q2 键值：NumSizes=3／Size00=100／Size01=300／
+/// Size02 缺席；纹理 SelectionCircle{Small,Med,Large}{,Dotted}）。
+fn selcfg() -> SelectionCircleConfig {
+    let mut config = SelectionCircleConfig::default();
+    config.num_sizes = 3;
+    config.size_values = vec![(0, 100.0), (1, 300.0)];
+    config.sizes = vec![100.0, 300.0, 0.0];
+    for (i, name) in ["Small", "Med", "Large"].iter().enumerate() {
+        config.textures.push((
+            i as i32,
+            format!("ReplaceableTextures\\Selection\\SelectionCircle{name}"),
+        ));
+        config.textures_dotted.push((
+            i as i32,
+            format!("ReplaceableTextures\\Selection\\SelectionCircle{name}Dotted"),
+        ));
+    }
+    config
+}
+
+/// 池建槽（显式选择入口）→显式地形+可见输入走查器→站 7（选圈类 1）发射清单。
+#[test]
+fn selection_pool_slot_enters_station7() {
+    let grid = probe_grid(None, true);
+    let config = selcfg();
+    let profile = ShapeProfile {
+        num_sizes: config.num_sizes,
+        sizes: &config.sizes,
+    };
+    let colors = RelationColors {
+        friend: 0x0A11_2201,
+        neutral: 0x0102_0304,
+        enemy: 0x0506_0708,
+    };
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let files: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new());
+    let mut install = |file: &str, image_type: u32| -> Option<TextureKey> {
+        assert_eq!(
+            image_type, CLASS_SELECTION_CIRCLE,
+            "建圈体 imageType=1 硬编码"
+        );
+        files.borrow_mut().push(file.to_string());
+        Some(TextureKey::Path(file.to_string()))
+    };
+
+    // 选中两单位：1=本地 Plain（pos (10,10,0) 视内）/2=非本地 Dotted；size 100→m=100
+    // 等值不取档→Size01=300 档 1=Med（增补二 Q2 语料分档走查）。
+    let snap = SelectionSnapshot::from_members(&[SelectionMember(1), SelectionMember(2)]);
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &snap,
+        |u| ShowInput {
+            gate_29c: true,
+            gate_30e9a0_zero: true,
+            friend_fallback_gate_18: false,
+            local: u == 1,
+            color: CircleColor::Neutral,
+            size: [100.0, 100.0],
+            pos: [10.0, 10.0, 0.0],
+            profile,
+        },
+        &config,
+        &colors,
+        &mut install,
+    );
+    assert_eq!(pool.slot_of(1), Some(0));
+    assert_eq!(pool.slot_of(2), Some(1));
+    assert_eq!(reg.slot(0).unwrap().flags, CREATE_FLAGS, "Plain 终态 0xb");
+    assert_eq!(
+        reg.slot(1).unwrap().flags,
+        CREATE_FLAGS | SLOT_DOTTED,
+        "Dotted bit8 置（零脏位）"
+    );
+    assert_eq!(
+        files.borrow()[0],
+        "ReplaceableTextures\\Selection\\SelectionCircleMed"
+    );
+    assert_eq!(
+        files.borrow()[1],
+        "ReplaceableTextures\\Selection\\SelectionCircleMedDotted"
+    );
+
+    // 显式地形（探针公共网格）＋可见输入走查器：脏槽填充＋位2 置（走查器六步）。
+    let inputs = walk::WalkInputs {
+        view: walk::SplatView {
+            x0: -2000.0,
+            y0: -2000.0,
+            x1: 2000.0,
+            y1: 2000.0,
+        },
+        grid: &grid,
+        water_level: None,
+        color: vertex_color::ColorInputs {
+            fog_color: 0xff80_8080,
+            chain_edx: 0,
+            fog_at: &|_| 0,
+            water_lut_at: &|_| 0,
+        },
+        block_visible: &|_| true,
+        frustum: &|_| true,
+    };
+    walk::refresh(&mut reg, &inputs);
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        (CREATE_FLAGS & !SLOT_MARKED) | SLOT_VISIBLE,
+        "走查器位2＝本帧可视＋清脏（帧前更新面）"
+    );
+    assert_eq!(
+        reg.slot(0).unwrap().positions[0][2],
+        Z_TABLE[1],
+        "class 1 z 抬升＝z 表[1]=3.0（零高网格）"
+    );
+
+    // 站序（e0268 增补 B）：站 7（选圈类 1）含两槽——bit8 无门读者＝登记负观察（S8/S17）；
+    // UberSplat/类 3/单槽站门关整站缺席；影回退两站/类 2 空站照运行。
+    // load_flag＝`[0x6fbed448]` 回退门第二析取项（运行期值沿留＝显式输入；池出槽不带
+    // 0x20/0x40——两旗运行期写方沿留，回退门第三析取项 `(f&0x40)∨load∨(f&0x20)` 以帧级
+    // load 旗满足＝显式输入选择）。
+    let frame = SplatFrame {
+        registry: &reg,
+        load_flag: true,
+        ubersplat_gate: false,
+        class3_enabled: false,
+        single_slot: None,
+        single_slot_enabled: false,
+    };
+    assert_eq!(
+        frame.emission(),
+        vec![
+            (SplatStation::ShadowFallbackSub1, vec![]),
+            (SplatStation::MarkerClass2, vec![]),
+            (SplatStation::ShadowFallbackSub2Water, vec![]),
+            (SplatStation::SelectionClass1, vec![0, 1]),
+        ],
+        "池建槽进入已登记选圈发射站（站序＝FRAME_STATION_ORDER 叠层段）"
+    );
 }

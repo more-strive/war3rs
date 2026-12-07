@@ -36,9 +36,14 @@ use war3::objdb::{EffectChain, EFFECTIVE_CHAIN};
 use war3::render::selection_circle::config::MISCDATA_PATH;
 use war3::render::selection_circle::tiers::{texture_key, tier_chain};
 use war3::render::selection_circle::{
-    shape_for, CircleColor, CircleOp, CircleVariant, SelectionCircleConfig, SelectionCircles,
-    ShapeProfile, ShowInput,
+    shape_for, CircleColor, CircleOp, CircleVariant, RelationColors, SelectionCircleConfig,
+    SelectionCirclePool, SelectionCircles, ShapeProfile, ShowInput,
 };
+use war3::render::terrain_cliff_fallback::{
+    FallbackRegistry, CLASS_SELECTION_CIRCLE, CREATE_FLAGS, FN_REMOVE_SLOT, SLOT_DOTTED,
+    SLOT_MARKED, SLOT_SHOWN,
+};
+use war3::render::terrain_cliff_model::TextureKey;
 
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -689,4 +694,309 @@ fn emu_section1_true_byte_tier_vectors() {
         assert_eq!(c.tier, *tier, "{tag} sx={sx} sy={sy}");
         assert_eq!(texture_key(c.tier, *dotted != 0), *key, "{tag}");
     }
+}
+
+// ===== 3) 叠层池提交：生命周期→0xa0 选圈类槽（SELPOOL-W 2026-12-07；E-0264 面①×E-0300
+// 增补（SPLAT-EV）A 建站契约消费——契约见 render/selection_circle/pool.rs 模块头） =====
+
+/// 语料形配置（增补二 Q2 键值：NumSizes=3／Size00=100／Size01=300／Size02 缺席；
+/// 纹理路径 SelectionCircle{Small,Med,Large}{,Dotted}）。
+fn corpus_config() -> SelectionCircleConfig {
+    let mut config = SelectionCircleConfig::default();
+    config.num_sizes = 3;
+    config.size_values = vec![(0, 100.0), (1, 300.0)];
+    config.sizes = vec![100.0, 300.0, 0.0];
+    for (i, name) in ["Small", "Med", "Large"].iter().enumerate() {
+        config.textures.push((
+            i as i32,
+            format!("ReplaceableTextures\\Selection\\SelectionCircle{name}"),
+        ));
+        config.textures_dotted.push((
+            i as i32,
+            format!("ReplaceableTextures\\Selection\\SelectionCircle{name}Dotted"),
+        ));
+    }
+    config
+}
+
+/// 关系色显式 dword（FUN_6f02a260 打包出参面——**位序沿留**，任意显式值不暗示打包）。
+const COLORS: RelationColors = RelationColors {
+    friend: 0x0A11_2201,
+    neutral: 0x0102_0304,
+    enemy: 0x0506_0708,
+};
+
+/// 池用 ShowInput（分档面＝config 派生 ShapeProfile——借用生存期由调用侧保证）。
+fn pool_input<'c>(
+    local: bool,
+    color: CircleColor,
+    profile: war3::render::selection_circle::ShapeProfile<'c>,
+) -> ShowInput<'c> {
+    ShowInput {
+        gate_29c: true,
+        gate_30e9a0_zero: true,
+        friend_fallback_gate_18: false,
+        local,
+        color,
+        size: [100.0, 100.0],
+        pos: [0.0, 0.0, 0.0],
+        profile,
+    }
+}
+
+/// 池生命周期：选中建槽／重复选中幂等／取消选择关联保留／再选中不重建（引擎
+/// unit+0x48==−1 门镜像）／释放 remove＋槽立复用。
+#[test]
+fn pool_submit_lifecycle_select_reselect_deselect() {
+    let config = corpus_config();
+    let profile = config.shape_profile();
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let calls: std::cell::RefCell<Vec<(String, u32)>> = std::cell::RefCell::new(Vec::new());
+    let mut install = |file: &str, image_type: u32| -> Option<TextureKey> {
+        calls.borrow_mut().push((file.to_string(), image_type));
+        Some(TextureKey::Path(file.to_string()))
+    };
+
+    // 选中：两单位入圈（1=本地 Plain／2=非本地 Dotted）→建槽 class 1、终态旗 0xb（+bit8）、
+    // 呈色＝显式 dword 直写（零脏位——旗恰为 create 终态）。
+    let a = SelectionSnapshot::from_members(&[SelectionMember(1), SelectionMember(2)]);
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &a,
+        |u| {
+            pool_input(
+                u == 1,
+                if u == 1 {
+                    CircleColor::Enemy
+                } else {
+                    CircleColor::Neutral
+                },
+                profile,
+            )
+        },
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(circles.units(), vec![1, 2]);
+    assert_eq!(pool.slot_of(1), Some(0));
+    assert_eq!(pool.slot_of(2), Some(1));
+    assert_eq!(calls.borrow().len(), 2);
+    assert_eq!(
+        calls.borrow()[0],
+        (
+            "ReplaceableTextures\\Selection\\SelectionCircleMed".to_string(),
+            CLASS_SELECTION_CIRCLE
+        ),
+        "m=100：Size00=100 不超（等值不取档）→Size01=300 档 1=Med；imageType=1 硬编码"
+    );
+    assert_eq!(
+        calls.borrow()[1].0,
+        "ReplaceableTextures\\Selection\\SelectionCircleMedDotted"
+    );
+    let s0 = reg.slot(0).unwrap();
+    assert_eq!(
+        s0.flags, CREATE_FLAGS,
+        "Plain：终态恰 0xb（呈色/Dotted 零脏位不增旗）"
+    );
+    assert_eq!(s0.color, COLORS.enemy, "呈色＝显式 dword 直写");
+    let s1 = reg.slot(1).unwrap();
+    assert_eq!(
+        s1.flags,
+        CREATE_FLAGS | SLOT_DOTTED,
+        "Dotted：bit8 置（零脏位）"
+    );
+    assert_eq!(s1.color, COLORS.neutral);
+
+    // 重复选中（同快照再同步）：presenter 幂等＋池幂等——零新调用、零新槽。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &a,
+        |u| pool_input(u == 1, CircleColor::Enemy, profile),
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(calls.borrow().len(), 2, "重复选中零新装纹理");
+    assert_eq!(reg.count(), 2);
+    assert_eq!(circles.journal.len(), 2, "presenter 幂等（无新建圈）");
+
+    // 取消选择（仅剩 2）：presenter 隐藏 unit1；引擎门败支无 unit+0x48=−1 写站（raw）
+    // →池关联与槽保留（U-SP1 渲染半边沿留＝槽侧显隐不落）。
+    let b = SelectionSnapshot::from_members(&[SelectionMember(2)]);
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &b,
+        |u| pool_input(u == 1, CircleColor::Enemy, profile),
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(circles.units(), vec![2]);
+    assert_eq!(pool.slot_of(1), Some(0), "隐藏≠释放：关联保留");
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        CREATE_FLAGS,
+        "隐藏站渲染半边未接＝槽旗不动"
+    );
+    assert_eq!(calls.borrow().len(), 2);
+
+    // 再选中 unit1：presenter 重建在册（新建圈 journal），池关联在→不重建（引擎
+    // handle≠−1 门镜像）——零新槽、旧槽旗/色不动。
+    let c = SelectionSnapshot::from_members(&[SelectionMember(1), SelectionMember(2)]);
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &c,
+        |u| pool_input(u == 1, CircleColor::Enemy, profile),
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(circles.units(), vec![1, 2]);
+    assert!(circles
+        .journal
+        .iter()
+        .any(|op| matches!(op, CircleOp::Created(e) if e.unit == 1)));
+    assert_eq!(calls.borrow().len(), 2, "关联在＝不重建（引擎幂等位）");
+    assert_eq!(reg.slot(0).unwrap().flags, CREATE_FLAGS);
+    assert_eq!(reg.slot(0).unwrap().color, COLORS.enemy);
+
+    // 释放（FUN_6f736750 remove：清 bit0＋关联删除）→槽立复用（bit0 空槽扫描）。
+    let gone = pool.release(&mut reg, 1).expect("关联在→释放");
+    assert_eq!(gone.flags & 1, 0, "remove 清 bit0");
+    assert_eq!(pool.slot_of(1), None);
+    assert!(reg.slot(0).is_none());
+    assert_eq!(reg.count(), 2, "remove 不压表");
+    assert!(pool.release(&mut reg, 1).is_none(), "无关联返 None");
+    // 再建：bit0 空槽扫描复用 idx 0。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &c,
+        |u| pool_input(u == 1, CircleColor::Friend, profile),
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(pool.slot_of(1), Some(0), "空槽复用");
+    assert_eq!(calls.borrow().len(), 3);
+    assert_eq!(
+        reg.slot(0).unwrap().color,
+        COLORS.enemy,
+        "重建呈色＝presenter 在册 entry 落位色（再选中时请求的 Enemy）——释放后重建
+         走 presenter 存量 entry（生命周期建圈支＝建时上色，raw t3）"
+    );
+    assert_eq!(FN_REMOVE_SLOT, 0x6f73_6750);
+}
+
+/// 池失败面与零脏位：纹理装载失败（槽立复用形）／纹理键未命中（不触安装）／
+/// recolor·set_dotted 零脏位（S8 位义）。
+#[test]
+fn pool_submit_fail_and_zero_dirty_updates() {
+    let config = corpus_config();
+    let profile = config.shape_profile();
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+
+    // 锚常量（raw job f＋S8＋增补十一 F.3）。
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_COLOR_SHELL,
+        0x6f76_f510
+    );
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_COLOR_SETTER,
+        0x6f73_c7c0
+    );
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_DOTTED_SETTER,
+        0x6f73_c830
+    );
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_SHELL_HIDE,
+        0x6f76_f910
+    );
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_HIDE_RENDER,
+        0x6f73_ddc0
+    );
+
+    // ①纹理装载失败（install None＝FUN_6f73ca20 装载败）：无关联、槽 inactive 立复用形
+    // （A 节③：bit0 未置——旗=ctor 2）。
+    let mut fail = |_file: &str, _t: u32| -> Option<TextureKey> { None };
+    let entry = circles
+        .show(1, &pool_input(true, CircleColor::Neutral, profile))
+        .unwrap();
+    assert_eq!(
+        pool.submit(&mut reg, &config, &entry, &COLORS, &mut fail),
+        None
+    );
+    assert_eq!(pool.slot_of(1), None);
+    assert_eq!(reg.count(), 1);
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        SLOT_SHOWN,
+        "败→bit0/3/8 未置＝立复用形"
+    );
+    // 复用：成功 submit 扫 bit0==0 槽——同 idx 0。
+    let mut ok =
+        |file: &str, _t: u32| -> Option<TextureKey> { Some(TextureKey::Path(file.to_string())) };
+    assert_eq!(
+        pool.submit(&mut reg, &config, &entry, &COLORS, &mut ok),
+        Some(0),
+        "槽立复用"
+    );
+
+    // ②纹理键未命中（texture_path None＝FUN_6f18afb0 返 0 不安装）：不建槽、install 不被调。
+    let mut sparse = corpus_config();
+    sparse.textures.retain(|(i, _)| *i == 0);
+    sparse.textures_dotted.clear();
+    let mut probes: usize = 0;
+    let mut counting = |file: &str, _t: u32| -> Option<TextureKey> {
+        probes += 1;
+        Some(TextureKey::Path(file.to_string()))
+    };
+    let entry_hi = circles
+        .show(3, &pool_input(true, CircleColor::Neutral, profile))
+        .unwrap();
+    assert_eq!(
+        entry_hi.shape.tier, 1,
+        "m=100：Size00=100 等值不取档→Size01=300 档 1"
+    );
+    assert_eq!(
+        pool.submit(&mut reg, &sparse, &entry_hi, &COLORS, &mut counting),
+        None
+    );
+    assert_eq!(probes, 0, "键未命中＝安装面不被触（不建槽）");
+    assert_eq!(pool.slot_of(3), None);
+
+    // ③recolor 零脏位（FUN_6f73c7c0：[slot+0x48]=色，flags 不动）：预清脏位后更新，
+    // 脏位保持 0。
+    reg.slot_mut(0).unwrap().flags &= !SLOT_MARKED;
+    assert!(pool.recolor(&mut reg, 1, 0xDEAD_BEEF));
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.color, 0xDEAD_BEEF);
+    assert_eq!(s.flags, CREATE_FLAGS & !SLOT_MARKED, "呈色零脏位");
+    assert!(!pool.recolor(&mut reg, 99, 1), "无关联返 false");
+
+    // ④set_dotted 零脏位（FUN_6f73c830：bit8 置/清，flags 余位不动）。
+    assert!(pool.set_dotted(&mut reg, 1, true));
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        (CREATE_FLAGS & !SLOT_MARKED) | SLOT_DOTTED
+    );
+    assert!(pool.set_dotted(&mut reg, 1, false));
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        CREATE_FLAGS & !SLOT_MARKED,
+        "清臂零脏位（U-SP5：更新时机沿留）"
+    );
+    assert!(!pool.set_dotted(&mut reg, 99, true));
+    assert_eq!(SLOT_SHOWN, 2);
 }

@@ -18,13 +18,17 @@
 //! - [`radius`]：半径乘链＝`f32((GEAR·外观定义['scaleFactor'].+0x54)×2)`（增补节 ②）；
 //! - [`tiers`]：分档链全式（增补节 ⑨——档值与纹理名＝Profile 文档显式输入）；
 //! - [`state_wrap`]：态值包装 `FUN_6f6a0b10` 调用序＋CUnit vt+0x88 包装（增补节 ⑤）；
-//! - [`anchors`]：Tokenizer 虚表／SelectionCircle 串普查／CUnit vt 呈现域槽位勘误（增补节 ⑧⑤）。
+//! - [`anchors`]：Tokenizer 虚表／SelectionCircle 串普查／CUnit vt 呈现域槽位勘误（增补节 ⑧⑤）；
+//! - [`pool`]：选圈类槽向共享叠层池（0xa0）的建站提交面（生命周期建圈支×建圈体×建站
+//!   全契约衔接——SELPOOL-W 2026-12-07；隐藏/释放分治与未决边界见该模块头）。
 //!
 //! 未闭边界（结构化，不猜不吞）：
 //! - GEAR 偏好双域现值＝运行期沿留（[`config`] 只承载 Profile 文档源；配方在档归他机）；
 //! - 每帧贴地站 FUN_6f637730（增补三 B：可走旗→`ImageWalkableZOffset`→constHeight）不实现
 //!   ——可走旗输入（FUN_6f66ea60 出参）不可得，缺口登记任务记录；偏移值由 [`config`] 承载；
-//! - 屏上发射（0xa0 叠层顶点流/绘制序）＝SPLAT-W2/frame3d 域；
+//! - 屏上发射（0xa0 叠层顶点流/绘制序）＝SPLAT-W2/frame3d 域；选圈类槽向共享叠层池的
+//!   建站提交＝[`pool`]（SELPOOL-W；隐藏站渲染半边 FUN_6f73ddc0 位义未取证＝U-SP1、
+//!   析构释放槽侧链未定谳＝U-SP2——槽不动/接 remove 分治见该模块头）；
 //! - 外观定义字段的值（scaleFactor／uberSplat／shadow）一律显式输入——查表本体
 //!   `FUN_6f327020`＝E-0333 H21，不在此实现；
 //! - 叠层装载 FUN_6f713250/FUN_6f6fe6d0 纹理读面=render 装载域（另刀）；
@@ -38,11 +42,13 @@ use std::collections::BTreeMap;
 
 pub mod anchors;
 pub mod config;
+pub mod pool;
 pub mod radius;
 pub mod state_wrap;
 pub mod tiers;
 
 pub use config::SelectionCircleConfig;
+pub use pool::{RelationColors, SelectionCirclePool};
 pub use tiers::ShapeProfile;
 
 // ===== 常量锚（E-0264 面① 摘要 t1..t8） =====

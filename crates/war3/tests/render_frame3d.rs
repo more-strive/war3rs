@@ -39,7 +39,7 @@ use war3::render::model3d::{
 use war3::render::pollster;
 use war3::render::terrain_cliff_fallback::{
     FallbackObject, FallbackRegistry, CLASS_MARKER_2, CLASS_SELECTION_CIRCLE, CLASS_UBERSPLAT,
-    SLOT_GATE_40,
+    CREATE_FLAGS, SLOT_GATE_40, SLOT_VISIBLE,
 };
 use war3::render::terrain_gpu::{diagnostic_encode_pixel, TerrainGpu, TerrainGpuError};
 use war3::render::terrain_mesh::{TerrainMesh, TerrainVertex, TileLayout};
@@ -1322,4 +1322,97 @@ fn splat_band_station_order_in_outcome() {
         )
         .expect("无带帧合法");
     assert!(out_none.splat_stations.is_empty(), "splats=None ⇒ 空站清单");
+}
+
+/// SELPOOL-W：池建槽（选圈类 1）→`FrameOutcome::splat_stations` 站序下游验证。
+/// 走查器六步/显式地形向＝`render_splat_w_e0300` 套件域（此处位2 以显式可视输入预设
+/// ＝走查器已证输出形态）；池契约与未决边界＝`render/selection_circle/pool.rs` 模块头。
+#[test]
+fn selection_pool_slot_in_frame_outcome() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let (_tex, view) = make_target(&device, W, H, format);
+    let mut f3d = Frame3d::new(&device, &queue, format);
+    let empty = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+
+    // 池提交：生命周期 entry→class 1 槽（呈色零脏位/Dotted 面＝selection_circle 套件域）。
+    let config = war3::render::selection_circle::SelectionCircleConfig {
+        num_sizes: 1,
+        textures: vec![(
+            0,
+            "ReplaceableTextures\\Selection\\SelectionCircleMed".to_string(),
+        )],
+        ..Default::default()
+    };
+    let profile = config.shape_profile();
+    let mut circles = war3::render::selection_circle::SelectionCircles::new();
+    let mut pool = war3::render::selection_circle::SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let mut install = |file: &str, _t: u32| {
+        Some(war3::render::terrain_cliff_model::TextureKey::Path(
+            file.to_string(),
+        ))
+    };
+    let entry = circles
+        .show(
+            1,
+            &war3::render::selection_circle::ShowInput {
+                gate_29c: true,
+                gate_30e9a0_zero: true,
+                friend_fallback_gate_18: false,
+                local: true,
+                color: war3::render::selection_circle::CircleColor::Neutral,
+                size: [100.0, 100.0],
+                pos: [10.0, 10.0, 0.0],
+                profile,
+            },
+        )
+        .expect("生命周期建圈");
+    let colors = war3::render::selection_circle::RelationColors {
+        friend: 0x0A11_2201,
+        neutral: 0x0102_0304,
+        enemy: 0x0506_0708,
+    };
+    let idx = pool
+        .submit(&mut reg, &config, &entry, &colors, &mut install)
+        .expect("建槽（档 0：num_sizes=1 全不超→末档 0）");
+    assert_eq!(reg.slot(idx).unwrap().flags, CREATE_FLAGS);
+    // 走查器位2＝本帧可视（walk::refresh 已证输出；此处显式预设走站序面）。
+    reg.slot_mut(idx).unwrap().flags |= SLOT_VISIBLE;
+
+    let frame = RenderFrame {
+        terrain: TerrainLayer::None,
+        model: ModelSlot::Absent,
+        world_models: None,
+        model_anim_ms: None,
+        hud: &empty,
+        hud_textures: &hud_tex,
+        camera: None,
+        splats: Some(SplatFrame {
+            registry: &reg,
+            // load_flag＝回退门第二析取项显式输入（运行期值沿留；见 render_splat_w_e0300）。
+            load_flag: true,
+            ubersplat_gate: false,
+            class3_enabled: false,
+            single_slot: None,
+            single_slot_enabled: false,
+        }),
+    };
+    let (_, out) = f3d
+        .encode_frame(&device, &queue, &view, frame, CLEAR)
+        .expect("叠层带帧合法");
+    // 站序＝e0268 增补 B 叠层段：19/17/21 门关缺席；3/8/4 空站；7（选圈类 1）＝池槽。
+    assert_eq!(
+        out.splat_stations,
+        vec![
+            (SplatStation::ShadowFallbackSub1, vec![]),
+            (SplatStation::MarkerClass2, vec![]),
+            (SplatStation::ShadowFallbackSub2Water, vec![]),
+            (SplatStation::SelectionClass1, vec![idx]),
+        ],
+        "池建槽经 FrameOutcome 站序输出（下游验证面）"
+    );
 }
