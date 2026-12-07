@@ -1,0 +1,6 @@
+{
+  "name": "e0313f-lightdom3",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f349fa0", "0x6f18ecd0", "0x6f361f90", "0x6f76ef80", "0x6f76d920", "0x6f368e90", "0x6f368e00", "0x6f35e330", "0x6f3b51d0", "0x6f361d00", "0x6f34da20", "0x6f35a010", "0x6f364960", "0x6f37c520", "0x6f368d60"] } }
+  ]
+}

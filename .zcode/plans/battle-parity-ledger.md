@@ -2282,3 +2282,14 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 勘误（本窗登记）：e0231.md JGAP-EV 精度向量位型 0xBD999998 与同句十进制 −0.2999999523162842 及 emu 原始钉 `989999be`（＝0xBE999998）矛盾；按证据真值 0xBE999998 落码与断言（0xBD999998 实为 −0.0750000029）。
 - 未决移交（取证窗）：FUN_6f215560 出参深体；原版时间源结构装配（`*(node+0xc)+0x40` 写方）；未启动定时器引擎 remaining 实值（产品以零态记录承载）。
 - 验证：`jass_tick_exec_e0211_e0231` 19/19（含新用例 `timer_get_elapsed_reads_elapsed_e0231`：无效句柄 0x00000000／运行 2.75＝0x40300000／暂停 5.75＝0x40B80000／精度 0xBE999998，空参 0）；旧拒用例外其余表内/表外两例保留。**复跑补全（同日他窗落定后，主树实跑）**：`native_coverage_audit_e0211` **15/15**（零 native 表变动）／`tick_runtime_e0231` **25/25**＋同域 `battle_player_trig_geom_e0327` **6/6**／`trigger_journal_e0211_e0231` **5/5**／`evidence_index_format` **5/5**（EVIDENCE 增量后）——合计 75 断言面全绿；期间三度被他窗在途编辑打断（`game_hud/portrait.rs` BarOp/E0308、`portrait/busy.rs` E0533 `BusyOp::LoadChain` 变体改造、`unit_anim/lifecycle.rs` 未用赋值），未用隔离整树构建绕行（用户 12-07 令「只跑当前窗口的修改测试」）。**全量未跑（多窗口令 2026-12-05）**。
+## R131（2026-12-07 FXENV-EV4 纯取证窗：E-0313 增补（FXENV-EV4）——光照回调输入装配与帧内消费全链；REA 六 job＋零桥探针 166/166；零 War3.exe、零 attach、零 crates、零新 E-ID）
+
+- **(a) 字段生产者**：[+0x398]=config("Misc","ScaledAnimTime")=60／[+0x39c]=config("Misc","DayHours")=24（值站 FUN_6f35efb0 @0x6f35f624/0x6f35f644＋ctor 零站 @0x6f34a274/0x6f34a27e；参序对照站 FUN_6f26df90；MiscData.txt 真档 sha 430bbacf 双键核过）→回调 A 基线＝2.5×T；[+0x19c] 宿主链＝FUN_6f357810→FUN_6f36d530（域 4 释放＝FUN_6f346ae0 case 4）；[+0x18c..0x194]＝帧宿主每主支帧槽 7 读 12B 直写（0x6f3687ff..0e）＝回调 C 源。
+- **(b) 勘误**：光照域＝CGameUI 单例本身（EV2 F 节「[CGameUI+0x3bc] 光照域」作废——+0x3bc＝FUN_6f35efb0 事件管理器）；刷新门＝bit2(0x04)·臂选＝bit1(0x02)（E11 产品常量 0x10/0x04 与 EV3 C 节 bit4/bit2 文字作废；字节 test al,4/al,2）。
+- **(c) 注册与记录**：注册恰 6 站（A×3/B×2/C×1，incoming xrefs 全集）；原语 FUN_6f18ecd0（登记即武装 bit2；[rec+0x10/0x14/0x18]=cbfn/ctx/旗 float）；记录＝CSpriteUber_ 内嵌成员 slot0..8↔+0x84..+0x1b4＋vt 五族；结构 +0xd 门（bit0 入列/bit1 臂/bit2 门）＋+0x1c 快照 12B。
+- **(d) 刷新三段契约**（注记五未决①闭）：vt+4/vt+8 十体＝tmp 预置现快照→cbfn(ecx=ctx, edx=&tmp, 栈=0)→vt+0xc 提交→`and 0xfb` 清门；刷新回调＝注册的 cb A/B/C 本体。
+- **(e) 帧内序 24 站**（探针 §2 字节钉）：inner→槽 7/8 读→天空站（edx=inner）→[+0x18c] 直写→FUN_6f770670(&A,&B,5.0f) 门支→昼站（无零门）→FUN_6f770670(&A,&B,[+0x238])→TextTag→夜站→FUN_6f369370(dt,&inner) 带→[+0x238]=0；**U-FH-1 闭合**＝FUN_6f770670 实参确为 [+0x238]（IdleTick 累计），产品同值承载严格等价；昼/夜/天空三站 edx 全传 inner＝Draw 前通道；Draw 侧 FUN_6f182300 重读槽 7/8。
+- **(f) 装载态**：未装载＝昼/夜站无门＋FUN_6f184f00 无空门（静态崩溃面＝前置约定）；首装/重用/卸载四分支字节链（详档 F 节）。
+- **(g) 未决移交**：U-13 模型槽 0/1 读侧触发体（装载完成链）＝1 job 级空洞；U-14 FUN_6f133540 体（渲染线）；U-15 帧头段精灵显式时钟域（U-FH-4 沿）；FUN_6f361d00 域语义；脚本侧 +0x39c getter 族未逐。
+- **(h) 账目**：e0313.md「增补（FXENV-EV4）」＋EVIDENCE E-0313 行两 token（BLOBFILE 自 HEAD=ec71e74 后基）＋TRACKS TR-BATTLE R131 段（BLOBFILE）＋本节（BLOBFILE）＋任务记录 `.zcode/plans/battle-fxenv-ev4-20261207.md`（工作树直列）。取证件＝probe_e0313d_fxenv_ev4_static.py（166/166，sha 89fbbdd4…）＋摘要双跑同哈希 d29cc7a7…；raw 九件/job 五件入库。验证＝evidence_index_format 隔离树（见任务记录收班节）；零 crates/ 触碰。全量未跑（多窗口令 2026-12-05）。
+

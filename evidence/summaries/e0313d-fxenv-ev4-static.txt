@@ -1,0 +1,192 @@
+# E-0313 增补（FXENV-EV4）静态取证摘要（光照回调输入装配与帧内消费）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 函数清单（EV4 新开面；入口/首指令字节门/角色）
+  FUN_6f368480 0x6f368480  head=558bec  # CGameUI 每帧总装（帧宿主；光照三模型站＋槽 7/8 读＋[+0x18c] 写站）
+  FUN_6f366f10 0x6f366f10  head=558bec  # SetDayNightModels 光照域体（惰建＋cb A/B 注册×2 arm＋装载请求 {4}）
+  FUN_6f36d620 0x6f36d620  head=558bec  # SetSkyModel 光照域体（先释→cb A/C 注册→请求 {4}→RCString）
+  FUN_6f36ea90 0x6f36ea90  head=558bec  # 回调 A（out=([light+0x398]×T)÷[light+0x39c]；EV3 C 勘后式）
+  FUN_6f362650 0x6f362650  head=558bec  # 回调 B（→FUN_6f3431c0 槽 8 12B→out）
+  FUN_6f36ea70 0x6f36ea70  head=f30f7e  # 回调 C（[light+0x18c] 12B 直拷）
+  FUN_6f343150 0x6f343150  head=558bec  # 槽 7 读薄壳（ecx=宿主；mov edx,7）
+  FUN_6f3431c0 0x6f3431c0  head=558bec  # 槽 8 读薄壳（ecx=宿主；mov edx,8）
+  FUN_6f342890 0x6f342890  head=558bec  # 槽 8 读薄壳②（同 edx=8；他人消费面）
+  FUN_6f18ea90 0x6f18ea90  head=558bec  # 槽读中转（push out; push 3 死参；尾调 FUN_6f18e700）
+  FUN_6f18e700 0x6f18e700  head=558bec  # 槽取数体（edx=槽号选址；bit2 门/bit1 臂；出参 12B）
+  FUN_6f18ecd0 0x6f18ecd0  head=558bec  # 注册原语（[rec+0x10/0x14/0x18] 写＋置门 bit2＋FUN_6f18ee20）
+  FUN_6f18ee20 0x6f18ee20  head=558bec  # 按 [rec+0x18] float 优先级有序插入
+  FUN_6f1850d0 0x6f1850d0  head=558bec  # 模型工厂（ecx=0→CSpriteMini_ 256 池；≠0→CSpriteUber_ 128 池）
+  FUN_6f180800 0x6f180800  head=558bec  # CSpriteUber_ ctor（CDataMgr 槽表＋九记录安装）
+  FUN_6f184f00 0x6f184f00  head=558bec  # 模型 Draw 转发（call [vt+0xc]；edx 透传）
+  FUN_6f182300 0x6f182300  head=558bec  # CSpriteUber_::Draw（内读宿主槽 7/8）
+  FUN_6f369370 0x6f369370  head=558bec  # 帧内昼夜模型带（[CGameUI+0x598] 128 项 0x1c 步长）
+  FUN_6f35efb0 0x6f35efb0  head=558bec  # CGameUI 环境装配体（[+0x398]/[+0x39c] 值站＋域零块）
+  FUN_6f36d530 0x6f36d530  head=558bec  # [CGameUI+0x19c] 宿主替换站（释旧 ref 新存新）
+  FUN_6f357810 0x6f357810  head=558bec  # 宿主挂接/摘除（事件键 0x40060064/65/66＋0x400500cd）
+  FUN_6f346ae0 0x6f346ae0  head=558bec  # CGameUI 按域释放分派（case 4＝[+0x19c]/[+0x1a0]）
+  FUN_6f770670 0x6f770670  head=558bec  # 环境总推进（帧宿主 (&A,&B,dt) 三参；贴花→闪电尾段）
+  FUN_6f02a4b0 0x6f02a4b0  head=558bec  # config 查表（ecx=&out, edx=section, 栈=(key,default)）
+  FUN_6f04f1a0 0x6f04f1a0  head=e83b000000ff4804  # release (call FUN_6f04f1e0; dec [eax+4]; 0->vt+0 dtor)
+
+## §2 帧宿主 FUN_6f368480 站序字节钉（主支 0x6f3684xx..0x6f368a8d）
+  [OK] 0x6f3684af = f30f108e3c020000  # movss xmm1,[esi+0x23c] head read -> [ebp-0x78] @0x6f3684c9
+  [OK] 0x6f3684ce = c7863c02000000000000  # mov [esi+0x23c],0 clear-after-read
+  [OK] 0x6f3684d8 = f30f118690030000  # movss [esi+0x390],xmm0 (read 0x6f3684ba + addss 0x6f3684c5)
+  [OK] 0x6f368766 = 8b8e9c010000  # mov ecx,[esi+0x19c]（宿主 obj）
+  [OK] 0x6f368779 = 8b7934  # mov edi,[ecx+0x34]（inner＝槽容器）
+  [OK] 0x6f368785 = e8  # call FUN_6f343150（槽 7 12B→[ebp-0x90]；ecx=host）
+  [OK] 0x6f368797 = e8  # call FUN_6f3431c0（槽 8 12B→[ebp-0x9c]；ecx=host）
+  [OK] 0x6f3687a2 = e8  # call FUN_6f1398e0（ecx=&槽 7 结果）
+  [OK] 0x6f3687a7 = 8b8e54030000  # mov ecx,[esi+0x354]（天空槽；test/je 门）
+  [OK] 0x6f3687c0 = e8  # call FUN_6f184f00（天空站：ecx=[+0x354], edx=inner, 栈=(dt23c,0)）
+  [OK] 0x6f3687c5 = 89865c030000  # mov [esi+0x35c],eax（天空站返回值）
+  [OK] 0x6f3687d3 = 0f2f057cfe956f  # comiss [esi+0x380],[0x6f95fe7c]（3.0f 门→[+0x388]=1）
+  [OK] 0x6f3687f3 = e8  # call FUN_6f343150（槽 7 二读→[ebp-0xa8]）
+  [OK] 0x6f3687ff = f30f7e00  # movq xmm0,[eax] slot7 result low 8B
+  [OK] 0x6f368803 = 660fd6868c010000  # movq [esi+0x18c],xmm0 (+0x18c..+0x193 8B store)
+  [OK] 0x6f36880b = 8b4008  # mov eax,[eax+8] snapshot tail 4B
+  [OK] 0x6f36880e = 898694010000  # mov [esi+0x194],eax（[+0x194] 4B 写站＝12B 尾）
+  [OK] 0x6f368837 = e8  # call FUN_6f770670（[+0x38c] 门支：ecx=&槽7 结果, edx=&槽8 结果, 栈=5.0f）
+  [OK] 0x6f368873 = e8  # call FUN_6f184f00（昼站：ecx=[+0x338], edx=inner；无零门）
+  [OK] 0x6f368892 = e8  # call FUN_6f770670（ecx=&槽7, edx=&槽8, 栈=[+0x238]＝IdleTick 累计）
+  [OK] 0x6f368878 = f30f108638020000  # movss xmm0,[esi+0x238]（第二站 dt 源＝U-FH-1 闭合）
+  [OK] 0x6f3688ba = e8  # call FUN_6f26e900（ecx=game, 栈=[+0x238]；DAT_6fbe4238∧getter 门）
+  [OK] 0x6f3688e4 = e8  # call FUN_6f184f00（夜站：ecx=[+0x33c], edx=inner；无零门）
+  [OK] 0x6f368930 = c7868803000000000000  # mov [esi+0x388],0（>3.0 门复位）
+  [OK] 0x6f36893a = c7868003000000000000  # mov [esi+0x380],0
+  [OK] 0x6f368944 = c7868403000000000000  # mov [esi+0x384],0
+  [OK] 0x6f368950 = e8  # call FUN_6f3ac130（ecx=inner）
+  [OK] 0x6f368970 = 8b86b8030000  # mov eax,[esi+0x3b8] (+0x3b4 band, 0x18 stride)
+  [OK] 0x6f368a51 = c7863802000000000000  # mov [esi+0x238],0（帧尾 IdleTick 清零）
+  [0x6f95fe7c] = 40400000  # 3.0f（[+0x380] 门常量）
+  FUN_6f184f00 无空门：head `mov eax,[ecx]` 直入（0x6f184f03）＝昼/夜站未装载即空指针读（静态崩溃面）
+
+## §3 槽链读体字节（edx 选址；push 3 死参；门位勘误定谳）
+  [OK] 0x6f343156 = ba07000000  # FUN_6f343150: mov edx,7
+  [OK] 0x6f3431c6 = ba08000000  # FUN_6f3431c0: mov edx,8
+  [OK] 0x6f342896 = ba08000000  # FUN_6f342890: mov edx,8
+  [OK] 0x6f343153 = 8b4934  # FUN_6f343150: mov ecx,[ecx+0x34]（宿主→inner）
+  [OK] 0x6f18ea93 = ff7508  # FUN_6f18ea90: push [ebp+8]（出参）
+  [OK] 0x6f18ea96 = 6a03  # FUN_6f18ea90: push 3（死参＝FUN_6f18e700 param_1 不参与选址）
+  [OK] 0x6f18e703 = 8b4110  # FUN_6f18e700: mov eax,[ecx+0x10]（inner 槽表基）
+  [OK] 0x6f18e707 = 8b3490  # FUN_6f18e700: mov esi,[eax+edx*4]（edx 槽号选址）
+  [OK] 0x6f18e70a = 8a460d  # mov al,[esi+0xd]
+  [OK] 0x6f18e70d = a804  # test al,4（刷新门＝bit2/0x04——E11 产品常量 0x10 勘误）
+  [OK] 0x6f18e712 = a802  # test al,2（臂选择＝bit1/0x02——E11 产品常量 0x04 勘误）
+  [OK] 0x6f18e721 = ff5008  # call [eax+8]（bit1 置→vt+8）
+  [OK] 0x6f18e726 = ff5004  # call [eax+4]（bit1 清→vt+4）
+  [OK] 0x6f18e72c = f30f7e461c  # movq xmm0,[esi+0x1c] ([rec+0x1c] 8B load)
+  [OK] 0x6f18e731 = 660fd601  # movq [ecx],xmm0 (out first 8B store)
+  [OK] 0x6f18e735 = 8b4624  # mov eax,[esi+0x24]（[rec+0x24] 4B＝12B 尾）
+  [OK] 0x6f18e73d = c20800  # ret 8
+  [OK] 0x6f18e714 = c7042400000000  # mov dword [esp],0（虚调用栈参恒 0）
+
+## §4 回调注册站×6 与注册原语 FUN_6f18ecd0
+  [OK] 0x6f366f65 = 6890ea366f  # push 0x6f36ea90 (day arm slot 0 type6; ecx=model, edx=0 @0x6f366f5b)
+  [OK] 0x6f366f83 = 685026366f  # push 0x6f362650 (day arm slot 1 type3)
+  [OK] 0x6f366ff6 = 6890ea366f  # night arm slot 0
+  [OK] 0x6f367014 = 685026366f  # night arm slot 1
+  [OK] 0x6f36d68b = 6890ea366f  # sky arm slot 0
+  [OK] 0x6f36d6a9 = 6870ea366f  # push 0x6f36ea70 (sky arm slot 1)
+  [OK] 0x6f18ed78 = 6a06  # FUN_6f18ed70: push 6（type=6）
+  [OK] 0x6f18ecb8 = 6a03  # FUN_6f18ecb0: push 3（type=3）
+  [OK] 0x6f18ece8 = 804a0d04  # FUN_6f18ecd0: or byte [edx+0xd],4 (arm refresh gate)
+  [OK] 0x6f18ecec = 895a10  # mov [edx+0x10],ebx（[rec+0x10]=cbfn）
+  [OK] 0x6f18ecef = 894214  # mov [edx+0x14],eax（[rec+0x14]=ctx＝CGameUI）
+  [OK] 0x6f18ecf2 = f30f114218  # movss [edx+0x18],xmm0（[rec+0x18]=flag 按 float 存＝优先级）
+  [OK] 0x6f366f5b = 33d2  # day cbA edx=0
+  [OK] 0x6f366f76 = ba01000000  # day cbB edx=1
+  [OK] 0x6f36d681 = 33d2  # sky cbA edx=0
+  [OK] 0x6f36d69c = ba01000000  # sky cbC edx=1
+
+## §5 槽记录布局与 vt 表（CSpriteUber_ ctor FUN_6f180800）
+  [OK] 0x6f180957 c7005846966f vt=0x6f964658  # +0x84 槽 0（门初值 bit0=1；回调 A/B 族注册槽）
+  [OK] 0x6f18099e c7016c47966f vt=0x6f96476c  # +0xa4 槽 1（回调 B/C 族注册槽）
+  [OK] 0x6f1809d6 c7004446966f vt=0x6f964644  # +0xcc 槽 2（[rec+0x1c] 初值 1.0f）
+  [OK] 0x6f180a1d c7009447966f vt=0x6f964794  # +0x12c 槽 5（[rec+0x1c] 初值 -1）
+  [OK] 0x6f180a59 c7036c47966f vt=0x6f96476c  # +0x14c 槽 3
+  [OK] 0x6f180aa3 c7004446966f vt=0x6f964644  # +0x174 槽 7（全局槽 7 读型＝[CGameUI 槽宿主]同族）
+  [OK] 0x6f180adf c707a847966f vt=0x6f9647a8  # +0x194 槽 6（[rec+0x1c] 初值 0xff）
+  [OK] 0x6f180b1b c706a847966f vt=0x6f9647a8  # +0x1b4 槽 8（全局槽 8 读型；[rec+0x1c] 初值 -1）
+  0x6f180b41 call 槽安装  # FUN_6f18e920(记录+0x84, 槽 0, 门 1)
+  0x6f180b54 call 槽安装  # FUN_6f18e980(记录+0xa4, 槽 1, 0)
+  0x6f180b67 call 槽安装  # FUN_6f18e920(记录+0xcc, 槽 2, 0)
+  0x6f180b76 call 槽安装  # FUN_6f18e980(记录+0x14c, 槽 3, 0)
+  0x6f180b88 call 槽安装  # FUN_6f18e940(记录+0xec, 槽 4, 0)
+  0x6f180b9a call 槽安装  # FUN_6f18e9a0(记录+0x12c, 槽 5, 0)
+  vt 0x6f964644: +0=6f181b70 +4=6f187460(+4 刷新臂) +8=6f187650(+8 刷新臂) +c=6f184c00(提交) +10=6fa74148(RTTI)
+  vt 0x6f964658: +0=6f181e80 +4=6f1875b0(+4 刷新臂) +8=6f187770(+8 刷新臂) +c=6f184c00(提交) +10=6fa741e4(RTTI)
+  vt 0x6f96476c: +0=6f181c30 +4=6f187510(+4 刷新臂) +8=6f1876e0(+8 刷新臂) +c=6f184ce0(提交) +10=6fa742c8(RTTI)
+  vt 0x6f964794: +0=6f181c90 +4=6f187560(+4 刷新臂) +8=6f187720(+8 刷新臂) +c=6f184d30(提交) +10=6fa74314(RTTI)
+  vt 0x6f9647a8: +0=6f181b10 +4=6f187420(+4 刷新臂) +8=6f187610(+8 刷新臂) +c=6f184be0(提交) +10=6fa7445c(RTTI)
+  记录结构（FUN_6f18ecd0/e700 字节定谳）：+0 vt／+4/+8 有序链／+c 类型字节／+d 门字节（bit0=入列、bit1=臂选、bit2=刷新门）／+0x10 cbfn／+0x14 ctx／+0x18 旗(float)／+0x1c..+0x27 快照 12B
+
+## §6 刷新目标体 vt+4/vt+8 十体（cbfn→提交→清门三段）
+  [OK] vt4_slot0_658 0x6f1875b0 head=558bec  # 槽 0 型（vt 0x6f964658）
+  [OK] vt4_slot1_76c 0x6f187510 head=558bec  # 槽 1/3 型（vt 0x6f96476c；tmp=现快照 12B）
+  [OK] vt4_slot2_644 0x6f187460 head=558bec  # 槽 2/7 型（vt 0x6f964644）
+  [OK] vt4_slot5_794 0x6f187560 head=558bec  # 槽 5 型（vt 0x6f964794）
+  [OK] vt4_slot68_a8 0x6f187420 head=558bec  # 槽 6/8 型（vt 0x6f9647a8；tmp=[rec+0x1c] 4B）
+  [OK] vt8_slot68_a8 0x6f187610 head=558bec  # 槽 6/8 型 vt+8
+  [OK] vt8_slot2_644 0x6f187650 head=558bec  # 槽 2/7 型 vt+8
+  [OK] vt8_slot1_76c 0x6f1876e0 head=558bec  # 槽 1/3 型 vt+8
+  [OK] vt8_slot5_794 0x6f187720 head=558bec  # 槽 5 型 vt+8
+  [OK] vt8_slot0_658 0x6f187770 head=558bec  # 槽 0 型 vt+8
+  [OK] 0x6f18751a = 8b7e10  # mov edi,[esi+0x10] (cbfn; 0 skip)
+  [OK] 0x6f187521 = f30f7e461c  # movq xmm0,[esi+0x1c] (tmp preset = current snapshot 8B)
+  [OK] 0x6f187529 = 8b4624  # mov eax,[esi+0x24]（快照尾 4B）
+  [OK] 0x6f187537 = 8b4e14  # mov ecx,[esi+0x14]（**cbfn 的 ecx＝ctx＝CGameUI**）
+  [OK] 0x6f187542 = ffd7  # call edi（cbfn(ecx=ctx, edx=&tmp, 栈=旗参)）
+  [OK] 0x6f18754c = ff500c  # call [eax+0xc]（vt+0xc(record,&tmp)＝提交）
+  [OK] 0x6f18754f = 80660dfb  # and byte [esi+0xd],0xfb (clear refresh gate bit2)
+
+## §7 字段装配站（[+0x398]/[+0x39c]/[+0x19c]/[+0x18c] 生产者）
+  [OK] 0x6f34a274 = c7879803000000000000  # CGameUI ctor: mov [edi+0x398],0
+  [OK] 0x6f34a27e = c7879c03000000000000  # CGameUI ctor: mov [edi+0x39c],0
+  [OK] 0x6f35f624 = 898198030000  # FUN_6f35efb0: mov [ecx+0x398],eax（查表值）
+  [OK] 0x6f35f644 = 89819c030000  # FUN_6f35efb0: mov [ecx+0x39c],eax（查表值）
+  [OK] 0x6f35f5fc = 68b893976f  # push 0x6f9793b8 (ScaledAnimTime) -> call @0x6f35f60d
+  [OK] 0x6f35f61f = 680047976f  # push 0x6f974700（'DayHours'）→站 0x6f35f62d call
+  [OK] 0x6f35f615 = ba141b956f  # mov edx,0x6f951b14（'Misc'）
+  [OK] 0x6f35f0ba = c7868c01000000000000  # FUN_6f35efb0: mov [esi+0x18c],0（域零块）
+  [OK] 0x6f35f0d8 = c7869c01000000000000  # FUN_6f35efb0: mov [esi+0x19c],0
+  [OK] 0x6f36d582 = 89b39c010000  # FUN_6f36d530: mov [ebx+0x19c],esi（宿主替换站存新）
+  [OK] 0x6f343568 = 8d8e8c010000  # FUN_6f343460: lea ecx,[esi+0x18c]（attr 写 0.0f init）
+  串 0x6f951b14 = 'Misc'  # 节名
+  串 0x6f9793b8 = 'ScaledAnimTime'  # [+0x398] 键
+  串 0x6f974700 = 'DayHours'  # [+0x39c] 键
+  串 0x6f989524 = 'SelectionCircle'  # 邻域节名
+  串 0x6f989534 = 'ColorFriend'  # [+0x3a0] 邻键
+  [OK] 0x6f26dfc5 = 68e446976f  # 对照站①：push 'DayLength' 串（0x6f9746e4）
+  [OK] 0x6f26dfca = ba141b956f  # 对照站①：mov edx,'Misc'
+  [OK] 0x6f26dfd9 = 680047976f  # 对照站②：push 'DayHours'
+  串 0x6f9746e4 = 'DayLength'  # 对照站①键（FUN_6f26df90＝Misc.DayLength 已档语义）
+  FUN_6f02a4b0 参序＝(ecx=&out, edx=节名, 栈=(键, 默认))——参序由对照站与真值双重定谳
+  MiscData.txt 生效档（War3Patch.mpq，sha256=430bbacfba248704…）：
+    [Misc] ScaledAnimTime = 60  # →[CGameUI+0x398]
+    [Misc] DayHours = 24  # →[CGameUI+0x39c]
+
+## §8 装载态分支（未装载/首装/重用/卸载）
+  [OK] 0x6f366f22 = 83be3803000000  # cmp [esi+0x338],0（惰建门）
+  [OK] 0x6f366f2b = b901000000  # mov ecx,1（工厂 ecx=1→CSpriteUber_ 128 池支）
+  [OK] 0x6f36d62d = 85c9  # test ecx,ecx（[+0x354]≠0→FUN_6f04f1a0 释放）
+  [OK] 0x6f36d639 = c7865403000000000000  # mov [esi+0x354],0
+  [OK] 0x6f36d643 = c7865c03000000000000  # mov [esi+0x35c],0
+  [OK] 0x6f366f9a = c7450804000000  # mov [ebp+8],4（装载请求 id 数组 {4}）
+  [OK] 0x6f366f98 = 6a01  # push 1（请求个数；旗 0）
+  帧宿主昼站 0x6f368868／夜站 0x6f3688d9＝mov ecx,[esi+0x338/0x33c] 直入无 test/je 门
+  ＝未装载（SetDayNightModels 未调）即 FUN_6f184f00 空指针读（静态崩溃面＝装载前置约定）
+  重用＝SetDayNightModels 再调：惰建门跳过工厂；回调重注册（bit2 再武装）；装载请求重发
+  卸载＝SetSkyModel(null)：释放+双零+RCString 清（字节链 §8 前四钉）；昼/夜无 native 卸载路径
+  CGameUI 域 4 释放＝FUN_6f346ae0 case 4：[+0x19c]/[+0x1a0] 释旧（'lga+' 门检查）
+
+## §9 帧内昼夜模型带与 Draw 侧槽 7/8 读
+  [OK] 0x6f3693c0 = 8b9e98050000  # FUN_6f369370 loop: mov ebx,[esi+0x598] (128-entry day/night band)
+  [OK] 0x6f368976 = 837c381000  # cmp [eax+edi+0x10],0 (+0x3b4 band entry gate)
+  [OK] 0x6f3693f6 = 81780c6c67612b  # cmp [eax+0xc],0x2b61676c (lga+ magic gate)
+  [OK] 0x6f3693c0 = 8b9e98050000  # FUN_6f369370 loop: mov ebx,[esi+0x598] (128-entry day/night band)
+  [OK] 0x6f3693c8 = 837b1000  # cmp [ebx+0x10],0 band entry gate
+  FUN_6f369370：项步长 0x1c、0x1bff<步 界、'lga+'(0x2b61676c) 门＋[域+0x20]==0 门；尾段 FUN_6f0caa90(项+8 的精灵, dt, *param_2=inner, 0)＝0x6f3694xx 站（REA raw 批 1 伪码，§2 帧宿主序第 26 站）
+  Draw 体 FUN_6f182300：0x6f18249e..d2 两站 FUN_6f18ea90（edx=7 / edx=8；ecx=FUN_6f133540([edi+0x20],参数3) 派生宿主）——渲染侧每精灵 Draw 前重读槽 7/8（含刷新分派）
+
+checks: 166 / 166

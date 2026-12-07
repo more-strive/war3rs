@@ -1,0 +1,14 @@
+{
+  "name": "e0313f-lightdom",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f368480", "0x6f366f10", "0x6f36d620", "0x6f36ea90", "0x6f362650", "0x6f36ea70", "0x6f3431c0", "0x6f18ea90", "0x6f18e700"] } },
+    { "tool": "procedure_references", "args": { "procedure": "0x6f36ea90", "direction": "incoming" } },
+    { "tool": "procedure_references", "args": { "procedure": "0x6f362650", "direction": "incoming" } },
+    { "tool": "procedure_references", "args": { "procedure": "0x6f36ea70", "direction": "incoming" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f18e700" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f3431c0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f18ea90" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f184f00" } }
+  ]
+}

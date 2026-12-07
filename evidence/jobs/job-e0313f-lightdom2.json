@@ -1,0 +1,13 @@
+{
+  "name": "e0313f-lightdom2",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f343150", "0x6f369370", "0x6f34f3a0", "0x6f18ed70", "0x6f18ecb0", "0x6f1850d0", "0x6f186a90", "0x6f186590", "0x6f04f1a0", "0x6f345c80", "0x6f34d500", "0x6f3581b0", "0x6f358610", "0x6f3739e0", "0x6f342890"] } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f343150" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f18e700" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f3431c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f368480" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f369370" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f343150" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f369370" } }
+  ]
+}
