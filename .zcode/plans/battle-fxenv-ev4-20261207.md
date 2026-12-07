@@ -35,5 +35,7 @@ E-0313 光照回调（E11 三读数）的字段生产者、回调注册关系与
 - crates/ 零触碰＝无 cargo 门（纯文档/证据窗不伪造行为验证）；**全量未跑（多窗口令 2026-12-05）**。
 
 ## 收班
-- 提交：window_stage.py commit（四共享文档 BLOBFILE 自 HEAD 字节＋新文件直列：probe/summary/raw×9/jobs×5/任务记录）；files changed 回读核对零卷入他窗件。
-- 清理：.local/lightdom-20261207/ 留探索伪码 pc_*.c／extract_raw.py／read_miscdata.py／fix_probe_pins*.py 与 commit-msg 作账目复现记录。
+- 提交：**71697251c9b4**（`window_stage.py commit`，files changed=22 回读核对＝4 BLOBFILE〔e0313/EVIDENCE/TRACKS/台账〕＋18 直列〔任务记录＋probe＋summary＋jobs×5＋raw×10〕，零卷入他窗件；SKIP-WORKTREE-SYNC 两条＝盘面陈旧基不回写；提交基点 b1d8d5de 零他窗交错）。
+- 验证：evidence_index_format 隔离树（git archive HEAD=b1d8d5de＋四 blob＋probe/summary/jobs/raw 叠置、独立 CARGO_TARGET_DIR、testdata Junction）**5/5 EXIT=0**（构建 4m06s）；probe 自检 166/166 双跑同哈希。
+- 清理：Junction 先摘→isotree/iso-target 删除；.local/lightdom-20261207/ 留探索伪码 pc_*.c／extract_raw.py／read_miscdata.py／fix_probe_pins*.py／blob×4＋commit-msg 作账目复现记录。
+- 账目回填（本笔）：台账 R131 (h) 行补提交号（BLOBFILE 单行改动核过）＋本节直列。
