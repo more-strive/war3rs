@@ -1,0 +1,72 @@
+# E-0211 增补Z-3（BOOLEXPR-EV3 续刀）静态取证：F4/F7/F8 收口＋沿留②④⑧
+# E-0211 增补Z-3（BOOLEXPR-EV3 续刀）静态取证：F4/F7/F8 收口＋沿留②④⑧
+
+§G0 台架标定
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] G0.sha Game.dll sha256 与在档一致
+  [PASS] G0.cs capstone 5.0.7 线性反汇编（int3/ret 填充边界）
+
+§G1 F4 收口：调码状态体＋解释器出口站＋RETURN 位型
+  [PASS] G1.clear_out 0x6f1bfb28 mov dword ptr [edi],0＝出参 a1 先清零（edi=[ebp+0xc]）
+  [PASS] G1.vmcache 0x6f1bfb2e cmp dword ptr [esi],0;jne（esi=[ebp+0x10]=缓存槽）；空则 FUN_6f7e2f40([ebx+8]) 惰建——0x6f7e2f40=派生临时子 JASS VM、0x6f7e3900=销 VM（E-0330 G9 对合）——增补Z Z5「返串槽」读法勘误候选：实为临时子 VM 缓存槽
+  [PASS] G1.oplimit 0x6f1bfb48 push 0x493e0＝op 预算 300000 明写压栈（0x6f7e2fa0 第 3 栈参）
+  [PASS] G1.vmrun 0x6f1bfb50 call FUN_6f7e2fa0（ecx=[缓存槽]=子 VM、edx=[ebp+8]=内层码、栈参 (args=0, out, 300000, a3, a4)）
+  [PASS] G1.arm1 0x6f1bfb57 cmp edi,1＝状态 1 臂（正常 RETURN：出参已写帧槽 0 值、子 VM 销毁置空）
+  [PASS] G1.arm2 0x6f1bfb5c cmp edi,2＝状态 2 臂
+  [PASS] G1.msg 0x6f966000='Script function timeout!'——状态 2 语义=脚本函数超时（op 预算耗尽）；FUN_6f18cb00(串, 状态+1) 日志
+  [PASS] G1.logcall 0x6f1bfb64 mov ecx,0x6f966000＋call FUN_6f18cb00（edx=lea eax+1=状态+1）
+  [PASS] G1.arm6 0x6f1bfb70 cmp edi,6＝状态 6 臂（同 1/2：子 VM 销毁置空）；6 语义=解释器「未初始化读·压栈」（E-0211 J3 §4 返回码域在档＋G1.exit6 出口站）
+  [PASS] G1.free 0x6f1bfb75 call FUN_6f7e3900([缓存槽])＋[缓存槽]=0＝1/2/6 三臂共用的子 VM 销毁站；状态 0/3/4/7 不进（跳 0x6f1bfb82）
+  [PASS] G1.a5tex 0x6f27a1b0 mov eax,0x2b746578('+tex')＝FUN_6f1bfac0 第 6 栈参 a5 的 is-a 门 tag——a5=可注入 CTriggerExecution('+tex') 上下文实例（is-a 过则经 CTXFETCH 槽换手；boolexpr 调码路 FUN_6f1da9a0 恒传 0）
+  [PASS] G1.fourcc_order fourCC 文本=位型小端字节倒读约定（'dcnt'←0x74636e64 与 'tcnd' 同 dword 两读法）
+  [PASS] G1.exits 解释器 FUN_6f7f1a20 出口站恰 6（字节样例 mov eax,imm≤9＋完整 epilogue）：0x6f7f1c4f=2(op 预算)/0x6f7f202e=6(未初始化读·压栈)/0x6f7f20a0=4(sync wait)/0x6f7f282c=3(Sleep 让出)/0x6f7f2856=1(正常 RETURN)/0x6f7f2874=7(除零·运行错)——语义域=E-0211 J3 §4＋E-0330 §3.1 在档；**无 0 号出口站**（状态 0=emu 注入面，FUN_6f1da9a0 调码路不可达；产品无需为 0 建行为）
+  [PASS] G1.ret_arm 0x6f7f284c mov eax,[ebx+0x70]＋mov [ecx],eax＝0x27 RETURN 臂：*out=帧槽 0 值 dword 原样单字写入（型字不写、无归一）→ 出口 1——JASS 布尔返回位型=帧槽 0 值原值（布尔 1/0 由编译器字面量发射保证，VM 不钳制）
+  [PASS] G1.chk30c0 0x6f7f30d8 cmp dword ptr [eax+0x18],0;jne＝0x6f7f30c0 槽型字零检查（局部 idx+2 槽未初始化→返 0→调用臂 eax=6）——码 6 字节级生产链
+  [PASS] G1.2fa0 FUN_6f7e2fa0=薄壳 22 条：VMGET(0x6f7e0400)→FUN_6f7eda50(码→入口)→FUN_6f7f2b40 直通；无零码早退路
+  [PASS] G1.eda50 FUN_6f7eda50=8 条：入口=[ [inst+0x2888]+8 ][code*4] 直索引（无 miss 零码路）
+
+§G2 F7 收口：0x12 臂全序＝同步内联通知（无延迟队列/续体泵）
+  [PASS] G2.changed_gate 0x6f7f1e6d cmp edx,eax;setne cl;mov [ebp-0x1c],ecx＝值变化门（新值≠旧值）；0x6f7f1e75 test→je 0x6f7f1ecf＝未变化跳过前置通知
+  [PASS] G2.pre 0x6f7f1e79 mov eax,[ebx+0x28a0]＝pair B（写监视回调B）在位门→型==7 门→EDX=1/ECX=旧值→call esi＝前置 RELEASE(旧值)（切片 0x6f7f1e79..0x6f7f1ecf，ev2 F7.pre 同址复验）
+  [PASS] G2.write 0x6f7f1ecf..eda push×4＋call FUN_6f7ec6e0＝**数组元素写原语（前置通知之后）**——0x12 全序＝changed 门→前置 RELEASE 旧值→元素写→后置 RETAIN 新值→新键名查→回环
+  [PASS] G2.post_skip 0x6f7f1ee0 cmp [ebp-0x1c],0;je 0x6f7f1c3a＝未变化（只写了元素）直接回派发环——零通知路径
+  [PASS] G2.post 0x6f7f1eea mov edi,[ebx+0x28a0]→EDX=0/ECX=新值→call edi＝后置 RETAIN(新值)（切片 ..0x6f7f1f1a，ev2 F7.post 同址复验）
+  [PASS] G2.tail 0x6f7f1f63 jmp 0x6f7f1c3a＝0x12 臂尾**直跳派发环头**（pc 已在 0x6f7f1c3d inc 推进）——通知同步内联、解释器无延迟队列/无续体泵概念；臂内嵌套 VM 执行（fire→动作环→0x16）在通知调用链内同步完成。交叉 e0242 文末同步收窄段：其四切片真字节与本节同址一致，其「通知返回后续体泵时位仍未取证」由本条闭合
+  [PASS] G2.c11_order 0x11 标量写臂序：0x6f7f1d9d call FUN_6f7ec660（槽两相写）**先于** 0x6f7f1dcd call esi（pair A 名查）——写先于名查激发；0x6f7f1dcf jmp 0x6f7f1c3a 同形回环
+  [PASS] G2.loophead 派发环头 0x6f7f1c3a：pc(=[ebp+8]) 先 inc 再 cmp [ebx+0x44]（op 预算）——预算检查在派发头；0x6f7f1c4f eax=2 出口（预算耗尽）字节复验
+
+§G3 F8 收口：槽8 带写契约＋FUN_6f0385c0 身份定谳＋族带写臂全表
+  [PASS] G3.vt8 vt 槽8（vt+0x20）归属表：五族共享 0x6f0385c0＝CAgent 基类槽8 缺省（增补J1「共享槽五族同址」复验）；CTriggerWar3 唯一覆写=0x6f279450——Z-2§7「本台 ctx 无句柄对⇒FUN_6f0385c0=0」收窄：0x6f0385c0 体=xor eax,eax;ret 4 **无条件恒零**
+  [PASS] G3.zero_body 0x6f0385c0 体＝xor eax,eax;ret 4（6 字节）＝基类槽8 缺省恒零体；CTriggerWar3 槽8 0x6f279450 以 push edi(out) 直调它取 seq 基（0x6f279469）→ seq 基恒 0、双站 seq=0/1、EAX=2 恒定
+  [PASS] G3.43dd0 FUN_6f043dd0(cell, seq, out, blob, arg4) ret 0x10：out==0→早退返 seq（0x6f043dd9）；否则 REQAPP(ecx=out, (blob, arg4))@0x6f043ded＋REQFLUSH(ecx=out, (seq, 1, [blob+8]))@0x6f043dfd（kind=1）；返 seq
+  [PASS] G3.reqapp REQAPP 0x6f0f26e0(ecx=ctx, (blob, arg4)) ret 8：FUN_6f0f3030(ecx=ctx+0x108, (blob,1)) 推 32B blob 头＋imul edx,esi,0x2c＝0x2c 步长记录追加 {[rec+8]=0, [rec+0x1c]=arg4, [rec+0x20]=[blob+8]=4448}
+  [PASS] G3.reqflush REQFLUSH 0x6f0f25d0(ecx=ctx, (seq, kind, tag4448)) ret 0xc：栈上 0x2c 刷出记录{[-0x2c]=tag4448, [-0x20]=seq, [-0x1c]=kind, [-0x28]=0, [-0x24]=1, [-0x18..-0x8]=0(xmm), [-4]=-1, [-8]=-1}→FUN_6f0f3030(ecx=ctx+0x108, (&rec, 1))
+  [PASS] G3.band 带容器（ctx+0x108 起 {+0x14 容量,+0x18 计数(0x2c 单位),+0x1c 计数}）：grow 步长 0x2c＋FUN_6f1a7430 重分配＋元素构造 FUN_6f0f3660（0x6f0f3030 真体 58 条）——带=CAgentBaseAbs 域对象记录带；读侧=q vt 槽10 读流（E-0211 增补Z Z8 在档），带条目→存档 wire 映射=存档域消费窗接口（E-0327 面）
+  [PASS] G3.family 族带写臂全表（REQFLUSH kind 参数定类）：0x6f043db0=kind1 薄包装；0x6f044440=kind3 薄包装；0x6f044640=kind2 薄包装；0x6f044480（ret 0x18）=REQAPP＋FUN_6f0f28a0＋REQFLUSH(kind3)＋FUN_6f0f2810(kind3)；0x6f044680（ret 0x14）=REQAPP＋REQFLUSH(kind2)＋FUN_6f0f2810(kind2)；FUN_6f0f2810=0x2c 记录追加（[+0x10 字段]=kind3 常量）；记录 kind 1/2/3=触发器族三类各自的上报型——类归属读侧（哪类用哪个 kind）=带读侧消费窗接口（登记）
+
+§G4 沿留② q 解析核：无类型级缓存＝每解析新 q（自由链复用）
+  [PASS] G4.resolver FUN_6f02f040(ecx=ebx=请求对象, edx=param)：hash 键=[ebx+4]（请求对象 tag）经 FUN_6f17a710 fourCC 哈希查 [0x6fbb82bc] AGILE 表（掩码 +0x30/桶 +0x28/节点 {+4 hash,+0x18 tag}）；miss→FUN_6f102450（Ipse 十六分支）@0x6f02f09a；hit→FUN_6f03a760@0x6f02f0ab
+  [PASS] G4.stamp FUN_6f03a760(ecx=ebx, edx=param)：FUN_6f039a60(&out, ebx, param) 后 **[q+0x10]=[ebx+4]＝请求 tag 写站**
+  [PASS] G4.core FUN_6f039a60(&out, edx=ebx, 栈参=param)：FUN_6f03a290(&out, 0,0)（根单例）→FUN_6f03a170(容器, 0,0)→*out=q；[ebp+8]≠0 才调 q vt 槽3(param)（本路恒 0 跳过）
+  [PASS] G4.root FUN_6f03a290：[0x6fbb82bc]+0x34＝根单例槽，零则 FUN_6f120628(0x20, 0x1d, 0x6f9528d8)＋FUN_6f04d0a0(·, 0xbc, 0x200) 惰建（{+0x14,+0x18,+0x1c}=0 清）——q 池根
+  [PASS] G4.freshq FUN_6f03a170(容器, a, b)：自由链 [容器+0x14] pop／空则 FUN_6f04d150(-2, 0x6fb7a624)＋FUN_6f039d40＋**vt=0x6f95288c（CAgentBaseAbs）**；新 q 初装 {+4=a, +8=b, **+0xc='+agl' 0x2b61676c, +0x10='+aga' 0x2b616761**}；[容器+0x18]++/++(0x1c) 计数——**每调用分配新 q（自由链复用），无按类型缓存**
+  [PASS] G4.twin FUN_6f03a780＝FUN_6f03a170 同体孪生（SEH 帧同构、栈参形、同自由链/分配器/vt 写站）——增补Z 沿留②「6f03a760/6f03a780 仅反汇编读数未对拍」之静态面在此闭合；emu 对拍见 ev3-emu 摘要 §H3
+
+§G5 沿留④ 43 站普查：boolexpr 可达站 11→16 修正＋38 别类域归属
+  [PASS] G5.count54 全 .text call dword ptr [reg+0x78]（FF /2 disp=0x78 四编码族）字节复扫＝54 站，与增补Z §9 的 54 站清单逐一相同（多 0／缺 0）
+  [PASS] G5.bool11 boolexpr 求值站 11 处全在表（增补Z §9 复验：算子 5＋折算环 1＋枚举回调/原生 5）
+  [PASS] G5.notify5 **重分类 5 站＝事件注册类过滤式求值站（接收者=注册期 is-a 'bExp' 门控的 boolexpr 过滤式）：0x6f259f2e∈FUN_6f259eb0（UnitInRange 0x8023d 体级，filter [this+0x38]，E-0263 在档）／0x6f25a008∈FUN_6f259f90（0x80275 region drain 体级，filter [this+0x38]，E-0263/E-0267 在档）／0x6f25f612∈FUN_6f25f5a0（CUnitEventReg slot3，filter [this+0x44]，E-0263 在档）／0x6f25f061∈FUN_6f25ef50（PEVT 通知特族，filter [reg+0x48]，E-0211 增补Z-2 §Z-2§5 F6.pevt2 在档）／0x6f25f8ff∈FUN_6f25f8b0（CVariableEventReg slot3，E-0242 事实4 在档）——boolexpr 可达站 11→**16**；§9「其余 43 处为别类对象」收窄为 38 处别类＋5 处本类过滤式
+  [PASS] G5.others38 其余 38 站逐站域归属＋receiver 源钉值（上表逐站字节复扫全命中）：无缺站
+
+§G6 沿留⑧ 内建触发器挂接链静态面：创建面闭合
+  [PASS] G6.ctor_refs CTriggerWar3 ctor 0x6f277600 全 .text E8/E9 引用恰 2：0x6f279f51（生成器槽0 FUN_6f279f00 内）＋0x6f27a168（thunk 0x6f27a120 内）——创建站全集
+  [PASS] G6.dead_thunk 0x6f27a120（FUN_6f04d150(0x6fb888a8 RTTI)＋ctor）＝**零 rel32 零 imm32 引用＝静态死**；生成器槽0 与之同用 RTTI 0x6fb888a8（0x6f279f2d push 同值）
+  [PASS] G6.slot0_indirect 生成器槽0 FUN_6f279f00 零 rel32 直调（仅经生成器 vt 槽0 虚调；在档唯一虚调站＝借出事件处理器 FUN_6f0307e0 kind2，E-0211 增补Z Z7/E-0239 未决②闭合条）；体=FUN_6f27a240()→FUN_6f04d150(0x6fb888a8)→ctor
+  [PASS] G6.genvt_write 生成器对象运行期 ctor FUN_6f277200（0x6f04d0a0(·, 0x7c) 容器＋**mov [esi],0x6f975330＝生成器 vt 写站**）；静态 init 0x6f0083fc＝mov dword ptr [0x6fbe4f44],0x6f975330（生成器对象全局 0x6fbe4f44 的 vt 初装）——生成器对象身份双写站（静态 init＋运行期 ctor 形）
+  [PASS] G6.attach7 挂接体 FUN_6f038110 全 .text 引用恰 7 站（增补Z Z8 复验：0x6f02f010/0f0c0/0f0e0 各一调用＋0x6f0307e0 kind1 尾跳/kind2 调用＋0x6f036ce0 尾跳＋FUN_6f03a470(CAgentBaseAbs 槽13) 一站）
+  —— 结论：静态可及面内 CTriggerWar3 创建体恰二（生成器槽0＝唯一活站；0x6f27a120 静态死），
+     一切实例（含引擎内建，若存在）都经「借出事件链→生成器 vt 槽0→ctor→FUN_6f038110 挂接」同一链；
+     不存在绕过挂接链的创建站。kind 实值（表项 [+0x78]）仍属沿留① 运行期配方（本机禁启动，维持原样）。
+
+
+-- 自检 49/49 PASS

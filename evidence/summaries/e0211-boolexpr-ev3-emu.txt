@@ -1,0 +1,30 @@
+# E-0211 增补Z-3（BOOLEXPR-EV3 续刀）真字节验收向量（emu）
+# E-0211 增补Z-3（BOOLEXPR-EV3 续刀）真字节验收向量（emu）
+
+§H0 模拟台标定
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] H0.sha Game.dll sha256 与在档一致
+  [PASS] H0.selftest uc_emu32 标定自检：-- 自检 10/10 PASS
+  [PASS] H0.keys 导入键齐：引擎分配/释放＝#401/#403
+
+§H1 F4 收口真字节：真包装链跑真字节码＋FUN_6f1bfac0 状态臂 3/7/0＋VM_RUN 替身栈参钉值
+  [PASS] H1.bool_true 真字节码 [0x0c b=8 imm=1, 0x27 RETURN] 经 FUN_6f7e2fa0→6f7f2b40→6f7f1a20 真体：rc=1、*out=1=帧槽 0 值原值单字透传（0x27 臂 *out=[inst+0x70]；型字不写、无布尔钳制——imm=1 原样出参）
+  [PASS] H1.bool_false 真字节码 [0x0c b=8 imm=0, 0x27 RETURN] 经 FUN_6f7e2fa0→6f7f2b40→6f7f1a20 真体：rc=1、*out=0=帧槽 0 值原值单字透传（0x27 臂 *out=[inst+0x70]；型字不写、无布尔钳制——imm=0 原样出参）
+  [PASS] H1.bool_nonstd 真字节码 [0x0c b=8 imm=7, 0x27 RETURN] 经 FUN_6f7e2fa0→6f7f2b40→6f7f1a20 真体：rc=1、*out=7=帧槽 0 值原值单字透传（0x27 臂 *out=[inst+0x70]；型字不写、无布尔钳制——imm=7 原样出参）
+  [PASS] H1.oplimit 真解释器 op 预算=1：pc 先推进再 cmp 预算（0x6f7f1c41）→rc=2、**出参零写**（RETURN 未执行）——FUN_6f1bfac0 入口已清零出参 ⇒ 超时叶 EAX=(2==1)?…:0＝0，与「Script function timeout!」日志臂闭合
+  [PASS] H1.arm3 FUN_6f1bfac0 真体状态 3：EAX=3、出参已写、**不销子 VM 不日志**（1/2/6 之外无特判臂）；VM_RUN 替身栈参钉值 arg3=0x493e0＝op 预算 300000 明写；缓存槽保留子 VM（调用方 eval 尾销）
+  [PASS] H1.arm7 FUN_6f1bfac0 真体状态 7：EAX=7、出参已写、**不销子 VM 不日志**（1/2/6 之外无特判臂）；VM_RUN 替身栈参钉值 arg3=0x493e0＝op 预算 300000 明写；缓存槽保留子 VM（调用方 eval 尾销）
+  [PASS] H1.arm0 FUN_6f1bfac0 真体状态 0：EAX=0、出参已写、**不销子 VM 不日志**（1/2/6 之外无特判臂）；VM_RUN 替身栈参钉值 arg3=0x493e0＝op 预算 300000 明写；缓存槽保留子 VM（调用方 eval 尾销）
+
+
+§H2 F8 收口真体对拍：REQAPP/REQFLUSH/带容器/SLOT8/FUN_6f0385c0 真字节记录带
+  [PASS] H2.zero FUN_6f0385c0 真体＝xor eax,eax;ret 4：任意实参恒返 0（CTriggerWar3 槽8 的 seq 基恒 0、EAX=2 恒定）
+  [PASS] H2.station1 FUN_6f043dd0 真体站 1（seq=0, out≠0）：带计数 0→2；记录 0＝REQAPP（blob 拷贝＋[+8]清 0＋[+0x1c]=arg4=0＋[+0x20]=4448，模板 [+0xc]=2 保留）；记录 1＝REQFLUSH（{tag=4448, seq=0, kind=1, 0, 1, 0×4, −1, −1}）
+  [PASS] H2.slot8 SLOT8 0x6f279450 真体（out≠0）：EAX=2（seq 基 FUN_6f0385c0 恒 0＋双站各 +1）、带 2→6；SLOT8 站 1 记录＝REQAPP{模板 [+0xc]=2}＋REQFLUSH{seq=0, kind=1}、站 2＝REQAPP{模板 [+0xc]=1}＋REQFLUSH{seq=1, kind=1}（movdqu 两模板仅 +0xc 异 2/1 复验）；out=0 臂：EAX=2、带零写（FUN_6f043dd0 零调，test edi/je 双跳）
+
+
+§H3 沿留② q 解析核真体对拍：同 tag 两跑两 q（无类型级缓存）＋自由链推回复用
+  [PASS] H3.qcache FUN_6f02f040 真体三跑（同 tag '+agl' 通道实跑）：跑 1 根单例惰建＋新 q{vt=0x6f95288c, +0xc='+agl', +0x10=tag}（[q+0x10]=请求 tag 写站）；跑 2 同 tag **第二枚 q（q2≠q1）＝无类型级缓存**；推回自由链后跑 3 复用 q1——q 逐解析分配（自由链复用），增补Z 沿留②「6f03a760/6f03a780 未对拍」闭；kind 对随 q 实例走，q 表项值域仍属沿留① 运行期配方
+
+
+-- 自检 14/14 PASS
