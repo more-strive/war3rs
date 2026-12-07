@@ -91,13 +91,18 @@
 - **LNK1104**：`--no-run` 六轮不收敛（失败名单浮动 3/6/4/4/5/3，全非本窗套件——render_terrain_overlay_wpm_e0298/uidref_e0042/mpq_e0025 等）＝多窗共享盘面竞争，非本窗归因；定向套件直跑零阻。
 - **聚焦口径，全量未跑（多窗口令 2026-12-05）**。
 
-## 号位史（构造前重读）
+## 号位史（含撞号事故与恢复裁定）
 
-- 开工 HEAD＝e094d30d（末节 R154）备认领 R155；班中 R155（Q8B-EV2 `4b3aae5c`）/R156（HUD-W6 `2cc46520`）两窗相继先落保号——本窗让号实取 **R157**（blob 构造前重读 HEAD=2cc46520 台账末节=156 核定；本窗认领未落任何提交＝让号干净）。
-- 他窗在途波及核对：HUD-W6 提交注记「他窗在途件（daynight/tick_exec state/presentation/e0335 等）零触碰零卷入」＝本窗 daynight.rs 在其提交中零触碰（工作树 M 态清单全程未含本窗文件）。
+- 开工 HEAD＝e094d30d（末节 R154）备认领 R155；班中 R155（Q8B-EV2 `4b3aae5c`）/R156（HUD-W6 `2cc46520`）两窗相继先落保号——本窗改认 R157（blob 构造前重读 HEAD=2cc46520 台账末节=156 核定）。
+- **撞号事故与恢复**（三方同抢 R157，按「先落保号」提交序裁定）：
+  1. JGAP-Q7-W `b1c497e9` **先提交保号 R157**（其 blob 基=2cc46520＝当时 HEAD，正当）；
+  2. 本窗提交 `3760c061`：temp-index 基=b1c497e9（提交时 HEAD）但 blob 基=2cc46520（构造时 HEAD）＝**陈旧基盲区**——台账/TRACKS/EVIDENCE 三 blob 把 JGAP-Q7 的节/行/token 从树里删掉（正中 war3rs-window-toolkit「blob 竞速盲区」坑：提交前 diff 复核是唯一闸，本窗未做＝本窗责任）；
+  3. UANIM-EV5 `470295b5`：blob 基同为 2cc46520 陈旧＝把本窗节与其自身外的增量全抹；`f8a70517` 其自修复恢复本窗节但误标 R157、自改 R158，JGAP-Q7 节仍缺位；
+  4. **恢复提交（本窗执行，按 E-0319 坑先例「以对方提交为基重建」配方）**：自 HEAD=f8a70517 重建三共享文档——JGAP-Q7 三件增量字节保真复位（节/段/行自 b1c497e9 树提取）、本窗节改号 R158、UANIM 节改号 R159（正文除号位 token 外字节不动）；最终梯次＝R157=JGAP-Q7-W／R158=FXENV-U13-W／R159=UANIM-EV5，节头序 155→156→157→158→159、TRACKS 段序 159→158→157→156 降序、机械自检过。
+- 他窗在途波及核对：HUD-W6 提交注记「他窗在途件（daynight/tick_exec state/presentation/e0335 等）零触碰零卷入」＝本窗 daynight.rs 在其提交中零触碰；JGAP-Q7/UANIM 两提交零触碰本窗代码文件（daynight.rs/e0313d 套件）＝代码面零损失，损失面仅三共享文档增量（已恢复）。
 
 ## 账目
 
-- docs/evidence/e0313.md 消费注记七（直列追加，纯 LF，已落）＋EVIDENCE E-0313 行开发 token（BLOBFILE 自 HEAD=2cc46520 字节构造）＋TRACKS TR-BATTLE R157 段（BLOBFILE 同法）＋对局台账 R157 节（BLOBFILE 同法，台账纯 LF）。
-- 号位：R157（两轮让号，见号位史）。
-- 提交：`python -I scripts/window_stage.py commit`（sentinel --fix 先行）；提交后 git diff HEAD~1 HEAD 三共享文档逐行核他窗段落存在性；验证绿后提交并 push。
+- docs/evidence/e0313.md 消费注记七（直列追加，纯 LF，已落；号位 R158）＋EVIDENCE E-0313 行开发 token＋TRACKS TR-BATTLE R158 段＋对局台账 R158 节（三共享文档恢复 blob：.local/build_u13w_recovery_blobs2.py 自 HEAD=f8a70517 字节构造，JGAP-Q7 增量字节保真复位＋本窗改 158＋UANIM 改 159）。
+- 号位：R158（三方同号撞号，提交序裁定，见号位史）。
+- 提交：恢复提交一并入账；提交后 git diff 三共享文档逐行核三窗段落存在性；push。
