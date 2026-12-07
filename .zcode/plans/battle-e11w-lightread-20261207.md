@@ -26,5 +26,5 @@
 - **全量未跑（多窗口令 2026-12-05）**。
 
 ## 收班
-- 提交：`window_stage.py commit`，files changed 回读核对（daynight.rs/mod.rs/新套件/任务记录直列＋四份共享文档 BLOBFILE）。
-- 清理：`.local/e11w-reg/` 留基点/增量/ blob 与提交消息文件作账目复现记录；`.local/e11w-test-run1.log` 留验证日志。
+- 提交：**ca3c252689dc**（`window_stage.py commit`，files changed=8 回读核对＝4 直列＋4 BLOBFILE，零卷入他窗件；committed==blob 四份逐字节全等核过；SKIP-WORKTREE-SYNC 四条＝盘面陈旧基不回写；提交基点 3520e8e2 零他窗交错）。
+- 清理：Junction 先摘零残留→isotree/iso-target 删除；`.local/e11w-reg/` 留基点/增量/blob 与提交消息文件作账目复现记录；`.local/e11w-test-run1.log` 留验证日志。
