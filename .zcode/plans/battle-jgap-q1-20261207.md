@@ -98,3 +98,21 @@
   主表已落一行）＝现行行为，值域门域沿守；型门拒路径前置同检实际不可达（防御位）。
 - UnitEvent 专臂值域外早返无 journal＝现行行为（与通用臂 Domain 拒 journal+Err 不一致
   ）——值域门域沿留，本刀不并。
+
+## 收班
+
+- 提交：**10a20a7c**（files changed=10 回读核对＝五码件 timers/state/三测试＋
+  e0269.md 消费注记＋本任务记录＋三共享文档 BLOBFILE 净增量 8/2/2 行；基链
+  `01be5493`→`a78c8e14`（refactor-arch 刀）→**`5f32dc45`（blob 构造基，
+  Q8VER-W R134 已入库）**→`2711e529`（Q8VER 收班节仅动其任务记录——三共享
+  文档内容与 5f32dc45 同基，零回退）→`10a20a7c`；window_stage CAS 一次过）。
+- 收班 HEAD（10a20a7c）复跑：`trigger_events_e0211` 11/11＋
+  `trigger_journal_e0211_e0231` 5/5＋`jass_tick_exec_e0211_e0231` 20/20＋
+  `native_coverage_audit_e0211` 15/15 全绿。
+- SKIP-WORKTREE-SYNC 三件判读：台账盘面＝陈旧基（缺已入库 R133/R134/R135 三节，
+  后窗按 HEAD 字节重建配方——BLOBFILE 提交不回写盘面惯例）；EVIDENCE 盘面余
+  E-0229/E-0313 两行＝并行光照窗在途增量（E-0313 增补段 55 字超限同源，归属窗
+  收口自修）；TRACKS 本刀 TR-BATTLE 行盘面==HEAD 同字节实测。
+- 号位：R135（Q8VER-W 先行认领 R134，本窗让号）；零新 E-ID、零 REA job、
+  零 War3.exe 启动/attach、零运行期探针。
+- 中间件清理：`.local/jgap-q1-w/`（三 blob＋提交消息——git 与本记录可再生）。
