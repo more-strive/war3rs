@@ -107,10 +107,21 @@
   与 `tick_runtime_e0231` 两套在重试时被他窗在途编辑的
   `game_hud/portrait.rs`（BarOp/E0308）与 `world_runtime/unit_anim/lifecycle.rs`
   编译错误阻断，未取得运行输出；本窗 `timers.rs`/测试文件自身已随上述绿跑
-  编译通过。待他窗编辑落定后复跑补录。`cargo check -p war3` 开工后曾绿
-  （9.03s），此后被他窗在途编辑打断，未再复跑。
-- **共享文档**：`docs/evidence/e0231.md` 消费注记（工作树纯本窗 +25 行）；
-  `docs/EVIDENCE.md` E-0231 行双 token 与 `docs/TRACKS.md` TR-BATTLE 行
-  R130 头插按 HEAD 字节构造 BLOBFILE（工作树含他窗在途 2 行改动，不回写）；
-  台账 R130 节直列。
-- **全量未跑（多窗口令 2026-12-05）**。
+  编译通过。**后经复跑已全绿（见下「复跑记录」）**。
+- **共享文档（收尾核对与去重）**：提交 `9f8372b0` 已含本窗四份共享文档增量
+  （e0231.md 消费注记、EVIDENCE E-0231 行双 token、TRACKS TR-BATTLE R130 头插、
+  台账 R130 节，均按 BLOBFILE 自 HEAD 字节构造）。本场续跑在其后按 HEAD 重建工作树
+  并重写同义 token，形成与已提交版本重复：核对后 `git checkout` 回退
+  `docs/EVIDENCE.md`／`docs/TRACKS.md`（措辞差异无信息增量，不留 churn）与
+  `docs/evidence/e0231.md`（重建后与已提交 blob 逐字节相同），台账删去重复的
+  R130 节、只在已提交节内补最终验证数字。工作树最终差异＝台账 1 行＋本记录。
+- **全量未跑（多窗口令 2026-12-05＋用户 2026-12-07 令「只跑当前窗口的修改测试」）**。
+- **复跑记录（本轮，主树实跑）**：`jass_tick_exec_e0211_e0231` **19 passed;
+  0 failed**；`native_coverage_audit_e0211` **15 passed; 0 failed**（零 native
+  表变动）；`tick_runtime_e0231` **25 passed; 0 failed**；同域
+  `battle_player_trig_geom_e0327` **6/6**、`trigger_journal_e0211_e0231`
+  **5/5**；`evidence_index_format` **5/5**（EVIDENCE 增量后）。合计 75 断言面
+  全绿。期间三度被他窗在途编辑打断（`portrait.rs` BarOp/E0308、
+  `portrait/busy.rs` E0533 `BusyOp::LoadChain` 结构体变体改造）
+  ——待其落定后复跑，未用隔离整树构建绕行（用户 12-07 令「只跑当前窗口的
+  修改测试」）。**全量未跑（多窗口令 2026-12-05）**。
