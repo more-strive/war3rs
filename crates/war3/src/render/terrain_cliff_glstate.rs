@@ -255,7 +255,10 @@ impl GlCall {
                 c[0], c[1], c[2], c[3]
             ),
             Self::MaterialEmission(c) => {
-                format!("material-em {:02x}{:02x}{:02x}{:02x}", c[0], c[1], c[2], c[3])
+                format!(
+                    "material-em {:02x}{:02x}{:02x}{:02x}",
+                    c[0], c[1], c[2], c[3]
+                )
             }
             Self::Normalize(on) => format!("normalize {}", u8::from(on)),
         }
@@ -292,7 +295,12 @@ impl DeviceState {
     }
 
     /// 显式 shadow 初值形（`depth_mask` 取 `shadow` 的 bit3 生效值）。
-    pub const fn with_shadows(base: u32, record: u32, shadow_base: u32, shadow_record: u32) -> Self {
+    pub const fn with_shadows(
+        base: u32,
+        record: u32,
+        shadow_base: u32,
+        shadow_record: u32,
+    ) -> Self {
         Self {
             base,
             record,
@@ -591,7 +599,10 @@ mod tests {
         assert_eq!(BLEND_SRC_TABLE[1], GL_SRC_ALPHA);
         assert_eq!(BLEND_DST_TABLE[1], GL_ONE_MINUS_SRC_ALPHA);
         assert_eq!(ALPHAREF_TABLE, [0xff, 0xc0, 0x4, 0x4, 0x4, 0x4]);
-        assert_eq!(CLASS_STATE, [0x9, 0x9, 0xd, 0xd, 0x8, 0xd, 0x9, 0x9, 0xd, 0xd, 0x8, 0xd]);
+        assert_eq!(
+            CLASS_STATE,
+            [0x9, 0x9, 0xd, 0xd, 0x8, 0xd, 0x9, 0x9, 0xd, 0xd, 0x8, 0xd]
+        );
         assert_eq!(CLASS_FMT, [2; 6]);
         assert_eq!(MATERIAL_AD_WHITE, [255; 4]);
     }
@@ -656,10 +667,7 @@ mod tests {
         let calls = st.apply_record(0xd);
         assert_eq!(
             calls,
-            [
-                GlCall::Disable(GL_LIGHTING),
-                GlCall::DepthFunc(GL_ALWAYS)
-            ]
+            [GlCall::Disable(GL_LIGHTING), GlCall::DepthFunc(GL_ALWAYS)]
         );
     }
 
@@ -667,7 +675,10 @@ mod tests {
     #[test]
     fn texture_and_blend_calls() {
         assert_eq!(
-            texture_unit_calls(&[UnitState { mode: 0, texture: 9 }]),
+            texture_unit_calls(&[UnitState {
+                mode: 0,
+                texture: 9
+            }]),
             [
                 GlCall::Disable(GL_TEXTURE_2D),
                 GlCall::ClientTexCoordArray(false)
@@ -731,9 +742,6 @@ mod tests {
     #[test]
     fn effective_text_bits() {
         assert_eq!(effective_text(projection_effective()), "3f");
-        assert_eq!(
-            effective_text(fallback_class(4, 0).unwrap().bits),
-            "37"
-        );
+        assert_eq!(effective_text(fallback_class(4, 0).unwrap().bits), "37");
     }
 }

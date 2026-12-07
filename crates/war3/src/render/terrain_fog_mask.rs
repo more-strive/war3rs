@@ -711,7 +711,10 @@ mod tests {
         assert_eq!(set.uploads, 1);
         assert_eq!(set.upload(0), None, "清旗后不重复上传");
         set.records[1].texture.needs_render = true;
-        assert!(set.upload(1).unwrap().is_full(), "脏矩形域空＝整幅 glTexImage2D");
+        assert!(
+            set.upload(1).unwrap().is_full(),
+            "脏矩形域空＝整幅 glTexImage2D"
+        );
         assert_eq!(set.uploads, 2);
         assert_eq!(set.upload(9), None, "越界＝无记录");
     }

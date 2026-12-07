@@ -765,9 +765,15 @@ mod tests {
             byte10: 0,
             flags12: 0,
         };
-        assert_eq!(decode_block_origin(rec.rec0), [rec.decode_x(), rec.decode_y()]);
+        assert_eq!(
+            decode_block_origin(rec.rec0),
+            [rec.decode_x(), rec.decode_y()]
+        );
         let records = [rec];
-        assert_eq!(block_origin_from_records(&records, 1, 0, 0), Some([rec.decode_x(), rec.decode_y()]));
+        assert_eq!(
+            block_origin_from_records(&records, 1, 0, 0),
+            Some([rec.decode_x(), rec.decode_y()])
+        );
         assert_eq!(block_origin_from_records(&records, 1, 0, 1), None);
         // FUN_6f72d060 直连角网格：bit3 短路、层差格与平格。
         let flat = vec![

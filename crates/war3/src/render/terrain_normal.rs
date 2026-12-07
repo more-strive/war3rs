@@ -242,8 +242,7 @@ fn neighborhood9(
         let x = c as i32 + dx;
         let y = r as i32 + dy;
         if (0..=cw as i32).contains(&x) && (0..=ch as i32).contains(&y) {
-            out[(dx + 1) as usize * 3 + (dy + 1) as usize] =
-                Some(y as usize * width + x as usize);
+            out[(dx + 1) as usize * 3 + (dy + 1) as usize] = Some(y as usize * width + x as usize);
         }
     }
     out
@@ -335,7 +334,8 @@ pub fn corner_kind(
         return -1;
     }
     let lv_of = |p: Option<usize>| -> Option<u32> { p.map(|j| u32::from(records[j].layer())) };
-    let cliff_of = |p: Option<usize>| -> bool { p.map(|j| records[j].cliff_flag()).unwrap_or(false) };
+    let cliff_of =
+        |p: Option<usize>| -> bool { p.map(|j| records[j].cliff_flag()).unwrap_or(false) };
     let p1 = cliff_of(n[1]) && cliff_of(n[7]) && lv_of(n[1]) != lv_of(n[7]);
     let p3 = cliff_of(n[3]) && cliff_of(n[5]) && lv_of(n[3]) != lv_of(n[5]);
     let side = ra <= 1;
@@ -416,7 +416,10 @@ pub fn corner_s_type(
     let corners = [ch[0], ch[2], ch[6], ch[8]];
     let count = |v: u8| corners.iter().filter(|&&x| x == v).count();
     let last_of = |v: u8| -> i32 {
-        (0..4i32).filter(|&k| corners[k as usize] == v).max().unwrap_or(-1)
+        (0..4i32)
+            .filter(|&k| corners[k as usize] == v)
+            .max()
+            .unwrap_or(-1)
     };
     let (nl, nh) = (count(b'L'), count(b'H'));
     let at = |i: i32| -> u8 { ch[i as usize] };
@@ -433,7 +436,12 @@ pub fn corner_s_type(
         let last_l = last_of(b'L');
         let a = S_TYPE_TABLE[2 * last_l as usize];
         let b = S_TYPE_TABLE[2 * last_l as usize + 1];
-        if at(8 - 3 * a - b) == b'L' && at(1) == b'R' && at(7) == b'R' && at(3) == b'R' && at(5) == b'R' {
+        if at(8 - 3 * a - b) == b'L'
+            && at(1) == b'R'
+            && at(7) == b'R'
+            && at(3) == b'R'
+            && at(5) == b'R'
+        {
             return 2;
         }
         return -1;
@@ -480,12 +488,7 @@ pub fn cliff_corner_addendum(
 /// FUN_6f7279d0 param=7（全加成）单角：基面 + bit0 `(byte10&0xf)×128−256` +
 /// bit1 角型加成（gate=0 站）+ bit2 附加层（**空集形态**恒 0——门
 /// `ctx+0x790≠0∧[+0x1c]>0` 空容器恒假；FUN_6f725e80 体不在档=非空域沿留）。
-pub fn full_z_at(
-    records: &[CornerRecordLoad],
-    width: usize,
-    idx: usize,
-    layer_cap: u8,
-) -> f32 {
+pub fn full_z_at(records: &[CornerRecordLoad], width: usize, idx: usize, layer_cap: u8) -> f32 {
     let (c, r) = (idx % width, idx / width);
     let rec = &records[idx];
     let mut z = rec.decode_z();
@@ -495,11 +498,7 @@ pub fn full_z_at(
 }
 
 /// 全图 full z（FUN_6f727a80 thunk ×逐角）。
-pub fn full_z_pass(
-    records: &[CornerRecordLoad],
-    width: usize,
-    layer_cap: u8,
-) -> Vec<f32> {
+pub fn full_z_pass(records: &[CornerRecordLoad], width: usize, layer_cap: u8) -> Vec<f32> {
     (0..records.len())
         .map(|i| full_z_at(records, width, i, layer_cap))
         .collect()
@@ -530,7 +529,11 @@ pub fn corner_normal(
     let with_addendum = |rec: usize, other: usize| -> f32 {
         let mut z = records[rec].decode_z();
         if gate {
-            let sel = if cliff_gate(&records[other]) { other } else { base };
+            let sel = if cliff_gate(&records[other]) {
+                other
+            } else {
+                base
+            };
             z += z_full[sel];
         }
         z
@@ -570,15 +573,7 @@ pub fn loadtail_normal_pass(
             let (ia, ib) = (at(col - 1, row), at(col + 1, row));
             let (ic, id) = (at(col, row + 1), at(col, row - 1));
             let ibase = at(col, row);
-            out[ibase] = corner_normal(
-                corners,
-                ibase,
-                ia,
-                ib,
-                ic,
-                id,
-                &z_full,
-            );
+            out[ibase] = corner_normal(corners, ibase, ia, ib, ic, id, &z_full);
         }
     }
     out
