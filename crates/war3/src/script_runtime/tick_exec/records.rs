@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::script_runtime::stream_vm::VmError;
+use crate::world_runtime::misc_ui_flow::flow_save::VersionSupportedSlotGates;
 
 /// Timer 对象句柄基（产品面区分：0x1000 起为触发器域句柄——引擎句柄=
 /// 对象指针位型，产品=不透明身份分域）。
@@ -549,9 +550,19 @@ pub struct MapHostState {
     /// ——显式注入面（Booty Bay TFT 会话预期注入 1；-1≠0 同走 V1 分支）。
     pub version: Option<i32>,
     /// 版本支持表 **`[ver*4 + 0x6fbb80e0]`**（VersionSupported 0x6f1fb6e0 直读两
-    /// 格）。该址落 `.data` **原始数据之外**（加载为零的未初始化尾段），运行期
-    /// 写方未取证——显式注入面，缺省未知（native 结构化拒）。
+    /// 格）。该址落 `.data` **原始数据之外**（加载为零的未初始化尾段）。运行期
+    /// 写方已取证（E-0319 增补 JGAP-EV Q8：`FUN_6f029960` 初始化站，写门序＝
+    /// 记录命中→`index<version`→版本串匹配，阈值 `[1,2]`）——本字段＝**调用方
+    /// 显式注入表**（优先、不被初始化推导覆盖）；未注入时会话版本＋
+    /// [`version_supported_gates`] 齐备则按初始化写门从零表推导，任一缺失
+    /// 结构化拒（native 分列原因）。
     pub version_supported: Option<[i32; 2]>,
+    /// `FUN_6f029960` 初始化循环两槽的门输入（记录命中 `FUN_6f1206dc`／版本串
+    /// 匹配 `FUN_6f0545c0`）——Storm 依赖段沿留（记录名表 `[0x6fb592d0]`、匹配
+    /// 三元 `[0x6fb592d8]` 静态内容与两 callee 深体未入档）的宿主显式输入面
+    /// （E-0319 增补 JGAP-EV Q8；自动接线所缺字段＝记录注册表装载与版本串解析
+    /// 域，取证补齐前经 `map_host_mut` 注入）。显式注入表在场时本面不参与。
+    pub version_supported_gates: Option<[VersionSupportedSlotGates; 2]>,
     /// SetAllItemTypeSlots 0x6f1f3e60（单 callee 转发 FUN_6f412550——物品栏
     /// 槽布局域体未取=依赖接口；产品=记录形）。
     pub item_type_slots: Option<i32>,

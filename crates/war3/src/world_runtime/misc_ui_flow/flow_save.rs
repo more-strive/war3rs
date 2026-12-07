@@ -7,8 +7,18 @@
 //! - `VersionCompatible(ver)` `0x6f1fb6c0 → 0x6f029b80`：查 2×2 静态矩阵
 //!   `0x6fb592b8 = [[1,0],[1,1]]` 对照当前版本 `[0x6fb592f0]`；`VersionSupported`
 //!   `0x6f1fb6e0 → 0x6f029ba0` 直读 `[ver*4 + 0x6fbb80e0]`——该址落 `.data` 原始
-//!   数据之外（加载为零的未初始化尾段），内容靠运行期写方（未取证），表值由
-//!   会话宿主注入（[`crate::script_runtime::tick_exec::MapHostState::version_supported`]）；
+//!   数据之外（加载为零的未初始化尾段）。运行期写方已取证（E-0319 增补
+//!   JGAP-EV Q8：初始化站 `FUN_6f029960`，唯一调用链 `0x6f029475∈FUN_6f029470
+//!   ←0x6f028034`；写站 `0x6f029a37`，写门序＝记录命中 `FUN_6f1206dc`→
+//!   `index<version` jae 跳写→版本串匹配 `FUN_6f0545c0` vs `[0x6fb592d8]` 三元→
+//!   写值 `(version≥[esi*4+0x6fb592c8])` sbb/inc，阈值表 `[1,2]`；emu E7 四向量＋
+//!   写门 jae 毒化保持实证）：RoC 循环全跳写＝表保持 BSS、TFT 仅写 slot0=1——
+//!   版本号<表项数的槽位恒不可达。产品读面两通道：显式注入表
+//!   （[`crate::script_runtime::tick_exec::MapHostState::version_supported`]，
+//!   优先、遇跳写不覆盖语义见 [`version_supported_table_init`]）或会话版本＋
+//!   两槽门输入从零表推导
+//!   （[`crate::script_runtime::tick_exec::MapHostState::version_supported_gates`]，
+//!   Storm 依赖段沿留的宿主显式输入）；
 //! - `SetMapFlag(flag,val)` `0x6f1f5ec0`：置位/清除 `[[CGameState+0x30]+0x38]` 掩码
 //!   （`MAPF-1`：`0x4000` set→`0x4000`、clr→`0x0`）；
 //! - 存读档族：`SaveGame`/`LoadGame`/`SaveGameExists`/`RemoveSaveDirectory`/
@@ -167,6 +177,77 @@ pub fn version_supported(table: [i32; 2], ver: i32) -> Option<bool> {
         return None;
     }
     Some(table[ver as usize] != 0)
+}
+
+/// `VersionSupported` 表初始化写门阈值表（E-0319 增补 JGAP-EV Q8：`[esi*4 +
+/// 0x6fb592c8]`＝兼容矩阵第二行区——`0x6fb592b8=[[1,0],[1,1]]`＋0x10；emu E7
+/// 行为对合：esi=0 阈 1（`1≥1` 真）、esi=1 阈 2（`1≥2` 假））。
+pub const VERSION_SUPPORTED_THRESHOLDS: [u32; 2] = [1, 2];
+
+/// `FUN_6f029960` 初始化循环（`0x6f0299d0..0x6f029a48`）每槽的两门输入——
+/// Storm 依赖段（记录查找 `FUN_6f1206dc`／版本串解析 `FUN_6f0545c0`）的产品
+/// 显式输入面。JGAP-EV 沿留移交原域：记录名表 `[0x6fb592d0]`、匹配三元
+/// `[0x6fb592d8]` 静态内容与两 callee 深体未入档——自动接线所缺字段，取证
+/// 补齐前由会话宿主按门结果注入。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VersionSupportedSlotGates {
+    /// 门①记录命中（`0x6f0299db call FUN_6f1206dc` 后 `0x6f0299e0 test eax,eax;
+    /// je 0x6f029a3e` 跳写）。
+    pub record_hit: bool,
+    /// 门③版本串匹配（`0x6f0299fa call FUN_6f0545c0` 解析值对 `[0x6fb592d8]`
+    /// 三元比对后 `0x6f029a26 test edx,edx; je 0x6f029a3e` 跳写）。
+    pub version_string_match: bool,
+}
+
+/// 写值幂语（`0x6f029a2d cmp eax,[esi*4+0x6fb592c8]`＋`0x6f029a34 sbb eax,eax`＋
+/// `0x6f029a36 inc eax`，全程无符号）：`(version ≥ [阈值表][index]) as u32`。
+/// 对合 emu E7 写值段直驱四向量（`0x6f029a2a..0x6f029a3e` 段真字节、绕 Storm
+/// 依赖壳与三门）。
+pub fn version_supported_write_value(index: usize, version: i32) -> u32 {
+    u32::from((version as u32) >= VERSION_SUPPORTED_THRESHOLDS[index])
+}
+
+/// `FUN_6f029960` 单槽写门（写站 `0x6f029a37`；E-0319 增补 JGAP-EV Q8）。
+///
+/// 门序转录：①记录命中（`0x6f0299e0 test eax,eax; je 0x6f029a3e`）→
+/// ②`index < version`（`0x6f0299e4 cmp esi,[ebp-0x60]; jae 0x6f029a3e` 跳写，
+/// 无符号比较）→③版本串匹配（`0x6f029a26 test edx,edx; je 0x6f029a3e`）。
+/// 三门全过返回 `Some([`[`version_supported_write_value`]`](index, version))`；
+/// 任一门不过返回 `None`＝跳写（emu E7 写门毒化保持向量 `['0xdead','0xbeef']`
+/// ——原槽值不动）。
+pub fn version_supported_slot_write(
+    index: usize,
+    version: i32,
+    gates: VersionSupportedSlotGates,
+) -> Option<u32> {
+    if !gates.record_hit {
+        return None;
+    }
+    if (index as u32) >= version as u32 {
+        return None;
+    }
+    if !gates.version_string_match {
+        return None;
+    }
+    Some(version_supported_write_value(index, version))
+}
+
+/// `FUN_6f029960` 初始化循环转录（esi=0..2；`ebx += 0x20`×2 项、`0x6f029a45
+/// cmp ebx,0x40` 界）：门过槽写（`0x6f029a37 mov [esi*4+0x6fbb80e0],eax`）、
+/// 跳写槽保留 `table` 原值。新会话从零表（BSS 语义）起步：RoC（version=0）
+/// 两槽全跳写＝表保持 `[0,0]`；满足已证初始化条件（两门真）的 TFT
+/// （version=1）仅 slot0 过门写 1、slot1 被 `jae` 跳写＝`[1,0]`（emu E7 定谳：
+/// 版本号<表项数的槽位恒不可达）。
+pub fn version_supported_table_init(
+    table: &mut [i32; 2],
+    version: i32,
+    slot_gates: [VersionSupportedSlotGates; 2],
+) {
+    for (esi, slot) in table.iter_mut().enumerate() {
+        if let Some(v) = version_supported_slot_write(esi, version, slot_gates[esi]) {
+            *slot = v as i32;
+        }
+    }
 }
 
 /// 存读档交界事件种类。

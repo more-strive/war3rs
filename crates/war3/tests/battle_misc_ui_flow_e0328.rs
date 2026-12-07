@@ -10,7 +10,12 @@
 //!   `E0328_SUPP1_EMU_SUMMARY_SHA256`；
 //! - 查库命中的在档真值：S2R 核 `0x6f053bf0` 十条（E-0250
 //!   `e0250j-pathclose-asm.txt` 串表＋`e0250h-walk-emu.txt`、E-0247
-//!   `"0.005"@0x6f9612c0`）；RNG 步进链（E-0322 `e0322-pre2-particles.txt` Q6）。
+//!   `"0.005"@0x6f9612c0`）；RNG 步进链（E-0322 `e0322-pre2-particles.txt` Q6）；
+//! - E-0319 增补 JGAP-EV Q8（2026-12-07 消费窗）：`VersionSupported` 表
+//!   `0x6fbb80e0` 初始化站 `FUN_6f029960`——`evidence/summaries/jgap-ev-static.txt`
+//!   §Q8（写站 `0x6f029a37`／门序／阈值 `[1,2]`）＋
+//!   `evidence/summaries/jgap-ev-emu.txt` E7（写值段直驱四向量＋写门 jae 毒化
+//!   保持），摘要 SHA-256 锚 `JGAP_EV_{STATIC,EMU}_SUMMARY_SHA256`。
 //!
 //! 口径：能闭合的向量**位级相等**；不能闭合的以**偏差钉**锁住（同时钉真值与产品
 //! 现值，增补落位后翻钉），不以容差带过。桥级行为见
@@ -895,6 +900,162 @@ fn version_supported_table_is_beyond_raw_data() {
         delta >= rawsize,
         "delta={delta:#x} rawsize={rawsize:#x}——应在原始数据之外"
     );
+}
+
+// ===== E-0319 增补 JGAP-EV Q8：VersionSupported 表初始化站 FUN_6f029960 =====
+
+/// 摘要 blob 正身 SHA-256（LF；`git show HEAD:` 直读——工作树 autocrlf 检出形
+/// 勿直读哈希，同 `summary_blob` 口径）。登记值见 `docs/evidence/e0319.md`
+/// 增补（JGAP-EV）节与本窗任务记录。
+const JGAP_EV_STATIC_SUMMARY_SHA256: &str =
+    "73eda1d1a9799fa5b0e411bfe6401a29635a258ac07ce0aaf4224a2a956e0439";
+const JGAP_EV_EMU_SUMMARY_SHA256: &str =
+    "3a791cfea8dbc1d526f28b8a99135da392604fdb776653510d5f858e8c07b5e2";
+
+/// 两门全过的门输入（「满足已证初始化条件」的会话注入面；E7 写值段直驱＝
+/// 绕 Storm 依赖壳的算术验证口径）。
+const GATES_PROVEN: flow_save::VersionSupportedSlotGates = flow_save::VersionSupportedSlotGates {
+    record_hit: true,
+    version_string_match: true,
+};
+
+/// JGAP-EV Q8 初始化站向量：写值段算术四向量（E7 直驱）＋单门跳写＋零表起步
+/// （RoC `[0,0]`／TFT `[1,0]`）＋完整写门毒化保持＋读侧域外（`-1`、`2`）。
+///
+/// 口径：钉值机械引用（E7 报值逐条抄录）＋门序逐句转录（`jgap-ev-static.txt`
+/// §Q8 行 1121–1213）；模型来源＝`probe_jgap_ev_{static,emu}.py`（零桥
+/// capstone＋uc_emu32 直驱，非 REA job）；消费窗零 REA job、零 War3.exe。
+#[test]
+fn version_supported_init_station_vectors() {
+    let root = Path::new(CORPUS).join("..").join("..");
+    // 摘要 blob 双锚。
+    for (rel, expect) in [
+        (
+            "evidence/summaries/jgap-ev-static.txt",
+            JGAP_EV_STATIC_SUMMARY_SHA256,
+        ),
+        (
+            "evidence/summaries/jgap-ev-emu.txt",
+            JGAP_EV_EMU_SUMMARY_SHA256,
+        ),
+    ] {
+        let bytes = summary_blob(&root, rel);
+        assert_eq!(
+            hex(&common::sha256(&bytes)),
+            expect,
+            "{rel} SHA-256 偏离登记锚"
+        );
+    }
+    // 摘要钉值行复读（§Q8 静态段＋E7 emu 段）。
+    let static_text = std::fs::read_to_string(root.join("evidence/summaries/jgap-ev-static.txt"))
+        .expect("静态摘要在仓");
+    for pin in [
+        "[PASS] Q8.写站形态 [esi*4+0x6fbb80e0]=eax（sbb/inc 比较结果）",
+        "[PASS] Q8.循环 0x40/0x20 步界",
+        "初始化语义定谳：表[0x6fbb80e0][i]=(version_value≥[esi*4+0x6fb592c8] 无符号 sbb/inc 0/1)",
+    ] {
+        assert!(static_text.contains(pin), "静态摘要缺钉值行: {pin}");
+    }
+    let emu_text = std::fs::read_to_string(root.join("evidence/summaries/jgap-ev-emu.txt"))
+        .expect("emu 摘要在仓");
+    for pin in [
+        "[PASS] E7.v=0,esi=0 → 写 0（0≥1 假）  ['0x0', '0xbeef']",
+        "[PASS] E7.v=1,esi=0 → 写 1（1≥1 真）  ['0x1', '0xbeef']",
+        "[PASS] E7.v=1,esi=1 → 写 0（1≥2 假）  ['0xdead', '0x0']",
+        "[PASS] E7.v=2,esi=1 → 写 1（2≥2 真）  ['0xdead', '0x1']",
+        "[PASS] E7.写门 v=1,esi=1 → jae 跳写（表保持毒化）  ['0xdead', '0xbeef']",
+    ] {
+        assert!(emu_text.contains(pin), "emu 摘要缺 E7 钉值行: {pin}");
+    }
+    // 阈值表（[0x6fb592c8]＝兼容矩阵第二行区；emu E7 行为对合）。
+    assert_eq!(flow_save::VERSION_SUPPORTED_THRESHOLDS, [1, 2]);
+
+    // E7 写值段四向量（绕门直驱＝version_supported_write_value；报值逐条）。
+    for (tag, v, esi, expect) in [
+        ("E7.v=0,esi=0", 0i32, 0usize, 0u32),
+        ("E7.v=1,esi=0", 1, 0, 1),
+        ("E7.v=1,esi=1", 1, 1, 0),
+        ("E7.v=2,esi=1", 2, 1, 1),
+    ] {
+        assert_eq!(
+            flow_save::version_supported_write_value(esi, v),
+            expect,
+            "{tag}（0x6f029a2a..0x6f029a3e 段真字节）"
+        );
+    }
+    // 完整写门（E7 末向量）：v=1,esi=1 被 `jae` 跳写＝None（毒化保持同口径）。
+    assert_eq!(
+        flow_save::version_supported_slot_write(1, 1, GATES_PROVEN),
+        None,
+        "E7 写门 v=1,esi=1 jae 跳写"
+    );
+
+    // 单门独立跳写（None＝原槽值保留）。
+    assert_eq!(
+        flow_save::version_supported_slot_write(
+            0,
+            1,
+            flow_save::VersionSupportedSlotGates {
+                record_hit: false,
+                version_string_match: true,
+            }
+        ),
+        None,
+        "门①记录未命中跳写（0x6f0299e0 je）"
+    );
+    assert_eq!(
+        flow_save::version_supported_slot_write(
+            0,
+            1,
+            flow_save::VersionSupportedSlotGates {
+                record_hit: true,
+                version_string_match: false,
+            }
+        ),
+        None,
+        "门③版本串失配跳写（0x6f029a26 je）"
+    );
+    assert_eq!(
+        flow_save::version_supported_slot_write(0, 0, GATES_PROVEN),
+        None,
+        "门② index<version jae 跳写（0<0 假）"
+    );
+
+    // 初始化循环：新会话零表（BSS 语义）起步。
+    let all_proven = [GATES_PROVEN; 2];
+    let mut roc = [0, 0];
+    flow_save::version_supported_table_init(&mut roc, 0, all_proven);
+    assert_eq!(roc, [0, 0], "RoC（v=0）循环全跳写＝表保持零");
+    let mut tft = [0, 0];
+    flow_save::version_supported_table_init(&mut tft, 1, all_proven);
+    assert_eq!(tft, [1, 0], "TFT（v=1）仅 slot0 写 1、slot1 jae 跳写");
+
+    // 跳写保留原槽值（E7 毒化保持同口径）：预置毒值表过完整写门。
+    let mut poison = [0xdead_i32, 0xbeef];
+    flow_save::version_supported_table_init(&mut poison, 1, all_proven);
+    assert_eq!(
+        poison,
+        [1, 0xbeef],
+        "slot0 过门写 1、slot1 毒化保持（E7 ['0xdead','0xbeef']）"
+    );
+    let mut poison_roc = [0xdead_i32, 0xbeef];
+    flow_save::version_supported_table_init(&mut poison_roc, 0, all_proven);
+    assert_eq!(poison_roc, [0xdead, 0xbeef], "v=0 两槽全跳写＝毒化全保持");
+
+    // 无符号比较机械边界（cmp/jae/sbb 全程无符号；-1 位型=0xffffffff）：
+    // 门② 0,1 < 0xffffffff 过、写值 0xffffffff≥1/2 → [1,1]。机械转录推论，
+    // 不宣称运行期 -1 哨兵行为（版本源 FUN_6f313340 沿留）。
+    let mut sentinel = [0, 0];
+    flow_save::version_supported_table_init(&mut sentinel, -1, all_proven);
+    assert_eq!(sentinel, [1, 1], "无符号幂语机械推论（-1 位型）");
+
+    // 读侧域外（查询参数 -1、2——VER-S1 直读面之外结构化拒面）。
+    assert_eq!(
+        flow_save::version_supported([1, 0], -1),
+        None,
+        "查询 -1 域外"
+    );
+    assert_eq!(flow_save::version_supported([1, 0], 2), None, "查询 2 域外");
 }
 
 #[test]

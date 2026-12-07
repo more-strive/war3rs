@@ -17,7 +17,8 @@ use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_runtime::misc_ui_flow::flow_save::{
     apply_map_flag, game_speed_update, path_is_safe, version_compatible, version_supported,
-    SaveIoEvent, SaveIoKind, COPY_SAVE_CAP, EVENT_COPY_SAVE_GAME_A, EVENT_COPY_SAVE_GAME_B,
+    version_supported_table_init, SaveIoEvent, SaveIoKind, COPY_SAVE_CAP, EVENT_COPY_SAVE_GAME_A,
+    EVENT_COPY_SAVE_GAME_B,
 };
 use crate::world_runtime::misc_ui_flow::strip_extension;
 
@@ -32,10 +33,17 @@ const GATE_CAP: &str = "[CGameState+0x3e8] >= 16";
 const PRELOAD_CLOCK_UNWIRED: &str =
     "PreloadGen GetTickCount 注入钟未接线（宿主 set_preload_clock_ms 缺省 None——禁静默 0）";
 
-/// `VersionSupported` 表 `0x6fbb80e0` 盘面无原始数据（`.data` 未初始化段），运行期
-/// 写方未取证且宿主未注入。
-const VERSION_TABLE_UNKNOWN: &str =
-    "VersionSupported 表 [0x6fbb80e0] 位于 .data 未初始化段——运行期写方未取证、宿主未注入";
+/// `VersionSupported` 表初始化所需会话运行版本缺失（`FUN_6f029960` 写门输入
+/// `[ebp-0x60]`——源 `FUN_6f313340` Storm 结构契约沿留，宿主经 `map_host.version`
+/// 注入；E-0319 增补 JGAP-EV Q8）。
+const VERSION_SESSION_VERSION_MISSING: &str =
+    "VersionSupported 表初始化所需会话运行版本缺失（FUN_6f029960 写门输入——宿主经 map_host.version 注入）";
+
+/// `VersionSupported` 表初始化所需两槽门输入缺失（记录命中 `FUN_6f1206dc`／版本串
+/// 匹配 `FUN_6f0545c0`——Storm 依赖段沿留，宿主经 `map_host.version_supported_gates`
+/// 注入；E-0319 增补 JGAP-EV Q8）。
+const VERSION_INIT_GATES_MISSING: &str =
+    "VersionSupported 表初始化所需两槽门输入缺失（记录命中 FUN_6f1206dc／版本串匹配 FUN_6f0545c0——Storm 依赖段沿留，宿主未注入）";
 
 pub(super) fn dispatch(
     core: &mut TickExecCore,
@@ -117,10 +125,24 @@ pub(super) fn dispatch(
                 None => Err(unsupported(name, VERSION_DOMAIN)),
             }
         }
-        // 表 [ver*4+0x6fbb80e0] 落 .data 未初始化段——值由会话宿主注入。
+        // 表 [ver*4+0x6fbb80e0] 落 .data 未初始化段（BSS 语义零表；E-0319 增补
+        // JGAP-EV Q8＝运行期写方 FUN_6f029960 已取证）：调用方显式注入表优先；
+        // 未注入时会话版本＋两槽门输入齐备则按初始化写门从零表推导，任一缺失
+        // →结构化拒（原因分列，不猜表值）。
         "VersionSupported" => {
-            let Some(table) = core.map_host.version_supported else {
-                return Some(Err(unsupported(name, VERSION_TABLE_UNKNOWN)));
+            let table = match core.map_host.version_supported {
+                Some(t) => t,
+                None => {
+                    let Some(version) = core.map_host.version else {
+                        return Some(Err(unsupported(name, VERSION_SESSION_VERSION_MISSING)));
+                    };
+                    let Some(gates) = core.map_host.version_supported_gates else {
+                        return Some(Err(unsupported(name, VERSION_INIT_GATES_MISSING)));
+                    };
+                    let mut derived = [0, 0];
+                    version_supported_table_init(&mut derived, version, gates);
+                    derived
+                }
             };
             match version_supported(table, int_arg(args, 0)) {
                 Some(b) => Ok(bool_slot(b)),

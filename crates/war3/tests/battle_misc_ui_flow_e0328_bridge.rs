@@ -904,7 +904,8 @@ fn flow_version_and_map_flag_bridge() {
     );
     assert_eq!(iv(&mut core, "IsGameTypeSupported", &[i(0x10)]), 1);
     assert_eq!(iv(&mut core, "IsGameTypeSupported", &[i(0x20)]), 0);
-    // 版本：矩阵对照 map_host.version；VersionSupported 表宿主注入。
+    // 版本：矩阵对照 map_host.version；VersionSupported 显式注入表优先
+    // （会话初始化推导见 version_supported_init_bridge）。
     core.map_host_mut().version = Some(0);
     assert_eq!(iv(&mut core, "VersionCompatible", &[i(0)]), 1);
     assert_eq!(iv(&mut core, "VersionCompatible", &[i(1)]), 0);
@@ -914,8 +915,13 @@ fn flow_version_and_map_flag_bridge() {
     let e = err(&mut core, "VersionCompatible", &[i(2)]);
     assert!(e.what.contains("超出 {0,1}"), "矩阵外读未取证：结构化拒");
     assert_eq!(e.anchor, 0x6f1f_b6c0);
+    // 无显式表且会话版本缺失（map_host.version 已被上面 Some(1) 注入→先清回）。
+    core.map_host_mut().version = None;
     let e = err(&mut core, "VersionSupported", &[i(0)]);
-    assert!(e.what.contains("未初始化段"), "未注入不猜表值");
+    assert!(
+        e.what.contains("会话运行版本缺失"),
+        "初始化输入缺失：结构化拒"
+    );
     assert_eq!(e.anchor, 0x6f1f_b6e0);
     core.map_host_mut().version_supported = Some([1, 0]);
     assert_eq!(iv(&mut core, "VersionSupported", &[i(0)]), 1);
@@ -923,6 +929,112 @@ fn flow_version_and_map_flag_bridge() {
     assert!(err(&mut core, "VersionSupported", &[i(-1)])
         .what
         .contains("超出 {0,1}"));
+}
+
+/// E-0319 增补 JGAP-EV Q8 消费（2026-12-07）：`VersionSupported` 表初始化写门
+/// （`FUN_6f029960`，写站 `0x6f029a37`）经正常 native 入口的会话接线——
+/// 未初始化会话结构化拒（原因分列）、RoC `[0,0]`、TFT `[1,0]`、门输入不过
+/// 跳写保持零、显式注入表优先、查询域外（`-1`/`2`）拒。纯函数向量见
+/// `battle_misc_ui_flow_e0328::version_supported_init_station_vectors`。
+#[test]
+fn version_supported_init_bridge() {
+    let mut core = TickExecCore::new();
+    // 未初始化会话：版本与门输入双缺→拒（原因＝会话运行版本缺失）。
+    let e = err(&mut core, "VersionSupported", &[i(0)]);
+    assert!(e.what.contains("会话运行版本缺失"), "双缺先报版本缺失");
+    assert_eq!(e.anchor, 0x6f1f_b6e0);
+    // 仅版本（TFT）缺门输入→拒（原因＝门输入缺失）。
+    core.map_host_mut().version = Some(1);
+    let e = err(&mut core, "VersionSupported", &[i(0)]);
+    assert!(e.what.contains("两槽门输入缺失"), "门输入缺失分列");
+    // 仅门输入缺版本→拒（原因＝会话运行版本缺失）。
+    core.map_host_mut().version = None;
+    core.map_host_mut().version_supported_gates = Some(
+        [flow_save::VersionSupportedSlotGates {
+            record_hit: true,
+            version_string_match: true,
+        }; 2],
+    );
+    let e = err(&mut core, "VersionSupported", &[i(0)]);
+    assert!(e.what.contains("会话运行版本缺失"), "版本缺失分列");
+
+    // RoC 会话（版本=0、已证初始化条件）：零表起步→[0,0]——两合法槽布尔回执
+    // 均 false（写门 `jae` 全跳写）。
+    core.map_host_mut().version = Some(0);
+    assert_eq!(iv(&mut core, "VersionSupported", &[i(0)]), 0, "RoC slot0");
+    assert_eq!(iv(&mut core, "VersionSupported", &[i(1)]), 0, "RoC slot1");
+
+    // TFT 会话（版本=1、已证初始化条件）：slot0 过门写 1→true；slot1 `jae` 跳写
+    // 保持零→false（版本号<表项数的槽位恒不可达，E7 定谳）。
+    core.map_host_mut().version = Some(1);
+    assert_eq!(
+        iv(&mut core, "VersionSupported", &[i(0)]),
+        1,
+        "TFT slot0 写 1"
+    );
+    assert_eq!(
+        iv(&mut core, "VersionSupported", &[i(1)]),
+        0,
+        "TFT slot1 跳写保持 BSS"
+    );
+
+    // 门输入不过的会话（slot0 记录未命中）：slot0 跳写保持零→false。
+    core.map_host_mut().version_supported_gates = Some([
+        flow_save::VersionSupportedSlotGates {
+            record_hit: false,
+            version_string_match: true,
+        },
+        flow_save::VersionSupportedSlotGates {
+            record_hit: true,
+            version_string_match: true,
+        },
+    ]);
+    assert_eq!(
+        iv(&mut core, "VersionSupported", &[i(0)]),
+        0,
+        "记录未命中 slot0 跳写保持零"
+    );
+    assert_eq!(iv(&mut core, "VersionSupported", &[i(1)]), 0);
+
+    // 显式注入表优先（调用方单源；推导面不参与）：[1,1] 的 slot1=true 是推导面
+    // 无法产生的值（证明直读显式表）。
+    core.map_host_mut().version_supported = Some([1, 1]);
+    assert_eq!(iv(&mut core, "VersionSupported", &[i(0)]), 1);
+    assert_eq!(
+        iv(&mut core, "VersionSupported", &[i(1)]),
+        1,
+        "显式表 slot1 直读"
+    );
+    // 显式表在场时会话输入缺失也不拒（推导面不参与）。
+    core.map_host_mut().version = None;
+    core.map_host_mut().version_supported_gates = None;
+    assert_eq!(
+        iv(&mut core, "VersionSupported", &[i(1)]),
+        1,
+        "显式表在场无需会话输入"
+    );
+
+    // 查询域外（-1、2）：直读面之外结构化拒。
+    core.map_host_mut().version_supported = None;
+    core.map_host_mut().version = Some(1);
+    core.map_host_mut().version_supported_gates = Some(
+        [flow_save::VersionSupportedSlotGates {
+            record_hit: true,
+            version_string_match: true,
+        }; 2],
+    );
+    assert!(
+        err(&mut core, "VersionSupported", &[i(-1)])
+            .what
+            .contains("超出 {0,1}"),
+        "查询 -1 域外拒"
+    );
+    assert!(
+        err(&mut core, "VersionSupported", &[i(2)])
+            .what
+            .contains("超出 {0,1}"),
+        "查询 2 域外拒"
+    );
 }
 
 #[test]
