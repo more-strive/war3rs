@@ -1255,6 +1255,7 @@ fn t14_c2_pane_sync_display_texts_and_minimap_overlay() {
         max_players_icon: None,
         auth_icon: None,
         is_fallback: true,
+        auth_kind: war3::glue::mapinfo::AUTH_KIND_UNKNOWN_DEFAULT,
         w3i_flags: None,
         minimap_source: MinimapPreviewSource::UnknownPlaceholder,
     };
@@ -1397,6 +1398,7 @@ fn t16_c2_top_row_applied_geometry() {
         max_players_icon: (!fallback).then_some(MAX_PLAYERS_ICON_TABLE[0]),
         auth_icon: auth.then_some(AUTH_ICON_TABLE[2].1),
         is_fallback: fallback,
+        auth_kind: war3::glue::mapinfo::AUTH_KIND_UNKNOWN_DEFAULT,
         w3i_flags: Some(0),
         minimap_source: MinimapPreviewSource::Cleared,
     };

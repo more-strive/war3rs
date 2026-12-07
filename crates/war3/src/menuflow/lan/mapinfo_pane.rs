@@ -14,36 +14,40 @@
 //! `resolve_key` 展开；已展开文本（`WorldEditLookupTable` 展开、`.w3i` 原文）原样透传。
 //!
 //! **未决（证据未闭合前不猜）**：
-//! - `MapDescValue` 多行截断（`LoadMapInfo` `0x6f2b3b8b`：`[+0x180]!=0` ⇒ `FUN_6f2a23d0`
-//!   按宽/字高折行截断；体未逐句）——本面原样写全文，不折行不截高；
 //! - 顶行 `w_name`：原版取 `FUN_6f17fb90(字体, 文本)` 真字形串宽——2026-12-05（菜单台账第
 //!   106 轮 ②）起 [`sync_map_info_pane_with`] 带测量器时取 `render::text_extent_of` 同源真测
 //!   （子屏叠层同持该回调 ⇒ 与 `MapNameValue` 帧矩形同源）；无测量器（测试/无字体档）
 //!   [`sync_map_info_pane`] 保持 `default_text_extent_ui` 估测读数；
 //! - 归档内小地图真图（`MinimapPreviewSource::MapArchiveEntry`）解码沿留，本面只落占位图。
+//!
+//! **2026-12-07 S9ROWS-W 消费（菜单台账 R122）**：
+//! - `MapDescValue` 折行/截断自 [`map_desc_display_text`] 承载接线（`FUN_6f2a23d0` 全式，
+//!   E-0331 增补 S9ROWS-EV 闭未决 b）——A=`st.offset_180`、B=`MapDescValue` 帧
+//!   FrameFont 字号（度量链出值承载）、C=`Layout` w1；回退支不折行（原版体首早退面）；
+//!   折行体内环沿留（承载＝0x20 空格贪心＋`'\n'` 拼接），量宽经测量器（真测＝候选行
+//!   scratch 节点测宽）/估测双路；
+//! - 顶行认证状态＝显示快照 `auth_kind`（E-0317 增补 S9ROWS-EV Q5 选站分支；表外
+//!   kind＝无图标面——`AUTH_STATUS_PRESENT` 硬编码退役，kind 缺省显式 Unknown=3 保持）。
 
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::LayoutRect;
-use crate::fdf::tree::FrameTree;
+use crate::fdf::tree::{FrameTree, TextValue};
 use crate::glue::mapinfo::layout_e0331::{
     self as pane, MapInfoPaneLayout, PaneAnchor, PaneFrame, PaneWrite,
 };
-use crate::glue::mapinfo::MapInfoDisplay;
+use crate::glue::mapinfo::{map_desc_display_text, MapInfoDisplay};
 use crate::render::frameui::{
-    default_text_extent_ui, MapInfoIconOverlay, TextSizeFn, WidgetRenderOverlay,
+    MapInfoIconOverlay, TextSizeFn, WidgetRenderOverlay, default_text_extent_ui,
+    text_font_height_ui,
 };
 
 use super::super::runtime::ui_scale_of;
-use super::subscreen::{SubScreenInstance, MAP_INFO_PANE};
 use super::LanSubScreens;
+use super::subscreen::{SubScreenInstance, MAP_INFO_PANE};
 
 /// `MapInfoPane.fdf` `MinimapImage` 的 `Width/Height`（`Layout` 体内 `vt+0x18` 出参的静态承载——
 /// 该值只进横排支的 `w2`；纵排门恒 1 的屏 5/8/9/11 不参与）。
 pub const MINIMAP_EXTENT_UI: f32 = 0.13125;
-
-/// 有认证图标时的认证状态读数（E-0317⑤：认证状态未解析 ⇒ 显式 `Unknown` 类别 `kind=3`；
-/// 顶行门只判 `== 2`）。
-const AUTH_STATUS_PRESENT: u32 = 3;
 
 /// 把 `Layout`／`LoadMapInfo` 写序列落到子屏实例。
 ///
@@ -75,10 +79,13 @@ pub fn apply_pane_writes(inst: &mut SubScreenInstance, writes: &[PaneWrite]) {
 }
 
 /// 显示快照 → 值帧文本（`(帧, 快照字段)` 对位＝E-0317⑤ 14 帧表；快照缺席＝全空）。
+/// `desc_override`＝`MapDescValue` 折行/截断后的显示文本（`FUN_6f2a23d0` 承载出参；
+/// `None`＝按快照原文——回退支/A==0 面）。
 fn write_value_texts(
     inst: &mut SubScreenInstance,
     display: Option<&MapInfoDisplay>,
     resolve_key: &dyn Fn(&str) -> String,
+    mut desc_override: Option<String>,
 ) {
     let frames = [
         PaneFrame::MapNameValue,
@@ -99,8 +106,16 @@ fn write_value_texts(
             d.map_desc.clone(),
         ],
     };
-    for (frame, raw) in frames.into_iter().zip(raw) {
-        let text = if raw.is_empty() {
+    for (k, (frame, raw)) in frames.into_iter().zip(raw).enumerate() {
+        let text = if k == 5 {
+            // `MapDescValue` 折行面（先 resolve_key 后折行——承载口径：折行作用于
+            // 展开后的显示串）；`None`＝回退支/A==0 原文（resolve_key 原路）。
+            match desc_override.take() {
+                Some(wrapped) => wrapped,
+                None if raw.is_empty() => raw,
+                None => resolve_key(&raw),
+            }
+        } else if raw.is_empty() {
             raw
         } else {
             resolve_key(&raw)
@@ -152,7 +167,44 @@ pub fn sync_map_info_pane_with(
         inst,
         &pane::layout_writes(st, true, pane_width_ui, MINIMAP_EXTENT_UI),
     );
-    write_value_texts(inst, display, resolve_key);
+
+    // `MapDescValue` 折行/截断（`FUN_6f2a23d0` 承载，E-0331 增补 S9ROWS-EV 闭未决 b；
+    // 2026-12-07 S9ROWS-W）：回退支不折行（原版体首早退面）；A=`st.offset_180`
+    // （屏 5=0.0625/屏 9=0.10625/他屏 0=原样支）、B=`MapDescValue` 帧 FrameFont 字号
+    // （度量链出值承载）、C=`Layout` w1（纵排=pane 宽/横排=w2）。
+    let desc_override = display
+        .filter(|d| !d.is_fallback && st.offset_180 > 0.0)
+        .map(|d| {
+            let node = inst
+                .node(PaneFrame::MapDescValue.name())
+                .and_then(|n| inst.tree.node(n))
+                .cloned()
+                .expect("MapDescValue 节点在树");
+            let measure = |s: &str| -> f32 {
+                let mut scratch = node.clone();
+                scratch.text = Some(TextValue {
+                    source: String::new(),
+                    value: s.to_string(),
+                });
+                match measurer {
+                    Some(m) => m(&scratch)[0].unwrap_or(0.0),
+                    None => default_text_extent_ui(&scratch, None)[0].unwrap_or(0.0),
+                }
+            };
+            let b_row_h = text_font_height_ui(&node);
+            let c_line_w = if st.vertical {
+                pane_width_ui
+            } else {
+                pane_width_ui - MINIMAP_EXTENT_UI - pane::WIDTH_TRIM_HORIZONTAL
+            };
+            let resolved = if d.map_desc.is_empty() {
+                String::new()
+            } else {
+                resolve_key(&d.map_desc)
+            };
+            map_desc_display_text(&resolved, st.offset_180, b_row_h, c_line_w, &measure)
+        });
+    write_value_texts(inst, display, resolve_key, desc_override);
 
     // 两图标：快照给贴图＝换绑并显示；快照无（回退支/Clear）＝隐藏（E-0317⑤ 回退支两图标隐藏）。
     for (frame, tex) in [
@@ -173,6 +225,8 @@ pub fn sync_map_info_pane_with(
 
     // 顶行定位（`LoadMapInfo 0x6f2b3c95..0x6f2b3ecc`）：回退支（地图头/归档解析失败）在体首
     // 早退——不定位、两图标保持隐藏；非回退按地图名空门与认证状态落写（后写定两图标终态）。
+    // 认证状态＝快照 `auth_kind`（E-0317 增补 S9ROWS-EV Q5 选站分支；表内 kind 直传，
+    // 表外/kind==2＝无图标面 `AUTH_STATUS_NO_ICON`——kind 值源沿留，缺省显式 Unknown=3）。
     if let Some(d) = display.filter(|d| !d.is_fallback) {
         let name = inst.text_of(PaneFrame::MapNameValue.name()).to_string();
         // 地图名帧宽＝运行期文本的自适应宽（原版 `CTextFrame::sub[6]`＝`FUN_6f17fb90` 不折行
@@ -193,17 +247,18 @@ pub fn sync_map_info_pane_with(
         if !name.is_empty() {
             inst.set_width(PaneFrame::MapNameValue.name(), w_name as f64);
         }
+        let auth_status = if d.auth_icon.is_some() {
+            d.auth_kind
+        } else {
+            pane::AUTH_STATUS_NO_ICON
+        };
         apply_pane_writes(
             inst,
             &pane::top_row_writes(
                 name.is_empty(),
                 frame_width_ui(inst, PaneFrame::MaxPlayersIcon),
                 w_name,
-                if d.auth_icon.is_some() {
-                    AUTH_STATUS_PRESENT
-                } else {
-                    pane::AUTH_STATUS_NO_ICON
-                },
+                auth_status,
                 frame_width_ui(inst, PaneFrame::AuthIcon),
                 st.row_gap,
             ),

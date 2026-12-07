@@ -260,6 +260,10 @@ impl LanJoinState {
                         COLOR_ROW_TEXT_NORMAL
                     }),
                     badge: Some(format!("{}/{}", g.current_players, g.max_players)),
+                    text_pad_px: None,
+                    badge_color: None,
+                    text_shadow_delta_px: None,
+                    badge_shadow_delta_px: None,
                 });
             }
         }
@@ -1035,6 +1039,10 @@ impl LanChatroomState {
                             COLOR_ROW_TEXT_NORMAL
                         }),
                         badge: None,
+                        text_pad_px: None,
+                        badge_color: None,
+                        text_shadow_delta_px: None,
+                        badge_shadow_delta_px: None,
                     });
                 }
             }

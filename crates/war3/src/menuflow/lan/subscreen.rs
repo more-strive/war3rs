@@ -52,6 +52,9 @@ type TexturePayload = (u32, u32, Vec<u8>);
 
 /// 屏 9 列表框子屏（`MapListBox.fdf`：背板＋滚动条）。
 pub const MAP_LIST_BOX: &str = "MapListBox";
+/// 屏 9 列表框子屏滚动条帧名（`MapListBox.fdf` `Frame "SCROLLBAR"`；E-0169 增补
+/// S9ROWS-EV Q1/Q2 槽 72 写站目标 `[+0x238]`）。
+pub const MAP_LIST_SCROLL_BAR: &str = "MapListScrollBar";
 /// 屏 8 列表框子屏（`ListBoxWar3.fdf`：背板＋滚动条）。
 pub const LIST_BOX_WAR3: &str = "ListBoxWar3";
 /// 地图信息子屏（`MapInfoPane.fdf`；`CMapInfoPane`）。
@@ -726,6 +729,7 @@ mod tests {
             max_players_icon: Some(crate::glue::mapinfo::MAX_PLAYERS_ICON_TABLE[0]),
             auth_icon: auth.then_some(crate::glue::mapinfo::AUTH_ICON_TABLE[2].1),
             is_fallback: false,
+            auth_kind: crate::glue::mapinfo::AUTH_KIND_UNKNOWN_DEFAULT,
             w3i_flags: Some(0),
             minimap_source: crate::glue::mapinfo::MinimapPreviewSource::Cleared,
         }
@@ -893,8 +897,12 @@ mod tests {
             )
             .expect("MapListContainer 布局矩形");
             let row_h = crate::glue::maplist::ROW_HEIGHT_UI * m.ui_scale();
+            // 行带命中域＝屏 9 槽 72 钉面（E-0169 增补 S9ROWS-EV Q1/Q2：顶内缩
+            // 0.013125f，2026-12-07 S9ROWS-W 行锚消费——旧行为「行自容器顶起」为本刀
+            // 前承载，命中带自本刀起含顶/底内缩）。
+            let inset = crate::glue::maplist::LIST_BOX_INSET_UI * m.ui_scale();
             let cx = ((lr[0] + lr[2]) * 0.5) as i32;
-            let cy = (lr[1] + row as f32 * row_h + row_h * 0.5) as i32;
+            let cy = (lr[1] + inset + row as f32 * row_h + row_h * 0.5) as i32;
             m.rt.timer_clock_secs = at_secs;
             for pressed in [true, false] {
                 crate::menuflow::mouse::feed_button(

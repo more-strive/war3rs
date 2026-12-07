@@ -249,6 +249,10 @@ pub const ROW_ICON_TABLE: [&str; 7] = [
 
 /// 列表行选中高亮底框 ARGB（`DAT_6fb68ec0 = 0x990000ff`；E-0317④）。
 pub const COLOR_SEL_HIGHLIGHT_BG: u32 = 0x9900_00ff;
+/// 列表行**次级**高亮框 ARGB（`[0x6fb68ebc] = 0x228888ff`；E-0317 增补 S9ROWS-EV Q7
+/// 构造站新钉）。**显示条件沿留**：`+0x1f4` 框何时 Show 不在库——本常量只登记色值
+/// 与构造面，不发明悬停等行为。
+pub const COLOR_ROW_HIGHLIGHT_SECONDARY: u32 = 0x2288_88ff;
 /// 列表行普通文字 ARGB（`DAT_6fb68ec8 = 0xffffffff`；E-0317④）。
 pub const COLOR_ROW_TEXT_NORMAL: u32 = 0xffff_ffff;
 /// 列表行聚焦且选中文字 ARGB（`DAT_6fb68ed0 = 0xffffcc00`；E-0317④）。
@@ -257,6 +261,19 @@ pub const COLOR_ROW_TEXT_FOCUSED_SEL: u32 = 0xffff_cc00;
 pub const COLOR_ROW_TEXT_PARENT_DIR: u32 = 0xffaa_aaaa;
 /// 列表行版本/资料片不符文字 ARGB（`DAT_6fb68f60 = 0xff666666`；E-0317④）。
 pub const COLOR_ROW_TEXT_VER_MISMATCH: u32 = 0xff66_6666;
+/// 玩家数角标主色 ARGB（`FUN_6f0aa210(&0xFFFCD211)` 主色站＝金 (252,210,17)；
+/// E-0317 增补 S9ROWS-EV Q7，与产品模板金色同值——事实④四色规则未含角标色的补钉）。
+pub const COLOR_ROW_BADGE: u32 = 0xfffc_d211;
+/// 行子件文字阴影色 ARGB（`FUN_6f0a9390` 影站首参 `0xff000000`；E-0317 增补
+/// S9ROWS-EV Q7——显示名与角标两影同色）。
+pub const COLOR_ROW_TEXT_SHADOW: u32 = 0xff00_0000;
+/// 显示名阴影偏移 FDF UI 域（`{+0.002f, −0.002f}`＝`0x3b03126f`/`0xbb03126f`；
+/// E-0317 增补 S9ROWS-EV Q7——事实④阴影偏移 0.002f 的字节钉；y-up 域，出字换算
+/// 经 `shadow_offset_e0234`）。
+pub const ROW_NAME_SHADOW_OFFSET_UI: [f32; 2] = [0.002, -0.002];
+/// 玩家数角标阴影偏移 FDF UI 域（`{+0.001f, −0.001f}`＝`0x3a83126f`/`0xba83126f`；
+/// E-0317 增补 S9ROWS-EV Q7；y-up 域）。
+pub const ROW_BADGE_SHADOW_OFFSET_UI: [f32; 2] = [0.001, -0.001];
 /// 版本兼容魔数（`0x1b` = 1.27 主版本；E-0317④ `cmp eax, 0x1b`）。
 pub const MAP_VERSION_COMPAT: i32 = 0x1b;
 
@@ -387,11 +404,20 @@ pub struct MapInfoDisplay {
     pub max_players_icon: Option<&'static str>,
     pub auth_icon: Option<&'static str>,
     pub is_fallback: bool,
+    /// 认证类别 kind（`LoadMapInfo` 选站输入；`[面板+0x18c]` 缓存域，E-0317 增补
+    /// S9ROWS-EV Q5）。**值源沿留**：kind 在 WorldLoad 解析域的填充内环未取证——
+    /// 显式输入，缺省 [`AUTH_KIND_UNKNOWN_DEFAULT`]＝显式 Unknown（消费注记一在档
+    /// 声明）；`auth_icon`＝表 [`AUTH_ICON_TABLE`] 线性搜（kind==2＝不在表＝无图标）。
+    pub auth_kind: u32,
     /// `.w3i` 地图旗标（`bit0 = MAP_HIDE_MINIMAP`，E-0321③）。
     pub w3i_flags: Option<u32>,
     /// `MinimapImage` 预览解析源（E-0321③）。
     pub minimap_source: MinimapPreviewSource,
 }
+
+/// 认证类别显式缺省（kind=3＝表内 `Icon-Map-Unknown`；kind 值填充内环沿留的显式
+/// 输入声明，E-0317 消费注记一在档）。
+pub const AUTH_KIND_UNKNOWN_DEFAULT: u32 = 3;
 
 /// 从路径提取裸文件名（去目录与扩展名；对应 `FUN_6f154050` 回退名形）。
 pub fn bare_map_filename(path: &str) -> String {
@@ -480,8 +506,10 @@ pub fn parse_map_info_from_w3i_bytes_with_table(
     } else {
         Some(MAX_PLAYERS_ICON_TABLE[1])
     };
-    // 认证状态未解析（E-0317 未决②）→ 显式 Unknown (kind=3)
-    let auth_icon = auth_icon_for_kind(3);
+    // 认证 kind 值源沿留（E-0317 增补 S9ROWS-EV Q5 闭选站分支；填充内环沿留）→
+    // 显式缺省 Unknown (kind=3)，图标＝表线性搜（kind==2＝不在表＝无图标）。
+    let auth_kind = AUTH_KIND_UNKNOWN_DEFAULT;
+    let auth_icon = auth_icon_for_kind(auth_kind);
     let minimap_source = match has_minimap_entry {
         Some(probe) => resolve_minimap_preview(Some(path), Some(info.flags), false, probe),
         None => resolve_minimap_preview(Some(path), Some(info.flags), false, &|_| false),
@@ -496,6 +524,7 @@ pub fn parse_map_info_from_w3i_bytes_with_table(
         max_players_icon,
         auth_icon,
         is_fallback: false,
+        auth_kind,
         w3i_flags: Some(info.flags),
         minimap_source,
     }
@@ -504,6 +533,86 @@ pub fn parse_map_info_from_w3i_bytes_with_table(
 /// 兼容无配置表调用形（透传 `table=None`，尺寸/地貌回退 `WESTRING_UNKNOWN`）。
 pub fn parse_map_info_from_w3i_bytes(path: &str, w3i: Option<&[u8]>) -> MapInfoDisplay {
     parse_map_info_from_w3i_bytes_with_table(path, w3i, None, None)
+}
+
+// ─────────────────────────
+// `MapDescValue` 多行折行/截断（E-0331 增补 S9ROWS-EV 闭未决 b：`FUN_6f2a23d0` 全式，
+// 2026-12-07 S9ROWS-W 消费；向量＝`evidence/summaries/s9rows-ev-static.txt` Q6 段）
+// ─────────────────────────
+
+/// 逐行拷贝字节上限（`FUN_6f120634` 拷入 0x200 局部；站 0x6f2a24ee/f5）。
+pub const MAP_DESC_LINE_CAP_BYTES: usize = 0x200;
+
+/// `FUN_6f2a23d0` 产品承载：`MapDescValue` 的显示文本（折行截断面）。
+///
+/// - `A`＝`[pane+0x180]` 最大高（屏 5=0.0625／屏 9=0.10625，`slot55` 尾写；调用站
+///   0x6f2b3b8b/bf5 门：**非零 ⇒ 本式截断、零 ⇒ SStrCopy 原样拷入**）；
+/// - `row_height_ui`＝B 行高（度量链出值承载：`MapDescValue` 帧 FrameFont 字号 UI）；
+/// - `line_width_ui`＝C 行宽（`Layout` w1＝纵排 pane 宽）；
+/// - `measure`＝行宽度量闭包（E-0334 C9 测宽承载或内置估测——折行体内环
+///   `FUN_6f17fda0` 行布局沿留，E-0165 增补在档，产品承载＝0x20 空格贪心折行）。
+///
+/// 全式（E-0331 增补 S9ROWS-EV）：`max_lines=(int)(A/B)`（站 0x6f2a240f＋`0x6f7712e0`
+/// 取整）→ 折行 → 行数 0→空串；行数 1→整串；否则 `N=min(折行数, max_lines)`
+/// （cmovb 0x6f2a24be）取前 N 行；逐行 0x200 字节上限；拼接（站 0x6f2a2517——原体
+/// 逐行 strcpy/strcat 无分隔钉，产品多行出字面以 `'\n'` 分隔承载）；**无省略号**
+/// （负结论字节钉——体零 `FUN_6f2a2540` 调用）。
+pub fn map_desc_display_text(
+    desc: &str,
+    max_height_ui: f32,
+    row_height_ui: f32,
+    line_width_ui: f32,
+    measure: &dyn Fn(&str) -> f32,
+) -> String {
+    // A==0（屏 8/11 未写）⇒ 原样拷入支（SStrCopy）。
+    if max_height_ui <= 0.0 {
+        return desc.to_string();
+    }
+    let max_lines = (max_height_ui / row_height_ui) as usize;
+    // 0x20 空格贪心折行（承载）：行串测宽 ≤ C 并词、超宽另起；单词超行宽独占一行；
+    // 空串/全空白 ⇒ 折行数 0。
+    let mut lines: Vec<(usize, usize)> = Vec::new();
+    let bytes = desc.as_bytes();
+    let mut idx = 0usize;
+    while idx < bytes.len() {
+        while idx < bytes.len() && bytes[idx] == b' ' {
+            idx += 1;
+        }
+        if idx >= bytes.len() {
+            break;
+        }
+        let start = idx;
+        while idx < bytes.len() && bytes[idx] != b' ' {
+            idx += 1;
+        }
+        let word_end = idx;
+        match lines.last_mut() {
+            Some(last) if measure(&desc[last.0..word_end]) <= line_width_ui => last.1 = word_end,
+            _ => lines.push((start, word_end)),
+        }
+    }
+    match lines.len() {
+        0 => String::new(),
+        // 行数 1 ⇒ 整串拷贝（原文原样）。
+        1 => desc.to_string(),
+        _ => {
+            let take = lines.len().min(max_lines);
+            let mut out = String::new();
+            for (k, &(ls, le)) in lines[..take].iter().enumerate() {
+                if k > 0 {
+                    out.push('\n');
+                }
+                let line = &desc[ls..le];
+                let capped = line.len().min(MAP_DESC_LINE_CAP_BYTES);
+                let mut end = capped;
+                while end > 0 && !line.is_char_boundary(end) {
+                    end -= 1;
+                }
+                out.push_str(&line[..end]);
+            }
+            out
+        }
+    }
 }
 
 fn fallback_map_info(path: &str) -> MapInfoDisplay {
@@ -517,6 +626,7 @@ fn fallback_map_info(path: &str) -> MapInfoDisplay {
         max_players_icon: None,
         auth_icon: None,
         is_fallback: true,
+        auth_kind: AUTH_KIND_UNKNOWN_DEFAULT,
         w3i_flags: None,
         minimap_source: if path.is_empty() {
             MinimapPreviewSource::Cleared

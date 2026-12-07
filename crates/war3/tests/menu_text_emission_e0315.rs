@@ -882,6 +882,7 @@ mod gated {
             max_players_icon: None,
             auth_icon: None,
             is_fallback: false,
+            auth_kind: war3::glue::mapinfo::AUTH_KIND_UNKNOWN_DEFAULT,
             w3i_flags: None,
             minimap_source: MinimapPreviewSource::UnknownPlaceholder,
         };

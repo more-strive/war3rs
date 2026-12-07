@@ -2271,8 +2271,15 @@ impl MenuRuntime {
                                 )
                                 .max(10) as f32;
                                 let pad_px = crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * ui_scale;
+                                // 影色（E-0317 增补 S9ROWS-EV Q7：`0xff000000`）——屏 9 行
+                                // 钉面携位移（`None`＝旧承载无影）。
+                                let row_shadow_color = crate::glue::mapinfo::argb_to_rgba_f32(
+                                    crate::glue::mapinfo::COLOR_ROW_TEXT_SHADOW,
+                                );
                                 for row in &ov.map_list_rows {
-                                    let tx0 = (row.icon_px[2] + pad_px * 0.35).min(row.row_px[2]);
+                                    let tx0 = (row.icon_px[2]
+                                        + row.text_pad_px.unwrap_or(pad_px * 0.35))
+                                    .min(row.row_px[2]);
                                     let avail_w = (row.row_px[2] - tx0).max(0.0);
                                     if avail_w > 1.0 && !row.text.is_empty() {
                                         let q =
@@ -2290,7 +2297,17 @@ impl MenuRuntime {
                                                 0.0,
                                                 &provider,
                                             );
-                                        slot.list.quads.extend(q);
+                                        // 影先主后（E-0234① 提交序；屏 9 行钉面携位移）。
+                                        match row.text_shadow_delta_px {
+                                            Some(delta) => slot.list.quads.extend(
+                                                crate::render::frameui::shadow_quads_e0234(
+                                                    &q,
+                                                    delta,
+                                                    row_shadow_color,
+                                                ),
+                                            ),
+                                            None => slot.list.quads.extend(q),
+                                        }
                                     }
                                     if let Some(badge) = row.badge.as_deref() {
                                         let bw = (row.icon_px[2] - row.icon_px[0]).max(1.0);
@@ -2302,14 +2319,23 @@ impl MenuRuntime {
                                                 crate::font::MarkupAlign::Center,
                                                 crate::render::frameui::MarkupVAlign::Middle,
                                                 bw,
-                                                [1.0; 4],
+                                                row.badge_color.unwrap_or([1.0; 4]),
                                                 row.icon_px,
                                                 (px_h * 0.85).max(8.0),
                                                 super::MENU_Y_SCALE,
                                                 0.0,
                                                 &provider,
                                             );
-                                        slot.list.quads.extend(q);
+                                        match row.badge_shadow_delta_px {
+                                            Some(delta) => slot.list.quads.extend(
+                                                crate::render::frameui::shadow_quads_e0234(
+                                                    &q,
+                                                    delta,
+                                                    row_shadow_color,
+                                                ),
+                                            ),
+                                            None => slot.list.quads.extend(q),
+                                        }
                                     }
                                 }
                                 // 屏 9 的地图信息自 E-0331 C2 起由 `MapInfoPane` 子屏承载（FDF 帧位＋
@@ -2719,6 +2745,38 @@ impl MenuRuntime {
                                     .cloned()
                                     .unwrap_or_else(|| k.to_string())
                             };
+                            // 屏 9 `MapListBox` 子屏滚动条 slot 72 布局写站（E-0169 增补
+                            // S9ROWS-EV Q1/Q2，2026-12-07 S9ROWS-W）：`SetHeight(h−+0x208−+0x200)`
+                            // ＋`SetPoint(2 TOPRIGHT→容器 TOPRIGHT, −+0x20c, −+0x200)`——容器
+                            // 矩形＝宿主 `MapListContainer` 帧布局矩形（子屏根矩形同源）。
+                            if cur == 9 {
+                                if let Some(inst) = lan_create_extras.as_mut().and_then(|s| {
+                                    s.subscreens.get_mut(super::lan::subscreen::MAP_LIST_BOX)
+                                }) {
+                                    if let Some(c) = inst.container_px(
+                                        &rt.mgr.arena,
+                                        &slot.tree,
+                                        slot.root,
+                                        *host,
+                                        ui_scale,
+                                    ) {
+                                        let h_ui = (c[3] - c[1]) / ui_scale;
+                                        let (h, x_off, y_off) = crate::glue::maplist::listbox_layout::scrollbar_placement_ui(h_ui);
+                                        inst.set_height(
+                                            super::lan::subscreen::MAP_LIST_SCROLL_BAR,
+                                            h as f64,
+                                        );
+                                        inst.set_point(
+                                            super::lan::subscreen::MAP_LIST_SCROLL_BAR,
+                                            crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
+                                            crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
+                                            super::lan::subscreen::MAP_LIST_BOX,
+                                            x_off as f64,
+                                            y_off as f64,
+                                        );
+                                    }
+                                }
+                            }
                             let map_info_icons = {
                                 let subs: Option<&mut LanSubScreens> = match cur {
                                     8 => lan_join.as_mut().map(|s| &mut s.subscreens),

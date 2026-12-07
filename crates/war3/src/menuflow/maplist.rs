@@ -19,11 +19,14 @@ use crate::fdf::tree::FrameTree;
 use crate::glue::mapinfo::{
     argb_to_rgba_f32, hit_test_row, parse_map_info_from_w3i_bytes_with_table, row_badge_text,
     row_effective_text_color, row_icon_for_type, MapInfoDisplay, MapInfoPaneState,
-    WorldEditLookupTable, COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
+    WorldEditLookupTable, COLOR_ROW_BADGE, COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
+    ROW_BADGE_SHADOW_OFFSET_UI, ROW_NAME_SHADOW_OFFSET_UI,
 };
 use crate::glue::maplist::{
-    FilterMode, MapListDoubleClickAction, SkirmishMapBrowser, FILE_LIST_CONTAINER_FRAME,
-    MAP_INFO_PANE_CONTAINER_FRAME, MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
+    FilterMode, MapEntry, MapListDoubleClickAction, SkirmishMapBrowser, ENTRY_TYPE_MAP,
+    ENTRY_TYPE_MAP_UMS, FILE_LIST_CONTAINER_FRAME, MAP_INFO_PANE_CONTAINER_FRAME,
+    MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI, ROW_ITEM_TEXT_GAP_UI, listbox_layout,
+    listbox_row_icon_rect_px,
 };
 use crate::glue::scroll::ListScrollState;
 use crate::glue::sp_meta::{
@@ -33,8 +36,8 @@ use crate::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode};
 use crate::glue::w3f::{parse_w3f_bytes, CampaignInfoDisplay, W3F_ARCHIVE_ENTRY};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    layout_px_rects_with_widgets, MapInfoIconOverlay, MapListRowOverlay, WidgetRenderOverlay,
-    SLOT9_GUARD_VISIBLE_MASK,
+    layout_px_rects_with_widgets, shadow_offset_e0234, MapInfoIconOverlay, MapListRowOverlay,
+    WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// FS 扫描闭包形（`rel` 为 `\` 分隔相对根；返回 `(name, is_dir)` 列表）。
@@ -108,6 +111,12 @@ pub struct SkirmishMapListState {
     pub minimap_probe: Box<MapMinimapProbeFn>,
     /// 真实 `UI\WorldEditData.txt`＋`UI\WorldEditGameStrings.txt` 配置查找表（E-0321 C3）。
     pub world_edit_table: Option<WorldEditLookupTable>,
+    /// 地图显示名提取缓存（`0x6fbee080` 承载；E-0316 增补 S9ROWS-EV 半边提取面，
+    /// 2026-12-07 S9ROWS-W）——屏 9 行标题源：地图项（type 0/1）行标题＝提取成功
+    /// w3i 名／失败回落 `title`（去目录文件名承载，E-0316 在档）。装载失败不缓存、
+    /// 门败留缓存＝[`crate::glue::displayname`] 同语义。`RefCell`＝叠层构建面
+    /// `&self` 借用承载（刷新链单线程）。
+    pub display_name_cache: std::cell::RefCell<crate::glue::displayname::DisplayNameCache>,
     /// Skirmish 右侧子面板切换态（0=`MapInfoPanel` / 1=`AdvancedOptionsPanel`；E-0321 C1）。
     pub panel_mode: SkirmishPanelMode,
     /// `CAdvancedOptionsPane` 7 对控件运行态（Skirmish 默认旗标 `0x648`、禁用 3/5；E-0321 C1）。
@@ -184,6 +193,9 @@ impl SkirmishMapListState {
                 arc.read(entry.as_bytes()).is_ok()
             }),
             world_edit_table: None,
+            display_name_cache: std::cell::RefCell::new(
+                crate::glue::displayname::DisplayNameCache::new(),
+            ),
             panel_mode: SkirmishPanelMode::MapInfo,
             adv_options: AdvancedOptionsState::for_skirmish(),
             custom_campaign_info: None,
@@ -298,8 +310,14 @@ impl SkirmishMapListState {
         else {
             return false;
         };
-        let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
-        let visible_cap = (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize;
+        // 可见容量与行渲染同源（屏 9＝槽 72 钉面公式带四向内缩；他屏＝旧承载无内缩）。
+        let visible_cap = if self.screen_id == 9 {
+            let h_ui = (lr[3] - lr[1]) / ui_scale;
+            crate::glue::maplist::listbox_layout::visible_cap_ui(h_ui)
+        } else {
+            let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+            (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize
+        };
         self.scroll
             .sync_window(self.browser.row_count(), visible_cap);
         let consumed = self.scroll.handle_wheel(delta);
@@ -533,6 +551,35 @@ impl SkirmishMapListState {
         move |path: &str| load_map_info_with(path, loader, probe, table)
     }
 
+    /// 屏 9 行标题源（E-0316 增补 S9ROWS-EV 闭未决2 半边：`FUN_6f76dfc0` 提取面，
+    /// 2026-12-07 S9ROWS-W）：地图项（`type∈{0,1}`）经缓存提取（装载承载＝`.w3i`
+    /// `cstr_08` 名域——原版语义＝`FUN_6f6f0e90` w3i 名读取内环〔沿留〕；门旗承载
+    /// 传 0＝旗产自沿留装载面未钉）；装载失败/空名回落 `title`（去目录文件名承载，
+    /// E-0316 在档）；目录/他类项原样 `title`。
+    fn extracted_row_title(&self, entry: &MapEntry) -> String {
+        let is_map = entry.entry_type == ENTRY_TYPE_MAP || entry.entry_type == ENTRY_TYPE_MAP_UMS;
+        if !is_map {
+            return entry.title.clone();
+        }
+        let w3i = &*self.w3i_loader;
+        let load = move |p: &str| -> Option<(Vec<u8>, u32)> {
+            let bytes = w3i(p)?;
+            let info =
+                crate::mapload::w3i::parse_w3i_info(&bytes, crate::mapload::w3i::W3I_SEGMENTS_FULL)
+                    .ok()?;
+            if info.cstr_08.is_empty() {
+                None
+            } else {
+                Some((info.cstr_08, 0))
+            }
+        };
+        self.display_name_cache
+            .borrow_mut()
+            .extract(&entry.name, load, |_| true)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| entry.title.clone())
+    }
+
     /// 选中地图全路径（Play 链装载请求行承载源；`FUN_6f29be90` 面）。
     pub fn selected_map_path(&self) -> Option<&str> {
         self.browser.selected_path()
@@ -610,10 +657,24 @@ impl SkirmishMapListState {
         });
 
         if let Some(lr) = list_rect {
+            // 屏 9＝`CListBoxWar3` 槽 72 钉面（E-0169 增补 S9ROWS-EV Q1/Q2＋E-0317 增补
+            // S9ROWS-EV Q7 行子件；2026-12-07 S9ROWS-W）；他屏＝旧承载零变化。
+            let pinned = self.screen_id == 9;
             let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
-            let visible_cap = (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize;
+            let visible_cap = if pinned {
+                listbox_layout::visible_cap_ui((lr[3] - lr[1]) / ui_scale)
+            } else {
+                (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize
+            };
             let total = self.browser.row_count();
             let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
+            // 影偏移换算（E-0234① 承载＋y 翻转；emit.rs 同式）。
+            let to_screen_delta = |off: [f32; 2]| -> [f32; 2] {
+                let d = shadow_offset_e0234(off, ui_scale);
+                [d[0], -d[1]]
+            };
+            let name_shadow = to_screen_delta(ROW_NAME_SHADOW_OFFSET_UI);
+            let badge_shadow = to_screen_delta(ROW_BADGE_SHADOW_OFFSET_UI);
             for slot_i in 0..visible_cap {
                 let row_idx = self.first_visible + slot_i;
                 if row_idx >= total {
@@ -622,11 +683,18 @@ impl SkirmishMapListState {
                 let Some(entry) = self.browser.entry_at(row_idx) else {
                     break;
                 };
-                let y0 = lr[1] + slot_i as f32 * row_h;
-                let y1 = (y0 + row_h).min(lr[3]);
-                let icon_size = row_h;
-                let row_px = [lr[0], y0, lr[2], y1];
-                let icon_px = [lr[0], y0, (lr[0] + icon_size).min(lr[2]), y1];
+                let (row_px, icon_px) = if pinned {
+                    let rp = listbox_layout::row_rect_px(lr, ui_scale, slot_i);
+                    (rp, listbox_row_icon_rect_px(rp, ui_scale))
+                } else {
+                    let y0 = lr[1] + slot_i as f32 * row_h;
+                    let y1 = (y0 + row_h).min(lr[3]);
+                    let icon_size = row_h;
+                    (
+                        [lr[0], y0, lr[2], y1],
+                        [lr[0], y0, (lr[0] + icon_size).min(lr[2]), y1],
+                    )
+                };
                 let selected = self.browser.selected_row == Some(row_idx);
                 let text_col = argb_to_rgba_f32(row_effective_text_color(
                     entry,
@@ -634,15 +702,36 @@ impl SkirmishMapListState {
                     self.focused,
                     true,
                 ));
+                // 屏 9 行标题＝显示名提取面（地图项）；他屏＝`title` 承载原样。
+                let text = if pinned {
+                    self.extracted_row_title(entry)
+                } else {
+                    entry.title.clone()
+                };
+                let (text_pad_px, badge_color, text_shadow_delta_px, badge_shadow_delta_px) =
+                    if pinned {
+                        (
+                            Some(ROW_ITEM_TEXT_GAP_UI * ui_scale),
+                            Some(argb_to_rgba_f32(COLOR_ROW_BADGE)),
+                            Some(name_shadow),
+                            Some(badge_shadow),
+                        )
+                    } else {
+                        (None, None, None, None)
+                    };
                 overlay.map_list_rows.push(MapListRowOverlay {
                     row_px,
                     icon_px,
                     icon_tex: row_icon_for_type(entry.entry_type),
                     selected,
                     sel_bg_color: sel_bg,
-                    text: entry.title.clone(),
+                    text,
                     text_color: text_col,
                     badge: row_badge_text(entry),
+                    text_pad_px,
+                    badge_color,
+                    text_shadow_delta_px,
+                    badge_shadow_delta_px,
                 });
             }
         }
@@ -782,8 +871,16 @@ impl SkirmishMapListState {
             return SkirmishMapClickOutcome::NotHandled;
         }
         let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+        // 屏 9＝槽 72 钉面行带（顶/底内缩 0.013125f：命中域=行带矩形，顶 13.125px
+        // 空带不命中行）；他屏＝旧承载容器全域。
+        let hit_band = if self.screen_id == 9 {
+            let inset = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale;
+            [lr[0] + inset, lr[1] + inset, lr[2] - inset, lr[3] - inset]
+        } else {
+            lr
+        };
         let Some(row) = hit_test_row(
-            lr,
+            hit_band,
             row_h,
             self.first_visible,
             self.browser.row_count(),

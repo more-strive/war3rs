@@ -64,6 +64,8 @@
 pub mod bnet;
 pub mod bngate;
 pub mod builders;
+// E-0316 增补 S9ROWS-EV 消费刀（2026-12-07 S9ROWS-W）：地图显示名提取半边（FUN_6f76dfc0 体）＋路径缓存。
+pub mod displayname;
 // E-0322 消费刀（2026-12-02 M21）：Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景路径解析。
 pub mod campaign;
 // E-0329 消费刀（2026-12-03 M22）：Campaigns.w3p 纯文本 INI 读写与 64 位有符号十进制 %I64d 往返。

@@ -76,6 +76,20 @@ pub struct MapListRowOverlay {
     pub text_color: [f32; 4],
     /// 玩家数角标（仅 `type∈{0,1}` 有值）。
     pub badge: Option<String>,
+    /// 行标题文本左沿距图标右沿的像素偏移（E-0317 增补 S9ROWS-EV Q7：屏 9 钉面＝
+    /// `0.005f×ui_scale`，`3 LEFT→图标 5 RIGHT`；`None`＝旧承载 `ROW_ICON_TEXT_PAD_UI`
+    /// ×0.35——屏 5/6/10/13/14 维持零变化）。
+    pub text_pad_px: Option<f32>,
+    /// 玩家数角标 RGBA（E-0317 增补 S9ROWS-EV Q7：屏 9 钉面＝`0xFFFCD211` 金；
+    /// `None`＝旧承载白——发射站取值）。
+    pub badge_color: Option<[f32; 4]>,
+    /// 行标题阴影屏幕系位移 `[dx, dy]`（y-down；E-0317 增补 S9ROWS-EV Q7：屏 9 钉面＝
+    /// `±0.002f×ui_scale` 经 `shadow_offset_e0234` 换算翻转，影色 `0xff000000`；
+    /// `None`＝无影——旧承载）。
+    pub text_shadow_delta_px: Option<[f32; 2]>,
+    /// 玩家数角标阴影屏幕系位移 `[dx, dy]`（y-down；屏 9 钉面＝`±0.001f` 换算；
+    /// `None`＝无影）。
+    pub badge_shadow_delta_px: Option<[f32; 2]>,
 }
 
 /// `CEditBox` 光标帧 `+0x258` 出字描述（E-0315 契约 C5 光标面；帧身份/锚/色＝

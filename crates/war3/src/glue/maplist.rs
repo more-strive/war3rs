@@ -64,6 +64,88 @@ pub const ROW_HEIGHT_UI: f32 = 0.02;
 /// 列表行图标与文本间距（UI 域，`DAT_6f97b46c = 0.015f` `0x3c75c28f`，E-0317④）。
 pub const ROW_ICON_TEXT_PAD_UI: f32 = f32::from_bits(0x3c75_c28f);
 
+// ─────────────────────────
+// `CListBoxWar3` ctor 值站与槽 72 布局体（E-0169 增补 S9ROWS-EV 闭未决④，2026-12-07
+// S9ROWS-W 消费；向量＝`evidence/summaries/s9rows-ev-static.txt` Q1/Q2 段，站址
+// ctor `FUN_6f288a90` 0x6f288ab0/b55/b5f/b69/b73/b7d/b87/b91、布局体 `FUN_6f28df10`）
+// ─────────────────────────
+
+/// 四向内缩（顶 `+0x200`／横向 `+0x204`＝行 x 与行宽 w−2×／底 `+0x208`＝容量与滚动条
+/// 高减项／右 `+0x20c`＝滚动条 x）。ctor 四站全 `0x3c570a3d`＝0.013125f（事实⑦消费刀
+/// 勘误 0.0125f 的字节再证）。
+pub const LIST_BOX_INSET_UI: f32 = f32::from_bits(0x3c57_0a3d);
+/// 行距增量 `+0x234`（ctor 0x6f288b91 站＝0.0f——行 y 步长＝行高＋0）。
+pub const LIST_BOX_ROW_GAP_UI: f32 = 0.0;
+/// 行项图标距行左沿偏移（SetPoint `3 LEFT→行 3 LEFT`，x=0.005f；E-0317 增补
+/// S9ROWS-EV Q7 站 0x6f2943f7）。
+pub const ROW_ITEM_ICON_OFFSET_UI: f32 = 0.005;
+/// 行项图标距行左沿锚的 y 偏移（MIDDLELEFT→MIDDLELEFT，y=0.001f＝y-up 向上；同站）。
+pub const ROW_ITEM_ICON_Y_OFFSET_UI: f32 = 0.001;
+/// 行项图标见方（SetWidth/SetHeight 0.019f；站 0x6f294409/0x6f29441b）。
+pub const ROW_ITEM_ICON_SIZE_UI: f32 = 0.019;
+/// 显示名文本距图标右沿偏移（SetPoint `3 LEFT→图标 5 RIGHT`，x=0.005f；站
+/// 0x6f2944c1——`ROW_ICON_TEXT_PAD_UI`(0.015f) 承载旧读数的钉值替换面）。
+pub const ROW_ITEM_TEXT_GAP_UI: f32 = 0.005;
+
+/// `CListBoxWar3` 槽 72 布局体几何纯核（`FUN_6f28df10`；E-0169 增补 S9ROWS-EV）。
+///
+/// 行锚公式：`SetPoint(0 TOPLEFT→容器 TOPLEFT, x=[+0x204], y=−([+0x200]+i×([+0x230]+[+0x234])))`、
+/// `SetHeight([+0x230])`、`SetWidth(w−2×[+0x204])`；可见容量＝
+/// `(h−[+0x208]−[+0x200])/([+0x230]+[+0x234])` 取整（负域 `1−x` 取负——非负域即
+/// float→int 截断，站 0x6f28e000..e027）；滚动条 `SetHeight(h−[+0x208]−[+0x200])`＋
+/// `SetPoint(2 TOPRIGHT→容器 TOPRIGHT, −[+0x20c], −[+0x200])`（取负＝xorps −0.0，
+/// 站 0x6f28dfb2/0x6f28dff6）。
+///
+/// UI 域入参换像素：`×ui_scale`（800×600 下 ui_scale=1000，R115 对拍口径）。
+pub mod listbox_layout {
+    use super::{LIST_BOX_INSET_UI, LIST_BOX_ROW_GAP_UI, ROW_HEIGHT_UI};
+
+    /// 可见行容量＝`(h−底内缩−顶内缩)/(行高+行距)` 截断（UI 域入参；非负域）。
+    pub fn visible_cap_ui(h_ui: f32) -> usize {
+        let denom = ROW_HEIGHT_UI + LIST_BOX_ROW_GAP_UI;
+        ((h_ui - LIST_BOX_INSET_UI - LIST_BOX_INSET_UI) / denom).max(0.0) as usize
+    }
+
+    /// 行 i 的像素矩形（容器像素矩形＋ui_scale；序 `[x0, y0, x1, y1]`）：
+    /// `x=+0x204`、`w=w−2×+0x204`、`y=+0x200+i×(+0x230++0x234)`、`h=+0x230`。
+    pub fn row_rect_px(container_px: [f32; 4], ui_scale: f32, i: usize) -> [f32; 4] {
+        let inset = LIST_BOX_INSET_UI * ui_scale;
+        let row_h = ROW_HEIGHT_UI * ui_scale;
+        let gap = LIST_BOX_ROW_GAP_UI * ui_scale;
+        let x0 = container_px[0] + inset;
+        let x1 = container_px[2] - inset;
+        let y0 = container_px[1] + inset + (i as f32) * (row_h + gap);
+        [x0, y0, x1, y0 + row_h]
+    }
+
+    /// 滚动条几何（UI 域入参）：`(高, x 偏移, y 偏移)`＝`(h−+0x208−+0x200, −+0x20c,
+    /// −+0x200)`——SetPoint `2 TOPRIGHT→容器 TOPRIGHT` 的两个取负偏移随高一并出参。
+    pub fn scrollbar_placement_ui(h_ui: f32) -> (f32, f32, f32) {
+        (
+            h_ui - LIST_BOX_INSET_UI - LIST_BOX_INSET_UI,
+            -LIST_BOX_INSET_UI,
+            -LIST_BOX_INSET_UI,
+        )
+    }
+}
+
+/// 行项图标像素矩形（行矩形＋ui_scale；`3 MIDDLELEFT→行 3 MIDDLELEFT` 偏 (0.005, 0.001)
+/// ＋0.019f 见方——E-0317 增补 S9ROWS-EV Q7 站 0x6f2943f7：图标**左沿**＝行左沿＋0.005f，
+/// 垂直中心＝行垂直中心−0.001f（y-up 取负入屏幕系））。
+pub fn listbox_row_icon_rect_px(row_px: [f32; 4], ui_scale: f32) -> [f32; 4] {
+    let left = row_px[0] + ROW_ITEM_ICON_OFFSET_UI * ui_scale;
+    let cy = (row_px[1] + row_px[3]) * 0.5 - ROW_ITEM_ICON_Y_OFFSET_UI * ui_scale;
+    let size = ROW_ITEM_ICON_SIZE_UI * ui_scale;
+    let half = size * 0.5;
+    [left, cy - half, left + size, cy + half]
+}
+
+/// 显示名文本左沿像素 x（图标右沿＋`ROW_ITEM_TEXT_GAP_UI`；`3 LEFT→图标 5 RIGHT`，
+/// E-0317 增补 S9ROWS-EV Q7）。
+pub fn listbox_row_text_origin_px(icon_px: [f32; 4], ui_scale: f32) -> f32 {
+    icon_px[2] + ROW_ITEM_TEXT_GAP_UI * ui_scale
+}
+
 /// 一条地图列表条目（`+0x48/+0x4c/+0x150/+0x254..0x264` 承载面）。
 ///
 /// `name`＝**全路径**（`FUN_6f29be90` 直接返 `entry+0x4c`；回选 strncmp 亦以
