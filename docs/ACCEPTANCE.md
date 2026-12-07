@@ -177,7 +177,7 @@ war3-recorder --scenario evidence/harness/scenarios/<id>.json --out <dir>
 
 **待执行（阻塞 L4）**
 
-1. **冻结参考样本补采**（§3 L4 前置）。配方：
+1. **冻结参考样本补采**（§3 L4 前置；已定：他机采集，读数在本机统一计算）。**执行作业单＝`evidence/harness/reference/capture-procedure.md`**。要点：
    - 执行方＝窗口可见的机器。本机按 AGENTS.md 现行令须「窗口模式 + 移出全部显示器可视范围」，而离屏时 Desktop Duplication 裁剪区为空、recorder 按设计拒绝执行，故本机做不了；用他机，或由用户在本机手动截取。
    - 前置：原版身份校验（War3.exe `487622df…`／Game.dll `e04d1716…`），与台账第 37 轮同相位（主菜单稳态、Stand Alternate 相机、跳过片头）。
    - 产物：整窗未裁 PNG 存 `evidence/harness/reference/`，附 sha256、分辨率、GPU/驱动、刷新率、DPI、采集时间、采集人。

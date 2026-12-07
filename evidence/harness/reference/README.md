@@ -1,6 +1,6 @@
 # 像素参考样本（验收输入）
 
-本目录存放**原版侧像素参考样本**，供 `docs/ACCEPTANCE.md` 的 L4 像素面裁决使用。当前为空——首个样本待采（配方见 `ACCEPTANCE.md` §9-1）。
+本目录存放**原版侧像素参考样本**，供 `docs/ACCEPTANCE.md` 的 L4 像素面裁决使用。当前为空——首个样本待采，**采集作业单见 [capture-procedure.md](capture-procedure.md)**（他机采集，读数在本机统一计算）。
 
 ## 与捕获产物的区别
 
