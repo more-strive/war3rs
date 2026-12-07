@@ -150,3 +150,10 @@ GPU 栅格化另立任务。
 - 提交纪律：共享文档 `EVIDENCE.md`/`TRACKS.md` 工作树为陈旧基（工作树缺 HEAD 已入库的 ㉗ token；他窗在途编辑）→走 BLOBFILE 自 HEAD 字节构造仅本窗增量（E-0264/E-0300 两行 token；TRACKS TR-RENDER 行㉘ token＋台账末节索引 ㉘ 前置）；`e0264.md`/`e0300.md`/台账工作树＝HEAD 干净基纯追加（CRLF 形保持）走工作树路径；`evidence_index_format` 隔离树（git archive HEAD＋本窗 blob 叠置）5/5 EXIT=0。
 - 在途他窗零卷入：`terrain_cliff_{glstate,shadow,fog_mask,normal}.rs`＋`fx_env/{daynight,mod}.rs`＝昼夜光照窗；`battle-parity-ledger.md`/`e0231.md`/`e0313.md`＝对局线——本窗零触碰。
 - 留档：任务记录本文件；提交后 `git show --stat` 回读核对 files changed 清单。
+
+## 收班回填（提交后动作，R125 先例 d0cfb0a7 同法）
+
+- **提交号**＝`f9f458ae3cfa`（基点 b57b53db 零他窗交错；BLOBFILE 自 b57b53db 字节构造——E11-W 对局线 ca3c2526/b57b53db 两笔落库后按新 HEAD 重构造，每锚唯一预验）。
+- **files changed=11 回读核对**＝9 直列（pool.rs 新／selection_circle.rs／三测试件／e0264.md／e0300.md／台账／任务记录）＋2 BLOBFILE（EVIDENCE.md／TRACKS.md）；**committed==blob 两份逐字节全等核过**；零卷入他窗件（battle-parity-ledger／terrain_cliff_{glstate,shadow,fog_mask,normal}.rs／e0231.md／e0313.md／probe_e0333e_* 均他窗在途，零触碰）。
+- **SKIP-WORKTREE-SYNC 两条**（EVIDENCE.md／TRACKS.md 盘面陈旧基不回写工作树——他窗在途伪影保持）＋**EOL-NORMALIZE 三条**（selection_circle.rs／e0264.md／台账盘面 autocrlf 检出形按入库形归一，CRLF 工作树形提交走 LF blob＝HEAD 行尾形）。
+- 复现记录：`.local/selpool-w-20261207/` 留 evidence_md.blob／tracks_md.blob／commit-msg.txt。
