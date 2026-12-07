@@ -2584,40 +2584,16 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 有意口径（不猜面）＝成本格高/测宽/字号运行期真值显式输入；mem 时刻槽初值=构造清零面承载（BSS 未钉）；printf 对齐同形承载、0x40 缓冲界模型不裁剪（界外截断面沿留）；内缩四槽语义序未钉=四值相等无观察差；子对象站=ctor 锚面承载无 (e) quad 出口；FUN_6f3b0c80 布防旗体=§F 在档不在模型（运行期触发面沿留）。
 - 沿留＝成本格高/测宽/字号运行期真值／FPS·mem 运行期源四体／帧树走查序（槽 9 walk）／mem 时刻槽 BSS 初值／R142 四域收口（字形/纹理/鼠标/宿主矩形屏上锚）／增补（HUD-EV5）未决①–⑧维持；他窗在途件（daynight/tick_exec state/presentation/e0335 等）零触碰零卷入；全量未跑（多窗口令 2026-12-05）。
 
-## R157（2026-12-07 JGAP-Q7-W 纯消费写码窗：E-0278 面③未决②定谳消费＝GetTournamentScore 真臂落码＋boolexpr 拒面发生器第四棒换棒＋audit 翻面；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针）
 
-- 真臂＝presentation.rs `GetTournamentScore`（(Hplayer;)I，0x6f1e5b40）：player 解析门
-  （null/域外→0＝GetPlayerStructureCount 先例形）→owner==slot∧非 removed 行走查
-  （walker FUN_6f661060＝SEH 通用对象枚举查询〔e0250 沿留⑳〕，走查序引擎未钉〔和可
-  交换〕＝产品 BTreeMap 句柄序）→visitor 逐员（raw e0278e 伪码全文转录）：
-  `[unit+0x5c]&0x40000000` 跳过门括全累加体→贡献=`FUN_6f66a020()`+`FUN_6f671380()`+
-  `max(0,[[unit+0x1f0]+0x8c])`——双 stat 两体查库未入档＝依赖接口显式输入域
-  `tournament_unit_stats`（state.rs `tournament_unit_stat_register` 注入，缺行=0，语义
-  不猜）；英雄段门（race ∈'A'..'Z'∧[+0x1f0]≠0）产品承载=rec.hero.is_some()（
-  is_hero_unit_id 同谓词合流，引擎两门独立第三态面不构形＝注记）＋HeroState.xp
-  （E-0308 'AHer' FindAbility 快表锚复用零重证）；SetHeroXP 桥通道复用作 xp 注入。
-- 连带翻面＝battle_boolexpr_e0211 三件（walkform/domain/nested）拒面发生器第四棒
-  `GetTournamentScore(null)`→`GetTriggerUnit()`（零参、fire 事件源槽缺席＝E-0263 §5
-  结构化拒——三调用站均无 fire 窗恒拒；「深体未逐型」耐久候选〔R138 教训口径〕；
-  ctx_event_source 写站普查＝events.rs 事件窗＋state.rs 显式注入，timer fire 零触碰），
-  「首跳 Err、后继两跳 Ok」覆盖不变；melee_e0278 `structured_rejections_carry_evidence`
-  随最后一名锚退役摘除（头注登记退役史全六名：UnitAddItemById/CachePlayerHeroData/
-  StartMeleeAI/RecycleGuardPosition/SetBlightLoc/GetTournamentScore）。
-- 验证＝隔离树（git archive HEAD=e094d30d＋本窗八件、独立 target、testdata Junction）
-  cargo check -p war3 --all-targets EXIT=0（触及件零警告）＋触及六套件 132 测 0 红
-  EXIT=0（boolexpr 80＋tournament_score 新套件 3＋tick_exec 23＋native_audit 15＋
-  melee_e0278 10＋closure_audit 1）＋audit 翻面 ArmedOk 1186→1187/ArmedReject 105→104
-  （--nocapture 实读）＋rustfmt 八触及件幂等、行尾原生保持（CRLF 六/LF 两）；主目录
-  班中被他窗在途件 battle_fx_env_e0313d（format string :1254）挡 --all-targets＝零触碰
-  不代修（R142/R152 先例）。全量未跑（多窗口令 2026-12-05）。
-- 账目＝docs/evidence/e0278.md 消费注记三＋EVIDENCE E-0278 行 token＋TRACKS TR-BATTLE
-  R157 概要（行头插式）＋本节（三共享文档 BLOBFILE 自 HEAD=2cc46520 字节构造、锚唯一
-  预验、TRACKS 历史 CR 字节字节级保留）＋任务记录
-  .zcode/plans/battle-jgap-q7-tournament-20261207.md（工作树直列）。
-- 号位史＝开工（HEAD=e094d30d 末节 R154）拟认 R155；班中 R155（Q8B-EV2）/R156
-  （HUD-W6 2cc46520）两窗相继先落保号，本窗两轮让号实取 R157（追加前重读 HEAD
-  末节=156 核定；撞面检查＝本窗八代码文件 e094d30d..2cc46520 零他窗触碰）。
-- 沿留＝FUN_6f66a020/FUN_6f671380 两体（取证窗候选面，语义候选 HP/双 stat 不落码）/
-  walker FUN_6f661060 跳表各臂＋成员谓词全形（死亡/隐藏过滤＝e0250 沿留⑳延伸）/负
-  英雄分钳位（负 xp 经 JASS 桥不可达＝按可达态验收）/race 门与 [+0x1f0] 门独立性
-  第三态面/GetTriggerUnit 发生器缺席面（引擎 ctx 缺席读数＝E-0263 §5 沿留）。
+## R157（2026-12-07 FXENV-U13-W 纯消费写码窗：E-0313 增补（FXENV-EV6，R153）消费接口三件落码＝ec20 merge-write 契约＋6f0956b0 装载链施加体全形＋标旗协议写侧模型面＋55 站权威表/四勘误照录；纯消费零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- ①merge-write＝daynight.rs `DayNightState::merge_write_host_slot(index, vec, flags)`＝FUN_6f18ec20 全式：读半边＝FUN_6f18ea90(edx 直通)＝read_host_slot 全式（武装 bit2→分派刷新再取值；resolve raw 体级锚＝local 12B 预置清零→ea90 全写 12B＝产品 Some 全 12B 等价）→合并＝MERGE_FLAG_KEEP_X/Y/Z＝0x1/0x2/0x4（置位=保留现值、位清=取实参分量；伪码三分支序 4→2→1＝逐分量无交互）→写半边＝FUN_6f18e850(3,&vec)（"3"=死栈参同 ea90 习语）＝写侧依赖接口（体未逐＝12B 快照写回承载；e850 自身门/宽/链缓存未取证登记）；缺链/缺槽 None 零效果（沿 U-5）；对勘注记照录＝Ghidra 渲染「第二参」＝栈参 flags 非 edx（0x6f368d60 站伪码第二参 0 vs 字节钉 mov edx,1；站 0x6f18ec45＝体内 ea90 直调站＝edx 直通结构证）。
+- ②施加体＝ModelSettingsRecord 八字段（rec+0 旗字节〔b3 raw 伪码旗域在 rec+0 字节新钉〕／rec+4 槽7 vec／rec+0x10 旋转度数／rec+0x14 槽8 vec／rec+0x20·+0x24 双标量／rec+0x28 刻度／rec+0x2c 形态判别）＋`apply_model_settings(rec, entry_index)`＝b3 raw 伪码臂序全形：rec 缺早退→fae0 acquire 不承载→&4 ed50 刻度→&1 merge_write(7, slot7_vec, 0)（站 0x6f095705）→&2 度→弧度 (deg×3.1415927)/180.0（x87 双舍入 vs SSE f32 链未取证＝f32 链显式口径）→[rec+0x2c]==1 merge_write(8, slot8_vec, 0)（站 0x6f095755）else ed50 双标量（序＝先 +0x24 后 +0x20）→尾标旗 mark=1→a2570/f1a0 release 不承载；ModelSettingsApplyReport 审计面；ed50/eba0＝标量依赖接口只记值不造行为、fae0/a2570/f1a0＝引用计数对不承载；FUN_6f094e00 同形（控件施加体槽 4/5 形＋eba0 色）只注记不建模（臂域归控件窗）。
+- ②标旗协议＝LightSlotRecord 增 entry_flag_0c（[entry+0xc]）/entry_mask_10（[entry+0x10]）＋mark_entry_flags(mark)＝习语字节形（v=mask|mark→flag_0c|=v 低 8 位、gate|=v 第 2 字节；+0xe/+0xf 读核门域外未承载）＝写侧标旗↔read_host_slot [entry+0xd]&4 读门「装载/设置施加→标旗→下次槽读触发刷新回调」产品闭环（mask=0x400 显式输入演示；引擎 mask 运行期真值未取证）；mark 钉＝施加体 1／0x6f2baa70 同习语 5（在库 huddyn-f-round4 raw）／b1 raw FUN_6f094dd0 助手＝param_1 参数化本体；[entry+0x10] 双读法冲突登记（EV4 C=cbfn vs EV6 D.2=掩码＝表基身份沿留——产品分立承载互不合并互不回写）。
+- ③注记＝SLOT_READ_DIRECT_DISTRIBUTION [(7,11),(8,10)]＋MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION [(0,5),(1,16),(4,5),(5,1),(7,3),(8,3)]（合并 {0:5,1:16,4:5,5:1,7:14,8:13}）＋EV5_HEURISTIC_EDX_ERRATA [("0x6f2bada7",4),("0x6f3934f4",1),("0x6f2d849b",1),("0x6f394093",4)]＋槽语义 doc 注记（0=全屏 quad 位/1=Ping 标记位/4·5=控件位/7·8=精灵绘制锚点读；「kind 0/1＝唯一已知派发通道」收窄为槽族 {0,1,4,5,7,8} 全谱照录）——只注记不建模无臂域。
+- 测试＝battle_fx_env_e0313d 扩 12/12（新四测：ev6_c_merge_write_core_flags〔五 flags 位型矩阵＋KEEP 保留源=现值锁定＋武装读分派联动〔cb A 提交后合并＝L.A1 位型保留〕＋缺链 None 零写〕／ev6_c_applier_full_form〔全臂序·分派轨迹 [7,8]=臂序审计＋form 判别两支＋双标量序 (+0x24,+0x20)＋rec=None 早退零效果＋entry 缺 None 臂效果已发生〕／ev6_c_flag_mark_protocol_loop〔字节语义＋OR 幂等＋mask=0x400 闭环〔标旗→下次读分派 1 次门清〕＋mark=1 低字节 bit0 恒置＋mask 高半不落门〕／ev6_c_station_table_and_errata_notes〔EV6 摘要 §4/§6 锚行复读＋分布/勘误/合并分布常量机械断言〕）——首跑 3 红＝测试侧期望笔误（KEEP 保留源序/⑤ 表误含槽 5 记录/mark=1 bit0 恒置漏算）当轮修；同域回归四套件 0 红（e0313 8/e0313b 8/e0313c 6/world_entry_fxhost 7）；fmt 后复跑零漂移；cargo check -p war3 --all-targets EXIT=0 触及件零新警告；rustfmt 两触及件（纯 LF 保持）。
+- 验证环境＝主目录共享 target 定向套件直跑（LNK1104 --no-run 六轮不收敛＝失败名单浮动 3/6/4/4/5/3 全非本窗套件＝共享盘面竞争非本窗归因；定向直跑零阻）。
+- 消费期新登未决（归取证归属窗）＝①FUN_6f18e850 体未逐（写侧依赖接口：门/宽/链缓存）②ed50/eba0 体未逐③ec20 站隐藏接收者 ecx（施加体表基归属未证＝产品宿主槽表显式承载）④[entry+0x10] 双读法裁决⑤EV6 §C 节内张力（0x6f2bada7∈FUN_6f2baa70 勘误→4 vs §C 槽 0 行例证站＝{−1,0.8,−1} 形写站——勘误候选候选归归属窗复核）⑥旋转臂精度形⑦标旗高半 +0xe/+0xf⑧EV6 §D/§G 原单沿留（根 CGameUI 槽 9 派发站/宿主表基址分立/flags≠0 部分写站 6 站/18 站容器命名）。
+- 账目＝docs/evidence/e0313.md 消费注记七（直列追加，纯 LF）＋EVIDENCE E-0313 行开发 token＋TRACKS TR-BATTLE R157 段＋台账 R157 节（三共享文档 BLOBFILE 自 HEAD=2cc46520 字节构造、锚唯一预验）＋任务记录 .zcode/plans/battle-fxenv-u13w-20261207.md（工作树直列）。
+- 号位史＝开工（HEAD=e094d30d 末节 R154）备认领 R155，班中 R155（Q8B-EV2 4b3aae5c）/R156（HUD-W6 2cc46520）两窗相继先落保号，本窗两轮让号实取 R157（构造前重读 HEAD=2cc46520 末节=156 核定；认领未落任何提交＝让号干净）。
+- 全量未跑（多窗口令 2026-12-05）。

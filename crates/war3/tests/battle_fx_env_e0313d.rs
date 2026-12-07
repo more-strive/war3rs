@@ -17,6 +17,11 @@
 //! 产品按两臂行为落码并登记）；摘要钉值字面量逐条机械引用；消费窗零 REA job、
 //! 零新 E-ID。既有 0x10/0x04 门位断言段＝证据洞被 EV4 D 闭合的合法更新（消费注记
 //! 三 E12 先例）。
+//!
+//! FXENV-EV6 消费窗增补面（2026-12-07 FXENV-U13-W）：`FUN_6f18ec20` merge-write 全形
+//! （体级锚＝resolve raw 伪码）、`FUN_6f0956b0` 模型设置施加体全形（b3 raw）＋尾段
+//! 标旗习语（b1 raw `FUN_6f094dd0` 助手＋huddyn-f-round4 `FUN_6f2baa70` mark=5 形）
+//! ↔ e700 读门读写闭环、55 站 edx 权威表与四条 EV5 勘误照录（摘要 §4/§6 机械锚）。
 
 #![allow(dead_code)]
 
@@ -29,6 +34,11 @@ use war3::world_runtime::fx_env::daynight::{
     LIGHT_CONFIG_KEY_DAY_HOURS, LIGHT_CONFIG_KEY_SCALED_ANIM_TIME, LIGHT_CONFIG_SECTION,
     LIGHT_SLOT_HOST_OFF, LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC, LIGHT_SLOT_SNAPSHOT_OFF,
     LIGHT_SLOT_TABLE_OFF, LIGHT_SNAPSHOT_OFF, SLOT_GATE_REFRESH, SLOT_GATE_VT8,
+};
+use war3::world_runtime::fx_env::daynight::{
+    ModelSettingsRecord, ENTRY_FLAG_MARK_APPLY, ENTRY_FLAG_MARK_IDIOM_FIVE,
+    EV5_HEURISTIC_EDX_ERRATA, MERGE_FLAG_KEEP_X, MERGE_FLAG_KEEP_Y, MERGE_FLAG_KEEP_Z,
+    MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION, SLOT_READ_DIRECT_DISTRIBUTION,
 };
 use war3::world_runtime::fx_env::FxEnvState;
 use war3::world_runtime::softfloat::{soft_div, soft_mul};
@@ -712,5 +722,571 @@ fn ev4_b_config_assembly_three_states_and_blend() {
         s.read_light_day_blend().to_bits(),
         0x0000_0000,
         "T=0→0（emu L.A3 同形）"
+    );
+}
+
+// ═══════════════ EV6 §C：merge-write／施加体／标旗协议（resolve/b3/b1 raw 体级锚）═══════════════
+
+/// EV6 静态摘要锚行复读（§4 站清单＋§6 权威表；`evidence/summaries/
+/// e0313f-fxenv-ev6-static.txt`，sha256 b12cb157…）。
+fn ev6_static_summary() -> String {
+    String::from_utf8_lossy(&read_evidence(
+        "evidence/summaries/e0313f-fxenv-ev6-static.txt",
+    ))
+    .into_owned()
+}
+
+/// EV6 摘要关键字节/权威行复读（merge-write 站清单与权威分布）。
+fn assert_ev6_static_lines(st: &str) {
+    assert!(
+        st.contains("FUN_6f18ea90 E8 恰 22 站（逐站与 EV5 在档基线全等）："),
+        "EV6 §4 ea90 22 站清单头在档"
+    );
+    assert!(
+        st.contains("6f0a4539 6f0a454d 6f182207 6f182217 6f182230 6f182240"),
+        "EV6 §4 ea90 站列表锚在档"
+    );
+    assert!(
+        st.contains("FUN_6f18ec20 E8 恰 33 站（全清单，本窗首印）："),
+        "EV6 §4 ec20 33 站清单头在档"
+    );
+    assert!(
+        st.contains("6f095705 6f095755"),
+        "EV6 §4 施加体两 ec20 站（0x6f095705/0x6f095755）在档"
+    );
+    assert!(
+        st.contains("FUN_6f18e700 E8 恰 1 站：0x6f18ea98"),
+        "EV6 §4 e700 单体内站在档"
+    );
+    assert!(
+        st.contains("0x6f2bada7（heur 容器 0x6f2baa70, edx=0）"),
+        "EV6 §4 启发式五站复钉行（0x6f2bada7）在档"
+    );
+    assert!(
+        st.contains("0x6f394093（heur 容器 0x6f393f70, edx=0）"),
+        "EV6 §4 启发式五站复钉行（0x6f394093）在档"
+    );
+    assert!(
+        st.contains(
+            "55 站逐站 edx 权威表（容器锚定同步 disasm 机械抽取；0x6f18ec45＝FUN_6f18ec20 体内 edx 直通站）:"
+        ),
+        "EV6 §6 权威表头（体内站 edx 直通结构证）在档"
+    );
+    assert!(
+        st.contains(
+            "直调 21 站（除体内站）edx∈{7,8}；包装 33 站分布＝槽0×5 槽1×16 槽4×5 槽5×1 槽7×3 槽8×3"
+        ),
+        "EV6 §6 直调/包装分布在档"
+    );
+    assert!(
+        st.contains("分布＝{0: 5, 1: 16, 4: 5, 5: 1, 7: 14, 8: 13}"),
+        "EV6 §6 合并分布在档"
+    );
+}
+
+/// 槽表构造：`slots`＝(槽号, 门, 快照) 列表，其余空项。
+fn table_with_slots(slots: &[(usize, u8, [f32; 3])]) -> LightColormapObject {
+    let max_idx = slots.iter().map(|(i, _, _)| *i).max().unwrap_or(0);
+    let mut table: Vec<Option<LightSlotRecord>> = vec![None; max_idx + 1];
+    for (i, gate, snap) in slots {
+        table[*i] = Some(LightSlotRecord {
+            gate: *gate,
+            snapshot: *snap,
+            ..LightSlotRecord::default()
+        });
+    }
+    LightColormapObject {
+        slot_host: Some(LightSlotHost { slot_table: table }),
+    }
+}
+
+/// merge-write 合并矩阵（FUN_6f18ec20 全形；resolve raw 伪码：param_2 位 0/1/2
+/// 置位＝保留现值、位清＝取实参分量；读半边＝ea90→e700 全式，写半边＝e850 依赖
+/// 接口＝12B 快照写回承载）。
+#[test]
+fn ev6_c_merge_write_core_flags() {
+    let st = ev6_static_summary();
+    assert_ev6_static_lines(&st);
+
+    // 常量位型钉（EV6 §C jobA 反编译三分支 `param_2 & 4/2/1`）
+    assert_eq!(MERGE_FLAG_KEEP_X, 0x1, "位 0＝x 保留旗");
+    assert_eq!(MERGE_FLAG_KEEP_Y, 0x2, "位 1＝y 保留旗");
+    assert_eq!(MERGE_FLAG_KEEP_Z, 0x4, "位 2＝z 保留旗");
+    assert_eq!(ENTRY_FLAG_MARK_APPLY, 1, "施加体尾段 mark＝1（伪码字面）");
+    assert_eq!(ENTRY_FLAG_MARK_IDIOM_FIVE, 5, "0x6f2baa70 同习语 mark＝5");
+
+    // flags=0：三分量全取（快照 [1,2,3] ← vec [10,20,30]）
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(8, 0, [1.0, 2.0, 3.0])]));
+    let got = s
+        .merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], 0)
+        .expect("槽 8 在表");
+    assert_eq!(got, [10.0, 20.0, 30.0], "flags=0 全替换");
+    assert_eq!(
+        s.read_host_slot(LIGHT_SLOT_INDEX).expect("槽 8"),
+        [10.0, 20.0, 30.0],
+        "写回落记录快照（e850 依赖＝12B 写回承载）"
+    );
+    assert_eq!(s.light.slot_refresh_dispatches, 0, "门清＝读半边零分派");
+
+    // flags=1（KEEP_X）：x 保留、y/z 取参
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(8, 0, [1.0, 2.0, 3.0])]));
+    let got = s
+        .merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], MERGE_FLAG_KEEP_X)
+        .expect("槽 8 在表");
+    assert_eq!(got, [1.0, 20.0, 30.0], "flags=1 x 保留");
+
+    // flags=2/4：y/z 各自保留（保留源＝读半边现值；两支独立状态各测）
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(8, 0, [1.0, 2.0, 3.0])]));
+    assert_eq!(
+        s.merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], MERGE_FLAG_KEEP_Z)
+            .expect("槽 8"),
+        [10.0, 20.0, 3.0],
+        "flags=4 z 保留（现值 z=3，x/y 取参）"
+    );
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(8, 0, [1.0, 2.0, 3.0])]));
+    assert_eq!(
+        s.merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], MERGE_FLAG_KEEP_Y)
+            .expect("槽 8"),
+        [10.0, 2.0, 30.0],
+        "flags=2 y 保留（现值 y=2，x/z 取参）"
+    );
+
+    // flags=0x7 全保留：读半边跑（门开则分派）、快照逐位不变
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(8, 0, [1.5, -2.25, 3.75])]));
+    let got = s
+        .merge_write_host_slot(
+            LIGHT_SLOT_INDEX,
+            [10.0, 20.0, 30.0],
+            MERGE_FLAG_KEEP_X | MERGE_FLAG_KEEP_Y | MERGE_FLAG_KEEP_Z,
+        )
+        .expect("槽 8 在表");
+    assert_eq!(got, [1.5, -2.25, 3.75], "flags=7 全保留（快照逐位不变）");
+
+    // 武装读分派联动：门开＋空回调＝merge-write 的读半边分派一次后合并写回
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(
+        LIGHT_SLOT_INDEX,
+        SLOT_GATE_REFRESH,
+        [1.0, 2.0, 3.0],
+    )]));
+    let got = s
+        .merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], 0)
+        .expect("槽 8 在表");
+    assert_eq!(got, [10.0, 20.0, 30.0], "分派后合并（空回调快照不动）");
+    assert_eq!(s.light.slot_refresh_dispatches, 1, "读半边分派 1 次");
+    assert_eq!(s.light.last_slot_refresh_arm, Some(4), "bit1 清＝vt+4 臂");
+    assert_eq!(
+        s.light
+            .colormap_obj_19c
+            .as_ref()
+            .unwrap()
+            .slot_host
+            .as_ref()
+            .unwrap()
+            .slot_table[LIGHT_SLOT_INDEX]
+            .as_ref()
+            .unwrap()
+            .gate,
+        0x00,
+        "读半边只清刷新门"
+    );
+
+    // cb A 绑定：读半边先跑回调提交（vt+4 臂 4B）再合并——blend 位型 L.A1
+    let mut s = light_state(2.0, 3.0, 0.5);
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(
+        LIGHT_SLOT_INDEX,
+        SLOT_GATE_REFRESH,
+        [40.0, -3.0, 9.5],
+    )]));
+    s.register_host_slot_callback(LIGHT_SLOT_INDEX, LightSlotCallback::DayBlend, 0.0)
+        .expect("宿主槽 8 在表");
+    let got = s
+        .merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], MERGE_FLAG_KEEP_X)
+        .expect("槽 8 在表");
+    assert_eq!(
+        got[0].to_bits(),
+        0x3EAA_AAAB,
+        "KEEP_X＝回调提交后的快照字 1 保留（cb A 提交 blend＝L.A1 位型）"
+    );
+    assert_eq!(got[1], 20.0, "字 2 取参");
+    assert_eq!(got[2], 30.0, "字 3 取参");
+
+    // 缺链/缺槽＝None 零效果
+    let mut s = DayNightState::new();
+    assert_eq!(
+        s.merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], 0),
+        None,
+        "obj 缺＝None"
+    );
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(5, 0, [1.0, 1.0, 1.0])]));
+    assert_eq!(
+        s.merge_write_host_slot(LIGHT_SLOT_INDEX, [10.0, 20.0, 30.0], 0),
+        None,
+        "槽 8 空项＝None"
+    );
+    assert_eq!(
+        s.read_host_slot(5).expect("槽 5"),
+        [1.0, 1.0, 1.0],
+        "缺槽合并＝零写（邻槽不受扰）"
+    );
+}
+
+/// 施加体全形（FUN_6f0956b0；b3 raw 伪码臂序：&4 刻度→&1 槽 7→&2 旋转→
+/// form==1 槽 8 else 双标量〔序 +0x24→+0x20〕→尾标旗 mark=1）。
+#[test]
+fn ev6_c_applier_full_form() {
+    // ① 全臂（flags=0b111）＋form==1：槽 7/8 merge-write 序审计＝分派轨迹 [7,8]
+    //    （两槽门开空回调＝读半边各分派一次；臂序由伪码顺序承载）
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[
+        (1, 0, [0.0; 3]), // entry（edx 面）
+        (
+            LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
+            SLOT_GATE_REFRESH,
+            [1.0, 2.0, 3.0],
+        ),
+        (LIGHT_SLOT_INDEX, SLOT_GATE_REFRESH, [4.0, 5.0, 6.0]),
+    ]));
+    let rec = ModelSettingsRecord {
+        flags: 0x4 | 0x1 | 0x2,
+        slot7_vec: [10.0, 20.0, 30.0],
+        rotation_degrees: 90.0,
+        slot8_vec: [40.0, 50.0, 60.0],
+        scalar_20: 7.0,
+        scalar_24: 8.0,
+        scale_28: 2.5,
+        form_2c: 1,
+    };
+    let report = s.apply_model_settings(Some(&rec), 1).expect("entry 在表");
+    assert_eq!(report.scale_arm, Some(2.5), "&4 刻度臂（ed50 值）");
+    assert_eq!(
+        report.slot7_merged,
+        Some([10.0, 20.0, 30.0]),
+        "&1 槽 7 位写（ec20 flags=0 全取）"
+    );
+    assert_eq!(
+        report.rotation_radians,
+        Some(90.0f32 * 3.1415927f32 / 180.0f32),
+        "&2 度→弧度（(deg×π)/180 序＝伪码形）"
+    );
+    assert_eq!(
+        report.slot8_merged,
+        Some([40.0, 50.0, 60.0]),
+        "form==1 槽 8 写"
+    );
+    assert_eq!(report.scalar_arms, None, "form==1 不走双标量支");
+    assert!(report.flag_marked, "尾段标旗 mark=1 已落");
+    // 读半边分派序＝[槽7, 槽8]（merge-write 读半边＝臂序载体）
+    assert_eq!(
+        s.light.slot_refresh_log,
+        vec![LIGHT_SLOT_INDEX_SNAPSHOT_SRC, LIGHT_SLOT_INDEX],
+        "臂序审计：槽 7 merge-write 先于槽 8"
+    );
+    // 标旗落 entry（槽 1 记录）：mark=1、mask=0 → flag_0c |= 0x01、gate |= 0x00
+    let entry = s
+        .light
+        .colormap_obj_19c
+        .as_ref()
+        .unwrap()
+        .slot_host
+        .as_ref()
+        .unwrap()
+        .slot_table[1]
+        .as_ref()
+        .unwrap();
+    assert_eq!(entry.entry_flag_0c, 0x01, "标旗低字节");
+    assert_eq!(entry.gate, 0x00, "mask=0 不武装门");
+
+    // ② form!=1：双标量支（序＝先 +0x24 后 +0x20）＋槽 8 不写
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[
+        (1, 0, [0.0; 3]),
+        (LIGHT_SLOT_INDEX, 0, [4.0, 5.0, 6.0]),
+    ]));
+    let rec = ModelSettingsRecord {
+        flags: 0,
+        slot7_vec: [0.0; 3],
+        rotation_degrees: 0.0,
+        slot8_vec: [9.0, 9.0, 9.0],
+        scalar_20: 7.0,
+        scalar_24: 8.0,
+        scale_28: 0.0,
+        form_2c: 0,
+    };
+    let report = s.apply_model_settings(Some(&rec), 1).expect("entry 在表");
+    assert_eq!(report.slot7_merged, None, "flags 无 &1＝槽 7 不写");
+    assert_eq!(report.rotation_radians, None, "flags 无 &2＝旋转不跑");
+    assert_eq!(report.slot8_merged, None, "form!=1＝槽 8 不写");
+    assert_eq!(
+        report.scalar_arms,
+        Some((8.0, 7.0)),
+        "双标量序＝(rec+0x24, rec+0x20)（伪码先 0x24 后 0x20）"
+    );
+    assert!(report.flag_marked, "标旗无条件尾段（臂外照落）");
+    // 槽 8 快照不受扰
+    assert_eq!(
+        s.read_host_slot(LIGHT_SLOT_INDEX).expect("槽 8"),
+        [4.0, 5.0, 6.0],
+        "form!=1＝槽 8 快照不动"
+    );
+
+    // ③ rec 缺（[this+0x98]==0 早退）＝零效果（无标旗无写无分派）
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[
+        (1, 0x8, [3.0, 3.0, 3.0]),
+        (LIGHT_SLOT_INDEX, 0, [4.0, 5.0, 6.0]),
+    ]));
+    let report = s.apply_model_settings(None, 1).expect("rec=None 早退报告");
+    assert!(report.rec_absent, "rec 缺位");
+    assert_eq!(report.scale_arm, None, "零效果：刻度不跑");
+    assert_eq!(report.slot7_merged, None, "零效果：槽 7 不写");
+    assert_eq!(report.rotation_radians, None, "零效果：旋转不跑");
+    assert_eq!(report.slot8_merged, None, "零效果：槽 8 不写");
+    assert!(!report.flag_marked, "零效果：标旗不落（早退在标旗前）");
+    assert!(s.light.slot_refresh_log.is_empty(), "零效果：零分派");
+    let entry = s
+        .light
+        .colormap_obj_19c
+        .as_ref()
+        .unwrap()
+        .slot_host
+        .as_ref()
+        .unwrap()
+        .slot_table[1]
+        .as_ref()
+        .unwrap();
+    assert_eq!(entry.entry_flag_0c, 0, "entry 旗字节不动");
+    assert_eq!(entry.gate, 0x8, "entry 门不动");
+
+    // ④ 部分臂（flags=0x1）＋form==1：槽 7 写照跑；槽 8 写＝form 门（不关 flags），
+    //    槽 8 缺记录＝该写 None；标旗照落（无条件尾段）
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[
+        (1, 0, [0.0; 3]),
+        (LIGHT_SLOT_INDEX_SNAPSHOT_SRC, 0, [1.0, 2.0, 3.0]),
+    ]));
+    let rec = ModelSettingsRecord {
+        flags: 0x1,
+        slot7_vec: [10.0, 20.0, 30.0],
+        rotation_degrees: 0.0,
+        slot8_vec: [40.0, 50.0, 60.0],
+        scalar_20: 0.0,
+        scalar_24: 0.0,
+        scale_28: 0.0,
+        form_2c: 1,
+    };
+    let report = s.apply_model_settings(Some(&rec), 1).expect("entry 在表");
+    assert_eq!(report.scale_arm, None);
+    assert_eq!(report.slot7_merged, Some([10.0, 20.0, 30.0]));
+    assert_eq!(report.rotation_radians, None);
+    assert_eq!(
+        report.slot8_merged, None,
+        "form==1 槽 8 写跑但槽 8 缺记录＝None（form 门非 flags 门）"
+    );
+    assert!(report.flag_marked);
+    assert_eq!(
+        s.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC)
+            .expect("槽 7"),
+        [10.0, 20.0, 30.0],
+        "槽 7 写落快照"
+    );
+
+    // ⑤ entry 缺（空项）＝None（臂效果已发生——引擎 edx 直接解引用无空门＝装载
+    //    前置约定；产品显式安全边沿 U-5）
+    let mut s = DayNightState::new();
+    s.light.colormap_obj_19c = Some(table_with_slots(&[(
+        LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
+        0,
+        [1.0, 2.0, 3.0],
+    )]));
+    let rec = ModelSettingsRecord {
+        flags: 0x1,
+        slot7_vec: [10.0, 20.0, 30.0],
+        rotation_degrees: 0.0,
+        slot8_vec: [0.0; 3],
+        scalar_20: 0.0,
+        scalar_24: 0.0,
+        scale_28: 0.0,
+        form_2c: 0,
+    };
+    assert_eq!(
+        s.apply_model_settings(Some(&rec), 5),
+        None,
+        "entry 空项＝None（槽 5 无记录）"
+    );
+    assert_eq!(
+        s.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC)
+            .expect("槽 7"),
+        [10.0, 20.0, 30.0],
+        "槽 7 写效果已发生在标旗站之前"
+    );
+}
+
+/// 标旗协议（EV6 §C 尾段 idiom 字节形）：`dword[entry+0xc] |= dword[entry+0x10] | mark`
+/// ⇒ 低字节→flag_0c、第 2 字节→gate（读核门字节）；+0xe/+0xf 未承载（读核门域外）。
+/// 闭环＝mask 含 0x400 时标旗武装刷新门 → 下次 `read_host_slot` 分派（引擎 mask
+/// 运行期真值未取证＝显式输入演示）。
+#[test]
+fn ev6_c_flag_mark_protocol_loop() {
+    // ① 字节语义：mask=0x0041_2300、mark=5 → v=0x0041_2305
+    //    → flag_0c |= 0x05、gate |= 0x23、高半 0x41 丢弃（未承载口径）
+    let mut rec = LightSlotRecord {
+        entry_flag_0c: 0x12,
+        gate: 0x00,
+        entry_mask_10: 0x0041_2300,
+        ..LightSlotRecord::default()
+    };
+    rec.mark_entry_flags(ENTRY_FLAG_MARK_IDIOM_FIVE);
+    assert_eq!(rec.entry_flag_0c, 0x12 | 0x05, "低 8 位→[+0xc] 字节");
+    assert_eq!(rec.gate, 0x23, "第 2 字节→[+0xd] 门字节");
+    // 幂等：再标不变化（OR 语义）
+    rec.mark_entry_flags(ENTRY_FLAG_MARK_IDIOM_FIVE);
+    assert_eq!(rec.entry_flag_0c, 0x17, "OR 幂等");
+    assert_eq!(rec.gate, 0x23, "OR 幂等");
+
+    // ② mask 高半（bit≥16）不落门（+0xe/+0xf 未承载＝读核门域外登记）
+    let mut rec = LightSlotRecord {
+        gate: 0x00,
+        entry_mask_10: 0x0400_0000,
+        ..LightSlotRecord::default()
+    };
+    rec.mark_entry_flags(ENTRY_FLAG_MARK_APPLY);
+    assert_eq!(rec.gate, 0x00, "高半字节不落门（产品未承载）");
+    assert_eq!(
+        rec.entry_flag_0c, 0x01,
+        "mark=1 低字节恒置 bit0（习语形态）；mask 高半不参与"
+    );
+
+    // ③ 闭环：mask=0x400、mark=1 → gate bit2 武装 → read_host_slot 分派一次
+    //    （cbfn 空＝仅清门，EV4 D「cbfn 为空→跳过仅清门」）
+    let mut s = DayNightState::new();
+    let mut table: Vec<Option<LightSlotRecord>> = vec![None; LIGHT_SLOT_INDEX + 1];
+    table[LIGHT_SLOT_INDEX] = Some(LightSlotRecord {
+        gate: 0x00,
+        snapshot: [1.5, -2.25, 3.75],
+        entry_mask_10: 0x400,
+        ..LightSlotRecord::default()
+    });
+    s.light.colormap_obj_19c = Some(LightColormapObject {
+        slot_host: Some(LightSlotHost { slot_table: table }),
+    });
+    // 标旗前：门清＝无分派
+    let got = s.read_host_slot(LIGHT_SLOT_INDEX).expect("槽 8 在表");
+    assert_eq!(got, [1.5, -2.25, 3.75]);
+    assert_eq!(s.light.slot_refresh_dispatches, 0, "标旗前零分派");
+    // 写侧标旗（装载/设置施加→标旗）
+    {
+        let entry = s
+            .light
+            .colormap_obj_19c
+            .as_mut()
+            .unwrap()
+            .slot_host
+            .as_mut()
+            .unwrap()
+            .slot_table
+            .get_mut(LIGHT_SLOT_INDEX)
+            .unwrap()
+            .as_mut()
+            .unwrap();
+        entry.mark_entry_flags(ENTRY_FLAG_MARK_APPLY);
+    }
+    // 读侧点火（下次槽读触发刷新回调）：分派 1 次、门清、快照不变（cbfn 空）
+    let got = s.read_host_slot(LIGHT_SLOT_INDEX).expect("槽 8 在表");
+    assert_eq!(got, [1.5, -2.25, 3.75], "空回调＝快照不动");
+    assert_eq!(s.light.slot_refresh_dispatches, 1, "标旗→下次读分派 1 次");
+    assert_eq!(s.light.last_slot_refresh_arm, Some(4), "bit1 清＝vt+4 臂");
+    assert_eq!(s.light.slot_refresh_log, vec![LIGHT_SLOT_INDEX]);
+    let entry = s
+        .light
+        .colormap_obj_19c
+        .as_ref()
+        .unwrap()
+        .slot_host
+        .as_ref()
+        .unwrap()
+        .slot_table[LIGHT_SLOT_INDEX]
+        .as_ref()
+        .unwrap();
+    assert_eq!(
+        entry.gate & SLOT_GATE_REFRESH,
+        0,
+        "读侧只清刷新门（EV4 D 一次性门）"
+    );
+    assert_eq!(entry.entry_flag_0c, 0x01, "标旗低字节留存");
+}
+
+/// ③55 站 edx 权威表＋四条 EV5 勘误照录（EV6 摘要 §4/§6 机械锚＋产品常量表；
+/// 槽语义＝只注记不建模——分布/勘误常量为断言面）。
+#[test]
+fn ev6_c_station_table_and_errata_notes() {
+    let st = ev6_static_summary();
+    assert_ev6_static_lines(&st);
+
+    // 直调分布（FUN_6f18ea90 21 站＝槽 7×11＋槽 8×10）
+    assert_eq!(
+        SLOT_READ_DIRECT_DISTRIBUTION,
+        [(7, 11), (8, 10)],
+        "直调 21 站分布"
+    );
+    assert_eq!(
+        SLOT_READ_DIRECT_DISTRIBUTION
+            .iter()
+            .map(|(_, n)| n)
+            .sum::<u32>(),
+        21,
+        "直调总数 21（除体内站 0x6f18ec45）"
+    );
+    // 包装分布（FUN_6f18ec20 33 站）
+    assert_eq!(
+        MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION,
+        [(0, 5), (1, 16), (4, 5), (5, 1), (7, 3), (8, 3)],
+        "包装 33 站分布（槽族 {{0,1,4,5,7,8}} 全谱）"
+    );
+    assert_eq!(
+        MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION
+            .iter()
+            .map(|(_, n)| n)
+            .sum::<u32>(),
+        33,
+        "包装总数 33"
+    );
+    // 合并分布＝{0:5, 1:16, 4:5, 5:1, 7:14, 8:13}（§6 摘要行）
+    let mut merged = std::collections::BTreeMap::new();
+    for (slot, n) in SLOT_READ_DIRECT_DISTRIBUTION {
+        *merged.entry(slot).or_insert(0u32) += n;
+    }
+    for (slot, n) in MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION {
+        *merged.entry(slot).or_insert(0u32) += n;
+    }
+    assert_eq!(
+        merged,
+        [(0, 5), (1, 16), (4, 5), (5, 1), (7, 14), (8, 13)]
+            .into_iter()
+            .collect::<std::collections::BTreeMap<_, _>>(),
+        "合并分布＝摘要 §6 行逐位"
+    );
+
+    // 四条 EV5 勘误（0x6f2bada7→4/0x6f3934f4→1/0x6f2d849b→1/0x6f394093→4）
+    assert_eq!(
+        EV5_HEURISTIC_EDX_ERRATA,
+        [
+            ("0x6f2bada7", 4),
+            ("0x6f3934f4", 1),
+            ("0x6f2d849b", 1),
+            ("0x6f394093", 4),
+        ],
+        "EV5 §7 启发式 kind01 五站四处 edx 勘误（启发式把 push 0 栈参误读为 edx=0）"
+    );
+    // 摘要五站复钉行（五站里第五站 0x6f2d84ae 无勘误＝照录不裁决）
+    assert!(
+        st.contains("0x6f2d84ae（heur 容器 0x6f2d8390, edx=0）"),
+        "EV6 §4 第五站复钉行（0x6f2d84ae，无勘误＝原启发式值照录）"
     );
 }

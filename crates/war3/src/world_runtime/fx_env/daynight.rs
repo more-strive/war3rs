@@ -18,6 +18,16 @@
 //!   栈=(键,默认))）；注册原语 `FUN_6f18ecd0`（登记即 `|=0x04` 武装，[+0x10/+0x14/
 //!   +0x18]=cbfn/ctx/flag）；刷新派发体＝注册的 cb A/B/C 本体（EV4 D）；帧宿主
 //!   读序＝槽7→槽8→天空站边界→槽7 二读→`[+0x18c..0x194]` 12B 直写（EV4 E ②③⑤⑦）。
+//! - FXENV-EV6（2026-12-07 取证窗）消费：`FUN_6f18ec20` 宿主槽读改写核（merge-write）
+//!   ＝`FUN_6f18ea90(edx=槽号直通)` 读现值→param_2 位 0/1/2＝x/y/z 保留现值旗逐分量
+//!   合并→`FUN_6f18e850(3,&vec)` 写回同槽（栈=(&vec,flags)、edx 不可见——Ghidra
+//!   渲染「第二参」＝栈参 flags，0x6f368d60 站伪码第二参 0 与字节钉 `mov edx,1`
+//!   对勘即证）；`FUN_6f0956b0` 模型设置记录施加体（rec 旗 &4 刻度/&1 槽 7 位写/
+//!   &2 度→弧度旋转/[rec+0x2c]==1 槽 8 写 else 双标量；尾 `entry+0xc|=entry+0x10|1`
+//!   标旗）↔ e700 `entry+0xd&4` 读门＝**写侧标旗→读侧刷新读写闭环**；55 站 edx
+//!   权威表（槽族 {0,1,4,5,7,8} 全谱——EV5「kind 0/1＝唯一已知派发通道」收窄）
+//!   与四条 EV5 启发式 edx 勘误照录（0x6f2bada7→4/0x6f3934f4→1/0x6f2d849b→1/
+//!   0x6f394093→4）。
 
 use crate::world_runtime::softfloat::{soft_add, soft_div, soft_mul, soft_sub};
 
@@ -78,6 +88,56 @@ pub const LIGHT_CONFIG_SECTION: &str = "Misc";
 pub const LIGHT_CONFIG_KEY_SCALED_ANIM_TIME: &str = "ScaledAnimTime";
 /// `[+0x39c]` 装配键名（`0x6f974700`＝`'DayHours'`，EV4 §7 串钉）。
 pub const LIGHT_CONFIG_KEY_DAY_HOURS: &str = "DayHours";
+
+// ── FXENV-EV6 merge-write／标旗协议／55 站权威表（EV6 §C/§D；体级锚＝resolve raw
+// FUN_6f18ec20 全形伪码＋b3 raw FUN_6f0956b0/FUN_6f094e00＋b1 raw FUN_6f094dd0 习语
+// 助手＋在库 huddyn-f-round4 FUN_6f2baa70 同习语）──
+
+/// `FUN_6f18ec20` param_2 位 0＝x 分量保留现值旗（EV6 §C jobA 反编译：位清＝取实参
+/// `param_1[0]`、位置＝保留 `FUN_6f18ea90` 读出现值；伪码三分支序 4→2→1）。
+pub const MERGE_FLAG_KEEP_X: u32 = 0x1;
+/// 位 1＝y 分量保留现值旗（位清＝取实参 `param_1[1]`）。
+pub const MERGE_FLAG_KEEP_Y: u32 = 0x2;
+/// 位 2＝z 分量保留现值旗（位清＝取实参 `param_1[2]`）。
+pub const MERGE_FLAG_KEEP_Z: u32 = 0x4;
+
+/// `FUN_6f0956b0` 施加体尾段标旗 mark 值＝1（`*(uint*)(edx+0xc) |= *(uint*)(edx+0x10) | 1`）。
+pub const ENTRY_FLAG_MARK_APPLY: u32 = 1;
+/// 同习语 mark=5 形（`0x6f2baa70` Profile 屏构造站＝`*puVar5 |= *(uint*)(…+0x10) | 5`；
+/// 助手 `FUN_6f094dd0` 本体＝`in_ECX+0xc |= in_ECX+0x10 | param_1`＝mark 参数化形）。
+pub const ENTRY_FLAG_MARK_IDIOM_FIVE: u32 = 5;
+
+/// EV6 §C 55 站 edx 权威表——直调 `FUN_6f18ea90` 21 站分布（除体内站 0x6f18ec45
+/// 全 {7,8}：槽 7×11＋槽 8×10；EV5「edx 7/8 直钉站全数」复验维持）。
+pub const SLOT_READ_DIRECT_DISTRIBUTION: [(usize, u32); 2] = [(7, 11), (8, 10)];
+
+/// EV6 §C——包装 `FUN_6f18ec20` 33 站逐站 edx 权威分布。**槽语义（EV6 §C 容器体级
+/// 消费面，只注记不建模——产品无臂域）**：槽 0＝UI 全屏 quad 位（{−1,0.8,−1} 形写
+/// 站 0x6f2baa70＝Profile 屏构造、0x6f393f70＝同类屏构造；0x6f2d8110 if 支双写）；
+/// 槽 1＝Ping/标记位（0x6f393280＝`PingColor`/`PingAttackColor` MiscData 键＋相机界
+/// [+0x644..0x650] 钳位＋[+0x5d8]/[+0x5e0] 0x28 步长 16 项环形缓冲；0x6f3be7d0＝
+/// `PingWaypointColor` 路径点 Ping 同槽）；槽 4/5＝UI 控件位/尺寸（0x6f094e00＝控件
+/// 渲染态施加体：旗域 [this+0]&{0xc,8,0x20,2,0x10,1} 门→eba0 色/ed50 刻度→
+/// ec20(this+12/+18,0) 写槽 4/5）；槽 7/8＝精灵绘制锚点读（FUN_6f182300 draw 体
+/// FUN_6f133540/U-14 解析→双读→FUN_6f12f0a0 消费；帧宿主经 FUN_6f343150/6f3431c0
+/// 落 [CGameUI+0x18c..0x194]）。**EV5「kind 0/1＝模型槽 0/1 唯一已知派发通道」收窄
+/// 为槽族 {0,1,4,5,7,8} 全谱**（EV6 §C 勘误语句照录）。
+pub const MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION: [(usize, u32); 6] =
+    [(0, 5), (1, 16), (4, 5), (5, 1), (7, 3), (8, 3)];
+
+/// EV5 §7 启发式 kind01 五站四处 edx 勘误（EV6 §C 桥级权威表定谳；启发式把
+/// `push 0` 栈参误读为 edx=0，EV5 已标「非断言面」）。
+///
+/// 节内张力登记（勘误候选候选，不改证据原文归归属窗复核）：0x6f2bada7∈FUN_6f2baa70
+/// （b1 resolve 权威容器），该容器唯一 ec20 站＝伪码 {−1,0.8,−1} 形写站，勘误后属
+/// 槽 4；而 EV6 §C 槽 0 行引用「0x6f2baa70＝Profile 屏构造」为槽 0 形写站——两说
+/// 并存，§C 槽 0 行例证站归属须取证窗复核。
+pub const EV5_HEURISTIC_EDX_ERRATA: [(&str, u8); 4] = [
+    ("0x6f2bada7", 4),
+    ("0x6f3934f4", 1),
+    ("0x6f2d849b", 1),
+    ("0x6f394093", 4),
+];
 
 /// `Units\MiscData.txt` `[Misc]` 昼夜与特效常量。
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -274,6 +334,34 @@ pub struct LightSlotRecord {
     /// 审计：`FUN_6f18ee20` 有序插入次数（EV4 C 插入条件＝门 bit0 ∨ cbfn≠0
     /// 〔E-0336 Q7 定谳〕；产品注册恒 cbfn≠0＝恒插入）。
     pub ordered_inserts: u32,
+    /// `[entry+0x0c]` 字节本值（EV6 D.2 entry 结构读法＝旗；EV4 C 槽记录读法＝类型
+    /// 字节〔模型 slot0=6/slot1=3〕——同一偏移双读法未裁决＝表基身份沿留，产品承载
+    /// 本值不裁定语义归属）。标旗习语 dword 低字节写站。
+    pub entry_flag_0c: u8,
+    /// `[entry+0x10]` dword 本值（EV6 D.2 读法＝掩码——标旗习语源操作数
+    /// `dword[entry+0xc] |= dword[entry+0x10] | mark`；EV4 C 读法＝cbfn。**同一偏移
+    /// 双读法冲突**：产品与 `cbfn` 分立承载、互不合并互不回写，裁决归取证窗）。
+    /// 引擎 mask 运行期真值未取证＝显式输入（零态缺省 0＝非引擎值，登记）。
+    pub entry_mask_10: u32,
+}
+
+impl LightSlotRecord {
+    /// 写侧标旗（EV6 §C 装载链尾段 idiom 字节形；体级锚＝b3 raw `FUN_6f0956b0` 尾段
+    /// `*(uint*)(edx+0xc) |= *(uint*)(edx+0x10) | 1`、b1 raw `FUN_6f094dd0` 助手本体
+    /// `in_ECX+0xc |= in_ECX+0x10 | param_1`、在库 huddyn-f-round4 `FUN_6f2baa70`
+    /// 同习语 `| 5` 形）。
+    ///
+    /// dword 语义（+0xc 起 4 字节）：`v = entry_mask_10 | mark` → `[+0xc] |= v 低 8 位`、
+    /// `[+0xd]`（读核门字节）`|= v 第 2 字节`、`[+0xe]/[+0xf] |= 第 3/4 字节`
+    /// （**产品未承载 +0xe/+0xf**＝读核门域外登记）。读侧对合＝[`DayNightState::
+    /// read_host_slot`] 的 `[entry+0xd] & 0x04` 刷新门（EV4 D）——mask 含 `0x400`
+    /// 时标旗即武装刷新门＝「装载/设置施加→标旗→下次槽读触发刷新回调」读写闭环
+    /// （EV6 §C 定谳；引擎 mask 运行期真值未取证＝显式输入演示）。
+    pub fn mark_entry_flags(&mut self, mark: u32) {
+        let v = self.entry_mask_10 | mark;
+        self.entry_flag_0c |= (v & 0xff) as u8;
+        self.gate |= ((v >> 8) & 0xff) as u8;
+    }
 }
 
 /// `[obj+0x34]` → 槽取数体 `FUN_6f18e700` 上下文（ecx=inner）。
@@ -325,6 +413,51 @@ impl LightModelSlot {
             slot1: LightSlotRecord::default(),
         }
     }
+}
+
+/// `FUN_6f0956b0` 模型设置记录（`[this+0x98]` rec；EV6 §C 装载完成链体级，b3 raw
+/// 反编译全形转录；旗域＝`rec+0` 字节：bit2=刻度臂、bit0=槽 7 位写臂、bit1=旋转臂）。
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ModelSettingsRecord {
+    /// `rec+0` 旗字节（伪码 `**(byte **)(in_ECX+0x98) & 4/1/2` 三臂）。
+    pub flags: u8,
+    /// `rec+4..+0xc`：槽 7 merge-write 实参 vec3（站 0x6f095705＝edx 7；flags=0
+    /// ＝三分量全取）。
+    pub slot7_vec: [f32; 3],
+    /// `rec+0x10`：旋转角（度）——bit1 臂经 `(deg × 3.1415927) / 180.0`（伪码
+    /// 浮点渲染；x87 双舍入 vs SSE f32 链未取证＝产品 f32 链显式口径）。
+    pub rotation_degrees: f32,
+    /// `rec+0x14..+0x1c`：槽 8 merge-write 实参 vec3（站 0x6f095755＝edx 8）。
+    pub slot8_vec: [f32; 3],
+    /// `rec+0x20`：else 支第二标量（ed50 依赖接口；伪码序＝先 +0x24 后 +0x20）。
+    pub scalar_20: f32,
+    /// `rec+0x24`：else 支第一标量。
+    pub scalar_24: f32,
+    /// `rec+0x28`：刻度标量（bit2 臂 ed50 依赖接口）。
+    pub scale_28: f32,
+    /// `rec+0x2c`：形态判别（`==1` → 槽 8 merge-write；否则双标量）。
+    pub form_2c: i32,
+}
+
+/// [`DayNightState::apply_model_settings`] 施加报告（审计面；ed50/fae0/a2570/f1a0
+/// 依赖接口只记形不造行为——ed50 刻度/旋转标量臂、fae0/a2570/f1a0 引用计数对＝
+/// 引擎内存机制，未逐体＝登记）。
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ModelSettingsApplyReport {
+    /// rec 缺（引擎 `[this+0x98]==0` 早退）＝施加体零效果。
+    pub rec_absent: bool,
+    /// bit2 刻度臂点火（值＝`[rec+0x28]`；ed50 承载面沿留）。
+    pub scale_arm: Option<f32>,
+    /// bit0 槽 7 位写（merge-write 合并结果；产品宿主槽表承载）。
+    pub slot7_merged: Option<[f32; 3]>,
+    /// bit1 旋转臂弧度值（`(deg × 3.1415927) / 180.0`；ed50 承载面沿留）。
+    pub rotation_radians: Option<f32>,
+    /// `form==1` 槽 8 写（merge-write 合并结果）。
+    pub slot8_merged: Option<[f32; 3]>,
+    /// `form!=1` 双标量（序＝先 +0x24 后 +0x20）。
+    pub scalar_arms: Option<(f32, f32)>,
+    /// 尾段标旗已落（mark=1；字节效果见 [`LightSlotRecord::mark_entry_flags`]）。
+    pub flag_marked: bool,
 }
 
 /// `FUN_6f02a4b0` 装配结果（EV4 B：`[CGameUI+0x398]/[+0x39c]` 两槽）。
@@ -880,6 +1013,108 @@ impl DayNightState {
         record.register_count = record.register_count.wrapping_add(1);
         record.ordered_inserts = record.ordered_inserts.wrapping_add(1);
         Some(())
+    }
+
+    /// `FUN_6f18ec20` 宿主槽读改写核（merge-write，EV6 §C 定谳；体级锚＝resolve raw
+    /// 反编译全形：local 12B 预置清零→`FUN_6f18ea90(&local_10)`→param_2 &4/&2/&1
+    /// 三分支逐分量合并→`FUN_6f18e850(3,&local_1c)` 写回同槽）。
+    ///
+    /// 调用形状＝(ecx=接收者〔隐藏〕, edx=槽号〔隐藏〕, 栈=(&vec, flags))——**Ghidra
+    /// 渲染「第二参」＝栈参 flags 非 edx**（EV6 §C 对勘结论照录：0x6f368d60 站伪码
+    /// 第二参 0 与字节钉 `mov edx,1` 对勘即证 edx 藏参；站 0x6f18ec45＝体内 ea90
+    /// 直调站＝edx 直通结构证）。产品以 `index` 显式承载 edx、`vec`/`flags` 承载栈参。
+    ///
+    /// ①读半边＝`FUN_6f18ea90(&local)`（edx 直通）＝读核 e700 全式——武装 bit2 先
+    /// 分派刷新再取值（[`Self::read_host_slot`]）；伪码 local 12B 预置清零→ea90 全写
+    /// 12B＝本读 `Some` 全 12B 等价。②合并＝flags 位 0/1/2（[MERGE_FLAG_KEEP_X]/
+    /// [MERGE_FLAG_KEEP_Y]/[MERGE_FLAG_KEEP_Z]）置位＝保留现值、位清＝取实参分量
+    /// （伪码三分支序 4→2→1，逐分量无交互＝序无观察差）。③写半边＝`FUN_6f18e850
+    /// (3,&vec)`（"3"＝死栈参同 ea90 习语）＝写侧依赖接口——体未逐（EV6 §C「ec20
+    /// 体内唯一槽写站」），产品按 12B 快照写回承载；e850 自身门/宽/链缓存处理未取证
+    /// ＝登记。缺链/缺槽＝`None` 零效果（读未发生写亦不发生；沿 U-5 显式安全口径）。
+    pub fn merge_write_host_slot(
+        &mut self,
+        index: usize,
+        vec: [f32; 3],
+        flags: u32,
+    ) -> Option<[f32; 3]> {
+        let mut merged = self.read_host_slot(index)?;
+        if flags & MERGE_FLAG_KEEP_X == 0 {
+            merged[0] = vec[0];
+        }
+        if flags & MERGE_FLAG_KEEP_Y == 0 {
+            merged[1] = vec[1];
+        }
+        if flags & MERGE_FLAG_KEEP_Z == 0 {
+            merged[2] = vec[2];
+        }
+        let record = self
+            .light
+            .colormap_obj_19c
+            .as_mut()?
+            .slot_host
+            .as_mut()?
+            .slot_table
+            .get_mut(index)?
+            .as_mut()?;
+        record.snapshot = merged;
+        Some(merged)
+    }
+
+    /// `FUN_6f0956b0` 模型设置记录施加体（EV6 §C 装载完成链体级；b3 raw 反编译全形
+    /// 转录）：`rec`＝`[this+0x98]`（`None`＝0 早退零效果）、`entry_index`＝edx 宿主表
+    /// 入口（表基身份沿留＝产品按宿主槽表显式承载）。臂序＝伪码顺序：
+    /// rec 缺早退 → fae0 acquire（引擎引用计数＝不承载）→ 旗 &4→ed50 刻度 →
+    /// &1→槽 7 merge-write（站 0x6f095705＝edx 7，flags=0 三分量全取）→ &2→ed50
+    /// 度→弧度（`(deg×3.1415927)/180.0`）→ `[rec+0x2c]==1`→槽 8 merge-write
+    /// （站 0x6f095755＝edx 8）else→ed50 双标量（序＝先 +0x24 后 +0x20）→ 尾
+    /// `entry+0xc |= entry+0x10 | 1` 标旗（[LightSlotRecord::mark_entry_flags]，
+    /// [ENTRY_FLAG_MARK_APPLY]）→ a2570+f1a0 release（不承载）。
+    ///
+    /// ec20 站隐藏接收者（ecx）未取证＝产品按宿主槽表显式承载（登记）；ed50 标量臂
+    /// ＝依赖接口只记值不造槽效果（登记）；同体 `FUN_6f094e00`（控件渲染态施加体，
+    /// ec20(this+12/+18,0) 槽 4/5 形＋eba0 色）只注记不建模（臂域归控件窗）。
+    /// 标旗站入口缺（entry_index 越界/空项）＝`None`（臂效果已发生——引擎 edx 直接
+    /// 解引用无空门＝装载前置约定；产品显式安全边沿 U-5）。
+    pub fn apply_model_settings(
+        &mut self,
+        rec: Option<&ModelSettingsRecord>,
+        entry_index: usize,
+    ) -> Option<ModelSettingsApplyReport> {
+        let Some(rec) = rec else {
+            return Some(ModelSettingsApplyReport {
+                rec_absent: true,
+                ..ModelSettingsApplyReport::default()
+            });
+        };
+        let mut report = ModelSettingsApplyReport::default();
+        if rec.flags & 0x4 != 0 {
+            report.scale_arm = Some(rec.scale_28);
+        }
+        if rec.flags & 0x1 != 0 {
+            report.slot7_merged =
+                self.merge_write_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC, rec.slot7_vec, 0);
+        }
+        if rec.flags & 0x2 != 0 {
+            report.rotation_radians = Some(rec.rotation_degrees * 3.1415927f32 / 180.0f32);
+        }
+        if rec.form_2c == 1 {
+            report.slot8_merged = self.merge_write_host_slot(LIGHT_SLOT_INDEX, rec.slot8_vec, 0);
+        } else {
+            report.scalar_arms = Some((rec.scalar_24, rec.scalar_20));
+        }
+        let entry = self
+            .light
+            .colormap_obj_19c
+            .as_mut()?
+            .slot_host
+            .as_mut()?
+            .slot_table
+            .get_mut(entry_index)?
+            .as_mut()?;
+        entry.mark_entry_flags(ENTRY_FLAG_MARK_APPLY);
+        report.flag_marked = true;
+        Some(report)
     }
 
     /// 光照回调 C `FUN_6f36ea70`：`out = [light+0x18c]` 12B 直拷（EV2 F 节＋EV3 C 节
