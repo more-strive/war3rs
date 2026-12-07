@@ -18,8 +18,10 @@
 //!   `false`（asm 直证 `eax=0`）；成功路径落 `true`——内层写核返回值未取证，见证据档消费注记
 //!   未决⑥，不宣称返回值已还原。
 //! - **`SyncStored*`**：先本地落库，再记 E-0210 发包队列条目（不展开 wire 与收侧）。
-//! - **`SaveGameCache`／`ReloadGameCachesFromDisk`**：写档/读档体未取证 → 具名结构化拒并留交界
-//!   事件记录（不以成功返回冒充）。
+//! - **`SaveGameCache`／`ReloadGameCachesFromDisk`**（E-0319 增补 JGAP-EV Q8 全体消费，
+//!   未决⑤定性勘正＝`FUN_6f1da950` 是磁盘 I/O 族共享门非存/读档体）：解析 null／门
+//!   不过→返 `false`、**零交界事件**（引擎早退原样）；过解析/过门→交界事件＋具名结构化拒
+//!   （写档核 `FUN_6f2293b0`／重载核 `FUN_6f21a330(1)` 深体沿留，不以成功返回冒充）。
 
 use crate::jass::slot_kind;
 use crate::script_runtime::quest_board_natives::{
@@ -36,8 +38,8 @@ use crate::world_runtime::fx_env::effect::EffectDestroyAction;
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
 const STR_RESULT: &str = "native 返回串不在字面量串表（运行期串堆不达桥，无法 intern）";
-const SAVE_GAME_CACHE_GAP: &str = "写档体与 E-0080/E-0092 格式映射未展开（E-0319 未决⑤）";
-const RELOAD_CACHES_GAP: &str = "读档体 FUN_6f1da950 未展开（E-0319 未决⑤）";
+const SAVE_GAME_CACHE_GAP: &str = "写档核 FUN_6f2293b0 深体未展开（E-0319 未决⑤定性勘正＝FUN_6f1da950 是门非存档本体；头站录像门 FUN_6f30e9a0 在核内）";
+const RELOAD_CACHES_GAP: &str = "重载核 FUN_6f226c50=FUN_6f21a330(1) 深体未展开（E-0080/E-0092 映射域沿留；E-0319 未决⑤定性勘正＝FUN_6f1da950 是门非读档体）";
 
 #[inline]
 fn int_arg(args: &[Slot], idx: usize) -> i32 {
@@ -684,26 +686,52 @@ fn gc_sync(core: &mut TickExecCore, name: &str, args: &[Slot]) -> Result<Slot, N
     Ok(null_slot())
 }
 
-/// `SaveGameCache`／`ReloadGameCachesFromDisk`：留交界事件记录后具名结构化拒——写档/读档体未
-/// 取证（E-0319 未决⑤；格式归 E-0080/E-0092），不以成功返回冒充。
-fn gc_boundary(
+/// 会话窄输入 → 磁盘 I/O 族共享门 `FUN_6f1da950`（门体转录＝
+/// [`crate::world_runtime::misc_ui_flow::flow_save::disk_io_gate`]；极性映射见
+/// `tick_exec::state` M2-W 桥辅助面——`multiplayer=false` 承载 `FUN_6f30e910()==0`、
+/// `replay=false` 承载 `FUN_6f30e9a0()==0`）。
+fn disk_io_gate_open(core: &TickExecCore) -> bool {
+    crate::world_runtime::misc_ui_flow::flow_save::disk_io_gate(
+        !core.session_not_networked(),
+        !core.session_not_replay(),
+    )
+}
+
+/// `SaveGameCache 0x6f1f3790`（E-0319 增补 JGAP-EV Q8 全体）：解析 `FUN_6f1cf890`
+/// null→静默返 `false`（零交界事件——`test eax,eax; jne; pop ebp; ret` eax=0）；
+/// 过解析→交界事件＋具名结构化拒（写档核 `FUN_6f2293b0` 深体沿留；其头站录像门
+/// `FUN_6f30e9a0` 在核内——本名不经共享门 `FUN_6f1da950`，七站列无 SaveGameCache）。
+fn gc_save_game_cache(
     core: &mut TickExecCore,
     name: &str,
     args: &[Slot],
-    what: &'static str,
 ) -> Result<Option<Slot>, NativeUnsupported> {
-    let event = match name {
-        "SaveGameCache" => gamecache_of(core, args)
-            .and_then(|cache| core.cache_hashtable().gamecache(cache))
-            .map(|gc| CacheBoundaryEvent::SaveGameCache {
-                cache_name: gc.name.clone(),
-            }),
-        _ => Some(CacheBoundaryEvent::ReloadGameCachesFromDisk),
+    let cache_name = gamecache_of(core, args)
+        .and_then(|cache| core.cache_hashtable().gamecache(cache))
+        .map(|gc| gc.name.clone());
+    let Some(cache_name) = cache_name else {
+        return Ok(Some(bool_slot(false)));
     };
-    if let Some(event) = event {
-        core.cache_hashtable_mut().push_boundary(event);
+    core.cache_hashtable_mut()
+        .push_boundary(CacheBoundaryEvent::SaveGameCache { cache_name });
+    Err(unsupported(name, SAVE_GAME_CACHE_GAP))
+}
+
+/// `ReloadGameCachesFromDisk 0x6f1f2c40`（E-0319 增补 JGAP-EV Q8 全体）：共享门
+/// `FUN_6f1da950`（站 0x6f1f2c47，+7）先于一切——门不过返 `false`（`pop esi; ret`
+/// eax=0，零交界事件）；过门→交界事件＋具名结构化拒（`FUN_6f1c3170(host)`→尾跳
+/// 重载核 `FUN_6f226c50`＝push 1;call FUN_6f21a330;ret，深体＝E-0080/E-0092 格式
+/// 映射域沿留）。
+fn gc_reload_game_caches(
+    core: &mut TickExecCore,
+    name: &str,
+) -> Result<Option<Slot>, NativeUnsupported> {
+    if !disk_io_gate_open(core) {
+        return Ok(Some(bool_slot(false)));
     }
-    Err(unsupported(name, what))
+    core.cache_hashtable_mut()
+        .push_boundary(CacheBoundaryEvent::ReloadGameCachesFromDisk);
+    Err(unsupported(name, RELOAD_CACHES_GAP))
 }
 
 fn dispatch(
@@ -889,8 +917,8 @@ fn dispatch(
         }
         "FlushStoredMission" => gc_flush(core, name, args, FlushScope::Mission).map(Some),
         "FlushGameCache" => gc_flush(core, name, args, FlushScope::All).map(Some),
-        "SaveGameCache" => gc_boundary(core, name, args, SAVE_GAME_CACHE_GAP),
-        "ReloadGameCachesFromDisk" => gc_boundary(core, name, args, RELOAD_CACHES_GAP),
+        "SaveGameCache" => gc_save_game_cache(core, name, args),
+        "ReloadGameCachesFromDisk" => gc_reload_game_caches(core, name),
         _ => Ok(None),
     }
 }

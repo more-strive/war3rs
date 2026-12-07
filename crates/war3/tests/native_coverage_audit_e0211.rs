@@ -574,6 +574,12 @@ fn fx_env_family_armed_61() {
 
 /// E-0319 游戏缓存/同步存储/哈希表（45）＋存档句柄序列化（77）全量入桥族级锁
 /// （2026-12-02 G2-W 写码窗；契约 H1–H6，行为验收=`battle_cache_hashtable_e0319`）。
+///
+/// **R148（E-0319 增补 JGAP-EV Q8 §Q8 存读档交界消费，2026-12-07 Q8B 窗）**：
+/// `SaveGameCache` 空参从 ArmedReject 改 ArmedOk——解析 null→静默 `false`（E-0319
+/// 增补 JGAP-EV Q8 全体；未决⑤定性勘正＝`FUN_6f1da950` 是磁盘 I/O 族共享门非存/
+/// 读档体）；`ReloadGameCachesFromDisk` 空参保持 ArmedReject（缺省会话＝单机非录像，
+/// 共享门过→重载核 `FUN_6f21a330(1)` 深体沿留拒）。120→121 ArmedOk＋1 拒。
 #[test]
 fn cache_hashtable_family_armed_45_77() {
     let all = classified();
@@ -596,7 +602,7 @@ fn cache_hashtable_family_armed_45_77() {
         "存档句柄序列化 77/77 全清零"
     );
 
-    // 45 + 77 中仅存档交界 2 名为具名结构化拒（E-0319 未决⑤），其余 120 名空参 ArmedOk。
+    // 45 + 77 中仅存档交界 Reload 1 名为具名结构化拒（重载核深体沿留），其余 121 名空参 ArmedOk。
     let mut ok_count = 0usize;
     let mut boundary_rejects = BTreeSet::new();
     for (name, (fam, cls, why)) in all {
@@ -612,12 +618,13 @@ fn cache_hashtable_family_armed_45_77() {
         }
     }
     assert_eq!(
-        ok_count, 120,
-        "122 名中 120 名 ArmedOk + 2 名存档交界 ArmedReject"
+        ok_count, 121,
+        "122 名中 121 名 ArmedOk + 1 名存档交界 ArmedReject（R148 Q8B 翻面）"
     );
     assert_eq!(
         boundary_rejects,
-        BTreeSet::from(["ReloadGameCachesFromDisk", "SaveGameCache"])
+        BTreeSet::from(["ReloadGameCachesFromDisk"]),
+        "SaveGameCache 解析 null→false 已翻 ArmedOk（R148 Q8B）"
     );
 
     // HaveSaved* 5 名落「对局流程/存读档」族（E-0319 K-6 审计口径漏纳；按 H3 契约文字单列入桥）。

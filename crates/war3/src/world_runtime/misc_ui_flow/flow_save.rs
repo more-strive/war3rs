@@ -21,11 +21,15 @@
 //!   Storm 依赖段沿留的宿主显式输入）；
 //! - `SetMapFlag(flag,val)` `0x6f1f5ec0`：置位/清除 `[[CGameState+0x30]+0x38]` 掩码
 //!   （`MAPF-1`：`0x4000` set→`0x4000`、clr→`0x0`）；
-//! - 存读档族：`SaveGame`/`LoadGame`/`SaveGameExists`/`RemoveSaveDirectory`/
-//!   `RenameSaveDirectory` 均经**同一路径安全校验器 `0x6f1e2580`（拒 `".."` 与 `":"`）**；
-//!   `SaveGame` 另有单机非录像门与重入锁 `[CGameState+0x3e4]`；`LoadGame` 无返回值
-//!   （`common.j`: `takes string saveFileName, boolean doScoreScreen returns nothing`），
-//!   除路径校验外无已证门；
+//! - 存读档族：`CopySaveGame`/`LoadGame`/`ReloadGameCachesFromDisk`/`RemoveSaveDirectory`/
+//!   `RenameSaveDirectory`/`SaveGame`/`SaveGameExists` 七名共享**磁盘 I/O 门
+//!   `FUN_6f1da950`**（E-0319 增补 JGAP-EV Q8；未决⑤定性勘正＝门体非存/读档本体；
+//!   [`disk_io_gate`]＋[`DISK_IO_GATE_SITES`]）；均另经**同一路径安全校验器
+//!   `0x6f1e2580`（拒 `".."` 与 `":"`）**；`SaveGame` 另有重入锁 `[CGameState+0x3e4]`；
+//!   `LoadGame` 无返回值
+//!   （`common.j`: `takes string saveFileName, boolean doScoreScreen returns nothing`）；
+//!   `SaveGameCache` 0x6f1f3790 不经共享门（解析 null→静默 false；写档核
+//!   `FUN_6f2293b0` 头站自带录像门——E-0319 增补 JGAP-EV Q8 全体）。
 //!   `CopySaveGame` 必须在 `0x80303`/`0x80300` 事件窗内且 `[CGameState+0x3e8] < 16`；
 //!   `GetSaveBasicFilename` 门控事件 `0x80303`；
 //! - 战役解锁：`SetCampaignAvailable`(`0x80000000`)/`SetOpCinematicAvailable`
@@ -249,6 +253,37 @@ pub fn version_supported_table_init(
         }
     }
 }
+
+/// 磁盘 I/O 族共享门 `FUN_6f1da950`（E-0319 增补 JGAP-EV Q8；E-0319 未决⑤定性勘正＝
+/// 本体是**门**非存/读档体）。10 条全体转录：`call FUN_6f30e910; test; jne→L`→
+/// `call FUN_6f30e9a0; test; jne→L`→`mov eax,1; ret`；`L: xor eax,eax; ret`——
+/// 两门任一非零返 `false`（不可写盘），双零返 `true`（可写盘）。
+///
+/// 输入＝两门返回值非零：`single_player_gate`＝`FUN_6f30e910()`（`[CNetSession+0x2288]`
+/// tag ∈ {'LOOP' `0x4c4f4f50`,'NONE' `0x4e4f4e45`} 或会话空 → 0，e0213 batch decompile）；
+/// `replay_active_gate`＝`FUN_6f30e9a0()`（`[session+0x610]==1`，e0213 raw k——E-0278 面①
+/// 同体全局门）。产品经会话宿主窄输入承载（[`crate::script_runtime::tick_exec::TickExecCore`]
+/// 的 `multiplayer`/`replay`，M2-W 单一真相）；tag 域全谱与 `+0x610` 极性＝E-0213/E-0231/
+/// E-0264d R5 跨域沿留。
+#[inline]
+pub fn disk_io_gate(single_player_gate: bool, replay_active_gate: bool) -> bool {
+    !(single_player_gate || replay_active_gate)
+}
+
+/// `FUN_6f1da950` 门 E8 调用者七站（jgap-ev-static §Q8 门共享面行）：站址落在
+/// （native 入口, 次一 native 入口）区间内（`evidence/summaries/e0211-natives.txt`
+/// Game.dll 行块）＝磁盘 I/O 族逐名共享。`SaveGameCache` 0x6f1f3790 **不在列**——
+/// 其体不经本门（解析 null→静默；写档核 FUN_6f2293b0 头站自带录像门
+/// FUN_6f30e9a0）。`(native 名, native 入口, 门站址)`。
+pub const DISK_IO_GATE_SITES: [(&str, u32, u32); 7] = [
+    ("CopySaveGame", 0x6f1d_b9f0, 0x6f1d_ba0b),
+    ("LoadGame", 0x6f1f_0630, 0x6f1f_064e),
+    ("ReloadGameCachesFromDisk", 0x6f1f_2c40, 0x6f1f_2c47),
+    ("RemoveSaveDirectory", 0x6f1f_2e10, 0x6f1f_2e27),
+    ("RenameSaveDirectory", 0x6f1f_3010, 0x6f1f_302b),
+    ("SaveGame", 0x6f1f_36d0, 0x6f1f_36e7),
+    ("SaveGameExists", 0x6f1f_37c0, 0x6f1f_37d7),
+];
 
 /// 存读档交界事件种类。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

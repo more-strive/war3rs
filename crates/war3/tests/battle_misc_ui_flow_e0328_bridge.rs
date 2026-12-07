@@ -1186,6 +1186,62 @@ fn save_load_bridge() {
         core.misc_ui_flow().flow.change_level,
         Some(("save\\a.w3z".into(), true))
     );
+    // ===== Q8B（E-0319 增补 JGAP-EV Q8 消费，R148）：磁盘 I/O 共享门 FUN_6f1da950
+    // 门拒臂——单机门（FUN_6f30e910≠0＝multiplayer）与录像门（FUN_6f30e9a0≠0＝replay）
+    // 任一非零→不可写盘：LoadGame void 静默（事件照录）、B 名返 false、Copy 盘门居末
+    // （站 0x6f1dba0b＋0x11b 深于窗/计数门）不计数。 =====
+    core.misc_ui_flow_mut().flow.copy_save_count = 0;
+    core.set_replay(true);
+    call(&mut core, "LoadGame", &[a, i(1)]);
+    assert_eq!(
+        call(&mut core, "SaveGameExists", &[a]).value,
+        0,
+        "录像门不过→false 不触盘"
+    );
+    core.set_event_ctx(0x80303, 0);
+    assert_eq!(
+        call(&mut core, "CopySaveGame", &[a, b]).value,
+        0,
+        "窗内＋计数未满＋路径安全→盘门居末拒"
+    );
+    core.set_event_ctx(0x80304, 0);
+    core.set_multiplayer(true);
+    call(&mut core, "LoadGame", &[a, i(0)]);
+    core.set_multiplayer(false);
+    core.set_replay(false);
+    let tail = io(&core);
+    let n = tail.len();
+    assert_eq!(
+        n, 38,
+        "既有 34 事件（SaveGame6＋Load2＋三名 evil/安全 4＋三名循环 3＋Copy 19）＋本段 4 门拒臂（replay 三支＋multiplayer LoadGame 一支）"
+    );
+    for ev_tail in &tail[n - 3..] {
+        assert!(
+            ev_tail
+                .gate_reject
+                .as_deref()
+                .unwrap()
+                .contains("单机非录像"),
+            "门拒原因（FUN_6f1da950）：{:?}",
+            ev_tail
+        );
+    }
+    assert_eq!(
+        tail[n - 1].kind,
+        SaveIoKind::Load,
+        "末臂＝LoadGame 联机门拒"
+    );
+    assert_eq!(
+        tail[n - 2].kind,
+        SaveIoKind::Copy,
+        "Copy 盘门居末拒（录像门）"
+    );
+    assert_eq!(
+        tail[n - 3].kind,
+        SaveIoKind::Exists,
+        "SaveGameExists 录像门拒"
+    );
+    assert_eq!(core.misc_ui_flow().flow.copy_save_count, 0, "盘门拒不计数");
 }
 
 #[test]

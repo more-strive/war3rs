@@ -176,7 +176,9 @@ pub struct SyncStoreRecord {
     pub payload: SyncPayload,
 }
 
-/// 存档交界事件（`SaveGameCache`／`ReloadGameCachesFromDisk` 的调用记录；行为体未取证）。
+/// 存档交界事件（`SaveGameCache`／`ReloadGameCachesFromDisk` 过解析/过共享门时的调用
+/// 记录；早退面＝解析 null／门不过返 `false` 零记录——E-0319 增补 JGAP-EV Q8 全体；
+/// 写档核/重载核深体沿留）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CacheBoundaryEvent {
     /// `SaveGameCache@0x6f1f3790` 被调（缓存名）。

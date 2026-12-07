@@ -908,7 +908,8 @@ fn h6_gamecache_sync_and_boundary() {
         0
     );
 
-    // SaveGameCache / ReloadGameCachesFromDisk：记录交界事件并具名结构化拒（非 TableUnsupported）。
+    // SaveGameCache / ReloadGameCachesFromDisk（E-0319 增补 JGAP-EV Q8 全体消费）：
+    // 解析过/门过（缺省会话＝单机非录像）→交界事件＋具名结构化拒（非 TableUnsupported）。
     let e1 = c.try_call("SaveGameCache", &[slot_h(gc1)]).unwrap_err();
     assert!(!e1.what.contains("实现体未取证"));
     assert!(e1.what.contains("E-0319"));
@@ -951,13 +952,190 @@ fn all_122_plus_5_natives_armed_on_bridge() {
         }
     }
     assert_eq!(
-        ok, 125,
-        "125 Ok + 2 boundary reject; got rejected={:?}",
+        ok, 126,
+        "126 Ok + 1 boundary reject（Q8B：SaveGameCache 空参＝解析 null→静默 false，E-0319 增补 JGAP-EV Q8 全体）；got rejected={:?}",
         rejected
     );
     let rej_keys: BTreeSet<&str> = rejected.keys().map(String::as_str).collect();
     assert_eq!(
         rej_keys,
-        BTreeSet::from(["ReloadGameCachesFromDisk", "SaveGameCache"])
+        BTreeSet::from(["ReloadGameCachesFromDisk"]),
+        "Reload 空参＝缺省会话（单机非录像）门过→重载核深体沿留拒"
+    );
+}
+
+// ===== Q8B：存读档交界（E-0319 增补 JGAP-EV Q8 消费，2026-12-07 R148 窗）=====
+
+/// §Q8「存读档交界」消费验收：门体/两全体 disasm 机械转录核＋七站 containment
+/// （站址∈(入口, 次入口)，natives 表机械解析）＋门组合向量＋早退臂行为
+/// （SaveGameCache 解析 null→false 零交界；Reload 门不过→false 零交界；门过→交界＋拒）。
+/// 预期值全部机械解析自两在档摘要，不手抄。
+#[test]
+fn q8b_saveload_gate_stations_and_early_exits() {
+    use war3::world_runtime::misc_ui_flow::flow_save::{disk_io_gate, DISK_IO_GATE_SITES};
+
+    // 双锚：两在档摘要 blob（LF 归一）sha256。
+    let q8 = read_evidence("evidence/summaries/jgap-ev-static.txt");
+    assert_eq!(
+        sha256_lf(&q8),
+        "73eda1d1a9799fa5b0e411bfe6401a29635a258ac07ce0aaf4224a2a956e0439",
+        "jgap-ev-static §Q8 摘要 sha256（R134 消费注记一同锚）"
+    );
+    let natives_raw = read_evidence("evidence/summaries/e0211-natives.txt");
+    assert_eq!(
+        sha256_lf(&natives_raw),
+        "52d802dbab617bec11640ace534917a41c76f15cb20166c6c3841f82886e724c",
+        "e0211-natives 表 sha256"
+    );
+
+    let q8s = String::from_utf8_lossy(&q8);
+    // 门体 10 条全体逐行转录核（listing＝oracle；两门 test/jne 同目标→mov eax,1）。
+    let gate_listing: Vec<String> = q8s
+        .lines()
+        .skip_while(|l| !l.contains("0x6f1da950: call 0x6f30e910"))
+        .take(10)
+        .map(|l| l.trim().to_string())
+        .collect();
+    assert_eq!(
+        gate_listing,
+        [
+            "0x6f1da950: call 0x6f30e910",
+            "0x6f1da955: test eax, eax",
+            "0x6f1da957: jne 0x6f1da968",
+            "0x6f1da959: call 0x6f30e9a0",
+            "0x6f1da95e: test eax, eax",
+            "0x6f1da960: jne 0x6f1da968",
+            "0x6f1da962: mov eax, 1",
+            "0x6f1da967: ret",
+            "0x6f1da968: xor eax, eax",
+            "0x6f1da96a: ret",
+        ],
+        "FUN_6f1da950 全体 10 条（E-0319 未决⑤定性勘正＝门体非存/读档本体）"
+    );
+    // 组合向量（转录自上列：任一门非零→0，双零→1）。
+    assert_eq!(
+        (
+            disk_io_gate(false, false),
+            disk_io_gate(true, false),
+            disk_io_gate(false, true),
+            disk_io_gate(true, true),
+        ),
+        (true, false, false, false),
+        "disk_io_gate＝!(单机门∨录像门)"
+    );
+
+    // 七站清单行 → DISK_IO_GATE_SITES 站址逐一对拍。
+    let station_line = q8s
+        .lines()
+        .find(|l| l.contains("E8 调用者 7 站"))
+        .expect("§Q8 门共享面行");
+    let mut stations = Vec::new();
+    let mut rest = station_line;
+    while let Some(p) = rest.find("'0x") {
+        let tail = &rest[p + 1..];
+        let end = tail.find('\'').expect("站址闭合引号");
+        stations.push(tail[..end].to_string());
+        rest = &tail[end + 1..];
+    }
+    assert_eq!(stations.len(), 7, "七站清单行恰 7 站");
+    for (i, s) in stations.iter().enumerate() {
+        assert_eq!(
+            format!("{:#x}", DISK_IO_GATE_SITES[i].2),
+            *s,
+            "站 {s} 与 DISK_IO_GATE_SITES 第 {i} 项对拍"
+        );
+    }
+
+    // 七站 containment：natives 表（Game.dll 引擎行块）机械解析，站址∈(入口, 次入口)。
+    let nat = String::from_utf8_lossy(&natives_raw);
+    let mut rows: Vec<(u32, &str)> = Vec::new();
+    for line in nat.lines() {
+        let mut it = line.trim_start().split_whitespace();
+        if it.next().and_then(|v| v.parse::<u32>().ok()).is_none() {
+            continue;
+        }
+        let reg = it.next();
+        let name = it.next();
+        let fn_va = it.next();
+        let (Some(_reg), Some(name), Some(fn_va)) = (reg, name, fn_va) else {
+            continue;
+        };
+        let Some(fn_va) = fn_va
+            .strip_prefix("0x")
+            .and_then(|v| u32::from_str_radix(v, 16).ok())
+        else {
+            continue;
+        };
+        if (0x6f10_0000..0x6f70_0000).contains(&fn_va) {
+            rows.push((fn_va, name));
+        }
+    }
+    rows.sort_unstable();
+    assert!(rows.len() > 500, "引擎行块机械解析行数下界");
+    for &(name, entry, station) in DISK_IO_GATE_SITES.iter() {
+        let idx = rows
+            .binary_search_by_key(&entry, |r| r.0)
+            .unwrap_or_else(|_| panic!("{name} 入口 {entry:#x} 应在表"));
+        assert_eq!(rows[idx].1, name, "入口名对拍");
+        let next = rows.get(idx + 1).map(|r| r.0).unwrap_or(u32::MAX);
+        assert!(
+            station > entry && station < next,
+            "{name} 站 {station:#x} ∈ ({entry:#x}, {next:#x})"
+        );
+    }
+    // SaveGameCache 0x6f1f3790 在表但零站（其体不经共享门——写档核头站自带录像门）。
+    let sc = rows
+        .binary_search_by_key(&0x6f1f_3790, |r| r.0)
+        .expect("SaveGameCache 入口应在表");
+    assert_eq!(rows[sc].1, "SaveGameCache");
+    assert!(!DISK_IO_GATE_SITES.iter().any(|s| s.0 == "SaveGameCache"));
+
+    // reload／SaveGameCache 两全体关键行转录核（Q8 全体 listing）。
+    for anchor in [
+        "0x6f1f2c47: call 0x6f1da950",
+        "0x6f1f2c4c: test eax, eax",
+        "0x6f1f2c5c: jmp 0x6f226c50",
+        "0x6f1f3796: call 0x6f1cf890",
+        "0x6f1f379d: jne 0x6f1f37a1",
+        "0x6f1f37af: jmp 0x6f2293b0",
+    ] {
+        assert!(q8s.contains(anchor), "全体关键行：{anchor}");
+    }
+
+    // 早退臂行为：SaveGameCache 解析 null→false 零交界（pop ebp; ret eax=0）。
+    let mut c = TickExecCore::new();
+    let ok0 = c
+        .try_call("SaveGameCache", &[])
+        .expect("解析 null 返 false");
+    assert_eq!(ok0.value, 0);
+    assert!(
+        c.cache_hashtable_mut().take_boundary_events().is_empty(),
+        "解析 null 零交界事件"
+    );
+    // Reload 门不过（multiplayer 承载 FUN_6f30e910≠0）→false、零交界。
+    c.set_multiplayer(true);
+    let ok1 = c
+        .try_call("ReloadGameCachesFromDisk", &[])
+        .expect("单机门不过返 false");
+    assert_eq!(ok1.value, 0);
+    assert!(
+        c.cache_hashtable_mut().take_boundary_events().is_empty(),
+        "单机门不过零交界事件"
+    );
+    // 录像门支（replay 承载 FUN_6f30e9a0≠0）同面。
+    c.set_multiplayer(false);
+    c.set_replay(true);
+    let ok2 = c
+        .try_call("ReloadGameCachesFromDisk", &[])
+        .expect("录像门不过返 false");
+    assert_eq!(ok2.value, 0);
+    assert!(c.cache_hashtable_mut().take_boundary_events().is_empty());
+    // 门过（缺省单机非录像）→交界事件＋具名拒（重载核 FUN_6f21a330(1) 深体沿留）。
+    c.set_replay(false);
+    let e = c.try_call("ReloadGameCachesFromDisk", &[]).unwrap_err();
+    assert!(e.what.contains("FUN_6f21a330"), "拒因锚定重载核");
+    assert_eq!(
+        c.cache_hashtable_mut().take_boundary_events(),
+        vec![CacheBoundaryEvent::ReloadGameCachesFromDisk]
     );
 }

@@ -40,10 +40,14 @@ use std::collections::BTreeMap;
 use crate::jass::{self, NativeEntry};
 use crate::mapload::MapArchive;
 
+/// AI 脚本域 130 native 分发桥（E-0330 AI1–AI8 消费；2026-12-03 AI2-W；
+/// 与主脚本共享同一张 JASS native 表，含 `DebugBreak`）。
+pub mod ai_natives;
 /// 地图脚本启动契约（名解析/三文件单元/run-by-name；E-0211 增补J3）。
 pub mod boot;
 /// 游戏缓存／同步存储／哈希表＋存档句柄序列化 122 个已证 native 分发桥（E-0319 H1–H6 消费；
-/// `SaveGameCache`／`ReloadGameCachesFromDisk` 显式拒——存档交界体未取证）。
+/// `SaveGameCache`／`ReloadGameCachesFromDisk`＝解析 null／共享门不过→`false` 零交界、
+/// 过门→交界事件＋具名拒（写/重载核深体沿留；E-0319 增补 JGAP-EV Q8 消费））。
 pub mod cache_hashtable_natives;
 /// 镜头（37）＋战争迷雾/可见性（24）＝61 名已证 native 分发桥（E-0323 C1–C5 消费；2026-12-03 C2-W）。
 pub mod camera_fog_natives;
@@ -61,13 +65,10 @@ pub mod item_natives;
 pub mod jass_math;
 /// JASS RNG（FUN_6f199400 位级转录+E-0269 表 dump 消费）。
 pub mod jass_rng;
-/// 玩家（24）＋触发器/条件/事件（32）＋组/点/矩形/区域（23）＋计时器/时间（8）＝87 名新入桥 native 分发桥（E-0327 P1–P5 消费；2026-12-03 P2-W）。
-pub mod player_trig_geom_natives;
 /// 非 AI 剩余六族 152/153 native 分发桥（E-0328 M1–M5 消费；2026-12-03 M2-W）。
 pub mod misc_ui_flow_natives;
-/// AI 脚本域 130 native 分发桥（E-0330 AI1–AI8 消费；2026-12-03 AI2-W；
-/// 与主脚本共享同一张 JASS native 表，含 `DebugBreak`）。
-pub mod ai_natives;
+/// 玩家（24）＋触发器/条件/事件（32）＋组/点/矩形/区域（23）＋计时器/时间（8）＝87 名新入桥 native 分发桥（E-0327 P1–P5 消费；2026-12-03 P2-W）。
+pub mod player_trig_geom_natives;
 /// 任务／排行榜／多面板 75 native 的 JASS 分发桥（E-0311 Q1–Q6 消费）。
 pub mod quest_board_natives;
 /// 技能/施法/订单域已证 native 分发桥（E-0310 S1–S6 消费；U-S3 变体显式拒）。

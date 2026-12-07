@@ -2,11 +2,16 @@
 //! §5.2/§5.3；入口 VA 取静态摘要 §1 名表；状态体＝
 //! [`crate::world_runtime::misc_ui_flow::flow_save`]）。
 //!
-//! **磁盘 I/O 边界**：路径安全检查（`0x6f1e2580`）与门控（事件窗/计数上限/单机
-//! 非录像门/重入锁）照原版落——门不过即按原版返 `false` 且不触盘；门过的盘面
-//! 动作宿主无盘：无返回值两名（`SaveGame`/`LoadGame`）登记交界事件后返回，带布尔
-//! 返回值四名（`SaveGameExists`/`RemoveSaveDirectory`/`RenameSaveDirectory`/
-//! `CopySaveGame`；真值取决于盘面）登记事件后**结构化拒**（[`NO_SAVE_DISK`]），不伪造。
+//! **磁盘 I/O 边界**：共享门 `FUN_6f1da950`（E-0319 增补 JGAP-EV Q8 七站＝
+//! `CopySaveGame`/`LoadGame`/`ReloadGameCachesFromDisk`/`RemoveSaveDirectory`/
+//! `RenameSaveDirectory`/`SaveGame`/`SaveGameExists`；未决⑤定性勘正＝门体非存/读档
+//! 本体）、路径安全检查（`0x6f1e2580`）与门控（事件窗/计数上限/重入锁）照原版落——
+//! 门不过即按原版返 `false` 且不触盘；门过的盘面动作宿主无盘：无返回值两名
+//! （`SaveGame`/`LoadGame`）登记交界事件后返回，带布尔返回值四名
+//! （`SaveGameExists`/`RemoveSaveDirectory`/`RenameSaveDirectory`/`CopySaveGame`；
+//! 真值取决于盘面）登记事件后**结构化拒**（[`NO_SAVE_DISK`]），不伪造。
+//! `SaveGameCache`（解析 null→false）/`ReloadGameCachesFromDisk`（共享门站）的
+//! 早退面在 [`crate::script_runtime::cache_hashtable_natives`]。
 
 use super::math_str::VERSION_DOMAIN;
 use super::{
@@ -16,13 +21,13 @@ use super::{
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_runtime::misc_ui_flow::flow_save::{
-    apply_map_flag, game_speed_update, path_is_safe, version_compatible, version_supported,
-    version_supported_table_init, SaveIoEvent, SaveIoKind, COPY_SAVE_CAP, EVENT_COPY_SAVE_GAME_A,
-    EVENT_COPY_SAVE_GAME_B,
+    apply_map_flag, disk_io_gate, game_speed_update, path_is_safe, version_compatible,
+    version_supported, version_supported_table_init, SaveIoEvent, SaveIoKind, COPY_SAVE_CAP,
+    EVENT_COPY_SAVE_GAME_A, EVENT_COPY_SAVE_GAME_B,
 };
 use crate::world_runtime::misc_ui_flow::strip_extension;
 
-const GATE_NOT_SINGLE: &str = "单机非录像门未过（0x6f30e9a0/0x6f30e910）";
+const GATE_NOT_SINGLE: &str = "单机非录像门未过（FUN_6f1da950＝0x6f30e910∨0x6f30e9a0）";
 const GATE_PATH: &str = "0x6f1e2580 路径安全检查未过（含 .. 或 :）";
 const GATE_REENTRY: &str = "[CGameState+0x3e4] 重入锁";
 const GATE_WINDOW: &str = "事件窗 0x80303/0x80300 之外";
@@ -312,8 +317,17 @@ fn save_event(kind: SaveIoKind, path: String, dst: Option<String>) -> SaveIoEven
     }
 }
 
-/// `LoadGame(saveFileName, doScoreScreen)`（无返回值）：路径安全检查 `0x6f1e2580`；
-/// 过检即登记读档交界事件（宿主无盘面，不伪造读档），`doScoreScreen` 随事件记录。
+/// 会话窄输入 → 磁盘 I/O 族共享门 `FUN_6f1da950`（门体转录＝
+/// [`crate::world_runtime::misc_ui_flow::flow_save::disk_io_gate`]；极性映射见
+/// `tick_exec::state` M2-W 桥辅助面）。
+fn core_disk_io_gate(core: &TickExecCore) -> bool {
+    disk_io_gate(!core.session_not_networked(), !core.session_not_replay())
+}
+
+/// `LoadGame(saveFileName, doScoreScreen)`（无返回值）：磁盘 I/O 共享门 `FUN_6f1da950`
+/// （站 `0x6f1f064e`，+0x1e 近入口）→ 路径安全 `0x6f1e2580`；门不过＝读档不触盘
+/// （事件照录 `gate_reject`）；过门即登记读档交界事件（宿主无盘面，不伪造读档），
+/// `doScoreScreen` 随事件记录。逐站门序未逐字节＝近入口站位沿守（任务记录 U-Q8B-1）。
 fn load_game(
     core: &mut TickExecCore,
     name: &str,
@@ -321,7 +335,9 @@ fn load_game(
 ) -> Result<Slot, NativeUnsupported> {
     let (path, _id) = text_arg(core, name, args, 0)?;
     let mut ev = save_event(SaveIoKind::Load, path, None);
-    if !ev.path_ok {
+    if !core_disk_io_gate(core) {
+        ev.gate_reject = Some(GATE_NOT_SINGLE);
+    } else if !ev.path_ok {
         ev.gate_reject = Some(GATE_PATH);
     }
     ev.flag = Some(bool_arg(args, 1));
@@ -329,7 +345,8 @@ fn load_game(
     Ok(null_slot())
 }
 
-/// `SaveGame(path)`（无返回值）：单机非录像门 → 路径安全 → 重入锁；受理即置锁
+/// `SaveGame(path)`（无返回值）：磁盘 I/O 共享门（站 `0x6f1f36e7`，+0x17）→ 路径安全
+/// → 重入锁（E-0328 门序沿守）；受理即置锁
 /// （宿主完成/拒绝后 [`flow_save::FlowState::release_save_lock`]）并登记事件。
 fn save_game(
     core: &mut TickExecCore,
@@ -338,8 +355,7 @@ fn save_game(
 ) -> Result<Slot, NativeUnsupported> {
     let (path, _id) = text_arg(core, name, args, 0)?;
     let mut ev = save_event(SaveIoKind::Save, path, None);
-    let single_ok = core.session_not_replay() && core.session_not_networked();
-    if !single_ok {
+    if !core_disk_io_gate(core) {
         ev.gate_reject = Some(GATE_NOT_SINGLE);
     } else if !ev.path_ok {
         ev.gate_reject = Some(GATE_PATH);
@@ -353,8 +369,10 @@ fn save_game(
     Ok(null_slot())
 }
 
-/// 带布尔返回值的盘面三名：路径不安全→原版拒（返 `false`，不触盘）；路径安全
-/// →宿主无盘，登记事件后结构化拒。`two`＝双路径（`RenameSaveDirectory`）。
+/// 带布尔返回值的盘面三名（`SaveGameExists`＋0x17／`RemoveSaveDirectory`＋0x17／
+/// `RenameSaveDirectory`＋0x1b 站均近入口）：磁盘 I/O 共享门（先）→ 路径安全（后）；
+/// 门/路径不过→原版拒（返 `false`，不触盘）；过→宿主无盘，登记事件后结构化拒。
+/// `two`＝双路径（`RenameSaveDirectory`）。
 fn disk_bool(
     core: &mut TickExecCore,
     name: &str,
@@ -369,7 +387,9 @@ fn disk_bool(
         None
     };
     let mut ev = save_event(kind, path, dst);
-    if !ev.path_ok {
+    if !core_disk_io_gate(core) {
+        ev.gate_reject = Some(GATE_NOT_SINGLE);
+    } else if !ev.path_ok {
         ev.gate_reject = Some(GATE_PATH);
     }
     let rejected = ev.gate_reject.is_some();
@@ -380,8 +400,9 @@ fn disk_bool(
     Err(unsupported(name, NO_SAVE_DISK))
 }
 
-/// `CopySaveGame(src, dst)`：事件窗 `0x80303`/`0x80300` ∧ 计数 `< 16` ∧ 路径安全；
-/// 过门即计数 +1，登记事件后结构化拒（盘面真值不可判）。
+/// `CopySaveGame(src, dst)`：事件窗 `0x80303`/`0x80300` ∧ 计数 `< 16` ∧ 路径安全 ∧
+/// 磁盘 I/O 共享门（站 `0x6f1dba0b`，+0x11b 深于窗/计数门→居末；逐站门序未逐字节
+/// 沿守）；过门即计数 +1，登记事件后结构化拒（盘面真值不可判）。
 fn copy_save_game(
     core: &mut TickExecCore,
     name: &str,
@@ -400,6 +421,8 @@ fn copy_save_game(
         ev.gate_reject = Some(GATE_CAP);
     } else if !ev.path_ok {
         ev.gate_reject = Some(GATE_PATH);
+    } else if !core_disk_io_gate(core) {
+        ev.gate_reject = Some(GATE_NOT_SINGLE);
     }
     let accepted = ev.gate_reject.is_none();
     if accepted {
