@@ -46,5 +46,5 @@
 - 探针 `evidence/parsers/probe_e0336e_uanim_ev5_static.py` **14/14 断言**（sha256 `a6f315c9…6821b`）→摘要 `evidence/summaries/e0336e-uanim-ev5-static.txt`（46,725 B，sha256 `712248fa…63b2d`）；`--write` 双跑同哈希＋`--check` 逐字节一致（三跑）。
 - `cargo test --workspace --test evidence_index_format`：**5 passed / 0 failed，EXIT=0**（blob 覆写工作树后实跑；基 HEAD=2cc46520；首跑红＝E-0336 行漏插「；」分隔符致 W5 段与本报 token 合并 95 字超限，修正分隔符复跑绿）。
 - 纯取证窗：零 crates/ 触碰、零 War3.exe 启动/attach、零运行期探针、零 REA job、零行为代码；**全量未跑（多窗口令 2026-12-05）**。
-- 号位：开工（HEAD=1130636d 末节 R153）初认 R154；班中 R154（TIMER-W2 e094d30d）/R155（Q8B-EV2 4b3aae5c）/R156（HUD-W6 2cc46520）三窗相继先落保号，本窗三轮让号实取 **R157**（追加前重读 HEAD=2cc46520 末节=156 核定）。
+- 号位：开工（HEAD=1130636d 末节 R153）初认 R154；班中 R154（TIMER-W2 e094d30d）/R155（Q8B-EV2 4b3aae5c）/R156（HUD-W6 2cc46520）三窗相继先落保号，本窗三轮让号实取 **R157**（修复提交前重读基 3760c061 末节=157 核定）。
 
