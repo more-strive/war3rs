@@ -57,4 +57,4 @@ E-0313 增补（FXENV-EV4）消费：①`daynight.rs` 槽门位勘误落码（�
 
 ## 收班
 
-（提交后回填：提交号／files changed 回读／隔离树实跑数。）
+- 提交：`b15b927c2242`（`window_stage.py commit`，files changed=10 回读核对＝5 直列码件〔daynight.rs/mod.rs/drive.rs/e0313d/fxhost，drive.rs·mod.rs 盘面 CRLF→LF 归一后提交〕＋e0313.md 注记六＋任务记录＋三 BLOBFILE〔EVIDENCE/TRACKS/台账净增量 2/2/9 行〕，零卷入他窗件）。- 提交基链：blob 构造基 `10a20a7c` → 父基 `e987e755`（他窗 Q1 收班批，仅触其窗任务记录＝基点有效零回退）→ 本提交。CAS 一次过。- 号位史：R134 他窗 Q8VER-W 认领（`5f32dc45`）本窗让号改 R135；R135 他窗 JGAP-Q1 先提交（`10a20a7c`）保号，本窗按其交接注记新基重放定 R136。- SKIP-WORKTREE-SYNC 三件＝共享文档盘面不回写（台账盘面陈旧基缺 R133/R134/R135/R136 节；EVIDENCE 盘面残他窗 E-0229 行；TRACKS 盘面本窗已手工同步 HEAD）。- 隔离树终验（git archive HEAD=`10a20a7c`＋本窗五码件两文档叠置、独立 CARGO_TARGET_DIR、testdata Junction）：evidence_index_format **5/5**＋battle_fx_env_e0313d **8/8**＋world_entry_fxhost **7/7** EXIT=0（同域回归六套件在旧基隔离树与主目录各跑一轮同数全绿，详见验证节）。- 清理：`.local/ev4w-20261207/`（三 blob＋commit-msg＋isotree/iso-target 可再生件）留账目复现，Junction 已随 isotree 保留。**全量未跑（多窗口令 2026-12-05）**。
