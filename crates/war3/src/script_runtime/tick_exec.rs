@@ -161,7 +161,10 @@ pub(crate) use native::collections::{
     FilterVerdict, ForceEnumStation, ForceFinish, GroupEnumStation, GroupFinish,
 };
 pub(crate) use native::nested::{EnumStation, FireStation, Gate};
-pub use native::units::{OwnerChangeEvent, OwnerTransferRecord};
+pub use native::units::{
+    GuardChainRecord, GuardFlagsWalkRecord, GuardRefreshRecord, GuardRegistrationRecord,
+    OwnerChangeEvent, OwnerTransferRecord,
+};
 pub use native::{is_convert_identity, sig_argc, sig_ret, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO};
 pub use records::{
     AgentPtrPair, CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord,
@@ -607,6 +610,31 @@ pub struct TickExecCore {
     /// Q4 ⑤′ 能力记录 `[rec+0xe0]` 型别顶替显式输入（键=单位句柄；vt+0x368
     /// 门=依赖接口沿留，命中面显式——缺省无顶替=基型 [unit+0x30]）。
     owner_transfer_type_override: BTreeMap<i32, i32>,
+    // ===== E-0278 增补（JGAP-EV）Q6 AI guard 域消费状态（2026-12-07 JGAP-Q5-W） =====
+    /// 玩家域 guard 链（`[玩家+0x2d4/0x2d8]` 双掩码对＋FUN_6f044150 容器首取
+    /// 实体；键=玩家槽）。引擎写方=AI guard 域本体沿留＝显式供给
+    ///（walker 序内部读数不可见——`FindAbilityEntry` 先例形）。
+    pub(crate) guard_chains: BTreeMap<i32, native::units::GuardChainRecord>,
+    /// FUN_6f6698f0 单位侧实体查询显式输入（键=单位句柄；深体未逐＝缺省 0
+    /// miss；emu E9a「链空仍命中」读面）。
+    pub(crate) unit_side_entities: BTreeMap<i32, i32>,
+    /// 单位侧实体子链（`[ebx+0x30/0x34]` 双掩码对＋首取实体；键=单位句柄；
+    /// FUN_6f893810 ⑤门与 FUN_6f8aa520 第二注册站实参）。
+    pub(crate) unit_side_subchains: BTreeMap<i32, native::units::GuardChainRecord>,
+    /// FUN_6f5c6050(1,0,1,1) 构造键显式输入（体未逐＝e0253 未决②沿留——
+    /// fourCC 定值不猜，缺省 None=FUN_6f46f440 miss）。
+    pub(crate) guard_ability_key: Option<i32>,
+    /// FUN_6f88e130 门③ `vt+0x114` 返值 bit0x10 显式输入（键=单位句柄；
+    /// vt 槽语义未证＝缺省 false 门通过，cheat_flags 先例形）。
+    pub(crate) vt114_flag10: BTreeMap<i32, bool>,
+    /// FUN_6f893810 guard 注册站登记面（FUN_6f89ea30/6f8aa520 深体沿留＝
+    /// 门命中面承载；emu E9a/E9b 对拍）。
+    pub(crate) guard_registrations: Vec<native::units::GuardRegistrationRecord>,
+    /// FUN_6f6608c0 选区掩码走查站登记面（vt+0xc4/0xc8 通知槽深体沿留）。
+    pub(crate) guard_flags_walks: Vec<native::units::GuardFlagsWalkRecord>,
+    /// FUN_6f88e130 guard 刷新/中立招募站登记面（FUN_6f88ca30/6f88cb10/
+    /// 6f898560/6f635580 深体沿留＝门序与站命中面承载）。
+    pub(crate) guard_refreshes: Vec<native::units::GuardRefreshRecord>,
     // ===== native 臂内同步嵌套 VM 调用（E-0211 增补Z 未接项 U1／U4 消费）=====
     /// 续体通道状态（VM 在场旗＋挂起帧栈——`native/nested.rs`；字段私有＝仅
     /// tick_exec 模块树内访问，站侧一律经 `vm_attended()` 等方法择路）。
@@ -736,6 +764,14 @@ impl TickExecCore {
             player_food_made_caps: BTreeMap::new(),
             local_slot_host28: None,
             owner_transfer_type_override: BTreeMap::new(),
+            guard_chains: BTreeMap::new(),
+            unit_side_entities: BTreeMap::new(),
+            unit_side_subchains: BTreeMap::new(),
+            guard_ability_key: None,
+            vt114_flag10: BTreeMap::new(),
+            guard_registrations: Vec::new(),
+            guard_flags_walks: Vec::new(),
+            guard_refreshes: Vec::new(),
             nested: native::nested::NestedState::default(),
         }
     }

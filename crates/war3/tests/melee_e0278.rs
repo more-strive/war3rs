@@ -8,8 +8,9 @@
 //! goldmine 'ngol' 工厂/IssueTargetOrder 记录/TypedUnitCount 递归计数真臂
 //! （E-0278m）；结构化拒 6 名（StartMeleeAI/RecycleGuardPosition/
 //! SetBlightLoc/UnitAddItemById/CachePlayerHeroData/GetTournamentScore——其中
-//! UnitAddItemById、CachePlayerHeroData 两名已由 E-0309／E-0308 消费入桥，见
-//! `structured_rejections_carry_evidence` 注记）。
+//! UnitAddItemById、CachePlayerHeroData 两名已由 E-0309／E-0308 消费入桥，
+//! StartMeleeAI 由 E-0330 R79 入桥，RecycleGuardPosition 由 E-0278 §Q6
+//! JGAP-Q5-W R145 真臂落码，见 `structured_rejections_carry_evidence` 注记）。
 
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
 use war3::script_runtime::tick_exec::TickExecCore;
@@ -293,11 +294,13 @@ fn goldmine_factory_and_target_order() {
 ///   该旧锚自 H2-W 起即为基线红（聚焦口径未跑本套件），本窗一并按证据移出。
 /// - `StartMeleeAI`：E-0330 R79（`5acbe048`）AI 入口 6 名入桥（≡ StartCampaignAI）
 ///   退役该旧锚——自 R79 起基线红（聚焦口径未跑本套件），本窗一并按证据移出。
+/// - `RecycleGuardPosition`：E-0278 增补（JGAP-EV）§Q6＋JGAP-Q5-W（R145）真臂
+///   落码（FUN_6f892d20 三体站级转录）——空参按「FUN_6f1d1550 解析门→null→
+///   静默 ret」返回 nothing；该旧锚自本窗起退役，消费验收=battle_recycle_guard_e0278。
 #[test]
 fn structured_rejections_carry_evidence() {
     let mut core = TickExecCore::new();
     for (name, anchor) in [
-        ("RecycleGuardPosition", 0x6f1f_2980),
         ("SetBlightLoc", 0x6f1f_3f80),
         ("GetTournamentScore", 0x6f1e_5b40),
     ] {

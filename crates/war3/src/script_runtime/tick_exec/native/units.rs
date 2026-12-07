@@ -29,6 +29,24 @@ mod flags64 {
     pub const FOOD_MADE_NEW: u32 = 0x400;
 }
 
+/// AI guard 域位站（e0278 增补（JGAP-EV）§Q6 直录＋JGAP-Q5-W 消费窗补录）。
+pub mod guard_bits {
+    /// `[unit+0x5c]` bit0x100＝死亡/移除族位（FUN_6f88e130 门②）。
+    pub const FLAGS_5C_DEAD_REMOVED: u32 = 0x100;
+    /// `[unit+0x5c]` bit4＝回收标记位（FUN_6f88e130 `or 4` 写站 0x6f88e1da）。
+    pub const FLAGS_5C_RECYCLE_MARK: u32 = 0x4;
+    /// `[unit+0x248]` bit4＝SUMMONED（e0327 D4 位域互证；置位→招募门不过）。
+    pub const CLASS_248_SUMMONED: u32 = 0x4;
+    /// `[能力+0x20]` bit1＝选旗（FUN_6f6608c0 走查写站；emu E8 置旗支写后=2）。
+    pub const ABILITY_FLAG20_SELECT: u32 = 0x2;
+    /// 中立玩家槽 0xc（FUN_6f88e130 owner 门 `cmp eax,0xc`）。
+    pub const NEUTRAL_SLOT: i32 = 0xc;
+    /// 掩码对全 1＝空链（`[x]&[x+4]==0xffffffff`——§Q6 双掩码对 {+0,+4} 门）。
+    pub const MASK_PAIR_EMPTY: u32 = 0xffff_ffff;
+    /// FUN_6f88e130 eb 支广播循环槽界（`cmp edi,0xc; jl`）。
+    pub const PLAYER_SLOT_LOOP_END: i32 = 0xc;
+}
+
 /// 深尾段 0xd01a2 所有权变更事件记录结构（Q4 摘要 0x6f67ba40..ba6d 六字段
 /// 直录：{tag 0x6fa4bb2c, 0, key 0xd01a2, unit, 旧槽, 新槽}）。`unit vt+0x10`
 /// post 派发深体=依赖接口沿留——本结构只承载不点火。
@@ -92,6 +110,71 @@ pub struct OwnerTransferRecord {
     pub local_arm_bit40: bool,
     /// 深尾段 0xd01a2 事件记录结构（vt+0x10 post 派发沿留）。
     pub ownership_event: OwnerChangeEvent,
+}
+
+/// 玩家域 guard 链记录（e0278 增补（JGAP-EV）§Q6：`[玩家+0x2d4/0x2d8]` 双
+/// 掩码对 {+0,+4}＋FUN_6f044150 容器首取实体——walker 序内部读数不可见＝
+/// 显式供给（`FindAbilityEntry` 先例形）；写方=AI guard 域本体沿留）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct GuardChainRecord {
+    /// `[+0x2d4]`（`lo & hi == 0xffffffff`＝空链——emu E9a「对全 1」）。
+    pub mask_lo: u32,
+    /// `[+0x2d8]`。
+    pub mask_hi: u32,
+    /// FUN_6f044150（句柄活性取体，e0269 补记六）容器首取实体；None＝
+    /// 迭代 miss（空链或无实体）。
+    pub head: Option<i32>,
+}
+
+/// FUN_6f893810 guard 注册站登记面（FUN_6f89ea30/FUN_6f8aa520 深体＝依赖
+/// 接口沿留——本记录只登记门命中面，不建模注册语义本体；emu E9a/E9b 对拍）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuardRegistrationRecord {
+    pub unit: i32,
+    /// FUN_6f89ea30(guard,unit) 站实参（guard 实体；None＝掩码对空或
+    /// FUN_6f6698f0 miss——emu E9a 零站面）。
+    pub guard_head: Option<i32>,
+    /// FUN_6f8aa520(第二实体,unit) 站实参（`[ebx+0x34]&[ebx+0x30]` 门＋
+    /// FUN_6f044150 首取；None＝门未命中零站——emu E9b 后半命中面）。
+    pub second_head: Option<i32>,
+}
+
+/// FUN_6f6608c0 选区掩码走查站登记面（vt+0xc4/0xc8 通知槽深体＝沿留）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuardFlagsWalkRecord {
+    pub unit: i32,
+    /// true＝flag≠0 支（`or 2`＋vt+0xc8；emu E8 写后旗=2）；false＝flag=0
+    /// 支（`and ~2`＋vt+0xc4——JGAP-Q5-W 补录）。
+    pub set: bool,
+    /// 走查成员序（产品＝abilities 键序；引擎链序未证＝逐成员独立写站
+    /// 集合语义序无关）。`[能力+0x3c]` 门深体域沿留（缺省 0=全通过）。
+    pub members: Vec<i32>,
+}
+
+/// FUN_6f88e130 guard 刷新/中立招募站登记面（FUN_6f88ca30/6f88cb10/
+/// 6f898560/6f635580 深体＝依赖接口沿留——本记录只登记门序与站命中面）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuardRefreshRecord {
+    pub unit: i32,
+    /// 三门早退面：None＝走到主线；Some(1)＝`[unit+0x5c]` bit0x100 门；
+    /// Some(2)＝vt+0x114 返值 bit0x10 门（显式输入缺省 false）。
+    pub early_exit: Option<u8>,
+    /// FUN_6f88ca30(unit) 站（owner==0xc∧`[unit+0x248]` bit4==0 门命中）。
+    pub neutral_recruit_call: bool,
+    /// FUN_6f46f440(unit,键) 命中（键=FUN_6f5c6050(1,0,1,1)——体未逐＝
+    /// e0253 未决②沿留，显式输入缺省 miss）。
+    pub ability_hit: bool,
+    /// FUN_6f88cb10(unit) 站（ebx≠0 门命中）。
+    pub refresh_call: bool,
+    /// FUN_6f898560(guard,unit) 站（主线 guard 链非空支）。
+    pub guard_notify_call: bool,
+    /// `or [unit+0x5c],4` 置位发生（bit4 未置∧主线 guard 链非空）。
+    pub set_mark: bool,
+    /// FUN_6f6608c0(unit,1) 置旗走查（置位后早出口路径）。
+    pub set_flags_walk: bool,
+    /// eb 支广播循环 FUN_6f635580(unit;guard,1) 站实参序（十二槽升序窗内
+    /// guard 实体；本窗补录尾段——ebx≠0 门后 `cmp edi,0xc` 界）。
+    pub broadcasts: Vec<i32>,
 }
 
 impl TickExecCore {
@@ -411,14 +494,20 @@ impl TickExecCore {
                 "AI 脚本装载域 FUN_6f895040 后置（双门链在档——E-0278 面⑥）",
                 0x6f1f_8150,
             )),
-            // FUN_6f1f2980（e0253 §5）：unit 门→FUN_6f892d20=真体非桩
-            // （FUN_6f893810+FUN_6f6608c0(0)+FUN_6f88e130——AI guard 域
-            // 6f89* 高段）——AI 域后置。
-            "RecycleGuardPosition" => Err(unsupported(
-                name,
-                "AI guard 域 FUN_6f892d20 三调用体未逐（E-0278 面⑥）",
-                0x6f1f_2980,
-            )),
+            // FUN_6f1f2980（e0253 §5；e0278 增补（JGAP-EV）§Q6＋本窗补录）：
+            // FUN_6f1d1550 解析门→null 静默 ret（零副作用零返回）→命中尾跳
+            // E9 0x6f892d20＝FUN_6f893810（guard 注册）→FUN_6f6608c0(unit,0)
+            // （清旗支）→尾跳 FUN_6f88e130（guard 刷新）——AI guard 域高段
+            // （0x6f89*）三原语串接；深体 callee（FUN_6f6698f0/FUN_6f89ea30/
+            // FUN_6f8aa520/FUN_6f88ca30/6f88cb10/6f898560/6f635580）＝依赖
+            // 接口沿留（站级记录承载，OwnerTransferRecord 先例形）。
+            "RecycleGuardPosition" => {
+                let handle = handle_arg(args, 0);
+                if self.units.contains_key(&handle) {
+                    self.recycle_guard_position_6f892d20(handle);
+                }
+                Ok(null_slot())
+            }
             // FUN_6f1f3f80（e0253 §6）：player+loc 双门→slot byte→
             // FUN_6f472160 写方（softfloat 坐标对+FUN_6f473180 blight tile
             // 核+FUN_6f02f3c0 事件布防 0x4fb0000）——blight 地形域深体。
@@ -614,5 +703,183 @@ impl TickExecCore {
                 new_slot,
             },
         });
+    }
+}
+
+// ===== E-0278 增补（JGAP-EV）§Q6 消费（2026-12-07 JGAP-Q5-W）：
+// FUN_6f892d20 AI guard 域高段三原语串接（站级转录承载） =====
+
+impl TickExecCore {
+    /// `FUN_6f892d20` 三体串接（thiscall ecx=unit；§Q6 直录）：guard 注册
+    /// （FUN_6f893810）→选区掩码走查 flag=0（FUN_6f6608c0 清旗支）→尾跳
+    /// guard 刷新（FUN_6f88e130）。
+    pub(crate) fn recycle_guard_position_6f892d20(&mut self, unit: i32) {
+        self.guard_register_6f893810(unit);
+        self.guard_flags_walk_6f6608c0(unit, false);
+        self.guard_refresh_6f88e130(unit);
+    }
+
+    /// `FUN_6f893810` guard 域注册面（edi=unit；逐句直录）。FUN_6f044150＝
+    /// 句柄活性取体（e0269 补记六；产品先例 motion_supply 同形）＝容器首取。
+    pub(crate) fn guard_register_6f893810(&mut self, unit: i32) {
+        // ① unit vt+0xec owner 槽 getter→FUN_6f1c3330 槽→玩家对象
+        //（产品承载＝owner 槽键；玩家记录＝guard_chains 键域）。
+        let owner_slot = self.units.get(&unit).map(|r| r.owner);
+        // ② `[玩家+0x2d4]` 掩码对：全 1（空）→无实体；否则 FUN_6f044150
+        //   首取→esi（guard 实体）。
+        let chain_head = owner_slot.and_then(|slot| {
+            self.guard_chains
+                .get(&slot)
+                .filter(|c| (c.mask_lo & c.mask_hi) != guard_bits::MASK_PAIR_EMPTY)
+                .and_then(|c| c.head)
+        });
+        // ③ FUN_6f6698f0(unit)→ebx 单位侧实体（深体未逐＝显式输入缺省 0；
+        //   emu E9a：链空支 FUN_6f6698f0 仍命中＝读面与链空分立）。
+        let unit_side = self.unit_side_entities.get(&unit).copied().unwrap_or(0);
+        // ④ 双实体齐（test esi∧test ebx 双门）→FUN_6f89ea30(guard,unit) 注册
+        //   站——登记面=站实参（门不过=零站 None）；⑤ `[ebx+0x34]&[ebx+0x30]`
+        //   ≠全 1→FUN_6f044150 首取→非 0→FUN_6f8aa520(第二实体,unit) 站。
+        let guard_head = if chain_head.is_some() && unit_side != 0 {
+            chain_head
+        } else {
+            None
+        };
+        let second_head = if guard_head.is_some() {
+            self.unit_side_subchains
+                .get(&unit)
+                .filter(|c| (c.mask_lo & c.mask_hi) != guard_bits::MASK_PAIR_EMPTY)
+                .and_then(|c| c.head)
+        } else {
+            None
+        };
+        self.guard_registrations.push(GuardRegistrationRecord {
+            unit,
+            guard_head,
+            second_head,
+        });
+    }
+
+    /// `FUN_6f6608c0` 选区掩码走查面（ecx=unit；栈参 flag；ret 4；§Q6＋本窗
+    /// 补录直录）。能力链掩码对 `[unit+0x1e0]&[unit+0x1dc]`＝产品 abilities
+    /// 键集承载（链关＝空表≡零成员零写站）；FUN_6f044150 迭代序内部读数
+    /// 不可见＝键序（逐成员独立写站＝集合语义序无关）。
+    pub(crate) fn guard_flags_walk_6f6608c0(&mut self, unit: i32, flag: bool) {
+        let members: Vec<i32> = self
+            .units
+            .get(&unit)
+            .map(|r| r.abilities.keys().copied().collect())
+            .unwrap_or_default();
+        for ab in &members {
+            // `[能力+0x3c]≤0` 门（深体域沿留：缺省 0＝通过）；写站：
+            // flag≠0→`or 2`＋vt+0xc8；flag=0→`and ~2`＋vt+0xc4（本窗补录）。
+            if let Some(rec) = self.units.get_mut(&unit) {
+                let flag_cell = rec.ability_flags_20.entry(*ab).or_insert(0);
+                if flag {
+                    *flag_cell |= guard_bits::ABILITY_FLAG20_SELECT;
+                } else {
+                    *flag_cell &= !guard_bits::ABILITY_FLAG20_SELECT;
+                }
+            }
+        }
+        self.guard_flags_walks.push(GuardFlagsWalkRecord {
+            unit,
+            set: flag,
+            members,
+        });
+    }
+
+    /// `FUN_6f88e130` guard 刷新/中立招募面（esi=unit；逐句直录＋本窗补录
+    /// 尾段十二槽广播循环）。深体站（FUN_6f88ca30/6f88cb10/6f898560/6f635580）
+    /// ＝登记面承载。
+    pub(crate) fn guard_refresh_6f88e130(&mut self, unit: i32) {
+        let mut rec = GuardRefreshRecord {
+            unit,
+            early_exit: None,
+            neutral_recruit_call: false,
+            ability_hit: false,
+            refresh_call: false,
+            guard_notify_call: false,
+            set_mark: false,
+            set_flags_walk: false,
+            broadcasts: Vec::new(),
+        };
+        // ① esi==0 门（产品解析门已过＝防御性承载）。
+        let Some(unit_rec) = self.units.get(&unit) else {
+            rec.early_exit = Some(0);
+            self.guard_refreshes.push(rec);
+            return;
+        };
+        let flags_5c = unit_rec.flags_5c;
+        let class_bits = unit_rec.class_bits_248;
+        let owner_slot = unit_rec.owner;
+        // ② `[unit+0x5c]&0x100`（死亡/移除族位）→三门早退（0x6f88e228）。
+        if flags_5c & guard_bits::FLAGS_5C_DEAD_REMOVED != 0 {
+            rec.early_exit = Some(1);
+            self.guard_refreshes.push(rec);
+            return;
+        }
+        // ③ vt+0x114 返值 bit0x10→三门早退（vt 槽语义未证＝显式输入缺省
+        //   false＝门通过，cheat_flags 先例形）。
+        if self.vt114_flag10.get(&unit).copied().unwrap_or(false) {
+            rec.early_exit = Some(2);
+            self.guard_refreshes.push(rec);
+            return;
+        }
+        // ④ owner==0xc∧`[unit+0x248]` bit4==0（非 SUMMONED）→FUN_6f88ca30 站
+        //（中立守卫重挂域；e0327 D4 位域互证）。
+        rec.neutral_recruit_call = owner_slot == guard_bits::NEUTRAL_SLOT
+            && class_bits & guard_bits::CLASS_248_SUMMONED == 0;
+        // ⑤ ebx=FUN_6f46f440(unit, FUN_6f5c6050(1,0,1,1))——键体未逐＝显式
+        //   输入缺省 miss；产品消费面＝abilities 查重（域先例）。
+        let guard_ability_key = self.guard_ability_key;
+        rec.ability_hit = match guard_ability_key {
+            Some(key) => self
+                .units
+                .get(&unit)
+                .is_some_and(|r| r.abilities.contains_key(&key)),
+            None => false,
+        };
+        // ⑥ ebx≠0→FUN_6f88cb10(unit) 站。
+        rec.refresh_call = rec.ability_hit;
+        // ⑦ owner→玩家→`[玩家+0x2d4]` 掩码对≠全 1→FUN_6f044150 非零→
+        //   FUN_6f898560(guard,unit) 站。
+        let guard_head = self
+            .guard_chains
+            .get(&owner_slot)
+            .filter(|c| (c.mask_lo & c.mask_hi) != guard_bits::MASK_PAIR_EMPTY)
+            .and_then(|c| c.head);
+        rec.guard_notify_call = guard_head.is_some();
+        if let Some(_head) = guard_head {
+            // ⑧ `[unit+0x5c]&4==0`→`or 4`＋FUN_6f6608c0(unit,1)→早出口
+            //（0x6f88e1ea）；bit4 已置→0x6f88e226 收尾（不置位不置旗）。
+            if flags_5c & guard_bits::FLAGS_5C_RECYCLE_MARK == 0 {
+                if let Some(r) = self.units.get_mut(&unit) {
+                    r.flags_5c |= guard_bits::FLAGS_5C_RECYCLE_MARK;
+                }
+                rec.set_mark = true;
+                rec.set_flags_walk = true;
+                self.guard_refreshes.push(rec);
+                self.guard_flags_walk_6f6608c0(unit, true);
+                return;
+            }
+            self.guard_refreshes.push(rec);
+            return;
+        }
+        // eb 支（0x6f88e1eb）：ebx≠0→十二槽广播循环（本窗补录尾段：
+        // FUN_6f1c3330 槽→玩家→掩码对≠全 1→FUN_6f044150 非 0→
+        // FUN_6f635580(unit;guard,1) 广播站；`inc edi; cmp 0xc; jl` 界）。
+        if rec.ability_hit {
+            for slot in 0..guard_bits::PLAYER_SLOT_LOOP_END {
+                let head = self
+                    .guard_chains
+                    .get(&slot)
+                    .filter(|c| (c.mask_lo & c.mask_hi) != guard_bits::MASK_PAIR_EMPTY)
+                    .and_then(|c| c.head);
+                if let Some(head) = head {
+                    rec.broadcasts.push(head);
+                }
+            }
+        }
+        self.guard_refreshes.push(rec);
     }
 }

@@ -740,4 +740,70 @@ impl TickExecCore {
     pub fn set_owner_transfer_type_override(&mut self, unit: i32, type_id: i32) {
         self.owner_transfer_type_override.insert(unit, type_id);
     }
+
+    // ===== E-0278 增补（JGAP-EV）Q6 AI guard 域消费面（2026-12-07 JGAP-Q5-W） =====
+
+    /// 玩家域 guard 链读面（`[玩家+0x2d4/0x2d8]` 双掩码对＋FUN_6f044150
+    /// 首取实体；键=玩家槽）。
+    pub fn guard_chain(&self, slot: i32) -> Option<super::native::units::GuardChainRecord> {
+        self.guard_chains.get(&slot).copied()
+    }
+
+    /// 玩家域 guard 链显式供给（引擎写方=AI guard 域本体沿留）。
+    pub fn set_guard_chain(&mut self, slot: i32, chain: super::native::units::GuardChainRecord) {
+        self.guard_chains.insert(slot, chain);
+    }
+
+    /// FUN_6f6698f0 单位侧实体显式注入（深体未逐＝缺省 0 miss）。
+    pub fn set_unit_side_entity(&mut self, unit: i32, entity: i32) {
+        self.unit_side_entities.insert(unit, entity);
+    }
+
+    /// 单位侧实体子链显式注入（`[ebx+0x30/0x34]` 门＋FUN_6f8aa520 站实参）。
+    pub fn set_unit_side_subchain(
+        &mut self,
+        unit: i32,
+        chain: super::native::units::GuardChainRecord,
+    ) {
+        self.unit_side_subchains.insert(unit, chain);
+    }
+
+    /// FUN_6f5c6050(1,0,1,1) 构造键显式注入（体未逐＝e0253 未决②沿留；
+    /// 缺省 None=FUN_6f46f440 miss）。
+    pub fn set_guard_ability_key(&mut self, key: Option<i32>) {
+        self.guard_ability_key = key;
+    }
+
+    /// FUN_6f88e130 门③ vt+0x114 返值 bit0x10 显式注入（缺省 false 门通过）。
+    pub fn set_vt114_flag10(&mut self, unit: i32, flag: bool) {
+        self.vt114_flag10.insert(unit, flag);
+    }
+
+    /// FUN_6f893810 guard 注册站登记面读视图（emu E9a/E9b 对拍面）。
+    pub fn guard_registrations(&self) -> &[super::native::units::GuardRegistrationRecord] {
+        &self.guard_registrations
+    }
+
+    /// FUN_6f6608c0 选区掩码走查站登记面读视图（emu E8 对拍面）。
+    pub fn guard_flags_walks(&self) -> &[super::native::units::GuardFlagsWalkRecord] {
+        &self.guard_flags_walks
+    }
+
+    /// FUN_6f88e130 刷新/招募站登记面读视图（门序＋广播序承载）。
+    pub fn guard_refreshes(&self) -> &[super::native::units::GuardRefreshRecord] {
+        &self.guard_refreshes
+    }
+
+    /// `[unit+0x5c]` 旗标域读面（Q6 门②/置位站对拍；无记录=None）。
+    pub fn unit_flags_5c(&self, unit: i32) -> Option<u32> {
+        self.units.get(&unit).map(|r| r.flags_5c)
+    }
+
+    /// `[能力+0x20]` 能力成员旗域读面（FUN_6f6608c0 走查写站对拍；缺省 0）。
+    pub fn ability_flag_20(&self, unit: i32, ability: i32) -> u32 {
+        self.units
+            .get(&unit)
+            .and_then(|r| r.ability_flags_20.get(&ability).copied())
+            .unwrap_or(0)
+    }
 }

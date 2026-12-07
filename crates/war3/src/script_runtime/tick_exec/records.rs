@@ -175,6 +175,12 @@ pub struct UnitRecord {
     /// 物品栏能力（E-0309 I2：`[CUnit+0x1f8]`＝'AInv' 快表槽的产品面；`None`＝
     /// 无库存——写方=objdb 集成沿留 U-D1，宿主/测试显式挂接）。
     pub inventory: Option<crate::world_runtime::item::inventory::AbilityInventory>,
+    /// 能力成员旗域 `[能力+0x20]`（E-0278 增补（JGAP-EV）Q6＋JGAP-Q5-W 消费窗
+    /// 补录：FUN_6f6608c0 选区掩码走查写站——flag≠0 支 `or 2`＋vt+0xc8、
+    /// flag=0 支 `and ~2`＋vt+0xc4；键=abilityId fourCC（能力链成员的产品
+    /// 键），缺省无行=0。`[能力+0x3c]` 门与 `[+0x24/+0x28]` 子掩码对=深体域
+    /// 沿留：缺省 0=门通过、子链零成员）。
+    pub ability_flags_20: BTreeMap<i32, u32>,
 }
 
 /// 声音对象记录面（E-0211 增补X——创建侧两工厂+运行侧三派发全为记录
