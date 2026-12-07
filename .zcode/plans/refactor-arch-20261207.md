@@ -157,3 +157,15 @@
 - R3：`render` 侧是否还有未发现的 sim 内部实调（当前仅确认 doc link 与三处数学）。
 - R4：多窗在途是否已有新代码接入接缝面（本窗 grep 为 0，落地前需重查）。
 - R5：`refresh` 三段是否可切成无共享状态的纯函数，需看帧树走查的可测性后定。
+
+## 进展（逐刀回填）
+
+### 刀 1——2026-12-07，提交 `a2b61aa0`（19 文件，零卷入他窗）
+
+- **实测开口比预估少**：`cargo check -p war3 --no-default-features` 开工前恰 2 处 `E0433`（`glue/evtrt/realmselect.rs:76`、`world_runtime/unit_anim/clock.rs:17`），未发现更多同类穿孔。
+- **R1 完成**：新增 `fdf/frameflags.rs`（无门层，值 3／0x20 与原证据注记随迁）；`render/frameui.rs` 改 `pub use` 保留旧路径；`glue/evtrt/realmselect.rs` 常量与文档链接改指无门路径。
+- **R2 首刀完成**：`glue/seqreq.rs`（522 行）迁 `crates/war3/src/seqreq.rs`（内容零改动），原路径收缩为 `pub use crate::seqreq::*` 兼容别名；源码消费方 6 文件改指 `crate::seqreq`。**第二刀未做**：删除别名 + 改 4 份测试（`battle_unit_anim_e0332`、`jass_rng_core_e0253`、`menu_all_screens_seq_e0306`、`menu_corner_seq_e0306`）的 `war3::glue::seqreq` import。
+- **R3 首批完成**：`true_mod` 下沉 `math/true_mod.rs`（算法逐字不变），`render/anima_seqclock.rs` 保留 `pub use`，`world_runtime/unit_anim/clock.rs` 改指 `crate::math`——sim→render 反向依赖已消除。**剩余未做**：`softfloat` 族与 `cvttss2si_i32`（他窗当时在改 `world_runtime/softfloat.rs`，避让）。
+- **验证**：`cargo check -p war3` 与 `--no-default-features` 双双 Finished；定向套件 6 份 57 例全绿（`anima_seqclock_e0302` 14／`battle_unit_anim_e0332` 19／`menu_corner_seq_e0306` 7／`menu_realmselect_e0166` 4／`menu_all_screens_seq_e0306` 5／`menu_lan_e0325` 8）。全量未跑（多窗口令 2026-12-05）。
+- **门禁状态**：`cargo check -p war3 --no-default-features` 自本刀起可作为常规门（此前必红）。
+- **下一步建议**：R2 第二刀（删别名）→ R3 剩余（等 `softfloat.rs` 静默）→ R4 销账 → R5 逐刀。
