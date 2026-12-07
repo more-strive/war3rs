@@ -1,5 +1,16 @@
 # -*- coding: utf-8 -*-
-# probe_e0221_preloadgen_end.py v1 (2026-12-07 P0 Storm/PreloadGen 取证窗)
+# probe_e0221_preloadgen_end.py v2 (2026-12-07 P0 Storm/PreloadGen 取证窗·勘误定谳)
+# v1（同日）闭合 E-0221 未决3「PreloadGenEnd 落盘格式」零桥机械面；v2 = 同日勘误窗：
+#   勘误②定谳——v1 S14 数值模型 value_str = u32(d×10^7)/1000.0 为漏除 _aulldiv ÷10^7
+#   的误建模：conv 0x6f1550b0 的 ×10^7（_allmul）与 FUN_6f216050 的 ÷10^7（_aulldiv）
+#   在 64 位差中精确相消（偏置 0x2B6109100 亦相消；乘积 ≤1.6e17 < 2^64 无溢出；
+#   正常支除法整除无截断），商=now−start 恰好还原 ⇒ EAX=u32 毫秒差，
+#   写入值=u32→f64→f32÷1000.0f＝经过秒数。v2 补钉 v1 缺失的字节站：
+#   conv 体内 ×10^7 装填站（0x6f1550c8..d4 push 0/push 0x989680/adc/push/push/call
+#   _allmul）、FUN_6f216050 的 64 位差 sub/sbb 站（0x6f21606b..074）、writer EAX
+#   存储站（0x6f212644）、SSE 管线全链（cvtdq2pd/shr 31/cvtpd2ps/cvtps2pd/movsd）。
+#   S14 向量表按定谳模型重算（f64 位型＋盘上串＋tie 分类）；S5 全文件样例按新模型
+#   换值。v1 其余字节锚（S2–S13/S15–S17）原样保持全绿。
 # 目标：E-0221 未决3「PreloadGenEnd 落盘格式（FUN_6f154d2d 支）」零桥机械闭合。
 #   沿途勘正两点（原始字节钉死，详见摘要）：
 #   ①E-0221 事实②③记的「0x6f154d2d」实为转写滑位——真实目标 0x6f154d30 =
@@ -10,14 +21,16 @@
 # 覆盖面：End/Start/Clear/AddRequest 四桩字节、写支 FUN_6f2124e0 全结构、
 #   Storm 本地文件写通道序号族（541/542/543/545/548/587/506/508/509/401/403/422/590）
 #   体级关键站、惰性开盘 CreateFileA 处置、根目录拼接体 0x150297b0、时钟差链
-#   FUN_6f216050/0x6f1550b0/_allmul/_aulldiv、AddRequest FIFO 序与查重、
-#   clear 无尾指针复位、调用面普查（E8/E9 rel32 + imm32）。
+#   FUN_6f216050/0x6f1550b0/_allmul/_aulldiv（v2 站级全钉）、AddRequest FIFO 序与
+#   查重、clear 无尾指针复位、调用面普查（E8/E9 rel32 + imm32）、计时数值独立模型
+#   （Fraction 精确 f32 舍入）与适用范围界。
 # 零桥：本地读 testdata 两 DLL 原始字节（哈希断言），capstone 5.0.7 线性解码。
 # 输出：evidence/summaries/e0221-preloadgen-end.txt（无时间戳，双跑同哈希）。
 import hashlib
 import os
 import struct
 import sys
+from fractions import Fraction
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -191,21 +204,86 @@ def esc(name):
     return name.replace(b'\\', b'\\\\')
 
 
-def value_str(delta_ms):
-    v = ((delta_ms * 10 ** 7) % (2 ** 32)) / 1000.0
-    return '%.01f' % v
+# ---- 计时数值独立模型（勘误②定谳版；Fraction 精确 f32 舍入，单次舍入逐站对齐 SSE） ----
+_EPOCH_BIAS = 11644473600          # 0x2_B610_9100（1601→1970 FILETIME 纪元秒差）
+_TICK_SCALE = 10 ** 7              # 0x989680（conv 乘数＝_aulldiv 除数，差中精确相消）
+_U64 = 1 << 64
+_U32 = 1 << 32
+_F64_2P32 = 4294967296.0           # u32 修正表第二项 [0x6f9517c8]
+
+
+def _f32_exact(q):
+    """Fraction→最近 f32（ties-to-even），以精确 Python float 返回。仅法线域（本链值域远离次正常）。"""
+    if q == 0:
+        return 0.0
+    sign = 1
+    if q < 0:
+        sign = -1
+        q = -q
+    e = q.numerator.bit_length() - q.denominator.bit_length()
+    while q >= Fraction(2) ** (e + 1):
+        e += 1
+    while q < Fraction(2) ** e:
+        e -= 1
+    m24 = q / Fraction(2) ** e * (1 << 23)      # ∈ [2^23, 2^24)
+    fl = m24.numerator // m24.denominator
+    frac = m24 - fl
+    if frac > Fraction(1, 2) or (frac == Fraction(1, 2) and fl % 2 == 1):
+        fl += 1
+    if fl == (1 << 24):
+        fl >>= 1
+        e += 1
+    return sign * float(Fraction(fl) * Fraction(2) ** (e - 23))
+
+
+def end_quotient_eax(now, start):
+    """FUN_6f216050 商低 dword（EAX）：conv×10^7 → 64 位差 → _aulldiv ÷10^7 → 低 dword。"""
+    conv_now = ((now + _EPOCH_BIAS) * _TICK_SCALE) % _U64
+    conv_start = ((start + _EPOCH_BIAS) * _TICK_SCALE) % _U64
+    diff = (conv_now - conv_start) % _U64
+    return (diff // _TICK_SCALE) % _U32
+
+
+def end_value(now, start):
+    """writer 浮点管线终值（f64，持 f32 精确值）：u32→f64（addsd 修正）→f32→÷1000.0f→f64。"""
+    v = float(end_quotient_eax(now, start))              # cvtdq2pd＋addsd {0.0,2^32}＝精确 u32→f64
+    v = _f32_exact(Fraction(v))                          # cvtpd2ps（就近偶）
+    v = _f32_exact(Fraction(v) / Fraction(1000))         # divss ÷1000.0f（1000.0f 精确，单次舍入）
+    return v                                             # cvtps2pd 精确回 f64
+
+
+def f64_bits(v):
+    return '0x%016x' % struct.unpack('<Q', struct.pack('<d', v))[0]
+
+
+def is_tie(v):
+    """v 精确二进制值在 %.1f 下恰为 tie（v×20 = 奇整数 ⇒ 盘上串方向未定）。"""
+    x = Fraction(v) * 20
+    return x.denominator == 1 and x.numerator % 2 == 1
+
+
+def fmt_value(v):
+    """非 tie=唯一正确舍入串；tie=方向分支标注（偶侧=ties-to-even；远离侧=half-away）。"""
+    if is_tie(v):
+        even = '%.1f' % v
+        away = '%.1f' % float(Fraction(v) + Fraction(1, 20))
+        if even == away:
+            return '%s（tie 但两方向同串＝方向无关）' % even
+        return 'TIE[偶侧=%s|远离侧=%s]' % (even, away)
+    return '%.1f' % v
 
 
 expect_file = (b'function PreloadFiles takes nothing returns nothing\n\r\n'
                + b'\tcall Preload( "Trigger1.w3m" )\r\n'
                + b'\tcall Preload( "a\\\\b.blp" )\r\n'
-               + b'\tcall PreloadEnd( ' + value_str(500).encode() + b' )\r\n'
+               + b'\tcall PreloadEnd( ' + fmt_value(end_value(1500, 1000)).encode() + b' )\r\n'
                + b'\nendfunction\n\n\r\n')
-P(expect_file.startswith(b'function PreloadFiles takes nothing returns nothing\n\r\n\tcall Preload( "Trigger1.w3m" )\r\n\tcall Preload( "a\\\\b.blp" )\r\n'),
-  '验收向量字节自洽（头行=串内\\n+通道\\r\\n；条目 0x5c 加倍；序=输入序）')
+P(expect_file.startswith(b'function PreloadFiles takes nothing returns nothing\n\r\n\tcall Preload( "Trigger1.w3m" )\r\n\tcall Preload( "a\\\\b.blp" )\r\n\tcall PreloadEnd( 0.5 )\r\n'),
+  '验收向量字节自洽（头行=串内\\n+通道\\r\\n；条目 0x5c 加倍；序=输入序；delta=500ms→0.5＝勘误②模型）')
 _lines.append('盘上行组成：头串(自带\\n)+CRLF ｜ \\tcall Preload( "名" )+CRLF（仅 0x5c→0x5c5c）｜ '
               '\\tcall PreloadEnd( N )+CRLF ｜ \\nendfunction\\n\\n+CRLF')
-_lines.append('验收全文件样例（entries=[Trigger1.w3m, a\\\\b.blp]，delta=500ms）：')
+_lines.append('验收全文件样例（entries=[Trigger1.w3m, a\\\\b.blp]，now=1500/start=1000 即经过 500ms；'
+              '勘误②前旧样例尾值 705032.7 为漏除 ÷10^7 误建模产物）：')
 _lines.append(repr(expect_file))
 
 # ---- S6 常量 ----
@@ -308,21 +386,58 @@ P(rd(sd, ssec, 0x1503a671, 6).hex() == 'ff15c4120415' and smap.get(0x150412c4) =
 P(rd(sd, ssec, 0x1503a6b1, 6).hex() == 'ff15c0120415' and smap.get(0x150412c0) == 'MSVCR120.dll!_strnicmp',
   'Storm!509 = _strnicmp（大小写不敏感；E-0134 既有口径交叉复核）')
 
-# ---- S14 时钟差链 ----
+# ---- S14 时钟差链（v2 站级全钉＋定谳向量） ----
 _lines.append('')
-_lines.append('## S14 PreloadGenEnd 第三行数值链（FUN_6f216050）')
+_lines.append('## S14 PreloadGenEnd 第三行数值链（FUN_6f216050；勘误②定谳＝×10^7 与 ÷10^7 精确相消）')
 P(rd(gd, gsec, 0x6f21605c, 5).hex() == 'e84ff0f3ff' and rd(gd, gsec, 0x6f216066, 5).hex() == 'e845f0f3ff',
-  '两次 conv（0x6f1550b0）：ecx=GetTickCount()/ecx=[mgr+0xC]（Start 时刻）')
-P(rd(gd, gsec, 0x6f1550c2, 6).hex() == '81c1009110b6', 'conv 体：add ecx,0xB6109100（偏置；模 2^64 差中精确相消）')
-P(rd(gd, gsec, 0x6f216077, 7).hex() == '6a006880969800', 'FUN_6f216050：64 位差 ÷0x989680=10^7（push 0+push 0x989680 → _aulldiv 0x6f772180）')
-P(rd(gd, gsec, 0x6f771a94, 2).hex() == 'f7e1', '0x6f771a80 = _allmul（快路 mul ecx）')
-P(rd(gd, gsec, 0x6f772194, 2).hex() == 'f7f1', '0x6f772180 = _aulldiv（快路 div ecx）')
-P(rd(gd, gsec, 0x6f212879, 8).hex() == 'f30f5e058c66956f', 'writer：divss [0x6f95668c]=1000.0f')
-P(rd(gd, gsec, 0x6f21286c, 9).hex() == 'f20f5804c5c017956f', 'writer：addsd [eax*8+0x6f9517c0]（EAX=u32 修正取位）')
-exp_vals = {0: '0.0', 100: '1000000.0', 500: '705032.7', 1500: '2115098.1', 5000: '2755359.7'}
-for d, s in exp_vals.items():
-    got = value_str(d)
-    P(got == s, '数值向量 delta={}ms → 得 {}（期望 {}；公式 u32(d*10^7)/1000，手算独立核）'.format(d, got, s))
+  '两次 conv（0x6f1550b0）：ecx=GetTickCount()/ecx=[mgr+0xC]（Start 时刻；edx=&栈出参）')
+P(rd(gd, gsec, 0x6f1550b3, 4).hex() == '85f67509' and rd(gd, gsec, 0x6f1550b7, 7).hex() == '6a57e864b5fcff',
+  'conv edx==0 门：test esi,esi/jne +0x09 → push 0x57;call Storm!465 thunk 0x6f120622（无效参数路径；正常站不走）')
+P(rd(gd, gsec, 0x6f1550c2, 6).hex() == '81c1009110b6', 'conv 体：add ecx,0xB6109100（偏置 lo；模 2^64 差中精确相消）')
+P(rd(gd, gsec, 0x6f1550c8, 10).hex() == '6a00688096980083d002', 'conv ×10^7 装填站：push 0（乘数 hi）+push 0x989680（乘数 lo）+adc eax,2（偏置 hi=2+CF）')
+P(rd(gd, gsec, 0x6f1550d2, 7).hex() == '5051e8a7c96100',
+  'conv ×10^7 调用站：push eax（被乘数 hi）+push ecx（被乘数 lo）+call _allmul 0x6f771a80')
+P(rd(gd, gsec, 0x6f1550d9, 5).hex() == '8906895604', 'conv 出参站：mov [edx],eax / mov [edx+4],edx（64 位积写栈槽）')
+P(rd(gd, gsec, 0x6f771a94, 2).hex() == 'f7e1', '0x6f771a80 = _allmul（快路 mul ecx；两 hi 全零走 f7e1 单乘出 64 积）')
+P(rd(gd, gsec, 0x6f21606b, 9).hex() == '8b4df82b4df08b45fc', 'FUN_6f216050 差链 lo/hi：mov ecx,[ebp-8]（conv(now).lo）−[ebp-0x10]（conv(start).lo）；mov eax,[ebp-4]（hi）')
+P(rd(gd, gsec, 0x6f216074, 3).hex() == '1b45f4', '差链 hi 续：sbb eax,[ebp-0xc]（hi 差−借位＝64 位差 now_conv−start_conv）')
+P(rd(gd, gsec, 0x6f216077, 7).hex() == '6a006880969800', 'FUN_6f216050：÷0x989680=10^7（push 0 除数 hi+push 0x989680 除数 lo）')
+P(rd(gd, gsec, 0x6f21607e, 7).hex() == '5051e8fbc05500',
+  'FUN_6f216050：push eax（被除数 hi）+push ecx（被除数 lo）+call _aulldiv 0x6f772180')
+P(rd(gd, gsec, 0x6f772194, 2).hex() == 'f7f1', '0x6f772180 = _aulldiv（快路两段 div：先 hi/除数 再 余数:lo/除数；商 edx:eax）')
+P(rd(gd, gsec, 0x6f212632, 5).hex() == 'e8f926f4ff' and rd(gd, gsec, 0x6f212637, 5).hex() == '8b570c8bc8',
+  'writer 取时站：call GetTickCount→mov edx,[edi+0xC]（start）→mov ecx,eax（now）→call FUN_6f216050')
+P(rd(gd, gsec, 0x6f212644, 6).hex() == '8985c8fbffff', 'writer 商存储站：mov [ebp-0x438],eax（EAX=商低 dword＝u32 修正表输入）')
+P(rd(gd, gsec, 0x6f212858, 6).hex() == '8b85c8fbffff', 'writer 重载：mov eax,[ebp-0x438]')
+P(rd(gd, gsec, 0x6f21285e, 11).hex() == '83ec08660f6ec0f30fe6c0',
+  'writer SSE①：sub esp,8（vararg 槽）→movd xmm0,eax→cvtdq2pd xmm0,xmm0（有符号转 f64）')
+P(rd(gd, gsec, 0x6f212869, 3).hex() == 'c1e81f', 'writer SSE②：shr eax,0x1f（符号位→{0,1}＝修正表索引）')
+P(rd(gd, gsec, 0x6f21286c, 9).hex() == 'f20f5804c5c017956f', 'writer SSE③：addsd xmm0,[eax*8+0x6f9517c0]（u32 修正表 {0.0,2^32}；精确 u32→f64）')
+P(rd(gd, gsec, 0x6f212875, 4).hex() == '660f5ac0', 'writer SSE④：cvtpd2ps xmm0,xmm0（f64→f32 就近偶）')
+P(rd(gd, gsec, 0x6f212879, 8).hex() == 'f30f5e058c66956f', 'writer SSE⑤：divss xmm0,[0x6f95668c]=1000.0f（f32 域单次舍入）')
+P(rd(gd, gsec, 0x6f212881, 8).hex() == '0f5ac0f20f110424', 'writer SSE⑥：cvtps2pd xmm0,xmm0→movsd [esp],xmm0（vararg 提升）')
+
+exp_vals = [
+    ((1000, 1000), '0x0000000000000000', '0.0', '正常 d=0'),
+    ((1100, 1000), '0x3fb99999a0000000', '0.1', '正常 100ms'),
+    ((1500, 1000), '0x3fe0000000000000', '0.5', '正常 500ms'),
+    ((2500, 1000), '0x3ff8000000000000', '1.5', '正常 1500ms'),
+    ((6000, 1000), '0x4014000000000000', '5.0', '正常 5000ms'),
+    ((301000, 1000), '0x4072c00000000000', '300.0', '正常 300s'),
+    ((12345, 0), '0x4028b0a3e0000000', '12.3', 'End 无 Start：N=uptime 毫秒→秒'),
+    ((16777216, 0), '0x40d0624de0000000', '16777.2', 'f32 边界 d=2^24（精确）'),
+    ((16777217, 0), '0x40d0624de0000000', '16777.2', 'f32 边界 d=2^24+1：首舍入站 ties-even 降回 2^24（与上同位型）'),
+    ((0xFFFFFFFF, 0), '0x4150624de0000000', '4294967.5', 'd=最大 u32：f32 升 2^32 形状'),
+    ((100, 200), '0x414046dea0000000', 'TIE[偶侧=2133437.2|远离侧=2133437.3]', '反向回绕：f32=2133437184→÷1000=2133437.25 真 tie（MSVCR120 方向未决＝真机对拍）'),
+    ((0, 1), '0x414046dec0000000', '2133437.5', '反向 tie-free 形状：EAX=2133437385→f32=2133437440→2133437.5'),
+    ((0, 3000000000), '0x414a281a60000000', '3428404.8（tie 但两方向同串＝方向无关）', '反向大 δ：EAX=3428404682→3428404.75→两方向同串'),
+]
+for (now, start), bits, text, note in exp_vals:
+    got_v = end_value(now, start)
+    got_bits = f64_bits(got_v)
+    got_text = fmt_value(got_v)
+    P(got_bits == bits and got_text == text,
+      '向量 now=%d start=%d → f64=%s 串=%s（%s）' % (now, start, got_bits, got_text, note))
 
 # ---- S15 调用面普查 ----
 _lines.append('')
@@ -404,6 +519,27 @@ bad_pat = ([clear_body[i:i + 3] for i in range(len(clear_body) - 2)
               if clear_body[i] == 0xC7 and clear_body[i + 1] == 0x47 and clear_body[i + 2] == 0x04])
 P(not bad_pat, 'clear 全体（0x98B）无 [mgr+4] 写站（尾指针不复位=形状在档；复用须重装场景）')
 P(rd(gd, gsec, 0x6f20be20, 5).hex() == 'e8a947f1ff', 'clear 逐节点 Storm!403 free（thunk 0x6f1205ce，tag 同 401）')
+
+# ---- S18 勘误②定谳记录（适用范围界＋旧模型对照；v2 新增） ----
+_lines.append('')
+_lines.append('## S18 勘误②定谳：×10^7/÷10^7 相消适用范围界与旧模型证伪输入')
+_max_conv = ((0xFFFFFFFF + _EPOCH_BIAS) * _TICK_SCALE)
+P(_max_conv < _U64,
+  'conv 单值无回绕界：max((2^32−1+11644473600)×10^7)=%d < 2^64=%d（余量 %.1f×；偏置在差中恒精确相消）'
+  % (_max_conv, _U64, _U64 / _max_conv))
+P(all((((d * _TICK_SCALE) % _U64) // _TICK_SCALE) == d for d in (0, 1, 0xFFFFFFFF)),
+  '正常支（now≥start）整除界：d×10^7（d≤2^32−1）÷10^7 恒整除还原 d，商低 dword=EAX=d 无截断')
+_rem = _U64 % _TICK_SCALE
+P(_rem == 9551616,
+  '反向支（now<start）截断常数：D64=2^64−δ×10^7 ≡ 2^64 ≡ %d (mod 10^7)，商=1844674407370−δ（floor 丢该余数）' % _rem)
+P(((((100 + _EPOCH_BIAS) * _TICK_SCALE) % _U64 - ((200 + _EPOCH_BIAS) * _TICK_SCALE) % _U64) % _U64) // _TICK_SCALE % _U32 == 2133437286,
+  '反向形状实例 now=100/start=200：商=1844674407270，低 dword=2133437286（=2133437386−δ100）')
+P(((500 * _TICK_SCALE) % _U32) == 705032704,
+  '旧模型证伪输入 d=500：漏除 ÷10^7 时低 dword=u32(5×10^9)=705032704→旧串 705032.7；'
+  '字节链实得 EAX=500→0.5（v1 S14 五向量 1000000.0/705032.7/2115098.1/2755359.7 全由该漏除产生，作废）')
+P(is_tie(end_value(100, 200)) and not is_tie(end_value(0, 1)),
+  'tie 分支清单：真 tie=(100,200)→2133437.25（偶侧 .2/远离侧 .3 待 MSVCR120 真机对拍）；'
+  '方向无关 tie=(0,3e9)→3428404.75 两方向同串；其余向量非 tie（盘上串唯一）')
 
 _lines.append('')
 _lines.append('SUMMARY: passed=%d failed=%d total=%d' % (_ok, _bad, _ok + _bad))

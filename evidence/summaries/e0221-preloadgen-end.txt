@@ -41,10 +41,10 @@ Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63e
 [PASS] 0x6f970d1c = b'\tcall PreloadEnd( %.01f )'
 [PASS] 0x6f970d38 = b'\nendfunction\n\n'
 [PASS] Storm!548 行尾常量 0x150433ac = 0d 0a 00（每写追加 CRLF，NUL 不计数）
-[PASS] 验收向量字节自洽（头行=串内\n+通道\r\n；条目 0x5c 加倍；序=输入序）
+[PASS] 验收向量字节自洽（头行=串内\n+通道\r\n；条目 0x5c 加倍；序=输入序；delta=500ms→0.5＝勘误②模型）
 盘上行组成：头串(自带\n)+CRLF ｜ \tcall Preload( "名" )+CRLF（仅 0x5c→0x5c5c）｜ \tcall PreloadEnd( N )+CRLF ｜ \nendfunction\n\n+CRLF
-验收全文件样例（entries=[Trigger1.w3m, a\\b.blp]，delta=500ms）：
-b'function PreloadFiles takes nothing returns nothing\n\r\n\tcall Preload( "Trigger1.w3m" )\r\n\tcall Preload( "a\\\\b.blp" )\r\n\tcall PreloadEnd( 705032.7 )\r\n\nendfunction\n\n\r\n'
+验收全文件样例（entries=[Trigger1.w3m, a\\b.blp]，now=1500/start=1000 即经过 500ms；勘误②前旧样例尾值 705032.7 为漏除 ÷10^7 误建模产物）：
+b'function PreloadFiles takes nothing returns nothing\n\r\n\tcall Preload( "Trigger1.w3m" )\r\n\tcall Preload( "a\\\\b.blp" )\r\n\tcall PreloadEnd( 0.5 )\r\n\nendfunction\n\n\r\n'
 
 ## S6 数值常量
 [PASS] [0x6f95668c] = 1000.0f（writer 除数；E-0328 增补一同址）
@@ -108,19 +108,41 @@ b'function PreloadFiles takes nothing returns nothing\n\r\n\tcall Preload( "Trig
 [PASS] Storm!508 = strncmp(s1,s2,0x7fffffff)（大小写敏感）
 [PASS] Storm!509 = _strnicmp（大小写不敏感；E-0134 既有口径交叉复核）
 
-## S14 PreloadGenEnd 第三行数值链（FUN_6f216050）
-[PASS] 两次 conv（0x6f1550b0）：ecx=GetTickCount()/ecx=[mgr+0xC]（Start 时刻）
-[PASS] conv 体：add ecx,0xB6109100（偏置；模 2^64 差中精确相消）
-[PASS] FUN_6f216050：64 位差 ÷0x989680=10^7（push 0+push 0x989680 → _aulldiv 0x6f772180）
-[PASS] 0x6f771a80 = _allmul（快路 mul ecx）
-[PASS] 0x6f772180 = _aulldiv（快路 div ecx）
-[PASS] writer：divss [0x6f95668c]=1000.0f
-[PASS] writer：addsd [eax*8+0x6f9517c0]（EAX=u32 修正取位）
-[PASS] 数值向量 delta=0ms → 得 0.0（期望 0.0；公式 u32(d*10^7)/1000，手算独立核）
-[PASS] 数值向量 delta=100ms → 得 1000000.0（期望 1000000.0；公式 u32(d*10^7)/1000，手算独立核）
-[PASS] 数值向量 delta=500ms → 得 705032.7（期望 705032.7；公式 u32(d*10^7)/1000，手算独立核）
-[PASS] 数值向量 delta=1500ms → 得 2115098.1（期望 2115098.1；公式 u32(d*10^7)/1000，手算独立核）
-[PASS] 数值向量 delta=5000ms → 得 2755359.7（期望 2755359.7；公式 u32(d*10^7)/1000，手算独立核）
+## S14 PreloadGenEnd 第三行数值链（FUN_6f216050；勘误②定谳＝×10^7 与 ÷10^7 精确相消）
+[PASS] 两次 conv（0x6f1550b0）：ecx=GetTickCount()/ecx=[mgr+0xC]（Start 时刻；edx=&栈出参）
+[PASS] conv edx==0 门：test esi,esi/jne +0x09 → push 0x57;call Storm!465 thunk 0x6f120622（无效参数路径；正常站不走）
+[PASS] conv 体：add ecx,0xB6109100（偏置 lo；模 2^64 差中精确相消）
+[PASS] conv ×10^7 装填站：push 0（乘数 hi）+push 0x989680（乘数 lo）+adc eax,2（偏置 hi=2+CF）
+[PASS] conv ×10^7 调用站：push eax（被乘数 hi）+push ecx（被乘数 lo）+call _allmul 0x6f771a80
+[PASS] conv 出参站：mov [edx],eax / mov [edx+4],edx（64 位积写栈槽）
+[PASS] 0x6f771a80 = _allmul（快路 mul ecx；两 hi 全零走 f7e1 单乘出 64 积）
+[PASS] FUN_6f216050 差链 lo/hi：mov ecx,[ebp-8]（conv(now).lo）−[ebp-0x10]（conv(start).lo）；mov eax,[ebp-4]（hi）
+[PASS] 差链 hi 续：sbb eax,[ebp-0xc]（hi 差−借位＝64 位差 now_conv−start_conv）
+[PASS] FUN_6f216050：÷0x989680=10^7（push 0 除数 hi+push 0x989680 除数 lo）
+[PASS] FUN_6f216050：push eax（被除数 hi）+push ecx（被除数 lo）+call _aulldiv 0x6f772180
+[PASS] 0x6f772180 = _aulldiv（快路两段 div：先 hi/除数 再 余数:lo/除数；商 edx:eax）
+[PASS] writer 取时站：call GetTickCount→mov edx,[edi+0xC]（start）→mov ecx,eax（now）→call FUN_6f216050
+[PASS] writer 商存储站：mov [ebp-0x438],eax（EAX=商低 dword＝u32 修正表输入）
+[PASS] writer 重载：mov eax,[ebp-0x438]
+[PASS] writer SSE①：sub esp,8（vararg 槽）→movd xmm0,eax→cvtdq2pd xmm0,xmm0（有符号转 f64）
+[PASS] writer SSE②：shr eax,0x1f（符号位→{0,1}＝修正表索引）
+[PASS] writer SSE③：addsd xmm0,[eax*8+0x6f9517c0]（u32 修正表 {0.0,2^32}；精确 u32→f64）
+[PASS] writer SSE④：cvtpd2ps xmm0,xmm0（f64→f32 就近偶）
+[PASS] writer SSE⑤：divss xmm0,[0x6f95668c]=1000.0f（f32 域单次舍入）
+[PASS] writer SSE⑥：cvtps2pd xmm0,xmm0→movsd [esp],xmm0（vararg 提升）
+[PASS] 向量 now=1000 start=1000 → f64=0x0000000000000000 串=0.0（正常 d=0）
+[PASS] 向量 now=1100 start=1000 → f64=0x3fb99999a0000000 串=0.1（正常 100ms）
+[PASS] 向量 now=1500 start=1000 → f64=0x3fe0000000000000 串=0.5（正常 500ms）
+[PASS] 向量 now=2500 start=1000 → f64=0x3ff8000000000000 串=1.5（正常 1500ms）
+[PASS] 向量 now=6000 start=1000 → f64=0x4014000000000000 串=5.0（正常 5000ms）
+[PASS] 向量 now=301000 start=1000 → f64=0x4072c00000000000 串=300.0（正常 300s）
+[PASS] 向量 now=12345 start=0 → f64=0x4028b0a3e0000000 串=12.3（End 无 Start：N=uptime 毫秒→秒）
+[PASS] 向量 now=16777216 start=0 → f64=0x40d0624de0000000 串=16777.2（f32 边界 d=2^24（精确））
+[PASS] 向量 now=16777217 start=0 → f64=0x40d0624de0000000 串=16777.2（f32 边界 d=2^24+1：首舍入站 ties-even 降回 2^24（与上同位型））
+[PASS] 向量 now=4294967295 start=0 → f64=0x4150624de0000000 串=4294967.5（d=最大 u32：f32 升 2^32 形状）
+[PASS] 向量 now=100 start=200 → f64=0x414046dea0000000 串=TIE[偶侧=2133437.2|远离侧=2133437.3]（反向回绕：f32=2133437184→÷1000=2133437.25 真 tie（MSVCR120 方向未决＝真机对拍））
+[PASS] 向量 now=0 start=1 → f64=0x414046dec0000000 串=2133437.5（反向 tie-free 形状：EAX=2133437385→f32=2133437440→2133437.5）
+[PASS] 向量 now=0 start=3000000000 → f64=0x414a281a60000000 串=3428404.8（tie 但两方向同串＝方向无关）（反向大 δ：EAX=3428404682→3428404.75→两方向同串）
 
 ## S15 调用面普查（.text E8/E9 rel32 + imm32 全扫，e0204 探针同法）
 rel32 callers 0x6f2124e0: ['0x6f1f212f']
@@ -164,4 +186,12 @@ imm32 sites 0x6f1f2140: ['0x6f1ef53c']
 [PASS] clear 全体（0x98B）无 [mgr+4] 写站（尾指针不复位=形状在档；复用须重装场景）
 [PASS] clear 逐节点 Storm!403 free（thunk 0x6f1205ce，tag 同 401）
 
-SUMMARY: passed=118 failed=0 total=118
+## S18 勘误②定谳：×10^7/÷10^7 相消适用范围界与旧模型证伪输入
+[PASS] conv 单值无回绕界：max((2^32−1+11644473600)×10^7)=159394408950000000 < 2^64=18446744073709551616（余量 115.7×；偏置在差中恒精确相消）
+[PASS] 正常支（now≥start）整除界：d×10^7（d≤2^32−1）÷10^7 恒整除还原 d，商低 dword=EAX=d 无截断
+[PASS] 反向支（now<start）截断常数：D64=2^64−δ×10^7 ≡ 2^64 ≡ 9551616 (mod 10^7)，商=1844674407370−δ（floor 丢该余数）
+[PASS] 反向形状实例 now=100/start=200：商=1844674407270，低 dword=2133437286（=2133437386−δ100）
+[PASS] 旧模型证伪输入 d=500：漏除 ÷10^7 时低 dword=u32(5×10^9)=705032704→旧串 705032.7；字节链实得 EAX=500→0.5（v1 S14 五向量 1000000.0/705032.7/2115098.1/2755359.7 全由该漏除产生，作废）
+[PASS] tie 分支清单：真 tie=(100,200)→2133437.25（偶侧 .2/远离侧 .3 待 MSVCR120 真机对拍）；方向无关 tie=(0,3e9)→3428404.75 两方向同串；其余向量非 tie（盘上串唯一）
+
+SUMMARY: passed=146 failed=0 total=146
