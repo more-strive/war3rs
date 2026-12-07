@@ -40,8 +40,8 @@ use war3::render::selection_circle::{
     SelectionCirclePool, SelectionCircles, ShapeProfile, ShowInput,
 };
 use war3::render::terrain_cliff_fallback::{
-    FallbackRegistry, CLASS_SELECTION_CIRCLE, CREATE_FLAGS, FN_REMOVE_SLOT, SLOT_DOTTED,
-    SLOT_MARKED, SLOT_SHOWN,
+    FallbackRegistry, CLASS_SELECTION_CIRCLE, CREATE_FLAGS, FN_REMOVE_SLOT, SLOT_ACTIVE,
+    SLOT_DOTTED, SLOT_MARKED, SLOT_SHOWN, SLOT_VISIBLE,
 };
 use war3::render::terrain_cliff_model::TextureKey;
 
@@ -760,7 +760,7 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
     };
 
     // 选中：两单位入圈（1=本地 Plain／2=非本地 Dotted）→建槽 class 1、终态旗 0xb（+bit8）、
-    // 呈色＝显式 dword 直写（零脏位——旗恰为 create 终态）。
+    // 首上色＝ColorNeutral（FUN_6f02a260——增补四 A 定谳；零脏位）。
     let a = SelectionSnapshot::from_members(&[SelectionMember(1), SelectionMember(2)]);
     pool.sync_selection(
         &mut reg,
@@ -777,6 +777,7 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
                 profile,
             )
         },
+        |_| false,
         &config,
         &COLORS,
         &mut install,
@@ -802,7 +803,7 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
         s0.flags, CREATE_FLAGS,
         "Plain：终态恰 0xb（呈色/Dotted 零脏位不增旗）"
     );
-    assert_eq!(s0.color, COLORS.enemy, "呈色＝显式 dword 直写");
+    assert_eq!(s0.color, COLORS.neutral, "建圈支首上色＝ColorNeutral");
     let s1 = reg.slot(1).unwrap();
     assert_eq!(
         s1.flags,
@@ -817,6 +818,7 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
         &mut circles,
         &a,
         |u| pool_input(u == 1, CircleColor::Enemy, profile),
+        |_| false,
         &config,
         &COLORS,
         &mut install,
@@ -825,14 +827,15 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
     assert_eq!(reg.count(), 2);
     assert_eq!(circles.journal.len(), 2, "presenter 幂等（无新建圈）");
 
-    // 取消选择（仅剩 2）：presenter 隐藏 unit1；引擎门败支无 unit+0x48=−1 写站（raw）
-    // →池关联与槽保留（U-SP1 渲染半边沿留＝槽侧显隐不落）。
+    // 取消选择（仅剩 2）：presenter 隐藏 unit1；引擎取消支＝只清槽 bit1（FUN_6f76f910
+    // 旗=0→and ~2；增补四 A 定谳），关联/槽号保留、bit2/bit3 不动。
     let b = SelectionSnapshot::from_members(&[SelectionMember(2)]);
     pool.sync_selection(
         &mut reg,
         &mut circles,
         &b,
         |u| pool_input(u == 1, CircleColor::Enemy, profile),
+        |_| false,
         &config,
         &COLORS,
         &mut install,
@@ -841,19 +844,21 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
     assert_eq!(pool.slot_of(1), Some(0), "隐藏≠释放：关联保留");
     assert_eq!(
         reg.slot(0).unwrap().flags,
-        CREATE_FLAGS,
-        "隐藏站渲染半边未接＝槽旗不动"
+        CREATE_FLAGS & !SLOT_SHOWN,
+        "取消选择只清 bit1（0xb→0x9），零脏位"
     );
     assert_eq!(calls.borrow().len(), 2);
 
     // 再选中 unit1：presenter 重建在册（新建圈 journal），池关联在→不重建（引擎
-    // handle≠−1 门镜像）——零新槽、旧槽旗/色不动。
+    // handle≠−1 门镜像）——零新槽；重检支 `vt+0x188()` 未命中→ColorNeutral 再上色＋
+    // bit1 置（0x9→0xb，增补四 A/C）。
     let c = SelectionSnapshot::from_members(&[SelectionMember(1), SelectionMember(2)]);
     pool.sync_selection(
         &mut reg,
         &mut circles,
         &c,
         |u| pool_input(u == 1, CircleColor::Enemy, profile),
+        |_| false,
         &config,
         &COLORS,
         &mut install,
@@ -864,8 +869,12 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
         .iter()
         .any(|op| matches!(op, CircleOp::Created(e) if e.unit == 1)));
     assert_eq!(calls.borrow().len(), 2, "关联在＝不重建（引擎幂等位）");
-    assert_eq!(reg.slot(0).unwrap().flags, CREATE_FLAGS);
-    assert_eq!(reg.slot(0).unwrap().color, COLORS.enemy);
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        CREATE_FLAGS,
+        "重检未命中→bit1 复置（0x9→0xb）"
+    );
+    assert_eq!(reg.slot(0).unwrap().color, COLORS.neutral);
 
     // 释放（FUN_6f736750 remove：清 bit0＋关联删除）→槽立复用（bit0 空槽扫描）。
     let gone = pool.release(&mut reg, 1).expect("关联在→释放");
@@ -880,6 +889,7 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
         &mut circles,
         &c,
         |u| pool_input(u == 1, CircleColor::Friend, profile),
+        |_| false,
         &config,
         &COLORS,
         &mut install,
@@ -888,11 +898,161 @@ fn pool_submit_lifecycle_select_reselect_deselect() {
     assert_eq!(calls.borrow().len(), 3);
     assert_eq!(
         reg.slot(0).unwrap().color,
-        COLORS.enemy,
-        "重建呈色＝presenter 在册 entry 落位色（再选中时请求的 Enemy）——释放后重建
-         走 presenter 存量 entry（生命周期建圈支＝建时上色，raw t3）"
+        COLORS.neutral,
+        "重建走建圈支首上色 ColorNeutral（t3/增补四 A；关系色属三圈管理器轨道）"
     );
     assert_eq!(FN_REMOVE_SLOT, 0x6f73_6750);
+}
+
+/// SELVIS-EV 验收 V1–V3（e0264.md 增补四 F）：V1＝0x0b→0x09→0x0b、原槽号不变、
+/// 重检命中零动作；V2＝释放删关联＋槽号复用；V3＝无效槽/未关联/装载败零副作用
+/// （无错写、无悬空关联、无越界）。
+#[test]
+fn pool_selvis_v1_v2_v3_lifecycle() {
+    let config = corpus_config();
+    let profile = config.shape_profile();
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let installs = std::cell::Cell::new(0usize);
+    let mut install = |file: &str, _t: u32| -> Option<TextureKey> {
+        installs.set(installs.get() + 1);
+        Some(TextureKey::Path(file.to_string()))
+    };
+    let one = SelectionSnapshot::from_members(&[SelectionMember(1)]);
+    let none = SelectionSnapshot::from_members(&[]);
+
+    // —— V1：新选建圈 0xb → 取消 0x09（关联/槽号保留）→ 重检命中零动作 →
+    // 未命中复置 0xb。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &one,
+        |_| pool_input(true, CircleColor::Friend, profile),
+        |_| false,
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(pool.slot_of(1), Some(0));
+    assert_eq!(reg.slot(0).unwrap().flags, CREATE_FLAGS);
+    assert_eq!(installs.get(), 1);
+
+    // 呈色探针（证明命中门不重上色）；预清走查器已消费的 bit3（零脏位观测常态）。
+    assert!(pool.recolor(&mut reg, 1, 0x00C0_FFEE));
+    reg.slot_mut(0).unwrap().flags &= !SLOT_MARKED;
+
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &none,
+        |_| pool_input(true, CircleColor::Friend, profile),
+        |_| false,
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(pool.slot_of(1), Some(0), "取消选择保留关联");
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.flags, SLOT_ACTIVE, "0xb→0x9 清 bit1；不置 bit3（零脏位）");
+    assert_eq!(s.color, 0x00C0_FFEE, "隐藏不动色");
+    assert_eq!(installs.get(), 1, "取消不重建");
+
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &one,
+        |_| pool_input(true, CircleColor::Enemy, profile),
+        |_| true,
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.flags, SLOT_ACTIVE, "命中→零动作（bit1 维持现值 0）");
+    assert_eq!(s.color, 0x00C0_FFEE, "命中→不重上色");
+    assert_eq!(installs.get(), 1);
+    assert_eq!(pool.slot_of(1), Some(0), "原槽号不变");
+    assert_eq!(s.flags & SLOT_VISIBLE, 0, "显隐不触 bit2（走查器轨道）");
+
+    // 未命中：ColorNeutral 再上色＋bit1 复置（0x9→0xb 语义）；仍不重建。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &one,
+        |_| pool_input(true, CircleColor::Enemy, profile),
+        |_| false,
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.flags, SLOT_ACTIVE | SLOT_SHOWN, "未命中→bit1 复置");
+    assert_eq!(s.color, COLORS.neutral, "未命中→ColorNeutral 再上色");
+    assert_eq!(installs.get(), 1);
+
+    // 门败（FUN_6f30e9a0()≠0）：取消不隐藏（整支跳过）。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &none,
+        |_| ShowInput {
+            gate_30e9a0_zero: false,
+            ..pool_input(true, CircleColor::Friend, profile)
+        },
+        |_| false,
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        SLOT_ACTIVE | SLOT_SHOWN,
+        "门败→取消支不跑、bit1 保留"
+    );
+
+    // —— V2：释放删关联＋槽号复用。
+    assert_eq!(pool.release(&mut reg, 1).map(|s| s.flags & 1), Some(0));
+    assert_eq!(pool.slot_of(1), None);
+    assert!(reg.slot(0).is_none());
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &one,
+        |_| pool_input(true, CircleColor::Friend, profile),
+        |_| false,
+        &config,
+        &COLORS,
+        &mut install,
+    );
+    assert_eq!(pool.slot_of(1), Some(0), "槽号复用（bit0 空槽扫描）");
+    assert_eq!(installs.get(), 2, "释放后重建＝重新安装纹理");
+    assert_eq!(reg.slot(0).unwrap().flags, CREATE_FLAGS);
+
+    // —— V3：无效槽/未关联/装载败——零错写、零悬空关联、零越界。
+    // (a) 未关联 set_shown：false 零动作（native ShowImage cmp −1 守卫镜像）。
+    assert!(!pool.set_shown(&mut reg, 42, true));
+    assert_eq!(pool.slot_of(42), None);
+    // (b) 关联槽被外部移除（悬空）→ set_shown 摘关联返 false、无写入、不 panic。
+    assert!(reg.remove(0).is_some());
+    assert!(!pool.set_shown(&mut reg, 1, true), "缺号＝零动作");
+    assert_eq!(pool.slot_of(1), None, "悬空关联摘下");
+    // (c) 装载败：不建槽、不关联、set_shown 零动作（槽立复用形＝bit0 未置）。
+    let entry = circles
+        .show(7, &pool_input(true, CircleColor::Neutral, profile))
+        .unwrap();
+    let mut fail = |_f: &str, _t: u32| -> Option<TextureKey> { None };
+    assert_eq!(
+        pool.submit(&mut reg, &config, &entry, &COLORS, &mut fail),
+        None
+    );
+    assert_eq!(pool.slot_of(7), None);
+    assert!(!pool.set_shown(&mut reg, 7, false));
+    assert_eq!(
+        reg.slot(0).unwrap().flags & SLOT_ACTIVE,
+        0,
+        "败槽 bit0 未置"
+    );
 }
 
 /// 池失败面与零脏位：纹理装载失败（槽立复用形）／纹理键未命中（不触安装）／
@@ -925,6 +1085,23 @@ fn pool_submit_fail_and_zero_dirty_updates() {
     assert_eq!(
         war3::render::selection_circle::pool::FN_HIDE_RENDER,
         0x6f73_ddc0
+    );
+    // 增补四（SELVIS-EV）新锚：ShowImage native／vt+0x188 选表查询／基类析构释放站。
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_SHOW_IMAGE,
+        0x6f1f_7e00
+    );
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_SLOT_MEMBERSHIP,
+        0x6f66_e9c0
+    );
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_BASE_DTOR,
+        0x6f63_7140
+    );
+    assert_eq!(
+        war3::render::selection_circle::pool::FN_REMOVE_SHELL,
+        0x6f76_eff0
     );
 
     // ①纹理装载失败（install None＝FUN_6f73ca20 装载败）：无关联、槽 inactive 立复用形

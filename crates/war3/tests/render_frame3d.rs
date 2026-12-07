@@ -39,7 +39,7 @@ use war3::render::model3d::{
 use war3::render::pollster;
 use war3::render::terrain_cliff_fallback::{
     FallbackObject, FallbackRegistry, CLASS_MARKER_2, CLASS_SELECTION_CIRCLE, CLASS_UBERSPLAT,
-    CREATE_FLAGS, SLOT_GATE_40, SLOT_VISIBLE,
+    CREATE_FLAGS, SLOT_GATE_40, SLOT_SHOWN, SLOT_VISIBLE,
 };
 use war3::render::terrain_gpu::{diagnostic_encode_pixel, TerrainGpu, TerrainGpuError};
 use war3::render::terrain_mesh::{TerrainMesh, TerrainVertex, TileLayout};
@@ -1383,26 +1383,35 @@ fn selection_pool_slot_in_frame_outcome() {
     // 走查器位2＝本帧可视（walk::refresh 已证输出；此处显式预设走站序面）。
     reg.slot_mut(idx).unwrap().flags |= SLOT_VISIBLE;
 
-    let frame = RenderFrame {
-        terrain: TerrainLayer::None,
-        model: ModelSlot::Absent,
-        world_models: None,
-        model_anim_ms: None,
-        hud: &empty,
-        hud_textures: &hud_tex,
-        camera: None,
-        splats: Some(SplatFrame {
-            registry: &reg,
-            // load_flag＝回退门第二析取项显式输入（运行期值沿留；见 render_splat_w_e0300）。
-            load_flag: true,
-            ubersplat_gate: false,
-            class3_enabled: false,
-            single_slot: None,
-            single_slot_enabled: false,
-        }),
-    };
+    // 收尾备注（2026-12-07 架构窗代收尾）：原为捕获 `empty`/`hud_tex` 的闭包，
+    // 返回类型需同时带 `reg` 与捕获值的生命周期，闭包无法表达 HRTB，故改局部
+    // `fn` 并把两者显式传入。
+    fn frame<'a>(
+        reg: &'a FallbackRegistry,
+        hud: &'a DrawList,
+        hud_tex: &'a [wgpu::Texture],
+    ) -> RenderFrame<'a> {
+        RenderFrame {
+            terrain: TerrainLayer::None,
+            model: ModelSlot::Absent,
+            world_models: None,
+            model_anim_ms: None,
+            hud,
+            hud_textures: hud_tex,
+            camera: None,
+            splats: Some(SplatFrame {
+                registry: reg,
+                // load_flag＝回退门第二析取项显式输入（运行期值沿留；见 render_splat_w_e0300）。
+                load_flag: true,
+                ubersplat_gate: false,
+                class3_enabled: false,
+                single_slot: None,
+                single_slot_enabled: false,
+            }),
+        }
+    }
     let (_, out) = f3d
-        .encode_frame(&device, &queue, &view, frame, CLEAR)
+        .encode_frame(&device, &queue, &view, frame(&reg, &empty, &hud_tex), CLEAR)
         .expect("叠层带帧合法");
     // 站序＝e0268 增补 B 叠层段：19/17/21 门关缺席；3/8/4 空站；7（选圈类 1）＝池槽。
     assert_eq!(
@@ -1414,5 +1423,39 @@ fn selection_pool_slot_in_frame_outcome() {
             (SplatStation::SelectionClass1, vec![idx]),
         ],
         "池建槽经 FrameOutcome 站序输出（下游验证面）"
+    );
+
+    // 显隐消费（E-0264 增补四 A）：取消→只清 bit1；走查器②随后清位2 → 站 7 空列。
+    assert!(pool.set_shown(&mut reg, 1, false));
+    assert_eq!(
+        reg.slot(idx).unwrap().flags,
+        (CREATE_FLAGS & !SLOT_SHOWN) | SLOT_VISIBLE
+    );
+    reg.slot_mut(idx).unwrap().flags &= !SLOT_VISIBLE; // 走查器②输出形态（walk::refresh 已证）
+    let (_, out) = f3d
+        .encode_frame(&device, &queue, &view, frame(&reg, &empty, &hud_tex), CLEAR)
+        .expect("隐藏帧合法");
+    assert_eq!(
+        out.splat_stations
+            .iter()
+            .find(|(s, _)| *s == SplatStation::SelectionClass1)
+            .map(|(_, slots)| slots.clone()),
+        Some(vec![]),
+        "隐藏槽不出站 7（位2 门 f&4）"
+    );
+
+    // 再显示（重检未命中支＝ColorNeutral＋bit1；位2 由走查器复算）→ 站 7 回列。
+    assert!(pool.set_shown(&mut reg, 1, true));
+    reg.slot_mut(idx).unwrap().flags |= SLOT_VISIBLE;
+    let (_, out) = f3d
+        .encode_frame(&device, &queue, &view, frame(&reg, &empty, &hud_tex), CLEAR)
+        .expect("再显示帧合法");
+    assert_eq!(
+        out.splat_stations
+            .iter()
+            .find(|(s, _)| *s == SplatStation::SelectionClass1)
+            .map(|(_, slots)| slots.clone()),
+        Some(vec![idx]),
+        "再显示回列站 7"
     );
 }

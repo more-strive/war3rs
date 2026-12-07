@@ -1,5 +1,6 @@
 //! 态值包装 `FUN_6f6a0b10(unit, a, b)` 调用序（E-0264 增补节 ⑤；执行台 §5 调用序逐项）与 CUnit vt+0x88
-//! 包装 `FUN_6f653150`（＝态值包装＋`FUN_6f67a100(unit,-1)`）。
+//! 包装 `FUN_6f653150`（＝态值包装＋`FUN_6f67a100(unit,-1)`——尾调为三圈重定标非释放，
+//! 增补四 B 定谳）。
 //!
 //! `FUN_6f6a0b10`（`esi=unit`）：`a==0` 全跳；`b≠0`→`vt+0x98(unit)`；`vt+0x64(unit, 0x6f765130)`（cdecl，
 //! 实参留栈）→`FUN_6f187220([unit+0x28], 链值)`→`FUN_6f35a2f0`→`FUN_6f6a7730`→`FUN_6f6a7760`→
@@ -18,7 +19,8 @@ pub const FN_VT88_WRAPPER: u32 = 0x6f65_3150;
 pub const FN_STATE_SETTER: u32 = 0x6f67_bb90;
 /// 真态设体的通知体（FUN_6f6a0ae0(unit,&[unit+0x2e0],[unit+0x2d8],b)）。
 pub const FN_STATE_NOTIFY: u32 = 0x6f6a_0ae0;
-/// vt+0x88 包装尾调（FUN_6f67a100：析构释放三柄 0x44/0x48/0x278）。
+/// vt+0x88 包装尾调（FUN_6f67a100：三圈**重定标**非释放——E-0264 增补四 B 定谳；
+/// 标识符沿旧名）。
 pub const FN_WRAP_TAIL: u32 = 0x6f67_a100;
 /// 包装内五体链＋六栈参漏斗（出现序）。
 pub const WRAP_CHAIN: [u32; 6] = [
@@ -100,7 +102,7 @@ pub trait StateWrapIo {
     fn vt8c(&mut self, regs: &mut CallRegs, unit: u32, a: u32, b: u32, c: u32) -> f32;
     /// `FUN_6f1870f0(this=[unit+0x28], edx)`。
     fn f1870f0(&mut self, regs: &mut CallRegs, edx: u32) -> u32;
-    /// `FUN_6f67a100(unit, arg)`（vt+0x88 包装尾调；单位析构释放三柄同体）。
+    /// `FUN_6f67a100(unit, arg)`（vt+0x88 包装尾调；三圈重定标，非释放——增补四 B）。
     fn circle_free(&mut self, regs: &mut CallRegs, unit: u32, arg: i32);
 }
 

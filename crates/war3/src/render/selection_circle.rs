@@ -27,8 +27,8 @@
 //! - 每帧贴地站 FUN_6f637730（增补三 B：可走旗→`ImageWalkableZOffset`→constHeight）不实现
 //!   ——可走旗输入（FUN_6f66ea60 出参）不可得，缺口登记任务记录；偏移值由 [`config`] 承载；
 //! - 屏上发射（0xa0 叠层顶点流/绘制序）＝SPLAT-W2/frame3d 域；选圈类槽向共享叠层池的
-//!   建站提交＝[`pool`]（SELPOOL-W；隐藏站渲染半边 FUN_6f73ddc0 位义未取证＝U-SP1、
-//!   析构释放槽侧链未定谳＝U-SP2——槽不动/接 remove 分治见该模块头）；
+//!   建站提交＝[`pool`]（SELPOOL-W；显隐 bit1／重检支／释放站已按 E-0264 增补四
+//!   （SELVIS-EV）接通——见该模块头）；
 //! - 外观定义字段的值（scaleFactor／uberSplat／shadow）一律显式输入——查表本体
 //!   `FUN_6f327020`＝E-0333 H21，不在此实现；
 //! - 叠层装载 FUN_6f713250/FUN_6f6fe6d0 纹理读面=render 装载域（另刀）；
@@ -62,9 +62,12 @@ pub const FN_CIRCLE_MANAGER: u32 = 0x6f67_a2e0;
 pub const FN_CIRCLE_BUILD: u32 = 0x6f76_d5f0;
 /// 形状锚（FUN_6f703a70：max→档数→`Size%02d`/`Texture%s%02d` 键——全式见 [`tiers`]）。
 pub const FN_SHAPE_ANCHOR: u32 = 0x6f70_3a70;
-/// 隐藏站（FUN_6f76f910；callers 九站含 vt+0x80 体）。
+/// 显隐站（FUN_6f76f910→FUN_6f73ddc0：旗≠0 置 bit1／==0 清 bit1，零脏位——E-0264
+/// 增补四 A 定谳；callers 九站含 vt+0x80 体）。
 pub const FN_CIRCLE_HIDE: u32 = 0x6f76_f910;
-/// 析构释放三柄 0x44/0x48/0x278（FUN_6f67a100；亦为 vt+0x88 包装尾调实参 -1——见 [`state_wrap`]）。
+/// 三圈**重定标**（FUN_6f67a100：+0x44/+0x48 用 vt+0x1c4 尺度、+0x278 用
+/// GEAR('AllyOffset')×('ScaleFactor')＋尺度——增补四 B 定谳，**非释放**；vt+0x88 包装尾调
+/// 实参 −1 见 [`state_wrap`]）。槽释放站＝基类析构 FUN_6f637140→FUN_6f76eff0→FUN_6f736750。
 pub const FN_CIRCLE_FREE: u32 = 0x6f67_a100;
 /// CUnit vtable（呈现域槽表见 [`anchors::CUNIT_VT_PRESENTATION_SLOTS`]）。**槽位勘误**（E-0264
 /// 增补节 ⑤）：vt+0x88＝`FUN_6f653150`（态值包装），vt+0x8c＝`FUN_6f67bb90`（真态设体）——

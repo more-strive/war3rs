@@ -1422,6 +1422,7 @@ fn selection_pool_slot_enters_station7() {
             pos: [10.0, 10.0, 0.0],
             profile,
         },
+        |_| false,
         &config,
         &colors,
         &mut install,
@@ -1497,4 +1498,150 @@ fn selection_pool_slot_enters_station7() {
         ],
         "池建槽进入已登记选圈发射站（站序＝FRAME_STATION_ORDER 叠层段）"
     );
+}
+
+/// 显隐经走查器→站 7 的帧面消费（E-0264 增补四 A／F.V1）：取消＝bit1 清→走查器位2 清→
+/// 站 7 缺席；重选未命中＝ColorNeutral＋bit1 复置→位2 复置→站 7 回列；重选命中＝零动作
+/// →保持缺席。
+#[test]
+fn selection_pool_hide_show_walker_consumption() {
+    let grid = probe_grid(None, true);
+    let config = selcfg();
+    let profile = ShapeProfile {
+        num_sizes: config.num_sizes,
+        sizes: &config.sizes,
+    };
+    let colors = RelationColors {
+        friend: 0x0A11_2201,
+        neutral: 0x0102_0304,
+        enemy: 0x0506_0708,
+    };
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let mut install =
+        |file: &str, _t: u32| -> Option<TextureKey> { Some(TextureKey::Path(file.to_string())) };
+    let input = || ShowInput {
+        gate_29c: true,
+        gate_30e9a0_zero: true,
+        friend_fallback_gate_18: false,
+        local: true,
+        color: CircleColor::Neutral,
+        size: [100.0, 100.0],
+        pos: [10.0, 10.0, 0.0],
+        profile,
+    };
+    let one = SelectionSnapshot::from_members(&[SelectionMember(1)]);
+    let none = SelectionSnapshot::from_members(&[]);
+    let inputs = walk::WalkInputs {
+        view: walk::SplatView {
+            x0: -2000.0,
+            y0: -2000.0,
+            x1: 2000.0,
+            y1: 2000.0,
+        },
+        grid: &grid,
+        water_level: None,
+        color: vertex_color::ColorInputs {
+            fog_color: 0xff80_8080,
+            chain_edx: 0,
+            fog_at: &|_| 0,
+            water_lut_at: &|_| 0,
+        },
+        block_visible: &|_| true,
+        frustum: &|_| true,
+    };
+    let station = |reg: &FallbackRegistry| {
+        SplatFrame {
+            registry: reg,
+            load_flag: true,
+            ubersplat_gate: false,
+            class3_enabled: false,
+            single_slot: None,
+            single_slot_enabled: false,
+        }
+        .emission()
+        .into_iter()
+        .find(|(s, _)| *s == SplatStation::SelectionClass1)
+        .expect("站 7 照常运行")
+        .1
+    };
+
+    // 建槽→走查→站 7 列槽 0（位2 置、脏位清）。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &one,
+        |_| input(),
+        |_| false,
+        &config,
+        &colors,
+        &mut install,
+    );
+    walk::refresh(&mut reg, &inputs);
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        (CREATE_FLAGS & !SLOT_MARKED) | SLOT_VISIBLE
+    );
+    assert_eq!(station(&reg), vec![0]);
+
+    // 取消：只清 bit1（位2 待走查器帧前更新）——关联/槽号保留。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &none,
+        |_| input(),
+        |_| false,
+        &config,
+        &colors,
+        &mut install,
+    );
+    assert_eq!(pool.slot_of(1), Some(0));
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        SLOT_ACTIVE | SLOT_VISIBLE,
+        "只清 bit1"
+    );
+    assert_eq!(station(&reg), vec![0], "同帧内位2 未刷新＝仍列");
+
+    // 走查器帧前更新：bit1 清→②清位2→站 7 缺席（不重填充）。
+    walk::refresh(&mut reg, &inputs);
+    assert_eq!(reg.slot(0).unwrap().flags, SLOT_ACTIVE, "位2 随 bit1 清");
+    assert_eq!(station(&reg), Vec::<usize>::new());
+    assert_eq!(pool.slot_of(1), Some(0), "隐藏不释放");
+
+    // 重选 + 选表命中：零动作——保持隐藏、站 7 仍缺席。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &one,
+        |_| input(),
+        |_| true,
+        &config,
+        &colors,
+        &mut install,
+    );
+    assert_eq!(reg.slot(0).unwrap().flags, SLOT_ACTIVE, "命中→bit1 维持 0");
+    walk::refresh(&mut reg, &inputs);
+    assert_eq!(station(&reg), Vec::<usize>::new(), "命中零动作＝不出帧");
+
+    // 重选 + 未命中：ColorNeutral 再上色＋bit1 复置→走查→站 7 回列。
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &one,
+        |_| input(),
+        |_| false,
+        &config,
+        &colors,
+        &mut install,
+    );
+    assert_eq!(reg.slot(0).unwrap().flags, SLOT_ACTIVE | SLOT_SHOWN);
+    assert_eq!(reg.slot(0).unwrap().color, colors.neutral);
+    walk::refresh(&mut reg, &inputs);
+    assert_eq!(
+        reg.slot(0).unwrap().flags,
+        (CREATE_FLAGS & !SLOT_MARKED) | SLOT_VISIBLE
+    );
+    assert_eq!(station(&reg), vec![0]);
 }

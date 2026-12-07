@@ -1329,6 +1329,7 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 - **未决新登 U-SP1..6**（任务记录 `.zcode/plans/worldrender-selpool-w-20261207.md`）：①FUN_6f76f910→FUN_6f73ddc0 槽侧位义＋显隐极性两读冲突（t3/t5「隐藏」标注 vs t5 caller census 含 ShowImage native 0x6f1f7e00〔e0313 Q4〕；JASS ShowImage(h,flag) 带 flag）＝1 job；②FUN_6f67a100 析构三柄调 FUN_6f76f5f0（重建链 Q1③）与 t6「释放三柄」寄存器穿线未调停（EDX 必须＝&{w,h} 有效指针而析构体无源）＝站级字节；③vt+0x188 门读体（重检支整支未落）；④FUN_6f637730 [esi+0x4c]==0 门命名；⑤c830 清臂调用方；⑥FUN_6f02a260 打包位序。
 - **验证**：selection_circle_e0264 **6→8**（pool 生命周期/失败面零脏位两测）＋render_splat_w_e0300 **16→17**（selection_pool_slot_enters_station7）＋render_frame3d **10→11**（selection_pool_slot_in_frame_outcome WARP）＋同域 battle_upres_e0264 24／team_shadow_e0264 8／render_terrain_w13_e0300 7／render_terrain_cliff_stategl 4 全绿＋lib render::selection_circle 4/4；`cargo check -p war3 --features render --all-targets` EXIT=0；rustfmt 触及五文件（selection_circle.rs CRLF 工作树形保持）；evidence_index_format 隔离树 blob 叠置（EVIDENCE/TRACKS 共享文档陈旧基走 BLOBFILE）＝5/5 EXIT=0。全量未跑（多窗口令 2026-12-05）。
 - **沿留/下一窗入口**：每帧贴地站 FUN_6f637730 接线（可走旗/逐帧位置活源＝帧宿主窗；ImageWalkableZOffset=15.0 config 待接）；show/hide 渲染半边（U-SP1 定谳后接）；影/标记/UI 圈建站调用点（6f76d6d0/6f76d4f0/6f74da00＝另刀）；GPU 栅格化另立任务。零新 E-ID。
+
 ### w44 第㉙轮（2026-12-07）＝SELVIS-EV 纯取证窗：选圈槽显隐/析构/刷新输入（U-SP1/U-SP2 裁决＋U-SP3/U-SP4 静态输入；消费 e0264 面①/增补二 Q1/增补三 B·C·D×e0300 增补（SPLAT-EV）A×e0313 Q4×e0328；零桥 capstone 5.0.7；零 REA job／零 War3.exe／零 crates）
 
 - **U-SP1 定谳**：FUN_6f76f910＝**按旗显隐设体**（ECX=柄、EDX=旗 spill→FUN_6f73ddc0(ctx,柄,旗) ret 8：≠0→`or [slot+4],2` bit1 置／==0→`and ~2` bit1 清，零脏位）；ShowImage native 0x6f1f7e00＝`ecx=柄+cmp -1 守卫+edx=flag` 尾跳——极性与 bit1 同构（flag≠0 显示）。生命周期取消支＝xor edx（隐藏）；重检支＝`lea edx,[ebx+1]`＝**显示**（「再上色+隐藏」旧读＝Ghidra 折叠伪影，勘误候选⑤）。
@@ -1339,4 +1340,3 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 - **验收向量**（增补四 F 节，写码窗契约）：V1 隐藏→再显示（取消清 bit1 保柄、再选 membership==0 臂复位 bit1／在表零动作）；V2 释放→复用（基类析构两柄 remove＝产品 release 对齐）；V3 无效槽（native cmp -1 守卫；内部重检支无守卫＝建圈败后续 OOB 边界面产品不镜像）。
 - **取证件**＝probe_e0264d_selvis_static.py（46/46 双跑同数）＋摘要 e0264d-selvis-static.txt（--check 逐字节一致；sha256 7a11f60a…）；raw 回读 job e/f 两件；零新 raw/job。
 - **沿留**（增补四 G 节 R1–R8）：+0x4c 清零站归属／FUN_6f650b10 体级／+0xe4 调用方／他类宿主归属／+0x610 极性（跨域）／FUN_6f637540 调用方／基类槽体／基类实例业务身份；U-SP5/U-SP6 原样。下一窗入口＝写码窗按 V1–V3 接 pool 显隐位/关联保留语义＋注记更新（现产品 pool.rs 头注「位义未取证」待消费刀换引本档）。
-
