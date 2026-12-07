@@ -17,7 +17,8 @@
 //! 4. **HUD 刷新=真 HudRuntime**：每帧 `hud_refreshed`+quad 数>0（语料门）；
 //! 5. **阻塞面**：NotInGame/NoWorldRuntime/SessionExited/SpeedDenominatorZero
 //!    （分母零=E-0231 未决⑨ 原版 #DE 位形，模型层拒绝状态零变更）+收尾整体
-//!    释放+帧计数跨会话单调+正式域/旧接缝面并存计数分立；
+//!    释放+帧计数跨会话单调（旧接缝面已于 2026-12-07 架构刀 R4 销账，计数
+//!    只剩 `world_frames` 单一路径）；
 //! 6. **world_start 失败面**：六短路点采样（WorldInit/SessionGate）+world_started
 //!    翻回 false；
 //! 7. **Pending/Unsupported 显式**（world_events 登记面）：世界模拟本体/JASS
@@ -25,17 +26,15 @@
 //!
 //! 语料缺失=显式 skip-with-reason（不静默绿）。
 
-use std::cell::RefCell;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 
 use war3::game_session::{LoadPolicy, SessionCommand};
 use war3::glue::ingame::Phase;
 use war3::netsession::{self, state, SessionHost, DESCRIPTOR_DWORDS};
 use war3::runtime_host::{
-    GameHost, HostPhase, HostStartResult, ResumeMenuReport, TickConsumer, TickOutcome, TickRecord,
-    WorldFrameBlocked, WorldStartError, WorldTickFrame,
+    GameHost, HostPhase, HostStartResult, ResumeMenuReport, WorldFrameBlocked, WorldStartError,
+    WorldTickFrame,
 };
 use war3::tick_runtime::{HudRefreshCause, JournalOp, WorldTickHost};
 use war3::world_events::{consumers_for, host_contracts, ConsumerStatus};
@@ -480,14 +479,12 @@ fn formal_chain_states_live_discipline_timestamps() {
     // HUD 刷新通知钩与刷新本体分离（每帧一通知，非渲染本体）。
     assert_eq!(h.hud_causes.len(), 7);
     assert_eq!(h.hud_causes[3].game_ticks, 15);
-    // 旧接缝面零驱动（并存不互通：正式帧不进 world_ticks 计数）。
-    assert_eq!(host.world_ticks(), 0);
     assert_eq!(host.world_frames(), 7);
 }
 
-/// ② 阻塞面+分母零+收尾释放+接缝并存：四拒绝态逐一+计数分立+跨会话单调。
+/// ② 阻塞面+分母零+收尾释放：四拒绝态逐一+帧计数跨会话单调。
 #[test]
-fn blocked_faces_den_zero_release_and_seam_coexistence() {
+fn blocked_faces_den_zero_release() {
     let Some(booty) = extract_booty("blocked") else {
         return;
     };
@@ -553,57 +550,25 @@ fn blocked_faces_den_zero_release_and_seam_coexistence() {
     assert_eq!(f1.frame, 1);
     assert!(f1.drive.gate_open);
 
-    // 旧接缝面并存（attach_world 伪实现；两计数分立互不串账）。
-    struct ScriptedWorld;
-    impl war3::runtime_host::WorldRuntime for ScriptedWorld {
-        fn tick(&mut self, _snapshot: &war3::game_session::HudSnapshot) -> TickOutcome {
-            TickOutcome::Advanced
-        }
-    }
-    let seen = Rc::new(RefCell::new(Vec::new()));
-    struct RecordingConsumer {
-        seen: Rc<RefCell<Vec<TickRecord>>>,
-    }
-    impl TickConsumer for RecordingConsumer {
-        fn consume(&mut self, record: &TickRecord) {
-            self.seen.borrow_mut().push(record.clone());
-        }
-    }
-    host.attach_world(Box::new(ScriptedWorld));
-    host.attach_tick_consumer(Box::new(RecordingConsumer { seen: seen.clone() }));
-    let seam = host.world_tick().expect("旧接缝面照常驱动");
-    assert_eq!(
-        seam,
-        TickRecord {
-            tick: 1,
-            phase: Phase::WaitWorld,
-            outcome: TickOutcome::Advanced,
-        }
-    );
+    // 正式帧第二帧（旧接缝面已于 2026-12-07 架构刀 R4 销账；计数只剩
+    // world_frames 单一路径）。
     let formal = host.world_tick_frame(&mut h, 50).expect("正式帧照常驱动");
     assert_eq!(formal.frame, 2);
-    assert_eq!(host.world_ticks(), 1, "接缝计数只计接缝 tick");
     assert_eq!(host.world_frames(), 2, "正式计数只计正式帧");
 
-    // 退出终结：两面同拒。
+    // 退出终结：正式帧拒。
     host.submit(SessionCommand::ExitToMenu).expect("退出命令");
     assert_eq!(
         host.world_tick_frame(&mut h, 75),
         Err(WorldFrameBlocked::SessionExited)
     );
-    assert_eq!(
-        host.world_tick(),
-        Err(war3::runtime_host::WorldTickError::SessionExited)
-    );
 
-    // 收尾：两域整体释放；帧计数跨会话单调保留。
+    // 收尾：世界域整体释放；帧计数跨会话单调保留。
     let report: ResumeMenuReport = host.resume_menu().expect("收尾");
-    assert!(report.world_released, "双域接入=收尾释放面为真");
+    assert!(report.world_released, "正式域接入=收尾释放面为真");
     assert!(host.world_runtime().is_none());
     assert!(host.tick_runtime().is_none());
-    assert!(!host.world_attached());
     assert_eq!(host.world_frames(), 2, "帧计数跨收尾单调保留");
-    assert_eq!(host.world_ticks(), 1);
 
     // 二轮进入：正式域不复活（NoWorldRuntime）；重接入后帧计数续单调。
     match host.menu_loading_edge(&booty, LoadPolicy::default()) {
@@ -617,11 +582,6 @@ fn blocked_faces_den_zero_release_and_seam_coexistence() {
     host.attach_world_runtime(nz(1), 0);
     let f3 = host.world_tick_frame(&mut h, 100).expect("重接入驱动");
     assert_eq!(f3.frame, 3, "帧序跨会话续单调（审计面）");
-    assert_eq!(
-        *seen.borrow(),
-        vec![seam.clone()],
-        "接缝消费方只见接缝 tick"
-    );
 }
 
 /// ③ world_start 失败面：短路点透传+world_started 翻回 false。

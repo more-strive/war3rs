@@ -32,9 +32,6 @@ impl GameHost {
             gpu: None,
             events: Vec::new(),
             present_runs: 0,
-            world: None,
-            tick_consumer: None,
-            world_ticks: 0,
             world_rt: None,
             ticks_rt: None,
             world_frames: 0,
@@ -90,16 +87,6 @@ impl GameHost {
     /// 退出链是否已完成（待 resume）。
     pub fn session_exited(&self) -> bool {
         self.session_exited
-    }
-
-    /// 世界运行时是否在持（预留接缝）。
-    pub fn world_attached(&self) -> bool {
-        self.world.is_some()
-    }
-
-    /// 累计世界 tick 数（宿主生命周期单调，跨会话不重置=审计面）。
-    pub fn world_ticks(&self) -> u64 {
-        self.world_ticks
     }
 
     /// 正式世界运行时引用（`attach_world_runtime` 未接入=None）。
@@ -353,18 +340,5 @@ impl GameHost {
     /// 输入泵记录（审计面）。
     pub fn input_records(&self) -> &[CommandRecord] {
         self.input.records()
-    }
-
-    // ── 世界接缝（预留面：不实现世界模拟） ─────────────────────────
-
-    /// 接入世界运行时（后到覆盖=先前实例整体释放，结构级换装）。任意相位
-    /// 可接入；tick 仅 InGame 执行；随 `resume_menu` 整体释放。
-    pub fn attach_world(&mut self, runtime: Box<dyn WorldRuntime>) {
-        self.world = Some(runtime);
-    }
-
-    /// 接入 tick 消费方（后到覆盖同上；随 `resume_menu` 整体释放）。
-    pub fn attach_tick_consumer(&mut self, consumer: Box<dyn TickConsumer>) {
-        self.tick_consumer = Some(consumer);
     }
 }

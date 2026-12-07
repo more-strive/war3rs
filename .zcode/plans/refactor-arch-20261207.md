@@ -87,6 +87,7 @@
 1. 删 `runtime_host.rs:308` `trait WorldRuntime`、`:316` `trait TickConsumer`。
 2. 删 `runtime_host/session.rs:362,367` 两个 attach、`:101` `world_ticks()`、字段 `world_ticks`；`runtime_host/world.rs:11` 无参 `world_tick` 整段删。
 3. `TickRecord` / `WorldTickError` 随删（已核：仅 `runtime_host` 内部与两套测试引用）。
+   - **落地更正（刀 3 实测）**：`TickOutcome` **不能删**——正式帧 `world_tick_frame` 复用它做 `HostEvent::WorldTick`/`WorldBlocked` 的载荷，且 `HostEvent` 变体集被既有套件穷举锁定。实际保留了 `TickOutcome`，语义注释改为正式域（门关/无 GameTick=Idle，Playing 且有 GameTick=Advanced）。
 4. 两套测试改写：`game_host_chain_e0212_e0209.rs` 的接缝段（约 737–811）与 `runtime_assembly_e0231.rs`（约 483–484、556–574）改为断言正式链路（未接世界=`NotInGame`/`NoWorld` 的同义结构化拒绝，由 `world_tick_frame` 面表达），或整段删除并保留一条"旧接缝已销账"的注记。
 5. 文档同步：`docs/ARCHITECTURE.md:104` 的"旧世界接缝预留面"句改为正式表述；`runtime_host.rs` 模块头 §"世界接缝"整节删除。
 
@@ -155,7 +156,7 @@
 
 - R1：`--no-default-features` 下可能另有同类穿孔，数量未知，首刀只量。
 - R3：`render` 侧是否还有未发现的 sim 内部实调（当前仅确认 doc link 与三处数学）。
-- R4：多窗在途是否已有新代码接入接缝面（本窗 grep 为 0，落地前需重查）。
+- R4：**已销账（刀 3）**。落地前重查 `attach_world|attach_tick_consumer|world_ticks(` 全仓产品调用点仍为 0，未见他窗新接入。
 - R5：`refresh` 三段是否可切成无共享状态的纯函数，需看帧树走查的可测性后定。
 
 ## 进展（逐刀回填）
@@ -178,3 +179,13 @@
 - **R2 收口**：世界层／脚本层→`glue` 的倒流边已彻底消失（`glue` 内不再有 seqreq，`seqreq` 只依赖 `model` 与 `script_runtime::jass_rng`）。
 - **观察项（未改）**：`menu_lan_e0325.rs` 仍从 `war3::render::frameui` 取 `SLOT9_GUARD_VISIBLE_MASK` 并 `use` render 面——R1 保留了 re-export 故能过，测试侧是否统一切到 `fdf::frameflags` 属于测试整洁度，不列入本刀。
 - **下一步建议**：R3 剩余（等 `softfloat.rs` 静默）→ R4 销账 → R5 逐刀。
+
+### 刀 3——2026-12-07，R4 旧世界接缝整体销账
+
+- **删除面**（公开 API 一刀闭合）：`runtime_host.rs` 的 `trait WorldRuntime`、`trait TickConsumer`、`struct TickRecord`、`enum WorldTickError`、`HostEvent::WorldTick/WorldBlocked`（接缝语义）；`session.rs` 的 `attach_world`、`attach_tick_consumer`、`world_attached()`、`world_ticks()` 及字段 `world`/`tick_consumer`/`world_ticks`；`world.rs` 的无参 `world_tick()` 整段；`resume_menu` 里 `world`/`tick_consumer` 的释放位（`world_released` 改由 `world_rt` 单判）。
+- **保留面**：`TickOutcome` 保留（正式帧 `world_tick_frame` 用它做 `HostEvent` 载荷，变体集被既有套件穷举锁定），注释改述为正式域语义。
+- **测试改写**：`game_host_chain_e0212_e0209.rs` 删「⑤ 世界接缝预留面」整段（伪实现 `ScriptedWorld`/`RecordingConsumer` 一并删），文件尾留迁移注记；`runtime_assembly_e0231.rs` 删接缝并存段与 `Rc`/`RefCell` 依赖，断言 `world_frames()` 单调；两套 import 清单同步精简。
+- **文档同步**：`runtime_host.rs` 模块头「世界接缝（预留面）」整节删除、并存表述改写；`docs/ARCHITECTURE.md` 的"与旧世界接缝预留面"句改为单泵表述。
+- **验证**：`cargo check -p war3` Finished、`--no-default-features` Finished；`game_host_chain_e0212_e0209` **4 passed**、`runtime_assembly_e0231` **4 passed**。全量未跑（多窗口令）。
+- **事故（记入台账）**：验证期 rustc 报 `0xc0000409`，事后由事件日志定性为**系统资源耗尽**（`dwm.exe` 4 次 `0xc00001ad`=STATUS_INSUFFICIENT_RESOURCES），非代码缺陷。之后改 `CARGO_BUILD_JOBS=4` + 严格串行（一次一个 cargo、A/B 分两次跑）即通过。
+- **踩坑**：删测试函数时遗留了没有对应 item 的 `///` 文件尾注释，rustc 报 `expected item after doc comment`——改 `//` 即过。删函数时要把它的 doc comment 一起处理。

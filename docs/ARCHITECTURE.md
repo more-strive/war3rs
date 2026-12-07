@@ -101,7 +101,7 @@ flowchart TD
 
 ### 运行宿主与入口
 
-`runtime_host` 把菜单 Play 边沿、地图装载、`GameSession`、HUD DrawList 和退出返回串成结构级生命周期，并持有正式世界域（`WorldRuntime`＋`TickRuntime`）与旧世界接缝预留面；它不声称实现完整世界模拟。
+`runtime_host` 把菜单 Play 边沿、地图装载、`GameSession`、HUD DrawList 和退出返回串成结构级生命周期，并持有正式世界域（`WorldRuntime`＋`TickRuntime`）——世界驱动只有 `world_tick_frame` 一条路径（旧世界接缝预留面已于 2026-12-07 架构刀 R4 销账）；它不声称实现完整世界模拟。
 
 三个程序入口：
 

@@ -1,51 +1,8 @@
-//! 世界族：世界/消费者挂接、世界帧推进、启动与回菜单、HUD 呈现（`impl GameHost` 分文件承载）。
+//! 世界族：世界帧推进、启动与回菜单、HUD 呈现（`impl GameHost` 分文件承载）。
 
 use super::*;
 
 impl GameHost {
-    /// 世界 tick（预留接缝执行面，纪律见模块头「世界接缝」节）：推进一单位
-    /// 世界模型步。**恒不触碰会话相位机**——不调 `advance_to_live`/`submit`、
-    /// 不写相位；会话相位在真实 Live 观测注入前恒 WaitWorld，
-    /// `TickRecord::phase` 逐 tick 落档供机械断言（**WaitWorld 不被 tick
-    /// 伪装成 Live**）。
-    pub fn world_tick(&mut self) -> Result<TickRecord, WorldTickError> {
-        if self.phase != HostPhase::InGame {
-            let reason = "菜单相位无世界域（宿主不持会话）";
-            self.events.push(HostEvent::WorldBlocked { reason });
-            return Err(WorldTickError::NotInGame);
-        }
-        if self.session_exited {
-            let reason = "退出链已完成，世界随会话终结（待 resume_menu 释放）";
-            self.events.push(HostEvent::WorldBlocked { reason });
-            return Err(WorldTickError::SessionExited);
-        }
-        let Some(world) = self.world.as_mut() else {
-            let reason = "未接入世界运行时（接缝空置）";
-            self.events.push(HostEvent::WorldBlocked { reason });
-            return Err(WorldTickError::NoWorld);
-        };
-        let snapshot = self
-            .session
-            .as_ref()
-            .expect("InGame 相位 session 恒在（begin_play 契约）")
-            .hud_snapshot();
-        let outcome = world.tick(&snapshot);
-        self.world_ticks += 1;
-        let record = TickRecord {
-            tick: self.world_ticks,
-            phase: snapshot.phase,
-            outcome: outcome.clone(),
-        };
-        if let Some(consumer) = self.tick_consumer.as_mut() {
-            consumer.consume(&record);
-        }
-        self.events.push(HostEvent::WorldTick {
-            tick: record.tick,
-            outcome: record.outcome.clone(),
-        });
-        Ok(record)
-    }
-
     // ── 正式世界域（运行时装配班：链序与纪律见模块头同名节） ──────────────
 
     /// 接入正式世界域（后到覆盖=先前实例整体释放）：显式输入=玩家表槽数
@@ -95,9 +52,9 @@ impl GameHost {
     /// - **恒不触碰会话相位机**：[`WorldTickFrame::session_phase`] 逐帧落档
     ///   ——Live 观测注入前恒 WaitWorld（**WaitWorld/模型态不被伪装成
     ///   `Phase::Live`** 的机械审计锚）。
-    /// - 事件面复用 [`HostEvent::WorldTick`]/[`HostEvent::WorldBlocked`]（变体
-    ///   集被既有套件穷举锁定）；结果映射=plan-world-run 台账轮次 6 契约：
-    ///   门关（WaitWorld/WorldInitialized）或无 GameTick=Idle，Playing 且有
+    /// - 事件面= [`HostEvent::WorldTick`]/[`HostEvent::WorldBlocked`]（变体集
+    ///   被既有套件穷举锁定）；结果映射=plan-world-run 台账轮次 6 契约：门关
+    ///   （WaitWorld/WorldInitialized）或无 GameTick=Idle，Playing 且有
     ///   GameTick=Advanced。
     pub fn world_tick_frame(
         &mut self,
@@ -163,9 +120,8 @@ impl GameHost {
 
     // ── 退出清理面 ─────────────────────────
 
-    /// 退出收尾（要求 `ExitToMenu` 已完成）：HUD 运行时+纹理缓存+会话+世界域
-    /// （正式域+接缝面）整体释放，回 Menu。epoch/tick/帧计数单调不重置
-    /// （代数可审计）。
+    /// 退出收尾（要求 `ExitToMenu` 已完成）：HUD 运行时+纹理缓存+会话+正式
+    /// 世界域整体释放，回 Menu。epoch/帧计数单调不重置（代数可审计）。
     pub fn resume_menu(&mut self) -> Result<ResumeMenuReport, &'static str> {
         if self.phase != HostPhase::InGame {
             return Err("菜单相位无可收尾");
@@ -173,7 +129,7 @@ impl GameHost {
         if !self.session_exited {
             return Err("退出链未完成（先 submit(ExitToMenu)）");
         }
-        let world_released = self.world.is_some() || self.world_rt.is_some();
+        let world_released = self.world_rt.is_some();
         let report = ResumeMenuReport {
             released_textures: self.cache.len(),
             epoch_released: self.epoch,
@@ -185,8 +141,6 @@ impl GameHost {
         self.hud_list = None;
         self.cache.clear();
         self.session_exited = false;
-        self.world = None;
-        self.tick_consumer = None;
         self.world_rt = None;
         self.ticks_rt = None;
         self.phase = HostPhase::Menu;

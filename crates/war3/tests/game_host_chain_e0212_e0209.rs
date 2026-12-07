@@ -17,10 +17,10 @@
 //!    `GpuUiRenderer` 直绘双路径逐位恒等，game_hud_render_e0209 同口径）；
 //! 5. **不注入 LiveObservation/不编造世界状态**（相位恒 WaitWorld、
 //!    `live_entry` 恒 None 机械断言；宿主无注入面）；
-//! 6. **世界接缝预留不伪装 Live**（2026-11-14 运行宿主班：
-//!    `WorldRuntime`/`TickConsumer` 空置拒绝/接入记账/tick 恒不推进会话相位
-//!    ——`TickRecord::phase` 逐 tick=WaitWorld 机械断言/退出终结/收尾整体
-//!    释放；库不随附世界实现，测试伪实现仅验证接缝行为）。
+//! 6. **世界驱动单路径**（2026-12-07 架构刀 R4 销账：旧 `WorldRuntime`/
+//!    `TickConsumer`/`world_tick`/`world_ticks` 产品调用点为 0，整段删除）；
+//!    世界推进只剩 `world_tick_frame` 单泵，Live 纪律（逐帧 `session_phase
+//!    ==WaitWorld`）、拒绝面与收尾释放由 `runtime_assembly_e0231` 覆盖。
 //!
 //! 语料/WARP 不可得=显式 skip-with-reason（不静默绿）。
 
@@ -30,15 +30,11 @@ mod common;
 mod game_host;
 
 use common::sha256;
-use game_host::{
-    GameHost, HostEvent, HostPhase, HostPresentError, HostStartResult, TickConsumer, TickOutcome,
-    TickRecord, WorldRuntime, WorldTickError,
-};
+use game_host::{GameHost, HostEvent, HostPhase, HostPresentError, HostStartResult};
 use std::path::{Path, PathBuf};
 use war3::game_input::{InputEvent, KeyKind, Outcome};
 use war3::game_session::{
-    CommandResult, HudSnapshot, LoadPolicy, LoadStage, PlayRequest, SessionCommand,
-    PLAY_REQUEST_GATE_BIT,
+    CommandResult, LoadPolicy, LoadStage, PlayRequest, SessionCommand, PLAY_REQUEST_GATE_BIT,
 };
 use war3::glue::ingame::Phase;
 use war3::mapload::loadchain_flow::Branch;
@@ -695,134 +691,9 @@ fn hud_present_dual_path_bit_identity_dota() {
     );
 }
 
-/// ⑤ 世界接缝预留面：空置/相位门拒绝→接入记账→tick 恒不推进会话相位
-/// （**WaitWorld 不被 tick 伪装成 Live**：`TickRecord::phase` 逐 tick 断言+
-/// `live_entry` 恒 None）→退出终结→收尾整体释放+计数单调。库不随附世界
-/// 实现（预留面纪律），本测伪实现仅验证接缝行为。
-#[test]
-fn world_seam_reserved_ticks_never_disguise_live() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
+// （2026-12-07 架构刀 R4：原「⑤ 世界接缝预留面」验收段随接缝面整体销账——
+// 旧 `WorldRuntime`/`TickConsumer`/`world_tick`/`world_ticks` 产品调用点为
+// 0，世界驱动只剩 `world_tick_frame` 单泵；Live 纪律（逐帧
+// `session_phase==WaitWorld`）、拒绝面与收尾释放由 `runtime_assembly_e0231`
+// 覆盖。计划：`.zcode/plans/refactor-arch-20261207.md` R4。）
 
-    /// 脚本化伪世界（库外实现方替身；结果序=注入脚本，耗尽后 Idle）。
-    struct ScriptedWorld {
-        script: Vec<TickOutcome>,
-        i: usize,
-    }
-    impl WorldRuntime for ScriptedWorld {
-        fn tick(&mut self, _snapshot: &HudSnapshot) -> TickOutcome {
-            let outcome = self
-                .script
-                .get(self.i)
-                .cloned()
-                .unwrap_or(TickOutcome::Idle);
-            self.i += 1;
-            outcome
-        }
-    }
-
-    /// 记录型伪消费方（Rc 共享面供断言读回）。
-    struct RecordingConsumer {
-        seen: Rc<RefCell<Vec<TickRecord>>>,
-    }
-    impl TickConsumer for RecordingConsumer {
-        fn consume(&mut self, record: &TickRecord) {
-            self.seen.borrow_mut().push(record.clone());
-        }
-    }
-
-    let mut host = GameHost::new(INSTALL);
-    // Menu 相位：门序=相位门在先（无会话即无世界域；接缝空置 NoWorld 面只
-    // 在 InGame 暴露）。
-    assert_eq!(host.world_tick(), Err(WorldTickError::NotInGame));
-    host.attach_world(Box::new(ScriptedWorld {
-        script: vec![
-            TickOutcome::Advanced,
-            TickOutcome::Idle,
-            TickOutcome::Blocked("演示阻塞".into()),
-        ],
-        i: 0,
-    }));
-    let seen = Rc::new(RefCell::new(Vec::new()));
-    host.attach_tick_consumer(Box::new(RecordingConsumer { seen: seen.clone() }));
-    assert!(host.world_attached());
-    assert_eq!(host.world_ticks(), 0);
-    // 接入后仍在 Menu：仍拒绝（相位门优先）。
-    assert_eq!(host.world_tick(), Err(WorldTickError::NotInGame));
-
-    // 入对局域（语料门）。
-    let Some(booty) = extract_booty("world") else {
-        return;
-    };
-    if !install_ready() {
-        eprintln!("SKIP_ENV 安装根语料不全：{INSTALL}");
-        return;
-    }
-    match host.menu_loading_edge(&booty, LoadPolicy::default()) {
-        HostStartResult::Started { .. } => {}
-        other => panic!("Booty Bay 装载应 Started：{other:?}"),
-    }
-
-    // 三 tick：记账序 1..=3+结果透传+消费方同序；相位逐 tick 恒 WaitWorld
-    // （world_tick 不触碰会话相位机——不调 advance_to_live/submit）。
-    let r1 = host.world_tick().expect("tick1");
-    assert_eq!(
-        r1,
-        TickRecord {
-            tick: 1,
-            phase: Phase::WaitWorld,
-            outcome: TickOutcome::Advanced,
-        }
-    );
-    let r2 = host.world_tick().expect("tick2");
-    assert_eq!(r2.phase, Phase::WaitWorld);
-    assert_eq!(r2.outcome, TickOutcome::Idle);
-    let r3 = host.world_tick().expect("tick3");
-    assert_eq!(r3.phase, Phase::WaitWorld);
-    assert!(matches!(&r3.outcome, TickOutcome::Blocked(_)));
-    assert_eq!(host.world_ticks(), 3);
-    assert_eq!(*seen.borrow(), vec![r1.clone(), r2.clone(), r3.clone()]);
-    // WaitWorld 不被伪装成 Live（机械断言）。
-    assert_eq!(host.session().unwrap().phase(), Phase::WaitWorld);
-    assert!(
-        host.session().unwrap().live_entry().is_none(),
-        "世界 tick 不得注入 Live"
-    );
-
-    // 退出链完成=世界随会话终结（tick 拒绝；待收尾释放）。
-    host.submit(SessionCommand::ExitToMenu).expect("退出命令");
-    assert_eq!(host.world_tick(), Err(WorldTickError::SessionExited));
-
-    // 收尾：世界域整体释放；tick 计数跨收尾单调保留（审计面）。
-    let report = host.resume_menu().expect("收尾");
-    assert!(report.world_released);
-    assert!(!host.world_attached());
-    assert_eq!(host.world_ticks(), 3, "tick 计数跨收尾单调保留");
-    assert_eq!(host.world_tick(), Err(WorldTickError::NotInGame));
-
-    // 重复进入（第二轮不接世界）：接缝空置面=NoWorld（InGame 相位下才暴露）；
-    // tick 计数跨会话单调（审计面）。
-    match host.menu_loading_edge(&booty, LoadPolicy::default()) {
-        HostStartResult::Started { .. } => {}
-        other => panic!("Booty Bay 二轮装载应 Started：{other:?}"),
-    }
-    assert!(!host.world_attached(), "收尾后世界域不复活");
-    assert_eq!(host.world_tick(), Err(WorldTickError::NoWorld));
-    assert_eq!(host.world_ticks(), 3);
-
-    // 事件序：接缝拒绝→建立→tick×3→终结拒绝→收尾。
-    let labels: Vec<&'static str> = host.events().iter().map(label).collect();
-    assert_in_order(
-        &labels,
-        &[
-            "world-blocked",
-            "started",
-            "world-tick",
-            "world-tick",
-            "world-tick",
-            "exit",
-            "world-blocked",
-            "resumed",
-        ],
-    );
-}
