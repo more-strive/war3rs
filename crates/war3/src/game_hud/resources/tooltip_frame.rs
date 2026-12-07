@@ -198,10 +198,14 @@ pub const PADDING: f32 = 0.01;
 pub const LINE_ANCHOR_Y: f32 = -0.005;
 /// 渲染1 锚 x＝0.005（位型 0x3ba3d70a）。
 pub const RENDER1_ANCHOR_X: f32 = 0.005;
-/// 图标 0 锚 y＝−0.004023437388241291（位型 0xbb83d70a）。
-pub const ICON0_ANCHOR_Y: f32 = -0.0040_2344;
+/// 图标 0 锚 y＝−0.0040000001899898052（位型 0xbb83126f；勘误 K11——EV3
+/// static 摘要「0xbb83d70a=−0.0040234」为错值：全镜像 .text imm32 恰 0 站，
+/// 真值＝`0x6f384af1` 原始字节 `c7 44 24 04 6f 12 83 bb`；E-0333 增补
+/// （HUD-EV5）§E/勘误表。字面量不分组＝逐位对拍过（分组形抄丢 0 即翻位
+/// 型——手抄须机械对拍教训））。
+pub const ICON0_ANCHOR_Y: f32 = -0.0040000001899898052;
 /// 图标 0 锚 y 位型。
-pub const ICON0_ANCHOR_Y_BITS: u32 = 0xbb83_d70a;
+pub const ICON0_ANCHOR_Y_BITS: u32 = 0xbb83_126f;
 /// 图标步进 x＝0.00625（位型 0x3bcccccd）。
 pub const ICON_STEP_X: f32 = 0.006_25;
 /// 成本渲染锚 x＝0.003125（位型 0x3b4ccccd）。
@@ -348,6 +352,76 @@ pub struct ChildCell {
     pub height: f32,
 }
 
+// ─────────────────────────
+// 背景描述体（E-0333 增补（HUD-EV5）§E：FUN_6f0c30a0 实例面）
+// ─────────────────────────
+
+/// bg 描述体 sstr 槽1（边名）偏移 `[bg+0x14]`。
+pub const BG_SSTR_BORDER_OFF: usize = 0x14;
+/// bg 描述体 sstr 槽2（底名）偏移 `[bg+0x20]`。
+pub const BG_SSTR_BACKGROUND_OFF: usize = 0x20;
+/// bg 描述体 alpha 偏移 `[bg+0x2c]`。
+pub const BG_ALPHA_OFF: usize = 0x2c;
+/// bg 描述体旗偏移 `[bg+0x30]`。
+pub const BG_FLAG_OFF: usize = 0x30;
+/// bg 描述体比例偏移 `[bg+0x38]`。
+pub const BG_SCALE_OFF: usize = 0x38;
+/// bg 描述体四角内缩基偏移 `[bg+0x40..+0x4c]`（4×dword）。
+pub const BG_INSETS_OFF: usize = 0x40;
+/// bg 附着体 `FUN_6f0b9e10`（14 条：`FUN_6f0c3650` 附着＋`[tip+0xcc]=bg`）。
+pub const BG_ATTACH_VA: u32 = 0x6f0b_9e10;
+/// ctor 缺省比例位型 0x3ccccccd＝0.025（`FUN_6f0c30a0` 站 `0x6f0c3166`）。
+pub const BG_SCALE_CTOR_BITS: u32 = 0x3ccc_cccd;
+
+/// ToolTipBorder 背景描述体实例面（`FUN_6f0c30a0` ctor 60 条＋基 ctor
+/// `FUN_6f384770` 调用侧覆写终值形；E-0333 增补（HUD-EV5）§E）。九宫通用形
+/// ＝E-0223④ 实例化：EdgeFile 8 等分条／边片宽高＝`scale`（BackgroundSize
+/// 0.01）／背景中块＝四角内缩矩形／双边名 `ToolTipBorder`·
+/// `ToolTipBackground`。
+#[derive(Debug, Clone, PartialEq)]
+pub struct TooltipBg {
+    /// sstr 槽1 边名（`[+0x14]`，`FUN_6f051310` intern→vt 0x6f9566c4）。
+    pub border_name: String,
+    /// sstr 槽2 底名（`[+0x20]`，同 intern 面）。
+    pub background_name: String,
+    /// `[+0x2c]` alpha（ctor 清零→调用侧 0xff）。
+    pub alpha: u32,
+    /// `[+0x30]` 旗（ctor 清零→调用侧 1）。
+    pub flag: u32,
+    /// `[+0x38]` 比例（ctor 缺省 0.025→**调用侧覆写 0.01 终值**——两值并存
+    /// 如实登记：EV3 摘要句「+0x38=0.01」＝覆写后终值）。
+    pub scale: f32,
+    /// `[+0x40..+0x4c]` 四角内缩（ctor 清零→调用侧 0.0019×4；地址序
+    /// `[+0x40,+0x44,+0x48,+0x4c]`——四值相等，语义序〔左上右下〕映射未钉
+    /// ＝无观察差）。
+    pub corner_insets: [f32; 4],
+}
+
+impl TooltipBg {
+    /// ctor 缺省面（`FUN_6f0c30a0`：双 sstr 槽 intern＋`+0x38` 缺省
+    /// 0.025＋`+0x2c/+0x30/+0x3c..+0x4c` 清零）。
+    pub fn ctor(border_name: &str, background_name: &str) -> Self {
+        TooltipBg {
+            border_name: border_name.to_string(),
+            background_name: background_name.to_string(),
+            alpha: 0,
+            flag: 0,
+            scale: f32::from_bits(BG_SCALE_CTOR_BITS),
+            corner_insets: [0.0; 4],
+        }
+    }
+
+    /// 调用侧覆写终值面（基 ctor `FUN_6f384770` 建帧链站序
+    /// `0x6f38483e..0x6f384871`：alpha 0xff→旗 1→比例 0.01→四角
+    /// 0.0019×4）→附着体 [`BG_ATTACH_VA`]→`[tip+0xcc]`。
+    pub fn install_call_site_overrides(&mut self) {
+        self.alpha = BG_ALPHA;
+        self.flag = 1;
+        self.scale = BG_SCALE;
+        self.corner_insets = [f32::from_bits(BG_CORNER_BITS); 4];
+    }
+}
+
 /// CToolTipWar3 帧本体（字段面＝Q3 槽表；ctor 面 [`TipFrame::construct`]）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct TipFrame {
@@ -390,6 +464,9 @@ pub struct TipFrame {
     pub height: f32,
     /// 背景 `[+0xcc]`（0x34B ctor 产物在场旗）。
     pub bg_present: bool,
+    /// 背景描述体实例面（ctor＋调用侧覆写终值形——[`TooltipBg`]；`bg_present`
+    /// ＝`[+0xcc]≠0` 读面、本字段＝实例数据面〔E-0333 增补（HUD-EV5）§E〕）。
+    pub bg: Option<TooltipBg>,
     /// ctor 锚记录（基/派生 ctor 施加的锚序——静态钉级测试对钉）。
     pub ctor_anchors: Vec<CtorAnchor>,
 }
@@ -464,10 +541,15 @@ impl TipFrame {
             width: CTOR_WIDTH,
             height: 0.0,
             bg_present: true,
+            bg: None,
             ctor_anchors: Vec::new(),
         };
         // 背景 0x34B（ToolTipBorder/ToolTipBackground→[bg+0x14]/[+0x20]，
-        // alpha 0xff、+0x38=0.01、角值×4）→[+0xcc]。
+        // alpha 0xff、+0x38=0.01、角值×4）→[+0xcc]。实例面＝ctor 缺省
+        // （+0x38=0.025）→调用侧覆写终值（E-0333 增补（HUD-EV5）§E）。
+        let mut bg = TooltipBg::ctor(BG_BORDER_NAME, BG_NAME);
+        bg.install_call_site_overrides();
+        frame.bg = Some(bg);
         ops.push("background_0x34B");
         // 渲染1（ToolTipName 白；锚 slot0 rel=tip id0 x=0.005 y=−0.005）。
         frame.render1.render.set_colour(COLOUR_WHITE);
@@ -493,7 +575,10 @@ impl TipFrame {
             inv: 1,
         });
         ops.push("render2");
-        // 循环 i=0..3：成本渲染（金）＋图标（皮肤序 −1）＋旗族。
+        // 循环 i=0..3：成本渲染（金）＋图标（皮肤序 −1）＋旗族。ctor 锚链六站
+        // 全量（E-0333 增补（HUD-EV5）§E static §2E）：icon i==0 (slot0,rel=
+        // 渲染1,id6,0,−0.004)／icon i>0 (slot3,rel=成本渲染[i−1],id5,
+        // 0.00625,0)／成本渲染[i] (slot3,rel=icon[i],id5,0.003125,0)。
         for i in 0..4usize {
             frame.costs[i].render.set_colour(COLOUR_GOLD);
             if i == 0 {
@@ -517,6 +602,15 @@ impl TipFrame {
                     inv: 1,
                 });
             }
+            frame.ctor_anchors.push(CtorAnchor {
+                target: "cost_render_i",
+                slot: 3,
+                rel: "icon_i",
+                id: 5,
+                x: COST_ANCHOR_X.to_bits(),
+                y_bits: 0,
+                inv: 1,
+            });
             ops.push("cost_render_i");
             ops.push("icon_i");
         }

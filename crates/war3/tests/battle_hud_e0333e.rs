@@ -831,21 +831,85 @@ fn hit_to_build_replay_tip_quads_gold() {
         ui_scale: UI_SCALE,
         y_scale: Y_SCALE,
         provider: &FixedGlyphs,
-        texture_of: &|n| (n == "ToolTipBackground").then_some(3),
-        cost_rects: None,
+        texture_of: &|n| match n {
+            "ToolTipBackground" => Some(3),
+            "ToolTipBorder" => Some(4),
+            _ => None,
+        },
     };
     let em = tip_quads(&frame, &env);
-    // 背景（单 quad 承载——九宫边框分解沿留登记）。
+    // 背景（描述体终值面＋E-0223④ 九宫：中块＝四角内缩矩形＋8 边片
+    // EdgeFile 条带，直发轨序＝中块先、边片 BR→TR→BL→TL→B→T→R→L）。
     let br = anchor_point_px(8, 0.0, tf::LAZY_ANCHOR_Y * UI_SCALE, host_428);
     let tip_rect = rect_from_point(8, br, frame.width * UI_SCALE, frame.height * UI_SCALE);
-    assert_eq!(em.quads.len(), 1 + 8 + 12, "背景1+行1(8字)+行3(12字)");
-    let bg = &em.quads[0];
-    assert_eq!(bg.texture, 3, "背景纹理＝解析下标");
+    let bg = frame.bg.as_ref().expect("构造帧＝描述体终值面在场");
+    let ins = [
+        bg.corner_insets[0] * UI_SCALE,
+        bg.corner_insets[1] * UI_SCALE,
+        bg.corner_insets[2] * UI_SCALE,
+        bg.corner_insets[3] * UI_SCALE,
+    ];
+    let want_bg_rect = [
+        tip_rect[0] + ins[0],
+        tip_rect[1] + ins[1],
+        tip_rect[2] - ins[2],
+        tip_rect[3] - ins[3],
+    ];
+    // 边片几何 oracle＝E-0223④ 已验收入口（frameui 套件对几何逐片验收；
+    // 本面对拍＝发射侧组合序/纹理/UV 透传）。
+    use war3::render::frameui::BorderPiece as BP;
+    let pieces =
+        war3::render::frameui::backdrop_border_pieces(tip_rect, bg.scale * UI_SCALE, true, false);
+    let piece_of = |piece: BP| -> war3::render::frameui::BorderPieceQuad {
+        pieces
+            .iter()
+            .find(|p| p.piece == piece)
+            .expect("九宫片元表全八片在场")
+            .clone()
+    };
+    // 发射序 oracle（E-0223④ 位门序边片段）。
+    let draw_order: [(BP, u32); 8] = [
+        (BP::BottomRight, 4),
+        (BP::TopRight, 4),
+        (BP::BottomLeft, 4),
+        (BP::TopLeft, 4),
+        (BP::Bottom, 4),
+        (BP::Top, 4),
+        (BP::Right, 4),
+        (BP::Left, 4),
+    ];
+    assert_eq!(em.quads.len(), 9 + 8 + 12, "背景9+行1(8字)+行3(12字)");
+    let bg_mid = &em.quads[0];
+    assert_eq!(bg_mid.texture, 3, "背景中块纹理＝ToolTipBackground 下标");
     assert_eq!(
-        bg.dst.map(f32::to_bits),
-        tip_rect.map(f32::to_bits),
-        "背景＝tip 矩形（final_layout 宽高）"
+        bg_mid.dst.map(f32::to_bits),
+        want_bg_rect.map(f32::to_bits),
+        "背景中块＝四角内缩矩形（0.0019×4 终值）"
     );
+    for (k, (piece, tex)) in draw_order.iter().enumerate() {
+        let q = &em.quads[1 + k];
+        let want = piece_of(*piece);
+        assert_eq!(q.texture, *tex, "边片{k} 纹理＝ToolTipBorder 下标");
+        assert_eq!(
+            q.dst.map(f32::to_bits),
+            want.dst.map(f32::to_bits),
+            "边片{k} 几何（直发轨序）"
+        );
+        assert_eq!(
+            q.uv.map(f32::to_bits),
+            want.uv.map(f32::to_bits),
+            "边片{k} UV 透传"
+        );
+        match (q.uv_corners, want.uv_corners) {
+            (Some(a), Some(b)) => {
+                for (av, bv) in a.iter().zip(b.iter()) {
+                    assert_eq!(av.map(f32::to_bits), bv.map(f32::to_bits), "边片{k} 角 UV");
+                }
+            }
+            (None, None) => {}
+            _ => panic!("边片{k} uv_corners 形不符"),
+        }
+    }
     // 行1（ctor 锚 own0↔tip 点 0、x=0.005、y=−0.005；行高=格高×s）。
     let r1_tl = anchor_point_px(
         0,
@@ -855,7 +919,7 @@ fn hit_to_build_replay_tip_quads_gold() {
     );
     let r1_rect = [r1_tl[0], r1_tl[1], r1_tl[0], r1_tl[1] + 0.02 * UI_SCALE];
     let want1 = oracle_row(8, 4.0, MarkupAlign::Left, r1_rect, 0.02 * UI_SCALE);
-    assert_quads_at(&em.quads[1..9], &want1, "行1 黄金： 1234");
+    assert_quads_at(&em.quads[9..17], &want1, "行1 黄金： 1234");
     // 行2（缓冲空）＝零 quad；行3 rel＝渲染1（黄金支行2＝NULL ⇒ name_flag=0、
     // shown=0——V4 重锚语义）。
     let r2_tl = anchor_point_px(6, 0.0, tf::LINE_ANCHOR_Y * UI_SCALE, r1_rect);
@@ -873,9 +937,9 @@ fn hit_to_build_replay_tip_quads_gold() {
         r3_tl[1] + 0.02 * UI_SCALE,
     ];
     let want3 = oracle_row(12, 4.0, MarkupAlign::Left, r3_rect, 0.02 * UI_SCALE);
-    assert_quads_at(&em.quads[9..21], &want3, "行3 UBERTIP");
-    // 缺口与纹理记录面。
-    assert!(em.gaps.contains(&"tooltip_border_nine_slice_e0223"));
+    assert_quads_at(&em.quads[17..29], &want3, "行3 UBERTIP");
+    // 缺口与纹理记录面（九宫缺口＝实例面闭合后退役）。
+    assert!(!em.gaps.contains(&"tooltip_border_nine_slice_e0223"));
     assert!(em.gaps.contains(&"render1_wrap_width_unpinned"));
     assert!(
         !em.gaps
@@ -884,7 +948,11 @@ fn hit_to_build_replay_tip_quads_gold() {
     );
     assert_eq!(
         em.texture_names,
-        vec![(3u32, "ToolTipBackground".to_string())]
+        vec![
+            (3u32, "ToolTipBackground".to_string()),
+            (4u32, "ToolTipBorder".to_string()),
+        ],
+        "首见序＝中块先、边片后"
     );
     assert!(em.missing_textures.is_empty());
 }
@@ -930,11 +998,12 @@ fn replay_v1_exact_bits() {
 }
 
 // ═══════════════════════════
-// T8 成本形（V2：显对游标＋图标链＋成本矩形显式输入）
+// T8 成本形（V2：显对游标＋图标链＋成本渲染锚链 E6 内化）
 // ═══════════════════════════
 
 /// 成本形：行集 costs [100,50,0] → 旗 +0x168/+0x16c=1 → shown=2 配对
-/// （V2 向量行）；V2 高位型；icon0/icon1 钉定锚链；成本文本/缺矩形缺口。
+/// （V2 向量行）；V2 高位型；icon0/icon1 钉定锚链；成本渲染矩形＝E6 六站
+/// 内化链（E-0333 增补（HUD-EV5）§E——R140 显式输入退役）。
 #[test]
 fn tip_quads_cost_pairs_v2() {
     let emu = read_lines("summaries/e0333d-hud-ev3-emu.txt");
@@ -962,18 +1031,12 @@ fn tip_quads_cost_pairs_v2() {
     );
 
     let host_428 = [500.0f32, 550.0, 800.0, 600.0];
-    let cost_rects = [
-        [100.0f32, 90.0, 140.0, 106.0],
-        [150.0, 90.0, 190.0, 106.0],
-        [0.0, 0.0, 0.0, 0.0],
-    ];
     let env = TipQuadEnv {
         host_428_px: host_428,
         ui_scale: UI_SCALE,
         y_scale: Y_SCALE,
         provider: &FixedGlyphs,
         texture_of: &|_| Some(0),
-        cost_rects: Some(cost_rects),
     };
     let em = tip_quads(&frame, &env);
     let br = anchor_point_px(8, 0.0, tf::LAZY_ANCHOR_Y * UI_SCALE, host_428);
@@ -984,9 +1047,8 @@ fn tip_quads_cost_pairs_v2() {
             .any(|(_, n)| n == "ToolTipBackground"),
         "背景纹理名到达解析面"
     );
-    let _ = tip_rect;
-    // 图标0（ctor 锚 own0↔渲染1 点 6、y=−0.0040234；边长 0.009375²）＋皮肤名
-    // 表 0 号（ToolTipManaIcon）。
+    // 图标0（ctor 锚 own0↔渲染1 点 6、y=−0.004＝0xbb83126f〔K11 真值〕；
+    // 边长 0.009375²）＋皮肤名表 0 号（ToolTipManaIcon）。
     let r1_tl = anchor_point_px(
         0,
         tf::RENDER1_ANCHOR_X * UI_SCALE,
@@ -1012,21 +1074,27 @@ fn tip_quads_cost_pairs_v2() {
         em.texture_names.iter().any(|(_, n)| n == "ToolTipManaIcon"),
         "图标0 皮肤名（名表游标 0）"
     );
-    // 图标1＝ctor 锚 own3↔成本0 点 5、x=0.00625（显式成本矩形链）。
-    let p1 = anchor_point_px(5, tf::ICON_STEP_X * UI_SCALE, 0.0, cost_rects[0]);
+    // 成本渲染[0]＝ctor 锚 own3↔icon0 点 5、x=0.003125（E6 站5 内化）；
+    // 宽 0＝ctor costs[].width=0、高＝格高字段（0 承载＝退化矩形）。
+    let cost0_tl = anchor_point_px(5, tf::COST_ANCHOR_X * UI_SCALE, 0.0, icon0);
+    let cost0_rect = rect_from_point(3, cost0_tl, 0.0, frame.costs[0].height * UI_SCALE);
+    // 图标1＝ctor 锚 own3↔成本0 点 5、x=0.00625（内化链续推）。
+    let p1 = anchor_point_px(5, tf::ICON_STEP_X * UI_SCALE, 0.0, cost0_rect);
     let icon1 = rect_from_point(3, p1, side, side);
     assert!(
         em.quads
             .iter()
             .any(|q| q.dst.map(f32::to_bits) == icon1.map(f32::to_bits)),
-        "图标1 quad 在场（成本0 右沿+0.00625）"
+        "图标1 quad 在场（成本0 右沿+0.00625——内化链）"
     );
     assert!(
         em.texture_names.iter().any(|(_, n)| n == "ToolTipGoldIcon"),
         "图标1 皮肤名（名表游标 1）"
     );
-    // 图标2 不在场（c+1=2 ≥ shown=2）。
-    let p2 = anchor_point_px(5, tf::ICON_STEP_X * UI_SCALE, 0.0, cost_rects[1]);
+    // 图标2 不在场（c+1=2 ≥ shown=2；链推至成本1 形＝游标不推进）。
+    let cost1_tl = anchor_point_px(5, tf::COST_ANCHOR_X * UI_SCALE, 0.0, icon1);
+    let cost1_rect = rect_from_point(3, cost1_tl, 0.0, frame.costs[1].height * UI_SCALE);
+    let p2 = anchor_point_px(5, tf::ICON_STEP_X * UI_SCALE, 0.0, cost1_rect);
     let icon2 = rect_from_point(3, p2, side, side);
     assert!(
         !em.quads
@@ -1067,7 +1135,7 @@ fn tip_quads_cost_pairs_v2() {
     assert!(
         !em.gaps
             .contains(&"cost_render_ctor_anchor_chain_untranscribed"),
-        "成本矩形已供＝无缺口"
+        "锚链内化＝缺口退役"
     );
 }
 
@@ -1098,7 +1166,6 @@ fn tip_quads_texture_miss() {
         y_scale: Y_SCALE,
         provider: &FixedGlyphs,
         texture_of: &|_| None,
-        cost_rects: None,
     };
     let em = tip_quads(&frame, &env);
     // ctor 写渲染3 " " ⇒ 字形 quad 在（不依赖纹理表）；纹理 quad（背景）被抑制。
@@ -1106,6 +1173,39 @@ fn tip_quads_texture_miss() {
         em.quads.iter().all(|q| q.texture == 7),
         "全缺纹理＝纹理 quad 零、字形 quad 保留"
     );
-    assert_eq!(em.missing_textures, vec!["ToolTipBackground"], "缺席记录");
+    // 缺席记录＝中块＋八边片（首见序；九宫后背景域两皮肤名）。
+    let mut want_missing = vec!["ToolTipBackground".to_string()];
+    for _ in 0..8 {
+        want_missing.push("ToolTipBorder".to_string());
+    }
+    assert_eq!(em.missing_textures, want_missing, "缺席记录");
     assert!(em.texture_names.is_empty());
+}
+
+// ═══════════════════════════
+// T10 勘误 K11（图标 0 锚 y 真值——E-0333 增补（HUD-EV5）§E/勘误表）
+// ═══════════════════════════
+
+/// EV3 摘要错值 0xbb83d70a=−0.0040234 修面：常量位型＝0xbb83126f（真值
+/// −0.0040000001899898052，`0x6f384af1` 原始字节 `c7 44 24 04 6f 12 83 bb`；
+/// static §2E 站引证＋§4 位型行＋K11 负结论「错值全镜像 .text imm32 恰
+/// 0 站」）。
+#[test]
+fn k11_icon0_anchor_y_truth() {
+    assert_eq!(tf::ICON0_ANCHOR_Y_BITS, 0xbb83_126f, "K11 位型钉");
+    assert_eq!(
+        tf::ICON0_ANCHOR_Y.to_bits(),
+        0xbb83_126f,
+        "f32 值与位型一致"
+    );
+    assert_eq!(
+        tf::ICON0_ANCHOR_Y,
+        -0.0040000001899898052f32,
+        "K11 十进制真值"
+    );
+    assert_ne!(
+        tf::ICON0_ANCHOR_Y.to_bits(),
+        0xbb83_d70a,
+        "EV3 错值位型退役（全镜像 0 站）"
+    );
 }

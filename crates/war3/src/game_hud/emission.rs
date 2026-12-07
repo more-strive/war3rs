@@ -21,13 +21,16 @@
 //! - 字形发射＝`render::frameui::text` 既有面（E-0111/E-0217/E-0224/E-0234
 //!   菜单线转录单源）——本面只接线，`GlyphProvider`＝显式输入；
 //!   CSimpleRender 侧发射链逐句同一性＝(e) 入口清单登记面（沿留）；
-//! - **成本渲染 ctor 锚链未转录**（增补 Q3 只钉 x 位型
-//!   `tooltip_frame::COST_ANCHOR_X`，slot/rel/id/y 未载）——成本渲染矩形＝
-//!   显式输入 [`TipQuadEnv::cost_rects`]，icon i>0 按钉定 ctor 锚
-//!   (slot3→上一成本渲染 id5, +0.00625) 推出；缺席＝结构化缺口记录；
+//! - **成本渲染 ctor 锚链已转录**（E-0333 增补（HUD-EV5）§E static §2E 六站
+//!   全量）——成本渲染[k] 矩形按内化链推出（[`tooltip_frame::COST_ANCHOR_X`]
+//!   ＝(slot3, rel=icon[k], id5) 锚；宽 0＝ctor costs[].width=0 承载、高＝
+//!   [`tooltip_frame::RenderCell::height`] 显式输入字段），R140「成本渲染矩形
+//!   ＝显式输入」结构化缺口就此闭合（HUD-W6 消费）；
 //! - 纹理解析＝显式输入 [`TipQuadEnv::texture_of`]（名字→调用方纹理表
-//!   下标）；ToolTipBorder 九宫边框分解＝E-0223④ frameui 帧树面未消费
-//!   （本面背景＝单 quad 承载登记）；ResourceBar.fdf 的 Texture 语句
+//!   下标）；ToolTipBorder 背景＝描述体实例面（[`tooltip_frame::TooltipBg`]
+//!   终值形）＋E-0223④ 九宫通用形发射（中块＝四角内缩矩形＋8 边片
+//!   EdgeFile 条带，直发轨位门序 BR→TR→BL→TL→B→T→R→L；帧树走查序＝
+//!   E-0216/E-0223 域沿留）；ResourceBar.fdf 的 Texture 语句
 //!   （GoldIcon 等 CSimpleTexture 族）非 String/CSimpleRender 族＝不在 (e)①
 //!   清单（沿留）；
 //! - 刻度＝显式输入（`ui_scale` 单尺度＝frameui 选型 6 沿留、E-0005 缺省
@@ -49,10 +52,24 @@ use crate::game_hud::resources::build_contract;
 use crate::game_hud::resources::hover;
 use crate::game_hud::resources::tooltip_frame::{self, TipFrame};
 use crate::glue::mousehit::{rect_contains, HitRect};
+use crate::render::frameui::border::{backdrop_border_pieces, BorderPiece};
 use crate::render::frameui::{
     font_pixel_height_e0224, text_markup_quads_e0224_anchored, DrawQuad, GlyphProvider,
     MarkupVAlign,
 };
+
+/// 背景直发轨边片段序（E-0223④ 位门序：背景→BR→TR→BL→TL→B→T→R→L——
+/// 背景中块由调用方先发，本表＝其后八边片）。
+const BACKDROP_DRAW_PIECES: [BorderPiece; 8] = [
+    BorderPiece::BottomRight,
+    BorderPiece::TopRight,
+    BorderPiece::BottomLeft,
+    BorderPiece::TopLeft,
+    BorderPiece::Bottom,
+    BorderPiece::Top,
+    BorderPiece::Right,
+    BorderPiece::Left,
+];
 
 // ─────────────────────────
 // 锚点九宫像素算术（E-0140①/E-0222③ 公式级换算）
@@ -419,7 +436,8 @@ pub fn cover_bindings(handler: u32) -> [hover::ResourceCover; 4] {
 // ③ tooltip 帧按 final_layout 出 quad
 // ─────────────────────────
 
-/// tooltip 发射环境（显式输入域）。
+/// tooltip 发射环境（显式输入域；成本渲染矩形＝E6 六站内化后不再显式输入
+/// ——R140 接口退役，HUD-W6 消费）。
 pub struct TipQuadEnv<'a> {
     /// CGameUI+0x428 锚相对帧像素矩形（惰取锚 slot8↔id8 的 rel——显式输入）。
     pub host_428_px: [f32; 4],
@@ -431,9 +449,6 @@ pub struct TipQuadEnv<'a> {
     pub provider: &'a dyn GlyphProvider,
     /// 纹理解析（皮肤名→调用方纹理表下标；None＝缺席记录不出 quad）。
     pub texture_of: &'a dyn Fn(&str) -> Option<u32>,
-    /// 成本渲染矩形（增补 Q3 成本 ctor 锚链未转录＝显式输入；None＝缺口
-    /// 记录——成本文本与 icon i>0 不出位）。
-    pub cost_rects: Option<[[f32; 4]; 3]>,
 }
 
 /// tooltip 发射产物（quad 序＋纹理解析记录＋结构化缺口）。
@@ -454,12 +469,16 @@ pub struct TipEmission {
 /// `replay_build`/`row_set`（final_layout 在 row_set 尾调内执行）——本面读
 /// `TipFrame` 终态（width/height＝布局产物、cost_flags＝显对旗、缓冲文本）。
 ///
-/// 位置链（全钉定面）：tip 矩形＝惰取锚 own8↔+0x428 点 8（y=0.1625）＋
-/// final_layout 宽高；渲染1＝ctor 锚 own0↔tip 点 0（x=0.005、y=−0.005）；
-/// 渲染2＝final_layout 重锚（V1/V2：rel=图标0（shown≠0）否则渲染1、id6、
-/// y=−0.005）；渲染3＝重锚（name_flag≠0→渲染2、否则 shown≠0→图标0、否则
-/// 渲染1）；图标0＝ctor 锚 own0↔渲染1 点 6（y=−0.0040234）＋边长
-/// 0.009375²；图标 i>0＝ctor 锚 own3↔上一成本渲染点 5（x=0.00625）。
+/// 位置链（全钉定面＝E-0333 增补（HUD-EV5）§E 六站全量）：tip 矩形＝惰取
+/// 锚 own8↔+0x428 点 8（y=0.1625）＋final_layout 宽高；渲染1＝ctor 锚 own0↔
+/// tip 点 0（x=0.005、y=−0.005）；渲染2＝final_layout 重锚（rel=图标0
+/// （shown≠0）否则渲染1、id6、y=−0.005）；渲染3＝重锚（name_flag≠0→渲染2、
+/// 否则 shown≠0→图标0、否则渲染1）；图标0＝ctor 锚 own0↔渲染1 点 6
+/// （y=−0.004〔K11 真值 0xbb83126f〕）＋边长 0.009375²；图标 i>0＝ctor 锚
+/// own3↔成本渲染[i−1] 点 5（x=0.00625）；成本渲染[k]＝ctor 锚 own3↔
+/// 图标[k] 点 5（x=0.003125）＋宽 0（ctor costs[].width=0）＋格高字段；
+/// 子对象＝ctor 锚 own6↔tip 点 6（x=0.007、y=0.0056875，ctor 面承载——
+/// 子对象无 (e) 清单 quad 出口）。
 pub fn tip_quads(tip: &TipFrame, env: &TipQuadEnv) -> TipEmission {
     let s = env.ui_scale;
     let mut out = TipEmission {
@@ -468,15 +487,55 @@ pub fn tip_quads(tip: &TipFrame, env: &TipQuadEnv) -> TipEmission {
         missing_textures: Vec::new(),
         gaps: Vec::new(),
     };
-    out.gaps.push("tooltip_border_nine_slice_e0223");
     // tip 矩形：BR＝+0x428 点 8 + (0, 0.1625)（惰取锚）；矩形自 own 点 8
     // ＋final_layout 宽高（相对值→像素）。
     let br = anchor_point_px(8, 0.0, tooltip_frame::LAZY_ANCHOR_Y * s, env.host_428_px);
     let tip_rect = rect_from_point(8, br, tip.width * s, tip.height * s);
-    // 背景（0x34B：ToolTipBorder/ToolTipBackground——单 quad 承载，九宫边框
-    // 分解＝E-0223④ 帧树面沿留）。
-    if tip.bg_present {
-        push_texture_quad(&mut out, env, "ToolTipBackground", tip_rect, [1.0; 4]);
+    // 背景（0x34B 描述体实例面终值形＋E-0223④ 九宫通用形）：中块＝四角
+    // 内缩矩形（ToolTipBackground 纹理）＋8 边片（EdgeFile 8 等分条，
+    // ToolTipBorder 纹理），序＝直发轨位门序（背景先、边片
+    // BR→TR→BL→TL→B→T→R→L——E-0223④ 在档；帧树走查序＝E-0216/E-0223 域
+    // 沿留，ctor 链序承载）。发射门＝实例数据面（构造帧恒在场；synthetic
+    // 无描述体帧＝无背景 quad 如实）。
+    if let Some(bg) = tip.bg.as_ref() {
+        let size_px = bg.scale * s;
+        let ins = [
+            bg.corner_insets[0] * s,
+            bg.corner_insets[1] * s,
+            bg.corner_insets[2] * s,
+            bg.corner_insets[3] * s,
+        ];
+        let bg_rect = [
+            tip_rect[0] + ins[0],
+            tip_rect[1] + ins[1],
+            tip_rect[2] - ins[2],
+            tip_rect[3] - ins[3],
+        ];
+        push_texture_quad(
+            &mut out,
+            env,
+            &bg.background_name,
+            bg_rect,
+            [1.0; 4],
+            None,
+            None,
+        );
+        let pieces = backdrop_border_pieces(tip_rect, size_px, true, false);
+        for piece in BACKDROP_DRAW_PIECES {
+            let q = pieces
+                .iter()
+                .find(|p| p.piece == piece)
+                .expect("九宫片元表全八片在场");
+            push_texture_quad(
+                &mut out,
+                env,
+                &bg.border_name,
+                q.dst,
+                [1.0; 4],
+                Some(q.uv),
+                q.uv_corners,
+            );
+        }
     }
     // 渲染1（ctor 锚 own0↔tip 点 0、x=0.005、y=−0.005；宽未钉＝折行宽无穷）。
     let r1_tl = anchor_point_px(
@@ -504,7 +563,8 @@ pub fn tip_quads(tip: &TipFrame, env: &TipQuadEnv) -> TipEmission {
         cursor += 1;
     }
     let shown = cursor;
-    // 图标0（ctor 锚 own0↔渲染1 点 6、y=−0.0040234；边长 0.009375²）。
+    // 图标0（ctor 锚 own0↔渲染1 点 6、y=−0.004＝0xbb83126f〔K11 真值〕；
+    // 边长 0.009375²）。
     let mut icon_rects: [Option<[f32; 4]>; 4] = [None; 4];
     if shown != 0 {
         let tl = anchor_point_px(6, 0.0, tooltip_frame::ICON0_ANCHOR_Y * s, r1_rect);
@@ -517,17 +577,18 @@ pub fn tip_quads(tip: &TipFrame, env: &TipQuadEnv) -> TipEmission {
             tooltip_frame::ICON_NAMES[0],
             rect,
             argb_to_rgba(tooltip_frame::COLOUR_BLACK),
+            None,
+            None,
         );
     }
-    // 成本/图标对（成本矩形＝显式输入；icon i>0＝ctor 锚 own3↔成本[i−1] 点 5、
-    // x=0.00625；成本色 0xfffed312、对齐未钉＝左承载）。
-    if shown != 0 && env.cost_rects.is_none() {
-        out.gaps.push("cost_render_ctor_anchor_chain_untranscribed");
-    }
+    // 成本/图标对（E6 六站内化——成本渲染矩形按 ctor 锚链推出：own3↔
+    // icon[k] 点 5、x=0.003125、宽 0＝ctor costs[].width=0、高＝格高字段；
+    // icon i>0＝ctor 锚 own3↔成本[i−1] 点 5、x=0.00625；成本色 0xfffed312、
+    // 对齐未钉＝左承载）。
     for &(c, _i) in &shown_pairs {
-        let Some(cost_rect) = env.cost_rects.as_ref().and_then(|r| r.get(c)).copied() else {
-            break; // 成本矩形缺席：后续对不出位（缺口已记）
-        };
+        let icon_rect = icon_rects[c].expect("shown 对 ⇒ 图标[c] 已锚");
+        let tl = anchor_point_px(5, tooltip_frame::COST_ANCHOR_X * s, 0.0, icon_rect);
+        let cost_rect = rect_from_point(3, tl, 0.0, tip.costs[c].height * s);
         emit_render(
             &mut out,
             env,
@@ -547,6 +608,8 @@ pub fn tip_quads(tip: &TipFrame, env: &TipQuadEnv) -> TipEmission {
                 tooltip_frame::ICON_NAMES[c + 1],
                 rect,
                 argb_to_rgba(tooltip_frame::COLOUR_BLACK),
+                None,
+                None,
             );
         }
     }
@@ -631,12 +694,16 @@ fn emit_render(
 }
 
 /// 纹理 quad（解析命中→quad＋首见名记录；缺席→missing 记录＋抑制）。
+/// `uv`/`uv_corners`＝调用方给定（九宫边片 EdgeFile 条带/旋转角；缺省
+/// None＝全矩形常态面）。
 fn push_texture_quad(
     out: &mut TipEmission,
     env: &TipQuadEnv,
     name: &str,
     rect: [f32; 4],
     color: [f32; 4],
+    uv: Option<[f32; 4]>,
+    uv_corners: Option<[[f32; 2]; 4]>,
 ) {
     let Some(idx) = (env.texture_of)(name) else {
         out.missing_textures.push(name.to_string());
@@ -651,8 +718,8 @@ fn push_texture_quad(
     }
     out.quads.push(DrawQuad {
         dst: rect,
-        uv: [0.0, 0.0, 1.0, 1.0],
-        uv_corners: None,
+        uv: uv.unwrap_or([0.0, 0.0, 1.0, 1.0]),
+        uv_corners,
         texture: idx,
         color,
         frame_alpha: 1.0,
