@@ -1,0 +1,58 @@
+# E-0237/E-0048 增补：block flags &0xff00 语料普查 + (listfile) ANSI 非 ASCII 普查
+口径：四档全 block 表逐条（HASH 表条目经 E-0093 探查语义）；flags&0xff00 分类按 E-0182 事实④ 读侧分支（==0x100 整档 explode / >=0x200 标记分发 / ==0 无族位）。
+
+## war3.mpq sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c block_count=10709 hash_size=16384 sector=0x1000
+  hash 表：free=5700 deleted=0 实体=10684
+  block 在档条目=10684；flags&0xff00 分布：0x00 无族位=4185 / 0x200 标记分发=6499
+    精确族值：0x0000=4185 0x0200=6499
+    单块单元(0x01000000)条目=34（族值分布 0x0200=34）
+    0x100 位落单（有 explode 无 compress 标记位）条目=0
+  (listfile)：real=529368B sha256=671679891ddba5b3e5ea15507abce8c65aad21314f606bc15a428cc381f81c3d 行=10682；byte>=0x80 行=0；含 a-z（byte-toupper 会改值）行=10682
+    非 ASCII 样例：（无——本档名单全 ASCII）
+
+## War3x.mpq sha256=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da block_count=5867 hash_size=8192 sector=0x1000
+  hash 表：free=2349 deleted=0 实体=5843
+  block 在档条目=5843；flags&0xff00 分布：0x00 无族位=3200 / 0x200 标记分发=2643
+    精确族值：0x0000=3200 0x0200=2643
+    单块单元(0x01000000)条目=24（族值分布 0x0200=24）
+    0x100 位落单（有 explode 无 compress 标记位）条目=0
+  (listfile)：real=299077B sha256=45b7f1892fa95b42afe96e27f94a4392de4b2febb3b1fe78759810b4d5e2fd3f 行=5841；byte>=0x80 行=0；含 a-z（byte-toupper 会改值）行=5841
+    非 ASCII 样例：（无——本档名单全 ASCII）
+
+## War3xLocal.mpq sha256=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e block_count=1135 hash_size=2048 sector=0x1000
+  hash 表：free=913 deleted=0 实体=1135
+  block 在档条目=1135；flags&0xff00 分布：0x00 无族位=41 / 0x200 标记分发=1094
+    精确族值：0x0000=41 0x0200=1094
+    单块单元(0x01000000)条目=0（族值分布 无）
+    0x100 位落单（有 explode 无 compress 标记位）条目=0
+  (listfile)：real=50847B sha256=59d276c3688a6b6b41e6964b183c07c6e4cbadd332048d82f947a55525a15c5e 行=1133；byte>=0x80 行=0；含 a-z（byte-toupper 会改值）行=1133
+    非 ASCII 样例：（无——本档名单全 ASCII）
+
+## War3Patch.mpq sha256=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f block_count=770 hash_size=2048 sector=0x1000
+  hash 表：free=1278 deleted=0 实体=770
+  block 在档条目=770；flags&0xff00 分布：0x00 无族位=56 / 0x200 标记分发=714
+    精确族值：0x0000=56 0x0200=714
+    单块单元(0x01000000)条目=0（族值分布 无）
+    0x100 位落单（有 explode 无 compress 标记位）条目=0
+  (listfile)：real=31901B sha256=da8d3cd82429ccd6303001bde6c9b24abd48a0f68666d42b57f43948973ada2b 行=768；byte>=0x80 行=0；含 a-z（byte-toupper 会改值）行=768
+    非 ASCII 样例：（无——本档名单全 ASCII）
+
+## 四档合计
+  block 在档条目合计=18432；flags&0xff00 合计：0x00 无族位=7482 / 0x200 标记分发=10950
+  精确族值合计：0x0000=7482 0x0200=10950
+  (listfile) 行合计=18424；byte>=0x80 行合计=0
+
+## 断言
+  [PASS] war3.mpq hash free==5700（E-0093）
+  [PASS] war3.mpq hash 实体==10684（E-0093）
+  [PASS] war3.mpq FrameDef.toc flags==0x80000200（E-0006 锚）
+  [PASS] 四档 0x100（整档 explode）block 条目合计==0
+  [PASS] 四档 0x200（标记分发）block 条目合计>0（族位在语料覆盖）
+  [PASS] 四档 (listfile) 全部可读且行合计>0
+  [PASS] 语料名单 ANSI 非 ASCII 行合计==0（边界未被语料命中）
+  断言 7/7
+
+## 口径
+- 读机械=probe_e0130_mpq_effective.Arch（E-0006 crypt/E-0093 探查/E-0098 表机械镜像；本探针零新解码）。
+- block 分类只用 flags&0xff00（E-0182 事实④ 读侧口径）；0x01000000 单块单元/0x04000000 CRC/0x10000 扇区密钥位不在该族。
+- ANSI 非 ASCII 判定=名单原始字节 byte>=0x80；E-0048 已证 MPQ 名匹配折叠=MSVCR toupper 字节级大小写、无斜杠折叠（负证据在档），本普查只回答语料是否命中该边界。

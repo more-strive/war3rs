@@ -1,0 +1,219 @@
+# E-0204 增补：偏好持久化调用边零桥普查（save-edge callers）
+subject: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a image_base=0x6f000000 .text rva=0x1000 size=0x94ce9a
+
+## ① 调用边全景（E8/E9 rel32，.text 全量单趟）
+- 0x6f029280 FUN_6f029280 全量保存入口（E-0032）：call/jmp 站 1 处
+    - 0x6f02779f call 宿主=库外区域（未文档化，报 VA）
+    - imm32 引用 0 处：（无）
+- 0x6f29b260 FUN_6f29b260 灌缓存+全量保存（E-0032/E-0120②：Options OK 触发）：call/jmp 站 1 处
+    - 0x6f2982d9 call 宿主=FUN_6f2982c0 Options OK（E-0120②，134B）
+    - imm32 引用 0 处：（无）
+- 0x6f025550 FUN_6f025550 单 id 注册表写（E-0032：引用集=自递归/029280/29b260）：call/jmp 站 3 处
+    - 0x6f025593 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f029289 call 宿主=全量保存/写侧带（E-0032：0x29280+0x25550 带内，上界=版本闸起）
+    - 0x6f29b620 call 宿主=FUN_6f29b260（E-0032，3006B）
+    - imm32 引用 0 处：（无）
+- 0x6f023240 FUN_6f023240 比较/应用入口（E-0032/E-0127）：call/jmp 站 57 处
+    - 0x6f024bd9 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026dfc call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e05 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e0e call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e17 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e20 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e29 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e32 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e3b call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e44 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e4d call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e56 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e5f call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e68 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e71 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e7a call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f026e83 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f295c55 call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295c83 call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295cab call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295cd9 call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295d01 call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295d2f call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295d56 call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295d5f call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f295d86 call 宿主=FUN_6f295c20 Options Cancel（E-0120②，2093B）
+    - 0x6f2ee5fd call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f2ee606 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f2ee72f call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f35c69d call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f35fa36 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f35fa3f call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f35fa48 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f35fa51 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f35fa5a call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f35fa63 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e6ba call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e711 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e775 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e7cb call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e829 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e887 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e8e6 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e973 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38e9d7 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ea2d call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ea91 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38eae7 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38eb45 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38eba3 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ec01 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ec5f call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ed78 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38edcd call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ee02 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ee37 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f38ee6c call 宿主=库外区域（未文档化，报 VA）
+    - imm32 引用 0 处：（无）
+- 0x6f023310 FUN_6f023310 应用分发逐 id（E-0032/E-0127）：call/jmp 站 50 处
+    - 0x6f0232e5 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f1cbfe2 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f1f3e9e call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f1f4903 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28c90d call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28c93b call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28c969 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28c997 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28c9c5 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28c9f3 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28ca24 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28ca55 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28ca86 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f28cab7 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f295c0a call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f296d2e call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f29825d call 宿主=FUN_6f298040 Options 槽11 覆写体（E-0289②，上界=OK 体起）
+    - 0x6f2982ae call 宿主=FUN_6f298040 Options 槽11 覆写体（E-0289②，上界=OK 体起）
+    - 0x6f298313 call 宿主=FUN_6f2982c0 Options OK（E-0120②，134B）
+    - 0x6f298363 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f2986bd call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f29872e call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f29901b call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f299025 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f2e2848 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f2eddfd call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f2ede08 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f352dac call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a0e65 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a0e8d call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a0eb9 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a0ee1 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a0f09 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a0f31 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a52d3 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5323 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5c04 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5c31 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5c5c call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5c96 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5cce call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5cf7 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5d20 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5d49 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a5d72 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a760d call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a7637 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a7661 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a768b call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f3a76b5 call 宿主=库外区域（未文档化，报 VA）
+    - imm32 引用 0 处：（无）
+- 0x6f026df0 FUN_6f026df0 批量装载入口（E-0032/E-0127 16 项序）：call/jmp 站 1 处
+    - 0x6f028438 call 宿主=库外区域（未文档化，报 VA）
+    - imm32 引用 0 处：（无）
+- 0x6f38e650 FUN_6f38e650 对局差异重应用（E-0127/E-0192：Options tab case4）：call/jmp 站 1 处
+    - 0x6f39f238 call 宿主=库外区域（未文档化，报 VA）
+    - imm32 引用 0 处：（无）
+- 0x6f027660 FUN_6f027660 关机/拆除序列体（E-0161/E-0176：callers=0x2805c/0x2984a）：call/jmp 站 2 处
+    - 0x6f02805c call 宿主=FUN_6f027fb0 GameMain 门控体（E-0039，292B）
+    - 0x6f02984a call 宿主=GameMain（E-0035，42 指令 155B）
+    - imm32 引用 0 处：（无）
+- 0x6f023c60 FUN_6f023c60 偏好单例拆除体（E-0161：callers=27660/29280）：call/jmp 站 2 处
+    - 0x6f027665 call 宿主=FUN_6f027660 关机序列（E-0176，155B）
+    - 0x6f02928e jmp 宿主=全量保存/写侧带（E-0032：0x29280+0x25550 带内，上界=版本闸起）
+    - imm32 引用 0 处：（无）
+- 0x6f2982c0 FUN_6f2982c0 Options OK 体（E-0120②：写偏好=经 29b260）：call/jmp 站 1 处
+    - 0x6f2969ee call 宿主=库外区域（未文档化，报 VA）
+    - imm32 引用 0 处：（无）
+- 0x6f295c20 FUN_6f295c20 Options Cancel 体（E-0120②：重读回滚）：call/jmp 站 2 处
+    - 0x6f2969f8 call 宿主=库外区域（未文档化，报 VA）
+    - 0x6f297919 call 宿主=库外区域（未文档化，报 VA）
+    - imm32 引用 0 处：（无）
+
+## ③ FUN_6f027660 关机序列体内直接调用（155B 逐条）
+    - 0x6f027660 -> 0x6f023e00 FUN_6f023e00 单例 ensure
+    - 0x6f027665 -> 0x6f023c60 FUN_6f023c60 偏好拆除
+    - 0x6f02766a -> 0x6f175d30
+    - 0x6f027673 -> 0x6f120676
+    - 0x6f027678 -> 0x6f02f210
+    - 0x6f02767d -> 0x6f1851e0
+    - 0x6f027682 -> 0x6f18aef0
+    - 0x6f027687 -> 0x6f17bc60
+    - 0x6f02768c -> 0x6f17f850
+    - 0x6f027691 -> 0x6f057220
+    - 0x6f027696 -> 0x6f04f090
+    - 0x6f02769b -> 0x6f020cd0
+    - 0x6f0276b3 -> 0x6f1205ce
+    - 0x6f0276dc -> 0x6f0e3100
+    - 0x6f0276eb -> 0x6f154fb0
+    - 0x6f0276f5 -> 0x6f12066a
+    - 判定：关机序列体不含 全量保存/单写调用（首两调=ensure+拆除）
+
+## ③b 0x6f02779f 宿主函数定界（CC 填充带机械定界）
+    - 函数起点=0x6f027700（前导 CC 填充 2 字节）序言 16B=56 c7 05 d4 80 bb 6f 00 00 00 00 e8 10 cb 1e 00
+    - 体内范围估计=0x6f027700..0x6f0277ab（下一 CC 带界）
+    - 体内直接出边（E8/E9）：22 处
+        - 0x6f02770b call -> 0x6f214220
+        - 0x6f027710 call -> 0x6f210310
+        - 0x6f027715 call -> 0x6f0296f0
+        - 0x6f02771a call -> 0x6f09d4d0
+        - 0x6f02771f call -> 0x6f283310
+        - 0x6f027724 call -> 0x6f30d640
+        - 0x6f027729 call -> 0x6f76dad0
+        - 0x6f02772e call -> 0x6f702650
+        - 0x6f027733 call -> 0x6f18ce50
+        - 0x6f027738 call -> 0x6f12a4c0
+        - 0x6f02773d call -> 0x6f174d50
+        - 0x6f027742 call -> 0x6f02f1f0
+        - 0x6f027747 call -> 0x6f1e9a30
+        - 0x6f02774c call -> 0x6f090aa0
+        - 0x6f027751 call -> 0x6f02a0c0
+        - 0x6f02775b call -> 0x6f04efb0
+        - 0x6f027777 call -> 0x6f1205ce
+        - 0x6f027786 call -> 0x6f1205ce
+        - 0x6f027790 call -> 0x6f04f010
+        - 0x6f027795 call -> 0x6f04f080
+        - 0x6f02779a call -> 0x6f09ef10
+        - 0x6f02779f call -> 0x6f029280 FUN_6f029280 全量保存入口
+    - 尾块字节（0x6f027755..0x6f0277ab，原样呈现）:
+        6f027755: 00 b9 0d 00 00 00 e8 50 78 02 00 8b f0 85 f6 74
+        6f027765: 25 8b 46 10 85 c0 74 0f 6a 00 6a fe 68 28 a1 b7
+        6f027775: 6f 50 e8 52 8e 0f 00 6a 00 6a ff 68 70 0b 95 6f
+        6f027785: 56 e8 43 8e 0f 00 33 d2 8d 4a 0d e8 7b 78 02 00
+        6f027795: e8 e6 78 02 00 e8 71 77 07 00 e8 dc 1a 00 00 b8
+        6f0277a5: 01 00 00 00 5e c3
+    - 尾块 jcc 站位：['0x6f027764 jcc 短跳 74', '0x6f02776b jcc 短跳 74', '0x6f02779c jcc 短跳 77']
+    - 尾块读法（汇编直读）：mov ecx,0xd → call FUN_6f04efb0(per-thread 全局访问器 idx 0xd) → test esi,esi je 0x2778b（空则跳过删除带）→ [esi+0x10]!=0 时 Ordinal_xxx(eax,0x6fb7a128,-2,0) + Ordinal_xxx(esi,0x6f950b70,-1,0) 两步 debug-delete → 汇合 0x2778b 后四连调用无条件执行（0x6f04f010/0x6f04f080/0x6f09ef10/FUN_6f029280）→ return 1；全量保存在宿主函数体内无分支守卫。
+    - 宿主函数身份：FUN_6f027700=boot 注册的 EvtSched 超时上下文 handler（主运行段 0x57210(1,0x6f027700,0x6f0280e0,1,3) 布防，E-0039 交叉锚/E-0180⑤；机制读法=E-0206 残洞②收口「超时上下文安装+状态机 0=armed」；E-0228 运行期观测=菜单空闲态 key=1 恒 state 0 armed 未分发，与 E-0204 裸启 HKCU 零写入互证=本 handler 及其尾部全量保存在已观测窗口未执行；分发条件（超时到期 vs 显式键查询）=沿留运行期面）。
+
+## ⑤ 断言
+  [PASS] A1 全量保存 0x6f029280 调用站恰 1 处=0x6f02779f（E8/E9 全量普查实测）
+  [PASS] A2 关机序列 FUN_6f027660 调用方恰两站 {0x2805c,0x2984a}（E-0176 复钉）
+  [PASS] A3 关机序列体（155B）不含任何保存/写侧调用（029280/29b260/25550 零站）
+  [PASS] A4 拆除体 FUN_6f023c60 调用方={0x27665 关机体内 call, 0x2928e 保存体内 jmp}（E-0161 复钉）
+  [PASS] A5 Options OK 体（0x2982c0..0x298346）内含 FUN_6f29b260 调用站（E-0120② 复钉）
+  [PASS] A6 单写 0x6f025550 站全集={0x25593 自递归, 0x29289 保存体, 0x29b620 灌缓存体}（E-0032 引用集复核）
+  [PASS] A7 GameMain/GameMain 门控体/版本闸带内零保存调用（门控失败与成功尾均不持久化）
+  [PASS] A8 FUN_6f29b260 保存机制=直调单写 FUN_6f025550（0x29b620），非直调全量保存 0x6f029280
+  断言 8/8
+
+## ⑥ 口径
+- 直接调用边=E8/E9 rel32 全量单趟；imm32 仅报 .text 内绝对引用（函数指针/表槽候选，不判可达）。
+- 虚表/数据表槽位引用不在 E8 面；imm32 站如实列出供消费窗判定。
+- 宿主归类只使用库内已登记函数范围；区间外站如实报 VA，不猜宿主。
