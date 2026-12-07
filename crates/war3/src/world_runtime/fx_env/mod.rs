@@ -25,6 +25,12 @@
 //! E-0313 增补（FXENV-EV3）E11 光照回调三条读数（[`daynight`]：`read_light_day_blend`／
 //! `read_light_colormap_slot`／`read_light_snapshot`，勘后读式）接现有昼夜光照域可调用
 //! 边界（2026-12-07 E11-W；装配槽显式输入，消费站接线归帧宿主/渲染窗）。
+//! E-0313 增补（FXENV-EV4 → EV4-W 消费，2026-12-07）：门位勘误定谳（刷新门 bit2=0x04、
+//! 臂选 bit1=0x02）＋槽刷新分派全式（[`daynight::DayNightState::read_host_slot`]——
+//! vt+4 臂预置→cb A/B/C 本体→提交→只清门；vt+8 臂回调→只清门无提交）＋注册原语
+//! `FUN_6f18ecd0`（模型槽 0/1 与宿主槽 7/8 各用自己的记录）＋`MiscData` 两键装配
+//! （`ScaledAnimTime`/`DayHours`→`[+0x398]/[+0x39c]`）＋帧宿主内序勘正（EV4 E
+//! ⑬环境推进先于⑭池₁ TextTag）。
 
 pub mod daynight;
 pub mod effect;
@@ -149,21 +155,27 @@ impl FxEnvState {
         }
     }
 
-    /// **显式逐帧推进入口**（E-0313 增补 B 节；帧宿主 `FUN_6f368480` 中段序＋环境总推进
-    /// `FUN_6f770670` 内序）：先池₁ TextTag 推进（[`TextTagPool::advance`]），再环境推进
-    /// 内的贴花相位推进（`FUN_6f770670 → FUN_6f771060 → FUN_6f742860 → FUN_6f7426d0`
-    /// 链＝[`ImageSplatManager::advance_ubersplats`]），尾段闪电逐帧链
+    /// **显式逐帧推进入口**（E-0313 增补 B 节；环境总推进 `FUN_6f770670` 内序＝贴花
+    /// 相位推进链（`FUN_6f770670 → FUN_6f771060 → FUN_6f742860 → FUN_6f7426d0`
+    /// ＝[`ImageSplatManager::advance_ubersplats`]）→ 尾段闪电逐帧链
     /// （`FUN_6f770670` 尾段 0x6f770705 → 壳 `FUN_6f87b640`＝[`LightningManager::advance`]，
-    /// FXENV-EV3 A 节调用边）。
+    /// FXENV-EV3 A 节调用边）→ 池₁ TextTag 推进（`FUN_6f26e900`）。
+    ///
+    /// **内序勘正（FXENV-EV4 E 节定谳）**：EV2 B「中段 TextTag→`FUN_6f770670`」
+    /// 列举序作废——帧宿主字节钉站序＝⑬`FUN_6f770670(&A,&B,[+0x238])` @0x6f368892
+    /// **先于** ⑭`FUN_6f26e900(game,[+0x238])` @0x6f3688ba（地址序即执行序），产品
+    /// 内序改为贴花→闪电→池₁ TextTag（2026-12-07 EV4 消费窗）。
     ///
     /// 引擎 dt 源＝`[CGameUI+0x238]`（IdleTick 载荷累计，E-0231 事实G 写站；帧尾清零
-    /// @0x6f368a51 字节钉）——**调用点已接**（2026-12-07 FXHOST-W：`world_entry::
-    /// frame` 帧宿主步＝E-0313 EV2 B 节帧宿主 `FUN_6f368480` 中段序；门=
-    /// cgameui_present；缺证调用边 U-FH-1..3 见 `evidence/e0313.md` 消费注记四）；
-    /// pool₂ TextTag／天气的逐帧推进不进本入口（另窗）。
+    /// @0x6f368a51 字节钉；**U-FH-1 闭合＝FUN_6f770670 实参确为 `[+0x238]`**，
+    /// EV4 E ⑬站 `movss xmm0,[esi+0x238]` @0x6f368878 钉）——**调用点已接**
+    /// （2026-12-07 FXHOST-W：`world_entry::frame` 帧宿主步；门=cgameui_present；
+    /// 缺证调用边 U-FH-2..3 见 `evidence/e0313.md` 消费注记四）；pool₂ TextTag／
+    /// 天气的逐帧推进不进本入口（另窗）。`FUN_6f770670` 的 `(&A,&B)` 前两实参
+    /// （槽 7/8 快照）消费体未逐＝登记（EV4 E A/B 二元组消费面＝两站实参）。
     pub fn advance_frame(&mut self, dt: f32) {
-        self.texttags.advance(dt);
         self.image_splat.advance_ubersplats(dt);
         self.lightning.advance(dt);
+        self.texttags.advance(dt);
     }
 }

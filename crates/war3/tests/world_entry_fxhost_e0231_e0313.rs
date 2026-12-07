@@ -1,28 +1,35 @@
 //! 帧宿主接线验收（E-0231 事实G＋E-0313「增补（FXENV-EV2）」B 节消费；FXHOST-W
-//! 2026-12-07 纯消费写码窗，零 REA job 零新 E-ID 零 War3.exe）：
+//! 2026-12-07 纯消费写码窗，零 REA job 零新 E-ID 零 War3.exe；同日 EV4-W 消费窗
+//! 增补**面七**＝EV4 E 节光照槽读序 ②③⑦ 帧）：
 //!
 //! 正常对局帧链（[`WorldEntryChain::frame`]／[`FrameDriver::push_frame`]）把泵步
 //! 累计的 `[CGameUI+0x238]`（IdleTick 载荷累计——E-0231 事实G `FUN_6f361830`
 //! 写站，产品=`TickConsumers.idle_ui.idle_secs_238`）交给
-//! [`FxEnvState::advance_frame`]（池₁ TextTag→贴花→闪电已证顺序）并按帧尾清零
-//! 字节钉（`mov [esi+0x238],0` @0x6f368a51）清零。AsyncIdleTick 的 +0x23c 累计
+//! [`FxEnvState::advance_frame`]（EV4 E 定谳内序＝⑬环境推进〔贴花→闪电〕先于
+//! ⑭池₁ TextTag @0x6f368892<0x6f3688ba 地址序勘正）并按帧尾清零字节钉
+//! （`mov [esi+0x238],0` @0x6f368a51）清零。AsyncIdleTick 的 +0x23c 累计
 //! 沿现有入口不清（U-FH-4）；精灵显式时钟与世界时钟不在本套件面。
 //!
-//! 断言全走**实际环境状态**（TextTag age／闪电 uv_phase／贴花相位 tick）与既有
-//! 报告读数（`hud_face().idle`／tick journal `IdleDownstream`），不直调
-//! `advance_frame`。
+//! 断言全走**实际环境状态**（TextTag age／闪电 uv_phase／贴花相位 tick／光照域
+//! snapshot_18c 与 slot_refresh_log）与既有报告读数（`hud_face().idle`／tick
+//! journal `IdleDownstream`），不直调 `advance_frame`。
 //!
 //! 证据（在库，零新取证）：
 //! - E-0231 事实G（三事件键消费链；IdleTick handler `FUN_6f34d440`→
 //!   `FUN_6f361830` 累加 +0x238；cgameui getter 门）；
-//! - E-0313 EV2 B 节（帧宿主 `FUN_6f368480`：中段读 +0x238→`FUN_6f26e900` 池₁
-//!   TextTag〔调用站 0x6f3688ba E8 钉〕→`FUN_6f770670` 环境总推进→帧尾清零）；
-//!   emu T4 host 段（`host.todtag-adv`／`host.dt-clear` 0x6f368a51 字节钉）；
-//! - E-0313 EV2 C/D 节＋消费注记三（advance_frame 内序＝TextTag→贴花→闪电；
-//!   贴花 2^-8 门；闪电每帧体三段）。
+//! - E-0313 EV2 B 节（帧宿主 `FUN_6f368480` 中段读 +0x238→帧尾清零）；emu T4
+//!   host 段（`host.todtag-adv`／`host.dt-clear` 0x6f368a51 字节钉）；
+//! - E-0313 EV2 C/D 节＋消费注记三（`FUN_6f770670` 内序＝贴花链→闪电尾段；
+//!   贴花 2^-8 门；闪电每帧体三段）；
+//! - E-0313 EV4 E 节（面七：②槽 7 读 @0x6f368785→③槽 8 读 @0x6f368797→⑤天空站
+//!   边界 @0x6f3687c0→⑦槽 7 二读 @0x6f3687f3→`[+0x18c..0x194]` 12B 直写
+//!   @0x6f3687ff..0e；⑬环境推进 @0x6f368892 实参 `[+0x238]`＝U-FH-1 闭合→⑭池₁
+//!   TextTag @0x6f3688ba）；`evidence/summaries/e0313d-fxenv-ev4-static.txt` §2。
 //!
-//! 缺证调用边（fx_env 消费注记四 U-FH-1..4）不在断言面：FUN_6f770670 实参同源
-//! 未逐句、帧宿主与泵主循环相对序未证、门关帧宿主照跑未证、+0x23c 帧头消费未接。
+//! 缺证调用边不在断言面：④`FUN_6f1398e0(&A)` 消费体、⑧`FUN_6f770670(&A,&B,5.0f)`
+//! 的 `[+0x38c]` 门写方、⑫⑯模型站（渲染域）、主支进入走查门 `FUN_6f0a2300`、
+//! 帧宿主与泵主循环相对序（U-FH-2）、宿主槽 7/8 的 cbfn 绑定站（EV4 C 注册面恰
+//! 6 站全在模型上＝显式输入登记）。
 //!
 //! 语料门：war3.mpq（Booty Bay 真档链）缺失即 panic（基准必在）。
 
@@ -34,6 +41,10 @@ use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::tick_runtime::{JournalOp, WorldTickHost};
 use war3::world_entry::{FrameBlocked, WorldEntryChain};
+use war3::world_runtime::fx_env::daynight::{
+    LightColormapObject, LightDomainConfig, LightSlotCallback, LightSlotHost, LightSlotRecord,
+    LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC, SLOT_GATE_REFRESH,
+};
 use war3::world_runtime::fx_env::image_splat::UberSplatDataRow;
 use war3::world_runtime::fx_env::lightning::LightningDataRow;
 use war3::worldclock::PAYLOAD_SCALE;
@@ -521,5 +532,104 @@ fn frame_driver_push_frame_wires_same_step() {
     assert_eq!(
         fx.lightning.get(lt).unwrap().uv_phase.to_bits(),
         phase2.to_bits()
+    );
+}
+
+// ===== 面七：光照槽读序（E-0313 EV4 E ②③⑦；snapshot_18c＝第二次槽 7 读数） =====
+
+/// 正常对局帧入口：②槽 7 读→③槽 8 读（刷新分派点本身）→⑤天空站边界→⑦槽 7 二读
+/// 12B 直写 `[+0x18c..0x194]`。可区分向量＝槽 7 绑 cb A（blend 位型＝emu L.A1
+/// `0x3eaaaaab`，a=2、b=3、T=0.5）使首读提交后快照可观测变化，二读零分派
+/// （`slot_refresh_log`＝[7,8] 不增）；snapshot_18c 字 0＝blend 位型、字 1/2＝canary
+/// （槽 7＝4B 型提交）。宿主槽 7/8 的 cbfn 绑定站未取证＝显式输入（登记）；
+/// 槽 8 空回调＝仅清门。IdleTick 推进与帧尾清零保持。
+#[test]
+fn light_slot_reads_write_snapshot_18c_from_second_slot7_read() {
+    let mut chain = mk_chain("lslot");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+
+    // 光照域装配（EV4 B 读式槽值 a=2/b=3）＋宿主槽记录显式建立与注册。
+    {
+        let fx = chain.script_exec_mut().unwrap().core.fx_env_mut();
+        fx.daynight.apply_light_domain_config(LightDomainConfig {
+            scaled_anim_time: 2.0,
+            day_hours: 3.0,
+        });
+        fx.daynight.time_of_day = 0.5;
+        let mut table: Vec<Option<LightSlotRecord>> = vec![None; LIGHT_SLOT_INDEX + 1];
+        table[LIGHT_SLOT_INDEX_SNAPSHOT_SRC] = Some(LightSlotRecord {
+            gate: SLOT_GATE_REFRESH, // bit1 清＝vt+4 臂（提交）
+            snapshot: [40.0, -3.0, 9.5],
+            ..LightSlotRecord::default()
+        });
+        table[LIGHT_SLOT_INDEX] = Some(LightSlotRecord {
+            gate: SLOT_GATE_REFRESH, // 空回调＝仅清门
+            snapshot: [5.0, 6.0, 7.0],
+            ..LightSlotRecord::default()
+        });
+        fx.daynight.light.colormap_obj_19c = Some(LightColormapObject {
+            slot_host: Some(LightSlotHost { slot_table: table }),
+        });
+        fx.daynight
+            .register_host_slot_callback(
+                LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
+                LightSlotCallback::DayBlend,
+                0.0,
+            )
+            .expect("槽 7 在表");
+    }
+
+    let dt = idle_dt_15ms();
+    let r1 = chain.frame(&mut host, 30).expect("帧 1");
+    assert!(r1.cause.idle_tick, "本帧派发 IdleTick");
+
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    let dn = &fx.daynight;
+    // 读序＝EV4 E ②③（刷新分派各 1；⑦二读零分派）。
+    assert_eq!(
+        dn.light.slot_refresh_log,
+        vec![LIGHT_SLOT_INDEX_SNAPSHOT_SRC, LIGHT_SLOT_INDEX],
+        "EV4 E ②③ 读序＝槽7→槽8"
+    );
+    assert_eq!(dn.light.slot_refresh_dispatches, 2, "二读不再分派");
+    assert_eq!(dn.light.last_slot_refresh_arm, Some(4), "槽 7 臂＝vt+4");
+    // snapshot_18c＝第二读 12B：字 0＝cb A 提交位型（L.A1 0x3eaaaaab），
+    // 字 1/2＝canary（4B 型提交不动预置字）。
+    assert_eq!(
+        dn.light.snapshot_18c[0].to_bits(),
+        0x3EAA_AAAB,
+        "⑦二读写 [+0x18c]（emu L.A1 位型）"
+    );
+    assert_eq!(dn.light.snapshot_18c[1].to_bits(), (-3.0f32).to_bits());
+    assert_eq!(dn.light.snapshot_18c[2].to_bits(), 9.5f32.to_bits());
+
+    // IdleTick 推进与帧尾清零保持（面一同链）。
+    assert_eq!(fx.texttags.get(tt).unwrap().age.to_bits(), dt.to_bits());
+    assert_eq!(
+        fx.lightning.get(lt).unwrap().uv_phase.to_bits(),
+        uv_phase_step(dt, 0.0).to_bits()
+    );
+    assert_eq!(
+        fx.image_splat.ubersplat(ub).unwrap().phase_start_tick,
+        uber_tick(dt)
+    );
+    assert_eq!(chain.hud_face().idle.idle_secs_238, 0.0);
+
+    // 下一帧：门已清＝零分派；snapshot_18c 位型保持（引擎每帧重写同一快照）。
+    chain.frame(&mut host, 60).expect("帧 2");
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    assert_eq!(fx.daynight.light.slot_refresh_log.len(), 2, "门清＝零分派");
+    assert_eq!(
+        fx.daynight.light.snapshot_18c[0].to_bits(),
+        0x3EAA_AAAB,
+        "帧 2 二读同快照"
     );
 }

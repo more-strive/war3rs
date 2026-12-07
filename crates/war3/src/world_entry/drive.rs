@@ -136,8 +136,30 @@ impl WorldEntryChain {
             // 中段读（引擎=中段 movss；帧尾清零前无第二写源）。
             let idle_dt = ticks.consumers.idle_ui.idle_secs_238;
             if let Some(lane) = script.as_mut() {
-                // 池₁ TextTag→贴花→闪电（advance_frame 单一源，W4 内序）。
-                lane.domain.core.fx_env_mut().advance_frame(idle_dt);
+                let fx = lane.domain.core.fx_env_mut();
+                // ── 光照槽读序（E-0313 EV4 E ②③⑤⑦，2026-12-07 EV4-W 窄接线）──
+                // ②槽 7 读（FUN_6f343150 @0x6f368785，刷新分派点本身）→ ③槽 8 读
+                // （FUN_6f3431c0 @0x6f368797）；A 出参消费体（④FUN_6f1398e0 @0x6f3687a2
+                // 与 ⑧⑬ FUN_6f770670 两站的 (&A,&B) 实参）未逐＝不接线（值读即分派，
+                // 丢弃登记）。⑤天空站边界＝[+0x354]≠0 门＋FUN_6f184f00 模型 Draw
+                // （渲染提交域不承载；边界占位）。⑦槽 7 二读（@0x6f3687f3）→ 12B
+                // 无条件直写 [+0x18c..0x194]（@0x6f3687ff..0e；读 None＝产品显式边界
+                // 跳写，引擎链缺即崩溃面＝装载前置约定）。
+                {
+                    use crate::world_runtime::fx_env::daynight::{
+                        LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
+                    };
+                    let dn = &mut fx.daynight;
+                    let _a = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC);
+                    let _b = dn.read_host_slot(LIGHT_SLOT_INDEX);
+                    if let Some(second) = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC) {
+                        dn.light.snapshot_18c = second;
+                    }
+                }
+                // ⑬环境总推进（贴花→闪电）→ ⑭池₁ TextTag（EV4 E 地址序定谳：
+                // @0x6f368892 先于 @0x6f3688ba＝EV2 B 中段序勘误；advance_frame 单一源）。
+                // ⑧FUN_6f770670(&A,&B,5.0f)＝[+0x38c] 门站（门写方未逐）不接线＝登记。
+                fx.advance_frame(idle_dt);
             }
             // 帧尾清零（0x6f368a51 直写语义；下一帧读数归零＝无重复消费）。
             ticks.consumers.idle_ui.idle_secs_238 = 0.0;
