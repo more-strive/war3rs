@@ -213,7 +213,7 @@
 
 - **前提**：其余开发窗口已停止，多窗口令（2026-12-05）解除，本窗可跑全量。
 - **命令**：`./war3rs.ps1 test`（`cargo test --workspace`）＋ `cargo test --workspace --no-fail-fast`（取完整失败清单）。
-- **结果**：**395 个测试目标、4409 例**——`ok` 3442 例全过；`FAILED` 目标内 967 过 4 挂。
+- **结果**：**395 个测试目标、4413 例**——4409 例通过，**4 例挂**（集中在 2 个目标：lib 与 `menu_panel_alpha_fix_e0307`）。
 - **4 挂全部为既有，与本计划四刀无因果关系**：
   1. `fdf::fields::listboxitem_apply` 3 例（`pack_chain_and_shift_map`／`apply23_body_order`／`predicate_short_circuit`）——来自 `1d12f15c`（12-06 M-MISC-W2），该窗只跑了 `lib glue::` 过滤、未跑 `lib` 全量。三处均为**断言与自身输入不自洽**：①`chans=[1.0,0,0,1.0]` 只有两个 255，不可能只落低 16 位却期望 `0x0000FFFF`（`map_b` 是 `map_a` 的镜像，结果同为 `0xFF0000FF`）；②`gate=6`＝bit1+bit2 同置，实现写两站，断言写 `len==1` 且取 `WRITE2`；③`arg=1`⇒键 `0xaa`，而 `exists` 闭包只认 `0xa8`，返回 1 才是正确的，断言写 0。产品实现与函数文档语义一致。
   2. `menu_panel_alpha_fix_e0307::warp_top_right_panel_parts_render_nonzero_at_stand`——part#13 实测 4331 ≠ 基线 4446。**既有红有档案**：`ca20d90d`（12-05）、`81752543`（12-05）记为「e0307 既有红 1」；`c697240b`（12-06）记作「part#9 2991≠2990——纯 HEAD 基线复跑同值＝HEAD 既有非本刀，R100 在档实案」。现 part#9 已对齐 2990、红点漂到 part#13。单套件连跑两次确定性复现 4331；同套件 12 个既有部件的像素数（7200/7800/2990/1728/1791/3690 等）**逐一对齐**——全局渲染改动不可能只让一个部件偏离，四刀亦全为等值搬移（R3 对渲染文件只改 `use` 路径，实现逐字复制）。
