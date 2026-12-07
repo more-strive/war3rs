@@ -147,4 +147,12 @@
 
 ## 收班
 
-（提交后回填）
+提交 `65ce2bfd2b5f`（files changed=13 回读核对＝六码件＋两测试件＋e0292 注记四＋
+EVIDENCE/TRACKS 两行＋台账 R138 节＋本任务记录 150 行；EVIDENCE/TRACKS 走
+`路径=BLOBFILE` 通道——HEAD blob 混合行尾，`git show HEAD:` 字节＋单行替换构造、
+构造后与工作树逐字节断言一致；四共享文档提交后 worktree==HEAD 字节核对通过）。
+提交态四套件复跑全绿（80/80＋7/7＋20/20＋20/20 顺序中 jass_tick_exec=20、
+audit=15——见验证结果）。SKIP-WORKTREE-SYNC 两件（EVIDENCE/TRACKS）＝工具以
+提交前基点比对工作树的预期告警，提交后字节核对归零。EOL-NORMALIZE 六件＝CRLF
+检出形按入库形归一（R137 批同法）。提交时工作树余三未跟踪件均他窗新开窗计划
+（hud-w5/uanim-ev4/hud_w5_corpus_probe），零卷入。全量未跑（多窗口令 2026-12-05）。
