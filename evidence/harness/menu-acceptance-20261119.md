@@ -158,3 +158,9 @@
   fontraster win32" --test font_emit_e0224 --test font_atlas_e0224 --test
   font_kern_e0234 --test font_shadow_e0234 --test font_markup_e0111 --test
   game_client_menu --test window_pump_backend_e0104`。
+
+## 十、裁决源迁移（2026-12-07）
+
+本包第四节的宣告条件「真机项 1/2 回绿（帧面位级对拍通过）」自即日起**失效**：其中「帧面位级对拍」已被 K2 终裁（`k2-calibration-20261112.md` §7）推翻——原版侧受控 10 跑帧哈希 LCS=1，逐位不可行；真机项 1 的正式口径亦已改为「探针状态序 + 坍缩视觉态特征 + EVENTS 序」。
+
+功能面裁决（通过/未通过/未裁决）统一迁至 `docs/ACCEPTANCE.md`，本包保留为材料与读数来源：第一节 headless 清单、第二节差异报告、第三节真机项清单继续有效并被裁决源引用；第四节判定口径由裁决源第二节「五层闸口」与 D1–D6 映射表取代，不再作为最终结论。原文不改写，以本条为准。

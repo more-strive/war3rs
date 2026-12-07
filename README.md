@@ -14,7 +14,7 @@
 
 进度与未决项以 [页面/行为矩阵](docs/matrix.md)、[开发轨道](docs/TRACKS.md)及对应证据详情为准；对局链逐轮实况见[对局玩法台账](.zcode/plans/battle-parity-ledger.md)（脚本接线起点=[2026-11-17 任务记录](.zcode/plans/ev-script-bootstrap-20261117.md)），世界场景与音频资产分别见[世界场景渲染台账](.zcode/plans/worldrender-parity-ledger.md)与[音频资产台账](.zcode/plans/audio-asset-ledger.md)。
 
-开发入口：[AGENTS.md](AGENTS.md)；立项：[docs/PROJECT.md](docs/PROJECT.md)；证据索引：[docs/EVIDENCE.md](docs/EVIDENCE.md)（条目详情 [docs/evidence/](docs/evidence/)）；多窗提交纪律：[docs/COLLABORATION.md](docs/COLLABORATION.md)；证据库（REA 原始输出/解析产物，git 管理）：[evidence/](evidence/README.md)。
+开发入口：[AGENTS.md](AGENTS.md)；立项：[docs/PROJECT.md](docs/PROJECT.md)；**验收裁决（唯一裁决源）**：[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)；证据索引：[docs/EVIDENCE.md](docs/EVIDENCE.md)（条目详情 [docs/evidence/](docs/evidence/)）；多窗提交纪律：[docs/COLLABORATION.md](docs/COLLABORATION.md)；证据库（REA 原始输出/解析产物，git 管理）：[evidence/](evidence/README.md)。
 
 多窗口并行开发共享同一工作树：每窗只提交自己完成且已验证的改动，禁止跨窗口提交；提交走 `python -I scripts/window_stage.py commit`（临时 index），提交后以 `git show --stat` 核对清单，纪律见 [docs/COLLABORATION.md](docs/COLLABORATION.md)。
 
