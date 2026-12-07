@@ -972,11 +972,24 @@ fn path_safety_preload_and_cheat() {
     assert_eq!(p.timeout_ms, Some(0));
     p.preload_refresh();
     assert_eq!(p.refresh_passed, Some(4));
-    // PreloadGenEnd：首行＋逐条；路径内 `\` 双写；尾行未证不造。
-    p.preload_gen_end("out.txt");
+    // PreloadGenEnd（E-0221 2026-12-07 增补 S5 组成）：头行（串内 \n）＋通道 CRLF、
+    // 逐条（路径内 `\` 双写）＋CRLF、PreloadEnd 行（无 Start→[mgr+0xC]=0→
+    // 数值=now/1000）＋CRLF、收尾行＋CRLF。
+    p.preload_gen_end("out.txt", 2000);
     let script = p.generated_script.as_deref().unwrap();
-    assert!(script.starts_with(flow_save::PRELOAD_GEN_HEADER));
-    assert_eq!(script, format!("{}\tcall Preload( \"war3mapImported\\\\Foo.mdx\" )\n\tcall Preload( \"War3MapPreview.tga\" )\n", flow_save::PRELOAD_GEN_HEADER));
+    assert_eq!(
+        script,
+        format!(
+            "{}{}\tcall Preload( \"war3mapImported\\\\Foo.mdx\" ){}\tcall Preload( \"War3MapPreview.tga\" ){}\tcall PreloadEnd( 2.0 ){}{}{}",
+            flow_save::PRELOAD_GEN_HEADER,
+            flow_save::PRELOAD_GEN_CHANNEL_EOL,
+            flow_save::PRELOAD_GEN_CHANNEL_EOL,
+            flow_save::PRELOAD_GEN_CHANNEL_EOL,
+            flow_save::PRELOAD_GEN_CHANNEL_EOL,
+            flow_save::PRELOAD_GEN_FOOTER,
+            flow_save::PRELOAD_GEN_CHANNEL_EOL,
+        )
+    );
     assert_eq!(p.gen_filename.as_deref(), Some("out.txt"));
     // Cheat："=" 复用上一条；命中/未命中计数。
     let mut ch = flow_save::CheatState::default();

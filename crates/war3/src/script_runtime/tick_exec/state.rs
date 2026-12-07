@@ -487,6 +487,14 @@ impl TickExecCore {
         self.cheat_commands.insert(cmd.to_string());
     }
 
+    /// `PreloadGen` GetTickCount 注入钟（`0x6f154d30` thunk 的产品显式输入面——
+    /// E-0221 2026-12-07 增补：`PreloadGenStart` 存 `[mgr+0xC]`、`PreloadGenEnd`
+    /// 写支内取时。缺省 `None`＝宿主未接线，`PreloadGenStart`/`PreloadGenEnd`
+    /// 非空名结构化拒；测试/宿主显式注入以固定计时）。
+    pub fn set_preload_clock_ms(&mut self, ms: u32) {
+        self.preload_clock_ms = Some(ms);
+    }
+
     /// 单位可选旗（`byte[unit+0x20] & 2`——`SelectUnit` 加选门）。
     pub(crate) fn unit_selectable_flag(&self, unit: i32) -> bool {
         // `byte[unit+0x20]` 的 bit1 与 `UnitRecord.class_bits_248` 非同域；

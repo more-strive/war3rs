@@ -1103,6 +1103,17 @@ fn preload_cheat_and_campaign_bridge() {
     assert_eq!(core.misc_ui_flow().preload.timeout_ms, Some(3300), "PRE-11");
     call(&mut core, "PreloadEndEx", &[]);
     call(&mut core, "PreloadRefresh", &[]);
+    // E-0221（2026-12-07 增补）PreloadGen 面：注入钟未接线→非空名结构化拒；空名门
+    // 先于取时站（0x6f212632 在写支体内）——空名早退不需钟；接线后全文件字节。
+    err(&mut core, "PreloadGenStart", &[]);
+    call(&mut core, "PreloadGenEnd", &[s(0)]);
+    {
+        let p = &core.misc_ui_flow().preload;
+        assert_eq!(p.gen_empty_name_rejects, 1, "空名两道门早退计数");
+        assert!(p.generated_script.is_none(), "空名不建文件不写");
+        assert!(p.gen_filename.is_none());
+    }
+    core.set_preload_clock_ms(1500);
     call(&mut core, "PreloadGenEnd", &[s(4)]);
     let p = &core.misc_ui_flow().preload;
     assert_eq!(p.requests, vec!["a.mdx", "b.tga"]);
@@ -1110,10 +1121,37 @@ fn preload_cheat_and_campaign_bridge() {
     assert_eq!(p.timeout_ms, Some(0), "Ex 清零写同一槽");
     assert_eq!(p.refresh_passed, Some(4));
     assert_eq!(p.gen_filename.as_deref(), Some("out.txt"));
-    assert_eq!(p.generated_script.as_deref(), Some("function PreloadFiles takes nothing returns nothing\n\tcall Preload( \"a.mdx\" )\n\tcall Preload( \"b.tga\" )\n"));
+    assert_eq!(
+        p.generated_script.as_deref(),
+        Some(concat!(
+            "function PreloadFiles takes nothing returns nothing\n\r\n",
+            "\tcall Preload( \"a.mdx\" )\r\n",
+            "\tcall Preload( \"b.tga\" )\r\n",
+            "\tcall PreloadEnd( 1.5 )\r\n",
+            "\nendfunction\n\n\r\n",
+        )),
+        "E-0221 增补 S5 组成（无 Start→数值=now/1000）"
+    );
     call(&mut core, "PreloadGenClear", &[]);
     assert!(core.misc_ui_flow().preload.requests.is_empty());
+    // Start 存 [mgr+0xC]；空表骨架 End：delta=Start→End 注入差。
+    core.set_preload_clock_ms(3000);
     call(&mut core, "PreloadGenStart", &[]);
+    core.set_preload_clock_ms(3500);
+    call(&mut core, "PreloadGenEnd", &[s(4)]);
+    {
+        let p = &core.misc_ui_flow().preload;
+        assert_eq!(p.gen_start_tick, 3000, "Start 取时站存钟");
+        assert_eq!(
+            p.generated_script.as_deref(),
+            Some(concat!(
+                "function PreloadFiles takes nothing returns nothing\n\r\n",
+                "\tcall PreloadEnd( 0.5 )\r\n",
+                "\nendfunction\n\n\r\n",
+            )),
+            "空表仍写骨架（[mgr+8]≤0 跳条目循环）"
+        );
+    }
     // Cheat："=" 复用上一条；命令表＝宿主显式已知集合。
     core.register_cheat_command("greedisgood");
     call(&mut core, "Cheat", &[s(5)]);
@@ -1297,7 +1335,10 @@ fn empty_args_classification() {
             }
         }
     }
-    assert_eq!(ok, 146, "R94 后六族 153 名中 146 名空参 ArmedOk");
+    assert_eq!(
+        ok, 145,
+        "R94 后六族 153 名中 145 名空参 ArmedOk（12-07 消费窗：`PreloadGenStart` 未注入钟改 ArmedReject）"
+    );
     let unsupported: Vec<&str> = rejects
         .iter()
         .filter(|(_, t)| **t)
@@ -1316,6 +1357,7 @@ fn empty_args_classification() {
         reject,
         vec![
             "I2S",
+            "PreloadGenStart",
             "R2S",
             "R2SW",
             "RemoveSaveDirectory",
@@ -1323,7 +1365,7 @@ fn empty_args_classification() {
             "SaveGameExists",
             "VersionSupported"
         ],
-        "ArmedReject＝产串三名＋宿主无盘三名＋版本表未注入"
+        "ArmedReject＝产串三名＋宿主无盘三名＋版本表未注入＋PreloadGen 注入钟未接线（12-07 消费窗）"
     );
 }
 

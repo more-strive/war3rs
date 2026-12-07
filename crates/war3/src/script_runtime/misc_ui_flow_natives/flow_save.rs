@@ -27,6 +27,11 @@ const GATE_REENTRY: &str = "[CGameState+0x3e4] 重入锁";
 const GATE_WINDOW: &str = "事件窗 0x80303/0x80300 之外";
 const GATE_CAP: &str = "[CGameState+0x3e8] >= 16";
 
+/// `PreloadGen` 注入钟未接线（`TickExecCore::set_preload_clock_ms`——GetTickCount
+/// `0x6f154d30` thunk 的产品显式输入面；E-0221 2026-12-07 增补）。
+const PRELOAD_CLOCK_UNWIRED: &str =
+    "PreloadGen GetTickCount 注入钟未接线（宿主 set_preload_clock_ms 缺省 None——禁静默 0）";
+
 /// `VersionSupported` 表 `0x6fbb80e0` 盘面无原始数据（`.data` 未初始化段），运行期
 /// 写方未取证且宿主未注入。
 const VERSION_TABLE_UNKNOWN: &str =
@@ -191,15 +196,31 @@ pub(super) fn dispatch(
             core.misc_ui_flow.preload.preload_gen_clear();
             Ok(null_slot())
         }
+        // E-0221 2026-12-07 增补：空名两道门（0x6f1f211e/0x6f1f2122）先于写支——
+        // 空名早退不消费注入钟（取时站 0x6f212632 在写支体内）；非空名需钟，
+        // 未接线结构化拒（禁静默 0）。
         "PreloadGenEnd" => {
             let (text, _id) = match text_arg(core, name, args, 0) {
                 Ok(v) => v,
                 Err(e) => return Some(Err(e)),
             };
-            core.misc_ui_flow.preload.preload_gen_end(&text);
+            if text.is_empty() {
+                core.misc_ui_flow.preload.preload_gen_end(&text, 0);
+                return Some(Ok(null_slot()));
+            }
+            let Some(now) = core.preload_clock_ms else {
+                return Some(Err(unsupported(name, PRELOAD_CLOCK_UNWIRED)));
+            };
+            core.misc_ui_flow.preload.preload_gen_end(&text, now);
             Ok(null_slot())
         }
-        "PreloadGenStart" => Ok(null_slot()),
+        "PreloadGenStart" => {
+            let Some(now) = core.preload_clock_ms else {
+                return Some(Err(unsupported(name, PRELOAD_CLOCK_UNWIRED)));
+            };
+            core.misc_ui_flow.preload.preload_gen_start(now);
+            Ok(null_slot())
+        }
         // ===== 战役解锁与偏好（每战役 u64，E-0322 位布局）=====
         "SetCampaignAvailable" => {
             core.misc_ui_flow

@@ -45,13 +45,16 @@ pub use dialog_text::{
     TEXT_DURATION_PER_CHAR,
 };
 pub use flow_save::{
-    apply_map_flag, crt_float_to_u32_bits, game_speed_update, path_is_safe, swap_orc_undead,
-    version_compatible, version_supported, CampaignUnlockState, CheatState, FlowState,
-    PreloadState, SaveIoEvent, SaveIoKind, BIT_CAMPAIGN_UNLOCKED, BIT_ED_CINEMATIC,
-    BIT_OP_CINEMATIC, COPY_SAVE_CAP, DEFAULT_DIFFICULTY, DEFAULT_TUTORIAL_CLEARED,
-    EVENT_COPY_SAVE_GAME_A, EVENT_COPY_SAVE_GAME_B, MAP_LOCK_SPEED, MISSION_BIT_LIMIT,
-    PRELOAD_DEFAULT_TIMEOUT_MS, PRELOAD_END_SCALE, PRELOAD_GEN_HEADER, VERSION_COMPAT_MATRIX,
-    VERSION_SUPPORTED_TABLE_VA,
+    apply_map_flag, build_preload_gen_script, crt_float_to_u32_bits, escape_preload_entry,
+    game_speed_update, path_is_safe, preload_end_value, preload_gen_path_ok, swap_orc_undead,
+    version_compatible, version_supported, write_preload_gen_file, CampaignUnlockState, CheatState,
+    FlowState, PreloadGenWriteError, PreloadState, SaveIoEvent, SaveIoKind, BIT_CAMPAIGN_UNLOCKED,
+    BIT_ED_CINEMATIC, BIT_OP_CINEMATIC, COPY_SAVE_CAP, DEFAULT_DIFFICULTY,
+    DEFAULT_TUTORIAL_CLEARED, EVENT_COPY_SAVE_GAME_A, EVENT_COPY_SAVE_GAME_B, MAP_LOCK_SPEED,
+    MISSION_BIT_LIMIT, PRELOAD_DEFAULT_TIMEOUT_MS, PRELOAD_END_EPOCH_BIAS, PRELOAD_END_SCALE,
+    PRELOAD_END_TICK_SCALE, PRELOAD_END_U32_FIX, PRELOAD_ENTRY_DEST_GUARD, PRELOAD_ENTRY_SRC_CAP,
+    PRELOAD_GEN_CHANNEL_EOL, PRELOAD_GEN_END_FMT, PRELOAD_GEN_FOOTER, PRELOAD_GEN_HEADER,
+    PRELOAD_GEN_ITEM_FMT, VERSION_COMPAT_MATRIX, VERSION_SUPPORTED_TABLE_VA,
 };
 pub use selection::{
     SelectToggles, SelectionState, SelectionTable, SELECTION_HARD_CAP, SYNC_REALIZE_SLOTS,

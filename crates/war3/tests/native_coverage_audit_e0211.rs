@@ -823,6 +823,10 @@ fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
 /// （`ForceEnumAllies`/`ForceEnumEnemies`/`GetAttacker`/`GetRescuer`/
 /// `GetConstructedStructure`，U-M9／U-M11 未闭时的具名拒）已按真字节契约落臂，
 /// 六族 153 名全数有臂（141→146 `ArmedOk`）。
+///
+/// **2026-12-07 消费窗（E-0221 增补 `PreloadGenEnd` 落盘链）**：`PreloadGenStart`
+/// 空参从 `ArmedOk` 改 `ArmedReject`——取时站需宿主显式注入钟
+/// （`set_preload_clock_ms`），未接线结构化拒（禁静默 0）；146→145 `ArmedOk`。
 #[test]
 fn misc_ui_flow_e0328_six_families_classification() {
     let all = classified();
@@ -878,13 +882,17 @@ fn misc_ui_flow_e0328_six_families_classification() {
             non_common_j += 1;
         }
     }
-    assert_eq!(armed, 146, "E-0328 空参 ArmedOk 数（R94：M6/M7 五名落臂）");
+    assert_eq!(
+        armed, 145,
+        "E-0328 空参 ArmedOk 数（R94：M6/M7 五名落臂；12-07 消费窗 `PreloadGenStart` 未注入钟改 ArmedReject——禁静默 0，与 VersionSupported 表未注入同政策）"
+    );
     assert_eq!(non_common_j, 1, "非 common.j 仅 DialogSetAsync");
     reject.sort_unstable();
     assert_eq!(
         reject,
         [
             "I2S",
+            "PreloadGenStart",
             "R2S",
             "R2SW",
             "RemoveSaveDirectory",

@@ -569,6 +569,11 @@ pub struct TickExecCore {
     pub(crate) multiplayer: bool,
     /// 录像回放门显式注入（`0x6f30e9a0()`；缺省 false＝非录像；E-0328 M2-W 续作）。
     pub(crate) replay: bool,
+    /// `PreloadGen` GetTickCount 注入钟（`0x6f154d30` thunk 的产品显式输入面；
+    /// E-0221 2026-12-07 增补：Start 站 `0x6f1f2148` 存 `[mgr+0xC]`、End 站写支内
+    /// `0x6f212632` 取时。缺省 `None`＝宿主未接线——`PreloadGenStart`/`PreloadGenEnd`
+    /// 非空名结构化拒（禁静默 0）；空名门先于取时站，早退不需钟）。
+    pub(crate) preload_clock_ms: Option<u32>,
     // ===== E-0327 玩家 22/24 ＋ 触发器/条件/事件 32 ＋ 组/点/矩形/区域 25 ＋ 计时器/时间 8 域（P1–P5；2026-12-03 P2-W） =====
     /// 域聚合根（玩家障碍/税率/25 臂得分/计数枚举＋触发器与 13 事件门控＋协程同步帧＋Region/Blight＋TimedLife/单位转向）。
     pub(crate) player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState,
@@ -701,6 +706,7 @@ impl TickExecCore {
             cheat_commands: std::collections::BTreeSet::new(),
             multiplayer: false,
             replay: false,
+            preload_clock_ms: None,
             misc_ui_flow: crate::world_runtime::misc_ui_flow::MiscUiFlowState::new(),
             nested: native::nested::NestedState::default(),
         }
