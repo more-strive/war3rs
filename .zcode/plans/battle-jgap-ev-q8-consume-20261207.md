@@ -47,10 +47,14 @@
 
 - `cargo test -p war3 --test battle_misc_ui_flow_e0328` **31/31**（新增 1 测）、`--test battle_misc_ui_flow_e0328_bridge` **14/14**（新增 1 测）、`--test native_coverage_audit_e0211` **15/15**（VersionSupported 保持 ArmedReject，断言零变化）；新测单列复跑各 1/1。
 - `cargo check -p war3` EXIT=0、本窗触及文件零警告；rustfmt 七文件 `--check` clean（fmt 后三套件复跑仍全绿）。
-- `evidence_index_format`：**未触发新增行**（本窗只改 E-0319 行增补列既有分段追加，登记时按 ≤50 字纪律写入；收班若加跑结果见下）。
+- `evidence_index_format` **5/5**（收班补跑——本窗更新 E-0319 行增补列，按任务书「更新证据索引时加跑」执行）。
 - **全量未跑（多窗口令 2026-12-05）**；本窗零 REA job、零 War3.exe 启动/attach、零运行期探针。
 - 附注：开工时他窗（光照窗 daynight.rs、触发器窗 timers.rs）在途编辑曾致 lib 编译红（E0277/E0609），均不在本窗触及面；按协作纪律未改他人文件，其收敛后本窗 `cargo check`／三套件全绿（本窗结果均在其后实跑取得）。
 
 ## 收班
 
-（提交后回填）
+- 提交：**5f32dc45**（files changed=12 回读核对：五 src＋两测试＋任务记录＋e0319.md 消费注记 8 行＋EVIDENCE E-0319 行 1 换 1＋TRACKS TR-BATTLE 行 1 换 1＋台账 R134 节 8 行——零卷入他窗件）。首次 COMMIT 尝试 CAS-FAIL（菜单线 fdf 测试刀 `a78c8e14` 先落、与本窗 12 件零交叠），三 blob 在新基重建后重提成功。
+- 共享文档三件全走 PATH=BLOBFILE 行级手术（基点守卫断言过）：EVIDENCE（工作树混触发器窗 E-0269／光照 EV4-W E-0313 两行在途增量——blob 自 HEAD 字节构造，提交后回读该两行保持 HEAD 原样）；TRACKS（工作树行已被触发器窗前置 R135 段——blob 只含本窗 R134 段 464 字，提交后回读轮序 R134→R133 零 R135）；台账（工作树陈旧基缺 R133 段——blob 自 HEAD 字节＋R134 节 8 行构造）。SKIP-WORKTREE-SYNC 三条「盘面已偏离基点」回执＝预期（他窗在途增量留在盘面归其窗提交，本窗 blob 不覆盖）。
+- 触发器窗（JGAP-Q1-W）已认领 **R135**（其 TRACKS 工作树段实测在档）——其收刀提交 TRACKS 时须按协作纪律以新 HEAD 为基重放其 R135 前置段，防止回退本窗已入库 R134 行。
+- 提交后动作：evidence_index_format 5/5（见验证结果）＋本收班节回填（二次 docs 提交）＋`.local/` 四件中间产物（三 blob＋构造脚本＋提交消息）清理。
+- 消息 UTF-8 与台账轮号记录：台账号=R134（追加前重读 HEAD 末节=R133 核定，提交前 blob 基守卫再过）。
