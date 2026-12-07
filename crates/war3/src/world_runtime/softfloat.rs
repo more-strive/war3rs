@@ -284,6 +284,31 @@ pub fn soft_rcp(x: f32) -> f32 {
     f32::from_bits(r & exp_nonzero_mask(edi))
 }
 
+/// FUN_6f053510：上取整到整值浮点（ceil；纯位操作族；E-0333 增补（HUD-EV4）
+/// emu §2 二十四定向＋200 随机点对拍 math.ceil 零失配）。
+///
+/// `|x|<1`（含 ±0）→ `+0.0f`（引擎经 `[0x6fbb81d4]`/`[0x6fbb81d8]` 两 BSS 单元，
+/// −0.5 亦回 +0.0）；NaN/±inf/整值恒等；正分数 `trunc+1`、负分数 `trunc`。
+/// 非规范 NaN 载荷位型恒等性未单证（体 63 条已钉，逐式转录沿留＝E-0333
+/// 消费注记四未决⑤）。
+pub fn soft_ceil(x: f32) -> f32 {
+    if !x.is_finite() {
+        return x;
+    }
+    if x.abs() < 1.0 {
+        return 0.0;
+    }
+    let t = x.trunc();
+    if t == x {
+        return x;
+    }
+    if x < 0.0 {
+        t
+    } else {
+        t + 1.0
+    }
+}
+
 /// FUN_6f052f30：f32→i32 向零截断（纯位操作，无 FPU、无 FPCW 舍入模式依赖）。
 ///
 /// 指数域 `<0x7f`（|v|<1）→0；`尾数|隐位` 按移位量 `0x96−exp` 右移（`exp≥0x96` 为左移），

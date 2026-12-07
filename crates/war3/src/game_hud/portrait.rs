@@ -43,6 +43,16 @@
 //!
 //! 验收＝`tests/battle_hud_e0333.rs`（portrait-emu §1–§10；portrait-static
 //! §1／§3／§6 字节钉）。
+//!
+//! **HUD-W4 消费段（2026-12-07；增补（HUD-EV4）契约 D1/D2，R129→R130）**：
+//! 双条刷新核＝[`bars`]（五门/懒建/修饰加数站序对/HP 上取整＋MP 直截断/缓存
+//! 先写后比/宽门恰等/色段阈等——K8/K9/K10 承接）、忙位生命周期＝[`busy`]（写站
+//! 0x6f3afd4d、清零站 0x6f3924a9、事件臂跳转表五臂、编排与触发壳、0x50068
+//! 无条件／0x50069 条件投递）。上文「肖像文本刷新门与条几何」「SetUnit
+//! `+0x260` 忙位写方」两条阻塞就此闭合；仍阻塞＝变体体逐式（未决④——标签
+//! 常量与链遍历臂分工已闭）。[`set_unit`] 尾段 RefreshBars 站即引擎
+//! `FUN_6f3bb8c0` 调用站，本窗起直接执行刷新核（`bars_out` 承载内部 op 面）；
+//! 忙位门语义＝D2 生命周期。验收另见 `tests/battle_hud_e0333d.rs`。
 
 use crate::world_runtime::attack_tail_slots::FourccUiDefCache;
 pub use crate::world_runtime::softfloat::{soft_div, soft_mul, soft_rcp};
@@ -55,6 +65,11 @@ pub mod handle_pool;
 /// 肖像模型装载链 `FUN_6f3b2ce0` 九步（增补 Q-B／契约 C6；HUD-W2 消费，
 /// 2026-12-06）。
 pub mod load_chain;
+/// 肖像双条刷新核 `FUN_6f3bb8c0`（增补（HUD-EV4）契约 D1；HUD-W4 消费，
+/// 2026-12-07）。
+pub mod bars;
+/// 装载编排与忙位生命周期（增补（HUD-EV4）契约 D2；HUD-W4 消费，2026-12-07）。
+pub mod busy;
 
 // ─────────────────────────
 // H16 软浮点三原语与生命比例
@@ -421,10 +436,12 @@ pub const CALLBACK6_VA: u32 = 0x6f3a_7760;
 /// 相机通道回调体 5 `0x6f3a77b0`（内部未证）。
 pub const CALLBACK5_VA: u32 = 0x6f3a_77b0;
 
-/// 肖像消费面字段（SetUnit 触及的 `[肖像+…]`）。
+/// 肖像消费面字段（SetUnit 触及的 `[肖像+…]`；D1 缓存对与 D2 挂起槽随
+/// HUD-W4 增列——同一引擎对象的 +0x238..+0x260 域）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Portrait {
-    /// 忙位 `[+0x260]`（非 0 ⇒ 不动）。
+    /// 忙位 `[+0x260]`（非 0 ⇒ 不动；D2＝装载期当前 wrapper 指针——写站
+    /// 0x6f3afd4d／清零站 0x6f3924a9，`busy::`）。
     pub busy: u32,
     /// 对象 `[+0x238]`。
     pub object: u32,
@@ -434,6 +451,18 @@ pub struct Portrait {
     pub hp_frame: u32,
     /// MP 条帧 `[+0x244]`。
     pub mp_frame: u32,
+    /// HP 缓存对 `[+0x248]/[+0x24c]`（D1 先写后比）。
+    pub hp_cache: (u32, u32),
+    /// MP 缓存对 `[+0x250]/[+0x254]`（D1 先写后比）。
+    pub mp_cache: (u32, u32),
+    /// 模型管理器槽 `[+0x258]`（D2 清站写 0）。
+    pub mgr: u32,
+    /// 挂起事件 `[+0x1e4]`（D2 清肖像取消站）。
+    pub pending_1e4: u32,
+    /// 挂起事件 `[+0x200]`（0x50068 投递站）。
+    pub pending_200: u32,
+    /// 挂起事件 `[+0x21c]`（0x50069 投递站）。
+    pub pending_21c: u32,
 }
 
 /// 单位 wrapper 消费面字段。
@@ -479,10 +508,13 @@ pub struct SetUnitEnv {
     pub stored_model_frame: u32,
     /// 查色回值（wrapper 虚槽 +0x64）。
     pub color_object: u32,
-    /// 存活查询回值非 0。
+    /// 存活查询回值非 0（尾段显隐门与 D1 HP 段存活门同体 FUN_6f66ea60）。
     pub alive: bool,
-    /// 上限法力 `FUN_6f03ae60(wrapper+0xb8)`＝`[提供者+0x84]`。
+    /// 上限法力 `FUN_6f03ae60(wrapper+0xb8)`＝`[提供者+0x84]`（尾段 MP 显隐门
+    /// 与 D1 MP 上限门同读单源）。
     pub max_mana: f32,
+    /// 双条刷新站 D1 输入集（HUD-W4；[`bars::BarInputs`]）。
+    pub bars: bars::BarInputs,
 }
 
 /// SetUnit 调用记录面（序＝指令序）。
@@ -531,7 +563,8 @@ pub enum SetUnitOp {
 /// SetUnit `FUN_6f3bd260(肖像, wrapper, force)`：门序（忙位→空参→解析空→
 /// 标签→`[对象+0x20]`→隐位清肖像→变体键→去抖）→ 重装与上色链 → 尾段（换
 /// 对象、类型键、双条刷新、HP／MP 条显隐、回调挂接）→ 出口引用 −1、归零
-/// 调析构。`unit`＝解析体回值（`None`＝空）。
+/// 调析构。`unit`＝解析体回值（`None`＝空）。`bars_out`＝尾段 RefreshBars 站
+/// 的 D1 刷新核内部 op 面（HUD-W4；站本体仍是 [`SetUnitOp::RefreshBars`]）。
 pub fn set_unit(
     portrait: &mut Portrait,
     wrapper: Option<&mut Wrapper>,
@@ -539,12 +572,13 @@ pub fn set_unit(
     env: &SetUnitEnv,
     force: u32,
     out: &mut Vec<SetUnitOp>,
+    bars_out: &mut Vec<bars::BarOp>,
 ) {
     let Some(w) = wrapper else {
         return;
     };
     if portrait.busy == 0 {
-        run(portrait, w, unit, env, force, out);
+        run(portrait, w, unit, env, force, out, bars_out);
     }
     w.refs = w.refs.wrapping_sub(1);
     if w.refs == 0 {
@@ -559,6 +593,7 @@ fn run(
     env: &SetUnitEnv,
     force: u32,
     out: &mut Vec<SetUnitOp>,
+    bars_out: &mut Vec<bars::BarOp>,
 ) {
     out.push(SetUnitOp::Resolve(w.handle_pair.0, w.handle_pair.1));
     let Some(unit) = unit else {
@@ -593,6 +628,21 @@ fn run(
     out.push(SetUnitOp::AssignObject);
     portrait.type_key = type_key;
     out.push(SetUnitOp::RefreshBars);
+    // D1 双条刷新核（增补（HUD-EV4）契约 D1；站＝FUN_6f3bb8c0 调用站）。解析
+    // 记录/存活门/位 8/法力上限门与尾段显隐门同源单取——引擎在刷新体内自行
+    // 再解析/再读（门③ `FUN_6f037350`、存活门 `FUN_6f66ea60`、上限门
+    // `FUN_6f03ae60(wrapper+0xb8)`），模型共用已证读面。
+    let bu = bars::BarUnit {
+        record: Some(unit),
+        alive: env.alive,
+        hide_hp: w.flags_20 & WRAPPER_HIDE_BAR_BIT != 0,
+        life: env.bars.life,
+        max_life: env.bars.max_life,
+        mana_gate: env.max_mana,
+        mana_cur: env.bars.mana_cur,
+        mana_max: env.max_mana,
+    };
+    bars::refresh_bars(portrait, &bu, &env.bars.env, bars_out);
     // HP 条帧 `[+0x240]`：存活 ∧ `[wrapper+0x20]&8` ⇒ 隐；否则显。
     out.push(SetUnitOp::AliveQuery);
     if env.alive && w.flags_20 & WRAPPER_HIDE_BAR_BIT != 0 {

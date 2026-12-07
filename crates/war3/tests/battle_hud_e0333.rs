@@ -4382,6 +4382,7 @@ fn h18_portrait_set_unit() {
             &rig.env,
             force,
             &mut out,
+            &mut Vec::new(),
         );
         out
     }
@@ -4394,6 +4395,7 @@ fn h18_portrait_set_unit() {
             &rig.env,
             force,
             &mut out,
+            &mut Vec::new(),
         );
         out
     }
@@ -4404,6 +4406,12 @@ fn h18_portrait_set_unit() {
             type_key: STALE,
             hp_frame: HP,
             mp_frame: MP,
+            hp_cache: (0, 0),
+            mp_cache: (0, 0),
+            mgr: 0,
+            pending_1e4: 0,
+            pending_200: 0,
+            pending_21c: 0,
         },
         wrapper: Wrapper {
             id: A,
@@ -4424,6 +4432,12 @@ fn h18_portrait_set_unit() {
             color_object: COLOR_OBJ,
             alive: true,
             max_mana: 0.0,
+            bars: pt::bars::BarInputs {
+                env: pt::bars::BarEnv::default(),
+                life: 0.0,
+                max_life: 0.0,
+                mana_cur: 0.0,
+            },
         },
     };
     let resolve = || vec![Op::Resolve(H1.0, H1.1)];
@@ -4508,6 +4522,7 @@ fn h18_portrait_set_unit() {
         &rig.env,
         0,
         &mut out,
+        &mut Vec::new(),
     );
     assert_eq!(out, vec![Op::Resolve(H1.0, H1.1), Op::Destroy(A)]);
     assert_eq!(rig.wrapper.refs, 0);
