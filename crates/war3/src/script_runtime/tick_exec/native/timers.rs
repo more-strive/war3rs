@@ -16,22 +16,38 @@ use super::{
 };
 
 impl TickExecCore {
-    /// FUN_6f2148d0（E-0231 增补（JGAP-EV）Q3）elapsed 读数核。
+    /// FUN_6f2148d0（E-0231 增补（JGAP-EV）Q3）elapsed 读数核；remaining
+    /// 读面深体＝FUN_6f215560（E-0231 增补（TIMER-ELAPSED-EV）①，全体
+    /// 0x6f215560..0x6f21558d 21 条已闭）。
     ///
     /// 解析门＝`TickExecCore.timers`（CreateTimer 产物表）命中；miss→0.0f
-    /// （0x6f1f8f50 入口 null→EAX=0 同形）。运行支＝
-    /// `remaining = soft_sub(due_time, family_now())`（vt+0x18：`[node+4] −
-    /// [时间源+0x40]`）→`elapsed = soft_sub(timeout, remaining)`（vt+0x1c
-    /// 0x6f043460 同软减 0x6f0528b0）；暂停/未启动支＝产品显式剩余
-    /// （`+0x50`＝`paused_remaining`）同式外层软减。体内零钳形——负值原样
-    /// 保留（与 `TimerExtRecord::remaining/elapsed` 的 E-0327 对拍钳位分立）。
-    /// `live_remaining_override`＝vt+0x18 显式注入面，沿用既有约定。
+    /// （0x6f1f8f50 入口 null→EAX=0 同形）。运行支门＝`[this+0x30]`(node)≠0
+    /// ∧`[node+0x12]`bit0==0（产品=`rec.running`）→转发 `[this+0x24]`
+    /// CAgentTimerExtended vt+0x18（slot6）形＝`remaining =
+    /// soft_sub(due_time, family_now())`（`[node+4] − [时间源+0x40]`，时间源
+    /// ＝族管理器单例 `[0x6fbb82bc]`+0x40）→`elapsed =
+    /// soft_sub(timeout, remaining)`（vt+0x1c＝slot4−slot6，同软减
+    /// 0x6f0528b0）。**暂停/未启动支＝FUN_6f215560 0x6f215584..0x6f21558d
+    /// 单条 dword 直拷 `*out←[this+0x50]`（零算术零钳零位转换）**＝产品
+    /// `rec.paused_remaining` 裸读＋外层软减 `soft_sub([+0x48], ·)`＝
+    /// FUN_6f2148d0 暂停支同形。体内零钳形——负值原样保留（与
+    /// `TimerExtRecord::remaining/elapsed` 的 E-0327 对拍钳位分立）。
+    /// **未启动位型面（emu T2 钉）**：ctor `[+0x48]=[+0x50]=0.0f` →
+    /// elapsed=soft_sub(0,0)=**−0.0f（位型 0x80000000）**＝引擎真值（软减
+    /// 0−0 边界；数值==0.0 等价）——产品软核 `soft_addsub` ea==0→return
+    /// bbits 位级同形复刻。`live_remaining_override`＝vt+0x18 显式注入面，
+    /// 沿用既有约定。
     fn timer_elapsed_e0231(&self, handle: i32) -> f32 {
         if !self.timers.contains_key(&handle) {
             return 0.0;
         }
         let Some(rec) = self.player_trig_geom.timers_units.timer_ext.get(&handle) else {
-            return 0.0;
+            // CreateTimer 产物未 TimerStart＝引擎 ctor 0x6f201630 初值面
+            // （E-0231 增补（TIMER-ELAPSED-EV）：[+0x48]=[+0x50]=
+            // [0x6fbb81d4]=0.0f，emu T1 位级；非解析门 miss——句柄已解析，
+            // null→EAX=0 位型仅 null 句柄面）：elapsed=soft_sub(0,0)=
+            // −0.0f 位型 0x80000000（emu T2）。
+            return soft_sub(0.0, 0.0);
         };
         let remaining = if rec.running {
             rec.live_remaining_override

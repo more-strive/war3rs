@@ -35,6 +35,23 @@ mod world_events;
 #[allow(dead_code)]
 #[path = "../src/worldclock.rs"]
 mod worldclock;
+// 双编译域吞（TIMER-W2 2026-12-07）：tick_consumers 步进域核消费
+// `crate::world_runtime` 路径（softfloat=math::softfloat 迁移转发壳；
+// WALKER_TOL_BITS=ε 单源 0x3556bf95）——独立根补两分支桩
+// （math/softfloat.rs 零 crate 依赖、motion_values 仅 super::softfloat）；
+// lib 面单编译不受影响。
+#[allow(dead_code)]
+mod math {
+    #[path = "../../src/math/softfloat.rs"]
+    pub mod softfloat;
+}
+#[allow(dead_code)]
+mod world_runtime {
+    #[path = "../../src/world_runtime/motion_values.rs"]
+    pub mod motion_values;
+    #[path = "../../src/world_runtime/softfloat.rs"]
+    pub mod softfloat;
+}
 
 use netsession::state;
 use tick_runtime::{HudRefreshCause, JournalOp, TickRuntime, WorldTickHost, JASS_SESSION_HOOK};
@@ -988,7 +1005,14 @@ fn timer_domain_heap_order_and_fire_shapes() {
     let r = d.step_family(0, false, 1.0);
     assert_eq!(r.fired.len(), 4, "全部到期");
     // 序：due 0.5 先（seq9 但键小）→平键 1.0 按 seq 0,1,2。
-    assert_eq!(d.families[0].now_040, 1.0);
+    // TIMER-W2 勘误波及（E-0231 增补（TIMER-ELAPSED-EV）emu T6c）：推进支
+    // 尾写余差 cand−值源（此处对齐步 cand=src → ε 冲零=+0.0f）——旧读
+    // 「[0x40]=[0x48]」退役。
+    assert_eq!(
+        d.families[0].now_040.to_bits(),
+        0,
+        "推进支尾=余差 0（冲零位形）"
+    );
     assert_eq!(d.families[0].tick_count_044, 1);
     assert_eq!(d.free_list_count, 4, "单发全回收");
     assert_eq!(d.fires, 4);
@@ -1018,14 +1042,15 @@ fn timer_domain_heap_order_and_fire_shapes() {
     assert_eq!(d3.fires, 0);
     assert_eq!(d3.free_list_count, 0);
 
-    // 暂停位门：推进+tick 计数照走、零 fire。
+    // 暂停位门：零步进零 fire、+0x40 不写（T6a——TIMER-W2 勘误退役旧读
+    // 「推进照走」）。
     let mut d4 = TimerDomain::default();
     d4.insert(0, node(0.0, 0, false, true, FamilyCallback::Direct));
     let r = d4.step_family(0, true, 1.0);
     assert!(r.fired.is_empty());
-    assert_eq!(d4.families[0].now_040, 1.0, "[0x40]=[0x48] 推进照走");
+    assert_eq!(d4.families[0].now_040, 0.0, "T6a：暂停帧 +0x40 不写");
     assert_eq!(d4.families[0].tick_count_044, 1);
-    // 解除后一拍全到期。
+    // 解除后一拍全到期（dt=值源刷新差=0 → 空转支；fire 阈值=值源沿守）。
     let r = d4.step_family(0, false, 1.0);
     assert_eq!(r.fired.len(), 1);
 }

@@ -2498,3 +2498,65 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 取证件：零桥探针 `evidence/parsers/probe_e0313f_fxenv_ev6_static.py`（sha256 `ed633d54…0222`）→摘要 `evidence/summaries/e0313f-fxenv-ev6-static.txt`（184/184，8,600 B，双跑同哈希 `b12cb157…0036`）＋桥 raw 六件＋job 五件（上列）；账目＝`docs/evidence/e0313.md` 增补（FXENV-EV6）节（工作树直列追加，纯 LF，+39 行）＋EVIDENCE E-0313 行增补 token（BLOBFILE 自 HEAD=92a6e3e5 字节构造，锚唯一预验）＋TRACKS TR-BATTLE 概要行 R153 段（BLOBFILE 同法）＋本节（BLOBFILE 同法，台账纯 LF）＋任务记录 `.zcode/plans/battle-fxenv-ev6-20261207.md`（工作树直列）。
 - 号位史＝开工（HEAD=dda6e66c 末节 R149）初认 R150，班中 R150（JGAP-Q8B-W 0ad73cbe）/R151（UANIM-W5 ab47abdc）/R152（JGAP-Q6-W ab5c6a2e→92a6e3e5 修复复提交）三窗相继先落保号，本窗两轮让号实取 **R153**（追加前重读 HEAD=92a6e3e5 末节=152 核定）；他窗在途件（TIMER-W2 timers 等）零触碰零卷入。
 - 沿留＝帧宿主上游根实例槽 9 派发站（`call [reg+0x24]` 普查）／宿主表基址按接收者分立归属／FUN_6f05df90 寄存器实参装载站与 0x6f0571e0 数据引用面／槽 flags≠0 部分写站（6 站寄存器承载未逐）／26 站余 18 站容器业务命名；消费接口＝帧驱动窗接「槽 9 根派发站」取证点／HUD 消费窗接槽语义表（Ping 槽 1/控件槽 4/5）／U-13 消费窗接 ec20 merge-write 契约（flags 位旗）与装载链标旗协议。
+## R154（2026-12-07 TIMER-W2 纯消费写码窗：E-0231 增补（TIMER-ELAPSED-EV，R144）消费接口五件落码＝FUN_6f215560 暂停支真核＋TimerGetRemaining 勘误锚＋step_family 全形 emu 钉改＋CAgentTimerExtended/FloatMini 建模精确化＋Extended slot3 fire 全局登记写站；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针）
+
+- 证据面（查库先行，命中即引零重复取证）：`docs/evidence/e0231.md` 增补（TIMER-ELAPSED-EV）节＋双摘要
+  `e0231-timerelapsed-ev-static.txt`（sha256 c16eaabe…，45/45）/`e0231-timerelapsed-ev-emu.txt`
+  （sha256 c609a30e…，29/29）＋E-0327 D1.1/D1.2/D1.3＋E-0211 Timer native 五体＋E-0269 补记十＋
+  事实J/timerdomain §8＋**ε 常量查库命中=E-0250 钉 DAT_6fb59470=0x3556bf95（8.00000009e-07，
+  单源复用 motion_values::WALKER_TOL_BITS）**。班前核 War3.exe `487622df…`／Game.dll `e04d1716…` 一致。
+- 落码五件：①`timer_elapsed_e0231`（tick_exec/native/timers.rs）＝FUN_6f215560 暂停支真核 doc 钉深体
+  （0x6f215584..0x6f21558d 单条 dword 直拷）＋**CreateTimer 产物未 TimerStart 走 ctor 初值面改**
+  （[+0x48]=[+0x50]=0.0f（emu T1）→elapsed=soft_sub(0,0)=−0.0f 位型 0x80000000（emu T2）——原
+  timer_ext miss 早退 +0.0f＝非引擎形，本窗改）；②TimerGetRemaining 勘误锚＝world_runtime
+  player_trig_geom/timer_unit.rs 注记 0x6f215570→**0x6f215560**＋TIMER_GET_REMAINING_NATIVE/CORE
+  常量化（natives 表 0x6f1f8f80 对合）；③step 域核（tick_consumers.rs）＝`step_family_with_dt`
+  FUN_6f036e70 直模型（暂停门 byte[族+0x4c]&1→零步进零 fire **且 +0x40 不写**〔emu T6a——旧读
+  「推进照走」退役〕；cand=soft_add(now_040, dt)〔FUN_6f0529d0 软定点加核〕；值源≤cand→推进支：
+  carry=soft_sub(cand,值源)、ε 门冲零后 [0x40]←值源（0x6f036ee7）→fire（阈值=值源）→尾
+  [0x40]←余差（0x6f036efb）；值源>cand→空转支：尾 [0x40]←cand、族对 (1,0)（T6b/T6b2/T6c emu
+  位级向量全套件钉））＋`step_family` 三参签名保持=差分供给包装（dt=值源刷新差·首步对齐——引擎
+  dt 显式参/FUN_6f036e70 调用方与 +0x48 写方均未证＝供给面沿留；显式 dt 走 with_dt＝emu 对拍入口）
+  ＋FamilyStepReport 增族对调用观测 (2,1)/(1,0)＋fire 阈值两支同=值源（e0231.md:187 旧读沿守；
+  族对弹出成员归属沿留）＋TimerFamilyState 注记勘误（引擎 +0x44=分层档当前时刻非 tick 计数——
+  产品观察计数不承载引擎语义）＋TimerDomain 增 last_refresh_048 暂态（wire 面不承载）；
+  ④timer_unit.rs＝VA 常量组（CTIMERWAR3_VT 0x6f971174/CAGENT_TIMER_EXTENDED_VT 0x6f952aa0/
+  CAGENT_TIMER_BASE_VT 0x6f95254c/FLOATMINI_VT 0x6f96fd80/EXTENDED·BASE SLOT4·SLOT6 GETTER
+  0x6f0433f0/3900/33c0/38c0）＋TimerExtRecord 注记精确化（FloatMini 两枚值域映射；running 支
+  .max(0.0) 钳位=对拍约定沿守维持）；⑤TickExecCore.expired_timer_registration
+  （ExpiredTimerRegistration{expiry_value_01c: Option（node+0x1c 语义全形沿留=显式输入 None）、
+  extended_handle}）＝[0x6fb59828]=到期值/[0x6fb59830]=Extended「当前到期定时器」全局登记写站，
+  写站=execute_family1_fire 的 FireTarget::Timer 分支（TimerStart 通道专用；触发器/AI 通道不写；
+  读方沿留）＋world_state.rs TimerDomain 回填一行（last_refresh 恢复侧 None）。
+- 勘误波及面（同域回归期望按证据翻面，逐处引用 emu 钉）：trigger_journal（暂停帧 now_040=0.0
+  T6a——旧「推进照走」退役）；tick_runtime（步进核推进支尾=余差 0 冲零位形＋暂停帧不写＋
+  **tick_consumers 双编译根补 world_runtime/math 桩**（#[path] 独立根 E0433——math/softfloat.rs
+  零 crate 依赖、motion_values 仅 super::softfloat））；save_restore（last_refresh_048 暂态比较
+  归一＋锁步后族钟 chasing 形恢复侧对齐支偏移＝登记面，行为面堆/fire/计数全同断言维持）；
+  jass_tick_exec periodic 用例到期序按族钟 chasing due 基翻面（t2 注册基=族钟 0.021 非旧 src 面
+  ——引擎 TimerStart 注册读族时刻如实）。测试＝jass_tick_exec_e0211_e0231 **23/23**（新三测：
+  timer_step_body_full_form_e0231〔T6a/T6b/T6b2/T6c/ε 冲零正零位型/差分供给双向量〕/
+  timer_unstarted_bits_and_anchors_e0231〔T2 三读数位级含 −0.0f 0x80000000/T3 4.25 直拷
+  0x40880000/勘误锚/常量组〕/expired_timer_registration_write_station_e0231〔写站落档+触发器
+  通道不覆写〕；首跑两红＝ctor 初值面缺（+0.0 非引擎形，当轮按 T1/T2 改）＋T3 位型期望笔误
+  0x41880000→0x40880000〔emu 摘要 00008840 小端对合〕）＋同域 10 套件 0 红＋lib 内嵌 984/984＋
+  cargo check --workspace --all-targets EXIT=0＋rustfmt 十触及件（行尾逐件保持：CRLF 三件
+  tick_exec·runtime·trigger_journal、LF 七件；fmt 后 jass/tick_runtime 复跑）。
+- 验证环境＝隔离树（git archive HEAD=ab47abdc＋本窗十文件、独立 target、testdata Junction——
+  主目录班中他窗在途 HUD-W6 emission 域中间态破 game_client bin＝R142 先例沿守不采信主目录数）；
+  LNK1104 风暴＝多窗共享盘面竞争（--no-run 六轮名单滚动＋定向套件重试收敛）非本窗归因；
+  **全量未跑（多窗口令 2026-12-05）**。
+- 账目：`docs/evidence/e0231.md` 消费注记（工作树直列追加，纯 LF）＋本窗认领块（同档直列）＋
+  EVIDENCE E-0231 行开发 token（BLOBFILE 自 HEAD 字节构造、锚唯一预验、行数不变）＋TRACKS
+  TR-BATTLE R154 段（BLOBFILE 同法、行头插式沿守）＋本节（BLOBFILE 同法，台账纯 LF）＋任务记录
+  `.zcode/plans/battle-timer-w2-20261207.md`（工作树直列）。
+- 号位史：开工（HEAD=c2388135 末节 R147）认领 R148 号段——班中 R148（BOOLEXPR-EV3
+  5bf55d41）/R149（HUD-EV5 dda6e66c）/R150（JGAP-Q8B-W 0ad73cbe）/R151（UANIM-W5 ab47abdc）/
+  R152（JGAP-Q6-W 92a6e3e5）六窗相继先落保号（末窗 FXENV-EV6 1130636d），本窗六轮让号实取 **R154**（追加前重读 HEAD 末节
+  核定；Q6 班中登记本窗 tick_consumers/world_state 在途瞬态＝其零触碰纪律如实沿守）。
+- 沿留＝引擎 FUN_6f036e70 调用方与 +0x48 写方（dt/值源供给链上游）/族对 FUN_6f035100·FUN_6f034f90
+  弹出成员归属（若弹出基=cand 则空转支 fire 晚一个步进增量＝差异面登记）/推进支 handler 执行窗
+  读数差（引擎=[+0x40] 值源 vs 产品=步进核返回后尾值≤一个步进增量）/node+0x1c 到期值语义全形/
+  [0x6fb59828/30] 读方（GetExpiredTimer 非槽5 通道）/Extended 分层钟臂（word[+0x38]≠0）位级/
+  FloatMini 类全形/FUN_6f0529d0 全域标定/恢复侧 last_refresh 暂态偏移（登记面）。
+

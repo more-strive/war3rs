@@ -737,6 +737,9 @@ fn timer_domain_from(face: &crate::save::TimerDomainFace) -> Result<TimerDomain,
         families: arr,
         free_list_count: face.free_list_count,
         fires: face.fires,
+        // 值源刷新跟踪=产品暂态（wire 面不承载）——恢复侧 None，下次步进按
+        // 对齐步（TIMER-W2 2026-12-07：step_family dt 供给规则）。
+        last_refresh_048: [None; 4],
     })
 }
 

@@ -583,12 +583,17 @@ fn frames(chain: &mut WorldEntryChain, host: &mut ExecHost, ts_ms_list: &[i32]) 
 }
 
 fn timer_domain_of(chain: &mut WorldEntryChain) -> war3::tick_consumers::TimerDomain {
-    chain
+    let mut d = chain
         .script_exec_mut()
         .expect("车道")
         .core
         .timer_domain
-        .clone()
+        .clone();
+    // TIMER-W2（2026-12-07）：`last_refresh_048`=值源刷新跟踪＝产品暂态
+    // （wire 面不承载、恢复侧恒 None）——比较面对该字段归一，不计入
+    // 「整域恢复」断言。
+    d.last_refresh_048 = [None; 4];
+    d
 }
 
 #[test]
@@ -713,11 +718,29 @@ fn booty_write_read_compare_continue() {
     let ms_b = chain_b.world().clock.game_ms_1c70;
     assert!(ms_b > saved_game_ms, "恢复后继续推进（毫秒前进）");
     assert_eq!(ms_a, ms_b, "A/B 锁步游戏毫秒一致");
-    assert_eq!(
-        timer_domain_of(&mut chain_b),
-        timer_domain_of(&mut chain_a),
-        "锁步后 Timer 域一致（到期/fire 同序）"
-    );
+    // 锁步比较（TIMER-W2 勘误波及，2026-12-07）：族钟 now_040＝chasing 形
+    // （推进支尾写余差/空转支 cand）——恢复侧缺 `last_refresh_048` 暂态
+    // （wire 面不承载、非引擎字段），对齐步使其较连续侧滞后「保存点值源−
+    // now_040」差＝登记面（读数基偏移；fire 行为面不受影响——fire 阈值=
+    // 值源）。行为面＝堆/自由链/fire/观察计数须全同。
+    {
+        let fa = timer_domain_of(&mut chain_a);
+        let fb = timer_domain_of(&mut chain_b);
+        assert_eq!(fa.free_list_count, fb.free_list_count, "锁步自由链同");
+        assert_eq!(fa.fires, fb.fires, "锁步 fire 同数");
+        for (fam_a, fam_b) in fa.families.iter().zip(fb.families.iter()) {
+            assert_eq!(fam_a.heap, fam_b.heap, "锁步后堆同序（到期/fire 同序）");
+            assert_eq!(
+                fam_a.tick_count_044, fam_b.tick_count_044,
+                "锁步后观察计数同"
+            );
+        }
+        let (na, nb) = (fa.families[0].now_040, fb.families[0].now_040);
+        assert!(
+            (na - nb).abs() <= 0.2 + 1e-4,
+            "族钟偏移有界（恢复侧对齐支面：{na} vs {nb}）"
+        );
+    }
     assert_eq!(chain_a.hud_snapshot(), chain_b.hud_snapshot());
     assert_eq!(chain_a.world_state(), chain_b.world_state());
     // GameTick 泵面照走（宿主计数面）。

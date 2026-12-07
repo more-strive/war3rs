@@ -137,7 +137,7 @@ use std::collections::BTreeMap;
 use crate::script_runtime::trigger_events::TriggerEventRegistry;
 use crate::script_runtime::trigger_host::TriggerHost;
 use crate::script_runtime::variable_events::{GameStateEventRegistry, GameStateStore};
-use crate::tick_consumers::TimerDomain;
+use crate::tick_consumers::{ExpiredTimerRegistration, TimerDomain};
 
 mod access;
 /// 域层触发器 realm（E-0211 增补Z：fire 条件函数同步调码＋槽 2 窗口）。
@@ -256,6 +256,13 @@ pub struct TickExecCore {
     pub registry: TriggerEventRegistry,
     /// 定时器管理器域四族（E-0231 事实J——族1=JASS 面）。
     pub timer_domain: TimerDomain,
+    /// 「当前到期定时器」全局登记写站（`[0x6fb59828]=到期值(node+0x1c)`／
+    /// `[0x6fb59830]=Extended`——E-0231 增补（TIMER-ELAPSED-EV）关联面；
+    /// 写站=`execute_family1_fire` 的 `FireTarget::Timer` 分支〔TimerStart
+    /// 通道 Extended 槽3 fire 体 0x6f043b70 @0x6f043c20/25〕；引擎全局槽为
+    /// 持续寄存器形＝fire 窗外沿用上次登记，产品同形；读方（GetExpiredTimer
+    /// 非槽5 通道）沿留未接线）。
+    pub expired_timer_registration: Option<ExpiredTimerRegistration>,
     /// timer 对象表（CreateTimer 产物）。
     pub(crate) timers: BTreeMap<i32, TimerObject>,
     /// 族1 节点序号→订阅目标（[node+0x18] 宿主的产品面）。
@@ -647,6 +654,7 @@ impl TickExecCore {
             host: TriggerHost::new(),
             registry: TriggerEventRegistry::new(),
             timer_domain: TimerDomain::default(),
+            expired_timer_registration: None,
             timers: BTreeMap::new(),
             targets: BTreeMap::new(),
             ai_suspend: false,

@@ -36,6 +36,36 @@ pub const SPECIAL_TIMED_LIFE_4CCS: [u32; 7] = [
     FOURCC_BHWE,
 ];
 
+/// `CTimerWar3` 虚表（ctor `0x6f201630` 终表写站 `0x6f20168e`；E-0292 对合）。
+pub const CTIMERWAR3_VT: u32 = 0x6f97_1174;
+/// `CTimerWar3+0x24` 内嵌类＝`CAgentTimerExtended` 虚表（13 槽；RTTI
+/// `.?AVCAgentTimerExtended@@` 自证——**非基类 `CAgentTimer`**，JGAP-EV 节
+/// 所读基表＝ctor 初装域尾臂直调形成立面；E-0231 增补（TIMER-ELAPSED-EV）
+/// 勘误二）。
+pub const CAGENT_TIMER_EXTENDED_VT: u32 = 0x6f95_2aa0;
+/// `CAgentTimer` 基表（JGAP-EV 节转录读形＝Extended `word[+0x38]==0` 域尾臂
+/// 直调面）。
+pub const CAGENT_TIMER_BASE_VT: u32 = 0x6f95_254c;
+/// `FloatMini` 虚表（CTimerWar3 `+0x44`/`+0x4c` 两枚实例；RTTI
+/// `.?AVFloatMini@@` 自证——E-0327 D1.1 精确化：`+0x44/+0x48`=timeout、
+/// `+0x4c/+0x50`=paused_remaining）。
+pub const FLOATMINI_VT: u32 = 0x6f96_fd80;
+/// `TimerGetRemaining` native 入口（`0x6f1f8f80`；natives 表对合）。
+pub const TIMER_GET_REMAINING_NATIVE: u32 = 0x6f1f_8f80;
+/// `TimerGetRemaining` 被调核＝`FUN_6f215560`（`0x6f1f8f9a call` 字节级——
+/// E-0327 D1.2「0x6f215570」勘误成立：`0x6f215570`＝FUN_6f215560 体内中段
+/// `test [eax+0x12],1` 指令第 2 字节，非函数入口；E-0231 增补
+/// （TIMER-ELAPSED-EV）勘误一）。
+pub const TIMER_GET_REMAINING_CORE: u32 = 0x6f21_5560;
+/// Extended 版 slot4 getter（`word[+0x38]==0` ctor 初装域尾臂直调
+/// `BASE_SLOT4_GETTER`＝JGAP-EV 读形成立面）。
+pub const EXTENDED_SLOT4_GETTER: u32 = 0x6f04_33f0;
+/// Extended 版 slot6 getter（`word[+0x38]==0` 域尾臂直调 `BASE_SLOT6_GETTER`）。
+pub const EXTENDED_SLOT6_GETTER: u32 = 0x6f04_3900;
+/// `CAgentTimer` 基类 slot4 getter（Extended `word[+0x38]==0` 域尾臂直调体）。
+pub const BASE_SLOT4_GETTER: u32 = 0x6f04_33c0;
+/// `CAgentTimer` 基类 slot6 getter（Extended `word[+0x38]==0` 域尾臂直调体）。
+pub const BASE_SLOT6_GETTER: u32 = 0x6f04_38c0;
 /// `[0x6f950d8c]` `SetUnitBlendTime` 上界 `1.0f`。
 pub const BLEND_MAX: f32 = f32::from_bits(0x3f80_0000);
 /// `[0x6f95a884]` `SetUnitBlendTime` 开关门 `2.384185791015625e-7f`。
@@ -93,24 +123,47 @@ pub fn compute_facing_timed(cur_rad: f32, target_deg: f32, duration: f32) -> Fac
 }
 
 /// `CTimerWar3` 扩展字段（与 `TickExecCore.timers` 同步，对拍 D1.1..D1.6）。
+///
+/// 类建模（E-0231 增补（TIMER-ELAPSED-EV）勘误二/三＋ctor 全初值）：
+/// `CTimerWar3` vt=`CTIMERWAR3_VT`；`+0x24` 内嵌＝**CAgentTimerExtended**
+/// （vt=`CAGENT_TIMER_EXTENDED_VT`，13 槽——非基类 CAgentTimer）；`+0x44`
+/// ＝timeout FloatMini（vt=`FLOATMINI_VT`、值域 `+0x48`）、`+0x4c`＝
+/// paused_remaining FloatMini（值域 `+0x50`）；ctor `0x6f201630` 对两值域
+/// 读装 `[0x6fbb81d4]`=0.0f（未启动初值源，emu T1 位级）。
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct TimerExtRecord {
-    /// `[timer+0x48]` 超时时长。
+    /// `[timer+0x48]` 超时时长（timeout FloatMini 值域；vt@`+0x44`）。
     pub timeout: f32,
     /// `[timer+0x34] bit1` 是否周期定时器。
     pub periodic: bool,
-    /// `[timer+0x50]` 暂停时保存的剩余时长。
+    /// `[timer+0x50]` 暂停时保存的剩余时长（paused_remaining FloatMini 值域；
+    /// vt@`+0x4c`；PauseTimer 核经 `[+0x4c]` vt 槽0(&remaining,1) 写——
+    /// E-0269 补记十勘正＝实参 &n 非 node）。
     pub paused_remaining: f32,
     /// 当前运行期到期时刻（`now + remaining`）。
     pub due_time: f32,
-    /// 是否处于运行挂表状态（`started && !paused`）。
+    /// 是否处于运行挂表状态（`started && !paused`）＝FUN_6f215560 运行支门
+    /// （`[this+0x30]`≠0∧`[node+0x12]`bit0==0）的产品承载。
     pub running: bool,
     /// 可选显式实时剩余覆写（测试直对拍 `vt+0x18`）。
     pub live_remaining_override: Option<f32>,
 }
 
 impl TimerExtRecord {
-    /// `TimerGetRemaining`（`0x6f215570`）：运行态读实时剩余（`vt+0x18`），暂停/未启动态读 `+0x50`。
+    /// `TimerGetRemaining` remaining 读面（native 入口 `0x6f1f8f80`）。
+    ///
+    /// 被调核＝**`FUN_6f215560`（`TIMER_GET_REMAINING_CORE=0x6f215560`，
+    /// `0x6f1f8f9a call` 字节级——E-0327 D1.2「0x6f215570」勘误成立：该址
+    /// ＝FUN_6f215560 体内中段非入口）**：运行支门（node≠0∧bit0==0，产品
+    /// `running`）转发 `[this+0x24]` CAgentTimerExtended vt+0x18（slot6=
+    /// `EXTENDED_SLOT6_GETTER`；`word[+0x38]==0` ctor 初装域尾臂直调
+    /// `BASE_SLOT6_GETTER`＝JGAP-EV 读形成立面）；暂停/未启动支＝
+    /// `0x6f215584..0x6f21558d` 单条 dword 直拷 `[+0x50]`（零算术零钳零位
+    /// 转换＝本支 `paused_remaining` 裸读同形）。
+    ///
+    /// 运行支 `.max(0.0)` 钳位＝E-0327 D1.2/D1.5 对拍约定承载（E-0231
+    /// TIMER-ELAPSED-W 消费注记沿守），引擎体零钳形＝勘误候选归 E-0327
+    /// 归属窗。
     pub fn remaining(&self, now: f32) -> f32 {
         if self.running {
             self.live_remaining_override

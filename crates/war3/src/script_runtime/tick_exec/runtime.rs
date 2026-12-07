@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use crate::script_runtime::boot::{CompiledProgram, BOOT_OP_LIMIT};
 use crate::script_runtime::stream_vm::{StreamVm, StringHeap, VarCell, VmError, VmSession};
 use crate::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
-use crate::tick_consumers::FireReport;
+use crate::tick_consumers::{ExpiredTimerRegistration, FireReport};
 
 use super::{
     CtxSlot3, FireTarget, ForgroupMemberRun, TickExecCore, TriggerJournalOp, PLAYER_HANDLE_BASE,
@@ -244,6 +244,18 @@ impl TickExecDomain {
     ) -> FireExecRecord {
         let seq = fire.seq;
         let target = self.core.targets.get(&seq).copied();
+        // 「当前到期定时器」全局登记写站（E-0231 增补（TIMER-ELAPSED-EV）
+        // 关联面：Extended 槽3 fire 体 0x6f043b70 @0x6f043c20/25 写
+        // [0x6fb59828]=到期值(node+0x1c)/[0x6fb59830]=Extended 回调对象——
+        // TimerStart 通道专用（TriggerRegisterTimerEvent 通道宿主
+        // =CTriggerWar3 分发站无此写、AI 线程=产品面）。node+0x1c 语义全形
+        // 沿留＝显式输入 None；读方（GetExpiredTimer 非槽5 通道）沿留。
+        if let Some(FireTarget::Timer { handle }) = target {
+            self.core.expired_timer_registration = Some(ExpiredTimerRegistration {
+                expiry_value_01c: None,
+                extended_handle: handle,
+            });
+        }
         let mut record = FireExecRecord {
             family: 0,
             seq,

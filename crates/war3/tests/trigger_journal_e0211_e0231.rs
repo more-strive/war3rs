@@ -536,11 +536,15 @@ endfunction
             ..
         })
     ));
-    // 暂停帧（[timer+0x4c]&1）：Tick 边在档、推进照走、零 fire。
+    // 暂停帧（[timer+0x4c]&1）：Tick 边在档、零步进零 fire（T6a——E-0231
+    // 增补（TIMER-ELAPSED-EV）emu：+0x40 不写；旧读「推进照走」勘误退役）。
     let r = domain.on_game_tick(&program, true, true, 0.5);
     assert!(r.fires.is_empty());
     assert_eq!(domain.core.timer_domain.families[0].tick_count_044, 1);
-    assert_eq!(domain.core.timer_domain.families[0].now_040, 0.5);
+    assert_eq!(
+        domain.core.timer_domain.families[0].now_040, 0.0,
+        "暂停帧 +0x40 不写（T6a）"
+    );
     // 放行帧：到期 fire+handler 落档。
     let r = domain.on_game_tick(&program, true, false, 0.5);
     assert_eq!(r.fires.len(), 1);

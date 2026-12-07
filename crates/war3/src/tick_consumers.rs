@@ -40,6 +40,8 @@
 //! Pending 事件产出；**非世界模拟本体复刻**——combat-damage Unsupported
 //! 登记不变）。
 
+use crate::world_runtime::motion_values::WALKER_TOL_BITS;
+use crate::world_runtime::softfloat::{soft_add, soft_sub};
 use crate::worldclock;
 
 /// 三事件 handler 链锚（Game.dll 1.27，sha256 e04d1716…）。
@@ -291,13 +293,23 @@ fn heap_less(a: &TimerNode, b: &TimerNode) -> bool {
 }
 
 /// 族对象状态（事实J 族对象布局的可执行子集）。
+///
+/// 族管理器单例 `[0x6fbb82bc]` 布局（E-0231 增补（TIMER-ELAPSED-EV）②定谳）：
+/// `+0x40`=族当前时刻、`+0x44`=分层档当前时刻、`+0x48`=每步刷新值源、
+/// `+0x4c`=暂停位（byte bit0）、`+0x50`=序号计数器——产品字段映射见下注。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TimerFamilyState {
     /// `[+0xc]` 最小堆数组（弹出体四变体同形：二元堆 pop+sift-down）。
     pub heap: Vec<TimerNode>,
-    /// `[+0x40]` 当前时刻（步进推进：`[0x40]=[0x48]`）。
+    /// `[+0x40]` 族当前时刻（步进全形推进见
+    /// [`TimerDomain::step_family_with_dt`]——推进支尾写余差、空转支写 cand、
+    /// 暂停帧不写；非旧读法「`[0x40]=[0x48]` 直拷」）。
     pub now_040: f32,
-    /// `[+0x44]` tick 计数（每步++）。
+    /// 产品观察计数（每 [`TimerDomain::step_family`] 调用 +1，含暂停帧）。
+    ///
+    /// **引擎 `+0x44`＝分层档当前时刻**（TIMER-ELAPSED-EV ②；注册体
+    /// `0x6f0430d0` 档位读 `[esi+0x44]/[esi+0x40]` 作 due 基准）——本字段
+    /// **不承载引擎 `+0x44` 语义**，纯产品观测面（引擎步进体无此累加）。
     pub tick_count_044: u32,
 }
 
@@ -325,6 +337,10 @@ pub struct TimerDomain {
     pub free_list_count: u32,
     /// fire 总数（观测面）。
     pub fires: u32,
+    /// 族级值源刷新跟踪（`[族+0x48]` 上次读数；步进差分=dt 供给规则，
+    /// 见 [`TimerDomain::step_family`]——产品供给面承载，非引擎字段；恢复侧
+    /// =None，下次步进按对齐步）。
+    pub last_refresh_048: [Option<f32>; 4],
 }
 
 /// 一次族步进的报告。
@@ -332,6 +348,13 @@ pub struct TimerDomain {
 pub struct FamilyStepReport {
     /// fire 序列（到期序）。
     pub fired: Vec<FireReport>,
+    /// 族对第一成员 `FUN_6f035100` 调用次数（emu T6 钉：推进支=2——
+    /// `0x6f036eea` 值源推进后＋`0x6f036efe` 尾公共段；空转支=1——尾公共段；
+    /// 暂停=0）。
+    pub pair_6f035100_calls: u32,
+    /// 族对第二成员 `FUN_6f034f90` 调用次数（emu T6 钉：推进支=1——
+    /// `0x6f036ef1`；空转支=0；暂停=0）。
+    pub pair_6f034f90_calls: u32,
 }
 
 impl TimerDomain {
@@ -417,48 +440,132 @@ impl TimerDomain {
         }
     }
 
-    /// 四步步进体（FUN_6f036e70 族同形）：`[timer+0x4c]&1` 暂停位门→值源读
-    /// （+0x48 每步刷新）→推进 `[0x40]=[0x48]`→族对调用（到期弹出+fire
-    /// 循环）→尾推。`now`=值源读数（读数供给）。
+    /// 族步进（供给包装）：`src_048`=值源 `[族+0x48]` 读数供给。
+    ///
+    /// 引擎 `FUN_6f036e70` 的 dt 为调用方显式参（`ecx=&dt`）、`[族+0x48]`
+    /// 写方均未证（TIMER-ELAPSED-EV 适用范围）——产品供给规则＝**族级值源
+    /// 刷新差分**：有上次读数则 `dt=src_048−prev`，首步对齐
+    /// `dt=src_048−now_040`。差分为产品供给承载（普通减法，非引擎算子）；
+    /// 显式 dt 走 [`Self::step_family_with_dt`]（emu 对拍入口）。
     pub fn step_family(
         &mut self,
         family: usize,
         paused_bit_04c: bool,
-        now: f32,
+        src_048: f32,
     ) -> FamilyStepReport {
-        let fam = &mut self.families[family];
-        fam.now_040 = now; // 推进 [0x40]=[0x48]（尾推同值）
-        fam.tick_count_044 += 1;
+        let dt = match self.last_refresh_048[family] {
+            Some(prev) => src_048 - prev,
+            None => src_048 - self.families[family].now_040,
+        };
+        self.last_refresh_048[family] = Some(src_048);
+        self.step_family_with_dt(family, paused_bit_04c, src_048, dt)
+    }
+
+    /// 族步进核＝`FUN_6f036e70(ecx=&dt, edx=族)` 全形（E-0231 增补
+    /// （TIMER-ELAPSED-EV）② emu T6 位级定谳；事实J/刀11「推进
+    /// `[0x40]=[0x48]`」＝缺 dt 加法与余差尾写的近似＝勘误候选，本核按
+    /// emu 钉改）：
+    ///
+    /// - 暂停门 `byte[族+0x4c]&1` → eax=1 **零步进零 fire 且 `+0x40` 不写**
+    ///   （`0x6f036e79` jne 直跳尾；emu T6a）；
+    /// - `cand = soft_add([族+0x40], dt)`（`0x6f0529d0` 软定点加核）；
+    /// - 值源 ≤ cand → **推进支**：`carry=soft_sub(cand, 值源)`、ε 门
+    ///   `[0x6fb59470]`（=8.00000009e-07，位型 0x3556bf95——E-0250 钉，单源
+    ///   `WALKER_TOL_BITS`）冲零后 `[族+0x40]←值源`（`0x6f036ee7`，fire 前）
+    ///   →族对 `FUN_6f035100`/`FUN_6f034f90`→尾 `[族+0x40]←carry`（余差，
+    ///   `0x6f036efb`）；
+    /// - 值源 > cand → **空转支**：尾 `[族+0x40]←cand`，族对仅尾公共段
+    ///   `FUN_6f035100`（`0x6f036efe` 恰 1 次）。
+    ///
+    /// `src_048`=值源读数（供给）。**fire 收集阈值＝值源（两支同）**——
+    /// e0231.md:187 旧读「到期 `[timer+0x48]<=now`」沿守（节点批=due≤值源，
+    /// 与 TIMER-ELAPSED-EV 前产品形状一致）；族对弹出成员归属未证=沿留
+    /// （若引擎弹出基=cand，空转支 fire 晚一个步进增量——差异面登记）。
+    /// 推进支 handler 执行窗读数差（引擎=[+0x40] 值源 vs 产品=步进核返回后
+    /// 尾值）≤一个步进增量＝登记沿留。
+    pub fn step_family_with_dt(
+        &mut self,
+        family: usize,
+        paused_bit_04c: bool,
+        src_048: f32,
+        dt: f32,
+    ) -> FamilyStepReport {
+        self.families[family].tick_count_044 += 1; // 产品观察计数（含暂停帧）
         if paused_bit_04c {
-            return FamilyStepReport { fired: Vec::new() };
+            return FamilyStepReport {
+                fired: Vec::new(),
+                pair_6f035100_calls: 0,
+                pair_6f034f90_calls: 0,
+            };
         }
-        let mut fired = Vec::new();
-        // 到期批收集（每节点每步至多一次 fire——事实J「族序/到期序」步级
-        // 批形状）：先弹尽 due≤now 节点再逐个 fire/重臂——**period==0.0
-        // 退化节点（TimerStart(t,0,true,…)）重臂 due=now 不会再入本批**，
-        // 下一步再 fire；引擎 0 周期跨步行为未证=沿留注记（禁同批无限环）。
+        let cand = soft_add(self.families[family].now_040, dt);
+        let (fired, pair_1, pair_2) = if src_048 <= cand {
+            // 推进支：余差=cand−值源（软减）；ε 门冲零（`0x6f036ec0..ee2`
+            // comiss/cmova [0x6fbb81d4]）。
+            let mut carry = soft_sub(cand, src_048);
+            let carry_abs = f32::from_bits(soft_sub(carry, 0.0).to_bits() & 0x7fff_ffff);
+            if f32::from_bits(WALKER_TOL_BITS) > carry_abs {
+                carry = 0.0; // [0x6fbb81d4]=+0.0f
+            }
+            self.families[family].now_040 = src_048; // 0x6f036ee7 推进站（fire 前）
+            let fired = self.collect_and_fire(family, src_048);
+            self.families[family].now_040 = carry; // 0x6f036efb 尾推=余差
+            (fired, 2, 1)
+        } else {
+            // 空转支：尾推 cand（`0x6f036efb` 同站）；fire 阈值=值源（沿守
+            // e0231.md:187 到期批读法；尾公共段 `0x6f036efe` 恰 1 次）。
+            self.families[family].now_040 = cand;
+            let fired = self.collect_and_fire(family, src_048);
+            (fired, 1, 0)
+        };
+        FamilyStepReport {
+            fired,
+            pair_6f035100_calls: pair_1,
+            pair_6f034f90_calls: pair_2,
+        }
+    }
+
+    /// 到期批收集＋fire（阈值=`threshold`；形状沿旧：先弹尽 due≤阈值再逐个
+    /// fire/重臂——重臂 due=now+period 模型输入）。
+    fn collect_and_fire(&mut self, family: usize, threshold: f32) -> Vec<FireReport> {
         let mut due_batch: Vec<TimerNode> = Vec::new();
         loop {
             let due = self.families[family].heap.first().map(|n| n.due_04);
             let Some(due) = due else { break };
-            if due > now {
+            if due > threshold {
                 break;
             }
             let node = Self::heap_pop(&mut self.families[family].heap).expect("首元素恒在");
             due_batch.push(node);
         }
+        let mut fired = Vec::new();
         for node in due_batch {
             let r = self.fire_one(node);
             let rearmed = r.rearmed;
             fired.push(r);
             if rearmed {
                 let mut n = node;
-                n.due_04 = now + n.period; // 重臂体形状（语义未逐=模型输入）
+                n.due_04 = threshold + n.period; // 重臂体形状（语义未逐=模型输入）
                 self.insert(family, n);
             }
         }
-        FamilyStepReport { fired }
+        fired
     }
+}
+
+/// 「当前到期定时器」全局登记写站承载（E-0231 增补（TIMER-ELAPSED-EV）
+/// 关联面：Extended 槽3 fire 体 `0x6f043b70` @`0x6f043c20/25` 写
+/// `[0x6fb59828]=到期值(node+0x1c)`／`[0x6fb59830]=Extended 回调对象`——
+/// TimerStart 通道 family1 fire 现场写）。产品写站=执行域车道
+/// `execute_family1_fire` 的 `FireTarget::Timer` 分支（形状车道无目标映射
+/// ＝不写，登记）；读方（GetExpiredTimer 非槽5 通道）＝沿留未接线。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ExpiredTimerRegistration {
+    /// `[0x6fb59828]`＝`node+0x1c` 到期值（`FUN_6f043670` 第 2 参语义全形
+    /// 沿留＝显式输入；`None`=不冒充）。
+    pub expiry_value_01c: Option<f32>,
+    /// `[0x6fb59830]`＝Extended 回调对象（产品=定时器句柄承载）。
+    pub extended_handle: i32,
 }
 
 /// 定时器管理器域登记面（GameTick 下游——收窄 Pending）。
