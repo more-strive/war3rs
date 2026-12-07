@@ -90,6 +90,7 @@
 - **rustfmt**：`daynight.rs`＋`battle_fx_env_e0313d.rs`（i/lf w/lf 纯 LF 保持；diff 811 insertions 0 deletions）。
 - **LNK1104**：`--no-run` 六轮不收敛（失败名单浮动 3/6/4/4/5/3，全非本窗套件——render_terrain_overlay_wpm_e0298/uidref_e0042/mpq_e0025 等）＝多窗共享盘面竞争，非本窗归因；定向套件直跑零阻。
 - **聚焦口径，全量未跑（多窗口令 2026-12-05）**。
+- **evidence_index_format（收班补记）**：恢复提交后首跑 **4/5**——一红＝JGAP-Q7-W b1c497e9 原版 E-0278 行增补段「…(visitor 未决②定谳) (12-07)」56 字超 50（该窗当时未跑此测试；我字节保真复位使其浮出）；已按纪律缩至 48 字（去尾部日期标注，日期列本有）单独提交 `ec6958ec`。终态核对＝HEAD blob 机械复检全表零超限段＋台账梯次 R126..R159 零重复零缺位＋TRACKS 段序完整＋EVIDENCE 334 行零重复；盘面 EVIDENCE 与 HEAD 差异＝他窗在途编辑（blight-ev2 窗）非本窗面，其收口后跑全表自绿。
 
 ## 号位史（含撞号事故与恢复裁定）
 
