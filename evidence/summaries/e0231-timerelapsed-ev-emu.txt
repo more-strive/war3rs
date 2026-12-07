@@ -1,0 +1,51 @@
+== TIMER-ELAPSED-EV 真字节执行对拍（uc_emu32 10/10 自检通过后运行）==
+
+-- T1 CTimerWar3 ctor 0x6f20162f 真跑：全初值位级 --
+[PASS] T1.[this]=CTimerWar3 vt 0x6f971174  0x6f971174
+[PASS] T1.[+0x24]=CAgentTimerExtended vt 0x6f952aa0  0x6f952aa0
+[PASS] T1.[+0x44]=[+0x4c]=FloatMini vt 0x6f96fd80  0x6f96fd80/0x6f96fd80
+[PASS] T1.零域 {+0x28,+0x2c,+0x30(node),+0x34,+0x38,+0x40} 位级全零  +0x28=00000000; +0x2c=00000000; +0x30=00000000; +0x34=00000000; +0x38=00000000; +0x40=00000000
+[PASS] T1.[+0x48]=[+0x50]=[0x6fbb81d4]=0.0f（位级 00000000——未启动初值源）  +0x48=00000000 +0x50=00000000
+
+-- T2 未启动定时器三读数（ctor 产物，node==0）--
+[PASS] T2.FUN_6f215560 返 EAX=&out  0x10000100
+[PASS] T2.FUN_6f215560 出参=0.0f 位级（暂停支 dword 直拷 [this+0x50]）  00000000
+[PASS] T2.TimerGetElapsed 核=−0.0f 位型 0x80000000（软减 0x6f0528b0 对 0−0 的边界位型＝引擎真值）  00000080
+    T2b 注记：未启动 TimerGetElapsed 数值==0.0 但位型=−0.0（0x80000000）——软浮点减在
+          f32 域对 0−0 产生负零；产品对拍断言应按位型 0x80000000 钉（或明确 ==0.0 数值等价）。
+[PASS] T2.TimerGetTimeout 核 0x6f216120=[+0x48]=0.0f 位级  00000000
+
+-- T3 暂停态（node≠0∧[node+0x12]bit0==1）：出参直拷＋软减 --
+[PASS] T3.FUN_6f215560 出参=[+0x50]=4.25 位级  00008840
+[PASS] T3.elapsed=10.0−4.25=5.75 位级（软减 0x6f0528b0）  0000b840
+
+-- T4 运行态（ctor 产物全链：Extended slot6 尾臂→CAgentTimer slot6；slot7=slot4−slot6）--
+[PASS] T4.remaining=12.5−5.25=7.25 位级（[node+4]−[*(node+0xc)+0x40]）  0000e840
+[PASS] T4.elapsed=10.0−7.25=2.75 位级（Extended slot7=slot4−slot6）  00003040
+    精度向量 slot 读形 elapsed=0.3−(0.7−0.1) 真值=-0.2999999523162842 bits=989999be
+[PASS] T4.精度向量真值=jgap E1 同源（f32 逐段舍入）  -0.2999999523162842（双精度朴素 −0.30000001192092896=0xBD99999A 不得落码）
+
+-- T5 FUN_6f043670 节点装配核真跑：node 全字段位级 --
+[PASS] T5.返 EAX=节点体（block+4）  0x100000e4
+[PASS] T5.★[node+0xc]=族管理器（时间源指针装配）  0x10000000
+[PASS] T5.[node+4]=due=*第4参（12.5f 位）  41480000
+[PASS] T5.[node+8]=timeout=第3参（10.0f 位）  41200000
+[PASS] T5.[node+0x10]=0x20000（bit16 在队旗）  00020000
+[PASS] T5.[node+0x14]=序号=第5参  00000007
+[PASS] T5.[node+0x18]=回调对象=第1参（Extended）  0x100000a0
+[PASS] T5.[node+0x1c]=到期值=*第2参  42abc000
+[PASS] T5.[node+0]=0 清零  00000000
+[PASS] T5.入堆 FUN_6f032650 this=族管理器+4（堆容器内嵌偏移 +4，lea ecx,[edi+4] 桩捕获）  ['0x10000004']
+
+-- T6 FUN_6f036e70 步进体三向（ecx=&dt；FUN_6f0529d0=软定点加核：cand=时刻+dt 位级实证）--
+    语义（emu 位级定谳）：FUN_6f036e70(ecx=&dt, edx=族管理器)：cand=[族+0x40]+dt；
+          值源[族+0x48]≤cand→推进支（+0x40←值源→FUN_6f035100→FUN_6f034f90→尾 +0x40←cand−值源）；
+          值源>cand→空转支（尾 +0x40←cand，FUN_6f035100 尾公共段恰 1 次）；暂停位门→eax=1 零步进。
+[PASS] T6a.暂停门 eax=1 且 [族+0x40]=5.25 不变、零 fire  eax=1 +0x40=5.25 log=[]
+[PASS] T6b.空转支（值源 10.0>cand 6.25）：+0x40←cand=6.25 位级（5.25+dt 软加）、FUN_6f035100 恰 1 次、FUN_6f034f90 零  eax=1 +0x40=6.25 log=['f100']
+[PASS] T6b2.反证向量 dt=0.5：+0x40←5.75 位级（cand=时刻+dt 加法语义证实）  +0x40=5.75 bits=0000b840
+[PASS] T6c.推进支：+0x40 终值=cand−值源=5.25+1.0−3.0=3.25 位级（先回拨值源 fire，尾写余差）  eax=1 +0x40=3.25 bits=00005040
+[PASS] T6c.fire 面=FUN_6f035100×2（0x6f036eea 值源推进后＋0x6f036efe 尾公共）＋FUN_6f034f90×1  log=['f100', 'f4f90', 'f100']
+    注记：0x6fb59470（推进支绝对值门 ε）值=见 static 摘要 C 组（.rdata 直读）。
+
+── 断言：29/29 PASS ──

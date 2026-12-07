@@ -1,0 +1,406 @@
+[PASS] Game.dll SHA-256 基线  e04d1716603c075e…
+target: testdata\WarcraftIIIFrozenThrone\Game.dll
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+-- A ①FUN_6f215560 出参深体 --
+  [FUN_6f215560 全体]
+    0x6f215560: push ebp
+    0x6f215561: mov ebp, esp
+    0x6f215563: mov edx, ecx
+    0x6f215565: mov eax, dword ptr [edx + 0x30]
+    0x6f215568: lea ecx, [edx + 0x24]
+    0x6f21556b: test eax, eax
+    0x6f21556d: je 0x6f215584
+    0x6f21556f: test byte ptr [eax + 0x12], 1
+    0x6f215573: jne 0x6f215584
+    0x6f215575: mov edx, dword ptr [ecx]
+    0x6f215577: push dword ptr [ebp + 8]
+    0x6f21557a: call dword ptr [edx + 0x18]
+    0x6f21557d: mov eax, dword ptr [ebp + 8]
+    0x6f215580: pop ebp
+    0x6f215581: ret 4
+    0x6f215584: mov eax, dword ptr [ebp + 8]
+    0x6f215587: mov ecx, dword ptr [edx + 0x50]
+    0x6f21558a: mov dword ptr [eax], ecx
+    0x6f21558c: pop ebp
+    0x6f21558d: ret 4
+    0x6f215590: add ecx, 0xc8
+    0x6f215596: jmp 0x6f039860
+    0x6f21559b: int3 
+    0x6f21559c: int3 
+    0x6f21559d: int3 
+    0x6f21559e: int3 
+    0x6f21559f: int3 
+[PASS] A1.体界=0x6f215560..（暂停支 ret 4 @0x6f21558d 收尾）  末条 0x6f21559f
+[PASS] A2.运行支门=[edx+0x30]≠0∧[node+0x12]bit0==0
+[PASS] A3.运行支=转发 [this+0x24]vt+0x18(&out)（slot6）
+[PASS] A4.暂停/未启动支=*out←[this+0x50] 单条 dword 直拷（零算术零钳）
+[PASS] A5.返 EAX=&out（out 指针，两支同形）
+  [TimerGetRemaining 0x6f1f8f80 入口]
+    0x6f1f8f80: push ebp
+    0x6f1f8f81: mov ebp, esp
+    0x6f1f8f83: push ecx
+    0x6f1f8f84: mov ecx, dword ptr [ebp + 8]
+    0x6f1f8f87: call 0x6f1d0dd0
+    0x6f1f8f8c: test eax, eax
+    0x6f1f8f8e: jne 0x6f1f8f94
+    0x6f1f8f90: mov esp, ebp
+    0x6f1f8f92: pop ebp
+    0x6f1f8f93: ret 
+    0x6f1f8f94: lea ecx, [ebp - 4]
+    0x6f1f8f97: push ecx
+    0x6f1f8f98: mov ecx, eax
+    0x6f1f8f9a: call 0x6f215560
+    0x6f1f8f9f: mov eax, dword ptr [eax]
+    0x6f1f8fa1: mov esp, ebp
+    0x6f1f8fa3: pop ebp
+    0x6f1f8fa4: ret 
+[PASS] A6.勘误定谳：0x6f1f8f9a call 0x6f215560（E-0327 D1.2「0x6f215570」勘误候选成立）
+[PASS] A7.0x6f215570=FUN_6f215560 体内中段（test [eax+0x12],1 指令第 2 字节 0x40，非入口）  bytes@0x6f215570=40120175（f6 40 12 01 中段）
+[PASS] A8.FUN_6f2148d0 暂停支 0x6f214901 call 0x6f215560（jgap 在库对合）
+
+-- B CTimerWar3 ctor 与 CAgentTimerExtended --
+  [CTimerWar3 ctor 0x6f20162f 全体]
+    0x6f20162f: int3 
+    0x6f201630: push ebp
+    0x6f201631: mov ebp, esp
+    0x6f201633: push -1
+    0x6f201635: push 0x6f8c1c13
+    0x6f20163a: mov eax, dword ptr fs:[0]
+    0x6f201640: push eax
+    0x6f201641: sub esp, 0x10
+    0x6f201644: push esi
+    0x6f201645: push edi
+    0x6f201646: mov eax, dword ptr [0x6fb6a774]
+    0x6f20164b: xor eax, ebp
+    0x6f20164d: push eax
+    0x6f20164e: lea eax, [ebp - 0xc]
+    0x6f201651: mov dword ptr fs:[0], eax
+    0x6f201657: mov edi, ecx
+    0x6f201659: mov dword ptr [ebp - 0x10], edi
+    0x6f20165c: call 0x6f055c90
+    0x6f201661: lea ecx, [edi + 0x14]
+    0x6f201664: mov dword ptr [ebp - 4], 0
+    0x6f20166b: mov dword ptr [edi], 0x6f950bd0
+    0x6f201671: mov dword ptr [edi + 0xc], 0xffffffff
+    0x6f201678: mov dword ptr [edi + 0x10], 0xffffffff
+    0x6f20167f: call 0x6f055c90
+    0x6f201684: inc dword ptr [edi + 0x18]
+    0x6f201687: mov dword ptr [edi + 0x20], 0
+    0x6f20168e: mov dword ptr [edi], 0x6f971174
+    0x6f201694: mov dword ptr [edi + 0x28], 0
+    0x6f20169b: mov dword ptr [edi + 0x2c], 0
+    0x6f2016a2: xor eax, eax
+    0x6f2016a4: mov dword ptr [edi + 0x30], 0
+    0x6f2016ab: mov dword ptr [edi + 0x34], 0
+    0x6f2016b2: mov dword ptr [edi + 0x24], 0x6f952aa0
+    0x6f2016b9: mov dword ptr [edi + 0x38], eax
+    0x6f2016bc: mov dword ptr [edi + 0x40], eax
+    0x6f2016bf: mov dword ptr [edi + 0x44], 0x6f96fd80
+    0x6f2016c6: mov eax, dword ptr [0x6fbb81d4]
+    0x6f2016cb: mov dword ptr [edi + 0x48], eax
+    0x6f2016ce: mov dword ptr [edi + 0x4c], 0x6f96fd80
+    0x6f2016d5: mov eax, dword ptr [0x6fbb81d4]
+    0x6f2016da: mov dword ptr [edi + 0x50], eax
+    0x6f2016dd: mov eax, edi
+    0x6f2016df: mov ecx, dword ptr [ebp - 0xc]
+    0x6f2016e2: mov dword ptr fs:[0], ecx
+    0x6f2016e9: pop ecx
+    0x6f2016ea: pop edi
+    0x6f2016eb: pop esi
+    0x6f2016ec: mov esp, ebp
+    0x6f2016ee: pop ebp
+    0x6f2016ef: ret 
+[PASS] B1.ctor 终表写站 0x6f20168e mov [edi],0x6f971174（e0292 CTimerWar3 vt 对合）
+[PASS] B2.+0x24 内嵌=CAgentTimerExtended vt 0x6f952aa0（非 CAgentTimer 0x6f95254c——jgap 节勘误候选成立）  RTTI=.?AVCAgentTimerExtended@@
+[PASS] B3.+0x44/+0x4c 两枚 FloatMini（vt 0x6f96fd80）  RTTI=.?AVFloatMini@@
+[PASS] B4.+0x48/+0x50 初值=[0x6fbb81d4]（全局常量读装）
+[PASS] B5.零域初装 {+0x28,+0x2c,+0x30(node),+0x34}=0 立即数＋{+0x38,+0x40}=eax(xor eax,eax) 寄存器零
+  CAgentTimerExtended vt 0x6f952aa0 槽0..12: ['0x6f031fb0', '0x6f042f30', '0x6f0430d0', '0x6f043b70', '0x6f0433f0', '0x6f043600', '0x6f043900', '0x6f043460', '0x6f043a10', '0x6f043590', '0x6fa6ca10', '0x6f031fb0', '0x6f042f00']
+[PASS] B6.Extended 槽4/6/7/2/3=0x6f0433f0/0x6f043900/0x6f043460/0x6f0430d0/0x6f043b70
+[PASS] B7.jgap 所读 CAgentTimer 基表槽4/6=0x6f0433c0/0x6f0438c0（在库对合，非 Extended 表）
+  [CAgentTimerExtended slot6 0x6f043900 remaining getter]
+    0x6f043900: push ebp
+    0x6f043901: mov ebp, esp
+    0x6f043903: sub esp, 0x10
+    0x6f043906: push edi
+    0x6f043907: mov edi, ecx
+    0x6f043909: cmp dword ptr [edi + 0xc], 0
+    0x6f04390d: jne 0x6f043921
+    0x6f04390f: mov eax, dword ptr [ebp + 8]
+    0x6f043912: mov ecx, dword ptr [0x6fbb81d4]
+    0x6f043918: pop edi
+    0x6f043919: mov dword ptr [eax], ecx
+    0x6f04391b: mov esp, ebp
+    0x6f04391d: pop ebp
+    0x6f04391e: ret 4
+    0x6f043921: cmp word ptr [edi + 0x14], 0
+    0x6f043926: jbe 0x6f0439b7
+    0x6f04392c: mov eax, dword ptr [0x6fbb81d4]
+    0x6f043931: mov dword ptr [ebp - 4], eax
+    0x6f043934: movzx eax, word ptr [edi + 0x16]
+    0x6f043938: cmp eax, 1
+    0x6f04393b: jbe 0x6f043968
+    0x6f04393d: push 0x6fbb8324
+    0x6f043942: lea edx, [eax - 1]
+    0x6f043945: lea ecx, [ebp - 8]
+    0x6f043948: call 0x6f053b90
+    0x6f04394d: mov edx, eax
+    0x6f04394f: lea ecx, [ebp - 0xc]
+    0x6f043952: call 0x6f0527e0
+    0x6f043957: push eax
+    0x6f043958: lea edx, [ebp - 4]
+    0x6f04395b: lea ecx, [ebp - 0x10]
+    0x6f04395e: call 0x6f0529d0
+    0x6f043963: mov eax, dword ptr [eax]
+    0x6f043965: mov dword ptr [ebp - 4], eax
+    0x6f043968: mov edx, dword ptr [edi + 0xc]
+    0x6f04396b: lea ecx, [ebp - 8]
+    0x6f04396e: mov eax, dword ptr [edx + 0xc]
+    0x6f043971: add edx, 4
+    0x6f043974: add eax, 0x40
+    0x6f043977: push eax
+    0x6f043978: call 0x6f0528b0
+    0x6f04397d: lea eax, [ebp - 8]
+    0x6f043980: push eax
+    0x6f043981: lea edx, [ebp - 4]
+    0x6f043984: lea ecx, [ebp - 0x10]
+    0x6f043987: call 0x6f0529d0
+    0x6f04398c: cmp word ptr [edi + 0x16], 0
+    0x6f043991: mov eax, dword ptr [eax]
+    0x6f043993: mov dword ptr [ebp - 4], eax
+    0x6f043996: jbe 0x6f0439a9
+    0x6f043998: lea eax, [edi + 0x18]
+    0x6f04399b: push eax
+    0x6f04399c: lea edx, [ebp - 4]
+    0x6f04399f: lea ecx, [ebp - 0x10]
+    0x6f0439a2: call 0x6f0529d0
+    0x6f0439a7: mov eax, dword ptr [eax]
+    0x6f0439a9: mov ecx, dword ptr [ebp + 8]
+    0x6f0439ac: pop edi
+    0x6f0439ad: mov dword ptr [ecx], eax
+    0x6f0439af: mov eax, ecx
+    0x6f0439b1: mov esp, ebp
+    0x6f0439b3: pop ebp
+    0x6f0439b4: ret 4
+    0x6f0439b7: push dword ptr [ebp + 8]
+    0x6f0439ba: call 0x6f0438c0
+    0x6f0439bf: mov eax, dword ptr [ebp + 8]
+    0x6f0439c2: pop edi
+    0x6f0439c3: mov esp, ebp
+    0x6f0439c5: pop ebp
+    0x6f0439c6: ret 4
+[PASS] B8.Extended slot6：word[ecx+0x14]==0 → 0x6f0439ba call 0x6f0438c0（尾臂直调 CAgentTimer 版）
+[PASS] B9.Extended slot6 主臂同读形核心：node=[edi+0xc]、due=[node+4]、时间源=[node+0xc]+0x40
+[PASS] B9b.主臂分层读 *(node+0xc)+0x40（add eax, 0x40 @0x6f043974）
+[PASS] B10.Extended slot4：word==0 → 0x6f04344c call 0x6f0433c0（尾臂转发）
+[PASS] B11.ctor [edi+0x38]=eax(0) → word[+0x14]==0 构造后成立 → JGAP-EV 读形域成立面（0x6f2016b9）
+
+-- C ②时间源=族管理器单例；装配链与写站 --
+  [CAgentTimerExtended vt 槽2 0x6f0430d0 注册体（前段）]
+    0x6f0430d0: push ebp
+    0x6f0430d1: mov ebp, esp
+    0x6f0430d3: push ebx
+    0x6f0430d4: mov ebx, ecx
+    0x6f0430d6: push esi
+    0x6f0430d7: mov esi, dword ptr [0x6fbb82bc]
+    0x6f0430dd: push edi
+    0x6f0430de: cmp dword ptr [ebx + 0xc], 0
+    0x6f0430e2: je 0x6f0430e9
+    0x6f0430e4: call 0x6f0434f0
+    0x6f0430e9: mov eax, dword ptr [ebp + 0x18]
+    0x6f0430ec: test eax, eax
+    0x6f0430ee: je 0x6f0430f4
+    0x6f0430f0: or dword ptr [ebx + 0x10], 4
+    0x6f0430f4: cmp dword ptr [ebp + 0x14], 0
+    0x6f0430f8: je 0x6f0430fe
+    0x6f0430fa: or dword ptr [ebx + 0x10], 2
+    0x6f0430fe: test eax, eax
+    0x6f043100: je 0x6f043107
+    0x6f043102: mov eax, dword ptr [esi + 0x44]
+    0x6f043105: jmp 0x6f04310a
+    0x6f043107: mov eax, dword ptr [esi + 0x40]
+    0x6f04310a: mov ecx, dword ptr [ebp + 0xc]
+    0x6f04310d: mov dword ptr [ebp + 0x18], eax
+    0x6f043110: call 0x6f052f30
+    0x6f043115: mov ecx, 0x6fbb8324
+    0x6f04311a: mov esi, eax
+    0x6f04311c: call 0x6f052f30
+    0x6f043121: mov ecx, eax
+    0x6f043123: mov eax, esi
+    0x6f043125: cdq 
+    0x6f043126: idiv ecx
+    0x6f043128: mov edx, dword ptr [ebp + 0xc]
+    0x6f04312b: lea ecx, [ebp + 0xc]
+    0x6f04312e: push 0x6fbb8324
+    0x6f043133: mov word ptr [ebx + 0x14], ax
+    0x6f043137: call 0x6f053df0
+    0x6f04313c: mov esi, dword ptr [ebp + 0x18]
+    0x6f04313f: movzx ecx, word ptr [ebx + 0x14]
+    0x6f043143: mov eax, dword ptr [ebp + 0xc]
+[PASS] C1.注册体首读 esi=[0x6fbb82bc]（族管理器单例，e0231 xrefs 233 站对合）
+[PASS] C2.档位读 [esi+0x44]/[esi+0x40]（分层/常规当前时刻两档）
+[PASS] C3.层数=trunc(timeout) idiv trunc([0x6fbb8324]) → word[ebx+0x14]
+  [节点装配核 FUN_6f043670 全体]
+    0x6f043670: push ebp
+    0x6f043671: mov ebp, esp
+    0x6f043673: push esi
+    0x6f043674: push edi
+    0x6f043675: mov edi, ecx
+    0x6f043677: mov edx, dword ptr [edi + 0x38]
+    0x6f04367a: test edx, edx
+    0x6f04367c: jne 0x6f043692
+    0x6f04367e: push -2
+    0x6f043680: push 0x6fb7a8e0
+    0x6f043685: push edx
+    0x6f043686: lea ecx, [edi + 0x24]
+    0x6f043689: call 0x6f04d150
+    0x6f04368e: mov edx, eax
+    0x6f043690: jmp 0x6f043697
+    0x6f043692: mov eax, dword ptr [edx]
+    0x6f043694: mov dword ptr [edi + 0x38], eax
+    0x6f043697: inc dword ptr [edi + 0x3c]
+    0x6f04369a: lea esi, [edx + 4]
+    0x6f04369d: mov dword ptr [esi], 0
+    0x6f0436a3: mov eax, dword ptr [0x6fbb81d4]
+    0x6f0436a8: mov dword ptr [esi + 4], eax
+    0x6f0436ab: mov eax, dword ptr [ebp + 0x10]
+    0x6f0436ae: mov dword ptr [esi + 8], eax
+    0x6f0436b1: mov eax, dword ptr [ebp + 0x18]
+    0x6f0436b4: mov dword ptr [esi + 0x14], eax
+    0x6f0436b7: mov eax, dword ptr [ebp + 8]
+    0x6f0436ba: mov dword ptr [esi + 0x18], eax
+    0x6f0436bd: mov eax, dword ptr [ebp + 0xc]
+    0x6f0436c0: mov dword ptr [esi + 0x10], 0
+    0x6f0436c7: mov dword ptr [esi + 0xc], edi
+    0x6f0436ca: push esi
+    0x6f0436cb: mov ecx, dword ptr [eax]
+    0x6f0436cd: mov dword ptr [esi + 0x1c], ecx
+    0x6f0436d0: mov ecx, dword ptr [ebp + 0x14]
+    0x6f0436d3: mov ecx, dword ptr [ecx]
+    0x6f0436d5: mov dword ptr [esi + 4], ecx
+    0x6f0436d8: lea ecx, [edi + 4]
+    0x6f0436db: mov dword ptr [esi + 0x10], 0x20000
+    0x6f0436e2: call 0x6f032650
+    0x6f0436e7: pop edi
+    0x6f0436e8: mov eax, esi
+    0x6f0436ea: pop esi
+    0x6f0436eb: pop ebp
+    0x6f0436ec: ret 0x14
+[PASS] C4.自由链 [edi+0x38] pop / FUN_6f04d150 分配；[edi+0x3c] 计数++
+[PASS] C5.★node+0xc←族管理器（mov [esi+0xc], edi @0x6f0436c7＝时间源指针装配写站）
+[PASS] C6.node+4=*[ebp+0x14]（due，覆盖初装 [0x6fbb81d4]）；node+8=[ebp+0x10]（timeout）
+[PASS] C7.node+0x10=0x20000（bit16 在队）；+0x14=序号；+0x18=回调对象([ebp+8])；+0x1c=*[ebp+0xc]
+[PASS] C8.尾=入堆 FUN_6f032650（this=[edi+4] 族堆容器，栈参=node）
+[PASS] C9.链①TimerStart 步④ 0x6f22c0b3 call 0x6f0437e0（ecx=[edi+0x24] Extended）
+[PASS] C10.链②FUN_6f0437e0=引用计数壳，真注册=间接 call [eax+8]（Extended vt 槽2）@0x6f043865
+[PASS] C11.链③node 写回 [ebx+0xc]（=CTimerWar3+0x30）两臂 0x6f0431a4/0x6f0431f7
+  [族1 步进体 FUN_6f036e70 全体]
+    0x6f036e70: push ebp
+    0x6f036e71: mov ebp, esp
+    0x6f036e73: sub esp, 0xc
+    0x6f036e76: push esi
+    0x6f036e77: mov esi, edx
+    0x6f036e79: test byte ptr [esi + 0x4c], 1
+    0x6f036e7d: jne 0x6f036f05
+    0x6f036e83: push ebx
+    0x6f036e84: push edi
+    0x6f036e85: push ecx
+    0x6f036e86: lea edx, [esi + 0x40]
+    0x6f036e89: lea ecx, [ebp - 8]
+    0x6f036e8c: call 0x6f0529d0
+    0x6f036e91: movss xmm0, dword ptr [esi + 0x48]
+    0x6f036e96: lea ebx, [esi + 0x48]
+    0x6f036e99: comiss xmm0, dword ptr [ebp - 8]
+    0x6f036e9d: jbe 0x6f036ea4
+    0x6f036e9f: mov eax, dword ptr [ebp - 8]
+    0x6f036ea2: jmp 0x6f036ef9
+    0x6f036ea4: push ebx
+    0x6f036ea5: lea edx, [ebp - 8]
+    0x6f036ea8: lea ecx, [ebp - 4]
+    0x6f036eab: call 0x6f0528b0
+    0x6f036eb0: push 0x6fbb81d4
+    0x6f036eb5: lea edx, [ebp - 4]
+    0x6f036eb8: lea ecx, [ebp - 0xc]
+    0x6f036ebb: call 0x6f0528b0
+    0x6f036ec0: movss xmm0, dword ptr [0x6fb59470]
+    0x6f036ec8: mov ecx, esi
+    0x6f036eca: mov eax, dword ptr [eax]
+    0x6f036ecc: and eax, 0x7fffffff
+    0x6f036ed1: mov dword ptr [ebp - 0xc], eax
+    0x6f036ed4: comiss xmm0, dword ptr [ebp - 0xc]
+    0x6f036ed8: mov eax, dword ptr [ebp - 4]
+    0x6f036edb: cmova eax, dword ptr [0x6fbb81d4]
+    0x6f036ee2: mov dword ptr [ebp - 4], eax
+    0x6f036ee5: mov eax, dword ptr [ebx]
+    0x6f036ee7: mov dword ptr [esi + 0x40], eax
+    0x6f036eea: call 0x6f035100
+    0x6f036eef: mov ecx, esi
+    0x6f036ef1: call 0x6f034f90
+    0x6f036ef6: mov eax, dword ptr [ebp - 4]
+    0x6f036ef9: mov ecx, esi
+    0x6f036efb: mov dword ptr [esi + 0x40], eax
+    0x6f036efe: call 0x6f035100
+    0x6f036f03: pop edi
+    0x6f036f04: pop ebx
+    0x6f036f05: mov eax, 1
+    0x6f036f0a: pop esi
+    0x6f036f0b: mov esp, ebp
+    0x6f036f0d: pop ebp
+    0x6f036f0e: ret 
+[PASS] C12.暂停门 byte[族+0x4c]&1 → 零推进零 fire ret 1
+[PASS] C13.★族+0x40 写站双枚：0x6f036ee7=[值源推进后/fire 前]、0x6f036efb=尾推（事实J 字节级复核吻合）
+[PASS] C14.值源读 [esi+0x48] 与族对调用 FUN_6f035100/FUN_6f034f90（事实J 族对对合）
+  [CRT 初始化 thunk 窗]
+    0x6f001a30 (0x6fbb81d4): 33d2b9d481bb6fe954210500
+    0x6f002120 (0x6fbb8324): ba78000000b92483bb6fe961
+[PASS] C15.0x6fbb8324=120.0f（thunk mov edx,0x78; mov ecx,0x6fbb8324; jmp → FUN_6f053b90）  ba78000000b92483bb6f
+[PASS] C16.0x6fbb81d4=0.0f 恒常量（thunk xor edx,edx 明写 0 → FUN_6f053b90；33 d2 形编码）  33d2b9d481bb6f
+[PASS] C17.两常量 .text disp32 写站=0（45/4 接触站全读）＋落 .data BSS 零初始化窗  写站 d4=0 324=0；接触站 d4=45 324=4
+    落节: 0x6fbb81d4 in .data = BSS(零初始化) (va-sec=0x5f1d4 rsize=0x5f000)
+    落节: 0x6fbb8324 in .data = BSS(零初始化) (va-sec=0x5f324 rsize=0x5f000)
+
+-- D ③未启动定时器真值（静态面；位级执行见 emu 探针）--
+[PASS] D1.未启动=node==0（ctor +0x30=0）→ FUN_6f215560 暂停支 *out=[+0x50]=[0x6fbb81d4]=0.0f
+[PASS] D2.TimerGetElapsed 暂停支=timeout−remaining=0.0f−0.0f=0.0f（软减 0x6f0528b0，jgap 在库）
+  [TimerGetTimeout 0x6f1f8fb0 被调 0x6f216120]
+    0x6f216120: push ebp
+    0x6f216121: mov ebp, esp
+    0x6f216123: mov eax, dword ptr [ebp + 8]
+    0x6f216126: mov ecx, dword ptr [ecx + 0x48]
+    0x6f216129: mov dword ptr [eax], ecx
+    0x6f21612b: pop ebp
+    0x6f21612c: ret 4
+[PASS] D3.TimerGetTimeout 读形=[+0x48]（jgap/e0327 D1 在库对合；未启动=0.0f）  0x6f216120: push ebp; 0x6f216121: mov ebp, esp; 0x6f216123: mov eax, dword ptr [ebp + 8]; 0x6f216126: mov ecx, dword ptr [ecx + 0x48]; 0x6f216129: mov dword ptr [eax], ecx; 0x6f21612b: pop ebp
+[PASS] D4.FloatMini 落位：+0x4c 统计对象 vt 槽0 被 PauseTimer 核调（e0269 补记十勘正＝(&remaining,1)）
+
+-- E 关联面（本窗连带发现）--
+[PASS] E1.Extended 槽3 fire 体写 [0x6fb59828]=到期值(node+0x1c)/[0x6fb59830]=Extended @0x6f043c20/25（当前到期定时器全局登记写站）
+[PASS] E2.长时分层臂 word[+0x16]-- 延展（FUN_6f043260 重挂，[edi+0xc]=新节点）
+[PASS] E3.FUN_6f1e5d70=ctx+FUN_6f26b670(5) 会话槽5 读（在库对合；不读 0x6fb59828/30——读方沿留）
+
+    定谳：
+      ① FUN_6f215560=CTimerWar3 通用 remaining 读面（thiscall ECX、栈参=&out、ret 4、返 EAX=&out）：
+         运行支（node≠0∧[node+0x12]bit0==0）转发 [this+0x24] CAgentTimerExtended vt+0x18（slot6=0x6f043900）；
+         暂停/未启动支 *out=[this+0x50] 单条 dword 直拷（零算术零钳零位转换）。
+         消费：TimerGetElapsed 暂停支=[+0x48]−*out（软减）；TimerGetRemaining 实调 0x6f215560；
+         PauseTimer 核以 *out 交 [+0x4c] FloatMini vt 槽0 记录。
+      ② 时间源结构=族管理器单例 [0x6fbb82bc]（事实J 族对象）：slot6 读形 [node+4]−[*(node+0xc)+0x40]
+         即 due−族+0x40 当前时刻。装配=TimerStart 每次调用即装配（非创建时）：TimerStart→FUN_6f22c070
+         步④→FUN_6f0437e0 壳→Extended vt 槽2 0x6f0430d0（读族+0x40/+0x44 档当前时刻、层数=trunc(timeout)/120）
+         →FUN_6f043670 节点装配核（node+0xc←族管理器 @0x6f0436c7、+4=due、+8=timeout、+0x10=0x20000、
+         +0x14=序号、+0x18=Extended 回调、+0x1c=到期值）→node 写回 [CTimerWar3+0x30]。族+0x40 写方=
+         族1 步进体 FUN_6f036e70 双站（0x6f036ee7=[族+0x48] 值源推进/0x6f036efb 尾推）；暂停位 byte[族+0x4c]&1
+         →零推进零 fire。0x6fbb8324=120.0f 分层档位（CRT thunk）；0x6fbb81d4=0.0f 恒常量（BSS+thunk+零写站三证）。
+      ③ 未启动定时器（TimerStart 未调，node==0）：TimerGetRemaining=[+0x50]=0.0f、TimerGetElapsed=
+         0.0f−0.0f=0.0f、TimerGetTimeout=[+0x48]=0.0f——三读数全 0.0f（位级 0x00000000，emu 对拍锁死）。
+         产品 TIMER-ELAPSED-W「零态记录承载」＝引擎真值复刻，非近似。
+      勘误三则：E-0327 D1.2「0x6f215570」=FUN_6f215560 体内中段非入口；JGAP-EV 节 CTimerWar3+0x24
+         内嵌类=CAgentTimerExtended（vt 0x6f952aa0）非 CAgentTimer（0x6f95254c），运行支 getter=Extended 版
+         0x6f0433f0/0x6f043900（word[+0x38]==0 ctor 初装域尾臂直调 CAgentTimer 版=JGAP 读形成立面）；
+         E-0269 补记十「队列/节点提取」读法勘正=出参 remaining 值、返回 &out 指针（PauseTimer 核实参=&n 非 node）。
+      沿留：Extended 分层钟臂（word[+0x38]≠0，0x6fbb8324=120.0f 档位+FUN_6f053b90/527e0/529d0 组合链）
+         位级未标定；0x6fb59828/0x6fb59830 读方（GetExpiredTimer 非槽5 通道）；Extended slot2 尾订阅段
+         （FUN_6f038ad0+源对象链）；FUN_6f043670 第2参（&timeout 组合槽）→node+0x1c 语义；FloatMini 类全形。
+
+── 断言：45/45 PASS ──
