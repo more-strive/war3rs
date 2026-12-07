@@ -10,10 +10,11 @@
 
 | 公共项 | 单源位置 | 适用面 | 消费锚（建档时点） |
 |---|---|---|---|
-| softfloat 软浮点 | `world_runtime/softfloat.rs`：`soft_mul/add/sub/div/rcp/f32_to_i32/frac/fmod/sqrt/int_to_f32` | 任何转录原版浮点运算的刀；全 crate 消费（含 render `vstream_station.rs`、game_hud `portrait.rs` re-export） | `script_runtime/jass_math.rs`、`world_runtime/motion_*`、`attack_*` |
+| softfloat 软浮点 | `math/softfloat.rs`：`soft_mul/add/sub/div/rcp/f32_to_i32/frac/fmod/sqrt/int_to_f32`（2026-12-07 R3 自 world_runtime 迁入；旧路径 `world_runtime/softfloat.rs` 为 `pub use` 壳、第二刀删，新代码一律走 `crate::math::softfloat`） | 任何转录原版浮点运算的刀；全 crate 消费（含 render `vstream_station.rs`、game_hud `portrait.rs` re-export） | `script_runtime/jass_math.rs`、`world_runtime/motion_*`、`attack_*` |
+| true_mod 软取模 | `math/true_mod.rs`（2026-12-07 R1 自 `render/anima_seqclock.rs` 迁入；旧路径为 `pub use` 壳） | 帧回绕取模；render/sim 两侧一律向下引用 `math` 单源 | `render/anima_seqclock.rs`、`world_runtime/unit_anim/clock.rs` |
 | 引擎三角 | `script_runtime/jass_math.rs`：`soft_sin/soft_cos/soft_atan2`（E-0269 位级转录） | script_runtime ↔ world_runtime 双向共享 | `tick_exec/native/math.rs`、`motion_walk_step.rs`、`misc_ui_flow/math_str.rs` |
-| TableRng 引擎 RNG | `script_runtime/jass_rng.rs`（头注释即单源声明） | 三个取用方委托单源：JASS 流 `JassRng`、`render::particle2::StormRng`、`glue::seqreq::SpriteRng`；新增 RNG 消费面一律走此单源 | `world_runtime/fx_env/lightning.rs`、`misc_ui_flow/math_str.rs` |
-| cvttss2si / ARGB 打包 | `world_runtime/fx_env/mod.rs`：`cvttss2si_i32`（非有限→i32::MIN）、`pack_argb_unclamped_f32` | x86 语义转录；render 消费 world_runtime 单源 | `render/terrain_cliff_fallback/*`、fx_env 各文件 |
+| TableRng 引擎 RNG | `script_runtime/jass_rng.rs`（头注释即单源声明） | 三个取用方委托单源：JASS 流 `JassRng`、`render::particle2::StormRng`、`seqreq::SpriteRng`（2026-12-07 R2 自 `glue::seqreq` 迁 crate 根）；新增 RNG 消费面一律走此单源 | `world_runtime/fx_env/lightning.rs`、`misc_ui_flow/math_str.rs` |
+| cvttss2si / ARGB 打包 | `math/cvtt.rs`：`cvttss2si_i32`（非有限→i32::MIN；2026-12-07 R3 自 fx_env 迁入，旧路径为转发壳）；`pack_argb_unclamped_f32` 仍在 `world_runtime/fx_env/mod.rs` | x86 语义转录；纯算术原语 render/sim 两侧一律向下引用 `math` 单源（2026-12-07 R3 起，原「render 消费 world_runtime 单源」读法作废） | `render/terrain_cliff_fallback/*`、fx_env 各文件 |
 | CryptTable | `mpq/crypt.rs`（hash_string/decrypt/table_key） | 任何 MPQ 哈希/解密需求 | mapload、objdb、assetflow、uidref、game_hud、menuflow |
 | zlib 段解压 / crc32 | `mpq/inflate.rs`、`save::crc32`（表 0x6fa69168 同源） | 跨域复算复用（replay 先例） | `replay.rs` |
 | harness::json | `harness/json.rs`（parse/JsonValue） | workspace 唯一 JSON 实现，刻意零 serde；跨 crate（war3-recorder） | war3-recorder `envinfo/assemble/plan/input` |

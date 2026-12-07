@@ -73,11 +73,11 @@
 
 **落地（刀 4，2026-12-07）**：
 - `true_mod` 已在刀 1 下沉（`math/true_mod.rs`）。
-- `softfloat.rs` 整族（544 行）→ `math/softfloat.rs`，**内容逐字不变**；原位置收缩为 `pub use crate::math::softfloat::*` 壳，49 个消费方的 `world_runtime::softfloat::*` 零改动。
-- `cvttss2si_i32` → `math/cvtt.rs`（子模块名取 `cvtt` 而非计划里的 `cvttss2si`，与 `softfloat`/`true_mod` 的短名风格一致）；`fx_env/mod.rs` 改 `pub use` 转发，其内部 `super::cvttss2si_i32` 与 8 处外部旧路径零改动。
+- `softfloat.rs` 整族（544 行）→ `math/softfloat.rs`，**内容逐字不变**；原位置收缩为 `pub use crate::math::softfloat::*` 壳，43 个消费方文件（53 处字样）的 `world_runtime::softfloat::*` 零改动。
+- `cvttss2si_i32` → `math/cvtt.rs`（子模块名取 `cvtt` 而非计划里的 `cvttss2si`，与 `softfloat`/`true_mod` 的短名风格一致）；`fx_env/mod.rs` 改 `pub use` 转发，其内部 `super::cvttss2si_i32` 与旧路径消费（fx_env 4 子文件＋mod 转发＋4 测试文件，共 27 处字样）零改动。
 - render 侧 4 文件改指 `crate::math`：`vstream_station.rs`（`soft_add`/`soft_mul`）、`terrain_cliff_fallback/{index_body,vertex_fill,walk}.rs`（`cvttss2si_i32`）。
 - 额外一处：`index_body.rs` 的 intra-doc 链接（原指 `world_runtime::fx_env::image_splat::ImageRecord::calc_subdiv`）降为代码字体——doc link 也会在 rustdoc 面形成跨层依赖，验收②按字面执行。
-- **兼容壳未删**（第二刀）：49 处 `softfloat` 消费方 + 8 处 `cvttss2si` 旧路径仍在用壳，属账目化的收尾项，不影响分层正确性（真身已在 `math`）。
+- **兼容壳未删**（第二刀）：53 处（43 文件）`softfloat` 字样 + 27 处（9 文件）`cvttss2si` 旧路径仍在用壳（2026-12-07 复核实测，原记「49＋8」无口径），属账目化的收尾项，不影响分层正确性（真身已在 `math`）。
 
 **验收**：`cargo check -p war3` 与 `--no-default-features` 双面绿；`grep` 断言：`world_runtime/` 内不再出现 `crate::render`，`render/` 内不再出现 `crate::world_runtime::{softfloat,fx_env,anima_seqclock}`。软浮点原语必须有既有回归套件在跑（`battle_fmod_e0330` 等），数值不得变化。
 
@@ -164,7 +164,7 @@
 ## 未决项
 
 - R1：`--no-default-features` 下可能另有同类穿孔，数量未知，首刀只量。
-- R3：**已销账（刀 4）**。`grep` 双断言实测为空：`world_runtime/` 内无 `crate::render`；`render/` 内无 `world_runtime::{softfloat,fx_env,anima_seqclock}`（含 doc link）。宿主 trait 反转（`world_scene/pose.rs` → `unit_anim::present`）按计划保留。
+- R3：**已销账（刀 4）**。`grep` 双断言实测为空：`world_runtime/` 内无 `crate::render`；`render/` 内无 `crate::world_runtime::{softfloat,fx_env,anima_seqclock}`（含 doc link；按验收原文 `crate::` 前缀口径——`index_body.rs:10` 注释尚有 `world_runtime::fx_env::…` 纯文本残留，非链接、R3 起自注不走 intra-doc）。宿主 trait 反转（`world_scene/pose.rs` → `unit_anim::present`）按计划保留。
 - R4：**已销账（刀 3）**。落地前重查 `attach_world|attach_tick_consumer|world_ticks(` 全仓产品调用点仍为 0，未见他窗新接入。
 - R5：`refresh` 三段是否可切成无共享状态的纯函数，需看帧树走查的可测性后定。
 
@@ -202,24 +202,25 @@
 ### 刀 4——2026-12-07，R3 剩余（softfloat 族＋cvtt 下沉）
 
 - **前置**：他窗停止开发，留 21 个在途条目；本窗先代收尾为三笔（`0cae1c8c`/`739b4d39`/`fabe8322`），并回退两处误删（`docs/evidence/e0313.md` 的「消费注记四」134 行、`battle-parity-ledger.md` 的 R131+R132 两整段——均在 HEAD 里有账、无迁移去向）。`softfloat.rs` 落定后才动它。
-- **softfloat**：`world_runtime/softfloat.rs`（544 行，零 `crate::` 依赖）整体搬 `math/softfloat.rs`，内容逐字不变；原位置变 `pub use` 壳。49 个消费方零改动。
+- **softfloat**：`world_runtime/softfloat.rs`（544 行，零 `crate::` 依赖）整体搬 `math/softfloat.rs`，内容逐字不变（仅新增 5 行迁移头注）；原位置变 `pub use` 壳。43 个消费方文件（53 处字样）零改动。
 - **cvtt**：`cvttss2si_i32` 从 `fx_env/mod.rs` 提取到新模块 `math/cvtt.rs`（新增 1 例位形锚：±0／向零截断／NaN/±Inf/2^31 越界→`i32::MIN`；−2^31 属下界内正常转换、与越界形同值）。`fx_env` 改转发，内部 `super::` 用法零改动。
 - **render 侧 4 文件改指 `crate::math`**：`vstream_station.rs`、`terrain_cliff_fallback/{index_body,vertex_fill,walk}.rs`。
-- **验收实测**：`world_runtime/` 内 `crate::render` 为空；`render/` 内 `world_runtime::{softfloat,fx_env,anima_seqclock}` 为空（含 doc link——`index_body.rs` 那处原为 intra-doc 链接，已降为代码字体）。
+- **验收实测**：`world_runtime/` 内 `crate::render` 为空；`render/` 内 `crate::world_runtime::{softfloat,fx_env,anima_seqclock}` 为空（含 doc link——`index_body.rs` 那处原为 intra-doc 链接，已降为代码字体；该行注释仍存 `world_runtime::fx_env::…` 纯文本，非链接、不计断言）。
 - **验证**：`cargo check -p war3 --all-targets` EXIT=0；`--no-default-features` EXIT=0；`lib math::` 9 passed；渲染侧 5 套件 56 passed（render_frame3d 11／render_splat_w_e0300 18／render_terrain_cliff_shadow 16／render_terrain_cliff_stategl 4／render_terrain_w13_e0300 7）；FX/HUD 5 套件 66 passed（battle_fx_env_e0313b 8／e0313c 6／e0313d 6／battle_hud_e0333 28／e0333d 18）；计划点名的 `battle_fmod_e0330` 9 passed。全量未跑（沿定向口径）。
-- **遗留**：兼容壳未删（第二刀），49＋8 处旧路径仍走壳；不影响分层正确性。
+- **遗留**：兼容壳未删（第二刀），53＋27 处旧路径仍走壳（43＋9 文件）；不影响分层正确性。
 
 ### 刀 5——2026-12-07，全量收口（R1–R4 无回归）
 
 - **前提**：其余开发窗口已停止，多窗口令（2026-12-05）解除，本窗可跑全量。
 - **命令**：`./war3rs.ps1 test`（`cargo test --workspace`）＋ `cargo test --workspace --no-fail-fast`（取完整失败清单）。
-- **结果**：**395 个测试目标、4413 例**——4409 例通过，**4 例挂**（集中在 2 个目标：lib 与 `menu_panel_alpha_fix_e0307`）。
+- **结果**：**395 个测试目标、4413 例**——4409 例通过，**4 例挂**（集中在 2 个目标：lib 与 `menu_panel_alpha_fix_e0307`）。目标构成（2026-12-07 复核钉口径）：393 个集成测试文件 − 4 个非默认特性门控（`harness_consumer_e0107`［harness］、`fontraster_e0217`［fontraster］、`preview_pack_e0216`／`font_pixels_e0235`［render+fontraster］）＝389 可跑集成＋5 个 lib/bin 单元目标＋1 个 Doc-tests＝395。
 - **4 挂全部为既有，与本计划四刀无因果关系**：
   1. `fdf::fields::listboxitem_apply` 3 例（`pack_chain_and_shift_map`／`apply23_body_order`／`predicate_short_circuit`）——来自 `1d12f15c`（12-06 M-MISC-W2），该窗只跑了 `lib glue::` 过滤、未跑 `lib` 全量。三处均为**断言与自身输入不自洽**：①`chans=[1.0,0,0,1.0]` 只有两个 255，不可能只落低 16 位却期望 `0x0000FFFF`（`map_b` 是 `map_a` 的镜像，结果同为 `0xFF0000FF`）；②`gate=6`＝bit1+bit2 同置，实现写两站，断言写 `len==1` 且取 `WRITE2`；③`arg=1`⇒键 `0xaa`，而 `exists` 闭包只认 `0xa8`，返回 1 才是正确的，断言写 0。产品实现与函数文档语义一致。
   2. `menu_panel_alpha_fix_e0307::warp_top_right_panel_parts_render_nonzero_at_stand`——part#13 实测 4331 ≠ 基线 4446。**既有红有档案**：`ca20d90d`（12-05）、`81752543`（12-05）记为「e0307 既有红 1」；`c697240b`（12-06）记作「part#9 2991≠2990——纯 HEAD 基线复跑同值＝HEAD 既有非本刀，R100 在档实案」。现 part#9 已对齐 2990、红点漂到 part#13。单套件连跑两次确定性复现 4331；同套件 12 个既有部件的像素数（7200/7800/2990/1728/1791/3690 等）**逐一对齐**——全局渲染改动不可能只让一个部件偏离，四刀亦全为等值搬移（R3 对渲染文件只改 `use` 路径，实现逐字复制）。
 - **结论**：R1–R4 收口成立，无回归引入。
 - **踩坑（两条，均已规避）**：
-  1. **cargo 默认 fail-fast**：`./war3rs.ps1 test` 在 lib 一红即终止，406 个集成套件根本没跑，只看首轮输出会误判"全量已跑"。取全貌必须 `--no-fail-fast`。
+  1. **cargo 默认 fail-fast**：`./war3rs.ps1 test` 在 lib 一红即终止，389 个可跑集成套件根本没跑（393 个集成文件中 4 个被 harness/fontraster 门控；2026-12-07 复核订正，原记「406」无口径支撑），只看首轮输出会误判"全量已跑"。取全貌必须 `--no-fail-fast`。
   2. **`Start-Process` 代理变量大小写冲突**：本会话进程环境里 `HTTPS_PROXY` 与 `https_proxy` 并存（Windows 不区分大小写），`war3rs.ps1` 的 `Start-Process` 构环境字典直接抛 `已添加项`；需在同一 PowerShell 进程内反复 `SetEnvironmentVariable(null)` 清干净再设回单套大写，然后立即调用脚本（清理不能跨调用，每次新进程都会重新继承双份）。
 - **内存纪律**：全量以 `CARGO_BUILD_JOBS=3` 跑（31.5 GB 机器，可用仅约 3.6 GB）；耗时：首轮编译+lib 约 10m25s，`--no-fail-fast` 全量 11m40s。
+- **口径订正（2026-12-07 复核，纯文档笔）**：①本节与刀 4 的「49 个消费方／8 处外部旧路径／406 个集成套件」三个计数无可复现口径，已按实测订正（softfloat 旧路径 53 处/43 文件＝`grep -rn world_runtime::softfloat crates/war3/{src,tests}`；cvtt 旧路径 27 处/9 文件＝同法排除 `math/cvtt.rs` 与已改指 `crate::math` 的 render 直引；fail-fast 首轮未跑的可跑集成套件 389 个）；②未决项 R3 与刀 4 验收记录补回验收原文的 `crate::` 前缀（`index_body.rs:10` 注释纯文本残留非链接，不计断言）；③收口提交（16:42）后他窗仍落两笔纯文档提交（`f03f9ccc`/`c89f28e8`，SELVIS-EV 收班回填），代码基线未动，收口结论不受影响——「其余窗口已停止」按「已停止落码」口径理解；同窗 `docs/CONVENTIONS.md` §1 公共项表三行改指 math/seqreq 新单源并补 `true_mod` 行（R2/R3 迁移未同步的活文档）。
 - **待办（不属本计划）**：上述 4 例需另开一刀处置——3 例是测试断言笔误（改断言即可，需附证据链）；e0307 的 part#13 属像素基线漂移，要先判定是渲染实现偏差还是基线过期（`E-0307` 事实⑤读数），不可直接改期望值。
