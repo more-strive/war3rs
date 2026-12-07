@@ -375,13 +375,55 @@ impl TickExecCore {
                     _ => 0,
                 },
             }),
-            // FUN_6f1e5b40：player 门→FUN_6f24d5e0 核=FUN_6f661060 walker
-            // 走查累加（visitor FUN_6f24d610 体未逐=未决②）。
-            "GetTournamentScore" => Err(unsupported(
-                name,
-                "锦标赛分走查 visitor FUN_6f24d610 体未逐（E-0278 面③）",
-                0x6f1e_5b40,
-            )),
+            // FUN_6f1e5b40（(Hplayer;)I，E-0278 面③＋增补 e 批未决②定谳）：
+            // player 解析门→FUN_6f24d5e0 核＝FUN_6f661060(FUN_6f24d610,&out,
+            // 0x18,byte[player+0x30]槽,6,0x1f) 走查累加返和（walker=SEH 通用
+            // 对象枚举查询，e0250 沿留⑳——产品=owner==slot∧非 removed 行遍历，
+            // 走查序引擎未钉〔和可交换〕=BTreeMap 句柄序）。visitor 体级（raw
+            // e0278e 伪码全文）：[unit+0x5c]&0x40000000 跳过门**括全累加体**→
+            // 贡献=FUN_6f66a020()+FUN_6f671380()+max(0,[[unit+0x1f0]+0x8c])
+            // （英雄段门=race 字节 [+0x33]∈'A'..'Z'∧[+0x1f0]≠0〔伪码内冗余
+            // 复测跳过门=外门括含，等价转录〕——产品承载=[+0x1f0]='AHer'
+            // CAbilityHero 记录指针〔E-0308 FindAbility 快表 0x41486572〕=
+            // rec.hero、[rec+0x8c]=HeroState.xp、race 门=is_hero_unit_id 同
+            // 谓词〔obj_id 首字母，IsUnitType case0 同读法〕；hero 记录在册
+            // ⟺is_hero_unit_id——引擎两门独立性的第三态面〔非英雄带英雄
+            // 记录〕产品不构形=如实注记）。双 stat FUN_6f66a020/FUN_6f671380
+            // 两体未入档＝依赖接口显式输入域（tournament_unit_stat_register
+            // 注入；缺行=0 贡献，语义不猜）。max(0,·)=负英雄分钳 0。
+            // player 门 None=解析失败返 0 同形（GetPlayerStructureCount 先例）。
+            "GetTournamentScore" => {
+                let sum = match player_slot_of(handle_arg(args, 0)) {
+                    Some(slot) => self
+                        .units
+                        .iter()
+                        .filter(|(_, rec)| rec.owner == slot && !rec.removed)
+                        .map(|(handle, rec)| {
+                            // 跳过门（幻象位 bit30）括全累加体：该员零贡献。
+                            if rec.flags_5c & 0x4000_0000 != 0 {
+                                return 0;
+                            }
+                            let (stat_a, stat_b) = self
+                                .tournament_unit_stats
+                                .get(handle)
+                                .copied()
+                                .unwrap_or((0, 0));
+                            // 英雄段：race∈'A'..'Z'∧[+0x1f0]≠0→[[+0x1f0]+0x8c]，
+                            // max(0,·) 正值钳。
+                            let hero_score = match rec.hero.as_ref() {
+                                Some(hero) => hero.xp.max(0),
+                                None => 0,
+                            };
+                            stat_a + stat_b + hero_score
+                        })
+                        .sum::<i32>(),
+                    None => 0,
+                };
+                Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: sum,
+                })
+            }
             // FUN_6f1e7fb0（asm 手解 30B）：mov ecx,0xd; call 解析器→
             // [eax+0x10]→[eax]→test→**flags 字节+4 bit0x40**（jz→0）。
             "IsNoDefeatCheat" => Ok(Slot {

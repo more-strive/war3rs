@@ -315,6 +315,14 @@ impl TickExecCore {
         self.typed_unit_names.insert(name.to_string(), fourcc);
     }
 
+    /// 锦标赛分走查逐单位「双 stat」贡献显式注入（E-0278 未决②定谳：visitor
+    /// FUN_6f24d610 累加 `FUN_6f66a020()`＋`FUN_6f671380()`——两体未入档＝
+    /// 依赖接口显式输入沿留，语义不猜；`GetTournamentScore` 走查消费，缺行=0
+    /// 贡献）。
+    pub fn tournament_unit_stat_register(&mut self, unit: i32, stat_a: i32, stat_b: i32) {
+        self.tournament_unit_stats.insert(unit, (stat_a, stat_b));
+    }
+
     // ===== E-0328 M2-W 桥辅助面 =====
 
     /// 非 AI 剩余六族域只读视图。

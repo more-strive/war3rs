@@ -362,6 +362,12 @@ pub struct TickExecCore {
     /// 类型名→fourCC（E-0278m：FUN_6f1c2870=FUN_6f1c8450 objdb 名查→
     /// [rec+0x18]——objdb 有效定义快照未集成〔U-D1〕=显式供给面）。
     typed_unit_names: BTreeMap<String, i32>,
+    /// 锦标赛分走查逐单位「双 stat」贡献显式输入域（E-0278 未决②定谳：visitor
+    /// FUN_6f24d610 逐员累加 `FUN_6f66a020()`＋`FUN_6f671380()`——两体查库未入档
+    /// ＝依赖接口显式输入沿留（ECX=unit thiscall；语义候选 HP/双 stat 等**不
+    /// 落码不猜**）；键=单位句柄，值=(FUN_6f66a020 贡献, FUN_6f671380 贡献)；
+    /// 缺行=0 贡献（GetLocalizedHotkey 缺省 0 同形）。
+    tournament_unit_stats: BTreeMap<i32, (i32, i32)>,
     /// 类型树子关系（E-0278m：config+0x16c/+0x170 子列表——FUN_6f323bd0
     /// 计数/FUN_6f323bf0 取子；显式供给面）。
     typed_children: BTreeMap<i32, Vec<i32>>,
@@ -704,6 +710,7 @@ impl TickExecCore {
             sound_environment: None,
             next_sound_handle: SOUND_HANDLE_BASE,
             units: BTreeMap::new(),
+            tournament_unit_stats: BTreeMap::new(),
             next_unit_handle: UNIT_HANDLE_BASE,
             world_store: crate::entity_store::EntityStore::new(),
             unit_entity: BTreeMap::new(),

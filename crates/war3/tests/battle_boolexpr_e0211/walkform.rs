@@ -402,9 +402,10 @@ endfunction
 /// 断走」门在原生路径不可达——原生回调恒为跳板 FUN_6f2123d0（恒返 1；非零错误
 /// 走 FUN_6f7e3900 后仍恒返 1，E-0269）⇒ 全成员必执行。产品承载＝首跳 Err 结局
 /// （结构化拒＝引擎跳板错误形）不影响走查续行、后继照走。拒面发生器＝
-/// `GetTournamentScore(null)`（presentation 臂无条件结构化拒：锦标赛分走查
-/// visitor FUN_6f24d610 体未逐＝E-0278 面③界外深体；旧发生器 `DestroyForce`
-/// 已落延迟关系解除请求登记静默形〔E-0292 消费 R137〕不再拒）。
+/// `GetTriggerUnit()`（零参：fire 事件源槽缺席＝E-0263 §5 结构化拒——走查
+/// 回调无 fire 窗恒拒；旧发生器 `GetTournamentScore(null)` 已落真臂
+/// 〔E-0278 面③未决②定谳消费＝JGAP-Q7-W〕不再拒；更旧发生器
+/// `DestroyForce` 已落延迟关系解除请求登记静默形〔E-0292 消费 R137〕）。
 #[test]
 fn forgroup_member_run_error_walk_continues_trampoline_always_one() {
     let src = "
@@ -418,7 +419,7 @@ endglobals
 function gcb3 takes nothing returns nothing
     set acts3 = acts3 + 1
     if GetEnumUnit() == ua3 then
-        call GetTournamentScore(null)
+        call GetTriggerUnit()
     endif
 endfunction
 function setup3 takes nothing returns nothing
@@ -445,10 +446,11 @@ endfunction
     jass::run_fn(&mut domain, &program, "setup3");
     jass::run_fn(&mut domain, &program, "forgroup3");
     domain.drive_forgroup(&program);
-    // 全成员必执行（E-0269 跳板恒返 1）：首跳 Err（GetTournamentScore 结构化拒
-    // 臂＝引擎跳板「非零错误」形；旧发生器 DestroyForce 已落 E-0292 请求登记
-    // 静默形）后走查续行、B/C 照走——F5.break0 的走查核 0 断走门无
-    // 产品对应层（裁定＝消费注记Z-4，不改行为）。
+    // 全成员必执行（E-0269 跳板恒返 1）：首跳 Err（GetTriggerUnit 结构化拒——
+    // 走查回调无 fire 事件源窗；旧发生器 GetTournamentScore 已落 E-0278 真
+    // 臂、DestroyForce 已落 E-0292 请求登记静默形）后走查续行、B/C 照走
+    // ——F5.break0 的走查核 0 断走门无产品对应层（裁定＝消费注记Z-4，不改
+    // 行为）。
     assert_eq!(member_runs(&domain).len(), 3, "三跳全走（无断走形）");
     assert_eq!(
         member_run_errs(&domain),
