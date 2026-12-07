@@ -159,6 +159,7 @@
 - 纯工程面 → 不需要新行为证据；每刀：触及面 `cargo check -p war3` + 同域定向套件实际输出。
 - R1 追加 `cargo check -p war3 --no-default-features`，此后该命令成为常规门。
 - 多窗期一律不跑 `./war3rs.ps1 test`/`build` 全量，任务记录如实写"全量未跑（多窗口令）"。
+- **2026-12-07 起多窗令解除**（其余窗口停止开发，用户确认）：R1–R4 已跑全量收口，见「刀 5」。全量门＝`./war3rs.ps1 test`（=`cargo test --workspace`）；为拿完整失败清单可加 `--no-fail-fast`（cargo 默认 fail-fast，lib 一红即停，后面 300 多个套件根本不会跑）。
 
 ## 未决项
 
@@ -207,3 +208,18 @@
 - **验收实测**：`world_runtime/` 内 `crate::render` 为空；`render/` 内 `world_runtime::{softfloat,fx_env,anima_seqclock}` 为空（含 doc link——`index_body.rs` 那处原为 intra-doc 链接，已降为代码字体）。
 - **验证**：`cargo check -p war3 --all-targets` EXIT=0；`--no-default-features` EXIT=0；`lib math::` 9 passed；渲染侧 5 套件 56 passed（render_frame3d 11／render_splat_w_e0300 18／render_terrain_cliff_shadow 16／render_terrain_cliff_stategl 4／render_terrain_w13_e0300 7）；FX/HUD 5 套件 66 passed（battle_fx_env_e0313b 8／e0313c 6／e0313d 6／battle_hud_e0333 28／e0333d 18）；计划点名的 `battle_fmod_e0330` 9 passed。全量未跑（沿定向口径）。
 - **遗留**：兼容壳未删（第二刀），49＋8 处旧路径仍走壳；不影响分层正确性。
+
+### 刀 5——2026-12-07，全量收口（R1–R4 无回归）
+
+- **前提**：其余开发窗口已停止，多窗口令（2026-12-05）解除，本窗可跑全量。
+- **命令**：`./war3rs.ps1 test`（`cargo test --workspace`）＋ `cargo test --workspace --no-fail-fast`（取完整失败清单）。
+- **结果**：**395 个测试目标、4409 例**——`ok` 3442 例全过；`FAILED` 目标内 967 过 4 挂。
+- **4 挂全部为既有，与本计划四刀无因果关系**：
+  1. `fdf::fields::listboxitem_apply` 3 例（`pack_chain_and_shift_map`／`apply23_body_order`／`predicate_short_circuit`）——来自 `1d12f15c`（12-06 M-MISC-W2），该窗只跑了 `lib glue::` 过滤、未跑 `lib` 全量。三处均为**断言与自身输入不自洽**：①`chans=[1.0,0,0,1.0]` 只有两个 255，不可能只落低 16 位却期望 `0x0000FFFF`（`map_b` 是 `map_a` 的镜像，结果同为 `0xFF0000FF`）；②`gate=6`＝bit1+bit2 同置，实现写两站，断言写 `len==1` 且取 `WRITE2`；③`arg=1`⇒键 `0xaa`，而 `exists` 闭包只认 `0xa8`，返回 1 才是正确的，断言写 0。产品实现与函数文档语义一致。
+  2. `menu_panel_alpha_fix_e0307::warp_top_right_panel_parts_render_nonzero_at_stand`——part#13 实测 4331 ≠ 基线 4446。**既有红有档案**：`ca20d90d`（12-05）、`81752543`（12-05）记为「e0307 既有红 1」；`c697240b`（12-06）记作「part#9 2991≠2990——纯 HEAD 基线复跑同值＝HEAD 既有非本刀，R100 在档实案」。现 part#9 已对齐 2990、红点漂到 part#13。单套件连跑两次确定性复现 4331；同套件 12 个既有部件的像素数（7200/7800/2990/1728/1791/3690 等）**逐一对齐**——全局渲染改动不可能只让一个部件偏离，四刀亦全为等值搬移（R3 对渲染文件只改 `use` 路径，实现逐字复制）。
+- **结论**：R1–R4 收口成立，无回归引入。
+- **踩坑（两条，均已规避）**：
+  1. **cargo 默认 fail-fast**：`./war3rs.ps1 test` 在 lib 一红即终止，406 个集成套件根本没跑，只看首轮输出会误判"全量已跑"。取全貌必须 `--no-fail-fast`。
+  2. **`Start-Process` 代理变量大小写冲突**：本会话进程环境里 `HTTPS_PROXY` 与 `https_proxy` 并存（Windows 不区分大小写），`war3rs.ps1` 的 `Start-Process` 构环境字典直接抛 `已添加项`；需在同一 PowerShell 进程内反复 `SetEnvironmentVariable(null)` 清干净再设回单套大写，然后立即调用脚本（清理不能跨调用，每次新进程都会重新继承双份）。
+- **内存纪律**：全量以 `CARGO_BUILD_JOBS=3` 跑（31.5 GB 机器，可用仅约 3.6 GB）；耗时：首轮编译+lib 约 10m25s，`--no-fail-fast` 全量 11m40s。
+- **待办（不属本计划）**：上述 4 例需另开一刀处置——3 例是测试断言笔误（改断言即可，需附证据链）；e0307 的 part#13 属像素基线漂移，要先判定是渲染实现偏差还是基线过期（`E-0307` 事实⑤读数），不可直接改期望值。
