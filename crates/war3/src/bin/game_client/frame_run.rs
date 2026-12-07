@@ -157,7 +157,8 @@ pub(super) fn finish_run(
         .filter(|r| matches!(r, BusLedgerRow::OutboundEnqueued { .. }))
         .count();
     // 退出后 HUD 快照（ctor 四帧照发口径——库内已知行为，退出段照常投影）。
-    // 会话→HUD 接线三腿（W2 班线F）：相位快照→资源读数→结果码投影。
+    // 会话→HUD 接线三腿（W2 班线F）：相位快照→资源读数→结果码投影→发射级
+    // （HUD-SESSION-W：缺省域=发射显式输入域未收口=零发射记录如实）。
     let (list, stats) = {
         let domain = session_hud::domain_snapshot(
             driver.chain_mut(),
@@ -166,6 +167,8 @@ pub(super) fn finish_run(
         let mut link = HudSessionLink::new(local_slot);
         let wiring = link.apply(hud, driver.chain().session(), &domain);
         println!("{}", session_hud::wiring_line(&wiring));
+        let emission = link.emit(&session_hud::EmissionInputs::absent());
+        println!("{}", session_hud::emission_line(&emission));
         hud.first_frame()
     };
     println!(

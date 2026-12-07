@@ -1,5 +1,6 @@
 //! game_client 会话→HUD 动态面接线（2026-11-17 W2 写码班线F；纯消费零新
-//! REA job；2026-12-05 HUD-W 按 E-0333 K3 改腿三判据）。
+//! REA job；2026-12-05 HUD-W 按 E-0333 K3 改腿三判据；2026-12-07
+//! HUD-SESSION-W 接入发射级——R140 沿留接口）。
 //!
 //! 三腿链（证据 ID 全在库；`game_hud` 既有契约层单源消费不复制）：
 //! 1. **会话相位→HUD 动态面**（腿一）：每 HUD 触点
@@ -38,18 +39,28 @@
 //!   的产品承载 `verdict_cell`（旧名「胜负布尔格」，E-0255 增补一沿留①′）
 //!   与 state 11 的接线归 E-0255 归属窗（e0333 消费注记未决项）；
 //! - 读数站文本/色值写方已落 `war3::game_hud::resources::stations`（E-0333
-//!   ④）；屏上文本发射面已落 `war3::game_hud::emission`（E-0333 消费注记三
-//!   (e) 屏上发射边界清单三件——HUD-W5 消费：String 帧字形 quad／盖命中
-//!   测试／tooltip final_layout quad，quad/纹理记录承载）——本链仍只透出
-//!   数值面（发射面消费＝调用方按 `emission` 域组合，接入归后续窗）；
+//!   ④）；屏上发射面已接会话级帧路径（HUD-SESSION-W 2026-12-07 消费＝
+//!   E-0333 消费注记五 R140 沿留接口）：[`HudSessionLink::emit`] 按 ctor
+//!   链序组合 `game_hud::emission` 八件已验收入口，产 [`SessionEmission`]
+//!   quad/op 记录（零像素栅格化——GPU 接线归渲染线消费窗）。发射显式输入
+//!   域（字形供给/纹理解析/鼠标读数/宿主矩形屏上锚——R140 逐条登记）未
+//!   收口＝[`EmissionInputs::absent()`] 缺省域零发射记录如实；验收向量由
+//!   套件（`battle_hud_e0333f`）显式域全供给驱动；
 //! - 本机槽/观察槽=显式输入（宿主 +0x28 word 写方未接线）。
 
 use std::collections::BTreeMap;
 
+use war3::game_hud::emission as emission_face;
+use war3::game_hud::emission::{CoverHover, TipEmission, TipQuadEnv};
+use war3::game_hud::resources::hover::{self, HoverEnv, HoverOp};
+use war3::game_hud::resources::stations;
+use war3::game_hud::resources::tooltip_frame::TipFrame;
 use war3::game_hud::resources::{game_result_code, resource_readout, ResourceReadout, ResultCode};
 use war3::game_hud::{HudRuntime, HudVariantError};
 use war3::game_session::GameSession;
 use war3::glue::ingame::Phase;
+use war3::glue::mousehit::HitRect;
+use war3::render::frameui::{DrawQuad, GlyphProvider};
 use war3::script_runtime::tick_exec::TickExecCore;
 use war3::world_entry::WorldEntryChain;
 
@@ -159,7 +170,7 @@ pub struct HudWiringReport {
 }
 
 /// 会话→HUD 动态面接线链（三腿序：相位快照→资源读数→结果码投影；幂等面=
-/// `result_applied` 一次性门）。
+/// `result_applied` 一次性门）。发射级跨帧态同链承载（HUD-SESSION-W）。
 pub struct HudSessionLink {
     /// 本机槽（显式输入——宿主 +0x28 word 写方未接线）。
     local_slot: i32,
@@ -168,6 +179,16 @@ pub struct HudSessionLink {
     /// 已施加结果码（一次性门：同码不重施加；Err 域外码也记——污染码不
     /// 逐帧重投，重投语义=调用方显式重置）。
     result_applied: Option<i32>,
+    /// 发射面：盖命中序（emission::CoverHover——命中变化才派发离/进，
+    /// [`emission_face::cover_hit_step`] 跨帧态）。
+    cover_hover: CoverHover,
+    /// 发射面：四盖绑定态（`cover_bindings(handler)` 一次性绑定——H9
+    /// `FUN_6f3b4720` 建帧期序；None=未绑＝命中环不派发）。
+    covers: Option<[hover::ResourceCover; 4]>,
+    /// 发射面：悬停环境（偏好/CGameUI `+0x1ac`/观察者门/tooltip 帧/资源条
+    /// 悬停旗——CGameUI 域持久槽的模型承载；缺省全零＝门全静如实——运行期
+    /// 来源未接线＝显式输入，[`Self::hover_env_mut`] 供给门）。
+    hover_env: HoverEnv,
 }
 
 impl HudSessionLink {
@@ -177,6 +198,9 @@ impl HudSessionLink {
             local_slot,
             observed_slot: None,
             result_applied: None,
+            cover_hover: CoverHover::default(),
+            covers: None,
+            hover_env: HoverEnv::default(),
         }
     }
 
@@ -230,6 +254,253 @@ impl HudSessionLink {
     pub fn result_applied(&self) -> Option<i32> {
         self.result_applied
     }
+
+    // ─────────────────────
+    // 发射级（HUD-SESSION-W；R140 沿留接口——emission 八件已验收入口逐件
+    // 接线，零新行为语义）
+    // ─────────────────────
+
+    /// 四盖绑定（H9 建帧期一次性序：`cover_bindings(handler)`——进入码 5/
+    /// 离开码 6/处理器＝`[bar+0x160]` 槽值＝显式输入）。未绑＝命中环不派发。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn bind_covers(&mut self, handler: u32) {
+        self.covers = Some(emission_face::cover_bindings(handler));
+    }
+
+    /// 悬停环境供给门（CGameUI 域持久槽——偏好 0x2a/`+0x1ac`/观察者门/
+    /// tooltip 帧/资源条悬停旗的运行期来源未接线＝显式输入）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn hover_env_mut(&mut self) -> &mut HoverEnv {
+        &mut self.hover_env
+    }
+
+    /// 会话级发射组合器（ctor 链序承载；各域段前置全在场才跑，域缺席＝
+    /// 零发射记录如实——gaps 只承接已验收入口自身缺口登记面）：
+    /// ①几何域（host_px）：`string_frame_rects`（语料锚）→`cover_rects`；
+    /// ②文本域（texts∧colours∧provider∧host_px）：`resource_bar_text_quads`
+    ///   ＋FPS/mem（provider∧host_px；None 文本＝零 quad＝已验收入口空串臂）；
+    /// ③命中域（mouse∧盖矩形∧已绑盖）：`cover_hit_step`（先离后进、槽序
+    ///   首中——R140 口径沿守）→hover_ops；
+    /// ④tip 域（tip∧host_428_px∧texture_of∧provider）：`TipQuadEnv` 组装
+    ///   （cost_rects＝显式输入透传）→`tip_quads`。
+    pub fn emit(&mut self, inputs: &EmissionInputs<'_>) -> SessionEmission {
+        let mut out = SessionEmission {
+            string_rects: None,
+            text_quads: Vec::new(),
+            fps_quads: Vec::new(),
+            cover_rects: None,
+            hover_ops: Vec::new(),
+            cover_hit: None,
+            tip: None,
+            gaps: Vec::new(),
+        };
+        // ① 几何域（资源条宿主矩形＝显式输入——屏上锚未取证，R140 登记）。
+        let string_rects = inputs
+            .host_px
+            .map(|host| emission_face::string_frame_rects(host, inputs.ui_scale));
+        let cover_px = string_rects
+            .as_ref()
+            .map(|r| emission_face::cover_rects(r, inputs.ui_scale));
+        out.string_rects = string_rects;
+        out.cover_rects = cover_px;
+        // ② 文本域（字形供给＝显式输入——栅格域归 fontraster 门）。
+        if let (Some(texts), Some(colours), Some(provider), Some(host)) = (
+            inputs.texts.as_ref(),
+            inputs.colours.as_ref(),
+            inputs.provider,
+            inputs.host_px,
+        ) {
+            out.text_quads = emission_face::resource_bar_text_quads(
+                texts,
+                colours,
+                host,
+                inputs.ui_scale,
+                inputs.y_scale,
+                provider,
+            );
+        }
+        if let (Some(provider), Some(host)) = (inputs.provider, inputs.host_px) {
+            out.fps_quads = emission_face::fps_mem_text_quads(
+                inputs.fps_text,
+                inputs.mem_text,
+                host,
+                inputs.ui_scale,
+                inputs.y_scale,
+                provider,
+            );
+        }
+        // ③ 命中域（离开先于进入＝R140 工程承载沿守；悬停环境＝链上持久态）。
+        if let (Some(mouse), Some(rects), Some(covers)) =
+            (inputs.mouse, out.cover_rects.as_ref(), self.covers.as_ref())
+        {
+            emission_face::cover_hit_step(
+                mouse,
+                rects,
+                covers,
+                &mut self.cover_hover,
+                &mut self.hover_env,
+                &mut out.hover_ops,
+            );
+            out.cover_hit = self.cover_hover.hovered;
+        }
+        // ④ tip 域（构建体链承载未接线＝显式输入；域不齐＝零 tip 如实）。
+        if let (Some(tip), Some(host428), Some(texture_of), Some(provider)) = (
+            inputs.tip,
+            inputs.host_428_px,
+            inputs.texture_of,
+            inputs.provider,
+        ) {
+            let env = TipQuadEnv {
+                host_428_px: host428,
+                ui_scale: inputs.ui_scale,
+                y_scale: inputs.y_scale,
+                provider,
+                texture_of,
+                cost_rects: inputs.cost_rects,
+            };
+            out.tip = Some(emission_face::tip_quads(tip, &env));
+        }
+        out
+    }
+}
+
+// ─────────────────────────
+// 会话级发射面（显式输入域＋产物记录）
+// ─────────────────────────
+
+/// 发射显式输入域（逐字段证据锚；缺席域 [`EmissionInputs::absent`]＝产品
+/// 路径缺省——四域收口前零发射记录如实，非引擎语义断言）。
+#[derive(Clone)]
+pub struct EmissionInputs<'a> {
+    /// 资源条宿主矩形（屏上锚未取证＝显式输入，R140 登记；None＝几何域
+    /// 缺席——rects 域段零记录）。
+    pub host_px: Option<[f32; 4]>,
+    /// UI 单尺度（像素/相对值；E-0005 缺省 800 单尺度沿 frameui 选型 6）。
+    pub ui_scale: f32,
+    /// 全局 Y 缩放（`DAT_6fbbd358` 写方未接线＝显式输入，R140 登记）。
+    pub y_scale: f32,
+    /// 字形供给（GlyphProvider——栅格域归 fontraster 门＝显式输入）。
+    pub provider: Option<&'a dyn GlyphProvider>,
+    /// 四帧文本（Gold/Lumber/Upkeep/Supply 槽序——H4 站面组合源＝
+    /// [`station_texts`]；None＝文本域缺席）。
+    pub texts: Option<[Option<&'a str>; 4]>,
+    /// 四帧色（站面文本色未钉域＝调用方显式；None＝文本域缺席）。
+    pub colours: Option<[u32; 4]>,
+    /// FPS 站格式化产物（`" FPS: %-4.1f"` 域——正文 56 条沿留＝显式输入）。
+    pub fps_text: Option<&'a str>,
+    /// mem 站格式化产物（正文 78 条沿留＝显式输入）。
+    pub mem_text: Option<&'a str>,
+    /// 命中测试输入（None＝本帧无鼠标读数——winit 光标域未接线）。
+    pub mouse: Option<[f32; 2]>,
+    /// 成本渲染矩形（成本 ctor 锚链未转录＝缺口登记显式输入，R140）。
+    pub cost_rects: Option<[[f32; 4]; 3]>,
+    /// 纹理解析（皮肤名→调用方纹理表下标；None＝tip 域不齐零 tip）。
+    pub texture_of: Option<&'a dyn Fn(&str) -> Option<u32>>,
+    /// tooltip 已构建面（`tf::lazy_get`＋`replay_build` 已验收入口产物；
+    /// 构建体链 CGameUI+0x1cc 承载未接线＝显式输入）。
+    pub tip: Option<&'a TipFrame>,
+    /// CGameUI+0x428 锚相对帧像素矩形（tip 惰取锚 rel＝显式输入）。
+    pub host_428_px: Option<[f32; 4]>,
+}
+
+impl<'a> EmissionInputs<'a> {
+    /// 显式缺席域（几何/文本/命中/tip 四域全缺席；尺度值不参与计算——
+    /// 各域段前置全在场才跑）。
+    pub fn absent() -> Self {
+        EmissionInputs {
+            host_px: None,
+            ui_scale: 800.0,
+            y_scale: 1.0,
+            provider: None,
+            texts: None,
+            colours: None,
+            fps_text: None,
+            mem_text: None,
+            mouse: None,
+            cost_rects: None,
+            texture_of: None,
+            tip: None,
+            host_428_px: None,
+        }
+    }
+}
+
+/// 会话级发射记录（quad/op 记录承载——零像素栅格化，SPLAT-W2 FrameOutcome
+/// 观察面同族；GPU 呈现接线归渲染线消费窗）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionEmission {
+    /// 四 String 帧矩形（语料锚解出；None＝几何域缺席）。
+    pub string_rects: Option<[[f32; 4]; 4]>,
+    /// 资源条四帧字形 quad（帧序 Upkeep CENTER 余 RIGHT＝语料）。
+    pub text_quads: Vec<DrawQuad>,
+    /// FPS/mem 两渲染字形 quad。
+    pub fps_quads: Vec<DrawQuad>,
+    /// 四盖矩形（None＝几何域缺席）。
+    pub cover_rects: Option<[HitRect; 4]>,
+    /// 命中环派发记录（离 6/进 5→处理器门面——H9）。
+    pub hover_ops: Vec<HoverOp>,
+    /// 本帧命中盖序（None＝界外/命中域缺席）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub cover_hit: Option<usize>,
+    /// tooltip 发射（None＝tip 域缺席/域不齐）。
+    pub tip: Option<TipEmission>,
+    /// 结构化缺口（已验收入口自身缺口登记面透传）。
+    pub gaps: Vec<&'static str>,
+}
+
+impl SessionEmission {
+    /// 结构性零发射判定（几何/文本/命中/tip 四域全零——缺席域如实面）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn is_empty(&self) -> bool {
+        self.string_rects.is_none()
+            && self.text_quads.is_empty()
+            && self.fps_quads.is_empty()
+            && self.cover_rects.is_none()
+            && self.hover_ops.is_empty()
+            && self.tip.is_none()
+    }
+}
+
+/// H4 站面文本组合（腿二数值面→四帧 texts，未决⑦指向；E-0333 ④ 站文本式
+/// 已验收入口）：GoldText/LumberText＝[`stations::format_u32`]（×10 读侧
+/// /10 已由 `resource_readout` 承载）；UpkeepText 帧2＝维护档文案（档位域
+/// 13/14＋阈值表＋键名接入 C2 未消费＝显式缺席）；SupplyText 帧3＝食物
+/// `"%u/%u"`（states 4/5/6 未入 [`CONSUMED_STATES`] 拷出面＝显式缺席，
+/// OBSERVER 格 11 显式不猜维持）。色域未收口＝colours 调用方显式。
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn station_texts(readout: &ResourceReadout) -> [Option<String>; 4] {
+    [
+        Some(stations::format_u32(readout.gold)),
+        Some(stations::format_u32(readout.lumber)),
+        None,
+        None,
+    ]
+}
+
+/// 发射记录结构化单行（HUD-EMISSION；变化才打印由调用方承载——同
+/// HUD-WIRING 抑制口径）。
+pub fn emission_line(em: &SessionEmission) -> String {
+    let rects = if em.string_rects.is_some() {
+        "on"
+    } else {
+        "absent"
+    };
+    let covers = if em.cover_rects.is_some() {
+        "on"
+    } else {
+        "absent"
+    };
+    let tip = if em.tip.is_some() { "on" } else { "absent" };
+    format!(
+        "HUD-EMISSION rects={} text_quads={} fps_quads={} covers={} hover={} tip={} gaps={}",
+        rects,
+        em.text_quads.len(),
+        em.fps_quads.len(),
+        covers,
+        em.hover_ops.len(),
+        tip,
+        em.gaps.len(),
+    )
 }
 
 // ─────────────────────────

@@ -242,10 +242,13 @@ struct ClientApp {
     timer_clock: bool,
     /// 本机槽（E-0255 §2/§3 读数域寻址；显式输入）。
     local_slot: i32,
-    /// 会话→HUD 动态面接线链（W2 班线F：相位/资源读数/结果码投影三腿）。
+    /// 会话→HUD 动态面接线链（W2 班线F：相位/资源读数/结果码投影三腿；
+    /// HUD-SESSION-W 起发射级跨帧态同链承载）。
     link: HudSessionLink,
     /// 上帧 HUD-WIRING 行（变化才打印——逐帧面抑制）。
     last_wiring: Option<String>,
+    /// 上帧 HUD-EMISSION 行（变化才打印——同 wiring 抑制口径）。
+    last_emission: Option<String>,
 }
 
 impl ClientApp {
@@ -291,6 +294,7 @@ impl ClientApp {
             local_slot: args.local_slot,
             link: HudSessionLink::new(args.local_slot),
             last_wiring: None,
+            last_emission: None,
         }
     }
 
@@ -339,8 +343,10 @@ impl ClientApp {
             return;
         }
         // 会话→HUD 接线三腿（W2 班线F；HUD 触点=逐帧）：域快照（车道在场=
-        // 拷出快照/缺席=显式空投影）→ 相位/资源读数/结果码投影 → 首帧面。
-        // 变化才打印（逐帧面抑制；行=接线报告结构化单行）。
+        // 拷出快照/缺席=显式空投影）→ 相位/资源读数/结果码投影 → 发射级
+        // （HUD-SESSION-W：缺省域=发射显式输入域〔字形/纹理/鼠标/宿主矩形
+        // ——R140 登记〕未收口=零发射记录如实）→ 首帧面。变化才打印（逐帧
+        // 面抑制；行=接线/发射报告结构化单行）。
         let (list, stats) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
                 self.driver.chain_mut(),
@@ -353,6 +359,12 @@ impl ClientApp {
             if self.last_wiring.as_deref() != Some(line.as_str()) {
                 println!("{line}");
                 self.last_wiring = Some(line);
+            }
+            let emission = self.link.emit(&session_hud::EmissionInputs::absent());
+            let eline = session_hud::emission_line(&emission);
+            if self.last_emission.as_deref() != Some(eline.as_str()) {
+                println!("{eline}");
+                self.last_emission = Some(eline);
             }
             self.hud.first_frame()
         };
