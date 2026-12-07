@@ -1,0 +1,126 @@
+[PASS] Game.dll sha256 = 基线
+E-0333 增补（HUD-EV4）Q7/Q8 真字节执行对拍探针 v1（替身清单见头注）
+
+§1 FUN_6f0529d0 软加定谳（out=ecx, a=edx, b=栈参；float32 逐位）
+[PASS] a=6.0 b=4.0 → 位型 0x41200000（常规；期望 0x41200000）
+[PASS] a=3.0 b=5.0 → 位型 0x41000000（常规；期望 0x41000000）
+[PASS] a=2.5 b=4.0 → 位型 0x40d00000（常规；期望 0x40d00000）
+[PASS] a=0.0 b=7.0 → 位型 0x40e00000（零路；期望 0x40e00000）
+[PASS] a=7.0 b=0.0 → 位型 0x40e00000（零路；期望 0x40e00000）
+[PASS] a=1.0 b=1.0 → 位型 0x40000000（常规；期望 0x40000000）
+[PASS] a=-3.0 b=2.0 → 位型 0xbf800000（符号；期望 0xbf800000）
+[PASS] a=1000000.0 b=0.001 → 位型 0x49742400（大差；期望 0x49742400）
+[PASS] a=1e+20 b=10.0 → 位型 0x60ad78ec（大差；期望 0x60ad78ec）
+[PASS] a=0.0 b=-0.0 → 位型 0x80000000（引擎差异：IEEE (+0)+(−0)=+0，引擎软加回 −0.0；期望 0x80000000）
+[PASS] a=inf b=1.0 → 位型 0x7f800000（inf；期望 0x7f800000）
+[PASS] a=-inf b=inf → 位型 0x00000000（引擎差异：IEEE (−inf)+(+inf)=NaN，引擎软加回 +0.0；期望 0x00000000）
+[PASS] a=nan b=1.0 → 位型 0x7fc00000（NaN 传播；期望 0x7fc00000）
+[PASS] a=1.0 b=nan → 位型 0x7fc00000（NaN 传播；期望 0x7fc00000）
+
+§2 FUN_6f053510 上取整体（ecx=&out, edx=&in）＝ceil 到整值浮点；|x|<1 → +0.0f（经 [0x6fbb81d4]/[0x6fbb81d8] 两 BSS 单元）；NaN/±inf/整数恒等
+[PASS] in=0.0 → 位型 0x00000000（ceil 模型 0.0 0x00000000；out指针=eax）
+[PASS] in=-0.0 → 位型 0x00000000（ceil 模型 0.0 0x00000000；out指针=eax）
+[PASS] in=0.5 → 位型 0x00000000（ceil 模型 0.0 0x00000000；out指针=eax）
+[PASS] in=-0.5 → 位型 0x00000000（ceil 模型 0.0 0x00000000；out指针=eax）
+[PASS] in=0.3 → 位型 0x00000000（ceil 模型 0.0 0x00000000；out指针=eax）
+[PASS] in=0.9 → 位型 0x00000000（ceil 模型 0.0 0x00000000；out指针=eax）
+[PASS] in=-0.9 → 位型 0x00000000（ceil 模型 0.0 0x00000000；out指针=eax）
+[PASS] in=1.0 → 位型 0x3f800000（ceil 模型 1.0 0x3f800000；out指针=eax）
+[PASS] in=1.2 → 位型 0x40000000（ceil 模型 2.0 0x40000000；out指针=eax）
+[PASS] in=1.9 → 位型 0x40000000（ceil 模型 2.0 0x40000000；out指针=eax）
+[PASS] in=-1.2 → 位型 0xbf800000（ceil 模型 -1.0 0xbf800000；out指针=eax）
+[PASS] in=-1.9 → 位型 0xbf800000（ceil 模型 -1.0 0xbf800000；out指针=eax）
+[PASS] in=-2.5 → 位型 0xc0000000（ceil 模型 -2.0 0xc0000000；out指针=eax）
+[PASS] in=2.5 → 位型 0x40400000（ceil 模型 3.0 0x40400000；out指针=eax）
+[PASS] in=7.75 → 位型 0x41000000（ceil 模型 8.0 0x41000000；out指针=eax）
+[PASS] in=111.5 → 位型 0x42e00000（ceil 模型 112.0 0x42e00000；out指针=eax）
+[PASS] in=300.25 → 位型 0x43968000（ceil 模型 301.0 0x43968000；out指针=eax）
+[PASS] in=420.0 → 位型 0x43d20000（ceil 模型 420.0 0x43d20000；out指针=eax）
+[PASS] in=1.5 → 位型 0x40000000（ceil 模型 2.0 0x40000000；out指针=eax）
+[PASS] in=16777216.0 → 位型 0x4b800000（ceil 模型 16777216.0 0x4b800000；out指针=eax）
+[PASS] in=1e+18 → 位型 0x5d5e0b6b（ceil 模型 1e+18 0x5d5e0b6b；out指针=eax）
+[PASS] in=inf → 位型 0x7f800000（ceil 模型 inf 0x7f800000；out指针=eax）
+[PASS] in=-inf → 位型 0xff800000（ceil 模型 -inf 0xff800000；out指针=eax）
+[PASS] in=nan → 位型 0x7fc00000（ceil 模型 nan 0x7fc00000；out指针=eax）
+[PASS] §2 随机 200 点对拍 math.ceil 模型失配=0
+
+§3 FUN_6f052f30 截断（ecx=&f；float→int 向零）
+[PASS] in=0.9 → 0（期望 0）
+[PASS] in=1.9 → 1（期望 1）
+[PASS] in=-0.9 → 0（期望 0）
+[PASS] in=-1.9 → -1（期望 -1）
+[PASS] in=420.0 → 420（期望 420）
+[PASS] in=2147483520.0 → 2147483520（期望 2147483520）
+[PASS] in=2147483648.0 → -2147483648（期望 -2147483648）
+[PASS] in=inf → 0（期望 0）
+[PASS] in=nan → -2147483648（期望 -2147483648）
+[PASS] in=300.25 → 300（期望 300）
+
+§4 FUN_6f3bb8c0 全体向量（替身＝渲染态对/CGameUI/建帧站/文本写/测宽/求和器/MP 读数；真字节＝门/存活/量化/截断/软加/色段/生命比例）
+[PASS] V1a 忙位≠0（+0x260=0x1234）⇒ 全静（渲染态保存都不到；实测 []）
+[PASS] V1b wrapper 空 ⇒ 全静
+[PASS] V1c 句柄解析空 ⇒ 全静
+[PASS] V1d 记录标签≠'lga+' ⇒ 全静
+[PASS] V1e [记录+0x20]≠0 ⇒ 全静
+[PASS] V2 正常路替身序列＝save6→set6→aggregate→text→colour→mana_max(门)→mana_cur→mana_max(值)→text→set6(尾恢复)（实测 ['save6', 'set6', 'aggregate', 'text', 'colour', 'mana_max', 'mana_cur', 'mana_max', 'text', 'set6']）
+[PASS] V2 HP 文本＝「200 / 200」（wsprintf 真格式化；实测 ['200 / 200', '50 / 100']）
+[PASS] V2 MP 文本＝「50 / 100」
+[PASS] V2 HP 缓存写（+0x248/+0x24c＝200/200）
+[PASS] V2 MP 缓存写（+0x250/+0x254＝50/100）
+[PASS] V2 frac=1.0（life==max 恒等路）⇒ HP 色 0xff00ff00（实测 [(1364271104, 4278255360)]）
+[PASS] V3 缓存两对全等 ⇒ 无文本/无色写（aggregate/mana 读照跑；实测 ['save6', 'set6', 'aggregate', 'mana_max', 'mana_cur', 'mana_max', 'set6']）
+[PASS] V3 缓存仍无条件重写
+[PASS] V4 HP 上限缓存异 ⇒ HP 文本写（实测 ['200 / 200']）
+[PASS] V5a 宽=0.078125 恰等（jbe）⇒ 文本保留（实测 ['200 / 200', '50 / 100']）
+[PASS] V5b 宽>阈 ⇒ 追加置空串（HP/MP 各一；实测 ['200 / 200', '', '50 / 100', '']）
+[PASS] V6a frac==0.6 常量（0x3f19999a）→ comiss 等 ⇒ jbe 臂2→/0.6→G=255 ⇒ 色 0xffffff00（实测 0xffffff00）
+[PASS] V6b frac==0.3 常量 → 臂2b /0.8·255=95.6→95 ⇒ 色 0xffff5f00（实测 0xffff5f00）
+[PASS] V6c frac=0.0 → 臂2b G=0 ⇒ 红 0xffff0000（实测 0xffff0000）
+[PASS] V6d life NaN → cvttss2si(NaN·255) 低 8 位=0 ⇒ (255,0) 红（实测 0xffff0000）
+[PASS] V6e max=0.0 → 生命比例 0.0f 出口（[0x6fbb81d4] 比较）⇒ 红（实测 0xffff0000）
+[PASS] V6f life=inf → R=cvttss2si(255−inf·510)=0x80000000 低 8 位=0 ⇒ (0,255) 绿（实测 0xff00ff00）
+[PASS] V7a 存活∧[+0x20]&8 ⇒ HP 段跳（无色写/缓存不动）但 MP 段照跑（实测 ['save6', 'set6', 'aggregate', 'mana_max', 'mana_cur', 'mana_max', 'text', 'set6']）
+[PASS] V7b 亡故（存活门 0）⇒ HP 段照跑
+[PASS] V8a MP 上限=0.0 ⇒ MP 段全跳（实测 ['save6', 'set6', 'aggregate', 'text', 'colour', 'mana_max', 'set6']／['100 / 200']）
+[PASS] V8b MP 上限 NaN（comiss 无序 jbe）⇒ MP 全跳
+[PASS] V9 修饰加数：HP=trunc(ceil(100+[-0x84](1.5)+[-0xe0](10)))/trunc(ceil(200+[-0x7c](0.25)+[-0xd8](100)))＝「112 / 301」、MP=trunc(50+[-0x80](2)+[-0xdc](0.5))/trunc(100+[-0x78](1)+[-0xd4](0.125))＝「52 / 101」（MP 侧无 ceil；实测 ['112 / 301', '52 / 101']）
+[PASS] V9 求和器调用形 (ecx=wrapper, &A=[ebp-0x118], &B=[ebp-0xbc])；A/B 槽 +0x38 受控值落位
+[PASS] V10 NaN 现值 → 截断 0x80000000（HP 量化路与 MP 直截断路一致；实测 hp=0x80000000 mp=0x80000000）
+[PASS] V10 HP 文本 %u 渲染＝「2147483648 / 200」（实测 ['2147483648 / 200', '2147483648 / 100']）
+[PASS] V11 懒建两次 FUN_6f0bfb10(父帧, 2, 0)（断言行 0x1b1/0x1bf＝static §2 钉；实测 [('ctor_render', 268437504, 2, 0, 268501216), ('ctor_render', 268437504, 2, 0, 268501424)]）
+[PASS] V11 懒建后两槽非零（引擎分配替身）
+[PASS] V11 字体解析 FUN_6f324ad0(ecx=MasterFont, 栈=比例 1.0) 恰两次（profile 键 'PortraitStats'＝FUN_6f02a2f0 的 edx 实参；实测 [('font', 1872196972, 0, 1.0), ('font', 1872196972, 0, 1.0)]）
+
+§5 FUN_6f3a0420 分派臂逐码（真字节＝分派体+清忙位体+清肖像；替身＝叶体/取消/存模型/隐/CGameUI/重放/尾调）
+[PASS] S1a 0x50065 忙门（busy≠0）⇒ 叶体不调（实测 ['tail']）
+[PASS] S1b 0x50065 叶体＝FUN_6f3b5ca0(p2, [evt+0x18]f=3.5, [evt+0x14]=0x4444)（实测 [('leaf2', '0x10010280', 3.5, 17476)]）
+[PASS] S1c 0x50066 臂叶＝FUN_6f3b5e50(p2)（实测 [('leaf0', '0x10010280')]）
+[PASS] S1d 0x50067 臂叶＝FUN_6f3b5e50（无 evt 对比门；实测 [('leaf0', '0x10010280')]）
+[PASS] S2a 0x50068 → 清忙位体真跑：[+0x260] 归零（写站 0x6f3924a9）
+[PASS] S2b 取消三队列：清忙位体 +0x200/+0x21c →清肖像 +0x1e4（实测 0x10010480, 0x1001049c, 0x10010464）
+[PASS] S2c 清肖像副作用：[+0x258]=0、wrapper 引用域清零
+[PASS] S2d 清肖像隐双条（FUN_6f0bf8d0 于 [+0x240]/[+0x244]；实测尾两 0x51512000, 0x51512100）
+[PASS] S2e 清忙位体尾调 FUN_6f355080(CGameUI,1)
+[PASS] S3a 0x50069 → 仅取消 [+0x21c]（实测 0x1001049c）
+[PASS] S3b 0x50069 → FUN_6f3afc70(p2, 忙位 wrapper 0x5aa5, 0)（实测 [('apply', 268501632, 23205, 0)]）
+[PASS] S4 未知码 0x50064 ⇒ 直落尾调（实测 ['tail']）
+[PASS] S5 每次分派尾调 FUN_6f0aac60 恰一次
+
+§6 FUN_6f3afd10 编排全体（真字节；替身＝路径/装载链/模型帧/动画应用/事件投递）＋FUN_6f355ef0 触发壳
+[PASS] O1 编排序＝清肖像(+0x1e4 取消→存模型)→路径→装载链→动画应用→模型帧→投递（实测 ['cancel', 'store_model', 'path', 'loadchain', 'apply', 'model_frame', 'post']）
+[PASS] O2 忙位写站生效：[+0x260]=wrapper（0x6f3afd4d）
+[PASS] O3 无条件投 0x50068→[+0x200]（f=[ebp+0x10]=1.0，载荷=肖像；实测 [('post', 268503296, 1.0, 327784, 268502784, 0)]）
+[PASS] O4 FUN_6f3afc70(p3, wrapper, flag=[ebp+0x14]>0=1)
+[PASS] O5 装载链 (ecx=肖像, 路径=FUN_6f324cd0(wrapper), arg2)
+[PASS] O6 [ebp+0x10]>[ebp+0x14]（2>1）⇒ 条件投 0x50069→[+0x21c]（f=[ebp+0x14]=1.0；实测 [('post', 268503296, 2.0, 327784, 268502784, 0), ('post', 268503324, 1.0, 327785, 268502784, 0)]）
+[PASS] O7a [ebp+0x14]==0.0（ucomiss 有序等）⇒ 不投 0x50069（实测 0 投）
+[PASS] O7b [ebp+0x14]=NaN → comiss 无序 jbe ⇒ 不投 0x50069（实测 0 投）
+[PASS] O7c [ebp+0x10]==[ebp+0x14]（jbe）⇒ 不投 0x50069（实测 0 投）
+[PASS] O8 flag=[ebp+0x14]>0：0.0 ⇒ seta=0（实测 flag=0）
+[PASS] O9 [CGameUI+0x180]∈{1,3} ⇒ 分支装载 FUN_6f3b3370([CGameUI+0x400], 7 栈参)（不触发编排；实测 [('leaf7', '0x51516000', [1364283392, 51, 1082130432, 0], [1.0, 2.0], 0)] orch=[]）
+[PASS] O10 正常路：FUN_6f3afd10(ecx=[CGameUI+0x3f4], wrapper, a2, f1, f2)（实测 [('orch', 268502784, [1364283392, 51, 1065353216, 1073741824])]）
+[PASS] O10b 壳尾段 FUN_6f357690 恰一次（实测 [('op6', [4.0, 0.0, 1.0, 1.401298464324817e-45, 0.0, nan])]）
+[PASS] O11 wrapper=0 ⇒ 编排不调（实测 ['pref_get', 'pref_set', 'op6']）
+
+
+合计：PASS 110／FAIL 0
