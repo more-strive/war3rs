@@ -1,0 +1,250 @@
+# E-0313 增补（FXENV-EV5）静态取证摘要（帧宿主沿留清账：U-FH-2/U-FH-3/U-13/U-14/U-15/十体复核）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 函数清单（EV5 新开面；入口 head 字节钉/角色）
+  FUN_6f05f710 0x6f05f710 head=558bec  # 引擎主环（E-0176『Engine %x』；事实E 带序宿主）
+  FUN_6f0603b0 0x6f0603b0 head=558bec  # EvtTimer 主泵（E-0164 事实②）
+  FUN_6f059b00 0x6f059b00 head=558bec  # 第二泵（E-0176/E-0094）
+  FUN_6f05ae90 0x6f05ae90 head=558bec  # 带回调派发体（条目 {+8 fn,+0xc arg} 裸函数指针）
+  FUN_6f05b080 0x6f05b080 head=558bec  # 就绪队列走查
+  FUN_6f05fc10 0x6f05fc10 head=558bec  # dt 秒→FUN_6f05ae90(&dt) 带
+  FUN_6f05fd10 0x6f05fd10 head=535657  # intrusive 回调队列 splice（head=535657 push ebx;push esi;push edi）
+  FUN_6f05dce0 0x6f05dce0 head=5356  # EvtSched 配额仲裁（head=5356 push ebx;push esi）
+  FUN_6f05fb10 0x6f05fb10 head=558bec  # AUEvtContext 状态泵（尾站 vt 槽 0 派发）
+  FUN_6f05d5d0 0x6f05d5d0 head=558bec  # AUEvtContext 调度泵（DAT_6fb598f0 切片链；尾站 vt 槽 0 派发）
+  FUN_6f057a90 0x6f057a90 head=558bec  # 调度布防原语（id,cb；栈=(arg,period float)）
+  FUN_6f30e540 0x6f30e540 head=558bec  # 时钟 thunk 安装体（id 5/0x18/0x19 三站）
+  FUN_6f30d640 0x6f30d640 head=5657  # env 拆除（三调度项注销孪生）（head=5657 push esi;push edi）
+  FUN_6f30d610 0x6f30d610 head=b90d00  # 游戏毫秒＝[env+0x1c70]（TLS13 链）（head=b90d00 mov ecx,0xd 直入）
+  FUN_6f30e320 0x6f30e320 head=b90d00  # 二值流逝开关（PLAYING∧(槽≠0∨未暂停)→1.0 否则 0.0）（head=b90d00 mov ecx,0xd 直入）
+  FUN_6f35ebe0 0x6f35ebe0 head=568bf1  # 帧头：旧动画帧钟保存＋帧钟←FUN_6f30e320()（head=568bf1 push esi;mov esi,ecx）
+  FUN_6f360270 0x6f360270 head=f30f10  # 帧尾：动画帧钟←旧值恢复（head=f30f10 movss xmm0,[ecx] 无栈帧头）
+  FUN_6f77a3a0 0x6f77a3a0 head=d905  # 动画帧钟读（fld [0x6fb6a7a0]）（head=d905 fld [0x6fb6a7a0] 无栈帧头）
+  FUN_6f77a430 0x6f77a430 head=558bec  # 动画帧钟写（movss [0x6fb6a7a0],[ebp+8]）
+  FUN_6f361d00 0x6f361d00 head=558bec  # 地面界框（缓存键＝末点；出参 {min_y−200,min_x−200,max_x+200,max_y+200}）
+  FUN_6f052f30 0x6f052f30 head=56  # 软浮点 float→int 截断（head=56 push esi 无栈帧头）
+  FUN_6f0a2300 0x6f0a2300 head=558bec  # 帧宿主主支走查门（[this+0x108]==0→ret 0）
+  FUN_6f34fe30 0x6f34fe30 head=558bec  # +0x39c 读站体（他类数组查找判读）
+  FUN_6f34d020 0x6f34d020 head=558bec  # +0x39c 读站体②
+  FUN_6f3553e0 0x6f3553e0 head=558bec  # +0x39c 读站体③
+
+## §2 CGameUI vt 表首定谳（勘误候选：EV2 B「vt=0x6f98dcfc」＝槽地址）
+  表首 0x6f98dcd0（col=0x6fa86bd8 @0x6f98dccc 前导）：
+    [00] +0x00 = 0x6f031fb0
+    [01] +0x04 = 0x6f361130
+    [02] +0x08 = 0x6f056af0
+    [03] +0x0c = 0x6f367970
+    [04] +0x10 = 0x6f0991f0
+    [05] +0x14 = 0x6f056300
+    [06] +0x18 = 0x6f09ca30
+    [07] +0x1c = 0x6f09d000
+    [08] +0x20 = 0x6f09cf10
+    [09] +0x24 = 0x6f099210
+    [10] +0x28 = 0x6f3683f0
+    [11] +0x2c = 0x6f368480  <== FUN_6f368480（槽 11＝+0x2c）
+    [12] +0x30 = 0x6f3681c0  <== 槽 12
+    [13] +0x34 = 0x6f0a2270
+    [14] +0x38 = 0x6f367c70
+    [15] +0x3c = 0x6f09ba70
+  表界＝0x6f98ddb0（[0x6f98ddb4]=col 0x6fa86c34 下一表前导）
+  [OK] 0x6f35effe = c706d0dc986f  # mov dword [esi],0x6f98dcd0（主构造站）
+  [OK] 0x6f36031b = c706d0dc986f  # mov dword [esi],0x6f98dcd0（构造站②，FUN_6f3602f0 内）
+  双通道负结论：FUN_6f368480 E8 调用方＝0；全镜像 dword 引用恰 1（vt 槽本体 0x6f98dcfc）；
+  vt 值 0x6f98dcfc imm32 引用＝0 → 帧宿主只可经「对象→[obj]=0x6f98dcd0→call [obj+0x2c]」虚表派发
+  （派发容器逐站定性未收敛＝登记待桥 job，见任务记录）
+
+## §3 引擎主环 FUN_6f05f710 带序 byte-pin（事实E 五段序字节坐实）
+  [OK] 0x6f05f772 = e8  # FUN_6f155300 等待环入口（0x102 路径）
+  [OK] 0x6f05f82c = e8  # call FUN_6f05fca0（帧锚）
+  [OK] 0x6f05f833 = e8  # call FUN_6f0603b0（EvtTimer 主泵）
+  [OK] 0x6f05f838 = f6464402  # test byte [esi+0x44],2（第二泵门）
+  [OK] 0x6f05f84a = e8  # call FUN_6f059b00
+  [OK] 0x6f05f879 = e8  # call FUN_6f05fd10
+  [OK] 0x6f05f880 = e8  # call FUN_6f05b080
+  [OK] 0x6f05f887 = e8  # call FUN_6f05fc10
+  [OK] 0x6f05f88e = e8  # call FUN_6f05fcd0
+  [OK] 0x6f05f8a0 = 837e2c01  # cmp dword [esi+0x2c],1（AUEvtContext 泵门）
+  [OK] 0x6f05f8b7 = e8  # call FUN_6f05dce0（配额仲裁）
+  [OK] 0x6f05f8be = e8  # call FUN_6f05fb10（AUEvtContext 状态泵）
+  [OK] 0x6f05f8d9 = e8  # call FUN_6f060500（非 0x102 路径）
+  带内序＝帧锚→主泵→[+0x44&2]第二泵→splice→走查→dt 带→fcd0→[esi+0x2c]==1→配额仲裁→AU 泵
+  [OK] 0x6f05b001 = 8b560c  # mov edx,[esi+0xc]（条目 arg＝edx）
+  [OK] 0x6f05b004 = 8b4d08  # mov ecx,[ebp+8]（带参＝ecx）
+  [OK] 0x6f05b007 = 8b4608  # mov eax,[esi+8]（条目 fn）
+  [OK] 0x6f05b00a = ffd0  # call eax（裸函数指针 fn(ecx=带参, edx=条目arg)）
+  [OK] 0x6f05b00c = 85c0  # test eax,eax（非零续走）
+  [OK] 0x6f05d6ba = 8b03  # mov eax,[ebx]（vt）
+  [OK] 0x6f05d6bc = 8bcb  # mov ecx,ebx
+  [OK] 0x6f05d6be = 6a01  # push 1
+  [OK] 0x6f05d6c0 = ff10  # call [eax]（vt 槽 0，栈参 1）
+  [OK] 0x6f05fbd9 = 8b07  # mov eax,[edi]
+  [OK] 0x6f05fbdb = 8bcf  # mov ecx,edi
+  [OK] 0x6f05fbdd = 6a01  # push 1
+  [OK] 0x6f05fbdf = ff10  # call [eax]（vt 槽 0，栈参 1）
+  FUN_6f05d5d0 唯一 E8 调用方＝0x6f05e0de；带条目＝{+8 fn,+0xc arg} 裸函数指针（非 vt）
+
+## §4 时钟 thunk 安装/注销链＋游戏毫秒（U-FH-2 时钟侧）
+  [OK] 0x6f30e557 = c704240000803f  # mov dword [esp],1.0f（周期）
+  [OK] 0x6f30e55e = bac0c8306f  # mov edx,0x6f30c8c0（时钟 thunk）
+  [OK] 0x6f30e565 = b905000000  # mov ecx,5（调度 id=5）
+  [OK] 0x6f30e56a = e8  # call FUN_6f057a90
+  [OK] 0x6f30e577 = bac0b8306f  # mov edx,0x6f30b8c0（thunk②）
+  [OK] 0x6f30e57e = b918000000  # mov ecx,0x18
+  [OK] 0x6f30e590 = bad06f306f  # mov edx,0x6f306fd0（thunk③）
+  [OK] 0x6f30e597 = b919000000  # mov ecx,0x19
+  [OK] 0x6f30d69d = e8  # FUN_6f30d640: call FUN_6f058060（注销 id=5）
+  [OK] 0x6f30d680 = bac0b8306f  # mov edx,0x6f30b8c0（注销 id=0x18）
+  [OK] 0x6f30d693 = bac0c8306f  # mov edx,0x6f30c8c0（注销 id=5）
+  [OK] 0x6f30d610 = b90d000000  # mov ecx,0xd（TLS13）
+  [OK] 0x6f30d615 = e8  # call FUN_6f04efb0
+  [OK] 0x6f30d61a = 8b4010  # mov eax,[eax+0x10]
+  [OK] 0x6f30d61d = 8b4008  # mov eax,[eax+8]（env）
+  [OK] 0x6f30d620 = 8b80701c0000  # mov eax,[eax+0x1c70]（游戏毫秒计数）
+  [OK] 0x6f30d626 = c3  # ret
+  游戏毫秒＝[env+0x1c70]＝泵 GameTick 子步计数（e2219h raw：每子步 +5，仅状态 4/5）
+  ＝E-0332 S5.2 显式时间槽 [0x6fbe3d70] 三写站中 FUN_6f35efb0/FUN_6f368480 两站的取数源
+
+## §5 泵体 FUN_6f30ff00 门控站字节钉（e2219h raw 伪码消费面）
+  [OK] 0x6f30ff55 = 83be7802000004  # cmp dword [esi+0x278],4（开跑门；<4 提前 return＝零 Idle/AsyncIdle）
+  [OK] 0x6f31013c = 8b8678020000  # mov eax,[esi+0x278]（GameTick 支状态读）
+  [OK] 0x6f31017d = c745d492000940  # mov dword [ebp-0x2c],0x40090092
+  [OK] 0x6f310224 = 83be7802000005  # cmp dword [esi+0x278],5（PAUSING→FUN_6f312740(6)）
+  [OK] 0x6f31027c = c745d493000940  # mov dword [ebp-0x2c],0x40090093（IdleTick）
+  [OK] 0x6f3102fe = c745d494000940  # mov dword [ebp-0x2c],0x40090094（AsyncIdleTick）
+  e2219h raw 定谳（伪码级，哈希在库）：GameTick 载荷支＝状态 4/5；状态 6 只耗不派（本机槽==1 预算回充）；
+  IdleTick 载荷＝本派发内 GameTick 子步累计（5ms×N，暂停态不发）；AsyncIdleTick 载荷＝墙钟 delta（4/5/6 态都发，首帧 0）；
+  事实D 开跑门语义补钉＝U-FH-3 源侧：门关（<4）Idle/AsyncIdle 双停 → [+0x238]/[+0x23c] 恒 0
+
+## §6 EV4 刷新目标体 vt+4/vt+8 十体 byte-pin 复核（⑥定谳）
+  vt4_slot68_420 0x6f187420..0x6f18745f：预置@6f187437 8b461c ctx@6f18743b cbfn@6f187446 提交@6f187450 清门@6f187453 ret 4
+  vt4_slot27_460 0x6f187460..0x6f1874a1：预置@6f18746e f30f10461c ctx@6f187481 cbfn@6f187489 提交@6f187493 清门@6f187496 ret 4
+  vt4_slot13_510 0x6f187510..0x6f18755b：预置@6f187521 f30f7e461c ctx@6f187537 cbfn@6f187542 提交@6f18754c 清门@6f18754f ret 4
+  vt4_slot5_560 0x6f187560..0x6f18759f：预置@6f187577 8b461c ctx@6f18757b cbfn@6f187586 提交@6f187590 清门@6f187593 ret 4
+  vt4_slot0_5b0 0x6f1875b0..0x6f18760d：预置@6f1875ba f30f10461c ctx@6f1875d1 cbfn@6f1875d9 提交@6f1875e3 清门@6f1875e6 ret 4
+  vt8_slot68_610 0x6f187610..0x6f187644：预置@6f187627 8b461c ctx@6f18762b cbfn@6f187636 提交@无 清门@6f187638 ret 4
+  vt8_slot27_650 0x6f187650..0x6f187686：预置@6f18765e f30f10461c ctx@6f187671 cbfn@6f187679 提交@无 清门@6f18767b ret 4
+  vt8_slot13_6e0 0x6f1876e0..0x6f187754：预置@6f1876f1 f30f7e461c ctx@6f187707 cbfn@6f187712 提交@无 清门@6f187714 ret 4
+  vt8_slot5_720 0x6f187720..0x6f187754：预置@6f187737 8b461c ctx@6f18773b cbfn@6f187746 提交@无 清门@6f187748 ret 4
+  vt8_slot0_770 0x6f187770..0x6f1877c1：预置@6f18777e f30f10461c ctx@6f187791 cbfn@6f187799 提交@6f1877b6 清门@6f1877aa ret 4
+  0x6f1875b0 空回调臂（0x6f1875f1..0x6f18760a）＝addss 快照[0]+旗参→提交→**不清门**（无 and 0xfb）
+  ⑥ 定谳：vt+8 四体（610/650/6e0/720）＝「预置 cur 快照→ctx→cbfn(ecx=ctx,edx=&cur,栈=旗参)→清门→**无提交**」；
+  R136 勘误候选「无 tmp 预置」半证伪（预置存在，REA 伪码优化掉了）；「无 vt+0xc 提交」半成立；
+  E-0336 事实①「初值取记录 +0x1c、调回调后不回写」被字节全证。vt+8 slot0 体 770＝累加形例外（提交＝快照[0]+旗参）
+
+## §7 U-13 槽 0/1 读侧普查（kind 0/1 派发站全集）
+  FUN_6f18ea90 E8 调用站恰 22：0x6f0a4539 0x6f0a454d 0x6f182207 0x6f182217 0x6f182230 0x6f182240 0x6f182499 0x6f1824a9 0x6f1824c2 0x6f1824d2 0x6f18ec45 0x6f2d8193 0x6f2d81a3 0x6f2d8475 0x6f2d8485 0x6f3428b4 0x6f343174 0x6f3431e4 0x6f37bec8 0x6f3a4052 0x6f76f9ef 0x6f76f9ff
+  FUN_6f18ec20 E8 调用站 33 站逐站 edx（线性扫启发式读，含跳转表噪声＝非断言面）：kind 0/1 命中＝5 站
+    （启发式）0x6f2bada7（容器 0x6f2baa70）edx=0
+    （启发式）0x6f2d849b（容器 0x6f2d8390）edx=0
+    （启发式）0x6f2d84ae（容器 0x6f2d8390）edx=0
+    （启发式）0x6f3934f4（容器 0x6f393280）edx=0
+    （启发式）0x6f394093（容器 0x6f393f70）edx=0
+  FUN_6f18e700 直调恰 1（0x6f18ea98＝FUN_6f18ea90 体内）＝REA callers 双通道一致
+  [OK] 0x6f368dd2 = 85c9  # test ecx,ecx（[CGameUI+0x2f8] 门）
+  [OK] 0x6f368ddb = ba01000000  # mov edx,1（kind 1，字节钉）
+  [OK] 0x6f368de1 = e8  # call FUN_6f18ec20（模型槽 1 位置广播）
+  定谳：帧宿主与 Draw 侧只读全局宿主槽 7/8（edx 7/8 站全集，线性扫两轮一致）；
+  FUN_6f18ec20(ecx=精灵, edx=kind, 栈=&out12)＝通用派发包装（33 调用方），kind 0/1＝模型槽 0/1；
+  FUN_6f368d60＝帧宿主站④＝模型槽 1 位置广播（ecx=[CGameUI+0x2f8] 门；非装载完成链）；
+  其余调用方的逐站 edx 权威表（装载完成链体级判读）＝待桥 job（线性扫两轮互斥不采信）；
+  R131 U-13 1 job 空洞沿留（候选面收窄：直调站 22＋包装站 33 全清单已列）
+
+## §8 U-14：FUN_6f133540 全体（0x40 字节闭）＋FUN_6f04f200
+  [OK] 0x6f133540 = f6819400000010  # test byte [ecx+0x94],0x10（门）
+  [OK] 0x6f133547 = 7503  # jne +3
+  [OK] 0x6f133549 = 33c0  # xor eax,eax
+  [OK] 0x6f13354b = c3  # ret
+  [OK] 0x6f13354c = 8b810c010000  # mov eax,[ecx+0x10c]（界）
+  [OK] 0x6f13355a = 8b8110010000  # mov eax,[ecx+0x110]（映射表）
+  [OK] 0x6f133560 = 8b1490  # mov edx,[eax+edx*4]
+  [OK] 0x6f133563 = 83faff  # cmp edx,-1
+  [OK] 0x6f133568 = 8b8104010000  # mov eax,[ecx+0x104]（宿主表）
+  [OK] 0x6f13356e = 8b0c90  # mov ecx,[eax+edx*4]
+  [OK] 0x6f133571 = e9  # jmp FUN_6f04f200
+  定谳：FUN_6f133540(ecx=对象, edx=索引)＝[obj+0x94]bit4 门→界 [+0x10c]→映射 [+0x110][i]（−1 哨兵）
+  →宿主表 [+0x104][映射值]→尾跳 FUN_6f04f200（test ecx,null→0；else 共享尾）。Draw 侧槽 7/8 读的 ecx 源闭。
+
+## §9 U-15：帧头段＋FUN_6f361d00＋四轮段＋主支门
+  [OK] 0x6f3684d8 = f30f118690030000  # movss [esi+0x390],xmm0（AsyncIdle 累计钟）
+  [OK] 0x6f3684e0 = e8  # call FUN_6f35ebe0（ecx=&[ebp-0x80] @0x6f3684b7）
+  [OK] 0x6f3684b7 = 8d4d80  # lea ecx,[ebp-0x80]（帧钟守卫对象）
+  [OK] 0x6f3684ec = e8  # call FUN_6f30d610（游戏毫秒）
+  [OK] 0x6f3684f1 = 8bc8  # mov ecx,eax
+  [OK] 0x6f3684f3 = e8  # call FUN_6f186d60（[0x6fbe3d70]=ecx）
+  [OK] 0x6f368577 = e8  # call FUN_6f0a2300（主支门；ecx=esi）
+  [OK] 0x6f368580 = 33f6  # xor esi,esi（主支跳过支）
+  [OK] 0x6f368602 = 0f2e05301e956f  # ucomiss [esi+0x394],[0x6f951e30]
+  [OK] 0x6f36860f = e8  # call FUN_6f770270（[+0x394]==INF→算 far）
+  [OK] 0x6f368633 = e8  # call FUN_6f361d00（ecx=&[ebp-0xac],edx=&[ebp-0x70],栈=(8,[+0x394])）
+  [OK] 0x6f368642 = f30f7f86d4010000  # movdqu [esi+0x1d4],xmm0（16B 界框）
+  [OK] 0x6f368a60 = 8d4d80  # lea ecx,[ebp-0x80]（两支共走）
+  [OK] 0x6f368a6a = e8  # call FUN_6f360270（帧尾恢复）
+  [OK] 0x6f368a8b = c20c00  # ret 0xc
+  [0x6f951e30]=0x7f800000＝+INF（[+0x394] 门常量）
+  [OK] 0x6f35ebe3 = e8  # call FUN_6f77a3a0（读旧帧钟）
+  [OK] 0x6f35ebea = e8  # call FUN_6f30e320
+  [OK] 0x6f35ebf3 = e8  # call FUN_6f77a430（帧钟←开关值）
+  [OK] 0x6f36027a = e8  # call FUN_6f77a430（帧钟←[ecx+0] 旧值）
+  [OK] 0x6f30e334 = 83b87802000004  # cmp [env+0x278],4
+  [OK] 0x6f30e33d = d9ee  # fldz（否则 0.0）
+  [OK] 0x6f30e340 = 83b81006000000  # cmp [env+0x610],0
+  [OK] 0x6f30e349 = 83b8bc22000000  # cmp [env+0x22bc],0
+  [OK] 0x6f30e352 = d9e8  # fld1（1.0）
+  [OK] 0x6f77a3a0 = d905a0a7b66f  # fld dword [0x6fb6a7a0]（动画帧钟）
+  [OK] 0x6f77a438 = f30f1105a0a7b66f  # movss [0x6fb6a7a0],xmm0
+  帧头段定谳：动画帧钟全局 0x6fb6a7a0＝「保存旧值→置二值开关（PLAYING∧(槽≠0∨未暂停)→1.0 否则 0.0）→
+  主带→帧尾恢复旧值」（帧钟守卫对象 [ebp-0x80]）；显式时间槽 [0x6fbe3d70]＝游戏毫秒 [env+0x1c70]
+  （仅 4/5 态推进→暂停态精灵动画冻结）；[+0x390]＝AsyncIdle 累计钟（帧头 +=dt23c；读侧无站＝§11）
+  门关帧主支跳过支（FUN_6f0a2300=0）帧头/帧尾段照跑＝U-FH-3 帧宿主侧半闭
+  [OK] 0x6f0a2306 = 83be0801000000  # cmp dword [esi+0x108],0（主支门字段）
+  [OK] 0x6f0a2313 = c20c00  # ret 0xc（门关→eax=0）
+  [OK] 0x6f0a2324 = f30f11863c010000  # movss [esi+0x13c],xmm0（param_2 存）
+  [OK] 0x6f0a2330 = f30f7f862c010000  # movdqu [esi+0x12c],xmm0（param_3 16B 存）
+  [OK] 0x6f36864a = a1bc82bb6f  # mov eax,[0x6fbb82bc]（A1 指针全局解引用）
+  [OK] 0x6f368657 = 83c070  # add eax,0x70（域 A）
+  [OK] 0x6f368660 = e8  # call FUN_6f0528b0（ecx=&[ebp-0x74],edx=&[ebp-0x7c],栈=&域）
+  [OK] 0x6f368665 = 8b458c  # mov eax,[ebp-0x74]（sub 结果回载）
+  [OK] 0x6f368668 = 8d88000000fd  # lea ecx,[eax-0x3000000]（钳位习语首；disp=-0x3000000）
+  [OK] 0x6f368683 = e8  # call FUN_6f052f30（float→int 截断）
+  [OK] 0x6f368693 = 8986e4010000  # mov [esi+0x1e4],eax
+  [OK] 0x6f3686a1 = 83c06c  # add eax,0x6c（域 B）
+  [OK] 0x6f3686dd = 8986e8010000  # mov [esi+0x1e8],eax
+  [OK] 0x6f368727 = 8986ec010000  # mov [esi+0x1ec],eax
+  [OK] 0x6f36876c = 8986f0010000  # mov [esi+0x1f0],eax
+  四轮段定谳：[+0x1e4+i*4]＝trunc(钳位习语(bounds_i − [[0x6fbb82bc]+0x70/0x6c 交替]))，
+  bounds＝FUN_6f361d00 出参 {min_y−200,min_x−200,max_x+200,max_y+200}（16B [+0x1d4..+0x1e3]）；
+  DAT_6fbb82bc＝指针全局（e0231 事实G 定时器域同指针）；+0x6c/+0x70 域写方＝沿留登记（§11）
+  钳位习语（每轮 7 条）：mov eax,[ebp-0x74]; lea ecx,[x−0x3000000]; xor ecx,x; lea edx,[x−0x2800000];
+  sar ecx,0x1f; not ecx; and ecx,edx → 位型分支：x 与 x−0x3000000 同号＝x−0x2800000（位型＝指数域−5＝÷32），异号＝0
+  （习语为纯整数算术：转录核按 bit31 同号分支逐样本对拍；引擎行为向量＝待 uc 台另配）
+
+## §10 脚本侧 +0x39c 读站三体判读（勘误候选：EV4 B「脚本侧 getter」归属）
+  FUN_6f34fe30：`mov esi,[ecx+0x39c]`（容量）＋`[ecx+0x3a0]` 数组线性查找 [ebp+8]→edx 下标；
+  ＝数组查找体（ecx 对象类未证＝CGameUI）——EV4 B「脚本侧 getter」归属勘误候选（同偏移他类）
+  FUN_6f34d020 0x6f34d020（0x202 B）：+0x39c disp32 触点 2
+  FUN_6f3553e0 0x6f3553e0（0x237 B）：+0x39c disp32 触点 2
+  CGameUI 直挂读侧 getter（经单例 getter 调用链）＝未定位（登记沿留）
+
+## §11 普查负结论
+  [reg+0x390] disp32 访问站全集（14 站）：
+    0x6f129995 movR（容器 0x6f129970）
+    0x6f2b7ad2 movW（容器 0x6f2b7560）
+    0x6f2b7d94 movR（容器 0x6f2b7560）
+    0x6f2b7da8 movR（容器 0x6f2b7560）
+    0x6f2b7db8 movR（容器 0x6f2b7560）
+    0x6f2b7dc8 movR（容器 0x6f2b7560）
+    0x6f2c6e94 movR（容器 0x6f2c6dd0）
+    0x6f2c9fa3 movR（容器 0x6f2c9f20）
+    0x6f2caae3 movR（容器 0x6f2caa60）
+    0x6f2e9b59 movR（容器 0x6f2e9a90）
+    0x6f36842c movssR（容器 0x6f3683f0）
+    0x6f3684ba movssR（容器 0x6f368480）
+    0x6f3684d8 movssW（容器 0x6f368480）
+    0x6f807b7b movR（容器 0x6f807ae0）
+  ＝帧宿主域内 [esi+0x390] 访问恰 2 站＝读 0x6f3684ba＋累加写 0x6f3684d8（同站对＝累加钟自身维护）；
+  0x6f36842c（容器 0x6f3683f0＝FUN_6f3681c0 vt 槽 12 函数）另一读站＝同对象族前置消费（登记）
+  其余 11 站＝他类同偏移字段（0x6f12/0x6f2b/0x6f2c/0x6f2e/0x6f807 带）；[+0x390] 业务消费面＝沿留登记
+  DAT_6fbb82bc 全 .text 引用 172 站（重用全局；e0231 事实G 定时器域 [ptr+0x3c] 门同指针）；
+  帧宿主四轮段 obj 装载恰 4 站＝本段独占形；[ptr]+0x6c/+0x70 域写方＝沿留登记
+
+checks: 230 / 230
