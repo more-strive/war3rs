@@ -667,8 +667,9 @@ fn registration_family_bridge_all_21() {
     assert_eq!(core.registry.registered_for(KEY_GAME_STATE_EVENT), vec![t]);
 }
 
-/// 注册门结构化拒（禁静默 0 槽）：③值域门外/缺枚举→锚=注册 native fn VA；
-/// ①型门（非触发器句柄）→同锚；被拒=零记录。
+/// 注册门返面：③值域门外/缺枚举=结构化拒沿守（禁静默 0 槽，锚=注册 native
+/// fn VA）；①型门=Q1（E-0269 增补 JGAP-EV）空事件句柄（见
+/// [`registration_gate_reject_returns_empty_handle_all_21`]）；被拒=零记录。
 #[test]
 fn registration_bridge_rejects_structured() {
     use war3::script_runtime::stream_vm::{NativeBridge, Slot};
@@ -685,23 +686,129 @@ fn registration_bridge_rejects_structured() {
         .try_call("TriggerRegisterPlayerEvent", &[h_slot(t)])
         .unwrap_err();
     assert_eq!(err.anchor, 0x6f1f_9a20);
-    let err = core
-        .try_call(
-            "TriggerRegisterGameStateEvent",
-            &[
-                h_slot(0xdead),
-                h_slot(0),
-                h_slot(0),
-                Slot {
-                    kind: war3::jass::slot_kind::REAL,
-                    value: 0,
-                },
-            ],
-        )
-        .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1f_9650);
-    assert!(err.what.contains("型门"), "{}", err.what);
     assert!(core.registry.registrations().is_empty(), "被拒=零记录");
+}
+
+/// Q1（E-0269 增补 JGAP-EV，2026-12-07 消费刀）注册链①型门 21 站返面：
+/// 零句柄/错误类型句柄（timer 句柄）→空事件句柄（`Ok(HANDLE 0)`），每失败
+/// 恰一 `RegistrationRejected`（VA=实际入口=nat.va），零注册副作用
+///（registry/GameState 专属登记/点火目标全零——journal 零 `Family1Armed`
+////`Registered` 边）；区域缺席（region=0）空句柄沿守（E-0267 §6）；
+/// 值域门结构化拒沿守（registration_bridge_rejects_structured）。
+#[test]
+fn registration_gate_reject_returns_empty_handle_all_21() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::{sig_argc, HEVENT_HANDLE_BASE, TIMER_HANDLE_BASE};
+    use war3::script_runtime::trigger_events::{enum_arg_index, REGISTRATION_FAMILY};
+
+    // 每名值域内枚举（同 registration_family_bridge_all_21 取值——型门先行
+    // 于值域门，保证被试门=①型门）。
+    let in_domain_enum = |nat: &war3::script_runtime::trigger_events::RegistrationNative| {
+        use war3::script_runtime::trigger_events::EventDomain;
+        match nat.domain {
+            EventDomain::GameEvent => Some(0xa),
+            EventDomain::PlayerEvent => Some(0xd),
+            EventDomain::PlayerUnitEvent => Some(0x12),
+            EventDomain::UnitEvent => Some(0x3c),
+            EventDomain::PlayerStateEvent => Some(0x19),
+            EventDomain::UnitStateEvent => Some(0x80105),
+            EventDomain::ObjectParam => None,
+        }
+    };
+    for trigger_handle in [0, TIMER_HANDLE_BASE] {
+        let mut core = TickExecCore::new();
+        // 错误类型句柄支：timer 句柄（非 CTriggerWar3——host.object 判型门挡）。
+        if trigger_handle != 0 {
+            let th = core.try_call("CreateTimer", &[]).unwrap().value;
+            assert_eq!(th, trigger_handle, "错误类型句柄=timer 域首句柄");
+        }
+        for nat in REGISTRATION_FAMILY.iter() {
+            let argc = sig_argc(war3::jass::native(nat.name).unwrap().sig);
+            let mut args = vec![Slot { kind: 0, value: 0 }; argc];
+            args[0] = h_slot(trigger_handle);
+            if let (Some(i), Some(v)) = (enum_arg_index(nat), in_domain_enum(nat)) {
+                args[i] = Slot {
+                    kind: slot_kind::HANDLE,
+                    value: v as i32,
+                };
+            }
+            let before = core.trigger_journal().len();
+            let out = core
+                .try_call(nat.name, &args)
+                .unwrap_or_else(|e| panic!("{} 型门拒应返空句柄非错：{e:?}", nat.name));
+            assert_eq!(out.kind, slot_kind::HANDLE, "{}", nat.name);
+            assert_eq!(out.value, 0, "{} Q1 空事件句柄", nat.name);
+            // 副作用红线：恰一 RegistrationRejected 边（va=实际入口），
+            // 零注册行/GameState 登记零新增/零点火目标边。
+            let edges = &core.trigger_journal()[before..];
+            assert_eq!(edges.len(), 1, "{} 每失败恰一 journal 边", nat.name);
+            match &edges[0].op {
+                TriggerJournalOp::RegistrationRejected { native, va } => {
+                    assert_eq!(*native, nat.name);
+                    assert_eq!(*va, nat.va, "{} va=实际入口", nat.name);
+                }
+                ref other => panic!("{} 应 RegistrationRejected：{other:?}", nat.name),
+            }
+            assert!(
+                core.registry.registrations().is_empty(),
+                "{} 门拒零注册行",
+                nat.name
+            );
+            assert!(
+                core.game_state_subscriptions().is_empty(),
+                "{} GameState 专属登记零新增",
+                nat.name
+            );
+            assert!(
+                !edges.iter().any(|e| matches!(
+                    e.op,
+                    TriggerJournalOp::Family1Armed { .. } | TriggerJournalOp::Registered { .. }
+                )),
+                "{} 零点火目标边",
+                nat.name
+            );
+        }
+    }
+    // 区域缺席（region=0）沿守：有效触发器+零 region→空句柄＋恰一拒边。
+    {
+        let mut core = TickExecCore::new();
+        let t = core.try_call("CreateTrigger", &[]).unwrap().value;
+        for name in ["TriggerRegisterEnterRegion", "TriggerRegisterLeaveRegion"] {
+            let nat = war3::script_runtime::trigger_events::registration_native(name).unwrap();
+            let argc = sig_argc(war3::jass::native(name).unwrap().sig);
+            let mut args = vec![Slot { kind: 0, value: 0 }; argc];
+            args[0] = h_slot(t);
+            let before = core.trigger_journal().len();
+            let out = core.try_call(name, &args).unwrap();
+            assert_eq!(out.kind, slot_kind::HANDLE);
+            assert_eq!(out.value, 0, "{name} region=0 缺席即返空句柄（E-0267 §6）");
+            let edges = &core.trigger_journal()[before..];
+            assert_eq!(edges.len(), 1, "{name} 恰一拒边");
+            assert!(
+                matches!(&edges[0].op, TriggerJournalOp::RegistrationRejected { va, .. } if *va == nat.va),
+                "{name} 拒边 va=实际入口"
+            );
+            assert!(core.registry.registrations().is_empty());
+        }
+        // 有效触发器注册面不回归（对照：region 非零入册→句柄≠0）。
+        let mut core = TickExecCore::new();
+        let t = core.try_call("CreateTrigger", &[]).unwrap().value;
+        let mut args = vec![Slot { kind: 0, value: 0 }; 3];
+        args[0] = h_slot(t);
+        args[1] = h_slot(0x77);
+        let out = core.try_call("TriggerRegisterEnterRegion", &args).unwrap();
+        assert_ne!(
+            out.value, 0,
+            "非零 region 入册（registration_family_bridge_all_21 对照面）"
+        );
+        assert_eq!(core.registry.registrations().len(), 1);
+        assert!(
+            core.registry.registrations()[0].seq >= 1
+                && out.value == HEVENT_HANDLE_BASE + core.registry.registrations()[0].seq as i32,
+            "Hevent 句柄=基+注册序"
+        );
+    }
 }
 
 /// TriggerExecuteWait（FUN_6f1f9120）与 TriggerExecute 同体：动作进入字

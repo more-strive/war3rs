@@ -166,8 +166,7 @@ endfunction
         .map(|r| r.trigger)
         .collect();
     assert_eq!(triggers.len(), 2, "注册恰两条（键 0x80204）");
-    for &t in &triggers {
-    }
+    for &t in &triggers {}
 
     // 未到期窗：Tick 边零 fire。
     let r = domain.on_game_tick(&program, true, false, 0.03);
@@ -415,7 +414,10 @@ endfunction
             gate_initial: 2,
         },
         ReplayStep::Call { name: "arm" },
-        ReplayStep::SetGateStat { trigger: probe, value: 2 },
+        ReplayStep::SetGateStat {
+            trigger: probe,
+            value: 2,
+        },
         ReplayStep::Tick {
             gate_open: false,
             paused: false,
@@ -548,7 +550,9 @@ endfunction
         .iter()
         .any(|e| matches!(e.op, TriggerJournalOp::TimerHandlerRun { .. })));
 
-    // 注册族结构化拒（①型门/③值域门——锚=native fn VA；被拒=零注册行）。
+    // 注册族拒绝返面：③值域门=结构化拒沿守（锚=native fn VA）；①型门=
+    // Q1（E-0269 增补 JGAP-EV）空事件句柄＋journal 边（va=实际入口）；
+    // 被拒=零注册行。
     let mut core = TickExecCore::new();
     let t = core.try_call("CreateTrigger", &[]).unwrap().value;
     let h = |v: i32| Slot {
@@ -563,7 +567,9 @@ endfunction
         .try_call("TriggerRegisterPlayerEvent", &[h(t)])
         .unwrap_err();
     assert_eq!(err.anchor, 0x6f1f_9a20);
-    let err = core
+    // GameStateEvent 型门拒（Q1 继承形：null 支直 ret——返空事件句柄，
+    // GameState 专属登记不落；journal 恰一边、va=实际入口 0x6f1f9650）。
+    let out = core
         .try_call(
             "TriggerRegisterGameStateEvent",
             &[
@@ -576,15 +582,25 @@ endfunction
                 },
             ],
         )
-        .unwrap_err();
-    assert_eq!(err.anchor, 0x6f1f_9650);
+        .unwrap();
+    assert_eq!(out.kind, slot_kind::HANDLE);
+    assert_eq!(out.value, 0, "Q1 空事件句柄");
+    assert!(core.game_state_subscriptions().is_empty());
     assert!(core.registry.registrations().is_empty());
     let rejected: Vec<_> = core
         .trigger_journal()
         .iter()
         .filter(|e| matches!(e.op, TriggerJournalOp::RegistrationRejected { .. }))
         .collect();
-    assert_eq!(rejected.len(), 3, "三次拒各落一 edge");
+    assert_eq!(rejected.len(), 3, "三次拒各落一 edge（两值域门＋一型门）");
+    let gate_reject = &rejected[2];
+    match &gate_reject.op {
+        TriggerJournalOp::RegistrationRejected { native, va } => {
+            assert_eq!(*native, "TriggerRegisterGameStateEvent");
+            assert_eq!(*va, 0x6f1f_9650, "va=实际入口（REGISTRATION_FAMILY 行）");
+        }
+        ref other => panic!("应 RegistrationRejected：{other:?}"),
+    }
     // 成功注册+值域内枚举（0x100∈GameEvent 域——已证发射站键 0x80300 同键）。
     let out = core
         .try_call("TriggerRegisterGameEvent", &[h(t), h(0x100)])

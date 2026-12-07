@@ -10,7 +10,7 @@ use crate::tick_consumers::{
 };
 use crate::world_runtime::softfloat::soft_sub;
 
-use super::super::{va, FireTarget, TimerObject, TriggerJournalOp, HEVENT_HANDLE_BASE};
+use super::super::{FireTarget, TimerObject, TriggerJournalOp, HEVENT_HANDLE_BASE};
 use super::{
     handle_arg, handle_slot, null_slot, player_slot_of, real_arg, unsupported, TickExecCore,
 };
@@ -76,17 +76,18 @@ impl TickExecCore {
                 {
                     Ok(rec) => rec,
                     Err(_) => {
-                        // 拒因映射沿既有文案（本名恒在表——UnknownNative 不可达；
-                        // 引擎侧失败返面未取证=结构化拒）。
+                        // ①型门拒（Q1：0x6f1f9d60 继承形 null 支直 ret，
+                        // EAX=解析器 null=0＝空事件句柄；门后零写副作用）。
+                        // 本名恒在表（UnknownNative 不可达）、对象参数族无值域
+                        // 门——可达拒=型门独一；返回值映射在 native 边界，底层
+                        // TriggerEventReject::TriggerNotResolved 门沿守。
                         self.journal_push(TriggerJournalOp::RegistrationRejected {
                             native: "TriggerRegisterTimerEvent",
-                            va: va::FN_SUB_TIMER_EVENT,
+                            va: registration_native("TriggerRegisterTimerEvent")
+                                .expect("注册族表内名")
+                                .va,
                         });
-                        return Some(Err(unsupported(
-                            name,
-                            "注册链门拒（型门 FUN_6f1d1410/值域门——引擎侧失败返面未取证）",
-                            va::FN_SUB_TIMER_EVENT,
-                        )));
+                        return Some(Ok(handle_slot(0)));
                     }
                 };
                 let source = self.alloc_timer_handle();
@@ -147,15 +148,17 @@ impl TickExecCore {
                         Ok(handle_slot(handle))
                     }
                     Err(_) => {
+                        // ①型门拒（Q1：0x6f1fa060 门拒→`xor eax,eax`→返 0
+                        // ＝空事件句柄；门后零写副作用）。值域外早返已先行
+                        // （上方 in_domain——返面同形空句柄）；返回值映射在
+                        // native 边界，底层门沿守。
                         self.journal_push(TriggerJournalOp::RegistrationRejected {
                             native: "TriggerRegisterUnitEvent",
-                            va: va::FN_SUB_TIMER_EVENT,
+                            va: registration_native("TriggerRegisterUnitEvent")
+                                .expect("注册族表内名")
+                                .va,
                         });
-                        Err(unsupported(
-                            name,
-                            "注册链门拒（型门 FUN_6f1d1410——触发器句柄未解析）",
-                            va::FN_SUB_TIMER_EVENT,
-                        ))
+                        Ok(handle_slot(0))
                     }
                 }
             }
@@ -201,8 +204,9 @@ impl TickExecCore {
                 let rec = match reg_result {
                     Ok(rec) => {
                         // E-0242/E-0248：GameStateEvent 注册面双登记（专属
-                        // Registry 值域门/双桶模型+记录面沿桥）；失败=结构化拒
-                        // 与记录面同形（引擎侧失败返面未取证）。
+                        // Registry 值域门/双桶模型+记录面沿桥）。型门拒=Q1
+                        // 继承形返空句柄（防御位：前置 register_binds 同检已挡，
+                        // 实际不可达）；值域门沿守结构化拒。
                         if name == "TriggerRegisterGameStateEvent" {
                             let which = handle_arg(args, 1);
                             let limitop = handle_arg(args, 2) as u32;
@@ -213,44 +217,55 @@ impl TickExecCore {
                                 limitop,
                                 real_arg(args, 3),
                             ) {
-                                let what = match e {
-                                    crate::script_runtime::variable_events::GameStateEventReject::TriggerNotResolved => {
-                                        "GameStateEvent 型门拒（FUN_6f1d1410）"
-                                    }
-                                    crate::script_runtime::variable_events::GameStateEventReject::OutOfDomain { .. } => {
-                                        "GameStateEvent 值域门拒（whichState>2——引擎侧失败返面未取证）"
-                                    }
-                                };
                                 self.journal_push(TriggerJournalOp::RegistrationRejected {
                                     native: nat.name,
-                                    va: 0x6f1f_9650,
+                                    va: nat.va,
                                 });
-                                return Some(Err(unsupported(name, what, 0x6f1f_9650)));
+                                match e {
+                                    crate::script_runtime::variable_events::GameStateEventReject::TriggerNotResolved => {
+                                        // Q1（继承形）：门拒→返空事件句柄，
+                                        // GameState 专属登记不落。
+                                        return Some(Ok(handle_slot(0)));
+                                    }
+                                    crate::script_runtime::variable_events::GameStateEventReject::OutOfDomain { .. } => {
+                                        return Some(Err(unsupported(
+                                            name,
+                                            "GameStateEvent 值域门拒（whichState>2——引擎侧失败返面未取证）",
+                                            nat.va,
+                                        )));
+                                    }
+                                }
                             }
                         }
                         rec
                     }
-                    Err(e) => {
+                    Err(TriggerEventReject::TriggerNotResolved) => {
+                        // ①型门拒（Q1 21 站定谳：门拒→返 0＝空事件句柄——
+                        // 15 显式 xor/3 继承形直 ret/3 区域族双解析 join xor；
+                        // 门后零写副作用 SEH 序言除外）。返回值映射在 native
+                        // 边界，底层 TriggerEventReject 门沿守。
                         self.journal_push(TriggerJournalOp::RegistrationRejected {
                             native: nat.name,
                             va: nat.va,
                         });
-                        return Some(Err(unsupported(
-                            name,
-                            match e {
-                                TriggerEventReject::UnknownNative => "注册族表缺名（不造面）",
-                                TriggerEventReject::TriggerNotResolved => {
-                                    "注册链①型门拒（FUN_6f1d1410——引擎侧失败返面未取证）"
-                                }
-                                TriggerEventReject::Domain(_) => {
-                                    "注册链③值域门拒（枚举实参在值域外/缺失——引擎侧失败返面未取证）"
-                                }
-                                TriggerEventReject::RegionAbsent => {
-                                    "区域族缺席即返（FUN_6f25cbd0 region=0 不注册——E-0267 §6）"
-                                }
-                            },
-                            nat.va,
-                        )));
+                        return Some(Ok(handle_slot(0)));
+                    }
+                    Err(e) => {
+                        // 未知名不造面／值域门结构化拒沿守（区域缺席已前置返）。
+                        self.journal_push(TriggerJournalOp::RegistrationRejected {
+                            native: nat.name,
+                            va: nat.va,
+                        });
+                        let what = match e {
+                            TriggerEventReject::UnknownNative => "注册族表缺名（不造面）",
+                            TriggerEventReject::Domain(_) => {
+                                "注册链③值域门拒（枚举实参在值域外/缺失——引擎侧失败返面未取证）"
+                            }
+                            // 型门拒=上方专臂、区域缺席=前置早返——均不可达。
+                            TriggerEventReject::TriggerNotResolved
+                            | TriggerEventReject::RegionAbsent => unreachable!("前置臂已处理"),
+                        };
+                        return Some(Err(unsupported(name, what, nat.va)));
                     }
                 };
                 let handle = HEVENT_HANDLE_BASE + rec.seq as i32;

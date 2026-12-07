@@ -155,6 +155,14 @@ impl TickExecCore {
         &self.journal
     }
 
+    /// GameStateEvent 专属登记只读视图（E-0269 增补 JGAP-EV Q1 副作用验收
+    /// 观察面：①型门拒前后零新增）。
+    pub fn game_state_subscriptions(
+        &self,
+    ) -> &[crate::script_runtime::variable_events::GameStateEventSubscription] {
+        self.game_state_events.subscriptions()
+    }
+
     /// 清空 journal（长跑压面用；状态域不动）。
     pub fn clear_trigger_journal(&mut self) {
         self.journal.clear();

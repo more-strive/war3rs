@@ -703,12 +703,15 @@ fn camera_fog_e0323_families_armed_46_and_29() {
 
 /// E-0324 可破坏物/可跟踪物/装饰物（35/35）与声音/音乐（全表 45/45，`common.j` 41/41）两族清零锁，
 /// 兼锁跨族 4 名（`GetAbilitySound{,ById}`、`VolumeGroup{SetVolume,Reset}`）全量入桥
-/// （2026-12-03 D2-W 写码窗；契约 D1–D5，行为验收=`battle_doodad_audio_e0324`）。
+/// （2026-12-03 D2-W 写码窗；契约 D1–D5，行为验收=`battle_doodad_audio_e0324`；
+/// 2026-12-07 JGAP-Q1-W：TriggerRegisterTrackable* 两名空参分类 ArmedReject→ArmedOk
+/// ——Q1 ①型门拒返空事件句柄（E-0269 增补 JGAP-EV），拒绝集转空）。
 #[test]
 fn doodad_audio_e0324_families_armed_35_and_45() {
     let all = classified();
 
-    // 1. 可破坏物/可跟踪物/装饰物：35/35（33 ArmedOk + 2 TriggerRegisterTrackable* ArmedReject）
+    // 1. 可破坏物/可跟踪物/装饰物：35/35（Q1 后全 ArmedOk——Trackable 两名
+    // 门拒返空句柄空参可达）。
     let mut d_total = 0usize;
     let mut d_ok = 0usize;
     let mut d_rejects = BTreeSet::new();
@@ -726,15 +729,12 @@ fn doodad_audio_e0324_families_armed_35_and_45() {
     }
     assert_eq!(
         (d_total, d_ok),
-        (35, 33),
+        (35, 35),
         "可破坏物/可跟踪物/装饰物 35/35 清零"
     );
-    assert_eq!(
-        d_rejects,
-        BTreeSet::from([
-            "TriggerRegisterTrackableHitEvent",
-            "TriggerRegisterTrackableTrackEvent",
-        ])
+    assert!(
+        d_rejects.is_empty(),
+        "Q1 门拒返空句柄后无 ArmedReject 残留：{d_rejects:?}"
     );
 
     // 2. 声音/音乐：全表 45/45（45 ArmedOk；其中 common.j 41/41 + 非 common.j 堆叠音 4/4）
