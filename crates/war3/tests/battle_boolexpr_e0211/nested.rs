@@ -188,11 +188,12 @@ fn in_arm_trigger_evaluate_runs_leaf_conditions_synchronously() {
 fn in_arm_leaf_status_not_one_counts_false_and_keeps_journal_row() {
     // 条件函数运行期整除零（返回码 7）⇒ 状态码≠1⇒叶 0；条件函数内 native 结构化拒
     // ⇒ 叶 0 续评、journal 行落 Err（与域层约定②同口径）。拒面发生器＝
-    // `DestroyForce(null)`（现行 ArmedReject 沿守臂——旧发生器 `DestroyTrigger(null)`
-    // 已落延迟请求登记静默形，E-0245 增补 JGAP-EV Q2＋E-0292 消费，2026-12-07）。
+    // `GetTournamentScore(null)`（presentation 臂无条件结构化拒＝锦标赛走查 visitor
+    // FUN_6f24d610 体未逐〔E-0278 面③〕——旧发生器 `DestroyTrigger` 已落延迟请求
+    // 登记静默形〔E-0245 Q2＋E-0292 消费 R137〕、`DestroyForce` 亦已同形翻面）。
     let src = "\
 type trigger extends handle
-type force extends handle
+type player extends handle
 globals
     trigger gt = null
     integer zero = 0
@@ -202,7 +203,7 @@ function cdiv takes nothing returns boolean
     return 1 / zero == 1
 endfunction
 function cbad takes nothing returns boolean
-    call DestroyForce(null)
+    call GetTournamentScore(null)
     set after = after + 1
     return true
 endfunction
@@ -238,7 +239,7 @@ endfunction
         "{runs:?}"
     );
     assert!(runs[0].2 == "ok:7", "整除零＝返回码 7：{}", runs[0].2);
-    assert!(runs[1].2 == "拒:DestroyForce", "{}", runs[1].2);
+    assert!(runs[1].2 == "拒:GetTournamentScore", "{}", runs[1].2);
 }
 
 // ===== TriggerExecute 的 ctx 槽 2 窗口（U4）=====

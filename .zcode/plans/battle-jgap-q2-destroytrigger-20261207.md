@@ -134,6 +134,25 @@
 - SKIP-WORKTREE-SYNC 三件＝脚本未回写盘面（本窗已自行以 blob 字节同步
   EVIDENCE/TRACKS/台账盘面，盘面==入库字节）；EOL-NORMALIZE 两件＝e0245/e0292 盘面
   autocrlf 检出形归一入库形。
-- 提交后动作＝本节回填（R132/R133 先例同法，独立登记批提交）。
+- 提交后动作＝本节回填（R132/R133 先例同法，独立登记批提交 `2023ac28`）。
 - 全量未跑（多窗口令 2026-12-05）；本窗零 REA job、零 War3.exe 启动/attach、零运行期
   探针、零新 E-ID。
+
+## 收班后解耦批（R137 交接注记，2026-12-07）
+
+- `2023ac28` 落库后，并行 **E0292-W 窗**（DestroyForce/RemoveRect 对齐；其任务书
+  `battle-force-rect-e0292-consume-20261207.md` 开工基 `10a20a7c`、号位亦认领 R137——
+  本刀 `8224e7c` 先落保号，该窗按先提交保号惯例让号）开始在途：collections.rs
+  DestroyForce/RemoveRect 臂翻 `destroy_requested` 形＝本刀登记的「Force/Rect 对齐
+  未消费沿守」被其刀直接消费，本刀为其改选的拒面发生器 `DestroyForce(null)`
+  （domain.rs/nested.rs）随之失效（battle_boolexpr_e0211 混合树 3 红＝本窗两测＋
+  walkform〔该窗自修〕）。
+- 解耦＝本窗两文件发生器改 `GetTournamentScore(null)`（presentation 臂无条件结构化拒
+  ——锦标赛走查 visitor FUN_6f24d610 体未逐＝E-0278 面③界外深体；该窗 walkform.rs
+  同发生器先例＝同套件单一发生器一致）；混合树复跑 battle_boolexpr_e0211 **80/80**、
+  fmt --check clean、两文件 CRLF 恢复。
+- `jass_tick_exec_e0211_e0231` `initbase_four_family_containers` 一红＝该窗在途自修面
+  （其 modified 清单内），零触碰。
+- 本刀 collections.rs 注释（「Force/Rect 对齐未消费＝结构化拒沿守」）被其刀取代——其
+  任务书已明示两窗同域先后落码语义连贯并由其刀接管该注释，本窗零触碰。
+- 号位交接：本刀 R137（`8224e7c` 先落保号）；E0292-W 窗让号 R138（由该窗收班自记）。
