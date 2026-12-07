@@ -19,7 +19,8 @@
 //! | `FUN_6f721fd0(manager,casterIdx)` spawn | 由 `CGhostImage::vt[24]` `FUN_6f6bd110@0x6f6bd394` 读 `CUnit+0x2d0`（UberSplat 句柄，非 shadowIndex；W12-4）→分配 0x50 记录、复制字段、push `src_rec[+0x2c]`→`FUN_6f721e40` | [`FallbackRegistry::spawn`] |
 //! | `FUN_6f736750(idx)` remove | `esi=idx*0xa0`；销毁 `+0x4c`（`FUN_6f04f1a0`）、清 bit0 | [`FallbackRegistry::remove`] |
 //! | `FUN_6f73ed40` mark-all | 全槽置 bit3（0x8） | [`FallbackRegistry::mark_all`] |
-//! | `FUN_6f7414b0(宿主,&视域)` 刷新走查器 | bit3 脏→`FUN_6f740f10`＋清位3；AABB/块可见/视锥→位2 本帧可视置清 | 文档（SPLAT-W2 面） |
+//! | `FUN_6f7414b0(宿主,&视域)` 刷新走查器 | bit3 脏→`FUN_6f740f10`＋清位3；AABB/块可见/视锥→位2 本帧可视置清（raw 体伪码逐句；V8） | [`walk::refresh`] |
+//! | `FUN_6f7373d0(宿主,idx)` 单槽站 | 无条件 `FUN_6f740f10` 强刷＋`FUN_6f737310` 单槽绘（S4b；帧层 21 站宿主） | [`walk::force_refresh`]＋帧带单槽站 |
 //!
 //! # 0xa0 槽位义表（e0300 增补 D 节；e0313 增补 A 节字段布局）
 //!
@@ -47,13 +48,20 @@
 
 pub mod constant_color;
 pub mod index_body;
+pub mod vertex_color;
 pub mod vertex_fill;
+pub mod walk;
 
 pub use constant_color::{FN_CONSTANT_COLOR, FN_MAGIC_MUL};
 pub use index_body::{FN_INDEX_BODY, INDEX_BODY_STATIONS, SUBDIV_COEF};
+pub use vertex_color::FN_VERTEX_COLOR;
 pub use vertex_fill::{
     FN_VERTEX_FILL, GRID_COEF, GRID_STEP, SPECIAL_Z, VERTEX_FILL_STATIONS, WATER_BITS_BASE,
     WATER_BITS_MASK, WATER_LIFT, WATER_SUB, Z_TABLE, Z_TABLE_ADDR,
+};
+pub use walk::{
+    block_no, force_refresh, refresh, FN_AABB_OVERLAP, FN_BLOCK_NO, FN_FRUSTUM, FN_SINGLE_HANDLER,
+    FN_SINGLE_SHELL, FN_SINGLE_SLOT_STATION, FN_WALKER, WALKER_ONLY_CALLER,
 };
 
 use crate::render::terrain_cliff_device::{DeviceCall, VertexFormat, VertexStream};
@@ -283,6 +291,17 @@ impl FallbackRegistry {
     /// 取槽。
     pub fn slot(&self, idx: usize) -> Option<&FallbackObject> {
         self.slots.get(idx).and_then(|s| s.as_ref())
+    }
+
+    /// 取槽（可变；单槽站强刷 [`walk::force_refresh`] 面）。
+    pub fn slot_mut(&mut self, idx: usize) -> Option<&mut FallbackObject> {
+        self.slots.get_mut(idx).and_then(|s| s.as_mut())
+    }
+
+    /// 全槽可变走查序（引擎 0xa0 平面数组槽序；空槽＝bit0 无从置位＝走查器内跳过，
+    /// 与 `remove` 后的 `None` 槽同语义）。
+    pub fn iter_slots_mut(&mut self) -> impl Iterator<Item = &mut FallbackObject> + '_ {
+        self.slots.iter_mut().filter_map(|s| s.as_mut())
     }
 
     /// `FUN_6f713250(ecx=宿主; file,&size,&origin,&pos,imageType)` 建站（增补（SPLAT-EV）

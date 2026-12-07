@@ -588,6 +588,7 @@ fn compose_and_read(
         hud: &empty,
         hud_textures: &no_tex,
         camera,
+        splats: None,
     };
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("geoset-frame3d-target"),

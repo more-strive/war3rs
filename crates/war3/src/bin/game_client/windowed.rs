@@ -507,6 +507,7 @@ impl ClientApp {
             hud: &list,
             hud_textures: texs,
             camera: None,
+            splats: None, // 产品入口无叠层池＝显式缺席（SPLAT-W2 登记）
         };
         let rendered = if poses.is_empty() {
             frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR)

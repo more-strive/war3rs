@@ -31,11 +31,16 @@ use war3::model::{BoneNode, GenObject, KeyFrameF32, KeyTrackF32, MdlxModel, Sequ
 use war3::render::frame3d::{
     Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer,
 };
+use war3::render::frame_splat::{SplatFrame, SplatStation};
 use war3::render::frameui::{DrawList, DrawQuad};
 use war3::render::model3d::{
     MenuMaterial, MeshPart, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload,
 };
 use war3::render::pollster;
+use war3::render::terrain_cliff_fallback::{
+    FallbackObject, FallbackRegistry, CLASS_MARKER_2, CLASS_SELECTION_CIRCLE, CLASS_UBERSPLAT,
+    SLOT_GATE_40,
+};
 use war3::render::terrain_gpu::{diagnostic_encode_pixel, TerrainGpu, TerrainGpuError};
 use war3::render::terrain_mesh::{TerrainMesh, TerrainVertex, TileLayout};
 use war3::render::wgpu;
@@ -335,6 +340,7 @@ fn order_model_over_terrain_full_coverage() {
             hud_textures: &hud_tex,
             camera: None,
             world_models: None,
+            splats: None,
         },
     )
     .expect("T-only 帧");
@@ -353,6 +359,7 @@ fn order_model_over_terrain_full_coverage() {
             hud_textures: &hud_tex,
             camera: None,
             world_models: None,
+            splats: None,
         },
     )
     .expect("M-only 帧");
@@ -371,6 +378,7 @@ fn order_model_over_terrain_full_coverage() {
             hud_textures: &hud_tex,
             camera: None,
             world_models: None,
+            splats: None,
         },
     )
     .expect("T+M 帧");
@@ -442,6 +450,7 @@ fn order_hud_over_all_full_coverage() {
             hud_textures: &empty_tex,
             camera: None,
             world_models: None,
+            splats: None,
         },
     )
     .expect("T+M 帧");
@@ -459,6 +468,7 @@ fn order_hud_over_all_full_coverage() {
             hud_textures: &hud_tex,
             camera: None,
             world_models: None,
+            splats: None,
         },
     )
     .expect("T+M+H 帧");
@@ -510,6 +520,7 @@ fn order_half_screen_direct_bytes() {
             hud_textures: &hud_tex,
             camera: None,
             world_models: None,
+            splats: None,
         },
     )
     .expect("T+H 帧");
@@ -559,6 +570,7 @@ fn terrain_matches_cpu_oracle_through_composition() {
             hud_textures: &hud_tex,
             camera: None,
             world_models: None,
+            splats: None,
         },
     )
     .expect("组合帧");
@@ -619,6 +631,7 @@ fn double_run_byte_stability() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
         )
         .expect("全栈帧")
@@ -747,6 +760,7 @@ fn animation_flows_through_composition() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
         )
         .expect("动画帧")
@@ -787,6 +801,7 @@ fn failure_faces() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
             CLEAR,
         )
@@ -821,6 +836,7 @@ fn failure_faces() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
             CLEAR,
         )
@@ -857,6 +873,7 @@ fn failure_faces() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
             CLEAR,
         )
@@ -916,6 +933,7 @@ fn failure_faces() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
             CLEAR,
         )
@@ -951,6 +969,7 @@ fn failure_faces() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
             CLEAR,
         )
@@ -1040,6 +1059,7 @@ fn empty_frame_clear_only() {
             hud_quads: 0,
             anim_applied: None,
             world_model_instances: 0,
+            splat_stations: Vec::new(),
         }
     );
     let expect = [51u8, 102, 153, 255];
@@ -1122,6 +1142,7 @@ fn menu_material_blend_alpha_depth_and_culling() {
                 hud_textures: &[],
                 camera: None,
                 world_models: None,
+                splats: None,
             },
         )
         .expect("menu material draw");
@@ -1224,4 +1245,81 @@ fn menu_material_blend_alpha_depth_and_culling() {
         clear,
         "non-TwoSided part culls its back face (engine GL default CCW front / BACK cull)"
     );
+}
+
+/// SPLAT-W2（E-0268 增补 A/B）：叠层带站发射清单入 `FrameOutcome::splat_stations`
+/// （同帧绘制序观察面；无 GPU 栅格化管线＝带不入呈现——全帧字节不受带影响）。
+#[test]
+fn splat_band_station_order_in_outcome() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let (_tex, view) = make_target(&device, W, H, format);
+    let mut f3d = Frame3d::new(&device, &queue, format);
+    let empty = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+
+    // 三类槽各一（全过门 ACTIVE|SHOWN|VISIBLE|0x40）；类 3 门关（缺席面）＋单槽站关
+    let mk = |class: u32| FallbackObject {
+        class,
+        flags: war3::render::terrain_cliff_fallback::SLOT_ACTIVE
+            | war3::render::terrain_cliff_fallback::SLOT_SHOWN
+            | war3::render::terrain_cliff_fallback::SLOT_VISIBLE
+            | SLOT_GATE_40,
+        texture: Some(war3::render::terrain_cliff_model::TextureKey::DefaultBucket),
+        vertex_count: 9,
+        index_count: 36,
+        color_count: 9,
+        ..FallbackObject::default()
+    };
+    let mut reg = FallbackRegistry::new();
+    let i4 = reg.clone_append(&mk(CLASS_UBERSPLAT));
+    let i2 = reg.clone_append(&mk(CLASS_MARKER_2));
+    let i1 = reg.clone_append(&mk(CLASS_SELECTION_CIRCLE));
+    let frame = RenderFrame {
+        terrain: TerrainLayer::None,
+        model: ModelSlot::Absent,
+        world_models: None,
+        model_anim_ms: None,
+        hud: &empty,
+        hud_textures: &hud_tex,
+        camera: None,
+        splats: Some(SplatFrame {
+            registry: &reg,
+            load_flag: false,
+            ubersplat_gate: true,
+            class3_enabled: false,
+            single_slot: Some(i4),
+            single_slot_enabled: true,
+        }),
+    };
+    let (_, out) = f3d
+        .encode_frame(&device, &queue, &view, frame, CLEAR)
+        .expect("叠层带帧合法");
+    // 站序＝e0268 增补 B：19(UberSplat)→3(sub1，无类0槽=空站)→8(类2)→[17 门关缺席]
+    // →4(sub2，空站)→7(选圈)→21(单槽)
+    assert_eq!(
+        out.splat_stations,
+        vec![
+            (SplatStation::UberSplatClass4, vec![i4]),
+            (SplatStation::ShadowFallbackSub1, vec![]),
+            (SplatStation::MarkerClass2, vec![i2]),
+            (SplatStation::ShadowFallbackSub2Water, vec![]),
+            (SplatStation::SelectionClass1, vec![i1]),
+            (SplatStation::SingleSlot, vec![i4]),
+        ],
+        "同帧站发射序（含空站；类 3 门关整站缺席）"
+    );
+    // 层缺席（None）＝空表（组合点缺省面）
+    let (_, out_none) = f3d
+        .encode_frame(
+            &device,
+            &queue,
+            &view,
+            RenderFrame::hud_only(&empty, &hud_tex),
+            CLEAR,
+        )
+        .expect("无带帧合法");
+    assert!(out_none.splat_stations.is_empty(), "splats=None ⇒ 空站清单");
 }

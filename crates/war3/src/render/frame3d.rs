@@ -29,7 +29,11 @@
 //!    诊断管线（NDC/相机变体）或纹理化管线（E-0252 纹理面验证承载）。
 //! 2. **pass2 模型**：`Load` + 深度清 1.0（[`Model3dRenderer::render`]
 //!    既有 pass 面）；无模型=跳过。
-//! 3. **pass3 HUD**：`Load`（[`GpuUiRenderer::render_list_to_view`] 直绘
+//! 3. **叠层带观察面**（SPLAT-W2·E-0268 增补 B 站序）：`RenderFrame::
+//!    splats` 在场时按已证站序出站发射清单入 `FrameOutcome::
+//!    splat_stations`（无 GPU 栅格化管线＝带不入呈现；走查器=帧前
+//!    更新调用方侧，本层只读）。产品入口无叠层池=`None` 显式缺席。
+//! 4. **pass3 HUD**：`Load`（[`GpuUiRenderer::render_list_to_view`] 直绘
 //!    面）；空 DrawList 合法（gpu_ui 空列表短路，pass 结构保持）。
 //!
 //! 结构化失败面（全部 CPU 前置检，**编码前拒——失败帧零 GPU 提交**）：
@@ -56,6 +60,7 @@
 //! 诊断编码色是验证面编码，**不是原版地形/模型外观**。相机接口仅接显式矩阵；
 //! 域→矩阵写方未闭合，客户端未接该接口，不生成替代相机公式。
 
+use crate::render::frame_splat::{SplatFrame, SplatStation};
 use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
 use crate::render::gpu_ui::GpuUiRenderer;
 use crate::render::model3d::Model3dRenderer;
@@ -290,6 +295,10 @@ pub struct RenderFrame<'a> {
     /// [`Frame3dError::TerrainCameraUnsupported`]/
     /// [`Frame3dError::TerrainTexturedCameraUnsupported`] 结构化守门）。
     pub camera: Option<&'a TerrainCameraFrame>,
+    /// 0xa0 叠层带（E-0268 增补 A/B 消费·SPLAT-W2；`None`＝层缺席——
+    /// 走查器在帧前更新（调用方侧），本层只读出站发射清单；产品入口无
+    /// 叠层池＝显式缺席，不造缺省）。
+    pub splats: Option<SplatFrame<'a>>,
 }
 
 impl<'a> RenderFrame<'a> {
@@ -303,12 +312,13 @@ impl<'a> RenderFrame<'a> {
             hud,
             hud_textures,
             camera: None,
+            splats: None,
         }
     }
 }
 
 /// 一帧组合结果（层在场性观察面——测试/日志用）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FrameOutcome {
     pub terrain_drawn: bool,
     pub model_drawn: bool,
@@ -321,6 +331,10 @@ pub struct FrameOutcome {
     /// 世界模型层实例绘制数（0=层缺席/空清单；2026-11-18 场景实体驱动
     /// 链刀——实体驱动呈现观察面）。
     pub world_model_instances: u32,
+    /// 0xa0 叠层带站发射清单（E-0268 增补 B 站序；`(站, 槽清单)` 按发射序——
+    /// 含空站＝站运行零槽绘，门关站整站缺席；层缺席＝空表。SPLAT-W2 观察面，
+    /// 无 GPU 栅格化管线＝带不入呈现）。
+    pub splat_stations: Vec<(SplatStation, Vec<usize>)>,
 }
 
 /// RenderFrame 组合器（持有 HUD 直绘器+深度纹理缓存；跨帧复用，目标
@@ -578,6 +592,11 @@ impl Frame3d {
                 .as_ref()
                 .map(|w| w.draws.len() as u32)
                 .unwrap_or(0),
+            splat_stations: frame
+                .splats
+                .as_ref()
+                .map(|s| s.emission())
+                .unwrap_or_default(),
         };
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("war3-frame3d-enc"),

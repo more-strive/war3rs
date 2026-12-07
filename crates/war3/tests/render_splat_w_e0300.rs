@@ -26,15 +26,21 @@
 //! `FUN_6f7261d0` 单常量色 stride 0。槽界命名勘误（本套件按 V3 数据定谳）：+0x38＝zmin
 //! （初 +inf）、+0x44＝zmax（初 −inf）——摘要行名的「zmax/zmin」与数据互换。
 
+use war3::render::frame_splat::{
+    SplatFrame, SplatStation, StationEmission, DISPATCH_FALLBACK_ARMS, FRAME_STATION_ORDER,
+};
 use war3::render::terrain_cliff_device::DeviceCall;
 use war3::render::terrain_cliff_fallback::{
-    constant_color, fallback_calls, index_body, vertex_fill, FallbackObject, FallbackRegistry,
-    CLASS_SHADOW, CLONE_FLAGS, CREATE_FLAGS, FN_CLONE_APPEND, FN_CONSTANT_COLOR, FN_CREATE_SLOT,
-    FN_FALLBACK, FN_FALLBACK_DRAW, FN_INDEX_BODY, FN_MAGIC_MUL, FN_POSITION_SETTER,
-    FN_TEXTURE_CLONE, FN_TEXTURE_DESTROY, FN_TEXTURE_INSTALL, FN_VERTEX_FILL, GRID_COEF, GRID_STEP,
-    INDEX_BODY_STATIONS, SLOT_ACTIVE, SLOT_CONST_HEIGHT, SLOT_MARKED, SLOT_SHOWN, SLOT_STRIDE,
-    SLOT_SUB200, SPECIAL_Z, SUBDIV_COEF, VERTEX_FILL_STATIONS, WATER_BITS_BASE, WATER_BITS_MASK,
-    WATER_LIFT, WATER_SUB, Z_TABLE, Z_TABLE_ADDR,
+    constant_color, fallback_calls, index_body, vertex_color, vertex_fill, walk, FallbackObject,
+    FallbackRegistry, CLASS_MARKER_2, CLASS_MARKER_3, CLASS_SELECTION_CIRCLE, CLASS_SHADOW,
+    CLASS_UBERSPLAT, CLONE_FLAGS, CREATE_FLAGS, FN_AABB_OVERLAP, FN_BLOCK_NO, FN_CLONE_APPEND,
+    FN_CONSTANT_COLOR, FN_CREATE_SLOT, FN_FALLBACK, FN_FALLBACK_DRAW, FN_FRUSTUM, FN_INDEX_BODY,
+    FN_MAGIC_MUL, FN_POSITION_SETTER, FN_SINGLE_HANDLER, FN_SINGLE_SHELL, FN_SINGLE_SLOT_STATION,
+    FN_TEXTURE_CLONE, FN_TEXTURE_DESTROY, FN_TEXTURE_INSTALL, FN_VERTEX_COLOR, FN_VERTEX_FILL,
+    FN_WALKER, GRID_COEF, GRID_STEP, INDEX_BODY_STATIONS, SLOT_ACTIVE, SLOT_CONST_HEIGHT, SLOT_FOG,
+    SLOT_GATE_40, SLOT_MARKED, SLOT_SHOWN, SLOT_STRIDE, SLOT_SUB200, SLOT_VISIBLE,
+    SLOT_WATER_ALPHA, SPECIAL_Z, SUBDIV_COEF, VERTEX_FILL_STATIONS, WALKER_ONLY_CALLER,
+    WATER_BITS_BASE, WATER_BITS_MASK, WATER_LIFT, WATER_SUB, Z_TABLE, Z_TABLE_ADDR,
 };
 use war3::render::terrain_cliff_glstate::{CLASS_FMT, CLASS_STATE};
 use war3::render::terrain_cliff_model::TextureKey;
@@ -472,7 +478,7 @@ fn splat_w_fill_v3() {
     let grid = probe_grid(Some((3, 3)), false);
     let mut slot = probe_slot(SLOT_SHOWN, 0.0);
     index_body::build(&mut slot);
-    vertex_fill::fill(&mut slot, &grid, None);
+    vertex_fill::fill(&mut slot, &grid, None, None);
 
     // 探针式 c0/r0/frac
     let px_ox = -856.0f32 - 40.0;
@@ -525,7 +531,7 @@ fn splat_w_fill_v4_const_height() {
     let grid = probe_grid(Some((3, 3)), false);
     let mut slot = probe_slot(SLOT_SHOWN | SLOT_CONST_HEIGHT, 7.5); // bit4 恒高
     index_body::build(&mut slot);
-    vertex_fill::fill(&mut slot, &grid, None);
+    vertex_fill::fill(&mut slot, &grid, None, None);
     // 探针取首顶点 z（pos 数组 +8 字节处）
     assert_eq!(
         slot.positions[0][2], want,
@@ -543,7 +549,7 @@ fn splat_w_fill_v5_water() {
     let mut slot = probe_slot(SLOT_SHOWN | SLOT_SUB200, 0.0); // bit9 水上
     index_body::build(&mut slot);
     let level = 500.0f32; // [waterinfo+0x108]
-    vertex_fill::fill(&mut slot, &grid, Some(level));
+    vertex_fill::fill(&mut slot, &grid, Some(level), None);
 
     let px_ox = -856.0f32 - 40.0;
     let py_oy = -876.0f32 - 20.0;
@@ -577,7 +583,7 @@ fn splat_w_fill_clean_grid_v8_anchor() {
         ..FallbackObject::default()
     };
     index_body::build(&mut slot);
-    vertex_fill::fill(&mut slot, &grid, None);
+    vertex_fill::fill(&mut slot, &grid, None, None);
     assert_eq!(slot.positions[0][2], z0, "V8 z0（净网格填充＝z 表值）");
 }
 
@@ -849,11 +855,494 @@ fn splat_w_clone_v11() {
     assert_eq!(CLONE_FLAGS, SLOT_ACTIVE | SLOT_MARKED);
 }
 
-/// SPLAT-W2 边界登记（走查器／逐顶点色体＝下一刀面；本套件只锚静态行存在）。
+/// SPLAT-W 边界登记（走查器／逐顶点色体静态行——SPLAT-W2 已消费，本测试保持为锚）。
 #[test]
 fn splat_w2_boundary_registered() {
     let st = static_summary();
     pass_present(&st, "S16 FUN_6f741330");
     pass_present(&st, "S18 走查器");
     assert_eq!(CLASS_SHADOW, 0);
+}
+
+// ─────────────────────────
+// SPLAT-W2（2026-12-07）：D 节走查器／E 节逐顶点色／e0268 增补 A/B 站序
+// ─────────────────────────
+
+/// D 节走查器地址锚与 S4b/S18 静态钉。
+#[test]
+fn splat_w2_walker_anchors() {
+    let st = static_summary();
+    assert_eq!(FN_WALKER, 0x6f7414b0);
+    assert_eq!(FN_VERTEX_COLOR, 0x6f741330);
+    assert_eq!(FN_AABB_OVERLAP, 0x6f6efef0);
+    assert_eq!(FN_BLOCK_NO, 0x6f722b10);
+    assert_eq!(FN_FRUSTUM, 0x6f6eff30);
+    assert_eq!(FN_SINGLE_SLOT_STATION, 0x6f7373d0);
+    assert_eq!(FN_SINGLE_SHELL, 0x6f76f190);
+    assert_eq!(FN_SINGLE_HANDLER, 0x6f363289);
+    // S4：走查器唯一调用方站（机械解析）
+    let caller = kv_str_list(
+        &value_of(
+            &st,
+            "S4 刷新走查器 FUN_6f7414b0 唯一调用方 6f714d10（每帧地形更新）",
+        ),
+        "",
+    );
+    assert_eq!(caller.len(), 1);
+    assert_eq!(
+        u32::from_str_radix(caller[0].trim_start_matches("0x"), 16).unwrap(),
+        WALKER_ONLY_CALLER
+    );
+    assert_eq!(WALKER_ONLY_CALLER, 0x6f714d7b);
+    // S4 填充两站（走查器站/单槽站序保持）
+    let fill_stations = kv_str_list(
+        &value_of(&st, "S4 顶点填充 FUN_6f740f10 两调用站（走查器/单槽站）"),
+        "",
+    );
+    assert_eq!(fill_stations.len(), 2);
+    // S4b 单槽站与薄壳静态行
+    pass_present(
+        &st,
+        "S4b 单槽刷新+绘站位 FUN_6f7373d0（idx→槽；6f740f10+6f737310；ret 4）",
+    );
+    pass_present(
+        &st,
+        "S4b FUN_6f76f190 薄壳（push ecx=槽号；world→6f7373d0）唯一调用站 0x6f76f198",
+    );
+    // S18 走查器体 token（位1 清位4／填充清位3／矩形/块门/视锥；该行无独立值段）
+    let line = st
+        .lines()
+        .find(|l| l.starts_with("[PASS] S18 走查器"))
+        .expect("摘要缺 S18 走查器行");
+    for token in ["6f6efef0", "+0x4e bit0", "6f6eff30"] {
+        assert!(line.contains(token), "S18 走查器行缺 {token}: {line}");
+    }
+    // S16 逐顶点色体门 token（同形）
+    let s16 = st
+        .lines()
+        .find(|l| l.starts_with("[PASS] S16 FUN_6f741330"))
+        .expect("摘要缺 S16 行");
+    assert!(s16.contains("bit7"), "S16 雾门 token");
+    assert!(s16.contains("bit9"), "S16 水 alpha 门 token");
+}
+
+/// D 节走查器 V8 位级：三槽布线→f0/f1/f2 与 z0（摘要机械解析）＋块号/AABB 派生钉。
+#[test]
+fn splat_w2_walk_v8() {
+    let emu = emu_summary();
+    let detail = value_of(&emu, "V8 走查器 脏→填充清脏/位2 置清按视域交叠");
+    let f0 = kv_hex(&detail, "f0");
+    let f1 = kv_hex(&detail, "f1");
+    let f2 = kv_hex(&detail, "f2");
+    let z0 = kv_f32(&detail, "z0");
+
+    let grid = probe_grid(None, true);
+    let mk = |flags: u32| {
+        let mut s = FallbackObject {
+            class: 1,
+            flags,
+            pos: [10.0, 10.0, 0.0],
+            origin_xy: [0.0; 2],
+            size_xy: [100.0, 64.0],
+            ..FallbackObject::default()
+        };
+        index_body::build(&mut s); // 探针预分配+索引（脏填充前提）
+        s
+    };
+    let mut reg = FallbackRegistry::new();
+    // 探针 V8：s0 脏+视内／s1 净+视外预设界／s2 净+已画（bit2 预置）
+    let i0 = reg.clone_append(&mk(0));
+    let i1 = reg.clone_append(&mk(0));
+    let i2 = reg.clone_append(&mk(0));
+    // 旗标按探针覆写（clone_append 的 |=9 由显式预设替代）
+    reg.slot_mut(i0).unwrap().flags = SLOT_ACTIVE | SLOT_SHOWN | SLOT_MARKED;
+    reg.slot_mut(i1).unwrap().flags = SLOT_ACTIVE | SLOT_SHOWN;
+    reg.slot_mut(i2).unwrap().flags = SLOT_ACTIVE | SLOT_SHOWN | SLOT_VISIBLE;
+    // 预设界框（s0 脏槽将被填充重算；s1/s2 保留预设）
+    let in_view = war3::render::terrain_cliff_fallback::SplatBounds {
+        x0: 10.0,
+        y0: 10.0,
+        zmin: 0.0,
+        x1: 266.0,
+        y1: 266.0,
+        zmax: 0.0,
+    };
+    let out_view = war3::render::terrain_cliff_fallback::SplatBounds {
+        x0: 5000.0,
+        y0: 5000.0,
+        zmin: 0.0,
+        x1: 5256.0,
+        y1: 5256.0,
+        zmax: 0.0,
+    };
+    reg.slot_mut(i0).unwrap().bounds = in_view;
+    reg.slot_mut(i1).unwrap().bounds = out_view;
+    reg.slot_mut(i2).unwrap().bounds = in_view;
+
+    let view = walk::SplatView {
+        x0: -2000.0,
+        y0: -2000.0,
+        x1: 2000.0,
+        y1: 2000.0,
+    };
+    let inputs = walk::WalkInputs {
+        view,
+        grid: &grid,
+        water_level: None,
+        color: vertex_color::ColorInputs {
+            fog_color: 0xff80_8080,
+            chain_edx: 0,
+            fog_at: &|_| 0,
+            water_lut_at: &|_| 0,
+        },
+        block_visible: &|b| b == 10, // 探针：仅块 10 可见
+        frustum: &|_| true,          // 探针替身放行
+    };
+    walk::refresh(&mut reg, &inputs);
+
+    assert_eq!(reg.slot(i0).unwrap().flags, f0, "s0 脏→填充清脏+可视位");
+    assert_eq!(reg.slot(i1).unwrap().flags, f1, "s1 视外→清位2");
+    assert_eq!(reg.slot(i2).unwrap().flags, f2, "s2 视内保持位2");
+    assert_eq!(
+        reg.slot(i0).unwrap().positions[0][2],
+        z0,
+        "s0 首顶点 z（净网格=z 表值）"
+    );
+    // 走查器序：s1 保持预设界框（净槽不填充）
+    assert_eq!(reg.slot(i1).unwrap().bounds, out_view);
+    // s0 填充后界框重算（pos(10,10)/origin(0,0)→c0=r0=8→(0,0)-(256,256)）
+    let b0 = reg.slot(i0).unwrap().bounds;
+    assert_eq!((b0.x0, b0.y0, b0.x1, b0.y1), (0.0, 0.0, 256.0, 256.0));
+
+    // 块号派生钉（探针注释：FUN_6f722b10(10,10)→bx=by=2、idx=by*4+bx=10）
+    assert_eq!(walk::block_no(&[10.0, 10.0, 0.0], &grid), 10);
+    assert_eq!(
+        walk::block_no(&[10.0 - 128.0, 10.0, 0.0], &grid),
+        9,
+        "bx=1→idx 9"
+    );
+    // 越界钳：远端坐标钳到 (cols−1)>>2=3（块列数 4）
+    assert_eq!(walk::block_no(&[1.0e6, 1.0e6, 0.0], &grid), 3 * 4 + 3);
+    // AABB（V8 行为钉：界框 5000..5256 对视域不交；10..266 交）
+    assert!(!walk::aabb_overlap(&out_view, &view));
+    assert!(walk::aabb_overlap(&in_view, &view));
+}
+
+/// 走查器体伪码路径产品扩向量（raw 体路径钉；探针未单列——可见转不可见／隐藏脏槽
+/// 不动／脏+视外=填充发生但位2 清）。
+#[test]
+fn splat_w2_walk_transition_vectors() {
+    let grid = probe_grid(None, true);
+    let mk = |flags: u32| {
+        let mut s = FallbackObject {
+            class: 1,
+            flags,
+            pos: [10.0, 10.0, 0.0],
+            origin_xy: [0.0; 2],
+            size_xy: [100.0, 64.0],
+            ..FallbackObject::default()
+        };
+        index_body::build(&mut s);
+        s
+    };
+    let mut reg = FallbackRegistry::new();
+    let v3 = reg.clone_append(&mk(0)); // 预置位2+视外 ⇒ 可见转不可见
+    let v4 = reg.clone_append(&mk(0)); // 隐藏+脏 ⇒ 旗不动（不填充不清脏）
+    let v5 = reg.clone_append(&mk(0)); // 脏+pos 视外 ⇒ 填充发生+位2 清
+    let out_bounds = war3::render::terrain_cliff_fallback::SplatBounds {
+        x0: 5000.0,
+        y0: 5000.0,
+        zmin: 0.0,
+        x1: 5256.0,
+        y1: 5256.0,
+        zmax: 0.0,
+    };
+    let in_bounds = war3::render::terrain_cliff_fallback::SplatBounds {
+        x0: 0.0,
+        y0: 0.0,
+        zmin: 0.0,
+        x1: 256.0,
+        y1: 256.0,
+        zmax: 0.0,
+    };
+    reg.slot_mut(v3).unwrap().flags = SLOT_ACTIVE | SLOT_SHOWN | SLOT_VISIBLE;
+    reg.slot_mut(v3).unwrap().bounds = out_bounds;
+    reg.slot_mut(v4).unwrap().flags = SLOT_ACTIVE | SLOT_MARKED; // bit1 失（隐藏+脏）
+    reg.slot_mut(v4).unwrap().bounds = in_bounds;
+    // v5 走查器序＝先填充后 AABB——pos 本身须视外，填充重算的界框才保持视外
+    // （引擎语义：脏槽以填充后的真实界框参与可见判定）
+    reg.slot_mut(v5).unwrap().flags = SLOT_ACTIVE | SLOT_SHOWN | SLOT_MARKED;
+    reg.slot_mut(v5).unwrap().pos = [10000.0, 10000.0, 0.0];
+
+    let inputs = walk::WalkInputs {
+        view: walk::SplatView {
+            x0: -2000.0,
+            y0: -2000.0,
+            x1: 2000.0,
+            y1: 2000.0,
+        },
+        grid: &grid,
+        water_level: None,
+        color: vertex_color::ColorInputs {
+            fog_color: 0xff80_8080,
+            chain_edx: 0,
+            fog_at: &|_| 0,
+            water_lut_at: &|_| 0,
+        },
+        block_visible: &|b| b == 10,
+        frustum: &|_| true,
+    };
+    walk::refresh(&mut reg, &inputs);
+    // 可见转不可见（体伪码 `and [esi+4],0xfffffffb` 路径）
+    assert_eq!(
+        reg.slot(v3).unwrap().flags,
+        SLOT_ACTIVE | SLOT_SHOWN,
+        "预置位2+视外 ⇒ 清位2"
+    );
+    // 隐藏+脏：bit1 失→清位2 跳（脏位保留、不填充——positions 保持索引体零填）
+    assert_eq!(
+        reg.slot(v4).unwrap().flags,
+        SLOT_ACTIVE | SLOT_MARKED,
+        "隐藏脏槽旗不动"
+    );
+    assert_eq!(
+        reg.slot(v4).unwrap().positions[0],
+        [0.0, 0.0, 0.0],
+        "隐藏脏槽不填充"
+    );
+    // 脏+视外：填充发生（z=z 表值）且位2 清、脏位清
+    assert_eq!(
+        reg.slot(v5).unwrap().flags,
+        SLOT_ACTIVE | SLOT_SHOWN,
+        "脏+视外 ⇒ 填充+清脏+清位2"
+    );
+    assert_eq!(
+        reg.slot(v5).unwrap().positions[0][2],
+        Z_TABLE[1],
+        "填充发生"
+    );
+}
+
+/// E 节逐顶点色 V9（雾支）／V10（水上 alpha 支）——经填充尾调真流＋stride 4 联动。
+#[test]
+fn splat_w2_vertex_color_v9_v10() {
+    let emu = emu_summary();
+    let want_v9 = kv_hex(
+        &value_of(&emu, "V9 逐顶点色 雾支（基色×雾替身全顶点）"),
+        "want",
+    );
+    let want_v10 = kv_hex(
+        &value_of(&emu, "V10 逐顶点色 水上 alpha=基α×LUTα/255"),
+        "want",
+    );
+
+    // V9：flags 2|8|0x80|0x400、基色 0xFF203040、雾替身 0x60402020 → 全顶点 0x60080608
+    let grid = probe_grid(None, true);
+    let mut s9 = probe_slot(SLOT_SHOWN | SLOT_MARKED | SLOT_FOG | SLOT_WATER_ALPHA, 0.0);
+    s9.color = 0xff20_3040;
+    index_body::build(&mut s9);
+    let fog_v = 0x6040_2020u32;
+    let ci9 = vertex_color::ColorInputs {
+        fog_color: 0xff80_8080,
+        chain_edx: 0,
+        fog_at: &|_| fog_v,
+        water_lut_at: &|_| 0,
+    };
+    vertex_fill::fill(&mut s9, &grid, None, Some(&ci9)); // 真流＝填充尾调（探针 V9 同径）
+    assert_eq!(s9.color_count, s9.vertex_count, "色计数=顶点数");
+    assert!(
+        s9.vertex_colors.iter().all(|&c| c == want_v9),
+        "V9 全顶点 0x{want_v9:08x} got={:?}",
+        &s9.vertex_colors[..3]
+    );
+    // 尾调后 [+0x84]==[+0x54] ⇒ 绘制色分支 stride 4（勘误②消费链自动生效）
+    let mut draw = s9.clone();
+    draw.flags |= SLOT_VISIBLE;
+    draw.texture = Some(TextureKey::DefaultBucket);
+    let calls9 = fallback_calls(&draw).unwrap();
+    let DeviceCall::EmitVertexStream(st) = &calls9[1] else {
+        panic!("第 2 站应为顶点流");
+    };
+    assert_eq!(st.color_stride, 4, "逐顶点色 stride 4");
+
+    // V10：flags 2|8|0x200|0x400（无雾位）、LUT 替身 0x80102030 → 全顶点 0x80203040（仅 A 乘）
+    let mut s10 = probe_slot(
+        SLOT_SHOWN | SLOT_MARKED | SLOT_SUB200 | SLOT_WATER_ALPHA,
+        0.0,
+    );
+    s10.color = 0xff20_3040;
+    index_body::build(&mut s10);
+    let lut_v = 0x8010_2030u32;
+    let ci10 = vertex_color::ColorInputs {
+        fog_color: 0xff80_8080,
+        chain_edx: 0,
+        fog_at: &|_| 0,
+        water_lut_at: &|_| lut_v,
+    };
+    vertex_fill::fill(&mut s10, &grid, None, Some(&ci10));
+    assert!(
+        s10.vertex_colors.iter().all(|&c| c == want_v10),
+        "V10 全顶点 0x{want_v10:08x} got={:?}",
+        &s10.vertex_colors[..3]
+    );
+    // 位级分解：RGB 保持基色、A=0xFF×0x80/255=0x80
+    let base = 0xff20_3040u32;
+    let got = s10.vertex_colors[0];
+    assert_eq!(got & 0x00ff_ffff, base & 0x00ff_ffff, "V10 RGB 保持");
+    assert_eq!(got >> 24, 0x80, "V10 A=magic_div(0xFF,0x80)");
+}
+
+/// e0268 增补 A/B：帧层 21 站序（S2 机械解析）＋分派臂 case→(类,子模式)＋带发射清单。
+#[test]
+fn splat_w2_frame_station_order() {
+    let st = static_summary();
+    // S2 21 站层号序逐项
+    let seq: Vec<i64> = kv_int_list(&value_of(&st, "S2 帧层发射序（6f3681c0 层号序）"), "");
+    assert_eq!(seq.len(), 21, "S2 序 21 站");
+    for (i, v) in seq.iter().enumerate() {
+        assert_eq!(*v as u8, FRAME_STATION_ORDER[i], "S2 站 {i}：层号 {v}");
+    }
+    // S1 分派臂钉：影回退两臂（push 序）与 6f737400 类号臂值序 1/2/3/5
+    pass_present(&st, "S1 case2 影回退臂 push{1,1,0}→6f737620(0,1,1)");
+    pass_present(&st, "S1 case3 影回退臂 push{2,1,0}→6f737620(0,1,2)");
+    let class_arms: Vec<Vec<String>> = st
+        .lines()
+        .filter(|l| l.starts_with("[PASS] S1 case→6f737400("))
+        .map(|l| {
+            let detail = l
+                .split_once("  ")
+                .map(|(_, v)| v.trim().to_string())
+                .unwrap_or_default();
+            kv_str_list(&detail, "")
+        })
+        .collect();
+    assert_eq!(class_arms.len(), 4, "S1 四条 6f737400 类号臂");
+    for (i, class) in [1u32, 2, 3, 5].iter().enumerate() {
+        // 臂 push 序＝[push 0, push 类号, call 0x6f771060, …]（S1 值序）
+        assert_eq!(
+            class_arms[i][1],
+            format!("push {class}"),
+            "臂 {i} 应 push 类号 {class}: {:?}",
+            class_arms[i]
+        );
+    }
+    // 产品表与 S1 臂序一致（case→(类,子)）
+    let cases: Vec<u8> = DISPATCH_FALLBACK_ARMS.iter().map(|a| a.0).collect();
+    assert_eq!(cases, [2, 3, 9, 10, 11, 16], "叠层臂 case 序");
+    assert_eq!(DISPATCH_FALLBACK_ARMS[0].1, CLASS_SHADOW);
+    assert_eq!(DISPATCH_FALLBACK_ARMS[2].1, CLASS_SELECTION_CIRCLE);
+    assert_eq!(DISPATCH_FALLBACK_ARMS[3].1, CLASS_MARKER_2);
+    assert_eq!(DISPATCH_FALLBACK_ARMS[4].1, CLASS_MARKER_3);
+    assert_eq!(
+        DISPATCH_FALLBACK_ARMS[5].1, 5,
+        "case16=类 5（无帧层站，如实登记）"
+    );
+    assert_eq!(DISPATCH_FALLBACK_ARMS[0].2, 1, "case2 子模式 1");
+    assert_eq!(DISPATCH_FALLBACK_ARMS[1].2, 2, "case3 子模式 2 水上");
+
+    // 带发射清单：五类槽各一（类 0 另备水上变体），全过门（ACTIVE|SHOWN|VISIBLE|0x40）
+    let mk = |class: u32, extra: u32| FallbackObject {
+        class,
+        flags: SLOT_ACTIVE | SLOT_SHOWN | SLOT_VISIBLE | SLOT_GATE_40 | extra,
+        texture: Some(TextureKey::DefaultBucket),
+        vertex_count: 9,
+        index_count: 36,
+        color_count: 9,
+        ..FallbackObject::default()
+    };
+    let mut reg = FallbackRegistry::new();
+    let i4 = reg.clone_append(&mk(CLASS_UBERSPLAT, 0));
+    let i0 = reg.clone_append(&mk(CLASS_SHADOW, 0));
+    let i0w = reg.clone_append(&mk(CLASS_SHADOW, SLOT_SUB200));
+    let i2 = reg.clone_append(&mk(CLASS_MARKER_2, 0));
+    let i3 = reg.clone_append(&mk(CLASS_MARKER_3, 0));
+    let i1 = reg.clone_append(&mk(CLASS_SELECTION_CIRCLE, 0));
+    let frame = SplatFrame {
+        registry: &reg,
+        load_flag: false,
+        ubersplat_gate: true,
+        class3_enabled: true,
+        single_slot: Some(i4),
+        single_slot_enabled: true,
+    };
+    let em: StationEmission = frame.emission();
+    assert_eq!(
+        em,
+        vec![
+            (SplatStation::UberSplatClass4, vec![i4]),
+            (SplatStation::ShadowFallbackSub1, vec![i0]),
+            (SplatStation::MarkerClass2, vec![i2]),
+            (SplatStation::MarkerClass3, vec![i3]),
+            (SplatStation::ShadowFallbackSub2Water, vec![i0w]),
+            (SplatStation::SelectionClass1, vec![i1]),
+            (SplatStation::SingleSlot, vec![i4]),
+        ],
+        "叠层七站序（e0268 增补 B：19→3→8→17→4→7→21）"
+    );
+    // 门关变体：类 3 门关→整站缺席；UberSplat 门关→首站缺席；单槽门关→尾站缺席
+    let gated = SplatFrame {
+        registry: &reg,
+        load_flag: false,
+        ubersplat_gate: false,
+        class3_enabled: false,
+        single_slot: None,
+        single_slot_enabled: false,
+    };
+    let em2 = gated.emission();
+    assert_eq!(
+        em2,
+        vec![
+            (SplatStation::ShadowFallbackSub1, vec![i0]),
+            (SplatStation::MarkerClass2, vec![i2]),
+            (SplatStation::ShadowFallbackSub2Water, vec![i0w]),
+            (SplatStation::SelectionClass1, vec![i1]),
+        ],
+        "门关站整站缺席"
+    );
+}
+
+/// 单槽站强刷半边：无条件填充（非脏也刷）＋空槽 false。
+#[test]
+fn splat_w2_force_refresh() {
+    let grid = probe_grid(None, true);
+    let mut reg = FallbackRegistry::new();
+    let mut s = FallbackObject {
+        class: 1,
+        flags: SLOT_ACTIVE | SLOT_SHOWN | SLOT_VISIBLE, // 非脏
+        pos: [10.0, 10.0, 0.0],
+        origin_xy: [0.0; 2],
+        size_xy: [100.0, 64.0],
+        ..FallbackObject::default()
+    };
+    index_body::build(&mut s);
+    let i0 = reg.clone_append(&s);
+    let ci = vertex_color::ColorInputs {
+        fog_color: 0xff80_8080,
+        chain_edx: 0,
+        fog_at: &|_| 0,
+        water_lut_at: &|_| 0,
+    };
+    assert!(walk::force_refresh(&mut reg, i0, &grid, None, Some(&ci)));
+    assert_eq!(
+        reg.slot(i0).unwrap().positions[0][2],
+        Z_TABLE[1],
+        "强刷＝无条件填充（z 表值锚）"
+    );
+    assert!(
+        !walk::force_refresh(&mut reg, 9, &grid, None, None),
+        "空槽 false"
+    );
+    // bit10 槽强刷也走尾调
+    let mut s10 = FallbackObject {
+        class: 1,
+        flags: SLOT_ACTIVE | SLOT_SHOWN | SLOT_WATER_ALPHA,
+        pos: [10.0, 10.0, 0.0],
+        origin_xy: [0.0; 2],
+        size_xy: [100.0, 64.0],
+        ..FallbackObject::default()
+    };
+    index_body::build(&mut s10);
+    let i1 = reg.clone_append(&s10);
+    assert!(walk::force_refresh(&mut reg, i1, &grid, None, Some(&ci)));
+    assert_eq!(reg.slot(i1).unwrap().color_count, s10.vertex_count);
 }

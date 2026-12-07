@@ -1373,6 +1373,7 @@ fn shot(
         hud: &hud,
         hud_textures: &hud_tex,
         camera: None,
+        splats: None,
     };
     let (mut encoder, outcome) = match poses {
         None => f3d.encode_frame(device, queue, view, frame, CLEAR),
@@ -2074,6 +2075,7 @@ fn scene_shot(
         hud: &hud,
         hud_textures: &hud_tex,
         camera: None,
+        splats: None,
     };
     let (mut encoder, outcome) = match poses {
         None => f3d.encode_frame(device, queue, view, frame, CLEAR),

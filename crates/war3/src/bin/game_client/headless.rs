@@ -264,6 +264,7 @@ pub(super) fn run_headless(
                 hud: &list,
                 hud_textures: &textures,
                 camera: None,
+                splats: None, // 产品入口无叠层池＝显式缺席（SPLAT-W2 登记）
             };
             let (mut encoder, outcome) = if poses.is_empty() {
                 match gfx

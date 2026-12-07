@@ -451,6 +451,7 @@ fn world_frame_model_layer_statistics() {
         hud_textures: &empty_tex,
         camera: None,
         world_models: None,
+        splats: None,
     };
     let (_encoder, outcome) = f3d
         .encode_frame(
@@ -473,6 +474,7 @@ fn world_frame_model_layer_statistics() {
         hud_quads: 0,
         anim_applied: Some(0.0),
         world_model_instances: 0,
+        splat_stations: Vec::new(),
     };
     assert_eq!(outcome, expected, "世界帧模型层结构化统计（FrameOutcome）");
 }

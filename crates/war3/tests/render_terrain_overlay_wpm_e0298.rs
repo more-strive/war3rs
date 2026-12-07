@@ -508,6 +508,7 @@ fn frame3d_overlay_layer_gate_and_draw() {
         hud: &hud,
         hud_textures: &[],
         camera: None,
+        splats: None,
     };
     let clear = war3::render::wgpu::Color {
         r: 0.0,
@@ -533,6 +534,7 @@ fn frame3d_overlay_layer_gate_and_draw() {
         hud: &hud,
         hud_textures: &[],
         camera: Some(&cam),
+        splats: None,
     };
     let err = frame3d
         .render_frame(&device, &queue, &view, frame_cam, clear)

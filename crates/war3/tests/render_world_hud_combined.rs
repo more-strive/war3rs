@@ -433,6 +433,7 @@ fn three_maps_textured_hud_combined_matches_oracle() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
         );
         // 层在场性观察面：纹理地形层在场+HUD 两 quad+模型缺席。
@@ -536,6 +537,7 @@ fn bootybay_combined_double_run_stability() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
         )
         .0
@@ -670,6 +672,7 @@ fn camera_matrix_combined_frame_matches_oracle() {
             hud_textures: &hud_tex,
             camera: Some(&cam),
             world_models: None,
+            splats: None,
         },
     );
     assert!(outcome.terrain_drawn && !outcome.terrain_textured);
@@ -773,6 +776,7 @@ fn textured_layer_failure_faces() {
                 hud_textures: &hud_tex,
                 camera: Some(&cam),
                 world_models: None,
+                splats: None,
             },
             wgpu::Color::TRANSPARENT,
         )
@@ -792,6 +796,7 @@ fn textured_layer_failure_faces() {
                 hud_textures: &hud_tex,
                 camera: None,
                 world_models: None,
+                splats: None,
             },
             wgpu::Color::TRANSPARENT,
         )

@@ -124,6 +124,9 @@ pub mod entity_model_source;
 // 世界场景实体集合与更新接口（E-0249×E-0229×E-0253 消费·2026-11-18 场景
 // 实体驱动链刀：prelude doo 面+脚本单位面→呈现侧物化+差分更新）。
 pub mod frame3d;
+// 0xa0 叠层帧带（E-0268 增补 A/B 消费·SPLAT-W2：分派臂 case→类号映射＋帧层
+// 21 站发射序＋SplatFrame 只读站清单；走查器=帧前更新调用方侧）。
+pub mod frame_splat;
 pub mod world_scene;
 // 对局帧装配面（真实地图首帧：地形层+已证模型层 CPU 装配+GPU 就绪件；
 // 2026-11-16 渲染链窗——E-0212/E-0235 既有证据装配消费，缺省模型=显式
@@ -241,6 +244,9 @@ pub use entity_render::{
 pub use frame3d::{
     Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer,
 };
+pub use frame_splat::{
+    SplatFrame, SplatStation, StationEmission, DISPATCH_FALLBACK_ARMS, FRAME_STATION_ORDER,
+};
 pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
     backdrop_border_pieces, control_backdrop, edge_file_band, flip_uv_gate, glyph_advance_e0224,
@@ -252,9 +258,9 @@ pub use frameui::{
     BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
     GlyphEmitSlot, GlyphProvider, MapInfoIconOverlay, MapListRowOverlay, NoGlyphs,
     OpenPopupOverlay, RuntimeText, RuntimeTextMap, TextureRun, WidgetRenderOverlay,
-    BORDER_PIECE_ORDER,
-    GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT,
-    SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
+    BORDER_PIECE_ORDER, GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH,
+    SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    SOLID_WHITE_TEX_KEY,
 };
 pub use geoset_anim::{
     quantize_byte, visibility_byte, GeosetAlpha, GeosetAlphaTable, FRAME_BYTE_DEFAULT,

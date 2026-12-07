@@ -589,6 +589,7 @@ fn gpu_world_models_frame_oracle() {
                 hud: &empty,
                 hud_textures: &empty_tex,
                 camera: None,
+                splats: None,
             },
         )
     };
@@ -619,6 +620,7 @@ fn gpu_world_models_frame_oracle() {
             hud: &empty,
             hud_textures: &empty_tex,
             camera: None,
+            splats: None,
         },
     );
     assert_eq!(out_b.world_model_instances, 0);
@@ -650,6 +652,7 @@ fn gpu_world_models_frame_oracle() {
             hud: &empty,
             hud_textures: &empty_tex,
             camera: None,
+            splats: None,
         },
     );
     assert_ne!(

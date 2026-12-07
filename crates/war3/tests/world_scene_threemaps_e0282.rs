@@ -404,6 +404,7 @@ fn three_maps_gpu_frame_oracle() {
                     hud: &empty,
                     hud_textures: &empty_tex,
                     camera: None,
+                    splats: None,
                 },
             )
         };

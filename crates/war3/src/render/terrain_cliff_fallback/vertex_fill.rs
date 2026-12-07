@@ -29,9 +29,11 @@
 //!
 //! 角记录（地形格记录：高/法线/特殊格位/水位）与水层档位在产品里都是显式输入——探针
 //! V3/V4/V5 的角记录合成表由测试侧按同式生成，不自建地形采样器。尾段 bit10（0x400）
-//! 逐顶点色体 `FUN_6f741330` 调用＝SPLAT-W2 面，本核不落（沿留登记）。
+//! 逐顶点色体 `FUN_6f741330` 调用＝[`crate::render::terrain_cliff_fallback::vertex_color`]
+//! （SPLAT-W2 消费；`color=None` 且 bit10 置＝契约违例，显式 panic 不静默跳）。
 
-use crate::render::terrain_cliff_fallback::{FallbackObject, SplatBounds};
+use crate::render::terrain_cliff_fallback::vertex_color::{fill_vertex_colors, ColorInputs};
+use crate::render::terrain_cliff_fallback::{FallbackObject, SplatBounds, SLOT_WATER_ALPHA};
 
 /// `FUN_6f740f10`。
 pub const FN_VERTEX_FILL: u32 = 0x6f74_0f10;
@@ -99,8 +101,15 @@ impl TerrainGrid {
 
 /// `FUN_6f740f10` 填充核：`water_level`＝`Some([[宿主+0x310]+0x108])`（水层存在＝
 /// `[宿主+0x30c]≠0`）。读 flags bit9/bit4 与 imageType（＝`slot.class`），写位置/法线/UV
-/// 三数组与槽界 +0x30..+0x44；flags 不动（清脏位是走查器站，D 节）。
-pub fn fill(slot: &mut FallbackObject, grid: &TerrainGrid, water_level: Option<f32>) {
+/// 三数组与槽界 +0x30..+0x44；flags 不动（清脏位是走查器站，D 节）。尾段 bit10（0x400）
+/// 时调用逐顶点色体（E 节；V9 真流路径）——`color` 须带 [`ColorInputs`]（None＋bit10
+/// ＝契约违例 panic；引擎该支无条件尾调，不造静默跳过）。
+pub fn fill(
+    slot: &mut FallbackObject,
+    grid: &TerrainGrid,
+    water_level: Option<f32>,
+    color: Option<&ColorInputs>,
+) {
     let (sx, sy) = (slot.subdiv_xy[0], slot.subdiv_xy[1]);
     let px_ox = slot.pos[0] - slot.origin_xy[0];
     let py_oy = slot.pos[1] - slot.origin_xy[1];
@@ -169,6 +178,11 @@ pub fn fill(slot: &mut FallbackObject, grid: &TerrainGrid, water_level: Option<f
         y1: y0 + sy as f32 * GRID_STEP,
         zmax,
     };
+    // 尾段（C 节＋E 节）：bit10 时调用逐顶点色体 FUN_6f741330（直接调用亦同径）
+    if slot.flags & SLOT_WATER_ALPHA != 0 {
+        let inputs = color.expect("bit10 置＝填充尾调逐顶点色体需要 ColorInputs（E 节契约）");
+        fill_vertex_colors(slot, inputs);
+    }
 }
 
 /// cvttss2si 向零截断（f32 域；与游戏侧 [`crate::world_runtime::fx_env::cvttss2si_i32`]
