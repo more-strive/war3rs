@@ -43,3 +43,10 @@
 - evidence_index_format：隔离树（基点随他窗推进重搭两次 66890236→b13c2ca1；终跑＝b13c2ca1 archive＋本窗四 blob 叠置〔6274cc09 未触四路径＝blob 仍精确〕、独立 CARGO_TARGET_DIR、testdata Junction）**5/5 EXIT=0**（行序/表结构/开发增补上限/标题状态日期/链接五测全过）。
 - 直列转 BLOBFILE 记录：e0264.md/台账首版工作树直列被 EOL 守卫拒（worktree=CRLF 检出形＋本窗 LF 追加＝混合行尾）→四份全改 PATH=BLOBFILE（HEAD 纯 LF＋纯 LF 增量节，roundtrip EXACT：EVIDENCE +85B/TRACKS +534B/e0264 +13431B/台账 +3685B）。
 - 本窗零码——无 cargo 门；**全量未跑（多窗口令 2026-12-05）**。
+
+## 收班回填（提交后动作）
+
+- **提交号**＝`ae4f52cff77d`（files changed=7 回读核对＝4 BLOBFILE＋3 直列新档/直列；committed==blob 四份逐字节全等核过；SKIP-WORKTREE-SYNC 两条＝CRLF 检出形盘面不回写）。
+- **卷入事故与修复**＝`ae4f52cf` 的 EVIDENCE/TRACKS 两 BLOB 基点取 `b13c2ca1`，而提交父 `6274cc09` 之前隔着 `2c384c6b`（TRIGCLEAR-W）对 EVIDENCE（E-0245 行双 token）与 TRACKS（TR-BATTLE R132 段）的落库——首提交把该两处回退（show --stat 回读抓到 4+/4- 与 6+/6- 异常行数）。修复＝`f03f9ccce88a`（files changed=2）：自 `6274cc09` 版重放本窗两增量，终核＝本窗增量在档且他窗内容保留六判据全 PASS。**教训**：BLOBFILE 基点核对不能只查「提交父未触本路径」，必须查「blob 构造基点与提交父之间全链未触本路径」（本次 2c384c6b 恰在中间）；后续窗构造 blob 一律以 `git rev-parse HEAD` 实时取基并在 commit 前重跑构造脚本。
+- 复现记录＝`.local/selvis-ev-20261207/`（四 blob＋两修复 blob＋build_blobs.py＋commit-msg/commit-msg-fix＋发现脚本＋八件反编译体摘录）。
+- 提交后 `git status` 四路径回写态：e0264.md/台账 worktree 为 CRLF 混合形（SKIP-WORKTREE-SYNC 不回写），autocrlf 归一后与 HEAD 一致＝后续窗检出即得。
