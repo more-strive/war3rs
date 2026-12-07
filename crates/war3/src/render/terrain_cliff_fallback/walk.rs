@@ -117,7 +117,7 @@ pub fn block_no(pos: &[f32; 3], grid: &TerrainGrid) -> u32 {
 /// 单轴：`(v−min)/512` 截断、钳 `[0,(cells−1)>>2]`（V8：(10−(−1024))/512=2.0195→2、
 /// 钳界 (16−1)>>2=3）。
 fn block_axis(v: f32, min: f32, cells: u32) -> u32 {
-    let raw = crate::world_runtime::fx_env::cvttss2si_i32((v - min) / BLOCK_STEP);
+    let raw = crate::math::cvtt::cvttss2si_i32((v - min) / BLOCK_STEP);
     raw.clamp(0, ((cells - 1) >> 2) as i32) as u32
 }
 

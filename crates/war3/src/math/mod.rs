@@ -5,6 +5,10 @@
 //! 向下引用（render／world_runtime → math），原位置保留 `pub use` 兼容一版。
 //! **纯位移，算法逐字不变**；数值契约由既有套件继续守。
 
+pub mod cvtt;
+pub mod softfloat;
 pub mod true_mod;
 
+pub use cvtt::*;
+pub use softfloat::*;
 pub use true_mod::*;

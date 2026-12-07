@@ -69,7 +69,15 @@
 - `world_runtime/softfloat.rs:162,249` `soft_mul`/`soft_add`（整族）→ `math`
 - **不在范围**：`render/world_scene/pose.rs` 对 `unit_anim::present::{AnimUnit, UnitAnimHost}` 的使用是宿主 trait 反转（render 实现 sim 定义的接口），方向正确，保留；`render/entity_render.rs:526` 对 `sample_input` 仅文档链接，本刀不改。
 
-**改动清单**：新建 `crates/war3/src/math/`（`true_mod.rs`、`cvttss2si.rs`、`softfloat.rs`），原位置各留 `pub use` 兼容一版；第二刀删兼容。
+**改动清单**：新建 `crates/war3/src/math/`（`true_mod.rs`、`cvtt.rs`、`softfloat.rs`），原位置各留 `pub use` 兼容一版；第二刀删兼容（未做）。
+
+**落地（刀 4，2026-12-07）**：
+- `true_mod` 已在刀 1 下沉（`math/true_mod.rs`）。
+- `softfloat.rs` 整族（544 行）→ `math/softfloat.rs`，**内容逐字不变**；原位置收缩为 `pub use crate::math::softfloat::*` 壳，49 个消费方的 `world_runtime::softfloat::*` 零改动。
+- `cvttss2si_i32` → `math/cvtt.rs`（子模块名取 `cvtt` 而非计划里的 `cvttss2si`，与 `softfloat`/`true_mod` 的短名风格一致）；`fx_env/mod.rs` 改 `pub use` 转发，其内部 `super::cvttss2si_i32` 与 8 处外部旧路径零改动。
+- render 侧 4 文件改指 `crate::math`：`vstream_station.rs`（`soft_add`/`soft_mul`）、`terrain_cliff_fallback/{index_body,vertex_fill,walk}.rs`（`cvttss2si_i32`）。
+- 额外一处：`index_body.rs` 的 intra-doc 链接（原指 `world_runtime::fx_env::image_splat::ImageRecord::calc_subdiv`）降为代码字体——doc link 也会在 rustdoc 面形成跨层依赖，验收②按字面执行。
+- **兼容壳未删**（第二刀）：49 处 `softfloat` 消费方 + 8 处 `cvttss2si` 旧路径仍在用壳，属账目化的收尾项，不影响分层正确性（真身已在 `math`）。
 
 **验收**：`cargo check -p war3` 与 `--no-default-features` 双面绿；`grep` 断言：`world_runtime/` 内不再出现 `crate::render`，`render/` 内不再出现 `crate::world_runtime::{softfloat,fx_env,anima_seqclock}`。软浮点原语必须有既有回归套件在跑（`battle_fmod_e0330` 等），数值不得变化。
 
@@ -155,7 +163,7 @@
 ## 未决项
 
 - R1：`--no-default-features` 下可能另有同类穿孔，数量未知，首刀只量。
-- R3：`render` 侧是否还有未发现的 sim 内部实调（当前仅确认 doc link 与三处数学）。
+- R3：**已销账（刀 4）**。`grep` 双断言实测为空：`world_runtime/` 内无 `crate::render`；`render/` 内无 `world_runtime::{softfloat,fx_env,anima_seqclock}`（含 doc link）。宿主 trait 反转（`world_scene/pose.rs` → `unit_anim::present`）按计划保留。
 - R4：**已销账（刀 3）**。落地前重查 `attach_world|attach_tick_consumer|world_ticks(` 全仓产品调用点仍为 0，未见他窗新接入。
 - R5：`refresh` 三段是否可切成无共享状态的纯函数，需看帧树走查的可测性后定。
 
@@ -189,3 +197,13 @@
 - **验证**：`cargo check -p war3` Finished、`--no-default-features` Finished；`game_host_chain_e0212_e0209` **4 passed**、`runtime_assembly_e0231` **4 passed**。全量未跑（多窗口令）。
 - **事故（记入台账）**：验证期 rustc 报 `0xc0000409`，事后由事件日志定性为**系统资源耗尽**（`dwm.exe` 4 次 `0xc00001ad`=STATUS_INSUFFICIENT_RESOURCES），非代码缺陷。之后改 `CARGO_BUILD_JOBS=4` + 严格串行（一次一个 cargo、A/B 分两次跑）即通过。
 - **踩坑**：删测试函数时遗留了没有对应 item 的 `///` 文件尾注释，rustc 报 `expected item after doc comment`——改 `//` 即过。删函数时要把它的 doc comment 一起处理。
+
+### 刀 4——2026-12-07，R3 剩余（softfloat 族＋cvtt 下沉）
+
+- **前置**：他窗停止开发，留 21 个在途条目；本窗先代收尾为三笔（`0cae1c8c`/`739b4d39`/`fabe8322`），并回退两处误删（`docs/evidence/e0313.md` 的「消费注记四」134 行、`battle-parity-ledger.md` 的 R131+R132 两整段——均在 HEAD 里有账、无迁移去向）。`softfloat.rs` 落定后才动它。
+- **softfloat**：`world_runtime/softfloat.rs`（544 行，零 `crate::` 依赖）整体搬 `math/softfloat.rs`，内容逐字不变；原位置变 `pub use` 壳。49 个消费方零改动。
+- **cvtt**：`cvttss2si_i32` 从 `fx_env/mod.rs` 提取到新模块 `math/cvtt.rs`（新增 1 例位形锚：±0／向零截断／NaN/±Inf/2^31 越界→`i32::MIN`；−2^31 属下界内正常转换、与越界形同值）。`fx_env` 改转发，内部 `super::` 用法零改动。
+- **render 侧 4 文件改指 `crate::math`**：`vstream_station.rs`、`terrain_cliff_fallback/{index_body,vertex_fill,walk}.rs`。
+- **验收实测**：`world_runtime/` 内 `crate::render` 为空；`render/` 内 `world_runtime::{softfloat,fx_env,anima_seqclock}` 为空（含 doc link——`index_body.rs` 那处原为 intra-doc 链接，已降为代码字体）。
+- **验证**：`cargo check -p war3 --all-targets` EXIT=0；`--no-default-features` EXIT=0；`lib math::` 9 passed；渲染侧 5 套件 56 passed（render_frame3d 11／render_splat_w_e0300 18／render_terrain_cliff_shadow 16／render_terrain_cliff_stategl 4／render_terrain_w13_e0300 7）；FX/HUD 5 套件 66 passed（battle_fx_env_e0313b 8／e0313c 6／e0313d 6／battle_hud_e0333 28／e0333d 18）；计划点名的 `battle_fmod_e0330` 9 passed。全量未跑（沿定向口径）。
+- **遗留**：兼容壳未删（第二刀），49＋8 处旧路径仍走壳；不影响分层正确性。

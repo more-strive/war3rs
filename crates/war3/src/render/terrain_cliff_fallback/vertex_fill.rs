@@ -185,9 +185,9 @@ pub fn fill(
     }
 }
 
-/// cvttss2si 向零截断（f32 域；与游戏侧 [`crate::world_runtime::fx_env::cvttss2si_i32`]
+/// cvttss2si 向零截断（f32 域；与游戏侧 [`crate::math::cvtt::cvttss2si_i32`]
 /// 同语义的本地薄封装，格数域无 NaN/溢出输入）。
 #[inline]
 fn cvttss(v: f32) -> i32 {
-    crate::world_runtime::fx_env::cvttss2si_i32(v)
+    crate::math::cvtt::cvttss2si_i32(v)
 }

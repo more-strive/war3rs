@@ -90,19 +90,12 @@ pub(crate) fn slk_cell_i32(cell: Option<SlkCell<'_>>) -> i32 {
     }
 }
 
-/// x86 `cvttss2si` 语义（向零截断；NaN/Inf/越界 → `i32::MIN = 0x80000000`）。
-#[inline]
-pub fn cvttss2si_i32(v: f32) -> i32 {
-    if !v.is_finite() {
-        return i32::MIN;
-    }
-    let d = f64::from(v).trunc();
-    if d < f64::from(i32::MIN) || d >= 2_147_483_648.0 {
-        i32::MIN
-    } else {
-        d as i32
-    }
-}
+/// x86 `cvttss2si` 语义原语（向零截断；NaN/Inf/越界 → `i32::MIN = 0x80000000`）。
+///
+/// 2026-12-07 架构刀 R3：实现已迁 [`crate::math::cvtt::cvttss2si_i32`]，此处仅
+/// 转发——`fx_env` 内 `super::cvttss2si_i32` 与外部既有路径均零改动。迁移原因
+/// ＝`render/terrain_cliff_fallback` 三处消费它，使渲染层反向依赖本内部模块。
+pub use crate::math::cvtt::cvttss2si_i32;
 
 /// 打包 4 个整型颜色通道低字节为引擎 `ARGB` dword：`A<<24 | R<<16 | G<<8 | B`。
 #[inline]

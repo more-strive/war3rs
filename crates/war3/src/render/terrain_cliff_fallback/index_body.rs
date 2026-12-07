@@ -7,8 +7,9 @@
 //! 尺寸 setter 0x6f73ca01）：
 //!
 //! - subdiv ＝ `2 − trunc(size × [0x6fa580cc]＝−0.0078125)`（cvttss2si 向零截断）→ `[+0x28]/[+0x2c]`
-//!   （与游戏侧半边 [`crate::world_runtime::fx_env::image_splat::ImageRecord::calc_subdiv`] 同式；
-//!   该半边 E5 既有对拍面只读不改）；
+//!   （与游戏侧半边 `world_runtime::fx_env::image_splat::ImageRecord::calc_subdiv` 同式；
+//!   该半边 E5 既有对拍面只读不改；R3 起本注释不再走 intra-doc 链接，避免渲染层
+//!   在 rustdoc 面反向引用世界层内部模块）；
 //! - 三数组按顶点数 `(subdiv_x+1)×(subdiv_y+1)` SetCount 零填：位置 12B {+0x50 容,+0x54 数,+0x58 指}、
 //!   法线 12B {+0x60..}、UV 8B {+0x70..}（e0313 增补 A 节头布局）；
 //! - u16 索引 {+0x90 容, +0x94 数, +0x98 指}：`n ＝ 2×((H−1)×W + H) − 2`（W=subdiv_x+1 列数、
@@ -19,7 +20,7 @@
 //!   在产品由 `Vec` 增长显式承载，粒度常数不落行为（沿留登记）。
 
 use crate::render::terrain_cliff_fallback::FallbackObject;
-use crate::world_runtime::fx_env::cvttss2si_i32;
+use crate::math::cvtt::cvttss2si_i32;
 
 /// `FUN_6f7176c0`。
 pub const FN_INDEX_BODY: u32 = 0x6f71_76c0;

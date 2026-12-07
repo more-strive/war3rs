@@ -14,7 +14,7 @@
 //! 未闭边界：快速支两内层体（FUN_6f0ee310/ee210/ee430 内部=SIMD 域
 //! 未逐）；源流五指针/步长域（DAT_6fbc5ea4 族）=调用方供给。
 
-use crate::world_runtime::softfloat::{soft_add, soft_mul};
+use crate::math::softfloat::{soft_add, soft_mul};
 
 /// PTYP=2 顶点变换站（FUN_6f0eddc0）。
 pub const FN_VSTREAM_PTY2: u32 = 0x6f0e_ddc0;
