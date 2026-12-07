@@ -64,4 +64,7 @@
 
 ## 收班
 
-（提交后回填）
+- **提交**：fecc6ca7f3f7（files changed=9 回读核对＝4 码/套件件〔lightning.rs＋196/−23、mod.rs＋17、battle_fx_env_e0313b.rs＋19、新套件 battle_fx_env_e0313c.rs 478 行〕＋任务记录＋台账 R126 节＋e0313.md 消费注记三＋EVIDENCE/TRACKS 两 blob 行，+783/−25 零卷入他窗件）。共享三文档走 BLOBFILE（EVIDENCE.md/TRACKS.md 基收班 HEAD ce621775、台账基 HEAD 纯 LF blob 仅含本窗追加段；SKIP-WORKTREE-SYNC 三条＝盘面含他窗在途编辑不回写，他窗行留盘面零损失）。行尾守卫实案＝台账盘面混合行尾被守卫拒一次（HEAD 纯 LF 而盘面 autocrlf 检出形＋本窗 LF 追加＝混合），按守卫指引自 `git show HEAD:` 字节重建 blob 后过。
+- **验证终数**：battle_fx_env_e0313c **6/6**；battle_fx_env_e0313b **8/8**；battle_fx_env_e0313 **8/8**；jass_rng_core_e0253 **15/15**；native_coverage_audit_e0211 **15/15**；`cargo check -p war3 --all-targets` **EXIT=0**；rustfmt 四文件过；`evidence_index_format` 隔离树（blob 自收班 HEAD ce621775 重建叠置，班中 HEAD 前移三窗后重放）**5/5 EXIT=0**。**全量未跑（多窗口令 2026-12-05）**。
+- **号位**：**R126**（追加前重读台账末节＝R125 核定；班中落库三窗 c9b28e9c〔菜单〕／ddbd516b〔E-0221 消费〕／ce621775〔SELCFG-W〕均未占对局台账轮次）。
+- **收尾清理**：隔离树 testdata Junction 先摘→tree＋独立 target 删除；`.local/fxenv-w4/` 留小档（build_blobs.py／commit-msg.txt／blob-EVIDENCE.md／blob-TRACKS.md／blob-LEDGER.md／双探针复跑日志与各套件日志）作账目复现记录。零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID（EVIDENCE 末号仍 E-0336）。
