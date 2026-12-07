@@ -66,8 +66,16 @@
 //!   **已入 VM 队列的动作不受清链影响**（`TriggerExecute` 调用时快照进
 //!   `pending`）；引擎侧执行环与 `+0x44` 链的引用关系未取证（未决 U-2，见
 //!   `docs/evidence/e0245.md` 消费注记）。
-//! - **明确不支持**：DestroyTrigger（增补P M③ 已定性薄壳——槽23 共享销毁链体
-//!   未转录）；事件注册族（TriggerRegisterXxx
+//! - **DestroyTrigger**（`0x6f1df7d0`；E-0245 增补 JGAP-EV Q2＋E-0292 定谳消费，
+//!   2026-12-07）：壳体＝`FUN_6f1d1410` 解析门，null/类型不符→静默 void（EAX=0，
+//!   emu E3）；命中→尾跳 `[vt+0x5c]`（槽23 共享体 `0x6f0385d0`——CTriggerWar3/
+//!   CGroup 继承直读，emu E4）→PrRelation 真体 `0x6f10a830`：`[桶+0x20]==0` 幂等门
+//!   →构造 `CSiRequest<VPrRelation>`→桶+0x20=请求。**引擎无立即表清/句柄除名/
+//!   排程取消**（清表原语三联分立；真回收=请求泵，E-0292 未决① 沿留）——产品=
+//!   一次性旗标（[`TrigObj::Trigger::destroy_requested`]，幂等静默），与
+//!   DestroyTimer/DestroyGroup 同形。`TriggerClearActions` 清链仍走独立路径
+//!   （见上条）。
+//! - **明确不支持**：事件注册族（TriggerRegisterXxx
 //!   ——**增补P M② 已闭注册族+分发站链，消费=`crate::script_runtime::trigger_events`**；
 //!   源侧 walker=E-0231 增补Q 定谳 FUN_6f0370f0，执行链接线=
 //!   `crate::script_runtime::tick_exec`）。
@@ -170,6 +178,14 @@ pub enum TrigObj {
         pending_060: i32,
         /// `[trig+0x74]` 上次折算裸值（聚合器全路径写回——M①／Z4）。
         last_result_074: i32,
+        /// DestroyTrigger 请求登记位（E-0245 增补 JGAP-EV Q2＋E-0292 定谳）：
+        /// 解析门命中→尾跳槽23（CTriggerWar3 继承 `0x6f0385d0`）→真体
+        /// `0x6f10a830` 对代理桶登记一次性 `CSiRequest<VPrRelation>`（幂等门=
+        /// 桶+0x20；重复 Destroy 静默）。**引擎无立即表清/句柄除名**（真回收=
+        /// 请求泵，E-0292 未决① 沿留）——产品=一次性旗标（幂等静默），与
+        /// DestroyTimer/DestroyGroup 同形；运行态会话状态，save/restore 六字段
+        /// wire 无此槽（E-0211 存档域体级序）＝不建模持久化。
+        destroy_requested: bool,
     },
     BoolExpr(BoolExpr),
     /// triggercondition／triggeraction 包装句柄（AddCondition/AddAction 的
@@ -639,6 +655,7 @@ impl TriggerHost {
                 exec_count_05c: 0,
                 pending_060: 0,
                 last_result_074: 0,
+                destroy_requested: false,
             })))),
             // FUN_6f1db5c0：code→CFilterFunc 叶。
             "Condition" => {
@@ -753,11 +770,23 @@ impl TriggerHost {
                 self.clear_trigger_actions(t);
                 Ok(Some(Self::null_slot()))
             }
-            // FUN_6f1df7d0 体未取（引用计数释放/槽23 销毁链语义）。
-            "DestroyTrigger" => Err(TriggerUnsupported {
-                what: "DestroyTrigger（FUN_6f1df7d0 体未取）",
-                anchor: 0x6f1d_f7d0,
-            }),
+            // FUN_6f1df7d0（E-0245 增补 JGAP-EV Q2 壳体 12 条＋E-0292 定谳）：
+            // 解析门（FUN_6f1d1410）null/类型不符→静默 void（pop ebp; ret，
+            // EAX=0——emu E3）；命中→尾跳 [vt+0x5c]（槽23 共享体 0x6f0385d0，
+            // CTriggerWar3/CGroup 继承直读）→PrRelation 真体 0x6f10a830：
+            // [桶+0x20]==0 幂等门→CSiRequest<VPrRelation> 登记（emu E4）。
+            // **引擎无立即表清/句柄除名/排程取消**（清表原语三联分立；真回收=
+            // 请求泵，E-0292 未决① 沿留）——产品=destroy_requested 一次性旗标
+            // （幂等静默），与 DestroyTimer/DestroyGroup 同形。
+            "DestroyTrigger" => {
+                if let Some(TrigObj::Trigger {
+                    destroy_requested, ..
+                }) = self.trigger_of_mut(args.first().map(|s| s.value).unwrap_or(0))
+                {
+                    *destroy_requested = true;
+                }
+                Ok(Some(Self::null_slot()))
+            }
             _ => Ok(None),
         }
     }

@@ -903,9 +903,10 @@ impl TickExecCore {
                     .to_bits() as i32,
             }),
 
-            // FUN_6f1df620/FUN_6f1f2dd0：解析→**vt+0x5c 析构槽**（jumptable
-            // 警告=Ghidra 恢复失败非语义——未决⑦ 逐类语义未证=结构化拒
-            // 沿守，与 DestroyTimer/DestroyTrigger 同策）。
+            // FUN_6f1df620/FUN_6f1f2dd0：解析→**vt+0x5c 槽**（E-0292 定谳=
+            // 延迟关系解除请求登记槽——DestroyTimer/DestroyTrigger/
+            // DestroyGroup/RemoveLocation 已对齐 destroy_requested 形；Force/
+            // Rect 对齐未消费＝结构化拒沿守，E-0292 勘误候选登记面）。
             "DestroyForce" => Err(unsupported(
                 name,
                 "vt+0x5c 析构槽体未转录（E-0245 未决⑦）",

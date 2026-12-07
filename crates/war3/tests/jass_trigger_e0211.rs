@@ -347,9 +347,8 @@ fn host_boolexpr_tree_and_attach() {
     // U1）。
     let err = host.call("TriggerEvaluate", &[mk(t)]).unwrap_err();
     assert_eq!(err.anchor, 0x6f1e_04c0);
-    // DestroyTrigger 同（体未取）。
-    let err = host.call("DestroyTrigger", &[mk(t)]).unwrap_err();
-    assert_eq!(err.anchor, 0x6f1d_f7d0);
+    // DestroyTrigger 旧「体未取」结构化拒已撤销（E-0245 增补 JGAP-EV Q2＋
+    // E-0292 定谳消费，2026-12-07）——壳体静默形与请求登记见下方第 8 节。
 }
 
 // ===== 5) 动作进入字=0x0f 槽值（FuncAddr 进入字贯通） =====
@@ -586,5 +585,146 @@ endfunction
         exit.return_value,
         Some(2),
         "清空后重新注册同入口未恰执行一次"
+    );
+}
+
+// ===== 8) DestroyTrigger：延迟关系解除请求登记（E-0245 增补 JGAP-EV Q2＋E-0292 定谳） =====
+//
+// 证据：壳体 `0x6f1df7d0` 12 条（解析门 null→`pop ebp; ret` 静默 void〔EAX=0，
+// emu E3〕；命中→尾跳 `[vt+0x5c]` 槽23 共享体 `0x6f0385d0`〔CTriggerWar3/CGroup
+// 继承直读，emu E4〕）＋E-0292 §③ 真体 `0x6f10a830`（`[桶+0x20]==0` 幂等门→
+// `CSiRequest<VPrRelation>` 登记）；raw `out-20261119001530-e0290a-*`／
+// `out-20261119001703-e0290b-*`（`content[].text` JSON 本窗回读对合）。
+// 引擎无立即表清/句柄除名/排程取消（真回收=请求泵，E-0292 未决① 沿留）——产品=
+// destroy_requested 一次性旗标（幂等静默），与 DestroyTimer/DestroyGroup 同形。
+
+#[test]
+fn destroy_trigger_registers_relation_request_once_e0292() {
+    use war3::script_runtime::trigger_host::TrigObj;
+    let mut host = TriggerHost::new();
+    let h = |v: i32| Slot {
+        kind: slot_kind::HANDLE,
+        value: v,
+    };
+    let code = |v: i32| Slot {
+        kind: slot_kind::CODE,
+        value: v,
+    };
+    let t = host.call("CreateTrigger", &[]).unwrap().unwrap().value;
+    let leaf = host.call("Condition", &[code(81)]).unwrap().unwrap().value;
+    host.call("TriggerAddCondition", &[h(t), h(leaf)]).unwrap();
+    host.call("TriggerAddAction", &[h(t), code(82)]).unwrap();
+    // 已排队动作（TriggerExecute 调用时快照进 pending）先于销毁请求在档。
+    host.call("TriggerExecute", &[h(t)]).unwrap();
+
+    // 首次调用：静默 void（null 槽）＋请求登记。
+    let out = host
+        .call("DestroyTrigger", &[h(t)])
+        .unwrap_or_else(|e| panic!("DestroyTrigger 应静默 void：{e:?}"));
+    let out = out.expect("DestroyTrigger 属本域");
+    assert_eq!((out.kind, out.value), (0, 0), "void 槽（EAX=0 静默形）");
+    match host.object(t) {
+        Some(TrigObj::Trigger {
+            conditions,
+            actions,
+            eval_count_058,
+            exec_count_05c,
+            destroy_requested,
+            ..
+        }) => {
+            assert!(*destroy_requested, "请求登记位");
+            assert_eq!(conditions, &vec![leaf], "条件链不动（清表原语三联分立）");
+            assert_eq!(actions, &[82], "动作链不动（引擎无立即表清）");
+            assert_eq!(*eval_count_058, 1, "+0x58 计数保持（TriggerExecute ++）");
+            assert_eq!(*exec_count_05c, 1, "+0x5c 计数保持");
+        }
+        other => panic!("销毁请求后对象仍应在档：{other:?}"),
+    }
+    // 已排队动作保持原状态（进入字＋所属触发器句柄原样）。
+    assert_eq!(
+        host.take_pending_actions()
+            .iter()
+            .map(|p| (p.entry, p.trigger))
+            .collect::<Vec<_>>(),
+        vec![(82, t)],
+        "队列分立：登记请求不动已入队动作"
+    );
+
+    // 重复调用：幂等静默（引擎=桶+0x20 已设→解析门 null——观察面一致）。
+    let out = host.call("DestroyTrigger", &[h(t)]).unwrap().expect("本域");
+    assert_eq!((out.kind, out.value), (0, 0), "重复调用仍 void");
+    match host.object(t) {
+        Some(TrigObj::Trigger {
+            destroy_requested, ..
+        }) => assert!(*destroy_requested, "重复调用旗标仍 true、无重复副作用"),
+        other => panic!("重复调用后对象仍应在档：{other:?}"),
+    }
+}
+
+#[test]
+fn destroy_trigger_invalid_handles_silent_void_e0245_e0292() {
+    use war3::script_runtime::trigger_host::TrigObj;
+    let mut host = TriggerHost::new();
+    let h = |v: i32| Slot {
+        kind: slot_kind::HANDLE,
+        value: v,
+    };
+    let t = host.call("CreateTrigger", &[]).unwrap().unwrap().value;
+    let leaf = host
+        .call(
+            "Condition",
+            &[Slot {
+                kind: slot_kind::CODE,
+                value: 83,
+            }],
+        )
+        .unwrap()
+        .unwrap()
+        .value;
+    let and = host
+        .call("And", &[h(leaf), h(leaf)])
+        .unwrap()
+        .unwrap()
+        .value;
+    let wrapper = host
+        .call(
+            "TriggerAddAction",
+            &[
+                h(t),
+                Slot {
+                    kind: slot_kind::CODE,
+                    value: 84,
+                },
+            ],
+        )
+        .unwrap()
+        .unwrap()
+        .value;
+
+    // 三种无效句柄（解析门 null 支 `pop ebp; ret` 同形——emu E3）：
+    // ①空句柄 0；②未知句柄（未注册域内值）；③非触发器对象（boolexpr 叶/节点、
+    // 动作包装）——全部静默 void。
+    for wrong in [0_i32, 0x7fff_0000, leaf, and, wrapper] {
+        let out = host
+            .call("DestroyTrigger", &[h(wrong)])
+            .unwrap_or_else(|e| panic!("无效句柄 {wrong} 应静默：{e:?}"));
+        let out = out.expect("DestroyTrigger 属本域");
+        assert_eq!((out.kind, out.value), (0, 0), "句柄 {wrong} void 返回");
+    }
+    // 对象表零变化：触发器与 boolexpr 均原样在档。
+    match host.object(t) {
+        Some(TrigObj::Trigger {
+            destroy_requested,
+            actions,
+            ..
+        }) => {
+            assert!(!*destroy_requested, "无效句柄不产生登记");
+            assert_eq!(actions, &[84]);
+        }
+        other => panic!("触发器对象形态：{other:?}"),
+    }
+    assert!(
+        matches!(host.object(leaf), Some(TrigObj::BoolExpr(_))),
+        "boolexpr 对象不受无效句柄调用影响"
     );
 }
