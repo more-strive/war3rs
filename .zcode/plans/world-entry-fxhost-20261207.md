@@ -137,5 +137,23 @@ fx_env 推进并按帧尾清零字节钉（0x6f368a51）清零。AsyncIdleTick �
 
 ## 收班
 
-- 提交：（收刀回填）
-- 号位：**R127**（追加前重读台账末节＝R126 核定；班中落库两窗均纯文档非对局轮次）。
+- **提交**：6dab1c9e294f（files changed=10 回读核对＝5 直列〔drive.rs +25／
+  tick_consumers.rs +6−1／fx_env mod.rs +8−4／新套件 525 行／任务记录 141 行〕＋
+  5 BLOBFILE〔e0313.md +39／e0231.md +13／台账 R127 节 +8／EVIDENCE 两行四
+  token／TRACKS TR-BATTLE 行头插 R127〕，零卷入他窗件）。共享五文档
+  SKIP-WORKTREE-SYNC 五条＝盘面 autocrlf/他窗在途不回写（EVIDENCE/TRACKS 盘面
+  留他窗在途行零损失；committed==blob 逐份核对全等）。提交信息存储字节
+  cat-file 实核＝规范 UTF-8（终端 GBK 显示伪影无涉）。
+- **验证终数**：world_entry_fxhost_e0231_e0313 **6/6**（主树一次绿；隔离树
+  rustfmt 后复跑同 6/6）；tick_runtime_e0231 **25/25**；battle_fx_env_e0313c
+  **6/6**；battle_fx_env_e0313b **8/8**（隔离树）；battle_fx_env_e0313 **8/8**
+  （隔离树）；world_entry_e0231 **10/10**；entry_cmdqueue_e0231 **5/5**；
+  chain_live_e0231 **10/10**；world_state_e0212_e0229_e0231 **5/5**；
+  motion_chain_e0250 **3/3**；motion_wire_e0250 **6/6**；`cargo check -p war3`
+  主树 EXIT=0；rustfmt 四文件过；`evidence_index_format` 隔离树（blob 叠置）
+  **5/5 EXIT=0**。**全量未跑（多窗口令 2026-12-05）**。
+- **号位**：**R127**（追加前重读台账末节＝R126 核定；班中落库两窗均纯文档非
+  对局轮次）。
+- **收尾清理**：隔离树 testdata Junction 先摘→tree＋独立 target 删除；
+  `.local/fxhost-w/` 留小档（build_blobs.py／commit-msg.txt／五份 blob）作账目
+  复现记录。零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID。
