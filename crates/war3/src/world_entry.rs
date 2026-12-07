@@ -383,6 +383,122 @@ fn summarize_script_tick(report: &TickExecReport) -> ScriptTickSummary {
     s
 }
 
+// ── UI 树逐帧走查派发（E-0313 增补（FXENV-EV6）§A 消费，2026-12-07 FHDRV-W 窗）──
+
+/// 走查体旗域位（`FUN_6f099210` 逐帧走查容器；e94a raw 伪码 `in_ECX[0x2c]`＝字节
+/// 偏移 [this+0xb0]）。**&3/&4/&8 的引擎写方未证＝沿留**（EV6 §D）；&0x20 写方＝
+/// walker 尾段首走 latch（`in_ECX[0x2c] |= 0x20` 伪码行在档）。
+/// 位 0/1＝&3 走查态位（写方沿留；入口门与派发复门两读）。
+pub const WALK_FLAG_STATE_MASK: u32 = 0x3;
+/// 位 2＝&4 主门 A（`& 4U != 0` 伪码行）。
+pub const WALK_FLAG_GATE_A: u32 = 0x4;
+/// 位 3＝&8 主门 B（`& 8U != 0` 伪码行；&4∧&8 全开才入取值链/派发/子链/latch）。
+pub const WALK_FLAG_GATE_B: u32 = 0x8;
+/// 位 5＝&0x20 首走 latch（walker 尾段 `| 0x20`＋槽 30 派发注册；置位持久）。
+pub const WALK_FLAG_LATCH: u32 = 0x20;
+
+/// 根实例旗域缺省＝**产品约定投影** 0x2C（&4|&8|&0x20、&3==0）：已证的每帧槽 11
+/// 派发面（EV4 E 帧宿主体逐站＋EV2 B 帧尾清零 0x6f368a51 主支内）要求稳态满足
+/// EV6 §A 三门；引擎稳态旗值未取证（写方沿留）——本值只作「使已证派发发生」的
+/// 产品投影，不作引擎值主张（见 frame_walk 模块头）。
+pub const WALKER_ROOT_FLAGS_CONVENTION: u32 = WALK_FLAG_GATE_A | WALK_FLAG_GATE_B | WALK_FLAG_LATCH;
+
+/// CGameUI vt（0x6f98dcd0，EV5 §A 表首定谳）走查派发槽族——**只注记无臂域**
+/// （EV6 §C 接入；宿主槽族 {0,1,4,5,7,8} 分立另表，见
+/// `fx_env::daynight::MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION` 注记）。
+pub const VT_SLOT_WALK_CONTAINER: usize = 9;
+/// 槽 11（vt+0x2c）＝帧宿主 `FUN_6f368480`（全镜像 dword 引用恰 1＝CGameUI 独占
+/// 覆写；产品臂挂此槽）。派发站 0x6f099446（`ff 52 2c`，EV6 摘要 §1）。
+pub const VT_SLOT_FRAME_HOST: usize = 11;
+/// 槽 12（vt+0x30）＝`FUN_6f3681c0`（引用恰 1＝独占；体未转录＝依赖接口；
+/// EV5 §C[+0x390] 前置消费读站 0x6f36842c 在档）。站 0x6f099449/44d。
+pub const VT_SLOT_12: usize = 12;
+/// 槽 13（vt+0x34）＝`FUN_6f0a2270`（引用恰 156＝基类共享；体未转录＝依赖接口）。
+/// 站 0x6f099450/454。
+pub const VT_SLOT_13: usize = 13;
+/// 走查容器 `FUN_6f099210` 全镜像 dword 引用恰 157＝157 个 UI 类 vt 共享安装槽 9
+/// （EV6 摘要 §7 机械锁；CGameUI 槽 9=0x6f98dcf4 在集内）。
+pub const WALKER_VT_SHARED_INSTALL_COUNT: usize = 157;
+
+/// 走查树节点（显式输入域；产品无 UI 树＝空子链缺省）。旗域语义同引擎
+/// [this+0xb0]；子链=[this+0x1c] 链表的产品 Vec 承载（引擎节点 +8 next／+0xc
+/// 子对象——EV6 §A 伪码行，节点结构不另建模）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FrameWalkNode {
+    /// 本实例旗域 [this+0xb0]（显式输入；`WALKER_ROOT_FLAGS_CONVENTION` 缺省投影）。
+    pub flags_b0: u32,
+    /// 子链（显式输入；子实例=同一走查体 157 vt 共享——门序逐级重入）。
+    pub children: Vec<FrameWalkNode>,
+}
+
+impl Default for FrameWalkNode {
+    fn default() -> Self {
+        Self {
+            flags_b0: WALKER_ROOT_FLAGS_CONVENTION,
+            children: Vec::new(),
+        }
+    }
+}
+
+/// 走查派发 journal 事件（E-0313 EV6 §A 体全形逐站投影；每帧整体替换）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum FrameWalkEvent {
+    /// 入口门关（&3≠0 ∧ &0x20≠0）＝本实例本帧走查全跳（e94a raw 伪码体入条件
+    /// `(&3)==0 || (&0x20)==0` 的反德摩根）。
+    EntryGateClosed,
+    /// 主门关（&4∧&8 不全）＝取值链/自派发/子链/latch 全跳。
+    MainGateClosed,
+    /// 取值链三站注册（vt+0xb8 槽 46→vt+0xbc 槽 47→[this+0xc] bit3→vt+0xc0 槽 48；
+    /// 三 callee 体未转录＝依赖接口，零状态效果——两侧交换块与剪裁推弹同为登记形状）。
+    GetterChainRegistered,
+    /// 派发复门关（派发时复读 &3≠0）＝槽 11/12/13 三自派发跳、子链照走。
+    DispatchGateClosed,
+    /// 槽 11 自派发（站 0x6f099446；三实参 (*param_1,param_1[1],param_1+6)）。
+    /// 根实例=CGameUI：产品帧宿主臂随派发执行；子控件=类槽 11 覆写未入档＝仅注册。
+    Slot11Dispatched,
+    /// 槽 12 自派发（站 0x6f099449/44d；CGameUI=FUN_6f3681c0，体未转录＝仅注册）。
+    Slot12Dispatched,
+    /// 槽 13 自派发（站 0x6f099450/454；CGameUI=FUN_6f0a2270，体未转录＝仅注册）。
+    Slot13Dispatched,
+    /// 块 dt 递减站：`param_1[1] -= DAT_6fbb9e18`（自派发后、子链前；DAT＝显式
+    /// 输入缺省 0.0，写方沿留；param_1 同块指针逐级级联）。
+    BlockDtDecremented { before: f32, after: f32 },
+    /// 子链槽 9 递归派发（[this+0x1c] 链；节点 +0xc 子对象；站 0x6f09947a）。
+    /// depth=子实例深度（根=0，直接子=1）；index=同级序。
+    ChildWalkDispatched { depth: usize, index: usize },
+    /// 首走 latch（尾段 &0x20==0→`|=0x20` 持久＋槽 30 派发注册；槽 30 体未转录）。
+    FirstWalkLatch { slot30_registered: bool },
+}
+
+/// UI 树逐帧走查状态（显式输入域；链持有一份，帧驱动消费）。
+///
+/// 缺省=约定投影（见 [`WALKER_ROOT_FLAGS_CONVENTION`]）；上游根实例槽 9 派发站
+/// ＝EV6 §D.1 沿留（产品在 cgameui_present 门内直接入走查体，不造根派发站）；
+/// 块 dt 种子来源同沿留（显式输入缺省 0.0）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FrameWalkState {
+    /// 根实例（＝CGameUI 单例产品承载；槽 11 帧宿主臂只挂根——子控件类槽 11
+    /// 覆写未入档＝仅注册）。
+    pub root: FrameWalkNode,
+    /// 块 dt 递减全局 DAT_6fbb9e18（显式输入缺省 0.0；引擎写方沿留）。
+    pub dt_consumed_6fbb9e18: f32,
+    /// param_1[1] 块种子（显式输入缺省 0.0；来源=根槽 9 派发站沿留）。
+    pub block_dt_seed: f32,
+    /// 本帧走查 journal（帧内整体替换；`frame_walk_journal` 投影）。
+    pub journal: Vec<FrameWalkEvent>,
+}
+
+impl Default for FrameWalkState {
+    fn default() -> Self {
+        Self {
+            root: FrameWalkNode::default(),
+            dt_consumed_6fbb9e18: 0.0,
+            block_dt_seed: 0.0,
+            journal: Vec::new(),
+        }
+    }
+}
+
 /// 世界入口链（组合持有；各部件语义单一源见对应模块，本链只做接缝与投影）。
 pub struct WorldEntryChain {
     session: GameSession,
@@ -442,6 +558,9 @@ pub struct WorldEntryChain {
     unit_walk: std::rc::Rc<std::cell::RefCell<crate::world_runtime::motion_walk::UnitWalkRuntime>>,
     /// 位置读穿源适配（把 `unit_walk` 接进 `TickExecCore`；增补六 C20）。
     unit_walk_source: std::rc::Rc<dyn crate::script_runtime::tick_exec::UnitPositionSource>,
+    /// UI 树逐帧走查状态（E-0313 EV6 §A；显式输入域——[`FrameWalkState`]，
+    /// 缺省=约定投影。走查体与消费面=world_entry::frame_walk 分文件承载）。
+    frame_walk: FrameWalkState,
 }
 
 impl WorldEntryChain {
@@ -601,9 +720,10 @@ impl std::fmt::Debug for WorldEntryChain {
     }
 }
 
-// ── 子模块注记：WorldEntryChain 的脚本通道、相位迁移、GameTick 推进（含帧内 host 桥）与输入接缝以分文件 impl 承载；契约类型、链结构体、HUD/选择/序曲投影留根 ──
+// ── 子模块注记：WorldEntryChain 的脚本通道、相位迁移、GameTick 推进（含帧内 host 桥）、UI 树逐帧走查与输入接缝以分文件 impl 承载；契约类型、链结构体、HUD/选择/序曲投影留根 ──
 mod commands;
 mod drive;
+mod frame_walk;
 mod phase;
 mod script;
 

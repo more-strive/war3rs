@@ -1,6 +1,9 @@
 //! 帧宿主接线验收（E-0231 事实G＋E-0313「增补（FXENV-EV2）」B 节消费；FXHOST-W
 //! 2026-12-07 纯消费写码窗，零 REA job 零新 E-ID 零 War3.exe；同日 EV4-W 消费窗
-//! 增补**面七**＝EV4 E 节光照槽读序 ②③⑦ 帧）：
+//! 增补**面七**＝EV4 E 节光照槽读序 ②③⑦ 帧；同日 FHDRV-W 消费窗增补**面八~十二**
+//! ＝E-0313 增补（FXENV-EV6）§A 走查容器 FUN_6f099210 派发模型：帧宿主臂重锚进
+//! 槽 11 自派发语境（门序/槽 12/13 注册/子链槽 9 递归/首走 latch/块 dt 级联）＋
+//! EV6 摘要与 e94a raw 在库机械锚）：
 //!
 //! 正常对局帧链（[`WorldEntryChain::frame`]／[`FrameDriver::push_frame`]）把泵步
 //! 累计的 `[CGameUI+0x238]`（IdleTick 载荷累计——E-0231 事实G `FUN_6f361830`
@@ -36,11 +39,17 @@
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
+mod common;
+
 use war3::frame_driver::{FrameDriver, FrameInput};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::tick_runtime::{JournalOp, WorldTickHost};
-use war3::world_entry::{FrameBlocked, WorldEntryChain};
+use war3::world_entry::{
+    FrameBlocked, FrameWalkEvent, FrameWalkNode, WorldEntryChain, WALKER_ROOT_FLAGS_CONVENTION,
+    WALKER_VT_SHARED_INSTALL_COUNT, WALK_FLAG_GATE_A, WALK_FLAG_GATE_B, WALK_FLAG_LATCH,
+    WALK_FLAG_STATE_MASK,
+};
 use war3::world_runtime::fx_env::daynight::{
     LightColormapObject, LightDomainConfig, LightSlotCallback, LightSlotHost, LightSlotRecord,
     LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC, SLOT_GATE_REFRESH,
@@ -54,6 +63,21 @@ const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
+
+/// 仓库根（证据机械锚读点；面十二）。
+const REPO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+/// EV6 静态摘要身份钉（纯 LF；2026-12-07 sha256sum 原字节实算＝LF 归一同值）。
+const EV6_SUMMARY_SHA: &str = "b12cb15763c6188867263958b3122259b5448488d8479b046293f71d634a0036";
+/// e94a raw（走查容器体伪码在库件）身份钉。
+const E94A_RAW_SHA: &str = "5657f6aef9cb4dc962a12ebf0d29566239e9aec03e1f9f01c464c0bb68378214";
+
+fn read_ev(rel: &str) -> Vec<u8> {
+    std::fs::read(format!("{REPO}/{rel}")).unwrap_or_else(|e| panic!("read {rel}: {e}"))
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
 
 /// war3.mpq 档内 (2)BootyBay.w3m 提取到临时盘（world_entry_e0231 同法）。
 fn booty_path(tag: &str) -> PathBuf {
@@ -632,4 +656,491 @@ fn light_slot_reads_write_snapshot_18c_from_second_slot7_read() {
         0x3EAA_AAAB,
         "帧 2 二读同快照"
     );
+}
+
+// ===== 面八~十二：走查容器派发模型（E-0313 增补（FXENV-EV6）§A；FHDRV-W 2026-12-07） =====
+
+/// 面八：缺省约定投影下（flags=0x2C，&3==0∧&4∧&8∧&0x20）每帧走查＝门序全开→
+/// 槽 11/12/13 自派发序→块 dt 递减（0.0 缺省＝零变化）→无子链→无 latch（已置）；
+/// 槽 11 臂效果与帧尾清零＝面一同链（journal 为本窗新观测面）。
+#[test]
+fn walk_default_convention_dispatches_slots_11_12_13_in_order() {
+    let mut chain = mk_chain("walk8");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+
+    let dt = idle_dt_15ms();
+    chain.frame(&mut host, 30).expect("帧 1");
+
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot12Dispatched,
+            FrameWalkEvent::Slot13Dispatched,
+            FrameWalkEvent::BlockDtDecremented {
+                before: 0.0,
+                after: 0.0
+            },
+        ],
+        "缺省投影＝门序全开＋自派发序槽 11→12→13（EV6 §A）"
+    );
+    // 槽 11 臂效果与帧尾清零（面一同链——臂随派发执行）。
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    assert_eq!(fx.texttags.get(tt).unwrap().age.to_bits(), dt.to_bits());
+    assert_eq!(
+        fx.lightning.get(lt).unwrap().uv_phase.to_bits(),
+        uv_phase_step(dt, 0.0).to_bits()
+    );
+    assert_eq!(
+        fx.image_splat.ubersplat(ub).unwrap().phase_start_tick,
+        uber_tick(dt)
+    );
+    assert_eq!(chain.hud_face().idle.idle_secs_238, 0.0);
+}
+
+/// 面九（a/b）：入口门关（&3≠0∧&0x20≠0）／主门关（&4∧&8 不全）＝走查全跳、
+/// 槽 11 臂不达——帧内新累计**不清**（EV5 §C「清零站只在主支内」同形）。
+#[test]
+fn walk_entry_and_main_gate_closed_skip_arm_and_keep_accumulator() {
+    // (a) 入口门关：flags=0x23（&3=3≠0∧&0x20≠0）。
+    let mut chain = mk_chain("walk9a");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame_walk_state().root.flags_b0 = WALK_FLAG_STATE_MASK | WALK_FLAG_LATCH;
+
+    let dt = idle_dt_15ms();
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[FrameWalkEvent::EntryGateClosed],
+        "入口门关＝体全跳（e94a raw 体入条件反德摩根）"
+    );
+    assert_eq!(
+        chain.hud_face().idle.idle_secs_238.to_bits(),
+        dt.to_bits(),
+        "臂不达＝帧内新累计保留（清零站只在主支内）"
+    );
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    assert_eq!(fx.texttags.get(tt).unwrap().age.to_bits(), 0.0f32.to_bits());
+    assert_eq!(
+        fx.lightning.get(lt).unwrap().uv_phase.to_bits(),
+        0.0f32.to_bits()
+    );
+    assert_eq!(fx.image_splat.ubersplat(ub).unwrap().phase_start_tick, 0);
+
+    // (b) 主门关：flags=0x20（&3==0 入体、&4/&8 不全＝取值链/派发/子链全跳）。
+    let mut chain = mk_chain("walk9b");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, lt, ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame_walk_state().root.flags_b0 = WALK_FLAG_LATCH;
+
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[FrameWalkEvent::MainGateClosed],
+        "主门关＝取值链/自派发/子链/latch 全跳"
+    );
+    assert_eq!(chain.hud_face().idle.idle_secs_238.to_bits(), dt.to_bits());
+    let fx = chain.script_exec_mut().unwrap().core.fx_env();
+    assert_eq!(fx.texttags.get(tt).unwrap().age.to_bits(), 0.0f32.to_bits());
+    assert_eq!(fx.image_splat.ubersplat(ub).unwrap().phase_start_tick, 0);
+    let _ = lt;
+}
+
+/// 面九（c）：派发复门关＋首走 latch（flags=0x0F＝&3≠0∧&4∧&8∧无 &0x20——入体走
+/// &0x20==0 析支）：取值链照跑、槽 11/12/13 全跳、子链照走（此处无子链）、尾段
+/// latch 置位持久（|=0x20）——次帧入口门关（&3≠0∧&0x20≠0）。
+#[test]
+fn walk_dispatch_gate_closed_children_still_walk_and_latch_persists() {
+    let mut chain = mk_chain("walk9c");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, _lt, _ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame_walk_state().root.flags_b0 =
+        WALK_FLAG_STATE_MASK | WALK_FLAG_GATE_A | WALK_FLAG_GATE_B;
+
+    let dt = idle_dt_15ms();
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::DispatchGateClosed,
+            FrameWalkEvent::BlockDtDecremented {
+                before: 0.0,
+                after: 0.0
+            },
+            FrameWalkEvent::FirstWalkLatch {
+                slot30_registered: true
+            },
+        ],
+        "复门关＝自派发三槽跳、取值链/递减/latch 照走"
+    );
+    assert_eq!(
+        chain.frame_walk_state().root.flags_b0,
+        WALKER_ROOT_FLAGS_CONVENTION | WALK_FLAG_STATE_MASK,
+        "latch 置位持久（|=0x20 写站，e94a raw 尾段行）"
+    );
+    assert_eq!(
+        chain.hud_face().idle.idle_secs_238.to_bits(),
+        dt.to_bits(),
+        "槽 11 未派发＝累计不清"
+    );
+    assert_eq!(
+        chain
+            .script_exec_mut()
+            .unwrap()
+            .core
+            .fx_env()
+            .texttags
+            .get(tt)
+            .unwrap()
+            .age
+            .to_bits(),
+        0.0f32.to_bits(),
+        "臂不达"
+    );
+
+    // 次帧：latch 已置＋&3≠0＝入口门关（两读同域，EV6 §A 门序）。
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame(&mut host, 60).expect("帧 2");
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[FrameWalkEvent::EntryGateClosed],
+        "latch 跨帧持久＝次帧入口门关"
+    );
+    assert_eq!(
+        chain.hud_face().idle.idle_secs_238.to_bits(),
+        (dt + dt).to_bits(),
+        "两帧累计均未消费"
+    );
+}
+
+/// 面十：派发态首走 latch（flags=0x0C＝&3==0∧&4∧&8∧无 &0x20）＝帧 1 派发三槽齐＋
+/// 臂达＋latch 置位（0x0C→0x2C）；帧 2 无 latch 事件、派发照常（位 5 只置一次）。
+#[test]
+fn walk_first_walk_latch_fires_once_on_dispatching_flags() {
+    let mut chain = mk_chain("walk10");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, _lt, _ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame_walk_state().root.flags_b0 = WALK_FLAG_GATE_A | WALK_FLAG_GATE_B;
+
+    let dt = idle_dt_15ms();
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot12Dispatched,
+            FrameWalkEvent::Slot13Dispatched,
+            FrameWalkEvent::BlockDtDecremented {
+                before: 0.0,
+                after: 0.0
+            },
+            FrameWalkEvent::FirstWalkLatch {
+                slot30_registered: true
+            },
+        ],
+        "首走＝派发三槽齐＋latch 尾置（EV6 §A 尾段序）"
+    );
+    assert_eq!(
+        chain.frame_walk_state().root.flags_b0,
+        WALKER_ROOT_FLAGS_CONVENTION,
+        "0x0C→0x2C（latch 位 5 就地写回）"
+    );
+    assert_eq!(
+        chain
+            .script_exec_mut()
+            .unwrap()
+            .core
+            .fx_env()
+            .texttags
+            .get(tt)
+            .unwrap()
+            .age
+            .to_bits(),
+        dt.to_bits(),
+        "臂随槽 11 派发达"
+    );
+
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame(&mut host, 60).expect("帧 2");
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot12Dispatched,
+            FrameWalkEvent::Slot13Dispatched,
+            FrameWalkEvent::BlockDtDecremented {
+                before: 0.0,
+                after: 0.0
+            },
+        ],
+        "次帧无 latch 事件、派发照常"
+    );
+    assert_eq!(
+        chain
+            .script_exec_mut()
+            .unwrap()
+            .core
+            .fx_env()
+            .texttags
+            .get(tt)
+            .unwrap()
+            .age
+            .to_bits(),
+        (dt + dt).to_bits()
+    );
+}
+
+/// 面十一：子链槽 9 递归＋块 dt 级联——根（0x2C）＋子 A（0x2C）＋子 B（0x23＝
+/// 入口门关）：journal 序＝根自派发→根递减→ChildWalk(1,0)→子 A 自派发（类槽 11
+/// 覆写未入档＝仅注册，臂不二跑）→子 A 递减→ChildWalk(1,1)→子 B 入口门关；
+/// 块 dt 逐级级联（0.015→0.010→0.005）；子 B 子树零下钻、旗域零变化。
+#[test]
+fn walk_child_chain_recurses_with_cascading_block_dt() {
+    let mut chain = mk_chain("walk11");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let (tt, _lt, _ub) = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    {
+        let state = chain.frame_walk_state();
+        state.root.children = vec![
+            FrameWalkNode::default(),
+            FrameWalkNode {
+                flags_b0: WALK_FLAG_STATE_MASK | WALK_FLAG_LATCH,
+                children: Vec::new(),
+            },
+        ];
+        state.dt_consumed_6fbb9e18 = 0.005;
+        state.block_dt_seed = 0.015;
+    }
+
+    let dt = idle_dt_15ms();
+    let d1 = 0.015f32 - 0.005f32;
+    let d2 = d1 - 0.005f32;
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot12Dispatched,
+            FrameWalkEvent::Slot13Dispatched,
+            FrameWalkEvent::BlockDtDecremented {
+                before: 0.015,
+                after: d1
+            },
+            FrameWalkEvent::ChildWalkDispatched { depth: 1, index: 0 },
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot12Dispatched,
+            FrameWalkEvent::Slot13Dispatched,
+            FrameWalkEvent::BlockDtDecremented {
+                before: d1,
+                after: d2
+            },
+            FrameWalkEvent::ChildWalkDispatched { depth: 1, index: 1 },
+            FrameWalkEvent::EntryGateClosed,
+        ],
+        "子链递归＝[this+0x1c] 链序＋块 dt 级联（EV6 §A 闭环）"
+    );
+    // 臂恰一次（根）；子控件槽 11＝注册不调臂。
+    assert_eq!(
+        chain
+            .script_exec_mut()
+            .unwrap()
+            .core
+            .fx_env()
+            .texttags
+            .get(tt)
+            .unwrap()
+            .age
+            .to_bits(),
+        dt.to_bits(),
+        "槽 11 臂只挂根（子控件类槽 11 覆写未入档＝仅注册）"
+    );
+    // 旗域零变化（三实例 &0x20 均已置或未达 latch）。
+    let state = chain.frame_walk_state();
+    assert_eq!(state.root.flags_b0, WALKER_ROOT_FLAGS_CONVENTION);
+    assert_eq!(
+        state.root.children[0].flags_b0,
+        WALKER_ROOT_FLAGS_CONVENTION
+    );
+    assert_eq!(
+        state.root.children[1].flags_b0,
+        WALK_FLAG_STATE_MASK | WALK_FLAG_LATCH,
+        "入口门关子树零下钻零写"
+    );
+}
+
+/// 面十二：证据机械锚（EV6 摘要 §1/§7＋e94a raw items 伪码——预期值全机械解析
+/// 自在库证据，不手抄）。
+#[test]
+fn walk_container_evidence_anchors_parse_from_library() {
+    // EV6 摘要身份钉＋§1 槽 11 派发站行。
+    let summary = read_ev("evidence/summaries/e0313f-fxenv-ev6-static.txt");
+    assert_eq!(
+        hex(&common::sha256(&summary)),
+        EV6_SUMMARY_SHA,
+        "EV6 摘要 sha"
+    );
+    let s = String::from_utf8(summary).expect("摘要 utf-8");
+    assert!(
+        s.contains("0x6f099446  call [edx+0x2c]  bytes=ff522c"),
+        "§1 槽 11 派发站行（mov ecx,edi 后 ff 52 2c）"
+    );
+    // §7 家族计数行——数字机械解析后与产品常量对拍。
+    let parse_ref_count = |marker: &str| -> u64 {
+        let line = s
+            .lines()
+            .find(|l| l.contains(marker))
+            .unwrap_or_else(|| panic!("§7 行缺：{marker}"));
+        let idx = line.find("恰 ").expect("恰 ") + "恰 ".len();
+        let digits: String = line[idx..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        digits.parse().expect("计数数字")
+    };
+    assert_eq!(
+        parse_ref_count("FUN_6f099210（槽 9 基类逐帧走查）"),
+        WALKER_VT_SHARED_INSTALL_COUNT as u64,
+        "§7 走查体共享 vt 数"
+    );
+    assert_eq!(
+        parse_ref_count("FUN_6f368480（槽 11＝帧宿主）"),
+        1,
+        "槽 11 独占"
+    );
+    assert_eq!(
+        parse_ref_count("FUN_6f3681c0（槽 12）"),
+        1,
+        "槽 12 独占（CGameUI 独占覆写）"
+    );
+    assert_eq!(
+        parse_ref_count("FUN_6f0a2270（槽 13）"),
+        156,
+        "槽 13 基类共享"
+    );
+    assert!(
+        s.contains("[OK] CGameUI vt 槽 9＝0x6f98dcf4 在 FUN_6f099210 引用集内"),
+        "§7 CGameUI 槽 9 在 157 集内行"
+    );
+
+    // e94a raw：items[7]（FUN_6f099210）伪码体切片内锚行逐字在档（契约 F1–F4）。
+    let raw = read_ev("evidence/raw/out-20261111025442-e94a-event-up1m.json");
+    assert_eq!(hex(&common::sha256(&raw)), E94A_RAW_SHA, "e94a raw sha");
+    let raw_s = String::from_utf8(raw).expect("raw utf-8");
+    let marker = "\"address\": \"0x6f099210\"";
+    let item = raw_s.find(marker).expect("items 走查容器 address 标记") + marker.len();
+    // procedure 内层也有 "address" 字段——切片从 pseudocode 标记起、到下一 item
+    // 的 address 止（转义安全：锚行均为单行无引号/反斜杠片段，直查原文即可）。
+    let pmarker = "\"pseudocode\": \"";
+    let start = raw_s[item..]
+        .find(pmarker)
+        .map(|off| item + off + pmarker.len())
+        .expect("items 走查容器 pseudocode 标记");
+    let end = raw_s[start..]
+        .find("\"address\"")
+        .map_or(raw_s.len(), |off| start + off);
+    let body = &raw_s[start..end];
+    for (frag, why) in [
+        (
+            "if (((in_ECX[0x2c] & 3U) == 0) || ((in_ECX[0x2c] & 0x20U) == 0))",
+            "F1 入口门（体运行条件；跳过=反德摩根）",
+        ),
+        (
+            "if (((in_ECX[0x2c] & 4U) != 0) && ((in_ECX[0x2c] & 8U) != 0))",
+            "F1 主门 &4∧&8",
+        ),
+        (
+            "if ((*(byte *)(in_ECX + 0x2c) & 3) == 0)",
+            "F1 派发复门（&3 复读）",
+        ),
+        (
+            "(**(code **)(*in_ECX + 0x2c))(*param_1,param_1[1],param_1 + 6);",
+            "F2 槽 11 三实参自派发",
+        ),
+        ("(**(code **)(*in_ECX + 0x30))();", "F2 槽 12 自派发"),
+        ("(**(code **)(*in_ECX + 0x34))();", "F2 槽 13 自派发"),
+        (
+            "for (iVar5 = in_ECX[7]; 0 < iVar5; iVar5 = *(int *)(iVar5 + 8))",
+            "F3 子链 [this+0x1c] 环（节点 +8 next）",
+        ),
+        (
+            "(**(code **)(**(int **)(iVar5 + 0xc) + 0x24))(param_1);",
+            "F3 子链槽 9 递归（节点 +0xc 子对象）",
+        ),
+        (
+            "param_1[1] = (float)param_1[1] - DAT_6fbb9e18;",
+            "F4 块 dt 递减（自派发后、子链前）",
+        ),
+        (
+            "in_ECX[0x2c] = in_ECX[0x2c] | 0x20;",
+            "F4 首走 latch |=0x20",
+        ),
+        (
+            "(**(code **)(*in_ECX + 0x78))();",
+            "F4 槽 30 注册（vt+0x78）",
+        ),
+        (
+            "(**(code **)(*in_ECX + 0xb8))(&local_58,param_1);",
+            "F5 取值链槽 46",
+        ),
+        (
+            "(**(code **)(*in_ECX + 0xbc))(&local_48,&local_58,param_1);",
+            "F5 取值链槽 47",
+        ),
+        (
+            "(**(code **)(*in_ECX + 0xc0))(&local_20);",
+            "F5 取值链槽 48（位通则）",
+        ),
+    ] {
+        assert!(body.contains(frag), "e94a 伪码锚缺失（{why}）：{frag}");
+    }
 }

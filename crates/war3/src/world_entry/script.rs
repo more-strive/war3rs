@@ -81,6 +81,7 @@ impl WorldEntryChain {
             world_start_requests: Vec::new(),
             chain_join: None,
             state_tag_reading: None,
+            frame_walk: FrameWalkState::default(),
         }
     }
 
