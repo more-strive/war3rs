@@ -1,0 +1,9 @@
+{
+  "name": "e0313f-ev6-b3",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f057210" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f057210"] } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f67a920", "0x6f77c560", "0x6f094e00", "0x6f0956b0", "0x6f0ba100", "0x6f0e3260", "0x6f0e9b80", "0x6f0ee530", "0x6f0ee5d0", "0x6f0ee890"] } }
+  ]
+}

@@ -1,0 +1,176 @@
+# E-0313 增补（FXENV-EV6）静态取证摘要（三件待桥空洞零桥先行面：26 站普查／泵带站／U-13 清单）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 `call [reg+0x2c]`（FF /2 mod=01 disp8=0x2c）全 .text 站位普查
+  plain(mod=01 rm≠4/SIB)=26 站（EV5 口径=26）；sib 变体=0；mod=02 disp32=0x2c 变体=0
+  逐站（真解码验证：窗口 disasm 首条即 call [reg+0x2c]）:
+    0x6f099446  call [edx+0x2c]  bytes=ff522c
+    0x6f0ba161  call [eax+0x2c]  bytes=ff502c
+    0x6f0e3273  call [eax+0x2c]  bytes=ff502c
+    0x6f0e9c11  call [ecx+0x2c]  bytes=ff512c
+    0x6f0ee575  call [edx+0x2c]  bytes=ff522c
+    0x6f0ee59e  call [edx+0x2c]  bytes=ff522c
+    0x6f0ee635  call [esi+0x2c]  bytes=ff562c
+    0x6f0ee68d  call [edi+0x2c]  bytes=ff572c
+    0x6f0ee8ce  call [esi+0x2c]  bytes=ff562c
+    0x6f0ee921  call [ecx+0x2c]  bytes=ff512c
+    0x6f1090c3  call [eax+0x2c]  bytes=ff502c
+    0x6f11c10a  call [eax+0x2c]  bytes=ff502c
+    0x6f14c841  call [eax+0x2c]  bytes=ff502c
+    0x6f16435a  call [eax+0x2c]  bytes=ff502c
+    0x6f1648fa  call [eax+0x2c]  bytes=ff502c
+    0x6f164ead  call [eax+0x2c]  bytes=ff502c
+    0x6f183ab8  call [eax+0x2c]  bytes=ff502c
+    0x6f6cbc37  call [eax+0x2c]  bytes=ff502c
+    0x6f6ce21b  call [edx+0x2c]  bytes=ff522c
+    0x6f6ce3d6  call [eax+0x2c]  bytes=ff502c
+    0x6f6d030a  call [esi+0x2c]  bytes=ff562c
+    0x6f78b27b  call [eax+0x2c]  bytes=ff502c
+    0x6f85132d  call [edx+0x2c]  bytes=ff522c
+    0x6f85152d  call [edx+0x2c]  bytes=ff522c
+    0x6f8518c0  call [edx+0x2c]  bytes=ff522c
+    0x6f885361  call [edx+0x2c]  bytes=ff522c
+
+## §2 逐站启发式容器（55 8b ec 后扫＝非断言面；权威=桥 resolve_containing_procedure）
+    0x6f099446 -> heur 0x6f099210
+    0x6f0ba161 -> heur 0x6f0ba040
+    0x6f0e3273 -> heur 0x6f0e3260
+    0x6f0e9c11 -> heur 0x6f0e9b80
+    0x6f0ee575 -> heur 0x6f0ee530
+    0x6f0ee59e -> heur 0x6f0ee530
+    0x6f0ee635 -> heur 0x6f0ee5d0
+    0x6f0ee68d -> heur 0x6f0ee5d0
+    0x6f0ee8ce -> heur 0x6f0ee890
+    0x6f0ee921 -> heur 0x6f0ee890
+    0x6f1090c3 -> heur 0x6f109080
+    0x6f11c10a -> heur 0x6f11bfe0
+    0x6f14c841 -> heur 0x6f14c820
+    0x6f16435a -> heur 0x6f164340
+    0x6f1648fa -> heur 0x6f1648e0
+    0x6f164ead -> heur 0x6f164d90
+    0x6f183ab8 -> heur 0x6f183a30
+    0x6f6cbc37 -> heur 0x6f6cbb20
+    0x6f6ce21b -> heur 0x6f6ce1d0
+    0x6f6ce3d6 -> heur 0x6f6ce3b0
+    0x6f6d030a -> heur 0x6f6d02f0
+    0x6f78b27b -> heur 0x6f78b260
+    0x6f85132d -> heur 0x6f851290
+    0x6f85152d -> heur 0x6f851500
+    0x6f8518c0 -> heur 0x6f851880
+    0x6f885361 -> heur 0x6f885310
+
+## §3 0x6f05e0de（FUN_6f05d5d0 唯一 E8 调用站）上下文
+  [OK] 0x6f05e0de = e8edf4ffff  # call 0x6f05d5d0（FUN_6f05d5d0）
+  前后窗口 disasm（0x6f05e0a0..0x6f05e120）:
+  0x6f05e0a0  85c0                   test eax, eax
+  0x6f05e0a2  7417                   je 0x6f05e0bb
+  0x6f05e0a4  51                     push ecx
+  0x6f05e0a5  c7042400007a44         mov dword ptr [esp], 0x447a0000
+  0x6f05e0ac  ba07000000             mov edx, 7
+  0x6f05e0b1  6a00                   push 0
+  0x6f05e0b3  50                     push eax
+  0x6f05e0b4  8bce                   mov ecx, esi
+  0x6f05e0b6  e8a5d2ffff             call 0x6f05b360
+  0x6f05e0bb  8b85e8feffff           mov eax, dword ptr [ebp - 0x118]
+  0x6f05e0c1  85c0                   test eax, eax
+  0x6f05e0c3  7417                   je 0x6f05e0dc
+  0x6f05e0c5  51                     push ecx
+  0x6f05e0c6  c7042400007a44         mov dword ptr [esp], 0x447a0000
+  0x6f05e0cd  ba04000000             mov edx, 4
+  0x6f05e0d2  6a00                   push 0
+  0x6f05e0d4  50                     push eax
+  0x6f05e0d5  8bce                   mov ecx, esi
+  0x6f05e0d7  e884d2ffff             call 0x6f05b360
+  0x6f05e0dc  8bce                   mov ecx, esi
+  0x6f05e0de  e8edf4ffff             call 0x6f05d5d0
+  0x6f05e0e3  8b4df4                 mov ecx, dword ptr [ebp - 0xc]
+  0x6f05e0e6  64890d00000000         mov dword ptr fs:[0], ecx
+  0x6f05e0ed  59                     pop ecx
+  0x6f05e0ee  5f                     pop edi
+  0x6f05e0ef  5e                     pop esi
+  0x6f05e0f0  5b                     pop ebx
+  0x6f05e0f1  8b4df0                 mov ecx, dword ptr [ebp - 0x10]
+  0x6f05e0f4  33cd                   xor ecx, ebp
+  0x6f05e0f6  e82a307100             call 0x6f771125
+  0x6f05e0fb  8be5                   mov esp, ebp
+  0x6f05e0fd  5d                     pop ebp
+  0x6f05e0fe  c20c00                 ret 0xc
+  0x6f05e101  cc                     int3 
+  0x6f05e102  cc                     int3 
+  0x6f05e103  cc                     int3 
+  0x6f05e104  cc                     int3 
+  0x6f05e105  cc                     int3 
+  0x6f05e106  cc                     int3 
+  0x6f05e107  cc                     int3 
+  0x6f05e108  cc                     int3 
+  0x6f05e109  cc                     int3 
+  0x6f05e10a  cc                     int3 
+  0x6f05e10b  cc                     int3 
+  0x6f05e10c  cc                     int3 
+  0x6f05e10d  cc                     int3 
+  0x6f05e10e  cc                     int3 
+  0x6f05e10f  cc                     int3 
+  启发式容器: 0x6f05df90
+
+## §4 U-13 站清单重扫（与 EV5 摘要 §7 对拍）
+  FUN_6f18ea90 E8 恰 22 站（逐站与 EV5 在档基线全等）：
+    6f0a4539 6f0a454d 6f182207 6f182217 6f182230 6f182240 6f182499 6f1824a9 6f1824c2 6f1824d2 6f18ec45 6f2d8193 6f2d81a3 6f2d8475 6f2d8485 6f3428b4 6f343174 6f3431e4 6f37bec8 6f3a4052 6f76f9ef 6f76f9ff
+  FUN_6f18ec20 E8 恰 33 站（全清单，本窗首印）：
+    6f094e2c 6f094e85 6f095705 6f095755 6f0c9896 6f13f32d 6f13f33f 6f2b9d0c 6f2bada7 6f2d81b9 6f2d81cc 6f2d8248 6f2d8270 6f2d849b 6f2d84ae 6f346069 6f34613d 6f34785a 6f34786e 6f3638f1 6f368de1 6f36db8e 6f3837af 6f38e015 6f3934f4 6f394093 6f3be972 6f65423f 6f66d64e 6f673dd2 6f67ab03 6f77c62d 6f77c6b5
+  FUN_6f18e700 E8 恰 1 站：0x6f18ea98（=FUN_6f18ea90 体内站，EV5 双通道结论复验）
+  EV5 kind 0/1 启发式五站复钉：
+    0x6f2bada7（heur 容器 0x6f2baa70, edx=0）
+    0x6f2d849b（heur 容器 0x6f2d8390, edx=0）
+    0x6f2d84ae（heur 容器 0x6f2d8390, edx=0）
+    0x6f3934f4（heur 容器 0x6f393280, edx=0）
+    0x6f394093（heur 容器 0x6f393f70, edx=0）
+
+## §5 FUN_6f368480 头字节＋vt 槽 11 复钉
+  [OK] FUN_6f368480 head = 558bec6aff68a8b7
+  [OK] [0x6f98dcfc]（vt 0x6f98dcd0 槽 11）= 0x6f368480（FUN_6f368480）
+  [OK] 0x6f35effe = c706d0dc986f  # mov dword [esi],0x6f98dcd0（构造站）
+  [OK] 0x6f36031b = c706d0dc986f  # mov dword [esi],0x6f98dcd0（构造站）
+
+## §6 桥级权威容器表（jobA/B1 resolve_containing_procedure）＋U-13 逐站 edx 权威表
+  26 站 `call [reg+0x2c]` 权威容器（桥 resolve；启发式失配 1 站＝0x6f0ba161→0x6f0ba100）:
+    0x6f099446 -> 0x6f099210
+    0x6f0ba161 -> 0x6f0ba100
+    0x6f0e3273 -> 0x6f0e3260
+    0x6f0e9c11 -> 0x6f0e9b80
+    0x6f0ee575 -> 0x6f0ee530
+    0x6f0ee59e -> 0x6f0ee530
+    0x6f0ee635 -> 0x6f0ee5d0
+    0x6f0ee68d -> 0x6f0ee5d0
+    0x6f0ee8ce -> 0x6f0ee890
+    0x6f0ee921 -> 0x6f0ee890
+    0x6f1090c3 -> 0x6f109080
+    0x6f11c10a -> 0x6f11bfe0
+    0x6f14c841 -> 0x6f14c820
+    0x6f16435a -> 0x6f164340
+    0x6f1648fa -> 0x6f1648e0
+    0x6f164ead -> 0x6f164d90
+    0x6f183ab8 -> 0x6f183a30
+    0x6f6cbc37 -> 0x6f6cbb20
+    0x6f6ce21b -> 0x6f6ce1d0
+    0x6f6ce3d6 -> 0x6f6ce3b0
+    0x6f6d030a -> 0x6f6d02f0
+    0x6f78b27b -> 0x6f78b260
+    0x6f85132d -> 0x6f851290
+    0x6f85152d -> 0x6f851500
+    0x6f8518c0 -> 0x6f851880
+    0x6f885361 -> 0x6f885310
+  U-13 55 站容器（桥 resolve；启发式失配 4 站＝0x6f094dd0/0x6f095680→0x6f094e00/0x6f0956b0）:
+    （35 容器全表见桥 raw；此处计数断言）
+  55 站逐站 edx 权威表（容器锚定同步 disasm 机械抽取；0x6f18ec45＝FUN_6f18ec20 体内 edx 直通站）:
+    直调 21 站（除体内站）edx∈{7,8}；包装 33 站分布＝槽0×5 槽1×16 槽4×5 槽5×1 槽7×3 槽8×3
+    分布＝{0: 5, 1: 16, 4: 5, 5: 1, 7: 14, 8: 13}
+
+## §7 槽 9 基类走查体家族普查（dword 引用计数）
+  FUN_6f099210（槽 9 基类逐帧走查）：全镜像 dword 引用恰 157 站
+  FUN_6f0a2270（槽 13）：全镜像 dword 引用恰 156 站
+  FUN_6f3681c0（槽 12）：全镜像 dword 引用恰 1 站
+  FUN_6f368480（槽 11＝帧宿主）：全镜像 dword 引用恰 1 站
+  [OK] CGameUI vt 槽 9＝0x6f98dcf4 在 FUN_6f099210 引用集内（基类走查体共享 157 vt）
+  [OK] 槽 11（帧宿主）与槽 12 均为 CGameUI 独占覆写（refs 恰 1）
+
+checks: 184 / 184
