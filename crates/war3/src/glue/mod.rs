@@ -106,9 +106,8 @@ pub mod screenmgr;
 // E-0322 消费刀（2026-12-02 M21）：CListBoxWar3 反向滚动条、滚轮步进、首可见行与对齐/复位。
 pub mod scroll;
 pub mod setscreen;
-// E-0306 增补节/增补二消费刀（2026-12-01 M9/M12）：胶合层序列请求／队列原语
-// （词表＋前缀止环升序 id 集＋有序位图匹配核＋2^-rarity 权重与全局 RNG 选序体＋0x1000000 滞留标）。
-pub mod seqreq;
+// E-0306 增补节/增补二消费刀（2026-12-01 M9/M12）：胶合层序列请求／队列原语已迁顶层
+// （`crate::seqreq`，2026-12-07 架构刀 R2），此处不再声明。
 // E-0329 消费刀（2026-12-03 M22）：CPlayerSlot 5 组控件使能权限矩阵 FUN_6f282960。
 pub mod slot_perm;
 // E-0329 消费刀（2026-12-03 M22）：ViewReplay(.w3g) / LoadSaved(.w3z) 元数据直读解析。

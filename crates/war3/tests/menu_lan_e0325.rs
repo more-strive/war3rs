@@ -31,7 +31,6 @@ use war3::glue::lansession::{
 };
 use war3::glue::maplist::{SkirmishMapBrowser, PREF_ID_BASE_LMCREATE};
 use war3::glue::screenmgr::GlueMgr;
-use war3::glue::seqreq::{sequence_id_set, MediaSeqMeta};
 use war3::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode, ADV_OPT_DEFAULT_FLAGS};
 use war3::menuflow::cornerseq::{
     CornerSeqOrchestrator, FrameAction, GAME_CHATROOM_SCREEN, LM_CREATE_SCREEN, LM_JOIN_SCREEN,
@@ -45,6 +44,7 @@ use war3::prefs::RuntimePreferences;
 use war3::render::frameui::{
     backdrop_background, walk_screen_with_widgets, SLOT9_GUARD_VISIBLE_MASK,
 };
+use war3::seqreq::{sequence_id_set, MediaSeqMeta};
 
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

@@ -3,7 +3,8 @@
 //!
 //! 2026-12-07 架构刀 R2：自 `glue/seqreq.rs` 迁入本层，**内容零改动**（只加本注）。
 //! 原因＝`world_runtime`/`script_runtime` 消费它，留在 `glue` 会让模拟层反向依赖
-//! UI 容器层。旧路径 `glue::seqreq::*` 保留兼容别名，下一刀删除。
+//! UI 容器层。R2 第二刀已删旧路径（`glue::seqreq::*` 不再是模块，两处对齐见
+//! `.zcode/plans/refactor-arch-20261207.md`）。
 //!
 //! 证据契约（全部在库；机械验收向量出自 `evidence/summaries/e0306c-screens-seq-emu.txt` B/C/D 节）：
 //! - **词表**（事实③）：`FUN_6f335320` 26 词登记表 [`GLUE_WORD_TABLE`]。

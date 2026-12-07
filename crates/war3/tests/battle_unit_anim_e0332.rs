@@ -17,7 +17,6 @@ mod common;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use war3::glue::seqreq::SpriteRng;
 use war3::model::MdlxModel;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
@@ -25,6 +24,7 @@ use war3::render::anima::{self, SeqTime};
 use war3::render::entity_render::{BindError, EntityRenderRegistry, ModelResource};
 use war3::render::model3d::ModelMesh;
 use war3::render::Skeleton;
+use war3::seqreq::SpriteRng;
 use war3::world_entities::EntityId;
 use war3::world_runtime::unit_anim::clock;
 // UANIM-3 迁移（2026-12-06 消费刀；任务记录「方案」）：`BirthStandSecond`／`SwitchCallback`／`SwitchInputs`
@@ -1062,7 +1062,7 @@ fn c2_c10_media_records() {
             // 权重＝`1.0f / (float)pow(2.0, rarity)`；时长＝`(end−start)/1000` 的正确舍入 float32。
             assert_eq!(
                 meta.weight.to_bits(),
-                war3::glue::seqreq::rarity_to_weight(s.rarity).to_bits(),
+                war3::seqreq::rarity_to_weight(s.rarity).to_bits(),
                 "{} SEQS[{}] 权重",
                 m.key,
                 s.idx
@@ -1372,7 +1372,7 @@ fn c2_corpus_units() {
         .iter()
         .map(|sets| {
             prim.iter()
-                .map(|&p| war3::glue::seqreq::match_candidates(sets, &[p], false))
+                .map(|&p| war3::seqreq::match_candidates(sets, &[p], false))
                 .collect()
         })
         .collect();
@@ -1425,7 +1425,7 @@ fn c2_corpus_units() {
                 .iter()
                 .zip(&base)
                 .filter(|(sets, b)| {
-                    war3::glue::seqreq::match_candidates(sets, &[p, q], false) != b[k]
+                    war3::seqreq::match_candidates(sets, &[p, q], false) != b[k]
                 })
                 .count();
             if n > 0 {

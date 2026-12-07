@@ -21,11 +21,11 @@ mod common;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use war3::glue::seqreq::SpriteRng;
 use war3::jass::slot_kind;
 use war3::script_runtime::jass_rng::{JassRng, TableRng, JASS_STREAM_BOOT_SEED, RNG_TABLE};
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
 use war3::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
+use war3::seqreq::SpriteRng;
 use war3::world_runtime::misc_ui_flow::math_str;
 use war3::world_runtime::softfloat;
 use war3::world_runtime::unit_attrs::unit_attrs_va;

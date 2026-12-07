@@ -7,14 +7,14 @@
 
 mod common;
 
-use war3::glue::seqreq::{
-    match_candidates, sequence_id_set, MediaSeqMeta, QueueEndOutcome, SequenceQueue, SpriteRng,
-    GLUE_WORD_TABLE, RECORD_FLAG_COMPLETED_HOLD,
-};
 use war3::menuflow::cornerseq::{sequence_id_sets, CornerLayerSeq, FrameAction, MM_SCREEN};
 use war3::model::MdlxModel;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::render::{ndc_z_unit_range, ortho_e0233, ModelMesh};
+use war3::seqreq::{
+    match_candidates, sequence_id_set, MediaSeqMeta, QueueEndOutcome, SequenceQueue, SpriteRng,
+    GLUE_WORD_TABLE, RECORD_FLAG_COMPLETED_HOLD,
+};
 
 const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

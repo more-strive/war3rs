@@ -164,8 +164,17 @@
 
 - **实测开口比预估少**：`cargo check -p war3 --no-default-features` 开工前恰 2 处 `E0433`（`glue/evtrt/realmselect.rs:76`、`world_runtime/unit_anim/clock.rs:17`），未发现更多同类穿孔。
 - **R1 完成**：新增 `fdf/frameflags.rs`（无门层，值 3／0x20 与原证据注记随迁）；`render/frameui.rs` 改 `pub use` 保留旧路径；`glue/evtrt/realmselect.rs` 常量与文档链接改指无门路径。
-- **R2 首刀完成**：`glue/seqreq.rs`（522 行）迁 `crates/war3/src/seqreq.rs`（内容零改动），原路径收缩为 `pub use crate::seqreq::*` 兼容别名；源码消费方 6 文件改指 `crate::seqreq`。**第二刀未做**：删除别名 + 改 4 份测试（`battle_unit_anim_e0332`、`jass_rng_core_e0253`、`menu_all_screens_seq_e0306`、`menu_corner_seq_e0306`）的 `war3::glue::seqreq` import。
+- **R2 首刀完成**：`glue/seqreq.rs`（522 行）迁 `crates/war3/src/seqreq.rs`（内容零改动），原路径收缩为 `pub use crate::seqreq::*` 兼容别名；源码消费方 6 文件改指 `crate::seqreq`。第二刀见刀 2。
 - **R3 首批完成**：`true_mod` 下沉 `math/true_mod.rs`（算法逐字不变），`render/anima_seqclock.rs` 保留 `pub use`，`world_runtime/unit_anim/clock.rs` 改指 `crate::math`——sim→render 反向依赖已消除。**剩余未做**：`softfloat` 族与 `cvttss2si_i32`（他窗当时在改 `world_runtime/softfloat.rs`，避让）。
 - **验证**：`cargo check -p war3` 与 `--no-default-features` 双双 Finished；定向套件 6 份 57 例全绿（`anima_seqclock_e0302` 14／`battle_unit_anim_e0332` 19／`menu_corner_seq_e0306` 7／`menu_realmselect_e0166` 4／`menu_all_screens_seq_e0306` 5／`menu_lan_e0325` 8）。全量未跑（多窗口令 2026-12-05）。
 - **门禁状态**：`cargo check -p war3 --no-default-features` 自本刀起可作为常规门（此前必红）。
 - **下一步建议**：R2 第二刀（删别名）→ R3 剩余（等 `softfloat.rs` 静默）→ R4 销账 → R5 逐刀。
+
+### 刀 2——2026-12-07，R2 第二刀（删兼容别名）
+
+- **实测引用面比预估宽**：`war3::glue::seqreq` 的测试引用共 **6 份**（计划原估 4 份），多出 `menu_lan_e0325`、`menu_timer_wallclock_e0270`；`battle_unit_anim_e0332` 另有 3 处内联全路径调用（`rarity_to_weight` ×1、`match_candidates` ×2）。
+- **改动**：6 份测试 import 改指 `war3::seqreq`（按字母序重排位置，非简单同位置替换）；删除 `crates/war3/src/glue/seqreq.rs`；`glue/mod.rs` 去 `pub mod seqreq` 声明（原 E-0306 注记改为迁移说明）；`seqreq.rs` 头文档去掉"下一刀删除"表述。
+- **验证**：`cargo check -p war3` Finished（15.74s）、`--no-default-features` Finished（3m07s）；定向套件 6 份 **59 例全绿**（`battle_unit_anim_e0332` 19／`jass_rng_core_e0253` 15／`menu_all_screens_seq_e0306` 5／`menu_corner_seq_e0306` 7／`menu_lan_e0325` 8／`menu_timer_wallclock_e0270` 5）。首轮链接遇 `LNK1104`（多窗共用 target 占用），原样重试即过。全量未跑（多窗口令）。
+- **R2 收口**：世界层／脚本层→`glue` 的倒流边已彻底消失（`glue` 内不再有 seqreq，`seqreq` 只依赖 `model` 与 `script_runtime::jass_rng`）。
+- **观察项（未改）**：`menu_lan_e0325.rs` 仍从 `war3::render::frameui` 取 `SLOT9_GUARD_VISIBLE_MASK` 并 `use` render 面——R1 保留了 re-export 故能过，测试侧是否统一切到 `fdf::frameflags` 属于测试整洁度，不列入本刀。
+- **下一步建议**：R3 剩余（等 `softfloat.rs` 静默）→ R4 销账 → R5 逐刀。

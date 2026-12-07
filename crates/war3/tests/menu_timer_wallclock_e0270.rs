@@ -20,11 +20,11 @@ use war3::fdf::tree::{Definitions, TreeCompiler};
 use war3::fdf::value::ValueFaces;
 use war3::glue::cases;
 use war3::glue::evtrt::{ActionEvent, CaseTimer, EventRuntime, TIMER_TAG_013_EXTRA_SECS};
-use war3::glue::seqreq::MediaSeqMeta;
 use war3::menuflow::cornerseq::CornerSeqOrchestrator;
 use war3::model::MdlxModel;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
+use war3::seqreq::MediaSeqMeta;
 
 const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

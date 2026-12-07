@@ -12,12 +12,6 @@ use war3::fdf::layout::LayoutRect;
 use war3::fdf::tree::Definitions;
 use war3::fdf::value::ValueFaces;
 use war3::glue::screenmgr::GlueMgr;
-use war3::glue::seqreq::{
-    filter_by_weight_flag, match_candidates, rarity_to_weight, sequence_id_set, MediaSeqMeta,
-    QueueEndOutcome, SequenceQueue, SpriteRng, SubmitOutcome, FLAG_ENQUEUE, FLAG_EXACT,
-    FLAG_FORCE_LOOP_ENQUEUE, FLAG_MAX_WEIGHT, FLAG_MIN_WEIGHT, FLAG_REPLACE,
-    RECORD_FLAG_COMPLETED_HOLD, SPRITE_RNG_SEED,
-};
 use war3::menuflow::cornerseq::{
     CornerSeqOrchestrator, LayerCommand, LAYER_BACKGROUND, LAYER_CORNERS, LAYER_TOP_LEFT,
     LAYER_TOP_RIGHT,
@@ -28,6 +22,12 @@ use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
 use war3::render::frameui::{
     backdrop_background, has_decorate_file_names, walk_screen_with_state_and_skin,
+};
+use war3::seqreq::{
+    filter_by_weight_flag, match_candidates, rarity_to_weight, sequence_id_set, MediaSeqMeta,
+    QueueEndOutcome, SequenceQueue, SpriteRng, SubmitOutcome, FLAG_ENQUEUE, FLAG_EXACT,
+    FLAG_FORCE_LOOP_ENQUEUE, FLAG_MAX_WEIGHT, FLAG_MIN_WEIGHT, FLAG_REPLACE,
+    RECORD_FLAG_COMPLETED_HOLD, SPRITE_RNG_SEED,
 };
 
 const INSTALL: &str = concat!(
