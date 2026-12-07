@@ -38,8 +38,8 @@ use crate::world_runtime::fx_env::effect::EffectDestroyAction;
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
 const STR_RESULT: &str = "native 返回串不在字面量串表（运行期串堆不达桥，无法 intern）";
-const SAVE_GAME_CACHE_GAP: &str = "写档核 FUN_6f2293b0 深体未展开（E-0319 未决⑤定性勘正＝FUN_6f1da950 是门非存档本体；头站录像门 FUN_6f30e9a0 在核内）";
-const RELOAD_CACHES_GAP: &str = "重载核 FUN_6f226c50=FUN_6f21a330(1) 深体未展开（E-0080/E-0092 映射域沿留；E-0319 未决⑤定性勘正＝FUN_6f1da950 是门非读档体）";
+const SAVE_GAME_CACHE_GAP: &str = "写档核 FUN_6f2293b0 过门链后段（第三门 FUN_6f214220 起）＋容器映射域未展开（E-0319 增补 Q8B-EV2 §④ 站级全形＝三门 e9a0/e910/6f214220→五门→路径拼→0x400/0x800000 门→FUN_6f2f2a50(…,0x1b,0x17ab)→头写→dtor；前两门已转录＝在局/非单机 abort 静默 false；容器压缩/AsyncFile＝E-0092/E-0214 沿留）";
+const RELOAD_CACHES_GAP: &str = "重载核 FUN_6f226c50=FUN_6f21a330(1) 深体未展开（E-0319 增补 Q8B-EV2 §④ 站级全形＝同三门→OR 链→头读→param_1 臂→0x1182 版本门两支；容器压缩/AsyncFile＝E-0080/E-0092 映射域沿留）";
 
 #[inline]
 fn int_arg(args: &[Slot], idx: usize) -> i32 {
@@ -689,7 +689,8 @@ fn gc_sync(core: &mut TickExecCore, name: &str, args: &[Slot]) -> Result<Slot, N
 /// 会话窄输入 → 磁盘 I/O 族共享门 `FUN_6f1da950`（门体转录＝
 /// [`crate::world_runtime::misc_ui_flow::flow_save::disk_io_gate`]；极性映射见
 /// `tick_exec::state` M2-W 桥辅助面——`multiplayer=false` 承载 `FUN_6f30e910()==0`、
-/// `replay=false` 承载 `FUN_6f30e9a0()==0`）。
+/// `replay=false` 承载 `FUN_6f30e9a0()==0`＝对局会话在局门，E-0319 增补 Q8B-EV2 §③
+/// 标签收窄——输入建模不变）。
 fn disk_io_gate_open(core: &TickExecCore) -> bool {
     crate::world_runtime::misc_ui_flow::flow_save::disk_io_gate(
         !core.session_not_networked(),
@@ -697,10 +698,22 @@ fn disk_io_gate_open(core: &TickExecCore) -> bool {
     )
 }
 
-/// `SaveGameCache 0x6f1f3790`（E-0319 增补 JGAP-EV Q8 全体）：解析 `FUN_6f1cf890`
-/// null→静默返 `false`（零交界事件——`test eax,eax; jne; pop ebp; ret` eax=0）；
-/// 过解析→交界事件＋具名结构化拒（写档核 `FUN_6f2293b0` 深体沿留；其头站录像门
-/// `FUN_6f30e9a0` 在核内——本名不经共享门 `FUN_6f1da950`，七站列无 SaveGameCache）。
+/// 写档核前两门 abort 判定（E-0319 增补 Q8B-EV2 §④：写档核 `FUN_6f2293b0` 头站
+/// `call FUN_6f30e9a0; test; jne→abort`（0x6f2293e2/0x6f2293e9）→`call FUN_6f30e910;
+/// test; jne→abort`（0x6f2293ef/0x6f2293f6）→abort 形＝`xor eax,eax` 返 0）——
+/// 会话窄输入同 [`disk_io_gate_open`] 两支（在局 ∨ 非单机任一→核内 abort）。
+fn save_cache_kernel_front_gates_abort(core: &TickExecCore) -> bool {
+    !core.session_not_replay() || !core.session_not_networked()
+}
+
+/// `SaveGameCache 0x6f1f3790`（E-0319 增补 JGAP-EV Q8 全体＋Q8B-EV2 §④⑤ 全形升级）：
+/// 解析 `FUN_6f1cf890` null→静默返 `false`（零交界事件——`test eax,eax; jne; pop ebp;
+/// ret` eax=0）；过解析→上下文惰建 `FUN_6f1c3170`（建后零参重载核臂沿注）→尾跳
+/// 写档核 `FUN_6f2293b0`（0x6f1f37af jmp 形＝效验 token 触发站）：**核内前两门**
+/// FUN_6f30e9a0/FUN_6f30e910（本名不经共享门 `FUN_6f1da950`，七站列无 SaveGameCache）
+/// abort→静默返 `false`、零交界事件；过两门→交界事件＋具名结构化拒（第三门
+/// FUN_6f214220 起＝深体＋容器映射域沿留）。栈参 gamecache 句柄＝效验 token
+/// （`[ebp+8]` 零站，EV2 A7）。
 fn gc_save_game_cache(
     core: &mut TickExecCore,
     name: &str,
@@ -712,16 +725,20 @@ fn gc_save_game_cache(
     let Some(cache_name) = cache_name else {
         return Ok(Some(bool_slot(false)));
     };
+    if save_cache_kernel_front_gates_abort(core) {
+        return Ok(Some(bool_slot(false)));
+    }
     core.cache_hashtable_mut()
         .push_boundary(CacheBoundaryEvent::SaveGameCache { cache_name });
     Err(unsupported(name, SAVE_GAME_CACHE_GAP))
 }
 
-/// `ReloadGameCachesFromDisk 0x6f1f2c40`（E-0319 增补 JGAP-EV Q8 全体）：共享门
-/// `FUN_6f1da950`（站 0x6f1f2c47，+7）先于一切——门不过返 `false`（`pop esi; ret`
-/// eax=0，零交界事件）；过门→交界事件＋具名结构化拒（`FUN_6f1c3170(host)`→尾跳
-/// 重载核 `FUN_6f226c50`＝push 1;call FUN_6f21a330;ret，深体＝E-0080/E-0092 格式
-/// 映射域沿留）。
+/// `ReloadGameCachesFromDisk 0x6f1f2c40`（E-0319 增补 JGAP-EV Q8 全体＋Q8B-EV2 §④
+/// 注记全形）：共享门 `FUN_6f1da950`（站 0x6f1f2c47，+7）先于一切——门不过返 `false`
+/// （`pop esi; ret` eax=0，零交界事件）；过门→交界事件＋具名结构化拒（`FUN_6f1c3170`
+/// 惰建臂含建后零参重载核运行→尾跳 `FUN_6f226c50`＝push 1;call FUN_6f21a330;ret→
+/// 核内同三门→OR 链→头读→param_1=1 复位臂→0x1182 版本门两支，深体＝E-0080/E-0092
+/// 格式映射域沿留）。
 fn gc_reload_game_caches(
     core: &mut TickExecCore,
     name: &str,

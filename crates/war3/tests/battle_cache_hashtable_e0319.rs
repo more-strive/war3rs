@@ -908,14 +908,21 @@ fn h6_gamecache_sync_and_boundary() {
         0
     );
 
-    // SaveGameCache / ReloadGameCachesFromDisk（E-0319 增补 JGAP-EV Q8 全体消费）：
-    // 解析过/门过（缺省会话＝单机非录像）→交界事件＋具名结构化拒（非 TableUnsupported）。
+    // SaveGameCache / ReloadGameCachesFromDisk（E-0319 增补 JGAP-EV Q8 全体消费＋
+    // Q8B-EV2 §④ 拒因全形注记升级）：解析过/门过（缺省会话＝单机非在局）→交界事件
+    // ＋具名结构化拒（非 TableUnsupported）。SaveGameCache 缺省会话过核内两门（本会话
+    // 非在局非联机）→拒因＝第三门 FUN_6f214220 起深体沿留（核内门 abort 面见
+    // q8b_ev2_save_cache_kernel_front_gates）；Reload 拒因锚＝重载核 FUN_6f21a330。
     let e1 = c.try_call("SaveGameCache", &[slot_h(gc1)]).unwrap_err();
     assert!(!e1.what.contains("实现体未取证"));
     assert!(e1.what.contains("E-0319"));
     let e2 = c.try_call("ReloadGameCachesFromDisk", &[]).unwrap_err();
     assert!(!e2.what.contains("实现体未取证"));
-    assert!(e2.what.contains("6f1da950"));
+    assert!(
+        e2.what.contains("FUN_6f21a330"),
+        "拒因锚＝重载核：{}",
+        e2.what
+    );
     let evs = c.cache_hashtable_mut().take_boundary_events();
     assert_eq!(
         evs,
@@ -1072,7 +1079,7 @@ fn q8b_saveload_gate_stations_and_early_exits() {
     }
     rows.sort_unstable();
     assert!(rows.len() > 500, "引擎行块机械解析行数下界");
-    for &(name, entry, station) in DISK_IO_GATE_SITES.iter() {
+    for &(name, entry, station, _off) in DISK_IO_GATE_SITES.iter() {
         let idx = rows
             .binary_search_by_key(&entry, |r| r.0)
             .unwrap_or_else(|_| panic!("{name} 入口 {entry:#x} 应在表"));
@@ -1083,7 +1090,8 @@ fn q8b_saveload_gate_stations_and_early_exits() {
             "{name} 站 {station:#x} ∈ ({entry:#x}, {next:#x})"
         );
     }
-    // SaveGameCache 0x6f1f3790 在表但零站（其体不经共享门——写档核头站自带录像门）。
+    // SaveGameCache 0x6f1f3790 在表但零站（其体不经共享门——写档核头站自带门链
+    // FUN_6f30e9a0/FUN_6f30e910＝Q8B-EV2 §④ CACHE_KERNEL_GATE_CHAIN）。
     let sc = rows
         .binary_search_by_key(&0x6f1f_3790, |r| r.0)
         .expect("SaveGameCache 入口应在表");
@@ -1137,5 +1145,81 @@ fn q8b_saveload_gate_stations_and_early_exits() {
     assert_eq!(
         c.cache_hashtable_mut().take_boundary_events(),
         vec![CacheBoundaryEvent::ReloadGameCachesFromDisk]
+    );
+}
+
+// ===== Q8B-EV2（E-0319 增补 Q8B-EV2 消费，2026-12-07 SAVELD-W2 窗）：写档核核内
+// 门链臂升级＋EV2 摘要锚。=====
+
+/// 写档核 `FUN_6f2293b0` 核内前两门（FUN_6f30e9a0 在局门／FUN_6f30e910 单机门——
+/// 本名不经共享门 `FUN_6f1da950`）：在局/非单机任一→静默 false、**零交界事件**
+/// （0x6f2293e9/0x6f2293f6 jne→xor eax,eax；翻面＝旧臂无论如何交界＋具名拒）；
+/// 过两门（缺省单机非在局）→交界事件＋具名拒（第三门 FUN_6f214220 起深体＋容器
+/// 映射域沿留）。关键行全部机械复读自 EV2 摘要 A6/A7 listing。
+#[test]
+fn q8b_ev2_save_cache_kernel_front_gates() {
+    let ev2 = read_evidence("evidence/summaries/e0319q8b-ev2-static.txt");
+    assert_eq!(
+        sha256_lf(&ev2),
+        "0dd3b7c4b8a1b160ff40a3008b1702609347f005a7e3f5878b0c0735dff27801",
+        "EV2 摘要 LF sha256（e0319.md 增补 Q8B-EV2 登记锚）"
+    );
+    let s = String::from_utf8_lossy(&ev2);
+    for anchor in [
+        // 写档核门链（A7）：两门站＋第三门站。
+        "0x6f2293e2: call 0x6f30e9a0",
+        "0x6f2293ef: call 0x6f30e910",
+        "0x6f2293fc: call 0x6f214220",
+        // 惰建臂（A6 FUN_6f1c3170）：FUN_6f1c12d0 惰建＋建后零参重载核。
+        "0x6f1c3188: call 0x6f1c12d0",
+        "0x6f1c3191: call 0x6f21a330",
+        // 解析梯 'lga+' tag 门（A6 FUN_6f1cf890）。
+        "0x6f1cf914: cmp dword ptr [eax + 0xc], 0x2b61676c",
+        // 重载核（A7 FUN_6f21a330）：头门＋0x1182 版本门＋旧格式支写档核重写＋ret 4。
+        "0x6f21a360: call 0x6f30e9a0",
+        "0x6f21a4c7: cmp dword ptr [ebp - 0x46c], 0x1182",
+        "0x6f21a4d1: jae 0x6f21a500",
+        "0x6f21a4f4: call 0x6f2293b0",
+        "0x6f21a574: ret 4",
+    ] {
+        assert!(s.contains(anchor), "EV2 A6/A7 关键行：{anchor}");
+    }
+
+    let mut c = core_with_strings(&["", "camp.w3v"]);
+    let gc = c.try_call("InitGameCache", &[slot_s(1)]).unwrap().value;
+    assert_ne!(gc, 0);
+
+    // 在局支（replay 承载 FUN_6f30e9a0=1）：核内门 abort→静默 false 零交界。
+    c.set_replay(true);
+    let ok = c
+        .try_call("SaveGameCache", &[slot_h(gc)])
+        .expect("核内在局门 abort 静默 false");
+    assert_eq!(ok.value, 0, "abort 形＝xor eax,eax（0x6f229510）");
+    assert!(
+        c.cache_hashtable_mut().take_boundary_events().is_empty(),
+        "核内门 abort 零交界事件"
+    );
+    // 非单机支（multiplayer 承载 FUN_6f30e910=1）同面。
+    c.set_replay(false);
+    c.set_multiplayer(true);
+    let ok = c
+        .try_call("SaveGameCache", &[slot_h(gc)])
+        .expect("核内单机门 abort 静默 false");
+    assert_eq!(ok.value, 0);
+    assert!(c.cache_hashtable_mut().take_boundary_events().is_empty());
+    // 过两门（缺省单机非在局）→交界事件＋具名拒（第三门起深体沿留，非 TableUnsupported）。
+    c.set_multiplayer(false);
+    let e = c.try_call("SaveGameCache", &[slot_h(gc)]).unwrap_err();
+    assert!(
+        e.what.contains("FUN_6f214220"),
+        "拒因＝写档核第三门起深体沿留：{}",
+        e.what
+    );
+    assert!(!e.what.contains("实现体未取证"));
+    assert_eq!(
+        c.cache_hashtable_mut().take_boundary_events(),
+        vec![CacheBoundaryEvent::SaveGameCache {
+            cache_name: "camp.w3v".to_string()
+        }]
     );
 }

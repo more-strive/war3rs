@@ -575,7 +575,7 @@ fn world_aux_bridge() {
     );
     assert_eq!(iv(&mut core, "IsPointBlighted", &[r(200.0), r(300.0)]), 1);
     assert_eq!(iv(&mut core, "IsPointBlighted", &[r(100.0), r(100.0)]), 0);
-    assert!(core.player_trig_geom().geom.blight_cells.contains(&(1, 2)));
+    assert!(core.player_trig_geom().geom.blight_cells.contains_key(&(1, 2)));
     let after = core.terrain_widget().pathing.get_cell(c as u32, row as u32);
     assert_eq!(
         after.map(|v| v & !mask),
@@ -603,18 +603,28 @@ fn world_aux_bridge() {
         "SetBlight",
         &[p(0), r(0.0), r(0.0), r(200.0), i(1)],
     );
-    let expect: std::collections::BTreeSet<(i32, i32)> =
-        world_aux::blight_disc_cells(0.0, 0.0, 200.0, None)
-            .into_iter()
-            .collect();
+    // BLIGHT-W2 R160 C-B1：radius 200→r'=256→esi=2 十字盘五矩形，中心
+    // (0,0) 格 (0,0) 的负偏移角被刷写原语 0x6f473a70 负→0 钳＝引擎忠实形
+    // 6 格（机械直列：矩形1→行0 x∈{0,1,2}／矩形2→{0,1}／矩形3→行1 {0,1}／
+    // 矩形4→(0,0)／矩形5→(0,2)）；U-M12 近似面退役（esi≤2 定谳矩形）。
+    let expect: std::collections::BTreeSet<(i32, i32)> = [
+        (0, 0),
+        (1, 0),
+        (2, 0),
+        (0, 1),
+        (1, 1),
+        (0, 2),
+    ]
+    .into_iter()
+    .collect();
     let got: std::collections::BTreeSet<(i32, i32)> = core
         .player_trig_geom()
         .geom
         .blight_cells
-        .iter()
+        .keys()
         .copied()
         .collect();
-    assert_eq!(got, expect, "桥落格集＝纯函数近似");
+    assert_eq!(got, expect, "桥落格集＝tile 核 esi 分段形（BLIGHT-W2 R160）");
     assert!(got.contains(&(0, 0)) && got.len() > 1);
     let n = got.len();
     call(
@@ -1053,18 +1063,23 @@ fn save_load_bridge() {
     );
     let (a, b, evil) = (s(1), s(2), s(4));
     let io = |core: &TickExecCore| core.misc_ui_flow().save_io.clone();
-    // SaveGame（无返回值）：单机非录像门→路径安全→重入锁。
+    // SaveGame（无返回值；Q8B-EV2 A5 内序＝门→串解析空串站→危险串预检→重入锁→置锁
+    // →路径检查死支沿注）：resolved null/空串双站（0x6f1f36fd/0x6f1f3701）置锁前拒
+    // （翻面：旧「空串安全，受理」）。
     call(&mut core, "SaveGame", &[i(0)]);
     let ev = io(&core)[0].clone();
-    assert_eq!(
-        (ev.kind, ev.flag),
-        (SaveIoKind::Save, None),
-        "空串安全，受理"
+    assert_eq!((ev.kind, ev.flag), (SaveIoKind::Save, None));
+    assert!(
+        ev.gate_reject.as_deref().unwrap().contains("空串站"),
+        "空串站拒且不置锁"
     );
-    assert!(core.misc_ui_flow().flow.save_lock, "受理置锁");
+    assert!(!core.misc_ui_flow().flow.save_lock, "空串拒不置锁");
+    call(&mut core, "SaveGame", &[a]);
+    assert!(io(&core)[1].gate_reject.is_none(), "安全路径受理置锁");
+    assert!(core.misc_ui_flow().flow.save_lock);
     call(&mut core, "SaveGame", &[a]);
     assert!(
-        io(&core)[1]
+        io(&core)[2]
             .gate_reject
             .as_deref()
             .unwrap()
@@ -1074,16 +1089,16 @@ fn save_load_bridge() {
     core.misc_ui_flow_mut().flow.release_save_lock();
     call(&mut core, "SaveGame", &[evil]);
     assert!(
-        io(&core)[2]
+        io(&core)[3]
             .gate_reject
             .as_deref()
             .unwrap()
-            .contains("路径安全"),
-        "不安全路径拒且不置锁"
+            .contains("危险串预检"),
+        "预检 FUN_6f81915a 命中拒且不置锁（E-0328 并叙勘正＝预检非路径检查器）"
     );
     assert!(!core.misc_ui_flow().flow.save_lock);
     call(&mut core, "SaveGame", &[a]);
-    assert!(io(&core)[3].gate_reject.is_none());
+    assert!(io(&core)[4].gate_reject.is_none());
     core.misc_ui_flow_mut().flow.release_save_lock();
     core.set_replay(true);
     call(&mut core, "SaveGame", &[a]);
@@ -1091,26 +1106,27 @@ fn save_load_bridge() {
     core.set_multiplayer(true);
     call(&mut core, "SaveGame", &[a]);
     core.set_multiplayer(false);
-    assert!(io(&core)[4]
-        .gate_reject
-        .as_deref()
-        .unwrap()
-        .contains("单机非录像"));
     assert!(io(&core)[5]
         .gate_reject
         .as_deref()
         .unwrap()
         .contains("单机非录像"));
+    assert!(io(&core)[6]
+        .gate_reject
+        .as_deref()
+        .unwrap()
+        .contains("单机非录像"));
     assert!(!core.misc_ui_flow().flow.save_lock, "门拒不置锁");
-    // LoadGame(saveFileName, doScoreScreen)（无返回值）：只有路径安全检查。
+    // LoadGame(saveFileName, doScoreScreen)（无返回值）：门 +0x1e 近入口坐实
+    // （Q8B-EV2 A5＝E-0328「无已证门」勘误消费）→串解析→路径安全。
     call(&mut core, "LoadGame", &[a, i(1)]);
     call(&mut core, "LoadGame", &[evil, i(0)]);
     let ev = io(&core);
     assert!(
-        ev[6].gate_reject.is_none() && ev[6].flag == Some(true) && ev[6].kind == SaveIoKind::Load
+        ev[7].gate_reject.is_none() && ev[7].flag == Some(true) && ev[7].kind == SaveIoKind::Load
     );
     assert!(
-        ev[7].gate_reject.as_deref().unwrap().contains("路径安全") && ev[7].flag == Some(false),
+        ev[8].gate_reject.as_deref().unwrap().contains("路径安全") && ev[8].flag == Some(false),
         "路径不安全：拒且不触盘"
     );
     // 带布尔返回值三名：路径不安全→原版拒 false；安全→宿主无盘，结构化拒。
@@ -1130,21 +1146,27 @@ fn save_load_bridge() {
         let e = err(&mut core, name, &[a, b]);
         assert!(e.what.contains("宿主无存档盘面"), "{name}");
     }
-    // CopySaveGame：事件窗 0x80303/0x80300 ∧ 计数<16 ∧ 路径安全。
+    // CopySaveGame（Q8B-EV2 A5 盘门居首逐字节）：门→事件窗→计数门→**计数站 inc+写回
+    // （0x6f1dba49-4a）**→路径检查×2——gate-reject（门/窗/计数门）不计数、路径失败
+    // 也已计数（翻面：旧「盘门居末＋路径不安全不计数」）。
     assert_eq!(
         call(&mut core, "CopySaveGame", &[a, b]).value,
         0,
         "窗外→false"
     );
-    assert_eq!(core.misc_ui_flow().flow.copy_save_count, 0);
+    assert_eq!(core.misc_ui_flow().flow.copy_save_count, 0, "窗拒不计数");
     core.set_event_ctx(0x80303, 0);
     assert_eq!(
         call(&mut core, "CopySaveGame", &[a, evil]).value,
         0,
-        "路径不安全→false 不计数"
+        "路径不安全→false"
     );
-    assert_eq!(core.misc_ui_flow().flow.copy_save_count, 0);
-    for _ in 0..16 {
+    assert_eq!(
+        core.misc_ui_flow().flow.copy_save_count,
+        1,
+        "计数站先于路径检查——路径失败也已计数"
+    );
+    for _ in 0..15 {
         assert!(err(&mut core, "CopySaveGame", &[a, b])
             .what
             .contains("宿主无存档盘面"));
@@ -1186,23 +1208,24 @@ fn save_load_bridge() {
         core.misc_ui_flow().flow.change_level,
         Some(("save\\a.w3z".into(), true))
     );
-    // ===== Q8B（E-0319 增补 JGAP-EV Q8 消费，R148）：磁盘 I/O 共享门 FUN_6f1da950
-    // 门拒臂——单机门（FUN_6f30e910≠0＝multiplayer）与录像门（FUN_6f30e9a0≠0＝replay）
-    // 任一非零→不可写盘：LoadGame void 静默（事件照录）、B 名返 false、Copy 盘门居末
-    // （站 0x6f1dba0b＋0x11b 深于窗/计数门）不计数。 =====
+    // ===== Q8B（E-0319 增补 JGAP-EV Q8 消费 R148＋Q8B-EV2 §③ 消费）：磁盘 I/O 共享门
+    // FUN_6f1da950 门拒臂——单机门（FUN_6f30e910≠0＝multiplayer）与在局门
+    // （FUN_6f30e9a0≠0＝replay 承载；原「录像门」标签收窄——录像回放∈会话内）
+    // 任一非零→不可写盘：LoadGame void 静默（事件照录）、B 名返 false、Copy 盘门居首
+    // （门→事件窗→计数门，gate-reject 不计数）。 =====
     core.misc_ui_flow_mut().flow.copy_save_count = 0;
     core.set_replay(true);
     call(&mut core, "LoadGame", &[a, i(1)]);
     assert_eq!(
         call(&mut core, "SaveGameExists", &[a]).value,
         0,
-        "录像门不过→false 不触盘"
+        "在局门不过→false 不触盘"
     );
     core.set_event_ctx(0x80303, 0);
     assert_eq!(
         call(&mut core, "CopySaveGame", &[a, b]).value,
         0,
-        "窗内＋计数未满＋路径安全→盘门居末拒"
+        "盘门居首拒（门先于事件窗/计数门/路径检查）"
     );
     core.set_event_ctx(0x80304, 0);
     core.set_multiplayer(true);
@@ -1213,7 +1236,7 @@ fn save_load_bridge() {
     let n = tail.len();
     assert_eq!(
         n, 38,
-        "既有 34 事件（SaveGame6＋Load2＋三名 evil/安全 4＋三名循环 3＋Copy 19）＋本段 4 门拒臂（replay 三支＋multiplayer LoadGame 一支）"
+        "SaveGame7（空串拒＋受理＋重入拒＋预检拒＋受理＋两门拒）＋Load2＋三名 evil/安全 4＋三名循环 3＋Copy 18（窗外1＋路径拒1＋盘面15＋满拒1）＋本段 4 门拒臂（replay 三支＋multiplayer LoadGame 一支）"
     );
     for ev_tail in &tail[n - 3..] {
         assert!(
@@ -1234,12 +1257,12 @@ fn save_load_bridge() {
     assert_eq!(
         tail[n - 2].kind,
         SaveIoKind::Copy,
-        "Copy 盘门居末拒（录像门）"
+        "Copy 盘门居首拒（在局门）"
     );
     assert_eq!(
         tail[n - 3].kind,
         SaveIoKind::Exists,
-        "SaveGameExists 录像门拒"
+        "SaveGameExists 在局门拒"
     );
     assert_eq!(core.misc_ui_flow().flow.copy_save_count, 0, "盘门拒不计数");
 }

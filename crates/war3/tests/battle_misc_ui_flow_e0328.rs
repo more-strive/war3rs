@@ -1208,3 +1208,420 @@ fn blight_disc_cells_pure() {
         "rand×3>>32"
     );
 }
+
+/// E-0319 增补 Q8B-EV2 消费（SAVLD-W2，2026-12-07）：摘要 `e0319q8b-ev2-static.txt`
+/// 机械对拍——C18 tag 三常量（A1/A3 listing imm 解析）、C19 +0x610 值域（A4 会话带
+/// imm 写方解析）、C17 六站门序（A5 行序/门站偏移行解析＝盘门居首）、危险串直读、
+/// C20 写档核门链（A7 call 序解析）与决策链向量。预期值全部机械解析自摘要不手抄。
+#[test]
+fn q8b_ev2_gate_order_tag_latch_and_cache_kernels() {
+    use war3::world_runtime::misc_ui_flow::flow_save::{
+        gamecache_ctx_ensure, gamecache_resolve_ladder, net_session_in_game_latch,
+        net_session_tag_bnet_info, reload_game_caches_kernel_walk, save_cache_write_kernel_walk,
+        CacheKernelGateInputs, CacheWriteKernelOutcome, ReloadKernelOutcome,
+        ReloadKernelSourceInputs, CACHE_KERNEL_GATE_CHAIN, CAGENT_TAG_LGA_PLUS, DISK_IO_GATE_SITES,
+        NET_SESSION_LATCH_DOMAIN, NET_SESSION_TAG_BNET, NET_SESSION_TAG_DOMAIN,
+        SAVE_GAME_DANGER_LITERALS,
+    };
+
+    let root = Path::new(CORPUS).join("..").join("..");
+    let raw = std::fs::read(root.join("evidence/summaries/e0319q8b-ev2-static.txt"))
+        .expect("EV2 摘要在仓");
+    let s_norm = String::from_utf8_lossy(&raw).replace("\r\n", "\n");
+    assert_eq!(
+        hex(&common::sha256(s_norm.as_bytes())),
+        "0dd3b7c4b8a1b160ff40a3008b1702609347f005a7e3f5878b0c0735dff27801",
+        "EV2 摘要 LF sha256（e0319.md 增补 Q8B-EV2 登记锚）"
+    );
+    let s = String::from_utf8_lossy(&raw);
+
+    // ── C18：tag 三常量（A1 FUN_6f30e910 listing 的 cmp imm＋A3 BNet 站 0x6f30d9a4）。 ──
+    let block = |start: &str, end: &str| -> Vec<String> {
+        s.lines()
+            .skip_while(|l| !l.contains(start))
+            .take_while(|l| !l.contains(end))
+            .map(String::from)
+            .collect()
+    };
+    let imm_after = |line: &str, marker: &str| -> Option<u32> {
+        let at = line.find(marker)?;
+        let rest = line[at + marker.len()..].trim_start();
+        let end = rest
+            .find(|c: char| !c.is_ascii_hexdigit())
+            .unwrap_or(rest.len());
+        u32::from_str_radix(&rest[..end], 16).ok()
+    };
+    let e910_cmp_imms: Vec<u32> = block("[FUN_6f30e910]", "== A2")
+        .iter()
+        .filter(|l| l.contains(": cmp eax, 0x"))
+        .filter_map(|l| imm_after(l, ": cmp eax, 0x"))
+        .collect();
+    assert_eq!(
+        e910_cmp_imms,
+        vec![0x4c4f_4f50, 0x4e4f_4e45],
+        "A1：FUN_6f30e910 比较域＝POOL/NONE（E-0213 增补#2 NONE 勘误收口值）"
+    );
+    let bnet_line = s
+        .lines()
+        .find(|l| l.contains("0x6f30d9a4"))
+        .expect("A3 BNet 站行");
+    let bnet = imm_after(bnet_line, "0x2288], 0x").expect("BNet imm");
+    assert_eq!(
+        bnet, 0x424e_4554,
+        "A3：FUN_6f30d990 比较域＝BNET（EV2 新录）"
+    );
+    assert_eq!(
+        [
+            NET_SESSION_TAG_DOMAIN[0],
+            NET_SESSION_TAG_DOMAIN[1],
+            NET_SESSION_TAG_DOMAIN[2]
+        ],
+        [
+            ("NONE", e910_cmp_imms[1]),
+            ("POOL", e910_cmp_imms[0]),
+            ("BNET", bnet)
+        ],
+        "tag 三常量表＝listing 解析值（NONE/POOL 正身＝camstate const join）"
+    );
+    assert_eq!(NET_SESSION_TAG_BNET, bnet);
+    assert!(
+        !war3::camstate::state_tag_alive(e910_cmp_imms[1])
+            && !war3::camstate::state_tag_alive(e910_cmp_imms[0])
+            && war3::camstate::state_tag_alive(bnet),
+        "FUN_6f30e910 形（camstate::state_tag_alive 单源）：NONE/POOL→0、BNET→1"
+    );
+    assert_eq!(
+        net_session_tag_bnet_info(bnet, 0xabcd),
+        0xabcd,
+        "BNET→[+0x228c]"
+    );
+    assert_eq!(
+        net_session_tag_bnet_info(e910_cmp_imms[0], 0xabcd),
+        0,
+        "POOL→0"
+    );
+    assert_eq!(
+        net_session_tag_bnet_info(e910_cmp_imms[1], 0xabcd),
+        0,
+        "NONE→0"
+    );
+
+    // ── C19：+0x610 值域 {0,1}（A4 会话带 host=0x6f30 前缀的 imm 写站解析）。 ──
+    let mut latch_imms = BTreeSet::new();
+    for line in s.lines() {
+        if !line.contains("mov dword ptr [") || !line.contains("+ 0x610], ") {
+            continue;
+        }
+        if !line.contains("host=0x6f30") {
+            continue; // 带外站（host 非 0x6f3xxxxx）＝他域异物滤除。
+        }
+        let at = line.find("+ 0x610], ").unwrap() + "+ 0x610], ".len();
+        let rest = &line[at..];
+        let tok = &rest[..rest.find(' ').unwrap_or(rest.len())];
+        let v = match tok.strip_prefix("0x") {
+            Some(h) => u32::from_str_radix(h, 16).unwrap(),
+            None => tok.parse::<u32>().unwrap(),
+        };
+        latch_imms.insert(v);
+    }
+    assert_eq!(
+        latch_imms.into_iter().collect::<Vec<_>>(),
+        vec![0, 1],
+        "A4 会话带 imm 写方值域＝{{0×5, 1×1}}→{{0,1}}（带外 0xffffffff 站 host≠0x6f30 被滤）"
+    );
+    assert_eq!(NET_SESSION_LATCH_DOMAIN, [0, 1]);
+    assert!(net_session_in_game_latch(1) && !net_session_in_game_latch(0));
+    assert!(
+        !net_session_in_game_latch(2) && !net_session_in_game_latch(0xffff_ffff),
+        "值域外＝非 latch（A2 sete 形只认 1）"
+    );
+
+    // ── C17：六站门序（A5 行序行解析＝gate 先于 evtwin/countgate/path；门站偏移列）。 ──
+    let mut header_name = String::new();
+    let mut orders: Vec<(String, u32, u32, Option<u32>, Option<u32>)> = Vec::new();
+    for line in s.lines() {
+        if line.contains(" 入口 0x6f1") && line.contains("（native_table）") {
+            header_name = line.trim().split(' ').nth(1).unwrap_or("").to_string();
+        }
+        let Some(at) = line.find("行序：gate@") else {
+            continue;
+        };
+        let tail = &line[at..];
+        let field = |key: &str| -> Option<u32> {
+            let p = tail.find(key)?;
+            let rest = &tail[p + key.len()..];
+            if rest.starts_with("None") {
+                return None;
+            }
+            let end = rest
+                .find(|c: char| !c.is_ascii_digit())
+                .unwrap_or(rest.len());
+            rest[..end].parse::<u32>().ok()
+        };
+        let gate = field("gate@").expect("gate@ 行号");
+        let path = field("path@").expect("path@ 行号");
+        let evt = field("evtwin@");
+        let cnt = field("countgate@");
+        orders.push((header_name.clone(), gate, path, evt, cnt));
+    }
+    assert_eq!(orders.len(), 6, "A5 六站行序行");
+    for (name, gate, path, evt, cnt) in &orders {
+        assert!(
+            gate < path,
+            "{name} 门先于路径检查（gate@{gate}<path@{path}）"
+        );
+        if let Some(e) = evt {
+            assert!(gate < e, "{name} 门先于事件窗");
+        }
+        if let Some(c) = cnt {
+            assert!(gate < c, "{name} 门先于重入/计数门 [0x3e8]");
+        }
+    }
+    let copy = &orders.iter().find(|(n, ..)| n == "CopySaveGame").unwrap();
+    assert!(
+        copy.1 < copy.3.unwrap() && copy.3.unwrap() < copy.4.unwrap() && copy.4.unwrap() < copy.2,
+        "CopySaveGame 门（{}）→事件窗（{}）→计数门（{}）→路径检查（{}）＝盘门居首且计数站先于路径",
+        copy.1,
+        copy.3.unwrap(),
+        copy.4.unwrap(),
+        copy.2
+    );
+    // 门站偏移：EV2 A5 PASS 行（`[PASS] A5.<名> 门站偏移=0x??  实际 +0x??`）↔ 站表第 4 列。
+    for line in s.lines() {
+        let Some(rest) = line.strip_prefix("[PASS] A5.") else {
+            continue;
+        };
+        let Some(sp) = rest.find(" 门站偏移=0x") else {
+            continue;
+        };
+        let name = &rest[..sp];
+        let off_hex = &rest[sp + " 门站偏移=0x".len()..];
+        let off = u32::from_str_radix(&off_hex[..2], 16).expect("偏移 hex");
+        let row = DISK_IO_GATE_SITES
+            .iter()
+            .find(|(n, ..)| *n == name)
+            .unwrap_or_else(|| panic!("{name} 在站表"));
+        assert_eq!(row.3, off, "{name} 门站偏移列＝EV2 A5 解析值");
+        assert_eq!(row.2 - row.1, off, "{name} 偏移＝站址−入口");
+    }
+    assert_eq!(
+        DISK_IO_GATE_SITES.len(),
+        7,
+        "七站（+ReloadGameCachesFromDisk +0x7＝jgap-ev §Q8 站 0x6f1f2c47−入口 0x6f1f2c40）"
+    );
+
+    // 危险串直读（A5 常量行：`0x6f962f38 = b'..\x00\x00'   0x6f9670d0 = b':\x00\x00\x00'`）。
+    let dline = s
+        .lines()
+        .find(|l| l.contains("0x6f962f38") && l.contains("b'"))
+        .expect("危险串常量行");
+    let mut parsed_danger: Vec<(&str, u32)> = Vec::new();
+    for token in ["0x6f962f38", "0x6f9670d0"] {
+        let at = dline.find(token).expect(token);
+        let va = u32::from_str_radix(&dline[at + 2..at + 10], 16).unwrap();
+        let b_at = dline[at + 10..].find("b'").expect("b' 引导") + at + 10 + 2;
+        let raw_lit = dline[b_at..]
+            .split("\\x")
+            .next()
+            .unwrap()
+            .trim_end_matches('\'');
+        let lit = match raw_lit {
+            ".." => "..",
+            ":" => ":",
+            other => panic!("未知危险串字面量 {other}"),
+        };
+        parsed_danger.push((lit, va));
+    }
+    assert_eq!(
+        SAVE_GAME_DANGER_LITERALS.to_vec(),
+        parsed_danger,
+        "危险串字面量表＝A5 直读（FUN_6f81915a 实参）"
+    );
+
+    // ── C20：写档核门链（A7 FUN_6f2293b0 listing 前 5 个 call 序）＋决策链向量。 ──
+    let write_block = block("[FUN_6f2293b0]", "  [FUN_6f21a330]");
+    let calls: Vec<u32> = write_block
+        .iter()
+        .filter(|l| l.contains(": call 0x"))
+        .filter_map(|l| imm_after(l, ": call 0x"))
+        .collect();
+    assert_eq!(
+        &calls[..5],
+        &[
+            0x6f30_e9a0,
+            0x6f30_e910,
+            0x6f21_4220,
+            0x6f20_9810,
+            0x6f21_5550
+        ],
+        "写档核门链 call 序（三门 e9a0/e910/6f214220→6f209810→6f215550）"
+    );
+    for (i, (name, va, pass_when)) in CACHE_KERNEL_GATE_CHAIN.iter().enumerate() {
+        assert_eq!(va, &calls[i], "门链站 {i} VA＝listing");
+        assert_eq!(*name, format!("FUN_{va:08x}"), "站名形＝FUN_ 地址");
+        assert_eq!(
+            *pass_when,
+            i >= 2,
+            "前两门 ==0 通过、后三门 !=0 通过（体未入档）"
+        );
+    }
+    let gates_ok = CacheKernelGateInputs {
+        in_game: false,
+        not_single: false,
+        gate_214220_zero: Some(false),
+        gate_209810_zero: Some(false),
+        gate_215550_zero: Some(false),
+        cache_name_resolved: true,
+    };
+    assert_eq!(
+        save_cache_write_kernel_walk(&gates_ok, 0, 0x800_000),
+        CacheWriteKernelOutcome::Commit,
+        "全门过＋idx<0x400＋payload==0x800000（ja 无符号>不越界）→Commit 站集"
+    );
+    assert_eq!(
+        save_cache_write_kernel_walk(&gates_ok, 0x400, 0x800_000),
+        CacheWriteKernelOutcome::IndexOobSkip { index_0x64: 0x400 },
+        "[ctx+0x64] cmp 0x400; jae（站 0x6f229496/0x6f22949b）"
+    );
+    assert_eq!(
+        save_cache_write_kernel_walk(&gates_ok, 0x3ff, 0x800_001),
+        CacheWriteKernelOutcome::PayloadTooLargeSkip {
+            payload_bytes: 0x800_001
+        },
+        "cmp [ebp-0x44c],0x800000; ja（站 0x6f2294c2/0x6f2294cc；伪码 <0x800001 字节等价形）"
+    );
+    for (gates, want) in [
+        (
+            CacheKernelGateInputs {
+                in_game: true,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateAbort("FUN_6f30e9a0", 0x6f30_e9a0),
+        ),
+        (
+            CacheKernelGateInputs {
+                not_single: true,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateAbort("FUN_6f30e910", 0x6f30_e910),
+        ),
+        (
+            CacheKernelGateInputs {
+                gate_214220_zero: Some(true),
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateAbort("FUN_6f214220", 0x6f21_4220),
+        ),
+        (
+            CacheKernelGateInputs {
+                gate_214220_zero: None,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateUnresolved("FUN_6f214220", 0x6f21_4220),
+        ),
+        (
+            CacheKernelGateInputs {
+                cache_name_resolved: false,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::NameStringNull,
+        ),
+    ] {
+        assert_eq!(
+            save_cache_write_kernel_walk(&gates, 0, 0),
+            want,
+            "写档核 abort/unresolved/名串向量"
+        );
+    }
+
+    // 重载核决策链（0x1182 版本门＝站 0x6f21a4c7/0x6f21a4d1 jae）。
+    let source = ReloadKernelSourceInputs {
+        campaign_entry_exists: true,
+        write_kernel_ok: false,
+        param_1: 0,
+        header_read_ok: true,
+        store_open_ok: true,
+    };
+    assert_eq!(
+        reload_game_caches_kernel_walk(&gates_ok, &source, 0x1182),
+        ReloadKernelOutcome::CurrentFormatIngested {
+            saved_version: 0x1182
+        },
+        "0x1182 jae→新格式支"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(&gates_ok, &source, 0x1181),
+        ReloadKernelOutcome::LegacyFormatRewritten {
+            saved_version: 0x1181
+        },
+        "<0x1182 旧格式支→FUN_6f2293b0 重写"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                header_read_ok: false,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::HeaderReadFail,
+        "FUN_6f2f2830==0→esi=0"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                store_open_ok: false,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::StoreOpenFail,
+        "FUN_6f2f2530==0→esi=0"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                campaign_entry_exists: false,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::SourceMissing,
+        "OR 链全零（entry==0 ∧ param_1==0 ∧ 写档核败）"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                campaign_entry_exists: false,
+                param_1: 1,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::CurrentFormatIngested {
+            saved_version: 0x1182
+        },
+        "OR 链 param_1≠0 支（ReloadGameCachesFromDisk 薄转发 push 1）"
+    );
+
+    // 两真体：惰建臂（FUN_6f1c3170）＋解析梯（FUN_6f1cf890 'lga+' 形）。
+    assert_eq!(
+        gamecache_ctx_ensure(0, || 0xdead_0000),
+        (0xdead_0000, true, true)
+    );
+    assert_eq!(gamecache_ctx_ensure(5, || 0xdead_0000), (5, false, false));
+    assert!(!gamecache_resolve_ladder(true, CAGENT_TAG_LGA_PLUS, true));
+    assert!(
+        !gamecache_resolve_ladder(false, 0x6c67_6167, true),
+        "tag≠'lga+'"
+    );
+    assert!(
+        !gamecache_resolve_ladder(false, CAGENT_TAG_LGA_PLUS, false),
+        "存活门败"
+    );
+    assert!(gamecache_resolve_ladder(false, CAGENT_TAG_LGA_PLUS, true));
+}
