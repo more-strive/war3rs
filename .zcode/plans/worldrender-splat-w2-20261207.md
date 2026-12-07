@@ -91,10 +91,15 @@ case2=`(0,1)` 影回退 sub1／case3=`(0,2)` 影回退 sub2 水上／case9=`(1,0
   - 同域回归：`render_world_hud_combined` 4/4、`render_terrain_cliff_stategl` 4/4、`render_terrain_w13_e0300` 7/7、`render_terrain_cliff_shadow` 16/16、`render_terrain_water_e0300` 7/7、`render_terrain_cliff_band` 8/8、`render_terrain_cliff_types` 6/6、`model_palette_e0260` 5/5、`battle_unit_anim_integrate_e0332` 12/12、`world_scene_threemaps_e0282` 2/2、`world_entry_fxhost_e0231_e0313` 6/6、`render_game_frame` 4/4、`render_terrain_geoset_e0300` 6/6、`world_scene_e0249` 5/5、`render_camview_e0254` 3/3、`render_terrain_overlay_wpm_e0298` 8/8。
 - `cargo check -p war3 --all-targets` **EXIT=0**；`cargo check -p war3 --features render` **EXIT=0**。
 - rustfmt：触及 20 文件逐一写模式过＋8 核心文件 `--check` 复核稳定；CRLF 工作树件（terrain_cliff_fallback.rs/vertex_fill.rs/mod.rs）rustfmt 后恢复 CRLF 形（frame3d.rs index 本为 LF＝LF 保持）。
-- `evidence_index_format`：隔离树（git archive HEAD＋本窗 EVIDENCE blob 置入＋e0300/e0268 工作树件置入）实跑结果见收班节。
+- `evidence_index_format`：隔离树（git archive HEAD＋本窗 EVIDENCE blob 置入＋e0300/e0268 工作树件置入、独立 CARGO_TARGET_DIR、testdata Junction）实跑 **5/5 EXIT=0**（列数/行序/标题56状态枚举/开发增补单段上限/链接五测全过）。
 - 过程事实（如实）：①新增测试首轮 3 红＝测试侧错非产品码——S16/S18 摘要行无独立值段（`[PASS] S16 FUN_6f741330：…` 形）误用带两空格值锚的 pass_line、S1 类号臂列表是带引号 repr 串（`contains "push 1,"` 不匹配 `'push 1',`）、transition 向量「脏+视外」用例初版误设 pos 在视内（走查器序＝先填充后 AABB，填充重算界框入视内则位2 合法置位——产品行为正确，用例改 pos 视外后按引擎语义红转绿）；②渲染域出现他窗在途 rustfmt 形改动（terrain_cliff_{shadow,glstate,fog_mask,normal}.rs 纯格式零语义）＝归属他窗，本窗提交圈定不卷入。
 - **全量未跑（多窗口令 2026-12-05）**。
 
-## 收班
+## 收班（提交后回填）
 
-（提交后回填）
+- 主提交 **9342eaf64f1f**（`feat(worldrender): SPLAT-W2 纯消费写码落库…`，基 965f5569〔提交前 HEAD 终核；班中他窗两笔落库＝FXHOST-W 6dab1c9e/965f5569 均非本窗文件面〕）。files changed=**26** 回读核对＝码/套件 20 件（walk.rs 168 行／vertex_color.rs 70 行／frame_splat.rs 149 行新三件＋fallback.rs 21±／vertex_fill.rs 22±／frame3d.rs 23±／mod.rs 12±／bin 两点各 1±／splat_w 套件 +501-12／frame3d 套件 +98／八套件字面适配 1–5±＋任务记录）＋共享/详档文档 6 件（e0300 +13 直列纯追加／e0268 +6／台账 +6／EVIDENCE 4±〔两行各开发/增补一 token〕／TRACKS 6±〔TR-RENDER token＋台账索引㉗前置＋前沿⓪㉗替换〕）；**committed==blob 六份逐字节全等核过**；零卷入他窗在途件（他窗四 render 文件 rustfmt 形改动、glue/**、menuflow/**、e0221/e0231/e0313、battle-parity 台账全数未触碰）。
+- SKIP-WORKTREE-SYNC 六条＝盘面 CRLF 检出形/他窗在途不回写（共享基归各窗 BLOBFILE 重建；盘面 autocrlf 归一后 git status 视 e0268/台账/两码件为净＝检出形与 LF blob 同内容）。
+- 行尾守卫实案：EVIDENCE.md/TRACKS.md 盘面混他窗在途编辑走 BLOBFILE（HEAD 字节＋仅本窗增量，四处/三处替换锚唯一预验）；e0268.md/台账/terrain_cliff_fallback.rs/vertex_fill.rs i/lf 检出 CRLF 走 BLOBFILE 保 LF 基；e0300.md i/crlf 工作树直列；frame3d.rs/mod.rs/bin/测试件盘面=index 形直列。
+- evidence_index_format：隔离树（blob 叠置）**5/5 EXIT=0**（见验证节）。
+- 收尾清理：隔离树 testdata Junction 先摘核实零残留→isotree＋独立 iso-target 删除；`.local/splat-w2-20261207/` 留六 blob＋commit-msg 作账目复现记录。
+- 全量未跑（多窗口令 2026-12-05）；零 REA job；零 War3.exe 启动/attach；零运行期探针；零新 E-ID。
