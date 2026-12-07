@@ -17,21 +17,79 @@
 //!   `ReplaceableTextures\Selection\SelectionCircle{Large,Med,Small}{,Dotted}
 //!   .blp` 恰 6+`UI\Feedback\selectioncircle\selectioncircle.mdx`+
 //!   TeamColor/TeamGlow 00..15 全谱。
+//! - 生效档资源适配与建站几何（2026-12-07 SELCFG-W；E-0264 增补二 Q2 语料段＋增补三 D）：
+//!   `UI\MiscData.txt` 生效链读数（E-0130 首命中=War3Patch）→`SelectionCircleConfig`
+//!   15 键逐键对合＋语料分档走查；正常选圈入口以语料派生 ShapeProfile 覆盖跨档阈值/
+//!   等于阈值/末档回退/Dotted 键；建站几何＝全尺寸 size＋半尺寸 origin＋显式 pos
+//!   （字节钉 0x6f76d617/d61b/d671/d685，增补三 D）；执行台 §1 20 例真字节向量对拍
+//!   （摘要 `e0264c-ev2-emu.txt`＋探针源 `probe_e0264c_ev2_emu.py` §1 用例装配机械解析）。
 
 #![allow(dead_code)]
 
-use std::path::Path;
+mod common;
+
+use std::path::{Path, PathBuf};
 
 use war3::game_input::selection::{SelectionMember, SelectionSnapshot};
 use war3::mpq::{crypt::CryptTable, Archive};
+use war3::objdb::{EffectChain, EFFECTIVE_CHAIN};
+use war3::render::selection_circle::config::MISCDATA_PATH;
+use war3::render::selection_circle::tiers::{texture_key, tier_chain};
 use war3::render::selection_circle::{
-    shape_for, CircleColor, CircleOp, CircleVariant, SelectionCircles, ShapeProfile, ShowInput,
+    shape_for, CircleColor, CircleOp, CircleVariant, SelectionCircleConfig, SelectionCircles,
+    ShapeProfile, ShowInput,
 };
 
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
+
+/// 语料面摘要（LF 归一 sha256＝e0264.md 增补二登记值；装载即核）。
+const CORPUS_SUMMARY: &str = "evidence/summaries/e0264c-selection-corpus.txt";
+const CORPUS_SUMMARY_SHA256: &str =
+    "d5171063a6c66d2b4b84ab1fd1a8d379ef1b52d58b420962d8da198e0224bbd2";
+/// 执行台摘要（K1 分档环 20 例）。
+const EMU_SUMMARY: &str = "evidence/summaries/e0264c-ev2-emu.txt";
+const EMU_SUMMARY_SHA256: &str = "d7d6b7ff55872afbf5e4b2d55aafd9d73db8d26b088c918889f257dcc21d225d";
+/// 执行台探针源（§1 用例装配＝档表真值权威）。
+const EMU_PROBE: &str = "evidence/parsers/probe_e0264c_ev2_emu.py";
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// sha256 十六进制（`common::sha256`）。
+fn sha_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// 装载并核 LF 归一 sha256 钉值。
+fn load_pinned(rel: &str, pin: &str) -> String {
+    let bytes = std::fs::read(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"));
+    let lf: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'\r').collect();
+    assert_eq!(
+        sha_hex(&common::sha256(&lf)),
+        pin,
+        "{rel} sha256(LF) ≠ 登记值"
+    );
+    String::from_utf8(lf).unwrap_or_else(|e| panic!("utf8 {rel}: {e}"))
+}
+
+/// 语料缺席＝skip-with-reason（`--nocapture` 下可见）。
+fn corpus_chain() -> Option<EffectChain> {
+    if !Path::new(CORPUS).exists() {
+        eprintln!("SKIP_ENV: 语料缺席：{CORPUS}");
+        return None;
+    }
+    match EffectChain::open(Path::new(CORPUS)) {
+        Ok(c) => Some(c),
+        Err(e) => {
+            eprintln!("SKIP_ENV: 生效链打开失败：{e}");
+            None
+        }
+    }
+}
 
 /// war3.mpq 按名取件（(listfile) 大小写不敏感——tga_e0046 同配方）。
 /// 返回 Some(len)=在档；None=缺件或语料缺席。
@@ -105,6 +163,8 @@ fn selection_sync_drives_circle_lifecycle() {
     let mut circles = SelectionCircles::new();
 
     // 首选：两单位入圈（本地 Plain/敌对色请求→Enemy 保留；Dotted=非本地）。
+    // 尺寸字段勘正（2026-12-07，E-0264 增补三 D）：`size`=全 {w,h}（旧 `scale`=半尺寸
+    // 源读法废；0.5 只进 origin），`pos`=edx=&pos 显式坐标。
     let a = SelectionSnapshot::from_members(&[SelectionMember(1), SelectionMember(2)]);
     circles.sync_selection(&a, |u| ShowInput {
         gate_29c: true,
@@ -116,7 +176,8 @@ fn selection_sync_drives_circle_lifecycle() {
         } else {
             CircleColor::Neutral
         },
-        scale: [100.0, 100.0],
+        size: [100.0, 100.0],
+        pos: [0.0, 0.0, 0.0],
         profile: PROFILE,
     });
     assert_eq!(circles.units(), vec![1, 2]);
@@ -146,7 +207,8 @@ fn selection_sync_drives_circle_lifecycle() {
         friend_fallback_gate_18: u == 3,
         local: false,
         color: CircleColor::Friend,
-        scale: [30.0, 30.0],
+        size: [30.0, 30.0],
+        pos: [0.0, 0.0, 0.0],
         profile: PROFILE,
     });
     assert_eq!(circles.units(), vec![2, 3]);
@@ -174,7 +236,8 @@ fn selection_sync_drives_circle_lifecycle() {
         friend_fallback_gate_18: false,
         local: true,
         color: CircleColor::Neutral,
-        scale: [10.0, 10.0],
+        size: [10.0, 10.0],
+        pos: [0.0, 0.0, 0.0],
         profile: PROFILE,
     });
     assert_eq!(circles.units(), vec![2, 3], "门关=零建圈零隐藏");
@@ -185,4 +248,445 @@ fn selection_sync_drives_circle_lifecycle() {
     assert_eq!(shape_for(30.0, 30.0, &PROFILE, true).tier, 1);
     assert_eq!(shape_for(80.0, 80.0, &PROFILE, true).tier, 2);
     assert_eq!(shape_for(100.0, 100.0, &PROFILE, true).tier, 2);
+}
+
+// ===== 3) 生效档资源适配（E-0264 增补二 Q2 语料段；2026-12-07 SELCFG-W） =====
+
+/// 摘要 `[ SelectionCircle ]` 生效档逐键原文（PASS 行与 TeamColorFilter 行之间的
+/// 缩进 `K=V` 行）。
+fn summary_selectioncircle(summary: &str) -> Vec<(String, String)> {
+    let start = summary
+        .find("[ SelectionCircle ] 生效档逐键原文")
+        .expect("摘要缺 SelectionCircle 键表行");
+    let end = start
+        + summary[start..]
+            .find("[ TeamColorFilter ]")
+            .expect("摘要缺键表边界行");
+    summary[start..end]
+        .lines()
+        .filter_map(|l| {
+            let t = l.trim();
+            t.contains('=').then(|| {
+                let (k, v) = t.split_once('=').unwrap();
+                (k.trim().to_string(), v.trim().to_string())
+            })
+        })
+        .collect()
+}
+
+/// 语料分档走查行（`语料分档走查 m=M → 档 T（KEY）`）。
+fn summary_walkthrough(summary: &str) -> Vec<(f32, i32, String)> {
+    summary
+        .lines()
+        .filter(|l| l.contains("语料分档走查"))
+        .map(|l| {
+            let m: f32 = l
+                .split("m=")
+                .nth(1)
+                .expect("走查行缺 m=")
+                .split([' ', '\u{2192}'])
+                .find(|t| !t.is_empty())
+                .unwrap()
+                .parse()
+                .expect("走查行 m 非数");
+            let tier: i32 = l
+                .split("档 ")
+                .nth(1)
+                .expect("走查行缺 档 ")
+                .split('（')
+                .next()
+                .unwrap()
+                .trim()
+                .parse()
+                .expect("走查行档非数");
+            let key = l
+                .split('（')
+                .nth(1)
+                .expect("走查行缺键名")
+                .trim_end_matches('）')
+                .trim()
+                .to_string();
+            (m, tier, key)
+        })
+        .collect()
+}
+
+/// 四逗号 int 值（关系色四值原文本）。
+fn four_ints(v: &str) -> [u32; 4] {
+    let mut it = v
+        .split(',')
+        .map(|s| s.trim().parse::<u32>().expect("色值非数"));
+    [
+        it.next().unwrap(),
+        it.next().unwrap(),
+        it.next().unwrap(),
+        it.next().unwrap(),
+    ]
+}
+
+/// 生效档读数＋资源覆盖顺序＋15 键逐键对合（摘要机械解析为期望；链读 winner=
+/// E-0130 首命中档；`UI\MiscData.txt` 字节面钉 War3Patch 档 9954B/sha256 前 16）。
+#[test]
+fn corpus_effective_miscdata_and_override_order() {
+    let summary = load_pinned(CORPUS_SUMMARY, CORPUS_SUMMARY_SHA256);
+    let Some(mut chain) = corpus_chain() else {
+        return;
+    };
+    let (winner, cfg) = SelectionCircleConfig::from_effective_chain(&mut chain);
+
+    // 生效档行（`生效档＝War3Patch.mpq（E-0130 优先序先命中…）`）→ 生效链下标。
+    let eff_line = summary
+        .lines()
+        .find(|l| l.contains("生效档＝"))
+        .expect("摘要缺生效档行");
+    let name = eff_line
+        .split("生效档＝")
+        .nth(1)
+        .unwrap()
+        .split(".mpq")
+        .next()
+        .unwrap()
+        .trim();
+    let want_winner = EFFECTIVE_CHAIN
+        .iter()
+        .position(|n| n.eq_ignore_ascii_case(&format!("{name}.mpq")))
+        .expect("生效档名不在 EFFECTIVE_CHAIN");
+    assert_eq!(winner, Some(want_winner), "链读 winner=E-0130 首命中档");
+
+    // 字节面：胜出档 `UI\MiscData.txt`＝9954 B sha256 前 16（摘要 War3Patch 行）。
+    let patch_line = summary
+        .lines()
+        .find(|l| l.contains("War3Patch.mpq UI\\MiscData.txt"))
+        .expect("摘要缺 War3Patch MiscData 行");
+    let want_len: usize = patch_line
+        .split("MiscData.txt＝")
+        .nth(1)
+        .unwrap()
+        .split(' ')
+        .next()
+        .unwrap()
+        .parse()
+        .expect("摘要字节数非数");
+    let want_sha16 = patch_line
+        .split("前 16＝")
+        .nth(1)
+        .expect("摘要缺 sha16")
+        .trim()
+        .to_string();
+    let hit = chain
+        .read_effective(MISCDATA_PATH.as_bytes())
+        .expect("链读 UI\\MiscData.txt 缺席");
+    assert_eq!(hit.winner, want_winner);
+    assert_eq!(hit.bytes.len(), want_len, "生效档 MiscData 字节数");
+    assert_eq!(&sha_hex(&common::sha256(&hit.bytes))[..16], want_sha16);
+
+    // War3xLocal 缺此文件行（覆盖顺序的缺席半边）。
+    assert!(
+        summary
+            .lines()
+            .any(|l| l.contains("War3xLocal.mpq 无 UI\\MiscData.txt")),
+        "摘要缺 War3xLocal MISSING 行"
+    );
+
+    // 15 键逐键对合（键名集合=机械解析；值=逐键）。
+    let kv = summary_selectioncircle(&summary);
+    assert_eq!(kv.len(), 15, "[SelectionCircle] 键数");
+    assert!(
+        !kv.iter().any(|(k, _)| k == "Size02"),
+        "Size02 键缺席（corpus 断言行；循环上界=NumSizes−1 恒不读）"
+    );
+    for (k, v) in &kv {
+        match k.as_str() {
+            "NumSizes" => assert_eq!(cfg.num_sizes, v.parse::<i32>().unwrap(), "{k}"),
+            "Size00" => assert_eq!(cfg.threshold(0), v.parse::<f32>().unwrap(), "{k}"),
+            "Size01" => assert_eq!(cfg.threshold(1), v.parse::<f32>().unwrap(), "{k}"),
+            "Texture00" => assert_eq!(cfg.texture_path(0, false), Some(v.as_str()), "{k}"),
+            "Texture01" => assert_eq!(cfg.texture_path(1, false), Some(v.as_str()), "{k}"),
+            "Texture02" => assert_eq!(cfg.texture_path(2, false), Some(v.as_str()), "{k}"),
+            "TextureDotted00" => {
+                assert_eq!(cfg.texture_path(0, true), Some(v.as_str()), "{k}");
+            }
+            "TextureDotted01" => {
+                assert_eq!(cfg.texture_path(1, true), Some(v.as_str()), "{k}");
+            }
+            "TextureDotted02" => {
+                assert_eq!(cfg.texture_path(2, true), Some(v.as_str()), "{k}");
+            }
+            "ScaleFactor" => assert_eq!(cfg.scale_factor, v.parse::<f32>().unwrap(), "{k}"),
+            "ImageWalkableZOffset" => {
+                assert_eq!(
+                    cfg.image_walkable_z_offset,
+                    v.parse::<f32>().unwrap(),
+                    "{k}"
+                );
+            }
+            "ColorFriend" => assert_eq!(cfg.color_friend, four_ints(v), "{k}"),
+            "ColorNeutral" => assert_eq!(cfg.color_neutral, four_ints(v), "{k}"),
+            "ColorEnemy" => assert_eq!(cfg.color_enemy, four_ints(v), "{k}"),
+            "AllyOffset" => assert_eq!(cfg.ally_offset, v.parse::<f32>().unwrap(), "{k}"),
+            other => panic!("摘要键 `{other}` 不在 15 键契约"),
+        }
+    }
+    // 稠密阈值只到在档最大档序（Size02 缺席→len 2）；GEAR 文档源半径
+    // （radius::selection_radius：gear·miss(1.0)·2——执行台 §4 doc-hit 形）。
+    assert_eq!(cfg.sizes.len(), 2);
+    assert_eq!(cfg.radius(None), (cfg.scale_factor as f64 * 2.0) as f32);
+}
+
+/// 语料分档走查（摘要六例；ShapeProfile=语料派生配置，非手抄表）。
+#[test]
+fn corpus_tier_walkthrough() {
+    let summary = load_pinned(CORPUS_SUMMARY, CORPUS_SUMMARY_SHA256);
+    let Some(mut chain) = corpus_chain() else {
+        return;
+    };
+    let (_, cfg) = SelectionCircleConfig::from_effective_chain(&mut chain);
+    let profile = cfg.shape_profile();
+    assert_eq!(profile.num_sizes, cfg.num_sizes);
+    let rows = summary_walkthrough(&summary);
+    assert_eq!(rows.len(), 6, "语料分档走查行数");
+    for (m, tier, key) in rows {
+        let c = tier_chain(m, m, &profile);
+        assert_eq!(c.tier, tier, "m={m}");
+        assert_eq!(texture_key(c.tier, false), key, "m={m}");
+    }
+}
+
+// ===== 4) 正常选圈入口向量（跨档阈值/等于阈值/末档/Dotted/全尺寸半尺寸原点） =====
+
+/// 正常选圈入口（`sync_selection`＋语料派生 profile）：跨档阈值、等于阈值
+/// （thr==m 不取档——执行台 §1 等值边界）、末档回退、Dotted 键与普通键、
+/// 完整尺寸 size 输出＋半尺寸 origin＋显式 pos（增补三 D）。
+#[test]
+fn selection_entry_corpus_vectors() {
+    let Some(mut chain) = corpus_chain() else {
+        return;
+    };
+    let (_, cfg) = SelectionCircleConfig::from_effective_chain(&mut chain);
+    let mut circles = SelectionCircles::new();
+
+    // (unit, size 全对, 本地?, 期望档, 期望纹理键)。m=max(w,h)：99→档0；100 等于
+    // Size00 阈值（100>100 假）→档1；299→档1；300 等于 Size01 阈值→末档2；
+    // 1000→末档2；轴对调同 m；非本地→Dotted 键。
+    let cases: [(u32, [f32; 2], bool, i32, &str); 7] = [
+        (1, [99.0, 99.0], true, 0, "Texture00"),
+        (2, [100.0, 100.0], true, 1, "Texture01"),
+        (3, [299.0, 299.0], true, 1, "Texture01"),
+        (4, [300.0, 300.0], true, 2, "Texture02"),
+        (5, [1000.0, 40.0], true, 2, "Texture02"),
+        (6, [40.0, 1000.0], true, 2, "Texture02"),
+        (7, [299.0, 299.0], false, 1, "TextureDotted01"),
+    ];
+    let members: Vec<SelectionMember> = cases.iter().map(|(u, ..)| SelectionMember(*u)).collect();
+    let snap = SelectionSnapshot::from_members(&members);
+    circles.sync_selection(&snap, |u| {
+        let (size, local) = cases
+            .iter()
+            .find(|(id, ..)| id == &u)
+            .map(|&(_, size, local, ..)| (size, local))
+            .unwrap();
+        ShowInput {
+            gate_29c: true,
+            gate_30e9a0_zero: true,
+            friend_fallback_gate_18: false,
+            local,
+            color: CircleColor::Neutral,
+            size,
+            pos: [u as f32, -1.0, 2.0],
+            profile: cfg.shape_profile(),
+        }
+    });
+    assert_eq!(circles.units(), vec![1, 2, 3, 4, 5, 6, 7]);
+    for (unit, size, local, tier, key) in cases {
+        let e = circles.circle_of(unit).expect("在册");
+        let m = if size[0] > size[1] { size[0] } else { size[1] };
+        assert_eq!(e.shape.tier, tier, "unit={unit} m={m}");
+        assert_eq!(e.shape.texture_key(), key, "unit={unit}");
+        // 键→资源路径：语料生效档值（Texture{Dotted}%02d 逐键）。
+        let dotted = !local;
+        assert_eq!(
+            cfg.texture_path(tier, dotted),
+            Some(match key {
+                "Texture00" => "ReplaceableTextures\\Selection\\SelectionCircleSmall",
+                "Texture01" => "ReplaceableTextures\\Selection\\SelectionCircleMed",
+                "Texture02" => "ReplaceableTextures\\Selection\\SelectionCircleLarge",
+                "TextureDotted01" => {
+                    "ReplaceableTextures\\Selection\\SelectionCircleMedDotted"
+                }
+                other => panic!("未备路径查表：{other}"),
+            }),
+            "unit={unit} 键值=语料生效档"
+        );
+        // 建站几何：size=全对、origin=半对（0.5 只进 origin）、pos 穿线。
+        assert_eq!(e.geometry.size, size, "unit={unit} size=全 {{w,h}}");
+        assert_eq!(
+            e.geometry.origin,
+            [size[0] * 0.5, size[1] * 0.5],
+            "unit={unit}"
+        );
+        assert_eq!(e.pos, [unit as f32, -1.0, 2.0], "unit={unit} pos 穿线");
+        // 变体（Dotted=非本地）。
+        assert_eq!(
+            e.variant,
+            if local {
+                CircleVariant::Plain
+            } else {
+                CircleVariant::Dotted
+            },
+            "unit={unit}"
+        );
+    }
+}
+
+// ===== 5) 执行台 §1 真字节 20 例对拍（K1；摘要＋探针源机械解析） =====
+
+/// 探针 §1 用例装配（`evidence/parsers/probe_e0264c_ev2_emu.py` `cases = []` 段）：
+/// `for msc in (…):` 展开随后的 `cases.append((tag,[档表],msc,sy,dotted))`；直
+/// append 行按字面。返回 (tag, 档表, sx, sy, dotted)（源序）。
+fn probe_tier_cases(src: &str) -> Vec<(String, Vec<f32>, f32, f32, u8)> {
+    let start = src.find("cases = []").expect("探针缺 cases = []");
+    let end = start
+        + src[start..]
+            .find("\n    scales =")
+            .expect("探针 §1 用例段未闭合");
+    let body = &src[start..end];
+    let mut out = Vec::new();
+    let mut msc_loop: Option<Vec<f32>> = None;
+    for line in body.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("for msc in (") {
+            let vals = rest.split(')').next().expect("for msc 元组未闭合");
+            msc_loop = Some(
+                vals.split(',')
+                    .filter_map(|v| v.trim().parse::<f32>().ok())
+                    .collect(),
+            );
+            continue;
+        }
+        let Some(rest) = t.strip_prefix("cases.append((") else {
+            continue;
+        };
+        let inner = rest.split("))").next().expect("append 元组未闭合");
+        let tag = inner
+            .split(',')
+            .next()
+            .unwrap()
+            .trim()
+            .trim_matches('"')
+            .to_string();
+        let lb = inner.find('[').expect("append 缺档表");
+        let rb = inner.find(']').expect("档表未闭合");
+        let table: Vec<f32> = inner[lb + 1..rb]
+            .split(',')
+            .filter_map(|v| v.trim().parse::<f32>().ok())
+            .collect();
+        let tail: Vec<&str> = inner[rb + 1..]
+            .split(',')
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .collect();
+        assert_eq!(tail.len(), 3, "append 尾段形异常：{inner}");
+        let dotted: u8 = tail[2].parse().expect("dotted 非数");
+        let sy: f32 = tail[1].parse().expect("sy 非数");
+        if tail[0] == "msc" {
+            for m in msc_loop.as_ref().expect("append(msc) 前无 for msc") {
+                out.push((tag.clone(), table.clone(), *m, sy, dotted));
+            }
+        } else {
+            out.push((tag, table, tail[0].parse().expect("sx 非数"), sy, dotted));
+        }
+    }
+    out
+}
+
+/// emu §1 定向行（`TAG m=M n=N dotted=D → 档=T 纹理键=KEY`；源序）。
+fn emu_tier_rows(emu: &str) -> Vec<(String, f32, i32, u8, i32, String)> {
+    emu.lines()
+        .filter(|l| l.contains("→ 档="))
+        .map(|l| {
+            let t = l.trim();
+            let tag = t.split(" m=").next().unwrap().to_string();
+            let m: f32 = t
+                .split("m=")
+                .nth(1)
+                .unwrap()
+                .split(' ')
+                .next()
+                .unwrap()
+                .parse()
+                .expect("行 m 非数");
+            let n: i32 = t
+                .split("n=")
+                .nth(1)
+                .unwrap()
+                .split(' ')
+                .next()
+                .unwrap()
+                .parse()
+                .expect("行 n 非数");
+            let dotted: u8 = t
+                .split("dotted=")
+                .nth(1)
+                .unwrap()
+                .split(' ')
+                .next()
+                .unwrap()
+                .parse()
+                .expect("行 dotted 非数");
+            let tier: i32 = t
+                .split("档=")
+                .nth(1)
+                .unwrap()
+                .split(' ')
+                .next()
+                .unwrap()
+                .parse()
+                .expect("行档非数");
+            let key = t.split("纹理键=").nth(1).unwrap().to_string();
+            (tag, m, n, dotted, tier, key)
+        })
+        .collect()
+}
+
+/// 执行台 §1 20 例（FUN_6f703a70 真字节）＝产品 `tier_chain`/`texture_key` 逐例
+/// 对拍：档表/坐标自探针源机械解析（含档数 0→−1、Texture-1、等值边界、轴向）、
+/// 期望自摘要逐行机械解析；计数行交叉核（PASS N 例==行数==用例数）。
+#[test]
+fn emu_section1_true_byte_tier_vectors() {
+    let emu = load_pinned(EMU_SUMMARY, EMU_SUMMARY_SHA256);
+    let probe_src = std::fs::read_to_string(repo_root().join(EMU_PROBE)).expect("read probe emu");
+    // 权威计数行（`[PASS] 20 例真字节＝模型（档位＋纹理键逐例）`）。
+    let pass_line = emu
+        .lines()
+        .find(|l| l.contains("例真字节＝模型"))
+        .expect("摘要缺 §1 计数行");
+    let want_count: usize = pass_line
+        .split("[PASS] ")
+        .nth(1)
+        .unwrap()
+        .split(' ')
+        .next()
+        .unwrap()
+        .parse()
+        .expect("计数行非数");
+    let cases = probe_tier_cases(&probe_src);
+    let rows = emu_tier_rows(&emu);
+    assert_eq!(want_count, 20, "K1 权威计数");
+    assert_eq!(cases.len(), want_count, "探针用例装配数");
+    assert_eq!(rows.len(), want_count, "摘要定向行数");
+    for ((tag, table, sx, sy, dotted), (rtag, m, n, rdotted, tier, key)) in cases.iter().zip(&rows)
+    {
+        assert_eq!(tag, rtag, "用例/行 tag 错位");
+        assert_eq!(table.len() as i32, *n, "{tag} 档数");
+        let want_m = if sx > sy { *sx } else { *sy };
+        assert_eq!(want_m, *m, "{tag} 摘要 m=max(sx,sy)");
+        assert_eq!(*rdotted, *dotted, "{tag} dotted");
+        let profile = ShapeProfile {
+            num_sizes: table.len() as i32,
+            sizes: table,
+        };
+        let c = tier_chain(*sx, *sy, &profile);
+        assert_eq!(c.tier, *tier, "{tag} sx={sx} sy={sy}");
+        assert_eq!(texture_key(c.tier, *dotted != 0), *key, "{tag}");
+    }
 }

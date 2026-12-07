@@ -1,4 +1,5 @@
-//! 选圈呈现生命周期（E-0264 面① 消费，2026-11-18；E-0264 增补节 ②⑤⑧⑨ 消费，2026-12-06）。
+//! 选圈呈现生命周期（E-0264 面① 消费，2026-11-18；E-0264 增补节 ②⑤⑧⑨ 消费，2026-12-06；
+//! 增补二 Q1/Q2＋增补三 D 建站几何/资源适配消费，2026-12-07）。
 //!
 //! 可执行转录（e0264.md 面①/摘要 t1..t10＋增补节 UPRES-EV）：生命周期 FUN_6f637360（三重
 //! 门→建圈→`FUN_6f02a260("ColorNeutral")` 上色）×建圈体 FUN_6f76d5f0（**Dotted 实参=!本地
@@ -6,15 +7,24 @@
 //! Profile 阈值**阈值 > max 即档**→键 `Size%02d`/`Texture{Dotted}%02d`）×隐藏 FUN_6f76f910；
 //! 消费面=E-0262 选择域快照差分（[`SelectionCircles::sync_selection`]）。
 //!
+//! **建站实参勘正接入（增补三 D，2026-12-07）**：FUN_6f76d5f0 的尺寸对实参＝**全 {w,h}**——
+//! 分档输入与 size 输出都用全对，`0.5`（`[0x6f950d88]`，字节钉 0x6f76d617/d61b）只进
+//! origin 对（0x6f76d671/d685 以原值覆写＝size）；位置＝edx 传入的 **&pos vec3**（旧「ctx」
+//! 读法废）。见 [`CircleGeometry`]。
+//!
 //! 子模块：
+//! - [`config`]：`UI\MiscData.txt` 生效档 `[SelectionCircle]` 资源适配（增补二 Q2——
+//!   档值/纹理路径/GEAR 文档源＝E-0130 生效链显式读数）；
 //! - [`radius`]：半径乘链＝`f32((GEAR·外观定义['scaleFactor'].+0x54)×2)`（增补节 ②）；
 //! - [`tiers`]：分档链全式（增补节 ⑨——档值与纹理名＝Profile 文档显式输入）；
 //! - [`state_wrap`]：态值包装 `FUN_6f6a0b10` 调用序＋CUnit vt+0x88 包装（增补节 ⑤）；
 //! - [`anchors`]：Tokenizer 虚表／SelectionCircle 串普查／CUnit vt 呈现域槽位勘误（增补节 ⑧⑤）。
 //!
 //! 未闭边界（结构化，不猜不吞）：
-//! - Profile 盘上源文件身份沿留（管理器 `[0x6fbed44c]` 初装未取证——消费窗按 E-0095 文法＋
-//!   键名承接，档值/纹理名显式输入）；
+//! - GEAR 偏好双域现值＝运行期沿留（[`config`] 只承载 Profile 文档源；配方在档归他机）；
+//! - 每帧贴地站 FUN_6f637730（增补三 B：可走旗→`ImageWalkableZOffset`→constHeight）不实现
+//!   ——可走旗输入（FUN_6f66ea60 出参）不可得，缺口登记任务记录；偏移值由 [`config`] 承载；
+//! - 屏上发射（0xa0 叠层顶点流/绘制序）＝SPLAT-W2/frame3d 域；
 //! - 外观定义字段的值（scaleFactor／uberSplat／shadow）一律显式输入——查表本体
 //!   `FUN_6f327020`＝E-0333 H21，不在此实现；
 //! - 叠层装载 FUN_6f713250/FUN_6f6fe6d0 纹理读面=render 装载域（另刀）；
@@ -27,10 +37,12 @@ use crate::game_input::selection::SelectionSnapshot;
 use std::collections::BTreeMap;
 
 pub mod anchors;
+pub mod config;
 pub mod radius;
 pub mod state_wrap;
 pub mod tiers;
 
+pub use config::SelectionCircleConfig;
 pub use tiers::ShapeProfile;
 
 // ===== 常量锚（E-0264 面① 摘要 t1..t8） =====
@@ -123,15 +135,11 @@ pub struct CircleShape {
 /// **首个「阈值 > max」的档即档**；全不超→末档 `档数−1`）。
 ///
 /// 比较方向按已钉函数体字节（`comiss xmm0(阈值),[ebp-0x210](max); ja`）；w25 R3 旧式「max >
-/// 阈值」为读反（E-0264 增补节 ⑨ 消费刀勘误）。
-pub fn shape_for(
-    scale_x: f32,
-    scale_y: f32,
-    profile: &ShapeProfile<'_>,
-    local: bool,
-) -> CircleShape {
+/// 阈值」为读反（E-0264 增补节 ⑨ 消费刀勘误）。尺寸实参＝ecx 对＝**全 {w,h}**（增补三 D：
+/// 分档输入用全对，0.5 只进 origin——见 [`CircleGeometry`]）。
+pub fn shape_for(size_w: f32, size_h: f32, profile: &ShapeProfile<'_>, local: bool) -> CircleShape {
     CircleShape {
-        tier: tiers::tier_chain(scale_x, scale_y, profile).tier,
+        tier: tiers::tier_chain(size_w, size_h, profile).tier,
         variant: CircleVariant::from_local_player(local),
     }
 }
@@ -150,6 +158,34 @@ impl CircleShape {
     }
 }
 
+/// 建站几何（E-0264 增补三 D 勘正：**size＝全 {w,h}、origin＝{0.5·w, 0.5·h}**——0.5
+/// 只进 origin；字节钉 0x6f76d617/d61b 两 `mulss xmm,[0x6f950d88]`（0.5）只写 origin 对
+/// [ebp-0x110/-0x10c]，随后 0x6f76d671/d685 以原值覆写＝size 对；分档输入 ecx 亦是全
+/// {w,h}——0.5 不进分档）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CircleGeometry {
+    /// 尺寸全对 {w,h}（叠层 size 实参）。
+    pub size: [f32; 2],
+    /// 原点半对 {0.5·w, 0.5·h}（叠层 origin 实参；0.5 乘法 f32 精确无舍入）。
+    pub origin: [f32; 2],
+}
+
+impl CircleGeometry {
+    /// 世界侧建站形（FUN_6f76d5f0 建圈体／FUN_6f76f5f0 重建链：edx=&{w,h} 全对）。
+    pub fn from_full_size(size: [f32; 2]) -> Self {
+        Self {
+            size,
+            origin: [size[0] * 0.5, size[1] * 0.5],
+        }
+    }
+
+    /// UI 侧建站形（FUN_6f74da00 建站/FUN_6f75e340 刷新：宿主 vt+0xf0 标量 s→
+    /// size={s,s}、origin={s×0.5, s×0.5}、Dotted=0；字节钉 static §2 da1d/da71/da79/da52）。
+    pub fn from_scalar(s: f32) -> Self {
+        Self::from_full_size([s, s])
+    }
+}
+
 /// 一个在册圈（柄=unit 槽位承载：本地 0x44/目标 0x278）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CircleEntry {
@@ -161,6 +197,10 @@ pub struct CircleEntry {
     pub color: CircleColor,
     /// 形状档。
     pub shape: CircleShape,
+    /// 建站几何（全尺寸 size＋半尺寸 origin——增补三 D）。
+    pub geometry: CircleGeometry,
+    /// 位置 vec3（edx=&pos 实参——调用链显式坐标；引擎源=vt+0xe0 读面，读体不在此）。
+    pub pos: [f32; 3],
 }
 
 /// 圈生命周期 journal 行。
@@ -183,7 +223,7 @@ pub struct SelectionCircles {
 
 /// 建圈输入（三重门读数+形状源=调用方显式供给）。
 #[derive(Debug, Clone, Copy)]
-pub struct ShowInput {
+pub struct ShowInput<'p> {
     /// `[gameobj+0x29c]` 门读数（AND 面）。
     pub gate_29c: bool,
     /// FUN_6f30e9a0()==0 门读数。
@@ -194,10 +234,14 @@ pub struct ShowInput {
     pub local: bool,
     /// 关系色请求。
     pub color: CircleColor,
-    /// scale 两轴（建圈体半尺寸源——半径乘链见 [`radius::selection_radius`]，屏上接线另刀）。
-    pub scale: [f32; 2],
-    /// Profile 分档面（'NumSizes'＋'Size%02d' 逐档阈值；盘上源文件身份沿留→显式输入）。
-    pub profile: ShapeProfile<'static>,
+    /// 建站尺寸**全对 {w,h}**（ecx 实参——增补三 D 勘正：分档与 size 输出都用全对，
+    /// 旧「scale=半尺寸源」读法废；0.5 只进 [`CircleGeometry`] origin）。
+    pub size: [f32; 2],
+    /// 位置 vec3（edx=&pos 实参——增补三 D 勘正；调用链显式坐标）。
+    pub pos: [f32; 3],
+    /// Profile 分档面（'NumSizes'＋'Size%02d' 逐档阈值——生效档值见
+    /// [`SelectionCircleConfig`]；借用生存期覆盖建圈调用）。
+    pub profile: ShapeProfile<'p>,
 }
 
 impl SelectionCircles {
@@ -206,9 +250,10 @@ impl SelectionCircles {
     }
 
     /// 生命周期建圈（FUN_6f637360 全式：`FUN_6f30e9a0()==0 ∧ gate_29c ∧
-    /// unit+0x48==-1` 三重门→scale 三轴→建圈→ColorNeutral 首上色→
+    /// unit+0x48==-1` 三重门→size 全对→建圈（分档=全对 max；size=全对、
+    /// origin=半对、pos=edx 显式坐标——增补三 D）→ColorNeutral 首上色→
     /// 管理器关系色）。门败或已在册→零动作（`unit+0x48==-1` 门=幂等位）。
-    pub fn show(&mut self, unit: u32, input: &ShowInput) -> Option<CircleEntry> {
+    pub fn show(&mut self, unit: u32, input: &ShowInput<'_>) -> Option<CircleEntry> {
         if !input.gate_30e9a0_zero || !input.gate_29c {
             return None;
         }
@@ -219,7 +264,9 @@ impl SelectionCircles {
             unit,
             variant: CircleVariant::from_local_player(input.local),
             color: input.color.resolve(input.friend_fallback_gate_18),
-            shape: shape_for(input.scale[0], input.scale[1], &input.profile, input.local),
+            shape: shape_for(input.size[0], input.size[1], &input.profile, input.local),
+            geometry: CircleGeometry::from_full_size(input.size),
+            pos: input.pos,
         };
         self.circles.insert(unit, entry);
         self.journal.push(CircleOp::Created(entry));
@@ -248,10 +295,10 @@ impl SelectionCircles {
 
     /// E-0262 选择域差分消费（选中集变更→新增建圈/退出隐藏；读数面=
     /// [`SelectionSnapshot`]——呈现侧不自持选择状态）。
-    pub fn sync_selection(
+    pub fn sync_selection<'p>(
         &mut self,
         snapshot: &SelectionSnapshot,
-        input_for: impl Fn(u32) -> ShowInput,
+        input_for: impl Fn(u32) -> ShowInput<'p>,
     ) {
         let members: Vec<u32> = snapshot.members().iter().map(|m| m.0).collect();
         // 退出隐藏。
@@ -283,14 +330,15 @@ mod tests {
         sizes: TIERS,
     };
 
-    fn input(local: bool, color: CircleColor) -> ShowInput {
+    fn input(local: bool, color: CircleColor) -> ShowInput<'static> {
         ShowInput {
             gate_29c: true,
             gate_30e9a0_zero: true,
             friend_fallback_gate_18: false,
             local,
             color,
-            scale: [100.0, 100.0],
+            size: [100.0, 100.0],
+            pos: [0.0, 0.0, 0.0],
             profile: PROFILE,
         }
     }
@@ -351,5 +399,29 @@ mod tests {
             .journal
             .iter()
             .any(|op| matches!(op, CircleOp::Hidden { unit: 1 })));
+    }
+
+    /// 建站几何（增补三 D 字节钉转录）：size=全对、origin=半对、pos 穿线；
+    /// 0.5 乘法 f32 精确。
+    #[test]
+    fn build_site_geometry_full_size_and_half_origin() {
+        // 世界侧（FUN_6f76d5f0/FUN_6f76f5f0：0x6f76d617/d61b mulss 0.5 只进 origin，
+        // 0x6f76d671/d685 原值=size）。
+        let g = CircleGeometry::from_full_size([100.0, 40.0]);
+        assert_eq!(g.size, [100.0, 40.0], "size=全 {{w,h}}（0.5 不进 size）");
+        assert_eq!(g.origin, [50.0, 20.0], "origin={{0.5w, 0.5h}}");
+        // UI 侧（FUN_6f74da00/6f75e340：vt+0xf0 标量 s→{s,s}，origin={0.5s,0.5s}）。
+        let u = CircleGeometry::from_scalar(60.0);
+        assert_eq!(u.size, [60.0, 60.0]);
+        assert_eq!(u.origin, [30.0, 30.0]);
+        // 入口穿线：size 分档用全对（100 全不超→末档）、几何与 pos 落 entry。
+        let mut c = SelectionCircles::new();
+        let mut i = input(true, CircleColor::Neutral);
+        i.size = [100.0, 40.0];
+        i.pos = [7.0, -3.0, 2.5];
+        let e = c.show(9, &i).unwrap();
+        assert_eq!(e.geometry, g);
+        assert_eq!(e.pos, [7.0, -3.0, 2.5]);
+        assert_eq!(e.shape.tier, 2, "分档输入=max(100,40)=100 全不超→末档");
     }
 }

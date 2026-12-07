@@ -1,16 +1,19 @@
-//! 选圈分档链（E-0264 增补节 ⑨；盘上源文件身份沿留）。
+//! 选圈分档链（E-0264 增补节 ⑨；盘上源文件身份沿留→生效档值见 [`super::config`]）。
 //!
-//! `FUN_6f703a70(ecx=&{scaleX,scaleY}, edx=容量 0x104, [栈] a1, dotted)`：
+//! `FUN_6f703a70(ecx=&{scaleX,scaleY}, edx=出参名缓冲, [ebp+8]=容量 0x104, [ebp+0xc]=Dotted 旗)`
+//! （**真签名勘误**，E-0264 增补二：产品旧头注「edx=容量、[栈] a1」两槽位互换——四站 push 序
+//! 一致：先 push Dotted 后 push 0x104，edx=lea 栈缓冲）：
 //! 1. `m = scaleX > scaleY ? scaleX : scaleY`（`comiss xmm0,xmm1`→`ja` 保 X，否则取 Y）；
 //! 2. `n = FUN_6f701fb0('SelectionCircle','NumSizes',0)`（出参预置 0）；
 //! 3. `tier = n−1`；`n−1 ≤ 0` 不进循环；`for i in 0..n−1`：`sprintf("Size%02d", i)`→
 //!    `thr = FUN_6f701dd0('SelectionCircle', 键, 0)`（出参预置 0.0）→ **`thr > m` 即 `tier=i` 退出**；
 //! 4. `sprintf("Texture%s%02d", dotted≠0 ? "Dotted" : "", tier)`→`FUN_6f7020d0('SelectionCircle',
-//!    纹理键, a1, 0)` 安装（`FUN_6f18afb0` 返 0 即止，否则 `FUN_7002c0(a1, 0)`）。
+//!    纹理键, 名缓冲, 0)` 安装（`FUN_6f18afb0` 返 0 即止，否则 `FUN_7002c0(名缓冲, 容量)`）。
 //!
 //! 比较方向＝已钉函数体字节（`comiss xmm0,[ebp-0x210]; ja`——**阈值 > max 取档**）；w25 R3 消费刀的
-//! 旧式「max > 阈值」为读反，按 E-0264 增补节 ⑨ 改向。档值与纹理名＝Profile 文档显式输入
-//! （管理器 `[0x6fbed44c]` 初装与盘上源文件身份沿留；E-0095 ProfileInternal 原语仅锚地址）。
+//! 旧式「max > 阈值」为读反，按 E-0264 增补节 ⑨ 改向（执行台 §1 20 例定谳＝增补二 K1，销案）。
+//! 档值与纹理名＝Profile 文档显式输入（盘上源文件身份沿留→生效档值由 [`super::config`]
+//! 按 E-0130 生效链读数承接；E-0095 ProfileInternal 原语仅锚地址）。
 
 /// 三读包装（档数读／阈值读／纹理安装——FUN_6f701fb0／6f701dd0／6f7020d0；宿主＝
 /// [`super::FN_SHAPE_ANCHOR`]）。
