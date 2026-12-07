@@ -183,7 +183,8 @@ pub mod va {
     pub const FN_TIMERSTART_DUAL: u32 = 0x6f22_c070;
     /// GetExpiredTimer `FUN_6f1e2410`（96B 手工解码——E-0231 K）。
     pub const FN_GET_EXPIRED_TIMER: u32 = 0x6f1e_2410;
-    /// TimerGetElapsed elapsed 计算体 `FUN_6f2148d0`（**体未逐**——结构化拒锚）。
+    /// TimerGetElapsed elapsed 计算体 `FUN_6f2148d0`（E-0231 增补（JGAP-EV）
+    /// Q3 定谳；读数核＝`native::timers::timer_elapsed_e0231`）。
     pub const FN_TIMER_ELAPSED_BODY: u32 = 0x6f21_48d0;
     /// 槽23 共享体 `FUN_6f0385d0`（E-0292 定谳：PrRelation 请求登记
     /// 薄壳非销毁体——「销毁」旧读法勘误；Destroy* 家族同槽全继承）。

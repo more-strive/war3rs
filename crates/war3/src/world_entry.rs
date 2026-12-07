@@ -159,7 +159,7 @@ pub const MISSING_INPUTS: &[&str] = &[
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
     "观察者读数：分发体门（FUN_6f30df40/6f30e060/6f249330——ae 定谳语义）+Save 臂读数（FUN_6f30e090 可存档门等五钩）=引擎外域显式供给；fire→站/Save 臂链均已解禁接线（事实L+e0231ad），发送者 0xff=UI 本地支不调站；0x80303 GameEvent 消费方未建模",
     "定时器域读数与注册面：四族结构/最小堆/fire 形状已建模（事实J 刀11）——[timer+0x4c] 暂停位与 +0x48 值源=WorldTickHost 读数、节点注册面（TimerCreate 带）未开=模型输入；族2/3/4 业务身份未开零行为",
-    "JASS tick 执行：链级已接线（ScriptLane 执行域车道——GameTick→门→四步→族1 fire→分发站→点火→动作环→帧栈真实执行，E-0231 事实G/J/K+E-0211 增补P/Q 消费；无独立执行站=事实K 定谳承载）；条件评估受 E-0211 P②/P③ 约束（boolexpr 子树求值体/kind↔ctor 映射未闭——触发器带条件在档时结构化停，双 kind 字段=显式输入）；native 覆盖面=触发器域+Timer 五体+GetHandleId 恒等，其余一律 Unsupported{fn_va} 禁静默；TimerGetElapsed 计算体 FUN_6f2148d0 未逐=结构化拒；车道读数 now/gate/paused=WorldTickHost 显式供给（+0x48 值源写方未证=未决⑧）",
+    "JASS tick 执行：链级已接线（ScriptLane 执行域车道——GameTick→门→四步→族1 fire→分发站→点火→动作环→帧栈真实执行，E-0231 事实G/J/K+E-0211 增补P/Q 消费；无独立执行站=事实K 定谳承载）；条件评估受 E-0211 P②/P③ 约束（boolexpr 子树求值体/kind↔ctor 映射未闭——触发器带条件在档时结构化停，双 kind 字段=显式输入）；native 覆盖面=触发器域+Timer 五体+GetHandleId 恒等，其余一律 Unsupported{fn_va} 禁静默；TimerGetElapsed 读数=FUN_6f2148d0 核（E-0231 增补（JGAP-EV）Q3：运行支 soft_sub(timeout,soft_sub(due,now))、负值保留）；车道读数 now/gate/paused=WorldTickHost 显式供给（+0x48 值源写方未证=未决⑧）",
 ];
 
 /// 入口链相位（两域派生只读投影；见模块头状态链图）。

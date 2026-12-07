@@ -641,9 +641,12 @@ pub fn get_expired_timer_e0231(
     }
 }
 
-/// TimerGetElapsed（0x6f1f8f50）决策面：解析门→FUN_6f2148d0(local)→返
-/// `*[结果]`——**FUN_6f2148d0 体未逐**（摘要 §2 只登记调用形）：本面=解析
-/// 值透传，不产 elapsed 计算（计算体补证沿留）。
+/// TimerGetElapsed（0x6f1f8f50）解析门面：解析值透传。
+///
+/// FUN_6f2148d0 计算核已由 E-0231 增补（JGAP-EV）Q3 定谳并落在
+/// `tick_exec::native::timers`（`timer_elapsed_e0231`：运行支
+/// `soft_sub(timeout, soft_sub(due, now))`；暂停/未启动支对显式剩余同式软减）。
+/// 本函数保留「解析门→FUN_6f2148d0 出参」的纯透传形状，不再承载计算。
 pub fn timer_get_elapsed_e0231(resolved: Option<f32>) -> Option<f32> {
     resolved
 }

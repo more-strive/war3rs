@@ -1192,7 +1192,8 @@ fn timer_get_expired_dual_path_e0231() {
         GetExpiredTimerOutcome::SessionSlot5 { value: 0 },
         "解析门拒→0"
     );
-    // TimerGetElapsed：解析值透传（FUN_6f2148d0 体未逐=不产计算）。
+    // TimerGetElapsed 门面：解析值透传（真核已落 tick_exec::native::timers
+    // ——E-0231 增补（JGAP-EV）Q3；本面只锁「解析门→out」门形，断言不动）。
     assert_eq!(
         tick_consumers::timer_get_elapsed_e0231(Some(3.5)),
         Some(3.5)

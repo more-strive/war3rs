@@ -2274,3 +2274,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 未决移交：FUN_6f46f570 逐字段转录、三臂叶体与重放链、6f7c0480/6f7c0420 体级、'PnUA' +0xa8 语义域；既有未决①②③⑤⑥⑦⑧维持。
 - 落码契约 D1/D2 交 HUD-W4 消费窗（portrait.rs 消费点映射：hp_color/hp_text_color 扩阈等、stat_pair 补直截断、set_unit 忙位门补生命周期；新落点＝双条刷新核＋懒建 op 面）。
 - 验证：双探针 194/194＋110/110 双跑同哈希；evidence_index_format 隔离树（git archive HEAD＋blob 叠置）5/5 EXIT=0；零 crates/ 触碰。**全量未跑（多窗口令 2026-12-05）**。
+
+## R130（2026-12-07 TIMER-ELAPSED-W 纯消费写码窗：E-0231 增补（JGAP-EV）Q3 消费——TimerGetElapsed elapsed 读数核落 normal native 臂（FUN_6f2148d0 契约：解析门 miss→0.0f；运行支 soft_sub(timeout, soft_sub(due, now))；暂停/未启动支外层软减产品显式 remaining；体内零钳负值保留），结构化拒退役；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针）
+
+- 消费面：`tick_exec::native::timers::timer_elapsed_e0231`（normal native 臂，句柄表＋TimerExtRecord 双门 miss→0.0）；`tick_consumers::timer_get_elapsed_e0231` 退为解析门透传；`TimerExtRecord::remaining/elapsed` 既有零钳位不动（E-0327 D1.2/D1.5 与 TimerGetRemaining/on_timer_pause 消费方沿守）。
+- 绑定：now＝族1 会话钟 `family_now()`（vt+0x18 式 `[node+4]−[*(node+0xc)+0x40]`）；运行支 due_time 由 `sync_legacy_timer_start` 写、暂停支 paused_remaining 由 `sync_legacy_timer_pause` 存——既有同步关系复核无新增写点。
+- 勘误（本窗登记）：e0231.md JGAP-EV 精度向量位型 0xBD999998 与同句十进制 −0.2999999523162842 及 emu 原始钉 `989999be`（＝0xBE999998）矛盾；按证据真值 0xBE999998 落码与断言（0xBD999998 实为 −0.0750000029）。
+- 未决移交（取证窗）：FUN_6f215560 出参深体；原版时间源结构装配（`*(node+0xc)+0x40` 写方）；未启动定时器引擎 remaining 实值（产品以零态记录承载）。
+- 验证：`jass_tick_exec_e0211_e0231` 19/19（含新用例 `timer_get_elapsed_reads_elapsed_e0231`：无效句柄 0x00000000／运行 2.75＝0x40300000／暂停 5.75＝0x40B80000／精度 0xBE999998，空参 0）；旧拒用例外其余表内/表外两例保留。**全量未跑（多窗口令 2026-12-05）**。

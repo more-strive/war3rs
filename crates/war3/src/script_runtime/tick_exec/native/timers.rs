@@ -1,5 +1,6 @@
 //! 定时器 native 与触发器事件注册。
 
+use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::trigger_events::{
     self, enum_arg_index, registration_native, TriggerEventReject,
@@ -7,6 +8,7 @@ use crate::script_runtime::trigger_events::{
 use crate::tick_consumers::{
     create_timer_e0231, get_expired_timer_e0231, timer_start_e0231, GetExpiredTimerOutcome,
 };
+use crate::world_runtime::softfloat::soft_sub;
 
 use super::super::{va, FireTarget, TimerObject, TriggerJournalOp, HEVENT_HANDLE_BASE};
 use super::{
@@ -14,6 +16,32 @@ use super::{
 };
 
 impl TickExecCore {
+    /// FUN_6f2148d0（E-0231 增补（JGAP-EV）Q3）elapsed 读数核。
+    ///
+    /// 解析门＝`TickExecCore.timers`（CreateTimer 产物表）命中；miss→0.0f
+    /// （0x6f1f8f50 入口 null→EAX=0 同形）。运行支＝
+    /// `remaining = soft_sub(due_time, family_now())`（vt+0x18：`[node+4] −
+    /// [时间源+0x40]`）→`elapsed = soft_sub(timeout, remaining)`（vt+0x1c
+    /// 0x6f043460 同软减 0x6f0528b0）；暂停/未启动支＝产品显式剩余
+    /// （`+0x50`＝`paused_remaining`）同式外层软减。体内零钳形——负值原样
+    /// 保留（与 `TimerExtRecord::remaining/elapsed` 的 E-0327 对拍钳位分立）。
+    /// `live_remaining_override`＝vt+0x18 显式注入面，沿用既有约定。
+    fn timer_elapsed_e0231(&self, handle: i32) -> f32 {
+        if !self.timers.contains_key(&handle) {
+            return 0.0;
+        }
+        let Some(rec) = self.player_trig_geom.timers_units.timer_ext.get(&handle) else {
+            return 0.0;
+        };
+        let remaining = if rec.running {
+            rec.live_remaining_override
+                .unwrap_or_else(|| soft_sub(rec.due_time, self.family_now()))
+        } else {
+            rec.paused_remaining
+        };
+        soft_sub(rec.timeout, remaining)
+    }
+
     pub(super) fn call_timers(
         &mut self,
         name: &str,
@@ -297,12 +325,17 @@ impl TickExecCore {
                     GetExpiredTimerOutcome::SessionSlot5 { value } => Ok(handle_slot(value as i32)),
                 }
             }
-            // FUN_6f1f8f50→FUN_6f2148d0：计算体未逐——结构化拒（不产 elapsed）。
-            "TimerGetElapsed" => Err(unsupported(
-                name,
-                "FUN_6f2148d0 elapsed 计算体未取（E-0231 K 沿留）",
-                va::FN_TIMER_ELAPSED_BODY,
-            )),
+            // FUN_6f1f8f50→FUN_6f2148d0 elapsed 核（E-0231 增补（JGAP-EV）
+            // Q3 定谳）：解析门 miss→0.0f；运行支 remaining=soft_sub(due,now)
+            // →elapsed=soft_sub(timeout,remaining)（两次 f32 软减、负结果
+            // 保留）；暂停/未启动支读产品显式剩余（+0x50）同式外层软减。
+            "TimerGetElapsed" => {
+                let value = self.timer_elapsed_e0231(handle_arg(args, 0));
+                Ok(Slot {
+                    kind: slot_kind::REAL,
+                    value: value.to_bits() as i32,
+                })
+            }
 
             // FUN_6f1df790（E-0292 定谳，拒面解锁）：解析门 FUN_6f1d0dd0
             // 三重静默门（句柄 miss→静默；句柄表 [ctx+0x19c] 12B/句柄基

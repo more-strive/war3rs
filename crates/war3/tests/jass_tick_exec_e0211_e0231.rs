@@ -374,21 +374,20 @@ fn gate_pause_and_non_jass_families() {
 
 // ===== 5) 未支持 native 结构化失败（禁静默 0 槽） =====
 
-/// TimerGetElapsed（计算体未逐）/表内未转录体/表外名——三类全部结构化拒
-/// （锚透出），运行中止非静默 0。
+/// 表内未转录体/表外名——两类结构化拒（锚透出），运行中止非静默 0。
 ///
 /// 表内未转录体样板＝桥级台账**现场取样**（[`common::native_ledger`]，
 /// GREEN-W 2026-12-03）：此前硬编码的 CaptainAtGoal（E-0330 R79 入桥退役）→
 /// FirstOfGroup（E-0327 P4）→DestroyTimer（E-0292）→UnitDamageTarget（E-0318
 /// U5）→GetAttacker／ForceEnumAllies（E-0328 R80）每名都在入桥当轮转红——
 /// 「当下未取证」是台账属性，不是名的属性。全表清零时该臂 skip 并说明原因。
+///
+/// TimerGetElapsed 已由 E-0231 增补（JGAP-EV）Q3 落真读数，不再属本测拒面
+/// （正向向量见 [`timer_get_elapsed_reads_elapsed_e0231`]）。
 #[test]
 fn unsupported_natives_fail_structured() {
     use war3::script_runtime::stream_vm::NativeBridge;
     let mut core = TickExecCore::new();
-    let h = core.try_call("CreateTimer", &[]).expect("CreateTimer 在档");
-    let err = core.try_call("TimerGetElapsed", &[h]).unwrap_err();
-    assert_eq!(err.anchor, 0x6f21_48d0, "elapsed 计算体锚");
     match common::native_ledger::pick_unsupported() {
         Some(sample) => {
             let err = core.try_call(sample.name, &[]).unwrap_err();
@@ -407,8 +406,8 @@ fn unsupported_natives_fail_structured() {
     }
     let err = core.try_call("NoSuchNative", &[]).unwrap_err();
     assert_eq!(err.anchor, 0, "表外名锚 0");
-    // VM 面：0x15 中止运行（VmError::NativeUnsupported——CreateTimer 过桥后
-    // TimerGetElapsed 结构化拒，非静默 0 槽）。
+    // VM 面：TimerGetElapsed 过桥后正常返回（旧 NativeUnsupported 中止面
+    // 已由 JGAP-EV Q3 消费闭合——CreateTimer 未启动态＝产品零态 0.0）。
     let src = "type timer extends handle
 function f takes nothing returns nothing
     local timer t = CreateTimer()
@@ -421,18 +420,102 @@ endfunction
     let mut domain = TickExecDomain::new();
     match domain.run_named(&program, "f") {
         boot::RunOutcome::Ran { result, .. } => match result {
-            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
-                name,
-                anchor,
-                ..
-            }) => {
-                assert_eq!(name, "TimerGetElapsed");
-                assert_eq!(anchor, 0x6f21_48d0);
-            }
-            other => panic!("应结构化拒：{other:?}"),
+            Ok(exit) => assert_eq!(exit.code, EXIT_COMPLETED, "VM 正常跑完"),
+            Err(e) => panic!("TimerGetElapsed 不应中止：{e:?}"),
         },
         other => panic!("{other:?}"),
     }
+}
+
+/// TimerGetElapsed（0x6f1f8f50→FUN_6f2148d0）读数（E-0231 增补（JGAP-EV）
+/// Q3 定谳）——正常 native 入口四向量：
+///
+/// - 解析门 miss→0.0（0x6f1f8f50 null→EAX=0 位型）；
+/// - 运行支 `soft_sub(timeout, soft_sub(due, now))`：(10, 12.5, 5.25)→2.75；
+/// - 暂停支对显式剩余（`+0x50`）外层软减：timeout=10、remaining=4.25→5.75；
+/// - 精度向量 (0.3, 0.7, 0.1)：引擎软浮点 f32 真值 0xBE999998
+///   （−0.2999999523162842；emu E1b，非 f64 朴素 0xBE99999A）——负结果保留。
+#[test]
+fn timer_get_elapsed_reads_elapsed_e0231() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+
+    let int = |v: i32| Slot {
+        kind: slot_kind::INTEGER,
+        value: v,
+    };
+    let real = |v: f32| Slot {
+        kind: slot_kind::REAL,
+        value: v.to_bits() as i32,
+    };
+    let elapsed = |core: &mut TickExecCore, h: i32| {
+        let out = core
+            .try_call("TimerGetElapsed", &[h_slot(h)])
+            .expect("TimerGetElapsed 在档");
+        assert_eq!(out.kind, slot_kind::REAL, "返回型 R");
+        f32::from_bits(out.value as u32)
+    };
+
+    let mut core = TickExecCore::new();
+    // ① 解析门 miss→0.0（0.0f 位型 0x00000000）。
+    assert_eq!(
+        elapsed(&mut core, 0x7777).to_bits(),
+        0x0000_0000,
+        "无效句柄→0.0"
+    );
+    let out = core
+        .try_call("TimerGetElapsed", &[])
+        .expect("空参＝句柄 0 解析 miss");
+    assert_eq!(out.value, 0, "空参→0.0");
+
+    // ② 运行支：CreateTimer→TimerStart(now=2.5,timeout=10)→now=5.25。
+    let h = core.try_call("CreateTimer", &[]).unwrap().value;
+    core.timer_domain.families[0].now_040 = 2.5;
+    core.try_call("TimerStart", &[h_slot(h), real(10.0), int(0), int(0)])
+        .expect("TimerStart 在档");
+    core.timer_domain.families[0].now_040 = 5.25;
+    assert_eq!(
+        elapsed(&mut core, h),
+        2.75,
+        "due=12.5−now=5.25→remaining=7.25"
+    );
+
+    // ③ 暂停支：now=0 启动，now=5.75 暂停（显式 remaining=4.25）。
+    let p = core.try_call("CreateTimer", &[]).unwrap().value;
+    core.timer_domain.families[0].now_040 = 0.0;
+    core.try_call("TimerStart", &[h_slot(p), real(10.0), int(0), int(0)])
+        .expect("TimerStart 在档");
+    core.timer_domain.families[0].now_040 = 5.75;
+    core.try_call("PauseTimer", &[h_slot(p)])
+        .expect("PauseTimer 在档");
+    assert_eq!(elapsed(&mut core, p), 5.75, "timeout=10−remaining=4.25");
+
+    // ④ 精度向量：TimerExtRecord 显式注入 (timeout, due, now)=(0.3,0.7,0.1)。
+    let q = core.try_call("CreateTimer", &[]).unwrap().value;
+    {
+        let rec = core
+            .player_trig_geom_mut()
+            .timers_units
+            .timer_ext
+            .entry(q)
+            .or_default();
+        rec.timeout = 0.3;
+        rec.due_time = 0.7;
+        rec.running = true;
+        rec.paused_remaining = 0.0;
+        rec.live_remaining_override = None;
+    }
+    core.timer_domain.families[0].now_040 = 0.1;
+    assert_eq!(
+        elapsed(&mut core, q).to_bits(),
+        0xBE99_9998,
+        "引擎软浮点真值（emu E1b；e0231.md 文字 0xBD999998 为笔误）"
+    );
+    assert_eq!(
+        f32::from_bits(0xBE99_9998),
+        -0.299_999_95_f32,
+        "负结果保留（体内零钳形）"
+    );
 }
 
 // ===== 6) 锚与键对合（单源钉值） =====
