@@ -1,0 +1,90 @@
+E-0264 增补四（SELVIS-EV）选圈槽显隐/析构/刷新输入静态摘要 — probe_e0264d_selvis_static.py（2026-12-07）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+方法: 零桥 PE 直读＋capstone 5.0.7（DELTA_TEXT=0x6F000C00／DELTA_DATA=0x6F001800；零 REA job、零 War3.exe、零运行期探针）
+结论: PASS=46 FAIL=0（--check 逐字节一致）
+注: [reg+0x4c] 本二进制为 disp8 编形（0x4c≤127），disp32 字节扫描恒 0——+0x4c 普查走函数序言（55 8B EC）锚定指令级。
+
+════ §1 U-SP1 裁决：FUN_6f76f910=按旗显隐设体（t3/t5「隐藏」标注收窄） ════
+[S1.1] CUnit vt 0x6fa4a704 槽表补正：+0xe0=0x6f666ce0（真渲染位置槽）、+0xe4=0x6f650050（t1 的 +0xe0 记载错位=勘误候选）、
+       +0x188=0x6f66e9c0、+0x1c4=0x6f67a1e0（vt+0x1c4=尺度计算非「停」）、+0x108=0x6f67a1d0、+0x88=0x6f653150。
+[S1.2] FUN_6f76f910(ECX=柄, EDX=旗)：push edx/push ecx spill→FUN_6f771060 ctx→mov ecx,eax→call FUN_6f73ddc0→ret。
+       非「隐藏壳」＝显隐设体：旗经 spill 成为 ddc0 第二栈参（t3/t5 标注收窄=旗 0 支才是隐藏）。
+[S1.3] FUN_6f73ddc0(this=ctx=esi, [ebp+8]=柄, [ebp+0xc]=旗) ret 8：eax=[ebp+8]；slot 基=[esi+0x2cc]+柄×160（lea eax+eax*4;shl 5）；
+       旗≠0→or dword [slot+4],2（bit1 SLOT_SHOWN 置）；旗==0→and dword [slot+4],0xfffffffd（bit1 清）。零其他位触碰、零脏位。
+[S1.4] ShowImage native 0x6f1f7e00（10 ins/22B）：ecx=[ebp+8]=柄、cmp ecx,-1 无效柄守卫（je 跳过）、edx=[ebp+0xc]=JASS flag、
+       尾跳 FUN_6f76f910——ShowImage(h,flag) 极性=flag≠0 显示。native 有守卫、内部生命周期调用无（见 V3）。
+[S1.5] 生命周期两支（FUN_6f637360）：取消支 @0x6f63745f xor edx,edx→call（旗=0=bit1 清=隐藏，cmp -1 守卫在前）；
+       重检支 @0x6f637443 mov ecx,[esi+0x48]→lea edx,[ebx+1]（ebx==0 支内=1）→call（旗=1=bit1 置=显示）——
+       U-SP3 描述的「再上色+隐藏」实为「再上色+显示」（Ghidra 无参显示折叠 edx）。上色对读=FUN_6f73c7c0(this,[ebp+8]=柄,[ebp+0xc]=&色 deref)→[slot+0x48]。
+[S1.6] FUN_6f76f910 E8 直呼 13 站 7 E8 宿主：0x6f637449/61（FUN_6f637360）+0x6f637605（FUN_6f637540）+0x6f63d941+0x6f67a51b
+       +0x6f67c545/5b/6d/8e（FUN_6f67c4d0=vt+0x80 show 体）+0x6f67c75d/83/8f（FUN_6f67c700）+0x6f680367；
+       t5 八宿主 census 对合（第 8 宿主=0x6f1f7e00 走 jmp 不在 E8 内）。
+
+════ §2 U-SP2 裁决：FUN_6f67a100=三圈重定标（非释放）；圈槽释放站=基类析构 ════
+[S2.1] FUN_6f67a100(param)：vt+0x1c4(param) 浮点返回→[ebp-4]=尺度；GEAR('SelectionCircle'@0x6f989524,'ScaleFactor'@0x6f98dc78)→[ebp-8]；
+       GEAR('AllyOffset'@0x6fa4acd8)×[ebp-8]+[ebp-4]→[ebp-8]（目标圈加项=AllyOffset×ScaleFactor+尺度；t4「FUN_6f02a2f0(0)²」精确化）。
+[S2.2] 三柄门 cmp [esi+0x44/0x48/0x278],[0x6fa4a100]（=0xffffffff=Ghidra「-1」折叠源）；柄≠-1→FUN_6f76f5f0(ecx=柄, edx=&[ebp-0x10])；
+       实参对=+0x44/+0x48→{[ebp-4],[ebp-4]}（vt 尺度）、+0x278→{[ebp-8],[ebp-8]}（GEAR 积+尺度）。
+[S2.3] 尾站 FUN_6f650b10(unit,param)（SEH 帧+FUN_6f6a0ad0+数组构造+FUN_6f1856f0 派发——逐站未逐=沿留）；ret 4。
+       函数零 FUN_6f736750/FUN_6f76eff0——t6「析构释放三圈柄」改判=三圈重定标（模型态变史域；vt+0x88 包装 0x6f653150 内 0x6f653165 站等 10 E8）。
+[S2.4] FUN_6f76f5f0(ecx=柄, edx=&{w,h})：c9d0(ctx,柄,&{w,h})→c8d0(origin 0.5×[0x6f950d88])→FUN_6f72d160 读 bit8→
+       FUN_6f703a70(ecx=&{w,h}[ebp-0x11c], edx=名缓冲[ebp-0x108], push 0x104, push bit8现值)→FUN_6f73ca20(柄,名缓冲)→FUN_6f771125(/GS 尾)。
+       Ghidra 显示 uVar6=0 勘误：Dotted=bit8 现值（重建保留变体）。
+[S2.5] FUN_6f73c9d0 尺寸 setter：[slot+0x20/0x24]=*edx 对＋FUN_6f7176c0 索引＋or [slot+4],8 脏位；ret 8。
+[S2.6] FUN_6f72d160(ctx,柄)=(slot_flags>>8)&1＝bit8 读站——e0300 增补（SPLAT-EV）C 节「bit8 绘制链无读者」翻案候选：重建链读者在档。
+[S2.7] CUnit ctor FUN_6f643580：基类 FUN_6f6324f0→[esi]=0x6fa4a118（基类 vt，0x6f6435ad）→+0x44=[0x6fa4a100]=-1、+0x48=-1、
+       +0x4c=0（0x6f6435c3）、+0x50=0→[esi]=0x6fa4a704（CUnit vt 换装，0x6f6435d1）→+0x54..。
+       基类带=呈现句柄带（vt 0x6fa4a118 TD 名 CSharedVisionData 族；独立实例构造 FUN_6f637190/6f637220、派生变体 FUN_6f637d70→0x6fa4a2ec）。
+[S2.8] 基类析构 FUN_6f637140＝圈槽释放站：FUN_6f633620→+0x44≠-1→FUN_6f76eff0(@0x6f637150)、+0x48≠-1→FUN_6f76eff0(@0x6f63715d)→
+       尾跳 [vt+0x184]（+0x278 不在此体）。FUN_6f76eff0 E8 17 站（阴影/叠层释放薄壳族）。FUN_6f736750 E8 8 站。
+       FUN_6f67a100 E8 10 站=0x6f4a557d/0x6f4aea5d/0x6f4c5f01/0x6f4d09d7/0x6f57f9d8/0x6f589e63/0x6f6243f1/0x6f62ec12/0x6f653165/0x6f6542ab。
+
+════ §3 U-SP3 定谳：vt+0x188=本机本地选表成员判定 ════
+[S3.1] vt+0x188=FUN_6f66e9c0(this=unit)：FUN_6f1c3330(ecx=[0x6fbe4238], push u16[game+0x28])＝[基+arg*4+0x58] 槽记录→
+       FUN_6f272c50(ecx=[记录+0x34], push unit)＝add ecx,0x1e8 尾跳 FUN_6f272bc0。
+[S3.2] FUN_6f272bc0(set+0x1e8, unit)：unit 有效（FUN_6f037350 槽域解析→[obj+0xc]==0x2b61676c 'glab' tag 门→[槽+0x20]==0 非隐藏门）→
+       链表 [set+0xc] 逐项 [项+8]==unit 命中返 1，链尾返 0。e0328「本地选表 [sel+0x1e8]」字节对合。
+[S3.3] 生命周期重检站 @0x6f637413 call [eax+0x188]；分支=edi==0→隐藏支／eax≠0→零动作／eax==0→ColorNeutral 再上色＋旗=1 显示。
+       语义＝UI 选旗过但本机本地选表未命中（表更新时序滞后窗口）→视为未选稳定态：重上中性色＋确保显示。
+[S3.4] FF /2 disp32 0x188 间接调用全 .text 恰 4 站：0x6f470bbe/0x6f637413/0x6f67c52b/0x6f75c8e8。
+
+════ §4 U-SP4 定谳：可走旗/位置来源＋unit+0x4c=脉冲恒高接管旗 ════
+[S4.1] 真 vt+0xe0=FUN_6f666ce0(this,[ebp+8]=&pos12B,[ebp+0xc]=A,[ebp+0x10]=B,[ebp+0x14]=&flag) ret 0x10：
+       *flag=(unit+0x280>>1)&1（bit1）＝可走旗来源；pos=unit+0x284/0x288/0x28c 12B 直拷（缓存渲染位置）；
+       A==0 或 B==-1 早退（生命周期传 (·,0,-1,·)、FUN_6f637730 传 (·,1,-1,&flag) 均走早退）；否则 vt+0xe4（FUN_6f650050）转发。
+[S4.2] FUN_6f637730 每帧站：双柄≠-1 门→vt+0xe0→flag≠0→GEAR('SelectionCircle','ImageWalkableZOffset'@0x6f98dc84) else 0.0→zOff；
+       对 +0x44/+0x48 两柄：cmp [esi+0x4c],0（站 0x6f63779b/0x6f6377d7）——==0→FUN_6f76f520(柄,zOff)（0x6f6377a7/0x6f6377e8）→
+       FUN_6f76f540(柄,&pos) 无条件；≠0→GEAR 死载 fstp st(0)（位置写仍执行）。
+[S4.3] FUN_6f76f520 薄壳：delta=[ebp+8]→栈；spill EDX=旗/ECX=柄→FUN_6f73c7e0(柄,旗,z)＝SetImageConstantHeight；FUN_6f76f540→FUN_6f73c910。
+[S4.4] unit+0x4c=脉冲恒高接管旗：CUnit ctor FUN_6f643580 零初始化（基类带）；置 1 站两枚=FUN_6f67a2e0 脉冲臂 @0x6f67a4df
+       （FUN_6f336c50()>0→FUN_6f76f520(edx=1,delta=[edi+0x210] 差值)→mov [edi+0x4c],1）＋驱动 FUN_6f6740d0 @0x6f674165；
+       读站=FUN_6f637730 双站＋FUN_6f680050（同门同 GEAR 死载形，vt+0xe8 高度+FUN_6f669ca0 位置查询变体）；
+       清零站（CUnit-this 侧）归属未逐＝沿留。
+[S4.5] [reg+0x4c] 指令级写站普查（序言锚定全 .text）=334 站、单元带 0x6f5e..0x6f6b=49 站含 CUnit-this 三站；其余宿主多类同偏移（0x6f61f760/0x6f614920 等）
+       类归属未逐＝沿留。disp32 直写字节扫描恒 0＝disp8 编形（探针注）。
+[S4.6] 驱动 FUN_6f6740d0：ebx=(unit+0x48==-1)；esi=[ebp+8]&[gameobj+0x29c]→FUN_6f637360（唯一 E8 caller 0x6f6740ff）；
+       esi==0→and [unit+0x280],0xfffffeff（闪选圈旗清站 @0x6f674108，0x280 bit8=闪选旗——增补一 FUN_37a400 |=0x100 对合）；
+       FUN_6f30e9a0()==0 门→闪选带。
+[S4.7] 基类家族多态：vt 0x6fa4a118 槽 +0xe0=0x6f634bd0／+0x108=0x6f637520／+0x188=0x6f637300／+0x1c4=0x6f63a750——
+       FUN_6f637360/6f637540 的 vt 调用在基类实例/CUnit 实例分派不同目标；本档 U-SP1..4 结论对 CUnit 实例成立。
+       FUN_6f637540 E8 直呼 0（间接/vtable）；FUN_6f637360 E8 直呼恰 1=0x6f6740ff。
+[S4.8] 跨域登记（勘误候选，归 E-0213/E-0231 归属窗）：FUN_6f30e9a0＝FUN_6f04efb0(0xd)→[+0x10]→[+8]→cmp [x+0x610],1;sete；
+       相机门 FUN_6f26b620 字节=test eax,eax;jne 0x6f27dc10（≠0 取支=cmp [0x6fbe4fd0],0→FUN_6f27d450/6f27d6e0 平移）→E-0231「≠0=在局」相机侧成立；
+       而生命周期 FUN_6f637360 建圈/重检双支与驱动 FUN_6f6740d0 闪选带均在 ==0 支——+0x610 语义两读冲突=归属窗裁决（本档只钉字节）。
+
+════ 验收向量（消费窗契约；预期全自本摘要字节钉） ════
+V1 隐藏→再显示：新选（ebx=柄==-1）→FUN_6f6740d0→FUN_6f637360 建圈支（FUN_6f76d5f0→槽 flags 0xb、unit+0x48=柄、ColorNeutral 首上色）→
+   取消（esi==0）→FUN_6f76f910(柄,0)→and ~2（0xb→0x9），柄不变（无 -1 写站）→再选（esi≠0、柄≠-1 建圈支跳过）→
+   vt+0x188()==0（本机表未命中）→ColorNeutral 再上色＋FUN_6f76f910(柄,1)＝or 2（bit1 复位）；vt+0x188()≠0→零动作（bit1 维持现值）。
+   产品映射：deselect→槽 flags 清 bit1 保留关联；reselect→membership==0 臂复位 bit1、membership==1 臂零动作；重建门=柄==-1。
+V2 释放→复用：基类析构 FUN_6f637140：+0x44/+0x48≠-1→FUN_6f76eff0→FUN_6f736750 remove（销毁纹理、清 bit0）→槽立复用（A 节① bit0 扫描）；
+   FUN_6f67a100=重定标非释放（模型态变史域，尺度源=vt+0x1c4/GEAR）；产品 release=FUN_6f736750 remove 对齐；无效应向量=柄==-1 时零调用。
+V3 无效槽：(a) native 面 ShowImage cmp -1 守卫=无操作；(b) 内部面 FUN_6f637360 重检支旗=1 调用无 -1 守卫——柄==-1 时 ddc0 计算
+   [ctx+0x2cc-160+4] 越界形（建圈支先行使柄有效；纹理装载败→FUN_6f76d5f0 返 -1→同调用重检支越界=引擎边界面，产品不镜像）；
+   (c) FUN_6f637730/基类析构/FUN_6f680050 各站 -1 门齐备。
+
+════ 沿留（不造占位） ════
+R1 unit+0x4c 清零站 CUnit-this 归属（指令级普查 334 站中单元带 49 宿主逐个定性；若运行期恒 0 则 else 支死形）；
+R2 FUN_6f650b10 体级（通知面）；R3 vt+0xe4=FUN_6f650050 的调用方（vt+0xe0 转发支外）；R4 +0x4c 同偏移他类宿主归属；
+R5 FUN_6f30e9a0 +0x610 极性（E-0213/E-0231 域）；R6 FUN_6f637540 调用方（零 E8＝间接/vtable）；R7 FUN_6f637300/0x6f63a750 基类槽体；
+R8 基类独立实例（FUN_6f637190/220，TD 0x6fbada3c）与 0x6fa4a2ec 派生类的业务身份。
