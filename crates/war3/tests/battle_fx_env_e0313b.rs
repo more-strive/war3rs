@@ -495,6 +495,11 @@ fn e9_lightning_geometry_vectors() {
         tex_coord_scale: 2.0,
         duration: 3.0,
         dirty: true,
+        points: Vec::new(),
+        verts_b: Vec::new(),
+        uv: Vec::new(),
+        index_words: Vec::new(),
+        uv_phase: 0.0,
         texture_path: None,
         active: true,
     };
@@ -535,13 +540,17 @@ fn e9_lightning_geometry_vectors() {
         "末状态 {{0xee721ed6, 0x34708874}}"
     );
 
-    // 未播种 → None（专用槽开局状态＝证据洞，不设默认）
+    // E12（EV3 B 节定谳，取代本窗原「未播种返 None」段）：专用 RNG 槽开局 {0,0}
+    // ＝播种站 FUN_6f019200 init(0)、CRT 表 0x6f9509c8 注册＝BSS 零态。
     let mut mgr2 = LightningManager::new();
-    mgr2.records.push(rec);
-    assert!(
-        mgr2.generate_geometry(1).is_none(),
-        "未播种返 None（开局状态未取证）"
+    let r0 = mgr2.segment_rng.expect("E12 开局默认已播种");
+    assert_eq!(
+        (r0.value, r0.index_word),
+        (0x0000_0000, 0x0000_0000),
+        "开局 {{0,0}}（emu S.pre-init/post-crt-init/init0-model）"
     );
+    mgr2.records.push(rec);
+    assert!(mgr2.generate_geometry(1).is_some(), "默认开局可生成");
 }
 
 // ══════════════════════════════ E10 (c) ctor 初值与写核注记 ══════════════════════════════

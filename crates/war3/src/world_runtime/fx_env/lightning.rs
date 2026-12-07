@@ -1,5 +1,7 @@
 //! E2 闪电管理器与 `Splats\LightningData.slk`（E-0313 Q2；`e0313-fx-env-emu.txt` B1–B5）
-//! ＋E9 段几何生成核（E-0313 增补 D 节；`e0313b-fxenv-ev2-emu.txt` T3 4/4）。
+//! ＋E9 段几何生成核（E-0313 增补 D 节；`e0313b-fxenv-ev2-emu.txt` T3 4/4）
+//! ＋E9b 每帧体与壳（E-0313 增补 FXENV-EV3 A 节；`e0313c-fxenv-ev3-emu.txt` F 5/U 16/M 2）
+//! ＋E12 专用 RNG 开局（FXENV-EV3 B 节；emu S 4/4）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -12,12 +14,36 @@
 //!   `inv = 1.0f/(n−1)`＝1/段数；乘序＝先 `d×(float)i`、再 `×inv` 两步 f32；噪声
 //!   `f=(rand & 0x7fffff) | 0x3f800000 ∈[1,2)`、`rand<0 ⇒ 2−f 否则 f−2 ∈(−1,1]`；
 //!   `pts[i] = A + d×i×inv + noise×(NoiseScale×len)`；`pts[0]=A`、`pts[n−1]=B`；
+//!   点积求和序 mulss×3＋addss×2＝(dx²+dy²)+dz²、结合序「先 A 加基向量、再原地逐分量加噪声」、
+//!   噪声幅度系数＝NS×len（EV3 A 节非对角向量 A=(10,20,30),B=(110,120,30) 逐位钉定）；
 //! - **专用 RNG 槽 `0x6fbf16a0`**（≠ JASS 全局流 `[0x6fbc5fb0]`）：核与 E-0253 增补二·4 同式
-//!   （复用 [`TableRng`]）；**开局状态与播种站未取证**（静态摘要 §5 四站 imm32 引用中
-//!   `0x6f019203` 未定性；执行台 T4 记录的 `{0xee721ed6, 0x34708874}` 是 T3 跑完 18 步后的
-//!   末状态＝同台残留）——产品做成显式输入，**不设开局默认值**，未播种时生成返 `None`；
-//! - 每帧体 `FUN_6f87b3b0`（fmod 相位／脏位门／0.75·0.25 抖动）只有概述级转录、无执行台向量
-//!   ＝未消费（FXENV-EV3 待配向量）；`Duration` 无逐帧消费定谳（仅元数据＋getter）。
+//!   （复用 [`TableRng`]）；**开局状态定谳 `{0,0}`**（FXENV-EV3 B 节：播种站 `FUN_6f019200`
+//!   `push 0; mov ecx,0x6fbf16a0; call FUN_6f1ae7e0`，经 CRT 初始化表 `0x6f9509c8` 注册静态执行，
+//!   `init(0)={0,0}`＝BSS 零态；EV2 T4 记录的 `{0xee721ed6, 0x34708874}`＝T3 单台跑完 18 步残留，
+//!   emu S 节复现勘误定谳）——产品默认 `from_state(0, 0)`，`seed_segment_rng`/`set_segment_rng_state`
+//!   保留显式覆盖口；
+//! - **E9b 每帧体 `FUN_6f87b3b0(rec, dt)`**（FXENV-EV3 A 节全式）：
+//!   ① fmod 相位：`TexCoordScale==0 → [+0x7c]=0`（ucomiss 相等支）；否则 f32 和
+//!   `dt+phase`（addss 先行）→ cvtps2pd → CRT fmod（f64，保号可负无钳制，NaN 除数走 fmod 支）
+//!   → fstp dword（double→f32 舍入）；
+//!   ② 脏位门 `cmp [+0x48],0; je`（置脏站＝Create ctor 0x6f879f6f＋装填体三站＋Move 两站
+//!   0x6f87a813/a836＋记录 setter 三站；**SetColor 不置脏**＝FUN_6f87b1e0 仅写 [+0x38]）：
+//!   重生成＝生成核写入点向量 `[+0x4c]`（resize 精确配额 count=cap=n）→ **UV/索引装配**
+//!   （缓存键 `cmp 2n,[esi+0x68]`＝UV 向量 cap，相等跳过装配直达清脏——**重生成照跑**；
+//!   `inv=1/(2n−2)`；主环 `u=(float)edx×inv`、`pair[2k]=(u,0.0)`、`pair[2k+1]=(u,1.0)`；
+//!   索引字身份序 0..2n−1；尾段常量覆写 4 对 `(0,0.5)×2`、`(1.0,0.5)×2`——EV2 D 节
+//!   「v=1.0f/0.5f 交替」勘误为内点 v=0.0/1.0、首末列 4 对 v=0.5；+0x58 12B 向量 resize
+//!   零填充本帧体不写值）→ 清脏 `[+0x48]=0`（两路汇合）；
+//!   ③ 每帧无条件：全局缓冲 `0x6fbf16a8` 惰初始化（`[0x6fbf16b4]` bit0 门＋FUN_6f77121f
+//!   静态析构登记＝引擎内存管理机制，产品无观察差）→ 生成核二次写入缓冲（同 RNG 流）
+//!   → 混合环 i=1..n−1（**点 0 锚定**）：`rec[i]=rec[i]×0.75f+buf[i]×0.25f`
+//!   （各自 mulss 先行、addss 合成，两步 f32）——脏帧即使 UV 缓存命中也先重生成 rec 点再混合
+//!   （帧序＝gen1→[缓存键]→gen2→blend）；
+//! - **壳 `FUN_6f87b640(mgr, dt)`**：`[mgr+4]` 计数、**逆序 dec 遍历** count−1→0；
+//!   `[mgr+0x28]` 旗表 0 跳过（销毁记录整帧不参与，含相位推进）；dt 值传参逐记录同值
+//!   （emu M.order 处理序 [slot2, slot0]）；调用边＝环境总推进 `FUN_6f770670` 尾段 0x6f770705；
+//! - `Duration`(+0x44) 无逐帧消费定谳维持（EV3 A 节复核：读站恰 2 getter 0x6f87a786/0x6f87a79c，
+//!   写站创建体 0x6f87a3e9 与 CSplatEmitter 重置 0x6f87b965；每帧体全式零 +0x44 访问）。
 
 use std::collections::BTreeMap;
 
@@ -146,26 +172,61 @@ pub struct LightningRecord {
     pub noise_scale: f32,
     pub tex_coord_scale: f32,
     pub duration: f32,
+    /// `+0x48` 脏位（Create ctor/装填体、Move 端点写、记录 setter 置 1；SetColor 不置脏；
+    /// 每帧体重生成后清 0＝门读站 0x6f87b3fc／清站 0x6f87b558）。
     pub dirty: bool,
+    /// `+0x4c` 点向量 `{count, cap, array}`（重生成 resize 精确配额 count=cap=n；
+    /// 混合环就地改写 i=1..n−1，点 0 锚定）。
+    pub points: Vec<[f32; 3]>,
+    /// `+0x58` 12B 元素向量（装配 resize 零填充，每帧体不写值）。
+    pub verts_b: Vec<[f32; 3]>,
+    /// `+0x64` UV 对向量（count=cap=2n；缓存键＝引擎 `[+0x68]` cap）。
+    pub uv: Vec<[f32; 2]>,
+    /// `+0x70` u16 索引字向量（装配=身份序 0..2n−1）。
+    pub index_words: Vec<u16>,
+    /// `+0x7c` UV 相位累计（每帧体步①：fmod(dt+phase, TexCoordScale)）。
+    pub uv_phase: f32,
     pub texture_path: Option<String>,
     pub active: bool,
 }
 
 /// 闪电管理器（`[FUN_6f770f50()+0x34]`；句柄=`索引 + 1`，`0`＝空）。
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct LightningManager {
     pub table: LightningDataTable,
     pub records: Vec<LightningRecord>,
     pub free_indices: Vec<usize>,
-    /// **E9 闪电专用 RNG 槽**（引擎 `0x6fbf16a0`，`{值, 索引字}`，核＝[`TableRng`]）。
-    /// 显式输入：**不设开局默认值**——专用槽的静态初始化与播种站未取证
-    /// （静态摘要 §5 的 `0x6f019203` 一站未定性；执行台记录的 `{0xee721ed6, 0x34708874}`
-    /// 是 T3 同台跑完 18 步后的末状态残留，非开局状态）。未播种时生成返 `None`。
+    /// **E9b 全局混合缓冲**（引擎 `0x6fbf16a8` `{count, cap, array}`；惰初始化门
+    /// `[0x6fbf16b4]` bit0＋FUN_6f77121f 静态析构登记＝引擎内存管理机制，产品首用即分配
+    /// 无观察差）。每帧无条件二次生成写入，供 0.75·0.25 抖动混合。
+    pub blend_buffer: Vec<[f32; 3]>,
+    /// **E12 闪电专用 RNG 槽**（引擎 `0x6fbf16a0`，`{值, 索引字}`，核＝[`TableRng`]）。
+    /// 开局状态定谳 `{0, 0}`（FXENV-EV3 B 节：播种站 `FUN_6f019200` `init(0)`、
+    /// CRT 初始化表 `0x6f9509c8` 注册＝BSS 零态；EV2 T4 的 `{0xee721ed6, 0x34708874}`
+    /// 是 T3 单台 18 步残留，emu S 节勘误定谳）。`seed_segment_rng`/`set_segment_rng_state`
+    /// 保留显式覆盖口。不与 JASS 全局流/粒子/精灵选序共用（E-0328/EV3 B 引用普查）。
     pub segment_rng: Option<TableRng>,
     /// 审计轨迹：地面高查询序 `(x, y)`（验证先终点后起点）。
     pub ground_z_log: Vec<(f32, f32)>,
     /// 审计轨迹：可见性查询序 `(x, y)`（验证先起点后终点）。
     pub visibility_log: Vec<(f32, f32)>,
+    /// 审计轨迹：`advance` 逐帧处理序（壳 `FUN_6f87b640` 逆序遍历观察，emu M.order）。
+    pub advance_order_log: Vec<usize>,
+}
+
+impl Default for LightningManager {
+    fn default() -> Self {
+        Self {
+            table: LightningDataTable::default(),
+            records: Vec::new(),
+            free_indices: Vec::new(),
+            blend_buffer: Vec::new(),
+            segment_rng: Some(TableRng::from_state(0, 0)),
+            ground_z_log: Vec::new(),
+            visibility_log: Vec::new(),
+            advance_order_log: Vec::new(),
+        }
+    }
 }
 
 impl LightningManager {
@@ -233,6 +294,11 @@ impl LightningManager {
             tex_coord_scale: row.tex_coord_scale,
             duration: row.duration,
             dirty: true,
+            points: Vec::new(),
+            verts_b: Vec::new(),
+            uv: Vec::new(),
+            index_words: Vec::new(),
+            uv_phase: 0.0,
             texture_path: row.texture_path,
             active: true,
         };
@@ -371,6 +437,7 @@ impl LightningManager {
     // ===== E9 段几何生成（E-0313 增补 D 节；emu T3 4/4） =====
 
     /// 播种专用 RNG（`FUN_6f1ae7e0` init；E-0322 钉值 `{seed, (seed%61)<<2 | …}`）。
+    /// 引擎开机默认＝播种站 `FUN_6f019200` 的 `init(0)`（E12），本方法供显式覆盖。
     pub fn seed_segment_rng(&mut self, seed: u32) {
         self.segment_rng = Some(TableRng::from_seed(seed));
     }
@@ -438,14 +505,115 @@ impl LightningManager {
         Some(pts)
     }
 
-    /// 对句柄记录跑生成核并步进专用 RNG；未播种（开局状态未取证）返 `None`。
-    /// 每帧体 `FUN_6f87b3b0`（TexCoordScale 相位／脏位门重生成／0.75·0.25 抖动）只有
-    /// 概述级转录、无执行台向量＝未消费（FXENV-EV3 待配向量），本方法只承载生成核。
+    /// 对句柄记录跑生成核并步进专用 RNG。开局默认已按 E12 播种 `{0,0}`；
+    /// `segment_rng` 为 `None` 仅显式置空可达（防御路径，非引擎态）。
+    /// 完整每帧链路（相位/脏位门/UV 装配/抖动）走 [`LightningManager::advance`]。
     pub fn generate_geometry(&mut self, handle: i32) -> Option<Vec<[f32; 3]>> {
         let rec = self.get(handle)?.clone();
         let mut rng = self.segment_rng.take()?;
         let pts = Self::geometry_core(&rec, &mut rng);
         self.segment_rng = Some(rng);
         pts
+    }
+
+    // ===== E9b 每帧链路（E-0313 增补 FXENV-EV3 A 节；emu F 5/U 16/M 2） =====
+
+    /// **管理器逐记录壳 `FUN_6f87b640(mgr, dt)`**：`[mgr+4]` 计数、**逆序 dec 遍历**
+    /// i=count−1→0；`[mgr+0x28]` 旗表 0 跳过（＝`active=false`，销毁记录整帧不参与，
+    /// 含相位推进）；dt 值传参逐记录同值（emu M.order 处理序 [slot2, slot0]）。
+    /// 引擎调用边＝环境总推进 `FUN_6f770670` 尾段 0x6f770705。
+    ///
+    /// `segment_rng == None` 仅显式置空可达（引擎槽恒已初始化），整帧跳过＝防御路径。
+    pub fn advance(&mut self, dt: f32) {
+        let Some(rng) = self.segment_rng.as_mut() else {
+            return;
+        };
+        for i in (0..self.records.len()).rev() {
+            if !self.records[i].active {
+                continue;
+            }
+            Self::advance_record(&mut self.records[i], rng, &mut self.blend_buffer, dt);
+            self.advance_order_log.push(i);
+        }
+    }
+
+    /// **每帧体 `FUN_6f87b3b0(rec, dt)`**（EV3 A 节全式；返回＝重生成/抖动是否执行）：
+    ///
+    /// ① fmod 相位：`TexCoordScale == 0 → uv_phase = 0`（ucomiss 相等支，±0 同判）；
+    /// 否则 f32 和 `dt + uv_phase`（addss 先行）→ cvtps2pd → CRT fmod（f64，保号可负
+    /// 无钳制，NaN 除数走 fmod 支得 NaN）→ double→f32 舍入存回。
+    /// ② 脏位门：`dirty` 时重生成（生成核写入点向量，resize 精确配额 count=cap=n），
+    /// UV/索引装配仅在缓存键失配（引擎 `cmp 2n,[esi+0x68]`＝UV cap；产品 `uv.len()`
+    /// 在每次装配后恒==cap，故等价）时执行——**缓存命中帧重生成照跑**；然后清脏
+    /// （0x6f87b558 两路汇合）。装配：`inv=1/(2n−2)`、主环 `u=(float)edx×inv`、
+    /// `pair[2k]=(u,0.0)`、`pair[2k+1]=(u,1.0)`、索引字身份序、尾段常量覆写 4 对
+    /// `(0,0.5)×2`/`(1.0,0.5)×2`、`verts_b` 12B 零填充不写值。
+    /// ③ 每帧无条件：全局缓冲（惰初始化门产品无观察差）二次生成（同 RNG 流）→
+    /// 混合环 i=1..n−1（点 0 锚定）：`rec[i]=rec[i]×0.75f+buf[i]×0.25f`（各自 mulss
+    /// 先行、addss 合成，两步 f32）。
+    ///
+    /// 病态输入（截断后 `n<2`，仅 ASL≤0/非有限 len 可达）：引擎行为未取证，不写猜测
+    /// 分支——①已推进，②③不动、脏位保持、返 `false`（消费注记二口径延续）。
+    /// `Duration`(+0x44) 无逐帧消费（EV3 A 节复核），本函数零触碰。
+    fn advance_record(
+        rec: &mut LightningRecord,
+        rng: &mut TableRng,
+        blend_buffer: &mut Vec<[f32; 3]>,
+        dt: f32,
+    ) -> bool {
+        // ① fmod 相位（0x6f87b3c2 ucomiss/la/test 0x44/jnp；清 0 支 vs fmod 支）
+        if rec.tex_coord_scale == 0.0 {
+            rec.uv_phase = 0.0;
+        } else {
+            let sum = dt + rec.uv_phase;
+            rec.uv_phase = (f64::from(sum) % f64::from(rec.tex_coord_scale)) as f32;
+        }
+        // ② 脏位门（0x6f87b3fc cmp [esi+0x48],0; je 0x6f87b55f）
+        if rec.dirty {
+            let Some(pts) = Self::geometry_core(rec, rng) else {
+                return false; // 病态输入：引擎行为未取证，余段不动（脏位保持）
+            };
+            let n = pts.len();
+            rec.points = pts;
+            // UV/索引装配（0x6f87b411..b554；缓存键 0x6f87b442 cmp 2n,[esi+0x68]）
+            if 2 * n != rec.uv.len() {
+                let inv = 1.0f32 / ((2 * n - 2) as f32);
+                let mut uv = vec![[0.0f32; 2]; 2 * n];
+                for k in 0..n {
+                    let edx = 2 * k;
+                    let u = (edx as f32) * inv;
+                    uv[edx] = [u, 0.0];
+                    uv[edx + 1] = [u, 1.0];
+                }
+                // 尾段常量覆写 4 对（0x6f87b4ee v=0.5f / 0x6f87b51d u=1.0f）
+                uv[0] = [0.0, 0.5];
+                uv[1] = [0.0, 0.5];
+                uv[2 * n - 2] = [1.0, 0.5];
+                uv[2 * n - 1] = [1.0, 0.5];
+                rec.uv = uv;
+                rec.index_words = (0..(2 * n) as u16).collect();
+                // +0x58 12B 元素 resize 零填充；本帧体不写值（emu U.vecB-zero）
+                rec.verts_b = vec![[0.0f32; 3]; 2 * n];
+            }
+            rec.dirty = false; // 0x6f87b558 mov [esi+0x48],0（两路汇合清脏）
+        }
+        // ③ 每帧无条件（0x6f87b55f..b638）：缓冲惰初始化门（产品首用即分配）→
+        // 二次生成（0x6f87b5a1 push 0x6fbf16a8；同 RNG 流）→ 抖动混合环
+        let Some(buf_pts) = Self::geometry_core(rec, rng) else {
+            return false; // 病态输入：同②不猜分支（净帧点数恒≥2，实际不可达）
+        };
+        *blend_buffer = buf_pts;
+        let n = rec.points.len();
+        // 混合环 i=1..n−1（点 0 锚定不抖）：各自 mulss 先行、addss 合成，两步 f32
+        for i in 1..n {
+            let p = rec.points[i];
+            let b = blend_buffer[i];
+            rec.points[i] = [
+                p[0] * 0.75 + b[0] * 0.25,
+                p[1] * 0.75 + b[1] * 0.25,
+                p[2] * 0.75 + b[2] * 0.25,
+            ];
+        }
+        true
     }
 }

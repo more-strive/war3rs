@@ -17,6 +17,11 @@
 //! 显式逐帧推进入口＋E7 TextTag 逐帧老化/淡出/自动销毁（[`texttag`]）＋E8 贴花相位推进
 //! （[`image_splat`]）＋E9 闪电段几何生成核（[`lightning`]，专用 RNG 显式播种）＋
 //! E10 ctor 初值钉值注记（[`daynight`]，行为面不变）。
+//! E-0313 增补（FXENV-EV3 → FXENV-W4 消费，2026-12-07）：E9b 闪电每帧体与壳
+//! （fmod 相位／脏位门重生成＋UV·索引装配缓存键／全局缓冲二次生成＋0.75·0.25 抖动；
+//! 壳逆序遍历＋旗表跳过）与 E12 专用 RNG 开局 `{0,0}`（[`lightning`]）入
+//! [`FxEnvState::advance_frame`]（环境总推进 `FUN_6f770670` 内序：贴花链先、闪电尾段
+//! 0x6f770705 后）；pool₂ TextTag／天气仍不进本入口（另窗）。
 
 pub mod daynight;
 pub mod effect;
@@ -148,15 +153,19 @@ impl FxEnvState {
         }
     }
 
-    /// **显式逐帧推进入口**（E-0313 增补 B 节；帧宿主 `FUN_6f368480` 中段序）：
-    /// 先池₁ TextTag 推进（[`TextTagPool::advance`]），再环境推进里的贴花相位推进
-    /// （`FUN_6f770670 → FUN_6f742860 → FUN_6f7426d0` 链＝[`ImageSplatManager::advance_ubersplats`]）。
+    /// **显式逐帧推进入口**（E-0313 增补 B 节；帧宿主 `FUN_6f368480` 中段序＋环境总推进
+    /// `FUN_6f770670` 内序）：先池₁ TextTag 推进（[`TextTagPool::advance`]），再环境推进
+    /// 内的贴花相位推进（`FUN_6f770670 → FUN_6f771060 → FUN_6f742860 → FUN_6f7426d0`
+    /// 链＝[`ImageSplatManager::advance_ubersplats`]），尾段闪电逐帧链
+    /// （`FUN_6f770670` 尾段 0x6f770705 → 壳 `FUN_6f87b640`＝[`LightningManager::advance`]，
+    /// FXENV-EV3 A 节调用边）。
     ///
     /// 引擎 dt 源＝`[CGameUI+0x238]`（IdleTick 载荷累计，E-0231 事实G 写站；帧尾清零）
     /// ——**调用点接线不在本刀**（帧宿主 slot11 中段「dt 取 IdleTick 累计、帧尾清零」
-    /// 归帧宿主建模窗）；pool₂ TextTag／闪电／天气的逐帧推进不进本入口（另窗）。
+    /// 归帧宿主建模窗）；pool₂ TextTag／天气的逐帧推进不进本入口（另窗）。
     pub fn advance_frame(&mut self, dt: f32) {
         self.texttags.advance(dt);
         self.image_splat.advance_ubersplats(dt);
+        self.lightning.advance(dt);
     }
 }
