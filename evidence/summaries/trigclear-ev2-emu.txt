@@ -1,0 +1,56 @@
+== TRIGCLEAR-EV2 真字节执行对拍（uc_emu32 10/10 自检通过后运行）==
+
+-- T1 FUN_6f278690 真字节 ×2：插入位与链形（空链预置 {self,~self}）--
+[PASS] T1.首插后 [trig+0x40]=新节点  0x10000300
+[PASS] T1.首插后 [trig+0x44]=同一新节点（尾哨兵被写）  0x10000300
+[PASS] T1.nd1{+0,+4}=(+0x40端地址, ~self)  ['0x10000060', '0xefffff9f']
+[PASS] T1.nd1+8=wrp1（载荷链持）  0x100001c0
+[PASS] T1.wrp1 rc=1（借出归还平衡）  1
+[PASS] T1.二插后 [trig+0x40]=新节点（头插）  0x10000310
+[PASS] T1.nd2+0=nd1（旧向 prev）  0x10000300
+[PASS] T1.nd2+4=~self（新向尽头编码）  0xefffff9f
+[PASS] T1.[nd1+4]=nd2（新向链接）  0x10000310
+[PASS] T1.[trig+0x44]=nd1 保持（尾=最先添加）  0x10000300
+[PASS] T1.nd2+8=wrp2  0x10000220
+    链形终态：head[+0x40]=0x10000310 tail[+0x44]=0x10000300
+
+-- T2 FUN_6f278dc0 真字节：摘除序＋载荷 vt[0]=0x6f0218c0 真体全链（2 节点）--
+[PASS] T2.free 序=[ndA,ndB]（沿添加序）  [['0x10000200', '0x6fb887e8', '0xfffffffe', '0x0'], ['0x10000210', '0x6fb887e8', '0xfffffffe', '0x0']]
+[PASS] T2.D0 真链槽7 序=[wrpA,wrpB]（逐节点立即析构）  ['0x10000140', '0x100001a0']
+[PASS] T2.D0 真链域对象槽1 触发×2  ['0x100000e0', '0x100000e0']
+[PASS] T2.wrpA/wrpB rc 终态=0  [0, 0]
+[PASS] T2.终态 [trig+0x44]=~self（空）  0xefffff9f
+[PASS] T2.节点载荷槽清零（幂等写）
+
+-- T3 FUN_6f27a5e0 真字节：执行序＋TriggerActionNode[+8] 槽 rc（2 节点）--
+[PASS] T3.执行序=[wrpC,wrpD]（沿添加序）  ['0x10000240', '0x100002a0']
+[PASS] T3.[ctx+0x90]=1（在环旗）  1
+[PASS] T3.[ctx+0x68]=0/[ctx+0x6c]=0（实参写站）
+[PASS] T3.会话 +0x5c 链锚头插非空（TriggerActionNode 链）  0x10000330
+[PASS] T3.wrpC rc=2（链1＋环槽1；换载荷无 rc--＝每迭代新节点槽恒零）  2
+[PASS] T3.wrpD rc=2（同形）  2
+[PASS] T3.尾支真体桩触发（FUN_6f27b9a0 族被调）
+
+-- T4 载荷 vt[7] 真字节跳板内嵌 FUN_6f278dc0：执行中清空时序（3 节点）--
+[PASS] T4.跳板真字节嵌套恰 1 次（wrp1 执行中）  1
+[PASS] T4.free 序=[nd1,nd2,nd3]（执行中全链摘除）  [['0x10000370', '0x6fb887e8', '0xfffffffe', '0x0'], ['0x10000380', '0x6fb887e8', '0xfffffffe', '0x0'], ['0x10000390', '0x6fb887e8', '0xfffffffe', '0x0']]
+[PASS] T4.wrp1 D0 垫恰 1 次（执行中载荷被链 dec→0 析构）  1
+[PASS] T4.wrp2/wrp3 D0 真链槽7 各 1（未执行载荷全链析构）  ['0x100002b0', '0x10000310']
+[PASS] T4.wrp2/wrp3 rc 终态=0  [0, 0]
+[PASS] T4.wrp1 rc 终态=1（D0 后执行环槽 rc++ 回写）  1
+[PASS] T4.迭代器读已 free 节点 +4=解链清零值 0→尾支退出  0x0
+[PASS] T4.终态 [trig+0x44]=~self  0xefffff9f
+    T4 状态：slot7=['0x100002b0', '0x10000310'] d0stub=1 tail=3
+
+-- T6 FUN_6f279d30 真字节：FUN_6f27a5e0 实收 ECX/param_1 定谳＋计数域（2 节点）--
+[PASS] T6A.FUN_6f27a5e0 param_1=trig+0x3c  0x1000005c
+[PASS] T6A.param_2=[trig+0x78]  0x0
+[PASS] T6A.ECX=借出实例 ins6（非 trig）  0x100002c0
+    T6A 实收 ECX=0x100002c0（借出实例 ins6=0x100002c0）
+[PASS] T6B.壳级执行序=[wrpG,wrpH]（沿添加序）  slot7=['0x10000340', '0x10000460', '0x100004c0', '0x10000340'] wrpG=0x10000460 wrpH=0x100004c0
+[PASS] T6B.计数 +0x58=+0x5c=+0x60 各 +1  [1, 1, 1]
+[PASS] T6B.ctx 压槽 2=(2,trig)（FUN_6f26b980 栈参）  [['0x0', '0x2', '0x10000020']]
+[PASS] T6B.vt 槽2 (0x80274,0x80274) 记录  [['0x80274', '0x80274']]
+    T6B 状态：slot7=['0x10000340', '0x10000460', '0x100004c0', '0x10000340'] ctx_push=[['0x0', '0x2', '0x10000020']]
+
+-- 断言 39 项：PASS=39 FAIL=0 --

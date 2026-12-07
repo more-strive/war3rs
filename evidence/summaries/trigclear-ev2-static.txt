@@ -1,0 +1,53 @@
+== TRIGCLEAR-EV2 静态直读（盘面 Game.dll；基址 0x6f000000）==
+
+-- S1 FUN_6f1205ce/FUN_6f120628 导入桩（FF 25 disp32＝IAT 槽 VA）--
+    free#403 @0x6f1205ce bytes=ff25c8e5946f iat_slot=0x6f94e5c8（.rdata 节）
+[PASS] S1.free#403 FF 25 形  ff25c8e5946f
+[PASS] S1.free#403 IAT 槽 VA 落节内  .rdata
+    alloc#401 @0x6f120628 bytes=ff2578e6946f iat_slot=0x6f94e678（.rdata 节）
+[PASS] S1.alloc#401 FF 25 形  ff2578e6946f
+[PASS] S1.alloc#401 IAT 槽 VA 落节内  .rdata
+    e0053 事实⑧定谳：0x6f1205ce=Storm!#403 free、0x6f120628=#401 alloc（勘误 E-0054「疑 CRT 块拷贝」）——本窗深体=Storm.dll 域，Game.dll 侧仅桩
+
+-- S2 vt 直读（CTriggerAction 0x6f975188／CTriggerExecution 0x6f975214）--
+[PASS] S2.CTriggerAction slot0=0x6f0218c0  0x6f0218c0
+[PASS] S2.CTriggerAction slot1=0x6f278330  0x6f278330
+[PASS] S2.CTriggerAction slot7=0x6f27a2b0  0x6f27a2b0
+[PASS] S2.CTriggerExecution slot2=0x6f056af0  0x6f056af0
+[PASS] S2.CTriggerExecution slot7=0x6f27a2d0  0x6f27a2d0
+    slot0=0x6f0218c0＝CAgent 五族共享 deleting-dtor（清链核 call [载荷 vt] 直达）
+    slot1=0x6f278330＝CTriggerAction 类特异析构带（e0211 行 180：动作链拆解体；[this+0x24]=编译函数对象 rc--→vt 降 CAgent→位0 free）
+
+-- S3 FUN_6f278dc0 清链核关键站 mnemonic 序 --
+[PASS] S3.循环头读 [edi+0x44]  mov eax, dword ptr [edi + 0x44] | test eax, eax | jle 0x6f278e7f
+[PASS] S3.载荷 rc dec  dec dword ptr [ecx + 4]
+[PASS] S3.vt[0] 析构 mov+call [eax]  mov eax, dword ptr [ecx] | call dword ptr [eax]
+[PASS] S3.free 四参 push 序  push 0 | push -2 | push 0x6fb887e8 | push esi | call 0x6f1205ce
+[PASS] S3.回边 jmp 0x6f278df0  jmp 0x6f278df0
+[PASS] S3.free call 目标=0x6f1205ce  0x6f1205ce
+
+-- S4 FUN_6f278690 AddAction 核插入站 --
+[PASS] S4.alloc 实参序 (0xc,tag,-2,8)→call 0x6f120628  push 8 | push -2 | push 0x6fb887e8 | push 0xc | call 0x6f120628
+[PASS] S4.头插七站 mnemonic 序  mov ecx, dword ptr [ebx + 0x40] | xor esi, esi | mov dword ptr [edx], ecx | mov dword ptr [ebp - 0x44], esi | mov eax, dword ptr [ecx + 4] | mov dword ptr [edx + 4], eax | mov dword ptr [ecx + 4], edi | mov dword ptr [ebx + 0x40], edx
+[PASS] S4.尾站写 [ebx+0x40]=edx（头插）  dword ptr [ebx + 0x40], edx
+
+-- S5 FUN_6f27a5e0 游标/执行站＋FUN_6f279d80 实参站 --
+[PASS] S5.首节点读 [eax+8]  mov ebx, dword ptr [eax + 8] | mov dword ptr [ebp + 0xc], ebx | test ebx, ebx | jle 0x6f27a71f
+[PASS] S5.载荷读 [ebx+8]  mov ebx, dword ptr [ebx + 8] | test ebx, ebx | je 0x6f27a6e7
+[PASS] S5.载荷槽7 call [edx+0x1c]  mov edx, dword ptr [ebx] | mov ecx, ebx | mov edi, eax | call dword ptr [edx + 0x1c]
+[PASS] S5.推进 [ebx+4]  mov ebx, dword ptr [ebp + 0xc] | mov edi, dword ptr [ebp + 0x10] | mov ebx, dword ptr [ebx + 4] | mov dword ptr [ebp + 0xc], ebx | test ebx, ebx | jg 0x6f27a640
+[PASS] S5.推进回边 jg 0x6f27a640  0x6f27a640
+[PASS] S5.279d80 实参站 lea eax,[ebx+0x3c]/mov ecx,esi/push…  lea eax, [ebx + 0x3c] | mov ecx, esi | push dword ptr [ebx + 0x78] | push eax
+[PASS] S5.279d80 push [ebx+0x78]（waitOnSleeps）  dword ptr [ebx + 0x78]
+[PASS] S5.279d80 call 0x6f27a5e0  0x6f27a5e0
+    T6A emu 位级互证：FUN_6f27a5e0 ECX=借出实例（非 trig）、param_1=trig+0x3c——e0211/e0211p「会话+0x3c」读法勘误候选
+
+-- S6 FUN_6f0218c0 CAgent 共享 D0 体（9 条全录）--
+    push esi | mov esi, ecx | mov eax, dword ptr [esi] | call dword ptr [eax + 0x1c] | mov ecx, eax | call 0x6f0219f0 | push esi | mov ecx, dword ptr [eax + 0x70] | mov eax, dword ptr [ecx] | call dword ptr [eax + 4] | pop esi | ret 
+[PASS] S6.D0 mnemonic 序（12 条到 ret）  ['push', 'mov', 'mov', 'call', 'mov', 'call', 'push', 'mov', 'mov', 'call', 'pop', 'ret']
+[PASS] S6.域对象槽1 call [eax+4] 站  dword ptr [eax + 4]
+[PASS] S6.槽7 call [eax+0x1c] 站  dword ptr [eax + 0x1c]
+[PASS] S6.FUN_6f0219f0 站  0x6f0219f0
+    域对象槽1 站＝call [eax+4]（[FUN_6f0219f0 返回+0x70] 域对象 vt 槽1）＝AGILE 运行期域（vtable 运行期填充，静态不可达＝U-1 深尾沿留）
+
+-- 断言 30 项：PASS=30 FAIL=0 --
