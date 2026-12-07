@@ -160,3 +160,10 @@ evt+0x10 同值）与叶体真体逐句；③FUN_6f7c0480/6f7c0420 投递/取消
 ④'PnUA' +0xa8 字段语义域；⑤soft_trunc −inf 位形未单证（31 条钉逐式转录沿留）；
 ⑥FUN_6f32ff90/6f186fc0 两体（编排模型帧非 0 支）；⑦E-0333 既有未决①②③⑤⑥⑦⑧
 维持；⑧屏上发射不落（零 quad；文本/色值＋op 面承载＝HUD-W 以来的红线）。
+
+## 收班（2026-12-07；对局台账 R133）
+
+- **实现＋套件入库＝代提交 `0cae1c8c`**（他窗规范代提交——「其他窗口停止开发后遗留的在途改动，本窗代为收尾入库」，提交信息完整记录本窗刀面与验证〔check --all-targets EXIT=0＋e0333 28＋e0333d 18〕并登记 fdf 3 红归属；按 COLLABORATION「规范代提交→核毕干净退场」不重复提交不 revert）。代提交快照先于本窗末轮 rustfmt——六触及文件的格式形随 R133 登记批入库（功能零差异，fmt 后三套件复跑全绿）。
+- **验证终数（主目录定向实跑）**：`battle_hud_e0333d` **18/18**（自 12 红三轮自纠至全绿：实测键形「；实测 」、EVT 常量位宽 `0x5_0065`（首稿 `0x50_0065`＝七位十六进制笔误）、§1 地址无 0x 前缀解析、int_seq 剥 `('post', ` 与括号、O9/O10 嵌套表改 contains、O3/O6 拆独立布景〔emu 两例 f1/f2 各异〕、portrait_id 十进制换算两次订正〔268502784＝0x10010700〕、V11 字体行分离、V6 定标句在探针非摘要）；`battle_hud_e0333` **28/28**＋`battle_hud_e0333b` **12/12**＋lib `game_hud::` **19/19**；`cargo check -p war3 --all-targets` 零错（grep -c error=0）；rustfmt 六件。lib 全量 3 红＝`fdf::fields::listboxitem_apply`（1d12f15c 既有态；本窗触及面零交集、工作树该文件零改动；0cae1c8c 已记录，待菜单线单独刀修——本窗不修他窗件）。**全量未跑（多窗口令 2026-12-05）**。
+- **登记批（R133）**：e0333.md 消费注记四（直列）＋EVIDENCE E-0333 行开发列 token（BLOBFILE 自 HEAD=c89f28e8 字节构造）＋TRACKS TR-BATTLE R133 段（BLOBFILE）＋台账 R133 节（BLOBFILE——R130/R131/R132 已被他窗占用，本窗轮次取 R133）＋任务记录本节（直列）＋六触及文件格式形。提交经 `window_stage.py sentinel --fix`＋`commit`；提交前重核 HEAD 基点（R132 先例：核构造基点与提交父之间全链）。
+- **环境事件**：会话中途 HEAD 自 b1d8d5de 前移至 c89f28e8（TIMER-ELAPSED-W R130／FXENV-EV4 R131／TRIGCLEAR-W R132／arch R3 math 下沉〔softfloat.rs 变兼容转发壳，`use crate::world_runtime::softfloat::` 路径经壳保持有效〕）——本窗触及文件被代提交收走后仅余 rustfmt 格式形，无基点冲突。

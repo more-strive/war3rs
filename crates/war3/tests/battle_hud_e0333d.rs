@@ -19,9 +19,7 @@ use std::path::{Path, PathBuf};
 
 use war3::game_hud::portrait::bars::{self, BarAddends, BarEnv, BarId, BarOp, BarUnit};
 use war3::game_hud::portrait::busy::{self as bs, BusyOp, GameUiView, LoadEnv, PortraitEvent};
-use war3::game_hud::portrait::{
-    self as pt, Portrait, SetUnitEnv, SetUnitOp, UnitView, Wrapper,
-};
+use war3::game_hud::portrait::{self as pt, Portrait, SetUnitEnv, SetUnitOp, UnitView, Wrapper};
 
 const DIR: &str = "evidence/summaries/";
 const EV4_EMU: &str = "e0333e-hud-ev4-emu.txt";
@@ -246,8 +244,14 @@ fn evidence_identity() {
         emu().trim_end().ends_with("合计：PASS 110／FAIL 0"),
         "emu 尾行"
     );
-    assert!(emu().starts_with("[PASS] Game.dll sha256 = 基线"), "emu 首行");
-    assert!(stat().contains("断言合计：194 PASS / 0 FAIL"), "static 尾行");
+    assert!(
+        emu().starts_with("[PASS] Game.dll sha256 = 基线"),
+        "emu 首行"
+    );
+    assert!(
+        stat().contains("断言合计：194 PASS / 0 FAIL"),
+        "static 尾行"
+    );
 }
 
 // ───────────────────────── §1 软加 ─────────────────────────
@@ -291,11 +295,7 @@ fn d1_soft_ceil_summary_vectors() {
         }
         let x = py_num(l, "in=");
         let want = hex_after(l, "位型 ");
-        assert_eq!(
-            bars::soft_ceil(x).to_bits(),
-            want,
-            "ceil #{n}（in={x}）"
-        );
+        assert_eq!(bars::soft_ceil(x).to_bits(), want, "ceil #{n}（in={x}）");
         n += 1;
     }
     assert_eq!(n, 24, "§2 定向行数");
@@ -492,7 +492,10 @@ fn d1_bars_cache_short_circuit_v3_v4() {
     let mut out = Vec::new();
     bars::refresh_bars(&mut p, &unit, &env, &mut out);
     assert_eq!(bar_kinds(&out), want_kinds, "V3 序列（无 text/colour）");
-    assert!(bar_texts(&out).is_empty() && bar_colour(&out).is_none(), "V3 全跳");
+    assert!(
+        bar_texts(&out).is_empty() && bar_colour(&out).is_none(),
+        "V3 全跳"
+    );
     assert_eq!(p.hp_cache, (200, 200), "V3 HP 缓存仍重写");
     assert_eq!(p.mp_cache, (50, 100), "V3 MP 缓存仍重写");
     assert!(stat().contains("HP 缓存现值写（比较前）"), "先写后比站");
@@ -636,7 +639,10 @@ fn d1_bars_addends_nan_v9_v10() {
 fn d1_bars_lazy_build_v11() {
     let l11 = pass_line(emu(), "V11 懒建两次");
     let l11f = pass_line(emu(), "V11 字体解析");
-    assert!(l11f.contains("恰两次"), "MasterFont×2（profile 键 'PortraitStats'）");
+    assert!(
+        l11f.contains("恰两次"),
+        "MasterFont×2（profile 键 'PortraitStats'）"
+    );
     assert!(l11f.contains("'PortraitStats'"), "profile 键站");
     assert!(l11.contains("'ctor_render'"), "建帧站形");
     let parent = int_after(l11, "('ctor_render', ") as u32;
@@ -705,8 +711,14 @@ fn d1_static_pins() {
     }
     let s = |needle: &str| static_line(stat(), needle);
     // §2 站位：宽门阈/格式串/空串/缓存对（先写后比）/懒建/字体链。
-    assert_eq!(hex_after(s("0x6f3bbd99 "), "[0x6f994eb8]"), bars::WIDTH_LIMIT_VA);
-    assert_eq!(hex_after(s("0x6f3bbd5e "), "push "), bars::HP_TEXT_FORMAT_VA);
+    assert_eq!(
+        hex_after(s("0x6f3bbd99 "), "[0x6f994eb8]"),
+        bars::WIDTH_LIMIT_VA
+    );
+    assert_eq!(
+        hex_after(s("0x6f3bbd5e "), "push "),
+        bars::HP_TEXT_FORMAT_VA
+    );
     assert_eq!(hex_after(s("0x6f3bbdad "), "置空串 "), bars::EMPTY_STR_VA);
     assert_eq!(
         int_after(s("0x6f3bbcfc "), "[edi + "),
@@ -745,10 +757,19 @@ fn d1_static_pins() {
     assert_eq!(hex_after(s("0x6f3bbce4 "), "call "), bars::SOFT_CEIL_VA);
     assert_eq!(hex_after(s("0x6f3bbee1 "), "call "), bars::SOFT_TRUNC_VA);
     assert!(s("0x6f3bbee1 ").contains("（无量化）"), "K10 MP 无量化站");
-    assert!(stat().contains("量化体 FUN_6f053510 于双条体内恰 2"), "K9 普查");
-    assert!(stat().contains("FUN_6f0bfa30 色写站于双条体内恰 3"), "K8 普查");
+    assert!(
+        stat().contains("量化体 FUN_6f053510 于双条体内恰 2"),
+        "K9 普查"
+    );
+    assert!(
+        stat().contains("FUN_6f0bfa30 色写站于双条体内恰 3"),
+        "K8 普查"
+    );
     // §4 位型常数（懒建几何/材质/底色/刷新色块基）。
-    assert_eq!(hex_after(s("[0x6f994eb8] 位型 "), "位型 "), bars::WIDTH_LIMIT_BITS);
+    assert_eq!(
+        hex_after(s("[0x6f994eb8] 位型 "), "位型 "),
+        bars::WIDTH_LIMIT_BITS
+    );
     assert_eq!(
         hex_after(s("位型 0x3e5b851f"), "位型 "),
         bars::LAZY_ANCHOR_X_BITS
@@ -774,12 +795,17 @@ fn d1_static_pins() {
     assert_eq!(hex_after(colors, "MP="), bars::MP_BASE_COLOR);
     assert_eq!(hex_after(colors, "刷新色块基 "), bars::HP_COLOR_BASE);
     // 串行（字体键/格式串/空串/MasterFont）。
-    assert_eq!(hex_after(s("串 0x6f992e2c"), "串 "), bars::FONT_PROFILE_KEY_VA);
-    assert_eq!(hex_after(s("串 0x6f9910e4"), "串 "), bars::HP_TEXT_FORMAT_VA);
+    assert_eq!(
+        hex_after(s("串 0x6f992e2c"), "串 "),
+        bars::FONT_PROFILE_KEY_VA
+    );
+    assert_eq!(
+        hex_after(s("串 0x6f9910e4"), "串 "),
+        bars::HP_TEXT_FORMAT_VA
+    );
     assert_eq!(hex_after(s("串 0x6f950d90"), "串 "), bars::EMPTY_STR_VA);
     assert_eq!(hex_after(s("串 0x6f97756c"), "串 "), bars::MASTER_FONT_VA);
 }
-
 
 // ───────────────────────── §5 事件臂 ─────────────────────────
 
@@ -860,14 +886,7 @@ fn d2_event_arms_s1_s5() {
     bs::dispatch_event(&mut p, None, &d2_evt(bs::EVT_LEAF2), &d2_env(), &mut out);
     assert_eq!(
         out,
-        vec![
-            BusyOp::Leaf2 {
-                p: p2,
-                f,
-                u,
-            },
-            BusyOp::DispatchTail,
-        ],
+        vec![BusyOp::Leaf2 { p: p2, f, u }, BusyOp::DispatchTail,],
         "S1b"
     );
     // S1c/S1d：0x50066/67 ⇒ 叶体 FUN_6f3b5e50(p2)（0x50067 无 evt 对比门）。
@@ -878,10 +897,7 @@ fn d2_event_arms_s1_s5() {
         bs::dispatch_event(&mut p, None, &d2_evt(code), &d2_env(), &mut out);
         assert_eq!(
             out,
-            vec![
-                BusyOp::Leaf0 { p: 0x1001_0280 },
-                BusyOp::DispatchTail,
-            ],
+            vec![BusyOp::Leaf0 { p: 0x1001_0280 }, BusyOp::DispatchTail,],
             "{tag}"
         );
     }
@@ -891,19 +907,24 @@ fn d2_event_arms_s1_s5() {
     let mut old = d2_wrapper(0x7abc, 1);
     let env = d2_env();
     let mut out = Vec::new();
-    bs::dispatch_event(&mut p, Some(&mut old), &d2_evt(bs::EVT_LOAD_DONE), &env, &mut out);
+    bs::dispatch_event(
+        &mut p,
+        Some(&mut old),
+        &d2_evt(bs::EVT_LOAD_DONE),
+        &env,
+        &mut out,
+    );
     assert_eq!(p.busy, 0, "S2a [+0x260] 归零（写站 0x6f3924a9）");
     assert_eq!(
         cancel_offsets(&out),
-        vec![
-            bs::QUEUE_OFF_200,
-            bs::QUEUE_OFF_21C,
-            bs::QUEUE_OFF_1E4,
-        ],
+        vec![bs::QUEUE_OFF_200, bs::QUEUE_OFF_21C, bs::QUEUE_OFF_1E4,],
         "S2b 取消三队列序"
     );
     assert_eq!(p.mgr, 0, "S2c [+0x258]=0");
-    assert!(out.contains(&BusyOp::Unref { destroyed: true }), "S2c 引用归零析构");
+    assert!(
+        out.contains(&BusyOp::Unref { destroyed: true }),
+        "S2c 引用归零析构"
+    );
     assert_eq!(p.object, 0, "S2c [+0x238]=0");
     let hides: Vec<u32> = out
         .iter()
@@ -914,12 +935,16 @@ fn d2_event_arms_s1_s5() {
         .collect();
     assert_eq!(hides, vec![0x5151_2000, 0x5151_2100], "S2d 隐双条");
     assert_eq!(
-        out.iter().filter(|o| matches!(o, BusyOp::UiNotify { .. })).count(),
+        out.iter()
+            .filter(|o| matches!(o, BusyOp::UiNotify { .. }))
+            .count(),
         1,
         "S2e 尾调恰一"
     );
     assert_eq!(
-        out.iter().filter(|o| matches!(o, BusyOp::DispatchTail)).count(),
+        out.iter()
+            .filter(|o| matches!(o, BusyOp::DispatchTail))
+            .count(),
         1,
         "S5 尾调恰一次"
     );
@@ -930,8 +955,18 @@ fn d2_event_arms_s1_s5() {
     let mut p = d2_portrait();
     p.busy = 0x5aa5;
     let mut out = Vec::new();
-    bs::dispatch_event(&mut p, None, &d2_evt(bs::EVT_ANIM_REPLAY), &d2_env(), &mut out);
-    assert_eq!(cancel_offsets(&out), vec![bs::QUEUE_OFF_21C], "S3a 仅取消 +0x21c");
+    bs::dispatch_event(
+        &mut p,
+        None,
+        &d2_evt(bs::EVT_ANIM_REPLAY),
+        &d2_env(),
+        &mut out,
+    );
+    assert_eq!(
+        cancel_offsets(&out),
+        vec![bs::QUEUE_OFF_21C],
+        "S3a 仅取消 +0x21c"
+    );
     assert_eq!(p.pending_21c, 0, "S3a 槽清零");
     assert!(
         out.contains(&BusyOp::ApplyAnim {
@@ -990,15 +1025,15 @@ fn d2_orchestration_o1_o8() {
     bs::load_orchestration(&mut p3, None, 0x5aa5, 0, 1.0, 0.0, &env, &mut out3);
     assert_eq!(
         out3.iter().find_map(|o| match o {
-            BusyOp::Post { slot_off, f, code, payload } => Some((*slot_off, *f, *code, *payload)),
+            BusyOp::Post {
+                slot_off,
+                f,
+                code,
+                payload,
+            } => Some((*slot_off, *f, *code, *payload)),
             _ => None,
         }),
-        Some((
-            bs::QUEUE_OFF_200,
-            t3[1] as f32,
-            t3[2] as u32,
-            t3[3] as u32
-        )),
+        Some((bs::QUEUE_OFF_200, t3[1] as f32, t3[2] as u32, t3[3] as u32)),
         "O3（slot={:x} code={:x} payload={:x}）",
         t3[0] - t3[3],
         t3[2],
@@ -1033,7 +1068,12 @@ fn d2_orchestration_o1_o8() {
     let posts: Vec<(usize, f32, u32, u32)> = out6
         .iter()
         .filter_map(|o| match o {
-            BusyOp::Post { slot_off, f, code, payload } => Some((*slot_off, *f, *code, *payload)),
+            BusyOp::Post {
+                slot_off,
+                f,
+                code,
+                payload,
+            } => Some((*slot_off, *f, *code, *payload)),
             _ => None,
         })
         .collect();
@@ -1117,9 +1157,31 @@ fn d2_trigger_shell_o9_o11() {
     let mut p = d2_portrait();
     let mut old = d2_wrapper(0x7abc, 2);
     let mut out = Vec::new();
-    bs::load_trigger(&mut p, Some(&mut old), &ui, 0x5aa5, 0, 1.0, 2.0, &env, &mut out);
+    bs::load_trigger(
+        &mut p,
+        Some(&mut old),
+        &ui,
+        0x5aa5,
+        0,
+        1.0,
+        2.0,
+        &env,
+        &mut out,
+    );
     let kinds = busy_kinds(&out);
-    assert_eq!(&kinds[..kinds.len() - 1], &["cancel", "store_model", "path", "loadchain", "apply", "model_frame", "post"][..], "O10 编排序");
+    assert_eq!(
+        &kinds[..kinds.len() - 1],
+        &[
+            "cancel",
+            "store_model",
+            "path",
+            "loadchain",
+            "apply",
+            "model_frame",
+            "post"
+        ][..],
+        "O10 编排序"
+    );
     assert_eq!(kinds.last(), Some(&"op6"), "O10 壳尾段");
     assert_eq!(p.busy, 0x5aa5, "O10 编排触发");
     assert!(emu().contains("O10b 壳尾段 FUN_6f357690 恰一次"), "O10b");
@@ -1263,10 +1325,20 @@ fn d2_setunit_busy_lifecycle_wiring() {
     );
     assert!(ops.is_empty(), "SetUnit 忙门不动");
     assert_eq!(wrap.refs, 2, "出口引用 −1");
-    assert_eq!((p.object, p.type_key), (0, 0x1234), "字段不动（编排清肖像后 [+0x238]=0）");
+    assert_eq!(
+        (p.object, p.type_key),
+        (0, 0x1234),
+        "字段不动（编排清肖像后 [+0x238]=0）"
+    );
     // 0x50068 分派 → 清零（清忙位体真跑）。
     let mut out = Vec::new();
-    bs::dispatch_event(&mut p, Some(&mut wrap), &d2_evt(bs::EVT_LOAD_DONE), &env, &mut out);
+    bs::dispatch_event(
+        &mut p,
+        Some(&mut wrap),
+        &d2_evt(bs::EVT_LOAD_DONE),
+        &env,
+        &mut out,
+    );
     assert_eq!(p.busy, 0, "完成清零");
     // SetUnit 全流：RefreshBars 站执行 D1 刷新核（V2 形替身序列）。
     let mut ops = Vec::new();

@@ -248,11 +248,7 @@ impl BusyOp {
 /// 清肖像体 `FUN_6f38f650`（30 条钉）：`[+0x260]≠0` ⇒ 早退（零 op）；否则取消
 /// `[+0x1e4]`→模型清空＋`[+0x258]=0`→隐双条→旧 wrapper 引用 −1（归零析构）→
 /// `[+0x238]=0`。`old_wrapper`＝`[+0x238]` 旧值承载面（`None`＝槽空零引用面）。
-pub fn clear_portrait(
-    p: &mut Portrait,
-    old_wrapper: Option<&mut Wrapper>,
-    out: &mut Vec<BusyOp>,
-) {
+pub fn clear_portrait(p: &mut Portrait, old_wrapper: Option<&mut Wrapper>, out: &mut Vec<BusyOp>) {
     if p.busy != 0 {
         return;
     }

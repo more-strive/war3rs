@@ -367,10 +367,7 @@ fn hp_segment(p: &mut Portrait, unit: &BarUnit, env: &BarEnv, out: &mut Vec<BarO
     if cur == old.0 && max == old.1 {
         return;
     }
-    out.push(BarOp::Text(
-        BarId::Hp,
-        format!("{} / {}", cur, max),
-    ));
+    out.push(BarOp::Text(BarId::Hp, format!("{} / {}", cur, max)));
     if env.width_hp > WIDTH_LIMIT {
         out.push(BarOp::Text(BarId::Hp, String::new()));
     }
@@ -396,10 +393,7 @@ fn mp_segment(p: &mut Portrait, unit: &BarUnit, env: &BarEnv, out: &mut Vec<BarO
     if cur == old.0 && max == old.1 {
         return;
     }
-    out.push(BarOp::Text(
-        BarId::Mp,
-        format!("{} / {}", cur, max),
-    ));
+    out.push(BarOp::Text(BarId::Mp, format!("{} / {}", cur, max)));
     if env.width_mp > WIDTH_LIMIT {
         out.push(BarOp::Text(BarId::Mp, String::new()));
     }

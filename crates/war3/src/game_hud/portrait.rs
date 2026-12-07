@@ -59,17 +59,17 @@ pub use crate::world_runtime::softfloat::{soft_div, soft_mul, soft_rcp};
 
 use super::minimap::cvttss2si;
 
+/// 肖像双条刷新核 `FUN_6f3bb8c0`（增补（HUD-EV4）契约 D1；HUD-W4 消费，
+/// 2026-12-07）。
+pub mod bars;
+/// 装载编排与忙位生命周期（增补（HUD-EV4）契约 D2；HUD-W4 消费，2026-12-07）。
+pub mod busy;
 /// `'lga+'` 句柄池解析、相机通道回调、选择→脏链与信息面板分派（增补
 /// Q-B／契约 C6；HUD-W2 消费，2026-12-06）。
 pub mod handle_pool;
 /// 肖像模型装载链 `FUN_6f3b2ce0` 九步（增补 Q-B／契约 C6；HUD-W2 消费，
 /// 2026-12-06）。
 pub mod load_chain;
-/// 肖像双条刷新核 `FUN_6f3bb8c0`（增补（HUD-EV4）契约 D1；HUD-W4 消费，
-/// 2026-12-07）。
-pub mod bars;
-/// 装载编排与忙位生命周期（增补（HUD-EV4）契约 D2；HUD-W4 消费，2026-12-07）。
-pub mod busy;
 
 // ─────────────────────────
 // H16 软浮点三原语与生命比例
