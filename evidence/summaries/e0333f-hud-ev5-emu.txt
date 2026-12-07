@@ -1,0 +1,93 @@
+[PASS] Game.dll sha256 = 基线
+E-0333 增补（HUD-EV5）真字节执行对拍探针 v1（2026-12-07 HUD-EV5）
+
+§1 FUN_6f46f570 修饰求和器逐字段位型（真字节 6f46f570＋FUN_6f37e570 ctor＋FUN_6f0529d0 软加）
+[PASS] 1A：三枚「2」(+0/+0xc/+0x18) 不入累加保持 2
+[PASS] 1A：obj1 int 计数 {+4,+8} == L1[+4,+8]（plain +=）
+[PASS] 1A：obj1 tail {+0x50,54,58} == L1 同偏移
+[PASS] 1A：obj1 全 15 float == softadd(0.0f, L1[f]) 位型（软加真字节）
+[PASS] 1A：obj2 int == L2[+4,+8]
+[PASS] 1A：obj2 tail == L2 同偏移
+[PASS] 1A：obj2 全 15 float == softadd(0.0f, L2[f]) 位型（L2=L1×2 矩阵）
+[PASS] 1A：vt+0x2d4 桩恰调 1 次（rec1）
+[PASS] 1A：链头解析 FUN_6f044150(&[unit+0x1dc])→rec1
+[PASS] 1B：双记录 int 累加 == L(a)+L(b)（plain 32 位加）
+[PASS] 1B：双记录 float == 引擎软加链位型（python f32 逐步舍入 oracle 一致）
+[PASS] 1B：记录访问序 [ra, rb]（链走 [rec+0x24/0x28] 对）
+[PASS] 1C：句柄对双 −1 ⇒ 零记录访问（init 仍执行）
+[PASS] 1D：聚合体指针空 ⇒ 全跳（零记录访问）
+
+§2 挂起块族（FUN_6f7c0290/6f7c0480/6f7c0420/6f7c0500/6f7c0560 真字节）
+[PASS] 2A：ctor＝{vt 0x6fa5d8d4, +4=0, +0x14=0}
+[PASS] 2B：注册捕获（ecx=回调体 0x6f7c0560、edx=pend、f=0.5 位型）
+[PASS] 2B：字段写 {+8=a3, +0xc=a4=0, +0x10=f, +0x14=句柄, +0x18=码}
+[PASS] 2C 守卫
+[PASS] 2C：f=0 ⇒ 零注册调用
+[PASS] 2C：f=0 ⇒ 字段保持 ctor 初值
+[PASS] 2D：二次投递先取消旧句柄（FUN_6f7c0420 真跑→注销捕获）
+[PASS] 2D：字段被新投递覆盖
+[PASS] 2E：取消＝注销句柄＋五槽清零含 [+0x18]=−1 哨兵
+[PASS] 2F：重臂先注销旧句柄
+[PASS] 2F：重臂以同字段重投（f=3.0 位型、edx=同 pend）
+[PASS] 2F：重臂后字段保持且句柄更新
+[PASS] 2G：到期回调写全局事件 +8（0x6fb6a96c）=码 0x50067
+[PASS] 2G：到期回调写全局事件 +0x10（0x6fb6a974）=f 位型
+[PASS] 2G：派发捕获（ecx=载荷 [pend+8]、evt=0x6fb6a964 经 vt+0xc）
+[PASS] 2G：a4==0 ⇒ 自取消（一次性）、零重臂
+[PASS] 2H：a4≠0 ⇒ FUN_6f7c0500 真跑重臂（同 f/同 pend 重注册）
+[PASS] 2H：周期路径亦派发一次
+
+§3 肖像事件臂 FUN_6f3b5ca0（0x50065 叶体真字节＋FUN_6f7c0480 真跑）
+[PASS] 3A：arg==−1 ⇒ 列表 [cur=0x77, 0x26, 0xb] 经 FUN_6f186590(n=3,0)
+[PASS] 3A：列表臂不触 FUN_6f186820
+[PASS] 3A：f>0 ⇒ FUN_6f7c0480 真跑投 0x50067（码/f/载荷=portrait/句柄全落 [+0x1e4] 挂起块）
+[PASS] 3A：[portrait+0x258]=1
+[PASS] 3B：arg≠−1 ⇒ FUN_6f186820(帧,0x100)、零列表调用
+[PASS] 3B：f=0.5 ⇒ 投 0x50067、[+0x258]=1
+[PASS] 3B2：f==0（等值）⇒ jnp 早退：零动画臂、+0x258 不写
+[PASS] 3C：忙位≠0 ⇒ 全跳（零动画零投递、+0x258 不动）
+[PASS] 3D：f=NaN ⇒ 动画臂照跑、投递跳过（挂起块保持 ctor）、[+0x258]=1
+[PASS] 3E：FUN_6f66ea60(wrapper,1)≠0 ⇒ 动画臂不触
+[PASS] 3F：模型帧=0 ⇒ 全跳
+
+§4 重放链 FUN_6f3afc70（真字节；动画源替身）
+[PASS] 4A：flag=0 ⇒ 列表 [cur, anim0, anim1]（n=3）经 FUN_6f186590(帧,&列表,3,0)
+[PASS] 4A：尾调 FUN_6f184f00(帧,0,0,0) 捕获
+[PASS] 4B：flag≠0 ⇒ 列表 [cur, 0x26, anim0, anim1]（n=4）
+[PASS] 4C：计数 0 ⇒ 列表仅 [cur]（n=1）
+[PASS] 4D：模型帧=0 ⇒ 全静
+
+§5 FUN_6f1abb40 变换核逐式（真字节 vs python float32 逐步舍入 oracle）
+[PASS] 5：50 组随机 4×4×vec4 位型全等（LCG seed=0x2b61676c）
+[PASS] 5：单位阵定向例
+[PASS] 5：非精确表示值舍入序位型（0.1 族）
+[PASS] 5：全零位型（+0.0 四元）
+
+§6 延迟换装叶 FUN_6f3b5e50（真字节＋FUN_6f7c0420 真跑）
+[PASS] 6A：[+0x1e4] 挂起被真取消（FUN_6f7c0420 真跑：句柄注销＋−1 哨兵）
+[PASS] 6A：旗清零
+[PASS] 6A：wrapper 引用 +1（41→42）
+[PASS] 6A：FUN_6f3aeeb0(portrait, wrapper) 捕获——栈参＝wrapper 指针值传（调用方预增引用转交所有权）
+[PASS] 6B：[+0x258]==0 ⇒ 全静（零取消零存回）
+[PASS] 6C：wrapper 空 ⇒ 旗清、零存回
+[PASS] 6D：[记录+0x20]≠0 ⇒ 零存回、引用不增
+[PASS] 6E：解析空 ⇒ 零存回
+
+§7 FPS/mem 站正文（真字节；节流门＋计数换算＋空串写帧）
+[PASS] 7A：首调双写＝空串（0x6f950d90）＋正文（接收者 [bar+0x148]）
+[PASS] 7A：格式捕获（buf, 0x40, " FPS: %-4.1f"）
+[PASS] 7A：f64 实参位型＝f32(123456)/100.0f 再升双（0x449a51ec→000000803d4a9340）
+[PASS] 7A：[0x6fbe6e4c]=tick 记录
+[PASS] 7B：Δ∈[250,10000] ⇒ 仅正文写、无空串重置
+[PASS] 7C：Δ<250 ⇒ 零写零格式化
+[PASS] 7D：Δ>10000 ⇒ 空串重置＋正文双写
+[PASS] 7E：负计数−5 → +2^32=4294967291.0 → f32=4294967296.0 → ÷100=42949672.0（f64 位型 00000040e17a8441）
+[PASS] 7F：FUN_6f819184 调 3 次（两块返回 1＋第三次 0 终止）
+[PASS] 7F：格式捕获（"mem (MB): %5.2f/%5.2f"）
+[PASS] 7F：双 f64 位型＝(Σa)×2^-20 与 (Σb)×2^-20（0x61000→0.378906、0x40800→0.251953）
+[PASS] 7F：mem 帧写＝空串 0x6f950d90（格式化缓冲死值——引擎原版怪癖，转录定谳）
+[PASS] 7F：格式化恰 1 次、文本写恰 1 次
+[PASS] 7G：now−上次 <2.0f ⇒ 零遍历零写（浮点节流门）
+[PASS] 7H：负累加−1000000 → +2^32=4293967296.0（f32 精确）→ ×2^-20=4095.0（f64 位型 000000c017feaf40）
+
+断言合计：76 PASS / 0 FAIL
