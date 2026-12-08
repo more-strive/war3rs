@@ -1,0 +1,39 @@
+sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] 00 Game.dll sha256 基准一致  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# Part A: 站 19 前置 tick FUN_6f7376b0 与 CTerrainUberSplats 全体/调用边界
+[PASS] A1 FUN_6f7378d0 站19编排(门+6f7276d0+6f7376b0+6f737400)  end=0x6f7378fc n=13 calls=[('0x6f7378df', 'call', '0x6f7276d0'), ('0x6f7378ea', 'call', '0x6f7376b0'), ('0x6f7378f5', 'call', '0x6f737400')]
+[PASS] A1 FUN_6f7378d0 全镜像调用方恰1(case 0xe 尾跳)  e8e9=[('0x6f76f13e', 'E9')]
+[PASS] A2 FUN_6f7276d0 惰性建0x24B管理器(CTerrainUberSplats.h)  end=0x6f727713 src='D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\WorldEdit/CTerrainUberSplats.cpp'
+[PASS] A2 FUN_6f70cba0 管理器ctor清零+0x04..+0x20并存+0=terrain*  end=0x6f70cbe6 n=15
+[PASS] A3 FUN_6f7376b0 体(17条,逆序遍历[+8]/[+0xc]→6f7369f0)  end=0x6f7376d3 n=17
+[PASS] A3 FUN_6f7376b0 双通道普查: 全镜像唯一调用方 0x6f7378ea  e8e9=[('0x6f7378ea', 'E8')] dw=[]
+[PASS] A4 FUN_6f7369f0 三态纯色刷体(131条;只调6f72e0e0+6f73c7c0×2;零写时间/状态/脏位)  end=0x6f736bc5 calls=['0x6f72e0e0', '0x6f73c7c0', '0x6f73c7c0'] dbl_tbl=(0.0, 4294967296.0)
+[PASS] A4 FUN_6f7369f0 双通道普查: 全镜像唯一调用方 0x6f7376c7  e8e9=[('0x6f7376c7', 'E8')] dw=[]
+[PASS] A5 FUN_6f72e0e0 槽有效谓词([+0x2c]!=-1;4条;全镜像6站)  sites=['0x6f736353', '0x6f7369f7', '0x6f73cf06', '0x6f73cf36', '0x6f73dd96', '0x6f73ec86']
+[PASS] A6 帧推进链严格分治(6f368480×2→6f770670〔步1走查器/步6推进〕→6f742860→6f7426d0→6f73ec80)  dt_min=0x3b800000(1/256) scale=0x43800000(256.0) ec80_end=0x6f73ed37
+[PASS] A7 FUN_6f7290b0 0x50B初始化(eps=2^-22=0x34800000;pause<eps→+0x48=1;birth<eps→state=1;type=4)  end=0x6f72925e eps=0x34800000
+[PASS] A7 FUN_6f74de40 装饰静态UberSplat直调6f713250不入CTerrainUberSplats管理器  end=0x6f74dfa1 has_6f713250=True has_6f7276d0=False
+[PASS] A8 FUN_6f7276d0 全镜像12站(渲染1/推进1/创建2/克隆1/完结1/销毁1/复位1/旗标4)+Finish/Reset体  count=12 eb00_n=74 8df0_n=14
+# Part B: 站 21 强刷半边 walk::force_refresh (FUN_6f740f10/6f7373d0/6f76f190) 调用方边界普查
+[PASS] B1 FUN_6f740f10 双通道普查: 全镜像恰2站(单槽6f7373e7/走查器6f7414e9),零DWORD  e8e9=[('0x6f7373e7', 'E8'), ('0x6f7414e9', 'E8')] dw=[]
+[PASS] B2 FUN_6f7373d0 无分支无门无越界无清脏(18条: 6f740f10→6f737310);全镜像唯一调用6f76f198  end=0x6f7373fa calls=['0x6f740f10', '0x6f737310'] branch=False
+[PASS] B3 FUN_6f76f190 双通道普查: 全镜像唯一调用 0x6f3632a7(层21处理器0x6f363289)  e8e9=[('0x6f3632a7', 'E8')] arm_end=0x6f3632cd
+[PASS] B4 FUN_6f7414b0 双通道普查: 全镜像唯一调用 0x6f714d7b(FUN_6f714d10)  e8e9=[('0x6f714d7b', 'E8')]
+[PASS] B5 FUN_6f36d700 建class 5 AOE目标指示圈(+0x300,6f76d400 type=5 + 6f76f4e0(1,0));恰2调用站  d700_callers=['0x6f38c5c5', '0x6f390c9c']
+[PASS] B5 FUN_6f36d870 建筑幽灵(+0x2f8)互斥清+0x300=-1;恰2调用站  d870_callers=['0x6f38c576', '0x6f390c80']
+[PASS] B5 视口进出虚槽写+0x2fc: FUN_6f3679a0@vt[0x6f98dd58](置1) / FUN_6f367a90@vt[0x6f98dd5c](清0)  vt_enter=0x6f3679a0 vt_leave=0x6f367a90
+[PASS] B6 FUN_6f368d60 光标追踪写+0x300位置(z+10.0f→6f76f540|8;4调用站)+帧首6f76f550置bit5  8d60_callers=['0x6f367a17', '0x6f368185', '0x6f3685ae', '0x6f36ecd1'] z_off=10.0
+# Part C: GPU 栅格化 pass 四缺口（消费注记十七①–⑤）静态闭环钉
+[PASS] C1 缺口① FUN_6f73ca20 纹理flags位掩码(非4→0x01;type4→0x02;bit2/3=0全钳;3调用站)  end=0x6f73cbbf callers=['0x6f71334d', '0x6f75e42d', '0x6f76f6aa']
+[PASS] C1 缺口① 缓存键比较 FUN_6f1964a0 仅检验低6位(0x03/0x04/0x08/0x10/0x20),高26位栈残值零影响  masks=['cl, 3', 'cl, 4', 'cl, 8', 'cl, 0x10', 'al, 0x20']
+[PASS] C1 缺口① edge_clamp 扩展位 0x6fbc5e94 检 GL_EXT_texture_edge_clamp(2处引用:初始化+上传)  str='GL_EXT_texture_edge_clamp' refs=['.text:0x6f0eb6bc', '.text:0x6f0ebd96']
+[PASS] C2 缺口② 绑定块 0x6fbedb08..0x6fbedb1c 全镜像引用: unit0 mode恒1/unit1 mode·tex零引用  init=6f017a50→6f0e44a0 writer=6f704970 unit1=BSS_ZERO
+[PASS] C2 缺口② FUN_6f0e5220=绑纹脏检查门(29条)+FUN_6f0eb230 unit0 mode1→GL_MODULATE(0x2100)  5220_n=29 b230_n=102 mode1=>0x2100
+[PASS] C3 缺口③ CGxDeviceOpenGl 槽24..30与格式3(0x6f0f163f→6f0f12f0)路径钉  slots=['0x6f0e7050', '0x6f0e7030', '0x6f0f17a0', '0x6f0f18d0', '0x6f0f1750', '0x6f0f1a30', '0x6f0f1b60'] jtbl[3]=0x6f0f163f
+[PASS] C3 缺口③ FUN_6f0f12f0(39条): glColorPointer(4,UNSIGNED_BYTE=0x1401,0)+GL_COLOR_MATERIAL+BGRA→RGBA洗牌  end=0x6f0f1367
+[PASS] C3 缺口③ glColorMaterial 全镜像唯一调用站 0x6f0ea9f0 固定(GL_FRONT_AND_BACK=0x408,AMBIENT_AND_DIFFUSE=0x1602)  refs=['.text:0x6f0ea9f2', '.text:0x6f7729ca'] bytes=68021600006808040000ff153ce5946f
+[PASS] C4 缺口④a 硬件GL_FOG对局链: CFog初始化/复位6f36c390(TerrainZFog)+覆盖6f36d9b0(w3i/SetTerrainFogEx)+模式表  c390=['0x6f1f3104', '0x6f35f99d'] d9b0=['0x6f1f6c4f', '0x6f366eb5'] tbl=['0x2601', '0x800', '0x801', '0x7']
+[PASS] C4 缺口④b 软件逐顶点雾FUN_6f725d90(73条)+6f725e80(84条)=FogOfWar表2/3查色(偏置64.0f/位9开关)  5d90_n=73 5e80_n=84 offset=64.0
+[PASS] C4 缺口④c FUN_6f7261d0 重大勘误钉: 0x6f7261da lea edx,[esi+0x48](非链载)+[host+0x2fc]=ShadowImageColor  61d0_n=22 edx_site=0x6f7261da key=FogOfWar/ShadowImageColor
+[PASS] C5 缺口⑤ alpha test: ALPHAREF[2]=4 × 0x3b808081 = 0x3c808081 + GL_GEQUAL(0x206);无BlendEquation/Separate  inv255=0x3b808081 alpha_ref=0x3c808081 alpha_tbl=[255, 192, 4, 4, 4, 4]
+-- PASS=34 FAIL=0
