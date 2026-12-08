@@ -22,6 +22,7 @@ pub mod fmt;
 pub mod units_doo;
 pub mod w3e;
 pub mod w3i;
+pub mod wts;
 
 pub use fmt::{FmtCursor, MapFmtError};
 pub use units_doo::{
@@ -36,6 +37,7 @@ pub use w3i::{
     parse_w3i_info, W3iAvailRow, W3iCountedList, W3iForce, W3iInfo, W3iPlayer, W3iSegmentData,
     W3iTechAvail, W3iUpgradeAvail, W3I_SEGMENTS_FULL,
 };
+pub use wts::WtsTable;
 
 // ===== 名表常量（事实A5/事实C/事实D） =====
 

@@ -203,11 +203,11 @@ fn feed_button_routed(
             }
             Some(11) if pressed && mask == 1 => {
                 let host = m.host;
-            let ui_scale = m.ui_scale();
-                let handled = {
+                let ui_scale = m.ui_scale();
+                let (handled, mutation) = {
                     let slot = m.slots.get(11).and_then(|s| s.as_ref());
                     match (slot, m.lan_chatroom.as_mut()) {
-                        (Some(slot), Some(chat)) => chat.handle_mouse_press(
+                        (Some(slot), Some(chat)) => chat.handle_mouse_press_ex(
                             &m.rt.mgr.arena,
                             &slot.tree,
                             slot.root,
@@ -216,9 +216,30 @@ fn feed_button_routed(
                             x as f32,
                             y as f32,
                         ),
-                        _ => false,
+                        _ => (false, None),
                     }
                 };
+                if let Some(mut_kind) = mutation {
+                    let multi = m.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
+                    if multi {
+                        match mut_kind {
+                            super::lan::teamsetup_ui::SlotMutation::HostChanged => {
+                                if let Some(slots) =
+                                    m.lan_chatroom.as_ref().map(|c| c.slots.clone())
+                                {
+                                    m.lan_net.host_sync_slots(&slots);
+                                }
+                            }
+                            super::lan::teamsetup_ui::SlotMutation::ClientRequest {
+                                flag,
+                                value,
+                            } => {
+                                m.lan_net.client_request_slot_change(flag, value);
+                            }
+                            super::lan::teamsetup_ui::SlotMutation::VisualOnly => {}
+                        }
+                    }
+                }
                 if handled {
                     m.refresh();
                     return;
@@ -399,6 +420,15 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
             }
         };
         if moved {
+            m.refresh();
+            return;
+        }
+    }
+    if m.rt.mgr.current == Some(11) {
+        if m.lan_chatroom
+            .as_mut()
+            .is_some_and(|chat| chat.handle_mouse_move(x, y))
+        {
             m.refresh();
             return;
         }

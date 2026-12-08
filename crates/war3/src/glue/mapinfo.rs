@@ -486,9 +486,13 @@ pub fn tileset_label<'a>(code: u8, table: Option<&'a WorldEditLookupTable>) -> &
 
 /// 由 `.w3i` 字节与真实 `WorldEditLookupTable` 构建 `MapInfoDisplay`（复用 `mapload::w3i::parse_w3i_info`）；
 /// `w3i` 为 `None` 或解析失败时走 `FUN_6f2b35b0` 回退支（裸文件名＋5 项 `UNKNOWNMAP_*`＋两图标隐藏＋占位小地图）。
-pub fn parse_map_info_from_w3i_bytes_with_table(
+///
+/// `wts` 为 `Some` 时按 `FUN_6f76e060 → FUN_6f6f0860 → FUN_6f6c9280`（E-0321 增补 Q4）原地展开
+/// `cstr_08`（地图名）、`cstr_75`（建议玩家）、`cstr_107`（地图描述）中的 `TRIGSTR_` 键。
+pub fn parse_map_info_from_w3i_and_wts(
     path: &str,
     w3i: Option<&[u8]>,
+    wts: Option<&crate::mapload::wts::WtsTable>,
     table: Option<&WorldEditLookupTable>,
     has_minimap_entry: Option<&dyn Fn(&str) -> bool>,
 ) -> MapInfoDisplay {
@@ -498,7 +502,13 @@ pub fn parse_map_info_from_w3i_bytes_with_table(
     let Ok(info) = parse_w3i_info(buf, W3I_SEGMENTS_FULL) else {
         return fallback_map_info(path);
     };
-    let name = decode_w3i_str(&info.cstr_08);
+    let expand = |raw: String| -> String {
+        match wts {
+            Some(t) => t.expand_in_place(&raw),
+            None => raw,
+        }
+    };
+    let name = expand(decode_w3i_str(&info.cstr_08));
     let map_name = if name.is_empty() {
         bare_map_filename(path)
     } else {
@@ -508,10 +518,11 @@ pub fn parse_map_info_from_w3i_bytes_with_table(
         .cstr_75
         .as_deref()
         .map(decode_w3i_str)
+        .map(&expand)
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| UNKNOWNMAP_SUGGESTEDPLAYERS.to_string());
     let map_desc = {
-        let d = decode_w3i_str(&info.cstr_107);
+        let d = expand(decode_w3i_str(&info.cstr_107));
         if d.is_empty() {
             UNKNOWNMAP_DESCRIPTION.to_string()
         } else {
@@ -566,6 +577,131 @@ pub fn parse_map_info_from_w3i_bytes_with_table(
         w3i_flags: Some(info.flags),
         minimap_source,
     }
+}
+
+/// 由 `.w3i` 字节与真实 `WorldEditLookupTable` 构建 `MapInfoDisplay`（无 `.wts` 兼容形）。
+pub fn parse_map_info_from_w3i_bytes_with_table(
+    path: &str,
+    w3i: Option<&[u8]>,
+    table: Option<&WorldEditLookupTable>,
+    has_minimap_entry: Option<&dyn Fn(&str) -> bool>,
+) -> MapInfoDisplay {
+    parse_map_info_from_w3i_and_wts(path, w3i, None, table, has_minimap_entry)
+}
+
+/// 屏 11 `GameChatroom` 大厅用的地图势力与初始槽位元数据（自 `.w3i`＋`.wts` 解析；
+/// E-0212 A13 / E-0321 增补 Q2·Q4）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MapLobbyMeta {
+    /// `.w3i flags & 0x40 != 0`（自定义势力，对应 `FUN_6f282ad0`/`FUN_6f282ae0`）。
+    pub is_custom_forces: bool,
+    /// `.w3i flags & 0x20 != 0`（固定玩家设置）。
+    pub fixed_player_settings: bool,
+    /// 各势力名（`WEForceData`，已按 `war3map.wts` 展开 `TRIGSTR_`）。
+    pub force_names: Vec<String>,
+    /// 初始槽位 9B 记录（人类/电脑玩家槽，已按 `.w3i` 势力掩码与种族设置初始化）。
+    pub initial_slots: Vec<crate::glue::teamsetup::SlotRecord9B>,
+    /// 逐槽是否为自定义势力固定电脑槽（供 `FUN_6f282960` `slot_fixed_player` 判定）。
+    pub slot_fixed_player: Vec<bool>,
+    /// 可选队伍数（自定义势力＝势力数；自由分组＝槽数上限 12）。
+    pub team_count: u8,
+}
+
+/// 自 `.w3i` 与可选 `.wts` 构造 [`MapLobbyMeta`]（供屏 9→屏 11 创房初始化 `TeamSetup`）。
+pub fn parse_map_lobby_meta(
+    w3i: &[u8],
+    wts: Option<&crate::mapload::wts::WtsTable>,
+) -> Option<MapLobbyMeta> {
+    let info = parse_w3i_info(w3i, W3I_SEGMENTS_FULL).ok()?;
+    let is_custom_forces = (info.flags & 0x40) != 0;
+    let fixed_player_settings = (info.flags & 0x20) != 0;
+    let expand = |raw: String| -> String {
+        match wts {
+            Some(t) => t.expand_in_place(&raw),
+            None => raw,
+        }
+    };
+    let force_names: Vec<String> = info
+        .segments
+        .forces
+        .items
+        .iter()
+        .map(|f| expand(decode_w3i_str(&f.name)))
+        .collect();
+
+    let mut initial_slots = Vec::new();
+    let mut slot_fixed_player = Vec::new();
+
+    for p in &info.segments.players.items {
+        let ptype = p.fields_a[1].unwrap_or(0);
+        // 1=Human, 2=Computer（3=Neutral, 4=Rescuable 不进大厅玩家槽）
+        if !matches!(ptype, 1 | 2) {
+            continue;
+        }
+        let pnum = p.fields_a[0].unwrap_or(initial_slots.len() as u32) as u8;
+        let team = if is_custom_forces {
+            info.segments
+                .forces
+                .items
+                .iter()
+                .position(|f| {
+                    let mask = f.fields[1].unwrap_or(0);
+                    pnum < 32 && ((mask >> pnum) & 1) != 0
+                })
+                .unwrap_or(0) as u8
+        } else {
+            (initial_slots.len() % 2) as u8
+        };
+        let race_base: u8 = match p.fields_a[2].unwrap_or(0) {
+            1 => 1, // Human
+            2 => 2, // Orc
+            3 => 4, // Undead
+            4 => 8, // NightElf
+            _ => 0x20,
+        };
+        let race = if fixed_player_settings {
+            race_base
+        } else {
+            race_base | 0x40 // bit6 = race_selectable (E-0329 Q5)
+        };
+        let is_comp = u8::from(ptype == 2);
+        let slot_status = if is_comp != 0 { 2 } else { 0 };
+        initial_slots.push(crate::glue::teamsetup::SlotRecord9B {
+            player_id: 0,
+            download_percent: 100,
+            slot_status,
+            is_computer: is_comp,
+            team,
+            color: pnum.min(11),
+            race,
+            ai_difficulty: 1,
+            handicap: 100,
+        });
+        // 自定义势力中的固定电脑槽不可由 NameMenu 改成人类/关闭
+        slot_fixed_player.push(is_custom_forces && is_comp != 0);
+        if initial_slots.len() >= 12 {
+            break;
+        }
+    }
+
+    if initial_slots.is_empty() {
+        return None;
+    }
+
+    let team_count = if is_custom_forces && !force_names.is_empty() {
+        force_names.len().min(12) as u8
+    } else {
+        initial_slots.len().clamp(2, 12) as u8
+    };
+
+    Some(MapLobbyMeta {
+        is_custom_forces,
+        fixed_player_settings,
+        force_names,
+        initial_slots,
+        slot_fixed_player,
+        team_count,
+    })
 }
 
 /// 兼容无配置表调用形（透传 `table=None`，尺寸/地貌回退 `WESTRING_UNKNOWN`）。

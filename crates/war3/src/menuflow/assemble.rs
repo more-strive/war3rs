@@ -1011,6 +1011,12 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         if let Some(cr) = menu.lan_chatroom.as_mut() {
             cr.subscreens = super::lan::LanSubScreens::build(11, &compiler, &dfa, &faces);
             cr.subscreens.text_measurer = meas;
+            cr.teamsetup_ui = super::lan::teamsetup_ui::TeamSetupUiState::build(
+                &compiler,
+                &dfa,
+                &faces,
+                &resolve_str,
+            );
         }
     }
 

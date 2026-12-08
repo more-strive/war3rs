@@ -1895,6 +1895,24 @@ impl MenuRuntime {
                             .as_ref()
                             .map(|e| e.game_speed)
                             .unwrap_or(1);
+                        let lobby_meta = map_path
+                            .as_deref()
+                            .and_then(|p| self.lm_create_list.as_ref()?.load_lobby_meta_for(p));
+                        let minimap_src = match self.lm_create_list.as_mut() {
+                            Some(lmc)
+                                if matches!(
+                                    lmc.minimap_source(),
+                                    super::minimap::MinimapImageSource::Decoded(_)
+                                ) =>
+                            {
+                                lmc.minimap_source().clone()
+                            }
+                            Some(lmc) => map_path
+                                .as_deref()
+                                .map(|p| lmc.resolve_minimap_for(p, None))
+                                .unwrap_or(super::minimap::MinimapImageSource::Cleared),
+                            None => super::minimap::MinimapImageSource::Cleared,
+                        };
                         let tmpl = self.lan_gamename_template.clone();
                         if let Some(chat) = self.lan_chatroom.as_mut() {
                             chat.open_hosted(
@@ -1906,6 +1924,7 @@ impl MenuRuntime {
                                 speed,
                                 8,
                             );
+                            chat.set_lobby_meta_and_minimap(lobby_meta, minimap_src, true);
                         }
                         // 真局域网：开启 TCP 监听 + UDP 广播广告（E-0325 增补一 C7）。
                         let host_name = player.clone();
@@ -2096,8 +2115,22 @@ impl MenuRuntime {
                     map_path,
                     speed,
                 } => {
+                    let (client_display, client_meta, client_minimap) =
+                        match self.lm_create_list.as_mut() {
+                            Some(lmc) => {
+                                let disp = (lmc.map_info_loader())(&map_path);
+                                let meta = lmc.load_lobby_meta_for(&map_path);
+                                let mm = lmc.resolve_minimap_for(&map_path, None);
+                                (Some(disp), meta, mm)
+                            }
+                            None => (None, None, super::minimap::MinimapImageSource::Cleared),
+                        };
                     if let Some(chat) = self.lan_chatroom.as_mut() {
                         chat.enter_joined(game_name, map_path, speed, slots, player_names, my_pid);
+                        if client_display.is_some() {
+                            chat.map_display = client_display;
+                        }
+                        chat.set_lobby_meta_and_minimap(client_meta, client_minimap, false);
                         self.refresh();
                     }
                     if self.rt.mgr.current == Some(8) {
@@ -2654,7 +2687,7 @@ impl MenuRuntime {
                                             h,
                                             super::MENU_Y_SCALE,
                                             0.0,
-                                            &provider,
+                                            &provider.editbox_face_view(),
                                         );
                                         slot.list.quads.extend(q);
                                     };
@@ -2976,13 +3009,14 @@ impl MenuRuntime {
                                     }
                                 }
                             }
-                            // `MinimapImage` 装载体（E-0321③/E-0329④；2026-12-08 R126）：屏 9 取
-                            // 地图列表运行态的四路结果（归档真图/占位/清空），屏 8/11 传 `None`
-                            // ＝沿用显示快照占位面（零行为变化）。
-                            let map_minimap = match cur {
-                                9 => lm_create_list.as_ref().map(|ml| ml.minimap_source()),
+                            // `MinimapImage` 装载体（E-0321③/E-0329④；2026-12-08 R126＋屏 11 复用）：
+                            // 屏 9 取地图列表四路结果，屏 11 取大厅归档真图/占位源，屏 8 传 `None` 沿用占位面。
+                            let map_minimap_owned = match cur {
+                                9 => lm_create_list.as_ref().map(|ml| ml.minimap_source().clone()),
+                                11 => lan_chatroom.as_ref().map(|c| c.minimap_source.clone()),
                                 _ => None,
                             };
+                            let map_minimap = map_minimap_owned.as_ref();
                             let map_info_pane = {
                                 let subs: Option<&mut LanSubScreens> = match cur {
                                     8 => lan_join.as_mut().map(|s| &mut s.subscreens),
@@ -3089,6 +3123,56 @@ impl MenuRuntime {
                                     overlay_for,
                                     |inst| !inst.is_list_box(),
                                 );
+                            }
+                            // 屏 11 `TeamSetup` 真 `PlayerSlot.fdf` 控件、自定义势力金色标题与弹出菜单
+                            // （E-0321 增补 TEAMSETUP-EV；绘制于 `TeamSetup` 子屏背板之上）。
+                            if cur == 11 {
+                                if let Some(chat) = lan_chatroom.as_ref() {
+                                    if chat.teamsetup_ui.template.is_some() {
+                                        let ts_ov =
+                                            crate::render::WidgetRenderOverlay::adaptive(subs_meas);
+                                        let ts_rects =
+                                            crate::render::frameui::layout_px_rects_with_widgets(
+                                                &rt.mgr.arena,
+                                                &slot.tree,
+                                                slot.root,
+                                                *host,
+                                                ui_scale,
+                                                &ts_ov,
+                                            );
+                                        if let Some(ts_px) = super::lan::find_rect_by_name(
+                                            &rt.mgr.arena,
+                                            &ts_rects,
+                                            "TeamSetupContainer",
+                                        ) {
+                                            let is_host = !chat.multiplayer || chat.my_pid == 1;
+                                            let rows = super::lan::teamsetup_ui::composite_teamsetup(
+                                                &chat.teamsetup_ui,
+                                                &chat.slots,
+                                                ts_px,
+                                                *host,
+                                                is_host,
+                                                chat.my_pid,
+                                                &chat.host_player,
+                                                &chat.player_names,
+                                                chat.adv_flags,
+                                                chat.map_lobby_meta.as_ref(),
+                                                &mut slot.payload_cache,
+                                                chain,
+                                                gamedir,
+                                                font.as_ref(),
+                                                Some(skin_resolver),
+                                                &mut frame,
+                                            );
+                                            if rows > 0 {
+                                                println!(
+                                                    "LAN-TEAMSETUP-PLAYERSLOTS rows={rows} popup={} (E-0321 增补 TEAMSETUP-EV)",
+                                                    chat.teamsetup_ui.active_popup.is_some()
+                                                );
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             if n > 0 {
                                 println!(

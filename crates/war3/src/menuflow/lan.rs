@@ -15,6 +15,7 @@ pub mod advopt_display;
 pub mod lmjoin_summary;
 pub mod mapinfo_pane;
 pub mod subscreen;
+pub mod teamsetup_ui;
 pub use subscreen::LanSubScreens;
 
 use crate::fdf::cframe::{FrameArena, FrameId};
@@ -633,6 +634,10 @@ pub struct LanChatroomState {
     pub map_path: Option<String>,
     /// 地图信息显示快照（在 `MapInfoPaneContainer` 显示）。
     pub map_display: Option<MapInfoDisplay>,
+    /// 地图大厅元信息（`.w3i`＋`war3map.wts` 解析：自定义势力/固定玩家/势力名/初始槽位，E-0321 增补 Q2/Q4）。
+    pub map_lobby_meta: Option<crate::glue::mapinfo::MapLobbyMeta>,
+    /// 屏 11 `MinimapImage` 归档真图/占位源（与屏 9 R126 `MinimapImageSource` 同源）。
+    pub minimap_source: super::minimap::MinimapImageSource,
     /// 创房携带的高级选项旗标（`FUN_6f2c1510`）。
     pub adv_flags: u32,
     /// 创房携带的游戏速度（0/1/2）。
@@ -655,6 +660,8 @@ pub struct LanChatroomState {
     pub player_names: BTreeMap<u8, String>,
     /// 槽 55 三件子屏（`TeamSetup`/`MapInfoPane`/`AdvancedOptionsDisplay`；E-0243/E-0325）。
     pub subscreens: LanSubScreens,
+    /// `TeamSetup` / `PlayerSlot` 真 FDF 控件与 5 组弹出菜单运行态（E-0321 增补 TEAMSETUP-EV）。
+    pub teamsetup_ui: teamsetup_ui::TeamSetupUiState,
 }
 
 impl Default for LanChatroomState {
@@ -667,6 +674,8 @@ impl Default for LanChatroomState {
             host_player: "Player".to_string(),
             map_path: None,
             map_display: None,
+            map_lobby_meta: None,
+            minimap_source: super::minimap::MinimapImageSource::Cleared,
             adv_flags: crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS,
             game_speed: 1,
             return_screen: 8,
@@ -678,6 +687,7 @@ impl Default for LanChatroomState {
             my_pid: 0,
             player_names: BTreeMap::new(),
             subscreens: LanSubScreens::default(),
+            teamsetup_ui: teamsetup_ui::TeamSetupUiState::default(),
         }
     }
 }
@@ -742,6 +752,40 @@ impl LanChatroomState {
         self.my_pid = 1;
         self.player_names.clear();
         self.player_names.insert(1, player.to_string());
+        self.map_lobby_meta = None;
+        self.minimap_source = super::minimap::MinimapImageSource::Cleared;
+        self.teamsetup_ui.close_popup();
+    }
+
+    /// 写入地图大厅元信息（`.w3i`＋`war3map.wts` 自定义势力/初始槽位）与归档小地图源。
+    ///
+    /// 若 `apply_meta_slots` 为真且 `meta.initial_slots` 非空，则按 `.w3i` 声明重建槽位带，并将房主
+    /// （`player_id = 1`）安置到首个开放槽（无开放槽则退落槽 0）。
+    pub fn set_lobby_meta_and_minimap(
+        &mut self,
+        meta: Option<crate::glue::mapinfo::MapLobbyMeta>,
+        minimap: super::minimap::MinimapImageSource,
+        apply_meta_slots: bool,
+    ) {
+        if apply_meta_slots {
+            if let Some(ref m) = meta {
+                if !m.initial_slots.is_empty() {
+                    let mut slots = m.initial_slots.clone();
+                    let host_idx = slots.iter().position(|s| s.slot_status == 0).unwrap_or(0);
+                    if let Some(s) = slots.get_mut(host_idx) {
+                        s.player_id = 1;
+                        s.slot_status = 2;
+                        s.is_computer = 0;
+                        s.download_percent = 100;
+                    }
+                    self.slots = slots;
+                    self.selected_slot = Some(host_idx);
+                }
+            }
+        }
+        self.map_lobby_meta = meta;
+        self.minimap_source = minimap;
+        self.teamsetup_ui.close_popup();
     }
 
     /// 客机收到 `SLOTINFOJOIN (0x04)` 加入大厅（E-0325 增补一 C7）。
@@ -762,6 +806,7 @@ impl LanChatroomState {
         self.my_pid = my_pid;
         self.multiplayer = true;
         self.chat_input.set_focused(true);
+        self.teamsetup_ui.close_popup();
         println!(
             "LAN-CLIENT-JOINED pid={my_pid} slots={} names={} (E-0325 增补一 C7 0x04 SLOTINFOJOIN)",
             self.slots.len(),
@@ -816,7 +861,90 @@ impl LanChatroomState {
         target
     }
 
-    /// 屏 11 鼠标点击命中：`ChatEditBox` 聚焦 / `TeamSetupContainer` 点击槽位切换状态或种族。
+    /// 屏 11 鼠标点击命中：`TeamSetup` 5 组控件与弹出菜单 / `ChatEditBox` 聚焦。
+    ///
+    /// 当 `teamsetup_ui.template` 已装载（真实 MPQ/FDF 装配路径）时走 `PlayerSlot.fdf` 真控件
+    /// 与弹出菜单命中（E-0321 增补 TEAMSETUP-EV）；否则回落旧行点击以便无 FDF 单测兼容。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press_ex(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        x: f32,
+        y: f32,
+    ) -> (bool, Option<teamsetup_ui::SlotMutation>) {
+        let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
+        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+
+        if self.teamsetup_ui.template.is_some() {
+            if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
+                let is_host = !self.multiplayer || self.my_pid == 1;
+                if let Some((slot_idx, mutation)) = teamsetup_ui::handle_teamsetup_press(
+                    &mut self.teamsetup_ui,
+                    &mut self.slots,
+                    ts,
+                    host,
+                    ui_scale,
+                    is_host,
+                    self.my_pid,
+                    &self.host_player,
+                    &self.player_names,
+                    self.adv_flags,
+                    self.map_lobby_meta.as_ref(),
+                    x,
+                    y,
+                ) {
+                    self.selected_slot = Some(slot_idx);
+                    self.chat_input.set_focused(false);
+                    return (true, Some(mutation));
+                }
+            }
+            if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
+                if point_in_rect(eb, x, y) {
+                    self.chat_input.set_focused(true);
+                    self.chat_input.cursor = self.chat_input.text.len();
+                    return (true, None);
+                }
+            }
+            self.chat_input.set_focused(false);
+            return (false, None);
+        }
+
+        if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
+            if point_in_rect(eb, x, y) {
+                self.chat_input.set_focused(true);
+                self.chat_input.cursor = self.chat_input.text.len();
+                return (true, None);
+            }
+        }
+        if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
+            if point_in_rect(ts, x, y) {
+                self.chat_input.set_focused(false);
+                let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
+                if let Some(idx) = hit_test_row(ts, row_h, 0, self.slots.len(), x, y) {
+                    self.selected_slot = Some(idx);
+                    let race_req = self.cycle_slot_multi(idx, x, ts);
+                    if let Some(race) = race_req {
+                        return (
+                            true,
+                            Some(teamsetup_ui::SlotMutation::ClientRequest {
+                                flag: crate::glue::w3gs::CHAT_FLAG_RACE_CHANGE,
+                                value: race,
+                            }),
+                        );
+                    }
+                }
+                return (true, None);
+            }
+        }
+        self.chat_input.set_focused(false);
+        (false, None)
+    }
+
+    /// 屏 11 鼠标点击命中（兼容既有调用方；返回是否消费）。
     #[allow(clippy::too_many_arguments)]
     pub fn handle_mouse_press(
         &mut self,
@@ -828,29 +956,13 @@ impl LanChatroomState {
         x: f32,
         y: f32,
     ) -> bool {
-        let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
-        if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
-            if point_in_rect(eb, x, y) {
-                self.chat_input.set_focused(true);
-                self.chat_input.cursor = self.chat_input.text.len();
-                return true;
-            }
-        }
-        if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
-            if point_in_rect(ts, x, y) {
-                self.chat_input.set_focused(false);
-                let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
-                if let Some(idx) = hit_test_row(ts, row_h, 0, self.slots.len(), x, y) {
-                    self.selected_slot = Some(idx);
-                    let race_req = self.cycle_slot_multi(idx, x, ts);
-                    let _ = race_req; // 网络请求由 runtime 层依据 multiplayer 发送
-                }
-                return true;
-            }
-        }
-        self.chat_input.set_focused(false);
-        false
+        self.handle_mouse_press_ex(arena, tree, root, host, ui_scale, x, y)
+            .0
+    }
+
+    /// 屏 11 鼠标移动：更新展开中的 `TeamSetup` 弹出菜单悬停高亮。
+    pub fn handle_mouse_move(&mut self, x: f32, y: f32) -> bool {
+        teamsetup_ui::handle_teamsetup_hover(&mut self.teamsetup_ui, x, y)
     }
 
     /// 点击 `TeamSetupContainer` 某槽位行：左半切换 Open→Computer(Normal)→Closed（槽 0 房主不可关），右半切换种族。
@@ -1017,33 +1129,37 @@ impl LanChatroomState {
             // C10 滚动承载携出面（屏 11，同屏 8 注记）。
             ov.editbox_scroll = Some(editbox_text_overlay_scroll(&self.chat_input, r, ui_scale));
         }
-        if let Some(ts_rect) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
-            let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
-            let max_vis = ((ts_rect[3] - ts_rect[1]) / row_h).floor().max(0.0) as usize;
-            let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
-            for (idx, _) in self.slots.iter().enumerate().take(max_vis) {
-                let y0 = ts_rect[1] + (idx as f32) * row_h;
-                let row_px = [ts_rect[0], y0, ts_rect[2], y0 + row_h];
-                let selected = self.selected_slot == Some(idx);
-                if let Some(text) = self.format_slot_row(idx) {
-                    ov.map_list_rows.push(MapListRowOverlay {
-                        row_px,
-                        icon_px: [ts_rect[0], y0, ts_rect[0], y0 + row_h],
-                        icon_tex: "",
-                        selected,
-                        sel_bg_color: sel_bg,
-                        text,
-                        text_color: argb_to_rgba_f32(if selected {
-                            COLOR_ROW_TEXT_FOCUSED_SEL
-                        } else {
-                            COLOR_ROW_TEXT_NORMAL
-                        }),
-                        badge: None,
-                        text_pad_px: None,
-                        badge_color: None,
-                        text_shadow_delta_px: None,
-                        badge_shadow_delta_px: None,
-                    });
+        // 当真实 `PlayerSlot.fdf` 模板已装载时，由 `teamsetup_ui::composite_teamsetup`
+        // 承载全部控件与标题（不再叠旧纯文本占位行）；无模板的单测环境保留兼容占位行。
+        if self.teamsetup_ui.template.is_none() {
+            if let Some(ts_rect) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
+                let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
+                let max_vis = ((ts_rect[3] - ts_rect[1]) / row_h).floor().max(0.0) as usize;
+                let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
+                for (idx, _) in self.slots.iter().enumerate().take(max_vis) {
+                    let y0 = ts_rect[1] + (idx as f32) * row_h;
+                    let row_px = [ts_rect[0], y0, ts_rect[2], y0 + row_h];
+                    let selected = self.selected_slot == Some(idx);
+                    if let Some(text) = self.format_slot_row(idx) {
+                        ov.map_list_rows.push(MapListRowOverlay {
+                            row_px,
+                            icon_px: [ts_rect[0], y0, ts_rect[0], y0 + row_h],
+                            icon_tex: "",
+                            selected,
+                            sel_bg_color: sel_bg,
+                            text,
+                            text_color: argb_to_rgba_f32(if selected {
+                                COLOR_ROW_TEXT_FOCUSED_SEL
+                            } else {
+                                COLOR_ROW_TEXT_NORMAL
+                            }),
+                            badge: None,
+                            text_pad_px: None,
+                            badge_color: None,
+                            text_shadow_delta_px: None,
+                            badge_shadow_delta_px: None,
+                        });
+                    }
                 }
             }
         }

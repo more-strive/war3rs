@@ -17,7 +17,7 @@ use crate::fdf::cframe::FrameArena;
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
 use crate::glue::mapinfo::{
-    argb_to_rgba_f32, hit_test_row, parse_map_info_from_w3i_bytes_with_table, row_badge_text,
+    argb_to_rgba_f32, hit_test_row, row_badge_text,
     row_effective_text_color, row_icon_for_type, MapInfoDisplay, MapInfoPaneState,
     WorldEditLookupTable, COLOR_ROW_BADGE, COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
     ROW_BADGE_SHADOW_OFFSET_UI, ROW_NAME_SHADOW_OFFSET_UI,
@@ -61,12 +61,20 @@ pub const DOUBLE_CLICK_WINDOW_MS: u32 = 400;
 fn load_map_info_with(
     path: &str,
     loader: &MapW3iFn,
+    member_reader: &MapMinimapReadFn,
     probe: &MapMinimapProbeFn,
     table: Option<&WorldEditLookupTable>,
 ) -> MapInfoDisplay {
     let w3i = loader(path);
+    let wts = member_reader(path, "war3map.wts").map(|b| crate::mapload::wts::WtsTable::parse(&b));
     let has_entry = |entry: &str| probe(path, entry);
-    parse_map_info_from_w3i_bytes_with_table(path, w3i.as_deref(), table, Some(&has_entry))
+    crate::glue::mapinfo::parse_map_info_from_w3i_and_wts(
+        path,
+        w3i.as_deref(),
+        wts.as_ref(),
+        table,
+        Some(&has_entry),
+    )
 }
 
 /// `MinimapImage` 装载体审计行（结构化读数：命中条目/`.mmp` 记录与叠加数/贴图身份键）。
@@ -666,10 +674,11 @@ impl SkirmishMapListState {
     pub fn tick_map_info(&mut self, now_ms: u32) -> bool {
         // 字段分借（装载器只借三源，`map_info` 独占可变）。
         let loader = &*self.w3i_loader;
+        let reader = &*self.minimap_reader;
         let probe = &*self.minimap_probe;
         let table = self.world_edit_table.as_ref();
         let changed = self.map_info.tick(now_ms, &|path: &str| -> MapInfoDisplay {
-            load_map_info_with(path, loader, probe, table)
+            load_map_info_with(path, loader, reader, probe, table)
         });
         if changed {
             // 装载体随 `LoadMapInfo` 同拍重算（`FUN_6f294f60` 在 `FUN_6f76e450` 后贴帧；R126）：
@@ -683,9 +692,31 @@ impl SkirmishMapListState {
     /// 供他屏的 `MapInfoPaneState::tick` 复用同一装载源，E-0331 增补 C4 屏 8 选中联动）。
     pub fn map_info_loader(&self) -> impl Fn(&str) -> MapInfoDisplay + '_ {
         let loader = &*self.w3i_loader;
+        let reader = &*self.minimap_reader;
         let probe = &*self.minimap_probe;
         let table = self.world_edit_table.as_ref();
-        move |path: &str| load_map_info_with(path, loader, probe, table)
+        move |path: &str| load_map_info_with(path, loader, reader, probe, table)
+    }
+
+    /// 解析指定地图路径的 `.w3i`＋`war3map.wts` 大厅元信息（自定义势力/固定玩家/初始槽位，E-0321 增补 Q2/Q4）。
+    pub fn load_lobby_meta_for(&self, path: &str) -> Option<crate::glue::mapinfo::MapLobbyMeta> {
+        let w3i = (self.w3i_loader)(path)?;
+        let wts = (self.minimap_reader)(path, "war3map.wts")
+            .map(|b| crate::mapload::wts::WtsTable::parse(&b));
+        crate::glue::mapinfo::parse_map_lobby_meta(&w3i, wts.as_ref())
+    }
+
+    /// 为指定地图路径解析小地图归档真图（供屏 11 创房/入房复用 R126 同源解码链）。
+    pub fn resolve_minimap_for(
+        &mut self,
+        path: &str,
+        w3i_flags: Option<u32>,
+    ) -> crate::menuflow::minimap::MinimapImageSource {
+        self.ensure_minimap_art();
+        let reader = &*self.minimap_reader;
+        let art = &self.minimap_art;
+        let read = |entry: &str| reader(path, entry);
+        crate::menuflow::minimap::resolve_minimap_image(Some(path), w3i_flags, false, &read, art)
     }
 
     /// 屏 9 行标题源（E-0316 增补 S9ROWS-EV 闭未决2 半边：`FUN_6f76dfc0` 提取面，
@@ -699,6 +730,7 @@ impl SkirmishMapListState {
             return entry.title.clone();
         }
         let w3i = &*self.w3i_loader;
+        let reader = &*self.minimap_reader;
         let load = move |p: &str| -> Option<(Vec<u8>, u32)> {
             let bytes = w3i(p)?;
             let info =
@@ -707,7 +739,19 @@ impl SkirmishMapListState {
             if info.cstr_08.is_empty() {
                 None
             } else {
-                Some((info.cstr_08, 0))
+                let raw = String::from_utf8_lossy(&info.cstr_08);
+                let expanded = if raw.starts_with("TRIGSTR_") {
+                    reader(p, "war3map.wts")
+                        .map(|b| crate::mapload::wts::WtsTable::parse(&b).expand_in_place(&raw))
+                        .unwrap_or_else(|| raw.into_owned())
+                } else {
+                    raw.into_owned()
+                };
+                if expanded.is_empty() {
+                    None
+                } else {
+                    Some((expanded.into_bytes(), 0))
+                }
             }
         };
         self.display_name_cache

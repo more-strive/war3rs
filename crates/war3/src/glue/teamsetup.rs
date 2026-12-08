@@ -979,6 +979,90 @@ pub use crate::glue::slot_perm::{
     player_slot_control_enabled, player_slot_control_mask, PlayerSlotControl, SlotPermissionContext,
 };
 
+// ─────────────────────────
+// E-0321 增补（TEAMSETUP-EV，2026-12-08）NameMenu / 排布 / 弹窗常量与纯核
+// ─────────────────────────
+
+/// `FUN_6f2994a0` NameMenu 五项串表键（下标 `0..=4`；E-0321 增补 Q1-S1）。
+pub const NAME_MENU_KEYS: [&str; 5] = [
+    "OPEN",
+    "CLOSED",
+    "COMPUTER_NEWBIE",
+    "COMPUTER_NORMAL",
+    "COMPUTER_INSANE",
+];
+
+/// `RaceMenu` 五项串表键（下标 `0..=4` 与 `FUN_6f298560`/`FUN_6f29cd20` 对位：
+/// `0=RANDOM(0x20), 1=HUMAN(1), 2=ORC(2), 3=NIGHT_ELF(8), 4=UNDEAD(4)`）。
+pub const RACE_MENU_KEYS: [&str; 5] = ["RANDOM", "HUMAN", "ORC", "NIGHT_ELF", "UNDEAD"];
+
+/// `HandicapMenu` 六项标签（下标 `0..=5` 与 `FUN_6f296d40`/`FUN_6f29c670` 对位）。
+pub const HANDICAP_MENU_LABELS: [&str; 6] = ["100%", "90%", "80%", "70%", "60%", "50%"];
+
+/// `FUN_6f2998f0` 标准自由分组首行 Y 偏移（UI 域；`0x6f97b4b4 = -0.0025f`；E-0321 增补 Q2-S1）。
+pub const TEAMSETUP_Y_START_STANDARD_UI: f32 = -0.0025;
+/// `FUN_6f2998f0` 自定义势力分组首行 Y 偏移（UI 域；`0x6f97b454 = +0.0025f`；E-0321 增补 Q2-S1）。
+pub const TEAMSETUP_Y_START_CUSTOM_UI: f32 = 0.0025;
+/// `PlayerSlot.fdf` 单行高度（UI 域 `Height 0.025`）。
+pub const TEAMSETUP_ROW_HEIGHT_UI: f32 = 0.025;
+/// `FUN_6f2998f0` 势力标题高度附加值（`0x6f97b458 = 0.003f`；叠加 `ChatroomHeaders` 字号）。
+pub const TEAMSETUP_HEADER_HEIGHT_PAD_UI: f32 = 0.003;
+/// `FUN_6f2998f0` 势力标题常规色（`0xfffed312` 金色；E-0321 增补 Q2-S2）。
+pub const TEAMSETUP_HEADER_COLOR_ARGB: u32 = 0xfffed312;
+/// `FUN_6f29eac0` `TeamColorMenu` 缺省宽回退（`0x6f97b484 = 0.08f`；E-0321 增补 Q3-S1）。
+pub const TEAMCOLOR_MENU_FALLBACK_WIDTH_UI: f32 = 0.08;
+/// `FUN_6f29eac0` `TeamColorMenu` 总高尾部补值（`0x6f97b454 = 0.0025f`；E-0321 增补 Q3-S1）。
+pub const TEAMCOLOR_MENU_HEIGHT_PAD_UI: f32 = 0.0025;
+
+/// `FUN_6f28d2e0(menu_idx)` 正向解码：`0..=4` 或 `-1`（人类）→ `(slot_status, is_computer, ai_difficulty)`
+/// （E-0321 增补 Q1-E1，6/6 真字节对拍）。
+pub const fn name_menu_decode(idx: i32) -> (u8, u8, u8) {
+    match idx {
+        0 => (0, 0, 0),
+        1 => (1, 0, 0),
+        2 => (2, 1, 0),
+        3 => (2, 1, 1),
+        4 => (2, 1, 2),
+        -1 => (2, 0, 0),
+        _ => (0, 0, 0),
+    }
+}
+
+/// `FUN_6f28d390(slot_status, is_computer, ai_difficulty)` 反向编码：槽三元组 → `NameMenu` 下标
+/// （`0..=4` 或 `-1` 人类；E-0321 增补 Q1-E2，6/6 真字节互逆）。
+pub const fn name_menu_encode(status: u8, is_computer: u8, ai_difficulty: u8) -> i32 {
+    match status {
+        0 => 0,
+        1 => 1,
+        2 => {
+            if is_computer == 1 {
+                match ai_difficulty {
+                    0 => 2,
+                    1 => 3,
+                    2 => 4,
+                    _ => 0,
+                }
+            } else {
+                -1
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// `FUN_6f29cfe0` 显隐判定（E-0321 增补 Q1-E3，12/12 真字节对拍）：
+/// 返回 `(download_visible, other_controls_visible)`（`other_controls` = `RaceMenu`/`TeamButton`/`ColorButton`/`HandicapMenu`）。
+pub const fn slot_controls_visible(show_all: bool, name_idx: i32) -> (bool, bool) {
+    let dl = name_idx == -1;
+    let rest = show_all || name_idx == -1 || (name_idx >= 2 && name_idx <= 4);
+    (dl, rest)
+}
+
+/// `FUN_6f3266a0` / `UI\war3skins.txt [Default] TeamColor` 队色贴图路径（`color ∈ 0..16`；E-0264③）。
+pub fn team_color_texture_path(color: u8) -> String {
+    format!("ReplaceableTextures\\TeamColor\\TeamColor{:02}.blp", color % 16)
+}
+
 /// 屏 21 槽3 转发体＋TeamSetup/PlayerSlot 槽3 跳表锚表（E-0273 增补 MENU-EV3；
 /// 2026-12-06 M-MISC-W2 消费窗）。
 pub mod screen21_forward;

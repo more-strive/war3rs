@@ -609,21 +609,26 @@ impl LanNetworkHost {
         }
     }
 
-    /// 客机请求切换自己槽位种族（`CHAT_TO_HOST 0x28 flag=0x13`）。
-    pub fn client_request_race(&mut self, race_code: u8) {
+    /// 客机请求修改自己槽位属性（`CHAT_TO_HOST 0x28`：`0x11`=队伍、`0x12`=颜色、`0x13`=种族、`0x14`=残障）。
+    pub fn client_request_slot_change(&mut self, flag: u8, value: u8) {
         if let LanMode::Client(c) = &mut self.mode {
             if c.joined {
                 let pkt = TcpW3gsPacket::Chat {
                     from_host: false,
                     to_pids: vec![1],
                     from_pid: c.my_pid,
-                    flag: CHAT_FLAG_RACE_CHANGE,
-                    extra: vec![race_code],
+                    flag,
+                    extra: vec![value],
                 }
                 .encode();
                 let _ = c.stream.write_all(&pkt);
             }
         }
+    }
+
+    /// 客机请求切换自己槽位种族（`CHAT_TO_HOST 0x28 flag=0x13`）。
+    pub fn client_request_race(&mut self, race_code: u8) {
+        self.client_request_slot_change(CHAT_FLAG_RACE_CHANGE, race_code);
     }
 
     /// 房主点「开始游戏」：向全部客机发 `COUNTDOWN_START (0x0A)` + `COUNTDOWN_END (0x0B)` 并撤下广告 `0x33`；
