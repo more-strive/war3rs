@@ -3492,3 +3492,42 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **号位史**＝开工 HEAD=666dcaab（对局台账末节 R184 BLIGHT-W5），本窗认领 R185
   并直接落库（blob 构造前重读 HEAD 与末节核定）；他窗在途件（menu minimap 线
   glue/menuflow/render 十余件 M 态）零触碰零卷入。
+
+## R186（2026-12-08 INPUT-W4 对局线纯消费写码窗：E-0313 消费注记十＝增补（FHDRV-EV3，R174）§A＋E-0335 Q3 消费落码——CWorldFrameWar3 slot10＝FUN_6f3683f0 世界拾取单次分派契约；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：slot10 站级契约（窗口 0x6f3683f0–0x6f368478）单次分派落码；文件面＝
+  game_input/worldframe.rs（`WorldPickupPoint`／`WorldPickupRectGate`／
+  `WorldPickupStep`／`WorldPickupOutcome`＋`world_pickup_dispatch`＋
+  `cframe_slot10_rect_self_test`）＋game_input/layout_anchors.rs（尾壳 VA＋
+  0xb4/0x54/0x24/0x28 域锚）＋game_input.rs re-export＋tests/
+  battle_input_e0335.rs S9 段＋docs/evidence/e0313.md 消费注记十＋
+  docs/evidence/e0335.md 消费注记五＋EVIDENCE 两行开发 token＋TRACKS TR-BATTLE
+  段＋本节＋任务记录 .zcode/plans/battle-input-slot10-20261208.md。开工基线
+  HEAD=3768c1bf（菜单台账末节 R126）；world_entry／CGameUI 注入链／选圈贴地／
+  FUN_6f36ec40 深体归其他窗口零触碰。
+- **返回值顺序（钉住）**：①首个矩形查询进 EDI（0x6f368428 `mov edi,eax`）；
+  ②门放行后 0x6f36845c `mov edi,eax` 把 FUN_6f36ec40 返值**整寄存器覆盖**到
+  EDI；③末段 FUN_6f0a22b0 非零时 0x6f368468 `mov ecx,1`＋0x6f36846d
+  `cmovne edi,ecx` 置 1；④0x6f368470 `mov eax,edi`／`ret 4`。
+- **「三查询 OR」勘误**（不改他档原文）：E-0313 §A「L5 返回 edi（三查询 OR）」与
+  FHDRV-EV3 摘要 §1 同述不合字节——窗口内零 `or` 写回。净效果恰为
+  `pickup≠0 ∨ rect_hit`，成因是 L4 与 L2 判同一矩形谓词（同 `[wf+0xb4]`、同点，
+  L4 非零 ⇔ L2 非零），非三查询求并；**门开放且拾取返 0 覆盖首个矩形命中**为
+  真实中间态，产品以 `edi_after_pickup` 保留、`tail_rect_result` 承载 L4 值、
+  `steps` 记站序（门关时无 Pickup 站）。
+- **门与矩形面**：门＝`[wf+0x1c4]≠0 ∨ [wf+0x390]≥0.12f`（`comiss`＋`jb`：
+  严格小于才跳、等值放行；**NaN 无序 CF=1 故 `jb` 取跳**＝跳过拾取，与 `>=` 在
+  NaN 下同为假）；矩形＝`[+0x54]` 有效标志（E-0297 事实㉓「已求值且与屏有交」）
+  ＋`[+0x48,+0x50]×[+0x44,+0x4c]` 闭区间（复用 glue::mousehit 单源）。
+- **显式界限**：FUN_6f36ec40 深体（含 `[wf+0x1c4]` 第三写站 0x6f36ef68）与缓存
+  坐标第二臂 FUN_6f36f210＝回调/不接；FUN_6f0a22b0 深体其余门位未转录＝回调，
+  缺省只承载已证「同点同矩形再判」；帧树递归分发 0x6f0996e0 不造（沿 R185 口径）。
+- **验证**：battle_input_e0335 **16/16**（S9 五面：窗口字节与返回序／强放行·
+  0.12f 上下等值·NaN／门关跳过拾取／闭区间与 +0x54／覆盖回填与尾强制 1）＋
+  battle_input_e0335b **9/9**＋battle_input_e0335c **10/10**＋cargo check -p war3
+  --lib EXIT=0（21 warning 全为他窗在途件既有面）＋rustfmt 触及四件 `--check`
+  EXIT=0（worldframe.rs/layout_anchors.rs/test 纯 LF 保持；game_input.rs 既有
+  CRLF 未动）。聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工 HEAD=3768c1bf（菜单台账末节 R126），本窗认领 R186 直接落库；
+  他窗在途件（render/selection_circle、terrain_cliff_fallback、world_runtime/
+  unit_anim、script_runtime 等 M 态）零触碰零卷入。

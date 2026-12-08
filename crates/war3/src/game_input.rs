@@ -151,8 +151,9 @@ pub use source::{
     FOCUS_LOSS_EFFECTS, WINIT_UNADAPTED_FAMILIES,
 };
 pub use worldframe::{
-    gate_flip, throttle_reset, world_pickup_gate, GateFlip, GateFlipRecord, WorldFrameInputState,
-    THROTTLE_GATE_SECS,
+    cframe_slot10_rect_self_test, gate_flip, throttle_reset, world_pickup_dispatch,
+    world_pickup_gate, GateFlip, GateFlipRecord, WorldFrameInputState, WorldPickupOutcome,
+    WorldPickupPoint, WorldPickupRectGate, WorldPickupStep, THROTTLE_GATE_SECS,
 };
 
 // ===== 输入面 =====

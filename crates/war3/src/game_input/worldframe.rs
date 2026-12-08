@@ -17,16 +17,40 @@
 //!   `arg0==0→FUN_6f36c240＋[wf+0x1b4] 非零则 call [eax+0x28]（取消框选形）
 //!   ＋[wf+0x1c0]=1＋[CGameUI+0x1ac]=0`（关）。
 //!
+//! - **slot10 单次分派**（[`world_pickup_dispatch`]；窗口=E-0313 增补 FHDRV-EV3 §A
+//!   0x6f3683f0–0x6f368478 逐字，摘要 `e0313g-fhdrv-ev2-static.txt` §3）：
+//!   事件坐标[+0x24/+0x28]→L2 布局矩形查询（`lea ecx,[esi+0xb4]`＋FUN_6f0bd460，
+//!   站 0x6f36841c）→L3 节流门（0x6f368421/42c/434/43b）→放行才 FUN_6f36ec40
+//!   （0x6f368457）→L4 尾段矩形自测 FUN_6f0a22b0（0x6f368461）→返回 EDI。
+//!
+//! # 返回值顺序与「三查询 OR」勘误（不改他档原文）
+//!
+//! - 序：①首个矩形查询结果进 EDI（0x6f368428 `mov edi,eax`）；②节流门放行后
+//!   0x6f36845c `mov edi,eax` 把 FUN_6f36ec40 返值**覆盖**到 EDI；③末段
+//!   FUN_6f0a22b0 非零时 0x6f368468 `mov ecx,1`＋0x6f36846d `cmovne edi,ecx`
+//!   再把 EDI 置 1；④0x6f368470 `mov eax,edi` / `ret 4`。
+//! - **勘误**：E-0313 §A 与 FHDRV-EV3 摘要 §1 的「三查询 OR」概述不合字节——
+//!   窗口内无任何 `or` 写回，L3 是整寄存器覆盖、L4 只在非零时强制置 1。净效果
+//!   恰为 `pickup≠0 ∨ rect_hit`，只因 L4 与 L2 判**同一**矩形谓词（同
+//!   `[wf+0xb4]`、同点），L4 非零 ⇔ L2 非零；但「门开放且拾取返 0 覆盖首个
+//!   矩形命中」是真实中间态，故 [`WorldPickupOutcome::edi_after_pickup`] 显式
+//!   保留覆盖后的值。
+//!
 //! # 边界（未证不实现）
 //!
 //! - `[wf+0x1c0]`/`[wf+0x1c4]`/`[CGameUI+0x1ac]` 的业务语义未证（域偏移按
 //!   raw 写站承载；开向写 c4=1、关向**不写 c4**——raw 只证两向已列写站）。
-//! - slot10 的 FUN_6f36ec40 拾取下游与 slot12 的 21 光标形状逐形语义不在
-//!   本刀（形状 kind 清单在 E-0335 文本、消费面未闭）——只落门与序列。
+//! - slot10 的 FUN_6f36ec40 拾取内层深体不归本窗（含第三写站 0x6f36ef68 与
+//!   缓存坐标第二臂 FUN_6f36f210）＝显式回调；FUN_6f0a22b0 深体其余门位亦未
+//!   转录＝显式回调，[`cframe_slot10_rect_self_test`] 只承载已证的「同点同矩形
+//!   再判」形状。
+//! - slot12 的 21 光标形状逐形语义不在本刀（kind 清单在 E-0335 文本、消费面
+//!   未闭）——只落门与序列。
 //! - 取消框选调用 `[eax+0x28]`＝slot10（E-0328 取消框选槽，模式族 vt[10] 同
 //!   槽位域）——对象与模式链接线未闭，记录为布尔边不建模调用。
 
 use super::layout_anchors::wf_slots;
+use crate::glue::mousehit::{rect_contains, HitRect};
 
 /// 节流门限（[wf+0x390]≥0.12 秒；slot10 拾取门第二支）。
 pub const THROTTLE_GATE_SECS: f32 = 0.12;
@@ -52,8 +76,129 @@ pub struct WorldFrameInputState {
 }
 
 /// slot10 拾取门（FUN_6f3683f0 门段）：`[wf+0x1c4]≠0 ∨ [wf+0x390]≥0.12`。
+///
+/// 站 0x6f368421 `cmp [esi+0x1c4],0` / 0x6f368434 `comiss xmm0,[0x6f98dffc]`
+/// ＋0x6f36843b `jb 0x6f36845e`：`<` 才跳过，等值放行；**NaN 无序时 CF=1 故
+/// `jb` 取跳**（跳过拾取）——与 `>=` 在 NaN 下同为假，语义对合。
 pub fn world_pickup_gate(s: &WorldFrameInputState) -> bool {
     s.f1c4 != 0 || s.throttle_acc >= THROTTLE_GATE_SECS
+}
+
+// ─────────────────────────
+// slot10 世界拾取单次分派（0x6f3683f0）
+// ─────────────────────────
+
+/// 事件坐标（`[事件+0x24]`=u／`[事件+0x28]`=v；站 0x6f368401/40b）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WorldPickupPoint {
+    pub u: f32,
+    pub v: f32,
+}
+
+/// wf 布局子对象矩形门（`[wf+0xb4]`）：`valid`=`[+0xb4]+0x54`（E-0297 事实㉓：
+/// 已求值且与屏有交），`rect`=`[+0x48,+0x50]×[+0x44,+0x4c]` 闭区间。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WorldPickupRectGate {
+    pub valid: bool,
+    pub rect: HitRect,
+}
+
+impl WorldPickupRectGate {
+    /// L2 矩形谓词（FUN_6f0bd460）：`[+0x54]` 门→闭区间包含（E-0244 事实⑤）。
+    pub fn hit(&self, p: WorldPickupPoint) -> bool {
+        self.valid && rect_contains(&self.rect, p.u, p.v)
+    }
+}
+
+/// 尾段矩形自测壳（FUN_6f0a22b0＝CFrame 槽10）的**已证形状**：`add ecx,0xb4`
+/// →FUN_6f0bd460，即对同一点、同一矩形再判一次（E-0297 事实㉓／E-0244 事实⑤）。
+/// 深体其余门位未转录——需要差异语义时由调用方换回调。
+pub fn cframe_slot10_rect_self_test(p: WorldPickupPoint, gate: &WorldPickupRectGate) -> u32 {
+    gate.hit(p) as u32
+}
+
+/// slot10 站序（审计；[`world_pickup_dispatch`] 逐站记录）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldPickupStep {
+    /// L2：布局矩形查询（0x6f36841c）。
+    LayoutRect,
+    /// L3：节流门（0x6f368421/42c/434/43b）。
+    ThrottleGate,
+    /// L3：世界拾取内层 FUN_6f36ec40（0x6f368457；仅门放行）。
+    Pickup,
+    /// L4：尾段矩形自测 FUN_6f0a22b0（0x6f368461；恒调用）。
+    TailRect,
+}
+
+/// 单次分派结果（含 EDI 中间态——覆盖路径可审计）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldPickupOutcome {
+    /// L2 首个矩形查询结果（进 EDI，站 0x6f368428）。
+    pub rect_hit: bool,
+    /// L3 节流门放行（0x6f368421/43b）。
+    pub gate_open: bool,
+    /// FUN_6f36ec40 返值（`None`＝门未开未调用）。
+    pub pickup_result: Option<u32>,
+    /// 覆盖后 EDI（0x6f36845c；门未开＝rect_hit 原值）。
+    pub edi_after_pickup: u32,
+    /// L4 尾查询返值（0x6f368461）。
+    pub tail_rect_result: u32,
+    /// 最终返回值（0x6f368470 `mov eax,edi`）。
+    pub result: u32,
+    /// 实际站序（门未开时无 [`WorldPickupStep::Pickup`]）。
+    pub steps: Vec<WorldPickupStep>,
+}
+
+/// slot10 单次分派入口（FUN_6f3683f0）：事件坐标＋矩形门＋三查询站序。
+///
+/// 站序固定＝`LayoutRect→ThrottleGate[→Pickup]→TailRect`；`pickup`＝世界拾取
+/// 内层（FUN_6f36ec40，深体不归本窗），`tail_rect_self_test`＝尾段矩形自测
+/// （FUN_6f0a22b0；缺省用 [`cframe_slot10_rect_self_test`]）。
+pub fn world_pickup_dispatch<P, T>(
+    s: &WorldFrameInputState,
+    point: WorldPickupPoint,
+    gate: WorldPickupRectGate,
+    mut pickup: P,
+    mut tail_rect_self_test: T,
+) -> WorldPickupOutcome
+where
+    P: FnMut(WorldPickupPoint) -> u32,
+    T: FnMut(WorldPickupPoint, &WorldPickupRectGate) -> u32,
+{
+    let mut steps = Vec::with_capacity(4);
+    steps.push(WorldPickupStep::LayoutRect);
+    let rect_hit = gate.hit(point);
+    let mut edi = u32::from(rect_hit);
+
+    steps.push(WorldPickupStep::ThrottleGate);
+    let gate_open = world_pickup_gate(s);
+
+    let mut pickup_result = None;
+    if gate_open {
+        steps.push(WorldPickupStep::Pickup);
+        let r = pickup(point);
+        // 站 0x6f36845c `mov edi,eax`：整寄存器覆盖（非 OR）。
+        edi = r;
+        pickup_result = Some(r);
+    }
+    let edi_after_pickup = edi;
+
+    steps.push(WorldPickupStep::TailRect);
+    let tail_rect_result = tail_rect_self_test(point, &gate);
+    if tail_rect_result != 0 {
+        // 站 0x6f368468 `mov ecx,1`＋0x6f36846d `cmovne edi,ecx`。
+        edi = 1;
+    }
+
+    WorldPickupOutcome {
+        rect_hit,
+        gate_open,
+        pickup_result,
+        edi_after_pickup,
+        tail_rect_result,
+        result: edi,
+        steps,
+    }
 }
 
 /// slot11 节流累积复位（FUN_6f368480 门段）：`acc += step; step = 0`；
@@ -203,5 +348,74 @@ mod tests {
         // slot 序与 vt 偏移换算对合（slot n=vt+4n）。
         assert_eq!(wf_slots::SLOT10_WORLD_PICKUP, 0x6f36_83f0);
         assert_eq!(wf_slots::SLOT11_STATE_UPDATE, 0x6f36_8480);
+    }
+
+    fn gate_full() -> WorldPickupRectGate {
+        WorldPickupRectGate {
+            valid: true,
+            rect: HitRect {
+                x0: 0.0,
+                x1: 1.0,
+                y0: 0.0,
+                y1: 1.0,
+            },
+        }
+    }
+
+    /// 站序＋覆盖路径：门开＋拾取返 0 ⇒ 覆盖首矩形命中，尾查询再置 1。
+    #[test]
+    fn dispatch_overwrite_then_tail_restore() {
+        let s = WorldFrameInputState {
+            f1c4: 1,
+            ..Default::default()
+        };
+        let p = WorldPickupPoint { u: 0.25, v: 0.75 };
+        let out = world_pickup_dispatch(
+            &s,
+            p,
+            gate_full(),
+            |pt| {
+                assert_eq!(pt, p);
+                0
+            },
+            cframe_slot10_rect_self_test,
+        );
+        assert!(out.rect_hit);
+        assert!(out.gate_open);
+        assert_eq!(out.pickup_result, Some(0));
+        assert_eq!(out.edi_after_pickup, 0, "0x6f36845c 覆盖非 OR");
+        assert_eq!(out.tail_rect_result, 1);
+        assert_eq!(out.result, 1);
+        assert_eq!(
+            out.steps,
+            vec![
+                WorldPickupStep::LayoutRect,
+                WorldPickupStep::ThrottleGate,
+                WorldPickupStep::Pickup,
+                WorldPickupStep::TailRect
+            ]
+        );
+    }
+
+    /// NaN 无序（comiss CF=1 ⇒ jb 跳过）与门未开不调拾取。
+    #[test]
+    fn dispatch_nan_and_closed_gate() {
+        let s = WorldFrameInputState {
+            throttle_acc: f32::NAN,
+            ..Default::default()
+        };
+        let p = WorldPickupPoint { u: 0.5, v: 0.5 };
+        let out = world_pickup_dispatch(
+            &s,
+            p,
+            gate_full(),
+            |_| panic!("NaN 门限不应调用拾取"),
+            cframe_slot10_rect_self_test,
+        );
+        assert!(!out.gate_open);
+        assert_eq!(out.pickup_result, None);
+        assert_eq!(out.edi_after_pickup, 1, "门未开保留矩形查询值");
+        assert_eq!(out.result, 1);
+        assert_eq!(out.steps.len(), 3);
     }
 }
