@@ -120,6 +120,10 @@ NewProfileEditBox 到 AddProfile、DeleteProfile 的已证实分支。」
 - `--features fontraster` 档（本窗触及编辑框字体/光标承载）：定向 `sp4_profile_board` **1/1**。
 - `rustfmt --edition 2021 --check`：`sp_profile.rs` 与 `runtime.rs` **零 diff**；`mouse.rs` 仅余三处他窗/既有
   缩进偏差（屏 8/9/11 臂，未触碰）。
+- 证据索引格式锁（本窗对 `docs/EVIDENCE.md` 五行增补 token）：`evidence_index_format` **5/5**
+  （`行序_id升序且唯一`／`列内容_开发增补单段上限`／`列内容_标题56状态枚举日期规范`／
+  `表结构_连续无空行且行数与索引头计数一致`／`链接_格式与详情档在档`），提交后复跑确认五行 token
+  未破字数与结构约束。
 - 构建隔离：主目录 `target/` 被两笔他窗 `cargo test` 长任务持锁（`os error 5` 共享冲突），按 R124/R125
   先例本窗改用 `CARGO_TARGET_DIR=target/r127` 独立目录，只跑本窗定向目标，不上整树。
 
