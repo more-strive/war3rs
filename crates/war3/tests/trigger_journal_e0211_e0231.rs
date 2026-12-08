@@ -545,7 +545,11 @@ endfunction
     // 增补（TIMER-ELAPSED-EV）emu：+0x40 不写；旧读「推进照走」勘误退役）。
     let r = domain.on_game_tick(&program, true, true, 0.5);
     assert!(r.fires.is_empty());
-    assert_eq!(domain.core.timer_domain.families[0].tick_count_044, 1);
+    // TIMER-W4 F1 翻面（TIMER-EV3 ③ EM2＋T6 pair2）：暂停帧零重基 tick。
+    assert_eq!(
+        domain.core.timer_domain.families[0].tick_count_044, 0,
+        "暂停帧零累加"
+    );
     assert_eq!(
         domain.core.timer_domain.families[0].now_040, 0.0,
         "暂停帧 +0x40 不写（T6a）"

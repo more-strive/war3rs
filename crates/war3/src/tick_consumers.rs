@@ -100,8 +100,49 @@ pub mod va {
     /// ——TIMER-EV2 ①：edx=[族+0x40]=堆0、ecx=&dt 透传微壳）。
     pub const FN_TIMER_GATE: u32 = 0x6f02efc0;
     /// **宿主A 分层档步进** `FUN_6f02eef0`（[族+0x3c]==0 放行、ecx=&常量 dt、
-    /// while 回环——旧读「定时器到期批处理」精化＝TIMER-EV2 ①）。
+    /// while 回环——旧读「定时器到期批处理」精化＝TIMER-EV2 ①）。TIMER-W4
+    /// F4 全形注记（TIMER-EV3 ⑦⑧）：299 分块循环（`comiss t,[0x6fbb82d4]`→
+    /// 微壳 FUN_6f0325c0(ecx=[族+0x44], &dt=&0x6fbb82d4)→RNG 0x68/0x110
+    /// 两件套→soft_sub 读回 t−=299→ja 回环；t≤299→尾步进(&t) 不回环——
+    /// EM8 t=600 位级：微壳恰 3 调 &dt=[BSS,BSS,&t]、dt=[299.0,299.0,2.0]）；
+    /// 上游双域＝GameTick 9B 桩 0x6f34d433（add ecx,0x14 透传）→宿主B＋
+    /// AsyncIdle handler 0x6f34d413（CGameUI 门→FUN_6f3617d0→宿主A）＋
+    /// 显式配对步进三站（FUN_6f1c1f20 0x6f1c207d/87、FUN_6f2813ce
+    /// 0x6f2813f8/402、FUN_6f2c3160 0x6f2c3270/7a——`mov ecx,0x6fb593bc;
+    /// call 宿主B; mov ecx,0x6fb593bc; call 宿主A` 四指令交替形＝会话/装载
+    /// 边界恒 dt 双族步进）。
     pub const FN_TIMER_EXPIRY_BATCH: u32 = 0x6f02eef0;
+    /// CRT thunk→`[0x6fbb8268]`=**300.0f**（`mov edx,0x12c; mov
+    /// ecx,0x6fbb8268; jmp FUN_6f053b90`——TIMER-W4 F3 值源初装源＝堆 ctor
+    /// FUN_6f02c790 站 0x6f02c836 `[堆+0x48]←*第1参`，EM7 位型 0x43960000）。
+    pub const FN_CRT_THUNK_VALUE_SRC_300: u32 = 0x6f001bf0;
+    /// CRT thunk→`[0x6fbb82d4]`=**299.0f**（`mov edx,0x12b`——TIMER-W4 F4
+    /// 宿主A 分层档块 dt，EM6 位型 0x43958000；写方闭合＝BSS disp32 接触站
+    /// 恰 2 全 R＋imm32 全档恰 7）。
+    pub const FN_CRT_THUNK_HOST_DT_299: u32 = 0x6f001e20;
+    /// 值源维护四微壳 `0x6f036da0/db0/dc0/dd0`（TIMER-W4 F3：字节同形
+    /// thiscall `[容器+0x44]←第1栈参` ret 4＝[堆+0x48] 间接寻址形坐实——
+    /// EV2「疑经容器指针+0x44 形」终结；引用四通道全零＋导出表排除＝静态
+    /// 不可达（运行期间接面）负结论带界＝产品值源=显式输入域登记）。
+    pub const FN_VALUE_SRC_MICRO_SHELLS: [u32; 4] =
+        [0x6f036da0, 0x6f036db0, 0x6f036dc0, 0x6f036dd0];
+    /// 钟槽旁族四连 `0x6f036de0/df0/e00/e10`（TIMER-W4 F3 同域注记：`[容器
+    /// +0x40]←*第1栈参`＝钟槽指针取值形——与值源微壳分立）。
+    pub const FN_CLOCK_SLOT_SIDE_FAMILY: [u32; 4] =
+        [0x6f036de0, 0x6f036df0, 0x6f036e00, 0x6f036e10];
+    /// 堆对象 ctor `FUN_6f02c790`（TIMER-W4 F3：vt 硬写 0x6f952360/容器 vt
+    /// 0x6f952358；`[堆+0x48]←*第1参` 初装站 0x6f02c836＋`[堆+0x40]←
+    /// [0x6fbb81d4]=0.0f`）。
+    pub const FN_HEAP_CTOR: u32 = 0x6f02c790;
+    /// 值源初装 BSS 槽 `[0x6fbb8268]`（TIMER-W4 F3：CRT 0x6f001bf0 写方
+    /// ＝300.0f；FUN_6f031ce0 双站 push＝堆0/堆1 同源）。
+    pub const DAT_VALUE_SRC_BSS: u32 = 0x6fbb8268;
+    /// 重臂延展 eps 钳常量 `[0x6fb59394]`＝1e-4f（TIMER-EV3 ②TIMER-W3 值域
+    /// 勘正钉——raw `17 b7 d1 38`；位面=[`TIMER_REARM_EPS_BITS`]）。
+    pub const DAT_REARM_EPS: u32 = 0x6fb59394;
+    /// 会话/装载边界恒 dt 常量 `[0x6fb593bc]`＝0.1f（TIMER-W4 F4 注记——
+    /// E-0327 §① 在档；三站显式配对步进 ecx 直载）。
+    pub const DAT_SESSION_EDGE_DT: u32 = 0x6fb593bc;
     /// 步进微壳 `FUN_6f0325c0`（`mov edx,ecx; mov ecx,[ebp+8]; call
     /// FUN_6f036e70; ret 4`＝(ecx=&dt, edx=堆) 透传——TIMER-EV2 ①唯一直调方）。
     pub const FN_TIMER_STEP_MICRO: u32 = 0x6f0325c0;
@@ -317,6 +358,29 @@ pub struct TimerNode {
 /// 弹出，但使能门不过＝**零 fire、零重臂**（与「单发入自由链」分边）。
 pub const NODE_CANCELLED_FLAG_010: u32 = 0x0001_0000;
 
+/// 重臂延展 eps 钳值 `[0x6fb59394]` raw `17 b7 d1 38`＝**1e-4f**（LE
+/// 0x38D1B717；TIMER-EV3 ②TIMER-W3 值域勘正钉——E-0310 §⑤/E-0309 增补五
+/// 查库三档命中＋本窗位级对合；接触站族=10 站全 R／4 函数）。末层延展量=
+/// `amount=max(mod, 本值)`（FUN_6f043260 cmova 钳形；EM5 位级）。
+pub const TIMER_REARM_EPS_BITS: u32 = 0x38D1_B717;
+
+/// [`TIMER_REARM_EPS_BITS`] 的 f32 面位型对合常量（const 求值位型==位钉，
+/// 测试机械锁）。
+pub const TIMER_REARM_EPS: f32 = 1e-4;
+
+/// 值源初装位型＝**300.0f**（0x43960000；TIMER-W4 F3——`[0x6fbb8268]`←CRT
+/// 0x6f001bf0 edx=0x12c，EM7 位级；堆 ctor 经 FUN_6f031ce0 双站初装堆0/堆1）。
+pub const VALUE_SOURCE_INIT_BITS: u32 = 0x4396_0000;
+
+/// 宿主A 分层档块 dt 位型＝**299.0f**（0x43958000；TIMER-W4 F4——
+/// `[0x6fbb82d4]`←CRT 0x6f001e20 edx=0x12b，EM6 位级；EM8 t=600→块序
+/// [299.0,299.0,2.0]）。
+pub const HOST_A_BLOCK_DT_BITS: u32 = 0x4395_8000;
+
+/// 会话/装载边界恒 dt 位型＝**0.1f**（0x3DCCCCCD；TIMER-W4 F4——
+/// `[0x6fb593bc]`，E-0327 §①；宿主A/B 三站显式配对步进 ecx 直载）。
+pub const SESSION_EDGE_DT_BITS: u32 = 0x3DCC_CCCD;
+
 /// 节点是否周期（bit0 ∧ ~bit16=0x20000——fire 体周期位判定）。
 pub fn node_is_periodic(n: &TimerNode) -> bool {
     n.flags_010 & 0x1 != 0 && n.flags_010 & 0x2_0000 == 0
@@ -352,11 +416,17 @@ pub struct TimerFamilyState {
     /// [`TimerDomain::step_family_with_dt`]——推进支尾写余差、空转支写 cand、
     /// 暂停帧不写；非旧读法「`[0x40]=[0x48]` 直拷」）。
     pub now_040: f32,
-    /// 产品观察计数（每 [`TimerDomain::step_family`] 调用 +1，含暂停帧）。
+    /// 重基 tick 计数（TIMER-W4 F1 翻面——TIMER-EV3 ③ EM2 位级：重基体
+    /// FUN_6f034f90 内 `[堆+0x44]++`＝预置 100→101；T6 pair2 钉＝重基体
+    /// 调用推进支恰 1／空转 0／暂停 0 ⇒ 引擎 `+0x44`++ 发生窗=推进支）。
+    /// 旧读「每 step_family 调用 +1（含暂停帧）／引擎步进体无此累加」勘误
+    /// 退役（EM2 直接证伪后半句）。产品承载=推进支收割后 +1（=
+    /// [`TimerDomain::step_family_with_dt`] 推进支；显式面
+    /// [`TimerDomain::rebase_family`] 伴生 +1 同形）。
     ///
-    /// **引擎 `+0x44`＝分层档当前时刻**（TIMER-ELAPSED-EV ②；注册体
-    /// `0x6f0430d0` 档位读 `[esi+0x44]/[esi+0x40]` 作 due 基准）——本字段
-    /// **不承载引擎 `+0x44` 语义**，纯产品观测面（引擎步进体无此累加）。
+    /// 历史（TIMER-ELAPSED-EV ②）注记保留：注册体 `0x6f0430d0` 档位读
+    /// `[esi+0x44]` 作 due 基准——两读法并存（重基 tick 与档位基准同址，
+    /// 域级语义未闭＝沿留）。
     pub tick_count_044: u32,
 }
 
@@ -471,8 +541,11 @@ impl TimerDomain {
     /// - armed 档位节点：`add word[+0x16],si`（si=0xffff）递减；≠0＝层间翻转
     ///   （早退面——无分发无登记写；旧节点经 FUN_6f0370f0 后检 bit0=1/bit16=
     ///   0→FUN_6f036450 泛形重臂 due=堆钟+node+8=120）；==0＝末层→mod>0 延展
-    ///   子节点（FUN_6f043260 重插 due=堆钟+mod）＋撤旧（`or 0x10000`→free）；
-    ///   mod==0→[0x6fb59394] eps 钳（值域沿留——产品承载 0.0 登记面）。
+    ///   子节点（FUN_6f043260 重插 due=堆钟+mod，amount=**max(mod,eps)**）＋
+    ///   撤旧（`or 0x10000`→free）；mod==0→同延展面 eps 钳（[0x6fb59394]=
+    ///   **1e-4f**——TIMER-EV3 ②TIMER-W3 值域勘正翻面，旧「产品承载 0.0」
+    ///   退役）；mod<0→**jb 直发＋清零 one-shot（FUN_6f0434f0）＋free**
+    ///   （臂D——TIMER-EV3 ⑥ EM4d 位级，产品 2026-12-08 TIMER-W4 新落）。
     /// - 非 armed（延展后实 fire）：`0x6f043c20` 分发面；bit1（Extended 周期
     ///   位）→word14≠0 时 word[+0x16]←word[+0x14] 重装＋bit4＋重插 due=堆钟
     ///   +120（eps 门 cmova 恒不取）＋撤旧→free；bit1==0→FUN_6f0434f0 撤布防
@@ -525,14 +598,38 @@ impl TimerDomain {
                         Some(n),
                     );
                 }
+                // 臂D（TIMER-EV3 ⑥ emu EM4d 位级）：末层 mod<0＝comiss jb→
+                // **直发**（无延展：0x6f043670 零调用）＋清零 one-shot
+                // FUN_6f0434f0(ecx=Extended)＝撤布防→free（与非周期臂同回收
+                // 形）＋9828=键写站（分发面执行＝execute 层 FireTarget::Timer
+                // 正常臂承载）。word[+0x16] 处理 EMU4d 未报＝不猜（报告面
+                // tier_remaining_016=None，读面镜像不写）。
+                if chain.mod_018 < 0.0 {
+                    self.free_list_count += 1;
+                    return (
+                        FireReport {
+                            callback: Some(node.callback),
+                            rearmed: false,
+                            freed_to_freelist: true,
+                            seq,
+                            due,
+                            tier_flip: false,
+                            tier_extend_child: false,
+                            tier_remaining_016: None,
+                        },
+                        None,
+                    );
+                }
                 // 末层：延展子节点（同 seq 沿承——引擎 [族+0x50]++ 新 seq 的
-                // target 映射等位注记）＋旧节点撤（0x10000）→free。
-                let amount = if chain.mod_018 > 0.0 {
+                // target 映射等位注记）＋旧节点撤（0x10000）→free。延展量=
+                // **amount=max(mod, eps)**（TIMER-EV3 ②TIMER-W3 值域勘正钉：
+                // [0x6fb59394]=1e-4f 位型 0x38D1B717——旧「mod==0→产品承载
+                // 0.0 登记面」翻面退役；EM5 三向量：0.0→1e-4f／5e-5→1e-4f
+                // 向上钳／2.0→2.0 不动；EM4b 端到端 mod==0 延展 amount=eps）。
+                let amount = if chain.mod_018 > TIMER_REARM_EPS {
                     chain.mod_018
                 } else {
-                    // mod==0＝引擎 eps 钳面（[0x6fb59394] 值域沿留）——产品
-                    // 承载 0.0＝下次步进即到期（位面差=eps，登记面）。
-                    0.0
+                    TIMER_REARM_EPS
                 };
                 let mut child = node;
                 child.due_04 = soft_add(due, amount);
@@ -637,11 +734,20 @@ impl TimerDomain {
     /// 显式参——唯一直调方 FUN_6f0325c0 微壳透传（ecx=&dt, edx=堆），上游两
     /// 宿主＝宿主B FUN_6f02efc0 常规档（edx=[族+0x40]=堆0、ecx=&dt 入口透传）
     /// ＋宿主A FUN_6f02eef0 分层档（ecx=&[0x6fbb82d4] 常量 dt——BSS 零 .text
-    /// 写站＝运行期值源沿留）；[堆+0x48] 值源静态 disp32 写站零命中＝供给链
-    /// 上游沿留（间接寻址域）。**产品「dt=值源刷新差分」＝产品供给规则确认
-    /// 非引擎算子**：有上次读数则 `dt=src_048−prev`，首步对齐
-    /// `dt=src_048−now_040`。显式 dt 走 [`Self::step_family_with_dt`]
-    /// （emu 对拍入口）。
+    /// 写站＝运行期值源沿留；TIMER-W4 F4 定谳＝CRT 0x6f001e20 写 299.0f，
+    /// 299 分块循环/尾步进全形见 va::FN_TIMER_EXPIRY_BATCH 注记）；[堆+0x48]
+    /// 值源静态 disp32 写站零命中＝供给链上游沿留（间接寻址域）——**TIMER-W4
+    /// F3 定谳升级**：值源链双层闭合＝初装 300.0f（堆 ctor FUN_6f02c790
+    /// `[堆+0x48]←*第1参`←FUN_6f031ce0 双站 push 0x6fbb8268←CRT 0x6f001bf0，
+    /// EM7 位级）＋维护=四微壳 0x6f036da0/db0/dc0/dd0 `[容器+0x44]←arg`
+    /// （静态零引用带界＝运行期间接面；钟槽旁族 0x6f036de0/df0/e00/e10 同域
+    /// 注记）。**产品值源=显式输入域登记非引擎写方建模**（本参 `src_048`
+    /// 即宿主侧显式读数供给——引擎四微壳运行期实际调用者=沿留固有界）。
+    /// **产品「dt=值源刷新差分」＝产品供给规则确认非引擎算子**：有上次读数
+    /// 则 `dt=src_048−prev`，首步对齐 `dt=src_048−now_040`。显式 dt 走
+    /// [`Self::step_family_with_dt`]（emu 对拍入口）。宿主A/B 上游
+    /// GameTick/AsyncIdleTick 事件链＋三站显式配对步进（ecx=0.1f 恒 dt——
+    /// [`va::DAT_SESSION_EDGE_DT`]）＝会话/装载边界双族步进注记（F4）。
     pub fn step_family(
         &mut self,
         family: usize,
@@ -681,7 +787,9 @@ impl TimerDomain {
         src_048: f32,
         dt: f32,
     ) -> FamilyStepReport {
-        self.families[family].tick_count_044 += 1; // 产品观察计数（含暂停帧）
+        // F1 翻面（TIMER-EV3 ③ EM2）：[堆+0x44] tick++ 在重基体内＝推进支
+        // 恰 1（T6 pair2 钉）——暂停/空转/门关帧零累加（旧「入口含暂停帧」
+        // 退役）。
         if paused_bit_04c {
             return FamilyStepReport {
                 fired: Vec::new(),
@@ -700,6 +808,9 @@ impl TimerDomain {
             }
             self.families[family].now_040 = src_048; // 0x6f036ee7 推进站（fire 前）
             let fired = self.collect_and_fire(family, src_048);
+            // 重基体调用窗（0x6f036ef1 站＝收割后/尾写前——T6 站序）：tick++
+            // 伴生位（EM2 位级）。主链堆平移沿留（见 rebase_family）。
+            self.families[family].tick_count_044 += 1;
             self.families[family].now_040 = carry; // 0x6f036efb 尾推=余差
             (fired, 2, 1)
         } else {
@@ -724,8 +835,10 @@ impl TimerDomain {
     /// 收尾快照恢复＋尾写由 [`Self::step_family_with_dt`] 既有形承载（收割窗内
     /// `now_040` 不回写——handler 执行窗堆钟由执行域 per-fire 等位＝emu E3
     /// 「fire 窗堆钟=被弹节点 due」）。fire 序=堆序沿守；平局=序号
-    /// （[`Self::insert`] FUN_6f032650 同形）。FUN_6f034f90 重基体 data[0]
-    /// 值域沿留＝不建模。
+    /// （[`Self::insert`] FUN_6f032650 同形）。FUN_6f034f90 重基体读法勘正
+    /// （TIMER-EV3 ③）：「node.due←data[0]」退役＝`node.due←soft_sub(due,
+    /// 值源)`（data[0] 三原语零写零读＝分配遗留槽，值域沿留对象消解）——
+    /// 行为承载见 [`Self::rebase_family`]。
     fn collect_and_fire(&mut self, family: usize, threshold: f32) -> Vec<FireReport> {
         let mut fired = Vec::new();
         loop {
@@ -742,6 +855,26 @@ impl TimerDomain {
             }
         }
         fired
+    }
+
+    /// 重基体 `FUN_6f034f90` 位级读法的**显式输入面**（TIMER-W4 F1——
+    /// TIMER-EV3 ③ EM2 真字节对拍：`node.due←soft_sub(node.due, 值源)`；
+    /// 软减 0x6f0528b0 返回 eax=&dst＝`mov eax,[eax]` 读回差值，EV2
+    /// 「←data[0]」读法退役）＋`[堆+0x44] tick++` 伴生（EM2：预置 100→101；
+    /// count 不变＝纯标量平移不触堆序）。返回平移节点数。
+    ///
+    /// **不自动挂接 step 主链（沿留）**：引擎调用窗＝推进支收割后
+    /// （0x6f036ef1 站——T6 站序 0x6f036ee7→eea→ef1→efb），但收割后堆 due
+    /// 相对化的**下一轮比较域自洽**（值源域语义＝增量/绝对/混合）在档证据
+    /// 未覆盖——主链自动平移会破坏 R169 已对拍面（收割基=值源/cand 的域
+    /// 匹配），登记未决项。本面供显式对拍与宿主侧显式输入。
+    pub fn rebase_family(&mut self, family: usize, value_src: f32) -> usize {
+        let heap = &mut self.families[family].heap;
+        for node in heap.iter_mut() {
+            node.due_04 = soft_sub(node.due_04, value_src);
+        }
+        self.families[family].tick_count_044 += 1;
+        heap.len()
     }
 }
 

@@ -1054,7 +1054,8 @@ fn timer_domain_heap_order_and_fire_shapes() {
     let r = d4.step_family(0, true, 1.0);
     assert!(r.fired.is_empty());
     assert_eq!(d4.families[0].now_040, 0.0, "T6a：暂停帧 +0x40 不写");
-    assert_eq!(d4.families[0].tick_count_044, 1);
+    // TIMER-W4 F1 翻面（TIMER-EV3 ③ EM2＋T6 pair2）：暂停帧零重基 tick。
+    assert_eq!(d4.families[0].tick_count_044, 0, "暂停帧零累加");
     // 解除后一拍全到期（dt=值源刷新差=0 → 空转支；fire 阈值=值源沿守）。
     let r = d4.step_family(0, false, 1.0);
     assert_eq!(r.fired.len(), 1);
