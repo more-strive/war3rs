@@ -57,6 +57,7 @@
 pub mod alliance;
 pub mod build_contract;
 pub mod chain;
+pub mod command_bar;
 pub mod food_cap;
 pub mod fps_mem;
 pub mod hover;
