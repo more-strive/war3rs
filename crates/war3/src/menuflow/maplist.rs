@@ -49,6 +49,10 @@ pub type MapW3iFn = dyn Fn(&str) -> Option<Vec<u8>>;
 /// 小地图预览条目存在性探针闭包形（给定 `(map_rel_path, archive_entry_name)` 返回是否存在）。
 pub type MapMinimapProbeFn = dyn Fn(&str, &str) -> bool;
 
+/// 小地图预览成员字节读取闭包形（给定 `(map_rel_path, archive_entry_name)` 返回原始字节；
+/// E-0321③／E-0329④ 装载体输入，2026-12-08 R126）。
+pub type MapMinimapReadFn = dyn Fn(&str, &str) -> Option<Vec<u8>>;
+
 /// 双击判定窗口（毫秒；工程承载，区分双击导航/Play 与单击选行）。
 pub const DOUBLE_CLICK_WINDOW_MS: u32 = 400;
 
@@ -63,6 +67,27 @@ fn load_map_info_with(
     let w3i = loader(path);
     let has_entry = |entry: &str| probe(path, entry);
     parse_map_info_from_w3i_bytes_with_table(path, w3i.as_deref(), table, Some(&has_entry))
+}
+
+/// `MinimapImage` 装载体审计行（结构化读数：命中条目/`.mmp` 记录与叠加数/贴图身份键）。
+fn print_minimap_source(path: &str, source: &crate::menuflow::minimap::MinimapImageSource) {
+    use crate::menuflow::minimap::MinimapImageSource as Src;
+    match source {
+        Src::Decoded(b) => println!(
+            "MINIMAP-IMAGE path={path} entry={} dims={}x{} mmp_overlaid={} records={} applied={} key={} (E-0321③/E-0329④)",
+            b.entry,
+            b.width,
+            b.height,
+            b.mmp_overlaid,
+            b.mmp_records,
+            b.mmp_applied,
+            b.texture_key()
+        ),
+        Src::Placeholder(tex) => {
+            println!("MINIMAP-IMAGE path={path} placeholder={tex} (E-0321③ 占位支)");
+        }
+        Src::Cleared => println!("MINIMAP-IMAGE path={path} cleared (FUN_6f0a3a10 清贴图支)"),
+    }
 }
 
 /// 鼠标点击 `MapListContainer` 后的分流结果（E-0317 契约 C3）。
@@ -109,6 +134,14 @@ pub struct SkirmishMapListState {
     pub file_bytes_loader: Box<MapW3iFn>,
     /// 小地图预览条目存在性探针（生产＝开地图 MPQ 探测 `war3mapPreview.tga`/`war3mapMap.blp`；E-0321 C4）。
     pub minimap_probe: Box<MapMinimapProbeFn>,
+    /// 小地图预览成员字节读取源（生产＝开地图 MPQ 读成员；测试可注入；E-0321③/E-0329④，R126）。
+    pub minimap_reader: Box<MapMinimapReadFn>,
+    /// `WorldEditArt` 五键 `16×16` BGRA 图标缓存（`FUN_6f7082b0` 定性面；懒装载一次）。
+    pub minimap_art: crate::glue::mmp::MinimapIconArtCache,
+    /// 图标缓存是否已尝试装载（失败也不重试——防每帧重开 MPQ 链）。
+    pub minimap_art_loaded: bool,
+    /// 屏 9 `MinimapImage` 装载体结果（`FUN_6f294f60` 四路；E-0321③/E-0329④）。
+    pub minimap_image: crate::menuflow::minimap::MinimapImageSource,
     /// 真实 `UI\WorldEditData.txt`＋`UI\WorldEditGameStrings.txt` 配置查找表（E-0321 C3）。
     pub world_edit_table: Option<WorldEditLookupTable>,
     /// 地图显示名提取缓存（`0x6fbee080` 承载；E-0316 增补 S9ROWS-EV 半边提取面，
@@ -145,6 +178,7 @@ impl SkirmishMapListState {
         let w3f_root = gamedir.clone();
         let raw_root = gamedir.clone();
         let mm_root = gamedir.clone();
+        let rd_root = gamedir.clone();
         let mut browser = SkirmishMapBrowser::default();
         browser.register_pref_id(1);
         Self {
@@ -192,6 +226,14 @@ impl SkirmishMapListState {
                 };
                 arc.read(entry.as_bytes()).is_ok()
             }),
+            minimap_reader: Box::new(move |rel: &str, entry: &str| {
+                let path = rd_root.join(rel.replace('\\', "/"));
+                let mut arc = crate::mapload::MapArchive::open(&path).ok()?;
+                arc.read(entry.as_bytes()).ok()
+            }),
+            minimap_art: crate::glue::mmp::MinimapIconArtCache::empty(),
+            minimap_art_loaded: false,
+            minimap_image: crate::menuflow::minimap::MinimapImageSource::Cleared,
             world_edit_table: None,
             display_name_cache: std::cell::RefCell::new(
                 crate::glue::displayname::DisplayNameCache::new(),
@@ -333,6 +375,93 @@ impl SkirmishMapListState {
     /// 注入小地图预览条目探针（测试承载；E-0321 C4）。
     pub fn set_minimap_probe(&mut self, probe: Box<MapMinimapProbeFn>) {
         self.minimap_probe = probe;
+    }
+
+    /// 注入小地图成员字节读取源（测试承载；E-0321③/E-0329④，R126）。
+    pub fn set_minimap_reader(&mut self, reader: Box<MapMinimapReadFn>) {
+        self.minimap_reader = reader;
+    }
+
+    /// 注入 `WorldEditArt` 五键图标缓存（测试/他屏承载；同时置「已尝试装载」位防再开链）。
+    pub fn set_minimap_art(&mut self, art: crate::glue::mmp::MinimapIconArtCache) {
+        self.minimap_art = art;
+        self.minimap_art_loaded = true;
+    }
+
+    /// 屏 9 `MinimapImage` 解码产物（真图支）；`None`＝占位/清空。
+    pub fn minimap_bitmap(&self) -> Option<&crate::menuflow::minimap::MinimapBitmap> {
+        self.minimap_image.decoded()
+    }
+
+    /// 屏 9 `MinimapImage` 装载体结果（四路全景）。
+    pub fn minimap_source(&self) -> &crate::menuflow::minimap::MinimapImageSource {
+        &self.minimap_image
+    }
+
+    /// `WorldEditArt` 五键图标缓存懒装载（`FUN_6f7082b0` 定性面；失败也置位不重试）。
+    ///
+    /// 生效链＝安装根基线覆盖序（E-0003/E-0130 `loader::baseline`）；配置源＝装配期
+    /// 已喂入的 [`WorldEditLookupTable`]（`[WorldEditArt]` 节，E-0329 Q4-S2）。
+    fn ensure_minimap_art(&mut self) {
+        if self.minimap_art_loaded {
+            return;
+        }
+        self.minimap_art_loaded = true;
+        // 生效链入参＝`--datadir` gamedir 规范形（绝对＋反斜杠＋尾杠；E-0218 形，
+        // 与装配期 `open_root_with_chain` 同源，不另造路径形）。
+        let raw = self.gamedir.to_string_lossy().into_owned();
+        let Ok(root) = crate::menuflow::assemble::normalize_gamedir(&raw) else {
+            println!("MINIMAP-ART-ERROR reason=gamedir-not-dir raw={raw}");
+            return;
+        };
+        let mut chain = crate::mpq::chain::ArchiveChain::new();
+        let opened = match crate::loader::installroot::open_install_root_default(&root, &mut chain)
+        {
+            Ok(o) => o,
+            Err(e) => {
+                println!("MINIMAP-ART-ERROR reason=install-root err={e:?} root={root}");
+                return;
+            }
+        };
+        let base = PathBuf::from(opened.root.base());
+        self.minimap_art = crate::menuflow::minimap::load_icon_art(
+            &mut chain,
+            &base,
+            self.world_edit_table.as_ref(),
+        );
+        println!(
+            "MINIMAP-ART slots={} pending_scaling={} (E-0329④ FUN_6f7082b0 定性面：16×16 恒等装载，缩放体级沿留)",
+            self.minimap_art.loaded_count(),
+            self.minimap_art.pending_scaling_count()
+        );
+    }
+
+    /// 按当前选中地图重算 `MinimapImage` 装载体（`FUN_6f294f60` 全式产品承载；R126）。
+    ///
+    /// 只在屏 9 装载（本窗核证调用面）；未选中/已清空 → [`MinimapImageSource::Cleared`]。
+    fn refresh_minimap_image(&mut self) {
+        if self.screen_id != 9 {
+            self.minimap_image = crate::menuflow::minimap::MinimapImageSource::Cleared;
+            return;
+        }
+        let Some(disp) = self.map_info.display.as_ref() else {
+            self.minimap_image = crate::menuflow::minimap::MinimapImageSource::Cleared;
+            return;
+        };
+        let flags = disp.w3i_flags;
+        let path = self.map_info.active_path.clone();
+        if path.is_empty() {
+            self.minimap_image = crate::menuflow::minimap::MinimapImageSource::Cleared;
+            return;
+        }
+        self.ensure_minimap_art();
+        let reader = &*self.minimap_reader;
+        let art = &self.minimap_art;
+        let read = |entry: &str| reader(&path, entry);
+        let source =
+            crate::menuflow::minimap::resolve_minimap_image(Some(&path), flags, false, &read, art);
+        print_minimap_source(&path, &source);
+        self.minimap_image = source;
     }
 
     /// 在指定屏根子树内按 FDF 名查找后代帧（避免 16 屏共享同一 `FrameArena` 时全局 `find_child` 跨屏串线）。
@@ -529,6 +658,8 @@ impl SkirmishMapListState {
         self.custom_campaign_info = None;
         self.last_replay_meta = None;
         self.last_saved_meta = None;
+        // 清空面同拍清小地图装载体（`Clear` 语义：零叠层；R126）。
+        self.minimap_image = crate::menuflow::minimap::MinimapImageSource::Cleared;
     }
 
     /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤＋E-0321 C3/C4）。
@@ -537,9 +668,15 @@ impl SkirmishMapListState {
         let loader = &*self.w3i_loader;
         let probe = &*self.minimap_probe;
         let table = self.world_edit_table.as_ref();
-        self.map_info.tick(now_ms, &|path: &str| -> MapInfoDisplay {
+        let changed = self.map_info.tick(now_ms, &|path: &str| -> MapInfoDisplay {
             load_map_info_with(path, loader, probe, table)
-        })
+        });
+        if changed {
+            // 装载体随 `LoadMapInfo` 同拍重算（`FUN_6f294f60` 在 `FUN_6f76e450` 后贴帧；R126）：
+            // 屏 9＝归档真图/`.mmp` 叠加，他屏＝`Cleared`（零行为变化）。
+            self.refresh_minimap_image();
+        }
+        changed
     }
 
     /// 本列表的地图信息装载闭包（`LoadMapInfo` 的产品承载：`.w3i` 解析器＋小地图探针＋WorldEdit 表；

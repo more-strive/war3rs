@@ -32,14 +32,30 @@ pub const MINIMAP_UNKNOWN_TEX: &str = r"UI\Widgets\Glues\Minimap-Unknown.blp";
 /// `.w3i` 隐藏小地图预览旗标（`flags & 1 != 0`，E-0321③ `FUN_6f294f60` `[ebp-0x3444] & 1`）。
 pub const MAP_FLAG_HIDE_MINIMAP: u32 = 0x1;
 
-/// `MinimapImage` 预览加载文件候选优先级（`FUN_6f6e90d0("war3map", 1)`：`Preview.tga` > `Map.tga`，
-/// 通用贴图加载器兼容 `.blp`/`.tga`；E-0321③）。
+/// `MinimapImage` 预览加载文件候选优先级（`FUN_6f6e90d0("war3map", …)`；E-0321③＋E-0252⑤）：
+/// Preview 支 `war3map`+`Preview.tga`（`0x6fa56d7c`）先于 Map 支 `war3map`+`Map.tga`（`0x6fa56d74`）；
+/// 两支共用装载器 `FUN_6f6fe6d0` 的后缀循环表 `0x6fa53854 = {".tga", ".blp"}` ⇒ 档内 `.tga` 先试、
+/// `.blp` 后试（E-0252⑤2/⑤3「引擎读取序定谳：`war3mapMap.tga` 先试 → `war3mapMap.blp` 后试」）。
+///
+/// **2026-12-08 R126 勘正**：旧承载把 `war3mapMap.blp` 排在 `war3mapMap.tga` 之前，与后缀循环序相反。
 pub const MINIMAP_PREVIEW_CANDIDATES: [&str; 4] = [
     "war3mapPreview.tga",
     "war3mapPreview.blp",
-    "war3mapMap.blp",
     "war3mapMap.tga",
+    "war3mapMap.blp",
 ];
+
+/// Map 底图候选条目名前缀（`war3mapMap.*`；`FUN_6f6e90d0` Map 支）。
+pub const MINIMAP_MAP_ENTRY_PREFIX: &str = "war3mapMap";
+
+/// `war3map.mmp` 叠加条件（E-0252⑤1 链序＋E-0321③ 3）：`FUN_6f6ee3d0` 只挂在 Preview 支的失败回退族
+/// （`FUN_6f6f0640 → FUN_6f6ef6b0 → FUN_6f6ee3d0`）内 ⇒ **只有 Map 底图叠 `.mmp`**，Preview 命中不叠
+/// （预览图自带图标）。支旗==0 的 `FUN_6f6fe6d0` 直通支（世界装载 `FUN_6f76dbb0`）不在 `MinimapImage` 面。
+pub fn minimap_entry_overlays_mmp(entry: &str) -> bool {
+    entry
+        .get(..MINIMAP_MAP_ENTRY_PREFIX.len())
+        .is_some_and(|p| p.eq_ignore_ascii_case(MINIMAP_MAP_ENTRY_PREFIX))
+}
 
 /// `MinimapImage` 预览解析结果（`FUN_6f294f60`→`FUN_6f76e450`→`FUN_6f6e90d0`→`FUN_6f29c760`；E-0321③）。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -97,6 +113,10 @@ pub struct WorldEditLookupTable {
     pub tilesets: HashMap<u8, String>,
     /// `WESTRING_UNKNOWN` 展开值（缺省保留键名 `"WESTRING_UNKNOWN"`）。
     pub unknown_label: String,
+    /// `[WorldEditArt]` 键 → 贴图名（键统一小写；值原样，后缀补全由
+    /// [`crate::glue::mmp::art_texture_candidates`] 承载）。E-0329 Q4-S2 五键即在本节
+    /// （`0x6fa56d64`；本机语料解析：仅 `UI\WorldEditData.txt` 含本节）。
+    pub world_edit_art: HashMap<String, String>,
 }
 
 impl WorldEditLookupTable {
@@ -126,6 +146,7 @@ impl WorldEditLookupTable {
         let mut num_sizes: Option<usize> = None;
         let mut size_entries: HashMap<usize, (u32, String)> = HashMap::new();
         let mut tilesets: HashMap<u8, String> = HashMap::new();
+        let mut world_edit_art: HashMap<String, String> = HashMap::new();
 
         for raw_line in world_edit_data.lines() {
             let line = raw_line.trim_start_matches('\u{feff}').trim();
@@ -171,6 +192,15 @@ impl WorldEditLookupTable {
                         }
                     }
                 }
+                // `[WorldEditArt]`（E-0329 Q4-S2 五键所在节）：键区分大小写查询用，
+                // 存盘统一小写；值＝贴图名（原样，不做引号外展开）。
+                "worldeditart" => {
+                    let art_key = strip_quotes(key).to_ascii_lowercase();
+                    let art_val = strip_quotes(val);
+                    if !art_key.is_empty() && !art_val.is_empty() {
+                        world_edit_art.insert(art_key, art_val.to_string());
+                    }
+                }
                 _ => {}
             }
         }
@@ -195,7 +225,15 @@ impl WorldEditLookupTable {
             map_sizes,
             tilesets,
             unknown_label,
+            world_edit_art,
         }
+    }
+
+    /// `[WorldEditArt]` 键查贴图名（key 大小写不敏感；缺席＝`None`，不猜替代贴图）。
+    pub fn world_edit_art_path(&self, key: &str) -> Option<&str> {
+        self.world_edit_art
+            .get(&key.to_ascii_lowercase())
+            .map(String::as_str)
     }
 
     /// 精确复现 `FUN_6f701fe0(w, h)`：`area = w * h`，返回首个 `area <= Size%02d` 项的展开串；

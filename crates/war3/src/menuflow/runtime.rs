@@ -2792,7 +2792,14 @@ impl MenuRuntime {
                                     }
                                 }
                             }
-                            let map_info_icons = {
+                            // `MinimapImage` 装载体（E-0321③/E-0329④；2026-12-08 R126）：屏 9 取
+                            // 地图列表运行态的四路结果（归档真图/占位/清空），屏 8/11 传 `None`
+                            // ＝沿用显示快照占位面（零行为变化）。
+                            let map_minimap = match cur {
+                                9 => lm_create_list.as_ref().map(|ml| ml.minimap_source()),
+                                _ => None,
+                            };
+                            let map_info_pane = {
                                 let subs: Option<&mut LanSubScreens> = match cur {
                                     8 => lan_join.as_mut().map(|s| &mut s.subscreens),
                                     9 => lan_create_extras.as_mut().map(|s| &mut s.subscreens),
@@ -2809,8 +2816,9 @@ impl MenuRuntime {
                                         cur,
                                         map_display.as_ref(),
                                         &resolve_key,
+                                        map_minimap,
                                     ),
-                                    None => Vec::new(),
+                                    None => Default::default(),
                                 }
                             };
                             // E-0331 C3′：屏 8/11 `AdvancedOptionsDisplay` 子屏 `SetFlags`——屏 11＝本局
@@ -2846,7 +2854,7 @@ impl MenuRuntime {
                                     }
                                     (_, MAP_INFO_PANE) => {
                                         super::lan::mapinfo_pane::overlay_with_icons(
-                                            &map_info_icons,
+                                            &map_info_pane,
                                             subs_meas,
                                         )
                                     }

@@ -189,6 +189,22 @@ pub struct MapInfoIconOverlay {
     pub tex: &'static str,
 }
 
+/// `CMapInfoPane` `MinimapImage` 已解码贴图叠层（E-0321③ / E-0329④；2026-12-08 R126）。
+///
+/// 与 [`MapInfoIconOverlay`] 分开：占位图标按静态资源路径取图，本项是**运行期解码产物**
+/// （地图归档内 `war3mapPreview.*` / `war3mapMap.*` ＋`.mmp` 叠栅），载荷须由合成侧按
+/// [`Self::tex_key`] 先插入纹理载荷缓存（`TEXTURE-LOADING-MISS` 面之外）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MapMinimapOverlay {
+    pub dst_px: [f32; 4],
+    /// 贴图身份键（`mapminimap://…`，载荷缓存键与 quad 引用同源）。
+    pub tex_key: String,
+    pub width: u32,
+    pub height: u32,
+    /// RGBA 8bit/通道载荷（`width*height*4`；上传域＝`Rgba8Unorm` 直传，E-0112 事实①）。
+    pub payload: std::sync::Arc<Vec<u8>>,
+}
+
 /// 运行期文本覆写（原版 `CTextFrame::SetText`（`FUN_6f0aa130`，E-0275④ `+0x1e8`→`rt+0x1e4/1e8/1ec`
 /// ＋脏位组）写入的文本缓冲——FDF 编译期 `Text` 之外由代码回写的文字面；出字器对覆写帧
 /// 以 `text` 顶替 `Node.text`）。
@@ -235,6 +251,9 @@ pub struct WidgetRenderOverlay<'a> {
     pub map_list_rows: Vec<MapListRowOverlay>,
     /// E-0317 C4：Skirmish `MapInfoPane` 图标层（`AuthIcon`/`MaxPlayersIcon`）。
     pub map_info_icons: Vec<MapInfoIconOverlay>,
+    /// E-0321③/E-0329④（2026-12-08 R126）：`MinimapImage` 已解码贴图叠层（屏 9 归档真图；
+    /// 载荷按 `tex_key` 预先插入缓存，quad 与图标层同域发射）。空＝旧占位面。
+    pub map_minimap: Vec<MapMinimapOverlay>,
     /// 运行期文本覆写表（`SetText` 回写面——出字器消费；走查侧布局不读）。
     pub runtime_text: RuntimeTextMap,
 }

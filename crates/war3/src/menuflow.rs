@@ -69,6 +69,9 @@ pub mod campaign;
 // 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。
 pub mod cornerseq;
 pub mod maplist;
+// E-0321③ / E-0329④ 消费刀（2026-12-08 R126）：屏 9 `MinimapImage` 归档真图解码＋`.mmp`
+// 图标叠栅＋`WorldEditArt` 五键 16×16 BGRA 图标缓存装载体。
+pub mod minimap;
 // E-0323 消费刀（2026-12-02）：局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）界面与交互运行态。
 pub mod lan;
 // E-0325 增补一消费刀（2026-12-03）：局域网真 UDP 6112 广播找房与 TCP 建房/加入/大厅多玩家同步传输宿主。
