@@ -1,4 +1,4 @@
-# battle-fhdrv-ev3-20261208（对局线 FHDRV-EV3＝R173 帧驱动沿留清账·纯取证窗）
+# battle-fhdrv-ev3-20261208（对局线 FHDRV-EV3＝R174 帧驱动沿留清账·纯取证窗）
 
 ## 目标
 
@@ -83,17 +83,21 @@ FUN_6f39a680 容器身份；LAYERNODE vt slot1=0x6fa6e7a0 形态；FUN_6f78a1d0 
 ## 实现范围
 
 纯取证窗：docs/evidence/e0313.md 增补（FHDRV-EV3）节＋EVIDENCE E-0313 行增补 token＋TRACKS
-TR-BATTLE 概要行 ⓪ R173 段＋台账 R173 节（三共享文档 BLOBFILE 自 HEAD 字节构造）＋任务记录（本件，
-工作树直列）＋evidence 新件两件。零 crates/ 触碰。
+TR-BATTLE 概要行 ⓪ R174 段＋台账 R174 节（三共享文档 BLOBFILE 修复重放自基 7b97df4c 字节构造）＋
+任务记录（本件，工作树直列）＋evidence 新件两件。零 crates/ 触碰。
 
 ## 验证结果
 
 探针 14/14 PASS 双跑同哈希（--write 两轮文件 sha256 全等 `558d23f5…7610d10`）；纯取证窗零测试面；
-evidence_index_format 套件（收班跑，读数见提交段）；全量未跑（多窗口令 2026-12-05）。
+evidence_index_format 套件＝修复重放 blob 落盘后复跑 5/5 EXIT=0；全量未跑（多窗口令 2026-12-05）。
 
 ## 号位史
 
-开工（HEAD=c5520b9f 末节 R172）认领 R173；blob 构造前重读 HEAD 末节核定（先落保号/后到让号沿守）。
+开工（HEAD=c5520b9f 末节 R172）认领 R173；班中 BLIGHT-EV4 窗先落 R173（7b97df4c），本窗首轮共享三文档
+blob 自陈旧基 c5520b9f 构造＝首提交 2eae6de0 卷入回退 7b97df4c 三文档段落（E-0278 行/TRACKS ⓪ R173 段/
+台账 R173 节），提交后 git diff HEAD~1 HEAD 逐行核捕获＝blob 竞速盲区第六例；本窗让号实取 R174，修复
+复提交以 7b97df4c 为基重放本窗增量（EVIDENCE token＋TRACKS ⓪ R174 段＋台账 R174 节），7b97df4c 段落
+全数保位零回退。
 
 ## 沿留交接
 
