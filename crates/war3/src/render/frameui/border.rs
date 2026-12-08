@@ -113,20 +113,35 @@ pub fn backdrop_border_pieces(
     edge_file: bool,
     half_sides: bool,
 ) -> Vec<BorderPieceQuad> {
+    backdrop_border_pieces_xy(frame_dst, size_px, size_px, edge_file, half_sides)
+}
+
+/// 分轴定标边框九宫片元表（`size_x_px = corner_ui * scale.x`，`size_y_px = corner_ui * scale.y`）：
+/// 原版 `CBackdropFrame`（`FUN_6f0a4cd0`）在 UI `[0,0.8]×[0,0.6]` 域内完成九宫几何与 repeat
+/// 计算后经 `ortho(0,0.8,0,0.6)` 投影到 `W×H` 视口，故横向角宽/内缩/平铺按 `size_x_px`、
+/// 纵向角高/内缩/平铺按 `size_y_px`；`size_x_px == size_y_px` 时与 [`backdrop_border_pieces`] 逐位等价。
+pub fn backdrop_border_pieces_xy(
+    frame_dst: [f32; 4],
+    size_x_px: f32,
+    size_y_px: f32,
+    edge_file: bool,
+    half_sides: bool,
+) -> Vec<BorderPieceQuad> {
     let [x0, y0, x1, y1] = frame_dst;
-    let s = size_px;
-    let inset_v = 0.95 * s;
-    let long_x = (x0 + s, x1 - s); // T/B 横边长轴（1.0*s 内缩）
-    let long_y = (y0 + inset_v, y1 - inset_v); // L/R 竖边长轴（0.95*s 内缩）
-    let m_x = ((x1 - x0) / s - 2.0).max(0.0); // T/B repeat 倍数（[ebp-0x108]）
-    let m_y = ((y1 - y0) / s - 2.0).max(0.0); // L/R repeat 倍数（[ebp-0x10c]）
+    let sx = size_x_px;
+    let sy = size_y_px;
+    let inset_v = 0.95 * sy;
+    let long_x = (x0 + sx, x1 - sx); // T/B 横边长轴（1.0*sx 内缩）
+    let long_y = (y0 + inset_v, y1 - inset_v); // L/R 竖边长轴（0.95*sy 内缩）
+    let m_x = ((x1 - x0) / sx - 2.0).max(0.0); // T/B repeat 倍数（[ebp-0x108]）
+    let m_y = ((y1 - y0) / sy - 2.0).max(0.0); // L/R repeat 倍数（[ebp-0x10c]）
     BORDER_PIECE_ORDER
         .iter()
         .copied()
         .map(|piece| {
             let (dst, uv, uv_corners) = match piece {
                 BorderPiece::TopLeft => {
-                    let d = [x0, y0, x0 + s, y0 + s];
+                    let d = [x0, y0, x0 + sx, y0 + sy];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         [lo, 0.0, hi, 1.0]
@@ -136,7 +151,7 @@ pub fn backdrop_border_pieces(
                     (d, uv, None)
                 }
                 BorderPiece::TopRight => {
-                    let d = [x1 - s, y0, x1, y0 + s];
+                    let d = [x1 - sx, y0, x1, y0 + sy];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         [lo, 0.0, hi, 1.0]
@@ -146,7 +161,7 @@ pub fn backdrop_border_pieces(
                     (d, uv, None)
                 }
                 BorderPiece::BottomLeft => {
-                    let d = [x0, y1 - s, x0 + s, y1];
+                    let d = [x0, y1 - sy, x0 + sx, y1];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         [lo, 0.0, hi, 1.0]
@@ -156,7 +171,7 @@ pub fn backdrop_border_pieces(
                     (d, uv, None)
                 }
                 BorderPiece::BottomRight => {
-                    let d = [x1 - s, y1 - s, x1, y1];
+                    let d = [x1 - sx, y1 - sy, x1, y1];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         [lo, 0.0, hi, 1.0]
@@ -166,7 +181,7 @@ pub fn backdrop_border_pieces(
                     (d, uv, None)
                 }
                 BorderPiece::Left => {
-                    let d = [x0, long_y.0, x0 + s, long_y.1];
+                    let d = [x0, long_y.0, x0 + sx, long_y.1];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         [lo, 0.0, hi, m_y]
@@ -177,7 +192,7 @@ pub fn backdrop_border_pieces(
                     (d, uv, None)
                 }
                 BorderPiece::Right => {
-                    let d = [x1 - s, long_y.0, x1, long_y.1];
+                    let d = [x1 - sx, long_y.0, x1, long_y.1];
                     let uv = if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         [lo, 0.0, hi, m_y]
@@ -188,7 +203,7 @@ pub fn backdrop_border_pieces(
                     (d, uv, None)
                 }
                 BorderPiece::Top => {
-                    let d = [long_x.0, y0, long_x.1, y0 + s];
+                    let d = [long_x.0, y0, long_x.1, y0 + sy];
                     if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         let corners = [[lo, m_x], [lo, 0.0], [hi, 0.0], [hi, m_x]];
@@ -199,7 +214,7 @@ pub fn backdrop_border_pieces(
                     }
                 }
                 BorderPiece::Bottom => {
-                    let d = [long_x.0, y1 - s, long_x.1, y1];
+                    let d = [long_x.0, y1 - sy, long_x.1, y1];
                     if edge_file {
                         let [lo, hi] = edge_file_band(piece);
                         let corners = [[lo, m_x], [lo, 0.0], [hi, 0.0], [hi, m_x]];
@@ -365,13 +380,18 @@ impl BackdropFace {
     /// Insets 四值 → 像素 `[左, 上, 右, 下]`（×ui_scale；FDF 序=`[右, 上, 下, 左]`，
     /// `0x6f083540→0x6f0935ce` 定谳；缺席=零内缩）。
     pub fn insets_px(&self, scale: f32) -> [f32; 4] {
+        self.insets_px_xy(UiScale::uniform(scale))
+    }
+
+    /// 分轴 Insets 四值 → 像素 `[左, 上, 右, 下]`（左右乘 `scale.x`、上下乘 `scale.y`）。
+    pub fn insets_px_xy(&self, scale: UiScale) -> [f32; 4] {
         self.background_insets
             .map(|v| {
                 [
-                    v[3] as f32 * scale, // Left  (+0x130 -> +0x1d0)
-                    v[1] as f32 * scale, // Top   (+0x128 -> +0x1c8)
-                    v[0] as f32 * scale, // Right (+0x124 -> +0x1d4)
-                    v[2] as f32 * scale, // Bottom(+0x12c -> +0x1cc)
+                    v[3] as f32 * scale.x, // Left  (+0x130 -> +0x1d0)
+                    v[1] as f32 * scale.y, // Top   (+0x128 -> +0x1c8)
+                    v[0] as f32 * scale.x, // Right (+0x124 -> +0x1d4)
+                    v[2] as f32 * scale.y, // Bottom(+0x12c -> +0x1cc)
                 ]
             })
             .unwrap_or([0.0; 4])

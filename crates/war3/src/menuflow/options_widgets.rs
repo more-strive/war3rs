@@ -11,24 +11,23 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::fdf::cframe::{FrameArena, FrameId};
-use crate::fdf::layout::LayoutRect;
+use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::{FrameTree, Node};
 use crate::fdf::Value;
 use crate::glue::evtrt::optsedit::texquality_derive;
 use crate::glue::widgets::{
     match_display_mode, CheckBoxState, ConfirmOutcome, DisplayModeEntry, EditBoxState,
-    OptionsConfirmState, PopupMenuState, SliderLayout, SliderState, EDITBOX_TEXT_FONT_HEIGHT_UI,
-    OPTIONS_CONFIRM_SCRIM_ARGB,
+    OptionsConfirmState, PopupMenuState, SliderLayout, SliderState, OPTIONS_CONFIRM_SCRIM_ARGB,
 };
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    default_text_extent_ui, layout_px_rects_with_widgets, node_f32_prop, node_str_prop,
-    popup_menu_frame_name, popup_title_frame_name, slider_thumb_frame_name, EditBoxTextOverlay,
-    MarkupVAlign, OpenPopupOverlay, RuntimeText, RuntimeTextMap, WidgetRenderOverlay,
-    SLOT9_GUARD_VISIBLE_MASK,
+    default_text_extent_ui, layout_px_rects_with_widgets_xy, node_f32_prop, node_str_prop,
+    popup_menu_frame_name, popup_title_frame_name, resolve_editbox_font_height_in_tree,
+    slider_thumb_frame_name, EditBoxTextOverlay, MarkupVAlign, OpenPopupOverlay, RuntimeText,
+    RuntimeTextMap, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
 };
 
-use super::lan::editbox_caret_overlay;
+use super::lan::editbox_caret_overlay_xy;
 
 /// Options 三子面板帧名（顺序对应 tab `0/1/2`：Gameplay/Video/Sound，E-0167 事实②）。
 pub const OPTIONS_PANEL_NAMES: [&str; 3] = ["GameplayPanel", "VideoPanel", "SoundPanel"];
@@ -478,6 +477,18 @@ impl OptionsWidgetsState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
+        self.build_render_overlay_xy(arena, tree, root, host, UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::build_render_overlay`]（`ui_scale = (W/0.8, H/0.6)`）。
+    pub fn build_render_overlay_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+    ) -> WidgetRenderOverlay<'static> {
         let mut node_by_name: HashMap<&str, &Node> = HashMap::new();
         for n in tree.nodes() {
             if let Some(nm) = n.name.as_deref() {
@@ -495,7 +506,7 @@ impl OptionsWidgetsState {
         // 先用自适应文本布局求一遍基础矩形，算出各 Slider Thumb 精确 UI 偏移与展开菜单坐标。
         let base_overlay = WidgetRenderOverlay::adaptive(self.text_measurer.map(|h| h.0));
         let base_rects =
-            layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_overlay);
+            layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_overlay);
         let rect_map: HashMap<FrameId, [f32; 4]> = base_rects.into_iter().collect();
 
         let mut slider_thumbs = HashMap::new();
@@ -505,9 +516,9 @@ impl OptionsWidgetsState {
             };
             let is_vert = sl.layout == SliderLayout::Vertical;
             let slider_len_ui = if !is_vert {
-                (sr[2] - sr[0]) / ui_scale
+                (sr[2] - sr[0]) / ui_scale.x
             } else {
-                (sr[3] - sr[1]) / ui_scale
+                (sr[3] - sr[1]) / ui_scale.y
             };
             let thumb_len_ui = node_by_name
                 .get(name.as_str())
@@ -546,17 +557,18 @@ impl OptionsWidgetsState {
                         .map(|s| (s.chars().count() as f32) * item_font * 0.6)
                         .collect();
                     let ml = pm.layout_menu(&item_ws);
-                    let mw = ml.width * ui_scale;
-                    let mh = ml.height * ui_scale;
+                    let mw = ml.width * ui_scale.x;
+                    let mh = ml.height * ui_scale.y;
                     let x0 = pr[0];
                     let y0 = pr[3]; // 紧贴 PopupMenu 底沿向下展开
                     let menu_px = [x0, y0, x0 + mw, y0 + mh];
-                    let border_px = pm.border * ui_scale;
-                    let ih_px = pm.item_height * ui_scale;
+                    let border_px_x = pm.border * ui_scale.x;
+                    let border_px_y = pm.border * ui_scale.y;
+                    let ih_px = pm.item_height * ui_scale.y;
                     let item_px: Vec<[f32; 4]> = (0..pm.items.len())
                         .map(|i| {
-                            let iy0 = y0 + border_px + (i as f32) * ih_px;
-                            [x0 + border_px, iy0, x0 + mw - border_px, iy0 + ih_px]
+                            let iy0 = y0 + border_px_y + (i as f32) * ih_px;
+                            [x0 + border_px_x, iy0, x0 + mw - border_px_x, iy0 + ih_px]
                         })
                         .collect();
                     let (backdrop_tex, edge_tex, corner_px) = node_by_name
@@ -566,8 +578,8 @@ impl OptionsWidgetsState {
                         .map(|mn| {
                             let bg = node_str_prop(mn, "BackdropBackground").map(str::to_string);
                             let ed = node_str_prop(mn, "BackdropEdgeFile").map(str::to_string);
-                            let cs =
-                                node_f32_prop(mn, "BackdropCornerSize").unwrap_or(0.012) * ui_scale;
+                            let cs = node_f32_prop(mn, "BackdropCornerSize").unwrap_or(0.012)
+                                * ui_scale.x;
                             (bg, ed, cs)
                         })
                         .unwrap_or((None, None, 10.0));
@@ -603,16 +615,21 @@ impl OptionsWidgetsState {
         }
 
         // 可见中的 `CEditBox` 光标帧（`+0x258`＝`'|'` 字形帧；E-0315 C5 光标面收口）。
+        // MENU-EV9 §A（契约 MF-1）：`OptionsMenu` 继承 `StandardFrameTemplate`（`MasterFont 0.015`）
+        // ⇒ `GamePortEditBox` 字号走屏根分支 2 量化回算高（Y=600 `0x3c75c290` / 15px，
+        // Y=768 `0x3c733334` / 19px），若 `EditTextHeight > 0` 则分支 1 压倒父链。
+        let viewport_y = host.c[2] - host.c[0];
         let editbox_caret = self.focused_editbox.and_then(|efid| {
             let r = rect_map.get(&efid)?;
             let (name, _, eb) = self.editboxes.get(&efid)?;
-            editbox_caret_overlay(eb, name, tree, *r, ui_scale)
+            let font_h = resolve_editbox_font_height_in_tree(eb, tree, name, viewport_y);
+            editbox_caret_overlay_xy(eb, name, tree, *r, ui_scale, font_h)
         });
 
-        // 可见中的 `CEditBox` 主文字帧 `+0x254`（E-0334 C1/C4：屏 3
-        // `GamePortEditBox` 正文——M-CARET-W 未决②/⑩ 销案，2026-12-05 M-TEXT-2）。
+        // 可见中的 `CEditBox` 主文字帧 `+0x254`（E-0334 C1/C4 ＋ 增补 MENU-EV9 §A 契约 MF-1：
+        // 屏 3 `GamePortEditBox` 正文与光标共用屏根分支 2 量化字号／`EditTextHeight` 分支 1 压倒门）。
         // 可见门＝编辑框所在面板为当前 tab（走查叠层不读帧可见守卫）。
-        let editbox_text = self.editbox_text_overlay(tree, &rect_map, ui_scale);
+        let editbox_text = self.editbox_text_overlay(tree, &rect_map, ui_scale, viewport_y);
 
         let confirm_scrim = self.confirm.open.then(|| {
             let a = ((OPTIONS_CONFIRM_SCRIM_ARGB >> 24) & 0xff) as f32 / 255.0;
@@ -631,16 +648,18 @@ impl OptionsWidgetsState {
         ov
     }
 
-    /// `GamePortEditBox` 主文字帧 `+0x254` 出字描述（E-0334 C1／C4）。字号＝
-    /// `EditTextHeight` >0 取之（C6 分支 1：自身字号 >0 返回 `+0x34`），否则
-    /// 缺省档槽 0（[`EDITBOX_TEXT_FONT_HEIGHT_UI`]）；色＝FDF `EditTextColor`
+    /// `GamePortEditBox` 主文字帧 `+0x254` 出字描述（E-0334 C1／C4 ＋ MENU-EV9 §A 契约 MF-1）。
+    /// 字号＝`EditTextHeight` >0 取之（分支 1 压倒父链高），否则沿 `OptionsMenu` 屏根
+    /// `StandardFrameTemplate` 继承链走分支 2 句柄量化回算高（Y=600 `0x3c75c290`/15px，
+    /// Y=768 `0x3c733334`/19px；裸根才退缺省槽 0 `0.012f`）；色＝FDF `EditTextColor`
     /// （C2 位 4，ctor 白缺省）；旗标＝ctor `0x3008`（出字器固定，C1）。
     /// 所在面板非当前 tab ⇒ `None`（编辑框随面板隐藏）。
     fn editbox_text_overlay(
         &self,
         tree: &FrameTree,
         rect_map: &HashMap<FrameId, [f32; 4]>,
-        ui_scale: f32,
+        ui_scale: UiScale,
+        viewport_y: f32,
     ) -> Option<EditBoxTextOverlay> {
         let (fid, (_, _, eb)) = self.editboxes.iter().next()?;
         let r = *rect_map.get(fid)?;
@@ -674,11 +693,8 @@ impl OptionsWidgetsState {
             .nodes()
             .iter()
             .find(|n| n.name.as_deref() == Some("GamePortEditBox"));
-        let font_height_ui = if eb.text_height > 0.0 {
-            eb.text_height
-        } else {
-            EDITBOX_TEXT_FONT_HEIGHT_UI
-        };
+        let font_height_ui =
+            resolve_editbox_font_height_in_tree(eb, tree, "GamePortEditBox", viewport_y);
         // 主色（C2 `EditTextColor` 位 4 → `+0x254` 与 `+0x258` 同写——此处主文字
         // 帧 `+0x254` 面；ctor 缺省白）。
         let color = node
@@ -700,7 +716,7 @@ impl OptionsWidgetsState {
             .unwrap_or([1.0; 4]);
         Some(EditBoxTextOverlay {
             text: eb.text.clone(),
-            container_px: eb.container_rect_px(r, ui_scale),
+            container_px: eb.container_rect_px_xy(r, ui_scale),
             font_height_ui,
             color,
             // C10 槽 66 滚动承载（2026-12-06 M-TEXT-3）：正文/光标共用；无槽 66
@@ -760,6 +776,31 @@ impl OptionsWidgetsState {
         y: f32,
         now_secs: f64,
     ) -> Option<Vec<OptionsWidgetEffect>> {
+        self.handle_mouse_press_xy(
+            arena,
+            tree,
+            root,
+            host,
+            UiScale::uniform(ui_scale),
+            x,
+            y,
+            now_secs,
+        )
+    }
+
+    /// 分轴定标版 [`Self::handle_mouse_press`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+        now_secs: f64,
+    ) -> Option<Vec<OptionsWidgetEffect>> {
         // 1. 若确认弹窗打开：模态拦截（外部按键由 confirm_click 处理）。
         if self.confirm.open {
             return Some(Vec::new());
@@ -782,8 +823,8 @@ impl OptionsWidgetsState {
             return Some(vec![OptionsWidgetEffect::VisualOnly]);
         }
 
-        let overlay = self.build_render_overlay(arena, tree, root, host, ui_scale);
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &overlay);
+        let overlay = self.build_render_overlay_xy(arena, tree, root, host, ui_scale);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &overlay);
         let rect_map: HashMap<FrameId, [f32; 4]> = rects.iter().copied().collect();
 
         // 3. 命中 Slider（轨道或 Thumb）→ 立即按 FUN_6f0ab440 算值并进入拖拽态。
@@ -843,7 +884,7 @@ impl OptionsWidgetsState {
             };
             if point_in_rect(pr, x, y) {
                 blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
-                let w_ui = (pr[2] - pr[0]) / ui_scale;
+                let w_ui = (pr[2] - pr[0]) / ui_scale.x;
                 pm.open_menu(w_ui);
                 if pm.open {
                     self.open_popup = Some(pfid);
@@ -886,9 +927,25 @@ impl OptionsWidgetsState {
         x: f32,
         y: f32,
     ) -> Option<Vec<OptionsWidgetEffect>> {
+        self.handle_mouse_move_xy(arena, tree, root, host, UiScale::uniform(ui_scale), x, y)
+    }
+
+    /// 分轴定标版 [`Self::handle_mouse_move`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_move_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+    ) -> Option<Vec<OptionsWidgetEffect>> {
         if let Some(sfid) = self.dragging_slider {
-            let overlay = self.build_render_overlay(arena, tree, root, host, ui_scale);
-            let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &overlay);
+            let overlay = self.build_render_overlay_xy(arena, tree, root, host, ui_scale);
+            let rects =
+                layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &overlay);
             if let Some(&(_, sr)) = rects.iter().find(|(id, _)| *id == sfid) {
                 if let Some((sname, pref_id, case, sl)) = self.sliders.get_mut(&sfid) {
                     let thumb_len_ui = tree
@@ -1149,18 +1206,18 @@ fn update_slider_from_px(
     sl: &mut SliderState,
     sr: [f32; 4],
     thumb_len_ui: f32,
-    ui_scale: f32,
+    ui_scale: UiScale,
     px_x: f32,
     px_y: f32,
 ) -> crate::glue::widgets::SliderChangeEvent {
     if sl.layout == SliderLayout::Horizontal {
-        let slider_len = (sr[2] - sr[0]) / ui_scale;
-        let coord = (px_x - sr[0]) / ui_scale;
+        let slider_len = (sr[2] - sr[0]) / ui_scale.x;
+        let coord = (px_x - sr[0]) / ui_scale.x;
         sl.set_value_from_coord(coord, 0.0, slider_len, thumb_len_ui)
     } else {
-        let slider_len = (sr[3] - sr[1]) / ui_scale;
+        let slider_len = (sr[3] - sr[1]) / ui_scale.y;
         // 像素 y 向下，布局 y 向上：底沿在 sr[3]
-        let coord = (sr[3] - px_y) / ui_scale;
+        let coord = (sr[3] - px_y) / ui_scale.y;
         sl.set_value_from_coord(coord, 0.0, slider_len, thumb_len_ui)
     }
 }

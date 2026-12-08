@@ -255,9 +255,18 @@ impl ProfileBoardState {
     /// 主文字帧 `+0x254` 出字描述（旗标 0x3008／JustH Left／色 ctor 白；字号＝TEXT 定义
     /// `0.015`；容器＝`UpdateTextInset` 内缩矩形；滚动承载＝槽 66 缺省种子）。
     pub fn text_overlay(&self, rect_px: [f32; 4], ui_scale: f32) -> EditBoxTextOverlay {
+        self.text_overlay_xy(rect_px, crate::fdf::layout::UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::text_overlay`]。
+    pub fn text_overlay_xy(
+        &self,
+        rect_px: [f32; 4],
+        ui_scale: crate::fdf::layout::UiScale,
+    ) -> EditBoxTextOverlay {
         EditBoxTextOverlay {
             text: self.edit.text.clone(),
-            container_px: self.edit.container_rect_px(rect_px, ui_scale),
+            container_px: self.edit.container_rect_px_xy(rect_px, ui_scale),
             font_height_ui: PROFILE_EDIT_TEXT_HEIGHT_UI,
             color: [1.0; 4],
             scroll: Some(
@@ -276,6 +285,16 @@ impl ProfileBoardState {
         rect_px: [f32; 4],
         ui_scale: f32,
     ) -> Option<EditBoxCaretOverlay> {
+        self.caret_overlay_xy(tree, rect_px, crate::fdf::layout::UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::caret_overlay`]。
+    pub fn caret_overlay_xy(
+        &self,
+        tree: &FrameTree,
+        rect_px: [f32; 4],
+        ui_scale: crate::fdf::layout::UiScale,
+    ) -> Option<EditBoxCaretOverlay> {
         let node = tree
             .nodes()
             .iter()
@@ -283,7 +302,7 @@ impl ProfileBoardState {
         EditBoxCaretOverlay::new(
             self.edit.caret_visible,
             self.edit.text[..self.edit.cursor.min(self.edit.text.len())].to_string(),
-            self.edit.container_rect_px(rect_px, ui_scale),
+            self.edit.container_rect_px_xy(rect_px, ui_scale),
             PROFILE_EDIT_TEXT_HEIGHT_UI,
             crate::render::frameui::editbox_cursor_color(node),
         )
@@ -291,6 +310,8 @@ impl ProfileBoardState {
 }
 
 /// 屏 4 编辑框像素矩形（带自适应文字叠层的布局求值；`None`＝帧缺席）。
+/// 旧形单轴包装（lib 面已走 `editbox_rect_px_xy`；测试锚仍在用）。
+#[allow(dead_code)]
 pub(super) fn editbox_rect_px(
     arena: &FrameArena,
     tree: &FrameTree,
@@ -299,7 +320,26 @@ pub(super) fn editbox_rect_px(
     ui_scale: f32,
     overlay: &WidgetRenderOverlay<'_>,
 ) -> Option<[f32; 4]> {
-    let rects = crate::render::frameui::layout_px_rects_with_widgets(
+    editbox_rect_px_xy(
+        arena,
+        tree,
+        root,
+        host,
+        crate::fdf::layout::UiScale::uniform(ui_scale),
+        overlay,
+    )
+}
+
+/// 分轴定标版 [`editbox_rect_px`]。
+pub(super) fn editbox_rect_px_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    ui_scale: crate::fdf::layout::UiScale,
+    overlay: &WidgetRenderOverlay<'_>,
+) -> Option<[f32; 4]> {
+    let rects = crate::render::frameui::layout_px_rects_with_widgets_xy(
         arena, tree, root, host, ui_scale, overlay,
     );
     super::lan::find_rect_by_name(arena, &rects, PROFILE_EDITBOX_FRAME)

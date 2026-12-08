@@ -8,7 +8,7 @@ pub(super) struct LayoutSolver<'a> {
     tree: &'a FrameTree,
     /// FDF 名 → 定义树节点（同名取最后声明；模块文档选型 5）。
     node_of: HashMap<&'a str, NodeId>,
-    pub(super) scale: f32,
+    pub(super) scale: UiScale,
     pub(super) solved: HashMap<FrameId, Option<LayoutRect>>,
     solving: Vec<FrameId>,
     /// CSpriteFrame 内容定尺寸回退（E-0297 事实㉕；第 73 轮消费）：仅该帧、
@@ -24,6 +24,10 @@ pub(super) struct LayoutSolver<'a> {
 
 impl<'a> LayoutSolver<'a> {
     pub(super) fn new(arena: &'a FrameArena, tree: &'a FrameTree, scale: f32) -> Self {
+        Self::new_xy(arena, tree, UiScale::uniform(scale))
+    }
+
+    pub(super) fn new_xy(arena: &'a FrameArena, tree: &'a FrameTree, scale: UiScale) -> Self {
         let mut node_of = HashMap::new();
         for node in tree.nodes() {
             if let Some(name) = node.name.as_deref() {
@@ -188,12 +192,12 @@ impl<'a> LayoutSolver<'a> {
             };
             (
                 Some(crate::fdf::layout::text_factor_or_measured(
-                    self.scale,
+                    self.scale.x,
                     inputs.width.map(|v| v as f32),
                     measured[0],
                 )),
                 Some(crate::fdf::layout::text_factor_or_measured(
-                    self.scale,
+                    self.scale.y,
                     inputs.height.map(|v| v as f32),
                     measured[1],
                 )),
@@ -201,12 +205,12 @@ impl<'a> LayoutSolver<'a> {
         } else {
             (
                 crate::fdf::layout::factor_or_content(
-                    self.scale,
+                    self.scale.x,
                     inputs.width.map(|v| v as f32),
                     content[0],
                 ),
                 crate::fdf::layout::factor_or_content(
-                    self.scale,
+                    self.scale.y,
                     inputs.height.map(|v| v as f32),
                     content[1],
                 ),
@@ -216,9 +220,9 @@ impl<'a> LayoutSolver<'a> {
             slots,
             width_factor,
             height_factor,
-            scale: self.scale,
+            scale: self.scale.x,
         };
-        eval.solve()
+        eval.solve_xy(self.scale.x, self.scale.y)
     }
 }
 
@@ -236,7 +240,28 @@ pub fn layout_px_rect_with_content(
     frame: FrameId,
     content: [Option<f32>; 2],
 ) -> Option<[f32; 4]> {
-    let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    layout_px_rect_with_content_xy(
+        arena,
+        tree,
+        root,
+        host_rect,
+        UiScale::uniform(ui_scale),
+        frame,
+        content,
+    )
+}
+
+/// 分轴定标版 [`layout_px_rect_with_content`]（`ui_scale = (W/0.8, H/0.6)`）。
+pub fn layout_px_rect_with_content_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: UiScale,
+    frame: FrameId,
+    content: [Option<f32>; 2],
+) -> Option<[f32; 4]> {
+    let mut solver = LayoutSolver::new_xy(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host_rect));
     solver.size_fallback = Some((frame, content));
     solver

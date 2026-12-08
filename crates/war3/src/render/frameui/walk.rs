@@ -93,7 +93,34 @@ pub fn walk_screen_with_widgets(
     skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
     widgets: Option<&WidgetRenderOverlay<'_>>,
 ) -> DrawList {
-    let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    walk_screen_with_widgets_xy(
+        arena,
+        tree,
+        root,
+        host_rect,
+        UiScale::uniform(ui_scale),
+        texture_of,
+        disabled,
+        skin_lookup,
+        widgets,
+    )
+}
+
+/// 分轴定标版 [`walk_screen_with_widgets`]（`ui_scale = (W/0.8, H/0.6)`；E-0297 / E-0313 / E-0223）：
+/// 布局、九宫边框、内缩与背景平铺全部按 X/Y 分轴投影；`ui_scale.x == ui_scale.y` 时与单尺度版逐位等价。
+#[allow(clippy::too_many_arguments)]
+pub fn walk_screen_with_widgets_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: UiScale,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+    widgets: Option<&WidgetRenderOverlay<'_>>,
+) -> DrawList {
+    let mut solver = LayoutSolver::new_xy(arena, tree, ui_scale);
     if let Some(w) = widgets {
         solver = solver.with_widgets(w);
     }
@@ -127,7 +154,26 @@ pub fn layout_px_rects_with_widgets(
     ui_scale: f32,
     widgets: &WidgetRenderOverlay<'_>,
 ) -> Vec<(FrameId, [f32; 4])> {
-    let mut solver = LayoutSolver::new(arena, tree, ui_scale).with_widgets(widgets);
+    layout_px_rects_with_widgets_xy(
+        arena,
+        tree,
+        root,
+        host_rect,
+        UiScale::uniform(ui_scale),
+        widgets,
+    )
+}
+
+/// 分轴定标版 [`layout_px_rects_with_widgets`]（`ui_scale = (W/0.8, H/0.6)`）。
+pub fn layout_px_rects_with_widgets_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: UiScale,
+    widgets: &WidgetRenderOverlay<'_>,
+) -> Vec<(FrameId, [f32; 4])> {
+    let mut solver = LayoutSolver::new_xy(arena, tree, ui_scale).with_widgets(widgets);
     solver.solved.insert(root, Some(host_rect));
     let mut out = Vec::new();
     collect_rects(arena, &mut solver, root, host_rect, &mut out);
@@ -149,7 +195,18 @@ pub fn layout_px_rects(
     host_rect: LayoutRect,
     ui_scale: f32,
 ) -> Vec<(FrameId, [f32; 4])> {
-    let mut solver = LayoutSolver::new(arena, tree, ui_scale);
+    layout_px_rects_xy(arena, tree, root, host_rect, UiScale::uniform(ui_scale))
+}
+
+/// 分轴定标版 [`layout_px_rects`]（`ui_scale = (W/0.8, H/0.6)`）。
+pub fn layout_px_rects_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: UiScale,
+) -> Vec<(FrameId, [f32; 4])> {
+    let mut solver = LayoutSolver::new_xy(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host_rect));
     let mut out = Vec::new();
     collect_rects(arena, &mut solver, root, host_rect, &mut out);
@@ -243,31 +300,33 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
             .map(|v| v as f32)
             .filter(|v| v.is_finite() && *v > 0.0)
             .unwrap_or(DEFAULT_BACKDROP_CORNER_SIZE);
-        let corner_px = (corner_val * scale)
-            .is_finite()
-            .then_some(corner_val * scale)
-            .filter(|s| *s > 0.0);
+        let corner_px = {
+            let sx = corner_val * scale.x;
+            let sy = corner_val * scale.y;
+            (sx.is_finite() && sy.is_finite() && sx > 0.0 && sy > 0.0).then_some((sx, sy))
+        };
         let bg_tile_val = face
             .background_size
             .map(|v| v as f32)
             .filter(|v| v.is_finite() && *v > 0.0)
             .unwrap_or(corner_val);
-        let bg_tile_px = (bg_tile_val * scale)
-            .is_finite()
-            .then_some(bg_tile_val * scale)
-            .filter(|s| *s > 0.0);
-        // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧全矩形/bg_tile_px）
+        let bg_tile_px = {
+            let sx = bg_tile_val * scale.x;
+            let sy = bg_tile_val * scale.y;
+            (sx.is_finite() && sy.is_finite() && sx > 0.0 && sy > 0.0).then_some((sx, sy))
+        };
+        // 背景片：几何=Insets 内缩∩裁剪；UV=Tile 平铺倍数（帧宽/bg_tile_x × 帧高/bg_tile_y）
         // ／Mirrored 水平翻转／常态全矩形+翻转门；颜色=宿主 alpha×自 alpha 调制（E-0223②）。
         if let Some(raw_path) = (self.texture_of)(node) {
             if let Some(path) = self.decorate_path(node, &raw_path) {
-                let dst = intersect_px(inset, inset_px(frame, face.insets_px(scale)));
+                let dst = intersect_px(inset, inset_px(frame, face.insets_px_xy(scale)));
                 if let Some(dst) = dst {
                     let base_uv = match (face.tile, bg_tile_px) {
-                        (true, Some(s)) => [
+                        (true, Some((sx, sy))) => [
                             0.0,
                             0.0,
-                            (frame[2] - frame[0]) / s,
-                            (frame[3] - frame[1]) / s,
+                            (frame[2] - frame[0]) / sx,
+                            (frame[3] - frame[1]) / sy,
                         ],
                         _ if face.mirrored => [1.0, 0.0, 0.0, 1.0],
                         _ => [0.0, 0.0, 1.0, 1.0],
@@ -286,8 +345,8 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 }
             }
         }
-        // 边框九宫（E-0223 2026-12-01 勘误增补：边厚取 corner_px；片元∩裁剪无效即跳）。
-        if let Some(s) = corner_px {
+        // 边框九宫（E-0223 2026-12-01 勘误增补：边厚按 X/Y 分轴；片元∩裁剪无效即跳）。
+        if let Some((sx, sy)) = corner_px {
             if let Some(edge_file_mode) = face.border_mode() {
                 let decorated_edge: Option<String> = if edge_file_mode {
                     face.edge_file
@@ -296,7 +355,9 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 } else {
                     None
                 };
-                for spec in backdrop_border_pieces(frame, s, edge_file_mode, face.half_sides) {
+                for spec in
+                    backdrop_border_pieces_xy(frame, sx, sy, edge_file_mode, face.half_sides)
+                {
                     if !face.piece_enabled(spec.piece) {
                         continue;
                     }
@@ -481,8 +542,15 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                     z: None,
                 });
                 if let Some(edge) = popup.edge_tex.as_deref().filter(|s| !s.is_empty()) {
-                    let s = popup.corner_px.max(4.0);
-                    for spec in backdrop_border_pieces(popup.menu_px, s, true, false) {
+                    let sx = popup.corner_px.max(4.0);
+                    let scale = self.solver.scale;
+                    let ratio_y = if scale.x > 0.0 {
+                        scale.y / scale.x
+                    } else {
+                        1.0
+                    };
+                    let sy = (popup.corner_px * ratio_y).max(4.0);
+                    for spec in backdrop_border_pieces_xy(popup.menu_px, sx, sy, true, false) {
                         if let Some(edst) = intersect_px(clip, spec.dst) {
                             let idx = self.texture_index(edge, ui_texture_flags(true));
                             self.out.quads.push(DrawQuad {

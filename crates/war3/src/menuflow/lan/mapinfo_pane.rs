@@ -37,7 +37,7 @@
 //!   显示快照 `minimap_source` 占位面），本窗行为只落在屏 9。
 
 use crate::fdf::cframe::{FrameArena, FrameId};
-use crate::fdf::layout::LayoutRect;
+use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::{FrameTree, TextValue};
 use crate::glue::mapinfo::layout_e0331::{
     self as pane, MapInfoPaneLayout, PaneAnchor, PaneFrame, PaneWrite,
@@ -49,7 +49,6 @@ use crate::render::frameui::{
     WidgetRenderOverlay,
 };
 
-use super::super::runtime::ui_scale_of;
 use super::subscreen::{SubScreenInstance, MAP_INFO_PANE};
 use super::LanSubScreens;
 
@@ -158,7 +157,7 @@ pub fn sync_map_info_pane(
         inst,
         st,
         root_rect,
-        ui_scale,
+        UiScale::uniform(ui_scale),
         display,
         resolve_key,
         None,
@@ -182,7 +181,7 @@ pub fn sync_map_info_pane_with(
         inst,
         st,
         root_rect,
-        ui_scale,
+        UiScale::uniform(ui_scale),
         display,
         resolve_key,
         measurer,
@@ -218,6 +217,30 @@ pub fn sync_map_info_pane_with_minimap(
         inst,
         st,
         root_rect,
+        UiScale::uniform(ui_scale),
+        display,
+        resolve_key,
+        measurer,
+        minimap,
+    )
+}
+
+/// 分轴定标版 [`sync_map_info_pane_with_minimap`]。
+#[allow(clippy::too_many_arguments)]
+pub fn sync_map_info_pane_with_minimap_xy(
+    inst: &mut SubScreenInstance,
+    st: &MapInfoPaneLayout,
+    root_rect: LayoutRect,
+    ui_scale: UiScale,
+    display: Option<&MapInfoDisplay>,
+    resolve_key: &dyn Fn(&str) -> String,
+    measurer: Option<&TextSizeFn<'_>>,
+    minimap: Option<&MinimapImageSource>,
+) -> MapInfoPaneSync {
+    sync_pane_full(
+        inst,
+        st,
+        root_rect,
         ui_scale,
         display,
         resolve_key,
@@ -231,14 +254,14 @@ fn sync_pane_full(
     inst: &mut SubScreenInstance,
     st: &MapInfoPaneLayout,
     root_rect: LayoutRect,
-    ui_scale: f32,
+    ui_scale: UiScale,
     display: Option<&MapInfoDisplay>,
     resolve_key: &dyn Fn(&str) -> String,
     measurer: Option<&TextSizeFn<'_>>,
     minimap: Option<&MinimapImageSource>,
 ) -> MapInfoPaneSync {
     debug_assert_eq!(inst.frame_def(), MAP_INFO_PANE);
-    let pane_width_ui = (root_rect.c[3] - root_rect.c[1]) / ui_scale;
+    let pane_width_ui = (root_rect.c[3] - root_rect.c[1]) / ui_scale.x;
     apply_pane_writes(
         inst,
         &pane::layout_writes(st, true, pane_width_ui, MINIMAP_EXTENT_UI),
@@ -354,7 +377,7 @@ fn sync_pane_full(
     if placeholder.is_none() && decoded.is_none() {
         return MapInfoPaneSync::default();
     }
-    let rects = inst.rects(root_rect, ui_scale, &WidgetRenderOverlay::default());
+    let rects = inst.rects_xy(root_rect, ui_scale, &WidgetRenderOverlay::default());
     let Some(dst_px) = inst.rect_of(&rects, PaneFrame::MinimapImage.name()) else {
         return MapInfoPaneSync::default();
     };
@@ -379,7 +402,7 @@ fn sync_pane_full(
     }
 }
 
-/// 刷新期入口：求宿主容器矩形 → [`sync_map_info_pane`]。容器不可解（宿主面板隐藏／不在屏）
+/// 刷新期入口：求宿主容器矩形 → [`sync_map_info_pane_with_minimap_xy`]。容器不可解（宿主面板隐藏／不在屏）
 /// 时不同步、返回空叠层（子屏此时也不合成）。
 #[allow(clippy::too_many_arguments)]
 pub(in crate::menuflow) fn sync_for_screen(
@@ -393,9 +416,10 @@ pub(in crate::menuflow) fn sync_for_screen(
     resolve_key: &dyn Fn(&str) -> String,
     minimap: Option<&MinimapImageSource>,
 ) -> MapInfoPaneSync {
+    let ui_scale = UiScale::from_host(&host);
     let Some(c) = subs
         .get(MAP_INFO_PANE)
-        .and_then(|inst| inst.container_px(arena, tree, root, host, ui_scale_of(&host)))
+        .and_then(|inst| inst.container_px_xy(arena, tree, root, host, ui_scale))
     else {
         return MapInfoPaneSync::default();
     };
@@ -404,11 +428,11 @@ pub(in crate::menuflow) fn sync_for_screen(
         return MapInfoPaneSync::default();
     };
     let st = MapInfoPaneLayout::for_screen(screen);
-    sync_map_info_pane_with_minimap(
+    sync_map_info_pane_with_minimap_xy(
         inst,
         &st,
         SubScreenInstance::root_rect(c, host),
-        ui_scale_of(&host),
+        ui_scale,
         display,
         resolve_key,
         measurer,

@@ -69,6 +69,14 @@ pub use textblock::*;
 pub mod face_load;
 pub mod statecolor;
 
+// ===== E-0334 增补（MENU-EV9）消费段（2026-12-08 MENU-FONT-W 纯消费写码窗；无门） =====
+// - [`misc_ui`]：`UI\MiscUI.txt`（槽 0xd）配置解析＋`FUN_6f2a1f40` 聊天字体纯核＋屏 11 / HUD 双域划界；
+// - [`screen_root_chain`]：`StandardFrameTemplate` 屏根继承链＋`EditTextHeight` 压倒门＋
+//   两记核心勘误（对 E-0275③ `DAT_6fbb9ca8 = FUN_6f2b7040` 与对 E-0096② `FUN_6f0280e0`
+//   `[Misc] FontTexture` 覆写全局槽 0/1 为 `Fonts\dfst-m3u.ttf`）＋43 站 / 28 宿主普查与无名建帧分流。
+pub mod misc_ui;
+pub mod screen_root_chain;
+
 pub use face_load::*;
 pub use statecolor::*;
 
@@ -214,6 +222,12 @@ pub const SLOT_INIT_FN: u32 = 0x6f17_5e20;
 ///
 /// 体语义（E-0096 事实②）：`DAT_6fbe3b74[slot]` 关旧（FUN_6f04f1a0）→
 /// FUN_6f78a310 ×0.6 缩放 → FUN_6f17f870 创建 → 存槽。
+///
+/// **MENU-EV9 勘误二承接（`docs/evidence/e0334.md` 增补 §C.2，旧证原文不动）**：
+/// `FUN_6f175f20` 全镜像恰 4 站＝`FUN_6f175e20` 初装 `FRIZQT` 0/1 两站（`0x6f175ecd`/`0x6f175edd`）
+/// 后，被 `FUN_6f0280e0` 读 `UI\MiscUI.txt [Misc] FontTexture` 经两站（`0x6f028361`/`0x6f028371`）
+/// 覆写槽 0/1 为 `Fonts\dfst-m3u.ttf @ 0.012f`；覆写状态机见
+/// [`screen_root_chain::DefaultFontSlotsState`]。
 pub const SLOT_LOAD_FN: u32 = 0x6f17_5f20;
 
 /// 回退槽表 `DAT_6fbe3b74`（FUN_6f175f20 关旧/存槽地址，E-0096 事实②）。

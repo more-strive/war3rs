@@ -27,7 +27,7 @@
 //! 15 字保留带/第三分支保持）在持久态缺席下不可复现；当前产品编辑框正文均
 //! 全文适配视口（scroll≡0，行为不变），持久槽登记归后续窗。
 
-use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
+use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, UiScale, ANCHOR_SLOT_COUNT};
 use crate::font::markup_line_height;
 use crate::glue::widgets::{EDITBOX_PREFIX_MEASURE_FLAGS, EDITBOX_TEXT_FONT_FLAGS};
 use crate::render::frameui::editbox_scroll_e0334b::{slot66_scroll_arith, SLOT66_RIGHT_MARGIN};
@@ -58,11 +58,22 @@ pub fn resolve_editbox_scroll_shift_px(
     y_scale: f32,
     provider: &dyn GlyphProvider,
 ) -> Option<f32> {
+    resolve_editbox_scroll_shift_px_xy(overlay, UiScale::uniform(ui_scale), y_scale, provider)
+}
+
+/// 分轴定标版 [`resolve_editbox_scroll_shift_px`]（字号走 `ui_scale.y`，水平视口/测宽/位移走 `ui_scale.x`）。
+pub fn resolve_editbox_scroll_shift_px_xy(
+    overlay: &super::widgets::EditBoxTextOverlay,
+    ui_scale: UiScale,
+    y_scale: f32,
+    provider: &dyn GlyphProvider,
+) -> Option<f32> {
     let carrier = overlay.scroll.as_ref()?;
     let px_h =
-        crate::font::metrics::pixel_height_e0236(overlay.font_height_ui * ui_scale, y_scale) as f32;
+        crate::font::metrics::pixel_height_e0236(overlay.font_height_ui * ui_scale.y, y_scale)
+            as f32;
     let text = overlay.text.as_str();
-    let vw_ui = (overlay.container_px[2] - overlay.container_px[0]) / ui_scale;
+    let vw_ui = (overlay.container_px[2] - overlay.container_px[0]) / ui_scale.x;
     let measure = |n: usize| -> f32 {
         let n = floor_char_boundary(text, n);
         text_single_line_width_px(
@@ -71,7 +82,7 @@ pub fn resolve_editbox_scroll_shift_px(
             EDITBOX_PREFIX_MEASURE_FLAGS,
             0.0,
             provider,
-        ) / ui_scale
+        ) / ui_scale.x
     };
     let scroll = slot66_scroll_arith(
         text.len(),
@@ -86,7 +97,7 @@ pub fn resolve_editbox_scroll_shift_px(
         carrier.min_y,
         carrier.max_y,
     );
-    Some(scroll.x * ui_scale)
+    Some(scroll.x * ui_scale.x)
 }
 
 /// 光标帧文本（ctor `SetText("|")`，E-0334 摘要 B 节 `+0x258` 终态）。
@@ -191,7 +202,17 @@ pub fn editbox_caret_quads(
     y_scale: f32,
     provider: &dyn GlyphProvider,
 ) -> Vec<DrawQuad> {
-    editbox_caret_quads_scrolled(caret, 0.0, ui_scale, y_scale, provider)
+    editbox_caret_quads_scrolled_xy(caret, 0.0, UiScale::uniform(ui_scale), y_scale, provider)
+}
+
+/// 分轴定标版 [`editbox_caret_quads`]（无滚动捷径；字号走 `ui_scale.y`）。
+pub fn editbox_caret_quads_xy(
+    caret: &super::widgets::EditBoxCaretOverlay,
+    ui_scale: UiScale,
+    y_scale: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    editbox_caret_quads_scrolled_xy(caret, 0.0, ui_scale, y_scale, provider)
 }
 
 /// [`editbox_caret_quads`] 带槽 66 滚动平移（C10：光标随滚动平移——
@@ -205,7 +226,25 @@ pub fn editbox_caret_quads_scrolled(
     y_scale: f32,
     provider: &dyn GlyphProvider,
 ) -> Vec<DrawQuad> {
-    let px_h = crate::font::metrics::pixel_height_e0236(caret.font_height_ui * ui_scale, y_scale);
+    editbox_caret_quads_scrolled_xy(
+        caret,
+        shift_px,
+        UiScale::uniform(ui_scale),
+        y_scale,
+        provider,
+    )
+}
+
+/// 分轴定标版 [`editbox_caret_quads_scrolled`]（字号走 `ui_scale.y`）。
+pub fn editbox_caret_quads_scrolled_xy(
+    caret: &super::widgets::EditBoxCaretOverlay,
+    shift_px: f32,
+    ui_scale: UiScale,
+    y_scale: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    let px_h =
+        crate::font::metrics::pixel_height_e0236(caret.font_height_ui * ui_scale.y, y_scale);
     let line_h = markup_line_height(px_h as f32, y_scale);
     let prefix_w = text_single_line_width_px(
         &caret.prefix,
@@ -268,14 +307,25 @@ pub fn editbox_main_text_quads(
     y_scale: f32,
     provider: &dyn GlyphProvider,
 ) -> Vec<DrawQuad> {
+    editbox_main_text_quads_xy(overlay, UiScale::uniform(ui_scale), y_scale, provider)
+}
+
+/// 分轴定标版 [`editbox_main_text_quads`]（字号走 `ui_scale.y`，水平滚动走 `ui_scale.x`）。
+pub fn editbox_main_text_quads_xy(
+    overlay: &super::widgets::EditBoxTextOverlay,
+    ui_scale: UiScale,
+    y_scale: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
     if overlay.text.is_empty() {
         return Vec::new();
     }
     let px_h =
-        crate::font::metrics::pixel_height_e0236(overlay.font_height_ui * ui_scale, y_scale) as f32;
+        crate::font::metrics::pixel_height_e0236(overlay.font_height_ui * ui_scale.y, y_scale)
+            as f32;
     let w = (overlay.container_px[2] - overlay.container_px[0]).max(1.0);
     // C10：滚动位移在场＝发射矩形随滚动平移＋容器裁切；缺席＝旧承载。
-    let Some(shift_px) = resolve_editbox_scroll_shift_px(overlay, ui_scale, y_scale, provider)
+    let Some(shift_px) = resolve_editbox_scroll_shift_px_xy(overlay, ui_scale, y_scale, provider)
     else {
         return text_markup_quads_e0224_anchored(
             &overlay.text,

@@ -74,7 +74,7 @@
 use std::cell::RefCell;
 
 use crate::fdf::cframe::{FrameArena, FrameId};
-use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
+use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, UiScale, ANCHOR_SLOT_COUNT};
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use crate::font::chain::{select_text_font, TextFontSelection};
 use crate::font::metrics::{ascender_px_e0236, glyph_cell_place_e0150};
@@ -82,7 +82,7 @@ use crate::font::raster::{GlyphAtlas, GlyphCache};
 use crate::font::textblock::{ctx_line_height, line_height_source};
 use crate::render::frameui::widgets::{RuntimeText, RuntimeTextMap, TextSizeFn};
 use crate::render::frameui::{
-    font_pixel_height_e0224, glyph_cache_key, node_frame_type, shadow_offset_e0234,
+    font_pixel_height_e0224, glyph_cache_key, node_frame_type, shadow_offset_e0234_xy,
     shadow_quads_e0234, text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider,
     MarkupVAlign, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
@@ -177,29 +177,41 @@ pub fn text_extent_of(
     ui_scale: f32,
     y_scale: f32,
 ) -> [Option<f32>; 2] {
+    text_extent_of_xy(provider, node, UiScale::uniform(ui_scale), y_scale)
+}
+
+/// 分轴定标版 [`text_extent_of`]（E-0315 事实① + E-0224 `FUN_6f17f6e0`）：
+/// 字号按 `ui_scale.y`（`H/0.6`）栅格化（字形保持 1:1 像素），返回 `[w_px / ui_scale.x, h_px / ui_scale.y]`
+/// 与 `CTextFrame::GetWidth`（`FUN_6f17fb90`）／`GetHeight`（`FUN_6f17fcd0`）分轴回算一致。
+pub fn text_extent_of_xy(
+    provider: &AtlasGlyphProvider<'_>,
+    node: &Node,
+    ui_scale: UiScale,
+    y_scale: f32,
+) -> [Option<f32>; 2] {
     match node
         .text
         .as_ref()
         .map(|t| t.value.as_str())
         .filter(|t| !t.is_empty())
     {
-        Some(text) => text_extent_of_text(provider, node, None, text, ui_scale, y_scale),
+        Some(text) => text_extent_of_text_xy(provider, node, None, text, ui_scale, y_scale),
         // 无文本/空文本＝估测回退（旧读数逐值不变）。
         None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
     }
 }
 
-/// [`text_extent_of`] 的文本可替换形（运行期文本覆写面：`text`＝`SetText` 回写缓冲；
+/// [`text_extent_of_xy`] 的文本可替换形（运行期文本覆写面：`text`＝`SetText` 回写缓冲；
 /// `inherited_font`＝父链字体一跳，见 [`emit::inherited_frame_font`]；无字号回退同上）。
-fn text_extent_of_text(
+fn text_extent_of_text_xy(
     provider: &AtlasGlyphProvider<'_>,
     node: &Node,
     inherited_font: Option<&[crate::fdf::Value]>,
     text: &str,
-    ui_scale: f32,
+    ui_scale: UiScale,
     y_scale: f32,
 ) -> [Option<f32>; 2] {
-    match emit::text_params_for(node, inherited_font, text, None, ui_scale, y_scale) {
+    match emit::text_params_for(node, inherited_font, text, None, ui_scale.y, y_scale) {
         Some(p) => {
             let face = provider.face_view(provider.cjk_takeover(p.font_name.as_deref()));
             let rows = crate::render::frameui::text::walk_markup_rows_e0224(
@@ -214,7 +226,7 @@ fn text_extent_of_text(
             let w_px = rows.iter().map(|r| r.1).fold(0.0f32, f32::max);
             let line_h = crate::font::markup_line_height(p.frame_height, y_scale);
             let h_px = rows.len().max(1) as f32 * line_h;
-            [Some(w_px / ui_scale), Some(h_px / ui_scale)]
+            [Some(w_px / ui_scale.x), Some(h_px / ui_scale.y)]
         }
         None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
     }
@@ -223,7 +235,7 @@ fn text_extent_of_text(
 /// 拥有型真测回调（供 `WidgetRenderOverlay::text_measurer` 消费——控件布局
 /// 求值器与出字镜像同源真测；`provider` 随闭包持有，`'static`＝缓存/图集句柄
 /// 本就 `'static` 泄漏承载）。定标 `ui_scale` 为创建期常量——窗口会拉伸的宿主
-/// 用 [`scale_tracked_text_extent_measurer`]。
+/// 用 [`scale_tracked_text_extent_measurer`] 或 [`scale_tracked_text_extent_measurer_xy`]。
 pub fn owned_text_extent_measurer(
     provider: AtlasGlyphProvider<'static>,
     ui_scale: f32,
@@ -241,6 +253,15 @@ pub fn scale_tracked_text_extent_measurer(
     ui_scale: std::rc::Rc<std::cell::Cell<f32>>,
 ) -> Box<TextSizeFn<'static>> {
     Box::new(move |node| text_extent_of(&provider, node, ui_scale.get(), y_scale))
+}
+
+/// 分轴随定标真测回调（`Rc<Cell<UiScale>>`，宽屏/最大化后分轴跟随）。
+pub fn scale_tracked_text_extent_measurer_xy(
+    provider: AtlasGlyphProvider<'static>,
+    y_scale: f32,
+    ui_scale: std::rc::Rc<std::cell::Cell<UiScale>>,
+) -> Box<TextSizeFn<'static>> {
+    Box::new(move |node| text_extent_of_xy(&provider, node, ui_scale.get(), y_scale))
 }
 
 /// [`emit_screen_text_quads`] 带控件禁用态入参（E-0275⑤ 槽66 三态真值表
@@ -262,10 +283,40 @@ pub fn emit_screen_text_quads_with_state(
     disabled: &[FrameId],
     runtime_text: Option<&RuntimeTextMap>,
 ) -> ScreenTextEmit {
-    let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
+    emit_screen_text_quads_with_state_xy(
+        arena,
+        tree,
+        root,
+        host,
+        UiScale::uniform(ui_scale),
+        y_scale,
+        provider,
+        hover,
+        pressed,
+        disabled,
+        runtime_text,
+    )
+}
+
+/// 分轴定标版 [`emit_screen_text_quads_with_state`]（`ui_scale = (W/0.8, H/0.6)`）。
+#[allow(clippy::too_many_arguments)]
+pub fn emit_screen_text_quads_with_state_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    ui_scale: UiScale,
+    y_scale: f32,
+    provider: &AtlasGlyphProvider<'_>,
+    hover: Option<FrameId>,
+    pressed: Option<FrameId>,
+    disabled: &[FrameId],
+    runtime_text: Option<&RuntimeTextMap>,
+) -> ScreenTextEmit {
+    let mut solver = TextLayoutMirror::new_xy(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host));
     solver.runtime_text = runtime_text;
-    // 文本自适应尺寸（E-0315 事实①）＝[`text_extent_of`]（与控件布局同一真测；
+    // 文本自适应尺寸（E-0315 事实①）＝[`text_extent_of_xy`]（与控件布局同一真测；
     // 覆写帧取覆写文本；父链字体由镜像侧按帧求得一跳）。
     let measure = |frame: FrameId,
                    node: &Node,
@@ -280,7 +331,7 @@ pub fn emit_screen_text_quads_with_state(
             .filter(|t| !t.is_empty());
         match text {
             Some(text) => {
-                text_extent_of_text(provider, node, inherited_font, text, ui_scale, y_scale)
+                text_extent_of_text_xy(provider, node, inherited_font, text, ui_scale, y_scale)
             }
             None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
         }
@@ -337,7 +388,7 @@ struct TextLayoutMirror<'a> {
     arena: &'a FrameArena,
     tree: &'a FrameTree,
     node_of: std::collections::HashMap<&'a str, NodeId>,
-    scale: f32,
+    scale: UiScale,
     solved: std::collections::HashMap<FrameId, Option<LayoutRect>>,
     solving: Vec<FrameId>,
     /// 文本实测回调（E-0315① `CTextFrame::sub[6/7]` 真实字形度量——发射路径
@@ -351,6 +402,10 @@ struct TextLayoutMirror<'a> {
 
 impl<'a> TextLayoutMirror<'a> {
     fn new(arena: &'a FrameArena, tree: &'a FrameTree, scale: f32) -> Self {
+        Self::new_xy(arena, tree, UiScale::uniform(scale))
+    }
+
+    fn new_xy(arena: &'a FrameArena, tree: &'a FrameTree, scale: UiScale) -> Self {
         let mut node_of = std::collections::HashMap::new();
         for node in tree.nodes() {
             if let Some(name) = node.name.as_deref() {
@@ -464,12 +519,12 @@ impl<'a> TextLayoutMirror<'a> {
             };
             (
                 Some(crate::fdf::layout::text_factor_or_measured(
-                    self.scale,
+                    self.scale.x,
                     inputs.width.map(|v| v as f32),
                     measured[0],
                 )),
                 Some(crate::fdf::layout::text_factor_or_measured(
-                    self.scale,
+                    self.scale.y,
                     inputs.height.map(|v| v as f32),
                     measured[1],
                 )),
@@ -484,9 +539,9 @@ impl<'a> TextLayoutMirror<'a> {
             slots,
             width_factor,
             height_factor,
-            scale: self.scale,
+            scale: self.scale.x,
         };
-        eval.solve()
+        eval.solve_xy(self.scale.x, self.scale.y)
     }
 }
 
@@ -500,7 +555,19 @@ pub fn frame_rect_px(
     ui_scale: f32,
     name: &str,
 ) -> Option<[f32; 4]> {
-    let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
+    frame_rect_px_xy(arena, tree, root, host, UiScale::uniform(ui_scale), name)
+}
+
+/// 分轴定标版 [`frame_rect_px`]（`ui_scale = (W/0.8, H/0.6)`）。
+pub fn frame_rect_px_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    ui_scale: UiScale,
+    name: &str,
+) -> Option<[f32; 4]> {
+    let mut solver = TextLayoutMirror::new_xy(arena, tree, ui_scale);
     solver.solved.insert(root, Some(host));
     let frame = arena.find_child(name)?;
     solver.rect_of_frame(frame).map(|r| layout_to_px(&r, &host))

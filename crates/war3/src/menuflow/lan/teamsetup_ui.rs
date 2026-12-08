@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use crate::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
-use crate::fdf::layout::LayoutRect;
+use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::FrameTree;
 use crate::glue::mapinfo::{argb_to_rgba_f32, MapLobbyMeta};
 use crate::glue::slot_perm::{player_slot_control_mask, PlayerSlotControl, SlotPermissionContext};
@@ -36,11 +36,11 @@ use crate::glue::w3gs::{
 };
 use crate::mpq::chain::ArchiveChain;
 use crate::render::frameui::{
-    backdrop_background, layout_px_rects_with_widgets, DrawList, DrawQuad, MarkupVAlign,
+    backdrop_background, layout_px_rects_with_widgets_xy, DrawList, DrawQuad, MarkupVAlign,
     RuntimeText, RuntimeTextMap, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
 };
 
-use super::super::runtime::{load_cache_misses, ui_scale_of, FrameVisual};
+use super::super::runtime::{load_cache_misses, FrameVisual};
 use super::super::FontFace;
 #[cfg(feature = "fontraster")]
 use super::super::MENU_Y_SCALE;
@@ -265,15 +265,26 @@ pub fn compute_teamsetup_layout(
     meta: Option<&MapLobbyMeta>,
     strings: &TeamSetupStrings,
 ) -> TeamSetupLayout {
+    compute_teamsetup_layout_xy(ts_px, UiScale::uniform(ui_scale), slots, meta, strings)
+}
+
+/// 分轴定标版 [`compute_teamsetup_layout`]（行高/标题高/纵向起算偏移均走 `ui_scale.y`）。
+pub fn compute_teamsetup_layout_xy(
+    ts_px: [f32; 4],
+    ui_scale: UiScale,
+    slots: &[SlotRecord9B],
+    meta: Option<&MapLobbyMeta>,
+    strings: &TeamSetupStrings,
+) -> TeamSetupLayout {
     let mut out = TeamSetupLayout::default();
     let is_custom = meta.is_some_and(|m| m.is_custom_forces);
-    let row_h = (TEAMSETUP_ROW_HEIGHT_UI * ui_scale).max(16.0);
-    let hdr_h = ((CHATROOM_HEADER_FONT_HEIGHT_UI + TEAMSETUP_HEADER_HEIGHT_PAD_UI) * ui_scale)
+    let row_h = (TEAMSETUP_ROW_HEIGHT_UI * ui_scale.y).max(16.0);
+    let hdr_h = ((CHATROOM_HEADER_FONT_HEIGHT_UI + TEAMSETUP_HEADER_HEIGHT_PAD_UI) * ui_scale.y)
         .max(12.0);
 
     if !is_custom {
         // 标准自由分组：y = -0.0025f 起逐槽向下堆叠（屏幕像素系 y 向下为正）。
-        let mut y = ts_px[1] + (-TEAMSETUP_Y_START_STANDARD_UI) * ui_scale;
+        let mut y = ts_px[1] + (-TEAMSETUP_Y_START_STANDARD_UI) * ui_scale.y;
         for (idx, _) in slots.iter().enumerate() {
             if y + row_h > ts_px[3] + 2.0 {
                 break;
@@ -286,7 +297,7 @@ pub fn compute_teamsetup_layout(
         }
     } else {
         // 自定义势力分组：team = 0..=12 分组，非空组前先放金色势力标题再放槽位行。
-        let mut y = (ts_px[1] - TEAMSETUP_Y_START_CUSTOM_UI * ui_scale).max(ts_px[1]);
+        let mut y = (ts_px[1] - TEAMSETUP_Y_START_CUSTOM_UI * ui_scale.y).max(ts_px[1]);
         let force_names = meta.map(|m| m.force_names.as_slice()).unwrap_or(&[]);
         for team in 0..=TEAM_OBSERVER_SENTINEL {
             let group: Vec<usize> = slots
@@ -658,6 +669,40 @@ pub fn handle_teamsetup_press(
     x: f32,
     y: f32,
 ) -> Option<(usize, SlotMutation)> {
+    handle_teamsetup_press_xy(
+        ui,
+        slots,
+        ts_px,
+        host,
+        UiScale::uniform(ui_scale),
+        is_host,
+        my_pid,
+        host_player,
+        player_names,
+        adv_flags,
+        meta,
+        x,
+        y,
+    )
+}
+
+/// 分轴定标版 [`handle_teamsetup_press`]。
+#[allow(clippy::too_many_arguments)]
+pub fn handle_teamsetup_press_xy(
+    ui: &mut TeamSetupUiState,
+    slots: &mut [SlotRecord9B],
+    ts_px: [f32; 4],
+    host: LayoutRect,
+    ui_scale: UiScale,
+    is_host: bool,
+    my_pid: u8,
+    host_player: &str,
+    player_names: &BTreeMap<u8, String>,
+    adv_flags: u32,
+    meta: Option<&MapLobbyMeta>,
+    x: f32,
+    y: f32,
+) -> Option<(usize, SlotMutation)> {
     let host_h_px = (host.c[2] - host.c[0]).max(1.0);
     // 1. 已有展开的下拉菜单：优先消费点击（选一项或点外部关闭）。
     if let Some(popup) = ui.active_popup.take() {
@@ -685,7 +730,7 @@ pub fn handle_teamsetup_press(
         return None;
     }
     let template = ui.template.as_ref()?;
-    let layout = compute_teamsetup_layout(ts_px, ui_scale, slots, meta, &ui.strings);
+    let layout = compute_teamsetup_layout_xy(ts_px, ui_scale, slots, meta, &ui.strings);
     let hit_row = layout.rows.iter().find(|r| point_in_rect(r.rect_px, x, y))?;
     let slot_idx = hit_row.slot_idx;
     let rec = slots.get(slot_idx)?;
@@ -705,7 +750,8 @@ pub fn handle_teamsetup_press(
     let row_rr = SubScreenInstance::root_rect(hit_row.rect_px, host);
     let mut ov = WidgetRenderOverlay::adaptive(None);
     ov.runtime_text = prep.runtime_text.clone();
-    let rects = layout_px_rects_with_widgets(&prep.arena, &prep.tree, prep.root, row_rr, ui_scale, &ov);
+    let rects =
+        layout_px_rects_with_widgets_xy(&prep.arena, &prep.tree, prep.root, row_rr, ui_scale, &ov);
 
     // 5 组控件顺序检测：名称 / 种族 / 队伍 / 颜色 / 残障
     let controls: [(&str, PlayerSlotControl, SlotPopupKind, bool); 5] = [
@@ -794,7 +840,7 @@ fn build_popup(
     slot_idx: usize,
     kind: SlotPopupKind,
     btn_px: [f32; 4],
-    ui_scale: f32,
+    ui_scale: UiScale,
     host_h_px: f32,
     slot_count: usize,
     adv_flags: u32,
@@ -846,11 +892,12 @@ fn build_popup(
     } else {
         labels.len()
     };
-    let item_h = (POPUP_ITEM_HEIGHT_UI * ui_scale).max(16.0);
-    let pad = (POPUP_PAD_UI * ui_scale).max(4.0);
-    let extra_h = TEAMCOLOR_MENU_HEIGHT_PAD_UI * ui_scale;
-    let menu_w = (btn_px[2] - btn_px[0]).max(TEAMCOLOR_MENU_FALLBACK_WIDTH_UI * ui_scale);
-    let menu_h = pad * 2.0 + (n as f32) * item_h + extra_h;
+    let item_h = (POPUP_ITEM_HEIGHT_UI * ui_scale.y).max(16.0);
+    let pad_x = (POPUP_PAD_UI * ui_scale.x).max(4.0);
+    let pad_y = (POPUP_PAD_UI * ui_scale.y).max(4.0);
+    let extra_h = TEAMCOLOR_MENU_HEIGHT_PAD_UI * ui_scale.y;
+    let menu_w = (btn_px[2] - btn_px[0]).max(TEAMCOLOR_MENU_FALLBACK_WIDTH_UI * ui_scale.x);
+    let menu_h = pad_y * 2.0 + (n as f32) * item_h + extra_h;
 
     // `FUN_6f29eac0` 上下翻向门：按钮底沿下方容得下则向下展开，否则向上翻折。
     let y0 = if btn_px[3] + menu_h <= host_h_px {
@@ -861,8 +908,8 @@ fn build_popup(
     let menu_px = [btn_px[0], y0, btn_px[0] + menu_w, y0 + menu_h];
     let mut item_pxs = Vec::with_capacity(n);
     for i in 0..n {
-        let iy0 = y0 + pad + (i as f32) * item_h;
-        item_pxs.push([menu_px[0] + pad, iy0, menu_px[2] - pad, iy0 + item_h]);
+        let iy0 = y0 + pad_y + (i as f32) * item_h;
+        item_pxs.push([menu_px[0] + pad_x, iy0, menu_px[2] - pad_x, iy0 + item_h]);
     }
 
     ActiveSlotPopup {
@@ -985,8 +1032,8 @@ pub(in crate::menuflow) fn composite_teamsetup(
     };
     let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
     let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
-    let ui_scale = ui_scale_of(&host);
-    let layout = compute_teamsetup_layout(ts_px, ui_scale, slots, meta, &ui.strings);
+    let ui_scale = UiScale::from_host(&host);
+    let layout = compute_teamsetup_layout_xy(ts_px, ui_scale, slots, meta, &ui.strings);
 
     // 1. 逐行渲染 PlayerSlot 真实 FDF 控件树（独立帧池，10 子帧、禁用态、队色 BLP、标题文本）
     let mut rendered_rows = 0usize;
@@ -1011,7 +1058,7 @@ pub(in crate::menuflow) fn composite_teamsetup(
         let mut widgets = WidgetRenderOverlay::adaptive(None);
         widgets.runtime_text = prep.runtime_text.clone();
         #[allow(unused_mut)]
-        let mut list = crate::render::walk_screen_with_widgets(
+        let mut list = crate::render::walk_screen_with_widgets_xy(
             &prep.arena,
             &prep.tree,
             prep.root,
@@ -1032,7 +1079,7 @@ pub(in crate::menuflow) fn composite_teamsetup(
             if let Some(cjk) = f.cjk_cache {
                 provider = provider.with_cjk_cache(cjk);
             }
-            let mut emit = crate::render::emit_screen_text_quads_with_state(
+            let mut emit = crate::render::emit_screen_text_quads_with_state_xy(
                 &prep.arena,
                 &prep.tree,
                 prep.root,
@@ -1077,13 +1124,13 @@ pub(in crate::menuflow) fn composite_teamsetup(
             }
             let face_view = provider.editbox_face_view();
             let hdr_px_h = crate::font::metrics::pixel_height_e0236(
-                CHATROOM_HEADER_FONT_HEIGHT_UI * ui_scale,
+                CHATROOM_HEADER_FONT_HEIGHT_UI * ui_scale.y,
                 MENU_Y_SCALE,
             )
             .max(10) as f32;
             let gold = argb_to_rgba_f32(TEAMSETUP_HEADER_COLOR_ARGB);
-            let sh_dx = (0.001 * ui_scale).max(1.0);
-            let sh_dy = (0.001 * ui_scale).max(1.0);
+            let sh_dx = (0.001 * ui_scale.x).max(1.0);
+            let sh_dy = (0.001 * ui_scale.y).max(1.0);
             for hdr in &layout.headers {
                 let w = (hdr.rect_px[2] - hdr.rect_px[0]).max(1.0);
                 let sh_rect = [
@@ -1152,8 +1199,9 @@ pub(in crate::menuflow) fn composite_teamsetup(
             frame_alpha: 1.0,
             z: None,
         });
-        let c_px = (0.012 * ui_scale).clamp(6.0, 18.0);
-        push_simple_border(&mut list, m, c_px, edge_idx);
+        let cx_px = (0.012 * ui_scale.x).clamp(6.0, 24.0);
+        let cy_px = (0.012 * ui_scale.y).clamp(6.0, 24.0);
+        push_simple_border_xy(&mut list, m, cx_px, cy_px, edge_idx);
 
         if popup.kind == SlotPopupKind::Color {
             for (idx, (&c, &ir)) in popup
@@ -1215,7 +1263,7 @@ pub(in crate::menuflow) fn composite_teamsetup(
                 }
                 let face_view = provider.editbox_face_view();
                 let item_px_h = crate::font::metrics::pixel_height_e0236(
-                    0.011 * ui_scale,
+                    0.011 * ui_scale.y,
                     MENU_Y_SCALE,
                 )
                 .max(10) as f32;
@@ -1274,11 +1322,11 @@ fn push_tex(list: &mut DrawList, path: &str) -> u32 {
     idx
 }
 
-/// 8 切片标准 WC3 边框（与 `render/frameui/walk.rs` 的 8-slice 贴图分片一致：UL/UR/BL/BR/T/B/L/R）。
-fn push_simple_border(list: &mut DrawList, r: [f32; 4], c: f32, tex: u32) {
+/// 8 切片标准 WC3 边框（与 `render/frameui/walk.rs` 的 8-slice 贴图分片一致：UL/UR/BL/BR/T/B/L/R；支持 X/Y 分轴角厚）。
+fn push_simple_border_xy(list: &mut DrawList, r: [f32; 4], cx: f32, cy: f32, tex: u32) {
     let [x0, y0, x1, y1] = r;
-    let cw = c.min((x1 - x0) * 0.5);
-    let ch = c.min((y1 - y0) * 0.5);
+    let cw = cx.min((x1 - x0) * 0.5);
+    let ch = cy.min((y1 - y0) * 0.5);
     let slice = |dst: [f32; 4], col_i: usize| DrawQuad {
         dst,
         uv: [col_i as f32 / 8.0, 0.0, (col_i + 1) as f32 / 8.0, 1.0],

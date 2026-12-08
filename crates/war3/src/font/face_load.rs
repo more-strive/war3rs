@@ -575,11 +575,14 @@ pub const NAME_HOOK_WRITE_FORMS_SCANNED: [&str; 6] = [
     "68 PUSH imm32",
 ];
 
-/// `DAT_6fbb9ca8` 钩在纯原版二进制静态面**无安装方**（事实③ 定谳的可执行表达）。
+/// `DAT_6fbb9ca8` 钩在纯原版二进制静态面**无安装方**（E-0275 事实③ 旧结论常值保留以维持旧套件兼容）。
 ///
-/// 运行期该指针恒 0，装配带全部 `!=0` 分支（含字体名覆写）为死支；语言字体选择
-/// 不流经此钩——语言面事实＝资源节+locale 旗标链（E-0096②/E-0275 事实⑦）。
-/// 再打包插件（version.dll 代理链等，E-0201..04 在档）非原版行为，不作还原依据。
+/// **MENU-EV9 勘误一承接（`docs/evidence/e0334.md` 增补 §C.1，旧证原文不动）**：
+/// `DAT_6fbb9ca8`（`a8 9c bb 6f`）全镜像恰 36 处引用（E-0275③ 误搜 `fb` 字节漏检写站），
+/// 唯一写站 `0x6f090bc0`（`mov [0x6fbb9ca8], ecx; ret`）由 `CGlueMgr` ctor `0x6f2a7951`
+/// 静态安装 `FUN_6f2b7040`（skin 解析回调）；静态安装态定谳与三支纯核见
+/// [`super::screen_root_chain::ERRATUM1_HOOK_STATICALLY_INSTALLED`] 与
+/// [`super::screen_root_chain::callback_6f2b7040`]。
 pub const NAME_HOOK_STATIC_INSTALLER_EXISTS: bool = false;
 
 // ─────────────────────────────────────────────────────────────────────────────

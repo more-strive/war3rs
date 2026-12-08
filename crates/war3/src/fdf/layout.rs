@@ -59,6 +59,67 @@
 
 use crate::fdf::tree::LayoutInputs;
 
+/// 原版 UI 逻辑画布宽（`[0x6f97b49c] = 0.8f`；`CScreenFrame::slot1` `FUN_6f0ca2a0` 恒定
+/// 提交 `{0, 0, 0.6, 0.8}`，E-0297 / E-0313）。
+pub const UI_SPACE_W: f32 = 0.8;
+/// 原版 UI 逻辑画布高（`[0x6f97b498] = 0.6f`；同源）。
+pub const UI_SPACE_H: f32 = 0.6;
+
+/// UI 逻辑画布 `[0, 0.8] × [0, 0.6]` → 视口像素 `W × H` 的分轴定标（E-0297 / E-0313 / E-0224）：
+/// - `x = W / 0.8`（X 轴与水平边距/宽/九宫横向/文字自适应宽回算）；
+/// - `y = H / 0.6`（Y 轴与垂直边距/高/九宫纵向/字号 `FUN_6f17f6e0` 与行高回算）。
+///
+/// 4:3 下 `x == y`（如 `800×600` 均 `1000.0`），与旧单尺度 `ui_scale` 逐位等价；宽屏或
+/// 最大化窗口下 `x != y`，与正交投影 `ortho(0, 0.8, 0, 0.6)` 及鼠标换算 `FUN_6f78a2d0` 精确对齐。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UiScale {
+    pub x: f32,
+    pub y: f32,
+}
+
+impl UiScale {
+    /// 各向同性单尺度构造（4:3 基线与既有单 `f32` API 兼容）。
+    #[inline]
+    pub const fn uniform(scale: f32) -> Self {
+        Self { x: scale, y: scale }
+    }
+
+    /// 由视口像素 `(width_px, height_px)` 计算分轴定标 `(W/0.8, H/0.6)`。
+    #[inline]
+    pub fn from_size(width_px: f32, height_px: f32) -> Self {
+        Self {
+            x: width_px.max(1.0) / UI_SPACE_W,
+            y: height_px.max(1.0) / UI_SPACE_H,
+        }
+    }
+
+    /// 由宿主布局矩形 `host` 计算分轴定标（`host.c = [0, 0, H, W]`）。
+    #[inline]
+    pub fn from_host(host: &LayoutRect) -> Self {
+        Self::from_size(host.c[3] - host.c[1], host.c[2] - host.c[0])
+    }
+
+    #[inline]
+    pub fn scale_x(self, v_ui: f32) -> f32 {
+        v_ui * self.x
+    }
+
+    #[inline]
+    pub fn scale_y(self, v_ui: f32) -> f32 {
+        v_ui * self.y
+    }
+
+    #[inline]
+    pub fn unscale_x(self, v_px: f32) -> f32 {
+        v_px / self.x
+    }
+
+    #[inline]
+    pub fn unscale_y(self, v_px: f32) -> f32 {
+        v_px / self.y
+    }
+}
+
 // ─────────────────────────
 // 活档锚常量（vtable/模板/哨兵/失效环/写方链）
 // ─────────────────────────
@@ -663,20 +724,27 @@ impl SlotQuadEval {
     /// （调用序照录；卫兵逐体清位＝跨调用共享等价）；任一分量＝哨兵 → `None`
     /// （整体 0，保持无效待重算）。
     pub fn solve(&self) -> Option<LayoutRect> {
+        self.solve_xy(self.scale, self.scale)
+    }
+
+    /// 分轴定标求解瀑布（`scale_x = W/0.8`、`scale_y = H/0.6`；E-0297 / E-0313）：
+    /// X 轴（`C1/C3/MidX`）用 `scale_x`，Y 轴（`C0/C2/MidY`）用 `scale_y`；两轴互不串扰，
+    /// `scale_x == scale_y == self.scale` 时与 [`Self::solve`] 逐位等价。
+    pub fn solve_xy(&self, scale_x: f32, scale_y: f32) -> Option<LayoutRect> {
         let mut guard = 0u32;
-        let c1 = self.eval(&mut guard, QuadEdge::C1);
+        let c1 = self.eval_xy(&mut guard, QuadEdge::C1, scale_x, scale_y);
         if c1 == SENTINEL {
             return None;
         }
-        let c0 = self.eval(&mut guard, QuadEdge::C0);
+        let c0 = self.eval_xy(&mut guard, QuadEdge::C0, scale_x, scale_y);
         if c0 == SENTINEL {
             return None;
         }
-        let c3 = self.eval(&mut guard, QuadEdge::C3);
+        let c3 = self.eval_xy(&mut guard, QuadEdge::C3, scale_x, scale_y);
         if c3 == SENTINEL {
             return None;
         }
-        let c2 = self.eval(&mut guard, QuadEdge::C2);
+        let c2 = self.eval_xy(&mut guard, QuadEdge::C2, scale_x, scale_y);
         if c2 == SENTINEL {
             return None;
         }
@@ -687,8 +755,13 @@ impl SlotQuadEval {
 
     /// 单分量求值（六体可独立调用；卫兵状态独立起算）。
     pub fn evaluate(&self, edge: QuadEdge) -> f32 {
+        self.evaluate_xy(edge, self.scale, self.scale)
+    }
+
+    /// 分轴定标单分量求值（X 轴用 `scale_x`，Y 轴用 `scale_y`）。
+    pub fn evaluate_xy(&self, edge: QuadEdge, scale_x: f32, scale_y: f32) -> f32 {
         let mut guard = 0u32;
-        self.eval(&mut guard, edge)
+        self.eval_xy(&mut guard, edge, scale_x, scale_y)
     }
 
     /// 求值器单体转录（六体同构骨架，E-0222②）：① 重入卫兵——已置位返哨兵，
@@ -697,35 +770,35 @@ impl SlotQuadEval {
     /// 四边=[`edge_synth`]([`QuadEdge::mid`](), 对侧, ±尺寸)（X 走槽6 宽、Y 走
     /// 槽7 高；cef0/bc840 实参取负＝[`SIGN_MASK_VA`] 符号位翻转转录）；中列/
     /// 中行=[`mid_synth`](低侧, 高侧, +尺寸)；④ 清位返回。
-    fn eval(&self, guard: &mut u32, edge: QuadEdge) -> f32 {
+    fn eval_xy(&self, guard: &mut u32, edge: QuadEdge, scale_x: f32, scale_y: f32) -> f32 {
         let bit = edge.guard_bit();
         if (*guard & bit) != 0 {
             return SENTINEL;
         }
         *guard |= bit;
-        let mut value = self.explicit_lookup(edge);
+        let mut value = self.explicit_lookup_xy(edge, scale_x, scale_y);
         if value == SENTINEL {
-            let factor = if edge.is_x() {
-                self.width_factor
+            let (factor, axis_scale) = if edge.is_x() {
+                (self.width_factor, scale_x)
             } else {
-                self.height_factor
+                (self.height_factor, scale_y)
             };
             // 因子未提供（+0x58/+0x5c 未声明＝构造值 0）＝该轴 derive 不可求值。
             let Some(factor) = factor else {
                 *guard &= !bit;
                 return SENTINEL;
             };
-            let size = extent(self.scale, factor);
+            let size = extent(axis_scale, factor);
             value = match edge {
                 QuadEdge::C1 | QuadEdge::C2 | QuadEdge::C3 | QuadEdge::C0 => {
-                    let mid = self.eval(guard, edge.mid());
-                    let opp = self.eval(guard, edge.opposite());
+                    let mid = self.eval_xy(guard, edge.mid(), scale_x, scale_y);
+                    let opp = self.eval_xy(guard, edge.opposite(), scale_x, scale_y);
                     edge_synth(mid, opp, edge.derive_sign() * size)
                 }
                 QuadEdge::MidX | QuadEdge::MidY => {
                     let (lo, hi) = edge.derive_pair();
-                    let a = self.eval(guard, lo);
-                    let b = self.eval(guard, hi);
+                    let a = self.eval_xy(guard, lo, scale_x, scale_y);
+                    let b = self.eval_xy(guard, hi, scale_x, scale_y);
                     mid_synth(a, b, size)
                 }
             };
@@ -738,15 +811,15 @@ impl SlotQuadEval {
     /// id 序扫 [`SlotQuadEval::slots`]；槽空跳过；命中槽按轴走 [`anchor_x`]/
     /// [`anchor_y`]（门=基线实现，槽8 恒 0=`Some(false)`）；**求值=哨兵落穿**
     /// 继续下一模板 id；全落穿返哨兵（derive 接管）。
-    fn explicit_lookup(&self, edge: QuadEdge) -> f32 {
+    fn explicit_lookup_xy(&self, edge: QuadEdge, scale_x: f32, scale_y: f32) -> f32 {
         for slot in edge.template() {
             let Some(b) = self.slots.get(slot as usize).and_then(|s| s.as_ref()) else {
                 continue;
             };
             let v = if edge.is_x() {
-                anchor_x(b.anchor, b.offset[0], self.scale, b.relative, Some(false))
+                anchor_x(b.anchor, b.offset[0], scale_x, b.relative, Some(false))
             } else {
-                anchor_y(b.anchor, b.offset[1], self.scale, b.relative, Some(false))
+                anchor_y(b.anchor, b.offset[1], scale_y, b.relative, Some(false))
             };
             if v != SENTINEL {
                 return v;

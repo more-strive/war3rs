@@ -31,18 +31,17 @@ use std::path::Path;
 
 use crate::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
 use crate::fdf::dfa::Dfa;
-use crate::fdf::layout::LayoutRect;
+use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::{FrameTree, NodeId, TextValue, TreeCompiler};
 use crate::fdf::value::{SetPointNode, ValueFaces};
 use crate::mpq::chain::ArchiveChain;
 use crate::render::frameui::{
-    backdrop_background, layout_px_rects_with_widgets, DrawList, WidgetRenderOverlay,
+    backdrop_background, layout_px_rects_with_widgets_xy, DrawList, WidgetRenderOverlay,
 };
 #[cfg(feature = "fontraster")]
 use crate::render::UI_TEXTURE_FLAGS_BASE;
 
-use super::super::maplist::SkirmishMapListState;
-use super::super::runtime::{load_cache_misses, ui_scale_of, FrameVisual};
+use super::super::runtime::{load_cache_misses, FrameVisual};
 use super::super::FontFace;
 #[cfg(feature = "fontraster")]
 use super::super::MENU_Y_SCALE;
@@ -245,14 +244,23 @@ impl SubScreenInstance {
         host: LayoutRect,
         ui_scale: f32,
     ) -> Option<[f32; 4]> {
-        SkirmishMapListState::find_container_rect(
-            arena,
-            tree,
-            root,
-            host,
-            ui_scale,
-            self.spec.container,
-        )
+        self.container_px_xy(arena, tree, root, host, UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::container_px`]（`ui_scale = UiScale::from_host(&host)`）。
+    pub fn container_px_xy(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+    ) -> Option<[f32; 4]> {
+        let adaptive = WidgetRenderOverlay::adaptive(None);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &adaptive);
+        rects.into_iter().find_map(|(fid, r)| {
+            (arena.body(fid).fdf_name.as_deref() == Some(self.spec.container)).then_some(r)
+        })
     }
 
     /// 子屏根布局矩形＝容器帧布局矩形（`FUN_6f0bd750` 锚装配；E-0140 相对源）。
@@ -277,7 +285,18 @@ impl SubScreenInstance {
         ui_scale: f32,
         widgets: &WidgetRenderOverlay<'_>,
     ) -> Vec<(FrameId, [f32; 4])> {
-        layout_px_rects_with_widgets(
+        self.rects_xy(root_rect, UiScale::uniform(ui_scale), widgets)
+    }
+
+    /// 分轴定标版 [`Self::rects`]（`ui_scale` 必须取宿主屏 `UiScale::from_host(&host)`，
+    /// 不得由子屏 `root_rect` 纵横比反推）。
+    pub fn rects_xy(
+        &self,
+        root_rect: LayoutRect,
+        ui_scale: UiScale,
+        widgets: &WidgetRenderOverlay<'_>,
+    ) -> Vec<(FrameId, [f32; 4])> {
+        layout_px_rects_with_widgets_xy(
             &self.arena,
             &self.tree,
             self.root,
@@ -305,10 +324,23 @@ impl SubScreenInstance {
         ui_scale: f32,
         widgets: &WidgetRenderOverlay<'_>,
     ) -> Vec<(FrameId, [f32; 4])> {
-        let Some(c) = self.container_px(arena, tree, root, host, ui_scale) else {
+        self.screen_rects_xy(arena, tree, root, host, UiScale::uniform(ui_scale), widgets)
+    }
+
+    /// 分轴定标版 [`Self::screen_rects`]。
+    pub fn screen_rects_xy(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        widgets: &WidgetRenderOverlay<'_>,
+    ) -> Vec<(FrameId, [f32; 4])> {
+        let Some(c) = self.container_px_xy(arena, tree, root, host, ui_scale) else {
             return Vec::new();
         };
-        let mut rects = self.rects(Self::root_rect(c, host), ui_scale, widgets);
+        let mut rects = self.rects_xy(Self::root_rect(c, host), ui_scale, widgets);
         for (_, r) in rects.iter_mut() {
             r[0] += c[0];
             r[1] += c[1];
@@ -485,7 +517,26 @@ pub fn draw_subscreen(
     widgets: &WidgetRenderOverlay<'_>,
     skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
 ) -> DrawList {
-    let mut list = crate::render::walk_screen_with_widgets(
+    draw_subscreen_xy(
+        inst,
+        root_rect,
+        origin_px,
+        UiScale::uniform(ui_scale),
+        widgets,
+        skin_lookup,
+    )
+}
+
+/// 分轴定标版 [`draw_subscreen`]。
+pub fn draw_subscreen_xy(
+    inst: &SubScreenInstance,
+    root_rect: LayoutRect,
+    origin_px: [f32; 2],
+    ui_scale: UiScale,
+    widgets: &WidgetRenderOverlay<'_>,
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+) -> DrawList {
+    let mut list = crate::render::walk_screen_with_widgets_xy(
         &inst.arena,
         &inst.tree,
         inst.root,
@@ -538,11 +589,11 @@ pub(in crate::menuflow) fn composite_screen(
 ) -> usize {
     let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
     let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
-    // 定标单一源（host 宽派生；2026-12-04 窗口拉伸跟随刀）。
-    let ui_scale = ui_scale_of(&host);
+    // 分轴定标单一源（host 宽高派生 `(W/0.8, H/0.6)`；E-0297 / E-0313）。
+    let ui_scale = UiScale::from_host(&host);
     let mut composited = 0usize;
     for inst in subs.items.iter_mut().filter(|inst| pick(&**inst)) {
-        let Some(c) = inst.container_px(arena, tree, root, host, ui_scale) else {
+        let Some(c) = inst.container_px_xy(arena, tree, root, host, ui_scale) else {
             continue;
         };
         let rr = SubScreenInstance::root_rect(c, host);
@@ -560,7 +611,7 @@ pub(in crate::menuflow) fn composite_screen(
         }
         // 门关（无 fontraster）时后续不出字，`mut` 仅在门内有读写。
         #[allow(unused_mut)]
-        let mut list = draw_subscreen(inst, rr, [c[0], c[1]], ui_scale, &widgets, skin_cb);
+        let mut list = draw_subscreen_xy(inst, rr, [c[0], c[1]], ui_scale, &widgets, skin_cb);
         load_cache_misses(cache, &list.textures, chain, gamedir);
         #[cfg(feature = "fontraster")]
         if let Some(f) = font {
@@ -570,7 +621,7 @@ pub(in crate::menuflow) fn composite_screen(
             if let Some(cjk) = f.cjk_cache {
                 provider = provider.with_cjk_cache(cjk);
             }
-            let mut emit = crate::render::emit_screen_text_quads(
+            let mut emit = crate::render::emit_screen_text_quads_with_state_xy(
                 &inst.arena,
                 &inst.tree,
                 inst.root,
@@ -579,6 +630,8 @@ pub(in crate::menuflow) fn composite_screen(
                 MENU_Y_SCALE,
                 &provider,
                 None,
+                None,
+                &[],
                 None,
             );
             shift_quads(&mut emit.quads, [c[0], c[1]]);

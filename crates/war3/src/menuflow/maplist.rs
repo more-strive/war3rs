@@ -14,19 +14,18 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::fdf::cframe::FrameArena;
-use crate::fdf::layout::LayoutRect;
+use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::FrameTree;
 use crate::glue::mapinfo::{
-    argb_to_rgba_f32, hit_test_row, row_badge_text,
-    row_effective_text_color, row_icon_for_type, MapInfoDisplay, MapInfoPaneState,
-    WorldEditLookupTable, COLOR_ROW_BADGE, COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS,
-    ROW_BADGE_SHADOW_OFFSET_UI, ROW_NAME_SHADOW_OFFSET_UI,
+    argb_to_rgba_f32, hit_test_row, row_badge_text, row_effective_text_color, row_icon_for_type,
+    MapInfoDisplay, MapInfoPaneState, WorldEditLookupTable, COLOR_ROW_BADGE,
+    COLOR_SEL_HIGHLIGHT_BG, MAPINFO_DEBOUNCE_MS, ROW_BADGE_SHADOW_OFFSET_UI,
+    ROW_NAME_SHADOW_OFFSET_UI,
 };
 use crate::glue::maplist::{
-    FilterMode, MapEntry, MapListDoubleClickAction, SkirmishMapBrowser, ENTRY_TYPE_MAP,
-    ENTRY_TYPE_MAP_UMS, FILE_LIST_CONTAINER_FRAME, MAP_INFO_PANE_CONTAINER_FRAME,
-    MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI, ROW_ITEM_TEXT_GAP_UI, listbox_layout,
-    listbox_row_icon_rect_px,
+    listbox_layout, listbox_row_icon_rect_px_xy, FilterMode, MapEntry, MapListDoubleClickAction,
+    SkirmishMapBrowser, ENTRY_TYPE_MAP, ENTRY_TYPE_MAP_UMS, FILE_LIST_CONTAINER_FRAME,
+    MAP_INFO_PANE_CONTAINER_FRAME, MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI, ROW_ITEM_TEXT_GAP_UI,
 };
 use crate::glue::scroll::ListScrollState;
 use crate::glue::sp_meta::{
@@ -36,8 +35,8 @@ use crate::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode};
 use crate::glue::w3f::{parse_w3f_bytes, CampaignInfoDisplay, W3F_ARCHIVE_ENTRY};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    layout_px_rects_with_widgets, shadow_offset_e0234, MapInfoIconOverlay, MapListRowOverlay,
-    WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
+    layout_px_rects_with_widgets_xy, shadow_offset_e0234_xy, MapInfoIconOverlay,
+    MapListRowOverlay, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// FS 扫描闭包形（`rel` 为 `\` 分隔相对根；返回 `(name, is_dir)` 列表）。
@@ -56,8 +55,8 @@ pub type MapMinimapReadFn = dyn Fn(&str, &str) -> Option<Vec<u8>>;
 /// 双击判定窗口（毫秒；工程承载，区分双击导航/Play 与单击选行）。
 pub const DOUBLE_CLICK_WINDOW_MS: u32 = 400;
 
-/// `CMapInfoPane::LoadMapInfo` 的产品装载体：`.w3i` 解析器＋小地图探针＋WorldEdit 表 →
-/// `MapInfoDisplay`（无档/解析失败走 `UNKNOWNMAP_*` 回退）。
+/// `CMapInfoPane::LoadMapInfo` 的产品装载体：`.w3i`＋`war3map.wts` 解析器＋小地图探针＋
+/// WorldEdit 表 → `MapInfoDisplay`（无档/解析失败走 `UNKNOWNMAP_*` 回退；E-0321 增补 Q4）。
 fn load_map_info_with(
     path: &str,
     loader: &MapW3iFn,
@@ -356,16 +355,30 @@ impl SkirmishMapListState {
         ui_scale: f32,
         delta: i32,
     ) -> bool {
-        let Some(lr) = self.container_rect(arena, tree, root, host, ui_scale, self.container_frame)
+        self.handle_wheel_xy(arena, tree, root, host, UiScale::uniform(ui_scale), delta)
+    }
+
+    /// 分轴定标版 [`Self::handle_wheel`]（行高/容器高度均按 `ui_scale.y`）。
+    pub fn handle_wheel_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        delta: i32,
+    ) -> bool {
+        let Some(lr) =
+            self.container_rect_xy(arena, tree, root, host, ui_scale, self.container_frame)
         else {
             return false;
         };
         // 可见容量与行渲染同源（屏 9＝槽 72 钉面公式带四向内缩；他屏＝旧承载无内缩）。
         let visible_cap = if self.screen_id == 9 {
-            let h_ui = (lr[3] - lr[1]) / ui_scale;
+            let h_ui = (lr[3] - lr[1]) / ui_scale.y;
             crate::glue::maplist::listbox_layout::visible_cap_ui(h_ui)
         } else {
-            let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+            let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
             (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize
         };
         self.scroll
@@ -672,7 +685,7 @@ impl SkirmishMapListState {
 
     /// `CMapInfoPane::Tick`（`FUN_6f2d8330`，200ms 防抖门；E-0317⑤＋E-0321 C3/C4）。
     pub fn tick_map_info(&mut self, now_ms: u32) -> bool {
-        // 字段分借（装载器只借三源，`map_info` 独占可变）。
+        // 字段分借（装载器只借四源，`map_info` 独占可变）。
         let loader = &*self.w3i_loader;
         let reader = &*self.minimap_reader;
         let probe = &*self.minimap_probe;
@@ -688,7 +701,7 @@ impl SkirmishMapListState {
         changed
     }
 
-    /// 本列表的地图信息装载闭包（`LoadMapInfo` 的产品承载：`.w3i` 解析器＋小地图探针＋WorldEdit 表；
+    /// 本列表的地图信息装载闭包（`LoadMapInfo` 的产品承载：`.w3i`＋`.wts` 解析器＋小地图探针＋WorldEdit 表；
     /// 供他屏的 `MapInfoPaneState::tick` 复用同一装载源，E-0331 增补 C4 屏 8 选中联动）。
     pub fn map_info_loader(&self) -> impl Fn(&str) -> MapInfoDisplay + '_ {
         let loader = &*self.w3i_loader;
@@ -698,7 +711,8 @@ impl SkirmishMapListState {
         move |path: &str| load_map_info_with(path, loader, reader, probe, table)
     }
 
-    /// 解析指定地图路径的 `.w3i`＋`war3map.wts` 大厅元信息（自定义势力/固定玩家/初始槽位，E-0321 增补 Q2/Q4）。
+    /// 读取指定地图路径的 [`crate::glue::mapinfo::MapLobbyMeta`]（`.w3i`＋`.wts` 势力与初始玩家槽；
+    /// 供屏 9→屏 11 创房或客机入房初始化 `TeamSetup`）。
     pub fn load_lobby_meta_for(&self, path: &str) -> Option<crate::glue::mapinfo::MapLobbyMeta> {
         let w3i = (self.w3i_loader)(path)?;
         let wts = (self.minimap_reader)(path, "war3map.wts")
@@ -706,7 +720,7 @@ impl SkirmishMapListState {
         crate::glue::mapinfo::parse_map_lobby_meta(&w3i, wts.as_ref())
     }
 
-    /// 为指定地图路径解析小地图归档真图（供屏 11 创房/入房复用 R126 同源解码链）。
+    /// 为指定地图路径解析小地图归档真图（供屏 11 客机入房等非当前选中项复用 R126 同源解码链）。
     pub fn resolve_minimap_for(
         &mut self,
         path: &str,
@@ -720,10 +734,8 @@ impl SkirmishMapListState {
     }
 
     /// 屏 9 行标题源（E-0316 增补 S9ROWS-EV 闭未决2 半边：`FUN_6f76dfc0` 提取面，
-    /// 2026-12-07 S9ROWS-W）：地图项（`type∈{0,1}`）经缓存提取（装载承载＝`.w3i`
-    /// `cstr_08` 名域——原版语义＝`FUN_6f6f0e90` w3i 名读取内环〔沿留〕；门旗承载
-    /// 传 0＝旗产自沿留装载面未钉）；装载失败/空名回落 `title`（去目录文件名承载，
-    /// E-0316 在档）；目录/他类项原样 `title`。
+    /// 2026-12-07 S9ROWS-W；E-0321 增补 Q4 补接 `war3map.wts` `TRIGSTR_` 展开）：
+    /// 地图项（`type∈{0,1}`）经缓存提取，装载失败/空名回落 `title`；目录/他类项原样 `title`。
     fn extracted_row_title(&self, entry: &MapEntry) -> String {
         let is_map = entry.entry_type == ENTRY_TYPE_MAP || entry.entry_type == ENTRY_TYPE_MAP_UMS;
         if !is_map {
@@ -737,21 +749,17 @@ impl SkirmishMapListState {
                 crate::mapload::w3i::parse_w3i_info(&bytes, crate::mapload::w3i::W3I_SEGMENTS_FULL)
                     .ok()?;
             if info.cstr_08.is_empty() {
+                return None;
+            }
+            let raw_name = String::from_utf8_lossy(&info.cstr_08).into_owned();
+            let expanded = match reader(p, "war3map.wts") {
+                Some(wb) => crate::mapload::wts::WtsTable::parse(&wb).expand_in_place(&raw_name),
+                None => raw_name,
+            };
+            if expanded.is_empty() {
                 None
             } else {
-                let raw = String::from_utf8_lossy(&info.cstr_08);
-                let expanded = if raw.starts_with("TRIGSTR_") {
-                    reader(p, "war3map.wts")
-                        .map(|b| crate::mapload::wts::WtsTable::parse(&b).expand_in_place(&raw))
-                        .unwrap_or_else(|| raw.into_owned())
-                } else {
-                    raw.into_owned()
-                };
-                if expanded.is_empty() {
-                    None
-                } else {
-                    Some((expanded.into_bytes(), 0))
-                }
+                Some((expanded.into_bytes(), 0))
             }
         };
         self.display_name_cache
@@ -776,7 +784,27 @@ impl SkirmishMapListState {
         ui_scale: f32,
         frame_name: &str,
     ) -> Option<[f32; 4]> {
-        Self::find_container_rect_with(arena, tree, root, host, ui_scale, frame_name, None)
+        Self::find_container_rect_with_xy(
+            arena,
+            tree,
+            root,
+            host,
+            UiScale::uniform(ui_scale),
+            frame_name,
+            None,
+        )
+    }
+
+    /// 分轴定标版 [`Self::find_container_rect`]。
+    pub fn find_container_rect_xy(
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        frame_name: &str,
+    ) -> Option<[f32; 4]> {
+        Self::find_container_rect_with_xy(arena, tree, root, host, ui_scale, frame_name, None)
     }
 
     /// [`Self::find_container_rect`] 带测量器形（`measurer`＝文本真测回调，`None`＝估测）。
@@ -789,8 +817,29 @@ impl SkirmishMapListState {
         frame_name: &str,
         measurer: Option<&crate::render::frameui::widgets::TextSizeFn<'_>>,
     ) -> Option<[f32; 4]> {
+        Self::find_container_rect_with_xy(
+            arena,
+            tree,
+            root,
+            host,
+            UiScale::uniform(ui_scale),
+            frame_name,
+            measurer,
+        )
+    }
+
+    /// 分轴定标版 [`Self::find_container_rect_with`]。
+    pub fn find_container_rect_with_xy(
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        frame_name: &str,
+        measurer: Option<&crate::render::frameui::widgets::TextSizeFn<'_>>,
+    ) -> Option<[f32; 4]> {
         let adaptive = WidgetRenderOverlay::adaptive(measurer);
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &adaptive);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &adaptive);
         rects.into_iter().find_map(|(fid, r)| {
             (arena.body(fid).fdf_name.as_deref() == Some(frame_name)).then_some(r)
         })
@@ -807,7 +856,27 @@ impl SkirmishMapListState {
         ui_scale: f32,
         frame_name: &str,
     ) -> Option<[f32; 4]> {
-        Self::find_container_rect_with(
+        self.container_rect_xy(
+            arena,
+            tree,
+            root,
+            host,
+            UiScale::uniform(ui_scale),
+            frame_name,
+        )
+    }
+
+    /// 分轴定标版 [`Self::container_rect`]。
+    pub fn container_rect_xy(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        frame_name: &str,
+    ) -> Option<[f32; 4]> {
+        Self::find_container_rect_with_xy(
             arena,
             tree,
             root,
@@ -827,8 +896,20 @@ impl SkirmishMapListState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
+        self.build_render_overlay_xy(arena, tree, root, host, UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::build_render_overlay`]。
+    pub fn build_render_overlay_xy(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+    ) -> WidgetRenderOverlay<'static> {
         let mut overlay = WidgetRenderOverlay::adaptive(self.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &overlay);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &overlay);
         let list_rect = rects.iter().find_map(|&(fid, r)| {
             (arena.body(fid).fdf_name.as_deref() == Some(self.container_frame)).then_some(r)
         });
@@ -841,9 +922,9 @@ impl SkirmishMapListState {
             // 屏 9＝`CListBoxWar3` 槽 72 钉面（E-0169 增补 S9ROWS-EV Q1/Q2＋E-0317 增补
             // S9ROWS-EV Q7 行子件；2026-12-07 S9ROWS-W）；他屏＝旧承载零变化。
             let pinned = self.screen_id == 9;
-            let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+            let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
             let visible_cap = if pinned {
-                listbox_layout::visible_cap_ui((lr[3] - lr[1]) / ui_scale)
+                listbox_layout::visible_cap_ui((lr[3] - lr[1]) / ui_scale.y)
             } else {
                 (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize
             };
@@ -851,7 +932,7 @@ impl SkirmishMapListState {
             let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
             // 影偏移换算（E-0234① 承载＋y 翻转；emit.rs 同式）。
             let to_screen_delta = |off: [f32; 2]| -> [f32; 2] {
-                let d = shadow_offset_e0234(off, ui_scale);
+                let d = shadow_offset_e0234_xy(off, ui_scale);
                 [d[0], -d[1]]
             };
             let name_shadow = to_screen_delta(ROW_NAME_SHADOW_OFFSET_UI);
@@ -865,15 +946,15 @@ impl SkirmishMapListState {
                     break;
                 };
                 let (row_px, icon_px) = if pinned {
-                    let rp = listbox_layout::row_rect_px(lr, ui_scale, slot_i);
-                    (rp, listbox_row_icon_rect_px(rp, ui_scale))
+                    let rp = listbox_layout::row_rect_px_xy(lr, ui_scale, slot_i);
+                    (rp, listbox_row_icon_rect_px_xy(rp, ui_scale))
                 } else {
                     let y0 = lr[1] + slot_i as f32 * row_h;
                     let y1 = (y0 + row_h).min(lr[3]);
-                    let icon_size = row_h;
+                    let icon_w = (ROW_HEIGHT_UI * ui_scale.x).max(1.0);
                     (
                         [lr[0], y0, lr[2], y1],
-                        [lr[0], y0, (lr[0] + icon_size).min(lr[2]), y1],
+                        [lr[0], y0, (lr[0] + icon_w).min(lr[2]), y1],
                     )
                 };
                 let selected = self.browser.selected_row == Some(row_idx);
@@ -892,7 +973,7 @@ impl SkirmishMapListState {
                 let (text_pad_px, badge_color, text_shadow_delta_px, badge_shadow_delta_px) =
                     if pinned {
                         (
-                            Some(ROW_ITEM_TEXT_GAP_UI * ui_scale),
+                            Some(ROW_ITEM_TEXT_GAP_UI * ui_scale.x),
                             Some(argb_to_rgba_f32(COLOR_ROW_BADGE)),
                             Some(name_shadow),
                             Some(badge_shadow),
@@ -918,7 +999,8 @@ impl SkirmishMapListState {
         }
 
         if let (Some(ir), Some(disp)) = (info_rect, self.map_info.display.as_ref()) {
-            let icon_px = (ROW_HEIGHT_UI * ui_scale).max(12.0);
+            let icon_w = (ROW_HEIGHT_UI * ui_scale.x).max(12.0);
+            let icon_h = (ROW_HEIGHT_UI * ui_scale.y).max(12.0);
             let mut x_cursor = ir[0] + 4.0;
             let y0 = ir[1] + 4.0;
             // E-0331 C2′：屏 9 顶行三帧（`MaxPlayersIcon`/`MapNameValue`/`AuthIcon`）自本刀起由
@@ -927,14 +1009,14 @@ impl SkirmishMapListState {
             let host_icons = self.screen_id != 9;
             if let (true, Some(tex)) = (host_icons, disp.auth_icon) {
                 overlay.map_info_icons.push(MapInfoIconOverlay {
-                    dst_px: [x_cursor, y0, x_cursor + icon_px, y0 + icon_px],
+                    dst_px: [x_cursor, y0, x_cursor + icon_w, y0 + icon_h],
                     tex,
                 });
-                x_cursor += icon_px + 4.0;
+                x_cursor += icon_w + 4.0;
             }
             if let (true, Some(tex)) = (host_icons, disp.max_players_icon) {
                 overlay.map_info_icons.push(MapInfoIconOverlay {
-                    dst_px: [x_cursor, y0, x_cursor + icon_px, y0 + icon_px],
+                    dst_px: [x_cursor, y0, x_cursor + icon_w, y0 + icon_h],
                     tex,
                 });
             }
@@ -977,7 +1059,8 @@ impl SkirmishMapListState {
                     )
                     .then_some(r)
                 });
-                let icon_px = (ROW_HEIGHT_UI * ui_scale).max(12.0);
+                let icon_w = (ROW_HEIGHT_UI * ui_scale.x).max(12.0);
+                let icon_h = (ROW_HEIGHT_UI * ui_scale.y).max(12.0);
                 let auth_rect = rects
                     .iter()
                     .find_map(|&(fid, r)| {
@@ -988,8 +1071,8 @@ impl SkirmishMapListState {
                             [
                                 ir[0] + 4.0,
                                 ir[1] + 4.0,
-                                ir[0] + 4.0 + icon_px,
-                                ir[1] + 4.0 + icon_px,
+                                ir[0] + 4.0 + icon_w,
+                                ir[1] + 4.0 + icon_h,
                             ]
                         })
                     });
@@ -1032,6 +1115,7 @@ impl SkirmishMapListState {
 
     /// E-0317 C3：处理屏 5 鼠标左键点击（`MapListContainer` 行命中→单击选行/双击导航或 Play）。
     #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)]
     pub fn handle_click(
         &mut self,
         arena: &FrameArena,
@@ -1044,19 +1128,52 @@ impl SkirmishMapListState {
         now_ms: u32,
         prefs: &mut RuntimePreferences,
     ) -> SkirmishMapClickOutcome {
-        let Some(lr) = self.container_rect(arena, tree, root, host, ui_scale, self.container_frame)
+        self.handle_click_xy(
+            arena,
+            tree,
+            root,
+            host,
+            UiScale::uniform(ui_scale),
+            x,
+            y,
+            now_ms,
+            prefs,
+        )
+    }
+
+    /// 分轴定标版 [`Self::handle_click`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_click_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: crate::fdf::cframe::FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+        now_ms: u32,
+        prefs: &mut RuntimePreferences,
+    ) -> SkirmishMapClickOutcome {
+        let Some(lr) =
+            self.container_rect_xy(arena, tree, root, host, ui_scale, self.container_frame)
         else {
             return SkirmishMapClickOutcome::NotHandled;
         };
         if x < lr[0] || x > lr[2] || y < lr[1] || y > lr[3] {
             return SkirmishMapClickOutcome::NotHandled;
         }
-        let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
-        // 屏 9＝槽 72 钉面行带（顶/底内缩 0.013125f：命中域=行带矩形，顶 13.125px
-        // 空带不命中行）；他屏＝旧承载容器全域。
+        let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
+        // 屏 9＝槽 72 钉面行带（四向内缩 0.013125f 按分轴换算）；他屏＝旧承载容器全域。
         let hit_band = if self.screen_id == 9 {
-            let inset = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale;
-            [lr[0] + inset, lr[1] + inset, lr[2] - inset, lr[3] - inset]
+            let inset_x = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale.x;
+            let inset_y = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale.y;
+            [
+                lr[0] + inset_x,
+                lr[1] + inset_y,
+                lr[2] - inset_x,
+                lr[3] - inset_y,
+            ]
         } else {
             lr
         };

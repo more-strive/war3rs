@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::fdf::cframe::FrameId;
 use crate::fdf::layout::TEXT_MIN_EXTENT;
-use crate::fdf::tree::{Node, NodeKind};
+use crate::fdf::tree::{FrameTree, Node, NodeKind};
 use crate::fdf::Value;
 
 /// 文本节点自适应宽高回调签名：`(node, text_override) -> [width_ui, height_ui]`。
@@ -182,6 +182,53 @@ pub fn editbox_cursor_color(node: Option<&Node>) -> [f32; 4] {
     ]
 }
 
+/// 沿 FDF 树自指定帧（含自身）向上查找最近 `FrameFont` 声明的请求字号（UI 域 y 单位；
+/// MENU-EV9 §A：`StandardFrameTemplate` / `BattleNetFrameTemplate` 经 `INHERITS` 拷贝
+/// `FrameFont "MasterFont", 0.015, ""` 到 11 个本地屏根＋2 个 BN 屏根）。
+pub fn ancestor_frame_font_height_ui(tree: &FrameTree, frame_name: &str) -> Option<f32> {
+    let start = tree
+        .nodes()
+        .iter()
+        .find(|n| n.name.as_deref() == Some(frame_name))?;
+    let mut cur = Some(start.id);
+    while let Some(nid) = cur {
+        let node = &tree.nodes()[nid.index()];
+        if let Some(h) = node
+            .properties
+            .iter()
+            .rev()
+            .find(|p| p.name == "FrameFont")
+            .and_then(|p| p.values.get(1))
+            .and_then(|v| match v {
+                Value::Num(s) => s.parse::<f32>().ok(),
+                _ => None,
+            })
+            .filter(|h| *h > 0.0)
+        {
+            return Some(h);
+        }
+        cur = node.parent;
+    }
+    None
+}
+
+/// `CEditBox` 主文字帧 `+0x254` 字号求解（MENU-EV9 §A / 契约 MF-1）：
+/// 1. `eb.text_height > 0.0`（`EditTextHeight` bit `0x20` → `FUN_6f0b0500` 写 `+0x34`）→
+///    **分支 1** 压倒父链高（柄仍走父链）；
+/// 2. 否则沿 `tree` 祖先链查 `FrameFont`（屏 3 `OptionsMenu` / 屏 8 `LocalMultiplayerJoin` 等
+///    继承 `StandardFrameTemplate` `0.015`）→ **分支 2** 句柄量化回算高
+///    （Y=600 → `0x3c75c290` / 15px，Y=768 → `0x3c733334` / 19px）；
+/// 3. 否则（无模板裸根）→ **分支 4** 缺省槽 0 `0.012f`（`0x3c449ba6`）。
+pub fn resolve_editbox_font_height_in_tree(
+    eb: &crate::glue::widgets::EditBoxState,
+    tree: &FrameTree,
+    frame_name: &str,
+    viewport_y: f32,
+) -> f32 {
+    let anc_h = ancestor_frame_font_height_ui(tree, frame_name);
+    crate::font::screen_root_chain::resolve_editbox_font_height(eb.text_height, anc_h, viewport_y).1
+}
+
 /// `CMapInfoPane` 图标覆盖绘制描述（`AuthIcon` / `MaxPlayersIcon`，E-0317 契约 C4）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct MapInfoIconOverlay {
@@ -247,6 +294,11 @@ pub struct WidgetRenderOverlay<'a> {
     /// A 节⑤：SetPoint x＝w 经滚动平移）；屏 3 光标位移读 `editbox_text` 自带
     /// 承载（本字段缺席）。`None`＝位移 0。
     pub editbox_scroll: Option<EditBoxTextOverlay>,
+    /// E-0334 增补 MENU-EV9 §B（契约 MF-2）：编辑框显式字体路径（如屏 11
+    /// `GameChatroom ChatEditBox` 经 `FUN_6f2a1f40` 解析的 `[ChatFonts]` 路径）；
+    /// `Some(path)` 时光标/滚动测宽/正文统一按 `face_view_for_font_path(path)` 路由，
+    /// `None` 走默认 `editbox_face_view()`（屏根继承／槽 0 dfst）。
+    pub editbox_font_path: Option<String>,
     /// E-0317 C2：Skirmish `MapListBox` 可见行列表（高亮底框＋行图标＋文本数据）。
     pub map_list_rows: Vec<MapListRowOverlay>,
     /// E-0317 C4：Skirmish `MapInfoPane` 图标层（`AuthIcon`/`MaxPlayersIcon`）。

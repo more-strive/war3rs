@@ -40,12 +40,22 @@ use super::{AudioBackendBox, MenuPrefsStore, HOST_W};
 pub(super) const UI_SCALE_DIV: f32 = 0.8;
 
 /// 缺省 UI 定标（装配期宿主 800×600 下的值；1000）。
+/// 旧形单轴定标常量（4:3 基准锚；分轴面见 [`ui_scale_xy_of`]，测试锚仍在用）。
+#[allow(dead_code)]
 pub(super) const UI_SCALE: f32 = HOST_W as f32 / UI_SCALE_DIV;
 
 /// 布局定标（host 宽单一源的自由函数面——[`MenuRuntime::ui_scale`] 同式；
 /// 自由函数（walk/overlay 族）持 `LayoutRect` 无 runtime 时取值）。
+#[allow(dead_code)]
 pub(super) fn ui_scale_of(host: &LayoutRect) -> f32 {
     (host.c[3] - host.c[1]) / UI_SCALE_DIV
+}
+
+/// 分轴布局定标（`scale_x = W/0.8`、`scale_y = H/0.6`；E-0297 / E-0313 / E-0224）：
+/// 宽屏或最大化窗口下横向与纵向独立映射到 `[0, 0.8] × [0, 0.6]` 逻辑画布，与 3D 角层
+/// `ortho(0, 0.8, 0, 0.6)` 及原版 `CScreenFrame::slot1` 严格对齐。
+pub(super) fn ui_scale_xy_of(host: &LayoutRect) -> crate::fdf::layout::UiScale {
+    crate::fdf::layout::UiScale::from_host(host)
 }
 
 /// 激活门读数（逐控件 type/flags 归属不在库，调用方供给——激活路 type 集
@@ -318,6 +328,9 @@ pub(crate) struct MenuRuntime {
     pub lm_load_list: Option<super::maplist::SkirmishMapListState>,
     /// 屏 11 `GameChatroom` 本地房主大厅运行态（E-0325 C5）。
     pub lan_chatroom: Option<super::lan::LanChatroomState>,
+    /// 槽 `0xd` `UI\MiscUI.txt` 生效档配置（MENU-EV9 §B / 契约 MF-2：`[Misc] FontTexture`、
+    /// `[ChatFonts]` 5 档与 `[FontHeights]` 15 核心键，供屏 11 `ChatEditBox` 与无名帧分流消费）。
+    pub misc_ui: crate::font::misc_ui::MiscUiConfig,
     /// 局域网真 UDP 6112 发现与 TCP 建房/加入/大厅多玩家同步传输宿主（E-0325 增补一 C7）。
     pub lan_net: super::lan_net::LanNetworkHost,
     /// 上次 `CEditBox` 光标闪烁泵的墙钟（秒）——相邻两泵之差＝槽 11 的帧间隔 `dt`；
@@ -341,8 +354,14 @@ impl MenuRuntime {
     /// 当前 UI 定标（E-0235 勘误② 单一源：宿主满宽/0.8；随 `host` 宽度求值
     /// ——窗口拉伸=宿主宽变化 ⇒ 布局随宽缩放，原版=布局相对宿主分辨率的
     /// 单值 scale 行为。800 宽=1000 与既有缺省常量 [`UI_SCALE`] 同值）。
+    #[allow(dead_code)]
     pub(crate) fn ui_scale(&self) -> f32 {
         ui_scale_of(&self.host)
+    }
+
+    /// 当前分轴 UI 定标 `(W/0.8, H/0.6)`（E-0297 / E-0313 / E-0224）。
+    pub(crate) fn ui_scale_xy(&self) -> crate::fdf::layout::UiScale {
+        ui_scale_xy_of(&self.host)
     }
 
     /// 宿主域更新（窗口拉伸/建窗；E-0235 勘误① 物理像素客户域）：写
@@ -434,6 +453,19 @@ impl MenuRuntime {
                     }
                 } else if target == 11 {
                     if let Some(chat) = self.lan_chatroom.as_mut() {
+                        // MENU-EV9 §B（契约 MF-2）：进入屏 11 重走 `FUN_6f2bcd60` 聊天字体解析
+                        // （偏好 `0x4e` → `UI\MiscUI.txt [ChatFonts]` → 回退 `MasterFont`，
+                        // 字号 `FontHeights\ChatroomChatEditBox = 0.015`）。
+                        let pref_4e = self
+                            .rt
+                            .prefs
+                            .read_int(crate::font::misc_ui::CHAT_FONT_PREF_ID)
+                            .max(0) as u32;
+                        chat.sync_chat_font(
+                            pref_4e,
+                            &self.misc_ui,
+                            crate::font::WAR3SKINS_DFST_PATH,
+                        );
                         chat.chat_input.set_focused(true);
                     }
                 } else if target == 8 && !self.lan_net.is_hosting() && !self.lan_net.is_client() {
@@ -2241,13 +2273,14 @@ impl MenuRuntime {
                         .map(|ml| ml.container_frame)
                         .unwrap_or_default();
                     if let Some(slot) = self.slots.get(5).and_then(|s| s.as_ref()) {
+                        let ui_scale = self.ui_scale_xy();
                         if let Some(lr) = self.map_list.as_ref().and_then(|ml| {
-                            ml.container_rect(
+                            ml.container_rect_xy(
                                 &self.rt.mgr.arena,
                                 &slot.tree,
                                 slot.root,
                                 self.host,
-                                self.ui_scale(),
+                                ui_scale,
                                 container,
                             )
                         }) {
@@ -2257,7 +2290,7 @@ impl MenuRuntime {
                                 lr[1],
                                 lr[2],
                                 lr[3],
-                                (crate::glue::maplist::ROW_HEIGHT_UI * self.ui_scale()).max(1.0)
+                                (crate::glue::maplist::ROW_HEIGHT_UI * ui_scale.y).max(1.0)
                             );
                         }
                     }
@@ -2318,12 +2351,12 @@ impl MenuRuntime {
                 sp_profile,
                 ..
             } = self;
-            // 定标单一源（host 宽派生；2026-12-04 窗口拉伸跟随刀）。
-            let ui_scale = ui_scale_of(host);
-            // 真测回调跟随当前定标（第 106 轮 ③：旧形 'static 句柄持装配期定标）。
+            // 分轴定标单一源（host 宽高派生 `(W/0.8, H/0.6)`；E-0297 / E-0313）。
+            let ui_scale = ui_scale_xy_of(host);
+            // 真测回调跟随当前分轴定标（第 106 轮 ③：旧形 'static 句柄持装配期定标）。
             #[cfg(feature = "fontraster")]
             if let Some(m) = text_measurer {
-                m.set_ui_scale(ui_scale);
+                m.set_ui_scale_xy(ui_scale);
             }
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
             if let Some(cur) = rt.mgr.current {
@@ -2340,7 +2373,7 @@ impl MenuRuntime {
                         };
                         let widget_overlay = if cur == 3 {
                             options_widgets.as_mut().map(|ow| {
-                                ow.build_render_overlay(
+                                ow.build_render_overlay_xy(
                                     &rt.mgr.arena,
                                     &slot.tree,
                                     slot.root,
@@ -2350,7 +2383,7 @@ impl MenuRuntime {
                             })
                         } else if cur == 8 {
                             lan_join.as_ref().map(|lj| {
-                                lj.build_render_overlay(
+                                lj.build_render_overlay_xy(
                                     &rt.mgr.arena,
                                     &slot.tree,
                                     slot.root,
@@ -2377,7 +2410,7 @@ impl MenuRuntime {
                             // 走控件叠层同承载（`walk_and_load_with_widgets` 的光标站→主文字站序，
                             // 与屏 3/8/11 同一消费面），不另开直发站以免双发。
                             if let Some(pb) = sp_profile.as_ref() {
-                                if let Some(eb) = super::sp_profile::editbox_rect_px(
+                                if let Some(eb) = super::sp_profile::editbox_rect_px_xy(
                                     &rt.mgr.arena,
                                     &slot.tree,
                                     slot.root,
@@ -2385,15 +2418,15 @@ impl MenuRuntime {
                                     ui_scale,
                                     &sp_ov,
                                 ) {
-                                    sp_ov.editbox_text = Some(pb.text_overlay(eb, ui_scale));
+                                    sp_ov.editbox_text = Some(pb.text_overlay_xy(eb, ui_scale));
                                     sp_ov.editbox_caret =
-                                        pb.caret_overlay(&slot.tree, eb, ui_scale);
+                                        pb.caret_overlay_xy(&slot.tree, eb, ui_scale);
                                 }
                             }
                             Some(sp_ov)
                         } else if cur == 11 {
                             lan_chatroom.as_ref().map(|chat| {
-                                chat.build_render_overlay(
+                                chat.build_render_overlay_xy(
                                     &rt.mgr.arena,
                                     &slot.tree,
                                     slot.root,
@@ -2402,7 +2435,7 @@ impl MenuRuntime {
                                 )
                             })
                         } else if let Some(ml) = active_list {
-                            let mut ov = ml.build_render_overlay(
+                            let mut ov = ml.build_render_overlay_xy(
                                 &rt.mgr.arena,
                                 &slot.tree,
                                 slot.root,
@@ -2411,7 +2444,7 @@ impl MenuRuntime {
                             );
                             if cur == 9 {
                                 if let Some(ex) = lan_create_extras.as_ref() {
-                                    ex.apply_to_overlay(
+                                    ex.apply_to_overlay_xy(
                                         &rt.mgr.arena,
                                         &slot.tree,
                                         slot.root,
@@ -2444,10 +2477,10 @@ impl MenuRuntime {
                             widget_overlay.as_ref(),
                         );
                         // FPS 帧（用户裁定 2026-11-20：原版 1.27.0.52240 菜单
-                        // **默认左下角**显示 FPS——版本帧〔E-0166④〕同机制代码
-                        // 建帧：FRIZQT 父链缺省高 0.015、ctor 缺省白、九宫槽
-                        // 0 TOPLEFT↔BOTTOMLEFT 域左下锚。文本由窗口层每秒
-                        // 更新并驱动本 refresh；headless 不设文本=零波及）。
+                        // **默认左下角**显示 FPS——版本帧〔E-0166④〕同机制无名代码
+                        // 建帧；MENU-EV9 §C.4 契约 MF-3：经屏根分支 2 / 槽 0 分支 4
+                        // 路由走 `dfst` 面，文本由窗口层每秒更新并驱动本 refresh；
+                        // headless 不设文本=零波及）。
                         #[cfg(feature = "fontraster")]
                         if let (Some(f), Some(text)) = (font.as_ref(), fps_text.as_deref()) {
                             let page_base = slot.list.textures.len() as u32;
@@ -2457,25 +2490,32 @@ impl MenuRuntime {
                             if let Some(cjk) = f.cjk_cache {
                                 provider = provider.with_cjk_cache(cjk);
                             }
+                            let viewport_y = host.c[2] - host.c[0];
+                            let fps_route = crate::font::screen_root_chain::route_unnamed_code_frame(
+                                crate::font::screen_root_chain::screen_inherits_standard_frame_template(cur),
+                                None,
+                                viewport_y,
+                            );
                             let px_h = crate::font::metrics::pixel_height_e0236(
-                                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * ui_scale,
+                                fps_route.height_ui() * ui_scale.y,
                                 super::MENU_Y_SCALE,
                             ) as f32;
-                            let x_left = host.c[0] + 0.0082 * ui_scale;
-                            let rect = [x_left, host.c[2] - px_h, x_left + 200.0, host.c[2]];
+                            let x_left = host.c[1] + 0.0082 * ui_scale.x;
+                            let fps_w = (0.25 * ui_scale.x).max(200.0);
+                            let rect = [x_left, host.c[2] - px_h, x_left + fps_w, host.c[2]];
                             let quads = crate::render::frameui::text_markup_quads_e0224_anchored(
                                 text,
                                 px_h as u16,
                                 0,
                                 crate::font::MarkupAlign::Left,
                                 crate::render::frameui::MarkupVAlign::Top,
-                                200.0,
+                                fps_w,
                                 [1.0; 4],
                                 rect,
                                 px_h,
                                 super::MENU_Y_SCALE,
                                 0.0,
-                                &provider,
+                                &provider.unnamed_code_frame_face_view(),
                             );
                             println!(
                                 "FPS-EMIT screen={cur} text={text} quads={} left={x_left:.1} px_h={px_h} (用户裁定 2026-11-20：原版 1.27.0.52240 默认左下角)",
@@ -2504,11 +2544,11 @@ impl MenuRuntime {
                                     provider = provider.with_cjk_cache(cjk);
                                 }
                                 let px_h = crate::font::metrics::pixel_height_e0236(
-                                    0.011 * ui_scale,
+                                    0.011 * ui_scale.y,
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(10) as f32;
-                                let pad_px = crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * ui_scale;
+                                let pad_px = crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * ui_scale.x;
                                 // 影色（E-0317 增补 S9ROWS-EV Q7：`0xff000000`）——屏 9 行
                                 // 钉面携位移（`None`＝旧承载无影）。
                                 let row_shadow_color = crate::glue::mapinfo::argb_to_rgba_f32(
@@ -2580,7 +2620,7 @@ impl MenuRuntime {
                                 // `Layout` 写序列），不再走本粗略行发射；屏 5/6/10/13/14 维持原路。
                                 let info_rect = (cur != 9)
                                     .then(|| {
-                                        ml.container_rect(
+                                        ml.container_rect_xy(
                                             &rt.mgr.arena,
                                             &slot.tree,
                                             slot.root,
@@ -2602,7 +2642,7 @@ impl MenuRuntime {
                                     ];
                                     let line_step = px_h * 1.35;
                                     let mut y_cur = ir[1]
-                                        + crate::glue::maplist::ROW_HEIGHT_UI * ui_scale
+                                        + crate::glue::maplist::ROW_HEIGHT_UI * ui_scale.y
                                         + 8.0;
                                     let w = (ir[2] - ir[0] - 8.0).max(1.0);
                                     for text in lines {
@@ -2654,7 +2694,7 @@ impl MenuRuntime {
                                     provider = provider.with_cjk_cache(cjk);
                                 }
                                 let px_h = crate::font::metrics::pixel_height_e0236(
-                                    0.011 * ui_scale,
+                                    0.011 * ui_scale.y,
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(10) as f32;
@@ -2667,7 +2707,7 @@ impl MenuRuntime {
                                     )
                                     .map(|h| h.0),
                                 );
-                                let rects = crate::render::frameui::layout_px_rects_with_widgets(
+                                let rects = crate::render::frameui::layout_px_rects_with_widgets_xy(
                                     &rt.mgr.arena,
                                     &slot.tree,
                                     slot.root,
@@ -2717,22 +2757,28 @@ impl MenuRuntime {
                                                 &rects,
                                                 "PlayerNameEditBox",
                                             ) {
+                                                // MENU-EV9 §A（契约 MF-1）：屏 8 屏根 `LocalMultiplayerJoin`
+                                                // 继承 `StandardFrameTemplate`（`MasterFont 0.015`）⇒ 走屏根
+                                                // 分支 2 句柄量化回算高（Y=600 `0x3c75c290`/15px，Y=768 `0x3c733334`/19px）。
+                                                let viewport_y = host.c[2] - host.c[0];
+                                                let font_h =
+                                                    crate::render::frameui::resolve_editbox_font_height_in_tree(
+                                                        &lj.player_name,
+                                                        &slot.tree,
+                                                        "PlayerNameEditBox",
+                                                        viewport_y,
+                                                    );
                                                 let (_, container) = editbox_text_emit_args(
                                                     &lj.player_name,
                                                     eb,
                                                     ui_scale,
+                                                    font_h,
                                                 );
-                                                // C10（2026-12-06 M-TEXT-3）：编辑框主文字
-                                                // 改走 `editbox_main_text_quads` 同一承载
-                                                // （旧 `emit_text` 无滚动无裁切）——旗标
-                                                // 0x3008/JustH Left/单行等价 Middle/白/
-                                                // 缺省档逐值同（E-0334 C1）；滚动承载 ctor
-                                                // 缺省种子＝工程承载近似（editbox.rs 注记）。
                                                 let txt_ov =
                                                     crate::render::frameui::EditBoxTextOverlay {
                                                         text: lj.player_name.text.clone(),
                                                         container_px: container,
-                                                        font_height_ui: crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI,
+                                                        font_height_ui: font_h,
                                                         color: [1.0; 4],
                                                         scroll: Some(crate::render::frameui::editbox_scroll_e0334b::EditBoxScrollCarrier::from_editbox(
                                                             lj.player_name.text.len(),
@@ -2740,13 +2786,10 @@ impl MenuRuntime {
                                                         )),
                                                     };
                                                 deferred_editbox_quads.extend(
-                                                    crate::render::frameui::editbox_main_text_quads(
+                                                    crate::render::frameui::editbox_main_text_quads_xy(
                                                         &txt_ov,
                                                         ui_scale,
                                                         super::MENU_Y_SCALE,
-                                                        // 编辑框缺省档字体面（2026-12-08
-                                                        // 用户报障「用户名输入中文变方框」）：
-                                                        // CJK face 在场＝dfst，与光标同源。
                                                         &provider.editbox_face_view(),
                                                     ),
                                                 );
@@ -2760,7 +2803,7 @@ impl MenuRuntime {
                                                 "GameCreatorValue",
                                             ) {
                                                 let creator =
-                                                    super::lan::lmjoin_summary::fit_game_creator_text(
+                                                    super::lan::lmjoin_summary::fit_game_creator_text_xy(
                                                         &slot.tree,
                                                         &lj.game_creator,
                                                         vr,
@@ -2861,19 +2904,24 @@ impl MenuRuntime {
                                                 &rects,
                                                 "ChatEditBox",
                                             ) {
+                                                // MENU-EV9 §B（契约 MF-2）：屏 11 `GameChatroom ChatEditBox`
+                                                // 由 `FUN_6f2bcd60` 走 `FUN_6f2a1f40`（`chat.chat_font_path`）＋
+                                                // `[FontHeights] ChatroomChatEditBox = 0.015` 写 8 帧 `+0x30`
+                                                // （分支 2 量化高，替代 R129 缺省档 0.012）。
+                                                let viewport_y = host.c[2] - host.c[0];
+                                                let font_h =
+                                                    chat.resolved_chat_edit_height_ui(viewport_y);
                                                 let (_, container) = editbox_text_emit_args(
                                                     &chat.chat_input,
                                                     eb,
                                                     ui_scale,
+                                                    font_h,
                                                 );
-                                                // C10（2026-12-06 M-TEXT-3）：同屏 8——编辑框
-                                                // 主文字改走 `editbox_main_text_quads` 同一
-                                                // 承载（滚动＋容器裁切），逐值同（E-0334 C1）。
                                                 let txt_ov =
                                                     crate::render::frameui::EditBoxTextOverlay {
                                                         text: chat.chat_input.text.clone(),
                                                         container_px: container,
-                                                        font_height_ui: crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI,
+                                                        font_height_ui: font_h,
                                                         color: [1.0; 4],
                                                         scroll: Some(crate::render::frameui::editbox_scroll_e0334b::EditBoxScrollCarrier::from_editbox(
                                                             chat.chat_input.text.len(),
@@ -2881,14 +2929,13 @@ impl MenuRuntime {
                                                         )),
                                                     };
                                                 deferred_editbox_quads.extend(
-                                                    crate::render::frameui::editbox_main_text_quads(
+                                                    crate::render::frameui::editbox_main_text_quads_xy(
                                                         &txt_ov,
                                                         ui_scale,
                                                         super::MENU_Y_SCALE,
-                                                        // 编辑框缺省档字体面（2026-12-08
-                                                        // 用户报障「用户名输入中文变方框」）：
-                                                        // CJK face 在场＝dfst，与光标同源。
-                                                        &provider.editbox_face_view(),
+                                                        &provider.face_view_for_font_path(
+                                                            &chat.chat_font_path,
+                                                        ),
                                                     ),
                                                 );
                                             }
@@ -2997,14 +3044,14 @@ impl MenuRuntime {
                                 if let Some(inst) = lan_create_extras.as_mut().and_then(|s| {
                                     s.subscreens.get_mut(super::lan::subscreen::MAP_LIST_BOX)
                                 }) {
-                                    if let Some(c) = inst.container_px(
+                                    if let Some(c) = inst.container_px_xy(
                                         &rt.mgr.arena,
                                         &slot.tree,
                                         slot.root,
                                         *host,
                                         ui_scale,
                                     ) {
-                                        let h_ui = (c[3] - c[1]) / ui_scale;
+                                        let h_ui = (c[3] - c[1]) / ui_scale.y;
                                         let (h, x_off, y_off) = crate::glue::maplist::listbox_layout::scrollbar_placement_ui(h_ui);
                                         inst.set_height(
                                             super::lan::subscreen::MAP_LIST_SCROLL_BAR,
@@ -3144,7 +3191,7 @@ impl MenuRuntime {
                                         let ts_ov =
                                             crate::render::WidgetRenderOverlay::adaptive(subs_meas);
                                         let ts_rects =
-                                            crate::render::frameui::layout_px_rects_with_widgets(
+                                            crate::render::frameui::layout_px_rects_with_widgets_xy(
                                                 &rt.mgr.arena,
                                                 &slot.tree,
                                                 slot.root,
@@ -3209,7 +3256,7 @@ impl MenuRuntime {
                                         let lookup = |key: &str| skin_resolver.resolve(key);
                                         let skin_cb: Option<&dyn Fn(&str) -> Option<String>> =
                                             Some(&lookup);
-                                        let cdlg = crate::render::walk_screen_with_widgets(
+                                        let cdlg = crate::render::walk_screen_with_widgets_xy(
                                             &rt.mgr.arena,
                                             ctree,
                                             croot,
@@ -3245,7 +3292,7 @@ impl MenuRuntime {
                     let lookup = |key: &str| skin_resolver.resolve(key);
                     let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = Some(&lookup);
                     #[allow(unused_mut)]
-                    let mut dlg = crate::render::walk_screen_with_widgets(
+                    let mut dlg = crate::render::walk_screen_with_widgets_xy(
                         &rt.mgr.arena,
                         tree,
                         root,
@@ -3266,7 +3313,7 @@ impl MenuRuntime {
                         if let Some(cjk) = f.cjk_cache {
                             provider = provider.with_cjk_cache(cjk);
                         }
-                        let emit = crate::render::emit_screen_text_quads(
+                        let emit = crate::render::emit_screen_text_quads_with_state_xy(
                             &rt.mgr.arena,
                             tree,
                             root,
@@ -3275,6 +3322,8 @@ impl MenuRuntime {
                             super::MENU_Y_SCALE,
                             &provider,
                             None,
+                            None,
+                            &[],
                             None,
                         );
                         dlg.quads.extend(emit.quads);
@@ -3285,7 +3334,7 @@ impl MenuRuntime {
                             .map(|d| d.text())
                             .filter(|t| !t.is_empty())
                         {
-                            let drects = crate::render::frameui::layout_px_rects_with_widgets(
+                            let drects = crate::render::frameui::layout_px_rects_with_widgets_xy(
                                 &rt.mgr.arena,
                                 tree,
                                 root,
@@ -3310,7 +3359,7 @@ impl MenuRuntime {
                                     });
                             if let Some(tr) = text_rect {
                                 let px_h = crate::font::metrics::pixel_height_e0236(
-                                    0.013 * ui_scale,
+                                    0.013 * ui_scale.y,
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(11) as f32;
@@ -3405,20 +3454,21 @@ impl MenuRuntime {
 }
 
 /// 编辑框主文字帧 `CEditBox+0x254` 的出字实参（屏 8/11 局域网动态文字发射站）：
-/// `(行高 px, 文本容器矩形)`——LEFT←容器 LEFT 单锚（纵向以容器中线居中）、字体＝缺省档
-/// （FDF 无字体属性 ⇒ 父链尽）、文字旗标 0x3008（E-0334 事实①(b)(d)／C1）——与光标帧
-/// `+0x258` 同字体同步进源（光标出字在 `walk_and_load_with_widgets`）。
+/// `(行高 px, 文本容器矩形)`——LEFT←容器 LEFT 单锚（纵向以容器中线居中）、字号由调用方按
+/// 屏根分支 2（屏 8）或 `FUN_6f2bcd60` `ChatroomChatEditBox`（屏 11）求解传入
+/// （MENU-EV9 §A/§B），文字旗标 `0x3008`（E-0334 事实①(b)(d)／C1）。
 #[cfg(feature = "fontraster")]
 fn editbox_text_emit_args(
     eb: &crate::glue::widgets::EditBoxState,
     frame_px: [f32; 4],
-    ui_scale: f32,
+    ui_scale: crate::fdf::layout::UiScale,
+    font_height_ui: f32,
 ) -> (f32, [f32; 4]) {
     let px_h = crate::font::metrics::pixel_height_e0236(
-        crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI * ui_scale,
+        font_height_ui * ui_scale.y,
         super::MENU_Y_SCALE,
     ) as f32;
-    (px_h, eb.container_rect_px(frame_px, ui_scale))
+    (px_h, eb.container_rect_px_xy(frame_px, ui_scale))
 }
 
 /// 单屏重走+纹理装载（`walk_screen`→缓存补缺→TEXT 出字〔fontraster 门内〕
@@ -3479,7 +3529,7 @@ pub(super) fn walk_and_load_with_widgets(
 ) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
-    let ui_scale = ui_scale_of(&host);
+    let ui_scale = ui_scale_xy_of(&host);
     // 禁用控件帧集（背板四态换绑面〔E-0209②〕+文字灰化面〔E-0275⑤ 非激活支〕的输入）：
     // - 屏 2 BN 门（E-0166×E-0296）：`BattleNetButton`/`RealmButton`；
     // - 屏 3 Options 初始 `OKButton` 门（E-0167：`COptionsMenu::slot55` `0x6f290b48` 对 `+0x29c`
@@ -3494,10 +3544,10 @@ pub(super) fn walk_and_load_with_widgets(
     } else {
         Vec::new()
     };
-    let mut list = if widgets.is_some() {
+    let mut list = {
         let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
         let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
-        crate::render::walk_screen_with_widgets(
+        crate::render::walk_screen_with_widgets_xy(
             arena,
             tree,
             root,
@@ -3507,16 +3557,6 @@ pub(super) fn walk_and_load_with_widgets(
             &disabled_frames,
             skin_cb,
             widgets,
-        )
-    } else {
-        walk_screen_with_state_pub(
-            arena,
-            tree,
-            root,
-            host,
-            ui_scale,
-            &disabled_frames,
-            skin_resolver,
         )
     };
     if verbose && !disabled_frames.is_empty() {
@@ -3528,16 +3568,16 @@ pub(super) fn walk_and_load_with_widgets(
     // Logo 精灵 quad（E-0124 L12 SPRITE "WarCraftIIILogo"——MainMenu 屏；声明序
     // 首子 ⇒ quad 序最前〔painter 序〕）。落位＝E-0297 增补注记六「Logo 落屏
     // 落码契约」（第 73 轮消费）：帧无 Width/Height ⇒ 尺寸＝内容包围盒（事实㉕）；
-    // 原点＝本帧布局矩形左下角 (c1, c0)，模型点 p → 像素 (c1+p.x·s, 距顶
-    // H_px−(c0+p.y·s))（事实㉖／契约 5·7）；矩形只定原点，不作视口、不作裁剪
-    // （契约 4·8）。uv=[0,0,1,1]＝模型 UVAS 0 四角（v=0 在模型上沿）。静态
-    // Stand＝层 alpha 轨 Stand 段恒 1（Birth 淡入属序列时间面沿留）。显隐：
-    // 构造缺省可见，仅 `-loadfile` 启动时槽55 隐藏（E-0297 事实㉙）。纹理载荷
-    // 经下方 load_cache_misses 统一 BLP 装载。
+    // 原点＝本帧布局矩形左下角 (c1, c0)，模型点 p → 像素 (c1+p.x·s_x, 距顶
+    // H_px−(c0+p.y·s_y))（事实㉖／契约 5·7；分轴与 3D 角层 ortho(0,0.8,0,0.6) 同源）；
+    // 矩形只定原点，不作视口、不作裁剪（契约 4·8）。uv=[0,0,1,1]＝模型 UVAS 0 四角
+    // （v=0 在模型上沿）。静态 Stand＝层 alpha 轨 Stand 段恒 1（Birth 淡入属序列时间面沿留）。
+    // 显隐：构造缺省可见，仅 `-loadfile` 启动时槽55 隐藏（E-0297 事实㉙）。纹理载荷经下方
+    // load_cache_misses 统一 BLP 装载。
     if screen == 2 {
         if let Some(logo) = logo {
             let frame_rect = arena.find_child("WarCraftIIILogo").and_then(|fid| {
-                crate::render::layout_px_rect_with_content(
+                crate::render::layout_px_rect_with_content_xy(
                     arena,
                     tree,
                     root,
@@ -3554,10 +3594,10 @@ pub(super) fn walk_and_load_with_widgets(
             let dst = frame_rect.map(|r| {
                 let (left, bottom) = (r[0], r[3]);
                 [
-                    left + logo.bounds.0[0] * ui_scale,
-                    bottom - logo.bounds.1[1] * ui_scale,
-                    left + logo.bounds.1[0] * ui_scale,
-                    bottom - logo.bounds.0[1] * ui_scale,
+                    left + logo.bounds.0[0] * ui_scale.x,
+                    bottom - logo.bounds.1[1] * ui_scale.y,
+                    left + logo.bounds.1[0] * ui_scale.x,
+                    bottom - logo.bounds.0[1] * ui_scale.y,
                 ]
             });
             match dst {
@@ -3635,7 +3675,7 @@ pub(super) fn walk_and_load_with_widgets(
             provider = provider.with_cjk_cache(cjk);
         }
         // 运行期文本覆写（第 106 轮 ①：控件叠层携 `SetText` 回写面——下拉框标题等）。
-        let emit = crate::render::emit_screen_text_quads_with_state(
+        let emit = crate::render::emit_screen_text_quads_with_state_xy(
             arena,
             tree,
             root,
@@ -3656,11 +3696,14 @@ pub(super) fn walk_and_load_with_widgets(
         // M-TEXT-3）：光标随滚动平移——位移自正文承载解析（同一承载同一测宽源，
         // E-0334 增补 A 节⑤）。屏 8/11 局域网读 `editbox_scroll` 携出面（直发站
         // 同一承载），屏 3 回读 `editbox_text` 自带承载；缺席＝位移 0。
-        // 编辑框出字面（2026-12-08 用户报障「创建游戏输入框（用户名）中文显示方框」）：
-        // 编辑框主文字帧 +0x254 无帧字体名 ⇒ 缺省档；中文语料 `[Default]` 六键全
-        // `Fonts\dfst-m3u.ttf`（E-0275②）⇒ 正文/光标/滚动测宽统一走
-        // `editbox_face_view`（CJK face 在场＝dfst；缺席＝主 face 降级）。
-        let editbox_face = provider.editbox_face_view();
+        // 编辑框出字面（R129 用户报障修复；MENU-EV9 §A/§B/§C 勘误一二实证）：
+        // 屏 11 `GameChatroom ChatEditBox` 经 `editbox_font_path` 走 `FUN_6f2a1f40`
+        // 解析路径路由（偏好 0x4e=2→FRIZQT、0/9→dfst）；其余编辑框走 `editbox_face_view`
+        // （`StandardFrameTemplate` 屏根分支 2 / 槽 0 覆写均落 dfst；缺席退主 face）。
+        let editbox_face = match widgets.and_then(|w| w.editbox_font_path.as_deref()) {
+            Some(path) => provider.face_view_for_font_path(path),
+            None => provider.editbox_face_view(),
+        };
         let editbox_scroll_shift_px = widgets
             .and_then(|w| {
                 w.editbox_scroll
@@ -3668,7 +3711,7 @@ pub(super) fn walk_and_load_with_widgets(
                     .or_else(|| w.editbox_text.as_ref())
             })
             .and_then(|txt| {
-                crate::render::frameui::editbox::resolve_editbox_scroll_shift_px(
+                crate::render::frameui::editbox::resolve_editbox_scroll_shift_px_xy(
                     txt,
                     ui_scale,
                     super::MENU_Y_SCALE,
@@ -3677,7 +3720,7 @@ pub(super) fn walk_and_load_with_widgets(
             })
             .unwrap_or(0.0);
         if let Some(caret) = widgets.and_then(|w| w.editbox_caret.as_ref()) {
-            let caret_quads = crate::render::frameui::editbox::editbox_caret_quads_scrolled(
+            let caret_quads = crate::render::frameui::editbox::editbox_caret_quads_scrolled_xy(
                 caret,
                 editbox_scroll_shift_px,
                 ui_scale,
@@ -3691,7 +3734,7 @@ pub(super) fn walk_and_load_with_widgets(
         // 8/11 局域网动态文字站）。旗标 0x3008、JustH Left、单行等价 Middle
         // （`editbox_main_text_quads` 注记）。C10：滚动在场＝水平滚动＋容器裁切。
         if let Some(txt) = widgets.and_then(|w| w.editbox_text.as_ref()) {
-            let txt_quads = crate::render::frameui::editbox_main_text_quads(
+            let txt_quads = crate::render::frameui::editbox_main_text_quads_xy(
                 txt,
                 ui_scale,
                 super::MENU_Y_SCALE,
@@ -3699,35 +3742,41 @@ pub(super) fn walk_and_load_with_widgets(
             );
             slot.list.quads.extend(txt_quads);
         }
-        // 版本串帧（E-0166④：代码建 CTextFrame@MainMenu+0x24c——非 FDF；
+        // 版本串帧（E-0166④ ＋ MENU-EV9 §C.3/§C.4 契约 MF-3：代码建 CTextFrame@MainMenu+0x24c，
+        // 宿主 `FUN_6f2be270@0x6f2be4e0`，类III 裸建帧零 SetFont，FIXEDSIZE/JustH=RIGHT；
         // 显示门 DAT_6fbe55a8≠0=TFT 同 Logo=true 承载；文本="1.27.0.52240"
         // 〔%d.%d.%d.%d 1/0x1b/0/0xcc10——日期时间戳为压栈死参〕；锚=
-        // FUN_6f0bd8a0(8,屏基,8,-0.0082,0,1)=九宫槽 8 BOTTOMRIGHT↔
-        // BOTTOMRIGHT（E-0222 九宫域：id%3=2 右列/行 2 底行）；对齐
-        // FUN_6f0a9fc0(2)=+0x220 右（MarkupAlign 域 2=Right）；字体=父链
-        // CScreenFrame 缺省 FRIZQT@高 0.015（E-0275②+CSCREENFRAME_
-        // SETFONT_HEIGHT_F32）；色=ctor 缺省白（E-0275⑤ 表「正常态
-        // rt+0x1f4 ctor −1 白」）。
+        // FUN_6f0bd8a0(8,屏基,8,-0.0082,0,1)=九宫槽 8 BOTTOMRIGHT↔BOTTOMRIGHT；
+        // 对齐 FUN_6f0a9fc0(2)=+0x220 右；父=`MainMenuFrame INHERITS StandardFrameTemplate` ⇒
+        // 走屏根分支 2：`MasterFont→Fonts\dfst-m3u.ttf` 句柄量化回算高（Y=600→15px `0x3c75c290`、
+        // Y=768→19px `0x3c733334`），不再走旧 FRIZQT 主面；色=ctor 缺省白）。
         if screen == 2 {
-            let x_right = host.c[3] - 0.0082 * ui_scale;
+            let x_right = host.c[3] - 0.0082 * ui_scale.x;
+            let viewport_y = host.c[2] - host.c[0];
+            let ver_route = crate::font::screen_root_chain::route_unnamed_code_frame(
+                crate::font::screen_root_chain::screen_inherits_standard_frame_template(screen),
+                None,
+                viewport_y,
+            );
             let px_h = crate::font::metrics::pixel_height_e0236(
-                crate::font::face_load::CSCREENFRAME_SETFONT_HEIGHT_F32 * ui_scale,
+                ver_route.height_ui() * ui_scale.y,
                 super::MENU_Y_SCALE,
             ) as f32;
-            let rect = [x_right - 200.0, host.c[2] - px_h, x_right, host.c[2]];
+            let ver_w = (0.25 * ui_scale.x).max(200.0);
+            let rect = [x_right - ver_w, host.c[2] - px_h, x_right, host.c[2]];
             let quads = crate::render::frameui::text_markup_quads_e0224_anchored(
                 "1.27.0.52240",
                 px_h as u16,
                 0,
                 crate::font::MarkupAlign::Right,
                 crate::render::frameui::MarkupVAlign::Top,
-                200.0,
+                ver_w,
                 [1.0; 4],
                 rect,
                 px_h,
                 super::MENU_Y_SCALE,
                 0.0,
-                &provider,
+                &provider.unnamed_code_frame_face_view(),
             );
             let vq = quads.len();
             if verbose {

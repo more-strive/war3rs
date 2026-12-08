@@ -7,7 +7,7 @@ pub(super) fn emit_frame(
     solver: &mut TextLayoutMirror<'_>,
     id: FrameId,
     host: LayoutRect,
-    ui_scale: f32,
+    ui_scale: UiScale,
     y_scale: f32,
     provider: &AtlasGlyphProvider<'_>,
     hover: Option<FrameId>,
@@ -30,8 +30,8 @@ pub(super) fn emit_frame(
                 // 顶替编译期 `Node.text`；字体＝自有声明，缺则父链一跳（按钮 `FrameFont`）。
                 let inherited_font = solver.inherited_frame_font(id, node);
                 let params = match solver.runtime_text.and_then(|m| m.get(&id)) {
-                    Some(rt) => text_params_runtime(node, inherited_font, rt, ui_scale, y_scale),
-                    None => text_params(node, inherited_font, ui_scale, y_scale),
+                    Some(rt) => text_params_runtime(node, inherited_font, rt, ui_scale.y, y_scale),
+                    None => text_params(node, inherited_font, ui_scale.y, y_scale),
                 };
                 if let Some(params) = params {
                     // 三态色选择（E-0275⑤ 槽66 真值表——
@@ -156,7 +156,7 @@ pub(super) fn emit_frame(
                     // y-down 翻 y）。
                     let quads = match params.shadow {
                         Some(sh) => {
-                            let d = shadow_offset_e0234(sh.offset, ui_scale);
+                            let d = shadow_offset_e0234_xy(sh.offset, ui_scale);
                             let color = [sh.rgb[0], sh.rgb[1], sh.rgb[2], params.color[3]];
                             shadow_quads_e0234(&quads, [d[0], -d[1]], color)
                         }

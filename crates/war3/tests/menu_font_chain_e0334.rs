@@ -1,0 +1,1001 @@
+//! E-0334 增补（MENU-EV9，2026-12-08）纯消费写码窗（MENU-FONT-W）集成验收套件。
+//!
+//! - 权威面：`docs/evidence/e0334.md`「增补（MENU-EV9）」§A/§B/§C/§D（R130）。
+//! - 验收向量双摘要（均作 LF 归一 SHA-256 身份钉并机械解析）：
+//!   1. `evidence/summaries/menu-ev9-static-corpus.txt`（36/36 PASS，sha256 `b6d2a2db…c509e9b5`）；
+//!   2. `evidence/summaries/menu-ev9-emu.txt`（28/28 PASS，sha256 `1fed295e…bf4bd8f3`）。
+//! - 探针源：`evidence/parsers/menu-ev9-static-corpus.py`、`evidence/parsers/menu-ev9-emu.py`。
+//! - 声明：全部钉值机械引用自双摘要与真 MPQ 语料，消费窗零 REA job、零 War3.exe、零视觉推断。
+//!
+//! 测试结构：
+//! - T1：双摘要 LF 归一 SHA-256 身份钉＋自检计数＋28 宿主 / 43 站清单逐项机械对拍；
+//! - T2：MF-1 E1（`FUN_6f2b7040` 三支＋`FUN_6f0959a0` 四门）与 E2（`StandardFrameTemplate`
+//!   屏根分支 2 Y=600 `0x3c75c290`/Y=768 `0x3c733334`、`EditTextHeight` 分支 1 压倒、
+//!   `apply[10]` 序、裸根分支 4 `0x3c449ba6`）；
+//! - T3：MF-2 真 MPQ `EffectChain` 读取 `UI\MiscUI.txt`（`War3Patch.mpq` 6348B sha256 钉＋
+//!   `[Misc]`/`[ChatFonts]` 5 档/`[FontHeights]` 15 键）＋`FUN_6f2a1f40` E4 四支＋HUD 划界；
+//! - T4：MF-3 两记核心勘误（`DAT_6fbb9ca8 = FUN_6f2b7040`、E3 槽 0/1 覆写）＋无名代码建帧两路分流；
+//! - T5：真 FDF 语料端到端（屏 3 `GamePortEditBox` / 屏 8 `PlayerNameEditBox` Y=600 & Y=768 字号＋
+//!   `EditTextHeight` 压倒＋屏 11 `ChatEditBox` `FUN_6f2a1f40` 换接＋裸根合成树退落 `0.012f`）；
+//! - T6（`#[cfg(feature = "fontraster")]`）：真字体图集出字面验证（版本串 `1.27.0.52240` @ 15px
+//!   与 `CTitle` @ 12px 走 dfst `bit31` 槽；屏 11 `ChatEditBox` 偏好 `0x4e=0/9` 走 dfst、`0x4e=2` 走 FRIZQT）。
+
+#![allow(dead_code)]
+
+mod common;
+
+use std::path::{Path, PathBuf};
+
+use common::sha256;
+use war3::fdf::{
+    self,
+    cframe::{def_node_from_tree, FrameArena, FrameId},
+    dfa::Dfa,
+    layout::LayoutRect,
+    tree::{Definitions, FrameTree, TreeCompiler},
+    value::ValueFaces,
+};
+use war3::font::chain::{FontHandle, FontHeightSelection};
+use war3::font::face_load::VersionedNameRegistry;
+use war3::font::misc_ui::{
+    resolve_chat_font_default_skin, resolve_chat_font_from_registry, MiscUiConfig,
+    CHAT_FONT_RESOLVE_CALLERS_7, CORPUS_CHAT_FONTS_5, CORPUS_FONT_HEIGHTS_15, CORPUS_FONT_TEXTURE,
+    EDITBOX_SET_FONT_8_CALLERS_4, HUD_CHAT_EDITBOX_SPEC, HUD_CHAT_EDIT_BAR_LABEL_COLOR_ARGB,
+    HUD_CHAT_EDIT_BAR_VT, HUD_CHAT_EDIT_BOX_VT, MISCUI_PATCH_LEN, MISCUI_PATCH_SHA256, MISCUI_PATH,
+    MISC_SLOT_0D_FILES, SCREEN11_CHAT_EDITBOX_SPEC,
+};
+use war3::font::screen_root_chain::{
+    apply10_editbox_font_resolve, apply_frame_font_6f0959a0, callback_6f2b7040,
+    inherits_copy_frame_font, resolve_editbox_font_height, route_unnamed_code_frame,
+    screen_inherits_standard_frame_template, screen_root_quantized_height_ui, CodeTextFrameClass,
+    DefaultFontSlotsState, FrameFontDef, UnnamedCodeFrameRoute, BARE_ROOT_DEFAULT_HEIGHT_BITS,
+    BATTLENET_FRAME_TEMPLATE_ROOTS_2, CTEXTFRAME_CLASS1_HOSTS, CTEXTFRAME_CLASS1_SITES,
+    CTEXTFRAME_CLASS2_HOSTS, CTEXTFRAME_CLASS2_SITES, CTEXTFRAME_CLASS3_HOSTS,
+    CTEXTFRAME_CLASS3_SITES, CTEXTFRAME_CREATE_HOSTS_28, CTEXTFRAME_CREATE_HOST_COUNT,
+    CTEXTFRAME_CREATE_SITE_COUNT, CTEXTFRAME_CTOR_CALLERS_3, CTEXTFRAME_FACTORY_HOSTS,
+    CTEXTFRAME_FACTORY_SITES, CTEXTFRAME_UNNAMED_PARENT_CHAIN_SITES,
+    EDITBOX_SET_TEXT_HEIGHT_CALLERS_1, ERRATUM1_HOOK_REF_COUNT, ERRATUM1_HOOK_STATICALLY_INSTALLED,
+    ERRATUM1_SKIN_CALLBACK_FN, ERRATUM1_SKIN_CALLBACK_SHA256, ERRATUM2_SLOT_LOAD_CALLERS_4,
+    FRIZQT_SOLE_EXCEPTION_CALLERS_3, SET_FONT_HEIGHT_CALLERS_11,
+    STANDARD_FRAME_TEMPLATE_HEIGHT_BITS, STANDARD_FRAME_TEMPLATE_LOCAL_ROOTS_11,
+    STDROOT_HEIGHT_600_BITS, STDROOT_HEIGHT_768_BITS,
+};
+use war3::font::WAR3SKINS_DFST_PATH;
+use war3::glue::widgets::EditBoxState;
+use war3::loader::installroot::open_install_root_default;
+use war3::menuflow::lan::{LanChatroomState, LanJoinState};
+use war3::menuflow::options_widgets::OptionsWidgetsState;
+use war3::mpq::chain::{ArchiveChain, OpenedFile};
+use war3::objdb::EffectChain;
+use war3::pe::PeImage;
+use war3::prefs::RuntimePreferences;
+use war3::render::frameui::{
+    layout_px_rects_with_widgets, resolve_editbox_font_height_in_tree, WidgetRenderOverlay,
+};
+
+const STATIC_SUMMARY_REL: &str = "evidence/summaries/menu-ev9-static-corpus.txt";
+const STATIC_SUMMARY_SHA256_LF: &str =
+    "b6d2a2db0d70f50b3e6a3b8955ad6b470b0e5fb9318c8d41296c8955c509e9b5";
+
+const EMU_SUMMARY_REL: &str = "evidence/summaries/menu-ev9-emu.txt";
+const EMU_SUMMARY_SHA256_LF: &str =
+    "1fed295e0c40f219bc4c85269e38d868e9cc7dffe6a2b388bebf525ebf4bd8f3";
+
+const CORPUS_REL: &str = "testdata/WarcraftIIIFrozenThrone";
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .expect("repo root")
+        .to_path_buf()
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+fn read_summary_lf(rel: &str) -> String {
+    let raw = std::fs::read(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"));
+    let lf: Vec<u8> = raw.into_iter().filter(|&b| b != b'\r').collect();
+    String::from_utf8(lf).unwrap_or_else(|e| panic!("utf8 {rel}: {e}"))
+}
+
+fn find_check_line<'a>(summary: &'a str, tag: &str) -> &'a str {
+    let needle = format!("[PASS] {tag}：");
+    summary
+        .lines()
+        .find(|l| l.trim_start().starts_with(&needle))
+        .unwrap_or_else(|| panic!("摘要缺少检查行 {needle}"))
+}
+
+fn extract_hex_u32_after(line: &str, marker: &str) -> u32 {
+    let pos = line
+        .find(marker)
+        .unwrap_or_else(|| panic!("行内缺标记 {marker:?}: {line}"));
+    let rest = &line[pos + marker.len()..];
+    let rest = rest
+        .strip_prefix("0x")
+        .or_else(|| rest.strip_prefix("0X"))
+        .unwrap_or(rest);
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+    assert!(!digits.is_empty(), "标记 {marker:?} 后无十六进制数: {line}");
+    u32::from_str_radix(&digits, 16)
+        .unwrap_or_else(|e| panic!("解析 0x{digits} 失败 ({line}): {e}"))
+}
+
+fn extract_single_quoted<'a>(line: &'a str, after: &str) -> &'a str {
+    let pos = line
+        .find(after)
+        .unwrap_or_else(|| panic!("行内缺标记 {after:?}: {line}"));
+    let rest = &line[pos + after.len()..];
+    let q0 = rest
+        .find('\'')
+        .unwrap_or_else(|| panic!("缺开单引号: {line}"));
+    let inner = &rest[q0 + 1..];
+    let q1 = inner
+        .find('\'')
+        .unwrap_or_else(|| panic!("缺闭单引号: {line}"));
+    &inner[..q1]
+}
+
+fn unescape_python_repr_single_backslash(s: &str) -> String {
+    s.replace("\\\\", "\\")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T1：双摘要 LF 归一 SHA-256 身份钉＋自检计数＋28 宿主 / 43 站清单逐项对拍
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn t1_dual_summaries_sha256_and_28_hosts_43_sites_census() {
+    let static_txt = read_summary_lf(STATIC_SUMMARY_REL);
+    assert_eq!(
+        hex(&sha256(static_txt.as_bytes())),
+        STATIC_SUMMARY_SHA256_LF,
+        "menu-ev9-static-corpus.txt LF 归一 sha256 钉"
+    );
+    let static_pass = static_txt
+        .lines()
+        .filter(|l| l.trim_start().starts_with("[PASS] "))
+        .count();
+    let static_fail = static_txt
+        .lines()
+        .filter(|l| l.trim_start().starts_with("[FAIL] "))
+        .count();
+    assert_eq!(static_pass, 36);
+    assert_eq!(static_fail, 0);
+    assert!(static_txt.contains("-- 自检 36/36 PASS"));
+
+    let emu_txt = read_summary_lf(EMU_SUMMARY_REL);
+    assert_eq!(
+        hex(&sha256(emu_txt.as_bytes())),
+        EMU_SUMMARY_SHA256_LF,
+        "menu-ev9-emu.txt LF 归一 sha256 钉"
+    );
+    let emu_pass = emu_txt
+        .lines()
+        .filter(|l| l.trim_start().starts_with("[PASS] "))
+        .count();
+    let emu_fail = emu_txt
+        .lines()
+        .filter(|l| l.trim_start().starts_with("[FAIL] "))
+        .count();
+    assert_eq!(emu_pass, 28);
+    assert_eq!(emu_fail, 0);
+    assert!(emu_txt.contains("-- 自检 28/28 PASS"));
+
+    // 机械解析静态摘要尾部 28 宿主 43 站分类明细表，与产品常量 CTEXTFRAME_CREATE_HOSTS_28 逐行对拍
+    let table_marker = "### 全 .text FUN_6f0a9560 28 宿主 43 站分类明细";
+    let table_start = static_txt
+        .find(table_marker)
+        .expect("摘要含 28 宿主 43 站分类明细表");
+    let mut parsed_hosts: Vec<(u32, CodeTextFrameClass, Vec<u32>)> = Vec::new();
+    for line in static_txt[table_start + table_marker.len()..].lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with("--") {
+            continue;
+        }
+        let va_str = trimmed
+            .strip_prefix("0x")
+            .and_then(|s| s.split_whitespace().next())
+            .unwrap_or_else(|| panic!("非法宿主行: {trimmed}"));
+        let host_va = u32::from_str_radix(va_str, 16).expect("host va hex");
+        let b0 = trimmed.find('[').expect("[");
+        let b1 = trimmed.find(']').expect("]");
+        let class = match &trimmed[b0 + 1..b1] {
+            "类I-显式Skin" => CodeTextFrameClass::Class1ExplicitSkin,
+            "类II-控件内建父链" => CodeTextFrameClass::Class2WidgetInnerParentChain,
+            "类III-裸建帧父链" => CodeTextFrameClass::Class3BareHostParentChain,
+            "工厂壳" => CodeTextFrameClass::FactoryShell,
+            other => panic!("未知分类标签: {other}"),
+        };
+        let colon = trimmed.find(": ").expect(": ");
+        let sites: Vec<u32> = trimmed[colon + 2..]
+            .split(", ")
+            .map(|tok| {
+                let hex_part = tok
+                    .strip_prefix("0x")
+                    .and_then(|s| s.split('(').next())
+                    .unwrap_or_else(|| panic!("非法站点 token: {tok}"));
+                u32::from_str_radix(hex_part, 16).expect("site va hex")
+            })
+            .collect();
+        parsed_hosts.push((host_va, class, sites));
+    }
+    assert_eq!(parsed_hosts.len(), CTEXTFRAME_CREATE_HOST_COUNT);
+    assert_eq!(parsed_hosts.len(), CTEXTFRAME_CREATE_HOSTS_28.len());
+    let mut total_sites = 0usize;
+    for (parsed, entry) in parsed_hosts.iter().zip(CTEXTFRAME_CREATE_HOSTS_28.iter()) {
+        assert_eq!(parsed.0, entry.host_va, "宿主 VA 逐项对拍");
+        assert_eq!(parsed.1, entry.class, "宿主分类逐项对拍 0x{:08x}", parsed.0);
+        assert_eq!(
+            parsed.2.as_slice(),
+            entry.sites,
+            "宿主站址逐项对拍 0x{:08x}",
+            parsed.0
+        );
+        total_sites += parsed.2.len();
+    }
+    assert_eq!(total_sites, CTEXTFRAME_CREATE_SITE_COUNT);
+    assert_eq!(
+        CTEXTFRAME_CLASS1_HOSTS
+            + CTEXTFRAME_CLASS2_HOSTS
+            + CTEXTFRAME_CLASS3_HOSTS
+            + CTEXTFRAME_FACTORY_HOSTS,
+        28
+    );
+    assert_eq!(
+        CTEXTFRAME_CLASS1_SITES
+            + CTEXTFRAME_CLASS2_SITES
+            + CTEXTFRAME_CLASS3_SITES
+            + CTEXTFRAME_FACTORY_SITES,
+        43
+    );
+    assert_eq!(
+        CTEXTFRAME_CLASS2_SITES + CTEXTFRAME_CLASS3_SITES,
+        CTEXTFRAME_UNNAMED_PARENT_CHAIN_SITES
+    );
+    assert_eq!(CTEXTFRAME_CTOR_CALLERS_3.len(), 3);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T2：MF-1 E1（回调/四门）与 E2（屏根分支 2 / EditTextHeight 压倒 / 裸根 0.012f）
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn t2_mf1_screen_root_inheritance_and_edittextheight_override() {
+    let static_txt = read_summary_lf(STATIC_SUMMARY_REL);
+    let emu_txt = read_summary_lf(EMU_SUMMARY_REL);
+
+    // 机械解析 E1/E2 预期值
+    let e1_inst = find_check_line(&emu_txt, "E1.install_9ca8");
+    let installed_fn = extract_hex_u32_after(e1_inst, "[0x6fbb9ca8]=");
+    assert_eq!(installed_fn, ERRATUM1_SKIN_CALLBACK_FN);
+
+    let e1_hit = find_check_line(&emu_txt, "E1.cb_hit");
+    let expected_dfst =
+        unescape_python_repr_single_backslash(extract_single_quoted(e1_hit, "命中："));
+    assert_eq!(expected_dfst, WAR3SKINS_DFST_PATH);
+
+    let e2_600 = find_check_line(&emu_txt, "E2.chain_600_stdroot");
+    let bits_600 = extract_hex_u32_after(e2_600, "0.6f)=");
+    assert_eq!(bits_600, STDROOT_HEIGHT_600_BITS);
+
+    let e2_768 = find_check_line(&emu_txt, "E2.chain_768_quantized");
+    let bits_768 = extract_hex_u32_after(e2_768, "(0x");
+    assert_eq!(bits_768, STDROOT_HEIGHT_768_BITS);
+
+    let e2_eth = find_check_line(&emu_txt, "E2.eth_override");
+    let bits_eth = extract_hex_u32_after(e2_eth, "0.018f (");
+    assert_eq!(bits_eth, 0.018f32.to_bits());
+
+    let e2_bare = find_check_line(&emu_txt, "E2.bare_root_012");
+    let bits_bare = extract_hex_u32_after(e2_bare, "0.012f (");
+    assert_eq!(bits_bare, BARE_ROOT_DEFAULT_HEIGHT_BITS);
+
+    // E1 回调三支＋四门组合对拍
+    let mut skin = VersionedNameRegistry::new();
+    skin.insert_main("MasterFont", &expected_dfst);
+    assert_eq!(
+        callback_6f2b7040("MasterFont", &skin),
+        (expected_dfst.clone(), true)
+    );
+    assert_eq!(
+        callback_6f2b7040("MissingKey", &skin),
+        (String::new(), true)
+    );
+    assert_eq!(callback_6f2b7040("", &skin), (String::new(), false));
+
+    let tpl = FrameFontDef::standard_frame_template();
+    let root_def = inherits_copy_frame_font(&tpl);
+    let dec1_ff1 = apply_frame_font_6f0959a0(&root_def, true, &skin).expect("dec1_ff1");
+    assert_eq!(dec1_ff1.font_name, expected_dfst);
+    assert_eq!(
+        dec1_ff1.height_ui.to_bits(),
+        STANDARD_FRAME_TEMPLATE_HEIGHT_BITS
+    );
+    assert!(dec1_ff1.used_skin_callback);
+
+    let mut dec0 = root_def.clone();
+    dec0.decorate_file_names = false;
+    let dec0_ff1 = apply_frame_font_6f0959a0(&dec0, true, &skin).expect("dec0_ff1");
+    assert_eq!(dec0_ff1.font_name, "MasterFont");
+    assert!(!dec0_ff1.used_skin_callback);
+
+    let mut ff0 = root_def.clone();
+    ff0.has_frame_font = false;
+    assert!(apply_frame_font_6f0959a0(&ff0, true, &skin).is_none());
+
+    let cb0 = apply_frame_font_6f0959a0(&root_def, false, &skin).expect("cb0");
+    assert_eq!(cb0.font_name, "MasterFont");
+    assert!(!cb0.used_skin_callback);
+
+    // E2 场景 A (Y=600) / A' (Y=768) / D (EditTextHeight=0.018 压倒) / C (裸根 0.012f)
+    let (px600, h600) = screen_root_quantized_height_ui(0.015, 600.0);
+    assert_eq!(px600, 15);
+    assert_eq!(h600.to_bits(), bits_600);
+
+    let (px768, h768) = screen_root_quantized_height_ui(0.015, 768.0);
+    assert_eq!(px768, 19);
+    assert_eq!(h768.to_bits(), bits_768);
+    assert_ne!(h768.to_bits(), 0.015f32.to_bits());
+
+    let (sel_600, got_600) = resolve_editbox_font_height(0.0, Some(0.015), 600.0);
+    assert_eq!(
+        sel_600,
+        FontHeightSelection::FromHandle {
+            handle: FontHandle::new(1),
+            height: h600,
+        }
+    );
+    assert_eq!(got_600.to_bits(), bits_600);
+
+    let (sel_eth, got_eth) = resolve_editbox_font_height(0.018, Some(0.015), 768.0);
+    assert_eq!(sel_eth, FontHeightSelection::OwnFrame(0.018));
+    assert_eq!(got_eth.to_bits(), bits_eth);
+
+    // apply[10] 序：bit 0x20 EditTextHeight 先于 EditTextFrame；EditTextFrame 不覆写 +0x34
+    let (s34, own_hdl_req, sel_apply10) =
+        apply10_editbox_font_resolve(Some(0.018), Some(0.015), None, Some(0.015), 600.0);
+    assert_eq!(s34.to_bits(), bits_eth);
+    assert_eq!(own_hdl_req, Some(0.015));
+    assert_eq!(sel_apply10, FontHeightSelection::OwnFrame(0.018));
+
+    let (sel_bare, got_bare) = resolve_editbox_font_height(0.0, None, 600.0);
+    assert_eq!(sel_bare, FontHeightSelection::DefaultSlot { height: 0.012 });
+    assert_eq!(got_bare.to_bits(), bits_bare);
+
+    // S1 静态计数钉
+    let _ = find_check_line(&static_txt, "S1.std_roots_11");
+    assert_eq!(STANDARD_FRAME_TEMPLATE_LOCAL_ROOTS_11.len(), 11);
+    assert_eq!(BATTLENET_FRAME_TEMPLATE_ROOTS_2.len(), 2);
+    assert_eq!(EDITBOX_SET_TEXT_HEIGHT_CALLERS_1, [0x6f09_3965]);
+    assert_eq!(SET_FONT_HEIGHT_CALLERS_11.len(), 11);
+    assert_eq!(EDITBOX_SET_FONT_8_CALLERS_4.len(), 4);
+    assert!(screen_inherits_standard_frame_template(2));
+    assert!(screen_inherits_standard_frame_template(3));
+    assert!(screen_inherits_standard_frame_template(8));
+    assert!(!screen_inherits_standard_frame_template(0));
+    assert!(!screen_inherits_standard_frame_template(11));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T3：MF-2 `UI\MiscUI.txt` 真 MPQ 生效链读＋`FUN_6f2a1f40` E4 四支＋HUD 划界
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn t3_mf2_miscui_effective_chain_and_fun_6f2a1f40_and_hud_boundary() {
+    let static_txt = read_summary_lf(STATIC_SUMMARY_REL);
+    let emu_txt = read_summary_lf(EMU_SUMMARY_REL);
+
+    // 1. 机械核静态摘要 S2.miscui_sha 与 E4 四支预期
+    let s2_sha_line = find_check_line(&static_txt, "S2.miscui_sha");
+    let sha_pos = s2_sha_line.find("sha=").expect("sha=");
+    let pinned_miscui_sha = &s2_sha_line[sha_pos + 4..sha_pos + 4 + 64];
+    assert_eq!(pinned_miscui_sha, MISCUI_PATCH_SHA256);
+    assert_eq!(MISC_SLOT_0D_FILES[2], MISCUI_PATH);
+    assert_eq!(CHAT_FONT_RESOLVE_CALLERS_7.len(), 7);
+
+    // 2. HUD 与屏 11 双域划界（机械对拍 E5）
+    let e5_vt = find_check_line(&emu_txt, "E5.bar_and_box_vt");
+    assert_eq!(
+        extract_hex_u32_after(e5_vt, "bar vt="),
+        HUD_CHAT_EDIT_BAR_VT
+    );
+    assert_eq!(
+        extract_hex_u32_after(e5_vt, "[+0x1e0] vt="),
+        HUD_CHAT_EDIT_BOX_VT
+    );
+    let e5_props = find_check_line(&emu_txt, "E5.box_s34_zero_and_props");
+    assert_eq!(
+        extract_hex_u32_after(e5_props, "标签色 "),
+        HUD_CHAT_EDIT_BAR_LABEL_COLOR_ARGB
+    );
+    assert_eq!(SCREEN11_CHAT_EDITBOX_SPEC.corpus_height_ui, 0.015);
+    assert_eq!(SCREEN11_CHAT_EDITBOX_SPEC.max_chars, 254);
+    assert_eq!(HUD_CHAT_EDITBOX_SPEC.corpus_height_ui, 0.013);
+    assert_eq!(HUD_CHAT_EDITBOX_SPEC.max_chars, 127);
+
+    // 3. 真 MPQ 语料 `EffectChain` 读取 `UI\MiscUI.txt`（缺语料 skip-with-reason）
+    let corpus_dir = repo_root().join(CORPUS_REL);
+    if !corpus_dir.is_dir() {
+        eprintln!("SKIP t3 corpus: {} missing", corpus_dir.display());
+        return;
+    }
+    let mut chain = EffectChain::open(&corpus_dir).expect("EffectChain::open");
+    let hit = chain
+        .read_effective(MISCUI_PATH.as_bytes())
+        .expect("UI\\MiscUI.txt in effective chain");
+    assert_eq!(hit.winner, 0, "生效源必须为 War3Patch.mpq (winner=0)");
+    assert_eq!(hit.bytes.len(), MISCUI_PATCH_LEN);
+    assert_eq!(hex(&sha256(&hit.bytes)), pinned_miscui_sha);
+
+    let (winner, cfg) = MiscUiConfig::from_effective_chain(&mut chain);
+    assert_eq!(winner, Some(0));
+    assert_eq!(cfg.font_texture.as_deref(), Some(CORPUS_FONT_TEXTURE));
+    assert_eq!(
+        cfg.font_texture_path().as_deref(),
+        Some(WAR3SKINS_DFST_PATH)
+    );
+    assert!(cfg.chat_font_enabled);
+    assert_eq!(cfg.chat_font_count, 5);
+    for (idx, want) in CORPUS_CHAT_FONTS_5.iter().enumerate() {
+        assert_eq!(
+            cfg.chat_font(idx as u32),
+            Some(*want),
+            "[ChatFonts] ChatFont{idx}"
+        );
+    }
+    for &(key, want) in &CORPUS_FONT_HEIGHTS_15 {
+        let got = cfg
+            .font_height(key)
+            .unwrap_or_else(|| panic!("[FontHeights] 缺键 {key}"));
+        assert!(
+            (got - want).abs() < 1e-7,
+            "[FontHeights] {key}: got={got} want={want}"
+        );
+    }
+    assert_eq!(cfg.chatroom_editbox_height(), 0.015);
+    assert_eq!(cfg.hud_chat_edit_bar_height(), 0.013);
+
+    // 4. 机械解析 E4 四支并逐支对拍 `resolve_chat_font_6f2a1f40`
+    let mut reg = VersionedNameRegistry::new();
+    reg.insert_main("MasterFont", WAR3SKINS_DFST_PATH);
+    for (idx, tag) in [
+        (0u32, "E4.pref_0"),
+        (2, "E4.pref_2"),
+        (3, "E4.pref_3"),
+        (9, "E4.pref_9"),
+    ] {
+        let line = find_check_line(&emu_txt, tag);
+        let want_path = unescape_python_repr_single_backslash(extract_single_quoted(line, "→ "));
+        let want_fb = line.contains("回退 MasterFont=True");
+        let got_default = resolve_chat_font_default_skin(idx, &cfg);
+        assert_eq!(got_default.path, want_path, "{tag} path");
+        assert_eq!(got_default.used_master_fallback, want_fb, "{tag} fallback");
+        let got_reg = resolve_chat_font_from_registry(idx, &cfg, &reg);
+        assert_eq!(got_reg, got_default, "{tag} registry bridge");
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T4：MF-3 两记核心勘误（E1/E3）＋无名代码建帧两路分流（MainMenu 版本串 vs CTitle）
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn t4_mf3_two_errata_and_unnamed_code_frame_routing() {
+    let static_txt = read_summary_lf(STATIC_SUMMARY_REL);
+    let emu_txt = read_summary_lf(EMU_SUMMARY_REL);
+
+    // 勘误一：DAT_6fbb9ca8 36 处引用、唯一写站 0x6f090bc0 ← CGlueMgr ctor 0x6f2a7951 ← FUN_6f2b7040
+    let s3_cnt = find_check_line(&static_txt, "S3.errata_9ca8_count");
+    assert!(s3_cnt.contains("36 处引用"));
+    assert_eq!(ERRATUM1_HOOK_REF_COUNT, 36);
+    assert!(ERRATUM1_HOOK_STATICALLY_INSTALLED);
+    let s3_cb = find_check_line(&static_txt, "S3.cb_6f2b7040");
+    assert!(s3_cb.contains(&ERRATUM1_SKIN_CALLBACK_SHA256[..16]));
+    assert_eq!(ERRATUM2_SLOT_LOAD_CALLERS_4.len(), 4);
+    assert_eq!(FRIZQT_SOLE_EXCEPTION_CALLERS_3.len(), 3);
+
+    // 勘误二：E3 初装 FRIZQT 0/1 → [Misc] FontTexture 覆写为 Fonts\dfst-m3u.ttf @ 0.012f
+    let e3_frizqt = find_check_line(&emu_txt, "E3.fmt_frizqt");
+    let e3_dfst = find_check_line(&emu_txt, "E3.fmt_dfst");
+    let want_frizqt =
+        unescape_python_repr_single_backslash(extract_single_quoted(e3_frizqt, "拼装："));
+    let want_dfst = unescape_python_repr_single_backslash(extract_single_quoted(e3_dfst, "拼装："));
+    let mut slots = DefaultFontSlotsState::init_frizqt();
+    assert_eq!(slots.slot(0).map(|t| t.1), Some(want_frizqt.as_str()));
+    assert_eq!(slots.slot(1).map(|t| t.1), Some(want_frizqt.as_str()));
+    assert!(slots.overwrite_from_font_texture(Some(CORPUS_FONT_TEXTURE)));
+    assert_eq!(slots.released_handles, vec![0xaa00_0001, 0xaa00_0002]);
+    assert_eq!(
+        slots.slot(0),
+        Some((0xbb00_0001, want_dfst.as_str(), 0.012))
+    );
+    assert_eq!(
+        slots.slot(1),
+        Some((0xbb00_0002, want_dfst.as_str(), 0.012))
+    );
+
+    // 无名代码建帧两路分流：MainMenu 版本串（分支 2） vs CTitle（槽 0 分支 4）
+    let cfg = MiscUiConfig::from_miscdata(b"[Misc]\nFontTexture=dfst-m3u.ttf\n");
+    let ver_600 = route_unnamed_code_frame(true, Some(&cfg), 600.0);
+    assert_eq!(
+        ver_600,
+        UnnamedCodeFrameRoute::StandardRootBranch2 {
+            font_path: WAR3SKINS_DFST_PATH.to_owned(),
+            px_height: 15,
+            height_ui: f32::from_bits(STDROOT_HEIGHT_600_BITS),
+        }
+    );
+    let ver_768 = route_unnamed_code_frame(true, Some(&cfg), 768.0);
+    assert_eq!(
+        ver_768,
+        UnnamedCodeFrameRoute::StandardRootBranch2 {
+            font_path: WAR3SKINS_DFST_PATH.to_owned(),
+            px_height: 19,
+            height_ui: f32::from_bits(STDROOT_HEIGHT_768_BITS),
+        }
+    );
+    let title = route_unnamed_code_frame(false, Some(&cfg), 600.0);
+    assert_eq!(
+        title,
+        UnnamedCodeFrameRoute::BareRootSlot0Branch4 {
+            font_path: WAR3SKINS_DFST_PATH.to_owned(),
+            height_ui: f32::from_bits(BARE_ROOT_DEFAULT_HEIGHT_BITS),
+        }
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T5：真 FDF 语料端到端（屏 3/8/11 字号升级＋EditTextHeight 压倒＋裸根退落 0.012f）
+// ─────────────────────────────────────────────────────────────────────────────
+
+fn load_fdf_and_miscui() -> Option<(Dfa, ValueFaces, TreeCompiler, MiscUiConfig)> {
+    let root_dir = repo_root().join(CORPUS_REL);
+    if !root_dir.is_dir() {
+        return None;
+    }
+    let gamedir_str = format!("{}\\", root_dir.canonicalize().ok()?.to_string_lossy());
+    let mut chain = ArchiveChain::new();
+    let opened = open_install_root_default(&gamedir_str, &mut chain).ok()?;
+    let gamedir = Path::new(opened.root.base());
+    let mut read_mpq = |name: &str| -> Vec<u8> {
+        let OpenedFile::ArchiveHit {
+            filerec: Some(fid), ..
+        } = chain
+            .open_file(name.as_bytes(), 0, gamedir)
+            .expect("open_file")
+        else {
+            panic!("missing archive file {name}");
+        };
+        let size = chain.files[fid].block.as_ref().unwrap().entry.real_size as usize;
+        let mut buf = vec![0u8; size];
+        let mut done = 0;
+        while done < size {
+            let n = chain
+                .read_file_rec(fid, done as u64, &mut buf[done..])
+                .unwrap();
+            assert!(n > 0);
+            done += n;
+        }
+        buf
+    };
+    let dll_bytes = std::fs::read(gamedir.join("Game.dll")).expect("read Game.dll");
+    let game_dll = PeImage::parse(&dll_bytes).expect("parse Game.dll");
+    let dfa = Dfa::from_pe(&game_dll).expect("dfa");
+    let faces = ValueFaces::from_pe(&game_dll).expect("faces");
+    let toc = String::from_utf8_lossy(&read_mpq("UI\\FrameDef\\FrameDef.toc")).into_owned();
+    let mut paths: Vec<String> = toc.split_whitespace().map(str::to_owned).collect();
+    for extra in [
+        "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+        "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+        "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+    ] {
+        paths.push(extra.to_string());
+    }
+    let defs = Definitions::load(paths, |p| Ok::<Vec<u8>, std::io::Error>(read_mpq(&p)))
+        .expect("Definitions::load");
+    let compiler = defs.compiler().expect("Definitions::compiler");
+    let misc_ui = MiscUiConfig::from_miscdata(&read_mpq(MISCUI_PATH));
+    Some((dfa, faces, compiler, misc_ui))
+}
+
+fn build_fdf_screen(
+    compiler: &TreeCompiler,
+    dfa: &Dfa,
+    faces: &ValueFaces,
+    root_name: &str,
+) -> (FrameArena, FrameTree, FrameId) {
+    let tree = compiler
+        .build(root_name, dfa, faces)
+        .unwrap_or_else(|e| panic!("build {root_name}: {e:?}"));
+    let dnode = def_node_from_tree(&tree, tree.root());
+    let mut arena = FrameArena::new();
+    let root = arena.build_from_defs(&dnode);
+    arena.register_child_name(root_name, root);
+    (arena, tree, root)
+}
+
+#[test]
+fn t5_real_fdf_screens_3_8_11_heights_and_edittextheight_override() {
+    let Some((dfa, faces, compiler, misc_ui)) = load_fdf_and_miscui() else {
+        eprintln!("SKIP t5: corpus missing");
+        return;
+    };
+    let host_600 = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let host_768 = LayoutRect {
+        c: [0.0, 0.0, 768.0, 1024.0],
+    };
+
+    // 1. 屏 3 OptionsMenu GamePortEditBox（StandardFrameTemplate 分支 2＋EditTextHeight 压倒）
+    let (mut arena3, tree3, root3) = build_fdf_screen(&compiler, &dfa, &faces, "OptionsMenu");
+    let resolve = |k: &str| k.to_string();
+    let mut prefs = RuntimePreferences::new();
+    let mut ow = OptionsWidgetsState::assemble(&mut arena3, &tree3, &mut prefs, &resolve);
+    ow.sync_panel_visibility(&mut arena3, 0);
+    let fid3 = arena3
+        .find_child("GamePortEditBox")
+        .expect("GamePortEditBox");
+    ow.focused_editbox = Some(fid3);
+    if let Some((_, _, eb)) = ow.editboxes.get_mut(&fid3) {
+        eb.set_focused(true);
+    }
+
+    let ov3_600 = ow.build_render_overlay(&arena3, &tree3, root3, host_600, 1000.0);
+    assert_eq!(
+        ov3_600
+            .editbox_text
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_600_BITS,
+        "屏 3 GamePortEditBox Y=600 正文字号＝分支 2 0x3c75c290 (15px)"
+    );
+    assert_eq!(
+        ov3_600
+            .editbox_caret
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_600_BITS,
+        "屏 3 GamePortEditBox Y=600 光标字号＝分支 2 0x3c75c290 (15px)"
+    );
+
+    let ov3_768 = ow.build_render_overlay(&arena3, &tree3, root3, host_768, 1280.0);
+    assert_eq!(
+        ov3_768
+            .editbox_text
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_768_BITS,
+        "屏 3 GamePortEditBox Y=768 正文字号＝分支 2 0x3c733334 (19px)"
+    );
+    assert_eq!(
+        ov3_768
+            .editbox_caret
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_768_BITS,
+        "屏 3 GamePortEditBox Y=768 光标字号＝分支 2 0x3c733334 (19px)"
+    );
+
+    // EditTextHeight=0.018 分支 1 压倒父链高
+    if let Some((_, _, eb)) = ow.editboxes.get_mut(&fid3) {
+        assert!(eb.set_text_height(0.018));
+    }
+    let ov3_eth = ow.build_render_overlay(&arena3, &tree3, root3, host_768, 1280.0);
+    assert_eq!(
+        ov3_eth
+            .editbox_text
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        0.018f32.to_bits(),
+        "EditTextHeight=0.018 分支 1 压倒父链"
+    );
+    assert_eq!(
+        ov3_eth
+            .editbox_caret
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        0.018f32.to_bits(),
+        "光标与正文同走 EditTextHeight 压倒"
+    );
+
+    // 2. 屏 8 LocalMultiplayerJoin PlayerNameEditBox（StandardFrameTemplate 分支 2）
+    let (arena8, tree8, root8) = build_fdf_screen(&compiler, &dfa, &faces, "LocalMultiplayerJoin");
+    let mut lj = LanJoinState::default();
+    lj.player_name.set_text("Thrall");
+    let ov8_600 = lj.build_render_overlay(&arena8, &tree8, root8, host_600, 1000.0);
+    assert_eq!(
+        ov8_600
+            .editbox_caret
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_600_BITS
+    );
+    assert_eq!(
+        ov8_600
+            .editbox_scroll
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_600_BITS
+    );
+    let ov8_768 = lj.build_render_overlay(&arena8, &tree8, root8, host_768, 1280.0);
+    assert_eq!(
+        ov8_768
+            .editbox_caret
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_768_BITS
+    );
+    assert_eq!(
+        ov8_768
+            .editbox_scroll
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_768_BITS
+    );
+
+    // 3. 屏 11 GameChatroom ChatEditBox（FUN_6f2a1f40＋FontHeights\ChatroomChatEditBox=0.015）
+    let (arena11, tree11, root11) = build_fdf_screen(&compiler, &dfa, &faces, "GameChatroom");
+    let mut chat = LanChatroomState::default();
+    assert_eq!(chat.chat_input.max_chars, 254);
+    chat.sync_chat_font(0, &misc_ui, WAR3SKINS_DFST_PATH);
+    let ov11_0 = chat.build_render_overlay(&arena11, &tree11, root11, host_600, 1000.0);
+    assert_eq!(
+        ov11_0.editbox_font_path.as_deref(),
+        Some("Fonts\\dfst-m3u.ttf")
+    );
+    assert_eq!(
+        ov11_0
+            .editbox_caret
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_600_BITS
+    );
+    assert_eq!(
+        ov11_0
+            .editbox_scroll
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_600_BITS
+    );
+
+    chat.sync_chat_font(2, &misc_ui, WAR3SKINS_DFST_PATH);
+    let ov11_2 = chat.build_render_overlay(&arena11, &tree11, root11, host_768, 1280.0);
+    assert_eq!(
+        ov11_2.editbox_font_path.as_deref(),
+        Some("Fonts\\frizqt__.ttf")
+    );
+    assert_eq!(
+        ov11_2
+            .editbox_caret
+            .as_ref()
+            .unwrap()
+            .font_height_ui
+            .to_bits(),
+        STDROOT_HEIGHT_768_BITS
+    );
+
+    chat.sync_chat_font(9, &misc_ui, WAR3SKINS_DFST_PATH);
+    assert_eq!(
+        chat.chat_font_path, WAR3SKINS_DFST_PATH,
+        "偏好 9 回退 MasterFont"
+    );
+
+    // 4. 裸根合成树（无 StandardFrameTemplate）：退落分支 4 缺省档 0.012f (0x3c449ba6)
+    let bare_doc = fdf::parse(
+        "Frame \"FRAME\" \"BareRoot\" {\n\
+         \x20 Frame \"EDITBOX\" \"BareEditBox\" {\n\
+         \x20 }\n\
+         }\n",
+    )
+    .expect("parse bare fdf");
+    let bare_tc = TreeCompiler::new(vec![bare_doc]).expect("bare compiler");
+    let bare_tree = bare_tc
+        .build("BareRoot", &dfa, &faces)
+        .expect("build BareRoot");
+    let bare_eb = EditBoxState::default();
+    let bare_h = resolve_editbox_font_height_in_tree(&bare_eb, &bare_tree, "BareEditBox", 600.0);
+    assert_eq!(
+        bare_h.to_bits(),
+        BARE_ROOT_DEFAULT_HEIGHT_BITS,
+        "无 StandardFrameTemplate 裸根退落缺省槽 0 0.012f"
+    );
+    let _ = layout_px_rects_with_widgets(
+        &arena8,
+        &tree8,
+        root8,
+        host_600,
+        1000.0,
+        &WidgetRenderOverlay::adaptive(None),
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T6（fontraster 门内）：版本串 / CTitle / 屏 11 ChatEditBox 真字体图集面验收
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[cfg(feature = "fontraster")]
+mod gated {
+    use super::*;
+    use std::cell::RefCell;
+
+    use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
+    use war3::mpq::{crypt::CryptTable, Archive};
+    use war3::render::frameui::{text_markup_quads_e0224_anchored, MarkupVAlign};
+    use war3::render::{glyph_cache_key, AtlasGlyphProvider};
+
+    const CJK_BIT: u32 = 1 << 31;
+
+    fn make_provider() -> Option<(AtlasGlyphProvider<'static>, &'static RefCell<GlyphAtlas>)> {
+        let mpq = repo_root().join(CORPUS_REL).join("war3.mpq");
+        if !mpq.exists() {
+            eprintln!("SKIP t6 fontraster: {} missing", mpq.display());
+            return None;
+        }
+        let crypt = CryptTable::new();
+        let mut arch = Archive::open(&mpq).expect("open war3.mpq");
+        let frizqt = arch
+            .read_file(&crypt, b"Fonts\\FRIZQT__.TTF")
+            .expect("FRIZQT");
+        let dfst = arch
+            .read_file(&crypt, b"Fonts\\dfst-m3u.ttf")
+            .expect("dfst-m3u");
+        let lib = Box::leak(Box::new(FreetypeLibrary::init().expect("FT init")));
+        let main = Box::leak(Box::new(RefCell::new(GlyphCache::new(
+            lib.new_memory_face(frizqt).expect("frizqt face"),
+        ))));
+        let cjk = Box::leak(Box::new(RefCell::new(GlyphCache::new(
+            lib.new_memory_face(dfst).expect("dfst face"),
+        ))));
+        let atlas: &'static RefCell<GlyphAtlas> =
+            Box::leak(Box::new(RefCell::new(GlyphAtlas::new(512))));
+        let provider = AtlasGlyphProvider::new(main, atlas, 0)
+            .with_cjk_cache(cjk)
+            .with_font_file("Fonts\\FRIZQT__.TTF");
+        Some((provider, atlas))
+    }
+
+    #[test]
+    fn t6_version_string_and_ctitle_emit_from_dfst_and_screen11_switches_face() {
+        let Some((provider, atlas)) = make_provider() else {
+            return;
+        };
+
+        // 1. 版本串 `1.27.0.52240`（MainMenuFrame 分支 2 @ 15px）经 unnamed_code_frame_face_view → dfst (bit31)
+        let ver_quads = text_markup_quads_e0224_anchored(
+            "1.27.0.52240",
+            15,
+            0,
+            war3::font::MarkupAlign::Right,
+            MarkupVAlign::Top,
+            200.0,
+            [1.0; 4],
+            [591.8, 585.0, 791.8, 600.0],
+            15.0,
+            1.0,
+            0.0,
+            &provider.unnamed_code_frame_face_view(),
+        );
+        assert_eq!(ver_quads.len(), 12, "版本串 12 字符全出 quad");
+        {
+            let a = atlas.borrow();
+            for ch in ['1', '2', '7', '.'] {
+                assert!(
+                    a.placement(glyph_cache_key(15, ch) | CJK_BIT).is_some(),
+                    "版本串 {ch}@15 应由 dfst (bit31) 出字"
+                );
+                assert!(
+                    a.placement(glyph_cache_key(15, ch)).is_none(),
+                    "版本串 {ch}@15 不应走 FRIZQT 主面"
+                );
+            }
+        }
+
+        // 2. CTitle `"Warcraft III"`（裸根槽 0 分支 4 @ 12px）同样落 dfst (bit31)
+        let title_quads = text_markup_quads_e0224_anchored(
+            "Warcraft III",
+            12,
+            0,
+            war3::font::MarkupAlign::Center,
+            MarkupVAlign::Middle,
+            300.0,
+            [1.0; 4],
+            [250.0, 290.0, 550.0, 310.0],
+            12.0,
+            1.0,
+            0.0,
+            &provider.unnamed_code_frame_face_view(),
+        );
+        assert!(!title_quads.is_empty());
+        assert!(
+            atlas
+                .borrow()
+                .placement(glyph_cache_key(12, 'W') | CJK_BIT)
+                .is_some(),
+            "CTitle W@12 应由槽 0 覆写后的 dfst (bit31) 出字"
+        );
+
+        // 3. 屏 11 ChatEditBox：`face_view_for_font_path` 对 pref 0x4e=0 (dfst) vs pref 0x4e=2 (frizqt) 分流
+        let chat_dfst_quads = text_markup_quads_e0224_anchored(
+            "你好",
+            15,
+            0x3008,
+            war3::font::MarkupAlign::Left,
+            MarkupVAlign::Middle,
+            300.0,
+            [1.0; 4],
+            [20.0, 520.0, 320.0, 540.0],
+            15.0,
+            1.0,
+            0.0,
+            &provider.face_view_for_font_path("Fonts\\dfst-m3u.ttf"),
+        );
+        assert_eq!(chat_dfst_quads.len(), 2);
+        {
+            let a = atlas.borrow();
+            for ch in ['你', '好'] {
+                assert!(a.placement(glyph_cache_key(15, ch) | CJK_BIT).is_some());
+                assert!(a.placement(glyph_cache_key(15, ch)).is_none());
+            }
+        }
+
+        let chat_frizqt_quads = text_markup_quads_e0224_anchored(
+            "gg",
+            15,
+            0x3008,
+            war3::font::MarkupAlign::Left,
+            MarkupVAlign::Middle,
+            300.0,
+            [1.0; 4],
+            [20.0, 520.0, 320.0, 540.0],
+            15.0,
+            1.0,
+            0.0,
+            &provider.face_view_for_font_path("Fonts\\frizqt__.ttf"),
+        );
+        assert_eq!(chat_frizqt_quads.len(), 2);
+        {
+            let a = atlas.borrow();
+            assert!(
+                a.placement(glyph_cache_key(15, 'g')).is_some(),
+                "偏好 0x4e=2 (ChatFont2=frizqt__.ttf) 应走 FRIZQT 主面"
+            );
+            assert!(
+                a.placement(glyph_cache_key(15, 'g') | CJK_BIT).is_none(),
+                "偏好 0x4e=2 不应走 CJK bit31 槽"
+            );
+        }
+    }
+}

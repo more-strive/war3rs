@@ -522,16 +522,26 @@ impl MenuApp {
         };
         // 最小化跳帧（winit 最小化报 0×0；0 尺寸 surface 不能附着——直接
         // 不呈现，恢复后 Resized 正常重配再续）。
-        {
-            let size = gfx.window.inner_size();
-            if size.width == 0 || size.height == 0 {
-                return;
-            }
+        let client_size = gfx.window.inner_size();
+        if client_size.width == 0 || client_size.height == 0 {
+            return;
         }
         let redraw_window = gfx.window.clone();
         let frame = match gfx.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f)
             | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                // 最大化/还原/切换显示器时 swapchain 可能先于或滞后于 Resized 过期；
+                // 按当前物理客户区尺寸重配表面并同步宿主矩形后请求重绘。
+                let (w, h) = clamp_surface_extent(client_size.width, client_size.height);
+                let mut config =
+                    derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+                config.usage |= wgpu::TextureUsages::COPY_SRC;
+                gfx.surface.configure(&gfx.device, &config);
+                self.menu.resize_host(w, h);
+                redraw_window.request_redraw();
+                return;
+            }
             _ => return,
         };
         let view = frame
@@ -543,6 +553,12 @@ impl MenuApp {
             let sz = frame.texture.size();
             [sz.width, sz.height]
         };
+        // 确保 UI 宿主矩形与本帧实际 swapchain 物理像素严格同源（防止最大化瞬态尺寸脱节）。
+        let cur_host_w = (self.menu.host.c[3] - self.menu.host.c[1]).round() as u32;
+        let cur_host_h = (self.menu.host.c[2] - self.menu.host.c[0]).round() as u32;
+        if cur_host_w != surface_extent[0] || cur_host_h != surface_extent[1] {
+            self.menu.resize_host(surface_extent[0], surface_extent[1]);
+        }
         if self
             .compose
             .as_ref()
@@ -1312,7 +1328,13 @@ impl ApplicationHandler for MenuApp {
         };
         match window_gfx(window) {
             Ok(gfx) => {
-                let (w, h) = clamp_surface_extent(HOST_W.max(1), HOST_H.max(1));
+                let init = gfx.window.inner_size();
+                let (req_w, req_h) = if init.width > 0 && init.height > 0 {
+                    (init.width, init.height)
+                } else {
+                    (HOST_W.max(1), HOST_H.max(1))
+                };
+                let (w, h) = clamp_surface_extent(req_w, req_h);
                 let mut config =
                     derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
                 // COPY_SRC 恒开（w45 窗口呈现缺陷窗定谳）：本机 A/B 实证
@@ -1372,21 +1394,21 @@ impl ApplicationHandler for MenuApp {
                 el.exit();
             }
             WindowEvent::Resized(size) => {
+                if size.width == 0 || size.height == 0 {
+                    // 最小化报 0×0：不缩到 1×1 也不重排宿主，还原后 Resized 正常恢复。
+                    return;
+                }
                 if let Some(gfx) = self.gfx.as_mut() {
-                    let (w, h) = clamp_surface_extent(size.width.max(1), size.height.max(1));
+                    let (w, h) = clamp_surface_extent(size.width, size.height);
                     let mut config =
                         derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
                     // COPY_SRC 恒开（w45 定谳注记见 resumed 处；重配两路同源）。
                     config.usage |= wgpu::TextureUsages::COPY_SRC;
                     gfx.surface.configure(&gfx.device, &config);
-                    // 深度附着同随 surface 尺寸失效（重建归帧路径 extent 跟踪；
-                    // 旧深度与新色附着尺寸不符=wgpu 校验 panic，2026-11-18 实跑
-                    // 最小化路径勘误）。
-                    self.model3d.take();
-                    // 布局跟随（2026-12-04 缺陷刀）：宿主矩形/鼠标钳制域随客户区
-                    // 物理像素更新并单源重走（E-0235 勘误① 物理像素客户域×
-                    // E-0224① 单值 scale=宽/0.8——原版布局相对宿主分辨率，拉伸
-                    // 即按钮/命中域随宽缩放；此前滞留 800×600=按钮不动）。
+                    // 深度附着随 surface 尺寸变化在帧路径按 `st.extent != extent` 自动重建，
+                    // 保留 `prev_clock` 防止最大化/拉伸重置 3D 菜单动画。
+                    // 布局跟随：宿主矩形/鼠标钳制域随客户区物理像素更新并单源按分轴定标
+                    // `(W/0.8, H/0.6)` 重走（E-0297 / E-0313）。
                     self.menu.resize_host(w, h);
                     gfx.window.request_redraw();
                 }

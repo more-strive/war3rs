@@ -24,12 +24,12 @@ impl std::fmt::Debug for TextMeasurerHandle {
     }
 }
 
-/// 随定标共享测量器（见模块档）。
+/// 随定标共享测量器（见模块档；支持 X/Y 分轴定标 `UiScale`）。
 #[cfg(feature = "fontraster")]
 #[derive(Clone)]
 pub struct SharedTextMeasurer {
     handle: TextMeasurerHandle,
-    ui_scale: std::rc::Rc<std::cell::Cell<f32>>,
+    ui_scale: std::rc::Rc<std::cell::Cell<crate::fdf::layout::UiScale>>,
 }
 
 #[cfg(feature = "fontraster")]
@@ -44,15 +44,28 @@ impl std::fmt::Debug for SharedTextMeasurer {
 #[cfg(feature = "fontraster")]
 impl SharedTextMeasurer {
     /// 以菜单字体运行期的 provider 建共享测量器（`ui_scale`＝建时定标，之后随
-    /// [`Self::set_ui_scale`]；`y_scale`＝全局 Y 分辨率缩放）。
+    /// [`Self::set_ui_scale`] / [`Self::set_ui_scale_xy`]；`y_scale`＝全局 Y 分辨率缩放）。
     pub fn new(
         provider: crate::render::AtlasGlyphProvider<'static>,
         ui_scale: f32,
         y_scale: f32,
     ) -> Self {
+        Self::new_xy(
+            provider,
+            crate::fdf::layout::UiScale::uniform(ui_scale),
+            y_scale,
+        )
+    }
+
+    /// 分轴定标版 [`Self::new`]（`ui_scale = (W/0.8, H/0.6)`）。
+    pub fn new_xy(
+        provider: crate::render::AtlasGlyphProvider<'static>,
+        ui_scale: crate::fdf::layout::UiScale,
+        y_scale: f32,
+    ) -> Self {
         let cell = std::rc::Rc::new(std::cell::Cell::new(ui_scale));
         let handle = TextMeasurerHandle(&*Box::leak(
-            crate::render::scale_tracked_text_extent_measurer(
+            crate::render::scale_tracked_text_extent_measurer_xy(
                 provider,
                 y_scale,
                 std::rc::Rc::clone(&cell),
@@ -69,13 +82,24 @@ impl SharedTextMeasurer {
         self.handle
     }
 
-    /// 当前定标读数。
+    /// 当前 X 轴定标读数（4:3 下与 Y 轴相等）。
     pub fn ui_scale(&self) -> f32 {
+        self.ui_scale.get().x
+    }
+
+    /// 当前分轴定标读数 `(W/0.8, H/0.6)`。
+    pub fn ui_scale_xy(&self) -> crate::fdf::layout::UiScale {
         self.ui_scale.get()
     }
 
-    /// 写当前定标（`MenuRuntime::refresh` 调用——`resize_host` 后与布局同一值）。
+    /// 写各向同性定标（兼容旧调用方）。
     pub fn set_ui_scale(&self, ui_scale: f32) {
+        self.ui_scale
+            .set(crate::fdf::layout::UiScale::uniform(ui_scale));
+    }
+
+    /// 写当前分轴定标（`MenuRuntime::refresh` 调用——`resize_host` 后与布局同一值）。
+    pub fn set_ui_scale_xy(&self, ui_scale: crate::fdf::layout::UiScale) {
         self.ui_scale.set(ui_scale);
     }
 }

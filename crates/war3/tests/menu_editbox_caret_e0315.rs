@@ -693,9 +693,14 @@ fn t5_real_corpus_overlays_lan_join_and_chatroom() {
         let ov = lj.build_render_overlay(&arena, &tree, root, host, ui_scale);
         let caret = ov.editbox_caret.as_ref().expect("聚焦 ⇒ 光标帧可见");
         assert_eq!(caret.prefix, "Thrall");
-        assert_eq!(caret.font_height_ui, EDITBOX_TEXT_FONT_HEIGHT_UI);
-        assert_eq!(caret.font_height_ui, war3::font::SLOT_EFFECTIVE_SCALE);
-        assert_eq!(caret.font_height_ui, 0.012);
+        // 旧锚核实（2026-12-08 MENU-FONT-W，E-0334 增补 MENU-EV9 §A / E2.chain_600_stdroot）：
+        // `LocalMultiplayerJoin` 继承 `StandardFrameTemplate`（`FrameFont "MasterFont", 0.015`）
+        // ⇒ `PlayerNameEditBox` 走屏根继承链分支 2 句柄量化回算高（替代旧缺省档 0.012 / 12px；
+        // Y=600 为 `0x3c75c290` / 15px，Y=810 为 20px）。
+        let viewport_y = host.c[2] - host.c[0];
+        let (want_px, want_h_ui) =
+            war3::font::screen_root_chain::screen_root_quantized_height_ui(0.015, viewport_y);
+        assert_eq!(caret.font_height_ui.to_bits(), want_h_ui.to_bits());
         assert_eq!(caret.color, [1.0; 4], "FDF EditCursorColor 1.0 1.0 1.0");
         let line_h = assert_caret_geometry(
             caret,
@@ -705,14 +710,16 @@ fn t5_real_corpus_overlays_lan_join_and_chatroom() {
             ui_scale,
         );
         if ui_scale == 1000.0 {
-            // 编辑框矩形与容器回归锚（0.009 边框内缩＝9px）；行高 12px 对旧实心矩形 32px。
+            // 编辑框矩形与容器回归锚（0.009 边框内缩＝9px）；行高 15px（MENU-EV9 分支 2）对旧实心矩形 32px。
             for (g, w) in eb_rect.iter().zip([26.25, 88.0, 396.25, 128.0]) {
                 assert!(approx(*g, w), "PlayerNameEditBox {eb_rect:?}");
             }
             for (g, w) in caret.container_px.iter().zip([35.25, 97.0, 387.25, 119.0]) {
                 assert!(approx(*g, w), "容器 {:?}", caret.container_px);
             }
-            assert_eq!(line_h, 12.0);
+            assert_eq!(want_px, 15);
+            assert_eq!(caret.font_height_ui.to_bits(), 0x3c75_c290);
+            assert_eq!(line_h, 15.0);
         }
 
         // 闪烁隐相（槽 11）→ 无光标；再翻回 → 有。
@@ -976,11 +983,14 @@ mod gated {
         let bar = &quads[0];
 
         // 正文按产品同式发射（`runtime::editbox_text_emit_args` 同参）：行高、容器、旗标 0x3008。
+        // 旧锚核实（2026-12-08 MENU-FONT-W，E-0334 增补 MENU-EV9 §A / E2.chain_600_stdroot）：
+        // 屏 8 `LocalMultiplayerJoin` 继承 `StandardFrameTemplate` ⇒ 字号走分支 2 量化高 `0x3c75c290` / 15px（替代旧 12px）。
         let px_h = f32::from(war3::font::metrics::pixel_height_e0236(
-            EDITBOX_TEXT_FONT_HEIGHT_UI * UI_SCALE,
+            caret.font_height_ui * UI_SCALE,
             1.0,
         ));
-        assert_eq!(px_h, 12.0);
+        assert_eq!(caret.font_height_ui.to_bits(), 0x3c75_c290);
+        assert_eq!(px_h, 15.0);
         let text = text_markup_quads_e0224_anchored(
             &lj.player_name.text,
             px_h as u16,

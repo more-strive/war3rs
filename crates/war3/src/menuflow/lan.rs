@@ -19,7 +19,7 @@ pub mod teamsetup_ui;
 pub use subscreen::LanSubScreens;
 
 use crate::fdf::cframe::{FrameArena, FrameId};
-use crate::fdf::layout::LayoutRect;
+use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::FrameTree;
 use crate::glue::lansession::{
     format_chat_line, format_lan_game_name, game_speed_key, CHAT_EDIT_MAX_CHARS,
@@ -34,11 +34,18 @@ use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,
 };
-use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState, EDITBOX_TEXT_FONT_HEIGHT_UI};
+use crate::font::misc_ui::{
+    resolve_chat_font_6f2a1f40, MiscUiConfig, SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
+};
+use crate::font::screen_root_chain::screen_root_quantized_height_ui;
+use crate::font::WAR3SKINS_DFST_PATH;
+use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    editbox_cursor_color, layout_px_rects_with_widgets, node_f32_prop, slider_thumb_frame_name,
-    EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
+    editbox_cursor_color, layout_px_rects_with_widgets, layout_px_rects_with_widgets_xy,
+    node_f32_prop,
+    resolve_editbox_font_height_in_tree, slider_thumb_frame_name, EditBoxCaretOverlay,
+    EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
@@ -152,8 +159,23 @@ impl LanJoinState {
         x: f32,
         y: f32,
     ) -> bool {
+        self.handle_mouse_press_xy(arena, tree, root, host, UiScale::uniform(ui_scale), x, y)
+    }
+
+    /// 分轴定标版 [`Self::handle_mouse_press`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+    ) -> bool {
         let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(eb_rect) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
             if point_in_rect(eb_rect, x, y) {
                 self.player_name.set_focused(true);
@@ -164,7 +186,7 @@ impl LanJoinState {
         if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
             if point_in_rect(gl_rect, x, y) {
                 self.player_name.set_focused(false);
-                let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+                let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
                 if let Some(row) =
                     hit_test_row(gl_rect, row_h, self.first_visible, self.games.len(), x, y)
                 {
@@ -222,19 +244,52 @@ impl LanJoinState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
+        self.build_render_overlay_xy(arena, tree, root, host, UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::build_render_overlay`]。
+    pub fn build_render_overlay_xy(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+    ) -> WidgetRenderOverlay<'static> {
         let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &ov);
+        let viewport_y = host.c[2] - host.c[0];
         if let Some(r) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
-            ov.editbox_caret =
-                editbox_caret_overlay(&self.player_name, "PlayerNameEditBox", tree, r, ui_scale);
+            // MENU-EV9 §A（契约 MF-1）：`LocalMultiplayerJoin` 继承 `StandardFrameTemplate`
+            // （`MasterFont 0.015`）⇒ `PlayerNameEditBox` 走屏根分支 2 量化回算高
+            // （Y=600 `0x3c75c290` / 15px，Y=768 `0x3c733334` / 19px；`EditTextHeight > 0` 压倒）。
+            let font_h = resolve_editbox_font_height_in_tree(
+                &self.player_name,
+                tree,
+                "PlayerNameEditBox",
+                viewport_y,
+            );
+            ov.editbox_caret = editbox_caret_overlay_xy(
+                &self.player_name,
+                "PlayerNameEditBox",
+                tree,
+                r,
+                ui_scale,
+                font_h,
+            );
             // C10 滚动承载携出面（2026-12-06 M-TEXT-3）：主文字走 runtime 局域网
             // 直发站，本描述供走查光标站滚动位移解析——与直发站同一承载同一测宽
             // 源（E-0334 增补 A 节⑤）；承载 ctor 缺省种子＝工程承载近似（持久槽
             // 缺口登记，editbox.rs 模块注记）。
-            ov.editbox_scroll = Some(editbox_text_overlay_scroll(&self.player_name, r, ui_scale));
+            ov.editbox_scroll = Some(editbox_text_overlay_scroll_xy(
+                &self.player_name,
+                r,
+                ui_scale,
+                font_h,
+            ));
         }
         if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
-            let row_h = (ROW_HEIGHT_UI * ui_scale).max(1.0);
+            let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
             let max_vis = ((gl_rect[3] - gl_rect[1]) / row_h).floor().max(0.0) as usize;
             let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
             for (vis_idx, (idx, g)) in self
@@ -435,12 +490,39 @@ impl LanCreateExtras {
         adv_visible: bool,
         adv: &mut AdvancedOptionsState,
     ) -> bool {
+        self.handle_mouse_press_xy(
+            arena,
+            tree,
+            root,
+            host,
+            UiScale::uniform(ui_scale),
+            x,
+            y,
+            adv_visible,
+            adv,
+        )
+    }
+
+    /// 分轴定标版 [`Self::handle_mouse_press`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+        adv_visible: bool,
+        adv: &mut AdvancedOptionsState,
+    ) -> bool {
         let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
             if point_in_rect(sr, x, y) {
                 self.dragging_speed = true;
-                self.update_speed_from_x(sr, x, ui_scale);
+                self.update_speed_from_x(sr, x, ui_scale.x);
                 return true;
             }
         }
@@ -449,7 +531,7 @@ impl LanCreateExtras {
             // 命中域＝子屏布局表平移到屏像素系；对序＝`ADV_OPT_PAIRS`（事实⑥ +0x168+4i/+0x184+4i）。
             let mut hit_pair: Option<usize> = None;
             if let Some(inst) = self.subscreens.get(subscreen::ADV_OPTIONS_PANE) {
-                let sub_rects = inst.screen_rects(arena, tree, root, host, ui_scale, &base_ov);
+                let sub_rects = inst.screen_rects_xy(arena, tree, root, host, ui_scale, &base_ov);
                 for (idx, &(_, ctrl_name)) in ADV_OPT_PAIRS.iter().enumerate() {
                     if !adv.pair_enabled[idx] {
                         continue;
@@ -496,13 +578,27 @@ impl LanCreateExtras {
         ui_scale: f32,
         x: f32,
     ) -> bool {
+        self.handle_mouse_move_xy(arena, tree, root, host, UiScale::uniform(ui_scale), x)
+    }
+
+    /// 分轴定标版 [`Self::handle_mouse_move`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_move_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+    ) -> bool {
         if !self.dragging_speed {
             return false;
         }
         let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
-            self.update_speed_from_x(sr, x, ui_scale);
+            self.update_speed_from_x(sr, x, ui_scale.x);
             return true;
         }
         false
@@ -519,9 +615,9 @@ impl LanCreateExtras {
     /// `FUN_6f0ab440`（E-0315 事实③；`SliderState::set_value_from_coord` 承载，Options 屏
     /// `update_slider_from_px` 同式）：`coord`＝相对滑条左沿的水平 UI 坐标，轨道长＝
     /// `sliderW−thumbW`——步进量化与钳制后查 `FUN_6f2e6440` 键表。
-    fn update_speed_from_x(&mut self, sr: [f32; 4], x: f32, ui_scale: f32) {
-        let slider_len_ui = (sr[2] - sr[0]) / ui_scale;
-        let coord_ui = (x - sr[0]) / ui_scale;
+    fn update_speed_from_x(&mut self, sr: [f32; 4], x: f32, ui_scale_x: f32) {
+        let slider_len_ui = (sr[2] - sr[0]) / ui_scale_x;
+        let coord_ui = (x - sr[0]) / ui_scale_x;
         self.speed_slider
             .set_value_from_coord(coord_ui, 0.0, slider_len_ui, self.thumb_len_ui);
         let key = self.sync_speed_from_slider();
@@ -549,18 +645,41 @@ impl LanCreateExtras {
         adv: &AdvancedOptionsState,
         ov: &mut WidgetRenderOverlay<'_>,
     ) {
+        self.apply_to_overlay_xy(
+            arena,
+            tree,
+            root,
+            host,
+            UiScale::uniform(ui_scale),
+            adv,
+            ov,
+        );
+    }
+
+    /// 分轴定标版 [`Self::apply_to_overlay`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_to_overlay_xy(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        adv: &AdvancedOptionsState,
+        ov: &mut WidgetRenderOverlay<'_>,
+    ) {
         if let Some(sfid) =
             SkirmishMapListState::find_descendant_by_name(arena, root, "GameSpeedSlider")
         {
             let measurer = ov.text_measurer;
             let base = WidgetRenderOverlay::adaptive(measurer);
-            let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base);
+            let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base);
             if let Some(sr) = find_rect_by_name(arena, &rects, "GameSpeedSlider") {
                 let vertical = self.speed_slider.layout == SliderLayout::Vertical;
                 let slider_len_ui = if vertical {
-                    (sr[3] - sr[1]) / ui_scale
+                    (sr[3] - sr[1]) / ui_scale.y
                 } else {
-                    (sr[2] - sr[0]) / ui_scale
+                    (sr[2] - sr[0]) / ui_scale.x
                 };
                 let off_ui = self
                     .speed_slider
@@ -648,8 +767,14 @@ pub struct LanChatroomState {
     pub slots: Vec<SlotRecord9B>,
     /// 当前选中槽下标。
     pub selected_slot: Option<usize>,
-    /// 聊天输入框（`ChatEditBox`，max `0xfe = 254` 字节）。
+    /// 聊天输入框（`ChatEditBox`，`SLASHCHATBOX`，max `0xfe = 254` 字节）。
     pub chat_input: EditBoxState,
+    /// 屏 11 `FUN_6f2bcd60` 经 `FUN_6f2a1f40` 解析后的聊天字体路径（偏好 `0x4e` →
+    /// `UI\MiscUI.txt [ChatFonts] ChatFont<N>` → miss 回退 `MasterFont`；MENU-EV9 §B / MF-2）。
+    pub chat_font_path: String,
+    /// 屏 11 `FUN_6f2bcd60` 经 `[FontHeights] ChatroomChatEditBox` 读取的请求字号（语料 `0.015`；
+    /// 经 `FUN_6f0b0350` 写 8 帧 `+0x30`、`+0x34=0`；MENU-EV9 §B / MF-2）。
+    pub chat_edit_height_ui: f32,
     /// 聊天历史行（`ChatTextArea`，格式 `|CFFFED312%s:|R %s`）。
     pub chat_lines: Vec<String>,
     /// 是否处于真局域网多人大厅（E-0325 增补一 C7；`false`=单机本地大厅）。
@@ -682,6 +807,8 @@ impl Default for LanChatroomState {
             slots: Vec::new(),
             selected_slot: Some(0),
             chat_input,
+            chat_font_path: WAR3SKINS_DFST_PATH.to_string(),
+            chat_edit_height_ui: SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
             chat_lines: Vec::new(),
             multiplayer: false,
             my_pid: 0,
@@ -759,7 +886,7 @@ impl LanChatroomState {
 
     /// 写入地图大厅元信息（`.w3i`＋`war3map.wts` 自定义势力/初始槽位）与归档小地图源。
     ///
-    /// 若 `apply_meta_slots` 为真且 `meta.initial_slots` 非空，则按 `.w3i` 声明重建槽位带，并将房主
+    /// 若 `apply_meta_slots` 为真且 `meta.slots` 非空，则按 `.w3i` 声明重建槽位带，并将房主
     /// （`player_id = 1`）安置到首个开放槽（无开放槽则退落槽 0）。
     pub fn set_lobby_meta_and_minimap(
         &mut self,
@@ -771,7 +898,10 @@ impl LanChatroomState {
             if let Some(ref m) = meta {
                 if !m.initial_slots.is_empty() {
                     let mut slots = m.initial_slots.clone();
-                    let host_idx = slots.iter().position(|s| s.slot_status == 0).unwrap_or(0);
+                    let host_idx = slots
+                        .iter()
+                        .position(|s| s.slot_status == 0)
+                        .unwrap_or(0);
                     if let Some(s) = slots.get_mut(host_idx) {
                         s.player_id = 1;
                         s.slot_status = 2;
@@ -876,13 +1006,28 @@ impl LanChatroomState {
         x: f32,
         y: f32,
     ) -> (bool, Option<teamsetup_ui::SlotMutation>) {
+        self.handle_mouse_press_ex_xy(arena, tree, root, host, UiScale::uniform(ui_scale), x, y)
+    }
+
+    /// 分轴定标版 [`Self::handle_mouse_press_ex`]。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_press_ex_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+    ) -> (bool, Option<teamsetup_ui::SlotMutation>) {
         let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &base_ov);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_ov);
 
         if self.teamsetup_ui.template.is_some() {
             if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
                 let is_host = !self.multiplayer || self.my_pid == 1;
-                if let Some((slot_idx, mutation)) = teamsetup_ui::handle_teamsetup_press(
+                if let Some((slot_idx, mutation)) = teamsetup_ui::handle_teamsetup_press_xy(
                     &mut self.teamsetup_ui,
                     &mut self.slots,
                     ts,
@@ -923,7 +1068,7 @@ impl LanChatroomState {
         if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
             if point_in_rect(ts, x, y) {
                 self.chat_input.set_focused(false);
-                let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
+                let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(16.0);
                 if let Some(idx) = hit_test_row(ts, row_h, 0, self.slots.len(), x, y) {
                     self.selected_slot = Some(idx);
                     let race_req = self.cycle_slot_multi(idx, x, ts);
@@ -1112,6 +1257,30 @@ impl LanChatroomState {
         Some(format!("{team} | {who} | {race} | {}%", s.handicap))
     }
 
+    /// `FUN_6f2bcd60`（屏 11 槽 55）：按偏好 `0x4e` 经 `FUN_6f2a1f40` 解析 `[ChatFonts]` 路径，
+    /// 并从 `[FontHeights] ChatroomChatEditBox` 读取字号（语料 `0.015`；MENU-EV9 §B / 契约 MF-2）。
+    pub fn sync_chat_font(
+        &mut self,
+        pref_4e: u32,
+        misc_ui: &MiscUiConfig,
+        master_font_path: &str,
+    ) {
+        let resolved = resolve_chat_font_6f2a1f40(pref_4e, misc_ui, master_font_path);
+        self.chat_font_path = resolved.path;
+        self.chat_edit_height_ui = misc_ui.chatroom_editbox_height();
+    }
+
+    /// 屏 11 `ChatEditBox` 主文字帧 `+0x254` 生效字号（UI 域 y 单位）：
+    /// `EditTextHeight > 0` 走分支 1 压倒；否则按 `FUN_6f0b0350` 写入 8 帧 `+0x30`（`+0x34=0`）
+    /// 走分支 2 句柄量化回算高（Y=600 `0x3c75c290` / 15px，Y=768 `0x3c733334` / 19px）。
+    pub fn resolved_chat_edit_height_ui(&self, viewport_y: f32) -> f32 {
+        if self.chat_input.text_height > 0.0 {
+            self.chat_input.text_height
+        } else {
+            screen_root_quantized_height_ui(self.chat_edit_height_ui, viewport_y).1
+        }
+    }
+
     /// 构建屏 11 `WidgetRenderOverlay`（聊天光标＋MapInfo 图标/小地图＋TeamSetup 槽位行）。
     pub fn build_render_overlay(
         &self,
@@ -1121,19 +1290,48 @@ impl LanChatroomState {
         host: LayoutRect,
         ui_scale: f32,
     ) -> WidgetRenderOverlay<'static> {
+        self.build_render_overlay_xy(arena, tree, root, host, UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::build_render_overlay`]。
+    pub fn build_render_overlay_xy(
+        &self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+    ) -> WidgetRenderOverlay<'static> {
         let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
-        let rects = layout_px_rects_with_widgets(arena, tree, root, host, ui_scale, &ov);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &ov);
+        let viewport_y = host.c[2] - host.c[0];
         if let Some(r) = find_rect_by_name(arena, &rects, "ChatEditBox") {
-            ov.editbox_caret =
-                editbox_caret_overlay(&self.chat_input, "ChatEditBox", tree, r, ui_scale);
-            // C10 滚动承载携出面（屏 11，同屏 8 注记）。
-            ov.editbox_scroll = Some(editbox_text_overlay_scroll(&self.chat_input, r, ui_scale));
+            // MENU-EV9 §B（契约 MF-2）：屏 11 `ChatEditBox`（`SLASHCHATBOX`）走
+            // `FUN_6f2a1f40`（`chat_font_path`）＋`[FontHeights] ChatroomChatEditBox = 0.015`
+            // → `FUN_6f0b0350` 写 8 帧 `+0x30`、`+0x34 = 0` → 分支 2 句柄量化回算高。
+            let font_h = self.resolved_chat_edit_height_ui(viewport_y);
+            ov.editbox_caret = editbox_caret_overlay_xy(
+                &self.chat_input,
+                "ChatEditBox",
+                tree,
+                r,
+                ui_scale,
+                font_h,
+            );
+            // C10 滚动承载携出面（屏 11，同屏 8 注记）＋MF-2 字体路径携出。
+            ov.editbox_scroll = Some(editbox_text_overlay_scroll_xy(
+                &self.chat_input,
+                r,
+                ui_scale,
+                font_h,
+            ));
+            ov.editbox_font_path = Some(self.chat_font_path.clone());
         }
         // 当真实 `PlayerSlot.fdf` 模板已装载时，由 `teamsetup_ui::composite_teamsetup`
         // 承载全部控件与标题（不再叠旧纯文本占位行）；无模板的单测环境保留兼容占位行。
         if self.teamsetup_ui.template.is_none() {
             if let Some(ts_rect) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
-                let row_h = (ROW_HEIGHT_UI * ui_scale).max(16.0);
+                let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(16.0);
                 let max_vis = ((ts_rect[3] - ts_rect[1]) / row_h).floor().max(0.0) as usize;
                 let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
                 for (idx, _) in self.slots.iter().enumerate().take(max_vis) {
@@ -1211,14 +1409,35 @@ fn point_in_rect(r: [f32; 4], x: f32, y: f32) -> bool {
 
 /// `CEditBox` 光标帧出字描述（`+0x258`＝`'|'` 字形帧；E-0315 C5 光标面收口）：
 /// 光标帧隐藏（未聚焦／闪烁隐相）→ `None`；容器＝编辑框矩形按 `UpdateTextInset` 内缩；
-/// 字体＝主文字帧同链（缺省档，E-0334 C1/C6）；色＝FDF `EditCursorColor`（缺省 ctor 白）。
+/// 字体＝主文字帧同链（由调用方按屏根分支 2／`EditTextHeight` 分支 1／屏 11 `FUN_6f2bcd60`
+/// `ChatroomChatEditBox=0.015` 求解传入，MENU-EV9 §A/§B）；色＝FDF `EditCursorColor`（缺省 ctor 白）。
 /// `r`＝编辑框自身像素矩形，`frame_name`＝其帧名（取 FDF 节点读光标色）。
+#[allow(dead_code)]
 pub(in crate::menuflow) fn editbox_caret_overlay(
     eb: &EditBoxState,
     frame_name: &str,
     tree: &FrameTree,
     r: [f32; 4],
     ui_scale: f32,
+    font_height_ui: f32,
+) -> Option<EditBoxCaretOverlay> {
+    editbox_caret_overlay_xy(
+        eb,
+        frame_name,
+        tree,
+        r,
+        UiScale::uniform(ui_scale),
+        font_height_ui,
+    )
+}
+
+pub(in crate::menuflow) fn editbox_caret_overlay_xy(
+    eb: &EditBoxState,
+    frame_name: &str,
+    tree: &FrameTree,
+    r: [f32; 4],
+    ui_scale: UiScale,
+    font_height_ui: f32,
 ) -> Option<EditBoxCaretOverlay> {
     let node = tree
         .nodes()
@@ -1227,28 +1446,38 @@ pub(in crate::menuflow) fn editbox_caret_overlay(
     EditBoxCaretOverlay::new(
         eb.caret_visible,
         eb.text[..eb.cursor.min(eb.text.len())].to_string(),
-        eb.container_rect_px(r, ui_scale),
-        EDITBOX_TEXT_FONT_HEIGHT_UI,
+        eb.container_rect_px_xy(r, ui_scale),
+        font_height_ui,
         editbox_cursor_color(node),
     )
 }
 
-/// `CEditBox` 主文字帧 `+0x254` 出字描述（C10 滚动承载携出面；2026-12-06
-/// M-TEXT-3）：屏 8/11 局域网编辑框无 FrameFont/文字属性（E-0334 C4——
-/// `PlayerNameEditBox` 三通道负结论；`ChatEditBox` 同带）⇒ 字号＝缺省档
-/// [`EDITBOX_TEXT_FONT_HEIGHT_UI`]、色＝ctor 缺省白；容器＝`UpdateTextInset`
-/// 内缩矩形（同 [`editbox_caret_overlay`]）。滚动载体＝ctor 缺省种子（持久槽
-/// 缺口登记——editbox.rs 模块注记）。消费面＝走查光标站滚动位移解析
-/// （`WidgetRenderOverlay::editbox_scroll`）与 runtime 局域网直发站主文字。
+/// `CEditBox` 主文字帧 `+0x254` 出字描述（C10 滚动承载携出面；2026-12-06 M-TEXT-3；
+/// 字号自 2026-12-08 MENU-FONT-W 按 MENU-EV9 §A/§B 传入：屏 8 `StandardFrameTemplate`
+/// 分支 2 量化高、屏 11 `FontHeights\ChatroomChatEditBox=0.015` 分支 2 量化高）。
+/// 色＝ctor 缺省白；容器＝`UpdateTextInset` 内缩矩形（同 [`editbox_caret_overlay`]）。
+/// 滚动载体＝ctor 缺省种子（持久槽缺口登记——editbox.rs 模块注记）。消费面＝走查光标站
+/// 滚动位移解析（`WidgetRenderOverlay::editbox_scroll`）与 runtime 局域网直发站主文字。
+#[allow(dead_code)]
 pub(in crate::menuflow) fn editbox_text_overlay_scroll(
     eb: &EditBoxState,
     r: [f32; 4],
     ui_scale: f32,
+    font_height_ui: f32,
+) -> EditBoxTextOverlay {
+    editbox_text_overlay_scroll_xy(eb, r, UiScale::uniform(ui_scale), font_height_ui)
+}
+
+pub(in crate::menuflow) fn editbox_text_overlay_scroll_xy(
+    eb: &EditBoxState,
+    r: [f32; 4],
+    ui_scale: UiScale,
+    font_height_ui: f32,
 ) -> EditBoxTextOverlay {
     EditBoxTextOverlay {
         text: eb.text.clone(),
-        container_px: eb.container_rect_px(r, ui_scale),
-        font_height_ui: EDITBOX_TEXT_FONT_HEIGHT_UI,
+        container_px: eb.container_rect_px_xy(r, ui_scale),
+        font_height_ui,
         color: [1.0; 4],
         scroll: Some(
             crate::render::frameui::editbox_scroll_e0334b::EditBoxScrollCarrier::from_editbox(
@@ -1879,10 +2108,17 @@ mod tests {
             f.cjk_cache.is_some(),
             "CJK face 应装载成功（Fonts\\dfst-m3u.ttf）"
         );
+        // 旧锚核实（2026-12-08 MENU-FONT-W，E-0334 增补 MENU-EV9 §A / E2.chain_600_stdroot）：
+        // 屏 8 屏根 `LocalMultiplayerJoin` 继承 `StandardFrameTemplate`（`FrameFont "MasterFont", 0.015`），
+        // `PlayerNameEditBox` 出字走屏根继承链分支 2（Y=600 句柄回算高 `0x3c75c290` / 15px，替代旧缺省档 0.012 / 12px）。
+        let viewport_y = m.host.c[2] - m.host.c[0];
+        let (expected_px, expected_h_ui) =
+            screen_root_quantized_height_ui(0.015, viewport_y);
         let px_h = crate::font::metrics::pixel_height_e0236(
-            crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI * m.ui_scale(),
+            expected_h_ui * m.ui_scale(),
             crate::menuflow::MENU_Y_SCALE,
         );
+        assert_eq!(px_h as u32, expected_px, "Y={viewport_y} 屏根分支 2 像素高应为 15px");
         let atlas = f.atlas.borrow();
         for ch in ['玩', '家'] {
             let key_cjk = crate::render::glyph_cache_key(px_h, ch) | (1u32 << 31);
@@ -1894,6 +2130,95 @@ mod tests {
             assert!(
                 atlas.placement(key_main).is_none(),
                 "{ch}@{px_h}: 编辑框字形不应走主 face（FRIZQT 缺字方块）"
+            );
+        }
+    }
+
+    /// MENU-EV9（契约 MF-2 / MF-3）活 `MenuRuntime` 端到端验收：
+    /// 1. 屏 2 `MainMenuFrame` 版本串 `"1.27.0.52240"`（类III 无名代码建帧）走屏根分支 2
+    ///    `dfst @ 15px`（图集带 bit31 键，不走 FRIZQT 主面）；
+    /// 2. 屏 11 `GameChatroom ChatEditBox` 经 `UI\MiscUI.txt`＋`FUN_6f2a1f40` 换接（`0.015` / 15px）：
+    ///    偏好 `0x4e = 0`（`ChatFont0 = dfst`）出中文 `"聊天"` 落 bit31 槽；
+    ///    偏好 `0x4e = 2`（`ChatFont2 = frizqt__`）出 `"zz"` 落 FRIZQT 主面（无 bit31）。
+    #[cfg(feature = "fontraster")]
+    #[test]
+    fn e2e_version_string_dfst_and_screen11_chat_editbox_pref_4e_switch() {
+        if !test_corpus_ready() {
+            return;
+        }
+        let mut m = assemble_lan_test_menu();
+        assert_eq!(m.rt.mgr.current, Some(2));
+        assert_eq!(
+            m.misc_ui.font_texture.as_deref(),
+            Some("dfst-m3u.ttf"),
+            "装配期应装载 UI\\MiscUI.txt"
+        );
+        {
+            let f = m.font.as_ref().expect("fontraster 门内应有 FontRuntime");
+            let atlas = f.atlas.borrow();
+            for ch in ['1', '2', '7', '0', '5', '4', '.'] {
+                let key_cjk = crate::render::glyph_cache_key(15, ch) | (1u32 << 31);
+                let key_main = crate::render::glyph_cache_key(15, ch);
+                assert!(
+                    atlas.placement(key_cjk).is_some(),
+                    "版本串 {ch}@15 应由 dfst (bit31) 出字"
+                );
+                assert!(
+                    atlas.placement(key_main).is_none(),
+                    "版本串 {ch}@15 不应走 FRIZQT 主面"
+                );
+            }
+        }
+        // 进入屏 11（pref 0x4e 缺省 0 → ChatFont0 = Fonts\dfst-m3u.ttf @ 0.015 / 15px）
+        m.switch_with_audio(11, "test-screen11-pref0");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        assert_eq!(
+            m.lan_chatroom.as_ref().unwrap().chat_font_path,
+            "Fonts\\dfst-m3u.ttf"
+        );
+        for ch in "聊天".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        m.refresh();
+        {
+            let f = m.font.as_ref().unwrap();
+            let atlas = f.atlas.borrow();
+            for ch in ['聊', '天'] {
+                let key_cjk = crate::render::glyph_cache_key(15, ch) | (1u32 << 31);
+                let key_main = crate::render::glyph_cache_key(15, ch);
+                assert!(
+                    atlas.placement(key_cjk).is_some(),
+                    "屏 11 pref 0 {ch}@15 应走 dfst (bit31)"
+                );
+                assert!(
+                    atlas.placement(key_main).is_none(),
+                    "屏 11 pref 0 {ch}@15 不应走主面"
+                );
+            }
+        }
+        // 切偏好 0x4e = 2 → ChatFont2 = Fonts\frizqt__.ttf，重入屏 11 应走 FRIZQT 主面
+        m.rt.prefs.write_int(crate::font::misc_ui::CHAT_FONT_PREF_ID, 2);
+        m.switch_with_audio(11, "test-screen11-pref2");
+        assert_eq!(
+            m.lan_chatroom.as_ref().unwrap().chat_font_path,
+            "Fonts\\frizqt__.ttf"
+        );
+        if let Some(chat) = m.lan_chatroom.as_mut() {
+            chat.chat_input.set_text("zz");
+        }
+        m.refresh();
+        {
+            let f = m.font.as_ref().unwrap();
+            let atlas = f.atlas.borrow();
+            let key_main = crate::render::glyph_cache_key(15, 'z');
+            let key_cjk = key_main | (1u32 << 31);
+            assert!(
+                atlas.placement(key_main).is_some(),
+                "屏 11 pref 2 'z'@15 应走 FRIZQT 主面"
+            );
+            assert!(
+                atlas.placement(key_cjk).is_none(),
+                "屏 11 pref 2 'z'@15 不应走 CJK bit31 槽"
             );
         }
     }

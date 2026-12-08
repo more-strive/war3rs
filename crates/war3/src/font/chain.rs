@@ -106,8 +106,9 @@ pub enum FontNameSource {
     /// （[`FontLoadFailure::EmptyName`]）。
     DefaultEmpty,
     /// ③运行期覆写钩（`DAT_6fbb9ca8`，帧 +0x54 非零时回调填缓冲）——
-    /// **E-0275③ 负结论**：该钩静态无安装方（六写形全零），纯原版二进制该
-    /// 通道恒死（再打包插件非原版行为）；模型保留通道形状以承载证据原貌。
+    /// **E-0275③ 旧负结论（后经 E-0334 增补 MENU-EV9 勘误一改判）**：`DAT_6fbb9ca8` 实由
+    /// `CGlueMgr` ctor `0x6f2a7951` 经唯一写站 `0x6f090bc0` 静态安装 `FUN_6f2b7040`（skin 查表回调）；
+    /// 新纯核与真字节 4 门组合见 [`super::screen_root_chain::apply_frame_font_6f0959a0`]。
     RuntimeHook(String),
 }
 
@@ -465,10 +466,13 @@ pub enum FontHeightSelection {
 /// （`DAT_6fbbd35c`，由 LANGID 判别——[`crate::font::locale_flag`] 单源）不参与
 /// 高链，只参与对步进宽域（E-0334 事实⑦）。
 ///
-/// 前提注记（E-0334 未决③，不猜）：分支 4 成立的前提是**链上各帧柄/字号皆
-/// 0**；真实屏根帧是否自设字体未取证——若自设则链止于分支 2（高＝柄像素高
-/// 换算），缺省不是 0.012。现产品按「根帧柄/字号皆 0」承载（与既有
-/// [`resolve_font_selection`] 缺省档回退同前提）。
+/// 前提注记（E-0334 未决③ → **MENU-EV9 §A 定谳闭合**）：
+/// 11 个继承 `StandardFrameTemplate` 的本地屏根与 2 个 `BattleNetFrameTemplate` 屏根经
+/// `FUN_6f06ea10`→`FUN_6f0959a0`（勘误一 `[0x6fbb9ca8]=FUN_6f2b7040` 静态安装）在屏根
+/// 写 `+0x30 = Fonts\dfst-m3u.ttf`、`+0x34 = 0`，故其子帧无自有字号时止于**分支 2**
+/// （Y=600 → `15px / 0x3c75c290`，Y=768 → `19px / 0x3c733334`）；分支 4 缺省 `0.012f`
+/// 仅在无模板裸根（如 `CTitle`）生效，且槽 0 已被 `FUN_6f0280e0` 覆写为 `[Misc] FontTexture`
+/// （勘误二）。屏根继承与无名帧分流纯核见 [`super::screen_root_chain`]。
 pub fn resolve_font_height(
     own: FrameHeightFacet,
     ancestors: &[FrameHeightFacet],

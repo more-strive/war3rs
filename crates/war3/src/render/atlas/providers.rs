@@ -82,25 +82,56 @@ impl<'a> AtlasGlyphProvider<'a> {
         self.font_file.as_deref()
     }
 
-    /// 编辑框（`CEditBox`）出字面：**缺省档字体的面路由**（2026-12-08 用户报障
-    /// 「创建游戏进去的输入框（用户名称）输入中文显示方框」）。
+    /// 编辑框（`CEditBox`）出字面：**屏根继承／槽 0 覆写后的 dfst 路由**（2026-12-08 R129
+    /// 用户报障修复；R130 MENU-EV9 获完整二进制机制实证）。
     ///
-    /// 依据（全部在库，零新取证）：
-    /// - 编辑框主文字帧 `+0x254` ctor 终态柄/字号＝0，且本地屏编辑框
-    ///   `PlayerNameEditBox`／`GamePortEditBox` 语料无 `EditTextFrame`（E-0334
-    ///   事实①、契约 C1/C4）⇒ 出字按父链落**缺省档**；
-    /// - 中文语料 `UI\war3skins.txt` `[Default]` 六键（MasterFont/MessageFont/
-    ///   ChatFont/EscMenuTextFont/InfoPanelTextFont/TextTagFont）全部＝
-    ///   `Fonts\dfst-m3u.ttf`（E-0275 事实②/⑦）⇒ 缺省档在本语料实际 face＝dfst；
-    /// - 用户令 2026-11-19「跟随本机实测行为」：本机原版编辑框输入中文正常显示。
+    /// 依据（E-0334 增补 MENU-EV9 §A/§C 勘误一二）：
+    /// - 屏 3 `GamePortEditBox`／屏 8 `PlayerNameEditBox` 无 `EditTextFrame`、无 `EditTextHeight`，
+    ///   但屏根继承 `StandardFrameTemplate`（`DecorateFileNames + FrameFont "MasterFont", 0.015`），
+    ///   经 `CGlueMgr` ctor 静态安装的 `DAT_6fbb9ca8 = FUN_6f2b7040` 解析为 `Fonts\dfst-m3u.ttf`
+    ///   写入屏根 `+0x30`（分支 2）；
+    /// - 无模板裸根落槽 0 分支 4，全局缺省槽 0/1 亦由 `FUN_6f0280e0` 读 `UI\MiscUI.txt [Misc] FontTexture`
+    ///   覆写为 `Fonts\dfst-m3u.ttf`（勘误二）。
     ///
-    /// 帧名门（[`Self::cjk_takeover`]）不适用：编辑框无帧字体名可判，故本面只看
-    /// CJK face 是否在场；缺席（装载失败降级）＝主 face，豆腐面如实不造替身。
-    /// 只作用于编辑框出字（正文/光标/滚动测宽），FDF TEXT 帧路径不变。
+    /// 帧名门（[`Self::cjk_takeover`]）不适用：编辑框主文字帧 `+0x254` 无自有帧字体名，故本面按
+    /// CJK face 是否在场路由；缺席（装载失败降级）＝主 face，豆腐面如实不造替身。
     pub fn editbox_face_view(&self) -> FaceView<'_, 'a> {
         FaceView {
             provider: self,
             cjk: self.cjk_cache.is_some(),
+        }
+    }
+
+    /// 11 站无名代码建帧（类II 5 宿主 9 站＋类III 2 宿主 2 站，如 `CMainMenu+0x24c` 版本串、
+    /// `CTitle` `"Warcraft III"`）出字面（MENU-EV9 §C.4 / 契约 MF-3）：
+    /// 中文语料下两路父链终点（`StandardFrameTemplate` 屏根分支 2 `MasterFont→dfst @ ~0.015f`、
+    /// 裸根槽 0 分支 4 `[Misc] FontTexture→dfst @ 0.012f`）全落 `Fonts\dfst-m3u.ttf`；
+    /// CJK face 缺席时如实降级为主 face。
+    pub fn unnamed_code_frame_face_view(&self) -> FaceView<'_, 'a> {
+        FaceView {
+            provider: self,
+            cjk: self.cjk_cache.is_some(),
+        }
+    }
+
+    /// 按已解析字体路径路由 face 视图（MENU-EV9 §B / 契约 MF-2：屏 11 `GameChatroom ChatEditBox`
+    /// 消费 `FUN_6f2a1f40` 产物——偏好 `0x4e = 2` 解析出 `Fonts\frizqt__.ttf` 走主 face，
+    /// `pref 0x4e = 0` 或越界回退 `MasterFont` 解析出 `Fonts\dfst-m3u.ttf` 走 CJK face）。
+    ///
+    /// 未决边界（MENU-EV9 §D 未决①）：`ChatFont1/3/4`（`dffn_b31`/`tt5500m_`/`DFHeiMd`）
+    /// 真字体装载尚未接入 `FontRuntime`，非 FRIZQT 路径当前复用 CJK face（缺席退主 face）。
+    pub fn face_view_for_font_path(&self, font_path: &str) -> FaceView<'_, 'a> {
+        let base = font_path.rsplit(['\\', '/']).next().unwrap_or(font_path);
+        let is_frizqt = base.eq_ignore_ascii_case(crate::font::FRIZQT_TTF)
+            || self.font_file.as_deref().is_some_and(|f| {
+                f.eq_ignore_ascii_case(font_path)
+                    || f.rsplit(['\\', '/'])
+                        .next()
+                        .is_some_and(|fb| fb.eq_ignore_ascii_case(base))
+            });
+        FaceView {
+            provider: self,
+            cjk: !is_frizqt && self.cjk_cache.is_some(),
         }
     }
 

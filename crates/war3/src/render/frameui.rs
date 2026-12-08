@@ -74,7 +74,7 @@
 use std::collections::HashMap;
 
 use crate::fdf::cframe::{FrameArena, FrameId};
-use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
+use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, UiScale, ANCHOR_SLOT_COUNT};
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use crate::render::texture::{ui_texture_flags, UI_TEXTURE_FLAGS_BASE, UI_TEXTURE_FLAGS_TILE_BITS};
 use std::borrow::Cow;

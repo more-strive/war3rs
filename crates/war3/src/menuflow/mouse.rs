@@ -20,7 +20,7 @@ use crate::game_input::route::{
 use crate::game_input::source::{InputOrigin, NormalizedInput};
 use crate::glue::mousehit::{self, HitCandidate};
 use crate::input_ring::RingEntry;
-use crate::render::layout_px_rects;
+use crate::render::layout_px_rects_xy;
 
 use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE};
 
@@ -67,7 +67,7 @@ fn feed_button_routed(
         if pressed {
             let now = m.rt.timer_clock_secs;
             let host = m.host;
-            let ui_scale = m.ui_scale();
+            let ui_scale = m.ui_scale_xy();
             let confirm_hit =
                 (|| -> Option<Option<super::options_widgets::OptionsWidgetEffect>> {
                     let ow = m.options_widgets.as_mut()?;
@@ -77,7 +77,7 @@ fn feed_button_routed(
                     let (ctree, croot) = (ow.confirm_tree.as_ref()?, ow.confirm_root?);
                     let overlay =
                         crate::render::WidgetRenderOverlay::adaptive(ow.text_measurer.map(|h| h.0));
-                    let crects = crate::render::layout_px_rects_with_widgets(
+                    let crects = crate::render::layout_px_rects_with_widgets_xy(
                         &m.rt.mgr.arena,
                         ctree,
                         croot,
@@ -108,7 +108,7 @@ fn feed_button_routed(
             let press_effects = {
                 let slot = m.slots.get(3).and_then(|s| s.as_ref());
                 match (slot, m.options_widgets.as_mut()) {
-                    (Some(slot), Some(ow)) => ow.handle_mouse_press(
+                    (Some(slot), Some(ow)) => ow.handle_mouse_press_xy(
                         &m.rt.mgr.arena,
                         &slot.tree,
                         slot.root,
@@ -139,11 +139,11 @@ fn feed_button_routed(
         match m.rt.mgr.current {
             Some(8) if pressed && mask == 1 => {
                 let host = m.host;
-            let ui_scale = m.ui_scale();
+                let ui_scale = m.ui_scale_xy();
                 let handled = {
                     let slot = m.slots.get(8).and_then(|s| s.as_ref());
                     match (slot, m.lan_join.as_mut()) {
-                        (Some(slot), Some(lj)) => lj.handle_mouse_press(
+                        (Some(slot), Some(lj)) => lj.handle_mouse_press_xy(
                             &m.rt.mgr.arena,
                             &slot.tree,
                             slot.root,
@@ -163,7 +163,7 @@ fn feed_button_routed(
             Some(9) if mask == 1 => {
                 if pressed {
                     let host = m.host;
-            let ui_scale = m.ui_scale();
+                    let ui_scale = m.ui_scale_xy();
                     let extras_handled = {
                         let slot = m.slots.get(9).and_then(|s| s.as_ref());
                         match (
@@ -174,7 +174,7 @@ fn feed_button_routed(
                             (Some(slot), Some(ex), Some(ml)) => {
                                 let adv_visible = ml.panel_mode
                                     == crate::glue::teamsetup::SkirmishPanelMode::AdvancedOptions;
-                                ex.handle_mouse_press(
+                                ex.handle_mouse_press_xy(
                                     &m.rt.mgr.arena,
                                     &slot.tree,
                                     slot.root,
@@ -203,11 +203,11 @@ fn feed_button_routed(
             }
             Some(11) if pressed && mask == 1 => {
                 let host = m.host;
-                let ui_scale = m.ui_scale();
+                let ui_scale = m.ui_scale_xy();
                 let (handled, mutation) = {
                     let slot = m.slots.get(11).and_then(|s| s.as_ref());
                     match (slot, m.lan_chatroom.as_mut()) {
-                        (Some(slot), Some(chat)) => chat.handle_mouse_press_ex(
+                        (Some(slot), Some(chat)) => chat.handle_mouse_press_ex_xy(
                             &m.rt.mgr.arena,
                             &slot.tree,
                             slot.root,
@@ -250,7 +250,7 @@ fn feed_button_routed(
             // （Add/Delete 钮点击因此照常分派到 case 7/8——原版失焦同样先于点按钮）。
             Some(4) if pressed && mask == 1 => {
                 let host = m.host;
-                let ui_scale = m.ui_scale();
+                let ui_scale = m.ui_scale_xy();
                 #[cfg(feature = "fontraster")]
                 let overlay = crate::render::WidgetRenderOverlay::adaptive(
                     m.text_measurer.as_ref().map(|mm| mm.handle().0),
@@ -260,7 +260,7 @@ fn feed_button_routed(
                 let handled = {
                     let slot = m.slots.get(4).and_then(|s| s.as_ref());
                     match (slot, m.sp_profile.as_mut()) {
-                        (Some(slot), Some(pb)) => super::sp_profile::editbox_rect_px(
+                        (Some(slot), Some(pb)) => super::sp_profile::editbox_rect_px_xy(
                             &m.rt.mgr.arena,
                             &slot.tree,
                             slot.root,
@@ -283,7 +283,7 @@ fn feed_button_routed(
     if let Some(cur @ (5 | 6 | 9 | 10 | 13 | 14)) = m.rt.mgr.current {
         if !m.dialog_visible() && pressed && mask == 1 {
             let host = m.host;
-            let ui_scale = m.ui_scale();
+            let ui_scale = m.ui_scale_xy();
             let now_ms = (m.rt.timer_clock_secs.max(0.0) * 1000.0) as u32;
             let outcome = {
                 let slot = m.slots.get(cur as usize).and_then(|s| s.as_ref());
@@ -297,7 +297,7 @@ fn feed_button_routed(
                     _ => None,
                 };
                 match (slot, ml) {
-                    (Some(slot), Some(ml)) => ml.handle_click(
+                    (Some(slot), Some(ml)) => ml.handle_click_xy(
                         &m.rt.mgr.arena,
                         &slot.tree,
                         slot.root,
@@ -386,11 +386,11 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
     }
     if m.rt.mgr.current == Some(3) {
         let host = m.host;
-        let ui_scale = m.ui_scale();
+        let ui_scale = m.ui_scale_xy();
         let move_effects = {
             let slot = m.slots.get(3).and_then(|s| s.as_ref());
             match (slot, m.options_widgets.as_mut()) {
-                (Some(slot), Some(ow)) => ow.handle_mouse_move(
+                (Some(slot), Some(ow)) => ow.handle_mouse_move_xy(
                     &m.rt.mgr.arena,
                     &slot.tree,
                     slot.root,
@@ -409,12 +409,12 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
     }
     if m.rt.mgr.current == Some(9) {
         let host = m.host;
-        let ui_scale = m.ui_scale();
+        let ui_scale = m.ui_scale_xy();
         let moved = {
             let slot = m.slots.get(9).and_then(|s| s.as_ref());
             match (slot, m.lan_create_extras.as_mut()) {
                 (Some(slot), Some(ex)) => {
-                    ex.handle_mouse_move(&m.rt.mgr.arena, &slot.tree, slot.root, host, ui_scale, x)
+                    ex.handle_mouse_move_xy(&m.rt.mgr.arena, &slot.tree, slot.root, host, ui_scale, x)
                 }
                 _ => false,
             }
@@ -446,7 +446,8 @@ fn update_hover(m: &mut MenuRuntime, x: f32, y: f32) {
     let next: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
         let cur = cur?;
         let slot = m.slots.get(cur as usize)?.as_ref()?;
-        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale());
+        let rects =
+            layout_px_rects_xy(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale_xy());
         let cands = registered_candidates(m, cur, &rects);
         // 禁用控件不入悬停域（CControl 使能位门=E-0244 槽14 基座门 ∧
         // 域A(2) 高亮支——禁用态无 MouseEnter 输入）。
@@ -480,7 +481,8 @@ fn update_pressed(m: &mut MenuRuntime, down: bool, x: f32, y: f32) {
     let target: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
         let cur = cur?;
         let slot = m.slots.get(cur as usize)?.as_ref()?;
-        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale());
+        let rects =
+            layout_px_rects_xy(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale_xy());
         let cands = registered_candidates(m, cur, &rects);
         // 禁用控件不入按压高亮域（同悬停门）。
         topmost_at(&cands, x, y)
@@ -514,7 +516,7 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
             if let Some(slot) = m.slots[cur as usize].as_ref() {
                 let root = slot.root;
                 let host = m.host;
-                let ui_scale = m.ui_scale();
+                let ui_scale = m.ui_scale_xy();
                 let arena = &m.rt.mgr.arena;
                 let tree = &slot.tree;
                 let ml_opt = match cur {
@@ -526,7 +528,7 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
                     14 => m.load_saved_list.as_mut(),
                     _ => None,
                 };
-                ml_opt.is_some_and(|ml| ml.handle_wheel(arena, tree, root, host, ui_scale, delta))
+                ml_opt.is_some_and(|ml| ml.handle_wheel_xy(arena, tree, root, host, ui_scale, delta))
             } else {
                 false
             }
@@ -597,16 +599,22 @@ fn consume_click(
         );
         #[cfg(not(feature = "fontraster"))]
         let ov = crate::render::WidgetRenderOverlay::adaptive(None);
-        crate::render::frameui::layout_px_rects_with_widgets(
+        crate::render::frameui::layout_px_rects_with_widgets_xy(
             &m.rt.mgr.arena,
             &slot.tree,
             slot.root,
             m.host,
-            m.ui_scale(),
+            m.ui_scale_xy(),
             &ov,
         )
     } else {
-        layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale())
+        layout_px_rects_xy(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            m.ui_scale_xy(),
+        )
     };
     let cands = registered_candidates(m, cur, &rects);
     let Some(top) = topmost_at(&cands, press.0 as f32, press.1 as f32) else {
@@ -811,12 +819,12 @@ fn try_click_war3_dialog(m: &mut MenuRuntime, x: f32, y: f32) -> bool {
     );
     #[cfg(not(feature = "fontraster"))]
     let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(None);
-    let rects = crate::render::frameui::layout_px_rects_with_widgets(
+    let rects = crate::render::frameui::layout_px_rects_with_widgets_xy(
         &m.rt.mgr.arena,
         tree,
         root,
         m.host,
-        m.ui_scale(),
+        m.ui_scale_xy(),
         &dlg_ov,
     );
     let mut hit_key: Option<u32> = None;
@@ -937,7 +945,7 @@ pub(crate) fn close_war3_dialog(m: &mut MenuRuntime, payload: u32, flag: u32) {
 /// 装配期候选表行（`MOUSE-CANDIDATES`：槽55 注册控件∧布局矩形——交付
 /// 「实际可操作控件清单」；测试坐标来源=此行机器可读）。
 pub(crate) fn print_candidates(m: &MenuRuntime, screen: u8, tree: &FrameTree, root: FrameId) {
-    let rects = layout_px_rects(&m.rt.mgr.arena, tree, root, m.host, m.ui_scale());
+    let rects = layout_px_rects_xy(&m.rt.mgr.arena, tree, root, m.host, m.ui_scale_xy());
     let cands = registered_candidates(m, screen, &rects);
     for c in &cands {
         let name = frame_label(&m.rt.mgr.arena, c.frame);

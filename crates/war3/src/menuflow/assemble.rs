@@ -783,6 +783,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         lan_create_extras: None,
         lm_load_list: None,
         lan_chatroom: None,
+        misc_ui: crate::font::misc_ui::MiscUiConfig::default(),
         lan_gamename_template: "%s's Game".to_string(),
         lan_error_strings: HashMap::new(),
     };
@@ -821,9 +822,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             if let Some(cjk) = f.cjk_cache {
                 provider = provider.with_cjk_cache(cjk);
             }
-            menu.text_measurer = Some(super::text_measurer::SharedTextMeasurer::new(
+            menu.text_measurer = Some(super::text_measurer::SharedTextMeasurer::new_xy(
                 provider,
-                super::runtime::ui_scale_of(&menu.host),
+                super::runtime::ui_scale_xy_of(&menu.host),
                 super::MENU_Y_SCALE,
             ));
         }
@@ -964,7 +965,26 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         lml.text_measurer = meas;
         menu.lm_load_list = Some(lml);
 
-        menu.lan_chatroom = Some(super::lan::LanChatroomState::default());
+        // MENU-EV9 §B（契约 MF-2）：从生效 MPQ 链读槽 0xd `UI\MiscUI.txt`
+        // （[Misc] FontTexture / [ChatFonts] 5 档 / [FontHeights] 15 核心键），
+        // 供屏 11 `GameChatroom ChatEditBox` 经 `FUN_6f2a1f40`（偏好 0x4e）＋
+        // `FontHeights\ChatroomChatEditBox = 0.015` 消费。
+        menu.misc_ui = chain_read(
+            &mut menu.chain,
+            &menu.gamedir,
+            crate::font::misc_ui::MISCUI_PATH,
+        )
+        .ok()
+        .map(|b| crate::font::misc_ui::MiscUiConfig::from_miscdata(&b))
+        .unwrap_or_default();
+        let mut lan_chatroom = super::lan::LanChatroomState::default();
+        let pref_4e = menu
+            .rt
+            .prefs
+            .read_int(crate::font::misc_ui::CHAT_FONT_PREF_ID)
+            .max(0) as u32;
+        lan_chatroom.sync_chat_font(pref_4e, &menu.misc_ui, crate::font::WAR3SKINS_DFST_PATH);
+        menu.lan_chatroom = Some(lan_chatroom);
         menu.lan_gamename_template = resolve_str("GAMENAME");
         for key in [
             "NETERROR_NOPLAYERNAMESPECIFIED",

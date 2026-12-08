@@ -543,12 +543,21 @@ pub fn text_markup_quads_e0224_anchored(
 /// 0.001/−0.001 两读法同值）。**y 轴语义**：FDF 值在 y-up 布局系（语料
 /// −0.001=y 向下），返回 **y-up 位移**——消费方转屏幕 y-down 时取反。
 pub fn shadow_offset_e0234(offset: [f32; 2], ui_scale: f32) -> [f32; 2] {
-    let conv = |v: f32| -> f32 {
-        let scaled = v * ui_scale;
+    shadow_offset_e0234_xy(offset, crate::fdf::layout::UiScale::uniform(ui_scale))
+}
+
+/// 分轴影偏换算（E-0234①：`FUN_6f0d0380` 用 X 分轴 `DAT_6fbbd354`、`FUN_6f0d0310` 用
+/// Y 分轴 `DAT_6fbbd358`；返回 y-up 像素位移）。
+pub fn shadow_offset_e0234_xy(
+    offset: [f32; 2],
+    scale: crate::fdf::layout::UiScale,
+) -> [f32; 2] {
+    let conv = |v: f32, s: f32| -> f32 {
+        let scaled = v * s;
         let half = if scaled < 0.0 { -0.5 } else { 0.5 };
         (scaled + half) as i32 as f32
     };
-    [conv(offset[0]), conv(offset[1])]
+    [conv(offset[0], scale.x), conv(offset[1], scale.y)]
 }
 
 /// 阴影 quad 交织发射（E-0234① FUN_6f0dc380 提交序：**逐条目影先主后**——

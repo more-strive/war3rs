@@ -99,6 +99,7 @@ pub const ROW_ITEM_TEXT_GAP_UI: f32 = 0.005;
 /// UI 域入参换像素：`×ui_scale`（800×600 下 ui_scale=1000，R115 对拍口径）。
 pub mod listbox_layout {
     use super::{LIST_BOX_INSET_UI, LIST_BOX_ROW_GAP_UI, ROW_HEIGHT_UI};
+    use crate::fdf::layout::UiScale;
 
     /// 可见行容量＝`(h−底内缩−顶内缩)/(行高+行距)` 截断（UI 域入参；非负域）。
     pub fn visible_cap_ui(h_ui: f32) -> usize {
@@ -109,12 +110,18 @@ pub mod listbox_layout {
     /// 行 i 的像素矩形（容器像素矩形＋ui_scale；序 `[x0, y0, x1, y1]`）：
     /// `x=+0x204`、`w=w−2×+0x204`、`y=+0x200+i×(+0x230++0x234)`、`h=+0x230`。
     pub fn row_rect_px(container_px: [f32; 4], ui_scale: f32, i: usize) -> [f32; 4] {
-        let inset = LIST_BOX_INSET_UI * ui_scale;
-        let row_h = ROW_HEIGHT_UI * ui_scale;
-        let gap = LIST_BOX_ROW_GAP_UI * ui_scale;
-        let x0 = container_px[0] + inset;
-        let x1 = container_px[2] - inset;
-        let y0 = container_px[1] + inset + (i as f32) * (row_h + gap);
+        row_rect_px_xy(container_px, UiScale::uniform(ui_scale), i)
+    }
+
+    /// 分轴定标版 [`row_rect_px`]（横向内缩乘 `scale.x`，纵向内缩/行高/行距乘 `scale.y`）。
+    pub fn row_rect_px_xy(container_px: [f32; 4], scale: UiScale, i: usize) -> [f32; 4] {
+        let inset_x = LIST_BOX_INSET_UI * scale.x;
+        let inset_y = LIST_BOX_INSET_UI * scale.y;
+        let row_h = ROW_HEIGHT_UI * scale.y;
+        let gap = LIST_BOX_ROW_GAP_UI * scale.y;
+        let x0 = container_px[0] + inset_x;
+        let x1 = container_px[2] - inset_x;
+        let y0 = container_px[1] + inset_y + (i as f32) * (row_h + gap);
         [x0, y0, x1, y0 + row_h]
     }
 
@@ -133,17 +140,34 @@ pub mod listbox_layout {
 /// ＋0.019f 见方——E-0317 增补 S9ROWS-EV Q7 站 0x6f2943f7：图标**左沿**＝行左沿＋0.005f，
 /// 垂直中心＝行垂直中心−0.001f（y-up 取负入屏幕系））。
 pub fn listbox_row_icon_rect_px(row_px: [f32; 4], ui_scale: f32) -> [f32; 4] {
-    let left = row_px[0] + ROW_ITEM_ICON_OFFSET_UI * ui_scale;
-    let cy = (row_px[1] + row_px[3]) * 0.5 - ROW_ITEM_ICON_Y_OFFSET_UI * ui_scale;
-    let size = ROW_ITEM_ICON_SIZE_UI * ui_scale;
-    let half = size * 0.5;
-    [left, cy - half, left + size, cy + half]
+    listbox_row_icon_rect_px_xy(row_px, crate::fdf::layout::UiScale::uniform(ui_scale))
+}
+
+/// 分轴定标版 [`listbox_row_icon_rect_px`]（X 偏移/宽乘 `scale.x`，Y 偏移/高乘 `scale.y`）。
+pub fn listbox_row_icon_rect_px_xy(
+    row_px: [f32; 4],
+    scale: crate::fdf::layout::UiScale,
+) -> [f32; 4] {
+    let left = row_px[0] + ROW_ITEM_ICON_OFFSET_UI * scale.x;
+    let cy = (row_px[1] + row_px[3]) * 0.5 - ROW_ITEM_ICON_Y_OFFSET_UI * scale.y;
+    let w = ROW_ITEM_ICON_SIZE_UI * scale.x;
+    let h = ROW_ITEM_ICON_SIZE_UI * scale.y;
+    let half_h = h * 0.5;
+    [left, cy - half_h, left + w, cy + half_h]
 }
 
 /// 显示名文本左沿像素 x（图标右沿＋`ROW_ITEM_TEXT_GAP_UI`；`3 LEFT→图标 5 RIGHT`，
 /// E-0317 增补 S9ROWS-EV Q7）。
 pub fn listbox_row_text_origin_px(icon_px: [f32; 4], ui_scale: f32) -> f32 {
-    icon_px[2] + ROW_ITEM_TEXT_GAP_UI * ui_scale
+    listbox_row_text_origin_px_xy(icon_px, crate::fdf::layout::UiScale::uniform(ui_scale))
+}
+
+/// 分轴定标版 [`listbox_row_text_origin_px`]（横向间距乘 `scale.x`）。
+pub fn listbox_row_text_origin_px_xy(
+    icon_px: [f32; 4],
+    scale: crate::fdf::layout::UiScale,
+) -> f32 {
+    icon_px[2] + ROW_ITEM_TEXT_GAP_UI * scale.x
 }
 
 /// 一条地图列表条目（`+0x48/+0x4c/+0x150/+0x254..0x264` 承载面）。

@@ -235,8 +235,10 @@ pub use anima::{skin_vertex, Skeleton, Xform, IDENTITY};
 pub use anima_seqclock::{SeqClock, SeqSample, SequenceSpan};
 #[cfg(feature = "fontraster")]
 pub use atlas::{
-    emit_screen_text_quads, emit_screen_text_quads_with_state, frame_rect_px,
-    owned_text_extent_measurer, scale_tracked_text_extent_measurer, text_extent_of,
+    emit_screen_text_quads, emit_screen_text_quads_with_state,
+    emit_screen_text_quads_with_state_xy, frame_rect_px, frame_rect_px_xy,
+    owned_text_extent_measurer, scale_tracked_text_extent_measurer,
+    scale_tracked_text_extent_measurer_xy, text_extent_of, text_extent_of_xy,
     AtlasGlyphProvider, ScreenTextEmit, TEXT_WRAP_SLACK_PX,
 };
 pub use camview::{
@@ -264,16 +266,17 @@ pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
     backdrop_border_pieces, control_backdrop, edge_file_band, flip_uv_gate, glyph_advance_e0224,
     glyph_cache_key, glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,
-    layout_px_rect_with_content, layout_px_rects, layout_px_rects_with_widgets,
+    layout_px_rect_with_content, layout_px_rect_with_content_xy, layout_px_rects,
+    layout_px_rects_with_widgets, layout_px_rects_with_widgets_xy, layout_px_rects_xy,
     modulated_white_color, run_texture_indices, run_texture_indices_into, split_file_band,
     text_markup_quads, text_markup_quads_e0224, text_markup_quads_e0224_sized, texture_runs,
-    texture_runs_into, walk_screen, walk_screen_with_state, walk_screen_with_widgets, BackdropFace,
-    BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
-    GlyphEmitSlot, GlyphProvider, MapInfoIconOverlay, MapListRowOverlay, MapMinimapOverlay,
-    NoGlyphs, OpenPopupOverlay, RuntimeText, RuntimeTextMap, TextureRun, WidgetRenderOverlay,
-    BORDER_PIECE_ORDER, GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH,
-    SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
-    SOLID_WHITE_TEX_KEY,
+    texture_runs_into, walk_screen, walk_screen_with_state, walk_screen_with_widgets,
+    walk_screen_with_widgets_xy, BackdropFace, BorderPiece, BorderPieceQuad, DrawList, DrawQuad,
+    FramePipeline, FrameRenderError, GlyphEmitSlot, GlyphProvider, MapInfoIconOverlay,
+    MapListRowOverlay, MapMinimapOverlay, NoGlyphs, OpenPopupOverlay, RuntimeText, RuntimeTextMap,
+    TextureRun, WidgetRenderOverlay, BORDER_PIECE_ORDER, GLYPH_QUAD_INDEX_TEMPLATE_E0224,
+    LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT,
+    SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
 };
 pub use geoset_anim::{
     quantize_byte, visibility_byte, GeosetAlpha, GeosetAlphaTable, FRAME_BYTE_DEFAULT,

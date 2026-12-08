@@ -39,9 +39,14 @@ pub const EDITBOX_TEXT_FONT_FLAGS: u32 = 0x3008;
 /// 槽 66 测光标前缀宽的旗标实参 `0xC000`（E-0334 事实①/C3；经 `FUN_6f17e9c0` 重映射＝
 /// 禁色＋禁行断 ⇒ 色码/行断码按字面 `|` 计宽）——FDF 位域＝IGNORECOLORCODES｜IGNORENEWLINES。
 pub const EDITBOX_PREFIX_MEASURE_FLAGS: u32 = 0x3000;
-/// `StandardEditBoxTemplate` 族编辑框主文字帧字号（UI 域 y 单位）：FDF 无字体属性 ⇒
-/// `+0x254` 柄/字号 0 ⇒ 父链尽落缺省档槽 0（E-0334 C1/C6；值＝
-/// [`crate::font::SLOT_EFFECTIVE_SCALE`]）。
+/// 无模板裸根（父链全 0）编辑框/无名帧的全局缺省槽 0 字号（UI 域 y 单位）：
+/// `DAT_6f96439c[0] × 0.6 = 0.012f`（位型 `0x3c449ba6`，[`crate::font::SLOT_EFFECTIVE_SCALE`]）。
+///
+/// **MENU-EV9 §A 精化**：仅在无 `StandardFrameTemplate` 且无代码 `SetFont` 的裸根链
+/// （如 `CTitle`）生效；继承 `StandardFrameTemplate` 的本地屏根（屏 3 `GamePortEditBox` /
+/// 屏 8 `PlayerNameEditBox` 等 11 屏）出字走屏根分支 2 量化回算高（Y=600 `0x3c75c290` / 15px，
+/// Y=768 `0x3c733334` / 19px），屏 11 `ChatEditBox` 走 `FUN_6f2a1f40` ＋
+/// `FontHeights\ChatroomChatEditBox = 0.015`。见 [`crate::font::screen_root_chain`]。
 pub const EDITBOX_TEXT_FONT_HEIGHT_UI: f32 = crate::font::SLOT_EFFECTIVE_SCALE;
 
 /// `COptionsConfirmDialog` 暗幕 ARGB 颜色（`FUN_6f29e790@0x6f29e82f = 0xaa000000`，E-0315 事实⑤）。
@@ -628,13 +633,23 @@ impl EditBoxState {
     /// 容器 TOPLEFT←自身 `(inset_x + b, −b)`、BOTTOMRIGHT←自身 `(−b, b + inset_y)`
     /// （E-0315 事实⑤＋E-0334 事实①(c)(d)）；`frame_px`＝编辑框自身矩形，`ui_scale`＝UI 单位→像素。
     pub fn container_rect_px(&self, frame_px: [f32; 4], ui_scale: f32) -> [f32; 4] {
-        let b = self.border_size * ui_scale;
+        self.container_rect_px_xy(frame_px, crate::fdf::layout::UiScale::uniform(ui_scale))
+    }
+
+    /// 分轴定标版 [`Self::container_rect_px`]（横向边框/内缩乘 `scale.x`，纵向乘 `scale.y`）。
+    pub fn container_rect_px_xy(
+        &self,
+        frame_px: [f32; 4],
+        scale: crate::fdf::layout::UiScale,
+    ) -> [f32; 4] {
+        let bx = self.border_size * scale.x;
+        let by = self.border_size * scale.y;
         let [inset_x, inset_y] = self.text_inset;
         [
-            frame_px[0] + b + inset_x * ui_scale,
-            frame_px[1] + b,
-            frame_px[2] - b,
-            frame_px[3] - (b + inset_y * ui_scale),
+            frame_px[0] + bx + inset_x * scale.x,
+            frame_px[1] + by,
+            frame_px[2] - bx,
+            frame_px[3] - (by + inset_y * scale.y),
         ]
     }
 
