@@ -9,9 +9,11 @@
 //!   SLOT14_SIGNAL_ASSEMBLY`] 单一源）：先 0x6f09ba20 别名 thunk 试转发（返
 //!   非零即出）→读四模式启用态（[game+0x210/214/218/220]→FUN_6f350bb0）→
 //!   **FUN_6f366950(this, x=[事件+0x24], y=[事件+0x28], &[ebp-0x48] 八 dword
-//!   光标信息结构, 选模式开关, 1)**→result（`dec eax; je→1 臂`）：==1＝光标
-//!   在命令卡按钮→0x1a0065 臂；==2＝世界拖选→0x1a0068 臂（发送侧构造，消费
-//!   侧=[`super::modes::DragCompleteEvent`]）；其他→0。
+//!   光标信息结构, 选模式开关, 1)**→result（`dec eax; je→1 臂`）：==1＝3D 世界
+//!   精灵/实体命中（`SpriteHit`，E-0313 INPUT-FHDRV-EV2 §E 业务名翻案；旧标签
+//!   「命令卡按钮」勘正）→`'+wgh'` 分流 0x1a0065 臂；==2＝`TerrainHit` 3D 地面
+//!   命中→0x1a0068 臂（发送侧构造，消费侧=[`super::modes::DragCompleteEvent`]）；
+//!   其他/0＝`NoHit`。
 //! - **0x1a0065 事件构造与注入**（真字节钉齐）：FUN_6f1fdaa0(光标信息域3
 //!   handle) 非空门→**事件 ctor 0x6f35edb0**（栈 0xb0 对象；`push 0x1a0065;
 //!   lea ecx,[ebp-0xb0]; call`）→域填充 [+0x1c..+0x23]=光标信息域4/5（movq）、
@@ -509,7 +511,8 @@ pub fn signal_press_arm(evt: &SignalPressEvent) -> Option<SignalArmRecord> {
 pub struct Slot14ArmInputs {
     /// 0x6f09ba20 别名 thunk 试转发返非零（即出）。
     pub thunk_forward_nonzero: bool,
-    /// FUN_6f366950 result==1（光标在命令卡按钮）。
+    /// FUN_6f366950 result==1（3D 世界精灵/实体命中——E-0313 INPUT-FHDRV-EV2 §E
+    /// 业务名翻案；本字段承载旧名以兼容既有消费面，语义按新名对读）。
     pub result_command_button: bool,
     /// 发送门读数（slot14 arg0==0 ∨ esi≠0 ∨ FUN_6f30e9a0()≠0）。
     pub send_1a0065: bool,
@@ -522,8 +525,9 @@ pub struct Slot14ArmInputs {
 pub enum Slot14Outcome {
     /// thunk 试转发已处理（即出）。
     ThunkHandled,
-    /// result≠1（命令卡按钮路未中——0x1a0068 臂=发送侧构造，消费侧在
-    /// [`super::modes`]；本模型只承载 0x1a0065 侧）。
+    /// result≠1（`SpriteHit` 路未中——0x1a0068 臂=`TerrainHit` 地面点击/拖选发送侧
+    /// 构造，消费侧在 [`super::modes`]；本模型只承载 `result==1` 侧。旧名
+    /// 「命令卡按钮」按 E-0313 INPUT-FHDRV-EV2 §E 勘正）。
     NotCommandButton,
     /// 域3 handle 门空（不构造）。
     HandleEmpty,

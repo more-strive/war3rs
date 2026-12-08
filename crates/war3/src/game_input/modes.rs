@@ -237,10 +237,12 @@ pub fn drag_select_slot3_dispatch(code: u32) -> Option<u32> {
 // 三模式 slot3 臂表（INPUT-EV3 Q1 消费，2026-12-07 INPUT-W3）
 // ─────────────────────────
 
-/// 信号抬起码（0x1a0064；slot14 result==1 臂的成对码）。
+/// 信号抬起码（0x1a0064；`CSpriteClickEvent`，slot14 `result==1` 非 `'+wgh'` 分支；
+/// 常量名沿 INPUT-W3 旧名保留以兼容既有消费方，语义按 E-0313 INPUT-FHDRV-EV2 §E 勘正）。
 pub const SIG_BUTTON_RELEASE: u32 = 0x1a_0064;
-/// 信号按键码（0x1a0065＝命令卡按钮按下信号；slot14 result==1 臂构造——
-/// 注入链消费面=[`super::handler_stack`]）。
+/// 信号按键码（0x1a0065；`CGhostSpriteClickEvent`，slot14 `result==1` 经 `FUN_6f1fdaa0('+wgh')`
+/// 分流由 ctor `0x6f35edb0` `@0x6f367f6e` 构造；旧注释「命令卡按钮按下信号」已按
+/// E-0313 INPUT-FHDRV-EV2 §B/§E/§G 勘正，常量名保留兼容 [`super::handler_stack`]）。
 pub const SIG_BUTTON_PRESS: u32 = 0x1a_0065;
 
 /// CDragScrollMode slot3（0x6f39fcd0）臂表（INPUT-EV3 Q1 逐项；**档面标
@@ -295,6 +297,103 @@ pub fn dispatch_mode_arm(kind: ModeKind, code: u32) -> Option<u32> {
         .iter()
         .find(|(c, _)| *c == code)
         .map(|&(_, body)| body)
+}
+
+// ─────────────────────────
+// 三模式 Hover 事件注册/注销对称对（E-0313 INPUT-FHDRV-EV2 C-EV2-3 消费）
+// ─────────────────────────
+
+/// `CBuildMode` vt（`0x6f99556c`）。
+pub const CBUILD_MODE_VT: u32 = 0x6f99_556c;
+/// `CGameUI` ctor 初始为 `CSelectMode` 注册 `0x1a0066`/`0x1a0067` 的站址（`0x6f349fa0`）。
+pub const CGAMEUI_CTOR_INIT_HOVER_REG: (u32, u32, u32) = (0x6f34_9fa0, 0x6f34_b6af, 0x6f34_b6ca);
+/// 缓存坐标重跑拾取体（`FUN_6f36f210`，由 `CSelectMode::slot9` 尾部 `@0x6f372611` 调用）。
+pub const FN_REPICK_CACHED_CURSOR: u32 = 0x6f36_f210;
+
+/// 单个模式的 hover 事件注册/注销对称对与 `slot3` 跳表锚。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HoverModeRegistrationSpec {
+    pub mode_name: &'static str,
+    pub vt: u32,
+    pub activate_fn: u32,
+    pub deactivate_fn: u32,
+    pub slot3_jumptable: u32,
+    pub handler_sprite_track: u32,
+    pub handler_ghost_track: u32,
+    /// `CTargetMode::slot9` 激活时兼置 `[wf+0x1c4]=1`。
+    pub sets_wf_f1c4_on_activate: bool,
+    /// `CSelectMode::slot9` 激活尾部经 `FUN_6f36f210` 按缓存坐标重跑拾取。
+    pub repicks_on_activate: bool,
+}
+
+/// 三模式 hover 事件注册/注销对称对静态表（`CSelectMode` / `CTargetMode` / `CBuildMode`）。
+pub const HOVER_MODE_REGISTRATIONS: [HoverModeRegistrationSpec; 3] = [
+    HoverModeRegistrationSpec {
+        mode_name: "CSelectMode",
+        vt: CSELECT_MODE_VT,
+        activate_fn: 0x6f37_2590,
+        deactivate_fn: 0x6f37_3400,
+        slot3_jumptable: 0x6f37_57ec,
+        handler_sprite_track: 0x6f37_75c0,
+        handler_ghost_track: 0x6f37_5a60,
+        sets_wf_f1c4_on_activate: false,
+        repicks_on_activate: true,
+    },
+    HoverModeRegistrationSpec {
+        mode_name: "CTargetMode",
+        vt: MODE_VTS[0],
+        activate_fn: 0x6f38_c070,
+        deactivate_fn: 0x6f39_0c40,
+        slot3_jumptable: 0x6f3a_0a80,
+        handler_sprite_track: 0x6f3a_5e40,
+        handler_ghost_track: 0x6f3a_1620,
+        sets_wf_f1c4_on_activate: true,
+        repicks_on_activate: false,
+    },
+    HoverModeRegistrationSpec {
+        mode_name: "CBuildMode",
+        vt: CBUILD_MODE_VT,
+        activate_fn: 0x6f3c_33e0,
+        deactivate_fn: 0x6f3c_2a90,
+        slot3_jumptable: 0x6f3c_2cfc,
+        handler_sprite_track: 0x6f3c_3210,
+        handler_ghost_track: 0x6f3c_2e80,
+        sets_wf_f1c4_on_activate: false,
+        repicks_on_activate: false,
+    },
+];
+
+/// 模式激活/退栈在 `CWorldFrameWar3` 事件表上维护的 hover 监听状态。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HoverModeLifecycle {
+    pub sprite_track_registered: bool,
+    pub ghost_track_registered: bool,
+    pub wf_f1c4: bool,
+    pub repick_requested: bool,
+    pub cleared_hover_on_zero_f1c0: bool,
+}
+
+impl HoverModeLifecycle {
+    /// 激活指定模式：注册 `0x1a0066`/`0x1a0067`；`CSelectMode` 按 `[wf+0x1c0]` 门决定是否清
+    /// 旧 hover（`FUN_6f36c240`）并在尾部触发 `FUN_6f36f210` 重拾取；`CTargetMode` 兼置
+    /// `[wf+0x1c4]=1`。
+    pub fn activate(&mut self, spec: &HoverModeRegistrationSpec, wf_f1c0: u32) {
+        self.cleared_hover_on_zero_f1c0 = spec.vt == CSELECT_MODE_VT && wf_f1c0 == 0;
+        self.sprite_track_registered = true;
+        self.ghost_track_registered = true;
+        if spec.sets_wf_f1c4_on_activate {
+            self.wf_f1c4 = true;
+        }
+        self.repick_requested = spec.repicks_on_activate;
+    }
+
+    /// 退栈/注销指定模式：从 `wf` 事件表对称注销 `0x1a0066`/`0x1a0067`。
+    pub fn deactivate(&mut self, _spec: &HoverModeRegistrationSpec) {
+        self.sprite_track_registered = false;
+        self.ghost_track_registered = false;
+        self.repick_requested = false;
+        self.cleared_hover_on_zero_f1c0 = false;
+    }
 }
 
 #[cfg(test)]

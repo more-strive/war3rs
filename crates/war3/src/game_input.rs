@@ -62,8 +62,12 @@ pub mod input_targets;
 /// 锚与键事件布局常量；字节形只进测试断言）。
 pub mod layout_anchors;
 /// 对局模式族与框选信号（E-0335 Q2 消费，2026-12-06 INPUT-W——四模式 vt/
-/// slot3 三臂/0x1a0068 布局/c9 主链形状）。
+/// slot3 三臂/0x1a0068 布局/c9 主链形状；E-0313 INPUT-FHDRV-EV2 C-EV2-3 补
+/// 三模式 hover 注册/注销对称对）。
 pub mod modes;
+/// `CMouseEvent`（`vt 0x6f956574`）、`slot46`/`slot48` 157 类普查与 `0x6fb66308`
+/// 52B 静态镜像域（E-0313 INPUT-FHDRV-EV2 C-EV2-4/C-EV2-5 消费，2026-12-08 INPUT-W5）。
+pub mod mouse_event;
 /// 拾取谓词与光标前置门（E-0335 INPUT-EV2 增补 Q4 消费，2026-12-06
 /// INPUT-W——点选谓词＋前置门链；INPUT-W2 补比较器真值＋NaN 分组）。
 pub mod pickup;
@@ -88,6 +92,10 @@ pub mod source;
 /// 客户端窗口输入面，2026-11-16：WindowEvent→InputRing 帧间采集）。
 #[cfg(feature = "render")]
 pub mod winit_host;
+/// 世界射线拾取与 Hover 三路实体分流（E-0313 INPUT-FHDRV-EV2 C-EV2-2 消费，
+/// 2026-12-08 INPUT-W5——`SpriteHit`/`TerrainHit`/`NoHit`＋`[wf+0x1c4]` 静默清旧门＋
+/// `CTrackable::OnTrack` 勘正＋`FUN_6f36c240` 清旧 hover 纯核）。
+pub mod world_pick;
 /// 世界帧输入态机（E-0335 Q3 消费，2026-12-06 INPUT-W——slot9/10/11/12＋
 /// 门翻转体 0x6f34ebd0 两向写）。
 pub mod worldframe;
@@ -120,8 +128,12 @@ pub use layout_anchors::{
     CWORLDFRAME_CTOR, CWORLDFRAME_VT,
 };
 pub use modes::{
-    dispatch_mode_arm, drag_select_slot3_dispatch, DragCompleteEvent, ModeKind, SIG_BUTTON_PRESS,
-    SIG_BUTTON_RELEASE, SIG_DRAG_COMPLETE,
+    dispatch_mode_arm, drag_select_slot3_dispatch, DragCompleteEvent, HoverModeLifecycle,
+    HoverModeRegistrationSpec, ModeKind, CBUILD_MODE_VT, HOVER_MODE_REGISTRATIONS,
+    SIG_BUTTON_PRESS, SIG_BUTTON_RELEASE, SIG_DRAG_COMPLETE,
+};
+pub use mouse_event::{
+    clear_layout_out, scale_os_to_ui, CMouseEvent, MouseEventMirror, Slot46Kind, Slot48Kind,
 };
 pub use pickup::{
     comparator, cursor_class_gates, pick_nearest, CursorGateInputs, CursorGateOutcome,
@@ -149,6 +161,11 @@ pub use source::{
     pop_normalized, ring_key, winit_key, HostMouseButton, InputClass, InputOrigin,
     ModifierSnapshot, NormalizedInput, SourcedInput, StampedInput, WinitKeyInput,
     FOCUS_LOSS_EFFECTS, WINIT_UNADAPTED_FAMILIES,
+};
+pub use world_pick::{
+    trackable_on_track, world_hover_clear, world_pick_hover_step, HoverEmit, HoverTrackState,
+    HoveredEntity, PickEntityKind, TrackableFireEvent, WorldPickInput, WorldPickOutcome,
+    WorldPickResult,
 };
 pub use worldframe::{
     cframe_slot10_rect_self_test, gate_flip, throttle_reset, world_pickup_dispatch,

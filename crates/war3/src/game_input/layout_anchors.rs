@@ -293,6 +293,43 @@ pub const FN_BUTTON_REPAINT: u32 = 0x6f3a_fe40;
 /// [vt+0x308] 结果→edx 站（0x6f3d7c10；0x6f358b10 E8 站 4 之一）。
 pub const REFRESH_EDX_SITE: u32 = 0x6f3d_7c10;
 
+// ─────────────────────────
+// 输入域 / 世界渲染选圈域边界登记（E-0313 INPUT-FHDRV-EV2 C-EV2-1；零 render/ 改动）
+// ─────────────────────────
+
+/// 选圈贴地每帧同步归属边界登记（仅锚定类主 vtable 身份与域划分；选圈渲染实现归
+/// 世界渲染/选圈窗，不在 `slot10` 输入域内）。
+pub mod world_render_boundary {
+    /// `.?AVCSelectable@@` 主 vtable（107 槽；COL `0x6fac29b0` / TD `0x6fbada34`）。
+    pub const VT_CSELECTABLE: u32 = 0x6fa4_a118;
+    pub const VT_CSELECTABLE_SLOTS: usize = 107;
+    /// `.?AVCItem@@` 主 vtable（110 槽；COL `0x6fac2ab8` / TD `0x6fbadad4`；
+    /// 表末 `@0x6fa4a4a4` 紧邻串 `"ItemShadowFile"` 非表名）。
+    pub const VT_CITEM: u32 = 0x6fa4_a2ec;
+    pub const VT_CITEM_SLOTS: usize = 110;
+    /// `.?AVCDestructable@@` 主 vtable（109 槽；COL `0x6fac97f0` / TD `0x6fbb1bc0`）。
+    pub const VT_CDESTRUCTABLE: u32 = 0x6fa4_ffbc;
+    pub const VT_CDESTRUCTABLE_SLOTS: usize = 109;
+    /// `.?AVCUnit@@` 主 vtable（118 槽；COL `0x6fac2c58` / TD `0x6fbadc1c`）。
+    pub const VT_CUNIT: u32 = 0x6fa4_a704;
+    pub const VT_CUNIT_SLOTS: usize = 118;
+
+    /// `CSelectable/CItem/CDestructable` 共享 `slot96`/`slot104`（双圈槽 `[+0x44/+0x48]`）。
+    pub const FN_CSELECTABLE_SLOT96: u32 = 0x6f63_7630;
+    pub const FN_CSELECTABLE_SLOT104: u32 = 0x6f63_7730;
+    /// `CUnit` 覆写 `slot96`/`slot104`（三圈槽 `[+0x44/+0x278/+0x48]`）。
+    pub const FN_CUNIT_SLOT96: u32 = 0x6f67_a920;
+    pub const FN_CUNIT_SLOT104: u32 = 0x6f68_0050;
+
+    /// 每帧世界同步主链（`CWorldFrameWar3::slot11 FUN_6f368480 @0x6f36884c` 唯一 E8 站）：
+    /// 归属世界渲染/选圈窗，与 `slot10` 输入拾取隔离。
+    pub const FN_WORLD_BATCH_SYNC: u32 = 0x6f36_8e90;
+    pub const SITE_SLOT11_CALL_BATCH_SYNC: u32 = 0x6f36_884c;
+    pub const FN_SYNC_UNIT: u32 = 0x6f37_0920;
+    pub const FN_SYNC_DESTRUCTABLE: u32 = 0x6f36_f950;
+    pub const FN_SYNC_ITEM: u32 = 0x6f37_0160;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
