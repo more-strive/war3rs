@@ -18,6 +18,9 @@
 
 use std::path::Path;
 
+#[allow(dead_code)]
+mod common;
+
 use war3::jass::{slot_kind, NATIVE_TABLE};
 use war3::save::content::{
     blight_domain_save_write, BlightDomainSaveFace, BLIGHT_SAVE_FIELDS, BLIGHT_VT_BASE,
@@ -2574,5 +2577,1095 @@ fn w5_key_data_plane() {
         "扫描件数=23（effective 胜出读取；名面=路径含 ability|buff|worldeditstrings 的 .slk/.txt）",
     ] {
         assert!(slk.contains(anchor), "ev5 slk 摘要缺锚：{anchor}");
+    }
+}
+
+// ===== BLIGHT-W6（R194 增补（BLIGHT-EV6）契约消费 C-B30..C-B35，2026-12-08） =====
+//
+// 预期值机械解析自三份确定性摘要（LF 归一 sha256 实算校验，不手抄）：
+// - `evidence/summaries/blight-ev6-static.txt`（25/25 PASS，`b8bac9f3…36b6a`）
+// - `evidence/summaries/blight-ev6-slk.txt`（7/7 PASS，`4622a269…2fb`）
+// - `evidence/summaries/blight-ev6-emu.txt`（7/7 PASS，`82b281fb…4fc`）
+// 消费窗零 REA job、零新 E-ID、零 War3.exe 启动/attach；公共单源复用
+// `war3::math::softfloat::soft_add`（C-B32）与 `game_hud::portrait::handle_pool`（C-B34）。
+
+fn sha256_lf_hex(bytes: &[u8]) -> String {
+    let lf: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'\r').collect();
+    let digest = common::sha256(&lf);
+    let mut out = String::with_capacity(64);
+    for b in digest {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
+
+fn load_ev6_pinned(rel_path: &str, want_lf_sha256: &str) -> String {
+    let raw = std::fs::read(repo_root().join(rel_path))
+        .unwrap_or_else(|e| panic!("读取 EV6 摘要失败 {rel_path}: {e}"));
+    let got_sha = sha256_lf_hex(&raw);
+    assert_eq!(
+        got_sha, want_lf_sha256,
+        "{rel_path} LF sha256 漂移：got={got_sha} want={want_lf_sha256}"
+    );
+    String::from_utf8(raw.into_iter().filter(|&b| b != b'\r').collect())
+        .unwrap_or_else(|e| panic!("{rel_path} 非法 UTF-8: {e}"))
+}
+
+fn ev6_static() -> String {
+    load_ev6_pinned(
+        "evidence/summaries/blight-ev6-static.txt",
+        bc::EV6_STATIC_SUMMARY_SHA256,
+    )
+}
+
+fn ev6_slk() -> String {
+    load_ev6_pinned(
+        "evidence/summaries/blight-ev6-slk.txt",
+        bc::EV6_SLK_SUMMARY_SHA256,
+    )
+}
+
+fn ev6_emu() -> String {
+    load_ev6_pinned(
+        "evidence/summaries/blight-ev6-emu.txt",
+        bc::EV6_EMU_SUMMARY_SHA256,
+    )
+}
+
+fn parse_hex_u32(tok: &str) -> u32 {
+    let s = tok
+        .trim()
+        .trim_matches('\'')
+        .trim_matches('"')
+        .strip_prefix("0x")
+        .unwrap_or_else(|| panic!("期望 0x 前缀十六进制，实际={tok:?}"));
+    u32::from_str_radix(s, 16).unwrap_or_else(|e| panic!("十六进制解析失败 {tok:?}: {e}"))
+}
+
+/// 解析 Python 列表 `['0x....', ...]`（含空列表 `[]`）。
+fn parse_py_hex_list(bracket_expr: &str) -> Vec<u32> {
+    let inner = bracket_expr
+        .trim()
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or_else(|| panic!("期望 [...] 列表，实际={bracket_expr:?}"))
+        .trim();
+    if inner.is_empty() {
+        return Vec::new();
+    }
+    inner.split(',').map(parse_hex_u32).collect()
+}
+
+/// 从体档头行 `[TAG] 体=[0xSTART,0xEND) N 条 ...` 解析 `(start, end, insns)`。
+fn parse_body_header(st: &str, tag_prefix: &str) -> (u32, u32, usize) {
+    let line = st
+        .lines()
+        .find(|l| l.contains(tag_prefix) && l.contains("体=["))
+        .unwrap_or_else(|| panic!("ev6 static 缺体档头：{tag_prefix}"));
+    let after_body = line
+        .split_once("体=[")
+        .unwrap_or_else(|| panic!("行缺 体=[：{line}"))
+        .1;
+    let (range_part, rest) = after_body
+        .split_once(") ")
+        .unwrap_or_else(|| panic!("行缺 ) ：{line}"));
+    let (s_str, e_str) = range_part
+        .split_once(',')
+        .unwrap_or_else(|| panic!("范围缺逗号：{range_part}"));
+    let insns_str = rest
+        .split_whitespace()
+        .next()
+        .unwrap_or_else(|| panic!("缺条数：{rest}"));
+    let insns: usize = insns_str
+        .parse()
+        .unwrap_or_else(|e| panic!("条数解析失败 {insns_str:?}: {e}"));
+    (parse_hex_u32(s_str), parse_hex_u32(e_str), insns)
+}
+
+/// 解析 G5 Ipse 16 行：`  k0/k1 wrap=0x.. sget=0x.. pop=0x.. vt=0x.. RTTI=..`。
+fn parse_ev6_ipse_proxies(st: &str) -> Vec<(u32, u32, u32, u32, u32, u32, String)> {
+    let mut out = Vec::new();
+    for line in st.lines() {
+        let t = line.trim();
+        if !t.contains(" wrap=0x") || !t.contains(" RTTI=") {
+            continue;
+        }
+        let parts: Vec<&str> = t.split_whitespace().collect();
+        assert_eq!(parts.len(), 6, "Ipse 代理行应为 6 列：{t}");
+        let (k0s, k1s) = parts[0]
+            .split_once('/')
+            .unwrap_or_else(|| panic!("键对缺 /：{t}"));
+        let k0b: [u8; 4] = k0s
+            .as_bytes()
+            .try_into()
+            .unwrap_or_else(|_| panic!("key0 非 4B：{k0s:?}"));
+        let k1b: [u8; 4] = k1s
+            .as_bytes()
+            .try_into()
+            .unwrap_or_else(|_| panic!("key1 非 4B：{k1s:?}"));
+        let wrap = parse_hex_u32(parts[1].strip_prefix("wrap=").expect("wrap="));
+        let sget = parse_hex_u32(parts[2].strip_prefix("sget=").expect("sget="));
+        let pop = parse_hex_u32(parts[3].strip_prefix("pop=").expect("pop="));
+        let vt = parse_hex_u32(parts[4].strip_prefix("vt=").expect("vt="));
+        let rtti = parts[5].strip_prefix("RTTI=").expect("RTTI=").to_string();
+        out.push((
+            u32::from_le_bytes(k0b),
+            u32::from_le_bytes(k1b),
+            wrap,
+            sget,
+            pop,
+            vt,
+            rtti,
+        ));
+    }
+    out
+}
+
+/// 解析 G6 13 行消费类：`  消费类 <label>: vt=0x..[slot]=0x.. RTTI=..`。
+fn parse_ev6_consumer_slots(st: &str) -> Vec<(String, u32, u32, u32, String)> {
+    let mut out = Vec::new();
+    for line in st.lines() {
+        let Some(rest) = line.trim().strip_prefix("消费类 ") else {
+            continue;
+        };
+        let (label, rhs) = rest
+            .split_once(": vt=")
+            .unwrap_or_else(|| panic!("消费类行缺 `: vt=`：{line}"));
+        let (vt_and_slot, rtti_part) = rhs
+            .split_once(" RTTI=")
+            .unwrap_or_else(|| panic!("消费类行缺 ` RTTI=`：{line}"));
+        let (vt_s, slot_and_fn) = vt_and_slot
+            .split_once('[')
+            .unwrap_or_else(|| panic!("缺 [：{vt_and_slot}"));
+        let (slot_s, fn_s) = slot_and_fn
+            .split_once("]=")
+            .unwrap_or_else(|| panic!("缺 ]=：{slot_and_fn}"));
+        let slot: u32 = slot_s
+            .parse()
+            .unwrap_or_else(|e| panic!("slot 解析失败 {slot_s:?}: {e}"));
+        out.push((
+            label.to_string(),
+            parse_hex_u32(vt_s),
+            slot,
+            parse_hex_u32(fn_s),
+            rtti_part.to_string(),
+        ));
+    }
+    out
+}
+
+/// 解析 `blight-ev6-emu.txt` E1 锚点表：`锚点={0: ('0xc7000000', -32768.0), ...}` → `Vec<(u32, u32)>`。
+fn parse_emu_e1_anchors(emu: &str) -> Vec<(u32, u32)> {
+    let line = emu
+        .lines()
+        .find(|l| l.contains("FUN_6f7203e0 n=0..511：") && l.contains("锚点={"))
+        .expect("ev6 emu 缺 E1 锚点行");
+    let dict = line
+        .split_once("锚点={")
+        .expect("锚点={")
+        .1
+        .strip_suffix('}')
+        .expect("尾 }");
+    let mut out = Vec::new();
+    for entry in dict.split("), ") {
+        let entry = entry.trim().trim_end_matches(')');
+        let (n_s, tup) = entry
+            .split_once(": (")
+            .unwrap_or_else(|| panic!("E1 锚点格式异常：{entry}"));
+        let hex_s = tup
+            .split_once(',')
+            .unwrap_or_else(|| panic!("E1 元组缺逗号：{tup}"))
+            .0;
+        let n: u32 = n_s
+            .trim()
+            .parse()
+            .unwrap_or_else(|e| panic!("n 解析失败 {n_s:?}: {e}"));
+        out.push((n, parse_hex_u32(hex_s)));
+    }
+    out
+}
+
+/// 摘要校验：三份 EV6 摘要 LF sha256 钉＋Game.dll 身份＋总断言 PASS/FAIL 计数。
+#[test]
+fn w6_ev6_summary_sha256_pins() {
+    let st = ev6_static();
+    let slk = ev6_slk();
+    let emu = ev6_emu();
+    let game_sha =
+        "Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+    assert!(st.contains(game_sha), "static 缺 Game.dll sha256");
+    assert!(emu.contains(game_sha), "emu 缺 Game.dll sha256");
+    assert!(
+        st.contains("-- 断言 25 项：PASS=25 FAIL=0 --"),
+        "static 断言汇总不匹配"
+    );
+    assert!(
+        slk.contains("-- 断言 7 项：PASS=7 FAIL=0 --"),
+        "slk 断言汇总不匹配"
+    );
+    assert!(
+        emu.contains("-- 断言 7 项：PASS=7 FAIL=0 --"),
+        "emu 断言汇总不匹配"
+    );
+}
+
+/// C-B30（G1）：`FUN_6f0f2e50` 六路事件遍历＋下层 7 子体＋孪生体 `FUN_6f0f3220`＋emu E3 对拍。
+#[test]
+fn w6_c_b30_event_walk_and_twin() {
+    let st = ev6_static();
+    let emu = ev6_emu();
+
+    // 1. 主体体界、条数、调用者、六路跳表、case1 四路跳表、孪生体跳表全部自摘要机械解析对拍。
+    let (s, e, n) = parse_body_header(&st, "[FUN_6f0f2e50]");
+    assert_eq!((s, e), bc::EVENT_WALK_BODY);
+    assert_eq!(n, bc::EVENT_WALK_INSNS);
+    assert_eq!(bc::EVENT_WALK_BODY.0, bc::FN_SLOT17_EVENT_WALK_6F0F2E50);
+
+    let caller_line = st
+        .lines()
+        .find(|l| l.contains("0x6f0f2e50 调用者："))
+        .expect("缺 0x6f0f2e50 调用者行");
+    let (_, e8_rest) = caller_line.split_once("E8=").expect("E8=");
+    let (e8_str, e9_str) = e8_rest.split_once(" E9=").expect("E9=");
+    assert_eq!(parse_py_hex_list(e8_str), bc::EVENT_WALK_E8_CALLERS);
+    assert_eq!(parse_py_hex_list(e9_str), bc::EVENT_WALK_E9_JUMPERS);
+
+    let jtab_line = st
+        .lines()
+        .find(|l| l.contains("跳表 0x6f0f2ee8（6 项）= "))
+        .expect("缺 6 路跳表行");
+    let jtab_parsed = parse_py_hex_list(jtab_line.split_once("= ").unwrap().1);
+    assert_eq!(jtab_parsed, bc::EVENT_WALK_JUMP_TABLE);
+    for (arm, &jt) in bc::EVENT_WALK_ARMS.iter().zip(jtab_parsed.iter()) {
+        assert_eq!(arm.jump_target, jt, "arm {} 跳表目标一致", arm.kind);
+        let tag = format!("[G1.case{} FUN_{:08x}]", arm.kind, arm.callee);
+        let (cs, ce, cn) = parse_body_header(&st, &tag);
+        assert_eq!(cs, arm.callee, "arm {} 入口一致", arm.kind);
+        assert_eq!(ce, arm.body_end, "arm {} 尾界一致", arm.kind);
+        assert_eq!(cn, arm.insns, "arm {} 条数一致", arm.kind);
+    }
+
+    let c1_line = st
+        .lines()
+        .find(|l| l.contains("case1 四路跳表 0x6f0f25b8 = "))
+        .expect("缺 case1 跳表行");
+    assert_eq!(
+        parse_py_hex_list(c1_line.split_once("= ").unwrap().1),
+        bc::EVENT_CASE1_JUMP_TABLE
+    );
+    assert_eq!(bc::EVENT_CASE1_LIST_OFFSETS, [0x78, 0x88, 0x98, 0xa8]);
+
+    for sub in bc::EVENT_WALK_SUB_BODIES {
+        let tag = format!("[G1.sub {}（", sub.name);
+        let (ss, se, sn) = parse_body_header(&st, &tag);
+        assert_eq!((ss, se), sub.body, "子体 {} 界一致", sub.name);
+        assert_eq!(sn, sub.insns, "子体 {} 条数一致", sub.name);
+    }
+
+    let (ts, te, tn) = parse_body_header(&st, "[G1.twin FUN_6f0f3220");
+    assert_eq!((ts, te), bc::EVENT_WALK_TWIN_BODY);
+    assert_eq!(tn, bc::EVENT_WALK_TWIN_INSNS);
+    let twin_j_line = st
+        .lines()
+        .find(|l| l.contains("孪生体 0x6f0f3220 跳表 0x6f0f32e0 = "))
+        .expect("缺孪生体跳表行");
+    let twin_j_rhs = twin_j_line
+        .split_once("= ")
+        .unwrap()
+        .1
+        .split_once('（')
+        .unwrap()
+        .0;
+    assert_eq!(
+        parse_py_hex_list(twin_j_rhs),
+        bc::EVENT_WALK_TWIN_JUMP_TABLE
+    );
+    assert_eq!(
+        bc::EVENT_WALK_TWIN_JUMP_TABLE[2],
+        bc::EVENT_WALK_TWIN_CASE2_SKIP
+    );
+
+    // 2. 机械解析 blight-ev6-emu.txt E3 结果并与 event_dispatch_6f0f2f00 / event_walk_6f0f2e50 逐值对拍。
+    let e3_line = emu
+        .lines()
+        .find(|l| l.contains("arg0=0 后 sub1[+0x48]="))
+        .expect("ev6 emu 缺 E3 结果行");
+    let (lhs, rhs) = e3_line.split_once("；arg0=def 后 ").expect("E3 分隔");
+    let want_v_zero = parse_hex_u32(lhs.split_once("sub1[+0x48]=").unwrap().1);
+    let (sub0_s, sub1_s) = rhs.split_once(' ').expect("E3 sub0/sub1");
+    let want_v_sub0 = parse_hex_u32(sub0_s.strip_prefix("sub0[+0x48]=").unwrap());
+    let want_v_sub1 = parse_hex_u32(sub1_s.strip_prefix("sub1[+0x48]=").unwrap());
+
+    let e3_entries = [
+        bc::EventWalkEntry {
+            kind: 5,
+            arg0: 1,
+            arg1: 0x1357_2468,
+            arg2: 0,
+            flags: 0,
+        },
+        bc::EventWalkEntry {
+            kind: 6,
+            arg0: 0,
+            arg1: 0xdead_beef,
+            arg2: 0,
+            flags: 0,
+        },
+        bc::EventWalkEntry {
+            kind: 5,
+            arg0: 5,
+            arg1: 0xcafe_babe,
+            arg2: 0,
+            flags: 0,
+        },
+    ];
+    let mut subs = [
+        bc::EventWalkSubSlot {
+            present: true,
+            ..Default::default()
+        },
+        bc::EventWalkSubSlot {
+            present: true,
+            ..Default::default()
+        },
+    ];
+    // arg0 = 0 → FUN_6f0f2f00 早退零写
+    assert_eq!(
+        bc::event_dispatch_6f0f2f00(0, 0, false, &mut subs, &e3_entries),
+        None
+    );
+    assert_eq!(subs[1].value_0x48, want_v_zero, "E3: arg0=0 早退零写");
+    // arg0 = def → FUN_6f0f2e50 仅 entry0(case5) 写 sub1[+0x48]，kind=6 与 idx=5 均安全跳过
+    let steps = bc::event_dispatch_6f0f2f00(0x1000, 0, false, &mut subs, &e3_entries)
+        .expect("非零 def 进入遍历");
+    assert_eq!(
+        steps,
+        vec![
+            bc::EventWalkStep::Case5WriteValue {
+                idx: 1,
+                value: 0x1357_2468
+            },
+            bc::EventWalkStep::SkippedOutOfRangeKind { kind: 6 },
+            bc::EventWalkStep::SkippedGate {
+                kind: 5,
+                reason: bc::EventWalkSkipReason::IndexOutOfRange
+            },
+        ]
+    );
+    assert_eq!(subs[0].value_0x48, want_v_sub0, "E3: sub0 未被误写");
+    assert_eq!(subs[1].value_0x48, want_v_sub1, "E3: sub1 写入 0x13572468");
+
+    // 3. case0..case4 双链挂摘对称模型与门控覆盖。
+    let mut chain_subs = [
+        bc::EventWalkSubSlot {
+            present: true,
+            ..Default::default()
+        },
+        bc::EventWalkSubSlot {
+            present: true,
+            ..Default::default()
+        },
+        bc::EventWalkSubSlot {
+            present: false, // null slot
+            ..Default::default()
+        },
+    ];
+    let chain_entries = [
+        // case0: flags bit0 置位 → -2 哨兵路径
+        bc::EventWalkEntry {
+            kind: 0,
+            arg0: 0,
+            arg1: 0,
+            arg2: 0,
+            flags: 1,
+        },
+        // case1: sub0 挂 subkind=2 (+0x98)；subkind=4 越界；null slot 拦截
+        bc::EventWalkEntry {
+            kind: 1,
+            arg0: 0,
+            arg1: 2,
+            arg2: 0,
+            flags: 0,
+        },
+        bc::EventWalkEntry {
+            kind: 1,
+            arg0: 0,
+            arg1: 4,
+            arg2: 0,
+            flags: 0,
+        },
+        bc::EventWalkEntry {
+            kind: 1,
+            arg0: 2,
+            arg1: 0,
+            arg2: 0,
+            flags: 0,
+        },
+        // case3: sub0 挂到 sub1 op=2 (+0x50)；op=9 不支持
+        bc::EventWalkEntry {
+            kind: 3,
+            arg0: 0,
+            arg1: 1,
+            arg2: 2,
+            flags: 0,
+        },
+        bc::EventWalkEntry {
+            kind: 3,
+            arg0: 0,
+            arg1: 1,
+            arg2: 9,
+            flags: 0,
+        },
+        // case4: 摘 sub0 list2（不动 list1）
+        bc::EventWalkEntry {
+            kind: 4,
+            arg0: 0,
+            arg1: 0,
+            arg2: 0,
+            flags: 0,
+        },
+        // case3 op=3 (+0x60) 重挂，再 case2 flag=1 双摘
+        bc::EventWalkEntry {
+            kind: 3,
+            arg0: 0,
+            arg1: 1,
+            arg2: 3,
+            flags: 0,
+        },
+        bc::EventWalkEntry {
+            kind: 2,
+            arg0: 0,
+            arg1: 1,
+            arg2: 0,
+            flags: 0,
+        },
+    ];
+    let csteps = bc::event_walk_6f0f2e50(0, true, &mut chain_subs, &chain_entries);
+    assert_eq!(
+        csteps,
+        vec![
+            bc::EventWalkStep::Case0Borrow {
+                entry_idx: 0,
+                fallback_sentinel_neg2: true,
+                arg2_present: true,
+                sub_count_before: 3,
+            },
+            bc::EventWalkStep::Case1AttachList1 {
+                idx: 0,
+                subkind: 2,
+                list_offset: 0x98,
+            },
+            bc::EventWalkStep::SkippedGate {
+                kind: 1,
+                reason: bc::EventWalkSkipReason::SubkindOutOfRange,
+            },
+            bc::EventWalkStep::SkippedGate {
+                kind: 1,
+                reason: bc::EventWalkSkipReason::NullSubSlot,
+            },
+            bc::EventWalkStep::Case3AttachList2 {
+                idx_a: 0,
+                idx_b: 1,
+                op: 2,
+                head_offset: 0x50,
+            },
+            bc::EventWalkStep::SkippedGate {
+                kind: 3,
+                reason: bc::EventWalkSkipReason::UnsupportedOp,
+            },
+            bc::EventWalkStep::Case4DetachList2 {
+                idx: 0,
+                detached_list2: true,
+            },
+            bc::EventWalkStep::Case3AttachList2 {
+                idx_a: 0,
+                idx_b: 1,
+                op: 3,
+                head_offset: 0x60,
+            },
+            bc::EventWalkStep::Case2DetachBoth {
+                idx: 0,
+                flag: 1,
+                detached_list2: true,
+                detached_list1: true,
+            },
+        ]
+    );
+    assert_eq!(chain_subs[0].list1_slot, None);
+    assert_eq!(chain_subs[0].list2_link, None);
+}
+
+/// C-B31（G2）：`FUN_6f02f0e0` kind1 九步拆除链＋`CAgentDestroyEvent`＋`CEffectBlight` 槽13 & `+0x24` `CAgentTimer` 勘正＋emu E2 三情景对拍。
+#[test]
+fn w6_c_b31_kind1_recycle_chain() {
+    let st = ev6_static();
+    let emu = ev6_emu();
+
+    // 1. 静态体界、调用者、静态事件对象与下游 6 体机械对拍。
+    let (s, e, n) = parse_body_header(&st, "[FUN_6f02f0e0]");
+    assert_eq!((s, e), bc::KIND1_RECYCLE_BODY);
+    assert_eq!(n, bc::KIND1_RECYCLE_INSNS);
+    assert_eq!(bc::KIND1_RECYCLE_BODY.0, bc::FN_KIND1_RECYCLE_6F02F0E0);
+
+    let caller_line = st
+        .lines()
+        .find(|l| l.contains("0x6f02f0e0 调用者："))
+        .expect("缺 0x6f02f0e0 调用者行");
+    let (_, e8_rest) = caller_line.split_once("E8=").unwrap();
+    let (e8_str, e9_str) = e8_rest.split_once(" E9=").unwrap();
+    assert_eq!(parse_py_hex_list(e8_str), bc::KIND1_RECYCLE_E8_CALLERS);
+    assert_eq!(parse_py_hex_list(e9_str), bc::KIND1_RECYCLE_E9_JUMPERS);
+
+    assert_eq!(
+        bc::AGENT_DESTROY_EVENT_STATIC + bc::AGENT_DESTROY_EVENT_ID_OFF,
+        bc::KIND1_SENTINEL_SLOTS[0]
+    );
+    assert_eq!(
+        bc::AGENT_DESTROY_EVENT_STATIC + bc::AGENT_DESTROY_EVENT_INST_OFF,
+        bc::KIND1_SENTINEL_SLOTS[1]
+    );
+    assert_eq!(
+        bc::EFFECT_VT_SLOTS[4],
+        bc::FN_EFFECT_BLIGHT_SLOT4_6F0562E0,
+        "CEffectBlight::slot4 单源对拍"
+    );
+    assert_eq!(
+        bc::EFFECT_VT_SLOTS[13],
+        bc::FN_EFFECT_BLIGHT_SLOT13_6F472BB0,
+        "CEffectBlight::slot13 单源对拍"
+    );
+    assert_eq!(bc::KIND1_RECYCLE_STEPS.len(), 9);
+
+    for (tag, want_body, want_insns) in [
+        (
+            "[G2.callee FUN_6f038510]",
+            bc::CLEAR_SEC_OBSERVERS_BODY,
+            bc::CLEAR_SEC_OBSERVERS_INSNS,
+        ),
+        (
+            "[G2.callee FUN_6f056240]",
+            bc::CLEAR_MAIN_OBSERVERS_BODY,
+            bc::CLEAR_MAIN_OBSERVERS_INSNS,
+        ),
+        (
+            "[G2.callee FUN_6f038110]",
+            bc::MOUNT_CORE_BODY,
+            bc::MOUNT_CORE_INSNS,
+        ),
+        (
+            "[G2.callee FUN_6f03aa50]",
+            bc::Q_INSTANCE_WRITE_BODY,
+            bc::Q_INSTANCE_WRITE_INSNS,
+        ),
+        (
+            "[G2.CEffectBlight::slot4 FUN_6f0562e0]",
+            bc::EFFECT_BLIGHT_SLOT4_BODY,
+            bc::EFFECT_BLIGHT_SLOT4_INSNS,
+        ),
+        (
+            "[G2.CEffectBlight::slot13 FUN_6f472bb0]",
+            bc::EFFECT_BLIGHT_SLOT13_BODY,
+            bc::EFFECT_BLIGHT_SLOT13_INSNS,
+        ),
+    ] {
+        let (bs, be, bn) = parse_body_header(&st, tag);
+        assert_eq!((bs, be), want_body, "{tag} 体界一致");
+        assert_eq!(bn, want_insns, "{tag} 条数一致");
+    }
+
+    for anchor in [
+        "静态事件对象 0x6fb59734: vt=0x6f952270 RTTI=.?AVCAgentDestroyEvent@@ [id@+8]=0x40190064",
+        "0x6fb5973c imm32=[('.text', '0x6f02f0fb')]；0x6fb59744 imm32=[('.text', '0x6f02f107')]",
+        "CEffectBlight+0x24 内嵌对象 vt 0x6f95254c RTTI = .?AVCAgentTimer@@（勘正 EV2 L491 'CAgent 基 vt' 标注）",
+        "0x6f472bb3: call 0x6f038610",
+        "0x6f472bbc: jmp 0x6f0434f0",
+    ] {
+        assert!(st.contains(anchor), "ev6 static 缺 G2 锚：{anchor}");
+    }
+    assert_eq!(bc::EFFECT_BLIGHT_TIMER_OFF, 0x24);
+    assert_eq!(bc::EFFECT_BLIGHT_TIMER_VT, 0x6f95_254c);
+    assert_eq!(bc::EFFECT_BLIGHT_TIMER_RTTI, ".?AVCAgentTimer@@");
+    assert_eq!(bc::AGENT_DESTROY_EVENT_VT, 0x6f95_2270);
+    assert_eq!(bc::AGENT_DESTROY_EVENT_RTTI, ".?AVCAgentDestroyEvent@@");
+    assert_eq!(
+        bc::AGENT_DESTROY_EVENT_WRITE_IMM_SITES,
+        [0x6f02_f0fb, 0x6f02_f107]
+    );
+
+    // 2. 机械解析 blight-ev6-emu.txt E2 三情景（CaseA/CaseB/CaseC）逐项对拍。
+    let hook_projection = |evts: &[bc::Kind1RecycleEvent]| -> String {
+        let parts: Vec<String> = evts
+            .iter()
+            .filter_map(|e| match *e {
+                bc::Kind1RecycleEvent::Resolve { handle, tag } => {
+                    Some(format!("('resolve', {handle}, {tag})"))
+                }
+                bc::Kind1RecycleEvent::BroadcastDestroySlot4 {
+                    inst,
+                    event_addr,
+                    event_id,
+                    payload_inst,
+                } => Some(format!(
+                    "('vt_slot4', {inst}, {event_addr}, {event_id}, {payload_inst})"
+                )),
+                bc::Kind1RecycleEvent::OnDestroySlot13 { inst } => {
+                    Some(format!("('vt_slot13', {inst})"))
+                }
+                bc::Kind1RecycleEvent::VirtualDtorSlot0 { inst } => {
+                    Some(format!("('vt_dtor', {inst})"))
+                }
+                _ => None,
+            })
+            .collect();
+        format!("[{}]", parts.join(", "))
+    };
+
+    let inst_va: u32 = 268_435_696; // 0x100000f0（emu E2 实分配地址）
+    let handle_in: u32 = 0x11;
+    let tag_in: u32 = 0x2b61_676c;
+
+    // Case A: refs = 1 -> 0 -> triggers vt_dtor
+    let case_a_line = emu
+        .lines()
+        .find(|l| l.contains("CaseA(refs=1):"))
+        .expect("ev6 emu 缺 CaseA");
+    let out_a = bc::kind1_recycle_6f02f0e0(
+        handle_in,
+        tag_in,
+        bc::Kind1RecycleState {
+            q_resolved: true,
+            q_instance_0x54: inst_va,
+            inst_refs_0x04: 1,
+            inst_mount_0x0c: 0xaaaa,
+            inst_mount_0x10: 0xbbbb,
+            inst_main_obs_0x08: 0x1111,
+            inst_sec_obs_0x1c: 0x2222,
+        },
+    );
+    let expected_a_tail = format!(
+        "trace={} refs={} [+0xc]={:#x} [+0x10]={:#x} [q+0x54]={:#x}",
+        hook_projection(&out_a.trace),
+        out_a.state.inst_refs_0x04,
+        out_a.state.inst_mount_0x0c,
+        out_a.state.inst_mount_0x10,
+        out_a.state.q_instance_0x54,
+    );
+    assert!(
+        case_a_line.ends_with(&expected_a_tail),
+        "CaseA 对拍失配：emu={case_a_line} vs got={expected_a_tail}"
+    );
+    assert!(out_a.destroyed);
+    assert_eq!(out_a.state.inst_main_obs_0x08, 0);
+    assert_eq!(out_a.state.inst_sec_obs_0x1c, 0);
+
+    // Case B: refs = 2 -> 1 -> skips vt_dtor, still unmounts and clears [q+0x54]
+    let case_b_line = emu
+        .lines()
+        .find(|l| l.contains("CaseB(refs=2):"))
+        .expect("ev6 emu 缺 CaseB");
+    let out_b = bc::kind1_recycle_6f02f0e0(
+        handle_in,
+        tag_in,
+        bc::Kind1RecycleState {
+            q_resolved: true,
+            q_instance_0x54: inst_va,
+            inst_refs_0x04: 2,
+            inst_mount_0x0c: 0x1234,
+            inst_mount_0x10: 0x5678,
+            inst_main_obs_0x08: 0,
+            inst_sec_obs_0x1c: 0,
+        },
+    );
+    let expected_b_tail = format!(
+        "trace={} refs={} [+0xc]={:#x} [+0x10]={:#x} [q+0x54]={:#x}",
+        hook_projection(&out_b.trace),
+        out_b.state.inst_refs_0x04,
+        out_b.state.inst_mount_0x0c,
+        out_b.state.inst_mount_0x10,
+        out_b.state.q_instance_0x54,
+    );
+    assert!(
+        case_b_line.ends_with(&expected_b_tail),
+        "CaseB 对拍失配：emu={case_b_line} vs got={expected_b_tail}"
+    );
+    assert!(!out_b.destroyed);
+
+    // Case C: [q+0x54] == 0 -> early return after resolve
+    let case_c_line = emu
+        .lines()
+        .find(|l| l.contains("CaseC([q+0x54]==0):"))
+        .expect("ev6 emu 缺 CaseC");
+    let state_c_in = bc::Kind1RecycleState {
+        q_resolved: true,
+        q_instance_0x54: 0,
+        inst_refs_0x04: 3,
+        inst_mount_0x0c: 0x1234,
+        inst_mount_0x10: 0x5678,
+        inst_main_obs_0x08: 0x9999,
+        inst_sec_obs_0x1c: 0x8888,
+    };
+    let out_c = bc::kind1_recycle_6f02f0e0(handle_in, tag_in, state_c_in);
+    let expected_c_tail = format!("trace={}", hook_projection(&out_c.trace));
+    assert!(
+        case_c_line.ends_with(&expected_c_tail),
+        "CaseC 对拍失配：emu={case_c_line} vs got={expected_c_tail}"
+    );
+    assert_eq!(out_c.state, state_c_in, "CaseC 早退零副作用");
+    assert!(!out_c.destroyed);
+
+    // 补充边界：q 未解析同样在步骤 ① 零副作用早退。
+    let state_null_q = bc::Kind1RecycleState {
+        q_resolved: false,
+        q_instance_0x54: inst_va,
+        ..state_c_in
+    };
+    let out_null_q = bc::kind1_recycle_6f02f0e0(handle_in, tag_in, state_null_q);
+    assert_eq!(out_null_q.trace.len(), 1);
+    assert_eq!(out_null_q.state, state_null_q);
+    assert!(!out_null_q.destroyed);
+}
+
+/// C-B32（G3）：T 原语常量 `0x6fbede8c = -98304.0f` 闭合＋`angle_to_world_6f7203e0(n)` 全域 512 点 0 ULP 对拍。
+#[test]
+fn w6_c_b32_angle_to_world_closure() {
+    let st = ev6_static();
+    let emu = ev6_emu();
+
+    // 1. 静态写站 thunk / _initterm / 双 imm 站 / 软加核体界对拍。
+    let (ts, te, tn) = parse_body_header(&st, "[G3.thunk FUN_6f017d60]");
+    assert_eq!((ts, te), bc::ANGLE_WORLD_CONST_INIT_BODY);
+    assert_eq!(tn, bc::ANGLE_WORLD_CONST_INIT_INSNS);
+    assert_eq!(
+        bc::FN_ANGLE_WORLD_CONST_INIT_6F017D60,
+        bc::ANGLE_WORLD_CONST_INIT_BODY.0
+    );
+    assert_eq!(bc::ANGLE_WORLD_CONST_INIT_IMM_I32 as u32, 0xfffe_8000);
+    assert_eq!(bc::ANGLE_WORLD_CONST_INITTERM_SLOT, 0x6f95_086c);
+    assert_eq!(bc::ANGLE_WORLD_CONST_IMM_SITES, [0x6f01_7d66, 0x6f72_03f4]);
+    assert_eq!(bc::SOFT_ADD_CORE_BODY, (0x6f05_29d0, 0x6f05_2ae2));
+    assert_eq!(bc::SOFT_ADD_CORE_INSNS, 108);
+    assert_eq!(bc::FN_SOFT_ADD_CORE_6F0529D0, bc::SOFT_ADD_CORE_BODY.0);
+
+    for anchor in [
+        "0x6f017d60: mov edx, 0xfffe8000",
+        "0x6f017d65: mov ecx, 0x6fbede8c",
+        "0x6f017d6a: jmp 0x6f053b90",
+        "_initterm 槽 [0x6f95086c] = 0x6f017d60；0x6fbede8c 全镜像 imm32 = [('.text', '0x6f017d66'), ('.text', '0x6f7203f4')]",
+        "FUN_6f0529d0 体=[0x6f0529d0,0x6f052ae2) 108 条",
+    ] {
+        assert!(st.contains(anchor), "ev6 static 缺 G3 锚：{anchor}");
+    }
+
+    // 2. 机械解析 emu E1.a 常量位型与 E1.b 8 锚点。
+    let e1a_line = emu
+        .lines()
+        .find(|l| l.contains("0x6f017d60 执行后 [0x6fbede8c] = "))
+        .expect("ev6 emu 缺 E1.a 行");
+    let emu_c_bits = parse_hex_u32(
+        e1a_line
+            .split_once("= ")
+            .unwrap()
+            .1
+            .split_whitespace()
+            .next()
+            .unwrap(),
+    );
+    assert_eq!(bc::ANGLE_WORLD_CONST_BITS, emu_c_bits);
+    assert_eq!(bc::ANGLE_WORLD_CONST_VALUE.to_bits(), emu_c_bits);
+    assert_eq!(bc::ANGLE_WORLD_CONST_VALUE, -98_304.0f32);
+
+    let anchors = parse_emu_e1_anchors(&emu);
+    assert_eq!(anchors.len(), 8, "E1 应有 8 锚点");
+    for (n, want_bits) in anchors {
+        assert_eq!(
+            bc::angle_to_world_6f7203e0(n).to_bits(),
+            want_bits,
+            "E1 锚点 n={n} 失配"
+        );
+    }
+
+    // 3. 全域 n=0..=511 全部 512 点 0 ULP 对拍 128*(n-256) 与单源 soft_add。
+    for n in 0u32..512 {
+        let got = bc::angle_to_world_6f7203e0(n);
+        let want = (128 * (n as i32 - 256)) as f32;
+        assert_eq!(
+            got.to_bits(),
+            want.to_bits(),
+            "FUN_6f7203e0 全域 n={n} 失配：got={:#010x} want={:#010x}",
+            got.to_bits(),
+            want.to_bits()
+        );
+        let direct = war3::math::softfloat::soft_add(
+            f32::from_bits((n | bc::ANGLE_WORLD_OR_IMM) << bc::ANGLE_WORLD_SHIFT),
+            bc::ANGLE_WORLD_CONST_VALUE,
+        );
+        assert_eq!(got.to_bits(), direct.to_bits(), "单源 soft_add 一致 n={n}");
+    }
+}
+
+/// C-B33（G4）：`FUN_6f1c3330` 澄清注记（撤回 EV5 归并形误判＋`FUN_6f2bd430` 归位＋`e0165 L41` 实勘误候选；零新行为代码）。
+#[test]
+fn w6_c_b33_slot_accessor_clarification() {
+    let st = ev6_static();
+
+    let (s0, e0, n0) = parse_body_header(&st, "[G4.FUN_6f1c3330]");
+    assert_eq!(s0, bc::FN_SLOT_RECORD_ACCESSOR_6F1C3330);
+    assert_eq!(e0, bc::SLOT_RECORD_BODY_END);
+    assert_eq!(n0, 6);
+
+    let (s1, e1, n1) = parse_body_header(&st, "[G4.FUN_6f1c3340]");
+    assert_eq!((s1, e1), bc::SLOT_RECORD_SUCCESSOR_BODY);
+    assert_eq!(s1, bc::SLOT_RECORD_SUCCESSOR);
+    assert_eq!(n1, bc::SLOT_RECORD_SUCCESSOR_INSNS);
+
+    let succ_line = st
+        .lines()
+        .find(|l| l.contains("0x6f1c3340 E8="))
+        .expect("缺 0x6f1c3340 E8 行");
+    assert_eq!(
+        parse_py_hex_list(succ_line.split_once("0x6f1c3340 E8=").unwrap().1),
+        bc::SLOT_RECORD_SUCCESSOR_E8_CALLERS
+    );
+
+    let (ws, we, wn) = parse_body_header(&st, "[G4.FUN_6f2bd430 switch 窗]");
+    assert_eq!((ws, we), bc::LOADING_RACE_SWITCH_WINDOW);
+    assert_eq!(wn, bc::LOADING_RACE_SWITCH_WINDOW_INSNS);
+    assert_eq!(bc::FN_LOADING_SLOT55_6F2BD430, 0x6f2b_d430);
+    assert_eq!(
+        bc::LOADING_RACE_SWITCH_CALL_SITES,
+        [0x6f2b_d89f, 0x6f2b_d8ec]
+    );
+    assert_eq!(bc::LOADING_RACE_SWITCH_JUMP_BASE, 0x6f2b_d9d8);
+    assert_eq!(bc::FN_SKIN_STRING_LOOKUP_6F324AD0, 0x6f32_4ad0);
+
+    let j_line = st
+        .lines()
+        .find(|l| l.contains("FUN_6f2bd430 跳表 0x6f2bd9d8 = "))
+        .expect("缺 FUN_6f2bd430 跳表行");
+    assert_eq!(
+        parse_py_hex_list(j_line.split_once("= ").unwrap().1),
+        bc::LOADING_RACE_SWITCH_JUMP_TABLE
+    );
+
+    let str_line = st
+        .lines()
+        .find(|l| l.trim_start().starts_with("串表 = {"))
+        .expect("缺五种族串表行");
+    let inner = str_line
+        .split_once("串表 = {")
+        .unwrap()
+        .1
+        .strip_suffix('}')
+        .unwrap();
+    let parsed_strs: Vec<(u32, &str)> = inner
+        .split(", ")
+        .map(|kv| {
+            let (k, v) = kv.split_once(": ").expect("串表 kv");
+            (parse_hex_u32(k), v.trim_matches('\''))
+        })
+        .collect();
+    assert_eq!(parsed_strs.as_slice(), &bc::LOADING_RACE_SKIN_STRINGS[..]);
+}
+
+/// C-B34（G5）：Ipse 16 代理类 RTTI 全表（与 `IPSE_BRANCH_TABLE` 1:1 对齐）＋`FUN_6f0f3470` 22 条站表＋共用句柄层引用。
+#[test]
+fn w6_c_b34_ipse_16_proxy_classes_and_6f0f3470() {
+    let st = ev6_static();
+
+    // 1. 机械解析 G5 16 行并与 IPSE_PROXY_CLASSES 逐字段对拍，再与 IPSE_BRANCH_TABLE 1:1 校验。
+    let parsed = parse_ev6_ipse_proxies(&st);
+    assert_eq!(parsed.len(), 16, "Ipse 代理类应恰 16 项");
+    assert_eq!(bc::IPSE_PROXY_WRAP_INSNS, 22);
+    for (i, ((k0, k1, wrap, sget, pop, vt, rtti), spec)) in
+        parsed.iter().zip(bc::IPSE_PROXY_CLASSES.iter()).enumerate()
+    {
+        assert_eq!(
+            (*k0, *k1, *wrap, *sget, *pop, *vt, rtti.as_str()),
+            (
+                spec.key0,
+                spec.key1,
+                spec.wrap_va,
+                spec.sget_va,
+                spec.pop_va,
+                spec.vt_va,
+                spec.rtti
+            ),
+            "Ipse 代理类第 {i} 项对拍失配"
+        );
+        // 与 W5 IPSE_BRANCH_TABLE 1:1 对齐
+        assert_eq!(
+            (spec.key0, spec.key1, spec.wrap_va),
+            bc::IPSE_BRANCH_TABLE[i],
+            "IPSE_PROXY_CLASSES[{i}] 与 IPSE_BRANCH_TABLE[{i}] 1:1 失配"
+        );
+        assert_eq!(
+            bc::ipse_target_6f102450(spec.key0, spec.key1),
+            Some(spec.wrap_va)
+        );
+    }
+
+    // 2. FUN_6f0f3470 22 条站表与栈三元组纯函数。
+    let (s, e, n) = parse_body_header(&st, "[G5.FUN_6f0f3470（");
+    assert_eq!((s, e), bc::LEND_EVENT_CORE_BODY);
+    assert_eq!(n, bc::LEND_EVENT_CORE_INSNS);
+    assert_eq!(bc::LEND_EVENT_CORE_E8_CALLERS, [0x6f0f_337a]);
+    assert_eq!(bc::LEND_EVENT_CORE_Q_SLOTS, [0x14, 0x18]);
+    assert_eq!(bc::LEND_EVENT_CORE_KIND_IMM, 2);
+    assert_eq!(bc::FN_IPSE_EVENT_ENQUEUE_6F107F80, 0x6f10_7f80);
+    assert_eq!(
+        bc::LEND_EVENT_CORE_SITES,
+        [0x6f0f_3499, 0x6f0f_34a3, 0x6f0f_34ac]
+    );
+    assert_eq!(bc::LEND_EVENT_CORE_MGR_SLOT, bc::LEND_MANAGER_SLOT);
+    assert_eq!(
+        bc::lend_event_triple_6f0f3470(Some([0x1122, 0x3344])),
+        [0x1122, 0x3344, 0]
+    );
+    assert_eq!(
+        bc::lend_event_triple_6f0f3470(None),
+        [0xffff_ffff, 0xffff_ffff, 0]
+    );
+    for anchor in [
+        "0x6f0f3499: mov ecx, dword ptr [0x6fbc5fb0]",
+        "0x6f0f34a3: push 2",
+        "0x6f0f34ac: call 0x6f107f80",
+        "[PASS] G5.b FUN_6f0f3470 22 条 ret 4、E8 唯一 0x6f0f337a、push 2→call 0x6f107f80([0x6fbc5fb0])",
+    ] {
+        assert!(st.contains(anchor), "ev6 static 缺 G5.b 锚：{anchor}");
+    }
+
+    // 3. 共用句柄层引用锚（引 R191 TIMER-EV4 ④，不复制句柄层）。
+    assert_eq!(hp::POOL_VA, bc::HANDLE_TABLE_SINGLETON);
+    assert_eq!(bc::HANDLE_TABLE_CTOR_6F02D4D0, 0x6f02_d4d0);
+    assert_eq!(bc::HANDLE_TABLE_WRITE_SITE_6F02D620, 0x6f02_d620);
+    assert_eq!(bc::HANDLE_TABLE_OWNER_SLOT_6FBE40A4, 0x6fbe_40a4);
+    assert_eq!(bc::HANDLE_TABLE_DTOR_6F02E3C0, 0x6f02_e3c0);
+}
+
+/// C-B35（G6）：`'Ablr'`/`'Acrg'`/`'Babr'` 引擎侧 RTTI＋`IS_IN_CARGO` 与 13 宿主虚槽＋全 MPQ 521/534 扩扫带界。
+#[test]
+fn w6_c_b35_ability_engine_identities_and_full_mpq() {
+    let st = ev6_static();
+    let slk = ev6_slk();
+
+    // 1. 正名 IS_IN_CARGO 与三件引擎侧 MSVC RTTI 锚机械核验。
+    assert_eq!(bc::UNIT_FLAG_IS_IN_CARGO, bc::UNIT_FLAG_GATE_0X10);
+    assert_eq!(bc::UNIT_FLAG_IS_IN_CARGO, 0x10);
+    assert_eq!(bc::ABILITY_PARENT_TAG_ABIL, u32::from_be_bytes(*b"abil"));
+    assert_eq!(bc::BUFF_PARENT_TAG_BAUR, u32::from_be_bytes(*b"BAUR"));
+
+    for id in bc::BLIGHT_ABILITY_ENGINE_IDENTITIES {
+        assert_eq!(
+            id.key,
+            u32::from_be_bytes(id.key_str.as_bytes().try_into().unwrap())
+        );
+        let line1 = format!(
+            "  '{}' ({:#010x}): stub={:#010x} singleton={:#010x} parent={:#010x}({})",
+            id.key_str, id.key, id.reg_stub_va, id.singleton_va, id.parent_tag, id.parent_tag_str
+        );
+        let line2 = format!(
+            "    init@{:#010x}: mov dword ptr [{:#010x}], {:#010x} -> gen_vt={:#010x} RTTI={}",
+            id.init_site_va,
+            id.singleton_va,
+            id.generator_vt_va,
+            id.generator_vt_va,
+            id.generator_rtti
+        );
+        let line3 = format!(
+            "    inst_vt={:#010x} slot7={:#010x} RTTI={}",
+            id.instance_vt_va, id.instance_slot7_va, id.instance_rtti
+        );
+        assert!(st.contains(&line1), "ev6 static 缺 G6 行1：{line1}");
+        assert!(st.contains(&line2), "ev6 static 缺 G6 行2：{line2}");
+        assert!(st.contains(&line3), "ev6 static 缺 G6 行3：{line3}");
+    }
+
+    // 2. 13 项宿主类虚槽 RTTI 机械解析对拍。
+    let parsed_slots = parse_ev6_consumer_slots(&st);
+    assert_eq!(parsed_slots.len(), 13, "消费类虚槽应恰 13 项");
+    for (i, ((label, vt, slot, method, rtti), anchor)) in parsed_slots
+        .iter()
+        .zip(bc::CARGO_AND_BLIGHT_REGEN_HOST_SLOTS.iter())
+        .enumerate()
+    {
+        assert_eq!(
+            (label.as_str(), *vt, *slot, *method, rtti.as_str()),
+            (
+                anchor.label,
+                anchor.vt_va,
+                anchor.slot_idx,
+                anchor.method_va,
+                anchor.rtti
+            ),
+            "消费类虚槽第 {i} 项失配"
+        );
+    }
+
+    // 3. 四 MPQ 全文本/表格语料扩扫（534 去重／521 解码／13 跳过）与 AbilityData.slk Y181 机械对拍。
+    assert_eq!(
+        bc::FULL_MPQ_TEXT_SCAN_DECODED + bc::FULL_MPQ_TEXT_SCAN_SKIPPED,
+        bc::FULL_MPQ_TEXT_SCAN_TOTAL
+    );
+    let ext_total: usize = bc::FULL_MPQ_TEXT_SCAN_EXT_COUNTS.iter().map(|e| e.1).sum();
+    let ext_decoded: usize = bc::FULL_MPQ_TEXT_SCAN_EXT_COUNTS.iter().map(|e| e.2).sum();
+    assert_eq!(ext_total, bc::FULL_MPQ_TEXT_SCAN_TOTAL);
+    assert_eq!(ext_decoded, bc::FULL_MPQ_TEXT_SCAN_DECODED);
+
+    // 机械解析 'Babr': 4 档列表
+    let babr_idx = slk
+        .lines()
+        .position(|l| l.trim() == "'Babr': 4 档")
+        .expect("ev6 slk 缺 'Babr': 4 档");
+    let slk_lines: Vec<&str> = slk.lines().collect();
+    let parsed_babr_files: Vec<&str> = slk_lines[babr_idx + 1..babr_idx + 5]
+        .iter()
+        .map(|l| l.trim().split_once(" (").expect("档名 (mpq)").0)
+        .collect();
+    assert_eq!(
+        parsed_babr_files.as_slice(),
+        &bc::BABR_FULL_MPQ_HIT_FILES[..]
+    );
+
+    // 统计跳过件明细均为 EXPLODE_DELEGATED 且总数=13
+    let skip_lines: Vec<&str> = slk
+        .lines()
+        .filter(|l| l.contains("EXPLODE_DELEGATED']"))
+        .collect();
+    assert_eq!(skip_lines.len(), bc::FULL_MPQ_TEXT_SCAN_SKIPPED);
+
+    assert_eq!(bc::BABR_ABILITY_DATA_ROW, 181);
+    assert_eq!(bc::BABR_ABILITY_DATA_ALIAS, "Aabr");
+    assert_eq!(bc::BABR_ABILITY_DATA_CODE, "Aabr");
+    assert_eq!(
+        bc::BABR_ABILITY_DATA_COMMENTS,
+        "Aura - Regeneration (Statue)"
+    );
+    assert_eq!(bc::BABR_ABILITY_DATA_SORT, "unit");
+    assert_eq!(bc::BABR_ABILITY_DATA_BUFF_ID1, "Babr");
+    assert_eq!(bc::ABLR_FULL_MPQ_EXACT_HITS, 0);
+    assert_eq!(bc::ABLR_FULL_MPQ_CI_OTHER_HITS, 0);
+    assert_eq!(bc::ACRG_FULL_MPQ_EXACT_HITS, 0);
+    assert_eq!(bc::ACRG_FULL_MPQ_CI_OTHER_HITS, 3);
+
+    for anchor in [
+        "扫描界：四 MPQ listfile 去重后 534 件；解码 521 件；跳过 13 件",
+        "按扩展名总数：{'.slk': 63, '.txt': 160, '.ini': 1, '.j': 5, '.ai': 219, '.fdf': 86}",
+        "按扩展名解码：{'.slk': 63, '.txt': 160, '.ini': 0, '.j': 5, '.ai': 219, '.fdf': 74}",
+        "'Ablr': 0 档",
+        "'Acrg': 0 档",
+        "'Ablr' ci-other: 0 档 -> []",
+        "'Acrg' ci-other: 3 档 ->",
+        "X1 (alias) = 'Aabr'",
+        "X2 (code) = 'Aabr'",
+        "X3 (comments) = 'Aura - Regeneration (Statue)'",
+        "X8 (sort) = 'unit'",
+        "X33 (BuffID1) = 'Babr'",
+        "[PASS] S2 全部 .slk/.txt/.j/.ai 100% 解码零跳过",
+        "[PASS] S4 Units\\AbilityData.slk Y181＝alias/code 'Aabr' ('Aura - Regeneration (Statue)') BuffID1='Babr'",
+        "[PASS] S5 'Ablr' 全语料 521 档精确 0 命中且不区分大小写 0 命中（引擎内建类 CAbilityBlightRegen）",
+        "[PASS] S6 'Acrg' 全语料 521 档精确 0 命中（异形仅 3 档 'ACrg' 火焰雨＝不同 4CC；引擎内建类 CAbilityCargo）",
+    ] {
+        assert!(slk.contains(anchor), "ev6 slk 摘要缺锚：{anchor}");
     }
 }

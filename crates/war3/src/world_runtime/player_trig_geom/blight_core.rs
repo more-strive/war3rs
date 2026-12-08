@@ -27,6 +27,9 @@ use crate::world_runtime::player_trig_geom::geom_region::{
 };
 use crate::world_runtime::softfloat::int_to_f32;
 
+pub mod ev6_contracts;
+pub use ev6_contracts::*;
+
 /// `SetBlightLoc` 写方核入口 `FUN_6f472160`（SetBlight 0x6f1f3f20 共体）。
 pub const FN_BLIGHT_LOC_CORE: u32 = 0x6f47_2160;
 /// blight tile 核入口 `FUN_6f473180`（唯一 E8 调用者=0x6f472288∈FUN_6f472160，
@@ -790,10 +793,11 @@ pub const FN_MISMATCH_NOTIFY_6F66EA60: u32 = 0x6f66_ea60;
 /// 失配双门位（[unit+0x5c]：前置通知≠0 后须 0x2000000 置；0x4000000 缺＝
 /// 静默跳过——业务名沿留）。
 pub const UNIT_MISMATCH_GATES: [u32; 2] = [0x0200_0000, 0x0400_0000];
-/// 单位 0x5c 字节门 0x10（**C-B16 机制级定谳＝'Acrg' 携带旗**
-/// [`ABILITY_KEY_ACRG`]——置位体 [`FN_CARRY_FLAG_SET_6F4718C0`] or 0x10／
-/// 清位体 [`FN_CARRY_FLAG_CLEAR_6F46E570`] and ~0x10 与 'Acrg' 能力挂/摘
-/// 配对；消费站 [`CARRY_GATE_SITES`]；SLK 语义名沿留）。
+/// 单位 0x5c 字节门 0x10（**C-B16 机制级定谳＝'Acrg' 携带旗，C-B35 EV6 正名定谳
+/// ＝`IS_IN_CARGO`（在载具/装载内标志，见 [`UNIT_FLAG_IS_IN_CARGO`]）**——置位体
+/// [`FN_CARRY_FLAG_SET_6F4718C0`] or 0x10／清位体 [`FN_CARRY_FLAG_CLEAR_6F46E570`]
+/// and ~0x10 与 `'Acrg'`（`.?AVCAbilityCargo@@`）能力挂/摘配对；消费站
+/// [`CARRY_GATE_SITES`]；13 项宿主类虚槽锚见 [`CARGO_AND_BLIGHT_REGEN_HOST_SLOTS`]）。
 pub const UNIT_FLAG_GATE_0X10: u32 = 0x10;
 /// 腐地需求旗位（[this+0x20] bit7＝0x80；[能力+0x20] bit0x80 同形清面）。
 pub const ABILITY_BLIGHT_REQ_BIT: u32 = 0x80;
@@ -1200,7 +1204,7 @@ pub const EFFECT_VT_SLOTS: [u32; 30] = [
     0x6f47_2080, // slot1  (+0x04)
     0x6f05_6af0, // slot2  (+0x08)
     0x6f47_3050, // slot3  (+0x0c)＝消息门（五锚①）
-    0x6f05_62e0, // slot4  (+0x10)
+    0x6f05_62e0, // slot4  (+0x10)＝销毁事件广播转发体（C-B31 EV6：拆 [evt+8]→[vt+0x14]）
     0x6f05_6300, // slot5  (+0x14)
     0x6f03_8eb0, // slot6  (+0x18)
     0x6f47_2d90, // slot7  (+0x1c)＝'Xbli' tag getter（五锚②；勘误候选字节基）
@@ -1209,7 +1213,7 @@ pub const EFFECT_VT_SLOTS: [u32; 30] = [
     0x6f47_2140, // slot10 (+0x28)
     0x6f03_8bb0, // slot11 (+0x2c)
     0x6f03_8ba0, // slot12 (+0x30)
-    0x6f47_2bb0, // slot13 (+0x34)
+    0x6f47_2bb0, // slot13 (+0x34)＝C-B31 EV6：call 0x6f038610→jmp 0x6f0434f0(&esi+0x24) 撤周期钟（+0x24 vt 0x6f95254c=CAgentTimer，勘正 EV2 L491）
     0x6f47_30d0, // slot14 (+0x38)
     0x6f47_2f00, // slot15 (+0x3c)
     0x6f02_1bc0, // slot16 (+0x40)
@@ -1228,18 +1232,22 @@ pub const EFFECT_VT_SLOTS: [u32; 30] = [
     0x6f02_17c0, // slot29 (+0x74)
 ];
 
-// ---- C-B16：[unit+0x5c] bit4＝'Acrg' 携带旗（机制级；SLK 语义名沿留） ----
+// ---- C-B16：[unit+0x5c] bit4＝'Acrg' 携带旗（C-B35 EV6 正名定谳＝IS_IN_CARGO / CAbilityCargo） ----
 
 /// 能力键三常量之监视体臂键 `'Babr'`（0x42616272 BE；getter
-/// [`FN_ABILITY_KEY_BUILD_A_6F3F8360`]）。引擎内建标记键：Game.dll 全镜像零
-/// ASCII＝非数据驱动串；SLK/数据面语义名沿留（对象数据面，无展开语料在
-/// testdata）。
+/// [`FN_ABILITY_KEY_BUILD_A_6F3F8360`]）。**C-B29/C-B35 闭合定谳**：引擎类
+/// `.?AVCBuffAuraBlightRegen@@`（父 `'BAUR'`，见 [`BLIGHT_ABILITY_ENGINE_IDENTITIES`]）；
+/// 数据面＝不死族荒芜光环 buff（`AbilityBuffData.slk` Y104＋`AbilityData.slk` Y181
+/// 雕像光环 `'Aabr'` `BuffID1='Babr'`＋Undead 两 TXT）。
 pub const ABILITY_KEY_BABR: u32 = 0x4261_6272;
 /// 同步体臂键 `'Ablr'`（0x41626c72 BE；getter [`FN_ABILITY_KEY_BUILD_B_6F3F7FB0`]）。
+/// **C-B35 EV6 闭合定谳**：纯引擎内建类 `.?AVCAbilityBlightRegen@@`（荒地回血能力，父 `'abil'`；
+/// 全 MPQ 521/534 解码文本/表格精确与不区分大小写均 0 命中）。
 pub const ABILITY_KEY_ABLR: u32 = 0x4162_6c72;
 /// 清位体臂键＝bit4 业务键 `'Acrg'`（0x41637267 BE；getter
-/// [`FN_ABILITY_KEY_ACRG_6F57B380`]）——`[unit+0x5c]` bit4 携带旗与 'Acrg'
-/// 能力挂/摘配对（EV4 L1 机制级定谳）。
+/// [`FN_ABILITY_KEY_ACRG_6F57B380`]）——**C-B35 EV6 闭合定谳**：纯引擎内建类
+/// `.?AVCAbilityCargo@@`（载具内货物标记能力，父 `'abil'`；`[unit+0x5c] bit4` 正名
+/// [`UNIT_FLAG_IS_IN_CARGO`]；全 MPQ 521/534 精确 0 命中，异形仅 3 档 `'ACrg'` 火焰雨）。
 pub const ABILITY_KEY_ACRG: u32 = 0x4163_7267;
 /// 'Acrg' 键 getter `FUN_6f57b380`（体=mov eax,0x41637267;ret 2 条；E8 10 站，
 /// 含清位体臂 0x6f46e57b）。
@@ -1289,7 +1297,8 @@ pub const FN_HANDLE_RESOLVE_6F037350: u32 = 0x6f03_7350;
 pub const CARRY_CTX_TAG_AGL: u32 = 0x2b61_676c;
 
 /// C-B16：bit4 置/清协议在库定谳值（置位体 42 条站级＋清位体 16 条站级＝
-/// 'Acrg' 能力挂/摘配对协议；SLK/数据面语义名沿留）。
+/// `'Acrg'` `.?AVCAbilityCargo@@` 能力挂/摘配对协议；**C-B35 EV6 语义名已闭合＝
+/// `IS_IN_CARGO` 在载具/装载内标志**，见 [`BLIGHT_ABILITY_ENGINE_IDENTITIES`]）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CarryFlagProtocol {
     /// bit4 业务键（[`ABILITY_KEY_ACRG`]）。
@@ -1946,9 +1955,10 @@ pub const FN_SLOT17_TAG_AGA_GETTER_6F0F2F30: u32 = 0x6f0f_2f30;
 /// →尾跳 [`FN_SLOT17_EVENT_WALK_6F0F2E50`]；零→`ret 8` 直回。E8 恰 1 站
 /// 0x6f0f336a）。
 pub const FN_SLOT17_DISPATCH_6F0F2F00: u32 = 0x6f0f_2f00;
-/// 事件表遍历体 `FUN_6f0f2e50`（前字节 0xCC 规范入口；头段 19 条：
-/// `cmp [ebx+0x1c],0; jbe` 门→条目 `[ebx+0xc]+edi`、`[eax+8]` kind→`cmp 5;
-/// ja`→`jmp [ecx*4+0x6f0f2ee8]` 六路跳表。**深体沿留**）。
+/// 事件表遍历体 `FUN_6f0f2e50`（前字节 0xCC 规范入口；全体 60 条＝59 指令＋尾 nop：
+/// `cmp [ebx+0x1c],0; jbe` 门→条目 `[ebx+0xc]+edi`（stride `0x2c`）、`[eax+8]` kind→
+/// `cmp 5; ja`→`jmp [ecx*4+0x6f0f2ee8]` 六路跳表；**C-B30 EV6 已闭合六臂＋下层 7 子体
+/// ＋版本过滤孪生体 `FUN_6f0f3220`**，见 [`ev6_contracts::event_walk_6f0f2e50`]）。
 pub const FN_SLOT17_EVENT_WALK_6F0F2E50: u32 = 0x6f0f_2e50;
 /// 包装参数对象 tag 槽对（`[param+0xc]`＝'+agl'／`[param+0x10]`＝'+aga'；
 /// 同 [`Q_INIT_TAGS`] 初装对＝参数对象与 q 同族 tag 域）。
@@ -2043,10 +2053,16 @@ pub const HASH_4CC_LUT_ADDR: u32 = 0x6f96_4420;
 pub const HASH_4CC_LUT_SITES: [u32; 2] = [0x6f17_a735, 0x6f17_a73c];
 
 /// 槽记录访问器 `FUN_6f1c3330`（体=[0x6f1c3330,0x6f1c333e) 6 条＝
-/// `mov eax,[ecx+idx*4+0x58]; ret 4`）。**归并形精化勘误候选**：e0165 L41
-/// 「switch [槽+0x25c]&0xffffffbf 属本体」不成立——真体止 0x6f1c333e、
-/// 0x6f1c333e..0x3f 为 int3 填充、后继独立体 0x6f1c3340＝`[ecx+8]+idx*4`
-/// 访问器；switch 体归属沿留不追。
+/// `mov eax,[ecx+idx*4+0x58]; ret 4`；0x6f1c333e..0x3f 为 `CC CC` 填充；后继独立体
+/// `0x6f1c3340`＝`[ecx+8]+idx*4` 访问器 7 条，E8 恰 5 站）。**C-B33 EV6 澄清注记
+/// （撤回 EV5 归并形误判＋`e0165 L41` 实勘误候选，零新行为代码）**：
+/// `switch(*(槽+0x25c)&0xffffffbf)` 实属调用方 `FUN_6f2bd430`（`CLoading::slot55`，
+/// 站窗 `0x6f2bd89f..0x6f2bd8ec`，跳表 `0x6f2bd9d8` 8 项装五种族串
+/// `"Human"`/`"Orc"`/`"NightElf"`/`"Undead"`/`"Default"` 喂
+/// `FUN_6f324ad0("LoadingMeleeBackground", race)`）——`e0165 L41` 的「+」记述的是
+/// `FUN_6f2bd430` 内先后顺序，从未将 switch 归入本体；同时登记 **`e0165 L41` 实勘误候选**
+/// （旧证原文不动）：`case{1,2,4,8}` 并非「全空块」，实为 fastcall `edx` 装五种族前缀串
+/// （Ghidra 伪码丢弃隐式 `edx` 传参所致）；锚点见 [`ev6_contracts::FN_LOADING_SLOT55_6F2BD430`]。
 pub const FN_SLOT_RECORD_ACCESSOR_6F1C3330: u32 = 0x6f1c_3330;
 /// 访问器槽基址 `+0x58`／步距 4。
 pub const SLOT_RECORD_BASE: u32 = 0x58;
@@ -2058,12 +2074,16 @@ pub const SLOT_RECORD_SUCCESSOR: u32 = 0x6f1c_3340;
 
 /// 构造实参位形：`or edx,0x11e00`（站 0x6f7203e4）→`shl edx,0xe`（站
 /// 0x6f7203ea）→软加核 `FUN_6f0529d0`（站 0x6f7203fb）配常量 cell
-/// `0x6fbede8c`——T(n)=128·(n−256) 位构造形；**常量 cell 值与软加核深体沿留**
-/// （[`FN_ANGLE_TO_WORLD_6F7203E0`] 值不变，本窗补站与核）。
+/// `0x6fbede8c`——**C-B32 EV6 已闭合清零沿留**：`[0x6fbede8c] = -98304.0f`
+/// (`0xC7C00000`，写站 thunk `0x6f017d60`／`_initterm` `[0x6f95086c]`，库引
+/// `e0250 L660`)，`FUN_6f0529d0` 对齐单源 `crate::math::softfloat::soft_add`
+/// （库引 `e0231` ⑧/⑥），纯函数 [`ev6_contracts::angle_to_world_6f7203e0`] 全域
+/// `n=0..511` 512/512 点 0 ULP 等于 `128*(n-256)`。
 pub const ANGLE_WORLD_OR_IMM: u32 = 0x11e00;
 pub const ANGLE_WORLD_SHIFT: u32 = 0xe;
 pub const ANGLE_WORLD_CONST_CELL: u32 = 0x6fbe_de8c;
-/// 软加核 `FUN_6f0529d0`（T 原语站调用；深体沿留）。
+/// 软加核 `FUN_6f0529d0`（体 108 条，T 原语站调用；**C-B32 EV6 闭合清零沿留**＝库引
+/// `e0231` TIMER-EV2 ⑧＋TIMER-EV4 ⑥，产品单源 `crate::math::softfloat::soft_add`）。
 pub const FN_SOFT_ADD_CORE_6F0529D0: u32 = 0x6f05_29d0;
 /// T 原语体界（体=[0x6f7203e0,0x6f720407) 16 条）＋条数。
 pub const ANGLE_WORLD_BODY: (u32, u32) = (0x6f72_03e0, 0x6f72_0407);
@@ -2146,8 +2166,10 @@ pub const Q_HIT_SOURCE_SLOT: u32 = 4;
 /// 0x6f0307ff」实为 kind3 臂（旧证原文不改，随本段登记）。
 pub const SLOT17_EVENT_KIND_ARMS: [(u32, u32); 3] =
     [(1, 0x6f03_0831), (2, 0x6f03_0804), (3, 0x6f03_07ff)];
-/// kind1 回收臂 `FUN_6f02f0e0`（解析→`[obj+0x54]` 实例→哨兵写→vt slot4/
-/// slot13→卸挂接→dec [实例+4] 零则析构＝**实例回收臂**；头段在档，深体沿留）。
+/// kind1 回收臂 `FUN_6f02f0e0`（体 38 条：解析→`[obj+0x54]` 实例→静态
+/// `CAgentDestroyEvent` `0x6fb59734` 广播→vt slot13→清双观察表→卸挂接→dec [实例+4]
+/// 零则析构→清 `[q+0x54]=0`＝**C-B31 EV6 九步拆除链全闭**，见
+/// [`ev6_contracts::kind1_recycle_6f02f0e0`]）。
 pub const FN_KIND1_RECYCLE_6F02F0E0: u32 = 0x6f02_f0e0;
 /// kind1 臂哨兵值 `0x40190064`（写站 0x6f02f0f9）。
 pub const KIND1_SENTINEL_VALUE: u32 = 0x4019_0064;
@@ -2162,10 +2184,11 @@ pub const FN_MOUNT_CORE_6F038110: u32 = 0x6f03_8110;
 /// 实例写站 `FUN_6f03aa50`（[q+0x54] 实例写＋非零 inc [实例+4]；站 0x6f03081e）。
 pub const FN_Q_INSTANCE_WRITE_6F03AA50: u32 = 0x6f03_aa50;
 
-// ---- C-B29：键三件数据面身份（SLK/TXT 8/8 PASS） ----
+// ---- C-B29：键三件数据面身份（SLK/TXT 8/8 PASS；C-B35 EV6 全 MPQ 521/534 扩扫＋引擎侧 RTTI 全闭） ----
 
-/// 名面检索过滤器（路径含 ability|buff|worldeditstrings 的 .slk/.txt）＝负结论
-/// 检索范围定义（C6/C5 带界）。
+/// 名面检索过滤器（路径含 ability|buff|worldeditstrings 的 .slk/.txt）＝EV5 负结论
+/// 检索范围定义（C6/C5 带界；**C-B35 EV6 已扩扫四 MPQ 全文本/表格 521/534 件闭合**，
+/// 见 [`ev6_contracts::FULL_MPQ_TEXT_SCAN_TOTAL`] 与 [`ev6_contracts::BLIGHT_ABILITY_ENGINE_IDENTITIES`]）。
 pub const ABILITY_KEY_SCAN_FILTER: &str = "ability|buff|worldeditstrings";
 /// 覆盖序四 MPQ 下 effective 生效成员 23 件（SLK 探针 C1 全解码零 err；顺序＝
 /// 生效读取序直录）＝**'Ablr'/'Acrg' 零命中的检索界**。
