@@ -182,6 +182,19 @@ pub mod resources;
 pub mod simple_render;
 pub mod stats;
 
+/// `'AUnP'` 记录创建链五站（增补（HUD-EV7）契约 G2；HUD-W8 消费，
+/// 2026-12-08——InstanceGenerator 模板供给对位）。
+pub mod aunp_factory;
+/// fdf 帧名工厂注册/查找/实例化链＋资源栏矩形缺省面（增补（HUD-EV7）
+/// 契约 G3；HUD-W8 消费，2026-12-08——双表精化＋屏上锚负结论承载）。
+pub mod frame_chain;
+/// CFrame 槽14 事件派发机械（增补（HUD-EV7）契约 G1；HUD-W8 消费，
+/// 2026-12-08——单帧派发/树走查两进入形＋thunk 带三形）。
+pub mod frame_slot14;
+/// 深体 FUN_6f3655d0 结构面（增补（HUD-EV7）契约 G4；HUD-W8 消费，
+/// 2026-12-08——七表惰初始化＋网格查询族＋四路派发＋结果 {1,2,3}）。
+pub mod panel_ctrl;
+
 pub use context::*;
 pub use data::*;
 pub use stats::*;

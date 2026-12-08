@@ -48,14 +48,18 @@
 //!   终局布局/处理器四门——构建体行集经 [`tooltip_frame::replay_build`] 进
 //!   帧，仍不接屏上）；
 //! - 资源条建帧契约（E-0333 增补 Q2，**HUD-W3 已消费**＝[`build_contract`]
-//!   契约表＋FPS/mem 两帧参数与两站接收者落点）——屏上发射沿留不变；
+//!   契约表＋FPS/mem 两帧参数与两站接收者落点）；FPS/mem 站正文逐句（
+//!   E-0333 增补（HUD-EV5）§D/契约 E4，**HUD-W6 已消费**＝[`fps_mem`] 站
+//!   模型）；
 //! - 结果码 ≥3 的引擎侧直接写站（E-0255 §2 写方收窄沿留①）——JASS 写方
 //!   已证，模型值源=资源域值表显式供给。
 
 pub mod alliance;
 pub mod build_contract;
 pub mod chain;
+pub mod command_bar;
 pub mod food_cap;
+pub mod fps_mem;
 pub mod hover;
 pub mod read_chain;
 pub mod stations;

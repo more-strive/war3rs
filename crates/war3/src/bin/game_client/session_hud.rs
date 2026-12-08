@@ -1,6 +1,9 @@
 //! game_client 会话→HUD 动态面接线（2026-11-17 W2 写码班线F；纯消费零新
 //! REA job；2026-12-05 HUD-W 按 E-0333 K3 改腿三判据；2026-12-07
-//! HUD-SESSION-W 接入发射级——R140 沿留接口）。
+//! HUD-SESSION-W 接入发射级——R140 沿留接口；同日 HUD-W6 消费 E-0333 增补
+//! （HUD-EV5）E4/E6 契约＝FPS/mem 站正文接入〔`resources::fps_mem` 站模型、
+//! 运行期源显式输入〕＋成本渲染锚链六站内化〔`cost_rects` 显式输入退役〕＋
+//! tooltip bg 描述体实例面〔九宫发射〕）。
 //!
 //! 三腿链（证据 ID 全在库；`game_hud` 既有契约层单源消费不复制）：
 //! 1. **会话相位→HUD 动态面**（腿一）：每 HUD 触点
@@ -52,6 +55,7 @@ use std::collections::BTreeMap;
 
 use war3::game_hud::emission as emission_face;
 use war3::game_hud::emission::{CoverHover, TipEmission, TipQuadEnv};
+use war3::game_hud::resources::fps_mem::{FpsStation, MemStation};
 use war3::game_hud::resources::hover::{self, HoverEnv, HoverOp};
 use war3::game_hud::resources::stations;
 use war3::game_hud::resources::tooltip_frame::TipFrame;
@@ -189,6 +193,10 @@ pub struct HudSessionLink {
     /// 悬停旗——CGameUI 域持久槽的模型承载；缺省全零＝门全静如实——运行期
     /// 来源未接线＝显式输入，[`Self::hover_env_mut`] 供给门）。
     hover_env: HoverEnv,
+    /// FPS 站（`FUN_6f3b0bc0`，E4——跨帧态 `[0x6fbe6e4c]` 模型承载）。
+    fps_station: FpsStation,
+    /// mem 站（`FUN_6f3b18e0`，E4——跨帧态 `[0x6fbe6588]` 模型承载）。
+    mem_station: MemStation,
 }
 
 impl HudSessionLink {
@@ -201,6 +209,8 @@ impl HudSessionLink {
             cover_hover: CoverHover::default(),
             covers: None,
             hover_env: HoverEnv::default(),
+            fps_station: FpsStation::new(),
+            mem_station: MemStation::new(),
         }
     }
 
@@ -278,11 +288,12 @@ impl HudSessionLink {
     /// 零发射记录如实——gaps 只承接已验收入口自身缺口登记面）：
     /// ①几何域（host_px）：`string_frame_rects`（语料锚）→`cover_rects`；
     /// ②文本域（texts∧colours∧provider∧host_px）：`resource_bar_text_quads`
-    ///   ＋FPS/mem（provider∧host_px；None 文本＝零 quad＝已验收入口空串臂）；
+    ///   ＋FPS/mem 站支（E4：源在场→站 step→正文；provider∧host_px；
+    ///   mem 写帧实参恒空串＝怪癖承载）；
     /// ③命中域（mouse∧盖矩形∧已绑盖）：`cover_hit_step`（先离后进、槽序
     ///   首中——R140 口径沿守）→hover_ops；
     /// ④tip 域（tip∧host_428_px∧texture_of∧provider）：`TipQuadEnv` 组装
-    ///   （cost_rects＝显式输入透传）→`tip_quads`。
+    ///   →`tip_quads`（成本渲染矩形＝E6 六站内化——R140 显式输入退役）。
     pub fn emit(&mut self, inputs: &EmissionInputs<'_>) -> SessionEmission {
         let mut out = SessionEmission {
             string_rects: None,
@@ -319,10 +330,22 @@ impl HudSessionLink {
                 provider,
             );
         }
+        // ②文本域 FPS/mem 支（E4 站产出驱动——运行期源显式输入；站模型=链上
+        // 持久态）：FPS 站 step→正文；mem 站 step→**写帧实参恒空串（引擎
+        // 原版怪癖：格式化缓冲死值——mem 正文恒不显示）**。
+        let fps_text = inputs.fps_source.and_then(|src| {
+            self.fps_station
+                .step(src.now_tick, src.frame_count)
+                .text_written
+        });
+        let mem_text = inputs
+            .mem_source
+            .and_then(|src| self.mem_station.step(src.now, src.sum_a, src.sum_b))
+            .map(|w| w.frame_text);
         if let (Some(provider), Some(host)) = (inputs.provider, inputs.host_px) {
             out.fps_quads = emission_face::fps_mem_text_quads(
-                inputs.fps_text,
-                inputs.mem_text,
+                fps_text.as_deref(),
+                mem_text,
                 host,
                 inputs.ui_scale,
                 inputs.y_scale,
@@ -356,7 +379,6 @@ impl HudSessionLink {
                 y_scale: inputs.y_scale,
                 provider,
                 texture_of,
-                cost_rects: inputs.cost_rects,
             };
             out.tip = Some(emission_face::tip_quads(tip, &env));
         }
@@ -386,14 +408,17 @@ pub struct EmissionInputs<'a> {
     pub texts: Option<[Option<&'a str>; 4]>,
     /// 四帧色（站面文本色未钉域＝调用方显式；None＝文本域缺席）。
     pub colours: Option<[u32; 4]>,
-    /// FPS 站格式化产物（`" FPS: %-4.1f"` 域——正文 56 条沿留＝显式输入）。
-    pub fps_text: Option<&'a str>,
-    /// mem 站格式化产物（正文 78 条沿留＝显式输入）。
-    pub mem_text: Option<&'a str>,
+    /// FPS 站运行期源（E4：now_tick＝`FUN_6f154d30` 读数、frame_count＝
+    /// `FUN_6f0e3510(7)` 读数——两源体未转录＝显式输入；None＝站不 step、
+    /// FPS 文本缺席）。
+    pub fps_source: Option<FpsSource>,
+    /// mem 站运行期源（E4：now＝`FUN_6f154da0` 浮点时刻、sum_a/sum_b＝
+    /// `FUN_6f819184` 遍历两 int 累加和——遍历协议体未转录＝显式输入；
+    /// None＝站不 step。**站写帧实参恒空串＝mem 恒零 quad（引擎原版怪癖
+    /// 承载）**）。
+    pub mem_source: Option<MemSource>,
     /// 命中测试输入（None＝本帧无鼠标读数——winit 光标域未接线）。
     pub mouse: Option<[f32; 2]>,
-    /// 成本渲染矩形（成本 ctor 锚链未转录＝缺口登记显式输入，R140）。
-    pub cost_rects: Option<[[f32; 4]; 3]>,
     /// 纹理解析（皮肤名→调用方纹理表下标；None＝tip 域不齐零 tip）。
     pub texture_of: Option<&'a dyn Fn(&str) -> Option<u32>>,
     /// tooltip 已构建面（`tf::lazy_get`＋`replay_build` 已验收入口产物；
@@ -414,15 +439,34 @@ impl<'a> EmissionInputs<'a> {
             provider: None,
             texts: None,
             colours: None,
-            fps_text: None,
-            mem_text: None,
+            fps_source: None,
+            mem_source: None,
             mouse: None,
-            cost_rects: None,
             texture_of: None,
             tip: None,
             host_428_px: None,
         }
     }
+}
+
+/// FPS 站运行期源（E4——`FUN_6f154d30`/`FUN_6f0e3510(7)` 读数对）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FpsSource {
+    /// tick 源读数（`FUN_6f154d30`）。
+    pub now_tick: u32,
+    /// 通道 7 帧计数读数（`FUN_6f0e3510(7)`）。
+    pub frame_count: i32,
+}
+
+/// mem 站运行期源（E4——`FUN_6f154da0` 时刻＋`FUN_6f819184` 双累加和）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MemSource {
+    /// 浮点时刻读数（`FUN_6f154da0`）。
+    pub now: f32,
+    /// 块[+0x128] 尺寸累加和（esi 累加器）。
+    pub sum_a: i32,
+    /// 块[+0x118] 尺寸累加和（edi 累加器）。
+    pub sum_b: i32,
 }
 
 /// 会话级发射记录（quad/op 记录承载——零像素栅格化，SPLAT-W2 FrameOutcome

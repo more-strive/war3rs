@@ -772,6 +772,7 @@ fn synthetic_tip() -> tf::TipFrame {
         width: 0.0,
         height: 0.0,
         bg_present: true,
+        bg: None,
         ctor_anchors: Vec::new(),
     };
     t.width = tf::CTOR_WIDTH; // 基 ctor 三连首项（tip 宽）

@@ -16,26 +16,50 @@ use super::{
 };
 
 impl TickExecCore {
-    /// FUN_6f2148d0（E-0231 增补（JGAP-EV）Q3）elapsed 读数核。
+    /// FUN_6f2148d0（E-0231 增补（JGAP-EV）Q3）elapsed 读数核；remaining
+    /// 读面深体＝FUN_6f215560（E-0231 增补（TIMER-ELAPSED-EV）①，全体
+    /// 0x6f215560..0x6f21558d 21 条已闭）。
     ///
     /// 解析门＝`TickExecCore.timers`（CreateTimer 产物表）命中；miss→0.0f
-    /// （0x6f1f8f50 入口 null→EAX=0 同形）。运行支＝
-    /// `remaining = soft_sub(due_time, family_now())`（vt+0x18：`[node+4] −
-    /// [时间源+0x40]`）→`elapsed = soft_sub(timeout, remaining)`（vt+0x1c
-    /// 0x6f043460 同软减 0x6f0528b0）；暂停/未启动支＝产品显式剩余
-    /// （`+0x50`＝`paused_remaining`）同式外层软减。体内零钳形——负值原样
-    /// 保留（与 `TimerExtRecord::remaining/elapsed` 的 E-0327 对拍钳位分立）。
-    /// `live_remaining_override`＝vt+0x18 显式注入面，沿用既有约定。
+    /// （0x6f1f8f50 入口 null→EAX=0 同形）。运行支门＝`[this+0x30]`(node)≠0
+    /// ∧`[node+0x12]`bit0==0（产品=`rec.running`）→转发 `[this+0x24]`
+    /// CAgentTimerExtended vt+0x18（slot6）形＝`remaining =
+    /// soft_sub(due_time, family_now())`（`[node+4] − [时间源+0x40]`，时间源
+    /// ＝族管理器单例 `[0x6fbb82bc]`+0x40）→`elapsed =
+    /// soft_sub(timeout, remaining)`（vt+0x1c＝slot4−slot6，同软减
+    /// 0x6f0528b0）。**暂停/未启动支＝FUN_6f215560 0x6f215584..0x6f21558d
+    /// 单条 dword 直拷 `*out←[this+0x50]`（零算术零钳零位转换）**＝产品
+    /// `rec.paused_remaining` 裸读＋外层软减 `soft_sub([+0x48], ·)`＝
+    /// FUN_6f2148d0 暂停支同形。体内零钳形——负值原样保留（与
+    /// `TimerExtRecord::remaining/elapsed` 的 E-0327 对拍钳位分立）。
+    /// **未启动位型面（emu T2 钉）**：ctor `[+0x48]=[+0x50]=0.0f` →
+    /// elapsed=soft_sub(0,0)=**−0.0f（位型 0x80000000）**＝引擎真值（软减
+    /// 0−0 边界；数值==0.0 等价）——产品软核 `soft_addsub` ea==0→return
+    /// bbits 位级同形复刻。`live_remaining_override`＝vt+0x18 显式注入面，
+    /// 沿用既有约定。
     fn timer_elapsed_e0231(&self, handle: i32) -> f32 {
         if !self.timers.contains_key(&handle) {
             return 0.0;
         }
         let Some(rec) = self.player_trig_geom.timers_units.timer_ext.get(&handle) else {
-            return 0.0;
+            // CreateTimer 产物未 TimerStart＝引擎 ctor 0x6f201630 初值面
+            // （E-0231 增补（TIMER-ELAPSED-EV）：[+0x48]=[+0x50]=
+            // [0x6fbb81d4]=0.0f，emu T1 位级；非解析门 miss——句柄已解析，
+            // null→EAX=0 位型仅 null 句柄面）：elapsed=soft_sub(0,0)=
+            // −0.0f 位型 0x80000000（emu T2）。
+            return soft_sub(0.0, 0.0);
         };
         let remaining = if rec.running {
-            rec.live_remaining_override
-                .unwrap_or_else(|| soft_sub(rec.due_time, self.family_now()))
+            match rec.live_remaining_override {
+                Some(ov) => ov,
+                // 分层链相位（word[+0x16]≠0）＝slot6 主臂分层形（TIMER-EV2
+                // ⑥ emu E2 位级）；word==0＝尾臂基类 due−堆钟（FUN_6f215560
+                // →slot6 尾臂 0x6f0438c0 同形）。
+                None if rec.tier_remaining_016 != 0 => {
+                    rec.slot6_remaining_layered(self.family_now())
+                }
+                None => soft_sub(rec.due_time, self.family_now()),
+            }
         } else {
             rec.paused_remaining
         };
@@ -92,7 +116,10 @@ impl TickExecCore {
                 };
                 let source = self.alloc_timer_handle();
                 let seq = self.next_node_seq();
-                let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, true);
+                // 触发器通道（FUN_6f25cce0 注册体——tier 沿旧面，注册算术本
+                // 窗证据未及）。
+                let face =
+                    timer_start_e0231(self.family_now(), timeout, periodic, seq, true, false);
                 let due = face.node.due_04;
                 self.targets.insert(
                     seq,
@@ -308,12 +335,20 @@ impl TickExecCore {
                 timer.started = true;
                 timer.paused = false;
                 let seq = self.next_node_seq();
-                let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, already);
+                // Extended 通道（TimerStart→FUN_6f0430d0）：分层臂装填＋soft
+                // due 算子（TIMER-EV2 ⑥④ emu E2b）。
+                let face =
+                    timer_start_e0231(self.family_now(), timeout, periodic, seq, already, true);
                 let due = face.node.due_04;
                 self.targets.insert(seq, FireTarget::Timer { handle: h });
                 self.timer_domain.insert(0, face.node);
                 crate::script_runtime::player_trig_geom_natives::sync_legacy_timer_start(
-                    self, h, timeout, periodic,
+                    self,
+                    h,
+                    timeout,
+                    periodic,
+                    due,
+                    face.node.tier,
                 );
                 // 监听挂载落档（④自订阅通道——FUN_6f0437e0 同原语）。
                 self.journal_push(TriggerJournalOp::Family1Armed {

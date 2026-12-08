@@ -344,6 +344,12 @@ impl UnitAnim {
         if !arg1_nonzero {
             return None;
         }
+        Some(self.birth_stand_chain(media))
+    }
+
+    /// `FUN_6f66b7b0` 的两站链体（arg1≠0 域；`super::engine::UnitAnim::create_station` 复用同一链——
+    /// 创建站与其余三 E8 方直呼只差包装体的尾站）。返回首站时长（秒）。
+    pub(super) fn birth_stand_chain(&mut self, media: &UnitMedia) -> f32 {
         let duration = self.slot_8c(media, TAG_BIRTH, FLAG_RESTORE_0X200, 1);
         match birth_second_route(duration) {
             BirthSecondRoute::ViaSlot90 => {
@@ -353,7 +359,7 @@ impl UnitAnim {
                 self.slot_8c(media, TAG_STAND, FLAG_RESTORE_0X200, 1);
             }
         }
-        Some(duration)
+        duration
     }
 
     /// 死亡转移条件树全式 `FUN_6f65ab50(this, arg0, arg1)`（e0247.md「增补四（UANIM-EV3）」；emu D1–D3 位级）：

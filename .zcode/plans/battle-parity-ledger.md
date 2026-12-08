@@ -2498,3 +2498,1186 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 取证件：零桥探针 `evidence/parsers/probe_e0313f_fxenv_ev6_static.py`（sha256 `ed633d54…0222`）→摘要 `evidence/summaries/e0313f-fxenv-ev6-static.txt`（184/184，8,600 B，双跑同哈希 `b12cb157…0036`）＋桥 raw 六件＋job 五件（上列）；账目＝`docs/evidence/e0313.md` 增补（FXENV-EV6）节（工作树直列追加，纯 LF，+39 行）＋EVIDENCE E-0313 行增补 token（BLOBFILE 自 HEAD=92a6e3e5 字节构造，锚唯一预验）＋TRACKS TR-BATTLE 概要行 R153 段（BLOBFILE 同法）＋本节（BLOBFILE 同法，台账纯 LF）＋任务记录 `.zcode/plans/battle-fxenv-ev6-20261207.md`（工作树直列）。
 - 号位史＝开工（HEAD=dda6e66c 末节 R149）初认 R150，班中 R150（JGAP-Q8B-W 0ad73cbe）/R151（UANIM-W5 ab47abdc）/R152（JGAP-Q6-W ab5c6a2e→92a6e3e5 修复复提交）三窗相继先落保号，本窗两轮让号实取 **R153**（追加前重读 HEAD=92a6e3e5 末节=152 核定）；他窗在途件（TIMER-W2 timers 等）零触碰零卷入。
 - 沿留＝帧宿主上游根实例槽 9 派发站（`call [reg+0x24]` 普查）／宿主表基址按接收者分立归属／FUN_6f05df90 寄存器实参装载站与 0x6f0571e0 数据引用面／槽 flags≠0 部分写站（6 站寄存器承载未逐）／26 站余 18 站容器业务命名；消费接口＝帧驱动窗接「槽 9 根派发站」取证点／HUD 消费窗接槽语义表（Ping 槽 1/控件槽 4/5）／U-13 消费窗接 ec20 merge-write 契约（flags 位旗）与装载链标旗协议。
+## R154（2026-12-07 TIMER-W2 纯消费写码窗：E-0231 增补（TIMER-ELAPSED-EV，R144）消费接口五件落码＝FUN_6f215560 暂停支真核＋TimerGetRemaining 勘误锚＋step_family 全形 emu 钉改＋CAgentTimerExtended/FloatMini 建模精确化＋Extended slot3 fire 全局登记写站；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针）
+
+- 证据面（查库先行，命中即引零重复取证）：`docs/evidence/e0231.md` 增补（TIMER-ELAPSED-EV）节＋双摘要
+  `e0231-timerelapsed-ev-static.txt`（sha256 c16eaabe…，45/45）/`e0231-timerelapsed-ev-emu.txt`
+  （sha256 c609a30e…，29/29）＋E-0327 D1.1/D1.2/D1.3＋E-0211 Timer native 五体＋E-0269 补记十＋
+  事实J/timerdomain §8＋**ε 常量查库命中=E-0250 钉 DAT_6fb59470=0x3556bf95（8.00000009e-07，
+  单源复用 motion_values::WALKER_TOL_BITS）**。班前核 War3.exe `487622df…`／Game.dll `e04d1716…` 一致。
+- 落码五件：①`timer_elapsed_e0231`（tick_exec/native/timers.rs）＝FUN_6f215560 暂停支真核 doc 钉深体
+  （0x6f215584..0x6f21558d 单条 dword 直拷）＋**CreateTimer 产物未 TimerStart 走 ctor 初值面改**
+  （[+0x48]=[+0x50]=0.0f（emu T1）→elapsed=soft_sub(0,0)=−0.0f 位型 0x80000000（emu T2）——原
+  timer_ext miss 早退 +0.0f＝非引擎形，本窗改）；②TimerGetRemaining 勘误锚＝world_runtime
+  player_trig_geom/timer_unit.rs 注记 0x6f215570→**0x6f215560**＋TIMER_GET_REMAINING_NATIVE/CORE
+  常量化（natives 表 0x6f1f8f80 对合）；③step 域核（tick_consumers.rs）＝`step_family_with_dt`
+  FUN_6f036e70 直模型（暂停门 byte[族+0x4c]&1→零步进零 fire **且 +0x40 不写**〔emu T6a——旧读
+  「推进照走」退役〕；cand=soft_add(now_040, dt)〔FUN_6f0529d0 软定点加核〕；值源≤cand→推进支：
+  carry=soft_sub(cand,值源)、ε 门冲零后 [0x40]←值源（0x6f036ee7）→fire（阈值=值源）→尾
+  [0x40]←余差（0x6f036efb）；值源>cand→空转支：尾 [0x40]←cand、族对 (1,0)（T6b/T6b2/T6c emu
+  位级向量全套件钉））＋`step_family` 三参签名保持=差分供给包装（dt=值源刷新差·首步对齐——引擎
+  dt 显式参/FUN_6f036e70 调用方与 +0x48 写方均未证＝供给面沿留；显式 dt 走 with_dt＝emu 对拍入口）
+  ＋FamilyStepReport 增族对调用观测 (2,1)/(1,0)＋fire 阈值两支同=值源（e0231.md:187 旧读沿守；
+  族对弹出成员归属沿留）＋TimerFamilyState 注记勘误（引擎 +0x44=分层档当前时刻非 tick 计数——
+  产品观察计数不承载引擎语义）＋TimerDomain 增 last_refresh_048 暂态（wire 面不承载）；
+  ④timer_unit.rs＝VA 常量组（CTIMERWAR3_VT 0x6f971174/CAGENT_TIMER_EXTENDED_VT 0x6f952aa0/
+  CAGENT_TIMER_BASE_VT 0x6f95254c/FLOATMINI_VT 0x6f96fd80/EXTENDED·BASE SLOT4·SLOT6 GETTER
+  0x6f0433f0/3900/33c0/38c0）＋TimerExtRecord 注记精确化（FloatMini 两枚值域映射；running 支
+  .max(0.0) 钳位=对拍约定沿守维持）；⑤TickExecCore.expired_timer_registration
+  （ExpiredTimerRegistration{expiry_value_01c: Option（node+0x1c 语义全形沿留=显式输入 None）、
+  extended_handle}）＝[0x6fb59828]=到期值/[0x6fb59830]=Extended「当前到期定时器」全局登记写站，
+  写站=execute_family1_fire 的 FireTarget::Timer 分支（TimerStart 通道专用；触发器/AI 通道不写；
+  读方沿留）＋world_state.rs TimerDomain 回填一行（last_refresh 恢复侧 None）。
+- 勘误波及面（同域回归期望按证据翻面，逐处引用 emu 钉）：trigger_journal（暂停帧 now_040=0.0
+  T6a——旧「推进照走」退役）；tick_runtime（步进核推进支尾=余差 0 冲零位形＋暂停帧不写＋
+  **tick_consumers 双编译根补 world_runtime/math 桩**（#[path] 独立根 E0433——math/softfloat.rs
+  零 crate 依赖、motion_values 仅 super::softfloat））；save_restore（last_refresh_048 暂态比较
+  归一＋锁步后族钟 chasing 形恢复侧对齐支偏移＝登记面，行为面堆/fire/计数全同断言维持）；
+  jass_tick_exec periodic 用例到期序按族钟 chasing due 基翻面（t2 注册基=族钟 0.021 非旧 src 面
+  ——引擎 TimerStart 注册读族时刻如实）。测试＝jass_tick_exec_e0211_e0231 **23/23**（新三测：
+  timer_step_body_full_form_e0231〔T6a/T6b/T6b2/T6c/ε 冲零正零位型/差分供给双向量〕/
+  timer_unstarted_bits_and_anchors_e0231〔T2 三读数位级含 −0.0f 0x80000000/T3 4.25 直拷
+  0x40880000/勘误锚/常量组〕/expired_timer_registration_write_station_e0231〔写站落档+触发器
+  通道不覆写〕；首跑两红＝ctor 初值面缺（+0.0 非引擎形，当轮按 T1/T2 改）＋T3 位型期望笔误
+  0x41880000→0x40880000〔emu 摘要 00008840 小端对合〕）＋同域 10 套件 0 红＋lib 内嵌 984/984＋
+  cargo check --workspace --all-targets EXIT=0＋rustfmt 十触及件（行尾逐件保持：CRLF 三件
+  tick_exec·runtime·trigger_journal、LF 七件；fmt 后 jass/tick_runtime 复跑）。
+- 验证环境＝隔离树（git archive HEAD=ab47abdc＋本窗十文件、独立 target、testdata Junction——
+  主目录班中他窗在途 HUD-W6 emission 域中间态破 game_client bin＝R142 先例沿守不采信主目录数）；
+  LNK1104 风暴＝多窗共享盘面竞争（--no-run 六轮名单滚动＋定向套件重试收敛）非本窗归因；
+  **全量未跑（多窗口令 2026-12-05）**。
+- 账目：`docs/evidence/e0231.md` 消费注记（工作树直列追加，纯 LF）＋本窗认领块（同档直列）＋
+  EVIDENCE E-0231 行开发 token（BLOBFILE 自 HEAD 字节构造、锚唯一预验、行数不变）＋TRACKS
+  TR-BATTLE R154 段（BLOBFILE 同法、行头插式沿守）＋本节（BLOBFILE 同法，台账纯 LF）＋任务记录
+  `.zcode/plans/battle-timer-w2-20261207.md`（工作树直列）。
+- 号位史：开工（HEAD=c2388135 末节 R147）认领 R148 号段——班中 R148（BOOLEXPR-EV3
+  5bf55d41）/R149（HUD-EV5 dda6e66c）/R150（JGAP-Q8B-W 0ad73cbe）/R151（UANIM-W5 ab47abdc）/
+  R152（JGAP-Q6-W 92a6e3e5）六窗相继先落保号（末窗 FXENV-EV6 1130636d），本窗六轮让号实取 **R154**（追加前重读 HEAD 末节
+  核定；Q6 班中登记本窗 tick_consumers/world_state 在途瞬态＝其零触碰纪律如实沿守）。
+- 沿留＝引擎 FUN_6f036e70 调用方与 +0x48 写方（dt/值源供给链上游）/族对 FUN_6f035100·FUN_6f034f90
+  弹出成员归属（若弹出基=cand 则空转支 fire 晚一个步进增量＝差异面登记）/推进支 handler 执行窗
+  读数差（引擎=[+0x40] 值源 vs 产品=步进核返回后尾值≤一个步进增量）/node+0x1c 到期值语义全形/
+  [0x6fb59828/30] 读方（GetExpiredTimer 非槽5 通道）/Extended 分层钟臂（word[+0x38]≠0）位级/
+  FloatMini 类全形/FUN_6f0529d0 全域标定/恢复侧 last_refresh 暂态偏移（登记面）。
+
+## R155（2026-12-07 Q8B-EV2 对局线纯取证窗：E-0319 增补（Q8B-EV2）＝消费注记二沿留四件清账＝六站门序逐字节＋tag 域全谱＋0x610 极性＋写/重载核深体＋两真体站级；零桥 Capstone＋在库 raw 伪码双通道；零 REA job、零 crates、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- 证据面（查库先行，命中即引）：e0319.md 消费注记二 U-Q8B-1..4＋E-0328 §5.2＋E-0213 面②③/增补#2＋E-0231 走查体/增补＋E-0264d R5＋E-0214 三摘要（record-pump/read-chain/container-format）＋E-0219＋E-0092＋E-0313；在库 raw 四体伪码通道全命中（e0213g/e0213k/e0214-f/e0214-d）零重复取证。班前核 War3.exe `487622df…`／Game.dll `e04d1716…` 一致；开工判活＝桥冷未触（本窗零 job 零桥）。
+- ①U-Q8B-1 定谳：六站门站 +0x17..+0x1e 近入口，一律门先于路径检查 FUN_6f1e2580；**CopySaveGame＝盘门居首**（R150「+0x11b/盘门居末」双重勘误＝站 0x6f1dba0b−入口 0x6f1db9f0=+0x1b；字节序＝门→事件窗 FUN_6f1e5d90+0x80200→计数门 [+0x3e8]<0x10→FUN_6f1fba20×2→路径检查×2；gate-reject 不计数不变）；SaveGame 内序＝门→串解析→双危险串预检 FUN_6f81915a×2（'..' 0x6f962f38/':' 0x6f9670d0 直读）→重入锁 [+0x3e4] 置 1→路径检查；LoadGame 门 +0x1e 坐实 E-0328「无已证门」勘误候选。
+- ②U-Q8B-2 tag 定谳：disp32=0x2288 全谱 13 站全会话带；imm 写值恰 {0x4e4f4e45} 双站（ctor 0x6f301444/teardown 0x6f30d70a 伴 [0x228c]=0）；动态写恰一站（FUN_6f30e610 BNet 带 0x6f30e7ca ebx/eax）；比较域三常量 {0x4e4f4e45/0x4c4f4f50/新录 0x424e4554 "BNET"＝FUN_6f30d990 `cmp tag;jne→0;ret [x+0x228c]` 卫门值取体}；FUN_6f30cd70（11 条）＝FUN_6f30e910（49B）同构孪生；FUN_6f30e2d0 纯 getter＋0x6f30e2eb 恒 NONE 小体；E-0213 增补#2 收口＝NONE 0x4e4f4e45 非 0x454e4f4e，读序装饰以值为准。
+- ③U-Q8B-2 极性定谳：+0x610 会话带 imm 写方全谱 {0×5,1×1}（ctor 0x6f3014fc/walk 0x6f309b3c+0x6f309bca/latch 0x6f309c07/复位 0x6f312194）零动态写站⇒值域 {0,1}；槽读法（imul ×0x304 0x6f30ff3a·0x6f311045/发送门 0x6f30f1cd/PlayerLeave 0x6f310380/泵旗门 0x6f30ae66）与布尔读法（FUN_6f30e9a0 29B `cmp [x+0x610],1;sete al`/FUN_6f30e320 ==0→1.0 形）＝同值域两投影；E-0264d R5 ==0/≠0 消费冲突解除（相位不同）；FUN_6f30e9a0 标签收窄「录像门」→「对局会话在局门」；间接寻址域沿留。
+- ④U-Q8B-3 定谳：写档核 FUN_6f2293b0 382B/103 条（SEH `sub esp,0x454`＝R150 帧值坐实）三门→五门→路径拼（DAT_6fa6acc0）→FUN_6f2f1980(0x800,1)→ctx+0x64<0x400→`cmp [ebp-0x44c],0x800000;ja`→FUN_6f2f2a50(路径,魔数,0x1b,0x17ab)（6f30e2b0 站 0x6f2294d5 对合）→头写→dtor；**栈参 gamecache 句柄零站未读＝效验 token**（E-0214 未决②闭半＝SaveGameCache 尾跳 0x6f1f37af 触发站）；重载核 FUN_6f21a330 583B/155 条三门→路径拼（'Save\WorldEdit\'/Campaigns.w3v ctx+0x24）→头读 FUN_6f2f2830→param_1 臂（≠0：FUN_6f21ae40(0)+[ctx+0x64]=0）→0x1182 版本门→旧格式重写（FUN_6f214680→FUN_6f206980→FUN_6f2293b0）/新格式（FUN_6f04d490→[ctx+0x64]）两支；容器深域＝E-0214/E-0092 边界引用。
+- ⑤U-Q8B-4 定谳：FUN_6f1c3170 42B/15 条＝[host+0x400] 惰建 FUN_6f1c12d0＋建后即 FUN_6f21a330(0)（零参臂）→返槽值；FUN_6f1cf890 310B/112 条＝SEH+FUN_6f1c3200 会话进入→null→0→FUN_6f268380 句柄表→FUN_6f037350 单例→'lga+'(0x2b61676c) tag 门＋[x+0x20] 存活门＋inc [rec+4]（E-0319 §4 校验器同款梯全形，未决①旁证）→TRefCnt 尾三释放→对象/0。
+- 验证（聚焦口径）：探针 `evidence/parsers/probe_e0319q8b_ev2_static.py` 自检 **86/86 PASS（0 FAIL）**（sha256 `3a8b3f22…c94ad5`）→摘要 `evidence/summaries/e0319q8b-ev2-static.txt`（71,544 B，sha256 `0dd3b7c4…f27801`）**双跑同哈希＋--check 逐字节一致**；evidence_index_format 预验＝token 段字数预算＋blob 置入工作树实跑（提交前）。零 crates/ 触碰、零 REA job、零 War3.exe 启动/attach、零运行期探针。全量未跑（多窗口令 2026-12-05；纯取证窗无测试面）。
+- 账目：`docs/evidence/e0319.md` 增补（Q8B-EV2）节＋`docs/evidence/e0213.md` 增补（勘误收口）节（两档 BLOBFILE 自 HEAD=e094d30d 字节构造、锚唯一预验、纯 LF）＋EVIDENCE E-0319 行增补 token（BLOBFILE 同法）＋TRACKS TR-BATTLE 概要行 R155 段（BLOBFILE 同法）＋本节（BLOBFILE 同法，台账纯 LF）＋任务记录 `.zcode/plans/battle-q8b-ev2-20261207.md`（工作树直列）。
+- 号位史：开工（HEAD=0ad73cbe 末节 R150）初认 R151；班中 R151（UANIM-W5 ab47abdc）/R152（JGAP-Q6-W 92a6e3e5）/R153（FXENV-EV6 1130636d）/R154（TIMER-W2 e094d30d）四窗相继先落保号，本窗四轮让号实取 **R155**（追加前重读 HEAD=e094d30d 末节=154 核定；本窗认领未落任何提交，让号干净）；他窗在途件（HUD-W6/UANIM-EV5 等）零触碰零卷入。
+- 沿留：重载核旧格式支三体（FUN_6f214680/FUN_6f206980/FUN_6f21ae40）与 FUN_6f1c12d0 惰建体；间接寻址 +0x610 写站；FUN_6f30e610 BNet 动态 tag 运行期值域（他机）；FUN_6f312490/FUN_6f310c80 读站深体；六站门后尾段逐句（全 listing 在摘要）；消费接口＝C17 门序单一源（e0328_bridge「盘门居末」断言待消费窗修正）／C18 tag 三常量表／C19 +0x610 双投影模型／C20 写重载核+两真体全形。
+
+## R156（2026-12-07 HUD-W6 纯消费写码窗：E-0333 增补（HUD-EV5）交付面四件消费＝①K11 勘误修面＋②E6 成本锚链六站内化＋③E4 FPS/mem 站正文接会话＋④ToolTipBorder bg 描述体实例面九宫发射；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针）
+
+- ①K11 修面＝tooltip_frame::ICON0_ANCHOR_Y/_BITS 修真值 −0.0040000001899898052/0xbb83126f（产品此前按 EV3 错值 −0.0040234/0xbb83d70a 落值——错值全镜像 .text imm32 恰 0 站、真值=0x6f384af1 原始字节 c7 44 24 04 6f 12 83 bb，EV3 档 §Q3 与消费注记五沿抄同值＝消费窗修面兑现）；emission.rs/battle_hud_e0333e 注记同步＋位型钉入套件；本窗自纠＝分组十进制字面量 -0.0040_0000_1899_8980_52 抄丢一位 0（e0333e 位型断言红暴露、落 0xbb831273）——隔离 rustc 探针（.local/hudw6-literal-probe）机械对拍翻正为不分组字面量（手抄须机械对拍教训再证）。
+- ②E6 内化＝TipFrame::construct 增成本渲染[k] 锚记录 (slot3, rel=icon[k], id5, 0.003125, 0)（ctor 锚链六站全量入单源：渲染1/渲染2/icon0/icon k>0/成本渲染[k]/子对象）；emission::tip_quads 内化 cost_rect[k]=rect_from_point(3, anchor_point_px(5, COST_ANCHOR_X·s, 0, icon_rect[k]), 0, costs[k].height·s)（宽 0=ctor costs[].width=0 承载、格高=RenderCell.height 显式输入字段既有惯例）；TipQuadEnv::cost_rects/EmissionInputs::cost_rects 显式输入退役（R140「成本渲染矩形＝显式输入」结构化缺口就此闭合）、缺口 token cost_render_ctor_anchor_chain_untranscribed 退役（对齐未钉缺口沿守）。
+- ③E4 站正文＝新 game_hud::resources::fps_mem：FPS 站 FUN_6f3b0bc0（节流三段＝首调∨Δ>0x2710 空串+记 tick／Δ≥0xfa 正文+记 tick／Δ<0xfa 零写零格式化不记 tick；FUN_6f0e3510(7) 计数→f64 负值+2^32 修正〔f64 表 0x6f9517c0〕→f32→÷100.0f→" FPS: %-4.1f"〔Rust {:<4.1} 同形〕）＋mem 站 FUN_6f3b18e0（浮点 2.0f 节流〔Δ==2.0 落穿同形；节流不记时刻〕＋双 int 累加→+2^32→×2^-20→"mem (MB): %5.2f/%5.2f"〔{:>5.2} 同形〕→**写帧实参恒空串 0x6f950d90＝格式化缓冲死值，mem 正文恒不显示引擎原版怪癖照录**〔MemWrite.formatted_buffer=死值观察面/frame_text 恒 ""〕）；换算核位型钉=emu 7A/7E/7F/7H 四向量（123456→f32 0x449a51ec→升双 1234.56005859375／−5→42949672.0／0x61000→0.37890625·0x40800→0.251953125／−1000000→f64 LE 000000c017feaf40——python 对拍首跑失配=f64 除法伪影、引擎=divss f32 除，Rust f32 链复跑全中）；HudSessionLink 持有 FpsStation/MemStation（跨帧态=[0x6fbe6e4c]/[0x6fbe6588] 模型承载、两站互不共享状态）；EmissionInputs.fps_text/mem_text 显式输入退役换 fps_source/mem_source 运行期源显式输入（FUN_6f154d30/6f0e3510(7)/6f154da0/6f819184 四体未转录=沿留）。
+- ④bg 描述体＝TooltipBg（ctor 缺省面=双 sstr 槽 intern〔ToolTipBorder/ToolTipBackground〕＋+0x38 缺省 0.025=0x3ccccccd＋余清零；install_call_site_overrides=基 ctor FUN_6f384770 调用侧覆写终值 +0x2c=0xff/+0x30=1/+0x38=0.01 终值/+0x40..4c=0.0019×4 位型 0x3af9096c——EV3「+0x38=0.01」=覆写后终值两值并存如实）＋TipFrame.bg 实例数据面（construct 装终值形；bg_present=[tip+0xcc] 读面维持）＋emission 背景臂九宫发射（中块=四角内缩矩形 ToolTipBackground＋8 边片 EdgeFile 8 等分条 ToolTipBorder，序=直发轨位门序 BR→TR→BL→TL→B→T→R→L——E-0223④ 已验收入口 backdrop_border_pieces 组装、UV/uv_corners 透传；帧树走查序=E-0216/E-0223 域沿留）；缺口 token tooltip_border_nine_slice_e0223 退役。
+- 测试＝battle_hud_e0333f **12/12**（原 5＋新 7：EV5 双摘要 LF sha256 身份钉 aaecf7d7…5500/f27590c2…3ea3＋K11+E6 会话链＋E4 换算核位型＋FPS 节流三段＋mem 怪癖＋E4 会话接线＋bg 实例面——预期值全机械解析自两 EV5 摘要不手抄）＋battle_hud_e0333e **15/15**（K11 断言新增；T7 九宫断言改写/T8 内化链改写/T9 缺席记录改写）＋同域回归 13 套件 115 测 0 红（battle_hud_e0333 28/e0333b 12/e0333b_pins 0/e0333c 16〔bg:None 字面量机械补列〕/e0333d 18/game_hud_session_e0255 6/mousehit_e0244 4/frameui_e0216 6/frameui_slotquad_e0222 2/frameui_texture_e0223 9/game_hud_e0209 8/game_hud_render_e0209 2/game_hud_world_e0209 3）＋render_frame3d 11＋lib game_hud:: 19/19＝全绿；cargo check -p war3 --all-targets EXIT=0（触及件零新警告）；rustfmt 八触及件全过（CRLF 四件恢复保持/LF 四件保持）；LNK1104 --no-run 八轮收敛（他窗共享 target 并发＝逐轮失败名单浮动，本窗套件直跑零阻）。
+- 号位史＝开工（HEAD=0ad73cbe，台账末节 R150）备认领 R151；班中 R151（UANIM-W5 ab47abdc）/R152（JGAP-Q6-W 92a6e3e5）/R153（FXENV-EV6 1130636d）/R154（TIMER-W2 e094d30d）/R155（Q8B-EV2 4b3aae5c）五窗相继先落保号，本窗五轮让号实取 R156（构造前重读 HEAD=4b3aae5c 末节=155 核定；本窗认领未落任何提交，让号干净）。
+- 有意口径（不猜面）＝成本格高/测宽/字号运行期真值显式输入；mem 时刻槽初值=构造清零面承载（BSS 未钉）；printf 对齐同形承载、0x40 缓冲界模型不裁剪（界外截断面沿留）；内缩四槽语义序未钉=四值相等无观察差；子对象站=ctor 锚面承载无 (e) quad 出口；FUN_6f3b0c80 布防旗体=§F 在档不在模型（运行期触发面沿留）。
+- 沿留＝成本格高/测宽/字号运行期真值／FPS·mem 运行期源四体／帧树走查序（槽 9 walk）／mem 时刻槽 BSS 初值／R142 四域收口（字形/纹理/鼠标/宿主矩形屏上锚）／增补（HUD-EV5）未决①–⑧维持；他窗在途件（daynight/tick_exec state/presentation/e0335 等）零触碰零卷入；全量未跑（多窗口令 2026-12-05）。
+
+
+## R157（2026-12-07 JGAP-Q7-W 纯消费写码窗：E-0278 面③未决②定谳消费＝GetTournamentScore 真臂落码＋boolexpr 拒面发生器第四棒换棒＋audit 翻面；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针）
+
+- 真臂＝presentation.rs `GetTournamentScore`（(Hplayer;)I，0x6f1e5b40）：player 解析门
+  （null/域外→0＝GetPlayerStructureCount 先例形）→owner==slot∧非 removed 行走查
+  （walker FUN_6f661060＝SEH 通用对象枚举查询〔e0250 沿留⑳〕，走查序引擎未钉〔和可
+  交换〕＝产品 BTreeMap 句柄序）→visitor 逐员（raw e0278e 伪码全文转录）：
+  `[unit+0x5c]&0x40000000` 跳过门括全累加体→贡献=`FUN_6f66a020()`+`FUN_6f671380()`+
+  `max(0,[[unit+0x1f0]+0x8c])`——双 stat 两体查库未入档＝依赖接口显式输入域
+  `tournament_unit_stats`（state.rs `tournament_unit_stat_register` 注入，缺行=0，语义
+  不猜）；英雄段门（race ∈'A'..'Z'∧[+0x1f0]≠0）产品承载=rec.hero.is_some()（
+  is_hero_unit_id 同谓词合流，引擎两门独立第三态面不构形＝注记）＋HeroState.xp
+  （E-0308 'AHer' FindAbility 快表锚复用零重证）；SetHeroXP 桥通道复用作 xp 注入。
+- 连带翻面＝battle_boolexpr_e0211 三件（walkform/domain/nested）拒面发生器第四棒
+  `GetTournamentScore(null)`→`GetTriggerUnit()`（零参、fire 事件源槽缺席＝E-0263 §5
+  结构化拒——三调用站均无 fire 窗恒拒；「深体未逐型」耐久候选〔R138 教训口径〕；
+  ctx_event_source 写站普查＝events.rs 事件窗＋state.rs 显式注入，timer fire 零触碰），
+  「首跳 Err、后继两跳 Ok」覆盖不变；melee_e0278 `structured_rejections_carry_evidence`
+  随最后一名锚退役摘除（头注登记退役史全六名：UnitAddItemById/CachePlayerHeroData/
+  StartMeleeAI/RecycleGuardPosition/SetBlightLoc/GetTournamentScore）。
+- 验证＝隔离树（git archive HEAD=e094d30d＋本窗八件、独立 target、testdata Junction）
+  cargo check -p war3 --all-targets EXIT=0（触及件零警告）＋触及六套件 132 测 0 红
+  EXIT=0（boolexpr 80＋tournament_score 新套件 3＋tick_exec 23＋native_audit 15＋
+  melee_e0278 10＋closure_audit 1）＋audit 翻面 ArmedOk 1186→1187/ArmedReject 105→104
+  （--nocapture 实读）＋rustfmt 八触及件幂等、行尾原生保持（CRLF 六/LF 两）；主目录
+  班中被他窗在途件 battle_fx_env_e0313d（format string :1254）挡 --all-targets＝零触碰
+  不代修（R142/R152 先例）。全量未跑（多窗口令 2026-12-05）。
+- 账目＝docs/evidence/e0278.md 消费注记三＋EVIDENCE E-0278 行 token＋TRACKS TR-BATTLE
+  R157 概要（行头插式）＋本节（三共享文档 BLOBFILE 自 HEAD=2cc46520 字节构造、锚唯一
+  预验、TRACKS 历史 CR 字节字节级保留）＋任务记录
+  .zcode/plans/battle-jgap-q7-tournament-20261207.md（工作树直列）。
+- 号位史＝开工（HEAD=e094d30d 末节 R154）拟认 R155；班中 R155（Q8B-EV2）/R156
+  （HUD-W6 2cc46520）两窗相继先落保号，本窗两轮让号实取 R157（追加前重读 HEAD
+  末节=156 核定；撞面检查＝本窗八代码文件 e094d30d..2cc46520 零他窗触碰）。
+- 沿留＝FUN_6f66a020/FUN_6f671380 两体（取证窗候选面，语义候选 HP/双 stat 不落码）/
+  walker FUN_6f661060 跳表各臂＋成员谓词全形（死亡/隐藏过滤＝e0250 沿留⑳延伸）/负
+  英雄分钳位（负 xp 经 JASS 桥不可达＝按可达态验收）/race 门与 [+0x1f0] 门独立性
+  第三态面/GetTriggerUnit 发生器缺席面（引擎 ctx 缺席读数＝E-0263 §5 沿留）。
+
+## R158（2026-12-07 FXENV-U13-W 纯消费写码窗：E-0313 增补（FXENV-EV6，R153）消费接口三件落码＝ec20 merge-write 契约＋6f0956b0 装载链施加体全形＋标旗协议写侧模型面＋55 站权威表/四勘误照录；纯消费零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- ①merge-write＝daynight.rs `DayNightState::merge_write_host_slot(index, vec, flags)`＝FUN_6f18ec20 全式：读半边＝FUN_6f18ea90(edx 直通)＝read_host_slot 全式（武装 bit2→分派刷新再取值；resolve raw 体级锚＝local 12B 预置清零→ea90 全写 12B＝产品 Some 全 12B 等价）→合并＝MERGE_FLAG_KEEP_X/Y/Z＝0x1/0x2/0x4（置位=保留现值、位清=取实参分量；伪码三分支序 4→2→1＝逐分量无交互）→写半边＝FUN_6f18e850(3,&vec)（"3"=死栈参同 ea90 习语）＝写侧依赖接口（体未逐＝12B 快照写回承载；e850 自身门/宽/链缓存未取证登记）；缺链/缺槽 None 零效果（沿 U-5）；对勘注记照录＝Ghidra 渲染「第二参」＝栈参 flags 非 edx（0x6f368d60 站伪码第二参 0 vs 字节钉 mov edx,1；站 0x6f18ec45＝体内 ea90 直调站＝edx 直通结构证）。
+- ②施加体＝ModelSettingsRecord 八字段（rec+0 旗字节〔b3 raw 伪码旗域在 rec+0 字节新钉〕／rec+4 槽7 vec／rec+0x10 旋转度数／rec+0x14 槽8 vec／rec+0x20·+0x24 双标量／rec+0x28 刻度／rec+0x2c 形态判别）＋`apply_model_settings(rec, entry_index)`＝b3 raw 伪码臂序全形：rec 缺早退→fae0 acquire 不承载→&4 ed50 刻度→&1 merge_write(7, slot7_vec, 0)（站 0x6f095705）→&2 度→弧度 (deg×3.1415927)/180.0（x87 双舍入 vs SSE f32 链未取证＝f32 链显式口径）→[rec+0x2c]==1 merge_write(8, slot8_vec, 0)（站 0x6f095755）else ed50 双标量（序＝先 +0x24 后 +0x20）→尾标旗 mark=1→a2570/f1a0 release 不承载；ModelSettingsApplyReport 审计面；ed50/eba0＝标量依赖接口只记值不造行为、fae0/a2570/f1a0＝引用计数对不承载；FUN_6f094e00 同形（控件施加体槽 4/5 形＋eba0 色）只注记不建模（臂域归控件窗）。
+- ②标旗协议＝LightSlotRecord 增 entry_flag_0c（[entry+0xc]）/entry_mask_10（[entry+0x10]）＋mark_entry_flags(mark)＝习语字节形（v=mask|mark→flag_0c|=v 低 8 位、gate|=v 第 2 字节；+0xe/+0xf 读核门域外未承载）＝写侧标旗↔read_host_slot [entry+0xd]&4 读门「装载/设置施加→标旗→下次槽读触发刷新回调」产品闭环（mask=0x400 显式输入演示；引擎 mask 运行期真值未取证）；mark 钉＝施加体 1／0x6f2baa70 同习语 5（在库 huddyn-f-round4 raw）／b1 raw FUN_6f094dd0 助手＝param_1 参数化本体；[entry+0x10] 双读法冲突登记（EV4 C=cbfn vs EV6 D.2=掩码＝表基身份沿留——产品分立承载互不合并互不回写）。
+- ③注记＝SLOT_READ_DIRECT_DISTRIBUTION [(7,11),(8,10)]＋MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION [(0,5),(1,16),(4,5),(5,1),(7,3),(8,3)]（合并 {0:5,1:16,4:5,5:1,7:14,8:13}）＋EV5_HEURISTIC_EDX_ERRATA [("0x6f2bada7",4),("0x6f3934f4",1),("0x6f2d849b",1),("0x6f394093",4)]＋槽语义 doc 注记（0=全屏 quad 位/1=Ping 标记位/4·5=控件位/7·8=精灵绘制锚点读；「kind 0/1＝唯一已知派发通道」收窄为槽族 {0,1,4,5,7,8} 全谱照录）——只注记不建模无臂域。
+- 测试＝battle_fx_env_e0313d 扩 12/12（新四测：ev6_c_merge_write_core_flags〔五 flags 位型矩阵＋KEEP 保留源=现值锁定＋武装读分派联动〔cb A 提交后合并＝L.A1 位型保留〕＋缺链 None 零写〕／ev6_c_applier_full_form〔全臂序·分派轨迹 [7,8]=臂序审计＋form 判别两支＋双标量序 (+0x24,+0x20)＋rec=None 早退零效果＋entry 缺 None 臂效果已发生〕／ev6_c_flag_mark_protocol_loop〔字节语义＋OR 幂等＋mask=0x400 闭环〔标旗→下次读分派 1 次门清〕＋mark=1 低字节 bit0 恒置＋mask 高半不落门〕／ev6_c_station_table_and_errata_notes〔EV6 摘要 §4/§6 锚行复读＋分布/勘误/合并分布常量机械断言〕）——首跑 3 红＝测试侧期望笔误（KEEP 保留源序/⑤ 表误含槽 5 记录/mark=1 bit0 恒置漏算）当轮修；同域回归四套件 0 红（e0313 8/e0313b 8/e0313c 6/world_entry_fxhost 7）；fmt 后复跑零漂移；cargo check -p war3 --all-targets EXIT=0 触及件零新警告；rustfmt 两触及件（纯 LF 保持）。
+- 验证环境＝主目录共享 target 定向套件直跑（LNK1104 --no-run 六轮不收敛＝失败名单浮动 3/6/4/4/5/3 全非本窗套件＝共享盘面竞争非本窗归因；定向直跑零阻）。
+- 消费期新登未决（归取证归属窗）＝①FUN_6f18e850 体未逐（写侧依赖接口：门/宽/链缓存）②ed50/eba0 体未逐③ec20 站隐藏接收者 ecx（施加体表基归属未证＝产品宿主槽表显式承载）④[entry+0x10] 双读法裁决⑤EV6 §C 节内张力（0x6f2bada7∈FUN_6f2baa70 勘误→4 vs §C 槽 0 行例证站＝{−1,0.8,−1} 形写站——勘误候选候选归归属窗复核）⑥旋转臂精度形⑦标旗高半 +0xe/+0xf⑧EV6 §D/§G 原单沿留（根 CGameUI 槽 9 派发站/宿主表基址分立/flags≠0 部分写站 6 站/18 站容器命名）。
+- 账目＝docs/evidence/e0313.md 消费注记七（直列追加，纯 LF）＋EVIDENCE E-0313 行开发 token＋TRACKS TR-BATTLE R158 段＋台账 R158 节（三共享文档 BLOBFILE；首笔自 HEAD=2cc46520 字节构造＝陈旧基盲区，恢复提交以 HEAD=f8a70517 为基重建）＋任务记录 .zcode/plans/battle-fxenv-u13w-20261207.md（工作树直列）。
+- 号位史＝开工（HEAD=e094d30d 末节 R154）备认领 R155，班中 R155（Q8B-EV2 4b3aae5c）/R156（HUD-W6 2cc46520）两窗先落保号后改认 R157（重读 HEAD=2cc46520 末节=156 核定）；**提交序裁定改 R158**：JGAP-Q7-W b1c497e9 已先落 R157 保号（本窗提交 3760c061 基=b1c497e9、blob 基=2cc46520 陈旧＝误删其节——「blob 竞速盲区」坑先例）；UANIM-EV5 470295b5/f8a70517 后到让号 R159（其自修复误将本窗节标 R157——三方同号由本恢复提交按提交序一次归位：157=JGAP-Q7-W／158=本窗／159=UANIM-EV5，各节正文除号位 token 外字节保真）。全量未跑（多窗口令 2026-12-05）。
+- 全量未跑（多窗口令 2026-12-05）。
+## R159（2026-12-07 UANIM-EV5 对局线动画域纯取证窗：e0336 增补（UANIM-EV4）沿留＋消费注记三新登记六面一次铺满清账＝①容器无 vt 证否＋②FUN_6f655820 真身＋③三入口静态终态＋④CreateUnit 创建核直连闭合＋⑤0xd019f 十站逐体＋⑥FUN_6f3613d0 链全形；零桥探针双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- 证据面（查库先行，命中即引）：e0336.md 增补（UANIM-EV4）六面沿留＋消费注记三（UANIM-W5·R151）新登记观察＋e0336d 摘要（ed57273a…）＋e0333 增补五（'lga+' 写核）与 EV5（packed 假入口坑先例）＋e0247 增补三/四与 0xd019f 键族（FUN_6f5cb650/FUN_6f6b3550/FUN_6f6bbf80·6f6bc120·6f6bc250/FUN_6f6bb960·6f6bb9b0）＋e0332 S8（FUN_6f6b3550 槽 +0xa8）＋e0251（FUN_6f1d03d0 门原语）＋e0328 native 表（ChooseRandomNPBuilding ()I）＋e0262（[CGameUI+0x3bc]=CWorldFrameWar3）＋e0247/e0333/e0257（CUnit vt 0x6fa4a704 三档互证）。班前核 War3.exe `487622df…`／Game.dll `e04d1716…` 一致。
+- ①定谳（容器无 vt＝假设证否）：访问器族 19 体全节 dword（.text/.rdata/.data/_RDATA 含非对齐）恰 0＋.text imm32 恰 0；`mov [reg+0x164],imm32`（C7 disp8/disp32）与 `mov [reg+0x164],r32`（89 形）全 .text 恰 0 站＝**容器（[unit+0x164]）无任何静态 vtable 安装**；访问器带 0x6f03ec00..ee60 CC 打包逐体分隔，FUN_6f03ecf0/ed10/ed40/ee00 均 CC 锚定独立体——EV4「四体三通道零引用＝容器 vtable 成员形」**证否**：ed40＝8 方（包装族）、ee00＝FUN_6f66c930@6f66ca69 一方、**ecf0（读方A）/ed10（读写方B）＝静态不可达死码候选**（运行期计算寻址无静态证据不下结论）；容器 init＝FUN_6f03ec80（20B：FUN_6f037350→FUN_6f11d1f0(rec,1)→[rec+0xa8]→FUN_6f114f50；arg≠0⇒[rec+0x88]|=0x800000）。
+- ②定谳（FUN_6f655820＝ChooseRandomNPBuilding 实现核）：真体 [0x6f655820,0x6f65592a)（0x10A B，func_end 截断续体 0x6f655903..929）＝全局集合 [0x6fbec47c] 遍历（步长 [0x6fbec474]）→类别门 [u+0x1c0]==7＋旗门 +0x28c≠0∧+0x294==0∧+0x290==0∧+0x298≠0→选择子 bl＝FUN_6f76e610()（call FUN_6f771060;mov al,[eax+0x1d0];ret）→bl≠0：FUN_6f050d00(&[u+0x29c])→FUN_6f8190f4(0x2a 哨)→FUN_6f8190f4(bl 成员)→命中 [u+0x14]（句柄 id）入局表（FUN_6f0e59a0）→FUN_6f675f30(0x22) 计数→随机抽 [表+rand*4]→FUN_6f1205ce(表,0x6fb7b868,-2,0) 释放→**eax=句柄 id 返回**（()I 闭合）；进入面＝E9 恰 1（native 臂 0x6f1db100 `e8/8a c8/e9` 字节钉）＋E8/dword 零——**语义链存疑销案**。勘正＝swim 清站 0x6f655db0∉真体（「体内 0x590」＝0x6f655820+0x590 偏移巧合）；0x6f655da0（and [ecx+0x20],0xffffff7f）/0x6f655db0（bit5 清）/0x6f655dc0（bit1 清）＝三枚 CC 锚定 8B thunk 零调用方（运行期/计算寻址进入）；邻域＝Creep 臂 FUN_6f1db0a0→FUN_6f655520(player,dl)、Item 臂 FUN_6f1db0c0→FUN_6f639b20(7,1,0,0)（三 AI-helper 主带真核；AI 带三同名注册全=0x6f70a0c0 空桩互证）。
+- ③定谳（三入口静态终态）：FUN_6f67a860/a874/a880＋位1 族 FUN_6f67a890（体窗：cmp [ebp+8],0; je; or [ecx+0x280],2; ret 4）E8 验证/E9/全节 dword 恰 0＝**无表可归**；CC 图＝a860 锚定、a874 紧随 ret 4（多入口同单元）、a880 单 CC、a890 独立锚定——静态不可达（运行期间接面维持；W5 落码形零变化）。
+- ④定谳（CreateUnit 创建核直连闭合）：**func_end 截断伪影**＝FUN_6f1deef0 func_end=0x6f1def0d 恰为 `jne 0x6f1def0d` 目标（非 call-target 非 CC 锚）→真体续段 0x6f1def0d..4f：**站 0x6f1def2e `e8 ed 1f 45 00` E8 直调 FUN_6f630f20**（字节钉）→0x6f630f36→FUN_6f65a140；臂内 FUN_6f1fba70＝计时包装（[0x6fbe43f8] 钩门＋FUN_6f154d30＝IAT jmp thunk [0x6f94e1d8]）＝「薄壳链」成员勘正；FUN_6f630f20 全体 0x3C＝push −1/1/**0x502**→FUN_6f65a140→非零 vt+0x8c(4,0,0) stand→ret 0xc——**0x502＝共享 kind（E-0264「造尸包装」读法勘正）、R141「7 层不见创建核」证否撤销**（e0336c「CreateUnit→FUN_6f630f20」链恢复）；变体漏斗全闭＝0x6f1def50（AtLoc：FUN_6f1d0010→臂）/0x6f1defa0/6f1defd0（ByName：FUN_6f0516f0+FUN_6f1c2870→尾跳）；全链＝门 FUN_6f1d03d0（E-0251）→软浮点 FUN_6f0527e0→[player+0x30] 槽字节→创建→FUN_6f1c3200([0x6fbe4238])→FUN_6f2651d0 句柄。
+- ⑤定谳（0xd019f 十站逐体）：订阅六＝FUN_6f5cb480（0xd019f→bucket [esi+0xb4]，handler 0x6fb5939c；续订阅 0xd019c→[esi+0xc8]；CC 锚区 [6f5cb480,6f5cb650) 无 CC）/FUN_6f5cb751（[edi+0x2c]）/FUN_6f67ad90（[esi+0x98]，EV4 在档）/FUN_6f6b3550（[esi+0x64]，CBulletBase 互证）/FUN_6f6bb450（CC run 6f6bb443+13，FUN_6f03aeb0 桶注册原语，bucket [edi+0x24]，tag 0x6fbb81d4）/FUN_6f6bbf80（[esi+0x2c]，EV4 伪锚 6f6bbf8e 勘正）＋接收端 cmp 二＝FUN_6f6bb960（CEffectImage 族 slot3 内 sub cmp→vt+0x9c）/FUN_6f6bb9b0（cmp→vt+0x78）＋FUN_6f6bc120 真体续段（func_end=0x6f6bc18a 截断——流 0x6f6bc17b jne 跨首 ret 续行）/FUN_6f6bc250——**真投递方收窄＝FUN_6f65c480（slot3 stub 0x6f672f83）＋Cargo 族恰 2 E8（FUN_6f57dac0/FUN_6f5b6ac0，EV4 复验）**；'lga+' 记录守卫形新钉＝FUN_6f037350 解析→`cmp [eax+0xc],0x2b61676c; cmove`→[ecx+0x20]==0 门（FUN_6f5cb480/FUN_6f6bc120 共用）。
+- ⑥定谳（FUN_6f3613d0 链全形）：CUnit vt（0x6fa4a704 三档互证）**+0xb8＝FUN_6f668da0 `lea eax,[ecx+0x164];ret`（平 ret）＝容器 getter**；**FUN_6f66c930 尾＝`mov esp,ebp;pop ebp;ret` 平 ret（0x6f66db17，caller 不清栈）**→站实参绑定 [esp+4..+0x10] 现场；链＝FUN_6f3584e0（唯一 E8 方；上游恰 2 站 0x6f6a3abe/0x6f6a5b4f）→FUN_6f34f3a0(0,0) 门→**ecx=[obj+0x3bc]**（e0262：CWorldFrameWar3 域）→FUN_6f3613d0(ecx=frame 域,arg=单位)：vt+0xb8 容器→FUN_6f03b720→FUN_6f03d790（'lga+' 记录→FUN_6f10d790/FUN_6f03ebf0→3-float 读出，×32 习语同族）→站 0x6f36140f `call [eax+0x1ac]` 实参字节级＝[esp]=入站 edi（记录槽）、[esp+4]=单位（**块=本体自收割** [unit+0x6c/0x184/0x188]→[unit+0x1fc/0x2f8/0x2fc] 与创建路块同布局）、[esp+8/0xc]=buf[0/4]——**「读档重建形 arg=0xfff」勘正＝0xfff 写 [ebp+8] 入站槽复用局部、站后 0x6f361463 读回 `and 0xfff; or word [esi+0x2c],ax` 订单掩码并入（不进 re-init 实参）**；域语义勘正候选＝帧侧 re-init/重显路（尾 FUN_6f36f950 重显＋上游站窗释放形）；返 0 支＝FUN_6f1bffc0([edi+0x178],…)＋FUN_6f635fa0。
+- 取证件：零桥探针 `evidence/parsers/probe_e0336e_uanim_ev5_static.py`（14/14，sha256 `a6f315c9…6821b`）→摘要 `evidence/summaries/e0336e-uanim-ev5-static.txt`（46,725 B，sha256 `712248fa…63b2d`，双跑同哈希＋`--check` 逐字节一致三跑）；账目＝`docs/evidence/e0336.md` 增补（UANIM-EV5）节（工作树直列追加，CRLF 保持，+64 行）＋EVIDENCE E-0336 行增补 token（BLOBFILE 自基 3760c061 字节构造、锚唯一预验；首提交 470295b5 基陈旧顶他窗段＝本修复提交重建）＋TRACKS TR-BATTLE 概要行 R158 段（BLOBFILE 同法，行头插式 newest-first 沿守）＋本节（BLOBFILE 同法，台账纯 LF）＋任务记录 `.zcode/plans/battle-uanim-ev5-20261207.md`（工作树直列）。
+- 号位史＝开工（HEAD=1130636d 末节 R153）初认 R154，班中 R154（TIMER-W2 e094d30d）/R155（Q8B-EV2 4b3aae5c）/R156（HUD-W6 2cc46520）三窗相继先落保号，本窗四轮让号实取 **R159**（修复复提交＝首提交 470295b5 blob 基陈旧〔2cc46520〕顶 FXENV-U13-W R157 段、本提交以 3760c061 基重建共稿并改号 R158）（追加前重读基 3760c061 末节=157 核定；认领未落任何提交，让号干净）；他窗在途件（blight-ev2/fxenv-u13w/jgap-q7-tournament 的 crates/tests/e0335 件）零触碰零卷入。
+- 沿留＝FUN_6f03ecf0/ed10 运行期进入面（若存在＝计算寻址）＋三 thunk（0x6f655da0/db0/dc0）与 FUN_6f67a860 三入口/位1 族运行期调用方＋FUN_6f34f3a0 单例身份＋FUN_6f3613d0 链入站 edi 链源＋FUN_6f5cb480/6f6bb450/6f5cb751 体域归属＋buf 第 3 float（[ebp-0x14]）消费方＋FUN_6f65a140 内 0x502/1/−1 常量落位（EV4 面⑥沿留面）。消费接口＝ecf0/ed10 死码候选处置归消费窗裁定／FUN_6f630f20 中间层（vt+0x8c(4,0,0) stand）可补产品创建臂／FUN_6f66c930 平 ret＋块自收割形＝恢复/重显路真形（restore 面若接 re-init 按本形）／3-float 读出链＝e0336 ③ 读出域容器侧对拍核。
+
+## R160（2026-12-07 BLIGHT-EV2 对局线纯取证窗：E-0278 增补（BLIGHT-EV2）＝消费注记二沿留八件定谳＝①tile 核 FUN_6f473180 全形三分支＋②行填两 callee u16 OR/AND-0x8000＋③0x6f1ce680 原点/逆缩放＋④CEffectBlight 七字段序列化环写读全同序＋⑤0x6fbb81e0 值定谳＋0x4fb0000 可破坏物访客链＋⑥U3 视觉/建造联动双面＋jgap §Q5 归属勘误双通道归档；零桥探针双跑同哈希＋桥 resolve 一件、零 REA 新 job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+- ①tile 核 FUN_6f473180 全形＝体 [0x6f473180,0x6f473a0f) 672 条 ret 0x10＝前段软乘组常量（3.0f[0x6fbb81e0]×128.0f=384.0f 原点偏移）＋半径恒 +64 对齐（align_blight_radius 同式幂等复算）＋中心 ±64/128 对齐→0x6f1ce680 格心 (cx,cy)→esi=int(aligned_radius/128) 三分支：esi≤1 单站 2×2（0x6f473983 x:[cx−1,cx]×y:[cy−1,cy]）／esi==2 五站十字环带（0x6f473355 x:[cx−3,cx+2]×y:[cy−1,cy]；0x6f47336e x:[cx−2,cx+1]×y:[cy−2,cy−2]；0x6f473382 x:[cx−2,cx+1]×y:[cy+1,cy+1]；0x6f47339e x:[cx−1,cx]×y:[cy−3,cy−3]；0x6f4733b3 x:[cx−1,cx]×y:[cy+2,cy+2]）／esi≥3 FUN_6f231ea0 行窗表（8B/行 {x0off,x1off}，0x6f1205ce(0x6fb8302c tag) 释放）逐行双行填（x0=[表+ebx]+cx cmovs→0、x1=[表+ebx+4]+cx cmovge→[this+0x60]，FUN_6f2332d0(edi−1,…)＋FUN_6f2332d0(edi,…) 站 0x6f473699/6a7）——flag==0 支镜像 FUN_6f2334f0＋0x6f0304f0 push 0 位清除；三支同步寻路位写 0x6f0304f0(dl=0x20)（esi==2 五站／esi≥3 逐行世界矩形 cell×128±384 软浮点重建）；第 7 站 0x6f473a5a∉体∈FUN_6f473a10（[0x6f473a10,0x6f473a67) 两点→0x6f1ce680×2→0x6f473a70 辅助体，桥 resolve 同判）＝jgap §Q5 粗区间归并勘误＋三通道（E8/dword/E9）零引用死码候选登记。
+- ②行填对＝格网 u16 cell：FUN_6f2332d0（61 条 ret 0x10）row_ptr=[this+0x34]+(row<<[this+0x68])×2（[+0x34]=缓冲基/[+0x68]=log2(W)）、x0 负 cmovs→0/x1 钳 [this+0x60]−1、逐 cell `or u16 [ptr], value`（value<<16|value 奇偶双字合并写）；FUN_6f2334f0（54 条）同构逐 cell `and u16 [ptr], 0x8000`＝保留 bit15 清玩家位——E8 调用者各恰 3 站全在 blight 写路径（tile 核双行填对×2＋0x6f473a70 行循环）＝雾格 per-cell 值语义定谳。
+- ③0x6f1ce680（61 条 ret 0x10）＝cx=int((x−[this+0x48])×[this+0x70])、cy=int((y−[this+0x44])×[this+0x74])（soft_sub/soft_mul/f→i 三核）＋无分支钳 [0,W−1]×[0,H−1]；格网几何=[+0x34] 缓冲基/+0x44/+0x48 原点/+0x60 W/+0x68 log2(W)/+0x6c H/+0x70/+0x74 逆缩放；E8 调用者 28 站（雾带/blight 三核 0x6f47249c·4b3·735·74c/地形带 0x6f39aa92·aade/natives 0x6f1f4e1b 等）＝共享格网坐标变换原语。
+- ④域对象勘正＝CEffectBlight（blight 视觉效果对象，非地形格网）：COL 0x6f9adca4→TD '.?AVCEffectBlight@@' RTTI 锚→vt 实基 0x6f9adca8（jgap §Q5「vt 基 0x6f9adca0＋0x50=槽20」基址偏 8 勘误——写体实挂 vt+0x48；0x6f9adca0=前类 InstanceGenerator<CEffectBlight>（COL 0x6fa906c8）尾槽 0x6f472a90）；ctor FUN_6f471e70 全体＝[+0x24]=CAgent 基 vt 0x6f95254c／+0x3c/+0x44/+0x4c=FloatMini 三子对象（vt 0x6f96fd80 TIMER-W2 互证，初值 0.0f）／+0x40/48/50=f32 三元／+0x54 步数／+0x58 u16 玩家掩码／+0x38 add 旗／+0x5c 区域域；序列化环＝写体 FUN_6f473110（vt+0x48）dword(+0x20)→dword(+0x38)→f32(+0x40/+0x48/+0x50)→dword(+0x54/+0x58)（FUN_6f04e1d0/FUN_6f0527d0），读对偶 FUN_6f472f40（vt+0x4c）序全同（FUN_6f04d4f0×4＋FUN_6f0527b0×3 经 FloatMini vt[0] setter 写入）＝枚举序定谳；ref 走查 FUN_6f472a20（vt+0x44）序 {+0x20,+0x38,+0x3c,+0x44,+0x4c,+0x54,+0x58}（FUN_6f039810/6f03ac00 走查原语 tag 0x6f9527xx/0x6f95294x，FUN_6f1a7bf0 注册核）＝捕获源序——SAVEGAME_PENDING 产品行收口；带内七字段写方普查（37 入口）＝直接写仅 inc [esi+0x54]（FUN_6f472930），余写面=ctor/LOAD 体（在档）。
+- ⑤0x6fbb81e0=(float)3 定谳＝CRT BSS 无文件镜像（.data raw 止 0x6fbb8000 负观察）＋初始化器站面（mov edx,0x80/0x40; mov ecx,&槽; jmp int_to_f32 0x6f053b90——0x6fbede70=128.0f/0x6fbede74=64.0f 同判，e0328 item5 先验对合）＋.text 引用 43 站（tile 核站 0x6f4731cf=3.0f×128.0f=384.0f 原点偏移面）；0x4fb0000=可破坏物分类掩码（E-0309 互证）全 .text 恰 4 站＝EnumDestructablesInRect 0x6f1e0140（站 0x6f1e01d9，FUN_6f02f3f0 矩形枚举）＋blight 三核（0x6f47229c/247e/277c，FUN_6f02f3c0 半径查询——E-0269 域归属沿引）；访客链＝布防七推 (&r',0,0x4fb0000,0,0,0x6f472880,mask)＋mask≠0 门→回调 FUN_6f472880（62 条：类 tag vs FUN_6f6a4440()=0x2b773364 经 FUN_6f02fbf0 同判→retain→edx 旗门→FUN_6f6a63f0→释放 ret 1）→FUN_6f6a63f0（12 条：[obj+0x20]&0x100 门→vt+0x98 可破坏物致死槽＋or 0x100→FUN_6f6a6d60(obj,0)）＝blight 圈内可破坏物清除体级；JASS visitor 0x6f1df8d0 同 tag 门＋触发器分发（FUN_6f26b980 id 9/0xc）＝同枚举核双消费面。
+- ⑥视觉面＝CEffectBlight 活效果对象全链：工厂 InstanceGenerator<CEffectBlight> 单例 [0x6fbe7988]（静态初始化站 0x6f00b336 `mov [0x6fbe7988],0x6f9adc98`＋COL 0x6f948650；生成器 ctor FUN_6f471e20 alloc 0x6c；create 槽 FUN_6f472c80＝FUN_6f04d150 池分配(0x6fb9276c tag)→FUN_6f471e70 ctor；零 E8＝通用效果注册表虚调派发（FXENV E-0313 域沿留））；四CC 'Xbli' 0x58626c69（vt+0x1c getter FUN_6f472d90＋FUN_6f472d60 同值双体＋chunk-save tag 写站 0x6f4730bd，在库引用恰 3 站）；周期泵＝vt+0x0c 消息门 [arg+8]==0xd01c1→FUN_6f473b10（26 条：FUN_6f043700(&[+0x24],0xd01c1,period…) 重布防，[+0x48]=period f32，min 门 [0x6fb69c44]）＋FUN_6f472930(1)；步进体 FUN_6f472930（65 条）＝arg≠0→inc [+0x54]→r'=f32([+0x54])×[+0x50]→FUN_6f472160(&点(from [+0x5c]),&r',flag=[+0x38]≠0,mask=[+0x58] u16,0) 重驱写核＝blight 扩张动画机制；[+0x30]≠0 支清理检查（0x6fb59398 阈＋FUN_6f0434f0/6f3f7f90/6f02f230 tag 0x6f472ab0）；移除重驱走查＝FUN_6f472bf0（56 条 walk 回调：[+0x38]≠0∧[+0x20]&1 门→FUN_6f03e260 区域命中→FUN_6f472930(0) 重驱＝移除后重叠效果各自重刷）＋FUN_6f472bd0（10 条：[+0x20]&0x200 门→FUN_6f405ed0）；R152「FUN_6f472d60 flag 槽置 1」勘误坐实＝体 `mov eax,0x58626c69; ret` fourCC getter（2 条）。
+- ⑥′建造面＝寻路层 bit 0x20 读写闭环：写原语 FUN_6f0304f0（dl=0x20；E-0327 C8.1 在库沿引）；读原语 FUN_6f030e80（17 条：位参 (bit<<24|bit) 打包→FUN_6f030d70 查询核）＝IsPointBlighted 0x6f1e8250 "(RR)B" 薄包装体（9 条；native 表在库对合）；FUN_6f030e80 E8 调用者 16 站中 0x20 位读者恰 4 站＝IsPointBlighted＋0x6f41cb16∈FUN_6f41cac0＋0x6f41da8e（0x6f41 建造域）＋0x6f6a39d4（0x6f6a 单位域）——建造检测消费站锁定（0x6f41 两站深体＝建筑窗消费接口沿留）。
+- ⑥b 归属勘误双通道归档＝jgap §Q5「0x6f4724ca∈FUN_6f472160」失准坐实：FUN_6f472160 实止 0x6f472310 ret 0xc（int3 至 0x6f47231f）；0x6f4724ca∈FUN_6f472320 SetBlightPoint 核（[0x6f472320,0x6f47252b) 176 条末 ret 8）；0x6f472765∈FUN_6f472530 SetBlightRect 核（[0x6f472530,0x6f472871) 282 条末 ret 8）——桥 resolve_containing_procedure 权威（ev_cf8bfb34…/ev_a8c97817…）＋零桥 find_entry 同判。
+- 取证件＝零桥探针 evidence/parsers/probe_e0278_blight_ev2_static.py（24/24 PASS）→摘要 evidence/summaries/blight-ev2-static.txt（213,613 B，sha256 65051d91478609ff4af309d5b938308cc7498e3d69bee14cdfd359ffedfb34fb）双跑同哈希 --check 一致＋桥 job evidence/jobs/job-e0278n-blight-ev2-contain.json（6 调用 42 ms 零 isError）→raw evidence/raw/out-20261207143025-e0278n-blight-ev2-contain-tl8i.json（sha256 096aa09b3661899fee37145f9d5495406933856684c0df1c7eeb1aed37a94ca7）；查库命中即引＝E-0269/E-0309/E-0327 C8.1·U3·A10/E-0328 U-M12·增补一 item5/TIMER-W2 FloatMini·CAgent 基互证/jgap-ev-static §Q5（零重复取证）；落码契约 C-B1..C-B7（tile 核三分支/行填对/0x6f1ce680/CEffectBlight＋七字段/0x4fb0000 访客链/周期泵步进/0x20 读写对＋IsPointBlighted＋0x6f41 站）交纯消费写码窗，全档 listing=blight-ev2-static.txt（S0/A/B+B2/C/D/E/F/G/N 节）。
+- 号位史＝开工（HEAD=e094d30d 末节 R154）备认领 R155，班中 R155（Q8B-EV2 4b3aae5c）/R156（HUD-W6 2cc46520）/R157 三窗连落（UANIM-EV5 470295b5/FXENV-U13-W 3760c061/JGAP-Q7-W b1c497e9 三提交同号 R157＝台账竞速实录；UANIM blob 终态覆掉 Q7-W/FXENV 两窗共享文档行增量＝blob 竞速盲区再现，账面在各自提交不在盘面，本窗不代修），两轮让号改 R160（UANIM-EV5 修复 f8a70517 占 R158、JGAP-Q7-W 修复 fd80977b 占 R159——两班共享文档重放自修；本窗认领未落任何提交＝让号干净，构造前重读 HEAD 末节核定）。
+- 沿留＝FUN_6f231ea0 行窗表生成式逐项／0x6f41 两建造消费站深体（FUN_6f41cac0/0x6f41da8e）／效果注册表派发站（FXENV E-0313 域）／FUN_6f473a10 死码候选裁决／esi≥3 支 ±384 世界重建逐项／格网 bit15 业务名／FUN_6f472930 [+0x40] 清理路径 0x6fb59398 阈语义／InstanceGenerator create 槽运行期派发。纯取证窗全量未跑（多窗口令 2026-12-05）。
+
+
+## R161（2026-12-07 FHDRV-W 纯消费写码窗：E-0313 增补（FXENV-EV6，R153）§A 帧驱动消费接口落码＝走查容器 FUN_6f099210 建模（门序/槽 11/12/13 自派发序/子链槽 9 递归/首走 latch）＋drive.rs 帧宿主步重锚槽 11 自派发语境＋槽语义表注记接入；纯消费零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- 证据面（查库先行，命中即引，零重复取证）：e0313.md 增补（FXENV-EV6，R153）§A/§C/§D＋摘要 `evidence/summaries/e0313f-fxenv-ev6-static.txt`（sha `b12cb157…0036`，184/184）＋在库 raw `evidence/raw/out-20261111025442-e94a-event-up1m.json` items[7]（FUN_6f099210 伪码 5,323 B＝走查体机械锚权威；EV6 §A 查库命中「e94a-event」即此件）＋增补（FXENV-EV5，R147）§A（vt 0x6f98dcd0 表首/槽 11/12/13 全表＋帧宿主可达性三通道负结论）＋§C（帧宿主门 FUN_6f0a2300＝[esi+0x108]；+0x390 站）＋增补（FXENV-EV4）E 节（槽 7/8 读序已落码面）＋E-0231 事实G。班前核 War3.exe `487622df…`／Game.dll `e04d1716…` 一致。
+- ①走查容器建模（world_entry.rs 契约型＋world_entry/frame_walk.rs 走查体）：`walk_tree` 门序复读保形＝入口门体运行条件 `(&3)==0∨(&0x20)==0`（e94a 伪码行逐字；跳过＝反德摩根 `&3≠0∧&0x20≠0`）→主门 `&4∧&8`（门关全跳无半跑）→派发复门 `&3==0`（复读）→自派发序槽 11（站 0x6f099446＝`mov ecx,edi; ff 52 2c`，三实参 `(*param_1,param_1[1],param_1+6)`）→槽 12（0x6f099449/44d）→槽 13（0x6f099450/454）→块 dt 递减 `param_1[1]-=DAT_6fbb9e18`（自派发后、子链前，逐级级联）→子链 `for(i=[this+0x1c]; 0<i; i=[i+8])→[i+0xc] 子对象 vt 槽 9` 递归（站 0x6f09947a）→尾 latch `&0x20==0→|=0x20 持久＋槽 30 注册`。取值链 vt+0xb8/0xbc/0xc0＋两侧交换块＋剪裁推弹＝登记形状零状态（体未转录＝依赖接口）。journal=FrameWalkEvent 逐站投影。
+- ②帧宿主步重锚（drive.rs）：cgameui_present（根实例在场）门内 `FrameWalkState::run(arm)`——槽 11 臂＝原 FXHOST-W/R136 体原样（[+0x238] 读→光照读序→环境推进→帧尾清零 0x6f368a51）；**清零随臂走**（EV5 §C「清零站只在主支内」＝派发不发生帧不清零；缺省投影下既有行为不变）。上游根实例槽 9 派发站＝EV6 §D.1 **沿留不造**；子控件槽 11/12/13＝类覆写未入档＝仅注册（臂只挂根 CGameUI）。
+- 显式输入域与产品约定：根旗域缺省 0x2C（&4|&8|&0x20、&3==0）＝「使已证的每帧槽 11 派发发生」的产品约定投影（引擎旗域 &3/&4/&8 写方沿留，不作引擎值主张）；子链＝显式输入（产品无 UI 树＝空缺省）；DAT_6fbb9e18 与块 dt 种子＝显式输入缺省 0.0（写方沿留）。
+- ③槽语义表注记接入（只注记无臂域）：走查派发槽族＝CGameUI vt 0x6f98dcd0（槽 9 基类走查体 157 vt 共享／槽 11 独占恰 1／槽 12 独占恰 1／槽 13 共享 156——EV6 摘要 §7 计数机械锁）；宿主槽族 {0,1,4,5,7,8} 语义表已落 daynight::MERGE_WRITE_WRAPPER_SLOT_DISTRIBUTION 注记（U13-W 注记七），两族「槽」分立不互混。
+- 测试＝world_entry_fxhost_e0231_e0313 扩展 13/13（新六面：缺省派发序／入口·主门关双面〔臂不达＝清零不发生、帧内新累计保留〕／复门关＋latch 持久次帧翻入口门关〔0x0F→0x2F〕／派发态首走 latch 一次性〔0x0C→0x2C〕／子链递归＋块 dt 级联 0.015→0.010→0.005＋入口门关子树零下钻／证据机械锚＝EV6 摘要 sha 钉＋§1 站行＋§7 计数行数字机械解析对拍产品常量＋e94a raw items[7] 伪码切片 14 锚行逐字）＋同域回归 world_entry_e0231 5/5／entry_cmdqueue_e0231 10/10／world_entry_script_e0231 8/8＋cargo check -p war3 --all-targets EXIT=0＋rustfmt 五触及件幂等（纯 LF 保持；--no-run 两轮收敛 LNK1104 共享 target 风暴）。全量未跑（多窗口令 2026-12-05）。
+- 号位史＝开工（HEAD=fd80977b 末节 R159）备认领 R160，班中 BLIGHT-EV2（4d08cb45）先落保号 R160，本窗让号实取 R161（构造前重读 HEAD=6e84be2a 末节=160 核定；认领未落任何提交＝让号干净）；他窗在途件（boolexpr slot8_band/SAVELD-W2/TIMER-EV2/HUD-EV6 等）零触碰零卷入（班中他窗半成品一度挡 lib 编译一轮＝零触碰待其自愈，实录任务记录）。
+- 沿留＝旗域 &3/&4/&8 写方（除尾段 |=0x20）／槽 12/13/46/47/48/30 体／取值链交换块与剪裁推弹语义／DAT_6fbb9e18 写方与块 dt 种子来源／上游根实例槽 9 派发站（EV6 §D.1）／p2→[+0x13c] 存储面与 [+0x390] AsyncIdle 钟产品接线（U-FH-4 沿守）。
+## R162（2026-12-07 BOOLEXPR-W6 纯消费写码窗：E-0211 增补Z-3（BOOLEXPR-EV3，R148）落码契约 C13–C16 消费＝调码壳全形·0x12 通知 VM-attended 边界·槽8 带写契约模型·kind 来源勘误注记）
+
+- **认领**：对局线纯消费写码窗（任务记录 `.zcode/plans/battle-boolexpr-w6-20261207.md`；开工 HEAD=6e84be2a 末节 R160 初认 R161，班中 BLIGHT-EV2（4d08cb45）保 R160、FHDRV-W（0f2ce6e9＋自纠 31b9fc78）先落保号 R161，本窗让号实取 R162，提交前重读 HEAD=31b9fc78 末节=161 核定；认领未落任何提交＝让号干净）。账目＝docs/evidence/e0211.md 消费注记Z-5（工作树直列追加，CRLF 保持）＋EVIDENCE E-0211 行开发 token（BLOBFILE 自 HEAD=31b9fc78 字节构造、锚唯一预验、CR 恰 1 守恒）＋TRACKS TR-BATTLE 概要行 R162 段（BLOBFILE 同法、行头插式 newest-first 沿守）＋本节（BLOBFILE 同法、台账纯 LF）。
+- **逐件落点**＝（a）C13 调码壳全形：stream_vm.rs 新 `CALL_SHELL_OP_LIMIT=300_000`（0x493e0＝0x6f1bfb48 `push 0x493e0`——G1.oplimit/H1 栈参钉）承载 `run_nested_entry`（臂内嵌套＝FUN_6f7e2fa0 边界帧半体）与 `runtime.rs` `run_core_entry`（域层叶/动作环单条进入字共面）〔数值同 BOOT_OP_LIMIT＝零行为差、调码壳预算语义命名承载〕＋`settle_native`/`run_nested_entry` **临时子 VM 缓存槽**更名注记（0x6f7e2f40 派生/0x6f7e3900 销——E-0330 G9 对合；「返串槽」退役、产品内无旧读法残留）＋产品＝逐调新建实例无缓存槽结构面差异登记（1/2/6 体内销＝drop、0/3/4/7 留槽调用方 eval 尾销面无对位）＋a5=+tex 上下文注入臂登记（boolexpr 调码路恒 0）＋`boolexpr_eval.rs` eval_leaf/`nested.rs` outcome_row 壳注记——超时（rc=2）出参零写＝叶 0 确定面 e2e 钉（ConditionRun 行 `Ok(exit{code:2,return_value:None})`→unwrap_or(0)→leaf 0、eval 不通过）＋布尔位型透传钉（0x6f7f284c＝G1.ret_arm——产品 `return 7`→`return_value=Some(7)` 无钳制、H1.bool_nonstd 对合）＋出口站全集恰 6 无 0 号站注记（G1.exits；产品码 0 面＝结构化失败非引擎返回码）＋状态 2 日志臂「Script function timeout!」＝引擎诊断通道、产品承载＝ConditionRun 行 status=2（无日志通道对位面——登记）。（b）C14 0x12 通知 VM-attended 边界：`notify_string_array_write` 桥调用返回后挂 `settle_native` 续体泵（与 0x15 臂同构——消费注记Z-2 披露⑤「0x12 臂写监视通知后的续体泵未落」就此闭合）＋0x12 臂注释＝引擎同步内联全序（changed 门→前置 RELEASE→元素写→未变化零通知→后置 RETAIN→新键名查→臂尾 jmp 派发环头——G2）＋0x11 写先于名查注记（G2.c11_order；产品 pair A 面无承载＝E-0242 U-VE-3 沿留）——e2e＝桥 on_string_array_write 内挂起嵌套请求→通知返回后泵同步跑完（嵌套函数真执行、结局 `Ran(Ok(rc=1))` 回填、全局副作用可见、请求取尽零残留）＋未变化＝只写零通知（G2.post_skip）＋通知序三行（首写旧元素缺席只后置＝U-VE-1 零通知沿留形/次写＝前置(旧,true)+后置(新,false)）；无挂起请求时泵零代价直返。（c）C15 槽8 带写契约模型：`boolexpr/slot8_band.rs` 新模块＝`slot8_write`（seq 基＝基类槽8 FUN_6f0385c0 **无条件恒零**〔G3.zero_body——Z-2§7「ctx 无句柄对⇒0」条件面收窄退役〕→双站各 `band_write`→EAX=2 恒定；out=None 带零写仍返 2）＋REQAPP 记录（blob 0x2c 拷贝＋改写 {[+8]=0,[+0x1c]=arg4,[+0x20]=4448}、模板 [+0xc] 保留＝站 1=2/站 2=1）＋REQFLUSH 记录（{4448,0,1,seq,kind,0×4,−1,−1}）＋`station_blob`（44B＝16B movdqu 模板＋16B 零＋12B 尾 {0,−1,−1}；两模板仅 +0xc 异——[0x6f975400]/[0x6f9753f0]）＋`record_bytes` 对账面＋族带写臂全表注记（G3.family）；模板头两 dword 未钉＝显式输入（登记不猜）；带读侧（q vt 槽10＝Z8 在档）与 kind 1/2/3 类归属、带条目→存档 wire＝存档/上报域消费窗接口（登记不取）；cell（t+0x48/t+0x64 IntMini）只进 FUN_6f043dd0 且体未读＝产品不建。（d）C16 kind 来源勘误注记：`TriggerKindSource` 文档增 Z-3§4 段＝q 解析核真体三跑**无类型级缓存**（同 tag 两跑两枚 q、自由链推回复用——H3.qcache）⇒消费注记Z C8「按类型缓存则全实例共用 kind 对」前提不成立＝读法作废、产品类型级单点建模保留不变（登记非行为改判——引擎面＝kind 随 q 实例、q 表项值域沿留①）。
+- **勘误候选四则产品侧处置**＝①「返串槽」更名（产品无旧读法残留、正向注记）②增补Z §9 43 站收窄 16+38（证据侧、产品无求值站清单＝无消费面不动）③Z-2§7 恒零收窄（slot8_band 常量+注记承载）④C8 类型缓存读法作废（TriggerKindSource 注记）。
+- **测试**＝battle_boolexpr_e0211 增至 **93/93**（+13：新子模块 shell.rs 7〔Z-3 双摘要 sha256 钉 484f5bb3…/a215f332…＋op 预算钉＋出口站恰 6＋布尔透传 e2e＋超时叶=0 e2e＋0x12 泵 e2e＋C16 注记钉〕＋slot8.rs 6〔seq 基·EAX 恒定/双站序/out=None 零写/REQAPP·REQFLUSH 字节布局/station_blob 模板〕）；同域六套件 79 测全绿（jass_stream 19/jass_tick_exec 23/jass_vm_exec 7/native_coverage_audit 15/trigger_events 11/variable_events 4）。
+- **验证**＝隔离树（git archive 6e84be2a＋本窗 9 文件、独立 target、testdata Junction；rustfmt 终态复同步复跑）：七套件全过 **EXIT=0**；`cargo check -p war3 --all-targets` EXIT=0（触及件零新告警）；rustfmt 九触及件全过幂等（行尾原生保持：CRLF 四件 runtime/boolexpr_eval/nested/根测试、LF 五件 stream_vm/boolexpr mod/slot8_band/shell/slot8）；主目录披露＝班中他窗半成品 blight_core.rs 破 lib 编译挡主目录构建（零触碰按 R142 先例走隔离树）、他窗在途件（units.rs/state.rs/world_entry/flow_save 等）零触碰零卷入；LNK1104 一次＝--no-run 一轮收敛复跑绿；首跑红四测自纠如实（sha 钉误用相对路径/模板异字节断言四误一〔LE 高三字节同 0〕/C14 raw session 全局声明面 VarCell 显式种子〔<init> 不跑〕/arm 未调＋tick 时刻 0.06——实录任务记录）。全量未跑（多窗口令 2026-12-05）。
+- **沿留**＝产品内 on_string_array_write 仍无实现方（E-0242 U-VE-3——C14 泵为该线预置、接线零改）；槽8 带读侧（q vt 槽10）/带条目→存档 wire/kind 1/2/3 类归属（存档域消费窗接口）；模板头两 dword（[0x6f975400]/[0x6f9753f0] 头 8 字节）未钉＝显式输入；族臂 kind2/3 REQFLUSH [+8] 面未钉；增补Z-3 沿留维持（沿留①运行期配方/0x6f378310·0x6f75cf09 两未确认站/生成器槽0 间接调用站全集/q 表项值域）。
+
+## R163（2026-12-07 SAVELD-W2 对局线纯消费写码窗：E-0319 增补（Q8B-EV2，R155）C17–C20 四件消费落码＝六站门序单一源（盘门居首翻面／SaveGame 内序空串站＋危险串预检）＋tag 三常量表＋+0x610 值域 {0,1} 双投影＋写档核/重载核/两真体站级决策链＋SaveGameCache 臂核内两门 abort；纯消费零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- 证据面（查库先行，命中即引，零重复取证）：e0319.md 增补（Q8B-EV2，R155）§①–⑤＋摘要 `evidence/summaries/e0319q8b-ev2-static.txt`（LF sha256 `0dd3b7c4b8a1b160ff40a3008b1702609347f005a7e3f5878b0c0735dff27801`，86/86）＋e0328.md §5.2＋e0213.md 增补（勘误收口）＋E-0214/E-0092 边界引用＋在库 raw 第二通道 e0213g/e0213k/e0214-f/e0214-d（零重复取证）。班前核 War3.exe `487622df…`／Game.dll `e04d1716…` 一致。
+- ①C17 六站门序单一源（world_runtime/misc_ui_flow/flow_save.rs＋script_runtime/misc_ui_flow_natives/flow_save.rs）：`DISK_IO_GATE_SITES` 扩 4 元组（第 4 列门站偏移 CopySaveGame +0x1b／LoadGame +0x1e／Reload +0x7／Remove/Rename/Save/Exists +0x17/+0x1b/+0x17/+0x17）＋体内序注记单一源；`SAVE_GAME_DANGER_LITERALS` [("..",0x6f962f38),(":",0x6f9670d0)]；臂翻面三件＝SaveGame 空串站（新签 GATE_PARSE_EMPTY＝0x6f1f36fd test／0x6f1f3701 cmp byte，翻面旧「空串安全受理置锁」）→危险串预检（新签 GATE_DANGER，FUN_6f81915a×2＝E-0328 并叙勘正消费——预检非路径检查器）→重入锁→置锁→路径检查（0x6f1f374f 置锁后＝死支沿注，拒集＝预检集故恒过，锁泄漏面不建模）／CopySaveGame 盘门居首＝门→事件窗→计数门→计数站 inc+写回（0x6f1dba49-4a）→路径检查×2（**路径失败也已计数**翻面；gate-reject 不计数不变）／LoadGame 门 +0x1e 坐实注记（E-0328「无已证门」勘误消费）；观察注记＝SaveGameExists 路径检查返回值弃置（0x6f1f380e-14 无 test 直落 FUN_6f156850）＝勘误候选登记不翻臂（归取证窗）。
+- ②C18＋C19（flow_save.rs）：`NET_SESSION_TAG_BNET` 0x424e4554 新录＋`NET_SESSION_TAG_DOMAIN` 三常量表（NONE/POOL＝`camstate::STATE_TAG_*` const join 单源）＋`net_session_tag_bnet_info`（FUN_6f30d990 卫门值取体形）＋FUN_6f30cd70 孪生／FUN_6f30e2d0 getter 注记＋`NET_SESSION_LATCH_DOMAIN` [0,1]＋`net_session_in_game_latch`（FUN_6f30e9a0 sete 形布尔投影）；「录像门」→「对局会话在局门」标签收窄全注记同步＝输入建模不变（multiplayer/replay 窄输入＝M2-W 单一真相）；disk_io_gate 极性填真（BNET→门 1；R150 `'LOOP'` 串装饰读法退役）。
+- ③C20（flow_save.rs＋cache_hashtable_natives.rs——C20 条文点名现具名拒臂＝任务书四文件外延一文件，工作树无他窗在途）：`CACHE_KERNEL_GATE_CHAIN` 五门站表（前两门已闭合＝会话窄输入、后三门 FUN_6f214220/6f209810/6f215550 体未入档＝显式输入沿留）＋`save_cache_write_kernel_walk`（三门→名串→[ctx+0x64] cmp 0x400 jae→cmp 0x800000 ja→Commit 站集＝路径拼/写体 FUN_6f2f2a50(…,0x1b,0x17ab)/头写/dtor）＋`reload_game_caches_kernel_walk`（门链→OR 链→头读→store 开读→param_1 臂→0x1182 版本门两支）＋`gamecache_ctx_ensure`（惰建臂＋建后零参重载核旗）＋`gamecache_resolve_ladder`（'lga+' tag 门＋存活门布尔投影）＋`CAGENT_TAG_LGA_PLUS` 0x2b61676c；`gc_save_game_cache` 过解析后核内前两门（0x6f2293e2/0x6f2293ef）abort→静默 false 零交界事件（0x6f2293e9/0x6f2293f6 jne→xor eax,eax 形）、过两门→交界事件＋具名拒（第三门起深体＋容器映射域 E-0092/E-0214 沿留）；`gc_reload_game_caches` 行为不变注记全形；`SAVE_GAME_CACHE_GAP`/`RELOAD_CACHES_GAP` 文案全形升级。
+- 测试＝battle_misc_ui_flow_e0328 新测 q8b_ev2_gate_order_tag_latch_and_cache_kernels（EV2 摘要 sha 机械钉＋A1/A3/A4/A5/A7 listing 机械解析对拍＝tag 三常量／A4 会话带 imm 写方值域 {0,1}／六站行序 gate<evtwin<countgate<path／门站偏移列／危险串直读／写档核前五 call 序／决策链向量 0x400·0x800001·0x1182——预期值全机械解析自摘要不手抄）＋battle_cache_hashtable_e0319 新测 q8b_ev2_save_cache_kernel_front_gates（EV2 sha 锚＋A6/A7 关键行复读＋核内门 abort 三支＝replay 静默 false 零交界／multiplayer 同／缺省过门交界＋拒含 FUN_6f214220）＋bridge save_load_bridge 翻面（空串站拒不置锁／危险串预检拒／Copy 盘门居首＋路径失败已计数＝1 断言／事件序 38 重排＝SaveGame7）＋同域回归 native_coverage_audit_e0211 15/15（ArmedOk/Reject 计数零变化）＋jass_tick_exec_e0211_e0231 23/23。验证环境＝隔离树（`.local/saveld-w2-iso`＝git archive HEAD=c76bf622＋本窗六件叠加、独立 target、testdata Junction——主目录 lib 班中被他窗在途 blight_core.rs 中间态挡编译＝零触碰待自愈，R152 先例）五套件 94 测 0 红 EXIT=0＋cargo check -p war3 --all-targets EXIT=0（触及件零新警告）＋rustfmt 六触及件（纯 LF 保持）＋LNK1104 --no-run 循环收敛（共享 target 与 iso 重链各一轮）。全量未跑（多窗口令 2026-12-05）。
+- 号位史＝开工（HEAD=2cc46520 末节 R156）初认 R157，班中 R157（JGAP-Q7-W b1c497e9，三方撞号恢复链 fd80977b/ec6958ec/ae76b969）／R158（FXENV-U13-W 3760c061→ae76b969 归位）／R159（UANIM-EV5 470295b5→f8a70517）／R160（BLIGHT-EV2 4d08cb45）／R161（FHDRV-W 0f2ce6e9）／R162（BOOLEXPR-W6 ca621b67）七窗相继先落保号，本窗九轮让号实取 R163（构造前重读 HEAD=c76bf622 末节=162 核定；认领未落任何提交＝让号干净）；他窗在途件（blight-w2／boolexpr-w6／timer-ev2／hud-ev6）零触碰零卷入；账目四件 BLOBFILE 自 HEAD=c76bf622 字节构造（锚唯一预验、CR 恰 1 守恒、台账纯 LF）。
+- 沿留＝写档核第三门 FUN_6f214220/FUN_6f209810/FUN_6f215550 深体（显式输入沿留）／重载核 OR 链第三支写档核递归值／容器压缩/AsyncFile 深域（E-0092/E-0214 边界引用不重证）／FUN_6f30e610 BNet 动态 tag 运行期值域（他机）／间接寻址 +0x610 写站／CopySaveGame 复制链五体（FUN_6f120634/6f154230/6f156550/6f156430/6f156410）／SaveGame 存档机械三体（FUN_6f1cabf0/6f1c2ef0/6f27be80）／SaveGame 置锁后路径检查死支（锁泄漏面沿注不建模）／SaveGameExists 拒面语义归 FUN_6f156850 深体（勘误候选）。
+
+## R164（2026-12-07 HUD-EV6 对局线纯取证窗：E-0333 增补（HUD-EV6）＝EV5 未决①②③⑤⑥定谳＋E-0209 沿留③④定谳＋消费注记七沿留复核定谳；零桥探针 351/351 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **① EV5 未决③ 变换 ctx 构建定谳**：FUN_6f0d2370 头段四体序＝expand FUN_6f0d0a80（E-0303 在档）→multiply FUN_6f1ab770（E-0300 增补八在档）→det FUN_6f1ad1e0→inverse FUN_6f1ad3f0(乘积,out,det)→近/远路门（|[cam+0x3c]−1.0| vs 2^-23，EV3 Q4 复验）→17× FUN_6f1abb40（EV5 E5 在档）。四体逐式＝FUN_6f1ad140（34 条）＝9 栈参六项式标量助手（a0·a3·a7−a0·a4·a5+a1·a4·a6−a1·a3·a7+a2·a3·a5−a2·a4·a6，第 9 槽未读，ret 0x24）；FUN_6f1ad1e0（109 条）＝ctx 基 3×3 行列式（同助手三调、尾 fmul+fsubr）；FUN_6f1ac280（371 条）＝伴随（cofactor）16 浮矩阵构建（逐项经助手＋xorps 0x6f95a590 交替符号）；FUN_6f1ad3f0（17 条）＝FUN_6f1ac280(ctx,&local,1.0/k)＋FUN_6f1abac0＝**伴随×1/det＝矩阵求逆**；FUN_6f1abac0（19 条）＝16 浮逐行×标量拷贝（4×movups/mulps）；FUN_6f0d3370（14 条）＝det→逆阵薄壳＝**零 E8＋零 dword＝静态孤儿**（运行期/计算寻址沿留）。查库零重取＝6f0d0a80（E-0303）/6f1ab770（E-0300）/6f1abb40（EV5，sha16 互证）。
+- **② EV5 未决② Draw 转录钉升级**（线索级→字节钉转录；执行台化＝专项窗沿留）：FUN_6f3a3120 837 条互证；调用序全钉＝门→恒等阵→vt 槽4→CGameUI→FUN_6f34da20（[CGameUI+0x254] 对象源 getter 2 条）→FUN_6f3431c0（15 条＝光照槽 8 读出 12B 清零→FUN_6f18ea90＝E-0313 读半边同体）→视图-投影复合（6f0e3a00+6f0e3910）→三基向量 FUN_6f0a3d80→FUN_6f0d2370（站 0x6f3a336a）→裁剪保存/恢复族→四段管线（地形图＝FUN_6f197840 getter×2＋FUN_6f0cb480 纹理列表提交＋FUN_6f0cb2c0 渲染记录尾跳 0x6f139800／单位点两遍＝FUN_6f1ab2d0×2／视口贴图／悬停 ping）；设备态原语族接收者＝[0x6fbc5420]；FUN_6f0d2370 全镜像 E8 调用站恰 5＝{0x6f0d2280, 0x6f18fd70, 0x6f368480, 0x6f3739e0, 0x6f3a3120}。
+- **③ EV5 未决① 派发链定谳**：按下体 FUN_6f3a2e10（106 条钉；E-0094 事实⑥覆写在档复验）＝基体 FUN_6f09ba20 先行→钮门→门查询 0x10064→FUN_6f34da20/6f343250→**u,v 直读入站事件 [+0x24/0x28]**→M(+0x72c) 内联换算→ClickEvent ctor（FUN_6f383100 8 条）→**vt 槽4 fire 派发**；minimap vt 0x6f99244c 槽族全表钉（slot4=FUN_6f0991f0 4 条尾跳体 evt+0xc=this→**FUN_6f0562e0 中心分发核**；slot14/15/16=按下/释放/拖拽 dword 引用各恰 1；slot17-23=thunk 族）；路由器 FUN_6f3a0920（56 条；注册站 0x6f98bf1c）六码表（0x10064→FUN_6f3a4aa0/0x1a0064→6f3a5df0/0x1a0065→6f3a0fa0/缺省→FUN_6f3a0250/0x40060064→6f3a1f00/0x1a0068→6f3a6ac0）。u,v 归一站＝FUN_6f0a19d0（46 条；E-0244 公式字节钉补 y 侧 +0x12c/+0x134）＝FUN_6f0bd460([+0xb4]) 命中→u=(x−+0x130)/(+0x138−+0x130)、v=(y−+0x12c)/(+0x134−+0x12c)→FUN_6f0a2780 链门→FUN_6f18fd70（163 条；唯一调用方＝6f0a19d0）＝投影/相机复合→FUN_6f0d2370 8 顶点→t·(b−a)+a 边插值世界换算。对局宿主 FUN_6f366950（75 条）→FUN_6f3655d0（1403 条；命令卡/选板总控，唯一调用方＝6f366950）。Button 带＝FUN_6f0bef70→FUN_6f0be360→FUN_6f0a35b0（E-0244 L39 互证）。**负结论双通道**：①call [reg+0x38] disp8 边界级复扫恰 29 站宿主全非 UI 帧域＝**EV5 H①「恰 4 站」计数勘误候选（K14；四址均不在集）实质负结论维持**；②索引化 SIB 间接 call 恰 15 站全为跳表界守卫形＝新二通道。
+- **④ EV5 未决⑤ 成本槽定谳**（闭至静态可辨边界）：直写普查（disp32）+0x58c 恰 7/+0x590 恰 7/+0x598 恰 5 站全 imm 初值形（8 宿主含 CMinimap ctor＝EV5 ⑧复验）＋lea 辅助形 +0x58c=0/+0x590=5/+0x598=3 站全非 HUD 域＝**零运行期字段填充站**；值域＝构造域 imm 初值∪块拷贝域（沿留窄边）。**K13 勘误候选＝EV5 H⑧「FUN_6f3ac2c0 push 12」＝FUN_6f3ac790 越界伪锚**（6f3ac2c0 本体零槽行）；真实 push 面＝FUN_6f3ac790/FUN_6f3b5010 各 14 行（含 +0x594 第四槽——EV5 只记三槽）；**接收者＝[button+0x190] CCommandBar**；分派 [bar+0x28]∈{0,1}＝FUN_6f3b3f40 三成本版（EV3 在档）／FUN_6f3aec00（31 条）→**FUN_6f3aea90（111 条新体＝四成本行装载核）**：行1→[tip+0x128]、成本 %d@0x6f952fb0→渲染[k]=[tip+0x130+ebx*4]＋**旗写站全集 +0x164/168/16c/170**（EV3 三成本旗域的四成本版写方原语补全）→vt+0x6c＋FUN_6f771125；callers={6f3ac790,6f3aec00,6f3b5010}。
+- **⑤ EV5 未决⑥ 'AUnP' 构造域定谳**：FUN_6f471b90（64 条全解码）＝**FindAbility('AUnP',0,0,1,1)**（E-0308 FindAbility=FUN_6f46f440 互证）＋FUN_6f57b710 常量体→记录 vt+0x1c tag getter→FUN_6f02fbf0 类型门→引用+1→**vt+0x2fc 施加**（e0328 K-6 升格体级）→引用−1 归零析构。类型树＝FUN_6f58c430（6 条查询壳：push 0x6fbea8b4→FUN_6f3f8090＝mov eax,**0x41496e50='AInP'** 父 tag→FUN_6f0308c0(ecx='AUnP',edx='AInP') AGILE 类型节点查询，e0239 在档）；'AInP' .text 站恰 3（0x6f3f8091/0x6f3fce91/0x6f40d72d）。**标签值源＝非 .text 零镜像（.data/.rdata 零 dword）＝经 AGILE 类型节点（运行期建）进入记录**；记录域＝单位能力记录链（FUN_6f044150 调用方 0x6f1d..0x6f1f 带占 ≥8）；'PnUA'/'AUnP' 读法以 dword 0x41556e50 为准（e0333 LE/e0328 BE 并存如实）。构造域＝单位能力记录装载（记录创建原语逐站＝沿留窄边归能力域）。
+- **⑥ E-0209 沿留③④定谳**：③种族域＝玩家槽记录 +0x260；写站恰 37（disp32 全集），槽记录接收者＝**FUN_6f1cc390（44 条全解码＝12 槽种族域重算体**：清 0→观察格门 FUN_6f039860([槽+0xf0])→[+0x25c] 状态位（bit5=随机支 [0x6fbc5fb0] RNG E-0269 锚→FUN_6f199400）→查表 0x6f965bd8/bdc（5×8B）→写；**唯一调用方＝FUN_6f1c7fe0 世界启动编排** E-0183 互证）＋FUN_6f354240@0x6f354305 动态写（273 条；6f1c3330 ≥2＝接收者铁证；callers 6＝0x6f353xxx 玩家设置带 4＋FUN_6f1f1ad0+FUN_6f251820）；FUN_6f2ec2b0 排除（零 6f1c3330）。FUN_6f1c58b0＝**CGameWar3（vt 0x6f965d58 6 槽 RTTI .?AVCGameWar3@@）槽5 版本化读带 apply 体**（235 条）：读 edi 流→写 ebx 状态带（版本门 0x177e/0x1182/0x11dc、[+0x32c]=1）→中途 FUN_6f1cc520(this=CGameWar3)（选择器头段钉：movzx [ecx+0x28]→6f1c3330→[+0x260]→跳转表 0x6f1cc570 五臂→0x6f965e98..0x6f965eb8→0x6f3392c0）＋0x1788/0x178a 双事件（Storm!401 0xcB；全局 0x6fbe4224/0x6fbe4368）＋[CGameUI+0x3dc]→FUN_6f3b3020。④皮肤域完整化＝FUN_6f323b70（22 条门壳 0x6fbe5d88 门）＋尾邻 FUN_6f323b90（mov eax,[0x6fbe5c6c] getter 新钉）＋**FUN_6f326230（4 条查询壳＝push ecx(名)→this=0x6fbe5da4 全局→FUN_6f332f60 查询；0x6fbe5da4＝皮肤注册表查询宿主全局本窗新钉）**；callers={6f324120,6f324ad0×2,6f3255d0,6f3392c0}＝**E-0157 §⑧ 勘误候选完整化**（SetActiveSkin＝0x6fbe5da4 宿主查询、命中才提交 0x6fbe5d88）；语义勘正候选（E-0147「以新宿主+名查询」）＝ecx 仅作查询名实参、查询宿主恒 0x6fbe5da4。
+- **⑦ 消费注记七沿留复核定谳**：FPS/mem 四体＝FUN_6f154d30 **GetTickCount 毫秒 thunk**（ff25d8e1946f；IAT 0x6f94e1d8——FPS 节流窗 0x2710/0xfa 量纲＝毫秒定谳）＋FUN_6f154d40（26 条 QPC 体 [0x6fbdabe8] 旗→QPC→×[0x6fbdabf0]）；FUN_6f0e3510(n)＝**[device+0x34+4n]**（E-0303 通道1=+0x38 互证；FPS 通道7=+0x50）；FUN_6f819184＝**Storm!Ordinal_482 thunk**（ff25fce5946f——E-0255 概述级升格 IAT 名铁证）；FUN_6f154da0＝E-0271 互证零重取。mem 时刻槽 0x6fbe6588/0x6fbe6e4c ∈ .data raw 未覆盖尾＝**加载值 0**。测宽 FUN_6f0c0580（39 条全解码）＝文本非空有序⇒Storm!Ordinal_506+FUN_6f17fb90 字体重测回写 [+0xa4]。字号＝FUN_6f02a2f0 查询三组链钉（运行期真值维持显式输入）＋资源条侧 fdf Font "MasterFont",0.01。宿主矩形屏上锚＝ResourceBar.fdf 帧级**无 Anchor**（屏上锚确在代码侧＝本窗新证，具体站沿留）。帧树走查序＝E-0216 事实①在档零重取。R142 字形/纹理/鼠标三域＝维持；EV5 未决④/⑧＝维持他机配方。
+- **勘误候选 K12/K13/K14**：K12＝本档 §Q4（HUD-EV3 节）「FUN_6f0d2370 sha16 53d3605ae25e7b1e」与 e0333a 在档值 3e13f98337a8dc7b（同 308 条）不一致，本窗实测复现 e0333a 值；K13＝EV5 H⑧「6f3ac2c0 push 12」＝FUN_6f3ac790 越界伪锚（真实＝6f3ac790/6f3b5010 各 14 行含 +0x594）；K14＝EV5 H①「call [reg+0x38] 恰 4 站」＝边界级复扫恰 29 站（四址均不在集），实质负结论维持。归归属窗裁决。
+- **落码契约 F1–F5**（交后续纯消费写码窗）：F1 变换 ctx 五体＋FUN_6f0d2370 头段四体序（viewport_poly FnMut 闭包可换真转录）；F2 派发链（vt 槽族表＋槽4 fire→FUN_6f0562e0＋按下体全站＋路由器六码）；F3 成本槽（FUN_6f3aea90 四成本核＋CCommandBar+0x58c/90/94/98）；F4 'AUnP' 施加臂（UnitSetUpgradeProgress 域）；F5 E-0209（FUN_6f1cc390 种族重算＋FUN_6f354240 动态写＋CGameWar3 apply＋0x6fbe5da4 查询宿主）。验收＝e0333g 摘要对应节。
+- 取证件＝零桥探针 `evidence/parsers/probe_e0333g_hud_ev6_static.py`（351/351 PASS，sha256 `38134b646acdfa27…bc74e31e`；首跑 342/9 七处当轮修实录）→摘要 `evidence/summaries/e0333g-hud-ev6-static.txt`（39,566 B，sha256 `04083f2ab88f2d58…0e19504`）双跑同哈希＋`--check` 逐字节一致；查库命中即引＝e0333 全档＋e0333a/d/e/f 摘要＋E-0303/E-0300 增补八/E-0271/E-0216/E-0328/E-0239/E-0308/E-0209/E-0183/E-0147/E-0134/E-0124/E-0244/E-0094/E-0255/E-0269（零重复取证）。
+- 账目＝`docs/evidence/e0333.md` 增补（HUD-EV6）节（工作树直列追加，CRLF 保持，+78 行）＋EVIDENCE E-0333 行增补 token（BLOBFILE 自 HEAD=c76bf622 字节构造、锚唯一预验、token 段 45 字≤50、+98 B）＋TRACKS TR-BATTLE 概要行 R163 段（BLOBFILE 同法、行头插式 newest-first 沿守、+1,495 B）＋本节（BLOBFILE 同法、台账纯 LF）＋任务记录 `.zcode/plans/battle-hud-ev6-20261207.md`（工作树直列）。
+- 号位史＝开工（HEAD=470295b5 末节 R157）初认 R158，班中 R158/R159/R160（BLIGHT-EV2）/R161（FHDRV-W）/R162（BOOLEXPR-W6 ca621b67）/R163（SAVELD-W2 0ebde286）六窗相继先落保号，本窗多轮让号实取 **R164**（追加前重读 HEAD=0ebde286 末节=163 核定；认领未落任何提交，让号干净）。
+- 沿留＝Draw 执行台化（837 条 emu 专项窗）／FUN_6f0d3370 孤儿运行期进入面／成本槽块拷贝域与 lea 形非 HUD 域宿主归属（0x6f686430/6f693130/6f699570/6f103d60/6f105930）／'AUnP' 记录创建原语逐站／FUN_6f09ba20 基体→子帧槽14 逐槽调用形／宿主矩形屏上锚代码站／FUN_6f3655d0 深体／K12–K14 归属窗裁决。全量未跑（多窗口令 2026-12-05）。
+
+## R165：2026-12-07 TIMER-EV2 纯取证窗：E-0231 TIMER-W2 沿留九件定谳清账（零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- 判读材料＝零桥探针 evidence/parsers/probe_e0231_timerev2_static.py（14/14 PASS）→摘要
+  evidence/summaries/e0231-timerev2-static.txt（73,119 B，sha256
+  d7177417f555f5f8ac7ca1b6def6d0b65c8f477c6a0129dd7a3071cb090a6910）＋emu 探针
+  probe_e0231_timerev2_emu.py（19/19 PASS）→evidence/summaries/e0231-timerev2-emu.txt（5,512 B，
+  sha256 19efa45b1a3e24db887e74b1a6786ecbae02048f408218c35e83207bf74b38ce）双跑同哈希＋--check
+  三跑逐字节一致；Game.dll e04d1716… 班前复核吻合；查库命中即引＝TIMER-ELAPSED-EV 节＋TIMER-W2
+  消费注记＋E-0211 增补Q＋E-0327 D1＋E-0250 事实O/P/T＋E-0330 fmod＋E-0292（零重复取证）。
+- ①调用方链与堆结构：FUN_6f036e70 唯一直调方＝FUN_6f0325c0 微壳（0x6f0325c8 edx=ecx/ecx=[ebp+8]
+  透传 ret 4）；微壳 3 站上游＝宿主B FUN_6f02efc0（常规档：[族+0x38]==0 门、edx=[族+0x40]、
+  ecx=&dt 入口透传、RNG 0x6fbc5fb0 三件套 +0x14/+0xbc/+0x164）＋宿主A FUN_6f02eef0（分层档：
+  [族+0x3c]==0 门、t=*入口、comiss [0x6fbb82d4] 门、while 循环 edx=[族+0x44]/ecx=&0x6fbb82d4 常量
+  dt（BSS 零 .text 写站＝运行期值源沿留）、FUN_6f0528b0(t−dt) ja 回环、t<0 退出尾步）——
+  **[族+0x40]/[+0x44]＝堆对象指针**（TIMER-ELAPSED-EV C2「分层/常规当前时刻」标量读法精化）：
+  FUN_6f031ce0（'ipse' 0x69707365 域注册+RNG 回调注册 FUN_6f1092e0(0x6f0307e0)/FUN_6f1093f0(0x6f02f040)）
+  装载两枚 0x54 字节堆对象（池桶 0x182/0x188＋FUN_6f02c790 ctor）＝0x6f031d85 [族+0x40] 堆0
+  （[堆0+0x4c]|=0x1000）/0x6f031dc2 [族+0x44] 堆1；堆布局 +0x10=data/+0x20=计数/+0x40 时刻/
+  +0x48 值源/+0x4c 暂停/+0x50 序号；族管理器 ctor FUN_6f02cf00（0x8c 块：vt 0x6f95221c+0xc 子对象
+  vt 0x6f952208+16 块循环（[族+0x60]＝旗域 bit0 站 0x6f030b22/0x6f030d48、bit6 置站沿留）+0x48
+  vector 0x100 预留）＋teardown FUN_6f02f1f0＋单例构造 FUN_6f02fb10；[reg+0x48] 写站族带+族对带窗
+  0 枚＝[堆+0x48] 值源静态 disp32 写面零命中（维护链沿留）。
+- ②③族对四体：FUN_6f035100(ecx=堆) 收割体＝弹根循环比较基=进入快照＋每弹 [堆+0x40]←被弹节点 due
+  （0x6f035130）＋收尾快照恢复（0x6f035147）——emu E3 两节点 fire 窗堆钟=9.5/9.8999996（±1ulp
+  弹链位型）尾=恢复 10.0、计数 3→1＝**handler 执行窗堆钟＝精确 due＋收割=临时推进+恢复**；
+  FUN_6f0370f0(ecx=node) 通知体＝[node+0x12] bit0 使能→[node+0x18] vt+0xc 槽3 fire→[node+0x10]
+  bit16==0→FUN_6f036450 重臂/自由链回收（[block]=旧头/[堆+0x38]=block/[堆+0x3c]--）＝e0211 增补Q
+  字节级闭合；FUN_6f036450(堆,node) 周期重臂＝新 due=堆钟+node.timeout（emu E6=19.5=9.5+10.0 位级）
+  ＝**周期 due 链=旧 due+timeout 精确累加**（收割语境堆钟=旧 due）；旗 and 0xfffeffff|or 0x20000
+  →FUN_6f032650 入堆(this=堆+4)；FUN_6f034f90(堆) 重基体＝data[1..n] node.due←data[0]（0x6f034fbe）
+  +[堆+0x44]++（data[0] 值域/sift 链 1ulp 位型 0x6f031fc0 余段沿留）——**②弹出成员归属裁决＝弹出基
+  =进入快照（推进支语境=值源/空转支语境=cand）、空转支零 fire＝「fire 晚一步进增量」差异面证否**；
+  **③读数差定谳＝引擎 due vs 产品步进核返回尾值（差≤一步进增量＝定谳非登记面）**。
+- ④node+0x1c 真链定谳＝键 0x80204：emu E2b 0x6f0430d0 真跑（栈参=源对象/&timeout/键 0x80204/
+  periodic/0）——第2参=&键槽→node+0x1c=0x80204（TimerStart 通道事件键，非 timeout/due）；
+  分层臂第3参覆写 120.0f 档步长→node+4=due=堆钟+120（档位翻转点非堆钟+timeout）、node+8=120；
+  word[+0x14]=word[+0x16]=trunc(timeout)/120=2、[Ext+0x18]=FUN_6f053df0(timeout,120)≈9.99999
+  （fmod 12ulp 域）、旗 bit4=0x10＋出口 0x6f043200 or bit0＝0x20001、入堆 this=堆+4——
+  ExpiredTimerRegistration.expiry_value_01c=None→键值承载修正候选。
+- ⑤0x6fb59828/30 接触站恰 4 枚全 W 零 R（disp32 静态面零读方＝负结论带界）：写站=FUN_6f043ad0
+  到期登记原语（[9828]=node->0x1c 键/[9830]=this/引用计数++/旗门/FUN_6f0434f0/再 push 0x6fb59820
+  call [族+0xc] vt 槽3＝0x6f032400 堆壳候选——0x6fb59820=事件登记数组基，imm 站 3 枚
+  0x6f043b3a/0x6f043cd0/0x6f942b72 伪）＋slot3 fire 体 0x6f043c20/25（E1 复验）；FUN_6f1e5d70
+  转录=纯槽5 读不触两槽；0x6f043cac=第二 0x6fb59820 消费者（转录在档体级沿留）。
+- ⑥分层钟位级闭：slot4=0x6f0433f0 elapsed=N×120+[Ext+0x18]（三层流水线 6f053b90→6f0527e0→
+  6f0529d0；emu 250.0）；slot6=0x6f043900 主臂 remaining=(N−1)×120+(due−堆钟)+[Ext+0x18]
+  （emu 280.0 位级闭合——TIMER-ELAPSED-EV 沿留「组合链位级未标定」闭）；word[+0x16] 写站实族=
+  0x6f0430d0 注册＋0x6f043b70 fire 体（add si/mov cx=延展实站）＋0x6f055800 族外——
+  **E2「FUN_6f043260 重挂延展」勘正候选＝堆内重插原语（新 due=堆钟+第3参，无 +0x16 操作）**。
+- ⑦FloatMini 全形：vt 0x6f96fd80 12 槽（槽0=0x6f2298f0=[this+4]←*src 值写原语 ret 8 第二参忽略
+  emu E4=4.25；槽1=0x6fa75f88 .rdata 非 .text 如实记；槽3=0x6f209510 scalar dtor；槽4=0x6f043e10
+  句柄清理 [this+8/0xc]→FUN_6f037350 'lga+'→FUN_6f10a830→双 0xffffffff；槽5=0x6f043d80 事件表
+  查询 [host+0x64]/[host+0x74]→[this+8]=值/[this+4]++）；ctor=0x6f201c40 纯 vt 写；实例宿主面
+  字节级 imm 站（CTimerWar3 ctor 两枚/0x6f2016f0 类三枚/0x6f2387b0 两枚/0x6f255xxx 族）＝
+  **带事件句柄 float 容器**（+4 值/+8 句柄值/+0xc 域）。
+- ⑧FUN_6f0529d0 全域标定（emu E1 14 向量）：常规域=IEEE 同值（5.25+1.0/负序换/大悬殊/2^24+1/
+  精确抵消=+0）；**三面非 IEEE＝+0+−0=−0 与 −0+0=+0 序不对称／0.1+0.2=0x3E999999 截断少 1ulp
+  （IEEE 9A99999A）／FLT_MAX×2=NaN 0x7FFFFFFF（IEEE=+inf）**——E-0250 事实O「无舍入」add 侧闭合；
+  调用方 130 站/73 函数（泛域软加核身份确认）；产品 soft_add 对拍补充向量=三面差异。
+- ⑨恢复侧登记面定谳：0x6fbb82bc 接触站 168 枚全谱（写站恰 2＝ctor 0x6f02fb67/teardown 0x6f02f200）；
+  存读档带（0x6f1d0000..0x6f300000）零直接 disp32 接触＝负结论——**引擎 LoadGame 族钟不入序列、
+  产品 save_restore last_refresh_048 暂态＝产品自建观测面（引擎无对应结构）**＝登记面定谳；
+  族钟恢复真链（0 重走/运行期重建）沿留。
+- 账目＝docs/evidence/e0231.md 增补（TIMER-EV2）节＋认领块（工作树直列，纯 LF 保持）＋EVIDENCE
+  E-0231 行增补 token（BLOBFILE 自 HEAD=4574cfc7 字节构造、锚唯一预验、CR 恰 1 守恒）＋TRACKS
+  TR-BATTLE 概要行 R165 段（BLOBFILE 同法、行头插式 newest-first 沿守、CR 恰 1）＋台账 R165 节
+  （BLOBFILE 同法、台账纯 LF）＋任务记录 .zcode/plans/battle-timer-ev2-20261207.md（工作树直列）。
+- 号位史＝开工（HEAD=fd80977b 末节 R159）初认 R160，班中 R160（BLIGHT-EV2）/R161（FHDRV-W）/
+  R162（BOOLEXPR-W6 ca621b67）/R163（SAVELD-W2 0ebde286）/R164（HUD-EV6 4574cfc7）五窗相继先落
+  保号，本窗多轮让号实取 **R165**（追加前重读 HEAD=4574cfc7 末节=164 核定；认领未落任何提交，
+  让号干净）；他窗在途件（crates/tests/e0313/e0335 等）零触碰零卷入。
+- 沿留＝[堆+0x48] 值源维护链（间接寻址域）／[族+0x60] bit6 置站／FUN_6f034f90 data[0] 值域与
+  sift 链 1ulp（0x6f031fc0 余段）／slot3 fire 体 0x6f043b70 逐句（转录在档）／0x6f043cac 体级／
+  宿主A/B 上游（世界帧驱动侧）／0x6fbb82d4 运行期写方／FloatMini 句柄域宿主链／LoadGame 恢复真链
+  （运行期域）／0x6f036d80 四微壳 setter vt 槽归属（零直调零表引用=运行期间接面）。全量未跑
+  （多窗口令 2026-12-05，纯取证窗无测试面）。
+
+## R166（2026-12-07 BLIGHT-EV3 对局线纯取证窗：E-0278 增补（BLIGHT-EV3）＝增补（BLIGHT-EV2，R160）沿留八件定谳；零桥探针 17/17 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV2）沿留八件全量定谳；文件面=docs/evidence/e0278.md＋
+  evidence/parsers/probe_e0278_blight_ev3_static.py＋evidence/summaries/blight-ev3-static.txt。
+- **①FUN_6f231ea0 行窗表生成式＝库引定谳**：ecx=r/edx=&out{3 dword}；FUN_6f231e40 缓存槽
+  （DAT_6fbe47a8 容量/DAT_6fbe47ac 基址，miss→FUN_6f2331d0＝标准 Bresenham 1/8 圆弧
+  d=3−2R/dE=6/dSE=10−4R）→镜像 2R+1 行 {dx0,dx1} 8B/行；FUN_6f232c20 扩 Span 数组
+  （tag s___AUSpan___6fb8302c＝tile 核释放站同 tag 对合）；中心 Span[r]={−r,+r}（e0323
+  K-2④＋e0259 §127）；blight 调用形=ecx=esi(r)/edx=&[ebp-0xa0]（EV2 B 节站
+  0x6f4735e4..0x6f473611＋本窗体头 FUN_6f231e40 钉形）。
+- **②0x6f41 两建造消费站深体**：FUN_6f41cac0（86 条 ret）＝腐地需求监视体——esi=
+  [this+0x30] 单位（null→FUN_6f038ae0）→vt+0xb8 点→期望=[this+0x20] bit7（腐地需求旗）
+  vs 实测=FUN_6f030e80(点,0x20,0)（站 0x6f41cb16）∧[unit+0x5c]&0x10==0；相等→静默；
+  失配→FUN_6f66ea60→0x2000000/0x4000000 门→blighted 支 FUN_6f3f8360(0,0,1,1) 键→
+  FUN_6f46f440→FUN_6f471160→or [this+0x20],0x80→FUN_6f67ceb0／非 blighted 支 and ~0x80→
+  FUN_6f67d180。FUN_6f41da10（78 条；0x6f41da8e 宿主）＝能力侧腐地同步体——FUN_6f3f7fb0
+  键→FUN_6f46f440→能力缺支 FUN_6f471160 摘除／无能力支 FUN_6f3c5870 建+vt+0x84+
+  FUN_6f46dd80 挂通知／双全支点位读 0x20→blighted→[能力+0x20] bit0x80 清＋
+  FUN_6f41cac0 重入监视。E8 调用者=FUN_6f41cac0 恰 4 站（0x6f3fb7c7/0x6f40654c/
+  0x6f419072/0x6f41daa6）＋FUN_6f41da10 恰 1 站（0x6f64c9f8）＝建造/订单域对账站锁定；
+  [unit+0x5c]&0x10 门／FUN_6f3f8360·FUN_6f3f7fb0 能力键构造体＝沿留。
+- **③效果注册表派发站归属定谳＝Agile tag 树（E-0211/E-0239 域）非 FXENV E-0313**：
+  注册桩 0x6f4730b0（无序言碎片；EV2「含入=FUN_6f473080」＝find_entry 回溯归并形，
+  FUN_6f473080 体实止 0x6f4730a4 ret 4）＝push 0x6fbe7988→call 0x6f0219a0（体=mov eax,
+  0x2b773361;ret＝父 tag 常量 getter，形同 E-0239 'aga' getter）→mov ecx,'Xbli'→call
+  0x6f0308c0（ECX=own tag/EDX=父 tag/栈参=工厂单例＝E-0211 boot 注册形；节点
+  {+0x70=域对象,+0x78=父tag}＝E-0239 §2）＝'Xbli' tag 节点域对象=InstanceGenerator
+  工厂单例；桩唯一调用者 0x6f4695ee＝E-0333 在档 0x6f469571 起 5 字节步距纯 call 带
+  （delta=0x7d=25×5，真派发方=FUN_6f1c9460 域选择子带）＝类注册 boot 带站；EV2
+  「chunk-save tag 写站」读法退役；'Xbli' 全 .text imm 恰 3 站复验；0x2b773361 BE='+w3a'
+  （业务名未证＝登记面）。
+- **④FUN_6f473a10 死码定谳（四通道完备性）**：E8=0/E9=0/.text imm32=0/全文件 imm32=0
+  （.data/.rdata 含）＝死码；完备性论据=直接转移仅 E8/E9 rel32 两形、绝对编码全以 imm32
+  字面量字节形态在镜像＝全文件扫覆盖；体=[0x6f473a10,0x6f473a67) 38 条 ret 0xc（世界
+  两点→0x6f1ce680×2→0x6f473a70——EV2 读法对合）；callee 0x6f473a70 活（E8 9 站）；
+  连带=FUN_6f473080（19 条 dispose+FUN_6f04d1f0 池释放形）引用通道同全零＝第二死码候选
+  （登记不消费）；残余=运行期改写面不在静态域。
+- **⑤esi≥3 支世界重建逐项＝公式全转录＋基面勘正**：±384 常量不在 esi≥3 支（384.0f
+  仅 esi==2 十字臂）；基面=FUN_6f76d960(edx=0, ecx=&[ebp-0xb0]) 四界对（体头直通
+  FUN_6f724e60 四界 getter 版＝e0298 §326；GetWorldBounds 0x6f1e6910 同源＝e0328；
+  CFogOfWarMap +0x44..+0x50 即此 4 dword＝e0259 §40；+0x44/+0x48=(origin_y,origin_x)
+  ＝e0323 K-2③）；逐行 rect={y_min=(edi−1)×128+origin_y, x_min=(x0c−1)×128+origin_x,
+  y_max=(edi+1)×128+origin_y, x_max=(x1c+1)×128+origin_x}（软积 FUN_6f053b90+FUN_6f0527e0
+  ＋软加 FUN_6f0529d0；flag≠0 站 0x6f4736ac..0x6f4737a4／==0 镜像 0x6f47382b..0x6f47391f；
+  rect 布局 y-first＝0x6f0304f0 实参序）；单格支=对齐中心±128 不加基面；行填 x1 含式
+  双证（钳 W−1＋世界跨 (x1c+1)×128）；双行填同行重刷幂等观察；四界值=地图运行期数据
+  （装载期站 0x6f76ebcc 填充＝e0298 §582）＝显式输入域。
+- **⑥bit15 位域机制全形＋业务名候选登记**：格网=CFogOfWarMap（e0259 §106 字节链）写表
+  [+0x34]；置位=OR 玩家位（1<<(slot&31)，slot≤15；≥16 位移出=0＝R152 位级）＋
+  FUN_6f233960 对账写回；清除=FUN_6f2334f0 AND 0x8000 恒保留；读方=FUN_6f233dc0 上传
+  mask=u16([+0x3c])|0x8000 进 FUN_6f770710（e0259 §224）＝渲染上传参与位；
+  FUN_6f233960 体（157 条）＝对 (+0x30,+0x34) 逐 dword 双 cell 按 [+0x3c] 掩码对账
+  0x8000/0x80000000 位写回 +0x34＋[+0x24] bit0 门；同表双生产者勘正候选（e0259 §58）=
+  FUN_6f2322b0 噪点 |=0x7fff（bits0-14 随机）确写 [+0x34]＝与玩家位同表共存；业务名
+  候选=「腐地纹理渲染上传参与位」；[+0x3c] 掩码业务名未证（本机玩家掩码候选＝登记
+  不猜）；bit15 与玩家 15 位同形共用可能＝登记面。
+- **⑦0x6fb59398 阈语义定谳**：=(float)0.001（.data raw 镜像 u32=0x3a83126f；体站
+  0x6f4729bb）；FUN_6f472930 体=[0x6f472930,0x6f472a0d) 74 条 ret 4（EV2 记 65 条＝
+  计数口径差，体末址本窗补录）：FUN_6f03b720(&[+0x5c]) 点→arg≠0→inc [+0x54]→r'=
+  f32([+0x54])×[+0x50]→FUN_6f472160(ecx=&点, edx=&r', add=([+0x38]≠0), mask=zx([+0x58]),
+  0) 重驱（edx=&radius 形参位钉形）→清理支（[+0x30]≠0）：|r'−[+0x40]|<0.001f
+  （and 0x7fffffff+comiss ja）或 r'>[+0x40]（comiss jbe 反门）→FUN_6f0434f0(&[+0x24])
+  撤布防＋FUN_6f3f7f90→FUN_6f02f230(tag 0x6f472ab0) 通知＝**扩张动画半径到达/越过目标
+  即收尾**；CEffectBlight 三 f32＝[+0x40] 目标半径/[+0x50] 每步增量/[+0x48] 周期
+  （+0x54 步数）＝动画模型完整。
+- **⑧create 槽运行期派发定谳**：FUN_6f472c80 全文件唯一 imm=vt 0x6f9adc98 slot0 本身
+  （file 0x9ad098；E8/E9 全零复验）＝纯虚调面；FUN_6f1012b0 全体 30 条新档（字节干净
+  ——E-0211 沿留阻塞面仅 0x6fbc5fb0 写站值）：eax=[0x6fbc5fb0]（BSS 无镜像）→call
+  [eax+0x10](edi=调用方前置 edi/edx=0)→借出实例→arg2≠0→[实例 vt+0xc](ebx)；
+  [ebp+8]≠0→[实例 vt+0x44](ebx)→ret 实例——借出函数 [mgr+0x10] 体静态不可达
+  （0x6fbc5fb0 BSS）＝create 零 E8 成因；生成器 vt slot11=0x6f472d90 'Xbli' getter／
+  slot2=0x6f472a90 与 EV2 G 表尾槽对合；E-0245 §33 借出链第四互证＝通道归属 Agile 域；
+  BOOLEXPR-W6 R162 沿留「生成器槽0 间接调用站全集」由本窗接喂（零其他静态通道）。
+- **落码契约 C-B8..C-B14（交纯消费写码窗）**：C-B8 行窗表生成式（显式输入表承载）；
+  C-B9 两建造体站级转录；C-B10 注册/派发通道（借出链显式输入）；C-B11 死码（零消费
+  不转录）；C-B12 世界重建公式（y-first＋origin 显式输入）；C-B13 bit15 位域（AND
+  0x8000 保留形已在 C-B2）；C-B14 收敛阈值 0.001f＋动画模型。沿留＝[+0x3c]/[unit+
+  0x5c]&0x10 业务名／能力键构造体／0x2b773361 业务名／借出函数体／四界值（地图数据）／
+  FUN_6f473080 死码候选消费面。
+- 取证件＝零桥探针 evidence/parsers/probe_e0278_blight_ev3_static.py（17/17 PASS）→
+  摘要 evidence/summaries/blight-ev3-static.txt（120,917 B，sha256
+  1398a65c00cb7b4225192daed197f8562c87beab2c77d2f7512baf5895009e7e）双跑同哈希 --check
+  一致；查库命中即引＝e0259/e0323/e0328/e0298/e0211 增补S/e0239/e0245/e0178/E-0333
+  （零重复取证）。
+- 账目＝docs/evidence/e0278.md 增补（BLIGHT-EV3）节（BLOBFILE 自 HEAD 字节构造、纯 LF，
+  不含他窗在途段）＋EVIDENCE E-0278 行增补 token（BLOBFILE 同法、锚唯一预验、CR 恰 1
+  守恒、token 段≤50 字）＋TRACKS TR-BATTLE 概要行 ⓪ R166 段（BLOBFILE 同法、行头插式
+  newest-first 沿守）＋本节（BLOBFILE 同法、台账纯 LF）＋任务记录
+  .zcode/plans/battle-blight-ev3-20261207.md（工作树直列）。
+- 号位史＝开工（HEAD=31b9fc78 末节 R161）初认 R162，班中 R162（BOOLEXPR-W6 ca621b67）/
+  R163（SAVELD-W2 0ebde286）两窗相继先落保号，HUD-EV6 在途让号中，本窗 blob 构造前重读
+  HEAD 末节终核取号（认领未落任何提交＝让号干净）；他窗在途件（blight-w2/timer-ev2/
+  hud-ev6）零触碰零卷入。
+- 沿留＝[+0x3c] u16 掩码业务名（本机玩家掩码候选未证）/[unit+0x5c]&0x10 业务名/能力键
+  构造体 FUN_6f3f8360·FUN_6f3f7fb0 深体/0x2b773361（'+w3a'）业务名/借出函数 [mgr+0x10]
+  体（0x6fbc5fb0 BSS 运行期）/四界值=地图运行期数据/FUN_6f473080 死码候选消费面/运行期
+  改写面（死码固有界）。全量未跑（多窗口令 2026-12-05）。
+
+## R167（2026-12-08 BLIGHT-W3 对局线纯消费写码窗：E-0278 消费注记五＝增补（BLIGHT-EV3，R166）落码契约 C-B8..C-B14 七件消费；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV3）落码契约全七件；文件面=world_runtime/
+  player_trig_geom/blight_core.rs＋tests/battle_blight_core_e0278.rs 扩展＋
+  docs/evidence/e0278.md 消费注记五＋EVIDENCE E-0278 行消费 token＋TRACKS
+  TR-BATTLE 段＋本节＋任务记录 .zcode/plans/battle-blight-w3-20261207.md。
+- **C-B8 行窗表生成式承载**：生成链常量（FUN_6f231e40 缓存槽/DAT_6fbe47a8
+  容量/DAT_6fbe47ac 基址/FUN_6f2331d0 八分弧重建体沿留/FUN_6f232c20 扩 Span/
+  调用窗 0x6f4735e4..3611）＋`row_window_table(r,cy,h)`＝EV2 B 节消费形（行
+  edi=max(cy−r,0)..min(cy+r,H)、跨度 idx=edi−cy+r）×单源 camera_fog::fog_map
+  ::bresenham_circle_spans（FUN_6f2331d0+FUN_6f231ea0 严格镜像＝e0323
+  B3.4–B3.6；中心 Span[r]={−r,+r} 含）＝引擎缓存槽纯 memoization 沿留、每调
+  生成位等价；row_window=None 显式供给语义保留。
+- **C-B9 两建造体站级转录**：`build_blight_monitor_6f41cac0` 七参显式输入→
+  BuildBlightMonitorOutcome（silent/gated_out/blighted_support/plain_side/
+  ability_removed；臂序 0x6f41cb1b..cb8b 直录：实测=pathing 0x20 读∧0x10 门/
+  相等静默/0x4000000 缺 gated_out/blighted 支摘除+or 0x80+FUN_6f67ceb0/plain
+  支 and ~0x80+FUN_6f67d180）＋`build_blight_sync_6f41da10` 四臂枚举（
+  NoAbilityArg{removed}/AbilityCreated{vt+0x84,FUN_6f46dd80}/
+  ClearedAndMonitored{bit0x80 清+FUN_6f41cac0 重入}/Kept）＋常量全表钉（门
+  0x10/双门 [0x2000000,0x4000000]/bit0x80/vt 槽 0xb8·0x84/键构造
+  FUN_6f3f8360·6f3f7fb0/通知族/调用者面 4+1 站锁定）。
+- **C-B10 注册/借出通道显式输入**：BLIGHT_CLASS_REGISTRATION 七域记录（stub
+  0x6f4730b0/父 getter 0x6f0219a0/父 tag 0x2b773361/own 'Xbli'/Agile 注册
+  0x6f0308c0/工厂 0x6fbe7988/调用者 0x6f4695ee）＋FUN_6f1012b0 核/
+  LEND_MANAGER_SLOT 0x6fbc5fb0（BSS 静态不可达＝create 零 E8 成因沿留）/
+  GENERATOR_VT 0x6f9adc98；退役读法注记更新（FOURCC_XBLI 0x6f4730bd=注册桩
+  mov ecx 站——EV2「chunk-save tag」退役；EV2「含入=FUN_6f473080」＝归并形；
+  FXENV 归属→Agile tag 树域定谳）。
+- **C-B11 死码零消费**：FN_TWO_POINT_BRUSH_6F473A10 死码定谳注记（四通道全零
+  ＋完备性论据；零行为转录）＋FN_GENERATOR_DISPOSE_CANDIDATE_6F473080 第二
+  候选登记不消费；callee 0x6f473a70 活 9 站对合（TILE_CORE_BRUSH_SITES 第 7
+  站＝死码体内站）。
+- **C-B12 世界重建公式**：world_rect_row_6f4736ac y-first 四元组 [y_min,
+  x_min,y_max,x_max]（软链 int→f32→×128→+origin 位型；origin=[origin_x,
+  origin_y]=+0x48/+0x44 显式输入＝地图运行期数据宿主供给）＋
+  world_rect_single_6f473988 对齐中心 ±128 不加基面＋站窗三常量（ADD/CLEAR/
+  SINGLE）；±384 勘正面对合（仅 esi==2 十字臂）。
+- **C-B13 bit15 位域承载**：对账 FUN_6f233960/上传 FUN_6f233dc0 mask=u16
+  ([+0x3c])|0x8000/接收 FUN_6f770710/噪点 FUN_6f2322b0 |=0x7fff 同表双生产者
+  勘正候选四常量＋GRID_UPLOAD_MASK_BIT15；业务名候选「腐地纹理渲染上传参与
+  位」（三证）登记；清除 AND 0x8000 保留形 C-B2 沿守＋w3 测试复锚；[+0x3c]
+  业务名/bit15 玩家位共用可能＝登记面。
+- **C-B14 阈值＋动画模型**：EFFECT_STEP_CLEANUP_THRESHOLD=0.001f（u32
+  0x3a83126f 钉；槽注记值域定谳）＋effect_step_cleanup_reached 谓词（|d| and
+  0x7fffffff；0.001>|d|→收尾；否则 r'>[+0x40]→收尾）＋effect_step_full_
+  6f472930 全体流（[+0x30]≠0 gate/到达→FUN_6f0434f0 撤布防+EFFECT_STEP_STAT_
+  TAG 通知走查）＋动画模型字段语义四钉（0x40 目标/0x50 步增/0x48 周期/0x54
+  步数）＋FN_EFFECT_STEP 74 条/末址 0x6f472a0d 勘正注记＋FN_EFFECT_STEP_BODY_
+  END。
+- **验证**：battle_blight_core_e0278 25/25（18 既有沿守＋w3_* 七测新增）＋
+  同域回归 battle_player_trig_geom_e0327 7/7＋jass_tick_exec_e0211_e0231 23/
+  23＋melee_e0278 10/10＋native_coverage_audit_e0211 15/15＋cargo check -p
+  war3 --all-targets 0 error＋rustfmt 双件 --check 清（LF 行尾守恒）；聚焦口
+  径全量未跑（多窗口令 2026-12-05）。号位史＝开工（HEAD=87d87cb1 末节 R166）
+  认领 R167，blob 构造前重读核定未前移；他窗在途件零触碰零卷入。
+
+## R168（2026-12-08 Q8B-EV3 对局线纯取证窗：E-0319 增补（Q8B-EV3）＝增补（Q8B-EV2，R155）沿留五件定谳清账；零桥探针 61/61 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **①旧格式支三体**＝FUN_6f214680(ctx,name,flag) 76B/37 条 find-or-create（null/空串名→xor eax ret 0；FUN_6f222f30(&ctx+0x3c,name) 查找命中返既有；未命中∧flag≠0（重载核传 1）→`inc [ctx+0x64]`＋FUN_6f120694 串 dup＋FUN_6f220b20(&ctx+0x3c,dup,name,0,0) 建；flag==0 只查不建支＝cmp [ebp+0xc],eax(0) 形）；FUN_6f206980(store,entry) 30B/14 条＝FUN_6f04d490(store,&entry+0x44)＋FUN_6f1fc580(store,&entry+0x1c)（**新格式支同名装载原语复用**＝旧格式条目值域字段 {+0x44,+0x1c}）；FUN_6f21ae40(&ctx+0x3c,arg) 143B/59 条 ret 4 容器清空臂（[容器+0x10]=0＋FUN_6f22e5c0(&容器+4)；桶环 edi<[容器+0x18]、桶数组 [容器+0x1c] stride 0xc：arg==0（重载核传 0）→容器 vt 槽0 调用（栈参=桶计数 push ecx 形）桶级清空委托／arg≠0→条目 unlink 自由链（[node]=[node+4]=0 双零＋邻接重链 [edx]=ecx/[[eax]+4]=[eax+4]））——重载核 0x1182 版本门旧格式支链全形＝查/建→装载→FUN_6f2293b0 重写（EV2 A7 注册窗逐行机械等值复验）；调用者三通道＝FUN_6f214680 E8 38 站（0x6f20–0x6f22 gamecache native 包装域 37＋重载核 0x6f21a4dc）／FUN_6f206980 **E8 恰 1 站 0x6f21a4ed＝重载核独占**／FUN_6f21ae40 E8 5 站（0x6f2038c0/0x6f204aa0/0x6f20bca0/0x6f20fcd0/重载核 0x6f21a4bb）；三者 E9/全节 imm32 零。
+- **②FUN_6f1c12d0 惰建体**＝176B/69 条 thiscall(&slot,0,0,0) ret 0xc：FUN_6f214c20→FUN_6f0219f0→[eax+0x70] 取参＋FUN_6f038b20 构 0x30B 局部描述对象（flag＝arg4==2?−2:−1，惰建臂传 0→−1）→**FUN_6f1012b0 借出原语**（E-0245 §33/R166 BLIGHT-EV3 ⑧ 在档同体，命中即引零重证）→借出实例 [obj+0x54] 非零→[vt+0x1c]（vt 槽7，edx=FUN_6f214c20 结果）→FUN_6f02fbf0→非零取该对象为目标（零则 esi=0）→**引用计数换槽**（旧 [ebx]≠新值且非 0→dec [old+4]、零则 [old vt+0] 释放；新值非 0→inc [new+4]）→[ebx]=esi 返 &slot；唯一 E8 调用站 0x6f1c3188＝FUN_6f1c3170 惰建臂专站（E9/imm32 零）——E-0319 §2「惰性建」读法体级闭合（借出→接线→计数存槽三步全形）。
+- **③间接寻址 +0x610 写站扫描＝收口（负结论）**＝会话带定义本窗 **0x6f300000..0x6f320000（CNetSession 函数域）**（EV2 A4 代码级 //0x10000==0x6f30 把 0x6f31xxxx 复位站 0x6f312194 划带外＝勘误候选）。通道a imm32 算址域 backward-decode（k≤10 前指令边界验证）解码站 15＝对齐 3＋ghost 12：对齐站＝sub esp,0x610（0x6f0afe23 带外栈帧域）＋add ecx,0x610×2（0x6f8db090/0x6f8db2b7＝0x6f8d 桩区 thunk `mov ecx,[ebp-0x10]; add ecx,0x610; jmp 0x6f3601c0`＝0x6f36 结构域 +0x610 字段 thunk 通道、带外异物）——**会话带对齐算址站＝0**；ghost 12 站全会话带 `mov reg,0x610` 形＝misaligned 双解（直读站 disp32 字节 +1 起解伪站；逐站对齐验证＝局部重同步/宿主 sweep 双判非指令边界）。通道b lea disp32=0x610 六站（EV2 A4 在档全带外）下游 sink 走查＝R/CALL/PUSH 零 W（FUN_6f35ffe0/6f367790×2/6f36cdd0 实参、0x6f364a2c 纯 getter ret 4、0x6f7b9e80 push 实参＝子对象指针传递）。通道c direct disp32=0x610 全谱复读＝**58 站机械等值 EV2 A4 基线**（会话带写站五站集 0x6f3014fc/0x6f309b3c/0x6f309bca/0x6f309c07/0x6f312194 机械等值）。字节层对合＝裸命中 64＝disp 位 58＋imm 解码 15（重叠 7＝misaligned 双解域）＋杂散 3（0x6f0ede1c/0x6f210c7c/0x6f7f4c1f 全带外）。**定谳＝会话带间接寻址（寄存器算址）+0x610 写站＝0（通道a＋通道b 双收口）；+0x610 值域 {0,1} 在间接域闭合维持**（R150 消费注记「门输入极性沿留」至此全闭）；负结论带界＝imm32 单常量域、加减链拆分变形与运行期改写＝固有界。
+- **④读站两体**＝FUN_6f312490 47B/14 条 **tag 分派跳板**：eax=[ecx+0x2288]（tag 读站＝本体首指令，EV2 A3 对合）→POOL 0x4c4f4f50/NONE 0x4e4f4e45→尾跳 0x6f310f50（共享体＝EV2 A4 在档 0x6f310f7f `mov ecx,[esi+0x610]` 读站宿主）→**BNET/他 tag→+0x1c78 子对象 vt 槽7（jmp [eax+0x1c]）尾跳**（FUN_6f840b60(ecx=&+0x1c78) 前置）＝会话种类分派——E-0213「发送门溢出处理」标签收窄＝**发送门 FUN_6f30f1b0（站 0x6f30f24c）与时钟泵 FUN_6f30ff00（站 0x6f30ff79）共用的会话种类分派原语**（溢出语义归分派目标＝勘误候选归 E-0213 归属窗复核）。FUN_6f310c80 435B/123 条 ret 0xc **延迟/心跳泵**（thiscall esi=session；args=payload/slot/flag）：slot==0→inc [session+0x1c68]；FUN_6f3086a0(payload,slot)→edx=延迟增量；槽记录 `imul eax,slot,0x304; add eax,session`（**槽算术＝寄存器算址 inline 形**，产出槽记录指针非 +0x610 字段）→[槽rec+0x284]+=edx＋[session+0x225c]-=edx＋EWMA [session+0x2258]=(7×旧+edx)/8（lea×8−sub＋shr 3）→[槽rec+0x2e0] 倒计时钳减→零则 FUN_6f30b460(session,slot,0)；**三 +0x610 读站定性**＝①cmp [esi+0x610],1（0x6f310d69）∧[+0x2270]==0∧[+0x226c]==0→旗1＝latch∧无挂起旗域；②tag∉{POOL,NONE}∧cmp [esi+0x610],0（0x6f310d9c）==0→旗2＝BNET 未 latch（pre-game）；③cmp edi,[esi+0x610]（0x6f310dc9）＝**slot==[+0x610] 本机玩家槽测试**（E-0219 读法体级坐实）→本机槽∧flag≠0→FUN_6f3023c0→FUN_6f304920(&msg,&[session+0x1c64])→FUN_6f840bd0→FUN_6f3041c0 四步消息构造处理链；旗1∨旗2∨eax（[+0xbe4]==1）→FUN_6f3130c0(session) 通知站；调用者＝FUN_6f30a5bc 两站（0x6f30a863/0x6f30a879）；E9/imm32 零。
+- **⑤六站门后尾段逐句定性收敛**＝保真机械锁：六站体＋FUN_6f1c3170＋FUN_6f21a330 重derivation 与 EV2 A5/A6/A7 listing 逐行机械等值 8/8（HEAD 下 R155 转录零漂移）。尾向量（call 线性序）全 PASS＝LoadGame [门,6f0516f0,6f1e2580,6f1c9bf0,security]／SaveGameExists [门,security,6f1fba20,6f1e2580,6f156850,security]／Remove [门,security,6f1fba20,6f1e2580,6f156dc0,security]／Rename [门,security,6f1fba20×2,6f1e2580×2,6f156e00,security]／SaveGame [门,6f0516f0,6f81915a×2,6f1e2580,6f1cabf0,6f1c2ef0,6f27be80,security]／Copy [门,6f1e5d90,6f1fba20×2,6f1e2580,6f156850,6f1e2580,6f120634,6f154230,6f156550,6f156430,6f156410,security×2]（双出口各带 security 尾）。门极性双形＝test eax+je（LoadGame/SaveGame/Copy）或 +jne（SaveGameExists/Remove/Rename）＝同语义异编码；拒面＝LoadGame void 直落共享尾（eax=0 残留形）／SaveGameExists 返 0（早退段自带 security 尾）／Remove·Rename·Copy xor eax 返 0／SaveGame 双出口 0x6f1f377e·0x6f1f377d。**路径检查 FUN_6f1e2580 参元组逐站**＝LoadGame (0x104,0,1,0)／SaveGameExists (0x104,0,0,1)／Remove (0x104,1,1,1)／Rename (0x104,1,1,1)+(0x104,1,0,1)／SaveGame (0x104,eax,eax,eax)（eax=0 形）／Copy (0x104,0,0,1)×2＝同一检查器六种旗组合站级差分（旗语义归其深体＝沿留）。**SaveGameExists 路径检查返回值弃置体级坐实**（pathchk→lea ecx,[ebp-0x108]→6f156850 无 test；函数返值＝FUN_6f156850(路径)）＝R163 观察注记升格定谳。**SaveGame 锁泄漏面体级坐实**＝mov [edi+0x3e4],1 置锁后体内零复位站（0x3e4←0 零命中）＝R163「沿注不建模」机械锁。**CopySaveGame 计数语义全形**＝计数站（inc eax+mov [ecx+0x3e8],eax 0x6f1dba49-4a）前拒面恰 3 支（门 je/game-over 窗 jne/计数门 jge＝不计数）＋后拒面恰 5 支（路径检查×2/6f156850/6f156430/6f156410＝已计数）。事件窗查询 FUN_6f1e5d90 全六站唯一存在于 CopySaveGame（add eax,0x80200 双比较 0x80303/0x80300）＝其余五站零事件窗零计数。提交链补充＝Remove FUN_6f156dc0(路径,edx=1)／Rename FUN_6f156e00(&buf1,&buf2)（返值即函数返值）／LoadGame FUN_6f1c9bf0(host,&buf,arg2)（push 1,[ebp+0xc],&buf、ecx=[0x6fbe4238]）。
+- 落码契约（交纯消费写码窗）＝**C21** 旧格式支三体站级转录＋调用者站表（FUN_6f214680 find-or-create／FUN_6f206980 store 装载＋entry 字段 {+0x1c,+0x44}／FUN_6f21ae40 容器清空臂）；**C22** 惰建体（借出链引 R166 在档＋vt 槽7 接线＋引用计数换槽模型，flag 形 −1/−2）；**C23** +0x610 间接域收口（值域 {0,1} 间接域闭合维持；会话带定义 0x6f300000..0x6f320000 单源）＋FUN_6f312490 tag 分派跳板（POOL/NONE/BNET 三路）＋FUN_6f310c80 延迟泵三投影（latch 旗/BNET pre-game 旗/本机槽测试）＋EWMA 7/8 与倒计时模型；**C24** 六站尾段定性表（尾向量/参元组/极性/拒面计数性）——产品侧 R163 已落码面按本表核对差异（SaveGameExists 弃置/SaveGame 锁泄漏/Copy 计数五支已计数三件均在 R163 落码注记内，本表为其字节级定谳底）。
+- 勘误候选（旧证原文不动，归归属窗复核）＝EV2 prose「会话带 imm 写方全谱 {0×5, 1×1}」→{0×4, 1×1}；EV2 A4 代码级带界 //0x10000==0x6f30 漏 0x6f31xxxx；E-0213「FUN_6f312490 溢出处理」→会话种类分派原语（发送门＋时钟泵共用）。
+- 沿留更新＝路径检查 FUN_6f1e2580 参旗语义（第 2/3/4 参逐旗）；FUN_6f22e5c0/6f222f30/6f220b20/6f04d490/6f1fc580/6f120694 容器与装载深体；FUN_6f21ae40 arg≠0 unlink 支宿主与 vt 槽0 委托被调；FUN_6f30b460/6f3130c0/6f3023c0/6f304920/6f840bd0/6f3041c0 泵链被调；FUN_6f214c20/6f0219f0/6f038b20/6f02fbf0 借出链上游；FUN_6f310f50 共享体；FUN_6f30e610 BNet 动态 tag 运行期值域（他机项维持登记）。
+- 取证件＝零桥探针 evidence/parsers/probe_e0319q8c_ev3_static.py（61/61 PASS）→摘要 evidence/summaries/e0319q8c-ev3-static.txt（28,715 B，sha256 ae3a6b5415469f4ab739b88011e448ad7d4be4c66c3e18932a2b387185cc20c3）双跑同哈希 --check 三跑一致；查库命中即引＝E-0245 §33/R166 ⑧（FUN_6f1012b0）＋E-0213/E-0328/E-0231/E-0219/E-0214/E-0092（零重复取证）。
+- 账目＝docs/evidence/e0319.md 增补（Q8B-EV3）节＋消费认领块（工作树直列追加、纯 LF 保持）＋EVIDENCE E-0319 行增补 token（BLOBFILE 自 HEAD 字节构造、锚唯一预验、CR 恰 1 守恒、token 段 37 字≤50、+90 B）＋TRACKS TR-BATTLE 概要行 ⓪ R168 段（BLOBFILE 同法、行头插式 newest-first 沿守、CR 恰 1 守恒）＋本节（BLOBFILE 同法、台账纯 LF）＋任务记录 .zcode/plans/battle-q8b-ev3-20261207.md（工作树直列）。
+- 号位史＝开工（HEAD=87d87cb1 末节 R166）初认 R167，班中 R167（BLIGHT-W3 d9025477）先落保号，本窗让号实取 R168（blob 构造前重读 HEAD=d9025477 末节=167 核定；认领未落任何提交＝让号干净）；他窗在途件（timer-w3/hud-ev7/fhdrv-ev2 的 crates 与共享文档工作树改动）零触碰零卷入。全量未跑（多窗口令 2026-12-05）。
+## R169（2026-12-08 TIMER-W3 对局线纯消费写码窗：E-0231 消费注记＝增补（TIMER-EV2，R165）落码契约五件消费＝供给包装对位＋fire 收集实现契约＋分层钟公式四件＋soft_add 三面差异向量＋登记键值承载；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **①供给包装对位（契约 1）**＝`tick_consumers` va/模块头注记精化：FUN_6f0325c0 步进微壳锚
+  新增（FN_TIMER_STEP_MICRO）；FUN_6f02efc0=宿主B 常规档步进（edx=[族+0x40]=堆0、ecx=&dt
+  透传）、FUN_6f02eef0=**宿主A 分层档步进**（ecx=&[0x6fbb82d4] 常量 dt、while 回环——旧读
+  「到期批处理」精化）、DAT_FAMILY_LIST_B=常量 dt 源（旧读「族列表头 B」精化）＝TIMER-EV2
+  ①字节级注记落档；`step_family` doc 对位＝引擎 dt=调用方显式参（微壳透传），**产品「dt=
+  值源刷新差分」＝产品供给规则确认非引擎算子**；TimerFamilyState doc=[族+0x40]/[+0x44] 堆
+  对象指针精化（0x54 堆0/堆1——TIMER-ELAPSED-EV ②宿主语义落堆对象非推翻，产品平铺承载
+  注记沿守）。
+- **②fire 收集实现契约（契约 2）**＝`collect_and_fire` 收割体重构＝FUN_6f035100 全形：
+  弹根循环比较基=**进入快照（推进支=值源／空转支=cand）**——TIMER-W2「fire 收集阈值两支
+  同=值源」e0231.md:187 旧读退役（TIMER-EV2 ②弹出成员归属定谳：「空转支 fire 晚一步进
+  增量」差异面证否）；每弹即时 fire_one＋同循环重装填＝重臂/延展可同收割重弹（引擎 fire
+  体回调内重装填同形——分层延展子节点同收割重弹实测落码）；收尾快照恢复＋尾写沿守（收割
+  窗内 now_040 不回写）；**泛形周期重臂 due=soft_add(旧 due, node+8)**（emu E6＝19.5=
+  9.5+10.0 位级——「threshold+period」旧形退役＝周期 due 链精确累加不漂移）；平局=序号
+  沿守（`insert`＝FUN_6f032650 ucomiss+序号 sbb 同形注记）；**handler 执行窗堆钟=被弹
+  节点 due**＝runtime `on_game_tick` per-fire now_040 等位＋窗后恢复步进尾值（emu E3＝
+  fire 窗堆钟 9.5/9.9、尾=快照 10.0 恢复）——TIMER-W2 ③「读数差定谳」消费闭合（handler
+  内 TimerGetElapsed 族钟读数基=精确 due＝位级测试钉 0x3D4CCCCD）；FUN_6f034f90 重基体
+  data[0] 值域沿留＝不建模；建模面登记＝handler 内新注册节点不参与同收割重弹（产品收集
+  先于执行的架构面沿留注记）。
+- **③分层钟公式四件（契约 3）**＝TimerNode.tier 链态（`TimerTierChain`：word[+0x14] 层数基
+  ／word[+0x16] 剩余层／[Ext+0x18] 档余量 soft_fmod(timeout,120)／旗 bit4 armed；单源定义
+  在 tick_consumers＝#[path] 双编译域可见面）＋**注册装填**＝`timer_start_e0231`
+  extended_channel 参：Extended 通道（TimerStart→FUN_6f0430d0）N=soft_f32_to_i32(timeout)/
+  120（idiv 形 word 截断）≠0→tier 装填＋**due=soft_add(堆钟,120.0)＝档位翻转点（非堆钟+
+  timeout）**＋period(+8)=120.0；N==0→due=soft_add(堆钟,timeout)（0x6f0430d0∈FUN_6f0529d0
+  调用方全域＝软加）；触发器通道沿旧面（FUN_6f25cce0 注册算术本窗证据未及＝不猜）＋emu
+  E2b 装填等位测试（timeout=250/堆钟=100→due=220、period=120、N=2、mod=fmod 核）＋
+  **slot4/slot6 分层公式法**＝TimerExtRecord.slot4_elapsed_layered（N×120.0f+mod＝
+  int_to_f32→soft_mul→soft_add 三层流水线；emu E2=250.0 bits 0x437A0000）/
+  slot6_remaining_layered（(N−1)×120.0f+(due−堆钟)+mod；emu E2=280.0 bits 0x438C0000；
+  word16==0→尾臂基类 due−堆钟沿守＝timer_elapsed_e0231 分层分派）＋**fire 体延展实站**
+  ＝fire_one 分层状态机（slot3 0x6f043b70 形）：armed 节点 word[+0x16] add si=0xffff 逐层
+  递减→≠0 层间翻转（tier_flip 报告＝无 9828 写无分发无 handler；泛形重臂 due+=120）→
+  ==0 末层延展子节点（amount=mod；mod==0→eps 钳 [0x6fb59394] 值域沿留＝产品承载 0.0
+  登记面；同 seq 沿承＝target 映射传递注记；引擎 [族+0x50]++ 新 seq＝等位注记）due=
+  soft_add(due,amount) 同收割重弹＋旧节点 freed（`or 0x10000` 撤旧→free 形）；延展后实
+  fire＝分发面：periodic→word16←word14 重装+bit4+重插 due=堆钟+120（链循环）；非周期→
+  FUN_6f0434f0 撤布防 face free；链行为向量测试＝tier 翻转无分发（hits 保持 0）→延展子
+  节点同收割重弹→实 fire 恰一次（hits=1）——**FUN_6f043260 堆内重插原语（新 due=堆钟+
+  第3参、无 word[+0x16] 操作）勘正候选落码对合**；R144 沿留「word[+0x38]≠0 位级」消费
+  对齐＝CTimerWar3+0x38 即 Extended word[+0x14]（TIMER-ELAPSED-EV 勘误二；产品分层字段
+  承载）。
+- **④soft_add 三面差异向量（契约 4）**＝产品 soft_addsub **零改动**（FUN_6f0529d0 全域
+  标定消费核对面：ea==0→return 对侧位型分支天然序不对称／25 位符号有效数窗截断天然
+  1ulp／指数进位饱和=NaN 形——三面已复刻）＋测试钉 soft_add_global_faces_e0231（emu E1
+  位级：+0+−0=−0／−0+0=+0／−0+−0=−0／0.1+0.2=0x3E999999（IEEE 9A）／FLT_MAX×2=
+  0x7FFFFFFF（IEEE +inf）／5.25+1.0=6.25／序换=−2／2.5−2.5=+0.0／1+1e-45 吞噬=1.0）。
+- **⑤登记键值承载（契约 5）**＝ExpiredTimerRegistration.expiry_value_01c **Option<f32>→
+  Option<u32>=Some(TIMER_SELF_SUBSCRIPTION_KEY_E0231)=0x80204**（emu E2b 真跑位级
+  0x00080204＝TimerStart 通道事件键——TIMER-ELAPSED-EV T5「到期值任钉」读法勘正落定
+  ＝TIMER-EV2 ④⑤；结构 doc 精化）；写站=execute_family1_fire FireTarget::Timer 分支实
+  fire（**档位翻转早退 0x6f043cee 无此写＝tier_flip 抑制**；延展子节点实 fire 正常写）。
+- **勘误波及面**（同域期望按证据翻面，逐处引用 emu 钉）：空转支弹出基=cand 使 fire 帧距
+  按 chasing 形平移——jass 四测（periodic r2 零 fire/r3 两 fire 序翻转 [t1,t2]/hits 终值
+  3→2、timer_start_fires 单发推迟一帧、gate_pause 902 节点帧 0.62→1.2、expired 登记帧
+  0.06→0.09）＋trigger_journal 三测（journal_full_chain 到期帧 0.05→0.12、replay 带
+  0.06/0.07→0.10〔0.08 帧差 1ulp 未过 H 门＝当轮修实录；A#2 同收割链排空如实钉：堆序
+  A→H→A hits 13〕、gate_pause 放行帧 0.5→0.6）＋tick_runtime 两测重臂钉 4.0/2.075→
+  3.0/2.0（emu E6 形）；**save_restore 锁步精确升级**＝TIMER-W2「fire 阈值=值源故偏移不
+  影响行为」登记面前提被 TIMER-EV2 ②（弹出基=cand）证伪（实测 A 侧 10 fire/B 侧 6 fire
+  分裂）→`last_refresh_048` 差分供给暂态随存档承载（TimerFamilyFace 加 Option<f32> byte
+  存在旗+float；TimerNodeFace 加 TimerTierFace tier 链态 wire 面——**产品自建观测面非
+  引擎字段＝TIMER-EV2 ⑨「引擎 LoadGame 族钟不入序列」定谳沿注**）＝恢复侧 cand 轨迹与
+  连续侧全同→族钟偏移「有界 ≤0.2」断言升级为逐位相等（booty 锁步 10/10 fire 全同）。
+- **验证（聚焦口径）**：jass_tick_exec_e0211_e0231 **30/30**（23 既有沿守/翻面＋7 新测：
+  supply 锚/收割 E3 等位〔含 9.9f 位型 0x411E6666 钉〕/执行窗时钟/周期重臂 E6/空转支基/
+  分层钟四件/soft_add 三面）＋同域六套件（trigger_journal 5／tick_runtime 33／save_restore
+  8／battle_fmod 9／AI G12 11／worldclock 13）＋lib 内嵌 938/938＝**八组 1047 测 0 红
+  EXIT=0**；cargo check -p war3 --all-targets EXIT=0（主目录 HUD-W7 破坏前＋iso 树双跑）；
+  rustfmt 十三触及件（三 CRLF 工作树件 runtime.rs／player_trig_geom_natives.rs／
+  trigger_journal 测试——格式化后行尾恢复，`git ls-files --eol` 终检 w/ 形不变；fmt 后
+  八组复跑同 1047/0）。验证环境＝**隔离树**（`git archive HEAD=428c1f97`＋本窗十三件叠加、
+  独立 target、testdata Junction）——主目录班中他窗（HUD-W7 game_hud 中途态）挡共享 lib
+  编译（R142/SAVELD-W2 先例）；主目录工作树 docs/evidence/e0231.md 被中途翻 CRLF（内容
+  EOL 归一等值＝编辑器伪影非窗写）＝本窗直列追加时以 HEAD 字节基重写修复（纯 LF 保持）。
+  开工 HEAD=87d87cb1（台账末节 R166）→班中 BLIGHT-W3 落 R167、Q8B-EV3 落 R168、HEAD
+  前移 428c1f97；`git diff 87d87cb1..HEAD -- 本窗文件面`＝空（零他窗牵动）。**全量未跑
+  （多窗口令 2026-12-05）**。
+- **沿留**＝[堆+0x48] 值源维护链（间接寻址域）／[族+0x60] bit6 置站／FUN_6f034f90
+  data[0] 值域与 sift 链 1ulp（0x6f031fc0 余段）／slot3 fire 体 FUN_6f0434f0 撤布防深体／
+  0x6f043cac 体级／宿主A/B 上游（世界帧驱动侧供给链）／0x6fbb82d4 运行期写方／FloatMini
+  句柄域宿主链／LoadGame 恢复真链（运行期域）／0x6f036d80 四微壳 setter vt 槽归属／
+  0x6fb59394 eps 值域（延展 mod==0 钳）；建模面登记＝handler 内新注册节点不参与同收割
+  重弹／延展子节点 seq 沿承／触发器通道注册算术沿旧面／恢复侧 resume_timer 分层字段沿守。
+
+## R170（2026-12-08 HUD-W7 对局线纯消费写码窗：E-0333 消费注记八＝增补（HUD-EV6，R164）落码契约 F1–F5 五件消费＝变换 ctx 真转录＋派发链＋四成本核＋'AUnP' 施加臂＋种族域/皮肤域；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **目标与范围**：逐件消费 `docs/evidence/e0333.md`「增补（HUD-EV6，R164，4574cfc7）」交付的落码契约 **F1–F5**（五件全量）；此前 EV5→R156（HUD-W6）已消费 K11/E4/E6 面沿守不重做。R164 沿留（Draw 执行台化/孤儿进入面等）＝取证域沿留不属本窗。验收＝e0333g 摘要 §2/§4/§5/§6/§7。
+- **证据与转录辅助**：主锚＝e0333.md 增补（HUD-EV6）节＋`evidence/summaries/e0333g-hud-ev6-static.txt`（sha256 04083f2a…0e19504 双跑同哈希）＋probe_e0333g_hud_ev6_static.py；查库命中即引＝e0333 全档（EV3 Q4/EV5 A–H/消费注记七）＋E-0303（FUN_6f0d0a80）＋E-0300 增补八/E-0268（FUN_6f1ab770）＋E-0271/E-0216/E-0328（'AUnP' K-6）＋E-0239/E-0231（AGILE/6f0308c0）＋E-0308（FindAbility）＋E-0209＋E-0183＋E-0147/E-0134/E-0124＋E-0244＋E-0094＋E-0255（零重复取证、零新 job）。转录辅助＝`.local/hud-w7/` 零桥 capstone 直读 Game.dll（sha256 e04d1716… 开工核，纯只读）已登记 E-ID 覆盖的 25 体：条数与登记摘要逐函数对拍全一致（34/109/371/17/19/58/308/14/111/117/82/31/106/56/46/163/75/4/8/8/44/46/235/64/6）；伴随 16 调用元组机械解析器抽取＋棋盘符号断言 16/16＋整数域 adj×M=det·I 精确对拍；近路七种子 16B 直读 xyz 与登记三元组逐表一致（地址=登记 NEAR_SEED_VA）。
+- **①F1 变换 ctx（E5/EV5 未决③闭合）**＝`game_hud/minimap/transform_ctx.rs`（新）：六项式助手 `FUN_6f1ad140`＝9 栈参**行主序 3×3 行列式**引擎累加序 f32 逐步（六正负项 (s1s5s6+s0s4s8+s2s3s7)−(s2s4s6+s1s3s8+s0s5s7)；第 9 槽参与运算）；引擎 det `FUN_6f1ad1e0`＝`ctx[0]·m00−ctx[1]·m01−ctx[3]·m02`（缺 `+ctx[2]·m02`/`−ctx[3]·m03` 项＝引擎自身公式照录＝怪癖注记，一般≠真行列式；三组 9 实参铺栈序逐站核＝删第 0 行第 j 列余子式行主序元组）；伴随 `FUN_6f1ac280`＝16 元组机械表（out[k]=(−1)^{r+c}·det3(元组[k])＝经典伴随 adj=cofactorᵀ 线性序；第二栈参透明转发 FUN_6f1abac0＝ret 4 不清栈协议注记）；求逆 `FUN_6f1ad3f0`＝伴随×(1.0/k)；标量拷贝 `FUN_6f1abac0`；expand `FUN_6f0d0a80`＝E-0303 式逐 dword 复核；mul `FUN_6f1ab770`＝E-0300/E-0268 在档行主序左结合（callee 在档不在五体）；核 `FUN_6f1abb40`＝`out_r=Σ_c ctx[r+4c]·v_c`（EV5 H③ 列主序读法逐站复核）；头段四体序 `build_ctx`＝expand(ctx12)→mul(cam,E)→det→inverse（cam=16 浮行主序、`[cam+0x3c]`=[3][3] 与既有门一致）；**种子修面**＝近路七种子 w=1.0（16B 直读）＋远路八种子四分量 (±t1,±t1,−t1,±t1)×4/(±t2,±t2,−t2,±t2)×4（头段 0x6f0d25d6..0x6f0d27eb 逐站构造序）＝**勘误候选 K15②**（EV3 Q4 三元组读法「前四 z=+t1、后四 z=−t2」xyz 取号与 w 槽语义均与 listing 不符；产品旧 `viewport_poly::far_seeds` 三分量面修指针登记、真转录在 `transform_ctx::far_seeds_v4`）；`viewport_poly` 证据洞闭合注记（FnMut 面沿守）。
+- **②F2 派发链（EV5 未决①「u,v 产生方」闭合）**＝`game_hud/minimap/dispatch.rs`（新）：vt 0x6f99244c 槽族表（slot4=fire 薄壳 FUN_6f0991f0 `[evt+0xc]=this` 尾跳 FUN_6f0562e0＝named 沿留；slot10/12/13；slot14/15/16 vt-only dword 引用各恰 1；slot17-23 thunk 族；slot11=Update 体址未钉＝显式缺项）；按下体 FUN_6f3a2e10 106 条全站决策链（基体先行→钮门 `[evt+0x14]&[+0x608]`→捕获 `[+0x60c]`→观察者门 0x10064→第二掩码 `[+0x604]`→CGameUI 三连门→u,v 直读 `[evt+0x24]/[evt+0x28]` 经 M(+0x72c) 换算（与既有 `uv_to_world` 三项式逐站一致）→ClickEvent ctor+体四站（+0x1c/+0x20/+0x24 栈残显式）→vt 槽4 fire→返 1 解捕获）；路由器 FUN_6f3a0920 六码表（注册站 0x6f98bf1c；0x10064→6f3a4aa0/0x1a0064→6f3a5df0/0x1a0065→6f3a0fa0/缺省→6f3a0250/0x40060064→6f3a1f00/0x1a0068→6f3a6ac0）；归一化站 FUN_6f0a19d0（自命中门/u,v 式 y 侧 +0x12c/+0x134 新钉消费/链门返值不读注记/ret 0x10）；世界换算 FUN_6f18fd70 163 条全解码＝恒等→投影/相机复合（named 沿留）→FUN_6f0d2370（F1 真转录接入）→双段边插值 `out1=lerp(lerp(v0,v1,v),lerp(v3,v2,v),u)`、`out2=lerp(lerp(v4,v5,v),lerp(v7,v6,v),u)`（(b−a)·t+a f32 三步）；宿主 FUN_6f366950 门链 outcome 模型（宽/高门 ucomiss+lahf 位级＝==0 即拒、无序落穿 y 阈 jae 拒＝outcome 等价注记；y<[0x6f98e000]=0.577；FUN_6f3655d0 1403 条＝沿留边界）。
+- **③F3 成本槽（EV5 未决⑤承载＋K13 翻面）**＝`game_hud/resources/command_bar.rs`（新）：接收者 `[button+0x190]` CCommandBar＋成本槽 +0x58c/90/94/98（直写站全 imm 初值形＝构造域承载）；**成本实参序字节级＝(+0x594,+0x58c,+0x590,+0x598)**；四成本核 FUN_6f3aea90 111 条（行1 NULL 全跳仅尾段；旗参≠0⇒vt+0x78；渲染1 [tip+0x128]←行1；逐成本非零⇒"%d" 格式化→渲染 [tip+0x130+4·运行计数]（游标打包）→旗 +0x164/+0x168/+0x16c/+0x170 直写 1、零⇒直写 0；尾调 vt+0x6c＋尾段体 ret 0x1c）；包装 FUN_6f3aec00 31 条（行1 门→自跑 prep→行3 串门 [tip+0x180]/[+0x184]→核旗参恒 0）；bar 分发 FUN_6f3b5010 117 条（双 getter 支 [button+0x1b4]∧[CGameUI+0x1d0]；mode==2 静；mode1 四成本 uber 经包装/普通直调核旗参 1；mode0 三成本既有行集链；尾写 [button+0x188]=2/1＋[tip+0x90]=1＋vt+0x68 显）；**K13 翻面**＝push 面 FUN_6f3ac790（14 行）＋FUN_6f3b5010（14 行含 +0x594）、FUN_6f3ac2c0 本体零槽行（产品无旧读法残留，新面即勘正归属）。
+- **④F4 'AUnP'（EV5 未决⑥落码域）**＝`tech_upgrade.rs`：施加臂 FUN_6f471b90 64 条体级（ecx=unit→FindAbility(unit,'AUnP',0,0,1,1)→FUN_6f57b710 期望 tag→记录 vt+0x1c 实 tag→FUN_6f02fbf0 类型门→引用 inc→vt+0x2fc 施加→引用 dec 归零析构 vt+0）；AGILE 类型树＝父 'AInP'（0x41496e50）＋查询壳 FUN_6f58c430（父句柄槽 0x6fbea8b4→FUN_6f0308c0 节点查询）＋'AInP' .text 站恰 3＋'AUnP' 非 .text 镜像=0（标签经类型节点运行期建＝数据面沿留）；K-6 钳位沿守。
+- **⑤F5 种族域/皮肤域（E-0209 沿留③④）**＝`player_race.rs`（新，lib 注册）：12 槽种族重算 FUN_6f1cc390 44 条（清 [+0x260]→观察格门 FUN_6f039860([+0xf0])≠0⇒位机 `[+0x25c]=(bits&0x40)|1`（bit0 置/bit6 保留/余位清）→masked=bits&~0x40→bit5 随机支＝(rng>>30)+1∈{1..4}／查表支 0x6f965bd8/bdc 5×8B 命中写值不中保持 0；表内容/RNG＝显式输入）；动态写面 FUN_6f354240@0x6f354305（接收者=槽记录铁证）；选择器 FUN_6f1cc520（[+0x28 u16]→[+0x260]→值−1≤4 跳转表 0x6f1cc570 五臂→皮肤名槽 0x6f965e98/a0/a4/b0/b8（显式输入）→缺省 Human→SetActiveSkin）；slot5 apply FUN_6f1c58b0 235 条站级相位模型（读带 21 项全序（原语族 named 沿留）→体中选择器→CGameUI 观察槽→双事件 0x1788/0x178a（Storm!401 0xcB 惰建、全局 0x6fbe4224/4368、载荷 3/0）→[CGameUI+0x28c]=0→版本门 0x177e/0x1182/0x11dc→[+0x32c]=1）；皮肤域补全＝assetreg.rs §⑧（**0x6fbe5da4 查询宿主全局新钉**＋门壳 FUN_6f323b70/getter FUN_6f323b90＋**E-0147「以新宿主+名」语义勘正翻面**＝ecx 仅作查询名实参、查询宿主恒全局）。
+- **勘误候选 K15（两则，归归属窗裁决）**＝①EV6 §A 助手六项式下标串与「第 9 槽未读」与字节 listing 不符（＝9 实参行主序 det3、s8 参与运算）；②EV3 Q4 远路种子三元组读法与 listing 不符（＝四分量、w=±t1/±t2、xyz 取号相反）。
+- **有意口径**＝种族键值表/皮肤名指针/RNG/观察格门/两复合产物＝显式输入（.data 运行期域）；det x87 尾单舍入注记沿留；中心分发核/命令卡总控/读带原语族等＝依赖接口沿留；FUN_6f0d3370 静态孤儿＝R164 沿留不落码；cam 窄面 13 元恒等补全承载（全 16 元直供走 build_ctx）。
+- **验证**＝新套件 `battle_hud_e0333g` **21/21**（EV6 摘要 LF sha256 身份钉＋§2/§4/§5/§6/§7 机械解析钉＋F1 整数精确对拍＋F2 六码表逐码对拍摘要抽取＋行为向量；首跑 14 过 7 红自纠六则＝测试侧数学/解析修正＋产品 ROUTES 表 0x1a0064 分组误写同修，实录任务记录）＋同域 22 套件全绿 EXIT=0（battle_hud_e0333 28/b 12/b_pins 0/c 16/d 18/e 15/f 12/game_hud_session_e0255 6/battle_misc_ui_flow_e0328 32/assetreg_e0157 6/e0159 11/e0160 8/assetflow_e0157 9/game_hud_e0209 8/mousehit_e0244 4/frameui_e0216 6/slotquad_e0222 2/texture_e0223 9/game_hud_render_e0209 2/world_e0209 3/render_frame3d 11/hudframes_e0209 13）＋lib `game_hud::`/`minimap::` 19/19＋`cargo check -p war3 --all-targets` EXIT=0（触及件零新警告）＋rustfmt 十一触及件幂等（新件 LF、既有 CRLF 三件保持）。LNK1104 三次＝`--no-run` 循环一轮收敛。**全量未跑（多窗口令 2026-12-05）**；fontraster 门内套件未触及（零 font 域改动）。
+- **账目**＝docs/evidence/e0333.md 消费注记八＋EVIDENCE E-0333 行开发 token＋TRACKS TR-BATTLE 概要行 ⓪ R170 段＋台账 R170 节（四件共享文档 BLOBFILE 自 HEAD=3668cb06 字节构造、锚唯一预验、CR 恰 1 守恒；工作树共享件零触碰＝他窗在途段保留）＋任务记录 `.zcode/plans/battle-hud-w7-20261207.md`（工作树直列）。号位史＝开工（HEAD=87d87cb1 末节 R166）初认 R167，班中 R167（BLIGHT-W3 d9025477）/R168（Q8B-EV3 e277281a）/R169（TIMER-W3 3668cb06）三窗相继先落保号，本窗让号实取 R170（blob 构造前重读 HEAD=3668cb06 末节=169 核定；认领未落任何提交＝让号干净）；他窗在途件（menuflow/mpq/ai/unit_anim/glue-evtrt/e0333.md 在途段/台账陈旧基）零触碰零卷入。
+- **沿留**＝Draw 执行台化 837 条 emu 专项窗／FUN_6f0d3370 孤儿运行期进入面／成本槽块拷贝域与 lea 形非 HUD 域宿主归属／'AUnP' 记录创建原语逐站（能力域取证窗）／FUN_6f09ba20 基体→子帧槽14 逐槽调用形／宿主矩形屏上锚代码站／FUN_6f3655d0 深体／K12–K15 归属窗裁决；种族键值表与皮肤名指针运行期值（显式输入域）；det x87 尾位型差；slot5 apply 读带原语族深体。全量未跑（多窗口令 2026-12-05）。
+## R171 FHDRV-EV2 帧驱动沿留六件定谳（E-0313 增补（FHDRV-EV2））
+
+消费注记八（FHDRV-W，R161）沿留六件一次铺满定谳（纯取证零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID；全程零桥 Capstone 纯字节读＋在库 raw/摘要消费）。探针 `evidence/parsers/probe_e0313g_fhdrv_ev2_static.py`（sha256 `10c11da8…5e99eef`）→摘要 `evidence/summaries/e0313g-fhdrv-ev2-static.txt`（97,938 B，494/494，双跑同哈希 `8d44addf…17424`；裸跑 stdout＝文件＋尾空行机械差）。查库命中即引＝e94a raw items[7]（FUN_6f099210 伪码 5,323 B＝走查体机械锚）＋e0216 事实①②＋e0295 事实①③＋e0304 事实㉝㉞㉛㉜＋e0059 事实②＋e0094 事实③＋e0335 Q1＋e0335c Q2＋e0268 §B＋e0233 事实④＋EV5 §A/§C＋EV6 §A/§D/§5/§7（零重复取证）。
+
+- **①走查容器槽体六件**：vt 0x6f98dcd0 槽值＝slot9 FUN_6f099210/slot10 FUN_6f3683f0/slot11 FUN_6f368480/slot12 FUN_6f3681c0/slot13 FUN_6f0a2270/slot30(+0x78)=0x6f09bab0/slot46(+0xb8)=FUN_6f0a20f0/slot47(+0xbc)=FUN_6f0a1f80/slot48(+0xc0)=0x6f09b940——**slot12＝逐帧层发射体**（体 [0x6f3681c0,0x6f3683e8) 552 B）：头段 FUN_6f185450(edx=0)×3 对 [+0x338]/[+0x33c]/[+0x354]（昼/夜/天空模型记录复位）＋[+0x664]/[+0x660]=−1＋[+0x300]≠−1→FUN_6f76f550(edx=1)；21 处 FUN_6f363020 调用站全在体界（E8 全 .text 恰 21），发射序逐站字节＝0（[+0x358]/[+0x354]/[+0x35c] 三门）→1→13→FUN_6f139800 冲刷→19→9→2→3→8→[+0x324≠0]17→14→5→10→[+0x300≠−1:FUN_6f3621e0(1)＋12]→11→冲刷→[+0x300≠−1:FUN_6f3621e0(0)]→4→7→6→20→[edi==0]15→18→21＝**e0268 §B 序逐站证实**（含层 4、发射集不含 0x10——层 16 跳表臂存在但发射序永不推送）；e0335 Q1「slot12＝光标刷新·21 kind 集（含 0x10 缺 4）」＝笔误面勘误；尾段 [+0x664]≠−1→FUN_6f0a2800(eax,eax)＋复位——**slot13＝环境效果还原体**（体 [0x6f0a2270,0x6f0a22aa) 58 B）：[+0x158]>0（回落 [+0x14c]>0）门→FUN_6f0a1480(4)=0→FUN_6f0a2800(this,0,0)＋FUN_6f0a2840(this,0,0)；e0304 事实㉛「尾 0x6f0a22a8」＝返回地址形站级勘误（真站 0x6f0a2298/0x6f0a22a3）——slot46/47＝基体零覆写（e0295 事实③语义维持＋体入档；+0xb0 站＝slot46 0x6f0a222c 整 dword 回存/slot47 0x6f0a1ff2 or bit3＋0x6f0a202f 回存）——**slot48＝xor eax,eax; ret 4 空桩**（e0059 字节坐实；走查翻转臂 vt+0xc0 调用对本类 no-op）——**slot30＝单字节 ret 空桩**（0x6f09ba90/0x6f09baa0/0x6f09bab0/0x6f09bac0 16B 对齐 ret 桩族；走查尾 latch 置位后 call [eax+0x78] 站 0x6f0995f0 对本类空调用＝消费注记八「槽 30 注册」定谳）——bit4(0x10) 写方两 helper＝焦点安装臂（0x6f09bb16 or 0x10＋FUN_6f09c170＝e0059 槽25）／焦点释放臂（0x6f09b991 and 0xef＋FUN_6f09bf80＝槽26）。
+- **②旗域 &3/&4/&8 写方**：[reg+disp32 0xb0] 全编码形写站普查 239 站（逐站容器分类在档）；走查族体内恰 4＝walk 体 latch 回存 0x6f0995e8（前置尾窗 0x6f0995d9..0x6f0995f3＝mov eax,[edi+0xb0]; test al,0x20; jne; or eax,0x20; mov [edi+0xb0],eax; call [eax+0x78] 全序）＋slot46 体 0x6f0a222c＋slot47 体 0x6f0a1ff2/0x6f0a202f；位面勘误候选＝e0059「槽46/47 写位2/位3」byte 级相容形（or-bit3＋整 dword 回存；位 2 未见独立 imm 站）、**「槽52/53 写 +0xb0 位0」体界内零站（byte 级未证实）**；门读面维持（入口 (&3)==0∨(&0x20)==0／主门 &4∧&8／复门 &3==0）；绝对面 [单例+0xb0]/[单例+0xc] 直写站＝0。
+- **③取值链交换块与剪裁推弹**：交换块三组＝(a) 翻转位 param_1[0xb]（源 in_ECX[3]（+0xc）bit3）＋基 A 全局对 DAT_6fbb9dfc/e00 ↔ 零初局部两站交换（换入 0x6f0992d5/0x6f0992db、还原 0x6f0995ca/0x6f0995d0＝该两全局全镜像恰写站；slot48 空桩下净效果＝保存/还原）；(b) 边界矩形 A（帧数据 [2..5]）↔ 局部双向（slot46 返非零）；(c) 内衬矩形 B（帧数据 [6..9]）↔ 局部双向（slot47 返非零；槽 11 p3＝&帧数据[6]）——子链递归共用同一帧数据＝逐帧矩形自然传播（e0295 事实①对合）。剪裁推弹＝FUN_6f098690（全镜像恰 1 站＝0x6f099342）＋FUN_6f78a1d0（全镜像恰 2 站＝0x6f099377 推/0x6f099541 弹＝对称对）＋FUN_6f0e3980（全 .text 7 站；走查体内 2＝0x6f0993d7 推 (视口四值,1.0−u,1.0−v)/0x6f0995a6 弹 (视口四值,0,1.0f)＝栈装 [esp+0x14]=1.0f/[esp+0x10]=0 字节窗）——弹支非退化门（还原后 [2]<[4]∧≠∧[3]<[5]∧≠）；视口四值 DAT_6fbb9e28..34＝零直写方（BSS/间接域沿留）；FUN_6f098690/6f78a1d0 体＝依赖接口未逐。
+- **④DAT_6fbb9e18 写方与块 dt 种子**：写站恰 6＝FUN_6f09be30 0x6f09bf10（movss 每刷新重算）＋五处 mov 0 清零站（0x6f0991da/0x6f09ca17〔渲染根 setter，e0335c 复验〕/0x6f09d352/0x6f09d36a/0x6f09d38c）；步长公式（字节窗 0x6f09be94..0x6f09bf10）＝1.0f〔[0x6f950d8c]〕÷float(帧时差 ms)（int 帧时差 movd→cvtdq2pd→符号修正表 0x6f9517c0→cvtpd2ps→divss；FPS 轨 DAT_6fbb9e1c＝1.0f÷x87 帧时差，ucomiss/lahf/test ah,0x44 NaN-零门）＝e0295「1/时长步减」字节化＝1/帧时差；**种子 DAT_6fbb9e14＝零直写方定谳**（全编码＋16B/qword 覆盖形 disp∈{9e08,9e0c,9e10} 皆 0 站＝BSS 零态）＝帧数据[1] 每刷新拷入 0.0、走查逐级递减为负＝归一化帧内分数（9e14 读站恰 1＝0x6f09be4e；9e18 读站恰 2＝0x6f09be7c＋0x6f099460）。
+- **⑤根实例槽 9 派发与被走查实例身份**：call [reg+0x24] 全 .text 普查＝plain 459/sib 0/mod02 0（逐站解码验证＋容器分组全表在档；已知站＝0x6f09bf29 根派发〔FUN_6f09be30，eax=[0x6fbb9d88]，实参 &DAT_6fbb9dcc，e0304 事实㉝ 复钉〕＋0x6f09947a 走查子链；余 457 站＝各类自有 vt+0x24 派发，receiver 静态不可辨＝普查收口面）——**被走查实例身份定谳＝wf＝[DAT_6fbe6350+0x3bc]**：SetDayNightModels 0x6f1f4940 全体＝xor edx,edx; lea ecx,[edx+1]; call FUN_6f34f3a0(1,0)→test eax→**mov esi,[eax+0x3bc]**→FUN_6f0516f0×2→mov ecx,esi→FUN_6f366f10(this=wf,day,night)＝光照域全字段在 wf 上；FUN_6f34f3a0 真身＝创建/清除访问器（ecx=创建旗/edx=清除旗：单例==0∧ecx≠0→SMemAlloc(0x454,名@0x6f98c4f8,line 0x1aaf)→FUN_6f349fa0；edx≠0→单例←0；附带 eax=单例返回）＝EV4 §A「单例 getter」勘误候选——**EV4 §A 两裁决翻案**＝①光照域＝wf〔[CGameUI+0x3bc]〕非单例本体（EV2 F 节原读法恢复）；②「[CGameUI+0x3bc]＝事件监听管理器」让位 e0335「＝CWorldFrameWar3」（wf ctor 三站链 0x6f34a34b→[edi+0x3bc] @0x6f34a35a＋双 vt [this]=0x6f98dcd0/[this+0xb4]=0x6f98ddb8）；消费注记六「光照域归属勘正」相应反转——vt 0x6f98dcd0 全镜像 imm 恰 2 构造站（0x6f35effe∈FUN_6f35efb0/0x6f36031b∈FUN_6f3602f0；他节 0）；FUN_6f3602f0 唯一调用容器 FUN_6f361130 其 E8 调用方＝0＝第二实例构造通道静态不可达候选——渲染根 0x6fbb9d88 写站恰 2（0x6f09905b 条件清∈FUN_6f098f50 体＋0x6f09ca06 真置存∈setter 体同体兼清 9e18）＝e0216 事实②补全两站两体——wf 节点→父链插接站＝沿留（SMemAlloc(0x1c,名@0x6f98deb0) 族恰 4 站＝FUN_6f35efb0 三＋FUN_6f009410 一〔ecx=0x6fbe6394〕；[wf+0x16c] 存站 0x6f35f046；LAYERNODE 池 0x6fbb9e38/0x6fb66300 列表族与 [root+0x1c] 子链桥接体未逐）。
+- **⑥p2→[+0x13c] 与 [+0x390] 接线（U-FH-4 定谳）**：走查派发实参字节窗（0x6f09942c..0x6f099446）＝lea eax,[esi+0x18]（p3=&帧数据[6]）→mov edx,[edi]; mov ecx,edi; push eax→sub esp,8; movss [esp+4],xmm0（p2＝[esi+4]=帧数据[1]）→movss xmm0,[esi]; movss [esp],xmm0（p1）→call [edx+0x2c]（p1/p2 值传 float 栈参、p3 指针）；帧宿主卸载 p1=[ebp+8]/p2=[ebp+0xc]/p3=[ebp+0x10]；施加体调用（0x6f368557..0x6f368577）＝movss xmm0,[ebp+0xc]→movss [esp+4],xmm0→movss [esp],xmm1→call FUN_6f0a2300（返 0→xor esi,esi→jmp 0x6f368a60 主支跳过＝EV5 §C 对合）；FUN_6f0a2300 存放＝movups xmm0,[ebp+0xc]→movss [esi+0x13c],xmm0（@0x6f0a2324）＋movdqu [esi+0x12c],xmm0（@0x6f0a2330，p3 16B）＝**链闭合＝帧数据[1]→槽 11 p2→帧宿主→施加体 param_2→[wf+0x13c]**；[+0x390]＝帧头两站维持＋**读站 0x6f36842c 归属勘误＝slot10（体界 [0x6f3683f0,0x6f368480)）非 slot12**（EV5 §C 勘误候选；slot10 全体窗入档＝世界拾取门面）；U-FH-4 定谳＝p2 源＝归一化帧分数非墙钟 dt、[+0x390]＝AsyncIdle 累计钟（帧头累加、slot10 门消费）、显式时间槽写站 0x6f3684f3 维持。
+- **勘误/翻案清单（G 节，不改他档原文）**＝EV4 §A 双件翻案／EV5 §C 0x6f36842c 归属 slot10／e0304 事实㉛ 尾站返回地址形／e0335 Q1 slot12 真身＝层发射（kind 集笔误）／e0059 槽52/53 位0 未证实＋槽46/47 相容形／消费注记八 槽 30＝空桩／e0216 事实② 渲染根写方补全两站两体。
+- **未决与沿留（H 节）**＝wf 节点→父链插接站（树挂接体）／帧数据[1] 负值域下游消费语义／FUN_6f098690·6f78a1d0 体／视口四值间接写方／FUN_6f3602f0·FUN_6f361130 通道可达性／FUN_6f009410·0x6fbe6394 域／0x6f09d3 清零站群容器体／FUN_6f098c20 帧时差测量体／slot12 内 FUN_6f3621e0·FUN_6f76f550·[+0x664] 槽语义／slot10 全体逐句。
+- 验证＝探针 494/494 双跑同哈希；纯取证窗零测试面；全量未跑（多窗口令 2026-12-05）。号位史＝开工（HEAD=87d87cb1 末节 R166）初认 R167，班中暂停后复窗（R167 BLIGHT-W3/R168 Q8B-EV3/R169 TIMER-W3 3668cb0/R170 HUD-W7 bfe7f429 四窗相继先落保号），本窗两轮让号实取 R171（blob 构造前重读 HEAD=bfe7f429 末节=170 核定；认领未落任何提交＝让号干净）；他窗在途件（HUD-EV7 menuflow·game_hud·e0333 面等）零触碰零卷入。
+## R172 HUD-EV7 HUD-EV6 沿留八件定谳（E-0333 增补（HUD-EV7）＝①Draw 837 条执行台化②FUN_6f0d3370 孤儿进入面③成本槽 lea 宿主归属④'AUnP' 创建原语逐站⑤基体→槽14 调用形⑥屏上锚⑦FUN_6f3655d0 深体⑧K12–K14 裁决）
+
+- **认领**：本窗消费「增补（HUD-EV6，R164）」未决八件一次铺满（纯取证零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID；REA 桥开工判活＝热、全程未触）。文件面＝docs/evidence/e0333.md 增补（HUD-EV7）节＋probe/summary e0333h-hud-ev7-*。HUD-W7 消费注记八（R170）同驻 e0333.md 各守己段零触碰。
+- **②FUN_6f0d3370**＝静态死码候选四通道完备：E8/E9＝0／全镜像 imm32＝0／.text 近基址窗 [0x6f0d3280,0x6f0d3370) imm32＝0／前体 FUN_6f0d3340 ret4 封口＋int3 填充；运行期计算寻址＝固有界（e0278 ④ 判据）。孪生对照＝FUN_6f0d3340 活（E8 恰 3 全在 FUN_6f39a680）。
+- **③成本槽 lea 形八站**＝块拷贝域定谳：FUN_6f35efb0＝CWorldFrameWar3 ctor（vt 0x6f98dcd0 写站直证、唯一调用方 CGameUI ctor、+0x590 内嵌子对象链）；FUN_6f686430＝Data.h 0x8fc 类块析构体（四角块族 12B 步距；调用方 FUN_6f688250＝delete 包装）；FUN_6f693130＝命名块存读（'nbmmIcon'/'hideHeroBar'/'hideHeroMinimap'）；FUN_6f699570 薄壳；FUN_6f103d60/FUN_6f105930＝Agile 域内嵌池子对象 ctor；FUN_6f0faac0＝2 条 getter 零引用＝第二静态孤儿候选。定谳＝+0x58c..598 多类共享偏移、五宿主零成本槽语义。
+- **④'AUnP' 创建原语逐站**＝①CRT init（.rdata 表 0x6f95002c→FUN_6f010c00：pool ctor 0xb4@0x6fbea8b8＋单例 [0x6fbea8b4]=vt 0x6fa175e4）→②boot 注册（FUN_6f58c430→FUN_6f0308c0 own='AUnP'/parent='AInP'；经 FUN_6f1c9460 137 条纯 call 带←FUN_6f1c1cb0/6f1ce5d0→FUN_6f4692b0→站 0x6f469571）→③工厂＝InstanceGenerator<CAbilityUpgradeInProgress>（RTTI 直证；三槽自取单例）→④create＝slot0→FUN_6f578ad0（池 0x6f04d150＋基 ctor FUN_6f3cb090＋记录 vt 0x6fa175f4＋FloatMini vt 0x6f96fd80@+0xa0＋0.0f@+0xa4＋清 0xa8）；slot1=销毁/slot2=回收；记录 vt slot7=FUN_6f57e900 tag getter（对合 FUN_6f471b90 [vt+0x1c]）；记录 vt 写站恰 2（create 体＋孪生置位体 FUN_6f556240 零 E8）。运行期 create 派发＝生成器虚调面沿留（BLIGHT-EV3 ⑧ 同形）。
+- **⑤基体→槽14**＝FUN_6f09ba20＝5 条 slot4 转发 thunk；87 张虚表槽14 共享（CFrame 基 0x6f95a760）；thunk 带三形（纯转发/捕获覆盖 [0x6fbb9d84] cmovne/焦点链体 FUN_6f09b7e0）；覆写形＝基体先行返非零即出。运行期两进入形＝①单帧派发 FUN_6f09b490（282 条事件码泵）→FUN_6f09bb60（38 条：掩码门→捕获帧槽7(1)→焦点链 cmovne→push evt; call [vt+0x38]@0x6f09bbb6）②逐子帧树走查 FUN_6f0b8470→FUN_6f0b7fd0（85 条：[+0x8ac] 子帧数组×[+0x8b4] 计数环 call [child vt+0x38]@0x6f0b8073、返非零断＋焦点转移 [vt+0x60]）＝EV5 H① 树遍历通道闭合。
+- **⑥屏上锚**＝负结论三通道（无代码锚站定谳）＋创建链全形：fdf 帧名注册表＝双映射 0x6fbb9d24(20)/0x6fbb9d4c(19)（CGameUI ctor FUN_6f349fa0 站 0x6f34a2f5/0x6f34a314 注册；条目={名,fn,0}×12B；'ResourceBarFrame'→FUN_6f348db0 表2[02]@0x6fb69828）；查找器 FUN_6f090e30/0x6f090e90（miss→缺省表 0x6fb66248 21 型）；实例化 FUN_6f090750→call eax→vt+0xdc；工厂 alloc 0x164→CResourceBar ctor。三通道＝①fdf 全文帧级无 Anchor（Anchor 恰 8 全在子模板）②实例化链零锚调用③锚原语 347 站/146 宿主普查栏体本体零锚站。栏体矩形＝根容器原点缺省面＋宽高；居中机制面＝缺省装载体锚语义沿留；产品宿主矩形＝显式输入维持。
+- **⑦FUN_6f3655d0 深体**＝真体 [0x6f3655d0,0x6f36683a) 1191 条（ret 0x14）＋数据尾 212 条伪指令（4 项跳表 0x6f366840＋254B {0,1,3} 查表 0x6f366850、体内读站 0x6f366435→0x6f366439 四路派发）；头段（槽记录/选集容器＋七表惰初始化位族＋三色 0x6fbe6490/94/98）；几何段（sqrt/地面平面/钳）；网格查询族（6f0cacd0×6/6f0cac40×5/6f0caea0×6/6f36a930×3/6f36a9a0×4/迭代器 6f362680×6）＋计数门三＋vt tag getter call edx＋5 间接站＋结果装配 {1,2,3}＋ret 0x14；唯一调用方 FUN_6f366950（非自递归勘正）。**K16 勘误候选（e0335 L175 翻案）**＝「展开式求和环」＝0x03 数据数组伪指令。
+- **⑧K12–K14 裁决**＝K12 成立（独立复算 3e13f98337a8dc7b＝e0333a 在档值；e0333d 头行笔误）；K13 成立（本体 0 槽行/3ac790 14 行复算＝越界伪锚确认）；K14 计数成立＋**实质负结论翻案**（29 站全列表在档；CFrame 域 FUN_6f09bb60/6f0b7fd0 恰经 call [reg+0x38] 形——EV6「UI 帧域」界排除 0x6f09 带致界置错）。
+- **①Draw 执行台化**（uc_emu32 真字节全函数 30/30）＝全路径端到端 ret；调用序＝实测 73 项全序逐一相等（EV6 §3 钉序全含）；四角片段 12 浮位型精确（v0..3 裁剪环/v4..7 min/max 环、z=−1 直通体事实；模型 ±0.5·差积 12 浮全等）；alpha 脉冲 11 向量位型全等（T=2.0 八向量＋T=1.0 原像三向量＋复位站 0x6f3a3a5b 实证）；通道写站点全表（通道1 三写/通道2 四写含组色 0x6f3a3821 逐非空组）；门矩阵三门早退面实证；**pass1/pass2 真语义定谳（K17 勘误候选＝e0333 §Q2⑤「第二遍…z==0 的点」读法翻案）**＝[+0x2e4] 外置计数数组、点表=[+0x2FC+0x10g] 步距 0x10；pass1 门 [0x6fbe6584]==0→全绘且旗不置（pass2 全跳）／门≠0→绘 z==0 点（jnp→绘边 0x6f3a389e）、z≠0 置旗跳过（0x6f3a3896→0x6f3a3900 点环回边非断环）；旗置→pass2 重走 16 组仅绘 z≠0 点（jnp→跳边 0x6f3a3a13）。七组 fixture 全部实测对拍。
+- **落码契约**＝G1 槽14 双进入形／G2 'AUnP' 创建链五站／G3 建帧链＋栏体矩形缺省面／G4 深体结构面／G5 Draw 执行台面（交纯消费写码窗）。
+- **取证件**＝零桥探针 evidence/parsers/probe_e0333h_hud_ev7_static.py（202/202；首跑 176/14＋199/3 两轮自纠实录）→摘要 evidence/summaries/e0333h-hud-ev7-static.txt（27,874 B，sha256 b92597f23f07ad5abacec3d21d369a050371d7dfd0358d14312c14cdbeaf96c7）＋probe_e0333h_hud_ev7_emu.py（30/30；首跑 13/15 三轮测量驱动修正实录）→e0333h-hud-ev7-emu.txt（4,141 B，sha256 ebf464413d8369a866bf59aeeca12a313918ed1eec4fd85f19e82dff468f782a）双跑同哈希＋--check 一致；查库命中即引＝e0333 全档＋e0333a/d/e/f/g 摘要＋e0239＋e0211 增补S＋e0278＋e0094＋e0244＋e0335＋e0313 增补（FHDRV-EV2）＋E-0303/E-0300/E-0271/E-0314/E-0250（零重复取证）。号位注记＝K15 已由 HUD-W7（R170）占用，本窗候选顺延 K16/K17。
+- **账目**＝docs/evidence/e0333.md 增补（HUD-EV7）节（工作树同步 HEAD 直列追加，纯 LF 保持）＋EVIDENCE E-0333 行增补 token（BLOBFILE 自 HEAD=47cd698c 字节构造、锚唯一预验、CR 守恒、token 段 48 字≤50）＋TRACKS TR-BATTLE 概要行 ⓪ R172 段（BLOBFILE 同法、行头插式 newest-first 沿守、锚「⓪ R171 FHDRV-EV2」唯一预验）＋台账 R172 节（BLOBFILE 同法、台账纯 LF、尾追加）＋任务记录 .zcode/plans/battle-hud-ev7-20261207.md（工作树直列）；号位史＝开工（HEAD=87d87cb1 末节 R166）初认 R167，暂停复窗后 R167（BLIGHT-W3 d9025477）/R168（Q8B-EV3 e277281a）/R169（TIMER-W3 3668cb06）/R170（HUD-W7 bfe7f429）/R171（FHDRV-EV2 47cd698c）五窗相继先落保号，本窗多轮让号实取 R172（blob 构造前重读 HEAD=47cd698c 末节=171 核定；认领未落任何提交＝让号干净）；他窗在途件（HUD-W7 后续/menuflow 等）零触碰零卷入。
+- **沿留**＝缺省装载体 0x6fb66248 21 型对无 Anchor 帧锚语义（⑥居中机制面）／深体逐式语义与 254B 查表业务名（消费域窗）／FUN_6f0b8470 触发语境／Draw 尾段 FUN_6f771125 体（E-0255 沿留维持）／FUN_6f0faac0 消费面／'AUnP' 运行期 create 派发（生成器虚调面）／Data.h 0x8fc 类完整身份。全量未跑（多窗口令 2026-12-05）。
+## R173 BLIGHT-EV4 消费注记五沿留八件＋GENERATOR_VT 退役读法域定谳（E-0278 增补（BLIGHT-EV4）＝①GEN-VT 生成器 vt 3 槽勘误候选②L1 [unit+0x5c] bit4＝'Acrg' 携带旗③L2 [+0x3c] 本地玩家白掩码④L3 '+w3a' 54 子 tag 全域⑤L4 通知族⑥L5 借出体 FUN_6f02f040⑦L6 四界 provenance⑧L7 FUN_6f473080 死码⑨L8 bit15 共用）
+
+- **认领**：本窗消费「消费注记五（BLIGHT-W3，R167）」沿留八件＋任务书已知面 GENERATOR_VT 0x6f9adc98 退役读法注记域（纯取证零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）。文件面＝docs/evidence/e0278.md 增补（BLIGHT-EV4）节＋probe/summary blight-ev4-*。
+- **取证件**：零桥探针 evidence/parsers/probe_e0278_blight_ev4_static.py（23/23 PASS；首跑 18/22 四 FAIL 当轮自纠如实＝普查首版只扫 disp32 漏实测 disp8 形 F6 46 5C 10／注册桩无 55 8B EC 序言 find_entry 归并改站窗直解码／−1 臂实测 mov eax,0xffff／q vt slot17 实测 0x6f0f3350 包装体）→摘要 evidence/summaries/blight-ev4-static.txt（77,858 B，sha256 f2a206c4176c7cf5db537824a6710ca045379d16577f6b9be14f74f85dbff400）三跑同哈希 --check 一致；库引＝e0259/e0298/e0250/e0211 Z1＋增补Z/e0239 未决①②/e0231/e0253/e0308/E-0017/E-0115/e0257/e0328＋EV2 M 节＋EV3 ③④⑧ 锚——零重复取证。
+- **①GEN-VT 定谳（勘误候选登记）**：生成器 vt 0x6f9adc98 实为 3 槽 {slot0 create 0x6f472c80／slot1 0x6f472b80＝destroy（[实例 vt+4] dispose＋FUN_6f472d80 分配器→FUN_6f04d1f0 池归还）／slot2 0x6f472a90＝池管理（FUN_6f04d0f0 tag 0x6fb9276c）}——生成器 COL 场 [0x6f9adc94]=0x6fa906c8／CEffectBlight COL 场 [0x6f9adca4]=0x6fa90670 双侧封界；EV3 摘要「slot3..19」表实为 CEffectBlight vt 区（30 槽 +0x00..+0x77，+0x78=0x6f9add20 类记录=FUN_6f472d70 getter 锚封界；五锚身份对合：+0x0c 消息门 0x6f473050／+0x1c 槽7 tag getter 0x6f472d90／+0x44 ref 走查 0x6f472a20／+0x48 写体 0x6f473110／+0x4c 读对偶 0x6f472f40）＝EV3「slot3..19」归属与 ⑧「slot11」注记勘误候选（旧证原文不改）；'AUnP' 生成器三槽形（R172 ④）跨域同构互证。
+- **②L1 bit4＝'Acrg' 携带旗（机制级；SLK 语义名沿留）**：直接内存位操形全谱普查（disp8〔实测形 F6 46 5C 10〕＋disp32；imm 0x10/0xEF/0xFFFFFFEF）＝40 站/36 体——写站恰一对：置位体 FUN_6f4718c0（42 条：or bit0x10→0x6f46bca0 专工厂（E8 唯一调用者=本体）→[记录 vt+0x84] 初始化→FUN_6f46dd80 挂通知→'+agl' 0x2b61676c 门→[ctx+0x14/+0x18]→记录 {+0x6c,+0x70} 缺省双 −1；调用者 2 站 0x6f4fa5eb/0x6f5824d9）；清位体 FUN_6f46e570（8 条：FUN_6f57b380(0,0,1,1)=mov eax,0x41637267 'Acrg'→FUN_6f46f440 FindAbility→FUN_6f471160 摘除→and ~bit0x10；调用者 6 站）＝置/清协议与 'Acrg' 能力挂/摘配对；普查 find_entry 曾归并前体 FUN_6f46e440（体止 0x6f46e55d；真宿主=pack 区入口 FUN_6f46e570 push esi 形前 4B int3——true_host 前扫 CC 界修正，EV3 ③ 同坑再现如实）；键三常量 'Babr'(FUN_6f3f8360=0x42616272)/'Ablr'(FUN_6f3f7fb0=0x41626c72)/'Acrg'(FUN_6f57b380=0x41637267)＝引擎内建标记键（Game.dll 零 ASCII＝非数据驱动）；消费语义＝bit4 置 ⇒ blight 两建体实测臂计 0（FUN_6f030e80≠0∧bit4==0 始计 blighted）；38 测形读站分布（blight 两站/攻击查询 FUN_6f68abb0=e0257 库引/Agile 域两站=e0250g 库引）。
+- **③L2 [+0x3c]＝本地玩家白掩码（库引闭合）**：e0259 字段表＋FUN_6f233df0 初始化器复钉（54 条：movzx word [0x6fbe4238+0x28]→call 0x6f1c3330→本机玩家记录；test [map+0x24],1→置位支 0xffff（u16 −1 全开）；观察支 call 0x6f039860(esi+0xf0)→≠0?0xfff（12 玩家域）:mov cl,[esi+0x30]→shl ax,cl）→store u16 [+0x3c]；[+0x3e]=联盟掩码 [player+0x2e0]／[+0x40] OR 累计——EV3「业务名未证」翻面闭合。
+- **④L3 '+w3a'＝JASS/native 对象全域父 tag**：0x6f0219a0 体复钉；56 E8 调用站站窗直解码（push imm32@st−5→mov ecx,own→call 0x6f0308c0）完整桩形 54/56；子 tag 全集 54 枚＝'+' 族 28（+evt/+frc/+gam/+grp/+loc/+ord/+ply/+que/+qui/+qum/+rct/+snd/+tac/+tex/+tid/+tml/+tmr/+trg/+w3i/+Epr/+Wue/+Wup/+cst/+dlb/+dlg/+ldb/+mbi/+mdb）＋AI 6（AI-1/AI-U/AIcs/AIgp/AItr/AIts）＋B-Ro/CMsk/Cdet/Csha＋X 效果 6（XErc/XHbz/XIct/XOeq/XOre/Xbli）＋ally/bExp/ddmg/gcch/gccm/ghth/hdlr/scal/tcnd/uref＝脚本对象全域（trigger/timer/quest/sound/rect/loc/group/force/player/effect/boolexpr 全谱）；'w3a' 字面展开无字符串证据＝引擎内部命名登记（父='+aga'＝e0211 Z1 库引）。
+- **⑤L4 通知族**：键三件＝常量 getter 2 条体；FUN_6f66ea60＝创建旗查询体（0x10000/0x80/0x8000000 三掩码站在体＝e0250 读法复钉；E8 144＋E9 1＝查询体族主力，e0240 沿留面闭合）；FUN_6f67ceb0=or [unit+0x20],0x40／FUN_6f67d180=and ~0x40 各 2 条共享尾 jmp 0x6f67fc20；FUN_6f3c5870＝'Ablr' 键能力建（66 条 SEH；头段 call 0x6f3f7fb0→call 0x6f0219f0 tag 节点解析＝e0239 同形；唯一调用者=同步体缺支 0x6f41da3c）；FUN_6f46dd80＝挂通知体 260 条（[ability+0x20] bit0x40 门→[vt+0x1e0]…；52 调用者）；FUN_6f471160＝摘除核 204 条（bit8 门→or bit8→订单队列走查…；211 调用者）；FUN_6f46f440=FindAbility 库引 E-0308（复验 937 站）；同步触发面＝宿主 0x6f64c990（E8 2 站 0x6f65362b/0x6f66ce67）：[ability vt+0x368] 门→FUN_6f66ef30 kind 选择器（返 1/2/3）→cmp kind,2→sete dl→FUN_6f41da10(ability,kind==2)→三臂 FUN_6f67ceb0——EV3 BUILD_SYNC_CALL_SITE 宿主面闭合。
+- **⑥L5 借出函数 [mgr+0x10]＝FUN_6f02f040（库引闭合＋复钉）**：解析器全体 51 条（[0x6fbc5fb0] Ipse→+0x10 槽缺省 0x6f102450 被覆写装机 0x6f02f040＝e0239 未决①；体=[0x6fbb82bc] AGILE 表→hash [ebx+4] 经 FUN_6f17a710→桶链走查 {+4 hash,+0x18 tag}→miss 0x6f102450/hit FUN_6f03a760→FUN_6f03a170 自由链 pop vt=0x6f95288c q＝[q+0x10]=请求 tag＝e0211 增补Z 逐站复钉）；q vt 0x6f95288c 19 槽——slot17(+0x44)=0x6f0f3350 包装体（[q+0x50] 写→FUN_6f0f2f00→尾 call FUN_6f0f3470 发事件核@0x6f0f337a）＝e0239 未决②读法精化（虚槽宿主＋委托核两层，非勘误）；FUN_6f1012b0 30 条复钉（[mgr+0x10] call→edi=q→EDX≠0 vt+0xc→栈参≠0 vt+0x44→ret q；调用方取实例=[q+0x54]）＝借出链全链闭合；EV3「借出函数体静态不可达」注记翻面（函数体恒在镜像，BSS 装机值属运行期）。
+- **⑦L6 四界 provenance 库引闭合**：FUN_6f724e60 全体恰 4× call FUN_6f7203e0（T(n)=128·(n−256)，e0250 同源库引）＋e0298 §326 分派器/§582 装载站——四界值＝地图运行期数据＝显式输入域沿守（产品 MapDomainRect 同源承载 R38/R43）；零新取证需求。
+- **⑧L7 FUN_6f473080 死码定谳**：E8/E9/.text imm/全文件 imm 四通道全零（完备性论据同 EV3 ④；vt 表项属全文件 imm 通道＝无虚调入口）＝EV3「第二死码候选」升格定谳；体 19 条复钉（[实例 vt+4] dispose＋FUN_6f04d1f0 池归还＝E-0017/E-0115 库引）；FUN_6f473a10 四通道沿守复验全零；死码两候选 vt 带零出现。消费边界＝零消费零转录。
+- **⑨L8 bit15＝玩家 15 位与渲染上传位共用（四站复钉）**：写通路 SetBlightLoc 0x6f1f3f80 u16 位移复钉（mov cl,[player+0x30]→shl dx,cl→movzx＝slot≥16 位移出=0——R152 位级库引）→bits0..15=玩家 0..15；清写 FUN_6f2334f0 AND 0x8000＝玩家 15 腐地不可经清路清除（怪癖登记）；噪点 FUN_6f2322b0 0x7fff 避让；上传 FUN_6f233dc0 mask=u16(+0x3c)|0x8000 强制＝渲染参与位——同槽三证＋避让第四证＝共用定谳；白掩码 0xfff 制下 bit15 仅由上传强制位呈现；FUN_6f770710 渲染消费深体沿留。
+- **落码契约 C-B15..C-B23**（交纯消费写码窗）：C-B15 GEN-VT 注记勘正（vt 3 槽表＋CEffectBlight 30 槽身份表）；C-B16 L1 bit4 机制（三键常量表＋置清对站级＋gate bit4==0 形）；C-B17 L2 白掩码三臂式；C-B18 L3 '+w3a' 54 子 tag 表；C-B19 L4 通知族站级（键三件/66ea60 式/ceb0-d180 薄对+共享尾锚/3c5870 头段/46dd80/471160 门/同步宿主+66ef30）；C-B20 L5 借出链闭合注记；C-B21 L6 四界同源注记（零新代码）；C-B22 L7 死码定谳注记；C-B23 L8 bit15 共用常量登记。
+- **号位史**＝开工（HEAD=c5520b9f 末节 R172）初认 R173；台账 blob 构造前重读 HEAD 末节终核（R171/R172 均班中他窗落库，认领未落任何提交＝保号）；他窗在途件（TIMER-EV3 crates 与共享文档工作树、HUD 残面）零触碰零卷入。全量未跑（多窗口令 2026-12-05；纯取证零 crates/ 无验证门）。
+## R174（2026-12-08 FHDRV-EV3 对局线纯取证窗：E-0313 增补（FHDRV-EV3）＝增补（FHDRV-EV2，R171）§H 沿留十件定谳＝⑩slot10 逐句①wf 树挂接体②帧数据[1] 负值域下游③剪裁推弹三体④视口四值写方⑤第二构造通道⑥FUN_6f009410/0x6fbe6394 域⑦0x6f09d3 域⑧FUN_6f098c20⑨slot12 选圈边界体；零桥探针 14/14 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **认领**：本窗消费「增补（FHDRV-EV2，R171，提交 47cd698c）」§H 沿留十件一次铺满。文件面＝docs/evidence/e0313.md 增补（FHDRV-EV3）节＋probe/summary e0313h-fhdrv-ev3-*（探针 sha256 19a8d539…63a7f34／摘要 128,305 B 双跑同哈希 558d23f5…7610d10）＋任务记录 battle-fhdrv-ev3-20261208.md。HUD-EV7（R172，c5520b9f）与 BLIGHT-EV4（R173，7b97df4c）相继先落保号，本窗两轮让号实取 R174（首轮共享三文档 blob 自陈旧基 c5520b9f 构造＝2eae6de0 卷入回退 7b97df4c 段落，提交后逐行核捕获，本提交为修复重放）。
+- **⑩slot10**＝世界拾取门逐句闭（体 144 B）：五句链＝事件坐标 [evt+0x24/0x28]→FUN_6f0bd460(wf+0xb4 布局子对象,&u_v) 矩形谓词→[wf+0x1c4]==0∧comiss [wf+0x390],[0x6f98dffc] jb 门→FUN_6f36ec40 世界拾取→FUN_6f0a22b0 CFrame 槽10 自测→三查询 OR；门常量字节钉 8fc2f53d＝0.12f（e0335 读法坐实）；FUN_6f36ec40 E8 恰 2＝0x6f368457（slot10 体）＋0x6f36f243∈FUN_6f36f210 ＝缓存坐标世界拾取第二臂（读 9e04/9e0c ca 臂坐标缓存，e0244 点源同域）；[wf+0x1c4] 写方＝门翻转体 FUN_6f34ebd0（0x6f34ec3d，arg0≠0→=1）＋FUN_6f36ec40（0x6f36ef68）＋wf ctor 零初（0x6f35f142）；slot10 派发＝帧树递归分发 0x6f0996e0（e0335 维持）。
+- **①树挂接体**＝LAYERNODE 机制图：池实例 0x6fbb9e38（FUN_6f04d150 池分配法）＋分配器 FUN_6f099940（{+0 vt 0x6f95a5b8,+4=0,+8=0,+0xc=0}）＋FUN_6f09b040（第二分配+挂接候选；E8/E9/imm32 全镜像恰 0＝真死码候选）＋FUN_6f098f50＝子对象换挂体（LAYERNODE 构造＋全局登记链 0x6fb66300 头插〔站 0x6f098fe2〕＋旧子 [+4] 引用计数−1→0→vt slot0 析构＋[node+0xc]=新子；E8 唯一 caller 0x6f0a1879∈FUN_6f0a1870）；CFrame 槽54＝FUN_6f0a1870（74 B）＝卸载/清理语义体（FUN_6f098f50＋FUN_6f09ef60([+0x160],[+0x164])＋delete [+0x160]＋清 0）＝R171「槽54 卸载自摘」精化。渲染根类：vt 0x6f95a5c0 全镜像构造站恰 10；ctor 0x6f097050（基构 FUN_6f055c90→vt→[+0xc]/[+0x10]/[+0x18] 零初＋0x6f0970b4 [+0x1c] 写站）＋FUN_6f097b60（EH 形）；vt 槽值补读 slot0=0x6f031fb0/slot6=0x6f09ca30/slot7=0x6f09d000/slot8=0x6f09cf10/slot9=0x6f099210；setter FUN_6f09c9f0（旧≠arg→[旧+0x74] slot29→写 9d88→[新+0x70] slot28→清 9e18）经 slot6=0x6f09ca30（arg0==0∧[9d88]==this→清 0 包装）虚派发安装（E8 零＝vt 面）。walk 子链 [+0x1c] 写方普查＝帧域 [0x6f097000,0x6f0a2000) 恰 13 站全构造器零初（mod=01/02 全形；运行期头插站零；界＝SIB/lea 间接未扫沿留）。wf 三 0x1c 节点＝层记录非 LAYERNODE（SMemAlloc(0x1c,名 0x6f98deb0,行 0xa8f/0xa90/0xa91)→FUN_6f0ca900 {[+0]=arg(1),[+0x10]=0x40}；E8 恰 6＝0x6f0a2c20×1＋wf ctor×3＋FUN_6f39a680×2；存 [wf+0x16c]/[+0x170]/[+0x174]；[+0x170]＝slot12 选圈边界体消费）。
+- **⑤析构通道翻案**＝FUN_6f361130（43 B）地址全镜像恰 1＝.rdata 0x6f98dcd4＝wf vt slot1（e0335 模式族 slot1=dtor 族对合）＝vector deleting dtor 包装（call FUN_6f3602f0→arg&1∧this→FUN_6f1205ce(this,0x6f950b70,−1,0) delete→return this）；FUN_6f3602f0（921 B）＝wf 析构核（0x6f36031b＝析构入口置基 vt 编译惯形）——EV2 §E「第二实例构造通道静态不可达候选」翻案＝析构通道（slot1 虚派发静态可达）；EV2「恰 2 构造站」读法勘误＝0x6f35effe 唯一构造站＋0x6f36031b 析构置 vt 站。
+- **⑥FUN_6f009410/0x6fbe6394**＝FUN_6f009410（63 B；E8/E9/imm32 全零）＝命名资源获取壳（FUN_6f35e4b0(this=0x6fbe6394,&out,0,名 0x6f98deb0,行 0xf62)；[ebp-4]=0x80；尾 push 0x6f947bf0→FUN_6f77121f＝懒初始化/注册臂候选）；地址＝.rdata 函数表项 0x6f94f514（0x6f0092e0/380/3a0/3c0/3d0/450/560 连排函数表）＝间接派发面；0x6fbe6394＝固定地址单例（读站恰 4＝FUN_6f009410 自站＋0x6f36b0d5/0x6f36b8e7 push＝FUN_6f113230(this,index=[0x6fbe6390]−1,键,&out) 注册表查询＋0x6f947b?? 域第三站）；0x6fbe6390/0x6fbe6394/0x6fbe63b0＝CGameUI 单例指针 0x6fbe6350 邻域注册块。
+- **③剪裁推弹三体**＝FUN_6f098690（65 B，E8 恰 1 复钉）＝归一 (u,v) 计算体（门＝ucomiss [0x6fbb9e1c FPS 轨],[0x6f950d84=0.0f〕＋lahf/test ah,0x44/jnp 等值早退；out_u=[this+0x70]·FPS 轨、out_v=([this+0x6c]+[this+0x70])·FPS 轨；早退支保持预置 (0,1)）；FUN_6f78a1d0（71 B 叶体，E8 恰 2 推/弹对称复钉）＝矩形→视口四值换算写方（out[0/2]=rect[0/2]÷0.8f〔0x6f97b49c〕、out[1/3]=rect[1/3]÷0.6f〔0x6f97b498〕）；FUN_6f0e3980（86 B，零 E8）＝设备视口壳（6 浮参栈转发 [0x6fbc5420] 渲染设备单例 vt+0x48，ret 0x18）。
+- **④视口四值写方翻案**＝DAT_6fbb9e28..34 写方＝FUN_6f78a1d0 经 edx 指针形参（走查体推支 0x6f099354/弹支 0x6f0994d6 mov edx,0x6fbb9e28 字节复钉 ba289ebb6f×2）；值＝换入后帧数据矩形 A÷0.8f（x）÷0.6f（y）；全形零直写维持（abs＋16B/qword 覆盖形＋byte 形）＝间接写域闭；读站＝走查体自身（推 movss×4＋弹 movss×3＋edx 装载×2）。
+- **⑦0x6f09d3 域**＝单体 FUN_6f09d2b0（235 B；域内 55 8b ec 头恰 1）——三 ret 0xc 出口＝同一体三返回路径（EV2「0x6f09d3 域清理体」复数读法精化）；三分支＝[esi+0xc]/[esi+0x10] bit0x40 旗域状态机（or 0x40 置位支/and ~0x40 清位支/门支），每出口 mov dword [0x6fbb9e18],0＝状态迁移清走查块 dt；callees＝FUN_6f09c840/FUN_6f09ca50（子帧链递归体 e0121）/FUN_6f098390/FUN_6f098780/FUN_6f0984e0；调用面＝走查邻体循环站 0x6f0991c6。
+- **⑨slot12 选圈边界体**＝FUN_6f3621e0（298 B，E8 恰 2＝slot12 内 0x6f3682fd/0x6f368330 复钉）＝[wf+0x170] 层记录消费体（ecx=[wf+0x170]→FUN_6f0cae90 门→FUN_6f0cae80＝[ecx+0xc] getter；arg≠0 支＝遍历 [wf+0x30c]×0x18 步记录→FUN_6f186fc0；arg==0 支＝FUN_6f1b9690 查找→FUN_6f037350 槽域→'lga+'〔0x2b61676c〕Agile tag 门→[+0x20]==0 门→call [esi vt+0xb4]（slot45）→引用释放）；FUN_6f76f550（15 B）＝FUN_6f771060→FUN_6f73c950 image 转发壳（E8 恰 9＝slot12 头 0x6f368219 FUN_6f76f550(this=[wf+0x300],1)＋FUN_6f3702a0×3＋选圈每帧站 FUN_6f637630＋FUN_6f67b030×3＋FUN_6f6bdbb0）；[+0x664]/[+0x660]＝image handle 槽（−1 哨兵）：mod=02 写站恰 6/9 全为 slot12 头/尾 −1 写＋他类同偏移；16B/movq 覆盖形零站＝发射期置值面零＝wf 类尾支死支候选（界＝SIB/lea 间接）；slot12 尾窗补钉＝[+0x664]≠−1→FUN_6f0a2800(eax,eax)（槽4 矩形查询壳 e0223）＋[+0x660]≠−1→FUN_6f363350(wf,handle,0)（四路跳表 0x6f3633c8，case 触 [+0x354] 天空模型记录槽）＋复位 −1＋尾跳 0x6f3accf0(ecx=wf+0x254)；[wf+0x300]＝image handle 主槽（ctor 零初 0x6f35f237＋FUN_6f36d700 ×2 安装体候选＋他类 24 站）。
+- **⑧FUN_6f098c20 翻案**＝walk 全树递归计数体（73 B）：(this,pCounter,dt 浮参透传)——inc [pCounter] 每节点恰一次＋[this+0x1c] 子链递归（自递归站 0x6f098c43）；E8 恰 2＝自递归＋FUN_6f09be30 层回调站 0x6f09beb5（push pCounter＋dt=0.0 初装）——EV2 H.4「帧时差测量体」标签勘误。
+- **②负分数下游**＝FUN_6f0a2300 尾窗（0x6f0a231a..0x6f0a234c）：ecx=[+0x140] 先取→movss [esi+0x13c]=p2（分数 0→负）→p3 16B→[+0x12c..13b]→test ecx→FUN_6f190170(arg=[ebp+8]＝p1＝[wf+0x23c] 派生 dt 值)——**遍历带 p1 非负分数**（EV5 §C 「FUN_6f190170(dt)」未辨参勘误）；FUN_6f190170（23 B，E8 恰 1 复钉）＝movss 透传壳→FUN_6f18f030（背景子件遍历 e0216 维持）；[+0x13c] 读站普查恰 106（CFrame/wf 域主读者＝FUN_6f0a27a0〔0x6f0a27dd〕＋0x6f094a00/0x6f094be0；余他类同偏移）；slot46/47 体零 [+0x13c] 读站＝「布局钳制读负分数」负观察。
+- **勘误/翻案清单**＝①EV2 §E 第二构造通道→析构通道②EV2 H.4 FUN_6f098c20 标签→全树计数体③EV5 §C FUN_6f190170 实参→p1④R171 槽54→卸载/清理语义体⑤FUN_6f36ec40 callers 字节复钉＋第二臂身份⑥EV2 节点族 4 站精化＝0x6f00941b 非分配站⑦slot12 尾段补钉 [+0x660] 支。
+- **沿留**＝SIB/lea 间接的 [+0x1c] 头插与帧域外写站；LAYERNODE vt slot1=0x6fa6e7a0 形态；0x6f94f514 函数表宿主＋FUN_6f77121f 语义；FUN_6f35e4b0 深体；FUN_6f36d700/slot45/FUN_6f363350 四路 case/FUN_6f186fc0/FUN_6f0a27a0 体级；0x6f094a00/0x6f094be0 容器身份；FUN_6f09d2b0 bit0x40 业务名；FUN_6f39a680 容器身份；FUN_6f78a1d0 除数 0.8/0.6 语料出处。
+- **验证**＝探针 14/14 双跑同哈希（558d23f5…7610d10）；纯取证窗零测试面；evidence_index_format 主目录实跑绿（读数见任务记录）；全量未跑（多窗口令 2026-12-05）；账目＝e0313.md 增补（FHDRV-EV3）节＋EVIDENCE E-0313 行 token（+38 B）＋TRACKS ⓪ R174 段（BLOBFILE 修复重放自基 7b97df4c 字节构造、锚唯一预验、CR 恰 1 守恒）＋台账本节＋任务记录工作树直列。
+## R175（2026-12-08 HUD-W8 对局线纯消费写码窗：E-0333 消费注记九＝增补（HUD-EV7，R172）落码契约 G1–G5 五件消费＝槽14 双进入形＋'AUnP' 创建链五站＋建帧链＋栏体矩形缺省面＋深体结构面＋Draw 执行台面；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：本窗消费「增补（HUD-EV7，R172）」交付面五件全量（纯消费；文件面＝`game_hud/{frame_slot14,aunp_factory,frame_chain,panel_ctrl}.rs`＋`game_hud/minimap/draw.rs`（新）＋`game_hud.rs`/`game_hud/minimap.rs`（mod 注册）＋`tests/battle_hud_e0333h.rs`（新套件）＋`docs/evidence/e0333.md` 消费注记九（直列追加）＋EVIDENCE/TRACKS/台账（BLOBFILE 自 HEAD=1776e9a7 字节构造）＋任务记录 `.zcode/plans/battle-hud-w8-20261208.md`（工作树直列））。R172 沿留三件（'AUnP' 运行期 create 派发生成器虚调面/Data.h 0x8fc 类完整身份/FUN_6f0faac0 消费面）＝取证域沿留未消费。
+- **G1**＝`frame_slot14.rs`：槽14 默认体＝slot4 转发 thunk 5 条转录（`jmp [vt+0x10]`；与摘要实测列表逐条对拍）＋.rdata 站 87/CFrame 基表 0x6f95a760/覆写类不在共享集＋thunk 带三形（纯转发/捕获覆盖 0x6fbb9d84 cmovne/焦点链体 FUN_6f09b7e0 28 条）＋覆写形基体先行返非零即出＋运行期两进入形＝①单帧派发计划 [`dispatch_single_plan`]（FUN_6f09b490 事件泵唯一调用站 0x6f09b50d→FUN_6f09bb60 站序：evt 掩码门 [esi+0x14]×[esi+0x18] not/test→捕获帧 [0x6fbb9d8c] 槽7(1) 通知→焦点链 [0x6fbb9d80] 缺省/[0x6fbb9d90] cmovne 优先→push evt; call [vt+0x38]@0x6f09bbb6→恒返 1）②树走查 [`tree_walk`]（FUN_6f0b8470→FUN_6f0b7fd0 站序：预处理 FUN_6f058560→事件拷贝 [ebx+0x8d4]→[ebx+0x168]=1→[ebx+0x8ac] 子帧数组×[ebx+0x8b4] 计数环 call [child vt+0x38]@0x6f0b8073 返非零断→命中写 [ebx+0x16c]＋旧焦点 [vt+0x60]（slot24）通知）。门极性/捕获链参与序＝显式输入沿留（38 条体未全解码）。K14 改写承载＝两形均经 call [reg+0x38] disp8。
+- **G2**＝`aunp_factory.rs`：五站链全锚＝①CRT init（FUN_6f010c00/表站 0x6f95002c/池 ctor 0x6f04d0a0(0xb4,0x10)/实例槽 0x6fbea8b8/单例 [0x6fbea8b4]=vt 0x6fa175e4/atexit 0x6f77121f）→②boot 注册（FUN_6f58c430→FUN_6f0308c0 own='AUnP'/parent='AInP'；带 FUN_6f1c9460 137 whole=116 纯 call＋尾跳 0x6f2605c0；callers={FUN_6f1c1cb0,FUN_6f1ce5d0}；子带 FUN_6f4692b0→站 0x6f469571）→③工厂三槽 {create=0x6f575180,destroy=0x6f56c590,recycle=0x6f567770}＋单例 getter FUN_6f57c8a0→④create 体 FUN_6f578ad0（池 0x6f04d150 tag −2/模板串 0x6fba1354/基 ctor FUN_6f3cb090（超基 FUN_6f3cac90/vt 0x6f99c908/FloatMini vt 0x6f96fd80@+0x6c,74,7c）/记录 vt 0x6fa175f4/清 +0x98,+0x9c/FloatMini@+0xa0/[0x6fbb81d4] 0.0f→+0xa4/清 +0xa8）＝[`CREATE_RECORD_FACE`] 位型向量→⑤slot1 池回收 FUN_6f04d1f0/slot2 0x7f 填充形 FUN_6f04d0f0；记录侧＝vt 0x6fa175f4（96 槽）slot7（[vt+0x1c]）=FUN_6f57e900 tag getter（对合施加臂）＋记录 vt 写站恰 2（create 体＋孪生置位体 FUN_6f556240 零 E8）。运行期 create 派发＝生成器虚调面＝R172 沿留（[`create_chain`] 显式注入面）。
+- **G3**＝`frame_chain.rs`：双哈希映射注册全锚（CGameUI ctor FUN_6f349fa0 站 0x6f34a2f5/0x6f34a314→FUN_6f090bd0/0x6f090c90→映射 0x6fbb9d24/0x6fbb9d4c；注册体内站 0x6f090c02/0x6f090cc2；查/插 FUN_6f092050/6f091800）＝**表1 0x6fb69720×20（菜单对话框族）＋表2 0x6fb69810×19（对局 UI 族）**、条目 {名,fn,0}×12B 相位锚定＝表基起步进读；已钉条目 'ResourceBarFrame'→FUN_6f348db0@0x6fb69828＋'UpperButtonBarFrame'→FUN_6f348090@0x6fb69820；查找器 FUN_6f090e30/0x6f090e90（命中 [node+0x18]/出参 [node+0x1c]=0；miss→缺省表 0x6fb66230 空/0x6fb66248 21 型）＝[`find_factory`]（条目册显式输入）；实例化 FUN_6f090750（call eax@0x6f09079c→slot55 [vt+0xdc]@0x6f0907c3、失败 [vt+0xd8](1)）＝[`instantiate`]；工厂 FUN_6f348db0（push 0x53/0x164→Storm!401→FUN_6f383c30；file ui/CResourceBar.h）全锚；**栏体矩形缺省面**＝(0,0)＋fdf 宽高 0.33828125×0.0218（[`resource_bar_default_rect`]；宽高与摘要行机械解析对拍）＋屏上锚负结论三通道承载（Anchor 恰 8 全在子模板/实例化链零锚/锚原语 347 站 146 宿主）＋CFrame 基 ctor FUN_6f0b8c00 几何零域 [+0xa0,+0xb4)；**E-0165 旧统读精化注记**＝hudframes::REGISTRY 39 项＝表1+表2 连续承载（`tables_contiguous` 恒等对拍）。
+- **G4**＝`panel_ctrl.rs`：真体边界承载＝[0x6f3655d0,0x6f36683a) 1191 条（ret 0x14@0x6f36683a）＋数据尾 212 条伪指令（whole 1403＝4 项跳表 0x6f366840＋254B {0,1,3} 查表 0x6f366850、首六字节 00 03 01 03 01 03 逐字节机械对拍）＝**K16 读法翻案承载**；七表惰初始化位族（[0x6fbe644c] 位 1/2/4→A 族 TSHashTable 0x6fbe642c/50/70（ctor FUN_6f35e510/vt 0x6f98de38/init FUN_6f0caea0/atexit c00/c30/c70）＋位 0x40/0x80/0x100/0x200→B 族 0x6fbe649c/bc/dc/fc（ctor FUN_6f35e570/vt 0x6f98de50/init FUN_6f364ef0/atexit c50/bd0/bb0/b90）＋三色 0x6fbe6490=0xffff0000/6494=0xff00ffff/6498=0xff000040）＝[`lazy_init_plan`]/[`ensure_table`]；网格查询族全表（FUN_6f0cacd0×6/6f0cac40×5/6f0caea0×6/6f36a930×3/6f36a9a0×4/迭代器 FUN_6f362680×6）＋计数门三（0x6fbe6448/646c/648c）＋tag getter call edx＋类型门 FUN_6f02fbf0＋5 间接站＋几何段三原语＋钳常量锚；四路派发＝[`dispatch_arm`]（查表值→跳表臂入口；越界 None）＋[`lookup_value`]（254B 表内容宿主供给显式输入）；结果装配 {1,2,3}＝[`result_a`]/[`result_b`]/[`result_three`] 站级（分支条件显式输入＝逐式语义沿留）＋entry 写 [esi+8]＋唯一调用方 FUN_6f366950（站 0x6f366a3d）。
+- **G5**＝`minimap/draw.rs`：门矩阵三门（[+0xb0]&3≠0/[+0x624]==0/[+0x1cc]==0）＝[`gates_open`]＋早退面 {FUN_6f0e44a0,FUN_6f0d0af0,FUN_6f771125}（emu S2/S3/S4 实测列表机械对拍）；**四角片段差积式**＝[`corner_fragments`]（hdx=0.5·(m0·dx+m3·dy)/hdy=0.5·(m1·dx+m4·dy) f32 逐步→[+0x584]/[+0x590]/[+0x59c]/[+0x5a8]）对 emu 实测 12 浮位型逐位相等＋与 H12 [`viewport_corners`] 同值域互证＋z=−1 直通/裁剪环 0x6f3a3382·min max 环 0x6f3a3450 锚；**alpha 脉冲**＝H13 [`alpha_pulse`] 单源对 11 向量位型全等（T=2.0 八＋T=1.0 三，机械解析自 emu §3）＋复位站 0x6f3a3a5b（[`pulse_reset`] t≥2.0→[+0x404]=0；NaN 不触发）；**通道写站点表**＝通道1 三写（底色 0x6f3a36dd/脉冲 0x6f3a37d1/尾段恢复 0x6f3a3fec）/通道2 四写（0xffffffff 0x6f3a36f0/组色 0x6f3a3821（[+0x23c+4g]）/视口贴图 0x6f3a3a99（[`viewport_texture_color`]＝[+0xac] 低字节|0xffffff）/尾段 0x6f3a3ffc）站全锚（注册源＝e0333.md 增补①节——两摘要不载站点表）；**pass1/pass2 真语义（K17 翻案读法落码）**＝[`pass_filter`]（[+0x2e4] 外置计数数组/组点表 [+0x2FC+0x10g] 步距 0x10/16 组；门 0x6fbe6584==0→全绘旗不置 pass2 全跳 0x6f3a3935/门≠0→绘 z==0 点（[`z_eq_zero`]＝ucomiss+lahf+test ah,0x44+jnp 位型 outcome：equal 取/−0.0 equal/NaN 不等）z≠0 置旗跳过（0x6f3a3896→0x6f3a3900 点环回非断环）；旗置→pass2 重走 16 组仅绘 z≠0（跳边 0x6f3a3a13））对 emu §5/§6 五组闸 fixture 实测总数机械解析全对拍＋S1 六次 [`ACCUM_VA`] 调用面；调用序锚＝[`FIRE1_SITE`] 0x6f3a31fe（恒等阵后 CGameUI 取用前）＋OUT_SEQ 73 项机械抽取＋EV6 §3 钉序对拍（见新观察）。
+- **消费中的新观察（档内精化注记；E-0333 档原文不改＝归属窗裁决）**：EV7「S1 调用序＝EV6 §3 钉序全含」按实测精化＝S1 fixture（73 项）中 0x6f0cb480 出现**恰 1**，而 EV6 §3 对该目标钉**两次**（0x6f3a3725 地形图＋0x6f3a3fc7 通道2 纹理列表提交）——通道2 提交站 fixture 条件未触发（纹理列表空＝显式输入域）；套件按**目标去重子序列**断言（33/34 逐目标有序全含成立）＋0x6f0cb480 计数恰 1 断言。K16/K17 消费＝产品按翻案读法落码，两候选归归属窗，他档原文零触碰。
+- **验证**＝新套件 `battle_hud_e0333h` 14/14（首跑 7 红自纠七则＝括号抽取「实测 [」锚定/末个 ] 收口/引号内逗号切分/T=1.0（原像）行前导浮点取段＋nan 直判/pass fixture z={} 集与「全 z≠0」「闸=0 z 全 0」无列表两形按行内 gate 构造等价组/通道站点表与 K17 行注册源改 e0333.md 增补①节（ROOT 基点）＋复位站在 emu 摘要/EV6 §3 钉序 0x6f0cb480×1 实测精化，实录任务记录）＋同域 14 套件全绿 EXIT=0（battle_hud_e0333 28/e0333b 12/e0333b_pins 0/e0333c 16/e0333d 18/e0333e 15/e0333f 12/e0333g 21/battle_misc_ui_flow_e0328 32/frameui_e0216 6/game_hud_e0209 8/game_hud_session_e0255 6/hudframes_e0209 13/mousehit_e0244 4＝205 测 0 红）＋lib `game_hud::` 19/19＋`minimap::` 1/1＋`cargo check -p war3 --all-targets` EXIT=0（触及件零新警告）＋rustfmt 八触及件幂等（新件 LF；`game_hud.rs` CRLF 被 rustfmt 翻转＝按原行尾机械恢复后复跑绿）；LNK1104 一次＝`--no-run` 循环第 2 轮收敛（共享 target 并发）。**全量未跑（多窗口令 2026-12-05）**；fontraster 门内套件未触及（零 font 域改动）。
+- **账目**＝docs/evidence/e0333.md 消费注记九（工作树直列追加，纯 LF 保持）＋EVIDENCE E-0333 行开发 token（BLOBFILE 自 HEAD=1776e9a7 字节构造、锚唯一预验、CR 恰 1 守恒、token 段 25 字≤45）＋TRACKS TR-BATTLE 概要行 ⓪ R175 段（BLOBFILE 同法、行头插式 newest-first 沿守、锚「⓪ R174 FHDRV-EV3」唯一预验、CR 恰 1 守恒）＋台账 R175 节（BLOBFILE 同法、台账纯 LF、尾追加、工作树他窗在途段零触碰＝仅 blob 提交）＋任务记录 `.zcode/plans/battle-hud-w8-20261208.md`（工作树直列）。号位史＝开工（HEAD=c5520b9f 末节 R172）认领 R173，班中 R173（BLIGHT-EV4 7b97df4c）/R174（FHDRV-EV3 1776e9a7，其 blob 竞速盲区经修复重放收口）两窗相继先落保号，本窗让号实取 R175（blob 构造前重读 HEAD=1776e9a7 末节=174 核定；认领未落任何提交＝让号干净）；他窗在途件（TIMER-EV3 待批窗/menuflow/mpq/ai/unit_anim/terrain_cliff_fallback/script_runtime/台账在途段）零触碰零卷入。提交后 `git diff HEAD~1 HEAD` 三共享文档逐行核他窗段落存在性（blob 竞速盲区五例在档——R174 窗本班即发一案并已自纠）。
+- **沿留**：'AUnP' 运行期 create 派发生成器虚调面／Data.h 0x8fc 类完整身份／FUN_6f0faac0 消费面（R172 沿留维持）；G1 门极性与捕获链全序（FUN_6f09bb60 38 条体未全解码）／FUN_6f0b8470 上游触发语境；G4 逐式语义与 254B 查表业务名（消费域窗）；G5 尾段 FUN_6f771125 体（E-0255 沿留维持）与逐点坐标→累积变换产品管线（基矩阵显式输入）；缺省装载体 0x6fb66248 21 型锚语义（居中机制面）。全量未跑（多窗口令 2026-12-05）。
+## R176（2026-12-08 BLIGHT-W4 对局线纯消费写码窗：E-0278 消费注记六＝增补（BLIGHT-EV4，R173）落码契约 C-B15..C-B23 九件消费；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV4）落码契约九件（注记类 C-B15/20/21/22 落产品注记
+  不造行为；机制类 C-B16/17/18/19/23 按证据落码）；文件面=world_runtime/
+  player_trig_geom/blight_core.rs（BLIGHT-W4 段＋C-B9/C-B10/C-B13 旧登记面勘正
+  闭合）＋tests/battle_blight_core_e0278.rs w4_* 六测扩展＋docs/evidence/e0278.md
+  消费注记六＋EVIDENCE E-0278 行消费 token＋TRACKS TR-BATTLE 段＋本节＋任务记录
+  .zcode/plans/battle-blight-w4-20261208.md。
+- **C-B15 GEN-VT 勘正**：GENERATOR_VT_SLOTS 3 槽表＋destroy/池管理两体常量＋COL
+  封界四常量＋EFFECT_VT_SLOTS 30 槽全表（套件测试期解析摘要逐值对拍）＋类记录锚
+  0x6f9add20；GENERATOR_VT 注记「slot11=FUN_6f472d90」退役＝勘误候选（值所在址
+  0x6f9adcc4=CEffectBlight vt+0x1c slot7）；EFFECT_VT_BASE 注记 COL 封界证实。
+- **C-B16 bit4 机制**：键三常量＋getter 三体＋CarryFlagProtocol 置清对（置位体
+  0x6f4718c0 42 条站级／清位体 0x6f46e570 16 条 push esi 无序言 true_host 修正）
+  ＋调用者面恰 2/6 站＋普查 40 站（测38/置1/清1）＋两建体 gate 站（disp8 形）＋
+  carry_flag_set_arg_branch＋消费语义四象限（bit4 置→actual=0；expected==
+  actual 静默语义对拍）。
+- **C-B17 白掩码**：white_mask_6f233df0 三臂（0xffff/0xfff/1<<slot＋shl 16 位
+  slot≥16 位移出）＋站五件＋white_mask_alliance_fields 联盟累计；C-B13「[+0x3c]
+  业务名未证」翻面闭合＝本地玩家白掩码。
+- **C-B18 '+w3a' 54 子 tag 表**：W3A_CHILD_TAGS 机械对拍＋非桩站恰 2＋父链
+  '+aga' 0x2b616761/根注册 0x6f021c8f/bExp/hdlr 库引锚；BLIGHT_PARENT_TAG 业务
+  名定谳（'w3a' 字面无字符串证据＝引擎内部命名登记）。
+- **C-B19 通知族站级**：create_flag_query_6f66ea60 谓词＋薄对/共享尾/callers＋
+  建体头段四站＋唯一调用者 0x6f41da3c＋挂通知 bit0x40 门＋摘除核 bit8 门＋订单
+  队列走查＋同步宿主 0x6f64c990 面（kind 选择器/三臂/call 表前 10）＝EV3
+  BUILD_SYNC_CALL_SITE 宿主闭合；FN_MISMATCH_NOTIFY 升格定谳。
+- **C-B20 借出链闭合注记**：FN_LEND_RESOLVER_6F02F040＋缺省 0x6f102450/覆写站
+  0x6f031d31＋站四形＋q vt 0x6f95288c 槽17 包装体 0x6f0f3350→委托核 0x6f0f3470
+  两层精化＋[q+0x54]＋处理器 0x6f0307e0＝全链闭合；EV3「静态不可达」翻面。
+- **C-B21/C-B22 注记**：FN_ANGLE_TO_WORLD_6F7203E0 常量＋四界核恰 4×call 同源
+  注记（零新代码）；FUN_6f473080 死码定谳升格注记＋FUN_6f473a10 复验沿守（零
+  消费零转录）。
+- **C-B23 bit15 共用**：四站常量（写三站 0x6f1f3f92/9a/a1＋清保留 0x6f233528/
+  噪点 0x6f232347/上传强制 0x6f233dcb）＋row_fill_clear 玩家 15 清路怪癖注记＋
+  blight_slot_mask EV4 复钉注记＋白掩码 0xfff 制下 bit15 仅由上传强制位呈现。
+- **沿留**：深 callee 十件（FUN_6f46bca0/FUN_6f037350/FUN_6f17a710/FUN_6f102450·
+  6f03a760·6f03a170/FUN_6f0f2fxx/FUN_6f0307e0/FUN_6f044150/FUN_6f039860/
+  FUN_6f1c3330/FUN_6f7203e0 体）＋键三件 SLK 语义名（'Babr'/'Ablr'/'Acrg'）＋
+  bit15 渲染消费深体 FUN_6f770710。
+- **验证**：battle_blight_core_e0278 32/32（w1..w3 沿守 26＋w4 新 6；表类三测
+  测试期解析 blight-ev4-static.txt 逐值对拍）＋同域四套件（battle_player_trig_
+  geom_e0327 7/7＋native_coverage_audit_e0211 15/15＋jass_tick_exec_e0211_e0231
+  30/30＋melee_e0278 10/10）＋cargo check -p war3 绿＋rustfmt 触及双件幂等（LF
+  守恒）；聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工（HEAD=2eae6de0 末节 R173 撞号版）初认 R174，班中 FHDRV-EV3
+  自修 1776e9a7＝R174（BLIGHT-EV4 的 R173 节随之恢复）＋HUD-W8 4b9897d1＝R175
+  相继先落保号，本窗两轮让号实取 R176（blob 构造前重读 HEAD=4b9897d1 末节=175
+  核定；认领未落任何提交＝让号干净）；他窗在途件（TIMER-EV3/菜单线窗）零触碰
+  零卷入。
+
+## R177（2026-12-08 TIMER-EV3 对局线纯取证窗：E-0231 增补（TIMER-EV3）＝TIMER-EV2 沿留九件＋TIMER-W3 新登记沿留定谳＝①[堆+0x48] 值源链双层闭合②[族+0x60] bit6 负结论③FUN_6f034f90 勘误翻案④pop 余段 tie-break 全形⑤fire 体逐句机械锁⑥0x6f043cac 体内站勘正⑦宿主A/B 上游双域闭合⑧0x6fbb82d4 CRT 299.0f⑨FloatMini 共享方法族＋eps=1e-4f 值域；零桥探针 static 40/40＋emu 19/19 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **判读材料**＝probe_e0231_timerev3_static.py（40 断言）→e0231-timerev3-static.txt（38,289 B，sha256
+  a99729d886a442aa327e3f66a7dd9f749e19d7db76582e130f61c6e4676f5388）＋probe_e0231_timerev3_emu.py（19 断言）→
+  e0231-timerev3-emu.txt（6,167 B，sha256 164536d5c96c3f01ed4ba742e90f976d96087d68c696188d6ade565ce0c147c2）；
+  双跑同哈希＋--check；Game.dll e04d1716… 班前复核吻合。查库命中即引＝E-0327 §①⑤＋E-0310 §⑤＋E-0309 增补五
+  ＋e0250g 常量窗＋E-0330 G2＋TIMER-ELAPSED-EV＋E-0253 增补二＋E-0269＋E-0239＋E-0250 事实B（零重复取证）。
+- **①值源链双层闭合**＝初装站堆 ctor FUN_6f02c790 0x6f02c836 `[堆+0x48]←*第1参`←FUN_6f031ce0 双站
+  push 0x6fbb8268→[0x6fbb8268]←CRT thunk FUN_6f001bf0（edx=0x12c）＝**300.0f**（emu EM7）＋维护=四微壳
+  0x6f036da0/db0/dc0/dd0 字节同形 `[容器+0x44]←arg`（=[堆+0x48] 间接形坐实）＋旁族 0x6f036de0/df0/e00/e10
+  `[容器+0x40]←*arg`（钟槽指针形）；引用四通道（E8/E9/全档 VA/RVA dword 对齐站）全零＋导出表排除
+  （nfuncs=1=0x6f0297d0 带外）＝静态不可达负结论带界＝EV2「0x6f036d80 四微壳 vt 槽归属」销案（非 vt 槽；
+  0x6f036d80 本体异族＝EV2 C 组窗起点 spill 勘正）；[reg+0x48] timer 带内恰 3 枚（ctor＋邻对象清零 2）＝
+  EV2 扫描窗起点漏 ctor 段勘误候选；堆 vt 0x6f952360/容器 vt 0x6f952358＝新钉。
+- **②bit6 负结论**＝[reg+0x60] 写站全集恰 5 枚（ctor mov 0／and ~1／or 1／FUN_6f035f30 mov eax／0x6f036230
+  mov 0）＋C6/C7 imm 形零＝bit6 静态置站=0；唯一嫌疑 FUN_6f035f30 eax（Agile 遍历域）。
+- **③重基体勘误**＝soft_sub 0x6f0528b0 返 eax=&dst（emu EM1 三向量）→FUN_6f034f90 `mov eax,[eax]` 读回差值＝
+  **node.due←soft_sub(due, 值源)**（EMU2 位级：12.5⊗10.0=2.5／9.9⊗10.0=引擎位型／data[0] 哨兵不变／值源不变/
+  [堆+0x44]++/count 不变）＝TIMER-EV2「node.due←data[0]」读法翻案；data[0] 三原语零写零读＝分配遗留槽＝
+  「data[0] 值域」沿留消解（TIMER-W3 余项闭合）。
+- **④pop 余段 tie-break 全形**＝`test ah,0x44+jnp`＝MSVC 浮点**相等**判别惯式→相等臂序号 sbb/neg（右<左选右）/
+  不等臂 comiss+seta（左>右选右）＝**due 最小堆＋due 相等才序号（u32）tie**；浮点算术零站＝sift 纯指针搬移
+  due 位型零漂移（EV2「±1ulp 弹链」=f32(9.9) 表示位型勘误候选）；返 eax=被弹旧根；sift-up FUN_6f032650 同构
+  （emu EM3 三向量：1ulp 0x3F800001 分序零漂移／相等 seq7 升根／stop 不换）。
+- **⑤fire 体逐句机械锁**＝0x6f043b70 重推导 134 行与 EV2 在档 133 行前缀全等零漂移（在档=0x190 窗截尾伪影，
+  截去 0x6f043cff ret 4）；键站全复核。
+- **⑥0x6f043cac 体内站勘正**＝func_start CC-walk 对 0x6f043cab=8b cc（mov ecx,esp modrm）伪命中——
+  0x6f043cac=fire 体体内 `mov ecx,esp; mov [ecx],eax`＝FUN_6f043670 栈槽建造站；零 E8/E9 直入＝EV2 D 组
+  窗起点（体内）勘正非独立函数。
+- **⑦宿主A/B 上游双域闭合**＝宿主B/A 各 E8 恰 4 站零 E9＝事件链 2 站（0x6f34d433 GameTick 桩 add ecx,0x14
+  载荷透传／0x6f34d413 AsyncIdle [esi+0x258] 门&载荷副本）＋**显式配对步进三站**（FUN_6f1c1f20 会话编排
+  0x6f1c207d/87 同体先 FUN_6f3551a0(0) 注销／FUN_6f2813ce 装载核域／FUN_6f2c3160 装载核入口——四指令交替
+  mov ecx,0x6fb593bc(0.1f)+call 宿主B+mov ecx+call 宿主A）＝会话/装载边界恒 dt 双族步进；注册键 0x6f3551a0
+  三通道钉值复核全合。
+- **⑧0x6fbb82d4 CRT 闭合**＝BSS＋写方 FUN_6f001e20（edx=0x12b）＝**299.0f**（emu EM6）＝宿主A 分层档块 dt；
+  disp32 接触恰 2 站全 R＋imm32 恰 7 站＝EV2 零 disp32 写站维持；宿主A 299 分块循环/尾步进全形（emu EM8
+  t=600＝微壳恰 3 调 &0x6fbb82d4×2＋栈局部 &t=2.0×1）。
+- **⑨FloatMini 宿主链**＝slot4/5/6/7 微体＋slot5 事件表查询形（宿主 +0x74 u32 门／+0x64 表／[edx+0x14]／
+  [edx+0x18]／[this+4]++）；零 E8＝vt 间接面；slot4 唯一间接宿主=0x6f044500 jmp thunk（自身零 E8）；vt 嵌入
+  slot4 15／slot5 19 站全 .rdata（CAgentTimer vt 0x6f95254c 族）＝共享方法族；FUN_6f037350=双域句柄表解析
+  （全局 **0x6fbe40a8 新钉**，−2 有效哨）；FUN_6f10a830 唯一调用方=slot4 本体；{+0x64,+0x74} 双读函数恰 4 枚
+  （slot5 宿主身份=沿留）。
+- **eps 值域定谳**＝0x6fb59394=1e-4f（raw 17b7d138 字节钉；E-0310/E-0309/e0250g 三档查库命中）；钳域 10 站
+  全 R／4 函数（0x6f042fc0／0x6f0430d0 双钳臂四站／0x6f043260／0x6f043b70）；FUN_6f043260=amount=max(amount,
+  eps)（emu EM5 三向量 0.0／5e-5→1e-4f、2.0 不动）＋fire 体 EM4b 端到端（末层 mod==0→延展 amount=1e-4f）＝
+  TIMER-W3「产品承载 0.0 登记面」勘正钉；0x6f0431a1=StartCore 体内中段伪站勘正（eps 域实为 4 函数 10 站）。
+- **fire 体四臂行为面**＝EMU4（A tier-flip 零副作用／B mod==0→1e-4f 延展＋离队旗落真节点／C 直发周期→120
+  重装＋9828/30 写站＋引用计数净零＋不触 one-shot／D mod<0→直发+清零 one-shot FUN_6f0434f0）。
+- **落码契约 F1–F6**＝F1 重基真读法（due←soft_sub(due,值源)+tick++，EV2 旧读退役）／F2 堆序真语义（due 相等
+  才序号 tie＋位型零漂移＋pop 返旧根）／F3 值源链（初装 300.0f＋四微壳间接面=显式输入域登记）／F4 宿主A 299
+  分块（299.0f 常量+显式 t）＋宿主上游双域（0.1f 恒 dt 步进注记）／F5 eps=1e-4f 翻面（产品 mod==0 承载 0.0
+  勘正）／F6 fire 四臂行为面（产品 execute_family1_fire 对拍输入）——交纯消费写码窗。
+- **验证**＝双探针实跑 static 40/40＋emu 19/19、两摘要 --write 双跑同 sha256＋--check 一致；纯取证窗零
+  crates/；evidence_index_format 主目录实跑绿；全量未跑（多窗口令 2026-12-05）。
+- **账目**＝docs/evidence/e0231.md 认领＋增补（TIMER-EV3）两节（工作树直列追加，纯 LF 保持）＋EVIDENCE
+  E-0231 行增补 token（BLOBFILE 自 HEAD 字节构造、token 段 ≤50 字）＋TRACKS TR-BATTLE 概要行 ⓪ R177 段
+  （BLOBFILE 同法、行头插式 newest-first 沿守、锚「⓪ R176 BLIGHT-W4」唯一预验）＋台账 R177 节（BLOBFILE
+  同法、台账纯 LF、尾追加）＋任务记录 .zcode/plans/battle-timer-ev3-20261208.md（工作树直列）。
+- **号位史**＝开工（HEAD=c5520b9f 末节 R172）初认 R173，班中 R173（BLIGHT-EV4）／R174（FHDRV-EV3）／
+  R175（HUD-W8）／R176（BLIGHT-W4）四窗相继先落保号，本窗多轮让号实取 R177（blob 构造前重读 HEAD=1baae3dd
+  末节=176 核定；认领未落任何提交＝让号干净）；他窗在途件零触碰零卷入。
+- **沿留**＝slot5 宿主对象身份（{+0x64,+0x74} 双读函数集恰 4 枚在档）／FUN_6f035f30 eax（[族+0x60] bit6
+  唯一嫌疑＝Agile 遍历域）／0x6f044500 jmp thunk 上游消费面／0x6fbe40a8 句柄表写方域／LoadGame 族钟恢复
+  真链（他机登记维持）／四微壳运行期实际调用者（静态零引用固有界）。
+## R178（2026-12-08 HUD-EV8 对局线纯取证窗：E-0333 增补（HUD-EV8）＝消费注记九（HUD-W8，R175）沿留五件定谳＝①槽14 门极性与捕获链全序②FUN_6f0b8470 上游触发语境③G4 逐式语义与 254B 查表 index 源④G5 尾段 FUN_6f771125 定谳与点坐标管线⑤缺省装载体 21 型锚语义负结论；零桥探针 115/115 双跑同哈希、伪码 11/11、零 REA 取证 job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **认领**：本窗消费「消费注记九（HUD-W8，R175）」沿留五件一次铺满。文件面＝docs/evidence/e0333.md 增补（HUD-EV8）节＋probe/summary e0333i-hud-ev8-static（探针 115/115，摘要 18,745 B 双跑同哈希 `7cfe1049…09c3769`）＋任务记录 battle-hud-ev8-20261208.md。号位史＝开工（HEAD=4b9897d1 末节 R175）初认 R176；班中 R176（BLIGHT-W4）/R177（TIMER-EV3 14e5c483）相继先落库，blob 构造前重读 HEAD=14e5c483 末节=177 核定，让号实取 R178。
+- **①槽14**＝FUN_6f09bb60 38 条全解码（钉 295c286635a44736 维持）：门极性＝〔evt+0x18〕&~〔evt+0x14〕≠0 ⇒ 早退返 1（钮态位全在兴趣掩码内才派发）；捕获通知三重门（F90==0∧钮态≠0∧F8C≠0）→F8C slot7(1)＋通知后 F90 重读；目标选择全序＝F80〔0x6fbb9d80〕＞F90〔0x6fbb9d90〕＞F8C〔0x6fbb9d8c〕（cmovne F90 优先、缺省 F8C）；push evt; call [vt+0x38]；恒返 1。
+- **②树走查触发域**＝FUN_6f0ba100（52 条 `push esi;mov esi,ecx` 形＝55 8b ec 回扫盲区坑；零 E8＋52 张 .rdata 虚表共享 vt 槽体）→[+0x8c] 4 位层循环→FUN_6f0b8470（79 条；池节点 [this+0x18c+12·idx] 插装＋失效旗×5＋[parent+0x168] 门）→FUN_6f0b7fd0 树走查→尾 vt slot11；0x6f0ba0f0＝13 字节 thunk（[ecx+0x90]=1→jmp slot26）＝事件泵 FUN_6f09b490（单帧派发域）之外的第二触发面。
+- **③G4**＝254B 查表 index＝selector−2（[esp+0x4c]=param_3[7]&0x3ff；add −2＋ja 0xfe 界）；有效表 255B（0x6f366850..0x6f36694E，末字节 0x02＝EV7 extent 修）；跳表序 {cls0=0x6f366494 FUN_6f2760d0 臂, cls1=0x6f366440 FUN_6f2762b0 臂（0xdd→落 cls0 重试）, cls2=0x6f3664e5 FUN_6f276210+6f276170 两段臂, cls3=0x6f36656e 无查询}；selector 2→cls0、4/6→cls1、0x100→cls2、余→cls3；臂头尾 FUN_6f359d40/6f358930＝[CGameUI+0x288]+1/−1；A 族三表＝NTempest::CPriorityQ<SpriteHit>、B 族四表＝CPriorityQ<SpriteHitWar3>（Ghidra 模板名直证）；几何段两支（固定距点／地面射线交点＋地图界 ±64 钳＋地面 Z）；网格查询族计数门 {1,2} 排水／复位重查询；结果装配 {1,2,3}＋result==1 ⇒ cursor_info[2]=entry。
+- **④尾段翻案**＝FUN_6f771125＝VC /GS `__security_check_cookie`（4 条：cmp ecx,cookie 0xbb40e64e@[0x6fb6a774]; repz ret; jmp 0x6f771c63 `__report_gsfailure` int 0x29；rel 站 17320）＝E-0255「Draw 尾段」翻案＝编译器 epilogue 非管线；点坐标管线＝两累积站（0x6f3a38e5/0x6f3a39fb）3×movdqu 装状态块 [ebp-0x170]（基矩阵区 [ebp-0x1a0/190/180]，头段 movups 初装；M(+0x750) 读站 3 同域）→FUN_6f1ab2d0(ecx=状态块, 栈参=[ebp-0xfc])。
+- **⑤装载体负结论**＝0x6fb66248 21 条目统一两步形（Storm!401 分配＋单 ctor；19 枚 ctor；entry[0]=4 条 thunk→0x6f0a9560）；全 21 体零锚原语（0x6f0bd8a0）零尺寸原语＝缺省装载体无锚语义；「顶中居中」机制面＝装载体外沿留收窄；0x6fb66230＝finder① 缺省表非全零（EV7「空表」读法修＝K18）。
+- **落码契约 H1–H6**（槽14 门与捕获链修面／树走查触发链注记／254B 表 selector−2 界与四臂全表／cookie 核非功能注记／点管线基矩阵承载／装载体负结论注记）交纯消费写码窗。勘误候选 K18（0x6fb66230 非全零＋254B→255B extent）。沿留＝[ebp-0x1a0..] 头段装载源逐站／FUN_6f0ba100 52 虚表逐类与槽位／四查询体逐式／254B 业务名（字符串域）／「顶中居中」机制面／FUN_6f0a9560 体级等（全列在 e0333.md 增补节）。
+- **验证**＝探针实跑 115/115；摘要双跑同哈希＋--check 一致；evidence_index_format 主目录实跑全绿（读数见任务记录）；全量未跑（多窗口令 2026-12-05；纯取证零 crates/ 无验证门）。
+## R179（2026-12-08 Q8B-EV4 对局线纯取证窗：E-0319 增补（Q8B-EV4）＝增补（Q8B-EV3，R168）沿留六组
+  定谳＝①路径检查器 FUN_6f1e2580 参旗语义②容器与装载六件③FUN_6f21ae40 arg≠0 unlink 宿主与 vt 槽0
+  委托④泵链被调六件⑤借出链上游四件⑥FUN_6f310f50 共享体；BNet 动态 tag 运行期值域他机项维持登记；
+  零桥探针 58/58 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/、零新 E-ID）
+- **①路径检查器 FUN_6f1e2580 参旗语义**＝473B/132 条 cdecl ret 0x10：ecx=源路径/edx=目的缓冲，
+  栈参 p1=容量/p2=[ebp+0xc] 尾反斜杠旗/p3=[ebp+0x14] 规范化对象源旗/p4=[ebp+0x10] 存在性检查旗；
+  体序＝null/空串拒→危险串自检两道（FUN_6f81915a ":" 0x6f9670d0→".." 0x6f962f38，检查器本体自含
+  ＝EV2 A5「危险串属 SaveGame 预检非检查器」并叙再勘候选）→strncpy 0x104→FUN_6f1e77e0 相对路径
+  补基门（==0 支取 [CGameState+0x30]+0x24 串为基经 FUN_6f154050/6f1fb720/6f1205d4 拼前缀）→
+  FUN_6f2a2070 规范化→p2 补 `\\`→FUN_6f153f60/6f12063a 装规范化对象→p3 选终拷源→p4 存在性双形
+  （FUN_6f156550 尾反斜杠形/FUN_6f156850，neg/sbb/inc 布尔）；六站参元组旗语义重解读（LoadGame
+  (0,1,0)/Exists·Copy (0,0,1)/Remove·Rename#1 (1,1,1)/Rename#2 (1,0,1)/SaveGame (0,0,0)＝存在性归
+  FUN_6f1cabf0 链）。
+- **②容器与装载六件**＝FUN_6f22e5c0 67B 槽回收循环（slot{+0 node,+4 enc_next}）／FUN_6f222f30 268B
+  find-by-name（[容器+0x24]==-1 未建表哨兵→Storm!#590 hash→mask→[容器+0x1c] 桶数组 idx*12+8 链头→
+  node+4==hash∧FUN_6f120682(#509) 比对 [node+0x18]）／FUN_6f220b20 174B record 建+名（FUN_6f21c100
+  哈希插入→[node+4]=hash→[node+0x18]=intern 0xacf）／FUN_6f04d490 48B store 读 u32 出参形（E-0210
+  job-f 引）／FUN_6f1fc580 234B 计数前缀条目装载（count>0xffff0 毒化 [store+0x14]=limit+1；FUN_6f04dcb0
+  读名→FUN_6f221180 find-or-create→FUN_6f206b10 payload）／FUN_6f120694 6B 导入桩 jmp [0x6f94e6c0]
+  ＝Storm!#590（E-0304/E-0149 引）＝**Q8C ①「串 dup」勘误候选**（FUN_6f220b20 元组=(hash,name,0,0)）；
+  共同调用者面＝FUN_6f1fbe80（EV2 A7 新格式支装载体）双消费 6f220b20/6f1fc580。
+- **③FUN_6f21ae40 宿主与委托**＝容器类 vt **0x6f96ffbc**（[vt-4]=COL 0x6fa762c4，四槽 slot0=
+  FUN_6f21b460/slot1=FUN_6f21b860/slot2=FUN_6f2082a0/slot3=FUN_6f20fcd0）；五调用站实参表＝
+  FUN_6f2038c0 push 1（vt 写站 reset/dtor 形）／FUN_6f204aa0 push 0／FUN_6f20bca0 8B 纯包装 push 0／
+  FUN_6f20fcd0 55B reset 体（=vt slot3 方法，[esi+0x24]=-1 哨兵）push 1／重载核 push 0——arg≠0
+  unlink 支宿主=FUN_6f2038c0＋FUN_6f20fcd0；vt 槽0 委托被调=**FUN_6f21b460**（35B：节点自身 vt
+  slot0(0) 递归→FUN_6f1205ce(node,0x6fb834b4,-2,0) 池归还；E8/E9=0、imm32 恰 vt 表项＝纯虚派发面）。
+- **④泵链被调六件**＝FUN_6f30b460 177B SaveComplete 站逐句（[rec+0x2e4]≠0→FUN_6f312740(rec+8,4)
+  PLAYING＋[rec+0x2dd]=0xff→清 2e0/2e4→事件域{名 0x6f986ac4/键 0x40090096/slot/参数/旧旗}→
+  FUN_6f30ada0；callers={FUN_6f30f0c8,FUN_6f310c80}）／FUN_6f3023c0 145B CTurnsSyncStore 构造（双 vt
+  0x6f973210→**0x6f986848**＋FUN_6f8409a0）／FUN_6f304920 14B 写 dword 薄转发（push [edx]→
+  FUN_6f04e1d0）／FUN_6f840bd0 100B 冲刷发送（**实测 [this] vt+0x24 槽**＝E-0231「[this+0x2b4]→vt+0x44」
+  勘误候选；头占位 +5；载荷>0x60 断言 Ordinal_465(0x57)；FUN_6f04efb0(0xe)→FUN_6f851e20）／
+  FUN_6f3041c0 131B 析构两段（0x6f973210→0x6f95211c，[+0xc]≠-1 条件清理）／FUN_6f3130c0＝E-0219
+  增补二 asm 全解在档命中即引（关键站钉 0x17ab/6f3131a0/6f025d00/6f3071d0/+0x1c64）。
+- **⑤借出链上游四件**＝FUN_6f214c20 6B tag getter `mov eax,0x6763636d;ret`＝**'gccm'**（BE 读序对合
+  'Acrg'→0x41637267；callers={6f1b93b0,6f1bdc80,6f1c12d0×3}）；FUN_6f0219f0/FUN_6f02fbf0＝E-0239/
+  E-0215 在档命中即引（本窗身份钉 [0x6fbb82bc]/FUN_6f17a710/0x2b616761/尾跳 6f02fc20）；**FUN_6f038b20
+  96B 体级补全**（+agl 栈上下文 {+0='lga+' 0x2b61676c,+4=tag,+0xc=FUN_6f038a60 结果,+0x10=域对象,
+  +0x24/+0x28=-1}）＝FUN_6f1c12d0 惰建链体级闭合。
+- **⑥FUN_6f310f50**＝498B/110 条提供者 0x1f 回灌逐句（双预算门 [rec+0x2ec]/[esi+0x13d0（slot0 形
+  sete→imul 0x3fc 偏移）/0xfd4；vt+0x24 读出→游标门 [esi+0x2244]→FUN_6f30c560 归一槽→差量装记录→
+  vt+0x1c 槽7 通知→FUN_6f30ba60(session,0x1f,&rec,mode 2)；E-0231 读法对拍全符；**唯一入口=E9 尾跳
+  0x6f3124ba∈FUN_6f312490**）。
+- 落码契约 C25–C30 交纯消费写码窗；勘误候选两则（Q8C「串 dup」/E-0231「vt+0x44」）旧证原文不动。
+- 取证件＝零桥探针 evidence/parsers/probe_e0319q8d_ev4_static.py（58/58 PASS；首跑 48/50 两红自纠
+  ＝哨兵扫描换 vt 锚定猎取（C7 41 24 形独站 0x6f212490 非 容器 ctor／活 vt 站扫描定位 0x6f96ffbc）＋
+  FUN_6f0219f0 钉值改 AGILE 表站／arg 提取器内存 dst 跳过与回走序首修正实录）→摘要
+  evidence/summaries/e0319q8d-ev4-static.txt（48,903 B，sha256
+  f6500c300c07c52bb4055ef8977b74468976c509862f0d8cb6a809a10f3acab6，--check 三跑一致）；EV2
+  0dd3b7c4…f27801/Q8C ae3a6b54…cc20c3 盘面复验一致（B0 机械钉）；查库命中即引＝E-0319 本档四节＋
+  E-0328/E-0231 事实F3·F4·H＋e0231-tickdownstream＋E-0219 增补二＋E-0210 读原语族＋E-0304/E-0149＋
+  E-0239/E-0215/E-0211 增补Z/E-0245 §33/R166（零重复取证）。
+- 验证＝探针 58/58＋摘要三跑同哈希；零 crates/ 触碰、零 REA job、零 War3.exe 启动/attach、零运行期
+  探针。全量未跑（多窗口令 2026-12-05）。任务记录＝.zcode/plans/battle-q8b-ev4-20261208.md。
+- 号位史＝开工（HEAD=4b9897d1 末节 R175）初认 R176，班中 BLIGHT-W4 1baae3dd＝R176（09:59）＋
+  TIMER-EV3 6233232e＝R177（10:17）＋HUD-EV8 2b9cb03a＝R178（10:23）三相相继先落保号，本窗三轮
+  让号实取 R179（blob 构造前重读 HEAD=2b9cb03a 末节=178 核定；认领未落任何提交＝让号干净）；
+  他窗在途件（FHDRV-EV3 写码窗）零触碰零卷入。
+
+## R180（2026-12-08 BLIGHT-EV5 对局线纯取证窗：E-0278 增补（BLIGHT-EV5）＝消费注记六（BLIGHT-W4，R176）沿留清账＝深 callee 十件体级定谳＋键三件数据面语义名＋FUN_6f770710 壳翻面；零桥探针 27/27＋8/8 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **沿留十件体级清账**：①FUN_6f46bca0（68 条）＝'Acrg' 键借出工厂（键 getter→注册节点→
+  **[节点+0x70] 生成器复钉@0x6f46bce3**→FUN_6f038b20 槽域→FUN_6f1012b0(槽域,1,(1,−1))→
+  [q+0x54]→vt slot7 tag→FUN_6f02fbf0 is-derived('Acrg')→q 计数 inc/dec 对→返实例/0；E8 恰 1
+  ＝0x6f4718cb）②FUN_6f037350（47 条，E8=1064/E9=8）＝双表句柄解析体（[0x6fbe40a8]；bit31
+  选表 主[+0xc]/[+0x1c]｜修订[+0x2c]/[+0x3c] and 0x7fffffff；条目 stride 8；DELETED=−2 哨兵；
+  tag 校验 [对象+0x18]==EDX cmove 双尾——e0211 L380 语义级读法体级化）③④⑤slot17 包装 callee
+  三件＝FUN_6f0f2f00（11 条 尾跳壳：首栈参非零 +0x108→FUN_6f0f2e50 事件表遍历体跳表
+  0x6f0f2ee8 6 路〔深体沿留〕；E8 恰 1＝0x6f0f336a）＋FUN_6f0f2f20/0x6f0f2f30（各 2 条＝q
+  {+0xc '+agl',+0x10 '+aga'} 槽 getter；E8=2/1 站）＋slot17 包装参数面精化（{+0xc,+0x10} 读取面）
+  ⑥FUN_6f770710 定谳＝薄转发壳 12 条 ret 0xc（5 参透传→FUN_6f771060 ctx getter→FUN_6f73f140；
+  E8 恰 1＝0x6f233de1 上传体内）＝「bit15 渲染消费深体」归属翻面：真消费体=FUN_6f73f140
+  （e0259 §224 链在档承载，零新取证需求）。
+- **P 九件在档复钉（引不重取）**：FUN_6f17a710（31 条种子/LUT 复钉）／FUN_6f044150（11 条
+  walker 复钉）／FUN_6f1c3330（6 条访问器＋**归并形精化勘误候选＝e0165 L41 switch 读法不成立：
+  真体止 0x6f1c333e＋int3 填充＋后继独立体 0x6f1c3340；switch 体归属沿留不追**）／
+  FUN_6f039860（5 条 exact）／FUN_6f7203e0（16 条＋**软加核 FUN_6f0529d0 站新增@0x6f7203fb**）
+  ／q 域三件（FUN_6f03a170 54 条自由链/vt/初装全形＋FUN_6f03a760 16 条 [q+0x10] tag 写＋
+  FUN_6f102450 211 条十六分支全表机械提取＝16 支键对 fda/nga/orp×6/dom×4/sil×4→0x6f0fb440..
+  0x6f0fb7a0＋缺省 xor eax,eax）／FUN_6f0307e0 41 条三支定谳（**kind 臂序勘误候选 K1＝e0211
+  L895「kind 1 尾跳 0x6f0307ff」实为 kind3 臂**；kind1→FUN_6f02f0e0＝实例回收臂头段（哨兵
+  [0x6fb5973c]=0x40190064/[0x6fb59744]=实例→卸挂接→dec 计数析构；深体沿留）＋kind2 创建臂
+  ✓e0239＋kind3 尾跳挂接）＋FUN_6f03aa50 复钉＝[q+0x54] 写站。
+- **键三件数据面语义名定谳**：四 MPQ 名面 23 effective 件全解码零 err（阳性对照 'Babr' 三命中
+  ＝通道有效）——'Babr'＝AbilityBuffData.slk row Y104（alias/code=Babr、comments=
+  'AuraBlightRegen        '、sort=unit、race=undead）＋UndeadAbilityFunc.txt [Babr]
+  （Buffart=BTNRegenerationAura.blp）＋UndeadAbilityStrings.txt [Babr]（Bufftip=荒芜光环
+  〔UTF-8〕）＝**不死族荒芜光环 buff 数据面在档**（EV4「三键非数据驱动串」对 'Babr' 精化＝
+  引擎零 ASCII 属实但语义为 4CC 常量引用标准数据键非内建私键）；'Ablr'/'Acrg' 名面零命中＝
+  负结论带界（23 effective 件）；变体 'ACrg'（0x41437267）语境注记＝AbilityData.slk row Y446
+  code=ANrf 'Rain of Fire (creep,greater)'——与引擎键 'Acrg'（0x41637267）不同 4CC 不得混同。
+- **落码契约 C-B24..C-B29 交纯消费写码窗**（G1 工厂站级/G2 句柄表体级/G3 包装三件＋slot17
+  参数面/G4 壳定谳注记/P 复钉注记九件含两勘误候选/键三件数据面定谳注记）。
+- **验证**＝两探针 27/27＋8/8 全绿；摘要 blight-ev5-static.txt（41,722 B）＋blight-ev5-slk.txt
+  （11,668 B）各双跑同哈希 --check 一致；evidence_index_format 落盘后主目录实跑；聚焦口径，
+  全量未跑（多窗口令 2026-12-05；纯取证零 crates/ 无验证门）。号位史＝开工（HEAD=1baae3dd
+  末节 R176）初认 R177，班中 TIMER-EV3（6233232e）/HUD-EV8/Q8B-EV4（cd425e6c＋ffdf0751 号
+  勘正）相继先落保号 R177/R178/R179，本窗 blob 构造前重读 HEAD=ffdf0751 末节=179 核定让号
+  实取 R180；共享四文档 BLOBFILE 自 HEAD 字节构造（锚唯一预验＋CR 守恒）；他窗在途件零触碰
+  零卷入。
+
+## R181（2026-12-08 HUD-W9 对局线纯消费写码窗：E-0333 增补（HUD-EV8，R178，2b9cb03a）落码契约 H1–H6 六件全量消费＝槽14 门极性/捕获链全序＋树走查触发语境＋selector−2 界与四臂全表＋cookie 核非功能注记＋点管线基矩阵承载＋装载体负结论；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID；K18 候选 EV7 原文归归属窗零触碰）
+
+- **H1**＝`game_hud/frame_slot14.rs` `dispatch_single_plan` 修面：新增 [`mask_gate_open`]（钮态位全在兴趣掩码内才派发＝站 0x6f09bb67..71 not/test/jne 门）＋捕获通知三重门（F90==0 ∧ 钮态≠0 ∧ F8C≠0 ⇒ F8C slot7(1) 站 0x6f09bb90）＋通知后 F90 重读参与目标选择（focus_priority_post 显式输入）＋目标序翻正 **F80>F90>F8C**（W8 沿留「参与序」闭合；W8 旧读法 F90 优先与 R178 定谳相反＝本窗翻正）＋三帧全空无派发＋恒返 1。
+- **H2**＝同文件触发语境常量段＋[`tree_walk`] 注记：FUN_6f0ba100（52 条/序言 56 8b f1/52 虚表共享 vt 派发槽体/零 E8）两门→4 位层循环→登记体唯一调用站 0x6f0ba158→尾槽 slot11＋0x6f0ba0f0 thunk→slot26；定谳承载＝触发域帧更新槽非事件泵 FUN_6f09b490。
+- **H3**＝`game_hud/panel_ctrl.rs`：selector−2 界（站 0x6f36641a/41e/427 ja 0xfe）＋[`arm_value_for_selector`] 全表机械闭合（2→0、4/6→1、0x100→2、余→3；直方图 {3:251,1:2,0:1,2:1} 非 3 值恰钉位四枚）＋LOOKUP_TABLE_RANGE 修 **255B**（末字节 0x02@0x6f36694E）＋四臂语义常量＋[`cls1_failure_route`] 两分支（0xdd 置旗落穿 cls0 重试/selector==4 缺省；谓词全形沿留）＋成功路（队列按旗 0x6fbe64bc/649c/24B SpriteHitWar3/FUN_6f363400/环回 0x6f366160）＋臂计数包裹（FUN_6f359d40/6f358930＝CGameUI+0x288 ±1）＋结果装配补站（0x6f366812/0x6f366817/entry 写站 0x6f366823）。
+- **H4**＝`game_hud/minimap/draw.rs`：早退面 [`EARLY_EXIT_FUNCTIONAL_CALLS`] 功能项恰 2＋cookie 核段（全局 0x6fb6a774/值 0xbb40e64e/四条全解码/慢路 0x6f771c63 int 0x29/站 17320 编译器级/形例站 0x6f01a237）＝FUN_6f771125 编译器 epilogue 非管线步骤承载（E-0255「Draw 尾段」翻案）；emu S2/S3/S4 observed 三项常量维持。
+- **H5**＝同文件：[`ACCUM_SITES`]×2（pass1 0x6f3a38e5/pass2 0x6f3a39fb）＋点暂存站＋装配站（pass1 五站/pass2 两站）＋基矩阵区初装三站＋M(+0x750) 读站三（M_PING_OFF 同槽单源）＋[`assemble_point_block`]（首 12 dword＝48B movdqu 装载域；尾 4 dword 显式输入）＋[`point_pipeline`]（pass_filter 日志逐点重装配→ACCUM 累加）。
+- **H6**＝`game_hud/frame_chain.rs`：DEFAULT_TABLE_EMPTY_VA 更名 DEFAULT_TABLE_FINDER1_VA（非全零）＋FINDER1_DEFAULT_TABLE_NONZERO 六钉＋DEFAULT_LOADER_ENTRIES 21 条目表＋DEFAULT_LOADER_CTORS 21→ctor 表（[00]=[13]/[02]=[03]）＋entry0 thunk（0x6f08edd4→0x6f0a9560）＋SIZE_PRIMITIVE_VAS＋DEFAULT_LOADER_NO_ANCHOR_NOTE＝无锚语义负结论；「顶中居中」机制面收窄＝装载体外（父挂接/走查域）。
+- **套件**＝`battle_hud_e0333h` 扩展 6 测（ev8 身份钉 sha 7cfe1049…＋H1 行为向量＋H2/H3/H4/H6 站钉机械解析＋H5 装配/管线向量）＋旧 G1 向量按修面签名更新。首跑 18/3 红自纠三则＝h1 门开判定位算错（bit8⊂掩码＝门开）/h5 逐点重装配 acc 基语义/h6「同目」对象＝条目表非 ctor 表（实录任务记录）。
+- **验证**＝定向 `cargo test --workspace --test battle_hud_e0333h`＝**21/21 EXIT=0**＋同域 8 套件 **122 测全绿 EXIT=0**（28/12/0/16/18/15/12/21；首跑 LNK1104 一次＝--no-run 预热复跑收敛）＋rustfmt 五触及件幂等 LF 保持；`cargo check -p war3 --all-targets` EXIT=101＝他窗在途件挡（netsession KEY_SAVE_COMPLETE 等＝Q8B-W3 save 面，不代修）；lib 单测同因未跑；**全量未跑（多窗口令 2026-12-05）**。
+- **账目**＝e0333.md 消费注记十（工作树直列追加，纯 LF 保持）＋EVIDENCE E-0333 行 dev token（BLOBFILE 自 HEAD=f60a0b63 字节构造、锚唯一预验、CR 守恒、token 段 33 字≤50）＋TRACKS TR-BATTLE ⓪ R181 段（BLOBFILE 同法、行头插式 newest-first、锚「P2  ⓪ R180 BLIGHT-EV5」唯一预验、CR 守恒）＋台账 R181 节（BLOBFILE 同法、尾追加、纯 LF 0=0）＋任务记录 .zcode/plans/battle-hud-w9-20261208.md（工作树直列）。
+- **号位史**＝开工（任务书基=cd425e6c 末节 R179）初认 R180；班中 BLIGHT-EV5（92f154f8＋f60a0b63）先落保号 R180（开工核 TRACKS/台账即见＝让号干净），本窗实取 R181；blob 构造前重读 HEAD=f60a0b63 末节=180 核定。他窗在途件（TIMER-W4 timers·tick 测试三件/menuflow·rustfmt 扫尾十余件/Q8B-W3 save 面）零触碰零卷入。
+- **沿留**＝捕获通知体对 F90 改写值（宿主显式供给）/FUN_6f0b8580 层循环体逐式/52 张宿主虚表逐类身份/cls1 失败谓词全形/G4 逐式深体/基矩阵区头段装载源逐站（EV8 沿留清单维持）。时限注记＝本班 11:00 停止令：六件码面 11:00 前就绪、验证与账目紧随闭合无缺项（逾时约 20 分如实登记）。
+
+## R182（2026-12-08 Q8B-W3 对局线纯消费写码窗：E-0319 增补（Q8B-EV4，R179，cd425e6c）落码契约 C25–C30 六件全量消费＝C25 路径检查器参旗语义＋C26 容器与装载六件＋C27 容器 vt 与清空五站＋C28 泵链被调六件＋C29 借出链上游＋C30 提供者回灌；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID；勘误候选两则（Q8C「串 dup」／E-0231「vt+0x44」）旧证原文不动归归属窗零触碰）
+
+- **落码面**＝`world_runtime/misc_ui_flow/flow_save.rs` +202 行（C25 `PathCheckFlags` 四栈参旗＋`PATH_CHECK_CAP` 0x104＋`PATH_CHECK_DANGER_ORDER` 自检两道体序先 ":"(0x6f9670d0) 后 ".."(0x6f962f38)＝EV4 定谳承载〔EV2 A5 再勘候选归归属窗〕＋`PATH_CHECK_SITE_FLAGS` 六站参元组（LoadGame (0,1,0)／Exists·Copy (0,0,1)／Remove·Rename#1 (1,1,1)／Rename#2 (1,0,1)／Save (0,0,0)）＋`path_check_walk` 体序十站决策〔null/空串拒→危险串→strncpy→补基门宿主显式输入→规范化→p2 补 \→装对象→p3 选源→p4 双形→eax=1〕＋`existence_probe_select` 双形选择 p2≠0→FUN_6f156550／p2==0→FUN_6f156850＋`ExistenceUnresolved` 沿留形不猜；C29 'gccm' 0x6763636d＋`borrow_chain` 钉组〔AGILE 0x6fbb82bc/FUN_6f0219f0/6f17a710/node+0x70/6f038b20/6f038a60/借出 6f1012b0/is-derived 0x2b616761+尾跳 6f02fc20〕＋`agl_context_layout` {+0='lga+',+4=tag,+0xc=FUN_6f038a60 结果,+0x10=域对象,+0x24/+0x28=-1}＋`borrow_chain_walk`）＋`world_runtime/cache_hashtable/container.rs` 新子模块（C26 布局 {+0x1c 桶,+0x24 mask=-1}／record {+4 hash,+0x18 intern}／FUN_6f120694=jmp[0x6f94e6c0] Storm!#590〔Q8C 勘误候选归归属窗〕／intern 507=0xacf＋释放＋比对 509／`find_by_name_walk` FUN_6f222f30 门序／`count_load_walk` FUN_6f1fc580 毒化形 count>0xffff0→[store+0x14]=limit+1＋越界门／FUN_6f04d490／`record_create_intern`／`slot_recycle_walk` FUN_6f22e5c0；C27 vt 0x6f96ffbc/COL 0x6fa762c4/姊妹 0x6f96ffd0/四槽 {6f21b460/6f21b860/6f2082a0/6f20fcd0}/五站实参表〔arg≠0={6f2038f8,6f20fcd5}／arg==0={6f204ae7,6f20bca2,重载核 6f21a4bb}〕/`container_clear_walk`/池归还 0x6fb834b4·-2·0）＋`world_runtime/cache_hashtable/turnsync.rs` 新子模块（C28 SaveComplete 事件域七字段〔事件名 0x6f986ac4 新录／键 0x40090096 与 netsession::va::KEY_SAVE_COMPLETE 同源锁〕/`CTOR_STEPS` 双 vt {0x6f973210→0x6f986848}/零初域/头占位/`FN_WRITE_DWORD_THIN` 薄转发 push[edx]→6f04e1d0/`flush_send_walk` vt+0x24 实测〔E-0231「vt+0x44」勘误候选归归属窗〕头占位+5/零载荷早退/>0x60 断言 0x57/`dtor_two_phase_walk` 两段 {0x6f973210→0x6f95211c}/FUN_6f3130c0 站钉；C30 FUN_6f310f50 唯一入口 E9 0x6f3124ba∈FUN_6f312490/refill_offsets {0x2ec/0x13d0/0xfd4/0x3fc/0x1c78/0x2244}/`provider_refill_walk` 四门决策/`refill_slot_budget_offset` sete→imul 差别门/0x1f 记录 mode 2 FUN_6f30ba60 装链/record 构造族钉 vt 0x6f95211c）＋mod.rs 注册＋re-export；native 桥臂零改动＝危险串拒面一致。
+- **验收**＝battle_cache_hashtable_e0319 扩 4 测＋battle_misc_ui_flow_e0328 扩 2 测：三套件 14/34/14 全绿 EXIT=0（bridge 14/14 同域回归）；首跑 33/1 红＝C25 测试向量 p3 旗配对错位自纠；cargo check -p war3 EXIT=0 新件零警告；rustfmt 六触及件幂等全 LF 保持；LNK1104 风暴＝全量 --no-run 五轮不收敛（他窗无关名单波动）→收窄本窗三目标一轮收敛。聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工（HEAD=ffdf0751 末节 R179）初认 R180，班中 BLIGHT-EV5（92f154f8+f60a0b63）＝R180＋HUD-W9（f4f78e7d）＝R181 相继先落保号，本窗让号实取 R182（blob 构造前重读 HEAD=f4f78e7d 末节=181 核定；认领未落任何提交＝让号干净）；他窗在途件（TIMER-W4/menuflow 扫尾等）零触碰零卷入。
+- **沿留**＝FUN_6f156550/6f156850 存在性对偶深体（p4 臂宿主显式输入承载）/路径规范化链五体（6f1e77e0/6f1c2ec0/6f2a2070/6f154050/6f1fb720）/FUN_6f21c100/6f221180/6f206b10 深体逐句/record 载荷 +0x1c/+0x44 与 FUN_6f1fbe80 逐句/FUN_6f30f0c8/FUN_6f2082a0/FUN_6f21b860 体级/FUN_6f3023c0 终 vt 0x6f986848 类身份与 [0x6f973210]/[0x6f973214]/[0x6f952120] 原语体级/AGILE 未命中支/BNet 动态 tag 运行期值域（他机）。
+
+## R183（2026-12-08 TIMER-W4 对局线纯消费写码窗：E-0231 消费注记二十一＝增补（TIMER-EV3，R177）落码契约 F1–F6 六件消费＝F1 重基真读法＋F2 堆序真语义＋F3 值源链＋F4 宿主A 299 分块＋F5 eps=1e-4f 翻面＋F6 fire 臂D 新落与四臂对拍；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID；软减核位型分歧未决登记）
+
+- **落码面**＝`crates/war3/src/tick_consumers.rs`＋`tests/jass_tick_exec_e0211_e0231.rs`（扩展 5 测）＋`tests/tick_runtime_e0231.rs`／`tests/trigger_journal_e0211_e0231.rs`（暂停帧 tick 断言翻面）。F1＝tick_count_044 翻面（旧「每步进 +1 含暂停帧／引擎步进体无此累加」勘误退役——EM2 位级重基体 [堆+0x44]++ 100→101＋T6 pair2＝推进支恰 1/空转 0/暂停 0；产品 ++ 移至推进支收割后＝0x6f036ef1 窗）＋rebase_family 显式输入面（堆全节点 due←soft_sub(due,值源)＋tick++；EMU2 12.5⊗10.0=0x40200000 位级；主链挂接沿留＝收割后 due 相对化下一轮比较域证据空洞）＋data[0] 哨兵消解注记（产品从未承载＝零翻面）——F2＝heap_less/heap_pop 读法核对已合（f32 != →IEEE 相等＝ucomiss 相等臂同域；swap 零漂移；stop；返旧根）＝EM3 三向量对拍（0x3F800001 位型保持/seq7 tie 先/8.0 stop 留位）零行为改动——F3＝va 锚（CRT 0x6f001bf0→[0x6fbb8268]=300.0f EM7/四微壳 0x6f036da0..dd0 [容器+0x44]←arg 间接寻址形/钟槽旁族 0x6f036de0..e10/堆 ctor 0x6f02c790）＋VALUE_SOURCE_INIT_BITS＋step_family 供给注记（值源=显式输入域非引擎写方建模）——F4＝CRT 0x6f001e20→[0x6fbb82d4]=299.0f EM6＋FN_TIMER_EXPIRY_BATCH 注记 299 分块全形＋EM8 块序 [299,299,2.0] 显式域对拍（产品无宿主A 消费位不建行为面）＋SESSION_EDGE_DT_BITS=0.1f（0x6fb593bc 三站配对步进注记）——F5＝TIMER_REARM_EPS_BITS=0x38D1B717＋fire_one 末层 amount=max(mod,1e-4f)（旧「mod==0→0.0 登记面」翻面退役；EM5 三向量＋EM4b new_due=soft_add(0,eps)=0x38D1B717 端到端）——F6＝臂D 新落（末层 mod<0 jb 直发＋清零 one-shot 撤布防→free；word16 EMU4d 未报=None 不猜）＋execute_arms_registration 真通道（TimerStart timeout=240/120：帧1 臂A 翻转零登记→帧2 链2 末层延展→帧3 child2 直发+链1 延展+child1 重弹 fires=3＝ExpiredTimerRegistration{0x80204,Extended} 写站；FireExecRecord 无 tier 面＝due 序列承载弹序）。
+- **验证**＝jass_tick_exec_e0211_e0231 **35/35**（30 沿守＋新 5：rebase_true_read/heap_order_true_semantics/eps_and_fire_arms/value_source_and_block_dt/execute_arms_registration）＋同域四套件 0 红（tick_runtime 33〔暂停帧断言翻面〕/trigger_journal 5〔同〕/save_restore 8/fmod 9）＋cargo check -p war3 --all-targets EXIT=0＋rustfmt 触及四件幂等（trigger_journal w/crlf fmt 后 CRLF 机械恢复）。三红自纠实录＝臂B child 同收割重弹（引擎同形收割循环重装填）/EM5 阈值域错置改 src=60/cand=60/execute 帧序两次 --nocapture 实证重推（帧3 fires=3＋actions 全 0＝entry=0 handler 缺席面写站先行）。**消费期发现（未决登记）**＝软减核位型分歧：EMU1/EMU2 在档 soft_sub(9.9,10.0)=0xBDCCCCCD 与产品 E-0250 C3 截断式转录=0xBDCCCD00 差 ~51 ulp（对阶截断窗域；12.5−10.0 同指数域两通道一致 0x40200000 无分歧）——产品读法=软核单源对合，0x6f0528b0 与 E-0250 转录逐字节对拍归取证窗。LNK1104 风暴 12 轮（他窗构建竞争）＝--no-run 循环；聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工（HEAD=6233232e PKG-R123；对局台账 HEAD blob=14e5c483 末节 R177）认领 R178，班中 HUD-EV8（R178 取证）/Q8B-EV4（R179 取证）/BLIGHT-EV5（R180 取证）/HUD-W9（R181 消费）/Q8B-W3（R182 消费）五窗相继先落保号，本窗认领未落任何提交＝让号干净，blob 构造前重读 HEAD=e6a0be12 末节=182 核定实取 R183；他窗在途件（glue/evtrt/timers.rs、menuflow 全家、mpq、render、ai、unit_anim）零触碰零卷入。
+- **沿留**＝软减核 0x6f0528b0 位型分歧逐字节对拍（E-0250 转录 vs emu 真字节，9.9−10.0 域 ~51ulp）；主链重基平移挂接（下一轮比较域自洽）；臂D word[+0x16] 写面（EMU4d 未报）；soft_fmod 整除域（240⊗120）精度单测；TIMER-EV3 沿留五件维持（slot5 宿主身份/FUN_6f035f30 eax/0x6f044500 thunk 上游/0x6fbe40a8 写方域/LoadGame 他机/四微壳运行期调用者）。
+
+## R184（2026-12-08 BLIGHT-W5 对局线纯消费写码窗：E-0278 消费注记七＝增补（BLIGHT-EV5，R180，92f154f8）落码契约 C-B24..C-B29 六件消费；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV5）落码契约六件（C-B24 'Acrg' 工厂站级／C-B25
+  句柄表对拍／C-B26 slot17 参数面与包装序／C-B27 bit15 转发归属／C-B28 P 复钉
+  与勘误候选／C-B29 键三件数据面）；文件面=world_runtime/player_trig_geom/
+  blight_core.rs（BLIGHT-W5 段＋`FN_UPLOAD_SINK_6F770710` 与
+  `GRID_UPLOAD_MASK_BIT15` 旧注记 C-B27 翻面同步）＋tests/battle_blight_core_e0278.rs w5_* 六测
+  扩展＋docs/evidence/e0278.md 消费注记七＋EVIDENCE E-0278 行增补 token＋
+  TRACKS TR-BATTLE 段＋本节＋任务记录
+  .zcode/plans/battle-blight-w5-20261208.md。开工基线 HEAD=5b6c6a39
+  （2026-12-08 本地 main）；共用句柄层与 JASS 分派层继续归其归属窗。
+- **C-B24 工厂站级**：`ACRG_FACTORY_BODY`(0x6f46bca0,0x6f46bd64)＋68 条＋E8
+  恰 1 站 0x6f4718cb；`ACRG_FACTORY_CHAIN` 十八字段（键 getter 两站／节点解析
+  0x6f0219f0／**[节点+0x70] 生成器 push 站 0x6f46bce3**／槽域 0x6f038b20／借出
+  0x6f1012b0 edx=1 栈参 (1,−1)／实例槽 0x54／vt slot7 0x1c／is-derived
+  0x6f02fbf0／引用计数 +4 inc-dec 站）；`acrg_factory_instance_6f46bca0` 返值
+  判定（tag 门＋inc/dec 净不变＋refs==0 析构＋tag 不符/无实例返 0 不触计数）。
+- **C-B25 句柄表对拍**：`HANDLE_*` 十六常量（单例 0x6fbe40a8／主表 0xc+0x1c／
+  修订表 0x2c+0x3c／stride 8／对象 +4／−2 哨兵〔等值才进命中路径〕／tag +0x18／
+  bit31 与 0x7fffffff）＋体 47 条 E8=1064 E9=8＋命中双尾 cmove 站；**对拍口径**
+  ＝共用句柄层 game_hud::portrait::handle_pool 单源八项逐值一致＋行为对拍十一例
+  （期望按登记位形在测试内独立推导后比对 hp::resolve）；产品不新建句柄层。
+- **C-B26 slot17 参数面**：三 callee 体界（0x6f0f2f20 `[ecx+0xc]`／0x6f0f2f30
+  `[ecx+0x10]`／0x6f0f2f00 11 条 ret 8 尾跳 0x6f0f2e50）＋跳表 0x6f0f2ee8 六路
+  ＋包装四站序＋`SLOT17_PARAM_TAG_SLOTS`{0xc,0x10}＝**q 初装 `Q_INIT_TAGS` 同族
+  tag 对**（+agl/+aga）；`slot17_wrapper_6f0f3350` 返调用序（存 [q+0x50]→非零
+  派发栈参 (实例,0)→尾委托 [param+0x10]）＋`slot17_dispatch_6f0f2f00` 零直回／
+  非零 +0x108。
+- **C-B27 bit15 转发归属**：`FN_UPLOAD_SINK_6F770710` 注记翻面（旧「深体／沿留」
+  退役）＝壳 12 条 ret 0xc、5 参透传→0x6f771060→0x6f73f140；唯一 E8 站
+  0x6f233de1（上传体）；零新行为代码，深体链 e0259 §224 承载。
+- **C-B28 P 复钉＋勘误候选**：哈希（31 条／双种子／LUT 0x6f964420 两读站；产品
+  算法单源 attack_tail_slots::hash_4cc，LUT 址与 16 项对拍）／槽访问器（6 条
+  `[ecx+idx*4+0x58]`、真体止 0x6f1c333e、int3 2B、后继 0x6f1c3340＝**e0165 L41
+  归并形精化勘误候选**）／T 原语（or 0x11e00→shl 0xe→软加核 0x6f0529d0 站新增
+  ＋常量 cell 0x6fbede8c 沿留）／十六分支 `IPSE_BRANCH_TABLE` 16 项机械对拍＋
+  `ipse_target_6f102450` 查表面＋缺省臂 0x6f102668／q 域三件（分配 54 条／hit
+  tag 写／处理器三臂）／**K1 勘误候选**＝e0211 L895「kind 1 尾跳 0x6f0307ff」
+  实为 kind3 臂（首支 kind1→0x6f030831 call 0x6f02f0e0）／kind1 回收臂哨兵
+  0x40190064 与双槽＋卸挂接站 0x6f02f12e（深体沿留）。
+- **C-B29 键数据面**：'Babr'＝AbilityBuffData Y104（AuraBlightRegen/unit/undead）
+  ＋UndeadAbilityFunc [Babr]（Spelldetail/Buffart/Targetart/Targetattach）＋
+  Strings（Bufftip=荒芜光环）＝**不死族荒芜光环 buff**；'Ablr'/'Acrg' 零命中＝
+  有效负结论且**检索界保留**（过滤器 ability|buff|worldeditstrings ∧ effective
+  23 件名面，清单入 `ABILITY_KEY_SCAN_MEMBERS` 与摘要逐项对拍；阳性对照 'Babr'
+  三命中）＋'ACrg' 0x41437267≠'Acrg' 0x41637267＝不同 4CC（ANrf／火焰雨）；
+  **打包形注记**＝三键按 getter imm 原值（BE）登记，与十六分支 LE 打包不同族。
+- **沿留**：FUN_6f0f2e50 事件表遍历深体六路／FUN_6f02f0e0 kind1 深体／T 原语
+  常量 cell 0x6fbede8c 值＋软加核 0x6f0529d0 深体／FUN_6f1c3330 归并 switch 体
+  归属（沿留不追）／共用句柄层与 JASS 分派层下游 callee 体（归属窗）／
+  'Ablr'/'Acrg' 引擎侧语义名（负结论不外推）。
+- **验证**：battle_blight_core_e0278 **38/38**（w1..w4 沿守 32＋w5 新 6；十六分支
+  表与 23 成员名面测试期解析 ev5 双摘要逐值对拍）＋同域 battle_player_trig_geom_
+  e0327 7/7＋melee_e0278 10/10＋evidence_index_format 5/5＋cargo check -p war3
+  --lib 绿（21 warning 全为他窗在途件既有面，本窗零新警告）＋rustfmt 触及双件
+  幂等（纯 LF 守恒 0 CRLF）；聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工 HEAD=5b6c6a39（对局台账末节 R183 TIMER-W4），本窗认领 R184
+  并直接落库（blob 构造前重读 HEAD 与末节核定）；他窗在途件零触碰零卷入。
+
+## R185（2026-12-08 FHDRV-W2 对局线纯消费写码窗：E-0313 消费注记九＝增补（FHDRV-EV2，R171）§C/§D/§F＋增补（FHDRV-EV3，R174）§E/§F/§I/§J 消费落码——world_entry CPU 帧走查合同；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费 FHDRV-EV2/EV3 落码契约（帧数据块字段分置／交换块与回存／剪裁
+  推弹数值与站序／槽 11 三实参绑定与帧宿主落账）；文件面＝world_entry.rs 契约型
+  （`FrameWalkBlock`／`Slot11Params`／`ClipTimeSources`／`FrameHostFrameData`＋
+  视口除数常量）＋world_entry/frame_walk.rs 走查体重写（`walk_tree`／`clip_band`／
+  `viewport_quad`）＋world_entry/drive.rs 槽 11 臂签名＋tests/
+  world_entry_fxhost_e0231_e0313.rs 扩五面＋docs/evidence/e0313.md 消费注记九＋
+  EVIDENCE E-0313 行开发 token＋TRACKS TR-BATTLE 段＋本节＋任务记录
+  .zcode/plans/battle-fhdrv-w2-20261208.md。开工基线 HEAD=666dcaab
+  （2026-12-08 本地 main；对局台账末节 R184 BLIGHT-W5）；game_input／render
+  frame_splat／选圈池／GPU 出帧／计时堆／存读档归其他窗口零触碰。
+- **帧数据块字段分置**：`FrameWalkBlock`＝dt_p1（[0] 派生 dt）／fraction_p2
+  （[1] 归一化分数）／rect_a（[2..6] 帧序 `[y0,x0,y1,x1]`）／rect_b（[6..10]）／
+  flip_2c（[0xb] 翻转）；递减减数＝`dt_consumed_6fbb9e18` 分离字段（DAT_6fbb9e18
+  写方沿留）；`FrameWalkState` 块种子改由 `block.fraction_p2` 显式承接（旧
+  `block_dt_seed` 退役＝p1/p2 不再混同）。
+- **交换块与回存**：翻转支＝slot48 桩（0x6f09b940 `xor eax,eax; ret 4`）零初
+  →基 A 全局 DAT_6fbb9dfc/e00 换出 [0,0]（站 0x6f0992d5/db）、尾换回（0x6f0995ca/
+  d0）＋[0xb]=saved；矩形 A 支换入→剪裁推栈（三 call 站 0x6f099342→0x6f099377→
+  0x6f0993d7）；矩形 B 支换入；子链递归（站 0x6f09947a，同块共享）后逆序回存
+  B（0x6f0994d6 邻域）→A＋视口重算＋非退化门弹栈（0x6f0994d6/541/5a6，门
+  `[2]<=[4]∧[4]≠[2]∧[3]<=[5]∧[5]≠[3]`）→翻转→首走 latch（0x6f0995e8/5f0）。
+- **剪裁推弹数值与站序**：`clip_band`＝FUN_6f098690 全式（u=[+0x70]·fps、
+  v=([+0x6c]+[+0x70])·fps；FPS 轨恰 0.0 等值早退保调用方预置 (0.0,1.0)〔门零
+  0x6f950d84＋jnp 0x6f0986cd〕，NaN 落体）；`viewport_quad`＝FUN_6f78a1d0 体钉
+  （out0/out2÷0.8f@0x6f97b49c、out1/out3÷0.6f@0x6f97b498；staging
+  `[p1[3],p1[2],p1[5],p1[4]]`→内存序 9e28/9e2c/9e30/9e34）；推参
+  (vp0,vp2,vp1,vp3,1−v,1−u)、弹参 (…,0,1.0)（FUN_6f0e3980 设备壳 vt+0x48）。
+- **槽 11 三实参绑定＋帧宿主落账**：派发复门 `&3==0` 后快照 `(*param_1,
+  param_1[1], param_1+6)`（站 0x6f099427..446）＝`Slot11Params{dt_p1,
+  fraction_p2, rect_b_p3}`；根臂（CGameUI 帧宿主）内落账
+  `fraction_13c←p2`（0x6f0a2324）、`inner_rect_12c←p3`（0x6f0a2330 movdqu）、
+  `traversal_p1←p1`（遍历实参 p1 非负分数，EV3 §J）；子控件派发不改写宿主落账；
+  槽 12/13 事件沿守（体未转录零臂）。
+- **勘误登记**（不改他档原文）：FUN_6f098c20＝walk 全树递归计数体（`inc [edi]`
+  逐节点＋子链递归＋dt 透传，**非帧时差测量**，EV2 H.4 标签勘误）；wf 析构通道
+  FUN_6f361130（vt 0x6f98dcd0 slot1 vector deleting dtor 包装）／FUN_6f3602f0
+  （wf 析构核；0x6f36031b 为析构置基 vt）＝调用场景未闭，只登记不接臂。
+- **沿留**：上游根实例槽 9 派发站（EV6 §D.1 不造；产品 cgameui_present 门内直入）／
+  p1 派生 dtime 帧宿内来源 [+0x23c]（U-FH-4 邻域，显式输入）／负分数消费者
+  FUN_6f0a27a0 族（只落 [+0x13c] 写入事实）／0.8·0.6 异除数几何理据／槽 46/47/48
+  callee 体（`boundary_rect`/`inner_rect`/`flip_bit_c` 显式输入）／析构通道调用场景。
+- **验证**：world_entry_fxhost_e0231_e0313 **18/18**（新五面：十三嵌套交换/回存
+  全 journal＋终态块/翻转/基 A 逐值／十四兄弟帧分数传播 [0.02,d1,d2] 终 d2−0.005／
+  十五剪裁预置早退（fps 0 保 (0,1)）与数值站序（fps 25 u/v 公式值）／十六退化矩形
+  抑弹留推／十七帧宿主 p2/p3/p1 落账＋B 回存）＋同域 world_entry_e0231 10/10＋
+  battle_fx_env_e0313d 12/12＋cargo check -p war3 --lib EXIT=0＋rustfmt 触及四件
+  `--check` EXIT=0（纯 LF 保持）。聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工 HEAD=666dcaab（对局台账末节 R184 BLIGHT-W5），本窗认领 R185
+  并直接落库（blob 构造前重读 HEAD 与末节核定）；他窗在途件（menu minimap 线
+  glue/menuflow/render 十余件 M 态）零触碰零卷入。
+
+## R186（2026-12-08 INPUT-W4 对局线纯消费写码窗：E-0313 消费注记十＝增补（FHDRV-EV3，R174）§A＋E-0335 Q3 消费落码——CWorldFrameWar3 slot10＝FUN_6f3683f0 世界拾取单次分派契约；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：slot10 站级契约（窗口 0x6f3683f0–0x6f368478）单次分派落码；文件面＝
+  game_input/worldframe.rs（`WorldPickupPoint`／`WorldPickupRectGate`／
+  `WorldPickupStep`／`WorldPickupOutcome`＋`world_pickup_dispatch`＋
+  `cframe_slot10_rect_self_test`）＋game_input/layout_anchors.rs（尾壳 VA＋
+  0xb4/0x54/0x24/0x28 域锚）＋game_input.rs re-export＋tests/
+  battle_input_e0335.rs S9 段＋docs/evidence/e0313.md 消费注记十＋
+  docs/evidence/e0335.md 消费注记五＋EVIDENCE 两行开发 token＋TRACKS TR-BATTLE
+  段＋本节＋任务记录 .zcode/plans/battle-input-slot10-20261208.md。开工基线
+  HEAD=3768c1bf（菜单台账末节 R126）；world_entry／CGameUI 注入链／选圈贴地／
+  FUN_6f36ec40 深体归其他窗口零触碰。
+- **返回值顺序（钉住）**：①首个矩形查询进 EDI（0x6f368428 `mov edi,eax`）；
+  ②门放行后 0x6f36845c `mov edi,eax` 把 FUN_6f36ec40 返值**整寄存器覆盖**到
+  EDI；③末段 FUN_6f0a22b0 非零时 0x6f368468 `mov ecx,1`＋0x6f36846d
+  `cmovne edi,ecx` 置 1；④0x6f368470 `mov eax,edi`／`ret 4`。
+- **「三查询 OR」勘误**（不改他档原文）：E-0313 §A「L5 返回 edi（三查询 OR）」与
+  FHDRV-EV3 摘要 §1 同述不合字节——窗口内零 `or` 写回。净效果恰为
+  `pickup≠0 ∨ rect_hit`，成因是 L4 与 L2 判同一矩形谓词（同 `[wf+0xb4]`、同点，
+  L4 非零 ⇔ L2 非零），非三查询求并；**门开放且拾取返 0 覆盖首个矩形命中**为
+  真实中间态，产品以 `edi_after_pickup` 保留、`tail_rect_result` 承载 L4 值、
+  `steps` 记站序（门关时无 Pickup 站）。
+- **门与矩形面**：门＝`[wf+0x1c4]≠0 ∨ [wf+0x390]≥0.12f`（`comiss`＋`jb`：
+  严格小于才跳、等值放行；**NaN 无序 CF=1 故 `jb` 取跳**＝跳过拾取，与 `>=` 在
+  NaN 下同为假）；矩形＝`[+0x54]` 有效标志（E-0297 事实㉓「已求值且与屏有交」）
+  ＋`[+0x48,+0x50]×[+0x44,+0x4c]` 闭区间（复用 glue::mousehit 单源）。
+- **显式界限**：FUN_6f36ec40 深体（含 `[wf+0x1c4]` 第三写站 0x6f36ef68）与缓存
+  坐标第二臂 FUN_6f36f210＝回调/不接；FUN_6f0a22b0 深体其余门位未转录＝回调，
+  缺省只承载已证「同点同矩形再判」；帧树递归分发 0x6f0996e0 不造（沿 R185 口径）。
+- **验证**：battle_input_e0335 **16/16**（S9 五面：窗口字节与返回序／强放行·
+  0.12f 上下等值·NaN／门关跳过拾取／闭区间与 +0x54／覆盖回填与尾强制 1）＋
+  battle_input_e0335b **9/9**＋battle_input_e0335c **10/10**＋cargo check -p war3
+  --lib EXIT=0（21 warning 全为他窗在途件既有面）＋rustfmt 触及四件 `--check`
+  EXIT=0（worldframe.rs/layout_anchors.rs/test 纯 LF 保持；game_input.rs 既有
+  CRLF 未动）。聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工 HEAD=3768c1bf（菜单台账末节 R126），本窗认领 R186 直接落库；
+  他窗在途件（render/selection_circle、terrain_cliff_fallback、world_runtime/
+  unit_anim、script_runtime 等 M 态）零触碰零卷入。
+
+## R187（2026-12-08 UANIM-W6 对局线纯消费写码窗：E-0336 增补（UANIM-EV5，R158）面④ 消费落码——创建漏斗两入口同源＋新单位独立站立请求 vt[0x8c](4,0,0)；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：EV5 面④（e0336.md 行 270–276）＝CreateUnit 臂续段直连 0x502 包装→共享建单位体→初始化体尾段
+  出生→站立；包装成功后的独立 stand 请求为新消费面。文件面＝`world_runtime/unit_anim/engine.rs`（`creation`
+  子模块常量/站表＋`create_station`）＋`unit_anim/lifecycle.rs`（`birth_stand_chain` 抽体，签名零变）＋
+  `unit_anim/present.rs`（`apply_birth_stand` 改调 `create_station`）＋`unit_anim/mod.rs`（模头消费行）＋
+  `script_runtime/tick_exec/native/units.rs`（两入口单点 `mark_creation_station`）＋`tests/
+  battle_unit_anim_e0336b.rs`（(b2) 三测＋(b) 锚改）＋`docs/evidence/e0336.md` 消费注记四＋EVIDENCE E-0336
+  增补 token＋TRACKS 段＋本节＋任务记录 `.zcode/plans/battle-uanim-w6-20261208.md`。
+- **漏斗与站点（钉住）**：arm `FUN_6f1deef0` 真体续段（`func_end=0x6f1def0d` 恰为首个 `jne` 目标＝ret 截断
+  伪影）站 **0x6f1def2e** `e8 ed 1f 45 00`→`FUN_6f630f20`；包装 `push -1; push 1; push 0x502`（站 0x6f630f28）
+  →共享体 **0x6f630f36**；共享体站 0x6f65a3be 无条件 `call [vt+0x1ac]`→初始化体 `FUN_6f66c930` 尾段
+  **0x6f66ceb9**（出生→站立(记录,1,1)）。AtLoc `FUN_6f1def50`：`FUN_6f1d0010` 定位→null 早退（0x6f1def62
+  `jne 0x6f1def68`）→解包尾调 arm（E-0253 §3）⇒ 两入口同漏斗、同请求集。
+- **独立站立请求**：包装体成功支 0x6f630f41–55＝`mov edx,[esi]; mov ecx,esi; push 0; push 0; push 4;
+  mov edx,[edx+0x8c]; call edx; fstp st(0)`（站 0x6f630f45/47/49/4b/51/53）⇒ `vt[0x8c](4,0,0)`
+  （tag stand／旗 0／mode 0），时长丢弃；空支 0x6f630f3f `je 0x6f630f57` ⇒ 失败不投、返 0。
+- **0x502 勘正落地**：共享创建 kind（CreateUnit 与 CreateCorpse 同经此包装）——`creation::CREATE_KIND_SHARED`
+  与 `attack_chain::chain_va::CORPSE_KIND` 同值以测试期值断言锁同源，造尸域命名不改。
+- **三处站点不合并**：`build_sprite`（建精灵体 S8.1–S8.2）／`request_birth_stand`（`FUN_6f66b7b0` 其余 E8 方
+  直呼，无尾站）／`create_station`（0x502 包装）。登记载荷语义＝「经 0x502 包装的创建站」，不推广到共享体
+  其余 30 方（生产/召唤完成/造尸/读档重建等无尾站）。
+- **零请求面**：`h==0`（共享体返 0／null 玩家门 `FUN_6f1d03d0`／null 位置 `FUN_6f1d0010`）⇒ 不登记、零新增请求。
+- **交接引用（零行为）**：面⑤ 0xd019f 十站分类（真投递方 `FUN_6f65c480` slot3 stub＋Cargo 族两 E8 直呼；
+  余八站＝订阅/接收端）归死亡链与宿主侧窗；面⑥ `FUN_6f3613d0` re-init 链全形与「arg=0xfff」勘正
+  （0xfff 不进实参、站后订单掩码并入）归存读档/重显窗。存读档与帧走查不在本窗。
+- **验证**：`battle_unit_anim_e0336b` **16/16**（新 3＝ev5_creation_funnel_pins／creation_station_emits_
+  trailing_stand／native_create_entries_register_creation_station；锚改 1＝创建站两站→三站）；先红后绿双证
+  （撤尾站 ⇒ 三站锚红 left [(140,0,512,1),(144,4,0,1)]；撤 AtLoc 登记 ⇒ 同源登记断言红）；同域回归
+  `battle_unit_anim_events_e0336` 24/24、`battle_unit_anim_e0336c` 8/8、`battle_unit_anim_e0332` 19/19、
+  `battle_unit_anim_integrate_e0332` 12/12、`melee_world_units_e0253` 3/3、`attack_chain_e0257_e0247` 47/47、
+  `battle_unit_attrs_e0318` 7/7、`death_source_e0263` 6/6；`cargo check -p war3 --lib` EXIT=0。聚焦口径，
+  全量未跑（多窗口令 2026-12-05）。
+- **沿留**：①ByName 两臂（0x6f1defa0/0x6f1defd0，名→id `FUN_6f0516f0`+`FUN_6f1c2870`）产品入口在
+  `unit_attrs_natives/q5_q6.rs`（非本窗文件范围），请求集同本窗、接线归其归属窗；②共享体其余 30 方无尾站；
+  ③`FUN_6f1c3200`/`FUN_6f2651d0` 句柄注册深体与 `FUN_6f0527e0` 朝向归一；④创建后首帧环可见态
+  （尾站替换路截队至深 1、环头＝stand）静态推论，运行期需他机配方；⑤init 块真值维持缺省零登记。
+- **号位史**＝开工 HEAD=9f212a0c（对局台账末节 R185）认领 R186；班中 INPUT-W4（R186，68f94b2a）先落，
+  本窗**让号顺延 R187**（blob 构造前重读 HEAD 与末节核定）；他窗在途件（render/selection_circle、
+  terrain_cliff_fallback、worldrender 任务记录等 M 态）零触碰零卷入。
+
+## R188（2026-12-08 INPUT-FHDRV-EV 对局线纯取证窗：INPUT-W4（R186，消费注记十）沿留六件清账——E-0313 增补（FHDRV-EV4）；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费注记十沿留六件（拾取内层深体／缓存坐标第二臂／CFrame 槽10 其余门位／CGameUI 注入链／帧树递归分发 0x6f0996e0／选圈贴地与 world_entry 帧走查）。查库先行命中即引：FUN_6f36ec40 7,660B 伪码 dump（`_dump/e0260/0x6f36ec40.c`）、FUN_6f36f210 327B dump、FUN_6f0a22b0 伪码全文（e0244 job k raw results[0]）＋e0059/e0297/e0304/e0170/e0335/e0335c/e0264 增补系；④⑤无在库体＝真空洞投本班零桥探针。
+- **①拾取内层 FUN_6f36ec40**（体界 [0x6f36ec40,0x6f36f203) 1,475B）：门序＝锁域 [wf+0x168]≠0 早返 1→FUN_6f35ef40 锁 init→CGameUI 双门（`mov eax,[0x6fbe4238]` A1 站 0x6f36eca1＋`cmp [eax+0x3e0],0` 0x6f36ecb5）返 0→访问器 FUN_6f34f3a0(1,0)＋hover/tip FUN_6f368d60；四模式使能链（FUN_6f350bb0×4）＋光标类计算（0x31→0x35→|0x80→位折叠→默认 0x20000）＋FUN_6f366950 站 0x6f36ef0d（实参 (this,u,v,&光标信息8d,mode==0,0)）；三分支＋**[wf+0x1c4] 读站 0x6f36ef25（恰 1）＋清零写站 0x6f36ef68（`mov dword [esi+0x1c4],0`）＝门翻转体唯一写 1、本体消费后清 0**；事件发射＝FUN_6f1fdaa0→push 0x1a0066→ctor B→u/v 零哨兵分支 ctor A/C/D→**wf slot4 fire `call [eax+0x10]`×4**；TRefCnt 释放族 dec+dtor 各×8。
+- **事件 ctor 族（新）**：FUN_6f35ee00＝定 tag 0x1a0067（0x6f35ee09）、FUN_6f35eea0＝tag 参 `[ebp+8]→[ecx+8]`、FUN_6f35ef60＝定 tag 0x1a006a（0x6f35ef69）；事件对象布局 [+4]=0/[+8]=tag/[+0xc]=0/[+0x14]=0；tag imm 普查（0x1a0064..0x1a0068 全站表）在档摘要。
+- **②第二臂 FUN_6f36f210**（60B 全录）：`movq [0x6fbb9e04]` 装 {x,y}→**[0x6fbb9e0c] 死载存 [ebp-4] 不入参**→call FUN_6f36ec40（0x6f36f243，ecx 穿透）→ret；E8 caller 唯一＝0x6f372611∈**真身 FUN_6f372590**（142B 无 55 8b ec 序言；访问器门 0x6f372597→读 [eax+0x3c8] CCommandBar＋[+0x3bc] wf→imm 0x1a0066×2＋0x1a0067×2→尾 call 第二臂；真身 E8 callers=0＋.rdata×1 表驱动）。heur back_prologue 对 0x6f372560 误归属＝勘误候选。
+- **③CFrame 槽10 FUN_6f0a22b0**（67B 全录）：+0x108 门（0x6f0a22b6）==0→xor eax;ret 4→坐标 [p1+0x24/0x28]→`add ecx,0xb4`（0x6f0a22ca imm32 形）→FUN_6f0bd460（0x6f0a22e8）→ret 4；与 e0244 raw 伪码/e0059 槽10 行/e0297 S5 三源对合（双门同字段两道）。
+- **④⑤分发体 FUN_6f0996e0**（体界 [0x6f0996e0,0x6f09987a) 410B；ret 4）：门 `test byte [this+0xb0],3`（0x6f099710）互斥→翻转位 ([this+0xc]>>3)&1；翻转位=1 自测块＝slot48（0x6f099780）→slot10①（0x6f09978b）→slot46（0x6f0997b0）→局部变换对象 [ebp-0x44]=vt 0x6f956574（0x6f099741）坐标归一（`x'=max([事件+0x24]−原点,0)−尺寸`、y' 同形，comiss+ja 钳 0）；子链＝容器头 [this+0x18]→**自递归站 0x6f099824**（实参 `cmove` 择变换对象/原事件）；尾自测 slot10②（0x6f09984f 恒原事件）→返命中帧/0。
+- **注入链闭合（FUN_6f09be30 尾窗全录，体界 [0x6f09be30,0x6f09bf7b)）**：根槽9 walk（0x6f09bf29，e0304 ㉝ 复钉）→**push 0x6fb66308（鼠标事件镜像域头＝新锚，站 0x6f09bf36）→call FUN_6f0996e0（0x6f09bf3b）**→返 0＝旧 [0x6fbb9d8c] slot35 停用通知（0x6f09bf65）＋清零（0x6f09bf6b）；命中帧≠接管者→**FUN_6f09cf40（0x6f09bf4e）切 [0x6fbb9d8c]**＝slot10 世界拾取每帧驱动链闭合（INPUT-W4 U-FH-2 上游半边）；头窗＝帧率门 [0x6fb662e4]（0x6f09be34）/帧数据[0] 写（0x6f09be46）/帧数据[1] 种子读 [9e14]→[9dd0]（0x6f09be4e/56＝EV2 §D 拷入站字节坐实）。
+- **⑥归口（表驱动定谳）**：FUN_6f637730/6f637630 E8 callers=0＋.text imm=0；.rdata 恰各 3 站＝三张类分派表固定槽 slot96(+384)/slot104(+416)：表尾名串 **"CSelectable"**（[0x6fa4a118,0x6fa4a2c4) 107 项）／**"ItemShadowFile"**（[0x6fa4a2ec,0x6fa4a4a4) 110 项）／**"CDestructable"**（[0x6fa4ffbc,0x6fa50170) 109 项）——贴地每帧站＝可选中族分派表成员，表读取方沿留（选圈/世界渲染归属窗）；world_entry 帧走查驱动＝FUN_6f09be30（R185 上游锚补全）；贴地机制本体（GEAR ImageWalkableZOffset→FUN_6f76f520/540）e0264 已档零重复。
+- **勘误候选（3，不改他档原文）**：①EV2 §B「bit4 写方含 0x6f0996e0 派发体」＝0x6f0998e0/0x6f099900 实为独立小包装（int3 界 16B/17B：or/and [ecx+0xb0]＋call FUN_6f09c170/bf80；E8 callers 29/1）；②EV2 §A 第二臂 9e0c 读法精化＝死载不入参＋caller heur 误归属＝真身 FUN_6f372590；③e0335 Q3 ca 臂镜像基址补全＝0x6fb66308。
+- **验证**：零桥探针 `probe_e0313i_fhdrv_ev4_static.py`（sha256 `096181f53ee90b9b2e86c17ab9cc0d82026360081f76665390b992f679692b54`）→摘要 `evidence/summaries/e0313i-fhdrv-ev4-static.txt` **54/54**（35,001B，双跑同哈希 `82f2de75219c1bcac1a0fb2dddec921ad58b2b3ababee8ef1db8fa0403271829`）；evidence_index_format 提交前另跑；纯取证窗零 crates/（全量不适用）。桥冷（驱动未运行）＝全程零桥（EV2/EV3 同例），未预热。命名注记＝任务书示 e0313e 前缀位已被 fxenv-ev5 占用，按系列顺延 e0313i（g/h＝fhdrv ev2/ev3）。
+- **沿留**：①接口表读取方（slot96/104 逐帧驱动体）②FUN_6f372590 读取方与 hover 事件序、ctor D（FUN_6f210b30）体级、泛用 ctor 0x6f35edb0 唯一站宿主③vt 0x6f956574 类身份与 slot46/48 深④0x6fb66308 镜像域全字段（+0x4..+0x30）⑤FUN_6f36ec40 result==1/2/else 业务名（dump 转录级）。
+- **账目**：`docs/evidence/e0313.md` 增补（FHDRV-EV4）节（工作树直列追加，纯 LF 保持）＋EVIDENCE E-0313 行增补 token＋TRACKS TR-BATTLE ⓪ R188 段＋本节（三共享档 BLOBFILE 自 HEAD=bc312b36 字节构造、CR 守恒）＋任务记录 `.zcode/plans/battle-input-fhdrv-ev-20261208.md`。号位史＝开工 HEAD=bc312b36（台账末节 R187＝UANIM-W6），认领 **R188**；他窗在途件（menuflow/render/EVIDENCE·TRACKS 工作树 M 态等）零触碰零卷入。
+
+## R189（2026-12-08 Q8B-EV5 对局线纯取证窗：E-0319 增补（Q8B-EV5）＝增补（Q8B-EV4，R179）沿留八组清账定谳；零桥探针 52/52 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **认领与号位**：开工 `HEAD=9814dcdb`（末节 R187），班中 `INPUT-FHDRV-EV`（`f2d0c8ea`）先落保号 R188，本窗按先落保号/后到让号顺延认领 **R189**。任务＝将 `docs/evidence/e0319.md` 增补（Q8B-EV4，R179）沿留清单八组全量取证定谳（BNet 动态 tag 运行期值域他机项维持登记除外），交付落码契约 **C31–C38**。
+- **取证件**：零桥探针 `evidence/parsers/probe_e0319q8e_ev5_static.py`（sha256 `44dc80e2…b4dd`，**52/52 PASS**；首跑 51/52 抓出 `0x6f12063a` 实为 `Storm!#503` 非 `#502` 自纠）→摘要 `evidence/summaries/e0319q8e-ev5-static.txt`（44,923 B / 1,059 行纯 LF，sha256 `722f9c9e…b3e6`，`--check` 两跑逐字节一致）。查库命中即引＝E-0319 本档四节＋E-0316＋E-0320 ①＋E-0317＋E-0214 `e0214-rtti-vtables.txt`＋E-0219（零重复取证）。
+- **核心定谳八组**：
+  - ①**G1 SaveComplete 另一 caller 伪锚勘误→`FUN_6f30f040`**：EV4 `0x6f30f0c8` 落在 `0x6f30f0c5`（`8b 9f cc 02 00 00`）内部 +3B，真体 `FUN_6f30f040`（215B/72 条）经 `FUN_6f30c230`（bit7 分表查项）标记成员 `[+0x40]=1`/`[+0x44]=ok_flag`，遍历双指针表全员回复后调 `FUN_6f30b460(session, slot, all_ok)`；E8 恰 2 站（`FUN_6f251800` 包处理器 / `FUN_6f310380` 掉线传 0）。附加勘误：`0x6f986ac4` 实为 `.?AVCNetEventSaveComplete@@` vtable（`COL=0x6fa82e98`），非事件名字符串。
+  - ②**G2 容器 RTTI＋slot2/slot1**：`vt 0x6f96ffbc` = `TSHashTable<CampaignDataReg, HASHKEY_STRIPACKED>`，姊妹 `vt 0x6f96ffd0` = `CGameCacheManager`；`slot2=FUN_6f2082a0`（43B scalar deleting dtor）；`slot1=FUN_6f21b860`（221B `NewNode`：Storm!#401 分配 `0x48`B `CampaignDataReg` `vt 0x6f96fe8c`＋`FUN_6f1ff520` 构造内嵌 `TSHashTable<MissionDataReg>` `vt 0x6f96fe78`＋置 `[+0x44]=0`＋桶头插）。
+  - ③**G3 深体与自动扩容门**：`FUN_6f21c100`（`FUN_6f219b90` 首建 4 桶 `mask=3`＋`FUN_6f21fca0` 压力衰减 3/链长 >13 触发倍增重哈希，上限 `mask=0x1fff` 8192 桶）；`FUN_6f221180`/`FUN_6f21c880`（`MissionDataReg` 特化）；`FUN_6f206b10`（`FUN_6f2f20e0` `[store+0x238] >= 0x1778` 版本门控制 String 计数与子表）。
+  - ④**G4 `+0x1c`/`+0x44` 与 `FUN_6f1fbe80`（补闭未决⑧）**：`CampaignDataReg+0x1c` = `MissionDataReg` 表、`+0x44` = `mission_count`（`FUN_6f214ff0` 递增）；`MissionDataReg`（`0xf8`B，ctor `FUN_6f201e80`）五型独立子表 RTTI 全闭（Int/Real/Bool/Unit/String），E-0319 未决⑧销案；`FUN_6f1fbe80`（270B）与写侧 `FUN_6f1fd040`（198B）毒化上限 `0xffff0` 与 16 位计数循环镜像对合。
+  - ⑤**G5 存在性对偶**：`FUN_6f156550`（目录：`test al,0x10; je->0`）与 `FUN_6f156850`（非目录文件：`test al,0x10; jne->0`）32B 严格对偶，共用 `FUN_6f156c60` → `KERNEL32.dll!GetFileAttributesA`（IAT `0x6f94e194`），印证 E-0316 并记 E-0219「薄会话门」为勘误候选。
+  - ⑥**G6 路径规范化链五体**：`FUN_6f1e77e0`（`[CGameState+0x30]+0x34` bit3 门，0 进 `CustomSaves`）、`FUN_6f1c2ec0`/`FUN_6f1cb4e0`（`DAT_6fbe4240` 覆盖路径源）、`FUN_6f154050`（`Storm!#572` 裸文件名）、`FUN_6f1fb720`（`Storm!#506` 原地剥扩展）、`FUN_6f2a2070`（Save 三分支，对合 E-0320 ①）＋11 枚 Storm IAT 桩核验。
+  - ⑦**G7 `CTurnsSyncStore` 继承链**：`vt 0x6f986848` = `Net::CTurnsSyncStore` → `CDataStoreCache<1460>`（`0x6f973210`）→ `CDataStore`（`0x6f95211c`），11 虚槽仅覆写 `slot4=FUN_6f306cd0` 与 `slot7=FUN_6f311ee0`。
+  - ⑧**G8 初始化与清理原语三体**：`[0x6f973210]=FUN_6f2522a0`（内联 `+0x18`/`0x5b4`）、`[0x6f973214]=FUN_6f2521a0`（非内联堆释放＋清 buf/cap）、`[0x6f952120]=FUN_6f04de90`（`cap!=0` 释放＋全清三字段，两段析构无二次释放闭环）。
+- **交付与沿留**：落码契约 **C31–C38** 入 `docs/evidence/e0319.md`；勘误候选三则旧证原文不动归归属窗复核；`FUN_6f30e610` BNet 动态 tag 运行期值域（他机项）维持登记。
+- **账目与验证**：`docs/evidence/e0319.md` 增补（Q8B-EV5）与认领节（纯 LF）＋`EVIDENCE.md`/`TRACKS.md`/本台账三件全 BLOBFILE 自 `HEAD=f2d0c8ea` 字节构造＋任务记录 `.zcode/plans/battle-q8b-ev5-20261208.md`；探针 **52/52 PASS**、摘要双跑同哈希、`evidence_index_format` 规则预验与实跑全绿；全量未跑（多窗口令 2026-12-05）。
+
+## R190（2026-12-08 UANIM-EV6 对局线纯取证窗：E-0336 增补（UANIM-EV6）＝R187（UANIM-W6）沿留五面清账定谳；零桥静态 18/18＋真字节 10/10 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **认领**：清账 `docs/evidence/e0336.md` 消费注记四（R187）五项沿留并交付落码契约 C-EV6-1..C-EV6-5；文件面＝`evidence/parsers/probe_e0336e_uanim_ev6_{static,emu}.py`＋`evidence/summaries/e0336e-uanim-ev6-{static,emu}.txt`＋`docs/evidence/e0336.md` 增补（UANIM-EV6）＋共享三文档 BLOBFILE（`EVIDENCE.md`/`TRACKS.md`/本台账）＋任务记录 `.zcode/plans/battle-uanim-ev6-20261208.md`。共享 REA 桥冷已报用户、全程未预热未投 job。
+- **① ByName 接线（C-EV6-1，交叉 E-0251/E-0253 §3/E-0318）**：`CreateUnitAtLocByName`=`0x6f1defa0`（站 `0x6f1defc4` `89450c5de983ffffff` 覆 `[ebp+0xc]` 尾跳 `0x6f1def50`）、`CreateUnitByName`=`0x6f1defd0`（站 `0x6f1deff4` `89450c5de9f3feffff` 覆 `[ebp+0xc]` 尾跳 `0x6f1deef0`）——**勘正 EV5 摘要行 594/607 两标签互反与 `jne` 截断**。`FUN_6f1c2870` 名查失败返 `-1`⇒两臂先于 `loc`/`player` 门直接返 `0`。产品 `q5_q6.rs:861-894` 现漏 `mark_creation_station(h)` 且 `AtLocByName` 先判 `loc` 后判 `typed_unit_id`⇒后续消费窗升 `mark_creation_station` 为 `pub(crate)` 接入两臂并调正门序。
+- **② `FUN_6f630f20` 全 5 站＋共享体 30 方普查（C-EV6-2）**：`FUN_6f630f20`（唯一带无条件 `vt[0x8c](4,0,0)` 的 0x502 包装）全镜像恰 5 E8 / 0 E9 / 0 dw：`CreateUnit`（漏斗 4 名）、`CreateBlightedGoldmine`×2（`'ngol'`@`0x6f1dd93d` 隐藏＋`'ugol'`@`0x6f1dd965`）、`CreateCorpse`（`0x6f1ddab0@0x6f1ddaeb`，**顺勘 `e0328.md` 行 90 记 `0x6f1dd9e0` 笔误**）、`PlaceRandomUnit`（`0x6f222910@0x6f2229ef`）——**勘正 R187 沿留把后三者归入无尾站集合的读法**；真直调 `FUN_6f65a140` 的 JASS 创建 native 为 `RestoreUnit`（`0x6f227d92`）。共享体全 31 站 CFG 定界 **31/31（0 UNRESOLVED）**（修复 `[20]` 指令内 `0xCC` 伪切分→`CAbilityElementalFury::vt+0x428`，18 站归 RTTI）；其余 30 站 **0 站带无条件 `(4,0,0)`**，唯二异形后继=`[10] FUN_6f52ce40`（`'Aegm'` 条件 `(4,0,1)`）与 `[22] CAbilityExhume`（腐朽 `(2,0x200,1)`），余 28 站（含 `[01]`/`[25]` 全一跳上游）零动画。
+- **③ 句柄注册深体与朝向链（C-EV6-3，交叉 E-0211V/E-0318 V5/E-0250 增补三·六·八）**：`FUN_6f2651d0(obj, param_2)` 句柄基 `0x100000`、空闲栈 LIFO、幂等查不增 `[slot+0]` 不覆 `[slot+8]`、挂 `0x80267` 监听；`FUN_6f26c6a0@0x6f26c6c8` 检 `[slot+8]≠0` 才调 `vt[+0x5c]`（单位传 0、计时器传 1；E1 4/4 真字节）。**勘正 R187 表述**：`FUN_6f0527e0(&rad,&deg,0x6fb5943c)` 实为 `soft_mul(deg, 0x3c8efa35)` 度→弧换算非归一；**真实朝向归一在下游 `FUN_6f10c720`**（`FUN_6f634ef0`→`FUN_6f03d5c0`→`CPoPosCl::vt+0x4c`）：`|x|≥2π` 调 `FUN_6f053df0` (`soft_fmod`)、`x<0` 调 `FUN_6f0529d0` (`soft_add(+2π)`) 写 `[P+0x8c]` 再由 `FUN_6f11d440` 对齐 `[P+0xc8]`（E2 13+4 点 0 ULP，含 `+2π→0x35490fdb`／`-2π→0x40c90fdb` 软倒数表微段特性）。
+- **④ 首帧环可见态静态闭环（C-EV6-4）**：`FUN_6f66c930@0x6f66ca86`→`FUN_6f634ef0`→`FUN_6f6a0d80` 当场建精灵（S8.1/S8.2）→`0x6f66ceb9` 出生站立→后段及 `FUN_6f65a140` 尾段零动画调用→`FUN_6f630f20@0x6f630f51` 无条件 `vt[0x8c](4,0,0)` 截队至深 1 `[stand]`。E3 真字节双组对照：经包装组首帧 `FUN_6f183a30` 选中 `stand(4)`、直调无尾站组选中 `birth(0)`。运行期观察（首帧前外部介入与 E-0332 未决 4）维持登记归他机。
+- **⑤ `init 块` 真值终裁（C-EV6-5，推翻 R141 EV4 定谳）**：EV4 仅扫 `mov` 漏检 `FUN_6f65aea0` 处 `0x6f65b0ad`/`0x6f65b0bc` x87 **`fstp [ebx+0x184]/[ebx+0x188]`**，故「帧栈残留拷贝」定谳作废。五列完整 SLK 链闭环：`block_6c`=`units\UnitData` `"movetp"`（`FUN_6f65b3c0`）、`f2f8`=`units\unitUI` `"walk"`（`FUN_6f680d40`）、`f2fc`=`units\unitUI` `"run"`（`FUN_6f6786e0`）、`f280_bit4`=`units\unitUI` `"scaleBull"`（`FUN_6f679fd0`）；附证 K5 门 `[block+0x68]`=`units\UnitBalance` `"spd"`（`FUN_6f64d5f0`）；仅类型表 miss 回退 0/0.0f（E4 零替身真字节验证）。后续消费窗应以对象库 SLK 实值取代缺省零登记。
+- **验证**：`probe_e0336e_uanim_ev6_static.py` **18/18 PASS**（`e0336e-uanim-ev6-static.txt` 49,562 B，双跑同 sha256 `50ff93f7…ce6e`）；`probe_e0336e_uanim_ev6_emu.py` **10/10 PASS**（`e0336e-uanim-ev6-emu.txt` 4,552 B，双跑同 sha256 `90a3f6a1…caa7`）；`evidence_index_format` **5/5**。全量未跑（纯取证窗零 `crates/` 触碰；多窗口令 2026-12-05）。
+- **号位史**＝开工 HEAD=`a21ecf06`/`9814dcdb`（末节 R187）预认领 R188；班中 INPUT-FHDRV-EV（`f2d0c8ea`）先落 R188、Q8B-EV5（`6869918a`）先落 R189（以及世界渲染 SPLAT-W4 `14feb542` 动世界渲染台账不动本台账）⇒ 本窗两让顺延 **R190**，共享三文档按最新 HEAD=`14feb542` 构造 BLOBFILE；他窗在途件（`render/terrain_cliff_fallback/index_body.rs` 等）零触碰零卷入。
+
+## R191（2026-12-08 TIMER-EV4 对局线纯取证窗：E-0231 增补（TIMER-EV4）＝TIMER-EV3（R177）沿留五件＋TIMER-W4（R183）新登记沿留三件清账定谳；零桥探针 17/17＋13/13 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **号位史**＝开工 HEAD=9814dcdb（对局台账末节 R187 区段）认领 R188；班中 INPUT-FHDRV-EV（R188）／Q8B-EV5（R189）／UANIM-EV6（R190）相继先落保号（应用重启恢复后重读 HEAD=0efdd359 末节=190 核定），本窗认领未落任何提交＝让号干净实取 R191。
+- **定谳八件**（全文见 e0231.md 增补（TIMER-EV4）节；摘要双件双跑同哈希 static 05db7992…c9e769a7／emu 46b2dd2b…464b9491）：
+  1. slot5 宿主身份三连勘误定谳：FloatMini vt 0x6f96fd80 仅 1 方法槽（[+4]=紧邻 Integer 虚表 RTTI COL 0x6fa75f88——EV2/EV3 12 槽读法翻案）；0x6f043d80＝CAgentField 体系 19 类 slot3（全 RTTI 定名；参数序勘正 [ebp+8]=idx/[ebp+0xc]=host）；宿主真身＝NIpse::CRlAgent（0x6f952834）/CAgentBaseAbs（0x6f95288c）内嵌 +0x58 CDynTable<T*>（+0x64 data/+0x74 count；slot17 0x6f0f3350→0x6f0f2e50 六路事件遍历→0x6f0f2630→0x6f0f2f90 push_back）；EV3 四函数勘正（0x6f043d70 CC-walk 归并伪影／0x6f043e90=CRlAgent 槽查询／0x6f045c50·0x6f045d60=RangeListener stride 0xc 12B 条目表）。
+  2. FUN_6f035f30 eax 销案：三站（0x6f03604b/0x6f030b22/0x6f030d48）基址=[0x6fbc5fb0] CIpse +0x60=Relation 队列暂停旗（+0x14 块+0x4c，同族 +0xb4/+0x108/+0x15c/+0x1b0）；AGILE_DATA +0x58/+0x5c/+0x60=TSGrowableArray<AgileAgentQuery*>（FUN_6f035660(0x10) 分配 16 枚 vt 0x6f9521ec）——bit6 假说翻案销案。
+  3. 0x6f044500 上游闭合：FUN_6f0444e0 尾跳站（体界 0x6f0444e0..0x6f044506）；FUN_6f0444e0=CListener 族 slot2（4 虚表 RTTI）＋RangeListener::slot2 唯一 E8（0x6f045cc5）；emu EM5b 端到端（0x6f039540→0x6f043e10→0x6f10a830→复位）＝上沿静态可达。
+  4. 0x6fbe40a8 写方域闭合：.reloc 196 站 195R+1W（0x6f02d620∈FUN_6f02d4d0 ctor）；装载链 FUN_6f031ce0→FUN_6f033890（tempest_thread.h:0x66）→FUN_6f02d4d0；0x6fbe40a4 拥有者槽 4 写站（0x6f0325b1/0x6f03390f/0x6f036194/0x6f036d94）＋FUN_6f02e3c0 析构。
+  5. 四微壳静态收尾：.reloc 434,027 项全扫零命中（阳性 0x6f043d80=19/0x6f043e10=15/0x6f0444e0=4）＝CSiDispatch 四族死模板成员（六通道全零）。
+  6. W4-1 软减销案：21 定向＋500 随机＝521/521 零分歧；9.9−10.0 真字节 LE 00cdccbd=u32 0xBDCCCD00（TIMER-EV3 §③ L1126 抄错 0xBDCCCCCD 勘误，旧证原文不动）；NLZ 0x6f052b50=bsr 逐指令。
+  7. W4-2 主链重基定谳：[堆+0x48]=300.0f 固定纪元回绕周期；推进支两段收割夹重基全序（收割①基=值源→FUN_6f034f90 due 全平移+[+0x44]++→[+0x40]=carry→收割②基=carry）；EM2 双帧端到端（周期 2.5≤dt 7.0 同帧双发、跨纪元 remaining=soft_sub(5,2)=3 守恒、ε 冲零门 5e-7→+0.0、空转支单收割）。
+  8. W4-3 臂D+fmod：非周期终态 word16=0/ext+0x10=0x10/ext+0xc=0/owner 7→6 净−1（FUN_6f0434f0 真跑零 hook）；周期重装 word16←word14＋670 amount=120.0f；臂D 唯一入口=负超时≤−120（StartCore idiv+movzx 零扩展，−130 实证 w14=w16=0xFFFF＋mod=0xC1200005）；soft_fmod 整除域 k·120 全 +0.0f、正域 k·120±8ulp 170 点零负。
+- **落码契约**（交纯消费写码窗）：G1 主链纪元重基挂接（两段收割夹 rebase_family＋第二趟 collect_and_fire(carry)，EM2 对拍；tick_count_044 语义标签精化＝纪元跨越计数）／G2 臂D word16 终态钉（非周期=0／周期=word14 重装）／G3 软减零分歧对拍销案（21+500 向量）／G4 fmod 整除域位钉／G5 登记面五件零行为（CAgentField 体系／0x6f0444e0／0x6fbe40a8/a4／四微壳／NLZ）。
+- **验证**：双探针实跑 static 17/17＋emu 13/13；两摘要 --write 双跑同 sha256＋--check 三跑一致；evidence_index_format 见任务记录；零 crates/ 触碰。全量未跑（多窗口令 2026-12-05）。
+
+## R192（2026-12-08 Q8B-W4 对局线纯消费写码窗：E-0319 增补（Q8B-EV5，R189，6869918a）落码契约 C31–C38 八件全量消费；新子模块 misc_ui_flow/save_path.rs＋cache_hashtable/campaign_store.rs；聚焦验证 121 测全绿；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领与号位**：开工 `HEAD=6869918a`（末节 R189＝Q8B-EV5），班中 UANIM-EV6（R190）与 TIMER-EV4（R191，`243df282`）先落保号，本窗顺延认领 **R192**（blob 构造前重读 HEAD=`243df282` 末节=R191 核定；认领未落任何提交＝让号干净）。任务＝消费 `docs/evidence/e0319.md` 增补（Q8B-EV5）交付的落码契约 **C31–C38** 八件全量；勘误候选旧证原文不动归归属窗复核。
+- **落码面**（纯消费零 REA job、零 War3.exe 启动/attach、零运行期探针；超千行非表文件按纪律拆子模块）：
+  - **C31（SaveComplete 聚合门）** `world_runtime/cache_hashtable/turnsync.rs`：`FUN_6f30f040`（215B/72 条 `ret 4`；勘正 EV4 伪锚 `0x6f30f0c8`＝`0x6f30f0c5` 指令内部 +3B）双指针表全员聚合模型 `savecomplete_aggregate_step`＋`FUN_6f30c230`（54B/23 条）bit7 分表查项 `savecomplete_bit7_lookup`＋两触发源 `FUN_6f251800`（包处理器恒返 1）／`FUN_6f310380`（掉线 `ok_flag=0`）＋`0x6f986ac4` = `.?AVCNetEventSaveComplete@@` vtable 订正（`COL=0x6fa82e98`, `slots=[0x6f031fb0, 0x6f3068e0]`；`SAVE_COMPLETE_EVENT_NAME_VA` 留兼容别名指向同址）。
+  - **C32（容器 RTTI 与 slot1/slot2）** `container.rs`：`vt 0x6f96ffbc`=`TSHashTable<CampaignDataReg, HASHKEY_STRIPACKED>`／姊妹 `vt 0x6f96ffd0`=`CGameCacheManager` 5 级单继承／`vt 0x6f96fe8c`=`CampaignDataReg` `0x48`B／`vt 0x6f96fe78`=`TSHashTable<MissionDataReg>` 4 槽＋`slot2=FUN_6f2082a0` scalar deleting dtor＋`slot1=FUN_6f21b860` NewNode（`extra+0x48`/`flags|8`＋`FUN_6f1ff520` 内嵌表构造＋桶头插）。
+  - **C33（哈希表扩容与 `MissionDataReg` 装载门）** `container.rs`＋新子模块 `campaign_store.rs`：`FUN_6f21c100`/`FUN_6f21c880` 首建 4 桶（`mask=3`）＋`FUN_6f21fca0` 压力衰减 3/链长遍历 >13 触发倍增（上限 `0x1fff`=8192 桶止扩且不改压力）＋`FUN_6f206b10` 版本门 `FUN_6f2f20e0` `[store+0x238]>=0x1778`（6008）控制 String 计数与子表。
+  - **C34（三层缓存布局与新格式读写镜像，同步补闭未决⑧）** `campaign_store.rs`＋`save/content.rs` `prim_va` 单源补齐＋`gamecache.rs` 头注更新：`CampaignDataReg{+0x1c Mission 表, +0x44 mission_count}`（`FUN_6f214ff0` 递增）＋`MissionDataReg`（`0xf8`B，ctor `FUN_6f201e80`，stride `0x2c`）五型独立子表 `MISSION_SUBTABLES`＋`FUN_6f1fbe80`/`FUN_6f1fd040` 镜像（先越界后毒化 `0xffff0`、`movzx eax, bx` 16 位计数门、`cmova` 越界名置空、标量四型 wire 往返；Unit 深体 `FUN_6f1fcc80`/`FUN_6f206d10` 维持显式 `UnitPayloadUnexpanded`）。
+  - **C35＋C36（存在性对偶＋路径规范化链五体）** 新子模块 `world_runtime/misc_ui_flow/save_path.rs`（`misc_ui_flow/mod.rs` 注册、`flow_save.rs` 再导出并升级 `path_check_walk`）＋`script_runtime/misc_ui_flow_natives/flow_save.rs` 闭环注记：`FUN_6f156550`（目录）／`FUN_6f156850`（非目录文件）经 `FUN_6f156c60`→`KERNEL32.dll!GetFileAttributesA`（IAT `0x6f94e194`）**消除 Q8B-W3 `ExistenceUnresolved` 沿留占位**；`FUN_6f1e77e0` bit3 门＋`FUN_6f1c2ec0`/`FUN_6f1cb4e0` `DAT_6fbe4240` 覆盖源＋`FUN_6f154050` basename＋`FUN_6f1fb720` 剥扩展＋`FUN_6f2a2070` Save 三分支＋11 枚 Storm IAT 桩**消除 `relative_base` 占位**（未展开 `FUN_6f153f60` 基础工作目录前缀经 `PathNormContext::work_dir_prefix` 显式输入沿留）。
+  - **C37＋C38（`CTurnsSyncStore` 继承链＋内联缓存初始化与两段无重释析构）** `turnsync.rs`：`Net::CTurnsSyncStore`→`CDataStoreCache<1460>`→`CDataStore` 3×11 虚表（仅覆写 `slot4=FUN_6f306cd0`／`slot7=FUN_6f311ee0`，`slot9=FUN_6f04dc30` 继承对合 EV4）＋`FUN_6f2522a0`（内联 `+0x18`/`0x5b4`）＋`FUN_6f2521a0`（非内联堆释放＋清 buf/cap 不写 pos）＋`FUN_6f04de90`（`cap!=0` 释放＋全清三字段）两段无重释闭环。
+- **验证**（聚焦口径，全量未跑〔多窗口令 2026-12-05〕；日志 `.local/q8b-w4-20261208/`）：`battle_cache_hashtable_e0319` **18/18**（原 14＋新 4，机械钉 `e0319q8e-ev5-static.txt` sha256 `722f9c9e…b3e6` 与 52/52 自检行，机械解析 G4 五表行与 G7 三张 11 槽虚表）、`battle_misc_ui_flow_e0328` **35/35**（原 34＋新 1，机械解析 G6 11 枚 Storm IAT 桩＋5 枚格式串，C25 升级同步验证）、`battle_misc_ui_flow_e0328_bridge` **14/14**、`save_restore_p2` **8/8**、`save_complete_loop_e0231_e0213` **3/3**、`evidence_index_format` **5/5**、`--lib cache_hashtable` **36/36**、`--lib save_path` **2/2**、`cargo check -p war3` EXIT=0（触及件零警告）、12 份触及 Rust 文件单文件 `rustfmt --edition 2021 --check` 全过且纯 LF 保持。
+- **沿留**：`FUN_6f30e610` BNet 动态 tag 运行期值域（他机）、`FUN_6f1fcc80`/`FUN_6f206d10` Unit 载荷深体、`FUN_6f153f60` 基础工作目录前缀与勘误候选旧证原文不动均维持登记。
+- **账目**：`docs/evidence/e0319.md` 消费认领＋消费注记五（纯 LF）＋`EVIDENCE.md` E-0319 行开发/增补 token＋`TRACKS.md` TR-BATTLE ⓪ 换轮 R192＋本台账本节（三共享档全 BLOBFILE 自 HEAD=`243df282` 构造、CR 守恒）＋任务记录 `.zcode/plans/battle-q8b-w4-20261208.md`；他窗在途件零触碰零卷入。
+
+## R193（2026-12-08 HUD-EV9 对局线纯取证窗：E-0333 增补（HUD-EV9）＝EV7 沿留三件＋EV8/W9 沿留逐条定谳＋K18 归属窗裁决；零桥探针 41/41 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **号位史**＝开工 HEAD=243df282（末节 R191）预认领 R192；班中 Q8B-W4（34c3b9dd）先落保号 R192，本窗让号干净实取 **R193**。
+- **① EV7 沿留三件定谳**：`FUN_6f0faac0`（2 条 `lea eax,[ecx+0x598]; ret`）前体 `c3`+10×`cc` 封口＋全镜像 E8/E9/dword/`.reloc`/近基址窗全零＝六通道静态孤儿/死码；`'AUnP'` 运行期 create 派发交叉 E-0278 BLIGHT-EV3 ⑧ / `FUN_6f02f040`（读 `[0x6fbb82bc]` 哈希表节点 `[node+0x70]`→`vt[0]` 虚调）；`Data.h` `0x8fc` 类＝`FUN_6f66b840`→ctor `FUN_6f682b00`→vt `0x6fa4dcfc` RTTI **`.?AVCUnitDatabase@@`**（全局 `[0x6fbec280]`＋四张单位 SLK 表）。
+- **② EV8/W9 沿留逐条定谳**：Draw `[ebp-0x1a0..]` 头段六次 `movaps xmm0,[0x6f95ac20]`（`(1.0,0.0,0.0,0.0)`）初始化，随后三处 `lea ecx,[ebp-0x1a0]` 交 `FUN_6f0e3970`；`FUN_6f0ba100` 52 张宿主虚表 **52/52 全部 RTTI 定名**（`CSimpleFrame` 体系）且 **52/52 统一 `slot26`（`+0x68`）**；`FUN_6f0b8580`（40 条，`ret 0xc`，`CSimpleTop.cpp:0x8e`）定位 `[+0x874+layer*24]` 分配 8B `{frame,sub_layer}` 经 `FUN_6f0b7670` 入队、原空调 `FUN_6f0b74c0(layer)` 激活；G4 四查询体同构遍历壳（`0x6f2760d0→0x6f680620`/`0x6f2762b0→0x6f680830`/`0x6f276210→0x6f680780`/`0x6f276170→0x6f6806d0`）＋`cls1` 失败谓词全形（仅 `selector==6 ∧ result==0xdd` 落穿 `cls0`）；调用方 `FUN_6f090750`/`6f0907f0` 直传 `[ebx+0x2c]` 本体无界检查；`FUN_6f76d940` 8 条拷 `[terrain+0xc4]` 16B 世界边界；查库命中 `FUN_6f76fab0`/`6f76e630`（E-0327）、`FUN_6f0920d0`（E-0193）、`FUN_6f0a9560`（E-0224）。
+- **③ K18 归属窗裁决**：两项均成立（`0x6fb66230[0..7]` 6 项非零且 `[6][7]` 与 `0x6fb66248[0][1]` 同目；查表 `0x6f366850..0x6f36694E` 有效 255B 末字节 `0x02`）。
+- **交付与验证**：落码契约 I1–I4 入 `docs/evidence/e0333.md`；`probe_e0333j_hud_ev9_static.py` **41/41 PASS**（`e0333j-hud-ev9-static.txt` 7,645 B 双跑同 sha256 `882f1cd9…15725658`）；`evidence_index_format` 绿；全量未跑（多窗口令 2026-12-05）。
+
+## R194（2026-12-08 BLIGHT-EV6 对局线纯取证窗：E-0278 增补（BLIGHT-EV6）＝消费注记七（BLIGHT-W5，R184，666dcaab）六项沿留全量定谳；零桥 static 25/25＋slk 7/7＋emu 7/7 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **认领与号位**：开工 `HEAD=72e9fe03`（末节 R191＝TIMER-EV4）暂认 R192；班中 Q8B-W4（`34c3b9dd`）先落保号 R192、HUD-EV9（`5fe048a8`）先落保号 R193，本窗构造 BLOBFILE 前重读 HEAD 两轮让号实取 **R194**。任务＝将 `docs/evidence/e0278.md` 消费注记七（BLIGHT-W5，R184，L1248-1252）六项沿留全量取证定谳，交付落码契约 **C-B30..C-B35**。
+- **取证件（全部双跑 `--check` 逐字节一致）**：
+  - 静态探针 `evidence/parsers/probe_e0278_blight_ev6_static.py`（sha256 `71e92618…7d02`，**25/25 PASS**）→摘要 `evidence/summaries/blight-ev6-static.txt`（25,405 B，sha256 `b8bac9f3…36b6a`）。
+  - 全 MPQ 探针 `evidence/parsers/probe_e0278_blight_ev6_slk.py`（sha256 `5b1bbe92…c0d0`，**7/7 PASS**）→摘要 `evidence/summaries/blight-ev6-slk.txt`（3,741 B，sha256 `4622a269…2fb`）。
+  - 真字节执行台探针 `evidence/parsers/probe_e0278_blight_ev6_emu.py`（sha256 `de995ec8…6aa0`，**7/7 PASS**）→摘要 `evidence/summaries/blight-ev6-emu.txt`（1,954 B，sha256 `82b281fb…4fc`）。
+  - 查库命中即引（零重复取证）：`e0250.md` L660（`0x6fbede8c`）、`e0231.md` TIMER-EV2 ⑧＋TIMER-EV4 ①④⑥（`FUN_6f0529d0`／`0x6fbe40a8` 写方域／`NIpse::CRlAgent` 宿主）、`e0165.md` L41＋`e0165-raw-bridge.txt` L215·L290、`e0211.md` 增补Z/Z-2、`e0239.md`。
+- **六项定谳核心**：
+  - ①**G1 `FUN_6f0f2e50` 六路事件遍历深体（互馈 R191 沿留）**：60 条全体（59 指令＋尾 nop；E8=0／E9 唯一 `0x6f0f2f13`∈`FUN_6f0f2f00`）＋跳表 `0x6f0f2ee8` 6 臂全录——`case 0` `FUN_6f0f2630`（53 条，子借出＋`0x6f0f2f90` 追加）、`case 1` `FUN_6f0f2500`（60 条，4 路跳表 `0x6f0f25b8`→`&this+{0x78,0x88,0x98,0xa8}`→`FUN_6f10a8d0` list1 挂链）、`case 2` `FUN_6f0f2740`（14 条→`FUN_6f0f2d90` 双链摘除）、`case 3` `FUN_6f0f27d0`（24 条，`op==2/3`→`0x6f0f31e0/31b0`→`FUN_6f10a920` list2 挂链）、`case 4` `FUN_6f0f2900`（14 条→`FUN_6f0f3a50` 摘 list2）、`case 5` `FUN_6f0f2880`（13 条，直写 `[sub+0x48]=val`）；附版本过滤孪生体 `FUN_6f0f3220`（shell `0x6f0f3300`←`0x6f0f3320`）；emu E3 真字节闭合。
+  - ②**G2 `FUN_6f02f0e0` kind1 实例回收臂深体**：38 条全体（E8 唯一 `0x6f030836`∈`FUN_6f0307e0` kind1 臂）九步拆除链；静态对象 `0x6fb59734` RTTI=`.?AVCAgentDestroyEvent@@`（vt `0x6f952270`；`[0x6fb5973c]=0x40190064`/`[0x6fb59744]=inst` 唯一写站均属本体）→`vt+0x10`（`CEffectBlight`: `0x6f0562e0`）→`vt+0x34`（`CEffectBlight`: `0x6f472bb0→0x6f0434f0(&esi+0x24)` 撤钟）→`0x6f038510`/`0x6f056240` 清双观察表→`0x6f038110(0)` 卸挂接→TRefCnt 析构→`0x6f03aa50(q,0)` 清槽；勘正 EV2 L491：`0x6f95254c` RTTI 实为 `.?AVCAgentTimer@@`；emu E2 三情景全闭合。
+  - ③**G3 `0x6fbede8c`＋`FUN_6f0529d0`（库引复钉＋全域 512 点对拍）**：复钉写站 thunk `0x6f017d60`（3 条）＋`_initterm` `[0x6f95086c]`；emu E1 实得 `[0x6fbede8c]=0xC7C00000 (-98304.0f)` 且 `FUN_6f7203e0` 全域 `n=0..511` **512/512 点 0 ULP 等于 `128*(n-256)`**；`FUN_6f0529d0` 库引 `e0231` ⑧/⑥闭合。
+  - ④**G4 `FUN_6f1c3330` 归并 switch 归属裁决**：`switch(*(槽+0x25c)&0xffffffbf)` 实属调用方 `FUN_6f2bd430`（`CLoading::slot55`）`0x6f2bd89f..0x6f2bd8ec`（8 项跳表 `0x6f2bd9d8`，五种族串 `"Human"`/`"Orc"`/`"NightElf"`/`"Undead"`/`"Default"` 喂 `FUN_6f324ad0("LoadingMeleeBackground", race)`）——**撤回澄清 EV5 归并形误判**，同时登记 `e0165 L41`「全空块」实勘误候选；`FUN_6f1c3330`（6 条）＋`CC CC`＋独立 `FUN_6f1c3340`（7 条，E8=5）复钉。
+  - ⑤**G5 共用句柄层与 Ipse 16 分支下游**：共用句柄层 `0x6fbe40a8` 引 R191 TIMER-EV4 ④闭合；`FUN_6f102450` 16 目标（`0x6f0fb440..0x6f0fb7a0`）全为 22 条同构模板、**16/16 产出类 MSVC RTTI 全闭合**（`NIpse::CRlAgentDef`/`CRlAgent`/`CPoReal`/`CPoPos`/`CPoFlag`/`CPoLink` 全族）；`FUN_6f0f3470`（22 条→`0x6f107f80([0x6fbc5fb0],2,&triple,[ebp+8])`）体级闭合。
+  - ⑥**G6 `'Ablr'`/`'Acrg'`/`'Babr'` 引擎语义名＋全 MPQ 扩扫**：Agile 注册桩→工厂单例→MSVC RTTI 铁证全闭——`'Ablr'`=`.?AVCAbilityBlightRegen@@`（荒地回血，父 `'abil'`）、`'Acrg'`=`.?AVCAbilityCargo@@`（载具货物，父 `'abil'`，`[unit+0x5c] bit4` 正名 **`IS_IN_CARGO`**，13 项宿主类虚槽 RTTI 全钉）、`'Babr'`=`.?AVCBuffAuraBlightRegen@@`（父 `'BAUR'`）；四 MPQ 534 去重/521 解码（`.slk`/`.txt`/`.j`/`.ai` 100% 解码）确认 `'Babr'` 4 档命中（新增 `Units\AbilityData.slk` Y181 `'Aabr'` 雕像光环 `BuffID1='Babr'`），`'Ablr'`/`'Acrg'` 全语料 0 命中＝引擎内建子类定谳。
+- **交付与沿留**：落码契约 **C-B30..C-B35** 入 `docs/evidence/e0278.md`；三项跨档勘误/精化候选（旧证原文不动）登记在档；Ipse 底层事件队列核 `0x6f107f80`/`0x6f10ad60`/`0x6f10ace0`/`0x6f10ade0`/`0x6f0f3510` 及 16 代理类成员体归 Ipse 底层归属窗；四 MPQ 跳过之 13 件 `EXPLODE_DELEGATED` `.fdf`/`.ini` 仅作带界声明。
+- **账目与验证**：`docs/evidence/e0278.md` 增补（BLIGHT-EV6）节（纯 LF）＋`EVIDENCE.md`/`TRACKS.md`/本台账三件全 BLOBFILE 自 `HEAD=5fe048a8` 字节构造（CR 守恒、单锚唯一预验）＋任务记录 `.zcode/plans/battle-blight-ev6-20261208.md`；三探针 **25/25＋7/7＋7/7** 双跑同哈希、`evidence_index_format` 5/5 全绿；全量未跑（多窗口令 2026-12-05；纯取证窗零 `crates/` 触碰）。
+
+## R195（2026-12-08 INPUT-FHDRV-EV2 对局线纯取证窗：E-0313 增补（INPUT-FHDRV-EV2）＝FHDRV-EV4（R188，f2d0c8ea）§G 沿留五件清账定谳；零桥探针 95/95 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **开工与号位史**：开工 HEAD=`243df282`（台账末节 R191＝TIMER-EV4）初预认 R192；班中 Q8B-W4（R192）／HUD-EV9（R193）／BLIGHT-EV6（R194）相继先落保号至 `76130f5b`，按先落保号/后到让号顺延干净实取 **R195**。目标 `War3.exe`（`487622df…5e0f2`）与 `Game.dll`（`e04d1716…0c3a`）哈希核对一致；REA 桥开工判活为冷（驱动未运行、队列 9），已报用户未预热，全程走零桥 Capstone＋在库伪码对拍。
+- **探针与摘要**：`evidence/parsers/probe_e0313j_fhdrv_ev2_static.py`（sha256 `c7f6ffc0…0568`）→ `evidence/summaries/e0313j-fhdrv-ev2-static.txt`（**95/95 PASS**，19,203 B，双跑同 sha256 `c992dfde…0804`，`--check` 逐字节一致）；查库复用 E-0313/E-0335/E-0333（含 spool `out-20261208015015-decomp-p3t0.json`）/E-0324/E-0262/E-0264/E-0250/E-0309/E-0336/E-0244/E-0059/E-0295/E-0216。
+- **五项定谳与勘误**：
+  - ①**slot96/104 逐帧驱动与归属边界**：三表实为 `CSelectable`(`0x6fa4a118`)/`CItem`(`0x6fa4a2ec`，勘正 `"ItemShadowFile"` 为表末 `@0x6fa4a4a4` 邻接串)/`CDestructable`(`0x6fa4ffbc`) 主 vtable，`CUnit`(`0x6fa4a704`) 覆写 `slot96=0x6f67a920`/`slot104=0x6f680050`。全 `.text` `slot104(+0x1a0)` 10 站分拣：3 站 `slot96` 自调、3 站每帧同步（`FUN_6f370920` Unit/`FUN_6f36f950` Destr/`FUN_6f370160` Item）全部汇入 `FUN_6f368e90`（五路 4CC 分拣 `'+w3d'`/`'+w3u'`/`'item'`/`'+EIP'`/`'+wgh'`），全镜像唯一 E8=`0x6f36884c` ∈ **`CWorldFrameWar3::slot11` (`FUN_6f368480`)**——定谳归**世界渲染/选圈窗**，非 `slot10` 输入域；余 4 站为 D3D8 COM（3）＋`CAbility`（1）。`slot96(+0x180)` 41 站＝39 站 10 参 `SetPosition`＋2 站异类。
+  - ②**`FUN_6f372590`／hover 序／`FUN_6f210b30`／`0x6f35edb0`**：`FUN_6f372590`＝`CSelectMode::slot9` 激活回调（对称 `slot10=0x6f373400` 注销）；四事件 RTTI 闭合（`0x1a0065`=`CGhostSpriteClickEvent`、`0x1a0066`=`CSpriteTrackEvent`、`0x1a0067`=`CGhostSpriteTrackEvent`、`0x1a006a`=`CTrackableTrackEvent`）；三模式 `slot3` 跳表闭合；**勘正 `FUN_6f210b30` 非“事件 ctor D”**，实为 `CTrackable::OnTrack` 转发器（入场门→`0x80208` `EVENT_GAME_TRACKABLE_TRACK`→`slot4 fire`，另唯一调用方 `CTrackable::slot3` `0x6f2226f0`）；`0x6f35edb0` 全镜像 E8 唯一站=`0x6f367f6e` ∈ `CWorldFrameWar3::slot14`。
+  - ③**`vt 0x6f956574` 与 `slot46`/`slot48`**：`0x6f956574`＝`.?AVCMouseEvent@@`（2 槽；勘正 R188 `0x3f000000`=`0.5f` 非 `1.0f`）；`FUN_6f097310` 清零 48B、`FUN_6f097f10`＝`CMouseEvent::operator=`；157 张 CFrame 族 vtable 中 `slot46` 恰 4 种（`0x6f0a20f0` 154 张＋`CLayer` 恒 0＋2 尾跳基体），`slot48` 恰 2 种（空桩 156 张＋唯一实装 `CScrollFrame::slot48` `0x6f0a3d00` 读 `[+0x168/+0x16c]` 滚动偏移）。
+  - ④**`0x6fb66308` 镜像域全字段**：52 B（13 dword）静态 `CMouseEvent`，CRT atexit `0x6f943b00`；唯一写方＝`FUN_6f09bc10`（`ca` 臂整拷 `+0x04..+0x30`，`c8/c9/cb/cc/cd` 零写）；唯一读传址＝`FUN_6f09be30` `@0x6f09bf36`；经 `FUN_6f058560`＋`FUN_6f78a2d0` (`0.8f`/`0.6f`) 钉齐 13 字段。
+  - ⑤**`FUN_6f36ec40` `result==1/2/else` 业务名（重磅翻案）**：`FUN_6f3655d0` 尾段字节钉定值域严格 `(0, 1, 2)`（无 `3`，附 E-0333 HUD-EV7 勘误候选）；`result==1`=`SpriteHit`、`result==2`=`TerrainHit`、`else/0`=`NoHit`（推翻 E-0335/R188「命令卡按钮/世界拖选」标签）；`[ebp+8]/[ebp+0xc]` 为编译器栈槽复用存 `FUN_6f1fdaa0('+wgh')`/`FUN_6f1d5020('+trk')` 动态类型转换（推翻 R188「u/v 零哨兵」），三路分流 `0x1a0067`/`0x1a006a→0x80208`/`0x1a0066`。
+- **交付与账目**：落码契约 **C-EV2-1..C-EV2-5** 与 5 项勘误候选入 `docs/evidence/e0313.md` 增补（INPUT-FHDRV-EV2）节（纯 LF）；三共享档 BLOBFILE 自 `76130f5b` 字节构造；任务记录 `.zcode/plans/battle-input-fhdrv-ev2-20261208.md`；验证＝探针 95/95 双跑同哈希＋`evidence_index_format` 5/5；全量未跑（纯取证窗零 `crates/`；多窗口令 2026-12-05）。

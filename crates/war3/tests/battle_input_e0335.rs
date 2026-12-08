@@ -10,7 +10,8 @@
 //!
 //! 分节：S1 摘要身份与解析器自检；S2 路由分档与三级目标（(a)）；S3 世界帧
 //! 态机（(b)）；S4 模式族与 0x1a0068（(c)）；S5 能力按钮与派发合同（(d)）；
-//! S6 命令分发注册链（(e)）；S7 拾取与光标前置门（(f)）；S8 布局锚字节门。
+//! S6 命令分发注册链（(e)）；S7 拾取与光标前置门（(f)）；S8 布局锚字节门；
+//! S9 slot10 世界拾取单次分派（E-0313 FHDRV-EV3 §A 窗口＋E-0335 Q3）。
 
 use std::path::Path;
 
@@ -20,6 +21,7 @@ use war3::game_input::{
     ability_button, cmd_dispatch, layout_anchors as la, modes, pickup, router_arms as ra,
     selection, worldframe,
 };
+use war3::glue::mousehit::HitRect;
 
 const SUM_A: &str = "evidence/summaries/e0335-input-chain.txt";
 const SUM_B: &str = "evidence/summaries/e0335b-input-ev2.txt";
@@ -27,6 +29,13 @@ const PROBE_A: &str = "evidence/parsers/probe_e0335_input_chain.py";
 const PROBE_B: &str = "evidence/parsers/probe_e0335b_input_ev2.py";
 const SHA_A: &str = "b32e167e604ab27642d647a00ea7ada0a0acc86c647b9e74baffc1c85831eb75";
 const SHA_B: &str = "ab72840ce2d3dc30f5b6796c6f4ddc92d80929d21fd20f5e3db6bc94e85cb2ef";
+
+/// slot10 指令窗口原始结果（E-0313 增补 FHDRV-EV2 §3；R171）。
+const SUM_C: &str = "evidence/summaries/e0313g-fhdrv-ev2-static.txt";
+/// slot10 逐句读法（E-0313 增补 FHDRV-EV3 §1；R174）。
+const SUM_D: &str = "evidence/summaries/e0313h-fhdrv-ev3-static.txt";
+const SHA_C: &str = "8d44addf14049537fd0cb401661729d4ceb56067f340df82aa868af335717424";
+const SHA_D: &str = "558d23f52aeed5e45f81a813c584932628b20b22115f14ad66237583e7610d10";
 
 // ─────────────────────────
 // 机械解析器（行定位＋十六进制 token＋探针 b"…" 解码）
@@ -1046,4 +1055,339 @@ fn s8_layout_anchors_bytes() {
     let last = la::CSELECTION_CTOR_STATIONS.last().unwrap();
     assert_eq!(last.kind, la::StationKind::EmbeddedUnitSet);
     assert_eq!(last.offset, la::CUNITSET_EMBEDDED_BASE);
+}
+
+// ─────────────────────────
+// S9 slot10 世界拾取单次分派（E-0313 FHDRV-EV3 §A 窗口＋E-0335 Q3）
+// ─────────────────────────
+
+/// 摘要反汇编行的字节串列（`  0xADDR  BYTES  mnemonic…` 形）。
+fn insn_bytes<'a>(text: &'a str, addr: u32) -> &'a str {
+    let a = format!("0x{addr:08x}");
+    let line = text
+        .lines()
+        .find(|l| l.trim_start().starts_with(&a))
+        .unwrap_or_else(|| panic!("窗口行缺失：{a}"));
+    line.trim_start()[a.len()..]
+        .split_whitespace()
+        .next()
+        .unwrap_or_else(|| panic!("窗口行无字节列：{a}"))
+}
+
+/// 矩形门（valid=true；域 [x0,x1]×[y0,y1] 闭区间）。
+fn wf_gate(x0: f32, y0: f32, x1: f32, y1: f32) -> worldframe::WorldPickupRectGate {
+    worldframe::WorldPickupRectGate {
+        valid: true,
+        rect: HitRect { x0, x1, y0, y1 },
+    }
+}
+
+/// 窗口字节与返回值顺序：0x6f3683f0–0x6f368478 逐站钉（覆盖非 OR）。
+#[test]
+fn s9_slot10_window_bytes_and_return_order() {
+    let c = read_repo(SUM_C);
+    assert_sha(SUM_C, SHA_C);
+    let d = read_repo(SUM_D);
+    assert_sha(SUM_D, SHA_D);
+
+    // 体界：0x6f3683f0 `push ebp` … 0x6f368478 `ret 4`（下一头 0x6f368480=slot11）。
+    assert_eq!(insn_bytes(&c, 0x6f3683f0), "55");
+    assert!(line_of(&c, "0x6f368478").contains("ret 4"));
+    // L1 事件坐标域 [ebx+0x24]/[ebx+0x28]。
+    assert_eq!(la::MOUSE_EVT_U_OFF, 0x24);
+    assert_eq!(la::MOUSE_EVT_V_OFF, 0x28);
+    assert!(line_of(&c, "0x6f368401").contains("[ebx + 0x24]"));
+    assert!(line_of(&c, "0x6f36840b").contains("[ebx + 0x28]"));
+    // L2 布局矩形查询：lea ecx,[esi+0xb4] → call FUN_6f0bd460。
+    assert_eq!(la::WF_LAYOUT_RECT_OFF, 0xb4);
+    assert_eq!(la::WF_LAYOUT_RECT_VALID_OFF, 0x54);
+    assert!(line_of(&c, "0x6f368410").contains("[esi + 0xb4]"));
+    assert!(line_of(&c, "0x6f36841c").contains("call 0x6f0bd460"));
+    assert_eq!(
+        la::wf_slots::FN_RECT_PREDICATE,
+        *hexes(line_of(&c, "0x6f36841c")).last().unwrap()
+    );
+    // 首查询结果进 EDI（mov edi,eax @0x6f368428）。
+    assert_eq!(insn_bytes(&c, 0x6f368428), "8bf8");
+    // L3 门：cmp [esi+0x1c4],0 / comiss [esi+0x390] / jb 跳过。
+    assert!(line_of(&c, "0x6f368421").contains("[esi + 0x1c4]"));
+    assert_eq!(
+        insn_bytes(&c, 0x6f36842c),
+        "f30f108690030000",
+        "movss xmm0,[esi+0x390]（+0x390 读站归属 slot10）"
+    );
+    assert!(line_of(&c, "0x6f368434").contains("comiss"));
+    assert_eq!(
+        insn_bytes(&c, 0x6f36843b),
+        "7221",
+        "jb 0x6f36845e（< 才跳过）"
+    );
+    // L3 拾取：call FUN_6f36ec40。
+    assert!(line_of(&c, "0x6f368457").contains("call 0x6f36ec40"));
+    assert_eq!(
+        la::wf_slots::FN_WORLD_PICKUP_DOWNSTREAM,
+        *hexes(line_of(&c, "0x6f368457")).last().unwrap()
+    );
+    // 覆盖写回：0x6f36845c `mov edi,eax`（整寄存器覆盖，非 or）。
+    assert_eq!(insn_bytes(&c, 0x6f36845c), "8bf8", "覆盖非 OR");
+    // L4 尾矩形自测：call FUN_6f0a22b0（恒调用，门未开也走）。
+    assert!(line_of(&c, "0x6f368461").contains("call 0x6f0a22b0"));
+    assert_eq!(la::wf_slots::FN_CFRAME_SLOT10_RECT_SELFTEST, 0x6f0a22b0);
+    assert_eq!(
+        la::wf_slots::FN_CFRAME_SLOT10_RECT_SELFTEST,
+        *hexes(line_of(&c, "0x6f368461")).last().unwrap()
+    );
+    // 尾非零强制 1：mov ecx,1 ＋ cmovne edi,ecx。
+    assert_eq!(insn_bytes(&c, 0x6f368468), "b901000000");
+    assert_eq!(insn_bytes(&c, 0x6f36846d), "0f45f9", "cmovne edi,ecx");
+    assert_eq!(insn_bytes(&c, 0x6f368470), "8bc7", "mov eax,edi");
+    // 阈值字节钉：[0x6f98dffc]=8fc2f53d（f32 0.12，EV3 §0）。
+    assert!(line_of(&d, "[0x6f98dffc]").contains("8fc2f53d"));
+    assert_eq!(worldframe::THROTTLE_GATE_SECS.to_bits(), 0x3df5_c28f);
+    // EV3 §1 逐句读法在库（L2/L3/L4 站号互指）。
+    assert!(line_of(&d, "L2 lea ecx,[esi+0xb4]").contains("FUN_6f0bd460"));
+    assert!(line_of(&d, "L3 [wf+0x1c4]==0").contains("FUN_6f36ec40"));
+    assert!(line_of(&d, "L4 FUN_6f0a22b0").contains("FUN_6f0a22b0"));
+}
+
+/// 强制放行、0.12f 上下与等值、NaN 无序分支。
+#[test]
+fn s9_gate_forced_threshold_and_nan() {
+    let p = worldframe::WorldPickupPoint { u: 0.25, v: 0.5 };
+    let g = wf_gate(0.0, 0.0, 1.0, 1.0);
+    let limit = worldframe::THROTTLE_GATE_SECS;
+
+    // 强制放行：f1c4≠0（累积为 0 亦调拾取）。
+    let forced = worldframe::WorldFrameInputState {
+        f1c4: 1,
+        throttle_acc: 0.0,
+        ..Default::default()
+    };
+    let mut called = 0u32;
+    let out = worldframe::world_pickup_dispatch(
+        &forced,
+        p,
+        g,
+        |pt| {
+            called += 1;
+            assert_eq!(pt, p);
+            4
+        },
+        worldframe::cframe_slot10_rect_self_test,
+    );
+    assert_eq!(called, 1, "强放行支调用一次");
+    assert!(out.gate_open);
+    assert_eq!(out.result, 1, "尾查询命中→置 1（覆盖拾取返 4）");
+
+    // 门限上下与等值（comiss＋jb：严格小于才跳；等值放行）。
+    let below = f32::from_bits(limit.to_bits() - 1);
+    assert!(below < limit, "下邻 f32");
+    for (acc, want) in [
+        (below, false),
+        (limit, true),
+        (0.13f32, true),
+        (0.0f32, false),
+    ] {
+        let s = worldframe::WorldFrameInputState {
+            throttle_acc: acc,
+            ..Default::default()
+        };
+        assert_eq!(worldframe::world_pickup_gate(&s), want, "acc={acc}");
+    }
+
+    // NaN 无序：comiss 置 CF=ZF=PF=1 ⇒ jb 取跳 ⇒ 门关、不调拾取。
+    let nan = worldframe::WorldFrameInputState {
+        throttle_acc: f32::NAN,
+        ..Default::default()
+    };
+    assert!(!worldframe::world_pickup_gate(&nan), "NaN 无序按跳过");
+    let mut nan_calls = 0u32;
+    let out = worldframe::world_pickup_dispatch(
+        &nan,
+        p,
+        g,
+        |_| {
+            nan_calls += 1;
+            0
+        },
+        worldframe::cframe_slot10_rect_self_test,
+    );
+    assert_eq!(nan_calls, 0, "NaN 门不放行");
+    assert_eq!(out.pickup_result, None);
+    assert_eq!(
+        out.steps,
+        vec![
+            worldframe::WorldPickupStep::LayoutRect,
+            worldframe::WorldPickupStep::ThrottleGate,
+            worldframe::WorldPickupStep::TailRect
+        ],
+        "门未开无 Pickup 站"
+    );
+    assert_eq!(out.result, 1, "矩形命中保留");
+}
+
+/// 门未开：跳过拾取调用，EDI 保留首矩形结果。
+#[test]
+fn s9_closed_gate_skips_pickup() {
+    let p = worldframe::WorldPickupPoint { u: 0.5, v: 0.5 };
+    // 矩形不命中且门关：结果 0，尾查询 0。
+    let closed = worldframe::WorldFrameInputState {
+        throttle_acc: 0.05,
+        ..Default::default()
+    };
+    let mut calls = 0u32;
+    let out = worldframe::world_pickup_dispatch(
+        &closed,
+        p,
+        wf_gate(2.0, 2.0, 3.0, 3.0),
+        |_| {
+            calls += 1;
+            1
+        },
+        worldframe::cframe_slot10_rect_self_test,
+    );
+    assert_eq!(calls, 0);
+    assert!(!out.gate_open);
+    assert!(!out.rect_hit);
+    assert_eq!(out.edi_after_pickup, 0);
+    assert_eq!(out.tail_rect_result, 0);
+    assert_eq!(out.result, 0);
+    assert_eq!(out.steps.len(), 3);
+}
+
+/// 矩形闭区间（四边/四角命中，1 ULP 外不命中）与 +0x54 有效标志。
+#[test]
+fn s9_rect_closed_interval_and_valid_flag() {
+    let g = wf_gate(-0.5, -0.25, 0.5, 0.75);
+    for (u, v) in [
+        (-0.5, -0.25),
+        (0.5, 0.75),
+        (-0.5, 0.75),
+        (0.5, -0.25),
+        (0.5, 0.0),
+        (0.0, 0.75),
+        (-0.5, 0.0),
+        (0.0, -0.25),
+    ] {
+        assert!(
+            g.hit(worldframe::WorldPickupPoint { u, v }),
+            "边界点（{u},{v}）命中"
+        );
+    }
+    let x_out = f32::from_bits(0.5f32.to_bits() + 1);
+    // 负值下邻＝位型 +1（更负），减一反而更靠近 0。
+    let y_out = f32::from_bits((-0.25f32).to_bits() + 1);
+    assert!(!g.hit(worldframe::WorldPickupPoint { u: x_out, v: 0.0 }));
+    assert!(!g.hit(worldframe::WorldPickupPoint { u: 0.0, v: y_out }));
+    // [+0x54] 有效标志为 0 ⇒ 谓词首判即返 0（E-0297 事实㉓）。
+    let invalid = worldframe::WorldPickupRectGate {
+        valid: false,
+        rect: g.rect,
+    };
+    assert!(!invalid.hit(worldframe::WorldPickupPoint { u: 0.0, v: 0.0 }));
+}
+
+/// 拾取返 0 覆盖首项后尾查询回填；尾非零强置 1；拾取非零不被尾 0 抹除。
+#[test]
+fn s9_pickup_zero_overwrites_first_rect_hit() {
+    let p = worldframe::WorldPickupPoint { u: 0.3, v: 0.7 };
+    let hit = wf_gate(0.0, 0.0, 1.0, 1.0);
+    let miss = wf_gate(2.0, 2.0, 3.0, 3.0);
+    let open = worldframe::WorldFrameInputState {
+        f1c4: 1,
+        ..Default::default()
+    };
+
+    // 门开＋拾取 0：EDI 被覆盖为 0（真实中间态），尾查询回填 1。
+    let out = worldframe::world_pickup_dispatch(
+        &open,
+        p,
+        hit,
+        |_| 0,
+        worldframe::cframe_slot10_rect_self_test,
+    );
+    assert!(out.rect_hit);
+    assert_eq!(out.pickup_result, Some(0));
+    assert_eq!(out.edi_after_pickup, 0, "0x6f36845c 覆盖首个命中");
+    assert_eq!(out.tail_rect_result, 1);
+    assert_eq!(out.result, 1);
+
+    // 尾自定义返 7：强置 1（不是 7）——0x6f368468/46d 形。
+    let out = worldframe::world_pickup_dispatch(&open, p, hit, |_| 0, |_, _| 7);
+    assert_eq!(out.result, 1, "尾非零一律置 1");
+
+    // 矩形不命中＋拾取 0＋尾 0 ⇒ 0（覆盖值保留，无回填）。
+    let out = worldframe::world_pickup_dispatch(
+        &open,
+        p,
+        miss,
+        |_| 0,
+        worldframe::cframe_slot10_rect_self_test,
+    );
+    assert_eq!(out.edi_after_pickup, 0);
+    assert_eq!(out.result, 0);
+
+    // 拾取非零且矩形不命中：尾 0 不覆写，拾取值原样返回。
+    let out = worldframe::world_pickup_dispatch(&open, p, miss, |_| 9, |_, _| 0);
+    assert_eq!(out.result, 9);
+}
+
+/// 回调次数/次序/坐标：站序与实参逐位对拍。
+#[test]
+fn s9_call_order_count_and_coords() {
+    let p = worldframe::WorldPickupPoint {
+        u: 0.125,
+        v: -0.375,
+    };
+    let g = wf_gate(-1.0, -1.0, 1.0, 1.0);
+    let open = worldframe::WorldFrameInputState {
+        throttle_acc: 0.2,
+        ..Default::default()
+    };
+    let log = std::cell::RefCell::new(Vec::new());
+    let out = worldframe::world_pickup_dispatch(
+        &open,
+        p,
+        g,
+        |pt| {
+            log.borrow_mut().push(("pickup", pt.u, pt.v));
+            0
+        },
+        |pt, gate| {
+            log.borrow_mut().push(("tail", pt.u, pt.v));
+            u32::from(gate.hit(pt))
+        },
+    );
+    assert_eq!(
+        *log.borrow(),
+        vec![("pickup", p.u, p.v), ("tail", p.u, p.v)],
+        "拾取先于尾查询，坐标同源"
+    );
+    assert_eq!(
+        out.steps,
+        vec![
+            worldframe::WorldPickupStep::LayoutRect,
+            worldframe::WorldPickupStep::ThrottleGate,
+            worldframe::WorldPickupStep::Pickup,
+            worldframe::WorldPickupStep::TailRect
+        ]
+    );
+
+    // 门关：仅尾查询一次（拾取零调用）。
+    let closed = worldframe::WorldFrameInputState::default();
+    let log2 = std::cell::RefCell::new(Vec::new());
+    let _ = worldframe::world_pickup_dispatch(
+        &closed,
+        p,
+        g,
+        |pt| {
+            log2.borrow_mut().push(("pickup", pt.u, pt.v));
+            0
+        },
+        |pt, _| {
+            log2.borrow_mut().push(("tail", pt.u, pt.v));
+            0
+        },
+    );
+    assert_eq!(*log2.borrow(), vec![("tail", p.u, p.v)]);
 }

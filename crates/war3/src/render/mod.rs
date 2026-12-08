@@ -127,6 +127,10 @@ pub mod frame3d;
 // 0xa0 叠层帧带（E-0268 增补 A/B 消费·SPLAT-W2：分派臂 case→类号映射＋帧层
 // 21 站发射序＋SplatFrame 只读站清单；走查器=帧前更新调用方侧）。
 pub mod frame_splat;
+// 0xa0 叠层槽→绘制提交记录（E-0300 增补（SPLAT-EV）F/G＋增补十 A/B 设备态消费·
+// SPLAT-W3：层 7/case 9/class 1 首交付——几何/色带/纹理/索引＋已核证深度·混合·
+// 图元条件；采样面未闭⇒不开 GPU 栅格化 pass）。
+pub mod splat_draw;
 pub mod world_scene;
 // 对局帧装配面（真实地图首帧：地形层+已证模型层 CPU 装配+GPU 就绪件；
 // 2026-11-16 渲染链窗——E-0212/E-0235 既有证据装配消费，缺省模型=显式
@@ -245,7 +249,10 @@ pub use frame3d::{
     Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer,
 };
 pub use frame_splat::{
-    SplatFrame, SplatStation, StationEmission, DISPATCH_FALLBACK_ARMS, FRAME_STATION_ORDER,
+    SplatFrame, SplatStation, SplatSubmission, StationEmission, DISPATCH_FALLBACK_ARMS,
+    FRAME_STATION_ORDER, LAYER_MARKER_CLASS2, LAYER_MARKER_CLASS3, LAYER_SELECTION_CLASS1,
+    LAYER_SHADOW_FALLBACK_SUB1, LAYER_SHADOW_FALLBACK_SUB2_WATER, LAYER_SINGLE_SLOT,
+    LAYER_UBERSPLAT_CLASS4,
 };
 pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
@@ -256,8 +263,8 @@ pub use frameui::{
     text_markup_quads, text_markup_quads_e0224, text_markup_quads_e0224_sized, texture_runs,
     texture_runs_into, walk_screen, walk_screen_with_state, walk_screen_with_widgets, BackdropFace,
     BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline, FrameRenderError,
-    GlyphEmitSlot, GlyphProvider, MapInfoIconOverlay, MapListRowOverlay, NoGlyphs,
-    OpenPopupOverlay, RuntimeText, RuntimeTextMap, TextureRun, WidgetRenderOverlay,
+    GlyphEmitSlot, GlyphProvider, MapInfoIconOverlay, MapListRowOverlay, MapMinimapOverlay,
+    NoGlyphs, OpenPopupOverlay, RuntimeText, RuntimeTextMap, TextureRun, WidgetRenderOverlay,
     BORDER_PIECE_ORDER, GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH,
     SLOT9_FLIP_U_BIT, SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
     SOLID_WHITE_TEX_KEY,
@@ -282,6 +289,10 @@ pub use quad::{upload_rgba8_mips, BlitError, BlitPipeline, QUAD_INDICES, QUAD_VE
 pub use shell::{
     run, run_with_mode, run_with_mode_budget, run_with_mode_budget_and_content, ContentHook,
     RunBudget, RunSummary, ShellError, CLEAR_COLOR,
+};
+pub use splat_draw::{
+    SplatColorBand, SplatColorInputs, SplatDeviceState, SplatDraw, SplatDrawSkip, SplatDrawSummary,
+    SplatSkipReason,
 };
 pub use texture::{
     bgra_to_rgba, mip_level_cap, rgba8_payload, sampler_descriptor, sampler_semantics,

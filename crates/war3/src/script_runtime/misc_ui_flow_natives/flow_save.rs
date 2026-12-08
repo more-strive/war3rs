@@ -5,7 +5,9 @@
 //! **磁盘 I/O 边界**：共享门 `FUN_6f1da950`（E-0319 增补 JGAP-EV Q8 七站＝
 //! `CopySaveGame`/`LoadGame`/`ReloadGameCachesFromDisk`/`RemoveSaveDirectory`/
 //! `RenameSaveDirectory`/`SaveGame`/`SaveGameExists`；未决⑤定性勘正＝门体非存/读档
-//! 本体）、路径安全检查（`0x6f1e2580`）与门控（事件窗/计数上限/重入锁）照原版落——
+//! 本体；增补 Q8B-EV2 §①＝六站门序逐字节——盘门居首、一律门先于路径检查，
+//! CopySaveGame 计数站先于路径检查）、路径安全检查（`0x6f1e2580`）与门控
+//! （事件窗/计数上限/重入锁）照原版落——
 //! 门不过即按原版返 `false` 且不触盘；门过的盘面动作宿主无盘：无返回值两名
 //! （`SaveGame`/`LoadGame`）登记交界事件后返回，带布尔返回值四名
 //! （`SaveGameExists`/`RemoveSaveDirectory`/`RenameSaveDirectory`/`CopySaveGame`；
@@ -23,12 +25,18 @@ use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_runtime::misc_ui_flow::flow_save::{
     apply_map_flag, disk_io_gate, game_speed_update, path_is_safe, version_compatible,
     version_supported, version_supported_table_init, SaveIoEvent, SaveIoKind, COPY_SAVE_CAP,
-    EVENT_COPY_SAVE_GAME_A, EVENT_COPY_SAVE_GAME_B,
+    EVENT_COPY_SAVE_GAME_A, EVENT_COPY_SAVE_GAME_B, SAVE_GAME_DANGER_LITERALS,
 };
 use crate::world_runtime::misc_ui_flow::strip_extension;
 
-const GATE_NOT_SINGLE: &str = "单机非录像门未过（FUN_6f1da950＝0x6f30e910∨0x6f30e9a0）";
+const GATE_NOT_SINGLE: &str = "单机非录像门未过（FUN_6f1da950＝0x6f30e910∨0x6f30e9a0 在局门）";
 const GATE_PATH: &str = "0x6f1e2580 路径安全检查未过（含 .. 或 :）";
+/// SaveGame 串解析空串站（0x6f1f36fd test esi／0x6f1f3701 cmp byte[esi],0——resolved
+/// null/空串双 abort，置锁前；E-0319 增补 Q8B-EV2 A5。产品 `text_arg` null→"" 归并承载）。
+const GATE_PARSE_EMPTY: &str = "SaveGame 串解析空串站（0x6f1f36fd/0x6f1f3701）";
+/// SaveGame 危险串预检（FUN_6f81915a×2，`SAVE_GAME_DANGER_LITERALS` 直读——E-0328
+/// 并叙勘正＝预检非路径检查器；置锁前）。
+const GATE_DANGER: &str = "SaveGame 危险串预检 FUN_6f81915a 命中（\"..\"/\":\"）";
 const GATE_REENTRY: &str = "[CGameState+0x3e4] 重入锁";
 const GATE_WINDOW: &str = "事件窗 0x80303/0x80300 之外";
 const GATE_CAP: &str = "[CGameState+0x3e8] >= 16";
@@ -325,9 +333,11 @@ fn core_disk_io_gate(core: &TickExecCore) -> bool {
 }
 
 /// `LoadGame(saveFileName, doScoreScreen)`（无返回值）：磁盘 I/O 共享门 `FUN_6f1da950`
-/// （站 `0x6f1f064e`，+0x1e 近入口）→ 路径安全 `0x6f1e2580`；门不过＝读档不触盘
-/// （事件照录 `gate_reject`）；过门即登记读档交界事件（宿主无盘面，不伪造读档），
-/// `doScoreScreen` 随事件记录。逐站门序未逐字节＝近入口站位沿守（任务记录 U-Q8B-1）。
+/// （站 `0x6f1f064e`，+0x1e 近入口坐实＝E-0328「LoadGame 除路径校验外无已证门」勘误
+/// 消费，E-0319 增补 Q8B-EV2 A5 逐字节）→raw null 串站（0x6f1f0657 test esi——产品
+/// `text_arg` null→"" 归并承载沿注）→串解析 `FUN_6f0516f0`→路径安全 `0x6f1e2580`；
+/// 门不过＝读档不触盘（事件照录 `gate_reject`）；过门即登记读档交界事件（宿主无盘面，
+/// 不伪造读档），`doScoreScreen` 随事件记录。
 fn load_game(
     core: &mut TickExecCore,
     name: &str,
@@ -345,9 +355,13 @@ fn load_game(
     Ok(null_slot())
 }
 
-/// `SaveGame(path)`（无返回值）：磁盘 I/O 共享门（站 `0x6f1f36e7`，+0x17）→ 路径安全
-/// → 重入锁（E-0328 门序沿守）；受理即置锁
-/// （宿主完成/拒绝后 [`flow_save::FlowState::release_save_lock`]）并登记事件。
+/// `SaveGame(path)`（无返回值）：内序（E-0319 增补 Q8B-EV2 A5 逐字节）＝磁盘 I/O 共享门
+/// （站 `0x6f1f36e7`，+0x17）→串解析空串站（[`GATE_PARSE_EMPTY`]）→危险串预检
+/// FUN_6f81915a×2（[`GATE_DANGER`]，字面量表 [`SAVE_GAME_DANGER_LITERALS`]）→重入锁
+/// `[CGameState+0x3e4]`（0x6f1f372d）→置锁 1（0x6f1f3743）→路径检查 `0x6f1e2580`
+/// （0x6f1f374f，置锁后；其拒集（E-0328）＝预检集→预检过则恒过＝引擎死支沿注，
+/// 锁泄漏面不建模为可达）→存档机械 FUN_6f1cabf0/6f1c2ef0/6f27be80（盘面域沿留）。
+/// 受理即置锁（宿主完成/拒绝后 [`flow_save::FlowState::release_save_lock`]）并登记事件。
 fn save_game(
     core: &mut TickExecCore,
     name: &str,
@@ -357,8 +371,13 @@ fn save_game(
     let mut ev = save_event(SaveIoKind::Save, path, None);
     if !core_disk_io_gate(core) {
         ev.gate_reject = Some(GATE_NOT_SINGLE);
-    } else if !ev.path_ok {
-        ev.gate_reject = Some(GATE_PATH);
+    } else if ev.path.is_empty() {
+        ev.gate_reject = Some(GATE_PARSE_EMPTY);
+    } else if SAVE_GAME_DANGER_LITERALS
+        .iter()
+        .any(|(lit, _)| ev.path.contains(lit))
+    {
+        ev.gate_reject = Some(GATE_DANGER);
     } else if core.misc_ui_flow.flow.save_lock {
         ev.gate_reject = Some(GATE_REENTRY);
     }
@@ -372,7 +391,11 @@ fn save_game(
 /// 带布尔返回值的盘面三名（`SaveGameExists`＋0x17／`RemoveSaveDirectory`＋0x17／
 /// `RenameSaveDirectory`＋0x1b 站均近入口）：磁盘 I/O 共享门（先）→ 路径安全（后）；
 /// 门/路径不过→原版拒（返 `false`，不触盘）；过→宿主无盘，登记事件后结构化拒。
-/// `two`＝双路径（`RenameSaveDirectory`）。
+/// `two`＝双路径（`RenameSaveDirectory`——A5：串解析×2→路径检查×2 照序）。
+/// E-0319 增补 Q8B-EV2 A5＋Q8B-EV5 G5 闭环注记：`SaveGameExists` 虽弃置 `FUN_6f1e2580`
+/// 返回值直落 `FUN_6f156850`，但 `FUN_6f1e2580` 危险串拒面写 `dest[0]=0`（0x6f1e273d），
+/// 而 `FUN_6f156850` 首门 `cmp byte [ecx],0; je -> 0`（0x6f156854）即刻返 `false` 不调
+/// `GetFileAttributesA`——故 `SaveGameExists` 拒 `".."`/`":"` 行为链完整闭合。
 fn disk_bool(
     core: &mut TickExecCore,
     name: &str,
@@ -400,9 +423,14 @@ fn disk_bool(
     Err(unsupported(name, NO_SAVE_DISK))
 }
 
-/// `CopySaveGame(src, dst)`：事件窗 `0x80303`/`0x80300` ∧ 计数 `< 16` ∧ 路径安全 ∧
-/// 磁盘 I/O 共享门（站 `0x6f1dba0b`，+0x11b 深于窗/计数门→居末；逐站门序未逐字节
-/// 沿守）；过门即计数 +1，登记事件后结构化拒（盘面真值不可判）。
+/// `CopySaveGame(src, dst)`（E-0319 增补 Q8B-EV2 A5 盘门居首逐字节；R150「+0x11b／
+/// 盘门居末」双重勘误消费）：磁盘 I/O 共享门（站 `0x6f1dba0b`，+0x1b）→事件窗
+/// `0x80303`/`0x80300`（FUN_6f1e5d90+`add eax,0x80200` 双比较）→计数门
+/// `[CGameState+0x3e8] < 16`（jge 拒）→**计数站 inc+写回（0x6f1dba49-4a）**→串解析
+/// FUN_6f1fba20×2→路径检查×2（0x6f1dba75/0x6f1dbaa8）→源档存在查询 FUN_6f156850→
+/// 复制链 FUN_6f120634/6f154230/6f156550/6f156430/6f156410（盘面域沿留）。
+/// gate-reject（门/窗/计数门）不计数；**路径失败也已计数**（inc 先于路径检查）；
+/// 过全链登记事件后结构化拒（盘面真值不可判）。
 fn copy_save_game(
     core: &mut TickExecCore,
     name: &str,
@@ -415,19 +443,20 @@ fn copy_save_game(
         core.event_ctx_pair().0,
         Some(EVENT_COPY_SAVE_GAME_A | EVENT_COPY_SAVE_GAME_B)
     );
-    if !in_window {
+    if !core_disk_io_gate(core) {
+        ev.gate_reject = Some(GATE_NOT_SINGLE);
+    } else if !in_window {
         ev.gate_reject = Some(GATE_WINDOW);
     } else if core.misc_ui_flow.flow.copy_save_count >= COPY_SAVE_CAP {
         ev.gate_reject = Some(GATE_CAP);
-    } else if !ev.path_ok {
-        ev.gate_reject = Some(GATE_PATH);
-    } else if !core_disk_io_gate(core) {
-        ev.gate_reject = Some(GATE_NOT_SINGLE);
+    } else {
+        // 计数站（0x6f1dba49-4a）：inc+写回先于串解析/路径检查×2——路径失败也已计数。
+        core.misc_ui_flow.flow.copy_save_count += 1;
+        if !ev.path_ok {
+            ev.gate_reject = Some(GATE_PATH);
+        }
     }
     let accepted = ev.gate_reject.is_none();
-    if accepted {
-        core.misc_ui_flow.flow.copy_save_count += 1;
-    }
     core.misc_ui_flow.save_io.push(ev);
     if !accepted {
         return Ok(bool_slot(false));

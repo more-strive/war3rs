@@ -1,0 +1,1173 @@
+== B0 基线钉 ==
+[PASS] B0.EV2 摘要 sha256 机械钉（盘面==R155 登记值）  0dd3b7c4b8a1b160ff40a3008b1702609347f005a7e3f5878b0c0735dff27801
+[PASS] B0.Q8C 摘要 sha256 机械钉（盘面==R168 登记值）  ae3a6b5415469f4ab739b88011e448ad7d4be4c66c3e18932a2b387185cc20c3
+[PASS] B0.Game.dll sha256 机械钉  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== B1 路径检查器 FUN_6f1e2580 参旗语义（沿留①） ==
+  [FUN_6f1e2580] 0x6f1e2580..0x6f1e2759（473B，132 条）
+    0x6f1e2580: push ebp
+    0x6f1e2581: mov ebp, esp
+    0x6f1e2583: sub esp, 0x518
+    0x6f1e2589: mov eax, dword ptr [0x6fb6a774]
+    0x6f1e258e: xor eax, ebp
+    0x6f1e2590: mov dword ptr [ebp - 4], eax
+    0x6f1e2593: push esi
+    0x6f1e2594: mov esi, ecx
+    0x6f1e2596: push edi
+    0x6f1e2597: mov edi, edx
+    0x6f1e2599: test esi, esi
+    0x6f1e259b: je 0x6f1e273d
+    0x6f1e25a1: cmp byte ptr [esi], 0
+    0x6f1e25a4: je 0x6f1e273d
+    0x6f1e25aa: mov edx, 0x6f9670d0
+    0x6f1e25af: call 0x6f81915a
+    0x6f1e25b4: test eax, eax
+    0x6f1e25b6: jne 0x6f1e273d
+    0x6f1e25bc: mov edx, 0x6f962f38
+    0x6f1e25c1: mov ecx, esi
+    0x6f1e25c3: call 0x6f81915a
+    0x6f1e25c8: test eax, eax
+    0x6f1e25ca: jne 0x6f1e273d
+    0x6f1e25d0: push 0x104
+    0x6f1e25d5: push esi
+    0x6f1e25d6: lea eax, [ebp - 0x518]
+    0x6f1e25dc: push eax
+    0x6f1e25dd: call 0x6f120634
+    0x6f1e25e2: call 0x6f1e77e0
+    0x6f1e25e7: test eax, eax
+    0x6f1e25e9: jne 0x6f1e2667
+    0x6f1e25eb: push ebx
+    0x6f1e25ec: mov ebx, dword ptr [0x6fbe4238]
+    0x6f1e25f2: call 0x6f1c2ec0
+    0x6f1e25f7: push 0x104
+    0x6f1e25fc: test eax, eax
+    0x6f1e25fe: je 0x6f1e2607
+    0x6f1e2600: call 0x6f1c2ec0
+    0x6f1e2605: jmp 0x6f1e2612
+    0x6f1e2607: mov ecx, dword ptr [ebx + 0x30]
+    0x6f1e260a: add ecx, 0x24
+    0x6f1e260d: call 0x6f0516f0
+    0x6f1e2612: push eax
+    0x6f1e2613: lea eax, [ebp - 0x310]
+    0x6f1e2619: push eax
+    0x6f1e261a: call 0x6f120634
+    0x6f1e261f: push 0x104
+    0x6f1e2624: lea edx, [ebp - 0x414]
+    0x6f1e262a: lea ecx, [ebp - 0x310]
+    0x6f1e2630: call 0x6f154050
+    0x6f1e2635: lea ecx, [ebp - 0x414]
+    0x6f1e263b: call 0x6f1fb720
+    0x6f1e2640: push esi
+    0x6f1e2641: lea eax, [ebp - 0x414]
+    0x6f1e2647: push eax
+    0x6f1e2648: push 0x6f9670d4
+    0x6f1e264d: push 0x6f9670e0
+    0x6f1e2652: lea eax, [ebp - 0x518]
+    0x6f1e2658: push 0x104
+    0x6f1e265d: push eax
+    0x6f1e265e: call 0x6f1205d4
+    0x6f1e2663: add esp, 0x18
+    0x6f1e2666: pop ebx
+    0x6f1e2667: push 0x104
+    0x6f1e266c: lea edx, [ebp - 0x108]
+    0x6f1e2672: lea ecx, [ebp - 0x518]
+    0x6f1e2678: call 0x6f2a2070
+    0x6f1e267d: mov esi, dword ptr [ebp + 0xc]
+    0x6f1e2680: test esi, esi
+    0x6f1e2682: je 0x6f1e26bd
+    0x6f1e2684: lea eax, [ebp - 0x108]
+    0x6f1e268a: push eax
+    0x6f1e268b: call 0x6f1206e2
+    0x6f1e2690: cmp eax, 0x103
+    0x6f1e2695: jae 0x6f1e26bd
+    0x6f1e2697: cmp byte ptr [ebp + eax - 0x109], 0x5c
+    0x6f1e269f: je 0x6f1e26bd
+    0x6f1e26a1: mov byte ptr [ebp + eax - 0x108], 0x5c
+    0x6f1e26a9: inc eax
+    0x6f1e26aa: cmp eax, 0x104
+    0x6f1e26af: jae 0x6f1e2754
+    0x6f1e26b5: mov byte ptr [ebp + eax - 0x108], 0
+    0x6f1e26bd: mov edx, 0x104
+    0x6f1e26c2: lea ecx, [ebp - 0x20c]
+    0x6f1e26c8: call 0x6f153f60
+    0x6f1e26cd: push 0x104
+    0x6f1e26d2: lea eax, [ebp - 0x108]
+    0x6f1e26d8: push eax
+    0x6f1e26d9: lea eax, [ebp - 0x20c]
+    0x6f1e26df: push eax
+    0x6f1e26e0: call 0x6f12063a
+    0x6f1e26e5: cmp dword ptr [ebp + 0x14], 0
+    0x6f1e26e9: lea eax, [ebp - 0x20c]
+    0x6f1e26ef: push dword ptr [ebp + 8]
+    0x6f1e26f2: jne 0x6f1e26fa
+    0x6f1e26f4: lea eax, [ebp - 0x108]
+    0x6f1e26fa: push eax
+    0x6f1e26fb: push edi
+    0x6f1e26fc: call 0x6f120634
+    0x6f1e2701: cmp dword ptr [ebp + 0x10], 0
+    0x6f1e2705: je 0x6f1e2726
+    0x6f1e2707: lea ecx, [ebp - 0x20c]
+    0x6f1e270d: test esi, esi
+    0x6f1e270f: je 0x6f1e2718
+    0x6f1e2711: call 0x6f156550
+    0x6f1e2716: jmp 0x6f1e271d
+    0x6f1e2718: call 0x6f156850
+    0x6f1e271d: neg eax
+    0x6f1e271f: sbb eax, eax
+    0x6f1e2721: inc eax
+    0x6f1e2722: test eax, eax
+    0x6f1e2724: jne 0x6f1e2740
+    0x6f1e2726: pop edi
+    0x6f1e2727: mov eax, 1
+    0x6f1e272c: pop esi
+    0x6f1e272d: mov ecx, dword ptr [ebp - 4]
+    0x6f1e2730: xor ecx, ebp
+    0x6f1e2732: call 0x6f771125
+    0x6f1e2737: mov esp, ebp
+    0x6f1e2739: pop ebp
+    0x6f1e273a: ret 0x10
+    0x6f1e273d: mov byte ptr [edi], 0
+    0x6f1e2740: mov ecx, dword ptr [ebp - 4]
+    0x6f1e2743: xor eax, eax
+    0x6f1e2745: pop edi
+    0x6f1e2746: xor ecx, ebp
+    0x6f1e2748: pop esi
+    0x6f1e2749: call 0x6f771125
+    0x6f1e274e: mov esp, ebp
+    0x6f1e2750: pop ebp
+    0x6f1e2751: ret 0x10
+    0x6f1e2754: call 0x6f771d5e
+[PASS] B1.体长 473B/132 条（ret 0x10＝4 栈参）  473B/132 条
+[PASS] B1.危险串自检一 edx=0x6f9670d0（':'）→jne 0x6f1e273d
+[PASS] B1.危险串自检二 edx=0x6f962f38（'..'）→jne 0x6f1e273d
+[PASS] B1.拒面=dest[0]=0＋eax=0（0x6f1e273d 站 mov byte ptr [edi], 0）
+[PASS] B1.首拷=strncpy(&buf-0x518, esi, 0x104)（FUN_6f120634）
+[PASS] B1.p2 尾反斜杠旗=[ebp+0xc]（≠0：len<0x103∧末字符≠0x5c→补 0x5c）
+[PASS] B1.p3 规范化对象源旗=[ebp+0x14]（≠0 源=&buf-0x20c、==0 源=&buf-0x108，交 FUN_6f120634 终拷）
+[PASS] B1.p4 存在性检查旗=[ebp+0x10]（≠0：p2≠0→FUN_6f156550／p2==0→FUN_6f156850；neg/sbb/inc 布尔；0→jne 0x6f1e2740 返 0）
+[PASS] B1.p1 容量=[ebp+8] 作 FUN_6f120634 终拷 cap（push dword ptr [ebp + 8]）
+[PASS] B1.相对路径补基门 FUN_6f1e77e0==0 支（CGameState+0x30+0x24 路径串 FUN_6f0516f0）
+[PASS] B1.规范化链=FUN_6f154050→FUN_6f1fb720→FUN_6f1205d4(格式 0x6f9670e0/0x6f9670d4)→FUN_6f2a2070(cap 0x104→&buf-0x108)
+[PASS] B1.成功出口 eax=1（0x6f1e2726 mov eax, 1）
+  字面量直读：0x6f9670d0=b':' 0x6f9670d4=b'CustomSaves' 0x6f9670e0=b'%s\\%s\\%s' 0x6f962f38=b'..'
+[PASS] B1.字面量字节：':'/'../' 与格式串两枚  b':' b'..'
+  六站参元组按旗语义重解读（Q8C B8 在档元组）：
+    LoadGame: p1=0x104 p2(尾反斜杠)=0 p3(规范化对象)=1 p4(存在性)=0
+    SaveGameExists: p1=0x104 p2(尾反斜杠)=0 p3(规范化对象)=0 p4(存在性)=1
+    RemoveSaveDirectory: p1=0x104 p2(尾反斜杠)=1 p3(规范化对象)=1 p4(存在性)=1
+    RenameSaveDirectory#1: p1=0x104 p2(尾反斜杠)=1 p3(规范化对象)=1 p4(存在性)=1
+    RenameSaveDirectory#2: p1=0x104 p2(尾反斜杠)=1 p3(规范化对象)=0 p4(存在性)=1
+    SaveGame: p1=0x104 p2(尾反斜杠)=0 p3(规范化对象)=0 p4(存在性)=0
+    CopySaveGame×2: p1=0x104 p2(尾反斜杠)=0 p3(规范化对象)=0 p4(存在性)=1
+[PASS] B1.六站元组旗语义分配（SaveGameExists/Copy p4=1 存在性；Remove/Rename#1 p2=1 目录形尾反斜杠；SaveGame 全零＝存在性归后续 FUN_6f1cabf0 链）  LoadGame(0,1,0) Exists(0,0,1) Remove(1,1,1) Rename(1,1,1)(1,0,1) Save(0,0,0) Copy(0,0,1)×2
+
+== B2 容器与装载六件（沿留②） ==
+  [FUN_6f22e5c0] 0x6f22e5c0..0x6f22e603（67B，29 条）
+    0x6f22e5c0: push esi
+    0x6f22e5c1: push edi
+    0x6f22e5c2: mov edi, ecx
+    0x6f22e5c4: mov edx, dword ptr [edi + 8]
+    0x6f22e5c7: test edx, edx
+    0x6f22e5c9: jle 0x6f22e600
+    0x6f22e5cb: mov eax, dword ptr [edi]
+    0x6f22e5cd: add eax, edx
+    0x6f22e5cf: mov esi, dword ptr [eax]
+    0x6f22e5d1: test esi, esi
+    0x6f22e5d3: je 0x6f22e5c4
+    0x6f22e5d5: mov edx, dword ptr [eax + 4]
+    0x6f22e5d8: test edx, edx
+    0x6f22e5da: jg 0x6f22e5e0
+    0x6f22e5dc: not edx
+    0x6f22e5de: jmp 0x6f22e5e7
+    0x6f22e5e0: mov ecx, eax
+    0x6f22e5e2: sub ecx, dword ptr [esi + 4]
+    0x6f22e5e5: add edx, ecx
+    0x6f22e5e7: mov dword ptr [edx], esi
+    0x6f22e5e9: mov edx, dword ptr [eax]
+    0x6f22e5eb: mov ecx, dword ptr [eax + 4]
+    0x6f22e5ee: mov dword ptr [edx + 4], ecx
+    0x6f22e5f1: mov dword ptr [eax], 0
+    0x6f22e5f7: mov dword ptr [eax + 4], 0
+    0x6f22e5fe: jmp 0x6f22e5c4
+    0x6f22e600: pop edi
+    0x6f22e601: pop esi
+    0x6f22e602: ret
+[PASS] B2.FUN_6f22e5c0 67B/29 条/零 call（槽回收循环：slot{+0 node,+4 enc_next}，unlink 同 6f21ae40 内环形；[edi+8] jle 终止门）
+[PASS] B2.FUN_6f22e5c0 自由链 push 双写（[edx]=esi＋node.next=旧头 [edx+4]）＋槽清零
+  FUN_6f22e5c0 调用者三通道：
+    E8 直调 13 站：0x6f1ff274(host=0x6f1ff220) 0x6f202643(host=0x6f202640) 0x6f202b2c(host=0x6f202b10) 0x6f203908(host=0x6f2038c0) 0x6f2042d3(host=0x6f2042d0) 0x6f207aa7(host=0x6f2079e0) 0x6f20b2ee(host=0x6f20b2e0) 0x6f216bdc(host=0x6f216bb0) 0x6f219bbd(host=0x6f219b90) 0x6f21ae57(host=0x6f21ae40) 0x6f224e35(host=0x6f224e10) 0x6f224ef7(host=0x6f224e10) 0x6f22a38f(host=0x6f22a2f0)
+    E9 尾跳 0 站：
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f222f30] 0x6f222f30..0x6f22303c（268B，91 条）
+    0x6f222f30: push ebp
+    0x6f222f31: mov ebp, esp
+    0x6f222f33: push -1
+    0x6f222f35: push 0x6f8c4729
+    0x6f222f3a: mov eax, dword ptr fs:[0]
+    0x6f222f40: push eax
+    0x6f222f41: sub esp, 0x10
+    0x6f222f44: push ebx
+    0x6f222f45: push esi
+    0x6f222f46: push edi
+    0x6f222f47: mov eax, dword ptr [0x6fb6a774]
+    0x6f222f4c: xor eax, ebp
+    0x6f222f4e: push eax
+    0x6f222f4f: lea eax, [ebp - 0xc]
+    0x6f222f52: mov dword ptr fs:[0], eax
+    0x6f222f58: mov esi, ecx
+    0x6f222f5a: mov dword ptr [ebp - 0x1c], esi
+    0x6f222f5d: xor ebx, ebx
+    0x6f222f5f: mov dword ptr [ebp - 0x18], ebx
+    0x6f222f62: cmp dword ptr [esi + 0x24], -1
+    0x6f222f66: je 0x6f223010
+    0x6f222f6c: push dword ptr [ebp + 8]
+    0x6f222f6f: call 0x6f120694
+    0x6f222f74: mov edi, eax
+    0x6f222f76: mov ecx, edi
+    0x6f222f78: and ecx, dword ptr [esi + 0x24]
+    0x6f222f7b: lea edx, [ecx + ecx*2]
+    0x6f222f7e: mov ecx, dword ptr [esi + 0x1c]
+    0x6f222f81: mov esi, dword ptr [ecx + edx*4 + 8]
+    0x6f222f85: test esi, esi
+    0x6f222f87: jle 0x6f223010
+    0x6f222f8d: lea ecx, [ecx]
+    0x6f222f90: cmp dword ptr [esi + 4], edi
+    0x6f222f93: jne 0x6f222fc5
+    0x6f222f95: push dword ptr [ebp + 8]
+    0x6f222f98: lea ecx, [ebp - 0x14]
+    0x6f222f9b: call 0x6f1bb540
+    0x6f222fa0: push 0x7fffffff
+    0x6f222fa5: push dword ptr [ebp - 0x14]
+    0x6f222fa8: or ebx, 1
+    0x6f222fab: mov dword ptr [ebp - 4], 0
+    0x6f222fb2: push dword ptr [esi + 0x18]
+    0x6f222fb5: mov dword ptr [ebp - 0x18], ebx
+    0x6f222fb8: call 0x6f120682
+    0x6f222fbd: mov byte ptr [ebp - 0xd], 1
+    0x6f222fc1: test eax, eax
+    0x6f222fc3: je 0x6f222fc9
+    0x6f222fc5: mov byte ptr [ebp - 0xd], 0
+    0x6f222fc9: mov dword ptr [ebp - 4], 0xffffffff
+    0x6f222fd0: test bl, 1
+    0x6f222fd3: je 0x6f222ff1
+    0x6f222fd5: mov eax, dword ptr [ebp - 0x14]
+    0x6f222fd8: and ebx, 0xfffffffe
+    0x6f222fdb: test eax, eax
+    0x6f222fdd: je 0x6f222ff1
+    0x6f222fdf: push 0
+    0x6f222fe1: push 0xac8
+    0x6f222fe6: push 0x6f9518fc
+    0x6f222feb: push eax
+    0x6f222fec: call 0x6f1205ce
+    0x6f222ff1: cmp byte ptr [ebp - 0xd], 0
+    0x6f222ff5: jne 0x6f223026
+    0x6f222ff7: mov edx, dword ptr [ebp - 0x1c]
+    0x6f222ffa: mov eax, edi
+    0x6f222ffc: and eax, dword ptr [edx + 0x24]
+    0x6f222fff: lea ecx, [eax + eax*2]
+    0x6f223002: mov eax, dword ptr [edx + 0x1c]
+    0x6f223005: mov eax, dword ptr [eax + ecx*4]
+    0x6f223008: mov esi, dword ptr [eax + esi + 4]
+    0x6f22300c: test esi, esi
+    0x6f22300e: jg 0x6f222f90
+    0x6f223010: xor eax, eax
+    0x6f223012: mov ecx, dword ptr [ebp - 0xc]
+    0x6f223015: mov dword ptr fs:[0], ecx
+    0x6f22301c: pop ecx
+    0x6f22301d: pop edi
+    0x6f22301e: pop esi
+    0x6f22301f: pop ebx
+    0x6f223020: mov esp, ebp
+    0x6f223022: pop ebp
+    0x6f223023: ret 4
+    0x6f223026: mov eax, esi
+    0x6f223028: mov ecx, dword ptr [ebp - 0xc]
+    0x6f22302b: mov dword ptr fs:[0], ecx
+    0x6f223032: pop ecx
+    0x6f223033: pop edi
+    0x6f223034: pop esi
+    0x6f223035: pop ebx
+    0x6f223036: mov esp, ebp
+    0x6f223038: pop ebp
+    0x6f223039: ret 4
+[PASS] B2.FUN_6f222f30 268B/91 条 ret 4（find-by-name：hash=FUN_6f120694(name)；[容器+0x24]==-1 早退返 0＝未建表哨兵）
+[PASS] B2.FUN_6f222f30 桶定位=hash & [容器+0x24] 掩码→[容器+0x1c] 桶数组 idx*12 步 +8 链头（and ecx, [esi+0x24]; lea edx,[ecx+ecx*2]; mov ecx,[esi+0x1c]; mov esi,[ecx+edx*4+8]）
+[PASS] B2.FUN_6f222f30 命中比对=node+4==hash∧FUN_6f120682(Storm!#509) 串比对 [node+0x18]→返 node
+  FUN_6f222f30 调用者三通道：
+    E8 直调 2 站：0x6f214698(host=0x6f214680) 0x6f226f37(host=0x6f226f20)
+    E9 尾跳 0 站：
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f220b20] 0x6f220b20..0x6f220bce（174B，58 条）
+    0x6f220b20: push ebp
+    0x6f220b21: mov ebp, esp
+    0x6f220b23: push -1
+    0x6f220b25: push 0x6f8c4508
+    0x6f220b2a: mov eax, dword ptr fs:[0]
+    0x6f220b30: push eax
+    0x6f220b31: push esi
+    0x6f220b32: push edi
+    0x6f220b33: mov eax, dword ptr [0x6fb6a774]
+    0x6f220b38: xor eax, ebp
+    0x6f220b3a: push eax
+    0x6f220b3b: lea eax, [ebp - 0xc]
+    0x6f220b3e: mov dword ptr fs:[0], eax
+    0x6f220b44: push dword ptr [ebp + 0x14]
+    0x6f220b47: mov esi, dword ptr [ebp + 8]
+    0x6f220b4a: push dword ptr [ebp + 0x10]
+    0x6f220b4d: push esi
+    0x6f220b4e: call 0x6f21c100
+    0x6f220b53: push dword ptr [ebp + 0xc]
+    0x6f220b56: mov edi, eax
+    0x6f220b58: lea ecx, [ebp + 0x14]
+    0x6f220b5b: mov dword ptr [edi + 4], esi
+    0x6f220b5e: call 0x6f1bb540
+    0x6f220b63: mov ecx, dword ptr [edi + 0x18]
+    0x6f220b66: mov eax, dword ptr [ebp + 0x14]
+    0x6f220b69: mov dword ptr [ebp - 4], 0
+    0x6f220b70: cmp ecx, eax
+    0x6f220b72: je 0x6f220ba3
+    0x6f220b74: test ecx, ecx
+    0x6f220b76: je 0x6f220b8d
+    0x6f220b78: push 0
+    0x6f220b7a: push 0xace
+    0x6f220b7f: push 0x6f9518fc
+    0x6f220b84: push ecx
+    0x6f220b85: call 0x6f1205ce
+    0x6f220b8a: mov eax, dword ptr [ebp + 0x14]
+    0x6f220b8d: push 0xacf
+    0x6f220b92: push 0x6f9518fc
+    0x6f220b97: push eax
+    0x6f220b98: call 0x6f120688
+    0x6f220b9d: mov dword ptr [edi + 0x18], eax
+    0x6f220ba0: mov eax, dword ptr [ebp + 0x14]
+    0x6f220ba3: test eax, eax
+    0x6f220ba5: je 0x6f220bb9
+    0x6f220ba7: push 0
+    0x6f220ba9: push 0xac8
+    0x6f220bae: push 0x6f9518fc
+    0x6f220bb3: push eax
+    0x6f220bb4: call 0x6f1205ce
+    0x6f220bb9: mov eax, edi
+    0x6f220bbb: mov ecx, dword ptr [ebp - 0xc]
+    0x6f220bbe: mov dword ptr fs:[0], ecx
+    0x6f220bc5: pop ecx
+    0x6f220bc6: pop edi
+    0x6f220bc7: pop esi
+    0x6f220bc8: mov esp, ebp
+    0x6f220bca: pop ebp
+    0x6f220bcb: ret 0x10
+[PASS] B2.FUN_6f220b20 174B/58 条 ret 0x10（record 建+名：FUN_6f21c100(hash,p3,p4)→node；[node+4]=hash）
+[PASS] B2.FUN_6f220b20 命名=[node+0x18]=intern(name)（FUN_6f1bb540(&p4,name) 串构造→旧≠新 FUN_6f1205ce(0xace) 释放→FUN_6f120688(0xacf) Storm!#507 intern）
+  FUN_6f220b20 调用者三通道：
+    E8 直调 3 站：0x6f1fbf45(host=0x6f1fbe80) 0x6f2146b8(host=0x6f214680) 0x6f220bea(host=0x6f220bd0)
+    E9 尾跳 0 站：
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f04d490] 0x6f04d490..0x6f04d4c0（48B，20 条）
+    0x6f04d490: push ebp
+    0x6f04d491: mov ebp, esp
+    0x6f04d493: push esi
+    0x6f04d494: mov esi, ecx
+    0x6f04d496: push 4
+    0x6f04d498: push dword ptr [esi + 0x14]
+    0x6f04d49b: call 0x6f04d310
+    0x6f04d4a0: test eax, eax
+    0x6f04d4a2: je 0x6f04d4b9
+    0x6f04d4a4: mov ecx, dword ptr [esi + 4]
+    0x6f04d4a7: mov eax, dword ptr [esi + 0x14]
+    0x6f04d4aa: sub ecx, dword ptr [esi + 8]
+    0x6f04d4ad: mov ecx, dword ptr [ecx + eax]
+    0x6f04d4b0: mov eax, dword ptr [ebp + 8]
+    0x6f04d4b3: mov dword ptr [eax], ecx
+    0x6f04d4b5: add dword ptr [esi + 0x14], 4
+    0x6f04d4b9: mov eax, esi
+    0x6f04d4bb: pop esi
+    0x6f04d4bc: pop ebp
+    0x6f04d4bd: ret 4
+[PASS] B2.FUN_6f04d490 48B/20 条 ret 4（store 读 u32 出参形：FUN_6f04d310(pos,4) ensure→*out=[[base]+pos]→pos+=4→返 this；E-0210 读原语族 job-f 体级在档命中即引）
+  [FUN_6f1fc580] 0x6f1fc580..0x6f1fc66a（234B，78 条）
+    0x6f1fc580: push ebp
+    0x6f1fc581: mov ebp, esp
+    0x6f1fc583: sub esp, 0x108
+    0x6f1fc589: mov eax, dword ptr [0x6fb6a774]
+    0x6f1fc58e: xor eax, ebp
+    0x6f1fc590: mov dword ptr [ebp - 4], eax
+    0x6f1fc593: push ebx
+    0x6f1fc594: push esi
+    0x6f1fc595: lea eax, [ebp - 0x108]
+    0x6f1fc59b: mov dword ptr [ebp - 0x108], 0
+    0x6f1fc5a5: push eax
+    0x6f1fc5a6: mov ebx, edx
+    0x6f1fc5a8: mov esi, ecx
+    0x6f1fc5aa: call 0x6f04d4f0
+    0x6f1fc5af: mov ecx, dword ptr [esi + 0x10]
+    0x6f1fc5b2: cmp dword ptr [esi + 0x14], ecx
+    0x6f1fc5b5: ja 0x6f1fc658
+    0x6f1fc5bb: mov eax, dword ptr [ebp - 0x108]
+    0x6f1fc5c1: cmp eax, 0xffff0
+    0x6f1fc5c6: jbe 0x6f1fc5e0
+    0x6f1fc5c8: lea eax, [ecx + 1]
+    0x6f1fc5cb: mov dword ptr [esi + 0x14], eax
+    0x6f1fc5ce: mov eax, esi
+    0x6f1fc5d0: pop esi
+    0x6f1fc5d1: pop ebx
+    0x6f1fc5d2: mov ecx, dword ptr [ebp - 4]
+    0x6f1fc5d5: xor ecx, ebp
+    0x6f1fc5d7: call 0x6f771125
+    0x6f1fc5dc: mov esp, ebp
+    0x6f1fc5de: pop ebp
+    0x6f1fc5df: ret
+    0x6f1fc5e0: push edi
+    0x6f1fc5e1: xor edi, edi
+    0x6f1fc5e3: mov byte ptr [ebp - 0x104], 0
+    0x6f1fc5ea: test eax, eax
+    0x6f1fc5ec: je 0x6f1fc657
+    0x6f1fc5ee: mov edi, edi
+    0x6f1fc5f0: push 0x100
+    0x6f1fc5f5: lea eax, [ebp - 0x104]
+    0x6f1fc5fb: mov ecx, esi
+    0x6f1fc5fd: push eax
+    0x6f1fc5fe: call 0x6f04dcb0
+    0x6f1fc603: mov eax, dword ptr [esi + 0x14]
+    0x6f1fc606: xor edx, edx
+    0x6f1fc608: cmp eax, dword ptr [esi + 0x10]
+    0x6f1fc60b: lea eax, [ebp - 0x104]
+    0x6f1fc611: movzx ecx, byte ptr [ebp - 0x104]
+    0x6f1fc618: cmova ecx, edx
+    0x6f1fc61b: push eax
+    0x6f1fc61c: mov byte ptr [ebp - 0x104], cl
+    0x6f1fc622: call 0x6f120694
+    0x6f1fc627: push 0
+    0x6f1fc629: push 0
+    0x6f1fc62b: lea ecx, [ebp - 0x104]
+    0x6f1fc631: push ecx
+    0x6f1fc632: push eax
+    0x6f1fc633: mov ecx, ebx
+    0x6f1fc635: call 0x6f221180
+    0x6f1fc63a: mov edx, eax
+    0x6f1fc63c: mov ecx, esi
+    0x6f1fc63e: call 0x6f206b10
+    0x6f1fc643: mov eax, dword ptr [esi + 0x14]
+    0x6f1fc646: cmp eax, dword ptr [esi + 0x10]
+    0x6f1fc649: ja 0x6f1fc657
+    0x6f1fc64b: inc edi
+    0x6f1fc64c: movzx eax, di
+    0x6f1fc64f: cmp eax, dword ptr [ebp - 0x108]
+    0x6f1fc655: jb 0x6f1fc5f0
+    0x6f1fc657: pop edi
+    0x6f1fc658: mov ecx, dword ptr [ebp - 4]
+    0x6f1fc65b: mov eax, esi
+    0x6f1fc65d: pop esi
+    0x6f1fc65e: xor ecx, ebp
+    0x6f1fc660: pop ebx
+    0x6f1fc661: call 0x6f771125
+    0x6f1fc666: mov esp, ebp
+    0x6f1fc668: pop ebp
+    0x6f1fc669: ret
+[PASS] B2.FUN_6f1fc580 234B/78 条（计数前缀条目装载：FUN_6f04d4f0(store,&count) 读 u32→count>0xffff0 毒化 [store+0x14]=limit+1 早退→逐条 FUN_6f04dcb0(store,buf,0x100) 读名→hash=FUN_6f120694→FUN_6f221180(dest,hash,name,0,0) find-or-create→FUN_6f206b10(store,node) payload 装载）
+[PASS] B2.FUN_6f1fc580 越界门 [store+0x14]>[store+0x10] 早退（pos>limit）
+  FUN_6f1fc580 调用者三通道：
+    E8 直调 3 站：0x6f1fbf5c(host=0x6f1fbe80) 0x6f206994(host=0x6f206980) 0x6f21e43d(host=0x6f21e330)
+    E9 尾跳 0 站：
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f120694] 0x6f120694..0x6f12069a（6B，1 条）
+    0x6f120694: jmp dword ptr [0x6f94e6c0]
+[PASS] B2.FUN_6f120694 6B 导入桩 jmp dword ptr [0x6f94e6c0]（Storm!#590 串哈希；E-0304 名表四导入/E-0149 301 哈希用户在档命中即引；Q8C 档「串 dup」读法＝勘误候选）  ['jmp dword ptr [0x6f94e6c0]']
+  下游三体（find-or-create/payload 装载链，信息性转录取证）：
+  [FUN_6f21c100] 0x6f21c100..0x6f21c19c（156B，64 条）
+    0x6f21c100: push ebp
+    0x6f21c101: mov ebp, esp
+    0x6f21c103: push ebx
+    0x6f21c104: push esi
+    0x6f21c105: mov esi, ecx
+    0x6f21c107: push edi
+    0x6f21c108: cmp dword ptr [esi + 0x24], -1
+    0x6f21c10c: jne 0x6f21c113
+    0x6f21c10e: call 0x6f219b90
+    0x6f21c113: mov ebx, dword ptr [ebp + 8]
+    0x6f21c116: mov ecx, esi
+    0x6f21c118: mov edi, ebx
+    0x6f21c11a: and edi, dword ptr [esi + 0x24]
+    0x6f21c11d: push edi
+    0x6f21c11e: call 0x6f21fca0
+    0x6f21c123: test eax, eax
+    0x6f21c125: je 0x6f21c12c
+    0x6f21c127: mov edi, ebx
+    0x6f21c129: and edi, dword ptr [esi + 0x24]
+    0x6f21c12c: mov eax, dword ptr [esi + 0x1c]
+    0x6f21c12f: lea ecx, [edi + edi*2]
+    0x6f21c132: push dword ptr [ebp + 0x10]
+    0x6f21c135: mov edx, dword ptr [esi]
+    0x6f21c137: push dword ptr [ebp + 0xc]
+    0x6f21c13a: lea eax, [eax + ecx*4]
+    0x6f21c13d: mov ecx, esi
+    0x6f21c13f: push eax
+    0x6f21c140: call dword ptr [edx + 4]
+    0x6f21c143: mov ebx, eax
+    0x6f21c145: test ebx, ebx
+    0x6f21c147: je 0x6f21c150
+    0x6f21c149: mov edx, dword ptr [esi + 4]
+    0x6f21c14c: add edx, ebx
+    0x6f21c14e: jmp 0x6f21c153
+    0x6f21c150: lea edx, [esi + 8]
+    0x6f21c153: mov edi, dword ptr [edx]
+    0x6f21c155: test edi, edi
+    0x6f21c157: je 0x6f21c182
+    0x6f21c159: mov ecx, dword ptr [edx + 4]
+    0x6f21c15c: test ecx, ecx
+    0x6f21c15e: jg 0x6f21c164
+    0x6f21c160: not ecx
+    0x6f21c162: jmp 0x6f21c16b
+    0x6f21c164: mov eax, edx
+    0x6f21c166: sub eax, dword ptr [edi + 4]
+    0x6f21c169: add ecx, eax
+    0x6f21c16b: mov dword ptr [ecx], edi
+    0x6f21c16d: mov ecx, dword ptr [edx]
+    0x6f21c16f: mov eax, dword ptr [edx + 4]
+    0x6f21c172: mov dword ptr [ecx + 4], eax
+    0x6f21c175: mov dword ptr [edx], 0
+    0x6f21c17b: mov dword ptr [edx + 4], 0
+    0x6f21c182: mov ecx, dword ptr [esi + 8]
+    0x6f21c185: mov dword ptr [edx], ecx
+    0x6f21c187: pop edi
+    0x6f21c188: mov eax, dword ptr [ecx + 4]
+    0x6f21c18b: mov dword ptr [edx + 4], eax
+    0x6f21c18e: mov eax, ebx
+    0x6f21c190: mov dword ptr [ecx + 4], ebx
+    0x6f21c193: mov dword ptr [esi + 8], edx
+    0x6f21c196: pop esi
+    0x6f21c197: pop ebx
+    0x6f21c198: pop ebp
+    0x6f21c199: ret 0xc
+  [FUN_6f221180] 0x6f221180..0x6f22122e（174B，58 条）
+    0x6f221180: push ebp
+    0x6f221181: mov ebp, esp
+    0x6f221183: push -1
+    0x6f221185: push 0x6f8c4628
+    0x6f22118a: mov eax, dword ptr fs:[0]
+    0x6f221190: push eax
+    0x6f221191: push esi
+    0x6f221192: push edi
+    0x6f221193: mov eax, dword ptr [0x6fb6a774]
+    0x6f221198: xor eax, ebp
+    0x6f22119a: push eax
+    0x6f22119b: lea eax, [ebp - 0xc]
+    0x6f22119e: mov dword ptr fs:[0], eax
+    0x6f2211a4: push dword ptr [ebp + 0x14]
+    0x6f2211a7: mov esi, dword ptr [ebp + 8]
+    0x6f2211aa: push dword ptr [ebp + 0x10]
+    0x6f2211ad: push esi
+    0x6f2211ae: call 0x6f21c880
+    0x6f2211b3: push dword ptr [ebp + 0xc]
+    0x6f2211b6: mov edi, eax
+    0x6f2211b8: lea ecx, [ebp + 0x14]
+    0x6f2211bb: mov dword ptr [edi + 4], esi
+    0x6f2211be: call 0x6f1bb540
+    0x6f2211c3: mov ecx, dword ptr [edi + 0x18]
+    0x6f2211c6: mov eax, dword ptr [ebp + 0x14]
+    0x6f2211c9: mov dword ptr [ebp - 4], 0
+    0x6f2211d0: cmp ecx, eax
+    0x6f2211d2: je 0x6f221203
+    0x6f2211d4: test ecx, ecx
+    0x6f2211d6: je 0x6f2211ed
+    0x6f2211d8: push 0
+    0x6f2211da: push 0xace
+    0x6f2211df: push 0x6f9518fc
+    0x6f2211e4: push ecx
+    0x6f2211e5: call 0x6f1205ce
+    0x6f2211ea: mov eax, dword ptr [ebp + 0x14]
+    0x6f2211ed: push 0xacf
+    0x6f2211f2: push 0x6f9518fc
+    0x6f2211f7: push eax
+    0x6f2211f8: call 0x6f120688
+    0x6f2211fd: mov dword ptr [edi + 0x18], eax
+    0x6f221200: mov eax, dword ptr [ebp + 0x14]
+    0x6f221203: test eax, eax
+    0x6f221205: je 0x6f221219
+    0x6f221207: push 0
+    0x6f221209: push 0xac8
+    0x6f22120e: push 0x6f9518fc
+    0x6f221213: push eax
+    0x6f221214: call 0x6f1205ce
+    0x6f221219: mov eax, edi
+    0x6f22121b: mov ecx, dword ptr [ebp - 0xc]
+    0x6f22121e: mov dword ptr fs:[0], ecx
+    0x6f221225: pop ecx
+    0x6f221226: pop edi
+    0x6f221227: pop esi
+    0x6f221228: mov esp, ebp
+    0x6f22122a: pop ebp
+    0x6f22122b: ret 0x10
+  [FUN_6f206b10] 0x6f206b10..0x6f206bad（157B，50 条）
+    0x6f206b10: push esi
+    0x6f206b11: push edi
+    0x6f206b12: mov edi, edx
+    0x6f206b14: mov esi, ecx
+    0x6f206b16: lea eax, [edi + 0x44]
+    0x6f206b19: push eax
+    0x6f206b1a: call 0x6f04d490
+    0x6f206b1f: lea eax, [edi + 0x70]
+    0x6f206b22: mov ecx, esi
+    0x6f206b24: push eax
+    0x6f206b25: call 0x6f04d490
+    0x6f206b2a: lea eax, [edi + 0x9c]
+    0x6f206b30: mov ecx, esi
+    0x6f206b32: push eax
+    0x6f206b33: call 0x6f04d490
+    0x6f206b38: lea eax, [edi + 0xc8]
+    0x6f206b3e: mov ecx, esi
+    0x6f206b40: push eax
+    0x6f206b41: call 0x6f04d490
+    0x6f206b46: mov ecx, esi
+    0x6f206b48: call 0x6f2f20e0
+    0x6f206b4d: cmp eax, 0x1778
+    0x6f206b52: jb 0x6f206b62
+    0x6f206b54: lea eax, [edi + 0xf4]
+    0x6f206b5a: mov ecx, esi
+    0x6f206b5c: push eax
+    0x6f206b5d: call 0x6f04d490
+    0x6f206b62: lea edx, [edi + 0x1c]
+    0x6f206b65: mov ecx, esi
+    0x6f206b67: call 0x6f1fc080
+    0x6f206b6c: lea edx, [edi + 0x48]
+    0x6f206b6f: mov ecx, esi
+    0x6f206b71: call 0x6f1fc170
+    0x6f206b76: lea edx, [edi + 0x74]
+    0x6f206b79: mov ecx, esi
+    0x6f206b7b: call 0x6f1fbf90
+    0x6f206b80: lea edx, [edi + 0xa0]
+    0x6f206b86: mov ecx, esi
+    0x6f206b88: call 0x6f1fc390
+    0x6f206b8d: mov ecx, esi
+    0x6f206b8f: call 0x6f2f20e0
+    0x6f206b94: cmp eax, 0x1778
+    0x6f206b99: jb 0x6f206ba8
+    0x6f206b9b: lea edx, [edi + 0xcc]
+    0x6f206ba1: mov ecx, esi
+    0x6f206ba3: call 0x6f1fc260
+    0x6f206ba8: pop edi
+    0x6f206ba9: mov eax, esi
+    0x6f206bab: pop esi
+    0x6f206bac: ret
+[PASS] B2.FUN_6f206b10 体含 store 读原语族消费（FUN_6f04d490/FUN_6f04d4f0/FUN_6f04dcb0 之一以上）  ['call 0x6f04d490', 'call 0x6f04d490', 'call 0x6f04d490', 'call 0x6f04d490', 'call 0x6f2f20e0', 'call 0x6f04d490', 'call 0x6f1fc080', 'call 0x6f1fc170']
+
+== B3 FUN_6f21ae40 arg≠0 unlink 宿主＋容器 vt 槽0 委托被调（沿留③） ==
+  容器类 vt 锚定（0x6f96ffbc，FUN_6f2038c0/FUN_6f1ff220 写站同值；[vt-4]=COL）：
+    [vt-4]=COL=0x6fa762c4  vt 0x6f96ffbc slots=['0x6f21b460', '0x6f21b860', '0x6f2082a0', '0x6f20fcd0']
+[PASS] B3.容器类 vt 0x6f96ffbc（[vt-4]=COL 0x6fa762c4；slot0=0x6f21b460/slot1=0x6f21b860/slot2=0x6f2082a0/slot3=0x6f20fcd0 全 .text）  COL=0x6fa762c4 slots=['0x6f21b460', '0x6f21b860', '0x6f2082a0', '0x6f20fcd0']
+    姊妹类 vt 0x6f96ffd0（FUN_6f204aa0 写站值）：[vt-4]=COL=0x6fa7664c slots=['0x6f0218c0', '0x6f2088a0', '0x6f056af0', '0x6f021bb0']
+  容器 vt slot0 委托被调＝FUN_6f21b460：
+  [容器 vt slot0 委托] 0x6f21b460..0x6f21b483（35B，16 条）
+    0x6f21b460: push ebp
+    0x6f21b461: mov ebp, esp
+    0x6f21b463: push esi
+    0x6f21b464: mov esi, dword ptr [ebp + 8]
+    0x6f21b467: mov ecx, esi
+    0x6f21b469: push 0
+    0x6f21b46b: mov eax, dword ptr [esi]
+    0x6f21b46d: call dword ptr [eax]
+    0x6f21b46f: push 0
+    0x6f21b471: push -2
+    0x6f21b473: push 0x6fb834b4
+    0x6f21b478: push esi
+    0x6f21b479: call 0x6f1205ce
+    0x6f21b47e: pop esi
+    0x6f21b47f: pop ebp
+    0x6f21b480: ret 4
+  容器 vt slot0 委托 调用者三通道：
+    E8 直调 0 站：
+    E9 尾跳 0 站：
+    全节 imm32 1 处（按节 .rdata:1）：0x6f96ffbc
+  容器 reset 族三体（vt 写站宿主）：
+  [FUN_6f2038c0（容器 reset/dtor 形，vt 0x6f96ffbc 写站）] 0x6f2038c0..0x6f203950（144B，47 条）
+    0x6f2038c0: push ebp
+    0x6f2038c1: mov ebp, esp
+    0x6f2038c3: push -1
+    0x6f2038c5: push 0x6f8c1ec6
+    0x6f2038ca: mov eax, dword ptr fs:[0]
+    0x6f2038d0: push eax
+    0x6f2038d1: push ecx
+    0x6f2038d2: push esi
+    0x6f2038d3: mov eax, dword ptr [0x6fb6a774]
+    0x6f2038d8: xor eax, ebp
+    0x6f2038da: push eax
+    0x6f2038db: lea eax, [ebp - 0xc]
+    0x6f2038de: mov dword ptr fs:[0], eax
+    0x6f2038e4: mov esi, ecx
+    0x6f2038e6: mov dword ptr [ebp - 0x10], esi
+    0x6f2038e9: mov dword ptr [esi], 0x6f96ffbc
+    0x6f2038ef: push 1
+    0x6f2038f1: mov dword ptr [ebp - 4], 1
+    0x6f2038f8: call 0x6f21ae40
+    0x6f2038fd: lea ecx, [esi + 0x14]
+    0x6f203900: call 0x6f202b10
+    0x6f203905: lea ecx, [esi + 4]
+    0x6f203908: call 0x6f22e5c0
+    0x6f20390d: mov edx, dword ptr [esi + 8]
+    0x6f203910: test edx, edx
+    0x6f203912: je 0x6f203940
+    0x6f203914: mov ecx, dword ptr [esi + 0xc]
+    0x6f203917: test ecx, ecx
+    0x6f203919: jg 0x6f20391f
+    0x6f20391b: not ecx
+    0x6f20391d: jmp 0x6f203927
+    0x6f20391f: lea eax, [esi + 8]
+    0x6f203922: sub eax, dword ptr [edx + 4]
+    0x6f203925: add ecx, eax
+    0x6f203927: mov dword ptr [ecx], edx
+    0x6f203929: mov ecx, dword ptr [esi + 8]
+    0x6f20392c: mov eax, dword ptr [esi + 0xc]
+    0x6f20392f: mov dword ptr [ecx + 4], eax
+    0x6f203932: mov dword ptr [esi + 8], 0
+    0x6f203939: mov dword ptr [esi + 0xc], 0
+    0x6f203940: mov ecx, dword ptr [ebp - 0xc]
+    0x6f203943: mov dword ptr fs:[0], ecx
+    0x6f20394a: pop ecx
+    0x6f20394b: pop esi
+    0x6f20394c: mov esp, ebp
+    0x6f20394e: pop ebp
+    0x6f20394f: ret
+  FUN_6f2038c0 调用者三通道：
+    E8 直调 2 站：0x6f204afa(host=0x6f204aa0) 0x6f2082a6(host=0x6f2082a0)
+    E9 尾跳 1 站：0x6f8c22f4(host=0x6f8c22d0)
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f1ff220（vt 0x6f96ffbc 写站＋FUN_6f22e5c0 消费站）] 0x6f1ff220..0x6f1ff296（118B，30 条）
+    0x6f1ff220: push esi
+    0x6f1ff221: mov esi, ecx
+    0x6f1ff223: lea eax, [esi + 8]
+    0x6f1ff226: push edi
+    0x6f1ff227: mov dword ptr [esi], 0x6f96ffbc
+    0x6f1ff22d: mov dword ptr [eax], 0
+    0x6f1ff233: mov dword ptr [eax + 4], 0
+    0x6f1ff23a: mov dword ptr [eax], eax
+    0x6f1ff23c: not eax
+    0x6f1ff23e: mov dword ptr [esi + 4], 0xdddddddd
+    0x6f1ff245: mov dword ptr [esi + 0xc], eax
+    0x6f1ff248: mov dword ptr [esi + 0x14], 0
+    0x6f1ff24f: mov dword ptr [esi + 0x18], 0
+    0x6f1ff256: mov dword ptr [esi + 0x1c], 0
+    0x6f1ff25d: mov dword ptr [esi + 0x20], 0
+    0x6f1ff264: mov dword ptr [esi + 0x10], 0
+    0x6f1ff26b: cmp dword ptr [esi + 4], 0x10
+    0x6f1ff26f: je 0x6f1ff28a
+    0x6f1ff271: lea ecx, [esi + 4]
+    0x6f1ff274: call 0x6f22e5c0
+    0x6f1ff279: lea eax, [esi + 8]
+    0x6f1ff27c: mov dword ptr [esi + 4], 0x10
+    0x6f1ff283: mov dword ptr [eax], eax
+    0x6f1ff285: not eax
+    0x6f1ff287: mov dword ptr [esi + 0xc], eax
+    0x6f1ff28a: pop edi
+    0x6f1ff28b: mov eax, esi
+    0x6f1ff28d: mov dword ptr [esi + 0x24], 0xffffffff
+    0x6f1ff294: pop esi
+    0x6f1ff295: ret
+  FUN_6f1ff220 调用者三通道：
+    E8 直调 1 站：0x6f200618(host=0x6f200560)
+    E9 尾跳 0 站：
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f20bca0] 0x6f20bca0..0x6f20bca8（8B，3 条）
+    0x6f20bca0: push 0
+    0x6f20bca2: call 0x6f21ae40
+    0x6f20bca7: ret
+[PASS] B3.FUN_6f20bca0 8B 纯包装 push 0→call FUN_6f21ae40→ret（arg==0 委托支宿主之一）  ['push 0', 'call 0x6f21ae40', 'ret']
+[PASS] B3.FUN_6f2038c0 含 vt 写站 [esi]=0x6f96ffbc＋push 1→FUN_6f21ae40（arg≠0 unlink 支宿主）
+[PASS] B3.FUN_6f1ff220 含 vt 写站 [esi]=0x6f96ffbc＋call FUN_6f22e5c0
+  [FUN_6f20fcd0（容器 reset＝vt slot3 方法）] 0x6f20fcd0..0x6f20fd07（55B，13 条）
+    0x6f20fcd0: push esi
+    0x6f20fcd1: push 1
+    0x6f20fcd3: mov esi, ecx
+    0x6f20fcd5: call 0x6f21ae40
+    0x6f20fcda: lea ecx, [esi + 0x14]
+    0x6f20fcdd: mov dword ptr [esi + 0x10], 0
+    0x6f20fce4: mov dword ptr [esi + 0x24], 0xffffffff
+    0x6f20fceb: call 0x6f202b10
+    0x6f20fcf0: mov dword ptr [esi + 0x14], 0
+    0x6f20fcf7: mov dword ptr [esi + 0x18], 0
+    0x6f20fcfe: mov dword ptr [esi + 0x1c], 0
+    0x6f20fd05: pop esi
+    0x6f20fd06: ret
+[PASS] B3.FUN_6f20fcd0 55B reset 体（push 1→FUN_6f21ae40；[esi+0x24]=-1 mask 哨兵；FUN_6f202b10(+0x14)）
+  FUN_6f21ae40 五调用站逐站实参（push 序原样；末位＝arg；E8 站集=Q8C B3 在档 5 站）：
+    站 0x6f2038f8 host=0x6f2038c0 push 序=['1', 'eax']
+    站 0x6f204ae7 host=0x6f204aa0 push 序=['0']
+    站 0x6f20bca2 host=0x6f20bca0 push 序=['0']
+    站 0x6f20fcd5 host=0x6f20fcd0 push 序=['1', 'esi']
+    站 0x6f21a4bb host=0x6f21a330 push 序=['0']
+[PASS] B3.FUN_6f21ae40 E8 站集=5 站（重载核 0x6f21a4bb＋四宿主 0x6f2038c0/0x6f204aa0/0x6f20bca0/0x6f20fcd0）  ['0x6f2038f8', '0x6f204ae7', '0x6f20bca2', '0x6f20fcd5', '0x6f21a4bb']
+[PASS] B3.站 0x6f2038f8 实参（回走序首=最后压栈者）=1（溢出 push esi 尾随）  ['1', 'eax']
+[PASS] B3.站 0x6f204ae7 实参（回走序首=最后压栈者）=0  ['0']
+[PASS] B3.站 0x6f20bca2 实参（回走序首=最后压栈者）=0  ['0']
+[PASS] B3.站 0x6f20fcd5 实参（回走序首=最后压栈者）=1（溢出 push esi 尾随）  ['1', 'esi']
+[PASS] B3.站 0x6f21a4bb 实参（回走序首=最后压栈者）=0  ['0']
+[PASS] B3.arg≠0 unlink 支宿主=FUN_6f2038c0（vt 写站＋push 1）＋FUN_6f20fcd0（reset 体＋push 1）；arg==0 委托支宿主=FUN_6f204aa0＋FUN_6f20bca0（8B 包装）＋重载核 push 0  宿主面=B3 各体
+
+== B4 泵链被调六件（沿留④；E-0231 事实H/F3 读法对拍） ==
+  [FUN_6f30b460] 0x6f30b460..0x6f30b511（177B，49 条）
+    0x6f30b460: push ebp
+    0x6f30b461: mov ebp, esp
+    0x6f30b463: push -1
+    0x6f30b465: push 0x6f8d6df8
+    0x6f30b46a: mov eax, dword ptr fs:[0]
+    0x6f30b470: push eax
+    0x6f30b471: sub esp, 0x1c
+    0x6f30b474: push ebx
+    0x6f30b475: push esi
+    0x6f30b476: push edi
+    0x6f30b477: mov eax, dword ptr [0x6fb6a774]
+    0x6f30b47c: xor eax, ebp
+    0x6f30b47e: push eax
+    0x6f30b47f: lea eax, [ebp - 0xc]
+    0x6f30b482: mov dword ptr fs:[0], eax
+    0x6f30b488: mov edi, dword ptr [ebp + 8]
+    0x6f30b48b: imul esi, edi, 0x304
+    0x6f30b491: add esi, ecx
+    0x6f30b493: mov ebx, dword ptr [esi + 0x2e4]
+    0x6f30b499: test ebx, ebx
+    0x6f30b49b: je 0x6f30b4ae
+    0x6f30b49d: push 4
+    0x6f30b49f: lea ecx, [esi + 8]
+    0x6f30b4a2: call 0x6f312740
+    0x6f30b4a7: mov byte ptr [esi + 0x2dd], 0xff
+    0x6f30b4ae: mov dword ptr [esi + 0x2e0], 0
+    0x6f30b4b8: mov dword ptr [esi + 0x2e4], 0
+    0x6f30b4c2: mov dword ptr [ebp - 0x24], 0
+    0x6f30b4c9: mov dword ptr [ebp - 0x20], 0x40090096
+    0x6f30b4d0: mov dword ptr [ebp - 0x1c], 0
+    0x6f30b4d7: mov dword ptr [ebp - 0x28], 0x6f986ac4
+    0x6f30b4de: mov eax, dword ptr [ebp + 0xc]
+    0x6f30b4e1: lea ecx, [esi + 8]
+    0x6f30b4e4: mov dword ptr [ebp - 0x14], eax
+    0x6f30b4e7: lea eax, [ebp - 0x28]
+    0x6f30b4ea: push eax
+    0x6f30b4eb: mov dword ptr [ebp - 4], 0
+    0x6f30b4f2: mov dword ptr [ebp - 0x10], ebx
+    0x6f30b4f5: mov dword ptr [ebp - 0x18], edi
+    0x6f30b4f8: call 0x6f30ada0
+    0x6f30b4fd: mov ecx, dword ptr [ebp - 0xc]
+    0x6f30b500: mov dword ptr fs:[0], ecx
+    0x6f30b507: pop ecx
+    0x6f30b508: pop edi
+    0x6f30b509: pop esi
+    0x6f30b50a: pop ebx
+    0x6f30b50b: mov esp, ebp
+    0x6f30b50d: pop ebp
+    0x6f30b50e: ret 8
+[PASS] B4.FUN_6f30b460 177B/49 条 ret 8（SaveComplete 站：slotrec=session+slot*0x304；[rec+0x2e4]≠0→FUN_6f312740(rec+8,4)=SetGameState PLAYING＋[rec+0x2dd]=0xff；清 [rec+0x2e0]/[rec+0x2e4]；E-0231 F3 对拍）
+[PASS] B4.FUN_6f30b460 CNetEventSaveComplete 键 0x40090096＋事件名 0x6f986ac4＋派发 FUN_6f30ada0（事件域 [ebp-0x10]=旧旗 ebx/[ebp-0x14]=[ebp+0xc]/[ebp-0x18]=slot）
+  FUN_6f30b460 调用者三通道：
+    E8 直调 2 站：0x6f30f109(host=0x6f30f0c8) 0x6f310d37(host=0x6f310c80)
+    E9 尾跳 0 站：
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f3023c0] 0x6f3023c0..0x6f302451（145B，43 条）
+    0x6f3023c0: push ebp
+    0x6f3023c1: mov ebp, esp
+    0x6f3023c3: push -1
+    0x6f3023c5: push 0x6f8d6920
+    0x6f3023ca: mov eax, dword ptr fs:[0]
+    0x6f3023d0: push eax
+    0x6f3023d1: push ecx
+    0x6f3023d2: push esi
+    0x6f3023d3: push edi
+    0x6f3023d4: mov eax, dword ptr [0x6fb6a774]
+    0x6f3023d9: xor eax, ebp
+    0x6f3023db: push eax
+    0x6f3023dc: lea eax, [ebp - 0xc]
+    0x6f3023df: mov dword ptr fs:[0], eax
+    0x6f3023e5: mov edi, ecx
+    0x6f3023e7: mov dword ptr [ebp - 0x10], edi
+    0x6f3023ea: lea esi, [edi + 4]
+    0x6f3023ed: mov dword ptr [edi + 8], 0
+    0x6f3023f4: lea edx, [edi + 8]
+    0x6f3023f7: mov dword ptr [esi], 0
+    0x6f3023fd: lea eax, [edi + 0xc]
+    0x6f302400: mov dword ptr [edi + 0x10], 0
+    0x6f302407: mov dword ptr [eax], 0
+    0x6f30240d: mov dword ptr [edi + 0x14], 0xffffffff
+    0x6f302414: push eax
+    0x6f302415: push edx
+    0x6f302416: push esi
+    0x6f302417: mov dword ptr [ebp - 4], 0
+    0x6f30241e: mov dword ptr [edi], 0x6f973210
+    0x6f302424: call dword ptr [0x6f973210]
+    0x6f30242a: mov ecx, edi
+    0x6f30242c: mov dword ptr [ebp - 4], 1
+    0x6f302433: mov dword ptr [edi], 0x6f986848
+    0x6f302439: call 0x6f8409a0
+    0x6f30243e: mov eax, edi
+    0x6f302440: mov ecx, dword ptr [ebp - 0xc]
+    0x6f302443: mov dword ptr fs:[0], ecx
+    0x6f30244a: pop ecx
+    0x6f30244b: pop edi
+    0x6f30244c: pop esi
+    0x6f30244d: mov esp, ebp
+    0x6f30244f: pop ebp
+    0x6f302450: ret
+[PASS] B4.FUN_6f3023c0 145B/43 条（CTurnsSyncStore 构造：零初 {+4,+8,+0xc,+0x10}/[+0x14]=-1→vt 换装 [this]=0x6f973210→[0x6f973210] slot0 三实参初始化→终 vt [this]=0x6f986848＋FUN_6f8409a0 头占位；E-0231「换 vftable 直名」对拍＋双 vt 值新录）
+  [FUN_6f304920] 0x6f304920..0x6f30492e（14B，7 条）
+    0x6f304920: push esi
+    0x6f304921: push dword ptr [edx]
+    0x6f304923: mov esi, ecx
+    0x6f304925: call 0x6f04e1d0
+    0x6f30492a: mov eax, esi
+    0x6f30492c: pop esi
+    0x6f30492d: ret
+[PASS] B4.FUN_6f304920 14B/7 条（写 dword 薄转发：push [edx]→FUN_6f04e1d0(ecx=cache,value)；E-0219 增补二「写 dword 原语 FUN_6f04e1d0 直调」对拍）  ['push esi', 'push dword ptr [edx]', 'mov esi, ecx', 'call 0x6f04e1d0', 'mov eax, esi', 'pop esi', 'ret']
+  [FUN_6f840bd0] 0x6f840bd0..0x6f840c34（100B，41 条）
+    0x6f840bd0: push ebp
+    0x6f840bd1: mov ebp, esp
+    0x6f840bd3: sub esp, 8
+    0x6f840bd6: mov eax, dword ptr [ecx]
+    0x6f840bd8: lea edx, [ebp - 4]
+    0x6f840bdb: push 0
+    0x6f840bdd: push edx
+    0x6f840bde: lea edx, [ebp - 8]
+    0x6f840be1: push edx
+    0x6f840be2: call dword ptr [eax + 0x24]
+    0x6f840be5: mov eax, dword ptr [ebp - 4]
+    0x6f840be8: add dword ptr [ebp - 8], 5
+    0x6f840bec: sub eax, 5
+    0x6f840bef: mov dword ptr [ebp - 4], eax
+    0x6f840bf2: je 0x6f840c30
+    0x6f840bf4: mov ecx, 0x60
+    0x6f840bf9: cmp ecx, eax
+    0x6f840bfb: sbb ecx, ecx
+    0x6f840bfd: xor edx, edx
+    0x6f840bff: neg ecx
+    0x6f840c01: dec ecx
+    0x6f840c02: cmp edx, eax
+    0x6f840c04: sbb eax, eax
+    0x6f840c06: test eax, ecx
+    0x6f840c08: jne 0x6f840c15
+    0x6f840c0a: push 0x57
+    0x6f840c0c: call 0x6f120622
+    0x6f840c11: mov esp, ebp
+    0x6f840c13: pop ebp
+    0x6f840c14: ret
+    0x6f840c15: mov ecx, 0xe
+    0x6f840c1a: call 0x6f04efb0
+    0x6f840c1f: test eax, eax
+    0x6f840c21: je 0x6f840c30
+    0x6f840c23: push dword ptr [ebp - 4]
+    0x6f840c26: mov ecx, eax
+    0x6f840c28: push dword ptr [ebp - 8]
+    0x6f840c2b: call 0x6f851e20
+    0x6f840c30: mov esp, ebp
+    0x6f840c32: pop ebp
+    0x6f840c33: ret
+[PASS] B4.FUN_6f840bd0 100B/41 条（冲刷发送：[this] vt→call [vt+0x24] 读出 {len,buf}→头占位 +5（[buf+5]/[len−5]）→载荷>0x60 断言 Ordinal_465(0x57)（FUN_6f120622）→FUN_6f04efb0(0xe) 子系统→FUN_6f851e20 发送；E-0231「vt+0x44」读法＝勘误候选（实测 [this] vt+0x24 槽、无 [this+0x2b4] 站））
+[PASS] B4.FUN_6f840bd0 无 [this+0x2b4] 站（E-0231 读法勘误候选字节承载）
+  [FUN_6f3041c0] 0x6f3041c0..0x6f304243（131B，46 条）
+    0x6f3041c0: push ebp
+    0x6f3041c1: mov ebp, esp
+    0x6f3041c3: push -1
+    0x6f3041c5: push 0x6f8d6b98
+    0x6f3041ca: mov eax, dword ptr fs:[0]
+    0x6f3041d0: push eax
+    0x6f3041d1: push ecx
+    0x6f3041d2: push esi
+    0x6f3041d3: push edi
+    0x6f3041d4: mov eax, dword ptr [0x6fb6a774]
+    0x6f3041d9: xor eax, ebp
+    0x6f3041db: push eax
+    0x6f3041dc: lea eax, [ebp - 0xc]
+    0x6f3041df: mov dword ptr fs:[0], eax
+    0x6f3041e5: mov esi, ecx
+    0x6f3041e7: mov dword ptr [ebp - 0x10], esi
+    0x6f3041ea: mov dword ptr [esi], 0x6f973210
+    0x6f3041f0: cmp dword ptr [esi + 0xc], -1
+    0x6f3041f4: lea edi, [esi + 0xc]
+    0x6f3041f7: mov dword ptr [ebp - 4], 0
+    0x6f3041fe: je 0x6f30420f
+    0x6f304200: push edi
+    0x6f304201: lea eax, [esi + 8]
+    0x6f304204: push eax
+    0x6f304205: lea eax, [esi + 4]
+    0x6f304208: push eax
+    0x6f304209: call dword ptr [0x6f973214]
+    0x6f30420f: cmp dword ptr [edi], -1
+    0x6f304212: mov dword ptr [ebp - 4], 0xffffffff
+    0x6f304219: mov dword ptr [esi], 0x6f95211c
+    0x6f30421f: je 0x6f304232
+    0x6f304221: push edi
+    0x6f304222: lea eax, [esi + 8]
+    0x6f304225: mov ecx, esi
+    0x6f304227: push eax
+    0x6f304228: lea eax, [esi + 4]
+    0x6f30422b: push eax
+    0x6f30422c: call dword ptr [0x6f952120]
+    0x6f304232: mov ecx, dword ptr [ebp - 0xc]
+    0x6f304235: mov dword ptr fs:[0], ecx
+    0x6f30423c: pop ecx
+    0x6f30423d: pop edi
+    0x6f30423e: pop esi
+    0x6f30423f: mov esp, ebp
+    0x6f304241: pop ebp
+    0x6f304242: ret
+[PASS] B4.FUN_6f3041c0 131B/46 条（CDataStoreCache<1460> 析构：vt 复原两段 [this]=0x6f973210→[+0xc]≠-1 时 [0x6f973214] 三实参清理→[this]=0x6f95211c→[+0xc]≠-1 时 [0x6f952120] 三实参清理；E-0231「析构」对拍＋两段 vt 值新录）
+  FUN_6f3130c0 关键站钉（E-0219 增补二 asm 全解在档命中即引，不重全解）：
+  [FUN_6f3130c0] 0x6f3130c0..0x6f313173（179B，54 条）
+[PASS] B4.FUN_6f3130c0 关键站：回合哈希折叠五项（0x17ab 常量/DAT_6fbe40a4 域/FUN_6f3131a0 RNG 项/FUN_6f025d00 枚举折叠/FUN_6f3071d0 覆写门）  179B/54 条
+
+== B5 借出链上游四件（沿留⑤） ==
+  [FUN_6f214c20] 0x6f214c20..0x6f214c26（6B，2 条）
+    0x6f214c20: mov eax, 0x6763636d
+    0x6f214c25: ret
+[PASS] B5.FUN_6f214c20 6B/2 条 tag getter：mov eax, 0x6763636d; ret（BE 读序＝'gccm'；惯形对合 'Acrg'→0x41637267（BLIGHT-EV4 在档）；gamecache 域 tag）  ['mov eax, 0x6763636d', 'ret']
+  FUN_6f214c20 调用者三通道：
+    E8 直调 5 站：0x6f1b93ef(host=0x6f1b93b0) 0x6f1bdc8f(host=0x6f1bdc80) 0x6f1c12e5(host=0x6f1c12d0) 0x6f1c12f4(host=0x6f1c12d0) 0x6f1c132a(host=0x6f1c12d0)
+    E9 尾跳 0 站：
+    全节 imm32 0 处（按节 ）：
+  [FUN_6f0219f0] 0x6f0219f0..0x6f021a51（97B，43 条）前 8 条：
+    0x6f0219f0: push ebp
+    0x6f0219f1: mov ebp, esp
+    0x6f0219f3: push ecx
+    0x6f0219f4: push esi
+    0x6f0219f5: mov dword ptr [ebp - 4], ecx
+    0x6f0219f8: lea ecx, [ebp - 4]
+    0x6f0219fb: push edi
+    0x6f0219fc: mov edi, dword ptr [0x6fbb82bc]
+[PASS] B5.FUN_6f0219f0 身份钉（E-0239 事实2/BLIGHT-EV4 ⑥（AGILE 表+四CC 哈希） 在档命中即引；体级=在档，本窗字节钉不重取证）  97B/43 条 pins=['mov edi, dword ptr [0x6fbb82bc]', 'call 0x6f17a710']
+  [FUN_6f038b20] 0x6f038b20..0x6f038b80（96B，26 条）前 8 条：
+    0x6f038b20: push ebp
+    0x6f038b21: mov ebp, esp
+    0x6f038b23: push esi
+    0x6f038b24: mov esi, edx
+    0x6f038b26: mov edx, 1
+    0x6f038b2b: push edi
+    0x6f038b2c: mov edi, ecx
+    0x6f038b2e: mov ecx, esi
+[PASS] B5.FUN_6f038b20 身份钉（E-0239 事实2/勘误节（+agl 栈上下文 {+0='lga+',+4=tag,+0x10=域对象}） 在档命中即引；体级=在档，本窗字节钉不重取证）  96B/26 条 pins=['mov dword ptr [edi], 0x2b61676c', 'mov dword ptr [edi + 4], esi', 'call 0x6f038a60']
+  [FUN_6f02fbf0] 0x6f02fbf0..0x6f02fc11（33B，11 条）前 8 条：
+    0x6f02fbf0: cmp edx, 0x2b616761
+    0x6f02fbf6: je 0x6f02fc0b
+    0x6f02fbf8: cmp ecx, edx
+    0x6f02fbfa: je 0x6f02fc0b
+    0x6f02fbfc: push edx
+    0x6f02fbfd: mov edx, ecx
+    0x6f02fbff: mov ecx, dword ptr [0x6fbb82bc]
+    0x6f02fc05: call 0x6f02fc20
+[PASS] B5.FUN_6f02fbf0 身份钉（E-0239 事实4/E-0215 事实③ 在档命中即引；体级=在档，本窗字节钉不重取证）  33B/11 条 pins=['0x2b616761', 'call 0x6f02fc20']
+
+== B6 FUN_6f310f50 共享体（沿留⑥；E-0231 读法对拍） ==
+  [FUN_6f310f50] 0x6f310f50..0x6f311142（498B，110 条）
+    0x6f310f50: push ebp
+    0x6f310f51: mov ebp, esp
+    0x6f310f53: push -1
+    0x6f310f55: push 0x6f8d70fb
+    0x6f310f5a: mov eax, dword ptr fs:[0]
+    0x6f310f60: push eax
+    0x6f310f61: sub esp, 0x430
+    0x6f310f67: mov eax, dword ptr [0x6fb6a774]
+    0x6f310f6c: xor eax, ebp
+    0x6f310f6e: mov dword ptr [ebp - 0x10], eax
+    0x6f310f71: push esi
+    0x6f310f72: push edi
+    0x6f310f73: push eax
+    0x6f310f74: lea eax, [ebp - 0xc]
+    0x6f310f77: mov dword ptr fs:[0], eax
+    0x6f310f7d: mov esi, ecx
+    0x6f310f7f: mov ecx, dword ptr [esi + 0x610]
+    0x6f310f85: imul eax, ecx, 0x304
+    0x6f310f8b: cmp dword ptr [eax + esi + 0x2ec], 0
+    0x6f310f93: ja 0x6f311127
+    0x6f310f99: xor eax, eax
+    0x6f310f9b: test ecx, ecx
+    0x6f310f9d: sete al
+    0x6f310fa0: imul eax, eax, 0x3fc
+    0x6f310fa6: cmp dword ptr [eax + esi + 0xfd4], 0
+    0x6f310fae: jne 0x6f311127
+    0x6f310fb4: mov eax, dword ptr [esi + 0x1c78]
+    0x6f310fba: lea ecx, [ebp - 0x41c]
+    0x6f310fc0: push 0
+    0x6f310fc2: push ecx
+    0x6f310fc3: lea ecx, [ebp - 0x43c]
+    0x6f310fc9: push ecx
+    0x6f310fca: lea ecx, [esi + 0x1c78]
+    0x6f310fd0: call dword ptr [eax + 0x24]
+    0x6f310fd3: mov eax, dword ptr [ebp - 0x41c]
+    0x6f310fd9: cmp eax, dword ptr [esi + 0x2244]
+    0x6f310fdf: jbe 0x6f311127
+    0x6f310fe5: lea edx, [ebp - 0x438]
+    0x6f310feb: xor ecx, ecx
+    0x6f310fed: call 0x6f83f8e0
+    0x6f310ff2: mov dword ptr [ebp - 0x430], eax
+    0x6f310ff8: mov eax, dword ptr [ebp - 0x438]
+    0x6f310ffe: mov dword ptr [ebp - 0x434], 0x6f95211c
+    0x6f311008: mov dword ptr [ebp - 0x42c], 0
+    0x6f311012: mov dword ptr [ebp - 0x428], eax
+    0x6f311018: mov dword ptr [ebp - 0x424], 0
+    0x6f311022: mov dword ptr [ebp - 0x420], 0xffffffff
+    0x6f31102c: xor eax, eax
+    0x6f31102e: mov dword ptr [ebp - 4], 0
+    0x6f311035: lea edx, [ebp - 0x418]
+    0x6f31103b: mov word ptr [ebp - 0x418], ax
+    0x6f311042: lea ecx, [ebp - 0x434]
+    0x6f311048: call 0x6f83f2f0
+    0x6f31104d: imul ecx, dword ptr [esi + 0x610], 0x304
+    0x6f311057: xor eax, eax
+    0x6f311059: add ecx, esi
+    0x6f31105b: mov word ptr [ebp - 0x413], ax
+    0x6f311062: movzx eax, byte ptr [ecx + 0x2dc]
+    0x6f311069: add ecx, 0x290
+    0x6f31106f: push eax
+    0x6f311070: call 0x6f30c560
+    0x6f311075: mov ecx, dword ptr [esi + 0x2244]
+    0x6f31107b: add ecx, dword ptr [ebp - 0x43c]
+    0x6f311081: mov byte ptr [ebp - 0x414], al
+    0x6f311087: mov ax, word ptr [ebp - 0x41c]
+    0x6f31108e: sub ax, word ptr [esi + 0x2244]
+    0x6f311095: movzx eax, ax
+    0x6f311098: push eax
+    0x6f311099: mov word ptr [ebp - 0x413], ax
+    0x6f3110a0: lea eax, [ebp - 0x411]
+    0x6f3110a6: push ecx
+    0x6f3110a7: push eax
+    0x6f3110a8: call 0x6f771a66
+    0x6f3110ad: add esp, 0xc
+    0x6f3110b0: lea edx, [ebp - 0x414]
+    0x6f3110b6: lea ecx, [ebp - 0x434]
+    0x6f3110bc: call 0x6f83f660
+    0x6f3110c1: mov eax, dword ptr [esi + 0x1c78]
+    0x6f3110c7: lea ecx, [esi + 0x1c78]
+    0x6f3110cd: mov dword ptr [ebp - 0x420], 0
+    0x6f3110d7: call dword ptr [eax + 0x1c]
+    0x6f3110da: push 2
+    0x6f3110dc: lea eax, [ebp - 0x434]
+    0x6f3110e2: mov ecx, esi
+    0x6f3110e4: push eax
+    0x6f3110e5: push 0x1f
+    0x6f3110e7: call 0x6f30ba60
+    0x6f3110ec: cmp dword ptr [ebp - 0x428], -1
+    0x6f3110f3: mov dword ptr [ebp - 4], 0xffffffff
+    0x6f3110fa: mov dword ptr [ebp - 0x434], 0x6f95211c
+    0x6f311104: je 0x6f311127
+    0x6f311106: lea eax, [ebp - 0x428]
+    0x6f31110c: push eax
+    0x6f31110d: lea eax, [ebp - 0x42c]
+    0x6f311113: push eax
+    0x6f311114: lea eax, [ebp - 0x430]
+    0x6f31111a: push eax
+    0x6f31111b: lea ecx, [ebp - 0x434]
+    0x6f311121: call dword ptr [0x6f952120]
+    0x6f311127: mov ecx, dword ptr [ebp - 0xc]
+    0x6f31112a: mov dword ptr fs:[0], ecx
+    0x6f311131: pop ecx
+    0x6f311132: pop edi
+    0x6f311133: pop esi
+    0x6f311134: mov ecx, dword ptr [ebp - 0x10]
+    0x6f311137: xor ecx, ebp
+    0x6f311139: call 0x6f771125
+    0x6f31113e: mov esp, ebp
+    0x6f311140: pop ebp
+    0x6f311141: ret
+[PASS] B6.FUN_6f310f50 498B/110 条（提供者 0x1f 回灌：[esi+0x610] 槽→slotrec；预算门 [rec+0x2ec]>0 早退＋[esi+0x13d0（slot0）/[esi+0xfd4（他）]≠0 早退；E-0231「提供者缓冲 0x1f 回灌体」对拍）
+[PASS] B6.FUN_6f310f50 slot0 差别门=sete→imul 0x3fc→[eax+esi+0xfd4]（slot0=[esi+0x13d0]、他槽=[esi+0xfd4]）
+[PASS] B6.FUN_6f310f50 提供者读出=call [vt+0x24]（[esi+0x1c78]；出参 {&-0x41c,&-0x43c,0}）＋游标门 [-0x41c]<=[esi+0x2244] 早退
+[PASS] B6.FUN_6f310f50 归一槽=FUN_6f30c560(ecx=&rec+0x290, arg=[rec+0x2dc] byte)（E-0231 对拍）
+[PASS] B6.FUN_6f310f50 装链=FUN_6f30ba60(session, 0x1f, &record, push 2)＝0x1f 记录 mode 2（E-0231 对拍）＋提供者 vt+0x1c 槽7 通知
+  FUN_6f310f50 调用者三通道：
+    E8 直调 0 站：
+    E9 尾跳 1 站：0x6f3124ba(host=0x6f312490)
+    全节 imm32 0 处（按节 ）：
+
+== 自检：58/58 PASS，0 FAIL ==

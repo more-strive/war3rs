@@ -137,7 +137,7 @@ use std::collections::BTreeMap;
 use crate::script_runtime::trigger_events::TriggerEventRegistry;
 use crate::script_runtime::trigger_host::TriggerHost;
 use crate::script_runtime::variable_events::{GameStateEventRegistry, GameStateStore};
-use crate::tick_consumers::TimerDomain;
+use crate::tick_consumers::{ExpiredTimerRegistration, TimerDomain};
 
 mod access;
 /// 域层触发器 realm（E-0211 增补Z：fire 条件函数同步调码＋槽 2 窗口）。
@@ -256,6 +256,13 @@ pub struct TickExecCore {
     pub registry: TriggerEventRegistry,
     /// 定时器管理器域四族（E-0231 事实J——族1=JASS 面）。
     pub timer_domain: TimerDomain,
+    /// 「当前到期定时器」全局登记写站（`[0x6fb59828]=到期值(node+0x1c)`／
+    /// `[0x6fb59830]=Extended`——E-0231 增补（TIMER-ELAPSED-EV）关联面；
+    /// 写站=`execute_family1_fire` 的 `FireTarget::Timer` 分支〔TimerStart
+    /// 通道 Extended 槽3 fire 体 0x6f043b70 @0x6f043c20/25〕；引擎全局槽为
+    /// 持续寄存器形＝fire 窗外沿用上次登记，产品同形；读方（GetExpiredTimer
+    /// 非槽5 通道）沿留未接线）。
+    pub expired_timer_registration: Option<ExpiredTimerRegistration>,
     /// timer 对象表（CreateTimer 产物）。
     pub(crate) timers: BTreeMap<i32, TimerObject>,
     /// 族1 节点序号→订阅目标（[node+0x18] 宿主的产品面）。
@@ -355,6 +362,12 @@ pub struct TickExecCore {
     /// 类型名→fourCC（E-0278m：FUN_6f1c2870=FUN_6f1c8450 objdb 名查→
     /// [rec+0x18]——objdb 有效定义快照未集成〔U-D1〕=显式供给面）。
     typed_unit_names: BTreeMap<String, i32>,
+    /// 锦标赛分走查逐单位「双 stat」贡献显式输入域（E-0278 未决②定谳：visitor
+    /// FUN_6f24d610 逐员累加 `FUN_6f66a020()`＋`FUN_6f671380()`——两体查库未入档
+    /// ＝依赖接口显式输入沿留（ECX=unit thiscall；语义候选 HP/双 stat 等**不
+    /// 落码不猜**）；键=单位句柄，值=(FUN_6f66a020 贡献, FUN_6f671380 贡献)；
+    /// 缺行=0 贡献（GetLocalizedHotkey 缺省 0 同形）。
+    tournament_unit_stats: BTreeMap<i32, (i32, i32)>,
     /// 类型树子关系（E-0278m：config+0x16c/+0x170 子列表——FUN_6f323bd0
     /// 计数/FUN_6f323bf0 取子；显式供给面）。
     typed_children: BTreeMap<i32, Vec<i32>>,
@@ -647,6 +660,7 @@ impl TickExecCore {
             host: TriggerHost::new(),
             registry: TriggerEventRegistry::new(),
             timer_domain: TimerDomain::default(),
+            expired_timer_registration: None,
             timers: BTreeMap::new(),
             targets: BTreeMap::new(),
             ai_suspend: false,
@@ -696,6 +710,7 @@ impl TickExecCore {
             sound_environment: None,
             next_sound_handle: SOUND_HANDLE_BASE,
             units: BTreeMap::new(),
+            tournament_unit_stats: BTreeMap::new(),
             next_unit_handle: UNIT_HANDLE_BASE,
             world_store: crate::entity_store::EntityStore::new(),
             unit_entity: BTreeMap::new(),

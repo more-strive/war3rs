@@ -44,7 +44,17 @@ pub mod prim_va {
     pub const FN_READ_WORD: u32 = 0x6f04_d420;
     /// 读 dword（`FUN_6f04d4f0`：`stream_ensure(4)`→copy→pos+4）。
     pub const FN_READ_DWORD: u32 = 0x6f04_d4f0;
-    /// 读 float（`FUN_6f0527b0`，经 `FUN_6f04d490`）。
+    /// 读 u32 出参形（`FUN_6f04d490`，48B/20 条 `ret 4`；E-0210/E-0319 EV4·EV5）。
+    pub const FN_READ_U32_OUT: u32 = 0x6f04_d490;
+    /// 读限长 C 串（`FUN_6f04dcb0`，如 `0x100`/`0x800`；E-0319 EV4·EV5）。
+    pub const FN_READ_CSTRING_BOUNDED: u32 = 0x6f04_dcb0;
+    /// 写 u32 值形（`FUN_6f04e110`；`FUN_6f1fd040` 写 `CampaignDataReg+0x44`；E-0319 EV5）。
+    pub const FN_WRITE_U32_VAL: u32 = 0x6f04_e110;
+    /// 按偏移回填 u32（`FUN_6f04edf0`；`FUN_6f1fd040` 回填计数；E-0319 EV5）。
+    pub const FN_PATCH_U32_AT: u32 = 0x6f04_edf0;
+    /// store 存档版本号 getter（`FUN_6f2f20e0`，7B/2 条：`mov eax,[ecx+0x238]; ret`；E-0319 EV5）。
+    pub const FN_STORE_GET_VERSION: u32 = 0x6f2f_20e0;
+    /// 读 float（`FUN_6f0527b0`，32B/18 条经 `FUN_6f04d490` 读 4B 位型写入 `*edx`）。
     pub const FN_READ_FLOAT: u32 = 0x6f05_27b0;
 }
 
@@ -360,6 +370,21 @@ pub struct TimerNodeFace {
     pub callback_kind: u32,
     /// 周期（模型输入——引擎 period 存储位未证）。
     pub period: f32,
+    /// 分层钟链态承载（TIMER-EV2 ⑥；产品链状态——None=非分层）。
+    pub tier: Option<TimerTierFace>,
+}
+
+/// 分层钟链态 wire 面（`word[+0x14]`/`word[+0x16]`/`[Ext+0x18]`/旗 bit4）。
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct TimerTierFace {
+    /// word[+0x14] 层数基。
+    pub base_014: u16,
+    /// word[+0x16] 剩余层数。
+    pub remaining_016: u16,
+    /// `[Extended+0x18]` 档余量。
+    pub mod_018: f32,
+    /// 旗 bit4 分层臂使能面。
+    pub armed_bit4: bool,
 }
 
 /// 一个 Timer 族面（[+0x40] 当前时刻/[+0x44] tick 计数；节点序=堆序原样）。
@@ -371,6 +396,10 @@ pub struct TimerFamilyFace {
     pub tick_count_044: u32,
     /// 堆节点（堆序承载——恢复侧整堆回填，不重排）。
     pub nodes: Vec<TimerNodeFace>,
+    /// 差分供给暂态（产品自建观测面——TIMER-EV2 ⑨定谳：引擎无对应结构、
+    /// LoadGame 族钟不入序列；产品差分供给包装（TIMER-EV2 ①契约 1）的续跑
+    /// 需要它＝弹出基=cand 语义下锁步精确续跑的承载，TIMER-W2 登记面升级）。
+    pub last_refresh_048: Option<f32>,
 }
 
 /// Timer 域面（四族+自由链计数+fire 总数；E-0231 事实J 布局）。
@@ -413,20 +442,42 @@ pub const TRIGGER_FIELD_NOTES: [&str; 6] = [
 
 // ---------------------------------------------------------------------------
 // blight 域存档面（E-0278 增补（JGAP-EV）§Q5 FUN_6f473110 体级，2026-12-07
-// JGAP-Q6-W 消费窗；写入体转录＝站级，捕获源/枚举序未证不入五面模型帧）
+// JGAP-Q6-W 消费窗；R160 增补（BLIGHT-EV2）枚举序定谳＝写/读全同序＋ref
+// 走查捕获源序；活效果对象产品捕获面未建模，不入五面模型帧）
 // ---------------------------------------------------------------------------
 
 /// blight 域序列化写体入口（`FUN_6f473110`，jgap-ev-static.txt §Q5 全 26 条；
 /// `0x6f473160`=体中段标号非入口——尾段=+0x58 写+ret 4）。
 pub const FN_BLIGHT_SAVE_WRITE: u32 = 0x6f47_3110;
-/// blight 域对象 vtable 基（`0x6f9adca0`；+0x50=槽 20＝SaveGame 序列化环
-/// `call [eax+0x50]` 域；.rdata 引用 `0x6f9adcf0`＝+0x50 槽位自证）。
-pub const BLIGHT_VT_BASE: u32 = 0x6f9a_dca0;
+/// blight 域对象（CEffectBlight）vtable 实基（**R160 勘正**：`0x6f9adca8`——
+/// COL 0x6f9adca4→TD '.?AVCEffectBlight@@' RTTI 锚；旧基 `0x6f9adca0`=
+/// 前类 `InstanceGenerator<CEffectBlight>` 尾槽（BLIGHT_VT_LEGACY_DUMP_BASE），
+/// 64 槽 dump 以旧基起算、槽偏移−8=实基偏移；写体实挂 vt+0x48=`0x6f9adcf0`
+/// ＝+0x50 槽位自证数值不变）。
+pub const BLIGHT_VT_BASE: u32 = 0x6f9a_dca8;
+/// G 节 64 槽 dump 旧基（`InstanceGenerator<CEffectBlight>` 尾槽 0x6f472a90；
+/// jgap §Q5「vt 基 0x6f9adca0+0x50=槽20」基址偏 8 勘误已归档）。
+pub const BLIGHT_VT_LEGACY_DUMP_BASE: u32 = 0x6f9a_dca0;
+/// 序列化读对偶体（`FUN_6f472f40`，vt+0x4c＝实基；R160：65 条，**序全同**
+/// ＝FUN_6f04d4f0 dword×4（+0x20/+0x38/+0x54/+0x58 直写）＋FUN_6f0527b0
+/// f32×3（经 +0x3c/+0x44/+0x4c FloatMini vt[0] setter 写入——镜像
+/// +0x40/+0x48/+0x50 同步）＝**写/读序一致＝枚举序定谳**）。
+pub const FN_BLIGHT_SAVE_READ: u32 = 0x6f47_2f40;
+/// ref 走查体（`FUN_6f472a20`，vt+0x44＝实基；FUN_6f039810 dword 走查原语
+/// ＋FUN_6f03ac00 FloatMini 走查原语＋FUN_6f1a7bf0 注册核）＝**捕获源枚举序**。
+pub const FN_BLIGHT_REF_WALK: u32 = 0x6f47_2a20;
+/// ref 走查序（域对象偏移序＝捕获源枚举序；含 FloatMini 三子对象
+/// +0x3c/+0x44/+0x4c——序列化环不经过它们、走 f32 镜像 +0x40/+0x48/+0x50）。
+pub const BLIGHT_REF_WALK_ORDER: [u32; 7] = [0x20, 0x38, 0x3c, 0x44, 0x4c, 0x54, 0x58];
 
-/// blight 域七字段序（E-0278 增补（JGAP-EV）§Q5 体级直录）：`(域对象偏移,
-/// 是否 f32)`，序＝`FUN_6f04e1d0`（dword 写原语，E-0210 同体）{+0x20,+0x38}
-/// →`FUN_6f0527d0`（f32 写原语）{+0x40,+0x48,+0x50}→`FUN_6f04e1d0`
-/// {+0x54,+0x58}——存档序列化域第二体级字段序证据（第一=触发器六字段）。
+/// blight 域七字段序（E-0278 增补（JGAP-EV）§Q5 体级直录；R160 读对偶序
+/// 全同＝枚举序定谳）：`(域对象偏移, 是否 f32)`，序＝`FUN_6f04e1d0`（dword
+/// 写原语，E-0210 同体）{+0x20,+0x38}→`FUN_6f0527d0`（f32 写原语）{+0x40,
+/// +0x48,+0x50}→`FUN_6f04e1d0` {+0x54,+0x58}——存档序列化域第二体级字段
+/// 序证据（第一=触发器六字段）。语义（R160 ctor/写读体定谳）：+0x20 门域
+/// dword、+0x38 add 旗、+0x40/+0x48/+0x50 f32 镜像三元（FloatMini 子对象
+/// +0x3c/+0x44/+0x4c 的镜像；+0x48 兼周期 f32）、+0x54 步数 dword（周期泵
+/// inc 写面）、+0x58 u16 玩家掩码。
 pub const BLIGHT_SAVE_FIELDS: [(u32, bool); 7] = [
     (0x20, false),
     (0x38, false),
@@ -437,9 +488,9 @@ pub const BLIGHT_SAVE_FIELDS: [(u32, bool); 7] = [
     (0x58, false),
 ];
 
-/// 一个 blight 域存档面（七字段序=[`BLIGHT_SAVE_FIELDS`]；字段=raw 位型——
-/// 七域语义未证；域对象枚举序=序列化环调用面未开（E-0211 槽 18 形只在触发
-/// 器域钉过），捕获侧未接线＝不入 [`SavegameContent`] 模型帧）。
+/// 一个 blight 域存档面（七字段序=[`BLIGHT_SAVE_FIELDS`]；字段=raw 位型。
+/// R160：写/读序全同＝枚举序定谳；捕获源序=[`BLIGHT_REF_WALK_ORDER`]；
+/// 活效果对象产品捕获面未建模＝不入 [`SavegameContent`] 模型帧）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlightDomainSaveFace {
     /// 七字段 raw 位型（序=[`BLIGHT_SAVE_FIELDS`]；f32 域按位型直写）。
@@ -453,13 +504,30 @@ pub struct BlightDomainSaveFace {
 /// edx=&槽）；序=[`BLIGHT_SAVE_FIELDS`]。
 pub fn blight_domain_save_write(w: &mut WireWriter, face: &BlightDomainSaveFace) {
     for (&(off, is_float), &raw) in BLIGHT_SAVE_FIELDS.iter().zip(face.fields.iter()) {
-        let _ = off; // 偏移注记（字段语义未证＝raw 承载，见档头）
+        let _ = off; // 偏移注记（语义=R160 定谳见 BLIGHT_SAVE_FIELDS 档注）
         if is_float {
             w.write_float(f32::from_bits(raw)); // FUN_6f0527d0（IEEE LE）
         } else {
             w.write_dword(raw); // FUN_6f04e1d0
         }
     }
+}
+
+/// `FUN_6f472f40` 序列化读体站级转录（R160：65 条；**序=[`BLIGHT_SAVE_FIELDS`]
+/// 与写体全同**）：dword×4（FUN_6f04d4f0）+0x20/+0x38/+0x54/+0x58 直写；
+/// f32×3（FUN_6f0527b0）经 +0x3c/+0x44/+0x4c FloatMini vt[0] setter 写入
+/// （镜像 +0x40/+0x48/+0x50 同步——产品 face 位型等价直写）。字段语义
+/// 见 [`BLIGHT_SAVE_FIELDS`] 档注。
+pub fn blight_domain_save_read(
+    face: &mut BlightDomainSaveFace,
+    w: &mut WireReader<'_>,
+) -> Result<(), ContentError> {
+    for (slot, &(off, is_float)) in BLIGHT_SAVE_FIELDS.iter().enumerate() {
+        let _ = off; // 偏移注记（语义=R160 定谳见 BLIGHT_SAVE_FIELDS 档注）
+        let _ = is_float; // 读体原语形：dword=FUN_6f04d4f0／f32=FUN_6f0527b0
+        face.fields[slot] = w.read_dword()?;
+    }
+    Ok(())
 }
 
 /// 一条触发器存档面（六字段序=[`TRIGGER_SAVE_FIELDS`]；句柄=身份标签，
@@ -512,9 +580,10 @@ pub const SAVEGAME_PENDING: &[&str] = &[
      ——脚本全局/串堆不入档，恢复后脚本域=重新装载产物",
     "触发器写方枚举序/档内身份编码未证——句柄=模型身份标签；未注册触发器\
      不入捕获面",
-    "blight 域面（E-0278 增补 JGAP-EV §Q5 FUN_6f473110 七字段序）捕获源与\
-     序列化环枚举序未证——写入体转录与面类型在库（blight_domain_save_write），\
-     未入五面模型帧",
+    "blight 域面（E-0278 增补 JGAP-EV §Q5 七字段序；R160 增补（BLIGHT-EV2）\
+     写/读序全同＝枚举序定谳＋ref 走查捕获源序）序列化环已闭（写/读转录在库\
+     blight_domain_save_write/read）——活效果对象产品捕获面未建模，未入五面\
+     模型帧",
 ];
 
 // ---------------------------------------------------------------------------
@@ -581,6 +650,11 @@ pub fn encode_savegame(c: &SavegameContent) -> Vec<u8> {
     for f in &c.timers.families {
         w.write_float(f.now_040);
         w.write_dword(f.tick_count_044);
+        // 差分供给暂态（产品自建观测面——byte 存在旗+float）。
+        w.write_byte(u8::from(f.last_refresh_048.is_some()));
+        if let Some(v) = f.last_refresh_048 {
+            w.write_float(v);
+        }
         w.write_dword(f.nodes.len() as u32);
         for n in &f.nodes {
             w.write_float(n.due_04);
@@ -589,6 +663,14 @@ pub fn encode_savegame(c: &SavegameContent) -> Vec<u8> {
             w.write_dword(n.seq_014);
             w.write_dword(n.callback_kind);
             w.write_float(n.period);
+            // 分层钟链态（byte 旗+word×2+float——TIMER-EV2 ⑥产品链状态）。
+            w.write_byte(u8::from(n.tier.is_some()));
+            if let Some(t) = n.tier {
+                w.write_word(t.base_014);
+                w.write_word(t.remaining_016);
+                w.write_float(t.mod_018);
+                w.write_byte(u8::from(t.armed_bit4));
+            }
         }
     }
     w.write_dword(c.timers.free_list_count);
@@ -683,6 +765,12 @@ pub fn decode_savegame(data: &[u8]) -> Result<SavegameContent, ContentError> {
     for _ in 0..4 {
         let now_040 = r.read_float()?;
         let tick_count_044 = r.read_dword()?;
+        // 差分供给暂态（byte 存在旗+float）。
+        let last_refresh_048 = if r.read_byte()? != 0 {
+            Some(r.read_float()?)
+        } else {
+            None
+        };
         let node_count = r.read_dword()? as usize;
         let mut nodes = Vec::with_capacity(node_count);
         for _ in 0..node_count {
@@ -695,6 +783,17 @@ pub fn decode_savegame(data: &[u8]) -> Result<SavegameContent, ContentError> {
                 return Err(ContentError::TimerCallbackKind { got: callback_kind });
             }
             let period = r.read_float()?;
+            // 分层钟链态（byte 旗+word×2+float）。
+            let tier = if r.read_byte()? != 0 {
+                Some(TimerTierFace {
+                    base_014: r.read_word()?,
+                    remaining_016: r.read_word()?,
+                    mod_018: r.read_float()?,
+                    armed_bit4: r.read_byte()? != 0,
+                })
+            } else {
+                None
+            };
             nodes.push(TimerNodeFace {
                 due_04,
                 flags_010,
@@ -702,12 +801,14 @@ pub fn decode_savegame(data: &[u8]) -> Result<SavegameContent, ContentError> {
                 seq_014,
                 callback_kind,
                 period,
+                tier,
             });
         }
         families.push(TimerFamilyFace {
             now_040,
             tick_count_044,
             nodes,
+            last_refresh_048,
         });
     }
     let free_list_count = r.read_dword()?;

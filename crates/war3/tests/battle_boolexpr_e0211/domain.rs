@@ -13,10 +13,12 @@ use super::jass;
 
 /// 四触发器同刻到期：gt 条件真；t2 两条件（先假后真——AND 折算且**全量求值**）；
 /// t3 条件函数运行期非 1 状态码（除零）；t4 条件函数内 native 结构化拒。
-/// （拒面发生器＝`GetTournamentScore(null)`：presentation 臂无条件结构化拒〔锦标赛
-/// 分走查 visitor FUN_6f24d610 体未逐＝E-0278 面③界外深体〕——旧发生器
-/// `DestroyTrigger` 已落延迟请求登记静默形〔E-0245 Q2＋E-0292 消费 R137〕、
-/// `DestroyForce` 亦已同形翻面〔Force/Rect 对齐刀〕，均不再拒。）
+/// （拒面发生器＝`GetTriggerUnit()`：零参——fire 事件源槽缺席〔CScriptEvent
+/// ctx 生命周期＝fire 核窗口〕＝E-0263 §5 结构化拒，条件函数非事件窗恒拒。
+/// 旧发生器 `GetTournamentScore(null)` 已落真臂〔E-0278 面③未决②定谳消费＝
+/// JGAP-Q7-W〕不再拒；更旧发生器 `DestroyTrigger` 已落延迟请求登记静默形
+/// 〔E-0245 Q2＋E-0292 消费 R137〕、`DestroyForce` 亦已同形翻面〔Force/Rect
+/// 对齐刀〕。）
 const SRC: &str = "\
 type trigger extends handle
 type player extends handle
@@ -56,7 +58,7 @@ function c3 takes nothing returns boolean
 endfunction
 function c4 takes nothing returns boolean
     set c4_hits = c4_hits + 1
-    call GetTournamentScore(null)
+    call GetTriggerUnit()
     return true
 endfunction
 function a4 takes nothing returns nothing
@@ -176,7 +178,7 @@ fn domain_fire_evaluates_conditions_for_real() {
         "c3 非 1 状态码：{}",
         statuses[3]
     );
-    assert_eq!(statuses[4], format!("{}:拒:GetTournamentScore", runs[4].0));
+    assert_eq!(statuses[4], format!("{}:拒:GetTriggerUnit", runs[4].0));
     assert_ne!(runs[0].0, runs[1].0, "分属不同触发器");
     assert_eq!(runs[1].0, runs[2].0, "t2 两条件同触发器");
     assert_ne!(runs[3].0, runs[4].0);

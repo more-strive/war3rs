@@ -36,6 +36,10 @@ use war3::render::particle2::{
 use war3::render::wgpu;
 use war3::render::SeqClock;
 
+use war3::glue::evtrt::{ActionEvent, EventRuntime};
+use war3::menuflow::window::BackgroundParticlesPref;
+use war3::prefs::{particles_scale, PARTICLES_PREF_ID, PARTICLE_DENSITY_UNAPPLIED_INIT};
+
 const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/WarcraftIIIFrozenThrone"
@@ -1020,4 +1024,212 @@ fn warp_gpu_billboard_xyquad_tail_rasterize_front_facing_e0322() {
             "{label} 在 Face::Back 剔除下应正面光栅化≥100 像素，实得 {lit_px}"
         );
     }
+}
+
+// ═════════════════════════
+// E-0326 消费：窗口侧应用时机（BackgroundParticlesPref）
+//   证据：增补一 事实⑥⑦（全局密度初值 1.0f / 四档映射 / RIBB 零消费）、
+//   E-0121 事实④（0x0b 不在 OK 写集与 Cancel 回滚集）、E-0272 增补·刀二
+//   （OK 流差异检测 11 对 +0x248↔0x0b）、E-0289 事实⑤（装载只作列表选择）。
+//   事件形取自 glue::evtrt 真实发射站（options_ok/options_cancel/
+//   ScreenSwitched），期望值取自 E-0127 逐 id 0x0b 表与 E-0326 事实⑥。
+// ═════════════════════════
+
+/// Options 运行态替身：进入屏 3 的切屏事件 + 控件初值（`ok_values[0x0b]`；
+/// 装载侧 ListSelected 写点 E-0289⑤）。
+fn options_rt_enter(initial: i32) -> EventRuntime {
+    let mut rt = EventRuntime::new();
+    rt.ok_values.insert(PARTICLES_PREF_ID, initial);
+    rt.log.push(ActionEvent::ScreenSwitched {
+        from: Some(2),
+        to: 3,
+    });
+    rt
+}
+
+#[test]
+fn window_particles_pref_initial_edit_confirm_cancel_e0326() {
+    // 初始未应用：渲染器全局初值 1.0f（E-0326 增补一 事实⑥）。
+    let mut bg = BackgroundParticlesPref::new(0);
+    assert_eq!(bg.applied(), None);
+    assert_eq!(
+        PARTICLE_DENSITY_UNAPPLIED_INIT.to_bits(),
+        0x3f80_0000,
+        "从未应用=1.0f 全局初值"
+    );
+
+    // 初次读取（进入 Options 装载）：只作列表选择，零施加（E-0289⑤）。
+    let mut rt = options_rt_enter(1);
+    assert_eq!(bg.observe(&rt.log, Some(1)), None, "装载读取不施加");
+
+    // 临时编辑：只写控件态/偏好缓存，无确认边沿 ⇒ 不改变发射率。
+    rt.ok_values.insert(PARTICLES_PREF_ID, 0);
+    rt.prefs.write_int(PARTICLES_PREF_ID, 0);
+    assert_eq!(bg.observe(&rt.log, Some(0)), None, "临时编辑零施加");
+    assert_eq!(bg.applied(), None);
+
+    // 确认（OK）：差异检测（控件 0 ≠ 进入初值 1）⇒ 应用 0 档。
+    rt.options_ok();
+    assert_eq!(
+        bg.observe(&rt.log, Some(0)),
+        Some(0),
+        "OK 确认边沿施加差异值"
+    );
+    assert_eq!(bg.applied(), Some(0));
+    assert_eq!(particles_scale(0).to_bits(), 0x3e80_0000, "0 档=0.25f");
+
+    // 同值再确认幂等（不重复施加）。
+    rt.options_ok();
+    assert_eq!(bg.observe(&rt.log, Some(0)), None, "同值确认幂等");
+
+    // Cancel：控件被改但取消 ⇒ 不改变发射率（0x0b 不在回滚集但也不施加）。
+    let mut bg2 = BackgroundParticlesPref::new(0);
+    let mut rt2 = options_rt_enter(1);
+    assert_eq!(bg2.observe(&rt2.log, Some(1)), None);
+    rt2.ok_values.insert(PARTICLES_PREF_ID, 2);
+    rt2.prefs.write_int(PARTICLES_PREF_ID, 2);
+    rt2.options_cancel();
+    assert_eq!(bg2.observe(&rt2.log, Some(2)), None, "Cancel 零施加");
+    assert_eq!(bg2.applied(), None);
+
+    // 无差异确认：控件值=进入初值 ⇒ 差异检测判等，零施加（E-0272 刀二）。
+    rt2.log.push(ActionEvent::ScreenSwitched {
+        from: Some(2),
+        to: 3,
+    });
+    assert_eq!(bg2.observe(&rt2.log, Some(2)), None);
+    rt2.options_ok();
+    assert_eq!(bg2.observe(&rt2.log, Some(2)), None, "无差异确认零施加");
+    assert_eq!(bg2.applied(), None);
+}
+
+#[test]
+fn window_particles_pref_four_tiers_and_mount_rebuild_e0326() {
+    let model = dummy_model_with_emitter(dummy_emitter_raw(0, 0));
+    for (val, bits) in [
+        (0i32, 0x3e80_0000u32),
+        (1, 0x3f00_0000),
+        (2, 0x3f66_6666),
+        (3, 0x3f80_0000),
+        (-1, 0x3f80_0000),
+    ] {
+        // 进入初值取与目标档不同的值，确保走确认差异支。
+        let baseline = if val == 1 { 0 } else { 1 };
+        let mut bg = BackgroundParticlesPref::new(0);
+        let mut rt = options_rt_enter(baseline);
+        assert_eq!(bg.observe(&rt.log, Some(baseline)), None);
+
+        rt.ok_values.insert(PARTICLES_PREF_ID, val);
+        rt.options_ok();
+        let applied = bg.observe(&rt.log, Some(val)).expect("OK 确认施加");
+        assert_eq!(applied, val);
+        assert_eq!(bg.applied(), Some(val));
+
+        // 现有挂载 PRE2 路径：同一 apply_particles_pref 核作用于全部发射器。
+        let mut sys = Particle2System::from_model(&model);
+        assert_eq!(
+            sys.emitters[0].density_scale.to_bits(),
+            PARTICLE_DENSITY_UNAPPLIED_INIT.to_bits(),
+            "新挂载初始未应用=1.0f"
+        );
+        let scale = sys.apply_particles_pref(bg.applied().unwrap());
+        assert_eq!(scale.to_bits(), bits, "档 {val} 密度位型");
+        assert!(
+            sys.emitters
+                .iter()
+                .all(|e| e.density_scale.to_bits() == bits),
+            "档 {val} 作用于全部发射器"
+        );
+
+        // 重建保持：新挂载按最近确认档恢复（窗口侧 applied 承载）。
+        let mut rebuilt = Particle2System::from_model(&model);
+        rebuilt.apply_particles_pref(bg.applied().unwrap());
+        assert_eq!(
+            rebuilt.emitters[0].density_scale.to_bits(),
+            bits,
+            "重建保持"
+        );
+    }
+}
+
+#[test]
+fn warp_renderer_particles_pref_confirm_cancel_rebuild_e0326() {
+    let Some(m) = menu_model() else {
+        return;
+    };
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let mesh = ModelMesh::build_menu(&m);
+    let mesh_tex = load_blps_from_install(&mesh.texture_paths);
+    let p2_sys = Particle2System::from_model(&m);
+    let p2_tex = load_blps_from_install(&p2_sys.texture_paths);
+    let sk = Skeleton::build(&m);
+    let vn = resolve_vertex_nodes(&m, &sk).expect("resolve_vertex_nodes");
+    let init_cam = SceneCamera::from_first(m.cameras.first().expect("CAMS[0]"));
+    let fmt = wgpu::TextureFormat::Rgba8Unorm;
+    let build = || {
+        let mut r = Model3dRenderer::with_menu_skeleton(
+            &device,
+            &queue,
+            fmt,
+            &mesh,
+            &init_cam,
+            &mesh_tex,
+            Some(sk.clone()),
+            vn.clone(),
+        );
+        r.attach_particles2(p2_sys.clone(), &p2_tex);
+        r
+    };
+
+    // 初始未应用：挂载后密度保持全局初值 1.0f。
+    let r0 = build();
+    assert_eq!(
+        r0.particles2_density_scale().expect("已挂载").to_bits(),
+        PARTICLE_DENSITY_UNAPPLIED_INIT.to_bits(),
+        "首次挂载未应用=1.0f"
+    );
+
+    // 临时编辑零施加。
+    let mut bg = BackgroundParticlesPref::new(0);
+    let mut rt = options_rt_enter(1);
+    assert_eq!(bg.observe(&rt.log, Some(1)), None);
+    rt.ok_values.insert(PARTICLES_PREF_ID, 0);
+    rt.prefs.write_int(PARTICLES_PREF_ID, 0);
+    assert_eq!(bg.observe(&rt.log, Some(0)), None);
+    assert_eq!(
+        r0.particles2_density_scale().unwrap().to_bits(),
+        PARTICLE_DENSITY_UNAPPLIED_INIT.to_bits()
+    );
+
+    // 确认后生效：渲染器施加 0 档=0.25f。
+    rt.options_ok();
+    let applied = bg.observe(&rt.log, Some(0)).expect("OK 确认施加");
+    let mut r1 = build();
+    let scale = r1.apply_particles_pref(applied).expect("已挂载");
+    assert_eq!(scale.to_bits(), 0x3e80_0000);
+    assert_eq!(
+        r1.particles2_density_scale().unwrap().to_bits(),
+        0x3e80_0000
+    );
+
+    // Cancel：不改变发射率。
+    rt.ok_values.insert(PARTICLES_PREF_ID, 2);
+    rt.options_cancel();
+    assert_eq!(bg.observe(&rt.log, Some(2)), None);
+    assert_eq!(
+        r1.particles2_density_scale().unwrap().to_bits(),
+        0x3e80_0000,
+        "Cancel 后密度保持已应用档"
+    );
+
+    // 重建保持：surface/渲染器重建后按已应用档恢复。
+    let mut r2 = build();
+    r2.apply_particles_pref(bg.applied().expect("已应用"));
+    assert_eq!(
+        r2.particles2_density_scale().unwrap().to_bits(),
+        0x3e80_0000,
+        "重建按已应用档恢复"
+    );
 }

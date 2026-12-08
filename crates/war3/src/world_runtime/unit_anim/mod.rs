@@ -30,6 +30,10 @@
 //!   零匹配请求在深队列上的截尾（`FUN_6f186590` 零候选支 `(旗&3)==0 ∧ 深>1` ⇒ 弹尾至深 1——只记）。
 //! - E-0336 增补消费（UANIM-W4，2026-12-06）：K4 真字节定谳落码（e0336.md 增补（三）——第三参＝(入口精灵旗
 //!   0x4000000 残值 ∨ 记录旗 0x800)?8:0 且入口清精灵旗；R100「置精灵旗 0x800」读法勘误，emu K1–K3 位级）。
+//! - E-0336 增补（UANIM-EV5）面④ 消费（UANIM-W6，2026-12-08）：创建漏斗两入口同源——`CreateUnit` arm
+//!   `FUN_6f1deef0` 续段与 `CreateUnitAtLoc` 包装 `FUN_6f1def50`（薄转发）同落 0x502 包装 `FUN_6f630f20`
+//!   →共享体 `FUN_6f65a140`；成功创建＝出生→站立链＋**独立站立请求** `vt[0x8c](4,0,0)`
+//!   （[`engine::UnitAnim::create_station`]）。0x502 是共享创建 kind（CreateUnit/CreateCorpse 同经此包装）。
 
 pub mod clock;
 pub mod engine;

@@ -1,0 +1,382 @@
+PASS Game.dll sha256 = 基线
+E-0333 增补（HUD-EV6）字节面探针 v1（2026-12-07 HUD-EV6）
+
+§1 整函数钉（入口→条数→指令文本 sha256 前 16 位）
+PASS FUN_6f1ad140 整函数钉 34 条 sha16=04eca262e8f20f9d（期望 34 条）
+PASS FUN_6f1ad1e0 整函数钉 109 条 sha16=37a92c6c75f8ebd3（期望 109 条）
+PASS FUN_6f1ad3f0 整函数钉 17 条 sha16=e90e78faf930751f（期望 17 条）
+PASS FUN_6f1ac280 整函数钉 371 条 sha16=ea5da584f7ada8ab（期望 371 条）
+PASS FUN_6f1abac0 整函数钉 19 条 sha16=843a2c27520a1371（期望 19 条）
+PASS FUN_6f0d3370 整函数钉 14 条 sha16=e786117e5e4f6939（期望 14 条）
+PASS FUN_6f0e3510 整函数钉 4 条 sha16=6c9f43754b4b3678（期望 4 条）
+PASS FUN_6f0e5b30 整函数钉 6 条 sha16=b8c12e43cdd3d078（期望 6 条）
+PASS FUN_6f154da0 整函数钉 15 条 sha16=5795284b9b30f6de（期望 15 条）
+PASS FUN_6f154d40 整函数钉 26 条 sha16=616f3cfd591f4784（期望 26 条）
+PASS FUN_6f3f8090 整函数钉 2 条 sha16=669e6ab9550b3236（期望 2 条）
+PASS FUN_6f326230 整函数钉 4 条 sha16=c0c3fded7565a880（期望 4 条）
+PASS FUN_6f323b70 整函数钉 22 条 sha16=c7f917a2e10e2351（期望 22 条）
+PASS FUN_6f1c58b0 整函数钉 235 条 sha16=ac7a38e9e4b0afd3（期望 235 条）
+PASS FUN_6f1cc390 整函数钉 44 条 sha16=c28ca33b3dd3d8b8（期望 44 条）
+PASS FUN_6f383100 整函数钉 8 条 sha16=8d5a11d0441fa4dc（期望 8 条）
+PASS FUN_6f383130 整函数钉 8 条 sha16=161034c32fb9d541（期望 8 条）
+PASS FUN_6f3a2e10 整函数钉 106 条 sha16=7db1bf3bfc6faee5（期望 106 条）
+PASS FUN_6f3a0920 整函数钉 56 条 sha16=e9d4ed845e5f2aec（期望 56 条）
+PASS FUN_6f0a19d0 整函数钉 46 条 sha16=2d19179c63b5a27a（期望 46 条）
+PASS FUN_6f18fd70 整函数钉 163 条 sha16=4b739163d28381ae（期望 163 条）
+PASS FUN_6f366950 整函数钉 75 条 sha16=d01969f6ef562c42（期望 75 条）
+PASS FUN_6f0bef70 整函数钉 17 条 sha16=e403916663ff09d5（期望 17 条）
+PASS FUN_6f0a35b0 整函数钉 63 条 sha16=bee130de14105afc（期望 63 条）
+PASS FUN_6f471b90 整函数钉 64 条 sha16=46494ec5e942edf3（期望 64 条）
+PASS FUN_6f58c430 整函数钉 6 条 sha16=a0e921c8f3b4d064（期望 6 条）
+PASS FUN_6f354240 整函数钉 273 条 sha16=d709fc761d37d9dc（期望 273 条）
+PASS FUN_6f3aea90 整函数钉 111 条 sha16=d58c039e1a618140（期望 111 条）
+PASS FUN_6f3b5010 整函数钉 117 条 sha16=9ec1b59cb886410b（期望 117 条）
+PASS FUN_6f3ac790 整函数钉 82 条 sha16=1ae7a4a442d54e3a（期望 82 条）
+PASS FUN_6f3655d0 整函数钉 1403 条 sha16=1448c7243e482bce（期望 1403 条）
+PASS FUN_6f3aec00 整函数钉 31 条 sha16=a6eb5933aee21946（期望 31 条）
+PASS FUN_6f0b8c00 整函数钉 84 条 sha16=4c4173fd65551cf6（期望 84 条）
+PASS FUN_6f0c0580 整函数钉 39 条 sha16=0bdf83d4895c0070（期望 39 条）
+PASS FUN_6f0a2780 整函数钉 8 条 sha16=7ac2506ed5cd6adc（期望 8 条）
+PASS FUN_6f0a3d80 整函数钉 14 条 sha16=f623b016a71c1ffa（期望 14 条）
+PASS FUN_6f3431c0 整函数钉 15 条 sha16=12fcaec03c930c2c（期望 15 条）
+PASS FUN_6f34da20 整函数钉 2 条 sha16=1cdfe9a2bbb746f0（期望 2 条）
+PASS FUN_6f3a3120 整函数钉 837 条 sha16=2071ec7cf82fb960（期望 837 条）
+PASS FUN_6f0d2370 整函数钉 308 条 sha16=3e13f98337a8dc7b（期望 308 条）
+PASS FUN_6f1abb40 整函数钉 58 条 sha16=934323989e9b338c（期望 58 条）
+PASS FUN_6f1abb40 sha16=934323989e9b338c（EV5 §1 在档钉互证，实测 934323989e9b338c）
+PASS FUN_6f0d2370 sha16=3e13f98337a8dc7b（e0333a §1 在档钉互证；e0333d §Q4 头行引 53d3605ae25e7b1e 与此不一致＝勘误候选，实测 3e13f98337a8dc7b）
+
+§2 变换 ctx 构建定谳（EV5 未决③；6f0d0a80=E-0303 在档、6f1ab770=E-0300 增补八在档、6f1abb40=EV5 在档）
+PASS 0x6f0d2385 含「call 0x6f0d0a80」；①expand：FUN_6f0d0a80（12→16 展开，E-0303 在档）（实测 call 0x6f0d0a80）
+PASS 0x6f0d2392 含「call 0x6f1ab770」；②multiply：FUN_6f1ab770（矩阵乘，E-0300 增补八在档）（实测 call 0x6f1ab770）
+PASS 0x6f0d239b 含「call 0x6f1ad1e0」；③det：FUN_6f1ad1e0（基 3×3 行列式）（实测 call 0x6f1ad1e0）
+PASS 0x6f0d23aa 含「call 0x6f1ad3f0」；④inverse：FUN_6f1ad3f0（伴随×1.0/det 求逆）（实测 call 0x6f1ad3f0）
+PASS 0x6f0d23a6 含「fstp dword ptr [esp]」；det 落栈（FUN_6f1ad3f0 第三参）（实测 fstp dword ptr [esp]）
+PASS 0x6f0d23b4 含「lea edx, [ebp - 0x10]」；种子变换出参缓冲（实测 lea edx, [ebp - 0x10]）
+PASS 0x6f0d23af 含「movss xmm0, dword ptr [edi + 0x3c]」；近/远路门：[cam+0x3c]（实测 movss xmm0, dword ptr [edi + 0x3c]）
+PASS 0x6f0d23cb 含「andpd xmm0, xmmword ptr [0x6f95a890]」；门：|[cam+0x3c]−1.0|（abs 掩码）（实测 andpd xmm0, xmmword ptr [0x6f95a890]）
+PASS 0x6f0d23df 含「comiss xmm0, xmm1」；门：2^-23 vs |diff|（EV3 Q4 复验）（实测 comiss xmm0, xmm1）
+PASS 0x6f0d23f1 含「movaps xmm0, xmmword ptr [0x6f95d5c0]」；近路首种子 A（实测 movaps xmm0, xmmword ptr [0x6f95d5c0]）
+PASS 0x6f0d23fc 含「call 0x6f1abb40」；首种子变换 FUN_6f1abb40（EV5 E5 在档）（实测 call 0x6f1abb40）
+PASS 0x6f0d3376 含「call 0x6f1ad1e0」；逆壳：det(ctx)（实测 call 0x6f1ad1e0）
+PASS 0x6f0d3384 含「call 0x6f1ad3f0」；逆壳：FUN_6f1ad3f0(ctx, out, det)（实测 call 0x6f1ad3f0）
+PASS FUN_6f0d3370（逆阵薄壳真体 0x6f0d3376/0x6f0d3384 调 det/逆阵）：零 E8＋零 dword＝静态孤儿（运行期/计算寻址进入＝沿留）
+PASS 0x6f1ad143 含「movss xmm1, dword ptr [ebp + 0xc]」；助手：a1（实测 movss xmm1, dword ptr [ebp + 0xc]）
+PASS 0x6f1ad148 含「mulss xmm1, dword ptr [ebp + 0x1c]」；助手：a1·a4（实测 mulss xmm1, dword ptr [ebp + 0x1c]）
+PASS 0x6f1ad14d 含「movss xmm0, dword ptr [ebp + 8]」；助手：a0（实测 movss xmm0, dword ptr [ebp + 8]）
+PASS 0x6f1ad157 含「movss xmm6, dword ptr [ebp + 0x20]」；助手：a6 暂存（实测 movss xmm6, dword ptr [ebp + 0x20]）
+PASS 0x6f1ad15c 含「mulss xmm1, xmm6」；助手：a1·a4·a6（实测 mulss xmm1, xmm6）
+PASS 0x6f1ad160 含「mulss xmm0, dword ptr [ebp + 0x28]」；助手：a0·a3（实测 mulss xmm0, dword ptr [ebp + 0x28]）
+PASS 0x6f1ad165 含「addss xmm1, xmm0」；项1＝a1·a4·a6＋a0·a3·a7（实测 addss xmm1, xmm0）
+PASS 0x6f1ad17b 含「mulss xmm0, dword ptr [ebp + 0x14]」；助手：a2·a3（实测 mulss xmm0, dword ptr [ebp + 0x14]）
+PASS 0x6f1ad185 含「mulss xmm0, dword ptr [ebp + 0x24]」；助手：a2·a3·a5（实测 mulss xmm0, dword ptr [ebp + 0x24]）
+PASS 0x6f1ad1c5 含「movss dword ptr [ebp + 0xc], xmm3」；助手：结果存回（实测 movss dword ptr [ebp + 0xc], xmm3）
+PASS 0x6f1ad1ca 含「fld dword ptr [ebp + 0xc]」；助手：st0 返回（实测 fld dword ptr [ebp + 0xc]）
+PASS 0x6f1ad1ce 含「ret 0x24」；助手：ret 0x24（9 栈参）（实测 ret 0x24）
+PASS 0x6f1ad24e 含「call 0x6f1ad140」；det 调1（实测 call 0x6f1ad140）
+PASS 0x6f1ad25e 含「mulss xmm0, dword ptr [esi]」；det：调1×[ctx]（实测 mulss xmm0, dword ptr [esi]）
+PASS 0x6f1ad2c9 含「call 0x6f1ad140」；det 调2（实测 call 0x6f1ad140）
+PASS 0x6f1ad2de 含「mulss xmm0, dword ptr [esi + 4]」；det：调2×[ctx+4]（subss 组合）（实测 mulss xmm0, dword ptr [esi + 4]）
+PASS 0x6f1ad34e 含「call 0x6f1ad140」；det 调3（实测 call 0x6f1ad140）
+PASS 0x6f1ad3d8 含「fmul dword ptr [esi + 0xc]」；det：调3×[ctx+0xc]（实测 fmul dword ptr [esi + 0xc]）
+PASS 0x6f1ad3e6 含「fsubr dword ptr [ebp - 8]」；det：尾组合 st0（实测 fsubr dword ptr [ebp - 8]）
+PASS 0x6f1ac2ec 含「call 0x6f1ad140」；伴随：项经助手（实测 call 0x6f1ad140）
+PASS 0x6f1ac354 含「fstp dword ptr [edi]」；伴随：[out] 写（实测 fstp dword ptr [edi]）
+PASS 0x6f1ac36b 含「xorps xmm0, xmmword ptr [0x6f95a590]」；伴随：符号翻转（cofactor 交替符号）（实测 xorps xmm0, xmmword ptr [0x6f95a590]）
+PASS 0x6f1ac372 含「movss dword ptr [edi + 4], xmm0」；伴随：[out+4] 写（负）（实测 movss dword ptr [edi + 4], xmm0）
+PASS 0x6f1ac3d9 含「call 0x6f1ad140」；伴随：项2（实测 call 0x6f1ad140）
+PASS 0x6f1ac477 含「movss dword ptr [edi + 0xc], xmm0」；伴随：[out+0xc] 写（负）（实测 movss dword ptr [edi + 0xc], xmm0）
+PASS 0x6f1ad3f3 含「movss xmm0, dword ptr [0x6f950d8c]」；逆阵：1.0f 常量（实测 movss xmm0, dword ptr [0x6f950d8c]）
+PASS 0x6f1ad3fe 含「divss xmm0, dword ptr [ebp + 0xc]」；逆阵：1.0/k（实测 divss xmm0, dword ptr [ebp + 0xc]）
+PASS 0x6f1ad40d 含「call 0x6f1ac280」；逆阵：FUN_6f1ac280(ctx, &local, 1/k)（实测 call 0x6f1ac280）
+PASS 0x6f1ad417 含「call 0x6f1abac0」；逆阵：FUN_6f1abac0(out, 伴随, 标量)（实测 call 0x6f1abac0）
+PASS 0x6f1ad422 含「ret 8」；逆阵：ret 8（实测 ret 8）
+PASS 0x6f1abac3 含「movups xmm0, xmmword ptr [edx]」；拷贝：src 行（实测 movups xmm0, xmmword ptr [edx]）
+PASS 0x6f1abacd 含「shufps xmm1, xmm1, 0」；拷贝：标量广播（实测 shufps xmm1, xmm1, 0）
+PASS 0x6f1abad1 含「mulps xmm0, xmm1」；拷贝：行×标量（实测 mulps xmm0, xmm1）
+PASS 0x6f1abaf4 含「movups xmmword ptr [ecx + 0x30], xmm0」；拷贝：dst 行4（实测 movups xmmword ptr [ecx + 0x30], xmm0）
+PASS 0x6f1abaf9 含「ret 4」；拷贝：ret 4（实测 ret 4）
+定谳：FUN_6f1ad140＝9 栈参六项式标量助手；FUN_6f1ad1e0＝ctx 基 3×3 行列式（同助手三调组合）；
+FUN_6f1ac280＝伴随（cofactor）16 浮矩阵构建；FUN_6f1ad3f0(ctx,out,k)＝伴随×1.0/k＝矩阵求逆；
+FUN_6f0d2370 头段＝expand→multiply→det→inverse→近/远路门→17×FUN_6f1abb40 种子变换（EV5 E5）。
+
+§3 Draw FUN_6f3a3120 调用序转录钉（EV5 未决②升级；设备态原语族接收者=[0x6fbc5420]）
+PASS 0x6f3a3156 含「call 0x6f0e44a0」；门：draw-list 清（FUN_6f0e44a0）（实测 call 0x6f0e44a0）
+PASS 0x6f3a31b5 含「call 0x6f0d0af0」；恒等阵（E-0300 在档）（实测 call 0x6f0d0af0）
+PASS 0x6f3a31fe 含「call dword ptr [eax + 0x10]」；vt 槽4 fire（事件）（实测 call dword ptr [eax + 0x10]）
+PASS 0x6f3a320d 含「call 0x6f34f3a0」；CGameUI 取用（E-0264 在档）（实测 call 0x6f34f3a0）
+PASS 0x6f3a3214 含「call 0x6f34da20」；[CGameUI+0x254] 对象源 getter（实测 call 0x6f34da20）
+PASS 0x6f3a321b 含「call 0x6f3431c0」；光照槽 8 读出（FUN_6f18ea90=E-0313 读半边，12B 清零→读）（实测 call 0x6f3431c0）
+PASS 0x6f3a32ba 含「call 0x6f0e3a00」；视图-投影复合①（E-0313 链在档同族）（实测 call 0x6f0e3a00）
+PASS 0x6f3a32c5 含「call 0x6f0e3910」；视图-投影复合②（实测 call 0x6f0e3910）
+PASS 0x6f3a3307 含「call 0x6f0a3d80」；三基向量 {1,0,0} 初始化（实测 call 0x6f0a3d80）
+PASS 0x6f3a336a 含「call 0x6f0d2370」；相机视口地面多边形（EV3 Q4 在档；本窗 §2 头段定谳）（实测 call 0x6f0d2370）
+PASS 0x6f3a34a5 含「call 0x6f0e3940」；裁剪/渲染态保存①（实测 call 0x6f0e3940）
+PASS 0x6f3a34b0 含「call 0x6f0e3970」；裁剪/渲染态保存②（实测 call 0x6f0e3970）
+PASS 0x6f3a361f 含「call 0x6f0e38e0」；渲染态恢复①（实测 call 0x6f0e38e0）
+PASS 0x6f3a3629 含「call 0x6f0e38d0」；渲染态恢复②（实测 call 0x6f0e38d0）
+PASS 0x6f3a3648 含「call 0x6f197840」；地形图：纹理引用 getter（[x+0xc]）（实测 call 0x6f197840）
+PASS 0x6f3a36b4 含「call 0x6f0e36b0」；地形图：设备态（实测 call 0x6f0e36b0）
+PASS 0x6f3a36dd 含「call 0x6f0e3710」；地形图：设备态（实测 call 0x6f0e3710）
+PASS 0x6f3a36fb 含「call 0x6f0e34b0」；地形图：设备态（实测 call 0x6f0e34b0）
+PASS 0x6f3a3725 含「call 0x6f0cb480」；地形图：纹理列表提交（逐元素 FUN_6f184ee0，0x18 步）（实测 call 0x6f0cb480）
+PASS 0x6f3a3730 含「call 0x6f0cb2c0」；地形图：渲染记录提交（尾跳 0x6f139800 记录渲染族）（实测 call 0x6f0cb2c0）
+PASS 0x6f3a3778 含「call 0x6f197840」；地形图尾：纹理引用 getter（实测 call 0x6f197840）
+PASS 0x6f3a38e5 含「call 0x6f1ab2d0」；单位点遍1：点累积变换（EV1 H10 在档）（实测 call 0x6f1ab2d0）
+PASS 0x6f3a38f5 含「call 0x6f0e3540」；单位点遍1：设备态（实测 call 0x6f0e3540）
+PASS 0x6f3a39fb 含「call 0x6f1ab2d0」；单位点遍2：点累积变换（实测 call 0x6f1ab2d0）
+PASS 0x6f3a3a0b 含「call 0x6f0e3540」；单位点遍2：设备态（实测 call 0x6f0e3540）
+PASS 0x6f3a3a40 含「call 0x6f0e3640」；视口贴图：设备态（dec [device+0x20] 族）（实测 call 0x6f0e3640）
+PASS 0x6f3a3a45 含「call 0x6f0e3670」；视口贴图：设备态（dec [device+0x1c] 族）（实测 call 0x6f0e3670）
+PASS 0x6f3a3a6b 含「call 0x6f197840」；视口贴图：纹理引用 getter（实测 call 0x6f197840）
+PASS 0x6f3a3d7e 含「call 0x6f0e35b0」；ping：设备态（实测 call 0x6f0e35b0）
+PASS 0x6f3a3fa0 含「call 0x6f0e3550」；ping：设备态（实测 call 0x6f0e3550）
+PASS 0x6f3a3faa 含「call 0x6f0e3640」；ping：设备态（实测 call 0x6f0e3640）
+PASS 0x6f3a3fc7 含「call 0x6f0cb480」；ping：纹理列表提交（实测 call 0x6f0cb480）
+PASS 0x6f3a3fe7 含「call 0x6f0e3710」；ping：设备态（实测 call 0x6f0e3710）
+PASS 0x6f3a4008 含「call 0x6f771125」；尾段体 FUN_6f7710e0（E-0255 沿留在档）（实测 call 0x6f771125）
+PASS FUN_6f0e34b0 首指令持 [0x6fbc5420]（设备态原语族·态；实测 push ecx | mov ecx, dword ptr [0x6fbc5420]）
+PASS FUN_6f0e3540 首指令持 [0x6fbc5420]（设备态原语族·态；实测 mov ecx, dword ptr [0x6fbc5420] | mov eax, dword ptr [ecx]）
+PASS FUN_6f0e3640 首指令持 [0x6fbc5420]（设备态原语族·态；实测 mov ecx, dword ptr [0x6fbc5420] | dec dword ptr [0x6fbc5440]）
+PASS FUN_6f0e38d0 首指令持 [0x6fbc5420]（设备态原语族·态；实测 push ecx | mov ecx, dword ptr [0x6fbc5420]）
+PASS FUN_6f0e3940 首指令持 [0x6fbc5420]（设备态原语族·态；实测 push ecx | mov ecx, dword ptr [0x6fbc5420]）
+PASS FUN_6f0e3a00 首指令持 [0x6fbc5420]（设备态原语族·投影；实测 push ecx | mov ecx, dword ptr [0x6fbc5420]）
+PASS FUN_6f0e3910 首指令持 [0x6fbc5420]（设备态原语族·相机；实测 push ecx | mov ecx, dword ptr [0x6fbc5420]）
+PASS FUN_6f0d2370 E8 调用站恰 5（0x6f0d2280/0x6f18fd70/0x6f368480/0x6f3739e0/0x6f3a3120；实测 [('0x6f0d22b7', '0x6f0d2280'), ('0x6f18fe12', '0x6f18fd70'), ('0x6f3685f0', '0x6f368480'), ('0x6f373a63', '0x6f3739e0'), ('0x6f3a336a', '0x6f3a3120')]）
+
+§4 派发链定谳（EV5 未决①补第二通道）
+PASS 0x6f3a2e3d 含「call 0x6f09ba20」；基体先行（FUN_6f09ba20＝CFrame 槽14 基体，E-0094 在档）（实测 call 0x6f09ba20）
+PASS 0x6f3a2e5e 含「mov eax, dword ptr [edi + 0x14]」；入站事件：钮掩码 [+evt+0x14]（实测 mov eax, dword ptr [edi + 0x14]）
+PASS 0x6f3a2e61 含「test dword ptr [esi + 0x608]」；接受钮集 [+0x608]（E-0094 this[0x182] 同域）（实测 test dword ptr [esi + 0x608], eax）
+PASS 0x6f3a2e71 含「mov dword ptr [esi + 0x60c], eax」；捕获钮 [+0x60c]（实测 mov dword ptr [esi + 0x60c], eax）
+PASS 0x6f3a2e7c 含「push 0x10064」；门查询码 0x10064（实测 push 0x10064）
+PASS 0x6f3a2e83 含「call 0x6f0566d0」；观察者注册查询（E-0094/E-0102 在档）（实测 call 0x6f0566d0）
+PASS 0x6f3a2e96 含「test dword ptr [edi + 0x14], eax」；第二掩码 [+0x604]（E-0094 this[0x181] 同域）（实测 test dword ptr [edi + 0x14], eax）
+PASS 0x6f3a2ea4 含「call 0x6f34f3a0」；CGameUI（实测 call 0x6f34f3a0）
+PASS 0x6f3a2eab 含「call 0x6f34da20」；[CGameUI+0x254] 对象源（实测 call 0x6f34da20）
+PASS 0x6f3a2eb2 含「call 0x6f343250」；门查询（E-0094 ⑥ 同站）（实测 call 0x6f343250）
+PASS 0x6f3a2eca 含「mulss xmm3, dword ptr [edi + 0x28]」；u,v 直读入站事件：v=[evt+0x28]（实测 mulss xmm3, dword ptr [edi + 0x28]）
+PASS 0x6f3a2ed7 含「mulss xmm0, dword ptr [edi + 0x24]」；u=[evt+0x24]（实测 mulss xmm0, dword ptr [edi + 0x24]）
+PASS 0x6f3a2ecf 含「movss xmm0, dword ptr [esi + 0x72c]」；M(+0x72c) 内联换算（EV1 §7 同式）（实测 movss xmm0, dword ptr [esi + 0x72c]）
+PASS 0x6f3a2eed 含「addss xmm3, dword ptr [esi + 0x744]」；m[6] 平移项（实测 addss xmm3, dword ptr [esi + 0x744]）
+PASS 0x6f3a2f18 含「call 0x6f383100」；ClickEvent 构造（vt 0x6f99256c）（实测 call 0x6f383100）
+PASS 0x6f3a2f28 含「mov dword ptr [ebp - 0x1c], eax」；evt+0x10=钮（实测 mov dword ptr [ebp - 0x1c], eax）
+PASS 0x6f3a2f2d 含「movss dword ptr [ebp - 0x18], xmm0」；evt+0x14=wx（实测 movss dword ptr [ebp - 0x18], xmm0）
+PASS 0x6f3a2f41 含「movss dword ptr [ebp - 0x14], xmm0」；evt+0x18=wy（实测 movss dword ptr [ebp - 0x14], xmm0）
+PASS 0x6f3a2f46 含「call dword ptr [eax + 0x10]」；派发＝vt 槽4 fire（E-0094「虚派发槽4」）（实测 call dword ptr [eax + 0x10]）
+PASS 0x6f3a2f4b 含「cmp edi, 1」；返回 1 ⇒ 解捕获（实测 cmp edi, 1）
+PASS 0x6f3a2f62 含「call 0x6f0bc8d0」；捕获清除（FUN_6f0bc8d0(0)）（实测 call 0x6f0bc8d0）
+PASS 0x6f383109 含「mov dword ptr [ecx + 8], 0x10064」；ClickEvent：码 0x10064（实测 mov dword ptr [ecx + 8], 0x10064）
+PASS 0x6f383125 含「mov dword ptr [ecx], 0x6f99256c」；ClickEvent：vt（实测 mov dword ptr [ecx], 0x6f99256c）
+PASS 0x6f383139 含「mov dword ptr [ecx + 8], 0x10065」；DragEvent：码 0x10065（实测 mov dword ptr [ecx + 8], 0x10065）
+PASS 0x6f383155 含「mov dword ptr [ecx], 0x6f992578」；DragEvent：vt（实测 mov dword ptr [ecx], 0x6f992578）
+PASS minimap vt 0x6f99244c slot4=FUN_6f0991f0（槽4 fire；实测 0x6f0991f0）
+PASS minimap vt slot14/15/16=按下/释放/拖拽（0x6f3a2e10/6f3a30d0/6f3a2fa0）
+PASS minimap vt slot17-23＝CFrame thunk 族（E-0244 在档带；实测 ['0x6f09ba50', '0x6f09ba30', '0x6f09ba80', '0x6f09b7e0', '0x6f09b9b0', '0x6f09b9c0', '0x6f09b9d0']）
+PASS FUN_6f3a2e10 全镜像 dword 引用恰 1＝本表槽 0x6f992484（vt-only 进入）
+PASS FUN_6f3a30d0 全镜像 dword 引用恰 1＝本表槽 0x6f992488（vt-only 进入）
+PASS FUN_6f3a2fa0 全镜像 dword 引用恰 1＝本表槽 0x6f99248c（vt-only 进入）
+PASS 0x6f0991f3 含「mov eax, dword ptr [ebp + 8]」；fire：evt（实测 mov eax, dword ptr [ebp + 8]）
+PASS 0x6f0991f6 含「mov dword ptr [eax + 0xc], ecx」；fire：evt+0xc=this（实测 mov dword ptr [eax + 0xc], ecx）
+PASS fire：尾跳 FUN_6f0562e0 中心分发核（0x6f0991fd e9；实测 1862623968）
+PASS 0x6f3a0929 含「cmp eax, 0x1a0065」；路由：0x1a0065（实测 cmp eax, 0x1a0065）
+PASS 0x6f3a0932 含「cmp eax, 0x10064」；路由：0x10064（实测 cmp eax, 0x10064）
+PASS 0x6f3a094d 含「jmp 0x6f3a4aa0」；路由：0x10064→点击体（EV1 在档）（实测 jmp 0x6f3a4aa0）
+PASS 0x6f3a0956 含「jmp 0x6f3a0fa0」；路由：0x1a0065→FUN_6f3a0fa0（实测 jmp 0x6f3a0fa0）
+PASS 0x6f3a0944 含「jmp 0x6f3a5df0」；路由：0x1a0064→FUN_6f3a5df0（实测 jmp 0x6f3a5df0）
+PASS 0x6f3a096d 含「jmp 0x6f3a0250」；路由：缺省→相机移动体（EV1 在档）（实测 jmp 0x6f3a0250）
+PASS 0x6f3a0976 含「jmp 0x6f3a1f00」；路由：0x40060064→FUN_6f3a1f00（实测 jmp 0x6f3a1f00）
+PASS 0x6f3a097f 含「jmp 0x6f3a6ac0」；路由：0x1a0068→FUN_6f3a6ac0（实测 jmp 0x6f3a6ac0）
+PASS FUN_6f3a0920 注册表站＝0x6f98bf1c（.rdata，实测 [(1872281372, '.rdata')]）
+PASS 0x6f0a19f1 含「lea ecx, [esi + 0xb4]」；自命中区 [+0xb4]（实测 lea ecx, [esi + 0xb4]）
+PASS 0x6f0a19f7 含「call 0x6f0bd460」；命中测试（E-0244⑤ FUN_6f0bd460 闭区间在档）（实测 call 0x6f0bd460）
+PASS 0x6f0a1a0e 含「subss xmm1, dword ptr [esi + 0x130]」；u=(x−x0)，x0=[+0x130]（实测 subss xmm1, dword ptr [esi + 0x130]）
+PASS 0x6f0a1a16 含「movss xmm0, dword ptr [esi + 0x138]」；x1=[+0x138]（实测 movss xmm0, dword ptr [esi + 0x138]）
+PASS 0x6f0a1a26 含「divss xmm1, xmm0」；u/=(x1−x0)（实测 divss xmm1, xmm0）
+PASS 0x6f0a1a2a 含「movss xmm0, dword ptr [esi + 0x134]」；y1=[+0x134]（实测 movss xmm0, dword ptr [esi + 0x134]）
+PASS 0x6f0a1a44 含「subss xmm1, dword ptr [esi + 0x12c]」；v=(y−y0)，y0=[+0x12c]（实测 subss xmm1, dword ptr [esi + 0x12c]）
+PASS 0x6f0a1a4c 含「divss xmm1, xmm0」；v/=(y1−y0)（实测 divss xmm1, xmm0）
+PASS 0x6f0a1a55 含「call 0x6f0a2780」；命中区链门 FUN_6f0a2780（[+0x140]→FUN_6f190160）（实测 call 0x6f0a2780）
+PASS 0x6f0a1a78 含「call 0x6f18fd70」；世界换算派发 FUN_6f18fd70(out1,out2,u,v)（实测 call 0x6f18fd70）
+PASS 0x6f0a1a7d 含「mov eax, 1」；命中返 1（实测 mov eax, 1）
+PASS 0x6f0a1a86 含「ret 0x10」；ret 0x10（x,y,out1,out2）（实测 ret 0x10）
+PASS FUN_6f0a19d0 callers={FUN_6f0a35b0 Button 槽10 基座, FUN_6f366950 对局宿主}（E-0244 L39 互证）
+PASS 0x6f18fde7 含「call 0x6f0d0af0」；恒等阵（实测 call 0x6f0d0af0）
+PASS 0x6f18fdf2 含「call 0x6f0e3a00」；投影复合（实测 call 0x6f0e3a00）
+PASS 0x6f18fdfd 含「call 0x6f0e3910」；相机复合（实测 call 0x6f0e3910）
+PASS 0x6f18fe12 含「call 0x6f0d2370」；地面多边形 8 顶点（本窗 §2 头段定谳）（实测 call 0x6f0d2370）
+PASS 0x6f18fe4d 含「mulss xmm7, xmm4」；边插值：t·(b−a)（实测 mulss xmm7, xmm4）
+PASS 0x6f18fe59 含「addss xmm7, xmm2」；边插值：+a（lerp）（实测 addss xmm7, xmm2）
+PASS FUN_6f18fd70 唯一调用方＝FUN_6f0a19d0（归一站下游）
+PASS 0x6f3669b4 含「cmp dword ptr [esi + 0x108]」；命中区对象门（CFrame 槽10 门形）（实测 cmp dword ptr [esi + 0x108], 0）
+PASS 0x6f3669cc 含「subss xmm0, dword ptr [esi + 0x130]」；宽非零门（x1−x0）（实测 subss xmm0, dword ptr [esi + 0x130]）
+PASS 0x6f3669db 含「jnp 0x6f366a4a」；无序⇒拒（实测 jnp 0x6f366a4a）
+PASS 0x6f3669fb 含「comiss xmm0, dword ptr [0x6f98e000]」；y 阈门（[0x6f98e000] 常量）（实测 comiss xmm0, dword ptr [0x6f98e000]）
+PASS 0x6f366a21 含「call 0x6f0a19d0」；归一＋世界换算（实测 call 0x6f0a19d0）
+PASS 0x6f366a3d 含「call 0x6f3655d0」；派发＝命令卡/选板总控（1403 条）（实测 call 0x6f3655d0）
+PASS （[0x6f98e000] 常量位型实测 0x3f13b646=0.5770000219345093，节 .rdata）
+PASS FUN_6f3655d0 唯一调用方＝FUN_6f366950
+PASS 负结论①（勘误候选）：call [reg+0x38]（disp8）边界级复扫恰 29 站、宿主全非 UI 帧域（EV5 H①「恰 4 站 0x6f03a4b9/0x6f0c191c/0x6f284433/0x6f84efec」计数勘误候选——实质负结论「派发者不经此形」维持；实测 29 站 UI 域 0）
+PASS 负结论②（新）：索引化 SIB 间接 call 恰 15 站、宿主全非 UI 帧域（实测 15 站）
+PASS 索引化站语境＝跳表界守卫形（cmp/mov 0x14 站 9/15）
+PASS CFrame 槽14 基体 FUN_6f09ba20 E8 callers=[('0x6f367ca1', '0x6f367c70'), ('0x6f3a2e3d', '0x6f3a2e10')]（基体先行进入面）
+
+§5 成本槽 [+0x58c/+0x590/+0x594/+0x598] 定谳（EV5 未决⑤）
+PASS [r+0x58c] 直写站恰 7、全 imm 初值形（宿主 ['0x6f33fdd0', '0x6f343460', '0x6f35efb0', '0x6f367b40', '0x6f382140', '0x6f38f370', '0x6f682b00']）
+PASS [r+0x590] 直写站恰 7、全 imm 初值形（宿主 ['0x6f33fdd0', '0x6f343460', '0x6f35efb0', '0x6f382140', '0x6f38f370', '0x6f682b00', '0x6f684300']）
+INFO [r+0x594] 直写站 8、全 imm 初值形=True（宿主 ['0x6f103d60', '0x6f33fdd0', '0x6f35efb0', '0x6f382140', '0x6f38f370', '0x6f3b4680', '0x6f682b00', '0x6f684300']）
+PASS [r+0x594] 直写站全 imm 初值形（零动态 89 形，实测 8 站）
+PASS [r+0x598] 直写站恰 5、全 imm 初值形（宿主 ['0x6f33fdd0', '0x6f35efb0', '0x6f382140', '0x6f38f370', '0x6f682b00']）
+PASS CMinimap ctor FUN_6f382140 ∈ 写站宿主（EV5 ⑧「六处通用 ctor 域」复验）
+PASS [r+0x58c] lea 辅助形恰 0 站（实测 0）
+PASS [r+0x590] lea 辅助形恰 5 站（实测 5）
+PASS [r+0x598] lea 辅助形恰 3 站（实测 3）
+PASS FUN_6f3ac2c0 本体（EV5 ⑧ 勘误候选：12 行全在 FUN_6f3ac790） 槽行恰 0、全 push（读）形（实测 0）
+PASS FUN_6f3ac790 槽行恰 14、全 push（读）形（实测 14）
+PASS FUN_6f3b5010 槽行恰 14、全 push（读）形（实测 14）
+PASS 0x6f3b5047 含「call 0x6f3997c0」；CUberToolTipWar3 getter（e0335 在档）（实测 call 0x6f3997c0）
+PASS 0x6f3b506d 含「call dword ptr [edx + 0x74]」；tooltip vt+0x74(button)（EV3 在档）（实测 call dword ptr [edx + 0x74]）
+PASS 0x6f3b504c 含「mov ecx, dword ptr [esi + 0x190]」；成本槽接收者＝[button+0x190]（CCommandBar）（实测 mov ecx, dword ptr [esi + 0x190]）
+PASS 0x6f3b507f 含「push dword ptr [ecx + 0x598]」；bar 成本槽读（+0x598）（实测 push dword ptr [ecx + 0x598]）
+PASS 0x6f3b5097 含「push dword ptr [ecx + 0x594]」；第四槽 +0x594（EV5 只记三槽）（实测 push dword ptr [ecx + 0x594]）
+PASS 0x6f3b50d9 含「call 0x6f3b3f40」；bar+0x28==0 ⇒ 三成本版（EV3 在档）（实测 call 0x6f3b3f40）
+PASS 0x6f3b50a4 含「call 0x6f3aec00」；bar+0x28==1 ⇒ 四成本包装（实测 call 0x6f3aec00）
+PASS 0x6f3b5156 含「call 0x6f3aea90」；bar+0x28==1 ⇒ 四成本核（实测 call 0x6f3aea90）
+PASS 0x6f3b50f9 含「jmp dword ptr [eax + 0x68]」；尾：tooltip vt+0x68 show（实测 jmp dword ptr [eax + 0x68]）
+PASS 0x6f3aeac8 含「call 0x6f0c1020」；行1→渲染1 [tip+0x128]（实测 call 0x6f0c1020）
+PASS 0x6f3aeae8 含「call 0x6f1205d4」；成本 %d 格式化（Storm!578）（实测 call 0x6f1205d4）
+PASS 0x6f3aeafb 含「mov dword ptr [edi + 0x164], 1」；旗写站 +0x164（成本1）（实测 mov dword ptr [edi + 0x164], 1）
+PASS 0x6f3aeb3f 含「mov dword ptr [edi + 0x168], 1」；旗写站 +0x168（成本2）（实测 mov dword ptr [edi + 0x168], 1）
+PASS 0x6f3aeb83 含「mov dword ptr [edi + 0x16c], 1」；旗写站 +0x16c（成本3）（实测 mov dword ptr [edi + 0x16c], 1）
+PASS 0x6f3aebc7 含「mov dword ptr [edi + 0x170], 1」；旗写站 +0x170（成本4）（实测 mov dword ptr [edi + 0x170], 1）
+PASS 0x6f3aebe4 含「call dword ptr [eax + 0x6c]」；尾调 vt+0x6c 终局布局（EV3 在档）（实测 call dword ptr [eax + 0x6c]）
+PASS 0x6f3aebef 含「call 0x6f771125」；尾段体（E-0255 沿留）（实测 call 0x6f771125）
+PASS 0x6f3aebf7 含「ret 0x1c」；ret 0x1c（7 栈参）（实测 ret 0x1c）
+PASS FUN_6f3aea90 callers={FUN_6f3ac790, FUN_6f3aec00, FUN_6f3b5010}（实测 [('0x6f3ac7f1', '0x6f3ac790'), ('0x6f3aec55', '0x6f3aec00'), ('0x6f3b5156', '0x6f3b5010')]）
+PASS 串 0x6f952fb0 = '%%d'（成本格式）
+
+§6 'AUnP'（0x41556e50）构造域定谳（EV5 未决⑥；e0328 BE 读法互证）
+PASS 0x6f471bbe 含「push 0x41556e50」；查询 tag='AUnP'（0x41556e50）（实测 push 0x41556e50）
+PASS 0x6f471bc3 含「call 0x6f46f440」；FindAbility（E-0308 在档同名同体）（实测 call 0x6f46f440）
+PASS 0x6f471bd6 含「call 0x6f57b710」；'PnUA' 常量体（EV4 在档 21 宿主 get）（实测 call 0x6f57b710）
+PASS 0x6f471be1 含「call dword ptr [edx + 0x1c]」；记录 vt+0x1c tag getter（实测 call dword ptr [edx + 0x1c]）
+PASS 0x6f471be8 含「call 0x6f02fbf0」；类型校验门（e0239 在档 +aga 根通配）（实测 call 0x6f02fbf0）
+PASS 0x6f471bf1 含「inc dword ptr [ebx + 4]」；记录引用 +1（实测 inc dword ptr [ebx + 4]）
+PASS 0x6f471c0b 含「call dword ptr [eax + 0x2fc]」；施加＝vt+0x2fc（e0328 K-6 互证）（实测 call dword ptr [eax + 0x2fc]）
+PASS 0x6f471c25 含「call dword ptr [eax]」；引用归零析构 vt[0]（实测 call dword ptr [eax]）
+PASS 0x6f471c38 含「ret 4」；ret 4（实测 ret 4）
+PASS 0x6f58c430 含「push 0x6fbea8b4」；查询壳：父句柄槽 0x6fbea8b4（实测 push 0x6fbea8b4）
+PASS 0x6f58c435 含「call 0x6f3f8090」；查询壳：父='AInP' 常量体（实测 call 0x6f3f8090）
+PASS 0x6f58c43a 含「mov edx, eax」；查询壳：edx=父 tag（实测 mov edx, eax）
+PASS 0x6f58c43c 含「mov ecx, 0x41556e50」；查询壳：ecx=own tag（实测 mov ecx, 0x41556e50）
+PASS 0x6f58c441 含「call 0x6f0308c0」；查询壳：AGILE 类型节点查询（e0239 在档）（实测 call 0x6f0308c0）
+PASS 0x6f3f8090 含「mov eax, 0x41496e50」；父 tag getter＝'AInP'（0x41496e50）（实测 mov eax, 0x41496e50）
+PASS 'AUnP' imm32 .text 站恰 4（EV5 §6 复验；实测 4）
+PASS 'AUnP' 非 .text 镜像＝0（标签值源非镜像数据；实测 []）
+PASS 'AInP' .text 站恰 3（0x6f3f8091/0x6f3fce91/0x6f40d72d；实测 ['0x6f3f8091', '0x6f3fce91', '0x6f40d72d']）
+PASS FUN_6f044150 callers=1558、0x6f1d..0x6f1f 带占 12（单位能力记录域）
+
+§7 E-0209 沿留③④定谳
+PASS FUN_6f1c58b0＝vt 0x6f965d58 槽5；类名=.?AVCGameWar3@@（槽数 6；实测 0x6f1c58b0/6）
+PASS 0x6f1c5987 含「call 0x6f1cc520」；apply：种族选择 FUN_6f1cc520(this=CGameWar3)（实测 call 0x6f1cc520）
+PASS 0x6f1c5991 含「call 0x6f34f3a0」；apply：CGameUI（实测 call 0x6f34f3a0）
+PASS 0x6f1c599c 含「call 0x6f350ed0」；apply：观察槽（实测 call 0x6f350ed0）
+PASS 0x6f1c59be 含「call 0x6f120628」；apply：事件块分配（Storm!401，0xcB）（实测 call 0x6f120628）
+PASS 0x6f1c59e4 含「mov dword ptr [eax], 0x1788」；apply：事件键 0x1788（实测 mov dword ptr [eax], 0x1788）
+PASS 0x6f1c5a99 含「mov dword ptr [eax], 0x178a」；apply：事件键 0x178a（实测 mov dword ptr [eax], 0x178a）
+PASS 0x6f1c5a51 含「call 0x6f3b3020」；apply：[CGameUI+0x3dc]→FUN_6f3b3020（实测 call 0x6f3b3020）
+PASS 0x6f1c5b1f 含「cmp esi, 0x177e」；apply：版本门 0x177e（实测 cmp esi, 0x177e）
+PASS 0x6f1c5b62 含「mov dword ptr [ebx + 0x32c], 1」；apply：[+0x32c]=1（实测 mov dword ptr [ebx + 0x32c], 1）
+PASS 0x6f1c5b73 含「cmp esi, 0x1182」；apply：版本门 0x1182（实测 cmp esi, 0x1182）
+PASS 0x6f1c5b88 含「cmp esi, 0x11dc」；apply：版本门 0x11dc（实测 cmp esi, 0x11dc）
+PASS 0x6f1c5ba3 含「ret 4」；apply：ret 4（实测 ret 4）
+PASS 0x6f1cc520 含「movzx eax, word ptr [ecx + 0x28]」；选择器：本机槽 [+0x28 u16]（实测 movzx eax, word ptr [ecx + 0x28]）
+PASS 0x6f1cc525 含「call 0x6f1c3330」；选择器：槽记录访问器（E-0213/E-0333⑤ 在档）（实测 call 0x6f1c3330）
+PASS 0x6f1cc52a 含「mov eax, dword ptr [eax + 0x260]」；选择器：种族域 [+0x260]（实测 mov eax, dword ptr [eax + 0x260]）
+PASS 0x6f1cc536 含「jmp dword ptr [eax*4 + 0x6f1cc570]」；选择器：跳转表 0x6f1cc570（实测 jmp dword ptr [eax*4 + 0x6f1cc570]）
+PASS 0x6f1cc53d 含「mov ecx, 0x6f965e98」；臂缺省＝Human（实测 mov ecx, 0x6f965e98）
+PASS 0x6f1cc54c 含「jmp 0x6f3392c0」；臂→SetActiveSkin（E-0183/E-0209 在档）（实测 jmp 0x6f3392c0）
+PASS 0x6f1cc39a 含「call 0x6f1c3330」；重算：槽记录 i（接收者铁证）（实测 call 0x6f1c3330）
+PASS 0x6f1cc3a7 含「mov dword ptr [esi + 0x260], 0」；重算：种族域清 0（实测 mov dword ptr [esi + 0x260], 0）
+PASS 0x6f1cc3b1 含「call 0x6f039860」；重算：观察格读取（[槽+0xf0]，格读原语 EV1① 在档）（实测 call 0x6f039860）
+PASS 0x6f1cc3ba 含「mov eax, dword ptr [esi + 0x25c]」；重算：状态位 [+0x25c]（实测 mov eax, dword ptr [esi + 0x25c]）
+PASS 0x6f1cc3da 含「mov ecx, dword ptr [0x6fbc5fb0]」；重算：RNG 单例（E-0269 在档锚）（实测 mov ecx, dword ptr [0x6fbc5fb0]）
+PASS 0x6f1cc3e0 含「call 0x6f199400」；重算：随机臂（实测 call 0x6f199400）
+PASS 0x6f1cc3f2 含「cmp dword ptr [eax*8 + 0x6f965bd8]」；重算：种族键表 0x6f965bd8（实测 cmp dword ptr [eax*8 + 0x6f965bd8], ecx）
+PASS 0x6f1cc403 含「mov eax, dword ptr [eax*8 + 0x6f965bdc]」；重算：种族值表 0x6f965bdc（实测 mov eax, dword ptr [eax*8 + 0x6f965bdc]）
+PASS 0x6f1cc40a 含「mov dword ptr [esi + 0x260], eax」；重算：种族域写（实测 mov dword ptr [esi + 0x260], eax）
+PASS 0x6f1cc411 含「cmp edi, 0xc」；重算：12 槽环（实测 cmp edi, 0xc）
+PASS FUN_6f1cc390 唯一调用方＝FUN_6f1c7fe0（世界启动编排，E-0183 在档）
+PASS [r+0x260] dword 写站恰 37（实测 37）
+PASS 0x6f354305 含「mov dword ptr [esi + 0x260], edi」；动态写候选：FUN_6f354240@0x6f354305（实测 mov dword ptr [esi + 0x260], edi）
+PASS FUN_6f354240 接收者＝槽记录（FUN_6f1c3330 调用恰 ≥2，实测 2）
+PASS FUN_6f354240 callers=6（0x6f353xxx 玩家设置带 4；实测 [('0x6f1f1af7', '0x6f1f1ad0'), ('0x6f25188d', '0x6f251820'), ('0x6f353193', '0x6f353180'), ('0x6f3531e1', '0x6f3531b0'), ('0x6f35335c', '0x6f353310'), ('0x6f353543', '0x6f353510')]）
+PASS FUN_6f2ec2b0 排除：零 FUN_6f1c3330（接收者非槽记录＝另类物件）
+PASS 0x6f323b70 含「mov ecx, dword ptr [0x6fbe5d88]」；门壳：读 0x6fbe5d88（活动皮肤名指针，E-0147 在档）（实测 mov ecx, dword ptr [0x6fbe5d88]）
+PASS 0x6f323b7d 含「jmp 0x6f326230」；门壳：非零尾跳查询（实测 jmp 0x6f326230）
+PASS 0x6f323b90 含「mov eax, dword ptr [0x6fbe5c6c]」；尾邻 getter（CustomSkin 域门读体，E-0124 域）（实测 mov eax, dword ptr [0x6fbe5c6c]）
+PASS 0x6f326231 含「mov ecx, 0x6fbe5da4」；查询壳：this=0x6fbe5da4 全局（本窗新钉）（实测 mov ecx, 0x6fbe5da4）
+PASS 0x6f326236 含「call 0x6f332f60」；查询壳：FUN_6f332f60 查询体（E-0134 在档克隆体）（实测 call 0x6f332f60）
+PASS 0x6f32623b 含「ret」；查询壳：ret（实测 ret）
+PASS FUN_6f326230 callers 含 0x6f324120/0x6f324ad0/0x6f3255d0/0x6f3392c0（实测 ['0x6f324120', '0x6f324ad0', '0x6f3255d0', '0x6f3392c0']）
+
+§8 FPS/mem 运行期源四体（消费注记七沿留；FUN_6f154da0＝E-0271 在档互证）
+PASS FUN_6f154d30＝jmp [0x6f94e1d8] thunk（字节 ff25d8e1946f）
+PASS IAT 0x6f94e1d8 = KERNEL32.dll!GetTickCount（E-0271 在档互证）
+定谳：FPS 站 tick 源＝GetTickCount 毫秒原值（节流窗 0x2710/0xfa 量纲＝毫秒）。
+PASS 0x6f154d43 含「mov eax, dword ptr [0x6fbdabe8]」；QPC：使能旗 [0x6fbdabe8]（实测 mov eax, dword ptr [0x6fbdabe8]）
+PASS 0x6f154d55 含「cmp dword ptr [0x6fbdabec]」；QPC：配置槽 [0x6fbdabec]（实测 cmp dword ptr [0x6fbdabec], 0）
+PASS 0x6f154d67 含「call dword ptr [0x6f94e1dc]」；QPC：QueryPerformanceCounter（实测 call dword ptr [0x6f94e1dc]）
+PASS 0x6f154d73 含「call 0x6f77167f」；QPC：int64→double（实测 call 0x6f77167f）
+PASS 0x6f154d7c 含「mulss xmm0, dword ptr [0x6fbdabf0]」；QPC：×频率换算（实测 mulss xmm0, dword ptr [0x6fbdabf0]）
+PASS 0x6f154d84 含「call 0x6f7712e0」；QPC：double→int（实测 call 0x6f7712e0）
+PASS 0x6f154d8d 含「call dword ptr [0x6f94e1d8]」；QPC：回退支 GetTickCount（实测 call dword ptr [0x6f94e1d8]）
+PASS IAT 0x6f94e1dc = KERNEL32.dll!QueryPerformanceCounter
+PASS 0x6f0e3511 含「mov ecx, dword ptr [0x6fbc5420]」；帧计数：设备全局 [0x6fbc5420]（实测 mov ecx, dword ptr [0x6fbc5420]）
+PASS 0x6f0e3517 含「call 0x6f0e5b30」；帧计数：通道读体（实测 call 0x6f0e5b30）
+PASS 0x6f0e5b33 含「mov eax, dword ptr [ebp + 8]」；通道读：idx（实测 mov eax, dword ptr [ebp + 8]）
+PASS 0x6f0e5b36 含「mov eax, dword ptr [ecx + eax*4 + 0x34]」；通道式＝[device+0x34+4n]（实测 mov eax, dword ptr [ecx + eax*4 + 0x34]）
+PASS 0x6f0e5b3b 含「ret 4」；通道读：ret 4（实测 ret 4）
+定谳：FUN_6f0e3510(n)＝[[0x6fbc5420]+0x34+4n]（E-0303 通道1=+0x38 互证；FPS 通道7=+0x50）。
+PASS FUN_6f819184＝jmp [0x6f94e5fc] thunk（字节 ff25fce5946f）
+PASS IAT 0x6f94e5fc = Storm.dll!Ordinal_482（E-0255 概述级「Ordinal_482 统计」升格 IAT 名铁证）
+PASS FUN_6f819184 E8 站恰 2 全在 mem 站体（EV5 §2D 复验）
+PASS FUN_6f154da0 体＝GetTickCount→f64 表 {0.0,2^32}@0x6f9517c0→×0.001f→f32 秒（E-0271 L162 逐句互证，15 条）
+
+§9 mem 时刻槽初值（消费注记七沿留）＝.data raw 未覆盖尾＝加载值 0
+PASS 0x6fbe6588 ∈ .data raw 未覆盖尾＝加载值 0（BSS 同义；covered=False）
+PASS 0x6fbe6e4c ∈ .data raw 未覆盖尾＝加载值 0（BSS 同义；covered=False）
+
+§10 测宽/字号链＋语料（消费注记七沿留）
+PASS 0x6f0c0586 含「movss xmm1, dword ptr [ebx + 0xa4]」；测宽：宽缓存 [+0xa4]（实测 movss xmm1, dword ptr [ebx + 0xa4]）
+PASS 0x6f0c0595 含「ucomiss xmm1, xmm0」；测宽：有序性门（实测 ucomiss xmm1, xmm0）
+PASS 0x6f0c0599 含「test ah, 0x44」；测宽：lahf 位级（实测 test ah, 0x44）
+PASS 0x6f0c059f 含「mov edi, dword ptr [ebx + 0x9c]」；测宽：文本指针 [+0x9c]（实测 mov edi, dword ptr [ebx + 0x9c]）
+PASS 0x6f0c05ae 含「push dword ptr [ebx + 0xc0]」；测宽：参数 [+0xc0]（实测 push dword ptr [ebx + 0xc0]）
+PASS 0x6f0c05bc 含「mulss xmm0, dword ptr [ebx + 0x60]」；测宽：[+0x90]×[+0x60]（实测 mulss xmm0, dword ptr [ebx + 0x60]）
+PASS 0x6f0c05d1 含「call 0x6f1206e2」；测宽：Storm!Ordinal_506（实测 call 0x6f1206e2）
+PASS 0x6f0c05df 含「call 0x6f17fb90」；测宽：字体内核 FUN_6f17fb90（实测 call 0x6f17fb90）
+PASS 0x6f0c05e4 含「fld dword ptr [esi]」；测宽：st0 返回 [+0xa4]（有序未变路径）（实测 fld dword ptr [esi]）
+PASS FUN_6f1206e2＝jmp [0x6f94e750] = Storm!Ordinal_506
+定谳：FUN_6f0c0580＝文本非空且宽缓存有序 ⇒ 经 Storm!Ordinal_506+FUN_6f17fb90 字体重测回写 [+0xa4]，否则直返。
+PASS 0x6f3848ff 含「call 0x6f02a2f0」；tooltip 字体链①：字号查询（E-0121 在档＝媒体设备浮点查询）（实测 call 0x6f02a2f0）
+PASS 0x6f38491b 含「call 0x6f324ad0」；tooltip 字体链①：FUN_6f324ad0（E-0124 在档）（实测 call 0x6f324ad0）
+PASS 0x6f384927 含「call 0x6f0c0b40」；tooltip 字体链①：set-font（实测 call 0x6f0c0b40）
+PASS 0x6f3849cb 含「call 0x6f02a2f0」；tooltip 字体链②：字号查询（实测 call 0x6f02a2f0）
+PASS 0x6f3849f3 含「call 0x6f0c0b40」；tooltip 字体链②：set-font（实测 call 0x6f0c0b40）
+PASS 0x6f384bc1 含「call 0x6f02a2f0」；tooltip 字体链③：字号查询（实测 call 0x6f02a2f0）
+PASS 0x6f384bea 含「call 0x6f0c0b40」；tooltip 字体链③：set-font（实测 call 0x6f0c0b40）
+定谳：tooltip 渲染字号＝FUN_6f02a2f0 查询返回浮点（运行期，维持消费注记七显式输入口径）；查询链三组在钉。
+PASS ResourceBar.fdf 在档（War3Patch）
+PASS ResourceBar.fdf sha256=88a62703a9a8a023…（1584B 基线）
+PASS ResourceBar.fdf 含 'Frame "SIMPLEFRAME" "ResourceBarFrame" {'（帧声明）
+PASS ResourceBar.fdf 含 'Width 0.33828125,'（帧宽）
+PASS ResourceBar.fdf 含 'Height 0.0218,'（帧高）
+PASS ResourceBar.fdf 含 'Font "MasterFont",0.01,'（String 模板字号 0.01）
+PASS ResourceBar.fdf 含 'Height 0.01640625,'（模板高）
+PASS ResourceBar.fdf 含 'FontJustificationH JUSTIFYRIGHT,'（右对齐）
+PASS ResourceBar.fdf 含 'FontJustificationH JUSTIFYCENTER,'（居中（UpkeepText））
+PASS ResourceBar.fdf 含 'Width 0.07578125,'（UpkeepText 宽）
+PASS ResourceBar.fdf 帧级（ResourceBarFrame 声明段）无 Anchor＝屏上锚确在代码侧（沿留维持）
+
+断言合计：351 PASS / 0 FAIL

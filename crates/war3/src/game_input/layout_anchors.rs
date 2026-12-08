@@ -61,6 +61,9 @@ pub mod wf_slots {
     pub const FN_RECT_PREDICATE: u32 = 0x6f0b_d460;
     /// slot10 门后的世界拾取下游（FUN_6f36ec40）。
     pub const FN_WORLD_PICKUP_DOWNSTREAM: u32 = 0x6f36_ec40;
+    /// slot10 尾段矩形自测壳（FUN_6f0a22b0；CFrame 槽10，E-0297 事实㉓
+    /// `add ecx,0xb4`→FUN_6f0bd460，`[+0x108]`＝`[+0xb4]+0x54` 有效标志）。
+    pub const FN_CFRAME_SLOT10_RECT_SELFTEST: u32 = 0x6f0a_22b0;
     /// slot11 的时间槽对（E-0332 S5.1/5.2 同款：FUN_6f35ebe0/FUN_6f30d610/
     /// FUN_6f186d60）。
     pub const SLOT11_TIME_HELPERS: [u32; 3] = [0x6f35_ebe0, 0x6f30_d610, 0x6f18_6d60];
@@ -71,6 +74,18 @@ pub mod wf_slots {
     /// Enable*Select 邻域门翻转体（0x6f34ebd0；ret 0xc）。
     pub const FN_GATE_FLIP: u32 = 0x6f34_ebd0;
 }
+
+// ─────────────────────────
+// 世界拾取门域锚（Q3 slot10 窗口；E-0313 FHDRV-EV3 §A 逐句）
+// ─────────────────────────
+
+/// wf 布局子对象基（slot10 两处矩形查询的 `this`＝`lea ecx,[esi+0xb4]`）。
+pub const WF_LAYOUT_RECT_OFF: u32 = 0xb4;
+/// 布局矩形有效标志（`[+0xb4]+0x54`；E-0297 事实㉓：已求值且与屏有交）。
+pub const WF_LAYOUT_RECT_VALID_OFF: u32 = 0x54;
+/// 鼠标事件坐标域（slot10 L1：u=[事件+0x24]／v=[事件+0x28]）。
+pub const MOUSE_EVT_U_OFF: u32 = 0x24;
+pub const MOUSE_EVT_V_OFF: u32 = 0x28;
 
 // ─────────────────────────
 // CSelectionWar3 ctor 写站清单（Q5）

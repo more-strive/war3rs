@@ -1208,3 +1208,811 @@ fn blight_disc_cells_pure() {
         "rand×3>>32"
     );
 }
+
+/// E-0319 增补 Q8B-EV2 消费（SAVLD-W2，2026-12-07）：摘要 `e0319q8b-ev2-static.txt`
+/// 机械对拍——C18 tag 三常量（A1/A3 listing imm 解析）、C19 +0x610 值域（A4 会话带
+/// imm 写方解析）、C17 六站门序（A5 行序/门站偏移行解析＝盘门居首）、危险串直读、
+/// C20 写档核门链（A7 call 序解析）与决策链向量。预期值全部机械解析自摘要不手抄。
+#[test]
+fn q8b_ev2_gate_order_tag_latch_and_cache_kernels() {
+    use war3::world_runtime::misc_ui_flow::flow_save::{
+        gamecache_ctx_ensure, gamecache_resolve_ladder, net_session_in_game_latch,
+        net_session_tag_bnet_info, reload_game_caches_kernel_walk, save_cache_write_kernel_walk,
+        CacheKernelGateInputs, CacheWriteKernelOutcome, ReloadKernelOutcome,
+        ReloadKernelSourceInputs, CACHE_KERNEL_GATE_CHAIN, CAGENT_TAG_LGA_PLUS, DISK_IO_GATE_SITES,
+        NET_SESSION_LATCH_DOMAIN, NET_SESSION_TAG_BNET, NET_SESSION_TAG_DOMAIN,
+        SAVE_GAME_DANGER_LITERALS,
+    };
+
+    let root = Path::new(CORPUS).join("..").join("..");
+    let raw = std::fs::read(root.join("evidence/summaries/e0319q8b-ev2-static.txt"))
+        .expect("EV2 摘要在仓");
+    let s_norm = String::from_utf8_lossy(&raw).replace("\r\n", "\n");
+    assert_eq!(
+        hex(&common::sha256(s_norm.as_bytes())),
+        "0dd3b7c4b8a1b160ff40a3008b1702609347f005a7e3f5878b0c0735dff27801",
+        "EV2 摘要 LF sha256（e0319.md 增补 Q8B-EV2 登记锚）"
+    );
+    let s = String::from_utf8_lossy(&raw);
+
+    // ── C18：tag 三常量（A1 FUN_6f30e910 listing 的 cmp imm＋A3 BNet 站 0x6f30d9a4）。 ──
+    let block = |start: &str, end: &str| -> Vec<String> {
+        s.lines()
+            .skip_while(|l| !l.contains(start))
+            .take_while(|l| !l.contains(end))
+            .map(String::from)
+            .collect()
+    };
+    let imm_after = |line: &str, marker: &str| -> Option<u32> {
+        let at = line.find(marker)?;
+        let rest = line[at + marker.len()..].trim_start();
+        let end = rest
+            .find(|c: char| !c.is_ascii_hexdigit())
+            .unwrap_or(rest.len());
+        u32::from_str_radix(&rest[..end], 16).ok()
+    };
+    let e910_cmp_imms: Vec<u32> = block("[FUN_6f30e910]", "== A2")
+        .iter()
+        .filter(|l| l.contains(": cmp eax, 0x"))
+        .filter_map(|l| imm_after(l, ": cmp eax, 0x"))
+        .collect();
+    assert_eq!(
+        e910_cmp_imms,
+        vec![0x4c4f_4f50, 0x4e4f_4e45],
+        "A1：FUN_6f30e910 比较域＝POOL/NONE（E-0213 增补#2 NONE 勘误收口值）"
+    );
+    let bnet_line = s
+        .lines()
+        .find(|l| l.contains("0x6f30d9a4"))
+        .expect("A3 BNet 站行");
+    let bnet = imm_after(bnet_line, "0x2288], 0x").expect("BNet imm");
+    assert_eq!(
+        bnet, 0x424e_4554,
+        "A3：FUN_6f30d990 比较域＝BNET（EV2 新录）"
+    );
+    assert_eq!(
+        [
+            NET_SESSION_TAG_DOMAIN[0],
+            NET_SESSION_TAG_DOMAIN[1],
+            NET_SESSION_TAG_DOMAIN[2]
+        ],
+        [
+            ("NONE", e910_cmp_imms[1]),
+            ("POOL", e910_cmp_imms[0]),
+            ("BNET", bnet)
+        ],
+        "tag 三常量表＝listing 解析值（NONE/POOL 正身＝camstate const join）"
+    );
+    assert_eq!(NET_SESSION_TAG_BNET, bnet);
+    assert!(
+        !war3::camstate::state_tag_alive(e910_cmp_imms[1])
+            && !war3::camstate::state_tag_alive(e910_cmp_imms[0])
+            && war3::camstate::state_tag_alive(bnet),
+        "FUN_6f30e910 形（camstate::state_tag_alive 单源）：NONE/POOL→0、BNET→1"
+    );
+    assert_eq!(
+        net_session_tag_bnet_info(bnet, 0xabcd),
+        0xabcd,
+        "BNET→[+0x228c]"
+    );
+    assert_eq!(
+        net_session_tag_bnet_info(e910_cmp_imms[0], 0xabcd),
+        0,
+        "POOL→0"
+    );
+    assert_eq!(
+        net_session_tag_bnet_info(e910_cmp_imms[1], 0xabcd),
+        0,
+        "NONE→0"
+    );
+
+    // ── C19：+0x610 值域 {0,1}（A4 会话带 host=0x6f30 前缀的 imm 写站解析）。 ──
+    let mut latch_imms = BTreeSet::new();
+    for line in s.lines() {
+        if !line.contains("mov dword ptr [") || !line.contains("+ 0x610], ") {
+            continue;
+        }
+        if !line.contains("host=0x6f30") {
+            continue; // 带外站（host 非 0x6f3xxxxx）＝他域异物滤除。
+        }
+        let at = line.find("+ 0x610], ").unwrap() + "+ 0x610], ".len();
+        let rest = &line[at..];
+        let tok = &rest[..rest.find(' ').unwrap_or(rest.len())];
+        let v = match tok.strip_prefix("0x") {
+            Some(h) => u32::from_str_radix(h, 16).unwrap(),
+            None => tok.parse::<u32>().unwrap(),
+        };
+        latch_imms.insert(v);
+    }
+    assert_eq!(
+        latch_imms.into_iter().collect::<Vec<_>>(),
+        vec![0, 1],
+        "A4 会话带 imm 写方值域＝{{0×5, 1×1}}→{{0,1}}（带外 0xffffffff 站 host≠0x6f30 被滤）"
+    );
+    assert_eq!(NET_SESSION_LATCH_DOMAIN, [0, 1]);
+    assert!(net_session_in_game_latch(1) && !net_session_in_game_latch(0));
+    assert!(
+        !net_session_in_game_latch(2) && !net_session_in_game_latch(0xffff_ffff),
+        "值域外＝非 latch（A2 sete 形只认 1）"
+    );
+
+    // ── C17：六站门序（A5 行序行解析＝gate 先于 evtwin/countgate/path；门站偏移列）。 ──
+    let mut header_name = String::new();
+    let mut orders: Vec<(String, u32, u32, Option<u32>, Option<u32>)> = Vec::new();
+    for line in s.lines() {
+        if line.contains(" 入口 0x6f1") && line.contains("（native_table）") {
+            header_name = line.trim().split(' ').nth(1).unwrap_or("").to_string();
+        }
+        let Some(at) = line.find("行序：gate@") else {
+            continue;
+        };
+        let tail = &line[at..];
+        let field = |key: &str| -> Option<u32> {
+            let p = tail.find(key)?;
+            let rest = &tail[p + key.len()..];
+            if rest.starts_with("None") {
+                return None;
+            }
+            let end = rest
+                .find(|c: char| !c.is_ascii_digit())
+                .unwrap_or(rest.len());
+            rest[..end].parse::<u32>().ok()
+        };
+        let gate = field("gate@").expect("gate@ 行号");
+        let path = field("path@").expect("path@ 行号");
+        let evt = field("evtwin@");
+        let cnt = field("countgate@");
+        orders.push((header_name.clone(), gate, path, evt, cnt));
+    }
+    assert_eq!(orders.len(), 6, "A5 六站行序行");
+    for (name, gate, path, evt, cnt) in &orders {
+        assert!(
+            gate < path,
+            "{name} 门先于路径检查（gate@{gate}<path@{path}）"
+        );
+        if let Some(e) = evt {
+            assert!(gate < e, "{name} 门先于事件窗");
+        }
+        if let Some(c) = cnt {
+            assert!(gate < c, "{name} 门先于重入/计数门 [0x3e8]");
+        }
+    }
+    let copy = &orders.iter().find(|(n, ..)| n == "CopySaveGame").unwrap();
+    assert!(
+        copy.1 < copy.3.unwrap() && copy.3.unwrap() < copy.4.unwrap() && copy.4.unwrap() < copy.2,
+        "CopySaveGame 门（{}）→事件窗（{}）→计数门（{}）→路径检查（{}）＝盘门居首且计数站先于路径",
+        copy.1,
+        copy.3.unwrap(),
+        copy.4.unwrap(),
+        copy.2
+    );
+    // 门站偏移：EV2 A5 PASS 行（`[PASS] A5.<名> 门站偏移=0x??  实际 +0x??`）↔ 站表第 4 列。
+    for line in s.lines() {
+        let Some(rest) = line.strip_prefix("[PASS] A5.") else {
+            continue;
+        };
+        let Some(sp) = rest.find(" 门站偏移=0x") else {
+            continue;
+        };
+        let name = &rest[..sp];
+        let off_hex = &rest[sp + " 门站偏移=0x".len()..];
+        let off = u32::from_str_radix(&off_hex[..2], 16).expect("偏移 hex");
+        let row = DISK_IO_GATE_SITES
+            .iter()
+            .find(|(n, ..)| *n == name)
+            .unwrap_or_else(|| panic!("{name} 在站表"));
+        assert_eq!(row.3, off, "{name} 门站偏移列＝EV2 A5 解析值");
+        assert_eq!(row.2 - row.1, off, "{name} 偏移＝站址−入口");
+    }
+    assert_eq!(
+        DISK_IO_GATE_SITES.len(),
+        7,
+        "七站（+ReloadGameCachesFromDisk +0x7＝jgap-ev §Q8 站 0x6f1f2c47−入口 0x6f1f2c40）"
+    );
+
+    // 危险串直读（A5 常量行：`0x6f962f38 = b'..\x00\x00'   0x6f9670d0 = b':\x00\x00\x00'`）。
+    let dline = s
+        .lines()
+        .find(|l| l.contains("0x6f962f38") && l.contains("b'"))
+        .expect("危险串常量行");
+    let mut parsed_danger: Vec<(&str, u32)> = Vec::new();
+    for token in ["0x6f962f38", "0x6f9670d0"] {
+        let at = dline.find(token).expect(token);
+        let va = u32::from_str_radix(&dline[at + 2..at + 10], 16).unwrap();
+        let b_at = dline[at + 10..].find("b'").expect("b' 引导") + at + 10 + 2;
+        let raw_lit = dline[b_at..]
+            .split("\\x")
+            .next()
+            .unwrap()
+            .trim_end_matches('\'');
+        let lit = match raw_lit {
+            ".." => "..",
+            ":" => ":",
+            other => panic!("未知危险串字面量 {other}"),
+        };
+        parsed_danger.push((lit, va));
+    }
+    assert_eq!(
+        SAVE_GAME_DANGER_LITERALS.to_vec(),
+        parsed_danger,
+        "危险串字面量表＝A5 直读（FUN_6f81915a 实参）"
+    );
+
+    // ── C20：写档核门链（A7 FUN_6f2293b0 listing 前 5 个 call 序）＋决策链向量。 ──
+    let write_block = block("[FUN_6f2293b0]", "  [FUN_6f21a330]");
+    let calls: Vec<u32> = write_block
+        .iter()
+        .filter(|l| l.contains(": call 0x"))
+        .filter_map(|l| imm_after(l, ": call 0x"))
+        .collect();
+    assert_eq!(
+        &calls[..5],
+        &[
+            0x6f30_e9a0,
+            0x6f30_e910,
+            0x6f21_4220,
+            0x6f20_9810,
+            0x6f21_5550
+        ],
+        "写档核门链 call 序（三门 e9a0/e910/6f214220→6f209810→6f215550）"
+    );
+    for (i, (name, va, pass_when)) in CACHE_KERNEL_GATE_CHAIN.iter().enumerate() {
+        assert_eq!(va, &calls[i], "门链站 {i} VA＝listing");
+        assert_eq!(*name, format!("FUN_{va:08x}"), "站名形＝FUN_ 地址");
+        assert_eq!(
+            *pass_when,
+            i >= 2,
+            "前两门 ==0 通过、后三门 !=0 通过（体未入档）"
+        );
+    }
+    let gates_ok = CacheKernelGateInputs {
+        in_game: false,
+        not_single: false,
+        gate_214220_zero: Some(false),
+        gate_209810_zero: Some(false),
+        gate_215550_zero: Some(false),
+        cache_name_resolved: true,
+    };
+    assert_eq!(
+        save_cache_write_kernel_walk(&gates_ok, 0, 0x800_000),
+        CacheWriteKernelOutcome::Commit,
+        "全门过＋idx<0x400＋payload==0x800000（ja 无符号>不越界）→Commit 站集"
+    );
+    assert_eq!(
+        save_cache_write_kernel_walk(&gates_ok, 0x400, 0x800_000),
+        CacheWriteKernelOutcome::IndexOobSkip { index_0x64: 0x400 },
+        "[ctx+0x64] cmp 0x400; jae（站 0x6f229496/0x6f22949b）"
+    );
+    assert_eq!(
+        save_cache_write_kernel_walk(&gates_ok, 0x3ff, 0x800_001),
+        CacheWriteKernelOutcome::PayloadTooLargeSkip {
+            payload_bytes: 0x800_001
+        },
+        "cmp [ebp-0x44c],0x800000; ja（站 0x6f2294c2/0x6f2294cc；伪码 <0x800001 字节等价形）"
+    );
+    for (gates, want) in [
+        (
+            CacheKernelGateInputs {
+                in_game: true,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateAbort("FUN_6f30e9a0", 0x6f30_e9a0),
+        ),
+        (
+            CacheKernelGateInputs {
+                not_single: true,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateAbort("FUN_6f30e910", 0x6f30_e910),
+        ),
+        (
+            CacheKernelGateInputs {
+                gate_214220_zero: Some(true),
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateAbort("FUN_6f214220", 0x6f21_4220),
+        ),
+        (
+            CacheKernelGateInputs {
+                gate_214220_zero: None,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::GateUnresolved("FUN_6f214220", 0x6f21_4220),
+        ),
+        (
+            CacheKernelGateInputs {
+                cache_name_resolved: false,
+                ..gates_ok.clone()
+            },
+            CacheWriteKernelOutcome::NameStringNull,
+        ),
+    ] {
+        assert_eq!(
+            save_cache_write_kernel_walk(&gates, 0, 0),
+            want,
+            "写档核 abort/unresolved/名串向量"
+        );
+    }
+
+    // 重载核决策链（0x1182 版本门＝站 0x6f21a4c7/0x6f21a4d1 jae）。
+    let source = ReloadKernelSourceInputs {
+        campaign_entry_exists: true,
+        write_kernel_ok: false,
+        param_1: 0,
+        header_read_ok: true,
+        store_open_ok: true,
+    };
+    assert_eq!(
+        reload_game_caches_kernel_walk(&gates_ok, &source, 0x1182),
+        ReloadKernelOutcome::CurrentFormatIngested {
+            saved_version: 0x1182
+        },
+        "0x1182 jae→新格式支"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(&gates_ok, &source, 0x1181),
+        ReloadKernelOutcome::LegacyFormatRewritten {
+            saved_version: 0x1181
+        },
+        "<0x1182 旧格式支→FUN_6f2293b0 重写"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                header_read_ok: false,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::HeaderReadFail,
+        "FUN_6f2f2830==0→esi=0"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                store_open_ok: false,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::StoreOpenFail,
+        "FUN_6f2f2530==0→esi=0"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                campaign_entry_exists: false,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::SourceMissing,
+        "OR 链全零（entry==0 ∧ param_1==0 ∧ 写档核败）"
+    );
+    assert_eq!(
+        reload_game_caches_kernel_walk(
+            &gates_ok,
+            &ReloadKernelSourceInputs {
+                campaign_entry_exists: false,
+                param_1: 1,
+                ..source
+            },
+            0x1182
+        ),
+        ReloadKernelOutcome::CurrentFormatIngested {
+            saved_version: 0x1182
+        },
+        "OR 链 param_1≠0 支（ReloadGameCachesFromDisk 薄转发 push 1）"
+    );
+
+    // 两真体：惰建臂（FUN_6f1c3170）＋解析梯（FUN_6f1cf890 'lga+' 形）。
+    assert_eq!(
+        gamecache_ctx_ensure(0, || 0xdead_0000),
+        (0xdead_0000, true, true)
+    );
+    assert_eq!(gamecache_ctx_ensure(5, || 0xdead_0000), (5, false, false));
+    assert!(!gamecache_resolve_ladder(true, CAGENT_TAG_LGA_PLUS, true));
+    assert!(
+        !gamecache_resolve_ladder(false, 0x6c67_6167, true),
+        "tag≠'lga+'"
+    );
+    assert!(
+        !gamecache_resolve_ladder(false, CAGENT_TAG_LGA_PLUS, false),
+        "存活门败"
+    );
+    assert!(gamecache_resolve_ladder(false, CAGENT_TAG_LGA_PLUS, true));
+}
+
+// ===== C25/C29（E-0319 增补 Q8B-EV4 消费，2026-12-08 Q8B-W3 窗；R179 契约）=====
+
+/// C25：路径检查器 FUN_6f1e2580 参旗语义（EV4 §①；473B/132 条 cdecl ret 0x10；
+/// EV5 §⑤⑥ C35/C36 已消除 `ExistenceUnresolved` 与 `relative_base` 沿留占位，改走
+/// `PathNormContext`＋`GetFileAttributesA` 对偶实判）。
+#[test]
+fn e0319_q8b_ev4_c25_path_check_flags() {
+    use flow_save::{
+        existence_probe_select, path_check_walk, PathCheckDestSource, PathCheckFlags,
+        PathCheckOutcome, PathNormContext, FILE_ATTRIBUTE_DIRECTORY, INVALID_FILE_ATTRIBUTES,
+        PATH_CHECK_CAP, PATH_CHECK_DANGER_ORDER, PATH_CHECK_SITE_FLAGS,
+    };
+    // 参旗表：六站七值（Copy ×2 站同参）；p1 恒 0x104。
+    assert_eq!(PATH_CHECK_CAP, 0x104);
+    assert_eq!(PATH_CHECK_SITE_FLAGS.len(), 7);
+    assert_eq!(PATH_CHECK_SITE_FLAGS[0], ("LoadGame", [false, true, false]));
+    let save = PATH_CHECK_SITE_FLAGS
+        .iter()
+        .find(|(n, _)| *n == "SaveGame")
+        .unwrap();
+    assert_eq!(
+        save.1,
+        [false, false, false],
+        "SaveGame 全零＝存在性归后续 FUN_6f1cabf0 存档链"
+    );
+    let rename2 = PATH_CHECK_SITE_FLAGS
+        .iter()
+        .find(|(n, _)| *n == "RenameSaveDirectory#2")
+        .unwrap();
+    assert_eq!(rename2.1, [true, false, true], "Rename#2 无规范化对象源");
+    // 危险串自检两道体序：先 ":"（0x6f9670d0）后 ".."（0x6f962f38）——EV4 定谳＝检查器
+    // 本体自含（EV2 A5 再勘候选归归属窗；拒面行为两读法一致）。
+    assert_eq!(PATH_CHECK_DANGER_ORDER[0], (":", 0x6f967_0d0));
+    assert_eq!(PATH_CHECK_DANGER_ORDER[1], ("..", 0x6f962_f38));
+    // 体序①：null/空串拒（dest[0]=0＋eax=0）。
+    let flags = |tb: bool, ns: bool, ex: bool| PathCheckFlags {
+        capacity: PATH_CHECK_CAP,
+        trailing_backslash: tb,
+        normalized_source: ns,
+        existence_check: ex,
+    };
+    let ctx = PathNormContext {
+        game_state_present: true,
+        game_flags_34: flow_save::CUSTOM_SAVES_FLAG_BIT,
+        active_profile: Some("P1"),
+        work_dir_prefix: "W:\\",
+        ..PathNormContext::default()
+    };
+    assert_eq!(
+        path_check_walk(None, flags(false, true, false), &ctx, |_| 0),
+        PathCheckOutcome::NullOrEmpty
+    );
+    assert_eq!(
+        path_check_walk(Some(""), flags(false, true, false), &ctx, |_| 0),
+        PathCheckOutcome::NullOrEmpty
+    );
+    // 体序②：危险串自检（任一命中即拒）。
+    assert_eq!(
+        path_check_walk(Some("a:b"), flags(false, true, false), &ctx, |_| 0),
+        PathCheckOutcome::DangerLiteral(":")
+    );
+    assert_eq!(
+        path_check_walk(Some("a..b"), flags(false, true, false), &ctx, |_| 0),
+        PathCheckOutcome::DangerLiteral("..")
+    );
+    // 体序⑨：p4 存在性对偶（EV5 G5 C35 消除 ExistenceUnresolved 占位）。
+    assert_eq!(
+        existence_probe_select(true),
+        0x6f15_6550,
+        "p2≠0 → FUN_6f156550 目录存在性"
+    );
+    assert_eq!(existence_probe_select(false), 0x6f15_6850);
+    assert_eq!(
+        path_check_walk(Some("ok"), flags(false, false, true), &ctx, |_| {
+            INVALID_FILE_ATTRIBUTES
+        }),
+        PathCheckOutcome::ExistenceFail {
+            probe_va: 0x6f15_6850,
+            probed_path: "W:\\Save\\P1\\ok".to_string(),
+            dest_path: "Save\\P1\\ok".to_string(),
+        },
+        "p4≠0 经 GetFileAttributesA=-1 实判失败（0x6f1e2740 保留 dest_path）"
+    );
+    assert_eq!(
+        path_check_walk(Some("ok"), flags(false, false, true), &ctx, |_| {
+            FILE_ATTRIBUTE_DIRECTORY
+        }),
+        PathCheckOutcome::ExistenceFail {
+            probe_va: 0x6f15_6850,
+            probed_path: "W:\\Save\\P1\\ok".to_string(),
+            dest_path: "Save\\P1\\ok".to_string(),
+        },
+        "p2==0 走 FUN_6f156850 拒目录位 0x10"
+    );
+    // 体序⑧：p3 选终拷源（≠0=规范化对象／==0=中间缓冲）。LoadGame 形 (p2,p3,p4)=
+    // (0,1,0)＝p3=1 规范化对象源；Exists 形 (0,0,1)＝p3=0 中间缓冲＋存在性。
+    match path_check_walk(Some("ok"), flags(false, true, false), &ctx, |_| 0) {
+        PathCheckOutcome::Accepted {
+            dest_source,
+            dest_path,
+            ..
+        } => {
+            assert_eq!(dest_source, PathCheckDestSource::NormalizedObject);
+            assert_eq!(dest_path, "W:\\Save\\P1\\ok");
+        }
+        other => panic!("LoadGame 形应接受：{other:?}"),
+    }
+    match path_check_walk(Some("ok"), flags(false, false, true), &ctx, |_| 0x20) {
+        PathCheckOutcome::Accepted {
+            dest_source,
+            dest_path,
+            ..
+        } => {
+            assert_eq!(dest_source, PathCheckDestSource::IntermediateBuffer);
+            assert_eq!(dest_path, "Save\\P1\\ok");
+        }
+        other => panic!("Exists 形普通文件应接受：{other:?}"),
+    }
+    // 六站参元组机械序：SaveGameExists/Copy p4=1；Remove/Rename#1 目录形。
+    assert_eq!(PATH_CHECK_SITE_FLAGS[1].0, "SaveGameExists");
+    assert!(PATH_CHECK_SITE_FLAGS[1].1[2]);
+    assert_eq!(PATH_CHECK_SITE_FLAGS[6].0, "CopySaveGame");
+    assert!(PATH_CHECK_SITE_FLAGS[6].1[2]);
+}
+
+// ===== C35/C36（E-0319 增补 Q8B-EV5 消费，2026-12-08 Q8B-W4 窗；R189 契约）=====
+
+/// C35+C36：存在性查询对偶（FUN_6f156550/6f156850/6f156c60）＋路径规范化链五体
+/// （FUN_6f1e77e0/6f1c2ec0/6f1cb4e0/6f154050/6f1fb720/6f2a2070）＋11 枚 Storm IAT 桩。
+/// 预期值与锚点全部机械解析自 `evidence/summaries/e0319q8e-ev5-static.txt`（52/52 PASS）。
+#[test]
+fn e0319_q8b_ev5_c35_c36_existence_dual_and_path_norm() {
+    use flow_save::{
+        custom_saves_gate, dir_exists_eval, existence_dual_eval, file_exists_eval,
+        format_save_root, get_file_attributes_wrap, normalize_save_path, path_basename,
+        path_check_walk, path_format_literals, strip_extension_inplace, OverrideMapPathBuffer,
+        PathCheckDestSource, PathCheckFlags, PathCheckOutcome, PathNormContext, SaveRootBranch,
+        CUSTOM_SAVES_FLAG_BIT, DAT_OVERRIDE_MAP_PATH_VA, FILE_ATTRIBUTE_DIRECTORY, FN_BASENAME,
+        FN_CUSTOM_SAVES_GATE, FN_DIR_EXISTS, FN_FILE_EXISTS, FN_GET_FILE_ATTRIBUTES,
+        FN_OVERRIDE_MAP_PATH_GET, FN_OVERRIDE_MAP_PATH_SET, FN_SAVE_ROOT_FORMAT,
+        FN_STRIP_EXTENSION_INPLACE, IAT_GET_FILE_ATTRIBUTES_A, INVALID_FILE_ATTRIBUTES,
+        NULL_PATH_ASSERT_CODE, PATH_BUF_CAP, PATH_CHECK_CAP, STORM_IAT_STUBS,
+    };
+
+    // EV5 摘要 SHA-256 机械钉＋52/52 自检行。
+    let root = Path::new(CORPUS).join("..").join("..");
+    let raw = summary_blob(&root, "evidence/summaries/e0319q8e-ev5-static.txt");
+    assert_eq!(
+        hex(&common::sha256(&raw)),
+        "722f9c9e2e8a06231ad667113b71470cab8021b849a5c9b8aca693ad9861b3e6",
+        "e0319q8e-ev5-static.txt SHA-256（R189 登记锚）"
+    );
+    let text = String::from_utf8(raw).expect("UTF-8 摘要");
+    assert!(text.contains("== 自检：52/52 PASS，0 FAIL =="));
+
+    // G5/G6 关键反汇编锚机械复读。
+    for anchor in [
+        "0x6f156563: test al, 0x10",
+        "0x6f156565: je 0x6f15656d",
+        "0x6f156863: test al, 0x10",
+        "0x6f156865: jne 0x6f15686d",
+        "0x6f156c64: push 0x57",
+        "0x6f156c6f: call dword ptr [0x6f94e194]",
+        "IAT 0x6f94e194 = ('KERNEL32.dll', 'GetFileAttributesA')",
+        "0x6f1e77ec: test byte ptr [eax + 0x34], 8",
+        "0x6f1c2ec7: cmp byte ptr [0x6fbe4240], cl",
+        "0x6f1cb4f1: push 0x6fbe4240",
+        "0x6f2a2089: call 0x6f30e910",
+        "0x6f15405a: mov dl, 0x5c",
+        "0x6f154064: mov dl, 0x2f",
+        "0x6f1fb733: cmp cl, 0x2e",
+        "0x6f1fb738: cmp cl, 0x5c",
+    ] {
+        assert!(text.contains(anchor), "EV5 G5/G6 关键行缺失：{anchor}");
+    }
+
+    // 机械解析 G6 11 枚 Storm IAT 桩行并与 STORM_IAT_STUBS 逐条对拍。
+    let mut parsed_stubs: Vec<(u32, u32, u32)> = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("0x6f12") {
+            if let Some((va_tail, rhs)) = rest.split_once(" -> jmp [") {
+                let stub_va = u32::from_str_radix(&format!("6f12{va_tail}"), 16).unwrap();
+                let (iat_hex, ord_part) = rhs.split_once("] = ('Storm.dll', 'Ordinal_").unwrap();
+                let iat_va = u32::from_str_radix(iat_hex.strip_prefix("0x").unwrap(), 16).unwrap();
+                let ord: u32 = ord_part.trim_end_matches("')").parse().unwrap();
+                parsed_stubs.push((stub_va, iat_va, ord));
+            }
+        }
+    }
+    assert_eq!(parsed_stubs.len(), 11, "G6 Storm IAT 桩恰 11 枚");
+    assert_eq!(parsed_stubs.as_slice(), &STORM_IAT_STUBS);
+
+    // 路径格式串直读行对拍。
+    let fmt_line = text
+        .lines()
+        .find(|l| l.contains("路径格式串直读："))
+        .expect("G6 路径格式串直读行");
+    for (lit, va) in [
+        path_format_literals::SAVE_MULTIPLAYER_FMT,
+        path_format_literals::SAVE_PROFILE_FMT,
+        path_format_literals::SAVE_WORLDEDIT_FMT,
+        path_format_literals::CUSTOM_SAVES_DIR,
+        path_format_literals::TRIPLE_JOIN_FMT,
+    ] {
+        let escaped = lit.replace('\\', "\\\\");
+        let needle = format!("{va:#x}='{escaped}'");
+        assert!(fmt_line.contains(&needle), "格式串行应含 {needle}");
+    }
+
+    // 常量 VA 锚对拍。
+    assert_eq!(FN_DIR_EXISTS, 0x6f15_6550);
+    assert_eq!(FN_FILE_EXISTS, 0x6f15_6850);
+    assert_eq!(FN_GET_FILE_ATTRIBUTES, 0x6f15_6c60);
+    assert_eq!(IAT_GET_FILE_ATTRIBUTES_A, 0x6f94_e194);
+    assert_eq!(NULL_PATH_ASSERT_CODE, 0x57);
+    assert_eq!(FN_CUSTOM_SAVES_GATE, 0x6f1e_77e0);
+    assert_eq!(FN_OVERRIDE_MAP_PATH_GET, 0x6f1c_2ec0);
+    assert_eq!(FN_OVERRIDE_MAP_PATH_SET, 0x6f1c_b4e0);
+    assert_eq!(DAT_OVERRIDE_MAP_PATH_VA, 0x6fbe_4240);
+    assert_eq!(FN_BASENAME, 0x6f15_4050);
+    assert_eq!(FN_STRIP_EXTENSION_INPLACE, 0x6f1f_b720);
+    assert_eq!(FN_SAVE_ROOT_FORMAT, 0x6f2a_2070);
+
+    // C35 存在性对偶向量矩阵。
+    let null_wrap = get_file_attributes_wrap(None, |_| panic!("null 不调 API"));
+    assert_eq!(null_wrap.attrs, 0);
+    assert!(null_wrap.asserted_null);
+    for (attrs, want_dir, want_file) in [
+        (INVALID_FILE_ATTRIBUTES, false, false),
+        (FILE_ATTRIBUTE_DIRECTORY, true, false),
+        (FILE_ATTRIBUTE_DIRECTORY | 0x01, true, false),
+        (0x20, false, true),
+        (0x00, false, true),
+    ] {
+        assert_eq!(dir_exists_eval(Some("p"), |_| attrs), want_dir);
+        assert_eq!(file_exists_eval(Some("p"), |_| attrs), want_file);
+        assert_eq!(existence_dual_eval(true, Some("p"), |_| attrs), want_dir);
+        assert_eq!(existence_dual_eval(false, Some("p"), |_| attrs), want_file);
+    }
+    assert!(!dir_exists_eval(Some(""), |_| FILE_ATTRIBUTE_DIRECTORY));
+    assert!(!file_exists_eval(Some(""), |_| 0x20));
+
+    // C36 五体纯核＋全链集成向量。
+    assert!(!custom_saves_gate(false, CUSTOM_SAVES_FLAG_BIT));
+    assert!(!custom_saves_gate(true, 0));
+    assert!(custom_saves_gate(true, CUSTOM_SAVES_FLAG_BIT));
+
+    let mut ov = OverrideMapPathBuffer::new();
+    assert_eq!(ov.get(), None);
+    let long = "x".repeat(300);
+    ov.set(Some(&long));
+    assert_eq!(ov.get().unwrap().len(), PATH_BUF_CAP - 1, "cap 0x104 截断");
+    ov.set(Some("Maps\\Download/Custom.v2.w3x"));
+    assert_eq!(ov.get(), Some("Maps\\Download/Custom.v2.w3x"));
+
+    assert_eq!(
+        path_basename("Maps\\FrozenThrone/BootyBay.w3x", PATH_BUF_CAP),
+        "BootyBay.w3x"
+    );
+    assert_eq!(strip_extension_inplace("Custom.v2.w3x"), "Custom.v2");
+    assert_eq!(strip_extension_inplace("a.b\\c"), "a.b\\c");
+    assert_eq!(strip_extension_inplace("a.b/c"), "a");
+
+    assert_eq!(
+        format_save_root("s.w3z", true, Some("Hero"), PATH_BUF_CAP),
+        (
+            "Save\\Multiplayer\\s.w3z".to_string(),
+            SaveRootBranch::Multiplayer
+        )
+    );
+    assert_eq!(
+        format_save_root("s.w3z", false, Some("Hero"), PATH_BUF_CAP),
+        ("Save\\Hero\\s.w3z".to_string(), SaveRootBranch::Profile)
+    );
+    assert_eq!(
+        format_save_root("s.w3z", false, None, PATH_BUF_CAP),
+        (
+            "Save\\WorldEdit\\s.w3z".to_string(),
+            SaveRootBranch::WorldEdit
+        )
+    );
+
+    // 端到端：bit3==0 进 CustomSaves、覆盖源优先于 CGameState+0x30+0x24、RemoveSaveDirectory
+    // 目录形 (p2=1,p3=1,p4=1) 补尾反斜杠且探针查 &buf-0x20c 确认目录属性。
+    let ctx = PathNormContext {
+        game_state_present: true,
+        game_flags_34: 0,
+        override_map_path: ov.get(),
+        game_state_map_path: Some("Maps\\ShouldNotUse.w3m"),
+        multiplayer_gate_e910: false,
+        active_profile: Some("Arthas"),
+        work_dir_prefix: "D:\\WC3\\",
+    };
+    let norm = normalize_save_path("slotA", true, &ctx);
+    assert!(norm.entered_custom_saves);
+    assert_eq!(norm.rebased_rel, "CustomSaves\\Custom.v2\\slotA");
+    assert_eq!(
+        norm.intermediate_108,
+        "Save\\Arthas\\CustomSaves\\Custom.v2\\slotA\\"
+    );
+    assert_eq!(
+        norm.full_20c,
+        "D:\\WC3\\Save\\Arthas\\CustomSaves\\Custom.v2\\slotA\\"
+    );
+
+    let mut probed = String::new();
+    let res = path_check_walk(
+        Some("slotA"),
+        PathCheckFlags {
+            capacity: PATH_CHECK_CAP,
+            trailing_backslash: true,
+            normalized_source: true,
+            existence_check: true,
+        },
+        &ctx,
+        |p| {
+            probed = p.to_string();
+            FILE_ATTRIBUTE_DIRECTORY
+        },
+    );
+    assert_eq!(
+        probed,
+        "D:\\WC3\\Save\\Arthas\\CustomSaves\\Custom.v2\\slotA\\"
+    );
+    assert_eq!(
+        res,
+        PathCheckOutcome::Accepted {
+            dest_source: PathCheckDestSource::NormalizedObject,
+            dest_path: probed,
+            normalized: norm,
+        }
+    );
+
+    // 清除覆盖源后回退到 [CGameState+0x30]+0x24。
+    ov.set(None);
+    let ctx_fb = PathNormContext {
+        game_state_present: true,
+        game_flags_34: 0,
+        override_map_path: ov.get(),
+        game_state_map_path: Some("Maps\\ShouldNotUse.w3m"),
+        multiplayer_gate_e910: false,
+        active_profile: Some("Arthas"),
+        work_dir_prefix: "D:\\WC3\\",
+    };
+    let norm_fb = normalize_save_path("slotA", false, &ctx_fb);
+    assert_eq!(norm_fb.rebased_rel, "CustomSaves\\ShouldNotUse\\slotA");
+}
+
+/// C29：借出链上游（EV4 §⑤；FUN_6f1c12d0 惰建链体级闭合）。
+#[test]
+fn e0319_q8b_ev4_c29_borrow_chain() {
+    use flow_save::{
+        agl_context_layout, borrow_chain, borrow_chain_walk, CAGENT_TAG_LGA_PLUS,
+        FN_GAMECACHE_TAG_GETTER, GAMECACHE_TAG_GCCM,
+    };
+    // 'gccm' tag getter（6B/2 条 mov eax,0x6763636d; ret；BE 读序惯形）。
+    assert_eq!(GAMECACHE_TAG_GCCM, 0x6763_636d);
+    assert_eq!(FN_GAMECACHE_TAG_GETTER, 0x6f21_4c20);
+    // AGILE 表查钉（E-0239 事实2 在档；本窗字节钉）。
+    assert_eq!(borrow_chain::AGILE_TABLE_VA, 0x6fbb_82bc);
+    assert_eq!(borrow_chain::FN_AGILE_HASH, 0x6f17_a710);
+    assert_eq!(borrow_chain::NODE_DOMAIN_OBJ, 0x70);
+    // +agl 上下文布局（FUN_6f038b20 96B/26 条 ret 4）：{+0='lga+',+4=tag,+0xc=FUN_6f038a60
+    // 结果,+0x10=域对象,+0x14..+0x20=0,+0x24/+0x28=-1}。
+    assert_eq!(agl_context_layout::MAGIC, 0);
+    assert_eq!(agl_context_layout::TAG, 4);
+    assert_eq!(agl_context_layout::FIELD_C, 0xc);
+    assert_eq!(agl_context_layout::DOMAIN_OBJ, 0x10);
+    assert_eq!(agl_context_layout::ZERO_SPAN, (0x14, 0x20));
+    assert_eq!(agl_context_layout::SENTINEL_A, 0x24);
+    assert_eq!(agl_context_layout::SENTINEL_B, 0x28);
+    assert_eq!(CAGENT_TAG_LGA_PLUS, 0x2b61_676c, "+0 magic 'lga+'");
+    // is-derived 门钉（FUN_6f02fbf0 33B/11 条；E-0239 事实4/E-0215 事实③ 在档）。
+    assert_eq!(borrow_chain::FN_IS_DERIVED_GATE, 0x6f02_fbf0);
+    assert_eq!(borrow_chain::IS_DERIVED_TAG_PIN, 0x2b61_6761);
+    assert_eq!(borrow_chain::IS_DERIVED_TAIL_JMP, 0x6f02_fc20);
+    // 链决策：AGILE 未命中沿留／命中借出（FUN_6f1012b0 原语在档 E-0245 §33/R166）。
+    assert_eq!(borrow_chain::FN_BORROW, 0x6f10_12b0);
+    assert_eq!(
+        borrow_chain_walk(None),
+        flow_save::BorrowChainOutcome::AgileMiss
+    );
+    assert_eq!(
+        borrow_chain_walk(Some(0x6fbe_0000)),
+        flow_save::BorrowChainOutcome::Borrowed {
+            domain_obj: 0x6fbe_0000
+        }
+    );
+}

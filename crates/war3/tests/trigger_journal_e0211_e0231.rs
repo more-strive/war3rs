@@ -171,8 +171,16 @@ endfunction
     // 未到期窗：Tick 边零 fire。
     let r = domain.on_game_tick(&program, true, false, 0.03);
     assert!(r.fires.is_empty());
-    // 到期窗：三 fire 按注册序。journal 快照先于读回运行（HostRun 边）。
+    // 到期窗（TIMER-EV2 ②弹出基=cand）：0.05 帧=空转支（cand=0.02<0.05）零
+    // fire；0.12 帧 dt=0.07→cand=0.07≥0.05→三 fire 按注册序（平键 tiebreak）
+    // ——journal 快照先于读回运行（HostRun 边）。
     let r = domain.on_game_tick(&program, true, false, 0.05);
+    assert_eq!(
+        r.fires.len(),
+        0,
+        "空转支基=cand 0.02 零 fire（TIMER-EV2 ②）"
+    );
+    let r = domain.on_game_tick(&program, true, false, 0.12);
     assert_eq!(r.fires.len(), 3);
     assert_seq_dense(&domain);
     let names: Vec<&str> = domain
@@ -441,12 +449,7 @@ endfunction
         ReplayStep::Tick {
             gate_open: true,
             paused: false,
-            now: 0.06,
-        },
-        ReplayStep::Tick {
-            gate_open: true,
-            paused: false,
-            now: 0.07,
+            now: 0.1,
         },
     ];
     let a = replay(&program, &tape);
@@ -462,16 +465,18 @@ endfunction
         a.core.registry.registrations(),
         b.core.registry.registrations()
     );
-    // 交叉可观察面：门关帧零步进；暂停帧（0.03）推进照走零 fire；0.05 窗
-    // =周期 fire〔重臂 due=0.07〕+单发 handler；0.06 窗零 fire（0.07>0.06
-    // ——重臂=now+period 模型输入如实）；0.07 窗重臂节点再 fire。
+    // 交叉可观察面（TIMER-EV2 ②③弹出基=cand＋重臂=旧 due+period）：门关帧
+    // 零步进；暂停帧（0.03）+0x40 不写零 fire；0.05 帧=cand=0.02<A 重臂 due
+    // 2×0.02f≈0.04 零 fire；0.10 帧=cand≈0.07≥A#2 due 0.04＋H due 0.05→
+    // 堆序 A→H→A：A#2（重臂 d3≈0.06≤基同收割再弹→A#3，d4≈0.08>基停＝收割
+    // 链排空如实）+H 一击＝hits 13。
     let hits_a = a.global("hits").map(|c| c.value);
     let hits_b = b.global("hits").map(|c| c.value);
     assert_eq!(hits_a, hits_b);
     assert_eq!(
         hits_a,
         Some(3 + 10),
-        "A 三击（0.02/0.05/0.07）+H 一击（0.05）"
+        "A 三击（0.02 帧×1＋0.10 帧×2）+H 一击（0.10 帧）"
     );
     // 周期重臂行+门关帧边各在档。
     let ops = a.core.trigger_journal();
@@ -536,13 +541,24 @@ endfunction
             ..
         })
     ));
-    // 暂停帧（[timer+0x4c]&1）：Tick 边在档、推进照走、零 fire。
+    // 暂停帧（[timer+0x4c]&1）：Tick 边在档、零步进零 fire（T6a——E-0231
+    // 增补（TIMER-ELAPSED-EV）emu：+0x40 不写；旧读「推进照走」勘误退役）。
     let r = domain.on_game_tick(&program, true, true, 0.5);
     assert!(r.fires.is_empty());
-    assert_eq!(domain.core.timer_domain.families[0].tick_count_044, 1);
-    assert_eq!(domain.core.timer_domain.families[0].now_040, 0.5);
-    // 放行帧：到期 fire+handler 落档。
+    // TIMER-W4 F1 翻面（TIMER-EV3 ③ EM2＋T6 pair2）：暂停帧零重基 tick。
+    assert_eq!(
+        domain.core.timer_domain.families[0].tick_count_044, 0,
+        "暂停帧零累加"
+    );
+    assert_eq!(
+        domain.core.timer_domain.families[0].now_040, 0.0,
+        "暂停帧 +0x40 不写（T6a）"
+    );
+    // 放行帧（TIMER-EV2 ②：0.5 帧=空转支基=cand 0<0.01 零 fire；0.6 帧
+    // dt=0.1→cand=0.1≥0.01 到期）：fire+handler 落档。
     let r = domain.on_game_tick(&program, true, false, 0.5);
+    assert_eq!(r.fires.len(), 0, "空转支基=cand 0 零 fire（TIMER-EV2 ②）");
+    let r = domain.on_game_tick(&program, true, false, 0.6);
     assert_eq!(r.fires.len(), 1);
     assert!(domain
         .core

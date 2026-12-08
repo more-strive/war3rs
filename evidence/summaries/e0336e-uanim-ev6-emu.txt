@@ -1,0 +1,48 @@
+E-0336 增补（UANIM-EV6）·R187 沿留真字节执行对拍摘要
+target: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] E0 Game.dll SHA-256 吻合基准
+
+==================== E1. FUN_6f2651d0 句柄注册体真字节对拍 ====================
+  gates: null=0x0 norec=0x0 badmagic=0x0 dead20=0x0
+[PASS] E1-1 门控四例（null/无记录/非'lga+'/+0x20!=0）全部返 0 且零副作用
+  first: h=0x100000 slot=['0x1', '0x10000900', '0x0'] ev=[('0x10000900', '0x80267', '0x10000000')]
+  dup(p2=1): h=0x100000 slot=['0x1', '0x10000900', '0x0'] ev_len=1
+[PASS] E1-2 首次注册（param_2=0）：句柄=0x100000、[slot+0]=1、[slot+4]=obj、[slot+8]=0、挂 0x80267 销毁监听
+[PASS] E1-3 幂等重调（二次传 param_2=1）：仍返 0x100000，不递增 [slot+0]、不覆写 [slot+8]、不重复挂监听
+  reuse(p2=1): h=0x100005 slot5=['0x1', '0x10000980', '0x1'] free_cnt=0
+[PASS] E1-4 空闲栈 LIFO 复用（param_2=1）：弹 0x100005、旧计数先清 0 后 inc 得 1、[slot+8]=1（释放期调 vt+0x5c）
+
+==================== E2. 朝向全链 FUN_6f0527e0(度→弧) → FUN_6f10c720(归一 [0,2π)) 零替身真字节 ====================
+  deg=0.0    (00000000) -> rad=00000000(0) -> norm[+0x8c]=00000000(0) exp=00000000 match=True
+  deg=90.0   (42b40000) -> rad=3fc90fda(1.570796) -> norm[+0x8c]=3fc90fda(1.570796) exp=3fc90fda match=True
+  deg=180.0  (43340000) -> rad=40490fda(3.141593) -> norm[+0x8c]=40490fda(3.141593) exp=40490fda match=True
+  deg=270.0  (43870000) -> rad=4096cbe3(4.712389) -> norm[+0x8c]=4096cbe3(4.712389) exp=4096cbe3 match=True
+  deg=360.0  (43b40000) -> rad=40c90fda(6.283185) -> norm[+0x8c]=40c90fda(6.283185) exp=40c90fda match=True
+  deg=450.0  (43e10000) -> rad=40fb53d1(7.853981) -> norm[+0x8c]=3fc90fe1(1.570797) exp=3fc90fe1 match=True
+  deg=720.0  (44340000) -> rad=41490fda(12.56637) -> norm[+0x8c]=00000000(0) exp=00000000 match=True
+  deg=-90.0  (c2b40000) -> rad=bfc90fda(-1.570796) -> norm[+0x8c]=4096cbe4(4.712389) exp=4096cbe4 match=True
+  deg=-180.0 (c3340000) -> rad=c0490fda(-3.141593) -> norm[+0x8c]=40490fdc(3.141593) exp=40490fdc match=True
+  deg=-360.0 (c3b40000) -> rad=c0c90fda(-6.283185) -> norm[+0x8c]=35000000(4.768372e-07) exp=35000000 match=True
+  deg=-720.0 (c4340000) -> rad=c1490fda(-12.56637) -> norm[+0x8c]=00000000(0) exp=00000000 match=True
+  deg=-0.0   (80000000) -> rad=00000000(0) -> norm[+0x8c]=00000000(0) exp=00000000 match=True
+  deg=NaN    (7fc00000) -> rad=7cd6774f(8.908571e+36) -> norm[+0x8c]=00000000(0) exp=00000000 match=True
+[PASS] E2-1 朝向全链 13 点真字节与分步模型(soft_mul→[|x|≥2π?soft_fmod]→[x<0?soft_add(+2π)]) 0 ULP 全匹配（含 360°→0x40c90fda 低于 2π 1 ULP 跳过 fmod、-360°→0x35000000、-0.0 经 soft_mul 冲 +0.0）
+  direct FUN_6f10c720(-0.0=80000000) -> [P+0x8c]=80000000 (step_model=80000000, pin=80000000)
+  direct FUN_6f10c720(NaN=7fc00000) -> [P+0x8c]=7fc00000 (step_model=7fc00000, pin=7fc00000)
+  direct FUN_6f10c720(+2pi=40c90fdb) -> [P+0x8c]=35490fdb (step_model=35490fdb, pin=35490fdb)
+  direct FUN_6f10c720(-2pi=c0c90fdb) -> [P+0x8c]=40c90fdb (step_model=40c90fdb, pin=40c90fdb)
+[PASS] E2-2 直调 FUN_6f10c720 特殊边界：-0.0 保留 0x80000000、NaN 透传 0x7fc00000、+2π→0x35490fdb（软倒数表微段非 0）、-2π→0x40c90fdb（−微段软加 2π 阶差直胜）
+
+==================== E3. 首帧环可见态真字节（S8.1→S8.2→出生站立→尾站 (4,0,0) vs 无尾站） ====================
+  组A(经FUN_6f630f20): S8=(0xfffe,[(0, 0, [0]), (0, 4, [4])]) -> birth_stand=(0xfffe,[(512, 0, [0]), (0, 4, [4])]) -> trailing(4,0,0)=(0xfffe,[(0, 4, [4])]) -> init_seq=[(4, 0)]
+  组B(直调FUN_6f65a140): birth_stand=(0xfffe,[(512, 0, [0]), (0, 4, [4])]) -> init_seq=[(0, 0)]
+[PASS] E3-1 经 FUN_6f630f20 路径：尾站 (4,0,0) 截队至深 1 [(0,4,[4])]、seq_word=0xfffe，首帧 FUN_6f183a30 选中 stand(4)
+[PASS] E3-2 直调 FUN_6f65a140 无尾站路径：保持深 2 [(0x200,0,[0]),(0,4,[4])]，首帧 FUN_6f183a30 选中 birth(0)
+
+==================== E4. 类型表五 getter（movetp/walk/run/scaleBull/spd）零替身真字节 ====================
+  'hfoo'(hash=a526b637): movetp=0x1 walk=43870000 run=43870000 scaleBull=1 spd=43870000
+  'nmrl'(hash=f55f6adb): movetp=0x20 walk=43480000 run=43af0000 scaleBull=0 spd=43870000
+  'zzzz'(miss):         movetp=0x0 walk=00000000 run=00000000 scaleBull=0 spd=00000000
+[PASS] E4-1 五 getter 真字节命中(hfoo/nmrl)与未命中('zzzz'→全 0/0.0f) 逐位闭合
+
+断言 10/10

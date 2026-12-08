@@ -1,0 +1,1057 @@
+== BLIGHT-EV3 静态取证探针（零桥 capstone；Game.dll 1.27a）==
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0.Game.dll sha256
+[PASS] S0.vt0x6f9adcf0==0x6f473110（EV2 在库锚复验）
+[PASS] S0.生成器 vt 0x6f9adc98 slot0==0x6f472c80（create 槽；EV2 M 节锚复验）  slot0=0x6f472c80
+[PASS] S0.CEffectBlight vt 0x6f9adca8 +0x1c==0x6f472d90（'Xbli' tag getter 槽）  vt+0x1c=0x6f472d90
+[PASS] S0.0x6fbe7988 工厂单例在 BSS（无文件镜像）/0x6fb59398 在 .data raw（有文件镜像）  .data raw 止=0x6fbb8000
+-- F ①FUN_6f231ea0 体头（ecx=r/edx=&out；缓存槽+Span 表）--
+  [FUN_6f231ea0 头 24 条] 体=[0x6f231ea0,0x6f231f21) 42 条（cap 截断） 末=[lea eax, [edi + 1]；mov dword ptr [ebp - 0xc], 1]
+    0x6f231ea0: push ebp
+    0x6f231ea1: mov ebp, esp
+    0x6f231ea3: sub esp, 0x20
+    0x6f231ea6: push ebx
+    0x6f231ea7: push esi
+    0x6f231ea8: push edi
+    0x6f231ea9: mov edi, ecx
+    0x6f231eab: mov esi, edx
+    0x6f231ead: mov dword ptr [ebp - 0x1c], esi
+    0x6f231eb0: lea eax, [edi*2 + 1]
+    0x6f231eb7: movzx ebx, ax
+    0x6f231eba: call 0x6f231e40
+    0x6f231ebf: mov ecx, dword ptr [esi + 8]
+    0x6f231ec2: mov dword ptr [ebp - 8], eax
+    0x6f231ec5: test ecx, ecx
+    0x6f231ec7: je 0x6f231ed8
+    0x6f231ec9: push 0
+    0x6f231ecb: push -2
+    0x6f231ecd: push 0x6fb8302c
+    0x6f231ed2: push ecx
+    0x6f231ed3: call 0x6f1205ce
+    0x6f231ed8: mov dword ptr [esi], 0
+    0x6f231ede: mov dword ptr [esi + 4], 0
+    0x6f231ee5: mov dword ptr [esi + 8], 0
+    0x6f231eec: test ebx, ebx
+    0x6f231eee: je 0x6f231efb
+    0x6f231ef0: push ebx
+    0x6f231ef1: mov ecx, esi
+    0x6f231ef3: call 0x6f232c20
+    0x6f231ef8: mov dword ptr [esi + 4], ebx
+    0x6f231efb: mov eax, dword ptr [esi + 4]
+    0x6f231efe: shl eax, 3
+    0x6f231f01: push eax
+    0x6f231f02: push 0
+    0x6f231f04: push dword ptr [esi + 8]
+    0x6f231f07: call 0x6f7716ba
+    0x6f231f0c: mov ecx, dword ptr [ebp - 8]
+    0x6f231f0f: lea eax, [edi - 1]
+    0x6f231f12: mov dword ptr [ebp - 0x14], eax
+    0x6f231f15: mov ebx, edi
+    0x6f231f17: lea eax, [edi + 1]
+    0x6f231f1a: mov dword ptr [ebp - 0xc], 1
+[PASS] F.①FUN_6f231ea0 体头 24 条内含 FUN_6f231e40 缓存槽调用  库引链=e0323 K-2④（FUN_6f231e40→FUN_6f2331d0 Bresenham 八分弧→FUN_6f231ea0 镜像 2R+1 行）＋e0259 §127（DAT_6fbe47a8/47ac 缓存/FUN_6f232c20 扩 8B Span/中心 {-r,+r}）
+    （EV2 B 节站 0x6f473611 调用形=ecx=esi(r)/edx=&[ebp-0xa0]/[ebp-0xa0..98] 先零——本探针头 24 条对合）
+-- G ⑤FUN_6f76d960 分派头＋FUN_6f724e60 四界 getter 头（基面通道钉形）--
+  [FUN_6f76d960 头 20 条] 体=[0x6f76d960,0x6f76d9ae) 32 条 末=[pop ebp；ret ]
+    0x6f76d960: push ebp
+    0x6f76d961: mov ebp, esp
+    0x6f76d963: sub esp, 0x20
+    0x6f76d966: push esi
+    0x6f76d967: mov esi, ecx
+    0x6f76d969: test edx, edx
+    0x6f76d96b: je 0x6f76d97f
+    0x6f76d96d: lea eax, [ebp - 0x10]
+    0x6f76d970: push eax
+    0x6f76d971: call 0x6f771060
+    0x6f76d976: mov ecx, eax
+    0x6f76d978: call 0x6f726b80
+    0x6f76d97d: jmp 0x6f76d98f
+    0x6f76d97f: lea eax, [ebp - 0x20]
+    0x6f76d982: push eax
+    0x6f76d983: call 0x6f771060
+    0x6f76d988: mov ecx, eax
+    0x6f76d98a: call 0x6f724e60
+    0x6f76d98f: mov ecx, eax
+    0x6f76d991: mov eax, dword ptr [ecx]
+    0x6f76d993: mov dword ptr [esi], eax
+    0x6f76d995: mov eax, dword ptr [ecx + 4]
+    0x6f76d998: mov dword ptr [esi + 4], eax
+    0x6f76d99b: mov eax, dword ptr [ecx + 8]
+    0x6f76d99e: mov dword ptr [esi + 8], eax
+    0x6f76d9a1: mov eax, dword ptr [ecx + 0xc]
+    0x6f76d9a4: mov dword ptr [esi + 0xc], eax
+    0x6f76d9a7: mov eax, esi
+    0x6f76d9a9: pop esi
+    0x6f76d9aa: mov esp, ebp
+    0x6f76d9ac: pop ebp
+    0x6f76d9ad: ret 
+[PASS] G.⑤FUN_6f76d960 头 20 条内直通 FUN_6f724e60（in_EDX==0 四界 getter 版=e0298 §326 锚）  库引=e0328 GetWorldBounds 0x6f1e6910→FUN_6f76d960(0)＋e0259 §40（取 4 dword 入 CFogOfWarMap +0x44..+0x50）＋e0323 K-2③（+0x44/+0x48=(origin_y,origin_x)）
+  [FUN_6f724e60 头 20 条] 体=[0x6f724e60,0x6f724ec0) 30 条（cap 截断） 末=[mov edx, dword ptr [ebp - 4]；lea ecx, [ebp - 0x14]]
+    0x6f724e60: push ebp
+    0x6f724e61: mov ebp, esp
+    0x6f724e63: sub esp, 0x18
+    0x6f724e66: mov edx, dword ptr [ecx + 0xe4]
+    0x6f724e6c: push ebx
+    0x6f724e6d: push esi
+    0x6f724e6e: push edi
+    0x6f724e6f: mov ebx, dword ptr [edx]
+    0x6f724e71: mov eax, ebx
+    0x6f724e73: shr eax, 0x17
+    0x6f724e76: mov dword ptr [ebp - 4], eax
+    0x6f724e79: mov eax, dword ptr [ecx + 0xe0]
+    0x6f724e7f: shr ebx, 0xe
+    0x6f724e82: and ebx, 0x1ff
+    0x6f724e88: mov dword ptr [ebp - 8], ebx
+    0x6f724e8b: lea ecx, [eax*8]
+    0x6f724e92: sub ecx, eax
+    0x6f724e94: mov esi, dword ptr [edx + ecx*4 - 0x1c]
+    0x6f724e98: mov edx, esi
+    0x6f724e9a: shr esi, 0xe
+    0x6f724e9d: lea ecx, [ebp - 0xc]
+    0x6f724ea0: shr edx, 0x17
+    0x6f724ea3: and esi, 0x1ff
+    0x6f724ea9: call 0x6f7203e0
+    0x6f724eae: mov edx, esi
+    0x6f724eb0: lea ecx, [ebp - 0x10]
+    0x6f724eb3: mov ebx, eax
+    0x6f724eb5: call 0x6f7203e0
+    0x6f724eba: mov edx, dword ptr [ebp - 4]
+    0x6f724ebd: lea ecx, [ebp - 0x14]
+    （EV2 B 节逐项已录：esi≥3 世界重建=cell*128+界对 [ebp-0xb0]=rect[0]=origin_y/[ebp-0xac]=rect[1]=origin_x；384.0f 常量仅 esi==2 十字臂 [ebp-0x50]）
+-- A ②0x6f41 建造域两 0x20 位读者站深体 --
+  [FUN_6f41cac0 全体] 体=[0x6f41cac0,0x6f41cba0) 86 条 末=[pop ebp；ret ]
+    0x6f41cac0: push ebp
+    0x6f41cac1: mov ebp, esp
+    0x6f41cac3: sub esp, 0x1c
+    0x6f41cac6: push ebx
+    0x6f41cac7: push esi
+    0x6f41cac8: push edi
+    0x6f41cac9: mov edi, ecx
+    0x6f41cacb: mov esi, dword ptr [edi + 0x30]
+    0x6f41cace: test esi, esi
+    0x6f41cad0: jne 0x6f41cad9
+    0x6f41cad2: call 0x6f038ae0
+    0x6f41cad7: mov esi, eax
+    0x6f41cad9: mov edx, dword ptr [esi]
+    0x6f41cadb: lea eax, [ebp - 0x1c]
+    0x6f41cade: push eax
+    0x6f41cadf: mov ecx, esi
+    0x6f41cae1: call dword ptr [edx + 0xb8]
+    0x6f41cae7: mov ecx, eax
+    0x6f41cae9: call 0x6f03b720
+    0x6f41caee: mov eax, dword ptr [ebp - 0x1c]
+    0x6f41caf1: lea edx, [ebp - 0xc]
+    0x6f41caf4: mov dword ptr [ebp - 0x10], eax
+    0x6f41caf7: lea ecx, [ebp - 0x10]
+    0x6f41cafa: mov eax, dword ptr [ebp - 0x18]
+    0x6f41cafd: mov dword ptr [ebp - 0xc], eax
+    0x6f41cb00: mov eax, dword ptr [ebp - 0x14]
+    0x6f41cb03: mov dword ptr [ebp - 8], eax
+    0x6f41cb06: mov eax, dword ptr [edi + 0x20]
+    0x6f41cb09: shr eax, 7
+    0x6f41cb0c: push 0
+    0x6f41cb0e: and eax, 1
+    0x6f41cb11: push 0x20
+    0x6f41cb13: mov dword ptr [ebp - 4], eax
+    0x6f41cb16: call 0x6f030e80
+    0x6f41cb1b: test eax, eax
+    0x6f41cb1d: je 0x6f41cb2c
+    0x6f41cb1f: test byte ptr [esi + 0x5c], 0x10
+    0x6f41cb23: jne 0x6f41cb2c
+    0x6f41cb25: mov ebx, 1
+    0x6f41cb2a: jmp 0x6f41cb2e
+    0x6f41cb2c: xor ebx, ebx
+    0x6f41cb2e: cmp ebx, dword ptr [ebp - 4]
+    0x6f41cb31: je 0x6f41cb99
+    0x6f41cb33: push 1
+    0x6f41cb35: mov ecx, esi
+    0x6f41cb37: call 0x6f66ea60
+    0x6f41cb3c: test eax, eax
+    0x6f41cb3e: je 0x6f41cb51
+    0x6f41cb40: mov eax, dword ptr [esi + 0x5c]
+    0x6f41cb43: test eax, 0x2000000
+    0x6f41cb48: je 0x6f41cb51
+    0x6f41cb4a: test eax, 0x4000000
+    0x6f41cb4f: je 0x6f41cb99
+    0x6f41cb51: test ebx, ebx
+    0x6f41cb53: je 0x6f41cb8b
+    0x6f41cb55: push 1
+    0x6f41cb57: push 1
+    0x6f41cb59: push 0
+    0x6f41cb5b: push 0
+    0x6f41cb5d: call 0x6f3f8360
+    0x6f41cb62: push eax
+    0x6f41cb63: mov ecx, esi
+    0x6f41cb65: call 0x6f46f440
+    0x6f41cb6a: test eax, eax
+    0x6f41cb6c: je 0x6f41cb76
+    0x6f41cb6e: push eax
+    0x6f41cb6f: mov ecx, esi
+    0x6f41cb71: call 0x6f471160
+    0x6f41cb76: or dword ptr [edi + 0x20], 0x80
+    0x6f41cb7d: mov ecx, esi
+    0x6f41cb7f: call 0x6f67ceb0
+    0x6f41cb84: pop edi
+    0x6f41cb85: pop esi
+    0x6f41cb86: pop ebx
+    0x6f41cb87: mov esp, ebp
+    0x6f41cb89: pop ebp
+    0x6f41cb8a: ret 
+    0x6f41cb8b: and dword ptr [edi + 0x20], 0xffffff7f
+    0x6f41cb92: mov ecx, esi
+    0x6f41cb94: call 0x6f67d180
+    0x6f41cb99: pop edi
+    0x6f41cb9a: pop esi
+    0x6f41cb9b: pop ebx
+    0x6f41cb9c: mov esp, ebp
+    0x6f41cb9e: pop ebp
+    0x6f41cb9f: ret 
+[PASS] A.②FUN_6f41cac0 体含站 0x6f41cb16 call 0x6f030e80（EV2 锚）  体 call 表（前 24）=['0x6f038ae0', '0x6f03b720', '0x6f030e80', '0x6f66ea60', '0x6f3f8360', '0x6f46f440', '0x6f471160', '0x6f67ceb0', '0x6f67d180']
+[PASS] A.②站 0x6f41da8e 含入体入口回溯命中  含入=0x6f41da10
+  [含入 0x6f41da10（0x6f41da8e 站宿主）全体] 体=[0x6f41da10,0x6f41dac5) 78 条 末=[pop ebp；ret ]
+    0x6f41da10: push ebp
+    0x6f41da11: mov ebp, esp
+    0x6f41da13: sub esp, 0x18
+    0x6f41da16: push ebx
+    0x6f41da17: push esi
+    0x6f41da18: push edi
+    0x6f41da19: push 1
+    0x6f41da1b: push 1
+    0x6f41da1d: push 0
+    0x6f41da1f: push 0
+    0x6f41da21: mov esi, edx
+    0x6f41da23: mov ebx, ecx
+    0x6f41da25: call 0x6f3f7fb0
+    0x6f41da2a: push eax
+    0x6f41da2b: mov ecx, ebx
+    0x6f41da2d: call 0x6f46f440
+    0x6f41da32: mov edi, eax
+    0x6f41da34: test esi, esi
+    0x6f41da36: je 0x6f41dab2
+    0x6f41da38: test edi, edi
+    0x6f41da3a: jne 0x6f41da5d
+    0x6f41da3c: call 0x6f3c5870
+    0x6f41da41: mov esi, eax
+    0x6f41da43: push ebx
+    0x6f41da44: mov ecx, esi
+    0x6f41da46: mov edx, dword ptr [esi]
+    0x6f41da48: call dword ptr [edx + 0x84]
+    0x6f41da4e: push esi
+    0x6f41da4f: mov ecx, ebx
+    0x6f41da51: call 0x6f46dd80
+    0x6f41da56: pop edi
+    0x6f41da57: pop esi
+    0x6f41da58: pop ebx
+    0x6f41da59: mov esp, ebp
+    0x6f41da5b: pop ebp
+    0x6f41da5c: ret 
+    0x6f41da5d: lea eax, [ebp - 0x18]
+    0x6f41da60: mov ecx, ebx
+    0x6f41da62: push eax
+    0x6f41da63: mov eax, dword ptr [ebx]
+    0x6f41da65: call dword ptr [eax + 0xb8]
+    0x6f41da6b: mov ecx, eax
+    0x6f41da6d: call 0x6f03b720
+    0x6f41da72: mov eax, dword ptr [ebp - 0x18]
+    0x6f41da75: lea edx, [ebp - 8]
+    0x6f41da78: mov dword ptr [ebp - 0xc], eax
+    0x6f41da7b: lea ecx, [ebp - 0xc]
+    0x6f41da7e: mov eax, dword ptr [ebp - 0x14]
+    0x6f41da81: push 0
+    0x6f41da83: mov dword ptr [ebp - 8], eax
+    0x6f41da86: mov eax, dword ptr [ebp - 0x10]
+    0x6f41da89: push 0x20
+    0x6f41da8b: mov dword ptr [ebp - 4], eax
+    0x6f41da8e: call 0x6f030e80
+    0x6f41da93: test eax, eax
+    0x6f41da95: je 0x6f41dabe
+    0x6f41da97: test byte ptr [ebx + 0x5c], 0x10
+    0x6f41da9b: jne 0x6f41dabe
+    0x6f41da9d: and dword ptr [edi + 0x20], 0xffffff7f
+    0x6f41daa4: mov ecx, edi
+    0x6f41daa6: call 0x6f41cac0
+    0x6f41daab: pop edi
+    0x6f41daac: pop esi
+    0x6f41daad: pop ebx
+    0x6f41daae: mov esp, ebp
+    0x6f41dab0: pop ebp
+    0x6f41dab1: ret 
+    0x6f41dab2: test edi, edi
+    0x6f41dab4: je 0x6f41dabe
+    0x6f41dab6: push edi
+    0x6f41dab7: mov ecx, ebx
+    0x6f41dab9: call 0x6f471160
+    0x6f41dabe: pop edi
+    0x6f41dabf: pop esi
+    0x6f41dac0: pop ebx
+    0x6f41dac1: mov esp, ebp
+    0x6f41dac3: pop ebp
+    0x6f41dac4: ret 
+[PASS] A.②站 0x6f41da8e = call 0x6f030e80（EV2 16 站对合）  体=[0x6f41da10,0x6f41dac5)
+  [②站邻域] 0x6f41cb16 前 12 后 3 条：
+    （含入 0x6f41cac0）
+    0x6f41caf4: mov dword ptr [ebp - 0x10], eax
+    0x6f41caf7: lea ecx, [ebp - 0x10]
+    0x6f41cafa: mov eax, dword ptr [ebp - 0x18]
+    0x6f41cafd: mov dword ptr [ebp - 0xc], eax
+    0x6f41cb00: mov eax, dword ptr [ebp - 0x14]
+    0x6f41cb03: mov dword ptr [ebp - 8], eax
+    0x6f41cb06: mov eax, dword ptr [edi + 0x20]
+    0x6f41cb09: shr eax, 7
+    0x6f41cb0c: push 0
+    0x6f41cb0e: and eax, 1
+    0x6f41cb11: push 0x20
+    0x6f41cb13: mov dword ptr [ebp - 4], eax
+    0x6f41cb16: call 0x6f030e80
+    0x6f41cb1b: test eax, eax
+    0x6f41cb1d: je 0x6f41cb2c
+    0x6f41cb1f: test byte ptr [esi + 0x5c], 0x10
+  [②站邻域] 0x6f41da8e 前 12 后 3 条：
+    （含入 0x6f41da10）
+    0x6f41da6b: mov ecx, eax
+    0x6f41da6d: call 0x6f03b720
+    0x6f41da72: mov eax, dword ptr [ebp - 0x18]
+    0x6f41da75: lea edx, [ebp - 8]
+    0x6f41da78: mov dword ptr [ebp - 0xc], eax
+    0x6f41da7b: lea ecx, [ebp - 0xc]
+    0x6f41da7e: mov eax, dword ptr [ebp - 0x14]
+    0x6f41da81: push 0
+    0x6f41da83: mov dword ptr [ebp - 8], eax
+    0x6f41da86: mov eax, dword ptr [ebp - 0x10]
+    0x6f41da89: push 0x20
+    0x6f41da8b: mov dword ptr [ebp - 4], eax
+    0x6f41da8e: call 0x6f030e80
+    0x6f41da93: test eax, eax
+    0x6f41da95: je 0x6f41dabe
+    0x6f41da97: test byte ptr [ebx + 0x5c], 0x10
+  [②E8 调用者面]
+  [FUN_6f41cac0] 0x6f41cac0：E8 调用者 4 站=['0x6f3fb7c7', '0x6f40654c', '0x6f419072', '0x6f41daa6']；E9 尾跳 0 站=[]
+  [0x6f41da8e 宿主] 0x6f41da10：E8 调用者 1 站=['0x6f64c9f8']；E9 尾跳 0 站=[]
+-- B ⑦FUN_6f472930 全体＋0x6fb59398 阈值面 --
+    0x6fb59398 文件镜像 raw=6f12833a  f32=0.0010000000474974513  u32=0x3a83126f
+  [FUN_6f472930 全体] 体=[0x6f472930,0x6f472a0d) 74 条 末=[pop ebp；ret 4]
+    0x6f472930: push ebp
+    0x6f472931: mov ebp, esp
+    0x6f472933: sub esp, 0x20
+    0x6f472936: push esi
+    0x6f472937: mov esi, ecx
+    0x6f472939: lea eax, [ebp - 0x20]
+    0x6f47293c: push eax
+    0x6f47293d: lea ecx, [esi + 0x5c]
+    0x6f472940: call 0x6f03b720
+    0x6f472945: cmp dword ptr [ebp + 8], 0
+    0x6f472949: mov eax, dword ptr [ebp - 0x20]
+    0x6f47294c: mov dword ptr [ebp - 0x14], eax
+    0x6f47294f: mov eax, dword ptr [ebp - 0x1c]
+    0x6f472952: mov dword ptr [ebp - 0x10], eax
+    0x6f472955: je 0x6f47295a
+    0x6f472957: inc dword ptr [esi + 0x54]
+    0x6f47295a: mov edx, dword ptr [esi + 0x54]
+    0x6f47295d: lea ecx, [ebp - 0xc]
+    0x6f472960: call 0x6f053b90
+    0x6f472965: mov ecx, dword ptr [esi + 0x50]
+    0x6f472968: lea edx, [ebp - 8]
+    0x6f47296b: mov dword ptr [ebp + 8], ecx
+    0x6f47296e: lea ecx, [ebp - 4]
+    0x6f472971: mov eax, dword ptr [eax]
+    0x6f472973: mov dword ptr [ebp - 8], eax
+    0x6f472976: lea eax, [ebp + 8]
+    0x6f472979: push eax
+    0x6f47297a: call 0x6f0527e0
+    0x6f47297f: movzx eax, word ptr [esi + 0x58]
+    0x6f472983: lea edx, [ebp - 4]
+    0x6f472986: push 0
+    0x6f472988: push eax
+    0x6f472989: xor eax, eax
+    0x6f47298b: lea ecx, [ebp - 0x14]
+    0x6f47298e: cmp dword ptr [esi + 0x38], eax
+    0x6f472991: setne al
+    0x6f472994: push eax
+    0x6f472995: call 0x6f472160
+    0x6f47299a: cmp dword ptr [esi + 0x30], 0
+    0x6f47299e: je 0x6f472a06
+    0x6f4729a0: mov eax, dword ptr [esi + 0x40]
+    0x6f4729a3: lea edx, [ebp - 8]
+    0x6f4729a6: mov dword ptr [ebp + 8], eax
+    0x6f4729a9: lea ecx, [ebp - 0xc]
+    0x6f4729ac: mov eax, dword ptr [ebp - 4]
+    0x6f4729af: mov dword ptr [ebp - 8], eax
+    0x6f4729b2: lea eax, [ebp + 8]
+    0x6f4729b5: push eax
+    0x6f4729b6: call 0x6f0528b0
+    0x6f4729bb: movss xmm0, dword ptr [0x6fb59398]
+    0x6f4729c3: mov eax, dword ptr [eax]
+    0x6f4729c5: and eax, 0x7fffffff
+    0x6f4729ca: mov dword ptr [ebp + 8], eax
+    0x6f4729cd: comiss xmm0, dword ptr [ebp + 8]
+    0x6f4729d1: ja 0x6f4729ea
+    0x6f4729d3: mov eax, dword ptr [esi + 0x40]
+    0x6f4729d6: mov dword ptr [ebp - 8], eax
+    0x6f4729d9: mov eax, dword ptr [ebp - 4]
+    0x6f4729dc: mov dword ptr [ebp + 8], eax
+    0x6f4729df: movss xmm0, dword ptr [ebp + 8]
+    0x6f4729e4: comiss xmm0, dword ptr [ebp - 8]
+    0x6f4729e8: jbe 0x6f472a06
+    0x6f4729ea: lea ecx, [esi + 0x24]
+    0x6f4729ed: call 0x6f0434f0
+    0x6f4729f2: push 0
+    0x6f4729f4: push esi
+    0x6f4729f5: call 0x6f3f7f90
+    0x6f4729fa: mov edx, 0x6f472ab0
+    0x6f4729ff: mov ecx, eax
+    0x6f472a01: call 0x6f02f230
+    0x6f472a06: pop esi
+    0x6f472a07: mov esp, ebp
+    0x6f472a09: pop ebp
+    0x6f472a0a: ret 4
+[PASS] B.⑦FUN_6f472930 体含 0x6fb59398 比对站（阈值在 .data raw 文件镜像）  体站点=[('0x6f4729bb', 'movss', 'xmm0, dword ptr [0x6fb59398]')]
+    0x6fb59398 全 .text imm 站：
+      站 0x6f03e374 邻域=[('0x6f03e364', 'push', 'eax'), ('0x6f03e365', 'lea', 'edx, [ebp - 4]'), ('0x6f03e368', 'lea', 'ecx, [ebp + 0x10]'), ('0x6f03e36b', 'call', '0x6f0528b0'), ('0x6f03e370', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f03e378', 'mov', 'eax, dword ptr [eax]'), ('0x6f03e37a', 'and', 'eax, 0x7fffffff'), ('0x6f03e37f', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f03e4b7 邻域=[('0x6f03e4a7', 'push', 'eax'), ('0x6f03e4a8', 'lea', 'edx, [ebp + 8]'), ('0x6f03e4ab', 'lea', 'ecx, [ebp + 0x10]'), ('0x6f03e4ae', 'call', '0x6f0528b0'), ('0x6f03e4b3', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f03e4bb', 'mov', 'eax, dword ptr [eax]'), ('0x6f03e4bd', 'and', 'eax, 0x7fffffff'), ('0x6f03e4c2', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f03f707 邻域=[('0x6f03f6f7', 'call', '0x6f045760'), ('0x6f03f6fc', 'movss', 'xmm0, dword ptr [ebp + 8]'), ('0x6f03f701', 'lea', 'eax, [ebp + 8]'), ('0x6f03f704', 'comiss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f03f70b', 'mov', 'ecx, 0x6fb59398'), ('0x6f03f710', 'cmovbe', 'eax, ecx'), ('0x6f03f713', 'mov', 'ecx, esi'), ('0x6f03f715', 'mov', 'eax, dword ptr [eax]')]
+      站 0x6f03f70c 邻域=[('0x6f03f6fc', 'movss', 'xmm0, dword ptr [ebp + 8]'), ('0x6f03f701', 'lea', 'eax, [ebp + 8]'), ('0x6f03f704', 'comiss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f03f70b', 'mov', 'ecx, 0x6fb59398'), ('0x6f03f710', 'cmovbe', 'eax, ecx'), ('0x6f03f713', 'mov', 'ecx, esi'), ('0x6f03f715', 'mov', 'eax, dword ptr [eax]'), ('0x6f03f717', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f03f973 邻域=[('0x6f03f963', 'push', 'ecx'), ('0x6f03f964', 'push', 'edx'), ('0x6f03f965', 'mov', 'edx, ecx'), ('0x6f03f967', 'lea', 'ecx, [ebp - 4]'), ('0x6f03f96a', 'call', '0x6f0528b0'), ('0x6f03f96f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f03f977', 'mov', 'eax, dword ptr [eax]'), ('0x6f03f979', 'and', 'eax, 0x7fffffff'), ('0x6f03f97e', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f03f981', 'xor', 'eax, eax')]
+      站 0x6f04300d 邻域=[('0x6f042ffd', 'movups', 'xmm0, xmmword ptr [ebp + 0x18]'), ('0x6f043001', 'comiss', 'xmm0, dword ptr [ebp - 4]'), ('0x6f043005', 'setae', 'cl'), ('0x6f043008', 'test', 'ecx, ecx'), ('0x6f04300a', 'je', '0x6f04301e'), ('0x6f04300c', 'push', '0x6fb59398'), ('0x6f043011', 'lea', 'edx, [ebp - 4]'), ('0x6f043014', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f043017', 'call', '0x6f0528b0')]
+      站 0x6f11cb90 邻域=[('0x6f11cb80', 'dec', 'dword ptr [ebp + 0x4d8dec55]'), ('0x6f11cb86', 'cld', ''), ('0x6f11cb87', 'call', '0x6f054290'), ('0x6f11cb8c', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f11cb94', 'movss', 'xmm1, dword ptr [ebp - 4]'), ('0x6f11cb99', 'comiss', 'xmm0, xmm1'), ('0x6f11cb9c', 'jbe', '0x6f11cbf4')]
+      站 0x6f11fd1f 邻域=[('0x6f11fd0f', 'dec', 'ebp'), ('0x6f11fd10', 'or', 'al, 0x8b'), ('0x6f11fd12', 'add', 'byte ptr [ecx - 0x6a17a3bd], cl'), ('0x6f11fd18', 'sub', 'esi, ebx'), ('0x6f11fd1a', 'push', 'ebx'), ('0x6f11fd1c', 'movups', 'xmm0, xmmword ptr [0x6fb59398]'), ('0x6f11fd23', 'mov', 'eax, dword ptr [eax]'), ('0x6f11fd25', 'and', 'eax, 0x7fffffff'), ('0x6f11fd2a', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f12027b 邻域=[('0x6f12026b', 'dec', 'ebp'), ('0x6f12026c', 'aam', '0x8b'), ('0x6f12026e', 'add', 'byte ptr [ecx + 0x39e85c43], cl'), ('0x6f120274', 'push', 'ebx'), ('0x6f120278', 'movups', 'xmm0, xmmword ptr [0x6fb59398]'), ('0x6f12027f', 'mov', 'eax, dword ptr [eax]'), ('0x6f120281', 'and', 'eax, 0x7fffffff'), ('0x6f120286', 'mov', 'dword ptr [ebp - 0x14], eax')]
+      站 0x6f1da868 邻域=[('0x6f1da858', 'dec', 'ebp'), ('0x6f1da859', 'cld', ''), ('0x6f1da85a', 'push', '0x6fbb81d4'), ('0x6f1da85f', 'call', '0x6f0528b0'), ('0x6f1da864', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1da86c', 'mov', 'eax, dword ptr [eax]'), ('0x6f1da86e', 'and', 'eax, 0x7fffffff'), ('0x6f1da873', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f1da890 邻域=[('0x6f1da880', 'dec', 'ebp'), ('0x6f1da881', 'cld', ''), ('0x6f1da882', 'push', '0x6fbb81d4'), ('0x6f1da887', 'call', '0x6f0528b0'), ('0x6f1da88c', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1da894', 'mov', 'eax, dword ptr [eax]'), ('0x6f1da896', 'and', 'eax, 0x7fffffff'), ('0x6f1da89b', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f1e056d 邻域=[('0x6f1e055d', 'outsd', 'dx, dword ptr [esi]'), ('0x6f1e055e', 'push', 'edx'), ('0x6f1e055f', 'mov', 'edx, ecx'), ('0x6f1e0561', 'lea', 'ecx, [ebp + 8]'), ('0x6f1e0564', 'call', '0x6f0528b0'), ('0x6f1e0569', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1e0571', 'mov', 'eax, dword ptr [eax]'), ('0x6f1e0573', 'and', 'eax, 0x7fffffff'), ('0x6f1e0578', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f1f1f8a 邻域=[('0x6f1f1f7a', 'push', 'ebx'), ('0x6f1f1f7b', 'push', 'esi'), ('0x6f1f1f7c', 'push', '0x6fbb81d4'), ('0x6f1f1f81', 'call', '0x6f0528b0'), ('0x6f1f1f86', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1f1f8e', 'lea', 'ecx, [ebp - 4]'), ('0x6f1f1f91', 'mov', 'esi, dword ptr [ebp + 0xc]'), ('0x6f1f1f94', 'xor', 'ebx, ebx')]
+      站 0x6f1f1fc5 邻域=[('0x6f1f1fb5', 'and', 'eax, 0x7fffffff'), ('0x6f1f1fba', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f1f1fbd', 'test', 'ebx, ebx'), ('0x6f1f1fbf', 'jne', '0x6f1f1fe1'), ('0x6f1f1fc1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1f1fc9', 'xor', 'eax, eax'), ('0x6f1f1fcb', 'comiss', 'xmm0, dword ptr [ebp - 4]'), ('0x6f1f1fcf', 'seta', 'al'), ('0x6f1f1fd2', 'test', 'eax, eax')]
+      站 0x6f1f6156 邻域=[('0x6f1f6146', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f1f6149', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f1f614c', 'push', 'edi'), ('0x6f1f614d', 'call', '0x6f0528b0'), ('0x6f1f6152', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1f615a', 'mov', 'eax, dword ptr [eax]'), ('0x6f1f615c', 'and', 'eax, 0x7fffffff'), ('0x6f1f6161', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f1f80bb 邻域=[('0x6f1f80ab', 'push', '0x6fbb81d4'), ('0x6f1f80b0', 'mov', 'edx, esi'), ('0x6f1f80b2', 'call', '0x6f0528b0'), ('0x6f1f80b7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1f80bf', 'mov', 'eax, dword ptr [eax]'), ('0x6f1f80c1', 'and', 'eax, 0x7fffffff'), ('0x6f1f80c6', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f1fb953 邻域=[('0x6f1fb943', 'push', 'ecx'), ('0x6f1fb944', 'push', 'edx'), ('0x6f1fb945', 'mov', 'edx, ecx'), ('0x6f1fb947', 'lea', 'ecx, [ebp - 4]'), ('0x6f1fb94a', 'call', '0x6f0528b0'), ('0x6f1fb94f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f1fb957', 'mov', 'eax, dword ptr [eax]'), ('0x6f1fb959', 'and', 'eax, 0x7fffffff'), ('0x6f1fb95e', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f234f18 邻域=[('0x6f234f08', 'outsd', 'dx, dword ptr [esi]'), ('0x6f234f09', 'lea', 'edx, [ebp + 8]'), ('0x6f234f0c', 'lea', 'ecx, [ebp - 4]'), ('0x6f234f0f', 'call', '0x6f0528b0'), ('0x6f234f14', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f234f1c', 'mov', 'eax, dword ptr [eax]'), ('0x6f234f1e', 'and', 'eax, 0x7fffffff'), ('0x6f234f23', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f234f48 邻域=[('0x6f234f38', 'outsd', 'dx, dword ptr [esi]'), ('0x6f234f39', 'lea', 'edx, [ebp + 8]'), ('0x6f234f3c', 'lea', 'ecx, [ebp - 4]'), ('0x6f234f3f', 'call', '0x6f0528b0'), ('0x6f234f44', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f234f4c', 'mov', 'eax, dword ptr [eax]'), ('0x6f234f4e', 'and', 'eax, 0x7fffffff'), ('0x6f234f53', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f234f7b 邻域=[('0x6f234f6b', 'outsd', 'dx, dword ptr [esi]'), ('0x6f234f6c', 'lea', 'edx, [ebp + 8]'), ('0x6f234f6f', 'lea', 'ecx, [ebp - 4]'), ('0x6f234f72', 'call', '0x6f0528b0'), ('0x6f234f77', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f234f7f', 'mov', 'eax, dword ptr [eax]'), ('0x6f234f81', 'and', 'eax, 0x7fffffff'), ('0x6f234f86', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f25eb3d 邻域=[('0x6f25eb2d', 'lea', 'edx, [ebp - 0x2c]'), ('0x6f25eb30', 'push', 'eax'), ('0x6f25eb31', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f25eb34', 'call', '0x6f0528b0'), ('0x6f25eb39', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f25eb41', 'mov', 'eax, dword ptr [eax]'), ('0x6f25eb43', 'and', 'eax, 0x7fffffff'), ('0x6f25eb48', 'mov', 'dword ptr [ebp - 0x1c], eax')]
+      站 0x6f31d3f4 邻域=[('0x6f31d3e4', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f31d3e7', 'lea', 'eax, [ebp - 4]'), ('0x6f31d3ea', 'push', 'eax'), ('0x6f31d3eb', 'call', '0x6f0528b0'), ('0x6f31d3f0', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f31d3f8', 'mov', 'eax, dword ptr [eax]'), ('0x6f31d3fa', 'and', 'eax, 0x7fffffff'), ('0x6f31d3ff', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f32553d 邻域=[('0x6f32552d', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f325530', 'lea', 'eax, [ebp - 4]'), ('0x6f325533', 'push', 'eax'), ('0x6f325534', 'call', '0x6f0528b0'), ('0x6f325539', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f325541', 'mov', 'eax, dword ptr [eax]'), ('0x6f325543', 'and', 'eax, 0x7fffffff'), ('0x6f325548', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3d35b4 邻域=[('0x6f3d35a4', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f3d35a7', 'lea', 'eax, [ebp - 4]'), ('0x6f3d35aa', 'push', 'eax'), ('0x6f3d35ab', 'call', '0x6f0528b0'), ('0x6f3d35b0', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3d35b8', 'mov', 'eax, dword ptr [eax]'), ('0x6f3d35ba', 'and', 'eax, 0x7fffffff'), ('0x6f3d35bf', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3d3f54 邻域=[('0x6f3d3f44', 'mov', 'dword ptr [ebp - 0x18], eax'), ('0x6f3d3f47', 'lea', 'eax, [ebp - 0x14]'), ('0x6f3d3f4a', 'push', 'eax'), ('0x6f3d3f4b', 'call', '0x6f0528b0'), ('0x6f3d3f50', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3d3f58', 'mov', 'eax, dword ptr [eax]'), ('0x6f3d3f5a', 'and', 'eax, 0x7fffffff'), ('0x6f3d3f5f', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f3d3fb3 邻域=[('0x6f3d3fa3', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f3d3fa6', 'lea', 'eax, [ebp - 8]'), ('0x6f3d3fa9', 'push', 'eax'), ('0x6f3d3faa', 'call', '0x6f0528b0'), ('0x6f3d3faf', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3d3fb7', 'mov', 'eax, dword ptr [eax]'), ('0x6f3d3fb9', 'and', 'eax, 0x7fffffff'), ('0x6f3d3fbe', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f3d402a 邻域=[('0x6f3d401a', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f3d401d', 'lea', 'eax, [ebp - 4]'), ('0x6f3d4020', 'push', 'eax'), ('0x6f3d4021', 'call', '0x6f0528b0'), ('0x6f3d4026', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3d402e', 'mov', 'eax, dword ptr [eax]'), ('0x6f3d4030', 'and', 'eax, 0x7fffffff'), ('0x6f3d4035', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3d40a5 邻域=[('0x6f3d4095', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f3d4098', 'push', 'eax'), ('0x6f3d4099', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f3d409c', 'call', '0x6f0528b0'), ('0x6f3d40a1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3d40a9', 'mov', 'eax, dword ptr [eax]'), ('0x6f3d40ab', 'and', 'eax, 0x7fffffff'), ('0x6f3d40b0', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3d83b6 邻域=[('0x6f3d83a6', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f3d83a9', 'lea', 'eax, [ebp - 4]'), ('0x6f3d83ac', 'push', 'eax'), ('0x6f3d83ad', 'call', '0x6f0528b0'), ('0x6f3d83b2', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3d83ba', 'mov', 'eax, dword ptr [eax]'), ('0x6f3d83bc', 'and', 'eax, 0x7fffffff'), ('0x6f3d83c1', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3dd631 邻域=[('0x6f3dd621', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f3dd624', 'lea', 'eax, [ebp - 4]'), ('0x6f3dd627', 'push', 'eax'), ('0x6f3dd628', 'call', '0x6f0528b0'), ('0x6f3dd62d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3dd635', 'mov', 'eax, dword ptr [eax]'), ('0x6f3dd637', 'and', 'eax, 0x7fffffff'), ('0x6f3dd63c', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3e0941 邻域=[('0x6f3e0931', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f3e0934', 'lea', 'eax, [ebp - 4]'), ('0x6f3e0937', 'push', 'eax'), ('0x6f3e0938', 'call', '0x6f0528b0'), ('0x6f3e093d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3e0945', 'mov', 'eax, dword ptr [eax]'), ('0x6f3e0947', 'and', 'eax, 0x7fffffff'), ('0x6f3e094c', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3e0ab4 邻域=[('0x6f3e0aa4', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f3e0aa7', 'lea', 'eax, [ebp + 8]'), ('0x6f3e0aaa', 'push', 'eax'), ('0x6f3e0aab', 'call', '0x6f0528b0'), ('0x6f3e0ab0', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3e0ab8', 'mov', 'eax, dword ptr [eax]'), ('0x6f3e0aba', 'and', 'eax, 0x7fffffff'), ('0x6f3e0abf', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f3e81e3 邻域=[('0x6f3e81d3', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f3e81d6', 'lea', 'eax, [ebp + 8]'), ('0x6f3e81d9', 'push', 'eax'), ('0x6f3e81da', 'call', '0x6f0528b0'), ('0x6f3e81df', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3e81e7', 'mov', 'eax, dword ptr [eax]'), ('0x6f3e81e9', 'and', 'eax, 0x7fffffff'), ('0x6f3e81ee', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f3e9e2b 邻域=[('0x6f3e9e1b', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f3e9e1e', 'lea', 'eax, [ebp - 4]'), ('0x6f3e9e21', 'push', 'eax'), ('0x6f3e9e22', 'call', '0x6f0528b0'), ('0x6f3e9e27', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3e9e2f', 'mov', 'eax, dword ptr [eax]'), ('0x6f3e9e31', 'and', 'eax, 0x7fffffff'), ('0x6f3e9e36', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f3edcf7 邻域=[('0x6f3edce7', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f3edcea', 'push', 'eax'), ('0x6f3edceb', 'lea', 'ecx, [ebp - 8]'), ('0x6f3edcee', 'call', '0x6f0528b0'), ('0x6f3edcf3', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3edcfb', 'mov', 'eax, dword ptr [eax]'), ('0x6f3edcfd', 'and', 'eax, 0x7fffffff'), ('0x6f3edd02', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f3fc66e 邻域=[('0x6f3fc65e', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f3fc661', 'lea', 'eax, [ebp + 8]'), ('0x6f3fc664', 'push', 'eax'), ('0x6f3fc665', 'call', '0x6f0528b0'), ('0x6f3fc66a', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f3fc672', 'pop', 'edi'), ('0x6f3fc673', 'pop', 'esi'), ('0x6f3fc674', 'mov', 'eax, dword ptr [eax]'), ('0x6f3fc676', 'and', 'eax, 0x7fffffff'), ('0x6f3fc67b', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f403af5 邻域=[('0x6f403ae5', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f403ae8', 'lea', 'eax, [ebp + 8]'), ('0x6f403aeb', 'push', 'eax'), ('0x6f403aec', 'call', '0x6f0528b0'), ('0x6f403af1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f403af9', 'mov', 'eax, dword ptr [eax]'), ('0x6f403afb', 'and', 'eax, 0x7fffffff'), ('0x6f403b00', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f40a43b 邻域=[('0x6f40a42b', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f40a42e', 'lea', 'eax, [ebp - 4]'), ('0x6f40a431', 'push', 'eax'), ('0x6f40a432', 'call', '0x6f0528b0'), ('0x6f40a437', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f40a43f', 'mov', 'eax, dword ptr [eax]'), ('0x6f40a441', 'and', 'eax, 0x7fffffff'), ('0x6f40a446', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4147b0 邻域=[('0x6f4147a0', 'mov', 'dword ptr [ebp - 0x18], ecx'), ('0x6f4147a3', 'lea', 'ecx, [ebp - 0x2c]'), ('0x6f4147a6', 'push', 'eax'), ('0x6f4147a7', 'call', '0x6f0528b0'), ('0x6f4147ac', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4147b4', 'mov', 'eax, dword ptr [eax]'), ('0x6f4147b6', 'and', 'eax, 0x7fffffff'), ('0x6f4147bb', 'mov', 'dword ptr [ebp - 0x1c], eax')]
+      站 0x6f4148c2 邻域=[('0x6f4148b2', 'mov', 'dword ptr [ebp - 0x24], eax'), ('0x6f4148b5', 'lea', 'eax, [ebp - 0x2c]'), ('0x6f4148b8', 'push', 'eax'), ('0x6f4148b9', 'call', '0x6f0528b0'), ('0x6f4148be', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4148c6', 'mov', 'eax, dword ptr [eax]'), ('0x6f4148c8', 'and', 'eax, 0x7fffffff'), ('0x6f4148cd', 'mov', 'dword ptr [ebp - 0x2c], eax')]
+      站 0x6f414912 邻域=[('0x6f414902', 'mov', 'dword ptr [ebp - 0x24], eax'), ('0x6f414905', 'lea', 'eax, [ebp - 0x2c]'), ('0x6f414908', 'push', 'eax'), ('0x6f414909', 'call', '0x6f0528b0'), ('0x6f41490e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f414916', 'mov', 'eax, dword ptr [eax]'), ('0x6f414918', 'and', 'eax, 0x7fffffff'), ('0x6f41491d', 'mov', 'dword ptr [ebp - 0x2c], eax')]
+      站 0x6f4149c3 邻域=[('0x6f4149b3', 'mov', 'dword ptr [ebp - 0x24], eax'), ('0x6f4149b6', 'lea', 'eax, [ebp - 0x2c]'), ('0x6f4149b9', 'push', 'eax'), ('0x6f4149ba', 'call', '0x6f0528b0'), ('0x6f4149bf', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4149c7', 'mov', 'eax, dword ptr [eax]'), ('0x6f4149c9', 'and', 'eax, 0x7fffffff'), ('0x6f4149ce', 'mov', 'dword ptr [ebp - 0x2c], eax')]
+      站 0x6f4180af 邻域=[('0x6f41809f', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f4180a2', 'lea', 'eax, [ebp - 0x10]'), ('0x6f4180a5', 'push', 'eax'), ('0x6f4180a6', 'call', '0x6f0528b0'), ('0x6f4180ab', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4180b3', 'mov', 'eax, dword ptr [eax]'), ('0x6f4180b5', 'and', 'eax, 0x7fffffff'), ('0x6f4180ba', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f418330 邻域=[('0x6f418320', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f418323', 'lea', 'eax, [ebp + 8]'), ('0x6f418326', 'push', 'eax'), ('0x6f418327', 'call', '0x6f0528b0'), ('0x6f41832c', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f418334', 'mov', 'eax, dword ptr [eax]'), ('0x6f418336', 'and', 'eax, 0x7fffffff'), ('0x6f41833b', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f4183c3 邻域=[('0x6f4183b3', 'mov', 'dword ptr [ebp + 0xc], eax'), ('0x6f4183b6', 'lea', 'eax, [ebp + 8]'), ('0x6f4183b9', 'push', 'eax'), ('0x6f4183ba', 'call', '0x6f0528b0'), ('0x6f4183bf', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4183c7', 'mov', 'eax, dword ptr [eax]'), ('0x6f4183c9', 'and', 'eax, 0x7fffffff'), ('0x6f4183ce', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f419737 邻域=[('0x6f419727', 'and', 'edi, 1'), ('0x6f41972a', 'push', 'eax'), ('0x6f41972b', 'mov', 'dword ptr [ebp - 8], edi'), ('0x6f41972e', 'call', '0x6f0528b0'), ('0x6f419733', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f41973b', 'mov', 'ebx, dword ptr [esi + 0x30]'), ('0x6f41973e', 'mov', 'eax, dword ptr [eax]'), ('0x6f419740', 'and', 'eax, 0x7fffffff')]
+      站 0x6f41b746 邻域=[('0x6f41b736', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f41b739', 'lea', 'eax, [ebp - 4]'), ('0x6f41b73c', 'push', 'eax'), ('0x6f41b73d', 'call', '0x6f0528b0'), ('0x6f41b742', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f41b74a', 'mov', 'eax, dword ptr [eax]'), ('0x6f41b74c', 'and', 'eax, 0x7fffffff'), ('0x6f41b751', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f41ca4f 邻域=[('0x6f41ca3f', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f41ca42', 'lea', 'eax, [ebp - 8]'), ('0x6f41ca45', 'push', 'eax'), ('0x6f41ca46', 'call', '0x6f0528b0'), ('0x6f41ca4b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f41ca53', 'mov', 'eax, dword ptr [eax]'), ('0x6f41ca55', 'and', 'eax, 0x7fffffff'), ('0x6f41ca5a', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f41cdb1 邻域=[('0x6f41cda1', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f41cda4', 'lea', 'eax, [ebp - 0x10]'), ('0x6f41cda7', 'push', 'eax'), ('0x6f41cda8', 'call', '0x6f0528b0'), ('0x6f41cdad', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f41cdb5', 'mov', 'eax, dword ptr [eax]'), ('0x6f41cdb7', 'and', 'eax, 0x7fffffff'), ('0x6f41cdbc', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f47203a 邻域=[('0x6f47202a', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f47202d', 'lea', 'eax, [ebp - 4]'), ('0x6f472030', 'push', 'eax'), ('0x6f472031', 'call', '0x6f0528b0'), ('0x6f472036', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f47203e', 'mov', 'eax, dword ptr [eax]'), ('0x6f472040', 'and', 'eax, 0x7fffffff'), ('0x6f472045', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4729bf 邻域=[('0x6f4729af', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f4729b2', 'lea', 'eax, [ebp + 8]'), ('0x6f4729b5', 'push', 'eax'), ('0x6f4729b6', 'call', '0x6f0528b0'), ('0x6f4729bb', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4729c3', 'mov', 'eax, dword ptr [eax]'), ('0x6f4729c5', 'and', 'eax, 0x7fffffff'), ('0x6f4729ca', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f475c75 邻域=[('0x6f475c65', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f475c68', 'push', 'eax'), ('0x6f475c69', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f475c6c', 'call', '0x6f0528b0'), ('0x6f475c71', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f475c79', 'mov', 'eax, dword ptr [eax]'), ('0x6f475c7b', 'and', 'eax, 0x7fffffff'), ('0x6f475c80', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f475cd5 邻域=[('0x6f475cc5', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f475cc8', 'push', 'eax'), ('0x6f475cc9', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f475ccc', 'call', '0x6f0528b0'), ('0x6f475cd1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f475cd9', 'mov', 'eax, dword ptr [eax]'), ('0x6f475cdb', 'and', 'eax, 0x7fffffff'), ('0x6f475ce0', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f478811 邻域=[('0x6f478801', 'outsd', 'dx, dword ptr [esi]'), ('0x6f478802', 'lea', 'edx, [ebp + 8]'), ('0x6f478805', 'lea', 'ecx, [ebp - 8]'), ('0x6f478808', 'call', '0x6f0528b0'), ('0x6f47880d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f478815', 'lea', 'ecx, [ebp + 8]'), ('0x6f478818', 'mov', 'eax, dword ptr [eax]'), ('0x6f47881a', 'and', 'eax, 0x7fffffff')]
+      站 0x6f478862 邻域=[('0x6f478852', 'outsd', 'dx, dword ptr [esi]'), ('0x6f478853', 'lea', 'edx, [ebp + 8]'), ('0x6f478856', 'lea', 'ecx, [ebp - 8]'), ('0x6f478859', 'call', '0x6f0528b0'), ('0x6f47885e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f478866', 'lea', 'ecx, [ebp + 8]'), ('0x6f478869', 'mov', 'eax, dword ptr [eax]'), ('0x6f47886b', 'and', 'eax, 0x7fffffff')]
+      站 0x6f47afdf 邻域=[('0x6f47afcf', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f47afd2', 'push', 'eax'), ('0x6f47afd3', 'lea', 'ecx, [ebp - 8]'), ('0x6f47afd6', 'call', '0x6f0528b0'), ('0x6f47afdb', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f47afe3', 'mov', 'eax, dword ptr [eax]'), ('0x6f47afe5', 'and', 'eax, 0x7fffffff'), ('0x6f47afea', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f47b37d 邻域=[('0x6f47b36d', 'mov', 'dword ptr [ebp - 0x14], edx'), ('0x6f47b370', 'lea', 'edx, [ebp - 0x18]'), ('0x6f47b373', 'push', 'eax'), ('0x6f47b374', 'call', '0x6f0528b0'), ('0x6f47b379', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f47b381', 'mov', 'eax, dword ptr [eax]'), ('0x6f47b383', 'and', 'eax, 0x7fffffff'), ('0x6f47b388', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f47b5ec 邻域=[('0x6f47b5dc', 'mov', 'dword ptr [ebp - 0xc], ecx'), ('0x6f47b5df', 'push', 'eax'), ('0x6f47b5e0', 'lea', 'ecx, [ebp - 0x14]'), ('0x6f47b5e3', 'call', '0x6f0528b0'), ('0x6f47b5e8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f47b5f0', 'mov', 'eax, dword ptr [eax]'), ('0x6f47b5f2', 'and', 'eax, 0x7fffffff'), ('0x6f47b5f7', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f47b634 邻域=[('0x6f47b624', 'mov', 'dword ptr [ebp - 0xc], ecx'), ('0x6f47b627', 'push', 'eax'), ('0x6f47b628', 'lea', 'ecx, [ebp - 0x18]'), ('0x6f47b62b', 'call', '0x6f0528b0'), ('0x6f47b630', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f47b638', 'mov', 'eax, dword ptr [eax]'), ('0x6f47b63a', 'and', 'eax, 0x7fffffff'), ('0x6f47b63f', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f47b67c 邻域=[('0x6f47b66c', 'mov', 'dword ptr [ebp - 0xc], ecx'), ('0x6f47b66f', 'push', 'eax'), ('0x6f47b670', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f47b673', 'call', '0x6f0528b0'), ('0x6f47b678', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f47b680', 'mov', 'eax, dword ptr [eax]'), ('0x6f47b682', 'and', 'eax, 0x7fffffff'), ('0x6f47b687', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f47f63f 邻域=[('0x6f47f62f', 'mov', 'dword ptr [ebp - 0x18], ecx'), ('0x6f47f632', 'push', 'eax'), ('0x6f47f633', 'lea', 'ecx, [ebp - 0x30]'), ('0x6f47f636', 'call', '0x6f0528b0'), ('0x6f47f63b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f47f643', 'mov', 'eax, dword ptr [eax]'), ('0x6f47f645', 'and', 'eax, 0x7fffffff'), ('0x6f47f64a', 'mov', 'dword ptr [ebp - 0x14], eax')]
+      站 0x6f495e96 邻域=[('0x6f495e86', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f495e89', 'push', 'eax'), ('0x6f495e8a', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f495e8d', 'call', '0x6f0528b0'), ('0x6f495e92', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f495e9a', 'mov', 'eax, dword ptr [eax]'), ('0x6f495e9c', 'and', 'eax, 0x7fffffff'), ('0x6f495ea1', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f495ef5 邻域=[('0x6f495ee5', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f495ee8', 'push', 'eax'), ('0x6f495ee9', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f495eec', 'call', '0x6f0528b0'), ('0x6f495ef1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f495ef9', 'mov', 'eax, dword ptr [eax]'), ('0x6f495efb', 'and', 'eax, 0x7fffffff'), ('0x6f495f00', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f495f4a 邻域=[('0x6f495f3a', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f495f3d', 'lea', 'eax, [ebp - 4]'), ('0x6f495f40', 'push', 'eax'), ('0x6f495f41', 'call', '0x6f0528b0'), ('0x6f495f46', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f495f4e', 'mov', 'eax, dword ptr [eax]'), ('0x6f495f50', 'and', 'eax, 0x7fffffff'), ('0x6f495f55', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f495fc6 邻域=[('0x6f495fb6', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f495fb9', 'push', 'eax'), ('0x6f495fba', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f495fbd', 'call', '0x6f0528b0'), ('0x6f495fc2', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f495fca', 'mov', 'eax, dword ptr [eax]'), ('0x6f495fcc', 'and', 'eax, 0x7fffffff'), ('0x6f495fd1', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f49b4bd 邻域=[('0x6f49b4ad', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f49b4b0', 'lea', 'eax, [ebp - 4]'), ('0x6f49b4b3', 'push', 'eax'), ('0x6f49b4b4', 'call', '0x6f0528b0'), ('0x6f49b4b9', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f49b4c1', 'mov', 'eax, dword ptr [eax]'), ('0x6f49b4c3', 'and', 'eax, 0x7fffffff'), ('0x6f49b4c8', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4bb26a 邻域=[('0x6f4bb25a', 'mov', 'dword ptr [ebp - 0xc], ecx'), ('0x6f4bb25d', 'push', 'eax'), ('0x6f4bb25e', 'lea', 'ecx, [ebp - 0x18]'), ('0x6f4bb261', 'call', '0x6f0528b0'), ('0x6f4bb266', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4bb26e', 'mov', 'eax, dword ptr [eax]'), ('0x6f4bb270', 'and', 'eax, 0x7fffffff'), ('0x6f4bb275', 'mov', 'dword ptr [ebp - 0x10], eax'), ('0x6f4bb278', 'mov', 'eax, ebx')]
+      站 0x6f4bb2b9 邻域=[('0x6f4bb2a9', 'mov', 'dword ptr [ebp - 0xc], ecx'), ('0x6f4bb2ac', 'push', 'eax'), ('0x6f4bb2ad', 'lea', 'ecx, [ebp - 0x18]'), ('0x6f4bb2b0', 'call', '0x6f0528b0'), ('0x6f4bb2b5', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4bb2bd', 'mov', 'eax, dword ptr [eax]'), ('0x6f4bb2bf', 'and', 'eax, 0x7fffffff'), ('0x6f4bb2c4', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f4c98cf 邻域=[('0x6f4c98bf', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f4c98c2', 'push', 'eax'), ('0x6f4c98c3', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c98c6', 'call', '0x6f0528b0'), ('0x6f4c98cb', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c98d3', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c98d5', 'and', 'eax, 0x7fffffff'), ('0x6f4c98da', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4c9918 邻域=[('0x6f4c9908', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f4c990b', 'push', 'eax'), ('0x6f4c990c', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c990f', 'call', '0x6f0528b0'), ('0x6f4c9914', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c991c', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c991e', 'and', 'eax, 0x7fffffff'), ('0x6f4c9923', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4c998d 邻域=[('0x6f4c997d', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f4c9980', 'push', 'eax'), ('0x6f4c9981', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c9984', 'call', '0x6f0528b0'), ('0x6f4c9989', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9991', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9993', 'and', 'eax, 0x7fffffff'), ('0x6f4c9998', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4c99f5 邻域=[('0x6f4c99e5', 'mov', 'dword ptr [ebp + 0x10], ecx'), ('0x6f4c99e8', 'push', 'eax'), ('0x6f4c99e9', 'lea', 'ecx, [ebp + 8]'), ('0x6f4c99ec', 'call', '0x6f0528b0'), ('0x6f4c99f1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c99f9', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c99fb', 'and', 'eax, 0x7fffffff'), ('0x6f4c9a00', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4c9a7f 邻域=[('0x6f4c9a6f', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f4c9a72', 'push', 'eax'), ('0x6f4c9a73', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c9a76', 'call', '0x6f0528b0'), ('0x6f4c9a7b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9a83', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9a85', 'and', 'eax, 0x7fffffff'), ('0x6f4c9a8a', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4c9ac8 邻域=[('0x6f4c9ab8', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f4c9abb', 'push', 'eax'), ('0x6f4c9abc', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c9abf', 'call', '0x6f0528b0'), ('0x6f4c9ac4', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9acc', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9ace', 'and', 'eax, 0x7fffffff'), ('0x6f4c9ad3', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4c9b3d 邻域=[('0x6f4c9b2d', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f4c9b30', 'push', 'eax'), ('0x6f4c9b31', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c9b34', 'call', '0x6f0528b0'), ('0x6f4c9b39', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9b41', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9b43', 'and', 'eax, 0x7fffffff'), ('0x6f4c9b48', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4c9ba5 邻域=[('0x6f4c9b95', 'mov', 'dword ptr [ebp + 0x10], ecx'), ('0x6f4c9b98', 'push', 'eax'), ('0x6f4c9b99', 'lea', 'ecx, [ebp + 8]'), ('0x6f4c9b9c', 'call', '0x6f0528b0'), ('0x6f4c9ba1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9ba9', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9bab', 'and', 'eax, 0x7fffffff'), ('0x6f4c9bb0', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4c9c3f 邻域=[('0x6f4c9c2f', 'lea', 'ecx, [ebp - 8]'), ('0x6f4c9c32', 'push', 'eax'), ('0x6f4c9c33', 'lea', 'edx, [ebp - 4]'), ('0x6f4c9c36', 'call', '0x6f0528b0'), ('0x6f4c9c3b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9c43', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9c45', 'and', 'eax, 0x7fffffff'), ('0x6f4c9c4a', 'mov', 'dword ptr [ebp + 0x10], eax')]
+      站 0x6f4c9c9d 邻域=[('0x6f4c9c8d', 'mov', 'dword ptr [ebp + 0x10], ecx'), ('0x6f4c9c90', 'push', 'eax'), ('0x6f4c9c91', 'lea', 'ecx, [ebp - 8]'), ('0x6f4c9c94', 'call', '0x6f0528b0'), ('0x6f4c9c99', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9ca1', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9ca3', 'and', 'eax, 0x7fffffff'), ('0x6f4c9ca8', 'mov', 'dword ptr [ebp + 0x10], eax')]
+      站 0x6f4c9d12 邻域=[('0x6f4c9d02', 'mov', 'dword ptr [ebp + 0x10], ecx'), ('0x6f4c9d05', 'push', 'eax'), ('0x6f4c9d06', 'lea', 'ecx, [ebp + 8]'), ('0x6f4c9d09', 'call', '0x6f0528b0'), ('0x6f4c9d0e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9d16', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9d18', 'and', 'eax, 0x7fffffff'), ('0x6f4c9d1d', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4c9d8f 邻域=[('0x6f4c9d7f', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f4c9d82', 'push', 'eax'), ('0x6f4c9d83', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c9d86', 'call', '0x6f0528b0'), ('0x6f4c9d8b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9d93', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9d95', 'and', 'eax, 0x7fffffff'), ('0x6f4c9d9a', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4c9dd8 邻域=[('0x6f4c9dc8', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f4c9dcb', 'push', 'eax'), ('0x6f4c9dcc', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c9dcf', 'call', '0x6f0528b0'), ('0x6f4c9dd4', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9ddc', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9dde', 'and', 'eax, 0x7fffffff'), ('0x6f4c9de3', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4c9e4d 邻域=[('0x6f4c9e3d', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f4c9e40', 'push', 'eax'), ('0x6f4c9e41', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4c9e44', 'call', '0x6f0528b0'), ('0x6f4c9e49', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9e51', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9e53', 'and', 'eax, 0x7fffffff'), ('0x6f4c9e58', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4c9eb5 邻域=[('0x6f4c9ea5', 'mov', 'dword ptr [ebp + 0x10], ecx'), ('0x6f4c9ea8', 'push', 'eax'), ('0x6f4c9ea9', 'lea', 'ecx, [ebp + 8]'), ('0x6f4c9eac', 'call', '0x6f0528b0'), ('0x6f4c9eb1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4c9eb9', 'mov', 'eax, dword ptr [eax]'), ('0x6f4c9ebb', 'and', 'eax, 0x7fffffff'), ('0x6f4c9ec0', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4ca17d 邻域=[('0x6f4ca16d', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f4ca170', 'lea', 'eax, [ebp - 4]'), ('0x6f4ca173', 'push', 'eax'), ('0x6f4ca174', 'call', '0x6f0528b0'), ('0x6f4ca179', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4ca181', 'mov', 'eax, dword ptr [eax]'), ('0x6f4ca183', 'and', 'eax, 0x7fffffff'), ('0x6f4ca188', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4d023d 邻域=[('0x6f4d022d', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f4d0230', 'lea', 'eax, [ebp - 4]'), ('0x6f4d0233', 'push', 'eax'), ('0x6f4d0234', 'call', '0x6f0528b0'), ('0x6f4d0239', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4d0241', 'mov', 'eax, dword ptr [eax]'), ('0x6f4d0243', 'and', 'eax, 0x7fffffff'), ('0x6f4d0248', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4d05b5 邻域=[('0x6f4d05a5', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f4d05a8', 'lea', 'eax, [ebp + 0xc]'), ('0x6f4d05ab', 'push', 'eax'), ('0x6f4d05ac', 'call', '0x6f0528b0'), ('0x6f4d05b1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4d05b9', 'mov', 'eax, dword ptr [eax]'), ('0x6f4d05bb', 'and', 'eax, 0x7fffffff'), ('0x6f4d05c0', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f4d0c3d 邻域=[('0x6f4d0c2d', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f4d0c30', 'lea', 'eax, [ebp - 4]'), ('0x6f4d0c33', 'push', 'eax'), ('0x6f4d0c34', 'call', '0x6f0528b0'), ('0x6f4d0c39', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4d0c41', 'mov', 'eax, dword ptr [eax]'), ('0x6f4d0c43', 'and', 'eax, 0x7fffffff'), ('0x6f4d0c48', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4d2702 邻域=[('0x6f4d26f2', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f4d26f5', 'lea', 'eax, [ebp - 4]'), ('0x6f4d26f8', 'push', 'eax'), ('0x6f4d26f9', 'call', '0x6f0528b0'), ('0x6f4d26fe', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4d2706', 'mov', 'eax, dword ptr [eax]'), ('0x6f4d2708', 'and', 'eax, 0x7fffffff'), ('0x6f4d270d', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4e4f15 邻域=[('0x6f4e4f05', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f4e4f08', 'lea', 'eax, [ebp - 4]'), ('0x6f4e4f0b', 'push', 'eax'), ('0x6f4e4f0c', 'call', '0x6f0528b0'), ('0x6f4e4f11', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4e4f19', 'mov', 'eax, dword ptr [eax]'), ('0x6f4e4f1b', 'and', 'eax, 0x7fffffff'), ('0x6f4e4f20', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4e4fbb 邻域=[('0x6f4e4fab', 'push', '0x6fbb81d4'), ('0x6f4e4fb0', 'mov', 'edx, esi'), ('0x6f4e4fb2', 'call', '0x6f0528b0'), ('0x6f4e4fb7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4e4fbf', 'mov', 'ecx, dword ptr [eax]'), ('0x6f4e4fc1', 'mov', 'eax, dword ptr [ebp + 8]'), ('0x6f4e4fc4', 'and', 'ecx, 0x7fffffff')]
+      站 0x6f4e546e 邻域=[('0x6f4e545e', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f4e5461', 'push', 'eax'), ('0x6f4e5462', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4e5465', 'call', '0x6f0528b0'), ('0x6f4e546a', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4e5472', 'mov', 'eax, dword ptr [eax]'), ('0x6f4e5474', 'and', 'eax, 0x7fffffff'), ('0x6f4e5479', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4eb051 邻域=[('0x6f4eb041', 'jns', '0xbcdca894')]
+      站 0x6f4eb43e 邻域=[('0x6f4eb42e', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f4eb431', 'push', 'eax'), ('0x6f4eb432', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f4eb435', 'call', '0x6f0528b0'), ('0x6f4eb43a', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4eb442', 'mov', 'eax, dword ptr [eax]'), ('0x6f4eb444', 'and', 'eax, 0x7fffffff'), ('0x6f4eb449', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f4eb634 邻域=[('0x6f4eb624', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f4eb627', 'push', 'eax'), ('0x6f4eb628', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f4eb62b', 'call', '0x6f0528b0'), ('0x6f4eb630', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f4eb638', 'mov', 'eax, dword ptr [eax]'), ('0x6f4eb63a', 'and', 'eax, 0x7fffffff'), ('0x6f4eb63f', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5010ea 邻域=[('0x6f5010da', 'mov', 'dword ptr [ebp - 0x14], edx'), ('0x6f5010dd', 'lea', 'edx, [ebp - 0x18]'), ('0x6f5010e0', 'push', 'eax'), ('0x6f5010e1', 'call', '0x6f0528b0'), ('0x6f5010e6', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5010ee', 'mov', 'eax, dword ptr [eax]'), ('0x6f5010f0', 'and', 'eax, 0x7fffffff'), ('0x6f5010f5', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f5088c7 邻域=[('0x6f5088b7', 'push', 'eax'), ('0x6f5088b8', 'lea', 'ecx, [ebp - 0x178]'), ('0x6f5088be', 'call', '0x6f0528b0'), ('0x6f5088c3', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5088cb', 'mov', 'eax, dword ptr [eax]'), ('0x6f5088cd', 'and', 'eax, 0x7fffffff')]
+      站 0x6f508a2c 邻域=[('0x6f508a1c', 'push', 'eax'), ('0x6f508a1d', 'lea', 'ecx, [ebp - 0x178]'), ('0x6f508a23', 'call', '0x6f0528b0'), ('0x6f508a28', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f508a30', 'mov', 'eax, dword ptr [eax]'), ('0x6f508a32', 'and', 'eax, 0x7fffffff')]
+      站 0x6f508b11 邻域=[('0x6f508b01', 'push', 'eax'), ('0x6f508b02', 'lea', 'ecx, [ebp - 0x1b4]'), ('0x6f508b08', 'call', '0x6f0528b0'), ('0x6f508b0d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f508b15', 'mov', 'eax, dword ptr [eax]'), ('0x6f508b17', 'and', 'eax, 0x7fffffff')]
+      站 0x6f508e8c 邻域=[('0x6f508e7c', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f508e7f', 'lea', 'eax, [ebp - 8]'), ('0x6f508e82', 'push', 'eax'), ('0x6f508e83', 'call', '0x6f0528b0'), ('0x6f508e88', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f508e90', 'mov', 'eax, dword ptr [eax]'), ('0x6f508e92', 'and', 'eax, 0x7fffffff'), ('0x6f508e97', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f508fac 邻域=[('0x6f508f9c', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f508f9f', 'lea', 'eax, [ebp - 8]'), ('0x6f508fa2', 'push', 'eax'), ('0x6f508fa3', 'call', '0x6f0528b0'), ('0x6f508fa8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f508fb0', 'mov', 'eax, dword ptr [eax]'), ('0x6f508fb2', 'and', 'eax, 0x7fffffff'), ('0x6f508fb7', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f50960b 邻域=[('0x6f5095fb', 'aam', '0x81'), ('0x6f5095fd', 'mov', 'ebx, 0xfc4d8d6f'), ('0x6f509602', 'call', '0x6f0528b0'), ('0x6f509607', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f50960f', 'mov', 'eax, dword ptr [eax]'), ('0x6f509611', 'and', 'eax, 0x7fffffff'), ('0x6f509616', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f50c545 邻域=[('0x6f50c535', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f50c538', 'lea', 'eax, [ebp - 8]'), ('0x6f50c53b', 'push', 'eax'), ('0x6f50c53c', 'call', '0x6f0528b0'), ('0x6f50c541', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f50c549', 'mov', 'eax, dword ptr [eax]'), ('0x6f50c54b', 'and', 'eax, 0x7fffffff'), ('0x6f50c550', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f50d81b 邻域=[('0x6f50d80b', 'aam', '0x81'), ('0x6f50d80d', 'mov', 'ebx, 0xf04d8d6f'), ('0x6f50d812', 'call', '0x6f0528b0'), ('0x6f50d817', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f50d81f', 'mov', 'eax, dword ptr [eax]'), ('0x6f50d821', 'and', 'eax, 0x7fffffff'), ('0x6f50d826', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f50d850 邻域=[('0x6f50d840', 'aam', '0x81'), ('0x6f50d842', 'mov', 'ebx, 0xf04d8d6f'), ('0x6f50d847', 'call', '0x6f0528b0'), ('0x6f50d84c', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f50d854', 'mov', 'eax, dword ptr [eax]'), ('0x6f50d856', 'and', 'eax, 0x7fffffff'), ('0x6f50d85b', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f50db5a 邻域=[]
+      站 0x6f50e2a9 邻域=[('0x6f50e299', 'mov', 'ebx, ecx'), ('0x6f50e29b', 'mov', 'edi, edx'), ('0x6f50e29d', 'lea', 'ecx, [ebp - 4]'), ('0x6f50e2a0', 'call', '0x6f0528b0'), ('0x6f50e2a5', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f50e2ad', 'mov', 'eax, dword ptr [eax]'), ('0x6f50e2af', 'and', 'eax, 0x7fffffff'), ('0x6f50e2b4', 'mov', 'dword ptr [ebp - 4], eax')]
+      站 0x6f50f404 邻域=[('0x6f50f3f4', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f50f3f7', 'lea', 'eax, [ebp - 4]'), ('0x6f50f3fa', 'push', 'eax'), ('0x6f50f3fb', 'call', '0x6f0528b0'), ('0x6f50f400', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f50f408', 'mov', 'eax, dword ptr [eax]'), ('0x6f50f40a', 'and', 'eax, 0x7fffffff'), ('0x6f50f40f', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f51444f 邻域=[('0x6f51443f', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f514442', 'push', 'eax'), ('0x6f514443', 'lea', 'ecx, [ebp - 8]'), ('0x6f514446', 'call', '0x6f0528b0'), ('0x6f51444b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f514453', 'mov', 'eax, dword ptr [eax]'), ('0x6f514455', 'and', 'eax, 0x7fffffff'), ('0x6f51445a', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5144b1 邻域=[('0x6f5144a1', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5144a4', 'push', 'eax'), ('0x6f5144a5', 'lea', 'ecx, [ebp - 8]'), ('0x6f5144a8', 'call', '0x6f0528b0'), ('0x6f5144ad', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5144b5', 'mov', 'eax, dword ptr [eax]'), ('0x6f5144b7', 'and', 'eax, 0x7fffffff'), ('0x6f5144bc', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5144e6 邻域=[('0x6f5144d6', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f5144d9', 'lea', 'eax, [ebp + 0xc]'), ('0x6f5144dc', 'push', 'eax'), ('0x6f5144dd', 'call', '0x6f0528b0'), ('0x6f5144e2', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5144ea', 'mov', 'eax, dword ptr [eax]'), ('0x6f5144ec', 'and', 'eax, 0x7fffffff'), ('0x6f5144f1', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f520c7a 邻域=[('0x6f520c6a', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f520c6d', 'lea', 'eax, [ebp - 4]'), ('0x6f520c70', 'push', 'eax'), ('0x6f520c71', 'call', '0x6f0528b0'), ('0x6f520c76', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f520c7e', 'mov', 'eax, dword ptr [eax]'), ('0x6f520c80', 'and', 'eax, 0x7fffffff'), ('0x6f520c85', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f525c2a 邻域=[('0x6f525c1a', 'push', 'ss'), ('0x6f525c1b', 'mov', 'dword ptr [ebp + 0x10], edx'), ('0x6f525c1e', 'lea', 'edx, [ebp - 0x18]'), ('0x6f525c21', 'call', '0x6f0528b0'), ('0x6f525c26', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f525c2e', 'mov', 'eax, dword ptr [eax]'), ('0x6f525c30', 'and', 'eax, 0x7fffffff'), ('0x6f525c35', 'mov', 'dword ptr [ebp + 0x10], eax')]
+      站 0x6f525cba 邻域=[('0x6f525caa', 'push', 'ss'), ('0x6f525cab', 'mov', 'dword ptr [ebp + 0x10], edx'), ('0x6f525cae', 'lea', 'edx, [ebp - 0x1c]'), ('0x6f525cb1', 'call', '0x6f0528b0'), ('0x6f525cb6', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f525cbe', 'mov', 'eax, dword ptr [eax]'), ('0x6f525cc0', 'and', 'eax, 0x7fffffff'), ('0x6f525cc5', 'mov', 'dword ptr [ebp + 0x10], eax')]
+      站 0x6f53e60b 邻域=[('0x6f53e5fb', 'ret', ''), ('0x6f53e5fc', 'int3', ''), ('0x6f53e5fd', 'int3', ''), ('0x6f53e5fe', 'int3', ''), ('0x6f53e5ff', 'int3', ''), ('0x6f53e600', 'push', '0'), ('0x6f53e602', 'push', '0'), ('0x6f53e604', 'push', 'ecx'), ('0x6f53e605', 'push', '0xd01c1'), ('0x6f53e60a', 'push', '0x6fb59398'), ('0x6f53e60f', 'add', 'ecx, 0xa4'), ('0x6f53e615', 'call', '0x6f043700'), ('0x6f53e61a', 'ret', '')]
+      站 0x6f53e78b 邻域=[('0x6f53e77b', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f53e77e', 'lea', 'eax, [ebp - 4]'), ('0x6f53e781', 'push', 'eax'), ('0x6f53e782', 'call', '0x6f0528b0'), ('0x6f53e787', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f53e78f', 'mov', 'eax, dword ptr [eax]'), ('0x6f53e791', 'and', 'eax, 0x7fffffff'), ('0x6f53e796', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f53e96a 邻域=[('0x6f53e95a', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f53e95d', 'lea', 'eax, [ebp - 4]'), ('0x6f53e960', 'push', 'eax'), ('0x6f53e961', 'call', '0x6f0528b0'), ('0x6f53e966', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f53e96e', 'mov', 'eax, dword ptr [eax]'), ('0x6f53e970', 'and', 'eax, 0x7fffffff'), ('0x6f53e975', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f54035d 邻域=[('0x6f54034d', 'mov', 'dword ptr [ebp + 0x10], eax'), ('0x6f540350', 'lea', 'eax, [ebp + 8]'), ('0x6f540353', 'push', 'eax'), ('0x6f540354', 'call', '0x6f0528b0'), ('0x6f540359', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f540361', 'mov', 'edi, dword ptr [ebp + 0xc]'), ('0x6f540364', 'mov', 'eax, dword ptr [eax]'), ('0x6f540366', 'and', 'eax, 0x7fffffff')]
+      站 0x6f5403b9 邻域=[('0x6f5403a9', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f5403ac', 'lea', 'eax, [ebp + 0xc]'), ('0x6f5403af', 'push', 'eax'), ('0x6f5403b0', 'call', '0x6f0528b0'), ('0x6f5403b5', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5403bd', 'pop', 'ebx'), ('0x6f5403be', 'mov', 'eax, dword ptr [eax]'), ('0x6f5403c0', 'and', 'eax, 0x7fffffff'), ('0x6f5403c5', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f544588 邻域=[('0x6f544578', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f54457b', 'lea', 'eax, [ebp - 4]'), ('0x6f54457e', 'push', 'eax'), ('0x6f54457f', 'call', '0x6f0528b0'), ('0x6f544584', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f54458c', 'mov', 'eax, dword ptr [eax]'), ('0x6f54458e', 'and', 'eax, 0x7fffffff'), ('0x6f544593', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5445cf 邻域=[('0x6f5445bf', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f5445c2', 'lea', 'eax, [ebp - 8]'), ('0x6f5445c5', 'push', 'eax'), ('0x6f5445c6', 'call', '0x6f0528b0'), ('0x6f5445cb', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5445d3', 'mov', 'eax, dword ptr [eax]'), ('0x6f5445d5', 'and', 'eax, 0x7fffffff'), ('0x6f5445da', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f54e0ed 邻域=[('0x6f54e0dd', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f54e0e0', 'lea', 'eax, [ebp - 4]'), ('0x6f54e0e3', 'push', 'eax'), ('0x6f54e0e4', 'call', '0x6f0528b0'), ('0x6f54e0e9', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f54e0f1', 'mov', 'eax, dword ptr [eax]'), ('0x6f54e0f3', 'and', 'eax, 0x7fffffff'), ('0x6f54e0f8', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f586001 邻域=[('0x6f585ff1', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f585ff4', 'lea', 'ecx, [ebp - 0x14]'), ('0x6f585ff7', 'push', 'eax'), ('0x6f585ff8', 'call', '0x6f0528b0'), ('0x6f585ffd', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f586005', 'mov', 'eax, dword ptr [eax]'), ('0x6f586007', 'and', 'eax, 0x7fffffff'), ('0x6f58600c', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f5886a1 邻域=[('0x6f588691', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f588694', 'push', 'eax'), ('0x6f588695', 'lea', 'ecx, [ebp - 8]'), ('0x6f588698', 'call', '0x6f0528b0'), ('0x6f58869d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5886a5', 'mov', 'eax, dword ptr [eax]'), ('0x6f5886a7', 'and', 'eax, 0x7fffffff'), ('0x6f5886ac', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f588db5 邻域=[('0x6f588da5', 'mov', 'dword ptr [ebp - 0x14], ecx'), ('0x6f588da8', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f588dab', 'push', 'eax'), ('0x6f588dac', 'call', '0x6f0528b0'), ('0x6f588db1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f588db9', 'mov', 'eax, dword ptr [eax]'), ('0x6f588dbb', 'and', 'eax, 0x7fffffff'), ('0x6f588dc0', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f588dfc 邻域=[('0x6f588dec', 'mov', 'dword ptr [ebp - 0x14], eax'), ('0x6f588def', 'lea', 'eax, [ebp - 0x18]'), ('0x6f588df2', 'push', 'eax'), ('0x6f588df3', 'call', '0x6f0528b0'), ('0x6f588df8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f588e00', 'mov', 'eax, dword ptr [eax]'), ('0x6f588e02', 'and', 'eax, 0x7fffffff'), ('0x6f588e07', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f588e52 邻域=[('0x6f588e42', 'mov', 'dword ptr [ebp - 0x14], eax'), ('0x6f588e45', 'lea', 'eax, [ebp - 0x18]'), ('0x6f588e48', 'push', 'eax'), ('0x6f588e49', 'call', '0x6f0528b0'), ('0x6f588e4e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f588e56', 'mov', 'eax, dword ptr [eax]'), ('0x6f588e58', 'and', 'eax, 0x7fffffff'), ('0x6f588e5d', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f588ed2 邻域=[('0x6f588ec2', 'mov', 'dword ptr [ebp - 0x18], eax'), ('0x6f588ec5', 'lea', 'eax, [ebp + 8]'), ('0x6f588ec8', 'push', 'eax'), ('0x6f588ec9', 'call', '0x6f0528b0'), ('0x6f588ece', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f588ed6', 'mov', 'eax, dword ptr [eax]'), ('0x6f588ed8', 'and', 'eax, 0x7fffffff'), ('0x6f588edd', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f5910f0 邻域=[('0x6f5910e0', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f5910e3', 'lea', 'eax, [ebp + 8]'), ('0x6f5910e6', 'push', 'eax'), ('0x6f5910e7', 'call', '0x6f0528b0'), ('0x6f5910ec', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5910f4', 'mov', 'eax, dword ptr [eax]'), ('0x6f5910f6', 'and', 'eax, 0x7fffffff'), ('0x6f5910fb', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f592c5a 邻域=[('0x6f592c4a', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f592c4d', 'lea', 'eax, [ebp - 4]'), ('0x6f592c50', 'push', 'eax'), ('0x6f592c51', 'call', '0x6f0528b0'), ('0x6f592c56', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f592c5e', 'mov', 'eax, dword ptr [eax]'), ('0x6f592c60', 'and', 'eax, 0x7fffffff'), ('0x6f592c65', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5a86a5 邻域=[('0x6f5a8695', 'outsd', 'dx, dword ptr [esi]'), ('0x6f5a8696', 'lea', 'edx, [ebp - 4]'), ('0x6f5a8699', 'lea', 'ecx, [ebp + 8]'), ('0x6f5a869c', 'call', '0x6f0528b0'), ('0x6f5a86a1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5a86a9', 'mov', 'eax, dword ptr [eax]'), ('0x6f5a86ab', 'and', 'eax, 0x7fffffff'), ('0x6f5a86b0', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f5a8a7a 邻域=[('0x6f5a8a6a', 'outsd', 'dx, dword ptr [esi]'), ('0x6f5a8a6b', 'lea', 'edx, [ebp + 8]'), ('0x6f5a8a6e', 'lea', 'ecx, [ebp - 0x18]'), ('0x6f5a8a71', 'call', '0x6f0528b0'), ('0x6f5a8a76', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5a8a7e', 'mov', 'eax, dword ptr [eax]'), ('0x6f5a8a80', 'and', 'eax, 0x7fffffff'), ('0x6f5a8a85', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f5b2d1e 邻域=[('0x6f5b2d0e', 'jns', '0xbce92561')]
+      站 0x6f5bbc2d 邻域=[('0x6f5bbc1d', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f5bbc20', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f5bbc23', 'push', 'eax'), ('0x6f5bbc24', 'call', '0x6f0528b0'), ('0x6f5bbc29', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5bbc31', 'mov', 'eax, dword ptr [eax]'), ('0x6f5bbc33', 'and', 'eax, 0x7fffffff'), ('0x6f5bbc38', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5d19b0 邻域=[('0x6f5d19a0', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f5d19a3', 'push', 'eax'), ('0x6f5d19a4', 'lea', 'ecx, [ebp - 0x14]'), ('0x6f5d19a7', 'call', '0x6f0528b0'), ('0x6f5d19ac', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d19b4', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d19b6', 'and', 'eax, 0x7fffffff'), ('0x6f5d19bb', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5d5538 邻域=[('0x6f5d5528', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d552b', 'push', 'eax'), ('0x6f5d552c', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d552f', 'call', '0x6f0528b0'), ('0x6f5d5534', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d553c', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d553e', 'and', 'eax, 0x7fffffff'), ('0x6f5d5543', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d5592 邻域=[('0x6f5d5582', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d5585', 'push', 'eax'), ('0x6f5d5586', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d5589', 'call', '0x6f0528b0'), ('0x6f5d558e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d5596', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d5598', 'and', 'eax, 0x7fffffff'), ('0x6f5d559d', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d56cb 邻域=[('0x6f5d56bb', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d56be', 'push', 'eax'), ('0x6f5d56bf', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d56c2', 'call', '0x6f0528b0'), ('0x6f5d56c7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d56cf', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d56d1', 'and', 'eax, 0x7fffffff'), ('0x6f5d56d6', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d5725 邻域=[('0x6f5d5715', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d5718', 'push', 'eax'), ('0x6f5d5719', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d571c', 'call', '0x6f0528b0'), ('0x6f5d5721', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d5729', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d572b', 'and', 'eax, 0x7fffffff'), ('0x6f5d5730', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d577f 邻域=[('0x6f5d576f', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d5772', 'push', 'eax'), ('0x6f5d5773', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d5776', 'call', '0x6f0528b0'), ('0x6f5d577b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d5783', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d5785', 'and', 'eax, 0x7fffffff'), ('0x6f5d578a', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d57d9 邻域=[('0x6f5d57c9', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d57cc', 'push', 'eax'), ('0x6f5d57cd', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d57d0', 'call', '0x6f0528b0'), ('0x6f5d57d5', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d57dd', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d57df', 'and', 'eax, 0x7fffffff'), ('0x6f5d57e4', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d5833 邻域=[('0x6f5d5823', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d5826', 'push', 'eax'), ('0x6f5d5827', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d582a', 'call', '0x6f0528b0'), ('0x6f5d582f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d5837', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d5839', 'and', 'eax, 0x7fffffff'), ('0x6f5d583e', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d588e 邻域=[('0x6f5d587e', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f5d5881', 'push', 'eax'), ('0x6f5d5882', 'lea', 'ecx, [ebp + 0x18]'), ('0x6f5d5885', 'call', '0x6f0528b0'), ('0x6f5d588a', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d5892', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d5894', 'and', 'eax, 0x7fffffff'), ('0x6f5d5899', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f5d763e 邻域=[('0x6f5d762e', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f5d7631', 'lea', 'eax, [ebp - 8]'), ('0x6f5d7634', 'push', 'eax'), ('0x6f5d7635', 'call', '0x6f0528b0'), ('0x6f5d763a', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5d7642', 'mov', 'eax, dword ptr [eax]'), ('0x6f5d7644', 'and', 'eax, 0x7fffffff'), ('0x6f5d7649', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f5da6c0 邻域=[('0x6f5da6b0', 'outsd', 'dx, dword ptr [esi]'), ('0x6f5da6b1', 'lea', 'ecx, [ebp - 4]'), ('0x6f5da6b4', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f5da6b7', 'call', '0x6f0528b0'), ('0x6f5da6bc', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5da6c4', 'lea', 'edx, [ebp - 0xc]'), ('0x6f5da6c7', 'xor', 'ebx, ebx'), ('0x6f5da6c9', 'lea', 'ecx, [ebp - 4]')]
+      站 0x6f5da6eb 邻域=[('0x6f5da6db', 'comiss', 'xmm0, dword ptr [ebp - 4]'), ('0x6f5da6df', 'seta', 'bl'), ('0x6f5da6e2', 'call', '0x6f0528b0'), ('0x6f5da6e7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5da6ef', 'mov', 'eax, dword ptr [eax]'), ('0x6f5da6f1', 'and', 'eax, 0x7fffffff'), ('0x6f5da6f6', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f5da6f9', 'xor', 'eax, eax')]
+      站 0x6f5db2c9 邻域=[('0x6f5db2b9', 'mov', 'dword ptr [ebp - 0x48], ecx'), ('0x6f5db2bc', 'lea', 'ecx, [ebp - 0x44]'), ('0x6f5db2bf', 'push', 'eax'), ('0x6f5db2c0', 'call', '0x6f0528b0'), ('0x6f5db2c5', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5db2cd', 'mov', 'eax, dword ptr [eax]'), ('0x6f5db2cf', 'and', 'eax, 0x7fffffff'), ('0x6f5db2d4', 'mov', 'dword ptr [ebp - 0x40], eax')]
+      站 0x6f5dc17e 邻域=[('0x6f5dc16e', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f5dc171', 'push', 'eax'), ('0x6f5dc172', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f5dc175', 'call', '0x6f0528b0'), ('0x6f5dc17a', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5dc182', 'mov', 'eax, dword ptr [eax]'), ('0x6f5dc184', 'and', 'eax, 0x7fffffff'), ('0x6f5dc189', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f5de04b 邻域=[('0x6f5de03b', 'dec', 'ecx'), ('0x6f5de03c', 'cmpsd', 'dword ptr [esi], dword ptr es:[edi]'), ('0x6f5de03d', 'call', 'dword ptr [eax - 0x73]'), ('0x6f5de040', 'dec', 'ebx'), ('0x6f5de041', 'insb', 'byte ptr es:[edi], dx'), ('0x6f5de042', 'call', 'dword ptr [esi]'), ('0x6f5de044', 'mov', 'eax, dword ptr [ebx + 0x70]'), ('0x6f5de047', 'lea', 'edx, [ebp + 8]'), ('0x6f5de04a', 'push', '0x6fb59398'), ('0x6f5de04f', 'lea', 'ecx, [ebp - 8]'), ('0x6f5de052', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f5de055', 'call', '0x6f0528b0')]
+      站 0x6f5de05e 邻域=[('0x6f5de04e', 'outsd', 'dx, dword ptr [esi]'), ('0x6f5de04f', 'lea', 'ecx, [ebp - 8]'), ('0x6f5de052', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f5de055', 'call', '0x6f0528b0'), ('0x6f5de05a', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5de062', 'lea', 'ecx, [ebp + 8]'), ('0x6f5de065', 'push', '1'), ('0x6f5de067', 'mov', 'eax, dword ptr [eax]'), ('0x6f5de069', 'and', 'eax, 0x7fffffff')]
+      站 0x6f5de072 邻域=[('0x6f5de062', 'lea', 'ecx, [ebp + 8]'), ('0x6f5de065', 'push', '1'), ('0x6f5de067', 'mov', 'eax, dword ptr [eax]'), ('0x6f5de069', 'and', 'eax, 0x7fffffff'), ('0x6f5de06e', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f5de071', 'mov', 'eax, 0x6fb59398'), ('0x6f5de076', 'comiss', 'xmm0, dword ptr [ebp - 4]'), ('0x6f5de07a', 'cmovbe', 'eax, ecx'), ('0x6f5de07d', 'lea', 'ecx, [ebp - 4]'), ('0x6f5de080', 'push', 'ecx')]
+      站 0x6f5de0f5 邻域=[('0x6f5de0e5', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f5de0e8', 'push', 'eax'), ('0x6f5de0e9', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f5de0ec', 'call', '0x6f0528b0'), ('0x6f5de0f1', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5de0f9', 'mov', 'eax, dword ptr [eax]'), ('0x6f5de0fb', 'and', 'eax, 0x7fffffff'), ('0x6f5de100', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5de14b 邻域=[('0x6f5de13b', 'outsd', 'dx, dword ptr [esi]'), ('0x6f5de13c', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f5de13f', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f5de142', 'call', '0x6f0528b0'), ('0x6f5de147', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5de14f', 'lea', 'ecx, [ebp + 8]'), ('0x6f5de152', 'push', '1'), ('0x6f5de154', 'mov', 'eax, dword ptr [eax]'), ('0x6f5de156', 'and', 'eax, 0x7fffffff')]
+      站 0x6f5de1af 邻域=[('0x6f5de19f', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f5de1a2', 'push', 'eax'), ('0x6f5de1a3', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f5de1a6', 'call', '0x6f0528b0'), ('0x6f5de1ab', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5de1b3', 'mov', 'eax, dword ptr [eax]'), ('0x6f5de1b5', 'and', 'eax, 0x7fffffff'), ('0x6f5de1ba', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f5e3dd0 邻域=[('0x6f5e3dc0', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f5e3dc3', 'lea', 'eax, [ebp - 8]'), ('0x6f5e3dc6', 'push', 'eax'), ('0x6f5e3dc7', 'call', '0x6f0528b0'), ('0x6f5e3dcc', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5e3dd4', 'pop', 'esi'), ('0x6f5e3dd5', 'mov', 'eax, dword ptr [eax]'), ('0x6f5e3dd7', 'and', 'eax, 0x7fffffff'), ('0x6f5e3ddc', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f5e49fb 邻域=[('0x6f5e49eb', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f5e49ee', 'lea', 'eax, [ebp - 8]'), ('0x6f5e49f1', 'push', 'eax'), ('0x6f5e49f2', 'call', '0x6f0528b0'), ('0x6f5e49f7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5e49ff', 'mov', 'eax, dword ptr [eax]'), ('0x6f5e4a01', 'and', 'eax, 0x7fffffff'), ('0x6f5e4a06', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f5e9793 邻域=[('0x6f5e9783', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f5e9786', 'lea', 'eax, [ebp - 4]'), ('0x6f5e9789', 'push', 'eax'), ('0x6f5e978a', 'call', '0x6f0528b0'), ('0x6f5e978f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5e9797', 'mov', 'eax, dword ptr [eax]'), ('0x6f5e9799', 'and', 'eax, 0x7fffffff'), ('0x6f5e979e', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5e97cf 邻域=[('0x6f5e97bf', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f5e97c2', 'lea', 'eax, [ebp - 8]'), ('0x6f5e97c5', 'push', 'eax'), ('0x6f5e97c6', 'call', '0x6f0528b0'), ('0x6f5e97cb', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5e97d3', 'mov', 'eax, dword ptr [eax]'), ('0x6f5e97d5', 'and', 'eax, 0x7fffffff'), ('0x6f5e97da', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f5ed876 邻域=[('0x6f5ed866', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f5ed869', 'lea', 'eax, [ebp - 8]'), ('0x6f5ed86c', 'push', 'eax'), ('0x6f5ed86d', 'call', '0x6f0528b0'), ('0x6f5ed872', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f5ed87a', 'mov', 'eax, dword ptr [eax]'), ('0x6f5ed87c', 'and', 'eax, 0x7fffffff'), ('0x6f5ed881', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f600eb4 邻域=[('0x6f600ea4', 'mov', 'dword ptr [ebp - 0x18], eax'), ('0x6f600ea7', 'lea', 'eax, [ebp - 0x14]'), ('0x6f600eaa', 'push', 'eax'), ('0x6f600eab', 'call', '0x6f0528b0'), ('0x6f600eb0', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f600eb8', 'mov', 'eax, dword ptr [eax]'), ('0x6f600eba', 'and', 'eax, 0x7fffffff'), ('0x6f600ebf', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f600f0b 邻域=[('0x6f600efb', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f600efe', 'lea', 'eax, [ebp - 4]'), ('0x6f600f01', 'push', 'eax'), ('0x6f600f02', 'call', '0x6f0528b0'), ('0x6f600f07', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f600f0f', 'mov', 'eax, dword ptr [eax]'), ('0x6f600f11', 'and', 'eax, 0x7fffffff'), ('0x6f600f16', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f604853 邻域=[('0x6f604843', 'outsd', 'dx, dword ptr [esi]'), ('0x6f604844', 'lea', 'edx, [ebp - 0x10]'), ('0x6f604847', 'lea', 'ecx, [ebp - 0x24]'), ('0x6f60484a', 'call', '0x6f0528b0'), ('0x6f60484f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f604857', 'mov', 'eax, dword ptr [eax]'), ('0x6f604859', 'and', 'eax, 0x7fffffff'), ('0x6f60485e', 'mov', 'dword ptr [ebp - 0x20], eax')]
+      站 0x6f6069a2 邻域=[('0x6f606992', 'mov', 'dword ptr [ebp + 8], ecx'), ('0x6f606995', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f606998', 'push', 'eax'), ('0x6f606999', 'call', '0x6f0528b0'), ('0x6f60699e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6069a6', 'mov', 'eax, dword ptr [eax]'), ('0x6f6069a8', 'and', 'eax, 0x7fffffff'), ('0x6f6069ad', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f606acc 邻域=[('0x6f606abc', 'mov', 'dword ptr [ebp - 0x10], ecx'), ('0x6f606abf', 'lea', 'ecx, [ebp - 0x20]'), ('0x6f606ac2', 'push', 'eax'), ('0x6f606ac3', 'call', '0x6f0528b0'), ('0x6f606ac8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f606ad0', 'mov', 'eax, dword ptr [eax]'), ('0x6f606ad2', 'and', 'eax, 0x7fffffff'), ('0x6f606ad7', 'mov', 'dword ptr [ebp - 0x14], eax')]
+      站 0x6f606bdc 邻域=[('0x6f606bcc', 'mov', 'dword ptr [ebp - 0x10], ecx'), ('0x6f606bcf', 'lea', 'ecx, [ebp - 0x20]'), ('0x6f606bd2', 'push', 'eax'), ('0x6f606bd3', 'call', '0x6f0528b0'), ('0x6f606bd8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f606be0', 'mov', 'eax, dword ptr [eax]'), ('0x6f606be2', 'and', 'eax, 0x7fffffff'), ('0x6f606be7', 'mov', 'dword ptr [ebp - 0x14], eax')]
+      站 0x6f606d92 邻域=[('0x6f606d82', 'mov', 'dword ptr [ebp - 0x40], ecx'), ('0x6f606d85', 'lea', 'ecx, [ebp - 0x48]'), ('0x6f606d88', 'push', 'eax'), ('0x6f606d89', 'call', '0x6f0528b0'), ('0x6f606d8e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f606d96', 'mov', 'eax, dword ptr [eax]'), ('0x6f606d98', 'and', 'eax, 0x7fffffff'), ('0x6f606d9d', 'mov', 'dword ptr [ebp - 0x40], eax')]
+      站 0x6f61d9a7 邻域=[('0x6f61d997', 'push', 'eax'), ('0x6f61d998', 'lea', 'edx, [ebp - 0x14]'), ('0x6f61d99b', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f61d99e', 'call', '0x6f0528b0'), ('0x6f61d9a3', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f61d9ab', 'mov', 'eax, dword ptr [eax]'), ('0x6f61d9ad', 'and', 'eax, 0x7fffffff'), ('0x6f61d9b2', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f61dba2 邻域=[('0x6f61db92', 'push', 'eax'), ('0x6f61db93', 'lea', 'edx, [ebp - 0x14]'), ('0x6f61db96', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f61db99', 'call', '0x6f0528b0'), ('0x6f61db9e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f61dba6', 'mov', 'ecx, edi'), ('0x6f61dba8', 'mov', 'eax, dword ptr [eax]'), ('0x6f61dbaa', 'and', 'eax, 0x7fffffff'), ('0x6f61dbaf', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f624b33 邻域=[('0x6f624b23', 'mov', 'dword ptr [ebp + 0xc], ecx'), ('0x6f624b26', 'push', 'eax'), ('0x6f624b27', 'lea', 'ecx, [ebp - 4]'), ('0x6f624b2a', 'call', '0x6f0528b0'), ('0x6f624b2f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f624b37', 'mov', 'eax, dword ptr [eax]'), ('0x6f624b39', 'and', 'eax, 0x7fffffff'), ('0x6f624b3e', 'mov', 'dword ptr [ebp + 0x14], eax')]
+      站 0x6f6260ce 邻域=[('0x6f6260be', 'mov', 'dword ptr [ebp - 0x1c], ecx'), ('0x6f6260c1', 'lea', 'ecx, [ebp - 0x2c]'), ('0x6f6260c4', 'push', 'eax'), ('0x6f6260c5', 'call', '0x6f0528b0'), ('0x6f6260ca', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6260d2', 'mov', 'eax, dword ptr [eax]'), ('0x6f6260d4', 'and', 'eax, 0x7fffffff'), ('0x6f6260d9', 'mov', 'dword ptr [ebp - 0x1c], eax')]
+      站 0x6f62f3c0 邻域=[('0x6f62f3b0', 'mov', 'dword ptr [ebp - 0x10], ecx'), ('0x6f62f3b3', 'lea', 'ecx, [ebp - 0x20]'), ('0x6f62f3b6', 'push', 'eax'), ('0x6f62f3b7', 'call', '0x6f0528b0'), ('0x6f62f3bc', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f62f3c4', 'mov', 'eax, dword ptr [eax]'), ('0x6f62f3c6', 'and', 'eax, 0x7fffffff'), ('0x6f62f3cb', 'mov', 'dword ptr [ebp - 0x14], eax')]
+      站 0x6f62f492 邻域=[('0x6f62f482', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f62f485', 'lea', 'eax, [ebp - 4]'), ('0x6f62f488', 'push', 'eax'), ('0x6f62f489', 'call', '0x6f0528b0'), ('0x6f62f48e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f62f496', 'mov', 'eax, dword ptr [eax]'), ('0x6f62f498', 'and', 'eax, 0x7fffffff'), ('0x6f62f49d', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f62f5bc 邻域=[('0x6f62f5ac', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f62f5af', 'lea', 'eax, [ebp - 8]'), ('0x6f62f5b2', 'push', 'eax'), ('0x6f62f5b3', 'call', '0x6f0528b0'), ('0x6f62f5b8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f62f5c0', 'mov', 'eax, dword ptr [eax]'), ('0x6f62f5c2', 'and', 'eax, 0x7fffffff'), ('0x6f62f5c7', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f62f6dc 邻域=[('0x6f62f6cc', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f62f6cf', 'lea', 'eax, [ebp - 8]'), ('0x6f62f6d2', 'push', 'eax'), ('0x6f62f6d3', 'call', '0x6f0528b0'), ('0x6f62f6d8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f62f6e0', 'mov', 'eax, dword ptr [eax]'), ('0x6f62f6e2', 'and', 'eax, 0x7fffffff'), ('0x6f62f6e7', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f639991 邻域=[('0x6f639981', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f639984', 'push', 'eax'), ('0x6f639985', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f639988', 'call', '0x6f0528b0'), ('0x6f63998d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f639995', 'mov', 'eax, dword ptr [eax]'), ('0x6f639997', 'and', 'eax, 0x7fffffff'), ('0x6f63999c', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f639a6b 邻域=[('0x6f639a5b', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f639a5e', 'push', 'eax'), ('0x6f639a5f', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f639a62', 'call', '0x6f0528b0'), ('0x6f639a67', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f639a6f', 'mov', 'eax, dword ptr [eax]'), ('0x6f639a71', 'and', 'eax, 0x7fffffff'), ('0x6f639a76', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f63d774 邻域=[('0x6f63d764', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f63d767', 'push', 'eax'), ('0x6f63d768', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f63d76b', 'call', '0x6f0528b0'), ('0x6f63d770', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f63d778', 'mov', 'eax, dword ptr [eax]'), ('0x6f63d77a', 'and', 'eax, 0x7fffffff'), ('0x6f63d77f', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6498f3 邻域=[('0x6f6498e3', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f6498e6', 'lea', 'eax, [ebp - 8]'), ('0x6f6498e9', 'push', 'eax'), ('0x6f6498ea', 'call', '0x6f0528b0'), ('0x6f6498ef', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6498f7', 'mov', 'eax, dword ptr [eax]'), ('0x6f6498f9', 'and', 'eax, 0x7fffffff'), ('0x6f6498fe', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f64c08b 邻域=[('0x6f64c07b', 'outsd', 'dx, dword ptr [esi]'), ('0x6f64c07c', 'lea', 'edx, [ebp + 8]'), ('0x6f64c07f', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f64c082', 'call', '0x6f0528b0'), ('0x6f64c087', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f64c08f', 'mov', 'eax, dword ptr [eax]'), ('0x6f64c091', 'and', 'eax, 0x7fffffff'), ('0x6f64c096', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f64c0a0 邻域=[('0x6f64c090', 'add', 'byte ptr [0x7fffffff], ah'), ('0x6f64c096', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f64c099', 'comiss', 'xmm0, dword ptr [ebp + 8]'), ('0x6f64c09d', 'jbe', '0x6f64c0af'), ('0x6f64c09f', 'push', '0x6fb59398'), ('0x6f64c0a4', 'lea', 'ecx, [esi + 0x118]'), ('0x6f64c0aa', 'call', '0x6f03afb0')]
+      站 0x6f67805c 邻域=[('0x6f67804c', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f67804f', 'lea', 'eax, [ebp - 4]'), ('0x6f678052', 'push', 'eax'), ('0x6f678053', 'call', '0x6f0528b0'), ('0x6f678058', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f678060', 'mov', 'eax, dword ptr [eax]'), ('0x6f678062', 'and', 'eax, 0x7fffffff'), ('0x6f678067', 'mov', 'dword ptr [ebp + 0x14], eax')]
+      站 0x6f67c812 邻域=[('0x6f67c802', 'mov', 'dword ptr [ebp - 0x18], eax'), ('0x6f67c805', 'lea', 'eax, [ebp - 0x14]'), ('0x6f67c808', 'push', 'eax'), ('0x6f67c809', 'call', '0x6f0528b0'), ('0x6f67c80e', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f67c816', 'mov', 'eax, dword ptr [eax]'), ('0x6f67c818', 'and', 'eax, 0x7fffffff'), ('0x6f67c81d', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f67c87b 邻域=[('0x6f67c86b', 'outsd', 'dx, dword ptr [esi]'), ('0x6f67c86c', 'lea', 'edx, [ebp + 8]'), ('0x6f67c86f', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f67c872', 'call', '0x6f0528b0'), ('0x6f67c877', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f67c87f', 'mov', 'eax, dword ptr [eax]'), ('0x6f67c881', 'and', 'eax, 0x7fffffff'), ('0x6f67c886', 'mov', 'dword ptr [ebp - 0x1c], eax')]
+      站 0x6f6a3021 邻域=[('0x6f6a3011', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f6a3014', 'push', 'eax'), ('0x6f6a3015', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f6a3018', 'call', '0x6f0528b0'), ('0x6f6a301d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6a3025', 'mov', 'eax, dword ptr [eax]'), ('0x6f6a3027', 'and', 'eax, 0x7fffffff'), ('0x6f6a302c', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f6a30fb 邻域=[('0x6f6a30eb', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6a30ee', 'push', 'eax'), ('0x6f6a30ef', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f6a30f2', 'call', '0x6f0528b0'), ('0x6f6a30f7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6a30ff', 'mov', 'eax, dword ptr [eax]'), ('0x6f6a3101', 'and', 'eax, 0x7fffffff'), ('0x6f6a3106', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f6a6084 邻域=[('0x6f6a6074', 'mov', 'dword ptr [ebp - 4], eax'), ('0x6f6a6077', 'lea', 'eax, [ebp - 4]'), ('0x6f6a607a', 'push', 'eax'), ('0x6f6a607b', 'call', '0x6f0528b0'), ('0x6f6a6080', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6a6088', 'mov', 'eax, dword ptr [eax]'), ('0x6f6a608a', 'and', 'eax, 0x7fffffff'), ('0x6f6a608f', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6a664f 邻域=[('0x6f6a663f', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6a6642', 'push', 'eax'), ('0x6f6a6643', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f6a6646', 'call', '0x6f0528b0'), ('0x6f6a664b', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6a6653', 'mov', 'eax, dword ptr [eax]'), ('0x6f6a6655', 'and', 'eax, 0x7fffffff'), ('0x6f6a665a', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6af204 邻域=[('0x6f6af1f4', 'mov', 'dword ptr [ebp - 0x10], eax'), ('0x6f6af1f7', 'lea', 'eax, [ebp + 8]'), ('0x6f6af1fa', 'push', 'eax'), ('0x6f6af1fb', 'call', '0x6f0528b0'), ('0x6f6af200', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6af208', 'mov', 'eax, dword ptr [eax]'), ('0x6f6af20a', 'and', 'eax, 0x7fffffff'), ('0x6f6af20f', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6af273 邻域=[('0x6f6af263', 'in', 'al, 0x8b'), ('0x6f6af265', 'inc', 'ebx'), ('0x6f6af266', 'inc', 'esp'), ('0x6f6af267', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f6af26a', 'call', '0x6f0528b0'), ('0x6f6af26f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6af277', 'mov', 'eax, dword ptr [eax]'), ('0x6f6af279', 'and', 'eax, 0x7fffffff'), ('0x6f6af27e', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6af3c0 邻域=[('0x6f6af3b0', 'mov', 'dword ptr [ebp - 0x14], eax'), ('0x6f6af3b3', 'lea', 'eax, [ebp + 8]'), ('0x6f6af3b6', 'push', 'eax'), ('0x6f6af3b7', 'call', '0x6f0528b0'), ('0x6f6af3bc', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6af3c4', 'mov', 'eax, dword ptr [eax]'), ('0x6f6af3c6', 'and', 'eax, 0x7fffffff'), ('0x6f6af3cb', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6af430 邻域=[('0x6f6af420', 'in', 'al, 0x8b'), ('0x6f6af422', 'inc', 'edi'), ('0x6f6af423', 'inc', 'esp'), ('0x6f6af424', 'mov', 'dword ptr [ebp + 8], eax'), ('0x6f6af427', 'call', '0x6f0528b0'), ('0x6f6af42c', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6af434', 'mov', 'eax, dword ptr [eax]'), ('0x6f6af436', 'and', 'eax, 0x7fffffff'), ('0x6f6af43b', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6b17c7 邻域=[('0x6f6b17b7', 'mov', 'dword ptr [ebp - 0x18], ecx'), ('0x6f6b17ba', 'lea', 'ecx, [ebp - 0x28]'), ('0x6f6b17bd', 'push', 'eax'), ('0x6f6b17be', 'call', '0x6f0528b0'), ('0x6f6b17c3', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b17cb', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b17cd', 'and', 'eax, 0x7fffffff'), ('0x6f6b17d2', 'mov', 'dword ptr [ebp - 0x24], eax')]
+      站 0x6f6b17fd 邻域=[('0x6f6b17ed', 'mov', 'dword ptr [ebp - 0x24], ecx'), ('0x6f6b17f0', 'lea', 'ecx, [ebp - 0x28]'), ('0x6f6b17f3', 'push', 'eax'), ('0x6f6b17f4', 'call', '0x6f0528b0'), ('0x6f6b17f9', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b1801', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b1803', 'and', 'eax, 0x7fffffff'), ('0x6f6b1808', 'mov', 'dword ptr [ebp - 0x24], eax')]
+      站 0x6f6b1f48 邻域=[('0x6f6b1f38', 'mov', 'dword ptr [ebp - 4], 1'), ('0x6f6b1f3f', 'call', '0x6f0528b0'), ('0x6f6b1f44', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b1f4c', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b1f4e', 'and', 'eax, 0x7fffffff'), ('0x6f6b1f53', 'mov', 'dword ptr [ebp - 0x20], eax')]
+      站 0x6f6b24dc 邻域=[('0x6f6b24cc', 'inc', 'ebp'), ('0x6f6b24cd', 'clc', ''), ('0x6f6b24ce', 'lea', 'eax, [ebp - 4]'), ('0x6f6b24d1', 'push', 'edi'), ('0x6f6b24d2', 'push', 'eax'), ('0x6f6b24d3', 'call', '0x6f0528b0'), ('0x6f6b24d8', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b24e0', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b24e2', 'and', 'eax, 0x7fffffff'), ('0x6f6b24e7', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f6b2544 邻域=[('0x6f6b2534', 'outsd', 'dx, dword ptr [esi]'), ('0x6f6b2535', 'lea', 'ecx, [ebp - 0x14]'), ('0x6f6b2538', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f6b253b', 'call', '0x6f0528b0'), ('0x6f6b2540', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b2548', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b254a', 'and', 'eax, 0x7fffffff'), ('0x6f6b254f', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b2729 邻域=[('0x6f6b2719', 'mov', 'dword ptr [ebp - 0x18], ecx'), ('0x6f6b271c', 'lea', 'ecx, [ebp - 0x30]'), ('0x6f6b271f', 'push', 'eax'), ('0x6f6b2720', 'call', '0x6f0528b0'), ('0x6f6b2725', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b272d', 'mov', 'ecx, edi'), ('0x6f6b272f', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b2731', 'and', 'eax, 0x7fffffff'), ('0x6f6b2736', 'mov', 'dword ptr [ebp - 0x1c], eax')]
+      站 0x6f6b2a33 邻域=[('0x6f6b2a23', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f6b2a26', 'push', 'eax'), ('0x6f6b2a27', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f6b2a2a', 'call', '0x6f0528b0'), ('0x6f6b2a2f', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b2a37', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b2a39', 'and', 'eax, 0x7fffffff'), ('0x6f6b2a3e', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b2a84 邻域=[('0x6f6b2a74', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f6b2a77', 'push', 'eax'), ('0x6f6b2a78', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f6b2a7b', 'call', '0x6f0528b0'), ('0x6f6b2a80', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b2a88', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b2a8a', 'and', 'eax, 0x7fffffff'), ('0x6f6b2a8f', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b4c14 邻域=[('0x6f6b4c04', 'mov', 'dword ptr [ebp - 0xc], eax'), ('0x6f6b4c07', 'lea', 'eax, [ebp - 8]'), ('0x6f6b4c0a', 'push', 'eax'), ('0x6f6b4c0b', 'call', '0x6f0528b0'), ('0x6f6b4c10', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b4c18', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b4c1a', 'and', 'eax, 0x7fffffff'), ('0x6f6b4c1f', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b4c49 邻域=[('0x6f6b4c39', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f6b4c3c', 'lea', 'eax, [ebp - 0xc]'), ('0x6f6b4c3f', 'push', 'eax'), ('0x6f6b4c40', 'call', '0x6f0528b0'), ('0x6f6b4c45', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b4c4d', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b4c4f', 'and', 'eax, 0x7fffffff'), ('0x6f6b4c54', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b4c81 邻域=[('0x6f6b4c71', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f6b4c74', 'lea', 'eax, [ebp - 0xc]'), ('0x6f6b4c77', 'push', 'eax'), ('0x6f6b4c78', 'call', '0x6f0528b0'), ('0x6f6b4c7d', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b4c85', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b4c87', 'and', 'eax, 0x7fffffff'), ('0x6f6b4c8c', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b4cff 邻域=[('0x6f6b4cef', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f6b4cf2', 'push', 'eax'), ('0x6f6b4cf3', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f6b4cf6', 'call', '0x6f0528b0'), ('0x6f6b4cfb', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b4d03', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b4d05', 'and', 'eax, 0x7fffffff'), ('0x6f6b4d0a', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b4d50 邻域=[('0x6f6b4d40', 'mov', 'dword ptr [ebp - 8], ecx'), ('0x6f6b4d43', 'push', 'eax'), ('0x6f6b4d44', 'lea', 'ecx, [ebp - 0x10]'), ('0x6f6b4d47', 'call', '0x6f0528b0'), ('0x6f6b4d4c', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b4d54', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b4d56', 'and', 'eax, 0x7fffffff'), ('0x6f6b4d5b', 'mov', 'dword ptr [ebp - 0xc], eax')]
+      站 0x6f6b6f74 邻域=[('0x6f6b6f64', 'mov', 'dword ptr [ebp - 4], 0xffffffff'), ('0x6f6b6f6b', 'call', '0x6f0528b0'), ('0x6f6b6f70', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b6f78', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b6f7a', 'and', 'eax, 0x7fffffff'), ('0x6f6b6f7f', 'mov', 'dword ptr [ebp + 0xc], eax')]
+      站 0x6f6b8dbf 邻域=[('0x6f6b8daf', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6b8db2', 'push', 'eax'), ('0x6f6b8db3', 'lea', 'ecx, [ebp - 8]'), ('0x6f6b8db6', 'call', '0x6f0528b0'), ('0x6f6b8dbb', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b8dc3', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b8dc5', 'and', 'eax, 0x7fffffff'), ('0x6f6b8dca', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6b8e36 邻域=[('0x6f6b8e26', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6b8e29', 'push', 'eax'), ('0x6f6b8e2a', 'lea', 'ecx, [ebp - 8]'), ('0x6f6b8e2d', 'call', '0x6f0528b0'), ('0x6f6b8e32', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b8e3a', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b8e3c', 'and', 'eax, 0x7fffffff'), ('0x6f6b8e41', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6b90df 邻域=[('0x6f6b90cf', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6b90d2', 'push', 'eax'), ('0x6f6b90d3', 'lea', 'ecx, [ebp - 8]'), ('0x6f6b90d6', 'call', '0x6f0528b0'), ('0x6f6b90db', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b90e3', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b90e5', 'and', 'eax, 0x7fffffff'), ('0x6f6b90ea', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6b9156 邻域=[('0x6f6b9146', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6b9149', 'push', 'eax'), ('0x6f6b914a', 'lea', 'ecx, [ebp - 8]'), ('0x6f6b914d', 'call', '0x6f0528b0'), ('0x6f6b9152', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6b915a', 'mov', 'eax, dword ptr [eax]'), ('0x6f6b915c', 'and', 'eax, 0x7fffffff'), ('0x6f6b9161', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6bbfcb 邻域=[('0x6f6bbfbb', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6bbfbe', 'push', 'eax'), ('0x6f6bbfbf', 'lea', 'ecx, [ebp - 0xc]'), ('0x6f6bbfc2', 'call', '0x6f0528b0'), ('0x6f6bbfc7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6bbfcf', 'mov', 'eax, dword ptr [eax]'), ('0x6f6bbfd1', 'and', 'eax, 0x7fffffff'), ('0x6f6bbfd6', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f6bc2ab 邻域=[('0x6f6bc29b', 'mov', 'dword ptr [ebp - 4], ecx'), ('0x6f6bc29e', 'push', 'eax'), ('0x6f6bc29f', 'lea', 'ecx, [ebp - 8]'), ('0x6f6bc2a2', 'call', '0x6f0528b0'), ('0x6f6bc2a7', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6bc2af', 'mov', 'eax, dword ptr [eax]'), ('0x6f6bc2b1', 'and', 'eax, 0x7fffffff'), ('0x6f6bc2b6', 'mov', 'dword ptr [ebp + 8], eax')]
+      站 0x6f6bc797 邻域=[('0x6f6bc787', 'mov', 'dword ptr [ebp - 0x20], ecx'), ('0x6f6bc78a', 'push', 'eax'), ('0x6f6bc78b', 'lea', 'ecx, [ebp - 0x24]'), ('0x6f6bc78e', 'call', '0x6f0528b0'), ('0x6f6bc793', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f6bc79b', 'mov', 'eax, dword ptr [eax]'), ('0x6f6bc79d', 'and', 'eax, 0x7fffffff'), ('0x6f6bc7a2', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f773ef5 邻域=[('0x6f773ee5', 'lea', 'ecx, [ebp + 0xc]'), ('0x6f773ee8', 'call', '0x6f0529d0'), ('0x6f773eed', 'movss', 'xmm0, dword ptr [ebp + 0xc]'), ('0x6f773ef2', 'comiss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f773ef9', 'pop', 'edi'), ('0x6f773efa', 'pop', 'esi'), ('0x6f773efb', 'jbe', '0x6f773f1f'), ('0x6f773efd', 'lea', 'ecx, [ebp - 0x1c]'), ('0x6f773f00', 'call', '0x6f773db0')]
+      站 0x6f893c47 邻域=[('0x6f893c37', 'call', '0x6f0434f0'), ('0x6f893c3c', 'push', '0'), ('0x6f893c3e', 'push', '0'), ('0x6f893c40', 'push', 'ebx'), ('0x6f893c41', 'push', '0xd01bf'), ('0x6f893c46', 'push', '0x6fb59398'), ('0x6f893c4b', 'lea', 'ecx, [ebx + 0x6c]'), ('0x6f893c4e', 'call', '0x6f043700'), ('0x6f893c53', 'mov', 'ebx, dword ptr [ebp + 8]')]
+      站 0x6f89a61b 邻域=[('0x6f89a60b', 'lea', 'eax, [ebp - 0x1c]'), ('0x6f89a60e', 'mov', 'dword ptr [ebp - 0x1c], esi'), ('0x6f89a611', 'push', 'eax'), ('0x6f89a612', 'call', '0x6f0528b0'), ('0x6f89a617', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f89a61f', 'mov', 'eax, dword ptr [eax]'), ('0x6f89a621', 'and', 'eax, 0x7fffffff'), ('0x6f89a626', 'mov', 'dword ptr [ebp - 0x20], eax')]
+      站 0x6f89aff7 邻域=[('0x6f89afe7', 'mov', 'dword ptr [ebp - 0xc], esi'), ('0x6f89afea', 'push', 'eax'), ('0x6f89afeb', 'lea', 'ecx, [ebp - 0x14]'), ('0x6f89afee', 'call', '0x6f0528b0'), ('0x6f89aff3', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f89affb', 'mov', 'eax, dword ptr [eax]'), ('0x6f89affd', 'and', 'eax, 0x7fffffff'), ('0x6f89b002', 'mov', 'dword ptr [ebp - 0x10], eax')]
+      站 0x6f89f744 邻域=[('0x6f89f734', 'mov', 'dword ptr [ebp - 0x34], eax'), ('0x6f89f737', 'lea', 'eax, [ebp - 0x30]'), ('0x6f89f73a', 'push', 'eax'), ('0x6f89f73b', 'call', '0x6f0528b0'), ('0x6f89f740', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f89f748', 'mov', 'eax, dword ptr [eax]'), ('0x6f89f74a', 'and', 'eax, 0x7fffffff'), ('0x6f89f74f', 'mov', 'dword ptr [ebp - 0x24], eax')]
+      站 0x6f8a283a 邻域=[('0x6f8a282a', 'mov', 'dword ptr [ebp - 0x18], eax'), ('0x6f8a282d', 'lea', 'eax, [ebp - 0x14]'), ('0x6f8a2830', 'push', 'eax'), ('0x6f8a2831', 'call', '0x6f0528b0'), ('0x6f8a2836', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8a283e', 'mov', 'eax, dword ptr [eax]'), ('0x6f8a2840', 'and', 'eax, 0x7fffffff'), ('0x6f8a2845', 'mov', 'dword ptr [ebp - 0x18], eax')]
+      站 0x6f8a4035 邻域=[('0x6f8a4025', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f8a4028', 'lea', 'eax, [ebp - 4]'), ('0x6f8a402b', 'push', 'eax'), ('0x6f8a402c', 'call', '0x6f0528b0'), ('0x6f8a4031', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8a4039', 'mov', 'eax, dword ptr [eax]'), ('0x6f8a403b', 'and', 'eax, 0x7fffffff'), ('0x6f8a4040', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f8a4084 邻域=[('0x6f8a4074', 'mov', 'dword ptr [ebp - 8], eax'), ('0x6f8a4077', 'lea', 'eax, [ebp - 4]'), ('0x6f8a407a', 'push', 'eax'), ('0x6f8a407b', 'call', '0x6f0528b0'), ('0x6f8a4080', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8a4088', 'mov', 'eax, dword ptr [eax]'), ('0x6f8a408a', 'and', 'eax, 0x7fffffff'), ('0x6f8a408f', 'mov', 'dword ptr [ebp - 8], eax')]
+      站 0x6f8a94b1 邻域=[('0x6f8a94a1', 'mov', 'dword ptr [ebp + 0x10], eax'), ('0x6f8a94a4', 'lea', 'eax, [ebp + 0x14]'), ('0x6f8a94a7', 'push', 'eax'), ('0x6f8a94a8', 'call', '0x6f0528b0'), ('0x6f8a94ad', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8a94b5', 'mov', 'eax, dword ptr [eax]'), ('0x6f8a94b7', 'and', 'eax, 0x7fffffff'), ('0x6f8a94bc', 'mov', 'dword ptr [ebp + 0x14], eax')]
+      站 0x6f8a94e6 邻域=[('0x6f8a94d6', 'mov', 'dword ptr [ebp + 0x10], eax'), ('0x6f8a94d9', 'lea', 'eax, [ebp + 0x14]'), ('0x6f8a94dc', 'push', 'eax'), ('0x6f8a94dd', 'call', '0x6f0528b0'), ('0x6f8a94e2', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8a94ea', 'mov', 'eax, dword ptr [eax]'), ('0x6f8a94ec', 'and', 'eax, 0x7fffffff'), ('0x6f8a94f1', 'mov', 'dword ptr [ebp + 0x14], eax')]
+      站 0x6f8a9d8b 邻域=[('0x6f8a9d7b', 'mov', 'dword ptr [ebp - 0x1c], ecx'), ('0x6f8a9d7e', 'lea', 'ecx, [ebp - 0x18]'), ('0x6f8a9d81', 'push', 'eax'), ('0x6f8a9d82', 'call', '0x6f0528b0'), ('0x6f8a9d87', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8a9d8f', 'mov', 'eax, dword ptr [eax]'), ('0x6f8a9d91', 'and', 'eax, 0x7fffffff'), ('0x6f8a9d96', 'mov', 'dword ptr [ebp - 0x20], eax')]
+      站 0x6f8a9dc4 邻域=[('0x6f8a9db4', 'mov', 'dword ptr [ebp - 0x1c], ecx'), ('0x6f8a9db7', 'lea', 'ecx, [ebp - 0x18]'), ('0x6f8a9dba', 'push', 'eax'), ('0x6f8a9dbb', 'call', '0x6f0528b0'), ('0x6f8a9dc0', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8a9dc8', 'mov', 'eax, dword ptr [eax]'), ('0x6f8a9dca', 'and', 'eax, 0x7fffffff'), ('0x6f8a9dcf', 'mov', 'dword ptr [ebp - 0x20], eax')]
+      站 0x6f8abae9 邻域=[('0x6f8abad9', 'mov', 'dword ptr [ebp - 0x64], eax'), ('0x6f8abadc', 'lea', 'eax, [ebp - 0x14]'), ('0x6f8abadf', 'push', 'eax'), ('0x6f8abae0', 'call', '0x6f0528b0'), ('0x6f8abae5', 'movss', 'xmm0, dword ptr [0x6fb59398]'), ('0x6f8abaed', 'mov', 'eax, dword ptr [eax]'), ('0x6f8abaef', 'and', 'eax, 0x7fffffff'), ('0x6f8abaf4', 'mov', 'dword ptr [ebp - 0x64], eax')]
+    0x6fb59398 初始化器候选（同带 0x6fbb81xx 形扫描略——值在 raw 即静态初始化）
+  [⑦E8 调用者面]
+  [FUN_6f472930] 0x6f472930：E8 调用者 4 站=['0x6f405fcb', '0x6f472c5d', '0x6f473067', '0x6f473b4b']；E9 尾跳 0 站=[]
+-- C ③⑧效果注册表/派发面 --
+[PASS] C.'Xbli'(0x58626c69) 全 .text imm 站恰 3（EV2 锚=getter×2＋注册站）  站=['0x6f472d61', '0x6f472d91', '0x6f4730bd']
+  [FUN_6f473080 全体（生成器带内 19 条体）] 体=[0x6f473080,0x6f4730a5) 19 条 末=[pop ebp；ret 4]
+    0x6f473080: push ebp
+    0x6f473081: mov ebp, esp
+    0x6f473083: push esi
+    0x6f473084: mov esi, dword ptr [ebp + 8]
+    0x6f473087: push edi
+    0x6f473088: mov edi, ecx
+    0x6f47308a: mov ecx, esi
+    0x6f47308c: push 0
+    0x6f47308e: mov eax, dword ptr [esi]
+    0x6f473090: call dword ptr [eax + 4]
+    0x6f473093: push 0
+    0x6f473095: push 0
+    0x6f473097: push esi
+    0x6f473098: mov ecx, edi
+    0x6f47309a: call 0x6f04d1f0
+    0x6f47309f: pop edi
+    0x6f4730a0: pop esi
+    0x6f4730a1: pop ebp
+    0x6f4730a2: ret 4
+  [③注册桩 0x6f4730b0（无序言碎片；FUN_6f473080 体止 0x6f4730a4）全体]
+  [注册桩] 体=[0x6f4730b0,0x6f4730c7) 6 条 末=[call 0x6f0308c0；ret ]
+    0x6f4730b0: push 0x6fbe7988
+    0x6f4730b5: call 0x6f0219a0
+    0x6f4730ba: mov edx, eax
+    0x6f4730bc: mov ecx, 0x58626c69
+    0x6f4730c1: call 0x6f0308c0
+    0x6f4730c6: ret 
+[PASS] C.③注册桩序列钉形 push 工厂→call 0x6f0219a0(常量 getter 0x2b773361)→mov ecx,'Xbli'→call 0x6f0308c0（E-0211 boot 注册形）  0x6f0308c0=Agile tag 注册站（ECX=own tag/EDX=父 tag/栈参=对象引用；节点 {+0x70=域对象,+0x78=父tag}＝E-0239 §2）；0x6f0219a0 体=mov eax,0x2b773361;ret＝父 tag 常量 getter（形同 E-0239 'aga' getter）
+    0x6f4730b0/0x6f473080/0x6f472c80 引用通道（E8/E9/全文件 imm）：
+      [注册桩] 0x6f4730b0：E8=1 ['0x6f4695ee']；E9=0；全文件 imm=0 []
+      [FUN_6f473080] 0x6f473080：E8=0 []；E9=0；全文件 imm=0 []
+      [create 槽] 0x6f472c80：E8=0 []；E9=0；全文件 imm=1 [('0x9ad098', '0x6f9adc98')]
+    生成器 vt 0x6f9adc98 slot12..19：
+      slot12 (+0x30) = 0x6f472b50
+      slot13 (+0x34) = 0x6f472110
+      slot14 (+0x38) = 0x6f472140
+      slot15 (+0x3c) = 0x6f038bb0
+      slot16 (+0x40) = 0x6f038ba0
+      slot17 (+0x44) = 0x6f472bb0
+      slot18 (+0x48) = 0x6f4730d0
+      slot19 (+0x4c) = 0x6f472f00
+  [③⑧E8 调用者面]
+  [FUN_6f473080（注册体）] 0x6f473080：E8 调用者 0 站=[]；E9 尾跳 0 站=[]
+  [FUN_6f472d80（工厂单例 getter）] 0x6f472d80：E8 调用者 3 站=['0x6f472a99', '0x6f472b95', '0x6f472ca6']；E9 尾跳 0 站=[]
+  [FUN_6f472d90（'Xbli' tag getter）] 0x6f472d90：E8 调用者 0 站=[]；E9 尾跳 0 站=[]
+  [FUN_6f472d60（同值双体 getter）] 0x6f472d60：E8 调用者 15 站=['0x6f3c75cf', '0x6f3d2aaf', '0x6f3e6455', '0x6f3e6464', '0x6f3e649a', '0x6f3ea4db', '0x6f3ea4ea', '0x6f3ea517', '0x6f3fdae2', '0x6f3fdaf1', '0x6f3fdb1e', '0x6f4722fb', '0x6f472511', '0x6f472857', '0x6f472ae9']；E9 尾跳 0 站=[]
+  [FUN_6f472d70（0x6f9add20 类记录 getter）] 0x6f472d70：E8 调用者 0 站=[]；E9 尾跳 0 站=[]
+  [0x6f0219a0] 0x6f0219a0：E8 调用者 56 站=['0x6f1d301f', '0x6f1d779f', '0x6f1f2b45', '0x6f1f2bc5', '0x6f2268d5', '0x6f2268f5', '0x6f226935', '0x6f226995', '0x6f2269b5', '0x6f2269d5', '0x6f2269f5', '0x6f226a15', '0x6f226a55', '0x6f226a75', '0x6f226a95', '0x6f226ab5', '0x6f226ad5', '0x6f226af5', '0x6f226b15', '0x6f226b35', '0x6f226b55', '0x6f226b75', '0x6f226b95', '0x6f226bb5', '0x6f24b8e5', '0x6f260445', '0x6f260505', '0x6f26c3e5', '0x6f27b735', '0x6f27b755', '0x6f27b775', '0x6f27b795', '0x6f4730b5', '0x6f4cab05', '0x6f4cb0a5', '0x6f4cb125', '0x6f503ab5', '0x6f548275', '0x6f5d68a5', '0x6f631d85', '0x6f6766b5', '0x6f6766d5', '0x6f6767b5', '0x6f676bf5', '0x6f6973c5', '0x6f6a1155', '0x6f6ad4b5', '0x6f6b8365', '0x6f6b8425', '0x6f6bbeb5', '0x6f892d45', '0x6f892d65', '0x6f89e905', '0x6f89e925', '0x6f89e945', '0x6f8a33f5']；E9 尾跳 0 站=[]
+  [FUN_6f472c80（create 槽；EV2 零 E8 复验）] 0x6f472c80：E8 调用者 0 站=[]；E9 尾跳 0 站=[]
+    0x6fbe7988 全 .text imm 站（含非 call 引用）：
+      站 0x6f00b338
+      站 0x6f472d81
+      站 0x6f4730b1
+    生成器 vt 0x6f9adc98 前 12 槽：
+      slot0 (+0x00) = 0x6f472c80
+      slot1 (+0x04) = 0x6f472b80
+      slot2 (+0x08) = 0x6f472a90
+      slot3 (+0x0c) = 0x6fa90670
+      slot4 (+0x10) = 0x6f0218c0
+      slot5 (+0x14) = 0x6f472080
+      slot6 (+0x18) = 0x6f056af0
+      slot7 (+0x1c) = 0x6f473050
+      slot8 (+0x20) = 0x6f0562e0
+      slot9 (+0x24) = 0x6f056300
+      slot10 (+0x28) = 0x6f038eb0
+      slot11 (+0x2c) = 0x6f472d90
+  [0x6f0219a0 全体（父 tag 常量 getter）] 体=[0x6f0219a0,0x6f0219a6) 2 条 末=[mov eax, 0x2b773361；ret ]
+    0x6f0219a0: mov eax, 0x2b773361
+    0x6f0219a5: ret 
+  [③注册桩调用者 0x6f4695ee 站窗（E-0333 5 字节步距纯 call 带核对）]
+[PASS] C.③0x6f4695ee ∈ E-0333 0x6f469571 起 5 字节步距纯 call 带（delta 恰 5 的倍数）  delta=0x7d=25×5；真派发方=FUN_6f1c9460 域选择子带（E-0333 在档，勿按线性解码伪宿主归属）
+    0x6f4695ee: call 0x6f4730b0
+    0x6f4695f3: call 0x6f50c860
+    0x6f4695f8: call 0x6f40dde0
+    0x6f4695fd: call 0x6f40ddc0
+    0x6f469602: call 0x6f40dda0
+    0x6f469607: call 0x6f40dea0
+    0x6f46960c: call 0x6f40de80
+    0x6f469611: call 0x6f40de60
+    0x6f469616: call 0x6f40de40
+  [FUN_6f1012b0 全体（Agile 借出链核；0x6fbc5fb0 读站）] 体=[0x6f1012b0,0x6f1012eb) 30 条 末=[pop ebp；ret 4]
+    0x6f1012b0: push ebp
+    0x6f1012b1: mov ebp, esp
+    0x6f1012b3: mov eax, dword ptr [0x6fbc5fb0]
+    0x6f1012b8: push ebx
+    0x6f1012b9: push esi
+    0x6f1012ba: mov esi, edx
+    0x6f1012bc: mov ebx, ecx
+    0x6f1012be: mov eax, dword ptr [eax + 0x10]
+    0x6f1012c1: xor edx, edx
+    0x6f1012c3: push edi
+    0x6f1012c4: call eax
+    0x6f1012c6: mov edi, eax
+    0x6f1012c8: test esi, esi
+    0x6f1012ca: je 0x6f1012d4
+    0x6f1012cc: mov edx, dword ptr [edi]
+    0x6f1012ce: mov ecx, edi
+    0x6f1012d0: push ebx
+    0x6f1012d1: call dword ptr [edx + 0xc]
+    0x6f1012d4: cmp dword ptr [ebp + 8], 0
+    0x6f1012d8: je 0x6f1012e2
+    0x6f1012da: mov eax, dword ptr [edi]
+    0x6f1012dc: mov ecx, edi
+    0x6f1012de: push ebx
+    0x6f1012df: call dword ptr [eax + 0x44]
+    0x6f1012e2: mov eax, edi
+    0x6f1012e4: pop edi
+    0x6f1012e5: pop esi
+    0x6f1012e6: pop ebx
+    0x6f1012e7: pop ebp
+    0x6f1012e8: ret 4
+[PASS] C.⑧FUN_6f1012b0 体含借出虚调链（[0x6fbc5fb0]+0x10 间接 call＋[vt+0xc]/[vt+0x44] 槽）  0x6fbc5fb0=BSS 单例无文件镜像＝借出函数 [mgr+0x10] 体静态不可达（E-0211 沿留既档）；create 槽 vt0x6f9adc98 slot0 唯一静态引用＝运行期虚调派发定谳面
+-- D ④FUN_6f473a10 死码裁决：四通道完备性扫 --
+    E8 直调站=0 []
+    E9 尾跳站=0 []
+    .text imm32 站=0 []
+    全文件 imm32 站=0 []
+[PASS] D.④FUN_6f473a10 四通道（E8/E9/.text imm/全文件 imm）全零＝死码定谳  通道完备性论据：E8/E9 rel32 覆盖一切直接转移；绝对编码（push imm68/mov B8+r/C7 imm/jmp [imm]/数据指针）全部以 imm32 字面量字节形态存在于镜像＝全文件 imm 扫覆盖；计算间接（跳表基址+索引）需基址字面量在镜像＝同覆盖
+  [FUN_6f473a10 全体（死码体备档）] 体=[0x6f473a10,0x6f473a67) 38 条 末=[pop ebp；ret 0xc]
+    0x6f473a10: push ebp
+    0x6f473a11: mov ebp, esp
+    0x6f473a13: sub esp, 0xc
+    0x6f473a16: push esi
+    0x6f473a17: mov esi, dword ptr [ebp + 0x10]
+    0x6f473a1a: lea eax, [ebp - 8]
+    0x6f473a1d: push edi
+    0x6f473a1e: push eax
+    0x6f473a1f: lea eax, [ebp - 0xc]
+    0x6f473a22: mov edi, ecx
+    0x6f473a24: push eax
+    0x6f473a25: push esi
+    0x6f473a26: lea eax, [esi + 4]
+    0x6f473a29: push eax
+    0x6f473a2a: call 0x6f1ce680
+    0x6f473a2f: lea eax, [ebp + 0x10]
+    0x6f473a32: mov ecx, edi
+    0x6f473a34: push eax
+    0x6f473a35: lea eax, [ebp - 4]
+    0x6f473a38: push eax
+    0x6f473a39: lea eax, [esi + 8]
+    0x6f473a3c: push eax
+    0x6f473a3d: lea eax, [esi + 0xc]
+    0x6f473a40: push eax
+    0x6f473a41: call 0x6f1ce680
+    0x6f473a46: push dword ptr [ebp + 0x10]
+    0x6f473a49: mov ecx, edi
+    0x6f473a4b: push dword ptr [ebp - 4]
+    0x6f473a4e: push dword ptr [ebp - 8]
+    0x6f473a51: push dword ptr [ebp - 0xc]
+    0x6f473a54: push dword ptr [ebp + 0xc]
+    0x6f473a57: push dword ptr [ebp + 8]
+    0x6f473a5a: call 0x6f473a70
+    0x6f473a5f: pop edi
+    0x6f473a60: pop esi
+    0x6f473a61: mov esp, ebp
+    0x6f473a63: pop ebp
+    0x6f473a64: ret 0xc
+    对合：其调用 callee 0x6f473a70 活性（E8 调用者）：
+  [FUN_6f473a70（世界两点刷写原语，活）] 0x6f473a70：E8 调用者 9 站=['0x6f4724ca', '0x6f472765', '0x6f473355', '0x6f47336e', '0x6f473382', '0x6f47339e', '0x6f4733b3', '0x6f473983', '0x6f473a5a']；E9 尾跳 0 站=[]
+-- E ⑥bit15 位传播与写表面 --
+  [FUN_6f233960 全体（表镜像/位传播）] 体=[0x6f233960,0x6f233b10) 157 条 末=[pop ebp；ret ]
+    0x6f233960: push ebp
+    0x6f233961: mov ebp, esp
+    0x6f233963: sub esp, 0x24
+    0x6f233966: mov eax, dword ptr [ecx + 0x6c]
+    0x6f233969: dec eax
+    0x6f23396a: mov dword ptr [ebp - 4], ecx
+    0x6f23396d: push ebx
+    0x6f23396e: push esi
+    0x6f23396f: mov esi, dword ptr [ecx + 0x60]
+    0x6f233972: mov ecx, dword ptr [ecx + 0x68]
+    0x6f233975: dec esi
+    0x6f233976: mov dword ptr [ebp - 0x14], eax
+    0x6f233979: mov eax, esi
+    0x6f23397b: not eax
+    0x6f23397d: and eax, 1
+    0x6f233980: add esi, eax
+    0x6f233982: push edi
+    0x6f233983: lea eax, [esi + 1]
+    0x6f233986: cdq 
+    0x6f233987: sub eax, edx
+    0x6f233989: xor edx, edx
+    0x6f23398b: shl edx, cl
+    0x6f23398d: mov ebx, eax
+    0x6f23398f: sar ebx, 1
+    0x6f233991: lea ecx, [edx + esi]
+    0x6f233994: mov edx, dword ptr [ebp - 4]
+    0x6f233997: add ecx, ecx
+    0x6f233999: mov edi, dword ptr [edx + 0x34]
+    0x6f23399c: mov eax, dword ptr [edx + 0x30]
+    0x6f23399f: add edi, 2
+    0x6f2339a2: add edi, ecx
+    0x6f2339a4: add eax, 2
+    0x6f2339a7: add ecx, eax
+    0x6f2339a9: mov dword ptr [ebp - 0xc], edi
+    0x6f2339ac: test byte ptr [edx + 0x24], 1
+    0x6f2339b0: mov dword ptr [ebp - 0x10], ecx
+    0x6f2339b3: jne 0x6f233a9a
+    0x6f2339b9: cmp dword ptr [edx + 0x10], 0
+    0x6f2339bd: jne 0x6f2339c9
+    0x6f2339bf: cmp dword ptr [edx + 0x14], 0
+    0x6f2339c3: je 0x6f233a9a
+    0x6f2339c9: movzx eax, word ptr [edx + 0x3c]
+    0x6f2339cd: mov dword ptr [ebp - 0x1c], eax
+    0x6f2339d0: shl eax, 0x10
+    0x6f2339d3: mov dword ptr [ebp - 0x18], eax
+    0x6f2339d6: mov eax, dword ptr [ebp - 0x14]
+    0x6f2339d9: test eax, eax
+    0x6f2339db: js 0x6f233b09
+    0x6f2339e1: neg ebx
+    0x6f2339e3: inc eax
+    0x6f2339e4: mov dword ptr [ebp - 8], ebx
+    0x6f2339e7: mov dword ptr [ebp - 0x14], eax
+    0x6f2339ea: lea ebx, [ebx]
+    0x6f2339f0: test ebx, ebx
+    0x6f2339f2: je 0x6f233a7b
+    0x6f2339f8: mov eax, ecx
+    0x6f2339fa: lea ebx, [edi + ebx*4]
+    0x6f2339fd: sub eax, edi
+    0x6f2339ff: mov edi, dword ptr [ebp - 8]
+    0x6f233a02: mov dword ptr [ebp - 0x24], eax
+    0x6f233a05: neg edi
+    0x6f233a07: mov ecx, dword ptr [eax + ebx]
+    0x6f233a0a: lea ebx, [ebx + 4]
+    0x6f233a0d: mov esi, dword ptr [ebx - 4]
+    0x6f233a10: mov eax, ecx
+    0x6f233a12: and eax, dword ptr [ebp - 0x18]
+    0x6f233a15: xor edx, edx
+    0x6f233a17: cmp edx, eax
+    0x6f233a19: mov dword ptr [ebp - 0x20], 0
+    0x6f233a20: sbb edx, edx
+    0x6f233a22: and ecx, dword ptr [ebp - 0x1c]
+    0x6f233a25: xor eax, eax
+    0x6f233a27: and edx, 0x80000000
+    0x6f233a2d: cmp eax, ecx
+    0x6f233a2f: sbb eax, eax
+    0x6f233a31: xor ecx, ecx
+    0x6f233a33: and eax, 0x8000
+    0x6f233a38: or edx, eax
+    0x6f233a3a: mov eax, esi
+    0x6f233a3c: and eax, 0x7fff0000
+    0x6f233a41: cmp ecx, eax
+    0x6f233a43: mov eax, esi
+    0x6f233a45: sbb ecx, ecx
+    0x6f233a47: and eax, 0x7fff
+    0x6f233a4c: and ecx, 0x80000000
+    0x6f233a52: cmp dword ptr [ebp - 0x20], eax
+    0x6f233a55: sbb eax, eax
+    0x6f233a57: and eax, 0x8000
+    0x6f233a5c: or ecx, eax
+    0x6f233a5e: mov eax, dword ptr [ebp - 0x24]
+    0x6f233a61: and ecx, edx
+    0x6f233a63: not edx
+    0x6f233a65: and edx, esi
+    0x6f233a67: or ecx, edx
+    0x6f233a69: mov dword ptr [ebx - 4], ecx
+    0x6f233a6c: dec edi
+    0x6f233a6d: jne 0x6f233a07
+    0x6f233a6f: mov edi, dword ptr [ebp - 0xc]
+    0x6f233a72: mov ebx, dword ptr [ebp - 8]
+    0x6f233a75: mov edx, dword ptr [ebp - 4]
+    0x6f233a78: mov ecx, dword ptr [ebp - 0x10]
+    0x6f233a7b: mov eax, dword ptr [edx + 0x64]
+    0x6f233a7e: add eax, eax
+    0x6f233a80: add edi, eax
+    0x6f233a82: add ecx, eax
+    0x6f233a84: dec dword ptr [ebp - 0x14]
+    0x6f233a87: mov dword ptr [ebp - 0xc], edi
+    0x6f233a8a: mov dword ptr [ebp - 0x10], ecx
+    0x6f233a8d: jne 0x6f2339f0
+    0x6f233a93: pop edi
+    0x6f233a94: pop esi
+    0x6f233a95: pop ebx
+    0x6f233a96: mov esp, ebp
+    0x6f233a98: pop ebp
+    0x6f233a99: ret 
+    0x6f233a9a: mov eax, dword ptr [ebp - 0x14]
+    0x6f233a9d: test eax, eax
+    0x6f233a9f: js 0x6f233b09
+    0x6f233aa1: lea ecx, [eax + 1]
+    0x6f233aa4: neg ebx
+    0x6f233aa6: mov dword ptr [ebp - 0x14], ecx
+    0x6f233aa9: lea esp, [esp]
+    0x6f233ab0: mov eax, ebx
+    0x6f233ab2: test eax, eax
+    0x6f233ab4: je 0x6f233afd
+    0x6f233ab6: mov esi, dword ptr [edi + eax*4]
+    0x6f233ab9: xor edx, edx
+    0x6f233abb: mov ecx, esi
+    0x6f233abd: mov dword ptr [ebp - 0x24], 0
+    0x6f233ac4: and ecx, 0x7fff0000
+    0x6f233aca: cmp edx, ecx
+    0x6f233acc: mov ecx, esi
+    0x6f233ace: sbb edx, edx
+    0x6f233ad0: and ecx, 0x7fff
+    0x6f233ad6: and edx, 0x80000000
+    0x6f233adc: cmp dword ptr [ebp - 0x24], ecx
+    0x6f233adf: sbb ecx, ecx
+    0x6f233ae1: and esi, 0x7fff7fff
+    0x6f233ae7: and ecx, 0x8000
+    0x6f233aed: or edx, ecx
+    0x6f233aef: or edx, esi
+    0x6f233af1: mov dword ptr [edi + eax*4], edx
+    0x6f233af4: inc eax
+    0x6f233af5: jne 0x6f233ab6
+    0x6f233af7: mov ecx, dword ptr [ebp - 0x14]
+    0x6f233afa: mov edx, dword ptr [ebp - 4]
+    0x6f233afd: mov eax, dword ptr [edx + 0x64]
+    0x6f233b00: dec ecx
+    0x6f233b01: mov dword ptr [ebp - 0x14], ecx
+    0x6f233b04: lea edi, [edi + eax*2]
+    0x6f233b07: jne 0x6f233ab0
+    0x6f233b09: pop edi
+    0x6f233b0a: pop esi
+    0x6f233b0b: pop ebx
+    0x6f233b0c: mov esp, ebp
+    0x6f233b0e: pop ebp
+    0x6f233b0f: ret 
+[PASS] E.⑥FUN_6f233960 体含 0x8000/0x80000000 位传播站（e0259 §235 库引）  站=[('0x6f233a27', 'and', 'edx, 0x80000000'), ('0x6f233a33', 'and', 'eax, 0x8000'), ('0x6f233a4c', 'and', 'ecx, 0x80000000'), ('0x6f233a57', 'and', 'eax, 0x8000'), ('0x6f233ad6', 'and', 'edx, 0x80000000'), ('0x6f233ae7', 'and', 'ecx, 0x8000')]
+    [+0x30]/[+0x34]/[+0x3c] 域站数=1/1/1
+  [FUN_6f2322b0 全体（噪点/随机纹理带写核）] 体=[0x6f2322b0,0x6f232382) 78 条 末=[pop ebp；ret ]
+    0x6f2322b0: push ebp
+    0x6f2322b1: mov ebp, esp
+    0x6f2322b3: sub esp, 0x18
+    0x6f2322b6: push ebx
+    0x6f2322b7: mov ebx, ecx
+    0x6f2322b9: push esi
+    0x6f2322ba: xor esi, esi
+    0x6f2322bc: mov dword ptr [ebp - 0x18], ebx
+    0x6f2322bf: mov dword ptr [ebp - 4], esi
+    0x6f2322c2: cmp dword ptr [ebx + 0x6c], esi
+    0x6f2322c5: jle 0x6f232375
+    0x6f2322cb: push edi
+    0x6f2322cc: lea esp, [esp]
+    0x6f2322d0: mov ecx, dword ptr [ebx + 0x68]
+    0x6f2322d3: mov edx, esi
+    0x6f2322d5: mov eax, dword ptr [ebx + 0x34]
+    0x6f2322d8: shl edx, cl
+    0x6f2322da: xor ecx, ecx
+    0x6f2322dc: mov dword ptr [ebp - 0x14], ecx
+    0x6f2322df: lea eax, [eax + edx*2]
+    0x6f2322e2: mov dword ptr [ebp - 8], eax
+    0x6f2322e5: cmp dword ptr [ebx + 0x60], ecx
+    0x6f2322e8: jle 0x6f232367
+    0x6f2322ea: lea ebx, [ebx]
+    0x6f2322f0: mov dword ptr [ebp - 0xc], 0
+    0x6f2322f7: lea ebx, [ecx*4]
+    0x6f2322fe: mov dword ptr [ebp - 0x10], 4
+    0x6f232305: shl esi, 2
+    0x6f232308: mov edi, 4
+    0x6f23230d: lea ecx, [ecx]
+    0x6f232310: push 0
+    0x6f232312: push 0
+    0x6f232314: push 0x20
+    0x6f232316: push 0
+    0x6f232318: mov edx, esi
+    0x6f23231a: mov ecx, ebx
+    0x6f23231c: call 0x6f02f5a0
+    0x6f232321: and al, 0x20
+    0x6f232323: xor cl, cl
+    0x6f232325: cmp cl, al
+    0x6f232327: mov ecx, dword ptr [ebp - 0xc]
+    0x6f23232a: sbb eax, eax
+    0x6f23232c: inc esi
+    0x6f23232d: neg eax
+    0x6f23232f: or ecx, eax
+    0x6f232331: mov dword ptr [ebp - 0xc], ecx
+    0x6f232334: dec edi
+    0x6f232335: jne 0x6f232310
+    0x6f232337: mov esi, dword ptr [ebp - 4]
+    0x6f23233a: inc ebx
+    0x6f23233b: dec dword ptr [ebp - 0x10]
+    0x6f23233e: jne 0x6f232305
+    0x6f232340: mov eax, dword ptr [ebp - 8]
+    0x6f232343: test ecx, ecx
+    0x6f232345: je 0x6f23234f
+    0x6f232347: mov ecx, 0x7fff
+    0x6f23234c: or word ptr [eax], cx
+    0x6f23234f: mov ecx, dword ptr [ebp - 0x14]
+    0x6f232352: add eax, 2
+    0x6f232355: mov ebx, dword ptr [ebp - 0x18]
+    0x6f232358: inc ecx
+    0x6f232359: mov esi, dword ptr [ebp - 4]
+    0x6f23235c: mov dword ptr [ebp - 0x14], ecx
+    0x6f23235f: mov dword ptr [ebp - 8], eax
+    0x6f232362: cmp ecx, dword ptr [ebx + 0x60]
+    0x6f232365: jl 0x6f2322f0
+    0x6f232367: inc esi
+    0x6f232368: mov dword ptr [ebp - 4], esi
+    0x6f23236b: cmp esi, dword ptr [ebx + 0x6c]
+    0x6f23236e: jl 0x6f2322d0
+    0x6f232374: pop edi
+    0x6f232375: mov ecx, ebx
+    0x6f232377: call 0x6f233dc0
+    0x6f23237c: pop esi
+    0x6f23237d: pop ebx
+    0x6f23237e: mov esp, ebp
+    0x6f232380: pop ebp
+    0x6f232381: ret 
+[PASS] E.⑥FUN_6f2322b0 体含 0x7fff 噪点站（e0259 §58 库引）  站=[('0x6f232347', 'mov', 'ecx, 0x7fff')]；域站数 [+0x2c]/[+0x30]/[+0x34]=0/0/1
+  [FUN_6f233dc0 体头 40 条（上传驱动）] 体=[0x6f233dc0,0x6f233de8) 14 条 末=[pop esi；ret ]
+    0x6f233dc0: push esi
+    0x6f233dc1: mov esi, ecx
+    0x6f233dc3: call 0x6f233960
+    0x6f233dc8: mov edx, dword ptr [esi + 0x60]
+    0x6f233dcb: mov eax, 0x8000
+    0x6f233dd0: or ax, word ptr [esi + 0x3c]
+    0x6f233dd4: mov ecx, dword ptr [esi + 0x34]
+    0x6f233dd7: movzx eax, ax
+    0x6f233dda: push eax
+    0x6f233ddb: push dword ptr [esi + 0x64]
+    0x6f233dde: push dword ptr [esi + 0x6c]
+    0x6f233de1: call 0x6f770710
+    0x6f233de6: pop esi
+    0x6f233de7: ret 
+    0x8000 全 .text imm 站中 0x6f23 带内（雾域）与 0x6f47 带内（blight 域）：
+      站数=223；带内=['0x6f233529', '0x6f233a34', '0x6f233a58', '0x6f233ae9', '0x6f233dcc', '0x6f47673b', '0x6f477591', '0x6f477c38', '0x6f478dcd', '0x6f479322', '0x6f47f053', '0x6f47f40f']
+
+-- 断言 18 项：PASS=18 FAIL=0 --

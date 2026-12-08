@@ -10,6 +10,12 @@
 //! - 混合（`FUN_6f6f1720`）：`dx0 = clamp(x - 8, 0, w)`、`dy0 = clamp(y - 8, 0, h)`，遍历 `16×16` 对界内像素
 //!   执行严格 IEEE-754 单精度 `f32` Alpha 混合：`a = f32(src.A) / 255.0f32`、`inv_a = 1.0f32 - a`、
 //!   `dst.B/G/R = (u8)(i32)(f32(src.B/G/R) * a + f32(dst.B/G/R) * inv_a)`，目标 `dst.A` 保持不变。
+//!
+//! 2026-12-08 R126 消费（菜单台账第 126 轮，纯消费零 REA job）：追加 `[WorldEditArt]` 五键贴图名候选
+//! 后缀规则（[`art_texture_candidates`]，`FUN_6f6fe6d0` 后缀表 `0x6fa53854` 序，E-0252⑤2）与
+//! `16×16` BGRA 图标缓存态承载 [`MinimapIconArt`]／[`MinimapIconArtCache`]（`FUN_6f7082b0` 定性面、
+//! 缓存域 `0x6fbeda10[0..4]`，E-0329④）。**缩放滤波体级仍未取证**：源尺寸 ≠ `16×16` 的键以
+//! [`MinimapIconArt::PendingScaling`] 结构化挂起，不猜滤波器（未决交独立取证窗）。
 
 /// 地图 MPQ 内小地图图标记录文件名（`FUN_6f6ee3d0` 拼 `".mmp"`）。
 pub const MMP_ARCHIVE_ENTRY: &str = "war3map.mmp";
@@ -34,6 +40,183 @@ pub const MMP_ICON_ART_KEYS: [&str; 5] = [
     "MinimapIconCreepCampSmall",
     "MinimapIconCreepCampLarge",
 ];
+
+/// 图标缓存槽边长（`FUN_6f7082b0` 定性「缩放到 `16×16` BGRA 缓存至 `0x6fbeda10[0..4]`」；
+/// 缓存域恒 `16×16`，与 [`MMP_ICON_DIM`] 同值——分开命名以标明「缓存槽」而非「记录步长」）。
+pub const MMP_ICON_SLOT_DIM: usize = MMP_ICON_DIM;
+
+/// `FUN_6f6fe6d0` 图像装载后缀表（`0x6fa53854 = {".tga", ".blp"}`；E-0252⑤2）：
+/// `.tga` 先试、`.blp` 后试。`[WorldEditArt]` 值串无扩展名时按此序补后缀。
+pub const TEX_SUFFIX_ORDER: [&str; 2] = [".tga", ".blp"];
+
+/// `[WorldEditArt]` 值串 → 待试贴图成员名（已带 `.tga`/`.blp` 后缀则原样单候选）。
+pub fn art_texture_candidates(value: &str) -> Vec<String> {
+    let lower = value.to_ascii_lowercase();
+    if TEX_SUFFIX_ORDER.iter().any(|s| lower.ends_with(s)) {
+        return vec![value.to_string()];
+    }
+    TEX_SUFFIX_ORDER
+        .iter()
+        .map(|s| format!("{value}{s}"))
+        .collect()
+}
+
+/// 单键图标不可用原因（结构化记录，供审计行与断言；不猜替代贴图）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IconArtAbsent {
+    /// 键在该配置档缺席。
+    KeyAbsent,
+    /// 键命中但所有后缀候选成员在生效链均不可读。
+    MemberUnreadable,
+    /// 成员可读但图像解码失败。
+    DecodeFailed,
+}
+
+impl IconArtAbsent {
+    pub fn reason(&self) -> &'static str {
+        match self {
+            Self::KeyAbsent => "key-absent",
+            Self::MemberUnreadable => "member-unreadable",
+            Self::DecodeFailed => "decode-failed",
+        }
+    }
+}
+
+/// 单键 `WorldEditArt` 小地图图标装载态（`FUN_6f7082b0`；缓存槽 `0x6fbeda10[0..4]`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MinimapIconArt {
+    /// 源尺寸恰 `16×16`（恒等装载；像素域＝`u32` 小端 `(A<<24)|(R<<16)|(G<<8)|B`）。
+    Loaded {
+        member: String,
+        pixels: Box<[u32; MMP_ICON_PIXELS]>,
+    },
+    /// 源尺寸 ≠ `16×16`：缩放滤波体级未取证 ⇒ 结构化挂起（不猜滤波器）。
+    PendingScaling {
+        member: String,
+        width: u32,
+        height: u32,
+    },
+    /// 不可用（键缺席／成员不可读／解码失败）。
+    Absent {
+        member: Option<String>,
+        reason: IconArtAbsent,
+    },
+}
+
+impl MinimapIconArt {
+    /// 由已解码 BGRA 字节（`width*height*4`，行主序自顶向下）构造装载态：
+    /// 仅 `16×16` 走恒等装载，其余尺寸挂起；字节长度不符＝解码失败面。
+    pub fn from_source_bgra(member: &str, width: u32, height: u32, bgra: &[u8]) -> MinimapIconArt {
+        if width == 0 || height == 0 || bgra.len() != (width as usize) * (height as usize) * 4 {
+            return MinimapIconArt::Absent {
+                member: Some(member.to_string()),
+                reason: IconArtAbsent::DecodeFailed,
+            };
+        }
+        if width as usize != MMP_ICON_SLOT_DIM || height as usize != MMP_ICON_SLOT_DIM {
+            return MinimapIconArt::PendingScaling {
+                member: member.to_string(),
+                width,
+                height,
+            };
+        }
+        let mut pixels = Box::new([0u32; MMP_ICON_PIXELS]);
+        for (i, px) in bgra.chunks_exact(4).enumerate() {
+            pixels[i] = u32::from_le_bytes([px[0], px[1], px[2], px[3]]);
+        }
+        MinimapIconArt::Loaded {
+            member: member.to_string(),
+            pixels,
+        }
+    }
+
+    /// 归档成员名（装载/挂起态有值）。
+    pub fn member(&self) -> Option<&str> {
+        match self {
+            Self::Loaded { member, .. } | Self::PendingScaling { member, .. } => Some(member),
+            Self::Absent { member, .. } => member.as_deref(),
+        }
+    }
+
+    /// 缓存槽像素（仅恒等装载态可用）。
+    pub fn pixels(&self) -> Option<&[u32; MMP_ICON_PIXELS]> {
+        match self {
+            Self::Loaded { pixels, .. } => Some(&**pixels),
+            _ => None,
+        }
+    }
+}
+
+/// `WorldEditArt` 五键图标缓存（`0x6fbeda10[0..4]`；下标＝`icon_type`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MinimapIconArtCache {
+    pub slots: [MinimapIconArt; 5],
+}
+
+impl Default for MinimapIconArtCache {
+    fn default() -> Self {
+        Self::empty()
+    }
+}
+
+impl MinimapIconArtCache {
+    /// 全键缺席的空缓存（未装载配置/未命中档的显式初始态）。
+    pub fn empty() -> Self {
+        Self {
+            slots: [
+                MinimapIconArt::Absent {
+                    member: None,
+                    reason: IconArtAbsent::KeyAbsent,
+                },
+                MinimapIconArt::Absent {
+                    member: None,
+                    reason: IconArtAbsent::KeyAbsent,
+                },
+                MinimapIconArt::Absent {
+                    member: None,
+                    reason: IconArtAbsent::KeyAbsent,
+                },
+                MinimapIconArt::Absent {
+                    member: None,
+                    reason: IconArtAbsent::KeyAbsent,
+                },
+                MinimapIconArt::Absent {
+                    member: None,
+                    reason: IconArtAbsent::KeyAbsent,
+                },
+            ],
+        }
+    }
+
+    /// 按 `icon_type` 取槽（`> 4` 越界＝`None`，与 `FUN_6f6f1720` 跳过同域）。
+    pub fn slot(&self, icon_type: u32) -> Option<&MinimapIconArt> {
+        self.slots.get(icon_type as usize)
+    }
+
+    /// 合成函数输入形（`FUN_6f6f1720` 的 5 槽贴图表）。
+    pub fn textures(&self) -> [Option<&[u32; MMP_ICON_PIXELS]>; 5] {
+        [
+            self.slots[0].pixels(),
+            self.slots[1].pixels(),
+            self.slots[2].pixels(),
+            self.slots[3].pixels(),
+            self.slots[4].pixels(),
+        ]
+    }
+
+    /// 恒等装载槽数（可叠图标类数）。
+    pub fn loaded_count(&self) -> usize {
+        self.slots.iter().filter(|s| s.pixels().is_some()).count()
+    }
+
+    /// 挂起缩放槽数（源尺寸 ≠ 16×16；未决证据面）。
+    pub fn pending_scaling_count(&self) -> usize {
+        self.slots
+            .iter()
+            .filter(|s| matches!(s, MinimapIconArt::PendingScaling { .. }))
+            .count()
+    }
+}
 
 /// 单条 `war3map.mmp` 16 字节图标记录（`MinimapPreviewIcon`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

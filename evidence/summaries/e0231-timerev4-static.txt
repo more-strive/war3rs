@@ -1,0 +1,95 @@
+[PASS] Game.dll SHA-256 基线  e04d1716603c075e…
+target: testdata\WarcraftIIIFrozenThrone\Game.dll
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+-- A ①CAgentField::slot3 (0x6f043d80) 宿主对象身份与 FloatMini 虚表边界勘误 --
+  FloatMini vt 0x6f96fd80: RTTI=.?AVFloatMini@@ slot0=0x6f2298f0 [+4]=0x6fa75f88
+  紧邻 Integer vt 0x6f96fd88: RTTI=.?AVInteger@@ COL=0x6fa75f88 (==0x6f96fd84? True)
+  FloatMiniB vt 0x6f995708: RTTI=.?AVFloatMiniB@@ 紧邻 SmartPosition vt 0x6f995710: RTTI=.?AVSmartPosition@@
+[PASS] A1.FloatMini 虚表边界勘误（EV2/EV3 12 槽读法翻案）：0x6f96fd80 仅 1 方法槽（slot0=0x6f2298f0），[+4]=0x6fa75f88 实为紧邻 .?AVInteger@@ 虚表（0x6f96fd88）的 RTTI COL 指针；原标 FloatMini slot4/5/6/7 实属 CAgentField 体系 slot2/3/4/5  FloatMini=[0x6f2298f0], Integer@0x6f96fd88 COL=0x6fa75f88
+  slot3 @ 0x6f952584 -> vt0=0x6f952578 slot2=0x6f043e10 RTTI=.?AVCAgentField@@
+  slot3 @ 0x6f9525a0 -> vt0=0x6f952594 slot2=0x6f043e10 RTTI=.?AVAgentRef@@
+  slot3 @ 0x6f9525bc -> vt0=0x6f9525b0 slot2=0x6f043e10 RTTI=.?AVCRelation@@
+  slot3 @ 0x6f9525e0 -> vt0=0x6f9525d4 slot2=0x6f0444e0 RTTI=.?AVCListener@@
+  slot3 @ 0x6f952604 -> vt0=0x6f9525f8 slot2=0x6f0444e0 RTTI=.?AVAgentRefListener@@
+  slot3 @ 0x6f952650 -> vt0=0x6f952644 slot2=0x6f043e10 RTTI=.?AVCModifier@@
+  slot3 @ 0x6f952674 -> vt0=0x6f952668 slot2=0x6f0444e0 RTTI=.?AVIntegerListener@@
+  slot3 @ 0x6f952698 -> vt0=0x6f95268c slot2=0x6f043e10 RTTI=.?AVIntegerModifier@@
+  slot3 @ 0x6f9526bc -> vt0=0x6f9526b0 slot2=0x6f043e10 RTTI=.?AVStepModifier@@
+  slot3 @ 0x6f9526e0 -> vt0=0x6f9526d4 slot2=0x6f043e10 RTTI=.?AVToggleModifier@@
+  slot3 @ 0x6f9528f8 -> vt0=0x6f9528ec slot2=0x6f0444e0 RTTI=.?AVFloatListener@@
+  slot3 @ 0x6f95291c -> vt0=0x6f952910 slot2=0x6f043e10 RTTI=.?AVFloatModifier@@
+  slot3 @ 0x6f9529a0 -> vt0=0x6f952994 slot2=0x6f045c50 RTTI=.?AVRangeListener@@
+  slot3 @ 0x6f9529c4 -> vt0=0x6f9529b8 slot2=0x6f043e10 RTTI=.?AVMovementModifier@@
+  slot3 @ 0x6f96fd6c -> vt0=0x6f96fd60 slot2=0x6f043e10 RTTI=.?AVFloat@@
+  slot3 @ 0x6f96fd94 -> vt0=0x6f96fd88 slot2=0x6f043e10 RTTI=.?AVInteger@@
+  slot3 @ 0x6f98b2d8 -> vt0=0x6f98b2cc slot2=0x6f043e10 RTTI=.?AVAngle@@
+  slot3 @ 0x6f98b2f8 -> vt0=0x6f98b2ec slot2=0x6f043e10 RTTI=.?AVPosition@@
+  slot3 @ 0x6f99571c -> vt0=0x6f995710 slot2=0x6f043e10 RTTI=.?AVSmartPosition@@
+  0x6f043e10 第15站 0x6f995740 -> vt0=0x6f995738 slot2=0x6f043e10 slot3=0x6f773930 RTTI=.?AVProjectilePosition@@
+[PASS] A2.0x6f043d80 全档 19 处 .rdata 嵌入 100% 归属 CAgentField 族 19 类 slot3（+0xc），全部带合法 MSVC RTTI；0x6f043e10 第 15 站 0x6f995740＝.?AVProjectilePosition@@ slot2（+0x8），其 slot3 覆写为 0x6f773930  19 类全带 RTTI + 第 20 类 ProjectilePosition
+[PASS] A3.0x6f043d80 参数序勘误（EV3 摘要 I2 反写）与 ProjectilePosition::slot3 (0x6f773930) 同形复证：第 1 栈参 [ebp+8]=idx、第 2 栈参 [ebp+0xc]=host；均判 idx<[host+0x74]→取 entry=[[host+0x64]+idx*4]→写 [this+8]=[entry+0x14] / [this+0xc]=[entry+0x18]  [ebp+8]=idx, [ebp+0xc]=host
+  宿主虚表 0x6f952834 RTTI=.?AVCRlAgent@NIpse@@ slot17=0x6f0f3350
+  派生虚表 0x6f95288c RTTI=.?AVCAgentBaseAbs@@ slot17=0x6f0f3350
+[PASS] A4.slot3 宿主对象身份定谳＝NIpse::CRlAgent (vt 0x6f952834) / CAgentBaseAbs (vt 0x6f95288c)：slot17=0x6f0f3350→0x6f0f2f00→0x6f0f2e50 六路事件遍历→case0 0x6f0f2630 经 lea ecx,[esi+0x58] 调 0x6f0f2f90 push_back（容器视口 +0xc=宿主+0x64 4B 指针表 data／+0x1c=宿主+0x74 count）；与 0x6f0f2270..0x6f0f3a20 共 17 个 CRlAgent 方法同形读取 [this+0x64/+0x74]  CRlAgent+0x58 = CDynTable<T*> (+0x64 data, +0x74 count)
+  0x6f043d70 尾至 0x6f043d80 字节: c20400558bec (ret 4 = c20400 无 0xCC 紧接 558bec)
+[PASS] A5.EV3 {+0x64,+0x74} 四函数逐一勘正定性：①0x6f043d70 误归勘正（本体 16B 只读 [ecx+0xc]，ret 4 无 0xCC 紧邻 0x6f043d80 致 CC-walk 归并）；②0x6f043e90＝CRlAgent 4B 槽表存在性查询；③0x6f045c50 (RangeListener::slot2) 与 0x6f045d60 (E8=10 站)＝解析内部范围对象（+0x58 为 stride 0xc 12B 条目表，维护体 0x6f10b9f0/bc00/c370）  0x6f043d70 误归翻案；0x6f045c50/5d60 stride=0xc
+
+-- B ①FUN_6f035f30 eax 与 [族+0x60] bit6 翻案销案 --
+  AGILE_DATA vt 0x6f95221c RTTI=.?AUAGILE_DATA@@
+  16 块 0x48B 对象 vt 0x6f9521ec RTTI=.?AVAgileAgentQuery@@
+[PASS] B1.FUN_6f035f30 站 0x6f03604b／FUN_6f030b10 站 0x6f030b22／FUN_6f030d30 站 0x6f030d48 基址均为 [0x6fbc5fb0]（CIpse 线程调度器），[+0x60]＝Relation Dispatch 队列（+0x14）暂停旗（+0x4c）（同族 +0xb4/+0x108/+0x15c/+0x1b0）；FUN_6f035f30 eax 仅 [ebx+0x60]&~1 清暂停位，非族管理器 +0x60  0x14+0x4c=0x60 (CIpse Relation 队列暂停旗)
+[PASS] B2.AGILE_DATA ([0x6fbb82bc]) +0x58/+0x5c/+0x60 真身份＝TSGrowableArray<AgileAgentQuery*>（+0x58 alloc/+0x5c count=16/+0x60 data ptr）：FUN_6f02cf00 经 0x6f035660(0x10) 分配 data 写 [+0x60]，循环填入 16 枚 0x48B .?AVAgileAgentQuery@@ (vt 0x6f9521ec)；FUN_6f035f30 teardown 0x6f0361ef..6f036230 逐项虚析构并清零——EV2/EV3「[族+0x60]=旗域、bit6 置站」假说全面翻案销案  TSGrowableArray<AgileAgentQuery*> (count=16)
+
+-- C ①0x6f044500 jmp thunk 上游消费面闭合 --
+    0x6f0444e0: push     esi
+    0x6f0444e1: mov      esi, ecx
+    0x6f0444e3: mov      eax, dword ptr [esi]
+    0x6f0444e5: call     dword ptr [eax + 0x10]
+    0x6f0444e8: test     eax, eax
+    0x6f0444ea: je       0x6f044505
+    0x6f0444ec: mov      ecx, dword ptr [eax + 0x54]
+    0x6f0444ef: test     ecx, ecx
+    0x6f0444f1: je       0x6f0444fd
+    0x6f0444f3: push     0
+    0x6f0444f5: push     dword ptr [esi + 8]
+    0x6f0444f8: call     0x6f039540
+    0x6f0444fd: mov      ecx, esi
+    0x6f0444ff: pop      esi
+    0x6f044500: jmp      0x6f043e10
+    0x6f044505: pop      esi
+    0x6f044506: ret      
+  0x6f0444e0 E8=['0x6f045cc5'] E9=[] vt=[('0x6f9525d4', '.?AVCListener@@'), ('0x6f9525f8', '.?AVAgentRefListener@@'), ('0x6f952668', '.?AVIntegerListener@@'), ('0x6f9528ec', '.?AVFloatListener@@')]
+[PASS] C1.0x6f044500 非独立 thunk，为 FUN_6f0444e0 尾部尾跳（jmp 0x6f043e10）：先 call [vt+0x10]→[eax+0x54]→FUN_6f039540(this+8, 0) 摘订阅，再尾跳基类 0x6f043e10 句柄清理  FUN_6f0444e0 [0x6f0444e0..0x6f044507)
+[PASS] C2.FUN_6f0444e0 上游消费面完全闭合：.rdata 虚表 4 站（CListener/AgentRefListener/IntegerListener/FloatListener slot2=+0x8）＋唯一直接 E8=0x6f045cc5∈FUN_6f045c50 (RangeListener::slot2)；0x6f044500 自身零 E8/E9/VA/reloc  4 虚表 slot2 + 1 E8 (RangeListener::slot2)
+
+-- D ①0x6fbe40a8 句柄表写方域闭合（含 [0x6fbe40a4] 拥有者槽） --
+  0x6fbe40a8 .reloc 总站=196 (非.text=0): R=195 W=1
+    W @ 0x6f02d620: mov dword ptr [0x6fbe40a8], edi
+  FUN_6f02d4d0 callers: E8=['0x6f0338dd'] E9=[]
+  FUN_6f033890 callers: E8=['0x6f031d13'] E9=[] 源码串='D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Engine\\Source\\Tempest/tempest_thread.h'
+[PASS] D1.0x6fbe40a8 全局写方唯一闭合：全 .reloc 196 站全在 .text（195 R＋恰 1 W＝0x6f02d620 mov [0x6fbe40a8], edi ∈ FUN_6f02d4d0 0xdcB 句柄表 ctor）；唯一调用链 FUN_6f031ce0 (0x6f031d13)→FUN_6f033890 (0x6f0338dd, Tempest/tempest_thread.h:0x66)→FUN_6f02d4d0  195 R / 1 W (@0x6f02d620)
+  0x6fbe40a4 拥有者槽 .reloc=22 写站(4): [('0x6f0325b1', 'dword ptr [0x6fbe40a4], 0'), ('0x6f03390f', 'dword ptr [0x6fbe40a4], esi'), ('0x6f036194', 'dword ptr [0x6fbe40a4], 0'), ('0x6f036d94', 'dword ptr [0x6fbe40a4], edi')]
+[PASS] D2.[0x6fbe40a4]（拥有者槽）与 [0x6fbe40a8]（ctor 快查槽）指向同一 0xdcB 对象：0x6fbe40a4 写站恰 4 处（0x6f0325b1 清零/0x6f03390f 装新/0x6f036194 重置清零/0x6f036d94 setter），析构均经 FUN_6f02e3c0 释放四对象池（0x18/0x2c/0x20/0x34）与双表（+0/+0x20）且不回清 [0x6fbe40a8]  a4 拥有者 4 写站 + a8 ctor 1 写站
+
+-- E ①八微壳（0x6f036da0..e10）静态面收尾（.reloc 434,027 项全扫） --
+  全 DLL HIGHLOW 重定位总数=434027
+  阳性对照 .reloc 命中数: 0x6f043d80=19 0x6f043e10=15 0x6f0444e0=4
+  八微壳 + 0x6f036d80 .reloc 命中数: [0, 0, 0, 0, 0, 0, 0, 0, 0]
+[PASS] E1.八微壳静态面彻底收尾：全 DLL 434,027 项 HIGHLOW .reloc 零命中（阳性对照 19/15/4 全合），叠加 EV3 E8/E9/VA/RVA/Export 全零——与紧邻四族步进核（0x6f036e70/6f10/6fb0/7050）1:1 对应，定性为 CSiDispatch<T,long> 四族未引用死模板成员函数体  五通道＋.reloc 全零（静态面闭合）
+
+-- F ②W4-1 软减核 0x6f0528b0＋NLZ 0x6f052b50 逐指令锁定与文档勘误 --
+[PASS] F1.FUN_6f0528b0（软减）与 FUN_6f052b50（NLZ）全体逐指令与产品 math/softfloat.rs::soft_addsub 同构：b 翻号 xor 0x80000000→ea==0 返翻号 b/eb==0 返 a→25 位带符号有效数→大值直胜门 ±(23<<23) (0x0b800000/0xf4800000)→sar 对阶→和=0 返 0→bsr NLZ 归一 shift=8-nlz→&0x7fffff 截断拼装；勘误 e0231.md L1126：LE 字节 00cdccbd = u32 0xBDCCCD00（非 0xBDCCCCCD），与产品 0 ulp 分歧（详见 emu EM1）  soft_sub 逐指令闭合；L1126 笔误勘正
+
+-- G ②W4-2 主链重基平移挂接：FUN_6f036e70/6f10/6fb0/7050 300s 纪元回绕全形 --
+  步进核 0x6f036e70 call 序=['0x6f0529d0', '0x6f0528b0', '0x6f0528b0', '0x6f035100', '0x6f034f90', '0x6f035100'] (len=52 条)
+  步进核 0x6f036f10 call 序=['0x6f0529d0', '0x6f0528b0', '0x6f0528b0', '0x6f035150', '0x6f034fd0', '0x6f035150'] (len=52 条)
+  步进核 0x6f036fb0 call 序=['0x6f0529d0', '0x6f0528b0', '0x6f0528b0', '0x6f0351a0', '0x6f035010', '0x6f0351a0'] (len=52 条)
+  步进核 0x6f037050 call 序=['0x6f0529d0', '0x6f0528b0', '0x6f0528b0', '0x6f0351f0', '0x6f035050', '0x6f0351f0'] (len=52 条)
+[PASS] G1.四族步进核（0x6f036e70/6f10/6fb0/7050）100% 同构：推进支（[esi+0x48]<=cand）严格执行两段收割夹重基——①carry=soft_sub(cand,[+0x48])＋ε 门[0x6fb59470]冲零→②[+0x40]=[+0x48]→③收割①(旧纪元 due<=[+0x48])→④重基(剩余节点 due-=+[0x48] 且 [+0x44]++)→⑤[+0x40]=carry→⑥收割②(新纪元 due<=carry)；[+0x48]=固定 300.0f 纪元回绕周期（非递增绝对时间）——产品 step_family 主链自洽性闭合（详见 emu EM2）  两段收割夹重基全序锁定
+
+-- H ②W4-3 臂D 末层 mod<0 word[+0x16] 写面与 StartCore 负超时入口 --
+[PASS] H1.臂D word[+0x16] 写面闭合：分层入口 0x6f043bcb (add word [edi+0x16],0xffff) 已先行减至 0；mod<0 走 0x6f043be4 jb 直发→非周期调 FUN_6f0434f0（仅清 [+0xc]=0/[+8]=0/[+0x10]&=~6、置 node 离队旗，不触 word[+0x16] 与 bit4）⇒ 非周期终态 word[+0x16]==0；周期支 0x6f043c5b 重装 word[+0x16]←word[+0x14]  非周期终态 word16=0 / 周期重装 word14
+[PASS] H2.Extended StartCore (0x6f0430d0) 臂D 触发条件定谳：0x6f043126 idiv 120→0x6f043133 截低 16 位存 word[+0x14]→0x6f043137 soft_fmod 存 [+0x18]→0x6f04313f movzx 无符号零扩展→0x6f043150 cmp ecx,1 jb；正超时≥120 恒 mod≥0（整除域=+0.0f 走臂B eps 延展）；负超时≤-120（非 120 整倍）因 movzx 零扩展误入分层臂且 mod<0，成为引擎内真实进入臂D 的源头（详见 emu EM3）  idiv + movzx -> 负超时≤-120 入臂D
+
+SUMMARY: 17/17 PASS, 0 FAIL

@@ -11,6 +11,13 @@
 //!   `evidence/parsers/probe_e0336c_unitanim_ev3_static.py` 机械转写；E8 调用站以目标体地址断言）。
 //! 两摘要 LF 归一 sha256 钉身份（git archive 树内 CRLF 免疫）。语料缺席（`testdata/`）＝字节门用例
 //! skip-with-reason 早退。
+//!
+//! **增补（UANIM-W6，2026-12-08 纯消费写码窗 R186）**：权威面再加 `docs/evidence/e0336.md`
+//! 「增补（UANIM-EV5）」面④（创建核直连闭合）＋ `docs/evidence/e0253.md` §3（AtLoc 薄包装转发）——
+//! 验收输入/预期机械解析 `evidence/summaries/e0336e-uanim-ev5-static.txt`（46,725 B，sha256
+//! `712248fa…`；面④(b) 臂续段／面④b(a)(c) 包装体与三变体窗）。面 (b2) 三测：漏斗站点与 0x502
+//! 共享 kind 对拍、创建站三站形（出生两站＋包装尾站 `+0x8c(4,0,0)`）、两 native 入口同源登记与失败零请求；
+//! 面 (b) 创建站接线锚随之由两站改三站（`被改旧行为`：EV5 面④ 尾站）。
 
 mod common;
 
@@ -19,6 +26,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use war3::pe::PeImage;
+use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+use war3::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 use war3::world_entities::EntityId;
 use war3::world_runtime::attack_chain::{
     death_process_with_death_transition, AttackTargetFace, DeathAnimChannel, DeathProcessInputs,
@@ -26,7 +35,7 @@ use war3::world_runtime::attack_chain::{
 };
 use war3::world_runtime::receive_damage::UnitDamageState;
 use war3::world_runtime::unit_anim::clock;
-use war3::world_runtime::unit_anim::engine::{ReviveInputs, SLOT_8C, SLOT_90};
+use war3::world_runtime::unit_anim::engine::{creation, ReviveInputs, SLOT_8C, SLOT_90};
 use war3::world_runtime::unit_anim::lifecycle::{
     self, DeathTransitionCall, DeathTransitionInputs, DeathTransitionSkip, HandlerShape,
     HANDLER_TABLE, MSG_0XD015A, MSG_DEATH, MSG_REVIVE_0XD01DA,
@@ -51,10 +60,14 @@ const INSTALL: &str = concat!(
 const EMU: &str = "evidence/summaries/e0336c-unitanim-ev3-emu.txt";
 const STATIC: &str = "evidence/summaries/e0336c-unitanim-ev3-static.txt";
 const PROBE: &str = "evidence/parsers/probe_e0336c_unitanim_ev3_static.py";
+/// EV5 静态摘要（UANIM-EV5 面④ 创建核直连；`docs/evidence/e0336.md` 增补（UANIM-EV5））。
+const EV5: &str = "evidence/summaries/e0336e-uanim-ev5-static.txt";
 /// emu 摘要 LF 归一 sha256（UANIM-EV3 登记件；e0336.md 增补节）。
 const EMU_SHA256_LF: &str = "f21ae9eeff3714e8da7449b90e601854214b120e437f9ec94ffde382ce6296ce";
 /// static 摘要 LF 归一 sha256（同上）。
 const STATIC_SHA256_LF: &str = "cc9240f29b68b20a19273523050a65f211f6021fd6e40e4b200c051ee37bd8f2";
+/// EV5 摘要 sha256（原文与 LF 归一同值——文件零 CR；e0336.md 增补（UANIM-EV5）登记值）。
+const EV5_SHA256: &str = "712248fa0aaafd2f6f35d4f1e1d324e4c827f4aa46d8f57d4d9918e921c63b2d";
 /// 目标二进制 sha256（两摘要行 0/K0 同值）。
 const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
 /// CUnit 虚表（e0336 套件 `switch::VT_UNIT` 同值；行 1）。
@@ -81,7 +94,7 @@ static TEXTS: std::sync::OnceLock<BTreeMap<&'static str, String>> = std::sync::O
 
 fn text(rel: &'static str) -> &'static str {
     &TEXTS.get_or_init(|| {
-        [EMU, STATIC, PROBE]
+        [EMU, STATIC, PROBE, EV5]
             .into_iter()
             .map(|r| {
                 let bytes =
@@ -243,6 +256,28 @@ fn unit(entity: u32, handle: i32, md: Option<&UnitMedia>) -> AnimUnit {
         entity: EntityId::new(entity),
         handle,
         media: md.map(|m| Rc::new(m.clone())),
+    }
+}
+
+// native 层调用槽（`battle_unit_attrs_e0318.rs` 同式）。
+fn slot_i(v: i32) -> Slot {
+    Slot {
+        kind: war3::jass::slot_kind::INTEGER,
+        value: v,
+    }
+}
+
+fn slot_r(v: f32) -> Slot {
+    Slot {
+        kind: war3::jass::slot_kind::REAL,
+        value: v.to_bits() as i32,
+    }
+}
+
+fn slot_h(h: i32) -> Slot {
+    Slot {
+        kind: war3::jass::slot_kind::HANDLE,
+        value: h,
     }
 }
 
@@ -706,7 +741,8 @@ fn birth_stand_wiring_create_station_to_host() {
     assert_eq!(inst.anim.side.f2fc, 2.5);
     assert_eq!(inst.anim.side.f1fc, 0x20);
     assert_eq!(inst.anim.side.f280 & F280_BIT4_0X10, F280_BIT4_0X10);
-    // 出生→站立两站形：birth 时长 3.3s≠0 ⇒ +0x90(4,0,1)（E-0336 ⑥ 选路）。
+    // 出生→站立两站形：birth 时长 3.3s≠0 ⇒ +0x90(4,0,1)（E-0336 ⑥ 选路）＋**创建站尾站**
+    // `+0x8c(4,0,0)`（E-0336 增补（UANIM-EV5）面④：0x502 包装 `FUN_6f630f20` 在共享体返回非空后投）。
     let calls: Vec<(u32, u32, u32, u32)> = host
         .get_mut(100)
         .unwrap()
@@ -717,8 +753,12 @@ fn birth_stand_wiring_create_station_to_host() {
         .collect();
     assert_eq!(
         calls,
-        vec![(SLOT_8C, 0, 0x200, 1), (SLOT_90, 4, 0, 1)],
-        "出生→站立两站（(0,0x200,1)→时长≠0→+0x90(4,0,1)）"
+        vec![
+            (SLOT_8C, 0, 0x200, 1),
+            (SLOT_90, 4, 0, 1),
+            (SLOT_8C, 4, 0, 0),
+        ],
+        "创建站三站（出生 (0,0x200,1)→时长≠0→+0x90(4,0,1)→包装尾站 +0x8c(4,0,0)）"
     );
     // 恰一次：同句柄重登记不重施加。
     attrs.mark_birth_stand_pending(100, UnitBirthStandPending::default());
@@ -746,6 +786,244 @@ fn birth_stand_wiring_create_station_to_host() {
     attrs.mark_birth_stand_pending(400, UnitBirthStandPending::default());
     host.take_requests(&mut attrs);
     assert_eq!(host.counts.birth_stand_applied, 2, "离场句柄不再消费");
+}
+
+// ═══════════════════════════
+// (b2) 创建漏斗两入口（E-0336 增补（UANIM-EV5）面④；UANIM-W6 消费注记四）
+// ═══════════════════════════
+
+/// EV5 摘要体 dump 行（按「地址 + 助记符」前缀查，行首空白无关）。
+fn ev5_body_line(addr: &str, mnemonic: &str) -> &'static str {
+    let needle = format!("{addr}  {mnemonic}");
+    text(EV5)
+        .lines()
+        .find(|l| l.trim_start().starts_with(&needle))
+        .unwrap_or_else(|| panic!("EV5 摘要缺体行：{needle}"))
+}
+
+#[test]
+fn ev5_creation_funnel_pins() {
+    // 摘要身份：e0336.md 增补（UANIM-EV5）登记值（原文＝LF 归一同值，文件零 CR）。
+    let bytes = std::fs::read(repo_root().join(EV5)).expect("EV5 摘要");
+    assert_eq!(sha256_lf(&bytes), EV5_SHA256, "EV5 摘要 LF 归一 sha256");
+    assert!(!bytes.contains(&b'\r'), "EV5 摘要应为纯 LF（登记值零 CR）");
+    assert!(
+        text(EV5).lines().any(|l| l.starts_with("[PASS] F4b-1")),
+        "EV5 摘要缺 F4b-1（臂续段 E8 直调创建核）自检行"
+    );
+
+    // arm 续段直调 0x502 包装（站 0x6f1def2e）：目标体＝FN_CREATE_WRAPPER。
+    let arm_target = hex_token_after(ev5_body_line("6f1def2e", "call"), "call ");
+    assert_eq!(
+        arm_target,
+        creation::FN_CREATE_WRAPPER,
+        "0x6f1def2e → 0x502 包装"
+    );
+    assert_eq!(creation::FN_CREATE_UNIT_ARM, 0x6f1d_eef0);
+    // 包装体：共享创建 kind 实参（站 0x6f630f28 `push 0x502`）＋共享体调用（站 0x6f630f36）。
+    let kind = hex_token_after(ev5_body_line("6f630f28", "push"), "push ");
+    assert_eq!(kind, creation::CREATE_KIND_SHARED, "0x502＝共享创建 kind");
+    // 跨域同源：造尸域常量（attack_chain::chain_va::CORPSE_KIND）与共享 kind 同值——EV5 面④ 勘正
+    // （0x502 非 corpse 专属）后以值断言锁同源，不改造尸域命名。
+    assert_eq!(
+        creation::CREATE_KIND_SHARED,
+        war3::world_runtime::attack_chain::chain_va::CORPSE_KIND,
+        "0x502＝CreateUnit/CreateCorpse 共享 kind"
+    );
+    let body_target = hex_token_after(ev5_body_line("6f630f36", "call"), "call ");
+    assert_eq!(body_target, creation::FN_CREATE_BODY);
+    // 空路径门（站 0x6f630f3f `je 0x6f630f57`）：失败时不投尾站、返 0。
+    assert_eq!(
+        hex_token_after(ev5_body_line("6f630f3f", "je"), "je "),
+        0x6f63_0f57,
+        "共享体返 0 的空路径"
+    );
+    // 独立站立请求三实参（压栈序 0x6f630f45/47/49 → `push 0/0/4`，槽取 0x6f630f4b，调用 0x6f630f51）。
+    assert_eq!(
+        int_after(ev5_body_line("6f630f45", "push"), "push "),
+        0,
+        "mode"
+    );
+    assert_eq!(
+        int_after(ev5_body_line("6f630f47", "push"), "push "),
+        0,
+        "旗"
+    );
+    let stand_tag = int_after(ev5_body_line("6f630f49", "push"), "push ");
+    assert_eq!(
+        stand_tag as u32,
+        creation::TRAILING_STAND_REQUEST[0],
+        "tag 'stand'"
+    );
+    assert_eq!(creation::TRAILING_STAND_REQUEST, [4, 0, 0]);
+    let slot = hex_token_after(
+        ev5_body_line("6f630f4b", "mov edx, dword ptr [edx + 0x8c]"),
+        "edx + ",
+    );
+    assert_eq!(slot, SLOT_8C, "尾站经 CUnit 虚槽 +0x8c");
+    ev5_body_line("6f630f51", "call edx");
+    // 时长丢弃（`fstp st(0)`）与成功返回 esi。
+    ev5_body_line("6f630f53", "fstp st(0)");
+    ev5_body_line("6f630f55", "mov eax, esi");
+
+    // 链上站表与摘要一致（arm 续段／包装／共享体／初始化体尾段）。
+    let sites: Vec<u32> = creation::FUNNEL_STATIONS.iter().map(|s| s.0).collect();
+    assert_eq!(
+        sites,
+        vec![0x6f1d_ef2e, 0x6f63_0f36, 0x6f65_a3be, 0x6f66_ceb9]
+    );
+    ev5_body_line("6f1def0d", "mov edx, dword ptr [ebp + 0x18]");
+
+    // CreateUnitAtLoc 包装（E-0253 §3 薄包装转发）：loc 解析 FUN_6f1d0010 ＋ null 早退。
+    assert_eq!(creation::FN_CREATE_UNIT_AT_LOC, 0x6f1d_ef50);
+    assert_eq!(
+        hex_token_after(ev5_body_line("6f1def59", "call"), "call "),
+        0x6f1d_0010,
+        "AtLoc 定位解析"
+    );
+    ev5_body_line("6f1def62", "jne 0x6f1def68");
+    ev5_body_line("6f1def67", "ret");
+    // ByName 两臂（本窗不接——产品入口在 q5_q6.rs，见消费注记四）：名→id 两体站。
+    assert_eq!(
+        hex_token_after(ev5_body_line("6f1defad", "call"), "call "),
+        0x6f05_16f0
+    );
+    assert_eq!(
+        hex_token_after(ev5_body_line("6f1defb5", "call"), "call "),
+        0x6f1c_2870
+    );
+}
+
+#[test]
+fn creation_station_emits_trailing_stand() {
+    // 宿主层：创建站登记 ⇒ 三站（出生→站立链两站＋0x502 包装尾站），序按引擎。
+    let md = def_media();
+    let mut attrs = UnitAttrState::new();
+    let mut host = UnitAnimHost::new();
+    host.sync(&[unit(1, 100, Some(&md))], 0);
+    // 清空挂接站的 build_sprite 两站（S8.1–S8.2——与创建站分立，零变化）。
+    let _ = host.get_mut(100).unwrap().anim.take_slot_calls();
+    attrs.mark_birth_stand_pending(100, UnitBirthStandPending::default());
+    host.take_requests(&mut attrs);
+    let inst = host.get_mut(100).unwrap();
+    let calls: Vec<(u32, u32, u32, u32)> = inst
+        .anim
+        .take_slot_calls()
+        .iter()
+        .map(|c| (c.slot, c.tag, c.flag, c.mode))
+        .collect();
+    assert_eq!(
+        calls,
+        vec![
+            (SLOT_8C, 0, 0x200, 1),
+            (SLOT_90, 4, 0, 1),
+            (SLOT_8C, 4, 0, 0),
+        ],
+        "创建站三站：出生(0,0x200,1)→(4,0,1)→包装尾站(4,0,0)"
+    );
+    // 尾站旗 0 ⇒ 替换路截队（引擎同形）：环终态深 1、环头首 id＝stand、序列字回待初始化。
+    assert_eq!(inst.anim.depth(), 1, "尾站替换路截队至深 1");
+    assert_eq!(inst.anim.records()[0].first_id, 4, "环头＝stand 请求");
+    assert!(inst.anim.seq().is_none(), "序列字回 0xfffe 待初始化");
+    // 创建失败的等价面：无登记 ⇒ 零新增请求（调用方在 h==0 时不登记）。
+    let _ = host.get_mut(100).unwrap().anim.take_slot_calls();
+    host.take_requests(&mut attrs);
+    assert_eq!(
+        host.get_mut(100).unwrap().anim.take_slot_calls().len(),
+        0,
+        "无创建站登记 ⇒ 零新增请求（不重投尾站）"
+    );
+    // `create_station` 返回出生首站时长（def_media birth 3300 ms＝3.3 s）。
+    let mut a = fresh(&md);
+    assert!((a.create_station(&md) - 3.3).abs() < 1e-6, "出生首站时长");
+}
+
+#[test]
+fn native_create_entries_register_creation_station() {
+    let mut core = TickExecCore::new();
+    // CreateUnit：成功 ⇒ 登记创建站载荷（句柄＝返回值）。
+    let h = core
+        .try_call(
+            "CreateUnit",
+            &[
+                slot_h(PLAYER_HANDLE_BASE),
+                slot_i(0x6866_6f6f),
+                slot_r(100.0),
+                slot_r(200.0),
+                slot_r(270.0),
+            ],
+        )
+        .expect("CreateUnit")
+        .value;
+    assert_ne!(h, 0);
+    assert_eq!(
+        core.unit_attrs().birth_stand_pending.get(&h),
+        Some(&UnitBirthStandPending::default()),
+        "arm 续段→0x502 包装→共享体 ⇒ 创建站登记"
+    );
+    // 取走即清（呈现宿主消费面）。
+    assert_eq!(core.unit_attrs_mut().take_birth_stand_pending().len(), 1);
+    assert!(core.unit_attrs().birth_stand_pending.is_empty());
+
+    // CreateUnitAtLoc：loc 解包→尾调 arm（E-0253 §3）⇒ 同漏斗、同载荷。
+    let loc = core
+        .try_call("Location", &[slot_r(-5.5), slot_r(6.25)])
+        .expect("Location")
+        .value;
+    let h2 = core
+        .try_call(
+            "CreateUnitAtLoc",
+            &[
+                slot_h(PLAYER_HANDLE_BASE + 1),
+                slot_i(0x6f61_6e73),
+                slot_h(loc),
+                slot_r(90.0),
+            ],
+        )
+        .expect("CreateUnitAtLoc")
+        .value;
+    assert_ne!(h2, 0);
+    assert_ne!(h2, h);
+    assert!(
+        core.unit_attrs().birth_stand_pending.contains_key(&h2),
+        "AtLoc 与 CreateUnit 同创建站登记"
+    );
+    assert_eq!(core.unit_attrs().birth_stand_pending.len(), 1);
+    assert_eq!(core.unit_position(h2), Some([-5.5, 6.25]), "loc 解包坐标");
+    core.unit_attrs_mut().take_birth_stand_pending();
+
+    // 失败路径零新增请求：null 玩家（门 FUN_6f1d03d0，E-0251）／null 位置（FUN_6f1d0010）。
+    let null_player = core
+        .try_call(
+            "CreateUnit",
+            &[
+                slot_h(0),
+                slot_i(0x6866_6f6f),
+                slot_r(1.0),
+                slot_r(1.0),
+                slot_r(0.0),
+            ],
+        )
+        .expect("CreateUnit null player")
+        .value;
+    assert_eq!(null_player, 0, "null 玩家 ⇒ 静默返 null");
+    let null_loc = core
+        .try_call(
+            "CreateUnitAtLoc",
+            &[
+                slot_h(PLAYER_HANDLE_BASE),
+                slot_i(0x6866_6f6f),
+                slot_h(0),
+                slot_r(0.0),
+            ],
+        )
+        .expect("CreateUnitAtLoc null loc")
+        .value;
+    assert_eq!(null_loc, 0, "null location ⇒ 返 null");
+    assert!(
+        core.unit_attrs().birth_stand_pending.is_empty(),
+        "创建失败 ⇒ 零新增请求（包装空路径不投尾站）"
+    );
 }
 
 // ═══════════════════════════

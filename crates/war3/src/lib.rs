@@ -128,6 +128,7 @@ pub mod netsession;
 pub mod objdata;
 pub mod objdb;
 pub mod pe;
+pub mod player_race;
 pub mod prefs;
 pub mod profile;
 #[cfg(feature = "render")]

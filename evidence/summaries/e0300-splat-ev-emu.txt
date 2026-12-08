@@ -1,0 +1,29 @@
+sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] 00 Game.dll sha256 基准一致  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# E1: FUN_6f7290b0 UberSplat 建站真字节（正常三段＋birth=0/pause=0 无限驻留契约）
+[PASS] E1a FUN_6f7290b0 正常三段(1s/2s/0.5s→256/512/128,total=896,type=4,size=2r,origin=r)  slot=7 ticks=(256,512,128) d0=[255, 48, 64, 80] d1=[-255, -64, -96, -128]
+[PASS] E1b FUN_6f7290b0 birth=0∧pause=0 → 初态 state=1, paused(+0x48)=1(无限驻留)  state=1 paused=1 total=256
+# E2: FUN_6f7376b0 + FUN_6f7369f0 站 19 前置色刷真字节（逆序遍历/三态精确色/零脏位）
+[PASS] E2 FUN_6f7376b0 逆序色刷(跳过dead槽3→2→1→0;三态位级全同;零脏位/零时间推进)  writes=[(2, '0x7f284058'), (1, '0xcc556677'), (0, '0x7f284058')] want=['0x7f284058', '0xcc556677', '0x7f284058']
+# E3: FUN_6f7426d0 / FUN_6f73ec80 / FUN_6f73eb00 帧推进状态机与 Finish 真字节
+[PASS] E3a FUN_6f73ec80 dt==1/256.0f 早退(elapsed不变,返1)  ret=1 el=10
+[PASS] E3b FUN_6f7426d0 大dt=3.5s同帧级联销毁0号(slot→-1/调6f736750/压空闲栈)+paused1号冻结  removed=[11] freecnt=1 free[0]=0 c_state=1
+[PASS] E3c FUN_6f73eb00 Finish birth中途冻结当前色入mid+重算delta1+置state=2/paused=0/elapsed=birth+pause  frozen=0x7f284058 d1=[-127, -40, -64, -88] el=768
+# E4: FUN_6f7373d0 站 21 单槽无条件强刷真字节（无视标志/不清 bit3）
+[PASS] E4 FUN_6f7373d0 无条件先调6f740f10后6f737310(无视bit1/2,且不清除bit3脏位)  seq=[('fill', '0x10000540'), ('draw', '0x10000540')] flags_after=0x9
+# E5: 缺口① FUN_6f73ca20 纹理 flags(6类×脏栈)＋FUN_6f1964a0 缓存键忽略高26位真字节
+[PASS] E5a FUN_6f73ca20 6类×脏栈0xFF: class0拼Shadows前缀/非4低6位=0x01/class4低6位=0x02且arg3=load_flag  [('foo.blp', '0x1', 0, 1), ('foo.blp', '0x1', 0, 1), ('foo.blp', '0x1', 0, 1), ('foo.blp', '0x1', 0, 1), ('foo.blp', '0x2', 1, 1), ('foo.blp', '0x1', 0, 1)]
+[PASS] E5b FUN_6f1964a0 缓存键仅比低6位: 0xDEADBEC1(高26位垃圾)命中 / 0x02未命中  hit1=0x10000060(node=0x10000060) hit2=0x00000000
+# E6: 缺口②+⑤ FUN_6f704970→6f0e5840→6f0e5220→6f0eb230 真字节 GL 发射链
+[PASS] E6a 绑定块6字=[9,1,0,tex,0,2]+脏检查门FUN_6f0e5220(dirty0→0/dirty1→1)  blk=['0x9', '0x1', '0x0', '0x10000730', '0x0', '0x2'] chk=(0,1)
+[PASS] E6b FUN_6f0eb230 真字节GL链: unit0=GL_MODULATE(0x2100)/unit1关/Blend(302,303)/Alpha(GEQUAL,0x3c808081)  n=15 alpha=('glAlphaFunc', '0x206', '0x3c808081')
+# E7: 缺口③ FUN_6f0f17a0→6f0f1370→6f0f12f0 格式(0,3) 逐顶点/常量色 BGRA→RGBA 洗牌真字节
+[PASS] E7a 逐顶点色 stride=4: glColorPointer(4,UNSIGNED_BYTE,0)+GL_COLOR_MATERIAL+BGRA→RGBA 逐字节  bytes=22334411556677aa804020ff
+[PASS] E7b 单常量色 stride=0: 同一洗牌循环复制铺满 3 顶点为 [R,G,B,A]  bytes=102030aa102030aa102030aa
+# E8: 缺口④b FUN_6f725d90→6f725e80→6f7231a0 战争迷雾 LUT 查色真字节（全零替身）
+[PASS] E8 FUN_6f725d90 5景(32bpp表2/边界表3/位9关/16bpp ARGB4444展开/越界0xff)  got=['0xff404060', '0xff202030', '0xffffffff', '0xaa55cc33', '0xff000000']
+# E9: 缺口④c + SPLAT-EV G 节重大勘误铁证 FUN_6f7261d0（毒 edx=0xDEADBEEF 零崩）
+[PASS] E9 FUN_6f7261d0 传未映射毒edx=0xDEADBEEF仍精确返回 slot.color×ShadowImageColor(证伪链载edx)  g1=0xaa000000(want=0xaa000000) g2=0xaa401004(want=0xaa401004)
+# E10: 缺口④a FUN_6f0eac20 硬件 GL_FOG 差量同步真字节（TerrainZFog 首跑五发＋次跑幂等）
+[PASS] E10 FUN_6f0eac20 首跑五发(GL_LINEAR/3000/5000/0.5/ARGB→RGBAf)+次跑幂等零发  p1=[('glFogi', '0xb65', '0x2601'), ('glFogf', '0xb63', 3000.0), ('glFogf', '0xb64', 5000.0), ('glFogf', '0xb62', 0.5), ('glFogfv', '0xb66', [0.062745, 0.12549, 0.188235, 1.0])] p2_len=0
+-- PASS=17 FAIL=0

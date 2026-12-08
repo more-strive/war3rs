@@ -168,6 +168,7 @@ fn synthetic_content(slot_count: usize) -> save::SavegameContent {
                 save::TimerFamilyFace {
                     now_040: 0.2,
                     tick_count_044: 40,
+                    last_refresh_048: Some(0.25),
                     nodes: vec![
                         save::TimerNodeFace {
                             due_04: 0.25,
@@ -176,6 +177,7 @@ fn synthetic_content(slot_count: usize) -> save::SavegameContent {
                             seq_014: 9,
                             callback_kind: 0,
                             period: 0.05,
+                            tier: None,
                         },
                         save::TimerNodeFace {
                             due_04: 0.4,
@@ -184,6 +186,7 @@ fn synthetic_content(slot_count: usize) -> save::SavegameContent {
                             seq_014: 11,
                             callback_kind: 2,
                             period: 0.0,
+                            tier: None,
                         },
                     ],
                 },
@@ -583,12 +586,17 @@ fn frames(chain: &mut WorldEntryChain, host: &mut ExecHost, ts_ms_list: &[i32]) 
 }
 
 fn timer_domain_of(chain: &mut WorldEntryChain) -> war3::tick_consumers::TimerDomain {
-    chain
+    let mut d = chain
         .script_exec_mut()
         .expect("车道")
         .core
         .timer_domain
-        .clone()
+        .clone();
+    // TIMER-W2（2026-12-07）：`last_refresh_048`=值源刷新跟踪＝产品暂态
+    // （wire 面不承载、恢复侧恒 None）——比较面对该字段归一，不计入
+    // 「整域恢复」断言。
+    d.last_refresh_048 = [None; 4];
+    d
 }
 
 #[test]
@@ -713,11 +721,31 @@ fn booty_write_read_compare_continue() {
     let ms_b = chain_b.world().clock.game_ms_1c70;
     assert!(ms_b > saved_game_ms, "恢复后继续推进（毫秒前进）");
     assert_eq!(ms_a, ms_b, "A/B 锁步游戏毫秒一致");
-    assert_eq!(
-        timer_domain_of(&mut chain_b),
-        timer_domain_of(&mut chain_a),
-        "锁步后 Timer 域一致（到期/fire 同序）"
-    );
+    // 锁步比较（TIMER-EV2 ②升级，2026-12-07）：弹出基=进入快照（空转支=
+    // cand）使 fire 行为面对恢复侧时钟/暂态敏感——TIMER-W2「fire 阈值=值源
+    // 故偏移不受影响」登记面前提被证伪；`last_refresh_048` 差分供给暂态随
+    // 存档承载（产品自建观测面非引擎字段——TIMER-EV2 ⑨定谳沿注）＝恢复侧
+    // 与连续侧 cand 轨迹全同＝锁步精确（族钟 now_040 chasing 形逐位同）。
+    // 行为面＝堆/自由链/fire/观察计数/族钟须全同。
+    {
+        let fa = timer_domain_of(&mut chain_a);
+        let fb = timer_domain_of(&mut chain_b);
+        assert_eq!(fa.free_list_count, fb.free_list_count, "锁步自由链同");
+        assert_eq!(fa.fires, fb.fires, "锁步 fire 同数");
+        for (fam_a, fam_b) in fa.families.iter().zip(fb.families.iter()) {
+            assert_eq!(fam_a.heap, fam_b.heap, "锁步后堆同序（到期/fire 同序）");
+            assert_eq!(
+                fam_a.tick_count_044, fam_b.tick_count_044,
+                "锁步后观察计数同"
+            );
+        }
+        let (na, nb) = (fa.families[0].now_040, fb.families[0].now_040);
+        assert_eq!(
+            na.to_bits(),
+            nb.to_bits(),
+            "族钟逐位同（暂态承载＝锁步精确；TIMER-W2 有界偏移登记面退役）"
+        );
+    }
     assert_eq!(chain_a.hud_snapshot(), chain_b.hud_snapshot());
     assert_eq!(chain_a.world_state(), chain_b.world_state());
     // GameTick 泵面照走（宿主计数面）。

@@ -51,8 +51,18 @@ impl ExprRealm for CoreRealm<'_> {
     /// 叶求值（Z5 门序的域内等价）：①`code==0`＝空码叶——引擎调码体见内层码空
     /// 直返 1 不写出参（Z-2§1 F2），无 VM 调用，偏差①计 0（C9，2026-12-06——旧注
     /// 「U2 不选边＝结构化停」作废）；②进入字非本程序函数＝句柄不解析→**真**且
-    /// 不调 VM；③调码＝同步跑该进入字，`EAX=(状态码==1)?出参原值:0`（C2）。条件
-    /// 函数逐条落 journal（[`TriggerJournalOp::ConditionRun`]——失败不抹停点）。
+    /// 不调 VM；③调码＝同步跑该进入字，`EAX=(状态码==1)?出参原值:0`（C2）。
+    /// **C13 调码壳全形（Z-3§1，2026-12-07）**：③面即引擎调码壳
+    /// `FUN_6f1bfac0` 的产品承载——出参清零（引擎 0x6f1bfb28 先清
+    /// `[out]=0`；产品 `VmExit.return_value=None`→`unwrap_or(0)` 同形，
+    /// **op 预算耗尽 rc=2 出参零写＝超时叶 0 确定面**，emu H1.oplimit）；
+    /// 状态臂 1/2/6 三特判＝引擎体内销临时子 VM 置空（产品＝逐调新建实例、
+    /// drop 即销＝结构面差异登记——缓存槽状态 0/3/4/7「留槽调用方 eval 尾
+    /// 销」面无产品对位）；状态 2 附引擎日志臂 `FUN_6f18cb00("Script
+    /// function timeout!", 码+1)`＝诊断通道、产品承载＝下方 `ConditionRun`
+    /// 行 `status=2`（无引擎日志通道对位面——登记）；a5=+tex 上下文注入臂
+    /// boolexpr 调码路恒 0（产品不建）。条件函数逐条落 journal
+    /// （[`TriggerJournalOp::ConditionRun`]——失败不抹停点）。
     fn eval_leaf(&mut self, code: u32) -> Result<LeafOutcome, EvalBlocked> {
         if code == 0 {
             return Ok(LeafOutcome::InnerCodeEmpty);

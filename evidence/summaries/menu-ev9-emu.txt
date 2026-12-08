@@ -1,0 +1,48 @@
+# MENU-EV9（E-0334 增补）Unicorn 真字节执行对拍
+  [PASS] E0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## E1. FUN_6f090bc0 → FUN_6f2b7040 → FUN_6f0959a0 真字节闭环
+  [PASS] E1.install_9ca8：[0x6fbb9ca8]=0x6f2b7040
+  [PASS] E1.cb_hit：FUN_6f2b7040 命中：'Fonts\\dfst-m3u.ttf'
+  [PASS] E1.cb_miss：未命中支：*buf=0
+  [PASS] E1.cb_empty：空键支：不调 skin，*buf=0
+  [PASS] E1.apply_dec1_ff1：Decorate=1 ∧ FrameFont=1 → 回调解析后 SetFont("Fonts\dfst-m3u.ttf", 0.015, 0)
+  [PASS] E1.apply_dec0_ff1：Decorate=0 ∧ FrameFont=1 → 跳过回调，原样传 "MasterFont"
+  [PASS] E1.apply_dec1_ff0：Decorate=1 ∧ FrameFont=0 → 不调 SetFont（无 FrameFont 帧不经此路写 +0x30）
+  [PASS] E1.apply_cb0：[0x6fbb9ca8]=0 时跳过回调，原样传 "MasterFont"
+
+## E2. FUN_6f06ea10（INHERITS）→ FUN_6f0959a0 → 父链 FUN_6f0999b0/6f0999d0 端到端真字节
+  [PASS] E2.inherits_copy：FUN_6f06ea10 真字节拷贝 StandardFrameTemplate→屏根 def：+0x50=4/+0x54=1/+0x8c=0.015/+0x74="MasterFont"
+  [PASS] E2.root_setfont_600：Y=600 屏根 FUN_6f0959a0 真字节：+0x30=dfst(15px)、+0x34=0
+  [PASS] E2.chain_600_stdroot：场景A(Y=600 屏8/3/版本串)：父链止于屏根分支2 → 柄=dfst(15px)、高=f32(f32(15/600)*0.6f)=0x3c75c290 (0.015000001)
+  [PASS] E2.chain_768_quantized：场景A'(Y=768)：px=19 → 真字节 FUN_6f17fb40 回算 f32(f32(19/768)*0.6f) = 0.014843751 (0x3c733334 ≠ 0.015f)
+  [PASS] E2.eth_def_write：FUN_6f0854e0 真字节写 def+0x190=0x20、def+0x1d4=0.018f
+  [PASS] E2.eth_override：场景D(EditTextHeight=0.018)：分支1压倒父链 → 高=0.018f (0x3c9374bc)、柄仍走父链=屏根
+  [PASS] E2.bare_root_012：场景C(裸根如 CTitle)：父链全0→分支4 → 柄=DAT_6fbe3b74[0] (0x11110000)、高=0.012f (0x3c449ba6)
+
+## E3. FUN_6f153e10（Fonts\%s）＋ FUN_6f175da0 槽 0/1 覆写真字节
+  [PASS] E3.fmt_frizqt：FUN_6f153e10 真字节拼装：'Fonts\\FRIZQT__.TTF'
+  [PASS] E3.init_slots：初装后 DAT_6fbe3b74[0..1]=(0xaa000001, 0xaa000002)，创建高均=0.012f(0x3c449ba6)
+  [PASS] E3.fmt_dfst：FUN_6f153e10 真字节拼装：'Fonts\\dfst-m3u.ttf'
+  [PASS] E3.overwrite_slots：覆写后释放旧 FRIZQT 柄 [0xaa000001, 0xaa000002]，槽0/1 变为 Fonts\dfst-m3u.ttf @ 0.012f
+  [PASS] E3.getters：FUN_6f175f00(0/1) 真字节返回覆写后新柄
+
+## E4. FUN_6f2a1f40（偏好 0x4e→FUN_6f2a1ee0→ChatFonts→回退 MasterFont）真字节 4 支
+  [PASS] E4.pref_0：偏好 0x4e=0 → 'Fonts\\dfst-m3u.ttf'（回退 MasterFont=False）
+  [PASS] E4.pref_2：偏好 0x4e=2 → 'Fonts\\frizqt__.ttf'（回退 MasterFont=False）
+  [PASS] E4.pref_3：偏好 0x4e=3 → 'Fonts\\tt5500m_.ttf'（回退 MasterFont=False）
+  [PASS] E4.pref_9：偏好 0x4e=9 → 'Fonts\\dfst-m3u.ttf'（回退 MasterFont=True）
+
+## E5. CChatEditBar ctor FUN_6f37f380 真字节全链（含真字节 CChatEditBox ctor ＋ FUN_6f0b0350 8 帧写入）
+  [PASS] E5.bar_and_box_vt：真字节构造：bar vt=0x6f98fcbc (CChatEditBar)、[+0x1e0] vt=0x6f98fb7c (CChatEditBox)、[+0x1e4] vt=0x6f95b050 (CTextFrame)
+  [PASS] E5.label_vs_box_font：真字节验证双路分离：[+0x1e4]标签走 ChatFont(dfst @ 0.013)；[+0x1e0]经 FUN_6f0b0350 对全部 8 内建帧设 FUN_6f2a1f40(偏好0x4e=frizqt @ 0.013)
+  [PASS] E5.box_s34_zero_and_props：终态核：8 帧 +0x34 皆 0；MaxChars=127；标签色 0xffccac12 JustV=1；输入框主文字帧白＋黑影(+0.001,-0.001)
+
+## Z. 替身清单（声明外一律执行 Game.dll 真字节）
+  1. E1：FUN_6f324ad0（表替身）、FUN_6f09ce60（捕获替身）；FUN_6f090bc0/6f2b7040/6f0959a0/6f0516f0 均真字节
+  2. E2：FUN_6f324ad0/FUN_6f17f870/FUN_6f04f1a0 为替身；FUN_6f06ea10/6f0959a0/6f09ce60/6f099ac0/6f0999b0/6f0999d0/6f17fb40/6f0cf000/6f78a2d0/6f0854e0/6f09cea0/6f175f00/6f175f10 全真字节
+  3. E3：FUN_6f1205d4（snprintf 替身）、FUN_6f04f1a0（释放记录）、FUN_6f17f870（创建记录）；FUN_6f153e10/6f175f20/6f175da0/6f78a310/6f175f00 全真字节
+  4. E4：FUN_6f023e00/FUN_6f023ed0（偏好 0x4e 替身）、FUN_6f02a420（ChatFonts 表替身）、FUN_6f324ad0/FUN_6f1205d4；FUN_6f2a1f40/FUN_6f2a1ee0 真字节
+  5. E5：FUN_6f02a2f0（fld 0.013f; ret 4）、FUN_6f2a1f40（固定回 Fonts\frizqt__.ttf 以与 ChatFont=dfst 区分）、FUN_6f324ad0/6f0a62a0/6f0bd630/6f0bd8a0/6f17fb90/6f392060/6f09ce60 替身；CChatEditBar ctor/CChatEditBox ctor/CEditBox ctor/FUN_6f0b0350/6f0b04d0/6f0b05f0/6f0ae8a0/6f0a9390 全真字节
+
+-- 自检 28/28 PASS

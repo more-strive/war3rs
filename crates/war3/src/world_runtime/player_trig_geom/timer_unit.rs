@@ -4,8 +4,9 @@
 
 use std::collections::BTreeMap;
 
+use crate::tick_consumers::TimerTierChain;
 use crate::world_runtime::motion_walk_step::fold_angle;
-use crate::world_runtime::softfloat::{soft_div, soft_mul, soft_sub};
+use crate::world_runtime::softfloat::{int_to_f32, soft_add, soft_div, soft_mul, soft_sub};
 
 /// `ResumeTimer` 重挂事件码（`0x6f227eb3: push 0x80272`）。
 pub const EVENT_TIMER_EXPIRE: u32 = 0x0008_0272;
@@ -36,6 +37,42 @@ pub const SPECIAL_TIMED_LIFE_4CCS: [u32; 7] = [
     FOURCC_BHWE,
 ];
 
+/// `CTimerWar3` 虚表（ctor `0x6f201630` 终表写站 `0x6f20168e`；E-0292 对合）。
+pub const CTIMERWAR3_VT: u32 = 0x6f97_1174;
+/// `CTimerWar3+0x24` 内嵌类＝`CAgentTimerExtended` 虚表（13 槽；RTTI
+/// `.?AVCAgentTimerExtended@@` 自证——**非基类 `CAgentTimer`**，JGAP-EV 节
+/// 所读基表＝ctor 初装域尾臂直调形成立面；E-0231 增补（TIMER-ELAPSED-EV）
+/// 勘误二）。
+pub const CAGENT_TIMER_EXTENDED_VT: u32 = 0x6f95_2aa0;
+/// `CAgentTimer` 基表（JGAP-EV 节转录读形＝Extended `word[+0x38]==0` 域尾臂
+/// 直调面）。
+pub const CAGENT_TIMER_BASE_VT: u32 = 0x6f95_254c;
+/// `FloatMini` 虚表（CTimerWar3 `+0x44`/`+0x4c` 两枚实例；RTTI
+/// `.?AVFloatMini@@` 自证——E-0327 D1.1 精确化：`+0x44/+0x48`=timeout、
+/// `+0x4c/+0x50`=paused_remaining）。
+pub const FLOATMINI_VT: u32 = 0x6f96_fd80;
+/// `TimerGetRemaining` native 入口（`0x6f1f8f80`；natives 表对合）。
+pub const TIMER_GET_REMAINING_NATIVE: u32 = 0x6f1f_8f80;
+/// `TimerGetRemaining` 被调核＝`FUN_6f215560`（`0x6f1f8f9a call` 字节级——
+/// E-0327 D1.2「0x6f215570」勘误成立：`0x6f215570`＝FUN_6f215560 体内中段
+/// `test [eax+0x12],1` 指令第 2 字节，非函数入口；E-0231 增补
+/// （TIMER-ELAPSED-EV）勘误一）。
+pub const TIMER_GET_REMAINING_CORE: u32 = 0x6f21_5560;
+/// Extended 版 slot4 getter（`word[+0x38]==0` ctor 初装域尾臂直调
+/// `BASE_SLOT4_GETTER`＝JGAP-EV 读形成立面）。
+pub const EXTENDED_SLOT4_GETTER: u32 = 0x6f04_33f0;
+/// Extended 版 slot6 getter（`word[+0x38]==0` 域尾臂直调 `BASE_SLOT6_GETTER`）。
+pub const EXTENDED_SLOT6_GETTER: u32 = 0x6f04_3900;
+/// Extended slot3 fire 体＝TimerStart 通道到期通知体（0x6f043b70——TIMER-EV2
+/// ⑥：word[+0x16] add si/mov cx 延展实站＋[0x6fb59828/30] 写站宿主）。
+pub const EXTENDED_SLOT3_FIRE_BODY: u32 = 0x6f04_3b70;
+/// `[0x6fbb8324]`＝120.0f 档位步长（thunk 0x6f002120 `mov edx,0x78`——E-0231
+/// 增补（TIMER-ELAPSED-EV）③；TIMER-EV2 ⑥ slot4/slot6 流水线乘数）。
+pub const EXTENDED_TIER_STEP_VA: u32 = 0x6fbb_8324;
+/// `CAgentTimer` 基类 slot4 getter（Extended `word[+0x38]==0` 域尾臂直调体）。
+pub const BASE_SLOT4_GETTER: u32 = 0x6f04_33c0;
+/// `CAgentTimer` 基类 slot6 getter（Extended `word[+0x38]==0` 域尾臂直调体）。
+pub const BASE_SLOT6_GETTER: u32 = 0x6f04_38c0;
 /// `[0x6f950d8c]` `SetUnitBlendTime` 上界 `1.0f`。
 pub const BLEND_MAX: f32 = f32::from_bits(0x3f80_0000);
 /// `[0x6f95a884]` `SetUnitBlendTime` 开关门 `2.384185791015625e-7f`。
@@ -92,29 +129,71 @@ pub fn compute_facing_timed(cur_rad: f32, target_deg: f32, duration: f32) -> Fac
     FacingTimedAction::Timed { target_rad, rate }
 }
 
+/// `CAgentTimerExtended` 分层钟链态（E-0231 增补（TIMER-EV2）④⑥；单源定义
+/// 在 `tick_consumers::TimerTierChain`——`#[path]` 双编译域可见面；本模块
+/// `on_timer_start` 装填与 `slot4/slot6` 分层公式消费）。
 /// `CTimerWar3` 扩展字段（与 `TickExecCore.timers` 同步，对拍 D1.1..D1.6）。
+///
+/// 类建模（E-0231 增补（TIMER-ELAPSED-EV）勘误二/三＋ctor 全初值）：
+/// `CTimerWar3` vt=`CTIMERWAR3_VT`；`+0x24` 内嵌＝**CAgentTimerExtended**
+/// （vt=`CAGENT_TIMER_EXTENDED_VT`，13 槽——非基类 CAgentTimer）；`+0x44`
+/// ＝timeout FloatMini（vt=`FLOATMINI_VT`、值域 `+0x48`）、`+0x4c`＝
+/// paused_remaining FloatMini（值域 `+0x50`）；ctor `0x6f201630` 对两值域
+/// 读装 `[0x6fbb81d4]`=0.0f（未启动初值源，emu T1 位级）。
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct TimerExtRecord {
-    /// `[timer+0x48]` 超时时长。
+    /// `[timer+0x48]` 超时时长（timeout FloatMini 值域；vt@`+0x44`）。
     pub timeout: f32,
     /// `[timer+0x34] bit1` 是否周期定时器。
     pub periodic: bool,
-    /// `[timer+0x50]` 暂停时保存的剩余时长。
+    /// `[timer+0x50]` 暂停时保存的剩余时长（paused_remaining FloatMini 值域；
+    /// vt@`+0x4c`；PauseTimer 核经 `[+0x4c]` vt 槽0(&remaining,1) 写——
+    /// E-0269 补记十勘正＝实参 &n 非 node）。
     pub paused_remaining: f32,
     /// 当前运行期到期时刻（`now + remaining`）。
     pub due_time: f32,
-    /// 是否处于运行挂表状态（`started && !paused`）。
+    /// 是否处于运行挂表状态（`started && !paused`）＝FUN_6f215560 运行支门
+    /// （`[this+0x30]`≠0∧`[node+0x12]`bit0==0）的产品承载。
     pub running: bool,
     /// 可选显式实时剩余覆写（测试直对拍 `vt+0x18`）。
     pub live_remaining_override: Option<f32>,
+    /// `Extended` word[+0x14] 层数基（≠0＝分层钟臂——注册装填 TIMER-EV2 ⑥
+    /// emu E2b；非分层 TimerStart=0＝尾臂基类读形）。
+    pub tier_base_014: u16,
+    /// `Extended` word[+0x16] 剩余层数（fire 体逐层递减相位——slot6 读形
+    /// 主臂门 word≠0／尾臂基类 word==0；执行域随 fire 同步）。
+    pub tier_remaining_016: u16,
+    /// `[Extended+0x18]` 档余量（soft_fmod(timeout,120)——slot4/slot6 分层
+    /// 流水线加项）。
+    pub tier_mod_018: f32,
 }
 
 impl TimerExtRecord {
-    /// `TimerGetRemaining`（`0x6f215570`）：运行态读实时剩余（`vt+0x18`），暂停/未启动态读 `+0x50`。
+    /// `TimerGetRemaining` remaining 读面（native 入口 `0x6f1f8f80`）。
+    ///
+    /// 被调核＝**`FUN_6f215560`（`TIMER_GET_REMAINING_CORE=0x6f215560`，
+    /// `0x6f1f8f9a call` 字节级——E-0327 D1.2「0x6f215570」勘误成立：该址
+    /// ＝FUN_6f215560 体内中段非入口）**：运行支门（node≠0∧bit0==0，产品
+    /// `running`）转发 `[this+0x24]` CAgentTimerExtended vt+0x18（slot6=
+    /// `EXTENDED_SLOT6_GETTER`；`word[+0x38]==0` ctor 初装域尾臂直调
+    /// `BASE_SLOT6_GETTER`＝JGAP-EV 读形成立面）；暂停/未启动支＝
+    /// `0x6f215584..0x6f21558d` 单条 dword 直拷 `[+0x50]`（零算术零钳零位
+    /// 转换＝本支 `paused_remaining` 裸读同形）。
+    ///
+    /// 运行支 `.max(0.0)` 钳位＝E-0327 D1.2/D1.5 对拍约定承载（E-0231
+    /// TIMER-ELAPSED-W 消费注记沿守），引擎体零钳形＝勘误候选归 E-0327
+    /// 归属窗。分层链相位（word[+0x16]≠0）＝slot6 主臂分层形
+    /// [`Self::slot6_remaining_layered`]（TIMER-EV2 ⑥）；word==0＝尾臂基类
+    /// `due−now` 沿守。
     pub fn remaining(&self, now: f32) -> f32 {
         if self.running {
-            self.live_remaining_override
-                .unwrap_or_else(|| (self.due_time - now).max(0.0))
+            if let Some(ov) = self.live_remaining_override {
+                return ov;
+            }
+            if self.tier_remaining_016 != 0 {
+                return self.slot6_remaining_layered(now);
+            }
+            (self.due_time - now).max(0.0)
         } else {
             self.paused_remaining
         }
@@ -123,6 +202,33 @@ impl TimerExtRecord {
     /// `TimerGetElapsed` 等价读数（`timeout - remaining`，供 D1.2/D1.5 对拍）。
     pub fn elapsed(&self, now: f32) -> f32 {
         (self.timeout - self.remaining(now)).max(0.0)
+    }
+
+    /// Extended slot4 分层臂 elapsed（`0x6f0433f0` word[+0x14]≠0 主臂——
+    /// TIMER-EV2 ⑥ emu E2 位级＝250.0）：`elapsed＝soft_add(soft_mul(
+    /// int_to_f32(N),120.0), mod)`＝FUN_6f053b90→6f0527e0→6f0529d0 三层
+    /// 栈参流水线。word[+0x14]==0＝尾臂基类形（`FUN_6f0433c0`——调用方基面）。
+    pub fn slot4_elapsed_layered(&self) -> f32 {
+        soft_add(
+            soft_mul(int_to_f32(i32::from(self.tier_base_014)), 120.0),
+            self.tier_mod_018,
+        )
+    }
+
+    /// Extended slot6 主臂 remaining（`0x6f043900` word[+0x16]≠0——TIMER-EV2
+    /// ⑥ emu E2 位级＝280.0，N=2/due=250/堆钟=100/mod=10）：
+    /// `remaining＝soft_add(soft_add(soft_mul(int_to_f32(N−1),120.0),
+    /// soft_sub(due,now)), mod)`（同款流水线）。word[+0x16]==0＝尾臂基类
+    /// `due−now`。
+    pub fn slot6_remaining_layered(&self, now: f32) -> f32 {
+        let n_minus_1 = i32::from(self.tier_remaining_016).wrapping_sub(1);
+        soft_add(
+            soft_add(
+                soft_mul(int_to_f32(n_minus_1), 120.0),
+                soft_sub(self.due_time, now),
+            ),
+            self.tier_mod_018,
+        )
     }
 }
 
@@ -281,14 +387,33 @@ impl TimerUnitExtStore {
         }
     }
 
-    /// 记录 `TimerStart` 到扩展表。
-    pub fn on_timer_start(&mut self, handle: i32, timeout: f32, periodic: bool, now: f32) {
+    /// 记录 `TimerStart` 到扩展表。`node_due`＝族1 链首节点 due（TIMER-EV2
+    /// ⑥注册装填：分层臂=档位翻转点 堆钟+120／非分层=堆钟+timeout——执行域
+    /// 随 fire 同步链首跟随）；`tier`＝分层链态（None=非分层，分层字段清零
+    /// ＝尾臂基类读形）。
+    pub fn on_timer_start(
+        &mut self,
+        handle: i32,
+        timeout: f32,
+        periodic: bool,
+        node_due: f32,
+        tier: Option<TimerTierChain>,
+    ) {
         let rec = self.timer_ext.entry(handle).or_default();
         rec.timeout = timeout;
         rec.periodic = periodic;
-        rec.due_time = now + timeout;
+        rec.due_time = node_due;
         rec.running = true;
         rec.live_remaining_override = None;
+        if let Some(c) = tier {
+            rec.tier_base_014 = c.base_014;
+            rec.tier_remaining_016 = c.remaining_016;
+            rec.tier_mod_018 = c.mod_018;
+        } else {
+            rec.tier_base_014 = 0;
+            rec.tier_remaining_016 = 0;
+            rec.tier_mod_018 = 0.0;
+        }
     }
 
     /// 记录 `PauseTimer` 到扩展表（保存剩余到 `+0x50` 并停表，D1.4）。

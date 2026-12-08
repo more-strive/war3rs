@@ -45,6 +45,47 @@ pub const SLOT_8C: u32 = 0x8c;
 /// CUnit 虚槽 `+0x90`（`FUN_6f675e90`）。
 pub const SLOT_90: u32 = 0x90;
 
+/// 建单位链（E-0336 增补（UANIM-EV5）面④＝`docs/evidence/e0336.md` 行 270–276；摘要
+/// `evidence/summaries/e0336e-uanim-ev5-static.txt` 面④(b)／面④b(a)(c)）。两条 native 入口
+/// （`CreateUnit`／`CreateUnitAtLoc`）同漏斗：arm 续段直调 0x502 包装体→共享建单位体→初始化体尾段出生→站立；
+/// 包装体返回非空后再投**独立站立请求** `vt[0x8c](4,0,0)`。
+pub mod creation {
+    /// `CreateUnit` native 臂 `FUN_6f1deef0`（真体续段 0x6f1def0d..0x6f1def4f——`func_end=0x6f1def0d`
+    /// 恰是首个 `jne` 目标＝`ret` 截断伪影，EV5 面④(b) 定谳；R141「7 层不见创建核」读法撤销）。
+    pub const FN_CREATE_UNIT_ARM: u32 = 0x6f1d_eef0;
+    /// `CreateUnitAtLoc` 包装 `FUN_6f1def50`：`FUN_6f1d0010` 定位解析→null ⇒ 返 0（零请求）；非空则解包
+    /// `[loc+0x24]/[loc+0x28]` **尾调臂**（E-0253 §3 薄包装转发契约；EV5 面④「变体漏斗全闭」）⇒ 与臂同漏斗。
+    pub const FN_CREATE_UNIT_AT_LOC: u32 = 0x6f1d_ef50;
+    /// 建单位包装 `FUN_6f630f20`（0x3C B，`ret 0xc`）：`push -1; push 1; push 0x502; push face/y/x`→共享体；
+    /// 成功再投 `vt[0x8c](4,0,0)`。**0x502 是 native 建单位共享 kind**（CreateUnit 与 CreateCorpse 同经此
+    /// 包装）——EV5 面④ 对 E-0264「造尸包装」读法的勘正。
+    pub const FN_CREATE_WRAPPER: u32 = 0x6f63_0f20;
+    /// 共享建单位体 `FUN_6f65a140`（包装体内唯一调用站 0x6f630f36；其内无条件 `call [vt+0x1ac]`＝初始化体）。
+    pub const FN_CREATE_BODY: u32 = 0x6f65_a140;
+    /// 初始化体 `FUN_6f66c930`（`vt+0x1ac` 槽体；尾段 0x6f66ceb9＝出生→站立(记录,1,1)）。
+    pub const FN_CREATE_INIT_BODY: u32 = 0x6f66_c930;
+    /// 共享创建 kind 常量（`push 0x502`，站 0x6f630f28）。
+    pub const CREATE_KIND_SHARED: u32 = 0x502;
+    /// 包装体成功后的独立站立请求 `(tag, 旗, mode)`＝`vt[0x8c](4,0,0)`（压栈序 0x6f630f45／47／49，
+    /// 槽取 0x6f630f4b，调用 0x6f630f51，返回时长 `fstp st(0)` 丢弃 0x6f630f53）。
+    pub const TRAILING_STAND_REQUEST: [u32; 3] = [super::TAG_STAND, 0, 0];
+    /// 链上站（站, 宿主, 形）——机械对拍用；字节窗在 EV5 摘要面④b。
+    pub const FUNNEL_STATIONS: [(u32, u32, &str); 4] = [
+        (
+            0x6f1d_ef2e,
+            FN_CREATE_UNIT_ARM,
+            "arm 续段 E8 直调 0x502 包装",
+        ),
+        (0x6f63_0f36, FN_CREATE_WRAPPER, "包装 E8 共享建单位体"),
+        (0x6f65_a3be, FN_CREATE_BODY, "共享体无条件 call [vt+0x1ac]"),
+        (
+            0x6f66_ceb9,
+            FN_CREATE_INIT_BODY,
+            "初始化体尾段出生→站立(1,1)",
+        ),
+    ];
+}
+
 /// S8 谱表中的单位宿主请求站（S8.1–S8.4、S8.18–S8.30、S8.38 共 18 站；静态探针 `e0332-unitanim-static.txt`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnitRequesterSite {
@@ -334,6 +375,23 @@ impl UnitAnim {
     /// 换模型体 `FUN_6f6a0f60`（站 0x6f6a0ffc／0x6f6a1010，S8.3–S8.4）：同建精灵体两站。
     pub fn change_model(&mut self, media: &UnitMedia) {
         self.build_sprite(media);
+    }
+
+    /// **创建站台**（0x502 包装 `FUN_6f630f20` 的成功出口；E-0336 增补（UANIM-EV5）面④）：
+    /// 共享建单位体 `FUN_6f65a140` 内初始化体尾段已完成出生→站立（站 0x6f66ceb9＝
+    /// [`Self::birth_stand_chain`] 两站，经 `super::lifecycle::UnitAnim::birth_stand_chain`），
+    /// 其返回非空后包装体再投**独立站立请求** `vt[0x8c](4,0,0)`（站 0x6f630f45–51；时长 `fstp` 丢弃）。
+    ///
+    /// 三处原版站点不合并：本函数＝0x502 包装（native 创建）；
+    /// [`Self::build_sprite`]＝建精灵体 `FUN_6f6a0d80` 两站（挂接时）；
+    /// [`Self::request_birth_stand`]＝`FUN_6f66b7b0` 其余 E8 方直呼（订单体／vt+0x40 体等，无尾站）。
+    /// 创建失败（共享体返 0，包装 `je 0x6f630f57`）⇒ 本函数不被调用（调用方只在句柄非 0 时登记）。
+    /// 返回出生首站时长（秒）。
+    pub fn create_station(&mut self, media: &UnitMedia) -> f32 {
+        let duration = self.birth_stand_chain(media);
+        let [tag, flag, mode] = creation::TRAILING_STAND_REQUEST;
+        self.slot_8c(media, tag, flag, mode);
+        duration
     }
 
     /// `FUN_6f677ef0`（站 0x6f678026，S8.24；复生族宿主）：`+0x8c(4,0x200,1)`。

@@ -21,13 +21,15 @@ mod session_hud;
 use std::path::Path;
 
 use session_hud::{
-    emission_line, station_texts, EmissionInputs, HudSessionLink, ResourceProjection,
+    emission_line, station_texts, EmissionInputs, FpsSource, HudSessionLink, MemSource,
+    ResourceProjection,
 };
 use war3::fdf::tree::StringDomain;
 use war3::font::MarkupAlign;
 use war3::game_hud::emission as em;
 use war3::game_hud::resources::build_contract as bc;
 use war3::game_hud::resources::food_cap;
+use war3::game_hud::resources::fps_mem as fm;
 use war3::game_hud::resources::hover::HoverOp;
 use war3::game_hud::resources::tooltip::{TooltipEnv, TooltipOp};
 use war3::game_hud::resources::tooltip_frame as tf;
@@ -50,6 +52,11 @@ const DOTA: &str = concat!(
 );
 const EMU_SUMMARY_SHA: &str = "990e88da5be7cc3589e777171dfc01e20fe222378753a0f8e0c6d664448b2530";
 const STATIC_SUMMARY_SHA: &str = "cb76e98ff9da945f603ab4cb912ff31d22c9a56b4bb7bf7d7dccf36c5c511cfe";
+/// EV5 两摘要身份钉（E-0333 增补（HUD-EV5）交付面；LF 归一 sha256）。
+const EV5_EMU_SUMMARY_SHA: &str =
+    "f27590c26942f556b5d3bd5849b1d767b4060a9c2e16f09d0053c12f6a283ea3";
+const EV5_STATIC_SUMMARY_SHA: &str =
+    "aaecf7d7f5b4e4f952c9b7187a7da4e3b653a22a1e6feab3b7fdf515798a5500";
 const UI_SCALE: f32 = 800.0;
 const Y_SCALE: f32 = 1.0;
 /// ctor 四帧基线 quad 钉值（e0255/e0333e 同源）。
@@ -212,6 +219,26 @@ fn identity_pins() {
     assert!(sha.starts_with(bc::FDF_SHA16), "sha16 {sha}");
 }
 
+/// EV5 两摘要身份钉（HUD-W6 交付面锚——增补（HUD-EV5）static 267/267＋
+/// emu 76/76）。
+#[test]
+fn ev5_identity_pins() {
+    let emu = std::fs::read(Path::new(EVIDENCE).join("summaries/e0333f-hud-ev5-emu.txt"))
+        .expect("EV5 emu 摘要");
+    let stat = std::fs::read(Path::new(EVIDENCE).join("summaries/e0333f-hud-ev5-static.txt"))
+        .expect("EV5 static 摘要");
+    assert_eq!(
+        norm_sha(&emu),
+        EV5_EMU_SUMMARY_SHA,
+        "EV5 emu 摘要 LF 归一 sha256"
+    );
+    assert_eq!(
+        norm_sha(&stat),
+        EV5_STATIC_SUMMARY_SHA,
+        "EV5 static 摘要 LF 归一 sha256"
+    );
+}
+
 // ═══════════════════════════
 // T2 会话级发射全链（活会话帧）
 // ═══════════════════════════
@@ -262,10 +289,9 @@ fn session_emission_live_full_chain() {
         provider: Some(&FixedGlyphs),
         texts: Some(texts),
         colours: Some(colours),
-        fps_text: None,
-        mem_text: None,
+        fps_source: None,
+        mem_source: None,
         mouse: Some([cover0[0] + 5.0, cover0[1] + 5.0]),
-        cost_rects: None,
         texture_of: None,
         tip: None,
         host_428_px: None,
@@ -376,10 +402,9 @@ fn cover_hit_cross_frame_state() {
         provider: None,
         texts: None,
         colours: None,
-        fps_text: None,
-        mem_text: None,
+        fps_source: None,
+        mem_source: None,
         mouse,
-        cost_rects: None,
         texture_of: None,
         tip: None,
         host_428_px: None,
@@ -540,11 +565,14 @@ fn tip_emission_via_session() {
         provider: Some(&FixedGlyphs),
         texts: None,
         colours: None,
-        fps_text: None,
-        mem_text: None,
+        fps_source: None,
+        mem_source: None,
         mouse: Some([cover0[0] + 5.0, cover0[1] + 5.0]),
-        cost_rects: None,
-        texture_of: Some(&|n| (n == "ToolTipBackground").then_some(3)),
+        texture_of: Some(&|n| match n {
+            "ToolTipBackground" => Some(3),
+            "ToolTipBorder" => Some(4),
+            _ => None,
+        }),
         tip: Some(&frame),
         host_428_px: Some([500.0, 550.0, 800.0, 600.0]),
     };
@@ -554,18 +582,21 @@ fn tip_emission_via_session() {
         vec![HoverOp::Deliver { code: 5 }, HoverOp::Tooltip],
         "命中派发在先（构建体衔接输入）"
     );
-    // tip 记录（V1 黄金支：背景1＋行1 8字＋行3 12字；行2 NULL 零 quad）。
+    // tip 记录（V1 黄金支：背景九宫9＋行1 8字＋行3 12字；行2 NULL 零 quad）。
     let tip = emi.tip.as_ref().expect("tip 域在场");
-    assert_eq!(tip.quads.len(), 1 + 8 + 12, "背景1+行1(8字)+行3(12字)");
+    assert_eq!(tip.quads.len(), 9 + 8 + 12, "背景9+行1(8字)+行3(12字)");
     assert_eq!(
         tip.texture_names,
-        vec![(3u32, "ToolTipBackground".to_string())],
-        "背景纹理记录（解析下标＝显式闭包）"
+        vec![
+            (3u32, "ToolTipBackground".to_string()),
+            (4u32, "ToolTipBorder".to_string()),
+        ],
+        "背景纹理记录（中块先、边片后＝首见序）"
     );
     assert!(tip.missing_textures.is_empty());
     assert!(
-        tip.gaps.contains(&"tooltip_border_nine_slice_e0223"),
-        "九宫分解缺口登记面透传"
+        !tip.gaps.contains(&"tooltip_border_nine_slice_e0223"),
+        "九宫缺口＝描述体实例面闭合后退役"
     );
     assert!(tip.gaps.contains(&"render1_wrap_width_unpinned"));
     assert!(emi.gaps.is_empty(), "会话级 gaps 只承接已验收入口产物");
@@ -608,4 +639,344 @@ fn absent_domain_zero_emission() {
         "HUD-EMISSION rects=on text_quads=0 fps_quads=0 covers=on hover=0 tip=absent gaps=0",
         "行部分域面"
     );
+}
+
+// ═══════════════════════════
+// T6 勘误 K11 修面＋成本锚链 E6 内化（会话 tip 面）
+// ═══════════════════════════
+
+/// K11：图标 0 锚 y＝0xbb83126f 真值（EV3 摘要 0xbb83d70a 全镜像零站——
+/// `0x6f384af1` 原始字节 `c7 44 24 04 6f 12 83 bb`）；E6：成本渲染[k] ctor
+/// 锚链内化（static §2E 站5＝(slot3, rel=icon[k], id5, 0.003125, 0)）——
+/// ctor 锚记录六站全量＋会话 tip 面内化链行为向量（R140 显式输入退役）。
+#[test]
+fn k11_fix_and_cost_chain_internalized() {
+    // K11 位型钉（EV5 static §2E 站引证＋§4 位型行）。
+    assert_eq!(tf::ICON0_ANCHOR_Y_BITS, 0xbb83_126f, "K11 位型");
+    assert_eq!(tf::ICON0_ANCHOR_Y, -0.0040000001899898052f32, "K11 真值");
+    // ctor 锚记录＝六站全量（渲染1/渲染2/icon0/成本渲染[i]/icon i/渲染3/
+    // 子对象——成本渲染站入列＝R140 缺口闭合）。
+    let (frame, _) = tf::TipFrame::construct(0x1234, 1);
+    let targets: Vec<&str> = frame.ctor_anchors.iter().map(|a| a.target).collect();
+    assert_eq!(
+        targets,
+        vec![
+            "render1",
+            "render2",
+            "icon_0",
+            "cost_render_i",
+            "icon_i",
+            "cost_render_i",
+            "icon_i",
+            "cost_render_i",
+            "icon_i",
+            "cost_render_i",
+            "render3",
+            "child",
+        ],
+        "ctor 锚链六站全量"
+    );
+    let ca = frame
+        .ctor_anchors
+        .iter()
+        .find(|a| a.target == "cost_render_i")
+        .expect("成本渲染锚在列");
+    assert_eq!(ca.slot, 3, "站5 slot");
+    assert_eq!(ca.rel, "icon_i", "站5 rel=icon[k]");
+    assert_eq!(ca.id, 5, "站5 id");
+    assert_eq!(ca.x, tf::COST_ANCHOR_X.to_bits(), "站5 x=0.003125");
+    assert_eq!(ca.y_bits, 0, "站5 y=0");
+    let ia = frame
+        .ctor_anchors
+        .iter()
+        .find(|a| a.target == "icon_0")
+        .expect("icon0 锚在列");
+    assert_eq!(ia.y_bits, 0xbb83_126f, "icon0 锚 y＝K11 真值位型");
+
+    // 会话 tip 面：V2 形行集→内化链 icon0/icon1 行为向量。
+    let mut frame = tf::TipFrame::construct(0x1234, 0).0;
+    frame.render1.height = 0.02;
+    frame.render2.height = 0.02;
+    frame.render3.height = 0.02;
+    frame.render1.width_measure = 0.15;
+    let mut rows: Vec<tf::RowOp> = Vec::new();
+    frame.row_set(
+        Some(b"Line1"),
+        Some(b"Line2"),
+        Some(b"Ubertip"),
+        [100, 50, 0],
+        0,
+        &mut rows,
+    );
+    let mut link = HudSessionLink::new(0);
+    let host428 = [500.0f32, 550.0, 800.0, 600.0];
+    let emi = link.emit(&EmissionInputs {
+        host_px: None,
+        ui_scale: UI_SCALE,
+        y_scale: Y_SCALE,
+        provider: Some(&FixedGlyphs),
+        texts: None,
+        colours: None,
+        fps_source: None,
+        mem_source: None,
+        mouse: None,
+        texture_of: Some(&|_| Some(0)),
+        tip: Some(&frame),
+        host_428_px: Some(host428),
+    });
+    let tip = emi.tip.as_ref().expect("tip 域在场");
+    let br = em::anchor_point_px(8, 0.0, tf::LAZY_ANCHOR_Y * UI_SCALE, host428);
+    let tip_rect = em::rect_from_point(8, br, frame.width * UI_SCALE, frame.height * UI_SCALE);
+    let r1_tl = em::anchor_point_px(
+        0,
+        tf::RENDER1_ANCHOR_X * UI_SCALE,
+        tf::LINE_ANCHOR_Y * UI_SCALE,
+        tip_rect,
+    );
+    let r1_rect = [r1_tl[0], r1_tl[1], r1_tl[0], r1_tl[1] + 0.02 * UI_SCALE];
+    let icon0_tl = em::anchor_point_px(6, 0.0, tf::ICON0_ANCHOR_Y * UI_SCALE, r1_rect);
+    let side = tf::ICON_SIZE * UI_SCALE;
+    let icon0 = [
+        icon0_tl[0],
+        icon0_tl[1],
+        icon0_tl[0] + side,
+        icon0_tl[1] + side,
+    ];
+    // 内化链：成本0＝own3↔icon0 点5、x=0.003125（站5）；图标1＝own3↔成本0
+    // 点5、x=0.00625（站4）。
+    let cost_tl = em::anchor_point_px(5, tf::COST_ANCHOR_X * UI_SCALE, 0.0, icon0);
+    let cost0 = em::rect_from_point(3, cost_tl, 0.0, frame.costs[0].height * UI_SCALE);
+    let p1 = em::anchor_point_px(5, tf::ICON_STEP_X * UI_SCALE, 0.0, cost0);
+    let icon1 = em::rect_from_point(3, p1, side, side);
+    for (name, want) in [("icon0", &icon0), ("icon1", &icon1)] {
+        assert!(
+            tip.quads
+                .iter()
+                .any(|q| q.dst.map(f32::to_bits) == want.map(f32::to_bits)),
+            "{name} 内化链 quad 在场"
+        );
+    }
+    assert!(
+        tip.gaps.contains(&"cost_justify_unpinned_left_carried"),
+        "对齐未钉缺口沿守"
+    );
+    assert!(
+        !tip.gaps
+            .contains(&"cost_render_ctor_anchor_chain_untranscribed"),
+        "锚链内化＝缺口退役"
+    );
+}
+
+// ═══════════════════════════
+// T7 FPS/mem 站正文（E4——emu §7 行为向量＋会话文本域接入）
+// ═══════════════════════════
+
+/// 换算核位型（emu 7A/7E/7F/7H 机械对拍——f32 除/乘链后升双）。
+#[test]
+fn fps_mem_conversion_bit_patterns() {
+    // FPS：f32(123456)÷100.0f（divss）＝0x449a51ec，升双＝emu 7A f64 位型。
+    assert_eq!(
+        fm::fps_value(123456).to_bits(),
+        0x449a_51ec,
+        "7A f32 除链位型"
+    );
+    assert_eq!(
+        (fm::fps_value(123456) as f64).to_bits(),
+        0x4093_4a3d_8000_0000,
+        "7A 升双位型（LE 000000803d4a9340）"
+    );
+    // 7E 负计数：−5→+2^32→f32=4294967296.0→÷100=42949672.0。
+    assert_eq!(fm::fps_value(-5) as f64, 42949672.0, "7E 值");
+    assert_eq!(
+        (fm::fps_value(-5) as f64).to_bits(),
+        0x4184_7ae1_4000_0000,
+        "7E f64 位型（LE 00000040e17a8441）"
+    );
+    // mem：×2^-20（mulss）。
+    assert_eq!(
+        fm::mem_mb_value(0x61000).to_bits(),
+        0x3ec2_0000,
+        "7F 0x61000→0.37890625 位型"
+    );
+    assert_eq!(
+        fm::mem_mb_value(0x40800).to_bits(),
+        0x3e81_0000,
+        "7F 0x40800→0.251953125 位型"
+    );
+    // 7H 负累加：−1000000→+2^32→f32→×2^-20＝4095.04638671875。
+    assert_eq!(
+        (fm::mem_mb_value(-1000000) as f64).to_bits(),
+        0x40af_fe17_c000_0000,
+        "7H f64 位型（LE 000000c017feaf40）"
+    );
+}
+
+/// FPS 站节流三段（emu 7A–7E 行为向量）。
+#[test]
+fn fps_station_throttle_vectors() {
+    let mut st = fm::FpsStation::new();
+    // 7A 首调：空串＋正文双写、tick 记录。
+    let w = st.step(1000, 123456);
+    assert!(w.reset_written, "首调空串重置");
+    assert_eq!(w.text_written.as_deref(), Some(" FPS: 1234.6"), "首调正文");
+    assert_eq!(st.last_tick(), 1000);
+    // 7B Δ∈[250,10000]：仅正文、无空串重置、记 tick。
+    let w = st.step(1300, 123456);
+    assert!(!w.reset_written);
+    assert!(w.text_written.is_some());
+    assert_eq!(st.last_tick(), 1300);
+    // 7C Δ<250：零写零格式化、不记 tick。
+    let w = st.step(1400, 123456);
+    assert!(!w.reset_written && w.text_written.is_none());
+    assert_eq!(st.last_tick(), 1300, "Δ<250 不记 tick");
+    // 7D Δ>10000：空串重置＋正文双写。
+    let w = st.step(20000, 123456);
+    assert!(w.reset_written, "长窗空串重置");
+    assert!(w.text_written.is_some());
+    assert_eq!(st.last_tick(), 20000);
+    // 7E 负计数正文（f32 链→42949672.0）。
+    let mut st2 = fm::FpsStation::new();
+    let w = st2.step(500, -5);
+    assert_eq!(
+        w.text_written.as_deref(),
+        Some(" FPS: 42949672.0"),
+        "7E %-4.1f 文本"
+    );
+}
+
+/// mem 站节流＋空串写帧怪癖（emu 7F/7G/7H 行为向量）。
+#[test]
+fn mem_station_throttle_and_empty_frame_quirk() {
+    let mut st = fm::MemStation::new();
+    // 7G Δ<2.0f：全跳（返 None、不记时刻）。
+    assert!(st.step(1.0, 0x61000, 0x40800).is_none());
+    assert_eq!(st.last_time(), 0.0, "节流不记时刻");
+    // 7F 过门：格式化恰 1 次＋写帧恰 1 次＝空串（格式化缓冲死值）。
+    let w = st.step(5.0, 0x61000, 0x40800).expect("过门");
+    assert_eq!(w.formatted_buffer, "mem (MB):  0.38/ 0.25", "7F %5.2f 文本");
+    assert_eq!(w.frame_text, "", "写帧实参＝空串（引擎原版怪癖）");
+    assert_eq!(st.last_time(), 5.0);
+    // 7H 负累加（格式化缓冲观察面）。
+    let w = st.step(10.0, -1000000, 0x40800).expect("过门");
+    assert_eq!(w.formatted_buffer, "mem (MB): 4095.05/ 0.25", "7H 文本");
+    // Δ==2.0 落穿（ja 门：2.0>Δ 才跳——等值不过门）。
+    assert!(st.step(12.0, 0, 0).is_some(), "Δ==2.0 落穿");
+}
+
+/// E4 接线测试输入构造（显式生命周期——闭包形不携带）。
+fn fps_mem_inputs<'a>(
+    host: [f32; 4],
+    fps: Option<FpsSource>,
+    mem: Option<MemSource>,
+    provider: Option<&'a dyn GlyphProvider>,
+) -> EmissionInputs<'a> {
+    EmissionInputs {
+        host_px: Some(host),
+        ui_scale: UI_SCALE,
+        y_scale: Y_SCALE,
+        provider,
+        texts: None,
+        colours: None,
+        fps_source: fps,
+        mem_source: mem,
+        mouse: None,
+        texture_of: None,
+        tip: None,
+        host_428_px: None,
+    }
+}
+
+/// 会话级文本域接站产出（E4 接线）：FPS 源→fps_quads 真正文；mem 源→
+/// 写帧实参空串＝恒零 quad（怪癖承载）；源缺席→站不 step＝零 quad。
+#[test]
+fn session_fps_mem_text_from_stations() {
+    let session = real_session();
+    let mut rt = bound_runtime(&session);
+    let proj = explicit_projection();
+    let mut link = HudSessionLink::new(0);
+    link.apply(&mut rt, &session, &proj);
+    let host = [0.0f32, 0.0, 270.625, 17.44];
+    // 帧1：FPS 首调双写（空串重置零 quad＋正文 quad）；mem 节流内（零 quad）。
+    let emi = link.emit(&fps_mem_inputs(
+        host,
+        Some(FpsSource {
+            now_tick: 1000,
+            frame_count: 123456,
+        }),
+        Some(MemSource {
+            now: 1.0,
+            sum_a: 0,
+            sum_b: 0,
+        }),
+        Some(&FixedGlyphs),
+    ));
+    assert_eq!(emi.fps_quads.len(), 12, "『 FPS: 1234.6』12 字形 quad");
+    // 帧2：FPS Δ∈窗仅正文；mem 过门（格式化跑、写帧空串＝恒零 quad）。
+    let emi = link.emit(&fps_mem_inputs(
+        host,
+        Some(FpsSource {
+            now_tick: 1300,
+            frame_count: 123456,
+        }),
+        Some(MemSource {
+            now: 5.0,
+            sum_a: 0x61000,
+            sum_b: 0x40800,
+        }),
+        Some(&FixedGlyphs),
+    ));
+    assert_eq!(emi.fps_quads.len(), 12, "FPS 正文 quad（无 mem quad）");
+    // 帧3：FPS Δ<250 零写＋mem 源缺席域——站态保持＝零 quad 如实。
+    let emi = link.emit(&fps_mem_inputs(
+        host,
+        Some(FpsSource {
+            now_tick: 1400,
+            frame_count: 123456,
+        }),
+        None,
+        Some(&FixedGlyphs),
+    ));
+    assert!(emi.fps_quads.is_empty(), "Δ<250 零写");
+    // 帧4：源全缺席（provider 在场）＝站不 step＝零 quad。
+    let emi = link.emit(&fps_mem_inputs(host, None, None, Some(&FixedGlyphs)));
+    assert!(emi.fps_quads.is_empty(), "源缺席＝站不 step");
+}
+
+// ═══════════════════════════
+// T8 bg 描述体实例面（E-0333 增补（HUD-EV5）§E——ctor 缺省→覆写终值→附着）
+// ═══════════════════════════
+
+/// ToolTipBorder bg 描述体：`FUN_6f0c30a0` ctor 缺省面（双 sstr 槽＋+0x38
+/// 缺省 0.025＋余清零）→基 ctor `FUN_6f384770` 调用侧覆写终值（alpha 0xff/
+/// 旗 1/+0x38=0.01/四角 0.0019）→附着 [tip+0xcc]；构造帧＝终值形已装。
+#[test]
+fn tooltip_bg_descriptor_instance_face() {
+    // ctor 缺省面。
+    let mut bg = tf::TooltipBg::ctor(tf::BG_BORDER_NAME, tf::BG_NAME);
+    assert_eq!(bg.border_name, "ToolTipBorder", "sstr 槽1 边名");
+    assert_eq!(bg.background_name, "ToolTipBackground", "sstr 槽2 底名");
+    assert_eq!(bg.alpha, 0, "[+0x2c] ctor 清零");
+    assert_eq!(bg.flag, 0, "[+0x30] ctor 清零");
+    assert_eq!(
+        bg.scale.to_bits(),
+        tf::BG_SCALE_CTOR_BITS,
+        "[+0x38] ctor 缺省 0.025（0x3ccccccd）"
+    );
+    assert_eq!(bg.corner_insets, [0.0; 4], "[+0x40..4c] ctor 清零");
+    // 调用侧覆写终值面（站序 0x6f38483e..0x6f384871）。
+    bg.install_call_site_overrides();
+    assert_eq!(bg.alpha, tf::BG_ALPHA, "[+0x2c]=0xff");
+    assert_eq!(bg.flag, 1, "[+0x30]=1");
+    assert_eq!(bg.scale.to_bits(), 0x3c23_d70a, "[+0x38] 覆写终值 0.01");
+    assert_eq!(
+        bg.corner_insets,
+        [f32::from_bits(tf::BG_CORNER_BITS); 4],
+        "[+0x40..4c]=0.0019×4（位型 0x3af9096c）"
+    );
+    // 构造帧＝ctor→覆写终值已装（附着面 [tip+0xcc]≠0）。
+    let (frame, ops) = tf::TipFrame::construct(0x1234, 0);
+    let installed = frame.bg.as_ref().expect("构造帧附着 bg 实例面");
+    assert_eq!(installed, &bg, "构造帧描述体＝终值形");
+    assert!(frame.bg_present, "[tip+0xcc] 在场旗");
+    assert!(ops.contains(&"background_0x34B"), "ctor op 序含背景站");
 }

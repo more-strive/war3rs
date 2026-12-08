@@ -572,6 +572,22 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 });
             }
         }
+        // E-0321③/E-0329④（2026-12-08 R126）：`MinimapImage` 归档真图叠层——贴图键＝
+        // 解码产物身份键（载荷由合成侧按同键插入缓存；与占位图标层同序后发）。
+        for mm in &w.map_minimap {
+            if let Some(dst) = intersect_px(clip, mm.dst_px) {
+                let tidx = self.texture_index(&mm.tex_key, UI_TEXTURE_FLAGS_BASE);
+                self.out.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: tidx,
+                    color: [1.0; 4],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
         if let Some(scrim_color) = w.confirm_scrim {
             let idx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
             self.out.quads.push(DrawQuad {

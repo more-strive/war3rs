@@ -1,0 +1,76 @@
+# MENU-EV9（E-0334 增补）静态字节钉＋4-MPQ 语料全量普查
+## §0 目标身份与语料锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 问① 编辑框字号链（解析器＋INHERITS＋APPLY＋4-MPQ 168 份全 FDF 普查）
+  [PASS] S1.eth_setter：FUN_6f0854e0（EditTextHeight tok=0x15e 经 FUN_6f0851e0）：def+0x190|=0x20、def+0x1d4=h
+  [PASS] S1.fh_setter：FUN_6f082000（FontHeight tok=0x16d 经 FUN_6f081c90）：def+0x190|=1、def+0x194=h
+  [PASS] S1.ff_setter：FUN_6f075cb0（FrameFont tok=0x17d 经 FUN_6f074590）：def+0x50|=4、+0x74=名、+0x8c=h、+0x94=flags（零 +0x194 写）
+  [PASS] S1.inh_table：INHERITS 拷贝表 0x6fb66028：[1]=FUN_6f06ea10（FRAME）、[10]=FUN_6f084bf0（EDITBOX）
+  [PASS] S1.inh_copy_ff：FUN_6f06ea10 显式拷贝 +0x50（FrameFont 位）/+0x54（DecorateFileNames）/+0x8c（h）/+0x94（flags）/+0x74（名）
+  [PASS] S1.apply10_order：apply[10] FUN_6f0937d0：bit0x20→FUN_6f0b0500(@0x6f093965) 先于 def+0x1f0 EditTextFrame→FUN_6f095a50(@0x6f093a39)
+  [PASS] S1.callers_b0500：FUN_6f0b0500（CEditBox::SetTextHeight）全 .text 恰 1 站：0x6f093965（apply[10]）
+  [PASS] S1.callers_cea0：FUN_6f09cea0（SetFontHeight）全 .text 恰 11 站：全在控件/apply 带，零屏幕槽 55
+  [PASS] S1.callers_b02e0：FUN_6f0b02e0（CEditBox 8 帧 SetFontHandle）零调用零表引用（死体）
+  [PASS] S1.callers_b0350：FUN_6f0b0350（CEditBox 8 帧 SetFont）全 .text 恰 4 站：BNChat/BNTeam/屏11 GameChatroom/HUD CChatEditBar
+  [PASS] S1.mpq4_counts：4 档 MPQ 全量 FDF 读取闭合：war3 71＋War3x 0＋War3xLocal 37＋War3Patch 60＝168 份 / 86 唯一路径
+  [PASS] S1.corpus_zero_eth_fh：4 档全 168 份 FDF 中 EditTextHeight=0、全部 86 有效 FDF 中 FontHeight=0（子串＋正则双通）
+  [PASS] S1.std_frame_tpl：StandardFrameTemplate 与 BattleNetFrameTemplate 均含 DecorateFileNames ＋ FrameFont "MasterFont", 0.015, ""
+  [PASS] S1.std_roots_11：继承 StandardFrameTemplate 本地屏根帧恰 11 个＋BattleNetFrameTemplate 恰 2 个
+  [PASS] S1.local_editboxes_9：全部本地/UI 编辑框（含 SLASHCHATBOX）恰 6 实体＋3 模板（屏 11 ChatEditBox 在 War3xLocal 为 SLASHCHATBOX）
+  [PASS] S1.nofont_LMJoin.slot55：LMJoin.slot55 体域零 SetFont/SetFontHeight/EditSetFont8/EditSetH
+  [PASS] S1.nofont_Options.slot55：Options.slot55 体域零 SetFont/SetFontHeight/EditSetFont8/EditSetH
+
+## §2 问② HUD 局内聊天框字体面＋UI\MiscUI.txt 槽 0xd 链
+  [PASS] S2.slot0d_table：FUN_6f02a560 槽 0xd 装载表 0x6fb592f8[0..3] 含 UI\MiscUI.txt；FUN_6f02a5a0[+4]=Units\MiscGame.txt
+  [PASS] S2.miscui_sha：UI\MiscUI.txt 生效源 War3Patch.mpq 6348B sha=d9ed958d99793d9cf54b85bc234dff6bbde7ed2bc4686e2d61642ebc24696f3b（War3xLocal 6345B / war3 5843B）
+  [PASS] S2.miscui_fonttex：[Misc] FontTexture='dfst-m3u.ttf'（war3/War3xLocal/War3Patch 三档同值）
+  [PASS] S2.miscui_chatfonts：[ChatFonts] 5 档全符：0=dfst-m3u / 1=dffn_b31 / 2=frizqt__ / 3=tt5500m_ / 4=DFHeiMd
+  [PASS] S2.miscui_fontheights：[FontHeights] 15 个核心字号键逐值命中（ChatEditBar=0.013 / ChatroomChatEditBox=0.015 / WorldFrameChatMessage=0.013 / ChatHistory=0.011）
+  [PASS] S2.callers_chatres_7：FUN_6f2a1f40（偏好 0x4e→ChatFonts→回退 MasterFont）全镜像恰 7 站：CGlueMgr 预热/BNChat/BNTeam/屏11 GameChatroom/HUD WorldFrameChatMessage/HUD CChatEditBar/HUD ChatHistory
+  [PASS] S2.chateditbar_anchors：CChatEditBar(vt 0x6f98fcbc)：[+0x1e4]标签=ChatFont@ChatEditBar(0.013)色0xffccac12；[+0x1e0]CChatEditBox(vt 0x6f98fb7c)=FUN_6f2a1f40@ChatEditBar(0.013)→FUN_6f0b0350＋MaxChars=127
+  [PASS] S2.screen11_chateditbox：屏 11 FUN_6f2bcd60：ChatEditBox→FUN_6f2a1f40＋FontHeights\ChatroomChatEditBox(0.015)→FUN_6f0b0350（MaxChars=0xfe）
+  [PASS] S2.cgameui_msgs：CGameUI 四消息帧（+0x3e4/+0x3f0/+0x3e8 走 MessageFont；+0x3ec WorldFrameChatMessage 走 FUN_6f2a1f40@0.013）＋ChatHistory@0.011
+
+## §3 问③ 两记核心勘误＋全 .text 代码建 CTextFrame（43＋3 站）逐帧普查
+  [PASS] S3.errata_9ca8_count：DAT_6fbb9ca8（a8 9c bb 6f）全镜像恰 36 处引用（E-0275③ 误搜 fb 漏检）
+  [PASS] S3.errata_9ca8_writer：唯一写站 0x6f090bc0: mov [0x6fbb9ca8], ecx；唯一调用站 CGlueMgr ctor 0x6f2a7951 传 FUN_6f2b7040
+  [PASS] S3.cb_6f2b7040：FUN_6f2b7040（len 0x3b, sha=37c7625abae12931…）：0x6f2b7058 call FUN_6f324ad0(edx,0)→strncpy
+  [PASS] S3.errata_slot0_overwrite：FUN_6f175f20 全镜像恰 4 站：FUN_6f175e20(FRIZQT 0/1) 后被 FUN_6f0280e0(Misc\FontTexture 0/1) 覆写
+  [PASS] S3.a9560_a9000_totals：FUN_6f0a9560 全 .text 恰 43 站（42 call＋1 jmp 0x6f08edd4）；FUN_6f0a9000 恰 3 站（6f0a9560/CListBoxItem/CTimerTextFrame）
+  [PASS] S3.hosts_28_exact：28 宿主 43 站 100% 穷尽划分：类I 显式[Default]=20宿主31站／类II 控件内建走父链=5宿主9站／类III 裸建帧=2宿主2站（CMainMenu版本串→StandardFrameTemplate 0.015；CTitle→槽0 FontTexture 0.012）／工厂壳=1宿主1站
+  [PASS] S3.version_and_title：CMainMenu+0x24c 版本串（%d.%d.%d.%d 1.27.0.52240，FIXEDSIZE/JustH=RIGHT，零 SetFont，父=MainMenuFrame INHERITS StandardFrameTemplate）；CTitle（"Warcraft III"，零 SetFont，父=CTitle→CGlueMgr 无字体→槽0 FontTexture 0.012）
+  [PASS] S3.frizqt_sole_exception："FRIZQT__.TTF" 全镜像仅 2 处引用（0x6f175ebb 被 FontTexture 覆写；0x6f0ca25e FUN_6f0ca1d0 仅由 0x6f18cbce/ccf5/cd24 控制台消息队列调用）
+
+### 全 .text FUN_6f0a9560 28 宿主 43 站分类明细
+  0x6f08edd0 [工厂壳] (1x): 0x6f08edd4(jmp)
+  0x6f0aa8f0 [类II-控件内建父链] (1x): 0x6f0aa943(call)
+  0x6f0ae290 [类II-控件内建父链] (5x): 0x6f0ae3ff(call), 0x6f0ae43a(call), 0x6f0ae588(call), 0x6f0ae5e0(call), 0x6f0ae6a7(call)
+  0x6f0b2010 [类II-控件内建父链] (1x): 0x6f0b209e(call)
+  0x6f0b4df0 [类II-控件内建父链] (1x): 0x6f0b4f24(call)
+  0x6f0b5c90 [类II-控件内建父链] (1x): 0x6f0b5eb5(call)
+  0x6f288840 [类I-显式Skin] (1x): 0x6f288964(call)
+  0x6f292420 [类I-显式Skin] (1x): 0x6f292828(call)
+  0x6f292970 [类I-显式Skin] (1x): 0x6f292d69(call)
+  0x6f292ed0 [类I-显式Skin] (3x): 0x6f292ef2(call), 0x6f292fce(call), 0x6f2930c7(call)
+  0x6f293200 [类I-显式Skin] (3x): 0x6f29353a(call), 0x6f2935f8(call), 0x6f2936e7(call)
+  0x6f293890 [类I-显式Skin] (2x): 0x6f293a4c(call), 0x6f293b31(call)
+  0x6f293c70 [类I-显式Skin] (1x): 0x6f293f44(call)
+  0x6f294050 [类I-显式Skin] (1x): 0x6f29418d(call)
+  0x6f294260 [类I-显式Skin] (2x): 0x6f294454(call), 0x6f29452f(call)
+  0x6f294610 [类I-显式Skin] (2x): 0x6f294ace(call), 0x6f294ba9(call)
+  0x6f294c90 [类I-显式Skin] (1x): 0x6f294cc7(call)
+  0x6f2998f0 [类I-显式Skin] (1x): 0x6f299b40(call)
+  0x6f2a8ca0 [类III-裸建帧父链] (1x): 0x6f2a8d2f(call)
+  0x6f2be270 [类III-裸建帧父链] (1x): 0x6f2be4e0(call)
+  0x6f2c4350 [类I-显式Skin] (1x): 0x6f2c4410(call)
+  0x6f2ddcc0 [类I-显式Skin] (1x): 0x6f2ddefe(call)
+  0x6f2e67f0 [类I-显式Skin] (3x): 0x6f2e6995(call), 0x6f2e6bf9(call), 0x6f2e6e45(call)
+  0x6f2e7b60 [类I-显式Skin] (2x): 0x6f2e7cbe(call), 0x6f2e7d26(call)
+  0x6f2e9d40 [类I-显式Skin] (1x): 0x6f2e9d6e(call)
+  0x6f37f380 [类I-显式Skin] (1x): 0x6f37f47a(call)
+  0x6f39ca70 [类I-显式Skin] (2x): 0x6f39cc5f(call), 0x6f39cd74(call)
+  0x6f3bf490 [类I-显式Skin] (1x): 0x6f3bf5fd(call)
+
+-- 自检 36/36 PASS

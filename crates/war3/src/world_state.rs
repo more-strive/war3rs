@@ -35,7 +35,9 @@ use crate::mapload::w3i::W3iPlayer;
 use crate::netsession::DESCRIPTOR_DWORDS;
 use crate::script_runtime::tick_exec::TickExecCore;
 use crate::script_runtime::trigger_host::TrigObj;
-use crate::tick_consumers::{FamilyCallback, TimerDomain, TimerFamilyState, TimerNode};
+use crate::tick_consumers::{
+    FamilyCallback, TimerDomain, TimerFamilyState, TimerNode, TimerTierChain,
+};
 use crate::world_entities::EntityId;
 use crate::world_entry::{ChainPhase, WorldEntryChain};
 use crate::world_prelude::{DooOutcomeKind, WorldPrelude};
@@ -669,14 +671,17 @@ pub fn capture_savegame(chain: &mut WorldEntryChain) -> crate::save::SavegameCon
     }
 }
 
-/// Timer 域→wire 面（堆序原样；族身份→wire 0/1/2）。
+/// Timer 域→wire 面（堆序原样；族身份→wire 0/1/2；差分供给暂态+分层链态
+/// 承载——TIMER-EV2 ①⑥）。
 fn timer_face_of(domain: &TimerDomain) -> crate::save::TimerDomainFace {
     let families = domain
         .families
         .iter()
-        .map(|f| crate::save::TimerFamilyFace {
+        .enumerate()
+        .map(|(idx, f)| crate::save::TimerFamilyFace {
             now_040: f.now_040,
             tick_count_044: f.tick_count_044,
+            last_refresh_048: domain.last_refresh_048[idx],
             nodes: f
                 .heap
                 .iter()
@@ -691,6 +696,12 @@ fn timer_face_of(domain: &TimerDomain) -> crate::save::TimerDomainFace {
                         FamilyCallback::Direct => 2,
                     },
                     period: n.period,
+                    tier: n.tier.map(|t| crate::save::TimerTierFace {
+                        base_014: t.base_014,
+                        remaining_016: t.remaining_016,
+                        mod_018: t.mod_018,
+                        armed_bit4: t.armed_bit4,
+                    }),
                 })
                 .collect(),
         })
@@ -705,7 +716,8 @@ fn timer_face_of(domain: &TimerDomain) -> crate::save::TimerDomainFace {
 /// wire 面→Timer 域（整堆回填不重排；值域门）。
 fn timer_domain_from(face: &crate::save::TimerDomainFace) -> Result<TimerDomain, RestoreError> {
     let mut families = Vec::with_capacity(4);
-    for f in &face.families {
+    let mut last_refresh = [None; 4];
+    for (idx, f) in face.families.iter().enumerate() {
         let mut heap = Vec::with_capacity(f.nodes.len());
         for n in &f.nodes {
             let callback = match n.callback_kind {
@@ -721,7 +733,16 @@ fn timer_domain_from(face: &crate::save::TimerDomainFace) -> Result<TimerDomain,
                 seq_014: n.seq_014,
                 callback,
                 period: n.period,
+                tier: n.tier.map(|t| TimerTierChain {
+                    base_014: t.base_014,
+                    remaining_016: t.remaining_016,
+                    mod_018: t.mod_018,
+                    armed_bit4: t.armed_bit4,
+                }),
             });
+        }
+        if idx < 4 {
+            last_refresh[idx] = f.last_refresh_048;
         }
         families.push(TimerFamilyState {
             heap,
@@ -737,6 +758,9 @@ fn timer_domain_from(face: &crate::save::TimerDomainFace) -> Result<TimerDomain,
         families: arr,
         free_list_count: face.free_list_count,
         fires: face.fires,
+        // 差分供给暂态随存档承载（TIMER-EV2 ⑨定谳沿注：产品自建观测面非引擎
+        // 字段——弹出基=cand 语义下锁步精确续跑的承载，TIMER-W2 登记面升级）。
+        last_refresh_048: last_refresh,
     })
 }
 

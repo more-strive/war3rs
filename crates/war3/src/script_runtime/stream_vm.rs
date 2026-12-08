@@ -244,6 +244,19 @@ impl Slot {
     }
 }
 
+/// 调码壳 op 预算（E-0211 增补Z-3 C13，2026-12-07 消费）：调码体
+/// `FUN_6f1bfac0` 第 3 栈参明写压栈＝`0x6f1bfb48 push 0x493e0`（G1.oplimit）——
+/// 传 `FUN_6f7e2fa0(args=0, out, limit, a3, a4)`＝300000（emu H1 栈参钉）。解释
+/// 器出口站全集恰 6（G1.exits）：1 正常 RETURN（0x6f7f2856）／2 op 预算耗尽
+/// （0x6f7f1c4f——派发环头 pc 先推进再 cmp `[ebx+0x44]` 预算）／3 Sleep 让出
+/// （0x6f7f282c）／4 sync wait（0x6f7f20a0）／6 未初始化读·压栈（0x6f7f202e）／
+/// 7 除零·运行错（0x6f7f2874）——**无 0 号出口站**（状态 0=emu 注入面、引擎调
+/// 码路不可达＝产品无需为 0 建行为；产品码 0 面＝结构化失败非引擎返回码）。
+/// 数值与 [`crate::script_runtime::boot::BOOT_OP_LIMIT`] 同值：本常量承载「叶/
+/// 嵌套调码壳预算」语义（域层 [`crate::script_runtime::tick_exec::
+/// runtime::run_core_entry`] 与臂内 `run_nested_entry` 共用），boot 面语义归彼。
+pub const CALL_SHELL_OP_LIMIT: u32 = 300_000;
+
 /// 解释器退出（返回码域=FUN_6f7f1a20 实测）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VmExit {
@@ -383,6 +396,9 @@ pub trait NativeBridge {
     /// 名查 CGameState 域后通知订阅）。默认空=无监视面（既有桥零改兼容）；
     /// VariableEvent 消费方在实现内接
     /// [`crate::script_runtime::variable_events::notify_string_write`]。
+    /// **C14（Z-3§2）**：本调用点＝VM-attended 边界——实现返回后解释器挂
+    /// 续体泵（`settle_native`），实现臂内挂起的嵌套请求同步跑完回填（引擎
+    /// 通知同步内联同形）。
     fn on_string_array_write(&mut self, _text: &str, _replaced_out: bool) {}
 
     // ===== native 臂内同步嵌套 VM 调用（E-0211 增补Z 未接项 U1／U4 消费——桥边界
@@ -393,8 +409,9 @@ pub trait NativeBridge {
     /// 取挂起的嵌套调用请求（进入字）：native 臂内须同步调 JASS 函数的站（过滤叶／
     /// 条件叶／枚举动作）在返回结构化拒的同时登记请求；VM 于 0x15 臂返回后
     /// 取走、压边界帧跑完、经 [`Self::resume_nested`] 回填，直到取尽（挂起以拒因
-    /// 为载体——不参与泵的调用方仍得结构化拒，无占位槽可泄漏；0x12 臂写监视
-    /// 通知后未接泵——产品内无调用方，接线时须补）。
+    /// 为载体——不参与泵的调用方仍得结构化拒，无占位槽可泄漏）。**C14
+    /// （Z-3§2）**：0x12 写监视通知调用返回后同泵（`notify_string_array_write`
+    /// 已挂——通知调用点=VM-attended 边界，与 0x15 臂同构）。
     fn take_nested_call(&mut self) -> Option<u32> {
         None
     }
@@ -637,7 +654,11 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
 
     /// 串数组写监视回调B 转发（E-0242：引擎 [Instance+0x28a0] 回调
     /// FUN_6f269860——产品经会话桥 [`NativeBridge::on_string_array_write`]
-    /// 承载；无桥/默认实现=零监视面）。
+    /// 承载；无桥/默认实现=零监视面）。**C14（Z-3§2，2026-12-07）**：通知
+    /// 调用点＝VM-attended 边界（引擎 0x12 通知同步内联、臂尾 jmp 派发环头
+    /// ——无延迟队列），与 0x15 臂同构：桥调用返回后挂 [`Self::settle_native`]
+    /// 续体泵（通知消费方臂内挂起的嵌套请求在泵内压边界帧跑完回填；无挂起
+    /// 请求时泵直返零代价）。泵的槽结局对本通知无意义＝弃（通知无返回槽）。
     fn notify_string_array_write(&mut self, text: &str, replaced_out: bool) {
         if let Some(bridge) = self
             .session
@@ -646,6 +667,7 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
         {
             bridge.on_string_array_write(text, replaced_out);
         }
+        let _ = self.settle_native(Ok(Slot { kind: 0, value: 0 }));
     }
 
     /// 预置槽（测试/装配面；装槽族未转录，外部按臂语义供给）。
@@ -742,14 +764,14 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
 
     /// 共享实例压边界帧跑单个进入字（独立派发计数＝FUN_6f7f1a20 调用局部计数
     /// 同形——重入排空与续体泵共用的唯一嵌套执行面；FUN_6f7e2fa0 双帧形的
-    /// 边界帧半体）。
+    /// 边界帧半体）。op 预算＝[`CALL_SHELL_OP_LIMIT`]（C13 调码壳预算承载）。
     fn run_nested_entry(&mut self, entry: u32) -> Result<VmExit, VmError> {
         let saved_pc = self.pc;
         let saved_dispatched = self.dispatched;
         self.dispatched = 0;
         self.frames.push(Frame::boundary_frame());
         self.pc = entry as usize;
-        let nested = self.dispatch_loop(crate::script_runtime::boot::BOOT_OP_LIMIT);
+        let nested = self.dispatch_loop(CALL_SHELL_OP_LIMIT);
         self.frames.pop();
         self.pc = saved_pc;
         self.dispatched = saved_dispatched;
@@ -758,7 +780,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
 
     /// native 结局落定——续体泵（E-0211 增补Z U1）：桥在结构化拒内挂起嵌套请求
     /// 时，逐请求压边界帧跑进入字、结局回填续体，直到取尽。证据侧对应＝调码体
-    /// `FUN_6f1da9a0`→`FUN_6f1bfac0`（同一 Instance、先清出参、EAX＝状态码）。
+    /// `FUN_6f1da9a0`→`FUN_6f1bfac0`（同一 Instance、先清出参、EAX＝状态码；
+    /// C13 全形注记见 [`CALL_SHELL_OP_LIMIT`]——`FUN_6f1bfac0` 的
+    /// `[ebp+0x10]` 缓存槽＝**临时子 VM 缓存槽**（0x6f7e2f40 派生／0x6f7e3900
+    /// 销，E-0330 G9 对合；增补Z Z5 旧读法「返串槽」勘误退役），产品＝逐调
+    /// 新建实例无缓存槽，1/2/6 体内销面＝drop、0/3/4/7「留槽调用方 eval 尾
+    /// 销」面无产品对位＝结构面差异登记）。
     fn settle_native(
         &mut self,
         ret: Result<Slot, NativeUnsupported>,
@@ -1027,10 +1054,14 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     };
                 }
                 // 返回：边界帧→整次运行完成（引擎帧 +0xb8≠0 支：*out=槽 0
-                // 值后返 1）；否则弹帧+自调用方栈弹返回地址槽（FUN_6f7f2fb0：
-                // depth−1 读 {+0x18,+0x1c,+0x20}）→pc=值（字下标；引擎
-                // =展平基+值*4）。局部表随帧弃（引擎侧引用计数拆除=
-                // FUN_6f7ec780/4b0，产品无引用计数=drop）。
+                // 值后返 1；C13 位型钉＝0x6f7f284c `mov eax,[ebx+0x70]`＋
+                // `mov [ecx],eax`＝**帧槽 0 值 dword 原样单字透传、型字不写、
+                // 无布尔钳制**〔G1.ret_arm；emu H1.bool_true/false/nonstd：
+                // imm=1/0/7→*out=1/0/7〕——JASS 布尔 1/0 位型由编译器字面量
+                // 发射保证，VM 全链不归一）；否则弹帧+自调用方栈弹返回地址槽
+                // （FUN_6f7f2fb0：depth−1 读 {+0x18,+0x1c,+0x20}）→pc=值
+                // （字下标；引擎=展平基+值*4）。局部表随帧弃（引擎侧引用计数
+                // 拆除=FUN_6f7ec780/4b0，产品无引用计数=drop）。
                 0x27 => {
                     let boundary = self.frames.last().is_some_and(|f| f.boundary);
                     if boundary {
@@ -1171,7 +1202,12 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     // 声明 a 域）、值原样写入 initialized=true；读侧 0x0e 以
                     // 指令 b 域（编译期声明型）回装槽型⇒null 写后读出即声明
                     // 型+值 0，与引擎「committed 2→声明型重铸」观察等价（值
-                    // 域零型检查一路直读同形）。
+                    // 域零型检查一路直读同形）。C14 时位注记（Z-3§2
+                    // G2.c11_order）：引擎 0x11 臂＝槽两相写 FUN_6f7ec660
+                    // （0x6f7f1d9d）**先于** pair A 名查（0x6f7f1dcd）、尾
+                    // 0x6f7f1dcf jmp 派发环头＝写先于名查激发同形；产品
+                    // pair A 名查面无承载（E-0242 U-VE-3 沿留——串线写监视
+                    // 整线无产品调用方）＝本臂纯写零通知（登记不建）。
                     let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
                         return Err(VmError::UnresolvedSymbol {
                             op: i.op,
@@ -1243,6 +1279,21 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                     // →存→后置(新串,EDX=0)；句柄型 0xb 引用计数臂
                     // （FUN_6f7ec9b0/6f7edb10）不在本面；case 0x11 标量写
                     // 只回调A=不激发（负观察）。
+                    //
+                    // **C14 通知时位（Z-3§2 G2 全序，2026-12-07 消费）**：引擎
+                    // 0x12 臂＝changed 门（0x6f7f1e6d `cmp edx,eax;setne`）
+                    // →前置 RELEASE(旧)（0x6f7f1e79..ecf）→元素写原语
+                    // FUN_6f7ec6e0（0x6f7f1ecf..eda）→未变化 `je 0x6f7f1c3a`
+                    // 直接回派发环（**只写零通知**）→后置 RETAIN(新)
+                    // （0x6f7f1eea..f1a）→新键名查 pair A（0x6f7f1f3e..f63）
+                    // →臂尾 0x6f7f1f63 `jmp 0x6f7f1c3a`＝派发环头（pc 于
+                    // 0x6f7f1c3d inc）——**通知同步内联：解释器无延迟队列/
+                    // 续体泵概念**，通知调用链内的嵌套 VM 执行（名查→路由→
+                    // fire→动作环→0x16）同步完成后原地续跑下一条指令。产品
+                    // 对应＝通知调用点为 VM-attended 边界（与 0x15 臂同构）：
+                    // 续体泵挂通知调用返回后（见
+                    // [`Self::notify_string_array_write`]）；新键名查 pair A
+                    // 面产品无承载（E-0242 U-VE-3 沿留）。
                     let Some(name) = self.name_of(i.imm).map(|s| s.to_string()) else {
                         return Err(VmError::UnresolvedSymbol {
                             op: i.op,
@@ -1508,10 +1559,8 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         self.dispatched = saved_dispatched;
                         self.slots = saved_slots;
                         self.frames = saved_frames;
-                        let resumable = matches!(
-                            child_exit,
-                            EXIT_OP_LIMIT | EXIT_SUSPEND | EXIT_SYNC_WAIT
-                        );
+                        let resumable =
+                            matches!(child_exit, EXIT_OP_LIMIT | EXIT_SUSPEND | EXIT_SYNC_WAIT);
                         if let Some(bridge) = self
                             .session
                             .as_deref_mut()
@@ -1542,12 +1591,8 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         None => None,
                     };
                     match pending_yield {
-                        Some(ThreadYield::Suspend) => {
-                            return Ok(self.exit(EXIT_SUSPEND, None))
-                        }
-                        Some(ThreadYield::SyncWait) => {
-                            return Ok(self.exit(EXIT_SYNC_WAIT, None))
-                        }
+                        Some(ThreadYield::Suspend) => return Ok(self.exit(EXIT_SUSPEND, None)),
+                        Some(ThreadYield::SyncWait) => return Ok(self.exit(EXIT_SYNC_WAIT, None)),
                         None => {}
                     }
                 }

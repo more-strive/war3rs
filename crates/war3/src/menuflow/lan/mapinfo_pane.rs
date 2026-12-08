@@ -29,6 +29,13 @@
 //! - 顶行认证状态＝显示快照 `auth_kind`（E-0317 增补 S9ROWS-EV Q5 选站分支；表外
 //!   kind＝无图标面——`AUTH_STATUS_PRESENT` 硬编码退役，kind 缺省显式 Unknown=3 保持）。
 
+//! **2026-12-08 R126 消费（菜单台账第 126 轮）**：
+//! - 新增 [`sync_map_info_pane_with_minimap`]／[`MapInfoPaneSync`]：`MinimapImage` 贴图改由
+//!   [`MinimapImageSource`] 承载——`Decoded` 支发射归档真图（`mapminimap://…` 身份键＋载荷入
+//!   合成侧缓存）、`Placeholder` 支仍发占位 `Minimap-Unknown.blp`、`Cleared` 支零叠层。
+//!   既有 [`sync_map_info_pane`]／[`sync_map_info_pane_with`] 签名与返回值不动（屏 8/11 仍走
+//!   显示快照 `minimap_source` 占位面），本窗行为只落在屏 9。
+
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::{FrameTree, TextValue};
@@ -36,14 +43,15 @@ use crate::glue::mapinfo::layout_e0331::{
     self as pane, MapInfoPaneLayout, PaneAnchor, PaneFrame, PaneWrite,
 };
 use crate::glue::mapinfo::{map_desc_display_text, MapInfoDisplay};
+use crate::menuflow::minimap::MinimapImageSource;
 use crate::render::frameui::{
-    MapInfoIconOverlay, TextSizeFn, WidgetRenderOverlay, default_text_extent_ui,
-    text_font_height_ui,
+    default_text_extent_ui, text_font_height_ui, MapInfoIconOverlay, MapMinimapOverlay, TextSizeFn,
+    WidgetRenderOverlay,
 };
 
 use super::super::runtime::ui_scale_of;
-use super::LanSubScreens;
 use super::subscreen::{SubScreenInstance, MAP_INFO_PANE};
+use super::LanSubScreens;
 
 /// `MapInfoPane.fdf` `MinimapImage` 的 `Width/Height`（`Layout` 体内 `vt+0x18` 出参的静态承载——
 /// 该值只进横排支的 `w2`；纵排门恒 1 的屏 5/8/9/11 不参与）。
@@ -146,12 +154,21 @@ pub fn sync_map_info_pane(
     display: Option<&MapInfoDisplay>,
     resolve_key: &dyn Fn(&str) -> String,
 ) -> Vec<MapInfoIconOverlay> {
-    sync_map_info_pane_with(inst, st, root_rect, ui_scale, display, resolve_key, None)
+    sync_pane_full(
+        inst,
+        st,
+        root_rect,
+        ui_scale,
+        display,
+        resolve_key,
+        None,
+        None,
+    )
+    .icons
 }
 
 /// [`sync_map_info_pane`] 带文本真测回调形（`measurer`＝`render::text_extent_of` 同源回调；
 /// `None`＝内置估测，与旧读数逐值相同）。
-#[allow(clippy::too_many_arguments)]
 pub fn sync_map_info_pane_with(
     inst: &mut SubScreenInstance,
     st: &MapInfoPaneLayout,
@@ -161,6 +178,65 @@ pub fn sync_map_info_pane_with(
     resolve_key: &dyn Fn(&str) -> String,
     measurer: Option<&TextSizeFn<'_>>,
 ) -> Vec<MapInfoIconOverlay> {
+    sync_pane_full(
+        inst,
+        st,
+        root_rect,
+        ui_scale,
+        display,
+        resolve_key,
+        measurer,
+        None,
+    )
+    .icons
+}
+
+/// 子屏同步产物：图标层（认证/玩家数/占位小地图）＋`MinimapImage` 已解码真图叠层
+/// （E-0321③／E-0329④；2026-12-08 R126）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MapInfoPaneSync {
+    pub icons: Vec<MapInfoIconOverlay>,
+    pub minimap: Vec<MapMinimapOverlay>,
+}
+
+/// [`sync_map_info_pane_with`] 带 `MinimapImage` 装载体结果形（屏 9 真图面）。
+///
+/// `minimap = Some(Decoded)` → 发射归档真图叠层；`Some(Placeholder)` → 占位图；
+/// `Some(Cleared)` → 零叠层；`None` ＝ 旧占位面（读显示快照 `minimap_source`，屏 8/11 沿用）。
+#[allow(clippy::too_many_arguments)]
+pub fn sync_map_info_pane_with_minimap(
+    inst: &mut SubScreenInstance,
+    st: &MapInfoPaneLayout,
+    root_rect: LayoutRect,
+    ui_scale: f32,
+    display: Option<&MapInfoDisplay>,
+    resolve_key: &dyn Fn(&str) -> String,
+    measurer: Option<&TextSizeFn<'_>>,
+    minimap: Option<&MinimapImageSource>,
+) -> MapInfoPaneSync {
+    sync_pane_full(
+        inst,
+        st,
+        root_rect,
+        ui_scale,
+        display,
+        resolve_key,
+        measurer,
+        minimap,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn sync_pane_full(
+    inst: &mut SubScreenInstance,
+    st: &MapInfoPaneLayout,
+    root_rect: LayoutRect,
+    ui_scale: f32,
+    display: Option<&MapInfoDisplay>,
+    resolve_key: &dyn Fn(&str) -> String,
+    measurer: Option<&TextSizeFn<'_>>,
+    minimap: Option<&MinimapImageSource>,
+) -> MapInfoPaneSync {
     debug_assert_eq!(inst.frame_def(), MAP_INFO_PANE);
     let pane_width_ui = (root_rect.c[3] - root_rect.c[1]) / ui_scale;
     apply_pane_writes(
@@ -265,15 +341,42 @@ pub fn sync_map_info_pane_with(
         );
     }
 
-    // 占位小地图叠层：落 `MinimapImage` 帧矩形。
-    let Some(tex) = display.and_then(|d| d.minimap_source.placeholder_tex()) else {
-        return Vec::new();
+    // 小地图叠层（`MinimapImage` 帧矩形）：
+    // - `minimap = Some(…)` ＝屏 9 装载体结果（E-0321③/E-0329④，2026-12-08 R126）：
+    //   `Decoded` 发归档真图（身份键＋载荷另路入缓存）、`Placeholder` 发占位、`Cleared` 零叠层；
+    // - `minimap = None` ＝旧占位面（读显示快照 `minimap_source`；屏 8/11 沿用，零行为变化）。
+    let placeholder: Option<&'static str> = match minimap {
+        Some(MinimapImageSource::Decoded(_)) | Some(MinimapImageSource::Cleared) => None,
+        Some(MinimapImageSource::Placeholder(tex)) => Some(*tex),
+        None => display.and_then(|d| d.minimap_source.placeholder_tex()),
     };
+    let decoded = minimap.and_then(|m| m.decoded());
+    if placeholder.is_none() && decoded.is_none() {
+        return MapInfoPaneSync::default();
+    }
     let rects = inst.rects(root_rect, ui_scale, &WidgetRenderOverlay::default());
     let Some(dst_px) = inst.rect_of(&rects, PaneFrame::MinimapImage.name()) else {
-        return Vec::new();
+        return MapInfoPaneSync::default();
     };
-    vec![MapInfoIconOverlay { dst_px, tex }]
+    match decoded {
+        Some(bmp) => MapInfoPaneSync {
+            minimap: vec![MapMinimapOverlay {
+                dst_px,
+                tex_key: bmp.texture_key(),
+                width: bmp.width,
+                height: bmp.height,
+                payload: bmp.payload.clone(),
+            }],
+            ..Default::default()
+        },
+        None => MapInfoPaneSync {
+            icons: vec![MapInfoIconOverlay {
+                dst_px,
+                tex: placeholder.expect("占位贴图路径（上面已排除双空）"),
+            }],
+            ..Default::default()
+        },
+    }
 }
 
 /// 刷新期入口：求宿主容器矩形 → [`sync_map_info_pane`]。容器不可解（宿主面板隐藏／不在屏）
@@ -288,19 +391,20 @@ pub(in crate::menuflow) fn sync_for_screen(
     screen: u8,
     display: Option<&MapInfoDisplay>,
     resolve_key: &dyn Fn(&str) -> String,
-) -> Vec<MapInfoIconOverlay> {
+    minimap: Option<&MinimapImageSource>,
+) -> MapInfoPaneSync {
     let Some(c) = subs
         .get(MAP_INFO_PANE)
         .and_then(|inst| inst.container_px(arena, tree, root, host, ui_scale_of(&host)))
     else {
-        return Vec::new();
+        return MapInfoPaneSync::default();
     };
     let measurer = subs.text_measurer.map(|h| h.0);
     let Some(inst) = subs.get_mut(MAP_INFO_PANE) else {
-        return Vec::new();
+        return MapInfoPaneSync::default();
     };
     let st = MapInfoPaneLayout::for_screen(screen);
-    sync_map_info_pane_with(
+    sync_map_info_pane_with_minimap(
         inst,
         &st,
         SubScreenInstance::root_rect(c, host),
@@ -308,16 +412,18 @@ pub(in crate::menuflow) fn sync_for_screen(
         display,
         resolve_key,
         measurer,
+        minimap,
     )
 }
 
-/// 子屏走查叠层：自适应文本＋地图信息叠层（小地图占位等，容器相对像素系）；
+/// 子屏走查叠层：自适应文本＋地图信息叠层（占位图标＋屏 9 归档真图，容器相对像素系）；
 /// `measurer`＝文本真测回调（`None`＝内置估测）。
 pub(in crate::menuflow) fn overlay_with_icons<'a>(
-    icons: &[MapInfoIconOverlay],
+    sync: &MapInfoPaneSync,
     measurer: Option<&'a TextSizeFn<'a>>,
 ) -> WidgetRenderOverlay<'a> {
     let mut ov = WidgetRenderOverlay::adaptive(measurer);
-    ov.map_info_icons = icons.to_vec();
+    ov.map_info_icons = sync.icons.clone();
+    ov.map_minimap = sync.minimap.clone();
     ov
 }

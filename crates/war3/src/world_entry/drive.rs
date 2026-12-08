@@ -44,6 +44,7 @@ impl WorldEntryChain {
             world_start_requests,
             chain_join,
             state_tag_reading,
+            frame_walk,
             session,
             unit_commands,
             unit_order_band,
@@ -117,52 +118,69 @@ impl WorldEntryChain {
         drop(bridge);
         *script_ticks = script_ticks_taken;
         *chain_pump_errors = pump_errors_snapshot;
-        // ── 帧宿主步（E-0313 EV2 B 节＝CGameUI 每帧宿主 FUN_6f368480，2026-12-07
-        // FXHOST-W 接线）：中段读 `[CGameUI+0x238]`（IdleTick 载荷累计——本帧泵步
-        // 经 tick_runtime dispatch_event→IdleUi.on_idle_tick 写入，E-0231 事实G
-        // FUN_6f361830）→ 池₁ TextTag 推进（FUN_6f26e900 调用站 0x6f3688ba E8 钉）
-        // → 环境总推进（贴花链→闪电尾段 0x6f770705，EV2 C/D 节）→ 帧尾清零
-        // （`mov [esi+0x238],0` @0x6f368a51 字节钉＝无条件直写）。
-        // 门＝CGameUI 在场（宿主 vt 派发域；与累加写门同一读数域，事实G getter 门
-        // 同型）。无脚本车道＝产品无 fx_env 推进目标（引擎侧管理器独立存在——
-        // 池₁ 内嵌 CGameState+0x2c8），清零照跑（帧尾直写无车道分支）。
+        // ── 帧宿主走查派发（E-0313 增补（FXENV-EV6）§A＝走查容器 FUN_6f099210
+        // 槽 9 消费，2026-12-07 FHDRV-W 重锚）：帧宿主 FUN_6f368480 的调用语境＝
+        // 本走查体对根实例（CGameUI）**槽 11 自派发**（站 0x6f099446＝`mov ecx,edi;
+        // ff 52 2c`，三实参 (*param_1,param_1[1],param_1+6)）＝**非独立入口**
+        // （EV5 §A 可达性三通道负结论）。走查链＝门序（入口 `&3==0∨&0x20==0`／
+        // 主门 `&4∧&8`／派发复门 `&3==0`）→槽 11/12/13 自派发序（12=FUN_6f3681c0、
+        // 13=FUN_6f0a2270，体未转录＝注册）→块 dt 递减→[this+0x1c] 子链槽 9 递归
+        // →首走 latch（`|=0x20`＋槽 30 注册）——模型面与 journal 在 frame_walk.rs
+        // （投影=frame_walk_journal）。上游根实例槽 9 派发站＝EV6 §D.1 **沿留不造**；
+        // 根实例旗域=显式输入（frame_walk_state；缺省=约定投影 0x2C——使已证的
+        // 每帧槽 11 派发发生，引擎旗域写方沿留不作引擎值主张）。
+        //
+        // 槽 11 臂（FUN_6f368480 产品承载；FXHOST-W 2026-12-07 接线体原样）：
+        // 中段读 `[CGameUI+0x238]`（IdleTick 载荷累计——本帧泵步经 tick_runtime
+        // dispatch_event→IdleUi.on_idle_tick 写入，E-0231 事实G FUN_6f361830）→
+        // 光照槽读序（EV4 E ②③⑦，EV4-W 窄接线原样）→池₁ TextTag 推进（
+        // FUN_6f26e900 调用站 0x6f3688ba E8 钉）→环境总推进（贴花链→闪电尾段
+        // 0x6f770705，EV2 C/D 节）→帧尾清零（`mov [esi+0x238],0` @0x6f368a51
+        // 字节钉＝无条件直写）。**清零随臂走**（EV5 §C「清零站 0x6f368a51 只在
+        // 主支内」＝派发不发生帧不清零；走查门关/在场门关任一→臂不达、累加器
+        // 保留）。无脚本车道＝产品无 fx_env 推进目标（引擎侧管理器独立存在——
+        // 池₁ 内嵌 CGameState+0x2c8），清零照跑（臂内直写无车道分支）。
         // 缺证调用边（fx_env 消费注记三 U-FH-1..3）：FUN_6f770670 实参同源未逐句
         // byte-pin（按同值承载＝清零在两推进后，若实参确为 +0x238 严格等价）；
-        // 帧宿主与泵的主循环相对序未证（产品取泵累计→帧宿主消费同帧序）；门关
-        // 帧宿主是否照跑未证（产品=过顶门即跑，门关帧 dt 恒 0）。+0x23c 帧头取出
-        // 清零→[+0x390] 与显式时间槽 [0x6fbe3d70]（精灵显式时钟域）不接线＝
-        // U-FH-4（沿现有入口）。
+        // 帧宿主与泵的主循环相对序未证（产品取泵累计→帧宿主消费同帧序）。
+        // +0x23c 帧头取出清零→[+0x390] 与显式时间槽 [0x6fbe3d70]（精灵显式时
+        // 钟域）不接线＝U-FH-4（沿现有入口）。
         if host.cgameui_present() {
-            // 中段读（引擎=中段 movss；帧尾清零前无第二写源）。
-            let idle_dt = ticks.consumers.idle_ui.idle_secs_238;
-            if let Some(lane) = script.as_mut() {
-                let fx = lane.domain.core.fx_env_mut();
-                // ── 光照槽读序（E-0313 EV4 E ②③⑤⑦，2026-12-07 EV4-W 窄接线）──
-                // ②槽 7 读（FUN_6f343150 @0x6f368785，刷新分派点本身）→ ③槽 8 读
-                // （FUN_6f3431c0 @0x6f368797）；A 出参消费体（④FUN_6f1398e0 @0x6f3687a2
-                // 与 ⑧⑬ FUN_6f770670 两站的 (&A,&B) 实参）未逐＝不接线（值读即分派，
-                // 丢弃登记）。⑤天空站边界＝[+0x354]≠0 门＋FUN_6f184f00 模型 Draw
-                // （渲染提交域不承载；边界占位）。⑦槽 7 二读（@0x6f3687f3）→ 12B
-                // 无条件直写 [+0x18c..0x194]（@0x6f3687ff..0e；读 None＝产品显式边界
-                // 跳写，引擎链缺即崩溃面＝装载前置约定）。
-                {
-                    use crate::world_runtime::fx_env::daynight::{
-                        LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
-                    };
-                    let dn = &mut fx.daynight;
-                    let _a = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC);
-                    let _b = dn.read_host_slot(LIGHT_SLOT_INDEX);
-                    if let Some(second) = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC) {
-                        dn.light.snapshot_18c = second;
+            // 槽 11 三实参（p1 派生 dtime／p2 归一化分数／p3 矩形 B）随派发快照；
+            // 产品臂体内不消费（帧宿主落账 `[+0x13c]/[+0x12c]` 在走查侧）。
+            let mut arm = |_params: Slot11Params| {
+                // 中段读（引擎=中段 movss；帧尾清零前无第二写源）。
+                let idle_dt = ticks.consumers.idle_ui.idle_secs_238;
+                if let Some(lane) = script.as_mut() {
+                    let fx = lane.domain.core.fx_env_mut();
+                    // ── 光照槽读序（E-0313 EV4 E ②③⑤⑦，2026-12-07 EV4-W 窄接线）──
+                    // ②槽 7 读（FUN_6f343150 @0x6f368785，刷新分派点本身）→ ③槽 8 读
+                    // （FUN_6f3431c0 @0x6f368797）；A 出参消费体（④FUN_6f1398e0 @0x6f3687a2
+                    // 与 ⑧⑬ FUN_6f770670 两站的 (&A,&B) 实参）未逐＝不接线（值读即分派，
+                    // 丢弃登记）。⑤天空站边界＝[+0x354]≠0 门＋FUN_6f184f00 模型 Draw
+                    // （渲染提交域不承载；边界占位）。⑦槽 7 二读（@0x6f3687f3）→ 12B
+                    // 无条件直写 [+0x18c..0x194]（@0x6f3687ff..0e；读 None＝产品显式边界
+                    // 跳写，引擎链缺即崩溃面＝装载前置约定）。
+                    {
+                        use crate::world_runtime::fx_env::daynight::{
+                            LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
+                        };
+                        let dn = &mut fx.daynight;
+                        let _a = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC);
+                        let _b = dn.read_host_slot(LIGHT_SLOT_INDEX);
+                        if let Some(second) = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC) {
+                            dn.light.snapshot_18c = second;
+                        }
                     }
+                    // ⑬环境总推进（贴花→闪电）→ ⑭池₁ TextTag（EV4 E 地址序定谳：
+                    // @0x6f368892 先于 @0x6f3688ba＝EV2 B 中段序勘误；advance_frame 单一源）。
+                    // ⑧FUN_6f770670(&A,&B,5.0f)＝[+0x38c] 门站（门写方未逐）不接线＝登记。
+                    fx.advance_frame(idle_dt);
                 }
-                // ⑬环境总推进（贴花→闪电）→ ⑭池₁ TextTag（EV4 E 地址序定谳：
-                // @0x6f368892 先于 @0x6f3688ba＝EV2 B 中段序勘误；advance_frame 单一源）。
-                // ⑧FUN_6f770670(&A,&B,5.0f)＝[+0x38c] 门站（门写方未逐）不接线＝登记。
-                fx.advance_frame(idle_dt);
-            }
-            // 帧尾清零（0x6f368a51 直写语义；下一帧读数归零＝无重复消费）。
-            ticks.consumers.idle_ui.idle_secs_238 = 0.0;
+                // 帧尾清零（0x6f368a51 直写语义；下一帧读数归零＝无重复消费）。
+                ticks.consumers.idle_ui.idle_secs_238 = 0.0;
+            };
+            frame_walk.run(&mut arm);
         }
         // 预算支帧尾（FUN_6f310c80 归零→FUN_6f30b460）：草稿写回持久源
         // **先于**观察者排空——Save 臂本帧新布防的预算不被本帧草稿覆盖

@@ -13,6 +13,7 @@
 //! | `FUN_6f713250` 建站（e0300 增补（SPLAT-EV）A 节；V7） | flags 时序 2→装纹理（败→bit0 未置返 −1、槽立复用）→\|1→索引体→位置 setter \|8 ⇒ **0xb** | [`FallbackRegistry::create_slot`]（既有，直接复用） |
 //! | `FUN_6f76f510`→`FUN_6f73c7c0` 呈色（e0313 增补 B＋S8；raw 薄壳） | `[slot+0x48]=色` **零脏位**（SetImageColor 面＝`[ctx+0x2cc+handle×160+0x48]`） | [`SelectionCirclePool::recolor`]＋submit 首上色步 |
 //! | `FUN_6f73c830` Dotted（S8＋e0313 增补 B） | bit8（0x100）置/清 **零脏位**（纹理变体在建站分档名内） | [`SelectionCirclePool::set_dotted`] |
+//! | `FUN_6f637730` 每帧站（增补三 B 全形＋raw 体逐句复钉） | 双柄 `+0x44/+0x48` 均 −1→退→`vt+0xe0`（[`FN_WALK_QUERY`]：pos `unit+0x284..0x28c`、可走旗 `(unit+0x280>>1)&1`）→旗≠0→GEAR `ImageWalkableZOffset`、否则 0.0→逐柄：`[unit+0x4c]==0`→[`FN_CONST_HEIGHT_SHELL`]（ECX=柄/EDX=旗/值＝zOff）→[`FN_CONST_HEIGHT_SETTER`]（bit4=旗、`[+8]`=值、`\|8`）；接管→跳恒高写；随后**无条件**[`FN_POSITION_SHELL`]（vec3、`\|8`） | [`SelectionCirclePool::refresh_frame`] |
 //! | `FUN_6f736750` remove（增补十一 F.3＋增补四 B 释放站定谳） | 销毁纹理 `FUN_6f04f1a0`、清 bit0；槽释放站＝基类析构 `FUN_6f637140`（`+0x44/+0x48≠−1`→`FUN_6f76eff0`→`FUN_6f736750`）；`FUN_6f67a100`＝三圈**重定标**（vt+0x1c4 尺度＋GEAR('AllyOffset')×'ScaleFactor'＋尺度），**非释放** | [`SelectionCirclePool::release`] |
 //!
 //! 句柄域＝显式关联表（引擎 unit+0x44 本地方／unit+0x48 生命周期／unit+0x278 目标圈三柄
@@ -28,8 +29,13 @@
 //!   `FUN_6f67a2e0` 轨道；
 //! - 纹理键未命中（[`SelectionCircleConfig::texture_path`] 返 `None`）＝引擎 `FUN_6f18afb0`
 //!   返 0 不安装——不建槽、install 不被调（引擎该支名缓冲与 ca20 后果未定谳）；
-//! - 每帧贴地站 `FUN_6f637730`（可走旗→`ImageWalkableZOffset`→恒高/位置 setter）不接——
-//!   可走旗与逐帧位置无产品活源；走查器调用方归帧宿主窗；
+//! - 每帧站 [`SelectionCirclePool::refresh_frame`] 已接（`FUN_6f637730` 全站序）：产品单关联槽
+//!   ＝`unit+0x48` 生命周期柄镜像；引擎同帧还刷 `unit+0x44` 本地方柄（第二原版句柄）——产品
+//!   无该柄独立槽，缺口登记任务记录（`.zcode/plans/worldrender-selrefresh-20261207.md`）；
+//! - `vt+0xe0`（[`FN_WALK_QUERY`]：pos `unit+0x284..0x28c`、可走旗 `(unit+0x280>>1)&1`）与
+//!   接管旗 `unit+0x4c` 无产品活源——[`FrameRefreshInput`] 显式输入，宿主接线与验收向量见
+//!   任务记录；恒高（`ImageWalkableZOffset`／0）只进 `slot.const_height`，class 1 的 3.0 顶点
+//!   抬升由填充体另加（两域不合并）；`unit+0x4c` 清零站归属沿留（增补四 G.R1）；
 //! - `membership_for` 的**数据源**未接——本机选表（`[0x6fbe4238]` 记录`+0x34` 'glab' 链）
 //!   无产品活源；调用方须显式提供，快照当前选中**不得**代填（同帧表写读滞后）；
 //! - 释放的**调用边**未接——基类析构 `FUN_6f637140`（E8 10 站）在产品侧无已证入口；
@@ -47,6 +53,16 @@ use crate::render::terrain_cliff_fallback::{
     FallbackObject, FallbackRegistry, TextureInstall, CLASS_SELECTION_CIRCLE, SLOT_ACTIVE,
     SLOT_DOTTED, SLOT_SHOWN,
 };
+
+pub use crate::render::terrain_cliff_fallback::{
+    FN_CONST_HEIGHT_SETTER, FN_CONST_HEIGHT_SHELL, FN_POSITION_SHELL,
+};
+
+/// `FUN_6f637730`（CUnit 每帧选圈刷新站；增补三 B 全形＋raw 体复钉）。
+pub const FN_PER_FRAME_REFRESH: u32 = 0x6f63_7730;
+/// `FUN_6f666ce0`（CUnit vt+0xe0 位置/可走旗查询；增补四 D 槽位勘误——旧「FUN_6f66ea60」
+/// 读法废：该址＝`+0x5c&0x10000` 布尔门）。
+pub const FN_WALK_QUERY: u32 = 0x6f66_6ce0;
 
 /// `FUN_6f76f510`（上色薄壳：`FUN_6f771060`＋[`FN_COLOR_SETTER`]；raw job f）。
 pub const FN_COLOR_SHELL: u32 = 0x6f76_f510;
@@ -92,6 +108,29 @@ impl RelationColors {
             CircleColor::Enemy => self.enemy,
         }
     }
+}
+
+/// `FUN_6f637730` 每帧显式输入（产品无 unit 内存活源——字段读域见模块头；`vt+0xe0`
+/// 出参 pos＝`unit+0x284/+0x288/+0x28c`、可走旗＝`(unit+0x280>>1)&1`）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameRefreshInput {
+    /// 可走旗（`[ebp-4]`；同时作恒高 setter 的旗值 EDX）。
+    pub walkable: bool,
+    /// 缓存渲染位置 vec3。
+    pub pos: [f32; 3],
+    /// 脉冲恒高接管旗 `unit+0x4c≠0`（≠0→跳过恒高写，位置照写）。
+    pub pulse_takeover_4c: bool,
+}
+
+/// [`SelectionCirclePool::refresh_frame`] 写入结果（宿主/测试对账面）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameRefresh {
+    /// 恒高 setter 是否执行（`unit+0x4c==0` 且槽有效）。
+    pub const_height_written: bool,
+    /// 写入的恒高值（`walkable ? ImageWalkableZOffset : 0.0`）；未写＝`None`。
+    pub z_offset: Option<f32>,
+    /// 位置 setter 是否执行（槽有效即执行，无条件）。
+    pub position_written: bool,
 }
 
 /// 选圈叠层池：unit→0xa0 槽号关联（class 1 提交面；引擎句柄域的产品映射——见模块头）。
@@ -204,6 +243,42 @@ impl SelectionCirclePool {
                 self.set_shown(registry, unit, true);
             }
         }
+    }
+
+    /// 每帧刷新站（`FUN_6f637730` 全站序——见模块头证据表）：关联槽即引擎 `unit+0x48`
+    /// 生命周期柄镜像；无关联＝双柄均 −1 门（返 `None`）。悬空关联（槽已移除）→摘关联返
+    /// `None`（引擎直址 OOB 边界面产品不镜像——同 [`Self::set_shown`] 边界口径）。
+    /// ① 可走旗≠0→zOff＝`ImageWalkableZOffset`（config 生效档），否则 0.0；
+    /// ② `unit+0x4c==0`（脉冲未接管）→恒高 setter（旗＝可走旗、值＝zOff、`|8`）；
+    /// ③ 位置 setter **无条件**（vec3、`|8`）。
+    pub fn refresh_frame(
+        &mut self,
+        registry: &mut FallbackRegistry,
+        config: &SelectionCircleConfig,
+        unit: u32,
+        input: &FrameRefreshInput,
+    ) -> Option<FrameRefresh> {
+        let idx = *self.unit_slots.get(&unit)?;
+        if registry.slot(idx).is_none() {
+            self.unit_slots.remove(&unit);
+            return None;
+        }
+        let z_offset = if input.walkable {
+            config.image_walkable_z_offset
+        } else {
+            0.0
+        };
+        let const_height_written = if input.pulse_takeover_4c {
+            false
+        } else {
+            registry.set_constant_height(idx, input.walkable, z_offset)
+        };
+        let position_written = registry.set_position(idx, input.pos);
+        Some(FrameRefresh {
+            const_height_written,
+            z_offset: const_height_written.then_some(z_offset),
+            position_written,
+        })
     }
 
     /// 显隐站（`FUN_6f76f910`→`FUN_6f73ddc0(柄,旗)` 定谳，增补四 A）：旗≠0→置 bit1

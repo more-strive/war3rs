@@ -29,10 +29,15 @@
 //!    诊断管线（NDC/相机变体）或纹理化管线（E-0252 纹理面验证承载）。
 //! 2. **pass2 模型**：`Load` + 深度清 1.0（[`Model3dRenderer::render`]
 //!    既有 pass 面）；无模型=跳过。
-//! 3. **叠层带观察面**（SPLAT-W2·E-0268 增补 B 站序）：`RenderFrame::
-//!    splats` 在场时按已证站序出站发射清单入 `FrameOutcome::
-//!    splat_stations`（无 GPU 栅格化管线＝带不入呈现；走查器=帧前
-//!    更新调用方侧，本层只读）。产品入口无叠层池=`None` 显式缺席。
+//! 3. **叠层带**（SPLAT-W2·E-0268 增补 B 站序＋SPLAT-W3/W4·E-0300 增补（SPLAT-EV）
+//!    F／G／H×增补十 A／B 全七站提交面）：`RenderFrame::splats` 在场时按已证站序
+//!    （19 UberSplat→3 影回退 sub1→8 类 2→17 类 3→4 影回退 sub2 水上→7 选圈类 1→
+//!    21 单槽站）出站发射清单入 `FrameOutcome::splat_stations`，并同源逐站逐槽出
+//!    提交记录入 `FrameOutcome::splat_draws`（顶点/索引计数、色带、纹理身份、已核证
+//!    设备态）＋不合法/越界槽的 `splat_skips`。**仍无 GPU 栅格化 pass**——采样
+//!    （wrap/clamp）／纹理单元模式／逐顶点色分量序／雾参数四缺口未闭（原版地址见
+//!    `splat_draw` 模块头），不以缺省补。走查器=帧前更新调用方侧，本层只读；
+//!    产品入口无叠层池=`None` 显式缺席。
 //! 4. **pass3 HUD**：`Load`（[`GpuUiRenderer::render_list_to_view`] 直绘
 //!    面）；空 DrawList 合法（gpu_ui 空列表短路，pass 结构保持）。
 //!
@@ -64,6 +69,7 @@ use crate::render::frame_splat::{SplatFrame, SplatStation};
 use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
 use crate::render::gpu_ui::GpuUiRenderer;
 use crate::render::model3d::Model3dRenderer;
+use crate::render::splat_draw::{SplatDrawSkip, SplatDrawSummary};
 use crate::render::terrain_geoset_gpu::{TerrainGeosetGpu, TerrainGeosetGpuError};
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
 use crate::render::terrain_overlay::TerrainOverlayGpu;
@@ -335,6 +341,14 @@ pub struct FrameOutcome {
     /// 含空站＝站运行零槽绘，门关站整站缺席；层缺席＝空表。SPLAT-W2 观察面，
     /// 无 GPU 栅格化管线＝带不入呈现）。
     pub splat_stations: Vec<(SplatStation, Vec<usize>)>,
+    /// 0xa0 叠层提交记录（SPLAT-W3 层 7＋SPLAT-W4 其余六站＝全七站 19/3/8/17/4/7/21）——
+    /// 按站发射序×槽下标升序给出逐槽顶点/索引计数、色带选择、纹理身份与已核证设备态；
+    /// 与 `splat_stations` 同源同门。层缺席/全站空＝空表。**采样面未闭⇒提交数据到此为止，
+    /// 无 GPU 栅格化 pass**。
+    pub splat_draws: Vec<SplatDrawSummary>,
+    /// 跳过记录的站槽（active／类号表／纹理／几何四道前置检失败或站 21 单槽空/越界；
+    /// 不静默造空提交）。
+    pub splat_skips: Vec<SplatDrawSkip>,
 }
 
 /// RenderFrame 组合器（持有 HUD 直绘器+深度纹理缓存；跨帧复用，目标
@@ -578,6 +592,23 @@ impl Frame3d {
         poses: Option<&[Option<PoseRef>]>,
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
         self.validate(view, &frame)?;
+        // 0xa0 叠层提交面（SPLAT-W3/W4）：层在场即按全七站（19/3/8/17/4/7/21）同源出
+        // 站序与逐槽提交/跳过记录——纯 CPU 装记录，零 GPU 提交（采样面未闭；见 splat_draw
+        // 模块头「未闭状态」）。
+        let (splat_stations, splat_draws, splat_skips): (
+            Vec<(SplatStation, Vec<usize>)>,
+            Vec<SplatDrawSummary>,
+            Vec<SplatDrawSkip>,
+        ) = frame
+            .splats
+            .as_ref()
+            .map(|s| {
+                let stations = s.emission();
+                let sub = s.submission_from(&stations);
+                let draws = sub.draws.iter().map(|d| d.summary()).collect();
+                (stations, draws, sub.skips)
+            })
+            .unwrap_or_default();
         let mut outcome = FrameOutcome {
             terrain_drawn: !matches!(frame.terrain, TerrainLayer::None),
             terrain_textured: matches!(
@@ -592,11 +623,9 @@ impl Frame3d {
                 .as_ref()
                 .map(|w| w.draws.len() as u32)
                 .unwrap_or(0),
-            splat_stations: frame
-                .splats
-                .as_ref()
-                .map(|s| s.emission())
-                .unwrap_or_default(),
+            splat_stations,
+            splat_draws,
+            splat_skips,
         };
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("war3-frame3d-enc"),

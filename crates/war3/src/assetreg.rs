@@ -36,12 +36,29 @@ pub const REGISTRY_HOST_GATE_REF: u32 = 0x6f32_3b70;
 /// `89 35 88 5d be 6f`）。
 pub const REGISTRY_HOST_WRITE_REF: u32 = 0x6f33_92ce;
 
-/// 注册表宿主安装器 `FUN_6f3392c0`（27B 先验后存）：以新宿主+名调
-/// `FUN_6f326230` 查询，命中才 `MOV [0x6fbe5d88],ESI` + 返 1；未命中返 0
-/// 不动全局（E-0147 §① 汇编逐行）。
+/// 注册表宿主安装器 `FUN_6f3392c0`（27B 先验后存）：以候选名调
+/// `FN_REGISTRY_QUERY_HOSTED` 查询，命中才 `MOV [0x6fbe5d88],ESI` + 返 1；
+/// 未命中返 0 不动全局（E-0147 §① 汇编逐行）。
+///
+/// **语义勘正消费（E-0333 增补（HUD-EV6）§F，HUD-W7）**：E-0147 原「以
+/// 新宿主+名调 FUN_6f326230」读法退役——`ecx`（新名）经 FUN_6f326230 仅作
+/// **查询名实参**（push ecx 后被覆写），查询宿主恒为 [`SKIN_QUERY_HOST_VA`]
+/// 全局——「新宿主」＝查中的名指针语义，非查询目标。
 pub const FN_REGISTRY_INSTALLER: u32 = 0x6f33_92c0;
 /// 以宿主+名查询（安装器前验；与 [`REGISTRY_HOST_GATE_REF`] 同体门）。
 pub const FN_REGISTRY_QUERY_HOSTED: u32 = 0x6f32_6230;
+
+/// **皮肤注册表查询宿主全局（DAT_6fbe5da4；E-0333 增补（HUD-EV6）§F 新
+/// 钉）**：`FUN_6f326230` 查询壳 `mov ecx,0x6fbe5da4`（0x6f326231 站）——
+/// 所有经该壳的查询宿主恒此全局（callers={FUN_6f324120, FUN_6f324ad0×2,
+/// FUN_6f3255d0, FUN_6f3392c0} 在钉）。
+pub const SKIN_QUERY_HOST_VA: u32 = 0x6fbe_5da4;
+/// 门壳 `FUN_6f323b70`（22 条钉）：读 [`REGISTRY_HOST_PTR_VA`]==0 ⇒ 0、
+/// 非零尾跳 [`FN_REGISTRY_QUERY_HOSTED`]。
+pub const FN_SKIN_GATE_SHELL: u32 = 0x6f32_3b70;
+/// 尾邻 getter `FUN_6f323b90`（`mov eax,[0x6fbe5c6c]`＝CustomSkin 域门
+/// 读体；E-0124 域）。
+pub const FN_CUSTOMSKIN_GETTER: u32 = 0x6f32_3b90;
 
 /// 宿主安装三调用点（E-0147 §①）：FUN_6f1cc520（glue 对象 +0x28→+0x260
 /// 状态五分支全调）/ FUN_6f2e5ca0（切屏尾段 param_2==0 路径）/ FUN_6f2e6520

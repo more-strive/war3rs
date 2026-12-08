@@ -1735,4 +1735,50 @@ mod tests {
         assert_eq!(m.pump_case_timers(13.5), 0);
         assert_eq!(state(&m), (true, false, 0.0));
     }
+
+    /// 2026-12-08 用户报障：局域网玩家名称输入框（`PlayerNameEditBox`）输入中文显示方框。
+    ///
+    /// 根因＝编辑框出字站传主 face（FRIZQT 无汉字 ⇒ `.notdef` 方块）；编辑框主文字帧
+    /// `+0x254` 无帧字体名（E-0334 事实①/契约 C1·C4）落**缺省档**，中文语料
+    /// `UI\war3skins.txt` `[Default]` 六键全部＝`Fonts\dfst-m3u.ttf`（E-0275 事实②/⑦）
+    /// ⇒ 缺省档出字面应由 CJK face 承接（用户令 2026-11-19「跟随本机实测行为」）。
+    ///
+    /// 判据（图集放置键＝字形像素来源，不依赖视觉判读）：带面标记键（bit31）的「玩」
+    /// 「家」字形有放置，且主 face 无同字放置——修复前（编辑框走主 face）恰相反。
+    #[cfg(feature = "fontraster")]
+    #[test]
+    fn e2e_lmjoin_player_name_chinese_glyphs_come_from_cjk_face() {
+        if !test_corpus_ready() {
+            return;
+        }
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        assert_eq!(m.rt.mgr.current, Some(8));
+        for ch in "玩家".chars() {
+            assert!(m.feed_lan_char(ch), "玩家名输入框应接受中文 {ch}");
+        }
+        assert_eq!(m.lan_join.as_ref().unwrap().player_name.text, "玩家");
+        let f = m.font.as_ref().expect("fontraster 门内应有 FontRuntime");
+        assert!(
+            f.cjk_cache.is_some(),
+            "CJK face 应装载成功（Fonts\\dfst-m3u.ttf）"
+        );
+        let px_h = crate::font::metrics::pixel_height_e0236(
+            crate::glue::widgets::EDITBOX_TEXT_FONT_HEIGHT_UI * m.ui_scale(),
+            crate::menuflow::MENU_Y_SCALE,
+        );
+        let atlas = f.atlas.borrow();
+        for ch in ['玩', '家'] {
+            let key_cjk = crate::render::glyph_cache_key(px_h, ch) | (1u32 << 31);
+            let key_main = crate::render::glyph_cache_key(px_h, ch);
+            assert!(
+                atlas.placement(key_cjk).is_some(),
+                "{ch}@{px_h}: 编辑框字形应由 CJK face 出字（带面标记键有放置）"
+            );
+            assert!(
+                atlas.placement(key_main).is_none(),
+                "{ch}@{px_h}: 编辑框字形不应走主 face（FRIZQT 缺字方块）"
+            );
+        }
+    }
 }

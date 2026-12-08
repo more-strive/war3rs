@@ -1,0 +1,55 @@
+[PASS] Game.dll SHA-256 基线  e04d1716603c075e…
+== TIMER-EV3 真字节执行对拍（uc_emu32）==
+
+-- EM1 软减 0x6f0528b0：eax=&dst＋差值位型（读回惯式的根）--
+    soft_sub(12.5, 10.0): eax=10000000 dst=&0x10000000 bits=00002040
+    soft_sub(5.25, 1.0): eax=10000000 dst=&0x10000000 bits=00008840
+    soft_sub(9.9, 10.0): eax=10000000 dst=&0x10000000 bits=00cdccbd
+[PASS] EM1.软减返回 eax=&dst（读回惯式根；FUN_6f034f90/宿主A 的 mov eax,[eax]＝读差值非读数据基）  (12.5,10.0); (5.25,1.0); (9.9,10.0)
+[PASS] EM1.差值位型：12.5−10.0=2.5（0x40200000）/5.25−1.0=4.25（0x40880000）逐位精确  00002040; 00008840
+    附注 0.3−0.1 bits=00cdccbd（软减 f32 域逐段舍入域，jgap-ev 在档精度注记同域）
+
+-- EM2 FUN_6f034f90 重基体：node.due←soft_sub(due, 值源)；data[0] 不变；[堆+0x44]++ --
+    nodeA.due 12.5→bits=00002040（soft_sub(12.5,10.0) 位型预期 00002040）
+    nodeB.due  9.9→bits=00cdccbd（soft_sub(9.9,10.0) 位型，EM1 自证一致性）
+    data[0] bits=41414141（哨兵 41414141 不变）；值源 bits=00002041；[堆+0x44]=101（100+1）；count=3
+    soft_sub(9.9,10.0) 引擎直算 bits=00cdccbd
+[PASS] EM2.勘误钉（TIMER-EV2 ②③『node.due←data[0]』读法翻案）：node.due←soft_sub(node.due, 值源)（12.5→2.5 位级；9.9→与软减引擎直算逐位一致，既非 data[0] 哨兵 41414141 亦非原值 66661e41）；data[0] 哨兵位型不变；值源不变；[堆+0x44]++；count 不变＝重基体纯标量平移不触堆序  data[0] 旧读位型=41414141 未出现
+
+-- EM3 弹根 sift-down 余段：1ulp 分序/序号 tie-break/stop 不换 --
+    返 eax=100000a0（被弹旧根预期 100000a0）；count=3；data[1]= 100000c0 due bits=0100803f；data[2]=100000e0 due bits=00000040
+[PASS] EM3a.1ulp 相异对按 due 精确分序：弹根返旧根位型；1.0+1ulp（0x3F800001）升为根且位型零漂移；moving(2.0) 落次位  1ulp 位型=0x3F800001 保持
+    tie 跑：data[1]=100000e0（seq100=100000c0 vs seq7=100000e0）data[2]=100000c0
+[PASS] EM3b.due 相等→序号 tie-break（seq7 右子升根、seq100 左子留位）＝test ah,0x44+jnp 相等判别臂
+[PASS] EM3c.moving(3.0)＜子(8.0)→stop 不换（moving 升根、原左子留 data[2]）＝不等臂 comiss+seta 选路  data[1] due bits=00004040
+
+-- EM4 slot3 fire 体 0x6f043b70 四臂真跑（FS 序言站直跳；cookie 全局=0）--
+    臂A tier-flip: 670 调用=0；9828=11111111（哨兵不变）9830=22222222；word16=0100（2→1）
+[PASS] EM4a.tier-flip 臂：word[+0x16]--≠0→直接出口＝零延展零发火零登记（0x6f043670 不调、0x6fb59828/30 哨兵不变、word16 2→1 位级）
+    臂B 末层 mod==0: capture(ext=100001c0,键槽值=00080204,amount=38d1b717,new_due bits=38d1b717，ecx堆=10000060)
+[PASS] EM4b.末层 mod==0 臂：延展 amount=eps=1e-4f 位型 38d1b717（eps 钳端到端＝经真 FUN_6f043260 max(amount,eps)；TIMER-W3『产品承载 0.0 登记面』勘正钉）＋键槽值 0x80204＋ecx=堆A＋new_due=soft_add(堆钟 0.0,1e-4f)=1e-4f 位型（0+x=x 软核路径）  amount bits=38d1b717 new_due bits=38d1b717
+[PASS] EM4b2.末层臂余面：ext+0x10 bit4 清（0x10→0）；离队旗 0x10000 落真节点 nodeB；返回假节点在队旗=0（fun_6f043670 体内职责＝hook 跳过＝0 如实）；[ext+0xc]=假节点位型；堆A 序号++（9→10）  ext旗=00000000 nodeB旗=00010000 fakeB旗=00000000 ext+0xc=100001a0 堆A序号=10
+    臂C 直发周期: capture(ext=100001c0,键槽=00080204,amount=42f00000,new_due bits=42f00000,ecx=100000c0)
+    9828=00080204 9830=100001c0 owner+4=7 word16=0300 heapB序号=10 nodeC旗=00010000
+[PASS] EM4c.直发周期臂：0x6fb59828=键 0x80204／0x6fb59830=Extended 写站位级＋owner 引用计数 inc+dec 净零（7→8→7）＋延展 amount=120.0f（max(120,eps) cmova 死臂不翻）＋new due=soft_add(heapB 钟 0,120)=120.0＋序号++（9→10）＋word16 重装=N=3＋nodeC 离队旗 0x10000
+[PASS] EM4c2.周期臂不触清零 one-shot（0x6f0434f0 零调用＝test al,2 jne 先行）
+    臂D 末层 mod<0: 670 调用=0；4f0 调用 ecx=['0x100001a0']；9828=00080204 owner+4=7
+[PASS] EM4d.末层 mod<0 臂：comiss jb→直发（无延展：0x6f043670 零调用）＋清零 one-shot 0x6f0434f0(ecx=Extended)＋9828=键＋owner inc+dec 净零
+
+-- EM5 FUN_6f043260 重插原语 eps 钳三向量（amount=max(amount,1e-4f) 位级）--
+    amount=0.0: 传出 amount bits=38d1b717（预期 38d1b717）；due bits=1a004842（=soft_add(50.0, amount)）
+    amount=5e-05: 传出 amount bits=38d1b717（预期 38d1b717）；due bits=1a004842（=soft_add(50.0, amount)）
+    amount=2.0: 传出 amount bits=40000000（预期 40000000）；due bits=00005042（=soft_add(50.0, amount)）
+[PASS] EM5.钳三向量：0.0→1e-4f（38d1b717）；5e-5→1e-4f（向上钳）；2.0→2.0（不动）＝amount=max(amount,eps) 位级（TIMER-W3 契约值域钉）
+[PASS] EM5.新 due=soft_add(堆钟 50.0, 传出 amount)：52.0 位级精确＋50.0001 域（软核自洽位型在档）  0.0 臂 due bits=00005042（50.0⊗1e-4f 软核位型）
+[PASS] EM5.堆序号三次调用累加（0→3）与 ret 0xc 栈平衡  序号=3
+
+-- EM6/EM7 CRT thunk：[0x6fbb82d4]=299.0f／[0x6fbb8268]=300.0f --
+    thunk 0x6f001e20（edx=0x12b）→[0x6fbb82d4] bits=00809543
+    thunk 0x6f001bf0（edx=0x12c）→[0x6fbb8268] bits=00009643
+[PASS] EM6.[0x6fbb82d4]=299.0f 位型 0x43958000（宿主A 分层档块 dt＝CRT 初始化链闭合）
+[PASS] EM7.[0x6fbb8268]=300.0f 位型 0x43960000（堆 ctor 值源初装源＝堆+0x48 初值 300.0f）
+
+-- EM8 宿主A FUN_6f02eef0 299 分块真跑（t=600）--
+    微壳调用 3 次: dt=[299.0, 299.0, 2.0]；&dt=['0x6fbb82d4', '0x6fbb82d4', '0x1ffef4']；ecx=['0x10000060', '0x10000060', '0x10000060']（&0x6fbb82d4=0x6fbb82d4）
+[PASS] EM8.宿主A 299 分块位级：t=600→微壳恰 3 调（块臂两调 &dt=&0x6fbb82d4＝dt 299.0/299.0＋尾步进 &dt=&局部 t8＝dt 2.0；ecx=heap8 三调）＝while t>299 分块＋尾步进(&t) 全形  &dt 序=['0x6fbb82d4', '0x6fbb82d4', '0x1ffef4'] ecx 序=['0x10000060', '0x10000060', '0x10000060']

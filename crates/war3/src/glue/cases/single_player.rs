@@ -49,12 +49,110 @@ pub const SP_ARM_016_HANDLER: u32 = 0x6f2c_8d60;
 /// `FUN_6f2e9660(3,0,0,0)`→布防 tag 0x1b〔屏重载〕；E-0270 事实③）。
 pub const SP_ARM_014_HANDLER: u32 = 0x6f2d_94a0;
 
-/// 档案添加 `FUN_6f2c7060`（Ordinal_506 上限判定：0→POPUP 0x200+FUN_6f29e8f0(0x1c)；
+/// 档案添加 `FUN_6f2c7060`（`Ordinal_506(新名)==0`→取串 0x200+FUN_6f29e8f0(0x1c)；
 /// 成功→profile 系 FUN_6f214220/…+FUN_6f2ec6b0(1,1)；E-0060/E-0026 互证）。
 pub const PROFILE_ADD_HANDLER: u32 = 0x6f2c_7060;
-/// 档案删除确认 `FUN_6f2cdf80`（选中档 FUN_6f291d50→POPUP 0x200+Ordinal_578 构串+
+/// 档案删除确认 `FUN_6f2cdf80`（选中档 FUN_6f291d50→取串 0x200+Ordinal_578 构串+
 /// FUN_6f29e8f0(0xe)）。
 pub const PROFILE_DELETE_HANDLER: u32 = 0x6f2c_df80;
+
+// ---------------------------------------------------------------------------
+// 档案族体级参数（E-0122 事实④＋E-0273 事实⑤；体反编译在档
+// `evidence/raw/out-20261111084415-e121a-spcases-376d.json`）
+// ---------------------------------------------------------------------------
+
+/// 弹窗显示编排实参（`FUN_6f29e8f0(kind 令牌 p1, callback p2, p3, p4, p5)`；
+/// E-0246 事实② 定谳：p1＝单例 `[0x5d]` 回投令牌、p2＝回投目标（本族恒屏 4 自身）、
+/// p3＝`FUN_6f29c500` 模板选择 {0,1,2,3}、p4→单例 `[0x61]`、p5≠0→`FUN_6f30ecd0`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PopupArgs {
+    /// p1：回投令牌（关闭后回投屏槽3 的 case 号）。
+    pub kind: u32,
+    /// p3：`FUN_6f29c500` 模板选择（0/1/2/3；2＝question）。
+    pub mode: u32,
+    /// p4：单例 `[0x61]` 写值。
+    pub p4: u32,
+    /// p5：非 0 → 尾调 `FUN_6f30ecd0`。
+    pub p5: u32,
+}
+
+/// Add 空名弹窗：`FUN_6f29e8f0(0x1c,this,0,4,1)`（`0x6f2c7060` 空名支；体级在档）。
+pub const PROFILE_ADD_POPUP: PopupArgs = PopupArgs {
+    kind: 0x1c,
+    mode: 0,
+    p4: 4,
+    p5: 1,
+};
+/// Delete 确认弹窗：`FUN_6f29e8f0(0xe,this,2,4,1)`（`0x6f2cdf80`；p3=2＝question 模板
+/// ——E-0273 事实⑤ 读法，模板值域 {0,1,2,3} 见 E-0246 事实②）。
+pub const PROFILE_DELETE_POPUP: PopupArgs = PopupArgs {
+    kind: 0xe,
+    mode: 2,
+    p4: 4,
+    p5: 1,
+};
+
+/// 两站取串缓冲容量 `FUN_6f090b00(0x200)`（E-0246 事实① 定谳=按名取串原语，
+/// 参数＝缓冲容量非窗型；本地化键未取证——E-0246 未决③ 沿留）。
+pub const PROFILE_STRING_BUFFER_SIZE: u32 = 0x200;
+
+/// 新名读取 `FUN_6f0aedf0`（E-0273 事实⑤ 记「新名域」；体级未取证——屏 4 语境下
+/// 与 `case0xb` 存在性门同源，见 `docs/evidence/e0122.md` 事实⑤）。
+pub const FN_PROFILE_NEW_NAME: u32 = 0x6f0a_edf0;
+/// 档案存在性判定 `FUN_6f222d20(name)`：返回 0＝不存在（`0x6f2c7060` 建档支门）。
+pub const FN_PROFILE_EXISTS: u32 = 0x6f22_2d20;
+/// 选中档获取 `FUN_6f291d50`（Delete 与三装备链共用；返回 0＝无选中）。
+pub const FN_PROFILE_SELECTED_ROW: u32 = 0x6f29_1d50;
+/// 档名在行对象内的偏移（`FUN_6f2cdf80` 的 `Ordinal_578(...,row+8)`）。
+pub const PROFILE_ROW_NAME_OFFSET: u32 = 0x8;
+
+/// Add 建档成功支的 profile 系调用序（E-0273 事实⑤：取域/建档/清域/装配/刷新）。
+pub const PROFILE_ADD_CHAIN: [u32; 5] = [
+    0x6f21_4220, // FUN_6f214220(name)   取 PROFILE 域 / 建档前置
+    0x6f20_9e60, // FUN_6f209e60(name)   建档
+    0x6f22_9930, // FUN_6f229930(name,0) 清域
+    0x6f2d_e470, // FUN_6f2de470         装配
+    0x6f2f_0f60, // FUN_6f2f0f60         刷新
+];
+/// Add 成功支的 `FUN_6f2ec6b0(1,1)` 模式通知实参（E-0122 事实④）。
+pub const PROFILE_ADD_MODE_NOTIFY: (u32, u32) = (1, 1);
+/// Add 成功支的 `AddProfileButton` 使能写实参（`(**[this+0x284]+0x10c)(0)`——E-0122 事实④
+/// 只给实参 `0`；**`0` 的语义（禁用/使能）未取证**，仅以同族 `FUN_6f2dd2c0`
+/// 「存在→0／不存在→1」为**类比参照**，不作定谳；消费面按实参原样承载。
+pub const PROFILE_ADD_BUTTON_ENABLE_WRITE: u32 = 0;
+/// `AddProfileButton` 字段（E-0166 事实② 槽55 三元组）。
+pub const PROFILE_ADD_BUTTON_FIELD: u32 = 0x284;
+
+// ---------------------------------------------------------------------------
+// `NewProfileEditBox` 槽 55 初始化两写站＋三事件注册站（E-0166 事实② 门结构；
+// 原始汇编 `0x6f2bfb54..0x6f2bfb91`
+// `evidence/raw/out-20261112014252-e166a-bind55-fields-253c.json`）
+// ---------------------------------------------------------------------------
+
+/// `FUN_6f0b0130`（`(editbox, 0xa, this, 1)`）——编辑框事件注册站一（语义未取证）。
+pub const FN_EDITBOX_BIND_A: u32 = 0x6f0b_0130;
+/// `FUN_6f0b0170`（`(editbox, 0x6, this, 1)`）——编辑框事件注册站二（语义未取证）。
+pub const FN_EDITBOX_BIND_B: u32 = 0x6f0b_0170;
+/// `FUN_6f0b01b0`（`(editbox, 0xb, this, 1)`）——编辑框事件注册站三（语义未取证）。
+pub const FN_EDITBOX_BIND_C: u32 = 0x6f0b_01b0;
+/// 三注册站实参（函数 VA, 事件号）——逐字节照录；各站语义待证（E-0122 未决面）。
+pub const PROFILE_EDIT_EVENT_BINDS: [(u32, u32); 3] = [
+    (FN_EDITBOX_BIND_A, 0x0a),
+    (FN_EDITBOX_BIND_B, 0x06),
+    (FN_EDITBOX_BIND_C, 0x0b),
+];
+/// `SetMaxChars` 实参：`FUN_6f0b05f0(0xf)`＝15（E-0315 事实⑤ `+0x1f0`）。
+pub const PROFILE_EDIT_MAX_CHARS: usize = 0xf;
+/// `SetText` 实参：`FUN_6f0b0450(&DAT_6f950d90, 1)`——`0x6f950d90`＝空串常量
+/// （E-0008⑥），即初始文本＝空串。
+pub const PROFILE_EDIT_INITIAL_TEXT: &str = "";
+/// `[editbox+0x204] = 0` 写站（`0x6f2bfb91`；该字段语义未取证——ctor 与 FDF 属性面
+/// 均无此偏移写方，显式保留）。
+pub const PROFILE_EDIT_FIELD_204_VALUE: u32 = 0;
+/// `FUN_6f0b05f0`（SetMaxChars）VA。
+pub const FN_EDITBOX_SET_MAX_CHARS: u32 = 0x6f0b_05f0;
+/// `FUN_6f0b0450`（SetText）VA。
+pub const FN_EDITBOX_SET_TEXT: u32 = 0x6f0b_0450;
 
 /// CSinglePlayerMenu 槽3 27 case 全表（0x0..0x1c 缺 0xf/0x13；E-0122 摘要逐行转录。
 /// 口径澄清：摘要行 `case 15/19` 为十六进制 0x15/0x19；详情档「无 15/19」为十进制
@@ -75,9 +173,9 @@ pub const SINGLE_PLAYER_MENU_CASES: [CaseEntry; 27] = [
     fdf(0x06, "CancelButton", FN_CLICK_SOUND, Confidence::Definite,
         "点击音（E-0029 锚）+FUN_6f2e4580(2)（Cancel 携 id 0x2）"),
     fdf(0x07, "AddProfileButton", PROFILE_ADD_HANDLER, Confidence::Definite,
-        "添加档案：Ordinal_506 上限判定→POPUP 0x200+FUN_6f29e8f0(0x1c)；成功→profile 系+FUN_6f2ec6b0(1,1)"),
+        "添加档案：新名长度==0→取串 0x200+FUN_6f29e8f0(0x1c)；名已存在→全落空；否则档案链+FUN_6f2ec6b0(1,1)"),
     fdf(0x08, "DeleteProfileButton", PROFILE_DELETE_HANDLER, Confidence::Definite,
-        "删除档案确认：选中档→POPUP 0x200+Ordinal_578 构串+FUN_6f29e8f0(0xe)"),
+        "删除档案确认：选中档为空→全落空；否则取串 0x200+Ordinal_578 构串+FUN_6f29e8f0(0xe,this,2,4,1)"),
     fdf(0x09, "SelectProfileButton", 0x6f2d_b400, Confidence::Definite,
         "与 case 0xd 共块（LAB_6f2d2dec）：可见位测 FUN_6f0be360(1)→FUN_6f2ec620(0)（模式回退）"),
     nonfdf(0x0a, FN_CLICK_SOUND, Confidence::Definite,

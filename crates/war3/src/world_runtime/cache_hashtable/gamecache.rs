@@ -24,8 +24,10 @@
 //!   0x6f1f2c40 → 6f1da950`：写档/读档体未取证（E-0319 未决⑤；存档格式归 E-0080/E-0092），
 //!   仅留交界事件记录。
 //!
-//! 分表口径：五型写核与 `FlushStored*` 五核互异、与 `CHashtable` 写核族相邻同构，按**每型独立
-//! 值表**实现（类比推断，GameCache 侧无专门真字节向量——见证据档消费注记未决⑧）。
+//! 分表口径：五型写核与 `FlushStored*` 五核互异，现已由 E-0319 增补（Q8B-EV5，R189）G4
+//! 体级补闭未决⑧——`MissionDataReg`（`0xf8`B，ctor `FUN_6f201e80`）内嵌五张独立
+//! `TSHashTable<GameCache<T>Reg, HASHKEY_STRIPACKED>` 子表（Int/Real/Bool/Unit/String，
+//! 详见 [`super::campaign_store`]），按每型独立值表实现与原版布局完全一致。
 
 use std::collections::BTreeMap;
 

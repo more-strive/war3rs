@@ -1,0 +1,53 @@
+== BLIGHT-EV6 四 MPQ 全文本/表格语料检索探针（E-0130 覆盖序）==
+archive War3Patch.mpq prio=8 sha256=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+archive War3xLocal.mpq prio=3 sha256=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+archive War3x.mpq prio=1 sha256=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+archive war3.mpq prio=0 sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+扫描界：四 MPQ listfile 去重后 534 件；解码 521 件；跳过 13 件
+按扩展名总数：{'.slk': 63, '.txt': 160, '.ini': 1, '.j': 5, '.ai': 219, '.fdf': 86}
+按扩展名解码：{'.slk': 63, '.txt': 160, '.ini': 0, '.j': 5, '.ai': 219, '.fdf': 74}
+-- 精确字节命中 --
+  'Babr': 4 档
+    Units\AbilityBuffData.slk (War3Patch.mpq) count=2 sha256=0eb61c1468b346769fd5d5d4bbe03852d70f0814bb9acbe974254437c54bedea
+    Units\AbilityData.slk (War3Patch.mpq) count=1 sha256=ddc360800784f808219bbc2518b16b0f12413082aada2755cc00944adcc31cec
+    Units\UndeadAbilityFunc.txt (War3Patch.mpq) count=1 sha256=515103e7540e3c6718e69d20d591b0a9132ba798326a142139863764083df8dc
+    Units\UndeadAbilityStrings.txt (War3Patch.mpq) count=1 sha256=c7188cbd296b1f2537a69c159467e66da3e8e884a05f5632c295a72a5c468289
+  'Ablr': 0 档
+  'Acrg': 0 档
+-- 不区分大小写异形命中 --
+  'Babr' ci-other: 0 档 -> []
+  'Ablr' ci-other: 0 档 -> []
+  'Acrg' ci-other: 3 档 -> [('Units\\AbilityData.slk', 'War3Patch.mpq', ['ACrg']), ('Units\\NeutralAbilityFunc.txt', 'War3Patch.mpq', ['ACrg']), ('Units\\NeutralAbilityStrings.txt', 'War3Patch.mpq', ['ACrg'])]
+-- 跳过件明细（EXPLODE_DELEGATED，均非 .slk/.txt/.j/.ai） --
+  BattleNet\bnserver-WAR3.ini: ['war3.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetChannelList.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetClanInvitation.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetClanMateListBox.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetClanPane.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetCustomPanel.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetIconSelectBox.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetScheduledGame.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetStatusBox.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\BattleNetUserListBoxItem.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\CampaignListBox.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\Glue\CustomCampaignMenu.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+  UI\FrameDef\UI\MultiBoard.fdf: ['War3xLocal.mpq:EXPLODE_DELEGATED']
+-- Units\AbilityData.slk row Y181（'Babr' 第四命中：雕像荒芜光环引用） --
+  X1 (alias) = 'Aabr'
+  X2 (code) = 'Aabr'
+  X3 (comments) = 'Aura - Regeneration (Statue)'
+  X4 (version) = '0'
+  X5 (useInEditor) = '1'
+  X6 (hero) = '0'
+  X7 (item) = '0'
+  X8 (sort) = 'unit'
+  X33 (BuffID1) = 'Babr'
+[PASS] S0 四档开启（War3Patch/War3xLocal/War3x/war3）
+[PASS] S1 全语料 534 件去重、解码 521 件、13 件跳过均为 EXPLODE_DELEGATED（.fdf/.ini）
+[PASS] S2 全部 .slk/.txt/.j/.ai 100% 解码零跳过
+[PASS] S3 阳性对照 'Babr' 精确命中 4 档（含 Units\AbilityData.slk）
+[PASS] S4 Units\AbilityData.slk Y181＝alias/code 'Aabr' ('Aura - Regeneration (Statue)') BuffID1='Babr'
+[PASS] S5 'Ablr' 全语料 521 档精确 0 命中且不区分大小写 0 命中（引擎内建类 CAbilityBlightRegen）
+[PASS] S6 'Acrg' 全语料 521 档精确 0 命中（异形仅 3 档 'ACrg' 火焰雨＝不同 4CC；引擎内建类 CAbilityCargo）
+
+-- 断言 7 项：PASS=7 FAIL=0 --

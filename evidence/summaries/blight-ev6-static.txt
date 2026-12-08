@@ -1,0 +1,528 @@
+== BLIGHT-EV6 静态取证探针（零桥 capstone；Game.dll 1.27a）==
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0.Game.dll sha256
+-- G1 FUN_6f0f2e50（CRlAgent/CAgentBaseAbs 六路事件遍历深体＋六臂＋孪生更新体） --
+  [FUN_6f0f2e50] 体=[0x6f0f2e50,0x6f0f2ee8) 60 条 末=[ret 8；nop ]
+    0x6f0f2e50: push ebp
+    0x6f0f2e51: mov ebp, esp
+    0x6f0f2e53: push ecx
+    0x6f0f2e54: push ebx
+    0x6f0f2e55: mov ebx, dword ptr [ebp + 8]
+    0x6f0f2e58: mov edx, ecx
+    0x6f0f2e5a: push esi
+    0x6f0f2e5b: xor esi, esi
+    0x6f0f2e5d: mov dword ptr [ebp - 4], edx
+    0x6f0f2e60: cmp dword ptr [ebx + 0x1c], esi
+    0x6f0f2e63: jbe 0x6f0f2edf
+    0x6f0f2e65: push edi
+    0x6f0f2e66: xor edi, edi
+    0x6f0f2e68: mov eax, dword ptr [ebx + 0xc]
+    0x6f0f2e6b: add eax, edi
+    0x6f0f2e6d: mov ecx, dword ptr [eax + 8]
+    0x6f0f2e70: cmp ecx, 5
+    0x6f0f2e73: ja 0x6f0f2ed5
+    0x6f0f2e75: jmp dword ptr [ecx*4 + 0x6f0f2ee8]
+    0x6f0f2e7c: push dword ptr [ebp + 0xc]
+    0x6f0f2e7f: mov ecx, edx
+    0x6f0f2e81: push eax
+    0x6f0f2e82: call 0x6f0f2630
+    0x6f0f2e87: jmp 0x6f0f2ed2
+    0x6f0f2e89: push dword ptr [eax + 0x10]
+    0x6f0f2e8c: mov ecx, edx
+    0x6f0f2e8e: push dword ptr [eax + 0xc]
+    0x6f0f2e91: call 0x6f0f2500
+    0x6f0f2e96: jmp 0x6f0f2ed2
+    0x6f0f2e98: push dword ptr [eax + 0x10]
+    0x6f0f2e9b: mov ecx, edx
+    0x6f0f2e9d: push dword ptr [eax + 0xc]
+    0x6f0f2ea0: call 0x6f0f2740
+    0x6f0f2ea5: jmp 0x6f0f2ed2
+    0x6f0f2ea7: push dword ptr [eax + 0x14]
+    0x6f0f2eaa: mov ecx, edx
+    0x6f0f2eac: push dword ptr [eax + 0x10]
+    0x6f0f2eaf: push dword ptr [eax + 0xc]
+    0x6f0f2eb2: call 0x6f0f27d0
+    0x6f0f2eb7: jmp 0x6f0f2ed2
+    0x6f0f2eb9: push dword ptr [eax + 0xc]
+    0x6f0f2ebc: mov ecx, edx
+    0x6f0f2ebe: call 0x6f0f2900
+    0x6f0f2ec3: jmp 0x6f0f2ed2
+    0x6f0f2ec5: push dword ptr [eax + 0x10]
+    0x6f0f2ec8: mov ecx, edx
+    0x6f0f2eca: push dword ptr [eax + 0xc]
+    0x6f0f2ecd: call 0x6f0f2880
+    0x6f0f2ed2: mov edx, dword ptr [ebp - 4]
+    0x6f0f2ed5: inc esi
+    0x6f0f2ed6: add edi, 0x2c
+    0x6f0f2ed9: cmp esi, dword ptr [ebx + 0x1c]
+    0x6f0f2edc: jb 0x6f0f2e68
+    0x6f0f2ede: pop edi
+    0x6f0f2edf: pop esi
+    0x6f0f2ee0: pop ebx
+    0x6f0f2ee1: mov esp, ebp
+    0x6f0f2ee3: pop ebp
+    0x6f0f2ee4: ret 8
+    0x6f0f2ee7: nop 
+  跳表 0x6f0f2ee8（6 项）= ['0x6f0f2e7c', '0x6f0f2e89', '0x6f0f2e98', '0x6f0f2ea7', '0x6f0f2eb9', '0x6f0f2ec5']
+  0x6f0f2e50 调用者：E8=[] E9=['0x6f0f2f13']
+[PASS] G1.a FUN_6f0f2e50 60 条（59 指令＋0x6f0f2ee7 nop）、E8=0、E9 唯一 0x6f0f2f13
+[PASS] G1.b 六路跳表 0x6f0f2ee8 6 项全钉
+[PASS] G1.c 遍历核关键站（stride 0x2c／kind 门 cmp 5／6 臂 call）  全钉命中
+  [G1.case0 FUN_6f0f2630] 体=[0x6f0f2630,0x6f0f26dc) 53 条 末=[pop ebp；ret 8]
+    0x6f0f2630: push ebp
+    0x6f0f2631: mov ebp, esp
+    0x6f0f2633: sub esp, 0x34
+    0x6f0f2636: mov eax, dword ptr [0x6fb6a774]
+    0x6f0f263b: xor eax, ebp
+    0x6f0f263d: mov dword ptr [ebp - 4], eax
+    0x6f0f2640: mov eax, dword ptr [ebp + 8]
+    0x6f0f2643: push esi
+    0x6f0f2644: mov esi, ecx
+    0x6f0f2646: movdqu xmm0, xmmword ptr [eax]
+    0x6f0f264a: test dword ptr [esi + 0x14], 0x80000000
+    0x6f0f2651: movdqu xmmword ptr [ebp - 0x30], xmm0
+    0x6f0f2656: movdqu xmm0, xmmword ptr [eax + 0x10]
+    0x6f0f265b: movdqu xmmword ptr [ebp - 0x20], xmm0
+    0x6f0f2660: movq xmm0, qword ptr [eax + 0x20]
+    0x6f0f2665: mov eax, dword ptr [eax + 0x28]
+    0x6f0f2668: movq qword ptr [ebp - 0x10], xmm0
+    0x6f0f266d: mov dword ptr [ebp - 8], eax
+    0x6f0f2670: jne 0x6f0f2697
+    0x6f0f2672: test byte ptr [ebp - 0x14], 3
+    0x6f0f2676: jne 0x6f0f2697
+    0x6f0f2678: mov edx, dword ptr [ebp + 0xc]
+    0x6f0f267b: test edx, edx
+    0x6f0f267d: je 0x6f0f269e
+    0x6f0f267f: mov eax, dword ptr [esi + 0x74]
+    0x6f0f2682: lea ecx, [eax + eax*2]
+    0x6f0f2685: mov eax, dword ptr [edx + 0xc]
+    0x6f0f2688: mov edx, dword ptr [eax + ecx*4 + 4]
+    0x6f0f268c: mov eax, dword ptr [eax + ecx*4]
+    0x6f0f268f: mov dword ptr [ebp - 0xc], eax
+    0x6f0f2692: mov dword ptr [ebp - 8], edx
+    0x6f0f2695: jmp 0x6f0f269e
+    0x6f0f2697: mov dword ptr [ebp - 0xc], 0xfffffffe
+    0x6f0f269e: push 1
+    0x6f0f26a0: mov edx, 1
+    0x6f0f26a5: lea ecx, [ebp - 0x30]
+    0x6f0f26a8: call 0x6f1012b0
+    0x6f0f26ad: mov dword ptr [ebp - 0x34], eax
+    0x6f0f26b0: push 1
+    0x6f0f26b2: or dword ptr [eax + 0x4c], 0x80000000
+    0x6f0f26b9: mov ecx, dword ptr [esi + 0x74]
+    0x6f0f26bc: mov dword ptr [eax + 0x48], ecx
+    0x6f0f26bf: lea eax, [ebp - 0x34]
+    0x6f0f26c2: push eax
+    0x6f0f26c3: lea ecx, [esi + 0x58]
+    0x6f0f26c6: call 0x6f0f2f90
+    0x6f0f26cb: mov ecx, dword ptr [ebp - 4]
+    0x6f0f26ce: xor ecx, ebp
+    0x6f0f26d0: pop esi
+    0x6f0f26d1: call 0x6f771125
+    0x6f0f26d6: mov esp, ebp
+    0x6f0f26d8: pop ebp
+    0x6f0f26d9: ret 8
+  [G1.case1 FUN_6f0f2500] 体=[0x6f0f2500,0x6f0f25b7) 60 条 末=[pop ebp；ret 8]
+    0x6f0f2500: push ebp
+    0x6f0f2501: mov ebp, esp
+    0x6f0f2503: mov eax, dword ptr [ebp + 0xc]
+    0x6f0f2506: cmp eax, 3
+    0x6f0f2509: ja 0x6f0f25b3
+    0x6f0f250f: jmp dword ptr [eax*4 + 0x6f0f25b8]
+    0x6f0f2516: mov edx, dword ptr [ebp + 8]
+    0x6f0f2519: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f251c: jae 0x6f0f25b3
+    0x6f0f2522: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f2525: mov edx, dword ptr [eax + edx*4]
+    0x6f0f2528: test edx, edx
+    0x6f0f252a: je 0x6f0f25b3
+    0x6f0f2530: lea eax, [ecx + 0x78]
+    0x6f0f2533: mov dword ptr [ebp + 0xc], eax
+    0x6f0f2536: mov dword ptr [ebp + 8], ecx
+    0x6f0f2539: mov ecx, edx
+    0x6f0f253b: pop ebp
+    0x6f0f253c: jmp 0x6f10a8d0
+    0x6f0f2541: mov edx, dword ptr [ebp + 8]
+    0x6f0f2544: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f2547: jae 0x6f0f25b3
+    0x6f0f2549: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f254c: mov edx, dword ptr [eax + edx*4]
+    0x6f0f254f: test edx, edx
+    0x6f0f2551: je 0x6f0f25b3
+    0x6f0f2553: lea eax, [ecx + 0x88]
+    0x6f0f2559: mov dword ptr [ebp + 0xc], eax
+    0x6f0f255c: mov dword ptr [ebp + 8], ecx
+    0x6f0f255f: mov ecx, edx
+    0x6f0f2561: pop ebp
+    0x6f0f2562: jmp 0x6f10a8d0
+    0x6f0f2567: mov edx, dword ptr [ebp + 8]
+    0x6f0f256a: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f256d: jae 0x6f0f25b3
+    0x6f0f256f: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f2572: mov edx, dword ptr [eax + edx*4]
+    0x6f0f2575: test edx, edx
+    0x6f0f2577: je 0x6f0f25b3
+    0x6f0f2579: lea eax, [ecx + 0x98]
+    0x6f0f257f: mov dword ptr [ebp + 0xc], eax
+    0x6f0f2582: mov dword ptr [ebp + 8], ecx
+    0x6f0f2585: mov ecx, edx
+    0x6f0f2587: pop ebp
+    0x6f0f2588: jmp 0x6f10a8d0
+    0x6f0f258d: mov edx, dword ptr [ebp + 8]
+    0x6f0f2590: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f2593: jae 0x6f0f25b3
+    0x6f0f2595: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f2598: mov edx, dword ptr [eax + edx*4]
+    0x6f0f259b: test edx, edx
+    0x6f0f259d: je 0x6f0f25b3
+    0x6f0f259f: lea eax, [ecx + 0xa8]
+    0x6f0f25a5: mov dword ptr [ebp + 0xc], eax
+    0x6f0f25a8: mov dword ptr [ebp + 8], ecx
+    0x6f0f25ab: mov ecx, edx
+    0x6f0f25ad: pop ebp
+    0x6f0f25ae: jmp 0x6f10a8d0
+    0x6f0f25b3: pop ebp
+    0x6f0f25b4: ret 8
+  case1 四路跳表 0x6f0f25b8 = ['0x6f0f2516', '0x6f0f2541', '0x6f0f2567', '0x6f0f258d']
+  [G1.case2 FUN_6f0f2740] 体=[0x6f0f2740,0x6f0f2762) 14 条 末=[pop ebp；ret 8]
+    0x6f0f2740: push ebp
+    0x6f0f2741: mov ebp, esp
+    0x6f0f2743: mov edx, dword ptr [ebp + 8]
+    0x6f0f2746: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f2749: jae 0x6f0f275e
+    0x6f0f274b: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f274e: mov eax, dword ptr [eax + edx*4]
+    0x6f0f2751: test eax, eax
+    0x6f0f2753: je 0x6f0f275e
+    0x6f0f2755: mov dword ptr [ebp + 8], eax
+    0x6f0f2758: pop ebp
+    0x6f0f2759: jmp 0x6f0f2d90
+    0x6f0f275e: pop ebp
+    0x6f0f275f: ret 8
+  [G1.case3 FUN_6f0f27d0] 体=[0x6f0f27d0,0x6f0f280a) 24 条 末=[pop ebp；ret 0xc]
+    0x6f0f27d0: push ebp
+    0x6f0f27d1: mov ebp, esp
+    0x6f0f27d3: mov edx, dword ptr [ebp + 0xc]
+    0x6f0f27d6: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f27d9: jae 0x6f0f2806
+    0x6f0f27db: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f27de: mov edx, dword ptr [eax + edx*4]
+    0x6f0f27e1: test edx, edx
+    0x6f0f27e3: je 0x6f0f2806
+    0x6f0f27e5: mov eax, dword ptr [ebp + 0x10]
+    0x6f0f27e8: sub eax, 2
+    0x6f0f27eb: je 0x6f0f27fd
+    0x6f0f27ed: dec eax
+    0x6f0f27ee: jne 0x6f0f2806
+    0x6f0f27f0: push edx
+    0x6f0f27f1: push dword ptr [ebp + 8]
+    0x6f0f27f4: call 0x6f0f31b0
+    0x6f0f27f9: pop ebp
+    0x6f0f27fa: ret 0xc
+    0x6f0f27fd: push edx
+    0x6f0f27fe: push dword ptr [ebp + 8]
+    0x6f0f2801: call 0x6f0f31e0
+    0x6f0f2806: pop ebp
+    0x6f0f2807: ret 0xc
+  [G1.case4 FUN_6f0f2900] 体=[0x6f0f2900,0x6f0f2922) 14 条 末=[pop ebp；ret 4]
+    0x6f0f2900: push ebp
+    0x6f0f2901: mov ebp, esp
+    0x6f0f2903: mov edx, dword ptr [ebp + 8]
+    0x6f0f2906: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f2909: jae 0x6f0f291e
+    0x6f0f290b: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f290e: mov eax, dword ptr [eax + edx*4]
+    0x6f0f2911: test eax, eax
+    0x6f0f2913: je 0x6f0f291e
+    0x6f0f2915: mov dword ptr [ebp + 8], eax
+    0x6f0f2918: pop ebp
+    0x6f0f2919: jmp 0x6f0f3a50
+    0x6f0f291e: pop ebp
+    0x6f0f291f: ret 4
+  [G1.case5 FUN_6f0f2880] 体=[0x6f0f2880,0x6f0f289f) 13 条 末=[pop ebp；ret 8]
+    0x6f0f2880: push ebp
+    0x6f0f2881: mov ebp, esp
+    0x6f0f2883: mov edx, dword ptr [ebp + 8]
+    0x6f0f2886: cmp edx, dword ptr [ecx + 0x74]
+    0x6f0f2889: jae 0x6f0f289b
+    0x6f0f288b: mov eax, dword ptr [ecx + 0x64]
+    0x6f0f288e: mov ecx, dword ptr [eax + edx*4]
+    0x6f0f2891: test ecx, ecx
+    0x6f0f2893: je 0x6f0f289b
+    0x6f0f2895: mov eax, dword ptr [ebp + 0xc]
+    0x6f0f2898: mov dword ptr [ecx + 0x48], eax
+    0x6f0f289b: pop ebp
+    0x6f0f289c: ret 8
+[PASS] G1.d 六臂体长全钉（53/60/14/24/14/13）＋case1 四路跳表
+[PASS] G1.e case0 关键站（0x6f1012b0 子借出＋bit31 标旗＋0x6f0f2f90 追加）  全钉命中
+[PASS] G1.f case1 关键站（四槽 +0x78/+0x88/+0x98/+0xa8 → jmp 0x6f10a8d0）  全钉命中
+[PASS] G1.g case2..5 关键站  全钉命中
+  [G1.sub FUN_6f10a8d0（list1 挂链）] 体=[0x6f10a8d0,0x6f10a917) 26 条 末=[pop ebp；ret 8]
+  [G1.sub FUN_6f0f2d90（双链摘除）] 体=[0x6f0f2d90,0x6f0f2dc8) 21 条 末=[pop ebp；ret 8]
+  [G1.sub FUN_6f0f31b0（op3→+0x60）] 体=[0x6f0f31b0,0x6f0f31db) 17 条 末=[pop ebp；ret 8]
+  [G1.sub FUN_6f0f31e0（op2→+0x50）] 体=[0x6f0f31e0,0x6f0f320b) 17 条 末=[pop ebp；ret 8]
+  [G1.sub FUN_6f10a920（list2 挂链）] 体=[0x6f10a920,0x6f10a967) 26 条 末=[pop ebp；ret 8]
+  [G1.sub FUN_6f0f3a50（list2 摘除）] 体=[0x6f0f3a50,0x6f0f3a6b) 10 条 末=[pop ebp；ret 4]
+  [G1.sub FUN_6f0f2f90（CDynTable::push_back）] 体=[0x6f0f2f90,0x6f0f301a) 64 条 末=[pop ebp；ret 8]
+[PASS] G1.h 下层七子体长全钉＋双挂链对称站
+  [G1.twin FUN_6f0f3220（版本过滤增量遍历体）] 体=[0x6f0f3220,0x6f0f32e0) 73 条 末=[pop ebp；ret 8]
+  孪生体 0x6f0f3220 跳表 0x6f0f32e0 = ['0x6f0f3254', '0x6f0f3268', '0x6f0f32c1', '0x6f0f327e', '0x6f0f3297', '0x6f0f32aa']（case2=0x6f0f32c1 跳过）
+[PASS] G1.i 孪生体 0x6f0f3220（shell 0x6f0f3300→0x6f0f3320 链表推进）跳表＋尾 0x6f0f3510
+-- G2 FUN_6f02f0e0（kind1 实例回收臂深体全录＋CAgentDestroyEvent 静态对象） --
+  [FUN_6f02f0e0] 体=[0x6f02f0e0,0x6f02f14a) 38 条 末=[pop edi；ret ]
+    0x6f02f0e0: mov edx, dword ptr [ecx + 4]
+    0x6f02f0e3: mov ecx, dword ptr [ecx]
+    0x6f02f0e5: push edi
+    0x6f02f0e6: call 0x6f037350
+    0x6f02f0eb: mov edi, eax
+    0x6f02f0ed: test edi, edi
+    0x6f02f0ef: je 0x6f02f148
+    0x6f02f0f1: push esi
+    0x6f02f0f2: mov esi, dword ptr [edi + 0x54]
+    0x6f02f0f5: test esi, esi
+    0x6f02f0f7: je 0x6f02f147
+    0x6f02f0f9: mov dword ptr [0x6fb5973c], 0x40190064
+    0x6f02f103: mov ecx, esi
+    0x6f02f105: mov dword ptr [0x6fb59744], esi
+    0x6f02f10b: mov eax, dword ptr [esi]
+    0x6f02f10d: push 0x6fb59734
+    0x6f02f112: call dword ptr [eax + 0x10]
+    0x6f02f115: mov eax, dword ptr [esi]
+    0x6f02f117: mov ecx, esi
+    0x6f02f119: call dword ptr [eax + 0x34]
+    0x6f02f11c: mov ecx, esi
+    0x6f02f11e: call 0x6f038510
+    0x6f02f123: mov ecx, esi
+    0x6f02f125: call 0x6f056240
+    0x6f02f12a: push 0
+    0x6f02f12c: mov ecx, esi
+    0x6f02f12e: call 0x6f038110
+    0x6f02f133: dec dword ptr [esi + 4]
+    0x6f02f136: jne 0x6f02f13e
+    0x6f02f138: mov eax, dword ptr [esi]
+    0x6f02f13a: mov ecx, esi
+    0x6f02f13c: call dword ptr [eax]
+    0x6f02f13e: push 0
+    0x6f02f140: mov ecx, edi
+    0x6f02f142: call 0x6f03aa50
+    0x6f02f147: pop esi
+    0x6f02f148: pop edi
+    0x6f02f149: ret 
+  0x6f02f0e0 调用者：E8=['0x6f030836'] E9=[]
+  静态事件对象 0x6fb59734: vt=0x6f952270 RTTI=.?AVCAgentDestroyEvent@@ [id@+8]=0x40190064
+  0x6fb5973c imm32=[('.text', '0x6f02f0fb')]；0x6fb59744 imm32=[('.text', '0x6f02f107')]
+[PASS] G2.a FUN_6f02f0e0 38 条、体=[0x6f02f0e0,0x6f02f14a)、E8 唯一 0x6f030836（kind1 臂）、E9=0
+[PASS] G2.b 静态对象 0x6fb59734 RTTI=.?AVCAgentDestroyEvent@@ 且 0x6fb5973c/744 唯一写站属本体
+[PASS] G2.c 九步拆除链全站钉  全钉命中
+  [G2.callee FUN_6f038510] 体=[0x6f038510,0x6f038518) 2 条 末=[add ecx, 0x14；jmp 0x6f056240]
+    0x6f038510: add ecx, 0x14
+    0x6f038513: jmp 0x6f056240
+  [G2.callee FUN_6f056240] 体=[0x6f056240,0x6f056277) 21 条 末=[pop edi；ret ]
+    0x6f056240: push edi
+    0x6f056241: mov edi, ecx
+    0x6f056243: mov ecx, dword ptr [edi + 8]
+    0x6f056246: test ecx, ecx
+    0x6f056248: je 0x6f056275
+    0x6f05624a: call 0x6f056110
+    0x6f05624f: test eax, eax
+    0x6f056251: je 0x6f056275
+    0x6f056253: push esi
+    0x6f056254: mov esi, dword ptr [edi + 8]
+    0x6f056257: mov ecx, esi
+    0x6f056259: call 0x6f055e80
+    0x6f05625e: push 0
+    0x6f056260: push 0
+    0x6f056262: push esi
+    0x6f056263: mov ecx, 0x6fbb8770
+    0x6f056268: call 0x6f04d1f0
+    0x6f05626d: mov dword ptr [edi + 8], 0
+    0x6f056274: pop esi
+    0x6f056275: pop edi
+    0x6f056276: ret 
+  [G2.callee FUN_6f038110] 体=[0x6f038110,0x6f03814f) 23 条 末=[pop ebp；ret 4]
+    0x6f038110: push ebp
+    0x6f038111: mov ebp, esp
+    0x6f038113: push esi
+    0x6f038114: mov esi, ecx
+    0x6f038116: mov ecx, dword ptr [ebp + 8]
+    0x6f038119: mov dword ptr [esi + 0xc], 0xffffffff
+    0x6f038120: mov dword ptr [esi + 0x10], 0xffffffff
+    0x6f038127: test ecx, ecx
+    0x6f038129: je 0x6f038148
+    0x6f03812b: cmp dword ptr [ecx + 0xc], 0x2b61676c
+    0x6f038132: jne 0x6f038148
+    0x6f038134: mov eax, dword ptr [ecx + 0x14]
+    0x6f038137: mov dword ptr [esi + 0xc], eax
+    0x6f03813a: mov eax, dword ptr [ecx + 0x18]
+    0x6f03813d: mov dword ptr [esi + 0x10], eax
+    0x6f038140: mov eax, dword ptr [esi]
+    0x6f038142: push ecx
+    0x6f038143: mov ecx, esi
+    0x6f038145: call dword ptr [eax + 0x24]
+    0x6f038148: mov eax, esi
+    0x6f03814a: pop esi
+    0x6f03814b: pop ebp
+    0x6f03814c: ret 4
+  [G2.callee FUN_6f03aa50] 体=[0x6f03aa50,0x6f03aa6b) 12 条 末=[pop ebp；ret 4]
+    0x6f03aa50: push ebp
+    0x6f03aa51: mov ebp, esp
+    0x6f03aa53: mov eax, dword ptr [ebp + 8]
+    0x6f03aa56: test eax, eax
+    0x6f03aa58: jne 0x6f03aa61
+    0x6f03aa5a: mov dword ptr [ecx + 0x54], eax
+    0x6f03aa5d: pop ebp
+    0x6f03aa5e: ret 4
+    0x6f03aa61: inc dword ptr [eax + 4]
+    0x6f03aa64: mov dword ptr [ecx + 0x54], eax
+    0x6f03aa67: pop ebp
+    0x6f03aa68: ret 4
+  [G2.CEffectBlight::slot4 FUN_6f0562e0] 体=[0x6f0562e0,0x6f0562f3) 9 条 末=[pop ebp；ret 4]
+    0x6f0562e0: push ebp
+    0x6f0562e1: mov ebp, esp
+    0x6f0562e3: mov eax, dword ptr [ebp + 8]
+    0x6f0562e6: mov edx, dword ptr [ecx]
+    0x6f0562e8: push eax
+    0x6f0562e9: push dword ptr [eax + 8]
+    0x6f0562ec: call dword ptr [edx + 0x14]
+    0x6f0562ef: pop ebp
+    0x6f0562f0: ret 4
+  [G2.CEffectBlight::slot13 FUN_6f472bb0] 体=[0x6f472bb0,0x6f472bc1) 6 条 末=[pop esi；jmp 0x6f0434f0]
+    0x6f472bb0: push esi
+    0x6f472bb1: mov esi, ecx
+    0x6f472bb3: call 0x6f038610
+    0x6f472bb8: lea ecx, [esi + 0x24]
+    0x6f472bbb: pop esi
+    0x6f472bbc: jmp 0x6f0434f0
+  CEffectBlight+0x24 内嵌对象 vt 0x6f95254c RTTI = .?AVCAgentTimer@@（勘正 EV2 L491 'CAgent 基 vt' 标注）
+[PASS] G2.d 下游五体＋CEffectBlight 槽4(0x6f0562e0)/槽13(0x6f472bb0→0x6f0434f0)＋vt 0x6f95254c=CAgentTimer
+-- G3 T 原语常量 cell 0x6fbede8c（e0250 L660）与软加核 0x6f0529d0（e0231 ⑧/⑥）库引复钉 --
+  [G3.thunk FUN_6f017d60] 体=[0x6f017d60,0x6f017d6f) 3 条 末=[mov ecx, 0x6fbede8c；jmp 0x6f053b90]
+    0x6f017d60: mov edx, 0xfffe8000
+    0x6f017d65: mov ecx, 0x6fbede8c
+    0x6f017d6a: jmp 0x6f053b90
+  _initterm 槽 [0x6f95086c] = 0x6f017d60；0x6fbede8c 全镜像 imm32 = [('.text', '0x6f017d66'), ('.text', '0x6f7203f4')]
+  FUN_6f0529d0 体=[0x6f0529d0,0x6f052ae2) 108 条（详见 e0231 ⑧＋TIMER-EV4 ⑥）
+[PASS] G3.a 0x6fbede8c 写站 thunk 0x6f017d60（Float(-98304)=0xc7c00000）＋_initterm 0x6f95086c＋全镜像 2 站
+[PASS] G3.b 软加核 FUN_6f0529d0 库引复钉（非空体＋ret 4 尾）
+-- G4 FUN_6f1c3330 归并 switch 体归属裁决（定位 FUN_6f2bd430 CLoading::slot55） --
+  [G4.FUN_6f1c3330] 体=[0x6f1c3330,0x6f1c333e) 6 条 末=[pop ebp；ret 4]
+    0x6f1c3330: push ebp
+    0x6f1c3331: mov ebp, esp
+    0x6f1c3333: mov eax, dword ptr [ebp + 8]
+    0x6f1c3336: mov eax, dword ptr [ecx + eax*4 + 0x58]
+    0x6f1c333a: pop ebp
+    0x6f1c333b: ret 4
+  [G4.FUN_6f1c3340] 体=[0x6f1c3340,0x6f1c3350) 7 条 末=[pop ebp；ret 4]
+    0x6f1c3340: push ebp
+    0x6f1c3341: mov ebp, esp
+    0x6f1c3343: mov ecx, dword ptr [ecx + 8]
+    0x6f1c3346: mov eax, dword ptr [ebp + 8]
+    0x6f1c3349: mov eax, dword ptr [ecx + eax*4]
+    0x6f1c334c: pop ebp
+    0x6f1c334d: ret 4
+  0x6f1c333e..3f 填充 = cccc；0x6f1c3340 E8=['0x6f1c2265', '0x6f1c76ab', '0x6f1c7d65', '0x6f1ccc13', '0x6f1ce073']
+  [G4.FUN_6f2bd430 switch 窗] 体=[0x6f2bd898,0x6f2bd8fe) 28 条 末=[push eax；call dword ptr [esi + 0xe8]]
+    0x6f2bd898: movzx eax, word ptr [esi + 0x28]
+    0x6f2bd89c: mov ecx, esi
+    0x6f2bd89e: push eax
+    0x6f2bd89f: call 0x6f1c3330
+    0x6f2bd8a4: mov eax, dword ptr [eax + 0x25c]
+    0x6f2bd8aa: and eax, 0xffffffbf
+    0x6f2bd8ad: dec eax
+    0x6f2bd8ae: cmp eax, 7
+    0x6f2bd8b1: ja 0x6f2bd8d6
+    0x6f2bd8b3: jmp dword ptr [eax*4 + 0x6f2bd9d8]
+    0x6f2bd8ba: mov edx, 0x6f965e98
+    0x6f2bd8bf: jmp 0x6f2bd8db
+    0x6f2bd8c1: mov edx, 0x6f965ea0
+    0x6f2bd8c6: jmp 0x6f2bd8db
+    0x6f2bd8c8: mov edx, 0x6f965eb0
+    0x6f2bd8cd: jmp 0x6f2bd8db
+    0x6f2bd8cf: mov edx, 0x6f965ea4
+    0x6f2bd8d4: jmp 0x6f2bd8db
+    0x6f2bd8d6: mov edx, 0x6f951c84
+    0x6f2bd8db: mov eax, dword ptr [ebx + 0x188]
+    0x6f2bd8e1: mov ecx, 0x6f984e98
+    0x6f2bd8e6: push 0
+    0x6f2bd8e8: push -1
+    0x6f2bd8ea: mov esi, dword ptr [eax]
+    0x6f2bd8ec: call 0x6f324ad0
+    0x6f2bd8f1: mov ecx, dword ptr [ebx + 0x188]
+    0x6f2bd8f7: push eax
+    0x6f2bd8f8: call dword ptr [esi + 0xe8]
+  FUN_6f2bd430 跳表 0x6f2bd9d8 = ['0x6f2bd8ba', '0x6f2bd8c1', '0x6f2bd8d6', '0x6f2bd8cf', '0x6f2bd8d6', '0x6f2bd8d6', '0x6f2bd8d6', '0x6f2bd8c8']
+  串表 = {'0x6f965e98': 'Human', '0x6f965ea0': 'Orc', '0x6f965ea4': 'NightElf', '0x6f965eb0': 'Undead', '0x6f951c84': 'Default', '0x6f984e98': 'LoadingMeleeBackground'}
+[PASS] G4.a FUN_6f1c3330 6 条＋CC CC＋独立体 FUN_6f1c3340 7 条（E8=5 站）
+[PASS] G4.b switch(*(槽+0x25c)&0xffffffbf) 实属 FUN_6f2bd430（0x6f2bd89f..0x6f2bd8ec）  全钉命中
+[PASS] G4.c 五种族串＋LoadingMeleeBackground 实钉（e0165 L41 非全空块实勘误候选＋EV5 归并误判澄清）
+-- G5 Ipse 十六分支 16 模板与 16/16 MSVC RTTI＋FUN_6f0f3470（共用句柄层引 R191 TIMER-EV4 ④） --
+  fda^/fda^ wrap=0x6f0fb7a0 sget=0x6f0f24e0 pop=0x6f0fde10 vt=0x6f960e34 RTTI=.?AVCRlAgentDef@NIpse@@
+  nga^/nga^ wrap=0x6f0fb770 sget=0x6f0f24d0 pop=0x6f0fdd70 vt=0x6f952834 RTTI=.?AVCRlAgent@NIpse@@
+  orp^/ler` wrap=0x6f0fb6b0 sget=0x6f10db10 pop=0x6f0fdba0 vt=0x6f960580 RTTI=.?AVCPoReal@NIpse@@
+  dom^/mcr` wrap=0x6f0fb620 sget=0x6f10dae0 pop=0x6f0fda70 vt=0x6f960608 RTTI=.?AVCPoReContinuousMod@NIpse@@
+  dom^/mpr` wrap=0x6f0fb650 sget=0x6f10daf0 pop=0x6f0fdaf0 vt=0x6f96068c RTTI=.?AVCPoRePulseMod@NIpse@@
+  sil^/ltr` wrap=0x6f0fb680 sget=0x6f10db00 pop=0x6f0fdb20 vt=0x6f960724 RTTI=.?AVCPoReThresholdLis@NIpse@@
+  orp^/sop` wrap=0x6f0fb590 sget=0x6f10b620 pop=0x6f0fd910 vt=0x6f9607a8 RTTI=.?AVCPoPos@NIpse@@
+  dom^/mvp` wrap=0x6f0fb560 sget=0x6f10b610 pop=0x6f0fd8e0 vt=0x6f960858 RTTI=.?AVCPoPoVelocityMod@NIpse@@
+  sil^/lip` wrap=0x6f0fb530 sget=0x6f10b600 pop=0x6f0fd840 vt=0x6f9608e0 RTTI=.?AVCPoPoInterfLis@NIpse@@
+  orp^/hbp` wrap=0x6f0fb5c0 sget=0x6f11ea90 pop=0x6f0fd970 vt=0x6f9609d4 RTTI=.?AVCPoPosBh@NIpse@@
+  orp^/ucp` wrap=0x6f0fb5f0 sget=0x6f11b330 pop=0x6f0fda10 vt=0x6f96095c RTTI=.?AVCPoPosCl@NIpse@@
+  orp^/glf` wrap=0x6f0fb4a0 sget=0x6f10d190 pop=0x6f0fd730 vt=0x6f960bac RTTI=.?AVCPoFlag@NIpse@@
+  dom^/mpf` wrap=0x6f0fb470 sget=0x6f10d180 pop=0x6f0fd700 vt=0x6f960c18 RTTI=.?AVCPoFgPulseMod@NIpse@@
+  sil^/lcf` wrap=0x6f0fb440 sget=0x6f10d170 pop=0x6f0fd690 vt=0x6f960cbc RTTI=.?AVCPoFgLis@NIpse@@
+  orp^/knl` wrap=0x6f0fb4d0 sget=0x6f11dce0 pop=0x6f0fd7a0 vt=0x6f960d1c RTTI=.?AVCPoLink@NIpse@@
+  sil^/lkl` wrap=0x6f0fb500 sget=0x6f11dcf0 pop=0x6f0fd7d0 vt=0x6f960d7c RTTI=.?AVCPoLkLis@NIpse@@
+[PASS] G5.a Ipse 16 目标全部 22 条同构模板（call sget→call pop→可选 vt+0xc）＋16/16 RTTI 全钉  16/16 OK
+  [G5.FUN_6f0f3470（slot17 尾委托发事件核）] 体=[0x6f0f3470,0x6f0f34b7) 22 条 末=[pop ebp；ret 4]
+    0x6f0f3470: push ebp
+    0x6f0f3471: mov ebp, esp
+    0x6f0f3473: sub esp, 0xc
+    0x6f0f3476: test ecx, ecx
+    0x6f0f3478: je 0x6f0f3488
+    0x6f0f347a: mov eax, dword ptr [ecx + 0x14]
+    0x6f0f347d: mov dword ptr [ebp - 0xc], eax
+    0x6f0f3480: mov eax, dword ptr [ecx + 0x18]
+    0x6f0f3483: mov dword ptr [ebp - 8], eax
+    0x6f0f3486: jmp 0x6f0f3496
+    0x6f0f3488: mov dword ptr [ebp - 8], 0xffffffff
+    0x6f0f348f: mov dword ptr [ebp - 0xc], 0xffffffff
+    0x6f0f3496: push dword ptr [ebp + 8]
+    0x6f0f3499: mov ecx, dword ptr [0x6fbc5fb0]
+    0x6f0f349f: lea eax, [ebp - 0xc]
+    0x6f0f34a2: push eax
+    0x6f0f34a3: push 2
+    0x6f0f34a5: mov dword ptr [ebp - 4], 0
+    0x6f0f34ac: call 0x6f107f80
+    0x6f0f34b1: mov esp, ebp
+    0x6f0f34b3: pop ebp
+    0x6f0f34b4: ret 4
+[PASS] G5.b FUN_6f0f3470 22 条 ret 4、E8 唯一 0x6f0f337a、push 2→call 0x6f107f80([0x6fbc5fb0])
+-- G6 'Ablr'/'Acrg'/'Babr' 引擎侧语义名定谳（Agile 注册桩→工厂单例→MSVC RTTI＋bit4 调用类） --
+  'Ablr' (0x41626c72): stub=0x6f40d560 singleton=0x6fbe705c parent=0x6162696c(abil)
+    init@0x6f009cb6: mov dword ptr [0x6fbe705c], 0x6f99bc40 -> gen_vt=0x6f99bc40 RTTI=.?AV?$InstanceGenerator@VCAbilityBlightRegen@@@@
+    inst_vt=0x6f99bc50 slot7=0x6f3fcdb0 RTTI=.?AVCAbilityBlightRegen@@
+[PASS] G6.Ablr 注册桩＋父 tag＋工厂 RTTI＋实例 vt 槽7 RTTI 全钉
+  'Acrg' (0x41637267): stub=0x6f58bd10 singleton=0x6fbea814 parent=0x6162696c(abil)
+    init@0x6f010256: mov dword ptr [0x6fbea814], 0x6fa13324 -> gen_vt=0x6fa13324 RTTI=.?AV?$InstanceGenerator@VCAbilityCargo@@@@
+    inst_vt=0x6fa13334 slot7=0x6f57e570 RTTI=.?AVCAbilityCargo@@
+[PASS] G6.Acrg 注册桩＋父 tag＋工厂 RTTI＋实例 vt 槽7 RTTI 全钉
+  'Babr' (0x42616272): stub=0x6f40dcc0 singleton=0x6fbe6f50 parent=0x42415552(BAUR)
+    init@0x6f00a7f6: mov dword ptr [0x6fbe6f50], 0x6f999d8c -> gen_vt=0x6f999d8c RTTI=.?AV?$InstanceGenerator@VCBuffAuraBlightRegen@@@@
+    inst_vt=0x6f999d9c slot7=0x6f3fd160 RTTI=.?AVCBuffAuraBlightRegen@@
+[PASS] G6.Babr 注册桩＋父 tag＋工厂 RTTI＋实例 vt 槽7 RTTI 全钉
+  消费类 CAbilitySoulTrapped::slot189 (set bit4): vt=0x6f9df0f0[189]=0x6f4fa550 RTTI=.?AVCAbilitySoulTrapped@@
+  消费类 CAbilitySoulTrapped::slot41 (clear bit4): vt=0x6f9df0f0[41]=0x6f4e2900 RTTI=.?AVCAbilitySoulTrapped@@
+  消费类 CAbilityCargoHold::slot195 (clear bit4): vt=0x6f9b5580[195]=0x6f57dac0 RTTI=.?AVCAbilityCargoHold@@
+  消费类 CAbilityBunker::slot195 (clear bit4): vt=0x6f9c74ac[195]=0x6f57dac0 RTTI=.?AVCAbilityBunker@@
+  消费类 CAbilityEntangleCargo::slot195 (clear bit4): vt=0x6f9f7ea0[195]=0x6f57dac0 RTTI=.?AVCAbilityEntangleCargo@@
+  消费类 CAbilityDevourCargo::slot195 (clear bit4): vt=0x6fa1bac4[195]=0x6f57dac0 RTTI=.?AVCAbilityDevourCargo@@
+  消费类 CAbilityMeatCargo::slot195 (clear bit4): vt=0x6fa40e70[195]=0x6f57dac0 RTTI=.?AVCAbilityMeatCargo@@
+  消费类 CAbilityCargoLoad::slot265 (->0x6f582330->set): vt=0x6fa13a9c[265]=0x6f56d8d0 RTTI=.?AVCAbilityCargoLoad@@
+  消费类 CAbilityExhume::slot266 (->0x6f582330->set): vt=0x6fa27f28[266]=0x6f5b94b0 RTTI=.?AVCAbilityExhume@@
+  消费类 CAbilityMeatLoad::slot265 (->0x6f582330->set): vt=0x6fa415b8[265]=0x6f6129e0 RTTI=.?AVCAbilityMeatLoad@@
+  消费类 CAbilityAuraBlightRegen::slot208 (Ablr): vt=0x6f99a7f4[208]=0x6f3e1690 RTTI=.?AVCAbilityAuraBlightRegen@@
+  消费类 CBuffUnsummon::slot207 (Ablr imm): vt=0x6fa0c470[207]=0x6f5708f0 RTTI=.?AVCBuffUnsummon@@
+  消费类 CBuffUnsummon::slot213 (Ablr imm): vt=0x6fa0c470[213]=0x6f580260 RTTI=.?AVCBuffUnsummon@@
+[PASS] G6.consumers bit4('Acrg' 载具内标志) 与 'Ablr'(荒地回血) 13 项宿主类虚槽 RTTI 全钉  13/13 OK
+
+-- 断言 25 项：PASS=25 FAIL=0 --

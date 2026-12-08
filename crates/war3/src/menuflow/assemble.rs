@@ -776,6 +776,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         campaign_state: None,
         campaign_rt: None,
         lan_join: None,
+        // 屏 4 档案板（E-0122④×E-0273⑤×E-0166②；R127）：编辑框 15 字上限/空串初值按槽 55
+        // 两站实参建态；档案目录与选中档为显式端口（E-0026 接入位，本窗只接内存数据）。
+        sp_profile: Some(super::sp_profile::ProfileBoardState::default()),
         lm_create_list: None,
         lan_create_extras: None,
         lm_load_list: None,

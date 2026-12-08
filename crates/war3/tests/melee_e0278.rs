@@ -3,14 +3,16 @@
 //! 证据=e0278.md 面①..⑦（a/b/c 三批 raw+四体 asm 手解）+e0253/e0266 契约级。
 //! 面：dialog 记录域（Create/SetMessage/AddButton×2/Display——本地玩家门）/
 //! 限时文本记录（FromPlayer 前缀/ToPlayer 本地门）/锦标赛双读（ctx_event_key
-//! 0x80302/0x80301 门+[-0x20] 载荷；Score=拒）/作弊门 bit0x40·0x80/TimerDialog
+//! 0x80302/0x80301 门+[-0x20] 载荷）/作弊门 bit0x40·0x80/TimerDialog
 //! 双写（timer 绑定门）/CripplePlayer 掩码/GetLocalizedHotkey 显式输入/
 //! goldmine 'ngol' 工厂/IssueTargetOrder 记录/TypedUnitCount 递归计数真臂
-//! （E-0278m）；结构化拒 6 名（StartMeleeAI/RecycleGuardPosition/
-//! SetBlightLoc/UnitAddItemById/CachePlayerHeroData/GetTournamentScore——其中
-//! UnitAddItemById、CachePlayerHeroData 两名已由 E-0309／E-0308 消费入桥，
+//! （E-0278m）；旧结构化拒 6 名已全部随消费翻真/入桥退役：
+//! UnitAddItemById、CachePlayerHeroData 由 E-0309／E-0308 消费入桥，
 //! StartMeleeAI 由 E-0330 R79 入桥，RecycleGuardPosition 由 E-0278 §Q6
-//! JGAP-Q5-W R145 真臂落码，见 `structured_rejections_carry_evidence` 注记）。
+//! JGAP-Q5-W R145 真臂落码，SetBlightLoc 由 E-0278 §Q5 JGAP-Q6-W R152 真臂
+//! 落码，GetTournamentScore 由 E-0278 面③未决②定谳 JGAP-Q7-W 真臂落码
+//! （消费验收=battle_tournament_score_e0278）——`structured_rejections_carry_
+//! evidence` 测试随最后一名锚退役而摘除（2026-12-07）。
 
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
 use war3::script_runtime::tick_exec::TickExecCore;
@@ -285,29 +287,23 @@ fn goldmine_factory_and_target_order() {
     );
 }
 
-/// 结构化拒（均带 E-0278 锚——域后置/写方未证，禁猜回退）。
-///
-/// 旧锚按后续证据消费解锁（2026-12-02 I2-W，E-0309 消费窗）：
+/// 结构化拒锚位测试（均带 E-0278 锚——域后置/写方未证，禁猜回退）已于
+/// 2026-12-07 随最后一名锚退役摘除。旧锚按后续证据消费解锁的完整史：
 /// - `UnitAddItemById`：E-0253 §3 native 体＋E-0309 核（`Unit_HasInventory`／
-///   `Unit_CanAddItem` 真字节）已入桥——空参按「unit 解析→null→0」返回 null 句柄；
-/// - `CachePlayerHeroData`：E-0308 H6（H2-W `3b7ffcd2`）已入桥——空参返回 nothing；
-///   该旧锚自 H2-W 起即为基线红（聚焦口径未跑本套件），本窗一并按证据移出。
+///   `Unit_CanAddItem` 真字节）已入桥——空参按「unit 解析→null→0」返回 null 句柄
+///   （2026-12-02 I2-W，E-0309 消费窗移出）；
+/// - `CachePlayerHeroData`：E-0308 H6（H2-W `3b7ffcd2`）已入桥——空参返回 nothing
+///   （该旧锚自 H2-W 起即为基线红，后窗按证据移出）；
 /// - `StartMeleeAI`：E-0330 R79（`5acbe048`）AI 入口 6 名入桥（≡ StartCampaignAI）
-///   退役该旧锚——自 R79 起基线红（聚焦口径未跑本套件），本窗一并按证据移出。
+///   退役该旧锚；
 /// - `RecycleGuardPosition`：E-0278 增补（JGAP-EV）§Q6＋JGAP-Q5-W（R145）真臂
-///   落码（FUN_6f892d20 三体站级转录）——空参按「FUN_6f1d1550 解析门→null→
-///   静默 ret」返回 nothing；该旧锚自本窗起退役，消费验收=battle_recycle_guard_e0278。
+///   落码（FUN_6f892d20 三体站级转录）——消费验收=battle_recycle_guard_e0278；
 /// - `SetBlightLoc`：E-0278 增补（JGAP-EV）§Q5＋JGAP-Q6-W（R152）真臂落码
-///   （FUN_6f472160 写方核站级转录）——空参按「player 门 0x6f1d03d0→null→
-///   静默 void」返回 nothing；该旧锚自本窗起退役，消费验收=battle_blight_core_e0278。
-#[test]
-fn structured_rejections_carry_evidence() {
-    let mut core = TickExecCore::new();
-    for (name, anchor) in [("GetTournamentScore", 0x6f1e_5b40)] {
-        let err = core.try_call(name, &[]).unwrap_err();
-        assert!(err.anchor == anchor, "{name} 锚位不符");
-    }
-}
+///   （FUN_6f472160 写方核站级转录）——消费验收=battle_blight_core_e0278；
+/// - `GetTournamentScore`：E-0278 面③＋增补 e 批未决②定谳（visitor FUN_6f24d610
+///   体级）＋JGAP-Q7-W 真臂落码（player 单位走查累加）——空参按「player 门→
+///   null→返 0」返回 INTEGER 0；该最后旧锚自本窗起退役，测试随之摘除，
+///   消费验收=battle_tournament_score_e0278。
 
 /// R10 科技树计数域：显式注入（分类器键值面未转录——引擎=配置键读
 /// +0xb4）→ GetPlayerStructureCount 真读（flag 合成/树缺席=0 门）+

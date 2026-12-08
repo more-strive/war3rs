@@ -119,3 +119,81 @@ impl TechResearchedState {
         v
     }
 }
+
+// ─────────────────────────
+// 'AUnP' 施加臂体级（E-0333 增补（HUD-EV6）契约 F4；HUD-W7 消费，
+// 2026-12-07——EV5 未决⑥闭合；零桥 listing 对拍＝摘要 §6 站钉）
+// ─────────────────────────
+
+/// 施加臂 `FUN_6f471b90`（64 条钉；`ecx=unit`、栈参 pct、ret 4）。
+pub const APPLY_ARM_VA: u32 = 0x6f47_1b90;
+/// 父 tag `'AInP'`（`0x41496e50`；`FUN_6f3f8090` 常量体 2 条）。
+pub const FOURCC_AINP: u32 = 0x4149_6e50;
+/// AGILE 类型查询壳 `FUN_6f58c430`（6 条：push 父句柄槽→父常量体→
+/// `mov edx,eax`→`mov ecx,'AUnP'`→[`TYPE_NODE_QUERY_VA`]）。
+pub const TYPE_QUERY_SHELL_VA: u32 = 0x6f58_c430;
+/// 父 tag 常量体 `FUN_6f3f8090`（`mov eax,0x41496e50; ret`）。
+pub const PARENT_TAG_GETTER_VA: u32 = 0x6f3f_8090;
+/// AGILE 类型节点查询 `FUN_6f0308c0`（E-0239 在档；ecx=own、edx=父）。
+pub const TYPE_NODE_QUERY_VA: u32 = 0x6f03_08c0;
+/// 类型校验门 `FUN_6f02fbf0`（E-0239 在档；ecx=记录 tag、edx=期望 tag）。
+pub const TYPE_CHECK_GATE_VA: u32 = 0x6f02_fbf0;
+/// `'PnUA'` 常量体 `FUN_6f57b710`（EV4 在档 21 宿主 get——期望 tag 源）。
+pub const PNUA_CONST_BODY_VA: u32 = 0x6f57_b710;
+/// FindAbility `FUN_6f46f440`（E-0308 在档；调用形 `('AUnP',0,0,1,1)`、
+/// 接收者=unit）。
+pub const FIND_ABILITY_VA: u32 = 0x6f46_f440;
+/// 查询壳父句柄槽 `[0x6fbea8b4]`。
+pub const TYPE_QUERY_HOST_SLOT_VA: u32 = 0x6fbe_a8b4;
+/// 记录引用计数字段 `+4`（inc 0x6f471bf1／dec 0x6f471c1c）。
+pub const RECORD_REFCOUNT_OFF: usize = 0x4;
+/// 记录 tag getter 虚槽 `vt+0x1c`（0x6f471be1）。
+pub const RECORD_TAG_VT_SLOT: usize = 0x1c;
+/// 施加虚槽 `vt+0x2fc`（0x6f471c0b；e0328 K-6 升格体级）。
+pub const RECORD_APPLY_VT_SLOT: usize = 0x2fc;
+/// 归零析构虚槽 `vt+0`（0x6f471c25）。
+pub const RECORD_DTOR_VT_SLOT: usize = 0;
+/// `'AInP'` .text imm 站恰 3（0x6f3f8091/0x6f3fce91/0x6f40d72d）。
+pub const AINP_TEXT_SITES: [u32; 3] = [0x6f3f_8091, 0x6f3f_ce91, 0x6f40_d72d];
+/// FindAbility 尾四实参（`0,0,1,1`——体 0x6f471bb6..0x6f471bbd 钉）。
+pub const FIND_ABILITY_TAIL_ARGS: [u32; 4] = [0, 0, 1, 1];
+
+/// 施加臂出口（决策链面；引用计数语义随出口登记——产品记录无独立计数
+/// 字段，inc/dec/dtor 为引擎面观察位）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApplyArmOutcome {
+    /// FindAbility 未命中（0x6f471bd2 je）——零调零引用。
+    NoRecord,
+    /// 类型门拒（`FUN_6f02fbf0(记录 tag, 'PnUA')`==0，0x6f471bed je）——
+    /// 引用未 inc（引擎 inc 在门后）。
+    TypeGateReject,
+    /// 已施加：引用 +1 → `vt+0x2fc(pct)` → 引用 −1（归零 ⇒ `vt+0` 析构）。
+    Applied { refcount_dtor: bool },
+}
+
+/// 施加臂决策链（`FUN_6f471b90` 体级转录；FindAbility／tag getter／类型
+/// 门／施加四 callee＝named 显式输入——产品侧以 [`TickResearchedState::
+/// upgrade_progress`] 记录承载施加结果）。
+///
+/// 体序（0x6f471bbe..0x6f471c25）：`FindAbility(unit,'AUnP',0,0,1,1)`→
+/// 未命中即退→期望 tag=`FUN_6f57b710()`→记录 `vt+0x1c` 实 tag→
+/// `FUN_6f02fbf0(实, 期望)` 门→引用 inc→`vt+0x2fc(pct)` 施加→引用 dec
+/// （归零 ⇒ `vt+0` 析构）→ret 4。
+pub fn upgrade_apply_arm(
+    pct: i32,
+    find_ability_hit: bool,
+    record_tag_matches_pnua: bool,
+    apply: &mut dyn FnMut(i32),
+) -> ApplyArmOutcome {
+    if !find_ability_hit {
+        return ApplyArmOutcome::NoRecord;
+    }
+    if !record_tag_matches_pnua {
+        return ApplyArmOutcome::TypeGateReject;
+    }
+    apply(pct); // vt+0x2fc 施加（引用 inc/dec 包夹＝引擎面语义登记）
+    ApplyArmOutcome::Applied {
+        // 单引用临时（inc 后唯一使用点）→ dec 归零 ⇒ 析构。
+        refcount_dtor: true,
+    }
+}

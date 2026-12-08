@@ -4,10 +4,11 @@
 //! - **进程一份**＝引擎进程级槽位的承载：[`UnitAnimGlobals`]（全局精灵 RNG／随机起步计数槽／全局 OR 掩码）
 //!   ＋逐在场单位一份 [`UnitAnimInstance`]（[`UnitAnim`]＋共享媒体 [`Rc`]`<[`UnitMedia`]>`＋装载钟读数）；
 //! - **挂接＝建精灵**（S8.1–S8.2：`+0x8c(0,0,0)` 后 `+0x90(4,0,0)`，经 [`UnitAnim::build_sprite`]）；
-//! - **挂接＝出生→站立消费**（E-0336 增补（一）：创建站（script 域 `CreateUnit` 臂）在 [`UnitAttrState::
-//!   birth_stand_pending`] 登记「出生→站立待施加」（并列生命周期请求队列——非 [`AnimRequest`] 族），
+//! - **挂接＝出生→站立消费**（E-0336 增补（一）：创建站（script 域 `CreateUnit`／`CreateUnitAtLoc` 臂）在
+//!   [`UnitAttrState::birth_stand_pending`] 登记「创建站待施加」（并列生命周期请求队列——非 [`AnimRequest`] 族），
 //!   [`UnitAnimHost::take_requests`] 取走后已挂接者当场施加、未挂接者暂存至首次挂接、媒体缺席者弃；
-//!   施加＝同体初始化写入＋`request_birth_stand(media, true)`，每单位恰一次）；
+//!   施加＝同体初始化写入＋[`UnitAnim::create_station`]（出生→站立链＋0x502 包装体的独立 stand 请求
+//!   `vt[0x8c](4,0,0)`——E-0336 增补（UANIM-EV5）面④），每单位恰一次）；
 //! - **边界事件消费站**：[`UnitAttrState::take_anim_requests`] 取走 `AnimRequest` 一族，按既定桥映射施加
 //!   （按索引→`request_index`；经 CUnit 槽重发→`set_tags`＋`slot_8c`；共核直交→`request_ids`）；
 //! - **每帧推进**：逐实例 [`UnitAnim::draw`]`(now)`——`now`＝调用方显式交入的呈现帧时间戳（对局毫秒；
@@ -137,14 +138,15 @@ fn apply(a: &mut UnitAnim, media: &UnitMedia, req: &AnimRequest) {
     }
 }
 
-/// 出生→站立的施加（E-0336 增补（一）；每单位恰一次——`birth_stand_applied` 旗防重）：
+/// 创建站的施加（E-0336 增补（一）＋增补（UANIM-EV5）面④；每单位恰一次——`birth_stand_applied` 旗防重）：
 /// 同体 `FUN_6f66c930` 的初始化写入（R141 §(六) 勘正读法；来源＝登记载荷，缺省零＝近似
 /// 非真值——块+0x6c 真值＝`FUN_6f65b3c0(记录)` 类型表项，显式输入沿留）→
-/// `request_birth_stand(media, true)`＝`FUN_6f66b7b0(记录, birth=1, ubersplat=1)`
-/// （站 0x6f66ceb9）。**裁定（消费注记二）**：创建站的 `FUN_6f66b7b0` 与挂接时的 [`UnitAnim::build_sprite`]
-/// （建精灵体 `FUN_6f6a0d80` 的 S8.1–S8.2 两站）是**两次独立请求**——两体不同、站形不同
-/// （`(0,0x200,1)`→时长选路 vs `(0,0,0)`/`(4,0,0)`），创建路径证据只点名初始化体尾段；
-/// 保守形＝既有 build_sprite 保留、另投出生→站立一次。
+/// `create_station`＝0x502 包装 `FUN_6f630f20` 的成功出口：出生→站立链（`FUN_6f66b7b0(记录,1,1)`，
+/// 站 0x6f66ceb9）＋**独立站立请求** `vt[0x8c](4,0,0)`（站 0x6f630f45–51）。**裁定（消费注记二＋四）**：
+/// 创建站的出生→站立与挂接时的 [`UnitAnim::build_sprite`]（建精灵体 `FUN_6f6a0d80` 的 S8.1–S8.2 两站）
+/// 是**两次独立请求**——两体不同、站形不同（`(0,0x200,1)`→时长选路 vs `(0,0,0)`/`(4,0,0)`）；
+/// 包装体的尾站 `(4,0,0)` 只在创建路径（0x502 包装）出现——`FUN_6f65a140` 其余 30 方无此站，
+/// 故登记载荷语义＝「0x502 包装创建站」（不推广到共享体的全部调用方）。
 fn apply_birth_stand(inst: &mut UnitAnimInstance, pending: &UnitBirthStandPending) {
     let src = SideInitSources {
         block_184: pending.init.block_184,
@@ -153,7 +155,7 @@ fn apply_birth_stand(inst: &mut UnitAnimInstance, pending: &UnitBirthStandPendin
         bit4_set: pending.init.bit4_set,
     };
     inst.anim.side.apply_side_init(&src);
-    inst.anim.request_birth_stand(&inst.media, true);
+    inst.anim.create_station(&inst.media);
     inst.birth_stand_applied = true;
 }
 
