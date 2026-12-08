@@ -6,6 +6,8 @@
 //! （LF 归一 sha256 身份钉）＋`evidence/parsers/probe_e0333h_hud_ev7_emu.py`
 //! （S1 73 项 OUT_SEQ＝执行台导出）＋`evidence/summaries/e0333g-hud-ev6-
 //! static.txt`（§3 Draw 钉序＝子序列对拍源）；站钉/向量逐行解析不手抄。
+//! H1–H6 段（HUD-W9 消费）＝`evidence/summaries/e0333i-hud-ev8-static.txt`
+//! （115 断言全量验收）。
 
 #![allow(dead_code)]
 
@@ -305,12 +307,17 @@ fn g1_behavior_vectors() {
     assert_eq!(s14::override_form_base_first(1, 7), 1);
     assert_eq!(s14::override_form_base_first(0, 7), 7);
     assert_eq!(s14::override_form_base_first(0, 0), 0);
-    // 单帧派发计划：捕获通知＝捕获帧；焦点链 cmovne 优先覆写缺省。
-    let plan = s14::dispatch_single_plan(Some(0xaabb), Some(0x1111), Some(0x2222));
-    assert_eq!(plan.captured_notify, Some(0xaabb));
-    assert_eq!(plan.dispatch_target, Some(0x2222));
-    let plan2 = s14::dispatch_single_plan(None, Some(0x1111), None);
-    assert_eq!(plan2.captured_notify, None);
+    // 单帧派发计划（H1 修面签名；门开前提）：目标序 F80>F90>F8C。
+    let plan =
+        s14::dispatch_single_plan(0xffff, 0x1, Some(0xaabb), Some(0x1111), None, Some(0x2222));
+    assert_eq!(plan.captured_notify, None, "F90 非零 ⇒ 三重门不开");
+    assert_eq!(plan.dispatch_target, Some(0xaabb), "F80 优先");
+    let plan2 = s14::dispatch_single_plan(0xffff, 0x1, None, None, None, Some(0x1111));
+    assert_eq!(
+        plan2.captured_notify,
+        Some(0x1111),
+        "F90==0∧钮态≠0∧F8C≠0 ⇒ 通知"
+    );
     assert_eq!(plan2.dispatch_target, Some(0x1111));
     // 恒返 1。
     assert_eq!(s14::DISPATCH_RETURN, 1);
@@ -1060,6 +1067,379 @@ fn g5_call_order_out_seq() {
         is_subsequence(&pins_capped, &seq),
         "EV6 §3 钉序（目标去重）⊆ OUT_SEQ"
     );
+}
+
+// ═══════════════════════ H1–H6（HUD-EV8 契约；HUD-W9 消费） ═══════════════════════
+
+/// EV8 static 摘要（H1–H6 验收＝115 断言全量；LF 归一 sha256 身份钉）。
+const EV8_SUMMARY: &str = "summaries/e0333i-hud-ev8-static.txt";
+const EV8_SUMMARY_SHA: &str = "7cfe1049591ba1051019c51fb1e0f476d13386e5c114bbec74f5f223809c3769";
+
+#[test]
+fn ev8_identity_pins() {
+    let s = read(EV8_SUMMARY);
+    assert_eq!(sha256_lf(&s), EV8_SUMMARY_SHA, "EV8 static 摘要 LF sha256");
+    let sl = lines_of(EV8_SUMMARY);
+    assert!(pin(&sl, "断言合计：115 PASS / 0 FAIL").contains("115"));
+    assert!(pin(&sl, "FUN_6f09bb60 整函数钉 38 条 sha16=295c286635a44736").contains("38"));
+    assert!(pin(&sl, "FUN_6f0b8470 整函数钉 79 条 sha16=41e20db1c4f63b4e").contains("79"));
+    assert!(pin(
+        &sl,
+        "FUN_6f0ba100（触发槽体）整函数钉 52 条 sha16=ff53e709850991dd"
+    )
+    .contains("52"));
+}
+
+#[test]
+fn h1_gate_and_capture() {
+    let sl = lines_of(EV8_SUMMARY);
+    // 门极性四站＋三重门＋目标序站钉。
+    for (site, ins) in [
+        ("0x6f09bb6d", "not eax"),
+        ("0x6f09bb6f", "test ecx, eax"),
+        ("0x6f09bb71", "jne 0x6f09bbb9"),
+        ("0x6f09bb7a", "jne 0x6f09bb98"),
+        ("0x6f09bb7e", "je 0x6f09bb98"),
+        ("0x6f09bb8e", "push 1"),
+        ("0x6f09bb90", "call dword ptr [eax + 0x1c]"),
+        ("0x6f09bb93", "mov eax, dword ptr [0x6fbb9d90]"),
+        ("0x6f09bbaa", "mov ecx, edx"),
+        ("0x6f09bbac", "cmovne ecx, eax"),
+        ("0x6f09bbb1", "je 0x6f09bbb9"),
+    ] {
+        let needle = format!("{} 含「{}」", site, ins);
+        assert!(!pin(&sl, &needle).is_empty(), "缺钉 {}", needle);
+    }
+    // 门极性行为：掩码外位 ⇒ 早退（无通知无派发）。
+    assert!(s14::mask_gate_open(0b1111, 0b0101));
+    assert!(!s14::mask_gate_open(0b0101, 0b1000));
+    assert!(
+        s14::mask_gate_open(0x0101, 0x100),
+        "钮态位 8 ⊆ 掩码位 8 ⇒ 门开"
+    );
+    let closed = s14::dispatch_single_plan(0x0101, 0x1000, Some(0x11), None, None, Some(0x22));
+    assert_eq!(
+        closed,
+        s14::SingleDispatchPlan {
+            captured_notify: None,
+            dispatch_target: None,
+        },
+        "门闭＝直返 1（不通知不派发）"
+    );
+    // 三重门分量：钮态==0 不通知；F8C 空 不通知。
+    let p = s14::dispatch_single_plan(0xff, 0, None, None, None, Some(0x22));
+    assert_eq!(p.captured_notify, None, "钮态==0 ⇒ 无通知");
+    let p2 = s14::dispatch_single_plan(0xff, 1, None, None, None, None);
+    assert_eq!(p2.captured_notify, None, "F8C 空 ⇒ 无通知");
+    // 通知后 F90 重读参与目标选择（post 优先于 pre；post 缺省回落 pre）。
+    let p3 = s14::dispatch_single_plan(0xff, 1, None, None, Some(0x33), Some(0x22));
+    assert_eq!(p3.captured_notify, Some(0x22), "F90 pre==0 ⇒ 通知 F8C");
+    assert_eq!(
+        p3.dispatch_target,
+        Some(0x33),
+        "通知置 F90 ⇒ 重读优先于 F8C"
+    );
+    let p4 = s14::dispatch_single_plan(0xff, 1, None, Some(0x44), None, Some(0x22));
+    assert_eq!(p4.captured_notify, None, "F90 pre 非零 ⇒ 无通知");
+    assert_eq!(p4.dispatch_target, Some(0x44), "目标序 F90>F8C");
+    // 三帧全空 ⇒ 无派发；恒返 1。
+    let p5 = s14::dispatch_single_plan(0xff, 1, None, None, None, None);
+    assert_eq!(p5.dispatch_target, None);
+    assert_eq!(s14::DISPATCH_RETURN, 1);
+}
+
+#[test]
+fn h2_trigger_chain_pins() {
+    let sl = lines_of(EV8_SUMMARY);
+    for needle in [
+        "FUN_6f0b8470 唯一调用站＝0x6f0ba158∈FUN_6f0ba100",
+        "FUN_6f0ba100 入口字节 56 8b f1",
+        "FUN_6f0ba100 零 E8 调用方＋.rdata dword 引用 52 站",
+        "0x6f0ba0f0 含「mov dword ptr [ecx + 0x90], 1」",
+        "0x6f0ba0fc 含「jmp dword ptr [eax + 0x68]」",
+        "0x6f0ba104 含「cmp dword ptr [esi + 0x90], 0」",
+        "0x6f0ba132 含「test dword ptr [esi + 0x8c], edi」",
+        "0x6f0ba141 含「call 0x6f0b8580」",
+        "0x6f0ba158 含「call 0x6f0b8470」",
+        "0x6f0ba161 含「call dword ptr [eax + 0x2c]」",
+        "0x6f0b847e 含「cmp dword ptr [ebx + 0x94], 0」",
+        "0x6f0b84a4 含「lea eax, [esi + eax*4]」",
+        "0x6f0b8525 含「mov dword ptr [esi + ecx*4 + 0x204], 1」",
+        "0x6f0b855c 含「cmp dword ptr [esi + 0x168], 0」",
+        "0x6f0b8565 含「lea ecx, [esi + 0x8d4]」",
+        "0x6f0b856d 含「call 0x6f0b7fd0」",
+        "0x6f0b7ffb 含「mov ebx, edx」",
+        "0x6f0b8006 含「call 0x6f058560」",
+        "0x6f0b801e 含「movdqu xmmword ptr [ebx + 0x8d4], xmm0」",
+    ] {
+        assert!(!pin(&sl, needle).is_empty(), "缺钉 {}", needle);
+    }
+    // 触发语境常量承载。
+    assert_eq!(s14::TRIGGER_SLOT_BODY_VA, 0x6f0b_a100);
+    assert_eq!(s14::TRIGGER_SLOT_PROLOGUE, [0x56, 0x8b, 0xf1]);
+    assert_eq!(s14::TRIGGER_SLOT_INSTR, 52);
+    assert_eq!(s14::TRIGGER_SLOT_SHARED_VTS, 52);
+    assert_eq!(s14::TRIGGER_SLOT_GATE90_SITE, 0x6f0b_a104);
+    assert_eq!(s14::TRIGGER_SLOT_LAYERS_SITE, 0x6f0b_a132);
+    assert_eq!(s14::TRIGGER_SLOT_LAYER_CALL_SITE, 0x6f0b_a141);
+    assert_eq!(s14::TRIGGER_SLOT_LAYER_BODY_VA, 0x6f0b_8580);
+    assert_eq!(s14::REGISTRY_BODY_CALL_SITE, 0x6f0b_a158);
+    assert_eq!(s14::TRIGGER_SLOT_TAIL_SITE, 0x6f0b_a161);
+    assert_eq!(s14::TRIGGER_SLOT_TAIL_VT_OFF, 0x2c);
+    assert_eq!(s14::SET_GATE90_THUNK_VA, 0x6f0b_a0f0);
+    assert_eq!(s14::SET_GATE90_THUNK_TAIL_SITE, 0x6f0b_a0fc);
+    assert_eq!(s14::SET_GATE90_SLOT26_VT_OFF, 0x68);
+    assert_eq!(s14::REGISTRY_GATE94_SITE, 0x6f0b_847e);
+    assert_eq!(s14::REGISTRY_POOL_VA, 0x6f04_d150);
+    assert_eq!(s14::REGISTRY_POOL_NODE_OFF, 0x18c);
+    assert_eq!(s14::REGISTRY_INVALIDATE_BASE, 0x204);
+    assert_eq!(s14::WALK_GATE_SITE, 0x6f0b_855c);
+    assert_eq!(s14::WALK_ARG_SITE, 0x6f0b_8565);
+    assert!(s14::TRIGGER_DOMAIN_NOTE.contains("帧更新槽"));
+    assert!(s14::TRIGGER_DOMAIN_NOTE.contains("FUN_6f09b490"));
+}
+
+#[test]
+fn h3_selector_table_and_four_arms() {
+    let sl = lines_of(EV8_SUMMARY);
+    // selector−2 界站钉。
+    for needle in [
+        "0x6f36641a 含「mov eax, dword ptr [esp + 0x4c]」",
+        "0x6f36641e 含「add eax, -2」",
+        "0x6f366427 含「cmp eax, 0xfe」",
+        "0x6f36642c 含「ja 0x6f36656e」",
+        "0x6f366432 含「movzx eax, byte ptr [eax + 0x6f366850]」",
+        "0x6f366439 含「jmp dword ptr [eax*4 + 0x6f366840]」",
+        "0x6f366476 含「cmp dword ptr [esp + 0x4c], 4」",
+        "0x6f366481 含「cmp eax, 0xdd」",
+        "0x6f36648c 含「mov dword ptr [esp + 0x38], 1」",
+        "0x6f3664e5 含「call 0x6f359d40」",
+        "0x6f3664fd 含「call 0x6f276210」",
+        "0x6f366513 含「cmp eax, 0x57」",
+        "0x6f366551 含「call 0x6f276170」",
+        "0x6f36656e 含「mov ecx, 0x6fbe64dc」",
+        "0x6f3664d7 含「call 0x6f358930」",
+        "0x6f366575 含「cmp dword ptr [esp + 0x38], 0」",
+        "0x6f36657a 含「mov ecx, 0x6fbe64bc」",
+        "0x6f366581 含「mov ecx, 0x6fbe649c」",
+        "0x6f3665a0 含「call 0x6f363400」",
+        "0x6f3665cb 含「jne 0x6f366160」",
+        "0x6f366812 含「mov edx, 2」",
+        "0x6f366817 含「cmovne eax, edx」",
+        "0x6f366823 含「mov dword ptr [esi + 8], ecx」",
+    ] {
+        assert!(!pin(&sl, needle).is_empty(), "缺钉 {}", needle);
+    }
+    // 跳表序与直方图机械对拍。
+    let jt = pin(&sl, "PASS 跳表 0x6f366840 序＝");
+    assert_eq!(bracket_hex_list(jt), pc::JUMP_TABLE);
+    let hist = pin(&sl, "PASS 表值域直方图");
+    assert!(hist.contains("251") && hist.contains("{0: 1, 3: 251, 1: 2, 2: 1}"));
+    // extent 修（255B＋末字节）。
+    assert_eq!(pc::LOOKUP_TABLE_RANGE, (0x6f36_6850, 0x6f36_694f));
+    assert_eq!(pc::TABLE_LAST_BYTE, 0x02);
+    assert_eq!(pc::TABLE_LAST_BYTE_ADDR, 0x6f36_694e);
+    assert_eq!(pc::LOOKUP_HISTOGRAM, [(3, 251), (1, 2), (0, 1), (2, 1)]);
+    // selector→臂全表（含越界）。
+    assert_eq!(pc::arm_value_for_selector(2), 0);
+    assert_eq!(pc::arm_value_for_selector(4), 1);
+    assert_eq!(pc::arm_value_for_selector(6), 1);
+    assert_eq!(pc::arm_value_for_selector(0x100), 2);
+    assert_eq!(pc::arm_value_for_selector(3), 3, "界内非钉位 ⇒ 缺省带");
+    assert_eq!(pc::arm_value_for_selector(0x101), 3, "越界 ⇒ cls3");
+    assert_eq!(pc::arm_value_for_selector(0), 3, "selector<2 ⇒ cls3");
+    // 值→臂入口（跳表既有面维持）。
+    assert_eq!(pc::dispatch_arm(0), Some(0x6f36_6494));
+    assert_eq!(pc::dispatch_arm(1), Some(0x6f36_6440));
+    assert_eq!(pc::dispatch_arm(2), Some(0x6f36_64e5));
+    assert_eq!(pc::dispatch_arm(3), Some(0x6f36_656e));
+    // cls1 失败路两分支。
+    assert_eq!(
+        pc::cls1_failure_route(6, 0xdd),
+        Some(pc::Cls1FailRoute::RetryAsCls0)
+    );
+    assert_eq!(
+        pc::cls1_failure_route(4, 0x55),
+        Some(pc::Cls1FailRoute::FallDefault)
+    );
+    assert_eq!(pc::cls1_failure_route(6, 0x55), None);
+    // 成功路队列选择。
+    assert_eq!(pc::success_queue(1), pc::SUCCESS_QUEUE_RETRY);
+    assert_eq!(pc::success_queue(0), pc::SUCCESS_QUEUE_DEFAULT);
+    assert_eq!(pc::SPRITE_HIT_BLOCK_BYTES, 0x18);
+    assert_eq!(pc::SUCCESS_ENQUEUE_VA, 0x6f36_3400);
+    // 计数包裹。
+    assert_eq!(pc::ARM_COUNT_INC_VA, 0x6f35_9d40);
+    assert_eq!(pc::ARM_COUNT_DEC_VA, 0x6f35_8930);
+    assert_eq!(pc::CGAMEUI_COUNT_OFF, 0x288);
+    // 结果装配补站。
+    assert_eq!(pc::RESULT_CMOV_MOV_SITE, 0x6f36_6812);
+    assert_eq!(pc::RESULT_CMOVNE_SITE, 0x6f36_6817);
+    assert_eq!(pc::RESULT_ENTRY_STORE_SITE, 0x6f36_6823);
+}
+
+#[test]
+fn h4_cookie_annotation() {
+    let sl = lines_of(EV8_SUMMARY);
+    for needle in [
+        "0x6f771125 含「cmp ecx, dword ptr [0x6fb6a774]」",
+        "0x6f77112b 含「jne 0x6f77112f」",
+        "0x6f77112d 含「repz ret」",
+        "0x6f77112f 含「jmp 0x6f771c63」",
+        "cookie 全局 [0x6fb6a774]＝0xbb40e64e",
+        "FUN_6f771125 rel 调用站 17320",
+        "0x6f01a237 含「call 0x6f771125」",
+        "0x6f771c7a 含「int 0x29」",
+        "定谳④a：FUN_6f771125＝VC /GS __security_check_cookie",
+    ] {
+        assert!(!pin(&sl, needle).is_empty(), "缺钉 {}", needle);
+    }
+    // 功能项恰 2＝门清＋恒等阵；cookie 核＝编译器 epilogue 非功能步骤。
+    assert_eq!(
+        dr::EARLY_EXIT_FUNCTIONAL_CALLS,
+        [dr::GATE_CLEAR_VA, dr::IDENTITY_VA]
+    );
+    assert_eq!(dr::EARLY_EXIT_CALLS.len(), 3);
+    assert_eq!(dr::COOKIE_GLOBAL_VA, 0x6fb6_a774);
+    assert_eq!(dr::COOKIE_IMAGE_VALUE, 0xbb40_e64e);
+    assert_eq!(dr::COOKIE_SLOW_PATH_VA, 0x6f77_1c63);
+    assert_eq!(dr::COOKIE_CALL_SITE_TOTAL, 17320);
+    assert_eq!(dr::COOKIE_CALL_SHAPE_SITE, 0x6f01_a237);
+    assert_eq!(dr::COOKIE_CHECK_BODY[0], "cmp ecx, dword ptr [0x6fb6a774]");
+    assert_eq!(dr::COOKIE_CHECK_BODY[3], "jmp 0x6f771c63");
+}
+
+#[test]
+fn h5_point_pipeline() {
+    let sl = lines_of(EV8_SUMMARY);
+    for needle in [
+        "Draw FUN_6f3a3120 点累积站恰 2＝pass1 0x6f3a38e5＋pass2 0x6f3a39fb",
+        "0x6f3a3868 含「movq qword ptr [ebp - 0xfc], xmm0」",
+        "0x6f3a3991 含「movq qword ptr [ebp - 0xfc], xmm0」",
+        "0x6f3a3192 含「movups xmmword ptr [ebp - 0x1a0], xmm0」",
+        "0x6f3a31a0 含「movups xmmword ptr [ebp - 0x190], xmm0」",
+        "0x6f3a31ae 含「movups xmmword ptr [ebp - 0x180], xmm0」",
+        "0x6f3a323e 含「movss xmm0, dword ptr [edi + 0x750]」",
+        "0x6f3a34bf 含「movss xmm0, dword ptr [edi + 0x750]」",
+        "0x6f3a3531 含「movss xmm0, dword ptr [edi + 0x750]」",
+        "定谳④b：点坐标管线＝两累积站",
+    ] {
+        assert!(!pin(&sl, needle).is_empty(), "缺钉 {}", needle);
+    }
+    assert_eq!(dr::ACCUM_SITES, [(0x6f3a_38e5, 1), (0x6f3a_39fb, 2)]);
+    assert_eq!(dr::POINT_STAGING_SITES, [0x6f3a_3868, 0x6f3a_3991]);
+    assert_eq!(dr::POINT_STAGING_SLOT, 0xfc);
+    assert_eq!(dr::STATE_BLOCK_SLOT, 0x170);
+    assert_eq!(dr::BASIS_REGION_SLOTS, [0x1a0, 0x190, 0x180]);
+    assert_eq!(dr::ACCUM_ASSEMBLY_P1_SITES[0], 0x6f3a_389e);
+    assert_eq!(dr::ACCUM_ASSEMBLY_P2_SITES[0], 0x6f3a_39b4);
+    assert_eq!(
+        dr::BASIS_REGION_INIT_SITES,
+        [0x6f3a_3192, 0x6f3a_31a0, 0x6f3a_31ae]
+    );
+    assert_eq!(
+        dr::M_ELEMENT_READ_SITES,
+        [0x6f3a_323e, 0x6f3a_34bf, 0x6f3a_3531]
+    );
+    assert_eq!(
+        war3::game_hud::minimap::M_PING_OFF,
+        0x750,
+        "M(+0x750) 同槽单源"
+    );
+    // 状态块装配：首 12 dword＝region 逐 dword；tail 承载显式输入。
+    let region: [f32; 12] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 7.0, 8.0, 0.0, 0.5, 0.5, 0.5];
+    let tail = [9.0, 9.5, 9.75, 9.875];
+    let b = dr::assemble_point_block(&region, tail);
+    assert_eq!(&b.words[..12], &region);
+    assert_eq!(&b.words[12..], &tail);
+    // 逐点管线：闸=0 全绘三点＝三站累积，各站状态块重装配（基矩阵不漂移）。
+    let groups: Vec<Vec<[f32; 3]>> = vec![vec![[1.0, 2.0, 0.0], [3.0, 4.0, 0.0], [5.0, 6.0, 0.0]]];
+    let blocks = dr::point_pipeline(0, &groups, &region, tail);
+    assert_eq!(blocks.len(), 3, "闸=0 全绘＝逐点一站累积");
+    // 每站基矩阵＝region（重装配形）；累加器随点推进。
+    for (k, blk) in blocks.iter().enumerate() {
+        assert_eq!(&blk.words[..9], &region[..9], "站 {} 基矩阵重装配", k);
+    }
+    let acc = |b: &war3::game_hud::minimap::PointBlock| *b.acc();
+    // 逐点重装配形：每站 fresh 块（acc 基＝region 尾 3 浮 0.5/0.5/0.5）→
+    // 累加本站单点；z=0 ⇒ 常数列（7/8）不参与。
+    assert_eq!(acc(&blocks[2])[0], 0.5 + 5.0, "站 3＝acc 基＋点(5,6,0) x");
+    assert_eq!(acc(&blocks[2])[1], 0.5 + 6.0, "站 3 y");
+    assert_eq!(acc(&blocks[0])[0], 0.5 + 1.0, "站 1＝acc 基＋点(1,2,0) x");
+    // 闸=1 z≠0 全走 pass2（log 同长）。
+    let groups2: Vec<Vec<[f32; 3]>> = vec![vec![[1.0, 1.0, 0.5]]];
+    assert_eq!(dr::point_pipeline(1, &groups2, &region, tail).len(), 1);
+}
+
+#[test]
+fn h6_loader_negative_conclusion() {
+    let sl = lines_of(EV8_SUMMARY);
+    // 21 条目＋零锚负结论＋entry[0] thunk。
+    assert!(pin(&sl, "PASS 21 条目全 .text").contains("21"));
+    assert!(pin(&sl, "PASS 全 21 条目体零锚原语调用").contains("[]"));
+    assert!(pin(
+        &sl,
+        "PASS 统一两步形（Storm!401 0x6f120628 分配＋单 ctor）条目数＝21"
+    )
+    .contains("21"));
+    assert!(pin(&sl, "PASS 0x6f08edd4 含「jmp 0x6f0a9560」").contains("0x6f0a9560"));
+    let t = pin(&sl, "PASS 定谳⑤：0x6fb66248 21 型条目");
+    assert!(t.contains("零锚原语") && t.contains("0x6f0bd7c0") && t.contains("0x6f0bd960"));
+    assert!(t.contains("非全零"));
+    // ctor 表机械解析对拍（条目→ctor 表行）。
+    let ctor_line = pin(&sl, "条目→ctor 表：[00]=0x6f0a3de0");
+    let seg = ctor_line.split('：').nth(1).unwrap();
+    let parsed: Vec<u32> = seg
+        .split('；')
+        .filter_map(|p| {
+            let p = p.trim().trim_end_matches('。');
+            p.split('=').nth(1).map(|v| hx(v.trim()))
+        })
+        .collect();
+    assert_eq!(parsed.len(), 21, "ctor 表 21 条目");
+    assert_eq!(parsed, fc::DEFAULT_LOADER_CTORS, "条目→ctor 表全量对拍");
+    assert_eq!(
+        fc::DEFAULT_LOADER_CTORS[0],
+        fc::DEFAULT_LOADER_CTORS[13],
+        "[00]=[13] 共用"
+    );
+    assert_eq!(
+        fc::DEFAULT_LOADER_CTORS[2],
+        fc::DEFAULT_LOADER_CTORS[3],
+        "[02]=[03] 共用"
+    );
+    // entry[0] thunk 与负结论载荷。
+    assert_eq!(fc::DEFAULT_LOADER_ENTRY0_JMP_SITE, 0x6f08_edd4);
+    assert_eq!(fc::DEFAULT_LOADER_ENTRY0_TARGET, 0x6f0a_9560);
+    assert_eq!(fc::SIZE_PRIMITIVE_VAS, [0x6f0b_d7c0, 0x6f0b_d960]);
+    assert_eq!(fc::ANCHOR_PRIMITIVE_VA, 0x6f0b_d8a0);
+    assert!(fc::DEFAULT_LOADER_NO_ANCHOR_NOTE.contains("无锚语义"));
+    assert!(fc::DEFAULT_LOADER_NO_ANCHOR_NOTE.contains("父挂接/走查域"));
+    // finder① 缺省表非全零已钉条目（K18 修承载）。
+    assert_eq!(fc::DEFAULT_TABLE_FINDER1_VA, 0x6fb6_6230);
+    assert_eq!(
+        fc::FINDER1_DEFAULT_TABLE_NONZERO,
+        [
+            (1, 0x6f0a_1760),
+            (3, 0x6f08_e670),
+            (4, 0x6f08_ecb0),
+            (5, 0x6f08_ed40),
+            (6, 0x6f08_edd0),
+            (7, 0x6f08_e700),
+        ]
+    );
+    // [06]/[07] 与装载体条目表 [00]/[01] 同目。
+    assert_eq!(
+        fc::FINDER1_DEFAULT_TABLE_NONZERO[4].1,
+        fc::DEFAULT_LOADER_ENTRIES[0]
+    );
+    assert_eq!(
+        fc::FINDER1_DEFAULT_TABLE_NONZERO[5].1,
+        fc::DEFAULT_LOADER_ENTRIES[1]
+    );
+    // 装载体条目表 21 项机械对拍（实测列表）。
+    let entries_line = pin(&sl, "PASS 21 条目全 .text");
+    assert_eq!(bracket_hex_list(entries_line), fc::DEFAULT_LOADER_ENTRIES);
 }
 
 mod common;

@@ -9,8 +9,10 @@
 //! 量对拍七组 fixture）。
 //!
 //! - **门矩阵**＝三门（`[+0xb0]&3≠0`／`[+0x624]==0`／`[+0x1cc]==0`）任一
-//!   关 ⇒ 早退面＝调用恰 [`EARLY_EXIT_CALLS`]（门清 [`GATE_CLEAR_VA`]＋恒
-//!   等阵 [`IDENTITY_VA`]＋尾段 [`TAIL_VA`]——E-0255 沿留体）。
+//!   关 ⇒ 早退面＝调用恰 [`EARLY_EXIT_CALLS`]（**功能项恰 2**＝门清
+//!   [`GATE_CLEAR_VA`]＋恒等阵 [`IDENTITY_VA`]；第三 observed 项
+//!   [`TAIL_VA`]＝VC /GS `__security_check_cookie` 编译器 epilogue＝非功
+//!   能步骤——H4＝HUD-EV8 ④a 定谳承载，E-0255「Draw 尾段」翻案）。
 //! - **四角片段（12 浮位型精确）**＝模型 ±0.5·差积：`hdx=0.5·(m[0]·dx+
 //!   m[3]·dy)`、`hdy=0.5·(m[1]·dx+m[4]·dy)`（f32 逐步）→四槽
 //!   [`super::VIEW_CORNERS_OFF`]：`[+0x584]=(−hdx,+hdy,0)`、
@@ -40,9 +42,9 @@
 //!   [`FIRE1_SITE`] 在恒等阵后 CGameUI 取用前；`FUN_6f1ab2d0` 调用恰 6＝
 //!   pass1 全绘 3+2+1＋pass2 全跳）。
 //!
-//! 边界：尾段 [`TAIL_VA`] 体（E-0255 沿留维持）；组色表 `[+0x23c]` 运行
-//! 期值＝显式输入；逐点坐标→`FUN_6f1ab2d0` 累积变换的产品管线（基矩阵
-//! ＝[`super::PointBlock`] 显式输入）——本面只建 Draw 决策与写序面。
+//! 边界：组色表 `[+0x23c]` 运行期值＝显式输入；基矩阵区头段装载源逐站
+//! （[ebp-0x1a0..] 区内容＝显式输入域，H5 承载）——本面建 Draw 决策、写
+//! 序与点管线状态块装配面。
 
 use super::{alpha_pulse, neg, Vec3};
 
@@ -59,12 +61,38 @@ pub const GATE1_MASK_OFF: usize = 0xb0;
 /// 门②槽（`==0` ⇒ 关）／门③槽（`==0` ⇒ 关）。
 pub const GATE2_OFF: usize = 0x624;
 pub const GATE3_OFF: usize = 0x1cc;
-/// 早退面调用序（恰 3 项：门清→恒等阵→尾段；emu §4 S2/S3/S4）。
+/// 早退面调用序（observed 恰 3 项：门清→恒等阵→cookie 核；emu §4
+/// S2/S3/S4）。
 pub const EARLY_EXIT_CALLS: [u32; 3] = [0x6f0e_44a0, 0x6f0d_0af0, 0x6f77_1125];
-/// 门清体（draw-list 清）／恒等阵（E-0300 在档）／尾段体（E-0255 沿留）。
+/// 早退面功能项恰 2（H4）：门清＋恒等阵＝功能步骤；第三项＝cookie 核
+/// （[`COOKIE_CHECK_BODY`] 四条＝编译器 epilogue）。
+pub const EARLY_EXIT_FUNCTIONAL_CALLS: [u32; 2] = [0x6f0e_44a0, 0x6f0d_0af0];
+/// 门清体（draw-list 清）／恒等阵（E-0300 在档）／cookie 核体（H4 定谳
+/// ＝E-0255「Draw 尾段」翻案承载）。
 pub const GATE_CLEAR_VA: u32 = 0x6f0e_44a0;
 pub const IDENTITY_VA: u32 = 0x6f0d_0af0;
 pub const TAIL_VA: u32 = 0x6f77_1125;
+
+// ─────────────────────────
+// VC /GS cookie 核（H4＝HUD-EV8 ④a；e0333i 摘要 §3 站钉）
+// ─────────────────────────
+
+/// cookie 全局〔0x6fb6a774〕与像内缺省形值（MSVC /GS）。
+pub const COOKIE_GLOBAL_VA: u32 = 0x6fb6_a774;
+pub const COOKIE_IMAGE_VALUE: u32 = 0xbb40_e64e;
+/// cookie 核四条全解码（ecx==cookie→repz ret；否则慢路）。
+pub const COOKIE_CHECK_BODY: [&str; 4] = [
+    "cmp ecx, dword ptr [0x6fb6a774]",
+    "jne 0x6f77112f",
+    "repz ret",
+    "jmp 0x6f771c63",
+];
+/// 慢路＝__report_gsfailure（寄存器转储＋int 0x29 fail-fast）。
+pub const COOKIE_SLOW_PATH_VA: u32 = 0x6f77_1c63;
+/// rel 调用站数（全镜像规模＝编译器级）与调用站形例站
+/// （mov ecx,[ebp-4]; xor ecx,ebp; call）。
+pub const COOKIE_CALL_SITE_TOTAL: usize = 17320;
+pub const COOKIE_CALL_SHAPE_SITE: u32 = 0x6f01_a237;
 
 /// 三门判定（真值＝门开）。
 pub fn gates_open(g1: u32, g2: u32, g3: u32) -> bool {
@@ -238,3 +266,60 @@ pub const FIRE1_SITE: u32 = 0x6f3a_31fe;
 pub const S1_CALL_LOG_LEN: usize = 73;
 /// S1 `FUN_6f1ab2d0` 调用数（pass1 全绘 3+2+1＋pass2 全跳）。
 pub const S1_ACCUM_CALLS: usize = 6;
+
+// ─────────────────────────
+// 点管线基矩阵承载（H5＝HUD-EV8 ④b；e0333i 摘要 §3 站钉）
+// ─────────────────────────
+
+/// 点累积站恰 2（pass1/pass2；`call FUN_6f1ab2d0`＝[`ACCUM_VA`]）。
+pub const ACCUM_SITES: [(u32, u8); 2] = [(0x6f3a_38e5, 1), (0x6f3a_39fb, 2)];
+/// 点暂存〔ebp-0xfc〕movq 写站两（pass1/pass2 点）。
+pub const POINT_STAGING_SITES: [u32; 2] = [0x6f3a_3868, 0x6f3a_3991];
+pub const POINT_STAGING_SLOT: u32 = 0xfc;
+/// 状态块〔ebp-0x170〕／基矩阵区三槽（〔ebp-0x1a0〕/〔ebp-0x190〕/
+/// 〔ebp-0x180〕；ebp 相对偏移绝对值）。
+pub const STATE_BLOCK_SLOT: u32 = 0x170;
+pub const BASIS_REGION_SLOTS: [u32; 3] = [0x1a0, 0x190, 0x180];
+/// 每累积调用前装配站（pass1 五站在档钉：行①装载/→块/接收者 lea/行②/
+/// 行③；pass2 两站在档钉：行①装载/→块）。
+pub const ACCUM_ASSEMBLY_P1_SITES: [u32; 5] = [
+    0x6f3a_389e,
+    0x6f3a_38b7,
+    0x6f3a_38bf,
+    0x6f3a_38c5,
+    0x6f3a_38d5,
+];
+pub const ACCUM_ASSEMBLY_P2_SITES: [u32; 2] = [0x6f3a_39b4, 0x6f3a_39cd];
+/// 基矩阵区初装＝Draw 头段 movups×3 三站。
+pub const BASIS_REGION_INIT_SITES: [u32; 3] = [0x6f3a_3192, 0x6f3a_31a0, 0x6f3a_31ae];
+/// M(+0x750)（＝[`super::M_PING_OFF`] 同槽单源）元素读站三（同域互证）。
+pub const M_ELEMENT_READ_SITES: [u32; 3] = [0x6f3a_323e, 0x6f3a_34bf, 0x6f3a_3531];
+
+/// 状态块装配（H5）：首 12 dword＝基矩阵区 48B（3×movdqu 装载域）逐
+/// dword 承载；`tail`＝〔+0x30..+0x40〕4 dword（引擎栈残留未装载域＝宿主
+/// 显式供给，模型不产值）。`FUN_6f1ab2d0`（[`ACCUM_VA`]）接收者＝状态块、
+/// 栈参＝点。
+pub fn assemble_point_block(region: &[f32; 12], tail: [f32; 4]) -> super::PointBlock {
+    let mut words = [0.0f32; super::W2S_BLOCK_WORDS];
+    words[..12].copy_from_slice(region);
+    words[12..].copy_from_slice(&tail);
+    super::PointBlock { words }
+}
+
+/// 逐点管线（H5 承载面）：[`pass_filter`] 日志逐点一站＝状态块重装配（
+/// 3×movdqu 形）→[`ACCUM_VA`] 累加；返回逐次累积调用后的状态块序列（
+/// S1 fixture「FUN_6f1ab2d0 调用恰 6」同形）。
+pub fn point_pipeline(
+    gate: u32,
+    groups: &[Vec<[f32; 3]>],
+    region: &[f32; 12],
+    tail: [f32; 4],
+) -> Vec<super::PointBlock> {
+    let mut blocks = Vec::new();
+    for p in pass_filter(gate, groups) {
+        let mut b = assemble_point_block(region, tail);
+        b.accumulate(&groups[p.group][p.index]);
+        blocks.push(b);
+    }
+    blocks
+}

@@ -3352,3 +3352,17 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   勘正）相继先落保号 R177/R178/R179，本窗 blob 构造前重读 HEAD=ffdf0751 末节=179 核定让号
   实取 R180；共享四文档 BLOBFILE 自 HEAD 字节构造（锚唯一预验＋CR 守恒）；他窗在途件零触碰
   零卷入。
+
+## R181（2026-12-08 HUD-W9 对局线纯消费写码窗：E-0333 增补（HUD-EV8，R178，2b9cb03a）落码契约 H1–H6 六件全量消费＝槽14 门极性/捕获链全序＋树走查触发语境＋selector−2 界与四臂全表＋cookie 核非功能注记＋点管线基矩阵承载＋装载体负结论；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID；K18 候选 EV7 原文归归属窗零触碰）
+
+- **H1**＝`game_hud/frame_slot14.rs` `dispatch_single_plan` 修面：新增 [`mask_gate_open`]（钮态位全在兴趣掩码内才派发＝站 0x6f09bb67..71 not/test/jne 门）＋捕获通知三重门（F90==0 ∧ 钮态≠0 ∧ F8C≠0 ⇒ F8C slot7(1) 站 0x6f09bb90）＋通知后 F90 重读参与目标选择（focus_priority_post 显式输入）＋目标序翻正 **F80>F90>F8C**（W8 沿留「参与序」闭合；W8 旧读法 F90 优先与 R178 定谳相反＝本窗翻正）＋三帧全空无派发＋恒返 1。
+- **H2**＝同文件触发语境常量段＋[`tree_walk`] 注记：FUN_6f0ba100（52 条/序言 56 8b f1/52 虚表共享 vt 派发槽体/零 E8）两门→4 位层循环→登记体唯一调用站 0x6f0ba158→尾槽 slot11＋0x6f0ba0f0 thunk→slot26；定谳承载＝触发域帧更新槽非事件泵 FUN_6f09b490。
+- **H3**＝`game_hud/panel_ctrl.rs`：selector−2 界（站 0x6f36641a/41e/427 ja 0xfe）＋[`arm_value_for_selector`] 全表机械闭合（2→0、4/6→1、0x100→2、余→3；直方图 {3:251,1:2,0:1,2:1} 非 3 值恰钉位四枚）＋LOOKUP_TABLE_RANGE 修 **255B**（末字节 0x02@0x6f36694E）＋四臂语义常量＋[`cls1_failure_route`] 两分支（0xdd 置旗落穿 cls0 重试/selector==4 缺省；谓词全形沿留）＋成功路（队列按旗 0x6fbe64bc/649c/24B SpriteHitWar3/FUN_6f363400/环回 0x6f366160）＋臂计数包裹（FUN_6f359d40/6f358930＝CGameUI+0x288 ±1）＋结果装配补站（0x6f366812/0x6f366817/entry 写站 0x6f366823）。
+- **H4**＝`game_hud/minimap/draw.rs`：早退面 [`EARLY_EXIT_FUNCTIONAL_CALLS`] 功能项恰 2＋cookie 核段（全局 0x6fb6a774/值 0xbb40e64e/四条全解码/慢路 0x6f771c63 int 0x29/站 17320 编译器级/形例站 0x6f01a237）＝FUN_6f771125 编译器 epilogue 非管线步骤承载（E-0255「Draw 尾段」翻案）；emu S2/S3/S4 observed 三项常量维持。
+- **H5**＝同文件：[`ACCUM_SITES`]×2（pass1 0x6f3a38e5/pass2 0x6f3a39fb）＋点暂存站＋装配站（pass1 五站/pass2 两站）＋基矩阵区初装三站＋M(+0x750) 读站三（M_PING_OFF 同槽单源）＋[`assemble_point_block`]（首 12 dword＝48B movdqu 装载域；尾 4 dword 显式输入）＋[`point_pipeline`]（pass_filter 日志逐点重装配→ACCUM 累加）。
+- **H6**＝`game_hud/frame_chain.rs`：DEFAULT_TABLE_EMPTY_VA 更名 DEFAULT_TABLE_FINDER1_VA（非全零）＋FINDER1_DEFAULT_TABLE_NONZERO 六钉＋DEFAULT_LOADER_ENTRIES 21 条目表＋DEFAULT_LOADER_CTORS 21→ctor 表（[00]=[13]/[02]=[03]）＋entry0 thunk（0x6f08edd4→0x6f0a9560）＋SIZE_PRIMITIVE_VAS＋DEFAULT_LOADER_NO_ANCHOR_NOTE＝无锚语义负结论；「顶中居中」机制面收窄＝装载体外（父挂接/走查域）。
+- **套件**＝`battle_hud_e0333h` 扩展 6 测（ev8 身份钉 sha 7cfe1049…＋H1 行为向量＋H2/H3/H4/H6 站钉机械解析＋H5 装配/管线向量）＋旧 G1 向量按修面签名更新。首跑 18/3 红自纠三则＝h1 门开判定位算错（bit8⊂掩码＝门开）/h5 逐点重装配 acc 基语义/h6「同目」对象＝条目表非 ctor 表（实录任务记录）。
+- **验证**＝定向 `cargo test --workspace --test battle_hud_e0333h`＝**21/21 EXIT=0**＋同域 8 套件 **122 测全绿 EXIT=0**（28/12/0/16/18/15/12/21；首跑 LNK1104 一次＝--no-run 预热复跑收敛）＋rustfmt 五触及件幂等 LF 保持；`cargo check -p war3 --all-targets` EXIT=101＝他窗在途件挡（netsession KEY_SAVE_COMPLETE 等＝Q8B-W3 save 面，不代修）；lib 单测同因未跑；**全量未跑（多窗口令 2026-12-05）**。
+- **账目**＝e0333.md 消费注记十（工作树直列追加，纯 LF 保持）＋EVIDENCE E-0333 行 dev token（BLOBFILE 自 HEAD=f60a0b63 字节构造、锚唯一预验、CR 守恒、token 段 33 字≤50）＋TRACKS TR-BATTLE ⓪ R181 段（BLOBFILE 同法、行头插式 newest-first、锚「P2  ⓪ R180 BLIGHT-EV5」唯一预验、CR 守恒）＋台账 R181 节（BLOBFILE 同法、尾追加、纯 LF 0=0）＋任务记录 .zcode/plans/battle-hud-w9-20261208.md（工作树直列）。
+- **号位史**＝开工（任务书基=cd425e6c 末节 R179）初认 R180；班中 BLIGHT-EV5（92f154f8＋f60a0b63）先落保号 R180（开工核 TRACKS/台账即见＝让号干净），本窗实取 R181；blob 构造前重读 HEAD=f60a0b63 末节=180 核定。他窗在途件（TIMER-W4 timers·tick 测试三件/menuflow·rustfmt 扫尾十余件/Q8B-W3 save 面）零触碰零卷入。
+- **沿留**＝捕获通知体对 F90 改写值（宿主显式供给）/FUN_6f0b8580 层循环体逐式/52 张宿主虚表逐类身份/cls1 失败谓词全形/G4 逐式深体/基矩阵区头段装载源逐站（EV8 沿留清单维持）。时限注记＝本班 11:00 停止令：六件码面 11:00 前就绪、验证与账目紧随闭合无缺项（逾时约 20 分如实登记）。

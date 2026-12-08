@@ -16,9 +16,11 @@
 //! - **条目布局**＝`{名@+0, 工厂fn@+4, 0@+8}×12B`（**相位锚定**＝从注册
 //!   表基起步进读——坑实录①：任意偏移直读必错位）。
 //! - **查找器**＝[`FINDER1_VA`]/[`FINDER2_VA`]（22 条各）：命中返
-//!   `[node+0x18]` 工厂 fn、出参 `[node+0x1c]`=0；miss→缺省表
-//!   `[type*4+DEFAULT_TABLE_EMPTY_VA]`（实测空表）/
-//!   `[type*4+DEFAULT_TABLE_VA]`（21 型×48 条装载体，身份逐型＝沿留）。
+//!   `[node+0x18]` 工厂 fn、出参 `[node+0x1c]`=0；miss→缺省表①
+//!   `[type*4+DEFAULT_TABLE_FINDER1_VA]`（**非全零**＝H6/K18 修）／缺省
+//!   表② `[type*4+DEFAULT_TABLE_VA]`（21 型统一两步装载体＝
+//!   [`DEFAULT_LOADER_CTORS`]；全 21 体零锚零尺寸原语＝无锚语义负结论，
+//!   H6 承载）。
 //! - **实例化**＝[`INSTANTIATE_VA`]（64 条）：查名→`call eax` 工厂派发
 //!   （0x6f09079c）→[`INST_HELPER1_VA`]/[`INST_HELPER2_VA`]→`[vt+0xdc]`
 //!   （slot55）初装（0x6f0907c3）、失败 `[vt+0xd8]`(1)。
@@ -33,7 +35,7 @@
 //! - **栏体矩形缺省面**＝根容器原点 (0,0)＋fdf 宽高
 //!   （[`FDF_RESOURCE_BAR_W`]×[`FDF_RESOURCE_BAR_H`]）；CFrame 基 ctor
 //!   [`CFRAME_BASE_CTOR_VA`] 几何域零初始化（[+0xa0..+0xb4]=0）。顶中居中
-//!   视觉的机制面＝缺省装载体锚语义＝R172 沿留；产品宿主矩形＝显式输入
+//!   视觉的机制面＝装载体外（H6 负结论定谳收窄）；产品宿主矩形＝显式输入
 //!   维持（R142 口径，消费接口不变）。
 //!
 //! **旧统读精化注记**＝`hudframes::REGISTRY`（`0x6fb69720..0x6fb698f4`
@@ -142,9 +144,12 @@ pub const UPPER_BUTTON_BAR_ENTRY: TableEntry = TableEntry {
 /// 双表形检（摘要 §6：表1 20/20、表2 19/19＝{名(.rdata), fn(.text), 0}）。
 pub const TABLE_SHAPE_CHECK: [(usize, usize); 2] = [(TABLE1.len, 20), (TABLE2.len, 19)];
 
-/// 缺省表（查找器 miss 支）：`[type*4+0x6fb66230]`＝实测空表；
-/// `[type*4+0x6fb66248]`＝21 型×48 条装载体（身份逐型＝沿留）。
-pub const DEFAULT_TABLE_EMPTY_VA: u32 = 0x6fb6_6230;
+/// 缺省表①（finder① miss 支读站 `[esi*4+0x6fb66230]`；**非全零**＝H6/K18
+/// 修——EV7「空表实测」读法修，已钉条目见
+/// [`FINDER1_DEFAULT_TABLE_NONZERO`]）；缺省表②
+/// `[type*4+0x6fb66248]`＝21 型统一两步装载体（身份逐型＝
+/// [`DEFAULT_LOADER_CTORS`]）。
+pub const DEFAULT_TABLE_FINDER1_VA: u32 = 0x6fb6_6230;
 pub const DEFAULT_TABLE_VA: u32 = 0x6fb6_6248;
 pub const DEFAULT_TABLE_TYPES: usize = 21;
 
@@ -245,12 +250,93 @@ pub const FDF_RESOURCE_BAR_H: f32 = 0.021_8;
 
 /// 栏体矩形缺省面＝根容器原点 (0,0)＋fdf 宽高（`(x, y, w, h)`）。
 ///
-/// 屏上锚＝负结论三通道定谳（无代码锚站）；顶中居中机制面＝缺省装载体
-/// （[`DEFAULT_TABLE_VA`] 21 型）锚语义＝R172 沿留；产品宿主矩形＝显式
-/// 输入维持（R142 口径，消费接口不变）。
+/// 屏上锚＝负结论三通道定谳（无代码锚站）；顶中居中机制面＝装载体外
+/// （父挂接/走查域）＝H6 负结论定谳收窄（[`DEFAULT_LOADER_NO_ANCHOR_NOTE`]）；
+/// 产品宿主矩形＝显式输入维持（R142 口径，消费接口不变）。
 pub fn resource_bar_default_rect() -> (f32, f32, f32, f32) {
     (0.0, 0.0, FDF_RESOURCE_BAR_W, FDF_RESOURCE_BAR_H)
 }
+
+// ─────────────────────────
+// 缺省装载体负结论（H6＝HUD-EV8 ⑤定谳；e0333i 摘要 §5 站钉）
+// ─────────────────────────
+
+/// finder① 缺省表（0x6fb66230）非全零已钉条目（K18 修承载；EV7 原文归
+/// 归属窗裁决；[06]/[07] 与装载体 [00]/[01] 同目）。
+pub const FINDER1_DEFAULT_TABLE_NONZERO: [(usize, u32); 6] = [
+    (1, 0x6f0a_1760),
+    (3, 0x6f08_e670),
+    (4, 0x6f08_ecb0),
+    (5, 0x6f08_ed40),
+    (6, 0x6f08_edd0),
+    (7, 0x6f08_e700),
+];
+
+/// 装载体 21 条目地址表（全 .text；finder① 表 [06]/[07] 与本表
+/// [00]/[01] 同目）。
+pub const DEFAULT_LOADER_ENTRIES: [u32; DEFAULT_TABLE_TYPES] = [
+    0x6f08_edd0,
+    0x6f08_e700,
+    0x6f08_e790,
+    0x6f08_e7a0,
+    0x6f08_e830,
+    0x6f08_e8c0,
+    0x6f08_e950,
+    0x6f08_e9e0,
+    0x6f08_ea70,
+    0x6f08_eb00,
+    0x6f08_eb90,
+    0x6f08_ec20,
+    0x6f08_ee70,
+    0x6f08_ede0,
+    0x6f08_ef00,
+    0x6f08_ef90,
+    0x6f08_f020,
+    0x6f08_f0b0,
+    0x6f08_f140,
+    0x6f08_f1d0,
+    0x6f08_f260,
+];
+
+/// 装载体 21 条目→ctor 表（19 枚 ctor；[00]=[13] 共用 0x6f0a3de0、
+/// [02]=[03] 共用 0x6f0ac180；统一两步形＝Storm!401
+/// （[`STORM_ALLOC_401_VA`]）分配＋单 ctor）。
+pub const DEFAULT_LOADER_CTORS: [u32; DEFAULT_TABLE_TYPES] = [
+    0x6f0a_3de0,
+    0x6f0a_4700,
+    0x6f0a_c180,
+    0x6f0a_c180,
+    0x6f0a_e290,
+    0x6f0a_ae90,
+    0x6f0a_3c20,
+    0x6f0a_b630,
+    0x6f0b_12e0,
+    0x6f0a_c870,
+    0x6f0a_cdf0,
+    0x6f0a_a500,
+    0x6f0a_66a0,
+    0x6f0a_3de0,
+    0x6f0a_bdc0,
+    0x6f0b_2dc0,
+    0x6f0b_37d0,
+    0x6f0b_4350,
+    0x6f0b_56e0,
+    0x6f0b_24e0,
+    0x6f0b_6a00,
+];
+
+/// entry[0] 本体＝4 条 thunk（jmp 站 0x6f08edd4→0x6f0a9560）。
+pub const DEFAULT_LOADER_ENTRY0_JMP_SITE: u32 = 0x6f08_edd4;
+pub const DEFAULT_LOADER_ENTRY0_TARGET: u32 = 0x6f0a_9560;
+/// 全 21 体零锚原语（[`ANCHOR_PRIMITIVE_VA`]）零尺寸原语两址＝负结论
+/// 载荷（全 21 体零调用＝实测 []）。
+pub const SIZE_PRIMITIVE_VAS: [u32; 2] = [0x6f0b_d7c0, 0x6f0b_d960];
+
+/// H6 负结论注记：缺省装载体无锚语义；无 Anchor 帧缺省矩形＝原点(0,0)＋
+/// 声明宽高（EV7 承载维持）；「顶中居中」机制面＝装载体外（父挂接/走查
+/// 域）＝沿留收窄。finder② miss 路＝`return PTR_FUN_6fb66248[edx]`（界
+/// 检查站＝调用方域沿留）。
+pub const DEFAULT_LOADER_NO_ANCHOR_NOTE: &str = "缺省装载体 0x6fb66248 全 21 体零锚原语（FUN_6f0bd8a0）零尺寸原语（FUN_6f0bd7c0/FUN_6f0bd960）＝无锚语义（负结论）；无 Anchor 帧缺省矩形＝原点+声明宽高；「顶中居中」机制面＝装载体外（父挂接/走查域）＝沿留";
 
 /// 旧统读（E-0165 单表 39 项）＝两表连续承载的对位断言输入。
 pub const LEGACY_REGISTRY_BASE: u32 = hudframes::REGISTRY_BASE;

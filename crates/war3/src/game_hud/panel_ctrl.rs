@@ -54,8 +54,16 @@ pub const WHOLE_INSTR: usize = 1403;
 /// 4 项跳表（全在真体内）。
 pub const JUMP_TABLE_VA: u32 = 0x6f36_6840;
 pub const JUMP_TABLE: [u32; 4] = [0x6f36_6494, 0x6f36_6440, 0x6f36_64e5, 0x6f36_656e];
-/// 254B 查表区间（{0,1,3} 值域）。
-pub const LOOKUP_TABLE_RANGE: (u32, u32) = (0x6f36_6850, 0x6f36_694d);
+/// 有效查表区间（起含止不含；H3＝HUD-EV8 ③ extent 修＝255B
+/// 0x6f366850..0x6f36694E 含末字节——EV7「254B..0x6f36694d」读法修＝K18
+/// 承载，EV7 原文归归属窗）。
+pub const LOOKUP_TABLE_RANGE: (u32, u32) = (0x6f36_6850, 0x6f36_694f);
+/// 末字节（0x02@0x6f36694E＝cls2 入口值，selector 0x100 依赖）。
+pub const TABLE_LAST_BYTE: u8 = 0x02;
+pub const TABLE_LAST_BYTE_ADDR: u32 = 0x6f36_694e;
+/// 值域直方图（255B 全表机械：{3:251, 1:2, 0:1, 2:1}——非 3 值恰四枚＝
+/// 钉位四枚 idx0/idx2/idx4/idx254）。
+pub const LOOKUP_HISTOGRAM: [(u8, usize); 4] = [(3, 251), (1, 2), (0, 1), (2, 1)];
 /// 查表首六字节／缺省带（0x03）。
 pub const LOOKUP_FIRST_SIX: [u8; 6] = [0x00, 0x03, 0x01, 0x03, 0x01, 0x03];
 pub const LOOKUP_DEFAULT: u8 = 0x03;
@@ -334,3 +342,117 @@ pub const HOST_CALL_SITE: u32 = 0x6f36_6a3d;
 pub const HEAD_TEST_SITES: [u32; 3] = [0x6f36_563c, 0x6f36_56b8, 0x6f36_5734];
 /// 位 0 旗门站（cmp [esp+0x70]）。
 pub const FLAG0_GATE_SITE: u32 = 0x6f36_5b2a;
+
+// ─────────────────────────
+// H3 selector−2 界与四臂全表（HUD-EV8 ③定谳；e0333i 摘要 §4 站钉）
+// ─────────────────────────
+
+/// selector 装载站（〔esp+0x4c〕＝param_3[7]&0x3ff＝cursor_info[7]）与
+/// 掩码。
+pub const SELECTOR_LOAD_SITE: u32 = 0x6f36_641a;
+pub const SELECTOR_MASK: u32 = 0x3ff;
+/// index＝selector−2 站（add eax,-2）／界站（cmp eax,0xfe；ja 越界）／
+/// 越界落站（cls3 缺省）。
+pub const SELECTOR_SUB_SITE: u32 = 0x6f36_641e;
+pub const SELECTOR_BOUND_SITE: u32 = 0x6f36_6427;
+pub const SELECTOR_BOUND_MAX: u32 = 0xfe;
+pub const OUT_OF_RANGE_FALL_SITE: u32 = 0x6f36_642c;
+/// 查表读站（movzx eax,byte [eax+0x6f366850]）→四路派发站。
+pub const H3_LOOKUP_READ_SITE: u32 = 0x6f36_6432;
+pub const H3_FOUR_WAY_SITE: u32 = 0x6f36_6439;
+
+/// selector→查表值全表（H3 四臂全表；`selector`＝param_3[7]&0x3ff 读数）：
+/// 2→0（cls0）、4/6→1（cls1）、0x100→2（cls2）、余（含 <2 与 >0x100
+/// 越界）→3 缺省带（cls3）。机械闭合依据＝值域直方图 [`LOOKUP_HISTOGRAM`]
+/// 非 3 值恰四枚与钉位四枚一一对应；index＝selector−2、界 ja 0xfe
+/// （有效 selector ∈ [2,0x100]）。
+pub fn arm_value_for_selector(selector: u32) -> u8 {
+    match selector {
+        2 => 0,
+        4 | 6 => 1,
+        0x100 => 2,
+        _ => LOOKUP_DEFAULT,
+    }
+}
+
+/// 四臂查询体与语义（臂级；逐式深体＝EV8 沿留）。
+/// cls0＝FUN_6f2760d0 点查（双栈浮点 movss 预备形）；
+/// cls1＝FUN_6f2762b0 域查＋失败路；
+/// cls2＝FUN_6f276210＋FUN_6f276170 两段（门 result∉{0,0x57}）；
+/// cls3＝mov ecx,0x6fbe64dc 无查询直释放。
+pub const ARM_CLS0_QUERY_VA: u32 = 0x6f27_60d0;
+pub const ARM_CLS0_HEAD_SITE: u32 = 0x6f36_6494;
+pub const ARM_CLS0_QUERY_SITE: u32 = 0x6f36_64d0;
+pub const ARM_CLS1_QUERY_VA: u32 = 0x6f27_62b0;
+pub const ARM_CLS1_QUERY_SITE: u32 = 0x6f36_6455;
+pub const ARM_CLS1_FAIL_SEL_SITE: u32 = 0x6f36_6476;
+pub const ARM_CLS1_RETRY_CMP_SITE: u32 = 0x6f36_6481;
+pub const ARM_CLS1_RETRY_FLAG_SITE: u32 = 0x6f36_648c;
+pub const ARM_CLS2_HEAD_SITE: u32 = 0x6f36_64e5;
+pub const ARM_CLS2_QUERY1_VA: u32 = 0x6f27_6210;
+pub const ARM_CLS2_QUERY1_SITE: u32 = 0x6f36_64fd;
+pub const ARM_CLS2_GATE_SITE: u32 = 0x6f36_6513;
+pub const ARM_CLS2_GATE_RESULTS: [u32; 2] = [0, 0x57];
+pub const ARM_CLS2_QUERY2_VA: u32 = 0x6f27_6170;
+pub const ARM_CLS2_QUERY2_SITE: u32 = 0x6f36_6551;
+pub const ARM_CLS3_RELEASE_TABLE: u32 = 0x6fbe_64dc;
+pub const ARM_CLS3_SITE: u32 = 0x6f36_656e;
+/// cls0 尾计数 −1 站（重试路落穿计）。
+pub const ARM_CLS0_TAIL_DEC_SITE: u32 = 0x6f36_64d7;
+/// 0xdd 重试旗值。
+pub const RETRY_RESULT: u32 = 0xdd;
+
+/// 臂头/尾计数包裹（〔CGameUI+0x288〕+1/−1；+1 体 FUN_6f34f3a0 取用）。
+pub const ARM_COUNT_INC_VA: u32 = 0x6f35_9d40;
+pub const ARM_COUNT_DEC_VA: u32 = 0x6f35_8930;
+pub const ARM_COUNT_GETTER_VA: u32 = 0x6f34_f3a0;
+pub const ARM_COUNT_INC_BODY_SITE: u32 = 0x6f35_9d44;
+pub const ARM_COUNT_INC_SITE: u32 = 0x6f35_9d4d;
+pub const CGAMEUI_COUNT_OFF: usize = 0x288;
+
+/// cls1 失败路（HUD-EV8 ③字节序直证；失败谓词全形＝沿留，两分支条件＝
+/// 显式输入）：result==0xdd ⇒ 置旗〔esp+0x38〕=1 落穿 cls0 头（0x6f36648c
+/// 下落 0x6f366494）＝FUN_6f2760d0 重试；selector==4 ⇒ cls3 缺省；其余
+/// ⇒ None（沿臂本路）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cls1FailRoute {
+    /// result==0xdd：置旗落穿 cls0 重试。
+    RetryAsCls0,
+    /// selector==4：cls3 缺省（无查询直释放）。
+    FallDefault,
+}
+
+pub fn cls1_failure_route(selector: u32, result: u32) -> Option<Cls1FailRoute> {
+    if result == RETRY_RESULT {
+        Some(Cls1FailRoute::RetryAsCls0)
+    } else if selector == 4 {
+        Some(Cls1FailRoute::FallDefault)
+    } else {
+        None
+    }
+}
+
+/// 成功路（result==0）：队列按重试旗〔esp+0x38〕选择→24B SpriteHitWar3
+/// 栈块（sub esp,0x18）→FUN_6f363400 入队→环回 0x6f366160。
+pub const SUCCESS_FLAG_SITE: u32 = 0x6f36_6575;
+pub const SUCCESS_QUEUE_RETRY: u32 = 0x6fbe_64bc;
+pub const SUCCESS_QUEUE_DEFAULT: u32 = 0x6fbe_649c;
+pub const SUCCESS_ENQUEUE_VA: u32 = 0x6f36_3400;
+pub const SUCCESS_ENQUEUE_SITE: u32 = 0x6f36_65a0;
+pub const SUCCESS_LOOPBACK_SITE: u32 = 0x6f36_65cb;
+pub const SPRITE_HIT_BLOCK_BYTES: usize = 0x18;
+
+/// 成功路队列选择（`retry_flag`＝〔esp+0x38〕旗读数）。
+pub fn success_queue(retry_flag: u32) -> u32 {
+    if retry_flag != 0 {
+        SUCCESS_QUEUE_RETRY
+    } else {
+        SUCCESS_QUEUE_DEFAULT
+    }
+}
+
+/// 结果装配补站（H3）：站 B 系 cmovne 两站（mov edx,2／cmovne eax,edx）。
+pub const RESULT_CMOV_MOV_SITE: u32 = 0x6f36_6812;
+pub const RESULT_CMOVNE_SITE: u32 = 0x6f36_6817;
+/// result==1 ⇒ entry 写站（mov [esi+8],ecx＝cursor_info[2]）。
+pub const RESULT_ENTRY_STORE_SITE: u32 = 0x6f36_6823;

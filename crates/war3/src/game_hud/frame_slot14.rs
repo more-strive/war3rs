@@ -1,10 +1,16 @@
-//! CFrame 槽14 事件派发机械（E-0333 增补（HUD-EV7）落码契约 G1 消费；HUD-W8
-//! 纯消费写码窗，2026-12-08；零 REA job、零 War3.exe 启动/attach、零运行期
-//! 探针）。
+//! CFrame 槽14 事件派发机械（E-0333 增补（HUD-EV7）落码契约 G1 消费＋
+//! 增补（HUD-EV8）契约 H1/H2 消费；HUD-W8/W9 纯消费写码窗，2026-12-08；
+//! 零 REA job、零 War3.exe 启动/attach、零运行期探针）。
 //!
-//! 档位＝**站钉转录档**（static 摘要 §5 全站；FUN_6f09bb60 38 条体未全解码
-//! ＝门极性/捕获链全序沿留，产品面只建模站序与选择面，不猜不冒充）。
-//! 验收＝`tests/battle_hud_e0333h.rs`（e0333h 摘要 §5 逐站解析钉＋行为向量）。
+//! 档位＝**站钉转录档**（e0333h 摘要 §5 全站＋e0333i 摘要 §1/§2 全解码
+//! 修面）。H1（HUD-EV8 ①）＝FUN_6f09bb60 38 条全解码定谳承载：门极性
+//! （钮态位全在兴趣掩码内才派发）＋捕获通知三重门（F90==0 ∧ 钮态≠0 ∧
+//! F8C≠0 ⇒ F8C slot7(1)、通知后 F90 重读参与目标选择）＋目标序
+//! F80>F90>F8C（W8 沿留两件就此闭合＝[`dispatch_single_plan`] 修面）。
+//! H2（HUD-EV8 ②）＝树走查上游触发语境定谳承载：触发域＝帧更新槽
+//! （FUN_6f0ba100 vt 派发槽体、52 张虚表共享）而非事件泵。
+//! 验收＝`tests/battle_hud_e0333h.rs`（e0333h/e0333i 两摘要逐站解析钉＋
+//! 行为向量）。
 //!
 //! - **槽14 默认体**＝slot4 转发 thunk [`BASE_BODY_VA`]（5 条：
 //!   `push ebp; mov ebp,esp; mov eax,[ecx]; pop ebp; jmp [eax+0x10]`）；
@@ -37,8 +43,9 @@
 //!   案；29 站全列表入摘要，HUD 带宿主恰 0）。命中面（槽10 基座）＝
 //!   E-0244 在档。
 //!
-//! 边界：掩码门极性、捕获帧在焦点链中的参与序、门闭支行为、树走查上游
-//! 触发语境（R172 沿留）＝显式输入/沿留，不建模。
+//! 边界：捕获通知体对 F90 的改写值（宿主显式供给重读值）、树走查层循环
+//! 体 FUN_6f0b8580 逐式与 52 张宿主虚表逐类身份（EV8 沿留）＝显式输入/
+//! 沿留，不建模。
 
 // ─────────────────────────
 // 引擎锚（e0333h 摘要 §5 站钉）
@@ -141,28 +148,57 @@ pub fn override_form_base_first(base_result: u32, override_result: u32) -> u32 {
 // 运行期进入形①单帧派发
 // ─────────────────────────
 
-/// 单帧派发计划（[`DISPATCH_BODY_VA`] 站序转录；门闭支＝沿留不建模——
-/// 建模前提＝掩码门开）。
+/// 单帧派发计划（[`DISPATCH_BODY_VA`] 38 条全解码转录＝H1 修面；门闭 ⇒
+/// 无通知无派发）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SingleDispatchPlan {
-    /// 捕获帧槽7(1) 通知（站 0x6f09bb90；无捕获帧 ⇒ 不通知）。
+    /// 捕获帧 slot7(1) 通知（站 0x6f09bb90；三重门未开 ⇒ None）。
     pub captured_notify: Option<u32>,
-    /// 派发目标（站序：ecx=[FOCUS_FRAME_VA] 缺省载入→cmovne 取
-    /// [FOCUS_PRIORITY_FRAME_VA] 优先；捕获帧在链中的参与序＝沿留）。
+    /// 派发目标（目标序 F80>F90>F8C＝站 0x6f09bb9e/0x6f09bbaa/0x6f09bbac；
+    /// 三帧全空 ⇒ None＝直返 1）。
     pub dispatch_target: Option<u32>,
 }
 
-/// 单帧派发站序（门开前提）：捕获通知→焦点链选择→`push evt; call
-/// [vt+0x38]`→恒返 1。
+/// 门极性（站 0x6f09bb67..0x6f09bb71＝not+test 门；HUD-EV8 ①定谳）：钮态
+/// 位全在兴趣掩码内 ⇒ 门开（通知/派发照站序）；钮态存在掩码外位 ⇒ 早退
+/// 直返 1（不通知不派发）。
+pub fn mask_gate_open(interest_mask: u32, button_state: u32) -> bool {
+    button_state & !interest_mask == 0
+}
+
+/// 单帧派发计划（38 条全解码；`interest_mask`/`button_state`＝evt 域
+/// 〔`[evt+0x14]`/`[evt+0x18]`〕显式输入；`focus_priority_pre`＝F90 通知
+/// 前读数、`focus_priority_post`＝通知后重读（通知体可置 F90＝宿主显式
+/// 供给，无通知时同 pre）；帧值 0/缺位＝None）。
 pub fn dispatch_single_plan(
-    captured_frame: Option<u32>,
+    interest_mask: u32,
+    button_state: u32,
     focus_frame: Option<u32>,
-    focus_priority_frame: Option<u32>,
+    focus_priority_pre: Option<u32>,
+    focus_priority_post: Option<u32>,
+    captured_frame: Option<u32>,
 ) -> SingleDispatchPlan {
+    if !mask_gate_open(interest_mask, button_state) {
+        // 0x6f09bb71 jne 早退支：直返 1。
+        return SingleDispatchPlan {
+            captured_notify: None,
+            dispatch_target: None,
+        };
+    }
+    // 捕获通知三重门（0x6f09bb7a/7e/88）：F90==0 ∧ 钮态≠0 ∧ F8C≠0 ⇒
+    // push 1; call [F8C vt+0x1c]（slot7(1)）。
+    let captured_notify = match (focus_priority_pre, captured_frame) {
+        (None, Some(f8c)) if button_state != 0 => Some(f8c),
+        _ => None,
+    };
+    // 通知后 F90 重读（0x6f09bb93）参与目标选择。
+    let f90 = focus_priority_post.or(focus_priority_pre);
+    // 目标序（0x6f09bb9e F80 直派发；0x6f09bbaa 缺省 F8C；0x6f09bbac
+    // cmovne＝F90 非零优先）。
+    let dispatch_target = focus_frame.or(f90).or(captured_frame);
     SingleDispatchPlan {
-        captured_notify: captured_frame,
-        // 站序 0x6f09bb9e（缺省）→0x6f09bbac（cmovne 优先覆写）。
-        dispatch_target: focus_priority_frame.or(focus_frame),
+        captured_notify,
+        dispatch_target,
     }
 }
 
@@ -204,6 +240,13 @@ pub struct TreeWalkLog {
 /// 站序：预处理→事件拷贝→`[+0x168]=1`→子帧环（返非零断）→命中帧写
 /// `[+0x16c]`→旧焦点 slot24 通知（通知条件极性＝沿留：产品面＝有旧命中
 /// 帧即登记通知站）。
+///
+/// **触发语境（H2＝HUD-EV8 ②定谳承载）**：宿主 [`TREE_WALK_HOST_VA`] 的
+/// 唯一调用站 [`REGISTRY_BODY_CALL_SITE`] ∈ [`TRIGGER_SLOT_BODY_VA`]（52
+/// 张虚表共享的 vt 派发槽体）——树走查触发域＝**帧更新槽**而非事件泵
+/// [`EVENT_PUMP_VA`]（单帧派发域）；链序＝触发槽体两门→4 位层循环→登记
+/// 体→[`WALK_FLAG_OFF`] 门→本走查体（常量面见 [`TRIGGER_SLOT_BODY_VA`]
+/// 段）。
 pub fn tree_walk(host: &mut TreeWalkHost, mut handler: impl FnMut(u32) -> u32) -> TreeWalkLog {
     let mut log = TreeWalkLog {
         preprocessed: true,
@@ -226,3 +269,57 @@ pub fn tree_walk(host: &mut TreeWalkHost, mut handler: impl FnMut(u32) -> u32) -
     host.old_hit_frame = log.hit_frame.or(host.old_hit_frame);
     log
 }
+
+// ─────────────────────────
+// 树走查触发链语境（H2＝HUD-EV8 ②定谳承载；e0333i 摘要 §2 站钉）
+// ─────────────────────────
+
+/// 触发槽体 FUN_6f0ba100（52 条；序言 `56 8b f1`＝push esi;mov esi,ecx 形
+/// ——55 8b ec 回扫盲区；零 E8＋.rdata dword 引用 52 站＝52 张虚表共享的
+/// vt 派发槽体）。
+pub const TRIGGER_SLOT_BODY_VA: u32 = 0x6f0b_a100;
+/// 触发槽体序言字节／条数／共享虚表数。
+pub const TRIGGER_SLOT_PROLOGUE: [u8; 3] = [0x56, 0x8b, 0xf1];
+pub const TRIGGER_SLOT_INSTR: usize = 52;
+pub const TRIGGER_SLOT_SHARED_VTS: usize = 52;
+/// 触发槽体门：〔+0x90〕旗门站（cmp [esi+0x90],0）／〔+0x94〕门槽。
+pub const TRIGGER_SLOT_GATE90_SITE: u32 = 0x6f0b_a104;
+pub const TRIGGER_SLOT_GATE90_OFF: usize = 0x90;
+pub const TRIGGER_SLOT_GATE94_OFF: usize = 0x94;
+/// 4 位层循环掩码槽〔esi+0x8c〕站（rol edi 逐位）。
+pub const TRIGGER_SLOT_LAYERS_OFF: usize = 0x8c;
+pub const TRIGGER_SLOT_LAYERS_SITE: u32 = 0x6f0b_a132;
+/// 层循环体站（call 0x6f0b8580；实参 ecx=〔esi+0x68〕, esi, bit, −1）与体。
+pub const TRIGGER_SLOT_LAYER_CALL_SITE: u32 = 0x6f0b_a141;
+pub const TRIGGER_SLOT_LAYER_BODY_VA: u32 = 0x6f0b_8580;
+/// 登记体（[`TREE_WALK_HOST_VA`]＝FUN_6f0b8470）唯一调用站（∈触发槽体；
+/// 实参 ecx=〔parent+0x68〕子对象管理器, parent, 〔parent+0x84〕）。
+pub const REGISTRY_BODY_CALL_SITE: u32 = 0x6f0b_a158;
+/// 触发槽体尾槽站（call [eax+0x2c]＝vt slot11）。
+pub const TRIGGER_SLOT_TAIL_SITE: u32 = 0x6f0b_a161;
+pub const TRIGGER_SLOT_TAIL_VT_OFF: usize = 0x2c;
+/// 0x6f0ba0f0 13 字节 thunk：〔ecx+0x90〕=1（站 0x6f0ba0f0）→尾跳
+/// [eax+0x68]＝slot26（站 0x6f0ba0fc）。
+pub const SET_GATE90_THUNK_VA: u32 = 0x6f0b_a0f0;
+pub const SET_GATE90_THUNK_TAIL_SITE: u32 = 0x6f0b_a0fc;
+pub const SET_GATE90_SLOT26_VT_OFF: usize = 0x68;
+/// 登记体门〔ebx+0x94〕≠0→FUN_6f0b8980（站 0x6f0b847e）与支体。
+pub const REGISTRY_GATE94_SITE: u32 = 0x6f0b_847e;
+pub const REGISTRY_BRANCH_BODY_VA: u32 = 0x6f0b_8980;
+/// 登记体池节点链头插（池 0x6f04d150 tag −2、模板 0x6fb7cd20；节点域
+/// [this+0x18c+12·idx]、idx=〔parent+0x84〕；站 0x6f0b84a4）。
+pub const REGISTRY_POOL_VA: u32 = 0x6f04_d150;
+pub const REGISTRY_POOL_TEMPLATE_VA: u32 = 0x6fb7_cd20;
+pub const REGISTRY_POOL_NODE_OFF: usize = 0x18c;
+pub const REGISTRY_POOL_IDX_OFF: usize = 0x84;
+pub const REGISTRY_POOL_LEA_SITE: u32 = 0x6f0b_84a4;
+/// parent 失效旗五连基（[parent+0x204+20·idx..+0x214]=1）站。
+pub const REGISTRY_INVALIDATE_BASE: usize = 0x204;
+pub const REGISTRY_INVALIDATE_SITE: u32 = 0x6f0b_8525;
+/// 树走查门〔parent+0x168〕≠0（站 0x6f0b855c）／FUN_6f0b7fd0 实参装配站
+/// （lea ecx,[esi+0x8d4]＝事件区、edx=parent；站 0x6f0b8565）。
+pub const WALK_GATE_SITE: u32 = 0x6f0b_855c;
+pub const WALK_ARG_SITE: u32 = 0x6f0b_8565;
+/// 触发域定谳注记（EV8 ②）。
+pub const TRIGGER_DOMAIN_NOTE: &str =
+    "树走查触发域＝帧更新槽（FUN_6f0ba100 vt 派发槽体、52 类共享）而非事件泵 FUN_6f09b490";
