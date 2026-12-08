@@ -477,6 +477,7 @@ fn world_frame_model_layer_statistics() {
         splat_stations: Vec::new(),
         splat_draws: Vec::new(),
         splat_skips: Vec::new(),
+        splat_gpu_draws: 0,
     };
     assert_eq!(outcome, expected, "世界帧模型层结构化统计（FrameOutcome）");
 }

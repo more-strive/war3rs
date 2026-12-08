@@ -282,3 +282,10 @@ required-features = ["render"]
 # 锚3 MainMenu 真树 ui_scale=host_w/0.8 定标带（语料/WARP 缺=skip-with-reason）。
 name = "font_pixels_e0235"
 required-features = ["render", "fontraster"]
+
+[[test]]
+# E-0300 增补十五 SPLAT-EV2 消费验收（SPLAT-W5，2026-12-08）：
+# 机械解析 e0300-splat-ev-{static,emu}.txt（34/34＋17/17）＋CTerrainUberSplats／
+# 站 21 AOE 圈强刷边界／D.1 影常量色勘误／E8 FOW 查色／WARP Frame3d::render_frame 真像素实绘。
+name = "render_splat_gpu_e0300"
+required-features = ["render"]

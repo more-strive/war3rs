@@ -70,6 +70,8 @@ use crate::render::frameui::{DrawList, FrameRenderError, MAX_QUADS_PER_BATCH};
 use crate::render::gpu_ui::GpuUiRenderer;
 use crate::render::model3d::Model3dRenderer;
 use crate::render::splat_draw::{SplatDrawSkip, SplatDrawSummary};
+use crate::render::splat_pass::{SplatGpuPass, SplatPassError};
+use crate::render::terrain_cliff_model::TextureKey;
 use crate::render::terrain_geoset_gpu::{TerrainGeosetGpu, TerrainGeosetGpuError};
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
 use crate::render::terrain_overlay::TerrainOverlayGpu;
@@ -137,6 +139,12 @@ pub enum Frame3dError {
     /// `write_view_proj`（显式列主序 clip 矩阵）承载，不走 `TerrainCameraFrame`
     /// （格点→世界标度形）；带帧相机即结构化拒（两矩阵承载面不混装）。
     TerrainGeosetCameraUnsupported,
+    /// 叠层 GPU pass 缺纹理（槽引用纹理键不在 `SplatGpuInputs::textures` 中——不白垫）。
+    SplatTextureMissing {
+        layer: u8,
+        slot: usize,
+        texture: TextureKey,
+    },
 }
 
 impl std::fmt::Display for Frame3dError {
@@ -181,6 +189,11 @@ impl std::fmt::Display for Frame3dError {
             Self::TerrainGeosetCameraUnsupported => {
                 write!(f, "地面游程带不收帧相机（矩阵经 write_view_proj 承载）")
             }
+            Self::SplatTextureMissing {
+                layer,
+                slot,
+                texture,
+            } => write!(f, "叠层 GPU pass 层 {layer} 槽 {slot} 缺纹理 {texture:?}"),
         }
     }
 }
@@ -343,20 +356,23 @@ pub struct FrameOutcome {
     pub splat_stations: Vec<(SplatStation, Vec<usize>)>,
     /// 0xa0 叠层提交记录（SPLAT-W3 层 7＋SPLAT-W4 其余六站＝全七站 19/3/8/17/4/7/21）——
     /// 按站发射序×槽下标升序给出逐槽顶点/索引计数、色带选择、纹理身份与已核证设备态；
-    /// 与 `splat_stations` 同源同门。层缺席/全站空＝空表。**采样面未闭⇒提交数据到此为止，
-    /// 无 GPU 栅格化 pass**。
+    /// 与 `splat_stations` 同源同门。层缺席/全站空＝空表。
     pub splat_draws: Vec<SplatDrawSummary>,
     /// 跳过记录的站槽（active／类号表／纹理／几何四道前置检失败或站 21 单槽空/越界；
     /// 不静默造空提交）。
     pub splat_skips: Vec<SplatDrawSkip>,
+    /// 叠层 GPU 栅格化 pass 实际发射的 draw 数量（SPLAT-W5 解锁：`splats=None` 或
+    /// `splats.gpu=None` 时恒为 0）。
+    pub splat_gpu_draws: usize,
 }
 
-/// RenderFrame 组合器（持有 HUD 直绘器+深度纹理缓存；跨帧复用，目标
+/// RenderFrame 组合器（持有 HUD 直绘器+深度纹理缓存+惰性叠层 GPU 栅格化器；跨帧复用，目标
 /// 尺寸变化时深度纹理重建——深度格式 Depth24Plus 与颜色格式无关）。
 pub struct Frame3d {
     format: wgpu::TextureFormat,
     ui: GpuUiRenderer,
     depth: Option<(u32, u32, wgpu::TextureView)>,
+    splat_pass: Option<SplatGpuPass>,
 }
 
 impl Frame3d {
@@ -367,6 +383,7 @@ impl Frame3d {
             format,
             ui: GpuUiRenderer::new(device, queue, format),
             depth: None,
+            splat_pass: None,
         }
     }
 
@@ -375,8 +392,8 @@ impl Frame3d {
         self.format
     }
 
-    /// 帧格式变化时原地换（surface 重配后调用；HUD 直绘器管线换格式
-    /// 〔含按格式缓存回环〕，深度纹理缓存保留——深度格式与颜色无关）。
+    /// 帧格式变化时原地换（surface 重配后调用；HUD 直绘器管线与叠层 pass 同步换格式，
+    /// 深度纹理缓存保留——深度格式与颜色无关）。
     pub fn ensure_format(
         &mut self,
         device: &wgpu::Device,
@@ -387,6 +404,9 @@ impl Frame3d {
             return;
         }
         self.ui.ensure_format(device, queue, format);
+        if let Some(sp) = self.splat_pass.as_mut() {
+            sp.ensure_format(format);
+        }
         self.format = format;
     }
 
@@ -546,6 +566,21 @@ impl Frame3d {
                 });
             }
         }
+        // 叠层 GPU 纹理前置检（开启 GPU pass 时缺纹理在编码前结构化拒绝，不白垫）。
+        if let Some(s) = frame.splats.as_ref() {
+            if let Some(gpu) = s.gpu.as_ref() {
+                let sub = s.submission();
+                for d in &sub.draws {
+                    if gpu.find_texture(d.texture).is_none() {
+                        return Err(Frame3dError::SplatTextureMissing {
+                            layer: d.layer,
+                            slot: d.slot,
+                            texture: d.texture.clone(),
+                        });
+                    }
+                }
+            }
+        }
         Ok(())
     }
 
@@ -592,23 +627,29 @@ impl Frame3d {
         poses: Option<&[Option<PoseRef>]>,
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
         self.validate(view, &frame)?;
-        // 0xa0 叠层提交面（SPLAT-W3/W4）：层在场即按全七站（19/3/8/17/4/7/21）同源出
-        // 站序与逐槽提交/跳过记录——纯 CPU 装记录，零 GPU 提交（采样面未闭；见 splat_draw
-        // 模块头「未闭状态」）。
-        let (splat_stations, splat_draws, splat_skips): (
-            Vec<(SplatStation, Vec<usize>)>,
-            Vec<SplatDrawSummary>,
-            Vec<SplatDrawSkip>,
-        ) = frame
-            .splats
-            .as_ref()
-            .map(|s| {
+        // 0xa0 叠层提交面（SPLAT-W3/W4/W5）：层在场即按全七站（19/3/8/17/4/7/21）同源出
+        // 站序与逐槽提交/跳过记录；若 `splats.gpu` 为 `Some` 则在模型 pass 之后、HUD 之前
+        // 执行 GPU 栅格化 pass（`splats: None` 零退化）。
+        let splats_opt = frame.splats.take();
+        let (splat_stations, splat_sub) = match splats_opt.as_ref() {
+            Some(s) => {
                 let stations = s.emission();
                 let sub = s.submission_from(&stations);
-                let draws = sub.draws.iter().map(|d| d.summary()).collect();
-                (stations, draws, sub.skips)
+                (stations, Some(sub))
+            }
+            None => (Vec::new(), None),
+        };
+        let (splat_draws, splat_skips): (Vec<SplatDrawSummary>, Vec<SplatDrawSkip>) = splat_sub
+            .as_ref()
+            .map(|sub| {
+                (
+                    sub.draws.iter().map(|d| d.summary()).collect(),
+                    sub.skips.clone(),
+                )
             })
             .unwrap_or_default();
+        let has_splat_gpu = splats_opt.as_ref().is_some_and(|s| s.gpu.is_some())
+            && splat_sub.as_ref().is_some_and(|sub| !sub.draws.is_empty());
         let mut outcome = FrameOutcome {
             terrain_drawn: !matches!(frame.terrain, TerrainLayer::None),
             terrain_textured: matches!(
@@ -626,7 +667,9 @@ impl Frame3d {
             splat_stations,
             splat_draws,
             splat_skips,
+            splat_gpu_draws: 0,
         };
+        let mut depth_initialized = false;
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("war3-frame3d-enc"),
         });
@@ -744,7 +787,11 @@ impl Frame3d {
                         view: depth,
                         depth_ops: Some(wgpu::Operations {
                             load: wgpu::LoadOp::Clear(1.0),
-                            store: wgpu::StoreOp::Discard,
+                            store: if has_splat_gpu {
+                                wgpu::StoreOp::Store
+                            } else {
+                                wgpu::StoreOp::Discard
+                            },
                         }),
                         stencil_ops: None,
                     }),
@@ -752,6 +799,9 @@ impl Frame3d {
                     occlusion_query_set: None,
                     multiview_mask: None,
                 });
+                if has_splat_gpu {
+                    depth_initialized = true;
+                }
                 for (r, (un, po)) in wm.renderers.iter().zip(unposed.iter().zip(&posed)) {
                     r.draw_instances(&mut pass, un.len());
                     for (j, (_, pose)) in po.iter().enumerate() {
@@ -766,11 +816,52 @@ impl Frame3d {
             r.render_animated(t);
             outcome.anim_applied = Some(t);
         }
-        // pass2 模型：Load + 深度清（renderer 既有 pass 面）。
+        // pass2 模型：Load + 深度清（renderer 既有 pass 面，depth store=Discard）。
         if let ModelSlot::Attached(r) = &frame.model {
             let size = view.texture().size();
             let depth = self.ensure_depth(device, size.width, size.height);
             r.render(&mut encoder, view, depth);
+            depth_initialized = false;
+        }
+        // pass2.5 叠层 GPU 栅格化 pass（SPLAT-W5·E-0300 增补十五 §C/§E 契约 S-EV2-3）：
+        // 仅当 `splats.gpu` 在场且存在合法提交时编码，`splats: None` / `gpu: None` 零退化。
+        if has_splat_gpu {
+            if let (Some(s), Some(sub)) = (splats_opt.as_ref(), splat_sub.as_ref()) {
+                if let Some(gpu) = s.gpu.as_ref() {
+                    let size = view.texture().size();
+                    let _ = self.ensure_depth(device, size.width, size.height);
+                    let depth = self
+                        .depth
+                        .as_ref()
+                        .map(|(_, _, v)| v)
+                        .expect("深度缓存已在位");
+                    let splat_pass = self
+                        .splat_pass
+                        .get_or_insert_with(|| SplatGpuPass::new(device, self.format));
+                    outcome.splat_gpu_draws = splat_pass
+                        .encode(
+                            device,
+                            queue,
+                            &mut encoder,
+                            view,
+                            depth,
+                            depth_initialized,
+                            &sub.draws,
+                            gpu,
+                        )
+                        .map_err(|e| match e {
+                            SplatPassError::TextureMissing {
+                                layer,
+                                slot,
+                                texture,
+                            } => Frame3dError::SplatTextureMissing {
+                                layer,
+                                slot,
+                                texture,
+                            },
+                        })?;
+                }
+            }
         }
         // pass3 HUD：Load 直绘（空列表短路，pass 结构保持）。前置检后
         // 绑定面不可达失败——兜底映射保留静态可断言面。

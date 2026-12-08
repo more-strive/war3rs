@@ -1320,9 +1320,9 @@ fn pool_refresh_frame_takeover_and_dirty_consumption() {
     assert_eq!(s.subdiv_xy, [2, 2]);
 
     let grid = refresh_grid();
+    // E-0300 增补十五 §D.1 勘误同步：ColorInputs 退役虚假 chain_edx，正名为 shadow_image_color。
     let ci = vertex_color::ColorInputs {
-        fog_color: 0xff80_8080,
-        chain_edx: 0,
+        shadow_image_color: 0xff80_8080,
         fog_at: &|_| 0,
         water_lut_at: &|_| 0,
     };

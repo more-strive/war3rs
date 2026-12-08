@@ -174,9 +174,12 @@ fn fog_lut_20_rows_match_probe_i1() {
     assert_eq!(&inline[..256], luts.rgba(0));
     assert_eq!(&inline[256..], luts.rgba(1));
     assert_eq!(luts.inline_argb4().len(), 512);
+    // E-0300 增补十五 §D.3 核修：原版 0x6fa4d4d8 = 0x3e19999a (0.15f)，见
+    // evidence/summaries/e0300-w44g-cliffskirt-probe.txt L1354/L9263/L9346
+    // （W9 初落码与本处断言曾手误漏 1 位十六进制写为 0x3e19_99a）。
     assert_eq!(
         (FOG_SCALE_16BPP.to_bits(), FOG_SCALE_32BPP.to_bits()),
-        (0x3e19_99a, 0x3fa0_0000)
+        (0x3e19_999a, 0x3fa0_0000)
     );
     assert_eq!(
         (FogDepth::Argb4.row_bytes(), FogDepth::Rgba8.row_bytes()),

@@ -1063,6 +1063,7 @@ fn empty_frame_clear_only() {
             splat_stations: Vec::new(),
             splat_draws: Vec::new(),
             splat_skips: Vec::new(),
+            splat_gpu_draws: 0,
         }
     );
     let expect = [51u8, 102, 153, 255];
@@ -1297,6 +1298,7 @@ fn splat_band_station_order_in_outcome() {
             single_slot: Some(i4),
             single_slot_enabled: true,
             colors: SplatColorInputs::default(),
+            gpu: None,
         }),
     };
     let (_, out) = f3d
@@ -1414,6 +1416,7 @@ fn selection_pool_slot_in_frame_outcome() {
                 single_slot: None,
                 single_slot_enabled: false,
                 colors: SplatColorInputs::default(),
+                gpu: None,
             }),
         }
     }
@@ -1557,8 +1560,7 @@ fn splat_class1_submission_through_render_frame() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0,
         },
@@ -1595,6 +1597,7 @@ fn splat_class1_submission_through_render_frame() {
                 single_slot: None,
                 single_slot_enabled: false,
                 colors: SplatColorInputs::default(),
+                gpu: None,
             }),
         }
     }
@@ -1812,8 +1815,7 @@ fn splat_all_seven_stations_submission_through_render_frame() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0xff00_00ff,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0x8010_2030,
         },
@@ -1846,10 +1848,8 @@ fn splat_all_seven_stations_submission_through_render_frame() {
                 class3_enabled: true,
                 single_slot: Some(single_slot),
                 single_slot_enabled: true,
-                colors: SplatColorInputs {
-                    fog_color: 0xff80_8080,
-                    chain_edx: 0xff00_00ff,
-                },
+                colors: SplatColorInputs::new(0xff80_8080),
+                gpu: None,
             }),
         }
     }
@@ -1900,14 +1900,16 @@ fn splat_all_seven_stations_submission_through_render_frame() {
             .collect::<Vec<_>>(),
         vec![
             SplatColorBand::Constant(0xffaa_bbcc),
-            SplatColorBand::Constant(0xff00_0080),
+            // D.1 勘误定谳：影支 = slot.color(0xff11_2233) × shadow_image_color(0xff80_8080)
+            // = 0xff08_1119（旧断言 0xff00_0080 源自虚假 chain_edx=0xff00_00ff）。
+            SplatColorBand::Constant(0xff08_1119),
             SplatColorBand::Constant(0xff22_3344),
             SplatColorBand::Constant(0xff33_4455),
             SplatColorBand::PerVertex,
             SplatColorBand::Constant(0xff44_5566),
             SplatColorBand::Constant(0xff55_6677),
         ],
-        "全七站色带（含影常量色 V6b 与水上逐顶点色）"
+        "全七站色带（含影常量色 D.1 勘误后真值与水上逐顶点色）"
     );
     for d in &out.splat_draws {
         assert_eq!((d.vertex_count, d.index_count), (9, 16));

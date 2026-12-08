@@ -1,5 +1,7 @@
 //! 0xa0 叠层帧带（E-0268 增补 A/B 消费·SPLAT-W2 窗；SPLAT-W3 层 7 提交面；
-//! **SPLAT-W4 窗 2026-12-08：其余六站 19/3/8/17/4/21 提交数据化全补齐**；S1/S2 钉；零新 REA job）。
+//! SPLAT-W4 全七站提交面；**SPLAT-W5 窗 2026-12-08：消费 E-0300 增补十五 SPLAT-EV2
+//! 落码契约 S-EV2-1/2/3——站 19 `CTerrainUberSplats`／站 21 `force_refresh_station21`／
+//! GPU 栅格化 pass [`crate::render::splat_pass::SplatGpuPass`]**；零新 REA job）。
 //!
 //! # 证据契约
 //!
@@ -9,36 +11,33 @@
 //! `FUN_6f737620(0,1,2)`）／case9=`(1,0)` 选圈／case10=`(2,0)`／case11=`(3,0)`／
 //! case14→`FUN_6f7378d0`（门 `[ctx+0x970]&0x4000`→`FUN_6f7276d0`→`FUN_6f7376b0([+0xb0])`
 //! →`FUN_6f737400(4,0)` UberSplat）／case16=`(5,0)` 类 5。case1=`FUN_6f737620(1,0,0)`
-//! 影投影（非回退带）。**case16（类 5）无帧层站**（S2 序无 16，如实不造位；仅可由站 21
-//! 单槽站直绘）。
+//! 影投影（非回退带）。**case16（类 5）无帧层站**（S2 序无 16，由增补十五 §B 定谳：class 5
+//! 专用于技能 AOE 目标指示圈 `[CWorldFrameWar3+0x300]`，仅由站 21 单槽站直绘）。
 //!
 //! **帧层发射序**（e0268 增补 B：`FUN_6f3681c0`→`FUN_6f363020` 22 层跳表；S2 钉）：
 //! 全 21 站层号序 [`FRAME_STATION_ORDER`]；叠层七站＝
 //! **19（UberSplat 类 4，门 `[ctx+0x970]&0x4000`）→3（影回退 sub1，门 `FUN_6f737620`：
 //! `[ctx+0x970]&0x80 ∧ visible ∧ &0x100`）→8（类 2）→17（类 3，门 `[esi+0x324]≠0`）→
-//! 4（影回退 sub2 水上，门同站 3）→7（选圈类 1）→21（单槽站，门 `[esi+0x2fc]≠0` ∧ 槽号
-//! `[esi+0x300]≠−1`）**。站间非叠层站（水 14／第二模型带 11／case5/4/6/8/case0xc 等）
+//! 4（影回退 sub2 水上，门同站 3）→7（选圈类 1）→21（单槽站 AOE 目标指示圈，门
+//! `[esi+0x2fc]≠0` ∧ 槽号 `[esi+0x300]≠−1`）**。站间非叠层站（水 14／第二模型带 11 等）
 //! 产品帧未建模＝登记（进帧时叠层带须分拆插站：8/17 站前移于 14 前、4/7 站后移于 11 后）。
 //!
-//! # 产品映射与全七站提交数据（SPLAT-W2 / SPLAT-W3 / SPLAT-W4）
+//! # 产品映射与 GPU 栅格化接入（SPLAT-W2..W5）
 //!
-//! 走查器（[`crate::render::terrain_cliff_fallback::walk`]）＝帧前更新（引擎在每帧
-//! 地形更新内、帧宿主 `FUN_6f3681c0` 之前）；本带只读 registry：
+//! 走查器（[`crate::render::terrain_cliff_fallback::walk`]）与 UberSplat 管理器推进
+//! （[`crate::render::ubersplat_mgr::CTerrainUberSplats::advance`]）＝每帧更新期调用方侧；
+//! 站 19 前置色刷＝[`crate::render::ubersplat_mgr::CTerrainUberSplats::station19_prepare`]
+//! （渲染前纯写色零脏位）；站 21 强刷半边＝
+//! [`crate::render::terrain_cliff_fallback::walk::force_refresh_station21`]（强制仅站 21）。
+//! 本带只读 registry：
 //!
-//! - [`SplatFrame::emission`] 按已证七站序（[`SplatStation::ALL`]）与各站门控出站发射
-//!   清单（前六站经 `iter_gate` 复用 `fallback_gate` 五门含 `f&4` 本帧可视位；站 21 单槽站
-//!   按 `FUN_6f7373d0` 直取槽下标不过 `iter_gate`）。
-//! - [`SplatFrame::submission`] 与 [`Self::emission`] 共享同一站序、门控与选槽清单，逐槽
-//!   经 [`SplatDraw::from_slot`] 转成 [`SplatDraw`]（位置/法线/UV/逐顶点色或常量色/纹理
-//!   身份/索引＋[`crate::render::splat_draw::SplatDeviceState`] 已核证深度·混合·图元条件）；
-//!   不合法或越界槽以 [`SplatDrawSkip`] 记因（active／类号表／纹理／几何四道前置检），
-//!   不静默造空提交。
-//! - 未消费调用方侧边界（不造替身）：①站 19 `FUN_6f7378d0` 前置 tick `FUN_6f7376b0([+0xb0])`
-//!   （e0300 J 节④）；②站 21 `FUN_6f7373d0` 强刷半边 `FUN_6f740f10`（调用方侧
-//!   [`crate::render::terrain_cliff_fallback::walk::force_refresh`]）；③采样面未闭⇒仍无
-//!   GPU 栅格化 pass（缺口与原版地址见 [`crate::render::splat_draw`] 模块头）。
+//! - [`SplatFrame::emission`] 与 [`SplatFrame::submission`] 共享站序、门控与选槽清单；
+//! - [`SplatFrame::gpu`] 为 `Some(SplatGpuInputs)` 时，`Frame3d` 将 `submission.draws` 全部
+//!   送入 [`crate::render::splat_pass::SplatGpuPass`] 真正执行 wgpu 栅格化；为 `None` 时仅
+//!   产出 CPU 提交面，零 GPU 开销。
 
 use crate::render::splat_draw::{SplatColorInputs, SplatDraw, SplatDrawSkip, SplatSkipReason};
+use crate::render::splat_pass::SplatGpuInputs;
 use crate::render::terrain_cliff_fallback::{
     FallbackRegistry, CLASS_MARKER_2, CLASS_MARKER_3, CLASS_SELECTION_CIRCLE, CLASS_SHADOW,
     CLASS_UBERSPLAT,
@@ -167,9 +166,12 @@ pub struct SplatFrame<'a> {
     pub single_slot: Option<usize>,
     /// 单槽站门＝`[esi+0x2fc]≠0`。
     pub single_slot_enabled: bool,
-    /// 常量色支显式输入（`FUN_6f7261d0` 两操作数：`[宿主+0x2fc]` 雾色／影支 edx 链载——
-    /// 运行期值沿留，帧宿主接线前由调用方显式给；缺省 0 **不**代表引擎值）。
+    /// 常量色支显式输入（`FUN_6f7261d0` 影支第二操作数 `[CTerrain+0x2fc] ShadowImageColor`，
+    /// E-0300 增补十五 §D.1 正名；基准语料用 [`SplatColorInputs::LOCAL_MISCDATA`]）。
     pub colors: SplatColorInputs,
+    /// GPU 栅格化输入（SPLAT-W5 解锁）：`Some` 触发 `Frame3d` 叠层 GPU 栅格化 pass；
+    /// `None` 仅执行 CPU 提交数据化、不开 GPU pass。
+    pub gpu: Option<SplatGpuInputs<'a>>,
 }
 
 /// 该帧该站的绘制集合（站序即发射序；槽序＝`iter_gate` 槽下标序＝引擎逐槽序）。

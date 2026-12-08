@@ -685,24 +685,25 @@ fn splat_w_draw_v6() {
     };
     assert_eq!(s2.color_stride, 0, "常量色 stride 0");
     assert_eq!(
-        constant_color::constant_color(0xff0000ff, 1, 0xff808080, 0xdead_beef),
+        constant_color::constant_color(0xff0000ff, 1, 0xff808080),
         val,
         "常量色值（非影支直返 [槽+0x48]）"
     );
 
-    // V6b：影支＝edx 链载基色 × 雾（真字节值）；非影支原色直返
+    // V6b＋D.1 勘误：影支＝slot.color × ShadowImageColor（0x6f7261da lea edx,[esi+0x48]，
+    // 退役虚假 chain_edx）；非影支原色直返
     let want_shadow = kv_hex(
         &value_of(&emu, "V6b FUN_6f7261d0 影支 常量色×雾（真字节）"),
         "want ",
     );
     let got_direct = kv_hex(&value_of(&emu, "V6b FUN_6f7261d0 非影支 原色直返"), "got ");
     assert_eq!(
-        constant_color::constant_color(0xff0000ff, 0, 0xff808080, 0xff0000ff),
+        constant_color::constant_color(0xff0000ff, 0, 0xff808080),
         want_shadow,
-        "影支 magic 除法（edx 链载字节事实显式入参）"
+        "影支 magic 除法（slot.color × ShadowImageColor）"
     );
     assert_eq!(
-        constant_color::constant_color(0xff0000ff, 1, 0xff808080, 0xff0000ff),
+        constant_color::constant_color(0xff0000ff, 1, 0xff808080),
         got_direct,
         "非影支原色直返"
     );
@@ -1001,8 +1002,7 @@ fn splat_w2_walk_v8() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0,
         },
@@ -1095,8 +1095,7 @@ fn splat_w2_walk_transition_vectors() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0,
         },
@@ -1154,8 +1153,7 @@ fn splat_w2_vertex_color_v9_v10() {
     index_body::build(&mut s9);
     let fog_v = 0x6040_2020u32;
     let ci9 = vertex_color::ColorInputs {
-        fog_color: 0xff80_8080,
-        chain_edx: 0,
+        shadow_image_color: 0xff80_8080,
         fog_at: &|_| fog_v,
         water_lut_at: &|_| 0,
     };
@@ -1185,8 +1183,7 @@ fn splat_w2_vertex_color_v9_v10() {
     index_body::build(&mut s10);
     let lut_v = 0x8010_2030u32;
     let ci10 = vertex_color::ColorInputs {
-        fog_color: 0xff80_8080,
-        chain_edx: 0,
+        shadow_image_color: 0xff80_8080,
         fog_at: &|_| 0,
         water_lut_at: &|_| lut_v,
     };
@@ -1277,6 +1274,7 @@ fn splat_w2_frame_station_order() {
         single_slot: Some(i4),
         single_slot_enabled: true,
         colors: SplatColorInputs::default(),
+        gpu: None,
     };
     let em: StationEmission = frame.emission();
     assert_eq!(
@@ -1302,6 +1300,7 @@ fn splat_w2_frame_station_order() {
         single_slot: None,
         single_slot_enabled: false,
         colors: SplatColorInputs::default(),
+        gpu: None,
     };
     let em2 = gated.emission();
     assert_eq!(
@@ -1332,8 +1331,7 @@ fn splat_w2_force_refresh() {
     index_body::build(&mut s);
     let i0 = reg.clone_append(&s);
     let ci = vertex_color::ColorInputs {
-        fog_color: 0xff80_8080,
-        chain_edx: 0,
+        shadow_image_color: 0xff80_8080,
         fog_at: &|_| 0,
         water_lut_at: &|_| 0,
     };
@@ -1464,8 +1462,7 @@ fn selection_pool_slot_enters_station7() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0,
         },
@@ -1498,6 +1495,7 @@ fn selection_pool_slot_enters_station7() {
         single_slot: None,
         single_slot_enabled: false,
         colors: SplatColorInputs::default(),
+        gpu: None,
     };
     assert_eq!(
         frame.emission(),
@@ -1554,8 +1552,7 @@ fn selection_pool_hide_show_walker_consumption() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0,
         },
@@ -1572,6 +1569,7 @@ fn selection_pool_hide_show_walker_consumption() {
             single_slot: None,
             single_slot_enabled: false,
             colors: SplatColorInputs::default(),
+            gpu: None,
         }
         .emission()
         .into_iter()
@@ -1730,8 +1728,7 @@ fn splat_w3_class1_submission() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0,
         },
@@ -1749,6 +1746,7 @@ fn splat_w3_class1_submission() {
         single_slot: None,
         single_slot_enabled: false,
         colors: SplatColorInputs::default(),
+        gpu: None,
     };
     let sub = frame.submission();
 
@@ -1955,7 +1953,7 @@ fn splat_w4_all_seven_stations_submission() {
         &mut reg,
         CLASS_SHADOW,
         "ShadowFlyer.blp",
-        0xff11_2233,
+        0xff00_00ff,
         SLOT_GATE_40,
     );
     let i2 = add(
@@ -2017,8 +2015,7 @@ fn splat_w4_all_seven_stations_submission() {
     let bare4_idx = reg.clone_append(&bare4);
 
     let color_inputs = vertex_color::ColorInputs {
-        fog_color: 0xff80_8080,
-        chain_edx: 0xff00_00ff,
+        shadow_image_color: 0xff80_8080,
         fog_at: &|_| 0,
         water_lut_at: &|_| 0x8010_2030,
     };
@@ -2052,10 +2049,8 @@ fn splat_w4_all_seven_stations_submission() {
         class3_enabled: true,
         single_slot: Some(i5),
         single_slot_enabled: true,
-        colors: SplatColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0xff00_00ff,
-        },
+        colors: SplatColorInputs::new(0xff80_8080),
+        gpu: None,
     };
     let sub = frame.submission();
 
@@ -2091,11 +2086,12 @@ fn splat_w4_all_seven_stations_submission() {
     // 逐条验证：设备态（对齐 V6 12 项表）、混合/alpha、图元、色带与步长、z 抬升（对齐 S5 表）。
     let want_colors = [
         SplatColorBand::Constant(0xffaa_bbcc), // 19: class 4 非影直返
-        SplatColorBand::Constant(v6b_shadow_want), // 3: class 0 影支 V6b
-        SplatColorBand::Constant(0xff22_3344), // 8: class 2 非影直返
-        SplatColorBand::Constant(0xff33_4455), // 17: class 3 非影直返
-        SplatColorBand::PerVertex,             // 4: class 0 水上 bit9|bit10 逐顶点
-        SplatColorBand::Constant(v6b_shadow_want), // 4: class 0 水上 bit9-only 影常量色
+        SplatColorBand::Constant(v6b_shadow_want), // 3: class 0 影支 0xff00_00ff × 0xff80_8080 = V6b
+        SplatColorBand::Constant(0xff22_3344),     // 8: class 2 非影直返
+        SplatColorBand::Constant(0xff33_4455),     // 17: class 3 非影直返
+        SplatColorBand::PerVertex,                 // 4: class 0 水上 bit9|bit10 逐顶点
+        // D.1 勘误：i0w_const 自身 slot.color=0xff99_8877 × 0xff80_8080 = 0xff4c_443b（非旧 chain_edx）
+        SplatColorBand::Constant(0xff4c_443b), // 4: class 0 水上 bit9-only 影常量色
         SplatColorBand::Constant(0xff44_5566), // 7: class 1 选圈直返
         SplatColorBand::Constant(0xff55_6677), // 21: class 5 单槽直返
     ];
@@ -2215,8 +2211,7 @@ fn splat_w4_station_gates_and_single_slot_skips() {
         grid: &grid,
         water_level: None,
         color: vertex_color::ColorInputs {
-            fog_color: 0xff80_8080,
-            chain_edx: 0,
+            shadow_image_color: 0xff80_8080,
             fog_at: &|_| 0,
             water_lut_at: &|_| 0,
         },
@@ -2235,6 +2230,7 @@ fn splat_w4_station_gates_and_single_slot_skips() {
         single_slot: None,
         single_slot_enabled: false,
         colors: SplatColorInputs::default(),
+        gpu: None,
     };
     assert_eq!(
         no_shadow
@@ -2275,6 +2271,7 @@ fn splat_w4_station_gates_and_single_slot_skips() {
         single_slot: Some(0),
         single_slot_enabled: false,
         colors: SplatColorInputs::default(),
+        gpu: None,
     };
     let sub_min = minimal.submission();
     assert_eq!(
@@ -2318,6 +2315,7 @@ fn splat_w4_station_gates_and_single_slot_skips() {
             single_slot: Some(slot_idx),
             single_slot_enabled: true,
             colors: SplatColorInputs::default(),
+            gpu: None,
         };
         let sub = f.submission();
         assert_eq!(

@@ -127,10 +127,16 @@ pub mod frame3d;
 // 0xa0 叠层帧带（E-0268 增补 A/B 消费·SPLAT-W2：分派臂 case→类号映射＋帧层
 // 21 站发射序＋SplatFrame 只读站清单；走查器=帧前更新调用方侧）。
 pub mod frame_splat;
-// 0xa0 叠层槽→绘制提交记录（E-0300 增补（SPLAT-EV）F/G＋增补十 A/B 设备态消费·
-// SPLAT-W3：层 7/case 9/class 1 首交付——几何/色带/纹理/索引＋已核证深度·混合·
-// 图元条件；采样面未闭⇒不开 GPU 栅格化 pass）。
+// 0xa0 叠层槽→绘制提交记录（E-0300 增补（SPLAT-EV）F/G＋增补十 A/B＋增补十五 D.1 勘误消费·
+// SPLAT-W3/W4/W5：全七站提交数据与已核证设备态）。
 pub mod splat_draw;
+// 0xa0 叠层 GPU 栅格化 pass（E-0300 增补十五 SPLAT-EV2 §C/§E 契约 S-EV2-3 消费·SPLAT-W5：
+// 36B 顶点流＋BGRA→RGBA 洗牌＋ClampToEdge/mip＋GL_MODULATE＋class 4 场景灯＋硬件 GL_FOG＋
+// alpha discard 0x3c808081＋全类 DepthMask OFF）。
+pub mod splat_pass;
+// CTerrainUberSplats 管理器与站 19 纯色刷（E-0300 增补十五 SPLAT-EV2 §A/§E 契约 S-EV2-1 消费·
+// SPLAT-W5：1/256s 状态机帧推进与渲染站 19 逆序零脏位纯色刷分治＋Finish/Reset/Destroy）。
+pub mod ubersplat_mgr;
 pub mod world_scene;
 // 对局帧装配面（真实地图首帧：地形层+已证模型层 CPU 装配+GPU 就绪件；
 // 2026-11-16 渲染链窗——E-0212/E-0235 既有证据装配消费，缺省模型=显式
@@ -294,10 +300,19 @@ pub use splat_draw::{
     SplatColorBand, SplatColorInputs, SplatDeviceState, SplatDraw, SplatDrawSkip, SplatDrawSummary,
     SplatSkipReason,
 };
+pub use splat_pass::{
+    bgra_dword_to_rgba_bytes, compose_splat_fragment, pack_splat_vertices,
+    splat_sampler_descriptor, splat_texture_cache_flags_match, splat_texture_flags,
+    splat_texture_path, GlFogCall, GlFogState, GlFogSync, SplatGpuInputs, SplatGpuPass,
+    SplatPassError, SPLAT_ALPHA_REF, SPLAT_ALPHA_REF_BITS, SPLAT_VERTEX_STRIDE, TERRAIN_ZFOG_LOCAL,
+};
 pub use texture::{
     bgra_to_rgba, mip_level_cap, rgba8_payload, sampler_descriptor, sampler_semantics,
     ui_texture_flags, FilterChoice, SamplerSemantics, UploadError, WrapChoice,
     UI_TEXTURE_FLAGS_BASE, UI_TEXTURE_FLAGS_TILE_BITS,
+};
+pub use ubersplat_mgr::{
+    CTerrainUberSplats, UberSplatCreateParams, UberSplatRecord, UberSplatState,
 };
 
 // wgpu 类型经本模块再导出，测试/上层只依赖 war3 门面（feature=render 关闭时整体编译出局）。

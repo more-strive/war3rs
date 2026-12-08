@@ -52,7 +52,10 @@ pub mod vertex_color;
 pub mod vertex_fill;
 pub mod walk;
 
-pub use constant_color::{FN_CONSTANT_COLOR, FN_MAGIC_MUL};
+pub use constant_color::{
+    FN_CONSTANT_COLOR, FN_CONSTANT_COLOR_LEA_EDX_VA, FN_MAGIC_MUL, HOST_SHADOW_IMAGE_COLOR_OFFSET,
+    SHADOW_IMAGE_COLOR_LOCAL,
+};
 pub use index_body::{FN_INDEX_BODY, INDEX_BODY_STATIONS, SUBDIV_COEF};
 pub use vertex_color::FN_VERTEX_COLOR;
 pub use vertex_fill::{
@@ -60,8 +63,13 @@ pub use vertex_fill::{
     WATER_BITS_MASK, WATER_LIFT, WATER_SUB, Z_TABLE, Z_TABLE_ADDR,
 };
 pub use walk::{
-    block_no, force_refresh, refresh, FN_AABB_OVERLAP, FN_BLOCK_NO, FN_FRUSTUM, FN_SINGLE_HANDLER,
-    FN_SINGLE_SHELL, FN_SINGLE_SLOT_STATION, FN_WALKER, WALKER_ONLY_CALLER,
+    block_no, force_refresh, force_refresh_station21, refresh, AoeTargetIndicator,
+    ForceRefreshBoundaryError, AOE_CURSOR_Z_OFFSET, AOE_INDICATOR_CALLERS, BUILD_GHOST_CALLERS,
+    CURSOR_TRACK_CALLERS, FN_AABB_OVERLAP, FN_AOE_INDICATOR_SET, FN_BLOCK_NO, FN_BUILD_GHOST_SET,
+    FN_CURSOR_TRACK, FN_FRUSTUM, FN_SINGLE_HANDLER, FN_SINGLE_SHELL, FN_SINGLE_SLOT_STATION,
+    FN_VIEWPORT_ENTER, FN_VIEWPORT_LEAVE, FN_WALKER, WALKER_ONLY_CALLER,
+    WORLD_FRAME_AOE_SLOT_OFFSET, WORLD_FRAME_BUILD_GHOST_OFFSET,
+    WORLD_FRAME_CURSOR_IN_VIEWPORT_OFFSET,
 };
 
 use crate::render::terrain_cliff_device::{DeviceCall, VertexFormat, VertexStream};
@@ -617,14 +625,19 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert_eq!(
-            constant_color::constant_color(0xff0000ff, 1, 0xff808080, 0),
+            constant_color::constant_color(0xff0000ff, 1, 0xff808080),
             0xff0000ff,
             "非影支原色直返（V6b）"
         );
         assert_eq!(
-            constant_color::constant_color(0xff0000ff, 0, 0xff808080, 0xff0000ff),
+            constant_color::constant_color(0xff0000ff, 0, 0xff808080),
             0xff000080,
-            "影支 edx 链载基色×雾（V6b）"
+            "影支 slot.color×ShadowImageColor（D.1 勘误＋V6b/E9）"
+        );
+        assert_eq!(
+            constant_color::constant_color(0xff804020, 0, SHADOW_IMAGE_COLOR_LOCAL),
+            0xaa000000,
+            "E9 语料 ShadowImageColor=0xaa000000"
         );
     }
 }
