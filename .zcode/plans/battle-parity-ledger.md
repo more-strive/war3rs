@@ -3176,3 +3176,68 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   相继先落保号，本窗两轮让号实取 R176（blob 构造前重读 HEAD=4b9897d1 末节=175
   核定；认领未落任何提交＝让号干净）；他窗在途件（TIMER-EV3/菜单线窗）零触碰
   零卷入。
+
+## R177（2026-12-08 TIMER-EV3 对局线纯取证窗：E-0231 增补（TIMER-EV3）＝TIMER-EV2 沿留九件＋TIMER-W3 新登记沿留定谳＝①[堆+0x48] 值源链双层闭合②[族+0x60] bit6 负结论③FUN_6f034f90 勘误翻案④pop 余段 tie-break 全形⑤fire 体逐句机械锁⑥0x6f043cac 体内站勘正⑦宿主A/B 上游双域闭合⑧0x6fbb82d4 CRT 299.0f⑨FloatMini 共享方法族＋eps=1e-4f 值域；零桥探针 static 40/40＋emu 19/19 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **判读材料**＝probe_e0231_timerev3_static.py（40 断言）→e0231-timerev3-static.txt（38,289 B，sha256
+  a99729d886a442aa327e3f66a7dd9f749e19d7db76582e130f61c6e4676f5388）＋probe_e0231_timerev3_emu.py（19 断言）→
+  e0231-timerev3-emu.txt（6,167 B，sha256 164536d5c96c3f01ed4ba742e90f976d96087d68c696188d6ade565ce0c147c2）；
+  双跑同哈希＋--check；Game.dll e04d1716… 班前复核吻合。查库命中即引＝E-0327 §①⑤＋E-0310 §⑤＋E-0309 增补五
+  ＋e0250g 常量窗＋E-0330 G2＋TIMER-ELAPSED-EV＋E-0253 增补二＋E-0269＋E-0239＋E-0250 事实B（零重复取证）。
+- **①值源链双层闭合**＝初装站堆 ctor FUN_6f02c790 0x6f02c836 `[堆+0x48]←*第1参`←FUN_6f031ce0 双站
+  push 0x6fbb8268→[0x6fbb8268]←CRT thunk FUN_6f001bf0（edx=0x12c）＝**300.0f**（emu EM7）＋维护=四微壳
+  0x6f036da0/db0/dc0/dd0 字节同形 `[容器+0x44]←arg`（=[堆+0x48] 间接形坐实）＋旁族 0x6f036de0/df0/e00/e10
+  `[容器+0x40]←*arg`（钟槽指针形）；引用四通道（E8/E9/全档 VA/RVA dword 对齐站）全零＋导出表排除
+  （nfuncs=1=0x6f0297d0 带外）＝静态不可达负结论带界＝EV2「0x6f036d80 四微壳 vt 槽归属」销案（非 vt 槽；
+  0x6f036d80 本体异族＝EV2 C 组窗起点 spill 勘正）；[reg+0x48] timer 带内恰 3 枚（ctor＋邻对象清零 2）＝
+  EV2 扫描窗起点漏 ctor 段勘误候选；堆 vt 0x6f952360/容器 vt 0x6f952358＝新钉。
+- **②bit6 负结论**＝[reg+0x60] 写站全集恰 5 枚（ctor mov 0／and ~1／or 1／FUN_6f035f30 mov eax／0x6f036230
+  mov 0）＋C6/C7 imm 形零＝bit6 静态置站=0；唯一嫌疑 FUN_6f035f30 eax（Agile 遍历域）。
+- **③重基体勘误**＝soft_sub 0x6f0528b0 返 eax=&dst（emu EM1 三向量）→FUN_6f034f90 `mov eax,[eax]` 读回差值＝
+  **node.due←soft_sub(due, 值源)**（EMU2 位级：12.5⊗10.0=2.5／9.9⊗10.0=引擎位型／data[0] 哨兵不变／值源不变/
+  [堆+0x44]++/count 不变）＝TIMER-EV2「node.due←data[0]」读法翻案；data[0] 三原语零写零读＝分配遗留槽＝
+  「data[0] 值域」沿留消解（TIMER-W3 余项闭合）。
+- **④pop 余段 tie-break 全形**＝`test ah,0x44+jnp`＝MSVC 浮点**相等**判别惯式→相等臂序号 sbb/neg（右<左选右）/
+  不等臂 comiss+seta（左>右选右）＝**due 最小堆＋due 相等才序号（u32）tie**；浮点算术零站＝sift 纯指针搬移
+  due 位型零漂移（EV2「±1ulp 弹链」=f32(9.9) 表示位型勘误候选）；返 eax=被弹旧根；sift-up FUN_6f032650 同构
+  （emu EM3 三向量：1ulp 0x3F800001 分序零漂移／相等 seq7 升根／stop 不换）。
+- **⑤fire 体逐句机械锁**＝0x6f043b70 重推导 134 行与 EV2 在档 133 行前缀全等零漂移（在档=0x190 窗截尾伪影，
+  截去 0x6f043cff ret 4）；键站全复核。
+- **⑥0x6f043cac 体内站勘正**＝func_start CC-walk 对 0x6f043cab=8b cc（mov ecx,esp modrm）伪命中——
+  0x6f043cac=fire 体体内 `mov ecx,esp; mov [ecx],eax`＝FUN_6f043670 栈槽建造站；零 E8/E9 直入＝EV2 D 组
+  窗起点（体内）勘正非独立函数。
+- **⑦宿主A/B 上游双域闭合**＝宿主B/A 各 E8 恰 4 站零 E9＝事件链 2 站（0x6f34d433 GameTick 桩 add ecx,0x14
+  载荷透传／0x6f34d413 AsyncIdle [esi+0x258] 门&载荷副本）＋**显式配对步进三站**（FUN_6f1c1f20 会话编排
+  0x6f1c207d/87 同体先 FUN_6f3551a0(0) 注销／FUN_6f2813ce 装载核域／FUN_6f2c3160 装载核入口——四指令交替
+  mov ecx,0x6fb593bc(0.1f)+call 宿主B+mov ecx+call 宿主A）＝会话/装载边界恒 dt 双族步进；注册键 0x6f3551a0
+  三通道钉值复核全合。
+- **⑧0x6fbb82d4 CRT 闭合**＝BSS＋写方 FUN_6f001e20（edx=0x12b）＝**299.0f**（emu EM6）＝宿主A 分层档块 dt；
+  disp32 接触恰 2 站全 R＋imm32 恰 7 站＝EV2 零 disp32 写站维持；宿主A 299 分块循环/尾步进全形（emu EM8
+  t=600＝微壳恰 3 调 &0x6fbb82d4×2＋栈局部 &t=2.0×1）。
+- **⑨FloatMini 宿主链**＝slot4/5/6/7 微体＋slot5 事件表查询形（宿主 +0x74 u32 门／+0x64 表／[edx+0x14]／
+  [edx+0x18]／[this+4]++）；零 E8＝vt 间接面；slot4 唯一间接宿主=0x6f044500 jmp thunk（自身零 E8）；vt 嵌入
+  slot4 15／slot5 19 站全 .rdata（CAgentTimer vt 0x6f95254c 族）＝共享方法族；FUN_6f037350=双域句柄表解析
+  （全局 **0x6fbe40a8 新钉**，−2 有效哨）；FUN_6f10a830 唯一调用方=slot4 本体；{+0x64,+0x74} 双读函数恰 4 枚
+  （slot5 宿主身份=沿留）。
+- **eps 值域定谳**＝0x6fb59394=1e-4f（raw 17b7d138 字节钉；E-0310/E-0309/e0250g 三档查库命中）；钳域 10 站
+  全 R／4 函数（0x6f042fc0／0x6f0430d0 双钳臂四站／0x6f043260／0x6f043b70）；FUN_6f043260=amount=max(amount,
+  eps)（emu EM5 三向量 0.0／5e-5→1e-4f、2.0 不动）＋fire 体 EM4b 端到端（末层 mod==0→延展 amount=1e-4f）＝
+  TIMER-W3「产品承载 0.0 登记面」勘正钉；0x6f0431a1=StartCore 体内中段伪站勘正（eps 域实为 4 函数 10 站）。
+- **fire 体四臂行为面**＝EMU4（A tier-flip 零副作用／B mod==0→1e-4f 延展＋离队旗落真节点／C 直发周期→120
+  重装＋9828/30 写站＋引用计数净零＋不触 one-shot／D mod<0→直发+清零 one-shot FUN_6f0434f0）。
+- **落码契约 F1–F6**＝F1 重基真读法（due←soft_sub(due,值源)+tick++，EV2 旧读退役）／F2 堆序真语义（due 相等
+  才序号 tie＋位型零漂移＋pop 返旧根）／F3 值源链（初装 300.0f＋四微壳间接面=显式输入域登记）／F4 宿主A 299
+  分块（299.0f 常量+显式 t）＋宿主上游双域（0.1f 恒 dt 步进注记）／F5 eps=1e-4f 翻面（产品 mod==0 承载 0.0
+  勘正）／F6 fire 四臂行为面（产品 execute_family1_fire 对拍输入）——交纯消费写码窗。
+- **验证**＝双探针实跑 static 40/40＋emu 19/19、两摘要 --write 双跑同 sha256＋--check 一致；纯取证窗零
+  crates/；evidence_index_format 主目录实跑绿；全量未跑（多窗口令 2026-12-05）。
+- **账目**＝docs/evidence/e0231.md 认领＋增补（TIMER-EV3）两节（工作树直列追加，纯 LF 保持）＋EVIDENCE
+  E-0231 行增补 token（BLOBFILE 自 HEAD 字节构造、token 段 ≤50 字）＋TRACKS TR-BATTLE 概要行 ⓪ R177 段
+  （BLOBFILE 同法、行头插式 newest-first 沿守、锚「⓪ R176 BLIGHT-W4」唯一预验）＋台账 R177 节（BLOBFILE
+  同法、台账纯 LF、尾追加）＋任务记录 .zcode/plans/battle-timer-ev3-20261208.md（工作树直列）。
+- **号位史**＝开工（HEAD=c5520b9f 末节 R172）初认 R173，班中 R173（BLIGHT-EV4）／R174（FHDRV-EV3）／
+  R175（HUD-W8）／R176（BLIGHT-W4）四窗相继先落保号，本窗多轮让号实取 R177（blob 构造前重读 HEAD=1baae3dd
+  末节=176 核定；认领未落任何提交＝让号干净）；他窗在途件零触碰零卷入。
+- **沿留**＝slot5 宿主对象身份（{+0x64,+0x74} 双读函数集恰 4 枚在档）／FUN_6f035f30 eax（[族+0x60] bit6
+  唯一嫌疑＝Agile 遍历域）／0x6f044500 jmp thunk 上游消费面／0x6fbe40a8 句柄表写方域／LoadGame 族钟恢复
+  真链（他机登记维持）／四微壳运行期实际调用者（静态零引用固有界）。
