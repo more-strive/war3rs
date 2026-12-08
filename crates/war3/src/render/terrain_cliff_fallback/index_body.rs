@@ -19,8 +19,8 @@
 //! - 容量不足按粒度 pow2≤0x80（`FUN_6f0d6b50`）经 `FUN_6f0de110` 重分配保内容——引擎分配粒度
 //!   在产品由 `Vec` 增长显式承载，粒度常数不落行为（沿留登记）。
 
-use crate::render::terrain_cliff_fallback::FallbackObject;
 use crate::math::cvtt::cvttss2si_i32;
+use crate::render::terrain_cliff_fallback::FallbackObject;
 
 /// `FUN_6f7176c0`。
 pub const FN_INDEX_BODY: u32 = 0x6f71_76c0;
