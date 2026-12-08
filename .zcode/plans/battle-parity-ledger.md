@@ -3380,3 +3380,62 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**＝jass_tick_exec_e0211_e0231 **35/35**（30 沿守＋新 5：rebase_true_read/heap_order_true_semantics/eps_and_fire_arms/value_source_and_block_dt/execute_arms_registration）＋同域四套件 0 红（tick_runtime 33〔暂停帧断言翻面〕/trigger_journal 5〔同〕/save_restore 8/fmod 9）＋cargo check -p war3 --all-targets EXIT=0＋rustfmt 触及四件幂等（trigger_journal w/crlf fmt 后 CRLF 机械恢复）。三红自纠实录＝臂B child 同收割重弹（引擎同形收割循环重装填）/EM5 阈值域错置改 src=60/cand=60/execute 帧序两次 --nocapture 实证重推（帧3 fires=3＋actions 全 0＝entry=0 handler 缺席面写站先行）。**消费期发现（未决登记）**＝软减核位型分歧：EMU1/EMU2 在档 soft_sub(9.9,10.0)=0xBDCCCCCD 与产品 E-0250 C3 截断式转录=0xBDCCCD00 差 ~51 ulp（对阶截断窗域；12.5−10.0 同指数域两通道一致 0x40200000 无分歧）——产品读法=软核单源对合，0x6f0528b0 与 E-0250 转录逐字节对拍归取证窗。LNK1104 风暴 12 轮（他窗构建竞争）＝--no-run 循环；聚焦口径，全量未跑（多窗口令 2026-12-05）。
 - **号位史**＝开工（HEAD=6233232e PKG-R123；对局台账 HEAD blob=14e5c483 末节 R177）认领 R178，班中 HUD-EV8（R178 取证）/Q8B-EV4（R179 取证）/BLIGHT-EV5（R180 取证）/HUD-W9（R181 消费）/Q8B-W3（R182 消费）五窗相继先落保号，本窗认领未落任何提交＝让号干净，blob 构造前重读 HEAD=e6a0be12 末节=182 核定实取 R183；他窗在途件（glue/evtrt/timers.rs、menuflow 全家、mpq、render、ai、unit_anim）零触碰零卷入。
 - **沿留**＝软减核 0x6f0528b0 位型分歧逐字节对拍（E-0250 转录 vs emu 真字节，9.9−10.0 域 ~51ulp）；主链重基平移挂接（下一轮比较域自洽）；臂D word[+0x16] 写面（EMU4d 未报）；soft_fmod 整除域（240⊗120）精度单测；TIMER-EV3 沿留五件维持（slot5 宿主身份/FUN_6f035f30 eax/0x6f044500 thunk 上游/0x6fbe40a8 写方域/LoadGame 他机/四微壳运行期调用者）。
+
+## R184（2026-12-08 BLIGHT-W5 对局线纯消费写码窗：E-0278 消费注记七＝增补（BLIGHT-EV5，R180，92f154f8）落码契约 C-B24..C-B29 六件消费；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV5）落码契约六件（C-B24 'Acrg' 工厂站级／C-B25
+  句柄表对拍／C-B26 slot17 参数面与包装序／C-B27 bit15 转发归属／C-B28 P 复钉
+  与勘误候选／C-B29 键三件数据面）；文件面=world_runtime/player_trig_geom/
+  blight_core.rs（BLIGHT-W5 段＋`FN_UPLOAD_SINK_6F770710` 与
+  `GRID_UPLOAD_MASK_BIT15` 旧注记 C-B27 翻面同步）＋tests/battle_blight_core_e0278.rs w5_* 六测
+  扩展＋docs/evidence/e0278.md 消费注记七＋EVIDENCE E-0278 行增补 token＋
+  TRACKS TR-BATTLE 段＋本节＋任务记录
+  .zcode/plans/battle-blight-w5-20261208.md。开工基线 HEAD=5b6c6a39
+  （2026-12-08 本地 main）；共用句柄层与 JASS 分派层继续归其归属窗。
+- **C-B24 工厂站级**：`ACRG_FACTORY_BODY`(0x6f46bca0,0x6f46bd64)＋68 条＋E8
+  恰 1 站 0x6f4718cb；`ACRG_FACTORY_CHAIN` 十八字段（键 getter 两站／节点解析
+  0x6f0219f0／**[节点+0x70] 生成器 push 站 0x6f46bce3**／槽域 0x6f038b20／借出
+  0x6f1012b0 edx=1 栈参 (1,−1)／实例槽 0x54／vt slot7 0x1c／is-derived
+  0x6f02fbf0／引用计数 +4 inc-dec 站）；`acrg_factory_instance_6f46bca0` 返值
+  判定（tag 门＋inc/dec 净不变＋refs==0 析构＋tag 不符/无实例返 0 不触计数）。
+- **C-B25 句柄表对拍**：`HANDLE_*` 十六常量（单例 0x6fbe40a8／主表 0xc+0x1c／
+  修订表 0x2c+0x3c／stride 8／对象 +4／−2 哨兵〔等值才进命中路径〕／tag +0x18／
+  bit31 与 0x7fffffff）＋体 47 条 E8=1064 E9=8＋命中双尾 cmove 站；**对拍口径**
+  ＝共用句柄层 game_hud::portrait::handle_pool 单源八项逐值一致＋行为对拍十一例
+  （期望按登记位形在测试内独立推导后比对 hp::resolve）；产品不新建句柄层。
+- **C-B26 slot17 参数面**：三 callee 体界（0x6f0f2f20 `[ecx+0xc]`／0x6f0f2f30
+  `[ecx+0x10]`／0x6f0f2f00 11 条 ret 8 尾跳 0x6f0f2e50）＋跳表 0x6f0f2ee8 六路
+  ＋包装四站序＋`SLOT17_PARAM_TAG_SLOTS`{0xc,0x10}＝**q 初装 `Q_INIT_TAGS` 同族
+  tag 对**（+agl/+aga）；`slot17_wrapper_6f0f3350` 返调用序（存 [q+0x50]→非零
+  派发栈参 (实例,0)→尾委托 [param+0x10]）＋`slot17_dispatch_6f0f2f00` 零直回／
+  非零 +0x108。
+- **C-B27 bit15 转发归属**：`FN_UPLOAD_SINK_6F770710` 注记翻面（旧「深体／沿留」
+  退役）＝壳 12 条 ret 0xc、5 参透传→0x6f771060→0x6f73f140；唯一 E8 站
+  0x6f233de1（上传体）；零新行为代码，深体链 e0259 §224 承载。
+- **C-B28 P 复钉＋勘误候选**：哈希（31 条／双种子／LUT 0x6f964420 两读站；产品
+  算法单源 attack_tail_slots::hash_4cc，LUT 址与 16 项对拍）／槽访问器（6 条
+  `[ecx+idx*4+0x58]`、真体止 0x6f1c333e、int3 2B、后继 0x6f1c3340＝**e0165 L41
+  归并形精化勘误候选**）／T 原语（or 0x11e00→shl 0xe→软加核 0x6f0529d0 站新增
+  ＋常量 cell 0x6fbede8c 沿留）／十六分支 `IPSE_BRANCH_TABLE` 16 项机械对拍＋
+  `ipse_target_6f102450` 查表面＋缺省臂 0x6f102668／q 域三件（分配 54 条／hit
+  tag 写／处理器三臂）／**K1 勘误候选**＝e0211 L895「kind 1 尾跳 0x6f0307ff」
+  实为 kind3 臂（首支 kind1→0x6f030831 call 0x6f02f0e0）／kind1 回收臂哨兵
+  0x40190064 与双槽＋卸挂接站 0x6f02f12e（深体沿留）。
+- **C-B29 键数据面**：'Babr'＝AbilityBuffData Y104（AuraBlightRegen/unit/undead）
+  ＋UndeadAbilityFunc [Babr]（Spelldetail/Buffart/Targetart/Targetattach）＋
+  Strings（Bufftip=荒芜光环）＝**不死族荒芜光环 buff**；'Ablr'/'Acrg' 零命中＝
+  有效负结论且**检索界保留**（过滤器 ability|buff|worldeditstrings ∧ effective
+  23 件名面，清单入 `ABILITY_KEY_SCAN_MEMBERS` 与摘要逐项对拍；阳性对照 'Babr'
+  三命中）＋'ACrg' 0x41437267≠'Acrg' 0x41637267＝不同 4CC（ANrf／火焰雨）；
+  **打包形注记**＝三键按 getter imm 原值（BE）登记，与十六分支 LE 打包不同族。
+- **沿留**：FUN_6f0f2e50 事件表遍历深体六路／FUN_6f02f0e0 kind1 深体／T 原语
+  常量 cell 0x6fbede8c 值＋软加核 0x6f0529d0 深体／FUN_6f1c3330 归并 switch 体
+  归属（沿留不追）／共用句柄层与 JASS 分派层下游 callee 体（归属窗）／
+  'Ablr'/'Acrg' 引擎侧语义名（负结论不外推）。
+- **验证**：battle_blight_core_e0278 **38/38**（w1..w4 沿守 32＋w5 新 6；十六分支
+  表与 23 成员名面测试期解析 ev5 双摘要逐值对拍）＋同域 battle_player_trig_geom_
+  e0327 7/7＋melee_e0278 10/10＋evidence_index_format 5/5＋cargo check -p war3
+  --lib 绿（21 warning 全为他窗在途件既有面，本窗零新警告）＋rustfmt 触及双件
+  幂等（纯 LF 守恒 0 CRLF）；聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工 HEAD=5b6c6a39（对局台账末节 R183 TIMER-W4），本窗认领 R184
+  并直接落库（blob 构造前重读 HEAD 与末节核定）；他窗在途件零触碰零卷入。

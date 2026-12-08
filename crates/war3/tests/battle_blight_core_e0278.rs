@@ -1977,3 +1977,602 @@ fn w4_bounds_bit15_deadcode() {
         assert!(st.contains(anchor), "ev4 摘要缺锚：{anchor}");
     }
 }
+
+// ===== BLIGHT-W5（R180 增补（BLIGHT-EV5）契约消费 C-B24..C-B29，2026-12-08） =====
+//
+// 预期值机械解析自 `evidence/summaries/blight-ev5-static.txt`（41,722 B，27/27
+// PASS；G1/G2/G3/G4/P 节）与 `blight-ev5-slk.txt`（11,668 B，8/8 PASS）：十六
+// 分支键对表与 23 生效成员名面在测试期解析摘要直拍（不手抄）；体界/站级断言锚
+// [PASS] 行与体档行在档。C-B25 行为面以单源
+// `game_hud::portrait::handle_pool::resolve` 对拍（本窗不复制句柄层，期望值按
+// 登记位形独立推导）；C-B28 哈希面以单源 `attack_tail_slots::hash_4cc` 常量对拍。
+
+use war3::game_hud::portrait::handle_pool as hp;
+use war3::world_runtime::attack_tail_slots;
+use war3::world_runtime::player_trig_geom::blight_core as bc;
+
+fn ev5_static() -> String {
+    std::fs::read_to_string(repo_root().join("evidence/summaries/blight-ev5-static.txt"))
+        .expect("blight-ev5 静态摘要在库")
+}
+
+fn ev5_slk() -> String {
+    std::fs::read_to_string(repo_root().join("evidence/summaries/blight-ev5-slk.txt"))
+        .expect("blight-ev5 slk 摘要在库")
+}
+
+/// 摘要机械解析：`'K1'/'K2' -> 0xTARGET` 十六分支行（键＝小端 4CC 原文）。
+fn parse_ipse_branches(st: &str) -> Vec<(u32, u32, u32)> {
+    let lines: Vec<&str> = st.lines().collect();
+    let start = lines
+        .iter()
+        .position(|l| l.contains("十六分支键对表"))
+        .unwrap_or_else(|| panic!("ev5 摘要缺十六分支节标"));
+    let mut out = Vec::new();
+    for line in &lines[start + 1..] {
+        let t = line.trim();
+        if t.starts_with('[') {
+            break;
+        }
+        let Some((lhs, rhs)) = t.split_once("->") else {
+            if !out.is_empty() {
+                break;
+            }
+            continue;
+        };
+        let keys = parse_quoted_4cc(lhs);
+        assert_eq!(keys.len(), 2, "键对字面解析：{t}");
+        let target = u32::from_str_radix(rhs.trim().trim_start_matches("0x"), 16)
+            .unwrap_or_else(|_| panic!("分支目标 hex：{t}"));
+        out.push((keys[0], keys[1], target));
+    }
+    out
+}
+
+/// 单引号 4CC 字面 → 小端拼装 u32（摘要按「小端字节序原文」登记）。
+fn parse_quoted_4cc(s: &str) -> Vec<u32> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'\'' {
+            i += 1;
+            continue;
+        }
+        let start = i + 1;
+        let mut end = start;
+        while end < bytes.len() && bytes[end] != b'\'' {
+            end += 1;
+        }
+        let lit = &s[start..end];
+        assert_eq!(lit.len(), 4, "4CC 字面须 4 字节：{lit}");
+        let b = lit.as_bytes();
+        out.push(u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+        i = end + 1;
+    }
+    out
+}
+
+/// 摘要机械解析：effective 生效成员名面（`-- effective 读取与键检索` 段内
+/// `<path>  winner=` 行）。
+fn parse_effective_members(txt: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut in_block = false;
+    for line in txt.lines() {
+        if line.contains("effective 读取与键检索") {
+            in_block = true;
+            continue;
+        }
+        if !in_block {
+            continue;
+        }
+        if line.starts_with("-- ") {
+            break;
+        }
+        if let Some(pos) = line.find("  winner=") {
+            out.push(line[..pos].trim().to_string());
+        }
+    }
+    out
+}
+
+/// C-B24：'Acrg' 键借出工厂 FUN_6f46bca0 站级全链（G1 定谳）＋tag 门/引用计数
+/// 对真值表。
+#[test]
+fn w5_acrg_factory_chain() {
+    assert_eq!(bc::ACRG_FACTORY_BODY, (0x6f46_bca0, 0x6f46_bd64));
+    assert_eq!(bc::ACRG_FACTORY_INSNS, 68);
+    assert_eq!(
+        bc::ACRG_FACTORY_E8_CALLERS,
+        [0x6f47_18cb],
+        "E8 恰 1 站、E9 零"
+    );
+    let c = bc::ACRG_FACTORY_CHAIN;
+    assert_eq!(c.body, bc::ACRG_FACTORY_BODY);
+    assert_eq!(c.insns, 68);
+    assert_eq!(c.key_getter, 0x6f57_b380, "'Acrg' 键 getter");
+    assert_eq!(c.key_getter, bc::FN_ABILITY_KEY_ACRG_6F57B380);
+    assert_eq!(c.key_getter_sites, [0x6f46_bcd7, 0x6f46_bce6], "体内两站");
+    assert_eq!(c.node_resolve, 0x6f02_19f0, "注册节点解析");
+    assert_eq!(c.node_resolve_site, 0x6f46_bcde);
+    assert_eq!(c.generator_slot, 0x70, "[节点+0x70] 生成器对象");
+    assert_eq!(c.generator_push_site, 0x6f46_bce3, "e0239 事实2 锚字节复钉");
+    assert_eq!(c.generator_domain, 0x6f03_8b20, "生成器槽域（e0264）");
+    assert_eq!(c.generator_domain_site, 0x6f46_bcf0);
+    assert_eq!(c.borrow_core, 0x6f10_12b0, "借出核");
+    assert_eq!(c.borrow_core, bc::FN_LEND_CHAIN_CORE_6F1012B0, "借出链单源");
+    assert_eq!(c.borrow_site, 0x6f46_bd04);
+    assert_eq!(c.borrow_edx, 1, "edx=1（lea edx,[esi+1]，esi=0）");
+    assert_eq!(c.borrow_stack, [1, -1], "栈参 (1,−1)");
+    assert_eq!(c.instance_slot, bc::LEND_INSTANCE_SLOT, "实例槽 [q+0x54]");
+    assert_eq!(c.instance_slot, 0x54);
+    assert_eq!(c.instance_read_site, 0x6f46_bd09);
+    assert_eq!(c.tag_getter_slot, 0x1c, "实例 vt slot7 tag getter");
+    assert_eq!(c.tag_getter_site, 0x6f46_bd1b);
+    assert_eq!(c.is_derived, 0x6f02_fbf0, "is-derived('Acrg')");
+    assert_eq!(c.is_derived_site, 0x6f46_bd22);
+    assert_eq!(c.refs_slot, 4, "[实例+4] 引用计数");
+    assert_eq!(c.refs_inc_site, 0x6f46_bd2b);
+    assert_eq!(c.refs_dec_site, 0x6f46_bd3b);
+    // 行为：tag 门通过→返实例（引用计数 inc/dec 对净不变）。
+    let o = bc::acrg_factory_instance_6f46bca0(0xb0_0000, bc::ABILITY_KEY_ACRG, 3);
+    assert_eq!(o.instance, 0xb0_0000, "tag 通过→返实例");
+    assert!(o.tag_ok);
+    assert_eq!(o.refs_after, 3, "inc→dec 对净不变");
+    assert!(!o.destroyed);
+    // refs 归零 ⇒ dec 触 vt slot0 析构（指针仍按 mov eax,esi 返回）。
+    let o = bc::acrg_factory_instance_6f46bca0(0xb0_0000, bc::ABILITY_KEY_ACRG, 0);
+    assert_eq!(o.instance, 0xb0_0000);
+    assert!(o.destroyed, "refs==0→析构站 0x6f46bd40/0x6f46bd44");
+    assert_eq!(o.refs_after, 0);
+    // tag 不符 ⇒ 返 0、不触计数（他键 'Xbli' 与 'Ablr' 两例）。
+    for other in [0x5862_6c69_u32, bc::ABILITY_KEY_ABLR] {
+        let o = bc::acrg_factory_instance_6f46bca0(0xb0_0000, other, 3);
+        assert_eq!(o.instance, 0, "tag≠'Acrg'→返 0");
+        assert!(!o.tag_ok);
+        assert_eq!(o.refs_after, 3, "不计引用计数");
+        assert!(!o.destroyed);
+    }
+    // 借出无实例（[q+0x54]==0）⇒ 返 0。
+    let o = bc::acrg_factory_instance_6f46bca0(0, bc::ABILITY_KEY_ACRG, 3);
+    assert_eq!(o.instance, 0);
+    assert!(!o.tag_ok);
+    // 摘要锚（G1 体档行）。
+    let st = ev5_static();
+    for anchor in [
+        "[PASS] G1.a 体长 68 条、体=[0x6f46bca0,0x6f46bd64)、末 ret",
+        "[PASS] G1.b E8 恰 1 站 0x6f4718cb（置位体）、E9 零",
+        "    0x6f46bce3: push dword ptr [eax + 0x70]",
+        "    0x6f46bcf0: call 0x6f038b20",
+        "    0x6f46bd09: mov ebx, dword ptr [eax + 0x54]",
+        "    0x6f46bd2b: inc dword ptr [ebx + 4]",
+        "    0x6f46bd22: call 0x6f02fbf0",
+    ] {
+        assert!(st.contains(anchor), "ev5 摘要缺锚：{anchor}");
+    }
+}
+
+/// C-B25：句柄表查找体 FUN_6f037350（G2 体级）＝bit31 双表／条目边界／−2 哨兵
+/// ／+0x18 tag 门；行为面与单源句柄层对拍。
+#[test]
+fn w5_handle_table_dual_bit31() {
+    assert_eq!(bc::FN_HANDLE_RESOLVE_6F037350, 0x6f03_7350);
+    assert_eq!(bc::HANDLE_RESOLVE_BODY, (0x6f03_7350, 0x6f03_73be));
+    assert_eq!(bc::HANDLE_RESOLVE_INSNS, 47);
+    assert_eq!(bc::HANDLE_RESOLVE_E8_CALLERS, 1064, "全库最热句柄原语");
+    assert_eq!(bc::HANDLE_RESOLVE_E9_TAILS, 8);
+    assert_eq!(bc::HANDLE_TABLE_SINGLETON, 0x6fbe_40a8);
+    assert_eq!(bc::HANDLE_MAIN_TABLE_SLOT, 0xc);
+    assert_eq!(bc::HANDLE_MAIN_CAP_SLOT, 0x1c);
+    assert_eq!(bc::HANDLE_REV_TABLE_SLOT, 0x2c);
+    assert_eq!(bc::HANDLE_REV_CAP_SLOT, 0x3c);
+    assert_eq!(bc::HANDLE_ENTRY_STRIDE, 8);
+    assert_eq!(bc::HANDLE_ENTRY_OBJECT_SLOT, 4);
+    assert_eq!(bc::HANDLE_DELETED_SENTINEL, -2);
+    assert_eq!(bc::HANDLE_TAG_SLOT, 0x18);
+    assert_eq!(bc::HANDLE_BIT31_MASK, 0x8000_0000);
+    assert_eq!(bc::HANDLE_REV_INDEX_MASK, 0x7fff_ffff);
+    assert_eq!(bc::HANDLE_HIT_TAIL_SITES, [0x6f03_73a7, 0x6f03_73ba]);
+    // 单源对拍：共用句柄层常量 vs 本站级登记（同一 FUN_ 两层不各立数）。
+    assert_eq!(hp::POOL_VA, bc::HANDLE_TABLE_SINGLETON);
+    assert_eq!(hp::POOL_LOW_TABLE_OFF as u32, bc::HANDLE_MAIN_TABLE_SLOT);
+    assert_eq!(hp::POOL_LOW_BOUND_OFF as u32, bc::HANDLE_MAIN_CAP_SLOT);
+    assert_eq!(hp::POOL_NEG_TABLE_OFF as u32, bc::HANDLE_REV_TABLE_SLOT);
+    assert_eq!(hp::POOL_NEG_BOUND_OFF as u32, bc::HANDLE_REV_CAP_SLOT);
+    assert_eq!(hp::SLOT_VALID, bc::HANDLE_DELETED_SENTINEL);
+    assert_eq!(hp::ENTRY_TAG_OFF as u32, bc::HANDLE_TAG_SLOT);
+    assert_eq!(hp::ENTRY_STRIDE as u32, bc::HANDLE_ENTRY_STRIDE);
+    assert_eq!(hp::RESOLVE_BODY_VA, bc::FN_HANDLE_RESOLVE_6F037350);
+    // 行为对拍：期望按登记位形独立推导（不含单源实现），逐例对比 resolve。
+    let low = [
+        (bc::HANDLE_DELETED_SENTINEL, 0x1000_u32),
+        (0, 0x2000),
+        (bc::HANDLE_DELETED_SENTINEL, 0x3000),
+    ];
+    let neg = [(bc::HANDLE_DELETED_SENTINEL, 0x4000_u32), (0, 0x5000)];
+    let pool = hp::HandlePool {
+        low: &low,
+        low_bound: 3,
+        neg: &neg,
+        neg_bound: 2,
+    };
+    let tag_of = |obj: u32| match obj {
+        0x1000 => 0x2b61_676c, // 'lga+'
+        0x2000 => 0x5862_6c69, // 'Xbli'
+        0x3000 | 0x4000 => bc::ABILITY_KEY_ACRG,
+        _ => 0x2b61_676c,
+    };
+    let expect = |handle: u32, tag: u32| -> u32 {
+        let (table, bound, idx) = if handle & bc::HANDLE_BIT31_MASK != 0 {
+            (
+                &neg[..],
+                2usize,
+                (handle & bc::HANDLE_REV_INDEX_MASK) as usize,
+            )
+        } else {
+            (&low[..], 3usize, handle as usize)
+        };
+        if idx >= bound {
+            return 0;
+        }
+        let (slot, obj) = table[idx];
+        if slot != bc::HANDLE_DELETED_SENTINEL || obj == 0 || tag_of(obj) != tag {
+            return 0;
+        }
+        obj
+    };
+    let cases = [
+        (0_u32, 0x2b61_676c_u32, "主表命中"),
+        (0, bc::ABILITY_KEY_ACRG, "主表 tag 不符"),
+        (1, 0x5862_6c69, "主表槽值≠−2"),
+        (2, bc::ABILITY_KEY_ACRG, "主表第三槽命中"),
+        (3, 0x2b61_676c, "主表越界（==cap）"),
+        (0x8000_0000, bc::ABILITY_KEY_ACRG, "bit31 选修订表命中"),
+        (0x8000_0001, 0x6000_0000, "修订表槽值≠−2"),
+        (0x8000_0002, 0x2b61_676c, "修订表越界（==cap）"),
+        (0x7fff_ffff, 0x2b61_676c, "无 bit31 大索引→主表越界"),
+        (0xffff_ffff, 0x2b61_676c, "bit31+全 1 索引→修订表越界"),
+        (0x8000_0000, 0x2b61_676c, "修订表 tag 不符"),
+    ];
+    for (handle, tag, label) in cases {
+        assert_eq!(
+            hp::resolve(&pool, &tag_of, handle, tag),
+            expect(handle, tag),
+            "句柄解析对拍（{label}）：handle={handle:#x} tag={tag:#x}"
+        );
+    }
+    // 修订表命中样例显式核（bit31 掩去后 idx=0）。
+    assert_eq!(
+        hp::resolve(&pool, &tag_of, 0x8000_0000, bc::ABILITY_KEY_ACRG),
+        0x4000
+    );
+    // 摘要锚（G2 体档行）。
+    let st = ev5_static();
+    for anchor in [
+        "[PASS] G2.a 体 47 条、体=[0x6f037350,0x6f0373be)、末 ret",
+        "    0x6f03735d: shr edi, 0x1f",
+        "    0x6f037364: cmp ecx, dword ptr [esi + 0x1c]",
+        "    0x6f03736c: cmp dword ptr [eax + ecx*8], -2",
+        "    0x6f037380: cmp edx, dword ptr [esi + 0x3c]",
+        "    0x6f037395: and ecx, 0x7fffffff",
+        "    0x6f0373a3: cmp dword ptr [ecx + 0x18], ebx",
+        "    0x6f0373ba: cmove eax, ecx",
+    ] {
+        assert!(st.contains(anchor), "ev5 摘要缺锚：{anchor}");
+    }
+}
+
+/// C-B26：槽17 参数面与包装调用顺序（G3 三件＋P.j 包装参数面精化）。
+#[test]
+fn w5_slot17_param_wrapper() {
+    assert_eq!(bc::FN_SLOT17_TAG_AGL_GETTER_6F0F2F20, 0x6f0f_2f20);
+    assert_eq!(bc::FN_SLOT17_TAG_AGA_GETTER_6F0F2F30, 0x6f0f_2f30);
+    assert_eq!(bc::FN_SLOT17_DISPATCH_6F0F2F00, 0x6f0f_2f00);
+    assert_eq!(bc::FN_SLOT17_EVENT_WALK_6F0F2E50, 0x6f0f_2e50);
+    assert_eq!(bc::SLOT17_Q_STORE_SLOT, 0x50);
+    assert_eq!(bc::SLOT17_DISPATCH_ARG_OFFSET, 0x108);
+    assert_eq!(bc::SLOT17_EVENT_JUMP_BASE, 0x6f0f_2ee8);
+    assert_eq!(bc::SLOT17_EVENT_JUMP_SITE, 0x6f0f_2e75);
+    assert_eq!(bc::SLOT17_EVENT_ARMS, 6);
+    assert_eq!(bc::SLOT17_PARAM_TAG_SLOTS, [0xc, 0x10], "参数对象 tag 槽对");
+    // 参数 tag 域与 q 初装同族（q 分配体写的正是这两槽）。
+    assert_eq!(bc::Q_INIT_TAGS[0].0, bc::SLOT17_PARAM_TAG_SLOTS[0]);
+    assert_eq!(bc::Q_INIT_TAGS[1].0, bc::SLOT17_PARAM_TAG_SLOTS[1]);
+    assert_eq!(bc::Q_INIT_TAGS[0].1, 0x2b61_676c, "'+agl'");
+    assert_eq!(bc::Q_INIT_TAGS[1].1, 0x2b61_6761, "'+aga'");
+    assert_eq!(bc::Q_INIT_TAGS[0].1, bc::CARRY_CTX_TAG_AGL);
+    assert_eq!(bc::Q_INIT_TAGS[1].1, bc::W3A_PARENT_TAG_AGA);
+    // 包装体四站序（getter→派发→getter→尾委托）。
+    assert_eq!(
+        bc::SLOT17_CALL_SITES,
+        [0x6f0f_3359, 0x6f0f_336a, 0x6f0f_3372, 0x6f0f_337a]
+    );
+    assert_eq!(bc::LEND_Q_VT_SLOT17, 0x6f0f_3350, "vt+0x44 包装体");
+    assert_eq!(bc::LEND_WRAPPER_TAIL_SITE, bc::SLOT17_CALL_SITES[3]);
+    assert_eq!(bc::FN_LEND_EVENT_CORE_6F0F3470, 0x6f0f_3470, "尾委托核");
+    // 调用序转录：存→条件派发→尾委托。
+    let p = bc::slot17_wrapper_6f0f3350(0x1111, 0x2222);
+    assert_eq!(p.agl, 0x1111, "[param+0xc]＝'+agl' 读值");
+    assert_eq!(p.stored, 0x1111, "[q+0x50]←agl");
+    assert_eq!(p.dispatch, Some([0x1111, 0]), "非零支栈参 (实例, 0)");
+    assert_eq!(p.aga, 0x2222, "[param+0x10]＝'+aga' 读值");
+    assert_eq!(p.tail_arg, 0x2222, "尾委托 push [param+0x10]");
+    let p0 = bc::slot17_wrapper_6f0f3350(0, 0x2222);
+    assert_eq!(p0.stored, 0);
+    assert_eq!(p0.dispatch, None, "零支 je 0x6f0f336f 跳过派发壳");
+    assert_eq!(p0.tail_arg, 0x2222, "零支仍走尾委托");
+    // 派发壳：零→ret 8 直回；非零→+0x108 尾跳事件表遍历体。
+    assert_eq!(bc::slot17_dispatch_6f0f2f00(0), None);
+    assert_eq!(bc::slot17_dispatch_6f0f2f00(0x1000), Some(0x1108));
+    // 摘要锚（G3 三件＋P.j）。
+    let st = ev5_static();
+    for anchor in [
+        "[PASS] G3.a 0x6f0f2f00 体 11 条、末 ret 8",
+        "    0x6f0f2f0a: add eax, 0x108",
+        "    0x6f0f2f13: jmp 0x6f0f2e50",
+        "[PASS] G3.c 0x6f0f2f20 体 2 条 = mov eax,[ecx+0xc]; ret",
+        "[PASS] G3.d 0x6f0f2f30 体 2 条 = mov eax,[ecx+0x10]; ret",
+        "    0x6f0f335e: mov dword ptr [esi + 0x50], eax",
+        "    0x6f0f3363: je 0x6f0f336f",
+        "    0x6f0f3372: call 0x6f0f2f30",
+        "    0x6f0f337a: call 0x6f0f3470",
+        "[PASS] G3.e 0x6f0f2e50 规范入口（前字节 0xCC）＋事件跳表站",
+    ] {
+        assert!(st.contains(anchor), "ev5 摘要缺锚：{anchor}");
+    }
+}
+
+/// C-B27：bit15 渲染消费转发壳定谳（G4：本体为壳，真消费体＝FUN_6f73f140）。
+#[test]
+fn w5_bit15_render_forward() {
+    assert_eq!(bc::FN_UPLOAD_SINK_6F770710, 0x6f77_0710);
+    assert_eq!(bc::BIT15_RENDER_FORWARD_BODY, (0x6f77_0710, 0x6f77_072e));
+    assert_eq!(bc::FN_UPLOAD_SINK_6F770710, bc::BIT15_RENDER_FORWARD_BODY.0);
+    assert_eq!(bc::BIT15_RENDER_FORWARD_INSNS, 12);
+    assert_eq!(bc::BIT15_RENDER_STACK_ARGS, 3, "ret 0xc＝3 栈参透传");
+    assert_eq!(
+        bc::BIT15_RENDER_FORWARD_SITES,
+        [0x6f77_071e, 0x6f77_0725],
+        "call 世界帧 ctx getter／call 真消费体"
+    );
+    assert_eq!(bc::FN_WORLD_FRAME_IMAGE_CTX_6F771060, 0x6f77_1060);
+    assert_eq!(bc::FN_BIT15_RENDER_BODY_6F73F140, 0x6f73_f140);
+    assert_eq!(
+        bc::BIT15_RENDER_CALLER_SITE,
+        0x6f233_de1,
+        "唯一 E8 站∈FUN_6f233dc0 上传体"
+    );
+    assert_eq!(bc::FN_TERRAIN_UPLOAD_6F233DC0, 0x6f23_3dc0);
+    // 归属翻面：壳体≠深体（两 VA 相异、壳体 12 条 ret 0xc 不承载四角表深体）。
+    assert_ne!(
+        bc::FN_UPLOAD_SINK_6F770710,
+        bc::FN_BIT15_RENDER_BODY_6F73F140
+    );
+    assert_eq!(
+        bc::FN_BIT15_RENDER_BODY_6F73F140 & 0xffff,
+        0xf140,
+        "真消费体址页内偏移（壳内 call 目标原值）"
+    );
+    // 摘要锚（G4 体档行）。
+    let st = ev5_static();
+    for anchor in [
+        "[PASS] G4.a 体 12 条、末 ret 0xc",
+        "[PASS] G4.b E8 恰 1 站 0x6f233de1（=FUN_6f233dc0 上传体内；e0259 §224 链 ✓）",
+        "    0x6f77071e: call 0x6f771060",
+        "    0x6f770725: call 0x6f73f140",
+        "    0x6f77072b: ret 0xc",
+    ] {
+        assert!(st.contains(anchor), "ev5 摘要缺锚：{anchor}");
+    }
+}
+
+/// C-B28：P 九件复钉（站级）＋三则勘误候选（FUN_6f1c3330 归并形／T 原语软加核
+/// 站／kind 臂序 K1）＋q 域三件＋十六分支转移表机械对拍。
+#[test]
+fn w5_p_reconfirm_and_errata() {
+    // ①哈希向量面：种子／LUT 站（产品实现单源＝attack_tail_slots::hash_4cc）。
+    assert_eq!(bc::FN_HASH_4CC_6F17A710, 0x6f17_a710);
+    assert_eq!(bc::HASH_4CC_BODY, (0x6f17_a710, 0x6f17_a75d));
+    assert_eq!(bc::HASH_4CC_INSNS, 31);
+    assert_eq!(bc::HASH_4CC_SEED_A, 0x7fed_7fed);
+    assert_eq!(bc::HASH_4CC_SEED_B, 0xeeee_eeee);
+    assert_eq!(bc::HASH_4CC_LUT_ADDR, 0x6f96_4420);
+    assert_eq!(bc::HASH_4CC_LUT_SITES, [0x6f17_a735, 0x6f17_a73c]);
+    assert_eq!(
+        attack_tail_slots::HASH_4CC_LUT_VA,
+        bc::HASH_4CC_LUT_ADDR,
+        "LUT 址单源对拍"
+    );
+    assert_eq!(attack_tail_slots::HASH_4CC_LUT.len(), 16, "16×int LUT");
+    // ②槽记录访问器＋归并形精化勘误候选（e0165 L41）。
+    assert_eq!(bc::FN_SLOT_RECORD_ACCESSOR_6F1C3330, 0x6f1c_3330);
+    assert_eq!(bc::SLOT_RECORD_BASE, 0x58);
+    assert_eq!(bc::SLOT_RECORD_STRIDE, 4);
+    assert_eq!(bc::SLOT_RECORD_BODY_END, 0x6f1c_333e, "真体末址");
+    assert_eq!(bc::SLOT_RECORD_SUCCESSOR, 0x6f1c_3340, "后继独立体");
+    assert_eq!(
+        bc::SLOT_RECORD_BODY_END + 2,
+        bc::SLOT_RECORD_SUCCESSOR,
+        "int3 填充 2B"
+    );
+    // ③T 原语位构造＋软加核站。
+    assert_eq!(bc::FN_ANGLE_TO_WORLD_6F7203E0, 0x6f72_03e0);
+    assert_eq!(bc::ANGLE_WORLD_BODY, (0x6f72_03e0, 0x6f72_0407));
+    assert_eq!(bc::ANGLE_WORLD_INSNS, 16);
+    assert_eq!(bc::ANGLE_WORLD_OR_IMM, 0x11e00);
+    assert_eq!(bc::ANGLE_WORLD_SHIFT, 0xe);
+    assert_eq!(bc::ANGLE_WORLD_CONST_CELL, 0x6fbe_de8c);
+    assert_eq!(bc::FN_SOFT_ADD_CORE_6F0529D0, 0x6f05_29d0);
+    // ④十六分支转移表：摘要机械对拍（不手抄）。
+    let st = ev5_static();
+    let parsed = parse_ipse_branches(&st);
+    assert_eq!(parsed.len(), 16, "摘要十六分支");
+    assert_eq!(bc::IPSE_BRANCH_TABLE, parsed.as_slice(), "键对→callee 全表");
+    assert_eq!(bc::IPSE_BODY, (0x6f10_2450, 0x6f10_266f));
+    assert_eq!(bc::IPSE_INSNS, 211);
+    assert_eq!(bc::IPSE_DEFAULT_SITE, 0x6f10_2668);
+    assert_eq!(
+        bc::FN_LEND_MISS_FALLBACK_6F102450,
+        bc::IPSE_BODY.0,
+        "缺省槽同体"
+    );
+    // 键对唯一（同键对不重复登记）＋查询面。
+    let mut pairs: Vec<(u32, u32)> = bc::IPSE_BRANCH_TABLE
+        .iter()
+        .map(|(a, b, _)| (*a, *b))
+        .collect();
+    pairs.sort_unstable();
+    pairs.dedup();
+    assert_eq!(pairs.len(), 16, "十六键对互异");
+    assert_eq!(
+        bc::ipse_target_6f102450(0x5e61_6466, 0x5e61_6466),
+        Some(0x6f0f_b7a0),
+        "'fda^'/'fda^'"
+    );
+    assert_eq!(
+        bc::ipse_target_6f102450(0x5e6c_6973, 0x606c_6b6c),
+        Some(0x6f0f_b500),
+        "'sil^'/'lkl`'"
+    );
+    assert_eq!(
+        bc::ipse_target_6f102450(0x5e6c_6973, 0x6072_636d),
+        None,
+        "缺省臂"
+    );
+    assert_eq!(
+        u32::from_le_bytes(*b"fda^"),
+        0x5e61_6466,
+        "键族打包形＝小端原文（与 BE 打包能力键不同族）"
+    );
+    // ⑤q 域三件（分配／tag 写／处理器三臂）。
+    assert_eq!(bc::Q_ALLOC_BODY, (0x6f03_a170, 0x6f03_a20f));
+    assert_eq!(bc::Q_ALLOC_INSNS, 54);
+    assert_eq!(bc::Q_FREE_CHAIN_SLOT, 0x14, "自由链头 [容器+0x14]");
+    assert_eq!(bc::Q_COUNT_SLOT, 0x18);
+    assert_eq!(bc::Q_LIVE_SLOT, 0x1c);
+    assert_eq!(
+        bc::Q_ALLOC_SITES,
+        [0x6f03_a1a9, 0x6f03_a1cb, 0x6f03_a1d3, 0x6f03_a1d8]
+    );
+    assert_eq!(bc::LEND_Q_VT, 0x6f95_288c, "新 q vt");
+    assert_eq!(bc::Q_HIT_INSNS, 16);
+    assert_eq!(bc::Q_HIT_TAG_SLOT, 0x10);
+    assert_eq!(bc::Q_HIT_SOURCE_SLOT, 4);
+    assert_eq!(bc::Q_HIT_CALL_SITE, 0x6f03_a76d);
+    assert_eq!(bc::Q_HIT_TAG_WRITE_SITE, 0x6f03_a779);
+    assert_eq!(bc::FN_LEND_HIT_BODY_6F03A760, 0x6f03_a760);
+    assert_eq!(bc::FN_LEND_Q_FREE_POP_6F03A170, bc::Q_ALLOC_BODY.0);
+    // ⑥处理器 kind 臂序（K1 勘误候选：首支=kind1）。
+    assert_eq!(
+        bc::SLOT17_EVENT_KIND_ARMS,
+        [(1, 0x6f03_0831), (2, 0x6f03_0804), (3, 0x6f03_07ff)]
+    );
+    assert_eq!(bc::FN_LEND_EVENT_HANDLER_6F0307E0, 0x6f03_07e0);
+    assert_eq!(bc::FN_KIND1_RECYCLE_6F02F0E0, 0x6f02_f0e0, "kind1 回收臂");
+    assert_eq!(bc::SLOT17_EVENT_KIND_ARMS[0].1, 0x6f03_0831, "kind1 臂站");
+    assert_eq!(bc::KIND1_SENTINEL_VALUE, 0x4019_0064);
+    assert_eq!(bc::KIND1_SENTINEL_SITE, 0x6f02_f0f9);
+    assert_eq!(bc::KIND1_SENTINEL_SLOTS, [0x6fb5_973c, 0x6fb5_9744]);
+    assert_eq!(bc::KIND1_DISARM_SITE, 0x6f02_f12e);
+    assert_eq!(bc::FN_MOUNT_CORE_6F038110, 0x6f03_8110);
+    assert_eq!(
+        bc::SLOT17_EVENT_KIND_ARMS[2].1,
+        0x6f03_07ff,
+        "kind3 尾跳挂接"
+    );
+    assert_eq!(bc::FN_Q_INSTANCE_WRITE_6F03AA50, 0x6f03_aa50);
+    // 摘要锚（P 节体档行＋K1 判读）。
+    for anchor in [
+        "[PASS] P.a 哈希核 31 条、种子/LUT 站复钉（e0257 增补七）",
+        "    0x6f17a714: mov esi, 0x7fed7fed",
+        "    0x6f17a71a: mov edi, 0xeeeeeeee",
+        "    0x6f17a735: mov ecx, dword ptr [ecx*4 + 0x6f964420]",
+        "    0x6f17a73c: sub ecx, dword ptr [eax*4 + 0x6f964420]",
+        "[PASS] P.c 槽访问器 6 条＝[ecx+idx*4+0x58] ret 4（e0213 复钉）",
+        "[PASS] P.c2 e0165 L41",
+        "后继独立体 0x6f1c3340（[ecx+8]+idx*4 访问器）",
+        "[PASS] P.e T 原语 16 条",
+        "软加核 0x6f0529d0 站新增",
+        "[PASS] P.f q 分配 54 条",
+        "    0x6f03a1e7: mov dword ptr [eax + 0xc], 0x2b61676c",
+        "    0x6f03a1ee: mov dword ptr [eax + 0x10], 0x2b616761",
+        "[PASS] P.g hit 16 条",
+        "[PASS] P.h 十六分支 16 支（键对+call 目标机械提取）",
+        "[PASS] P.i 处理器 41 条三支",
+        "首支=kind1→0x6f030831 call 0x6f02f0e0",
+        "哨兵写 [0x6fb5973c]=0x40190064/[0x6fb59744]=实例",
+        "FUN_6f038110(实例,0) 卸挂接",
+        "0x6f03aa50 复钉＝[q+0x54] 实例写站、非零 inc [实例+4]",
+        "[PASS] P.j slot17 包装 21 条",
+    ] {
+        assert!(st.contains(anchor), "ev5 摘要缺锚：{anchor}");
+    }
+}
+
+/// C-B29：键三件数据面身份（'Babr' 荒芜光环 buff＋'Ablr'/'Acrg' 零命中负结论
+/// 带界＋'ACrg' 变体注记）。
+#[test]
+fn w5_key_data_plane() {
+    // 键值形：三键＝getter imm 原值（BE 打包，与十六分支 LE 打包不同族）。
+    assert_eq!(bc::ABILITY_KEY_BABR, u32::from_be_bytes(*b"Babr"));
+    assert_eq!(bc::ABILITY_KEY_ABLR, u32::from_be_bytes(*b"Ablr"));
+    assert_eq!(bc::ABILITY_KEY_ACRG, u32::from_be_bytes(*b"Acrg"));
+    // 'Babr' 数据面定谳＝不死族荒芜光环 buff（AbilityBuffData row Y104）。
+    assert_eq!(bc::BABR_BUFF_ROW, 104);
+    assert_eq!(bc::BABR_ALIAS, "Babr");
+    assert_eq!(bc::BABR_CODE, "Babr");
+    assert_eq!(bc::BABR_COMMENTS, "AuraBlightRegen");
+    assert_eq!(bc::BABR_SORT, "unit");
+    assert_eq!(bc::BABR_RACE, "undead");
+    assert_eq!(bc::BABR_SPELLDETAIL, "2");
+    assert_eq!(
+        bc::BABR_BUFF_ART,
+        "ReplaceableTextures\\CommandButtons\\BTNRegenerationAura.blp"
+    );
+    assert_eq!(
+        bc::BABR_TARGET_ART,
+        "Abilities\\Spells\\Other\\GeneralAuraTarget\\GeneralAuraTarget.mdl"
+    );
+    assert_eq!(bc::BABR_TARGET_ATTACH, "origin");
+    assert_eq!(bc::BABR_BUFF_TIP, "荒芜光环");
+    assert!(bc::BABR_BUFF_UBERTIP.starts_with("该单位处在荒芜光环的作用之下"));
+    // 'ACrg' 变体＝不同 4CC（不得混同）。
+    assert_eq!(bc::ABILITY_KEY_ACRG_VARIANT, u32::from_be_bytes(*b"ACrg"));
+    assert_ne!(bc::ABILITY_KEY_ACRG, bc::ABILITY_KEY_ACRG_VARIANT);
+    assert_eq!(bc::ABILITY_KEY_ACRG_VARIANT, 0x4143_7267);
+    assert_eq!(bc::ABILITY_KEY_ACRG, 0x4163_7267);
+    assert_eq!(bc::ACRG_VARIANT_ROW, 446);
+    assert_eq!(bc::ACRG_VARIANT_ALIAS, "ACrg");
+    assert_eq!(bc::ACRG_VARIANT_CODE, "ANrf");
+    assert_eq!(bc::ACRG_VARIANT_COMMENTS, "Rain of Fire (creep,greater)");
+    assert_eq!(bc::ACRG_VARIANT_RACE, "creeps");
+    assert_eq!(bc::ACRG_VARIANT_NAME, "火焰雨");
+    assert_eq!(bc::ACRG_VARIANT_TIP, "火焰雨(|cffffcc00F|r)");
+    // 负结论检索范围：23 生效成员名面机械对拍（'Ablr'/'Acrg' 零命中的界）。
+    let slk = ev5_slk();
+    let members = parse_effective_members(&slk);
+    assert_eq!(members.len(), 23, "effective 生效成员恰 23 件");
+    let got: Vec<&str> = members.iter().map(|s| s.as_str()).collect();
+    assert_eq!(got.as_slice(), &bc::ABILITY_KEY_SCAN_MEMBERS[..]);
+    assert!(
+        bc::ABILITY_KEY_SCAN_MEMBERS.contains(&"Units\\AbilityBuffData.slk"),
+        "'Babr' 阳性对照件在界内"
+    );
+    assert_eq!(bc::ABILITY_KEY_SCAN_FILTER, "ability|buff|worldeditstrings");
+    // 摘要锚（SLK 探针 C 节）。
+    for anchor in [
+        "[PASS] C2 阳性对照 'Babr' 命中＝SLK row 1＋TXT 2（检索通道有效）",
+        "X1=Babr X2=Babr X3=AuraBlightRegen",
+        "X7=unit X8=undead",
+        "Buffart=ReplaceableTextures\\CommandButtons\\BTNRegenerationAura.blp",
+        "Bufftip=荒芜光环",
+        "'Ablr' 0x41626c72：0 命中",
+        "'Acrg' 0x41637267：0 命中",
+        "[PASS] C5 'Ablr' 名面零命中（负结论带界＝全部 effective 名面件）",
+        "[PASS] C6 'Acrg' 名面零命中（负结论带界＝全部 effective 名面件）",
+        "[PASS] C7 变体 'ACrg' AbilityData row 在档",
+        "扫描件数=23（effective 胜出读取；名面=路径含 ability|buff|worldeditstrings 的 .slk/.txt）",
+    ] {
+        assert!(slk.contains(anchor), "ev5 slk 摘要缺锚：{anchor}");
+    }
+}
