@@ -3251,3 +3251,62 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **⑤装载体负结论**＝0x6fb66248 21 条目统一两步形（Storm!401 分配＋单 ctor；19 枚 ctor；entry[0]=4 条 thunk→0x6f0a9560）；全 21 体零锚原语（0x6f0bd8a0）零尺寸原语＝缺省装载体无锚语义；「顶中居中」机制面＝装载体外沿留收窄；0x6fb66230＝finder① 缺省表非全零（EV7「空表」读法修＝K18）。
 - **落码契约 H1–H6**（槽14 门与捕获链修面／树走查触发链注记／254B 表 selector−2 界与四臂全表／cookie 核非功能注记／点管线基矩阵承载／装载体负结论注记）交纯消费写码窗。勘误候选 K18（0x6fb66230 非全零＋254B→255B extent）。沿留＝[ebp-0x1a0..] 头段装载源逐站／FUN_6f0ba100 52 虚表逐类与槽位／四查询体逐式／254B 业务名（字符串域）／「顶中居中」机制面／FUN_6f0a9560 体级等（全列在 e0333.md 增补节）。
 - **验证**＝探针实跑 115/115；摘要双跑同哈希＋--check 一致；evidence_index_format 主目录实跑全绿（读数见任务记录）；全量未跑（多窗口令 2026-12-05；纯取证零 crates/ 无验证门）。
+## R179（2026-12-08 Q8B-EV4 对局线纯取证窗：E-0319 增补（Q8B-EV4）＝增补（Q8B-EV3，R168）沿留六组
+  定谳＝①路径检查器 FUN_6f1e2580 参旗语义②容器与装载六件③FUN_6f21ae40 arg≠0 unlink 宿主与 vt 槽0
+  委托④泵链被调六件⑤借出链上游四件⑥FUN_6f310f50 共享体；BNet 动态 tag 运行期值域他机项维持登记；
+  零桥探针 58/58 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/、零新 E-ID）
+- **①路径检查器 FUN_6f1e2580 参旗语义**＝473B/132 条 cdecl ret 0x10：ecx=源路径/edx=目的缓冲，
+  栈参 p1=容量/p2=[ebp+0xc] 尾反斜杠旗/p3=[ebp+0x14] 规范化对象源旗/p4=[ebp+0x10] 存在性检查旗；
+  体序＝null/空串拒→危险串自检两道（FUN_6f81915a ":" 0x6f9670d0→".." 0x6f962f38，检查器本体自含
+  ＝EV2 A5「危险串属 SaveGame 预检非检查器」并叙再勘候选）→strncpy 0x104→FUN_6f1e77e0 相对路径
+  补基门（==0 支取 [CGameState+0x30]+0x24 串为基经 FUN_6f154050/6f1fb720/6f1205d4 拼前缀）→
+  FUN_6f2a2070 规范化→p2 补 `\\`→FUN_6f153f60/6f12063a 装规范化对象→p3 选终拷源→p4 存在性双形
+  （FUN_6f156550 尾反斜杠形/FUN_6f156850，neg/sbb/inc 布尔）；六站参元组旗语义重解读（LoadGame
+  (0,1,0)/Exists·Copy (0,0,1)/Remove·Rename#1 (1,1,1)/Rename#2 (1,0,1)/SaveGame (0,0,0)＝存在性归
+  FUN_6f1cabf0 链）。
+- **②容器与装载六件**＝FUN_6f22e5c0 67B 槽回收循环（slot{+0 node,+4 enc_next}）／FUN_6f222f30 268B
+  find-by-name（[容器+0x24]==-1 未建表哨兵→Storm!#590 hash→mask→[容器+0x1c] 桶数组 idx*12+8 链头→
+  node+4==hash∧FUN_6f120682(#509) 比对 [node+0x18]）／FUN_6f220b20 174B record 建+名（FUN_6f21c100
+  哈希插入→[node+4]=hash→[node+0x18]=intern 0xacf）／FUN_6f04d490 48B store 读 u32 出参形（E-0210
+  job-f 引）／FUN_6f1fc580 234B 计数前缀条目装载（count>0xffff0 毒化 [store+0x14]=limit+1；FUN_6f04dcb0
+  读名→FUN_6f221180 find-or-create→FUN_6f206b10 payload）／FUN_6f120694 6B 导入桩 jmp [0x6f94e6c0]
+  ＝Storm!#590（E-0304/E-0149 引）＝**Q8C ①「串 dup」勘误候选**（FUN_6f220b20 元组=(hash,name,0,0)）；
+  共同调用者面＝FUN_6f1fbe80（EV2 A7 新格式支装载体）双消费 6f220b20/6f1fc580。
+- **③FUN_6f21ae40 宿主与委托**＝容器类 vt **0x6f96ffbc**（[vt-4]=COL 0x6fa762c4，四槽 slot0=
+  FUN_6f21b460/slot1=FUN_6f21b860/slot2=FUN_6f2082a0/slot3=FUN_6f20fcd0）；五调用站实参表＝
+  FUN_6f2038c0 push 1（vt 写站 reset/dtor 形）／FUN_6f204aa0 push 0／FUN_6f20bca0 8B 纯包装 push 0／
+  FUN_6f20fcd0 55B reset 体（=vt slot3 方法，[esi+0x24]=-1 哨兵）push 1／重载核 push 0——arg≠0
+  unlink 支宿主=FUN_6f2038c0＋FUN_6f20fcd0；vt 槽0 委托被调=**FUN_6f21b460**（35B：节点自身 vt
+  slot0(0) 递归→FUN_6f1205ce(node,0x6fb834b4,-2,0) 池归还；E8/E9=0、imm32 恰 vt 表项＝纯虚派发面）。
+- **④泵链被调六件**＝FUN_6f30b460 177B SaveComplete 站逐句（[rec+0x2e4]≠0→FUN_6f312740(rec+8,4)
+  PLAYING＋[rec+0x2dd]=0xff→清 2e0/2e4→事件域{名 0x6f986ac4/键 0x40090096/slot/参数/旧旗}→
+  FUN_6f30ada0；callers={FUN_6f30f0c8,FUN_6f310c80}）／FUN_6f3023c0 145B CTurnsSyncStore 构造（双 vt
+  0x6f973210→**0x6f986848**＋FUN_6f8409a0）／FUN_6f304920 14B 写 dword 薄转发（push [edx]→
+  FUN_6f04e1d0）／FUN_6f840bd0 100B 冲刷发送（**实测 [this] vt+0x24 槽**＝E-0231「[this+0x2b4]→vt+0x44」
+  勘误候选；头占位 +5；载荷>0x60 断言 Ordinal_465(0x57)；FUN_6f04efb0(0xe)→FUN_6f851e20）／
+  FUN_6f3041c0 131B 析构两段（0x6f973210→0x6f95211c，[+0xc]≠-1 条件清理）／FUN_6f3130c0＝E-0219
+  增补二 asm 全解在档命中即引（关键站钉 0x17ab/6f3131a0/6f025d00/6f3071d0/+0x1c64）。
+- **⑤借出链上游四件**＝FUN_6f214c20 6B tag getter `mov eax,0x6763636d;ret`＝**'gccm'**（BE 读序对合
+  'Acrg'→0x41637267；callers={6f1b93b0,6f1bdc80,6f1c12d0×3}）；FUN_6f0219f0/FUN_6f02fbf0＝E-0239/
+  E-0215 在档命中即引（本窗身份钉 [0x6fbb82bc]/FUN_6f17a710/0x2b616761/尾跳 6f02fc20）；**FUN_6f038b20
+  96B 体级补全**（+agl 栈上下文 {+0='lga+' 0x2b61676c,+4=tag,+0xc=FUN_6f038a60 结果,+0x10=域对象,
+  +0x24/+0x28=-1}）＝FUN_6f1c12d0 惰建链体级闭合。
+- **⑥FUN_6f310f50**＝498B/110 条提供者 0x1f 回灌逐句（双预算门 [rec+0x2ec]/[esi+0x13d0（slot0 形
+  sete→imul 0x3fc 偏移）/0xfd4；vt+0x24 读出→游标门 [esi+0x2244]→FUN_6f30c560 归一槽→差量装记录→
+  vt+0x1c 槽7 通知→FUN_6f30ba60(session,0x1f,&rec,mode 2)；E-0231 读法对拍全符；**唯一入口=E9 尾跳
+  0x6f3124ba∈FUN_6f312490**）。
+- 落码契约 C25–C30 交纯消费写码窗；勘误候选两则（Q8C「串 dup」/E-0231「vt+0x44」）旧证原文不动。
+- 取证件＝零桥探针 evidence/parsers/probe_e0319q8d_ev4_static.py（58/58 PASS；首跑 48/50 两红自纠
+  ＝哨兵扫描换 vt 锚定猎取（C7 41 24 形独站 0x6f212490 非 容器 ctor／活 vt 站扫描定位 0x6f96ffbc）＋
+  FUN_6f0219f0 钉值改 AGILE 表站／arg 提取器内存 dst 跳过与回走序首修正实录）→摘要
+  evidence/summaries/e0319q8d-ev4-static.txt（48,903 B，sha256
+  f6500c300c07c52bb4055ef8977b74468976c509862f0d8cb6a809a10f3acab6，--check 三跑一致）；EV2
+  0dd3b7c4…f27801/Q8C ae3a6b54…cc20c3 盘面复验一致（B0 机械钉）；查库命中即引＝E-0319 本档四节＋
+  E-0328/E-0231 事实F3·F4·H＋e0231-tickdownstream＋E-0219 增补二＋E-0210 读原语族＋E-0304/E-0149＋
+  E-0239/E-0215/E-0211 增补Z/E-0245 §33/R166（零重复取证）。
+- 验证＝探针 58/58＋摘要三跑同哈希；零 crates/ 触碰、零 REA job、零 War3.exe 启动/attach、零运行期
+  探针。全量未跑（多窗口令 2026-12-05）。任务记录＝.zcode/plans/battle-q8b-ev4-20261208.md。
+- 号位史＝开工（HEAD=4b9897d1 末节 R175）初认 R176，班中 BLIGHT-W4 1baae3dd＝R176（09:59）＋
+  TIMER-EV3 6233232e＝R177（10:17）＋HUD-EV8 2b9cb03a＝R178（10:23）三相相继先落保号，本窗三轮
+  让号实取 R179（blob 构造前重读 HEAD=2b9cb03a 末节=178 核定；认领未落任何提交＝让号干净）；
+  他窗在途件（FHDRV-EV3 写码窗）零触碰零卷入。
