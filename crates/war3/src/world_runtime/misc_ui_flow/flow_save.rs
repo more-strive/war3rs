@@ -1057,3 +1057,205 @@ impl CheatState {
         Some(effective)
     }
 }
+
+// ===== C25：路径检查器 FUN_6f1e2580 参旗语义（E-0319 增补 Q8B-EV4 §①）=====
+// 473B/132 条 cdecl `ret 0x10`：ecx=源路径／edx=目的缓冲；栈参 p1=[ebp+8]=容量、
+// p2=[ebp+0xc]=尾反斜杠旗、p3=[ebp+0x14]=规范化对象源旗、p4=[ebp+0x10]=存在性检查旗。
+// 六站参元组旗语义重解读（Q8C B8 元组）随定谳落码。
+
+/// 六站路径检查容量实参（p1=`[ebp+8]`，恒 0x104）。
+pub const PATH_CHECK_CAP: u32 = 0x104;
+
+/// 检查器本体危险串自检两道体序（EV4 §①：FUN_6f81915a edx=`0x6f9670d0` `":"` →
+/// `0x6f962f38` `".."`，命中即拒）。EV4 定谳＝检查器本体自含两道——EV2 A5「危险串属
+/// SaveGame 预检非检查器」并叙再勘候选（归归属窗复核；拒面行为两读法一致）。
+pub const PATH_CHECK_DANGER_ORDER: [(&str, u32); 2] = [(":", 0x6f967_0d0), ("..", 0x6f962_f38)];
+
+/// FUN_6f1e2580 参旗语义（`ret 0x10` 四栈参；寄存器对 ecx=源/edx=目的）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PathCheckFlags {
+    /// p1=`[ebp+8]` 终拷容量（FUN_6f120634 cap）。
+    pub capacity: u32,
+    /// p2=`[ebp+0xc]` 尾反斜杠旗（≠0：strlen<0x103∧末字符≠0x5c→补 `\`）。
+    pub trailing_backslash: bool,
+    /// p3=`[ebp+0x14]` 规范化对象源旗（≠0 终拷源=规范化对象）。
+    pub normalized_source: bool,
+    /// p4=`[ebp+0x10]` 存在性检查旗（≠0：存在性双形查询，0→拒）。
+    pub existence_check: bool,
+}
+
+/// 六站参元组表 `(native 名, (p2,p3,p4))`；p1 恒 [`PATH_CHECK_CAP`]。EV4 §① 六站
+/// 重解读：LoadGame＝规范化对象源、无尾反斜杠、无存在性；SaveGameExists/Copy＝原始
+/// 缓冲源＋存在性；Remove/Rename#1＝尾反斜杠（目录形）＋规范化＋存在性；SaveGame＝
+/// 全零（存在性归后续 FUN_6f1cabf0 存档链）。
+pub const PATH_CHECK_SITE_FLAGS: [(&str, [bool; 3]); 7] = [
+    ("LoadGame", [false, true, false]),
+    ("SaveGameExists", [false, false, true]),
+    ("RemoveSaveDirectory", [true, true, true]),
+    ("RenameSaveDirectory#1", [true, true, true]),
+    ("RenameSaveDirectory#2", [true, false, true]),
+    ("SaveGame", [false, false, false]),
+    ("CopySaveGame", [false, false, true]), // ×2 站（src/dst 各一）同参
+];
+
+/// p3 终拷源选择（`&buf-0x20c`／`&buf-0x108` 两缓冲，EV4 §① 体序⑧）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PathCheckDestSource {
+    /// p3≠0：FUN_6f153f60(&buf-0x20c,0x104)＋FUN_6f12063a 装的规范化对象。
+    NormalizedObject,
+    /// p3==0：FUN_6f2a2070 规范化后的中间缓冲。
+    IntermediateBuffer,
+}
+
+/// FUN_6f1e2580 决策结果（体序＝EV4 §① 十站）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PathCheckOutcome {
+    /// null/空串拒（`mov byte ptr [edi],0`＋eax=0；0x6f1e273d 站）。
+    NullOrEmpty,
+    /// 危险串自检命中（两道，体序 [`PATH_CHECK_DANGER_ORDER`]）。
+    DangerLiteral(&'static str),
+    /// p4 存在性双形深体未入档＝宿主显式输入缺失（沿留不猜；参数＝选中形 VA，
+    /// [`existence_probe_select`]）。
+    ExistenceUnresolved(u32),
+    /// p4 存在性查询返 0（neg/sbb/inc 布尔→0→eax=0 拒）。
+    ExistenceFail,
+    /// 全过 eax=1（0x6f1e2726）；终拷源＝p3 选源。
+    Accepted {
+        /// p3 选终拷源。
+        dest_source: PathCheckDestSource,
+    },
+}
+
+/// p4 存在性查询双形选择：p2≠0→FUN_6f156550（尾反斜杠形）；p2==0→FUN_6f156850。
+/// 双形深体未入档＝沿留（查询宿主显式输入）。
+pub fn existence_probe_select(trailing_backslash: bool) -> u32 {
+    if trailing_backslash {
+        0x6f15_6550
+    } else {
+        0x6f15_6850
+    }
+}
+
+/// FUN_6f1e2580 体序决策转录（EV4 §①）：
+/// ①null/空串拒→②危险串自检两道→③strncpy(&buf-0x518,src,0x104)（FUN_6f120634）→
+/// ④FUN_6f1e77e0 相对路径补基门（==0 支：FUN_6f1c2ec0()==0 时取 [CGameState+0x30]+0x24
+/// 路径串 FUN_6f0516f0 为基经 FUN_6f154050/6f1fb720/6f1205d4 拼前缀——callee 链深体
+/// 未入档＝`relative_base` 宿主显式输入，`None`＝非相对支）→⑤FUN_6f2a2070 规范化
+/// （cap 0x104→&buf-0x108）→⑥p2≠0 补 `\`（0x104 越界→FUN_6f771d5e）→⑦FUN_6f153f60
+/// ＋FUN_6f12063a 装规范化对象→⑧p3 选终拷源→⑨p4≠0 存在性双形→全过 eax=1。
+/// 拷贝/规范化/补基站为盘上缓冲机械面（决策无关），本转录承载门序与旗语义。
+pub fn path_check_walk(
+    source: Option<&str>,
+    flags: PathCheckFlags,
+    relative_base: Option<&str>,
+    exists_result: Option<bool>,
+) -> PathCheckOutcome {
+    // ①null/空串拒。
+    let Some(src) = source.filter(|s| !s.is_empty()) else {
+        return PathCheckOutcome::NullOrEmpty;
+    };
+    // ②危险串自检两道（先 ":" 后 ".."；命中即拒）。
+    for (lit, _) in PATH_CHECK_DANGER_ORDER {
+        if src.contains(lit) {
+            return PathCheckOutcome::DangerLiteral(lit);
+        }
+    }
+    // ③④⑤⑥⑦：strncpy→补基（`relative_base` 显式输入面）→规范化→p2 补 \→装对象。
+    let _ = relative_base;
+    // ⑧p3 选终拷源（决策面＝旗语义；缓冲机械面沿注）。
+    // ⑨p4≠0：存在性双形。
+    if flags.existence_check {
+        match exists_result {
+            None => {
+                return PathCheckOutcome::ExistenceUnresolved(existence_probe_select(
+                    flags.trailing_backslash,
+                ));
+            }
+            Some(false) => return PathCheckOutcome::ExistenceFail,
+            Some(true) => {}
+        }
+    }
+    PathCheckOutcome::Accepted {
+        dest_source: if flags.normalized_source {
+            PathCheckDestSource::NormalizedObject
+        } else {
+            PathCheckDestSource::IntermediateBuffer
+        },
+    }
+}
+
+// ===== C29：借出链上游（E-0319 增补 Q8B-EV4 §⑤；FUN_6f1c12d0 惰建链体级闭合）=====
+
+/// gamecache 域 tag getter `FUN_6f214c20`（6B/2 条 `mov eax,0x6763636d; ret`）＝
+/// **'gccm'**（BE 读序惯形，对合 'Acrg'→0x41637267 BLIGHT-EV4 在档；
+/// callers={FUN_6f1b93b0,FUN_6f1bdc80,FUN_6f1c12d0×3}）。
+pub const GAMECACHE_TAG_GCCM: u32 = 0x6763_636d;
+/// tag getter 体 VA。
+pub const FN_GAMECACHE_TAG_GETTER: u32 = 0x6f21_4c20;
+
+/// 借出链上游钉值（EV4 §⑤；E-0239 事实2/4、E-0215 事实③、E-0245 §33/R166 在档命中即引）。
+pub mod borrow_chain {
+    /// AGILE 表查体 FUN_6f0219f0（97B/43 条；本窗身份钉）。
+    pub const FN_AGILE_LOOKUP: u32 = 0x6f02_19f0;
+    /// AGILE 表钉：`mov edi,[0x6fbb82bc]`。
+    pub const AGILE_TABLE_VA: u32 = 0x6fbb_82bc;
+    /// AGILE 表查内 `call FUN_6f17a710`。
+    pub const FN_AGILE_HASH: u32 = 0x6f17_a710;
+    /// 域对象槽（AGILE 节点 +0x70）。
+    pub const NODE_DOMAIN_OBJ: u32 = 0x70;
+    /// +agl 栈上下文构造体 FUN_6f038b20（96B/26 条 ret 4；EV4 §⑤ 体级补全）。
+    pub const FN_AGL_CONTEXT: u32 = 0x6f03_8b20;
+    /// +0xc 字段构造被调 FUN_6f038a60。
+    pub const FN_AGL_FIELD_C: u32 = 0x6f03_8a60;
+    /// 借出原语 FUN_6f1012b0（E-0245 §33/R166 在档）。
+    pub const FN_BORROW: u32 = 0x6f10_12b0;
+    /// is-derived 门 FUN_6f02fbf0（33B/11 条；本窗钉 `0x2b616761`＋尾跳 FUN_6f02fc20）。
+    pub const FN_IS_DERIVED_GATE: u32 = 0x6f02_fbf0;
+    /// is-derived 门 tag 钉。
+    pub const IS_DERIVED_TAG_PIN: u32 = 0x2b61_6761;
+    /// is-derived 门尾跳。
+    pub const IS_DERIVED_TAIL_JMP: u32 = 0x6f02_fc20;
+}
+
+/// FUN_6f038b20 +agl 栈上下文字段布局（EV4 §⑤ 体级补全；ret 4）。运行期值字段
+/// （+0xc＝FUN_6f038a60 结果、+0x10＝`[node+0x70]` 域对象）＝宿主显式输入。
+pub mod agl_context_layout {
+    /// +0 magic `'lga+'`（[`CAGENT_TAG_LGA_PLUS`]）。
+    pub const MAGIC: u32 = 0x00;
+    /// +4 tag（[`GAMECACHE_TAG_GCCM`]）。
+    pub const TAG: u32 = 0x04;
+    /// +0xc＝FUN_6f038a60 结果。
+    pub const FIELD_C: u32 = 0x0c;
+    /// +0x10＝域对象（param_1）。
+    pub const DOMAIN_OBJ: u32 = 0x10;
+    /// +0x14..+0x20 零域。
+    pub const ZERO_SPAN: (u32, u32) = (0x14, 0x20);
+    /// +0x24＝-1 哨兵。
+    pub const SENTINEL_A: u32 = 0x24;
+    /// +0x28＝-1 哨兵。
+    pub const SENTINEL_B: u32 = 0x28;
+}
+
+/// 借出链上游决策结果（EV4 §⑤ 链序）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BorrowChainOutcome {
+    /// AGILE 表查未命中（FUN_6f0219f0 零返；未命中支行为未入档＝沿留不猜）。
+    AgileMiss,
+    /// 命中：`[node+0x70]` 域对象 → FUN_6f038b20 +agl 上下文 → FUN_6f1012b0 借出。
+    Borrowed {
+        /// AGILE 节点域对象（+0x70）。
+        domain_obj: u32,
+    },
+}
+
+/// 借出链上游决策转录：`FUN_6f214c20()='gccm'` → FUN_6f0219f0(tag) AGILE 表查 →
+/// `[node+0x70]` 域对象 → FUN_6f038b20 +agl 栈上下文构造 → FUN_6f1012b0 借出。
+/// `agile_node_domain_obj`＝FUN_6f0219f0('gccm') 表查的节点域对象读数（宿主显式
+/// 输入；`None`＝表未命中）。is-derived 门 FUN_6f02fbf0 在借出面外侧翼（钉值在档
+/// [`borrow_chain::FN_IS_DERIVED_GATE`]）。
+pub fn borrow_chain_walk(agile_node_domain_obj: Option<u32>) -> BorrowChainOutcome {
+    match agile_node_domain_obj {
+        None => BorrowChainOutcome::AgileMiss,
+        Some(domain_obj) => BorrowChainOutcome::Borrowed { domain_obj },
+    }
+}

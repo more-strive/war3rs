@@ -1223,3 +1223,235 @@ fn q8b_ev2_save_cache_kernel_front_gates() {
         }]
     );
 }
+
+// ===== C26–C28/C30（E-0319 增补 Q8B-EV4 消费，2026-12-08 Q8B-W3 窗；R179 契约）=====
+
+/// C26：容器与装载六件（EV4 §②；摘要 B2 段 58/58）。
+#[test]
+fn e0319_q8b_ev4_c26_container_and_loading() {
+    use war3::world_runtime::cache_hashtable::container as ct;
+    // 布局：容器 {+0x1c 桶数组,+0x24 mask=-1 哨兵}／record {+4 hash,+0x18 intern 名}。
+    assert_eq!(ct::container_layout::BUCKETS, 0x1c);
+    assert_eq!(ct::container_layout::MASK, 0x24);
+    assert_eq!(ct::container_layout::MASK_UNBUILT, -1);
+    assert_eq!(ct::container_layout::BUCKET_STRIDE, 12);
+    assert_eq!(ct::container_layout::CHAIN_HEAD, 8);
+    assert_eq!(ct::record_layout::HASH, 0x4);
+    assert_eq!(ct::record_layout::INTERN_NAME, 0x18);
+    // FUN_6f120694＝Storm!#590 串哈希导入桩（6B jmp [0x6f94e6c0]；Q8C「串 dup」勘误
+    // 候选归归属窗，本模块按 EV4 定谳）；intern 族 507/509/释放 0xace。
+    assert_eq!(ct::STORM_HASH_STUB_VA, 0x6f12_0694);
+    assert_eq!(ct::STORM_HASH_IAT_SLOT, 0x6f94_e6c0);
+    assert_eq!(ct::INTERN_STORM_507_VA, 0x6f12_0688);
+    assert_eq!(ct::INTERN_RELEASE_VA, 0x6f12_05ce);
+    assert_eq!(ct::STRING_COMPARE_STORM_509_VA, 0x6f12_0682);
+    // find-by-name（FUN_6f222f30 268B/91 条 ret 4）门序：mask=-1 早退→hash&mask→
+    // 桶 idx*12+8 链头→链 walk（hash∧串比对）。
+    let buckets = vec![vec![(0xaau32, "camp".to_string())], Vec::new()];
+    assert_eq!(
+        ct::find_by_name_walk(-1, 0xaa, &buckets, |_| true),
+        ct::FindByNameOutcome::TableNotBuilt
+    );
+    assert_eq!(
+        ct::find_by_name_walk(1, 0xaa, &buckets, |n| n == "camp"),
+        ct::FindByNameOutcome::Hit { node_hash: 0xaa }
+    );
+    assert_eq!(
+        ct::find_by_name_walk(1, 0xaa, &buckets, |_| false),
+        ct::FindByNameOutcome::Miss
+    );
+    // 计数装载毒化形（FUN_6f1fc580 234B/78 条）：count>0xffff0 毒化 [store+0x14]=
+    // limit+1；越界门 pos>limit 早退。
+    assert_eq!(ct::COUNT_POISON_THRESHOLD, 0xffff0);
+    assert_eq!(
+        ct::count_load_walk(0xffff1, 0, 0x400),
+        ct::CountLoadOutcome::Poisoned {
+            count: 0xffff1,
+            poison_0x14: 0x401
+        }
+    );
+    assert_eq!(
+        ct::count_load_walk(2, 0x401, 0x400),
+        ct::CountLoadOutcome::PosOverLimit {
+            pos: 0x401,
+            limit: 0x400
+        }
+    );
+    assert_eq!(
+        ct::count_load_walk(2, 0, 0x400),
+        ct::CountLoadOutcome::Loaded { count: 2 }
+    );
+    // store 读 u32 出参形（FUN_6f04d490；E-0210 job-f 在档命中即引）。
+    assert_eq!(ct::STORE_READ_U32_VA, 0x6f04_d490);
+    // record 建+名 intern 决策（FUN_6f220b20 174B/58 条 ret 0x10）。
+    assert_eq!(
+        ct::record_create_intern(None, "n"),
+        ct::RecordInternAction::InternNew
+    );
+    assert_eq!(
+        ct::record_create_intern(Some("n"), "n"),
+        ct::RecordInternAction::KeepIntern
+    );
+    assert_eq!(
+        ct::record_create_intern(Some("o"), "n"),
+        ct::RecordInternAction::ReplaceIntern
+    );
+    // 槽回收循环（FUN_6f22e5c0 67B/29 条零 call；slot {+0 node,+4 enc_next} 编码链）。
+    assert_eq!(ct::slot_recycle_walk(3), 3);
+    assert_eq!(ct::slot_layout::NODE, 0);
+    assert_eq!(ct::slot_layout::ENC_NEXT, 4);
+}
+
+/// C27：容器类 vt 0x6f96ffbc 四槽＋FUN_6f21ae40 五站实参表（EV4 §③；摘要 B3 段）。
+#[test]
+fn e0319_q8b_ev4_c27_container_vt_and_clear() {
+    use war3::world_runtime::cache_hashtable::container as ct;
+    assert_eq!(ct::CONTAINER_VT, 0x6f96_ffbc);
+    assert_eq!(ct::CONTAINER_VT_COL, 0x6fa7_62c4);
+    assert_eq!(ct::SIBLING_VT, 0x6f96_ffd0);
+    assert_eq!(ct::SIBLING_VT_COL, 0x6fa7_664c);
+    let slots: [u32; 4] = ct::CONTAINER_VT_SLOTS.map(|(_, v)| v);
+    assert_eq!(slots, [0x6f21_b460, 0x6f21_b860, 0x6f20_82a0, 0x6f20_fcd0]);
+    // 五站实参表（EV4 §③；arg≠0 unlink 支＝FUN_6f2038c0/FUN_6f20fcd0 两站；
+    // arg==0 委托支＝FUN_6f204aa0/FUN_6f20bca0/重载核三站）。
+    let sites: Vec<(u32, u32)> = ct::CONTAINER_CLEAR_SITES
+        .iter()
+        .map(|(_, a, b)| (*a, *b))
+        .collect();
+    assert_eq!(
+        sites,
+        vec![
+            (0x6f20_38f8, 1),
+            (0x6f20_4ae7, 0),
+            (0x6f20_bca2, 0),
+            (0x6f20_fcd5, 1),
+            (0x6f21_a4bb, 0),
+        ]
+    );
+    assert_eq!(ct::UNLINK_ARM_HOSTS, ["FUN_6f2038c0", "FUN_6f20fcd0"]);
+    assert_eq!(
+        ct::DELEGATE_ARM_HOSTS,
+        ["FUN_6f204aa0", "FUN_6f20bca0", "FUN_6f21a330"]
+    );
+    assert_eq!(ct::CONTAINER_RESET_HOSTS.len(), 2);
+    // vt 槽0 委托＝FUN_6f21b460 纯虚面＋节点 vt slot0(0) 递归归还
+    // （FUN_6f1205ce(node,0x6fb834b4,-2,0)）。
+    assert_eq!(ct::POOL_RETURN_TAG, 0x6fb8_34b4);
+    assert_eq!(ct::POOL_RETURN_IDX, -2);
+    assert_eq!(ct::POOL_RETURN_FLAG, 0);
+    assert_eq!(
+        ct::container_clear_walk(1, 4),
+        ct::ContainerClearOutcome::Unlinked { entries: 4 }
+    );
+    assert_eq!(
+        ct::container_clear_walk(0, 4),
+        ct::ContainerClearOutcome::Delegated { returned: 4 }
+    );
+}
+
+/// C28：泵链被调六件（EV4 §④；E-0231 F3/H 对拍；摘要 B4 段）。
+#[test]
+fn e0319_q8b_ev4_c28_pump_callees() {
+    use war3::world_runtime::cache_hashtable::turnsync as ts;
+    // SaveComplete 事件域七字段（EV4 新录：事件名值/旧旗清前读入事件域）；键与
+    // netsession::va::KEY_SAVE_COMPLETE 同源（turnsync 内测试已锁）。
+    assert_eq!(ts::SAVE_COMPLETE_EVENT_FIELDS.len(), 7);
+    assert_eq!(ts::SAVE_COMPLETE_EVENT_NAME_VA, 0x6f98_6ac4);
+    assert_eq!(ts::FN_EVENT_DISPATCH, 0x6f30_ada0);
+    // CTurnsSyncStore 构造序（FUN_6f3023c0 145B/43 条；双 vt 值新录）。
+    assert_eq!(ts::FN_TURNS_SYNC_STORE_CTOR, 0x6f30_23c0);
+    assert_eq!(ts::CTOR_STEPS.len(), 5);
+    assert_eq!(ts::TURNS_SYNC_STORE_VT_INIT, 0x6f97_3210);
+    assert_eq!(ts::TURNS_SYNC_STORE_VT_FINAL, 0x6f98_6848);
+    assert_eq!(ts::FN_HEADER_PLACEHOLDER, 0x6f84_09a0);
+    assert_eq!(ts::ctor_layout::ZERO_FIELDS, [0x4, 0x8, 0xc, 0x10]);
+    assert_eq!(ts::ctor_layout::FIELD_14_INIT, -1);
+    // 写 dword 薄转发（FUN_6f304920 14B/7 条；E-0219 增补二对拍）。
+    assert_eq!(ts::FN_WRITE_DWORD_THIN, 0x6f30_4920);
+    assert_eq!(ts::FN_WRITE_DWORD_PRIM, 0x6f04_e1d0);
+    // 冲刷发送（FUN_6f840bd0 100B/41 条；EV4 定谳＝[this] vt+0x24 槽，勘误候选
+    // E-0231「vt+0x44」归归属窗）。
+    assert_eq!(ts::FN_FLUSH_SEND, 0x6f84_0bd0);
+    assert_eq!(ts::FLUSH_READ_VT_SLOT, 0x24);
+    assert_eq!(ts::FLUSH_HEADER_PLACEHOLDER, 5);
+    assert_eq!(ts::flush_send_walk(5), ts::FlushSendOutcome::EmptyPayload);
+    assert_eq!(
+        ts::flush_send_walk(0x66),
+        ts::FlushSendOutcome::PayloadAssert { payload: 0x61 },
+        "载荷>0x60 断言 FUN_6f120622(0x57)=Ordinal_465"
+    );
+    assert_eq!(
+        ts::flush_send_walk(0x65),
+        ts::FlushSendOutcome::Sent { payload: 0x60 }
+    );
+    assert_eq!(ts::FLUSH_ASSERT_CODE, 0x57);
+    assert_eq!(ts::FLUSH_SUBSYSTEM, 0xe);
+    assert_eq!(ts::FN_FLUSH_TRANSMIT, 0x6f85_1e20);
+    // 析构两段（FUN_6f3041c0 131B/46 条；两段 vt 值新录）。
+    assert_eq!(ts::FN_DTOR_TWO_PHASE, 0x6f30_41c0);
+    assert_eq!(ts::DTOR_PHASE1_VT, 0x6f97_3210);
+    assert_eq!(ts::DTOR_PHASE1_CLEANUP_SLOT, 0x6f97_3214);
+    assert_eq!(ts::DTOR_PHASE2_VT, 0x6f95_211c);
+    assert_eq!(ts::DTOR_PHASE2_CLEANUP_SLOT, 0x6f95_2120);
+    assert_eq!(ts::dtor_two_phase_walk(-1), (false, false));
+    assert_eq!(ts::dtor_two_phase_walk(0), (true, true));
+    // FUN_6f3130c0 站钉（E-0219 增补二 asm 全解在档命中即引）。
+    assert_eq!(ts::FN_TURN_HASH_FOLD, 0x6f31_30c0);
+}
+
+/// C30：FUN_6f310f50 提供者 0x1f 回灌逐句（EV4 §⑥；摘要 B6 段；E-0231 对拍全符）。
+#[test]
+fn e0319_q8b_ev4_c30_provider_refill() {
+    use war3::world_runtime::cache_hashtable::turnsync as ts;
+    assert_eq!(ts::FN_PROVIDER_REFILL, 0x6f31_0f50);
+    assert_eq!(ts::REFILL_UNIQUE_ENTRY_JMP, 0x6f31_24ba);
+    assert_eq!(ts::FN_PROVIDER_PUMP_HOST, 0x6f31_2490);
+    assert_eq!(ts::REFILL_RECORD_KIND, 0x1f);
+    assert_eq!(ts::REFILL_MODE, 2);
+    // 双预算门＋slot0 差别门＋游标门四向量。
+    assert_eq!(
+        ts::provider_refill_walk(false, 1, 0, 9, 4),
+        ts::ProviderRefillOutcome::BudgetRemainder,
+        "门①[rec+0x2ec]>0 早退"
+    );
+    assert_eq!(
+        ts::provider_refill_walk(true, 0, 7, 9, 4),
+        ts::ProviderRefillOutcome::SlotBudgetSet {
+            slot0: true,
+            value: 7
+        },
+        "门②槽预算≠0 早退"
+    );
+    assert_eq!(
+        ts::provider_refill_walk(false, 0, 0, 4, 4),
+        ts::ProviderRefillOutcome::CursorNotAdvanced {
+            cursor: 4,
+            baseline: 4
+        },
+        "门③游标<=基线早退"
+    );
+    assert_eq!(
+        ts::provider_refill_walk(false, 0, 0, 0x1c, 0x10),
+        ts::ProviderRefillOutcome::Refilled { delta: 0xc }
+    );
+    // slot 差别门偏移（sete→imul 0x3fc：slot0=0x13d0＝0xfd4+0x3fc）。
+    assert_eq!(ts::refill_offsets::SLOT0_BUDGET, 0x13d0);
+    assert_eq!(ts::refill_offsets::SLOT_BUDGET, 0xfd4);
+    assert_eq!(ts::refill_offsets::SLOT_DIFF_IMUL, 0x3fc);
+    assert_eq!(ts::refill_slot_budget_offset(true), 0x13d0);
+    assert_eq!(ts::refill_slot_budget_offset(false), 0xfd4);
+    // env 偏移与装链锚。
+    assert_eq!(ts::refill_offsets::LOCAL_SLOT, 0x610);
+    assert_eq!(ts::refill_offsets::SLOT_STRIDE, 0x304);
+    assert_eq!(ts::refill_offsets::BUDGET_2EC, 0x2ec);
+    assert_eq!(ts::refill_offsets::PROVIDER_SLOT, 0x1c78);
+    assert_eq!(ts::refill_offsets::CURSOR_BASELINE, 0x2244);
+    assert_eq!(ts::REFILL_RECORD_VT, 0x6f95_211c);
+    assert_eq!(ts::FN_REFILL_RECORD_CTOR_A, 0x6f83_f8e0);
+    assert_eq!(ts::FN_REFILL_RECORD_CTOR_B, 0x6f83_f2f0);
+    assert_eq!(ts::FN_REFILL_RECORD_CLOSE, 0x6f83_f660);
+    assert_eq!(ts::FN_REFILL_COPY, 0x6f77_1a66);
+    assert_eq!(ts::NORMALIZE_SLOT_ARG_FIELD, 0x2dc);
+    assert_eq!(ts::NORMALIZE_SLOT_OUT, 0x290);
+    assert_eq!(ts::FN_LINK_RECORD, 0x6f30_ba60);
+}

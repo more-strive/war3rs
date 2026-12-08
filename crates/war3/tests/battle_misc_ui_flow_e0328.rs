@@ -1625,3 +1625,142 @@ fn q8b_ev2_gate_order_tag_latch_and_cache_kernels() {
     );
     assert!(gamecache_resolve_ladder(false, CAGENT_TAG_LGA_PLUS, true));
 }
+
+// ===== C25/C29（E-0319 增补 Q8B-EV4 消费，2026-12-08 Q8B-W3 窗；R179 契约）=====
+
+/// C25：路径检查器 FUN_6f1e2580 参旗语义（EV4 §①；473B/132 条 cdecl ret 0x10）。
+#[test]
+fn e0319_q8b_ev4_c25_path_check_flags() {
+    use flow_save::{
+        existence_probe_select, path_check_walk, PathCheckDestSource, PathCheckFlags,
+        PathCheckOutcome, PATH_CHECK_CAP, PATH_CHECK_DANGER_ORDER, PATH_CHECK_SITE_FLAGS,
+    };
+    // 参旗表：六站七值（Copy ×2 站同参）；p1 恒 0x104。
+    assert_eq!(PATH_CHECK_CAP, 0x104);
+    assert_eq!(PATH_CHECK_SITE_FLAGS.len(), 7);
+    assert_eq!(PATH_CHECK_SITE_FLAGS[0], ("LoadGame", [false, true, false]));
+    let save = PATH_CHECK_SITE_FLAGS
+        .iter()
+        .find(|(n, _)| *n == "SaveGame")
+        .unwrap();
+    assert_eq!(
+        save.1,
+        [false, false, false],
+        "SaveGame 全零＝存在性归后续 FUN_6f1cabf0 存档链"
+    );
+    let rename2 = PATH_CHECK_SITE_FLAGS
+        .iter()
+        .find(|(n, _)| *n == "RenameSaveDirectory#2")
+        .unwrap();
+    assert_eq!(rename2.1, [true, false, true], "Rename#2 无规范化对象源");
+    // 危险串自检两道体序：先 ":"（0x6f9670d0）后 ".."（0x6f962f38）——EV4 定谳＝检查器
+    // 本体自含（EV2 A5 再勘候选归归属窗；拒面行为两读法一致）。
+    assert_eq!(PATH_CHECK_DANGER_ORDER[0], (":", 0x6f967_0d0));
+    assert_eq!(PATH_CHECK_DANGER_ORDER[1], ("..", 0x6f962_f38));
+    // 体序①：null/空串拒（dest[0]=0＋eax=0）。
+    let flags = |tb: bool, ns: bool, ex: bool| PathCheckFlags {
+        capacity: PATH_CHECK_CAP,
+        trailing_backslash: tb,
+        normalized_source: ns,
+        existence_check: ex,
+    };
+    assert_eq!(
+        path_check_walk(None, flags(false, true, false), None, None),
+        PathCheckOutcome::NullOrEmpty
+    );
+    assert_eq!(
+        path_check_walk(Some(""), flags(false, true, false), None, None),
+        PathCheckOutcome::NullOrEmpty
+    );
+    // 体序②：危险串自检（任一命中即拒）。
+    assert_eq!(
+        path_check_walk(Some("a:b"), flags(false, true, false), None, None),
+        PathCheckOutcome::DangerLiteral(":")
+    );
+    assert_eq!(
+        path_check_walk(Some("a..b"), flags(false, true, false), None, None),
+        PathCheckOutcome::DangerLiteral("..")
+    );
+    // 体序⑨：p4 存在性双形选择与宿主显式输入（双形深体沿留不猜）。
+    assert_eq!(
+        existence_probe_select(true),
+        0x6f15_6550,
+        "p2≠0 → FUN_6f156550 尾反斜杠形"
+    );
+    assert_eq!(existence_probe_select(false), 0x6f15_6850);
+    assert_eq!(
+        path_check_walk(Some("ok"), flags(false, false, true), None, None),
+        PathCheckOutcome::ExistenceUnresolved(0x6f15_6850),
+        "p4≠0 而宿主输入缺失＝沿留"
+    );
+    assert_eq!(
+        path_check_walk(Some("ok"), flags(false, false, true), None, Some(false)),
+        PathCheckOutcome::ExistenceFail
+    );
+    // 体序⑧：p3 选终拷源（≠0=规范化对象／==0=中间缓冲）。LoadGame 形 (p2,p3,p4)=
+    // (0,1,0)＝p3=1 规范化对象源；Exists 形 (0,0,1)＝p3=0 中间缓冲＋存在性。
+    assert_eq!(
+        path_check_walk(
+            Some("ok"),
+            flags(false, true, false),
+            Some("base"),
+            Some(true)
+        ),
+        PathCheckOutcome::Accepted {
+            dest_source: PathCheckDestSource::NormalizedObject
+        }
+    );
+    assert_eq!(
+        path_check_walk(Some("ok"), flags(false, false, true), None, Some(true)),
+        PathCheckOutcome::Accepted {
+            dest_source: PathCheckDestSource::IntermediateBuffer
+        }
+    );
+    // 六站参元组机械序：SaveGameExists/Copy p4=1；Remove/Rename#1 目录形。
+    assert_eq!(PATH_CHECK_SITE_FLAGS[1].0, "SaveGameExists");
+    assert!(PATH_CHECK_SITE_FLAGS[1].1[2]);
+    assert_eq!(PATH_CHECK_SITE_FLAGS[6].0, "CopySaveGame");
+    assert!(PATH_CHECK_SITE_FLAGS[6].1[2]);
+}
+
+/// C29：借出链上游（EV4 §⑤；FUN_6f1c12d0 惰建链体级闭合）。
+#[test]
+fn e0319_q8b_ev4_c29_borrow_chain() {
+    use flow_save::{
+        agl_context_layout, borrow_chain, borrow_chain_walk, CAGENT_TAG_LGA_PLUS,
+        FN_GAMECACHE_TAG_GETTER, GAMECACHE_TAG_GCCM,
+    };
+    // 'gccm' tag getter（6B/2 条 mov eax,0x6763636d; ret；BE 读序惯形）。
+    assert_eq!(GAMECACHE_TAG_GCCM, 0x6763_636d);
+    assert_eq!(FN_GAMECACHE_TAG_GETTER, 0x6f21_4c20);
+    // AGILE 表查钉（E-0239 事实2 在档；本窗字节钉）。
+    assert_eq!(borrow_chain::AGILE_TABLE_VA, 0x6fbb_82bc);
+    assert_eq!(borrow_chain::FN_AGILE_HASH, 0x6f17_a710);
+    assert_eq!(borrow_chain::NODE_DOMAIN_OBJ, 0x70);
+    // +agl 上下文布局（FUN_6f038b20 96B/26 条 ret 4）：{+0='lga+',+4=tag,+0xc=FUN_6f038a60
+    // 结果,+0x10=域对象,+0x14..+0x20=0,+0x24/+0x28=-1}。
+    assert_eq!(agl_context_layout::MAGIC, 0);
+    assert_eq!(agl_context_layout::TAG, 4);
+    assert_eq!(agl_context_layout::FIELD_C, 0xc);
+    assert_eq!(agl_context_layout::DOMAIN_OBJ, 0x10);
+    assert_eq!(agl_context_layout::ZERO_SPAN, (0x14, 0x20));
+    assert_eq!(agl_context_layout::SENTINEL_A, 0x24);
+    assert_eq!(agl_context_layout::SENTINEL_B, 0x28);
+    assert_eq!(CAGENT_TAG_LGA_PLUS, 0x2b61_676c, "+0 magic 'lga+'");
+    // is-derived 门钉（FUN_6f02fbf0 33B/11 条；E-0239 事实4/E-0215 事实③ 在档）。
+    assert_eq!(borrow_chain::FN_IS_DERIVED_GATE, 0x6f02_fbf0);
+    assert_eq!(borrow_chain::IS_DERIVED_TAG_PIN, 0x2b61_6761);
+    assert_eq!(borrow_chain::IS_DERIVED_TAIL_JMP, 0x6f02_fc20);
+    // 链决策：AGILE 未命中沿留／命中借出（FUN_6f1012b0 原语在档 E-0245 §33/R166）。
+    assert_eq!(borrow_chain::FN_BORROW, 0x6f10_12b0);
+    assert_eq!(
+        borrow_chain_walk(None),
+        flow_save::BorrowChainOutcome::AgileMiss
+    );
+    assert_eq!(
+        borrow_chain_walk(Some(0x6fbe_0000)),
+        flow_save::BorrowChainOutcome::Borrowed {
+            domain_obj: 0x6fbe_0000
+        }
+    );
+}

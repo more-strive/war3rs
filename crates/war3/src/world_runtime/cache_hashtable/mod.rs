@@ -7,7 +7,10 @@
 //! - [`handle_store`]（**H4/H5**）：77 名句柄族统一值表、类型无关存活门、67 独立核心 `tag=1`
 //!   与 5 共享核心 `tag=2..6` 的 tag 门；
 //! - [`gamecache`]（**H6**）：`CGameCache` 双串键、五型分表、`SyncStored*` 发包队列条目与存档
-//!   交界事件。
+//!   交界事件；
+//! - [`container`]／[`turnsync`]（**C26–C28/C30**，E-0319 增补 Q8B-EV4 消费）：引擎哈希容器
+//!   机械面（布局/装载门/清空站表）与回合同步存储 CTurnsSyncStore 域（泵链被调六件＋提供者
+//!   0x1f 回灌）。
 //!
 //! **H1**：名册与族分类的唯一权威表＝`evidence/summaries/e0319-cache-hashtable-static.txt` §1
 //! （CACHE 45／HANDLE 77）；JASS 桥＝`script_runtime::cache_hashtable_natives`。
@@ -16,12 +19,17 @@
 //! `SaveGameCache`／`ReloadGameCachesFromDisk` 的写档/读档体未取证（E-0080/E-0092 交界），本域
 //! 只留交界事件记录；`SyncStored*` 只记 E-0210 发包队列条目，不展开 wire 与收侧。
 
+pub mod container;
 pub mod gamecache;
 pub mod handle_store;
 pub mod hashtable;
+pub mod turnsync;
 
 use std::collections::BTreeMap;
 
+pub use container::{
+    ContainerClearOutcome, CountLoadOutcome, FindByNameOutcome, RecordInternAction,
+};
 use gamecache::GameCache;
 pub use gamecache::{
     CacheBoundaryEvent, StoredKind, StoredValue, SyncPayload, SyncStoreKind, SyncStoreRecord,
@@ -31,6 +39,7 @@ pub use handle_store::{
     TAG_INDEPENDENT_CORE,
 };
 pub use hashtable::{Hashtable, ScalarKind, ScalarValue};
+pub use turnsync::{FlushSendOutcome, ProviderRefillOutcome};
 
 /// `Hhashtable` 句柄基（产品面分域，同 timer/hevent/group… 先例）。
 pub const HASHTABLE_HANDLE_BASE: i32 = 0xF000_0000_u32 as i32;
