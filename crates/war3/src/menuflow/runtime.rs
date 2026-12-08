@@ -2154,6 +2154,21 @@ impl MenuRuntime {
                                     ui_scale,
                                 )
                             })
+                        } else if cur == 4 {
+                            // 屏 4 ProfilePanel 锚链＝自适应文字帧（StandardTitleTextTemplate/
+                            // StandardSmallTextTemplate 族无显式宽高——E-0315 C1 求解器面）：
+                            // 帧走查须带自适应叠层，否则整链布局未解＝三枚
+                            // StandardMenuSmallButtonBaseBackdrop 石台＋编辑框背板零发射
+                            // （War3xLocal SinglePlayerMenu.fdf ProfilePanel；2026-12-08 探针
+                            // RECT/WRECT 两路对照在档任务记录——SelectProfileBackdrop 锚根
+                            // 独解＝唯一幸存件）。
+                            #[cfg(feature = "fontraster")]
+                            let sp_ov = crate::render::WidgetRenderOverlay::adaptive(
+                                text_measurer.as_ref().map(|m| m.handle().0),
+                            );
+                            #[cfg(not(feature = "fontraster"))]
+                            let sp_ov = crate::render::WidgetRenderOverlay::adaptive(None);
+                            Some(sp_ov)
                         } else if cur == 11 {
                             lan_chatroom.as_ref().map(|chat| {
                                 chat.build_render_overlay(
@@ -3781,6 +3796,146 @@ mod tests {
                 .map(|q| q.texture)
                 .collect::<Vec<_>>(),
             [0, 1, 2, 0]
+        );
+    }
+    // ── 屏 4 ProfilePanel 石台/编辑框背板（2026-12-08 SP4-LEFTPANEL-W 消费刀）──
+    // E-0315 C1 求解器面消费验收：refresh 帧走查带自适应叠层后 StandardTitleTextTemplate
+    // 族锚链可解——War3xLocal.mpq SinglePlayerMenu.fdf ProfilePanel 三枚
+    // StandardMenuSmallButtonBaseBackdrop（BackdropBackground=GlueScreen-Button1-SmallBorder.blp，
+    // Add/Delete/Select；BackdropMirrored 沿守）与编辑框 StandardEditBoxBackdrop
+    // （bnet-inputbox-back）quad 在列。几何期待=屏 4 布局真测动态求取（不自抄坐标）。
+    const SP4_TEST_CORPUS: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/WarcraftIIIFrozenThrone"
+    );
+
+    fn sp4_rect_near(a: [f32; 4], b: [f32; 4]) -> bool {
+        (0..4).all(|i| (a[i] - b[i]).abs() <= 1.0)
+    }
+
+    #[test]
+    fn sp4_profile_panel_backdrops_walk_with_adaptive_overlay() {
+        if !std::path::Path::new(SP4_TEST_CORPUS)
+            .join("War3.mpq")
+            .is_file()
+        {
+            println!("SKIP sp4_profile_panel: corpus missing");
+            return;
+        }
+        let cfg = crate::menuflow::MenuConfig {
+            datadir: Some(SP4_TEST_CORPUS.to_string()),
+            prefs_store: crate::menuflow::PrefsStoreKind::Memory,
+            boot_screen: Some(2),
+            ..Default::default()
+        };
+        let mut m = crate::menuflow::assemble::assemble(&cfg).expect("assemble");
+        assert_eq!(m.rt.mgr.current, Some(2));
+        // 屏 2 点 SinglePlayerButton 走真实入场（delayed-main-0x250 延迟切换经泵）。
+        let slot2 = m.slots[2].as_ref().expect("screen 2 slot");
+        let rects2 = crate::render::frameui::layout_px_rects(
+            &m.rt.mgr.arena,
+            &slot2.tree,
+            slot2.root,
+            m.host,
+            1000.0,
+        );
+        let (cx, cy) = rects2
+            .iter()
+            .rev()
+            .find(|(fid, _)| {
+                m.rt.mgr.arena.body(*fid).fdf_name.as_deref() == Some("SinglePlayerButton")
+            })
+            .map(|(_, r)| (((r[0] + r[2]) * 0.5) as i32, ((r[1] + r[3]) * 0.5) as i32))
+            .expect("SinglePlayerButton rect");
+        crate::menuflow::mouse::feed_button(
+            &mut m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            true,
+            cx,
+            cy,
+        );
+        crate::menuflow::mouse::feed_button(
+            &mut m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            false,
+            cx,
+            cy,
+        );
+        for step in 0..80u32 {
+            if m.rt.mgr.current == Some(4) {
+                break;
+            }
+            m.pump_case_timers(0.25 * (step as f64 + 1.0));
+        }
+        assert_eq!(m.rt.mgr.current, Some(4), "should enter screen 4");
+        m.refresh();
+        let slot = m.slots[4].as_ref().expect("screen 4 slot");
+
+        // 动态布局真测（同一求解器面）取四件承载矩形。
+        let wrects = crate::render::frameui::layout_px_rects_with_widgets(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            1000.0,
+            &crate::render::frameui::WidgetRenderOverlay {
+                enable_adaptive_text: true,
+                ..Default::default()
+            },
+        );
+        let rect_of = |name: &str| {
+            wrects
+                .iter()
+                .rev()
+                .find(|(fid, _)| m.rt.mgr.arena.body(*fid).fdf_name.as_deref() == Some(name))
+                .map(|(_, r)| *r)
+        };
+        let del = rect_of("DeleteProfileBackdrop").expect("DeleteProfileBackdrop rect");
+        let add = rect_of("AddProfileBackdrop").expect("AddProfileBackdrop rect");
+        let sel = rect_of("SelectProfileBackdrop").expect("SelectProfileBackdrop rect");
+        let edit = rect_of("NewProfileEditBox").expect("NewProfileEditBox rect");
+
+        // 石台背景 quad＝dst 对位（模板无 Insets ⇒ 背景片=帧全矩形）＋贴图=SmallBorder。
+        let small = "UI\\Widgets\\Glues\\GlueScreen-Button1-SmallBorder.blp";
+        let small_idx = slot
+            .list
+            .textures
+            .iter()
+            .position(|t| t == small)
+            .expect("SmallBorder texture in list") as u32;
+        for (name, rect) in [
+            ("DeleteProfileBackdrop", del),
+            ("AddProfileBackdrop", add),
+            ("SelectProfileBackdrop", sel),
+        ] {
+            assert!(
+                slot.list
+                    .quads
+                    .iter()
+                    .any(|q| { q.texture == small_idx && sp4_rect_near(q.dst, rect) }),
+                "{name} 石台背景 quad 缺失（dst 期待 {rect:?}）；textures={:?}",
+                slot.list.textures
+            );
+        }
+        // 编辑框背板 quad＝bnet-inputbox-back 且与编辑框矩形相交。
+        let input = "UI\\Widgets\\BattleNet\\bnet-inputbox-back.blp";
+        let input_idx = slot
+            .list
+            .textures
+            .iter()
+            .position(|t| t == input)
+            .expect("bnet-inputbox-back texture in list") as u32;
+        assert!(
+            slot.list.quads.iter().any(|q| {
+                q.texture == input_idx
+                    && q.dst[0] < edit[2]
+                    && q.dst[2] > edit[0]
+                    && q.dst[1] < edit[3]
+                    && q.dst[3] > edit[1]
+            }),
+            "编辑框背板 quad 缺失（编辑框矩形 {edit:?}）"
         );
     }
 }
