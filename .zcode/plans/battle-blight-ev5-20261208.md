@@ -50,8 +50,8 @@ E-0278 消费注记六（BLIGHT-W4，R176，提交 1baae3dd）沿留清账＝BLI
   SLK 同 row 后续 cell 省略 Y 补当前行状态/hits dict 误 append/TXT 命中行缺 Bufftip 上下文
   改命中行＋后文 6 行）；摘要 evidence/summaries/blight-ev5-slk.txt（11,668 B）双跑同哈希
   --check SAME×2。
-- evidence_index_format：主目录实跑（blob 落盘后，基 HEAD=ffdf0751）＝见 .local/ev5-eif-test.log
-  实际退出码（后台跑毕回填）。
+- evidence_index_format：主目录实跑（blob 落盘后，基 HEAD=ffdf0751）＝5 passed 0 failed，
+  EXIT=0（.local/ev5-eif-test.log；token 段 49 字≤50 机械锁）。
 - 账目四件 BLOBFILE 自 HEAD=ffdf0751 字节构造（锚唯一预验＋CR 守恒 EVIDENCE/TRACKS 0=0、
   台账/e0278 纯 LF 0=0）＋物化到工作树后定向套件实跑。
 - 号位史＝开工（HEAD=1baae3dd 末节 R176）初认 R177；班中 TIMER-EV3（6233232e）/HUD-EV8/
