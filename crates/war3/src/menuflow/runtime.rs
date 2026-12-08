@@ -2699,7 +2699,10 @@ impl MenuRuntime {
                                                         &txt_ov,
                                                         ui_scale,
                                                         super::MENU_Y_SCALE,
-                                                        &provider,
+                                                        // 编辑框缺省档字体面（2026-12-08
+                                                        // 用户报障「用户名输入中文变方框」）：
+                                                        // CJK face 在场＝dfst，与光标同源。
+                                                        &provider.editbox_face_view(),
                                                     ),
                                                 );
                                             }
@@ -2837,7 +2840,10 @@ impl MenuRuntime {
                                                         &txt_ov,
                                                         ui_scale,
                                                         super::MENU_Y_SCALE,
-                                                        &provider,
+                                                        // 编辑框缺省档字体面（2026-12-08
+                                                        // 用户报障「用户名输入中文变方框」）：
+                                                        // CJK face 在场＝dfst，与光标同源。
+                                                        &provider.editbox_face_view(),
                                                     ),
                                                 );
                                             }
@@ -3548,6 +3554,11 @@ pub(super) fn walk_and_load_with_widgets(
         // M-TEXT-3）：光标随滚动平移——位移自正文承载解析（同一承载同一测宽源，
         // E-0334 增补 A 节⑤）。屏 8/11 局域网读 `editbox_scroll` 携出面（直发站
         // 同一承载），屏 3 回读 `editbox_text` 自带承载；缺席＝位移 0。
+        // 编辑框出字面（2026-12-08 用户报障「创建游戏输入框（用户名）中文显示方框」）：
+        // 编辑框主文字帧 +0x254 无帧字体名 ⇒ 缺省档；中文语料 `[Default]` 六键全
+        // `Fonts\dfst-m3u.ttf`（E-0275②）⇒ 正文/光标/滚动测宽统一走
+        // `editbox_face_view`（CJK face 在场＝dfst；缺席＝主 face 降级）。
+        let editbox_face = provider.editbox_face_view();
         let editbox_scroll_shift_px = widgets
             .and_then(|w| {
                 w.editbox_scroll
@@ -3559,7 +3570,7 @@ pub(super) fn walk_and_load_with_widgets(
                     txt,
                     ui_scale,
                     super::MENU_Y_SCALE,
-                    &provider,
+                    &editbox_face,
                 )
             })
             .unwrap_or(0.0);
@@ -3569,7 +3580,7 @@ pub(super) fn walk_and_load_with_widgets(
                 editbox_scroll_shift_px,
                 ui_scale,
                 super::MENU_Y_SCALE,
-                &provider,
+                &editbox_face,
             );
             slot.list.quads.extend(caret_quads);
         }
@@ -3582,7 +3593,7 @@ pub(super) fn walk_and_load_with_widgets(
                 txt,
                 ui_scale,
                 super::MENU_Y_SCALE,
-                &provider,
+                &editbox_face,
             );
             slot.list.quads.extend(txt_quads);
         }

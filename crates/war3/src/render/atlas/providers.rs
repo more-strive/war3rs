@@ -82,6 +82,28 @@ impl<'a> AtlasGlyphProvider<'a> {
         self.font_file.as_deref()
     }
 
+    /// 编辑框（`CEditBox`）出字面：**缺省档字体的面路由**（2026-12-08 用户报障
+    /// 「创建游戏进去的输入框（用户名称）输入中文显示方框」）。
+    ///
+    /// 依据（全部在库，零新取证）：
+    /// - 编辑框主文字帧 `+0x254` ctor 终态柄/字号＝0，且本地屏编辑框
+    ///   `PlayerNameEditBox`／`GamePortEditBox` 语料无 `EditTextFrame`（E-0334
+    ///   事实①、契约 C1/C4）⇒ 出字按父链落**缺省档**；
+    /// - 中文语料 `UI\war3skins.txt` `[Default]` 六键（MasterFont/MessageFont/
+    ///   ChatFont/EscMenuTextFont/InfoPanelTextFont/TextTagFont）全部＝
+    ///   `Fonts\dfst-m3u.ttf`（E-0275 事实②/⑦）⇒ 缺省档在本语料实际 face＝dfst；
+    /// - 用户令 2026-11-19「跟随本机实测行为」：本机原版编辑框输入中文正常显示。
+    ///
+    /// 帧名门（[`Self::cjk_takeover`]）不适用：编辑框无帧字体名可判，故本面只看
+    /// CJK face 是否在场；缺席（装载失败降级）＝主 face，豆腐面如实不造替身。
+    /// 只作用于编辑框出字（正文/光标/滚动测宽），FDF TEXT 帧路径不变。
+    pub fn editbox_face_view(&self) -> FaceView<'_, 'a> {
+        FaceView {
+            provider: self,
+            cjk: self.cjk_cache.is_some(),
+        }
+    }
+
     /// 帧级 face 视图（[`FaceView`]：`cjk=false`＝主 face、`true`＝CJK face 的
     /// `GlyphProvider` 单面——屏出字与验收共用同一构造；`cjk=true` 需已声明
     /// [`Self::with_cjk_cache`]）。
