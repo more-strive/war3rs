@@ -3439,3 +3439,56 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   幂等（纯 LF 守恒 0 CRLF）；聚焦口径，全量未跑（多窗口令 2026-12-05）。
 - **号位史**＝开工 HEAD=5b6c6a39（对局台账末节 R183 TIMER-W4），本窗认领 R184
   并直接落库（blob 构造前重读 HEAD 与末节核定）；他窗在途件零触碰零卷入。
+
+## R185（2026-12-08 FHDRV-W2 对局线纯消费写码窗：E-0313 消费注记九＝增补（FHDRV-EV2，R171）§C/§D/§F＋增补（FHDRV-EV3，R174）§E/§F/§I/§J 消费落码——world_entry CPU 帧走查合同；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费 FHDRV-EV2/EV3 落码契约（帧数据块字段分置／交换块与回存／剪裁
+  推弹数值与站序／槽 11 三实参绑定与帧宿主落账）；文件面＝world_entry.rs 契约型
+  （`FrameWalkBlock`／`Slot11Params`／`ClipTimeSources`／`FrameHostFrameData`＋
+  视口除数常量）＋world_entry/frame_walk.rs 走查体重写（`walk_tree`／`clip_band`／
+  `viewport_quad`）＋world_entry/drive.rs 槽 11 臂签名＋tests/
+  world_entry_fxhost_e0231_e0313.rs 扩五面＋docs/evidence/e0313.md 消费注记九＋
+  EVIDENCE E-0313 行开发 token＋TRACKS TR-BATTLE 段＋本节＋任务记录
+  .zcode/plans/battle-fhdrv-w2-20261208.md。开工基线 HEAD=666dcaab
+  （2026-12-08 本地 main；对局台账末节 R184 BLIGHT-W5）；game_input／render
+  frame_splat／选圈池／GPU 出帧／计时堆／存读档归其他窗口零触碰。
+- **帧数据块字段分置**：`FrameWalkBlock`＝dt_p1（[0] 派生 dt）／fraction_p2
+  （[1] 归一化分数）／rect_a（[2..6] 帧序 `[y0,x0,y1,x1]`）／rect_b（[6..10]）／
+  flip_2c（[0xb] 翻转）；递减减数＝`dt_consumed_6fbb9e18` 分离字段（DAT_6fbb9e18
+  写方沿留）；`FrameWalkState` 块种子改由 `block.fraction_p2` 显式承接（旧
+  `block_dt_seed` 退役＝p1/p2 不再混同）。
+- **交换块与回存**：翻转支＝slot48 桩（0x6f09b940 `xor eax,eax; ret 4`）零初
+  →基 A 全局 DAT_6fbb9dfc/e00 换出 [0,0]（站 0x6f0992d5/db）、尾换回（0x6f0995ca/
+  d0）＋[0xb]=saved；矩形 A 支换入→剪裁推栈（三 call 站 0x6f099342→0x6f099377→
+  0x6f0993d7）；矩形 B 支换入；子链递归（站 0x6f09947a，同块共享）后逆序回存
+  B（0x6f0994d6 邻域）→A＋视口重算＋非退化门弹栈（0x6f0994d6/541/5a6，门
+  `[2]<=[4]∧[4]≠[2]∧[3]<=[5]∧[5]≠[3]`）→翻转→首走 latch（0x6f0995e8/5f0）。
+- **剪裁推弹数值与站序**：`clip_band`＝FUN_6f098690 全式（u=[+0x70]·fps、
+  v=([+0x6c]+[+0x70])·fps；FPS 轨恰 0.0 等值早退保调用方预置 (0.0,1.0)〔门零
+  0x6f950d84＋jnp 0x6f0986cd〕，NaN 落体）；`viewport_quad`＝FUN_6f78a1d0 体钉
+  （out0/out2÷0.8f@0x6f97b49c、out1/out3÷0.6f@0x6f97b498；staging
+  `[p1[3],p1[2],p1[5],p1[4]]`→内存序 9e28/9e2c/9e30/9e34）；推参
+  (vp0,vp2,vp1,vp3,1−v,1−u)、弹参 (…,0,1.0)（FUN_6f0e3980 设备壳 vt+0x48）。
+- **槽 11 三实参绑定＋帧宿主落账**：派发复门 `&3==0` 后快照 `(*param_1,
+  param_1[1], param_1+6)`（站 0x6f099427..446）＝`Slot11Params{dt_p1,
+  fraction_p2, rect_b_p3}`；根臂（CGameUI 帧宿主）内落账
+  `fraction_13c←p2`（0x6f0a2324）、`inner_rect_12c←p3`（0x6f0a2330 movdqu）、
+  `traversal_p1←p1`（遍历实参 p1 非负分数，EV3 §J）；子控件派发不改写宿主落账；
+  槽 12/13 事件沿守（体未转录零臂）。
+- **勘误登记**（不改他档原文）：FUN_6f098c20＝walk 全树递归计数体（`inc [edi]`
+  逐节点＋子链递归＋dt 透传，**非帧时差测量**，EV2 H.4 标签勘误）；wf 析构通道
+  FUN_6f361130（vt 0x6f98dcd0 slot1 vector deleting dtor 包装）／FUN_6f3602f0
+  （wf 析构核；0x6f36031b 为析构置基 vt）＝调用场景未闭，只登记不接臂。
+- **沿留**：上游根实例槽 9 派发站（EV6 §D.1 不造；产品 cgameui_present 门内直入）／
+  p1 派生 dtime 帧宿内来源 [+0x23c]（U-FH-4 邻域，显式输入）／负分数消费者
+  FUN_6f0a27a0 族（只落 [+0x13c] 写入事实）／0.8·0.6 异除数几何理据／槽 46/47/48
+  callee 体（`boundary_rect`/`inner_rect`/`flip_bit_c` 显式输入）／析构通道调用场景。
+- **验证**：world_entry_fxhost_e0231_e0313 **18/18**（新五面：十三嵌套交换/回存
+  全 journal＋终态块/翻转/基 A 逐值／十四兄弟帧分数传播 [0.02,d1,d2] 终 d2−0.005／
+  十五剪裁预置早退（fps 0 保 (0,1)）与数值站序（fps 25 u/v 公式值）／十六退化矩形
+  抑弹留推／十七帧宿主 p2/p3/p1 落账＋B 回存）＋同域 world_entry_e0231 10/10＋
+  battle_fx_env_e0313d 12/12＋cargo check -p war3 --lib EXIT=0＋rustfmt 触及四件
+  `--check` EXIT=0（纯 LF 保持）。聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工 HEAD=666dcaab（对局台账末节 R184 BLIGHT-W5），本窗认领 R185
+  并直接落库（blob 构造前重读 HEAD 与末节核定）；他窗在途件（menu minimap 线
+  glue/menuflow/render 十余件 M 态）零触碰零卷入。

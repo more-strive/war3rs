@@ -420,13 +420,30 @@ pub const VT_SLOT_13: usize = 13;
 /// （EV6 摘要 §7 机械锁；CGameUI 槽 9=0x6f98dcf4 在集内）。
 pub const WALKER_VT_SHARED_INSTALL_COUNT: usize = 157;
 
+/// 视口换算除数：x `/0.8f`（[0x6f97b49c]=0x3F4CCCCD）、y `/0.6f`
+/// （[0x6f97b498]=0x3F19999A；EV3 摘要 §5 FUN_6f78a1d0 体逐字）。
+pub const VIEWPORT_RECT_X_DIVISOR: f32 = 0.8;
+/// 视口换算除数：y `/0.6f`（同上）。
+pub const VIEWPORT_RECT_Y_DIVISOR: f32 = 0.6;
+
 /// 走查树节点（显式输入域；产品无 UI 树＝空子链缺省）。旗域语义同引擎
 /// [this+0xb0]；子链=[this+0x1c] 链表的产品 Vec 承载（引擎节点 +8 next／+0xc
-/// 子对象——EV6 §A 伪码行，节点结构不另建模）。
+/// 子对象——EV6 §A 伪码行，节点结构不另建模）。取值链三读的返回值落
+/// `flip_bit_c`/`boundary_rect`/`inner_rect`（e94a 伪码行 local_38/local_24/
+/// iVar5；返回 0 即 None＝不换入）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameWalkNode {
     /// 本实例旗域 [this+0xb0]（显式输入；`WALKER_ROOT_FLAGS_CONVENTION` 缺省投影）。
     pub flags_b0: u32,
+    /// 翻转位 `[this+0xc]` bit3（取值链第三读 `>>3&1`；1＝翻转支：param_1[0xb]
+    /// 换入 node 位值＋基 A 全局换出、尾段换回）。
+    pub flip_bit_c: bool,
+    /// 槽 46（vt+0xb8）出参四值（`Some`＝返回非零，换入 param_1[2..6]；入参为
+    /// 调用方零初始化局部）。
+    pub boundary_rect: Option<[f32; 4]>,
+    /// 槽 47（vt+0xbc）出参四值（`Some`＝返回非零，换入 param_1[6..10]；入参
+    /// ＝槽 46 出参）。
+    pub inner_rect: Option<[f32; 4]>,
     /// 子链（显式输入；子实例=同一走查体 157 vt 共享——门序逐级重入）。
     pub children: Vec<FrameWalkNode>,
 }
@@ -435,37 +452,165 @@ impl Default for FrameWalkNode {
     fn default() -> Self {
         Self {
             flags_b0: WALKER_ROOT_FLAGS_CONVENTION,
+            flip_bit_c: false,
+            boundary_rect: None,
+            inner_rect: None,
             children: Vec::new(),
         }
     }
 }
 
-/// 走查派发 journal 事件（E-0313 EV6 §A 体全形逐站投影；每帧整体替换）。
+/// 帧数据块 param_1（显式输入；宿主根槽 9 派发实参——上游派发站沿留不造）。
+/// 子实例共用同一块指针：交换块逐级换入/换回，递减就地级联。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameWalkBlock {
+    /// param_1[0]＝p1 派生 dtime（槽 11 首实参；帧宿主 FUN_6f0a2300 尾段以它作
+    /// 子件遍历实参 FUN_6f190170(p1)→FUN_6f18f030，EV3 §9）。
+    pub dt_p1: f32,
+    /// param_1[1]＝p2 归一化分数（槽 11 次实参→帧宿主落 `[+0x13c]`；每节点
+    /// `-= DAT_6fbb9e18` 沿途变负＝负分数插值消费者域，详见未决）。
+    pub fraction_p2: f32,
+    /// param_1[2..6]＝矩形 A（帧数据序 `[y0,x0,y1,x1]`；弹栈非退化门
+    /// `y0<y1 ∧ x0<x1`）。
+    pub rect_a: [f32; 4],
+    /// param_1[6..10]＝矩形 B（槽 11 第三实参 `param_1+6` 所指；帧宿主落
+    /// `[+0x12c]`）。
+    pub rect_b: [f32; 4],
+    /// param_1[0xb]＝翻转值（节点 bit3 换入/换出）。
+    pub flip_2c: u32,
+}
+
+impl Default for FrameWalkBlock {
+    fn default() -> Self {
+        Self {
+            dt_p1: 0.0,
+            fraction_p2: 0.0,
+            rect_a: [0.0; 4],
+            rect_b: [0.0; 4],
+            flip_2c: 0,
+        }
+    }
+}
+
+/// 槽 11 实参快照（`(*param_1, param_1[1], param_1+6)`；派发站 0x6f099427..446
+/// 装载序：p2 `[esi+4]`→p3 `lea [esi+0x18]`→p1 `[esi]`）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Slot11Params {
+    /// 首实参 p1＝块[dtime]。
+    pub dt_p1: f32,
+    /// 次实参 p2＝块归一化分数（当前值，递减前）。
+    pub fraction_p2: f32,
+    /// 第三实参 p3＝矩形 B 四值（B 支换入后的当前值）。
+    pub rect_b_p3: [f32; 4],
+}
+
+/// 剪裁时基（FUN_6f098690 入参域：`[this+0x6c]`/`[this+0x70]`/FPS 轨
+/// `[0x6fbb9e1c]`；显式输入，写方沿留）。FPS 轨恰 0.0＝等值早退（保留调用方
+/// 预置 u=0.0,v=1.0）；NaN 落体（ucomiss 无序不跳，EV3 §5 逐字）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClipTimeSources {
+    /// `[this+0x6c]` 基项（`v=(base+offset)*fps`）。
+    pub clip_base_6c: f32,
+    /// `[this+0x70]` 偏移项（`u=offset*fps`）。
+    pub clip_offset_70: f32,
+    /// FPS 轨 `[0x6fbb9e1c]`。
+    pub fps_track_1c: f32,
+}
+
+impl Default for ClipTimeSources {
+    fn default() -> Self {
+        Self {
+            clip_base_6c: 0.0,
+            clip_offset_70: 0.0,
+            fps_track_1c: 0.0,
+        }
+    }
+}
+
+/// 帧宿主 FUN_6f0a2300 尾段落账（EV3 §9）：`p2→[+0x13c]`、
+/// `p3 四值→[+0x12c..+0x13c]`、子件遍历实参=p1。产品只在根槽 11 执行
+/// （子控件类槽 11 体未入档）；p1 来源 `[+0x23c]` 读站与写方未录（U-FH-4 邻域）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameHostFrameData {
+    /// `[+0x13c]` ← p2 归一化分数（站 0x6f0a2324）。
+    pub fraction_13c: f32,
+    /// `[+0x12c..+0x13c]` ← p3 矩形四值（站 0x6f0a2330 movdqu）。
+    pub inner_rect_12c: [f32; 4],
+    /// 子件遍历实参 ← p1（FUN_6f0a2347 gated FUN_6f190170(p1)）。
+    pub traversal_p1: f32,
+}
+
+impl Default for FrameHostFrameData {
+    fn default() -> Self {
+        Self {
+            fraction_13c: 0.0,
+            inner_rect_12c: [0.0; 4],
+            traversal_p1: 0.0,
+        }
+    }
+}
+
+/// 走查派发 journal 事件（e94a raw 伪码 FUN_6f099210 体全形逐站投影；每帧
+/// 整体替换）。事件序＝站序：取值链先于主门（伪码行 44-48 在主门行 49 之前）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum FrameWalkEvent {
-    /// 入口门关（&3≠0 ∧ &0x20≠0）＝本实例本帧走查全跳（e94a raw 伪码体入条件
+    /// 入口门关（&3≠0 ∧ &0x20≠0）＝本实例本帧走查全跳（伪码体入条件
     /// `(&3)==0 || (&0x20)==0` 的反德摩根）。
     EntryGateClosed,
-    /// 主门关（&4∧&8 不全）＝取值链/自派发/子链/latch 全跳。
-    MainGateClosed,
-    /// 取值链三站注册（vt+0xb8 槽 46→vt+0xbc 槽 47→[this+0xc] bit3→vt+0xc0 槽 48；
-    /// 三 callee 体未转录＝依赖接口，零状态效果——两侧交换块与剪裁推弹同为登记形状）。
+    /// 取值链三读注册（槽 46 出参矩形→槽 47 出参矩形→`[this+0xc]` bit3；
+    /// 主门之前）。槽 48（vt+0xc0）只在翻转支内调。
     GetterChainRegistered,
-    /// 派发复门关（派发时复读 &3≠0）＝槽 11/12/13 三自派发跳、子链照走。
-    DispatchGateClosed,
-    /// 槽 11 自派发（站 0x6f099446；三实参 (*param_1,param_1[1],param_1+6)）。
-    /// 根实例=CGameUI：产品帧宿主臂随派发执行；子控件=类槽 11 覆写未入档＝仅注册。
-    Slot11Dispatched,
+    /// 主门关（&4∧&8 不全）＝取值链已跑、交换块/自派发/子链/latch 全跳。
+    MainGateClosed,
+    /// 翻转支换入：`local_2c=param_1[0xb]; param_1[0xb]=node 位值`＋基 A 全局
+    /// 换出（槽 48 桩零写→体内零值）。
+    FlipStateEntered { node_flip: u32, saved_2c: u32 },
+    /// 矩形 A 支换入：槽 46 出参四值→param_1[2..6]（原值存局部，尾段换回）。
+    RectABoundarySwappedIn { rect: [f32; 4] },
+    /// 剪裁推栈（FUN_6f098690→FUN_6f78a1d0→FUN_6f0e3980；A 支换入后）：
+    /// u/v＝时基推导（FPS 恰 0 早退保留预置 0.0/1.0）；viewport＝列主序
+    /// `[x0/0.8,y0/0.6,x1/0.8,y1/0.6]`；args＝推栈六实参
+    /// `(vp0,vp2,vp1,vp3,1−v,1−u)`。
+    ClipPushed {
+        u: f32,
+        v: f32,
+        viewport: [f32; 4],
+        args: [f32; 6],
+    },
+    /// 矩形 B 支换入：槽 47 出参四值→param_1[6..10]。
+    RectBInnerSwappedIn { rect: [f32; 4] },
+    /// 槽 11 自派发（站 0x6f099446；复门 &3==0）：三实参快照＝
+    /// (param_1[0], param_1[1], param_1[6..10])。根实例=CGameUI：产品帧宿主臂
+    /// 随派发执行（p2→[+0x13c]、p3→[+0x12c] 落账）；子控件=类槽 11 覆写未入档
+    /// ＝仅注册。
+    Slot11Dispatched {
+        dt_p1: f32,
+        fraction_p2: f32,
+        rect_b_p3: [f32; 4],
+    },
     /// 槽 12 自派发（站 0x6f099449/44d；CGameUI=FUN_6f3681c0，体未转录＝仅注册）。
     Slot12Dispatched,
     /// 槽 13 自派发（站 0x6f099450/454；CGameUI=FUN_6f0a2270，体未转录＝仅注册）。
     Slot13Dispatched,
-    /// 块 dt 递减站：`param_1[1] -= DAT_6fbb9e18`（自派发后、子链前；DAT＝显式
+    /// 派发复门关（派发时复读 &3≠0）＝槽 11/12/13 三自派发跳、递减/子链照走。
+    DispatchGateClosed,
+    /// 块分数递减站：`param_1[1] -= DAT_6fbb9e18`（自派发后、子链前；DAT＝显式
     /// 输入缺省 0.0，写方沿留；param_1 同块指针逐级级联）。
     BlockDtDecremented { before: f32, after: f32 },
     /// 子链槽 9 递归派发（[this+0x1c] 链；节点 +0xc 子对象；站 0x6f09947a）。
     /// depth=子实例深度（根=0，直接子=1）；index=同级序。
     ChildWalkDispatched { depth: usize, index: usize },
+    /// 矩形 B 支换回：param_1[6..10] 复原（原档值）。
+    RectBInnerRestored { rect: [f32; 4] },
+    /// 矩形 A 支换回：param_1[2..6] 复原＋视口重算（FUN_6f78a1d0 第二站）。
+    RectABoundaryRestored { rect: [f32; 4] },
+    /// 剪裁弹栈（FUN_6f0e3980(视口…,0,1.0)）：非退化门全开时运行。
+    ClipPopped { viewport: [f32; 4], args: [f32; 6] },
+    /// 剪裁弹栈抑制：复原矩形不满足非退化门
+    /// `y0<=y1 ∧ y1≠y0 ∧ x0<=x1 ∧ x1≠x0`（伪码行 156-157）＝不弹。
+    ClipPopSuppressedDegenerate { rect: [f32; 4] },
+    /// 翻转支换回：基 A 全局换回＋`param_1[0xb]=local_2c`。
+    FlipStateRestored { value_2c: u32 },
     /// 首走 latch（尾段 &0x20==0→`|=0x20` 持久＋槽 30 派发注册；槽 30 体未转录）。
     FirstWalkLatch { slot30_registered: bool },
 }
@@ -474,16 +619,26 @@ pub enum FrameWalkEvent {
 ///
 /// 缺省=约定投影（见 [`WALKER_ROOT_FLAGS_CONVENTION`]）；上游根实例槽 9 派发站
 /// ＝EV6 §D.1 沿留（产品在 cgameui_present 门内直接入走查体，不造根派发站）；
-/// 块 dt 种子来源同沿留（显式输入缺省 0.0）。
+/// 帧数据块（p1/p2/矩形 A/B/翻转）＝显式输入，缺省零值。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameWalkState {
     /// 根实例（＝CGameUI 单例产品承载；槽 11 帧宿主臂只挂根——子控件类槽 11
     /// 覆写未入档＝仅注册）。
     pub root: FrameWalkNode,
-    /// 块 dt 递减全局 DAT_6fbb9e18（显式输入缺省 0.0；引擎写方沿留）。
+    /// 块分数递减全局 DAT_6fbb9e18（显式输入缺省 0.0；引擎写方沿留）。
     pub dt_consumed_6fbb9e18: f32,
-    /// param_1[1] 块种子（显式输入缺省 0.0；来源=根槽 9 派发站沿留）。
-    pub block_dt_seed: f32,
+    /// 帧数据块 param_1（显式输入；写回=本帧走查后终值——子链级联已复原交换项）。
+    pub block: FrameWalkBlock,
+    /// 剪裁时基（FUN_6f098690 入参域）。
+    pub clip_time: ClipTimeSources,
+    /// 视口四值 DAT_6fbb9e28..34（FUN_6f78a1d0 出参；内存序 9e28/9e2c/9e30/9e34
+    /// ＝`[x0/0.8, y0/0.6, x1/0.8, y1/0.6]`，以当前块矩形 A 为准）。
+    pub viewport_6fbb9e28: [f32; 4],
+    /// 基 A 全局 DAT_6fbb9dfc/e00（翻转支换出/换回；产品槽 48 桩零写＝体内恒 0、
+    /// 尾段复原）。
+    pub base_a_globals: [u32; 2],
+    /// 帧宿主 FUN_6f0a2300 尾段落账（根槽 11 派发时写）。
+    pub frame_host: FrameHostFrameData,
     /// 本帧走查 journal（帧内整体替换；`frame_walk_journal` 投影）。
     pub journal: Vec<FrameWalkEvent>,
 }
@@ -493,7 +648,11 @@ impl Default for FrameWalkState {
         Self {
             root: FrameWalkNode::default(),
             dt_consumed_6fbb9e18: 0.0,
-            block_dt_seed: 0.0,
+            block: FrameWalkBlock::default(),
+            clip_time: ClipTimeSources::default(),
+            viewport_6fbb9e28: [0.0; 4],
+            base_a_globals: [0; 2],
+            frame_host: FrameHostFrameData::default(),
             journal: Vec::new(),
         }
     }

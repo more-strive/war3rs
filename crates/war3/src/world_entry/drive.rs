@@ -146,7 +146,9 @@ impl WorldEntryChain {
         // +0x23c 帧头取出清零→[+0x390] 与显式时间槽 [0x6fbe3d70]（精灵显式时
         // 钟域）不接线＝U-FH-4（沿现有入口）。
         if host.cgameui_present() {
-            let mut arm = || {
+            // 槽 11 三实参（p1 派生 dtime／p2 归一化分数／p3 矩形 B）随派发快照；
+            // 产品臂体内不消费（帧宿主落账 `[+0x13c]/[+0x12c]` 在走查侧）。
+            let mut arm = |_params: Slot11Params| {
                 // 中段读（引擎=中段 movss；帧尾清零前无第二写源）。
                 let idle_dt = ticks.consumers.idle_ui.idle_secs_238;
                 if let Some(lane) = script.as_mut() {

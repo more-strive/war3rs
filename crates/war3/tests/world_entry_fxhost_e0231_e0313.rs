@@ -3,7 +3,9 @@
 //! 增补**面七**＝EV4 E 节光照槽读序 ②③⑦ 帧；同日 FHDRV-W 消费窗增补**面八~十二**
 //! ＝E-0313 增补（FXENV-EV6）§A 走查容器 FUN_6f099210 派发模型：帧宿主臂重锚进
 //! 槽 11 自派发语境（门序/槽 12/13 注册/子链槽 9 递归/首走 latch/块 dt 级联）＋
-//! EV6 摘要与 e94a raw 在库机械锚）：
+//! EV6 摘要与 e94a raw 在库机械锚）；2026-12-08 FHDRV-W 追补窗增补**面十三~十七**
+//! ＝E-0313 增补（FXENV-EV2/EV3）CPU 帧走查合同（取值链前置于主门/翻转与矩形 A/B
+//! 交换回存/剪裁推弹数值站序/槽 11 三实参与帧宿主落账）：
 //!
 //! 正常对局帧链（[`WorldEntryChain::frame`]／[`FrameDriver::push_frame`]）把泵步
 //! 累计的 `[CGameUI+0x238]`（IdleTick 载荷累计——E-0231 事实G `FUN_6f361830`
@@ -70,6 +72,10 @@ const REPO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const EV6_SUMMARY_SHA: &str = "b12cb15763c6188867263958b3122259b5448488d8479b046293f71d634a0036";
 /// e94a raw（走查容器体伪码在库件）身份钉。
 const E94A_RAW_SHA: &str = "5657f6aef9cb4dc962a12ebf0d29566239e9aec03e1f9f01c464c0bb68378214";
+/// EV3（FHDRV-EV3）静态摘要身份钉（纯 LF；2026-12-08 sha256sum 原字节实算）。
+const EV3_SUMMARY_SHA: &str = "558d23f52aeed5e45f81a813c584932628b20b22115f14ad66237583e7610d10";
+/// EV2（FHDRV-EV2）静态摘要身份钉（纯 LF；同法实算）。
+const EV2_SUMMARY_SHA: &str = "8d44addf14049537fd0cb401661729d4ceb56067f340df82aa868af335717424";
 
 fn read_ev(rel: &str) -> Vec<u8> {
     std::fs::read(format!("{REPO}/{rel}")).unwrap_or_else(|e| panic!("read {rel}: {e}"))
@@ -683,7 +689,11 @@ fn walk_default_convention_dispatches_slots_11_12_13_in_order() {
         chain.frame_walk_journal(),
         &[
             FrameWalkEvent::GetterChainRegistered,
-            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot11Dispatched {
+                dt_p1: 0.0,
+                fraction_p2: 0.0,
+                rect_b_p3: [0.0; 4],
+            },
             FrameWalkEvent::Slot12Dispatched,
             FrameWalkEvent::Slot13Dispatched,
             FrameWalkEvent::BlockDtDecremented {
@@ -760,8 +770,11 @@ fn walk_entry_and_main_gate_closed_skip_arm_and_keep_accumulator() {
     chain.frame(&mut host, 30).expect("帧 1");
     assert_eq!(
         chain.frame_walk_journal(),
-        &[FrameWalkEvent::MainGateClosed],
-        "主门关＝取值链/自派发/子链/latch 全跳"
+        &[
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::MainGateClosed,
+        ],
+        "主门关＝取值链已跑（伪码行 44-48 先于主门行 49）、交换块/自派发/子链/latch 全跳"
     );
     assert_eq!(chain.hud_face().idle.idle_secs_238.to_bits(), dt.to_bits());
     let fx = chain.script_exec_mut().unwrap().core.fx_env();
@@ -867,7 +880,11 @@ fn walk_first_walk_latch_fires_once_on_dispatching_flags() {
         chain.frame_walk_journal(),
         &[
             FrameWalkEvent::GetterChainRegistered,
-            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot11Dispatched {
+                dt_p1: 0.0,
+                fraction_p2: 0.0,
+                rect_b_p3: [0.0; 4],
+            },
             FrameWalkEvent::Slot12Dispatched,
             FrameWalkEvent::Slot13Dispatched,
             FrameWalkEvent::BlockDtDecremented {
@@ -906,7 +923,11 @@ fn walk_first_walk_latch_fires_once_on_dispatching_flags() {
         chain.frame_walk_journal(),
         &[
             FrameWalkEvent::GetterChainRegistered,
-            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot11Dispatched {
+                dt_p1: 0.0,
+                fraction_p2: 0.0,
+                rect_b_p3: [0.0; 4],
+            },
             FrameWalkEvent::Slot12Dispatched,
             FrameWalkEvent::Slot13Dispatched,
             FrameWalkEvent::BlockDtDecremented {
@@ -953,11 +974,11 @@ fn walk_child_chain_recurses_with_cascading_block_dt() {
             FrameWalkNode::default(),
             FrameWalkNode {
                 flags_b0: WALK_FLAG_STATE_MASK | WALK_FLAG_LATCH,
-                children: Vec::new(),
+                ..FrameWalkNode::default()
             },
         ];
         state.dt_consumed_6fbb9e18 = 0.005;
-        state.block_dt_seed = 0.015;
+        state.block.fraction_p2 = 0.015;
     }
 
     let dt = idle_dt_15ms();
@@ -968,7 +989,11 @@ fn walk_child_chain_recurses_with_cascading_block_dt() {
         chain.frame_walk_journal(),
         &[
             FrameWalkEvent::GetterChainRegistered,
-            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot11Dispatched {
+                dt_p1: 0.0,
+                fraction_p2: 0.015,
+                rect_b_p3: [0.0; 4],
+            },
             FrameWalkEvent::Slot12Dispatched,
             FrameWalkEvent::Slot13Dispatched,
             FrameWalkEvent::BlockDtDecremented {
@@ -977,7 +1002,11 @@ fn walk_child_chain_recurses_with_cascading_block_dt() {
             },
             FrameWalkEvent::ChildWalkDispatched { depth: 1, index: 0 },
             FrameWalkEvent::GetterChainRegistered,
-            FrameWalkEvent::Slot11Dispatched,
+            FrameWalkEvent::Slot11Dispatched {
+                dt_p1: 0.0,
+                fraction_p2: d1,
+                rect_b_p3: [0.0; 4],
+            },
             FrameWalkEvent::Slot12Dispatched,
             FrameWalkEvent::Slot13Dispatched,
             FrameWalkEvent::BlockDtDecremented {
@@ -987,7 +1016,7 @@ fn walk_child_chain_recurses_with_cascading_block_dt() {
             FrameWalkEvent::ChildWalkDispatched { depth: 1, index: 1 },
             FrameWalkEvent::EntryGateClosed,
         ],
-        "子链递归＝[this+0x1c] 链序＋块 dt 级联（EV6 §A 闭环）"
+        "子链递归＝[this+0x1c] 链序＋块分数级联（EV6 §A 闭环）"
     );
     // 臂恰一次（根）；子控件槽 11＝注册不调臂。
     assert_eq!(
@@ -1015,6 +1044,388 @@ fn walk_child_chain_recurses_with_cascading_block_dt() {
         state.root.children[1].flags_b0,
         WALK_FLAG_STATE_MASK | WALK_FLAG_LATCH,
         "入口门关子树零下钻零写"
+    );
+}
+
+// ===== 面十三~十七：帧数据块/交换块/剪裁推弹/帧宿主落账（FHDRV-W 2026-12-08 追补；
+// 期望取自 e94a 伪码行 44-173 与 EV2 §2/§10、EV3 §5/§9 站窗，非实现输出反推） =====
+
+/// 矩形 A（帧数据序 `[y0,x0,y1,x1]`）→视口内存序 `[x0/0.8,y0/0.6,x1/0.8,y1/0.6]`
+/// （FUN_6f78a1d0 列主序；伪码行 81-87 换算公式独立书写）。
+fn walk_viewport(rect_a: [f32; 4]) -> [f32; 4] {
+    let (dx, dy) = (0.8f32, 0.6f32);
+    [
+        rect_a[1] / dx,
+        rect_a[0] / dy,
+        rect_a[3] / dx,
+        rect_a[2] / dy,
+    ]
+}
+
+/// 推栈六实参 `(vp0,vp2,vp1,vp3,1−v,1−u)`（伪码行 86-87）。
+fn walk_push_args(viewport: [f32; 4], u: f32, v: f32) -> [f32; 6] {
+    [
+        viewport[0],
+        viewport[2],
+        viewport[1],
+        viewport[3],
+        1.0 - v,
+        1.0 - u,
+    ]
+}
+
+/// 弹栈六实参 `(vp0,vp2,vp1,vp3,0,1.0)`（伪码行 158）。
+fn walk_pop_args(viewport: [f32; 4]) -> [f32; 6] {
+    [viewport[0], viewport[2], viewport[1], viewport[3], 0.0, 1.0]
+}
+
+/// 面十三：翻转＋矩形 A/B 双交换的嵌套恢复。根（翻转位＋A/B 支）→子（翻转位＋
+/// 自带 A 支）：事件序＝换入→推栈→派发→递减→子→B 回存→A 回存→弹栈→翻转
+/// 回存；子实例换入前值=根换入后值（共享块逐级级联）；帧末块矩形 A/B、翻转值、
+/// 基 A 全局、视口逐项复原。
+#[test]
+fn walk_nested_swaps_restore_block_flip_and_base_a() {
+    let mut chain = mk_chain("walk13");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let _ = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let root_rect = [10.0f32, 8.0, 30.0, 24.0];
+    let root_bound = [4.0f32, 2.0, 6.0, 3.0];
+    let root_inner = [5.0f32, 6.0, 7.0, 8.0];
+    let child_bound = [2.0f32, 1.0, 3.0, 2.0];
+    let orig_b = [1.0f32, 2.0, 3.0, 4.0];
+    {
+        let state = chain.frame_walk_state();
+        state.root.flip_bit_c = true;
+        state.root.boundary_rect = Some(root_bound);
+        state.root.inner_rect = Some(root_inner);
+        state.root.children = vec![FrameWalkNode {
+            flip_bit_c: true,
+            boundary_rect: Some(child_bound),
+            ..FrameWalkNode::default()
+        }];
+        state.block.rect_a = root_rect;
+        state.block.rect_b = orig_b;
+        state.block.flip_2c = 7;
+        state.block.fraction_p2 = 0.02;
+        state.block.dt_p1 = 0.033;
+        state.dt_consumed_6fbb9e18 = 0.005;
+        state.base_a_globals = [9, 11];
+    }
+
+    chain.frame(&mut host, 30).expect("帧 1");
+    let d1 = 0.02f32 - 0.005f32;
+    let d2 = d1 - 0.005f32;
+    let vp_root_bound = walk_viewport(root_bound);
+    let vp_child_bound = walk_viewport(child_bound);
+    let vp_orig = walk_viewport(root_rect);
+    assert_eq!(
+        chain.frame_walk_journal(),
+        &[
+            // 根前缀
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::FlipStateEntered {
+                node_flip: 1,
+                saved_2c: 7
+            },
+            FrameWalkEvent::RectABoundarySwappedIn { rect: root_bound },
+            FrameWalkEvent::ClipPushed {
+                u: 0.0,
+                v: 1.0,
+                viewport: vp_root_bound,
+                args: walk_push_args(vp_root_bound, 0.0, 1.0),
+            },
+            FrameWalkEvent::RectBInnerSwappedIn { rect: root_inner },
+            FrameWalkEvent::Slot11Dispatched {
+                dt_p1: 0.033,
+                fraction_p2: 0.02,
+                rect_b_p3: root_inner,
+            },
+            FrameWalkEvent::Slot12Dispatched,
+            FrameWalkEvent::Slot13Dispatched,
+            FrameWalkEvent::BlockDtDecremented {
+                before: 0.02,
+                after: d1
+            },
+            FrameWalkEvent::ChildWalkDispatched { depth: 1, index: 0 },
+            // 子实例：共享块（B 仍为根换入值、翻转值 1）
+            FrameWalkEvent::GetterChainRegistered,
+            FrameWalkEvent::FlipStateEntered {
+                node_flip: 1,
+                saved_2c: 1
+            },
+            FrameWalkEvent::RectABoundarySwappedIn { rect: child_bound },
+            FrameWalkEvent::ClipPushed {
+                u: 0.0,
+                v: 1.0,
+                viewport: vp_child_bound,
+                args: walk_push_args(vp_child_bound, 0.0, 1.0),
+            },
+            FrameWalkEvent::Slot11Dispatched {
+                dt_p1: 0.033,
+                fraction_p2: d1,
+                rect_b_p3: root_inner,
+            },
+            FrameWalkEvent::Slot12Dispatched,
+            FrameWalkEvent::Slot13Dispatched,
+            FrameWalkEvent::BlockDtDecremented {
+                before: d1,
+                after: d2
+            },
+            // 子实例回存（换入前值＝根换入后值）
+            FrameWalkEvent::RectABoundaryRestored { rect: root_bound },
+            FrameWalkEvent::ClipPopped {
+                viewport: vp_root_bound,
+                args: walk_pop_args(vp_root_bound),
+            },
+            FrameWalkEvent::FlipStateRestored { value_2c: 1 },
+            // 根回存
+            FrameWalkEvent::RectBInnerRestored { rect: orig_b },
+            FrameWalkEvent::RectABoundaryRestored { rect: root_rect },
+            FrameWalkEvent::ClipPopped {
+                viewport: vp_orig,
+                args: walk_pop_args(vp_orig),
+            },
+            FrameWalkEvent::FlipStateRestored { value_2c: 7 },
+        ],
+        "换入/回存站序（伪码行 50-169）＋共享块级联"
+    );
+    let state = chain.frame_walk_state();
+    assert_eq!(state.block.rect_a, root_rect, "矩形 A 复原");
+    assert_eq!(state.block.rect_b, orig_b, "矩形 B 复原");
+    assert_eq!(state.block.flip_2c, 7, "翻转值复原");
+    assert_eq!(state.block.fraction_p2, d2, "分数逐级递减终值");
+    assert_eq!(state.base_a_globals, [9, 11], "基 A 全局换回");
+    assert_eq!(state.viewport_6fbb9e28, vp_orig, "视口按复原矩形重算");
+}
+
+/// 面十四：兄弟帧分数传播——同块递减就地级联逐子下发：根派发 0.02→子 0 0.015→
+/// 子 1 0.010；帧末块分数=0.005（子 1 递减后）。
+#[test]
+fn walk_sibling_frames_share_decremented_fraction() {
+    let mut chain = mk_chain("walk14");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let _ = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    {
+        let state = chain.frame_walk_state();
+        state.root.children = vec![FrameWalkNode::default(), FrameWalkNode::default()];
+        state.block.fraction_p2 = 0.02;
+        state.dt_consumed_6fbb9e18 = 0.005;
+    }
+    chain.frame(&mut host, 30).expect("帧 1");
+    let fractions: Vec<f32> = chain
+        .frame_walk_journal()
+        .iter()
+        .filter_map(|e| match e {
+            FrameWalkEvent::Slot11Dispatched { fraction_p2, .. } => Some(*fraction_p2),
+            _ => None,
+        })
+        .collect();
+    let d1 = 0.02f32 - 0.005f32;
+    let d2 = d1 - 0.005f32;
+    assert_eq!(
+        fractions,
+        vec![0.02, d1, d2],
+        "p2 同块递减逐节点下发（伪码行 112-114）"
+    );
+    assert_eq!(
+        chain.frame_walk_state().block.fraction_p2,
+        d2 - 0.005f32,
+        "帧末块分数＝末子递减后"
+    );
+}
+
+/// 面十五：剪裁带预置早退与数值站序——FPS 轨恰 0→等值早退保留预置
+/// `(u=0.0,v=1.0)`；FPS 非零→`u=[+0x70]*fps`、`v=([+0x6c]+[+0x70])*fps`；
+/// 视口列主序 `[x0/0.8,y0/0.6,x1/0.8,y1/0.6]`、推栈实参 `(vp0,vp2,vp1,vp3,
+/// 1−v,1−u)`、弹栈 `(…,0,1.0)`（EV3 §5/§6 站窗）。
+#[test]
+fn walk_clip_preset_and_numeric_station_order() {
+    let bound = [4.0f32, 2.0, 6.0, 3.0];
+    let orig = [10.0f32, 8.0, 30.0, 24.0];
+    let vp_bound = walk_viewport(bound);
+    let vp_orig = walk_viewport(orig);
+
+    // (a) FPS 轨 0.0＝等值早退：u/v 保留调用方预置（伪码行 62/65 先置 0.0/1.0）。
+    let mut chain = mk_chain("walk15a");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let _ = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    {
+        let state = chain.frame_walk_state();
+        state.root.boundary_rect = Some(bound);
+        state.block.rect_a = orig;
+    }
+    chain.frame(&mut host, 30).expect("帧 1");
+    let journal = chain.frame_walk_journal();
+    let pushed = journal
+        .iter()
+        .find_map(|e| match e {
+            FrameWalkEvent::ClipPushed {
+                u,
+                v,
+                viewport,
+                args,
+            } => Some((*u, *v, *viewport, *args)),
+            _ => None,
+        })
+        .expect("ClipPushed");
+    assert_eq!(
+        pushed,
+        (0.0, 1.0, vp_bound, walk_push_args(vp_bound, 0.0, 1.0)),
+        "等值早退＝预置 (0.0,1.0)＋列主序视口与实参置换"
+    );
+    assert_eq!(
+        journal
+            .iter()
+            .find_map(|e| match e {
+                FrameWalkEvent::ClipPopped { viewport, args } => Some((*viewport, *args)),
+                _ => None,
+            })
+            .expect("ClipPopped"),
+        (vp_orig, walk_pop_args(vp_orig)),
+        "弹栈＝复原矩形视口＋(0,1.0)"
+    );
+
+    // (b) FPS 非零：u=offset*fps、v=(base+offset)*fps（伪码站 0x6f0986a8..c9）。
+    let mut chain = mk_chain("walk15b");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let _ = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    {
+        let state = chain.frame_walk_state();
+        state.root.boundary_rect = Some(bound);
+        state.block.rect_a = orig;
+        state.clip_time.clip_base_6c = 0.1;
+        state.clip_time.clip_offset_70 = 0.2;
+        state.clip_time.fps_track_1c = 25.0;
+    }
+    chain.frame(&mut host, 30).expect("帧 1");
+    let (u, v) = chain
+        .frame_walk_journal()
+        .iter()
+        .find_map(|e| match e {
+            FrameWalkEvent::ClipPushed { u, v, .. } => Some((*u, *v)),
+            _ => None,
+        })
+        .expect("ClipPushed");
+    assert_eq!(u, 0.2f32 * 25.0, "u=[+0x70]*fps");
+    assert_eq!(v, (0.1f32 + 0.2f32) * 25.0, "v=([+0x6c]+[+0x70])*fps");
+}
+
+/// 面十六：退化矩形弹栈抑制——推栈照常，复原矩形不满足非退化门
+/// `y0<=y1 ∧ y1≠y0 ∧ x0<=x1 ∧ x1≠x0`（伪码行 156-157）＝不弹。
+#[test]
+fn walk_degenerate_rect_suppresses_clip_pop() {
+    let mut chain = mk_chain("walk16");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let _ = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    {
+        let state = chain.frame_walk_state();
+        state.root.boundary_rect = Some([1.0f32, 1.0, 2.0, 2.0]);
+        // 复原矩形零宽零高＝退化门不满足。
+        state.block.rect_a = [0.0; 4];
+    }
+    chain.frame(&mut host, 30).expect("帧 1");
+    let journal = chain.frame_walk_journal();
+    assert!(
+        journal
+            .iter()
+            .any(|e| matches!(e, FrameWalkEvent::ClipPushed { .. })),
+        "推栈照常（A 支换入非退化）"
+    );
+    assert!(
+        !journal
+            .iter()
+            .any(|e| matches!(e, FrameWalkEvent::ClipPopped { .. })),
+        "退化矩形＝不弹"
+    );
+    assert!(
+        journal.iter().any(|e| matches!(
+            e,
+            FrameWalkEvent::ClipPopSuppressedDegenerate { rect } if *rect == [0.0; 4]
+        )),
+        "抑制事件带复原矩形"
+    );
+}
+
+/// 面十七：帧宿主 FUN_6f0a2300 尾段落账——根槽 11 派发时 p2→`[+0x13c]`、
+/// p3（B 支换入后四值）→`[+0x12c]`、p1→子件遍历实参；子实例派发不覆写
+/// （臂只挂根，类槽 11 覆写未入档）。
+#[test]
+fn walk_frame_host_lands_p2_p3_and_traversal_p1() {
+    let mut chain = mk_chain("walk17");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    let _ = seed_fx_observables(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let inner = [5.0f32, 6.0, 7.0, 8.0];
+    {
+        let state = chain.frame_walk_state();
+        state.root.inner_rect = Some(inner);
+        state.root.children = vec![FrameWalkNode::default()];
+        state.block.dt_p1 = 0.033;
+        state.block.fraction_p2 = 0.02;
+        state.block.rect_b = [1.0f32, 2.0, 3.0, 4.0];
+        state.dt_consumed_6fbb9e18 = 0.005;
+    }
+    chain.frame(&mut host, 30).expect("帧 1");
+    let state = chain.frame_walk_state();
+    assert_eq!(
+        state.frame_host.fraction_13c.to_bits(),
+        0.02f32.to_bits(),
+        "p2→[+0x13c]"
+    );
+    assert_eq!(
+        state.frame_host.inner_rect_12c, inner,
+        "p3（B 支换入后）→[+0x12c]"
+    );
+    assert_eq!(
+        state.frame_host.traversal_p1.to_bits(),
+        0.033f32.to_bits(),
+        "子件遍历实参=p1"
+    );
+    assert_eq!(
+        state.block.rect_b,
+        [1.0f32, 2.0, 3.0, 4.0],
+        "帧末矩形 B 复原（落账用换入值，不污染块）"
     );
 }
 
@@ -1140,7 +1551,86 @@ fn walk_container_evidence_anchors_parse_from_library() {
             "(**(code **)(*in_ECX + 0xc0))(&local_20);",
             "F5 取值链槽 48（位通则）",
         ),
+        (
+            "local_24 = (**(code **)(*in_ECX + 0xb8))(&local_58,param_1);",
+            "F7 槽 46 返回 flag 与出参矩形（主门前）",
+        ),
+        (
+            "local_38 = (uint)in_ECX[3] >> 3 & 1;",
+            "F7 翻转位 [this+0xc] bit3",
+        ),
+        (
+            "local_2c = param_1[0xb];",
+            "F7 翻转支保存原值",
+        ),
+        (
+            "param_1[0xb] = local_38;",
+            "F7 翻转支换入",
+        ),
+        (
+            "local_20 = DAT_6fbb9dfc;",
+            "F7 基 A 全局换出对合",
+        ),
+        (
+            "FUN_6f098690(&local_28,&local_30);",
+            "F8 剪裁带时基（u=local_28,v=local_30）",
+        ),
+        (
+            "local_18 = param_1[3];",
+            "F8 staging 列 [a3,a2,a5,a4]（行 81-84）",
+        ),
+        ("FUN_6f78a1d0();", "F8 视口换算（0.8/0.6 列主序）"),
+        (
+            "FUN_6f0e3980(DAT_6fbb9e28,DAT_6fbb9e30,DAT_6fbb9e2c,DAT_6fbb9e34,1.0 - local_30,",
+            "F8 推栈六实参 (vp0,vp2,vp1,vp3,1−v,1−u)",
+        ),
+        (
+            "FUN_6f0e3980(DAT_6fbb9e28,DAT_6fbb9e30,DAT_6fbb9e2c,DAT_6fbb9e34,0,0x3f800000);",
+            "F8 弹栈（…,0,1.0）",
+        ),
+        (
+            "if (((float)param_1[2] <= (float)param_1[4] && (float)param_1[4] != (float)param_1[2]) &&",
+            "F8 弹栈非退化门（y0<=y1 ∧ y1≠y0）",
+        ),
     ] {
         assert!(body.contains(frag), "e94a 伪码锚缺失（{why}）：{frag}");
+    }
+
+    // EV3 摘要（剪裁/视口体站窗＋FUN_6f098c20 逐节点计数勘误）身份钉与锚。
+    let ev3 = read_ev("evidence/summaries/e0313h-fhdrv-ev3-static.txt");
+    assert_eq!(hex(&common::sha256(&ev3)), EV3_SUMMARY_SHA, "EV3 摘要 sha");
+    let s3 = String::from_utf8(ev3).expect("EV3 摘要 utf-8");
+    for (frag, why) in [
+        (
+            "ucomiss xmm1, dword ptr [0x6f950d84]",
+            "§5 FPS 轨对门零比较",
+        ),
+        ("jnp 0x6f0986cd", "§5 等值早退保留预置"),
+        (
+            "divss xmm0, dword ptr [0x6f97b49c]",
+            "§5 x/0.8（0x3F4CCCCD）",
+        ),
+        (
+            "divss xmm0, dword ptr [0x6f97b498]",
+            "§5 y/0.6（0x3F19999A）",
+        ),
+        ("0x6f098c2b  ff07", "§8 FUN_6f098c20 逐节点 inc（非帧时差）"),
+        ("call 0x6f098c20", "§8 全树递归（勘误：计数体）"),
+    ] {
+        assert!(s3.contains(frag), "EV3 摘要锚缺失（{why}）：{frag}");
+    }
+
+    // EV2 摘要（交换块/推弹站窗）身份钉与站锚。
+    let ev2 = read_ev("evidence/summaries/e0313g-fhdrv-ev2-static.txt");
+    assert_eq!(hex(&common::sha256(&ev2)), EV2_SUMMARY_SHA, "EV2 摘要 sha");
+    let s2 = String::from_utf8(ev2).expect("EV2 摘要 utf-8");
+    for (frag, why) in [
+        ("0x6f0993d7", "§2 推栈 FUN_6f0e3980 站"),
+        ("0x6f0995a6", "§2 弹栈 FUN_6f0e3980 站"),
+        ("0x6f0992d5(mov)", "§2 基 A 全局换出站"),
+        ("0x6f0995ca(mov)", "§2 基 A 全局换回站"),
+        ("0x6f099460", "§2 分数递减站（subss [0x6fbb9e18]）"),
+    ] {
+        assert!(s2.contains(frag), "EV2 摘要锚缺失（{why}）：{frag}");
     }
 }
