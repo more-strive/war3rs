@@ -168,20 +168,16 @@ endfunction
     assert_eq!(triggers.len(), 2, "注册恰两条（键 0x80204）");
     for &t in &triggers {}
 
-    // 未到期窗：Tick 边零 fire。
+    // 未到期窗：Tick 边零 fire（0.03 帧＝推进支，TIMER-W5 G1 重基平移
+    // due: 0.05 → soft_sub(0.05, 0.03) = 0x3ca3d70b）。
     let r = domain.on_game_tick(&program, true, false, 0.03);
     assert!(r.fires.is_empty());
-    // 到期窗（TIMER-EV2 ②弹出基=cand）：0.05 帧=空转支（cand=0.02<0.05）零
-    // fire；0.12 帧 dt=0.07→cand=0.07≥0.05→三 fire 按注册序（平键 tiebreak）
+    // 到期窗（TIMER-W5 / TIMER-EV4 G1 主链重基挂接）：0.05 帧 dt=0.02→cand=
+    // 0x3ca3d70b ≥ 重基后 due 0x3ca3d70b→三 fire 于 t=0.05 当帧按注册序触发
+    // （旧「0.05 帧零 fire、0.12 帧才触发」系 G1 挂接前未平移 due 所致假延迟）
     // ——journal 快照先于读回运行（HostRun 边）。
     let r = domain.on_game_tick(&program, true, false, 0.05);
-    assert_eq!(
-        r.fires.len(),
-        0,
-        "空转支基=cand 0.02 零 fire（TIMER-EV2 ②）"
-    );
-    let r = domain.on_game_tick(&program, true, false, 0.12);
-    assert_eq!(r.fires.len(), 3);
+    assert_eq!(r.fires.len(), 3, "G1：重基后于 t=0.05 当帧三者齐发");
     assert_seq_dense(&domain);
     let names: Vec<&str> = domain
         .core
@@ -465,18 +461,19 @@ endfunction
         a.core.registry.registrations(),
         b.core.registry.registrations()
     );
-    // 交叉可观察面（TIMER-EV2 ②③弹出基=cand＋重臂=旧 due+period）：门关帧
-    // 零步进；暂停帧（0.03）+0x40 不写零 fire；0.05 帧=cand=0.02<A 重臂 due
-    // 2×0.02f≈0.04 零 fire；0.10 帧=cand≈0.07≥A#2 due 0.04＋H due 0.05→
-    // 堆序 A→H→A：A#2（重臂 d3≈0.06≤基同收割再弹→A#3，d4≈0.08>基停＝收割
-    // 链排空如实）+H 一击＝hits 13。
+    // 交叉可观察面（TIMER-W5 / TIMER-EV4 G1 主链重基挂接＋TIMER-EV2 ②③）：
+    // 门关帧零步进；0.02 帧推进支 A#1 触发重臂 0.04→重基平移 A=0.02、H≈0.03、
+    // now=0；暂停帧（0.03）+0x40 不写零 fire；0.05 帧 dt=0.02→cand=0.02≥A(0.02)
+    // →A#2 当帧触发重臂 0.04（H≈0.03>0.02 留堆）；0.10 帧 dt=0.05→cand=0.07≥
+    // H(0.03)/A(0.04)/A(0.06)→堆序 H→A#3→A#4（重臂 0.08>0.07 停）＝hits 14
+    // （旧 13 系 G1 挂接前 0.02 帧未重基导致丢 1 次 A 周期）。
     let hits_a = a.global("hits").map(|c| c.value);
     let hits_b = b.global("hits").map(|c| c.value);
     assert_eq!(hits_a, hits_b);
     assert_eq!(
         hits_a,
-        Some(3 + 10),
-        "A 三击（0.02 帧×1＋0.10 帧×2）+H 一击（0.10 帧）"
+        Some(4 + 10),
+        "G1：A 四击（0.02×1＋0.05×1＋0.10×2）+H 一击（0.10 帧）"
     );
     // 周期重臂行+门关帧边各在档。
     let ops = a.core.trigger_journal();

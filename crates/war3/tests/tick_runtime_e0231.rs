@@ -18,7 +18,7 @@ mod netsession;
 // OFFSETS/ARRAY_SLOT/PTR_SLOT=z 轮文档面锚，本套件仅消费 PAIRS——lib 面
 // 消费方=jass_tick_exec 套件）。
 #[allow(dead_code)]
-#[path = "../src/tick_consumers.rs"]
+#[path = "../src/tick_consumers/mod.rs"]
 mod tick_consumers;
 // 双编译域吞锚面未消费项的 dead_code（ObserverDispatch/ObserverSaveArm
 // journal 变体=world_entry 侧套件消费；WorldTickHost 读数默认法+刀9/10
@@ -1018,8 +1018,9 @@ fn timer_domain_heap_order_and_fire_shapes() {
     assert_eq!(d.free_list_count, 4, "单发全回收");
     assert_eq!(d.fires, 4);
 
-    // 周期重臂：due=旧 due+period 重插（TIMER-EV2 ② emu E6——新 due=被弹
-    // 旧 due+timeout 精确累加；旧 threshold+period 退役）。
+    // 周期重臂＋G1 主链重基（TIMER-EV2 ② emu E6 ＋ TIMER-EV4 G1 EM2）：
+    // 首帧（src=2.0 推进支）收割① fire 后重臂 due=soft_add(1.0,2.0)=3.0，随即
+    // 挂接 rebase_family(2.0) 平移至 soft_sub(3.0,2.0)=1.0、now_040=0.0、epoch=1。
     let mut d2 = TimerDomain::default();
     d2.insert(1, node(1.0, 0, true, true, FamilyCallback::DispatchStation));
     let r = d2.step_family(1, false, 2.0);
@@ -1027,16 +1028,17 @@ fn timer_domain_heap_order_and_fire_shapes() {
     assert!(r.fired[0].rearmed && !r.fired[0].freed_to_freelist);
     assert_eq!(d2.families[1].heap.len(), 1, "重臂重插");
     assert_eq!(
-        d2.families[1].heap[0].due_04, 3.0,
-        "新 due=soft_add(旧 due 1.0, period 2.0)=3.0（emu E6 形）"
+        d2.families[1].heap[0].due_04, 1.0,
+        "G1 重基平移：重臂 due 3.0 − 值源 2.0 = 1.0（新纪元相对域守恒）"
     );
     assert_eq!(d2.free_list_count, 0);
-    // 下一拍（now=4.0）：cand=2.0<3.0 空转支零 fire（弹出基=cand）；再一拍
-    // （now=6.0）cand=4.0≥3.0 到期。
+    // 下一拍（src=4.0）：dt=2.0→cand=2.0<4.0 空转支，基=cand 2.0≥重基后 due 1.0
+    // 即于 t=3.0 语义窗如期触发并重臂至 3.0（旧未重基时因 due 仍滞留 3.0 而假延迟
+    // 一帧）；再一拍（src=6.0）cand=4.0≥3.0 续发。
     let r = d2.step_family(1, false, 4.0);
-    assert_eq!(r.fired.len(), 0, "空转支基=cand 2.0<3.0 零 fire");
+    assert_eq!(r.fired.len(), 1, "G1：空转支 cand=2.0≥重基后 due 1.0 到期");
     let r = d2.step_family(1, false, 6.0);
-    assert_eq!(r.fired.len(), 1);
+    assert_eq!(r.fired.len(), 1, "G1：cand=4.0≥重臂 due 3.0 续发");
 
     // 使能门不过：不 fire、不回收（回收位形未证不猜）。
     let mut d3 = TimerDomain::default();
@@ -1127,11 +1129,13 @@ fn timer_domain_fires_through_game_tick_dispatch() {
         }
         other => panic!("应 TimerFired，得 {other:?}"),
     }
-    // 域状态：重臂节点在堆（due=旧 due+period）；自由链 1。
+    // 域状态：重臂节点在堆（首子步为推进支 src=0.075→重臂 soft_add(0,2.0)=2.0 后
+    // 经 G1 rebase_family(0.075) 平移为 soft_sub(2.0, 0.075)）；自由链 1。
     assert_eq!(rt.consumers.timer_domain.families[0].heap.len(), 1);
     assert_eq!(
-        rt.consumers.timer_domain.families[0].heap[0].due_04, 2.0,
-        "重臂 due=soft_add(0.0,2.0)=2.0（emu E6 形）"
+        rt.consumers.timer_domain.families[0].heap[0].due_04,
+        math::softfloat::soft_sub(2.0, 0.075),
+        "G1 重基平移：重臂 due=soft_sub(soft_add(0.0,2.0), 0.075)"
     );
     assert_eq!(rt.consumers.timer_domain.free_list_count, 1);
 }

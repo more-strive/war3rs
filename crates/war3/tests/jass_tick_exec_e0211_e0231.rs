@@ -112,21 +112,14 @@ endfunction
     let program = asm.program();
     let mut domain = boot_domain(&program);
     run_fn(&mut domain, &program, "arm");
-    // 未到期：泵零 fire。
+    // 未到期：0.03 帧＝推进支，TIMER-W5 G1 重基平移 due: 0.05 → soft_sub(0.05,0.03)≈0.02。
     let r = domain.on_game_tick(&program, true, false, 0.03);
     assert!(r.fires.is_empty(), "due=now+0.05 未到");
-    // TIMER-EV2 ②弹出成员归属：0.06 帧=空转支（src 0.06>cand 0.03）、收割
-    // 基=cand 0.03<due 0.05→零 fire（「fire 晚一步进增量」差异面证否面——
-    // cand 追上后才到期）。
+    // 到期子步（TIMER-W5 / TIMER-EV4 G1 主链重基挂接）：0.06 帧 dt=0.03→cand=0.03≥重基后
+    // due≈0.02→于 t=0.06（已过 0.05）当帧单发触发（旧「0.06 帧零 fire、0.2 帧才发」系
+    // G1 挂接前未平移 due 所致假延迟）。
     let r = domain.on_game_tick(&program, true, false, 0.06);
-    assert_eq!(
-        r.fires.len(),
-        0,
-        "空转支 cand=0.03<0.05 零 fire（TIMER-EV2 ②）"
-    );
-    // 到期子步：0.2 帧 dt=0.14→cand=soft_add(0.03,0.14)=0.17≥0.05→fire。
-    let r = domain.on_game_tick(&program, true, false, 0.2);
-    assert_eq!(r.fires.len(), 1, "单发恰一次（cand 追上）");
+    assert_eq!(r.fires.len(), 1, "G1：重基后于 t=0.06 当帧单发恰一次");
     let f = &r.fires[0];
     assert!(!f.rearmed, "单发不重臂");
     match f.target {
@@ -277,17 +270,22 @@ endfunction
         .iter()
         .map(|r| r.trigger)
         .collect();
-    // 到期→fire→重臂（TIMER-EV2 ②③ emu E6：重臂 due=soft_add(旧 due,
-    // period)=0.04——旧 threshold+period 退役）。
+    // 到期→fire→重臂（TIMER-EV2 ②③ emu E6：重臂 due=soft_add(0.02,0.02)=0.04），
+    // 随即 TIMER-W5 G1 重基平移至 soft_sub(0.04, 0.02)=0.02、now_040=0.0。
     let r1 = domain.on_game_tick(&program, true, false, 0.02);
     assert_eq!(r1.fires.len(), 1);
     assert!(r1.fires[0].rearmed, "周期位重臂");
-    // TIMER-EV2 ②弹出成员归属：r2=空转支（src 0.041>cand 0.021）收割基=
-    // cand 0.021<t1 due 0.04→零 fire（「fire 晚一步进增量」差异面证否）。
+    // TIMER-W5 / TIMER-EV4 G1 主链重基挂接：r2（0.041 帧，dt=0.021→cand=0.021
+    // ≥重基后 t1 due 0.02）→t1 于 t=0.041（已过 0.04）当帧二次触发（hits=2），
+    // 重臂 due=soft_add(0.02,0.02)=0.04（旧 r2 零 fire 系 G1 挂接前未重基假延迟）。
     let r2 = domain.on_game_tick(&program, true, false, 0.041);
-    assert_eq!(r2.fires.len(), 0, "空转支收割基=cand 0.021<0.04 零 fire");
+    assert_eq!(
+        r2.fires.len(),
+        1,
+        "G1：空转支 cand=0.021≥重基后 t1 due 0.02 到期"
+    );
     let hits = run_fn(&mut domain, &program, "read_hits");
-    assert_eq!(hits.return_value, Some(1), "r2 零 fire＝hits 保持 1");
+    assert_eq!(hits.return_value, Some(2), "G1：r1+r2 两击＝hits=2");
 
     // 条件在档＝真求值：cond 返 true→叶 1→AND 折算 1→点火（t2 未挂动作＝动作环空）。
     run_fn(&mut domain, &program, "arm_cond");
@@ -299,10 +297,9 @@ endfunction
         .map(|r| r.trigger)
         .collect();
     let _t2 = *all.last().unwrap();
-    // r3 窗（now=0.062）：t2 注册时族钟=0.021（r2 空转支尾）→t2 due=
-    // soft_add(0.021,0.02)≈0.041；r3 dt=0.021→cand=soft_add(0.021,0.021)=
-    // 0.042、空转支收割基=cand 0.042：t1（重臂 due 0.04）在前→一击（hits=2）、
-    // t2（due≈0.041）条件真点火（零动作）在后——TIMER-EV2 ②弹出基=cand 面。
+    // r3 窗（now=0.062）：t2 注册时族钟=0.021（r2 空转支尾）→t2 due=0.041；
+    // r3 dt=0.021→cand=0.042：t1（重臂 due 0.04）在前→三击（hits=3）、
+    // t2（due≈0.041）条件真点火（零动作）在后。
     let r3 = domain.on_game_tick(&program, true, false, 0.062);
     assert_eq!(r3.fires.len(), 2);
     let f = &r3.fires[0];
@@ -319,7 +316,11 @@ endfunction
     );
     assert!(f.action_runs.is_empty(), "t2 未挂动作＝动作环空");
     let hits = run_fn(&mut domain, &program, "read_hits");
-    assert_eq!(hits.return_value, Some(2), "t1 两击+t2 零动作");
+    assert_eq!(
+        hits.return_value,
+        Some(3),
+        "G1：t1 三击（0.02/0.041/0.062）+t2 零动作"
+    );
 }
 
 // ===== 4) 门与暂停读数：gate_open=false 零步进；paused 拦截；族2/3/4 形状 =====
@@ -2338,8 +2339,9 @@ fn timer_periodic_rearm_due_chain_e0231() {
             tier: None,
         },
     );
-    // 推进支（cand=soft_add(9.5,1)=10.5 ≥ 值源 10）→收割基=10.0≥9.5→fire。
-    let r = d.step_family_with_dt(0, false, 10.0, 1.0);
+    // 1) 空转支（值源 300.0 > cand 10.5，无纪元重基）：直接验证 emu E6 重臂位钉
+    //    due = soft_add(9.5, 10.0) = 19.5 (0x419C0000)。
+    let r = d.step_family_with_dt(0, false, 300.0, 1.0);
     assert_eq!(r.fired.len(), 1);
     assert!(r.fired[0].rearmed, "周期位重臂");
     assert_eq!(
@@ -2350,8 +2352,34 @@ fn timer_periodic_rearm_due_chain_e0231() {
     assert_eq!(
         d.families[0].heap[0].due_04.to_bits(),
         0x419C_0000,
-        "重臂 due=soft_add(9.5,10.0)=19.5（emu E6 位级 0x419C0000）"
+        "空转支直读：重臂 due=soft_add(9.5,10.0)=19.5（emu E6 位级 0x419C0000）"
     );
+    // 2) 推进支（TIMER-W5 G1：值源 10.0 ≤ cand 10.5）：收割①重臂 19.5 后立即
+    //    经 rebase_family(10.0) 平移至 soft_sub(19.5,10.0)=9.5 (0x41180000)，
+    //    now_040=carry=0.5，跨纪元剩余 9.5−0.5=9.0 == 19.5−10.5 守恒。
+    let mut d_adv = TimerDomain::default();
+    d_adv.families[0].now_040 = 9.5;
+    d_adv.insert(
+        0,
+        war3::tick_consumers::TimerNode {
+            due_04: 9.5,
+            flags_010: 0x1,
+            enabled_012: 1,
+            seq_014: 5,
+            callback: FamilyCallback::DispatchStation,
+            period: 10.0,
+            tier: None,
+        },
+    );
+    let r_adv = d_adv.step_family_with_dt(0, false, 10.0, 1.0);
+    assert_eq!(r_adv.fired.len(), 1);
+    assert_eq!(
+        d_adv.families[0].heap[0].due_04.to_bits(),
+        0x4118_0000,
+        "G1 推进支：重臂 19.5 经 rebase(10.0) 平移至 9.5"
+    );
+    assert_eq!(d_adv.families[0].now_040, 0.5, "推进支 carry=0.5");
+    assert_eq!(d_adv.families[0].tick_count_044, 1, "纪元跨越计数 0→1");
 }
 
 /// T3-2 空转支收割基=cand（TIMER-EV2 ②弹出成员归属定谳）：due∈(cand,值源]
@@ -2470,27 +2498,24 @@ endfunction
     let program = asm.program();
     let mut domain = boot_domain(&program);
     run_fn(&mut domain, &program, "arm");
-    // 200 帧：推进支（cand=200=src）收割基=200≥due 120→tier 翻转 #1
-    // （word[+0x16] 2→1）＝无 handler（hits 保持 0）、重臂 due=240。
+    // 200 帧：推进支（cand=200=src）收割①（due 120）→tier 翻转 #1（word[+0x16]
+    // 2→1）无 handler（hits=0）、重臂 due=240→TIMER-W5 G1 重基平移至 40.0、now=0。
     let r = domain.on_game_tick(&program, true, false, 200.0);
     assert_eq!(r.fires.len(), 1, "tier 翻转 #1（due 120）");
     assert!(
         r.fires[0].dispatch.is_none() && r.fires[0].action_runs.is_empty(),
         "档位翻转无分发"
     );
-    // 300/400 帧：空转支 cand=100/200<240 零 fire。
+    // 230 帧：空转支 dt=30→cand=30<重基后 due 40（总时 230<240）零 fire。
     assert!(domain
-        .on_game_tick(&program, true, false, 300.0)
+        .on_game_tick(&program, true, false, 230.0)
         .fires
         .is_empty());
-    assert!(domain
-        .on_game_tick(&program, true, false, 400.0)
-        .fires
-        .is_empty());
-    // 460 帧：cand=soft_add(200,60)=260、空转支基=260≥240→tier 翻转 #2
-    // （1→0）→延展子节点 due=soft_add(240,mod)≈250 同收割重弹→实 fire。
-    let r = domain.on_game_tick(&program, true, false, 460.0);
-    assert_eq!(r.fires.len(), 2, "tier 翻转 #2＋延展子节点同收割重弹");
+    // 300 帧（TIMER-W5 G1）：dt=70→cand=100≥40→tier 翻转 #2（due 40，1→0）→
+    // 延展子节点 due=soft_add(40,mod)≈50 同收割重弹→于 t=300（已过 250.0）实 fire
+    // （旧需推至 460 帧系 G1 挂接前 200 帧未重基所致假延迟）。
+    let r = domain.on_game_tick(&program, true, false, 300.0);
+    assert_eq!(r.fires.len(), 2, "G1：tier 翻转 #2＋延展子节点同收割重弹");
     assert!(r.fires[0].dispatch.is_none(), "末层翻转仍无分发");
     assert_eq!(
         r.fires[1].action_runs.len(),
@@ -2621,12 +2646,17 @@ fn timer_ev3_rebase_true_read_e0231() {
         0x4141_4141,
         "data[0] 哨兵 41414141 不出现＝EV2 旧读退役"
     );
-    // 9.9⊗10.0 位型域注记（TIMER-W4 消费期发现＝未决登记）：emu EMU1/EMU2
-    // 在档位型 0xBDCCCCCD（−0.1f 域）与产品软核（E-0250 C3 截断式转录）
-    // soft_sub(9.9,10.0)=0xBDCCCD00 相差 ~51 ulp＝**软减核 0x6f0528b0 与
-    // E-0250 soft_addsub 转录的位型分歧面**（对阶截断窗差异域）——产品读法
-    // ＝软核单源对合（上方断言），引擎 emu 位型差归取证域沿留（纯消费窗
-    // 不投 job；12.5⊗10.0 同指数精确域两通道一致＝位钉无分歧）。
+    // G3 销案（TIMER-EV4 F1 / EM1a·EM1b，2026-12-08 TIMER-W5）：引擎 0x6f0528b0
+    // 真字节实得 9.9 − 10.0 = LE 00cdccbd = u32 0xBDCCCD00，与产品
+    // crate::math::softfloat::soft_sub（soft_addsub）逐位相等（521/521 零分歧，
+    // 见下方 timer_ev4_g3_soft_sub_521_zero_diverge_em1_e0231）。TIMER-EV3 §③
+    // e0231.md L1126 所写 0xBDCCCCCD 为抄写笔误（旧证原文不动），旧注记
+    // 「~51 ulp 位型分歧归取证域」已销案。
+    assert_eq!(
+        got_b.due_04.to_bits(),
+        0xBDCC_CD00,
+        "G3 位钉：9.9 − 10.0 = 0xBDCCCD00（0 ulp 分歧）"
+    );
     assert_eq!(
         d.families[0].tick_count_044, 101,
         "EM2：[堆+0x44] 预置 100→101＝重基体 tick++ 伴生"
@@ -2699,13 +2729,14 @@ fn timer_ev3_heap_order_true_semantics_e0231() {
     assert_eq!(r.fired[0].seq, 7, "EM3b：due 相等 seq7 升根（tie-break）");
     assert_eq!(r.fired[1].seq, 100, "EM3b：seq100 留位次出");
 
-    // EM3c：moving 小者 stop 不换——堆 [根 3.0, 子 8.0] 只根到期（阈值
-    // 3.0）：pop 返根 3.0、子 8.0 留堆位型零漂移（comiss 不等臂 seta 选路
-    // ＝moving<子 → stop）。
+    // EM3c：moving 小者 stop 不换——堆 [根 3.0, 子 8.0] 只根到期（空转支
+    // src=10.0, dt=3.0 → cand=3.0 无重基平移）：pop 返根 3.0、子 8.0 留堆
+    // 位型零漂移（comiss 不等臂 seta 选路＝moving<子 → stop）；另证推进支
+    // src=3.0, dt=3.0 下 G1 rebase 将留堆子 8.0 平移为 5.0 (0x40A00000)。
     let mut d = TimerDomain::default();
     d.insert(0, mk(3.0, 1));
     d.insert(0, mk(8.0, 2));
-    let r = d.step_family_with_dt(0, false, 3.0, 3.0);
+    let r = d.step_family_with_dt(0, false, 10.0, 3.0);
     assert_eq!(r.fired.len(), 1, "EM3c：阈值 3.0 外子节点零 fire");
     assert_eq!(
         r.fired[0].due.to_bits(),
@@ -2716,7 +2747,17 @@ fn timer_ev3_heap_order_true_semantics_e0231() {
     assert_eq!(
         d.families[0].heap[0].due_04.to_bits(),
         0x4100_0000,
-        "EM3c：子(8.0) 留位位型零漂移（stop 不换）"
+        "EM3c：子(8.0) 留位位型零漂移（空转支 stop 不换）"
+    );
+    let mut d_reb = TimerDomain::default();
+    d_reb.insert(0, mk(3.0, 1));
+    d_reb.insert(0, mk(8.0, 2));
+    let r_reb = d_reb.step_family_with_dt(0, false, 3.0, 3.0);
+    assert_eq!(r_reb.fired.len(), 1);
+    assert_eq!(
+        d_reb.families[0].heap[0].due_04.to_bits(),
+        0x40A0_0000,
+        "G1 推进支：留堆子 8.0 经 rebase(3.0) 平移至 5.0"
     );
 }
 
@@ -2749,9 +2790,9 @@ fn timer_ev3_eps_and_fire_arms_e0231() {
             }),
         }
     };
-    // 到期驱动：due=0、now=0、src=1.0、dt=1.0 → cand=1.0≥src → 推进支
-    // threshold=1.0 → due=0 节点弹根 fire。
-    let step = |d: &mut TimerDomain| d.step_family_with_dt(0, false, 1.0, 1.0);
+    // 到期驱动（TIMER-W5 G1 对齐 300.0f 纪元周期）：due=0、now=0、src=300.0、
+    // dt=1.0 → 空转支 cand=1.0<300.0（不触发纪元重基平移），threshold=1.0 弹根 fire。
+    let step = |d: &mut TimerDomain| d.step_family_with_dt(0, false, 300.0, 1.0);
 
     // 臂A（EMU4a tier-flip）：word16 2→1≠0＝零延展零登记面（tier_flip=true
     // ＝execute 层早退承载）。
@@ -2854,8 +2895,8 @@ fn timer_ev3_eps_and_fire_arms_e0231() {
         "臂C/EM4c：new due=soft_add(0,120)=120.0 位型（amount=42f00000）"
     );
 
-    // 臂D（EMU4d 末层 mod<0）：comiss jb→直发（无延展）＋清零 one-shot
-    // 撤布防＝free 面（TIMER-W4 新落臂）。
+    // 臂D（EMU4d＋TIMER-EV4 EM4a 末层 mod<0 非周期）：comiss jb→直发（无延展）
+    // ＋清零 one-shot FUN_6f0434f0 撤布防→free；G2 升格 word[+0x16] 终态位钉=Some(0)。
     let mut d = TimerDomain::default();
     d.insert(0, mk_tier(0.0, 1, 1, -1.0, true, false));
     let r = step(&mut d);
@@ -2865,8 +2906,9 @@ fn timer_ev3_eps_and_fire_arms_e0231() {
     assert!(!f.tier_extend_child, "臂D：无延展（0x6f043670 零调用面）");
     assert!(f.freed_to_freelist, "臂D：清零 one-shot 撤布防→free");
     assert_eq!(
-        f.tier_remaining_016, None,
-        "臂D：word16 处理 EMU4d 未报＝报告面 None 不猜"
+        f.tier_remaining_016,
+        Some(0),
+        "G2/EM4a 臂D 非周期终态：word[+0x16]==0（旧 None 占位升格引擎钉）"
     );
     assert_eq!(d.families[0].heap.len(), 0, "臂D：零重插（无延展无翻转）");
     assert_eq!(d.free_list_count, 1, "臂D：free 计数（撤布防面）");
@@ -2985,53 +3027,49 @@ fn timer_ev3_execute_arms_registration_e0231() {
         "臂A：零登记（9828/30 哨兵不变面）"
     );
 
-    // 臂B 链（timeout=120→N=1、mod=0）：同帧翻转（1→0）。帧2=空转支
-    // 帧2（空转支基=cand=120——产品堆钟尾=carry 冲零域，收割基=cand 追上
-    // 才弹，TIMER-EV2 ②沿守）：链2（due=120、rem 1→0）末层延展（mod=0→
-    // eps，child due=120.0001；链1 due=240 阈值外）＝延展早退零登记。
+    // 臂B 链（timeout=120→N=1、mod=0）：帧1 推进支 G1 重基已将链1 重臂 due=240
+    // 平移至 soft_sub(240,120)=120、now=0；此时注册链2（due=120、rem=1）。
+    // 帧2（src=240、dt=120→空转支 cand=120）：链1（rem 1→0）与链2（rem 1→0）
+    // 同于 t=240 触发末层延展（mod=0→eps，双 child due=soft_add(120,eps)），
+    // 双者均延展早退零分发零登记。
     let t2 = domain.core.try_call("CreateTimer", &[]).unwrap().value;
     domain
         .core
         .try_call("TimerStart", &[h_slot(t2), real(120.0), int(0), int(0)])
         .expect("TimerStart 在档");
     let r = domain.on_game_tick(&program, true, false, 240.0);
-    assert_eq!(r.fires.len(), 1, "帧2：链2 末层延展（rem 1→0、mod=0→eps）");
-    assert!(r.fires[0].dispatch.is_none(), "帧2：延展早退零分发");
+    assert_eq!(
+        r.fires.len(),
+        2,
+        "G1 帧2：链1（重基 due=120）与链2（due=120）同于 t=240 末层延展"
+    );
+    assert!(
+        r.fires.iter().all(|f| f.dispatch.is_none()),
+        "帧2：双延展早退零分发"
+    );
     assert!(
         domain.core.expired_timer_registration.is_none(),
         "帧2：末层延展零登记（离队旗落真节点面）"
     );
-    // 帧3（空转支基=cand=241）：child2（≈120.0001）直发→链1（240）末层
-    // 延展（child1=soft_add(240,eps)）→child1 同收割重弹直发＝fires=3
-    // （引擎同形重装填）；FireExecRecord 无 tier 面＝due 序列承载弹序；
-    // handler 缺席面（本测 entry=0）＝直发窗零执行、写站先行（registration
-    // 断言下方）；timer 通道 dispatch 恒 None（分发声仅 Trigger 通道承载）。
+    // 帧3（src=481、dt=241→空转支 cand=361）：双延展 child（due=soft_add(120,eps)）
+    // 按序直发（fires=2；先 child1〔t1〕后 child2〔t2〕），写站落末次直发句柄 t2。
     let r = domain.on_game_tick(&program, true, false, 481.0);
-    assert_eq!(
-        r.fires.len(),
-        3,
-        "帧3：child2 直发＋链1 延展＋child1 重弹直发"
-    );
+    assert_eq!(r.fires.len(), 2, "G1 帧3：child1 与 child2 依次直发");
     assert!(
         r.fires.iter().all(|f| f.dispatch.is_none()),
         "帧3：timer 通道 dispatch 恒 None（分发声仅 Trigger 通道承载）"
     );
+    let expected_child_due =
+        war3::math::softfloat::soft_add(120.0_f32, war3::tick_consumers::TIMER_REARM_EPS).to_bits();
     assert_eq!(
         r.fires[0].due.to_bits(),
-        war3::world_runtime::softfloat::soft_add(120.0_f32, war3::tick_consumers::TIMER_REARM_EPS)
-            .to_bits(),
-        "帧3 fire0：child2 due=soft_add(120,eps)"
+        expected_child_due,
+        "帧3 fire0：child1 due=soft_add(120,eps)"
     );
     assert_eq!(
         r.fires[1].due.to_bits(),
-        0x4370_0000,
-        "帧3 fire1：链1 due=240"
-    );
-    assert_eq!(
-        r.fires[2].due.to_bits(),
-        war3::world_runtime::softfloat::soft_add(240.0_f32, war3::tick_consumers::TIMER_REARM_EPS)
-            .to_bits(),
-        "帧3 fire2：child1 due=soft_add(240,eps)＝重弹直发"
+        expected_child_due,
+        "帧3 fire1：child2 due=soft_add(120,eps)"
     );
     let reg = domain
         .core
@@ -3043,10 +3081,909 @@ fn timer_ev3_execute_arms_registration_e0231() {
         "臂C/EM4c：0x6fb59828=键 0x80204 写站位级"
     );
     assert_eq!(
-        reg.extended_handle, t1,
-        "0x6fb59830=Extended 句柄（帧3 末次直发=child1）"
+        reg.extended_handle, t2,
+        "0x6fb59830=Extended 句柄（帧3 末次直发=child2）"
     );
     // 帧4：堆空＝零 fire（双 child 已 free）。
     let r = domain.on_game_tick(&program, true, false, 940.0);
     assert_eq!(r.fires.len(), 0, "帧4：堆空零 fire");
+}
+
+// ===== TIMER-W5：TIMER-EV4 落码契约 G1–G5 消费（2026-12-08） =====
+//
+// 权威证据：docs/evidence/e0231.md 增补（TIMER-EV4，R191）
+// 验收向量（LF 归一 SHA-256 机械钉）：
+//   - evidence/summaries/e0231-timerev4-static.txt (17/17 PASS, 0 FAIL)
+//   - evidence/summaries/e0231-timerev4-emu.txt    (13/13 PASS, 0 FAIL)
+// 纪律声明：全部期望值机械解析自上述两份摘要；软浮点走 crate::math::softfloat 单源；
+// 纯消费窗零 REA job、零新 E-ID、零 War3.exe 启动/attach。
+
+const TIMER_EV4_STATIC_PATH: &str = "evidence/summaries/e0231-timerev4-static.txt";
+const TIMER_EV4_STATIC_LF_SHA256: &str =
+    "05db79927bc7b59fe05d3bc0aef5b7910cafaa6d46acea9dbc204200c9e769a7";
+const TIMER_EV4_EMU_PATH: &str = "evidence/summaries/e0231-timerev4-emu.txt";
+const TIMER_EV4_EMU_LF_SHA256: &str =
+    "46b2dd2b7968dd121b8d61a0b7b87e4be7c70070094dfffa468f3342464b9491";
+
+fn sha256_hex_lf(text: &str) -> String {
+    let norm = text.replace("\r\n", "\n");
+    let digest = common::sha256(norm.as_bytes());
+    let mut out = String::with_capacity(64);
+    for b in digest {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
+
+fn load_timerev4_summary(rel: &str, expected_lf_sha256: &str) -> String {
+    let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(rel);
+    let raw = std::fs::read_to_string(&full)
+        .unwrap_or_else(|e| panic!("读取摘要失败 {}: {e}", full.display()));
+    let got_sha = sha256_hex_lf(&raw);
+    assert_eq!(got_sha, expected_lf_sha256, "{rel} LF 归一 SHA-256 漂移");
+    raw.replace("\r\n", "\n")
+}
+
+fn extract_token_after<'a>(line: &'a str, marker: &str) -> &'a str {
+    let idx = line
+        .find(marker)
+        .unwrap_or_else(|| panic!("行内缺少标记 {marker:?}: {line:?}"));
+    let rest = &line[idx + marker.len()..];
+    let end = rest
+        .find(|c: char| {
+            c.is_whitespace() || matches!(c, ')' | ',' | '\'' | ']' | ':' | '（' | '）')
+        })
+        .unwrap_or(rest.len());
+    &rest[..end]
+}
+
+fn parse_hex_u32(tok: &str) -> u32 {
+    let body = tok
+        .strip_prefix("0x")
+        .or_else(|| tok.strip_prefix("0X"))
+        .unwrap_or(tok);
+    u32::from_str_radix(body, 16).unwrap_or_else(|e| panic!("十六进制解析失败 {tok:?}: {e}"))
+}
+
+fn extract_all_hex_u32(s: &str) -> Vec<u32> {
+    let mut out = Vec::new();
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i + 2 < bytes.len() {
+        if bytes[i] == b'0' && (bytes[i + 1] == b'x' || bytes[i + 1] == b'X') {
+            let start = i + 2;
+            let mut end = start;
+            while end < bytes.len() && bytes[end].is_ascii_hexdigit() {
+                end += 1;
+            }
+            if end > start {
+                if let Ok(v) = u32::from_str_radix(&s[start..end], 16) {
+                    out.push(v);
+                }
+                i = end;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// 机械复刻 CPython 3 `random.Random(seed)`（MT19937 `init_by_array` +
+/// `_randbelow_with_getrandbits`），用于 EM1 500 组固定种子 `0x20261208` 逐位复跑。
+struct PyMt19937 {
+    mt: [u32; 624],
+    idx: usize,
+}
+
+impl PyMt19937 {
+    fn new(seed: u32) -> Self {
+        let mut mt = [0u32; 624];
+        mt[0] = 19_650_218;
+        for i in 1..624 {
+            let prev = mt[i - 1];
+            mt[i] = 1_812_433_253u32
+                .wrapping_mul(prev ^ (prev >> 30))
+                .wrapping_add(i as u32);
+        }
+        let key = [seed];
+        let mut i = 1usize;
+        let mut j = 0usize;
+        for _ in 0..624 {
+            let prev = mt[i - 1];
+            mt[i] = (mt[i] ^ (prev ^ (prev >> 30)).wrapping_mul(1_664_525))
+                .wrapping_add(key[j])
+                .wrapping_add(j as u32);
+            i += 1;
+            j += 1;
+            if i >= 624 {
+                mt[0] = mt[623];
+                i = 1;
+            }
+            if j >= key.len() {
+                j = 0;
+            }
+        }
+        for _ in 0..623 {
+            let prev = mt[i - 1];
+            mt[i] =
+                (mt[i] ^ (prev ^ (prev >> 30)).wrapping_mul(1_566_083_941)).wrapping_sub(i as u32);
+            i += 1;
+            if i >= 624 {
+                mt[0] = mt[623];
+                i = 1;
+            }
+        }
+        mt[0] = 0x8000_0000;
+        Self { mt, idx: 624 }
+    }
+
+    fn next_u32(&mut self) -> u32 {
+        if self.idx >= 624 {
+            for k in 0..624 {
+                let y = (self.mt[k] & 0x8000_0000) | (self.mt[(k + 1) % 624] & 0x7fff_ffff);
+                let mag = if y & 1 != 0 { 0x9908_b0df } else { 0 };
+                self.mt[k] = self.mt[(k + 397) % 624] ^ (y >> 1) ^ mag;
+            }
+            self.idx = 0;
+        }
+        let mut y = self.mt[self.idx];
+        self.idx += 1;
+        y ^= y >> 11;
+        y ^= (y << 7) & 0x9d2c_5680;
+        y ^= (y << 15) & 0xefc6_0000;
+        y ^= y >> 18;
+        y
+    }
+
+    fn getrandbits(&mut self, k: u32) -> u32 {
+        self.next_u32() >> (32 - k)
+    }
+
+    fn randbelow(&mut self, n: u32) -> u32 {
+        let k = 32 - n.leading_zeros();
+        loop {
+            let r = self.getrandbits(k);
+            if r < n {
+                return r;
+            }
+        }
+    }
+
+    fn randint(&mut self, lo: i32, hi: i32) -> i32 {
+        lo + self.randbelow((hi - lo + 1) as u32) as i32
+    }
+
+    fn choice<T: Copy>(&mut self, items: &[T]) -> T {
+        items[self.randbelow(items.len() as u32) as usize]
+    }
+}
+
+/// 独立逐指令参照模型（`FUN_6f0528b0` 软减＋`FUN_6f052b50` `bsr` NLZ，
+/// 对照 `e0231-timerev4-static.txt` F1 与 `probe_e0231_timerev4_emu.py` EM1）。
+fn ref_6f0528b0_soft_sub_bits(abits: u32, bbits: u32) -> u32 {
+    let bneg = bbits ^ 0x8000_0000; // 0x6f0528c4: xor eax, 0x80000000
+    let ea = abits & 0x7f80_0000;
+    let eb = bneg & 0x7f80_0000;
+    if ea == 0 {
+        return bneg;
+    }
+    if eb == 0 {
+        return abits;
+    }
+    let sig = |bits: u32| -> i32 {
+        let s = (bits as i32) >> 31;
+        let m = (((bits & 0x007f_ffff) | 0x0080_0000) << 1) as i32;
+        (m ^ s).wrapping_sub(s)
+    };
+    let mut sa = sig(abits);
+    let mut sb = sig(bneg);
+    let d = eb.wrapping_sub(ea) as i32;
+    let res_exp = if d > 0 {
+        if d >= 0x0b80_0000 {
+            return bneg; // 0x6f052920: cmp ecx, 0xb800000
+        }
+        sa >>= d >> 23;
+        eb
+    } else {
+        if d <= -0x0b80_0000 {
+            return abits; // 0x6f05292f: cmp ecx, 0xf4800000
+        }
+        sb >>= (-d) >> 23;
+        ea
+    };
+    let sum = sa.wrapping_add(sb);
+    if sum == 0 {
+        return 0;
+    }
+    let sign = (sum as u32) & 0x8000_0000;
+    let abs = sum.wrapping_abs() as u32;
+    // FUN_6f052b50 (0x6f052b57 bsr; je->0x20; 31 - bsr)
+    let nlz = if abs == 0 {
+        32
+    } else {
+        31 - (31 - abs.leading_zeros())
+    } as i32;
+    let shift = 8 - nlz;
+    let norm = if shift >= 0 {
+        abs >> shift
+    } else {
+        abs << (-shift)
+    };
+    let mant = norm & 0x007f_ffff; // 0x6f052987: and edi, 0x7fffff
+    let exp = res_exp.wrapping_add(((shift - 1) as u32) << 23);
+    mant | exp | sign
+}
+
+/// G5 登记面五件零行为＋双摘要 SHA-256 钉与四族步进核 call 序机械对拍
+/// （`e0231-timerev4-{static,emu}.txt` 17/17＋13/13）。
+#[test]
+fn timer_ev4_summary_pins_and_g5_anchors_e0231() {
+    use war3::tick_consumers::{va, TIMER_FAMILY_PAIRS, TIMER_FOUR_STEPS};
+
+    let st = load_timerev4_summary(TIMER_EV4_STATIC_PATH, TIMER_EV4_STATIC_LF_SHA256);
+    let em = load_timerev4_summary(TIMER_EV4_EMU_PATH, TIMER_EV4_EMU_LF_SHA256);
+    assert!(
+        st.lines().any(|l| l == "SUMMARY: 17/17 PASS, 0 FAIL"),
+        "static 摘要计数行"
+    );
+    assert!(
+        em.lines().any(|l| l == "SUMMARY: 13/13 PASS, 0 FAIL"),
+        "emu 摘要计数行"
+    );
+
+    // G5-① FloatMini 仅 1 槽勘正＋CAgentField 19 类 slot3＋NIpse::CRlAgent +0x58 CDynTable
+    let l_fm = st
+        .lines()
+        .find(|l| l.contains("FloatMini vt "))
+        .expect("FloatMini 行");
+    assert_eq!(
+        va::VT_FLOAT_MINI,
+        parse_hex_u32(extract_token_after(l_fm, "FloatMini vt "))
+    );
+    assert_eq!(
+        va::FN_FLOAT_MINI_SLOT0,
+        parse_hex_u32(extract_token_after(l_fm, "slot0="))
+    );
+    assert_eq!(
+        va::RTTI_COL_INTEGER_ADJACENT,
+        parse_hex_u32(extract_token_after(l_fm, "[+4]="))
+    );
+    let l_int = st
+        .lines()
+        .find(|l| l.contains("紧邻 Integer vt "))
+        .expect("Integer 行");
+    assert_eq!(
+        va::VT_INTEGER,
+        parse_hex_u32(extract_token_after(l_int, "紧邻 Integer vt "))
+    );
+    assert_eq!(
+        va::RTTI_COL_INTEGER_ADJACENT,
+        parse_hex_u32(extract_token_after(l_int, "COL="))
+    );
+    let slot3_vt_rows = st
+        .lines()
+        .filter(|l| l.trim_start().starts_with("slot3 @ 0x"))
+        .count();
+    assert_eq!(
+        va::CAGENT_FIELD_SLOT3_VT_COUNT,
+        slot3_vt_rows,
+        "G5-①：0x6f043d80 .rdata 合法 RTTI 虚表数=19"
+    );
+    let l_a2 = st
+        .lines()
+        .find(|l| l.starts_with("[PASS] A2."))
+        .expect("A2");
+    assert_eq!(
+        va::FN_CAGENT_FIELD_SLOT3,
+        parse_hex_u32(extract_token_after(l_a2, "A2."))
+    );
+    assert_eq!(
+        va::FN_PROJECTILE_POS_SLOT3,
+        parse_hex_u32(extract_token_after(l_a2, "覆写为 "))
+    );
+    let l_host = st
+        .lines()
+        .find(|l| l.contains("宿主虚表 "))
+        .expect("宿主虚表行");
+    let l_der = st
+        .lines()
+        .find(|l| l.contains("派生虚表 "))
+        .expect("派生虚表行");
+    assert_eq!(
+        va::VT_NIPSE_CRL_AGENT,
+        parse_hex_u32(extract_token_after(l_host, "宿主虚表 "))
+    );
+    assert_eq!(
+        va::VT_CAGENT_BASE_ABS,
+        parse_hex_u32(extract_token_after(l_der, "派生虚表 "))
+    );
+    assert_eq!(va::CRL_AGENT_DYNTABLE_OFFSET, 0x58);
+    let l_ag = st
+        .lines()
+        .find(|l| l.contains("AGILE_DATA vt "))
+        .expect("AGILE_DATA 行");
+    let l_aq = st
+        .lines()
+        .find(|l| l.contains("16 块 0x48B 对象 vt "))
+        .expect("AgileAgentQuery 行");
+    assert_eq!(
+        va::VT_AGILE_DATA,
+        parse_hex_u32(extract_token_after(l_ag, "AGILE_DATA vt "))
+    );
+    assert_eq!(
+        va::VT_AGILE_AGENT_QUERY,
+        parse_hex_u32(extract_token_after(l_aq, "对象 vt "))
+    );
+
+    // G5-② 0x6f0444e0 CListener slot2 清理链＋尾跳 0x6f044500→0x6f043e10（EM5b 静态可达）
+    let l_44e0 = st
+        .lines()
+        .find(|l| l.contains("0x6f0444e0 E8="))
+        .expect("0x6f0444e0 上游行");
+    let hexes_44e0 = extract_all_hex_u32(l_44e0);
+    assert_eq!(hexes_44e0[0], va::FN_CLISTENER_SLOT2_CLEANUP);
+    assert_eq!(hexes_44e0[1], va::SITE_RANGELISTENER_SLOT2_CALL);
+    assert_eq!(&hexes_44e0[2..6], &va::VT_CLISTENER_SLOT2_OWNERS[..]);
+    assert!(
+        st.lines()
+            .any(|l| l.contains("0x6f044500:") && l.contains("jmp") && l.contains("0x6f043e10")),
+        "G5-②：0x6f044500 尾跳 0x6f043e10"
+    );
+    assert_eq!(va::SITE_CLISTENER_SLOT2_TAIL_JMP, 0x6f04_4500);
+    assert_eq!(va::FN_CAGENT_FIELD_SLOT2_HANDLE_CLEAR, 0x6f04_3e10);
+    assert_eq!(va::FN_CLISTENER_UNSUB_SHIM, 0x6f03_9540);
+
+    // G5-③ 0x6fbe40a8 / 0x6fbe40a4 双槽写方域
+    let l_a8_w = st
+        .lines()
+        .find(|l| l.trim_start().starts_with("W @ 0x"))
+        .expect("a8 写站行");
+    assert_eq!(
+        va::SITE_HANDLE_TABLE_FAST_WRITE,
+        parse_hex_u32(extract_token_after(l_a8_w, "W @ "))
+    );
+    assert_eq!(va::DAT_HANDLE_TABLE_FAST_SLOT, 0x6fbe_40a8);
+    assert_eq!(va::DAT_HANDLE_TABLE_OWNER_SLOT, 0x6fbe_40a4);
+    assert_eq!(va::FN_HANDLE_TABLE_CTOR, 0x6f02_d4d0);
+    assert_eq!(va::FN_HANDLE_TABLE_DTOR, 0x6f02_e3c0);
+    let l_a4_w = st
+        .lines()
+        .find(|l| l.contains("0x6fbe40a4 拥有者槽"))
+        .expect("a4 写站行");
+    let a4_sites: Vec<u32> = extract_all_hex_u32(l_a4_w)
+        .into_iter()
+        .filter(|&v| v != va::DAT_HANDLE_TABLE_OWNER_SLOT)
+        .collect();
+    assert_eq!(
+        a4_sites.as_slice(),
+        &va::SITE_HANDLE_TABLE_OWNER_WRITES[..],
+        "G5-③：0x6fbe40a4 恰 4 写站机械对合"
+    );
+
+    // G5-④ 四微壳＋钟槽旁族 .reloc 六通道全零死模板定性
+    let l_rel = st
+        .lines()
+        .find(|l| l.contains("全 DLL HIGHLOW 重定位总数="))
+        .expect("reloc 总数行");
+    let parsed_total: u32 = extract_token_after(l_rel, "重定位总数=")
+        .parse()
+        .expect("u32");
+    assert_eq!(va::GAME_DLL_HIGHLOW_RELOC_TOTAL, parsed_total);
+    assert!(
+        st.lines()
+            .any(|l| l.contains("八微壳 + 0x6f036d80 .reloc 命中数: [0, 0, 0, 0, 0, 0, 0, 0, 0]")),
+        "G5-④：八微壳+哨兵 .reloc 全零"
+    );
+    assert_eq!(va::FN_VALUE_SRC_DEAD_TEMPLATE_GUARD, 0x6f03_6d80);
+
+    // G5-⑤ NLZ FUN_6f052b50=bsr ＋ G1 四族步进核 call 序机械对合
+    let l_f1 = st
+        .lines()
+        .find(|l| l.starts_with("[PASS] F1."))
+        .expect("F1");
+    assert!(
+        l_f1.contains("FUN_6f0528b0") && l_f1.contains("FUN_6f052b50") && l_f1.contains("bsr NLZ"),
+        "G5-⑤：软减＋NLZ bsr 行在档"
+    );
+    assert_eq!(va::FN_SOFT_SUB, 0x6f05_28b0);
+    assert_eq!(va::FN_SOFT_NLZ, 0x6f05_2b50);
+    assert_eq!(va::FN_SOFT_FMOD, 0x6f05_3df0);
+    assert_eq!(va::FN_EXTENDED_START_CORE, 0x6f04_30d0);
+    assert_eq!(va::FN_EXTENDED_DISARM, 0x6f04_34f0);
+
+    let step_lines: Vec<&str> = st
+        .lines()
+        .filter(|l| l.trim_start().starts_with("步进核 0x"))
+        .collect();
+    assert_eq!(step_lines.len(), 4, "G1：四族步进核全在档");
+    for (idx, line) in step_lines.iter().enumerate() {
+        let hs = extract_all_hex_u32(line);
+        assert_eq!(hs.len(), 7, "步进核 + 6 calls: {line}");
+        let (reap, rebase) = TIMER_FAMILY_PAIRS[idx];
+        assert_eq!(hs[1], 0x6f05_29d0, "call0=soft_add");
+        assert_eq!(hs[2], va::FN_SOFT_SUB, "call1=soft_sub(cand,值源)");
+        assert_eq!(hs[3], va::FN_SOFT_SUB, "call2=soft_sub(carry,0)");
+        assert_eq!(hs[4], reap, "call3=收割①");
+        assert_eq!(hs[5], rebase, "call4=重基");
+        assert_eq!(hs[6], reap, "call5=收割②");
+        assert!(
+            TIMER_FOUR_STEPS
+                .iter()
+                .any(|&(_, step_va)| step_va == hs[0]),
+            "步进核 VA 在表: {:#x}",
+            hs[0]
+        );
+    }
+}
+
+/// G1 主链 300s 纪元重基两段收割挂接位级对拍（`e0231-timerev4-emu.txt` EM2a/EM2b/EM2c）。
+#[test]
+fn timer_ev4_g1_epoch_rebase_two_pass_em2_e0231() {
+    use war3::math::softfloat::soft_sub;
+
+    let em = load_timerev4_summary(TIMER_EV4_EMU_PATH, TIMER_EV4_EMU_LF_SHA256);
+    let lines: Vec<&str> = em.lines().collect();
+
+    let f1_idx = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with("帧1 "))
+        .expect("EM2 帧1 行");
+    let f2_idx = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with("帧2 "))
+        .expect("EM2 帧2 行");
+
+    let parse_fire = |line: &str| -> (u32, u32, u32) {
+        let seq: u32 = extract_token_after(line, "seq=").parse().expect("seq");
+        let due_bits = parse_hex_u32(extract_token_after(line, "("));
+        let ep: u32 = extract_token_after(line, "epoch_in_cb=")
+            .parse()
+            .expect("epoch_in_cb");
+        (seq, due_bits, ep)
+    };
+
+    let f1_now_exp: f32 = extract_token_after(lines[f1_idx], "now=").parse().unwrap();
+    let f1_ep_exp: u32 = extract_token_after(lines[f1_idx], "epoch=")
+        .parse()
+        .unwrap();
+    let f1_cnt_exp: usize = extract_token_after(lines[f1_idx], "count=")
+        .parse()
+        .unwrap();
+    let f1_n4_rem_exp: f32 = extract_token_after(lines[f1_idx], "N4_rem=")
+        .parse()
+        .unwrap();
+    let f1_fires_exp: Vec<(u32, u32, u32)> = lines[f1_idx + 1..f2_idx]
+        .iter()
+        .filter(|l| l.contains("fire:"))
+        .map(|l| parse_fire(l))
+        .collect();
+    assert_eq!(f1_fires_exp.len(), 4, "EM2a 帧1 恰 4 fire");
+
+    let f2_now_exp: f32 = extract_token_after(lines[f2_idx], "now=").parse().unwrap();
+    let f2_ep_exp: u32 = extract_token_after(lines[f2_idx], "epoch=")
+        .parse()
+        .unwrap();
+    let f2_cnt_exp: usize = extract_token_after(lines[f2_idx], "count=")
+        .parse()
+        .unwrap();
+    let f2_fires_exp: Vec<(u32, u32, u32)> = lines[f2_idx + 1..]
+        .iter()
+        .take_while(|l| l.contains("fire:"))
+        .map(|l| parse_fire(l))
+        .collect();
+    assert_eq!(f2_fires_exp.len(), 2, "EM2b 帧2 恰 2 fire");
+    let l_em2b = lines
+        .iter()
+        .find(|l| l.starts_with("[PASS] EM2b."))
+        .expect("EM2b 行");
+    let f2_n2_next_exp: f32 = extract_token_after(l_em2b, "N2_next_due=").parse().unwrap();
+
+    let l_em2c = lines
+        .iter()
+        .find(|l| l.starts_with("[PASS] EM2c."))
+        .expect("EM2c 行");
+    let em2c_now_bits_exp = parse_hex_u32(extract_token_after(l_em2c, "now_bits="));
+    let em2c_ep_exp: u32 = extract_token_after(l_em2c, "epoch=").parse().unwrap();
+
+    // 构造 EM2 初始态：now=295.0, epoch=0, src=300.0, N1..N4
+    let mk = |seq: u32, due: f32, period: f32, periodic: bool| war3::tick_consumers::TimerNode {
+        due_04: due,
+        flags_010: if periodic { 0x1 } else { 0 },
+        enabled_012: 1,
+        seq_014: seq,
+        callback: FamilyCallback::DispatchStation,
+        period,
+        tier: None,
+    };
+    let mut d = TimerDomain::default();
+    d.families[0].now_040 = 295.0;
+    d.families[0].tick_count_044 = 0;
+    d.insert(0, mk(1, 298.0, 0.0, false));
+    d.insert(0, mk(2, 299.0, 2.5, true));
+    d.insert(0, mk(3, 300.5, 0.0, false));
+    d.insert(0, mk(4, 305.0, 0.0, false));
+
+    // EM2a 帧1：dt=7.0, src=300.0 (cand=302.0 >= 300.0 -> 推进支两段收割夹重基)
+    let r1 = d.step_family_with_dt(0, false, 300.0, 7.0);
+    assert_eq!((r1.pair_6f035100_calls, r1.pair_6f034f90_calls), (2, 1));
+    assert_eq!(
+        d.families[0].now_040.to_bits(),
+        f1_now_exp.to_bits(),
+        "EM2a now"
+    );
+    assert_eq!(d.families[0].tick_count_044, f1_ep_exp, "EM2a epoch");
+    assert_eq!(
+        d.families[0].heap.len() + 1,
+        f1_cnt_exp,
+        "EM2a 堆余 2 节点（含 data[0] 哨兵 count=3）"
+    );
+    let got_f1: Vec<(u32, u32, u32)> = r1
+        .fired
+        .iter()
+        .map(|f| (f.seq, f.due.to_bits(), f.epoch_044))
+        .collect();
+    assert_eq!(
+        got_f1, f1_fires_exp,
+        "EM2a 帧1 全序（含 N2 周期 2.5≤dt 7.0 跨纪元同帧双发）"
+    );
+    let n4 = d.families[0]
+        .heap
+        .iter()
+        .find(|n| n.seq_014 == 4)
+        .expect("N4 留堆");
+    assert_eq!(
+        soft_sub(n4.due_04, d.families[0].now_040).to_bits(),
+        f1_n4_rem_exp.to_bits(),
+        "EM2a 跨纪元 remaining=soft_sub(5.0,2.0)=3.0 守恒"
+    );
+
+    // EM2b 帧2：dt=4.0, src=300.0 (cand=6.0 < 300.0 -> 空转支单收割)
+    let r2 = d.step_family_with_dt(0, false, 300.0, 4.0);
+    assert_eq!((r2.pair_6f035100_calls, r2.pair_6f034f90_calls), (1, 0));
+    assert_eq!(
+        d.families[0].now_040.to_bits(),
+        f2_now_exp.to_bits(),
+        "EM2b now"
+    );
+    assert_eq!(d.families[0].tick_count_044, f2_ep_exp, "EM2b epoch 保持");
+    assert_eq!(
+        d.families[0].heap.len() + 1,
+        f2_cnt_exp,
+        "EM2b 堆余 1 节点（含 data[0] 哨兵 count=2）"
+    );
+    let got_f2: Vec<(u32, u32, u32)> = r2
+        .fired
+        .iter()
+        .map(|f| (f.seq, f.due.to_bits(), f.epoch_044))
+        .collect();
+    assert_eq!(got_f2, f2_fires_exp, "EM2b 帧2 新纪元顺序触发");
+    assert_eq!(
+        d.families[0].heap[0].due_04.to_bits(),
+        f2_n2_next_exp.to_bits(),
+        "EM2b N2 重臂 6.5 留堆"
+    );
+
+    // EM2c ε 冲零门：carry = 5e-7 < [0x6fb59470]=8e-7 -> +0.0f (0x00000000) 且 epoch++
+    let mut dc = TimerDomain::default();
+    dc.families[0].now_040 = 1.0;
+    dc.families[0].tick_count_044 = 0;
+    let rc = dc.step_family_with_dt(0, false, 1.0, 5e-7);
+    assert!(rc.fired.is_empty());
+    assert_eq!(
+        dc.families[0].now_040.to_bits(),
+        em2c_now_bits_exp,
+        "EM2c：carry=5e-7<8e-7 冲零为 +0.0f"
+    );
+    assert_eq!(
+        dc.families[0].tick_count_044, em2c_ep_exp,
+        "EM2c：epoch 0→1"
+    );
+}
+
+/// G2 臂D `word[+0x16]` 终态位钉（`e0231-timerev4-emu.txt` EM4a/EM4b＋非分层 `bit4=0` 零触）。
+#[test]
+fn timer_ev4_g2_arm_d_word16_em4_e0231() {
+    use war3::tick_consumers::TimerTierChain;
+
+    let em = load_timerev4_summary(TIMER_EV4_EMU_PATH, TIMER_EV4_EMU_LF_SHA256);
+    let l_one = em
+        .lines()
+        .find(|l| l.contains("臂D 非周期(真跑 0x6f0434f0):"))
+        .expect("EM4a 行");
+    let l_per = em
+        .lines()
+        .find(|l| l.contains("臂D 周期  (不调 0x6f0434f0):"))
+        .expect("EM4b 行");
+
+    let one_w14: u16 = extract_token_after(l_one, "w14=").parse().unwrap();
+    let one_w16_exp: u16 = extract_token_after(l_one, "w16=").parse().unwrap();
+    assert!(l_one.contains("cap670=[]"), "EM4a 670 零调");
+
+    let per_w14: u16 = extract_token_after(l_per, "w14=").parse().unwrap();
+    let per_w16_exp: u16 = extract_token_after(l_per, "w16=").parse().unwrap();
+    let per_amount_bits_exp = parse_hex_u32(extract_token_after(l_per, "cap670=['"));
+
+    let mk_arm_d = |w14: u16, armed_bit4: bool, periodic: bool| war3::tick_consumers::TimerNode {
+        due_04: 0.0,
+        flags_010: if periodic { 0x1 } else { 0 },
+        enabled_012: 1,
+        seq_014: 1,
+        callback: FamilyCallback::DispatchStation,
+        period: 120.0,
+        tier: Some(TimerTierChain {
+            base_014: w14,
+            remaining_016: 1,
+            mod_018: -1.0,
+            armed_bit4,
+        }),
+    };
+
+    // EM4a 分层臂D 非周期终态：Some(0)、不重插、入自由链、非早退。
+    let mut d_one = TimerDomain::default();
+    d_one.insert(0, mk_arm_d(one_w14, true, false));
+    let r_one = d_one.step_family_with_dt(0, false, 300.0, 1.0);
+    assert_eq!(r_one.fired.len(), 1);
+    let f_one = &r_one.fired[0];
+    assert!(!f_one.tier_flip && !f_one.tier_extend_child && !f_one.rearmed);
+    assert!(f_one.freed_to_freelist);
+    assert_eq!(
+        f_one.tier_remaining_016,
+        Some(one_w16_exp),
+        "EM4a：分层臂D 非周期终态 word[+0x16]==0"
+    );
+    assert!(d_one.families[0].heap.is_empty(), "EM4a：670 零调零重插");
+    assert_eq!(d_one.free_list_count, 1);
+
+    // EM4b 分层臂D 周期终态：Some(w14)、bit4 回置、amount=120.0f (0x42F00000) 重插。
+    let mut d_per = TimerDomain::default();
+    d_per.insert(0, mk_arm_d(per_w14, true, true));
+    let r_per = d_per.step_family_with_dt(0, false, 300.0, 1.0);
+    assert_eq!(r_per.fired.len(), 1);
+    let f_per = &r_per.fired[0];
+    assert!(!f_per.tier_flip && !f_per.tier_extend_child && f_per.rearmed);
+    assert!(!f_per.freed_to_freelist);
+    assert_eq!(
+        f_per.tier_remaining_016,
+        Some(per_w16_exp),
+        "EM4b：分层臂D 周期终态 word[+0x16]←word[+0x14]"
+    );
+    assert_eq!(d_per.families[0].heap.len(), 1, "EM4b：670 调 1 次重插");
+    let rearmed = d_per.families[0].heap[0];
+    let rt = rearmed.tier.expect("EM4b tier 保持");
+    assert!(rt.armed_bit4, "EM4b：bit4 回置 (ext+0x10=0x12)");
+    assert_eq!(rt.remaining_016, per_w16_exp);
+    assert_eq!(
+        rearmed.due_04.to_bits(),
+        per_amount_bits_exp,
+        "EM4b：重插 amount=120.0f (0x42F00000)"
+    );
+    assert_eq!(rearmed.period.to_bits(), per_amount_bits_exp);
+
+    // 非分层臂D（bit4=0）：word[+0x16] 全程零触（保持 None），包括 tier=None 与 armed_bit4=false。
+    let mut d_flat = TimerDomain::default();
+    d_flat.insert(0, mk_arm_d(0, false, false));
+    let r_flat = d_flat.step_family_with_dt(0, false, 300.0, 1.0);
+    assert_eq!(r_flat.fired.len(), 1);
+    assert_eq!(
+        r_flat.fired[0].tier_remaining_016, None,
+        "G2：非分层臂D (bit4=0) word[+0x16] 零触保持 None"
+    );
+
+    let mut d_none = TimerDomain::default();
+    d_none.insert(
+        0,
+        war3::tick_consumers::TimerNode {
+            due_04: 0.0,
+            flags_010: 0,
+            enabled_012: 1,
+            seq_014: 2,
+            callback: FamilyCallback::DispatchStation,
+            period: -10.0,
+            tier: None,
+        },
+    );
+    let r_none = d_none.step_family_with_dt(0, false, 300.0, 1.0);
+    assert_eq!(
+        r_none.fired[0].tier_remaining_016, None,
+        "G2：tier=None 保持 None"
+    );
+}
+
+/// G3 软减 521 向量零分歧销案（`e0231-timerev4-emu.txt` EM1a/EM1b：21 定向＋500 随机
+/// `0x20261208`＝521/521 逐位一致，`9.9 - 10.0 = 0xBDCCCD00` 销案旧注记）。
+#[test]
+fn timer_ev4_g3_soft_sub_521_zero_diverge_em1_e0231() {
+    use war3::math::softfloat::soft_sub;
+
+    let em = load_timerev4_summary(TIMER_EV4_EMU_PATH, TIMER_EV4_EMU_LF_SHA256);
+    let l_99 = em
+        .lines()
+        .find(|l| l.contains("soft_sub(9.9, 10.0):"))
+        .expect("EM1 9.9-10.0 行");
+    let emu_99_exp = parse_hex_u32(extract_token_after(l_99, "emu u32="));
+    let le_99_exp = extract_token_after(l_99, "LE bytes=");
+    let prod_99_exp = parse_hex_u32(extract_token_after(l_99, "prod soft_addsub="));
+    assert_eq!(emu_99_exp, prod_99_exp, "EM1a 摘要 emu==prod");
+
+    let got_99 = soft_sub(9.9_f32, 10.0_f32).to_bits();
+    assert_eq!(
+        got_99, emu_99_exp,
+        "G3/EM1a：9.9 − 10.0 = 0xBDCCCD00（非 L1126 误抄 0xBDCCCCCD）"
+    );
+    let le_bytes = got_99.to_le_bytes();
+    let le_hex = format!(
+        "{:02x}{:02x}{:02x}{:02x}",
+        le_bytes[0], le_bytes[1], le_bytes[2], le_bytes[3]
+    );
+    assert_eq!(le_hex, le_99_exp, "G3/EM1a：小端字节 00cdccbd");
+
+    let l_em1b = em
+        .lines()
+        .find(|l| l.starts_with("[PASS] EM1b."))
+        .expect("EM1b 行");
+    let seed = parse_hex_u32(extract_token_after(l_em1b, "（"));
+    assert_eq!(seed, 0x2026_1208, "EM1b 固定种子机械解析");
+    assert!(
+        l_em1b.contains("521/521") && l_em1b.contains("dir_bad=0 rand_bad=0"),
+        "EM1b 零分歧计数"
+    );
+
+    // 21 组定向向量（逐项对齐 probe_e0231_timerev4_emu.py EM1）
+    let directed: [(f32, f32); 21] = [
+        (12.5, 10.0),
+        (9.9, 10.0),
+        (5.25, 1.0),
+        (0.3, 0.1),
+        (0.1, 0.2),
+        (0.0, 0.0),
+        (-0.0, 0.0),
+        (0.0, -0.0),
+        (-0.0, -0.0),
+        (1.0, 0.99999994),
+        (300.0, 299.0),
+        (300.0001, 300.0),
+        (10.0, 9.9),
+        (1e-4, 1e-4),
+        (1e-38, 2e-38),
+        (3.4028235e38, -3.4028235e38),
+        (1.0, 1e-7),
+        (1.0, 1e-8),
+        (120.0, 119.99999),
+        (-12.5, 10.0),
+        (-9.9, -10.0),
+    ];
+    let mut checked = 0usize;
+    for (idx, &(a, b)) in directed.iter().enumerate() {
+        let ab = a.to_bits();
+        let bb = b.to_bits();
+        let prod = soft_sub(a, b).to_bits();
+        let oracle = ref_6f0528b0_soft_sub_bits(ab, bb);
+        assert_eq!(
+            prod, oracle,
+            "G3 定向向量 #{idx} ({a}, {b}): prod={prod:#010X} vs ref={oracle:#010X}"
+        );
+        checked += 1;
+    }
+
+    // 500 组固定种子 0x20261208 随机向量（与 CPython MT19937 逐位一致）
+    let mut rng = PyMt19937::new(seed);
+    for idx in 0..500 {
+        let ea_opts = [0, rng.randint(1, 240), rng.randint(120, 135)];
+        let ea = rng.choice(&ea_opts) as u32;
+        let eb_opts = [0, ea as i32, (ea as i32 + rng.randint(-25, 25)).max(1)];
+        let eb = rng.choice(&eb_opts) as u32;
+        let ab =
+            ((rng.randint(0, 1) as u32) << 31) | (ea << 23) | (rng.randint(0, 0x7f_ffff) as u32);
+        let bb =
+            ((rng.randint(0, 1) as u32) << 31) | (eb << 23) | (rng.randint(0, 0x7f_ffff) as u32);
+        if idx == 0 {
+            assert_eq!((ab, bb), (0x3cc2_ce42, 0x4032_c1c4), "MT19937 首向量对合");
+        } else if idx == 499 {
+            assert_eq!((ab, bb), (0x6230_92bc, 0x003a_6621), "MT19937 末向量对合");
+        }
+        let prod = soft_sub(f32::from_bits(ab), f32::from_bits(bb)).to_bits();
+        let oracle = ref_6f0528b0_soft_sub_bits(ab, bb);
+        assert_eq!(
+            prod, oracle,
+            "G3 随机向量 #{idx} ({ab:#010X}, {bb:#010X}): prod={prod:#010X} vs ref={oracle:#010X}"
+        );
+        checked += 1;
+    }
+    assert_eq!(checked, 521, "G3：21 定向＋500 随机＝521/521 零分歧销案");
+}
+
+/// G4 `soft_fmod(x, 120.0)` 整除域／正域 170 点零负／负超时 `-130.0` 入分层臂D 位钉
+/// （`e0231-timerev4-emu.txt` EM3a/EM3b/EM3c）。
+#[test]
+fn timer_ev4_g4_soft_fmod_divisible_and_neg_timeout_em3_e0231() {
+    use war3::math::softfloat::soft_fmod;
+    use war3::tick_consumers::timer_start_e0231;
+
+    let em = load_timerev4_summary(TIMER_EV4_EMU_PATH, TIMER_EV4_EMU_LF_SHA256);
+    let l_3a = em
+        .lines()
+        .find(|l| l.starts_with("[PASS] EM3a."))
+        .expect("EM3a 行");
+    let zero_bits_exp = parse_hex_u32(extract_token_after(l_3a, "14 点全 "));
+    assert_eq!(zero_bits_exp, 0x0000_0000);
+
+    // EM3a：k*120 (k=0..10, 100, -1, -2) 共 14 点全部精确 +0.0f (0x00000000)
+    let exact_ks: [i32; 14] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100, -1, -2];
+    for &k in &exact_ks {
+        let got = soft_fmod((k * 120) as f32, 120.0).to_bits();
+        assert_eq!(
+            got, zero_bits_exp,
+            "G4/EM3a：soft_fmod({}*120, 120) 应精确 +0.0f，得 {got:#010X}",
+            k
+        );
+    }
+
+    // EM3b：正数域 k*120 ± 8 ulp (k=1..=10 共 170 点) 零负值
+    let l_3b = em
+        .lines()
+        .find(|l| l.starts_with("[PASS] EM3b."))
+        .expect("EM3b 行");
+    let neg_exp: usize = extract_token_after(l_3b, "neg_count=").parse().unwrap();
+    let mut tested = 0usize;
+    let mut neg_cnt = 0usize;
+    for k in 1..=10 {
+        let bu = ((k * 120) as f32).to_bits();
+        for du in -8i32..=8i32 {
+            let x = f32::from_bits(bu.wrapping_add_signed(du));
+            let u = soft_fmod(x, 120.0).to_bits();
+            if u & 0x8000_0000 != 0 {
+                neg_cnt += 1;
+            }
+            tested += 1;
+        }
+    }
+    assert_eq!(tested, 170, "G4/EM3b：10×17=170 点全覆盖");
+    assert_eq!(neg_cnt, neg_exp, "G4/EM3b：正数域零负值");
+
+    // EM3c：StartCore(timeout=-130.0) → word14=word16=0xFFFF, bit4=1, mod=0xC1200005
+    let l_3c = em
+        .lines()
+        .find(|l| l.contains("StartCore(timeout=-130.0):"))
+        .expect("EM3c StartCore 行");
+    let w14_exp = parse_hex_u32(extract_token_after(l_3c, "word14=")) as u16;
+    let w16_exp = parse_hex_u32(extract_token_after(l_3c, "word16=")) as u16;
+    let ext10_exp = parse_hex_u32(extract_token_after(l_3c, "ext+0x10="));
+    let mod_bits_exp = parse_hex_u32(extract_token_after(l_3c, "mod="));
+
+    let face = timer_start_e0231(0.0, -130.0, false, 1, false, true);
+    let tier = face
+        .node
+        .tier
+        .expect("EM3c：-130.0 经 idiv+movzx 误入分层臂");
+    assert_eq!(tier.base_014, w14_exp, "EM3c word14=0xFFFF");
+    assert_eq!(tier.remaining_016, w16_exp, "EM3c word16=0xFFFF");
+    assert_eq!(tier.armed_bit4, (ext10_exp & 0x10) != 0, "EM3c bit4 置位");
+    assert_eq!(
+        tier.mod_018.to_bits(),
+        mod_bits_exp,
+        "EM3c mod=0xC1200005 (-10.0 < 0)"
+    );
+    assert!(tier.mod_018 < 0.0, "负超时 ≤ -120 非整倍产出 mod < 0");
+
+    // 端到端闭环：该负超时装填出的 tier 在末层 (remaining=1→0) 直接触发臂D (非周期 Some(0))
+    let mut final_node = face.node;
+    final_node.due_04 = 0.0;
+    final_node.tier = Some(war3::tick_consumers::TimerTierChain {
+        remaining_016: 1,
+        ..tier
+    });
+    let mut d = TimerDomain::default();
+    d.insert(0, final_node);
+    let r = d.step_family_with_dt(0, false, 300.0, 1.0);
+    assert_eq!(r.fired.len(), 1);
+    assert!(!r.fired[0].tier_flip, "负超时末层直发（臂D）");
+    assert_eq!(
+        r.fired[0].tier_remaining_016,
+        Some(0),
+        "负超时臂D 非周期终态 word[+0x16]=0"
+    );
 }
