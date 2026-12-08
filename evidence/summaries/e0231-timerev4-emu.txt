@@ -1,0 +1,39 @@
+[PASS] Game.dll SHA-256 基线  e04d1716603c075e…
+== TIMER-EV4 真字节执行对拍（uc_emu32）==
+
+-- EM1 W4-1 软减核 0x6f0528b0 vs 产品 soft_addsub（21 定向＋500 固定种子随机） --
+  soft_sub(9.9, 10.0): emu u32=0xBDCCCD00 (LE bytes=00cdccbd), prod soft_addsub=0xBDCCCD00
+[PASS] EM1a.9.9−10.0 勘误铁证：0x6f0528b0 真字节小端 00cdccbd = u32 0xBDCCCD00（非 e0231.md L1126 误抄之 0xBDCCCCCD），与产品 soft_addsub 逐位相等（0 ulp 分歧）  u32=0xBDCCCD00 LE=00cdccbd
+[PASS] EM1b.0x6f0528b0 vs 产品 soft_addsub 全等对拍：21 组定向＋500 组固定种子随机（0x20261208）＝521/521 零分歧  dir_bad=0 rand_bad=0
+
+-- EM2 W4-2 FUN_6f036e70 300.0f 纪元重基主链端到端双帧真跑 --
+  帧1 (dt=7.0, cand=302>=300): now=2.0 epoch=1 count=3 N4_rem=3.0
+    fire: seq=1 due=298.0 (0x43950000) now_in_cb=298.0 epoch_in_cb=0
+    fire: seq=2 due=299.0 (0x43958000) now_in_cb=299.0 epoch_in_cb=0
+    fire: seq=3 due=0.5 (0x3F000000) now_in_cb=0.5 epoch_in_cb=1
+    fire: seq=2 due=1.5 (0x3FC00000) now_in_cb=1.5 epoch_in_cb=1
+  帧2 (dt=4.0, cand=6.0<300): now=6.0 epoch=1 count=2
+    fire: seq=2 due=4.0 (0x40800000) now_in_cb=4.0 epoch_in_cb=1
+    fire: seq=4 due=5.0 (0x40A00000) now_in_cb=5.0 epoch_in_cb=1
+[PASS] EM2a.帧1 跨 300s 纪元全序：收割①(N1@298,ep=0 / N2@299,ep=0→重臂 301.5)→重基(due-=300,ep 0→1)→now=carry(2.0)→收割②(N3@0.5,ep=1 / N2@1.5,ep=1 同帧二次触发→重臂 4.0)；N4 重基为 5.0 且 remaining=soft_sub(5.0,2.0)=3.0（与绝对差 305-302 守恒）  N4_rem=3.0, fires=4
+[PASS] EM2b.帧2 新纪元自洽（dt=4.0, cand=6.0<300）：顺序触发 N2@4.0（重臂 6.5 留堆）与 N4@5.0，尾钟 now=6.0、epoch=1 保持、堆余 1 节点（count=2）  N2_next_due=6.5
+[PASS] EM2c.推进支 ε 冲零门（[0x6fb59470]=8e-7）：carry=5e-7 < 8e-7 时 [堆+0x40] 冲零为 +0.0f (0x00000000) 且 epoch++  now_bits=0x00000000 epoch=1
+
+-- EM3 W4-3 soft_fmod(x, 120.0) 整除域／正数边界 170 点／负超时 -130.0 入分层臂 --
+[PASS] EM3a.soft_fmod(k*120.0, 120.0) 整除域（k=0..10,100,-1,-2）全部精确返 +0.0f (0x00000000)  14 点全 0x00000000
+[PASS] EM3b.正数域 k*120 ± 8 ulp（k=1..10 共 170 点）soft_fmod 恒 ≥ +0.0f（零负值）  neg_count=0
+  StartCore(timeout=-130.0): word14=0xffff word16=0xffff ext+0x10=0x10 mod=0xC1200005 (-10.000004768371582)
+[PASS] EM3c.负超时 -130.0 经 StartCore 0x6f0430d0 真跑实证入分层且 mod<0：word14=word16=0xFFFF（idiv=-1 截 16 位+movzx=65535≥1）、bit4 置位、mod=0xC1200005 (-10.0<0)  w14=0xffff w16=0xffff mod=0xC1200005
+
+-- EM4 W4-3 臂D 末层 mod<0 真跑（不 hook 0x6f0434f0）：非周期/周期 word[+0x16] 与 ext+0x10 终态 --
+  臂D 非周期(真跑 0x6f0434f0): w14=3 w16=0 ext+0x10=0x10 ext+0xc=0x0 ext+8=0x0 own+4=6 nd+0x10=0x10000 cap670=[]
+  臂D 周期  (不调 0x6f0434f0): w14=3 w16=3 ext+0x10=0x12 ext+0xc=0x10000120 own+4=7 nd+0x10=0x10000 cap670=['0x42F00000']
+[PASS] EM4a.臂D 非周期终态（实跑 FUN_6f0434f0）：word[+0x16]==0（先减至 0 且 4f0 不改）、ext+0x10=0x10（bit4 残留/bit1·2 清）、ext+0xc=0、ext+8=0、owner+4 7→6（inc+4f0 dec+尾 dec 净-1）、nd+0x10=0x10000、670 零调  w16=0 ext+0x10=0x10
+[PASS] EM4b.臂D 周期终态：word[+0x16] 重装为 word[+0x14]=3、ext+0x10=0x12、owner+4=7 净零、nd+0x10=0x10000、670 调 1 次 amount=120.0f (0x42F00000)  w16=3 cap670=['0x42F00000']
+
+-- EM5 EV3 CAgentField::slot3 (0x6f043d80) 参数序与 FUN_6f0444e0 尾跳 0x6f044500 真跑 --
+[PASS] EM5a.CAgentField::slot3 (0x6f043d80) 参数序与边界真跑：(idx=[ebp+8], host=[ebp+0xc]) 越界/空槽零写，命中 idx=1 写 [+8]=0x1234/[+0xc]='lga+' 且 [+4] 10→11  fld+4=11 +8=0x00001234 +c=0x2B61676C
+  FUN_6f0444e0 真跑: 9540=[('0xCAFEBABE', 3, 0)] a830=['0x100000C0'] end [+8,+c]=(0xFFFFFFFF,0xFFFFFFFF)
+[PASS] EM5b.FUN_6f0444e0 经 0x6f044500 尾跳 0x6f043e10 端到端真跑：先调 CListener vt+0x10 (0x6f043e40) 解析 [0x6fbe40a8]→0x6f039540(ecx=0xCAFEBABE, id=3, 0)→尾跳 0x6f043e10→0x6f10a830(hobj)→[+8/+0xc] 复位 -1  完整清理链一次贯穿
+
+SUMMARY: 13/13 PASS, 0 FAIL
