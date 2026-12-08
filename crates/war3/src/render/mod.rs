@@ -250,7 +250,9 @@ pub use frame3d::{
 };
 pub use frame_splat::{
     SplatFrame, SplatStation, SplatSubmission, StationEmission, DISPATCH_FALLBACK_ARMS,
-    FRAME_STATION_ORDER, LAYER_SELECTION_CLASS1,
+    FRAME_STATION_ORDER, LAYER_MARKER_CLASS2, LAYER_MARKER_CLASS3, LAYER_SELECTION_CLASS1,
+    LAYER_SHADOW_FALLBACK_SUB1, LAYER_SHADOW_FALLBACK_SUB2_WATER, LAYER_SINGLE_SLOT,
+    LAYER_UBERSPLAT_CLASS4,
 };
 pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
