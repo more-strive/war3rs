@@ -3531,3 +3531,44 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **号位史**＝开工 HEAD=3768c1bf（菜单台账末节 R126），本窗认领 R186 直接落库；
   他窗在途件（render/selection_circle、terrain_cliff_fallback、world_runtime/
   unit_anim、script_runtime 等 M 态）零触碰零卷入。
+
+## R187（2026-12-08 UANIM-W6 对局线纯消费写码窗：E-0336 增补（UANIM-EV5，R158）面④ 消费落码——创建漏斗两入口同源＋新单位独立站立请求 vt[0x8c](4,0,0)；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：EV5 面④（e0336.md 行 270–276）＝CreateUnit 臂续段直连 0x502 包装→共享建单位体→初始化体尾段
+  出生→站立；包装成功后的独立 stand 请求为新消费面。文件面＝`world_runtime/unit_anim/engine.rs`（`creation`
+  子模块常量/站表＋`create_station`）＋`unit_anim/lifecycle.rs`（`birth_stand_chain` 抽体，签名零变）＋
+  `unit_anim/present.rs`（`apply_birth_stand` 改调 `create_station`）＋`unit_anim/mod.rs`（模头消费行）＋
+  `script_runtime/tick_exec/native/units.rs`（两入口单点 `mark_creation_station`）＋`tests/
+  battle_unit_anim_e0336b.rs`（(b2) 三测＋(b) 锚改）＋`docs/evidence/e0336.md` 消费注记四＋EVIDENCE E-0336
+  增补 token＋TRACKS 段＋本节＋任务记录 `.zcode/plans/battle-uanim-w6-20261208.md`。
+- **漏斗与站点（钉住）**：arm `FUN_6f1deef0` 真体续段（`func_end=0x6f1def0d` 恰为首个 `jne` 目标＝ret 截断
+  伪影）站 **0x6f1def2e** `e8 ed 1f 45 00`→`FUN_6f630f20`；包装 `push -1; push 1; push 0x502`（站 0x6f630f28）
+  →共享体 **0x6f630f36**；共享体站 0x6f65a3be 无条件 `call [vt+0x1ac]`→初始化体 `FUN_6f66c930` 尾段
+  **0x6f66ceb9**（出生→站立(记录,1,1)）。AtLoc `FUN_6f1def50`：`FUN_6f1d0010` 定位→null 早退（0x6f1def62
+  `jne 0x6f1def68`）→解包尾调 arm（E-0253 §3）⇒ 两入口同漏斗、同请求集。
+- **独立站立请求**：包装体成功支 0x6f630f41–55＝`mov edx,[esi]; mov ecx,esi; push 0; push 0; push 4;
+  mov edx,[edx+0x8c]; call edx; fstp st(0)`（站 0x6f630f45/47/49/4b/51/53）⇒ `vt[0x8c](4,0,0)`
+  （tag stand／旗 0／mode 0），时长丢弃；空支 0x6f630f3f `je 0x6f630f57` ⇒ 失败不投、返 0。
+- **0x502 勘正落地**：共享创建 kind（CreateUnit 与 CreateCorpse 同经此包装）——`creation::CREATE_KIND_SHARED`
+  与 `attack_chain::chain_va::CORPSE_KIND` 同值以测试期值断言锁同源，造尸域命名不改。
+- **三处站点不合并**：`build_sprite`（建精灵体 S8.1–S8.2）／`request_birth_stand`（`FUN_6f66b7b0` 其余 E8 方
+  直呼，无尾站）／`create_station`（0x502 包装）。登记载荷语义＝「经 0x502 包装的创建站」，不推广到共享体
+  其余 30 方（生产/召唤完成/造尸/读档重建等无尾站）。
+- **零请求面**：`h==0`（共享体返 0／null 玩家门 `FUN_6f1d03d0`／null 位置 `FUN_6f1d0010`）⇒ 不登记、零新增请求。
+- **交接引用（零行为）**：面⑤ 0xd019f 十站分类（真投递方 `FUN_6f65c480` slot3 stub＋Cargo 族两 E8 直呼；
+  余八站＝订阅/接收端）归死亡链与宿主侧窗；面⑥ `FUN_6f3613d0` re-init 链全形与「arg=0xfff」勘正
+  （0xfff 不进实参、站后订单掩码并入）归存读档/重显窗。存读档与帧走查不在本窗。
+- **验证**：`battle_unit_anim_e0336b` **16/16**（新 3＝ev5_creation_funnel_pins／creation_station_emits_
+  trailing_stand／native_create_entries_register_creation_station；锚改 1＝创建站两站→三站）；先红后绿双证
+  （撤尾站 ⇒ 三站锚红 left [(140,0,512,1),(144,4,0,1)]；撤 AtLoc 登记 ⇒ 同源登记断言红）；同域回归
+  `battle_unit_anim_events_e0336` 24/24、`battle_unit_anim_e0336c` 8/8、`battle_unit_anim_e0332` 19/19、
+  `battle_unit_anim_integrate_e0332` 12/12、`melee_world_units_e0253` 3/3、`attack_chain_e0257_e0247` 47/47、
+  `battle_unit_attrs_e0318` 7/7、`death_source_e0263` 6/6；`cargo check -p war3 --lib` EXIT=0。聚焦口径，
+  全量未跑（多窗口令 2026-12-05）。
+- **沿留**：①ByName 两臂（0x6f1defa0/0x6f1defd0，名→id `FUN_6f0516f0`+`FUN_6f1c2870`）产品入口在
+  `unit_attrs_natives/q5_q6.rs`（非本窗文件范围），请求集同本窗、接线归其归属窗；②共享体其余 30 方无尾站；
+  ③`FUN_6f1c3200`/`FUN_6f2651d0` 句柄注册深体与 `FUN_6f0527e0` 朝向归一；④创建后首帧环可见态
+  （尾站替换路截队至深 1、环头＝stand）静态推论，运行期需他机配方；⑤init 块真值维持缺省零登记。
+- **号位史**＝开工 HEAD=9f212a0c（对局台账末节 R185）认领 R186；班中 INPUT-W4（R186，68f94b2a）先落，
+  本窗**让号顺延 R187**（blob 构造前重读 HEAD 与末节核定）；他窗在途件（render/selection_circle、
+  terrain_cliff_fallback、worldrender 任务记录等 M 态）零触碰零卷入。

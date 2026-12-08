@@ -178,6 +178,30 @@ pub struct GuardRefreshRecord {
 }
 
 impl TickExecCore {
+    /// 创建站登记单点（E-0336 增补（一）＋增补（UANIM-EV5）面④）：两条 native 入口
+    /// （`CreateUnit` arm `FUN_6f1deef0` 与 `CreateUnitAtLoc` 包装 `FUN_6f1def50`）经**同一漏斗**
+    /// 落地——arm 续段站 0x6f1def2e 直调 0x502 包装 `FUN_6f630f20`，包装站 0x6f630f36 调共享建单位体
+    /// `FUN_6f65a140` ⇒ 初始化体 `FUN_6f66c930` 尾段站 0x6f66ceb9＝出生→站立(记录,1,1)；包装体返回
+    /// 非空后再投独立站立请求 `vt[0x8c](4,0,0)`（站 0x6f630f45–51）。登记载荷由呈现宿主消费：
+    /// `create_station`＝出生→站立链＋尾站，同体初始化写入随登记携带——init 块/移动记录产品无承载＝
+    /// 缺省零登记，真值＝UANIM-EV4 §(六)/运行期沿留。
+    ///
+    /// 零请求断言面（证据）：`h==0`＝共享体返 0（包装空路径 `je 0x6f630f57` 不投尾站）或 null 玩家
+    /// （门 `FUN_6f1d03d0`）／null 位置（`FUN_6f1d0010`）不建单位 ⇒ **不登记、零新增请求**。
+    /// 其余创建入口（CreateBlightedGoldmine/CreateUnitByName/CreateUnitAtLocByName/RestoreUnit/
+    /// PlaceRandomUnit/units.doo 放置/训练完成/造尸）的 `FUN_6f65a140` 30 方逐一归属＝UANIM-EV4，
+    /// **无尾站 `(4,0,0)`**（该站只在 0x502 包装体内）；ByName 两臂（0x6f1defa0/0x6f1defd0）产品入口在
+    /// `unit_attrs_natives/q5_q6.rs`，接线归该文件归属窗（见 e0336.md 消费注记四）。
+    fn mark_creation_station(&mut self, h: i32) {
+        if h == 0 {
+            return;
+        }
+        self.unit_attrs.mark_birth_stand_pending(
+            h,
+            crate::world_runtime::unit_attrs::UnitBirthStandPending::default(),
+        );
+    }
+
     pub(super) fn call_units(
         &mut self,
         name: &str,
@@ -285,10 +309,12 @@ impl TickExecCore {
 
             // ===== E-0211 增补Y 单位面（2026-11-16 JASS 执行闭环班·刀三；
             // 体级取证 e0211y-unit-callees）+E-0253 世界成型升级 =====
-            // FUN_6f1deef0（Hplayer;IRRR)Hunit：FUN_6f1fba70 门→玩家解析
+            // FUN_6f1deef0（Hplayer;IRRR)Hunit：FUN_6f1fba70 计时包装→玩家解析
             // 〔FUN_6f1d03d0，ECX 折叠〕失败**返 null**（无单位无错——
-            // nullgate 窗 ddef6c33 M1 互证）→FUN_6f0527e0(fourCC 键)→工厂
-            // FUN_6f630f20(x,y,face)→FUN_6f2651d0(unit,0) 句柄注册——产品=
+            // nullgate 窗 ddef6c33 M1 互证）→无单位无请求。**续段 0x6f1def0d..0x6f1def4f**
+            // （E-0336 增补（UANIM-EV5）面④：`func_end=0x6f1def0d` 是首个 `jne` 目标＝ret 截断伪影）：
+            // FUN_6f0527e0(&face) 朝向归一→edx=unitid→**FUN_6f630f20(站 0x6f1def2e)
+            // =0x502 包装**→FUN_6f1c3200→FUN_6f2651d0(unit,0) 句柄注册——产品=
             // 新单位句柄+世界单位集行（工厂内层①=E-0210 域沿留承接，
             // 产品面=宿主注入形同 tick_exec 先例）。
             "CreateUnit" => {
@@ -300,24 +326,14 @@ impl TickExecCore {
                     real_arg(args, 3),
                     real_arg(args, 4),
                 );
-                // 出生→站立创建站登记（E-0336 增补（一）：CreateUnit native→工厂 FUN_6f630f20@0x6f630f36 经共享
-                // 建单位体 FUN_6f65a140 ⇒ 初始化体尾段站 0x6f66ceb9＝出生→站立(record,1,1)；同体初始化写入随
-                // 登记携带——init 块/移动记录产品无承载＝缺省零登记，真值＝UANIM-EV4/运行期沿留）。
-                // 其余创建入口（CreateUnitAtLoc/CreateBlightedGoldmine/CreateUnitByName/
-                // CreateUnitAtLocByName/RestoreUnit/PlaceRandomUnit/units.doo 放置/训练完成/造尸）的
-                // FUN_6f65a140 30 方逐一归属＝UANIM-EV4，不接（见 e0336.md 消费注记二）。
-                if h != 0 {
-                    self.unit_attrs.mark_birth_stand_pending(
-                        h,
-                        crate::world_runtime::unit_attrs::UnitBirthStandPending::default(),
-                    );
-                }
+                self.mark_creation_station(h);
                 Ok(handle_slot(h))
             }
             // FUN_6f1def50（Hplayer;IHlocation;R→Hunit）：location 解析器
-            // FUN_6f1d0010→null→返 null（EAX=0 残留）→读 `[loc+0x24]=x/
+            // FUN_6f1d0010→null→返 null（EAX=0 残留、零请求）→读 `[loc+0x24]=x/
             // [loc+0x28]=y`→**尾调 FUN_6f1deef0(player,unitid,&x,&y,face)=
-            // CreateUnit 本体**（E-0253 §3 契约=薄包装转发）。
+            // CreateUnit 本体**（E-0253 §3 契约=薄包装转发；E-0336 增补（UANIM-EV5）
+            // 面④「变体漏斗全闭」）⇒ 与 CreateUnit 同漏斗、同创建站请求集。
             "CreateUnitAtLoc" => {
                 let loc = self.location_of(handle_arg(args, 2));
                 let Some(loc) = loc else {
@@ -331,6 +347,7 @@ impl TickExecCore {
                     loc.y,
                     real_arg(args, 3),
                 );
+                self.mark_creation_station(h);
                 Ok(handle_slot(h))
             }
             // FUN_6f1f7210：FUN_6f1d1550 单位解析→FUN_6f67a770(range)。
