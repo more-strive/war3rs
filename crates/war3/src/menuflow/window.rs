@@ -255,6 +255,103 @@ impl Model3dState {
     }
 }
 
+// ---------------------------------------------------------------------------
+// 背景 PRE2 粒子偏好应用态（E-0326 消费）
+// ---------------------------------------------------------------------------
+
+/// 菜单背景 PRE2 全局密度偏好的窗口侧应用态（E-0326 增补一 事实⑥⑦、
+/// 消费注记二/三；E-0127 逐 id `0x0b`；E-0121 事实④ 写集/回滚集；
+/// E-0272 增补·刀二 OK 差异检测 11 对 `+0x248↔0x0b`；E-0289 事实⑤ 装载
+/// 只做列表选择 `FUN_6f0b41a0(v)`，无应用）。
+///
+/// 生效时机＝Options `Particles` 的 OK 确认边沿，且控件值相对进入 Options
+/// 时的初值有差异（差异检测体语义：`FUN_6f023310(0x0b,…)` →
+/// `FUN_6f76f700` → `FUN_6f19a2c0` 写全局密度 `0x6fb689ec`）。产品 OK 流
+/// 不产生 `PrefApplied{0x0b}`（popup 选择 case=None 不入编辑通道，且
+/// `0x0b` 不在 OK 写集/Cancel 回滚集）——故以 OK 流标记 `PrefWritten` 与
+/// 同边沿 `DelayedWrite{screen:3,value:2}` 承载确认，以 `RollbackRead`/
+/// `UiRefreshed` 标记 Cancel；临时编辑（仅写 `ok_values`/偏好缓存）零边沿
+/// ⇒ 不改发射率。从未应用 ⇒ 渲染器保持全局初值
+/// [`crate::prefs::PARTICLE_DENSITY_UNAPPLIED_INIT`]（1.0f）。
+pub struct BackgroundParticlesPref {
+    /// 最近一次确认应用的分档值（None=从未应用）。
+    applied: Option<i32>,
+    /// Options 进入时的控件初值（OK 差异检测基准；`ScreenSwitched{to:3}` 快照）。
+    baseline: Option<i32>,
+    /// `rt.log` 消费游标（只处理新事件）。
+    cursor: usize,
+    confirm_since_edge: bool,
+    cancel_since_edge: bool,
+}
+
+impl BackgroundParticlesPref {
+    pub fn new(cursor: usize) -> Self {
+        Self {
+            applied: None,
+            baseline: None,
+            cursor,
+            confirm_since_edge: false,
+            cancel_since_edge: false,
+        }
+    }
+
+    /// 最近一次确认应用的分档（None=从未应用）。
+    pub fn applied(&self) -> Option<i32> {
+        self.applied
+    }
+
+    /// 消费 `rt.log` 自游标起的增量事件，返回本帧新确认的应用分档
+    /// （None=无应用）。`control_value`＝控件当前值（`ok_values[0x0b]`，
+    /// 缺省回退偏好缓存）。
+    pub fn observe(
+        &mut self,
+        log: &[evtrt::ActionEvent],
+        control_value: Option<i32>,
+    ) -> Option<i32> {
+        let start = self.cursor.min(log.len());
+        let mut newly = None;
+        for ev in &log[start..] {
+            match ev {
+                evtrt::ActionEvent::ScreenSwitched { to: 3, .. } => {
+                    self.baseline = control_value;
+                }
+                evtrt::ActionEvent::PrefWritten { .. } => {
+                    self.confirm_since_edge = true;
+                    self.cancel_since_edge = false;
+                }
+                evtrt::ActionEvent::RollbackRead { .. } | evtrt::ActionEvent::UiRefreshed => {
+                    self.cancel_since_edge = true;
+                    self.confirm_since_edge = false;
+                }
+                evtrt::ActionEvent::DelayedWrite {
+                    screen: 3,
+                    value: 2,
+                } => {
+                    let confirm = self.confirm_since_edge || !self.cancel_since_edge;
+                    let cancelled = self.cancel_since_edge;
+                    self.confirm_since_edge = false;
+                    self.cancel_since_edge = false;
+                    if confirm && !cancelled {
+                        if let Some(v) = control_value {
+                            // 差异检测：与进入 Options 时初值相同=无修改，不施加
+                            // （E-0272 刀二 OK 流比较存储值语义）。
+                            let changed = self.baseline != Some(v);
+                            if changed && self.applied != Some(v) {
+                                self.applied = Some(v);
+                                newly = Some(v);
+                            }
+                        }
+                    }
+                    self.baseline = None;
+                }
+                _ => {}
+            }
+        }
+        self.cursor = log.len();
+        newly
+    }
+}
+
 struct MenuApp {
     menu: MenuRuntime,
     gfx: Option<WindowGfx>,
@@ -304,6 +401,9 @@ struct MenuApp {
     blit_premult: Option<crate::render::BlitPipeline>,
     /// 背景层 3D 渲染态。
     model3d: Option<Model3dState>,
+    /// 背景 PRE2 粒子偏好应用态（E-0326 消费：Options OK 确认边沿施加，
+    /// 重建按已应用档恢复；临时编辑/Cancel 零变化）。
+    particles_pref: BackgroundParticlesPref,
     /// 角层 3D 渲染态带（TopLeft→TopRight 声明序——E-0277 C 级绘制序
     /// 「Background→角层模型带→帧树」的消费端；与 menu.corner_models
     /// 同序对位）。
@@ -333,6 +433,7 @@ impl MenuApp {
         } else {
             None
         };
+        let particles_cursor = menu.rt.log.len();
         MenuApp {
             menu,
             gfx: None,
@@ -358,6 +459,7 @@ impl MenuApp {
             blit: None,
             blit_premult: None,
             model3d: None,
+            particles_pref: BackgroundParticlesPref::new(particles_cursor),
             corner3d: Vec::new(),
             corner_orch,
             adapter_label: "none".to_string(),
@@ -384,6 +486,34 @@ impl MenuApp {
         // 弹出 `deadline <= now` 的 CEventTimer；早于画面装配运行，切屏结果当帧生效。
         let now_secs = self.wall_clock_secs();
         self.menu.pump_case_timers(now_secs);
+        // 背景 PRE2 粒子偏好应用（E-0326 消费）：只在 Options OK 确认边沿施加
+        // （差异检测体语义，E-0272 刀二）；临时编辑与 Cancel 不改变发射率。
+        // 控件值源=`ok_values[0x0b]`（Options 装载初值 E-0289⑤ / popup 选择），
+        // 缺省回退偏好缓存。
+        let particles_ctl = self
+            .menu
+            .rt
+            .ok_values
+            .get(&crate::prefs::PARTICLES_PREF_ID)
+            .copied()
+            .or_else(|| {
+                self.menu
+                    .rt
+                    .prefs
+                    .cached_int(crate::prefs::PARTICLES_PREF_ID)
+            });
+        if let Some(v) = self
+            .particles_pref
+            .observe(&self.menu.rt.log, particles_ctl)
+        {
+            if let Some(st) = &mut self.model3d {
+                st.renderer.apply_particles_pref(v);
+            }
+            println!(
+                "MENU-PARTICLES-PREF-APPLIED id=0x0b value={v} scale={:.3} (E-0326 消费：Options OK 确认边沿)",
+                crate::prefs::particles_scale(v),
+            );
+        }
         // 本帧背景相机诊断值（--dump-frame 落盘行旁印；工程诊断面——函数级
         // 声明：3D 段与落盘站分属不同作用域）。
         let mut bg_cam_diag: Option<(f32, [f32; 3], [f32; 3], f32, f32, f32)> = None;
@@ -540,6 +670,10 @@ impl MenuApp {
                 // E-0322 C4：挂载背景模型 PRE2 粒子系统（与模型几何集共享深度缓冲）。
                 if let Some(p2) = &self.menu.model_particles2 {
                     renderer.attach_particles2(p2.clone(), &self.menu.model_particle2_textures);
+                }
+                // E-0326 消费：首挂/重建按最近确认档恢复（None=从未应用，保持全局初值 1.0f）。
+                if let Some(v) = self.particles_pref.applied() {
+                    renderer.apply_particles_pref(v);
                 }
                 let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("menuflow-model3d-depth"),
