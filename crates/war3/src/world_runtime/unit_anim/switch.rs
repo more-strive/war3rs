@@ -167,18 +167,18 @@ pub fn ordered_equal(a: f32, b: f32) -> bool {
     a == b
 }
 
-/// `FUN_6f66c930` 初始化写入的来源面（R141 面⑥勘正读法——e0336.md 增补（六））。
+/// `FUN_6f66c930` 初始化写入的来源面（E-0336 增补 UANIM-EV6 面⑤ C-EV6-5 终裁——推翻 R141「帧栈残留」与
+/// R124「缺省零近似」：四字段均由 `UnitData.slk`/`UnitUI.slk` 经 [`super::init_slk::UnitInitTable`] 确定性填充，
+/// 仅 `unit_id` 未命中类型表时退 `0`/`0.0f`）。
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct SideInitSources {
-    /// init 块 `+0x184`（→ `[unit+0x2f8]`；站 0x6f66ce1b）。
+    /// init 块 `+0x184`（→ `[unit+0x2f8]`；站 `0x6f66ce1b`）← `FUN_6f65aea0@0x6f65b0ad fstp` ← `UnitUI.slk` `"walk"`（`FUN_6f680d40`）。
     pub block_184: f32,
-    /// init 块 `+0x188`（→ `[unit+0x2fc]`；站 0x6f66ce27）。
+    /// init 块 `+0x188`（→ `[unit+0x2fc]`；站 `0x6f66ce27`）← `FUN_6f65aea0@0x6f65b0bc fstp` ← `UnitUI.slk` `"run"`（`FUN_6f6786e0`）。
     pub block_188: f32,
-    /// **init 块 `+0x6c`**（→ `[unit+0x1fc]`；站 0x6f66cda7..cdac）＝`FUN_6f65b3c0(记录)`
-    /// 返回值（类型表项——R141 勘正「移动记录+0x6c」读法；真值＝显式输入，
-    /// 深体未转录沿留；缺省零＝安全近似**非真值**）。
+    /// init 块 `+0x6c`（→ `[unit+0x1fc]`；站 `0x6f66cda7..cdac`）← `FUN_6f65aea0@0x6f65b00b` ← `UnitData.slk` `"movetp"`（`FUN_6f65b3c0`）。
     pub block_6c: u32,
-    /// `FUN_6f679fd0(记录)` 读数（→ `[unit+0x280]` bit4）。
+    /// `FUN_6f679fd0(记录)` 读数（→ `[unit+0x280]` bit4；站 `0x6f66ca02`）← `UnitUI.slk` `"scaleBull"`（int≠0）。
     pub bit4_set: bool,
 }
 
@@ -257,11 +257,10 @@ pub fn movement_record_apply_slot(rec_88: u32, slot: u32) -> u32 {
 }
 
 impl UnitSide {
-    /// 初始化写入（`FUN_6f66c930`；站 0x6f66ce1b/2d/ca7c-daac）：
-    /// `[unit+0x2f8]`←init 块+0x184、`[unit+0x2fc]`←init 块+0x188、
-    /// `[unit+0x1fc]`←**块+0x6c**（`FUN_6f65b3c0(记录)` 类型表项——R141 面⑥勘正；真值
-    /// 显式输入，缺省零＝登记面近似）、`[unit+0x280]` bit4←`FUN_6f679fd0(记录)`。
-    /// 同属 FUN_6f66c930 的出生→站立触发＝创建站登记面（见 `unit_attrs::UnitBirthInit`）。
+    /// 初始化写入（`FUN_6f66c930`；站 `0x6f66ce1b/27/ca02/cda7..cdac`；EV6 面⑤ C-EV6-5）：
+    /// `[unit+0x2f8]`←`UnitUI.slk` `"walk"`（`blk+0x184`）、`[unit+0x2fc]`←`UnitUI.slk` `"run"`（`blk+0x188`）、
+    /// `[unit+0x1fc]`←`UnitData.slk` `"movetp"`（`blk+0x6c`）、`[unit+0x280]` bit4←`UnitUI.slk` `"scaleBull"`。
+    /// 真值由 [`super::init_slk::UnitInitTable`] 供给（仅未命中类型表时退 `0`/`0.0f`）。
     pub fn apply_side_init(&mut self, src: &SideInitSources) {
         self.f2f8 = src.block_184;
         self.f2fc = src.block_188;

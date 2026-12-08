@@ -1,11 +1,11 @@
 //! E-0318 Q5（41 名）＋ Q6（28 名）谓词、型别、睡眠、组、事件泵与恢复 JASS 分发。
 
+use crate::math::softfloat::soft_add;
 use crate::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{
     FilterVerdict, GroupEnumStation, GroupFinish, TickExecCore, TriggerJournalOp,
 };
 use crate::world_runtime::cache_hashtable::{StoredKind, StoredValue};
-use crate::world_runtime::softfloat::soft_add;
 use crate::world_runtime::unit_attrs::{
     appearance, pool_events, predicates, unit_attrs_va, UnitBoundaryEvent, CTX_FILTER_SLOT,
 };
@@ -805,6 +805,10 @@ pub(super) fn dispatch_q6(
                 y,
                 facing_rad,
             );
+            // E-0336 增补（UANIM-EV6）面② C-EV6-2：`RestoreUnit` 经 `0x6f227d20@0x6f227d92` 直调
+            // 共享建单位体 `FUN_6f65a140`（无 `FUN_6f630f20` 包装、无尾站 `vt[0x8c](4,0,0)`），**严禁**
+            // 调 `core.mark_creation_station(h)` 复用 `create_station`；呈现侧按无尾站
+            // `unit_anim::present::DirectBirthStandPending`（只跑 `request_birth_stand(&media, true)`）承载。
             let h = core.create_unit_world_crate(Some(slot), stored_type, x, y, facing_rad);
             Some(Ok(handle_slot(h)))
         }
@@ -855,11 +859,16 @@ pub(super) fn dispatch_q6(
             );
             let unit_id =
                 pool_events::place_random_select(&mut core.unit_attrs, pool_h, &entries, threshold);
+            // E-0336 增补（UANIM-EV6）面② F2-4/C-EV6-2：`PlaceRandomUnit` 池抽取体
+            // `FUN_6f222910@0x6f2229ef` E8 直调 `FUN_6f630f20`（带尾站 `(4,0,0)`）⇒ 接入创建站登记。
             let h = core.create_unit_world_crate(Some(slot), unit_id, x, y, facing_rad);
+            core.mark_creation_station(h);
             Some(Ok(handle_slot(h)))
         }
         "CreateUnitByName" => {
-            let owner = player_slot(int_arg(args, 0));
+            // E-0336 增补（UANIM-EV6）面① F1-1..F1-3/C-EV6-1（`0x6f1defd0`，勘正 EV5 摘要 L594/607）：
+            // 先经 `FUN_6f1c2870` 串→id（miss 返 -1 ⇒ 直返 0、零动画请求），成功覆 `[ebp+0xc]` 尾跳
+            // `0x6f1deef0`（`CreateUnit` → `FUN_6f630f20`）⇒ 接入同一 `mark_creation_station(h)`。
             let uname = match text_arg(core, name, args, 1) {
                 Ok(s) => s,
                 Err(e) => return Some(Err(e)),
@@ -867,6 +876,7 @@ pub(super) fn dispatch_q6(
             let Some(uid) = core.typed_unit_id(&uname) else {
                 return Some(Ok(handle_slot(0)));
             };
+            let owner = player_slot(int_arg(args, 0));
             let h = core.create_unit_world_crate(
                 owner,
                 uid,
@@ -874,22 +884,28 @@ pub(super) fn dispatch_q6(
                 real_arg(args, 3),
                 real_arg(args, 4),
             );
+            core.mark_creation_station(h);
             Some(Ok(handle_slot(h)))
         }
         "CreateUnitAtLocByName" => {
-            let owner = player_slot(int_arg(args, 0));
+            // E-0336 增补（UANIM-EV6）面① F1-1..F1-3/C-EV6-1（`0x6f1defa0`，勘正 EV5 摘要 L594/607）：
+            // 串→id 门（`FUN_6f1c2870`）**先于** `loc` 门（`FUN_6f1d0010`）与 `player` 门（`FUN_6f1d03d0`）；
+            // 失败返 0、零动画请求；成功覆 `[ebp+0xc]` 尾跳 `0x6f1def50`（`CreateUnitAtLoc`）→ `FUN_6f630f20`
+            // ⇒ 接入同一 `mark_creation_station(h)`。
             let uname = match text_arg(core, name, args, 1) {
                 Ok(s) => s,
                 Err(e) => return Some(Err(e)),
+            };
+            let Some(uid) = core.typed_unit_id(&uname) else {
+                return Some(Ok(handle_slot(0)));
             };
             let loc_h = int_arg(args, 2);
             let Some(loc) = core.locations.get(&loc_h).copied() else {
                 return Some(Ok(handle_slot(0)));
             };
-            let Some(uid) = core.typed_unit_id(&uname) else {
-                return Some(Ok(handle_slot(0)));
-            };
+            let owner = player_slot(int_arg(args, 0));
             let h = core.create_unit_world_crate(owner, uid, loc.x, loc.y, real_arg(args, 3));
+            core.mark_creation_station(h);
             Some(Ok(handle_slot(h)))
         }
         "SetUnitRescuable" => {

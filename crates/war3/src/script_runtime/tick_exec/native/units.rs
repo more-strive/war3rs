@@ -178,21 +178,29 @@ pub struct GuardRefreshRecord {
 }
 
 impl TickExecCore {
-    /// 创建站登记单点（E-0336 增补（一）＋增补（UANIM-EV5）面④）：两条 native 入口
-    /// （`CreateUnit` arm `FUN_6f1deef0` 与 `CreateUnitAtLoc` 包装 `FUN_6f1def50`）经**同一漏斗**
-    /// 落地——arm 续段站 0x6f1def2e 直调 0x502 包装 `FUN_6f630f20`，包装站 0x6f630f36 调共享建单位体
-    /// `FUN_6f65a140` ⇒ 初始化体 `FUN_6f66c930` 尾段站 0x6f66ceb9＝出生→站立(记录,1,1)；包装体返回
-    /// 非空后再投独立站立请求 `vt[0x8c](4,0,0)`（站 0x6f630f45–51）。登记载荷由呈现宿主消费：
-    /// `create_station`＝出生→站立链＋尾站，同体初始化写入随登记携带——init 块/移动记录产品无承载＝
-    /// 缺省零登记，真值＝UANIM-EV4 §(六)/运行期沿留。
+    /// 创建站登记单点（E-0336 增补（一）＋EV5 面④＋EV6 面①②⑤ C-EV6-1/2/5）：
+    /// 全镜像带无条件尾站 `vt[0x8c](4,0,0)` 的 0x502 包装 `FUN_6f630f20` 恰 5 E8 站：
+    /// 1. `0x6f1def2e` ∈ `FUN_6f1deef0`（`CreateUnit` 漏斗，共享 `CreateUnit`/`CreateUnitAtLoc`/
+    ///    `CreateUnitByName`〔`0x6f1defd0`〕/`CreateUnitAtLocByName`〔`0x6f1defa0`〕四名）；
+    /// 2. `0x6f1dd93d`（`'ngol'`）与 `0x6f1dd965`（`'ugol'`）∈ `FUN_6f1dd900`（`CreateBlightedGoldmine`）；
+    /// 3. `0x6f1ddaeb` ∈ `FUN_6f1ddab0`（`CreateCorpse`，包装后立即转尸体——归死亡/造尸域）；
+    /// 4. `0x6f2229ef` ∈ `FUN_6f222910`（`PlaceRandomUnit` 池抽取体）。
     ///
-    /// 零请求断言面（证据）：`h==0`＝共享体返 0（包装空路径 `je 0x6f630f57` 不投尾站）或 null 玩家
-    /// （门 `FUN_6f1d03d0`）／null 位置（`FUN_6f1d0010`）不建单位 ⇒ **不登记、零新增请求**。
-    /// 其余创建入口（CreateBlightedGoldmine/CreateUnitByName/CreateUnitAtLocByName/RestoreUnit/
-    /// PlaceRandomUnit/units.doo 放置/训练完成/造尸）的 `FUN_6f65a140` 30 方逐一归属＝UANIM-EV4，
-    /// **无尾站 `(4,0,0)`**（该站只在 0x502 包装体内）；ByName 两臂（0x6f1defa0/0x6f1defd0）产品入口在
-    /// `unit_attrs_natives/q5_q6.rs`，接线归该文件归属窗（见 e0336.md 消费注记四）。
-    fn mark_creation_station(&mut self, h: i32) {
+    /// 以上产品入口（除 `CreateCorpse` 归死亡/造尸域外）成功后同调本单点；呈现宿主消费时结合
+    /// [`crate::world_runtime::unit_anim::init_slk::UnitInitTable`] 填充真实 SLK `init 块`
+    /// （`UnitData.slk` `movetp`＋`UnitUI.slk` `walk`/`run`/`scaleBull`，仅 `unit_id` 未命中类型表时
+    /// 退 `0`/`0.0f`——彻底退役 R124/R141 缺省零/帧栈残留近似）再跑 `create_station`（出生→站立两站＋
+    /// 尾站 `vt[0x8c](4,0,0)` 截队至深 1 `[stand]`）。
+    ///
+    /// **无尾站分流（勘正旧注记把 ByName/PlaceRandomUnit/CreateBlightedGoldmine 归入无尾站的误述）**：
+    /// `FUN_6f65a140` 全镜像恰 31 E8 站（31/31 CFG 定界闭合），其余 30 站中 0 站带无条件 `(4,0,0)`
+    /// （唯二异形后继＝`[10]` `'Aegm'` 条件 `(4,0,1)` 与 `[22]` `CAbilityExhume` 腐朽 `(2,0x200,1)`）；
+    /// 真正直调共享体无尾站的 JASS 创建 native 为 **`RestoreUnit`**（`0x6f227d20@0x6f227d92`），
+    /// 不得调本函数，由呈现侧 [`crate::world_runtime::unit_anim::present::DirectBirthStandPending`] 承载。
+    ///
+    /// 零请求断言面（证据）：`h==0`＝共享体返 0（包装空路径 `je 0x6f630f57` 不投尾站）或串/位置/玩家/池门
+    /// 拒（`FUN_6f1c2870`／`FUN_6f1d0010`／`FUN_6f1d03d0`）不建单位 ⇒ **不登记、零新增请求**。
+    pub(crate) fn mark_creation_station(&mut self, h: i32) {
         if h == 0 {
             return;
         }
@@ -200,6 +208,24 @@ impl TickExecCore {
             h,
             crate::world_runtime::unit_attrs::UnitBirthStandPending::default(),
         );
+    }
+
+    /// 以真实 SLK 类型表 [`crate::world_runtime::unit_anim::init_slk::UnitInitTable`] 填充 `init 块` 后登记
+    /// 创建站（C-EV6-5：仅 `unit_id` 未命中类型表时退 `0`/`0.0f`）。
+    pub fn mark_creation_station_from_init_table(
+        &mut self,
+        h: i32,
+        table: &crate::world_runtime::unit_anim::init_slk::UnitInitTable,
+    ) {
+        if h == 0 {
+            return;
+        }
+        let pending = self
+            .units
+            .get(&h)
+            .map(|rec| table.birth_stand_pending_for(rec.unit_id as u32))
+            .unwrap_or_default();
+        self.unit_attrs.mark_birth_stand_pending(h, pending);
     }
 
     pub(super) fn call_units(
@@ -313,7 +339,8 @@ impl TickExecCore {
             // 〔FUN_6f1d03d0，ECX 折叠〕失败**返 null**（无单位无错——
             // nullgate 窗 ddef6c33 M1 互证）→无单位无请求。**续段 0x6f1def0d..0x6f1def4f**
             // （E-0336 增补（UANIM-EV5）面④：`func_end=0x6f1def0d` 是首个 `jne` 目标＝ret 截断伪影）：
-            // FUN_6f0527e0(&face) 朝向归一→edx=unitid→**FUN_6f630f20(站 0x6f1def2e)
+            // FUN_6f0527e0(&face, 0x6fb5943c) 软浮点度→弧换算（真实朝向归一在下游
+            // CPoPosBh::vt[+0x4c] FUN_6f10c720，EV6 面③勘正）→edx=unitid→**FUN_6f630f20(站 0x6f1def2e)
             // =0x502 包装**→FUN_6f1c3200→FUN_6f2651d0(unit,0) 句柄注册——产品=
             // 新单位句柄+世界单位集行（工厂内层①=E-0210 域沿留承接，
             // 产品面=宿主注入形同 tick_exec 先例）。
@@ -627,13 +654,10 @@ impl TickExecCore {
                     value: 1,
                 })
             }
-            // FUN_6f1dd900（e0253 §3+E-0278 面⑦ 288B 字节）：player 门
-            // （miss→0）→缺省朝向 DAT_6fb5943c（0.01746 rad）→**mov edx,
-            // 0x6E676F6C='ngol' fourCC**（e0253「四CC 形吞」收口）→工厂
-            // FUN_6f630f20 族（CreateUnit 同体）→vt+0x84 槽→能力记录链
-            // FUN_6f4b88a0(0,0,1,1)+FUN_6f46f440（fourCC 仍形吞=未决④）+
-            // FUN_6f4c7090 施加→句柄。产品=CreateUnit 记录面（缺省朝向
-            // 装载形与能力链不建模=注记）。
+            // FUN_6f1dd900（e0253 §3+E-0278 面⑦＋E-0336 EV6 面② F2-2/C-EV6-2）：player 门
+            // （miss→0）→先经 FUN_6f630f20@0x6f1dd93d 建 'ngol'（槽 0xf＋vt[0x84] 隐藏），再经
+            // FUN_6f630f20@0x6f1dd965 建 'ugol'（调用者槽）——两体均经 FUN_6f630f20 带尾站 (4,0,0)；
+            // 产品侧 'ngol'/'ugol' 双体与能力链归 E-0253 域（沿留），本臂接入同一创建站登记。
             "CreateBlightedGoldmine" => {
                 let owner = player_slot_of(handle_arg(args, 0));
                 let h = self.create_unit_world(
@@ -643,6 +667,7 @@ impl TickExecCore {
                     real_arg(args, 2),
                     real_arg(args, 3),
                 );
+                self.mark_creation_station(h);
                 Ok(handle_slot(h))
             }
             _ => return None,

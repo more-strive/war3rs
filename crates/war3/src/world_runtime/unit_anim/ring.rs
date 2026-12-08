@@ -61,8 +61,7 @@ pub struct RingRecord {
 /// 候选解析＝匹配核＋极端权重过滤＋首候选截断；零匹配＝空表（环不变、返 0.0——引擎在深队列上另有
 /// `(旗&3)==0 ∧ 深>1 ⇒ 弹尾至深 1` 支，未落，见模头）。
 pub fn resolve_candidates(media: &super::media::UnitMedia, ids: &[u32], flag: u32) -> Vec<usize> {
-    let mut cands =
-        crate::seqreq::match_candidates(&media.id_sets(), ids, flag & FLAG_EXACT != 0);
+    let mut cands = crate::seqreq::match_candidates(&media.id_sets(), ids, flag & FLAG_EXACT != 0);
     if cands.is_empty() {
         return cands;
     }

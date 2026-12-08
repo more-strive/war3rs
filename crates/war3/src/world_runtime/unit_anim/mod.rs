@@ -34,9 +34,15 @@
 //!   `FUN_6f1deef0` 续段与 `CreateUnitAtLoc` 包装 `FUN_6f1def50`（薄转发）同落 0x502 包装 `FUN_6f630f20`
 //!   →共享体 `FUN_6f65a140`；成功创建＝出生→站立链＋**独立站立请求** `vt[0x8c](4,0,0)`
 //!   （[`engine::UnitAnim::create_station`]）。0x502 是共享创建 kind（CreateUnit/CreateCorpse 同经此包装）。
+//! - E-0336 增补（UANIM-EV6）面①–⑤ 消费（UANIM-W7，2026-12-08）：`CreateUnitByName`/`CreateUnitAtLocByName`
+//!   （`0x6f1defd0`/`0x6f1defa0` 勘正与门序前置）、`PlaceRandomUnit`/`CreateBlightedGoldmine` 全 5 站补全、
+//!   `RestoreUnit` 直调无尾站分流（[`present::DirectBirthStandPending`]）、句柄注册表与软浮点朝向归一
+//!   （[`creation_chain`]）、首帧环可见态双组闭环、`init 块` 真实 SLK 链（[`init_slk`]，退役零缺省近似）。
 
 pub mod clock;
+pub mod creation_chain;
 pub mod engine;
+pub mod init_slk;
 pub mod jass;
 pub mod lifecycle;
 pub mod media;

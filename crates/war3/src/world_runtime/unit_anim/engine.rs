@@ -45,10 +45,12 @@ pub const SLOT_8C: u32 = 0x8c;
 /// CUnit 虚槽 `+0x90`（`FUN_6f675e90`）。
 pub const SLOT_90: u32 = 0x90;
 
-/// 建单位链（E-0336 增补（UANIM-EV5）面④＝`docs/evidence/e0336.md` 行 270–276；摘要
-/// `evidence/summaries/e0336e-uanim-ev5-static.txt` 面④(b)／面④b(a)(c)）。两条 native 入口
-/// （`CreateUnit`／`CreateUnitAtLoc`）同漏斗：arm 续段直调 0x502 包装体→共享建单位体→初始化体尾段出生→站立；
-/// 包装体返回非空后再投**独立站立请求** `vt[0x8c](4,0,0)`。
+/// 建单位链（E-0336 增补（UANIM-EV5）面④＋增补（UANIM-EV6）面①②＝`docs/evidence/e0336.md` 行 270–276、
+/// 371–390；摘要 `e0336e-uanim-ev5-static.txt` 与 `e0336e-uanim-ev6-static.txt`）。
+/// `FUN_6f630f20`（唯一带无条件 `vt[0x8c](4,0,0)` 尾站的 0x502 包装）全镜像恰 5 E8 站：
+/// `CreateUnit`（漏斗共享 `CreateUnit`/`CreateUnitAtLoc`/`CreateUnitByName`/`CreateUnitAtLocByName` 四名）、
+/// `CreateBlightedGoldmine`×2（`'ngol'`/`'ugol'`）、`CreateCorpse`（归死亡/造尸域）与 `PlaceRandomUnit`；
+/// `RestoreUnit` 经 `0x6f227d20@0x6f227d92` 直调 `FUN_6f65a140`（无尾站，不得复用 `create_station`）。
 pub mod creation {
     /// `CreateUnit` native 臂 `FUN_6f1deef0`（真体续段 0x6f1def0d..0x6f1def4f——`func_end=0x6f1def0d`
     /// 恰是首个 `jne` 目标＝`ret` 截断伪影，EV5 面④(b) 定谳；R141「7 层不见创建核」读法撤销）。
@@ -56,12 +58,38 @@ pub mod creation {
     /// `CreateUnitAtLoc` 包装 `FUN_6f1def50`：`FUN_6f1d0010` 定位解析→null ⇒ 返 0（零请求）；非空则解包
     /// `[loc+0x24]/[loc+0x28]` **尾调臂**（E-0253 §3 薄包装转发契约；EV5 面④「变体漏斗全闭」）⇒ 与臂同漏斗。
     pub const FN_CREATE_UNIT_AT_LOC: u32 = 0x6f1d_ef50;
+    /// `CreateUnitAtLocByName` 包装 `FUN_6f1defa0`（45B；**勘正 EV5 摘要行 594/607 与 `0x6f1defd0` 互反**）：
+    /// 先经 `FUN_6f0516f0`＋`FUN_6f1c2870` 串→id（`-1` 即返 0，先于 `loc` 门与 `player` 门），成功则覆写
+    /// `[ebp+0xc]` 并于 `0x6f1defc4` 尾跳 `0x6f1def50`（`CreateUnitAtLoc`）。
+    pub const FN_CREATE_UNIT_AT_LOC_BY_NAME: u32 = 0x6f1d_efa0;
+    /// `CreateUnitByName` 包装 `FUN_6f1defd0`（45B；**勘正 EV5 摘要行 594/607 与 `0x6f1defa0` 互反**）：
+    /// 先经 `FUN_6f0516f0`＋`FUN_6f1c2870` 串→id（`-1` 即返 0，先于 `player` 门），成功则覆写
+    /// `[ebp+0xc]` 并于 `0x6f1deff4` 尾跳 `0x6f1deef0`（`CreateUnit`）。
+    pub const FN_CREATE_UNIT_BY_NAME: u32 = 0x6f1d_efd0;
+    /// 单位类型名→unitId 查表体 `FUN_6f1c2870`（40B，`ret 4`；null 串或查表 miss 均返 `-1`）。
+    pub const FN_UNIT_ID_LOOKUP: u32 = 0x6f1c_2870;
+    /// `CreateUnitAtLocByName` 覆参＋尾跳 `0x6f1def50` 字节钉站（`89450c5de983ffffff`）。
+    pub const BYNAME_TAIL_JUMP_AT_LOC: u32 = 0x6f1d_efc4;
+    /// `CreateUnitByName` 覆参＋尾跳 `0x6f1deef0` 字节钉站（`89450c5de9f3feffff`）。
+    pub const BYNAME_TAIL_JUMP_UNIT: u32 = 0x6f1d_eff4;
+    /// `CreateBlightedGoldmine` 臂 `FUN_6f1dd900`（先建 `'ngol'`@`0x6f1dd93d` 隐藏，再建 `'ugol'`@`0x6f1dd965`）。
+    pub const FN_CREATE_BLIGHTED_GOLDMINE: u32 = 0x6f1d_d900;
+    /// `CreateCorpse` 臂 `FUN_6f1ddab0`（`0x6f1ddaeb` 调 `FUN_6f630f20` 后立即转尸体；顺勘 e0328 L90 `0x6f1dd9e0`）。
+    pub const FN_CREATE_CORPSE: u32 = 0x6f1d_dab0;
+    /// `PlaceRandomUnit` 池抽取体 `FUN_6f222910`（`0x6f2229ef` 直调 `FUN_6f630f20`）。
+    pub const FN_PLACE_RANDOM_UNIT_CORE: u32 = 0x6f22_2910;
+    /// `RestoreUnit` 重建核心体 `FUN_6f227d20`（`0x6f227d92` 直调 `FUN_6f65a140`，无尾站）。
+    pub const FN_RESTORE_UNIT_BUILD: u32 = 0x6f22_7d20;
+    /// `RestoreUnit` 直调共享建单位体站址（全 31 站 `[01]`，无尾站）。
+    pub const RESTORE_UNIT_DIRECT_SITE: u32 = 0x6f22_7d92;
     /// 建单位包装 `FUN_6f630f20`（0x3C B，`ret 0xc`）：`push -1; push 1; push 0x502; push face/y/x`→共享体；
     /// 成功再投 `vt[0x8c](4,0,0)`。**0x502 是 native 建单位共享 kind**（CreateUnit 与 CreateCorpse 同经此
     /// 包装）——EV5 面④ 对 E-0264「造尸包装」读法的勘正。
     pub const FN_CREATE_WRAPPER: u32 = 0x6f63_0f20;
-    /// 共享建单位体 `FUN_6f65a140`（包装体内唯一调用站 0x6f630f36；其内无条件 `call [vt+0x1ac]`＝初始化体）。
+    /// 共享建单位体 `FUN_6f65a140`（全镜像恰 31 E8 / 0 E9 / 0 dw；其内无条件 `call [vt+0x1ac]`＝初始化体）。
     pub const FN_CREATE_BODY: u32 = 0x6f65_a140;
+    /// 共享建单位体 `FUN_6f65a140` 全镜像 E8 站总数（EV6 F2-5/F2-6：31/31 CFG 定界闭合）。
+    pub const SHARED_CREATE_BODY_SITE_COUNT: usize = 31;
     /// 初始化体 `FUN_6f66c930`（`vt+0x1ac` 槽体；尾段 0x6f66ceb9＝出生→站立(记录,1,1)）。
     pub const FN_CREATE_INIT_BODY: u32 = 0x6f66_c930;
     /// 共享创建 kind 常量（`push 0x502`，站 0x6f630f28）。
@@ -69,6 +97,47 @@ pub mod creation {
     /// 包装体成功后的独立站立请求 `(tag, 旗, mode)`＝`vt[0x8c](4,0,0)`（压栈序 0x6f630f45／47／49，
     /// 槽取 0x6f630f4b，调用 0x6f630f51，返回时长 `fstp st(0)` 丢弃 0x6f630f53）。
     pub const TRAILING_STAND_REQUEST: [u32; 3] = [super::TAG_STAND, 0, 0];
+    /// `FUN_6f630f20`（带无条件 `vt[0x8c](4,0,0)` 尾站）全镜像恰 5 个 E8 调用站（升序；EV6 F2-1）。
+    pub const WRAPPER_6F630F20_SITES: [(u32, u32, &str); 5] = [
+        (
+            0x6f1d_d93d,
+            FN_CREATE_BLIGHTED_GOLDMINE,
+            "CreateBlightedGoldmine 'ngol'(slot 0xf+隐藏)",
+        ),
+        (
+            0x6f1d_d965,
+            FN_CREATE_BLIGHTED_GOLDMINE,
+            "CreateBlightedGoldmine 'ugol'(调用者槽)",
+        ),
+        (
+            0x6f1d_daeb,
+            FN_CREATE_CORPSE,
+            "CreateCorpse(经包装后立即转尸体，归死亡/造尸域)",
+        ),
+        (
+            0x6f1d_ef2e,
+            FN_CREATE_UNIT_ARM,
+            "CreateUnit 漏斗(共享 CreateUnit/AtLoc/ByName/AtLocByName)",
+        ),
+        (
+            0x6f22_29ef,
+            FN_PLACE_RANDOM_UNIT_CORE,
+            "PlaceRandomUnit 池抽取体",
+        ),
+    ];
+    /// 共享体 `FUN_6f65a140` 其余 30 站中唯二存在异形 `vt[0x8c]` 后继的站（0 站带无条件 `(4,0,0)`；EV6 F2-7）。
+    pub const SHARED_CREATE_BODY_VARIANT_POST_ANIM_SITES: [(u32, u32, &str); 2] = [
+        (
+            0x6f52_cf07,
+            0x6f52_ce40,
+            "[10] 'Aegm' 缠绕金矿：条件支 vt[0x8c](4,0,1)",
+        ),
+        (
+            0x6f5b_950d,
+            0x6f5b_94b0,
+            "[22] CAbilityExhume::vt+0x428：腐朽 vt[0x8c](2,0x200,1)",
+        ),
+    ];
     /// 链上站（站, 宿主, 形）——机械对拍用；字节窗在 EV5 摘要面④b。
     pub const FUNNEL_STATIONS: [(u32, u32, &str); 4] = [
         (

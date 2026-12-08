@@ -4,11 +4,15 @@
 //! - **进程一份**＝引擎进程级槽位的承载：[`UnitAnimGlobals`]（全局精灵 RNG／随机起步计数槽／全局 OR 掩码）
 //!   ＋逐在场单位一份 [`UnitAnimInstance`]（[`UnitAnim`]＋共享媒体 [`Rc`]`<[`UnitMedia`]>`＋装载钟读数）；
 //! - **挂接＝建精灵**（S8.1–S8.2：`+0x8c(0,0,0)` 后 `+0x90(4,0,0)`，经 [`UnitAnim::build_sprite`]）；
-//! - **挂接＝出生→站立消费**（E-0336 增补（一）：创建站（script 域 `CreateUnit`／`CreateUnitAtLoc` 臂）在
-//!   [`UnitAttrState::birth_stand_pending`] 登记「创建站待施加」（并列生命周期请求队列——非 [`AnimRequest`] 族），
-//!   [`UnitAnimHost::take_requests`] 取走后已挂接者当场施加、未挂接者暂存至首次挂接、媒体缺席者弃；
-//!   施加＝同体初始化写入＋[`UnitAnim::create_station`]（出生→站立链＋0x502 包装体的独立 stand 请求
-//!   `vt[0x8c](4,0,0)`——E-0336 增补（UANIM-EV5）面④），每单位恰一次）；
+//! - **挂接＝出生→站立消费**（E-0336 增补（一）＋EV5 面④＋EV6 面①②④⑤）：
+//!   - **经 `FUN_6f630f20`（0x502 包装 5 站）**：`CreateUnit`/`CreateUnitAtLoc`/`CreateUnitByName`/
+//!     `CreateUnitAtLocByName`/`PlaceRandomUnit`/`CreateBlightedGoldmine` 在
+//!     [`UnitAttrState::birth_stand_pending`] 登记创建站，[`UnitAnimHost::take_requests`] 消费后施加
+//!     SLK 初始化写入（[`UnitInitTable`]，未命中类型表才退 `0`/`0.0f`）＋[`UnitAnim::create_station`]
+//!     （出生→站立链＋尾站 `vt[0x8c](4,0,0)` 截队至深 1 `[stand]`，首帧选 `stand(4)`）；
+//!   - **直调 `FUN_6f65a140` 无尾站组（`RestoreUnit` 等 28 站）**：不得复用 `create_station`，经
+//!     [`UnitAnimHost::mark_direct_birth_stand`]（载荷 [`DirectBirthStandPending`]）施加 SLK 初始化写入
+//!     ＋[`UnitAnim::request_birth_stand`]`(&media, true)`（保持深 2 `[(0x200,0,[0]),(0,4,[4])]`，首帧选 `birth(0)`）。
 //! - **边界事件消费站**：[`UnitAttrState::take_anim_requests`] 取走 `AnimRequest` 一族，按既定桥映射施加
 //!   （按索引→`request_index`；经 CUnit 槽重发→`set_tags`＋`slot_8c`；共核直交→`request_ids`）；
 //! - **每帧推进**：逐实例 [`UnitAnim::draw`]`(now)`——`now`＝调用方显式交入的呈现帧时间戳（对局毫秒；
@@ -32,14 +36,48 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use crate::world_entities::EntityId;
-use crate::world_runtime::unit_attrs::{AnimRequest, UnitAttrState, UnitBirthStandPending};
+use crate::world_runtime::unit_attrs::{
+    AnimRequest, UnitAttrState, UnitBirthInit, UnitBirthStandPending,
+};
 
+use super::init_slk::UnitInitTable;
 use super::lifecycle::MessageOutcome;
 use super::switch::{SideInitSources, UnitSide};
 use super::{UnitAnim, UnitAnimGlobals, UnitMedia};
 
 /// 暂存请求的存活步数上限（每经一次取用步且仍不可施加则计一步；超过即弃）。
 pub const PENDING_MAX_AGE_STEPS: u32 = 2;
+
+/// 创建后出生→站立路径分类（E-0336 增补 UANIM-EV6 面②/④ C-EV6-2/C-EV6-4）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BirthStandKind {
+    /// 经 `FUN_6f630f20`（0x502 包装 5 站：`CreateUnit*4`/`CreateBlightedGoldmine`/`PlaceRandomUnit`/`CreateCorpse`）：
+    /// 出生→站立两站后再投独立尾站 `vt[0x8c](4,0,0)`，截队至深 1 `[stand]`，首帧选 `stand(4)`。
+    WithTrailingStand,
+    /// 直调 `FUN_6f65a140` 无尾站（`RestoreUnit@0x6f227d92` 及训练/召唤等 28 站）：
+    /// 仅投 `FUN_6f66b7b0(rec,1,1)` 两站，保持深 2 `[(0x200,0,[0]),(0,4,[4])]`，首帧选 `birth(0)`。
+    DirectNoTrailingStand,
+}
+
+/// 直调共享体 `FUN_6f65a140` 无尾站路径（如 `RestoreUnit`）的出生→站立待施加载荷
+/// （C-EV6-2：不得复用 `create_station`，按无尾站 `request_birth_stand` 载荷承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DirectBirthStandPending {
+    /// 同体 `FUN_6f66c930` 初始化写入来源（由 `UnitInitTable` 自 SLK 填充；未命中类型表退 `0`/`0.0f`）。
+    pub init: UnitBirthInit,
+}
+
+impl DirectBirthStandPending {
+    pub const fn from_init(init: UnitBirthInit) -> Self {
+        Self { init }
+    }
+
+    pub fn from_init_table(table: &UnitInitTable, unit_id: u32) -> Self {
+        Self {
+            init: table.birth_init_for(unit_id),
+        }
+    }
+}
 
 /// 装载钟策略（[`UnitAnim::new`] 的 `load_clock_ms`：装载复位把 `[+0x4c]` 置为帧钟槽当时值）。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -113,8 +151,14 @@ pub struct UnitAnimHost {
     live: BTreeMap<i32, Live>,
     /// 挂接前入队、尚不可施加的请求（句柄→入队序）。
     pending: BTreeMap<i32, Vec<Pending>>,
-    /// 出生→站立待施加、尚未挂接的登记（创建站桥暂存——首次挂接时消费）。
+    /// 出生→站立待施加、尚未挂接的登记（经 `FUN_6f630f20` 5 站带尾站——首次挂接时消费）。
     birth_stand_deferred: BTreeMap<i32, UnitBirthStandPending>,
+    /// 直调 `FUN_6f65a140` 无尾站（`RestoreUnit` 等）尚未挂接的登记——首次挂接时消费。
+    direct_birth_stand_deferred: BTreeMap<i32, DirectBirthStandPending>,
+    /// 真实 SLK `init 块` 类型表（C-EV6-5：`UnitData.slk`/`UnitUI.slk`/`UnitBalance.slk`）。
+    init_table: Option<UnitInitTable>,
+    /// 句柄→单位 4CC 型别映射（供 `init_table` 在消费创建站/直调站时按型别填真 SLK init 块）。
+    unit_types: BTreeMap<i32, u32>,
     load_clock: LoadClock,
     /// 计数（审计面）。
     pub counts: HostCounts,
@@ -138,24 +182,48 @@ fn apply(a: &mut UnitAnim, media: &UnitMedia, req: &AnimRequest) {
     }
 }
 
-/// 创建站的施加（E-0336 增补（一）＋增补（UANIM-EV5）面④；每单位恰一次——`birth_stand_applied` 旗防重）：
-/// 同体 `FUN_6f66c930` 的初始化写入（R141 §(六) 勘正读法；来源＝登记载荷，缺省零＝近似
-/// 非真值——块+0x6c 真值＝`FUN_6f65b3c0(记录)` 类型表项，显式输入沿留）→
-/// `create_station`＝0x502 包装 `FUN_6f630f20` 的成功出口：出生→站立链（`FUN_6f66b7b0(记录,1,1)`，
-/// 站 0x6f66ceb9）＋**独立站立请求** `vt[0x8c](4,0,0)`（站 0x6f630f45–51）。**裁定（消费注记二＋四）**：
-/// 创建站的出生→站立与挂接时的 [`UnitAnim::build_sprite`]（建精灵体 `FUN_6f6a0d80` 的 S8.1–S8.2 两站）
-/// 是**两次独立请求**——两体不同、站形不同（`(0,0x200,1)`→时长选路 vs `(0,0,0)`/`(4,0,0)`）；
-/// 包装体的尾站 `(4,0,0)` 只在创建路径（0x502 包装）出现——`FUN_6f65a140` 其余 30 方无此站，
-/// 故登记载荷语义＝「0x502 包装创建站」（不推广到共享体的全部调用方）。
-fn apply_birth_stand(inst: &mut UnitAnimInstance, pending: &UnitBirthStandPending) {
-    let src = SideInitSources {
-        block_184: pending.init.block_184,
-        block_188: pending.init.block_188,
-        block_6c: pending.init.block_6c,
-        bit4_set: pending.init.bit4_set,
+/// 按 EV6 C-EV6-5 解析 `SideInitSources`：若调用方已显式传入非零 `UnitBirthInit` 则原样采用；
+/// 若为默认零且宿主已装配 `UnitInitTable` 与该句柄的 `unit_id`，则自 SLK 真值表解析（仅 miss 退 `0`/`0.0f`）。
+fn resolve_side_init(
+    init: UnitBirthInit,
+    handle: i32,
+    init_table: Option<&UnitInitTable>,
+    unit_types: &BTreeMap<i32, u32>,
+) -> SideInitSources {
+    let eff = if init == UnitBirthInit::default() {
+        if let (Some(table), Some(&unit_id)) = (init_table, unit_types.get(&handle)) {
+            table.birth_init_for(unit_id)
+        } else {
+            init
+        }
+    } else {
+        init
     };
-    inst.anim.side.apply_side_init(&src);
-    inst.anim.create_station(&inst.media);
+    SideInitSources {
+        block_184: eff.block_184,
+        block_188: eff.block_188,
+        block_6c: eff.block_6c,
+        bit4_set: eff.bit4_set,
+    }
+}
+
+/// 出生→站立施加统一入口（每单位恰一次——`birth_stand_applied` 旗防重；EV6 C-EV6-2/C-EV6-4/C-EV6-5）：
+/// - [`BirthStandKind::WithTrailingStand`]：经 `FUN_6f630f20`（0x502 包装 5 站）→ `create_station`（出生→站立两站＋尾站 `vt[0x8c](4,0,0)`）；
+/// - [`BirthStandKind::DirectNoTrailingStand`]：直调 `FUN_6f65a140`（`RestoreUnit` 等 28 站）→ `request_birth_stand(&media, true)`（无尾站）。
+fn apply_birth_stand_kind(
+    inst: &mut UnitAnimInstance,
+    src: &SideInitSources,
+    kind: BirthStandKind,
+) {
+    inst.anim.side.apply_side_init(src);
+    match kind {
+        BirthStandKind::WithTrailingStand => {
+            inst.anim.create_station(&inst.media);
+        }
+        BirthStandKind::DirectNoTrailingStand => {
+            inst.anim.request_birth_stand(&inst.media, true);
+        }
+    }
     inst.birth_stand_applied = true;
 }
 
@@ -167,9 +235,61 @@ impl UnitAnimHost {
             live: BTreeMap::new(),
             pending: BTreeMap::new(),
             birth_stand_deferred: BTreeMap::new(),
+            direct_birth_stand_deferred: BTreeMap::new(),
+            init_table: None,
+            unit_types: BTreeMap::new(),
             load_clock: LoadClock::AtAttach,
             counts: HostCounts::default(),
         }
+    }
+
+    /// 装配真实 SLK `init 块` 类型表（C-EV6-5：`UnitData.slk`/`UnitUI.slk`/`UnitBalance.slk`）。
+    pub fn set_init_table(&mut self, table: UnitInitTable) {
+        self.init_table = Some(table);
+    }
+
+    /// 已装配的 SLK `init 块` 类型表只读视图。
+    pub fn init_table(&self) -> Option<&UnitInitTable> {
+        self.init_table.as_ref()
+    }
+
+    /// 登记单位句柄对应的 4CC 型别（供 `init_table` 解析真实 SLK `init 块`）。
+    pub fn register_unit_type(&mut self, handle: i32, unit_id: u32) {
+        self.unit_types.insert(handle, unit_id);
+    }
+
+    /// 直调共享体 `FUN_6f65a140` 无尾站路径（如 `RestoreUnit`）登记（C-EV6-2：不得复用 `create_station`）。
+    /// 已挂接且未施加者当场走 `request_birth_stand(&media, true)`；媒体缺席者弃；尚未挂接者暂存至首次挂接。
+    pub fn mark_direct_birth_stand(&mut self, handle: i32, pending: DirectBirthStandPending) {
+        match self.instances.get_mut(&handle) {
+            Some(inst) if !inst.birth_stand_applied => {
+                let src = resolve_side_init(
+                    pending.init,
+                    handle,
+                    self.init_table.as_ref(),
+                    &self.unit_types,
+                );
+                apply_birth_stand_kind(inst, &src, BirthStandKind::DirectNoTrailingStand);
+                self.counts.birth_stand_applied += 1;
+            }
+            Some(_) => {}
+            None if self.live.get(&handle) == Some(&Live::Medialess) => {
+                self.counts.birth_stand_dropped += 1;
+            }
+            None => {
+                self.direct_birth_stand_deferred.insert(handle, pending);
+            }
+        }
+    }
+
+    /// 按单位 4CC 型别登记无尾站 `request_birth_stand` 载荷（若宿主已装配 `UnitInitTable` 则即刻填充 SLK 真值）。
+    pub fn mark_direct_birth_stand_for_type(&mut self, handle: i32, unit_id: u32) {
+        self.register_unit_type(handle, unit_id);
+        let pending = match &self.init_table {
+            Some(table) => DirectBirthStandPending::from_init_table(table, unit_id),
+            None => DirectBirthStandPending::default(),
+        };
+        self.mark_direct_birth_stand(handle, pending);
     }
 
     pub fn set_load_clock(&mut self, load_clock: LoadClock) {
@@ -221,6 +341,8 @@ impl UnitAnimHost {
             self.live.remove(h);
             self.pending.remove(h);
             self.birth_stand_deferred.remove(h);
+            self.direct_birth_stand_deferred.remove(h);
+            self.unit_types.remove(h);
             if self.instances.remove(h).is_some() {
                 self.counts.detached += 1;
             }
@@ -255,9 +377,29 @@ impl UnitAnimHost {
                         birth_stand_applied: false,
                     };
                     inst.anim.build_sprite(&inst.media);
-                    // 出生→站立消费（E-0336 增补（一）；首挂接时消费创建站登记——见 apply_birth_stand 裁定）。
+                    // 出生→站立消费（EV6 C-EV6-2/C-EV6-4/C-EV6-5：先判 0x502 包装带尾站，否则直调无尾站）。
                     if let Some(pending) = self.birth_stand_deferred.remove(&u.handle) {
-                        apply_birth_stand(&mut inst, &pending);
+                        let src = resolve_side_init(
+                            pending.init,
+                            u.handle,
+                            self.init_table.as_ref(),
+                            &self.unit_types,
+                        );
+                        apply_birth_stand_kind(&mut inst, &src, BirthStandKind::WithTrailingStand);
+                        self.counts.birth_stand_applied += 1;
+                    } else if let Some(pending) = self.direct_birth_stand_deferred.remove(&u.handle)
+                    {
+                        let src = resolve_side_init(
+                            pending.init,
+                            u.handle,
+                            self.init_table.as_ref(),
+                            &self.unit_types,
+                        );
+                        apply_birth_stand_kind(
+                            &mut inst,
+                            &src,
+                            BirthStandKind::DirectNoTrailingStand,
+                        );
                         self.counts.birth_stand_applied += 1;
                     }
                     if let Some(list) = self.pending.remove(&u.handle) {
@@ -295,7 +437,13 @@ impl UnitAnimHost {
         for (h, pending) in attrs.take_birth_stand_pending() {
             match self.instances.get_mut(&h) {
                 Some(inst) if !inst.birth_stand_applied => {
-                    apply_birth_stand(inst, &pending);
+                    let src = resolve_side_init(
+                        pending.init,
+                        h,
+                        self.init_table.as_ref(),
+                        &self.unit_types,
+                    );
+                    apply_birth_stand_kind(inst, &src, BirthStandKind::WithTrailingStand);
                     self.counts.birth_stand_applied += 1;
                 }
                 Some(_) => {}
