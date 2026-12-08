@@ -360,6 +360,21 @@ pub struct TimerNodeFace {
     pub callback_kind: u32,
     /// 周期（模型输入——引擎 period 存储位未证）。
     pub period: f32,
+    /// 分层钟链态承载（TIMER-EV2 ⑥；产品链状态——None=非分层）。
+    pub tier: Option<TimerTierFace>,
+}
+
+/// 分层钟链态 wire 面（`word[+0x14]`/`word[+0x16]`/`[Ext+0x18]`/旗 bit4）。
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct TimerTierFace {
+    /// word[+0x14] 层数基。
+    pub base_014: u16,
+    /// word[+0x16] 剩余层数。
+    pub remaining_016: u16,
+    /// `[Extended+0x18]` 档余量。
+    pub mod_018: f32,
+    /// 旗 bit4 分层臂使能面。
+    pub armed_bit4: bool,
 }
 
 /// 一个 Timer 族面（[+0x40] 当前时刻/[+0x44] tick 计数；节点序=堆序原样）。
@@ -371,6 +386,10 @@ pub struct TimerFamilyFace {
     pub tick_count_044: u32,
     /// 堆节点（堆序承载——恢复侧整堆回填，不重排）。
     pub nodes: Vec<TimerNodeFace>,
+    /// 差分供给暂态（产品自建观测面——TIMER-EV2 ⑨定谳：引擎无对应结构、
+    /// LoadGame 族钟不入序列；产品差分供给包装（TIMER-EV2 ①契约 1）的续跑
+    /// 需要它＝弹出基=cand 语义下锁步精确续跑的承载，TIMER-W2 登记面升级）。
+    pub last_refresh_048: Option<f32>,
 }
 
 /// Timer 域面（四族+自由链计数+fire 总数；E-0231 事实J 布局）。
@@ -621,6 +640,11 @@ pub fn encode_savegame(c: &SavegameContent) -> Vec<u8> {
     for f in &c.timers.families {
         w.write_float(f.now_040);
         w.write_dword(f.tick_count_044);
+        // 差分供给暂态（产品自建观测面——byte 存在旗+float）。
+        w.write_byte(u8::from(f.last_refresh_048.is_some()));
+        if let Some(v) = f.last_refresh_048 {
+            w.write_float(v);
+        }
         w.write_dword(f.nodes.len() as u32);
         for n in &f.nodes {
             w.write_float(n.due_04);
@@ -629,6 +653,14 @@ pub fn encode_savegame(c: &SavegameContent) -> Vec<u8> {
             w.write_dword(n.seq_014);
             w.write_dword(n.callback_kind);
             w.write_float(n.period);
+            // 分层钟链态（byte 旗+word×2+float——TIMER-EV2 ⑥产品链状态）。
+            w.write_byte(u8::from(n.tier.is_some()));
+            if let Some(t) = n.tier {
+                w.write_word(t.base_014);
+                w.write_word(t.remaining_016);
+                w.write_float(t.mod_018);
+                w.write_byte(u8::from(t.armed_bit4));
+            }
         }
     }
     w.write_dword(c.timers.free_list_count);
@@ -723,6 +755,12 @@ pub fn decode_savegame(data: &[u8]) -> Result<SavegameContent, ContentError> {
     for _ in 0..4 {
         let now_040 = r.read_float()?;
         let tick_count_044 = r.read_dword()?;
+        // 差分供给暂态（byte 存在旗+float）。
+        let last_refresh_048 = if r.read_byte()? != 0 {
+            Some(r.read_float()?)
+        } else {
+            None
+        };
         let node_count = r.read_dword()? as usize;
         let mut nodes = Vec::with_capacity(node_count);
         for _ in 0..node_count {
@@ -735,6 +773,17 @@ pub fn decode_savegame(data: &[u8]) -> Result<SavegameContent, ContentError> {
                 return Err(ContentError::TimerCallbackKind { got: callback_kind });
             }
             let period = r.read_float()?;
+            // 分层钟链态（byte 旗+word×2+float）。
+            let tier = if r.read_byte()? != 0 {
+                Some(TimerTierFace {
+                    base_014: r.read_word()?,
+                    remaining_016: r.read_word()?,
+                    mod_018: r.read_float()?,
+                    armed_bit4: r.read_byte()? != 0,
+                })
+            } else {
+                None
+            };
             nodes.push(TimerNodeFace {
                 due_04,
                 flags_010,
@@ -742,12 +791,14 @@ pub fn decode_savegame(data: &[u8]) -> Result<SavegameContent, ContentError> {
                 seq_014,
                 callback_kind,
                 period,
+                tier,
             });
         }
         families.push(TimerFamilyFace {
             now_040,
             tick_count_044,
             nodes,
+            last_refresh_048,
         });
     }
     let free_list_count = r.read_dword()?;

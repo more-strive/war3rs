@@ -2952,3 +2952,91 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 取证件＝零桥探针 evidence/parsers/probe_e0319q8c_ev3_static.py（61/61 PASS）→摘要 evidence/summaries/e0319q8c-ev3-static.txt（28,715 B，sha256 ae3a6b5415469f4ab739b88011e448ad7d4be4c66c3e18932a2b387185cc20c3）双跑同哈希 --check 三跑一致；查库命中即引＝E-0245 §33/R166 ⑧（FUN_6f1012b0）＋E-0213/E-0328/E-0231/E-0219/E-0214/E-0092（零重复取证）。
 - 账目＝docs/evidence/e0319.md 增补（Q8B-EV3）节＋消费认领块（工作树直列追加、纯 LF 保持）＋EVIDENCE E-0319 行增补 token（BLOBFILE 自 HEAD 字节构造、锚唯一预验、CR 恰 1 守恒、token 段 37 字≤50、+90 B）＋TRACKS TR-BATTLE 概要行 ⓪ R168 段（BLOBFILE 同法、行头插式 newest-first 沿守、CR 恰 1 守恒）＋本节（BLOBFILE 同法、台账纯 LF）＋任务记录 .zcode/plans/battle-q8b-ev3-20261207.md（工作树直列）。
 - 号位史＝开工（HEAD=87d87cb1 末节 R166）初认 R167，班中 R167（BLIGHT-W3 d9025477）先落保号，本窗让号实取 R168（blob 构造前重读 HEAD=d9025477 末节=167 核定；认领未落任何提交＝让号干净）；他窗在途件（timer-w3/hud-ev7/fhdrv-ev2 的 crates 与共享文档工作树改动）零触碰零卷入。全量未跑（多窗口令 2026-12-05）。
+## R169（2026-12-08 TIMER-W3 对局线纯消费写码窗：E-0231 消费注记＝增补（TIMER-EV2，R165）落码契约五件消费＝供给包装对位＋fire 收集实现契约＋分层钟公式四件＋soft_add 三面差异向量＋登记键值承载；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **①供给包装对位（契约 1）**＝`tick_consumers` va/模块头注记精化：FUN_6f0325c0 步进微壳锚
+  新增（FN_TIMER_STEP_MICRO）；FUN_6f02efc0=宿主B 常规档步进（edx=[族+0x40]=堆0、ecx=&dt
+  透传）、FUN_6f02eef0=**宿主A 分层档步进**（ecx=&[0x6fbb82d4] 常量 dt、while 回环——旧读
+  「到期批处理」精化）、DAT_FAMILY_LIST_B=常量 dt 源（旧读「族列表头 B」精化）＝TIMER-EV2
+  ①字节级注记落档；`step_family` doc 对位＝引擎 dt=调用方显式参（微壳透传），**产品「dt=
+  值源刷新差分」＝产品供给规则确认非引擎算子**；TimerFamilyState doc=[族+0x40]/[+0x44] 堆
+  对象指针精化（0x54 堆0/堆1——TIMER-ELAPSED-EV ②宿主语义落堆对象非推翻，产品平铺承载
+  注记沿守）。
+- **②fire 收集实现契约（契约 2）**＝`collect_and_fire` 收割体重构＝FUN_6f035100 全形：
+  弹根循环比较基=**进入快照（推进支=值源／空转支=cand）**——TIMER-W2「fire 收集阈值两支
+  同=值源」e0231.md:187 旧读退役（TIMER-EV2 ②弹出成员归属定谳：「空转支 fire 晚一步进
+  增量」差异面证否）；每弹即时 fire_one＋同循环重装填＝重臂/延展可同收割重弹（引擎 fire
+  体回调内重装填同形——分层延展子节点同收割重弹实测落码）；收尾快照恢复＋尾写沿守（收割
+  窗内 now_040 不回写）；**泛形周期重臂 due=soft_add(旧 due, node+8)**（emu E6＝19.5=
+  9.5+10.0 位级——「threshold+period」旧形退役＝周期 due 链精确累加不漂移）；平局=序号
+  沿守（`insert`＝FUN_6f032650 ucomiss+序号 sbb 同形注记）；**handler 执行窗堆钟=被弹
+  节点 due**＝runtime `on_game_tick` per-fire now_040 等位＋窗后恢复步进尾值（emu E3＝
+  fire 窗堆钟 9.5/9.9、尾=快照 10.0 恢复）——TIMER-W2 ③「读数差定谳」消费闭合（handler
+  内 TimerGetElapsed 族钟读数基=精确 due＝位级测试钉 0x3D4CCCCD）；FUN_6f034f90 重基体
+  data[0] 值域沿留＝不建模；建模面登记＝handler 内新注册节点不参与同收割重弹（产品收集
+  先于执行的架构面沿留注记）。
+- **③分层钟公式四件（契约 3）**＝TimerNode.tier 链态（`TimerTierChain`：word[+0x14] 层数基
+  ／word[+0x16] 剩余层／[Ext+0x18] 档余量 soft_fmod(timeout,120)／旗 bit4 armed；单源定义
+  在 tick_consumers＝#[path] 双编译域可见面）＋**注册装填**＝`timer_start_e0231`
+  extended_channel 参：Extended 通道（TimerStart→FUN_6f0430d0）N=soft_f32_to_i32(timeout)/
+  120（idiv 形 word 截断）≠0→tier 装填＋**due=soft_add(堆钟,120.0)＝档位翻转点（非堆钟+
+  timeout）**＋period(+8)=120.0；N==0→due=soft_add(堆钟,timeout)（0x6f0430d0∈FUN_6f0529d0
+  调用方全域＝软加）；触发器通道沿旧面（FUN_6f25cce0 注册算术本窗证据未及＝不猜）＋emu
+  E2b 装填等位测试（timeout=250/堆钟=100→due=220、period=120、N=2、mod=fmod 核）＋
+  **slot4/slot6 分层公式法**＝TimerExtRecord.slot4_elapsed_layered（N×120.0f+mod＝
+  int_to_f32→soft_mul→soft_add 三层流水线；emu E2=250.0 bits 0x437A0000）/
+  slot6_remaining_layered（(N−1)×120.0f+(due−堆钟)+mod；emu E2=280.0 bits 0x438C0000；
+  word16==0→尾臂基类 due−堆钟沿守＝timer_elapsed_e0231 分层分派）＋**fire 体延展实站**
+  ＝fire_one 分层状态机（slot3 0x6f043b70 形）：armed 节点 word[+0x16] add si=0xffff 逐层
+  递减→≠0 层间翻转（tier_flip 报告＝无 9828 写无分发无 handler；泛形重臂 due+=120）→
+  ==0 末层延展子节点（amount=mod；mod==0→eps 钳 [0x6fb59394] 值域沿留＝产品承载 0.0
+  登记面；同 seq 沿承＝target 映射传递注记；引擎 [族+0x50]++ 新 seq＝等位注记）due=
+  soft_add(due,amount) 同收割重弹＋旧节点 freed（`or 0x10000` 撤旧→free 形）；延展后实
+  fire＝分发面：periodic→word16←word14 重装+bit4+重插 due=堆钟+120（链循环）；非周期→
+  FUN_6f0434f0 撤布防 face free；链行为向量测试＝tier 翻转无分发（hits 保持 0）→延展子
+  节点同收割重弹→实 fire 恰一次（hits=1）——**FUN_6f043260 堆内重插原语（新 due=堆钟+
+  第3参、无 word[+0x16] 操作）勘正候选落码对合**；R144 沿留「word[+0x38]≠0 位级」消费
+  对齐＝CTimerWar3+0x38 即 Extended word[+0x14]（TIMER-ELAPSED-EV 勘误二；产品分层字段
+  承载）。
+- **④soft_add 三面差异向量（契约 4）**＝产品 soft_addsub **零改动**（FUN_6f0529d0 全域
+  标定消费核对面：ea==0→return 对侧位型分支天然序不对称／25 位符号有效数窗截断天然
+  1ulp／指数进位饱和=NaN 形——三面已复刻）＋测试钉 soft_add_global_faces_e0231（emu E1
+  位级：+0+−0=−0／−0+0=+0／−0+−0=−0／0.1+0.2=0x3E999999（IEEE 9A）／FLT_MAX×2=
+  0x7FFFFFFF（IEEE +inf）／5.25+1.0=6.25／序换=−2／2.5−2.5=+0.0／1+1e-45 吞噬=1.0）。
+- **⑤登记键值承载（契约 5）**＝ExpiredTimerRegistration.expiry_value_01c **Option<f32>→
+  Option<u32>=Some(TIMER_SELF_SUBSCRIPTION_KEY_E0231)=0x80204**（emu E2b 真跑位级
+  0x00080204＝TimerStart 通道事件键——TIMER-ELAPSED-EV T5「到期值任钉」读法勘正落定
+  ＝TIMER-EV2 ④⑤；结构 doc 精化）；写站=execute_family1_fire FireTarget::Timer 分支实
+  fire（**档位翻转早退 0x6f043cee 无此写＝tier_flip 抑制**；延展子节点实 fire 正常写）。
+- **勘误波及面**（同域期望按证据翻面，逐处引用 emu 钉）：空转支弹出基=cand 使 fire 帧距
+  按 chasing 形平移——jass 四测（periodic r2 零 fire/r3 两 fire 序翻转 [t1,t2]/hits 终值
+  3→2、timer_start_fires 单发推迟一帧、gate_pause 902 节点帧 0.62→1.2、expired 登记帧
+  0.06→0.09）＋trigger_journal 三测（journal_full_chain 到期帧 0.05→0.12、replay 带
+  0.06/0.07→0.10〔0.08 帧差 1ulp 未过 H 门＝当轮修实录；A#2 同收割链排空如实钉：堆序
+  A→H→A hits 13〕、gate_pause 放行帧 0.5→0.6）＋tick_runtime 两测重臂钉 4.0/2.075→
+  3.0/2.0（emu E6 形）；**save_restore 锁步精确升级**＝TIMER-W2「fire 阈值=值源故偏移不
+  影响行为」登记面前提被 TIMER-EV2 ②（弹出基=cand）证伪（实测 A 侧 10 fire/B 侧 6 fire
+  分裂）→`last_refresh_048` 差分供给暂态随存档承载（TimerFamilyFace 加 Option<f32> byte
+  存在旗+float；TimerNodeFace 加 TimerTierFace tier 链态 wire 面——**产品自建观测面非
+  引擎字段＝TIMER-EV2 ⑨「引擎 LoadGame 族钟不入序列」定谳沿注**）＝恢复侧 cand 轨迹与
+  连续侧全同→族钟偏移「有界 ≤0.2」断言升级为逐位相等（booty 锁步 10/10 fire 全同）。
+- **验证（聚焦口径）**：jass_tick_exec_e0211_e0231 **30/30**（23 既有沿守/翻面＋7 新测：
+  supply 锚/收割 E3 等位〔含 9.9f 位型 0x411E6666 钉〕/执行窗时钟/周期重臂 E6/空转支基/
+  分层钟四件/soft_add 三面）＋同域六套件（trigger_journal 5／tick_runtime 33／save_restore
+  8／battle_fmod 9／AI G12 11／worldclock 13）＋lib 内嵌 938/938＝**八组 1047 测 0 红
+  EXIT=0**；cargo check -p war3 --all-targets EXIT=0（主目录 HUD-W7 破坏前＋iso 树双跑）；
+  rustfmt 十三触及件（三 CRLF 工作树件 runtime.rs／player_trig_geom_natives.rs／
+  trigger_journal 测试——格式化后行尾恢复，`git ls-files --eol` 终检 w/ 形不变；fmt 后
+  八组复跑同 1047/0）。验证环境＝**隔离树**（`git archive HEAD=428c1f97`＋本窗十三件叠加、
+  独立 target、testdata Junction）——主目录班中他窗（HUD-W7 game_hud 中途态）挡共享 lib
+  编译（R142/SAVELD-W2 先例）；主目录工作树 docs/evidence/e0231.md 被中途翻 CRLF（内容
+  EOL 归一等值＝编辑器伪影非窗写）＝本窗直列追加时以 HEAD 字节基重写修复（纯 LF 保持）。
+  开工 HEAD=87d87cb1（台账末节 R166）→班中 BLIGHT-W3 落 R167、Q8B-EV3 落 R168、HEAD
+  前移 428c1f97；`git diff 87d87cb1..HEAD -- 本窗文件面`＝空（零他窗牵动）。**全量未跑
+  （多窗口令 2026-12-05）**。
+- **沿留**＝[堆+0x48] 值源维护链（间接寻址域）／[族+0x60] bit6 置站／FUN_6f034f90
+  data[0] 值域与 sift 链 1ulp（0x6f031fc0 余段）／slot3 fire 体 FUN_6f0434f0 撤布防深体／
+  0x6f043cac 体级／宿主A/B 上游（世界帧驱动侧供给链）／0x6fbb82d4 运行期写方／FloatMini
+  句柄域宿主链／LoadGame 恢复真链（运行期域）／0x6f036d80 四微壳 setter vt 槽归属／
+  0x6fb59394 eps 值域（延展 mod==0 钳）；建模面登记＝handler 内新注册节点不参与同收割
+  重弹／延展子节点 seq 沿承／触发器通道注册算术沿旧面／恢复侧 resume_timer 分层字段沿守。

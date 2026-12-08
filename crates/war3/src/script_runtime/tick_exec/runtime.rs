@@ -202,7 +202,19 @@ impl TickExecDomain {
         let mut fires = Vec::new();
         for family in 0..4usize {
             let step = self.core.timer_domain.step_family(family, paused, now);
-            for f in step.fired {
+            if step.fired.is_empty() {
+                continue;
+            }
+            // 收割窗堆钟等位（TIMER-EV2 ②③ emu E3：handler 执行窗
+            // [堆+0x40]=被弹节点 due＝收割临时推进；窗后恢复步进核尾值——
+            // 推进支=余差/空转支=cand（FUN_6f036efb 尾写）。引擎收割=临时推进
+            // ＋收尾快照恢复＋尾写；产品 handler 执行在步进核返回后＝执行域
+            // per-fire 等位（读数差定谳消费：handler 内族钟读数基=精确 due）。
+            // 建模面登记：handler 内新注册节点不参与同收割重弹（收集先于执行
+            // ——引擎同收割可重弹面沿留）。
+            let tail = self.core.timer_domain.families[family].now_040;
+            for f in step.fired.iter().copied() {
+                self.core.timer_domain.families[family].now_040 = f.due;
                 // 族 fire 落档（到期序——堆平键=注册序 tiebreak，事实J）。
                 self.core.journal_push(TriggerJournalOp::TimerFire {
                     family: family as u8,
@@ -227,6 +239,7 @@ impl TickExecDomain {
                     });
                 }
             }
+            self.core.timer_domain.families[family].now_040 = tail;
         }
         // AI 线程驱动调用点（帧泵尾；重启/排程 Pending——只推进未跑过线程的首跑）。
         self.drive_ai_threads();
@@ -244,15 +257,51 @@ impl TickExecDomain {
     ) -> FireExecRecord {
         let seq = fire.seq;
         let target = self.core.targets.get(&seq).copied();
+        if let Some(FireTarget::Timer { handle }) = target {
+            // 链首 due 与 word[+0x16] 相位同步（TIMER-EV2 ⑥：分层链读面镜像
+            // ——引擎 word[+0x16] 在 Extended 对象，产品=TimerExtRecord 字段
+            // 随 fire 跟随）。
+            if let Some(rec) = self
+                .core
+                .player_trig_geom
+                .timers_units
+                .timer_ext
+                .get_mut(&handle)
+            {
+                rec.due_time = fire.due;
+                if let Some(rem) = fire.tier_remaining_016 {
+                    rec.tier_remaining_016 = rem;
+                }
+            }
+        }
+        if fire.tier_flip {
+            // 档位翻转/末层延展早退面（TIMER-EV2 ⑥：slot3 0x6f043b70 分层臂
+            // word[+0x16]--≠0 路径 0x6f043cee 早退）＝无 [0x6fb59828/30] 写、
+            // 无分发、无 handler 通知、无 ctx 槽；延展子节点（同 seq 沿承）
+            // 由收割后续弹（tier_extend_child=映射传递不摘 targets）。
+            if fire.freed_to_freelist && !fire.tier_extend_child {
+                self.core.targets.remove(&seq);
+            }
+            return FireExecRecord {
+                family: 0,
+                seq,
+                due: fire.due,
+                rearmed: fire.rearmed,
+                target,
+                dispatch: None,
+                action_runs: Vec::new(),
+            };
+        }
         // 「当前到期定时器」全局登记写站（E-0231 增补（TIMER-ELAPSED-EV）
-        // 关联面：Extended 槽3 fire 体 0x6f043b70 @0x6f043c20/25 写
-        // [0x6fb59828]=到期值(node+0x1c)/[0x6fb59830]=Extended 回调对象——
-        // TimerStart 通道专用（TriggerRegisterTimerEvent 通道宿主
-        // =CTriggerWar3 分发站无此写、AI 线程=产品面）。node+0x1c 语义全形
-        // 沿留＝显式输入 None；读方（GetExpiredTimer 非槽5 通道）沿留。
+        // 关联面＋TIMER-EV2 ④⑤定谳：Extended 槽3 fire 体 0x6f043b70
+        // @0x6f043c20/25 写 [0x6fb59828]=node+0x1c＝键值承载（emu E2b 位级
+        // 0x80204＝TimerStart 通道事件键——None 显式输入面退役）/
+        // [0x6fb59830]=Extended 回调对象——TimerStart 通道专用
+        // （TriggerRegisterTimerEvent 通道宿主=CTriggerWar3 分发站无此写、
+        // AI 线程=产品面）。读方（GetExpiredTimer 非槽5 通道）沿留。
         if let Some(FireTarget::Timer { handle }) = target {
             self.core.expired_timer_registration = Some(ExpiredTimerRegistration {
-                expiry_value_01c: None,
+                expiry_value_01c: Some(crate::tick_consumers::TIMER_SELF_SUBSCRIPTION_KEY_E0231),
                 extended_handle: handle,
             });
         }

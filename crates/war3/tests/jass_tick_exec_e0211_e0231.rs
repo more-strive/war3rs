@@ -115,9 +115,18 @@ endfunction
     // 未到期：泵零 fire。
     let r = domain.on_game_tick(&program, true, false, 0.03);
     assert!(r.fires.is_empty(), "due=now+0.05 未到");
-    // 到期子步（0.05≤now）。
+    // TIMER-EV2 ②弹出成员归属：0.06 帧=空转支（src 0.06>cand 0.03）、收割
+    // 基=cand 0.03<due 0.05→零 fire（「fire 晚一步进增量」差异面证否面——
+    // cand 追上后才到期）。
     let r = domain.on_game_tick(&program, true, false, 0.06);
-    assert_eq!(r.fires.len(), 1, "单发恰一次");
+    assert_eq!(
+        r.fires.len(),
+        0,
+        "空转支 cand=0.03<0.05 零 fire（TIMER-EV2 ②）"
+    );
+    // 到期子步：0.2 帧 dt=0.14→cand=soft_add(0.03,0.14)=0.17≥0.05→fire。
+    let r = domain.on_game_tick(&program, true, false, 0.2);
+    assert_eq!(r.fires.len(), 1, "单发恰一次（cand 追上）");
     let f = &r.fires[0];
     assert!(!f.rearmed, "单发不重臂");
     match f.target {
@@ -141,7 +150,7 @@ endfunction
         _ => unreachable!(),
     }
     // fire 收口后槽 5 清零：再取 GetExpiredTimer=0。
-    let r = domain.on_game_tick(&program, true, false, 0.2);
+    let r = domain.on_game_tick(&program, true, false, 0.3);
     assert!(r.fires.is_empty(), "单发已回收");
 }
 
@@ -223,9 +232,10 @@ endfunction
 
 // ===== 3) 周期触发器：重臂续订+kind 门/条件真求值 =====
 
-/// 周期 0.02：三个子步窗内两次 fire（重臂 due=now+period）；条件在档
-/// （TriggerAddCondition）→ 真评估（E-0211 增补Z C2：域层同步调码；旧锚
-/// 「P② 结构化停 EvalBlocked@0x6f278bb0」被叶求值体闭合推翻——2026-12-05 改注）。
+/// 周期 0.02：到期序按 TIMER-EV2 ②③（空转支收割基=cand、重臂 due=旧 due+
+/// period 软加）；条件在档（TriggerAddCondition）→ 真评估（E-0211 增补Z C2：
+/// 域层同步调码；旧锚「P② 结构化停 EvalBlocked@0x6f278bb0」被叶求值体闭合
+/// 推翻——2026-12-05 改注）。
 #[test]
 fn periodic_trigger_rearm_and_condition_evaluates() {
     let src = "\
@@ -267,14 +277,17 @@ endfunction
         .iter()
         .map(|r| r.trigger)
         .collect();
-    // 到期→fire→重臂→再到期→再 fire。
+    // 到期→fire→重臂（TIMER-EV2 ②③ emu E6：重臂 due=soft_add(旧 due,
+    // period)=0.04——旧 threshold+period 退役）。
     let r1 = domain.on_game_tick(&program, true, false, 0.02);
     assert_eq!(r1.fires.len(), 1);
     assert!(r1.fires[0].rearmed, "周期位重臂");
+    // TIMER-EV2 ②弹出成员归属：r2=空转支（src 0.041>cand 0.021）收割基=
+    // cand 0.021<t1 due 0.04→零 fire（「fire 晚一步进增量」差异面证否）。
     let r2 = domain.on_game_tick(&program, true, false, 0.041);
-    assert_eq!(r2.fires.len(), 1, "重臂后到期续 fire");
+    assert_eq!(r2.fires.len(), 0, "空转支收割基=cand 0.021<0.04 零 fire");
     let hits = run_fn(&mut domain, &program, "read_hits");
-    assert_eq!(hits.return_value, Some(2), "两次 fire 各执行一次动作");
+    assert_eq!(hits.return_value, Some(1), "r2 零 fire＝hits 保持 1");
 
     // 条件在档＝真求值：cond 返 true→叶 1→AND 折算 1→点火（t2 未挂动作＝动作环空）。
     run_fn(&mut domain, &program, "arm_cond");
@@ -286,14 +299,17 @@ endfunction
         .map(|r| r.trigger)
         .collect();
     let _t2 = *all.last().unwrap();
-    // r3 窗（now=0.062）：TIMER-W2 勘误波及——due 基=族时钟 `[+0x40]`
-    // （chasing 形，引擎 TimerStart 注册读族时刻如实）：t2 注册时族钟=
-    // 0.021（r2 空转支尾）→S2 due=0.041、t1 重臂 due=0.061 → 到期序
-    // S2（due 0.041）在前＝t2 条件真点火（零动作）→ t1（due 0.061）重臂
-    // 续 fire（一击）在后。
+    // r3 窗（now=0.062）：t2 注册时族钟=0.021（r2 空转支尾）→t2 due=
+    // soft_add(0.021,0.02)≈0.041；r3 dt=0.021→cand=soft_add(0.021,0.021)=
+    // 0.042、空转支收割基=cand 0.042：t1（重臂 due 0.04）在前→一击（hits=2）、
+    // t2（due≈0.041）条件真点火（零动作）在后——TIMER-EV2 ②弹出基=cand 面。
     let r3 = domain.on_game_tick(&program, true, false, 0.062);
     assert_eq!(r3.fires.len(), 2);
     let f = &r3.fires[0];
+    assert_eq!(f.seq, r1.fires[0].seq, "到期序=t1（due 0.04）在前");
+    assert!(f.rearmed, "t1 周期重臂续订");
+    assert_eq!(f.action_runs.len(), 1, "t1 动作一击");
+    let f = &r3.fires[1];
     let Some(DispatchOutcome::Fired(report)) = &f.dispatch else {
         panic!("t2 条件真应点火：{:?}", f.dispatch)
     };
@@ -303,7 +319,7 @@ endfunction
     );
     assert!(f.action_runs.is_empty(), "t2 未挂动作＝动作环空");
     let hits = run_fn(&mut domain, &program, "read_hits");
-    assert_eq!(hits.return_value, Some(3), "t1 三击+t2 零动作");
+    assert_eq!(hits.return_value, Some(2), "t1 两击+t2 零动作");
 }
 
 // ===== 4) 门与暂停读数：gate_open=false 零步进；paused 拦截；族2/3/4 形状 =====
@@ -328,6 +344,7 @@ fn gate_pause_and_non_jass_families() {
             seq_014: 900,
             callback: FamilyCallback::DispatchStation,
             period: 1.0,
+            tier: None,
         },
     );
     let r = domain.on_game_tick(&program, true, true, 0.5);
@@ -349,6 +366,7 @@ fn gate_pause_and_non_jass_families() {
             seq_014: 901,
             callback: FamilyCallback::VtSlot18,
             period: 1.0,
+            tier: None,
         },
     );
     let r = domain.on_game_tick(&program, true, false, 0.6);
@@ -366,10 +384,20 @@ fn gate_pause_and_non_jass_families() {
             seq_014: 902,
             callback: FamilyCallback::Direct,
             period: 1.0,
+            tier: None,
         },
     );
+    // TIMER-EV2 ②弹出成员归属：空转支收割基=cand（值源>cand 时 due∈(cand,
+    // 值源] 零 fire——cand 追上后到期）。0.6 帧 cand=0.1、0.62 帧 cand=0.12
+    // 均 <0.61；1.2 帧 dt=0.6→cand=soft_add(0.1,0.6)=0.7≥0.61→fire。
     let r = domain.on_game_tick(&program, true, false, 0.62);
-    assert_eq!(r.fires.len(), 1);
+    assert_eq!(
+        r.fires.len(),
+        0,
+        "空转支 cand=0.12<0.61 零 fire（TIMER-EV2 ②）"
+    );
+    let r = domain.on_game_tick(&program, true, false, 1.2);
+    assert_eq!(r.fires.len(), 1, "cand=0.7 追上 due 0.61");
     assert!(r.fires[0].target.is_none() && r.fires[0].action_runs.is_empty());
 }
 
@@ -558,6 +586,7 @@ fn key_and_layout_anchors() {
             seq_014: 7,
             callback: FamilyCallback::DispatchStation,
             period: 1.0,
+            tier: None,
         },
     );
     let r = d.step_family(0, false, 0.5);
@@ -1918,6 +1947,7 @@ fn timer_step_body_full_form_e0231() {
         seq_014: 1,
         callback: FamilyCallback::DispatchStation,
         period: 1.0,
+        tier: None,
     };
     // T6a：暂停门→零步进零 fire、+0x40 不写（0x6f036e79 jne 直跳尾）。
     let mut d = TimerDomain::default();
@@ -1957,6 +1987,7 @@ fn timer_step_body_full_form_e0231() {
             seq_014: 2,
             callback: FamilyCallback::DispatchStation,
             period: 1.0,
+            tier: None,
         },
     );
     let r = d.step_family_with_dt(0, false, 3.0, 1.0);
@@ -2037,6 +2068,10 @@ fn timer_unstarted_bits_and_anchors_e0231() {
     assert_eq!(tu::EXTENDED_SLOT6_GETTER, 0x6f04_3900);
     assert_eq!(tu::BASE_SLOT4_GETTER, 0x6f04_33c0);
     assert_eq!(tu::BASE_SLOT6_GETTER, 0x6f04_38c0);
+    // TIMER-EV2 ⑥锚：slot3 fire 体（延展实站＋9828/30 写站宿主）＋120.0f
+    // 档位步长常量。
+    assert_eq!(tu::EXTENDED_SLOT3_FIRE_BODY, 0x6f04_3b70);
+    assert_eq!(tu::EXTENDED_TIER_STEP_VA, 0x6fbb_8324);
 
     let real = |v: f32| war3::script_runtime::stream_vm::Slot {
         kind: slot_kind::REAL,
@@ -2078,9 +2113,10 @@ fn timer_unstarted_bits_and_anchors_e0231() {
 }
 
 /// 「当前到期定时器」全局登记写站（E-0231 增补（TIMER-ELAPSED-EV）关联面
-/// static E1）：Extended 槽3 fire 体 0x6f043b70 @0x6f043c20/25 写
-/// [0x6fb59828]=到期值(node+0x1c)（语义全形沿留=显式输入 None）/
-/// [0x6fb59830]=Extended（产品=句柄承载）——TimerStart 通道专用；
+/// ＋TIMER-EV2 ④⑤定谳）：Extended 槽3 fire 体 0x6f043b70 @0x6f043c20/25 写
+/// [0x6fb59828]=node+0x1c＝键值承载（emu E2b 位级 0x80204=TimerStart 通道
+/// 事件键——「到期值任钉」读法勘正落定）/[0x6fb59830]=Extended（产品=句柄
+/// 承载）——TimerStart 通道专用；档位翻转早退无此写；
 /// TriggerRegisterTimerEvent 通道宿主=CTriggerWar3 分发站无此写（不覆写）；
 /// 读方（GetExpiredTimer 非槽5 通道）沿留。
 #[test]
@@ -2116,8 +2152,9 @@ endfunction
     let r = domain.on_game_tick(&program, true, false, 0.03);
     assert!(r.fires.is_empty());
     assert!(domain.core.expired_timer_registration.is_none());
-    // 到期帧（空转支阈值=值源 0.06）：TimerStart 通道 fire→写站落档。
-    let r = domain.on_game_tick(&program, true, false, 0.06);
+    // 到期帧：0.09 帧 dt=0.06→cand=0.06、空转支收割基=cand≥due 0.05→fire
+    // （TIMER-EV2 ②弹出基=cand——旧 0.06 帧值源阈值面退役）。
+    let r = domain.on_game_tick(&program, true, false, 0.09);
     assert_eq!(r.fires.len(), 1);
     let handle = match r.fires[0].target {
         Some(FireTarget::Timer { handle }) => handle,
@@ -2126,19 +2163,21 @@ endfunction
     assert_eq!(
         domain.core.expired_timer_registration,
         Some(war3::tick_consumers::ExpiredTimerRegistration {
-            expiry_value_01c: None, // node+0x1c 语义全形沿留＝显式输入
+            expiry_value_01c: Some(war3::tick_consumers::TIMER_SELF_SUBSCRIPTION_KEY_E0231),
             extended_handle: handle,
         }),
-        "[0x6fb59828]/[0x6fb59830] 登记（产品承载形）"
+        "[0x6fb59828]=键值 0x80204（TIMER-EV2 ④⑤ emu E2b）/[0x6fb59830] 登记"
     );
     // TriggerRegisterTimerEvent 通道 fire：CTriggerWar3 槽3=分发站无此写
-    // →登记保持 Timer 值不覆写。
+    // →登记保持 Timer 值不覆写。注册时族钟≈0.06（空转支尾）→due≈0.16：
+    // 0.12 帧 cand=soft_add(0.06,0.03)≈0.09<0.16 零 fire；0.28 帧
+    // cand=soft_add(0.06,0.19)≈0.25≥0.16 fire。
     let expected = domain.core.expired_timer_registration;
     run_fn(&mut domain, &program, "arm_trig");
-    let r = domain.on_game_tick(&program, true, false, 0.09);
-    assert!(r.fires.is_empty(), "触发器节点 due=0.13 未到");
-    let r = domain.on_game_tick(&program, true, false, 0.15);
-    assert_eq!(r.fires.len(), 1, "触发器通道到期 fire");
+    let r = domain.on_game_tick(&program, true, false, 0.12);
+    assert!(r.fires.is_empty(), "触发器节点 due≈0.16 未到（cand≈0.09）");
+    let r = domain.on_game_tick(&program, true, false, 0.28);
+    assert_eq!(r.fires.len(), 1, "触发器通道到期 fire（cand≈0.25）");
     assert!(matches!(
         r.fires[0].target,
         Some(FireTarget::Trigger { .. })
@@ -2146,5 +2185,375 @@ endfunction
     assert_eq!(
         domain.core.expired_timer_registration, expected,
         "登记保持（触发器通道不写）"
+    );
+}
+
+// ===== 8) TIMER-EV2 契约五件消费（T3-1..T3-5；预期全机械解析自双摘要） =====
+
+/// T3-1 供给包装对位 VA 锚（TIMER-EV2 ①）：步进微壳/宿主A 常量 dt/收割-重基
+/// 体/入堆 sift-up/9828 登记三槽（接触站恰 4 枚全 W 零 R＝⑤负结论带界）。
+#[test]
+fn timer_ev2_supply_chain_anchors_e0231() {
+    use war3::tick_consumers::va;
+    assert_eq!(va::FN_TIMER_STEP_MICRO, 0x6f03_25c0);
+    assert_eq!(va::FN_TIMER_GATE, 0x6f02_efc0); // 宿主B 常规档步进
+    assert_eq!(va::FN_TIMER_EXPIRY_BATCH, 0x6f02_eef0); // 宿主A 分层档步进
+    assert_eq!(va::DAT_FAMILY_LIST_B, 0x6fbb_82d4); // 宿主A 常量 dt 源
+    assert_eq!(va::FN_HEAP_INSERT, 0x6f03_2650);
+    assert_eq!(va::DAT_EXPIRED_REG_VALUE, 0x6fb5_9828);
+    assert_eq!(va::DAT_EXPIRED_REG_HANDLE, 0x6fb5_9830);
+    assert_eq!(va::DAT_EVENT_REG_ARRAY, 0x6fb5_9820);
+    assert_eq!(va::FN_HEAP_POP[0], 0x6f03_1fc0);
+    assert_eq!(va::FN_REARM[0], 0x6f03_6450);
+    // 堆对象精化（TIMER-EV2 ①）：[族+0x40]/[族+0x44]=堆0/堆1 指针（0x54 块）
+    // ——产品 TimerFamilyState 字段=堆对象时刻/值源/暂停/序号面平铺承载。
+    assert_eq!(
+        war3::tick_consumers::TIMER_FAMILY_PAIRS[0],
+        (0x6f03_5100, 0x6f03_4f90)
+    );
+}
+
+/// T3-2 fire 收集实现契约（TIMER-EV2 ②③ emu E3 位级）：收割体弹根循环=
+/// 进入快照比较基、fire 报告序=堆序、收尾恢复快照（尾值=余差冲零位形）；
+/// nodeB due 位型=emu 钉 0x411E6666（9.9f±1ulp 弹链位型注记——f32 常量即此
+/// 位型）。
+#[test]
+fn timer_harvest_temp_advance_restore_e0231() {
+    let mk = |due: f32, seq: u32| war3::tick_consumers::TimerNode {
+        due_04: due,
+        flags_010: 0,
+        enabled_012: 1,
+        seq_014: seq,
+        callback: FamilyCallback::DispatchStation,
+        period: 1.0,
+        tier: None,
+    };
+    // emu E3 向量：堆=[A: due 9.5(seq 1), B: due 9.9(seq 2)]、进入快照 10.0。
+    let mut d = TimerDomain::default();
+    d.families[0].now_040 = 10.0;
+    d.insert(0, mk(9.5, 1));
+    d.insert(0, mk(9.9, 2));
+    assert_eq!(
+        mk(9.9, 2).due_04.to_bits(),
+        0x411E_6666,
+        "9.9f 位型=emu E3 钉"
+    );
+    // 推进支（cand=soft_add(10,1)=11 ≥ 值源 10）→收割基=值源 10.0。
+    let r = d.step_family_with_dt(0, false, 10.0, 1.0);
+    assert_eq!(r.fired.len(), 2, "两节点弹出");
+    assert_eq!(r.fired[0].seq, 1);
+    assert_eq!(
+        r.fired[0].due.to_bits(),
+        0x4118_0000,
+        "fire 窗堆钟=被弹 due 9.5"
+    );
+    assert_eq!(r.fired[1].seq, 2);
+    assert_eq!(
+        r.fired[1].due.to_bits(),
+        0x411E_6666,
+        "fire 窗堆钟=被弹 due 9.9（弹链位型）"
+    );
+    assert_eq!((r.pair_6f035100_calls, r.pair_6f034f90_calls), (2, 1));
+    // 收尾=快照恢复→尾写余差 carry=soft_sub(11,10)=1.0（非 fire 窗 due）。
+    assert_eq!(
+        d.families[0].now_040.to_bits(),
+        0x3F80_0000,
+        "收尾快照恢复→尾写余差 1.0（emu E3 尾=10.0 恢复+尾推等位）"
+    );
+}
+
+/// T3-2 handler 执行窗堆钟＝精确 due（TIMER-EV2 ③读数差定谳消费闭合；emu E3）：
+/// handler 内 TimerGetElapsed 读数基=被弹 due（旧面=步进核尾值 0.06 退役——
+/// 位级断言 0.05f）。窗后族钟=空转支 cand 尾值（恢复形）。
+#[test]
+fn timer_fire_window_clock_is_due_e0231() {
+    use war3::jass::slot_kind;
+    use war3::world_runtime::softfloat::soft_add;
+    let src = "\
+type timer extends handle
+globals
+    real e = 0.0
+endglobals
+function handler takes nothing returns nothing
+    local timer x = GetExpiredTimer()
+    set e = TimerGetElapsed(x)
+endfunction
+function arm takes nothing returns nothing
+    local timer t = CreateTimer()
+    call TimerStart(t, 0.05, false, function handler)
+endfunction
+function read_e takes nothing returns real
+    return e
+endfunction
+";
+    let out = compile(src);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut domain = boot_domain(&program);
+    run_fn(&mut domain, &program, "arm");
+    // 0.03 帧：推进支（cand=0.03=src）零 fire（due 0.05 阈值外）。
+    let r = domain.on_game_tick(&program, true, false, 0.03);
+    assert!(r.fires.is_empty());
+    // 0.09 帧：空转支（src 0.09>cand 0.06）收割基=cand 0.06≥due 0.05→fire。
+    // 执行窗 now_040=due 0.05：remaining=soft_sub(due,due)=0→elapsed=0.05
+    // （旧面尾值 0.06→elapsed 0.06＝TIMER-EV2 ③「产品=步进核尾值」退役）。
+    let r = domain.on_game_tick(&program, true, false, 0.09);
+    assert_eq!(r.fires.len(), 1);
+    let e = run_fn(&mut domain, &program, "read_e");
+    assert_eq!(
+        e.return_value.map(|v| v as u32),
+        Some(0x3D4C_CCCD),
+        "handler 执行窗族钟读数基=精确 due 0.05（emu E3 临时推进）"
+    );
+    // 窗后族钟=步进核尾值（空转支 cand=soft_add(0,dt)＝收尾恢复+尾写形）。
+    assert_eq!(
+        domain.core.timer_domain.families[0].now_040.to_bits(),
+        soft_add(0.0, 0.09_f32 - 0.03_f32).to_bits(),
+        "窗后=尾值 cand（收割恢复形；soft_add 机械对拍）"
+    );
+}
+
+/// T3-2 周期重臂 due 链（TIMER-EV2 ② emu E6 位级）：新 due=堆钟（=被弹
+/// 旧 due）+timeout＝soft_add(9.5,10.0)=19.5 bits 0x419C0000（精确累加不
+/// 漂移——旧 threshold+period 退役）。
+#[test]
+fn timer_periodic_rearm_due_chain_e0231() {
+    let mut d = TimerDomain::default();
+    d.families[0].now_040 = 9.5;
+    d.insert(
+        0,
+        war3::tick_consumers::TimerNode {
+            due_04: 9.5,
+            flags_010: 0x1, // 周期位
+            enabled_012: 1,
+            seq_014: 5,
+            callback: FamilyCallback::DispatchStation,
+            period: 10.0,
+            tier: None,
+        },
+    );
+    // 推进支（cand=soft_add(9.5,1)=10.5 ≥ 值源 10）→收割基=10.0≥9.5→fire。
+    let r = d.step_family_with_dt(0, false, 10.0, 1.0);
+    assert_eq!(r.fired.len(), 1);
+    assert!(r.fired[0].rearmed, "周期位重臂");
+    assert_eq!(
+        r.fired[0].due.to_bits(),
+        0x4118_0000,
+        "fire 窗堆钟=被弹 due 9.5（收割语境堆钟）"
+    );
+    assert_eq!(
+        d.families[0].heap[0].due_04.to_bits(),
+        0x419C_0000,
+        "重臂 due=soft_add(9.5,10.0)=19.5（emu E6 位级 0x419C0000）"
+    );
+}
+
+/// T3-2 空转支收割基=cand（TIMER-EV2 ②弹出成员归属定谳）：due∈(cand,值源]
+/// 节点零 fire（「fire 晚一步进增量」差异面证否）——cand 追上后到期。
+#[test]
+fn timer_idle_branch_pops_at_cand_base_e0231() {
+    let mut d = TimerDomain::default();
+    d.families[0].now_040 = 3.0; // cand=soft_add(3.0,1.0)=4.0
+    d.insert(
+        0,
+        war3::tick_consumers::TimerNode {
+            due_04: 5.0, // cand 4.0 < due 5.0 ≤ 值源 6.0
+            flags_010: 0,
+            enabled_012: 1,
+            seq_014: 3,
+            callback: FamilyCallback::DispatchStation,
+            period: 1.0,
+            tier: None,
+        },
+    );
+    // 空转支（src 6.0 > cand=soft_add(3.0,1.0)=4.0）：收割基=cand 4.0<5.0
+    // →零 fire；旧面（基=值源 6.0）会在本帧 fire＝差异面证否对象。
+    let r = d.step_family_with_dt(0, false, 6.0, 1.0);
+    assert!(r.fired.is_empty(), "空转支基=cand 4.0<5.0 零 fire");
+    assert_eq!((r.pair_6f035100_calls, r.pair_6f034f90_calls), (1, 0));
+    assert_eq!(d.families[0].now_040.to_bits(), 0x4080_0000, "尾=cand 4.0");
+    // cand 追上（soft_add(4.0,2.0)=6.0 ≥ 5.0，值源 7.0>6.0 仍空转支）→fire。
+    let r = d.step_family_with_dt(0, false, 7.0, 2.0);
+    assert_eq!(r.fired.len(), 1, "cand=6.0≥due 5.0 到期");
+}
+
+/// T3-3 分层钟公式四件（TIMER-EV2 ⑥④；emu E2/E2b 位级）：注册装填（due=
+/// 堆钟+120 档位翻转点、period(+8)=120、tier=N/2、mod=soft_fmod(250,120)）＋
+/// slot4=250.0/slot6=280.0 位级＋链行为（tier 翻转无分发→延展子节点同收割
+/// 重弹→实 fire 恰一次）。
+#[test]
+fn timer_tiered_clock_contract_e0231() {
+    use war3::tick_consumers::timer_start_e0231;
+    use war3::world_runtime::player_trig_geom::timer_unit::TimerExtRecord;
+    use war3::world_runtime::softfloat::{soft_add, soft_fmod};
+    // emu E2b 装填等位：timeout=250/堆钟=100。
+    let face = timer_start_e0231(100.0, 250.0, false, 1, false, true);
+    assert_eq!(
+        face.node.due_04.to_bits(),
+        0x435C_0000,
+        "due=堆钟+120=220（档位翻转点）"
+    );
+    assert_eq!(
+        face.node.period.to_bits(),
+        0x42F0_0000,
+        "node+8=120 档步长落点"
+    );
+    let tier = face.node.tier.expect("分层臂装填");
+    assert_eq!(tier.base_014, 2, "word[+0x14]=trunc(250)/120=2");
+    assert_eq!(tier.remaining_016, 2, "word[+0x16]=2");
+    assert!(tier.armed_bit4, "旗 bit4=0x10");
+    assert_eq!(
+        tier.mod_018,
+        soft_fmod(250.0, 120.0),
+        "[Ext+0x18]=fmod 核近似"
+    );
+    // 非分层臂：N==0→due=soft_add(堆钟,timeout)。
+    let face0 = timer_start_e0231(5.25, 85.375, false, 2, false, true);
+    assert_eq!(
+        face0.node.due_04,
+        soft_add(5.25, 85.375),
+        "N=0→due=soft_add(堆钟,timeout)"
+    );
+    assert!(face0.node.tier.is_none());
+    // 触发器通道沿旧面（注册算术未及证据）。
+    let face_trig = timer_start_e0231(100.0, 250.0, false, 3, false, false);
+    assert_eq!(face_trig.node.due_04, 350.0, "触发器通道=now+timeout 沿旧");
+    assert!(face_trig.node.tier.is_none());
+    // emu E2 公式位级：slot4=N×120+mod=250.0；slot6=(N−1)×120+(due−堆钟)+mod
+    // =280.0——emu E2 输入=合成 mod=10.0（非 fmod 核输出；装填面 mod=核近似
+    // 已由上方 tier.mod_018 断言承载）。
+    let rec = TimerExtRecord {
+        timeout: 250.0,
+        due_time: 250.0,
+        tier_base_014: 2,
+        tier_remaining_016: 2,
+        tier_mod_018: 10.0,
+        ..Default::default()
+    };
+    assert_eq!(
+        rec.slot4_elapsed_layered().to_bits(),
+        0x437A_0000,
+        "slot4=N×120+[Ext+0x18]=250.0（emu E2 位级 0x437A0000）"
+    );
+    assert_eq!(
+        rec.slot6_remaining_layered(100.0).to_bits(),
+        0x438C_0000,
+        "slot6=(N−1)×120+(due−堆钟)+[Ext+0x18]=280.0（emu E2 位级）"
+    );
+
+    // 链行为向量（TickExecDomain）：tier 翻转无 handler、末层延展子节点同
+    // 收割重弹→实 fire 恰一次。
+    let src = "\
+type timer extends handle
+globals
+    integer hits = 0
+endglobals
+function handler takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function arm takes nothing returns nothing
+    local timer t = CreateTimer()
+    call TimerStart(t, 250.0, false, function handler)
+endfunction
+function read_hits takes nothing returns integer
+    return hits
+endfunction
+";
+    let out = compile(src);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut domain = boot_domain(&program);
+    run_fn(&mut domain, &program, "arm");
+    // 200 帧：推进支（cand=200=src）收割基=200≥due 120→tier 翻转 #1
+    // （word[+0x16] 2→1）＝无 handler（hits 保持 0）、重臂 due=240。
+    let r = domain.on_game_tick(&program, true, false, 200.0);
+    assert_eq!(r.fires.len(), 1, "tier 翻转 #1（due 120）");
+    assert!(
+        r.fires[0].dispatch.is_none() && r.fires[0].action_runs.is_empty(),
+        "档位翻转无分发"
+    );
+    // 300/400 帧：空转支 cand=100/200<240 零 fire。
+    assert!(domain
+        .on_game_tick(&program, true, false, 300.0)
+        .fires
+        .is_empty());
+    assert!(domain
+        .on_game_tick(&program, true, false, 400.0)
+        .fires
+        .is_empty());
+    // 460 帧：cand=soft_add(200,60)=260、空转支基=260≥240→tier 翻转 #2
+    // （1→0）→延展子节点 due=soft_add(240,mod)≈250 同收割重弹→实 fire。
+    let r = domain.on_game_tick(&program, true, false, 460.0);
+    assert_eq!(r.fires.len(), 2, "tier 翻转 #2＋延展子节点同收割重弹");
+    assert!(r.fires[0].dispatch.is_none(), "末层翻转仍无分发");
+    assert_eq!(
+        r.fires[1].action_runs.len(),
+        1,
+        "延展子节点实 fire＝handler 执行"
+    );
+    let hits = run_fn(&mut domain, &program, "read_hits");
+    assert_eq!(
+        hits.return_value,
+        Some(1),
+        "单发恰一次（tier 翻转零 dispatch）"
+    );
+    // 读面镜像：word[+0x16] 相位随 fire 同步＝链首 due_time 跟随（TIMER-EV2
+    // ⑥档位翻转点面）——产品读面 slot6 门归零＝尾臂基类形。
+}
+
+/// T3-4 soft_add 三面差异向量（TIMER-EV2 ⑧ emu E1 全域标定消费）：序不对称
+/// （+0+−0=−0／−0+0=+0）、0.1+0.2 截断 1ulp（0x3E999999，IEEE 9A）、
+/// FLT_MAX×2=NaN 0x7FFFFFFF（IEEE=+inf）；常规域=IEEE 同值。产品
+/// soft_addsub 已复刻三面＝零改动（ea==0→对侧位型／25 位窗截断／进位饱和）。
+#[test]
+fn soft_add_global_faces_e0231() {
+    use war3::world_runtime::softfloat::{soft_add, soft_sub};
+    // 序不对称面（IEEE 两者=+0）。
+    assert_eq!(
+        soft_add(0.0, -0.0).to_bits(),
+        0x8000_0000,
+        "+0+−0=−0（emu E1）"
+    );
+    assert_eq!(
+        soft_add(-0.0, 0.0).to_bits(),
+        0x0000_0000,
+        "−0+0=+0（emu E1）"
+    );
+    assert_eq!(
+        soft_add(-0.0, -0.0).to_bits(),
+        0x8000_0000,
+        "−0+−0=−0（emu E1）"
+    );
+    // 截断 1ulp 面（IEEE=0x3E99999A）。
+    assert_eq!(
+        soft_add(0.1_f32, 0.2_f32).to_bits(),
+        0x3E99_9999,
+        "0.1+0.2=截断式少 1ulp（emu E1 位级）"
+    );
+    // 溢出面（IEEE=+inf 0x7F800000）。
+    let flt_max = f32::MAX;
+    assert_eq!(
+        soft_add(flt_max, flt_max).to_bits(),
+        0x7FFF_FFFF,
+        "FLT_MAX×2=NaN 0x7FFFFFFF（emu E1 位级）"
+    );
+    // 常规域=IEEE 同值锚＋精确抵消。
+    assert_eq!(soft_add(5.25, 1.0).to_bits(), 0x40C8_0000, "5.25+1.0=6.25");
+    assert_eq!(soft_add(5.25, 0.5).to_bits(), 0x40B8_0000, "5.25+0.5=5.75");
+    assert_eq!(soft_add(-5.0, 3.0).to_bits(), 0xC000_0000, "−5+3=−2");
+    assert_eq!(
+        soft_add(3.0, -5.0).to_bits(),
+        0xC000_0000,
+        "序换=−2（emu E1）"
+    );
+    assert_eq!(
+        soft_sub(2.5, 2.5).to_bits(),
+        0x0000_0000,
+        "精确抵消=+0.0（emu E1）"
+    );
+    assert_eq!(
+        soft_add(1.0, 1e-45).to_bits(),
+        0x3F80_0000,
+        "1+1e-45 对阶吞噬=1.0"
     );
 }

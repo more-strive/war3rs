@@ -987,6 +987,7 @@ fn node(due: f32, seq: u32, periodic: bool, enabled: bool, cb: FamilyCallback) -
         seq_014: seq,
         callback: cb,
         period: 2.0,
+        tier: None,
     }
 }
 
@@ -1017,7 +1018,8 @@ fn timer_domain_heap_order_and_fire_shapes() {
     assert_eq!(d.free_list_count, 4, "单发全回收");
     assert_eq!(d.fires, 4);
 
-    // 周期重臂：due=now+period 重插。
+    // 周期重臂：due=旧 due+period 重插（TIMER-EV2 ② emu E6——新 due=被弹
+    // 旧 due+timeout 精确累加；旧 threshold+period 退役）。
     let mut d2 = TimerDomain::default();
     d2.insert(1, node(1.0, 0, true, true, FamilyCallback::DispatchStation));
     let r = d2.step_family(1, false, 2.0);
@@ -1025,12 +1027,15 @@ fn timer_domain_heap_order_and_fire_shapes() {
     assert!(r.fired[0].rearmed && !r.fired[0].freed_to_freelist);
     assert_eq!(d2.families[1].heap.len(), 1, "重臂重插");
     assert_eq!(
-        d2.families[1].heap[0].due_04, 4.0,
-        "新 due=now+period=2.0+2.0"
+        d2.families[1].heap[0].due_04, 3.0,
+        "新 due=soft_add(旧 due 1.0, period 2.0)=3.0（emu E6 形）"
     );
     assert_eq!(d2.free_list_count, 0);
-    // 下一拍（now=4.0）再次到期。
+    // 下一拍（now=4.0）：cand=2.0<3.0 空转支零 fire（弹出基=cand）；再一拍
+    // （now=6.0）cand=4.0≥3.0 到期。
     let r = d2.step_family(1, false, 4.0);
+    assert_eq!(r.fired.len(), 0, "空转支基=cand 2.0<3.0 零 fire");
+    let r = d2.step_family(1, false, 6.0);
     assert_eq!(r.fired.len(), 1);
 
     // 使能门不过：不 fire、不回收（回收位形未证不猜）。
@@ -1086,8 +1091,10 @@ fn timer_domain_fires_through_game_tick_dispatch() {
         .map(|e| &e.op)
         .filter(|op| matches!(op, JournalOp::TimerFired { .. }))
         .collect();
-    // 值源 now 恒 0.075：族0 周期节点首子步 fire 后重臂 due=2.075>now 不再
-    // 到期（恰 1 次）；族3 单发首子步回收（1 次）；族1 使能关=拦截零边。
+    // 值源 now 恒 0.075：族0 周期节点首子步 fire 后重臂 due=soft_add(旧 due
+    // 0.0, period 2.0)=2.0>cand 不再到期（恰 1 次——TIMER-EV2 ② emu E6 形，
+    // 旧 threshold+period=2.075 退役）；族3 单发首子步回收（1 次）；族1 使能
+    // 关=拦截零边。
     assert_eq!(
         fired.len(),
         2,
@@ -1119,9 +1126,12 @@ fn timer_domain_fires_through_game_tick_dispatch() {
         }
         other => panic!("应 TimerFired，得 {other:?}"),
     }
-    // 域状态：重臂节点在堆（due=now+period）；自由链 1。
+    // 域状态：重臂节点在堆（due=旧 due+period）；自由链 1。
     assert_eq!(rt.consumers.timer_domain.families[0].heap.len(), 1);
-    assert_eq!(rt.consumers.timer_domain.families[0].heap[0].due_04, 2.075);
+    assert_eq!(
+        rt.consumers.timer_domain.families[0].heap[0].due_04, 2.0,
+        "重臂 due=soft_add(0.0,2.0)=2.0（emu E6 形）"
+    );
     assert_eq!(rt.consumers.timer_domain.free_list_count, 1);
 }
 
@@ -1168,7 +1178,7 @@ fn timer_create_destroy_faces_e0231() {
 /// 对合）+注册产物节点（族1/DispatchStation、due=now+timeout、periodic=bit0）。
 #[test]
 fn timer_start_registration_face_e0231() {
-    let first = tick_consumers::timer_start_e0231(10.0, 2.0, true, 7, false);
+    let first = tick_consumers::timer_start_e0231(10.0, 2.0, true, 7, false, false);
     assert!(first.lazy_init_040, "①[timer+0x40]==0→惰建");
     assert!(first.jass_handler_registered, "②FUN_6f1f5650(handlerFunc)");
     assert!(first.engine_schedule_044, "③[timer+0x44](timeout,1)");
@@ -1188,7 +1198,7 @@ fn timer_start_registration_face_e0231() {
         tick_consumers::FamilyCallback::DispatchStation,
         "族1=分发站调用形状"
     );
-    let again = tick_consumers::timer_start_e0231(10.0, 2.0, false, 8, true);
+    let again = tick_consumers::timer_start_e0231(10.0, 2.0, false, 8, true, false);
     assert!(!again.lazy_init_040, "已初始化→惰建步不触发");
     assert_eq!(again.node.flags_010, 0, "单发");
     assert_eq!(again.node.due_04, 12.0);
@@ -1232,7 +1242,7 @@ fn timer_get_expired_dual_path_e0231() {
 fn timer_start_face_feeds_domain_fire_e0231() {
     let mut rt = make_playing();
     rt.register_tick_handlers();
-    let face = tick_consumers::timer_start_e0231(0.0, 0.0, false, 1, false);
+    let face = tick_consumers::timer_start_e0231(0.0, 0.0, false, 1, false, false);
     rt.consumers.timer_domain.insert(0, face.node);
     let mut host = DriveHost {
         credits: vec![25],

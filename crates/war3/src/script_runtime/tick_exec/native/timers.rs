@@ -50,8 +50,16 @@ impl TickExecCore {
             return soft_sub(0.0, 0.0);
         };
         let remaining = if rec.running {
-            rec.live_remaining_override
-                .unwrap_or_else(|| soft_sub(rec.due_time, self.family_now()))
+            match rec.live_remaining_override {
+                Some(ov) => ov,
+                // 分层链相位（word[+0x16]≠0）＝slot6 主臂分层形（TIMER-EV2
+                // ⑥ emu E2 位级）；word==0＝尾臂基类 due−堆钟（FUN_6f215560
+                // →slot6 尾臂 0x6f0438c0 同形）。
+                None if rec.tier_remaining_016 != 0 => {
+                    rec.slot6_remaining_layered(self.family_now())
+                }
+                None => soft_sub(rec.due_time, self.family_now()),
+            }
         } else {
             rec.paused_remaining
         };
@@ -108,7 +116,10 @@ impl TickExecCore {
                 };
                 let source = self.alloc_timer_handle();
                 let seq = self.next_node_seq();
-                let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, true);
+                // 触发器通道（FUN_6f25cce0 注册体——tier 沿旧面，注册算术本
+                // 窗证据未及）。
+                let face =
+                    timer_start_e0231(self.family_now(), timeout, periodic, seq, true, false);
                 let due = face.node.due_04;
                 self.targets.insert(
                     seq,
@@ -324,12 +335,20 @@ impl TickExecCore {
                 timer.started = true;
                 timer.paused = false;
                 let seq = self.next_node_seq();
-                let face = timer_start_e0231(self.family_now(), timeout, periodic, seq, already);
+                // Extended 通道（TimerStart→FUN_6f0430d0）：分层臂装填＋soft
+                // due 算子（TIMER-EV2 ⑥④ emu E2b）。
+                let face =
+                    timer_start_e0231(self.family_now(), timeout, periodic, seq, already, true);
                 let due = face.node.due_04;
                 self.targets.insert(seq, FireTarget::Timer { handle: h });
                 self.timer_domain.insert(0, face.node);
                 crate::script_runtime::player_trig_geom_natives::sync_legacy_timer_start(
-                    self, h, timeout, periodic,
+                    self,
+                    h,
+                    timeout,
+                    periodic,
+                    due,
+                    face.node.tier,
                 );
                 // 监听挂载落档（④自订阅通道——FUN_6f0437e0 同原语）。
                 self.journal_push(TriggerJournalOp::Family1Armed {

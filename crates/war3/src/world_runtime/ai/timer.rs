@@ -232,6 +232,7 @@ impl ThreadTimers {
                 // `FireTarget` 定，不走 JASS 分发站）。
                 callback: FamilyCallback::DispatchStation,
                 period: 0.0,
+                tier: None,
             },
         );
         self.plans.insert(plan.seq, plan);

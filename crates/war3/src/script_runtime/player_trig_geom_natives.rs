@@ -165,17 +165,19 @@ pub fn try_call_player_trig_geom(
     dispatch_timer_unit(core, name, args)
 }
 
-/// `tick_exec.rs` 既有 `TimerStart` 同步镜像钩子。
+/// `tick_exec.rs` 既有 `TimerStart` 同步镜像钩子。`node_due`＝族1 链首节点
+/// due（TIMER-EV2 ⑥：分层臂=档位翻转点）；`tier`＝分层链态。
 pub(crate) fn sync_legacy_timer_start(
     core: &mut TickExecCore,
     handle: i32,
     timeout: f32,
     periodic: bool,
+    node_due: f32,
+    tier: Option<crate::tick_consumers::TimerTierChain>,
 ) {
-    let now = core.family_now_crate();
     core.player_trig_geom
         .timers_units
-        .on_timer_start(handle, timeout, periodic, now);
+        .on_timer_start(handle, timeout, periodic, node_due, tier);
 }
 
 /// `tick_exec.rs` 既有 `PauseTimer` 同步镜像钩子（保存剩余到 `+0x50`）。

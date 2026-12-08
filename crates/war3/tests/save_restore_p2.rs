@@ -168,6 +168,7 @@ fn synthetic_content(slot_count: usize) -> save::SavegameContent {
                 save::TimerFamilyFace {
                     now_040: 0.2,
                     tick_count_044: 40,
+                    last_refresh_048: Some(0.25),
                     nodes: vec![
                         save::TimerNodeFace {
                             due_04: 0.25,
@@ -176,6 +177,7 @@ fn synthetic_content(slot_count: usize) -> save::SavegameContent {
                             seq_014: 9,
                             callback_kind: 0,
                             period: 0.05,
+                            tier: None,
                         },
                         save::TimerNodeFace {
                             due_04: 0.4,
@@ -184,6 +186,7 @@ fn synthetic_content(slot_count: usize) -> save::SavegameContent {
                             seq_014: 11,
                             callback_kind: 2,
                             period: 0.0,
+                            tier: None,
                         },
                     ],
                 },
@@ -718,11 +721,12 @@ fn booty_write_read_compare_continue() {
     let ms_b = chain_b.world().clock.game_ms_1c70;
     assert!(ms_b > saved_game_ms, "恢复后继续推进（毫秒前进）");
     assert_eq!(ms_a, ms_b, "A/B 锁步游戏毫秒一致");
-    // 锁步比较（TIMER-W2 勘误波及，2026-12-07）：族钟 now_040＝chasing 形
-    // （推进支尾写余差/空转支 cand）——恢复侧缺 `last_refresh_048` 暂态
-    // （wire 面不承载、非引擎字段），对齐步使其较连续侧滞后「保存点值源−
-    // now_040」差＝登记面（读数基偏移；fire 行为面不受影响——fire 阈值=
-    // 值源）。行为面＝堆/自由链/fire/观察计数须全同。
+    // 锁步比较（TIMER-EV2 ②升级，2026-12-07）：弹出基=进入快照（空转支=
+    // cand）使 fire 行为面对恢复侧时钟/暂态敏感——TIMER-W2「fire 阈值=值源
+    // 故偏移不受影响」登记面前提被证伪；`last_refresh_048` 差分供给暂态随
+    // 存档承载（产品自建观测面非引擎字段——TIMER-EV2 ⑨定谳沿注）＝恢复侧
+    // 与连续侧 cand 轨迹全同＝锁步精确（族钟 now_040 chasing 形逐位同）。
+    // 行为面＝堆/自由链/fire/观察计数/族钟须全同。
     {
         let fa = timer_domain_of(&mut chain_a);
         let fb = timer_domain_of(&mut chain_b);
@@ -736,9 +740,10 @@ fn booty_write_read_compare_continue() {
             );
         }
         let (na, nb) = (fa.families[0].now_040, fb.families[0].now_040);
-        assert!(
-            (na - nb).abs() <= 0.2 + 1e-4,
-            "族钟偏移有界（恢复侧对齐支面：{na} vs {nb}）"
+        assert_eq!(
+            na.to_bits(),
+            nb.to_bits(),
+            "族钟逐位同（暂态承载＝锁步精确；TIMER-W2 有界偏移登记面退役）"
         );
     }
     assert_eq!(chain_a.hud_snapshot(), chain_b.hud_snapshot());
