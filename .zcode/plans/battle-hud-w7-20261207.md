@@ -50,3 +50,9 @@
 ## 号位史
 
 开工 HEAD=87d87cb1（台账末节 R166，BLIGHT-EV3）初认 R167；班中 R167（BLIGHT-W3 d9025477）/R168（Q8B-EV3 e277281a）/R169（TIMER-W3 3668cb06）三窗相继先落保号、HEAD 前移 3668cb06，本窗让号实取 **R170**（blob 构造前重读 HEAD=3668cb06 末节=169 核定；认领未落任何提交＝让号干净）。
+
+## 提交与共享文档对账（提交后终态）
+
+- 主提交 **bfe7f4290447**（16 文件；基 HEAD=3668cb06，push 3668cb06..bfe7f429 fast-forward）；evidence_index_format 提交后实跑 **5/5 EXIT=0**（EVIDENCE E-0333 行 token 段 49 字≤50 机械锁）。
+- 四共享文档提交后逐行核（git diff HEAD~1 HEAD）：e0333.md +13/−0 行（消费注记八纯增、他窗段零删除、CR 0→0）；EVIDENCE.md −1/+1 行（E-0333 行 token 内插、CR 1→1 守恒）；TRACKS.md −1/+1 行（TR-BATTLE ⓪ R170 头插 newest-first、⓪ R169/R168/R167 段全在、CR 1→1）；台账 +15/−0 行（R170 节追加、R167/R168/R169 节全在、CR 0→0）。
+- 工作树共享件零触碰（SKIP-WORKTREE-SYNC 四条如实：e0333.md EV7 在途段、台账陈旧基等他窗状态原样保留）。
