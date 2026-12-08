@@ -3310,3 +3310,45 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
   TIMER-EV3 6233232e＝R177（10:17）＋HUD-EV8 2b9cb03a＝R178（10:23）三相相继先落保号，本窗三轮
   让号实取 R179（blob 构造前重读 HEAD=2b9cb03a 末节=178 核定；认领未落任何提交＝让号干净）；
   他窗在途件（FHDRV-EV3 写码窗）零触碰零卷入。
+
+## R180（2026-12-08 BLIGHT-EV5 对局线纯取证窗：E-0278 增补（BLIGHT-EV5）＝消费注记六（BLIGHT-W4，R176）沿留清账＝深 callee 十件体级定谳＋键三件数据面语义名＋FUN_6f770710 壳翻面；零桥探针 27/27＋8/8 双跑同哈希、零 REA job、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零新 E-ID）
+
+- **沿留十件体级清账**：①FUN_6f46bca0（68 条）＝'Acrg' 键借出工厂（键 getter→注册节点→
+  **[节点+0x70] 生成器复钉@0x6f46bce3**→FUN_6f038b20 槽域→FUN_6f1012b0(槽域,1,(1,−1))→
+  [q+0x54]→vt slot7 tag→FUN_6f02fbf0 is-derived('Acrg')→q 计数 inc/dec 对→返实例/0；E8 恰 1
+  ＝0x6f4718cb）②FUN_6f037350（47 条，E8=1064/E9=8）＝双表句柄解析体（[0x6fbe40a8]；bit31
+  选表 主[+0xc]/[+0x1c]｜修订[+0x2c]/[+0x3c] and 0x7fffffff；条目 stride 8；DELETED=−2 哨兵；
+  tag 校验 [对象+0x18]==EDX cmove 双尾——e0211 L380 语义级读法体级化）③④⑤slot17 包装 callee
+  三件＝FUN_6f0f2f00（11 条 尾跳壳：首栈参非零 +0x108→FUN_6f0f2e50 事件表遍历体跳表
+  0x6f0f2ee8 6 路〔深体沿留〕；E8 恰 1＝0x6f0f336a）＋FUN_6f0f2f20/0x6f0f2f30（各 2 条＝q
+  {+0xc '+agl',+0x10 '+aga'} 槽 getter；E8=2/1 站）＋slot17 包装参数面精化（{+0xc,+0x10} 读取面）
+  ⑥FUN_6f770710 定谳＝薄转发壳 12 条 ret 0xc（5 参透传→FUN_6f771060 ctx getter→FUN_6f73f140；
+  E8 恰 1＝0x6f233de1 上传体内）＝「bit15 渲染消费深体」归属翻面：真消费体=FUN_6f73f140
+  （e0259 §224 链在档承载，零新取证需求）。
+- **P 九件在档复钉（引不重取）**：FUN_6f17a710（31 条种子/LUT 复钉）／FUN_6f044150（11 条
+  walker 复钉）／FUN_6f1c3330（6 条访问器＋**归并形精化勘误候选＝e0165 L41 switch 读法不成立：
+  真体止 0x6f1c333e＋int3 填充＋后继独立体 0x6f1c3340；switch 体归属沿留不追**）／
+  FUN_6f039860（5 条 exact）／FUN_6f7203e0（16 条＋**软加核 FUN_6f0529d0 站新增@0x6f7203fb**）
+  ／q 域三件（FUN_6f03a170 54 条自由链/vt/初装全形＋FUN_6f03a760 16 条 [q+0x10] tag 写＋
+  FUN_6f102450 211 条十六分支全表机械提取＝16 支键对 fda/nga/orp×6/dom×4/sil×4→0x6f0fb440..
+  0x6f0fb7a0＋缺省 xor eax,eax）／FUN_6f0307e0 41 条三支定谳（**kind 臂序勘误候选 K1＝e0211
+  L895「kind 1 尾跳 0x6f0307ff」实为 kind3 臂**；kind1→FUN_6f02f0e0＝实例回收臂头段（哨兵
+  [0x6fb5973c]=0x40190064/[0x6fb59744]=实例→卸挂接→dec 计数析构；深体沿留）＋kind2 创建臂
+  ✓e0239＋kind3 尾跳挂接）＋FUN_6f03aa50 复钉＝[q+0x54] 写站。
+- **键三件数据面语义名定谳**：四 MPQ 名面 23 effective 件全解码零 err（阳性对照 'Babr' 三命中
+  ＝通道有效）——'Babr'＝AbilityBuffData.slk row Y104（alias/code=Babr、comments=
+  'AuraBlightRegen        '、sort=unit、race=undead）＋UndeadAbilityFunc.txt [Babr]
+  （Buffart=BTNRegenerationAura.blp）＋UndeadAbilityStrings.txt [Babr]（Bufftip=荒芜光环
+  〔UTF-8〕）＝**不死族荒芜光环 buff 数据面在档**（EV4「三键非数据驱动串」对 'Babr' 精化＝
+  引擎零 ASCII 属实但语义为 4CC 常量引用标准数据键非内建私键）；'Ablr'/'Acrg' 名面零命中＝
+  负结论带界（23 effective 件）；变体 'ACrg'（0x41437267）语境注记＝AbilityData.slk row Y446
+  code=ANrf 'Rain of Fire (creep,greater)'——与引擎键 'Acrg'（0x41637267）不同 4CC 不得混同。
+- **落码契约 C-B24..C-B29 交纯消费写码窗**（G1 工厂站级/G2 句柄表体级/G3 包装三件＋slot17
+  参数面/G4 壳定谳注记/P 复钉注记九件含两勘误候选/键三件数据面定谳注记）。
+- **验证**＝两探针 27/27＋8/8 全绿；摘要 blight-ev5-static.txt（41,722 B）＋blight-ev5-slk.txt
+  （11,668 B）各双跑同哈希 --check 一致；evidence_index_format 落盘后主目录实跑；聚焦口径，
+  全量未跑（多窗口令 2026-12-05；纯取证零 crates/ 无验证门）。号位史＝开工（HEAD=1baae3dd
+  末节 R176）初认 R177，班中 TIMER-EV3（6233232e）/HUD-EV8/Q8B-EV4（cd425e6c＋ffdf0751 号
+  勘正）相继先落保号 R177/R178/R179，本窗 blob 构造前重读 HEAD=ffdf0751 末节=179 核定让号
+  实取 R180；共享四文档 BLOBFILE 自 HEAD 字节构造（锚唯一预验＋CR 守恒）；他窗在途件零触碰
+  零卷入。

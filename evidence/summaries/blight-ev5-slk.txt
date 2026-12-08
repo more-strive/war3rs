@@ -1,0 +1,145 @@
+archive War3Patch.mpq prio=8 sha256=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+archive War3xLocal.mpq prio=3 sha256=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+archive War3x.mpq prio=1 sha256=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+archive war3.mpq prio=0 sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+listfile War3Patch.mpq: 在档 名面命中 23 件
+  UI\MacWorldEditStrings.txt
+  UI\SoundInfo\AbilitySounds.slk
+  UI\WorldEditStrings.txt
+  Units\AbilityBuffData.slk
+  Units\AbilityBuffMetaData.slk
+  Units\AbilityData.slk
+  Units\AbilityMetaData.slk
+  Units\CampaignAbilityFunc.txt
+  Units\CampaignAbilityStrings.txt
+  Units\CommonAbilityFunc.txt
+  Units\CommonAbilityStrings.txt
+  Units\HumanAbilityFunc.txt
+  Units\HumanAbilityStrings.txt
+  Units\ItemAbilityFunc.txt
+  Units\ItemAbilityStrings.txt
+  Units\NeutralAbilityFunc.txt
+  Units\NeutralAbilityStrings.txt
+  Units\NightElfAbilityFunc.txt
+  Units\NightElfAbilityStrings.txt
+  Units\OrcAbilityFunc.txt
+  Units\OrcAbilityStrings.txt
+  Units\UndeadAbilityFunc.txt
+  Units\UndeadAbilityStrings.txt
+listfile War3xLocal.mpq: 在档 名面命中 9 件
+  UI\WorldEditStrings.txt
+  Units\CampaignAbilityStrings.txt
+  Units\CommonAbilityStrings.txt
+  Units\HumanAbilityStrings.txt
+  Units\ItemAbilityStrings.txt
+  Units\NeutralAbilityStrings.txt
+  Units\NightElfAbilityStrings.txt
+  Units\OrcAbilityStrings.txt
+  Units\UndeadAbilityStrings.txt
+listfile War3x.mpq: 在档 名面命中 11 件
+  UI\SoundInfo\AbilitySounds.slk
+  Units\AbilityData.slk
+  Units\AbilityMetaData.slk
+  Units\CampaignAbilityFunc.txt
+  Units\CommonAbilityFunc.txt
+  Units\HumanAbilityFunc.txt
+  Units\ItemAbilityFunc.txt
+  Units\NeutralAbilityFunc.txt
+  Units\NightElfAbilityFunc.txt
+  Units\OrcAbilityFunc.txt
+  Units\UndeadAbilityFunc.txt
+listfile war3.mpq: 在档 名面命中 18 件
+  UI\MacWorldEditStrings.txt
+  UI\SoundInfo\AbilitySounds.slk
+  UI\WorldEditStrings.txt
+  Units\AbilityData.slk
+  Units\CommonAbilityFunc.txt
+  Units\CommonAbilityStrings.txt
+  Units\HumanAbilityFunc.txt
+  Units\HumanAbilityStrings.txt
+  Units\ItemAbilityFunc.txt
+  Units\ItemAbilityStrings.txt
+  Units\NeutralAbilityFunc.txt
+  Units\NeutralAbilityStrings.txt
+  Units\NightElfAbilityFunc.txt
+  Units\NightElfAbilityStrings.txt
+  Units\OrcAbilityFunc.txt
+  Units\OrcAbilityStrings.txt
+  Units\UndeadAbilityFunc.txt
+  Units\UndeadAbilityStrings.txt
+-- effective 读取与键检索（SLK row 键 X1＋TXT 字节检索；键大小写敏感 4CC） --
+  UI\MacWorldEditStrings.txt  winner=War3Patch.mpq 1852B sha256=8a6773476f69679c2546e04b58f817c7c6f32ff96e0e3af3cdfb89ed756fd377（低优在档=['War3Patch.mpq', 'war3.mpq']）
+  UI\SoundInfo\AbilitySounds.slk  winner=War3Patch.mpq 15202B sha256=11849a5de2080bd37eb6775911f38330411b21097f5b1e03cae44352415a66e0（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  UI\WorldEditStrings.txt  winner=War3Patch.mpq 378235B sha256=434929fc86e4f519afa9dcd028d05b86b75199c76d7ed8d103b3a573e898c533（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+  Units\AbilityBuffData.slk  winner=War3Patch.mpq 30734B sha256=0eb61c1468b346769fd5d5d4bbe03852d70f0814bb9acbe974254437c54bedea
+  Units\AbilityBuffMetaData.slk  winner=War3Patch.mpq 5638B sha256=6c2f12a13048dd4940dc1f12f61d0e73412ad66b047381a97b27af3e485a3764
+  Units\AbilityData.slk  winner=War3Patch.mpq 828693B sha256=ddc360800784f808219bbc2518b16b0f12413082aada2755cc00944adcc31cec（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\AbilityMetaData.slk  winner=War3Patch.mpq 216026B sha256=42249bc577463896a9b1fece959c6bd5f815eb42c4899b8c899620b547a5b3f6（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Units\CampaignAbilityFunc.txt  winner=War3Patch.mpq 11051B sha256=89f7450916a925a7b6db8f7c057b44eae41a3a862dfca462b3d0030f99ac3bc9（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Units\CampaignAbilityStrings.txt  winner=War3Patch.mpq 32260B sha256=c3e9f14c5612a2f842a1f25b118df721dcc01f9a98c591bb62e1bdf9a490c3b6（低优在档=['War3Patch.mpq', 'War3xLocal.mpq']）
+  Units\CommonAbilityFunc.txt  winner=War3Patch.mpq 3476B sha256=4cc1af07a127e4609a854f65ccf6870c7895f4a073419dc843957a0d9d575e50（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\CommonAbilityStrings.txt  winner=War3Patch.mpq 3906B sha256=6feda91bbbf8b31bd3943c03ed004e8c382faa57efb68c722b5305bf8eab399c（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+  Units\HumanAbilityFunc.txt  winner=War3Patch.mpq 18100B sha256=30339592565e7415441a18b23b9f5ec90fe3304393a26b1ea88c61871a509af6（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\HumanAbilityStrings.txt  winner=War3Patch.mpq 27026B sha256=d16a33c8bfbf2941a210a762ccd605adf2f919342fb9b82c4ea57a3c1df792c0（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+  Units\ItemAbilityFunc.txt  winner=War3Patch.mpq 39654B sha256=22752f520ac000f64c60da602d8abee3ffd4c7119418454acb40ac2c9712e55b（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\ItemAbilityStrings.txt  winner=War3Patch.mpq 20021B sha256=2960b7b83a088b5e316eb1ad9b62ad34e73d09be4e3308ca1148a78fedfcfa72（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+  Units\NeutralAbilityFunc.txt  winner=War3Patch.mpq 63769B sha256=13efe3d8d9ea6d7ec1bb6ffbe166182f98619f88c676f0b3e4c4664e4227cd0e（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\NeutralAbilityStrings.txt  winner=War3Patch.mpq 113144B sha256=4d3dc78b3979b02747abb442a69d8b05cbafdcfc058e95a77be8246af505a647（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+  Units\NightElfAbilityFunc.txt  winner=War3Patch.mpq 25588B sha256=20e3bf670536d1a17cfbac0f40fb0cf28d4fcd69a6805f036c2845723e8cf87a（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\NightElfAbilityStrings.txt  winner=War3Patch.mpq 32471B sha256=ee56d6d8f1412f5e203b7e6cfb98dd50bfd1d5c02231322d14fe74c249f5d55c（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+  Units\OrcAbilityFunc.txt  winner=War3Patch.mpq 17149B sha256=9480b5fe482c3df2e966db5203b37899bf5a3771c2c241fb2c77abe51615623b（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\OrcAbilityStrings.txt  winner=War3Patch.mpq 27144B sha256=c5b56eedb803bafcb69ca3126a2d4ac114dc63542f7599cc513d599b96f5d4cb（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+  Units\UndeadAbilityFunc.txt  winner=War3Patch.mpq 22536B sha256=515103e7540e3c6718e69d20d591b0a9132ba798326a142139863764083df8dc（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\UndeadAbilityStrings.txt  winner=War3Patch.mpq 31225B sha256=c7188cbd296b1f2537a69c159467e66da3e8e884a05f5632c295a72a5c468289（低优在档=['War3Patch.mpq', 'War3xLocal.mpq', 'war3.mpq']）
+-- SLK 表头列名（Y1 行） --
+  Units\AbilityBuffData.slk: X1=alias X2=code X3=comments X4=isEffect X5=version X6=useInEditor X7=sort X8=race X9=InBeta
+  Units\AbilityData.slk: X1=alias X2=code X3=comments X4=version X5=useInEditor X6=hero X7=item X8=sort X9=race X10=checkDep X11=levels X12=reqLevel X13=levelSkip X14=priority
+-- 键三件定谳 --
+  'Babr' 0x42616272：3 命中
+    Units\AbilityBuffData.slk（War3Patch.mpq）row Y104: X1=Babr X2=Babr X3=AuraBlightRegen         X4=0 X5=0 X6=1 X7=unit X8=undead X9=1
+    Units\UndeadAbilityFunc.txt（War3Patch.mpq）行: [Babr]
+    Units\UndeadAbilityFunc.txt（War3Patch.mpq）行: Spelldetail=2
+    Units\UndeadAbilityFunc.txt（War3Patch.mpq）行: Buffart=ReplaceableTextures\CommandButtons\BTNRegenerationAura.blp
+    Units\UndeadAbilityFunc.txt（War3Patch.mpq）行: Targetart=Abilities\Spells\Other\GeneralAuraTarget\GeneralAuraTarget.mdl
+    Units\UndeadAbilityFunc.txt（War3Patch.mpq）行: Targetattach=origin
+    Units\UndeadAbilityFunc.txt（War3Patch.mpq）行: 
+    Units\UndeadAbilityStrings.txt（War3Patch.mpq）行: [Babr]
+    Units\UndeadAbilityStrings.txt（War3Patch.mpq）行: Bufftip=荒芜光环
+    Units\UndeadAbilityStrings.txt（War3Patch.mpq）行: Buffubertip="该单位处在荒芜光环的作用之下，因此其生命值恢复速度加快了。"
+    Units\UndeadAbilityStrings.txt（War3Patch.mpq）行: 
+    Units\UndeadAbilityStrings.txt（War3Patch.mpq）行: // Absorb Mana
+    Units\UndeadAbilityStrings.txt（War3Patch.mpq）行: [Aabs]
+  'Ablr' 0x41626c72：0 命中
+  'Acrg' 0x41637267：0 命中
+-- 'ACrg' 大小写变体语境注记（≠引擎键 'Acrg' 0x41637267） --
+  Units\AbilityData.slk（War3Patch.mpq）row Y446: X1=ACrg X2=ANrf X3=Rain of Fire (creep,greater) X4=0 X5=1 X6=0 X7=0 X8=unit X9=creeps X10=0 X11=1 X12=0 X13=0 X14=0
+  Units\NeutralAbilityFunc.txt（War3Patch.mpq）行: [ACrg]
+  Units\NeutralAbilityFunc.txt（War3Patch.mpq）行: Art=ReplaceableTextures\CommandButtons\BTNFire.blp
+  Units\NeutralAbilityFunc.txt（War3Patch.mpq）行: Researchart=ReplaceableTextures\CommandButtons\BTNFire.blp
+  Units\NeutralAbilityFunc.txt（War3Patch.mpq）行: Buttonpos=0,2
+  Units\NeutralAbilityFunc.txt（War3Patch.mpq）行: Researchbuttonpos=0,0
+  Units\NeutralAbilityFunc.txt（War3Patch.mpq）行: Casterart=
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: [ACrg]
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: Name=火焰雨
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: EditorSuffix= (中立但是带有敌意 1)
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: Tip=火焰雨(|cffffcc00F|r)
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: Ubertip="召唤出一阵阵的火焰雨来对一定区域内的敌人造成伤害。每阵火焰雨能造成<ACrg,DataB1>点的初始伤害。随后在<ACrg,Dur1>秒内能造成每秒<ACrg,DataE1>点的伤害。|n持续<ACrg,DataA1>阵。"
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: Hotkey=F
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: Ubertip="召唤出一阵阵的火焰雨来对一定区域内的敌人造成伤害。每阵火焰雨能造成<ACrg,DataB1>点的初始伤害。随后在<ACrg,Dur1>秒内能造成每秒<ACrg,DataE1>点的伤害。|n持续<ACrg,DataA1>阵。"
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: Hotkey=F
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: 
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: // Frost Arrows
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: [ANfa]
+  Units\NeutralAbilityStrings.txt（War3Patch.mpq）行: Name=霜冻之箭
+-- 错误/覆盖面 --
+  全部候选件解码成功
+扫描件数=23（effective 胜出读取；名面=路径含 ability|buff|worldeditstrings 的 .slk/.txt）
+[PASS] C0 四档开启（War3Patch/War3xLocal/War3x/war3）
+[PASS] C1 全部候选件解码成功（err 类=零）
+[PASS] C2 阳性对照 'Babr' 命中＝SLK row 1＋TXT 2（检索通道有效）  SLK=[('Units\\AbilityBuffData.slk', 104)] TXT=['Units\\UndeadAbilityFunc.txt', 'Units\\UndeadAbilityStrings.txt']
+[PASS] C3 'Babr' AbilityBuffData row＝alias=Babr/code=Babr/comments='AuraBlightRegen        '/sort=unit/race=undead（荒芜光环 buff）  X1=Babr X2=Babr X3=AuraBlightRegen         X4=0 X5=0 X6=1 X7=unit X8=undead X9=1
+[PASS] C4 'Babr' UndeadAbilityStrings Bufftip=荒芜光环（UTF-8 原文）  tip='荒芜光环'
+[PASS] C5 'Ablr' 名面零命中（负结论带界＝全部 effective 名面件）
+[PASS] C6 'Acrg' 名面零命中（负结论带界＝全部 effective 名面件）
+[PASS] C7 变体 'ACrg' AbilityData row 在档（语境注记；code=ANrf 'Rain of Fire (creep,greater)'）  X1=ACrg X2=ANrf X3=Rain of Fire (creep,greater) X4=0 X5=1 X6=0
+-- 断言 8 项：PASS=8 FAIL=0 --
