@@ -3126,3 +3126,53 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**＝新套件 `battle_hud_e0333h` 14/14（首跑 7 红自纠七则＝括号抽取「实测 [」锚定/末个 ] 收口/引号内逗号切分/T=1.0（原像）行前导浮点取段＋nan 直判/pass fixture z={} 集与「全 z≠0」「闸=0 z 全 0」无列表两形按行内 gate 构造等价组/通道站点表与 K17 行注册源改 e0333.md 增补①节（ROOT 基点）＋复位站在 emu 摘要/EV6 §3 钉序 0x6f0cb480×1 实测精化，实录任务记录）＋同域 14 套件全绿 EXIT=0（battle_hud_e0333 28/e0333b 12/e0333b_pins 0/e0333c 16/e0333d 18/e0333e 15/e0333f 12/e0333g 21/battle_misc_ui_flow_e0328 32/frameui_e0216 6/game_hud_e0209 8/game_hud_session_e0255 6/hudframes_e0209 13/mousehit_e0244 4＝205 测 0 红）＋lib `game_hud::` 19/19＋`minimap::` 1/1＋`cargo check -p war3 --all-targets` EXIT=0（触及件零新警告）＋rustfmt 八触及件幂等（新件 LF；`game_hud.rs` CRLF 被 rustfmt 翻转＝按原行尾机械恢复后复跑绿）；LNK1104 一次＝`--no-run` 循环第 2 轮收敛（共享 target 并发）。**全量未跑（多窗口令 2026-12-05）**；fontraster 门内套件未触及（零 font 域改动）。
 - **账目**＝docs/evidence/e0333.md 消费注记九（工作树直列追加，纯 LF 保持）＋EVIDENCE E-0333 行开发 token（BLOBFILE 自 HEAD=1776e9a7 字节构造、锚唯一预验、CR 恰 1 守恒、token 段 25 字≤45）＋TRACKS TR-BATTLE 概要行 ⓪ R175 段（BLOBFILE 同法、行头插式 newest-first 沿守、锚「⓪ R174 FHDRV-EV3」唯一预验、CR 恰 1 守恒）＋台账 R175 节（BLOBFILE 同法、台账纯 LF、尾追加、工作树他窗在途段零触碰＝仅 blob 提交）＋任务记录 `.zcode/plans/battle-hud-w8-20261208.md`（工作树直列）。号位史＝开工（HEAD=c5520b9f 末节 R172）认领 R173，班中 R173（BLIGHT-EV4 7b97df4c）/R174（FHDRV-EV3 1776e9a7，其 blob 竞速盲区经修复重放收口）两窗相继先落保号，本窗让号实取 R175（blob 构造前重读 HEAD=1776e9a7 末节=174 核定；认领未落任何提交＝让号干净）；他窗在途件（TIMER-EV3 待批窗/menuflow/mpq/ai/unit_anim/terrain_cliff_fallback/script_runtime/台账在途段）零触碰零卷入。提交后 `git diff HEAD~1 HEAD` 三共享文档逐行核他窗段落存在性（blob 竞速盲区五例在档——R174 窗本班即发一案并已自纠）。
 - **沿留**：'AUnP' 运行期 create 派发生成器虚调面／Data.h 0x8fc 类完整身份／FUN_6f0faac0 消费面（R172 沿留维持）；G1 门极性与捕获链全序（FUN_6f09bb60 38 条体未全解码）／FUN_6f0b8470 上游触发语境；G4 逐式语义与 254B 查表业务名（消费域窗）；G5 尾段 FUN_6f771125 体（E-0255 沿留维持）与逐点坐标→累积变换产品管线（基矩阵显式输入）；缺省装载体 0x6fb66248 21 型锚语义（居中机制面）。全量未跑（多窗口令 2026-12-05）。
+## R176（2026-12-08 BLIGHT-W4 对局线纯消费写码窗：E-0278 消费注记六＝增补（BLIGHT-EV4，R173）落码契约 C-B15..C-B23 九件消费；零 REA job、零 War3.exe 启动/attach、零运行期探针、零新 E-ID）
+
+- **认领**：消费增补（BLIGHT-EV4）落码契约九件（注记类 C-B15/20/21/22 落产品注记
+  不造行为；机制类 C-B16/17/18/19/23 按证据落码）；文件面=world_runtime/
+  player_trig_geom/blight_core.rs（BLIGHT-W4 段＋C-B9/C-B10/C-B13 旧登记面勘正
+  闭合）＋tests/battle_blight_core_e0278.rs w4_* 六测扩展＋docs/evidence/e0278.md
+  消费注记六＋EVIDENCE E-0278 行消费 token＋TRACKS TR-BATTLE 段＋本节＋任务记录
+  .zcode/plans/battle-blight-w4-20261208.md。
+- **C-B15 GEN-VT 勘正**：GENERATOR_VT_SLOTS 3 槽表＋destroy/池管理两体常量＋COL
+  封界四常量＋EFFECT_VT_SLOTS 30 槽全表（套件测试期解析摘要逐值对拍）＋类记录锚
+  0x6f9add20；GENERATOR_VT 注记「slot11=FUN_6f472d90」退役＝勘误候选（值所在址
+  0x6f9adcc4=CEffectBlight vt+0x1c slot7）；EFFECT_VT_BASE 注记 COL 封界证实。
+- **C-B16 bit4 机制**：键三常量＋getter 三体＋CarryFlagProtocol 置清对（置位体
+  0x6f4718c0 42 条站级／清位体 0x6f46e570 16 条 push esi 无序言 true_host 修正）
+  ＋调用者面恰 2/6 站＋普查 40 站（测38/置1/清1）＋两建体 gate 站（disp8 形）＋
+  carry_flag_set_arg_branch＋消费语义四象限（bit4 置→actual=0；expected==
+  actual 静默语义对拍）。
+- **C-B17 白掩码**：white_mask_6f233df0 三臂（0xffff/0xfff/1<<slot＋shl 16 位
+  slot≥16 位移出）＋站五件＋white_mask_alliance_fields 联盟累计；C-B13「[+0x3c]
+  业务名未证」翻面闭合＝本地玩家白掩码。
+- **C-B18 '+w3a' 54 子 tag 表**：W3A_CHILD_TAGS 机械对拍＋非桩站恰 2＋父链
+  '+aga' 0x2b616761/根注册 0x6f021c8f/bExp/hdlr 库引锚；BLIGHT_PARENT_TAG 业务
+  名定谳（'w3a' 字面无字符串证据＝引擎内部命名登记）。
+- **C-B19 通知族站级**：create_flag_query_6f66ea60 谓词＋薄对/共享尾/callers＋
+  建体头段四站＋唯一调用者 0x6f41da3c＋挂通知 bit0x40 门＋摘除核 bit8 门＋订单
+  队列走查＋同步宿主 0x6f64c990 面（kind 选择器/三臂/call 表前 10）＝EV3
+  BUILD_SYNC_CALL_SITE 宿主闭合；FN_MISMATCH_NOTIFY 升格定谳。
+- **C-B20 借出链闭合注记**：FN_LEND_RESOLVER_6F02F040＋缺省 0x6f102450/覆写站
+  0x6f031d31＋站四形＋q vt 0x6f95288c 槽17 包装体 0x6f0f3350→委托核 0x6f0f3470
+  两层精化＋[q+0x54]＋处理器 0x6f0307e0＝全链闭合；EV3「静态不可达」翻面。
+- **C-B21/C-B22 注记**：FN_ANGLE_TO_WORLD_6F7203E0 常量＋四界核恰 4×call 同源
+  注记（零新代码）；FUN_6f473080 死码定谳升格注记＋FUN_6f473a10 复验沿守（零
+  消费零转录）。
+- **C-B23 bit15 共用**：四站常量（写三站 0x6f1f3f92/9a/a1＋清保留 0x6f233528/
+  噪点 0x6f232347/上传强制 0x6f233dcb）＋row_fill_clear 玩家 15 清路怪癖注记＋
+  blight_slot_mask EV4 复钉注记＋白掩码 0xfff 制下 bit15 仅由上传强制位呈现。
+- **沿留**：深 callee 十件（FUN_6f46bca0/FUN_6f037350/FUN_6f17a710/FUN_6f102450·
+  6f03a760·6f03a170/FUN_6f0f2fxx/FUN_6f0307e0/FUN_6f044150/FUN_6f039860/
+  FUN_6f1c3330/FUN_6f7203e0 体）＋键三件 SLK 语义名（'Babr'/'Ablr'/'Acrg'）＋
+  bit15 渲染消费深体 FUN_6f770710。
+- **验证**：battle_blight_core_e0278 32/32（w1..w3 沿守 26＋w4 新 6；表类三测
+  测试期解析 blight-ev4-static.txt 逐值对拍）＋同域四套件（battle_player_trig_
+  geom_e0327 7/7＋native_coverage_audit_e0211 15/15＋jass_tick_exec_e0211_e0231
+  30/30＋melee_e0278 10/10）＋cargo check -p war3 绿＋rustfmt 触及双件幂等（LF
+  守恒）；聚焦口径，全量未跑（多窗口令 2026-12-05）。
+- **号位史**＝开工（HEAD=2eae6de0 末节 R173 撞号版）初认 R174，班中 FHDRV-EV3
+  自修 1776e9a7＝R174（BLIGHT-EV4 的 R173 节随之恢复）＋HUD-W8 4b9897d1＝R175
+  相继先落保号，本窗两轮让号实取 R176（blob 构造前重读 HEAD=4b9897d1 末节=175
+  核定；认领未落任何提交＝让号干净）；他窗在途件（TIMER-EV3/菜单线窗）零触碰
+  零卷入。
