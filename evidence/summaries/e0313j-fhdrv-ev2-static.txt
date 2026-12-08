@@ -1,0 +1,225 @@
+== E-0313 增补（INPUT-FHDRV-EV2）静态探针：FHDRV-EV4 R188 沿留五件定谳 ==
+
+== §0 目标身份 ==
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+.text va=0x6f001000 vsz=0x94ce9a raw=0x400 rsz=0x94d000
+.rdata va=0x6f94e000 vsz=0x20a25a raw=0x94d400 rsz=0x20a400
+.data va=0x6fb59000 vsz=0xa163c raw=0xb57800 rsz=0x5f000
+
+== §1 ①CSelectable 族虚表身份与 slot96(+0x180)/slot104(+0x1a0) 逐帧驱动链 ==
+vt=0x6fa4a118 slots=107 COL=0x6fac29b0 TD=0x6fbada34 RTTI=.?AVCSelectable@@ slot96=0x6f637630 slot104=0x6f637730
+vt=0x6fa4a2ec slots=110 COL=0x6fac2ab8 TD=0x6fbadad4 RTTI=.?AVCItem@@ slot96=0x6f637630 slot104=0x6f637730
+vt=0x6fa4ffbc slots=109 COL=0x6fac97f0 TD=0x6fbb1bc0 RTTI=.?AVCDestructable@@ slot96=0x6f637630 slot104=0x6f637730
+vt=0x6fa4a704 slots=118 COL=0x6fac2c58 TD=0x6fbadc1c RTTI=.?AVCUnit@@ slot96=0x6f67a920 slot104=0x6f680050
+CItem 虚表末 0x6fa4a4a4 紧邻串 @0x6fa4a4a4 = 'ItemShadowFile'（非表名；RTTI 证表名为 .?AVCItem@@）
+  .rdata 引用 0x6f637630 恰 3 站：0x6fa4a298 0x6fa4a46c 0x6fa5013c
+  .rdata 引用 0x6f637730 恰 3 站：0x6fa4a2b8 0x6fa4a48c 0x6fa5015c
+  .rdata 引用 0x6f67a920 恰 1 站：0x6fa4a884
+  .rdata 引用 0x6f680050 恰 1 站：0x6fa4a8a4
+体界钉定：
+  CSelectable::slot96  FUN_6f637630 = [0x6f637630, 0x6f63766a) 58 B（ret 0x28＝10 栈参 SetPosition；调 0x6f635de0 后连调 [vt+0x1a0] @0x6f63765f）
+  CSelectable::slot104 FUN_6f637730 = [0x6f637730, 0x6f6377fd) 205 B（+0x44/+0x48 双圈槽→vt+0xe0→GEAR 0x6f02a2f0→0x6f76f520/540）
+  CUnit::slot96        FUN_6f67a920 = [0x6f67a920, 0x6f67ab54) 564 B（ret 0x28＝10 栈参；两调 [vt+0x1a0] @0x6f67aa5f/0x6f67aa76）
+  CUnit::slot104       FUN_6f680050 = [0x6f680050, 0x6f680219) 457 B（+0x44/+0x278/+0x48 三圈槽→0x6f669ca0/vt+0xe8→0x6f76f520/540/4e0）
+全 .text call/jmp [reg+0x1a0]（slot104）恰 10 站分拣：
+  0x6f0ee999 (宿主 0x6f0ee890): call dword ptr [ecx + 0x1a0] | 异类：D3D8 COM 接口 [ebx+0x584]（2 栈参）
+  0x6f0eecca (宿主 0x6f0eec20): call dword ptr [ecx + 0x1a0] | 异类：D3D8 COM 接口 [edi+0x584]（2 栈参）
+  0x6f0eee3b (宿主 0x6f0eedb0): call dword ptr [ecx + 0x1a0] | 异类：D3D8 COM 接口 [edi+0x584]（2 栈参）
+  0x6f36fc69 (宿主 0x6f36f950): call dword ptr [eax + 0x1a0] | 世界同步体：CDestructable 同步 FUN_6f36f950
+  0x6f37026b (宿主 0x6f370160): call dword ptr [eax + 0x1a0] | 世界同步体：CItem 同步 FUN_6f370160
+  0x6f370a65 (宿主 0x6f370920): call dword ptr [eax + 0x1a0] | 世界同步体：CUnit 同步 FUN_6f370920
+  0x6f470a9e (宿主 0x6f470a60): call dword ptr [eax + 0x1a0] | 异类：CAbility 链对象（返 bool 测 test eax,eax）
+  0x6f63765f (宿主 0x6f637630): call dword ptr [eax + 0x1a0] | slot96 自调：CSelectable::slot96 FUN_6f637630
+  0x6f67aa5f (宿主 0x6f67a920): call dword ptr [eax + 0x1a0] | slot96 自调：CUnit::slot96 FUN_6f67a920 #1
+  0x6f67aa76 (宿主 0x6f67a920): call dword ptr [eax + 0x1a0] | slot96 自调：CUnit::slot96 FUN_6f67a920 #2
+逐帧主链定谳（世界渲染/帧宿主 slot11 域，非 slot10 输入域）：
+  CWorldFrameWar3::slot11 FUN_6f368480 (vt 0x6f98dcd0[11]@0x6f98dcfc)
+    -> @0x6f36884c (唯一 E8) FUN_6f368e90（场景对象批量同步主循环，5 路 4CC 分拣入 [wf+0x5a4..+0x5f8] 六待刷数组，循环完毕清零）
+      4CC getter 0x6f6a4440 -> 0x2b773364 (d3w+) [CDestructable]
+      4CC getter 0x6f667470 -> 0x2b773375 (u3w+) [CUnit]
+      4CC getter 0x6f63a8d0 -> 0x6974656d (meti) [CItem]
+      4CC getter 0x6f6bb1a0 -> 0x2b454950 (PIE+) [PIE+ (CEffectImagePos)]
+      4CC getter 0x6f6bd090 -> 0x2b776768 (hgw+) [CGhostImage]
+    -> [wf+0x5a4/+0x5a8] Unit 队  @0x6f3691db 0x6f36f2c0 -> @0x6f36f2c3 FUN_6f370920 -> @0x6f370a65 [vt+0x1a0] (CUnit::slot104)
+    -> [wf+0x5b4/+0x5b8] Destr 队 @0x6f3691fe 0x6f362900 -> @0x6f362903 FUN_6f36f950 -> @0x6f36fc69 [vt+0x1a0] (CDestructable::slot104)
+    -> [wf+0x5c4/+0x5c8] Item 队  @0x6f36924e 0x6f366d60 -> @0x6f366d63 FUN_6f370160 -> @0x6f37026b [vt+0x1a0] (CItem::slot104)
+  事件/位置变更旁路：
+    Unit:  0x6f358580 -> 0x6f361590 -> @0x6f361649 FUN_6f370920（触发源含 CUnit::slot96/16/107、CGhostImage、金矿/重生能力）
+    Destr: 0x6f3584e0 -> 0x6f3613d0 -> @0x6f361480 FUN_6f36f950（触发源含 0x6f6a3650 创建/复活链）
+    Item:  0x6f358520 -> 0x6f361510 -> @0x6f361575 FUN_6f370160（触发源 CItem::slot107 0x6f63b4e0）
+全 .text call/jmp [reg+0x180]（slot96）恰 41 站：39 站为 10 栈参 CSelectable/CUnit::SetPosition，2 站为异类（0x6f46e2eb 3 参 CAbility +0x17c==0x2b 门；0x6f756fca 1 参）
+
+== §2 ②FUN_6f372590 读取方与 hover 事件序、FUN_6f210b30 体级、0x6f35edb0 宿主 ==
+FUN_6f372590 读取方：.rdata 唯一站 0x6f98e110 ＝ .?AVCSelectMode@@ (vt=0x6f98e0ec, 11 槽) slot9 (+0x24) 模式激活回调
+  对称注销槽：CSelectMode::slot10 (+0x28) ＝ FUN_6f373400（230 B，调用 0x6f056e00 注销 wf 上 0x1a0066/0x1a0067）
+  FUN_6f372590（142 B）全序：FUN_6f34f3a0(0,0)→[bar+0x90]=1＋bar->vt+0x68→FUN_6f362120→[wf+0x1c0] 门（0x6f369810 / 0x6f36d230+0x6f36c240）→wf->vt+8 注册 0x1a0066/0x1a0067（@0x6f3725fa/0x6f37260c）→call FUN_6f36f210（@0x6f372611，按缓存鼠标坐标重跑拾取）→ret 1
+四事件类 RTTI 钉定（连排 vt，各由对应 ctor 写 [ecx]）：
+  vt=0x6f98ddf8 COL=0x6fa86d7c TD=0x6fb8dafc RTTI=.?AVCGhostSpriteClickEvent@@   | ctor 0x6f35edb0 (0x1a0065)
+  vt=0x6f98de04 COL=0x6fa86dd4 TD=0x6fb8db24 RTTI=.?AVCSpriteTrackEvent@@        | ctor 0x6f35eea0 (0x1a0066)
+  vt=0x6f98de10 COL=0x6fa86e2c TD=0x6fb8db44 RTTI=.?AVCGhostSpriteTrackEvent@@   | ctor 0x6f35ee00 (0x1a0067)
+  vt=0x6f98de1c COL=0x6fa86e88 TD=0x6fb8db6c RTTI=.?AVCTrackableTrackEvent@@     | ctor 0x6f35ef60 (0x1a006a)
+hover 事件序（0x1a0066 恰 13 站 / 0x1a0067 恰 12 站 / 0x1a006a 恰 2 站）：
+  注册/注销对称对（均挂 CWorldFrameWar3 [CGameUI+0x3bc] 事件表）：
+    1. CGameUI ctor 0x6f349fa0 (@0x6f34b6af/ca)：初始为 CSelectMode ([+0x214]) 注册 0x1a0066/0x1a0067，再调 FUN_6f356ac0 激活
+    2. CSelectMode (vt 0x6f98e0ec)：slot9 FUN_6f372590 注册＋重拾取 / slot10 FUN_6f373400 注销；slot3 跳表 0x6f3757ec：0x1a0066→0x6f3775c0、0x1a0067→0x6f375a60
+    3. CTargetMode (vt 0x6f98be80)：slot9 0x6f38c070 (@0x6f38c4a3/bf 兼写 [wf+0x1c4]=1) 注册 / slot10 0x6f390c40 (@0x6f390c64/71) 注销；slot3 跳表 0x6f3a0a80：0x1a0066→0x6f3a5e40、0x1a0067→0x6f3a1620
+    4. CBuildMode  (vt 0x6f99556c)：激活子体 0x6f3c33e0 (@0x6f3c3445/62) 注册 / slot9 0x6f3c2a90 (@0x6f3c2b59/6a) 注销；slot3 跳表 0x6f3c2cfc：0x1a0066→0x6f3c3210、0x1a0067→0x6f3c2e80
+  发送方：①FUN_6f36ec40（每帧/重拾取变更时：旧离场 [+0x34]=0 先于新入场 [+0x34]=1，按实体型发 0x1a0066/0x1a0067 经 wf->slot4 或 0x1a006a 经 FUN_6f210b30）；②FUN_6f36c240（清当前 hover 并发离场 0x1a0066 [+0x34]=0，@0x6f36c28e/a7/f3）
+FUN_6f210b30（127 B）体级定谳（勘误：非 R188 所记「事件 ctor D」，实为 CTrackable::OnTrack 事件转发器）：
+  全镜像 E8 恰 2 站：0x6f36f0f4 (FUN_6f36ec40 经 ctor C 0x6f35ef60 构造 0x1a006a 后直调) / 0x6f222712 (CTrackable::slot3 FUN_6f2226f0, vt 0x6f971318[3] 遇 tag 0x1a006a 分派)
+  体全序：cmp [arg0+0x34],0（入场门 @0x6f210b5b）==0 退→push 0x80208; call 0x6f0566d0（订阅门 @0x6f210b61/66）==0 退→构造栈 CEvent（vt=0x6f952160 .?AVCEvent@@, +4=0, +8=0x80208=EVENT_GAME_TRACKABLE_TRACK, +0xc=0）→call [this_vt+0x10]（slot4 fire @0x6f210b9a）→ret 4
+  0x6f210b30  55                     push ebp
+  0x6f210b31  8bec                   mov ebp, esp
+  0x6f210b33  6aff                   push -1
+  0x6f210b35  68d8358c6f             push 0x6f8c35d8
+  0x6f210b3a  64a100000000           mov eax, dword ptr fs:[0]
+  0x6f210b40  50                     push eax
+  0x6f210b41  83ec10                 sub esp, 0x10
+  0x6f210b44  56                     push esi
+  0x6f210b45  a174a7b66f             mov eax, dword ptr [0x6fb6a774]
+  0x6f210b4a  33c5                   xor eax, ebp
+  0x6f210b4c  50                     push eax
+  0x6f210b4d  8d45f4                 lea eax, [ebp - 0xc]
+  0x6f210b50  64a300000000           mov dword ptr fs:[0], eax
+  0x6f210b56  8bf1                   mov esi, ecx
+  0x6f210b58  8b4508                 mov eax, dword ptr [ebp + 8]
+  0x6f210b5b  83783400               cmp dword ptr [eax + 0x34], 0
+  0x6f210b5f  743c                   je 0x6f210b9d
+  0x6f210b61  6808020800             push 0x80208
+  0x6f210b66  e8655be4ff             call 0x6f0566d0
+  0x6f210b6b  85c0                   test eax, eax
+  0x6f210b6d  742e                   je 0x6f210b9d
+  0x6f210b6f  c745e800000000         mov dword ptr [ebp - 0x18], 0
+  0x6f210b76  c745e46021956f         mov dword ptr [ebp - 0x1c], 0x6f952160
+  0x6f210b7d  c745ec08020800         mov dword ptr [ebp - 0x14], 0x80208
+  0x6f210b84  c745f000000000         mov dword ptr [ebp - 0x10], 0
+  0x6f210b8b  8b06                   mov eax, dword ptr [esi]
+  0x6f210b8d  8d4de4                 lea ecx, [ebp - 0x1c]
+  0x6f210b90  51                     push ecx
+  0x6f210b91  8bce                   mov ecx, esi
+  0x6f210b93  c745fc00000000         mov dword ptr [ebp - 4], 0
+  0x6f210b9a  ff5010                 call dword ptr [eax + 0x10]
+  0x6f210b9d  8b4df4                 mov ecx, dword ptr [ebp - 0xc]
+  0x6f210ba0  64890d00000000         mov dword ptr fs:[0], ecx
+  0x6f210ba7  59                     pop ecx
+  0x6f210ba8  5e                     pop esi
+  0x6f210ba9  8be5                   mov esp, ebp
+  0x6f210bab  5d                     pop ebp
+  0x6f210bac  c20400                 ret 4
+泛用事件 ctor 0x6f35edb0（70 B）：全镜像 E8 恰 1 站 = 0x6f367f6e ∈ CWorldFrameWar3::slot14 FUN_6f367c70（0x1a0065 CGhostSpriteClickEvent 构造臂；E-0335 增补三互证）
+
+== §3 ③vt 0x6f956574 (CMouseEvent) 与 CFrame 族 slot46/slot48 全普查 ==
+vt 0x6f956574：COL=0x6fa6d008 TD=0x6fb7b6d4 RTTI=.?AVCMouseEvent@@，恰 2 槽：slot0=0x6f031fb0 / slot1=0x6f058930（scalar deleting dtor，复位 vt=0x6f95214c .?AVTRefCnt@@）
+  勘正（R188 §D）：FUN_6f0996e0 @0x6f099748/4f 写入 [ebp-0x1c]/[ebp-0x20] 的 0x3f000000 ＝ IEEE f32 0.5f（非 R188 所记 1.0f；同见 CMouseEvent 默认构造 FUN_6f097220）
+  FUN_6f097310（86 B）：12 dword (0x30 B) 布局输出结构体清零
+  FUN_6f097f10（56 B）：CMouseEvent::operator=（拷贝 +0x04..+0x30 全部 12 dword，保持 +0x00 vt 不变，ret 4）
+CFrame 族 157 张虚表（slot9=0x6f099210）slot46/slot48 穷尽普查：
+  slot46 (+0xb8) 恰 4 种实现：
+    0x6f0a20f0 (154 张，CFrame 基体 374 B，EV2 §A 已档)
+    0x6f09b950 (1 张，CLayer 0x6f95a5c0)：5 B `xor eax,eax; ret 8`（恒返 0）
+    0x6f2d72d0 (1 张，CModelCinematic 0x6f984bbc)：9 B thunk `jmp 0x6f0a20f0`
+    0x6f3a2c80 (1 张，CPortraitButton 0x6f9922fc)：9 B thunk `jmp 0x6f0a20f0`
+  slot48 (+0xc0) 恰 2 种实现：
+    0x6f09b940 (156 张，空桩)：5 B `xor eax,eax; ret 4`
+    0x6f0a3d00 (1 张，CScrollFrame 0x6f95a9d4，唯一实装)：30 B（[0x6f0a3d00, 0x6f0a3d20) 无 int3 紧邻 CScrollFrame::slot10 0x6f0a3d20）
+  0x6f0a3d00  55                     push ebp
+  0x6f0a3d01  8bec                   mov ebp, esp
+  0x6f0a3d03  8b5508                 mov edx, dword ptr [ebp + 8]
+  0x6f0a3d06  8b8168010000           mov eax, dword ptr [ecx + 0x168]
+  0x6f0a3d0c  8902                   mov dword ptr [edx], eax
+  0x6f0a3d0e  8b816c010000           mov eax, dword ptr [ecx + 0x16c]
+  0x6f0a3d14  894204                 mov dword ptr [edx + 4], eax
+  0x6f0a3d17  b801000000             mov eax, 1
+  0x6f0a3d1c  5d                     pop ebp
+  0x6f0a3d1d  c20400                 ret 4
+
+== §4 ④0x6fb66308 鼠标事件镜像域全字段（52 B 静态 CMouseEvent） ==
+  +0x00 (0x6fb66308) init=0x6f956574  vtable     | CMouseEvent vt 0x6f956574（ca 拷贝保持不动；CRT atexit 0x6f943b00 复位 TRefCnt vt 0x6f95214c）
+  +0x04 (0x6fb6630c) init=0x00000000  ref_count  | TRefCnt 引用计数（ca 拷 [edx+0x04]）
+  +0x08 (0x6fb66310) init=0xffffffff  event_id   | 事件码（初值 -1；ca 拷 [edx+0x08]=0x400500ca）
+  +0x0c (0x6fb66314) init=0x00000000  source     | 事件源/发送者指针（ca 拷 [edx+0x0c]）
+  +0x10 (0x6fb66318) init=0x00000000  raw_f0     | FUN_6f058560 ← [os_pkt+0x00]（ca movdqu +0x10..+0x1c 第一组）
+  +0x14 (0x6fb6631c) init=0x00000000  btn_mask   | 按键/兴趣掩码 ← [os_pkt+0x04]（c8/c9/slot14 读 [ev+0x14]）
+  +0x18 (0x6fb66320) init=0x00000000  btn_state  | 当前按键态位图 ← [os_pkt+0x08]（c8 守卫/c9 释放门读 [ev+0x18]）
+  +0x1c (0x6fb66324) init=0x00000000  raw_f3     | FUN_6f058560 ← [os_pkt+0x0c]
+  +0x20 (0x6fb66328) init=0x00000000  raw_f4     | FUN_6f058560 ← [os_pkt+0x10]（ca movdqu +0x20..+0x2c 第二组）
+  +0x24 (0x6fb6632c) init=0x3f000000  ui_x       | UI 归一化 X = os_x * 0.8f（FUN_6f78a2d0 [0x6f97b49c]=0x3f4ccccd；初值 0.5f=0x3f000000）
+  +0x28 (0x6fb66330) init=0x3f000000  ui_y       | UI 归一化 Y = os_y * 0.6f（FUN_6f78a2d0 [0x6f97b498]=0x3f19999a；初值 0.5f=0x3f000000）
+  +0x2c (0x6fb66334) init=0x00000000  raw_f7     | FUN_6f058560 ← [os_pkt+0x1c]
+  +0x30 (0x6fb66338) init=0x00000000  raw_f8     | FUN_6f058560 ← [os_pkt+0x20]（ca 尾 mov +0x30；slot14 读 [ev+0x30]）
+全 .text 对 [0x6fb66308, 0x6fb6633c) 恰 8 处引用：
+  +0x00 (0x6fb66308) imm@0x6f09bf37 ∈ 0x6f09be30
+  +0x00 (0x6fb66308) imm@0x6f943b02 ∈ 0x6f943b00
+  +0x04 (0x6fb6630c) imm@0x6f09bc20 ∈ 0x6f09bc10
+  +0x08 (0x6fb66310) imm@0x6f09bc28 ∈ 0x6f09bc10
+  +0x0c (0x6fb66314) imm@0x6f09bc30 ∈ 0x6f09bc10
+  +0x10 (0x6fb66318) imm@0x6f09bc3d ∈ 0x6f09bc10
+  +0x20 (0x6fb66328) imm@0x6f09bc4a ∈ 0x6f09bc10
+  +0x30 (0x6fb66338) imm@0x6f09bc52 ∈ 0x6f09bc10
+结论：唯一写方＝FUN_6f09bc10（ca 移动臂，整拷 +0x04..+0x30 12 dword）；c8/c9/cb/cc/cd 臂均零写镜像域；唯一读传址＝FUN_6f09be30 @0x6f09bf36；CRT atexit 0x6f002bf0→0x6f943b00 仅写 +0x00 vt
+
+== §5 ⑤FUN_6f36ec40 result==1/2/else 业务名与三路实体分流（勘正 E-0335/R188） ==
+FUN_6f3655d0 返回值装配尾段 [0x6f3667c1, 0x6f36683a) 字节钉定（值域严格 {0, 1, 2}，无 3）：
+  入口：[esp+0x70]=req_sprite (cursor_info[0]&1)、[esp+0x7c]=req_terrain (cursor_info[0]&2)、ecx=pick_terrain (0/1)
+  路径①（双请求且无命中）→ 0x6f3667e0 返 0 (NoHit)
+  路径②（双请求有命中）→ 0x6f3667f7 `setne al; inc eax` → ecx==0 返 1 (SpriteHit)、ecx==1 返 2 (TerrainHit)
+  路径③（仅请求 Sprite）→ 0x6f366805 ecx==0 时 `lea eax,[ecx+1]` 返 1，否则返 0
+  路径④（仅请求 Terrain）→ 0x6f366812 ecx!=0 时 `cmovne eax,2` 返 2，否则返 0
+  仅 result==1（`dec ecx; jne` @0x6f36681c）写 [cursor_info+8] (cursor_info[2]) = 命中实体条目
+  0x6f3667c1  b901000000             mov ecx, 1
+  0x6f3667c6  eb02                   jmp 0x6f3667ca
+  0x6f3667c8  33c9                   xor ecx, ecx
+  0x6f3667ca  33c0                   xor eax, eax
+  0x6f3667cc  39442470               cmp dword ptr [esp + 0x70], eax
+  0x6f3667d0  7438                   je 0x6f36680a
+  0x6f3667d2  3944247c               cmp dword ptr [esp + 0x7c], eax
+  0x6f3667d6  7429                   je 0x6f366801
+  0x6f3667d8  85ff                   test edi, edi
+  0x6f3667da  751b                   jne 0x6f3667f7
+  0x6f3667dc  85d2                   test edx, edx
+  0x6f3667de  7517                   jne 0x6f3667f7
+  0x6f3667e0  8b8c24c8000000         mov ecx, dword ptr [esp + 0xc8]
+  0x6f3667e7  64890d00000000         mov dword ptr fs:[0], ecx
+  0x6f3667ee  59                     pop ecx
+  0x6f3667ef  5f                     pop edi
+  0x6f3667f0  5e                     pop esi
+  0x6f3667f1  8be5                   mov esp, ebp
+  0x6f3667f3  5d                     pop ebp
+  0x6f3667f4  c21400                 ret 0x14
+  0x6f3667f7  33c0                   xor eax, eax
+  0x6f3667f9  85c9                   test ecx, ecx
+  0x6f3667fb  0f95c0                 setne al
+  0x6f3667fe  40                     inc eax
+  0x6f3667ff  eb19                   jmp 0x6f36681a
+  0x6f366801  85c9                   test ecx, ecx
+  0x6f366803  7515                   jne 0x6f36681a
+  0x6f366805  8d4101                 lea eax, [ecx + 1]
+  0x6f366808  eb10                   jmp 0x6f36681a
+  0x6f36680a  3944247c               cmp dword ptr [esp + 0x7c], eax
+  0x6f36680e  740a                   je 0x6f36681a
+  0x6f366810  85c9                   test ecx, ecx
+  0x6f366812  ba02000000             mov edx, 2
+  0x6f366817  0f45c2                 cmovne eax, edx
+  0x6f36681a  8bc8                   mov ecx, eax
+  0x6f36681c  49                     dec ecx
+  0x6f36681d  7507                   jne 0x6f366826
+  0x6f36681f  8b4c241c               mov ecx, dword ptr [esp + 0x1c]
+  0x6f366823  894e08                 mov dword ptr [esi + 8], ecx
+  0x6f366826  8b8c24c8000000         mov ecx, dword ptr [esp + 0xc8]
+  0x6f36682d  64890d00000000         mov dword ptr fs:[0], ecx
+  0x6f366834  59                     pop ecx
+  0x6f366835  5f                     pop edi
+  0x6f366836  5e                     pop esi
+  0x6f366837  8be5                   mov esp, ebp
+  0x6f366839  5d                     pop ebp
+FUN_6f36ec40 三分支业务名终裁（勘正 E-0335/R188 旧标签「命令卡按钮/世界拖选」＋勘正 R188「u/v 零哨兵」）：
+  result == 1 (@0x6f36f07d) ＝ SpriteHit（3D 世界精灵/实体命中）：[ebp-0x44] (cursor_info[3]) ≠ [wf+0x244] 时置 changed/enter=1, return=1；旧非空则 leave=1
+  result == 2 (@0x6f36f06a) ＝ TerrainHit（3D 世界地形/地面命中）：置 return=1；若旧 [wf+0x244] 非空则 leave=1（发离场并清空）
+  else / 0    (@0x6f36ef20) ＝ NoHit（未命中世界：视口外/y>=0.577/门关/无交点）：return=0；旧非空或 [wf+0x1c4]!=0 时释放旧柄并清 [wf+0x240/0x244]，且仅当 [wf+0x1c4]==0 才置 leave=1（门翻转后首次无命中静默清旧不重发离场）
+  三路实体分流（编译器复用入参栈槽 [ebp+8]/[ebp+0xc] 存动态类型转换结果，非 u/v 零哨兵）：
+    1. @0x6f36ef81 `lea ecx,[ebp+8]; call FUN_6f1fdaa0([ebp-0x44])`（测 4CC '+wgh' 0x2b776768 = CGhostImage）≠0 → FUN_6f35ee00 构造 0x1a0067 CGhostSpriteTrackEvent，经 wf->slot4 fire（先离场 +0x34=0 后入场 +0x34=1）
+    2. @0x6f36ef9a `lea ecx,[ebp+0xc]; call FUN_6f1d5020([ebp-0x44])`（测 4CC '+trk' 0x2b74726b = CTrackable）≠0 → enter 时 FUN_6f35ef60 构造 0x1a006a CTrackableTrackEvent，调 FUN_6f210b30 (CTrackable::OnTrack) 触发 0x80208 EVENT_GAME_TRACKABLE_TRACK
+    3. 二者皆 0（普通世界实体：单位/物品/可破坏物等）→ FUN_6f35eea0(0x1a0066) 构造 0x1a0066 CSpriteTrackEvent，经 wf->slot4 fire（先离场 +0x34=0 后入场 +0x34=1）
+  互证 CWorldFrameWar3::slot14 (FUN_6f367c70)：同样调 FUN_6f366950 → result==1 经 FUN_6f1fdaa0('+wgh') 分流 0x1a0065 CGhostSpriteClickEvent (0x6f35edb0) / 0x1a0064 CSpriteClickEvent；result==2 发 0x1a0068 地面点击事件
+
+checks: 95 / 95
