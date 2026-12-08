@@ -1,0 +1,428 @@
+//! 0xa0 叠层槽 → 绘制提交记录（E-0300 增补（SPLAT-EV）F／G 节＋增补十 A／B 设备态消费·
+//! SPLAT-W3 窗 2026-12-08；**首交付范围＝层 7／case 9／class 1**；零新 REA job）。
+//!
+//! # 证据契约
+//!
+//! 本层把「已刷新的合法槽」（[`crate::render::terrain_cliff_fallback::FallbackObject`]，
+//! 走查器 `FUN_6f7414b0` 帧前更新完毕）转成**逐槽绘制提交记录**：位置／法线／UV／逐顶点色
+//! 或常量色／纹理身份／索引＋设备态。绘制接入只用已核证的深度·混合·采样条件；采样面
+//! 未闭＝**不开 GPU 栅格化 pass**（缺口与原版地址见模块尾「未闭状态」）。
+//!
+//! | 面 | 式 | 锚 |
+//! |---|---|---|
+//! | 提交集合 | 槽过门 `FUN_6f737400(类号,子模式)` 后逐槽 `FUN_6f737310`（V6 发射序：格式 (0,3)→顶点流→`FUN_6f704950`→`FUN_6f0e3520(4)`→`FUN_6f0e3670`） | [`SplatDraw`] |
+//! | 顶点流 | `VertexStream::fallback(count=[+0x54], per_vertex_color)`——色数 `[+0x84]==[+0x54]`⇒stride 4，否则 stride 0（勘误②） | [`SplatDraw::stream`] |
+//! | 色带 | 逐顶点＝`[+0x88]` 色数组（`FUN_6f741330` 已填）；常量＝`FUN_6f7261d0` 出参（非影支 `[+0x48]` 直返；影支 `FUN_6f63e110(edx 链载, [宿主+0x2fc] 雾色)`） | [`SplatColorBand`] |
+//! | 设备态 | 类号表 `state=CLASS_STATE[类+6·bit9]`／`fmt=CLASS_FMT[类]`（0x6fa585a0／0x6fa585d0）；六位生效 `base&~record`（base=0x7f）＝bit0 Lighting／bit1 Fog／bit2 DepthFunc(LEQUAL·ALWAYS)／bit3 DepthMask／bit4 CullFace／bit5 DrawBuffer(BACK·FRONT) | [`SplatDeviceState`] |
+//! | 混合／alpha | 混合档 `ctx+0x3a0`＝2 ⇒ `BLEND_TABLE[2]={SRC_ALPHA,ONE_MINUS_SRC_ALPHA}`＋`ALPHAREF_TABLE[2]=4`⇒`GL_GEQUAL(4/255)`；`glBlendEquation` 未导入⇒恒 `GL_FUNC_ADD` | [`SplatDeviceState::blend_src`] |
+//! | 图元 | `FUN_6f0e3520(4,…)`⇒内部 mode 4⇒`GL_TRIANGLE_STRIP`；u16 索引 `[+0x94]` 数／`[+0x98]` 指 | [`SplatDeviceState::draw_mode`] |
+//!
+//! class 1（选圈）生效态：`state=0x9` ⇒ **Lighting OFF／Fog ON／LEQUAL／DepthMask OFF／
+//! Cull ON／DrawBuffer BACK**（增补十 B「回退各类生效态」行；全部回退类一律禁深写）。
+//!
+//! # 未闭状态（不猜不造；GPU 栅格化 pass 因此不开）
+//!
+//! 1. **采样（wrap/clamp）装载侧**：0xa0 槽纹理安装 `FUN_6f73ca20` 之下的纹理对象参数站
+//!    未取证（e0300 增补 J 节③沿留；UV 可越出 `[0,1]` 至多一格＝越出采样语义同源）；
+//! 2. **纹理单元模式**：回退路单元 mode 源 `FUN_6f0eb230`／`FUN_6f0e5220(record)` 未逐
+//!    （投影路显式 `GL_MODULATE`＝`PROJECTION_UNIT_MODE`，回退路无对应已证值）；
+//! 3. **逐顶点色数组的 GL 类型/分量序**：`FUN_6f0f1370`（GL 顶点流设置体）按 `ctx+0x228`
+//!    选颜色数组，`glColorPointer` 的 type/size 未逐；产品 dword 内存序（B,G,R,A）与 GL
+//!    期望分量序之间的映射未定（E-0305 四分量序「原序 (B,G,R,A)」为相邻域旁证，不作本面依据）；
+//! 4. **雾参数**：bit1 `GL_FOG` 已证开启，但 fog mode／start／end 施加体不在本面（雾色
+//!    `[宿主+0x2fc]` 已登记，参数站未取）；
+//! 5. **alpha test 承载**：`GL_ALPHA_TEST`＋`GEQUAL(4/255)` 已证，wgpu 无固定 alpha test，
+//!    等价承载（片元着色器 discard）属实现选择、非引擎状态——未落即不宣称等价。
+//!
+//! 上述缺口一律**不**以缺省值补：本层只交付 CPU 侧提交数据，帧入口可断言其全部字段。
+
+use crate::render::terrain_cliff_device::{VertexFormat, VertexStream};
+use crate::render::terrain_cliff_fallback::constant_color::constant_color;
+use crate::render::terrain_cliff_fallback::{FallbackObject, SLOT_ACTIVE};
+use crate::render::terrain_cliff_glstate::{
+    fallback_class, FallbackClass, ALPHAREF_TABLE, BLEND_MODE_COUNT, BLEND_TABLE,
+    FALLBACK_BLEND_MODE, FALLBACK_DRAW_MODE,
+};
+use crate::render::terrain_cliff_model::TextureKey;
+
+/// 绘制流的常量色核（`FUN_6f7261d0`；值面见 [`crate::render::terrain_cliff_fallback::
+/// constant_color`]）。
+pub const FN_CONSTANT_COLOR: u32 = 0x6f72_61d0;
+/// 回退绘制流（`FUN_6f737310`；V6 发射序）。
+pub const FN_FALLBACK_DRAW: u32 = 0x6f73_7310;
+/// 回退门（`FUN_6f737400`；槽过滤序）。
+pub const FN_FALLBACK: u32 = 0x6f73_7400;
+/// 顶点流格式 A／B 设体（`FUN_6f0e38e0`／`FUN_6f0e38d0`；格式 (0,3)）。
+pub const FN_SET_FORMAT_A: u32 = 0x6f0e_38e0;
+/// 顶点流格式 B 设体。
+pub const FN_SET_FORMAT_B: u32 = 0x6f0e_38d0;
+/// 顶点流发射（`FUN_6f0e35b0`；ECX=顶点数、EDX=位置指针）。
+pub const FN_EMIT_STREAM: u32 = 0x6f0e_35b0;
+/// 索引绘制（`FUN_6f0e3520(mode=4)`⇒`GL_TRIANGLE_STRIP`）。
+pub const FN_DRAW_INDEXED_RAW: u32 = 0x6f0e_3520;
+/// 结束批发射（`FUN_6f0e3670`）。
+pub const FN_END_BATCH: u32 = 0x6f0e_3670;
+/// 纹理绑定（`FUN_6f704950(值,EDX=state,fmt)`）。
+pub const FN_BIND_TEXTURE: u32 = 0x6f70_4950;
+/// 类号 state 表基址（两行×6 类）。
+pub const CLASS_STATE_VA: u32 = 0x6fa5_85a0;
+/// 类号 fmt 表基址。
+pub const CLASS_FMT_VA: u32 = 0x6fa5_85d0;
+/// 混合 SRC 因子表基址（6 项）。
+pub const BLEND_SRC_VA: u32 = 0x6fb6_6c30;
+/// 混合 DST 因子表基址（6 项）。
+pub const BLEND_DST_VA: u32 = 0x6fb6_6c48;
+/// alpha 参考表基址（6 项）。
+pub const ALPHAREF_VA: u32 = 0x6fb6_6618;
+/// 雾色字段（`[宿主+0x2fc]`；`FUN_6f7261d0` 影支第二操作数）。
+pub const HOST_FOG_COLOR_OFFSET: u32 = 0x2fc;
+
+/// 色带（`FUN_6f737310` 色分支）：逐顶点 stride 4／单常量色 stride 0。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SplatColorBand {
+    /// 逐顶点色：`[+0x84]==[+0x54]`（色数==顶点数）⇒ `[+0x88]` 色数组、stride 4。
+    PerVertex,
+    /// 单常量色：`FUN_6f7261d0` 出参（非影支 `[+0x48]` 直返；影支雾乘）、stride 0。
+    Constant(u32),
+}
+
+impl SplatColorBand {
+    /// 设备侧色步长（4／0）。
+    pub const fn stride(self) -> u32 {
+        match self {
+            Self::PerVertex => 4,
+            Self::Constant(_) => 0,
+        }
+    }
+}
+
+/// 提交被跳过的原因（结构化；不静默造提交）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SplatSkipReason {
+    /// `f&1`（active）未置——空槽/已释放槽。
+    Inactive,
+    /// 类号越表或 bit9 非 0／1（`fallback_class` 无值）。
+    ClassStateUnmapped,
+    /// `+0x4c==0`：纹理未装（`FUN_6f73ca20` 装载败；active 槽契约上不可达）。
+    TextureMissing,
+    /// 顶点数或索引数为 0（未跑索引体／空几何）。
+    GeometryEmpty,
+    /// 数组长度与计数不符（`+0x54`／`+0x94` 与三数组/u16 索引不等）。
+    GeometryInconsistent,
+}
+
+/// 跳过的站槽记录（帧入口可断言「空槽跳过」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SplatDrawSkip {
+    /// 帧层号（`SplatStation::layer`）。
+    pub layer: u8,
+    /// 槽下标（`ctx+0x2cc` 数组序）。
+    pub slot: usize,
+    /// 原因。
+    pub reason: SplatSkipReason,
+}
+
+/// 常量色支的显式输入（`FUN_6f7261d0` 的两操作数——运行期值沿留，不造缺省）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SplatColorInputs {
+    /// `[宿主+0x2fc]` 雾色（影支第二操作数）。
+    pub fog_color: u32,
+    /// 影支 edx＝调用方链携带（G 节字节事实；显式入参，不赋语义）。
+    pub chain_edx: u32,
+}
+
+impl Default for SplatColorInputs {
+    /// 两值皆运行期沿留；缺省＝0（**不**代表引擎值，调用方须显式给）。
+    fn default() -> Self {
+        Self {
+            fog_color: 0,
+            chain_edx: 0,
+        }
+    }
+}
+
+/// 回退绘制的设备态（只装已核证条件；采样面不在内——见模块头「未闭状态」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SplatDeviceState {
+    /// `CLASS_STATE[类+6·bit9]`（绑定块 record 掩码）。
+    pub state: u32,
+    /// `CLASS_FMT[类]`（`FUN_6f704950` 第三实参＝混合档，回退六类全 2）。
+    pub fmt: u32,
+    /// `ctx+0x3a0` 混合档（回退路＝2，同 `fmt`）。
+    pub blend: u32,
+    /// 内部图元 mode（`FUN_6f0e3520(4)`⇒`GL_TRIANGLE_STRIP`）。
+    pub draw_mode: u32,
+    /// bit0 生效：`GL_LIGHTING`。
+    pub lighting: bool,
+    /// bit1 生效：`GL_FOG`。
+    pub fog: bool,
+    /// bit2 生效：`true`⇒`glDepthFunc(GL_LEQUAL)`／`false`⇒`GL_ALWAYS`。
+    pub depth_lequal: bool,
+    /// bit3 生效：`glDepthMask`（class 0/1/2/3/4/5 回退一律 `false`）。
+    pub depth_write: bool,
+    /// bit4 生效：`GL_CULL_FACE`。
+    pub cull_face: bool,
+    /// bit5 生效：`true`⇒`GL_BACK`／`false`⇒`GL_FRONT`。
+    pub draw_buffer_back: bool,
+    /// `BLEND_TABLE[blend].0`（`GL_SRC_ALPHA` 等）。
+    pub blend_src: u32,
+    /// `BLEND_TABLE[blend].1`（`GL_ONE_MINUS_SRC_ALPHA` 等）。
+    pub blend_dst: u32,
+    /// `ALPHAREF_TABLE[blend]`（`glAlphaFunc(GL_GEQUAL, α/255)` 的 α）。
+    pub alpha_ref: u8,
+}
+
+impl SplatDeviceState {
+    /// 由类号表取值（`fallback_class` 出参）装态；`fmt`／`blend` 越表＝`None`。
+    pub fn from_class(class: FallbackClass) -> Option<Self> {
+        let fmt = class.fmt;
+        if fmt as usize >= BLEND_MODE_COUNT {
+            return None;
+        }
+        let blend = FALLBACK_BLEND_MODE;
+        let (blend_src, blend_dst) = *BLEND_TABLE.get(blend as usize)?;
+        Some(Self {
+            state: class.state,
+            fmt,
+            blend,
+            draw_mode: FALLBACK_DRAW_MODE,
+            lighting: class.bits[0],
+            fog: class.bits[1],
+            depth_lequal: class.bits[2],
+            depth_write: class.bits[3],
+            cull_face: class.bits[4],
+            draw_buffer_back: class.bits[5],
+            blend_src,
+            blend_dst,
+            alpha_ref: *ALPHAREF_TABLE.get(blend as usize)?,
+        })
+    }
+}
+
+/// 逐槽绘制提交（几何按借用面给——GPU 资源归调用方持有，本层只组合）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SplatDraw<'a> {
+    /// 帧层号（首交付＝7；`SplatStation::layer`）。
+    pub layer: u8,
+    /// 槽下标（`ctx+0x2cc` 数组序＝引擎逐槽序）。
+    pub slot: usize,
+    /// 类号（`+0`）。
+    pub class: u32,
+    /// 纹理身份（`+0x4c` 对象键）。
+    pub texture: &'a TextureKey,
+    /// 设备态（深度／混合／图元；采样面未闭不在内）。
+    pub device: SplatDeviceState,
+    /// 顶点流格式（`FUN_6f0e38e0(0)`＋`FUN_6f0e38d0(3)`）。
+    pub vertex_format: VertexFormat,
+    /// 顶点流实参（count＝`[+0x54]`、步长族；色步长随色带）。
+    pub stream: VertexStream,
+    /// 色带选择。
+    pub color_band: SplatColorBand,
+    /// 位置（`+0x58`，12B/顶点，世界坐标）。
+    pub positions: &'a [[f32; 3]],
+    /// 法线（`+0x68`，12B/顶点）。
+    pub normals: &'a [[f32; 3]],
+    /// UV0（`+0x78`，8B/顶点）。
+    pub uvs: &'a [[f32; 2]],
+    /// 逐顶点色（`+0x88`；常量色支＝空片）。
+    pub vertex_colors: &'a [u32],
+    /// u16 索引（`+0x98`，数＝`[+0x94]`）。
+    pub indices: &'a [u16],
+}
+
+impl<'a> SplatDraw<'a> {
+    /// 由槽记录装提交（`FUN_6f737310` 的实参面）：active／类号表／纹理／几何四道合法性
+    /// 前置检——不合法＝[`SplatSkipReason`]，不静默造空提交。
+    pub fn from_slot(
+        layer: u8,
+        slot: usize,
+        obj: &'a FallbackObject,
+        colors: SplatColorInputs,
+    ) -> Result<Self, SplatSkipReason> {
+        if obj.flags & SLOT_ACTIVE == 0 {
+            return Err(SplatSkipReason::Inactive);
+        }
+        let class =
+            fallback_class(obj.class, obj.bit9()).ok_or(SplatSkipReason::ClassStateUnmapped)?;
+        let device =
+            SplatDeviceState::from_class(class).ok_or(SplatSkipReason::ClassStateUnmapped)?;
+        let texture = obj
+            .texture
+            .as_ref()
+            .ok_or(SplatSkipReason::TextureMissing)?;
+        if obj.vertex_count == 0 || obj.index_count == 0 {
+            return Err(SplatSkipReason::GeometryEmpty);
+        }
+        let nv = obj.vertex_count as usize;
+        if obj.positions.len() != nv
+            || obj.normals.len() != nv
+            || obj.uvs.len() != nv
+            || obj.indices.len() != obj.index_count as usize
+        {
+            return Err(SplatSkipReason::GeometryInconsistent);
+        }
+        let per_vertex = obj.per_vertex_color();
+        if per_vertex && obj.vertex_colors.len() != nv {
+            return Err(SplatSkipReason::GeometryInconsistent);
+        }
+        let color_band = if per_vertex {
+            SplatColorBand::PerVertex
+        } else {
+            SplatColorBand::Constant(constant_color(
+                obj.color,
+                obj.class,
+                colors.fog_color,
+                colors.chain_edx,
+            ))
+        };
+        Ok(Self {
+            layer,
+            slot,
+            class: obj.class,
+            texture,
+            device,
+            vertex_format: VertexFormat::FALLBACK,
+            stream: VertexStream::fallback(obj.vertex_count, per_vertex),
+            color_band,
+            positions: &obj.positions,
+            normals: &obj.normals,
+            uvs: &obj.uvs,
+            vertex_colors: &obj.vertex_colors,
+            indices: &obj.indices,
+        })
+    }
+
+    /// 顶点数（＝`stream.count`）。
+    pub const fn vertex_count(&self) -> u32 {
+        self.stream.count
+    }
+
+    /// 索引数（`[+0x94]`）。
+    pub fn index_count(&self) -> usize {
+        self.indices.len()
+    }
+
+    /// 拥有型摘要（帧结果面用；纹理身份克隆）。
+    pub fn summary(&self) -> SplatDrawSummary {
+        SplatDrawSummary {
+            layer: self.layer,
+            slot: self.slot,
+            class: self.class,
+            vertex_count: self.vertex_count(),
+            index_count: self.indices.len() as u32,
+            color_band: self.color_band,
+            texture: self.texture.clone(),
+            device: self.device,
+            vertex_format: self.vertex_format,
+        }
+    }
+}
+
+/// 提交摘要（`FrameOutcome` 携带的拥有型记录：层号／槽序／几何计数／色带／纹理身份／设备态）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct SplatDrawSummary {
+    /// 帧层号。
+    pub layer: u8,
+    /// 槽下标。
+    pub slot: usize,
+    /// 类号。
+    pub class: u32,
+    /// 顶点数（`[+0x54]`）。
+    pub vertex_count: u32,
+    /// 索引数（`[+0x94]`）。
+    pub index_count: u32,
+    /// 色带选择（逐顶点／常量值）。
+    pub color_band: SplatColorBand,
+    /// 纹理身份。
+    pub texture: TextureKey,
+    /// 设备态。
+    pub device: SplatDeviceState,
+    /// 顶点流格式。
+    pub vertex_format: VertexFormat,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::render::terrain_cliff_fallback::{index_body, CLASS_SELECTION_CIRCLE};
+
+    fn slot(class: u32) -> FallbackObject {
+        let mut s = FallbackObject {
+            class,
+            flags: SLOT_ACTIVE,
+            texture: Some(TextureKey::DefaultBucket),
+            color: 0x0102_0304,
+            ..FallbackObject::default()
+        };
+        index_body::build(&mut s);
+        s
+    }
+
+    /// class 1 设备态（`state=0x9`）：Lighting OFF／Fog ON／LEQUAL／DepthMask OFF／Cull ON／BACK。
+    #[test]
+    fn class1_device_state() {
+        let s = slot(CLASS_SELECTION_CIRCLE);
+        let d = SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).expect("合法槽");
+        assert_eq!((d.device.state, d.device.fmt, d.device.blend), (0x9, 2, 2));
+        assert!(!d.device.lighting, "bit0 生效＝0（Lighting 关）");
+        assert!(d.device.fog, "bit1 生效＝1（Fog 开）");
+        assert!(d.device.depth_lequal, "bit2 生效＝1（LEQUAL）");
+        assert!(!d.device.depth_write, "bit3 生效＝0（禁深写）");
+        assert!(d.device.cull_face, "bit4 生效＝1（Cull 开）");
+        assert!(d.device.draw_buffer_back, "bit5 生效＝1（BACK）");
+        assert_eq!((d.device.blend_src, d.device.blend_dst), (0x302, 0x303));
+        assert_eq!(d.device.alpha_ref, 4, "ALPHAREF_TABLE[2]=4 ⇒ GEQUAL(4/255)");
+        assert_eq!(d.device.draw_mode, 4, "内部 mode 4 ⇒ GL_TRIANGLE_STRIP");
+        assert_eq!(d.vertex_format, VertexFormat::FALLBACK);
+    }
+
+    /// 色带两向：色数==顶点数⇒逐顶点；否则常量＝`[+0x48]` 直返（class 1 非影支）。
+    #[test]
+    fn color_band_two_ways() {
+        let mut s = slot(CLASS_SELECTION_CIRCLE);
+        let d = SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).expect("合法槽");
+        assert_eq!(d.color_band, SplatColorBand::Constant(0x0102_0304));
+        assert_eq!(d.stream.color_stride, 0);
+        s.color_count = s.vertex_count;
+        s.vertex_colors = vec![0x1122_3344; s.vertex_count as usize];
+        let d = SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).expect("合法槽");
+        assert_eq!(d.color_band, SplatColorBand::PerVertex);
+        assert_eq!(d.stream.color_stride, 4);
+        assert_eq!(d.vertex_colors.len(), s.vertex_count as usize);
+    }
+
+    /// 四道跳过面（active／类号表／纹理／几何）。
+    #[test]
+    fn skip_reasons() {
+        let mut s = slot(CLASS_SELECTION_CIRCLE);
+        s.flags = 0;
+        assert_eq!(
+            SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).unwrap_err(),
+            SplatSkipReason::Inactive
+        );
+        let mut s = slot(7);
+        assert_eq!(
+            SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).unwrap_err(),
+            SplatSkipReason::ClassStateUnmapped
+        );
+        let mut s = slot(CLASS_SELECTION_CIRCLE);
+        s.texture = None;
+        assert_eq!(
+            SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).unwrap_err(),
+            SplatSkipReason::TextureMissing
+        );
+        let mut s = slot(CLASS_SELECTION_CIRCLE);
+        s.index_count = 0;
+        s.indices.clear();
+        assert_eq!(
+            SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).unwrap_err(),
+            SplatSkipReason::GeometryEmpty
+        );
+        let mut s = slot(CLASS_SELECTION_CIRCLE);
+        s.indices.pop();
+        assert_eq!(
+            SplatDraw::from_slot(7, 0, &s, SplatColorInputs::default()).unwrap_err(),
+            SplatSkipReason::GeometryInconsistent
+        );
+    }
+}

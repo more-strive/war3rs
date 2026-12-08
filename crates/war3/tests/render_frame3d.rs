@@ -32,6 +32,7 @@ use war3::render::frame3d::{
     Frame3d, Frame3dError, FrameLayer, FrameOutcome, ModelSlot, RenderFrame, TerrainLayer,
 };
 use war3::render::frame_splat::{SplatFrame, SplatStation};
+use war3::render::splat_draw::SplatColorInputs;
 use war3::render::frameui::{DrawList, DrawQuad};
 use war3::render::model3d::{
     MenuMaterial, MeshPart, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload,
@@ -1060,6 +1061,8 @@ fn empty_frame_clear_only() {
             anim_applied: None,
             world_model_instances: 0,
             splat_stations: Vec::new(),
+            splat_draws: Vec::new(),
+            splat_skips: Vec::new(),
         }
     );
     let expect = [51u8, 102, 153, 255];
@@ -1292,6 +1295,7 @@ fn splat_band_station_order_in_outcome() {
             class3_enabled: false,
             single_slot: Some(i4),
             single_slot_enabled: true,
+            colors: SplatColorInputs::default(),
         }),
     };
     let (_, out) = f3d
@@ -1407,6 +1411,7 @@ fn selection_pool_slot_in_frame_outcome() {
                 class3_enabled: false,
                 single_slot: None,
                 single_slot_enabled: false,
+                colors: SplatColorInputs::default(),
             }),
         }
     }
@@ -1457,5 +1462,207 @@ fn selection_pool_slot_in_frame_outcome() {
             .map(|(_, slots)| slots.clone()),
         Some(vec![idx]),
         "再显示回列站 7"
+    );
+}
+
+/// SPLAT-W3（E-0300 增补（SPLAT-EV）F/G×增补十 A/B）：层 7／case 9／class 1 提交数据
+/// 经**正常 `render_frame` 入口**出帧结果——断言层号、槽序、顶点与索引数、色带选择、
+/// 纹理身份、设备态与空槽跳过；同帧字节与无叠层带逐位相同＝交付面为**提交数据**，
+/// 采样面未闭故无 GPU 栅格化 pass（缺口与原版地址见 `render/splat_draw.rs` 模块头）。
+#[test]
+fn splat_class1_submission_through_render_frame() {
+    use war3::render::terrain_cliff_fallback::{
+        index_body, vertex_color, vertex_fill, walk, CLASS_SELECTION_CIRCLE, SLOT_ACTIVE,
+    };
+    use war3::render::terrain_cliff_model::TextureKey;
+    use war3::render::splat_draw::{SplatColorBand, SplatSkipReason};
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let (_tex, view) = make_target(&device, W, H, format);
+    let mut f3d = Frame3d::new(&device, &queue, format);
+    let empty = empty_hud();
+    let hud_tex: Vec<wgpu::Texture> = vec![];
+
+    // 真实结构：两枚 class 1 槽走建站全契约（A 节）＋一枚纹理未装槽（跳过面）。
+    let mut reg = FallbackRegistry::new();
+    let mut install =
+        |file: &str, _t: u32| -> Option<TextureKey> { Some(TextureKey::Path(file.to_string())) };
+    let idx0 = reg
+        .create_slot(
+            CLASS_SELECTION_CIRCLE,
+            "ReplaceableTextures\\Selection\\SelectionCircleMed",
+            [100.0, 100.0],
+            [50.0, 50.0],
+            [10.0, 10.0, 0.0],
+            &mut install,
+        )
+        .expect("首槽建站");
+    let idx1 = reg
+        .create_slot(
+            CLASS_SELECTION_CIRCLE,
+            "ReplaceableTextures\\Selection\\SelectionCircleMedDotted",
+            [100.0, 100.0],
+            [50.0, 50.0],
+            [266.0, 10.0, 0.0],
+            &mut install,
+        )
+        .expect("次槽建站");
+    assert_eq!((idx0, idx1), (0, 1));
+    let mut bare = FallbackObject {
+        class: CLASS_SELECTION_CIRCLE,
+        // bit1 置：走查器②隐藏支会清位2（f&4 绘制门）——跳过面须走到「合法槽但纹理未装」。
+        flags: SLOT_ACTIVE | SLOT_SHOWN | SLOT_GATE_40,
+        pos: [10.0, 10.0, 0.0],
+        origin_xy: [50.0, 50.0],
+        size_xy: [100.0, 100.0],
+        ..FallbackObject::default()
+    };
+    index_body::build(&mut bare);
+    let bare_idx = reg.clone_append(&bare);
+
+    // 帧前更新（走查器六步）：显式地形（16×16 零高网格）＋可见输入。
+    let grid = {
+        let (cols, rows) = (16u32, 16u32);
+        let mut corners = Vec::new();
+        for _ in 0..=(rows as usize) {
+            for _ in 0..=(cols as usize) {
+                corners.push(vertex_fill::TerrainCorner {
+                    height: 0.0,
+                    water_bits: 0,
+                    special: 0,
+                    normal: [0.0, 0.0, 1.0],
+                });
+            }
+        }
+        vertex_fill::TerrainGrid {
+            cols,
+            rows,
+            x_min: -1024.0,
+            y_min: -1024.0,
+            corners,
+        }
+    };
+    let inputs = walk::WalkInputs {
+        view: walk::SplatView {
+            x0: -2000.0,
+            y0: -2000.0,
+            x1: 2000.0,
+            y1: 2000.0,
+        },
+        grid: &grid,
+        water_level: None,
+        color: vertex_color::ColorInputs {
+            fog_color: 0xff80_8080,
+            chain_edx: 0,
+            fog_at: &|_| 0,
+            water_lut_at: &|_| 0,
+        },
+        block_visible: &|_| true,
+        frustum: &|_| true,
+    };
+    walk::refresh(&mut reg, &inputs);
+    assert_eq!(
+        reg.slot(idx0).unwrap().flags,
+        (CREATE_FLAGS & !war3::render::terrain_cliff_fallback::SLOT_MARKED) | SLOT_VISIBLE,
+        "走查器：填充清脏＋位2 本帧可视"
+    );
+
+    fn frame<'a>(
+        reg: &'a FallbackRegistry,
+        hud: &'a DrawList,
+        hud_tex: &'a [wgpu::Texture],
+    ) -> RenderFrame<'a> {
+        RenderFrame {
+            terrain: TerrainLayer::None,
+            model: ModelSlot::Absent,
+            world_models: None,
+            model_anim_ms: None,
+            hud,
+            hud_textures: hud_tex,
+            camera: None,
+            splats: Some(SplatFrame {
+                registry: reg,
+                // load_flag＝回退门第二析取项显式输入（运行期值沿留）。
+                load_flag: true,
+                ubersplat_gate: false,
+                class3_enabled: false,
+                single_slot: None,
+                single_slot_enabled: false,
+                colors: SplatColorInputs::default(),
+            }),
+        }
+    }
+
+    // 正常入口（提交面）：render_frame＝encode＋submit。
+    let out = f3d
+        .render_frame(&device, &queue, &view, frame(&reg, &empty, &hud_tex), CLEAR)
+        .expect("叠层提交帧合法");
+    assert_eq!(
+        out.splat_draws
+            .iter()
+            .map(|d| (d.layer, d.slot))
+            .collect::<Vec<_>>(),
+        vec![(7, idx0), (7, idx1)],
+        "层号 7（case9 选圈类 1）＋槽序＝引擎逐槽序"
+    );
+    for (k, d) in out.splat_draws.iter().enumerate() {
+        assert_eq!(d.class, CLASS_SELECTION_CIRCLE);
+        assert_eq!(d.vertex_count, 9, "subdiv 2×2 ⇒ 9 顶点");
+        assert_eq!(d.index_count, 16, "V2b 索引数 16");
+        assert_eq!(
+            d.color_band,
+            SplatColorBand::Constant(0xffff_ffff),
+            "无 bit10 ⇒ 常量色＝建站 [+0x48] 初值 0xffffffff（零脏位未被上色站改写）"
+        );
+        assert_eq!(d.device.state, 0x9, "class 1 state=0x9");
+        assert_eq!(d.device.fmt, 2);
+        assert_eq!((d.device.blend_src, d.device.blend_dst), (0x302, 0x303));
+        assert_eq!(d.device.alpha_ref, 4);
+        assert_eq!(d.device.draw_mode, 4);
+        assert!(!d.device.lighting && d.device.fog);
+        assert!(d.device.depth_lequal && !d.device.depth_write);
+        assert!(d.device.cull_face && d.device.draw_buffer_back);
+        let want = if k == 0 {
+            "ReplaceableTextures\\Selection\\SelectionCircleMed"
+        } else {
+            "ReplaceableTextures\\Selection\\SelectionCircleMedDotted"
+        };
+        assert_eq!(d.texture, TextureKey::Path(want.to_string()), "纹理身份＝建站分档键");
+    }
+    // 空槽跳过：纹理未装槽不进提交。
+    assert_eq!(out.splat_skips.len(), 1);
+    assert_eq!(
+        (out.splat_skips[0].layer, out.splat_skips[0].slot),
+        (7, bare_idx)
+    );
+    assert_eq!(
+        out.splat_skips[0].reason,
+        SplatSkipReason::TextureMissing,
+        "纹理未装＝跳过（不静默造空提交）"
+    );
+
+    // 交付面＝提交数据：同帧带/不带叠层带逐位相同（无 GPU 栅格化 pass）。
+    let (with_band, _) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        frame(&reg, &empty, &hud_tex),
+    )
+    .expect("带帧读回");
+    let (without_band, _) = read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame::hud_only(&empty, &hud_tex),
+    )
+    .expect("无带帧读回");
+    assert_eq!(
+        with_band, without_band,
+        "叠层提交数据不入 GPU 呈现（采样/单元模式/色序/雾参数未闭）"
     );
 }

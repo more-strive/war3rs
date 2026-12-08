@@ -24,7 +24,18 @@
 //! `iter_gate`（复用 `fallback_gate` 五门含 `f&4` 本帧可视位）出槽清单——槽清单
 //! 即该帧该站的绘制集合（设备提交表示 [`crate::render::terrain_cliff_fallback::
 //! fallback_calls`] 可独立再导出）。无 GPU 栅格化管线（带不入呈现＝cliff 域旧口径）。
+//!
+//! # 提交数据（SPLAT-W3；层 7／case 9／class 1 首交付）
+//!
+//! [`SplatFrame::submission`] 把站 7（选圈类 1）的槽清单转成逐槽
+//! [`SplatDraw`]（位置/法线/UV/逐顶点色或常量色/纹理身份/索引＋
+//! [`SplatDeviceState`] 已核证深度·混合·图元条件）；不合法槽以
+//! [`SplatDrawSkip`] 记因（active／类号表／纹理／几何四道前置检），不静默造
+//! 空提交。**其余站（19 UberSplat／3·4 影回退／8 类 2／17 类 3／21 单槽站）
+//! 保持各自已登记契约**，本窗只出槽清单、不造提交数据。采样面未闭⇒仍无
+//! GPU 栅格化 pass（缺口与原版地址见 [`crate::render::splat_draw`] 模块头）。
 
+use crate::render::splat_draw::{SplatColorInputs, SplatDraw, SplatDrawSkip};
 use crate::render::terrain_cliff_fallback::{
     FallbackRegistry, CLASS_MARKER_2, CLASS_MARKER_3, CLASS_SELECTION_CIRCLE, CLASS_SHADOW,
     CLASS_UBERSPLAT,
@@ -47,6 +58,9 @@ pub const DISPATCH_FALLBACK_ARMS: [(u8, u32, u32); 6] = [
     (16, 5, 0),
 ];
 
+/// 层 7／case 9／class 1（选圈）——首交付提交面的层号（e0268 增补 B 层号序）。
+pub const LAYER_SELECTION_CLASS1: u8 = 7;
+
 /// 叠层帧站（层号即 [`FRAME_STATION_ORDER`] 中的站；站名＝臂语义）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SplatStation {
@@ -66,6 +80,21 @@ pub enum SplatStation {
     SingleSlot,
 }
 
+impl SplatStation {
+    /// 帧层号（e0268 增补 B `FUN_6f3681c0` push imm8 层号；static S2 序）。
+    pub const fn layer(self) -> u8 {
+        match self {
+            Self::UberSplatClass4 => 19,
+            Self::ShadowFallbackSub1 => 3,
+            Self::MarkerClass2 => 8,
+            Self::MarkerClass3 => 17,
+            Self::ShadowFallbackSub2Water => 4,
+            Self::SelectionClass1 => LAYER_SELECTION_CLASS1,
+            Self::SingleSlot => 21,
+        }
+    }
+}
+
 /// 帧 band 输入（只读 registry＋帧级门显式输入；门源字段见各槽注）。
 pub struct SplatFrame<'a> {
     /// 0xa0 槽表（走查器已在帧前更新本帧可视位）。
@@ -80,6 +109,9 @@ pub struct SplatFrame<'a> {
     pub single_slot: Option<usize>,
     /// 单槽站门＝`[esi+0x2fc]≠0`。
     pub single_slot_enabled: bool,
+    /// 常量色支显式输入（`FUN_6f7261d0` 两操作数：`[宿主+0x2fc]` 雾色／影支 edx 链载——
+    /// 运行期值沿留，帧宿主接线前由调用方显式给；缺省 0 **不**代表引擎值）。
+    pub colors: SplatColorInputs,
 }
 
 /// 该帧该站的绘制集合（站序即发射序；槽序＝`iter_gate` 槽下标序＝引擎逐槽序）。
@@ -142,6 +174,50 @@ impl SplatFrame<'_> {
         if self.single_slot_enabled {
             if let Some(idx) = self.single_slot {
                 out.push((SplatStation::SingleSlot, vec![idx]));
+            }
+        }
+        out
+    }
+}
+
+/// 本帧提交结果（首交付面）：合法槽的逐槽提交＋跳过记录（槽序＝引擎逐槽序）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SplatSubmission<'a> {
+    /// 逐槽提交（按槽下标升序）。
+    pub draws: Vec<SplatDraw<'a>>,
+    /// 跳过记录（合法性前置检失败；不静默造空提交）。
+    pub skips: Vec<SplatDrawSkip>,
+}
+
+impl<'a> SplatFrame<'a> {
+    /// 站 7（层 7／case 9／class 1）的提交清单：门＝`iter_gate(类 1, 0, load_flag)`
+    /// （`f&1` active／类号匹配／`(f&0x40)∨load∨(f&0x20)`／`f&4` 本帧可视——与
+    /// [`Self::emission`] 同门同序）；逐槽 [`SplatDraw::from_slot`] 装提交，不合法
+    /// 落 [`SplatDrawSkip`]。站门恒开（层 7 无帧级门，e0268 增补 B）。
+    ///
+    /// 其余六站保持各自已登记契约（本窗只出槽清单，不造提交数据）。
+    pub fn submission(&self) -> SplatSubmission<'a> {
+        let mut out = SplatSubmission::default();
+        for idx in self
+            .registry
+            .iter_gate(CLASS_SELECTION_CIRCLE, 0, self.load_flag)
+        {
+            match self.registry.slot(idx) {
+                Some(obj) => {
+                    match SplatDraw::from_slot(LAYER_SELECTION_CLASS1, idx, obj, self.colors) {
+                        Ok(draw) => out.draws.push(draw),
+                        Err(reason) => out.skips.push(SplatDrawSkip {
+                            layer: LAYER_SELECTION_CLASS1,
+                            slot: idx,
+                            reason,
+                        }),
+                    }
+                }
+                None => out.skips.push(SplatDrawSkip {
+                    layer: LAYER_SELECTION_CLASS1,
+                    slot: idx,
+                    reason: crate::render::splat_draw::SplatSkipReason::Inactive,
+                }),
             }
         }
         out

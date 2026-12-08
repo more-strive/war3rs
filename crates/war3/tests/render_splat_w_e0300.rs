@@ -29,12 +29,16 @@
 use war3::game_input::selection::{SelectionMember, SelectionSnapshot};
 use war3::render::frame_splat::{
     SplatFrame, SplatStation, StationEmission, DISPATCH_FALLBACK_ARMS, FRAME_STATION_ORDER,
+    LAYER_SELECTION_CLASS1,
+};
+use war3::render::splat_draw::{
+    SplatColorBand, SplatColorInputs, SplatSkipReason,
 };
 use war3::render::selection_circle::{
     CircleColor, RelationColors, SelectionCircleConfig, SelectionCirclePool, SelectionCircles,
     ShapeProfile, ShowInput,
 };
-use war3::render::terrain_cliff_device::DeviceCall;
+use war3::render::terrain_cliff_device::{DeviceCall, VertexFormat};
 use war3::render::terrain_cliff_fallback::{
     constant_color, fallback_calls, index_body, vertex_color, vertex_fill, walk, FallbackObject,
     FallbackRegistry, CLASS_MARKER_2, CLASS_MARKER_3, CLASS_SELECTION_CIRCLE, CLASS_SHADOW,
@@ -1270,6 +1274,7 @@ fn splat_w2_frame_station_order() {
         class3_enabled: true,
         single_slot: Some(i4),
         single_slot_enabled: true,
+        colors: SplatColorInputs::default(),
     };
     let em: StationEmission = frame.emission();
     assert_eq!(
@@ -1293,6 +1298,7 @@ fn splat_w2_frame_station_order() {
         class3_enabled: false,
         single_slot: None,
         single_slot_enabled: false,
+        colors: SplatColorInputs::default(),
     };
     let em2 = gated.emission();
     assert_eq!(
@@ -1487,6 +1493,7 @@ fn selection_pool_slot_enters_station7() {
         class3_enabled: false,
         single_slot: None,
         single_slot_enabled: false,
+        colors: SplatColorInputs::default(),
     };
     assert_eq!(
         frame.emission(),
@@ -1559,6 +1566,7 @@ fn selection_pool_hide_show_walker_consumption() {
             class3_enabled: false,
             single_slot: None,
             single_slot_enabled: false,
+            colors: SplatColorInputs::default(),
         }
         .emission()
         .into_iter()
@@ -1644,4 +1652,192 @@ fn selection_pool_hide_show_walker_consumption() {
         (CREATE_FLAGS & !SLOT_MARKED) | SLOT_VISIBLE
     );
     assert_eq!(station(&reg), vec![0]);
+}
+
+// ─────────────────────────
+// SPLAT-W3：层 7／case 9／class 1 提交数据（E-0300 增补（SPLAT-EV）F/G×增补十 A/B；
+// 契约与未闭状态＝render/splat_draw.rs 模块头）
+// ─────────────────────────
+
+/// 站 7 提交清单：池建两槽（Plain/Dotted）经走查器刷新→逐槽提交数据全字段
+/// （层号 7／槽序／顶点索引数／色带／纹理身份／设备态）＋无纹理槽跳过。
+#[test]
+fn splat_w3_class1_submission() {
+    let st = static_summary();
+    let emu = emu_summary();
+    let grid = probe_grid(None, true);
+    let config = selcfg();
+    let profile = ShapeProfile {
+        num_sizes: config.num_sizes,
+        sizes: &config.sizes,
+    };
+    let colors = RelationColors {
+        friend: 0x0A11_2201,
+        neutral: 0x0102_0304,
+        enemy: 0x0506_0708,
+    };
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let mut install = |file: &str, _t: u32| -> Option<TextureKey> {
+        Some(TextureKey::Path(file.to_string()))
+    };
+    let snap = SelectionSnapshot::from_members(&[SelectionMember(1), SelectionMember(2)]);
+    pool.sync_selection(
+        &mut reg,
+        &mut circles,
+        &snap,
+        |u| ShowInput {
+            gate_29c: true,
+            gate_30e9a0_zero: true,
+            friend_fallback_gate_18: false,
+            local: u == 1,
+            color: CircleColor::Neutral,
+            size: [100.0, 100.0],
+            pos: [10.0, 10.0, 0.0],
+            profile,
+        },
+        |_| false,
+        &config,
+        &colors,
+        &mut install,
+    );
+    // 空槽面：合法类 1 记录但纹理未装（+0x4c==0）——提交面须跳过而非造空提交。
+    let mut bare = FallbackObject {
+        class: CLASS_SELECTION_CIRCLE,
+        flags: SLOT_ACTIVE | SLOT_SHOWN | SLOT_GATE_40,
+        pos: [10.0, 10.0, 0.0],
+        origin_xy: [50.0, 50.0],
+        size_xy: [100.0, 100.0],
+        ..FallbackObject::default()
+    };
+    index_body::build(&mut bare);
+    let bare_idx = reg.clone_append(&bare);
+    assert_eq!(bare_idx, 2, "追加在池两槽之后");
+
+    // 帧前更新（走查器六步）：脏槽填充＋位2 置＋清脏。
+    let inputs = walk::WalkInputs {
+        view: walk::SplatView {
+            x0: -2000.0,
+            y0: -2000.0,
+            x1: 2000.0,
+            y1: 2000.0,
+        },
+        grid: &grid,
+        water_level: None,
+        color: vertex_color::ColorInputs {
+            fog_color: 0xff80_8080,
+            chain_edx: 0,
+            fog_at: &|_| 0,
+            water_lut_at: &|_| 0,
+        },
+        block_visible: &|_| true,
+        frustum: &|_| true,
+    };
+    walk::refresh(&mut reg, &inputs);
+
+    let frame = SplatFrame {
+        registry: &reg,
+        load_flag: true,
+        ubersplat_gate: false,
+        class3_enabled: false,
+        single_slot: None,
+        single_slot_enabled: false,
+        colors: SplatColorInputs::default(),
+    };
+    let sub = frame.submission();
+
+    // 跳过面：无纹理槽不进提交（不静默造空提交）。
+    assert_eq!(sub.skips.len(), 1, "仅裸槽被跳过");
+    assert_eq!(sub.skips[0].slot, bare_idx);
+    assert_eq!(sub.skips[0].layer, LAYER_SELECTION_CLASS1);
+    assert_eq!(sub.skips[0].reason, SplatSkipReason::TextureMissing);
+
+    // 槽序＝引擎逐槽序（槽下标升序）。
+    assert_eq!(
+        sub.draws.iter().map(|d| d.slot).collect::<Vec<_>>(),
+        vec![0, 1],
+        "槽序＝ctx+0x2cc 数组序"
+    );
+    // 几何计数（size 100 ⇒ subdiv=2 ⇒ 9 顶点／16 索引；V2b 位级 n=16）。
+    let v2b: Vec<i64> = kv_int_list(&value_of(&emu, "V2b 索引体 subdiv/计数/内容"), "idx");
+    assert_eq!(v2b.len(), 8, "V2b 索引前缀 8 项");
+    let want_idx: Vec<u16> = v2b.iter().map(|v| *v as u16).collect();
+    // 顶点 z 锚＝S5 z 表[1]（class 1 抬升 3.0）。
+    let z1 = bracket_f32s(&value_of(&st, "S5 imageType z 抬升表 10 项"))[1];
+    // UV 式（C 节）：pos(10,10)／origin(50,50)／size(100,100)／网格原点 −1024 ⇒
+    // c0=r0=trunc(984×0.0078125)=7、x0=y0=−128、frac=88 ⇒ u=−frac/size、v=1+frac/size。
+    let frac = 88.0f32;
+    let (want_u, want_v) = (-frac / 100.0, 1.0 + frac / 100.0);
+    for d in &sub.draws {
+        assert_eq!(d.layer, 7, "层号＝e0268 增补 B 站 7（case9 选圈类 1）");
+        assert_eq!(d.layer, LAYER_SELECTION_CLASS1);
+        assert_eq!(d.class, CLASS_SELECTION_CIRCLE);
+        assert_eq!(d.vertex_count(), 9, "subdiv 2×2 ⇒ (2+1)²=9 顶点");
+        assert_eq!(d.index_count(), 16, "V2b n=16");
+        assert_eq!(d.positions.len(), 9);
+        assert_eq!(d.normals.len(), 9);
+        assert_eq!(d.uvs.len(), 9);
+        assert_eq!(d.indices.len(), 16);
+        assert_eq!(&d.indices[..8], &want_idx[..], "索引内容＝V2b 行模式前缀");
+        // 顶点流实参（V6 位级：位置 12B／法线 12B／UV 8B；常量色 stride 0）。
+        assert_eq!(
+            (
+                d.stream.pos_stride,
+                d.stream.nrm_stride,
+                d.stream.color_stride,
+                d.stream.uv0_stride
+            ),
+            (12, 12, 0, 8),
+            "FUN_6f0e35b0 实参步长族"
+        );
+        assert_eq!(d.vertex_format, VertexFormat::FALLBACK, "格式 (0,3)");
+        // 色带：无 bit10 ⇒ 常量色＝[+0x48]（class 1 非影支直返）＝ColorNeutral。
+        assert_eq!(d.color_band, SplatColorBand::Constant(colors.neutral));
+        assert_eq!(d.color_band.stride(), 0);
+        assert!(d.vertex_colors.is_empty(), "常量色支无逐顶点色片");
+        // 设备态（增补十 A/B class 1＝state 0x9）。
+        let dev = d.device;
+        assert_eq!((dev.state, dev.fmt, dev.blend), (0x9, 2, 2));
+        assert!(!dev.lighting, "class 1 Lighting OFF");
+        assert!(dev.fog, "class 1 Fog ON");
+        assert!(dev.depth_lequal, "class 1 DepthFunc LEQUAL");
+        assert!(!dev.depth_write, "回退类一律禁深写");
+        assert!(dev.cull_face);
+        assert!(dev.draw_buffer_back);
+        assert_eq!((dev.blend_src, dev.blend_dst), (0x302, 0x303), "BLEND_TABLE[2]");
+        assert_eq!(dev.alpha_ref, 4, "ALPHAREF_TABLE[2]=4");
+        assert_eq!(dev.draw_mode, 4, "内部 mode 4＝GL_TRIANGLE_STRIP");
+        // 几何内容：世界 128 网格吸附＋z 表[1]=3.0（零高网格）。
+        for (i, p) in d.positions.iter().enumerate() {
+            assert_eq!(p[0] % 128.0, 0.0, "顶点 {i} x 落在 128 网格线");
+            assert_eq!(p[1] % 128.0, 0.0, "顶点 {i} y 落在 128 网格线");
+            assert_eq!(p[2], z1, "顶点 {i} z＝z 表[1]（class 1）");
+            assert_eq!(d.normals[i], [0.0, 0.0, 1.0], "法线＝角记录 +0x10 直拷");
+        }
+        assert!(
+            (d.uvs[0][0] - want_u).abs() < 1e-6 && (d.uvs[0][1] - want_v).abs() < 1e-6,
+            "首格 UV 按 C 节式（u={} v={}，实际 {:?}）",
+            want_u,
+            want_v,
+            d.uvs[0]
+        );
+    }
+    // 纹理身份（分档键：Plain→Med／Dotted→MedDotted）。
+    assert_eq!(
+        sub.draws[0].texture,
+        &TextureKey::Path("ReplaceableTextures\\Selection\\SelectionCircleMed".to_string())
+    );
+    assert_eq!(
+        sub.draws[1].texture,
+        &TextureKey::Path("ReplaceableTextures\\Selection\\SelectionCircleMedDotted".to_string())
+    );
+    // 摘要（帧结果面同字段）。
+    let sum = sub.draws[1].summary();
+    assert_eq!(
+        (sum.layer, sum.slot, sum.vertex_count, sum.index_count),
+        (7, 1, 9, 16)
+    );
+    assert_eq!(sum.texture, sub.draws[1].texture.clone());
+    assert_eq!(sum.color_band, SplatColorBand::Constant(colors.neutral));
 }
