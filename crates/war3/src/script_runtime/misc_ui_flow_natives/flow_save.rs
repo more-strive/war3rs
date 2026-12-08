@@ -392,9 +392,10 @@ fn save_game(
 /// `RenameSaveDirectory`＋0x1b 站均近入口）：磁盘 I/O 共享门（先）→ 路径安全（后）；
 /// 门/路径不过→原版拒（返 `false`，不触盘）；过→宿主无盘，登记事件后结构化拒。
 /// `two`＝双路径（`RenameSaveDirectory`——A5：串解析×2→路径检查×2 照序）。
-/// E-0319 增补 Q8B-EV2 A5 注记：`SaveGameExists` 路径检查**返回值弃置**（0x6f1f380e-14
-/// 无 test 分支直落 `FUN_6f156850`）——该名拒面语义归 `FUN_6f156850` 深体，E-0328
-/// 「拒 ../:」归位待复核＝勘误候选登记（归取证窗，本臂不翻）。
+/// E-0319 增补 Q8B-EV2 A5＋Q8B-EV5 G5 闭环注记：`SaveGameExists` 虽弃置 `FUN_6f1e2580`
+/// 返回值直落 `FUN_6f156850`，但 `FUN_6f1e2580` 危险串拒面写 `dest[0]=0`（0x6f1e273d），
+/// 而 `FUN_6f156850` 首门 `cmp byte [ecx],0; je -> 0`（0x6f156854）即刻返 `false` 不调
+/// `GetFileAttributesA`——故 `SaveGameExists` 拒 `".."`/`":"` 行为链完整闭合。
 fn disk_bool(
     core: &mut TickExecCore,
     name: &str,

@@ -33,6 +33,7 @@ use std::collections::BTreeMap;
 pub mod dialog_text;
 pub mod flow_save;
 pub mod math_str;
+pub mod save_path;
 pub mod selection;
 pub mod tech_upgrade;
 pub mod world_aux;
@@ -57,6 +58,16 @@ pub use flow_save::{
     PRELOAD_END_U32_FIX, PRELOAD_ENTRY_DEST_GUARD, PRELOAD_ENTRY_SRC_CAP, PRELOAD_GEN_CHANNEL_EOL,
     PRELOAD_GEN_END_FMT, PRELOAD_GEN_FOOTER, PRELOAD_GEN_HEADER, PRELOAD_GEN_ITEM_FMT,
     VERSION_COMPAT_MATRIX, VERSION_SUPPORTED_TABLE_VA, VERSION_SUPPORTED_THRESHOLDS,
+};
+pub use save_path::{
+    custom_saves_gate, dir_exists_eval, existence_dual_eval, file_exists_eval, format_save_root,
+    get_file_attributes_wrap, normalize_save_path, path_basename, storm_copy_cap, storm_pack_cap,
+    strip_extension_inplace, FileAttributesResult, NormalizedSavePaths, OverrideMapPathBuffer,
+    PathNormContext, SaveRootBranch, DAT_OVERRIDE_MAP_PATH_VA, FILE_ATTRIBUTE_DIRECTORY,
+    FN_BASENAME, FN_CUSTOM_SAVES_GATE, FN_DIR_EXISTS, FN_FILE_EXISTS, FN_GET_FILE_ATTRIBUTES,
+    FN_OVERRIDE_MAP_PATH_GET, FN_OVERRIDE_MAP_PATH_SET, FN_PROFILE_NAME_GET, FN_SAVE_ROOT_FORMAT,
+    FN_STRIP_EXTENSION_INPLACE, FN_WORK_DIR_PREFIX, IAT_GET_FILE_ATTRIBUTES_A,
+    INVALID_FILE_ATTRIBUTES, NULL_PATH_ASSERT_CODE, PATH_BUF_CAP, STORM_IAT_STUBS,
 };
 pub use selection::{
     SelectToggles, SelectionState, SelectionTable, SELECTION_HARD_CAP, SYNC_REALIZE_SLOTS,

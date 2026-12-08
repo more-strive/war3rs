@@ -44,7 +44,17 @@ pub mod prim_va {
     pub const FN_READ_WORD: u32 = 0x6f04_d420;
     /// 读 dword（`FUN_6f04d4f0`：`stream_ensure(4)`→copy→pos+4）。
     pub const FN_READ_DWORD: u32 = 0x6f04_d4f0;
-    /// 读 float（`FUN_6f0527b0`，经 `FUN_6f04d490`）。
+    /// 读 u32 出参形（`FUN_6f04d490`，48B/20 条 `ret 4`；E-0210/E-0319 EV4·EV5）。
+    pub const FN_READ_U32_OUT: u32 = 0x6f04_d490;
+    /// 读限长 C 串（`FUN_6f04dcb0`，如 `0x100`/`0x800`；E-0319 EV4·EV5）。
+    pub const FN_READ_CSTRING_BOUNDED: u32 = 0x6f04_dcb0;
+    /// 写 u32 值形（`FUN_6f04e110`；`FUN_6f1fd040` 写 `CampaignDataReg+0x44`；E-0319 EV5）。
+    pub const FN_WRITE_U32_VAL: u32 = 0x6f04_e110;
+    /// 按偏移回填 u32（`FUN_6f04edf0`；`FUN_6f1fd040` 回填计数；E-0319 EV5）。
+    pub const FN_PATCH_U32_AT: u32 = 0x6f04_edf0;
+    /// store 存档版本号 getter（`FUN_6f2f20e0`，7B/2 条：`mov eax,[ecx+0x238]; ret`；E-0319 EV5）。
+    pub const FN_STORE_GET_VERSION: u32 = 0x6f2f_20e0;
+    /// 读 float（`FUN_6f0527b0`，32B/18 条经 `FUN_6f04d490` 读 4B 位型写入 `*edx`）。
     pub const FN_READ_FLOAT: u32 = 0x6f05_27b0;
 }
 

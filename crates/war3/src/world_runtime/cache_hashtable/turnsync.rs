@@ -1,31 +1,48 @@
-//! E-0319 增补 Q8B-EV4 §④⑥：回合同步存储 CTurnsSyncStore（泵链被调六件）与提供者
-//! 0x1f 回灌域（契约 C28/C30；2026-12-08 Q8B-W3 纯消费写码窗）。
+//! E-0319 增补 Q8B-EV4 §④⑥＋Q8B-EV5 §①⑦⑧：回合同步存储 CTurnsSyncStore（泵链被调六件、
+//! SaveComplete 双表聚合门＋两触发源、三级 RTTI 继承链与 11 槽虚表、内联缓存初始化与两段无重释
+//! 析构）与提供者 0x1f 回灌域（契约 C28/C30＋C31/C37/C38；2026-12-08 Q8B-W3/Q8B-W4 纯消费写码窗）。
 //!
-//! 证据锚：`docs/evidence/e0319.md` 增补（Q8B-EV4）＋
-//! `evidence/summaries/e0319q8d-ev4-static.txt`（B4/B6 段，58/58 PASS）；E-0231
-//! 事实F3/F4/H 对拍全符；E-0219 增补二（FUN_6f3130c0 asm 全解/FUN_6f304920 写 dword）
-//! 在档命中即引。
+//! 证据锚：
+//! - `evidence/summaries/e0319q8d-ev4-static.txt`（B4/B6 段，58/58 PASS）；
+//! - `evidence/summaries/e0319q8e-ev5-static.txt`（G1/G7/G8 段，52/52 PASS，sha256
+//!   `722f9c9e2e8a06231ad667113b71470cab8021b849a5c9b8aca693ad9861b3e6`）；
+//! - `E-0231` 事实F3/F4/H 对拍全符；`E-0219` 增补二在档命中即引。
 //!
-//! 既有承载引用（单一真相不复制）：SaveComplete 站行为面＝`crate::netsession`
-//! （KEY_SAVE_COMPLETE/SessionRecord 0x2e0/0x2e4）；回合收尾带 VA 锚＝
-//! `crate::netcmd::pump_statics`；提供者泵语境＝`crate::worldclock::ClockHost::
-//! provider_pump`（E-0231 F4：会话活→[env+0x1c78] vt+0x1c，否则 FUN_6f310f50）。
-//! 勘误候选（E-0231 事实H「FUN_6f840bd0=[this+0x2b4]→vt+0x44」→实测 [this] vt+0x24
-//! 槽）旧证原文不动归归属窗复核；本模块按 EV4 定谳落。
+//! 勘误候选订正承载（旧证原文不动归归属窗，EV5 G1 定谳）：
+//! - EV4 `host_of(0x6f30f109)` 命中 `img.anchor_vas` 伪锚 `0x6f30f0c8`（恰落于
+//!   `0x6f30f0c5 mov ebx, dword ptr [edi + 0x2cc]` +3 字节）：真实 CC 边界起址为
+//!   **`FUN_6f30f040`**（215B/72 条 `ret 4`，`fastcall ecx=member_id, edx=ok_flag,
+//!   [ebp+8]=slot`）；
+//! - EV4 B4「`mov [ebp-0x28], 0x6f986ac4` ＝事件名」订正为 `0x6f986ac4` ＝
+//!   `.?AVCNetEventSaveComplete@@` vtable（`COL=0x6fa82e98`, slots `[0x6f031fb0, 0x6f3068e0]`），
+//!   旧 [`SAVE_COMPLETE_EVENT_NAME_VA`] 保留兼容别名指向同址；
+//! - SaveComplete 站 callers 订正为 `FUN_6f30f040`（`0x6f30f109`）＋`FUN_6f310c80`。
 
-// ===== C28：泵链被调六件（EV4 §④；E-0231 F3 对拍）=====
+// ===== C28：泵链被调六件（EV4 §④＋EV5 G1 订正；E-0231 F3 对拍）=====
 
-/// SaveComplete 事件名串 VA（FUN_6f30b460 事件域 +0；EV4 §④ 新录）。
-pub const SAVE_COMPLETE_EVENT_NAME_VA: u32 = 0x6f98_6ac4;
-/// SaveComplete 站 VA（177B/49 条 ret 8；callers={FUN_6f30f0c8,FUN_6f310c80}）。
+/// `CNetEventSaveComplete` vtable `0x6f986ac4`（EV5 G1 订正：非事件名字符串，
+/// `COL=0x6fa82e98`, `slots=[0x6f031fb0, 0x6f3068e0]`）。
+pub const SAVECOMPLETE_VTABLE_VA: u32 = 0x6f98_6ac4;
+/// `CNetEventSaveComplete` COL 标签。
+pub const SAVECOMPLETE_VTABLE_COL: u32 = 0x6fa8_2e98;
+/// `CNetEventSaveComplete` RTTI 修饰名。
+pub const SAVECOMPLETE_VTABLE_RTTI: &str = ".?AVCNetEventSaveComplete@@";
+/// `CNetEventSaveComplete` vtable 两槽。
+pub const SAVECOMPLETE_VTABLE_SLOTS: [u32; 2] = [0x6f03_1fb0, 0x6f30_68e0];
+/// 兼容旧名别名（指向 [`SAVECOMPLETE_VTABLE_VA`]；EV5 G1 已订正其非事件名字符串）。
+pub const SAVE_COMPLETE_EVENT_NAME_VA: u32 = SAVECOMPLETE_VTABLE_VA;
+/// SaveComplete 站 VA（177B/49 条 ret 8；callers＝{FUN_6f30f040〔EV5 G1 订正〕, FUN_6f310c80}）。
 pub const FN_SAVE_COMPLETE_STATION: u32 = 0x6f30_b460;
 /// 事件派发 FUN_6f30ada0。
 pub const FN_EVENT_DISPATCH: u32 = 0x6f30_ada0;
 
-/// SaveComplete 事件域七字段（EV4 §④ 新录：事件名值/旧旗清前读入事件域；键值与
-/// `crate::netsession::KEY_SAVE_COMPLETE` 同源＝套件对拍锁）。`(字段, VA/偏移)`。
+/// SaveComplete 事件域七字段（EV4 §④ 新录＋EV5 G1 订正：+0 为 `CNetEventSaveComplete`
+/// vtable；键值与 `crate::netsession::va::KEY_SAVE_COMPLETE` 同源＝套件对拍锁）。
 pub const SAVE_COMPLETE_EVENT_FIELDS: [(&str, u32); 7] = [
-    ("事件名串 VA", 0x6f98_6ac4),
+    (
+        "CNetEventSaveComplete vtable（EV5 订正非事件名串）",
+        0x6f98_6ac4,
+    ),
     ("事件键（CNetEventSaveComplete）", 0x4009_0096),
     ("slot=[ebp+8]", 0x0000_0008),
     ("参数=[ebp+0xc]", 0x0000_000c),
@@ -272,9 +289,564 @@ pub fn refill_slot_budget_offset(local_slot: bool) -> u32 {
     }
 }
 
+// ===== C31：SaveComplete 双表聚合门（EV5 G1：FUN_6f30f040 / FUN_6f30c230 / 两触发源）=====
+
+/// SaveComplete 聚合门真体 `FUN_6f30f040`（215B/72 条 `ret 4`；`fastcall ecx=member_id,
+/// edx=ok_flag, [ebp+8]=slot`；EV5 G1 勘误订正 EV4 伪锚 `0x6f30f0c8`）。
+pub const FN_SAVECOMPLETE_AGGREGATOR: u32 = 0x6f30_f040;
+/// EV4 伪锚地址（恰落于 `0x6f30f0c5: mov ebx, dword ptr [edi + 0x2cc]` +3 字节）。
+pub const EV4_FALSE_ANCHOR_6F30F0C8: u32 = 0x6f30_f0c8;
+/// 伪锚宿主指令起址。
+pub const EV4_FALSE_ANCHOR_BASE_VA: u32 = 0x6f30_f0c5;
+/// `FUN_6f30f040` 调用 `FUN_6f30b460` 站。
+pub const FN_SAVECOMPLETE_STATION_CALL_SITE: u32 = 0x6f30_f109;
+/// 成员表 bit7 分表查项体 `FUN_6f30c230`（54B/23 条 `ret 4`）。
+pub const FN_SAVECOMPLETE_LOOKUP: u32 = 0x6f30_c230;
+/// 触发源① SaveComplete 响应包处理器 `FUN_6f251800`（20B/6 条，恒返 `1`）。
+pub const FN_SAVECOMPLETE_PACKET_HANDLER: u32 = 0x6f25_1800;
+/// 触发源② PlayerLeave 掉线体 `FUN_6f310380`（传 `edx = 0` 记失败）。
+pub const FN_PLAYER_LEAVE_DISCONNECT: u32 = 0x6f31_0380;
+/// `FUN_6f30f040` E8 调用者两站（E9/imm32 零）：`(宿主名, 宿主起址, call 站址)`。
+pub const SAVECOMPLETE_TRIGGER_SITES: [(&str, u32, u32); 2] = [
+    ("FUN_6f251800", 0x6f25_1800, 0x6f25_1809),
+    ("FUN_6f310380", 0x6f31_0380, 0x6f31_0411),
+];
+
+/// `FUN_6f30f040` / `FUN_6f30c230` / `FUN_6f251800` 字段偏移表（EV5 G1）。
+pub mod save_aggregate_offsets {
+    /// `FUN_6f04efb0(0xd)` 子系统号。
+    pub const SUBSYSTEM_ID: u32 = 0xd;
+    /// `slotrec` 步长（同 `refill_offsets::SLOT_STRIDE`）。
+    pub const SLOT_STRIDE: u32 = 0x304;
+    /// 待完成门 `[slotrec + 0x2e0]`（==0 早退）。
+    pub const PENDING_GATE_2E0: u32 = 0x2e0;
+    /// 成员表起始 `&slotrec + 0x290`（`+0x2c/+0x30` → `+0x2bc/+0x2c0`，`+0x3c/+0x40` → `+0x2cc/+0x2d0`）。
+    pub const MEMBER_TABLE_BASE: u32 = 0x290;
+    pub const LOW_COUNT: u32 = 0x2bc;
+    pub const LOW_PTR: u32 = 0x2c0;
+    pub const HIGH_COUNT: u32 = 0x2cc;
+    pub const HIGH_PTR: u32 = 0x2d0;
+    pub const LOOKUP_LOW_COUNT: u32 = 0x2c;
+    pub const LOOKUP_LOW_PTR: u32 = 0x30;
+    pub const LOOKUP_HIGH_COUNT: u32 = 0x3c;
+    pub const LOOKUP_HIGH_PTR: u32 = 0x40;
+    /// 成员条目已回复标志 `[item + 0x40]`。
+    pub const ITEM_REPLIED_40: u32 = 0x40;
+    /// 成员条目结果标志 `[item + 0x44]`。
+    pub const ITEM_OK_FLAG_44: u32 = 0x44;
+    /// `FUN_6f251800` 响应包字段：`[ecx+0x10]=slot, [ecx+0x15]=member_id, [ecx+0x18]=ok_flag`。
+    pub const PKT_SLOT_10: u32 = 0x10;
+    pub const PKT_MEMBER_ID_15: u32 = 0x15;
+    pub const PKT_OK_FLAG_18: u32 = 0x18;
+}
+
+/// 成员表条目（`[item+0x40]` 已回复位、`[item+0x44]` ok_flag）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SaveMemberEntry {
+    pub replied_40: u32,
+    pub ok_flag_44: u32,
+}
+
+/// `FUN_6f30c230`（54B/23 条 `ret 4`）bit7 分表定位结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bit7Slot {
+    /// `bit7 == 0`：低表 `[+0x2c/+0x30]`（`slotrec + 0x2bc/+0x2c0`）。
+    Low(usize),
+    /// `bit7 == 1`：掩 `0x7f` 后查高表 `[+0x3c/+0x40]`（`slotrec + 0x2cc/+0x2d0`）。
+    High(usize),
+}
+
+/// `FUN_6f30c230`（54B/23 条 `ret 4`）bit7 分表查项逐句转录：
+/// `test al, al; jns low`——bit7==1 掩 `0x7f` 查高表（越界 `jae` 返 `None`），
+/// bit7==0 查低表（越界 `jae` 返 `None`）。
+pub fn savecomplete_bit7_lookup(
+    member_id: u8,
+    low_len: usize,
+    high_len: usize,
+) -> Option<Bit7Slot> {
+    if member_id & 0x80 != 0 {
+        let idx = usize::from(member_id & 0x7f);
+        (idx < high_len).then_some(Bit7Slot::High(idx))
+    } else {
+        let idx = usize::from(member_id);
+        (idx < low_len).then_some(Bit7Slot::Low(idx))
+    }
+}
+
+/// `FUN_6f30f040` SaveComplete 双表全员聚合决策结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AggregateOutcome {
+    /// `session == null`（`0x6f30f05f je 0x6f30f10f`）早退。
+    SessionNull,
+    /// `[slotrec+0x2e0] == 0`（待完成门 `0x6f30f076 je 0x6f30f10f`）早退。
+    NotPending,
+    /// 遍历低表∪高表时遇任一非空项 `[item+0x40] == 0`，早退不触发 `FUN_6f30b460`。
+    WaitingMoreReplies,
+    /// 双表全员非空项均已回复：调 `FUN_6f30b460(session, slot, all_ok)`。
+    TriggeredSaveComplete { slot: u32, all_ok: u32 },
+}
+
+/// `FUN_6f30f040`（215B/72 条 `ret 4`）逐句转录：
+/// ①`session` null 早退；②`[slotrec+0x2e0]==0` 早退；③经 `FUN_6f30c230` 定位成员，
+/// 若命中非空项则写 `[+0x40]=1, [+0x44]=ok_flag`（未命中仍进入聚合遍历 `0x6f30f09a`）；
+/// ④`all_ok=1` 遍历低表 `[+0x2bc/+0x2c0]` ∪ 高表 `[+0x2cc/+0x2d0]`：任一非空项
+/// `[+0x40]==0` 立即早退，任一非空项 `[+0x44]==0` 置 `all_ok=0` 并继续；
+/// ⑤全员已回复则触发 `FUN_6f30b460(session, slot, all_ok)`。
+pub fn savecomplete_aggregate_step(
+    session_present: bool,
+    slot: u32,
+    pending_2e0: u32,
+    member_id: u8,
+    ok_flag: u32,
+    low_table: &mut [Option<SaveMemberEntry>],
+    high_table: &mut [Option<SaveMemberEntry>],
+) -> AggregateOutcome {
+    if !session_present {
+        return AggregateOutcome::SessionNull;
+    }
+    if pending_2e0 == 0 {
+        return AggregateOutcome::NotPending;
+    }
+    if let Some(target) = savecomplete_bit7_lookup(member_id, low_table.len(), high_table.len()) {
+        let cell = match target {
+            Bit7Slot::Low(i) => &mut low_table[i],
+            Bit7Slot::High(i) => &mut high_table[i],
+        };
+        if let Some(item) = cell.as_mut() {
+            item.replied_40 = 1;
+            item.ok_flag_44 = ok_flag;
+        }
+    }
+    let mut all_ok = 1u32;
+    for cell in low_table.iter().chain(high_table.iter()) {
+        let Some(item) = cell else {
+            continue;
+        };
+        if item.replied_40 == 0 {
+            return AggregateOutcome::WaitingMoreReplies;
+        }
+        if item.ok_flag_44 == 0 {
+            all_ok = 0;
+        }
+    }
+    AggregateOutcome::TriggeredSaveComplete { slot, all_ok }
+}
+
+/// `FUN_6f30f040` 两触发源（E8 恰 2 站）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveCompleteTriggerSource {
+    /// `FUN_6f251800` 响应包处理器（`[ecx+0x10]=slot, [ecx+0x15]=member_id, [ecx+0x18]=ok_flag`，恒返 1）。
+    PacketHandler {
+        slot_10: u32,
+        member_id_15: u8,
+        ok_flag_18: u32,
+    },
+    /// `FUN_6f310380` PlayerLeave 掉线（固定传 `edx = 0` 记失败）。
+    PlayerLeave { slot: u32, member_id: u8 },
+}
+
+/// 将两触发源解包为 `FUN_6f30f040` 的 `(member_id, ok_flag, slot)` 实参三元组。
+pub fn savecomplete_trigger_args(source: SaveCompleteTriggerSource) -> (u8, u32, u32) {
+    match source {
+        SaveCompleteTriggerSource::PacketHandler {
+            slot_10,
+            member_id_15,
+            ok_flag_18,
+        } => (member_id_15, ok_flag_18, slot_10),
+        SaveCompleteTriggerSource::PlayerLeave { slot, member_id } => (member_id, 0, slot),
+    }
+}
+
+/// `FUN_6f251800`（20B/6 条）包处理器：解包调用 `FUN_6f30f040` 后恒返回 `1`。
+pub fn savecomplete_packet_handle(
+    session_present: bool,
+    pending_2e0: u32,
+    slot_10: u32,
+    member_id_15: u8,
+    ok_flag_18: u32,
+    low_table: &mut [Option<SaveMemberEntry>],
+    high_table: &mut [Option<SaveMemberEntry>],
+) -> (u32, AggregateOutcome) {
+    let outcome = savecomplete_aggregate_step(
+        session_present,
+        slot_10,
+        pending_2e0,
+        member_id_15,
+        ok_flag_18,
+        low_table,
+        high_table,
+    );
+    (1, outcome)
+}
+
+// ===== C37：CTurnsSyncStore 三级 RTTI 继承链与 11 槽虚表（EV5 G7）=====
+
+/// 三级单继承 RTTI 条目（均基偏移 `+0x0`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TurnsyncRttiRow {
+    pub vt: u32,
+    pub col: u32,
+    pub td: u32,
+    pub rtti: &'static str,
+    pub bases: &'static [(&'static str, u32)],
+}
+
+/// `Net::CTurnsSyncStore` → `CDataStoreCache<1460>` → `CDataStore` 三级单继承链
+/// （`$0FLE = 0x5b4 = 1460`；EV5 G7）。
+pub const TURNSYNC_VT_CHAIN: [TurnsyncRttiRow; 3] = [
+    TurnsyncRttiRow {
+        vt: 0x6f98_6848,
+        col: 0x6fa8_1e34,
+        td: 0x6fb8_aa24,
+        rtti: ".?AVCTurnsSyncStore@Net@@",
+        bases: &[
+            (".?AVCTurnsSyncStore@Net@@", 0),
+            (".?AV?$CDataStoreCache@$0FLE@@@", 0),
+            (".?AVCDataStore@@", 0),
+        ],
+    },
+    TurnsyncRttiRow {
+        vt: 0x6f97_3210,
+        col: 0x6fa7_aebc,
+        td: 0x6fb8_6c94,
+        rtti: ".?AV?$CDataStoreCache@$0FLE@@@",
+        bases: &[
+            (".?AV?$CDataStoreCache@$0FLE@@@", 0),
+            (".?AVCDataStore@@", 0),
+        ],
+    },
+    TurnsyncRttiRow {
+        vt: 0x6f95_211c,
+        col: 0x6fa6_b4d8,
+        td: 0x6fb7_a41c,
+        rtti: ".?AVCDataStore@@",
+        bases: &[(".?AVCDataStore@@", 0)],
+    },
+];
+
+/// `Net::CTurnsSyncStore` 终虚表 11 槽（`0x6f986848`）。
+pub const TURNSYNC_FINAL_VT_SLOTS: [u32; 11] = [
+    0x6f25_22a0,
+    0x6f25_21a0,
+    0x6f04_dee0,
+    0x6f25_21e0,
+    0x6f30_6cd0,
+    0x6f03_2c20,
+    0x6f03_44b0,
+    0x6f31_1ee0,
+    0x6f03_2990,
+    0x6f04_dc30,
+    0x6f25_0f90,
+];
+/// `CDataStoreCache<1460>` 虚表 11 槽（`0x6f973210`）。
+pub const CDATASTORE_CACHE_VT_SLOTS: [u32; 11] = [
+    0x6f25_22a0,
+    0x6f25_21a0,
+    0x6f04_dee0,
+    0x6f25_21e0,
+    0x6f25_08c0,
+    0x6f03_2c20,
+    0x6f03_44b0,
+    0x6f03_6280,
+    0x6f03_2990,
+    0x6f04_dc30,
+    0x6f25_0f90,
+];
+/// `CDataStore` 基虚表 11 槽（`0x6f95211c`，与 E-0214 `e0214-rtti-vtables.txt` 逐槽对合）。
+pub const CDATASTORE_VT_SLOTS: [u32; 11] = [
+    0x6f04_df40,
+    0x6f04_de90,
+    0x6f04_dee0,
+    0x6f04_def0,
+    0x6f02_eda0,
+    0x6f03_2c20,
+    0x6f03_44b0,
+    0x6f03_6280,
+    0x6f03_2990,
+    0x6f04_dc30,
+    0x6f04_d2d0,
+];
+/// `CTurnsSyncStore` 相对 `CDataStoreCache<1460>` 仅覆写 2 槽：`(slot_idx, base_va, override_va)`。
+pub const TURNSYNC_OVERRIDDEN_SLOTS: [(usize, u32, u32); 2] =
+    [(4, 0x6f25_08c0, 0x6f30_6cd0), (7, 0x6f03_6280, 0x6f31_1ee0)];
+/// `CTurnsSyncStore::slot4` scalar deleting dtor（156B/54 条 `ret 4`）。
+pub const FN_TURNSYNC_SCALAR_DTOR: u32 = 0x6f30_6cd0;
+/// `CTurnsSyncStore::slot7` Reset（77B/26 条）。
+pub const FN_TURNSYNC_RESET: u32 = 0x6f31_1ee0;
+/// `slot9 (vt+0x24) = FUN_6f04dc30` 继承自 `CDataStore`（与 EV4 `FUN_6f840bd0` 实测槽对合）。
+pub const SLOT9_INHERITED_FROM_CDATASTORE: u32 = 0x6f04_dc30;
+
+/// `FUN_6f311ee0`（`CTurnsSyncStore::slot7` Reset，77B/26 条）执行记录。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TurnsSyncResetOutcome {
+    /// `[+0xc] == -1` 时清零 `+4/+0xc`。
+    pub cleared_minus1_cap: bool,
+    /// `[+8] > 0`（无符号）时调用了 `vt+0xc`（`slot3 = FUN_6f2521e0`）。
+    pub called_slot3_vt_0c: bool,
+    /// 尾跳目标（固定 `FUN_6f8409a0` 写 5B 头占位）。
+    pub tail_jmp_va: u32,
+}
+
+/// `FUN_6f311ee0`（77B/26 条）逐句转录：
+/// ①`[+0xc] == -1` → 清 `[+4]=0, [+0xc]=0`；
+/// ②`[+8] > 0`（`jbe` 跳过）→ 调 `vt+0xc`（7 参）；
+/// ③`[+0x10]=0, [+0x14]=-1` → 尾跳 `FUN_6f8409a0`。
+pub fn turns_sync_store_reset(
+    buf_04: &mut u32,
+    pos_08: u32,
+    cap_0c: &mut i32,
+    size_10: &mut u32,
+    read_pos_14: &mut i32,
+) -> TurnsSyncResetOutcome {
+    let cleared_minus1_cap = if *cap_0c == -1 {
+        *buf_04 = 0;
+        *cap_0c = 0;
+        true
+    } else {
+        false
+    };
+    let called_slot3_vt_0c = pos_08 > 0;
+    *size_10 = 0;
+    *read_pos_14 = -1;
+    TurnsSyncResetOutcome {
+        cleared_minus1_cap,
+        called_slot3_vt_0c,
+        tail_jmp_va: FN_HEADER_PLACEHOLDER,
+    }
+}
+
+// ===== C38：内联缓存初始化与两段无重释析构模型（EV5 G8 三体）=====
+
+/// `[0x6f973210] slot0 = FUN_6f2522a0`（24B/9 条 `ret 0xc`，`CDataStoreCache<1460>::InternalInitialize`）。
+pub const FN_INTERNAL_INITIALIZE: u32 = 0x6f25_22a0;
+/// `[0x6f973214] slot1 = FUN_6f2521a0`（58B/21 条 `ret 0xc`，`CDataStoreCache<1460>::InternalDestroy`）。
+pub const FN_INTERNAL_DESTROY_CACHE: u32 = 0x6f25_21a0;
+/// `[0x6f952120] slot1 = FUN_6f04de90`（67B/24 条 `ret 0xc`，`CDataStore::InternalDestroy`）。
+pub const FN_INTERNAL_DESTROY_BASE: u32 = 0x6f04_de90;
+/// 内联缓存首址相对 `this` 偏移（`add ecx, 0x18`）。
+pub const INLINE_BUFFER_BASE_OFFSET: u32 = 0x18;
+/// 内联缓存容量（`$0FLE = 0x5b4 = 1460`B）。
+pub const INLINE_BUFFER_CAP_5B4: u32 = 0x5b4;
+/// `CDataStore.h` 源码路径串 VA（`0x6f952c38`）。
+pub const CDATASTORE_H_STR_VA: u32 = 0x6f95_2c38;
+/// `Storm!#403` 行号常量 `0x10a`（266）。
+pub const CDATASTORE_H_ASSERT_LINE: u32 = 0x10a;
+
+/// `CDataStore` / `CDataStoreCache<1460>` 缓冲区三字段状态（`+4 buf, +8 pos, +0xc cap`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DataStoreBufferState {
+    /// 对象首址 `this`（内联缓存位于 `this + 0x18`）。
+    pub this_addr: u32,
+    /// `[this + 4]` 缓冲指针。
+    pub buf_04: u32,
+    /// `[this + 8]` 位置/偏移字段。
+    pub pos_08: u32,
+    /// `[this + 0xc]` 容量（`-1` 为析构跳过哨兵）。
+    pub cap_0c: i32,
+}
+
+/// `FUN_6f2522a0`（24B/9 条 `ret 0xc`）逐句转录：
+/// `*out_buf = this + 0x18`（内联缓存首址），`*out_cap = 0x5b4`（1460）。
+pub fn internal_initialize(state: &mut DataStoreBufferState) {
+    state.buf_04 = state.this_addr.wrapping_add(INLINE_BUFFER_BASE_OFFSET);
+    state.cap_0c = INLINE_BUFFER_CAP_5B4 as i32;
+}
+
+/// `FUN_6f2521a0`（58B/21 条 `ret 0xc`）逐句转录：
+/// `*p_buf != this + 0x18 && *p_buf != 0`（非内联堆扩容态）→ `Storm!#403(*p_buf, CDataStore.h, 0x10a, 0)`；
+/// 随后置 `*p_buf = 0, *p_cap = 0`（**不写 `*p_pos`**）。返回被释放指针（若有）。
+pub fn internal_destroy_cache(state: &mut DataStoreBufferState) -> Option<u32> {
+    let inline_addr = state.this_addr.wrapping_add(INLINE_BUFFER_BASE_OFFSET);
+    let freed = if state.buf_04 != inline_addr && state.buf_04 != 0 {
+        Some(state.buf_04)
+    } else {
+        None
+    };
+    state.buf_04 = 0;
+    state.cap_0c = 0;
+    freed
+}
+
+/// `FUN_6f04de90`（67B/24 条 `ret 0xc`）逐句转录：
+/// `*p_cap != 0 && *p_buf != 0` → `Storm!#403(*p_buf, CDataStore.h, 0x10a, 0)`；
+/// 随后全清 `*p_buf = 0, *p_pos = 0, *p_cap = 0`。返回被释放指针（若有）。
+pub fn internal_destroy_base(state: &mut DataStoreBufferState) -> Option<u32> {
+    let freed = if state.cap_0c != 0 && state.buf_04 != 0 {
+        Some(state.buf_04)
+    } else {
+        None
+    };
+    state.buf_04 = 0;
+    state.pos_08 = 0;
+    state.cap_0c = 0;
+    freed
+}
+
+/// 两段析构（`FUN_6f3041c0` / `FUN_6f306cd0`）组合观测结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TwoPhaseDtorOutcome {
+    pub phase1_entered: bool,
+    pub phase1_freed: Option<u32>,
+    pub phase2_entered: bool,
+    pub phase2_freed: Option<u32>,
+    /// 仅 `FUN_6f306cd0` scalar deleting dtor 在 `(flags & 1) != 0` 时对 `this` 调 `Storm!#403`。
+    pub self_deleted: bool,
+}
+
+/// 两段无重释析构组合（`FUN_6f3041c0` 131B）：
+/// 段1 `vt=0x6f973210`：`[+0xc] != -1` → `FUN_6f2521a0`（非内联堆释放＋清 buf/cap，留 pos）；
+/// 段2 `vt=0x6f95211c`：`[+0xc] != -1` → `FUN_6f04de90`（见 `cap == 0` 免二次释放，补清 pos）。
+pub fn turns_sync_store_two_phase_dtor(state: &mut DataStoreBufferState) -> TwoPhaseDtorOutcome {
+    let (phase1_entered, phase1_freed) = if state.cap_0c != -1 {
+        (true, internal_destroy_cache(state))
+    } else {
+        (false, None)
+    };
+    let (phase2_entered, phase2_freed) = if state.cap_0c != -1 {
+        (true, internal_destroy_base(state))
+    } else {
+        (false, None)
+    };
+    TwoPhaseDtorOutcome {
+        phase1_entered,
+        phase1_freed,
+        phase2_entered,
+        phase2_freed,
+        self_deleted: false,
+    }
+}
+
+/// `FUN_6f306cd0`（`CTurnsSyncStore::slot4` scalar deleting dtor，156B）：
+/// 两段析构 `0x6f973210 → 0x6f95211c` ＋ `(deleting_flags & 1) != 0` 调 `Storm!#403(this, "delete", -1, 0)`。
+pub fn turns_sync_store_scalar_dtor(
+    state: &mut DataStoreBufferState,
+    deleting_flags: u32,
+) -> TwoPhaseDtorOutcome {
+    let mut out = turns_sync_store_two_phase_dtor(state);
+    out.self_deleted = (deleting_flags & 1) != 0;
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn c31_savecomplete_bit7_and_aggregate() {
+        assert_eq!(savecomplete_bit7_lookup(0, 2, 2), Some(Bit7Slot::Low(0)));
+        assert_eq!(savecomplete_bit7_lookup(1, 2, 2), Some(Bit7Slot::Low(1)));
+        assert_eq!(savecomplete_bit7_lookup(2, 2, 2), None);
+        assert_eq!(
+            savecomplete_bit7_lookup(0x80, 2, 2),
+            Some(Bit7Slot::High(0))
+        );
+        assert_eq!(
+            savecomplete_bit7_lookup(0x81, 2, 2),
+            Some(Bit7Slot::High(1))
+        );
+        assert_eq!(savecomplete_bit7_lookup(0x82, 2, 2), None);
+
+        let mut low = [Some(SaveMemberEntry::default()), None];
+        let mut high = [Some(SaveMemberEntry::default())];
+        // session null / pending==0 早退。
+        assert_eq!(
+            savecomplete_aggregate_step(false, 2, 1, 0, 1, &mut low, &mut high),
+            AggregateOutcome::SessionNull
+        );
+        assert_eq!(
+            savecomplete_aggregate_step(true, 2, 0, 0, 1, &mut low, &mut high),
+            AggregateOutcome::NotPending
+        );
+        // 成员 0 回复 ok=1：高表成员 0x80 未回复 → WaitingMoreReplies。
+        let (ret, out1) = savecomplete_packet_handle(true, 1, 2, 0, 1, &mut low, &mut high);
+        assert_eq!(ret, 1);
+        assert_eq!(out1, AggregateOutcome::WaitingMoreReplies);
+        assert_eq!(low[0].unwrap().replied_40, 1);
+        assert_eq!(low[0].unwrap().ok_flag_44, 1);
+
+        // 成员 0x80 掉线（FUN_6f310380 传 ok=0）→ 全员已回复，all_ok=0 触发 SaveComplete。
+        let (mid, ok, sl) = savecomplete_trigger_args(SaveCompleteTriggerSource::PlayerLeave {
+            slot: 2,
+            member_id: 0x80,
+        });
+        assert_eq!((mid, ok, sl), (0x80, 0, 2));
+        assert_eq!(
+            savecomplete_aggregate_step(true, sl, 1, mid, ok, &mut low, &mut high),
+            AggregateOutcome::TriggeredSaveComplete { slot: 2, all_ok: 0 }
+        );
+    }
+
+    #[test]
+    fn c37_c38_inheritance_reset_and_no_double_free_dtor() {
+        // C37：仅覆写 slot4 与 slot7，slot9 继承自 CDataStore。
+        let mut diffs = Vec::new();
+        for i in 0..11 {
+            if TURNSYNC_FINAL_VT_SLOTS[i] != CDATASTORE_CACHE_VT_SLOTS[i] {
+                diffs.push((i, CDATASTORE_CACHE_VT_SLOTS[i], TURNSYNC_FINAL_VT_SLOTS[i]));
+            }
+        }
+        assert_eq!(diffs, TURNSYNC_OVERRIDDEN_SLOTS);
+        assert_eq!(TURNSYNC_FINAL_VT_SLOTS[9], CDATASTORE_VT_SLOTS[9]);
+        assert_eq!(TURNSYNC_FINAL_VT_SLOTS[9], SLOT9_INHERITED_FROM_CDATASTORE);
+
+        // C37 slot7 Reset。
+        let (mut buf, mut cap, mut sz, mut rpos) = (0xdead, -1i32, 99u32, 5i32);
+        let rst = turns_sync_store_reset(&mut buf, 12, &mut cap, &mut sz, &mut rpos);
+        assert_eq!((buf, cap, sz, rpos), (0, 0, 0, -1));
+        assert!(rst.cleared_minus1_cap && rst.called_slot3_vt_0c);
+        assert_eq!(rst.tail_jmp_va, FN_HEADER_PLACEHOLDER);
+
+        // C38 内联初始化 + 两段无重释析构（内联态 0 释放、堆扩容态恰释放 1 次、-1 哨兵跳过）。
+        let mut inline_st = DataStoreBufferState {
+            this_addr: 0x2000_0000,
+            buf_04: 0,
+            pos_08: 16,
+            cap_0c: 0,
+        };
+        internal_initialize(&mut inline_st);
+        assert_eq!(inline_st.buf_04, 0x2000_0018);
+        assert_eq!(inline_st.cap_0c, 0x5b4);
+        let d_inline = turns_sync_store_two_phase_dtor(&mut inline_st);
+        assert_eq!((d_inline.phase1_freed, d_inline.phase2_freed), (None, None));
+        assert_eq!(
+            (inline_st.buf_04, inline_st.pos_08, inline_st.cap_0c),
+            (0, 0, 0)
+        );
+
+        let mut heap_st = DataStoreBufferState {
+            this_addr: 0x2000_0000,
+            buf_04: 0x3000_1000,
+            pos_08: 40,
+            cap_0c: 0x1000,
+        };
+        // 单测段1不写 pos_08。
+        assert_eq!(internal_destroy_cache(&mut heap_st), Some(0x3000_1000));
+        assert_eq!((heap_st.buf_04, heap_st.pos_08, heap_st.cap_0c), (0, 40, 0));
+        // 段2见 cap==0 不二次释放，仅补清 pos_08。
+        assert_eq!(internal_destroy_base(&mut heap_st), None);
+        assert_eq!((heap_st.buf_04, heap_st.pos_08, heap_st.cap_0c), (0, 0, 0));
+
+        // 组合 scalar deleting dtor（bit0=1 释放 this，堆指针恰释一次）。
+        let mut heap_st2 = DataStoreBufferState {
+            this_addr: 0x2000_0000,
+            buf_04: 0x3000_2000,
+            pos_08: 8,
+            cap_0c: 0x2000,
+        };
+        let d_heap = turns_sync_store_scalar_dtor(&mut heap_st2, 1);
+        assert_eq!(d_heap.phase1_freed, Some(0x3000_2000));
+        assert_eq!(d_heap.phase2_freed, None, "两段析构无二次释放闭环");
+        assert!(d_heap.self_deleted);
+
+        let mut sentinel_st = DataStoreBufferState {
+            this_addr: 0x2000_0000,
+            buf_04: 0x3000_3000,
+            pos_08: 8,
+            cap_0c: -1,
+        };
+        let d_sent = turns_sync_store_two_phase_dtor(&mut sentinel_st);
+        assert!(!d_sent.phase1_entered && !d_sent.phase2_entered);
+    }
 
     /// C28：事件域七字段表与键值同源锁（netsession 单一真相）。
     #[test]

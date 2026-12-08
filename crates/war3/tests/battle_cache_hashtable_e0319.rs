@@ -1455,3 +1455,454 @@ fn e0319_q8b_ev4_c30_provider_refill() {
     assert_eq!(ts::NORMALIZE_SLOT_OUT, 0x290);
     assert_eq!(ts::FN_LINK_RECORD, 0x6f30_ba60);
 }
+
+// ===== C31–C34/C37–C38（E-0319 增补 Q8B-EV5 消费，2026-12-08 Q8B-W4 窗；R189 契约）=====
+
+const EV5_SUMMARY_REL: &str = "evidence/summaries/e0319q8e-ev5-static.txt";
+const EV5_SUMMARY_SHA256: &str = "722f9c9e2e8a06231ad667113b71470cab8021b849a5c9b8aca693ad9861b3e6";
+
+fn load_ev5_summary() -> String {
+    let raw = read_evidence(EV5_SUMMARY_REL);
+    assert_eq!(
+        sha256_lf(&raw),
+        EV5_SUMMARY_SHA256,
+        "e0319q8e-ev5-static.txt LF SHA-256（R189 登记锚）"
+    );
+    let text = String::from_utf8(raw).expect("EV5 摘要 UTF-8");
+    assert!(
+        text.contains("== 自检：52/52 PASS，0 FAIL =="),
+        "EV5 摘要 52/52 PASS 尾钉"
+    );
+    text
+}
+
+/// C31：SaveComplete 双表聚合门（FUN_6f30f040＋FUN_6f30c230 bit7 查表＋两触发源）与
+/// `0x6f986ac4` = `.?AVCNetEventSaveComplete@@` vtable 订正（EV5 G1）。
+#[test]
+fn e0319_q8b_ev5_c31_savecomplete_aggregator_and_vtable() {
+    use war3::world_runtime::cache_hashtable::turnsync as ts;
+    let s = load_ev5_summary();
+
+    // 机械核 G1 摘要锚（伪锚勘误、真体、查表体、包处理器、两站 E8、vtable RTTI）。
+    for anchor in [
+        "0x6f30f0c5 处 6B 指令字节=8b 9f cc 02 00 00（mov ebx, dword ptr [edi + 0x2cc]）",
+        "[FUN_6f30f040] 0x6f30f040..0x6f30f117（215B，72 条）",
+        "0x6f30f109: call 0x6f30b460",
+        "E8 直调 2 站：0x6f251809(cc_start=0x6f251800) 0x6f310411(cc_start=0x6f310380)",
+        "[FUN_6f30c230（成员表查项体）] 0x6f30c230..0x6f30c266（54B，23 条）",
+        "[FUN_6f251800（SaveComplete 响应包处理器）] 0x6f251800..0x6f251814（20B，6 条）",
+        "0x6f986ac4 RTTI=.?AVCNetEventSaveComplete@@ COL=0x6fa82e98 slots=['0x6f031fb0', '0x6f3068e0']",
+    ] {
+        assert!(s.contains(anchor), "EV5 G1 锚缺失：{anchor}");
+    }
+
+    assert_eq!(ts::FN_SAVECOMPLETE_AGGREGATOR, 0x6f30_f040);
+    assert_eq!(ts::EV4_FALSE_ANCHOR_BASE_VA, 0x6f30_f0c5);
+    assert_eq!(ts::EV4_FALSE_ANCHOR_6F30F0C8, 0x6f30_f0c8);
+    assert_eq!(ts::FN_SAVECOMPLETE_STATION_CALL_SITE, 0x6f30_f109);
+    assert_eq!(ts::FN_SAVECOMPLETE_LOOKUP, 0x6f30_c230);
+    assert_eq!(ts::FN_SAVECOMPLETE_PACKET_HANDLER, 0x6f25_1800);
+    assert_eq!(ts::FN_PLAYER_LEAVE_DISCONNECT, 0x6f31_0380);
+    assert_eq!(
+        ts::SAVECOMPLETE_TRIGGER_SITES,
+        [
+            ("FUN_6f251800", 0x6f25_1800, 0x6f25_1809),
+            ("FUN_6f310380", 0x6f31_0380, 0x6f31_0411),
+        ]
+    );
+    assert_eq!(ts::SAVECOMPLETE_VTABLE_VA, 0x6f98_6ac4);
+    assert_eq!(ts::SAVECOMPLETE_VTABLE_COL, 0x6fa8_2e98);
+    assert_eq!(ts::SAVECOMPLETE_VTABLE_RTTI, ".?AVCNetEventSaveComplete@@");
+    assert_eq!(ts::SAVECOMPLETE_VTABLE_SLOTS, [0x6f03_1fb0, 0x6f30_68e0]);
+    assert_eq!(ts::SAVE_COMPLETE_EVENT_NAME_VA, ts::SAVECOMPLETE_VTABLE_VA);
+
+    // 成员表偏移与 slotrec 偏移自洽（&slotrec+0x290 + {0x2c,0x30,0x3c,0x40}）。
+    use ts::save_aggregate_offsets as off;
+    assert_eq!(
+        off::MEMBER_TABLE_BASE + off::LOOKUP_LOW_COUNT,
+        off::LOW_COUNT
+    );
+    assert_eq!(off::MEMBER_TABLE_BASE + off::LOOKUP_LOW_PTR, off::LOW_PTR);
+    assert_eq!(
+        off::MEMBER_TABLE_BASE + off::LOOKUP_HIGH_COUNT,
+        off::HIGH_COUNT
+    );
+    assert_eq!(off::MEMBER_TABLE_BASE + off::LOOKUP_HIGH_PTR, off::HIGH_PTR);
+
+    // bit7 查表边界（0x00/0x7f 低表；0x80/0xff 高表掩 0x7f；越界返 None）。
+    assert_eq!(
+        ts::savecomplete_bit7_lookup(0x00, 128, 128),
+        Some(ts::Bit7Slot::Low(0))
+    );
+    assert_eq!(
+        ts::savecomplete_bit7_lookup(0x7f, 128, 128),
+        Some(ts::Bit7Slot::Low(127))
+    );
+    assert_eq!(
+        ts::savecomplete_bit7_lookup(0x80, 128, 128),
+        Some(ts::Bit7Slot::High(0))
+    );
+    assert_eq!(
+        ts::savecomplete_bit7_lookup(0xff, 128, 128),
+        Some(ts::Bit7Slot::High(127))
+    );
+    assert_eq!(ts::savecomplete_bit7_lookup(0x03, 3, 2), None);
+    assert_eq!(ts::savecomplete_bit7_lookup(0x82, 3, 2), None);
+
+    // 双表全员聚合全分支：空表触发 all_ok=1、全员 ok=1 → all_ok=1、掉线 ok=0 → all_ok=0、
+    // 越界 member_id 仍跑遍历（若已全员回复则触发）。
+    let mut empty_l: [Option<ts::SaveMemberEntry>; 0] = [];
+    let mut empty_h: [Option<ts::SaveMemberEntry>; 0] = [];
+    assert_eq!(
+        ts::savecomplete_aggregate_step(true, 4, 8000, 0, 1, &mut empty_l, &mut empty_h),
+        ts::AggregateOutcome::TriggeredSaveComplete { slot: 4, all_ok: 1 }
+    );
+
+    let mut low = [
+        Some(ts::SaveMemberEntry::default()),
+        None,
+        Some(ts::SaveMemberEntry::default()),
+    ];
+    let mut high = [None, Some(ts::SaveMemberEntry::default())];
+    assert_eq!(
+        ts::savecomplete_packet_handle(true, 8000, 1, 0, 1, &mut low, &mut high),
+        (1, ts::AggregateOutcome::WaitingMoreReplies)
+    );
+    assert_eq!(
+        ts::savecomplete_packet_handle(true, 8000, 1, 2, 1, &mut low, &mut high),
+        (1, ts::AggregateOutcome::WaitingMoreReplies)
+    );
+    assert_eq!(
+        ts::savecomplete_packet_handle(true, 8000, 1, 0x81, 1, &mut low, &mut high),
+        (
+            1,
+            ts::AggregateOutcome::TriggeredSaveComplete { slot: 1, all_ok: 1 }
+        )
+    );
+    // 越界 member_id 不写条目但仍执行遍历，当前全员已回复故触发。
+    assert_eq!(
+        ts::savecomplete_aggregate_step(true, 1, 8000, 0x7f, 0, &mut low, &mut high),
+        ts::AggregateOutcome::TriggeredSaveComplete { slot: 1, all_ok: 1 }
+    );
+    // PlayerLeave 触发源传 edx=0 覆写 high[1].ok_flag_44=0 → all_ok=0。
+    let (mid, ok, sl) = ts::savecomplete_trigger_args(ts::SaveCompleteTriggerSource::PlayerLeave {
+        slot: 1,
+        member_id: 0x81,
+    });
+    assert_eq!((mid, ok, sl), (0x81, 0, 1));
+    assert_eq!(
+        ts::savecomplete_aggregate_step(true, sl, 8000, mid, ok, &mut low, &mut high),
+        ts::AggregateOutcome::TriggeredSaveComplete { slot: 1, all_ok: 0 }
+    );
+}
+
+/// C32＋C33：容器 RTTI、`slot2`/`slot1`、`FUN_6f219b90` 首建 4 桶、`FUN_6f21fca0` 压力衰减
+/// 与链长 >13 自动倍增重哈希、`FUN_6f206b10` 版本门 `>= 0x1778`（EV5 G2/G3）。
+#[test]
+fn e0319_q8b_ev5_c32_c33_container_rtti_slots_and_rehash() {
+    use war3::world_runtime::cache_hashtable::{campaign_store as cs, container as ct};
+    let s = load_ev5_summary();
+
+    for anchor in [
+        "vt 0x6f96ffbc RTTI: .?AV?$TSHashTable@UCampaignDataReg@@VHASHKEY_STRIPACKED@@@@ COL=0x6fa762c4",
+        "vt 0x6f96ffd0 RTTI: .?AVCGameCacheManager@@ COL=0x6fa7664c bases=[('.?AVCGameCacheManager@@', 0), ('.?AVCAgentWar3@@', 0), ('.?AVCAgent@@', 0), ('.?AVCObserver@@', 0), ('.?AVTRefCnt@@', 0)]",
+        "vt 0x6f96fe8c RTTI: .?AUCampaignDataReg@@ COL=0x6fa76228 slots=['0x6f2092f0']",
+        "vt 0x6f96fe78 RTTI: .?AV?$TSHashTable@UMissionDataReg@@VHASHKEY_STRIPACKED@@@@ COL=0x6fa761e0 slots=['0x6f21b5a0', '0x6f21bd80', '0x6f2083c0', '0x6f20fe50']",
+        "[FUN_6f2082a0（vt slot2 scalar deleting dtor）] 0x6f2082a0..0x6f2082cb（43B，18 条）",
+        "[FUN_6f21b860（vt slot1 NewNode）] 0x6f21b860..0x6f21b93d（221B，81 条）",
+        "[FUN_6f1ff520（内嵌 TSHashTable<MissionDataReg> ctor）] 0x6f1ff520..0x6f1ff596（118B，30 条）",
+        "[FUN_6f219b90（首建 4 桶初始化）] 0x6f219b90..0x6f219be5（85B，36 条）",
+        "[FUN_6f21fca0（自动倍增重哈希门）] 0x6f21fca0..0x6f21fd29（137B，53 条）",
+        "[FUN_6f21c880（MissionDataReg 版 InternalNew）] 0x6f21c880..0x6f21c91c（156B，64 条）",
+        "[FUN_6f2f20e0（store 版本号 getter）] 0x6f2f20e0..0x6f2f20e7（7B，2 条）",
+    ] {
+        assert!(s.contains(anchor), "EV5 G2/G3 锚缺失：{anchor}");
+    }
+
+    // C32 RTTI 与 slot2/slot1 校验。
+    assert_eq!(ct::CONTAINER_VT_SLOTS[1].1, ct::FN_CAMPAIGN_NEW_NODE);
+    assert_eq!(ct::CONTAINER_VT_SLOTS[2].1, ct::FN_CONTAINER_SCALAR_DTOR);
+    assert_eq!(ct::CAMPAIGN_DATA_REG_BASE_SIZE, 0x48);
+    assert_eq!(ct::CAMPAIGN_DATA_REG_SLOT0, 0x6f20_92f0);
+    assert_eq!(ct::MISSION_TABLE_LINK_OFFSET, 0x10);
+    assert_eq!(
+        ct::scalar_deleting_dtor_walk(true, 3).storm_free_called,
+        true
+    );
+    assert_eq!(
+        ct::scalar_deleting_dtor_walk(true, 2).storm_free_called,
+        false
+    );
+    assert_eq!(
+        ct::scalar_deleting_dtor_walk(false, 1).storm_free_called,
+        false
+    );
+
+    let alloc = ct::campaign_new_node_alloc_params(0, 0x10);
+    assert_eq!((alloc.total_bytes, alloc.effective_flags), (0x48, 0x18));
+    let mut bucket = vec![101, 202];
+    // 已有节点先 unlink 再头插。
+    let init = ct::campaign_new_node_head_insert(true, 202, 0x1000_0000, &mut bucket).unwrap();
+    assert_eq!(bucket, vec![202, 101]);
+    assert_eq!(init.mission_count, 0);
+
+    // C33 完整倍增阶梯：-1 -> 3(4桶) -> 7(8) -> ... -> 0x1fff(8192) 后止扩。
+    let mut mask = -1i32;
+    let mut pressure = 0u32;
+    let first = ct::hash_internal_new_step(&mut mask, &mut pressure, 0xabcd, |_| 0);
+    assert!(first.initialized_four_buckets);
+    assert_eq!(mask, 3);
+    let mut expected_buckets = 4u32;
+    while (mask as u32) < ct::HASH_MAX_MASK {
+        let step = ct::hash_internal_new_step(&mut mask, &mut pressure, 0xffff, |_| 14);
+        expected_buckets *= 2;
+        assert_eq!(
+            step.rehash,
+            ct::RehashCheckOutcome::Grew {
+                new_bucket_count: expected_buckets,
+                new_mask: expected_buckets - 1,
+            }
+        );
+        assert_eq!(pressure, 0);
+    }
+    assert_eq!(expected_buckets, 8192);
+    assert_eq!(mask as u32, 0x1fff);
+    let capped = ct::hash_internal_new_step(&mut mask, &mut pressure, 0xffff, |_| 100);
+    assert_eq!(capped.rehash, ct::RehashCheckOutcome::AtMaxCapacity);
+    assert_eq!(mask as u32, 0x1fff);
+
+    // C33 MissionDataReg 装载版本门 >= 0x1778（6008）。
+    assert_eq!(cs::FN_STORE_GET_VERSION, 0x6f2f_20e0);
+    assert_eq!(cs::STORE_VERSION_OFFSET, 0x238);
+    assert_eq!(cs::MISSION_STRING_MIN_VERSION, 0x1778);
+    assert!(!cs::mission_includes_string_table(0x1777));
+    assert!(cs::mission_includes_string_table(0x1778));
+    assert_eq!(
+        cs::mission_deserialize_plan(0x1777).subtable_loaders.len(),
+        4
+    );
+    assert_eq!(
+        cs::mission_deserialize_plan(0x1778).subtable_loaders.len(),
+        5
+    );
+}
+
+/// C34：三层缓存布局（`CampaignDataReg` / `MissionDataReg` 五型独立子表，同步补闭 E-0319
+/// 未决⑧）与 `FUN_6f1fbe80`/`FUN_6f1fd040` 新格式读写镜像（EV5 G4）。
+#[test]
+fn e0319_q8b_ev5_c34_three_tier_layout_and_new_format_mirror() {
+    use war3::world_runtime::cache_hashtable::campaign_store as cs;
+    let s = load_ev5_summary();
+
+    for anchor in [
+        "[FUN_6f214ff0（Mission 查找/建＝CampaignDataReg+0x44 递增值源）] 0x6f214ff0..0x6f21502b（59B，28 条）",
+        "MissionDataReg vt 0x6f96fe70 RTTI=.?AUMissionDataReg@@ COL=0x6fa76144",
+        "[FUN_6f201e80（MissionDataReg 0xf8B ctor，五型子表分立实证）] 0x6f201e80..0x6f201f0a（138B，26 条）",
+        "[FUN_6f1fbe80（新格式装载体）] 0x6f1fbe80..0x6f1fbf8e（270B，86 条）",
+        "[FUN_6f1fd040（新格式写侧镜像）] 0x6f1fd040..0x6f1fd106（198B，63 条）",
+        "[FUN_6f0527b0（Real 4B 读包装）] 0x6f0527b0..0x6f0527d0（32B，18 条）",
+    ] {
+        assert!(s.contains(anchor), "EV5 G4 锚缺失：{anchor}");
+    }
+
+    // 机械核对五张子表行（+0x1c/+0x44 .. +0xcc/+0xf4：ctor/vt/RTTI/loader）与 MISSION_SUBTABLES 逐一相等。
+    for (i, spec) in cs::MISSION_SUBTABLES.iter().enumerate() {
+        assert_eq!(
+            spec.table_offset,
+            0x1c + (i as u32) * cs::mission_reg_layout::SUBTABLE_STRIDE
+        );
+        assert_eq!(
+            spec.count_offset,
+            spec.table_offset + cs::mission_reg_layout::COUNT_REL_OFFSET
+        );
+        let expected_line = format!(
+            "+{:#x}/+{:#x}: ctor={:#x} vt={:#x} ({}) loader={:#x}",
+            spec.table_offset,
+            spec.count_offset,
+            spec.ctor_va,
+            spec.vt_va,
+            spec.rtti,
+            spec.loader_va
+        );
+        assert!(
+            s.contains(&expected_line),
+            "G4 五型子表行不匹配：{expected_line}"
+        );
+    }
+    assert_eq!(
+        0x1c + 5 * cs::mission_reg_layout::SUBTABLE_STRIDE,
+        cs::mission_reg_layout::SIZE
+    );
+    assert_eq!(cs::campaign_reg_layout::SIZE, 0x48);
+    assert_eq!(cs::campaign_reg_layout::MISSION_TABLE, 0x1c);
+    assert_eq!(cs::campaign_reg_layout::MISSION_COUNT, 0x44);
+
+    // FUN_6f214ff0 mission_count 递增语义。
+    let mut mc = 0u32;
+    assert!(!cs::mission_find_or_create_step(true, true, &mut mc));
+    assert!(!cs::mission_find_or_create_step(false, false, &mut mc));
+    assert!(cs::mission_find_or_create_step(false, true, &mut mc));
+    assert_eq!(mc, 1);
+
+    // FUN_6f1fbe80 头门序（先越界再毒化）＋16 位循环计数＋写侧上限 0xffff0＋镜像编解码往返。
+    assert_eq!(
+        cs::new_format_read_header_gate(0xffff1, 10, 9),
+        cs::NewFormatReadGate::PosOverLimit { pos: 10, limit: 9 }
+    );
+    assert_eq!(
+        cs::new_format_read_header_gate(0xffff1, 9, 9),
+        cs::NewFormatReadGate::Poisoned {
+            count: 0xffff1,
+            poison_0x14: 10
+        }
+    );
+    assert_eq!(
+        cs::new_format_read_header_gate(0xffff, 4, 0x100),
+        cs::NewFormatReadGate::Loop {
+            count: 0xffff,
+            u16_counter_wraps: false
+        }
+    );
+    assert_eq!(
+        cs::new_format_read_header_gate(0x10000, 4, 0x100),
+        cs::NewFormatReadGate::Loop {
+            count: 0x10000,
+            u16_counter_wraps: true
+        }
+    );
+    assert_eq!(cs::new_format_write_count_cap(0x10_0000), 0xffff0);
+
+    let camps = vec![cs::CampaignWireEntry {
+        name: "Campaigns.w3v".to_string(),
+        mission_count_44: 1,
+        missions: vec![cs::MissionWireEntry {
+            name: "Mission01".to_string(),
+            integers: vec![("k_i".into(), -42)],
+            reals_bits: vec![("k_r".into(), (-0.0f32).to_bits())],
+            booleans: vec![("k_b".into(), 1)],
+            unit_count: 0,
+            strings: vec![("k_s".into(), "Thrall".into())],
+        }],
+    }];
+    let bytes = cs::encode_new_format_campaigns(&camps, 0x17ab).unwrap();
+    let decoded = cs::decode_new_format_campaigns(&bytes, 0x17ab).unwrap();
+    assert_eq!(decoded, camps);
+    assert_eq!(
+        decoded[0].missions[0].reals_bits[0].1, 0x8000_0000,
+        "-0.0f 4B 位型保真"
+    );
+}
+
+/// C37＋C38：`Net::CTurnsSyncStore` 三级 RTTI 继承链与 3×11 槽虚表（机械解析自 EV5 G7）＋
+/// `slot4`/`slot7`＋`FUN_6f2522a0`/`6f2521a0`/`6f04de90` 内联初始化与两段无重释析构（EV5 G8）。
+#[test]
+fn e0319_q8b_ev5_c37_c38_turnsync_inheritance_and_dtor_closure() {
+    use war3::world_runtime::cache_hashtable::turnsync as ts;
+    let s = load_ev5_summary();
+
+    // 机械解析 G7 三张 11 槽虚表 `slots(11)=[...]` 并逐槽对拍。
+    let mut parsed_tables: Vec<[u32; 11]> = Vec::new();
+    for line in s.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("slots(11)=[") {
+            let inner = rest.trim_end_matches(']');
+            let vals: Vec<u32> = inner
+                .split(',')
+                .map(|tok| {
+                    let h = tok.trim().trim_matches('\'').strip_prefix("0x").unwrap();
+                    u32::from_str_radix(h, 16).unwrap()
+                })
+                .collect();
+            assert_eq!(vals.len(), 11);
+            let arr: [u32; 11] = vals.try_into().unwrap();
+            parsed_tables.push(arr);
+        }
+    }
+    assert_eq!(parsed_tables.len(), 3, "G7 三级虚表恰 3 张");
+    assert_eq!(parsed_tables[0], ts::TURNSYNC_FINAL_VT_SLOTS);
+    assert_eq!(parsed_tables[1], ts::CDATASTORE_CACHE_VT_SLOTS);
+    assert_eq!(parsed_tables[2], ts::CDATASTORE_VT_SLOTS);
+
+    for anchor in [
+        "vt=0x6f986848 COL=0x6fa81e34 TD=0x6fb8aa24 name=.?AVCTurnsSyncStore@Net@@",
+        "vt=0x6f973210 COL=0x6fa7aebc TD=0x6fb86c94 name=.?AV?$CDataStoreCache@$0FLE@@@",
+        "vt=0x6f95211c COL=0x6fa6b4d8 TD=0x6fb7a41c name=.?AVCDataStore@@",
+        "CTurnsSyncStore 相对 CDataStoreCache<1460> 覆写槽=[(4, '0x6f2508c0', '0x6f306cd0'), (7, '0x6f036280', '0x6f311ee0')]",
+        "槽表解析：[0x6f973210]=0x6f2522a0  [0x6f973214]=0x6f2521a0  [0x6f952120]=0x6f04de90",
+        "0x6f952c38 = 'd:\\\\buildserver\\\\3\\\\work-git\\\\warcraft3-repository\\\\engine\\\\source\\\\base\\\\CDataStore.h'",
+        "0x6f2522ae: mov dword ptr [eax], 0x5b4",
+        "0x6f2521b6: push 0x10a",
+        "0x6f04dea8: push 0x10a",
+    ] {
+        assert!(s.contains(anchor), "EV5 G7/G8 锚缺失：{anchor}");
+    }
+
+    // 三级链常量核对。
+    assert_eq!(ts::TURNSYNC_VT_CHAIN[0].vt, ts::TURNS_SYNC_STORE_VT_FINAL);
+    assert_eq!(ts::TURNSYNC_VT_CHAIN[1].vt, ts::TURNS_SYNC_STORE_VT_INIT);
+    assert_eq!(ts::TURNSYNC_VT_CHAIN[2].vt, ts::DTOR_PHASE2_VT);
+    assert_eq!(ts::TURNSYNC_VT_CHAIN[0].bases.len(), 3);
+    assert_eq!(ts::TURNSYNC_VT_CHAIN[1].bases.len(), 2);
+    assert_eq!(ts::TURNSYNC_VT_CHAIN[2].bases.len(), 1);
+    assert_eq!(ts::TURNSYNC_FINAL_VT_SLOTS[0], ts::FN_INTERNAL_INITIALIZE);
+    assert_eq!(
+        ts::TURNSYNC_FINAL_VT_SLOTS[1],
+        ts::FN_INTERNAL_DESTROY_CACHE
+    );
+    assert_eq!(ts::CDATASTORE_VT_SLOTS[1], ts::FN_INTERNAL_DESTROY_BASE);
+    assert_eq!(ts::TURNSYNC_FINAL_VT_SLOTS[4], ts::FN_TURNSYNC_SCALAR_DTOR);
+    assert_eq!(ts::TURNSYNC_FINAL_VT_SLOTS[7], ts::FN_TURNSYNC_RESET);
+    assert_eq!(
+        ts::TURNSYNC_FINAL_VT_SLOTS[9],
+        ts::SLOT9_INHERITED_FROM_CDATASTORE
+    );
+
+    // slot7 Reset 双分枝：cap==-1 vs !=-1、pos==0 vs >0。
+    let (mut buf, mut cap, mut sz, mut rpos) = (0x5000u32, 0x5b4i32, 12u32, 3i32);
+    let r0 = ts::turns_sync_store_reset(&mut buf, 0, &mut cap, &mut sz, &mut rpos);
+    assert!(!r0.cleared_minus1_cap && !r0.called_slot3_vt_0c);
+    assert_eq!((buf, cap, sz, rpos), (0x5000, 0x5b4, 0, -1));
+
+    // C38：内联初始化 → 两段析构 0 次释放；堆扩容态 → 段1 释一次、段2 见 cap==0 免二次释放并补清 pos。
+    let mut st = ts::DataStoreBufferState {
+        this_addr: 0x1000_0000,
+        buf_04: 0,
+        pos_08: 0,
+        cap_0c: 0,
+    };
+    ts::internal_initialize(&mut st);
+    assert_eq!(st.buf_04, 0x1000_0018);
+    assert_eq!(st.cap_0c, 0x5b4);
+    st.pos_08 = 64;
+    let out_inline = ts::turns_sync_store_two_phase_dtor(&mut st);
+    assert_eq!(
+        out_inline,
+        ts::TwoPhaseDtorOutcome {
+            phase1_entered: true,
+            phase1_freed: None,
+            phase2_entered: true,
+            phase2_freed: None,
+            self_deleted: false,
+        }
+    );
+    assert_eq!((st.buf_04, st.pos_08, st.cap_0c), (0, 0, 0));
+
+    let mut st_heap = ts::DataStoreBufferState {
+        this_addr: 0x1000_0000,
+        buf_04: 0x4000_8000,
+        pos_08: 2048,
+        cap_0c: 4096,
+    };
+    let out_heap = ts::turns_sync_store_scalar_dtor(&mut st_heap, 1);
+    assert_eq!(
+        out_heap,
+        ts::TwoPhaseDtorOutcome {
+            phase1_entered: true,
+            phase1_freed: Some(0x4000_8000),
+            phase2_entered: true,
+            phase2_freed: None,
+            self_deleted: true,
+        }
+    );
+    assert_eq!((st_heap.buf_04, st_heap.pos_08, st_heap.cap_0c), (0, 0, 0));
+}

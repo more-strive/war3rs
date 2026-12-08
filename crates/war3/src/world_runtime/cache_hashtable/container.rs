@@ -1,23 +1,55 @@
-//! E-0319 增补 Q8B-EV4 §②③：gamecache 引擎哈希容器布局、装载与清空域（契约 C26/C27；
-//! 2026-12-08 Q8B-W3 纯消费写码窗）。
+//! E-0319 增补 Q8B-EV4 §②③＋Q8B-EV5 §②③：gamecache 引擎哈希容器布局、RTTI、slot1/slot2、
+//! 首建/自动倍增扩容与清空域（契约 C26/C27＋C32/C33；2026-12-08 Q8B-W3/Q8B-W4 纯消费写码窗）。
 //!
-//! 证据锚：`docs/evidence/e0319.md` 增补（Q8B-EV4）＋
-//! `evidence/summaries/e0319q8d-ev4-static.txt`（B2/B3 段，58/58 PASS）。
-//! 语义模型＝[`super::gamecache`]（CGameCache 双串键五型分表）——本模块承载引擎容器
-//! 机械面（布局/哈希桩/装载门/清空站表），不替代语义模型。
+//! 证据锚：`docs/evidence/e0319.md` 增补（Q8B-EV4/Q8B-EV5）＋
+//! `evidence/summaries/e0319q8d-ev4-static.txt`（B2/B3 段，58/58 PASS）＋
+//! `evidence/summaries/e0319q8e-ev5-static.txt`（G2/G3 段，52/52 PASS）。
+//! 语义模型＝[`super::gamecache`]（CGameCache 双串键五型分表）、三层缓存布局与新格式读写镜像
+//! ＝[`super::campaign_store`]——本模块承载引擎哈希容器机械面。
 //!
 //! 勘误候选（Q8C ①「FUN_6f120694 串 dup」→Storm!#590 串哈希导入桩；FUN_6f220b20
-//! 首参＝哈希值非 dup 串）旧证原文不动归归属窗复核；本模块按 EV4 定谳落。
+//! 首参＝哈希值非 dup 串）旧证原文不动归归属窗复核；本模块按 EV4/EV5 定谳落。
 
-/// 容器类虚表 `0x6f96ffbc`（[vt-4]=COL；vt 写站宿主＝FUN_6f2038c0/FUN_6f1ff220；
-/// 姊妹类 vt `0x6f96ffd0` 写站宿主链＝FUN_6f200560——EV4 §③）。
+/// 容器类虚表 `0x6f96ffbc`（RTTI = `.?AV?$TSHashTable@UCampaignDataReg@@VHASHKEY_STRIPACKED@@@@`；
+/// [vt-4]=COL；vt 写站宿主＝FUN_6f2038c0/FUN_6f1ff220；姊妹类 vt `0x6f96ffd0` =
+/// `.?AVCGameCacheManager@@`——EV4 §③＋EV5 §②）。
 pub const CONTAINER_VT: u32 = 0x6f96_ffbc;
 /// COL 标签（`[vt-4]`）。
 pub const CONTAINER_VT_COL: u32 = 0x6fa7_62c4;
-/// 姊妹类虚表（FUN_6f204aa0 写站值）。
+/// 容器类 RTTI 修饰名（EV5 G2 定名）。
+pub const CONTAINER_RTTI: &str = ".?AV?$TSHashTable@UCampaignDataReg@@VHASHKEY_STRIPACKED@@@@";
+/// 姊妹类虚表（`CGameCacheManager`；FUN_6f204aa0 写站值）。
 pub const SIBLING_VT: u32 = 0x6f96_ffd0;
 /// 姊妹类 COL 标签。
 pub const SIBLING_VT_COL: u32 = 0x6fa7_664c;
+/// 姊妹类 RTTI 修饰名（EV5 G2 定名）。
+pub const SIBLING_RTTI: &str = ".?AVCGameCacheManager@@";
+/// `CGameCacheManager` 五级单继承链（均基偏移 `+0x0`；EV5 G2）。
+pub const GAME_CACHE_MANAGER_BASES: [&str; 5] = [
+    ".?AVCGameCacheManager@@",
+    ".?AVCAgentWar3@@",
+    ".?AVCAgent@@",
+    ".?AVCObserver@@",
+    ".?AVTRefCnt@@",
+];
+/// `CampaignDataReg` 节点虚表（EV5 G2）。
+pub const CAMPAIGN_DATA_REG_VT: u32 = 0x6f96_fe8c;
+/// `CampaignDataReg` COL 标签。
+pub const CAMPAIGN_DATA_REG_COL: u32 = 0x6fa7_6228;
+/// `CampaignDataReg` RTTI 修饰名。
+pub const CAMPAIGN_DATA_REG_RTTI: &str = ".?AUCampaignDataReg@@";
+/// `CampaignDataReg` 虚表 slot0。
+pub const CAMPAIGN_DATA_REG_SLOT0: u32 = 0x6f20_92f0;
+/// `CampaignDataReg` 基体字节大小（`add eax, 0x48`）。
+pub const CAMPAIGN_DATA_REG_BASE_SIZE: u32 = 0x48;
+/// 内嵌 `TSHashTable<MissionDataReg, HASHKEY_STRIPACKED>` 虚表（EV5 G2）。
+pub const MISSION_TABLE_VT: u32 = 0x6f96_fe78;
+/// 内嵌 Mission 表 COL 标签。
+pub const MISSION_TABLE_COL: u32 = 0x6fa7_61e0;
+/// 内嵌 Mission 表 RTTI 修饰名。
+pub const MISSION_TABLE_RTTI: &str = ".?AV?$TSHashTable@UMissionDataReg@@VHASHKEY_STRIPACKED@@@@";
+/// 内嵌 Mission 表四虚槽 `[slot0, slot1, slot2, slot3]`。
+pub const MISSION_TABLE_SLOTS: [u32; 4] = [0x6f21_b5a0, 0x6f21_bd80, 0x6f20_83c0, 0x6f20_fe50];
 
 /// 容器 vt 四槽（EV4 §③；slot0＝委托被调、slot3＝reset 体；全 .text）。
 pub const CONTAINER_VT_SLOTS: [(&str, u32); 4] = [
@@ -162,8 +194,8 @@ pub fn count_load_walk(count: u32, pos_0x14: u32, limit_0x10: u32) -> CountLoadO
 
 /// FUN_6f04d490 store 读 u32 出参形（48B/20 条 ret 4；E-0210 读原语族 job-f 体级
 /// 在档命中即引）：FUN_6f04d310(pos,4) ensure → `*out=[[esi+4]−[esi+8]+pos]` →
-/// pos+=4 → 返 this。产品承载＝`save::content::prim_va` 读原语族同体族。
-pub const STORE_READ_U32_VA: u32 = 0x6f04_d490;
+/// pos+=4 → 返 this。产品承载＝`save::content::prim_va::FN_READ_U32_OUT` 单源。
+pub const STORE_READ_U32_VA: u32 = crate::save::content::prim_va::FN_READ_U32_OUT;
 
 /// FUN_6f220b20 record 建+名 intern 决策（174B/58 条 ret 0x10）：FUN_6f21c100(hash,p3,p4)
 /// 建 node → `[node+4]=hash` → FUN_6f1bb540 栈串构造 → `[node+0x18]=intern(name)`：
@@ -255,9 +287,360 @@ pub fn slot_recycle_walk(slot_chain_len: usize) -> usize {
     slot_chain_len
 }
 
+// ===== C32：slot2 scalar deleting dtor（FUN_6f2082a0）＋ slot1 NewNode（FUN_6f21b860）=====
+
+/// 容器 `slot2 = FUN_6f2082a0`（43B/18 条 `ret 4`；标准 MSVC scalar deleting dtor）。
+pub const FN_CONTAINER_SCALAR_DTOR: u32 = 0x6f20_82a0;
+/// `Storm!#403` 释放 tag 字面量 `"delete"` VA（`0x6f950b70`）。
+pub const DELETE_TAG_STR_VA: u32 = 0x6f95_0b70;
+/// 容器 `slot1 = FUN_6f21b860`（221B/81 条 `ret 0xc`；`NewNode(bucket, extra, flags)`）。
+pub const FN_CAMPAIGN_NEW_NODE: u32 = 0x6f21_b860;
+/// 内嵌 `TSHashTable<MissionDataReg>` 构造体 `FUN_6f1ff520`（118B/30 条）。
+pub const FN_MISSION_TABLE_CTOR: u32 = 0x6f1f_f520;
+/// 内嵌表链偏移重置体 `FUN_6f22e7a0`（`FUN_6f1ff520` 内 `cmp [esi+4],0x10` 不等支）。
+pub const FN_MISSION_TABLE_LINK_RESET: u32 = 0x6f22_e7a0;
+/// `Storm!#401` 分配导入桩 `FUN_6f120628`。
+pub const STORM_401_ALLOC_VA: u32 = 0x6f12_0628;
+/// `FUN_6f21b860` 零初分配强制位（`or eax, 8`）。
+pub const NEW_NODE_ALLOC_ZERO_FLAG: u32 = 8;
+/// `FUN_6f21b860` 分配 tag 串（与 [`POOL_RETURN_TAG`] 同址 `0x6fb834b4`＝`".?AUCampaignDataReg@@"`）。
+pub const CAMPAIGN_ALLOC_TAG_VA: u32 = POOL_RETURN_TAG;
+/// `FUN_6f1ff520` 写入的内嵌表链偏移值（`[esi+4] = 0x10`，初装哨兵 `0xdddddddd`）。
+pub const MISSION_TABLE_LINK_OFFSET: u32 = 0x10;
+
+/// `FUN_6f2082a0` scalar deleting dtor 决策结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScalarDeletingDtorOutcome {
+    /// 始终先调析构体 `FUN_6f2038c0`。
+    pub dtor_body_called: bool,
+    /// `(deleting_flags & 1) != 0 && this_nonnull` 时调 `Storm!#403(this, "delete", -1, 0)`。
+    pub storm_free_called: bool,
+}
+
+/// `FUN_6f2082a0`（43B/18 条 `ret 4`）逐句转录：
+/// `call FUN_6f2038c0` → `test byte [ebp+8], 1` ∧ `this != 0` →
+/// `Storm!#403(this, "delete" 0x6f950b70, -1, 0)` → 返 `this`。
+pub fn scalar_deleting_dtor_walk(
+    this_nonnull: bool,
+    deleting_flags: u32,
+) -> ScalarDeletingDtorOutcome {
+    ScalarDeletingDtorOutcome {
+        dtor_body_called: true,
+        storm_free_called: (deleting_flags & 1) != 0 && this_nonnull,
+    }
+}
+
+/// `FUN_6f21b860` 调用 `Storm!#401` 实参计算结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NewNodeAllocParams {
+    /// `extra_bytes + 0x48`（`CampaignDataReg` 基体 `0x48`B）。
+    pub total_bytes: u32,
+    /// `0x6fb834b4`（`".?AUCampaignDataReg@@"`）。
+    pub tag_va: u32,
+    /// 固定 `-2`。
+    pub line_arg: i32,
+    /// `alloc_flags | 8`（强制零初）。
+    pub effective_flags: u32,
+}
+
+/// `FUN_6f21b860` 分配实参计算（`0x6f21b863..0x6f21b87b`）。
+pub fn campaign_new_node_alloc_params(extra_bytes: u32, alloc_flags: u32) -> NewNodeAllocParams {
+    NewNodeAllocParams {
+        total_bytes: extra_bytes.wrapping_add(CAMPAIGN_DATA_REG_BASE_SIZE),
+        tag_va: CAMPAIGN_ALLOC_TAG_VA,
+        line_arg: POOL_RETURN_IDX,
+        effective_flags: alloc_flags | NEW_NODE_ALLOC_ZERO_FLAG,
+    }
+}
+
+/// `FUN_6f21b860` 节点初始化状态快照（含 `FUN_6f1ff520` 内嵌 Mission 表与 `+0x44=0`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CampaignNodeInit {
+    /// 节点 `vt = 0x6f96fe8c`（`.?AUCampaignDataReg@@`）。
+    pub node_vt: u32,
+    /// 内嵌 `+0x1c` Mission 表 `vt = 0x6f96fe78`。
+    pub mission_table_vt: u32,
+    /// 内嵌表链偏移 `+4 = 0x10`。
+    pub mission_link_offset: u32,
+    /// 内嵌表空链哨兵 `not(&+8)`（由 `mission_table_base + 8` 按位取反）。
+    pub mission_empty_sentinel: u32,
+    /// 内嵌表未建表掩码 `+0x24 = -1`。
+    pub mission_mask: i32,
+    /// `[node+0x44] = 0`（`mission_count` 初值）。
+    pub mission_count: u32,
+}
+
+/// `FUN_6f21b860` 分配成功后的节点初始化＋桶**头插**模型：
+/// 节点清 `+8..+0x18`、写 `vt 0x6f96fe8c`、调 `FUN_6f1ff520(&+0x1c)`、置 `[+0x44]=0`，
+/// 若 `node_id` 已在桶中先 unlink，再头插到 `bucket[0]`。
+pub fn campaign_new_node_head_insert(
+    alloc_ok: bool,
+    node_id: u32,
+    mission_table_addr: u32,
+    bucket: &mut Vec<u32>,
+) -> Option<CampaignNodeInit> {
+    if !alloc_ok {
+        return None;
+    }
+    if let Some(pos) = bucket.iter().position(|&id| id == node_id) {
+        bucket.remove(pos);
+    }
+    bucket.insert(0, node_id);
+    Some(CampaignNodeInit {
+        node_vt: CAMPAIGN_DATA_REG_VT,
+        mission_table_vt: MISSION_TABLE_VT,
+        mission_link_offset: MISSION_TABLE_LINK_OFFSET,
+        mission_empty_sentinel: !(mission_table_addr.wrapping_add(8)),
+        mission_mask: container_layout::MASK_UNBUILT,
+        mission_count: 0,
+    })
+}
+
+// ===== C33（哈希表首建 4 桶与自动倍增重哈希门：FUN_6f21c100/6f219b90/6f21fca0/6f21c880/6f221180）=====
+
+/// `TSHashTable<CampaignDataReg>::InternalNew`（156B/64 条 `ret 0xc`）。
+pub const FN_CAMPAIGN_INTERNAL_NEW: u32 = 0x6f21_c100;
+/// 首建 4 桶初始化体 `FUN_6f219b90`（85B/36 条：`mask=3`、`FUN_6f22a2f0(+0x14, 4)`、
+/// 桶 stride `0xc`、链偏移 8＋`not` 哨兵）。
+pub const FN_CAMPAIGN_INIT_BUCKETS: u32 = 0x6f21_9b90;
+/// 桶数组分配体 `FUN_6f22a2f0`。
+pub const FN_BUCKET_ARRAY_RESERVE: u32 = 0x6f22_a2f0;
+/// 自动倍增重哈希门 `FUN_6f21fca0`（137B/53 条 `ret 4`）。
+pub const FN_CAMPAIGN_REHASH_CHECK: u32 = 0x6f21_fca0;
+/// 倍增重哈希执行体 `FUN_6f216bb0(mask*2 + 2)`。
+pub const FN_CAMPAIGN_GROW_REHASH: u32 = 0x6f21_6bb0;
+/// `TSHashTable<MissionDataReg>::New`（174B/58 条 `ret 0x10`，与 `FUN_6f220b20` 同构）。
+pub const FN_MISSION_NEW: u32 = 0x6f22_1180;
+/// `TSHashTable<MissionDataReg>::InternalNew`（156B/64 条 `ret 0xc`，`FUN_6f21c100` 特化）。
+pub const FN_MISSION_INTERNAL_NEW: u32 = 0x6f21_c880;
+/// Mission 表首建 4 桶体 `FUN_6f21a010`。
+pub const FN_MISSION_INIT_BUCKETS: u32 = 0x6f21_a010;
+/// Mission 表自动倍增重哈希门 `FUN_6f220360`。
+pub const FN_MISSION_REHASH_CHECK: u32 = 0x6f22_0360;
+/// Mission 表 `vt+4` `NewNode`（分配 `0xf8`B `MissionDataReg`）。
+pub const FN_MISSION_NEW_NODE: u32 = 0x6f21_bd80;
+
+/// 首建桶数（`push 4`）。
+pub const HASH_INIT_BUCKET_COUNT: u32 = 4;
+/// 首建掩码（`mov dword ptr [esi + 0x24], 3`）。
+pub const HASH_INIT_MASK: u32 = 3;
+/// 重哈希掩码上限（`cmp edi, 0x1fff; jb` → `0x1fff` = 8192 桶止扩）。
+pub const HASH_MAX_MASK: u32 = 0x1fff;
+/// 压力计数偏移（`[this + 0x10]`）。
+pub const HASH_PRESSURE_OFFSET: u32 = 0x10;
+/// 每次扩容检测的压力衰减步长（`cmp eax, 3; jbe -> 0; else add eax, -3`）。
+pub const HASH_PRESSURE_DECAY: u32 = 3;
+/// 压力触发阈值（`cmp [edx+0x10], 0xd; ja grow` → 严格 `> 13`，即达到 `14` 触发倍增）。
+pub const HASH_CHAIN_GROW_THRESHOLD: u32 = 0xd;
+
+/// `FUN_6f21fca0` 扩容门决策结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RehashCheckOutcome {
+    /// `mask >= 0x1fff`（已达 8192 桶上限）直接返 0 止扩，**不衰减压力计数**。
+    AtMaxCapacity,
+    /// 遍历桶链后压力计数 `<= 13`，未触发扩容（返回更新后的 `[+0x10]`）。
+    NoGrow {
+        /// 更新后的压力计数。
+        pressure_10: u32,
+    },
+    /// 遍历桶链时压力计数突破 `> 13`：清零 `[+0x10]` 并触发 `FUN_6f216bb0(mask*2 + 2)`。
+    Grew {
+        /// 传入 `FUN_6f216bb0` 的新桶数（`mask * 2 + 2`）。
+        new_bucket_count: u32,
+        /// 倍增后的新掩码（`new_bucket_count - 1`）。
+        new_mask: u32,
+    },
+}
+
+/// `FUN_6f21fca0`（137B/53 条 `ret 4`）自动倍增重哈希门逐句转录：
+/// ①`mask >= 0x1fff`（无符号 `cmp/jb`）→ 直接返 0 止扩（不改 `pressure`）；
+/// ②`pressure = pressure.saturating_sub(3)`（`<=3` 钳 0，否则减 3）；
+/// ③遍历目标桶链每步 `pressure += 1`：一旦 `pressure > 13`（`ja`），立刻置 `pressure = 0`
+/// 并请求 `FUN_6f216bb0(mask * 2 + 2)` 倍增返 1；
+/// ④链走完未超 `13` 返 0。
+pub fn hash_rehash_check(
+    mask: u32,
+    pressure_10: &mut u32,
+    bucket_chain_len: usize,
+) -> RehashCheckOutcome {
+    if mask >= HASH_MAX_MASK {
+        return RehashCheckOutcome::AtMaxCapacity;
+    }
+    *pressure_10 = pressure_10.saturating_sub(HASH_PRESSURE_DECAY);
+    for _ in 0..bucket_chain_len {
+        *pressure_10 = pressure_10.wrapping_add(1);
+        if *pressure_10 > HASH_CHAIN_GROW_THRESHOLD {
+            *pressure_10 = 0;
+            let new_bucket_count = mask.wrapping_mul(2).wrapping_add(2);
+            return RehashCheckOutcome::Grew {
+                new_bucket_count,
+                new_mask: new_bucket_count.wrapping_sub(1),
+            };
+        }
+    }
+    RehashCheckOutcome::NoGrow {
+        pressure_10: *pressure_10,
+    }
+}
+
+/// `FUN_6f21c100` / `FUN_6f21c880` 单次 `InternalNew` 桶定位与扩容步进状态。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InternalNewPlan {
+    /// 是否由 `mask == -1` 触发了首建 4 桶（`mask = 3`）。
+    pub initialized_four_buckets: bool,
+    /// 初算桶下标（`hash & mask_before`）。
+    pub initial_bucket_idx: u32,
+    /// `FUN_6f21fca0` 扩容门结果。
+    pub rehash: RehashCheckOutcome,
+    /// 最终入桶下标（若发生扩容，按 `hash & new_mask` 重算）。
+    pub final_bucket_idx: u32,
+    /// 步进后容器掩码。
+    pub final_mask: u32,
+}
+
+/// `FUN_6f21c100` / `FUN_6f21c880` 前半核心步进逐句转录：
+/// ①`mask == -1` → 首建 4 桶置 `mask = 3`；
+/// ②`idx = hash & mask` → 调 `FUN_6f21fca0(idx)`（压力衰减 3 / 链长遍历 >13 触发倍增）；
+/// ③若返回 `Grew` 则用新掩码重算 `idx = hash & new_mask`；随后调用方经 `vt+4` 建节点并
+/// 挂入表级全节点双链 `[this+8]`。
+pub fn hash_internal_new_step(
+    mask_24: &mut i32,
+    pressure_10: &mut u32,
+    hash: u32,
+    bucket_chain_len: impl FnOnce(u32) -> usize,
+) -> InternalNewPlan {
+    let initialized_four_buckets = if *mask_24 == container_layout::MASK_UNBUILT {
+        *mask_24 = HASH_INIT_MASK as i32;
+        true
+    } else {
+        false
+    };
+    let mask_before = *mask_24 as u32;
+    let initial_bucket_idx = hash & mask_before;
+    let chain_len = bucket_chain_len(initial_bucket_idx);
+    let rehash = hash_rehash_check(mask_before, pressure_10, chain_len);
+    let (final_mask, final_bucket_idx) = match rehash {
+        RehashCheckOutcome::Grew { new_mask, .. } => {
+            *mask_24 = new_mask as i32;
+            (new_mask, hash & new_mask)
+        }
+        RehashCheckOutcome::AtMaxCapacity | RehashCheckOutcome::NoGrow { .. } => {
+            (mask_before, initial_bucket_idx)
+        }
+    };
+    InternalNewPlan {
+        initialized_four_buckets,
+        initial_bucket_idx,
+        rehash,
+        final_bucket_idx,
+        final_mask,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn c32_rtti_scalar_dtor_and_new_node() {
+        assert_eq!(
+            CONTAINER_RTTI,
+            ".?AV?$TSHashTable@UCampaignDataReg@@VHASHKEY_STRIPACKED@@@@"
+        );
+        assert_eq!(SIBLING_RTTI, ".?AVCGameCacheManager@@");
+        assert_eq!(GAME_CACHE_MANAGER_BASES.len(), 5);
+        assert_eq!(CAMPAIGN_DATA_REG_VT, 0x6f96_fe8c);
+        assert_eq!(MISSION_TABLE_VT, 0x6f96_fe78);
+        assert_eq!(
+            MISSION_TABLE_SLOTS,
+            [0x6f21_b5a0, 0x6f21_bd80, 0x6f20_83c0, 0x6f20_fe50]
+        );
+
+        // slot2 FUN_6f2082a0：bit0 & nonnull 才 Storm!#403 释放。
+        assert_eq!(
+            scalar_deleting_dtor_walk(true, 1),
+            ScalarDeletingDtorOutcome {
+                dtor_body_called: true,
+                storm_free_called: true
+            }
+        );
+        assert_eq!(
+            scalar_deleting_dtor_walk(true, 0),
+            ScalarDeletingDtorOutcome {
+                dtor_body_called: true,
+                storm_free_called: false
+            }
+        );
+        assert_eq!(
+            scalar_deleting_dtor_walk(false, 1),
+            ScalarDeletingDtorOutcome {
+                dtor_body_called: true,
+                storm_free_called: false
+            }
+        );
+
+        // slot1 FUN_6f21b860：分配参数与桶头插。
+        let p = campaign_new_node_alloc_params(0x10, 0);
+        assert_eq!(p.total_bytes, 0x58);
+        assert_eq!(p.tag_va, 0x6fb8_34b4);
+        assert_eq!(p.line_arg, -2);
+        assert_eq!(p.effective_flags, 8);
+        let mut bucket = vec![10, 20];
+        let init = campaign_new_node_head_insert(true, 30, 0x1000_001c, &mut bucket).unwrap();
+        assert_eq!(bucket, vec![30, 10, 20]);
+        assert_eq!(init.node_vt, CAMPAIGN_DATA_REG_VT);
+        assert_eq!(init.mission_table_vt, MISSION_TABLE_VT);
+        assert_eq!(init.mission_link_offset, 0x10);
+        assert_eq!(init.mission_empty_sentinel, !(0x1000_001c + 8));
+        assert_eq!(init.mission_mask, -1);
+        assert_eq!(init.mission_count, 0);
+        assert!(campaign_new_node_head_insert(false, 40, 0, &mut bucket).is_none());
+    }
+
+    #[test]
+    fn c33_init_four_buckets_and_pressure_rehash() {
+        // 首建 4 桶（mask=-1 -> 3），空桶链压力 0 不扩容。
+        let mut mask = -1i32;
+        let mut pressure = 0u32;
+        let p0 = hash_internal_new_step(&mut mask, &mut pressure, 0x15, |_| 0);
+        assert!(p0.initialized_four_buckets);
+        assert_eq!(p0.initial_bucket_idx, 1);
+        assert_eq!(p0.final_mask, 3);
+        assert_eq!(p0.rehash, RehashCheckOutcome::NoGrow { pressure_10: 0 });
+
+        // 链长 13 刚好不扩容，压力变为 13。
+        assert_eq!(
+            hash_rehash_check(3, &mut pressure, 13),
+            RehashCheckOutcome::NoGrow { pressure_10: 13 }
+        );
+        assert_eq!(pressure, 13);
+
+        // 下次插入前衰减 3（13->10），遇链长 4 即 10+4=14>13 触发倍增（4->8 桶，mask 3->7），压力清 0。
+        let p1 = hash_internal_new_step(&mut mask, &mut pressure, 0x05, |_| 4);
+        assert!(!p1.initialized_four_buckets);
+        assert_eq!(p1.initial_bucket_idx, 1);
+        assert_eq!(
+            p1.rehash,
+            RehashCheckOutcome::Grew {
+                new_bucket_count: 8,
+                new_mask: 7
+            }
+        );
+        assert_eq!(p1.final_mask, 7);
+        assert_eq!(
+            p1.final_bucket_idx, 5,
+            "扩容后按新掩码重算 idx = 0x5 & 7 = 5"
+        );
+        assert_eq!(pressure, 0);
+
+        // 达 8192 桶上限（mask = 0x1fff）止扩且保留压力不变。
+        let mut max_pressure = 9u32;
+        assert_eq!(
+            hash_rehash_check(0x1fff, &mut max_pressure, 50),
+            RehashCheckOutcome::AtMaxCapacity
+        );
+        assert_eq!(max_pressure, 9);
+    }
 
     #[test]
     fn vt_slots_and_site_table() {
