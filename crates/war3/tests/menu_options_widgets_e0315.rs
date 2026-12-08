@@ -28,7 +28,7 @@ use war3::mpq::chain::{ArchiveChain, OpenedFile};
 use war3::prefs::RuntimePreferences;
 use war3::render::frameui::{
     backdrop_background, layout_px_rects_with_widgets, walk_screen_with_widgets,
-    SOLID_WHITE_TEX_KEY,
+    SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
 };
 
 const HOST_W: f32 = 800.0;
@@ -145,6 +145,40 @@ fn t1_adaptive_text_and_options_three_panels_rects() {
             .to_string()
     };
     let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str);
+    // 入场未选 tab（E-0016 ctor `[+0x16c]=3` × E-0167② `COptionsMenu::slot55` 三次 `vt+0xd0`）：
+    // 三左子面板全带隐藏位，未选 tab 时不产生左子面板控件矩形、不发射编辑框文字叠层。
+    assert_eq!(
+        ow.active_tab, None,
+        "assemble initial active_tab must be None"
+    );
+    for panel_name in ["GameplayPanel", "VideoPanel", "SoundPanel"] {
+        let pfid = arena.find_child(panel_name).expect(panel_name);
+        assert_ne!(
+            arena.body(pfid).flags_c & SLOT9_GUARD_VISIBLE_MASK,
+            0,
+            "{panel_name} must be hidden on initial Options entry"
+        );
+    }
+    let init_ov = ow.build_render_overlay(&arena, &tree, root, host_rect(), UI_SCALE);
+    let init_rects: HashMap<_, _> =
+        layout_px_rects_with_widgets(&arena, &tree, root, host_rect(), UI_SCALE, &init_ov)
+            .into_iter()
+            .collect();
+    for hidden_ctrl in [
+        "GameplayOptionsTitle",
+        "VideoOptionsTitle",
+        "SoundOptionsTitle",
+    ] {
+        let fid = arena.find_child(hidden_ctrl).expect(hidden_ctrl);
+        assert!(
+            !init_rects.contains_key(&fid),
+            "initial entry must not lay out hidden panel control {hidden_ctrl}"
+        );
+    }
+    assert!(
+        init_ov.editbox_text.is_none(),
+        "initial entry must not emit GamePortEditBox overlay while GameplayPanel is hidden"
+    );
 
     let per_tab: [(u8, &[&str]); 3] = [
         (

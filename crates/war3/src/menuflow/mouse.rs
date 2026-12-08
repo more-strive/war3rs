@@ -720,11 +720,15 @@ fn registered_candidates(
             let bn_gated = screen == 2
                 && m.bn_buttons_disabled
                 && name.is_some_and(|n| n == "BattleNetButton" || n == "RealmButton");
+            // E-0167：`COptionsMenu::slot55` `0x6f290b48` 对 `OKButton (+0x29c)` 调 `vt+0x10c(0)`
+            // 禁用；点任一 tab（`slot3 case 0/1/2`）前缀调 `vt+0x10c(1)` 启用。
+            let opt_ok_gated =
+                screen == 3 && m.rt.tab_seq.selected_tab.is_none() && name == Some("OKButton");
             HitCandidate {
                 frame,
                 rect: mousehit::HitRect { x0, x1, y0, y1 },
                 accept_set: 0b1,
-                enabled: !bn_gated,
+                enabled: !bn_gated && !opt_ok_gated,
             }
         })
         .collect()

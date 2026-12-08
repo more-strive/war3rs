@@ -465,6 +465,15 @@ impl MenuRuntime {
     pub(super) fn enter_options_controls(&mut self, why: &str) {
         self.reload_prefs_from_store();
         super::assemble::reapply_options_init(&mut self.rt, why);
+        // E-0016 ctor `[+0x16c]=3` / E-0167② `slot55` 三面板全隐＋`OKButton` 初始禁用：
+        // 每次切入屏 3 等价新建 `COptionsMenu`，复位 `tab_seq` 并重新隐藏全部三子面板，
+        // 避免二次进入选项页时残留 `selected_tab` 使角层回到 `Options Stand` 后再点同 tab
+        // 被 `NoOpSameTab` 吞掉、左侧背景板锁死。
+        self.rt.tab_seq.unload();
+        if let Some(ow) = self.options_widgets.as_mut() {
+            ow.sync_from_prefs(&mut self.rt.prefs);
+            ow.sync_active_tab(&mut self.rt.mgr.arena, None);
+        }
         self.refresh();
     }
 
@@ -1501,9 +1510,11 @@ impl MenuRuntime {
         if !pref_ids.is_empty() {
             self.save_prefs(&pref_ids);
         }
-        // Options 屏（屏 3）三面板显隐与 Cancel 回滚同步（E-0167② / E-0315 C1）。
+        // Options 屏（屏 3）三面板显隐与 Cancel 回滚同步（E-0016 / E-0167② / E-0315 C1）：
+        // `selected_tab == None` 时三面板全隐，与 TopLeft 角层 `Options Stand`（石板未落）同步；
+        // 点击任一 tab（`case 0/1/2`）后切换为 `Some(0/1/2)` 显现对应子面板。
         if self.rt.mgr.current == Some(3) {
-            let tab = self.rt.tab_seq.selected_tab.unwrap_or(0).min(2);
+            let tab = self.rt.tab_seq.selected_tab.filter(|&t| t < 3);
             let canceled = self.rt.log[since..].iter().any(|e| {
                 matches!(
                     e,
@@ -1515,7 +1526,7 @@ impl MenuRuntime {
                     ow.sync_from_prefs(&mut self.rt.prefs);
                 }
                 if ow.active_tab != tab {
-                    ow.sync_panel_visibility(&mut self.rt.mgr.arena, tab);
+                    ow.sync_active_tab(&mut self.rt.mgr.arena, tab);
                 }
             }
         }
@@ -2428,6 +2439,7 @@ impl MenuRuntime {
                             hover_frame.filter(|(hs, _)| *hs == cur).map(|(_, hf)| hf),
                             pressed_frame.filter(|(ps, _)| *ps == cur).map(|(_, pf)| pf),
                             *bn_buttons_disabled,
+                            cur == 3 && rt.tab_seq.selected_tab.is_none(),
                             Some(skin_resolver),
                             widget_overlay.as_ref(),
                         );
@@ -3441,6 +3453,7 @@ pub(super) fn walk_and_load(
         hover,
         pressed,
         bn_buttons_disabled,
+        screen == 3,
         skin_resolver,
         None,
     )
@@ -3460,19 +3473,24 @@ pub(super) fn walk_and_load_with_widgets(
     hover: Option<crate::fdf::cframe::FrameId>,
     pressed: Option<crate::fdf::cframe::FrameId>,
     bn_buttons_disabled: bool,
+    options_ok_disabled: bool,
     skin_resolver: Option<&dyn crate::audio::NameResolver>,
     widgets: Option<&crate::render::WidgetRenderOverlay<'_>>,
 ) -> usize {
     let tree = &slot.tree;
     let root = slot.root;
     let ui_scale = ui_scale_of(&host);
-    // BN 门禁用控件帧集（E-0166×E-0296：MM 屏 BattleNetButton/RealmButton——
-    // 背板四态换绑面〔E-0209②〕+文字灰化面〔E-0275⑤ 非激活支〕的输入）。
+    // 禁用控件帧集（背板四态换绑面〔E-0209②〕+文字灰化面〔E-0275⑤ 非激活支〕的输入）：
+    // - 屏 2 BN 门（E-0166×E-0296）：`BattleNetButton`/`RealmButton`；
+    // - 屏 3 Options 初始 `OKButton` 门（E-0167：`COptionsMenu::slot55` `0x6f290b48` 对 `+0x29c`
+    //   调 `vt+0x10c(0)` 禁用；`slot3 case 0/1/2` `0x6f2969a4/c0/dc` 前缀调 `vt+0x10c(1)` 启用）。
     let disabled_frames: Vec<crate::fdf::cframe::FrameId> = if screen == 2 && bn_buttons_disabled {
         ["BattleNetButton", "RealmButton"]
             .iter()
             .filter_map(|n| arena.find_child(n))
             .collect()
+    } else if screen == 3 && options_ok_disabled {
+        arena.find_child("OKButton").into_iter().collect()
     } else {
         Vec::new()
     };

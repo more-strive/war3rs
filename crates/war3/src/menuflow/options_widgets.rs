@@ -139,7 +139,7 @@ pub enum OptionsWidgetEffect {
 /// Options 屏（屏 3）表单控件全链状态。
 #[derive(Debug, Clone)]
 pub struct OptionsWidgetsState {
-    pub active_tab: u8,
+    pub active_tab: Option<u8>,
     pub checkboxes: HashMap<FrameId, (String, u32, Option<u32>, CheckBoxState)>,
     pub sliders: HashMap<FrameId, (String, u32, Option<u32>, SliderState)>,
     pub popups: HashMap<FrameId, (String, Option<u32>, Option<u32>, PopupMenuState)>,
@@ -339,7 +339,7 @@ impl OptionsWidgetsState {
         }
 
         let mut this = Self {
-            active_tab: 0,
+            active_tab: None,
             checkboxes,
             sliders,
             popups,
@@ -356,7 +356,9 @@ impl OptionsWidgetsState {
             text_measurer: None,
         };
         this.sync_from_prefs(prefs);
-        this.sync_panel_visibility(arena, 0);
+        // 对齐 `COptionsMenu::slot55`（`FUN_6f2902c0`，E-0167②）对 `+0x1fc/+0x234/+0x26c`
+        // 三次 `vt+0xd0` 隐藏与 ctor `[+0x16c]=3`（E-0016）：入场未选 tab 时三面板全隐。
+        this.sync_active_tab(arena, None);
         this
     }
 
@@ -400,21 +402,35 @@ impl OptionsWidgetsState {
         self.blur_editbox();
     }
 
-    /// 同步 `GameplayPanel`/`VideoPanel`/`SoundPanel` 可见守卫位（仅 `active_tab` 面板可见）。
-    pub fn sync_panel_visibility(&mut self, arena: &mut FrameArena, tab: u8) {
-        self.active_tab = tab.min(2);
+    /// 按当前选中的 tab 同步 `GameplayPanel`/`VideoPanel`/`SoundPanel` 可见守卫位。
+    ///
+    /// - `None`：对齐 `COptionsMenu` ctor（`[+0x16c]=3`，E-0016）与 `slot55`（`FUN_6f2902c0`
+    ///   对 `+0x1fc/+0x234/+0x26c` 三次 `vt+0xd0`，E-0167②），三子面板全隐，同步与 TopLeft
+    ///   角层 `Options Stand`（石板 `G[26..31]` `KGAO=0.0`，E-0306 增补二）一致。
+    /// - `Some(t)`：仅第 `t.min(2)` 个面板可见，其余两面板隐藏。
+    pub fn sync_active_tab(&mut self, arena: &mut FrameArena, tab: Option<u8>) {
+        let next = tab.map(|t| t.min(2));
+        self.active_tab = next;
         self.open_popup = None;
         self.dragging_slider = None;
+        if next != Some(0) {
+            self.blur_editbox();
+        }
         for (idx, panel_name) in OPTIONS_PANEL_NAMES.iter().enumerate() {
             if let Some(fid) = arena.find_child(panel_name) {
                 let body = arena.body_mut(fid);
-                if idx as u8 == self.active_tab {
+                if next == Some(idx as u8) {
                     body.flags_c &= !SLOT9_GUARD_VISIBLE_MASK;
                 } else {
                     body.flags_c |= 1;
                 }
             }
         }
+    }
+
+    /// 同步 `GameplayPanel`/`VideoPanel`/`SoundPanel` 可见守卫位（仅 `tab` 面板可见）。
+    pub fn sync_panel_visibility(&mut self, arena: &mut FrameArena, tab: u8) {
+        self.sync_active_tab(arena, Some(tab));
     }
 
     /// 按控件名查当前状态（便于验收测试与诊断）。
@@ -649,7 +665,7 @@ impl OptionsWidgetsState {
                 cur = p.parent;
             }
             if let Some(tab) = panel_tab {
-                if tab != self.active_tab {
+                if self.active_tab != Some(tab) {
                     return None;
                 }
             }

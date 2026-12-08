@@ -865,6 +865,11 @@ mod tests {
         );
         assert_eq!(m.rt.ok_values.get(&0x1a).copied(), Some(1));
         assert_eq!(m.rt.ok_values.get(&5).copied(), Some(300));
+        // 原版 `COptionsMenu::slot55`（0x6f290b48）初始对 OKButton 调 `vt+0x10c(0)` 禁用；
+        // 点任一 tab（case0/1/2 前缀 `vt+0x10c(1)`）后启用。
+        let (sx, sy) = control_center(&m, 3, "SoundButton");
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, true, sx as i32, sy as i32);
+        mouse::feed_button(&mut m, InputOrigin::Host, 1, false, sx as i32, sy as i32);
         // OKButton 点击→case3=OK：写集落盘+延迟 2 回 MM。
         let (cx, cy) = control_center(&m, 3, "OKButton");
         mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx as i32, cy as i32);
@@ -1215,6 +1220,8 @@ mod tests {
             "编辑期零 PrefWritten"
         );
         assert_eq!(m.stored_int(0x1a), None, "编辑期零落盘");
+        // 原版 `COptionsMenu::slot55` 初始禁用 OKButton；先点 SoundButton（case2 前缀 `vt+0x10c(1)`）启用。
+        click_control(&mut m, 3, "SoundButton");
         // ③ OK（case0x3）→ 写集刷盘 + 延迟 +0x180=2 → 切回 MM。
         click_control(&mut m, 3, "OKButton");
         assert!(dispatched(&m, 3, 3), "OKButton→case3");
@@ -1254,8 +1261,9 @@ mod tests {
         }
         let mut m = assemble_menu();
         open_options(&mut m);
-        // 先制造「已落盘」基线：编辑 0x1a=0 后 OK。
+        // 先制造「已落盘」基线：编辑 0x1a=0 → 点 SoundButton 启用 OKButton → OK。
         assert!(m.edit_option_control(0x06, OptionsControlValue::One(0)));
+        click_control(&mut m, 3, "SoundButton");
         click_control(&mut m, 3, "OKButton");
         assert_eq!(m.stored_int(0x1a), Some(0));
         // 重进 → 改成 1 → Cancel。
@@ -1285,6 +1293,171 @@ mod tests {
         );
         assert_eq!(m.stored_int(0x1a), Some(0), "Cancel 零落盘（仍为基线）");
         assert_eq!(m.rt.mgr.current, Some(2), "Cancel 尾段同 OK 目标");
+    }
+
+    /// E-0016 / E-0167② / E-0306 增补二：选项页入场三左子面板全隐、OKButton 初始禁用、
+    /// 点击 tab 与 TopLeft 石板（`Options Morph (59)` → `Options Stand Alternate (60)`）
+    /// 严格同步，且离开再重进时复位 `tab_seq` 防止二次点击命中 `NoOpSameTab` 锁死底板。
+    #[test]
+    fn options_entry_hides_left_panels_disables_ok_and_reentry_resets_tab_seq() {
+        if !corpus_ready() {
+            println!("SKIP options_left_panel_sync: corpus missing ({CORPUS})");
+            return;
+        }
+        use crate::menuflow::cornerseq::{
+            CornerSeqOrchestrator, FrameAction, LAYER_TOP_LEFT, LAYER_TOP_RIGHT,
+        };
+        use crate::menuflow::options_widgets::OPTIONS_PANEL_NAMES;
+        use crate::mpq::{crypt::CryptTable, Archive};
+        use crate::render::frameui::SLOT9_GUARD_VISIBLE_MASK;
+        use crate::seqreq::MediaSeqMeta;
+
+        let mut m = assemble_menu();
+        let crypt = CryptTable::new();
+        let mut arc = Archive::open(&std::path::Path::new(CORPUS).join("War3x.mpq"))
+            .expect("open War3x.mpq");
+        let tl_bytes = arc
+            .read_file(
+                &crypt,
+                b"UI\\Glues\\SpriteLayers\\Expansion\\TopLeftPanel-Expansion.mdx",
+            )
+            .expect("read TopLeftPanel-Expansion.mdx");
+        let tr_bytes = arc
+            .read_file(
+                &crypt,
+                b"UI\\Glues\\SpriteLayers\\Expansion\\TopRightPanel-Expansion.mdx",
+            )
+            .expect("read TopRightPanel-Expansion.mdx");
+        let tl_model = crate::model::parse(&tl_bytes).expect("parse TL mdx");
+        let tr_model = crate::model::parse(&tr_bytes).expect("parse TR mdx");
+        let mut orch = CornerSeqOrchestrator::new(
+            MediaSeqMeta::from_model(&tl_model),
+            MediaSeqMeta::from_model(&tr_model),
+        );
+
+        let panel_hidden = |m: &MenuRuntime| -> [bool; 3] {
+            OPTIONS_PANEL_NAMES.map(|nm| {
+                let fid = m.rt.mgr.arena.find_child(nm).expect("options panel");
+                (m.rt.mgr.arena.body(fid).flags_c & SLOT9_GUARD_VISIBLE_MASK) != 0
+            })
+        };
+
+        // 1. 进入屏 3：未选 tab，三面板全隐，OKButton 禁用，TopLeft 进 Options Birth(56)→Stand(57)。
+        open_options(&mut m);
+        assert_eq!(m.rt.tab_seq.selected_tab, None);
+        assert_eq!(m.options_widgets.as_ref().unwrap().active_tab, None);
+        assert_eq!(panel_hidden(&m), [true, true, true], "入场三面板全隐");
+        {
+            let slot3 = m.slots[3].as_ref().expect("slot3");
+            let ui_scale = m.host.c[3] / 0.8;
+            let ow = m.options_widgets.as_mut().unwrap();
+            let ov =
+                ow.build_render_overlay(&m.rt.mgr.arena, &slot3.tree, slot3.root, m.host, ui_scale);
+            assert!(
+                ov.editbox_text.is_none(),
+                "未选 tab 时不发射 GamePortEditBox 文字叠层"
+            );
+        }
+        let (acts, _) = orch.frame_sync_window(
+            &mut m.rt.mgr,
+            m.rt.tab_seq.selected_tab,
+            false,
+            [false, false],
+        );
+        assert_eq!(acts[0], FrameAction::Switch(56), "TopLeft Options Birth");
+        assert_eq!(acts[1], FrameAction::Switch(56), "TopRight Options Birth");
+        let (acts, _) = orch.frame_sync_window(
+            &mut m.rt.mgr,
+            m.rt.tab_seq.selected_tab,
+            false,
+            [true, true],
+        );
+        assert_eq!(acts[0], FrameAction::Switch(57), "TopLeft Options Stand");
+        assert_eq!(orch.current_seq(LAYER_TOP_LEFT), Some(57));
+        assert_eq!(orch.current_seq(LAYER_TOP_RIGHT), Some(57));
+
+        // 未选 tab 时 OKButton 被 slot55 vt+0x10c(0) 禁用：点击被拒，仍留屏 3。
+        let fired_before = m.tally.fired;
+        click_control(&mut m, 3, "OKButton");
+        assert_eq!(m.rt.mgr.current, Some(3), "未选 tab 点 OKButton 不切屏");
+        assert_eq!(
+            m.tally.fired, fired_before,
+            "未选 tab 点 OKButton 应被禁用门拒绝（不计 fired）"
+        );
+        assert!(!dispatched(&m, 3, 3), "未选 tab 不分发 OKButton case3");
+
+        // 2. 点击 GameplayButton → GameplayPanel 显现 + OKButton 启用 + TopLeft 切 Options Morph(59)→Stand Alternate(60)。
+        click_control(&mut m, 3, "GameplayButton");
+        assert_eq!(m.rt.tab_seq.selected_tab, Some(0));
+        assert_eq!(m.options_widgets.as_ref().unwrap().active_tab, Some(0));
+        assert_eq!(
+            panel_hidden(&m),
+            [false, true, true],
+            "仅 GameplayPanel 显现"
+        );
+        let (acts, _) = orch.frame_sync_window(
+            &mut m.rt.mgr,
+            m.rt.tab_seq.selected_tab,
+            false,
+            [false, false],
+        );
+        assert_eq!(
+            acts[0],
+            FrameAction::Switch(59),
+            "点 tab 后 TopLeft 播 Options Morph(59) 降落左侧石板"
+        );
+        let (acts, _) = orch.frame_sync_window(
+            &mut m.rt.mgr,
+            m.rt.tab_seq.selected_tab,
+            false,
+            [true, false],
+        );
+        assert_eq!(
+            acts[0],
+            FrameAction::Switch(60),
+            "Options Morph 完播切 Options Stand Alternate(60)"
+        );
+
+        // 3. Cancel 回主菜单 → 二次重进 Options：必须复位 selected_tab=None、三面板复隐、OKButton 复禁。
+        click_control(&mut m, 3, "CancelButton");
+        assert_eq!(m.rt.mgr.current, Some(2));
+        let _ = orch.frame_sync_window(
+            &mut m.rt.mgr,
+            m.rt.tab_seq.selected_tab,
+            false,
+            [false, false],
+        );
+        click_control(&mut m, 2, "OptionsButton");
+        assert_eq!(m.rt.mgr.current, Some(3));
+        assert_eq!(m.rt.tab_seq.selected_tab, None, "重进必须复位 selected_tab");
+        assert_eq!(m.options_widgets.as_ref().unwrap().active_tab, None);
+        assert_eq!(panel_hidden(&m), [true, true, true], "重进三面板复隐");
+        let (acts, _) = orch.frame_sync_window(
+            &mut m.rt.mgr,
+            m.rt.tab_seq.selected_tab,
+            false,
+            [false, false],
+        );
+        assert_eq!(acts[0], FrameAction::Switch(56), "重进 TopLeft 回 Birth");
+
+        // 重进后再次点击同一 tab（GameplayButton）不得被 NoOpSameTab 吞掉，须重新落板且启用 OKButton。
+        click_control(&mut m, 3, "GameplayButton");
+        assert_eq!(m.rt.tab_seq.selected_tab, Some(0));
+        assert_eq!(panel_hidden(&m), [false, true, true]);
+        let (acts, _) = orch.frame_sync_window(
+            &mut m.rt.mgr,
+            m.rt.tab_seq.selected_tab,
+            false,
+            [false, false],
+        );
+        assert_eq!(
+            acts[0],
+            FrameAction::Switch(59),
+            "重进后再点 GameplayButton 须重新触发 Options Morph(59)"
+        );
+        click_control(&mut m, 3, "OKButton");
+        assert!(dispatched(&m, 3, 3), "选 tab 后 OKButton 启用并分发 case3");
+        assert_eq!(m.rt.mgr.current, Some(2), "OKButton 切回 MainMenu");
     }
 
     /// 五模式入口（MM→SP→五钮→目标屏）：真实坐标点击 + 入场定时器回投链
