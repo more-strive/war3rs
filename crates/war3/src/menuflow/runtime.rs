@@ -307,6 +307,9 @@ pub(crate) struct MenuRuntime {
     pub campaign_rt: Option<super::campaign::CampaignRuntimeState>,
     /// 屏 8 `LocalMultiplayerJoin` 玩家名与局列表运行态（E-0325 C2，原让号 E-0323）。
     pub lan_join: Option<super::lan::LanJoinState>,
+    /// 屏 4 `ProfilePanel` 档案板运行态（`NewProfileEditBox` 输入＋Add/Delete 两体路由；
+    /// E-0122 事实④×E-0273 事实⑤×E-0166 事实②，2026-12-08 R127 消费刀）。
+    pub sp_profile: Option<super::sp_profile::ProfileBoardState>,
     /// 屏 9 `LocalMultiplayerCreate` 地图列表与面板运行态（E-0325 C3；偏好 `0x45`）。
     pub lm_create_list: Option<super::maplist::SkirmishMapListState>,
     /// 屏 9 `LocalMultiplayerCreate` 速度滑条与 7 对高级选项附加交互态（E-0325 C3）。
@@ -926,6 +929,12 @@ impl MenuRuntime {
                     toggled |= lj.player_name.tick(dt);
                 }
             }
+            // 屏 4 `NewProfileEditBox`（E-0315 C5 光标链；槽 55 初始化两站见 sp_profile）。
+            Some(4) => {
+                if let Some(pb) = self.sp_profile.as_mut() {
+                    toggled |= pb.edit.tick(dt);
+                }
+            }
             Some(11) => {
                 if let Some(chat) = self.lan_chatroom.as_mut() {
                     toggled |= chat.chat_input.tick(dt);
@@ -953,6 +962,11 @@ impl MenuRuntime {
                 .lan_chatroom
                 .as_ref()
                 .is_some_and(|chat| chat.chat_input.caret_visible),
+            // 屏 4 `NewProfileEditBox`（槽 55 载体；E-0315 事实⑤ 光标面）。
+            Some(4) => self
+                .sp_profile
+                .as_ref()
+                .is_some_and(|pb| pb.edit.caret_visible),
             _ => false,
         }
     }
@@ -1210,6 +1224,47 @@ impl MenuRuntime {
             }
             _ => false,
         }
+    }
+
+    /// 屏 4 档案板 `NewProfileEditBox` 字符输入（`CEditBox` 槽 20 `FUN_6f0af3b0`→
+    /// `FUN_6f0b0060` 字节门；E-0315 事实⑤×E-0166 事实② 槽 55 初始化）。
+    ///
+    /// **窗口接线（粒子偏好窗负责的 `menuflow/window.rs`）**：屏 4 键入需在其
+    /// `WindowEvent::KeyboardInput` 的 `matches!(current, Some(8 | 11))` 邻域扩
+    /// `Some(4)`（先 `edit_engine_key_of(code)` 喂 [`Self::feed_profile_key`]，再
+    /// `event.text` 逐字符喂本函数），`WindowEvent::Ime(Commit)` 分支同步扩
+    /// `Some(4)`。接口形状与屏 8/11 同（`feed_lan_char`/`feed_lan_key` 孪生）。
+    // 窗口层接线落地前仅测试驱动（`mouse.rs` 同形先例 `cfg_attr(not(test), allow(dead_code))`）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn feed_profile_char(&mut self, ch: char) -> bool {
+        if self.rt.mgr.current != Some(4) || self.dialog_visible() {
+            return false;
+        }
+        let handled = self
+            .sp_profile
+            .as_mut()
+            .is_some_and(|pb| pb.handle_char(ch));
+        if handled {
+            self.refresh();
+        }
+        handled
+    }
+
+    /// 屏 4 档案板 `NewProfileEditBox` 编辑键输入（`CEditBox` 槽 21 键表；E-0315 事实⑤）。
+    /// 接线要求同 [`Self::feed_profile_char`]（ESC `0x200` 由调用方先行保留给弹窗/导航链）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn feed_profile_key(&mut self, engine_key: u32) -> bool {
+        if self.rt.mgr.current != Some(4) || self.dialog_visible() {
+            return false;
+        }
+        let handled = self
+            .sp_profile
+            .as_mut()
+            .is_some_and(|pb| pb.handle_edit_key(engine_key));
+        if handled {
+            self.refresh();
+        }
+        handled
     }
 
     /// 单人/局域网文件列表屏（屏 5/6/9/10/13/14）键盘交互：Backspace (`0x202`) 触发 `FUN_6f292190` 目录上行（E-0317/E-0320/E-0323）。
@@ -1501,6 +1556,11 @@ impl MenuRuntime {
         if self.pump_lan_screens(since) {
             switched = true;
         }
+        // 屏 4 档案板：Add(case7→`FUN_6f2c7060`)/Delete(case8→`FUN_6f2cdf80`) 两体已证分支
+        // （E-0122 事实④×E-0273 事实⑤；正常点击→槽55→屏槽3 分发驱动）。
+        if self.pump_sp_profile(since) {
+            self.refresh();
+        }
         // E-0329 C2：CustomCampaign（屏 6）OK 进屏 7 自定义战役模式。
         if super::campaign::pump_sp_closure_screens(self, since) {
             switched = true;
@@ -1547,6 +1607,105 @@ impl MenuRuntime {
             lj.last_error_key = Some(key);
         }
         super::mouse::show_war3_dialog(self, 1, &msg, 5, callback_screen);
+    }
+
+    /// 屏 4 档案板两体泵（E-0122 事实④ Add `FUN_6f2c7060`／E-0273 事实⑤ Delete
+    /// `FUN_6f2cdf80`；纯消费零新 REA job）。
+    ///
+    /// 驱动面＝正常点击链（`AddProfileButton`=7／`DeleteProfileButton`=8 注册对→槽 55
+    /// →屏槽 3 `dispatch_case(4, case)`），本泵只读本批 `Dispatched{screen:4,case}` 边沿。
+    /// 分支副作用按体逐支承载：Add 空名→取串 `buf=0x200`＋`FUN_6f29e8f0(0x1c,this,0,4,1)`
+    /// 弹窗请求（显示面＝E-0246 `DisplayLink::Unverified`——本地化键未取证，未决④）；
+    /// Add 建档→档案链＋`vt+0x10c(0)`＋`FUN_6f2ec6b0(1,1)`（档案行/落盘归 E-0026 面，未决⑥）；
+    /// Add 已存在／Delete 空选中→全落空（体无任何调用）。返回 `true`＝本批有档案板动作。
+    pub(super) fn pump_sp_profile(&mut self, since: usize) -> bool {
+        if self.rt.mgr.current != Some(4) {
+            return false;
+        }
+        let cases: Vec<u32> = self.rt.log[since..]
+            .iter()
+            .filter_map(|e| match e {
+                ActionEvent::Dispatched {
+                    screen: 4,
+                    case: c @ (0x07 | 0x08),
+                } => Some(*c),
+                _ => None,
+            })
+            .collect();
+        if cases.is_empty() {
+            return false;
+        }
+        let mut changed = false;
+        for case in cases {
+            let Some(outcome) = self.sp_profile.as_mut().map(|pb| match case {
+                0x07 => pb.add_from_edit(),
+                _ => pb.delete_from_selection(),
+            }) else {
+                continue;
+            };
+            use super::sp_profile::ProfileBoardOutcome;
+            match &outcome {
+                ProfileBoardOutcome::AddNameEmpty {
+                    popup,
+                    string_buffer,
+                } => {
+                    println!(
+                        "PROFILE-ADD-REJECTED reason=empty-name screen=4 case={case:#x} (Ordinal_506==0 → FUN_6f090b00({string_buffer:#x})＋FUN_6f29e8f0({:#x},this,{},{},{}))",
+                        popup.kind, popup.mode, popup.p4, popup.p5
+                    );
+                    if let Some(req) = self.rt.mgr.request_popup(4, Some(case)) {
+                        println!(
+                            "PROFILE-POPUP-REQUEST screen=4 case={case:#x} buffer_size={:#x} display={:?} (E-0246 取串/显示分层；本地化键未取证)",
+                            req.buffer_size.unwrap_or(0),
+                            req.display
+                        );
+                    }
+                }
+                ProfileBoardOutcome::AddNameExists { name } => println!(
+                    "PROFILE-ADD-SKIPPED reason=name-exists name={name:?} screen=4 case={case:#x} (FUN_6f222d20(name)!=0——体全落空)"
+                ),
+                ProfileBoardOutcome::AddAccepted {
+                    name,
+                    button_enable_write,
+                    mode_notify,
+                } => println!(
+                    "PROFILE-ADD-ACCEPTED name={name:?} chain={:x?} button_enable={button_enable_write} mode_notify={mode_notify:?} screen=4 case={case:#x} (FUN_6f214220/6f209e60/6f229930/6f2de470/6f2f0f60＋(** [+0x284]+0x10c)(0)＋FUN_6f2ec6b0(1,1)；档案行/落盘归 E-0026 面)",
+                    crate::glue::cases::PROFILE_ADD_CHAIN
+                ),
+                ProfileBoardOutcome::DeleteNoSelection => println!(
+                    "PROFILE-DELETE-SKIPPED reason=no-selection screen=4 case={case:#x} (FUN_6f291d50()==0——体全落空；档案行生成未接)"
+                ),
+                ProfileBoardOutcome::DeleteConfirm {
+                    name,
+                    popup,
+                    string_buffer,
+                    text,
+                } => {
+                    println!(
+                        "PROFILE-DELETE-CONFIRM name={name:?} screen=4 case={case:#x} (FUN_6f090b00({string_buffer:#x})＋Ordinal_578(模板,name@row+{:#x})＋FUN_6f29e8f0({:#x},this,{},{},{}))",
+                        crate::glue::cases::PROFILE_ROW_NAME_OFFSET,
+                        popup.kind,
+                        popup.mode,
+                        popup.p4,
+                        popup.p5
+                    );
+                    if text.is_none() {
+                        println!(
+                            "PROFILE-POPUP-TEXT-PENDING screen=4 case={case:#x} reason=string-key-unproven (E-0246 未决③；不造文案)"
+                        );
+                    }
+                    if let Some(req) = self.rt.mgr.request_popup(4, Some(case)) {
+                        println!(
+                            "PROFILE-POPUP-REQUEST screen=4 case={case:#x} buffer_size={:#x} display={:?} (E-0246 取串/显示分层)",
+                            req.buffer_size.unwrap_or(0),
+                            req.display
+                        );
+                    }
+                }
+            }
+            changed = true;
+        }
+        changed
     }
 
     /// 局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）按钮与切屏交互泵（E-0323 C2–C5）。
@@ -2112,6 +2271,7 @@ impl MenuRuntime {
                 lm_load_list,
                 lan_chatroom,
                 lan_error_strings,
+                sp_profile,
                 ..
             } = self;
             // 定标单一源（host 宽派生；2026-12-04 窗口拉伸跟随刀）。
@@ -2163,11 +2323,29 @@ impl MenuRuntime {
                             // RECT/WRECT 两路对照在档任务记录——SelectProfileBackdrop 锚根
                             // 独解＝唯一幸存件）。
                             #[cfg(feature = "fontraster")]
-                            let sp_ov = crate::render::WidgetRenderOverlay::adaptive(
+                            let mut sp_ov = crate::render::WidgetRenderOverlay::adaptive(
                                 text_measurer.as_ref().map(|m| m.handle().0),
                             );
                             #[cfg(not(feature = "fontraster"))]
-                            let sp_ov = crate::render::WidgetRenderOverlay::adaptive(None);
+                            let mut sp_ov = crate::render::WidgetRenderOverlay::adaptive(None);
+                            // 档案板编辑框 `NewProfileEditBox` 出字（E-0166 事实② 槽 55 初始化／
+                            // E-0334 事实② `+0x254` 字号 0.015／E-0315 事实⑤ 光标与滚动）：
+                            // 走控件叠层同承载（`walk_and_load_with_widgets` 的光标站→主文字站序，
+                            // 与屏 3/8/11 同一消费面），不另开直发站以免双发。
+                            if let Some(pb) = sp_profile.as_ref() {
+                                if let Some(eb) = super::sp_profile::editbox_rect_px(
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    ui_scale,
+                                    &sp_ov,
+                                ) {
+                                    sp_ov.editbox_text = Some(pb.text_overlay(eb, ui_scale));
+                                    sp_ov.editbox_caret =
+                                        pb.caret_overlay(&slot.tree, eb, ui_scale);
+                                }
+                            }
                             Some(sp_ov)
                         } else if cur == 11 {
                             lan_chatroom.as_ref().map(|chat| {
@@ -3945,5 +4123,309 @@ mod tests {
             }),
             "编辑框背板 quad 缺失（编辑框矩形 {edit:?}）"
         );
+    }
+
+    // ── 屏 4 档案板交互（2026-12-08 R127 PROFILE-BOARD-W 消费刀）──
+    // 契约：E-0122 事实④／E-0273 事实⑤（Add `FUN_6f2c7060`、Delete `FUN_6f2cdf80` 两体
+    // 逐支）＋E-0166 事实②（槽 55 编辑框初始化三站＋`SetMaxChars(0xf)`＋`SetText("")`）＋
+    // E-0315 事实⑤（`CEditBox` 槽 20/21 字符与编辑键）＋E-0334 事实②（`+0x254` 字号 0.015）。
+    // 驱动一律真实点击（`mouse::feed_button` 按下→抬起），不直调体函数。
+
+    fn sp4_corpus_ready() -> bool {
+        std::path::Path::new(SP4_TEST_CORPUS)
+            .join("War3.mpq")
+            .is_file()
+    }
+
+    fn sp4_assemble_boot2() -> MenuRuntime {
+        let cfg = crate::menuflow::MenuConfig {
+            datadir: Some(SP4_TEST_CORPUS.to_string()),
+            prefs_store: crate::menuflow::PrefsStoreKind::Memory,
+            boot_screen: Some(2),
+            ..Default::default()
+        };
+        crate::menuflow::assemble::assemble(&cfg).expect("assemble")
+    }
+
+    /// 屏 2 点 `SinglePlayerButton` 走真实入场（延迟切换经泵）。
+    fn sp4_enter(m: &mut MenuRuntime) {
+        let slot2 = m.slots[2].as_ref().expect("screen 2 slot");
+        let rects2 = crate::render::frameui::layout_px_rects(
+            &m.rt.mgr.arena,
+            &slot2.tree,
+            slot2.root,
+            m.host,
+            1000.0,
+        );
+        let (cx, cy) = rects2
+            .iter()
+            .rev()
+            .find(|(fid, _)| {
+                m.rt.mgr.arena.body(*fid).fdf_name.as_deref() == Some("SinglePlayerButton")
+            })
+            .map(|(_, r)| (((r[0] + r[2]) * 0.5) as i32, ((r[1] + r[3]) * 0.5) as i32))
+            .expect("SinglePlayerButton rect");
+        sp4_click(m, cx as f32, cy as f32);
+        for step in 0..80u32 {
+            if m.rt.mgr.current == Some(4) {
+                break;
+            }
+            m.pump_case_timers(0.25 * (step as f64 + 1.0));
+        }
+        assert_eq!(m.rt.mgr.current, Some(4), "should enter screen 4");
+        m.refresh();
+    }
+
+    fn sp4_click(m: &mut MenuRuntime, x: f32, y: f32) {
+        crate::menuflow::mouse::feed_button(
+            m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            true,
+            x as i32,
+            y as i32,
+        );
+        crate::menuflow::mouse::feed_button(
+            m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            false,
+            x as i32,
+            y as i32,
+        );
+    }
+
+    /// 屏 4 布局矩形（自适应文字叠层＝refresh／命中测试同一求解面）。
+    fn sp4_rects(m: &MenuRuntime) -> Vec<(crate::fdf::cframe::FrameId, [f32; 4])> {
+        let slot = m.slots[4].as_ref().expect("screen 4 slot");
+        #[cfg(feature = "fontraster")]
+        let ov = crate::render::WidgetRenderOverlay::adaptive(
+            m.text_measurer.as_ref().map(|mm| mm.handle().0),
+        );
+        #[cfg(not(feature = "fontraster"))]
+        let ov = crate::render::WidgetRenderOverlay::adaptive(None);
+        crate::render::frameui::layout_px_rects_with_widgets(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            m.ui_scale(),
+            &ov,
+        )
+    }
+
+    fn sp4_rect(m: &MenuRuntime, name: &str) -> Option<[f32; 4]> {
+        sp4_rects(m)
+            .iter()
+            .rev()
+            .find(|(fid, _)| m.rt.mgr.arena.body(*fid).fdf_name.as_deref() == Some(name))
+            .map(|(_, r)| *r)
+    }
+
+    /// 点帧中心（帧缺席＝`false`）。
+    fn sp4_click_frame(m: &mut MenuRuntime, name: &str) -> bool {
+        let Some(r) = sp4_rect(m, name) else {
+            return false;
+        };
+        let (cx, cy) = ((r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5);
+        sp4_click(m, cx, cy);
+        true
+    }
+
+    fn sp4_text(m: &MenuRuntime) -> String {
+        m.sp_profile
+            .as_ref()
+            .map(|pb| pb.edit.text.clone())
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn sp4_profile_board_editbox_add_delete_and_screen_guard() {
+        if !sp4_corpus_ready() {
+            println!("SKIP sp4_profile_board: corpus missing");
+            return;
+        }
+        use crate::glue::cases::{PROFILE_ADD_POPUP, PROFILE_DELETE_POPUP};
+        use crate::glue::evtrt::ActionEvent;
+        use crate::menuflow::sp_profile::ProfileBoardOutcome;
+
+        let mut m = sp4_assemble_boot2();
+        assert_eq!(m.rt.mgr.current, Some(2));
+
+        // ① 屏号守卫：非屏 4 的字符/编辑键零消费，两体不落档。
+        assert!(!m.feed_profile_char('A'), "非屏 4 字符零消费");
+        assert!(!m.feed_profile_key(0x202), "非屏 4 编辑键零消费");
+        let pb = m.sp_profile.as_ref().expect("sp_profile assembled");
+        assert!(pb.last_outcome.is_none(), "屏号守卫：未进入屏 4 不派发");
+        assert_eq!(pb.edit.text, "", "屏 2 期间编辑框零写入");
+
+        sp4_enter(&mut m);
+
+        // ② 槽 55 初始化（E-0166 事实② 原始汇编三站）：15 字上限／空串／未聚焦。
+        {
+            let pb = m.sp_profile.as_ref().expect("sp_profile");
+            assert_eq!(pb.edit.max_chars, 0xf, "FUN_6f0b05f0(0xf)");
+            assert_eq!(pb.edit.text, "", "FUN_6f0b0450(&DAT_6f950d90,1)");
+            assert_eq!(pb.edit.cursor, 0);
+            assert!(!pb.edit.focused, "初始无焦点（未决⑦）");
+            assert_eq!(pb.field_204, 0, "[editbox+0x204]=0 写站");
+            assert_eq!(pb.edit.border_size, 0.009, "EditBorderSize 0.009");
+            assert_eq!(pb.edit.text_height, 0.015, "NewProfileEditBoxText 0.015");
+            assert_eq!(pb.add_button_enable_write, None, "尚未写使能实参");
+        }
+
+        // ③ 真实点击编辑框中心 → 获焦＋光标帧显（E-0315 事实⑤ 焦点面）。
+        assert!(sp4_click_frame(&mut m, "NewProfileEditBox"), "编辑框帧在场");
+        {
+            let pb = m.sp_profile.as_ref().unwrap();
+            assert!(pb.edit.focused, "框内按下＝获焦");
+            assert!(pb.edit.caret_visible, "聚焦即光标帧显");
+        }
+
+        // ④ 文本输入与 15 字节上限（槽 20 `len+utf8<=max_chars` 字节门）。
+        for ch in "Hero".chars() {
+            assert!(m.feed_profile_char(ch), "{ch} 应被接收");
+        }
+        assert_eq!(sp4_text(&m), "Hero");
+        for _ in 0..11 {
+            assert!(m.feed_profile_char('x'), "补到 15 字节");
+        }
+        assert_eq!(sp4_text(&m).len(), 0xf);
+        assert!(!m.feed_profile_char('y'), "第 16 字节拒收");
+        assert_eq!(sp4_text(&m).len(), 0xf, "拒收不改变正文");
+        for _ in 0..11 {
+            assert!(m.feed_profile_key(0x202), "退格（槽 21 0x202）");
+        }
+        assert_eq!(sp4_text(&m), "Hero", "回到 4 字节新名");
+
+        // ⑤ Add：新名 → 建档支（`FUN_6f214220` 族链＋`(+0x10c)(0)`＋`FUN_6f2ec6b0(1,1)`）。
+        m.sp_profile.as_mut().unwrap().directory = vec!["Other".to_string()];
+        assert!(sp4_click_frame(&mut m, "AddProfileButton"), "Add 钮帧在场");
+        {
+            let pb = m.sp_profile.as_ref().unwrap();
+            assert_eq!(
+                pb.last_outcome,
+                Some(ProfileBoardOutcome::AddAccepted {
+                    name: "Hero".to_string(),
+                    button_enable_write: 0,
+                    mode_notify: (1, 1),
+                }),
+                "Add case 7 建档支实参"
+            );
+            assert_eq!(pb.last_mode_notify, Some((1, 1)));
+            assert_eq!(
+                pb.add_button_enable_write,
+                Some(0),
+                "`vt+0x10c(0)` 实参原样承载（0 的语义未证，未决⑧）"
+            );
+            assert_eq!(
+                pb.directory,
+                vec!["Other".to_string()],
+                "目录端口不被体改写"
+            );
+        }
+        // 事件面：case 7 经槽 55 事件表真实分派（`0x40090064` → Dispatched）。
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::Dispatched {
+                    screen: 4,
+                    case: 0x07
+                }
+            )),
+            "Add 点击应分派出 case 7"
+        );
+
+        // ⑥ Add：已存在名 → 体全落空（无弹窗、无建档、无通知）。
+        {
+            let pb = m.sp_profile.as_mut().unwrap();
+            pb.directory.push("Hero".to_string());
+            pb.add_button_enable_write = None; // 使能实参未落命中门（未决⑧）
+            pb.last_mode_notify = None;
+        }
+        m.rt.log.clear();
+        assert!(sp4_click_frame(&mut m, "AddProfileButton"));
+        {
+            let pb = m.sp_profile.as_ref().unwrap();
+            assert_eq!(
+                pb.last_outcome,
+                Some(ProfileBoardOutcome::AddNameExists {
+                    name: "Hero".to_string()
+                })
+            );
+            assert!(pb.last_mode_notify.is_none(), "已存在支不写模式通知");
+            assert_eq!(pb.add_button_enable_write, None, "已存在支不写使能");
+        }
+
+        // ⑦ Delete：空选中 → 体全落空（`FUN_6f291d50()==0`）。
+        m.sp_profile.as_mut().unwrap().selected = None;
+        assert!(
+            sp4_click_frame(&mut m, "DeleteProfileButton"),
+            "Delete 钮帧在场"
+        );
+        assert_eq!(
+            m.sp_profile.as_ref().unwrap().last_outcome,
+            Some(ProfileBoardOutcome::DeleteNoSelection)
+        );
+        assert!(
+            m.rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::Dispatched {
+                    screen: 4,
+                    case: 0x08
+                }
+            )),
+            "Delete 点击应分派出 case 8"
+        );
+
+        // ⑧ Delete：有选中 → 确认请求（取串 0x200＋`Ordinal_578(...,row+8)`＋
+        //   `FUN_6f29e8f0(0xe,this,2,4,1)`；`text=None`＝模板键未取证）。
+        m.sp_profile.as_mut().unwrap().selected = Some(1);
+        assert!(sp4_click_frame(&mut m, "DeleteProfileButton"));
+        match m.sp_profile.as_ref().unwrap().last_outcome.clone() {
+            Some(ProfileBoardOutcome::DeleteConfirm {
+                name,
+                popup,
+                string_buffer,
+                text,
+            }) => {
+                assert_eq!(name, "Hero", "行名取自选中档（`row+8`）");
+                assert_eq!(popup.kind, 0xe, "弹窗 kind=0xe");
+                assert_eq!(popup.mode, 2, "p3=2＝question 模板");
+                assert_eq!(popup.p4, 4);
+                assert_eq!(popup.p5, 1);
+                assert_eq!(string_buffer, 0x200);
+                assert_eq!(popup, PROFILE_DELETE_POPUP);
+                assert!(text.is_none(), "本地化模板键未取证（未决④）");
+            }
+            other => panic!("unexpected delete outcome {other:?}"),
+        }
+
+        // ⑨ Add：空名 → `Ordinal_506(name)==0` 支（取串 0x200＋`FUN_6f29e8f0(0x1c,this,0,4,1)`）。
+        assert!(sp4_click_frame(&mut m, "NewProfileEditBox"));
+        for _ in 0..4 {
+            assert!(m.feed_profile_key(0x202), "清空 4 字节正文");
+        }
+        assert_eq!(sp4_text(&m), "");
+        assert!(sp4_click_frame(&mut m, "AddProfileButton"));
+        match m.sp_profile.as_ref().unwrap().last_outcome.clone() {
+            Some(ProfileBoardOutcome::AddNameEmpty {
+                popup,
+                string_buffer,
+            }) => {
+                assert_eq!(popup, PROFILE_ADD_POPUP);
+                assert_eq!(popup.kind, 0x1c);
+                assert_eq!(popup.mode, 0, "p3=0＝message 模板");
+                assert_eq!(popup.p4, 4);
+                assert_eq!(popup.p5, 1);
+                assert_eq!(string_buffer, 0x200);
+            }
+            other => panic!("unexpected empty-name outcome {other:?}"),
+        }
+
+        // ⑩ 编辑框失焦后字符零消费（`CEditBox` 未聚焦面）。
+        m.sp_profile.as_mut().unwrap().edit.set_focused(false);
+        assert!(!m.feed_profile_char('Z'), "失焦不接收字符");
+        assert_eq!(sp4_text(&m), "");
     }
 }

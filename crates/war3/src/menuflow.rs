@@ -81,6 +81,9 @@ pub mod mouse;
 // E-0315 消费刀（2026-12-02 M15）：Options 屏（屏 3）三面板与全部表单控件全链运行态。
 pub mod options_widgets;
 pub mod runtime;
+// E-0122/E-0273/E-0166 消费刀（2026-12-08 R127）：屏 4 `ProfilePanel` 档案板交互
+// （`NewProfileEditBox` 输入面＋Add/Delete 两体已证分支）。
+pub mod sp_profile;
 // 菜单台账第 106 轮（2026-12-05 M-TEXT-W）：文本真测回调共享句柄（随 resize_host 定标）。
 pub mod text_measurer;
 pub mod window;

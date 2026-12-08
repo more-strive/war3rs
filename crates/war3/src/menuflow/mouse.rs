@@ -224,6 +224,38 @@ fn feed_button_routed(
                     return;
                 }
             }
+            // 屏 4 `NewProfileEditBox`（E-0166 事实② 槽 55 三站；E-0315 事实⑤ `CEditBox`
+            // 焦点面）：命中＝获焦＋光标置尾并吃下本次按下；未命中＝先失焦再落回常规按钮链
+            // （Add/Delete 钮点击因此照常分派到 case 7/8——原版失焦同样先于点按钮）。
+            Some(4) if pressed && mask == 1 => {
+                let host = m.host;
+                let ui_scale = m.ui_scale();
+                #[cfg(feature = "fontraster")]
+                let overlay = crate::render::WidgetRenderOverlay::adaptive(
+                    m.text_measurer.as_ref().map(|mm| mm.handle().0),
+                );
+                #[cfg(not(feature = "fontraster"))]
+                let overlay = crate::render::WidgetRenderOverlay::adaptive(None);
+                let handled = {
+                    let slot = m.slots.get(4).and_then(|s| s.as_ref());
+                    match (slot, m.sp_profile.as_mut()) {
+                        (Some(slot), Some(pb)) => super::sp_profile::editbox_rect_px(
+                            &m.rt.mgr.arena,
+                            &slot.tree,
+                            slot.root,
+                            host,
+                            ui_scale,
+                            &overlay,
+                        )
+                        .is_some_and(|r| pb.handle_press_at(r, x as f32, y as f32)),
+                        _ => false,
+                    }
+                };
+                if handled {
+                    m.refresh();
+                    return;
+                }
+            }
             _ => {}
         }
     }
@@ -523,7 +555,29 @@ fn consume_click(
         return;
     };
     // 布局矩形单一源（E-0222）：事件后即时求值（arena 变更零陈旧）。
-    let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale());
+    // **屏 4 例外**（E-0315 C1 求解器面；R124 定谳）：`SinglePlayerMenu.fdf` ProfilePanel
+    // 的 `StandardTitleTextTemplate` 族无显式宽高 ⇒ 无自适应叠层时整条锚链未解，
+    // `Add/Delete/SelectProfileButton` 三钮 RECT 缺表（只有锚在根帧的
+    // `SelectProfileBackdrop` 幸存）⇒ 候选域必须与 `refresh()` 同一求解面
+    // （`layout_px_rects_with_widgets`＋真测叠层），否则三钮永不可命中。
+    let rects = if cur == 4 {
+        #[cfg(feature = "fontraster")]
+        let ov = crate::render::WidgetRenderOverlay::adaptive(
+            m.text_measurer.as_ref().map(|mm| mm.handle().0),
+        );
+        #[cfg(not(feature = "fontraster"))]
+        let ov = crate::render::WidgetRenderOverlay::adaptive(None);
+        crate::render::frameui::layout_px_rects_with_widgets(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            m.ui_scale(),
+            &ov,
+        )
+    } else {
+        layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale())
+    };
     let cands = registered_candidates(m, cur, &rects);
     let Some(top) = topmost_at(&cands, press.0 as f32, press.1 as f32) else {
         println!(
