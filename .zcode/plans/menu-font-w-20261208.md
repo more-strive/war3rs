@@ -83,4 +83,4 @@
 
 ## 6. 验证结果
 
-（待实施后回填；按多窗口令 2026-12-05，仅跑独立 target 缓存 `.local/menufontw-20261208/target` 定向套件与 `cargo check`，全量未跑。）
+本窗停笔未回填，由收尾窗代跑（2026-12-08，用户令合并代收，ff6bdc06）：cargo check 三特性 lib+tests EXIT=0；新套件 menu_font_chain_e0334 6/6（t2 摘要解析标记 "("→"(0x" 修正）；menu_editbox_caret_e0315 8/8；game_client_menu 13/13（VERSION-EMIT quads=12/right=791.8/px_h=15 保锚）；menu_lan_e0325/menu_lan_subscreen_e0331/menu_lmcreate_widgets_e0325/menu_text_e0334/menu_text3_e0334 同域全绿；lib 过滤族 329/329；全量未跑（多窗口令）。§5 未决①～⑤按原样沿留。

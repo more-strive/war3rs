@@ -2666,3 +2666,12 @@
 - **验证（定向；全量未跑〔多窗口令 2026-12-05〕）**：基 `c6cd8dfa` 9 组定向套件 137/137 全绿；换基最新 `HEAD`（`74b8fa75`）合并 `LAN-CHATROOM-W` 后复验 `cargo check -p war3 --lib --bins` 与 `--features "render fontraster win32" --bin menu_preview` 均 EXIT=0、`--lib menuflow::` 79/79、`menu_options_widgets_e0315` 6/6、`game_client_menu_mouse` 9/9、`evidence_index_format` 5/5 EXIT=0。
 - **沿留**：点击 tab 后 1.0 s `CEventTimer tag 0x11` 延迟显现与切换 tab 三段墙钟泵（`0xf`→`0x12`→`0x11`）、以及 `OptionsControlLayer` 入场 `case 0x15` 淡入时序仍沿留，归后续定时器动画耦合刀。
 - **登记**：本节＋任务记录＋`docs/evidence/e0315.md` 消费注记八＋`docs/EVIDENCE.md` E-0315 索引尾 token＋`docs/TRACKS.md` 台账末节索引（132→133），全走最新 `HEAD` `PATH=BLOBFILE` 提交。
+
+## 第 134 轮（2026-12-08，宽屏分轴快修刀·单窗收尾——用户回执「menu_preview 最大化后很多东西对不上」＋MENU-FONT-W 在途代收）
+
+- **根因与落码**：2D UI 布局此前单轴定标（W/0.8 同时映射横纵）与菜单背景 3D 角层 `ortho(0,0.8,0,0.6,500,-500)` 分轴投影失配（E-0297 增补注记六／E-0313 C1/C4／E-0306 契约 5／E-0224／E-0234）；`fdf/layout.rs` 新 `UiScale{x,y}`（uniform/from_host 单源）＋`SlotQuadEval::solve_xy`；frameui 五站／atlas emit／glue maplist·widgets／menuflow 全站（runtime FPS·版本串·Logo·DialogWar3·编辑框发射族、mouse 全命中路径、options/maplist/sp 滑条·容器、lan 四屏 TeamSetup 行高·弹层翻向·边框 X/Y、text_measurer Rc<Cell<UiScale>>、window.rs minimized 0×0 不钳 1×1＋Outdated 重配）；4:3 位等价＝旧单轴 API 全保留兼容包装。
+- **MENU-FONT-W 代收（用户令：全窗已停未完收尾）**：MF-1/2/3 全接线（新 `font/misc_ui.rs`＋`font/screen_root_chain.rs`、atlas/providers 两 face_view、frameui/widgets resolve_editbox_font_height_in_tree、屏 3/8 屏根链字号、屏 11 ChatEditBox misc_ui 链；新套件 `menu_font_chain_e0334` 6/6）；其计划档随件入库。
+- **收班事故**：其 pre-R133 旧底稿把 01f6feba（R133）静默回退三处（options_widgets active_tab/sync_active_tab、runtime 入场 init＋unwrap_or(0) 旧形、mouse.rs OKButton 点击门丢失）——三方合并（base 74b8fa75）恢复＋mouse 门按 HEAD 补回；`menu_font_chain_e0334` t2 摘要解析标记 "("→"(0x" 对齐已提交摘要真格式。
+- **验证（定向；全量未跑——多窗口令＋用户令当日收尾提交）**：cargo check 三特性 lib+tests+menu_preview 均 EXIT=0；lib 过滤族 329/329＋集成 26 套件约 203 测 0 红。
+- **沿留**：宽屏真机像素复测（1920×1080）留用户；dist 重建按需；`docs/evidence/e0334.md` 等详情档消费注记未追加（代收件按盘面入库，注记归后续账目窗补）。
+- **登记**：本节＋任务记录 `menu-widescreen-scale-20261208.md`＋`docs/EVIDENCE.md` E-0297/0313/0315/0321/0334 行尾 token＋`docs/TRACKS.md` TR-GLUE 行与台账末节索引（133→134）；代码刀先行 `ff6bdc06`。

@@ -30,4 +30,4 @@ MENU-FONT-W（菜单线·20261208-2，14:01 闲置未收班）的在途件与本
 
 ## 6. 验证结果
 
-（回填：定向套件实际输出；全量未跑——多窗口令 2026-12-05，且用户已令收尾合并提交。）
+已回填：cargo check（lib+tests、--bin menu_preview，三特性）EXIT=0；lib 过滤族（menuflow/fdf/frameui/glue/font/maplist/atlas）329/329；集成 26 套件约 203 测 0 红（含 menu_font_chain_e0334 6/6——t2 摘要解析标记修正后）；R133 e2e options_entry_hides 复绿；全量未跑（多窗口令 2026-12-05＋用户令当日收尾提交，ff6bdc06）。
