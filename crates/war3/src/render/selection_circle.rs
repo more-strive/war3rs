@@ -24,8 +24,11 @@
 //!
 //! 未闭边界（结构化，不猜不吞）：
 //! - GEAR 偏好双域现值＝运行期沿留（[`config`] 只承载 Profile 文档源；配方在档归他机）；
-//! - 每帧贴地站 FUN_6f637730（增补三 B：可走旗→`ImageWalkableZOffset`→constHeight）不实现
-//!   ——可走旗输入（FUN_6f66ea60 出参）不可得，缺口登记任务记录；偏移值由 [`config`] 承载；
+//! - 每帧贴地站 FUN_6f637730 已按增补三 B 全站序接 [`pool::SelectionCirclePool::refresh_frame`]
+//!   （可走旗→`ImageWalkableZOffset`→恒高/位置 setter）；可走旗/位置/接管旗无产品活源＝显式
+//!   输入 [`pool::FrameRefreshInput`]（宿主接线与验收向量见任务记录）；`unit+0x44` 第二原版
+//!   句柄无独立槽＝缺口登记；可走旗查询真体＝`FUN_6f666ce0`（增补四 D 勘误，旧
+//!   `FUN_6f66ea60` 读法废）；偏移值由 [`config`] 承载；
 //! - 屏上发射（0xa0 叠层顶点流/绘制序）＝SPLAT-W2/frame3d 域；选圈类槽向共享叠层池的
 //!   建站提交＝[`pool`]（SELPOOL-W；显隐 bit1／重检支／释放站已按 E-0264 增补四
 //!   （SELVIS-EV）接通——见该模块头）；
@@ -48,7 +51,7 @@ pub mod state_wrap;
 pub mod tiers;
 
 pub use config::SelectionCircleConfig;
-pub use pool::{RelationColors, SelectionCirclePool};
+pub use pool::{FrameRefresh, FrameRefreshInput, RelationColors, SelectionCirclePool};
 pub use tiers::ShapeProfile;
 
 // ===== 常量锚（E-0264 面① 摘要 t1..t8） =====

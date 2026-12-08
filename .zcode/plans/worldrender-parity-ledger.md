@@ -1340,3 +1340,12 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
 - **验收向量**（增补四 F 节，写码窗契约）：V1 隐藏→再显示（取消清 bit1 保柄、再选 membership==0 臂复位 bit1／在表零动作）；V2 释放→复用（基类析构两柄 remove＝产品 release 对齐）；V3 无效槽（native cmp -1 守卫；内部重检支无守卫＝建圈败后续 OOB 边界面产品不镜像）。
 - **取证件**＝probe_e0264d_selvis_static.py（46/46 双跑同数）＋摘要 e0264d-selvis-static.txt（--check 逐字节一致；sha256 7a11f60a…）；raw 回读 job e/f 两件；零新 raw/job。
 - **沿留**（增补四 G 节 R1–R8）：+0x4c 清零站归属／FUN_6f650b10 体级／+0xe4 调用方／他类宿主归属／+0x610 极性（跨域）／FUN_6f637540 调用方／基类槽体／基类实例业务身份；U-SP5/U-SP6 原样。下一窗入口＝写码窗按 V1–V3 接 pool 显隐位/关联保留语义＋注记更新（现产品 pool.rs 头注「位义未取证」待消费刀换引本档）。
+
+### w44 第㉚轮（2026-12-08）＝SELREFRESH-W 纯消费写码窗（E-0264 增补三 B／增补四 D × E-0313 增补 B/S8；零新 REA job／零 War3.exe／零新 E-ID）
+
+- **接手面**：屏 9 小地图线外本窗口开工；选圈已落建槽/显隐/释放/建站几何（SELPOOL-W），缺 `FUN_6f637730` 逐帧位置/恒高写站接线。
+- **落码**：`render/selection_circle/pool.rs::refresh_frame(registry, config, unit, &FrameRefreshInput)`——双柄 `unit+0x44/+0x48` 均 −1 门（产品单关联槽只镜像 +0x48 生命周期柄，+0x44 本地柄登记缺口）；`vt+0xe0`＝FUN_6f666ce0（增补四 D 真体）出参→显式输入 `{walkable＝(unit+0x280>>1)&1, pos＝unit+0x284..0x28c, pulse_takeover_4c＝unit+0x4c≠0}`；`zOff＝walkable ? config.image_walkable_z_offset : 0.0`；逐柄 `[unit+0x4c]==0`→`FUN_6f76f520`（ECX=柄/EDX=可走旗/栈=zOff）→`FUN_6f73c7e0`（bit4 置/清、`[+8]`、`|8`）；无条件 `FUN_6f76f540`（柄/&pos）→`FUN_6f73c910`（vec3、`|8`）。接管支跳过恒高写、位置照写。
+- **共享槽纯核**：`render/terrain_cliff_fallback.rs::FallbackRegistry::set_constant_height/set_position`（槽空返 false＝产品口径，引擎直址写不镜像 OOB）；四锚 `FN_CONST_HEIGHT_SETTER/SHELL、FN_POSITION_SHELL、FN_HANDLE_RESOLVE`＋pool 侧 `FN_PER_FRAME_REFRESH/FN_WALK_QUERY`。
+- **形状分离**：恒高/zOff 只进 `slot.const_height`；class 1 的 3.0 顶点抬升仍由 `vertex_fill::fill` 的 `Z_TABLE[1]`；非恒高支填充读采样高、`pos.z` 不参与（V4b：0＋3.0）。
+- **验收**：`selection_circle_e0264` 12/12（新三测＝可走/不可走位形、接管保恒高续移〔z=60+15+3〕、无效/悬空槽、逐帧位移＋走查器 bit3 消费/bit2 置＋非恒高 `0+3.0`）；`render_splat_w_e0300` 18/18、`render_frame3d` 11/11、lib `terrain_cliff_fallback` 4/4；`cargo check -p war3 --features render --lib` EXIT=0（21 warning 属他窗在途）。全量未跑（多窗口令）。
+- **沿留**：+0x44 第二槽无产品活源（不造替身）／`unit+0x4c` 清零站＝增补四 G.R1 原样／帧宿主接线·GPU 提交·单位创建归他窗。下一刀入口＝0xa0 顶点流→GPU 栅格化。

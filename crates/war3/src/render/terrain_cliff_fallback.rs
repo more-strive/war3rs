@@ -108,6 +108,17 @@ pub const FN_TEXTURE_DESTROY: u32 = 0x6f04_f1a0;
 pub const FN_TEXTURE_INSTALL: u32 = 0x6f73_ca20;
 /// `FUN_6f73c910`（位置 setter：vec3→+0xc/+0x10/+0x14、|8；增补（SPLAT-EV）A 节⑤）。
 pub const FN_POSITION_SETTER: u32 = 0x6f73_c910;
+/// `FUN_6f73c7e0`（SetImageConstantHeight：旗≠0→`or [槽+4],0x10`、==0→`and ~0x10`；
+/// 值→`[槽+8]`；无条件 `or [槽+4],8`；E-0313 增补 B／S8，E-0264 增补三 B 站序）。
+pub const FN_CONST_HEIGHT_SETTER: u32 = 0x6f73_c7e0;
+/// `FUN_6f76f520`（恒高薄壳：ECX=柄/EDX=旗/栈=值→[`FN_HANDLE_RESOLVE`]→
+/// [`FN_CONST_HEIGHT_SETTER`]；E-0264 增补三 B 字节钉 0x6f6377a7/0x6f6377e8）。
+pub const FN_CONST_HEIGHT_SHELL: u32 = 0x6f76_f520;
+/// `FUN_6f76f540`（位置薄壳：ECX=柄/EDX=&pos→[`FN_HANDLE_RESOLVE`]→
+/// [`FN_POSITION_SETTER`]；E-0264 增补三 B 字节钉 0x6f6377c7/0x6f6377f3）。
+pub const FN_POSITION_SHELL: u32 = 0x6f76_f540;
+/// `FUN_6f771060`（柄→宿主解析，薄壳共用；产品槽号即柄号，不设解析中间层）。
+pub const FN_HANDLE_RESOLVE: u32 = 0x6f77_1060;
 /// 槽色初值常量地址 `[0x6fb6a508]`（建站写 [+0x48]）。
 pub const SLOT_COLOR_INIT_ADDR: u32 = 0x6fb6_a508;
 
@@ -347,6 +358,38 @@ impl FallbackRegistry {
         Some(idx)
     }
 
+    /// `FUN_6f73c7e0(宿主,槽号,旗,值)`（SetImageConstantHeight；E-0313 增补 B／S8）：
+    /// 旗≠0→置 bit4、==0→清 bit4；值→`+8`；**无条件 `|8`**。槽空返 `false`（引擎无空槽
+    /// 守卫＝直址写，产品按空槽不写）。
+    pub fn set_constant_height(&mut self, idx: usize, flag: bool, value: f32) -> bool {
+        match self.slot_mut(idx) {
+            Some(slot) => {
+                if flag {
+                    slot.flags |= SLOT_CONST_HEIGHT;
+                } else {
+                    slot.flags &= !SLOT_CONST_HEIGHT;
+                }
+                slot.const_height = value;
+                slot.flags |= SLOT_MARKED;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// `FUN_6f73c910(宿主,槽号,&pos)`（位置 setter；增补（SPLAT-EV）A 节⑤）：vec3→
+    /// `+0xc/+0x10/+0x14`＋**无条件 `|8`**。槽空返 `false`。
+    pub fn set_position(&mut self, idx: usize, pos: [f32; 3]) -> bool {
+        match self.slot_mut(idx) {
+            Some(slot) => {
+                slot.pos = pos;
+                slot.flags |= SLOT_MARKED;
+                true
+            }
+            None => false,
+        }
+    }
+
     /// `FUN_6f721e40(ctx, srcIdx)` 按槽号克隆：复制 `src_idx` 槽、以 `cloned_texture`（`FUN_6f04f200`）
     /// 替换纹理，并 `or flags, 9`（V11：首建 0xb 克隆后 0xb）。源槽空或越界返 `None`。
     pub fn clone_slot(&mut self, src_idx: usize, cloned_texture: TextureKey) -> Option<usize> {
@@ -480,6 +523,10 @@ mod tests {
         assert_eq!(FN_MAGIC_MUL, 0x6f63e110);
         assert_eq!(FN_TEXTURE_INSTALL, 0x6f73ca20);
         assert_eq!(FN_POSITION_SETTER, 0x6f73c910);
+        assert_eq!(FN_CONST_HEIGHT_SETTER, 0x6f73c7e0);
+        assert_eq!(FN_CONST_HEIGHT_SHELL, 0x6f76f520);
+        assert_eq!(FN_POSITION_SHELL, 0x6f76f540);
+        assert_eq!(FN_HANDLE_RESOLVE, 0x6f771060);
         assert_eq!(Z_TABLE_ADDR, 0x6fb6a680);
         assert_eq!(SLOT_STRIDE, 0xa0);
         assert_eq!(CLONE_FLAGS, 9);

@@ -34,14 +34,21 @@ use war3::game_input::selection::{SelectionMember, SelectionSnapshot};
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::objdb::{EffectChain, EFFECTIVE_CHAIN};
 use war3::render::selection_circle::config::MISCDATA_PATH;
+use war3::render::selection_circle::pool::{
+    FrameRefresh, FrameRefreshInput, FN_PER_FRAME_REFRESH, FN_WALK_QUERY,
+};
 use war3::render::selection_circle::tiers::{texture_key, tier_chain};
 use war3::render::selection_circle::{
     shape_for, CircleColor, CircleOp, CircleVariant, RelationColors, SelectionCircleConfig,
     SelectionCirclePool, SelectionCircles, ShapeProfile, ShowInput,
 };
+use war3::render::terrain_cliff_fallback::vertex_color;
+use war3::render::terrain_cliff_fallback::vertex_fill::{TerrainCorner, TerrainGrid};
+use war3::render::terrain_cliff_fallback::walk::{self, SplatView};
 use war3::render::terrain_cliff_fallback::{
-    FallbackRegistry, CLASS_SELECTION_CIRCLE, CREATE_FLAGS, FN_REMOVE_SLOT, SLOT_ACTIVE,
-    SLOT_DOTTED, SLOT_MARKED, SLOT_SHOWN, SLOT_VISIBLE,
+    FallbackRegistry, CLASS_SELECTION_CIRCLE, CREATE_FLAGS, FN_CONST_HEIGHT_SETTER,
+    FN_CONST_HEIGHT_SHELL, FN_HANDLE_RESOLVE, FN_POSITION_SHELL, FN_REMOVE_SLOT, SLOT_ACTIVE,
+    SLOT_CONST_HEIGHT, SLOT_DOTTED, SLOT_MARKED, SLOT_SHOWN, SLOT_VISIBLE,
 };
 use war3::render::terrain_cliff_model::TextureKey;
 
@@ -716,6 +723,8 @@ fn corpus_config() -> SelectionCircleConfig {
             format!("ReplaceableTextures\\Selection\\SelectionCircle{name}Dotted"),
         ));
     }
+    // `ImageWalkableZOffset`＝15.0（E-0264 增补二 Q2 生效链读数；贴地恒高值来源）。
+    config.image_walkable_z_offset = 15.0;
     config
 }
 
@@ -1176,4 +1185,267 @@ fn pool_submit_fail_and_zero_dirty_updates() {
     );
     assert!(!pool.set_dotted(&mut reg, 99, true));
     assert_eq!(SLOT_SHOWN, 2);
+}
+
+// ===== SELREFRESH-W：每帧站 FUN_6f637730 消费（2026-12-08；E-0264 增补三 B／四 D＋E-0313 S8）=====
+
+/// 探针网格（16×16、原点 (−1024,−1024)、全零高/特殊/水位、法线 (0,0,1)）。
+fn refresh_grid() -> TerrainGrid {
+    let (cols, rows) = (16u32, 16u32);
+    let mut corners = Vec::with_capacity(((cols + 1) * (rows + 1)) as usize);
+    for _ in 0..=(rows * (cols + 1) + cols) {
+        corners.push(TerrainCorner {
+            height: 0.0,
+            water_bits: 0,
+            special: 0,
+            normal: [0.0, 0.0, 1.0],
+        });
+    }
+    TerrainGrid {
+        cols,
+        rows,
+        x_min: -1024.0,
+        y_min: -1024.0,
+        corners,
+    }
+}
+
+/// V1/V2＋锚：可走→bit4 置、恒高=ImageWalkableZOffset、位置写、|8；不可走→bit4 清、恒高 0。
+/// 字节钉：`FUN_6f73c7e0`（`or/and [槽+4],0x10`、`[槽+8]`、`or [槽+4],8`）＋`FUN_6f637730`
+/// 逐柄站序（raw 反编译体 0x6f6377a7/0x6f6377c7）。
+#[test]
+fn pool_refresh_frame_walkable_flag_and_offset() {
+    let config = corpus_config();
+    let profile = config.shape_profile();
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let mut install =
+        |file: &str, _t: u32| -> Option<TextureKey> { Some(TextureKey::Path(file.to_string())) };
+    let entry = circles
+        .show(1, &pool_input(true, CircleColor::Neutral, profile))
+        .unwrap();
+    assert_eq!(
+        pool.submit(&mut reg, &config, &entry, &COLORS, &mut install),
+        Some(0)
+    );
+    // 预清建站脏位（走查器消费后的常态位形）。
+    reg.slot_mut(0).unwrap().flags &= !SLOT_MARKED;
+
+    assert_eq!(FN_PER_FRAME_REFRESH, 0x6f63_7730);
+    assert_eq!(FN_WALK_QUERY, 0x6f66_6ce0);
+    assert_eq!(FN_CONST_HEIGHT_SHELL, 0x6f76_f520);
+    assert_eq!(FN_CONST_HEIGHT_SETTER, 0x6f73_c7e0);
+    assert_eq!(FN_POSITION_SHELL, 0x6f76_f540);
+    assert_eq!(FN_HANDLE_RESOLVE, 0x6f77_1060);
+
+    // V1 可走：旗=1→bit4 置、[+8]=15、|8；位置无条件写。
+    let out = pool
+        .refresh_frame(
+            &mut reg,
+            &config,
+            1,
+            &FrameRefreshInput {
+                walkable: true,
+                pos: [10.0, 10.0, 50.0],
+                pulse_takeover_4c: false,
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        out,
+        FrameRefresh {
+            const_height_written: true,
+            z_offset: Some(15.0),
+            position_written: true,
+        }
+    );
+    let s = reg.slot(0).unwrap();
+    assert_eq!(
+        s.flags,
+        SLOT_ACTIVE | SLOT_SHOWN | SLOT_CONST_HEIGHT | SLOT_MARKED
+    );
+    assert_eq!(s.const_height, 15.0);
+    assert_eq!(s.pos, [10.0, 10.0, 50.0]);
+
+    // V2 不可走：旗=0→bit4 清（and ~0x10）、[+8]=0；位置照写。
+    let out = pool
+        .refresh_frame(
+            &mut reg,
+            &config,
+            1,
+            &FrameRefreshInput {
+                walkable: false,
+                pos: [20.0, 20.0, 40.0],
+                pulse_takeover_4c: false,
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        out,
+        FrameRefresh {
+            const_height_written: true,
+            z_offset: Some(0.0),
+            position_written: true,
+        }
+    );
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.flags, SLOT_ACTIVE | SLOT_SHOWN | SLOT_MARKED);
+    assert_eq!(s.const_height, 0.0);
+    assert_eq!(s.pos, [20.0, 20.0, 40.0]);
+}
+
+/// V3/V4：脉冲接管跳过恒高写（bit4/恒高保留）＋位置照写；逐帧位移＋脏位消费；
+/// 恒高与 class 1 的 3.0 顶点抬升分离（填充体 `Z_TABLE[1]` 另加）。
+#[test]
+fn pool_refresh_frame_takeover_and_dirty_consumption() {
+    let config = corpus_config();
+    let profile = config.shape_profile();
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let mut install =
+        |file: &str, _t: u32| -> Option<TextureKey> { Some(TextureKey::Path(file.to_string())) };
+    let entry = circles
+        .show(1, &pool_input(true, CircleColor::Neutral, profile))
+        .unwrap();
+    assert_eq!(
+        pool.submit(&mut reg, &config, &entry, &COLORS, &mut install),
+        Some(0)
+    );
+
+    // 建站几何：size 100×100→`subdiv=2−trunc(100×−0.0078125)`=2（9 顶点）、origin 50×50。
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.vertex_count, 9);
+    assert_eq!(s.subdiv_xy, [2, 2]);
+
+    let grid = refresh_grid();
+    let ci = vertex_color::ColorInputs {
+        fog_color: 0xff80_8080,
+        chain_edx: 0,
+        fog_at: &|_| 0,
+        water_lut_at: &|_| 0,
+    };
+    let inputs = walk::WalkInputs {
+        view: SplatView {
+            x0: -2000.0,
+            y0: -2000.0,
+            x1: 2000.0,
+            y1: 2000.0,
+        },
+        grid: &grid,
+        water_level: None,
+        color: ci,
+        block_visible: &|_| true,
+        frustum: &|_| true,
+    };
+
+    // V4a 第 1 帧可走：z=50+15+3.0（class 1）=68；走查器消费 bit3、置 bit2。
+    pool.refresh_frame(
+        &mut reg,
+        &config,
+        1,
+        &FrameRefreshInput {
+            walkable: true,
+            pos: [10.0, 10.0, 50.0],
+            pulse_takeover_4c: false,
+        },
+    );
+    walk::refresh(&mut reg, &inputs);
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.flags & SLOT_MARKED, 0, "走查器消费脏位");
+    assert_eq!(s.flags & SLOT_VISIBLE, SLOT_VISIBLE);
+    assert_eq!(s.positions[0], [-128.0, -128.0, 68.0]);
+    assert_eq!(s.positions[8], [128.0, 128.0, 68.0]);
+    assert_eq!((s.bounds.zmin, s.bounds.zmax), (68.0, 68.0));
+
+    // V3 脉冲接管（unit+0x4c≠0）：恒高写跳过、bit4/15.0 保留，位置照写；填充 60+15+3。
+    let out = pool
+        .refresh_frame(
+            &mut reg,
+            &config,
+            1,
+            &FrameRefreshInput {
+                walkable: false,
+                pos: [40.0, 40.0, 60.0],
+                pulse_takeover_4c: true,
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        out,
+        FrameRefresh {
+            const_height_written: false,
+            z_offset: None,
+            position_written: true,
+        }
+    );
+    let s = reg.slot(0).unwrap();
+    assert_eq!(
+        s.flags & SLOT_CONST_HEIGHT,
+        SLOT_CONST_HEIGHT,
+        "接管不触 bit4"
+    );
+    assert_eq!(s.const_height, 15.0, "接管保留脉冲 z");
+    assert_eq!(s.pos, [40.0, 40.0, 60.0]);
+    assert_eq!(s.flags & SLOT_MARKED, SLOT_MARKED);
+    walk::refresh(&mut reg, &inputs);
+    assert_eq!(reg.slot(0).unwrap().positions[0][2], 78.0, "60+15+3");
+
+    // V4b 次帧不可走（未接管）：bit4 清、恒高 0；非恒高支 z=采样高 0＋Z_TABLE[1]=3.0
+    // （pos.z 只在恒高支参与——填充体分支位义）；xy 随 pos 位移（[70,70]→格 8＝原点 x0=0）。
+    pool.refresh_frame(
+        &mut reg,
+        &config,
+        1,
+        &FrameRefreshInput {
+            walkable: false,
+            pos: [70.0, 70.0, 20.0],
+            pulse_takeover_4c: false,
+        },
+    );
+    walk::refresh(&mut reg, &inputs);
+    let s = reg.slot(0).unwrap();
+    assert_eq!(s.flags & SLOT_CONST_HEIGHT, 0);
+    assert_eq!(s.const_height, 0.0);
+    assert_eq!(
+        s.positions[0],
+        [0.0, 0.0, 3.0],
+        "20+0+3 不成立：pos.z 仅恒高支"
+    );
+    assert_eq!(s.flags & SLOT_MARKED, 0);
+}
+
+/// V5：未关联＝双柄 −1 门（None）；悬空关联摘除零写；setter 槽空零写。
+#[test]
+fn pool_refresh_frame_invalid_and_dangling() {
+    let config = corpus_config();
+    let profile = config.shape_profile();
+    let mut circles = SelectionCircles::new();
+    let mut pool = SelectionCirclePool::new();
+    let mut reg = FallbackRegistry::new();
+    let input = FrameRefreshInput {
+        walkable: true,
+        pos: [1.0, 2.0, 3.0],
+        pulse_takeover_4c: false,
+    };
+
+    // 未关联：双柄均 −1→零动作。
+    assert!(pool.refresh_frame(&mut reg, &config, 42, &input).is_none());
+    assert!(!reg.set_constant_height(0, true, 15.0));
+    assert!(!reg.set_position(0, [1.0, 2.0, 3.0]));
+
+    // 建槽后直拆槽（不经 release）：关联悬空→刷新摘关联零写返 None（OOB 边界面不镜像）。
+    let mut install =
+        |file: &str, _t: u32| -> Option<TextureKey> { Some(TextureKey::Path(file.to_string())) };
+    let entry = circles
+        .show(1, &pool_input(true, CircleColor::Neutral, profile))
+        .unwrap();
+    assert_eq!(
+        pool.submit(&mut reg, &config, &entry, &COLORS, &mut install),
+        Some(0)
+    );
+    assert!(reg.remove(0).is_some());
+    assert!(pool.refresh_frame(&mut reg, &config, 1, &input).is_none());
+    assert_eq!(pool.slot_of(1), None, "悬空关联摘除");
 }
