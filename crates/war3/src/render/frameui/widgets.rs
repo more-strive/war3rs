@@ -55,6 +55,16 @@ pub struct OpenPopupOverlay {
     /// `[+0x244]` 色选，E-0334 增补 C 节；**0＝语料恒值 ⇒ 悬停 quad 不画**，
     /// C11 改接）。纯核＝[`super::listbox_highlight_e0334b`]。
     pub highlight_child_color: u32,
+    /// 展开项文本（`PopupMenuState.items`——`AddItem` 装填的显示串；与
+    /// [`item_px`](Self::item_px) 同序。E-0334 事实④ P-A：项帧即文字帧，
+    /// 出字走 [`super::popup_items`]）。
+    pub texts: Vec<String>,
+    /// 项字号（UI 单位；`CMenu+0x208`——`ResolutionMenu` 填充体恒覆写
+    /// （E-0337 事实①），其余菜单 0 ⇒ 父链模板 `MasterFont 0.011`）。
+    pub item_font_height: f32,
+    /// 项文字悬停高亮色（`MenuTextHighlightColor` → 菜单 `+0x204` → 项 `+0x1f8`
+    /// 文字色通道，E-0334 事实④；ctor 缺省白，语料模板 `0xFFFCD211`）。
+    pub highlight_argb: u32,
 }
 
 /// `CMapListBoxItem` 单行覆盖绘制描述（E-0317 契约 C2）。

@@ -311,11 +311,15 @@ impl OptionsWidgetsState {
                 if name == "ResolutionMenu" && st.items.is_empty() {
                     // FUN_6f299570 装填环（E-0337 事实①/契约 D1·D2）：项名=
                     // FUN_6f28da40 "%dx%dx%d"(宽,高,bpp) 全表尾插（p0 恒 0 ⇒
-                    // 同组行=全表）；项字号随后恒覆写（>0x16 紧凑档）。
+                    // 同组行=全表）；项字号随后恒覆写（>0x16 紧凑档）。行高
+                    // `+0x1fc` 同站两分支恒覆写（0.008/0.011，E-0337 事实①
+                    // 「否则同站写」；P-B——模板 MenuItemHeight 0.014 被压倒，
+                    // 行数多时列表不再越出屏底）。
                     for dm in &display_modes {
                         st.add_item(dm.label());
                     }
                     st.item_font_height = resolution_menu_item_font_height(st.items.len());
+                    st.item_height = resolution_menu_item_font_height(st.items.len());
                 } else if name == "ChatSupportMenu" && st.items.is_empty() {
                     // FUN_6f299430 形（E-0337 事实⑤/契约 D6）：逐 ChatFontDisplayName<i>
                     // 配置值尾插；我方缺配置存根=单条本地化「默认的」（zh-CN 真机
@@ -641,6 +645,9 @@ impl OptionsWidgetsState {
                         edge_tex,
                         corner_px,
                         highlight_child_color,
+                        texts: pm.items.clone(),
+                        item_font_height: pm.item_font_height,
+                        highlight_argb: pm.highlight_argb,
                     });
                 }
             }

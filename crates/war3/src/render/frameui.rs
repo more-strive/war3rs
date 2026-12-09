@@ -88,6 +88,7 @@ pub mod editbox_scroll_e0334b;
 pub mod fit_e0334;
 pub mod glyph_real_e0334b;
 pub mod listbox_highlight_e0334b;
+pub mod popup_items;
 pub mod text;
 pub mod widgets;
 
@@ -98,6 +99,7 @@ pub use editbox_scroll_e0334b::*;
 pub use fit_e0334::*;
 pub use glyph_real_e0334b::*;
 pub use listbox_highlight_e0334b::*;
+pub use popup_items::*;
 pub use text::*;
 pub use widgets::*;
 
