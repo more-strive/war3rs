@@ -25,37 +25,51 @@
 //! 断行度量源与字体句柄解析由调用方显式注入（本模块零度量、零 MPQ 依赖）。
 //!
 //! ④未决（UNRESOLVED，本窗不猜）：
-//! 1. **行预算除数槽**（增补三未决 1）：`FUN_6f0b5c90` 的 `[ebp-8]`＝`e2−e0`（字面读＝
-//!    框宽 → 40 行）与「可用高」语义读（→ 4 行）两读并存，行框第二尺寸实参归属同洞。
-//!    本模块只出 [`row_budget`] 纯核（两读各可算），**不选边**；可见行数由宿主显式输入。
-//! 2. **滚到底行映射**（增补三未决 6）：`FUN_6f0b6180` 滚到底支对 `+0x21c`／`+0x22c` 的
-//!    谓词与 ring 槽→行框下标的映射未逐句——ring 只落存储序／写位／计数。
-//! 3. `FUN_6f0bd7c0`／`FUN_6f0bd960` 后的 `FUN_6f0bd630` 重算链（增补三未决 3）未转录——
-//!    行框矩形由几何纯核直出。
-//! 4. 行串成串体字节级细节（`FUN_6f0ceea0`／`FUN_6f120634`／`FUN_6f0cef10` 的组合；
+//! 1. 行串成串体字节级细节（`FUN_6f0ceea0`／`FUN_6f120634`／`FUN_6f0cef10` 的组合；
 //!    增补三事实⑦ 与 E-0168② 对 `FUN_6f0cef10` 读法相抵）——行串由断行单源的源切片
 //!    承载，单行暂存上限 `0x200` 只登记只标记不截断。
-//! 5. `ChatScrollBar` 滚动态字段（增补三未决 5）——只落 ctor 常量，不触滚动。
-//! 6. 缺键路径：`[FontHeights]` 缺键读 0.0 后 `FUN_6f099ac0(name, 0, 0)` 的柄像素高未证
+//! 2. `ChatScrollBar` 的子帧（Backdrop／增减钮／滑块）施加与滑块定位体 `FUN_6f0ab550`
+//!    绘制面（增补三未决 5／增补四沿留 4）——SetPosition 只落钳制与位写。
+//! 3. 缺键路径：`[FontHeights]` 缺键读 0.0 后 `FUN_6f099ac0(name, 0, 0)` 的柄像素高未证
 //!    ——请求字号非正时字体槽保持未解（宿主显式拒绝，不编缺省）。
+//! 4. 窗口尺寸变化是否触发重断行未证（增补四沿留 5）——尺度 setter 只清 `+0x54`、不置
+//!    `+0x224/+0x228/+0x220` 三标（本模型不重解析）。
+//!
+//! 增补三未决 1（行预算除数槽）／未决 6（滚到底行映射）／未决 3（`FUN_6f0bd630` 重算链）
+//! 已由 E-0325 增补四（CHAT-LAYOUT-EV2，R153）定谳闭合：除数＝内高、行框宽＝断行宽、
+//! 帧更新序与 `+0x21c`／`+0x22c` 谓词见 [`ScrollBarState`]／[`TextAreaState::frame_update`]
+//! ＋ [`layout`]。
 
 /// VA 锚／字段偏移／位门／ctor 与几何常量／apply[24] 位表。
 pub mod anchors;
-/// 行框几何纯核（事实⑥；行预算两读不选边）。
+/// 行框几何纯核（增补四事实① 定谳形）。
 pub mod geometry;
+/// 行框布局面（增补四事实③ E-static 惰性定谳）。
+pub mod layout;
 
 pub use anchors::*;
 pub use geometry::*;
+pub use layout::*;
 
 use crate::font::chain::{
     resolve_font_height, set_font_plan, FontHandle, FontHeightSelection, FrameHeightFacet,
     SetFontStep,
 };
 use crate::font::screen_root_chain::screen_root_quantized_height_ui;
+use crate::math::cvtt::cvttss2si_i32;
 
 // ─────────────────────────
 // 四、定义侧写入态与 apply[24]
 // ─────────────────────────
+
+/// 绑定趟 `FUN_6f08cff0` 的子定义解析产物（增补四事实⑥：属性串非空→`+0x44` 子链逐节点
+/// 以同名＋型 id 13（SCROLLBAR）匹配，命中→`+0x19c`＝子定义指针＋节点 consumed）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ScrollBarSubDef {
+    /// 子定义施加宽因子（施加链尾叶 `FUN_6f096a70` 位 0→`SetWidth(帧布局, 定义 +0x84)`；
+    /// 缺席＝无 Width 叶，因子保持 ctor [`SCROLLBAR_WIDTH_CTOR`]）。
+    pub width: Option<f32>,
+}
 
 /// `TEXTAREA` 定义侧写入态（apply[24] `FUN_6f094840` 的门判定输入）。
 ///
@@ -63,8 +77,13 @@ use crate::font::screen_root_chain::screen_root_quantized_height_ui;
 /// 派生，不另存第二份位。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TextAreaDef {
-    /// `+0x19c` 滚动条名（非空才绑定）。
+    /// `TextAreaScrollBar` 属性原值（`def+0x190` 落名；绑定与否见
+    /// [`Self::scrollbar_subframe`]）。
     pub scrollbar_name: Option<String>,
+    /// 绑定趟解析产物：`Some`＝同名 SCROLLBAR 子定义命中（`+0x19c` 写入、走查器施加）；
+    /// `None`＝属性有名而块内无 SCROLLBAR 子帧（apply[24] 清 `+0x19c`、不调走查器——
+    /// 增补四事实⑥ 负例）。
+    pub scrollbar_subframe: Option<ScrollBarSubDef>,
     /// `+0x1a0` 行高（位 2）。
     pub line_height: Option<f32>,
     /// `+0x1a4` 行距（位 4）。
@@ -187,6 +206,43 @@ pub struct ParseTrace {
 // 八、运行期对象
 // ─────────────────────────
 
+/// 内嵌滚动条布局态（`+0x20c` 子帧布局侧字段；增补三 fact③ ctor＋增补四事实⑤）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScrollBarState {
+    /// `+0x1ec` 下限（ctor 0）。
+    pub lower: f32,
+    /// `+0x1f0` 上限（ctor 1.0；滚到底/填行溢出支写 `行串数−行框数`）。
+    pub upper: f32,
+    /// `+0x1f4` 位（ctor `SetPosition(1.0,1)` 钳 `[0,1]` 落 1.0；位 0＝底/最新、
+    /// 位＝上限＝顶/最旧）。
+    pub pos: f32,
+    /// 显示旗（ctor 隐藏〔事件 `0x40100064`→构造即隐藏〕；`vt+0xd4` 显示／`vt+0xd0` 隐藏）。
+    pub visible: bool,
+    /// 施加宽因子（ctor [`SCROLLBAR_WIDTH_CTOR`]；绑定子帧经 FDF `Width` 叶覆写——
+    /// 契约 C-HIST2-2「不得写死常量」）。
+    pub width_factor: f32,
+}
+
+impl Default for ScrollBarState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ScrollBarState {
+    /// ctor 终态（增补三 fact③：`+0x1ec=0`、`+0x1f0=1.0f`、`FUN_6f0ab3b0(1.0,1)` 落位 1.0、
+    /// 隐藏、宽 0.03）。
+    pub fn new() -> Self {
+        Self {
+            lower: 0.0,
+            upper: 1.0,
+            pos: 1.0,
+            visible: false,
+            width_factor: SCROLLBAR_WIDTH_CTOR,
+        }
+    }
+}
+
 /// `CTextArea` 运行期对象（字段注释带 `+0xNN` 原版偏移）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextAreaState {
@@ -209,15 +265,23 @@ pub struct TextAreaState {
     /// `+0x224` 二次脏位。
     dirty_2: bool,
     /// `+0x228` 待解析。
-    pending_parse: bool,
-    /// `+0x22c` 待滚到尾（消费方 `FUN_6f0b6180` 未逐句——档头未决 2，本模型只置不清）。
-    pending_scroll_tail: bool,
+    pub pending_parse: bool,
+    /// `+0x22c` 待滚到尾（追加器置标＝视区保持标；消费谓词见 [`Self::scroll_fill`]）。
+    pub pending_scroll_tail: bool,
     /// `+0x230` 缓存文本（`None`＝空指针）。
-    cache_text: Option<String>,
+    pub cache_text: Option<String>,
     /// `+0x30` 字体槽。
     pub font: TextAreaFont,
-    /// apply[24] 绑定的滚动条名（`def+0x19c` → `rt+0x20c`）。
+    /// apply[24] 绑定的滚动条子定义名（`def+0x19c`；绑定趟命中才置，负例清空——
+    /// 增补四事实⑥）。
     pub scroll_child_name: Option<String>,
+    /// 内嵌滚动条布局态（`+0x20c` 子帧；ctor 终态见 [`ScrollBarState::new`]）。
+    pub scrollbar: ScrollBarState,
+    /// `+0x200` 行框数（行构建 `FUN_6f0b5c90` 按行预算落）。
+    pub row_frame_count: usize,
+    /// 行框填串产物（行框 k ↔ [`Self::row_frames`][k]；`None`＝`vt+0xd0` 隐藏——
+    /// 增补四事实⑤ 填行；原版行框为 `CTextFrame` 对象，本模型只承载串）。
+    pub row_frames: Vec<Option<String>>,
     /// 审计日志（非原版字段）。
     pub log: Vec<String>,
 }
@@ -230,7 +294,8 @@ impl Default for TextAreaState {
 
 impl TextAreaState {
     /// `FUN_6f0b56e0` ctor 终态：`+0x1e4..+0x208` 十槽清零、行高/行距/内缩取缺省、
-    /// `+0x21c=1`、`+0x228/+0x22c/+0x230=0`。
+    /// `+0x21c=1`、`+0x228/+0x22c/+0x230=0`；内嵌滚动条 ctor 终态见
+    /// [`ScrollBarState::new`]。
     pub fn new() -> Self {
         Self {
             line_height: CTOR_LINE_HEIGHT,
@@ -247,6 +312,9 @@ impl TextAreaState {
             cache_text: None,
             font: TextAreaFont::Unset,
             scroll_child_name: None,
+            scrollbar: ScrollBarState::new(),
+            row_frame_count: 0,
+            row_frames: Vec::new(),
             log: Vec::new(),
         }
     }
@@ -269,6 +337,11 @@ impl TextAreaState {
     /// `+0x220` 脏位。
     pub fn dirty(&self) -> bool {
         self.dirty
+    }
+
+    /// `+0x224` 二次脏位。
+    pub fn dirty_2(&self) -> bool {
+        self.dirty_2
     }
 
     /// `+0x228` 待解析。
@@ -301,12 +374,26 @@ impl TextAreaState {
             .collect()
     }
 
-    /// apply[24] `FUN_6f094840(def, this)`（体序：滚动条名 → 位 2 → 位 4 → 位 1 → 位 8）。
+    /// apply[24] `FUN_6f094840(def, this)`（体序：绑定趟 → 位 2 → 位 4 → 位 1 → 位 8）。
+    ///
+    /// 绑定趟（增补四事实⑥）：属性串非空 **且** `scrollbar_subframe` 命中（同名＋型 13）
+    /// → `+0x19c`＝子定义、走查器施加其 `Width` 叶（`Some(w)`→[`ScrollBarState::width_factor`]
+    /// 覆写 ctor 0.03）；属性有名而块内无 SCROLLBAR 子帧→清 `+0x19c`、不调走查器、
+    /// 因子保持 ctor。
     pub fn apply_def(&mut self, def: &TextAreaDef) -> Vec<Apply24Step> {
         let mut steps = Vec::new();
-        if let Some(name) = def.scrollbar_name.as_deref().filter(|s| !s.is_empty()) {
-            self.scroll_child_name = Some(name.to_owned());
-            steps.push(Apply24Step::BindScrollBar);
+        match (&def.scrollbar_name, &def.scrollbar_subframe) {
+            (Some(name), Some(sub)) if !name.is_empty() => {
+                self.scroll_child_name = Some(name.to_owned());
+                if let Some(w) = sub.width {
+                    self.scrollbar.width_factor = w;
+                }
+                steps.push(Apply24Step::BindScrollBar);
+            }
+            _ => {
+                // 负例／属性缺席：apply[24] 首站清 `+0x19c`。
+                self.scroll_child_name = None;
+            }
         }
         if def.line_height.is_some() {
             self.line_height = def.line_height.unwrap_or_default();
@@ -333,15 +420,18 @@ impl TextAreaState {
         steps
     }
 
-    /// `FUN_6f0b64d0(maxLines)`：`+0x1f8=maxLines` → `FUN_6f0b5b10`（重建行）→ `+0x220=1`。
+    /// `FUN_6f0b64d0(maxLines)`（增补四事实⑦）：`+0x1f8=maxLines` → `FUN_6f0b5b10`
+    /// （纯清空：缓存串＋行串环＋写位；**行框数组、MaxLines、旗位不动**）→ `+0x220=1`
+    /// ——设 MaxLines 即清历史。
     pub fn set_max_lines(&mut self, max_lines: u32) {
         self.max_lines = max_lines;
         self.reset_rows();
         self.dirty = true;
     }
 
-    /// `FUN_6f0b5b10`：清空行串 ring 与缓存串（`FUN_6f0b6500` 首站「清空」／MaxLines
-    /// 落地后站「重建行」两处调用位同义；体未逐句，按调用位语义承载）。
+    /// `FUN_6f0b5b10`＝**纯清空**（增补四事实⑦ 定谳——消费注记三「清空／重建行」两读
+    /// 翻面）：释放并清缓存串；释放行串环内全部串并清槽；`{容,数,据}` 三槽与写位
+    /// `+0x1f4` 清零。行框数组（[`Self::row_frames`]）、MaxLines、旗位不动。
     pub fn reset_rows(&mut self) {
         self.line_strings.clear();
         self.ring_write_pos = 0;
@@ -384,19 +474,20 @@ impl TextAreaState {
         self.append(s)
     }
 
-    /// `FUN_6f0b6520`：门＝矩形可取 ∧ `+0x230` 非空；逐行入 ring（`MaxLines` 非 0 ∧
-    /// `+0x1e8 ≥ +0x1f8` → 覆写支：写位复位、旧串释放、写位自增）；尾释放 `+0x230`
-    /// 并置 `+0x220=1`。`split`＝断行度量源（按文本宽断行、`\n` 硬换行、`|c` 色码不计宽
-    /// ——事实⑦），由调用方注入。
+    /// `FUN_6f0b6520`（增补四事实⑦ 门序）：门＝矩形可取 ∧ `+0x230` 非空→过门即清
+    /// `+0x228`；**断行输入宽＝行框宽同式** `((c3−c1)−sbw)−2×内缩−0.0165`（契约
+    /// C-HIST2-3；`sbw`＝[`ScrollBarState::width_factor`]——契约 C-HIST2-2 施加宽因子）；
+    /// 尾：缓存指针清零、置 `+0x220=1`。`split`＝断行度量源（`(&str, 断行宽) → 行串`，
+    /// 宽为矩形入参同单位），由调用方注入。
     pub fn parse_lines(
         &mut self,
-        rect_available: bool,
-        split: &mut dyn FnMut(&str) -> Vec<String>,
+        rect: Option<[f32; 4]>,
+        split: &mut dyn FnMut(&str, f32) -> Vec<String>,
     ) -> ParseTrace {
-        if !rect_available || self.cache_text.is_none() {
+        if rect.is_none() || self.cache_text.is_none() {
             return ParseTrace {
                 outcome: ParseOutcome::GateClosed {
-                    rect_available,
+                    rect_available: rect.is_some(),
                     cache_present: self.cache_text.is_some(),
                 },
                 lines: 0,
@@ -404,8 +495,16 @@ impl TextAreaState {
                 over_cap_lines: 0,
             };
         }
+        let rect = rect.unwrap_or_default();
+        let layout = row_layout(
+            rect,
+            self.scrollbar.width_factor,
+            self.line_height,
+            self.line_gap,
+            self.inset,
+        );
         let cache = self.cache_text.take().unwrap_or_default();
-        let lines = split(&cache);
+        let lines = split(&cache, layout.row_width);
         let mut trace = ParseTrace {
             outcome: ParseOutcome::Parsed,
             lines: lines.len(),
@@ -421,10 +520,158 @@ impl TextAreaState {
             }
         }
         self.dirty = true;
-        // 待解析旗随解析复位（摘要单列站只有释放缓存与 `+0x220=1`；不复位＝门恒开
-        // 不自洽，按调用位语义复位）。
+        // 过门即清 `+0x228`（增补四事实⑦ 门序）。
         self.pending_parse = false;
         trace
+    }
+
+    /// 行构建 `FUN_6f0b5c90`（增补四事实①；入口清 `+0x224`）：矩形 getter 失败早退
+    /// （不置 `+0x220`）；成功则行预算 `n=floor(内高÷步长)`、行框容器按预算扩容
+    /// （新槽清零＝逐行新建 `CTextFrame`）、尾置 `+0x220=1`。滚动条 `SetHeight(内高)`
+    /// ＋施锚的矩形产物见 [`geometry::scroll_rect`]（发射侧消费）。
+    pub fn layout_rows(&mut self, rect: Option<[f32; 4]>) {
+        self.dirty_2 = false; // 入口清 +0x224
+        let Some(rect) = rect else {
+            return; // 矩形 getter 失败早退
+        };
+        let layout = row_layout(
+            rect,
+            self.scrollbar.width_factor,
+            self.line_height,
+            self.line_gap,
+            self.inset,
+        );
+        self.row_frame_count = layout.rows.max(0) as usize;
+        self.row_frames.resize(self.row_frame_count, None);
+        self.dirty = true; // 尾 +0x220=1
+    }
+
+    /// `FUN_6f0b5c10` 环下标映射（增补四事实⑤）：`MaxLines≠0 ∧ 行串数≥MaxLines`→
+    /// `写位＋逻辑行`（≥行串数减一次），否则即逻辑行（逻辑首行＝环[写位]）。
+    pub fn ring_index(&self, logical: u32) -> u32 {
+        let count = self.line_count();
+        if self.max_lines != 0 && count >= self.max_lines {
+            let idx = self.ring_write_pos + logical;
+            if idx >= count {
+                idx - count
+            } else {
+                idx
+            }
+        } else {
+            logical
+        }
+    }
+
+    /// `FUN_6f0b5c50` 首逻辑行（增补四事实⑤）：隐藏→0／显示→`(int)上限−(int)位`
+    /// （位 0＝底/最新）。
+    pub fn first_logical_row(&self) -> u32 {
+        if !self.scrollbar.visible {
+            return 0;
+        }
+        let first = cvttss2si_i32(self.scrollbar.upper) - cvttss2si_i32(self.scrollbar.pos);
+        u32::try_from(first.max(0)).unwrap_or(0)
+    }
+
+    /// `FUN_6f0ab3b0(滚动条, 值, 通知)` SetPosition：钳 `[下限 +0x1ec, 上限 +0x1f0]`
+    /// 写位 `+0x1f4`；`notify`＝通知非零（`vt+0x108` 滑块定位与 `FUN_6f0ab060` 的绘制
+    /// 面沿留——档头未决 2，模型落审计日志）。
+    pub fn set_scroll_position(&mut self, value: f32, notify: bool) {
+        let clamped = value.max(self.scrollbar.lower).min(self.scrollbar.upper);
+        self.scrollbar.pos = clamped;
+        if notify {
+            self.log
+                .push(format!("SB-SETPOSITION pos={clamped} notify=1"));
+        }
+    }
+
+    /// 检视/构造面：直写 `+0x22c`（原版为可写内存；追加器置 1、滚到底/填行两支清）。
+    pub fn set_pending_scroll_tail(&mut self, v: bool) {
+        self.pending_scroll_tail = v;
+    }
+
+    /// 滚到底/填行 `FUN_6f0b6180`（增补四事实⑤；帧更新体第三标所驱，入口清 `+0x220`）。
+    ///
+    /// 四支：①隐藏且溢出＝溢出起步（上限＝`行串数−行框数`；位＝`+0x21c≠0 ? 0 : 上限`；
+    /// `vt+0xd4` 显示）；②隐藏且未溢出＝直接填行（保持隐藏）；③显示且不再溢出＝位钳到
+    /// 上限后隐藏；④显示且溢出＝旧上限≠新上限才写上限并进调整支——`+0x21c≠0 ∧ 位＝0`
+    /// （在底）→清 `+0x22c`（跟随最新）；`+0x22c` 仍在→清标、位＝`min(位＋Δ上限, 新上限)`
+    /// （同一批行在视）。填行：行框 k 显示→取环下标 [`Self::ring_index`](`[`Self::first_logical_row`]＋k`)
+    /// →填串；余框隐藏。
+    pub fn scroll_fill(&mut self) {
+        self.dirty = false; // 入口清 +0x220
+        let count = self.line_count();
+        let frames = self.row_frame_count as u32;
+        let overflow = count > frames;
+        let upper_new = count.saturating_sub(frames) as f32;
+        match (self.scrollbar.visible, overflow) {
+            (false, true) => {
+                self.scrollbar.upper = upper_new;
+                let target = if self.scroll_tail_gate != 0 {
+                    0.0
+                } else {
+                    upper_new
+                };
+                self.set_scroll_position(target, false);
+                self.scrollbar.visible = true;
+            }
+            (false, false) => {} // 直接填行，保持隐藏
+            (true, false) => {
+                let clamped = self
+                    .scrollbar
+                    .pos
+                    .max(self.scrollbar.lower)
+                    .min(self.scrollbar.upper);
+                self.scrollbar.pos = clamped;
+                self.scrollbar.visible = false;
+            }
+            (true, true) => {
+                let old_upper = self.scrollbar.upper;
+                if old_upper != upper_new {
+                    self.scrollbar.upper = upper_new;
+                    if self.scroll_tail_gate != 0 && self.scrollbar.pos == 0.0 {
+                        // 在底：跟随最新（不调整）。
+                        self.pending_scroll_tail = false;
+                    } else if self.pending_scroll_tail {
+                        // 视区保持：同一批行在视。
+                        self.pending_scroll_tail = false;
+                        let moved = self.scrollbar.pos + (upper_new - old_upper);
+                        self.scrollbar.pos = moved.min(upper_new);
+                    }
+                }
+            }
+        }
+        // 填行：行框 k ← ring[首逻辑行＋k]；余框隐藏。
+        let first = self.first_logical_row();
+        for k in 0..self.row_frame_count {
+            let logical = first + k as u32;
+            if logical < count {
+                let idx = self.ring_index(logical) as usize;
+                self.row_frames[k] = self.line_strings.get(idx).cloned();
+            } else {
+                self.row_frames[k] = None;
+            }
+        }
+    }
+
+    /// 帧更新体 `FUN_6f0b6120`（增补四事实③ 定谳序；契约 C-HIST2-5）：
+    /// `+0x224`→行构建（入口清 `+0x224`、尾置 `+0x220`）→`+0x228`→行解析（过门清
+    /// `+0x228`、尾置 `+0x220`）→`+0x220`→滚到底/填行（入口清 `+0x220`）→基座
+    /// `FUN_6f0a3680`（模型无操作）。`rect`＝文本区已求值矩形（消费点拉取——
+    /// 宽/高 setter 惰性语义见 [`LazyRect`]）。
+    pub fn frame_update(
+        &mut self,
+        rect: Option<[f32; 4]>,
+        split: &mut dyn FnMut(&str, f32) -> Vec<String>,
+    ) {
+        if self.dirty_2 {
+            self.layout_rows(rect);
+        }
+        if self.pending_parse {
+            self.parse_lines(rect, split);
+        }
+        if self.dirty {
+            self.scroll_fill();
+        }
     }
 
     /// ring 追加一行；返回是否走覆写支。
@@ -563,6 +810,7 @@ mod tests {
     fn def_mask_of_sample() -> u8 {
         TextAreaDef {
             scrollbar_name: None,
+            scrollbar_subframe: None,
             line_height: Some(0.01),
             line_gap: Some(0.0015),
             inset: Some(0.0),

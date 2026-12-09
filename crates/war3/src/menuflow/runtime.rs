@@ -1525,12 +1525,14 @@ impl MenuRuntime {
                                 c.host_player.clone(),
                             )
                         });
-                        if let Some((text, multi, my_pid, my_name)) = pending {
+                        if let Some((text, multi, my_pid, _my_name)) = pending {
                             if multi {
                                 self.lan_net.send_lobby_chat(&text);
                                 if self.lan_net.is_client() {
                                     if let Some(chat) = self.lan_chatroom.as_mut() {
-                                        chat.append_remote_chat(my_pid, &my_name, &text);
+                                        // 客机本地回显：case 5 发送＋接收链同追加固（名按 pid
+                                        // 查表，查无＝"?"——增补四事实④ case 9 形）。
+                                        chat.append_remote_chat(my_pid, &text);
                                     }
                                 }
                             }
@@ -2492,11 +2494,13 @@ impl MenuRuntime {
                 }
                 super::lan_net::LanNetEvent::ChatReceived {
                     from_pid,
-                    from_name,
+                    from_name: _,
                     text,
                 } => {
                     if let Some(chat) = self.lan_chatroom.as_mut() {
-                        chat.append_remote_chat(from_pid, &from_name, &text);
+                        // 屏 11 `case 9`：名按发送者 pid 查 `player_names`（查无＝"?"）、
+                        // 消息规整后构行追加（增补四事实④；net 层随带名仅作事件载荷）。
+                        chat.append_remote_chat(from_pid, &text);
                         self.refresh();
                     }
                 }
@@ -3306,12 +3310,12 @@ impl MenuRuntime {
                                     }
                                     _ => {}
                                 }
-                                // E-0325 增补三契约 C1–C5（MENU-CHAT-HIST-W）：屏 11 `ChatTextArea`
-                                // 聊天历史由 `CTextArea` 模型出行（`lan::chat_area`）——face 与编辑框
-                                // 同源、字号分键 `[FontHeights] ChatroomTextArea`、行距步长 `行高+行距`、
-                                // 文本宽 `W−2·Inset`、行框影色/影偏；旧屏级直发估值站（`px_h×1.3`
-                                // 步长、4px 内缩、无折行、逐行对象）撤销。可见行数仍为几何估值
-                                // （增补三未决 1 行预算两读未裁，不选边）；字体未解＝显式不出字。
+                                // E-0325 增补四契约 C-HIST2-1..7（CHAT-HIST2-W）：屏 11
+                                // `ChatTextArea` 聊天历史由 `CTextArea` 模型出行（`lan::chat_area`）
+                                // ——行数＝floor(内高÷步长)（增补四定谳 8 行）、行框宽＝断行输入宽
+                                // ＝((c3−c1)−sbw)−2×内缩−0.0165（sbw＝绑定滚动条施加宽因子）、
+                                // 影像素位移按视口轴、帧更新序 +0x224→行构建→+0x228→行解析→
+                                // +0x220→滚到底/填行；字体未解＝显式不出字。
                                 let deferred_textarea_quads: Vec<crate::render::DrawQuad> =
                                     match cur {
                                         11 => lan_chatroom
@@ -3327,7 +3331,7 @@ impl MenuRuntime {
                                                     &mut chat.chat_area,
                                                     ta,
                                                     ui_scale,
-                                                    host.c[2] - host.c[0],
+                                                    [host.c[3] - host.c[1], host.c[2] - host.c[0]],
                                                     super::MENU_Y_SCALE,
                                                     &provider.face_view_for_font_path(&face_path),
                                                 )

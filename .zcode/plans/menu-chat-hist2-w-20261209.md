@@ -1,0 +1,22 @@
+# 任务记录：CHAT-HIST2-W 菜单线纯消费写码窗（屏 11 聊天历史行布局精化）
+
+- **日期**：2026-12-09；**台账取号**：菜单台账 **R157**（开窗 HEAD `645e8813`＝末节 R155；R156 已被 E0165-EV 认领在途——先落本记录与 e0325.md 认领块保号，提交前重读台账末节核定，后到让号）。
+- **目标**：消费 `docs/evidence/e0325.md` 增补四（CHAT-LAYOUT-EV2，R153，提交 `645e8813`）契约 **C-HIST2-1..7 七件全量**，编号续消费注记三 C-HIST-1..5 之上增量精化 R151（`9935e632` 之前的 MENU-CHAT-HIST-W＝提交 `645e8813` 班中 `2d851152`）既有落码面。
+- **基点**：`HEAD = 645e88137910cd35efb0c22dd82ab1782ddea0d5`（fetch 后实读，与任务书一致）；`Game.dll` sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`、`War3.exe` sha256 `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`（语料在 `testdata/WarcraftIIIFrozenThrone/`，本窗零启动/零 attach，仅静态语料消费）。
+- **证据 ID 与依赖**：E-0325 增补四（本窗唯一契约源，259/259 探针三跑同哈希 `85e3936a…c985`）；查库复引＝E-0169/E-0331 C2′（setter 归属）、E-0140（插环体）、E-0143/E-0222（对侧边推导）、E-0297（写方全集）、E-0275④⑥（影色站）、E-0220③/E-0224（阴影发射与断点偏好）、E-0125（case 表）、E-0111（色码文法）、E-0266/E-0321（查名）、E-0325 增补一（W3GS 0x0F）、E-0069/E-0054/E-0053/E-0065/E-0027/E-0050/E-0063/E-0016/E-0052/E-0225/E-0168/E-0209/E-0315/E-0173（FDF 与滚动条施加链）。
+- **红线**：零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读；证据空洞＝登记未决不写猜测回退。
+- **文件面（本窗白名单）**：`crates/war3/src/glue/textarea.rs`＋`textarea/{anchors,geometry}.rs`（行几何精化面）；`crates/war3/src/menuflow/lan.rs`＋`menuflow/lan/chat_area.rs`（滚动条宽来源／断行输入宽／阴影／帧更新序／接收行规整／滚到底视区保持）；`crates/war3/src/font/misc_ui.rs`、`crates/war3/src/font/markup.rs` 仅当契约指面且非 markup 断行本体（C-HIST2-3 明示断行引擎本体零触碰）；`crates/war3/src/menuflow/{runtime,assemble}.rs` 仅屏 11 聊天历史接线面；`crates/war3/tests/menu_chat_hist_e0325.rs`（新套件/增量）；同域旧断言随承载更新；`docs/evidence/e0325.md` 消费注记四；`docs/EVIDENCE.md` E-0325 行 token；`docs/TRACKS.md` 菜单行；`.zcode/plans/menu-parity-ledger.md` R157 节；本任务记录。
+- **他窗在途零触碰**：`crates/war3/src/glue/{evtrt/timers,maplist,teamsetup}.rs`、`menuflow/lan/{lmjoin_summary,teamsetup_ui}.rs`、`font/**`（markup 断行单源）、`docs/evidence/{e0278,e0300,e0313,e0336,e0325 他窗节}.md`、battle/audio/渲染台账、`evidence/parsers/e0279*`、`.zcode/plans/{battle-parity-ledger,audio-ev3-20261209,battle-fhdrv-ev6-20261209,worldrender-splat-defer-ev-20261209}.md`。
+- **实现范围**：C-HIST2-1..7 七件全量落码（详见 e0325.md 消费注记四逐条对账）——
+  - `glue/textarea/geometry.rs` 重写：`row_layout`（内高/行宽/步长/行数定谳形）＋`row_rect`＋`scroll_rect` 新纯核；`row_budget` 内高一向量；旧对调读数 `geometry()` 退役；
+  - `glue/textarea/layout.rs`（新）：`LazyRect` 惰性布局纯核（E-static 事实③：宽高 setter＝写因子＋环标记不清 +0x54、尺度 setter ε=2^-22、消费点拉取提交）；
+  - `glue/textarea/anchors.rs`：帧更新/滚到底/SetPosition/插环/环泵/懒 setter/影位移原语等增补四锚族＋`SB_OFF_*` 滚动条字段偏移＋`SCROLL_CHILD_HEIGHT`→`SCROLLBAR_WIDTH_CTOR` 正名（勘误行）；
+  - `glue/textarea.rs`：`ScrollBarState`（ctor 终态）＋`TextAreaDef.scrollbar_subframe` 绑定趟解析产物＋`apply_def` 三重匹配绑定（命中置 +0x19c 并覆写宽因子；负例清空保 ctor 0.03）＋`parse_lines` 断行宽入参化（行框宽同式）＋`layout_rows`/`scroll_fill`/`ring_index`/`first_logical_row`/`set_scroll_position`/`frame_update` 帧更新序＋`reset_rows` 纯清空定谳注记＋`dirty_2()`/`set_pending_scroll_tail` 检视面；
+  - `glue/lansession.rs`：`sanitize_chat_message`（五类分派旗 0x600、循环至无、截 254）＋`format_chat_line` snprintf 0x14f 帽（截 334）＋常量锚四件；
+  - `menuflow/lan.rs`：`apply_fdf_text_area` 绑定子帧施加宽解析（FDF 树同名 SCROLLBAR 节点 `Width`，屏 11 真语料 0.0165）＋`append_remote_chat` pid 查名（查无 `?`）＋规整接入两路（case 5/case 9；空消息构行行为精化）；
+  - `menuflow/lan/chat_area.rs` 重写：`frame_update` 驱动＋`row_rect` 单源屏幕换算（y 翻转）＋`shadow_pixel_displacement_screen`（视口轴）＋影 alpha=min＋`legacy_visible_rows` 退役；
+  - `menuflow/runtime.rs`：屏 11 发射调用点（viewport_wh）＋两处 append 调用点；
+  - `tests/menu_chat_hist_e0325.rs`：T0 双摘要钉＋T1/T5/T6 增补四向量＋新 T9（帧更新序+V-H2-5）/T10（V-H2-6）/T11（V-H2-7 六向量+SetPosition 钳+环映射+V-H2-8）；`tests/menu_lan_e0325.rs` parse 形随改。
+- **基点漂移**：开窗 HEAD `645e8813`；班中他窗连落（FHDRV-EV6 等 5 提交→`3b2f62f9`、MENU-E0165-EV R156→`a280b7b6`、PLAT-EV1→`2ba847be` 等）——本窗文件面与其零冲突（PLAT-EV1 提交信息明记本窗在途件零触碰）；台账 R156 已由 E0165-EV 落库，本窗按约取 R157；提交前重读台账末节核定。
+- **未决项**：见 e0325.md 消费注记四「证据洞」（①屏事件 9 订阅读方未定位；②断行引擎本体/行串成串体；③ChatScrollBar 滑块绘制面；④窗口尺寸变化不重断行；⑤SetPosition 通知绘制面〔新登记〕；⑥slot55 建帧序/FDF 解析入口沿留）；机械差异三件（字节截断 vs 字符边界、环成员布尔、`+0x22c` 检视面）已登记。
+- **验证结果**：定向口径，全量未跑〔多窗口令 2026-12-05〕——`cargo test -p war3 --test menu_chat_hist_e0325` 默认 11/11、fontraster 12/12 EXIT=0；同域回归 `menu_lan_e0325` 8/8、`menu_chatroom_teamsetup_e0321` 6/6、`menu_lmcreate_widgets_e0325` 6/6＋fontraster 7/7、`menu_lan_subscreen_e0331` 19/19、`menu_text_e0334` 13/13、`menu_text3_e0334` 17/17、`menu_text_emission_e0315` 8/8、`font_cellplace_e0150` 7/7；lib 过滤 textarea 7/lansession 7/chat_area 2/menuflow::lan 20 全绿；`cargo check -p war3 --all-targets` EXIT=0 零新告警；触及十件 rustfmt 过＋CRLF 件纯度复核 bareLF=0。

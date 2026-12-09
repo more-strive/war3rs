@@ -154,14 +154,80 @@ pub fn game_speed_key(value: u8) -> &'static str {
     }
 }
 
-/// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）聊天发送回显格式化（E-0323⑤ / E-0125③）。
+/// 屏 11 聊天行缓冲上限（`snprintf(行[ebp-0x254], 0x14f, …)`＝335 字节含 NUL——
+/// 行串最长 334 字节；E-0325 增补四事实④ F-static）。
+pub const CHAT_LINE_BUFFER_BYTES: usize = 0x14f;
+/// 规整输出上限（`FUN_6f2a2300(…, 出, 0xff)`＝出缓冲 260B、串长 254 字节＋NUL；同上）。
+pub const CHAT_MSG_SANITIZED_CAP_BYTES: usize = 0xfe;
+/// 规整体 `FUN_6f2a2300`（旗 0x600 剥除循环；E-0325 增补四事实④）。
+pub const SANITIZE_CHAT_MSG_FN: u32 = 0x6f2a_2300;
+/// 屏 11 接收行臂 `case 9` 体 `FUN_6f2c92e0`（E-0125 / 增补四事实④）。
+pub const CHAT_RECEIVE_CASE_FN: u32 = 0x6f2c_92e0;
+/// 剥除扫描原语 `FUN_6f0cf4f0`（旗 0x200=色设/复位、0x400=行断、0x600=转义 `||`）。
+pub const CHAT_STRIP_SCAN_FN: u32 = 0x6f0c_f4f0;
+
+/// 规整体 `FUN_6f2a2300`（增补四事实④ F-static；契约 C-HIST2-6）：
+/// `FUN_6f0cf4f0(串, 长, 旗 0x600, 出, 上限 0xff, &剥除计数)` 一遍，有剥除再循环至无；
+/// 码点分派跳表 `0x6f0cf648`＝{色设 0／复位 1→旗 0x200、行断 2→旗 0x400、
+/// 转义 3（`||`）→旗 0x600}——旗含对应位即跳过该记号并剥除计数＋1；其余（畸形 `|X`
+/// 字面回退、普通字符）原样拷贝。输出截 254 字节（UTF-8 码点内不截半——引擎按字节
+/// 截，本模型按字符边界向下取，登记消费注记）。
+pub fn sanitize_chat_message(msg: &str) -> String {
+    use crate::font::{MarkupParser, MarkupToken};
+    let mut cur = msg.to_owned();
+    loop {
+        let mut out = String::with_capacity(cur.len());
+        let mut stripped = 0usize;
+        let mut p = MarkupParser::new(&cur);
+        loop {
+            let (tok, used) = p.next_token(false, false);
+            match tok {
+                MarkupToken::End => break,
+                // 剥除类（旗 0x600 全含：色设/复位 0x200、行断 0x400、转义 `||` 0x600）：
+                // 跳过整个记号。
+                MarkupToken::ColorSet(_)
+                | MarkupToken::ColorReset
+                | MarkupToken::LineBreak
+                | MarkupToken::Escape => {
+                    stripped += 1;
+                }
+                // 其余原样拷贝（消费字节逐一保留——畸形回退的 `|` 字面含于源字节）。
+                MarkupToken::Char(_) => out.push_str(&cur[p.byte_pos() - used..p.byte_pos()]),
+            }
+        }
+        cur = out;
+        if stripped == 0 {
+            break;
+        }
+    }
+    cap_utf8(cur, CHAT_MSG_SANITIZED_CAP_BYTES)
+}
+
+/// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）／`case 9`（`FUN_6f2c92e0`）聊天行格式化
+/// （E-0323⑤ / E-0125③ / 增补四事实④）：`snprintf(0x14f, "|CFFFED312%s:|R %s", 名或"?",
+/// 规整消息)`——发送者查无＝`"?"` 由调用方代入；行超长截 334 字节（缓冲 335 含 NUL）。
 pub fn format_chat_line(player_name: &str, message: &str) -> String {
     let sender = if player_name.is_empty() {
         "?"
     } else {
         player_name
     };
-    format!("|CFFFED312{sender}:|R {message}")
+    cap_utf8(
+        format!("|CFFFED312{sender}:|R {message}"),
+        CHAT_LINE_BUFFER_BYTES - 1,
+    )
+}
+
+/// 按字符边界向下截到 `cap` 字节（`snprintf` 按字节截的 UTF-8 安全承载）。
+fn cap_utf8(mut s: String, cap: usize) -> String {
+    if s.len() > cap {
+        let mut cut = cap;
+        while cut > 0 && !s.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        s.truncate(cut);
+    }
+    s
 }
 
 /// `LMCreate::case0` / `LMLoad::case0`（`0x6f2cd111` / `0x6f2cd361`）按 `"GAMENAME"` 模板与玩家名格式化局名（上限 31 字节；E-0323③④）。

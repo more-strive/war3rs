@@ -30,8 +30,8 @@ use crate::font::misc_ui::{
 use crate::font::screen_root_chain::screen_root_quantized_height_ui;
 use crate::font::WAR3SKINS_DFST_PATH;
 use crate::glue::lansession::{
-    format_chat_line, format_lan_game_name, game_speed_key, CHAT_EDIT_MAX_CHARS,
-    LAN_PLAYER_NAME_MAX_CHARS, LAN_PLAYER_NAME_PREF_ID,
+    format_chat_line, format_lan_game_name, game_speed_key, sanitize_chat_message,
+    CHAT_EDIT_MAX_CHARS, LAN_PLAYER_NAME_MAX_CHARS, LAN_PLAYER_NAME_PREF_ID,
 };
 use crate::glue::mapinfo::{
     argb_to_rgba_f32, hit_test_row, MapInfoDisplay, MapInfoPaneState, COLOR_ROW_TEXT_FOCUSED_SEL,
@@ -43,15 +43,16 @@ use crate::glue::teamsetup::{
     ADV_OPT_PAIRS,
 };
 use crate::glue::textarea::{
-    TextAreaDef, TextAreaState, ATTR_INSET, ATTR_LINE_GAP, ATTR_LINE_HEIGHT, ATTR_MAX_LINES,
-    ATTR_SCROLL_BAR,
+    ScrollBarSubDef, TextAreaDef, TextAreaState, ATTR_INSET, ATTR_LINE_GAP, ATTR_LINE_HEIGHT,
+    ATTR_MAX_LINES, ATTR_SCROLL_BAR,
 };
 use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
     editbox_cursor_color, layout_px_rects_with_widgets, layout_px_rects_with_widgets_xy,
-    node_f32_prop, node_str_prop, resolve_editbox_font_height_in_tree, slider_thumb_frame_name,
-    EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
+    node_f32_prop, node_frame_type, node_str_prop, resolve_editbox_font_height_in_tree,
+    slider_thumb_frame_name, EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay,
+    RuntimeText, WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
@@ -376,6 +377,26 @@ fn node_of_frame<'a>(
     tree.nodes()
         .iter()
         .find(|n| n.name.as_deref() == Some(name))
+}
+
+/// 定义树内 `node` 子树按名找节点（绑定趟 `FUN_6f08cff0` 的 `+0x44` 子链同名匹配形；
+/// 增补四事实⑥）。
+fn find_child_node_named<'a>(
+    tree: &'a FrameTree,
+    node: &'a crate::fdf::tree::Node,
+    name: &str,
+) -> Option<&'a crate::fdf::tree::Node> {
+    let mut stack: Vec<_> = node.children.iter().copied().collect();
+    while let Some(id) = stack.pop() {
+        let Some(n) = tree.node(id) else {
+            continue;
+        };
+        if n.name.as_deref() == Some(name) {
+            return Some(n);
+        }
+        stack.extend(n.children.iter().copied());
+    }
+    None
 }
 
 /// `FUN_6f2e6440` 键表下标：截断滑条值 → `0/1/2`，其余 → `3`（`UNKNOWN`）。
@@ -959,27 +980,32 @@ impl LanChatroomState {
         self.player_names = player_names;
     }
 
-    /// 收到远端聊天（`CHAT_FROM_HOST 0x0F` 转发）：按 `|CFFFED312%s:|R %s` 追加进 `ChatTextArea`
-    /// （接收追加与本地回显同走追加器 `FUN_6f0b5a40`——E-0325 增补三事实⑤；接收侧入参构造站
-    /// 未逐句〔增补三未决 4〕，格式化沿既有承载）。
-    pub fn append_remote_chat(&mut self, from_pid: u8, from_name: &str, text: &str) {
-        if text.is_empty() {
-            return;
-        }
-        let formatted = format_chat_line(from_name, text);
+    /// 收到远端聊天（`CHAT_FROM_HOST 0x0F` 转发→屏 11 `case 9` 体 `FUN_6f2c92e0`；
+    /// E-0125 / E-0325 增补四事实④）：发送者 pid 经 `FUN_6f30e100` 形查名（查无＝`"?"`），
+    /// 消息先规整（剥 `|c…`／`|r`／`|n`／`||` 至无、其余转义原样、截 254 字节），再按
+    /// `snprintf(0x14f, "|CFFFED312%s:|R %s", 名, 规整消息)` 构行走追加器
+    /// `FUN_6f0b5a40`（`旧+"\n"+新`，置 `+0x228/+0x22c`）。
+    pub fn append_remote_chat(&mut self, from_pid: u8, text: &str) {
+        let from_name = self
+            .player_names
+            .get(&from_pid)
+            .map(String::as_str)
+            .unwrap_or("?");
+        let sanitized = sanitize_chat_message(text);
+        let formatted = format_chat_line(from_name, &sanitized);
         self.chat_area.append(&formatted);
-        let _ = from_pid;
     }
 
-    /// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）：回车发送聊天并按 `|CFFFED312%s:|R %s` 回显到
-    /// `ChatTextArea`（`sprintf(0x14f, "|CFFFED312%s:|R %s" @0x6f98281c, 本地玩家名, 输入)` →
-    /// `FUN_6f0b5a40`）。
+    /// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）：回车发送聊天并按
+    /// `snprintf(0x14f, "|CFFFED312%s:|R %s", 本地玩家名, 规整消息)` 回显到 `ChatTextArea`
+    /// （`case 5` 与接收 `case 9` 同规整体、同格式串、同追加器——增补四事实④）。
     pub fn submit_chat(&mut self) -> Option<String> {
         let msg = self.chat_input.text.clone();
         if msg.is_empty() {
             return None;
         }
-        let formatted = format_chat_line(&self.host_player, &msg);
+        let sanitized = sanitize_chat_message(&msg);
+        let formatted = format_chat_line(&self.host_player, &sanitized);
         self.chat_area.append(&formatted);
         self.chat_input.set_text("");
         println!(
@@ -1286,9 +1312,12 @@ impl LanChatroomState {
     }
 
     /// 屏 11 `ChatTextArea` 的 FDF apply 面（apply[24] `FUN_6f094840`；E-0325 增补三事实④／
-    /// 契约 C3）：读 `ChatTextArea` 节点的 `TextAreaLineHeight`／`TextAreaLineGap`／
-    /// `TextAreaInset`／`TextAreaMaxLines`／`TextAreaScrollBar`（INHERITS 展开后同名末次声明
-    /// 胜），按位门序落运行期三槽与 MaxLines。返回是否找到节点（缺席＝保持 ctor 缺省）。
+    /// 契约 C3＋增补四事实⑥ 绑定趟）：读 `ChatTextArea` 节点的 `TextAreaLineHeight`／
+    /// `TextAreaLineGap`／`TextAreaInset`／`TextAreaMaxLines`／`TextAreaScrollBar`
+    /// （INHERITS 展开后同名末次声明胜），按位门序落运行期三槽与 MaxLines。滚动条绑定趟：
+    /// 属性串非空→`+0x44` 子链同名＋型 `SCROLLBAR` 子定义命中→施加其 `Width`
+    /// （模板 `Width 0.0165`；块内无 SCROLLBAR 子帧＝不绑定、宽保持 ctor 0.03——
+    /// 契约 C-HIST2-2「sbw＝施加宽因子，不写死常量」）。返回是否找到节点（缺席＝保持 ctor 缺省）。
     pub fn apply_fdf_text_area(
         &mut self,
         arena: &FrameArena,
@@ -1302,8 +1331,16 @@ impl LanChatroomState {
         let Some(node) = node_of_frame(tree, arena.body(fid).fdf_name.as_deref()) else {
             return false;
         };
+        // 绑定趟 `FUN_6f08cff0`（增补四事实⑥）：属性串＋同名子定义＋型 id 13 三重匹配。
+        let scrollbar_sub = node_str_prop(node, ATTR_SCROLL_BAR)
+            .and_then(|nm| find_child_node_named(tree, node, nm))
+            .filter(|n| node_frame_type(n) == Some("SCROLLBAR"))
+            .map(|n| ScrollBarSubDef {
+                width: n.layout.width.map(|w| w as f32),
+            });
         let def = TextAreaDef {
             scrollbar_name: node_str_prop(node, ATTR_SCROLL_BAR).map(str::to_owned),
+            scrollbar_subframe: scrollbar_sub,
             line_height: node_f32_prop(node, ATTR_LINE_HEIGHT),
             line_gap: node_f32_prop(node, ATTR_LINE_GAP),
             inset: node_f32_prop(node, ATTR_INSET),
@@ -1622,7 +1659,9 @@ mod tests {
         );
         assert!(chat.chat_area.pending_parse());
         chat.chat_area
-            .parse_lines(true, &mut |s| s.split('\n').map(str::to_owned).collect());
+            .parse_lines(Some([0.0, 0.0, 0.461_875, 0.094_375]), &mut |s, _| {
+                s.split('\n').map(str::to_owned).collect()
+            });
         assert_eq!(
             chat.chat_lines_in_order(),
             vec!["|CFFFED312Thrall:|R hello"]

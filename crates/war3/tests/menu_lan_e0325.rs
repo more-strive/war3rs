@@ -353,7 +353,9 @@ fn t5_chatroom_format_return_and_corner_sequences_for_4_lan_screens() {
         Some("|CFFFED312Arthas:|R ready")
     );
     chat.chat_area
-        .parse_lines(true, &mut |s| s.split('\n').map(str::to_owned).collect());
+        .parse_lines(Some([0.0, 0.0, 0.461_875, 0.094_375]), &mut |s, _| {
+            s.split('\n').map(str::to_owned).collect()
+        });
     assert_eq!(
         chat.chat_lines_in_order(),
         vec!["|CFFFED312Arthas:|R ready"]

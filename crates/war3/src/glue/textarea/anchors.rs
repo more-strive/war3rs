@@ -19,6 +19,37 @@ pub const LAYOUT_ROWS_FN: u32 = 0x6f0b_5c90;
 pub const PARSE_LINES_FN: u32 = 0x6f0b_6520;
 /// MaxLines 落地 `FUN_6f0b64d0(maxLines)`（`ret 4`）。
 pub const SET_MAX_LINES_FN: u32 = 0x6f0b_64d0;
+/// 帧更新体 `FUN_6f0b6120`（增补四事实③：`+0x224≠0`→行构建；`+0x228≠0`→行解析；
+/// `+0x220≠0`→滚到底/填行；尾基座 `FUN_6f0a3680`——三体直调站各恰 1）。
+pub const FRAME_UPDATE_FN: u32 = 0x6f0b_6120;
+/// 滚到底/填行体 `FUN_6f0b6180`（增补四事实⑤；入口清 `+0x220`）。
+pub const SCROLL_FILL_FN: u32 = 0x6f0b_6180;
+/// 首逻辑行 `FUN_6f0b5c50`（隐藏→0／显示→`(int)上限−(int)位`）。
+pub const FIRST_ROW_FN: u32 = 0x6f0b_5c50;
+/// 环下标映射 `FUN_6f0b5c10`（`MaxLines≠0 ∧ 数≥MaxLines → 写位＋逻辑行（≥数减一次）`）。
+pub const RING_INDEX_FN: u32 = 0x6f0b_5c10;
+/// 行框填串 `FUN_6f0aa130(行框, 行串)`。
+pub const ROW_SET_TEXT_FN: u32 = 0x6f0a_a130;
+/// SetPosition `FUN_6f0ab3b0(滚动条, 值, 通知)`：钳 `[下限 +0x1ec, 上限 +0x1f0]` 写位
+/// `+0x1f4`→`vt+0x108`（滑块定位体 `FUN_6f0ab550`）→通知非零再 `FUN_6f0ab060`。
+pub const SCROLL_SET_POSITION_FN: u32 = 0x6f0a_b3b0;
+/// 失效环插环体 `FUN_6f0bd630`（增补四事实③：`param≠0` 先虚调槽 1 试求值、成功即返；
+/// 否则摘出重插环首 `0x6fb6641c`——待重算标记集合）。
+pub const LAYOUT_RING_INSERT_FN: u32 = 0x6f0b_d630;
+/// 环泵 `FUN_6f0bd6b0→FUN_6f0bd280`（环尾待重算布局逐个求值）。
+pub const LAYOUT_RING_PUMP_FN: u32 = 0x6f0b_d6b0;
+/// 宽因子 setter `FUN_6f0bd960`（写 `+0x58`；E-0169/E-0331 C2′ ＋增补四 E-static）。
+pub const SET_WIDTH_FN: u32 = 0x6f0b_d960;
+/// 高因子 setter `FUN_6f0bd7c0`（写 `+0x5c`；同上）。
+pub const SET_HEIGHT_FN: u32 = 0x6f0b_d7c0;
+/// 尺度 setter `FUN_6f0bd7e0`（`|Δ|≥2^-22` 才清 `+0x54`、写 `+0x60`；增补四勘误候选 2）。
+pub const SET_SCALE_FN: u32 = 0x6f0b_d7e0;
+/// 行构建体 `FUN_6f0b5c90` 的 E8 直调站（恰 1＝帧更新体 `FUN_6f0b6120` 站 `0x6f0b612f`）。
+pub const LAYOUT_ROWS_CALL_SITE: u32 = 0x6f0b_612f;
+/// 影像素位移取整原语（E-0217／增补四事实②：`FUN_6f0d0380`＝x 轴 `trunc(v+±0.5)`、
+/// `FUN_6f0d0310`＝y 轴；无上下文支 `v=f32(d×视口宽/高)`）。
+pub const ROW_SHADOW_DISPL_X_FN: u32 = 0x6f0d_0380;
+pub const ROW_SHADOW_DISPL_Y_FN: u32 = 0x6f0d_0310;
 /// apply[24] `FUN_6f094840(def, runtime)`。
 pub const APPLY24_FN: u32 = 0x6f09_4840;
 /// 定义侧写回 `FUN_6f08d350`（TEXTAREA 定义写回体）。
@@ -61,6 +92,14 @@ pub const OFF_ROW_DATA: u32 = 0x204;
 pub const OFF_ROW_STRIDE: u32 = 0x208;
 /// 内嵌滚动子帧 `+0x20c`。
 pub const OFF_SCROLL_CHILD: u32 = 0x20c;
+/// 内嵌滚动条布局侧字段（增补三 fact③ ctor＋增补四事实⑤）：下限 `+0x1ec`／上限
+/// `+0x1f0`／位 `+0x1f4`（SetPosition 钳 `[下限,上限]` 写位）。
+pub const SB_OFF_LOWER: u32 = 0x1ec;
+pub const SB_OFF_UPPER: u32 = 0x1f0;
+pub const SB_OFF_POS: u32 = 0x1f4;
+/// 行框显示/隐藏虚表槽（增补四事实⑤：`vt+0xd4` 显示／`vt+0xd0` 隐藏）。
+pub const ROW_SHOW_VT_SLOT: u32 = 0xd4;
+pub const ROW_HIDE_VT_SLOT: u32 = 0xd0;
 /// 行高 `+0x210`／行距 `+0x214`／内缩 `+0x218`。
 pub const OFF_LINE_HEIGHT: u32 = 0x210;
 pub const OFF_LINE_GAP: u32 = 0x214;
@@ -168,8 +207,9 @@ pub const CTOR_LINE_GAP: f32 = 0.0;
 pub const CTOR_INSET: f32 = f32::from_bits(0x3c23_d70a);
 /// ctor 滚到底支开关 `+0x21c`。
 pub const CTOR_SCROLL_TAIL_GATE: u32 = 1;
-/// 内嵌 `CScrollFrame` 子帧高（`FUN_6f0bd960(0x3cf5c28f)`＝0.03f）。
-pub const SCROLL_CHILD_HEIGHT: f32 = f32::from_bits(0x3cf5_c28f);
+/// 内嵌滚动条 ctor 缺省**宽**因子（`FUN_6f0bd960(0x3cf5c28f)`＝0.03f；增补四勘误行正名：
+/// 增补三「子帧高 0.03」读法对调——运行期被绑定子帧模板 Width 覆写，屏 11＝0.0165）。
+pub const SCROLLBAR_WIDTH_CTOR: f32 = f32::from_bits(0x3cf5_c28f);
 /// 内嵌滚动子帧旗标（`FUN_6f0bf320(0x200)`）。
 pub const SCROLL_CHILD_FLAG: u32 = 0x200;
 /// 内嵌滚动子帧事件号（`FUN_6f0ab340(0x40100064)` → `FUN_6f0bf290(0, this, 1)`，构造即隐藏）。
