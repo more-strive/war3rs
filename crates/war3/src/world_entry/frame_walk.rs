@@ -5,10 +5,13 @@
 //!
 //! ②证据锚：E-0313 增补（FXENV-EV2，R171）§C（交换块与剪裁站）/§D（DAT_6fbb9e18
 //! 写方）/§F（p2→[+0x13c] 链）；增补（FXENV-EV3，R174）§E（取景体）/§F（视口写方）/
-//! §I（FUN_6f098c20）/§J（遍历实参=p1）＋§K/§L 勘误未决。原件
-//! `evidence/raw/out-20261111025442-e94a-event-up1m.json` items[7]（FUN_6f099210
-//! 伪码全形）；摘要 `evidence/summaries/e0313g-fhdrv-ev2-static.txt` §2/§10、
-//! `e0313h-fhdrv-ev3-static.txt` §5/§6/§8/§9。
+//! §I（FUN_6f098c20）/§J（遍历实参=p1）＋§K/§L 勘误未决；增补（FHDRV-EV5，R203）
+//! §A（[+0x23c] 写方链闭合＝帧头取出清零随帧宿主体走）/§B（负分数死参定谳）/
+//! §D（槽 46/47 callee 行为语义）/§E（析构通道带界负结论）/§F（根派发站归属）。
+//! 原件 `evidence/raw/out-20261111025442-e94a-event-up1m.json` items[7]
+//! （FUN_6f099210 伪码全形）；摘要 `evidence/summaries/e0313g-fhdrv-ev2-static.txt`
+//! §2/§10、`e0313h-fhdrv-ev3-static.txt` §5/§6/§8/§9、
+//! `e0313k-fhdrv-ev4-static.txt` §1–§6。
 //!
 //! ③机械/语义转录：机读面＝伪码行 33-173 逐句（门序/交换块/推弹/派发/递减/子链/
 //! 回存/latch）；站窗＝0x6f09925c/272（取值链 46/47）、0x6f0992d5/db↔5ca/d0（基 A
@@ -21,28 +24,56 @@
 //! 入参 staging=[param_1[3],param_1[2],param_1[5],param_1[4]]（伪码行 81-84），
 //! 故视口内存序 (9e28,9e2c,9e30,9e34)=[x0/0.8,y0/0.6,x1/0.8,y1/0.6]。
 //!
-//! ④未决/UNPROVEN 边界：
-//! - 根宿主安装（上游根实例槽 9 派发站）＝EV6 §D.1 沿留不造；产品在
-//!   cgameui_present 门内直接入走查体，帧数据块=显式输入。
-//! - p1 派生 dtime 在帧宿主内的来源 `[+0x23c]` 读站/写方未录（U-FH-4 邻域）；
-//!   子件遍历实参=p1（EV3 §J）按合同落账，运行期取值不主张。
-//! - 负分数 `param_1[1]` 的插值消费者（FUN_6f0a27a0 族读者）未逐句＝只落
-//!   `[+0x13c]` 写入事实，消费语义不建模。
-//! - 0.8/0.6 除数的几何理据未证＝纯钉值换算；槽 46/47/48 三 callee 体未转录，
-//!   返回与否以显式输入 `boundary_rect`/`inner_rect`/`flip_bit_c` 表达。
+//! ④未决/UNPROVEN 边界（2026-12-09 FHDRV-W3 消费窗按 FHDRV-EV5 升级）：
+//! - 根派发站归属定谳（EV6 §D.1 沿留收窄→FHDRV-EV5 §F）：上游根实例槽 9 派发站
+//!   ＝0x6f09bf29∈**FUN_6f09be30 帧率刷新回调**（层回调；注册链全闭合＝FUN_6f09a430
+//!   总装〔E8 caller 恰 1＝0x6f02840e∈glue 初始化带〕→push 0x6f09be30→
+//!   FUN_6f1759d0(1.0f,0,FUN_6f09be30,&DAT_6fbb9e20) CILayer 层插入）；**根实例
+//!   ＝become-root 全局 [0x6fbb9d88]**（写站恰 2·setter FUN_6f09c9f0＝旧 [vt+0x74]
+//!   slot29 停用→写→新 [vt+0x70] slot28 激活→清 9e18；slot6 包装 0x6f09ca30＝
+//!   挂接必经虚派发；wf 可为根字节面＝slot6 同包装＋slot28/29 两 vt 同值）。产品
+//!   在 cgameui_present 门内直接入走查体（不造根派发站＝EV6 §D.1 先例维持）；
+//!   **become-root 挂接站（slot6 虚派发）静态未定位＝两模型账面沿留**（根=wf 直挂
+//!   说〔构造唯一性＋slot11/12 引用恰 1〕vs 根=渲染根+子链说〔EV3 §B 桥接未逐〕；
+//!   三候选体 `call [reg+0x18]` 恰 0＋156 装载站回窗配对零）；帧数据块 p1/p2 写方
+//!   ＝FUN_6f09be30 层回调站 0x6f09be4a/0x6f09be5a movups（摘要 §3d 写站恰 2，
+//!   上游载荷源沿留）。
+//! - p1 派生 dtime 链式承载（U-FH-4 闭＝FHDRV-EV5 §A）：帧宿主 dtime＝帧头取出
+//!   清零的 `[wf+0x23c]`（0x6f3684af 取出／0x6f3684ce 清零；deposit 写方=
+//!   FUN_6f3617d0 累加存入体←AsyncIdleTick handler FUN_6f34d3d0）＝施加体 p1
+//!   （EV2 §F 字节窗 `movss [esp],xmm1`）；**非槽 11 p1**（param_1[0]=block.dt_p1
+//!   显式输入沿守）；产品落 `FrameHostFrameData.traversal_p1`（见 frame.rs 契约
+//!   型档面）。[wf+0x390] AsyncIdle 累计钟（0x6f3684d8 +=dt23c）与显式时间槽
+//!   [0x6fbe3d70]（精灵显式时钟域）不接线＝沿留登记。
+//! - 负分数 `param_1[1]` 消费定谳（EV5 §B 死参）：FUN_6f0a27a0 链＝渲染变换承载
+//!   （居中矩形×0.5f 中点＋基 A 偏移平移＋FUN_6f0e3970 锚），**负分数零算术参与**
+//!   （FUN_6f190000 死栈参＝读入即弃；EV3 §J 闭）；邻域读者 0x6f094a00/0x6f094be0
+//!   分数真传（深体沿留）；产品只落 `[+0x13c]` 写入事实＋死参档面，不建模渲染
+//!   变换（traversal 承载不改）。
+//! - 0.8/0.6 除数理据升级（EV5 §C）＝UI 布局空间↔os/设备空间的**固定逐轴互逆
+//!   常数**（.rdata [0x6f97b498/9c] 字面量；FUN_6f78a1d0/FUN_6f78a2d0 互逆对·
+//!   比值 4:3）；槽 46/47 callee 行为语义转录（EV5 §D）＝`boundary_rect` 合成形
+//!   ／`inner_rect` 尺寸形见契约型档面，显式输入承载不变。
 //! - 勘误登记：`FUN_6f098c20`（EV3 §I/§8）＝全树逐节点递归计数体
 //!   （`inc [edi]` 逐节点、dt 浮点透传），**非帧时差测量**；析构通道
 //!   `FUN_6f361130`（wf vt slot1 向量删除析构）／`FUN_6f3602f0`（wf 析构核；
-//!   0x6f36031b 为析构 vt-set 非构造）＝调用场景未闭合，只登记不接臂。
+//!   0x6f36031b 为析构 vt-set 非构造）＝**带界负结论**（FHDRV-EV5 §E：五通道
+//!   ——FUN_6f361130 E8/imm 零、FUN_6f3602f0 仅包装自站、CGameUI 析构核字节域
+//!   0x3bc disp 零、CGameUI slot1 dtor 零触发、全 .text `call [reg+4]` 回窗配对
+//!   唯一命中误报证否）＝**显式静态触发站零，维持只登记不接臂**（触发场景=
+//!   运行期/数据引用面沿留）；`FUN_6f0a2300`＝**共享施加体非帧宿主私体**（E8
+//!   callers 恰 16·体内零析构触点·this=wf 勘误落定）。
 //!
 //! # 调用语境重锚（②）
 //!
 //! 帧宿主 `FUN_6f368480` 的调用语境＝本走查体对根实例（CGameUI 单例）槽 11 自派发
 //! ＝**非独立入口**（EV5 §A 可达性三通道负结论：仅 `[obj]=0x6f98dcd0→call
-//! [obj+0x2c]` 虚表派发）。drive.rs 帧宿主步＝cgameui_present（根实例在场）门内
-//! 调 [`FrameWalkState::run`]，槽 11 臂=原帧宿主体（FXHOST-W/R136 面原样：[+0x238]
-//! 读→光照读序→环境推进→帧尾清零 0x6f368a51——EV5 §C「清零站只在主支内」＝清零
-//! 随臂走，派发不发生帧不清零）。**上游根实例槽 9 派发站＝EV6 §D.1 沿留不造**。
+//! [obj+0x2c]` 虚表派发；上游归属＝FUN_6f09be30 层回调根派发站，见 ④未决）。
+//! drive.rs 帧宿主步＝cgameui_present（根实例在场）门内调 [`FrameWalkState::run`]，
+//! 槽 11 臂=原帧宿主体（FXHOST-W/R136 面原样：光照读序→场景同步→环境推进）；
+//! 帧头取出清零（[+0x23c]→dt23c＝施加体 p1）与 [+0x238] 中段读/帧尾清零
+//! 0x6f368a51 在根派发站内随体走（EV5 §C「清零站只在主支内」＝派发不发生帧
+//! 不清零）。**上游根实例槽 9 派发站＝EV6 §D.1 沿留不造**。
 //!
 //! # 槽语义表注记接入（③；只注记无臂域不建模）
 //!
@@ -65,28 +96,39 @@
 
 use super::*;
 
-/// 走查体上下文（块指针/时基/视口/基 A/帧宿主落账/journal——同一帧单份）。
+/// 走查体上下文（块指针/时基/视口/基 A/帧宿主落账/闲置累加器域/journal——
+/// 同一帧单份）。`idle_ui`＝CGameUI 闲置累加器域（tick_consumers 单一源）：
+/// 根槽 11 派发站内做帧头取出清零（[+0x23c]→dt23c，FHDRV-EV5 §A）与
+/// [+0x238] 中段读/帧尾清零——两站随帧宿主体走（派发不发生帧不清零）。
 struct WalkCtx<'a> {
     block: &'a mut FrameWalkBlock,
     clip: ClipTimeSources,
     viewport: &'a mut [f32; 4],
     base_a: &'a mut [u32; 2],
     frame_host: &'a mut FrameHostFrameData,
+    idle_ui: &'a mut crate::tick_consumers::IdleUi,
     events: Vec<FrameWalkEvent>,
 }
 
 impl FrameWalkState {
     /// 本帧走查（伪码行 33-173）：journal 重置→入口门→取值链→主门→翻转/A/B
     /// 交换＋剪裁推栈→槽 11/12/13 自派发→分数递减→子链递归→B/A 回存＋弹栈→
-    /// 翻转回存→首走 latch。`root_arm`＝根实例槽 11 产品臂（CGameUI 帧宿主；
-    /// 仅根挂——子控件类槽 11 覆写未入档＝仅注册），接收三实参快照。
-    pub(super) fn run(&mut self, root_arm: &mut dyn FnMut(Slot11Params)) {
+    /// 翻转回存→首走 latch。`idle_ui`＝CGameUI 闲置累加器域（帧头取出清零与
+    /// [+0x238] 读/清随根派发走，见 [`WalkCtx`]）。`root_arm`＝根实例槽 11
+    /// 产品臂（CGameUI 帧宿主；仅根挂——子控件类槽 11 覆写未入档＝仅注册），
+    /// 接收三实参快照与臂体中段读数（[+0x238]＝IdleTick 载荷累计）。
+    pub(super) fn run(
+        &mut self,
+        idle_ui: &mut crate::tick_consumers::IdleUi,
+        root_arm: &mut dyn FnMut(Slot11Params, f32),
+    ) {
         let mut ctx = WalkCtx {
             block: &mut self.block,
             clip: self.clip_time,
             viewport: &mut self.viewport_6fbb9e28,
             base_a: &mut self.base_a_globals,
             frame_host: &mut self.frame_host,
+            idle_ui,
             events: std::mem::take(&mut self.journal),
         };
         ctx.events.clear();
@@ -135,7 +177,7 @@ fn walk_tree(
     ctx: &mut WalkCtx<'_>,
     dt_consumed: f32,
     depth: usize,
-    mut root_arm: Option<&mut dyn FnMut(Slot11Params)>,
+    mut root_arm: Option<&mut dyn FnMut(Slot11Params, f32)>,
 ) {
     // 入口门：体运行条件 `(&3)==0 || (&0x20)==0`（伪码行 33）；跳过=两者全非。
     if node.flags_b0 & WALK_FLAG_STATE_MASK != 0 && node.flags_b0 & WALK_FLAG_LATCH != 0 {
@@ -143,7 +185,11 @@ fn walk_tree(
         return;
     }
     // 取值链（伪码行 44-48，主门之前）：槽 46 出参矩形→槽 47 出参矩形→
-    // [this+0xc] bit3。callee 体未转录＝返回值以显式输入落节点。
+    // [this+0xc] bit3。callee 行为语义（FHDRV-EV5 §D 转录定谳）＝slot46
+    // bit3 置支「子查询∪rectB 四分量 max 合并＋rectA (y0,x0) 偏移」合成形
+    // （旗域 bit2(0x4)＝查询有效性写）／slot47 bit3 置支尺寸形转换 (0,0,w,h)
+    // （旗域 bit3(0x8)＝有效性写）——返回与否以显式输入落节点（产品零 callee
+    // 臂域）。
     ctx.events.push(FrameWalkEvent::GetterChainRegistered);
     // 主门：`&4 ∧ &8`（伪码行 49；门关＝交换块/自派发/子链/latch 全跳）。
     if node.flags_b0 & WALK_FLAG_GATE_A == 0 || node.flags_b0 & WALK_FLAG_GATE_B == 0 {
@@ -191,7 +237,9 @@ fn walk_tree(
         });
         a_saved = Some(saved);
     }
-    // 矩形 B 支（行 89-106）：槽 47 出参换入 param_1[6..10]。
+    // 矩形 B 支（行 89-106）：槽 47 出参换入 param_1[6..10]。slot47 出参=
+    // **尺寸形** (0,0,w,h)（FHDRV-EV5 §D：bit3 置支＝slot46 出参矩形取负平移——
+    // 行 90-107 交换的入参为尺寸形，非绝对矩形；显式输入承载不变）。
     let mut b_saved: Option<[f32; 4]> = None;
     if let Some(rect) = node.inner_rect {
         let saved = ctx.block.rect_b;
@@ -214,12 +262,28 @@ fn walk_tree(
             rect_b_p3: params.rect_b_p3,
         });
         if let Some(arm) = root_arm.take() {
+            // 帧宿主帧头取出清零（FHDRV-EV5 §A 写方链闭合，C-EV5-1）：
+            // 0x6f3684af `movss xmm1,[esi+0x23c]` 取出→dt23c／0x6f3684ce
+            // `mov dword [esi+0x23c],0` 清零——deposit 侧
+            // tick_consumers::IdleUi::on_async_idle（FUN_6f3617d0 累加存入体
+            // 形）累计的本帧值随帧宿主体走（派发不发生帧不清零，与 [+0x238]
+            // 帧尾清零随臂走同族口径）。
+            let dt23c = std::mem::take(&mut ctx.idle_ui.async_secs_23c);
             // 帧宿主 FUN_6f0a2300 尾段（EV3 §9）：p2→[+0x13c]（站 0x6f0a2324）、
-            // p3 四值→[+0x12c]（站 0x6f0a2330）、子件遍历实参=p1。
+            // p3 四值→[+0x12c]（站 0x6f0a2330）；子件遍历实参 p1＝dt23c（EV2 §F
+            // 字节窗 `movss [esp],xmm1`＝[wf+0x23c] 派生——**非槽 11 p1**
+            // （param_1[0]＝block.dt_p1 显式输入沿守）；EV3 §H「p1＝dt 值非负
+            // 分数」＋EV5 §B 死参定谳＝负分数零算术参与，traversal 承载只记录
+            // 不建模（C-EV5-1/2））。
             ctx.frame_host.fraction_13c = params.fraction_p2;
             ctx.frame_host.inner_rect_12c = params.rect_b_p3;
-            ctx.frame_host.traversal_p1 = params.dt_p1;
-            arm(params);
+            ctx.frame_host.traversal_p1 = dt23c;
+            // 臂体中段读 [+0x238]（引擎=⑬站 @0x6f368892 实参；帧尾清零前无
+            // 第二写源＝派发时刻读数同值承载）＋臂体后帧尾清零（0x6f368a51
+            // 直写，随臂走）。
+            let idle_dt = ctx.idle_ui.idle_secs_238;
+            arm(params, idle_dt);
+            ctx.idle_ui.idle_secs_238 = 0.0;
         }
         ctx.events.push(FrameWalkEvent::Slot12Dispatched);
         ctx.events.push(FrameWalkEvent::Slot13Dispatched);

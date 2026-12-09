@@ -145,14 +145,16 @@ impl WorldEntryChain {
         // 缺证调用边（fx_env 消费注记三 U-FH-1..3）：FUN_6f770670 实参同源未逐句
         // byte-pin（按同值承载＝清零在两推进后，若实参确为 +0x238 严格等价）；
         // 帧宿主与泵的主循环相对序未证（产品取泵累计→帧宿主消费同帧序）。
-        // +0x23c 帧头取出清零→[+0x390] 与显式时间槽 [0x6fbe3d70]（精灵显式时
-        // 钟域）不接线＝U-FH-4（沿现有入口）。
+        // +0x23c 帧头取出清零已接线（FHDRV-EV5 §A 写方链闭合＝C-EV5-1：dt23c
+        // ＝施加体 p1／traversal_p1，在根派发站内随帧宿主体走——frame_walk.rs）；
+        // [+0x390] AsyncIdle 累计钟（0x6f3684d8 +=dt23c）与显式时间槽
+        // [0x6fbe3d70]（精灵显式时钟域）不接线＝沿留登记。
         if host.cgameui_present() {
             // 槽 11 三实参（p1 派生 dtime／p2 归一化分数／p3 矩形 B）随派发快照；
-            // 产品臂体内不消费（帧宿主落账 `[+0x13c]/[+0x12c]` 在走查侧）。
-            let mut arm = |_params: Slot11Params| {
-                // 中段读（引擎=中段 movss；帧尾清零前无第二写源）。
-                let idle_dt = ticks.consumers.idle_ui.idle_secs_238;
+            // 产品臂体内不消费（帧宿主落账 `[+0x13c]/[+0x12c]` 在走查侧）。臂体
+            // 中段读数（[+0x238]＝IdleTick 载荷累计）经第二参传入——读/清两站
+            // 在根派发站内随体走（frame_walk.rs；中段读=引擎⑬站同值承载）。
+            let mut arm = |_params: Slot11Params, idle_dt: f32| {
                 if let Some(lane) = script.as_mut() {
                     let fx = lane.domain.core.fx_env_mut();
                     // ── 光照槽读序（E-0313 EV4 E ②③⑤⑦，2026-12-07 EV4-W 窄接线）──
@@ -188,10 +190,8 @@ impl WorldEntryChain {
                     // ⑧FUN_6f770670(&A,&B,5.0f)＝[+0x38c] 门站（门写方未逐）不接线＝登记。
                     fx.advance_frame(idle_dt);
                 }
-                // 帧尾清零（0x6f368a51 直写语义；下一帧读数归零＝无重复消费）。
-                ticks.consumers.idle_ui.idle_secs_238 = 0.0;
             };
-            frame_walk.run(&mut arm);
+            frame_walk.run(&mut ticks.consumers.idle_ui, &mut arm);
             // ── 帧尾 hit-test 分发（E-0313 增补（FHDRV-EV4）§D 尾窗＋INPUT-FHDRV-EV2
             // C-EV2-4/5 帧宿主面接线，2026-12-09 INPUT-FHDRV-W）──层回调
             // FUN_6f09be30 尾窗（0x6f09bf36 `push 0x6fb66308` → 0x6f09bf3b

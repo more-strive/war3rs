@@ -437,7 +437,14 @@ fn hud_face_two_domain_projection() {
     let face = chain.hud_face();
     assert_eq!(face.drive, Some(rep));
     assert_eq!(face.game_ms, chain.ticks().clock.game_ms_1c70);
-    assert!(face.idle.async_secs_23c > 0.0, "AsyncIdle 25ms→0.025s 累加");
+    // AsyncIdle 累计＝链式承载（FHDRV-EV5 §A/C-EV5-1）：本帧载荷在帧宿主帧头
+    // 取出清零（0x6f3684af/0x6f3684ce）——帧后 hud 读数归零（取走值落
+    // frame_host.traversal_p1＝施加体 p1，专测在 world_entry_fxhost 面十八）。
+    assert_eq!(
+        face.idle.async_secs_23c.to_bits(),
+        0.0f32.to_bits(),
+        "AsyncIdle 25ms→0.025s 帧头取出清零（链式承载）"
+    );
     assert!(face.idle.idle_secs_238 >= 0.0);
     // last_drive 访问面。
     assert_eq!(chain.last_drive(), Some(rep));

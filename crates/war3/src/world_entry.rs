@@ -390,9 +390,12 @@ fn summarize_script_tick(report: &TickExecReport) -> ScriptTickSummary {
 /// walker 尾段首走 latch（`in_ECX[0x2c] |= 0x20` 伪码行在档）。
 /// 位 0/1＝&3 走查态位（写方沿留；入口门与派发复门两读）。
 pub const WALK_FLAG_STATE_MASK: u32 = 0x3;
-/// 位 2＝&4 主门 A（`& 4U != 0` 伪码行）。
+/// 位 2＝&4 主门 A（`& 4U != 0` 伪码行）。同位＝slot46 查询有效性写位
+/// （FHDRV-EV5 §D：取值链 slot46 在同一旗域 `xor [this+0xb0]` bit2——引擎旗域
+/// 写方闭合一角；产品旗域常量面不扩＝零有效性写臂域）。
 pub const WALK_FLAG_GATE_A: u32 = 0x4;
 /// 位 3＝&8 主门 B（`& 8U != 0` 伪码行；&4∧&8 全开才入取值链/派发/子链/latch）。
+/// 同位＝slot47 有效性写位＋slot47 bit3 置位站 `or [esi+0xb0],8`（FHDRV-EV5 §D）。
 pub const WALK_FLAG_GATE_B: u32 = 0x8;
 /// 位 5＝&0x20 首走 latch（walker 尾段 `| 0x20`＋槽 30 派发注册；置位持久）。
 pub const WALK_FLAG_LATCH: u32 = 0x20;
@@ -421,7 +424,10 @@ pub const VT_SLOT_13: usize = 13;
 pub const WALKER_VT_SHARED_INSTALL_COUNT: usize = 157;
 
 /// 视口换算除数：x `/0.8f`（[0x6f97b49c]=0x3F4CCCCD）、y `/0.6f`
-/// （[0x6f97b498]=0x3F19999A；EV3 摘要 §5 FUN_6f78a1d0 体逐字）。
+/// （[0x6f97b498]=0x3F19999A；EV3 摘要 §5 FUN_6f78a1d0 体逐字）。理据（FHDRV-EV5
+/// §C 升级）＝**UI 布局空间↔os/设备空间的固定逐轴互逆常数**（.rdata [0x6f97b498/9c]
+/// 静态字面量·邻域浮点常数表；FUN_6f78a1d0 除向/FUN_6f78a2d0 乘向＝互逆对·比值
+/// 4:3；0.8f 第三用法＝EV6 §C 槽 0 UI 全屏 quad 形写站旁证）——非「纯钉值换算」。
 pub const VIEWPORT_RECT_X_DIVISOR: f32 = 0.8;
 /// 视口换算除数：y `/0.6f`（同上）。
 pub const VIEWPORT_RECT_Y_DIVISOR: f32 = 0.6;
@@ -430,19 +436,27 @@ pub const VIEWPORT_RECT_Y_DIVISOR: f32 = 0.6;
 /// [this+0xb0]；子链=[this+0x1c] 链表的产品 Vec 承载（引擎节点 +8 next／+0xc
 /// 子对象——EV6 §A 伪码行，节点结构不另建模）。取值链三读的返回值落
 /// `flip_bit_c`/`boundary_rect`/`inner_rect`（e94a 伪码行 local_38/local_24/
-/// iVar5；返回 0 即 None＝不换入）。
+/// iVar5；返回 0 即 None＝不换入）。三读 callee 行为语义（FHDRV-EV5 §D 转录
+/// 定谳）见各字段档面——显式输入承载不变（产品零 callee 臂域）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameWalkNode {
     /// 本实例旗域 [this+0xb0]（显式输入；`WALKER_ROOT_FLAGS_CONVENTION` 缺省投影）。
     pub flags_b0: u32,
     /// 翻转位 `[this+0xc]` bit3（取值链第三读 `>>3&1`；1＝翻转支：param_1[0xb]
-    /// 换入 node 位值＋基 A 全局换出、尾段换回）。
+    /// 换入 node 位值＋基 A 全局换出、尾段换回）。同位同控取值链 46/47 行为支
+    /// （FHDRV-EV5 §D：bit3 同时决定 slot46/slot47 走「直通委托/尺寸形」支还是
+    /// 「子查询∪max 合并」支＝与走查翻转支交换源同一实例位）。
     pub flip_bit_c: bool,
     /// 槽 46（vt+0xb8）出参四值（`Some`＝返回非零，换入 param_1[2..6]；入参为
-    /// 调用方零初始化局部）。
+    /// 调用方零初始化局部）。slot46 合成形语义（FHDRV-EV5 §D）：bit3 置支＝
+    /// **「子矩形∪rectB 四分量 max 合并＋rectA (y0,x0) 偏移」合成矩形**（非单纯
+    /// 读）；bit3 清支＝直通委托内嵌布局对象 vt slot4（旗域 bit2(0x4)＝查询
+    /// 有效性写）。
     pub boundary_rect: Option<[f32; 4]>,
     /// 槽 47（vt+0xbc）出参四值（`Some`＝返回非零，换入 param_1[6..10]；入参
-    /// ＝槽 46 出参）。
+    /// ＝槽 46 出参）。slot47 出参＝**尺寸形 (0,0,w,h)**（FHDRV-EV5 §D：bit3 置
+    /// 支＝slot46 出参矩形取负平移——走查体矩形 B 支换入的即此尺寸形；bit3 清
+    /// 支同 slot46 委托形，旗域 bit3(0x8)＝有效性写）。
     pub inner_rect: Option<[f32; 4]>,
     /// `[this+0xc]` bit1：本帧自身不作命中目标（hit-test 分发体尾自测门
     /// `test byte [edi+0xc],2`，e0334 执行台对照：置位→0、清位→返帧）。两走查
@@ -474,11 +488,16 @@ impl Default for FrameWalkNode {
 }
 
 /// 帧数据块 param_1（显式输入；宿主根槽 9 派发实参——上游派发站沿留不造）。
-/// 子实例共用同一块指针：交换块逐级换入/换回，递减就地级联。
+/// 子实例共用同一块指针：交换块逐级换入/换回，递减就地级联。p1/p2 两值写方
+/// 定谳（FHDRV-EV5 §F＋摘要 §3d）＝FUN_6f09be30 层回调站 0x6f09be4a/0x6f09be5a
+/// `movups [0x6fbb9dcc/9dd0]`（帧数据块 [0]/[1] 全镜像写站恰 2；上游载荷源沿留）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FrameWalkBlock {
-    /// param_1[0]＝p1 派生 dtime（槽 11 首实参；帧宿主 FUN_6f0a2300 尾段以它作
-    /// 子件遍历实参 FUN_6f190170(p1)→FUN_6f18f030，EV3 §9）。
+    /// param_1[0]＝p1 派生 dtime（槽 11 首实参＝层回调写入的帧数据 [0]）。
+    /// **施加体 p1 与此分立**（FHDRV-EV5 §A＋EV2 §F 字节窗）：帧宿主 FUN_6f0a2300
+    /// 调用首实参＝帧头取出清零的 `[wf+0x23c]`（dt23c＝链式承载，落
+    /// [`FrameHostFrameData::traversal_p1`]），非本值——本值只作槽 11 派发
+    /// 实参快照（引擎写方＝FUN_6f09be30 层回调）。
     pub dt_p1: f32,
     /// param_1[1]＝p2 归一化分数（槽 11 次实参→帧宿主落 `[+0x13c]`；每节点
     /// `-= DAT_6fbb9e18` 沿途变负＝负分数插值消费者域，详见未决）。
@@ -540,16 +559,27 @@ impl Default for ClipTimeSources {
     }
 }
 
-/// 帧宿主 FUN_6f0a2300 尾段落账（EV3 §9）：`p2→[+0x13c]`、
-/// `p3 四值→[+0x12c..+0x13c]`、子件遍历实参=p1。产品只在根槽 11 执行
-/// （子控件类槽 11 体未入档）；p1 来源 `[+0x23c]` 读站与写方未录（U-FH-4 邻域）。
+/// 帧宿主施加体 FUN_6f0a2300 尾段落账（EV3 §9）：`p2→[+0x13c]`、
+/// `p3 四值→[+0x12c..+0x13c]`、子件遍历实参=p1。**FUN_6f0a2300＝共享施加体**
+/// （FHDRV-EV5 §E：E8 callers 恰 16〔帧宿主站 0x6f368577＝其一、施加+消费壳
+/// 0x6f0a83e1＝另一〕·体内零析构触点＝五通道带界负结论·this=wf 勘误落定——
+/// 产品建模其尾段落账面，非帧宿主私体）。产品只在根槽 11 执行（子控件类槽 11
+/// 体未入档）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FrameHostFrameData {
-    /// `[+0x13c]` ← p2 归一化分数（站 0x6f0a2324）。
+    /// `[+0x13c]` ← p2 归一化分数（站 0x6f0a2324）。消费定谳（FHDRV-EV5 §B
+    /// 死参）＝负分数在 FUN_6f0a27a0 主链**读入即弃**（FUN_6f190000 渲染变换体
+    /// 死栈参＝居中矩形×0.5f 中点＋基 A 偏移平移＋FUN_6f0e3970 锚；负分数零
+    /// 算术参与；EV3 §J「是否参与渲染插值」闭＝不参与）——本字段只承载写入
+    /// 事实，消费语义不建模（traversal 承载不改）。
     pub fraction_13c: f32,
     /// `[+0x12c..+0x13c]` ← p3 矩形四值（站 0x6f0a2330 movdqu）。
     pub inner_rect_12c: [f32; 4],
-    /// 子件遍历实参 ← p1（FUN_6f0a2347 gated FUN_6f190170(p1)）。
+    /// 子件遍历实参 ← p1＝**dt23c＝帧头取出清零的 `[wf+0x23c]`**（链式承载，
+    /// FHDRV-EV5 §A 写方链闭合＝U-FH-4 闭；EV2 §F 字节窗 `movss [esp],xmm1`
+    /// ＝施加体调用首实参）——**非槽 11 p1**（param_1[0]＝block.dt_p1，层回调
+    /// 写站 0x6f09be4a）。FUN_6f190170(p1)→FUN_6f18f030 遍历本体不建模
+    /// （EV3 §H「p1＝dt 值非负分数」）。
     pub traversal_p1: f32,
 }
 
@@ -631,8 +661,13 @@ pub enum FrameWalkEvent {
 /// UI 树逐帧走查状态（显式输入域；链持有一份，帧驱动消费）。
 ///
 /// 缺省=约定投影（见 [`WALKER_ROOT_FLAGS_CONVENTION`]）；上游根实例槽 9 派发站
-/// ＝EV6 §D.1 沿留（产品在 cgameui_present 门内直接入走查体，不造根派发站）；
-/// 帧数据块（p1/p2/矩形 A/B/翻转）＝显式输入，缺省零值。
+/// ＝FUN_6f09be30 层回调根派发站 0x6f09bf29（FHDRV-EV5 §F 归属定谳；become-root
+/// 全局 [0x6fbb9d88]＝根实例；挂接站 slot6 虚派发静态未定位＝两模型账面沿留）——
+/// 产品在 cgameui_present 门内直接入走查体，不造根派发站（EV6 §D.1 先例维持）；
+/// 帧数据块（p1/p2/矩形 A/B/翻转）＝显式输入（p1/p2 写方＝FUN_6f09be30 层回调
+/// 站 0x6f09be4a/0x6f09be5a，上游载荷源沿留），缺省零值。帧宿主 dtime＝链式
+/// 承载（帧头取出清零 [+0x23c]→dt23c，根派发站内随体走——见
+/// [`FrameHostFrameData::traversal_p1`]）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameWalkState {
     /// 根实例（＝CGameUI 单例产品承载；槽 11 帧宿主臂只挂根——子控件类槽 11

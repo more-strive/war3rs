@@ -5,7 +5,9 @@
 //! 槽 11 自派发语境（门序/槽 12/13 注册/子链槽 9 递归/首走 latch/块 dt 级联）＋
 //! EV6 摘要与 e94a raw 在库机械锚）；2026-12-08 FHDRV-W 追补窗增补**面十三~十七**
 //! ＝E-0313 增补（FXENV-EV2/EV3）CPU 帧走查合同（取值链前置于主门/翻转与矩形 A/B
-//! 交换回存/剪裁推弹数值站序/槽 11 三实参与帧宿主落账）：
+//! 交换回存/剪裁推弹数值站序/槽 11 三实参与帧宿主落账）；2026-12-09 FHDRV-W3
+//! 消费窗增补**面十八~二十一**＝E-0313 增补（FHDRV-EV5，R203）契约 C-EV5-1..6
+//! 消费（写方链链式承载/门关保留/溢出臂/e0313k 机械锚/OS→UI 对拍）：
 //!
 //! 正常对局帧链（[`WorldEntryChain::frame`]／[`FrameDriver::push_frame`]）把泵步
 //! 累计的 `[CGameUI+0x238]`（IdleTick 载荷累计——E-0231 事实G `FUN_6f361830`
@@ -13,7 +15,10 @@
 //! [`FxEnvState::advance_frame`]（EV4 E 定谳内序＝⑬环境推进〔贴花→闪电〕先于
 //! ⑭池₁ TextTag @0x6f368892<0x6f3688ba 地址序勘正）并按帧尾清零字节钉
 //! （`mov [esi+0x238],0` @0x6f368a51）清零。AsyncIdleTick 的 +0x23c 累计
-//! 沿现有入口不清（U-FH-4）；精灵显式时钟与世界时钟不在本套件面。
+//! ＝**链式承载**（FHDRV-EV5 §A 写方链闭合＝U-FH-4 闭：deposit 侧
+//! `FUN_6f3617d0` 累加存入体〔on_async_idle 既有模型面〕→帧宿主帧头取出清零
+//! 0x6f3684af/0x6f3684ce→dt23c＝施加体 p1／`frame_host.traversal_p1`——随根
+//! 槽 11 派发走，门关帧累加器保留）；精灵显式时钟与世界时钟不在本套件面。
 //!
 //! 断言全走**实际环境状态**（TextTag age／闪电 uv_phase／贴花相位 tick／光照域
 //! snapshot_18c 与 slot_refresh_log）与既有报告读数（`hud_face().idle`／tick
@@ -79,6 +84,9 @@ const E94A_RAW_SHA: &str = "5657f6aef9cb4dc962a12ebf0d29566239e9aec03e1f9f01c464
 const EV3_SUMMARY_SHA: &str = "558d23f52aeed5e45f81a813c584932628b20b22115f14ad66237583e7610d10";
 /// EV2（FHDRV-EV2）静态摘要身份钉（纯 LF；同法实算）。
 const EV2_SUMMARY_SHA: &str = "8d44addf14049537fd0cb401661729d4ceb56067f340df82aa868af335717424";
+/// EV5（FHDRV-EV5）静态摘要身份钉（纯 LF；2026-12-09 sha256sum 原字节实算＝
+/// 双跑同哈希，R203 取证窗登记值）。
+const EV5_SUMMARY_SHA: &str = "131000aa0792beee513bd8fe509483f37dc90cdc5016ea4815bf00a95476beeb";
 
 fn read_ev(rel: &str) -> Vec<u8> {
     std::fs::read(format!("{REPO}/{rel}")).unwrap_or_else(|e| panic!("read {rel}: {e}"))
@@ -336,11 +344,13 @@ fn idle_accumulation_enters_fx_env_advance_and_frame_tail_clears() {
         0.0,
         "帧尾清零＝下一帧读数归零"
     );
-    // AsyncIdle 累计沿现有入口不清（U-FH-4）：本帧 delta=30→0.03 留存。
-    let async_expect = 30.0f32 * PAYLOAD_SCALE;
+    // AsyncIdle 累计＝链式承载（FHDRV-EV5 §A 写方链闭合＝U-FH-4 闭）：本帧
+    // delta=30→0.03 在帧宿主帧头取出清零（0x6f3684af/0x6f3684ce）——帧后读数
+    // 归零，取走值落 traversal_p1（面十八专测）。
     assert_eq!(
         chain.hud_face().idle.async_secs_23c.to_bits(),
-        async_expect.to_bits()
+        0.0f32.to_bits(),
+        "帧头取出清零＝链式承载（C-EV5-1）"
     );
 }
 
@@ -441,10 +451,10 @@ fn exit_refuses_frame_host_advance() {
 
 // ===== 面四：无脚本域路径（契约行 7） =====
 
-/// 车道未装＝无 fx_env 推进目标：帧不 panic、累加器每帧清零、AsyncIdle 累计
-/// 沿现有入口留存（U-FH-4）。
+/// 车道未装＝无 fx_env 推进目标：帧不 panic、两累加器每帧随帧宿主体清零
+/// （[+0x238] 帧尾直写＋[+0x23c] 帧头取出清零＝FHDRV-EV5 §A 链式承载，C-EV5-1）。
 #[test]
-fn no_script_lane_clears_accumulator_and_keeps_async_entry() {
+fn no_script_lane_clears_both_accumulators_chain_borne() {
     let mut chain = mk_chain("nolane");
     let mut host = FullHost {
         consumer_gates: true,
@@ -462,19 +472,17 @@ fn no_script_lane_clears_accumulator_and_keeps_async_entry() {
         0.0,
         "无车道帧宿主步清零照跑（帧尾直写无车道分支）"
     );
-    let async1 = 30.0f32 * PAYLOAD_SCALE;
     assert_eq!(
         chain.hud_face().idle.async_secs_23c.to_bits(),
-        async1.to_bits()
+        0.0f32.to_bits(),
+        "+0x23c 帧头取出清零随帧宿主体走（C-EV5-1）"
     );
 
     chain.frame(&mut host, 60).expect("帧 2");
     assert_eq!(chain.hud_face().idle.idle_secs_238, 0.0);
-    let async2 = (30.0f32 * PAYLOAD_SCALE) + async1;
     assert_eq!(
         chain.hud_face().idle.async_secs_23c.to_bits(),
-        async2.to_bits(),
-        "+0x23c 沿现有入口累加不清（U-FH-4）"
+        0.0f32.to_bits()
     );
 }
 
@@ -1385,7 +1393,8 @@ fn walk_degenerate_rect_suppresses_clip_pop() {
 }
 
 /// 面十七：帧宿主 FUN_6f0a2300 尾段落账——根槽 11 派发时 p2→`[+0x13c]`、
-/// p3（B 支换入后四值）→`[+0x12c]`、p1→子件遍历实参；子实例派发不覆写
+/// p3（B 支换入后四值）→`[+0x12c]`、遍历实参 p1＝dt23c（帧头取出清零链式
+/// 承载，FHDRV-EV5 §A/C-EV5-1——**非槽 11 p1**）；子实例派发不覆写
 /// （臂只挂根，类槽 11 覆写未入档）。
 #[test]
 fn walk_frame_host_lands_p2_p3_and_traversal_p1() {
@@ -1422,14 +1431,230 @@ fn walk_frame_host_lands_p2_p3_and_traversal_p1() {
     );
     assert_eq!(
         state.frame_host.traversal_p1.to_bits(),
+        (30.0f32 * PAYLOAD_SCALE).to_bits(),
+        "子件遍历实参 p1＝dt23c（帧头取出清零链式承载，C-EV5-1）"
+    );
+    assert_ne!(
+        state.frame_host.traversal_p1.to_bits(),
         0.033f32.to_bits(),
-        "子件遍历实参=p1"
+        "遍历实参非槽 11 p1（block.dt_p1 显式值只作派发实参快照）"
     );
     assert_eq!(
         state.block.rect_b,
         [1.0f32, 2.0, 3.0, 4.0],
         "帧末矩形 B 复原（落账用换入值，不污染块）"
     );
+}
+
+/// 面十八：写方链链式承载逐帧取走（FHDRV-EV5 §A/C-EV5-1）——每帧 AsyncIdleTick
+/// 载荷（墙钟 delta）在帧宿主帧头取出清零（0x6f3684af/0x6f3684ce），取走值落
+/// `frame_host.traversal_p1`＝施加体 p1；逐帧不重不漏（帧 1 取走 0.03 后归零，
+/// 帧 2 只取本帧 0.06 而非累计 0.09）；槽 11 p1（block.dt_p1 显式值）与本链分立。
+#[test]
+fn chain_borne_dt23c_taken_per_frame_no_double_count() {
+    let mut chain = mk_chain("chain18");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    // 槽 11 p1 显式值＝区分面（遍历实参与其分立，FHDRV-EV5 §A）。
+    chain.frame_walk_state().block.dt_p1 = 0.111;
+
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert_eq!(
+        chain.frame_walk_state().frame_host.traversal_p1.to_bits(),
+        (30.0f32 * PAYLOAD_SCALE).to_bits(),
+        "帧 1 取走＝本帧 AsyncIdleTick 载荷（0.03）"
+    );
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        0.0f32.to_bits(),
+        "帧头取出清零"
+    );
+
+    chain.frame(&mut host, 90).expect("帧 2");
+    assert_eq!(
+        chain.frame_walk_state().frame_host.traversal_p1.to_bits(),
+        (60.0f32 * PAYLOAD_SCALE).to_bits(),
+        "帧 2 只取本帧 delta（0.06）——帧 1 已取走＝不重不漏"
+    );
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        0.0f32.to_bits()
+    );
+}
+
+/// 面十九：门关帧累加器保留＋恢复派发追溯取走（FHDRV-EV5 §A「帧头取出清零随
+/// 帧宿主体走」）——入口门关帧 `[+0x23c]` 逐帧留存（与 [+0x238] 帧尾清零随臂
+/// 走同族口径）；恢复缺省约定旗域后派发帧一次取走全量（门关帧留存＋本帧载荷）。
+#[test]
+fn walk_gate_closed_frames_retain_async_and_resume_take() {
+    let mut chain = mk_chain("chain19");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame_walk_state().root.flags_b0 = WALK_FLAG_STATE_MASK | WALK_FLAG_LATCH;
+
+    chain.frame(&mut host, 30).expect("门关帧 1");
+    chain.frame(&mut host, 60).expect("门关帧 2");
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        (60.0f32 * PAYLOAD_SCALE).to_bits(),
+        "门关帧累加器保留（0.03+0.03＝帧宿主体不达不清零）"
+    );
+
+    // 恢复缺省约定旗域→派发帧取走全量（0.06 留存＋本帧 0.03＝0.09）。
+    chain.frame_walk_state().root.flags_b0 = WALKER_ROOT_FLAGS_CONVENTION;
+    chain.frame(&mut host, 90).expect("派发帧 3");
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        0.0f32.to_bits(),
+        "派发帧帧头取出清零"
+    );
+    assert_eq!(
+        chain.frame_walk_state().frame_host.traversal_p1.to_bits(),
+        (90.0f32 * PAYLOAD_SCALE).to_bits(),
+        "追溯取走＝门关帧留存＋本帧载荷（0.09）"
+    );
+}
+
+/// 面二十：deposit 侧 3 秒溢出臂（FHDRV-EV5 §A/C-EV5-1——FUN_6f3617d0 形：
+/// `[wf+0x384]>3.0f`→溢出臂＋复位）链路验收——`on_async_idle` 既有模型面
+/// （tick_consumers 单一源）经帧链驱动：8 帧×400ms 累计 3.2>3.0→回调+复位；
+/// 再 8 帧第二次回调；[+0x23c] 主链与 [+0x384] 周期域分立（帧头只取前者）。
+#[test]
+fn async_deposit_three_sec_overflow_arm_fires() {
+    let mut chain = mk_chain("chain20");
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+
+    // 首帧 delta=0（first_frame 门）；此后每帧 +400ms→载荷 0.4s。
+    for i in 1..=8u32 {
+        chain.frame(&mut host, (i * 400) as i32).expect("累计帧");
+    }
+    assert_eq!(
+        chain.hud_face().idle.three_sec_callbacks,
+        1,
+        "8×0.4=3.2>3.0→溢出臂回调一次"
+    );
+    assert_eq!(
+        chain.hud_face().idle.period_accum_384.to_bits(),
+        0.0f32.to_bits(),
+        "溢出臂复位（[wf+0x384]=0）"
+    );
+    for i in 9..=16u32 {
+        chain.frame(&mut host, (i * 400) as i32).expect("累计帧");
+    }
+    assert_eq!(chain.hud_face().idle.three_sec_callbacks, 2, "第二次溢出");
+    assert_eq!(
+        chain.hud_face().idle.period_accum_384.to_bits(),
+        0.0f32.to_bits()
+    );
+    assert_eq!(
+        chain.hud_face().idle.async_secs_23c.to_bits(),
+        0.0f32.to_bits(),
+        "[+0x23c] 主链与 [+0x384] 周期域分立（帧头逐帧取走前者）"
+    );
+}
+
+/// 面二十一：FHDRV-EV5 摘要机械锚（§1 写方链/§3c 缩放核/§4 槽体/§5 施加体）＋
+/// C-EV5-3 对拍——`scale_os_to_ui` 常数位型（game_input 既有建模零触碰，纯读
+/// 公开面）对 e0313k §3a/§3c .rdata 钉；零指针双门＝ABI 面（Rust 元组签名无
+/// null-out 概念，调用方恒传非空出参＝行为等价）。
+#[test]
+fn fhdrv_ev5_evidence_anchors_and_scale_os_to_ui() {
+    let summary = read_ev("evidence/summaries/e0313k-fhdrv-ev4-static.txt");
+    assert_eq!(
+        hex(&common::sha256(&summary)),
+        EV5_SUMMARY_SHA,
+        "EV5 摘要 sha"
+    );
+    let s = String::from_utf8(summary).expect("摘要 utf-8");
+    for (frag, why) in [
+        (
+            "[pin] 0x6f3684af = f30f108e3c020000",
+            "§1a 帧头取出站（movss xmm1,[esi+0x23c]）",
+        ),
+        (
+            "[pin] 0x6f3684ce = c7863c02000000000000",
+            "§1a 帧头清零站（mov dword [esi+0x23c],0）",
+        ),
+        (
+            "0x6f3617f5  f30f11863c020000",
+            "§1c [wf+0x23c] 存入站（FUN_6f3617d0 累加存入体）",
+        ),
+        (
+            "[pin] 0x6f3617ee = 0f2f0d7cfe956f",
+            "§1c 溢出门 comiss 3.0f（[0x6f95fe7c]）",
+        ),
+        (
+            "0x6f361840  f30f118138020000",
+            "§1d 姊妹 [+0x238] 存入站（FUN_6f361830）",
+        ),
+        (
+            "0x6f3551d3  b994000940",
+            "§1d 注册三连装 AsyncIdleTick 0x40090094→FUN_6f34d3d0",
+        ),
+        (
+            "体界 [0x6f78a2d0, 0x6f78a301) 体长=49 B",
+            "§3c OS→UI 缩放核全体",
+        ),
+        (
+            "0x6f78a2dc  f30f59059cb4976f",
+            "§3c x 乘站 mulss [0x6f97b49c]（0.8f）",
+        ),
+        (
+            "0x6f78a2f1  f30f590598b4976f",
+            "§3c y 乘站 mulss [0x6f97b498]（0.6f）",
+        ),
+        ("E8 callers 恰 14：", "§3c 乘向 caller 计数"),
+        (
+            "体界 [0x6f0a2300, 0x6f0a23b9) 体长=185 B",
+            "§5 施加体全体（零析构触点）",
+        ),
+        ("E8 callers 恰 16：", "§5 共享施加体 caller 计数"),
+        (
+            "体界 [0x6f0a20f0, 0x6f0a2266) 体长=374 B",
+            "§4 slot46 全体（合成形三支）",
+        ),
+        (
+            "体界 [0x6f0a1f80, 0x6f0a2040) 体长=192 B",
+            "§4 slot47 全体（尺寸形转换）",
+        ),
+        (
+            "[pin] slot48 0x6f09b940 = 33c0c20400",
+            "§4a slot48 空桩复钉",
+        ),
+    ] {
+        assert!(s.contains(frag), "{why}: {frag}");
+    }
+    // C-EV5-3 对拍（game_input 既有建模；本套件只读公开面）。
+    use war3::game_input::mouse_event::{anchors, scale_os_to_ui};
+    assert_eq!(
+        anchors::SCALE_X_BITS,
+        0x3f4c_cccd,
+        "§3a 0.8f 字面量（[0x6f97b49c]）"
+    );
+    assert_eq!(
+        anchors::SCALE_Y_BITS,
+        0x3f19_999a,
+        "§3a 0.6f 字面量（[0x6f97b498]）"
+    );
+    let (ux, uy) = scale_os_to_ui(1.0, 1.0);
+    assert_eq!(ux.to_bits(), anchors::SCALE_X_BITS, "1.0×0.8f 位精确");
+    assert_eq!(uy.to_bits(), anchors::SCALE_Y_BITS, "1.0×0.6f 位精确");
 }
 
 /// 面十二：证据机械锚（EV6 摘要 §1/§7＋e94a raw items 伪码——预期值全机械解析
