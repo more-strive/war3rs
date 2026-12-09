@@ -580,6 +580,19 @@ pub struct FrameHostFrameData {
     /// ＝施加体调用首实参）——**非槽 11 p1**（param_1[0]＝block.dt_p1，层回调
     /// 写站 0x6f09be4a）。FUN_6f190170(p1)→FUN_6f18f030 遍历本体不建模
     /// （EV3 §H「p1＝dt 值非负分数」）。
+    ///
+    /// **站参承载注记**（FHDRV-EV6 §C＝C-EV6-2：「站参不建模」升级为定谳承载
+    /// 注记）：dt23c 暂存 `[ebp-0x78]`（0x6f3684c9）＝全部站参值源——⑤天空／⑫昼／
+    /// ⑯夜站＝`FUN_6f184f00(ecx=模型, edx=inner, 栈=(dt23c,0))`（壳体 29 B＝参重排后
+    /// `call [vt+0xc]` 透传、`ret 8`）；⑰三体＝`FUN_6f3702a0(wf,dt23c)`／
+    /// `FUN_6f3b6600([+0x254],dt23c)`／`FUN_6f3b8760([+0x1a0],dt23c)`；⑳带三臂＝环臂
+    /// （[+0x3b4] 计数／[+0x3b8] 数组步长 0x18／项门 `[+0x10]≠0∧[+8]≠0`）→
+    /// `FUN_6f0caa90(ecx=[wf+0x16c], 栈=(项[+8],dt23c,inner,0))`、臂2 `test byte
+    /// [wf+0x3ac],2`→实参 `[wf+0x588]`、臂3 `[wf+0x58c]≠0`；㉒＝
+    /// `FUN_6f369370(wf,(dt23c,&inner))`＋尾随 `FUN_6f0a2aa0/6f0a2ae0(wf,(0,0,dt23c))`；
+    /// ⑬⑭站参＝`[+0x238]`（IdleTick 累计，与 dt23c 分野）。产品 ⑤⑫⑯⑰⑳㉒ 消费臂
+    /// 未建（渲染提交/带体域）＝只承载注记不造码；消费臂若建，站参按 dt23c 与
+    /// 透传形/三臂门序转录。
     pub traversal_p1: f32,
 }
 
@@ -662,12 +675,15 @@ pub enum FrameWalkEvent {
 ///
 /// 缺省=约定投影（见 [`WALKER_ROOT_FLAGS_CONVENTION`]）；上游根实例槽 9 派发站
 /// ＝FUN_6f09be30 层回调根派发站 0x6f09bf29（FHDRV-EV5 §F 归属定谳；become-root
-/// 全局 [0x6fbb9d88]＝根实例；挂接站 slot6 虚派发静态未定位＝两模型账面沿留）——
-/// 产品在 cgameui_present 门内直接入走查体，不造根派发站（EV6 §D.1 先例维持）；
-/// 帧数据块（p1/p2/矩形 A/B/翻转）＝显式输入（p1/p2 写方＝FUN_6f09be30 层回调
-/// 站 0x6f09be4a/0x6f09be5a，上游载荷源沿留），缺省零值。帧宿主 dtime＝链式
-/// 承载（帧头取出清零 [+0x23c]→dt23c，根派发站内随体走——见
-/// [`FrameHostFrameData::traversal_p1`]）。
+/// 全局 [0x6fbb9d88]＝根实例；挂接站 slot6 虚派发静态未定位〔带界维持〕＝全量站
+/// 枚举形：全 .text `call [reg+0x18]` 499＋`jmp [reg+0x18]` 77 站、接收者三分类
+/// 零配对、wrapper 引用面纯虚表〔FHDRV-EV6 §A〕——wrapper 语义定谳见 frame_walk
+/// 模块头 ④，两模型账面沿留）——产品在 cgameui_present 门内直接入走查体，不造根
+/// 派发站（EV6 §D.1 先例维持）；帧数据块（p1/p2/矩形 A/B/翻转）＝显式输入（p1/p2
+/// 写方＝FUN_6f09be30 层回调站 0x6f09be4a/0x6f09be5a，上游载荷源沿留），缺省零值。
+/// 帧宿主 dtime＝链式承载（帧头取出清零 [+0x23c]→dt23c，根派发站内随体走——见
+/// [`FrameHostFrameData::traversal_p1`]）。帧宿主 3 秒门域四槽＝[`FrameHostGateState`]
+/// （帧头双累加与 ⑱ 复位随根槽 11 派发走；见 frame_host_gate 模块头）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameWalkState {
     /// 根实例（＝CGameUI 单例产品承载；槽 11 帧宿主臂只挂根——子控件类槽 11
@@ -687,6 +703,10 @@ pub struct FrameWalkState {
     pub base_a_globals: [u32; 2],
     /// 帧宿主 FUN_6f0a2300 尾段落账（根槽 11 派发时写）。
     pub frame_host: FrameHostFrameData,
+    /// 帧宿主 3 秒门域四槽（`[wf+0x380]`/`[+0x388]`/`[+0x38c]`/`[+0x390]`；缺省＝wf
+    /// 装配初态——旗 +0x388=1 装配即置位）。投影=`frame_host_gate`／
+    /// `frame_host_gate_journal`。
+    pub gate: frame_host_gate::FrameHostGateState,
     /// 本帧走查 journal（帧内整体替换；`frame_walk_journal` 投影）。
     pub journal: Vec<FrameWalkEvent>,
 }
@@ -701,6 +721,7 @@ impl Default for FrameWalkState {
             viewport_6fbb9e28: [0.0; 4],
             base_a_globals: [0; 2],
             frame_host: FrameHostFrameData::default(),
+            gate: frame_host_gate::FrameHostGateState::default(),
             journal: Vec::new(),
         }
     }
@@ -974,6 +995,7 @@ impl std::fmt::Debug for WorldEntryChain {
 // ── 子模块注记：WorldEntryChain 的脚本通道、相位迁移、GameTick 推进（含帧内 host 桥）、UI 树逐帧走查与输入接缝以分文件 impl 承载；契约类型、链结构体、HUD/选择/序曲投影留根 ──
 mod commands;
 mod drive;
+mod frame_host_gate;
 mod frame_walk;
 mod hover;
 mod mouse_dispatch;
@@ -984,6 +1006,11 @@ mod script;
 #[cfg(test)]
 mod tests;
 
+pub use crate::world_entry::frame_host_gate::{
+    anchors as frame_host_gate_anchors, FrameHostGateEvent, FrameHostGateState, FIXED_STEP_5F,
+    SLOT_SITE_SCAN,
+};
+pub use crate::world_entry::frame_walk::attach_site as root_attach_site;
 pub use crate::world_entry::hover::{HoverJournalEvent, WorldFrameHoverState};
 pub use crate::world_entry::mouse_dispatch::{
     mouse_hit_walk, FrameTailEvent, FrameTailMouseState, MouseHitEvent,

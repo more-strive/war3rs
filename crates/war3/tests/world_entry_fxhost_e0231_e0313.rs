@@ -37,7 +37,9 @@
 //!   TextTag @0x6f3688ba）；`evidence/summaries/e0313d-fxenv-ev4-static.txt` §2。
 //!
 //! 缺证调用边不在断言面：④`FUN_6f1398e0(&A)` 消费体、⑧`FUN_6f770670(&A,&B,5.0f)`
-//! 的 `[+0x38c]` 门写方、⑫⑯模型站（渲染域）、主支进入走查门 `FUN_6f0a2300`、
+//! 的 `[+0x38c]` 置位来源体（置位体 `FUN_6f346440` 的软浮和/阈——门读与定步支已随
+//! 2026-12-09 FHHOST-W 接线，验收在 `world_entry_frame_host_gate_e0313.rs`）、⑫⑯模型站
+//! （渲染域）、主支进入走查门 `FUN_6f0a2300`、
 //! 帧宿主与泵主循环相对序（U-FH-2）、宿主槽 7/8 的 cbfn 绑定站（EV4 C 注册面恰
 //! 6 站全在模型上＝显式输入登记）。
 //!
@@ -1529,6 +1531,12 @@ fn walk_gate_closed_frames_retain_async_and_resume_take() {
 /// `[wf+0x384]>3.0f`→溢出臂＋复位）链路验收——`on_async_idle` 既有模型面
 /// （tick_consumers 单一源）经帧链驱动：8 帧×400ms 累计 3.2>3.0→回调+复位；
 /// 再 8 帧第二次回调；[+0x23c] 主链与 [+0x384] 周期域分立（帧头只取前者）。
+///
+/// 前置（2026-12-09 FHHOST-W 随证据闭合补）：wf 装配初态旗 `[+0x388]=1`
+/// （FHDRV-EV6 §B）使**首派发帧** ⑱ 复位三连清 deposit 累加器——本面隔离 deposit
+/// 侧独立溢出，故显式清旗（＝装配旗帧之后的稳态投影；装配旗首帧行为见
+/// `world_entry_frame_host_gate_e0313.rs`）。清旗后两侧同帧过阈（deposit 先溢出复位、帧
+/// 宿主 ⑥→⑱ 后复位），断言与原面一致。
 #[test]
 fn async_deposit_three_sec_overflow_arm_fires() {
     let mut chain = mk_chain("chain20");
@@ -1539,6 +1547,7 @@ fn async_deposit_three_sec_overflow_arm_fires() {
     open_gate(&mut chain, &mut host);
     chain.register_tick_handlers();
     chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    chain.frame_host_gate().wf_388_flag = 0;
 
     // 首帧 delta=0（first_frame 门）；此后每帧 +400ms→载荷 0.4s。
     for i in 1..=8u32 {

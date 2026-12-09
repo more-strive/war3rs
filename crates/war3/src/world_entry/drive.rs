@@ -147,49 +147,79 @@ impl WorldEntryChain {
         // 帧宿主与泵的主循环相对序未证（产品取泵累计→帧宿主消费同帧序）。
         // +0x23c 帧头取出清零已接线（FHDRV-EV5 §A 写方链闭合＝C-EV5-1：dt23c
         // ＝施加体 p1／traversal_p1，在根派发站内随帧宿主体走——frame_walk.rs）；
-        // [+0x390] AsyncIdle 累计钟（0x6f3684d8 +=dt23c）与显式时间槽
-        // [0x6fbe3d70]（精灵显式时钟域）不接线＝沿留登记。
+        // 3 秒门域四槽已接线（FHDRV-EV6 §B＝C-EV6-1：帧头 [+0x390]→[+0x380] 双
+        // 累加与 ⑱ 复位在 frame_walk.rs 根派发站内、⑥/⑧/⑩ 在臂体内——
+        // frame_host_gate 模块）；显式时间槽 [0x6fbe3d70]（精灵显式时钟域）不
+        // 接线＝沿留登记。
         if host.cgameui_present() {
             // 槽 11 三实参（p1 派生 dtime／p2 归一化分数／p3 矩形 B）随派发快照；
             // 产品臂体内不消费（帧宿主落账 `[+0x13c]/[+0x12c]` 在走查侧）。臂体
-            // 中段读数（[+0x238]＝IdleTick 载荷累计）经第二参传入——读/清两站
-            // 在根派发站内随体走（frame_walk.rs；中段读=引擎⑬站同值承载）。
-            let mut arm = |_params: Slot11Params, idle_dt: f32| {
-                if let Some(lane) = script.as_mut() {
-                    let fx = lane.domain.core.fx_env_mut();
-                    // ── 光照槽读序（E-0313 EV4 E ②③⑤⑦，2026-12-07 EV4-W 窄接线）──
-                    // ②槽 7 读（FUN_6f343150 @0x6f368785，刷新分派点本身）→ ③槽 8 读
-                    // （FUN_6f3431c0 @0x6f368797）；A 出参消费体（④FUN_6f1398e0 @0x6f3687a2
-                    // 与 ⑧⑬ FUN_6f770670 两站的 (&A,&B) 实参）未逐＝不接线（值读即分派，
-                    // 丢弃登记）。⑤天空站边界＝[+0x354]≠0 门＋FUN_6f184f00 模型 Draw
-                    // （渲染提交域不承载；边界占位）。⑦槽 7 二读（@0x6f3687f3）→ 12B
-                    // 无条件直写 [+0x18c..0x194]（@0x6f3687ff..0e；读 None＝产品显式边界
-                    // 跳写，引擎链缺即崩溃面＝装载前置约定）。
-                    {
-                        use crate::world_runtime::fx_env::daynight::{
-                            LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
-                        };
-                        let dn = &mut fx.daynight;
-                        let _a = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC);
-                        let _b = dn.read_host_slot(LIGHT_SLOT_INDEX);
-                        if let Some(second) = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC) {
-                            dn.light.snapshot_18c = second;
-                        }
+            // 中段读数（[+0x238]＝IdleTick 载荷累计）经第二参、门域四槽经第三参
+            // 传入（⑥/⑧/⑩ 站在臂体内，FHDRV-EV6 §B）——读/清两站在根派发站内
+            // 随体走（frame_walk.rs；中段读=引擎⑬站同值承载）。
+            let mut arm = |_params: Slot11Params, idle_dt: f32, gate: &mut FrameHostGateState| {
+                // 车道缺席＝产品无 fx_env 推进目标/无槽宿主：②③⑦ 槽读、⑧ 推进
+                // 体、⑩ 批同步、⑬ 环境推进随车道；⑥（纯 wf 门域直写）与 ⑧ 门读
+                // 无车道分支（⑱ 在 frame_walk.rs 臂体返回后）。
+                let has_lane = script.is_some();
+                let mut fx = script.as_mut().map(|lane| lane.domain.core.fx_env_mut());
+                // ── 光照槽读序（E-0313 EV4 E ②③，2026-12-07 EV4-W 窄接线）──
+                // ②槽 7 读（FUN_6f343150 @0x6f368785，刷新分派点本身）→ ③槽 8 读
+                // （FUN_6f3431c0 @0x6f368797）；A 出参消费体（④FUN_6f1398e0 @0x6f3687a2
+                // 与 ⑧⑬ FUN_6f770670 两站的 (&A,&B) 实参）未逐＝不接线（值读即分派，
+                // 丢弃登记）。
+                if let Some(fx) = fx.as_deref_mut() {
+                    use crate::world_runtime::fx_env::daynight::{
+                        LIGHT_SLOT_INDEX, LIGHT_SLOT_INDEX_SNAPSHOT_SRC,
+                    };
+                    let dn = &mut fx.daynight;
+                    let _a = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC);
+                    let _b = dn.read_host_slot(LIGHT_SLOT_INDEX);
+                }
+                // ④FUN_6f1398e0(&A)（未逐）／⑤天空站边界＝[+0x354]≠0 门＋
+                // FUN_6f184f00 模型 Draw 站参 (dt23c,0)（渲染提交域不承载；边界
+                // 占位）。
+                // ⑥ 置旗臂（FHDRV-EV6 §B＝C-EV6-1）：[+0x380] comiss 3.0f→jbe＝
+                // 严格 > 才 [+0x388]=1（0x6f3687cb..0x6f3687dc；⑤后⑦前）。
+                gate.flag_arm();
+                // ⑦槽 7 二读（@0x6f3687f3）→12B 无条件直写 [+0x18c..0x194]
+                // （@0x6f3687ff..0e；读 None＝产品显式边界跳写，引擎链缺即崩溃面
+                // ＝装载前置约定）。
+                if let Some(fx) = fx.as_deref_mut() {
+                    use crate::world_runtime::fx_env::daynight::LIGHT_SLOT_INDEX_SNAPSHOT_SRC;
+                    let dn = &mut fx.daynight;
+                    if let Some(second) = dn.read_host_slot(LIGHT_SLOT_INDEX_SNAPSHOT_SRC) {
+                        dn.light.snapshot_18c = second;
                     }
-                    // ── 场景对象批量同步（E-0313 增补（INPUT-FHDRV-EV2）§A，
-                    // C-EV2-1 帧宿主面接线，2026-12-09 INPUT-FHDRV-W）──
-                    // 站 @0x6f36884c（slot11 臂内唯一 E8 → FUN_6f368e90）：灯槽
-                    // 写序（0x6f3687ff..0e）之后、环境推进（@0x6f368892 贴花→
-                    // 闪电）之前——EV4 E 地址序与 e0313j §1 主链定谳共同钉定。
-                    // 选圈贴地每帧同步归本链（与 slot10 输入拾取隔离）；slot104
-                    // 体内部与圈槽写＝render/selection_circle（SELREFRESH-W R143
-                    // 面，零触碰）——本站止于派发边界日志（scene_sync.rs）。
+                }
+                // ⑧ 定步臂（C-EV6-1；0x6f3687f8 `[+0x38c]≠0` 门→0x6f368837
+                // FUN_6f770670(&A,&B,5.0f)）＝环境总推进定步支：门读落 journal，
+                // 推进体＝贴花链→闪电尾段（advance_frame 内序的前两步直调——池₁
+                // TextTag＝⑭ 独立站 dt=[+0x238]，不入本支；FUN_6f76ef80(&X,8)
+                // @0x6f36881e 与 (&A,&B) 消费体未逐不建模）。请求清零在 ⑩。
+                if gate.fixed_step_arm() {
+                    if let Some(fx) = fx.as_deref_mut() {
+                        fx.image_splat.advance_ubersplats(FIXED_STEP_5F);
+                        fx.lightning.advance(FIXED_STEP_5F);
+                    }
+                }
+                // ⑨FUN_6f76d920（未转录）。
+                // ⑩ [wf+0x330]→FUN_6f368e90 两臂门（旗读门 0x6f368eeb／请求消费门
+                // 0x6f369044→清零 0x6f369123；三队迭代头前）＋批同步体（C-EV2-1
+                // 既有接线原样）。
+                if has_lane {
+                    gate.batch_sync_arms();
                     scene_sync.run_batch();
-                    // ⑬环境总推进（贴花→闪电）→ ⑭池₁ TextTag（EV4 E 地址序定谳：
-                    // @0x6f368892 先于 @0x6f3688ba＝EV2 B 中段序勘误；advance_frame 单一源）。
-                    // ⑧FUN_6f770670(&A,&B,5.0f)＝[+0x38c] 门站（门写方未逐）不接线＝登记。
+                }
+                // ⑪FUN_6f76ef80(&X,8)@0x6f368859（未转录）／⑫昼站（模型 Draw 站参
+                // dt23c，渲染域）。⑬环境总推进（贴花→闪电）→⑭池₁ TextTag（EV4 E
+                // 地址序定谳：@0x6f368892 先于 @0x6f3688ba＝EV2 B 中段序勘误；
+                // advance_frame 单一源）。
+                if let Some(fx) = fx {
                     fx.advance_frame(idle_dt);
                 }
+                // ⑮FUN_6f368e00／⑯夜站／⑰三体（站参 dt23c＝FHDRV-EV6 §C 定谳承载
+                // 注记，消费臂未建）不建模；⑱复位三连在 frame_walk.rs 臂体返回后。
             };
             frame_walk.run(&mut ticks.consumers.idle_ui, &mut arm);
             // ── 帧尾 hit-test 分发（E-0313 增补（FHDRV-EV4）§D 尾窗＋INPUT-FHDRV-EV2
