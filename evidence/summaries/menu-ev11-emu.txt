@@ -1,0 +1,24 @@
+# MENU-EV11（E-0334 增补）Unicorn 真字节执行对拍
+  [PASS] E0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## E1. FUN_6f299180 真字节四支矩阵（进度累加/钳制/双支 FUN_6f29d660 实参）
+  [PASS] E1.inactive_passthrough：inactive_passthrough：+0x240=0 +0x248=61.5 +0x24c=10.0 → eax=1、FUN_6f29d660 实录 push=62.5（位型 0x427a0000）、终 +0x248=62.5、FUN_6f7c0420 零调
+  [PASS] E1.active_progress：active_progress：+0x240=1 +0x248=5.0 +0x24c=10.0 → eax=1、FUN_6f29d660 实录 push=4.0（位型 0x40800000）、终 +0x248=6.0、FUN_6f7c0420 零调
+  [PASS] E1.active_clamp：active_clamp：+0x240=1 +0x248=9.5 +0x24c=10.0 → eax=1、FUN_6f29d660 实录 push=0.0（位型 0x00000000）、终 +0x248=10.0、FUN_6f7c0420 调用(ecx=lea[this+0x250])
+  [PASS] E1.active_over：active_over：+0x240=1 +0x248=15.0 +0x24c=10.0 → eax=1、FUN_6f29d660 实录 push=0.0（位型 0x00000000）、终 +0x248=10.0、FUN_6f7c0420 调用(ecx=lea[this+0x250])
+  [PASS] E1.step_constant_real：步长常量 [0x6f950d8c]=1.0f 为镜像内真读（替身只拦 FUN_6f29d660/6f7c0420）；两处 emu 定谳勘正：①+0x248 累加在活性判断（je 0x6f2991a2）之前无条件执行——非活性支 push=累加后值（61.5→62.5）；②钳制守卫 FUN_6f7c0420 的 this=lea [this+0x250]（+0x250 为内嵌子对象地址，非指针解引用——EV10 E6 dtor 实录同值同读法）
+
+## E2. FUN_6f29d660 分解链真字节（3600/60 双除→FUN_6f7712e0 向零取整→FUN_6f29d510 实录）
+  [PASS] E2.decompose_matrix：分解矩阵 6/6：3661→(1,1,1)；7325→(2,2,5)；61→(0,1,1)；59.5→(0,0,59)；3599→(0,59,59)；3600→(1,0,0)（FUN_6f7712e0 真字节执行＝向零取整机械证明；FUN_6f29d660 全真字节 0x9A 体；3600·h/60·m 的 int 乘+补偿表支在非负域走 +0.0 档）
+  [PASS] E2.ftol_semantics：FUN_6f7712e0 直调 6 点对拍 [1, 1, -1, 59, 61, 0]＝trunc 语义（E-0100 事实②『float→int64 向零取整』执行台复钉；NaN/溢出尾站 0x6f77147d 不在本窗触发域）
+
+## E3. slot3→FUN_6f299180 真体→FUN_6f29d660 全链一体化（arg[+8]==0 支）
+  [PASS] E3.slot3_helper_chain：slot3（arg[+8]=0）真字节→helper FUN_6f299180 真体→钳制饱和 FUN_6f7c0420(ecx=lea[this+0x250])→FUN_6f29d660(this, 剩余 0.0)→eax=1——EV10 E6『helper 真体不执行』的深一档：helper 真体接入链路执行
+  [PASS] E3.slot3_inactive_chain：slot3 非活性支一体化：入口无条件累加后 FUN_6f29d660(this, 43.0)、守卫零调、eax=1
+
+替身清单：
+  - E1：FUN_6f29d660（实录 (ecx,栈参 f32 位型)）、FUN_6f7c0420（实录 ecx）替身；FUN_6f299180 全真字节（0x8D 体）
+  - E2：FUN_6f29d510（实录 (ecx,h,m,s)）替身；FUN_6f29d660 与 FUN_6f7712e0 全真字节（后者读镜像 .data 常量 0x6fa5aad8 族真字节）
+  - E3：FUN_6f29d660/6f7c0420 替身（实录）；slot3 0x6f296ca0、helper FUN_6f299180 全真字节
+
+总计：10 PASS / 0 FAIL
