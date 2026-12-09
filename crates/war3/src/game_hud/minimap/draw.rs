@@ -42,11 +42,12 @@
 //!   [`FIRE1_SITE`] 在恒等阵后 CGameUI 取用前；`FUN_6f1ab2d0` 调用恰 6＝
 //!   pass1 全绘 3+2+1＋pass2 全跳）。
 //!
-//! 边界：组色表 `[+0x23c]` 运行期值＝显式输入；基矩阵区 movups×3 真矩
-//! 阵源＝显式输入域维持（H5 承载）——恒等初值面＝EV9（I3）已定谳落码
-//! （[`BASIS_IDENTITY_CONST_VA`] 段）；[`MATRIX_WRITE_BODY_VA`] 写入体
-//! 内部逐式＝沿留（本面只钉三 lea 站与调用面）。本面建 Draw 决策、写序
-//! 与点管线状态块装配面。
+//! 边界：组色表 `[+0x23c]` 运行期值＝显式输入；基矩阵区语义＝EV10
+//! （C-EV10-4）定谳承载（文件尾 K19/K20 段）——movups×3＝恒等初值存储
+//! 半、**真矩阵源＝站 0x6f3a32ba `call FUN_6f0e3a00` 读设备当前基 A（+
+//! 0x6f3a32c5 读投影影子）**（EV9 I3「真矩阵源＝显式输入」读法就此翻案；
+//! 位级＝emu E6 捕获-恢复往返逐位在档）。本面建 Draw 决策、写序与点管
+//! 线状态块装配面。
 
 use super::{alpha_pulse, neg, Vec3};
 
@@ -361,9 +362,10 @@ pub const BASIS_LEA_SITES: [(u32, &str); 3] = [
 pub const MATRIX_WRITE_BODY_VA: u32 = 0x6f0e_3970;
 
 /// 恒等初值面（[`BASIS_IDENTITY_SLOT_ORDER`] 槽序六行＝恒等常量逐槽
-/// movaps 装载；站址与槽序一一对应）。恒等初值先于 movups×3 真矩阵装载
-/// （[`BASIS_REGION_INIT_SITES`]，站址交错序 318b→3192→3199→31a0→
-/// 31a7→31ae）——真矩阵源＝显式输入维持（H5 承载）。
+/// movaps 装载；站址与槽序一一对应）。恒等初值先于真矩阵装载——头段
+/// movups×3＝恒等初值**存储半**（[`BASIS_REGION_INIT_SITES`]，K19 翻面），
+/// **真矩阵源＝站 0x6f3a32ba 读设备基 A／0x6f3a32c5 读投影影子**（EV10
+/// 定谳；两读覆写恒等初值，见文件尾 [`BASIS_TRUE_SOURCE`] 段）。
 pub fn basis_identity_init() -> [(u32, [f32; 4]); 6] {
     let mut rows = [(0u32, [0.0f32; 4]); 6];
     for (i, &slot) in BASIS_IDENTITY_SLOT_ORDER.iter().enumerate() {
@@ -371,3 +373,173 @@ pub fn basis_identity_init() -> [(u32, [f32; 4]); 6] {
     }
     rows
 }
+
+// ─────────────────────────
+// EV10 §D/§E 基矩阵真矩阵源（C-EV10-4；K19/K20 翻面；e0333k 摘要 §4/§5＋emu E6）
+// ─────────────────────────
+
+/// 真矩阵源定谳（K19）：Draw 基矩阵区承载**设备当前基 A（相机视阵）与投
+/// 影影子**，非显式输入——EV8④「头段装载源逐站＝沿留」／EV9 I3「
+/// movups×3 真矩阵装载／真矩阵源＝显式输入」读法翻案（S5.2/S5.3＋
+/// emu E6.9）。
+pub const BASIS_TRUE_SOURCE: &str = "Draw 基矩阵区＝设备当前基 A（FUN_6f0e3a00@0x6f3a32ba 读→[ebp-0x1a0]）与投影影子（FUN_6f0e3910@0x6f3a32c5 读→[ebp-0x280]），两读覆写恒等初值；头段 movaps/movups 六对＝恒等初值 (1,0,0,0) 存储半";
+/// 头段六对（`(movaps 站, movups 站, 目标槽)`；站序＝S5.2：前三对＝状态
+/// 块区 0x170/0x160/0x150、后三对＝基矩阵区 0x1a0/0x190/0x180；xmm0 在
+/// 带内仅由恒等常量装入＝零「从栈装 xmm0」向量读，S5.2/S5.3）。
+pub const BASIS_IDENTITY_PAIRS: [(u32, u32, u32); 6] = [
+    (0x6f3a_315b, 0x6f3a_3168, 0x170),
+    (0x6f3a_316f, 0x6f3a_3176, 0x160),
+    (0x6f3a_317d, 0x6f3a_3184, 0x150),
+    (0x6f3a_318b, 0x6f3a_3192, 0x1a0),
+    (0x6f3a_3199, 0x6f3a_31a0, 0x190),
+    (0x6f3a_31a7, 0x6f3a_31ae, 0x180),
+];
+/// 恒等阵建立站（0x6f3a31b5 `call FUN_6f0d0af0`＝[`IDENTITY_VA`] 同体，
+/// 接收者 ecx=[ebp-0x280]＝投影影子槽；S5.4）。
+pub const IDENTITY_ARRAY_SITE: u32 = 0x6f3a_31b5;
+/// 真矩阵源接收者预置站（0x6f3a3228 `lea ecx,[ebp-0x1a0]`；(0x6f3a3228,
+/// 0x6f3a32ba) 区间零 ecx 写站零 call＝ecx 直达＝S5.5/S5.6）。
+pub const BASIS_TRUE_LEA_SITE: u32 = 0x6f3a_3228;
+/// 读设备基 A 调用站（0x6f3a32ba `call FUN_6f0e3a00`→[ebp-0x1a0]＝真矩
+/// 阵源；覆写恒等初值）。
+pub const BASIS_TRUE_READ_BASIS_CALL: u32 = 0x6f3a_32ba;
+/// 读投影影子调用站（0x6f3a32c5 `call FUN_6f0e3910`→[ebp-0x280]；覆写
+/// 恒等阵）。
+pub const BASIS_TRUE_READ_PROJ_CALL: u32 = 0x6f3a_32c5;
+/// 投影影子栈槽（[ebp-0x280]）／链后基 A 槽（[ebp-0x200]）／链后投影槽
+/// （[ebp-0x240]）。
+pub const PROJ_SHADOW_SLOT: u32 = 0x280;
+pub const POST_CHAIN_BASIS_SLOT: u32 = 0x200;
+pub const POST_CHAIN_PROJ_SLOT: u32 = 0x240;
+/// 帧相机链门（FUN_6f0a2780，站 0x6f3a32fc；E-0295⑥/E-0297 在档）＝在两
+/// 读之后。
+pub const CAMERA_CHAIN_GATE_VA: u32 = 0x6f0a_2780;
+pub const CAMERA_CHAIN_GATE_SITE: u32 = 0x6f3a_32fc;
+/// 链后基 A 读站（0x6f3a331d→[ebp-0x200]）／链后投影读站（0x6f3a3328→
+/// [ebp-0x240]）（S5.11/S5.12）。
+pub const POST_CHAIN_BASIS_READ_SITE: u32 = 0x6f3a_331d;
+pub const POST_CHAIN_PROJ_READ_SITE: u32 = 0x6f3a_3328;
+/// 地面多边形体（FUN_6f0d2370，站 0x6f3a336a；ecx=[ebp-0x200]、
+/// edx=[ebp-0x240]＝链后两槽；S5.13）。
+pub const GROUND_POLY_VA: u32 = 0x6f0d_2370;
+pub const GROUND_POLY_SITE: u32 = 0x6f3a_336a;
+/// 捕获-恢复站（S5.14–S5.16：0x6f3a34a5 `call FUN_6f0e3940` 投影装载←
+/// [ebp-0x280]→0x6f3a34aa lea→0x6f3a34b0 `call FUN_6f0e3970` 基 A 装载←
+/// [ebp-0x1a0]＝捕获-恢复往返；emu E6.9 逐位）。
+pub const CAPTURE_PROJ_SITE: u32 = 0x6f3a_34a5;
+pub const CAPTURE_BASIS_LEA_SITE: u32 = 0x6f3a_34aa;
+pub const CAPTURE_BASIS_SITE: u32 = 0x6f3a_34b0;
+/// Draw 内 `lea ecx,[ebp-0x1a0]` 恰 3 站（S5.17：0x6f3a3228 真源预置／
+/// 0x6f3a34aa 恢复／0x6f3a3aa9 pass2 后恢复）。
+pub const BASIS_LEA_3_SITES: [u32; 3] = [0x6f3a_3228, 0x6f3a_34aa, 0x6f3a_3aa9];
+/// 逐点状态块累积后装载站（S5.22 两遍同形：三行 movdqu→状态块→累积→
+/// 以累积后状态块装基 A）：pass1 累积后 0x6f3a38ea lea→0x6f3a38f0 装基 A；
+/// pass2 预址 0x6f3a39d5→累积 [`ACCUM_SITES`] 2→0x6f3a3a00 lea→
+/// 0x6f3a3a06 装基 A。
+pub const ACCUM_POST_LOAD_P1_SITES: [u32; 2] = [0x6f3a_38ea, 0x6f3a_38f0];
+pub const ACCUM_PREADDRESS_P2_SITE: u32 = 0x6f3a_39d5;
+pub const ACCUM_POST_LOAD_P2_SITES: [u32; 2] = [0x6f3a_3a00, 0x6f3a_3a06];
+/// Draw 内基 A 装载（FUN_6f0e3970）四站分类（S5.23）：恢复捕获基 A 两站
+/// （[ebp-0x1a0]＝[`CAPTURE_BASIS_SITE`]/0x6f3a3aaf）＋逐点状态块两站
+/// （[ebp-0x170]＝0x6f3a38f0/[`ACCUM_POST_LOAD_P2_SITES`] 1）。
+pub const BASIS_LOAD_4_SITES: [u32; 4] = [0x6f3a_34b0, 0x6f3a_38f0, 0x6f3a_3a06, 0x6f3a_3aaf];
+
+// 设备链钉（E-0254/E-0268/E-0295/E-0304 在档链字节互证；S4）
+/// 设备单例全局（thunk `mov ecx,[0x6fbc5420]`）。
+pub const DEVICE_SINGLETON_VA: u32 = 0x6fbc_5420;
+/// 基 A 写 thunk 13 字节（[`MATRIX_WRITE_BODY_VA`]＝FUN_6f0e3970；S4.1 字
+/// 节钉 `518b0d2054bc6f8b01ff5050c3`＝push ecx/mov ecx,[单例]/mov eax,[ecx]/
+/// call [eax+0x50]（槽 20）/ret）。
+pub const BASIS_WRITE_THUNK_BYTES: [u8; 13] = [
+    0x51, 0x8b, 0x0d, 0x20, 0x54, 0xbc, 0x6f, 0x8b, 0x01, 0xff, 0x50, 0x50, 0xc3,
+];
+/// 基 A 读 thunk 13 字节（[`DEVICE_BASIS_A_READ_VA`]＝FUN_6f0e3a00；S4.7
+/// 字节钉 `518b0d2054bc6fe834390000c3`＝尾 `call FUN_6f0e7340`）。
+pub const BASIS_READ_THUNK_BYTES: [u8; 13] = [
+    0x51, 0x8b, 0x0d, 0x20, 0x54, 0xbc, 0x6f, 0xe8, 0x34, 0x39, 0x00, 0x00, 0xc3,
+];
+/// 设备虚表（CGxDeviceOpenGl）与槽 19/20/21 体（S4.3）。
+pub const DEVICE_VT_VA: u32 = 0x6f95_d960;
+pub const DEVICE_SLOT19_BODY_VA: u32 = 0x6f0f_1100;
+pub const DEVICE_SLOT20_BODY_VA: u32 = 0x6f0f_11b0;
+pub const DEVICE_SLOT21_BODY_VA: u32 = 0x6f0f_12c0;
+/// 设备 ctx 域：基 A +0x13c（48B）/投影影子 +0xfc（64B）/脏旗 +0xbe0。
+pub const DEVICE_CTX_BASIS_OFF: usize = 0x13c;
+pub const DEVICE_CTX_PROJ_OFF: usize = 0xfc;
+pub const DEVICE_CTX_DIRTY_OFF: usize = 0xbe0;
+/// 写入核（FUN_6f0e71a0 11 条：3×movdqu 平拷 12 浮→ctx+0x13c）／读体
+/// （FUN_6f0e7340 11 条：out←ctx+0x13c）／投影影子读体（FUN_6f0e70a0
+/// 13 条）/影子写体（FUN_6f0e7100 13 条）（S4.5–S4.8）。
+pub const BASIS_WRITE_CORE_VA: u32 = 0x6f0e_71a0;
+pub const BASIS_READ_CORE_VA: u32 = 0x6f0e_7340;
+pub const PROJ_SHADOW_READ_CORE_VA: u32 = 0x6f0e_70a0;
+pub const PROJ_SHADOW_WRITE_CORE_VA: u32 = 0x6f0e_7100;
+/// 基 A 读 thunk（FUN_6f0e3a00）／投影影子读 thunk（FUN_6f0e3910）／投影
+/// 装载 thunk（FUN_6f0e3940→槽 19 [eax+0x4c]）／槽 21 thunk（FUN_6f0e39e0
+/// →[eax+0x54]）（S4.2/S4.7）。
+pub const DEVICE_BASIS_A_READ_VA: u32 = 0x6f0e_3a00;
+pub const DEVICE_PROJ_SHADOW_READ_VA: u32 = 0x6f0e_3910;
+pub const DEVICE_PROJ_WRITE_VA: u32 = 0x6f0e_3940;
+pub const DEVICE_SLOT21_THUNK_VA: u32 = 0x6f0e_39e0;
+/// K20（勘误已定谳，本档随窗翻面）：基 A 写 thunk [`MATRIX_WRITE_BODY_VA`]
+/// E8 站指令级全镜像恰 **20 站 12 宿主**（S4.9；E-0295「全库 16 站」漏计
+/// Draw×4＝0x6f3a34b0/38f0/3a06/3aaf；其 procedure_callers 在档 11 宿主同
+/// 漏＝假阴性通道实证，S8.5）。
+pub const K20_NOTE: &str = "基 A 写 thunk FUN_6f0e3970 全镜像恰 20 站 12 宿主（E-0295 十六站漏计 Draw FUN_6f3a3120×4：0x6f3a34b0/38f0/3a06/3aaf）＝K20 翻面";
+pub const BASIS_WRITE_ALL_IMAGE_SITES: [u32; 20] = [
+    0x6f0d_f00c,
+    0x6f0d_f05b,
+    0x6f0d_f285,
+    0x6f0d_f4aa,
+    0x6f17_5796,
+    0x6f19_0154,
+    0x6f19_0366,
+    0x6f19_e0ae,
+    0x6f19_e1b9,
+    0x6f37_890e,
+    0x6f37_8980,
+    0x6f39_b4dc,
+    0x6f3a_34b0,
+    0x6f3a_38f0,
+    0x6f3a_3a06,
+    0x6f3a_3aaf,
+    0x6f3a_cdc2,
+    0x6f3a_cfaa,
+    0x6f87_abc1,
+    0x6f87_b0e3,
+];
+/// K20 Draw 内四站（＝E-0295 漏计面；[`BASIS_LOAD_4_SITES`] 同站）。
+pub const K20_DRAW_SITES: [u32; 4] = [0x6f3a_34b0, 0x6f3a_38f0, 0x6f3a_3a06, 0x6f3a_3aaf];
+/// K20 宿主数／E-0295 EX28 在档站数（⊂本表非 Draw 十六站，S4.10/S8.1）。
+pub const K20_HOST_COUNT: usize = 12;
+pub const K20_EX28_ARCHIVE_COUNT: usize = 16;
+/// 基 A 读 thunk 站表（FUN_6f0e3a00 13 站；S4.11）。
+pub const BASIS_READ_BASIS_SITES: [u32; 13] = [
+    0x6f0d_ef14,
+    0x6f0d_f473,
+    0x6f18_fdf2,
+    0x6f19_e09e,
+    0x6f36_85d0,
+    0x6f37_3a4c,
+    0x6f37_88d5,
+    0x6f39_b3db,
+    0x6f3a_32ba,
+    0x6f3a_331d,
+    0x6f3a_cd67,
+    0x6f87_aba1,
+    0x6f87_cef5,
+];
+/// 投影影子读 thunk 站表（FUN_6f0e3910 11 站；S4.11；两表 Draw 各占 2）。
+pub const BASIS_READ_PROJ_SITES: [u32; 11] = [
+    0x6f0d_ef0c,
+    0x6f0d_f46b,
+    0x6f18_fdfd,
+    0x6f36_85db,
+    0x6f37_3a54,
+    0x6f37_88e0,
+    0x6f39_b3e6,
+    0x6f3a_32c5,
+    0x6f3a_3328,
+    0x6f3a_cd72,
+    0x6f87_cf00,
+];

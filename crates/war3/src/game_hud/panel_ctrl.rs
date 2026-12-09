@@ -3,8 +3,9 @@
 //! 零运行期探针）。
 //!
 //! 档位＝**站钉转录档**（static 摘要 §7 全站＋真体边界）；**逐式语义与
-//! 254B 查表业务名＝R172 沿留**（消费域窗），产品面只建模结构：七表惰
-//! 初始化＋网格查询族计数＋四路派发＋结果域 {1,2,3}。
+//! 255B 查表业务名＝R172 沿留**（消费域窗；extent＝H3/K18 定谳 255B
+//! [`LOOKUP_TABLE_RANGE`]），产品面只建模结构：七表惰初始化＋网格查询族
+//! 计数＋四路派发＋结果域 {1,2,3}。
 //! 验收＝`tests/battle_hud_e0333h.rs`（e0333h 摘要 §7 逐站解析钉＋结构向
 //! 量）。消费接口＝`minimap::dispatch`（宿主 [`HOST_VA`] 门链下游＝F2 已
 //! 落）与 `game_input::pickup`（slot14 消费侧锚——跨域零触碰）。
@@ -484,6 +485,25 @@ pub const QUERY_SHELLS: [(u32, u32); 4] = [
 /// K18② 裁决登记面（EV9 ③在档裁决成立＝零行为改动注记；产品承载＝
 /// [`LOOKUP_TABLE_RANGE`] 255B extent＋[`TABLE_LAST_BYTE`]，W9 已落）。
 pub const K18_ADJUDICATION_NOTE: &str = "K18 两项均成立（EV9 裁决）：0x6fb66230 非全零表（产品面 frame_chain::FINDER1_DEFAULT_TABLE_NONZERO）；查表有效 255B 0x6f366850..0x6f36694E 末字节 0x02@0x6f36694E（产品面 LOOKUP_TABLE_RANGE）；EV7 原文归归属窗";
+
+// ─────────────────────────
+// EV10 §F 255B 无字符串复核（C-EV10-6 零行为登记；e0333k 摘要 §7）
+// ─────────────────────────
+
+/// 255B 无字符串复核维持注记（EV10 §F＝静态 S7；机制名「选择子→查询臂
+/// 映射表」维持，零行为改动）。
+pub const EV10_STRING_FREE_NOTE: &str = "EV10 255B 无字符串复核成立（S7.1–S7.6）：查表直方图 {0:1,1:2,2:1,3:251}＋末字节 0x02@0x6f36694e→CC→下函数序言 55 8b ec@0x6f366950；全镜像 dword 引用各恰 1（读站 0x6f366435/0x6f36643c）且 .reloc HIGHLOW 槽亦仅此两址；宿主真体 1191 条 155 绝对地址中数据区 29 个（.rdata 浮点/虚表 6＋cookie 1＋.data 未初始化 22）零 ≥4 连续可打印串＝表与宿主均无字符串证据——机制名「选择子→查询臂映射表」维持";
+/// 表（0x6f366850）与跳表（0x6f366840）全镜像 dword 引用站各恰 1（S7.2；
+/// ＝[`LOOKUP_READ_SITE`]/[`H3_FOUR_WAY_SITE`] 域）。
+pub const EV10_TABLE_REF_SITE: u32 = 0x6f36_6435;
+pub const EV10_JUMP_TABLE_REF_SITE: u32 = 0x6f36_643c;
+/// 下函数序言站（0x6f366950 `55 8b ec`；查表末字节 0x02→1 字节 CC→序言，
+/// S7.1）。
+pub const EV10_NEXT_PROLOGUE_SITE: u32 = 0x6f36_6950;
+/// 宿主真体绝对地址中数据区引用数（29＝.rdata 浮点/虚表 6＋cookie 1＋
+/// .data 未初始化 22；零可打印串＝S7.5）。
+pub const EV10_HOST_DATA_REFS: usize = 29;
+/// 跳表四项目标全落真体内（S7.4；＝[`JUMP_TABLE`] 同表）。
 
 /// 成功路（result==0）：队列按重试旗〔esp+0x38〕选择→24B SpriteHitWar3
 /// 栈块（sub esp,0x18）→FUN_6f363400 入队→环回 0x6f366160。

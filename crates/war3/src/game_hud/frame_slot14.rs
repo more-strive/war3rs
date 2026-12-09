@@ -46,7 +46,14 @@
 //! 边界：捕获通知体对 F90 的改写值（宿主显式供给重读值）＝显式输入，
 //! 不建模。层队列体逐式与 52 张宿主虚表逐类身份＝EV9（I1）已定谳落码
 //! （[`LAYER_QUEUE_BODY_VA`] 段＋[`SIMPLE_FRAME_SLOT26_VTS`]）；节点链
-//! 遍历/出队消费侧＝沿留。
+//! 遍历/出队消费侧＝EV10（C-EV10-1..3）已定谳落码（文件尾 EV10 段）。
+//!
+//! - **EV10 层队列容器/出队/八回调**（e0333k 摘要 §1–§3＋emu E1–E4；
+//!   [`LAYER_SLOT_DOMAINS`] 六域槽＋`LayerSlotState::enqueue` 无序降序稳定
+//!   插入＋[`layer_dequeue`] 全链＋[`LAYER_ARM_STATIONS`] 布防八站＋
+//!   [`SCHEDULER_INSTALLERS`] 调度 id↔事件键全表＋[`LAYER_CALLBACKS`]
+//!   八回调规范与合成事件（[`tree_walk`] 捕获帧记帐按 E4.9–E4.11 精化））。
+//!   K21 翻面＝[`SET_GATE90_THUNK_VA`] 15 字节（EV8②「13 字节」读法修正）。
 
 // ─────────────────────────
 // 引擎锚（e0333h 摘要 §5 站钉）
@@ -225,22 +232,34 @@ pub struct TreeWalkLog {
     pub event_copied: bool,
     /// `[host+0x168]=1` 站（0x6f0b8048）。
     pub flag_set: bool,
+    /// 源事件 36B 存档站（0x6f0b801e→`[top+0x8d4..0x8f4]`；EV10 §C 定谳
+    /// ＝拷贝与存档同站）。
+    pub event_archived: bool,
     /// 逐子帧派发序（`(子帧, 返回值)`；返非零断）。
     pub dispatched: Vec<(u32, u32)>,
     /// 命中帧（首个返非零子帧；环走完无命中 ⇒ None）。
     pub hit_frame: Option<u32>,
     /// `[host+0x16c]` 命中帧写站（0x6f0b8091）。
     pub hit_written: Option<u32>,
-    /// 旧焦点 slot24 通知站（0x6f0b809d `[vt+0x60]`）。
+    /// 旧捕获帧 slot24 通知站（0x6f0b809d `[vt+0x60]`；仅**命中≠旧捕获 ∨
+    /// 未命中**才通知——同帧再命中零通知＝E4.11）。
     pub old_focus_notified: Option<u32>,
+    /// 新捕获帧 slot23 通知站（`[vt+0x5c]`；命中≠旧捕获时恰 1＝E4.9）。
+    pub new_captured_notified: Option<u32>,
+    /// 捕获帧记帐终值（命中→Some(命中)；未命中→None＝清零 E4.10；同帧
+    /// 再命中→不变 E4.11）。
+    pub captured_after: Option<u32>,
+    /// 同帧再命中（零通知旗＝E4.11）。
+    pub same_frame_no_notify: bool,
 }
 
 /// 树走查体转录（[`TREE_WALK_BODY_VA`] 站序；`handler`＝`call [child
 /// vt+0x38]` 派发注入口——返非零断，`edi`＝命中帧）。
 ///
-/// 站序：预处理→事件拷贝→`[+0x168]=1`→子帧环（返非零断）→命中帧写
-/// `[+0x16c]`→旧焦点 slot24 通知（通知条件极性＝沿留：产品面＝有旧命中
-/// 帧即登记通知站）。
+/// 站序：预处理→事件拷贝＋36B 存档→`[+0x168]=1`→子帧环（返非零断）→
+/// 命中帧写 `[+0x16c]`→捕获帧换座（EV10 E4.9–E4.11 定谳：命中≠旧捕获 ⇒
+/// 旧捕获 slot24 通知→写新捕获→新捕获 slot23 通知；未命中 ⇒ 旧捕获
+/// slot24 通知后 `[+0x16c]` 清零、无 slot23；同帧再命中 ⇒ 零通知）。
 ///
 /// **触发语境（H2＝HUD-EV8 ②定谳承载）**：宿主 [`TREE_WALK_HOST_VA`] 的
 /// 唯一调用站 [`REGISTRY_BODY_CALL_SITE`] ∈ [`TRIGGER_SLOT_BODY_VA`]（52
@@ -253,6 +272,7 @@ pub fn tree_walk(host: &mut TreeWalkHost, mut handler: impl FnMut(u32) -> u32) -
         preprocessed: true,
         event_copied: true,
         flag_set: true,
+        event_archived: true,
         ..TreeWalkLog::default()
     };
     for &child in &host.children {
@@ -266,8 +286,24 @@ pub fn tree_walk(host: &mut TreeWalkHost, mut handler: impl FnMut(u32) -> u32) -
     if let Some(hit) = log.hit_frame {
         log.hit_written = Some(hit);
     }
-    log.old_focus_notified = host.old_hit_frame;
-    host.old_hit_frame = log.hit_frame.or(host.old_hit_frame);
+    // 捕获帧换座（EV10 E4.9–E4.11）：同帧零通知；命中≠旧 ⇒ 旧 slot24→
+    // 写新→新 slot23；未命中 ⇒ 旧 slot24→清零（无 slot23）。
+    let old = host.old_hit_frame;
+    match log.hit_frame {
+        Some(hit) if old == Some(hit) => {
+            log.same_frame_no_notify = true;
+        }
+        hit_state => {
+            if let Some(o) = old {
+                log.old_focus_notified = Some(o); // slot24（0x6f0b809d）
+            }
+            host.old_hit_frame = hit_state; // 命中→写 [+0x16c]；未命中→清零
+            if let Some(h) = hit_state {
+                log.new_captured_notified = Some(h); // slot23（[vt+0x5c]）
+            }
+        }
+    }
+    log.captured_after = host.old_hit_frame;
     log
 }
 
@@ -299,11 +335,18 @@ pub const REGISTRY_BODY_CALL_SITE: u32 = 0x6f0b_a158;
 /// 触发槽体尾槽站（call [eax+0x2c]＝vt slot11）。
 pub const TRIGGER_SLOT_TAIL_SITE: u32 = 0x6f0b_a161;
 pub const TRIGGER_SLOT_TAIL_VT_OFF: usize = 0x2c;
-/// 0x6f0ba0f0 13 字节 thunk：〔ecx+0x90〕=1（站 0x6f0ba0f0）→尾跳
-/// [eax+0x68]＝slot26（站 0x6f0ba0fc）。
+/// 0x6f0ba0f0 thunk：〔ecx+0x90〕=1（站 0x6f0ba0f0）→尾跳 [eax+0x68]＝
+/// slot26（站 0x6f0ba0fc）。**K21 翻面**（e0333k S3.43）＝实测 **15 字节**
+/// （[`SET_GATE90_THUNK_BYTES`]）＋1 字节 CC 填充——EV8②「13 字节」读法
+/// 修正（勘误已由 EV10 定谳，本档随窗翻面）。
 pub const SET_GATE90_THUNK_VA: u32 = 0x6f0b_a0f0;
 pub const SET_GATE90_THUNK_TAIL_SITE: u32 = 0x6f0b_a0fc;
 pub const SET_GATE90_SLOT26_VT_OFF: usize = 0x68;
+/// thunk 全 15 字节（S3.43 字节钉 `c78190000000010000008b01ff6068`）＋
+/// 尾随 1 CC（体长勘误 K21 已定谳）。
+pub const SET_GATE90_THUNK_BYTES: [u8; 15] = [
+    0xc7, 0x81, 0x90, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x8b, 0x01, 0xff, 0x60, 0x68,
+];
 /// 登记体门〔ebx+0x94〕≠0→FUN_6f0b8980（站 0x6f0b847e）与支体。
 pub const REGISTRY_GATE94_SITE: u32 = 0x6f0b_847e;
 pub const REGISTRY_BRANCH_BODY_VA: u32 = 0x6f0b_8980;
@@ -469,3 +512,707 @@ pub const SIMPLE_FRAME_SLOT26_VTS: [(u32, u32, &str); 52] = [
 
 /// slot26 虚槽偏移（52 表统一；＝[`SET_GATE90_SLOT26_VT_OFF`] 同槽）。
 pub const SLOT26_VT_OFF: usize = SET_GATE90_SLOT26_VT_OFF;
+
+// ─────────────────────────
+// EV10 §A 层队列容器（C-EV10-1；e0333k 摘要 §1＋emu E1）
+// ─────────────────────────
+
+/// CSimpleTop ctor（86 条 ret 0xc，sha16 `5d2672b2c49b4f25`；尾站四层槽 eh
+/// 向量构造）。
+pub const CSIMPLE_TOP_CTOR_VA: u32 = 0x6f0b_6a00;
+/// CSimpleTop dtor（双虚表写站 0x6f95c768/0x6f95c850 皆 `.?AVCSimpleTop@@`＋
+/// eh 析构迭代器 FUN_6f771b16）。
+pub const CSIMPLE_TOP_DTOR_VA: u32 = 0x6f0b_6d30;
+/// 层槽 ctor（8 条：六 dword 清零＋返 this＝六域布局机械源）。
+pub const LAYER_SLOT_CTOR_VA: u32 = 0x6f0b_6900;
+/// 层槽 dtor（15 条；数据指针经 Storm!403 释放，池名 [`LAYER_POOL_NAME_VA`]）。
+pub const LAYER_SLOT_DTOR_VA: u32 = 0x6f0b_6ba0;
+/// eh 向量构造迭代器（站 0x6f0b6b1a；实参 dtor=[`LAYER_SLOT_DTOR_VA`]／
+/// ctor=[`LAYER_SLOT_CTOR_VA`]／count=4／size=0x18／first=top+0x874）。
+pub const EH_VECTOR_CTOR_ITER_VA: u32 = 0x6f77_1ab4;
+/// eh 向量析构迭代器（dtor 对偶）。
+pub const EH_VECTOR_DTOR_ITER_VA: u32 = 0x6f77_1b16;
+/// 全局当前 top 槽（ctor 站 0x6f0b6b1f 写 `[0x6fbba0d0]=this`）。
+pub const GLOBAL_TOP_SLOT_VA: u32 = 0x6fbb_a0d0;
+/// ctor 清捕获帧站（0x6f0b6b2b `[top+0x16c]=0`；捕获帧槽＝[`HIT_FRAME_OFF`]
+/// 同槽 0x16c）。
+pub const TOP_CTOR_CLEAR_CAPTURED_SITE: u32 = 0x6f0b_6b2b;
+/// ctor 清拖拽帧站（0x6f0b6b37 `[top+0x170]=0`）。
+pub const TOP_CTOR_CLEAR_DRAG_SITE: u32 = 0x6f0b_6b37;
+/// ctor 置层 4 汇总旗站（0x6f0b6b48 `[top+0x870]=1`）。
+pub const TOP_CTOR_SET_SUMMARY_SITE: u32 = 0x6f0b_6b48;
+/// 拖拽帧槽 `[top+0x170]`。
+pub const DRAG_FRAME_OFF: usize = 0x170;
+/// 层 4 汇总旗槽 `[top+0x870]`。
+pub const SUMMARY_FLAG_OFF: usize = 0x870;
+/// 层数组池名（0x6fb7d550=`.PAVFRAMEPRIORITY@@`；邻域 0x6fb7cd20=
+/// SIMPLEFRAMENODE／0x6fb7d530=RENDERBATCHENTRY）。
+pub const LAYER_POOL_NAME_VA: u32 = 0x6fb7_d550;
+
+/// 层槽 24B 六域布局（`域名 → 槽内偏移`；S1.14 槽 ctor 六 dword 清零）。
+pub const LAYER_SLOT_DOMAINS: [(&str, usize); 6] = [
+    ("块容量", 0x00),
+    ("提交", 0x04),
+    ("数据指针", 0x08),
+    ("粒度", 0x0c),
+    ("计数", 0x10),
+    ("预留", 0x14),
+];
+/// 层槽字节数（ctor 实参 size=0x18；层步＝[`LAYER_SLOT_STRIDE`] 同值）。
+pub const LAYER_SLOT_BYTES: usize = 24;
+
+/// 粒度缺省体（21 条，sha16 `c952debb0f6edf11`；S1.44）。
+pub const LAYER_GRANULARITY_BODY_VA: u32 = 0x6f0b_70e0;
+/// 粒度封顶值（n≥0x40 → 0x40 并写回槽粒度域）。
+pub const LAYER_GRANULARITY_CAP: u32 = 0x40;
+/// 扩容预留步（站 0x6f0b768a `add edi,8`）。
+pub const RESERVE_EXPAND_STEP: u32 = 8;
+/// 缩容步（[`LAYER_REMOVE_BODY_VA`] 内 −8＝对称扩容；S3.35）。
+pub const RESERVE_SHRINK_STEP: u32 = 8;
+/// 重分配体（52 条，sha16 `9499ce47374c156f`；Storm!405 重分配→失败兜底
+/// 401＋拷贝＋403；站 0x6f0b76bd）。
+pub const LAYER_REALLOC_BODY_VA: u32 = 0x6f0b_8280;
+/// 入队排序键读站（0x6f0b767c `mov ebx,[ebx+4]`＝节点 +4 优先级）。
+pub const ENQUEUE_KEY_SITE: u32 = 0x6f0b_767c;
+/// 入队有序比较站（0x6f0b76d6 `cmp ebx,[eax+4]`）。
+pub const ENQUEUE_CMP_SITE: u32 = 0x6f0b_76d6;
+/// 严格大于定位站（0x6f0b76d9 `ja`＝无序比较：新键>现存键即定位其前、
+/// 相等不定位＝登记序稳定——层内**降序**；emu E1.2 40 序列 1751 步定谳，
+/// 手推「升序」被推翻）。
+pub const ENQUEUE_JA_SITE: u32 = 0x6f0b_76d9;
+
+/// 向下取 2 的幂（[`LAYER_GRANULARITY_BODY_VA`] 否则臂；最小 1）。
+/// n==0 → 0（emu E1.1 80 点未覆盖边＝显式，不产值）。
+pub fn granularity_floor_pow2(n: u32) -> u32 {
+    if n == 0 {
+        return 0;
+    }
+    1 << (31 - n.leading_zeros())
+}
+
+/// 块容量圆整（`roundup(reserve, gran)`）。
+pub fn round_up(value: u32, gran: u32) -> u32 {
+    if gran == 0 {
+        return value;
+    }
+    value.div_ceil(gran) * gran
+}
+
+/// 有状态层槽（六域镜像；`data`＝数据指针域宿主侧镜像，8B 节点
+/// `{+0 frame, +4 优先级}` 存储序＝遍历序）。
+///
+/// 界内细化沿留显式：`committed` 域在粒度非 8 整除预留带与缩容抖动窗的
+/// 更新边＝emu E1 未钉（E1.3 末态钉 (72,72,新块,8,66,72) 恒成立）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LayerSlotState {
+    /// +0 块容量。
+    pub block_capacity: u32,
+    /// +4 提交（当前已分配元素数）。
+    pub committed: u32,
+    /// +0xc 粒度（域零 ⇒ 缺省体可调并写回）。
+    pub granularity: u32,
+    /// +0x10 计数。
+    pub count: u32,
+    /// +0x14 预留。
+    pub reserved: u32,
+    /// +8 数据指针域宿主镜像（节点存储序）。
+    pub data: Vec<(u32, i32)>,
+    /// 重分配事件计数（[`LAYER_REALLOC_BODY_VA`] 换数据块次数）。
+    pub reallocs: usize,
+}
+
+impl LayerSlotState {
+    /// 入队（[`LAYER_ENQUEUE_VA`] 逐式）：`count==committed` 时扩容带
+    /// （预留 +8 → 粒度域零则缺省体算并写回 → 块容量 roundup → 越块容量
+    /// 才重分配＝E1.3 64→72 越块容量 64→圆整 72 恰一次换块）→ 无序降序
+    /// 稳定插入（比较按 32 位无序 `ja`＝[`ENQUEUE_JA_SITE`]，节点键＝
+    /// 登记体已解析值）→ 计数自增。
+    pub fn enqueue(&mut self, frame: u32, priority: i32) {
+        if self.count == self.committed {
+            self.reserved += RESERVE_EXPAND_STEP;
+            if self.granularity == 0 {
+                self.granularity = granularity_default(self.reserved);
+            }
+            let needed = round_up(self.reserved, self.granularity);
+            if needed > self.block_capacity {
+                self.block_capacity = needed;
+                self.reallocs += 1; // FUN_6f0b8280 换数据块
+            }
+            self.committed = needed.min(self.block_capacity);
+        }
+        let key = priority as u32;
+        let mut pos = 0usize;
+        while pos < self.data.len() && !(key > self.data[pos].1 as u32) {
+            pos += 1;
+        }
+        self.data.insert(pos, (frame, priority));
+        self.count += 1;
+    }
+
+    /// 按下标移除（[`LAYER_REMOVE_BODY_VA`] 逐式）：下移环（`Vec::remove`
+    /// 同序）＋计数自减＋预留 −8（对称扩容）＋缩容重分配（roundup<
+    /// committed 才换块；缩容抖动窗＝emu 未钉边显式沿留）。
+    pub fn remove_at(&mut self, idx: usize) -> (u32, i32) {
+        let node = self.data.remove(idx);
+        self.count = self.count.saturating_sub(1);
+        if self.reserved >= RESERVE_SHRINK_STEP {
+            self.reserved -= RESERVE_SHRINK_STEP;
+        }
+        if self.granularity != 0 {
+            let needed = round_up(self.reserved, self.granularity);
+            if needed < self.committed {
+                self.block_capacity = needed;
+                self.committed = needed;
+                self.reallocs += 1;
+            }
+        }
+        node
+    }
+
+    /// 按 frame 线性查首匹配下标（出队体 0x6f0b8ab2 比较站语义；未登记 ⇒
+    /// None＝零副作用）。
+    pub fn index_of_frame(&self, frame: u32) -> Option<usize> {
+        self.data.iter().position(|n| n.0 == frame)
+    }
+}
+
+/// 粒度缺省算式（[`LAYER_GRANULARITY_BODY_VA`] 逐式；粒度域零才被调，
+/// 算得值写回域——E1.3 末态粒度 8<0x40 仍在域＝两臂皆写回的机械证据）。
+pub fn granularity_default(reserve: u32) -> u32 {
+    if reserve >= LAYER_GRANULARITY_CAP {
+        LAYER_GRANULARITY_CAP
+    } else {
+        granularity_floor_pow2(reserve)
+    }
+}
+
+// ─────────────────────────
+// EV10 §A/§C CSimpleTop 状态镜像与出队全链（C-EV10-2 前半；emu E2）
+// ─────────────────────────
+
+/// 出队体（60 条 ret 8，sha16 `37ef589ca53cc57a`；S3.19）。
+pub const LAYER_DEQUEUE_VA: u32 = 0x6f0b_8a80;
+/// 按下标移除体（57 条，sha16 `465aa72b33d47ec1`；下移环＋计数自减＋预留
+/// −8＋重分配；E8 站恰 1＝出队体）。
+pub const LAYER_REMOVE_BODY_VA: u32 = 0x6f0b_86a0;
+/// 出队取旧计数站（0x6f0b8a8e `[ecx+eax*8+0x884]`＝层步 24 的计数域）。
+pub const DEQUEUE_COUNT_SITE: u32 = 0x6f0b_8a8e;
+/// 出队取层数据指针站（0x6f0b8aa3 `[edx+0x87c]`）。
+pub const DEQUEUE_DATA_SITE: u32 = 0x6f0b_8aa3;
+/// 出队线性查首匹配比较站（0x6f0b8ab2 `cmp [ebx],ecx`＝node.frame）。
+pub const DEQUEUE_FIND_SITE: u32 = 0x6f0b_8ab2;
+/// 出队移除调用站（0x6f0b8ace；接收者＝层槽 lea ecx,[edx+0x874]）。
+pub const DEQUEUE_REMOVE_SITE: u32 = 0x6f0b_8ace;
+/// 节点释放名串（0x6f950b70=`delete`）与 Storm!403 释放站（0x6f0b8add）。
+pub const DEALLOC_NAME_VA: u32 = 0x6f95_0b70;
+pub const DEALLOC_SITE: u32 = 0x6f0b_8add;
+/// 出队捕获帧判读站（0x6f0b8ae8 `cmp ecx,[ebx+0x16c]`）。
+pub const DEQUEUE_CAPTURED_CMP_SITE: u32 = 0x6f0b_8ae8;
+/// 出队捕获帧 slot24 通知站（0x6f0b8af2 `[eax+0x60]`）。
+pub const DEQUEUE_CAPTURED_NOTIFY_SITE: u32 = 0x6f0b_8af2;
+/// 出队清捕获帧站（0x6f0b8af5）。
+pub const DEQUEUE_CAPTURED_CLEAR_SITE: u32 = 0x6f0b_8af5;
+/// 出队末节点判站（0x6f0b8aff 下标<旧计数／0x6f0b8b03 旧计数==1）。
+pub const DEQUEUE_LAST_CHECK_SITE: u32 = 0x6f0b_8aff;
+pub const DEQUEUE_LAST_COUNT_SITE: u32 = 0x6f0b_8b03;
+/// 出队末节点注销层站（0x6f0b8b0d `call FUN_6f0b73b0`）。
+pub const DEQUEUE_DEACTIVATE_SITE: u32 = 0x6f0b_8b0d;
+
+/// CSimpleTop 状态镜像（层槽×4＋捕获帧／拖拽帧／汇总旗＋布防登记）。
+///
+/// 捕获/拖拽/汇总三域偏移＝[`HIT_FRAME_OFF`]/[`DRAG_FRAME_OFF`]/
+/// [`SUMMARY_FLAG_OFF`]；`armed`＝布防原语登记序（`(调度 id, 回调体 VA)`）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SimpleTopState {
+    pub layers: [LayerSlotState; 4],
+    pub captured_frame: Option<u32>,
+    pub drag_frame: Option<u32>,
+    pub summary_flag: bool,
+    pub armed: Vec<(u32, u32)>,
+    /// 注销登记（`(调度 id, 回调体 VA)`；E3.7/E3.8 形）。
+    pub disarmed: Vec<(u32, u32)>,
+}
+
+/// 出队可观察面（E2.3–E2.6 断言域）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DequeueOutcome {
+    /// 首匹配命中并移除。
+    pub removed: bool,
+    /// 节点 Storm!403 释放（'delete'）。
+    pub node_freed: bool,
+    /// 被删帧==捕获帧 ⇒ 其 slot24 通知恰 1（E2.4）。
+    pub captured_notified: Option<u32>,
+    /// 捕获帧槽清零。
+    pub captured_cleared: bool,
+    /// 删后旧计数==1 ⇒ 注销层（[`LAYER_DEACTIVATE_VA`]）恰 1（E2.5）。
+    pub layer_deactivated: Option<u32>,
+}
+
+/// 出队全链（[`LAYER_DEQUEUE_VA`] 逐式；`layer`∈0..4）：按 frame 线性查
+/// 首匹配→[`LAYER_REMOVE_BODY_VA`] 移除→节点释放→被删帧==捕获帧
+/// `[top+0x16c]` ⇒ slot24 通知＋清零→删后旧计数==1 ⇒ [`layer_deactivate`]
+/// 注销层；未登记帧/空层＝零副作用（E2.6）。
+pub fn layer_dequeue(top: &mut SimpleTopState, frame: u32, layer: u8) -> DequeueOutcome {
+    let mut out = DequeueOutcome::default();
+    let old_count = top.layers[layer as usize].count;
+    let idx = match top.layers[layer as usize].index_of_frame(frame) {
+        Some(i) => i,
+        None => return out, // 未登记帧/空层＝零分配零释放零注销
+    };
+    let _node = top.layers[layer as usize].remove_at(idx);
+    out.removed = true;
+    out.node_freed = true;
+    if top.captured_frame == Some(frame) {
+        out.captured_notified = Some(frame); // slot24（0x6f0b8af2）
+        top.captured_frame = None; // 0x6f0b8af5 清零
+        out.captured_cleared = true;
+    }
+    if old_count == 1 {
+        // 0x6f0b8b03 旧计数==1 ⇒ 0x6f0b8b0d 注销层。
+        layer_deactivate(top, layer as u32);
+        out.layer_deactivated = Some(layer as u32);
+    }
+    out
+}
+
+// ─────────────────────────
+// EV10 §B 激活＝调度布防与调度 id↔事件键（C-EV10-2 后半；S2＋emu E3）
+// ─────────────────────────
+
+/// 激活体条数（91 条，四臂各 ret 4；跳表 [`ACTIVATE_JUMP_TABLE_VA`]；S2.1）。
+pub const LAYER_ACTIVATE_FULL_INSTR: usize = 91;
+/// 注销体条数（83 条，四臂各 ret 4；跳表 [`DEACTIVATE_JUMP_TABLE_VA`]；S2.2）。
+pub const LAYER_DEACTIVATE_INSTR: usize = 83;
+/// 激活臂跳表（0x6f0b75f0；层 0..3 臂入口）。
+pub const ACTIVATE_JUMP_TABLE_VA: u32 = 0x6f0b_75f0;
+pub const ACTIVATE_LAYER_ARMS: [u32; 4] = [0x6f0b_751c, 0x6f0b_7539, 0x6f0b_7586, 0x6f0b_75d3];
+/// 注销臂跳表（0x6f0b74b0；对偶）。
+pub const DEACTIVATE_JUMP_TABLE_VA: u32 = 0x6f0b_74b0;
+pub const DEACTIVATE_LAYER_ARMS: [u32; 4] = [0x6f0b_740c, 0x6f0b_7423, 0x6f0b_745e, 0x6f0b_7499];
+/// 布防原语（实参形 `(id, cb, ctx=top, 周期 1.0f)`；S2.13）。
+pub const ARM_PRIMITIVE_VA: u32 = 0x6f05_7a90;
+/// 对偶注销原语（实参形 `(id, cb, top, −1)`；S2.14）。
+pub const DISARM_PRIMITIVE_VA: u32 = 0x6f05_8060;
+/// 布防周期位型（1.0f＝`0x3f800000`；E3.1–E3.4 栈参）。
+pub const ARM_PERIOD_BITS: u32 = 0x3f80_0000;
+/// 层 4 特判站（0x6f0b74c9 `cmp eax,4`）。
+pub const ACTIVATE_LAYER4_CMP_SITE: u32 = 0x6f0b_74c9;
+/// 层 4 汇总旗判站（0x6f0b74ce `[ebx+0x870]`）／置旗站（0x6f0b74fd）。
+pub const ACTIVATE_SUMMARY_FLAG_SITE: u32 = 0x6f0b_74ce;
+pub const ACTIVATE_SET_SUMMARY_SITE: u32 = 0x6f0b_74fd;
+/// 层 4 环基址站（0x6f0b74df `[ebx+0x884]`＝四槽计数域）／环步站
+/// （0x6f0b74f3 `add edi,0x18`）。
+pub const ACTIVATE_L4_LOOP_BASE_SITE: u32 = 0x6f0b_74df;
+pub const ACTIVATE_L4_LOOP_STEP_SITE: u32 = 0x6f0b_74f3;
+/// 注销清汇总旗站（0x6f0b73ed）。
+pub const DEACTIVATE_CLEAR_SUMMARY_SITE: u32 = 0x6f0b_73ed;
+/// 布防八站表（`(层, 调度 id, 回调体 VA)`；布防站序＝S2.5–S2.12＝
+/// emu E3.1–E3.4 观察序：层1＝(8,9,0xa)／层2＝(0xc,0xb,0xe)）。
+pub const LAYER_ARM_STATIONS: [(u8, u32, u32); 8] = [
+    (0, 0x1, 0x6f0b_79a0),
+    (1, 0x8, 0x6f0b_7a50),
+    (1, 0x9, 0x6f0b_7bd0),
+    (1, 0xa, 0x6f0b_7b10),
+    (2, 0xc, 0x6f0b_7fd0),
+    (2, 0xb, 0x6f0b_7f40),
+    (2, 0xe, 0x6f0b_80d0),
+    (3, 0x10, 0x6f0b_8160),
+];
+/// 布防/对偶注销站址表（`(层, id, cb, 激活布防站, 注销站)`；S2.5–S2.12）。
+pub const LAYER_ARM_STATION_SITES: [(u8, u32, u32, u32, u32); 8] = [
+    (0, 0x1, 0x6f0b_79a0, 0x6f0b_752f, 0x6f0b_7419),
+    (1, 0x8, 0x6f0b_7a50, 0x6f0b_754c, 0x6f0b_7430),
+    (1, 0x9, 0x6f0b_7bd0, 0x6f0b_7564, 0x6f0b_7442),
+    (1, 0xa, 0x6f0b_7b10, 0x6f0b_757c, 0x6f0b_7454),
+    (2, 0xc, 0x6f0b_7fd0, 0x6f0b_7599, 0x6f0b_746b),
+    (2, 0xb, 0x6f0b_7f40, 0x6f0b_75b1, 0x6f0b_747d),
+    (2, 0xe, 0x6f0b_80d0, 0x6f0b_75c9, 0x6f0b_748f),
+    (3, 0x10, 0x6f0b_8160, 0x6f0b_75e6, 0x6f0b_74a6),
+];
+
+/// 某层布防站清单（布防站序；[`LAYER_ARM_STATIONS`] 过滤）。
+pub fn arm_stations_of_layer(layer: u32) -> Vec<(u32, u32)> {
+    LAYER_ARM_STATIONS
+        .iter()
+        .filter(|(l, _, _)| *l as u32 == layer)
+        .map(|&(_, id, cb)| (id, cb))
+        .collect()
+}
+
+/// 激活（[`LAYER_ACTIVATE_VA`]＝FUN_6f0b74c0 逐式）：层<4 ⇒ 布防站序登记；
+/// 层 4 汇总臂＝旗已置 ⇒ 零布防（E3.5）、旗清 ⇒ 逐非空层布防＋置旗
+/// （E3.6，层 0..3 序各 [`arm_stations_of_layer`]）。
+pub fn layer_activate(top: &mut SimpleTopState, layer: u32) -> Vec<(u32, u32)> {
+    if layer == 4 {
+        if top.summary_flag {
+            return Vec::new(); // 汇总旗已置 ⇒ 零布防
+        }
+        let mut armed = Vec::new();
+        for l in 0..4u32 {
+            if top.layers[l as usize].count > 0 {
+                armed.extend(arm_stations_of_layer(l));
+            }
+        }
+        top.summary_flag = true; // 0x6f0b74fd 置旗
+        top.armed.extend(armed.iter().copied());
+        return armed;
+    }
+    let armed = arm_stations_of_layer(layer);
+    top.armed.extend(armed.iter().copied());
+    armed
+}
+
+/// 注销（[`LAYER_DEACTIVATE_VA`]＝FUN_6f0b73b0 对偶逐式）：层<4 ⇒ 站序对偶
+/// 注销登记（实参形 −1）；层 4 ⇒ 逐非空层对偶注销＋清旗（E3.7/E3.8）。
+pub fn layer_deactivate(top: &mut SimpleTopState, layer: u32) -> Vec<(u32, u32)> {
+    if layer == 4 {
+        let mut disarmed = Vec::new();
+        for l in 0..4u32 {
+            if top.layers[l as usize].count > 0 {
+                disarmed.extend(arm_stations_of_layer(l));
+            }
+        }
+        top.summary_flag = false; // 0x6f0b73ed 清旗
+        top.disarmed.extend(disarmed.iter().copied());
+        return disarmed;
+    }
+    let disarmed = arm_stations_of_layer(layer);
+    top.disarmed.extend(disarmed.iter().copied());
+    disarmed
+}
+
+/// 调度安装器→（事件键，调度 id）全表（十三安装器 0x6f0590c0..0x6f059480
+/// 指令级复读＝S2.23；E-0164/E-0170⑤ 键域在档、id 列 EV10 新增）。
+pub const SCHEDULER_INSTALLERS: [(u32, u32, u32); 13] = [
+    (0x6f05_90c0, 0x4006_0067, 0x1),
+    (0x6f05_9110, 0x4006_0068, 0x1b),
+    (0x6f05_9160, 0x4006_0064, 0x8),
+    (0x6f05_91b0, 0x4006_0065, 0xa),
+    (0x6f05_9200, 0x4006_0066, 0x9),
+    (0x6f05_9250, 0x4005_00c8, 0xb),
+    (0x6f05_92a0, 0x4005_00cc, 0xf),
+    (0x6f05_92f0, 0x4005_00ca, 0xc),
+    (0x6f05_9340, 0x4005_00cb, 0xd),
+    (0x6f05_9390, 0x4005_00c9, 0xe),
+    (0x6f05_93e0, 0x4005_00cd, 0x10),
+    (0x6f05_9430, 0x4004_0065, 0x2),
+    (0x6f05_9480, 0x4004_0064, 0x1c),
+];
+
+/// 调度 id→安装键（[`SCHEDULER_INSTALLERS`] 查表；层布防八 id 键全等＝
+/// S2.24）。
+pub fn scheduler_key_for_id(id: u32) -> Option<u32> {
+    SCHEDULER_INSTALLERS
+        .iter()
+        .find(|(_, _, i)| *i == id)
+        .map(|&(_, k, _)| k)
+}
+
+// ─────────────────────────
+// EV10 §C 八回调遍历消费体（C-EV10-3；S3＋emu E4）
+// ─────────────────────────
+
+/// 合成事件类虚表（S3.1：`0x6f95655c`=CCharEvent／`0x6f956550`=CKeyEvent／
+/// `0x6f956574`=CMouseEvent（拷贝 ctor [`MOUSE_COPY_CTOR_VA`] 写表））。
+pub const CHAR_EVENT_VT: u32 = 0x6f95_655c;
+pub const KEY_EVENT_VT: u32 = 0x6f95_6550;
+pub const MOUSE_EVENT_VT: u32 = 0x6f95_6574;
+/// 鼠标拷贝 ctor（＝[`TREE_WALK_PREPROCESS_VA`] 同体；E-0313 FHDRV-EV5④
+/// 互逆常数同体消费）。
+pub const MOUSE_COPY_CTOR_VA: u32 = 0x6f05_8560;
+/// 拷贝产物字节数（0x34B＝emu E4.8 真产物）。
+pub const MOUSE_EVENT_BYTES: usize = 0x34b;
+/// 源坐标缩放常数位型与 VA（`[0x6f97b49c]=0x3f4ccccd`=0.8f／
+/// `[0x6f97b498]=0x3f19999a`=0.6f；E-0313 在档字节钉，施加于源 +0x14/+0x18）。
+pub const MOUSE_COORD_SCALE_X_BITS: u32 = 0x3f4c_cccd;
+pub const MOUSE_COORD_SCALE_Y_BITS: u32 = 0x3f19_999a;
+pub const MOUSE_COORD_SCALE_X_VA: u32 = 0x6f97_b49c;
+pub const MOUSE_COORD_SCALE_Y_VA: u32 = 0x6f97_b498;
+/// 源事件 36B 存档槽字节数（`[top+0x8d4..0x8f4]`；＝[`EVENT_COPY_OFF`] 同槽）。
+pub const TREE_ARCHIVE_BYTES: usize = 36;
+
+/// 事件类（[`LAYER_CALLBACKS`] 规范域）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventClass {
+    /// 层0：CCharEvent 合成（源前三 dword）。
+    Char,
+    /// 层1：CKeyEvent 合成（源前四 dword）。
+    Key,
+    /// 层2：树走查布防侧（36B 存档＋捕获帧换座）。
+    TreeWalk,
+    /// 层2：捕获帧布防臂（slot20）。
+    CaptureArm,
+    /// 层2：拖拽释放臂（slot21）。
+    DragRelease,
+    /// 层3：CMouseEvent 拷贝（0x34B＋键改写＋坐标缩放）。
+    Mouse,
+}
+
+/// 八回调规范（层／体 VA／条数／帧侧虚槽偏移／事件键／事件类；条数＝
+/// S3.2–S3.9 钉、虚槽＝S3.11–S3.18 站 `call [eax+off]`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LayerCallbackSpec {
+    pub layer: u8,
+    pub body_va: u32,
+    pub instr: usize,
+    pub slot_vt_off: usize,
+    pub key: u32,
+    pub event: EventClass,
+}
+
+/// 八回调全表（布防站序）。
+pub const LAYER_CALLBACKS: [LayerCallbackSpec; 8] = [
+    LayerCallbackSpec {
+        layer: 0,
+        body_va: 0x6f0b_79a0,
+        instr: 62,
+        slot_vt_off: 0x40,
+        key: 0x4006_0067,
+        event: EventClass::Char,
+    },
+    LayerCallbackSpec {
+        layer: 1,
+        body_va: 0x6f0b_7a50,
+        instr: 65,
+        slot_vt_off: 0x44,
+        key: 0x4006_0064,
+        event: EventClass::Key,
+    },
+    LayerCallbackSpec {
+        layer: 1,
+        body_va: 0x6f0b_7b10,
+        instr: 65,
+        slot_vt_off: 0x48,
+        key: 0x4006_0065,
+        event: EventClass::Key,
+    },
+    LayerCallbackSpec {
+        layer: 1,
+        body_va: 0x6f0b_7bd0,
+        instr: 65,
+        slot_vt_off: 0x4c,
+        key: 0x4006_0066,
+        event: EventClass::Key,
+    },
+    LayerCallbackSpec {
+        layer: 2,
+        body_va: 0x6f0b_7fd0,
+        instr: 85,
+        slot_vt_off: 0x38,
+        key: 0x4005_00ca,
+        event: EventClass::TreeWalk,
+    },
+    LayerCallbackSpec {
+        layer: 2,
+        body_va: 0x6f0b_7f40,
+        instr: 48,
+        slot_vt_off: 0x50,
+        key: 0x4005_00c8,
+        event: EventClass::CaptureArm,
+    },
+    LayerCallbackSpec {
+        layer: 2,
+        body_va: 0x6f0b_80d0,
+        instr: 48,
+        slot_vt_off: 0x54,
+        key: 0x4005_00c9,
+        event: EventClass::DragRelease,
+    },
+    LayerCallbackSpec {
+        layer: 3,
+        body_va: 0x6f0b_8160,
+        instr: 56,
+        slot_vt_off: 0x58,
+        key: 0x4005_00cd,
+        event: EventClass::Mouse,
+    },
+];
+
+/// 层0 合成 CCharEvent（0x20B 头域；E4.1 逐域）：`+0` vt／`+4` 0／`+8` 键
+/// 0x40060067／`+0xc` 0／`+0x10..+0x20`＝源事件前三 dword。
+pub fn synth_char_event(source: &[u32; 3]) -> [u32; 8] {
+    [
+        CHAR_EVENT_VT,
+        0,
+        0x4006_0067,
+        0,
+        source[0],
+        source[1],
+        source[2],
+        0,
+    ]
+}
+
+/// 层1 合成 CKeyEvent（0x24B 头域；E4.5–E4.7 逐域）：`+0` vt／`+4` 0／
+/// `+8` 键／`+0xc` 0／`+0x10..+0x24`＝源前四 dword。
+pub fn synth_key_event(key: u32, source: &[u32; 4]) -> [u32; 10] {
+    [
+        KEY_EVENT_VT,
+        0,
+        key,
+        0,
+        source[0],
+        source[1],
+        source[2],
+        source[3],
+        0,
+        0,
+    ]
+}
+
+/// CMouseEvent 拷贝（[`MOUSE_COPY_CTOR_VA`] 真产物 0x34B；`source`＝源事件
+/// 字节 ≥[`MOUSE_EVENT_BYTES`]，不足 ⇒ None＝引擎界内读取、产品不越界
+/// 产值）。头域重建（E4.8 逐域）：`+0` vt／`+4` 0／`+8` 键改写 0x400500cd／
+/// `+0xc` 0／`+0x10..+0x24`＝**源头 5 dword**（源 `+0x0..+0x14` 平移）／
+/// `+0x24`/`+0x28`＝源 `+0x14`/`+0x18` ×(0.8f,0.6f)（f32 位型施加；位级
+/// 权威＝emu E4.8 模型逐字节相等在档）／`+0x2c/+0x30`＝源 `+0x1c/+0x20`
+/// 平移／尾段 `+0x34..`＝源 `+0x34..` 平拷。
+pub fn mouse_copy_event(key: u32, source: &[u8]) -> Option<Vec<u8>> {
+    if source.len() < MOUSE_EVENT_BYTES {
+        return None;
+    }
+    let mut out = vec![0u8; MOUSE_EVENT_BYTES];
+    out[0..4].copy_from_slice(&MOUSE_EVENT_VT.to_le_bytes());
+    out[8..12].copy_from_slice(&key.to_le_bytes());
+    out[0x10..0x24].copy_from_slice(&source[0x00..0x14]);
+    let sx = f32::from_bits(MOUSE_COORD_SCALE_X_BITS);
+    let sy = f32::from_bits(MOUSE_COORD_SCALE_Y_BITS);
+    let ox = f32::from_le_bytes(source[0x14..0x18].try_into().ok()?);
+    let oy = f32::from_le_bytes(source[0x18..0x1c].try_into().ok()?);
+    out[0x24..0x28].copy_from_slice(&(ox * sx).to_le_bytes());
+    out[0x28..0x2c].copy_from_slice(&(oy * sy).to_le_bytes());
+    out[0x2c..0x34].copy_from_slice(&source[0x1c..0x24]);
+    out[0x34..].copy_from_slice(&source[0x34..]);
+    Some(out)
+}
+
+/// 层槽遍历回调（层0/1/3 形；[`LAYER_CALLBACKS`] 规范；E4.1–E4.8）：按
+/// 槽存储序逐帧调 `handler`（帧侧 `call [vt+slot]` 注入口），**首非零
+/// 断链**；返回 `!handled`（`sete al`：有处理返 0／全零或空层返 1）。
+pub fn layer_traverse(slot: &LayerSlotState, mut handler: impl FnMut(u32) -> u32) -> u32 {
+    let mut handled = false;
+    for node in &slot.data {
+        if handler(node.0) != 0 {
+            handled = true;
+            break;
+        }
+    }
+    if handled {
+        0
+    } else {
+        1
+    }
+}
+
+/// 捕获帧布防臂（FUN_6f0b7f40 逐式；E4.12–E4.14）：捕获帧存在 ∧ 无拖拽帧
+/// ⇒ 捕获帧 slot20（键 0x400500c8）→ `[top+0x170]`=捕获帧、返 0；拖拽帧
+/// 已存在 ⇒ 零调用返 1；无捕获帧 ⇒ 零调用返 1。
+pub fn capture_arm_step(top: &mut SimpleTopState, handler: impl FnOnce(u32) -> u32) -> u32 {
+    match (top.captured_frame, top.drag_frame) {
+        (Some(cap), None) => {
+            let _ = handler(cap);
+            top.drag_frame = Some(cap);
+            0
+        }
+        _ => 1,
+    }
+}
+
+/// 拖拽释放臂（FUN_6f0b80d0 逐式；E4.15–E4.16）：拖拽帧存在 ⇒ 其 slot21
+/// （键 0x400500c9）→ `[top+0x170]` 清零、返 0；空 ⇒ 零调用返 1。
+pub fn drag_release_step(top: &mut SimpleTopState, handler: impl FnOnce(u32) -> u32) -> u32 {
+    match top.drag_frame.take() {
+        Some(drag) => {
+            let _ = handler(drag);
+            0
+        }
+        None => 1,
+    }
+}
+
+// ─────────────────────────
+// EV10 §C 帧侧进出层与 slot25/26 成对（S3.37–S3.46）
+// ─────────────────────────
+
+/// 帧进层（FUN_6f0b95d0 22 条 ret 8；S3.38）：位 `[frame+0x8c]` 未置 ∧
+/// 已挂 top `[frame+0x94]` → 登记（[`LAYER_QUEUE_BODY_VA`]）→ 置位。
+pub const FRAME_ENTER_LAYER_VA: u32 = 0x6f0b_95d0;
+/// 帧离层（FUN_6f0b9570 22 条 ret 4 对偶出队清位；S3.39）。
+pub const FRAME_LEAVE_LAYER_VA: u32 = 0x6f0b_9570;
+/// 帧层兴趣位槽 `[frame+0x8c]`（＝[`TRIGGER_SLOT_LAYERS_OFF`] 同槽）。
+pub const FRAME_LAYER_BITS_OFF: usize = 0x8c;
+/// 挂接旗槽 `[frame+0x94]`（＝[`TRIGGER_SLOT_GATE94_OFF`] 同槽）。
+pub const FRAME_ATTACHED_OFF: usize = 0x94;
+/// 帧侧进出层 E8 宿主站（S3.41 在档 8 处；业务语义＝EV10 移交沿留）。
+pub const FRAME_LAYER_HOST_SITES: [u32; 8] = [
+    0x6f0b_b38d,
+    0x6f0c_18b0,
+    0x6f37_ec52,
+    0x6f38_0e3f,
+    0x6f38_0f19,
+    0x6f38_3d92,
+    0x6f38_4d22,
+    0x6f39_221d,
+];
+
+/// 帧层位域（[`FRAME_LAYER_BITS_OFF`]/[`FRAME_ATTACHED_OFF`] 宿主侧镜像）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FrameLayerBits {
+    pub layer_bits: u32,
+    pub attached: bool,
+}
+
+/// 帧进层（真值＝已登记）；未挂 top／位已置 ⇒ 零副作用返 false。
+pub fn frame_enter_layer(frame: &mut FrameLayerBits, layer: u8, register: impl FnOnce()) -> bool {
+    if frame.attached && frame.layer_bits & (1 << layer) == 0 {
+        register();
+        frame.layer_bits |= 1 << layer;
+        true
+    } else {
+        false
+    }
+}
+
+/// 帧离层（真值＝已出队清位）；未挂 top／位未置 ⇒ 零副作用返 false。
+pub fn frame_leave_layer(frame: &mut FrameLayerBits, layer: u8, dequeue: impl FnOnce()) -> bool {
+    if frame.attached && frame.layer_bits & (1 << layer) != 0 {
+        dequeue();
+        frame.layer_bits &= !(1 << layer);
+        true
+    } else {
+        false
+    }
+}
+
+/// 摘离 top 槽体 slot25（FUN_6f0b96b0 42 条两出口各 ret，sha16
+/// `d0319f4719c0c0a3`；四层位环出队→[`DETACH_CHILD_HELPER_VA`] 摘子对象→
+/// slot12→挂接旗清零→子帧 slot25 级联→恒返 1；slot25 E8 零站＝S3.44）。
+pub const DETACH_TOP_BODY_VA: u32 = 0x6f0b_96b0;
+pub const DETACH_TOP_INSTR: usize = 42;
+/// 摘子对象体（调用站钉＝EV10 移交沿留：体级未转录）。
+pub const DETACH_CHILD_HELPER_VA: u32 = 0x6f0b_8980;
+/// slot25 虚槽偏移（`[vt+0x64]`；52 表与 slot26 成对＝S3.45）。
+pub const SLOT25_VT_OFF: usize = 0x64;
+/// slot25/slot26 成对计数（52 张 RTTI 具名虚表 `[vt+0x64]`=
+/// [`DETACH_TOP_BODY_VA`] ∧ `[vt+0x68]`=[`TRIGGER_SLOT_BODY_VA`]＝S3.45；
+/// ＝[`SIMPLE_FRAME_SLOT26_VTS`] 同集）。
+pub const SLOT25_26_PAIRED_VT_COUNT: usize = 52;
+/// 新捕获帧通知虚槽（slot23＝`[vt+0x5c]`；树走查换座站 0x6f0b80a8）。
+pub const NEW_CAPTURED_NOTIFY_VT_OFF: usize = 0x5c;
+/// CSimpleFrame 关停体（0x6f0b8f30；写表 [`SHUTDOWN_FRAME_VT`]=
+/// `.?AVCSimpleFrame@@`→四层位环出队→摘子对象→摘 +0x178 链→
+/// `[frame+0x68]`=0；S3.46）。
+pub const SIMPLE_FRAME_SHUTDOWN_BODY_VA: u32 = 0x6f0b_8f30;
+pub const SHUTDOWN_FRAME_VT: u32 = 0x6f95_c8a4;
+pub const SHUTDOWN_CHAIN_OFF: usize = 0x178;
+pub const SHUTDOWN_ENABLED_OFF: usize = 0x68;
+/// 挂 top 槽体（FUN_6f0ba100）挂接旗写站（0x6f0ba164 `[frame+0x94]=1`）；
+/// 四层位环登记站＝[`TRIGGER_SLOT_LAYER_CALL_SITE`] 同站 0x6f0ba141。
+pub const ATTACH_FLAG_SITE: u32 = 0x6f0b_a164;
+
+/// 挂 top 体逐式（S3.42）：四层位环逐位以优先级 −1 重登记→挂接旗
+/// `[frame+0x94]`=1。体条数两读并存：EV9 e0333j 形 [`TRIGGER_SLOT_INSTR`]
+/// =52／EV10 e0333k S3.42 形 n=34（sha16 `a5027005040ef64d`）＝回扫边界
+/// 判据差异，勘误候选归归属窗（两读并存不互删）。
+pub const ATTACH_TOP_BODY_INSTR_E0333K: usize = 34;
+pub const ATTACH_TOP_BODY_SHA16_E0333K: &str = "a5027005040ef64d";

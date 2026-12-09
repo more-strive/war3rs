@@ -1413,7 +1413,11 @@ fn h6_loader_negative_conclusion() {
     assert_eq!(fc::SIZE_PRIMITIVE_VAS, [0x6f0b_d7c0, 0x6f0b_d960]);
     assert_eq!(fc::ANCHOR_PRIMITIVE_VA, 0x6f0b_d8a0);
     assert!(fc::DEFAULT_LOADER_NO_ANCHOR_NOTE.contains("无锚语义"));
-    assert!(fc::DEFAULT_LOADER_NO_ANCHOR_NOTE.contains("父挂接/走查域"));
+    // 「顶中居中机制面」沿留已由 EV10（C-EV10-5）定谳闭合＝顶右锚定证否
+    // 顶中（e0333k S6.57；HUD-EV10-W 窗随证翻面——旧向量断「父挂接/走查
+    // 域＝沿留」，现断定谳承载）。
+    assert!(fc::DEFAULT_LOADER_NO_ANCHOR_NOTE.contains("EV10 定谳闭合"));
+    assert!(fc::DEFAULT_LOADER_NO_ANCHOR_NOTE.contains("右上角钉定"));
     // finder① 缺省表非全零已钉条目（K18 修承载）。
     assert_eq!(fc::DEFAULT_TABLE_FINDER1_VA, 0x6fb6_6230);
     assert_eq!(

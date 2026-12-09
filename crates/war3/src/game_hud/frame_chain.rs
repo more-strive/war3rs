@@ -34,9 +34,12 @@
 //!   体本体带零锚站。
 //! - **栏体矩形缺省面**＝根容器原点 (0,0)＋fdf 宽高
 //!   （[`FDF_RESOURCE_BAR_W`]×[`FDF_RESOURCE_BAR_H`]）；CFrame 基 ctor
-//!   [`CFRAME_BASE_CTOR_VA`] 几何域零初始化（[+0xa0..+0xb4]=0）。顶中居中
-//!   视觉的机制面＝装载体外（H6 负结论定谳收窄）；产品宿主矩形＝显式输入
-//!   维持（R142 口径，消费接口不变）。
+//!   [`CFRAME_BASE_CTOR_VA`] 几何域零初始化（[+0xa0..+0xb4]=0）。屏上锚机
+//!   制域＝**EV10（C-EV10-5）定谳闭合**：「顶中居中」假设证否——栏体屏
+//!   上锚＝右上角钉定（[`RESOURCE_BAR_ANCHOR_SITE`]＝CGameUI ctor 父域代
+//!   码施加；负结论三通道〔装载体/栏体带零锚站〕维持）；产品宿主矩形＝
+//!   显式输入维持（R142 口径，消费接口不变），锚算式＝[`anchor_point`]
+//!   供给面（文件尾 C-EV10-5 段）。
 //!
 //! **旧统读精化注记**＝`hudframes::REGISTRY`（`0x6fb69720..0x6fb698f4`
 //! stride 0xc×39）＝[`TABLE1`]（20 条）＋[`TABLE2`]（19 条）**连续承载**
@@ -256,9 +259,12 @@ pub const FDF_RESOURCE_BAR_H: f32 = 0.021_8;
 
 /// 栏体矩形缺省面＝根容器原点 (0,0)＋fdf 宽高（`(x, y, w, h)`）。
 ///
-/// 屏上锚＝负结论三通道定谳（无代码锚站）；顶中居中机制面＝装载体外
-/// （父挂接/走查域）＝H6 负结论定谳收窄（[`DEFAULT_LOADER_NO_ANCHOR_NOTE`]）；
-/// 产品宿主矩形＝显式输入维持（R142 口径，消费接口不变）。
+/// 缺省面＝装载体无锚语义（H6 负结论定谳维持，[`DEFAULT_LOADER_NO_ANCHOR_NOTE`]）；
+/// **屏上锚＝EV10（C-EV10-5）定谳**：「顶中居中」假设证否——栏体屏上锚
+/// ＝**右上角钉定**（CGameUI ctor 站 [`RESOURCE_BAR_ANCHOR_SITE`] 锚
+/// 2(上右)↔CGameUI+0xb4 锚 2(上右) 偏移 (0,0) 立即布局，由父域 ctor 代
+/// 码施加）；产品宿主矩形＝显式输入维持（R142 口径，消费接口不变），锚
+/// 算式承载升级＝[`anchor_point`] 供给面（文件尾 C-EV10-5 段）。
 pub fn resource_bar_default_rect() -> (f32, f32, f32, f32) {
     (0.0, 0.0, FDF_RESOURCE_BAR_W, FDF_RESOURCE_BAR_H)
 }
@@ -339,10 +345,11 @@ pub const DEFAULT_LOADER_ENTRY0_TARGET: u32 = 0x6f0a_9560;
 pub const SIZE_PRIMITIVE_VAS: [u32; 2] = [0x6f0b_d7c0, 0x6f0b_d960];
 
 /// H6 负结论注记：缺省装载体无锚语义；无 Anchor 帧缺省矩形＝原点(0,0)＋
-/// 声明宽高（EV7 承载维持）；「顶中居中」机制面＝装载体外（父挂接/走查
-/// 域）＝沿留收窄。finder② miss 路＝`return PTR_FUN_6fb66248[edx]`（界
+/// 声明宽高（EV7 承载维持）；「顶中居中」机制域＝EV10 定谳闭合——屏上
+/// 锚＝**右上角钉定**（CGameUI ctor 父域代码施加，[`RESOURCE_BAR_ANCHOR_SITE`]），
+/// 「顶中」假设证否。finder② miss 路＝`return PTR_FUN_6fb66248[edx]`（界
 /// 检查站＝调用方域沿留）。
-pub const DEFAULT_LOADER_NO_ANCHOR_NOTE: &str = "缺省装载体 0x6fb66248 全 21 体零锚原语（FUN_6f0bd8a0）零尺寸原语（FUN_6f0bd7c0/FUN_6f0bd960）＝无锚语义（负结论）；无 Anchor 帧缺省矩形＝原点+声明宽高；「顶中居中」机制面＝装载体外（父挂接/走查域）＝沿留";
+pub const DEFAULT_LOADER_NO_ANCHOR_NOTE: &str = "缺省装载体 0x6fb66248 全 21 体零锚原语（FUN_6f0bd8a0）零尺寸原语（FUN_6f0bd7c0/FUN_6f0bd960）＝无锚语义（负结论）；无 Anchor 帧缺省矩形＝原点+声明宽高；屏上锚机制域＝EV10 定谳闭合：右上角钉定（CGameUI ctor 0x6f34ac85 锚2↔锚2 立即布局），「顶中」假设证否";
 
 /// 旧统读（E-0165 单表 39 项）＝两表连续承载的对位断言输入。
 pub const LEGACY_REGISTRY_BASE: u32 = hudframes::REGISTRY_BASE;
@@ -396,3 +403,141 @@ pub const DEAD_GETTER_NEAR_WINDOW: (u32, u32) = (0x6f0f_a9c0, 0x6f0f_aac0);
 /// [`FINDER1_DEFAULT_TABLE_NONZERO`] 六条已钉＋[`DEFAULT_TABLE_FINDER1_VA`]
 /// 非全零读法，W9 已落）。EV7 原文归归属窗，本窗不改他档。
 pub const K18_ADJUDICATION_NOTE: &str = "K18① 成立（EV9 裁决）：0x6fb66230[0..7] 非全零（6 项非零且 [6][7] 与 0x6fb66248[0][1] 同目）＝FINDER1_DEFAULT_TABLE_NONZERO 产品承载；K18② 见 panel_ctrl::K18_ADJUDICATION_NOTE（255B extent）";
+
+// ─────────────────────────
+// C-EV10-5 宿主矩形登记面＝顶右锚定（HUD-EV10 §F 定谳；e0333k 摘要 §6＋emu E5）
+// ─────────────────────────
+//
+// 「顶中居中」假设证否（EV10 §F）：栏体屏上锚＝**右上角钉定**，由父域
+// ctor 代码施加（站 [`RESOURCE_BAR_ANCHOR_SITE`]＝锚 2(上右)↔CGameUI+
+// 0xb4 锚 2(上右) 偏移 (0,0) 立即布局）——非缺省装载体（EV8⑤ 21 体零锚
+// 负结论复验）、非栏体自身（EV7⑥ 三通道负结论复验，栏体带
+// [0x6f348000,0x6f349fa0) 零锚站＝S6.54）；EV7⑥/EV8⑤/EV9「父挂接/走查
+// 域机制面」沿留就此闭合。产品宿主矩形显式输入域维持（消费接口不变），
+// 锚算式承载升级＝[`anchor_point`] 供给面（位级权威＝emu E5.1 52 向量
+// 位型对拍在档；x87 臂 80 位和单次舍入＝产品 f32 逐站形沿留显式）。
+
+/// 锚点 X 解析体（FUN_6f0ca6d0 67 条，三臂＋缺省臂；CFramePointRelative
+/// vt slot1）。
+pub const ANCHOR_X_RESOLVE_VA: u32 = 0x6f0c_a6d0;
+/// 锚点 Y 解析体（FUN_6f0ca7d0 67 条同形；vt slot2）。
+pub const ANCHOR_Y_RESOLVE_VA: u32 = 0x6f0c_a7d0;
+/// 字节索引表（X 列 0x6f0ca7ac=`012012012`／Y 行 0x6f0ca8ac=`000111222`；
+/// 跳表三臂各 3 项；S6.19）。
+pub const ANCHOR_INDEX_TABLE_X_VA: u32 = 0x6f0c_a7ac;
+pub const ANCHOR_INDEX_TABLE_Y_VA: u32 = 0x6f0c_a8ac;
+/// X 列／Y 行字节索引表机械值（S6.19 解析载荷）。
+pub const ANCHOR_INDEX_X: [u8; 9] = [0, 1, 2, 0, 1, 2, 0, 1, 2];
+pub const ANCHOR_INDEX_Y: [u8; 9] = [0, 0, 0, 1, 1, 1, 2, 2, 2];
+/// 九点表语义（字节索引表派生＝S6.20；0=上左…8=下右）。
+pub const ANCHOR_NAMES: [&str; 9] = [
+    "上左", "上中", "上右", "中左", "中中", "中右", "下左", "下中", "下右",
+];
+/// 中臂系数 0.5 常量 VA（0x6f950d88）。
+pub const ANCHOR_MID_COEF_VA: u32 = 0x6f95_0d88;
+/// 翻转旗符号掩码 VA（0x6f95a590；翻转非零＝X (c1,c3)→(0,c3−c1)／Y
+/// (c0,c2)→(0,c2−c0) 归一，S6.21）。
+pub const ANCHOR_FLIP_SIGN_MASK_VA: u32 = 0x6f95_a590;
+/// 越界 id 缺省值槽（0x6fbba120；文件镜像读数 0.0＝.data 未初始化区，
+/// 运行期初值＝EV10 移交沿留）。
+pub const ANCHOR_DEFAULT_VALUE_VA: u32 = 0x6fbb_a120;
+/// CFramePoint 类族虚表（S6.13：Relative 0x6f95d470／Absolute 0x6f95d45c／
+/// 基类 CFramePoint 0x6f95d448）。
+pub const CFRAME_POINT_REL_VT: u32 = 0x6f95_d470;
+pub const CFRAME_POINT_ABS_VT: u32 = 0x6f95_d45c;
+pub const CFRAME_POINT_BASE_VT: u32 = 0x6f95_d448;
+/// CFramePointRelative 虚表四槽（S6.14：dtor／X 解析／Y 解析／取相对帧；
+/// 表尾即串 'CFrame'）。
+pub const CFRAME_POINT_REL_VT_SLOTS: [u32; 4] = [
+    0x6f0c_a580,
+    ANCHOR_X_RESOLVE_VA,
+    ANCHOR_Y_RESOLVE_VA,
+    0x6f0c_a620,
+];
+/// 锚对象 ctor（FUN_6f0ca670 24 条 ret 8；S6.15：`{vt, +4 相对帧,
+/// +8 相对锚点 id, +0xc 第 1 偏移, +0x10 第 2 偏移}`）。
+pub const CFRAME_POINT_REL_CTOR_VA: u32 = 0x6f0c_a670;
+/// 父挂接原语（FUN_6f0bd750 34 条 ret 8；S6.22：锚 0(上左)↔parent 锚 0＋
+/// 锚 8(下右)↔parent 锚 8 偏移 (0,0)＝填满父帧）。
+pub const PARENT_ATTACH_VA: u32 = 0x6f0b_d750;
+/// 全局布局待处理链（头 0x6fb6641c／计数 0x6fb66420>0 环；S6.23/S6.24）。
+pub const LAYOUT_CHAIN_HEAD_VA: u32 = 0x6fb6_641c;
+pub const LAYOUT_CHAIN_COUNT_VA: u32 = 0x6fb6_6420;
+/// 布防入队体（FUN_6f0bd630 44 条＝帧挂入全局布局待处理链）。
+pub const LAYOUT_QUEUE_PUSH_VA: u32 = 0x6f0b_d630;
+/// 布局冲刷体（FUN_6f0bd6b0：[`LAYOUT_CHAIN_COUNT_VA`]>0 环→逐帧
+/// [`LAYOUT_PER_FRAME_VA`]）。
+pub const LAYOUT_FLUSH_VA: u32 = 0x6f0b_d6b0;
+/// 逐帧布局体（FUN_6f0bd280 58 条：出链→九锚位环先布局各相对帧（递归）
+/// →尾跳帧 vt slot1；S6.25）。
+pub const LAYOUT_PER_FRAME_VA: u32 = 0x6f0b_d280;
+/// 以名建帧（FUN_6f090a60 18 条：定义表 0x6fbb9cfc 查名→旗 0x8000000 门
+/// →FUN_6f0907f0（父实参透传）；S6.26）。
+pub const NAMED_CREATE_FRAME_VA: u32 = 0x6f09_0a60;
+pub const NAMED_CREATE_DEF_TABLE_VA: u32 = 0x6fbb_9cfc;
+/// CGameUI ctor 槽位（S6.28–S6.52）：SimpleConsole +0x428／ResourceBarFrame
+/// +0x3cc／UpperButtonBarFrame +0x3d0／CinematicPanel +0x400；自身 CFrame
+/// 基 +0xb4。
+pub const CGAMEUI_SIMPLE_CONSOLE_OFF: usize = 0x428;
+pub const CGAMEUI_RESOURCE_BAR_OFF: usize = 0x3cc;
+pub const CGAMEUI_UPPER_BUTTON_BAR_OFF: usize = 0x3d0;
+pub const CGAMEUI_CINEMATIC_PANEL_OFF: usize = 0x400;
+pub const CGAMEUI_FRAME_BASE_OFF: usize = 0xb4;
+/// SimpleConsole 建帧与父挂接站（S6.31/S6.35：FUN_6f090a60(name,0,0)→
+/// FUN_6f0bd750(SimpleConsole, CGameUI+0xb4, 1)＝填满 CGameUI 帧；名实参
+/// 经 FUN_6f324ad0 解析＝EV6§F 查询壳调用方之一）。
+pub const SIMPLE_CONSOLE_CREATE_SITE: u32 = 0x6f34_a87d;
+pub const SIMPLE_CONSOLE_NAME_RESOLVE_SITE: u32 = 0x6f34_a874;
+pub const SIMPLE_CONSOLE_ATTACH_SITE: u32 = 0x6f34_a8ed;
+/// ResourceBarFrame 建帧站（0x6f34ac5f FUN_6f090a60('ResourceBarFrame',
+/// SimpleConsole, 0)＝父=[CGameUI+0x428]；S6.36–S6.38）。
+pub const RESOURCE_BAR_CREATE_SITE: u32 = 0x6f34_ac5f;
+/// **ResourceBarFrame 锚站（0x6f34ac85 FUN_6f0bd8a0＝锚 2(上右)↔CGameUI+
+/// 0xb4 锚 2(上右) 偏移 (0,0) 立即布局旗 1；S6.40–S6.47 六栈参逐站＝
+/// 「顶中居中」假设证否机械源）**。UpperButtonBarFrame 同 2↔2（S6.48/S6.49
+/// 存 [CGameUI+0x3d0]）；CinematicPanel＝FUN_6f0909c0(name, CGameUI, 0,0,0)
+/// 存 [CGameUI+0x400]（S6.50–S6.52）。
+pub const RESOURCE_BAR_ANCHOR_SITE: u32 = 0x6f34_ac85;
+/// CGameUI ctor 锚表 19 站（S6.55/S6.56；接收者 ecx 线性末定义＋六栈参逐
+/// 站提取全等＝摘要 S6.56 清单为正身，本表只登站数与父挂接站数）。
+pub const CGAMEUI_CTOR_ANCHOR_STATIONS: usize = 19;
+pub const CGAMEUI_CTOR_PARENT_ATTACH_STATIONS: usize = 5;
+
+/// 锚点九点解析（[`ANCHOR_INDEX_X`]/[`ANCHOR_INDEX_Y`] 三臂；S6.17/S6.18）：
+/// X 臂＝左 c1／中 (c1+c3)×0.5〔系数 [`ANCHOR_MID_COEF_VA`]〕／右 c3；Y 臂
+/// ＝上 c2／中 (c0+c2)×0.5／下 c0；`+偏移×尺度`；`id>8` ⇒ None（引擎臂
+/// ＝缺省槽 [`ANCHOR_DEFAULT_VALUE_VA`] 读数＝宿主显式输入域，产品不代
+/// 读）；`flip` ⇒ X 用 (0,c3−c1)／Y 用 (0,c2−c0) 归一（S6.21）。
+///
+/// 矩形槽序＝c0 下／c1 左／c2 上／c3 右（S6.17/S6.18 槽读数；相对帧
+/// slot4 取矩形）。位型边界：中臂 SSE f32 逐站（本形即 f32 add+mul 各一
+/// 舍入）；x87 臂（左/右/上/下＋偏移和）＝80 位和单次舍入，产品 f32 逐
+/// 站形＝同式近似、位型权威＝emu E5.1 52 向量在档（沿留显式）。
+pub fn anchor_point(
+    rect: [f32; 4],
+    id: u32,
+    offset: (f32, f32),
+    scale: f32,
+    flip: bool,
+) -> Option<[f32; 2]> {
+    if id > 8 {
+        return None;
+    }
+    let (c0, c1, c2, c3) = (rect[0], rect[1], rect[2], rect[3]);
+    let (x1, x3, y0, y2) = if flip {
+        (0.0, c3 - c1, 0.0, c2 - c0)
+    } else {
+        (c1, c3, c0, c2)
+    };
+    let fx = match ANCHOR_INDEX_X[id as usize] {
+        0 => x1,
+        1 => (x1 + x3) * 0.5,
+        _ => x3,
+    };
+    let fy = match ANCHOR_INDEX_Y[id as usize] {
+        0 => y2,
+        1 => (y0 + y2) * 0.5,
+        _ => y0,
+    };
+    Some([fx + offset.0 * scale, fy + offset.1 * scale])
+}
