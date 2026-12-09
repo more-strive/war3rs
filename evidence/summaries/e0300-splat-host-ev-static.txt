@@ -1,0 +1,75 @@
+sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] 00 Game.dll sha256 基准一致  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# Part A: 世界帧宿主 FUN_6f368480 中段叠层推进源（两步 FUN_6f770670）与 FUN_6f770670 八步体
+[PASS] A1 FUN_6f770670 八步调用体(6f771060→6f714d10 步1→6f770fe0→vt+0x20→6f766ad0→6f7668e0→6f766c80→6f771060→6f742860 步6→6f766820 尾)  end=0x6f770710 n=53 calls=['0x6f771060', '0x6f714d10', '0x6f770fe0', 'dword ptr [edx + 0x20]', '0x6f766ad0', '0x6f7668e0', '0x6f766c80', '0x6f771060', '0x6f742860', '0x6f766820']
+[PASS] A1 FUN_6f770670 dt 单参 [ebp+8] 三站重读(movss xmm0,[ebp+8] @0x6f770673/697/6fa)  a=f30f104508 b=f30f104508 c=f30f104508
+[PASS] A2 FUN_6f368480 两站 call FUN_6f770670 恰 2(0x6f368837 [esi+0x38c] 门支 / 0x6f368892 无条件)  e8e9=[('0x6f368837', 'E8'), ('0x6f368892', 'E8')]
+[PASS] A3 第一站 dt=5.0f 定步(mov dword [esp],0x40a00000 @0x6f36882a)  bytes=c704240000a040
+[PASS] A4 第二站 dt=[esi+0x238] IdleTick 累计(movss xmm0,[esi+0x238] @0x6f368878)  bytes=f30f108638020000
+[PASS] A5 第一站门 [esi+0x38c]≠0(cmp dword ptr [esi+0x38c],0 @0x6f3687f8)+实参(&槽7,[ebp-0x90]/&槽8,[ebp-0x9c])  gate=83be8c03000000 ecx=8d8d70 edx=8d9564
+[PASS] A6 帧头 dt23c 取出清零(movss xmm1,[esi+0x23c] @0x6f3684af / mov [esi+0x23c],0 @0x6f3684ce)  read=f30f108e3c020000 clear=c7863c02000000000000
+[PASS] A7 帧尾 [esi+0x238] 无条件清零(mov [esi+0x238],0 @0x6f368a51)  clear=c7863802000000000000
+[PASS] A8 FUN_6f742860 贴花推进包装(call 6f7276d0 前置 → ecx=[esi+0xb0] → call 6f7426d0)  end=0x6f742886 n=13 calls=['0x6f7276d0', '0x6f7426d0']
+[PASS] A9 FUN_6f714d10 帧内序(call 6f721cd0 @0x6f714d6d → lea eax,[ebx+0x838] → push → call 6f7414b0 @0x6f714d7b)  pre=e85ecf0000 lea=8d83380800008bcb50
+# Part B: 视域矩形 [terrain+0x838] 全值生产链（6f76ef80→6f6ee550→6f6eed60→6f7417c0→6f721b70）
+[PASS] B1 FUN_6f76ef80 装载体(ctor 6f70de50→6f6ee550 填→6f771060→6f7417c0 写[+0x838]→6f770fe0→6f75ddf0)  end=0x6f76efea n=35 calls=['0x6f70de50', '0x6f6ee550', '0x6f771060', '0x6f7417c0', '0x6f770fe0', '0x6f75ddf0', '0x6f771125']
+[PASS] B1 FUN_6f76ef80 双调用站 0x6f36881e/0x6f368859(帧宿主两推进支各一)  e8e9=[('0x6f36881e', 'E8'), ('0x6f368859', 'E8')]
+[PASS] B2 FUN_6f6ee550 AABB 汇集(6f6eed60 双出参 → 6f0e3a10 矩阵 → 6f0d2830 拆面；8 位标志 [ebx+0xb8..0x104]=comiss(0,f)seta)  end=0x6f6ee6ac n=93 calls=['0x6f6eed60', '0x6f0e3a10', '0x6f0d2830'] flagwrites=18
+[PASS] B3 FUN_6f6eed60 六面视锥 AABB(初值 ±inf 0x6f951e30/0x6f98e014；退出前各轴 -256/+256 外扩 0x6fb6a520/524)  end=0x6f6eee31 n=60 ext=(256.0,256.0)
+[PASS] B4 FUN_6f7417c0 区拷(ecx=0x40 / lea edi,[ebx+0x838] / rep movsd → 6f721b70 逐帧块 → 6f73f2a0 → 6f7473f0 → 6f7050e0)  end=0x6f741809 n=29 calls=['0x6f721b70', '0x6f73f2a0', '0x6f7473f0', '0x6f7050e0']
+[PASS] B4 FUN_6f7417c0 唯一调用 0x6f76efc2（=FUN_6f76ef80 内）+ 零 DWORD  e8e9=[('0x6f76efc2', 'E8')] dw=[]
+[PASS] B5 FUN_6f721b70 逐帧块收集([+0x100] 计数 × [+0x104] 数组步长 0x94；AABB 命中→[+0x4e]&=~1；视锥命中→|1 并压入 [+0x10c] 结构〔计数 +0x110 / 数据 +0x114〕)  end=0x6f721cca n=104
+[PASS] B5 FUN_6f721b70 唯一调用 0x6f7417dd（=FUN_6f7417c0 内）+ 零 DWORD  e8e9=[('0x6f7417dd', 'E8')] dw=[]
+[PASS] B6 FUN_6f6ee550 唯一调用 0x6f76efaf / FUN_6f6eed60 唯一调用 0x6f6ee55e（链内单源复用）  550=[('0x6f76efaf', 'E8')] d60=[('0x6f6ee55e', 'E8')]
+[PASS] B7 视域矩形实参=lea [terrain+0x838](0x6f714d74) 单调源；[+0x838] 区大小 0x100B（0x40 双字）  arg=8d8338 copy=8dbb38080000
+# Part C: 共享槽池（CTerrain 0xa0 槽表 +0x2c4/+0x2c8/+0x2cc）创建/释放/逐帧借用
+[PASS] C1 CTerrain ctor(c7 83 c4 02 00 00 00 00 00 00 @0x6f70c30a 起 [+0x2c4/+0x2c8/+0x2cc/+0x2d0] 四连贯零)  2c4=c783c402000000000000 2c8=c783c802000000000000
+[PASS] C1 CTerrain ctor 亦调视域区 ctor 6f70de50(lea ecx,[ebx+0x838] @0x6f70c440 → call @0x6f70c4b8)  e8e9=[('0x6f70c4b8', 'E8'), ('0x6f76ef9f', 'E8')] lea=8d8b38
+[PASS] C2 FUN_6f713250 建站(首空 bit0 复用→[+0x2c8] 计数++→2 幂容量(≥8)→6f734a80 扩容→6f70d8e0 ctor→6f73ca20 装纹理→失败返 -1→6f7176c0 索引→6f73c910 位置→|1)  end=0x6f713389 n=118 calls=['0x6f734a80', '0x6f70d8e0', '0x6f73ca20', '0x6f7176c0', '0x6f73c910']
+[PASS] C3 FUN_6f736750 释放(esi=idx*0xa0 → [+0x4c] 纹理销毁 6f04f1a0 → [+0x4c]=0 → and [+4],0xfffffffe 清 bit0)  end=0x6f736792 n=21 calls=['0x6f04f1a0']
+[PASS] C4 FUN_6f7414b0 槽表遍历源([+0x2c8] 计数 / [+0x2cc] 数组基 / 步长 0xa0 / 槽内 +4 flags +0x30 界 +0xc 位置)  end=0x6f741561 n=61
+[PASS] C5 FUN_6f736750 8 调用站(dtor 6f721570 / 6f732bae / 6f736361 / 6f73ed13 / 6f74dc4c / 6f74df80 / 6f75ab79 / 6f76eff8)  sites=['0x6f721570', '0x6f732bae', '0x6f736361', '0x6f73ed13', '0x6f74dc4c', '0x6f74df80', '0x6f75ab79', '0x6f76eff8']
+[PASS] C6 FUN_6f721540 槽表 dtor(遍历 [+0x2c8] × [+0x2cc] 逐 active 槽 call 6f736750)  dtor caller 0x6f721570 ∈ C5
+[PASS] C7 建站 FUN_6f713250 8 调用站(6f7291d7/6f74dab1/6f74dbf5/6f74df50/6f76d445/6f76d59f/6f76d695/6f76d714)  sites=['0x6f7291d7', '0x6f74dab1', '0x6f74dbf5', '0x6f74df50', '0x6f76d445', '0x6f76d59f', '0x6f76d695', '0x6f76d714']
+[PASS] C8 FUN_6f7426d0 帧推进([mgr+8] 计数逆序 × [mgr+0xc] 数组 → 6f73ec80；返 0→[mgr+0x14] 空闲栈压尾，尾数 [+4]++ / 容量按 2 幂 0x40)  end=0x6f74277d n=68
+# Part D: w3e→角记录→TerrainGrid 输入映射（FUN_6f733490 逐角打包 / FUN_6f740ac0 位置法线流）
+[PASS] D1 FUN_6f740ac0 位置法线流(6f725030 夹取→角记录 [+0xe4] 步长 0x1c → x/y=位域<<9|0x47800000−98304 / z=6f727a80(rec,7) / 法线 +0x10..+0x18 直拷)  end=0x6f740ca8 n=148 calls=['0x6f725f70', '0x6f725030', '0x6f0e0490', '0x6f0e0490', '0x6f727a80', '0x6f740da0'] xy_off=98304.0
+[PASS] D2 网格常量(步长 128 @0x6f95d80c / 0.0078125 @0x6f952108 / 块步 512 @0x6fb6a674 / 特殊格 20 @0x6fa59534 / 水位偏 6144 @0x6fa59548 / 水上 2 @0x6f95ad98)  128=128.0 512=512.0 20=20.0
+[PASS] D3 水位位场位型(FUN_6f740f10 内 shr 9 / and 0x7ffe00 / or 0x45800000 @0x6f741161/1164/1169)  bytes=c1e8092500fe7f000d00008045
+[PASS] D4 FUN_6f740f10 填充核(6f727a80 采样 z 尾 / 6f741330 bit10 逐顶点色；槽界 [+0x30/+0x34] x0/y0 / [+0x38] zmin / [+0x3c/+0x40] x1/y1 / [+0x44] zmax)  end=0x6f74132c n=272 calls=['0x6f727a80', '0x6f741330']
+[PASS] D5 水上门 [esi+0x30c]≠0(cmp dword [esi+0x30c],eax; sbb eax,eax; neg eax @0x6f740fb6..0x6f740fd4)  cmp=3b860c030000 sbb=1bc0 neg=f7d8
+[PASS] D6 imageType z 抬升表 @0x6fb6a680 十项(1/3/0/5/0.8/0/64/-64/6.4/128)  z_table=[1.0, 3.0, 0.0, 5.0, 0.800000011920929, 0.0, 64.0, -64.0, 6.400000095367432, 128.0]
+[PASS] D7 网格字段(填充核读 [esi+0xb4] cols / [esi+0xb8] rows / [esi+0xc4] y_min / [esi+0xc8] x_min / [esi+0xe4] 角记录数组)  n=272
+# Part E: 帧层 21 站序复钉（FUN_6f3681c0 push imm8 序；本窗复核 S2 钉）
+[PASS] E1 FUN_6f3681c0 22 次 call 6f363020(帧层派发)  end=0x6f3683e8 n=190 6f363020_calls=21
+[PASS] E2 层号 imm 序列含 0x13(UberSplat 19)/0x11(类 3 17)/0xe(水 14)/0xb(模型带 11)/0x15(单槽站 21) 五点  pushes=[13, 19, 17, 14, 10, 12, 11, 20, 15, 18, 21]
+# Part F: 真档 w3e → 角记录 → 世界网格（四图机械锚；MPQ 只读，不落资产）
+[PASS] F1 roc-melee-2p-BootyBay w3e ver=11 尺寸等式 tiles_off+7*w*h==size 且 w/h 自洽  ver=11 w=193 h=97 tiles_off=69 size=131116
+[PASS] F2 roc-melee-2p-BootyBay 角记录数=w*h 且 (col,row) 位域双射  recs=18721 distinct=18721
+[PASS] F3 roc-melee-2p-BootyBay x==col*128+centerX ∧ y==row*128+centerY（centerX/Y=w3e 头两 f32）  反例=0 center=(-12544,-6400)
+[PASS] F4 roc-melee-2p-BootyBay FUN_6f729920 反解 x_min/y_min==头 center、跨度==128*(w-1)/128*(h-1)  x[-12544,12032] y[-6400,5888]
+[PASS] F5 roc-melee-2p-BootyBay z=h14*0.25−2048（值域 [-2048,2047.75]）+ 水位 wz=w14*0.25−2048 零反例  z=[-64.75,269.5] distinct=647 水位反例=0
+[PASS] F6 roc-melee-2p-BootyBay 单元四顶点偏移 dx=[0,1,0,1] dy=[0,0,1,1]（0x6fa583c4/0x6fa583d4 整数表）  dx=[0, 1, 0, 1] dy=[0, 0, 1, 1]
+[PASS] F7 roc-melee-2p-BootyBay 块划分 (w-1)>>2 × (h-1)>>2 与 FUN_6f722b10 上钳 (cells-1)>>2 一致  块列=48 块行=24
+[PASS] F1 tft-melee-4p-LostTemple w3e ver=11 尺寸等式 tiles_off+7*w*h==size 且 w/h 自洽  ver=11 w=161 h=161 tiles_off=81 size=181528
+[PASS] F2 tft-melee-4p-LostTemple 角记录数=w*h 且 (col,row) 位域双射  recs=25921 distinct=25921
+[PASS] F3 tft-melee-4p-LostTemple x==col*128+centerX ∧ y==row*128+centerY（centerX/Y=w3e 头两 f32）  反例=0 center=(-9984,-10496)
+[PASS] F4 tft-melee-4p-LostTemple FUN_6f729920 反解 x_min/y_min==头 center、跨度==128*(w-1)/128*(h-1)  x[-9984,10496] y[-10496,9984]
+[PASS] F5 tft-melee-4p-LostTemple z=h14*0.25−2048（值域 [-2048,2047.75]）+ 水位 wz=w14*0.25−2048 零反例  z=[-117.25,579.75] distinct=2507 水位反例=0
+[PASS] F6 tft-melee-4p-LostTemple 单元四顶点偏移 dx=[0,1,0,1] dy=[0,0,1,1]（0x6fa583c4/0x6fa583d4 整数表）  dx=[0, 1, 0, 1] dy=[0, 0, 1, 1]
+[PASS] F7 tft-melee-4p-LostTemple 块划分 (w-1)>>2 × (h-1)>>2 与 FUN_6f722b10 上钳 (cells-1)>>2 一致  块列=40 块行=40
+[PASS] F1 tft-melee-6p-GnollWood w3e ver=11 尺寸等式 tiles_off+7*w*h==size 且 w/h 自洽  ver=11 w=161 h=161 tiles_off=69 size=181516
+[PASS] F2 tft-melee-6p-GnollWood 角记录数=w*h 且 (col,row) 位域双射  recs=25921 distinct=25921
+[PASS] F3 tft-melee-6p-GnollWood x==col*128+centerX ∧ y==row*128+centerY（centerX/Y=w3e 头两 f32）  反例=0 center=(-9984,-10496)
+[PASS] F4 tft-melee-6p-GnollWood FUN_6f729920 反解 x_min/y_min==头 center、跨度==128*(w-1)/128*(h-1)  x[-9984,10496] y[-10496,9984]
+[PASS] F5 tft-melee-6p-GnollWood z=h14*0.25−2048（值域 [-2048,2047.75]）+ 水位 wz=w14*0.25−2048 零反例  z=[0,956] distinct=3507 水位反例=0
+[PASS] F6 tft-melee-6p-GnollWood 单元四顶点偏移 dx=[0,1,0,1] dy=[0,0,1,1]（0x6fa583c4/0x6fa583d4 整数表）  dx=[0, 1, 0, 1] dy=[0, 0, 1, 1]
+[PASS] F7 tft-melee-6p-GnollWood 块划分 (w-1)>>2 × (h-1)>>2 与 FUN_6f722b10 上钳 (cells-1)>>2 一致  块列=40 块行=40
+[PASS] F1 custom-DotA683d w3e ver=11 尺寸等式 tiles_off+7*w*h==size 且 w/h 自洽  ver=11 w=129 h=129 tiles_off=81 size=116568
+[PASS] F2 custom-DotA683d 角记录数=w*h 且 (col,row) 位域双射  recs=16641 distinct=16641
+[PASS] F3 custom-DotA683d x==col*128+centerX ∧ y==row*128+centerY（centerX/Y=w3e 头两 f32）  反例=0 center=(-8192,-8192)
+[PASS] F4 custom-DotA683d FUN_6f729920 反解 x_min/y_min==头 center、跨度==128*(w-1)/128*(h-1)  x[-8192,8192] y[-8192,8192]
+[PASS] F5 custom-DotA683d z=h14*0.25−2048（值域 [-2048,2047.75]）+ 水位 wz=w14*0.25−2048 零反例  z=[-58,81.25] distinct=93 水位反例=0
+[PASS] F6 custom-DotA683d 单元四顶点偏移 dx=[0,1,0,1] dy=[0,0,1,1]（0x6fa583c4/0x6fa583d4 整数表）  dx=[0, 1, 0, 1] dy=[0, 0, 1, 1]
+[PASS] F7 custom-DotA683d 块划分 (w-1)>>2 × (h-1)>>2 与 FUN_6f722b10 上钳 (cells-1)>>2 一致  块列=32 块行=32
+-- PASS=67 FAIL=0
