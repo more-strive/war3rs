@@ -50,7 +50,7 @@
 
 ## 验证结果
 
-- 探针 `evidence/parsers/probe_e0326w_pre2_host.py`（sha256 `d47941e790ce3c3df1e70b1981c7bcbcae33436413a9a9fd00d3dfdad8b43077`）：**PASS=167 / FAIL=0，EXIT=0**；双跑逐位同哈希 `fefb621b977e4660974815029f0f707601e87555f7701ad6dbd1dd21ded6154c`（摘要已装 `evidence/summaries/e0326w-pre2-host.txt`）。
+- 探针 `evidence/parsers/probe_e0326w_pre2_host.py`（sha256 `d47941e790ce3c3df1e70b1981c7bcbcae33436413a9a9fd00d3dfdad8b43077`）：**PASS=167 / FAIL=0，EXIT=0**；双跑逐位同哈希 `fefb621b977e4660974815029f0f707601e87555f7701ad6dbd1dd21ded6154c`（探针 stdout CRLF 形；摘要入库 LF 形 sha256 `cc454337a518764710f5089c1c44168b699d5340fb80fe8691f0ec6b9961ece2`＝eol 归一后差量）。
 - `cargo test -p war3 --test evidence_index_format`：**5 passed; 0 failed**（表结构/行序/列上限〔标题56·开发45·增补50〕/链接四组断言全绿，改后 EVIDENCE 实跑）。
 - 全量未跑（多窗口令 2026-12-05）。
 - 共享档提交形：四件全部从 HEAD 字节构造本窗增量 blob（EVIDENCE/TRACKS CRLF 守恒 394/394·262/262、e0326.md LF、台账 LF 零 CR；blob 与盘面归一字节互验全 True），经 `window_stage.py commit` `路径=blob文件` 通道入库。
