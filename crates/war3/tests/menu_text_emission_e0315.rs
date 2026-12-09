@@ -336,7 +336,9 @@ fn t1_popup_title_runtime_text_map_targets_title_text_children_only() {
     assert_eq!(btn_font.len(), 3);
     assert_eq!(format!("{:?}", btn_font[1]), "Num(\"0.011\")");
 
-    assert_eq!(ov.runtime_text.len(), 11, "11 下拉框各一条标题文字覆写");
+    // E6（E-0337 增补 R141 §③ 换接）：ChatSupportMenu 缺省语料＝空表（零选中
+    // 零标题＝原版死面）→ 标题覆写 10 条（旧存根形 11 条撤除）。
+    assert_eq!(ov.runtime_text.len(), 10, "10 下拉框标题文字覆写（ChatSupportMenu 空表零标题·E6）");
     for (key, rt) in &ov.runtime_text {
         let body = arena.body(*key);
         assert_eq!(body.fdf_kind.as_deref(), Some("TEXT"), "覆写落标题文字子帧");
@@ -566,7 +568,8 @@ mod gated {
         };
 
         let (ov, rects, base, emit) = emit_for(&mut ow);
-        assert_eq!(ov.runtime_text.len(), 11);
+        // E6：ChatSupportMenu 空表零标题 → 10 条（旧存根形 11 条撤除）。
+        assert_eq!(ov.runtime_text.len(), 10);
         for name in VIDEO_POPUPS {
             let r = rect_of(&arena, &rects, name);
             let title = ow

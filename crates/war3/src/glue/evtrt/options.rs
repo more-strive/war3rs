@@ -89,7 +89,22 @@ impl EventRuntime {
 
     /// Options OK（E-0120② 定案：写偏好 FUN_6f29b260+音频应用 FUN_6f29b6b0(2)
     /// +清 SUSPEND+延迟切屏 +0x180=2 MainMenu；E-0121②）。
+    ///
+    /// 分辨率投影行五连写＋尾广播（E-0337 增补 R141 §⑤/契约 E2）：确认
+    /// case 0x17 只提交索引（产品侧撤「确认即写偏好」偏离），偏好写入时机
+    /// =OK 流——`FUN_6f29b260` 对投影行 `FUN_6f025a70` 五连写 id0=w/id1=h/
+    /// id2=bpp/id3=p0(adapter)/id4=refresh（值源=ok_values 控件态镜像，菜单
+    /// 运行态在装载/确认/回滚时登记），写站全部完成后尾 `FUN_6f025550(0x50)`
+    /// 全量落盘广播。
     pub fn options_ok(&mut self) {
+        // 分辨率投影行五连写（FUN_6f29b260 分辨率站；id3=p0=adapter 维，GDI
+        // 源行 +0 恒 0）。
+        const RESOLUTION_WRITE_IDS: [u32; 5] = [0, 1, 2, 3, 4];
+        for &id in RESOLUTION_WRITE_IDS.iter() {
+            if let Some(v) = self.ok_values.get(&id).copied() {
+                self.write_and_apply_pref(id, v);
+            }
+        }
         // 写集 {0x1a,0x1b,0x1c,0x1d,0x1e,5,9,10}（E-0121④）。
         let write_set = cases::OPTIONS_PREF_WRITE_SET;
         let mut wrote = Vec::new();
@@ -100,6 +115,8 @@ impl EventRuntime {
             }
         }
         let _ = wrote;
+        // 尾广播（写站全部完成后：FUN_6f025550(0x50)＝全量保存，R141 §⑤）。
+        self.log.push(ActionEvent::PrefSaveBroadcast);
         self.log.push(ActionEvent::AudioCall {
             va: targets::OPTIONS_OK_AUDIO,
             arg: 2,

@@ -12,6 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::{LayoutRect, UiScale};
+use crate::font::misc_ui::MiscUiConfig;
 use crate::fdf::tree::{FrameTree, Node};
 use crate::fdf::Value;
 use crate::glue::evtrt::optsedit::texquality_derive;
@@ -321,10 +322,11 @@ impl OptionsWidgetsState {
                     st.item_font_height = resolution_menu_item_font_height(st.items.len());
                     st.item_height = resolution_menu_item_font_height(st.items.len());
                 } else if name == "ChatSupportMenu" && st.items.is_empty() {
-                    // FUN_6f299430 形（E-0337 事实⑤/契约 D6）：逐 ChatFontDisplayName<i>
-                    // 配置值尾插；我方缺配置存根=单条本地化「默认的」（zh-CN 真机
-                    // 默认面；键面活读归 E-0337 未决③）。
-                    st.add_item(resolve_str("DEFAULT"));
+                    // FUN_6f299430 形（E-0337 增补 R141 §③/契约 E6）：键面活读
+                    // ＝计数键 ChatFontCount＋逐键 ChatFontDisplayName<i>，查无
+                    // 即空——缺省语料（计数 5 在档、逐键全无）＝空菜单。活读
+                    // 装填在装配侧 `refill_chat_support_menu`（misc_ui 生效链
+                    // 读数在屏 3 装配后才可用），此处保持零静态项。
                 } else if name == "ProviderMenu" && st.items.is_empty() {
                     // FUN_6f339d00/d10 固定三项表（E-0337 事实⑥/契约 D5）。
                     for item in PROVIDER_MENU_ITEMS {
@@ -1192,6 +1194,37 @@ impl OptionsWidgetsState {
     pub fn measure_text_node_ui(node: &Node) -> [Option<f32>; 2] {
         default_text_extent_ui(node, None)
     }
+
+    /// 分辨率投影行五元组（E-0337 增补 R141 §⑤/契约 E2：OK 时 `FUN_6f29b260`
+    /// 五连写值源＝投影数组取行 id0=w/id1=h/id2=bpp/id3=p0(adapter)/id4=refresh）。
+    /// 产品投影＝恒等（装填序=全表同序，E1）⇒ 行=`display_modes[committed_mode]`；
+    /// id3＝GDI 源行 `+0` 恒 0（E-0337 事实②：路径 0 行 +0=0 恒，adapter 记录域）。
+    /// `None`＝显示表空（无行可写，结构化缺席不猜测）。
+    pub fn resolution_ok_row(&self) -> Option<[i32; 5]> {
+        let dm = self.display_modes.get(self.committed_mode)?;
+        Some([
+            dm.width as i32,
+            dm.height as i32,
+            dm.bpp as i32,
+            0,
+            dm.refresh as i32,
+        ])
+    }
+
+    /// `ChatSupportMenu` 键面活读装填（E-0337 增补 R141 §③/契约 E6；装配侧
+    /// misc_ui 生效链读数就绪后调用，先于偏好选择重同步）。产品承载＝原版
+    /// fallback TXT 配置路径等价面；CMiscCustom 已装清单优先源＝写者未钉沿留
+    /// （R141 残余②），不在本面。
+    pub fn refill_chat_support_menu(&mut self, misc: &MiscUiConfig) {
+        let items = chat_support_menu_items(misc);
+        for (name, _, _, pm) in self.popups.values_mut() {
+            if name == "ChatSupportMenu" && pm.items.is_empty() {
+                for item in items.clone() {
+                    pm.add_item(item);
+                }
+            }
+        }
+    }
 }
 
 /// 下拉框标题按钮的 TEXT 子帧句柄（`PopupTitleFrame` 名→下拉框子帧→其 `TEXT` 子帧；
@@ -1222,6 +1255,22 @@ fn val_f32(v: &Value) -> Option<f32> {
         Value::Num(s) => s.parse::<f32>().ok(),
         _ => None,
     }
+}
+
+/// `ChatSupportMenu` 装填纯核（`FUN_6f299430` 形，E-0337 增补 R141 §③/契约 E6）：
+/// 计数＝`[ChatFonts] ChatFontCount`（`FUN_6f02a380` 配置路径），逐 `i∈0..count`
+/// 查 `ChatFontDisplayName<i>`（`FUN_6f2a1fb0` 键名拼装→取值）；查得尾插、查无
+/// 跳过——缺省语料（计数在档、逐键全无）＝空表（原版缺省静态面）。键序按
+/// 索引升序（misc_ui 解析侧已排序）。
+pub fn chat_support_menu_items(misc: &MiscUiConfig) -> Vec<String> {
+    (0..misc.chat_font_count)
+        .filter_map(|i| {
+            misc.chat_font_display_names
+                .iter()
+                .find(|(k, _)| *k == i)
+                .map(|(_, v)| v.clone())
+        })
+        .collect()
 }
 
 /// 焦点编辑框失焦（`FUN_6f0b0260(编辑框, 0)`：光标帧隐、闪烁使能清零）。字段级入参——

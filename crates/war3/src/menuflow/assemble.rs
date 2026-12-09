@@ -809,6 +809,18 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         } else {
             super::host_display::enumerate_host_display_modes()
         };
+        // MENU-EV9 §B（契约 MF-2）＋E-0337 增补 R141 §③/契约 E6：从生效 MPQ
+        // 链读槽 0xd `UI\MiscUI.txt`（[Misc] FontTexture / [ChatFonts] 5 档 /
+        // [FontHeights] 15 核心键）。屏 3 装配前就绪——ChatSupportMenu 键面
+        // 活读装填（`refill_chat_support_menu`）需要本读数。
+        menu.misc_ui = chain_read(
+            &mut menu.chain,
+            &menu.gamedir,
+            crate::font::misc_ui::MISCUI_PATH,
+        )
+        .ok()
+        .map(|b| crate::font::misc_ui::MiscUiConfig::from_miscdata(&b))
+        .unwrap_or_default();
         let mut ow = super::options_widgets::OptionsWidgetsState::assemble(
             &mut menu.rt.mgr.arena,
             &opt_slot.tree,
@@ -816,6 +828,10 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             &resolve_str,
             host_modes,
         );
+        // E6：ChatSupportMenu 键面活读装填（FUN_6f299430 形；缺省语料=空表）
+        // ＋偏好选择重同步（0x4e 装载=列表选择，E-0289⑤）。
+        ow.refill_chat_support_menu(&menu.misc_ui);
+        ow.sync_from_prefs(&mut menu.rt.prefs);
         // 文本帧自适应尺寸真测回调（E-0315 事实①——`CTextFrame::sub[6/7]` 取
         // 真实字形度量）：控件布局求值器与出字路径同源（`render::text_extent_of`）。
         // 2026-12-04 选项对齐刀：旧形控件布局恒走英文键名估测——zh-CN 下「慢」
@@ -853,6 +869,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             ow.confirm_root = Some(croot);
         }
         menu.options_widgets = Some(ow);
+        // E2（E-0337 增补 R141 §⑤）：装配期分辨率投影行五元组控件态镜像登记
+        // （ok_values id0..id4＝OK 时 FUN_6f29b260 五连写值源；零偏好写）。
+        menu.sync_resolution_ok_row_values();
 
         // Skirmish 地图列表运行态（屏 5；E-0316/E-0317/E-0321）＋单人三文件列表屏（E-0320 C2：
         // CustomCampaign 6 mode=3 / ViewReplay 13 mode=2 / LoadSaved 14 mode=1）＋
@@ -973,18 +992,9 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         lml.text_measurer = meas;
         menu.lm_load_list = Some(lml);
 
-        // MENU-EV9 §B（契约 MF-2）：从生效 MPQ 链读槽 0xd `UI\MiscUI.txt`
-        // （[Misc] FontTexture / [ChatFonts] 5 档 / [FontHeights] 15 核心键），
-        // 供屏 11 `GameChatroom ChatEditBox` 经 `FUN_6f2a1f40`（偏好 0x4e）＋
-        // `FontHeights\ChatroomChatEditBox = 0.015` 消费。
-        menu.misc_ui = chain_read(
-            &mut menu.chain,
-            &menu.gamedir,
-            crate::font::misc_ui::MISCUI_PATH,
-        )
-        .ok()
-        .map(|b| crate::font::misc_ui::MiscUiConfig::from_miscdata(&b))
-        .unwrap_or_default();
+        // （MENU-EV9 §B misc_ui 读数已前移至屏 3 装配前——E6 ChatSupportMenu
+        // 键面活读需要；屏 11 `GameChatroom ChatEditBox` 经 `FUN_6f2a1f40`
+        // （偏好 0x4e）＋`FontHeights\ChatroomChatEditBox = 0.015` 消费同源。）
         let mut lan_chatroom = super::lan::LanChatroomState::default();
         let pref_4e = menu
             .rt

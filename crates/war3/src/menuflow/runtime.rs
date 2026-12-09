@@ -506,6 +506,9 @@ impl MenuRuntime {
             ow.sync_from_prefs(&mut self.rt.prefs);
             ow.sync_active_tab(&mut self.rt.mgr.arena, None);
         }
+        // E2：重进读回后分辨率投影行镜像随行（ok_values id0..id4 控件态=选中
+        // 行初值；零偏好写）。
+        self.sync_resolution_ok_row_values();
         self.refresh();
     }
 
@@ -1021,6 +1024,23 @@ impl MenuRuntime {
         }
     }
 
+    /// 分辨率投影行五元组控件态镜像登记（E-0337 增补 R141 §⑤/契约 E2）：
+    /// `ok_values` id0..id4＝`FUN_6f29b260` OK 五连写值源（装载=选中行初值、
+    /// 确认=新行、回滚=已提交行）。产品承载＝控件态缓存（原版等价物＝投影
+    /// 数组取行），零偏好写、零日志边沿。显示表空＝无行可写，跳过不猜测。
+    pub fn sync_resolution_ok_row_values(&mut self) {
+        let Some(row) = self
+            .options_widgets
+            .as_ref()
+            .and_then(|ow| ow.resolution_ok_row())
+        else {
+            return;
+        };
+        for (i, v) in row.iter().enumerate() {
+            self.rt.ok_values.insert(i as u32, *v);
+        }
+    }
+
     /// 消费 Options 表单控件交互副作用（E-0315 C2–C5）：同步 `rt.ok_values`/`rt.prefs`
     /// 与派生项，记录结构化日志并单源刷新视觉帧。
     pub fn apply_options_widget_effects(
@@ -1082,33 +1102,24 @@ impl MenuRuntime {
                         println!("OPTIONS-CONFIRM-TICK remaining={remaining}s (E-0315 C5)");
                     }
                     ConfirmOutcome::Confirmed { committed_mode } => {
-                        if let Some(dm) = self
-                            .options_widgets
-                            .as_ref()
-                            .and_then(|ow| ow.display_modes.get(committed_mode))
-                            .copied()
-                        {
-                            // 偏好 id 面（E-0337 事实③ FUN_6f0278e0 勘正）：id3=adapter
-                            // 组维（源行 p0 恒 0），refresh=物理序 id4。原版 case 0x17
-                            // 只提交表索引不写偏好（E-0337 事实④/未决⑤）；此处为
-                            // 我方持久化产品面——refresh 修正写 id4，adapter 不动。
-                            for (id, v) in [
-                                (0u32, dm.width as i32),
-                                (1, dm.height as i32),
-                                (2, dm.bpp as i32),
-                                (4, dm.refresh as i32),
-                            ] {
-                                self.rt.ok_values.insert(id, v);
-                                let _ = self.rt.prefs.write_int(id, v);
-                            }
-                        }
+                        // E2（E-0337 增补 R141 §⑤）：原版确认 case 0x17（FUN_6f2960d0）
+                        // 只提交表索引 `[+0x1ec]`——零偏好写（偏好写入时机=OK 流
+                        // FUN_6f29b260）。此处撤旧「确认即写偏好 id0/1/2/4」偏离；
+                        // ok_values id0..id4＝投影行五元组控件态镜像（OK 五连写
+                        // 值源，非偏好写、零日志边沿）。
+                        self.sync_resolution_ok_row_values();
                         println!(
-                            "OPTIONS-CONFIRM-OK committed_mode={committed_mode} (case 0x17 FUN_6f2960d0)"
+                            "OPTIONS-CONFIRM-OK committed_mode={committed_mode} (case 0x17 FUN_6f2960d0 只提交索引；偏好写入=OK 流五连写)"
                         );
                     }
                     ConfirmOutcome::Reverted { restored_mode } => {
+                        // E3（E-0337 增补 R141 §⑤）：回滚＝选中回滚 `[+0x1ec]`＋
+                        // 按已提交行重切显示模式——产品窗口化预览无设备重切面
+                        // （FUN_6f0e3290 设备链无产品承载），选中/控件态回滚承载
+                        // 后镜像随行（OK 五连写值源=已提交行）。
+                        self.sync_resolution_ok_row_values();
                         println!(
-                            "OPTIONS-CONFIRM-REVERT restored_mode={restored_mode} (case 0x18 FUN_6f296100)"
+                            "OPTIONS-CONFIRM-REVERT restored_mode={restored_mode} (case 0x18 FUN_6f296100；设备重切面沿留=真机验证窗)"
                         );
                     }
                 },
@@ -1546,6 +1557,16 @@ impl MenuRuntime {
         if !pref_ids.is_empty() {
             self.save_prefs(&pref_ids);
         }
+        // 尾广播（E-0337 增补 R141 §⑤/契约 E2：`FUN_6f29b260` 尾站
+        // `FUN_6f025550(0x50)`＝写侧哨兵 0x50 全量保存，E-0032/E-0036 形）。
+        if self
+            .rt
+            .log[since..]
+            .iter()
+            .any(|e| matches!(e, ActionEvent::PrefSaveBroadcast))
+        {
+            self.save_prefs_all();
+        }
         // Options 屏（屏 3）三面板显隐与 Cancel 回滚同步（E-0016 / E-0167② / E-0315 C1）：
         // `selected_tab == None` 时三面板全隐，与 TopLeft 角层 `Options Stand`（石板未落）同步；
         // 点击任一 tab（`case 0/1/2`）后切换为 `Some(0/1/2)` 显现对应子面板。
@@ -1563,6 +1584,15 @@ impl MenuRuntime {
                 }
                 if ow.active_tab != tab {
                     ow.sync_active_tab(&mut self.rt.mgr.arena, tab);
+                }
+                if canceled {
+                    // E2：Cancel 回读后分辨率投影行镜像随行（ok_values id0..id4
+                    // 控件态=已提交行；零偏好写；字段级借用避开整 self 冲突）。
+                    if let Some(row) = ow.resolution_ok_row() {
+                        for (i, v) in row.iter().enumerate() {
+                            self.rt.ok_values.insert(i as u32, *v);
+                        }
+                    }
                 }
             }
         }
@@ -2252,6 +2282,36 @@ impl MenuRuntime {
                 Ok(store) => println!("PREF-SAVED id={id} store={store} (E-0036 save 面)"),
                 Err(e) => println!("PREF-SAVE-ERROR id={id} detail={e:?}"),
             }
+        }
+    }
+
+    /// 全量落盘（Options OK 尾广播 `FUN_6f025550(0x50)` 形，E-0337 增补 R141
+    /// §⑤/契约 E2；`Selector::All`=写侧哨兵 0x50 全 79 项循环，E-0032）。
+    fn save_prefs_all(&mut self) {
+        let outcome = match &mut self.prefs_store {
+            #[cfg(feature = "win32")]
+            MenuPrefsStore::Registry(store) => self
+                .rt
+                .prefs
+                .save_to_registry(store, crate::prefs::Selector::All)
+                .map(|_| "registry"),
+            MenuPrefsStore::Memory(store) => self
+                .rt
+                .prefs
+                .save_to_registry(store, crate::prefs::Selector::All)
+                .map(|_| "memory"),
+            MenuPrefsStore::Unavailable => {
+                println!(
+                    "PREF-SAVE-BROADCAST-SKIPPED reason=registry-backend-off-win32-feature (结构化降级，不静默)"
+                );
+                return;
+            }
+        };
+        match outcome {
+            Ok(store) => println!(
+                "PREF-SAVE-BROADCAST store={store} selector=all (FUN_6f025550(0x50) 尾广播·E-0032 写侧哨兵 0x50)"
+            ),
+            Err(e) => println!("PREF-SAVE-BROADCAST-ERROR detail={e:?}"),
         }
     }
 

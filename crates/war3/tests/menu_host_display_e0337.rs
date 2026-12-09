@@ -4,7 +4,8 @@
 //! - T1：`finalize_mode_table` 门/去重/75Hz 择优/首现序（`FUN_6f026e90` 转录对拍）；
 //! - T2：`resolution_menu_item_font_height` 恒覆写映射（`FUN_6f29570` 位型对拍）；
 //! - T3：真语料装配端到端——ResolutionMenu 宿主表装填（>0x16 紧凑字号）、
-//!   ProviderMenu 固定三项、ChatSupportMenu 单条默认、选择 init 四元组（adapter 维）。
+//!   ProviderMenu 固定三项、ChatSupportMenu 键面活读（E6 换接：装配面零静态
+//!   项，缺省语料＝空表）、选择 init 四元组（adapter 维）。
 
 use std::path::Path;
 
@@ -207,9 +208,16 @@ fn t3_assemble_dynamic_popup_sources_and_selection_init() {
     assert_eq!(PROVIDER_MENU_ITEMS[2], "Creative Labs EAX2 (tm)");
     assert_eq!(ow.popup_selected("ProviderMenu"), Some(2));
 
-    // D6（沿留面）：ChatSupportMenu 单条本地化「默认的」。
-    assert_eq!(ow.popup_selected("ChatSupportMenu"), Some(0));
-    assert_eq!(ow.popup_title("ChatSupportMenu").as_deref(), Some("默认的"));
+    // D6→E6（E-0337 增补 R141 §③ 换接）：装配面零静态项（「默认的」存根撤除
+    // ——原版缺省静态面=空菜单：计数键 ChatFontCount=5 在档、逐键
+    // ChatFontDisplayName<i> 三版本语料全无）；键面活读装填在
+    // `refill_chat_support_menu`（装配侧 misc_ui 读数就绪后调用）。缺省空
+    // misc_ui → 仍空表、open_menu no-op。
+    assert_eq!(ow.popup_selected("ChatSupportMenu"), None);
+    assert_eq!(ow.popup_title("ChatSupportMenu").as_deref(), Some(""));
+    ow.refill_chat_support_menu(&war3::font::misc_ui::MiscUiConfig::default());
+    assert_eq!(ow.popup_selected("ChatSupportMenu"), None);
+    assert_eq!(ow.popup_title("ChatSupportMenu").as_deref(), Some(""));
 
     // D3：adapter≠0 → 零匹配保持选中 0（无近似回退）。
     let mut prefs2 = RuntimePreferences::new();

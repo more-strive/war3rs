@@ -151,6 +151,10 @@ pub enum ActionEvent {
     ModeSelected { id: u32 },
     /// 偏好缓存写（FUN_6f025a70 形；OK 写集）。
     PrefWritten { id: u32, value: i32 },
+    /// 偏好全量落盘广播（`FUN_6f025550(0x50)` 尾站形；E-0337 增补 R141 §⑤
+    /// ／契约 E2——Options OK 写站全部完成后单次全量保存，写侧哨兵 0x50
+    /// =全 79 项循环，E-0032/E-0036 save 面）。
+    PrefSaveBroadcast,
     /// Options 控件编辑（`0x400c0064` 直发族 case→控件态落点；**只改控件
     /// 缓存 `ok_values`，零注册表写**——落盘归 OK 写集，见
     /// [`EventRuntime::options_control_edit`] 与未决②）。

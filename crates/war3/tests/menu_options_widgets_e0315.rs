@@ -552,8 +552,16 @@ fn t4_popup_menu_layout_display_mode_and_options_items() {
     };
     let ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     assert_eq!(ow.popups.len(), 11);
+    // E6（E-0337 增补 R141 §③ 换接）：ChatSupportMenu 键面活读——缺省语料
+    // （ChatFontCount=5 在档、ChatFontDisplayName<i> 三版本语料全无）＝空表
+    // ＝原版缺省静态面（「默认的」存根撤除）；其余 10 下拉框均非空。
     for (name, _, _, st) in ow.popups.values() {
-        assert!(!st.items.is_empty(), "popup {name} has empty items!");
+        if name == "ChatSupportMenu" {
+            assert!(st.items.is_empty(), "ChatSupportMenu 缺省=空表（E6）");
+            assert_eq!(st.selected, None, "空表零选中");
+        } else {
+            assert!(!st.items.is_empty(), "popup {name} has empty items!");
+        }
     }
     let tex_items = ow
         .popups
