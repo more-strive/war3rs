@@ -1,0 +1,72 @@
+# e0264e-healthbar-ev.txt -- HEALTHBAR-EV（E-0264 增补五 2026-12-10）静态字节钉摘要
+# Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 断言 69/69 PASS；本文件 --write/--check 逐字节一致（双跑同哈希）。
+[PASS] A1 dll sha256  e04d1716603c075e
+[PASS] B1 row1 20 槽逐 dword  6f56ef60 6f41dc30 6f418220 6f418250
+[PASS] B2 row2 20 槽逐 dword  6f56ec80 6f41dc30 6f418220 6f418250
+[PASS] B3 槽9=安装体两行同值
+[PASS] B4 差异槽集={0,10,11,12,13,14,16}  [0, 10, 11, 12, 13, 14, 16]
+[PASS] B5 行基址全镜像零 dword 引用
+[PASS] B6 构造站1 [esi]=0x6fa0b768
+[PASS] B7 构造站2 [esi]=0x6fa0b364
+[PASS] B8 构造站3 [esi]=0x6fa0ab64
+[PASS] B9 构造站同形前置（push 0xc8（imm32 形）/lea ecx,[esi+4]/call FUN_6f04d0a0）
+[PASS] C1 五帧名串逐字节
+[PASS] C2 名指针表 0x6f98e328 六项  6f98e6a8 6f98e6c0 6f98e6d4 6f98e3bc 6f98e6e8 6f98e3bc
+[PASS] C3 布局浮点池 0.3/128.0/1.0
+[PASS] C4 PDB 串 CSimpleStatusBar.cpp@0x6f95cb30
+[PASS] D1 CSimpleStatusBar vt 29 槽逐 dword  6f0b99c0 6f0bc080
+[PASS] D2 COL=vt-4 且 COL+12=TD 0x6fb7d66c
+[PASS] D3 ctor FUN_6f0bbfa0 全形  push ebp | mov ebp, esp | push esi | push dword ptr [ebp + 8] | mov esi, ecx | call 0x6f0b8c00 | mov dword ptr [esi], 0x6f95cabc | mov eax, esi | mov dword ptr 
+[PASS] D4 vt+27 FUN_6f0bc2e0=SetMinMaxValue（钳 [min,max] 写 +0x130/+0x124=1）
+[PASS] D5 vt+28 FUN_6f0bc080=GetRatio (cur-min)/(max-min)
+[PASS] D6 FUN_6f0bc220 attach：[frame+0xe4]=1/[this+0x134]=frame/[this+0x124]=1
+[PASS] E1 池分配站 push 序（0/0x3f/0x6f993050/0x138）
+[PASS] E2 FUN_6f3b37f0 调用站普查  唯一 E8=0x6f67c6d7
+[PASS] E3 'lga+' tag 门＋GEAR ScaleFactor＋0x6f98da8c 系数
+[PASS] E4 活动总表三全局读者站
+[PASS] E5 走查宿主 E8 谱
+[PASS] E6 FUN_6f3a7d10 全镜像零引用（静态死支候选）
+[PASS] F1 门1 FUN_6f66e630
+[PASS] F2 门2 FUN_6f67c450
+[PASS] F3 生命比 FUN_6f398ff0
+[PASS] F4 安全比 FUN_6f0528b0
+[PASS] F5 阈值常量 0x6fb593f4/0x6fb593d8
+[PASS] F6 三帧防抖 inc [esi+8]/cmp 3
+[PASS] F7 race 字母门 byte[+0x33] −0x41 cmp 0x19
+[PASS] F8 0x40000000 门
+[PASS] F9 vt+0x12c/vt+0x130 虚调用
+[PASS] F10 显旗 [esi+0x10]=1＋返 0
+[PASS] F11 门1/门2 真体（FUN_6f1c5010/FUN_6f1cd000，[ecx+0x58]）
+[PASS] G1 FUN_6f3f7410
+[PASS] G2 FUN_6f3f7470
+[PASS] G3 FUN_6f3f78b0
+[PASS] G4 FUN_6f0527e0
+[PASS] G5 FUN_6f3f6920
+[PASS] G6 注册形 (0x6f5f3680,0xb,&ctx,arg1,*arg2,*arg3,0x1f)→FUN_6f661060
+[PASS] G7 ret 0x10 且零 E8 调用站
+[PASS] H1 FUN_6f5e60b0（flag 分流 +0x34/+0x50 vs +0x12c/+0x130；vt+0x434；cb=0x6f5eb390/0x1d）
+[PASS] H2 FUN_6f5eb390 门族（门1/0x1ccf70/0x40000000/byte[+0x248]&4/+0x1ec/+0x1e8）
+[PASS] H3 FUN_6f5eb390 阈值族（0x6fb593f4/0x6fb59408/0x6fb593d8＋FUN_6f4b8dc0/FUN_6f46f440/FUN_6f5ebe40）
+[PASS] I1 防抖体（+0x20&0x1000/+0x30 unit/FUN_6f5e60b0/+0x158 计数≥3/+0x184）
+[PASS] I2 事件键 0xd01bf 守卫宿主 FUN_6f4c5ca0
+[PASS] I3 FUN_6f662bc0（vt+0xec→FUN_6f673200(0xd0006)→FUN_6f662bf0）
+[PASS] J1 缺省回调 edx=0x6f671fb0（E-0265「缺省 vtable」读法勘误候选）
+[PASS] J2 记录初形（[esi+0xc]=0xffff/[esi+0x38]=0x118/[esi+0x44]=0xffffffff/[esi+0x58]=0x80）
+[PASS] J3 跳表 0x6f661bf0 32 项全落体尾内
+[PASS] J4 FUN_6f667470=B8 7533772B C3（'u3w+' 常量体）
+[PASS] J5 FUN_6f02f230 注册原语（根 [0x6fbb82bc]/FUN_6f17a710/FUN_6f02f2a0）
+[PASS] J6 固定成员指针九件全在工厂体内
+[PASS] J7 观察双通道 FUN_6f03ca30/FUN_6f02f3c0
+[PASS] J8 重入驻守 dec [0x6fbec28c]＋旗 0x5000 返回 [esi+0x4c]
+[PASS] K1 FUN_6f12f4c0=[ecx+0x98] 门→尾跳 FUN_6f777a60
+[PASS] K2 FUN_6f12f0a0 调用面（FUN_6f780120/FUN_6f12e900/FUN_6f12eb70）
+[PASS] K3 FUN_6f12e900 接 GEOS 带（FUN_6f138ff0@0x6f12e989/FUN_6f139060@0x6f12e9ae）
+[PASS] K4 FUN_6f138ff0=31 条（0x6f0e3510/0x6f0e2df0）、FUN_6f139060=8 条
+[PASS] K5 OPENGL32 导入 50 项  50
+[PASS] K6 无 glColor4f/4fv/4ub/3f/3fv 直进口
+[PASS] K7 glColorPointer 站集  3 refs
+[PASS] K7 glMaterialfv 站集  3 refs
+[PASS] K7 glColorMaterial 站集  2 refs
+[PASS] K7 glTexEnvi 站集  2 refs
+[PASS] K8 FUN_6f747e00 族=容器清理（非施加体：FUN_6f1205ce/0xac8/0x6f9518fc）
