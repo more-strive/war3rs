@@ -2744,4 +2744,12 @@
 - **验证（定向；全量未跑——多窗口令）**：新套件 `menu_confirm_dialog_text_e0315` **2/2**（S1 default 档＝四字串键解析非空且非键名回退＋五静态 Text 属性在场非键名；S2 fontraster 门＝出字帧数≥5＋五面逐帧字形 quad 落位〔按钮字面取父按钮矩形——无锚回退两侧语义对齐〕＋倒计时帧零出字承载）；`cargo check -p war3 --all-targets` EXIT=0（default 档含 R139 套件修复后）；rustfmt＝本刀 hunks 幂等（runtime 预存漂移 hunks 不整文件重排）；回归批读数见任务记录（同域定向）。
 - **沿留**：倒计时数字显示面（`OptionsTimeoutValue` 每秒 SetText——原版站未取证，E-0315 事实④只载内嵌计时器拆装与 case 提交/回滚；取证后消费）；按钮字帧矩形＝发射站父回退语义（layout 求解器矩形表无此帧——两侧求解器差异登记，非缺陷）。
 - **登记**：本节＋任务记录 `.zcode/plans/menu-confirm-dialog-text-20261209.md`＋TRACKS 台账末节索引菜单行（141→142）；EVIDENCE 零改动（纯查库消费）。零 REA job、零 War3.exe。出包接续＝第 143 轮。
+## 第 143 轮（2026-12-09，PKG-W 出包窗第十一班——R140 包（源 `160f420b`）之后的入库码重出预览包：R142 确认弹窗文字面修复随包发布；零码、零 REA job、零新 E-ID、零 War3.exe 启动/attach、零视觉判读）
+
+- **取号与开工核**：盘面（==committed）末节第 142 轮（本窗前刀 CONFIRM-DIALOG-TEXT-W `22bfcd47`）——本节取号 143。`sentinel --fix` clean；本机领先 origin/main 9 笔未推、origin 零落后。主目录在途件照常不入包——隔离树出包：`git archive 22bfcd47` 显式钉提交＋**钉定 gitdir**（R137 勘误配方）＋独立 `CARGO_TARGET_DIR`（复用本窗 pkg-r137 pkg-target 温缓存）＋`CARGO_NET_OFFLINE`；零 testdata Junction。
+- **包**：`dist/menu-preview/menu_preview.exe` sha256 `8b98714a5ed823d749e503d6caeb840ad0b088b71143f7867137350687f029c6`（10,718,208 B；manifest `source-commit=22bfcd47e14961bc0e04018c0bab8ce8fac83050`＝归档提交，features `render, fontraster, win32`，build-profile release）。隔离树 `war3rs.ps1 package-milestone` 双跑：首跑 EXIT=0（war3 crate 重编，21 warning 零错）`REPRO first-run`→二跑空转 `REPRO result=match`；manifest 溯源＝树内 rev-parse＝钉定提交逐字相等；三方哈希一致；上包（`47530ac7…`＋manifest）备份 `.local/pkg-r143-20261209/base/`；发布事务＝暂存哈希核→备份→`os.replace` 原子上位→回读核一致；dist 黑名单零违反（仅 exe+manifest）。
+- **相对第 140 轮包的新增面（源 `160f420b`→`22bfcd47`，5 笔，本窗零码零改）**：**菜单码一笔**＝R142 CONFIRM-DIALOG-TEXT-W `22bfcd47`（确认弹窗文字面修复·本包重点报障修复：选分辨率后弹窗按钮无文字＝确认弹窗块零文字发射，五静态面接线）；**纯文档/取证四笔**＝R141 MENU-E0337-EV `33fcd925`（E-0337 五沿留清账＋契约 E1–E7）·`f33ca6aa`（MENU-EV11 让位退场记录）·`21776837`（E-0317-W 消费注记回填）·`91291ea7`（R140 出包节）。
+- **验证口径**：打包构建即 `render fontraster win32` 特性组合编译（package-milestone 为该组合唯一编译入口）EXIT=0；全量未跑（多窗口令 2026-12-05）。
+- **登记**：本节＋任务记录 `.zcode/plans/pkg-r143-20261209.md`＋TRACKS 台账末节索引菜单行（142→143）＋README 菜单线下一刀句改指本包（保留 R140 回执句原文）；EVIDENCE 零改动。隔离树已清（`git archive 22bfcd47` 可再生）；构建日志留 `.local/pkg-r143-20261209/`。菜单线下一刀＝用户对本包（`8b98714a…`，源 `22bfcd47`）的目测回执——重点＝**选分辨率后确认弹窗按钮/标题/说明文字出字**（R142 报障修复；倒计时数字面沿留未取证）＋分辨率下拉展开列表项文字（R139 修复）＋R140 包遗留项（屏 9 行字号/dfst〔R138〕·左侧面板/背景框·屏 11 聊天室·宽屏分轴）。
+
 
