@@ -204,5 +204,20 @@ K5 E-0264「`race byte(+0xcc)`」与 E-0247/伪码「`byte [+0x33]`」偏移相�
 - `rustfmt --edition 2021 --check`：`tick_exec.rs`／`native.rs`／`native/units.rs`／`native/blight_goldmine.rs`／`records.rs`／
   新套件／`melee_e0278.rs` 七件零差异（CRLF 检出形件未直接跑 rustfmt 改写——rustfmt 对带 `mod` 声明的文件会递归处理子模块）。
 - `evidence_index_format`：隔离树（`git -c core.autocrlf=false archive HEAD`＋叠加本窗 `EVIDENCE.md.blob`，独立 target）
-  实跑结果见下「收班」。
+  实跑 **5 passed; 0 failed** EXIT=0（冷构建 1m58s、96 Compiling；日志 `.local/unit-create-w/index_fmt.log`）。
 - LNK1104 零次；fontraster 门内零触及。
+
+## 收班
+
+- 提交：`821af5c139083d6437bbb8d24730b4ad8d616471`（父＝`2d851152`），`window_stage.py commit` 临时 index 通道，
+  files changed=15 回读核对一致（10 工作树件＋5 BLOBFILE 共享档件）；EVIDENCE blob CR 394/LF 394 双守恒、
+  行数 395 两版一致；台账 R207 节就位（纯 LF、尾插 12 行）；TRACKS 恰 1 行（TR-BATTLE 概览行）。
+- 推送：`git -c http.proxy= -c https.proxy= push origin main`（直连，代理路由 TLS 断开按记忆配方）＝
+  `2d851152..821af5c1`，推后直连 `ls-remote` 核对远端＝`821af5c1`。
+- 提交后核验抽检全 PASS：EVIDENCE 四行 token 在、E-0337 他窗行原样、TRACKS 菜单台账行原样、台账 R206 节保留。
+  两处中间 FAIL 均为本窗核验脚本口径错（EVIDENCE 行数写成 395；台账标题全角括号被按 ASCII `(` 搜索），提交内容零问题。
+- **盘面保持件（如实登记）**：`docs/evidence/e0278.md`／`e0336.md` 两件 BLOBFILE 的盘面经 SKIP-WORKTREE-SYNC
+  判「已偏离基点」未回写——盘面＝CRLF 检出形旧版（不含本窗增量），HEAD blob＝LF＋增量。与台账 stale 盘面 M
+  同类（既有裁决保持件）；后续窗口按纪律自 `git show HEAD:` 出发构造 blob 即不受影响。
+- 清理：隔离树 `.local/unit-create-w/{tree,target}` 已删（可再生）；诊断脚本、日志、blob 构造输入留
+  `.local/unit-create-w/`（2.3 MB）作记录。
