@@ -1,0 +1,284 @@
+
+== Q0 目标身份 ==
+PASS Q0_dll_sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== Q1 kind 字节（节点 +0xb0）写站与值映射 ==
+PASS Q1_write_site_781fc1 mov byte ptr [esi + 0xb0], al
+PASS Q1_typeid_from_stack_arg mov al, byte ptr [ebp + 8]
+PASS Q1_disp_entry_help_cmp cmp ecx, 0x504c4548
+PASS Q1_disp_default_8ae880 call 0x6f8ae880
+PASS Q1_disp_default_vt_c call dword ptr [ecx + 0xc]
+PASS Q1_tag_504c4548_dispatcher cmp=True call=True
+PASS Q1_tag_504c4548_reader_base add edi, 0x3260 @0x6f832325
+PASS Q1_tag_4554494c_dispatcher cmp=True call=True
+PASS Q1_tag_4554494c_reader_base add ebx, 0x30dc @0x6f831a18
+PASS Q1_tag_4c444f4d_dispatcher cmp=True call=True
+PASS Q1_tag_4c444f4d_reader_base add edi, 0x4544 @0x6f837d05
+PASS Q1_tag_48435441_dispatcher cmp=True call=True
+PASS Q1_tag_48435441_reader_base add edi, 0x33d8 @0x6f832c03
+PASS Q1_tag_454e4f42_dispatcher cmp=True call=True
+PASS Q1_tag_454e4f42_reader_base add edi, 0x2610 @0x6f82f70b
+PASS Q1_tag_4d455250_dispatcher cmp=True call=True
+PASS Q1_tag_4d455250_reader_base add ebx, 0x42d0 @0x6f834938
+PASS Q1_tag_32455250_dispatcher cmp=True call=True
+PASS Q1_tag_32455250_reader_base add ebx, 0x4c10 @0x6f836da8
+PASS Q1_tag_42424952_dispatcher cmp=True call=True
+PASS Q1_tag_42424952_reader_base add ebx, 0x55e8 @0x6f83b758
+PASS Q1_tag_53545645_dispatcher cmp=True call=True
+PASS Q1_tag_53545645_reader_base add eax, 0x4624 @0x6f8387ff
+PASS Q1_pre2_reader_stride_210 imul 0x210 @0x6f836dff
+PASS Q1_hanim_src_6f774c5e mov eax, dword ptr [esi + 0x3264]
+PASS Q1_hanim_src_6f774c4d mov ecx, dword ptr [esi + 0x2614]
+PASS Q1_hanim_src_6f774c58 add ecx, dword ptr [esi + 0x5460]
+PASS Q1_hanim_src_6f774c70 mov eax, dword ptr [esi + 0x30e0]
+PASS Q1_hanim_src_6f774c7f mov eax, dword ptr [esi + 0x33dc]
+PASS Q1_hanim_src_6f774ca4 mov eax, dword ptr [esi + 0x4628]
+PASS Q1_hanim_src_6f774c88 mov eax, dword ptr [esi + 0x42d4]
+PASS Q1_hanim_src_6f774c91 mov eax, dword ptr [esi + 0x4c14]
+PASS Q1_hanim_src_6f774c9a mov eax, dword ptr [esi + 0x55ec]
+PASS Q1_hanim_src_6f774cdc call 0x6f7855c0
+PASS Q1_loader_HELP_ctor_dtor_stride push(dtor=0x6f783be0, ctor=0x6f784cc0, stride=0xc4)
+PASS Q1_loader_BONE_ctor_dtor_stride push(dtor=0x6f782d00, ctor=0x6f780ff0, stride=0xc8)
+PASS Q1_loader_LITE_ctor_dtor_stride push(dtor=0x6f783950, ctor=0x6f781c00, stride=0x188)
+PASS Q1_loader_ATCH_ctor_dtor_stride push(dtor=0x6f783b70, ctor=0x6f781ee0, stride=0xe4)
+PASS Q1_loader_PREM_ctor_dtor_stride push(dtor=0x6f783650, ctor=0x6f781780, stride=0x188)
+PASS Q1_loader_PRE2_ctor_dtor_stride push(dtor=0x6f783430, ctor=0x6f781480, stride=0x1a8)
+PASS Q1_loader_RIBB_ctor_dtor_stride push(dtor=0x6f783c10, ctor=0x6f7820c0, stride=0x16c)
+PASS Q1_loader_EVTS_ctor_dtor_stride push(dtor=0x6f783830, ctor=0x6f781a30, stride=0xdc)
+PASS Q1_ctor_type1_push push 1
+PASS Q1_ctor_type1_call_base call 0x6f781fb0
+PASS Q1_ctor_type2_push push 2
+PASS Q1_ctor_type2_call_base call 0x6f781fb0
+PASS Q1_ctor_type3_push push 3
+PASS Q1_ctor_type3_call_base call 0x6f781fb0
+PASS Q1_ctor_type4_push push 4
+PASS Q1_ctor_type4_call_base call 0x6f781fb0
+PASS Q1_ctor_type5_push push 5
+PASS Q1_ctor_type5_call_base call 0x6f781fb0
+PASS Q1_ctor_type6_push push 6
+PASS Q1_ctor_type6_call_base call 0x6f781fb0
+PASS Q1_ctor_type7_push push 7
+PASS Q1_ctor_type7_call_base call 0x6f781fb0
+PASS Q1_type1_rtti .?AUCAnimLightObj@@
+PASS Q1_type2_rtti .?AUCAnimModelObj@@
+PASS Q1_type3_rtti .?AUCAnimBoneObj@@
+PASS Q1_type4_rtti .?AUCAnimEmitterObj@@
+PASS Q1_type5_rtti .?AUCAnimEmitter2Obj@@
+PASS Q1_type6_rtti .?AUCAnimRibbonObj@@
+PASS Q1_type7_rtti .?AUCAnimEventObj@@
+PASS Q1_jumptable_case1_site case1=0x6f77db55（光源位算臂=LITE typeId 1）
+PASS Q1_jumptable_case2_site case2→0x6f77daa0（=ATCH typeId 2；E-0326 增补二事实⑩『LITE』标注勘误候选）
+
+== Q2 生命周期：主对象 W1 vs 派生克隆 W2 与销毁/池回收（沿留⑤） ==
+PASS Q2_cmodel_ctor_flags_arg mov dword ptr [ecx + 0x94], eax
+PASS Q2_complex_ctor_push_10 push 0x10
+PASS Q2_simple_firstinstall_push0 push 0
+PASS Q2_12a5cb_test_10 test byte ptr [edi + 0x94], 0x10
+PASS Q2_12a5de_pool_A mov ecx, 0x6fbc6ab4
+PASS Q2_12a5ee_ctor_A call 0x6f1219c0
+PASS Q2_12a5f8_vt_A mov dword ptr [esi], 0x6f96175c
+PASS Q2_12a5fe_init_130d90 call 0x6f130d90
+PASS Q2_12a611_pool_B mov ecx, 0x6fbc6b44
+PASS Q2_12a625_ctor_B call 0x6f121880
+PASS Q2_12a62a_vt_B mov dword ptr [esi], 0x6f9617d0
+PASS Q2_12a640_init_130cd0 call 0x6f130cd0
+PASS Q2_1261dc_gate_13dba0 call 0x6f13dba0
+PASS Q2_1261f0_classify_1292e0 call 0x6f1292e0
+PASS Q2_1261f9_je_simple je 0x6f126216
+PASS Q2_1261fb_alloc_A call 0x6f128140
+PASS Q2_12620f_full_1260c0 call 0x6f1260c0
+PASS Q2_126216_alloc_B call 0x6f128220
+PASS Q2_12622a_light_1264e0 call 0x6f1264e0
+PASS Q2_classify_6f1292e6 mov eax, dword ptr [esi + 0x3264]
+PASS Q2_classify_6f1292ec add eax, dword ptr [esi + 0x2614]
+PASS Q2_classify_6f1292f2 cmp eax, dword ptr [esi + 0x2508]
+PASS Q2_classify_6f1292fa call 0x6f128080
+PASS Q2_classify_6f129303 cmp dword ptr [esi + 0x1b5c], eax
+PASS Q2_classify_6f12930b cmp dword ptr [esi + 0x4548], eax
+PASS Q2_classify_6f129313 test bl, 8
+PASS Q2_e790_caller_unique_126113 ['0x6f126113']
+PASS Q2_e79a_jmp_13e0f0 jmp 0x6f13e0f0
+PASS Q2_130cda_src_anim mov ecx, dword ptr [edi + 0x98]
+PASS Q2_130ce4_clone_anim_785b30 call 0x6f785b30
+PASS Q2_130cf1_store_anim mov dword ptr [esi + 0x98], eax
+PASS Q2_785b3e_test_80 test byte ptr [edi + 0x54], 0x80
+PASS Q2_7811a1_push_80 push 0x80
+PASS Q2_7811ad_vt_canimcomplex mov dword ptr [esi], 0x6fa5d028
+PASS Q2_rtti_canimcomplex .?AUCAnimComplex_@@
+PASS Q2_vtA0_125350 vt[0]=0x6f125350 body=call 0x6f1307b0
+PASS Q2_vtB0_125320 vt[0]=0x6f125320 body=call 0x6f130660
+PASS Q2_vtA1_pool_free_A vt[1]=0x6f128b40 pool=0x6fbc6ab4
+PASS Q2_vtB1_pool_free_B vt[1]=0x6f128b20 pool=0x6fbc6b44
+PASS Q2_rtti_roA .?AV?$TAllocatedHandleObjectLeaf@VCModelComplex_@@$0IA@@@
+PASS Q2_rtti_roB .?AV?$TAllocatedHandleObjectLeaf@VCModel@@$0BAA@@@
+PASS Q2_dtor_holder_loop_count mov ebx, dword ptr [esi + 0xe8]
+PASS Q2_dtor_holder_loop_array mov eax, dword ptr [esi + 0xec]
+PASS Q2_dtor_emitter_pool call 0x6f199dd0
+PASS Q2_dtor_emitter_release call 0x6f199af0
+PASS Q2_dtor_ribb_band_step_164 add ebx, 0x164
+PASS Q2_dtor_prem_band_step_68 add ebx, 0x68
+PASS Q2_dtor_holder_array_free_tag push 0x6fb7fd8c
+PASS Q2_dtor_base_130660 call 0x6f130660
+PASS Q2_base_dtor_anim_release_98 anim 句柄 [+0x98] 释放站
+PASS Q2_base_dtor_anim_release_9c anim 句柄 [+0x9c] 释放站
+PASS Q2_release_flag_100 or dword ptr [edi + 0x194], 0x100
+PASS Q2_release_active_band mov edx, dword ptr [ebx + 0x14]
+PASS Q2_release_free_count_store mov dword ptr [ebx + 0x34], eax
+PASS Q2_acquire_ctor_19f500 call 0x6f19f500
+PASS Q2_release_caller_unique_dtor ['0x6f130856']
+
+== Q3 dt 生产方（沿留⑥）与 FUN_6f05df90 体级语义 ==
+PASS Q3_now_getter_154930 mov eax, dword ptr [0x6fbdabe4]
+PASS Q3_a340_caller_unique_12eea1 ['0x6f12eea1']
+PASS Q3_12ee90_ro_anim mov ecx, dword ptr [ebx + 0x98]
+PASS Q3_12eeaf_complex_gate test byte ptr [ebx + 0x94], 0x10
+PASS Q3_a1e0_6f77a1f3 mov eax, dword ptr [edi + 0x54]
+PASS Q3_a1e0_6f77a1f6 test al, 0x20
+PASS Q3_a1e0_6f77a207 sub eax, dword ptr [edi + 0x4c]
+PASS Q3_a1e0_6f77a211 mulss xmm0, dword ptr [0x6fb6a7a0]
+PASS Q3_a1e0_6f77a21c or eax, dword ptr [0x6fbee63c]
+PASS Q3_a1e0_6f77a227 mov dword ptr [edi + 0x4c], ecx
+PASS Q3_a1e0_6f77a22a test al, 8
+PASS Q3_a1e0_6f77a22e movaps xmm0, xmm2
+PASS Q3_a1e0_6f77a231 mov dword ptr [edi + 0x50], 0
+PASS Q3_a1e0_6f77a256 call 0x6f7712e0
+PASS Q3_a1e0_6f77a274 mov dword ptr [edi + 0x50], eax
+PASS Q3_a1e0_6f77a2c9 mulss xmm0, dword ptr [0x6f956678]
+PASS Q3_a1e0_6f77a2db add ecx, 0x7c
+PASS Q3_a1e0_6f77a2e4 lea ecx, [ecx + 0x80]
+PASS Q3_a1e0_6f77a2fd add ecx, 0x88
+PASS Q3_a1e0_6f77a303 movss dword ptr [ecx], xmm0
+PASS Q3_a1e0_6f77a307 lea ecx, [ecx + 0x8c]
+PASS Q3_a1e0_6f77a320 add ecx, 0x70
+PASS Q3_a1e0_6f77a327 lea ecx, [ecx + 0x74]
+PASS Q3_const_0x001 f32=0.0010000000474974513
+PASS Q3_const_0.5 f32=0.5
+PASS Q3_const_scale_1f32 file-backed init=1.0f
+PASS Q3_flags_0x6fbee63c_bss 0x6fbee63c 不在文件映射（运行期域）
+PASS Q3_scale_setter movss dword ptr [0x6fb6a7a0], xmm0
+PASS Q3_scale_getter fld dword ptr [0x6fb6a7a0]
+PASS Q3_scale_setter_callers ['0x6f35ebf3', '0x6f36027a']
+PASS Q3_scale_getter_callers ['0x6f35ebe3']
+PASS Q3_kp2v_6f77d3a1 movzx eax, byte ptr [eax + 0x58]
+PASS Q3_kp2v_6f77d3a5 imul ecx, eax, 0x8c
+PASS Q3_kp2v_6f77d3ae add ecx, dword ptr [eax + 0x18]
+PASS Q3_kp2v_6f77d3b1 mov eax, dword ptr [ecx + 4]
+PASS Q3_kp2v_6f77d3b4 sub eax, dword ptr [ecx]
+PASS Q3_kp2v_6f77d3ba call 0x6f77a720
+PASS Q3_kp2v_6f77d377 call 0x6f789eb0
+PASS Q3_b360_6f05b390 lea esi, [eax + eax*2]
+PASS Q3_b360_6f05b3b5 movss xmm1, dword ptr [ebp + 0x10]
+PASS Q3_b360_6f05b3bd mov dword ptr [edi + 8], eax
+PASS Q3_b360_6f05b3c3 mov dword ptr [edi + 0xc], eax
+PASS Q3_b360_6f05b3c6 movss dword ptr [edi + 0x10], xmm1
+PASS Q3_b360_6f05b3e5 mov eax, dword ptr [ebx + esi*4 + 0x5c]
+PASS Q3_ae90_6f05b001 mov edx, dword ptr [esi + 0xc]
+PASS Q3_ae90_6f05b004 mov ecx, dword ptr [ebp + 8]
+PASS Q3_ae90_6f05b007 mov eax, dword ptr [esi + 8]
+PASS Q3_ae90_6f05b00a call eax
+PASS Q3_ae90_6f05b00c test eax, eax
+PASS Q3_ae90_6f05b00e jne 0x6f05af90
+PASS Q3_fca0_6f05fca3 test al, 1
+PASS Q3_fca0_6f05fcad mov edx, 7
+PASS Q3_fca0_6f05fca7 xor eax, eax
+PASS Q3_fca0_6f05fcbd call 0x6f05ae90
+PASS Q3_fb10_6f05fb3f push 0
+PASS Q3_fb10_6f05fb41 mov edx, 3
+PASS Q3_fb10_6f05fb58 mov dword ptr [edi + 0x2c], 2
+PASS Q3_fb10_6f05fb6d mov edx, 4
+PASS Q3_fb10_6f05fb1b test byte ptr [edi + 0x44], 1
+PASS Q3_fb10_6f05fb26 test byte ptr [edi + 0x44], 2
+PASS Q3_thread_6f05f82c call 0x6f05fca0
+PASS Q3_thread_6f05f880 call 0x6f05b080
+PASS Q3_thread_6f05f887 call 0x6f05fc10
+PASS Q3_thread_6f05f88e call 0x6f05fcd0
+PASS Q3_thread_6f05f8be call 0x6f05fb10
+PASS Q3_thread_6f05f794 test eax, eax
+PASS Q3_thread_6f05f772 call 0x6f155300
+PASS Q3_057210_thunk jmp 0x6f05df90
+PASS Q3_regsite_6f02809f push 0x6f027700
+PASS Q3_regsite_6f0280a4 mov edx, 0x6f0280e0
+PASS Q3_regsite_6f0280a9 mov ecx, 1
+PASS Q3_regsite_6f0280ae call 0x6f057210
+PASS Q3_05df90_6f05e0a5 mov dword ptr [esp], 0x447a0000
+PASS Q3_05df90_6f05e0ac mov edx, 7
+PASS Q3_05df90_6f05e0b6 call 0x6f05b360
+PASS Q3_05df90_6f05e0c6 mov dword ptr [esp], 0x447a0000
+PASS Q3_05df90_6f05e0cd mov edx, 4
+PASS Q3_05df90_6f05e0d7 call 0x6f05b360
+PASS Q3_05df90_6f05e0de call 0x6f05d5d0
+PASS Q3_evtsched_src_str 'EvtSched.cpp'
+PASS Q3_05df90_line_396 push 0x396
+PASS Q3_0280e0_6f028438 call 0x6f026df0
+PASS Q3_0280e0_6f028447 mov dword ptr [0x6fbb80d4], eax
+PASS Q3_0280e0_6f028169 mov ecx, 0xd
+PASS Q3_0280e0_6f02816e call 0x6f04efb0
+PASS Q3_0280e0_6f02843d call 0x6f029710
+PASS Q3_0280e0_6f028442 call 0x6f0572e0
+PASS Q3_027700_clear_flag mov dword ptr [0x6fbb80d4], 0
+PASS Q3_pump_caller_unique_05df90 ['0x6f05e0de']
+
+== Q4 PRE2 纹理源精确施加站（沿留⑦；任务书两站勘正） ==
+PASS Q4_inst_6f13e375 imul esi, dword ptr [ebx + 0x144], 0x10c
+PASS Q4_inst_6f13e38c mov edx, dword ptr [eax + 0x12f4]
+PASS Q4_inst_6f13e392 mov ecx, dword ptr [esi + edx + 0x108]
+PASS Q4_inst_6f13e3b2 shl ecx, 2
+PASS Q4_inst_6f13e3b5 or edi, ecx
+PASS Q4_inst_6f13e3c0 or edi, 2
+PASS Q4_inst_6f13e3c4 add ecx, esi
+PASS Q4_inst_6f13e3c6 call 0x6f197450
+PASS Q4_inst_6f13e3cd mov dword ptr [ebp - 0xc8], eax
+PASS Q4_inst_6f13e3d3 call 0x6f197840
+PASS Q4_inst_6f13e3e8 test edx, 0x8000
+PASS Q4_inst_6f13e3f0 or ecx, 1
+PASS Q4_inst_6f13e3f6 test edx, 0x40000
+PASS Q4_inst_6f13e3fe or ecx, 2
+PASS Q4_inst_6f13e41b push dword ptr [ebp - 0xc8]
+PASS Q4_inst_6f13e427 call 0x6f19efc0
+PASS Q4_inst_6f13e432 call 0x6f04f1a0
+PASS Q4_bind_6f19efc6 mov ecx, dword ptr [esi + 0x18c]
+PASS Q4_bind_6f19efd0 call 0x6f04f1a0
+PASS Q4_bind_6f19efd8 call 0x6f04f200
+PASS Q4_bind_6f19efdd mov dword ptr [esi + 0x18c], eax
+PASS Q4_bind_6f19efea movdqu xmmword ptr [esi + 0x16c], xmm0
+PASS Q4_bind_6f19eff7 movq qword ptr [esi + 0x17c], xmm0
+PASS Q4_19ef80_segcolor_6f19ef83 imul eax, dword ptr [ebp + 8], 0x54
+PASS Q4_19ef80_segcolor_6f19ef87 add ecx, 0xb4
+PASS Q4_19ef80_segcolor_6f19ef92 call 0x6f19d2a0
+PASS Q4_19ef80_callers ['0x6f13e727', '0x6f13e73b', '0x6f744b34', '0x6f744c2d']
+PASS Q4_1a1310_segtime_6f1a131d movss dword ptr [ecx + 0x4c], xmm0
+PASS Q4_1a1310_segtime_6f1a1322 subss xmm0, xmm1
+PASS Q4_1a1310_segtime_6f1a1326 movss dword ptr [ecx + 0x48], xmm1
+PASS Q4_1a1310_segtime_6f1a132b movss dword ptr [ecx + 0x20], xmm0
+PASS Q4_1a1310_callers ['0x6f13e6ed', '0x6f13e716', '0x6f744ad6', '0x6f744bec']
+PASS Q4_cls_6f193691 mov dl, 0x2e
+PASS Q4_cls_6f19369e lea eax, [esi + 3]
+PASS Q4_cls_6f1936ae call 0x6f120682
+PASS Q4_cls_6f1936b7 pop esi
+PASS Q4_cls_6f1936c4 call 0x6f120682
+PASS Q4_cls_6f1936ce and eax, 2
+PASS Q4_cls_6f1936d1 inc eax
+PASS Q4_cls_str_tga '.tga'
+PASS Q4_cls_str_blp '.blp'
+PASS Q4_197450_6f19745d jne 0x6f197471
+PASS Q4_197450_6f197462 call 0x6f194270
+PASS Q4_197450_6f197479 call 0x6f193690
+PASS Q4_197450_6f19748d push 0x6f964c90
+PASS Q4_197450_6f197495 call dword ptr [eax + 0xc]
+PASS Q4_197450_6f19749d xor eax, eax
+PASS Q4_197450_6f1974ae call 0x6f193b30
+PASS Q4_197450_6f1974c7 call 0x6f193d20
+PASS Q4_197450_6f1974e0 call 0x6f194830
+PASS Q4_err_string 'Error loading texure file "%s": unsupported image format\n'
+PASS Q4_htexture_type 'HTEXTURE'
+PASS Q4_texs_6f826840 lea ecx, [esi + 0x12ec]
+PASS Q4_texs_6f826846 call 0x6f826ba0
+PASS Q4_texs_6f82684b mov esi, dword ptr [esi + 0x12f4]
+PASS Q4_texs_6f826816 imul eax, edi, 0x10c
+PASS Q4_texs_6f826860 push 0x104
+PASS Q4_texid_read_144 texture_id=[record+0x204] 读站在档
+PASS Q4_squirt_read_148 squirt=[record+0x208]
+PASS Q4_prio_read_14c priority_plane=[record+0x20c]
+PASS Q4_replaceable_150_zero_reads replaceable_id=[record+0x210] 安装体零读（全 [ebx+disp] 读集=42 项）
+
+PASS=272 FAIL=0
