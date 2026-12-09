@@ -654,8 +654,9 @@ fn ready_stream_incremental_unknown_and_duplicate() {
     let ev = band.consume_ready(0);
     assert_eq!(ev, vec![BandEvent::ReadyConsumed { from: 1, to: 2 }]);
 
-    // 重复 id：逐字节各广播一次（FUN_6f2e8b10(1) 每次匹配行调用）。
-    assert_eq!(band.push_ready(&[7, 7]), 4);
+    // 重复 id：去重不入流（E-0287EV2 事实⑬ 两写站去重幂等；R149 直 extend
+    // 承载随证勘正——重复字节不再入流，只广播一次）。
+    assert_eq!(band.push_ready(&[7, 7]), 3, "去重幂等：同槽号不重复 append");
     let ev = band.consume_ready(0);
     let shows: Vec<(u8, u32)> = ev
         .iter()
@@ -668,8 +669,8 @@ fn ready_stream_incremental_unknown_and_duplicate() {
             _ => None,
         })
         .collect();
-    assert_eq!(shows, vec![(7, 2), (7, 3)], "重复 id 两次广播");
-    assert_eq!(band.cursor, 4);
+    assert_eq!(shows, vec![(7, 2)], "重复字节单次广播（去重后）");
+    assert_eq!(band.cursor, 3);
     // 已消费段不重放。
     assert!(band.consume_ready(0).is_empty());
 }

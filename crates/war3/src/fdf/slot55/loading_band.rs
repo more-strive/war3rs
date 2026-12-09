@@ -28,12 +28,18 @@
 //!    帧树上，不销毁（不猜槽义）。
 //! 5. `+0x25c` bit6 施加对（`FUN_6f2e8a40`）与 `FUN_6f2e88c0`/`FUN_6f3266a0` 未逐体
 //!    ——行文本色/旗标字段值不建模。
-//! 6. **同偏移冲突**：`+0x1d4`/`+0x1d8` 在 E-0271③（case0 `FUN_6f2da460` 标识队列，
-//!    2 的幂扩容，产品 `glue::loadingpump::LoadingQueue` 按 `u32` 元素承载）与
-//!    E-0287D ⑤/⑨（就绪字节流，**逐字节读**）两处描述并存；本模块按体级字节读承载，
-//!    **不合并、不改 `LoadingQueue`**——队列转就绪流需单独证据。
-//! 7. `FUN_6f039860`（观察者数）/`+0x270==1` 分档门体级未钉——三趟按显式输入。
-//! 8. 就绪流真生产方（写 `+0x1d4`/`+0x1d8` 的站）与计时器 `FUN_6f7c02e0` 注册站未钉。
+//! 6. ~~同偏移冲突~~ **已闭合（E-0287 增补二事实⑬同源定谳，12-09 消费窗）**：
+//!    E-0271③「标识队列」＝E-0287D「就绪 id 流」＝同一 `+0x1d0` 四元向量，元素=1
+//!    字节会话槽号、两写站去重幂等；产品 `glue::loadingpump::LoadingQueue` 的
+//!    `u32` 元素模型随证撤销（同窗）。
+//! 7. ~~分档门体级未钉~~ **已闭合（增补二事实⑰）**：旗=（对局人数≠活跃队伍数）∨
+//!    （观察者>1）；三趟=普通/裁判/观察者（原「封锁趟」勘正=裁判趟）。填装编排见
+//!    [`loading_band_fill`]。
+//! 8. ~~就绪流真生产方未钉~~ **已闭合（增补二事实⑬）**：双写站=事件观察者路
+//!    （`0x4009007b`→槽3 case0）＋槽 11 轮询路（`FUN_6f2d82e0` 门→`FUN_6f30f170`），
+//!    同一向量去重 append；本模块 [`LoadingBand::push_ready_identifier`]（观察者路）
+//!    与 `glue::loadingpump` 轮询路入口承载。行名字解析链见
+//!    [`loading_row_content`]（懒名/AI 基名/宽度分档）。
 
 use super::bind::{bind_row_scoped, BindEvent, FieldDomain};
 use super::loading_targets as anchors;
@@ -121,11 +127,12 @@ pub const PLAYER_SLOT_TABLE: BindTable = BindTable {
 // 事件面
 // ─────────────────────────
 
-/// 三趟填装（E-0287D ⑦：普通／封锁／观察者）。
+/// 三趟填装（E-0287D ⑦＋增补二事实⑰ 定谳：普通／裁判／观察者——R149 的
+/// 「封锁」承载名随勘正③更名 `Referee`，趟义=`[player+0x2a8]`≠0）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BandPass {
     Ordinary,
-    Blocked,
+    Referee,
     Observer,
 }
 
@@ -176,6 +183,15 @@ pub enum BandEvent {
         to: u32,
         quantum_pending: bool,
     },
+    /// 带构造头预留（`FUN_6f2eb0a0` 首段：清点前三元清零→释放旧块→目标=计数
+    /// (+0x1c0)+0xc 固定余量，容量不足即 `FUN_6f2df750` reserve——增补二事实⑦；
+    /// 摘要 §7.S8 扩容桩一站）。
+    ConstructionReserved { target: u32 },
+    /// 就绪流去重后 append 一字节（增补二事实⑬：两写站同路；`slot_byte`=转换
+    /// 出参槽号，miss `0xff` 同路承载——append 侧特判未逐支，见模块头未决）。
+    ReadyAppended { slot_byte: u8 },
+    /// 就绪流去重跳过（同槽号字节已在流内——事实⑬「同事件双路由不重复 append」）。
+    ReadyDeduped { slot_byte: u8 },
     /// 就绪消费完成（游标 `+0x1cc` 推进至计数 `+0x1d4`）。
     ReadyConsumed { from: u32, to: u32 },
     /// 门 `+0x1e4≠0`（自定义装载屏资产在场路）：游标保留、零广播。
@@ -469,13 +485,76 @@ impl LoadingBand {
         out
     }
 
+    /// 带构造头预留（`FUN_6f2eb0a0` 首段，增补二事实⑦）：三元清零→释放旧块→
+    /// 目标=`+0x1c0` 计数+0xc 固定余量，容量不足即 reserve（摘要 §7.S8 扩容桩
+    /// 一站）。返回预留事件；容量已达目标则 `None`。
+    pub fn construction_reserve(&mut self) -> Option<BandEvent> {
+        if self.released {
+            return Some(BandEvent::UseAfterRelease);
+        }
+        let target = self.rows.len() as u32 + 0xc;
+        if self.capacity < target {
+            self.capacity = target;
+            return Some(BandEvent::ConstructionReserved { target });
+        }
+        None
+    }
+
     /// 就绪流追加（生产方写 `+0x1d4`/`+0x1d8` 的显式入口）。
+    ///
+    /// 去重幂等（增补二事实⑬：两写站同路「槽号去重后字节 append」；R149 的
+    /// 直 extend 承载随证勘正）——同槽号字节已在流内即跳过。
     pub fn push_ready(&mut self, ids: &[u8]) -> u32 {
         if self.released {
             return self.ready_count();
         }
-        self.ready.extend_from_slice(ids);
+        for &id in ids {
+            if !self.ready.contains(&id) {
+                self.ready.push(id);
+            }
+        }
         self.ready_count()
+    }
+
+    /// 就绪流 append 一字节（去重；两写站共用原语——事实⑬）。`None`＝带已释放。
+    pub fn append_ready_identifier(
+        &mut self,
+        record: &super::ready_route::PumpRecordHashRow,
+        identifier: u8,
+    ) -> Option<BandEvent> {
+        if self.released {
+            return None;
+        }
+        let slot_byte = super::ready_route::convert_ready_identifier(record, identifier);
+        if self.ready.contains(&slot_byte) {
+            Some(BandEvent::ReadyDeduped { slot_byte })
+        } else {
+            self.ready.push(slot_byte);
+            Some(BandEvent::ReadyAppended { slot_byte })
+        }
+    }
+
+    /// 就绪流观察者路入口（槽3 case0 `FUN_6f2da460` 全序，增补二事实⑬）：标识
+    /// 字节→`FUN_6f30e020` 换槽号→去重 append→投递（`FUN_6f2e7960` 广播）。
+    ///
+    /// `gate`＝`+0x1e4` 地图自带装载屏在场旗（非 0＝投递门关，游标保留——广播
+    /// 支 [`Self::consume_ready`] 同门）；`record`＝泵记录哈希行（会话侧显式
+    /// 输入，见 [`super::ready_route`]）。返回 append＋广播两级事件。
+    pub fn push_ready_identifier(
+        &mut self,
+        record: &super::ready_route::PumpRecordHashRow,
+        identifier: u8,
+        gate: u32,
+    ) -> Vec<BandEvent> {
+        if self.released {
+            return vec![BandEvent::UseAfterRelease];
+        }
+        let mut out = Vec::new();
+        if let Some(ev) = self.append_ready_identifier(record, identifier) {
+            out.push(ev);
+        }
+        out.extend(self.consume_ready(gate));
+        out
     }
 
     /// 就绪消费（`FUN_6f2e7960` 全序）。

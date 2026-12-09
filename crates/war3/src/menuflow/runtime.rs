@@ -468,7 +468,11 @@ impl MenuRuntime {
                     self.refresh();
                 }
                 if target == 1 {
-                    self.enter_loading_screen();
+                    // 屏 1 通用切入；game_type_flags=带门输入（bit9 存档局位，
+                    // EV2 事实⑫）。现行全部可达切入（Skirmish Play E-0321 C1／
+                    // LAN StartGame E-0323 C5）均为新对局域——读档局装载链
+                    // （`FUN_6f2d8880` 族）未建模，旗显式传 0＝新对局域承载。
+                    self.enter_loading_screen(0);
                 }
                 // E-0323 C2/C3/C5：切入局域网四屏时同步偏好、面板可见性与输入框焦点。
                 if target == 8 {
@@ -550,21 +554,28 @@ impl MenuRuntime {
     /// Play→启动体 SetScreen(1)（w37 R3 已闭）——**预算文本源**（装载目标
     /// 名/任务串来自装载请求载荷）=Skirmish 地图选择态沿留，以空集 basis
     /// 承载并结构化登记，不伪造文本。
-    pub(super) fn enter_loading_screen(&mut self) {
+    pub(super) fn enter_loading_screen(&mut self, game_type_flags: u32) {
         let budget = crate::glue::loadingpump::budget_from_texts(&[]);
         let mut rt = crate::glue::loadingpump::LoadingScreenRt::new(budget);
         // 屏 22 玩家槽带宿主（E-0287D ⑦⑧：CLoading 属主，容器 `+0x1b8`＝屏 1
         // `LoadingMeleePlayerContainer`——13 绑定表末项，屏 1 帧树已装配）。
+        // 带门（EV2 事实⑫）：game_type_flags bit9（0x200）＝存档局位——==0 才
+        // 建带＋注册就绪观察者。
         let container = self.rt.mgr.arena.find_child("LoadingMeleePlayerContainer");
-        rt.attach_band(container);
-        match container {
-            Some(f) => println!(
-                "LOADING-BAND host container=LoadingMeleePlayerContainer frame={} (E-0287D 屏22 玩家槽带)",
-                f.0
-            ),
-            None => println!(
-                "LOADING-BAND-NO-CONTAINER reason=framedef-missing (E-0287D ⑦ +0x1b8 容器未在帧树；行创建将中止)"
-            ),
+        if rt.attach_band_gated(container, game_type_flags) {
+            match container {
+                Some(f) => println!(
+                    "LOADING-BAND host container=LoadingMeleePlayerContainer frame={} gate=flags={game_type_flags:#x} (E-0287D 屏22 玩家槽带；EV2 ⑫ 带门过)",
+                    f.0
+                ),
+                None => println!(
+                    "LOADING-BAND-NO-CONTAINER reason=framedef-missing (E-0287D ⑦ +0x1b8 容器未在帧树；行创建将中止)"
+                ),
+            }
+        } else {
+            println!(
+                "LOADING-BAND-GATE-REJECTED reason=saved-game game_type_flags={game_type_flags:#x} (EV2 事实⑫ bit9 存档局位：不建带不注册观察者)"
+            );
         }
         self.loading = Some(rt);
         println!(
@@ -572,21 +583,85 @@ impl MenuRuntime {
         );
     }
 
-    /// 装载队列推进（槽3 case0 = `FUN_6f2da460` 增量装载：标识入队+2 的幂
-    /// 扩容；E-0271③）。返回 `false`=不在装载屏/运行期未建。
-    // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
+    /// 装载请求方链占位标记（w37 `LOAD_TASK_MAP` 语义迁挂；EV2 事实⑬ 同源定谳
+    /// 后 `+0x1d0` 只收就绪槽号——`FUN_6f2d8880` 族装载请求链未建模，本入口只
+    /// 登记「请求已登记」结构化事实）。
+    // 运行期对外接口（测试承载 + 装载请求方接线点；lib 内两个生产调用点见
+    // Skirmish Play／LAN StartGame 臂）。
     #[allow(dead_code)]
-    pub fn loading_enqueue(&mut self, ident: u32) -> bool {
+    pub fn loading_request_placeholder(&mut self, ident: u32) -> bool {
         let Some(rt) = self.loading.as_mut() else {
-            println!("LOADING-ENQUEUE-NONE ident={ident} reason=loading-rt-absent");
+            println!("LOADING-REQUEST-NONE ident={ident} reason=loading-rt-absent");
             return false;
         };
-        rt.pump_case0(ident);
-        println!(
-            "LOADING-ENQUEUE ident={ident} count={} capacity={}",
-            rt.queue.count, rt.queue.capacity
-        );
+        rt.register_load_request_placeholder(ident);
+        println!("LOADING-REQUEST-PLACEHOLDER ident={ident} (不入 +0x1d0 就绪流)");
         true
+    }
+
+    /// 屏 22 就绪流观察者路入口（槽3 case0 `FUN_6f2da460` 全序；EV2 事实⑬）：
+    /// 标识字节→换槽号→去重 append→投递广播。`route`＝泵记录哈希行显式输入。
+    // 运行期对外接口（测试承载 + PlayerReady 事件生产方接线点；lib 内无调用
+    // 点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn loading_player_ready(
+        &mut self,
+        identifier: u8,
+        route: &crate::fdf::slot55::ready_route::PumpRecordHashRow,
+    ) -> bool {
+        use crate::glue::loadingpump::LoadingEvent;
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-READY-EVT-NONE identifier={identifier} reason=loading-rt-absent");
+            return false;
+        };
+        let before = rt.log.len();
+        let band_log_before = rt.band.as_ref().map(|b| b.log.len()).unwrap_or(0);
+        let landed = rt.player_ready_event(identifier, route);
+        for e in &rt.log[before..] {
+            match e {
+                LoadingEvent::PlayerReadyAppended { slot_byte } => {
+                    println!("LOADING-READY-EVT identifier={identifier} slot={slot_byte} append")
+                }
+                LoadingEvent::PlayerReadyDeduped { slot_byte } => {
+                    println!("LOADING-READY-EVT identifier={identifier} slot={slot_byte} dedup (双路由幂等)")
+                }
+                LoadingEvent::PlayerReadyNoBand { .. } => {
+                    println!("LOADING-READY-EVT-NONE identifier={identifier} reason=band-absent")
+                }
+                _ => {}
+            }
+        }
+        // 投递广播带侧事件（就绪高亮等——本入口新增段）。
+        if let Some(band) = self.loading.as_ref().and_then(|rt| rt.band.as_ref()) {
+            let start = band_log_before.min(band.log.len());
+            Self::report_band_events(&band.log[start..]);
+        }
+        landed
+    }
+
+    /// 屏 22 就绪流槽 11 轮询路入口（`FUN_6f2d82e0` 门 `+0x1e4==0`；EV2 事实⑬
+    /// 写站 2：同转换同向量去重 append，无即时投递——广播走每帧
+    /// [`Self::loading_band_ready`] 的 `consume_ready`）。
+    // 运行期对外接口（测试承载 + 每帧轮询接线点；lib 内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn loading_poll_ready(
+        &mut self,
+        identifiers: &[u8],
+        route: &crate::fdf::slot55::ready_route::PumpRecordHashRow,
+    ) -> bool {
+        use crate::glue::loadingpump::LoadingEvent;
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-POLL-NONE reason=loading-rt-absent");
+            return false;
+        };
+        let before = rt.log.len();
+        let open = rt.poll_ready_route(identifiers, route);
+        for e in &rt.log[before..] {
+            if let LoadingEvent::PollGateClosed = e {
+                println!("LOADING-POLL-GATE-CLOSED (+0x1e4!=0：FUN_6f2d82e0 门关不轮询)");
+            }
+        }
+        open
     }
 
     /// 装载帧泵（槽3 case1 = `FUN_6f2d58b0` 预算消费；E-0271④ 三支：
@@ -761,6 +836,15 @@ impl MenuRuntime {
                 } => println!(
                     "LOADING-BAND-GROW capacity={from}->{to} quantum_pending={quantum_pending}"
                 ),
+                Ev::ConstructionReserved { target } => println!(
+                    "LOADING-BAND-RESERVE target={target} (FUN_6f2eb0a0 首段：计数+0xc，EV2 事实⑦/§7.S8)"
+                ),
+                Ev::ReadyAppended { slot_byte } => {
+                    println!("LOADING-BAND-READY-APPEND slot={slot_byte} (去重后 append，EV2 事实⑬)")
+                }
+                Ev::ReadyDeduped { slot_byte } => {
+                    println!("LOADING-BAND-READY-DEDUP slot={slot_byte} (同槽号已在流内)")
+                }
                 Ev::ReadyConsumed { from, to } => {
                     println!("LOADING-BAND-CURSOR {from}->{to} (+0x1cc=+0x1d4)")
                 }
@@ -1688,7 +1772,7 @@ impl MenuRuntime {
                 self.switch_with_audio(1, "skirmish-play-start");
                 switched = true;
                 if self.loading.is_some() {
-                    self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
+                    self.loading_request_placeholder(crate::glue::loadingpump::LOAD_REQUEST_MAP);
                     println!(
                         "LOAD-REQUEST source=skirmish-play map={map_path} adv_flags={adv_flags:#x} (E-0316 C5＋E-0321 C1 FUN_6f2c1510)"
                     );
@@ -2281,7 +2365,9 @@ impl MenuRuntime {
                     self.switch_with_audio(1, "lan-chatroom-start");
                     switched = true;
                     if self.loading.is_some() {
-                        self.loading_enqueue(crate::glue::loadingpump::LOAD_TASK_MAP);
+                        self.loading_request_placeholder(
+                            crate::glue::loadingpump::LOAD_REQUEST_MAP,
+                        );
                     }
                     if let Some(chat) = self.lan_chatroom.as_ref() {
                         println!(

@@ -1,31 +1,111 @@
-//! CLoading 装载帧泵执行面（U-NAV-4 消费建模；E-0271 事实③④+E-0238⑦）。
+//! CLoading 装载帧泵执行面（U-NAV-4 消费建模；E-0271 事实③④+E-0238⑦＋
+//! E-0287 增补二 MENU-E0287-EV2 消费＝C-E0287B-3/4/5，写码窗
+//! MENU-E0287B-W 2026-12-09）。
 //!
-//! 证据契约（写码前置——全部为 E-0271 体级判读的消费端形状转录，运行期
-//! 输入显式化，不内建判定）：
+//! 证据契约（写码前置——体级判读的消费端形状转录，运行期输入显式化）：
 //! - **帧泵**：槽55 装载进度回调体 FUN_6f2b4fd0（132B 泵，每装载帧驱动；
 //!   E-0271③——E-0238 未决①「帧推进体到达面」销案=该回调）。
-//! - **槽3 三分支**（0x6f2d1f00）：
-//!   - case0→FUN_6f2da460 增量装载推进：FUN_6f30e020 取标识+装载项队列
-//!     {+0x1d0 上限,+0x1d4 计数,+0x1d8 数组,+0x1dc 容量} **2 的幂扩容**+
-//!     FUN_6f2e7960 投递；
-//!   - case1→FUN_6f2d58b0 预算消费：`FUN_6f30fa20(event+0x10)` 注销+
-//!     `+0x168==4` 早退+`remaining = +0x1f0 − (FUN_6f154da0() − +0x1ec)`；
-//!     装载中（`+0x1e4!=0 ∧ FUN_6f30e910()!=0`）：remaining>0→
-//!     FUN_6f2ed9d0(remaining)；remaining≤0 或会话结束→**FUN_6f2e72b0(2)
-//!     满标度投递+FUN_6f2cdba0**；
-//!   - case2→FUN_6f2cdba0 完成体：FUN_6f7c0420（拆 timer）+（装载中→
-//!     满标度）+FUN_6f30ecf0。
+//! - **+0x1e4 三写站**（EV2 事实⑫＝地图自带装载屏资产在场旗，勘误候选 3 的
+//!   产品承载读法）：①ctor 清零 0x6f2a7b7d；②槽55 清零 0x6f2bd63b；③槽55
+//!   条件赋值 0x6f2bd664＝`FUN_6f76e060(host,0,0,&路径缓冲)` 命中且缓冲无内容
+//!   →0 否则→1。
+//! - **槽3 三分支**（0x6f2d1f00；EV2 事实⑬⑮ 触发源补全）：
+//!   - case0→`FUN_6f2da460`：**PlayerReady 事件 `0x4009007b`**（构造站
+//!     `FUN_6f2f7ed0`＝CNetEventPlayerReady{+0x10=记录下标,+0x14=标识字节}）→
+//!     `FUN_6f30e020` 换槽号→**+0x1d0 就绪字节流去重 append**（量子=2 幂
+//!     ≤0x100 内联式）→`FUN_6f2e7960` 投递广播；
+//!   - case1→`FUN_6f2d58b0` 预算消费（GameStart 事件 `0x4009007e` 触发，先
+//!     `FUN_6f30fa20` 注销）：`+0x168==4` 早退→`FUN_6f0a3300([+0x18c])` 非零
+//!     时**装载条媒体预滚**（`FUN_6f18ed50(1.0)`+`FUN_6f184f00(0,0)`）→
+//!     `remaining = +0x1f0 − (now − +0x1ec)`→双门（`+0x1e4!=0 ∧
+//!     FUN_6f30e910()`）且 >0→`FUN_6f2ed9d0(remaining)`（[`arm_wait`] 接线：
+//!     state←1＋捕获 setter＋槽7＋`FUN_6f7c0480(this+0x16c, remaining, 2,
+//!     this, 0)` 起 tag2 定时）；≤0 或会话结束→**`FUN_6f2e72b0(2)` 满标度
+//!     投递+`FUN_6f2cdba0`**；
+//!   - case2→预算定时器到期（tag 2）：到期 thunk `FUN_6f7c0560` 写
+//!     CKeyEvent{+8=tag,+0x10=delay}→param≠0 重布防（`FUN_6f7c0500`）→obj
+//!     槽3（vt+0xc）收事件→`FUN_6f2cdba0` 完成体（`FUN_6f7c0420` 拆布防+
+//!     条件满标度+`FUN_6f30ecf0([+0x1f4])` 注销）。
 //! - **预算初值**（+0x1f0，槽55 初始化算式 E-0238⑦）：`clamp(Σ(文本长×
 //!   0.1)+3.0, ≤300)` 秒。
+//! - **带门**（EV2 事实⑫）：game_type_flags（stat+0xa0，E-0331 Q10b）
+//!   **bit9（0x200）＝存档局位**——==0 才建玩家槽带＋注册就绪观察者
+//!   `FUN_6f2e1bb0`（事件 `0x4009007b`，case 0）。
+//! - **槽11 轮询路**（EV2 事实⑬ 写站 2）：`FUN_6f2d82e0` 门（`+0x1e4==0`）→
+//!   `FUN_6f30f170(this+0x1d0)`→回调 `FUN_6f30eb80` 读同一 `0x4009007b` 载荷
+//!   字节→同一 `FUN_6f30e020` 换槽号→同一向量去重 append（无即时投递——广播
+//!   走每帧 [`LoadingBand::consume_ready`]）。
 //!
-//! 不建模面（E-0271 增补·MENU-EV3 后余量）：FUN_6f30e020/6f2e7960/
-//! 6f2e72b0/6f30ecf0 内部细体仍形状级（投递/等待/满标度/完成通知以事件日志
-//! 承载）。**已证补强**：FUN_6f2ed9d0 remaining 消费臂内部链已逐（双门
-//! `[+0x1e4]`≠0 ∧ `[+0x168]`≠4→state←1→捕获 setter→槽7(1)→remaining>0
-//! 起 CEventTimer{tag 2}——[`arm_wait`] 纯核，未接进本面事件日志）；FUN_6f154da0
-//! 时间域已证（GetTickCount→有符号 dword→{0.0,2^32} 符号修正→×0.001f→f32 秒，
+//! **同源定谳**（EV2 事实⑬，R149 未决 1 闭合）：E-0271③「标识队列」＝
+//! E-0287D「就绪 id 流」＝同一 `+0x1d0` 四元向量，元素=1 字节会话槽号、去重
+//! 幂等；本面原 `LoadingQueue`（`u32` 元素、2 的幂扩容形状）随证撤销——就绪
+//! 流本体在 [`crate::fdf::slot55::loading_band::LoadingBand`]（`+0x1bc..+0x1dc`
+//! 簇模型），w37 时代的 `LOAD_TASK_MAP` 入队占位（装载请求方链 `FUN_6f2d8880`
+//! 族未建模）改挂 [`LoadingScreenRt::load_request_placeholder`] 独立标记，不入
+//! +0x1d0。
+//!
+//! 不建模面（E-0271 增补·MENU-EV3 后余量）：`FUN_6f30e020`/`6f2e7960`/
+//! `6f2e72b0`/`6f30ecf0` 内部细体仍形状级（转换本体已在
+//! [`crate::fdf::slot55::ready_route`] 逐向量落码）；`FUN_6f154da0` 时间域已证
+//! （GetTickCount→有符号 dword→{0.0,2^32} 符号修正→×0.001f→f32 秒，
 //! `lansession::time_source_secs`）——`now` 显式输入与 `+0x1ec` 同域自洽
 //! （差值即扣减）口径不变。
+
+use crate::fdf::slot55::ready_route::PumpRecordHashRow;
+
+/// GameStart 事件键（EV2 事实⑬：`FUN_6f2f7a40` 构造站 imm @0x6f2f7a73）。
+pub const EVENT_KEY_GAME_START: u32 = 0x4009_007e;
+/// PlayerReady 事件键（观察者注册实参与分发跳表 frame 0x18 臂同键）。
+pub const EVENT_KEY_PLAYER_READY: u32 = 0x4009_007b;
+/// 带门位：game_type_flags bit9＝存档局位（EV2 事实⑫；stat+0xa0=E-0331 Q10b）。
+pub const GAME_TYPE_FLAGS_SAVED_GAME: u32 = 0x200;
+/// 装载请求方链占位标记值（w37 R3 `LOAD_TASK_MAP` 迁挂更名；值 1=首任务序
+/// 占位注记——`FUN_6f2d8880` 族真实标识集未建模，不入 +0x1d0 就绪流）。
+pub const LOAD_REQUEST_MAP: u32 = 1;
+
+// ─────────────────────────
+// 静态锚（EV2 事实⑫⑬⑮；摘要 §1；消费窗常量钉档——体在原版）
+// ─────────────────────────
+
+/// `+0x1e4` 三写站（事实⑫）：ctor 清零 0x6f2a7b7d／槽55 清零 0x6f2bd63b／
+/// 槽55 条件赋值 0x6f2bd664（路径查询缓冲空→0 否则→1）。
+pub const GATE_WRITER_CTOR: u32 = 0x6f2a_7b7d;
+pub const GATE_WRITER_SLOT55_CLEAR: u32 = 0x6f2b_d63b;
+pub const GATE_WRITER_SLOT55_COND: u32 = 0x6f2b_d664;
+/// 带构造门读站（stat+0xa0=game_type_flags，0x6f2bd879-88f）与建带/注册站。
+pub const BAND_GATE_READ: u32 = 0x6f2b_d879;
+pub const BAND_CTOR_CALL: u32 = 0x6f2b_d92b;
+pub const OBSERVER_REG_CALL: u32 = 0x6f2b_d940;
+/// 就绪观察者注册/注销站（事件 `0x4009007b` case0）。
+pub const READY_OBSERVER_REG: u32 = 0x6f2e_1bb0;
+pub const READY_OBSERVER_UNREG: u32 = 0x6f2e_fab0;
+/// CNetEventPlayerReady 构造站与 vtable（RTTI `.?AVCNetEventPlayerReady@@`）
+/// ；分发跳表 frame 0x18 臂基 0x6f30a30a。
+pub const PLAYER_READY_EVENT_CTOR: u32 = 0x6f2f_7ed0;
+pub const PLAYER_READY_EVENT_VT: u32 = 0x6f98_698c;
+pub const DISPATCH_JT_ARM23: u32 = 0x6f30_a30a;
+/// GameStart 事件构造站（E-0231 班廿一 frame 0x1b 臂同体）。
+pub const GAME_START_EVENT_CTOR: u32 = 0x6f2f_7a40;
+/// 槽3/槽11/预算臂/完成体（E-0271③④ 原锚；EV2 事实⑮ 寄存器级复钉）。
+pub const SLOT3_DISPATCH: u32 = 0x6f2d_1f00;
+pub const SLOT11_GATE: u32 = 0x6f2d_82e0;
+pub const CASE1_BUDGET_ARM: u32 = 0x6f2d_58b0;
+pub const CASE2_COMPLETION: u32 = 0x6f2c_dba0;
+/// CEventTimer 族六体（事实⑮）：ctor/析构/拆布防/起定时/重布防/到期 thunk。
+pub const TIMER_CTOR: u32 = 0x6f7c_0290;
+pub const TIMER_DTOR: u32 = 0x6f7c_02e0;
+pub const TIMER_DISARM: u32 = 0x6f7c_0420;
+pub const TIMER_ARM: u32 = 0x6f7c_0480;
+pub const TIMER_REARM: u32 = 0x6f7c_0500;
+pub const TIMER_EXPIRY_THUNK: u32 = 0x6f7c_0560;
+/// CKeyEvent 载荷（thunk 写站 tag=0x6fb6a96c／delay=0x6fb6a974；事件对象基
+/// 0x6fb6a964）偏移：+8=tag、+0x10=delay。
+pub const CKEV_EVENT_BASE: u32 = 0x6fb6_a964;
+pub const CKEV_TAG_OFF: u32 = 0x8;
+pub const CKEV_DELAY_OFF: u32 = 0x10;
+/// case1 媒体预滚站（`FUN_6f0a3300([+0x18c])`→`FUN_6f18ed50(1.0)`+
+/// `FUN_6f184f00(0,0)`；EV2 事实⑮）。
+pub const MEDIA_PREHOOK: u32 = 0x6f0a_3300;
 
 /// 装载屏运行时（CLoading 槽3/槽55 域——帧泵驱动的状态面）。
 #[derive(Debug, Clone, PartialEq)]
@@ -34,52 +114,94 @@ pub struct LoadingScreenRt {
     pub budget: f32,
     /// 预算上次时间戳（`+0x1ec`；与 `now` 输入同域）。
     pub last_time: f32,
-    /// 装载进行位（`+0x1e4!=0` 域）。
+    /// `+0x1e4` 地图自带装载屏资产在场旗（EV2 事实⑫ 三写站读法，勘误候选 3
+    /// 的产品承载；非 0＝自定义路，就绪广播门关）。
     pub loading_active: bool,
-    /// 装载项队列（case0 增量推进带——{上限,计数,数组,容量}的消费形状）。
-    pub queue: LoadingQueue,
+    /// `+0x18c` 装载条媒体帧（case1 预滚门：非零→`FUN_6f18ed50(1.0)`+
+    /// `FUN_6f184f00(0,0)`；EV2 事实⑮。绑定源=E-0165 §B2 屏 1 帧树）。
+    pub bar_media_present: bool,
+    /// `+0x16c` 内嵌 CEventTimer（EV2 事实⑮ 族六体；tag 2=case 号位）。
+    pub budget_timer: Option<BudgetTimer>,
+    /// 就绪观察者注册态（`FUN_6f2e1bb0` 注册事件 `0x4009007b` case0；带门过
+    /// 才置位——EV2 事实⑫「建带＋注册观察者」同门）。
+    pub ready_observer_armed: bool,
     /// 完成态（FUN_6f2cdba0 已执行）。
     pub completed: bool,
     /// 屏 22 玩家槽带宿主（E-0287D：CLoading 属主，`+0x1b8` 容器＝屏 1
-    /// `LoadingMeleePlayerContainer`；`None`＝容器缺/未接）。
+    /// `LoadingMeleePlayerContainer`；`None`＝容器缺/带门拒/未接）。
     ///
-    /// **同偏移注记**：本带按体级证据用 `+0x1d4`/`+0x1d8` 承载就绪字节流
-    /// （逐字节读），与 [`Self::queue`] 的标识队列模型（`u32` 元素、2 的幂扩容）
-    /// 是同一 CLoading 对象同一偏移的两处描述，冲突未决——本窗不合并、不改
-    /// `LoadingQueue`，队列转就绪流需单独证据（`loading_band` 模块头未决 6）。
+    /// `+0x1d4`/`+0x1d8` 就绪字节流按 EV2 事实⑬ 同源定谳承载（逐字节读＋去重
+    /// append），与本面不再是两套模型。
     pub band: Option<crate::fdf::slot55::loading_band::LoadingBand>,
+    /// 装载请求方链占位标记（w37 时代 `LOAD_TASK_MAP` 入队语义按 EV2 事实⑬
+    /// 同源定谳撤销——`+0x1d0` 只收就绪槽号；`FUN_6f2d8880` 族装载请求链仍未
+    /// 建模，本标记只承载「请求已登记」结构化事实，不入就绪流）。
+    pub load_request_placeholder: Option<u32>,
     /// 事件日志（执行序）。
     pub log: Vec<LoadingEvent>,
 }
 
-/// 装载项队列（2 的幂扩容机械——FUN_6f2da460）。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LoadingQueue {
-    /// 当前容量（+0x1dc；扩容=下一 2 的幂）。
-    pub capacity: usize,
-    /// 计数（+0x1d4）。
-    pub count: usize,
-    /// 项（+0x1d8 数组；标识域）。
-    pub items: Vec<u32>,
+/// `+0x16c` 内嵌 CEventTimer 运行态（EV2 事实⑮：起定时 `FUN_6f7c0480`＝
+/// {+8 obj,+0xc param,+0x10 delay,+0x14 节点,+0x18 tag}；布防 thunk=
+/// `FUN_6f7c0560`）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BudgetTimer {
+    /// `+0x18` tag（case 号位；case1 起 tag=2）。
+    pub tag: u32,
+    /// `+0x10` delay（真实延迟秒数）。
+    pub armed_duration: f32,
+    /// 到期墙钟时刻（秒：`now + remaining`，f64 域合成——与 evtrt CaseTimer
+    /// deadline 同式）。
+    pub deadline: f64,
+    /// `+0xc` param 非零（到期 thunk param≠0→重布防 `FUN_6f7c0500`；case1 以
+    /// `this` 为 param ⇒ 恒非零形）。
+    pub param_nonzero: bool,
 }
 
-/// 帧泵事件（FUN_ 族形状级承载——细体未证以日志代）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// 帧泵事件（FUN_ 族形状级承载——细体未证以日志代；f32/f64 载荷域故只
+/// PartialEq）。
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum LoadingEvent {
-    /// case0：FUN_6f30e020 取标识+入队（2 的幂扩容随附）+FUN_6f2e7960 投递。
-    IncrementEnqueued { ident: u32, new_capacity: usize },
-    /// case1：FUN_6f30fa20(event+0x10) 注销（形状）。
+    /// case0：PlayerReady 载荷换槽号后去重 append（`slot_byte`=`FUN_6f30e020`
+    /// 出参；投递序随附带侧事件）。
+    PlayerReadyAppended { slot_byte: u8 },
+    /// case0：同槽号已在流内，去重跳过（事实⑬ 幂等）。
+    PlayerReadyDeduped { slot_byte: u8 },
+    /// case0：带未建（带门拒/容器缺）——事件载荷不落地（结构化拒绝）。
+    PlayerReadyNoBand { identifier: u8 },
+    /// case1：`FUN_6f30fa20(event+0x10)` 注销（GameStart `0x4009007e` 先注销）。
     BudgetUnregister,
     /// case1：`+0x168==4` 早退。
     BudgetEarlyExit,
-    /// case1：remaining>0→FUN_6f2ed9d0(remaining) 等待。
+    /// case1：`FUN_6f0a3300([+0x18c])` 非零→装载条媒体预滚
+    /// （`FUN_6f18ed50(1.0)`+`FUN_6f184f00(0,0)`；EV2 事实⑮）。
+    MediaPreRoll,
+    /// case1：remaining>0→`FUN_6f2ed9d0(remaining)` 等待。
     BudgetWait { remaining_ms: i64 },
-    /// case1：remaining≤0/会话完→FUN_6f2e72b0(2) 满标度投递。
+    /// case1：arm_wait 接线取数（`FUN_6f7c0480(this+0x16c, remaining, 2, this,
+    /// 0)` 起 tag2 定时；EV2 事实⑮）。
+    WaitTimerArmed {
+        tag: u32,
+        armed_duration: f32,
+        deadline_secs: f64,
+    },
+    /// case1：remaining≤0/会话完→`FUN_6f2e72b0(2)` 满标度投递。
     FullScaleSubmitted,
+    /// case2 到期 thunk：param≠0→重布防（`FUN_6f7c0500`）。
+    TimerRearmed { tag: u32, delay: f32 },
+    /// case2 到期 thunk：obj 槽3（vt+0xc）收 CKeyEvent{+8=tag,+0x10=delay}。
+    KeyEventDelivered { tag: u32, delay: f32 },
     /// case2：FUN_6f7c0420 拆 timer。
     TimerDisarmed,
     /// case2：FUN_6f30ecf0 完成通知。
     Completed,
+    /// 槽11 轮询路门关（`+0x1e4!=0`：`FUN_6f2d82e0` 不调 `FUN_6f30f170`）。
+    PollGateClosed,
+    /// 带门拒：game_type_flags bit9（0x200）＝存档局——不建带、不注册观察者
+    /// （EV2 事实⑫；0x6f2bd88d `xor edi,edi` 支）。
+    BandGateSavedGameSkipped { game_type_flags: u32 },
+    /// 装载请求方链占位标记（不入 +0x1d0 就绪流；`FUN_6f2d8880` 族未建模）。
+    LoadRequestPlaceholder { ident: u32 },
 }
 
 /// `arm_wait` 一步激活链记录（FUN_6f2ed9d0 激活链序＝§L3 activate 行）。
@@ -122,10 +244,11 @@ pub struct ArmWaitOutcome {
 /// 三步，remaining>0 再起 CEventTimer{tag 2, armed_duration=remaining,
 /// deadline=now+remaining}。
 ///
-/// **接线注记**：本纯核默认不接进 [`LoadingScreenRt::pump_case1`] 事件日志
-/// （既有内联断言锁 `log.last()==BudgetWait` 事件序）；接线点＝BudgetWait
-/// 之后追加取数记录，归后续窗按证据改锚时同步。NaN remaining 未钉
-/// （comiss 无序支）——模型按正常值域承载（Rust `>` 对 NaN 为假＝不起表）。
+/// **接线注记**（EV2 消费窗更新）：本纯核现接进 [`LoadingScreenRt::pump_case1`]
+/// 事件日志——BudgetWait 之后追加 [`LoadingEvent::WaitTimerArmed`] 取数记录并
+/// 写 [`LoadingScreenRt::budget_timer`]（EV2 事实⑮「起 tag2 定时」落码）。NaN
+/// remaining 未钉（comiss 无序支）——模型按正常值域承载（Rust `>` 对 NaN 为假
+/// ＝不起表）。
 pub fn arm_wait(
     loading_active: bool,
     state: u32,
@@ -164,24 +287,18 @@ pub fn budget_from_texts(texts: &[&str]) -> f32 {
     }
 }
 
-/// 装载队列种子任务标识（w37 R3：Skirmish Play 入口的地图装载任务——
-/// 原版任务标识集=运行期数据〔请求方 FUN_6f2d8880 族载荷的 id 序〕，
-/// 以单任务显式承载不冒充全集；值 1=首任务序占位注记）。
-pub const LOAD_TASK_MAP: u32 = 1;
-
 impl LoadingScreenRt {
     pub fn new(budget: f32) -> Self {
         Self {
             budget,
             last_time: 0.0,
             loading_active: false,
-            queue: LoadingQueue {
-                capacity: 0,
-                count: 0,
-                items: Vec::new(),
-            },
+            bar_media_present: false,
+            budget_timer: None,
+            ready_observer_armed: false,
             completed: false,
             band: None,
+            load_request_placeholder: None,
             log: Vec::new(),
         }
     }
@@ -189,40 +306,107 @@ impl LoadingScreenRt {
     /// 挂屏 22 玩家槽带宿主（`container`＝屏 1 `LoadingMeleePlayerContainer` 帧，
     /// `+0x1b8`；`None`＝FDF 帧缺——带仍建但无可挂容器，创建行会失败，结构化
     /// 行由调用方打印，不静默补容器）。
+    ///
+    /// 无带门显式入口（R149 形；带门过 `attach_band_gated`）。
     pub fn attach_band(&mut self, container: Option<crate::fdf::cframe::FrameId>) {
         self.band = Some(crate::fdf::slot55::loading_band::LoadingBand::new(
             container,
         ));
     }
 
-    /// case0：增量装载推进（FUN_6f2da460——取标识入队+2 的幂扩容+投递）。
-    pub fn pump_case0(&mut self, ident: u32) {
-        if self.queue.count >= self.queue.capacity {
-            // 2 的幂扩容：新容量=大于当前计数的下一 2 的幂（0→1→2→4…）。
-            let mut cap = 1usize;
-            while cap <= self.queue.count {
-                cap *= 2;
+    /// 带门挂带（EV2 事实⑫：`game_type_flags` bit9（0x200）＝存档局位——
+    /// ==0 才建带＋注册就绪观察者；≠0→结构化拒绝不建）。返回是否建带。
+    pub fn attach_band_gated(
+        &mut self,
+        container: Option<crate::fdf::cframe::FrameId>,
+        game_type_flags: u32,
+    ) -> bool {
+        if game_type_flags & GAME_TYPE_FLAGS_SAVED_GAME != 0 {
+            self.log
+                .push(LoadingEvent::BandGateSavedGameSkipped { game_type_flags });
+            return false;
+        }
+        self.attach_band(container);
+        self.ready_observer_armed = true;
+        true
+    }
+
+    /// 槽3 case0：PlayerReady 事件观察者路（EV2 事实⑬ `FUN_6f2da460` 全序）。
+    ///
+    /// 标识字节→`FUN_6f30e020` 换槽号（`route`＝泵记录哈希行显式输入）→去重
+    /// append `+0x1d0`→`FUN_6f2e7960` 投递广播（门＝`+0x1e4` 本面旗）。带未建
+    /// →结构化拒绝（事件载荷不落地）。返回是否落地。
+    pub fn player_ready_event(&mut self, identifier: u8, route: &PumpRecordHashRow) -> bool {
+        let Some(band) = self.band.as_mut() else {
+            self.log
+                .push(LoadingEvent::PlayerReadyNoBand { identifier });
+            return false;
+        };
+        let gate = u32::from(self.loading_active);
+        let slot_byte =
+            crate::fdf::slot55::ready_route::convert_ready_identifier(route, identifier);
+        match band.append_ready_identifier(route, identifier) {
+            Some(crate::fdf::slot55::loading_band::BandEvent::ReadyDeduped { .. }) => self
+                .log
+                .push(LoadingEvent::PlayerReadyDeduped { slot_byte }),
+            Some(_) => self
+                .log
+                .push(LoadingEvent::PlayerReadyAppended { slot_byte }),
+            None => {}
+        }
+        // 投递广播（FUN_6f2e7960；带侧事件由调用方经 report 通道取）。
+        let _ = band.consume_ready(gate);
+        true
+    }
+
+    /// 槽11 轮询路（EV2 事实⑬ 写站 2：`FUN_6f2d82e0` 门 `+0x1e4==0`→
+    /// `FUN_6f30f170`→回调逐字节读同事件载荷→同转换→同向量去重 append；无
+    /// 即时投递——广播走每帧 [`LoadingBand::consume_ready`]）。门关→结构化
+    /// 事件不 append。返回门是否放行。
+    pub fn poll_ready_route(&mut self, identifiers: &[u8], route: &PumpRecordHashRow) -> bool {
+        if self.loading_active {
+            self.log.push(LoadingEvent::PollGateClosed);
+            return false;
+        }
+        let Some(band) = self.band.as_mut() else {
+            return false;
+        };
+        for &id in identifiers {
+            let slot_byte = crate::fdf::slot55::ready_route::convert_ready_identifier(route, id);
+            match band.append_ready_identifier(route, id) {
+                Some(crate::fdf::slot55::loading_band::BandEvent::ReadyDeduped { .. }) => self
+                    .log
+                    .push(LoadingEvent::PlayerReadyDeduped { slot_byte }),
+                Some(_) => self
+                    .log
+                    .push(LoadingEvent::PlayerReadyAppended { slot_byte }),
+                None => {}
             }
-            self.queue.capacity = cap;
-            self.queue.items.resize(cap, 0);
         }
-        if let Some(slot) = self.queue.items.get_mut(self.queue.count) {
-            *slot = ident;
-        }
-        self.queue.count += 1;
-        self.log.push(LoadingEvent::IncrementEnqueued {
-            ident,
-            new_capacity: self.queue.capacity,
-        });
+        true
+    }
+
+    /// 装载请求方链占位标记（w37 `LOAD_TASK_MAP` 语义迁挂；`FUN_6f2d8880` 族
+    /// 未建模，不入 +0x1d0 就绪流——EV2 事实⑬ 同源定谳）。
+    pub fn register_load_request_placeholder(&mut self, ident: u32) {
+        self.load_request_placeholder = Some(ident);
+        self.log
+            .push(LoadingEvent::LoadRequestPlaceholder { ident });
     }
 
     /// case1：预算消费（FUN_6f2d58b0）。`now`=FUN_6f154da0() 同域显式输入；
     /// `session_loading`=FUN_6f30e910() 读数；`slot168`=+0x168 域（==4 早退）。
+    ///
+    /// 体内序（EV2 事实⑮）：注销→早退→`+0x18c` 非零媒体预滚→remaining→双门
+    /// 且>0→`FUN_6f2ed9d0`（arm_wait 接线取数）→≤0/会话完→满标度+完成体。
     pub fn pump_case1(&mut self, now: f32, session_loading: bool, slot168: u32) {
         self.log.push(LoadingEvent::BudgetUnregister);
         if slot168 == 4 {
             self.log.push(LoadingEvent::BudgetEarlyExit);
             return;
+        }
+        if self.bar_media_present {
+            self.log.push(LoadingEvent::MediaPreRoll);
         }
         let elapsed = now - self.last_time;
         let remaining = self.budget - elapsed;
@@ -231,6 +415,22 @@ impl LoadingScreenRt {
             self.log.push(LoadingEvent::BudgetWait {
                 remaining_ms: (remaining * 1000.0) as i64,
             });
+            // arm_wait 接线（EV2 事实⑮）：起 tag2 定时＋取数记录。
+            if let Some(outcome) = arm_wait(in_load, slot168, remaining, now) {
+                if let Some(t) = outcome.timer {
+                    self.budget_timer = Some(BudgetTimer {
+                        tag: t.tag,
+                        armed_duration: t.armed_duration,
+                        deadline: t.deadline,
+                        param_nonzero: true,
+                    });
+                    self.log.push(LoadingEvent::WaitTimerArmed {
+                        tag: t.tag,
+                        armed_duration: t.armed_duration,
+                        deadline_secs: t.deadline,
+                    });
+                }
+            }
             return;
         }
         // remaining≤0 或会话结束→**无条件**满标度直投+完成体（E-0271④
@@ -239,7 +439,24 @@ impl LoadingScreenRt {
         self.pump_case2();
     }
 
-    /// case2：完成体（FUN_6f2cdba0——拆 timer+条件满标度+完成通知）。
+    /// 预算定时器到期（EV2 事实⑮ case2 触发源）：到期 thunk `FUN_6f7c0560`
+    /// param≠0→重布防 `FUN_6f7c0500`→obj 槽3（vt+0xc）收 CKeyEvent{+8=tag,
+    /// +0x10=delay}→case2（完成体）。
+    pub fn budget_timer_expired(&mut self) {
+        let (tag, delay) = match self.budget_timer {
+            Some(t) => (t.tag, t.armed_duration),
+            None => (2, 0.0),
+        };
+        if self.budget_timer.as_ref().is_some_and(|t| t.param_nonzero) {
+            self.log.push(LoadingEvent::TimerRearmed { tag, delay });
+        }
+        self.log
+            .push(LoadingEvent::KeyEventDelivered { tag, delay });
+        self.pump_case2();
+    }
+
+    /// case2：完成体（FUN_6f2cdba0——拆 timer+条件满标度+完成通知；条件臂=
+    /// `+0x1e4` 装载中门，EV2 事实⑮）。
     ///
     /// **满标度双投=证据机械形**：case1 耗尽路先直投 FUN_6f2e72b0(2) 再
     /// 调本体（E-0271④ 原文序），本体内同门（装载中）复投——case1 路两
@@ -249,6 +466,7 @@ impl LoadingScreenRt {
         if self.loading_active {
             self.log.push(LoadingEvent::FullScaleSubmitted);
         }
+        self.budget_timer = None;
         self.completed = true;
         self.log.push(LoadingEvent::Completed);
     }
@@ -270,36 +488,138 @@ mod tests {
         assert_eq!(budget_from_texts(&big), 300.0);
     }
 
-    /// case0 队列 2 的幂扩容机械。
+    /// case0 观察者路：换槽号→去重 append→投递（EV2 事实⑬；转换向量复用
+    /// ready_route 单源自检，此处钉面级序）。
     #[test]
-    fn queue_pow2_growth() {
+    fn player_ready_route_order() {
         let mut rt = LoadingScreenRt::new(3.0);
-        rt.pump_case0(7);
-        assert_eq!((rt.queue.count, rt.queue.capacity), (1, 1));
-        rt.pump_case0(8);
-        assert_eq!((rt.queue.count, rt.queue.capacity), (2, 2));
-        rt.pump_case0(9);
-        assert_eq!((rt.queue.count, rt.queue.capacity), (3, 4));
-        assert_eq!(&rt.queue.items[..3], &[7, 8, 9]);
+        let mut arena = crate::fdf::cframe::FrameArena::new();
+        let c = arena.frame_new(
+            None,
+            0,
+            0,
+            crate::fdf::cframe::targets::CFRAME_VT_MAIN,
+            crate::fdf::cframe::targets::CFRAME_VT_SUB,
+            None,
+        );
+        rt.attach_band(Some(c));
+        let route = PumpRecordHashRow::initialized(true, &[(0, 3)]);
+        assert!(rt.player_ready_event(0, &route));
+        assert_eq!(
+            rt.log.first(),
+            Some(&LoadingEvent::PlayerReadyAppended { slot_byte: 3 }),
+            "换槽号后 append"
+        );
+        // 同事件再投：去重幂等（双路由不重复 append）。
+        assert!(rt.player_ready_event(0, &route));
+        assert_eq!(
+            rt.log.get(1),
+            Some(&LoadingEvent::PlayerReadyDeduped { slot_byte: 3 }),
+        );
+        // 带未建：结构化拒绝。
+        let mut rt2 = LoadingScreenRt::new(3.0);
+        assert!(!rt2.player_ready_event(4, &route));
+        assert_eq!(
+            rt2.log.first(),
+            Some(&LoadingEvent::PlayerReadyNoBand { identifier: 4 }),
+        );
     }
 
-    /// case1 三支：早退/等待/耗尽→满标度+完成。
+    /// 槽11 轮询路门（`+0x1e4==0` 才 append；无即时投递）。
+    #[test]
+    fn poll_route_gate() {
+        let mut rt = LoadingScreenRt::new(3.0);
+        let mut arena = crate::fdf::cframe::FrameArena::new();
+        let c = arena.frame_new(
+            None,
+            0,
+            0,
+            crate::fdf::cframe::targets::CFRAME_VT_MAIN,
+            crate::fdf::cframe::targets::CFRAME_VT_SUB,
+            None,
+        );
+        rt.attach_band(Some(c));
+        let route = PumpRecordHashRow::uninitialized(true);
+        assert!(rt.poll_ready_route(&[3, 3, 5], &route));
+        let appends = rt
+            .log
+            .iter()
+            .filter(|e| matches!(e, LoadingEvent::PlayerReadyAppended { .. }))
+            .count();
+        let dedups = rt
+            .log
+            .iter()
+            .filter(|e| matches!(e, LoadingEvent::PlayerReadyDeduped { .. }))
+            .count();
+        assert_eq!((appends, dedups), (2, 1), "3/5 append、重复 3 去重");
+        let band = rt.band.as_ref().unwrap();
+        assert_eq!(band.ready_count(), 2);
+        assert_eq!(band.cursor, 0, "轮询路无即时投递");
+        // 门关：不 append。
+        rt.loading_active = true;
+        assert!(!rt.poll_ready_route(&[7], &route));
+        assert!(matches!(rt.log.last(), Some(LoadingEvent::PollGateClosed)));
+        assert_eq!(rt.band.as_ref().unwrap().ready_count(), 2);
+    }
+
+    /// 带门（EV2 事实⑫：bit9 存档局位拒建＋观察者注册态同门）。
+    #[test]
+    fn band_gate_saved_game() {
+        let mut rt = LoadingScreenRt::new(3.0);
+        assert!(!rt.attach_band_gated(None, 0x200));
+        assert!(matches!(
+            rt.log.last(),
+            Some(LoadingEvent::BandGateSavedGameSkipped {
+                game_type_flags: 0x200
+            })
+        ));
+        assert!(rt.band.is_none());
+        assert!(!rt.ready_observer_armed);
+        assert!(rt.attach_band_gated(None, 0x0));
+        assert!(rt.band.is_some());
+        assert!(rt.ready_observer_armed, "带门过→注册观察者态");
+    }
+
+    /// case1 三支：早退/等待（预滚+arm_wait 接线）/耗尽→满标度+完成。
     #[test]
     fn budget_tick_branches() {
-        // ① +0x168==4 早退（注销后零动作）。
+        // ① +0x168==4 早退（注销后零动作；预滚在早退支之后不入）。
         let mut rt = LoadingScreenRt::new(10.0);
+        rt.bar_media_present = true;
         rt.pump_case1(0.0, true, 4);
         assert!(matches!(rt.log.last(), Some(LoadingEvent::BudgetEarlyExit)));
         assert!(!rt.completed);
-        // ② 装载中 remaining>0 → 等待。
+        // ② 装载中 remaining>0 → 预滚（+0x18c 非零）→等待→arm_wait 取数。
         let mut rt = LoadingScreenRt::new(10.0);
+        rt.bar_media_present = true;
         rt.last_time = 0.0;
         rt.loading_active = true;
         rt.pump_case1(4.0, true, 0);
+        let tail: Vec<_> = rt.log.iter().rev().take(2).collect();
         assert!(matches!(
-            rt.log.last(),
-            Some(LoadingEvent::BudgetWait { remaining_ms: 6000 })
+            tail[1],
+            LoadingEvent::BudgetWait { remaining_ms: 6000 }
         ));
+        assert!(
+            matches!(
+                tail[0],
+                LoadingEvent::WaitTimerArmed {
+                    tag: 2,
+                    armed_duration: 6.0,
+                    ..
+                }
+            ),
+            "EV2 事实⑮：tag2 定时取数记录"
+        );
+        assert_eq!(
+            rt.budget_timer,
+            Some(BudgetTimer {
+                tag: 2,
+                armed_duration: 6.0,
+                deadline: 10.0,
+                param_nonzero: true
+            })
+        );
         assert!(!rt.completed);
         // ③ remaining≤0 → 满标度+完成序（TimerDisarmed→FullScale→Completed）。
         rt.loading_active = true;
@@ -334,13 +654,59 @@ mod tests {
             1,
             "case2 直达=完成体内单投"
         );
-        // ③′ 复验：耗尽路亦双投。
-        assert!(
+        // ⑥ 媒体缺席（+0x18c=0）：无预滚事件。
+        let mut rt4 = LoadingScreenRt::new(10.0);
+        rt4.loading_active = true;
+        rt4.pump_case1(1.0, true, 0);
+        assert!(!rt4
+            .log
+            .iter()
+            .any(|e| matches!(e, LoadingEvent::MediaPreRoll)));
+    }
+
+    /// case2 到期触发源（EV2 事实⑮：重布防→CKeyEvent{tag,delay}→完成体）。
+    #[test]
+    fn budget_timer_expiry_case2() {
+        let mut rt = LoadingScreenRt::new(10.0);
+        rt.last_time = 0.0;
+        rt.loading_active = true;
+        rt.pump_case1(4.0, true, 0);
+        assert!(rt.budget_timer.is_some());
+        // 到期：param≠0→重布防→CKeyEvent→完成体（拆布防+条件满标度+通知）。
+        rt.budget_timer_expired();
+        let idx_rearm = rt
+            .log
+            .iter()
+            .position(|e| matches!(e, LoadingEvent::TimerRearmed { tag: 2, delay: 6.0 }))
+            .expect("重布防记录");
+        assert!(matches!(
+            rt.log[idx_rearm + 1],
+            LoadingEvent::KeyEventDelivered { tag: 2, delay: 6.0 }
+        ));
+        assert!(matches!(rt.log.last(), Some(LoadingEvent::Completed)));
+        assert!(rt.completed);
+        assert_eq!(rt.budget_timer, None, "完成体拆布防");
+        // 装载中会话在：完成体内条件满标度复投。
+        assert_eq!(
             rt.log
                 .iter()
                 .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
-                .count()
-                >= 1
+                .count(),
+            1,
+            "case2 直达路单投"
         );
+    }
+
+    /// 占位标记不入就绪流（EV2 事实⑬ 同源定谳后的 w37 迁挂面）。
+    #[test]
+    fn load_request_placeholder_stays_out_of_stream() {
+        let mut rt = LoadingScreenRt::new(3.0);
+        rt.register_load_request_placeholder(1);
+        assert_eq!(rt.load_request_placeholder, Some(1));
+        assert!(matches!(
+            rt.log.last(),
+            Some(LoadingEvent::LoadRequestPlaceholder { ident: 1 })
+        ));
+        assert!(rt.band.is_none() || rt.band.as_ref().unwrap().ready_count() == 0);
     }
 }

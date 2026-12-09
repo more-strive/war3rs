@@ -1651,13 +1651,11 @@ mod tests {
             (rt.budget - 3.0).abs() < 1e-6,
             "空文本 basis=3.0（E-0238⑦；文本源接线的阻塞登记见任务档）"
         );
-        // ① 队列推进（case0 增量入队 + 2 的幂扩容 1→2→4）。
-        assert!(m.loading_enqueue(0x11));
-        assert!(m.loading_enqueue(0x12));
-        assert!(m.loading_enqueue(0x13));
+        // ① 装载请求占位标记（EV2 事实⑬ 同源定谳后 `+0x1d0` 只收就绪槽号——
+        // 原「队列 2 的幂推进」承载随证撤销，占位不入就绪流）。
+        assert!(m.loading_request_placeholder(0x11));
         let rt = m.loading.as_ref().unwrap();
-        assert_eq!((rt.queue.count, rt.queue.capacity), (3, 4), "2 的幂扩容");
-        assert_eq!(&rt.queue.items[..3], &[0x11, 0x12, 0x13]);
+        assert_eq!(rt.load_request_placeholder, Some(0x11), "占位标记在案");
         // ② 装载中且余量>0 → 等待支（不完成）。
         m.loading.as_mut().unwrap().loading_active = true;
         m.loading.as_mut().unwrap().last_time = 0.0;
@@ -1681,13 +1679,13 @@ mod tests {
         assert!(matches!(tail[1], LoadingEvent::FullScaleSubmitted));
         assert!(matches!(tail[2], LoadingEvent::TimerDisarmed));
         // ④ 失败返回形：`+0x168==4` 早退（注销后零完成）。
-        m.enter_loading_screen();
+        m.enter_loading_screen(0);
         assert!(m.pump_loading_tick(0.0, true, 4));
         let rt = m.loading.as_ref().unwrap();
         assert!(matches!(rt.log.last(), Some(LoadingEvent::BudgetEarlyExit)));
         assert!(!rt.completed, "早退支不置完成（失败返回）");
         // ⑤ 完成体直达（case2）：装载中=单投满标度。
-        m.enter_loading_screen();
+        m.enter_loading_screen(0);
         m.loading.as_mut().unwrap().loading_active = true;
         assert!(m.loading_complete());
         let rt = m.loading.as_ref().unwrap();
@@ -1943,7 +1941,11 @@ mod tests {
             "启动体 FUN_6f2848d0→SetScreen(1)"
         );
         let loading = m.loading.as_ref().expect("CLoading 懒建");
-        assert_eq!(loading.queue.count, 1, "装载队列种子（单任务承载）");
+        assert_eq!(
+            loading.load_request_placeholder,
+            Some(1),
+            "装载请求占位标记（单任务承载；EV2 事实⑬ 后不入 +0x1d0）",
+        );
         assert!(
             (3.0..=300.0).contains(&loading.budget),
             "预算算式空集 basis=3.0（文本源沿留）"

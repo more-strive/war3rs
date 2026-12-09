@@ -66,5 +66,15 @@ pub mod loading_band;
 
 pub use loading_band::*;
 
+/// E-0287 增补二（MENU-E0287-EV2）就绪流标识转换（泵记录哈希；两写站与等级源
+/// 共用原语）。
+pub mod ready_route;
+
+/// E-0287 增补二行内容语义（名字链/种族键表/队色下标/等级源与 Level 臂）。
+pub mod loading_row_content;
+
+/// E-0287 增补二带填装编排（分档旗/三趟/标题行发射/行高推进/容器高）。
+pub mod loading_band_fill;
+
 #[cfg(test)]
 mod tests;
