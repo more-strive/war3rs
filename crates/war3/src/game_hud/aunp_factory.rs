@@ -3,9 +3,11 @@
 //! job、零 War3.exe 启动/attach、零运行期探针）。
 //!
 //! 档位＝**站钉转录档**（static 摘要 §4 全站；运行期 create 派发＝生成器
-//! 虚调面＝R172 沿留〔BLIGHT-EV3 ⑧ 同形〕，产品显式输入不建模虚调）。
+//! 虚调面——R172 沿留〔BLIGHT-EV3 ⑧ 同形〕已由 EV9（I4）定谳闭合＝
+//! [`AGILE_TABLE_GLOBAL_VA`] 段：零独立直调站，运行期经通用派发体按 tag
+//! 查 Agile 哈希表后走生成器 `vt[0]`；派发触发时序＝显式输入不建模）。
 //! 验收＝`tests/battle_hud_e0333h.rs`（e0333h 摘要 §4 逐站解析钉＋create
-//! 记录初值面位型向量）。
+//! 记录初值面位型向量＋e0333j 摘要 §2 派发面钉）。
 //!
 //! 与施加臂的供给对位＝`world_runtime::misc_ui_flow::tech_upgrade`（F4 消
 //! 费：施加臂 [`tech_upgrade::APPLY_ARM_VA`] 经 `call [edx+0x1c]` 读记录
@@ -183,13 +185,16 @@ pub const RECORD_VT_WRITE_SITES: [u32; 2] = [TWIN_SETTER_VA, CREATE_BODY_VA];
 // 产品面：创建链决策模型
 // ─────────────────────────
 
-/// 创建链站序模型（站①→⑤；运行期 create 派发＝生成器虚调面＝沿留）。
+/// 创建链站序模型（站①→⑤；运行期 create 派发＝生成器虚调面——EV9
+/// （I4）定谳承载＝[`AGILE_DISPATCH_BODY_VA`] 按 tag 查
+/// [`AGILE_TABLE_GLOBAL_VA`] →节点 [`AGILE_NODE_DOMAIN_OFF`] →生成器
+/// `vt[0]` 分派 create，零独立直调站）。
 ///
 /// `create_requested`＝运行期虚调面注入（显式输入）；`true` ⇒ 走 create
 /// 体站序产出记录初值面；`false` ⇒ 零记录（引擎面＝slot0 未派发）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum CreateChainOutcome {
-    /// 未派发（沿留面：生成器虚调未走 slot0）。
+    /// 未派发（生成器虚调未走 slot0；派发通道＝上注 Agile 虚调面）。
     NotDispatched,
     /// create 体站序走完：池分配→基 ctor→记录 vt→FloatMini→0.0f→清 0xa8。
     Created(CreateRecordFace),
@@ -202,6 +207,25 @@ pub fn create_chain(singleton_live: bool, create_requested: bool) -> CreateChain
     }
     CreateChainOutcome::Created(CREATE_RECORD_FACE)
 }
+
+// ─────────────────────────
+// I4 'AUnP' 运行期 create 派发＝生成器虚调面（HUD-EV9 ①定谳承载；
+// e0333j 摘要 §2 站钉；交叉 E-0278 BLIGHT-EV3 ⑧ 同形）
+// ─────────────────────────
+
+/// 工厂 slot0（create）独立直调站数＝零（EV9 定谳：slot0 零独立 E8——
+/// create 只经虚调面进入）。
+pub const CREATE_DIRECT_CALL_SITES: usize = 0;
+/// Agile 哈希表根全局（`FUN_6f0308c0` 注册写入；`FUN_6f02f040` 派发读）。
+pub const AGILE_TABLE_GLOBAL_VA: u32 = 0x6fbb_82bc;
+/// 通用派发体（按 tag 查表）与表读站（S2.3）。
+pub const AGILE_DISPATCH_BODY_VA: u32 = 0x6f02_f040;
+pub const AGILE_DISPATCH_READ_SITE: u32 = 0x6f02_f04e;
+/// 节点域对象槽 `[node+0x70]`（＝生成器实例所在域；E-0239 节点形
+/// `{+0x70=域对象, +0x78=父tag}`）。
+pub const AGILE_NODE_DOMAIN_OFF: usize = 0x70;
+/// 分派虚槽＝生成器 `vt[0]`（create thunk；[`GENERATOR_SLOTS`] 0 号槽）。
+pub const AGILE_CREATE_VT_SLOT: usize = 0;
 
 /// 销毁/回收链模型（slot1/slot2 站序；`record_live`＝记录在）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

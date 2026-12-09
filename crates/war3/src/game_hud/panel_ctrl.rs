@@ -34,6 +34,11 @@
 //! - **结果装配**＝站 [`RESULT_A_SITE`]（xor/setne/inc→1/2）＋站
 //!   [`RESULT_B_SITE`]（cmp/cmovne 2）→值域 {1,2,3}＋entry 写 `[esi+8]`
 //!   ＋ret 0x14。
+//! - **I2（HUD-EV9 ②）**＝cls1 谓词全形闭合（[`CLS1_PREDICATE_RANGE`]：
+//!   `result==0` 成功路／仅 `selector==6 ∧ result==0xdd` 落穿 cls0 重试
+//!   ／余 cls3 缺省——[`cls1_failure_route`] 修面总函数）＋四查询壳内层
+//!   四目标（[`QUERY_SHELLS`]：同构遍历壳 `[+0x1f4]` 链→`[node+8]` 内
+//!   层）＋K18② 裁决登记面（[`K18_ADJUDICATION_NOTE`]，零行为改动）。
 //! - **调用方**＝唯一 [`HOST_VA`]（站 [`HOST_CALL_SITE`]；非自递归＝线性
 //!   解码越界假象勘正）。
 
@@ -410,27 +415,75 @@ pub const ARM_COUNT_INC_BODY_SITE: u32 = 0x6f35_9d44;
 pub const ARM_COUNT_INC_SITE: u32 = 0x6f35_9d4d;
 pub const CGAMEUI_COUNT_OFF: usize = 0x288;
 
-/// cls1 失败路（HUD-EV8 ③字节序直证；失败谓词全形＝沿留，两分支条件＝
-/// 显式输入）：result==0xdd ⇒ 置旗〔esp+0x38〕=1 落穿 cls0 头（0x6f36648c
-/// 下落 0x6f366494）＝FUN_6f2760d0 重试；selector==4 ⇒ cls3 缺省；其余
-/// ⇒ None（沿臂本路）。
+/// cls1 臂谓词全形（I2＝HUD-EV9 ②闭合；谓词区间
+/// [`CLS1_PREDICATE_RANGE`]＝`0x6f366463..0x6f366494`）：
+/// `result==0` → 成功路（站 [`CLS1_SUCCESS_SITE`]）；否则 `selector==4`
+/// （站 [`ARM_CLS1_FAIL_SEL_SITE`]）或 `result!=0xdd`（站
+/// [`ARM_CLS1_RETRY_CMP_SITE`]）→ `cls3` 缺省（站 [`ARM_CLS3_SITE`]）；
+/// **仅 `selector==6 ∧ result==0xdd`** → `[esp+0x38]=1`（站
+/// [`ARM_CLS1_RETRY_FLAG_SITE`]）落穿 `cls0` 重试。站序＝selector==4
+/// 判先于 result!=0xdd 判。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Cls1FailRoute {
-    /// result==0xdd：置旗落穿 cls0 重试。
+pub enum Cls1Route {
+    /// `result==0`：成功路（站 0x6f366575）。
+    Success,
+    /// 仅 `selector==6 ∧ result==0xdd`：置旗〔esp+0x38〕=1 落穿 cls0 重试
+    /// （站 0x6f36648c）。
     RetryAsCls0,
-    /// selector==4：cls3 缺省（无查询直释放）。
+    /// `selector==4`（任意非零 result）∨ `result!=0xdd`：cls3 缺省（无
+    /// 查询直释放，站 0x6f36656e）。
     FallDefault,
 }
 
-pub fn cls1_failure_route(selector: u32, result: u32) -> Option<Cls1FailRoute> {
-    if result == RETRY_RESULT {
-        Some(Cls1FailRoute::RetryAsCls0)
+/// cls1 臂谓词全形区间（起含止不含；W9 期「两分支条件显式输入」沿留就此
+/// 闭合）。
+pub const CLS1_PREDICATE_RANGE: (u32, u32) = (0x6f36_6463, 0x6f36_6494);
+/// 成功路站（`result==0` 支；＝既有 [`SUCCESS_FLAG_SITE`] 同站——成功路
+/// 首站 `cmp [esp+0x38],0` 队列选择）。
+pub const CLS1_SUCCESS_SITE: u32 = SUCCESS_FLAG_SITE;
+/// 结果装配尾段复验区间（`setne`/`cmovne`/`[esi+8]`；EV9 闭环）。
+pub const CLS1_RESULT_ASSEMBLY_RANGE: (u32, u32) = (0x6f36_67f7, 0x6f36_683a);
+
+/// cls1 臂谓词全形（总函数——每个 `(selector, result)` 都有确定路由；
+/// 判序照站序：`result==0` → selector==4 → `result==0xdd` → 缺省）。
+pub fn cls1_failure_route(selector: u32, result: u32) -> Cls1Route {
+    if result == 0 {
+        Cls1Route::Success
     } else if selector == 4 {
-        Some(Cls1FailRoute::FallDefault)
+        // 站 0x6f366476：selector==4 ⇒ cls3 缺省（先于 0xdd 判——仅
+        // selector==6 重试）。
+        Cls1Route::FallDefault
+    } else if result == RETRY_RESULT {
+        // 站 0x6f366481/0x6f36648c：仅 selector==6 ∧ result==0xdd 落穿。
+        Cls1Route::RetryAsCls0
     } else {
-        None
+        // 站 0x6f366481：result!=0xdd ⇒ cls3 缺省。
+        Cls1Route::FallDefault
     }
 }
+
+// ─────────────────────────
+// I2 四查询壳内层四目标（HUD-EV9 ②；e0333j 摘要 §7 站钉）
+// ─────────────────────────
+
+/// 四查询壳（同构选集遍历壳）：`[shell+0x1f4]` 链表遍历逐项 `[node+8]`
+/// 调内层；头尾计数 [`ARM_COUNT_INC_VA`]/[`ARM_COUNT_DEC_VA`] 包裹；未
+/// 命中缺省返 `0xdd`（＝[`RETRY_RESULT`] 同值——cls1 失败谓词的重试源）。
+pub const QUERY_SHELL_LIST_OFF: usize = 0x1f4;
+pub const QUERY_SHELL_NODE_OFF: usize = 0x8;
+pub const QUERY_SHELL_DEFAULT_RESULT: u32 = 0xdd;
+
+/// 四壳与内层目标对位表（`(shell, inner)`；摘要 S7.1–S7.4 序）。
+pub const QUERY_SHELLS: [(u32, u32); 4] = [
+    (0x6f27_60d0, 0x6f68_0620),
+    (0x6f27_62b0, 0x6f68_0830),
+    (0x6f27_6210, 0x6f68_0780),
+    (0x6f27_6170, 0x6f68_06d0),
+];
+
+/// K18② 裁决登记面（EV9 ③在档裁决成立＝零行为改动注记；产品承载＝
+/// [`LOOKUP_TABLE_RANGE`] 255B extent＋[`TABLE_LAST_BYTE`]，W9 已落）。
+pub const K18_ADJUDICATION_NOTE: &str = "K18 两项均成立（EV9 裁决）：0x6fb66230 非全零表（产品面 frame_chain::FINDER1_DEFAULT_TABLE_NONZERO）；查表有效 255B 0x6f366850..0x6f36694E 末字节 0x02@0x6f36694E（产品面 LOOKUP_TABLE_RANGE）；EV7 原文归归属窗";
 
 /// 成功路（result==0）：队列按重试旗〔esp+0x38〕选择→24B SpriteHitWar3
 /// 栈块（sub esp,0x18）→FUN_6f363400 入队→环回 0x6f366160。

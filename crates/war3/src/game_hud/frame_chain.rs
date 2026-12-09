@@ -42,6 +42,12 @@
 //! stride 0xc×39）＝[`TABLE1`]（20 条）＋[`TABLE2`]（19 条）**连续承载**
 //! （0x6fb69720+20×12=0x6fb69810）——E-0165 单表统读与两表注册并存不互
 //! 斥，本模块为精化面。
+//!
+//! **I4（HUD-EV9 ①③）登记面（零行为改动）**＝`Data.h` `0x8fc` 类完整
+//! 身份＝`CUnitDatabase`（[`UNIT_DB_ALLOC_VA`] 段：分配/ctor/vt RTTI/
+//! 全局槽/四张单位 SLK 表）＋`FUN_6f0faac0` 六通道静态孤儿/死码定谳
+//! （[`DEAD_GETTER_BODY`]）＋K18① 裁决登记（[`K18_ADJUDICATION_NOTE`]；
+//! 产品承载 [`FINDER1_DEFAULT_TABLE_NONZERO`]，EV9 已裁决成立）。
 
 use crate::hudframes;
 
@@ -344,3 +350,49 @@ pub const LEGACY_REGISTRY_BASE: u32 = hudframes::REGISTRY_BASE;
 pub fn tables_contiguous() -> bool {
     TABLE1.base + (TABLE1.len as u32) * ENTRY_STRIDE as u32 == TABLE2.base
 }
+
+// ─────────────────────────
+// I4 登记面（HUD-EV9 ①③；零行为改动；e0333j 摘要 §1/§3/§9 站钉）
+// ─────────────────────────
+
+/// `Data.h` `0x8fc` 类分配体（源串 [`UNIT_DB_SOURCE_VA`]＝
+/// `…\ui\../Data.h`；分配大小 `0x8fc` 站 0x6f66b880）。
+pub const UNIT_DB_ALLOC_VA: u32 = 0x6f66_b840;
+/// 分配大小。
+pub const UNIT_DB_ALLOC_SIZE: u32 = 0x8fc;
+/// 分配大小站／分配源串 VA（S3.1 像内读数＝`d:\buildserver\3\work-git\
+/// warcraft3-repository\war3\source\ui\../Data.h`）。
+pub const UNIT_DB_ALLOC_SIZE_SITE: u32 = 0x6f66_b880;
+pub const UNIT_DB_SOURCE_VA: u32 = 0x6f96_6118;
+/// ctor 调用站与 ctor 体。
+pub const UNIT_DB_CTOR_SITE: u32 = 0x6f66_b89f;
+pub const UNIT_DB_CTOR_VA: u32 = 0x6f68_2b00;
+/// ctor 虚表写站与虚表（RTTI `.?AVCUnitDatabase@@`＝S3.6 定名）。
+pub const UNIT_DB_VT_WRITE_SITE: u32 = 0x6f68_2b15;
+pub const UNIT_DB_VT: u32 = 0x6fa4_dcfc;
+pub const UNIT_DB_RTTI: &str = ".?AVCUnitDatabase@@";
+/// 全局实例槽写站与槽址。
+pub const UNIT_DB_GLOBAL_SITE: u32 = 0x6f66_b8c4;
+pub const UNIT_DB_GLOBAL_VA: u32 = 0x6fbe_c280;
+/// 紧接装载的四张单位 SLK 表（S3.7 装载串）。
+pub const UNIT_DB_SLK_TABLES: [&str; 4] = [
+    "units\\UnitBalance",
+    "units\\UnitWeapons",
+    "units\\UnitAbilities",
+    "units\\unitUI",
+];
+
+/// `FUN_6f0faac0` 六通道静态孤儿/死码定谳（EV9 ①）：两条体
+/// [`DEAD_GETTER_BODY`]（`lea eax,[ecx+0x598]; ret`）；前体
+/// `0x6f0faab0` 以 `c3`＋10×`cc` 封口（fallthrough 不可达，S1.2 字节
+/// `b84801966f c3+10xCC`）；E8/E9／全镜像 dword／`.reloc` HIGHLOW／
+/// `.text` 近基址窗 `[0x6f0fa9c0,0x6f0faac0)` imm32 五通道全零。
+pub const DEAD_GETTER_VA: u32 = 0x6f0f_aac0;
+pub const DEAD_GETTER_BODY: [&str; 2] = ["lea eax, [ecx + 0x598]", "ret"];
+pub const DEAD_GETTER_PROLOGUE_HEX: &str = "b84801966fc3cccccccccccccccccccc";
+pub const DEAD_GETTER_NEAR_WINDOW: (u32, u32) = (0x6f0f_a9c0, 0x6f0f_aac0);
+
+/// K18① 裁决登记（EV9 ③在档裁决成立＝零行为改动注记；产品承载＝
+/// [`FINDER1_DEFAULT_TABLE_NONZERO`] 六条已钉＋[`DEFAULT_TABLE_FINDER1_VA`]
+/// 非全零读法，W9 已落）。EV7 原文归归属窗，本窗不改他档。
+pub const K18_ADJUDICATION_NOTE: &str = "K18① 成立（EV9 裁决）：0x6fb66230[0..7] 非全零（6 项非零且 [6][7] 与 0x6fb66248[0][1] 同目）＝FINDER1_DEFAULT_TABLE_NONZERO 产品承载；K18② 见 panel_ctrl::K18_ADJUDICATION_NOTE（255B extent）";

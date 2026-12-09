@@ -1253,16 +1253,15 @@ fn h3_selector_table_and_four_arms() {
     assert_eq!(pc::dispatch_arm(1), Some(0x6f36_6440));
     assert_eq!(pc::dispatch_arm(2), Some(0x6f36_64e5));
     assert_eq!(pc::dispatch_arm(3), Some(0x6f36_656e));
-    // cls1 失败路两分支。
+    // cls1 臂路由（I2 修面后全形；旧 W9 期两分支向量随修面更新——
+    // result==0 先走成功路、selector==4 判先于 0xdd 判、(6,非0dd)→cls3）。
+    assert_eq!(pc::cls1_failure_route(6, 0xdd), pc::Cls1Route::RetryAsCls0);
+    assert_eq!(pc::cls1_failure_route(4, 0x55), pc::Cls1Route::FallDefault);
     assert_eq!(
-        pc::cls1_failure_route(6, 0xdd),
-        Some(pc::Cls1FailRoute::RetryAsCls0)
+        pc::cls1_failure_route(6, 0x55),
+        pc::Cls1Route::FallDefault,
+        "result!=0xdd ⇒ cls3（旧读法 None＝谓词全形闭合修正）"
     );
-    assert_eq!(
-        pc::cls1_failure_route(4, 0x55),
-        Some(pc::Cls1FailRoute::FallDefault)
-    );
-    assert_eq!(pc::cls1_failure_route(6, 0x55), None);
     // 成功路队列选择。
     assert_eq!(pc::success_queue(1), pc::SUCCESS_QUEUE_RETRY);
     assert_eq!(pc::success_queue(0), pc::SUCCESS_QUEUE_DEFAULT);
@@ -1440,6 +1439,351 @@ fn h6_loader_negative_conclusion() {
     // 装载体条目表 21 项机械对拍（实测列表）。
     let entries_line = pin(&sl, "PASS 21 条目全 .text");
     assert_eq!(bracket_hex_list(entries_line), fc::DEFAULT_LOADER_ENTRIES);
+}
+
+// ─────────────────────────
+// I1–I4 段（HUD-W10 消费；e0333j 摘要 41/41 机械解析钉＋行为向量）
+// ─────────────────────────
+
+const EV9_SUMMARY: &str = "summaries/e0333j-hud-ev9-static.txt";
+const EV9_SUMMARY_SHA: &str = "882f1cd95c95d499e6409033757074474476d5556e5eaaf73d3dfcec15725658";
+
+#[test]
+fn ev9_summary_identity_pin() {
+    assert_eq!(sha256_lf(&read(EV9_SUMMARY)), EV9_SUMMARY_SHA);
+    let sl = lines_of(EV9_SUMMARY);
+    // 摘要身份与断言总数。
+    assert!(pin(&sl, "SUMMARY: passed=41 failed=0").contains("41"));
+    assert!(sl
+        .iter()
+        .any(|l| l.contains("target: Game.dll sha256=e04d1716")));
+    // 详档增补节关键行（HUD-EV9 契约句）。
+    let doc = doc_lines();
+    assert!(doc
+        .iter()
+        .any(|l| l.contains("落码契约（交后续纯消费写码窗）")
+            && l.contains("I1")
+            && l.contains("I4")));
+    assert!(doc
+        .iter()
+        .any(|l| l.contains("增补（HUD-EV9，2026-12-08 纯取证窗") && l.contains("R193")));
+}
+
+#[test]
+fn i1_layer_queue_model_and_slot26_face() {
+    let sl = lines_of(EV9_SUMMARY);
+    // §6 层队列体站钉。
+    assert!(pin(&sl, "S6.1 FUN_6f0b8580 40 条 ret 0xc :: len=40").contains("40"));
+    assert!(pin(&sl, "S6.2 分配源串 0x6f95c874=CSimpleTop.cpp").contains("CSimpleTop.cpp"));
+    assert!(pin(&sl, "S6.3 层槽基址 +0x874 (stride 24)").contains("+0x874"));
+    assert!(pin(&sl, "S6.4 入队调用 FUN_6f0b7670 站 0x6f0b85cf").contains("0x6f0b85cf"));
+    assert!(pin(&sl, "S6.5 原空激活调用 FUN_6f0b74c0 站 0x6f0b85dc").contains("0x6f0b85dc"));
+    // 常量承载。
+    assert_eq!(s14::LAYER_QUEUE_BODY_VA, 0x6f0b_8580);
+    assert_eq!(
+        s14::TRIGGER_SLOT_LAYER_BODY_VA,
+        s14::LAYER_QUEUE_BODY_VA,
+        "同体单源"
+    );
+    assert_eq!(s14::LAYER_QUEUE_INSTR, 40);
+    assert_eq!(s14::LAYER_QUEUE_RET_BYTES, 0xc);
+    assert_eq!(s14::LAYER_QUEUE_SOURCE_VA, 0x6f95_c874);
+    assert_eq!(s14::LAYER_SLOT_BASE_OFF, 0x874);
+    assert_eq!(s14::LAYER_SLOT_STRIDE, 24);
+    assert_eq!(s14::LAYER_SLOT_SITE, 0x6f0b_8596);
+    assert_eq!(s14::LAYER_SLOT_COUNT_OFF, 0x10);
+    assert_eq!(s14::SUB_LAYER_DEFAULT_OFF, 0x84);
+    assert_eq!(s14::LAYER_ENQUEUE_VA, 0x6f0b_7670);
+    assert_eq!(s14::LAYER_ENQUEUE_SITE, 0x6f0b_85cf);
+    assert_eq!(s14::LAYER_ACTIVATE_VA, 0x6f0b_74c0);
+    assert_eq!(s14::LAYER_ACTIVATE_SITE, 0x6f0b_85dc);
+    assert_eq!(s14::LAYER_NODE_BYTES, 8);
+    // 层槽算式向量：layer 0..3 槽址互异且步进 24。
+    assert_eq!(s14::LAYER_SLOT_BASE_OFF, 0x874);
+    let slot = |layer: u32| 0x874 + (layer as usize) * 24;
+    assert_eq!(slot(0), 0x874);
+    assert_eq!(slot(1), 0x88c);
+    assert_eq!(slot(2), 0x8a4);
+    assert_eq!(slot(3), 0x8bc);
+    // 登记模型向量：原空→激活；非空→不激活；−1 转托；节点内容。
+    let r = s14::layer_register(0x7000_0000, 0x1234, 0, -1, 0x5678, 0);
+    assert_eq!(r.slot_offset, 0x874);
+    assert_eq!(
+        r.slot_va,
+        0x7000_0000 + 0x874,
+        "槽址算式＝基址+0x874+layer*24"
+    );
+    assert_eq!(
+        r.node,
+        (0x1234, 0x5678),
+        "sub_layer==-1 ⇒ 转托 [frame+0x84]"
+    );
+    assert!(r.layer_activated, "旧计数 0 ⇒ 激活");
+    let r2 = s14::layer_register(0x7000_0000, 0x1234, 2, 7, 0xdead, 5);
+    assert_eq!(r2.slot_offset, 0x874 + 2 * 24);
+    assert_eq!(r2.slot_va, 0x7000_0000 + 0x874 + 2 * 24);
+    assert_eq!(r2.node, (0x1234, 7), "sub_layer 实参直载");
+    assert!(!r2.layer_activated, "旧计数非 0 ⇒ 不激活");
+    // §5 52 表：条目数、slot 全 26、与摘要清单逐项机械对拍。
+    assert_eq!(s14::SIMPLE_FRAME_SLOT26_VTS.len(), 52);
+    assert_eq!(s14::SLOT26_VT_OFF, 0x68);
+    let mut parsed: Vec<(u32, u32, String)> = Vec::new();
+    for l in &sl {
+        let s = l.trim();
+        if s.starts_with("- slot_va=") {
+            // 前缀即含 slot_va 值（strip_prefix 会连值吃掉＝首 token 直取）。
+            let rest = &s["- slot_va=".len()..];
+            let mut head_tail = rest.splitn(2, ' ');
+            let sv = head_tail.next().expect("§5 行缺 slot_va 值");
+            let tail = head_tail.next().expect("§5 行缺尾段");
+            let kv: std::collections::HashMap<&str, &str> =
+                tail.split(' ').filter_map(|t| t.split_once('=')).collect();
+            parsed.push((hx(sv), hx(kv["vt"]), kv["rtti"].to_string()));
+        }
+    }
+    assert_eq!(parsed.len(), 52, "摘要 §5 清单 52 条");
+    for (i, ((sv, vt, rt), (psv, pvt, prt))) in s14::SIMPLE_FRAME_SLOT26_VTS
+        .iter()
+        .zip(parsed.iter())
+        .enumerate()
+    {
+        assert_eq!(sv, psv, "表[{i}] slot_va");
+        assert_eq!(vt, pvt, "表[{i}] vt");
+        assert_eq!(*rt, prt.as_str(), "表[{i}] rtti");
+    }
+    assert!(
+        parsed.iter().all(|(sv, vt, _)| *sv == vt + 0x68),
+        "slot26 = vt+0x68 全表"
+    );
+    assert!(pin(&sl, "S5.1 .rdata 52/52 虚表全部 RTTI 命名 :: count=52").contains("52"));
+    assert!(pin(
+        &sl,
+        "S5.2 全部 52 张虚表统一为 slot26 (+0x68) :: slots=[26]"
+    )
+    .contains("26"));
+}
+
+#[test]
+fn i2_cls1_predicate_full_form_and_query_shells() {
+    let sl = lines_of(EV9_SUMMARY);
+    // §7 四壳序列钉。
+    for needle in [
+        "S7.1 0x6f2760d0 同构壳调用序列 :: 0x6f359d40 -> 0x6f680620 -> 0x6f358930",
+        "S7.2 0x6f2762b0 同构壳调用序列 :: 0x6f359d40 -> 0x6f680830 -> 0x6f358930",
+        "S7.3 0x6f276210 同构壳调用序列 :: 0x6f359d40 -> 0x6f680780 -> 0x6f358930",
+        "S7.4 0x6f276170 同构壳调用序列 :: 0x6f359d40 -> 0x6f6806d0 -> 0x6f358930",
+        "S7.5 cls1 失败谓词全形",
+        "S7.6 结果装配尾段 0x6f3667f7..0x6f36683a 复验",
+    ] {
+        assert!(!pin(&sl, needle).is_empty(), "缺钉 {}", needle);
+    }
+    // 谓词全形承载（区间＋站＋总函数）。
+    assert_eq!(pc::CLS1_PREDICATE_RANGE, (0x6f36_6463, 0x6f36_6494));
+    assert_eq!(pc::CLS1_SUCCESS_SITE, 0x6f36_6575);
+    assert_eq!(pc::CLS1_RESULT_ASSEMBLY_RANGE, (0x6f36_67f7, 0x6f36_683a));
+    // 谓词九向量（判序＝result==0 → selector==4 → result==0xdd → 缺省）。
+    assert_eq!(pc::cls1_failure_route(4, 0), pc::Cls1Route::Success);
+    assert_eq!(pc::cls1_failure_route(6, 0), pc::Cls1Route::Success);
+    assert_eq!(
+        pc::cls1_failure_route(4, 0xdd),
+        pc::Cls1Route::FallDefault,
+        "仅 selector==6 重试——selector==4 判先于 0xdd 判"
+    );
+    assert_eq!(pc::cls1_failure_route(6, 0xdd), pc::Cls1Route::RetryAsCls0);
+    assert_eq!(pc::cls1_failure_route(4, 0x1), pc::Cls1Route::FallDefault);
+    assert_eq!(pc::cls1_failure_route(4, 0xdc), pc::Cls1Route::FallDefault);
+    assert_eq!(pc::cls1_failure_route(6, 0x1), pc::Cls1Route::FallDefault);
+    assert_eq!(pc::cls1_failure_route(6, 0xdc), pc::Cls1Route::FallDefault);
+    assert_eq!(pc::cls1_failure_route(6, 0xde), pc::Cls1Route::FallDefault);
+    // 四壳表与结构常量。
+    assert_eq!(pc::QUERY_SHELLS.len(), 4);
+    assert_eq!(pc::QUERY_SHELL_LIST_OFF, 0x1f4);
+    assert_eq!(pc::QUERY_SHELL_NODE_OFF, 0x8);
+    assert_eq!(pc::QUERY_SHELL_DEFAULT_RESULT, 0xdd);
+    assert_eq!(
+        pc::RETRY_RESULT,
+        pc::QUERY_SHELL_DEFAULT_RESULT,
+        "壳缺省返 0xdd＝cls1 重试源同值"
+    );
+    // 壳表与摘要 S7.1–S7.4 序列逐项对拍（shell→inner 对位）。
+    let seqs: Vec<(u32, u32)> = ["0x6f2760d0", "0x6f2762b0", "0x6f276210", "0x6f276170"]
+        .iter()
+        .map(|sh| {
+            let line = pin(&sl, &format!("{} 同构壳调用序列 :: ", sh));
+            let seg = line.split("::").nth(1).unwrap().trim();
+            let mut it = seg.split("->").map(|x| hx(x.trim()));
+            let inc = it.next().unwrap();
+            let inner = it.next().unwrap();
+            let dec = it.next().unwrap();
+            assert_eq!(inc, pc::ARM_COUNT_INC_VA, "壳 {} 计数 +1 体", sh);
+            assert_eq!(dec, pc::ARM_COUNT_DEC_VA, "壳 {} 计数 −1 体", sh);
+            (hx(sh), inner)
+        })
+        .collect();
+    assert_eq!(pc::QUERY_SHELLS, seqs.as_slice(), "四壳内层目标逐项对拍");
+    // K18② 登记面。
+    assert!(pc::K18_ADJUDICATION_NOTE.contains("K18"));
+    assert!(pc::K18_ADJUDICATION_NOTE.contains("255B"));
+    assert_eq!(
+        pc::LOOKUP_TABLE_RANGE,
+        (0x6f36_6850, 0x6f36_694f),
+        "K18② 产品承载维持"
+    );
+}
+
+#[test]
+fn i3_basis_identity_init_and_matrix_write_stations() {
+    let sl = lines_of(EV9_SUMMARY);
+    // §4 站钉。
+    assert!(
+        pin(&sl, "S4.1 .rdata 常量 0x6f95ac20=(1.0,0.0,0.0,0.0)").contains("(1.0, 0.0, 0.0, 0.0)")
+    );
+    // S4.2 行首 [PASS] 干扰 bracket 抽取＝按 `::` 后逗号表机械切分。
+    let movaps = pin(&sl, "S4.2 六次 movaps xmm0,[0x6f95ac20] 全站 :: ");
+    let movaps_parsed: Vec<u32> = movaps
+        .split(":: ")
+        .nth(1)
+        .expect("S4.2 缺 :: 段")
+        .split(", ")
+        .map(hx)
+        .collect();
+    assert_eq!(movaps_parsed, dr::BASIS_IDENTITY_MOVAPS_SITES);
+    for (needle, site) in [
+        ("S4.3 lea ecx,[ebp-0x1a0] 站 0x6f3a3228", "0x6f3a322e"),
+        (
+            "S4.4 lea ecx,[ebp-0x1a0] 站 0x6f3a34aa",
+            "0x6f3a34b0:call 0x6f0e3970",
+        ),
+        (
+            "S4.5 lea ecx,[ebp-0x1a0] 站 0x6f3a3aa9",
+            "0x6f3a3aaf:call 0x6f0e3970",
+        ),
+    ] {
+        let line = pin(&sl, needle);
+        assert!(line.contains(site), "站钉 {} 缺邻指令 {}", needle, site);
+    }
+    // 常量承载。
+    assert_eq!(dr::BASIS_IDENTITY_CONST_VA, 0x6f95_ac20);
+    assert_eq!(dr::BASIS_IDENTITY_ROW, [1.0, 0.0, 0.0, 0.0]);
+    assert_eq!(dr::MATRIX_WRITE_BODY_VA, 0x6f0e_3970);
+    assert_eq!(dr::BASIS_LEA_SITES.len(), 3);
+    // 恒等初值面：六槽序全恒等行。
+    let rows = dr::basis_identity_init();
+    for (i, (slot, row)) in rows.iter().enumerate() {
+        assert_eq!(*slot, dr::BASIS_IDENTITY_SLOT_ORDER[i], "槽序 [{i}]");
+        assert_eq!(*row, dr::BASIS_IDENTITY_ROW, "槽 {slot:#x} 恒等行");
+    }
+    assert_eq!(
+        dr::BASIS_IDENTITY_SLOT_ORDER,
+        [0x170, 0x160, 0x150, 0x1a0, 0x190, 0x180],
+        "前三站＝状态块区、后三站＝基矩阵区"
+    );
+    // 与既有 H5 面共存：movups×3 真矩阵装载站不破。
+    assert_eq!(
+        dr::BASIS_REGION_INIT_SITES,
+        [0x6f3a_3192, 0x6f3a_31a0, 0x6f3a_31ae]
+    );
+    assert_eq!(dr::BASIS_REGION_SLOTS, [0x1a0, 0x190, 0x180]);
+    assert_eq!(dr::STATE_BLOCK_SLOT, 0x170);
+}
+
+#[test]
+fn i4_ev9_annotation_faces() {
+    let sl = lines_of(EV9_SUMMARY);
+    // §1 死码六通道。
+    assert!(pin(
+        &sl,
+        "S1.1 FUN_6f0faac0 两指令体 :: 0x6f0faac0:lea eax, [ecx + 0x598]; 0x6f0faac6:ret"
+    )
+    .contains("0x598"));
+    assert!(pin(
+        &sl,
+        "S1.2 前体 ret+10xCC 封口 :: b84801966fc3cccccccccccccccccccc"
+    )
+    .contains("b84801966f"));
+    for needle in [
+        "S1.3 E8/E9 相对跳调零命中 :: count=0",
+        "S1.4 全镜像 dword 零命中 :: count=0",
+        "S1.5 .reloc HIGHLOW 零命中 :: count=0",
+        "S1.6 .text 近基址窗 [0x6f0fa9c0,0x6f0faac0) 零命中 :: count=0",
+    ] {
+        assert!(!pin(&sl, needle).is_empty(), "缺钉 {}", needle);
+    }
+    assert_eq!(fc::DEAD_GETTER_VA, 0x6f0f_aac0);
+    assert_eq!(fc::DEAD_GETTER_BODY.len(), 2);
+    assert_eq!(fc::DEAD_GETTER_BODY[0], "lea eax, [ecx + 0x598]");
+    assert_eq!(
+        fc::DEAD_GETTER_PROLOGUE_HEX,
+        "b84801966fc3cccccccccccccccccccc"
+    );
+    assert_eq!(fc::DEAD_GETTER_NEAR_WINDOW, (0x6f0f_a9c0, 0x6f0f_aac0));
+    // §2 Agile 虚调面。
+    assert!(pin(&sl, "S2.1 'AUnP' 工厂 RTTI 复验").contains("InstanceGenerator"));
+    assert!(pin(&sl, "S2.2 工厂 slot0=0x6f575180 create :: 0x6f575180").contains("0x6f575180"));
+    assert!(pin(
+        &sl,
+        "S2.3 Agile 查表派发体 FUN_6f02f040 读全局表 [0x6fbb82bc] :: 站 0x6f02f04e"
+    )
+    .contains("0x6fbb82bc"));
+    assert_eq!(af::CREATE_DIRECT_CALL_SITES, 0, "slot0 零独立直调站");
+    assert_eq!(af::AGILE_TABLE_GLOBAL_VA, 0x6fbb_82bc);
+    assert_eq!(af::AGILE_DISPATCH_BODY_VA, 0x6f02_f040);
+    assert_eq!(af::AGILE_DISPATCH_READ_SITE, 0x6f02_f04e);
+    assert_eq!(af::AGILE_NODE_DOMAIN_OFF, 0x70);
+    assert_eq!(af::AGILE_CREATE_VT_SLOT, 0);
+    assert_eq!(
+        af::AGILE_CREATE_VT_SLOT,
+        af::GENERATOR_SLOTS[0].0,
+        "vt[0]＝create 槽同源"
+    );
+    // §3 CUnitDatabase。
+    assert!(pin(&sl, "S3.1 FUN_6f66b840 分配源路径串 0x6f966118").contains("Data.h"));
+    assert!(pin(&sl, "S3.2 分配大小 0x8fc 站 0x6f66b880").contains("0x8fc"));
+    assert!(pin(&sl, "S3.3 ctor 调用站 0x6f66b89f -> FUN_6f682b00").contains("FUN_6f682b00"));
+    assert!(pin(&sl, "S3.4 全局实例槽写站 0x6f66b8c4 -> [0x6fbec280]").contains("0x6fbec280"));
+    assert!(pin(&sl, "S3.5 ctor 写虚表 0x6fa4dcfc 站 0x6f682b15").contains("0x6fa4dcfc"));
+    assert!(
+        pin(&sl, "S3.6 虚表 0x6fa4dcfc RTTI 定名 :: .?AVCUnitDatabase@@").contains("CUnitDatabase")
+    );
+    assert!(pin(&sl, "S3.7 四张单位 SLK 表装载串").contains("unitUI"));
+    assert_eq!(fc::UNIT_DB_ALLOC_VA, 0x6f66_b840);
+    assert_eq!(fc::UNIT_DB_ALLOC_SIZE, 0x8fc);
+    assert_eq!(fc::UNIT_DB_ALLOC_SIZE_SITE, 0x6f66_b880);
+    assert_eq!(fc::UNIT_DB_SOURCE_VA, 0x6f96_6118);
+    assert_eq!(fc::UNIT_DB_CTOR_SITE, 0x6f66_b89f);
+    assert_eq!(fc::UNIT_DB_CTOR_VA, 0x6f68_2b00);
+    assert_eq!(fc::UNIT_DB_VT_WRITE_SITE, 0x6f68_2b15);
+    assert_eq!(fc::UNIT_DB_VT, 0x6fa4_dcfc);
+    assert_eq!(fc::UNIT_DB_RTTI, ".?AVCUnitDatabase@@");
+    assert_eq!(fc::UNIT_DB_GLOBAL_SITE, 0x6f66_b8c4);
+    assert_eq!(fc::UNIT_DB_GLOBAL_VA, 0x6fbe_c280);
+    assert_eq!(fc::UNIT_DB_SLK_TABLES.len(), 4);
+    assert!(fc::UNIT_DB_SLK_TABLES.contains(&"units\\UnitBalance"));
+    assert!(fc::UNIT_DB_SLK_TABLES.contains(&"units\\unitUI"));
+    // §9 K18 裁决复验与产品承载（零行为）。
+    assert!(pin(&sl, "S9.1 K18-① 0x6fb66230[0..7] 非全零（6 项非零）").contains("0x6f0a1760"));
+    assert!(
+        pin(&sl, "S9.2 K18-① 0x6fb66230[6..7] 与 0x6fb66248[0..1] 同目").contains("0x6f08edd0")
+    );
+    let hist = pin(
+        &sl,
+        "S9.3 K18-② 查表 0x6f366850..0x6f36694E 有效 255B（末字节 0x02）",
+    );
+    assert!(hist.contains("251") && hist.contains("255B"));
+    assert!(fc::K18_ADJUDICATION_NOTE.contains("K18①"));
+    assert!(fc::K18_ADJUDICATION_NOTE.contains("FINDER1_DEFAULT_TABLE_NONZERO"));
+    assert_eq!(
+        fc::FINDER1_DEFAULT_TABLE_NONZERO,
+        [
+            (1, 0x6f0a_1760),
+            (3, 0x6f08_e670),
+            (4, 0x6f08_ecb0),
+            (5, 0x6f08_ed40),
+            (6, 0x6f08_edd0),
+            (7, 0x6f08_e700),
+        ],
+        "K18① 产品承载（W9 已落）维持"
+    );
 }
 
 mod common;

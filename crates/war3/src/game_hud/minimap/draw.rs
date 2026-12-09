@@ -42,9 +42,11 @@
 //!   [`FIRE1_SITE`] 在恒等阵后 CGameUI 取用前；`FUN_6f1ab2d0` 调用恰 6＝
 //!   pass1 全绘 3+2+1＋pass2 全跳）。
 //!
-//! 边界：组色表 `[+0x23c]` 运行期值＝显式输入；基矩阵区头段装载源逐站
-//! （[ebp-0x1a0..] 区内容＝显式输入域，H5 承载）——本面建 Draw 决策、写
-//! 序与点管线状态块装配面。
+//! 边界：组色表 `[+0x23c]` 运行期值＝显式输入；基矩阵区 movups×3 真矩
+//! 阵源＝显式输入域维持（H5 承载）——恒等初值面＝EV9（I3）已定谳落码
+//! （[`BASIS_IDENTITY_CONST_VA`] 段）；[`MATRIX_WRITE_BODY_VA`] 写入体
+//! 内部逐式＝沿留（本面只钉三 lea 站与调用面）。本面建 Draw 决策、写序
+//! 与点管线状态块装配面。
 
 use super::{alpha_pulse, neg, Vec3};
 
@@ -322,4 +324,50 @@ pub fn point_pipeline(
         blocks.push(b);
     }
     blocks
+}
+
+// ─────────────────────────
+// I3 基矩阵区恒等初值与渲染矩阵写入站（HUD-EV9 ②；e0333j 摘要 §4 站钉）
+// ─────────────────────────
+
+/// `.rdata` 恒等常量（S4.1：`(1.0, 0.0, 0.0, 0.0)`）。
+pub const BASIS_IDENTITY_CONST_VA: u32 = 0x6f95_ac20;
+/// 恒等行（[`BASIS_IDENTITY_CONST_VA`] 像内值；行＝xmm0 四浮）。
+pub const BASIS_IDENTITY_ROW: [f32; 4] = [1.0, 0.0, 0.0, 0.0];
+/// 头段 `movaps xmm0,[0x6f95ac20]` 六站（S4.2；站址升序）。
+pub const BASIS_IDENTITY_MOVAPS_SITES: [u32; 6] = [
+    0x6f3a_315b,
+    0x6f3a_316f,
+    0x6f3a_317d,
+    0x6f3a_318b,
+    0x6f3a_3199,
+    0x6f3a_31a7,
+];
+/// 六站槽序（站序→`[ebp−slot]`：前三站＝状态块区 0x170/0x160/0x150，
+/// 后三站＝基矩阵区 0x1a0/0x190/0x180——与 [`STATE_BLOCK_SLOT`]/
+/// [`BASIS_REGION_SLOTS`] 同域）。
+pub const BASIS_IDENTITY_SLOT_ORDER: [u32; 6] = [0x170, 0x160, 0x150, 0x1a0, 0x190, 0x180];
+/// `lea ecx,[ebp-0x1a0]` 三站与相邻指令（S4.3–S4.5：站 1 下邻＝movss
+/// 装 float、站 2/3 下邻＝`call 0x6f0e3970`）。
+pub const BASIS_LEA_SITES: [(u32, &str); 3] = [
+    (
+        0x6f3a_3228,
+        "0x6f3a322e:movss xmm1, dword ptr [ebp - 0x130]",
+    ),
+    (0x6f3a_34aa, "0x6f3a34b0:call 0x6f0e3970"),
+    (0x6f3a_3aa9, "0x6f3a3aaf:call 0x6f0e3970"),
+];
+/// 渲染矩阵写入体（三 lea 站交体；体级逐式＝沿留）。
+pub const MATRIX_WRITE_BODY_VA: u32 = 0x6f0e_3970;
+
+/// 恒等初值面（[`BASIS_IDENTITY_SLOT_ORDER`] 槽序六行＝恒等常量逐槽
+/// movaps 装载；站址与槽序一一对应）。恒等初值先于 movups×3 真矩阵装载
+/// （[`BASIS_REGION_INIT_SITES`]，站址交错序 318b→3192→3199→31a0→
+/// 31a7→31ae）——真矩阵源＝显式输入维持（H5 承载）。
+pub fn basis_identity_init() -> [(u32, [f32; 4]); 6] {
+    let mut rows = [(0u32, [0.0f32; 4]); 6];
+    for (i, &slot) in BASIS_IDENTITY_SLOT_ORDER.iter().enumerate() {
+        rows[i] = (slot, BASIS_IDENTITY_ROW);
+    }
+    rows
 }

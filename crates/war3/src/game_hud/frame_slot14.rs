@@ -43,9 +43,10 @@
 //!   案；29 站全列表入摘要，HUD 带宿主恰 0）。命中面（槽10 基座）＝
 //!   E-0244 在档。
 //!
-//! 边界：捕获通知体对 F90 的改写值（宿主显式供给重读值）、树走查层循环
-//! 体 FUN_6f0b8580 逐式与 52 张宿主虚表逐类身份（EV8 沿留）＝显式输入/
-//! 沿留，不建模。
+//! 边界：捕获通知体对 F90 的改写值（宿主显式供给重读值）＝显式输入，
+//! 不建模。层队列体逐式与 52 张宿主虚表逐类身份＝EV9（I1）已定谳落码
+//! （[`LAYER_QUEUE_BODY_VA`] 段＋[`SIMPLE_FRAME_SLOT26_VTS`]）；节点链
+//! 遍历/出队消费侧＝沿留。
 
 // ─────────────────────────
 // 引擎锚（e0333h 摘要 §5 站钉）
@@ -323,3 +324,148 @@ pub const WALK_ARG_SITE: u32 = 0x6f0b_8565;
 /// 触发域定谳注记（EV8 ②）。
 pub const TRIGGER_DOMAIN_NOTE: &str =
     "树走查触发域＝帧更新槽（FUN_6f0ba100 vt 派发槽体、52 类共享）而非事件泵 FUN_6f09b490";
+
+// ─────────────────────────
+// I1 层队列登记模型（HUD-EV9 ②；e0333j 摘要 §6 站钉）
+// ─────────────────────────
+
+/// 层队列登记体（40 条 `ret 0xc`；源串 [`LAYER_QUEUE_SOURCE_VA`]；
+/// ＝[`TRIGGER_SLOT_LAYER_BODY_VA`] 同体，站 0x6f0ba141 调用）。
+///
+/// 签名 `(ecx=parent_top, frame=[ebp+8], layer=[ebp+0xc],
+/// sub_layer=[ebp+0x10])`：定位层槽 `slot = ecx + 0x874 + layer*24`
+/// （站 [`LAYER_SLOT_SITE`]）→ `sub_layer==-1` 时取 `[frame+0x84]` →
+/// 记旧计数 `esi=[slot+0x10]` → Storm!401 分配 8B 节点 `{frame,
+/// sub_layer}` 经 [`LAYER_ENQUEUE_VA`] 入队 → 原空（`esi==0`）调
+/// [`LAYER_ACTIVATE_VA`](`layer`) 激活该层。
+pub const LAYER_QUEUE_BODY_VA: u32 = 0x6f0b_8580;
+pub const LAYER_QUEUE_INSTR: usize = 40;
+pub const LAYER_QUEUE_RET_BYTES: u32 = 0xc;
+/// 分配源串（`CSimpleTop.cpp`；摘要 S6.2 像内读数）。
+pub const LAYER_QUEUE_SOURCE_VA: u32 = 0x6f95_c874;
+/// 层槽基址偏移（`[top+0x874+layer*24]`）／步距／定位站。
+pub const LAYER_SLOT_BASE_OFF: usize = 0x874;
+pub const LAYER_SLOT_STRIDE: usize = 24;
+pub const LAYER_SLOT_SITE: u32 = 0x6f0b_8596;
+/// 层槽内旧计数槽 `[slot+0x10]`。
+pub const LAYER_SLOT_COUNT_OFF: usize = 0x10;
+/// `sub_layer==-1` ⇒ 转托读数槽 `[frame+0x84]`。
+pub const SUB_LAYER_DEFAULT_OFF: usize = 0x84;
+/// 入队体（节点链入队）与调用站。
+pub const LAYER_ENQUEUE_VA: u32 = 0x6f0b_7670;
+pub const LAYER_ENQUEUE_SITE: u32 = 0x6f0b_85cf;
+/// 原空激活体（激活该层）与调用站。
+pub const LAYER_ACTIVATE_VA: u32 = 0x6f0b_74c0;
+pub const LAYER_ACTIVATE_SITE: u32 = 0x6f0b_85dc;
+/// 队列节点字节数（Storm!401 分配 8B＝`{frame, sub_layer}`）。
+pub const LAYER_NODE_BYTES: usize = 8;
+
+/// 层队列登记结果（[`layer_register`] 产物；站序登记）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LayerRegistration {
+    /// 层槽偏移（`0x874 + layer*24`）。
+    pub slot_offset: usize,
+    /// 层槽地址（`top_base + slot_offset`＝引擎 `slot = ecx + 0x874 +
+    /// layer*24` 算式产物）。
+    pub slot_va: u32,
+    /// 入队节点 `{frame, sub_layer}`（8B；`sub_layer==-1` 已转托
+    /// `[frame+0x84]` 读数）。
+    pub node: (u32, i32),
+    /// 原空激活（旧计数 `esi==0` ⇒ [`LAYER_ACTIVATE_VA`](`layer`)）。
+    pub layer_activated: bool,
+}
+
+/// 层队列登记模型（[`LAYER_QUEUE_BODY_VA`] 逐式；`top_base`＝parent_top
+/// 接收者基址、`frame`＝[ebp+8]、`layer`＝[ebp+0xc]、`sub_layer_in`＝
+/// [ebp+0x10] 实参读数、`frame_sub_layer_cell`＝`[frame+0x84]` 读数（
+/// `sub_layer_in==-1` 时消费——显式输入）、`slot_old_count`＝`[slot+0x10]`
+/// 旧计数（显式输入——节点链状态域））。
+pub fn layer_register(
+    top_base: u32,
+    frame: u32,
+    layer: u32,
+    sub_layer_in: i32,
+    frame_sub_layer_cell: u32,
+    slot_old_count: u32,
+) -> LayerRegistration {
+    let sub_layer = if sub_layer_in == -1 {
+        frame_sub_layer_cell as i32
+    } else {
+        sub_layer_in
+    };
+    LayerRegistration {
+        slot_offset: LAYER_SLOT_BASE_OFF + layer as usize * LAYER_SLOT_STRIDE,
+        slot_va: top_base + (LAYER_SLOT_BASE_OFF + layer as usize * LAYER_SLOT_STRIDE) as u32,
+        node: (frame, sub_layer),
+        layer_activated: slot_old_count == 0,
+    }
+}
+
+// ─────────────────────────
+// I1 CSimpleFrame 52 类 slot26 统一登记面（HUD-EV9 ②；e0333j 摘要 §5）
+// ─────────────────────────
+
+/// slot26 统一登记面条目（`(slot_va, vt, rtti)`；摘要 §5 清单逐项）。
+///
+/// 52/52 全 RTTI 命名（`CSimpleFrame` 体系：Simple 族／InfoPanel 族／
+/// CommandBar／ResourceBar 等）且统一位于 `slot26`（`+0x68`）＝
+/// [`TRIGGER_SLOT_SHARED_VTS`] 共享槽体 [`TRIGGER_SLOT_BODY_VA`] 的派发
+/// 面；邻体 [`SET_GATE90_THUNK_VA`]（`[ecx+0x90]=1`→尾跳 slot26）自跳
+/// slot26 严丝合缝。
+pub const SIMPLE_FRAME_SLOT26_VTS: [(u32, u32, &str); 52] = [
+    (0x6f95c90c, 0x6f95c8a4, ".?AVCSimpleFrame@@"),
+    (0x6f95c990, 0x6f95c928, ".?AVCSimpleGrid@@"),
+    (0x6f95ca0c, 0x6f95c9a4, ".?AVCSimpleButton@@"),
+    (0x6f95ca98, 0x6f95ca30, ".?AVCSimpleCheckbox@@"),
+    (0x6f95cb24, 0x6f95cabc, ".?AVCSimpleStatusBar@@"),
+    (0x6f95cfa0, 0x6f95cf38, ".?AVCSimpleMessageFrame@@"),
+    (0x6f9899a4, 0x6f98993c, ".?AVCSimpleFadeTimer@@"),
+    (0x6f98b14c, 0x6f98b0e4, ".?AVCProgressIndicator@@"),
+    (0x6f98efcc, 0x6f98ef64, ".?AVCUpperButtonBar@@"),
+    (0x6f98f1b0, 0x6f98f148, ".?AVCBuffIndicator@@"),
+    (0x6f98f250, 0x6f98f1e8, ".?AVCBuffBar@@"),
+    (0x6f98f34c, 0x6f98f2e4, ".?AVCToolTipWar3@@"),
+    (0x6f98f3cc, 0x6f98f364, ".?AVCUberToolTipWar3@@"),
+    (0x6f98f4a0, 0x6f98f438, ".?AVCBuildTimeIndicator@@"),
+    (0x6f98f594, 0x6f98f52c, ".?AVCStatBar@@"),
+    (0x6f98f618, 0x6f98f5b0, ".?AVCShrinkingButton@@"),
+    (0x6f98f690, 0x6f98f628, ".?AVCTrainableButton@@"),
+    (0x6f98f710, 0x6f98f6a8, ".?AVCCommandButton@@"),
+    (0x6f98f788, 0x6f98f720, ".?AVCCargoButton@@"),
+    (0x6f98f7f8, 0x6f98f790, ".?AVCCargoGrid@@"),
+    (0x6f990098, 0x6f990030, ".?AVCCommandBar@@"),
+    (0x6f990eac, 0x6f990e44, ".?AVCHeroBarButton@@"),
+    (0x6f990f40, 0x6f990ed8, ".?AVCHeroBar@@"),
+    (0x6f991078, 0x6f991010, ".?AVCHeroLevelBar@@"),
+    (0x6f991158, 0x6f9910f0, ".?AVCInfoPanel@@"),
+    (0x6f9911d4, 0x6f99116c, ".?AVCInfoPanelBuildingDetail@@"),
+    (0x6f991254, 0x6f9911ec, ".?AVCIconCover@@"),
+    (0x6f9912c4, 0x6f99125c, ".?AVCInfoPanelIcon@@"),
+    (0x6f991334, 0x6f9912cc, ".?AVCInfoPanelIconDamage@@"),
+    (0x6f9913a8, 0x6f991340, ".?AVCInfoPanelIconArmor@@"),
+    (0x6f99141c, 0x6f9913b4, ".?AVCInfoPanelIconRank@@"),
+    (0x6f991490, 0x6f991428, ".?AVCInfoPanelIconFood@@"),
+    (0x6f991504, 0x6f99149c, ".?AVCInfoPanelIconGold@@"),
+    (0x6f991578, 0x6f991510, ".?AVCInfoPanelIconHero@@"),
+    (0x6f9915ec, 0x6f991584, ".?AVCInfoPanelIconAlly@@"),
+    (0x6f991660, 0x6f9915f8, ".?AVCInfoPanelUnitDetail@@"),
+    (0x6f9916e0, 0x6f991678, ".?AVCInfoPanelCargoDetail@@"),
+    (0x6f991760, 0x6f9916f8, ".?AVCInfoPanelItemDetail@@"),
+    (0x6f9917e0, 0x6f991778, ".?AVCInfoPanelDestructableDetail@@"),
+    (0x6f991860, 0x6f9917f8, ".?AVCInfoPanelGroupButton@@"),
+    (0x6f9918d0, 0x6f991868, ".?AVCInfoPanelGroup@@"),
+    (0x6f991968, 0x6f991900, ".?AVCInventoryBar@@"),
+    (0x6f9919e4, 0x6f99197c, ".?AVCInfoBar@@"),
+    (0x6f992cc8, 0x6f992c60, ".?AVCPeonBar@@"),
+    (0x6f992dd0, 0x6f992d68, ".?AVCSimpleConsole@@"),
+    (0x6f992fd0, 0x6f992f68, ".?AVCOccupGrid@@"),
+    (0x6f993040, 0x6f992fd8, ".?AVCOccupUI@@"),
+    (0x6f993b24, 0x6f993abc, ".?AVCReplayButton@@"),
+    (0x6f993b9c, 0x6f993b34, ".?AVCReplayPanel@@"),
+    (0x6f993e30, 0x6f993dc8, ".?AVCResourceCover@@"),
+    (0x6f993ebc, 0x6f993e54, ".?AVCResourceBar@@"),
+    (0x6f994a08, 0x6f9949a0, ".?AVCUnitTip@@"),
+];
+
+/// slot26 虚槽偏移（52 表统一；＝[`SET_GATE90_SLOT26_VT_OFF`] 同槽）。
+pub const SLOT26_VT_OFF: usize = SET_GATE90_SLOT26_VT_OFF;
