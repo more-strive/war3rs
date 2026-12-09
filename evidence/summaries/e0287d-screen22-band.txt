@@ -1,0 +1,69 @@
+# E-0287 增补（12-09）屏22 CLoadingPlayerSlot 玩家槽带消费细面（probe_e0287d_screen22_band.py v2）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（逐字节复算 match）
+
+== ① FUN_6f2bda00（屏22 槽55 行初始化体）装配级还原 ==
+  站1: mov ecx,0x6f984f2c（'LoadingPlayerSlotReadyHighlight'）→ call 0x6f09ef40 → mov edx,esi → [this+0x174]=eax
+  站2: mov ecx,0x6f984f4c（'LoadingPlayerSlotLevel'）→ call 0x6f09ef40 → mov edx,esi → [this+0x168]=eax
+  站3: mov ecx,0x6f984f64（'LoadingPlayerSlotName'）→ call 0x6f09ef40 → mov edx,esi → [this+0x16c]=eax
+  站4: mov ecx,0x6f984f7c（'LoadingPlayerSlotRace'）→ call 0x6f09ef40 → mov edx,esi → [this+0x170]=eax
+  名串带 0x6f984f00 邻域: 'FEREES' | 'eamHeader' | 'eader' | 'LoadingPlayerSlotRace'
+  失败语义：任一门失败→ret 0（四字段已按查名返回值原样写回，miss=0 不回滚）
+  成功语义：全非空→[+0x174 帧] vt+0xd0（=CHighlightFrame 槽52=0x6f09a320 隐，见⑥）→ret 1
+
+== ② 粗键（查名第二寄存器 EDX）转发链 =行玩家 id ==
+  转发式：FUN_6f2ddcc0 push(s1=0,s2=0,s3=槽记录+0x30字节) → FUN_6f0909c0 逐位转发 →
+    FUN_6f090750 [ebp+0x10]=s3 → slot55 arg1 → FUN_6f2bda00 mov esi,[ebp+8] → 四站 mov edx,esi
+  ⇒ E-0166⑤「槽55 调用恒 0」值级读法勘误候选：屏22 行初始化站粗键=行玩家 id（站级 MOV EDX,ESI 转发，非 XOR EDX,EDX）
+  ⇒ 外层桶表 DAT_6fbb9ea4 节点首字段==粗键（E-0163①）＝每行独立名空间：N 行同名四子帧按行隔离互不串扰
+
+== ③ FUN_6f2eb0a0 玩家槽数组带构造（this=CLoading） ==
+  清点：玩家 FUN_6f1c8400×N（N=*(DAT_6fbe4238+0x9c)）→活跃下标存 auStack_9c；槽 FUN_6f1c3330(0..0xc)
+  分档旗：(+0x270==1 槽数)!=玩家数 ‖ 观察者数(FUN_6f039860)>1 → 旗=1（行名走格式化站 FUN_6f2ddef0）
+  三趟填装 FUN_6f2ddcc0：普通（FUN_6f249330()==0∧FUN_6f039860()==0）/ 封锁（!=0→FUN_6f090b00(0x40) 一次）/ 观察者
+  尾段 FUN_6f0bd7c0(local_a8)=容器高度按累计行高重设（E-0177 GRD 高度自适应同原语）
+
+== ④ FUN_6f2ddcc0 逐槽填装体（560B/21BB，raw callers=[0x6f2eb0a0]＝E-0215 互证） ==
+  行创建=FUN_6f0909c0(ecx="LoadingPlayerSlot", edx=+0x1b8 容器帧, s1=0, s2=0, s3=槽记录+0x30 玩家 id 字节)
+    → FrameDef 名工厂链（就绪门+0x48&2→FUN_6f090750→构建器→FUN_6f095a50→slot55=FUN_6f2bda00）→行对象 0x17c（E-0013）
+  push_back：+0x1c0 计数+1>容量 → 量子 +0x1c8（0 则 FUN_6f2afc10(count)）向上取整 → FUN_6f2df750 reserve
+  行字段：+0x178=槽记录+0x30 玩家 id（消费体匹配键）；名字 FUN_6f2e8970（FUN_6f24a890(1)/6f2877b0/6f287680(0x104) 解析）
+  门 FUN_6f249330()==0 ∧ FUN_6f039860()==0：FUN_6f2e8a40(+0x25c&0xffffffbf)+FUN_6f2e88c0(FUN_6f3266a0())
+    否则 FUN_6f090b00(0x20)+FUN_6f2e8b00(local_28)
+  槽记录+0x268==1 → FUN_6f2e8b10(1)（建时即就绪高亮）
+  锚 FUN_6f0bd8a0(0, +0x1b8帧+0xb4, 0,0, 累计y,1)；行高=虚调 (行+0xb4)+0x1c；y-=h-0.001875；累计高+=h-0.001875
+
+== ⑤ 更新（就绪广播）与高亮体 ==
+  更新体 FUN_6f2e7960（帧消费）：门 +0x1e4==0 ∧ 就绪流长 +0x1d4≠0 ∧ 游标 +0x1cc<+0x1d4；逐下标取
+    就绪流字节 b=[+0x1d8+idx]（本帧新增就绪项）→ 遍历行数 +0x1c0、行指针数组 +0x1c4，行 [+0x178]
+    == b 者调 FUN_6f2e8b10(1)（该行就绪显）；收尾 +0x1cc=+0x1d4（本帧消费完，不重复广播）
+  高亮体 FUN_6f2e8b10(v)：v!=0 → [+0x174] vt+0xd4（槽53 清隐藏位=显+call 槽25）；v==0 → vt+0xd0（槽52 置位=隐）
+  调用面：FUN_6f2e8b10 callers=[FUN_6f2ddcc0（建时 +0x268==1 即就绪）, FUN_6f2e7960（每帧广播）]
+
+== ⑥ 接收帧真实 vtable 槽52/53 极性裁决（零桥） ==
+  CFrame(ctor 0x6f0a0b80)          槽52(+0xd0)=0x6f09a320  槽53(+0xd4)=0x6f09d450
+  CTextFrame(ctor 0x6f0a9000)      槽52(+0xd0)=0x6f0a3430  槽53(+0xd4)=0x6f0a3ba0
+  CHighlightFrame(ctor 0x6f0a66a0) 槽52(+0xd0)=0x6f09a320  槽53(+0xd4)=0x6f09d450
+  CGameResultDialog                槽52(+0xd0)=0x6f09a320  槽53(+0xd4)=0x6f09d450
+  CLoadingPlayerSlot               槽52(+0xd0)=0x6f09a320  槽53(+0xd4)=0x6f09d450
+  CMinimapImage                    槽52(+0xd0)=0x6f0a3430  槽53(+0xd4)=0x6f0a3ba0
+  机制定谳：+0xb0 bit0=隐藏位；槽52(0x6f09a320) 置位=隐；槽53(0x6f09d450) 清位=显+call 槽25（E-0059/E-0177 同向）
+  裁决：屏22 尾虚调接收帧=站1 名 LoadingPlayerSlotReadyHighlight（HIGHLIGHT 型→CHighlightFrame，槽52/53=基对继承）
+    ⇒ 构建成功路径=隐藏 ReadyHighlight（行初始未就绪）——E-0287③「（显示）」读法勘误；
+    E-0177 极性（0xd4=显/0xd0=隐）定谳；同对象内证=FUN_6f2e8b10(1)→0xd4 就绪显 /(0)→0xd0 未就绪隐
+
+== ⑦ Loading.fdf 双档语料（基档 war3.mpq / 生效链 War3xLocal） ==
+  基档 顶层根: ['Loading', 'LoadingPlayerSlot']
+  生效档 顶层根: ['Loading', 'LoadingPlayerSlot']
+  基档 LoadingPlayerSlot 子树声明: [('FRAME', 'LoadingPlayerSlot', 0), ('HIGHLIGHT', 'LoadingPlayerSlotReadyHighlight', 1), ('BACKDROP', 'LoadingPlayerSlotBackdrop', 1), ('TEXT', 'LoadingPlayerSlotLevel', 2), ('TEXT', 'LoadingPlayerSlotName', 2), ('TEXT', 'LoadingPlayerSlotRace', 2)]
+  生效档 LoadingPlayerSlot 子树声明: [('FRAME', 'LoadingPlayerSlot', 0), ('HIGHLIGHT', 'LoadingPlayerSlotReadyHighlight', 1), ('BACKDROP', 'LoadingPlayerSlotBackdrop', 1), ('TEXT', 'LoadingPlayerSlotLevel', 2), ('TEXT', 'LoadingPlayerSlotName', 2), ('TEXT', 'LoadingPlayerSlotRace', 2)]
+  生效档 Loading 子树具名声明序: ['Loading', 'LoadingBackground', 'LoadingBar', 'LoadingBarText', 'LoadingCustomPanel', 'LoadingTitleText', 'LoadingSubtitleText', 'LoadingText', 'LoadingMeleePanel', 'MinimapImage', 'LoadingMeleeMapName', 'LoadingMeleeGameTypeLabel', 'LoadingMeleeGameTypeValue', 'LoadingMeleePlayerContainer']
+  版本覆盖：两档 4114B 同长，差异 1 字节；声明面同构；基档 sha=bd3d037d8982… 生效档 sha256=ae5ed0b09aa64d9b93c55330c7dfe8d970f75d2e5f1f60bb1440653da76b4d19
+
+== ⑧ 拆卸/释放链 ==
+  FUN_6f2ab620（CLoading 删除析构）：free +0x1d8（tag s__E_6fb7a8b4='E_'）→ free +0x1c4（tag .PAVCLoadingPlayerSlot@@）
+    → FUN_6f7c02e0 计时器注销 → FUN_6f0a0f00 基析构；行对象本体由帧树（容器子帧）销毁，+0x1c4 数组块为指针壳
+  FUN_6f2b1190（向量清空，this=+0x1bc 三元）：free [X+8]→X[0..2]=0；FUN_6f2ad1e0（持有者删除析构）：free [X+8]+delete this
+  FUN_6f2df750（reserve）：Ordinal_405 realloc→Ordinal_401 回退→min(old,new) 指针拷贝→Ordinal_403 释放旧
+
+== 断言合计 ==
+PASS=122 FAIL=0
