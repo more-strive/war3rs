@@ -1,0 +1,30 @@
+{
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "FUN_6f027e20" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f2982c0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f021d80" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "FUN_6f295c20" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "FUN_6f027e20" }
+  }
+ ]
+}

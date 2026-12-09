@@ -1,0 +1,130 @@
+{
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f292240" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f298630" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f0e3290" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f296100" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f29bdd0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f0b41a0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f339df0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f33d380" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f339d80" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f39db40" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f022250" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f022080" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f0220f0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f18aff0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f18afb0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f18ac30" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f1897b0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f021fb0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f029090" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "FUN_6f0e3100" }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "FUN_6f027960" }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "FUN_6f2a1fb0" }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "FUN_6f299430" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "FUN_6f025a70" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "FUN_6f339df0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "FUN_6f2960d0" }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f989060", "length": 192 }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fb694b4" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6f97b4c4" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6f979628" }
+  }
+ ]
+}

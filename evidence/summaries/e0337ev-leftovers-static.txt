@@ -1,0 +1,67 @@
+  [PASS] Z.binary：Game.dll sha256
+
+## A 未决① 引擎态真源（渲染 API 选择）
+  [PASS] A.asm-ecx-edi：FUN_6f027e20: MOV ECX,EDI→CALL FUN_6f0278e0（引擎态=EDI 透传）
+  [PASS] A.asm-edi-init：EDI 初值 1
+  [PASS] A.reg-keys：注册表键串 0x6f951d44='Gfx OpenGL'/0x6f951d38='Gfx SwTNL'/0x6f951d28='Gfx Fullscreen'
+  [PASS] A.asm-opengl-zero：OpenGL 查询命中→EDI=0（走 GDI 路径）
+  [PASS] A.asm-query1：FUN_6f0475a0 设备查询族（查询 0/1/2/7/8）
+  [PASS] A.e3180：FUN_6f0e3180=return DAT_6fb665c4（活跃模式索引）
+  [PASS] A.e3190-cache：（态缓存字段见批1 raw）
+  [PASS] A.e3290-engine：FUN_6f0e3290：vt+0x14 切换→DAT_6fb665c4=行索引
+  [PASS] A.caller-unique：FUN_6f027e20 唯一调用者=0x6f027fb0
+
+## B 未决② CMenu+0x1e4＝dirty/needs-layout 布局标记
+  [PASS] B.ctor-w1：CMenu ctor FUN_6f0b2dc0 写 1 @0x6f0b2de4
+  [PASS] B.additem-w1：加项体 FUN_6f0b3000 尾站置脏 @0x6f0b311c
+  [PASS] B.test-dirty：FUN_6f0b33e0：cmp dirty→脏则 jmp FUN_6f0b3430
+  [PASS] B.layout-clear：FUN_6f0b3430 布局体先清脏 @0x6f0b343f
+  [PASS] B.layout-fields：布局域簇 +0x1f0 项数/+0x1f4 项数组/+0x1fc 行高/+0x200 边距/+0x20c 最小宽（在场=['0x1f0', '0x1f4', '0x1fc', '0x200', '0x20c']）
+  [PASS] B.call-target：展开前置 FUN_6f0b33e0 脏支跳布局体
+  [PASS] B.fill-w1：填充体 FUN_6f299570：[CMenu+0x1e4]=1（装填后置脏）
+
+## C 未决③ ChatFontDisplayName 配置链（双源＋缺省空面）
+  [PASS] C.f2a1fb0-key-build：FUN_6f2a1fb0：sprintf(buf,0x100,"%s%u",[0x6fb68fbc]) 键构造
+  [PASS] C.f2a1fb0-call：→FUN_6f02a420(ECX='ChatFonts' cell, EDX=键名, buf_out, i, 0)
+  [PASS] C.f299430-call：FUN_6f299430：FUN_6f2a1fb0(ECX=i, EDX=buf, 栈 0x100)
+  [PASS] C.cell-table：键名 cell 五枚直读（0x6fb68fac='ChatFonts',0x6fb68fb0='ChatFontCount',0x6fb68fb4='ChatFont',0x6fb68fb8='FontHeights',0x6fb68fbc='ChatFontDisplayName'）
+  [PASS] C.section-no-bracket：E-0334:329 "[ChatFonts]" 括号记法勘正＝真串 "ChatFonts"
+  [PASS] C.f6d0c30-miss：FUN_6f6d0c30：param_5==-1→FUN_6f701c20，否则 FUN_6f18afb0（与 fallback 同源）
+  [PASS] C.probe-fwd：FUN_6f18b190＝尾调 FUN_6f1897b0
+  [PASS] C.91f0-add8：FUN_6f1891f0：ECX+=8→FUN_6f18b590（树根=对象+8）
+  [PASS] C.hash-tree：FUN_6f18b590：桶[树+0x1c]/掩码[树+0x24]，hash=Ordinal_590、串比=Ordinal_509
+  [PASS] C.value-parse：FUN_6f18ac30：strtol 或 'ABCD' 四字节打包
+  [PASS] C.misc-custom：FUN_6f021df0=CMiscCustom ctor（Data.h 单例槽 [mgr+0x10][0x4c/4=19]）
+  [PASS] C.empty-default：FUN_6f299430：计数=FUN_6f2a1f90、逐项 FUN_6f2a1fb0 非零才尾插——逐项键语料全无→缺省面=空菜单
+  [PASS] C.custom0-notfont："Custom 0" 唯一引用=cell 0x6fb68954（调试性能面板键名表族，排除出聊天字体面）
+
+## D 未决④ 提供者表：仅名字槽被消费
+  [PASS] D.asm-sel：FUN_6f339d10：ECX≥3→0；否则返回表 dword[ECX*5]＝槽0（名字串指针）
+  [PASS] D.table-bytes：表 0x6fb694b4 15 dword 全等（['0x6f989060', '0x0', '0x3f800000', '0x3', '0x6f98907c']…）
+  [PASS] D.aux-strings：辅槽指向串：0x6f98907c='Miles Fast 2D Positional Audio'/0x6f9890c0='Creative Labs EAX 2 (tm)'（EAX 2 带空格变体；槽零消费，仅登记）
+  [PASS] D.surround：三名串直读
+  [PASS] D.table-xref-unique：表 xrefs 唯一=0x6f339d1b（FUN_6f339d10 体内）→槽1-4 原版零消费
+  [PASS] D.caps-bit0：Miles 初始化→能力位 |=1
+  [PASS] D.caps-bit1：EAX 检测→能力位 |=2
+  [PASS] D.pref-clamp：CSoundManager 重建读偏好 0x17→DAT_6fb694ac 钳<3→(param_1&2) 时 param_2 覆写
+  [PASS] D.d80：FUN_6f339d80=能力位读
+  [PASS] D.soundpanel：FUN_6f39db40（SoundPanel）：偏好 0x17→FUN_6f339d10 取名→文本帧显示
+
+## E 未决⑤ 偏好写入时机＝OK 全量写回
+  [PASS] E.ok-five-write：FUN_6f29b260：分辨率行五连写 id0=w/id1=h/id2=bpp/id3=p0(adapter)/id4=refresh
+  [PASS] E.ok-proj-read：写前行号=投影数组[+0x264][ResolutionMenu(+0x258)+0x1f0]
+  [PASS] E.ok-provider：OK 也写 provider 偏好 0x17=[ProviderMenu+0x290]+0x1f0
+  [PASS] E.ok-chatfont：OK 写聊天字体偏好 0x4e=[ChatSupportMenu+0x224]+0x1f0
+  [PASS] E.ok-broadcast：尾 FUN_6f025550(0x50) 广播重载
+  [PASS] E.ok-total：OK 全量写回体（27+ 站）
+  [PASS] E.ok-seq：FUN_6f2982c0（OK 总装，唯一调用者=slot3 0x6f296850）：差异检测→全量写回→退场应用
+  [PASS] E.confirm-proj：case0x17（FUN_6f2960d0）确认＝写 [+0x1ec]=投影数组[+0x264][弹窗选中]（档内事实④「表数组」记法勘正）
+  [PASS] E.confirm-hide：确认先 FUN_6f292240 隐藏暗幕+0x2a8/弹窗+0x2a4
+  [PASS] E.cancel-rollback：case0x18（FUN_6f296100）取消＝选中回滚[+0x1ec]＋按已提交行切回显示模式
+  [PASS] E.exit-apply：FUN_6f295c20（退场应用）：偏好四元组 vs 投影选中行→变则 FUN_6f023240/按偏好找行切换
+  [PASS] E.boot-gpu-write：FUN_6f02c060（首启 GPU 自动配）：FUN_6f023cc0(0)==0→写 id0/1/2 分辨率三元组
+  [PASS] E.boot-reg-migrate：FUN_6f024bf0：注册表 "Warcraft III\<子键>"→Ordinal_423 int/FUN_6f025930 串→偏好迁移
+  [PASS] E.callers-0e3290：FUN_6f0e3290 调用者恰 {退场应用, case0x18 回滚, case0xd 点选}
+  [PASS] E.callers-b260：FUN_6f29b260 唯一调用者=FUN_6f2982c0
+
+总计 55/55 PASS

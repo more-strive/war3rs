@@ -2727,3 +2727,12 @@
 - **登记**：本节＋任务记录 `.zcode/plans/pkg-r140-20261209.md`＋TRACKS 台账末节索引菜单行（139→140）＋README 菜单线下一刀句改指本包（保留 R137 回执句原文）；EVIDENCE 零改动。隔离树已清（`git archive 160f420b` 可再生）；构建日志留 `.local/pkg-r140-20261209/`。菜单线下一刀＝用户对本包（`47530ac7……`，源 `160f420b`）的目测回执——重点＝**选项页分辨率下拉展开列表项文字出字**（R139 报障修复：逐项 `%dx%dx%d`＋悬停高亮色＋紧凑档行高）＋屏 9 地图列表行字号/dfst 面（R138）＋R137 包遗留项（选项页左侧面板/背景框·屏 11 聊天室·宽屏分轴）。
 
 
+
+
+## 第 141 轮（2026-12-09，MENU-E0337-EV 菜单线纯取证窗——E-0337 五沿留清账（OPTIONS-POPUPS-W R136 补录自身未决①–⑤逐条定谳）：①引擎态＝渲染 API 选择（启动链 FUN_6f027e20 asm：Gfx OpenGL→0=GDI 路径否则 1=D3D）②CMenu+0x1e4＝dirty/needs-layout 布局标记（ctor/加项/填充体写 1→展开前 cmp→布局体清 0 重排）③ChatFontDisplayName 双源链（CMiscCustom 已装清单优先＋TXT 配置树 fallback；缺省语料＝空菜单；产品单条存根＝偏离登记）④提供者表槽 1–4 零消费（FUN_6f339d10 返回槽 0 名字指针，表 xrefs 唯一）⑤OK 全量偏好写回（slot3→FUN_6f2982c0→FUN_6f29b260 分辨率投影行五连写 id0/1/2/3/4＋0x17/0x4e＋尾 FUN_6f025550(0x50) 广播；确认 case0x17 只写索引＝事实④勘正 +0x264 投影数组）；零 War3.exe、零视觉判读）
+
+- **开工核**：开窗 HEAD `160f420b`（末节第 139 轮）预认 R140，班中出包窗第十班（`91291ea7`）保号第 140 轮在先——本窗按「先落保号/后到让号」顺延实取 **141**（提交前重读 HEAD 末节=140 核定）。`Game.dll` sha256 核符；sentinel clean；在途他窗件（runtime.rs/menu_popup_items 测试/e0317.md/e0334.md/battle 台账/menu-ev11 件）零触碰。
+- **产出**：REA 共享桥五批 job（tag `e0337eva/b/c/d/e`，62 调用，raw 5 份 `evidence/raw/out-20261209032613…/032907…/033052…/033159…/033250…`）＋零桥 capstone fieldscan/直读（`probe_e0250e_bodies.py` 复用＋探针内嵌 PE 直读）；探针 `evidence/parsers/probe_e0337ev_leftovers_static.py` → `evidence/summaries/e0337ev-leftovers-static.txt`（**55/55 PASS**，双跑同哈希 `f874c41f…3aab`）；详档 `docs/evidence/e0337.md`「增补（MENU-E0337-EV，R141）」节（①–⑤定谳＋事实④勘正＋E-0334「[ChatFonts]」括号勘正＋E-0272「OK 11 对」范围勘正＋落码契约 E1–E7）。
+- **验证（定向；全量未跑——纯取证窗零 crates/ 触碰）**：探针 --write 双跑同哈希；`evidence_index_format` 5/5（登记后实跑）。
+- **沿留（三项残余）**：`FUN_6f0475a0` 设备查询族语义（启动链域）＋真机 0/1 走向（归真机验证窗）；CMiscCustom `+4/+8` 清单写者（用户自定义字体注册体）；`FUN_6f701c20` 特例取值体。排除项＝「Custom 0..3」串族（调试性能面板键名表 cell 0x6fb68954 族）。
+- **登记**：本节＋任务记录 `menu-e0337-ev-20261209.md`＋e0337.md 增补节＋EVIDENCE E-0337 行尾 token＋TRACKS 台账末节索引（140→141）；共享档 BLOBFILE 自 HEAD=`91291ea7` 字节构造。零 REA 冷桥、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零视觉判读/OCR。
