@@ -118,6 +118,9 @@ pub mod strpool;
 // setter 族、9B 行带、装载序、在线/本地双路门）。
 pub mod teamcolor;
 pub mod teamsetup;
+// E-0325 增补三消费刀（2026-12-09 MENU-CHAT-HIST-W）：`CTextArea` 多行文本区——ctor 终态／
+// apply[24] 位表／MaxLines／追加与清空／行解析 ring／几何纯核／字体口径（屏 11 聊天历史宿主）。
+pub mod textarea;
 pub mod vtables;
 // E-0322 消费刀（2026-12-02 M21）：CustomCampaign `.w3f` 二进制解析器与 CampaignInfoPane 映射。
 pub mod w3f;

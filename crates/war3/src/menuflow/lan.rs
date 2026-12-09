@@ -12,6 +12,8 @@
 use std::collections::BTreeMap;
 
 pub mod advopt_display;
+// E-0325 增补三消费刀（2026-12-09 MENU-CHAT-HIST-W）：屏 11 `ChatTextArea` 行框发射。
+pub mod chat_area;
 pub mod lmjoin_summary;
 pub mod mapinfo_pane;
 pub mod subscreen;
@@ -21,6 +23,7 @@ pub use subscreen::LanSubScreens;
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::FrameTree;
+use crate::font::chain::FontHandle;
 use crate::font::misc_ui::{
     resolve_chat_font_6f2a1f40, MiscUiConfig, SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
 };
@@ -39,11 +42,15 @@ use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,
 };
+use crate::glue::textarea::{
+    TextAreaDef, TextAreaState, ATTR_INSET, ATTR_LINE_GAP, ATTR_LINE_HEIGHT, ATTR_MAX_LINES,
+    ATTR_SCROLL_BAR,
+};
 use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
     editbox_cursor_color, layout_px_rects_with_widgets, layout_px_rects_with_widgets_xy,
-    node_f32_prop, resolve_editbox_font_height_in_tree, slider_thumb_frame_name,
+    node_f32_prop, node_str_prop, resolve_editbox_font_height_in_tree, slider_thumb_frame_name,
     EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
 };
 
@@ -766,8 +773,15 @@ pub struct LanChatroomState {
     /// 屏 11 `FUN_6f2bcd60` 经 `[FontHeights] ChatroomChatEditBox` 读取的请求字号（语料 `0.015`；
     /// 经 `FUN_6f0b0350` 写 8 帧 `+0x30`、`+0x34=0`；MENU-EV9 §B / MF-2）。
     pub chat_edit_height_ui: f32,
-    /// 聊天历史行（`ChatTextArea`，格式 `|CFFFED312%s:|R %s`）。
-    pub chat_lines: Vec<String>,
+    /// 聊天历史文本区（`ChatTextArea (+0x1fc)`＝`CTextArea`；E-0325 增补三契约 C1–C5）：
+    /// 历史＝单一缓存串（`append`＝`旧 + "\n" + 新`）→ 行解析入行串 ring（`MaxLines`
+    /// 回绕覆写）——不按行建对象。字体 face 与 `ChatEditBox` 同源（同一次
+    /// `FUN_6f2a1f40` 解析＝[`Self::chat_font_path`]），字号分键
+    /// `[FontHeights] ChatroomTextArea`。
+    pub chat_area: TextAreaState,
+    /// 屏 11 聊天 face 句柄表（`FUN_6f099ac0`→`FUN_6f17f870` 惰性名键注册表的
+    /// `(face, 请求字号)` 键形；键的 `%d`／`%f` 实参映射未取证〔E-0096 未决②〕）。
+    chat_face_handles: ChatFaceHandles,
     /// 是否处于真局域网多人大厅（E-0325 增补一 C7；`false`=单机本地大厅）。
     pub multiplayer: bool,
     /// 本机在大厅中的玩家 id（房主=1；客机=房主分配；单机=0）。
@@ -800,7 +814,8 @@ impl Default for LanChatroomState {
             chat_input,
             chat_font_path: WAR3SKINS_DFST_PATH.to_string(),
             chat_edit_height_ui: SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
-            chat_lines: Vec::new(),
+            chat_area: TextAreaState::new(),
+            chat_face_handles: ChatFaceHandles::default(),
             multiplayer: false,
             my_pid: 0,
             player_names: BTreeMap::new(),
@@ -837,7 +852,9 @@ impl LanChatroomState {
         self.return_screen = return_screen;
         self.chat_input.set_text("");
         self.chat_input.set_focused(true);
-        self.chat_lines.clear();
+        // 原版每次 `SetScreen(11)` 新建 `CGameChatroom`（`CTextArea` 回 ctor 态）；产品态跨入屏
+        // 常驻，故入屏清历史（`FUN_6f0b5b10` 清空形），FDF 已施三槽与 MaxLines 保留。
+        self.chat_area.reset_rows();
 
         // 构造初始槽位带：槽 0=本地房主（Occupied, Human/Random），槽 1..slot_count=Open。
         let slot_count = self
@@ -942,24 +959,28 @@ impl LanChatroomState {
         self.player_names = player_names;
     }
 
-    /// 收到远端聊天（`CHAT_FROM_HOST 0x0F` 转发）：按 `|CFFFED312%s:|R %s` 追加进 `ChatTextArea`。
+    /// 收到远端聊天（`CHAT_FROM_HOST 0x0F` 转发）：按 `|CFFFED312%s:|R %s` 追加进 `ChatTextArea`
+    /// （接收追加与本地回显同走追加器 `FUN_6f0b5a40`——E-0325 增补三事实⑤；接收侧入参构造站
+    /// 未逐句〔增补三未决 4〕，格式化沿既有承载）。
     pub fn append_remote_chat(&mut self, from_pid: u8, from_name: &str, text: &str) {
         if text.is_empty() {
             return;
         }
         let formatted = format_chat_line(from_name, text);
-        self.chat_lines.push(formatted);
+        self.chat_area.append(&formatted);
         let _ = from_pid;
     }
 
-    /// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）：回车发送聊天并按 `|CFFFED312%s:|R %s` 回显到 `ChatTextArea`。
+    /// `CGameChatroom` `case 5`（`FUN_6f2dc3e0`）：回车发送聊天并按 `|CFFFED312%s:|R %s` 回显到
+    /// `ChatTextArea`（`sprintf(0x14f, "|CFFFED312%s:|R %s" @0x6f98281c, 本地玩家名, 输入)` →
+    /// `FUN_6f0b5a40`）。
     pub fn submit_chat(&mut self) -> Option<String> {
         let msg = self.chat_input.text.clone();
         if msg.is_empty() {
             return None;
         }
         let formatted = format_chat_line(&self.host_player, &msg);
-        self.chat_lines.push(formatted.clone());
+        self.chat_area.append(&formatted);
         self.chat_input.set_text("");
         println!(
             "CHATROOM-CHAT-SENT sender={} line={formatted} (E-0323 C5 FUN_6f2dc3e0)",
@@ -1245,12 +1266,57 @@ impl LanChatroomState {
         Some(format!("{team} | {who} | {race} | {}%", s.handicap))
     }
 
-    /// `FUN_6f2bcd60`（屏 11 槽 55）：按偏好 `0x4e` 经 `FUN_6f2a1f40` 解析 `[ChatFonts]` 路径，
-    /// 并从 `[FontHeights] ChatroomChatEditBox` 读取字号（语料 `0.015`；MENU-EV9 §B / 契约 MF-2）。
+    /// `FUN_6f2bcd60`（屏 11 槽 55）字体站（E-0325 增补三事实①／契约 C1·C2）：按偏好 `0x4e`
+    /// 经 `FUN_6f2a1f40` 解析 `[ChatFonts]` 路径——**一次解析，两框共用**（站窗
+    /// `0x6f2bce36` 唯一站、face 缓冲 `[ebp-0x1a8]` 同址）；编辑框取
+    /// `[FontHeights] ChatroomChatEditBox`（`FUN_6f0b0350` 写 8 帧 `+0x30`；MENU-EV9 §B /
+    /// MF-2），文本区取 `[FontHeights] ChatroomTextArea`（读站 `0x6f2bcec2`）经
+    /// `FUN_6f09ce60` 只写 `+0x30`（`+0x34` 不写，行框出字按父链分支 2 回算高）。
     pub fn sync_chat_font(&mut self, pref_4e: u32, misc_ui: &MiscUiConfig, master_font_path: &str) {
         let resolved = resolve_chat_font_6f2a1f40(pref_4e, misc_ui, master_font_path);
         self.chat_font_path = resolved.path;
         self.chat_edit_height_ui = misc_ui.chatroom_editbox_height();
+        // 缺键读 0.0（`FUN_6f02a2f0` 缺省落点，MENU-EV10 §B.4）→ 文本区模型落显式未解态
+        // （`FUN_6f099ac0(name, 0, 0)` 的柄像素高未证，不编缺省）。
+        let height = misc_ui.chatroom_textarea_height().unwrap_or(0.0);
+        let face = self.chat_font_path.clone();
+        let handles = &mut self.chat_face_handles;
+        self.chat_area
+            .set_font(&face, height, &mut |name, h| handles.resolve(name, h));
+    }
+
+    /// 屏 11 `ChatTextArea` 的 FDF apply 面（apply[24] `FUN_6f094840`；E-0325 增补三事实④／
+    /// 契约 C3）：读 `ChatTextArea` 节点的 `TextAreaLineHeight`／`TextAreaLineGap`／
+    /// `TextAreaInset`／`TextAreaMaxLines`／`TextAreaScrollBar`（INHERITS 展开后同名末次声明
+    /// 胜），按位门序落运行期三槽与 MaxLines。返回是否找到节点（缺席＝保持 ctor 缺省）。
+    pub fn apply_fdf_text_area(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+    ) -> bool {
+        let Some(fid) = SkirmishMapListState::find_descendant_by_name(arena, root, "ChatTextArea")
+        else {
+            return false;
+        };
+        let Some(node) = node_of_frame(tree, arena.body(fid).fdf_name.as_deref()) else {
+            return false;
+        };
+        let def = TextAreaDef {
+            scrollbar_name: node_str_prop(node, ATTR_SCROLL_BAR).map(str::to_owned),
+            line_height: node_f32_prop(node, ATTR_LINE_HEIGHT),
+            line_gap: node_f32_prop(node, ATTR_LINE_GAP),
+            inset: node_f32_prop(node, ATTR_INSET),
+            max_lines: node_f32_prop(node, ATTR_MAX_LINES).map(|v| v.max(0.0) as u32),
+        };
+        self.chat_area.apply_def(&def);
+        true
+    }
+
+    /// 聊天历史行串按到达序（行解析后的 ring；未解析＝空——解析需断行度量源，见
+    /// [`TextAreaState::parse_lines`]）。
+    pub fn chat_lines_in_order(&self) -> Vec<&str> {
+        self.chat_area.lines_in_order()
     }
 
     /// 屏 11 `ChatEditBox` 主文字帧 `+0x254` 生效字号（UI 域 y 单位）：
@@ -1356,6 +1422,31 @@ pub enum ChatKeyOutcome {
     Ignored,
     Consumed,
     Submitted,
+}
+
+/// 屏 11 聊天 face 句柄表：`FUN_6f099ac0(name, h, flags)`→`FUN_6f17f870` 惰性名键注册表的
+/// `(face, 请求字号)` 键形（命中返原柄、miss 建新柄；键的 `%d`／`%f` 实参映射未取证
+/// 〔E-0096 未决②〕，按请求字号承载）。
+#[derive(Debug, Default)]
+struct ChatFaceHandles {
+    entries: Vec<(String, f32, FontHandle)>,
+    next_handle: u32,
+}
+
+impl ChatFaceHandles {
+    fn resolve(&mut self, face: &str, request_height: f32) -> FontHandle {
+        if let Some((_, _, handle)) = self
+            .entries
+            .iter()
+            .find(|(name, height, _)| name == face && *height == request_height)
+        {
+            return *handle;
+        }
+        self.next_handle += 1;
+        let handle = FontHandle::new(self.next_handle);
+        self.entries.push((face.to_owned(), request_height, handle));
+        handle
+    }
 }
 
 /// 在当前屏布局表按帧名找像素矩形。
@@ -1524,7 +1615,19 @@ mod tests {
             assert!(chat.handle_char(ch));
         }
         assert_eq!(chat.handle_edit_key(0x201), ChatKeyOutcome::Submitted);
-        assert_eq!(chat.chat_lines, vec!["|CFFFED312Thrall:|R hello"]);
+        // 历史＝单一缓存串（E-0325 增补三契约 C5）；行解析需断行度量源——此处按 `\n` 硬换行拆行。
+        assert_eq!(
+            chat.chat_area.cache_text(),
+            Some("|CFFFED312Thrall:|R hello")
+        );
+        assert!(chat.chat_area.pending_parse());
+        chat.chat_area
+            .parse_lines(true, &mut |s| s.split('\n').map(str::to_owned).collect());
+        assert_eq!(
+            chat.chat_lines_in_order(),
+            vec!["|CFFFED312Thrall:|R hello"]
+        );
+        assert_eq!(chat.chat_area.cache_text(), None);
         assert!(chat.chat_input.text.is_empty());
         assert_eq!(chat.consume_return_screen(), 8);
         assert_eq!(chat.return_screen, 0x11);
@@ -1847,7 +1950,18 @@ mod tests {
         }
         assert!(m.feed_lan_key(0x201));
         let chat = m.lan_chatroom.as_ref().unwrap();
-        assert_eq!(chat.chat_lines, vec![format_chat_line("Arthas", "gl hf")]);
+        // 历史＝单一缓存串（未解析）或行解析后的 ring（fontraster 档下 refresh 发射站已按
+        // `+0x228` 解析并释放缓存）——两表示的色码前缀大小写归一后同值（E-0325 增补三契约 C5）。
+        let line = format_chat_line("Arthas", "gl hf").to_ascii_uppercase();
+        let history: Vec<String> = match chat.chat_area.cache_text() {
+            Some(cache) => cache.split('\n').map(str::to_ascii_uppercase).collect(),
+            None => chat
+                .chat_lines_in_order()
+                .iter()
+                .map(|s| s.to_ascii_uppercase())
+                .collect(),
+        };
+        assert_eq!(history, vec![line]);
         assert!(chat.chat_input.text.is_empty());
 
         m.feed_face(KeyFace::Escape, &InputReadings::default());

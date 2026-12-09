@@ -1,0 +1,194 @@
+//! `CTextArea` 静态锚（E-0325 增补三）：VA 锚／运行期与定义侧字段偏移／apply[24] 位门／
+//! ctor 与几何常量。证据契约与未决见 [`super`] 档头；本文件只放常量与位表，零行为。
+
+// ─────────────────────────
+// 一、VA 锚
+// ─────────────────────────
+
+/// `CTextArea` ctor `FUN_6f0b56e0`（`ret 0xc`；真体域内 25 条指令逐字节对位）。
+pub const CTOR_FN: u32 = 0x6f0b_56e0;
+/// 追加 `FUN_6f0b5a40(new)`（`ret 4`）。
+pub const APPEND_FN: u32 = 0x6f0b_5a40;
+/// 清空／重建行 `FUN_6f0b5b10`（`FUN_6f0b6500` 首站「清空」；MaxLines 落地后站「重建行」）。
+pub const RESET_ROWS_FN: u32 = 0x6f0b_5b10;
+/// 清空＋追加（SetText 形）`FUN_6f0b6500(s)`（`ret 4`）。
+pub const SET_TEXT_FN: u32 = 0x6f0b_6500;
+/// 行框几何 `FUN_6f0b5c90`（真体域 `[0x6f0b5c90, 0x6f0b5ff5)`）。
+pub const LAYOUT_ROWS_FN: u32 = 0x6f0b_5c90;
+/// 行解析 `FUN_6f0b6520`。
+pub const PARSE_LINES_FN: u32 = 0x6f0b_6520;
+/// MaxLines 落地 `FUN_6f0b64d0(maxLines)`（`ret 4`）。
+pub const SET_MAX_LINES_FN: u32 = 0x6f0b_64d0;
+/// apply[24] `FUN_6f094840(def, runtime)`。
+pub const APPLY24_FN: u32 = 0x6f09_4840;
+/// 定义侧写回 `FUN_6f08d350`（TEXTAREA 定义写回体）。
+pub const DEF_WRITEBACK_FN: u32 = 0x6f08_d350;
+/// 取矩形 `FUN_6f0bce10`（子对象虚表槽 4；`+0x54` 有效性门，`+0x44..+0x53` 四浮点）。
+pub const RECT_GET_FN: u32 = 0x6f0b_ce10;
+/// 子对象虚表槽 6（取高度）——行构建以 `vt+0x18` 调用，摘要记「滚动子尺寸」。
+pub const SUB_VT6_FN: u32 = 0x6f0a_3320;
+/// 主虚表／子对象虚表。
+pub const VT_MAIN: u32 = 0x6f95_c610;
+pub const VT_SUB: u32 = 0x6f95_c724;
+/// 字体广播槽落点（主虚表槽 31/32：SetFont／SetFontHeight 尾调）。
+pub const NOTIFY_FONT_CHANGED_BODY: u32 = 0x6f09_b8b0;
+pub const NOTIFY_SIZE_CHANGED_BODY: u32 = 0x6f09_b8e0;
+/// 行框基类创建包装（`CTextFrame.cpp:0x1bc`，E-0168 事实⑤）。
+pub const ROW_FRAME_CREATE_FN: u32 = 0x6f0a_9560;
+/// 影色站（E-0275④：`FUN_6f0a9390(帧, ARGB, &位移对)`）。
+pub const ROW_SHADOW_SETTER_FN: u32 = 0x6f0a_9390;
+
+// ─────────────────────────
+// 二、字段偏移（运行期 `+0xNN`／定义侧 `def+0xNN`）
+// ─────────────────────────
+
+/// 字体柄 `+0x30`／字号 `+0x34`。
+pub const OFF_FONT_HANDLE: u32 = 0x30;
+pub const OFF_FONT_SIZE: u32 = 0x34;
+/// 行串容器 `{容 +0x1e4, 数 +0x1e8, 数据 +0x1ec, 步长 +0x1f0}`。
+pub const OFF_LINE_CAP: u32 = 0x1e4;
+pub const OFF_LINE_COUNT: u32 = 0x1e8;
+pub const OFF_LINE_DATA: u32 = 0x1ec;
+pub const OFF_LINE_STRIDE: u32 = 0x1f0;
+/// 行串环形写位 `+0x1f4`。
+pub const OFF_RING_WRITE_POS: u32 = 0x1f4;
+/// MaxLines `+0x1f8`。
+pub const OFF_MAX_LINES: u32 = 0x1f8;
+/// 行框容器 `{容 +0x1fc, 数 +0x200, 数据 +0x204, 步长 +0x208}`。
+pub const OFF_ROW_CAP: u32 = 0x1fc;
+pub const OFF_ROW_COUNT: u32 = 0x200;
+pub const OFF_ROW_DATA: u32 = 0x204;
+pub const OFF_ROW_STRIDE: u32 = 0x208;
+/// 内嵌滚动子帧 `+0x20c`。
+pub const OFF_SCROLL_CHILD: u32 = 0x20c;
+/// 行高 `+0x210`／行距 `+0x214`／内缩 `+0x218`。
+pub const OFF_LINE_HEIGHT: u32 = 0x210;
+pub const OFF_LINE_GAP: u32 = 0x214;
+pub const OFF_INSET: u32 = 0x218;
+/// 滚到底支开关 `+0x21c`（ctor 置 1）。
+pub const OFF_SCROLL_TAIL_GATE: u32 = 0x21c;
+/// 脏位 `+0x220`／二次脏位 `+0x224`／待解析 `+0x228`／待滚尾 `+0x22c`／缓存文本指针 `+0x230`。
+pub const OFF_DIRTY: u32 = 0x220;
+pub const OFF_DIRTY_2: u32 = 0x224;
+pub const OFF_PENDING_PARSE: u32 = 0x228;
+pub const OFF_PENDING_SCROLL_TAIL: u32 = 0x22c;
+pub const OFF_CACHE_TEXT: u32 = 0x230;
+/// 行框旗标字 `+0xc`（`|= [+0x10] | 2` 习语，E-0334 事实⑥ 同形）。
+pub const OFF_ROW_FLAGS_C: u32 = 0xc;
+pub const OFF_ROW_FLAGS_10: u32 = 0x10;
+
+/// 定义侧：滚动条名 `+0x19c`／行高 `+0x1a0`／行距 `+0x1a4`／内缩 `+0x1a8`／
+/// MaxLines `+0x1ac`／掩码字节 `+0x1b0`。
+pub const DEF_SCROLLBAR_NAME_OFF: u32 = 0x19c;
+pub const DEF_LINE_HEIGHT_OFF: u32 = 0x1a0;
+pub const DEF_LINE_GAP_OFF: u32 = 0x1a4;
+pub const DEF_INSET_OFF: u32 = 0x1a8;
+pub const DEF_MAX_LINES_OFF: u32 = 0x1ac;
+pub const DEF_MASK_OFF: u32 = 0x1b0;
+
+/// apply[24] 位门（`test byte ptr [edi + 0x1b0], N`）。
+pub const MASK_BIT_LINE_HEIGHT: u8 = 2;
+pub const MASK_BIT_LINE_GAP: u8 = 4;
+pub const MASK_BIT_INSET: u8 = 1;
+pub const MASK_BIT_MAX_LINES: u8 = 8;
+
+/// 序列化 token（属性名表 `framedef::attr_names`）。
+pub const TOK_TEXTAREA_LINE_HEIGHT: u32 = 0x1cd;
+pub const TOK_TEXTAREA_LINE_GAP: u32 = 0x1ce;
+pub const TOK_TEXTAREA_INSET: u32 = 0x1cf;
+pub const TOK_TEXTAREA_MAX_LINES: u32 = 0x1d0;
+
+/// FDF 属性名。
+pub const ATTR_LINE_HEIGHT: &str = "TextAreaLineHeight";
+pub const ATTR_LINE_GAP: &str = "TextAreaLineGap";
+pub const ATTR_INSET: &str = "TextAreaInset";
+pub const ATTR_MAX_LINES: &str = "TextAreaMaxLines";
+pub const ATTR_SCROLL_BAR: &str = "TextAreaScrollBar";
+
+/// apply[24] 一条位门字段（位→定义槽→运行期槽→位门站）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Apply24Field {
+    /// `def+0x1b0` 掩码位。
+    pub bit: u8,
+    /// 定义侧值槽。
+    pub def_off: u32,
+    /// 运行期落点（MaxLines 经 `FUN_6f0b64d0` 间落 `+0x1f8`）。
+    pub rt_off: u32,
+    /// 位门站／调用站。
+    pub station: u32,
+    /// 属性名。
+    pub attr: &'static str,
+}
+
+/// apply[24] 位表（体序：滚动条名 → 位 2 → 位 4 → 位 1 → 位 8）。
+pub const APPLY24_FIELDS: [Apply24Field; 4] = [
+    Apply24Field {
+        bit: MASK_BIT_LINE_HEIGHT,
+        def_off: DEF_LINE_HEIGHT_OFF,
+        rt_off: OFF_LINE_HEIGHT,
+        station: 0x6f09_487d,
+        attr: ATTR_LINE_HEIGHT,
+    },
+    Apply24Field {
+        bit: MASK_BIT_LINE_GAP,
+        def_off: DEF_LINE_GAP_OFF,
+        rt_off: OFF_LINE_GAP,
+        station: 0x6f09_48a6,
+        attr: ATTR_LINE_GAP,
+    },
+    Apply24Field {
+        bit: MASK_BIT_INSET,
+        def_off: DEF_INSET_OFF,
+        rt_off: OFF_INSET,
+        station: 0x6f09_48cf,
+        attr: ATTR_INSET,
+    },
+    Apply24Field {
+        bit: MASK_BIT_MAX_LINES,
+        def_off: DEF_MAX_LINES_OFF,
+        rt_off: OFF_MAX_LINES,
+        station: 0x6f09_4901,
+        attr: ATTR_MAX_LINES,
+    },
+];
+/// 滚动条名绑定站（`def+0x19c` → `FUN_6f095a50(rt+0x20c, …)`）。
+pub const APPLY24_SCROLLBAR_STATION: u32 = 0x6f09_4878;
+/// MaxLines 落地调用站（`call FUN_6f0b64d0`）。
+pub const APPLY24_MAX_LINES_CALL: u32 = 0x6f09_4909;
+
+// ─────────────────────────
+// 三、ctor 终态与几何常量
+// ─────────────────────────
+
+/// ctor 缺省行高 `+0x210`（`0x3c75c28f`＝0.015f）。
+pub const CTOR_LINE_HEIGHT: f32 = f32::from_bits(0x3c75_c28f);
+/// ctor 缺省行距 `+0x214`（0）。
+pub const CTOR_LINE_GAP: f32 = 0.0;
+/// ctor 缺省内缩 `+0x218`（`0x3c23d70a`＝0.01f）。
+pub const CTOR_INSET: f32 = f32::from_bits(0x3c23_d70a);
+/// ctor 滚到底支开关 `+0x21c`。
+pub const CTOR_SCROLL_TAIL_GATE: u32 = 1;
+/// 内嵌 `CScrollFrame` 子帧高（`FUN_6f0bd960(0x3cf5c28f)`＝0.03f）。
+pub const SCROLL_CHILD_HEIGHT: f32 = f32::from_bits(0x3cf5_c28f);
+/// 内嵌滚动子帧旗标（`FUN_6f0bf320(0x200)`）。
+pub const SCROLL_CHILD_FLAG: u32 = 0x200;
+/// 内嵌滚动子帧事件号（`FUN_6f0ab340(0x40100064)` → `FUN_6f0bf290(0, this, 1)`，构造即隐藏）。
+pub const SCROLL_CHILD_EVENT: u32 = 0x4010_0064;
+
+/// 几何常量 `2.0f`（`0x6f95ad98`）。
+pub const CONST_TWO: f32 = 2.0;
+/// 行区上界扣除 `0.0165f`（`0x6f95c758`，位型 `0x3c872b02`）。
+pub const TOP_BAND: f32 = f32::from_bits(0x3c87_2b02);
+/// 负支对齐 `0.99999f`（`0x6f95c75c`，位型 `0x3f7fff58`）。
+pub const NEG_ALIGN: f32 = f32::from_bits(0x3f7f_ff58);
+
+/// 行框影色（`FUN_6f0a9390` 首参；E-0275④ 影站）。
+pub const ROW_SHADOW_COLOR_ARGB: u32 = 0xff00_0000;
+/// 行框阴影拷贝位移对 `{+0.001f, −0.001f}`（`0x3a83126f`／`0xba83126f`；y-up 域）。
+pub const ROW_SHADOW_OFFSET_UI: [f32; 2] =
+    [f32::from_bits(0x3a83_126f), f32::from_bits(0xba83_126f)];
+/// 行框旗标字 OR 入的命中排除位（`[+0xc] |= [+0x10] | 2`）。
+pub const ROW_FLAGS_HIT_EXCLUDE: u32 = 0x2;
+
+/// 单行暂存上限 `0x200` 字节（`mov edi/ecx, 0x200` 两处；只登记只标记不截断）。
+pub const LINE_TEMP_CAP_BYTES: usize = 0x200;

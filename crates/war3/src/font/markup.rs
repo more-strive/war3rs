@@ -297,6 +297,48 @@ pub struct MarkupRow {
     pub chars: Vec<MarkupRowChar>,
     /// 行宽（=advance 累计）。
     pub width: f32,
+    /// 本行保留字符的原文源切片面（`CTextArea` 行串成串单源，E-0325 增补三消费刀）。
+    pub source: MarkupRowSource,
+}
+
+/// 一行的原文源切片面（[`markup_row_sources`] 的产物面）：区间＝本行**保留字符**在原文中的
+/// 字节跨度 `[start, end)`——行首空白吞除与断行行尾随空白裁之后的字符为准，字符间的
+/// `|c`／`|r` 码随跨度落入区间；区间**起于首字符**，其之前的色码在区间外，由
+/// `lead_color` 承接（续行携色）。空行 `start == end`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MarkupRowSource {
+    /// 首保留字符的字节位。
+    pub start: usize,
+    /// 末保留字符的字节终位（开区间）。
+    pub end: usize,
+    /// 首保留字符的色（`0xFFRRGGBB` 打包；`None`＝基色）。
+    pub lead_color: Option<u32>,
+}
+
+impl MarkupRowSource {
+    /// 自逐字符源记录取前 `keep` 个字符的跨度。
+    fn of(src: &[RowCharSrc], keep: usize) -> Self {
+        match src.first().filter(|_| keep > 0) {
+            Some(first) => Self {
+                start: first.start,
+                end: src[keep - 1].end,
+                lead_color: first.lead,
+            },
+            None => Self {
+                start: src.first().map_or(0, |s| s.start),
+                end: src.first().map_or(0, |s| s.start),
+                lead_color: None,
+            },
+        }
+    }
+}
+
+/// 走查内逐字符源记录（与 [`MarkupRowChar`] 同序；[`markup_walk`] 私有态）。
+#[derive(Debug, Clone, Copy)]
+struct RowCharSrc {
+    start: usize,
+    end: usize,
+    lead: Option<u32>,
 }
 
 /// markup 感知逐码点行布局走查（E-0111 事实①② + E-0224 事实④ 断点偏好/E-0224 事实③
@@ -359,6 +401,10 @@ pub fn markup_walk(
     let mut byte_cursor = 0usize;
     // 宽断后续行行首空白吞除门（E-0224 事实④ d8e40 尾分支 bVar3 路径）。
     let mut swallow_leading_ws = false;
+    // 宽断续行携色（**源切片面独有**：行首色码在回拨点之前、不入续行区间，由
+    // `MarkupRowSource::lead_color` 承接——`CTextArea` 行解析 `|c` 末色探针〔E-0168②〕的
+    // 行串成串承载；显式断行后清）。`MarkupRowChar.color` 的每行基色重启（E-0111②）不变。
+    let mut lead_carry: Option<u32> = None;
     'rows: loop {
         // 行首换行吞除（E-0111，首 token 探测）。
         let mut first = {
@@ -394,6 +440,9 @@ pub fn markup_walk(
         }
         // 行内状态（E-0224 事实④ FUN_6f0d8e40 扫描态：bVar3/local_14/local_18/local_20）。
         let mut row: Vec<MarkupRowChar> = Vec::new();
+        // 逐字符源记录与当前色码（源切片面；FIXEDCOLOR 下色码惰性＝不记；宽断续行承接入色）。
+        let mut row_src: Vec<RowCharSrc> = Vec::new();
+        let mut cur_packed: Option<u32> = lead_carry;
         let mut pen = 0.0f32;
         // 行内 kern 累计（E-0234⑦ kern 感知刀：kernInto 当前字形——行首
         // 重置=每行独立执行 local_38 自 0 起）。
@@ -420,6 +469,7 @@ pub fn markup_walk(
                     // d6e10 整串恰容分支无 d8d80/d8e40）。
                     if !row.is_empty() {
                         on_row(&MarkupRow {
+                            source: MarkupRowSource::of(&row_src, row_src.len()),
                             chars: std::mem::take(&mut row),
                             width: pen + kern_cum,
                         });
@@ -431,8 +481,9 @@ pub fn markup_walk(
                     // 尾随空白裁（E-0224 事实④ d6e10 编排对断行行恒过 d8d80）。
                     {
                         let end = row.len();
-                        emit_row(on_row, &mut row, &mut pen, end);
+                        emit_row(on_row, &mut row, &mut row_src, &mut pen, end);
                     }
+                    lead_carry = None; // 显式断行：续行回基色。
                     if nowrap {
                         return;
                     }
@@ -444,12 +495,14 @@ pub fn markup_walk(
                         let mut c = unpack_markup_color(packed);
                         c[3] = base_color[3];
                         color = c;
+                        cur_packed = Some(packed);
                     }
                     // FIXEDCOLOR：|c 惰性（FUN_6f0da870 &8 门内不更新色槽）。
                 }
                 MarkupToken::ColorReset => {
                     if !fixedcolor {
                         color = base_color; // 复位=基色（ctx+0x2c）。
+                        cur_packed = None;
                     }
                 }
                 MarkupToken::Escape | MarkupToken::Char(_) => {
@@ -471,10 +524,11 @@ pub fn markup_walk(
                             // 词首重扫（色态自基色重放）。
                             let (s_idx, s_byte) =
                                 station.expect("saw_space ⇒ 行内已置过空白 ⇒ 站已记");
-                            emit_row(on_row, &mut row, &mut pen, s_idx);
+                            emit_row(on_row, &mut row, &mut row_src, &mut pen, s_idx);
                             parser.seek(s_byte);
                             byte_cursor = s_byte;
                             swallow_leading_ws = true;
+                            lead_carry = cur_packed; // 续行携色（源切片面）。
                             continue 'rows;
                         }
                         // 硬切：预算含首超字符并入行（E-0224 事实④ 溢出分支零回退）；
@@ -487,16 +541,22 @@ pub fn markup_walk(
                             x: pen + kern_cum,
                             advance,
                         });
+                        row_src.push(RowCharSrc {
+                            start: tok_start_byte,
+                            end: tok_start_byte + consumed,
+                            lead: cur_packed,
+                        });
                         pen += advance;
                         let swallow = saw_space || ch == ' ';
                         {
                             let end = row.len();
-                            emit_row(on_row, &mut row, &mut pen, end);
+                            emit_row(on_row, &mut row, &mut row_src, &mut pen, end);
                         }
                         if nowrap {
                             return;
                         }
                         swallow_leading_ws = swallow;
+                        lead_carry = cur_packed; // 续行携色（源切片面）。
                         continue 'rows;
                     }
                     // 放置（E-0224 事实④ d8e40 扫描态转录）。
@@ -515,6 +575,11 @@ pub fn markup_walk(
                         x: pen + kern_cum,
                         advance,
                     });
+                    row_src.push(RowCharSrc {
+                        start: tok_start_byte,
+                        end: tok_start_byte + consumed,
+                        lead: cur_packed,
+                    });
                     pen += advance;
                 }
             }
@@ -522,12 +587,56 @@ pub fn markup_walk(
     }
 }
 
+/// 断行行的**源切片行串**（`CTextArea` 行解析的行串成串单源，E-0325 增补三事实⑦／契约 C5
+/// 消费刀）：按 [`markup_walk`] 同一走查断行后，逐行切出保留字符的原文区间；首字符色非
+/// 基色时前置 `|cffRRGGBB`（区间起于首字符、行首色码在区间外）。
+///
+/// **宽断续行携色**：行框各自独立、无共享色态，续行以首字符色补前缀承接（E-0168② `|c`
+/// 末色探针在 `FUN_6f0b6520` 的行串成串语义；增补三事实⑦「有前段 `FUN_6f0ceea0`／首段
+/// `FUN_6f120634`」同向）；显式断行后回基色。此面**只供行串成串**——TEXTBLOCK 渲染的
+/// 每行基色重启（[`markup_walk`] 的 `MarkupRowChar::color`，E-0111②）不受影响。
+///
+/// 行为等价：行串经 [`markup_walk`] 以同 `advance_of`／同 `max_width` 重走查为单行（词首站
+/// 回退行；硬切行的首超字符在区间内——行框内再断属行框自身旗标面，不在本函数裁）。
+/// 空行产空串。
+pub fn markup_row_sources(
+    text: &str,
+    font_flags: u32,
+    base_color: [f32; 4],
+    max_width: f32,
+    advance_of: &mut dyn FnMut(char) -> f32,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    {
+        let mut on_row = |row: &MarkupRow| {
+            let slice = &text[row.source.start..row.source.end];
+            match row.source.lead_color {
+                Some(packed) if !slice.is_empty() => {
+                    out.push(format!("|cff{:06x}{slice}", packed & 0x00ff_ffff));
+                }
+                _ => out.push(slice.to_owned()),
+            }
+        };
+        markup_walk(
+            text,
+            font_flags,
+            base_color,
+            max_width,
+            advance_of,
+            &mut on_row,
+        );
+    }
+    out
+}
+
 /// 行发射辅助：`end` 前缀上界（全长=整行；词首站回退面=站前缀）+ 尾随空白
 /// 裁（FUN_6f0d8d80：尾随 iswspace 串裁除，宽度随裁点收缩）；发射后清行、
-/// pen 归零（行重启由调用方 `continue 'rows` 承载）。
+/// pen 归零（行重启由调用方 `continue 'rows` 承载）。`src`＝与 `row` 同序的
+/// 逐字符源记录（随 `row` 同步裁、同步清）。
 fn emit_row(
     on_row: &mut dyn FnMut(&MarkupRow),
     row: &mut Vec<MarkupRowChar>,
+    src: &mut Vec<RowCharSrc>,
     pen: &mut f32,
     end: usize,
 ) {
@@ -542,8 +651,14 @@ fn emit_row(
     } else {
         row[keep - 1].x + row[keep - 1].advance
     };
+    let source = MarkupRowSource::of(src, keep);
     let chars: Vec<MarkupRowChar> = row.drain(..end).take(keep).collect();
-    on_row(&MarkupRow { chars, width });
+    src.drain(..end);
+    on_row(&MarkupRow {
+        chars,
+        width,
+        source,
+    });
     *pen = 0.0;
 }
 

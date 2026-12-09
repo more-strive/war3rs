@@ -1,0 +1,1090 @@
+//! 屏 11 `GameChatroom` `ChatTextArea` 聊天历史 `CTextArea` 契约验收套件
+//! （E-0325 增补三 CHATROOM-TEXTAREA-EV 契约 C1–C5 消费，MENU-CHAT-HIST-W，2026-12-09）。
+//!
+//! - 权威面：`docs/evidence/e0325.md` 增补三（事实①–⑧＋契约 C1–C5＋V1–V4＋未决 1–6）。
+//! - 验收向量：`evidence/summaries/e0325e-chatroom-textarea.txt`（98/98 PASS，sha256
+//!   `8e597359…46a1`）LF 归一身份钉＋真 MPQ 语料（`GameChatroom.fdf`／`UI\MiscUI.txt`）。
+//! - 探针源：`evidence/parsers/probe_e0325e_chatroom_textarea.py`。
+//! - 声明：钉值机械引用／模型逐句转录；消费窗零 REA job。
+//!
+//! 测试结构（逐条对账 C-HIST-1..5）：
+//! - T0：摘要 LF 归一 sha256 身份钉＋自检计数；
+//! - T1：C-HIST-3／V1 初次创建（真语料 FDF apply＋ctor 缺省＋几何位型＋字号键＋同源 face）；
+//! - T2：C-HIST-1·2／V2 字体口径与字型落地（同源 face、分键字号、释旧建新、`+0x34` 不写、
+//!   缺键未解、建柄失败上行父链）；
+//! - T3：C-HIST-5／V3 追加（单一缓存串 `旧 + "\n" + 新`）；
+//! - T4：C-HIST-5／V4 行解析 ring（MaxLines 回绕）与断行（色码不计宽、硬换行、词首站回退、
+//!   续行携色）；
+//! - T5：C-HIST-4 几何纯核（文本宽/可用高/步长/锚/行预算两读/行框常量）；
+//! - T6：行框发射（定宽度量源：末 N 行、行距、影先主后、金色回显）；
+//! - T7：真语料端到端（屏 11 树矩形＋发射）；
+//! - T8（`fontraster` 门）：真字体度量断行。
+//!
+//! **未裁面如实标注**：行预算除数槽（增补三未决 1）两读各钉一向量、不选边；可见行数＝换接前
+//! 几何容量估值（UNPROVEN）。
+
+mod common;
+
+use std::path::{Path, PathBuf};
+
+use common::sha256;
+use war3::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
+use war3::fdf::dfa::Dfa;
+use war3::fdf::layout::{LayoutRect, UiScale};
+use war3::fdf::tree::{Definitions, FrameTree, TreeCompiler};
+use war3::fdf::value::ValueFaces;
+use war3::font::chain::{FontHandle, FontHeightSelection, SetFontStep};
+use war3::font::markup_row_sources;
+use war3::font::misc_ui::{
+    MiscUiConfig, MISCUI_PATH, SCREEN11_TEXTAREA_HEIGHT_KEY, SCREEN11_TEXTAREA_HEIGHT_UI,
+};
+use war3::font::WAR3SKINS_DFST_PATH;
+use war3::glue::lansession::format_chat_line;
+use war3::glue::textarea::{
+    geometry, row_anchor_offset, row_budget, row_flags_c, AppendMode, Apply24Step, ParseOutcome,
+    TextAreaDef, TextAreaFont, TextAreaState, FONT_SIZE_34_UNWRITTEN,
+};
+use war3::loader::installroot::open_install_root_default;
+use war3::menuflow::lan::chat_area::{
+    emit_chat_area_rows, legacy_visible_rows, ChatAreaEmitRefusal, ROW_BASE_COLOR,
+};
+use war3::menuflow::lan::{ChatKeyOutcome, LanChatroomState};
+use war3::mpq::chain::{ArchiveChain, OpenedFile};
+use war3::pe::PeImage;
+use war3::render::frameui::{
+    layout_px_rects_with_widgets, node_frame_type, DrawQuad, GlyphProvider, WidgetRenderOverlay,
+};
+
+const SUMMARY_REL: &str = "evidence/summaries/e0325e-chatroom-textarea.txt";
+const SUMMARY_SHA256_LF: &str = "8e597359465eecf904e981bf293f4d055f37fcf97abe143c980bc6cdcaad46a1";
+const SUMMARY_LEN: usize = 10_231;
+const CORPUS_REL: &str = "testdata/WarcraftIIIFrozenThrone";
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+const FDF_CHATROOM_SHA256: &str =
+    "7e804da84514766625f0f36898dedf21e30ed899a793907a208d3e465521a3fd";
+const MISCUI_PATCH_SHA256: &str =
+    "d9ed958d99793d9cf54b85bc234dff6bbde7ed2bc4686e2d61642ebc24696f3b";
+const HOST: LayoutRect = LayoutRect {
+    c: [0.0, 0.0, 600.0, 800.0],
+};
+const UI_SCALE: f32 = 1000.0;
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// 真语料：安装根＋FDF 编译器＋生效 `UI\MiscUI.txt`（缺席→`None`，调用方 skip-with-reason）。
+struct Corpus {
+    gamedir: PathBuf,
+    dfa: Dfa,
+    faces: ValueFaces,
+    compiler: TreeCompiler,
+    misc_ui: MiscUiConfig,
+    miscui_sha: String,
+    fdf_sha: String,
+}
+
+fn load_corpus() -> Option<Corpus> {
+    let root_dir = repo_root().join(CORPUS_REL);
+    if !root_dir.is_dir() {
+        return None;
+    }
+    let gamedir_str = format!("{}\\", root_dir.canonicalize().ok()?.to_string_lossy());
+    let mut chain = ArchiveChain::new();
+    let opened = open_install_root_default(&gamedir_str, &mut chain).ok()?;
+    let gamedir = PathBuf::from(opened.root.base());
+    let mut read_mpq = |name: &str| -> Vec<u8> {
+        let OpenedFile::ArchiveHit {
+            filerec: Some(fid), ..
+        } = chain
+            .open_file(name.as_bytes(), 0, &gamedir)
+            .expect("open_file")
+        else {
+            panic!("missing archive file {name}");
+        };
+        let size = chain.files[fid].block.as_ref().unwrap().entry.real_size as usize;
+        let mut buf = vec![0u8; size];
+        let mut done = 0;
+        while done < size {
+            let n = chain
+                .read_file_rec(fid, done as u64, &mut buf[done..])
+                .unwrap();
+            assert!(n > 0);
+            done += n;
+        }
+        buf
+    };
+    let dll_bytes = std::fs::read(gamedir.join("Game.dll")).expect("read Game.dll");
+    let game_dll = PeImage::parse(&dll_bytes).expect("parse Game.dll");
+    let dfa = Dfa::from_pe(&game_dll).expect("dfa");
+    let faces = ValueFaces::from_pe(&game_dll).expect("faces");
+    let toc = String::from_utf8_lossy(&read_mpq("UI\\FrameDef\\FrameDef.toc")).into_owned();
+    let mut paths: Vec<String> = toc.split_whitespace().map(str::to_owned).collect();
+    for extra in [
+        "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+        "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+        "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+    ] {
+        paths.push(extra.to_string());
+    }
+    let defs = Definitions::load(paths, |p: &str| Ok::<Vec<u8>, std::io::Error>(read_mpq(p)))
+        .expect("Definitions::load");
+    let compiler = defs.compiler().expect("Definitions::compiler");
+    let miscui = read_mpq(MISCUI_PATH);
+    let miscui_sha = hex(&sha256(&miscui));
+    let misc_ui = MiscUiConfig::from_miscdata(&miscui);
+    let fdf_sha = hex(&sha256(&read_mpq("UI\\FrameDef\\Glue\\GameChatroom.fdf")));
+    Some(Corpus {
+        gamedir,
+        dfa,
+        faces,
+        compiler,
+        misc_ui,
+        miscui_sha,
+        fdf_sha,
+    })
+}
+
+fn build_screen(c: &Corpus, root_name: &str) -> (FrameArena, FrameTree, FrameId) {
+    let tree = c
+        .compiler
+        .build(root_name, &c.dfa, &c.faces)
+        .unwrap_or_else(|e| panic!("build {root_name}: {e:?}"));
+    let dnode = def_node_from_tree(&tree, tree.root());
+    let mut arena = FrameArena::new();
+    let root = arena.build_from_defs(&dnode);
+    (arena, tree, root)
+}
+
+/// 定宽度量源（每字 `advance` px；`glyph_quad` 产出 1×1 标记 quad 以回读行位）。
+#[derive(Clone, Copy)]
+struct FixedProvider {
+    advance: f32,
+}
+
+impl GlyphProvider for FixedProvider {
+    fn advance(&self, _size: u16, _ch: char) -> Option<f32> {
+        Some(self.advance)
+    }
+    fn glyph_quads(&self, _text: &str, _size: u16, _base_rect: [f32; 4]) -> Vec<DrawQuad> {
+        Vec::new()
+    }
+    fn glyph_quad(
+        &self,
+        _size: u16,
+        _ch: char,
+        rect_origin: [f32; 2],
+        color: [f32; 4],
+    ) -> Option<DrawQuad> {
+        Some(DrawQuad {
+            dst: [
+                rect_origin[0],
+                rect_origin[1],
+                rect_origin[0] + 1.0,
+                rect_origin[1] + 1.0,
+            ],
+            uv: [0.0; 4],
+            uv_corners: None,
+            texture: 0,
+            color,
+            frame_alpha: 1.0,
+            z: None,
+        })
+    }
+}
+
+/// `\n` 硬换行拆行（无度量环境的最小断行源）。
+fn split_nl(s: &str) -> Vec<String> {
+    s.split('\n').map(str::to_owned).collect()
+}
+
+/// 屏 11 `GameChatroom.fdf` `ChatTextArea` 块（H 节原文值）。
+fn chatroom_def() -> TextAreaDef {
+    TextAreaDef {
+        scrollbar_name: Some("ChatScrollBar".to_owned()),
+        line_height: Some(0.01),
+        line_gap: Some(0.0015),
+        inset: Some(0.0),
+        max_lines: Some(128),
+    }
+}
+
+// ─────────────────────────
+// T0：摘要身份钉
+// ─────────────────────────
+
+#[test]
+fn t0_summary_sha256_pin() {
+    let raw = std::fs::read(repo_root().join(SUMMARY_REL)).expect("e0325e 摘要应存在");
+    assert_eq!(raw.len(), SUMMARY_LEN, "摘要 10,231 B");
+    let lf: Vec<u8> = raw.into_iter().filter(|&b| b != b'\r').collect();
+    assert_eq!(
+        hex(&sha256(&lf)),
+        SUMMARY_SHA256_LF,
+        "E-0325 增补三摘要 LF 归一 sha256"
+    );
+    let text = String::from_utf8(lf).unwrap();
+    assert!(text.ends_with("-- SUMMARY PASS=98 FAIL=0 SKIP=0\n"));
+}
+
+// ─────────────────────────
+// T1：C-HIST-3／V1 初次创建
+// ─────────────────────────
+
+#[test]
+fn t1_c_hist_3_v1_first_creation_fdf_apply_geometry_and_font() {
+    let Some(c) = load_corpus() else {
+        eprintln!("SKIP t1: 语料根缺席 ({CORPUS_REL})");
+        return;
+    };
+    // 目标身份与语料哈希（H 节）。
+    assert_eq!(
+        hex(&sha256(&std::fs::read(c.gamedir.join("Game.dll")).unwrap())),
+        GAME_DLL_SHA256
+    );
+    assert_eq!(
+        c.fdf_sha, FDF_CHATROOM_SHA256,
+        "GameChatroom.fdf（War3xLocal，3520 B）"
+    );
+    assert_eq!(
+        c.miscui_sha, MISCUI_PATCH_SHA256,
+        "UI\\MiscUI.txt（War3Patch 生效）"
+    );
+    assert_eq!(c.misc_ui.font_height("ChatroomTextArea"), Some(0.011));
+    assert_eq!(c.misc_ui.font_height("ChatroomChatEditBox"), Some(0.015));
+    assert_eq!(
+        c.misc_ui.chatroom_textarea_height(),
+        Some(SCREEN11_TEXTAREA_HEIGHT_UI)
+    );
+    assert_eq!(SCREEN11_TEXTAREA_HEIGHT_KEY, "ChatroomTextArea");
+
+    let (arena, tree, root) = build_screen(&c, "GameChatroom");
+    let mut chat = LanChatroomState::default();
+    // E 节：ctor 终态（apply 前）。
+    assert_eq!(
+        chat.chat_area.line_height.to_bits(),
+        0x3c75_c28f,
+        "ctor 行高 0.015f"
+    );
+    assert_eq!(
+        chat.chat_area.line_gap.to_bits(),
+        0.0f32.to_bits(),
+        "ctor 行距 0"
+    );
+    assert_eq!(
+        chat.chat_area.inset.to_bits(),
+        0x3c23_d70a,
+        "ctor 内缩 0.01f"
+    );
+    assert_eq!(chat.chat_area.max_lines, 0, "ctor MaxLines 槽清零");
+    assert_eq!(chat.chat_area.scroll_tail_gate, 1, "+0x21c ctor 置 1");
+    assert!(
+        chat.apply_fdf_text_area(&arena, &tree, root),
+        "真档应含 ChatTextArea 节点"
+    );
+
+    // F 节 H 节：FDF 原文值复读。
+    let node = tree
+        .nodes()
+        .iter()
+        .find(|n| n.name.as_deref() == Some("ChatTextArea"))
+        .expect("ChatTextArea 节点");
+    assert_eq!(node_frame_type(node), Some("TEXTAREA"));
+    assert!((node.layout.width.unwrap() - 0.461875).abs() < 1e-12);
+    assert!((node.layout.height.unwrap() - 0.094375).abs() < 1e-12);
+
+    // V1：`+0x210=0.01`、`+0x214=0.0015`、`+0x218=0.0`、`+0x1f8=128`。
+    assert_eq!(
+        chat.chat_area.line_height.to_bits(),
+        0x3c23_d70a,
+        "+0x210 行高 0.01"
+    );
+    assert_eq!(
+        chat.chat_area.line_gap.to_bits(),
+        0x3ac49ba6,
+        "+0x214 行距 0.0015"
+    );
+    assert_eq!(
+        chat.chat_area.inset.to_bits(),
+        0.0f32.to_bits(),
+        "+0x218 内缩 0.0"
+    );
+    assert_eq!(chat.chat_area.max_lines, 128, "+0x1f8 MaxLines 128");
+    assert!(chat.chat_area.dirty(), "位门置 `+0x220=1`");
+    assert_eq!(
+        chat.chat_area.scroll_child_name.as_deref(),
+        Some("ChatScrollBar"),
+        "TextAreaScrollBar 绑定"
+    );
+    // 行距步长 0.0115（I 节向量 0；f32 同序位型 0x3c3c6a7f）。
+    assert_eq!(chat.chat_area.row_step().to_bits(), 0x3c3c6a7f);
+
+    // apply[24] 体序与终态＝定义态直施（同一模型两入口等价）。
+    let mut direct = TextAreaState::new();
+    let steps = direct.apply_def(&chatroom_def());
+    assert_eq!(
+        steps,
+        vec![
+            Apply24Step::BindScrollBar,
+            Apply24Step::SetLineHeight(0.01),
+            Apply24Step::SetLineGap(0.0015),
+            Apply24Step::SetInset(0.0),
+            Apply24Step::SetMaxLines(128),
+        ]
+    );
+    assert_eq!(direct, chat.chat_area, "FDF 读入＝H 节原文值直施");
+
+    // V1 几何：文本宽 0.461875／可用高 0.047875（`vt+0x18` 度量取 ctor 滚动子高 0.03）。
+    let g = geometry(
+        [0.0, 0.0, 0.461875, 0.094375],
+        war3::glue::textarea::SCROLL_CHILD_HEIGHT,
+        chat.chat_area.line_height,
+        chat.chat_area.line_gap,
+        chat.chat_area.inset,
+    );
+    assert_eq!(g.text_width.to_bits(), 0x3eec7ae1, "文本宽 = 框宽 − 2×内缩");
+    assert_eq!(
+        g.available_height.to_bits(),
+        0x3d441893,
+        "可用高 = 框高 − 0.03 − 0.0165"
+    );
+    assert_eq!(g.row_step.to_bits(), 0x3c3c6a7f);
+
+    // 真档布局矩形：宽 0.461875×1000、高 0.094375×1000（px）。
+    let rects = layout_px_rects_with_widgets(
+        &arena,
+        &tree,
+        root,
+        HOST,
+        UI_SCALE,
+        &WidgetRenderOverlay::default(),
+    );
+    let ta = rects
+        .iter()
+        .find_map(|&(fid, r)| {
+            (arena.body(fid).fdf_name.as_deref() == Some("ChatTextArea")).then_some(r)
+        })
+        .expect("ChatTextArea 布局矩形");
+    assert!((ta[2] - ta[0] - 461.875).abs() < 1e-2, "ChatTextArea 宽 px");
+    assert!((ta[3] - ta[1] - 94.375).abs() < 1e-2, "ChatTextArea 高 px");
+
+    // V1 字体：face＝偏好链结果（兜底 MasterFont→dfst）、字号 0.011。
+    chat.sync_chat_font(0, &c.misc_ui, WAR3SKINS_DFST_PATH);
+    assert_eq!(chat.chat_font_path, "Fonts\\dfst-m3u.ttf");
+    assert_eq!(
+        chat.chat_area.font,
+        TextAreaFont::Applied {
+            handle: FontHandle::new(1),
+            face: "Fonts\\dfst-m3u.ttf".to_owned(),
+            request_height: 0.011,
+        }
+    );
+    assert_eq!(chat.chat_edit_height_ui, 0.015, "编辑框分键 0.015");
+    assert_eq!(
+        chat.chat_area.row_font_px_height(600.0),
+        Some(11),
+        "0.011@Y=600 → 11px"
+    );
+    assert_eq!(
+        chat.chat_area.row_font_selection(600.0),
+        Some(FontHeightSelection::FromHandle {
+            handle: FontHandle::new(1),
+            height: f32::from_bits(0x3c343958),
+        }),
+        "父链分支 2 回算高 f32(11/600)×0.6 = 0.011f 位型"
+    );
+}
+
+// ─────────────────────────
+// T2：C-HIST-1·2／V2 字体口径与字型落地
+// ─────────────────────────
+
+#[test]
+fn t2_c_hist_1_2_v2_face_shared_keys_split_setfont_plan() {
+    // (a) C1：face 与编辑框同源（同一次 `FUN_6f2a1f40` 解析），字号分键。
+    if let Some(c) = load_corpus() {
+        for (pref, path) in [
+            (0u32, "Fonts\\dfst-m3u.ttf"),
+            (2, "Fonts\\frizqt__.ttf"),
+            (9, "Fonts\\dfst-m3u.ttf"),
+        ] {
+            let mut chat = LanChatroomState::default();
+            chat.sync_chat_font(pref, &c.misc_ui, WAR3SKINS_DFST_PATH);
+            assert_eq!(chat.chat_font_path, path, "pref 0x4e={pref}");
+            let TextAreaFont::Applied {
+                face,
+                request_height,
+                ..
+            } = &chat.chat_area.font
+            else {
+                panic!("pref {pref}: 文本区字体应已施");
+            };
+            assert_eq!(face, path, "文本区 face＝编辑框 face（同源）");
+            assert_eq!(
+                request_height.to_bits(),
+                0.011f32.to_bits(),
+                "文本区分键 0.011"
+            );
+            assert_eq!(chat.chat_edit_height_ui, 0.015, "编辑框分键 0.015");
+        }
+    } else {
+        eprintln!("SKIP t2(a): 语料根缺席");
+    }
+
+    // (b) V2：换档重跑站——释旧柄→建新柄→写 `+0x30`→`[vt+0x7c]` 广播；`+0x34` 不写。
+    let mut area = TextAreaState::new();
+    let mut next = 0u32;
+    let mut resolve = |_: &str, _: f32| {
+        next += 1;
+        FontHandle::new(next)
+    };
+    assert_eq!(
+        area.set_font("A", 0.011, &mut resolve),
+        vec![
+            SetFontStep::ResolveName("A".to_owned()),
+            SetFontStep::WriteHandle(FontHandle::new(1)),
+            SetFontStep::NotifyFontChanged,
+        ],
+        "首施：旧柄 0 不释放"
+    );
+    assert_eq!(
+        area.set_font("B", 0.013, &mut resolve),
+        vec![
+            SetFontStep::ReleaseOld(FontHandle::new(1)),
+            SetFontStep::ResolveName("B".to_owned()),
+            SetFontStep::WriteHandle(FontHandle::new(2)),
+            SetFontStep::NotifyFontChanged,
+        ],
+        "重跑站：释旧→建新→写柄→广播"
+    );
+    assert_eq!(FONT_SIZE_34_UNWRITTEN, 0.0, "字号不落 +0x34（零写站）");
+    assert_eq!(
+        area.row_font_px_height(600.0),
+        Some(13),
+        "0.013@Y=600 → 13px"
+    );
+
+    // (c) 缺键：读原语落 0.0 → 显式未解（不编缺省）。
+    let empty = MiscUiConfig::from_miscdata(b"");
+    assert_eq!(empty.chatroom_textarea_height(), None);
+    let mut chat = LanChatroomState::default();
+    chat.sync_chat_font(0, &empty, WAR3SKINS_DFST_PATH);
+    assert_eq!(
+        chat.chat_area.font,
+        TextAreaFont::RequestHeightUnresolved {
+            face: "Fonts\\dfst-m3u.ttf".to_owned(),
+            request_height: 0.0,
+        }
+    );
+    assert_eq!(chat.chat_area.row_font_selection(600.0), None);
+    assert_eq!(chat.chat_area.row_font_px_height(600.0), None);
+    let mut area = chat.chat_area.clone();
+    assert_eq!(
+        emit_chat_area_rows(
+            &mut area,
+            [14.375, 453.125, 476.25, 547.5],
+            UiScale::uniform(UI_SCALE),
+            600.0,
+            1.0,
+            &FixedProvider { advance: 10.0 }
+        )
+        .err(),
+        Some(ChatAreaEmitRefusal::FontUnresolved),
+        "字体未解＝显式不出字"
+    );
+
+    // (d) 建柄失败（柄 0）→ 上行父链；屏根无 `StandardFrameTemplate` → 分支 4 缺省档。
+    let mut area = TextAreaState::new();
+    area.set_font("X", 0.011, &mut |_, _| FontHandle::INVALID);
+    assert_eq!(
+        area.row_font_selection(600.0),
+        Some(FontHeightSelection::DefaultSlot { height: 0.012 })
+    );
+}
+
+// ─────────────────────────
+// T3：C-HIST-5／V3 追加（单一缓存串）
+// ─────────────────────────
+
+#[test]
+fn t3_c_hist_5_v3_append_single_cache_string() {
+    let mut area = TextAreaState::new();
+    assert_eq!(area.append("").mode, AppendMode::EmptyInput, "入参空即返");
+    assert!(!area.pending_parse() && !area.pending_scroll_tail());
+    assert_eq!(area.cache_text(), None);
+    assert_eq!(
+        area.append("xxxxxxxxxx").mode,
+        AppendMode::Strdup { len: 10 },
+        "空缓存支 strdup"
+    );
+    assert_eq!(area.cache_text(), Some("xxxxxxxxxx"));
+    assert!(area.pending_parse(), "+0x228=1");
+    assert!(area.pending_scroll_tail(), "+0x22c=1");
+    assert_eq!(
+        area.append("yyyyy").mode,
+        AppendMode::Realloc {
+            old_len: 10,
+            new_len: 5,
+            buffer_len: 17,
+        },
+        "拼接支 realloc(len(旧)+len(新)+2)"
+    );
+    assert_eq!(area.cache_text(), Some("xxxxxxxxxx\nyyyyy"));
+    assert_eq!(
+        area.append("中").mode,
+        AppendMode::Realloc {
+            old_len: 16,
+            new_len: 3,
+            buffer_len: 21,
+        },
+        "strlen 按字节计（UTF-8 三字节）"
+    );
+    assert_eq!(area.cache_text(), Some("xxxxxxxxxx\nyyyyy\n中"));
+    // SetText＝清空后追加（`FUN_6f0b5b10` → `FUN_6f0b5a40`）。
+    assert_eq!(area.set_text("z").mode, AppendMode::Strdup { len: 1 });
+    assert_eq!(area.cache_text(), Some("z"));
+
+    // 屏 11 回显与接收追加同走追加器。
+    let mut chat = LanChatroomState::default();
+    chat.open_hosted("%s's Game", "Player", None, None, 0, 1, 8);
+    for ch in "hello".chars() {
+        assert!(chat.handle_char(ch));
+    }
+    assert_eq!(chat.handle_edit_key(0x201), ChatKeyOutcome::Submitted);
+    assert_eq!(
+        chat.chat_area.cache_text(),
+        Some("|CFFFED312Player:|R hello"),
+        "回显形如 `|CFFFED312Player:|R hello`"
+    );
+    assert!(chat.chat_input.text.is_empty());
+    for ch in "hi again".chars() {
+        chat.handle_char(ch);
+    }
+    assert_eq!(chat.handle_edit_key(0x201), ChatKeyOutcome::Submitted);
+    let l2 = format_chat_line("Player", "hi again");
+    let two = format!("|CFFFED312Player:|R hello\n{l2}");
+    assert_eq!(chat.chat_area.cache_text(), Some(two.as_str()));
+    chat.append_remote_chat(2, "Guest", "yo");
+    let l3 = format_chat_line("Guest", "yo");
+    assert_eq!(
+        chat.chat_area.cache_text(),
+        Some(format!("{two}\n{l3}").as_str())
+    );
+    // 空输入不触缓存。
+    chat.append_remote_chat(3, "Ghost", "");
+    assert_eq!(
+        chat.chat_area.cache_text(),
+        Some(format!("{two}\n{l3}").as_str())
+    );
+
+    // 解析门与尾。
+    let mut area = TextAreaState::new();
+    let closed = area.parse_lines(false, &mut |_| panic!("门未过不得断行"));
+    assert_eq!(
+        closed.outcome,
+        ParseOutcome::GateClosed {
+            rect_available: false,
+            cache_present: false,
+        }
+    );
+    assert_eq!(
+        area.parse_lines(true, &mut |_| panic!("缓存空不得断行"))
+            .outcome,
+        ParseOutcome::GateClosed {
+            rect_available: true,
+            cache_present: false,
+        }
+    );
+    area.append("a\nb");
+    let trace = area.parse_lines(true, &mut split_nl);
+    assert_eq!(
+        (
+            trace.outcome,
+            trace.lines,
+            trace.wrapped,
+            trace.over_cap_lines
+        ),
+        (ParseOutcome::Parsed, 2, 0, 0)
+    );
+    assert_eq!(area.lines_in_order(), vec!["a", "b"]);
+    assert_eq!(area.cache_text(), None, "尾释放 `+0x230`");
+    assert!(!area.pending_parse());
+    assert!(
+        area.pending_scroll_tail(),
+        "待滚尾由 `FUN_6f0b6180` 消费——只置不清"
+    );
+    assert!(area.dirty(), "尾 `+0x220=1`");
+}
+
+// ─────────────────────────
+// T4：C-HIST-5／V4 行解析 ring 与断行
+// ─────────────────────────
+
+#[test]
+fn t4_c_hist_5_v4_ring_wrap_and_line_break() {
+    // ring 覆写支：MaxLines=3，第 4 行起覆写最旧槽。
+    let mut area = TextAreaState::new();
+    area.set_max_lines(3);
+    for i in 1..=4 {
+        area.append(&format!("L{i}"));
+    }
+    let t = area.parse_lines(true, &mut split_nl);
+    assert_eq!((t.lines, t.wrapped), (4, 1));
+    assert_eq!(area.line_count(), 3, "+0x1e8 封顶 MaxLines");
+    assert_eq!(area.ring_write_pos(), 1, "+0x1f4 写位自增");
+    assert_eq!(area.lines_in_order(), vec!["L2", "L3", "L4"]);
+
+    // ring：MaxLines=128（FDF）——130 行回绕，首＝第 3 行、末＝第 130 行。
+    let mut area = TextAreaState::new();
+    area.apply_def(&chatroom_def());
+    for i in 1..=130 {
+        area.append(&i.to_string());
+    }
+    area.parse_lines(true, &mut split_nl);
+    assert_eq!(area.line_count(), 128);
+    assert_eq!(area.ring_write_pos(), 2);
+    let lines = area.lines_in_order();
+    assert_eq!(lines.len(), 128);
+    assert_eq!(lines.first(), Some(&"3"));
+    assert_eq!(lines.last(), Some(&"130"));
+
+    // MaxLines=0（ctor 态）：回绕门不成立，容器只增长。
+    let mut area = TextAreaState::new();
+    for _ in 0..200 {
+        area.append("x");
+    }
+    area.parse_lines(true, &mut split_nl);
+    assert_eq!(area.line_count(), 200);
+    assert_eq!(area.ring_write_pos(), 200);
+
+    // `FUN_6f0b64d0`：写 `+0x1f8` → 重建行 → `+0x220=1`。
+    area.set_max_lines(5);
+    assert_eq!(area.max_lines, 5);
+    assert_eq!(area.line_count(), 0, "重建行清 ring");
+    assert_eq!(area.ring_write_pos(), 0);
+    assert!(area.dirty());
+
+    // 单行暂存上限 0x200：只标记不截断（成串体细节未逐句）。
+    let mut area = TextAreaState::new();
+    let long = "a".repeat(513);
+    area.append(&long);
+    let t = area.parse_lines(true, &mut split_nl);
+    assert_eq!(t.over_cap_lines, 1);
+    assert_eq!(area.lines_in_order(), vec![long.as_str()]);
+
+    // V4 断行（断行单源 `markup_row_sources`；度量源＝每字 1px）。
+    let rows = |text: &str, max_w: f32| -> Vec<String> {
+        let mut adv = |_| 1.0f32;
+        markup_row_sources(text, 0, [1.0; 4], max_w, &mut adv)
+    };
+    const W: f32 = 461.875; // 文本宽 px（0.461875×1000）
+                            // 不超宽：0.05（50 字）。
+    assert_eq!(rows(&"a".repeat(50), W).len(), 1);
+    // 超宽在最后可断点收行：`a×300 空格 b×300`（0.601）。
+    let (a300, b300) = ("a".repeat(300), "b".repeat(300));
+    assert_eq!(
+        rows(&format!("{a300} {b300}"), W),
+        vec![a300.clone(), b300.clone()]
+    );
+    // 色码不计宽＋续行携色（行首色码在源切片外，由首字符色补前缀——前缀形与原码同值）。
+    assert_eq!(
+        rows(&format!("|cff0000ff{a300} {b300}"), W),
+        vec![format!("|cff0000ff{a300}"), format!("|cff0000ff{b300}")]
+    );
+    // `|r` 复位后回基色：续行无前缀。
+    assert_eq!(
+        rows(&format!("|cff0000ff{a300} |r{b300}"), W),
+        vec![format!("|cff0000ff{a300}"), b300.clone()]
+    );
+    // `\n` 硬换行（行首换行吞除）；显式断行后回基色。
+    assert_eq!(rows("a\nb", W), vec!["a", "b"]);
+    // 连续行断不产空行（行首换行吞除，E-0111②）；显式断行后回基色。
+    assert_eq!(rows("a\n\nb", W), vec!["a", "b"]);
+    assert_eq!(rows("\na", W), vec!["a"]);
+    assert_eq!(rows("a\n", W), vec!["a"]);
+    assert_eq!(
+        rows(&format!("|cff0000ff{a300}\n{b300}"), W),
+        vec![format!("|cff0000ff{a300}"), b300.clone()]
+    );
+    // 窄宽：词首站回退（末站胜）＋站后空白吞除＋续行携色（前缀 `|cff0000ff` 与原码同值）。
+    let blue = "|cff0000ff";
+    assert_eq!(rows("aaaa bbbb cccc", 10.0), vec!["aaaa bbbb", "cccc"]);
+    assert_eq!(
+        rows("|cff0000ffaaaa bbbb cccc", 10.0),
+        vec![format!("{blue}aaaa bbbb"), format!("{blue}cccc")]
+    );
+    assert_eq!(
+        rows("|cff0000ffaaaa |rbbbb cccc", 10.0),
+        vec![format!("{blue}aaaa |rbbbb"), "cccc".to_owned()],
+        "断点前已复位：续行无前缀"
+    );
+    // 窄宽：无断点硬切——预算含首超字符并入行（E-0224 事实④ 溢出分支零回退）。
+    assert_eq!(rows("aaaaaaaaaaa", 10.0), vec!["aaaaaaaaaaa"]);
+    // 行串重走查还原：词首站回退行恒单行。
+    for text in [
+        format!("{a300} {b300}"),
+        format!("|cff0000ff{a300} |r{b300}"),
+        "aaaa bbbb cccc".to_owned(),
+    ] {
+        let max_w = if text.len() < 64 { 10.0 } else { W };
+        for row in rows(&text, max_w) {
+            assert_eq!(
+                rows(&row, max_w),
+                vec![row.clone()],
+                "行串 {row:?} 重走查应单行"
+            );
+        }
+    }
+}
+
+// ─────────────────────────
+// T5：C-HIST-4 几何纯核
+// ─────────────────────────
+
+#[test]
+fn t5_c_hist_4_geometry_anchors_budget_two_readings_and_row_consts() {
+    use war3::glue::textarea as ta;
+    // VA 锚（摘要 A／F／G 节）。
+    assert_eq!(ta::VT_MAIN, 0x6f95_c610);
+    assert_eq!(ta::VT_SUB, 0x6f95_c724);
+    assert_eq!(ta::CTOR_FN, 0x6f0b_56e0);
+    assert_eq!(ta::APPEND_FN, 0x6f0b_5a40);
+    assert_eq!(ta::SET_TEXT_FN, 0x6f0b_6500);
+    assert_eq!(ta::RESET_ROWS_FN, 0x6f0b_5b10);
+    assert_eq!(ta::LAYOUT_ROWS_FN, 0x6f0b_5c90);
+    assert_eq!(ta::PARSE_LINES_FN, 0x6f0b_6520);
+    assert_eq!(ta::SET_MAX_LINES_FN, 0x6f0b_64d0);
+    assert_eq!(ta::APPLY24_FN, 0x6f09_4840);
+    assert_eq!(ta::DEF_WRITEBACK_FN, 0x6f08_d350);
+    assert_eq!(ta::RECT_GET_FN, 0x6f0b_ce10);
+    assert_eq!(ta::SUB_VT6_FN, 0x6f0a_3320);
+    assert_eq!(ta::NOTIFY_FONT_CHANGED_BODY, 0x6f09_b8b0);
+    assert_eq!(ta::NOTIFY_SIZE_CHANGED_BODY, 0x6f09_b8e0);
+    // apply[24] 位门站（F 节）。
+    let fields: Vec<(u32, u32, u32, u32)> = ta::APPLY24_FIELDS
+        .iter()
+        .map(|f| (f.bit as u32, f.def_off, f.rt_off, f.station))
+        .collect();
+    assert_eq!(
+        fields,
+        vec![
+            (2, 0x1a0, 0x210, 0x6f09_487d),
+            (4, 0x1a4, 0x214, 0x6f09_48a6),
+            (1, 0x1a8, 0x218, 0x6f09_48cf),
+            (8, 0x1ac, 0x1f8, 0x6f09_4901),
+        ]
+    );
+    assert_eq!(ta::APPLY24_SCROLLBAR_STATION, 0x6f09_4878);
+    assert_eq!(ta::APPLY24_MAX_LINES_CALL, 0x6f09_4909);
+    // token 与属性名表对合（单源 join）。
+    let name_of = |tok: u32| {
+        war3::framedef::attr_names::ATTR_TOKEN_NAMES
+            .iter()
+            .find(|&&(t, _)| t == tok)
+            .map(|&(_, n)| n)
+    };
+    assert_eq!(
+        name_of(ta::TOK_TEXTAREA_LINE_HEIGHT),
+        Some("TextAreaLineHeight")
+    );
+    assert_eq!(name_of(ta::TOK_TEXTAREA_LINE_GAP), Some("TextAreaLineGap"));
+    assert_eq!(name_of(ta::TOK_TEXTAREA_INSET), Some("TextAreaInset"));
+    assert_eq!(
+        name_of(ta::TOK_TEXTAREA_MAX_LINES),
+        Some("TextAreaMaxLines")
+    );
+    // 常量位型（A／E／G 节）。
+    assert_eq!(ta::CTOR_LINE_HEIGHT.to_bits(), 0x3c75_c28f);
+    assert_eq!(ta::CTOR_INSET.to_bits(), 0x3c23_d70a);
+    assert_eq!(ta::SCROLL_CHILD_HEIGHT.to_bits(), 0x3cf5_c28f);
+    assert_eq!(ta::SCROLL_CHILD_EVENT, 0x4010_0064);
+    assert_eq!(ta::SCROLL_CHILD_FLAG, 0x200);
+    assert_eq!(ta::CONST_TWO, 2.0);
+    assert_eq!(ta::TOP_BAND.to_bits(), 0x3c872b02, "0.0165f");
+    assert_eq!(ta::NEG_ALIGN.to_bits(), 0x3f7fff58, "0.99999f");
+    assert_eq!(ta::ROW_SHADOW_COLOR_ARGB, 0xff00_0000);
+    assert_eq!(
+        ta::ROW_SHADOW_OFFSET_UI.map(f32::to_bits),
+        [0x3a83_126f, 0xba83_126f],
+        "影偏 (+0.001, −0.001)"
+    );
+    assert_eq!(ta::LINE_TEMP_CAP_BYTES, 0x200);
+    assert_eq!(row_flags_c(0, 0x10), 0x12, "旗标 |= [+0x10]|2");
+    assert_eq!(row_flags_c(0x5, 0), 0x7);
+    // 行锚（I 节向量 0：i=0/1/3 → −0.0000/−0.0115/−0.0345）。
+    let step = f32::from_bits(0x3c3c6a7f);
+    let a0 = row_anchor_offset(0.0, step, 0);
+    assert_eq!(a0[0].to_bits(), 0.0f32.to_bits());
+    assert_eq!(
+        a0[1].to_bits(),
+        (-0.0f32).to_bits(),
+        "内缩 0 首行 y＝−0.0（符号翻转）"
+    );
+    assert_eq!(row_anchor_offset(0.0, step, 1)[1].to_bits(), 0xbc3c_6a7f);
+    assert!((row_anchor_offset(0.0, step, 3)[1] + 0.0345).abs() < 1e-6);
+    let ctor = row_anchor_offset(0.01, 0.015, 2);
+    assert!((ctor[0] - 0.01).abs() < 1e-9 && (ctor[1] + 0.04).abs() < 1e-6);
+    // 行预算两读（I 节向量 1）：字面 40／语义 4——不选边，两读各钉。
+    let text_width = f32::from_bits(0x3eec7ae1);
+    let avail = f32::from_bits(0x3d44_1893);
+    assert_eq!(row_budget(text_width, step), 40);
+    assert_eq!(row_budget(avail, step), 4);
+    // 负支：0.99999f − v 后取负＝向下取整对齐。
+    assert_eq!(row_budget(-2.3, 1.0), -3);
+    assert_eq!(row_budget(-2.0, 1.0), -2);
+    assert_eq!(row_budget(40.163_044, 1.0), 40);
+}
+
+// ─────────────────────────
+// T6：行框发射（定宽度量源）
+// ─────────────────────────
+
+#[test]
+fn t6_row_emission_tail_rows_pitch_shadow_and_echo_color() {
+    let mut area = TextAreaState::new();
+    area.apply_def(&chatroom_def());
+    area.set_font("Fonts\\dfst-m3u.ttf", 0.011, &mut |_, _| FontHandle::new(7));
+    for i in 1..=10 {
+        area.append(&format!("L{i:02}"));
+    }
+    let ta = [14.375, 453.125, 476.25, 547.5];
+    let quads = emit_chat_area_rows(
+        &mut area,
+        ta,
+        UiScale::uniform(UI_SCALE),
+        600.0,
+        1.0,
+        &FixedProvider { advance: 10.0 },
+    )
+    .expect("字体已施应出字");
+    assert_eq!(area.line_count(), 10);
+    assert!(!area.pending_parse());
+    // 可见行数＝几何容量估值（**UNPROVEN**：增补三未决 1 未裁；94.375÷11.5＝8.2→8）。
+    assert_eq!(legacy_visible_rows(94.375, 11.5), 8);
+    assert_eq!(quads.len(), 8 * 3 * 2, "末 8 行×3 字×（影＋主）");
+    // 影先主后；影色 `0xff000000`、主色 ctor 缺省白。
+    assert_eq!(quads[0].color, [0.0, 0.0, 0.0, 1.0]);
+    assert_eq!(quads[1].color, ROW_BASE_COLOR);
+    // 首行首字：x＝区左＋内缩 0；基线＝行顶＋行进 11（行顶＝区顶）。
+    let (x0, y0) = (14.375, 453.125 + 11.0);
+    assert!((quads[1].dst[0] - x0).abs() < 1e-3 && (quads[1].dst[1] - y0).abs() < 1e-3);
+    // 影位移：(+0.001, −0.001) y-up → 屏幕 (+1, +1) px。
+    assert!(
+        (quads[0].dst[0] - (x0 + 1.0)).abs() < 1e-3 && (quads[0].dst[1] - (y0 + 1.0)).abs() < 1e-3,
+        "影偏换算"
+    );
+    // 行距步长 11.5 px（行高 10 px＋行距 1.5 px）。
+    for k in 0..8 {
+        let q = &quads[k * 6 + 1];
+        let want = 453.125 + k as f32 * 11.5 + 11.0;
+        assert!((q.dst[1] - want).abs() < 1e-3, "行 {k} 基线");
+    }
+    // 行内笔位 10 px 步进。
+    for j in 0..3 {
+        let q = &quads[1 + j * 2];
+        assert!(
+            (q.dst[0] - (x0 + j as f32 * 10.0)).abs() < 1e-3,
+            "字 {j} 笔位"
+        );
+    }
+
+    // 金色回显：`|CFFFED312` 段逐顶点色 (254,211,18)，`|R` 后回基色。
+    let mut area = TextAreaState::new();
+    area.apply_def(&chatroom_def());
+    area.set_font("Fonts\\dfst-m3u.ttf", 0.011, &mut |_, _| FontHandle::new(7));
+    area.append(&format_chat_line("Player", "hi"));
+    let quads = emit_chat_area_rows(
+        &mut area,
+        ta,
+        UiScale::uniform(UI_SCALE),
+        600.0,
+        1.0,
+        &FixedProvider { advance: 10.0 },
+    )
+    .expect("出字");
+    let gold = [254.0 / 255.0, 211.0 / 255.0, 18.0 / 255.0, 1.0];
+    assert_eq!(area.lines_in_order(), vec!["|cfffed312Player:|R hi"]);
+    assert_eq!(quads.len(), 10 * 2, "Player:␠hi＝10 字×（影＋主）");
+    for (j, q) in quads.iter().enumerate().filter(|(j, _)| j % 2 == 1) {
+        let want = if j / 2 < 7 { gold } else { ROW_BASE_COLOR };
+        let got = q.color;
+        assert!(
+            (got[0] - want[0]).abs() < 1e-6
+                && (got[1] - want[1]).abs() < 1e-6
+                && (got[2] - want[2]).abs() < 1e-6
+                && got[3] == 1.0,
+            "字 {} 色 {got:?}",
+            j / 2
+        );
+    }
+}
+
+// ─────────────────────────
+// T7：真语料端到端
+// ─────────────────────────
+
+#[test]
+fn t7_real_corpus_screen11_rect_and_emission() {
+    let Some(c) = load_corpus() else {
+        eprintln!("SKIP t7: 语料根缺席 ({CORPUS_REL})");
+        return;
+    };
+    let (arena, tree, root) = build_screen(&c, "GameChatroom");
+    let mut chat = LanChatroomState::default();
+    assert!(chat.apply_fdf_text_area(&arena, &tree, root));
+    chat.sync_chat_font(0, &c.misc_ui, WAR3SKINS_DFST_PATH);
+    chat.open_hosted("%s's Game", "Player", None, None, 0, 1, 8);
+    assert_eq!(chat.chat_area.line_count(), 0, "入屏清历史（三槽保留）");
+    assert_eq!(chat.chat_area.max_lines, 128);
+    for i in 1..=12 {
+        for ch in format!("msg {i}").chars() {
+            assert!(chat.handle_char(ch));
+        }
+        assert_eq!(chat.handle_edit_key(0x201), ChatKeyOutcome::Submitted);
+    }
+    let rects = layout_px_rects_with_widgets(
+        &arena,
+        &tree,
+        root,
+        HOST,
+        UI_SCALE,
+        &WidgetRenderOverlay::default(),
+    );
+    let ta = rects
+        .iter()
+        .find_map(|&(fid, r)| {
+            (arena.body(fid).fdf_name.as_deref() == Some("ChatTextArea")).then_some(r)
+        })
+        .expect("ChatTextArea 布局矩形");
+    let quads = emit_chat_area_rows(
+        &mut chat.chat_area,
+        ta,
+        UiScale::uniform(UI_SCALE),
+        600.0,
+        1.0,
+        &FixedProvider { advance: 10.0 },
+    )
+    .expect("出字");
+    assert_eq!(chat.chat_area.line_count(), 12);
+    // 末 8 行＝第 5..12 条；可见字数 5×13＋3×14＝107，×（影＋主）。
+    assert_eq!(quads.len(), 107 * 2);
+    let first = chat
+        .chat_area
+        .lines_in_order()
+        .get(4)
+        .copied()
+        .expect("第 5 行");
+    assert_eq!(first, "|cfffed312Player:|R msg 5");
+    // 行左沿＝区左＋内缩 0；首行基线＝区顶＋11。
+    assert!((quads[1].dst[0] - ta[0]).abs() < 1e-3);
+    assert!((quads[1].dst[1] - (ta[1] + 11.0)).abs() < 1e-3);
+    // 空输入不触发解析；再追加一行后待解析重置。
+    assert!(!chat.chat_area.pending_parse());
+    chat.append_remote_chat(2, "Guest", "yo");
+    assert!(chat.chat_area.pending_parse());
+    let _ = emit_chat_area_rows(
+        &mut chat.chat_area,
+        ta,
+        UiScale::uniform(UI_SCALE),
+        600.0,
+        1.0,
+        &FixedProvider { advance: 10.0 },
+    )
+    .expect("出字");
+    assert_eq!(chat.chat_area.line_count(), 13);
+    // 行串＝源切片＋首字符色前缀（前缀形 `|cffRRGGBB` 与原码同值）。
+    assert_eq!(
+        chat.chat_area.lines_in_order().last(),
+        Some(&"|cfffed312Guest:|R yo")
+    );
+}
+
+// ─────────────────────────
+// T8（fontraster 门）：真字体度量断行
+// ─────────────────────────
+
+#[cfg(feature = "fontraster")]
+mod gated {
+    use super::*;
+    use std::cell::RefCell;
+
+    use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
+    use war3::mpq::{crypt::CryptTable, Archive};
+    use war3::render::{frameui::glyph_advance_e0224, AtlasGlyphProvider};
+
+    /// 真字体 provider（主面 FRIZQT＋CJK 接管面 dfst；`menu_font_chain_e0334` T6 同式）。
+    fn make_provider() -> Option<AtlasGlyphProvider<'static>> {
+        let mpq = repo_root().join(CORPUS_REL).join("war3.mpq");
+        if !mpq.exists() {
+            eprintln!("SKIP t8 fontraster: {} missing", mpq.display());
+            return None;
+        }
+        let crypt = CryptTable::new();
+        let mut arch = Archive::open(&mpq).expect("open war3.mpq");
+        let frizqt = arch
+            .read_file(&crypt, b"Fonts\\FRIZQT__.TTF")
+            .expect("FRIZQT");
+        let dfst = arch
+            .read_file(&crypt, b"Fonts\\dfst-m3u.ttf")
+            .expect("dfst-m3u");
+        let lib = Box::leak(Box::new(FreetypeLibrary::init().expect("FT init")));
+        let main = Box::leak(Box::new(RefCell::new(GlyphCache::new(
+            lib.new_memory_face(frizqt).expect("frizqt face"),
+        ))));
+        let cjk = Box::leak(Box::new(RefCell::new(GlyphCache::new(
+            lib.new_memory_face(dfst).expect("dfst face"),
+        ))));
+        let atlas: &'static RefCell<GlyphAtlas> =
+            Box::leak(Box::new(RefCell::new(GlyphAtlas::new(512))));
+        let provider = AtlasGlyphProvider::new(main, atlas, 0)
+            .with_cjk_cache(cjk)
+            .with_font_file("Fonts\\FRIZQT__.TTF");
+        Some(provider)
+    }
+
+    #[test]
+    fn t8_real_dfst_metric_breaks_long_line_at_word_starts() {
+        let Some(provider) = make_provider() else {
+            return;
+        };
+        let view = provider.face_view_for_font_path("Fonts\\dfst-m3u.ttf");
+        let mut area = TextAreaState::new();
+        area.apply_def(&chatroom_def());
+        area.set_font("Fonts\\dfst-m3u.ttf", 0.011, &mut |_, _| FontHandle::new(1));
+        let text = "hello ".repeat(60).trim_end().to_owned();
+        area.append(&text);
+        let ta = [14.375, 453.125, 476.25, 547.5];
+        let quads =
+            emit_chat_area_rows(&mut area, ta, UiScale::uniform(UI_SCALE), 600.0, 1.0, &view)
+                .expect("出字");
+        assert_eq!(area.row_font_px_height(600.0), Some(11));
+        assert!(area.line_count() >= 2, "长行应断成多行");
+        assert!(!quads.is_empty());
+        // 词首站回退行：每行以同度量重走查恒单行、且行宽不超文本宽。
+        let mut adv = |ch: char| {
+            glyph_advance_e0224(view.advance(11, ch).unwrap_or(0.0), 11.0, 0.0, 0, 1.0, true)
+        };
+        let text_w = 461.875f32;
+        for line in area.lines_in_order() {
+            let mut widths = Vec::new();
+            war3::font::markup_walk(line, 0, [1.0; 4], text_w, &mut adv, &mut |row| {
+                widths.push(row.width)
+            });
+            assert_eq!(widths.len(), 1, "行串 {line:?} 应单行");
+            assert!(widths[0] <= text_w, "行宽 {} 不超文本宽", widths[0]);
+        }
+        // 去空白后的字符流守恒（吞除/裁除只动空白）。
+        let kept: String = area
+            .lines_in_order()
+            .concat()
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
+        let src: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        assert_eq!(kept, src);
+    }
+}

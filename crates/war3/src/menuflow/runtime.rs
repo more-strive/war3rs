@@ -3216,41 +3216,42 @@ impl MenuRuntime {
                                                     ),
                                                 );
                                             }
-                                            if let Some(ta) = super::lan::find_rect_by_name(
-                                                &rt.mgr.arena,
-                                                &rects,
-                                                "ChatTextArea",
-                                            ) {
-                                                let line_step = px_h * 1.3;
-                                                let max_lines =
-                                                    ((ta[3] - ta[1]) / line_step).floor().max(1.0)
-                                                        as usize;
-                                                let start =
-                                                    chat.chat_lines.len().saturating_sub(max_lines);
-                                                for (k, line) in
-                                                    chat.chat_lines[start..].iter().enumerate()
-                                                {
-                                                    let y0 = ta[1] + (k as f32) * line_step;
-                                                    emit_text(
-                                                        line,
-                                                        [
-                                                            ta[0] + 4.0,
-                                                            y0,
-                                                            ta[2] - 4.0,
-                                                            y0 + line_step,
-                                                        ],
-                                                        [1.0; 4],
-                                                        crate::font::MarkupAlign::Left,
-                                                        px_h,
-                                                        0,
-                                                    );
-                                                }
-                                            }
                                         }
                                     }
                                     _ => {}
                                 }
+                                // E-0325 增补三契约 C1–C5（MENU-CHAT-HIST-W）：屏 11 `ChatTextArea`
+                                // 聊天历史由 `CTextArea` 模型出行（`lan::chat_area`）——face 与编辑框
+                                // 同源、字号分键 `[FontHeights] ChatroomTextArea`、行距步长 `行高+行距`、
+                                // 文本宽 `W−2·Inset`、行框影色/影偏；旧屏级直发估值站（`px_h×1.3`
+                                // 步长、4px 内缩、无折行、逐行对象）撤销。可见行数仍为几何估值
+                                // （增补三未决 1 行预算两读未裁，不选边）；字体未解＝显式不出字。
+                                let deferred_textarea_quads: Vec<crate::render::DrawQuad> =
+                                    match cur {
+                                        11 => lan_chatroom
+                                            .as_mut()
+                                            .and_then(|chat| {
+                                                let ta = super::lan::find_rect_by_name(
+                                                    &rt.mgr.arena,
+                                                    &rects,
+                                                    "ChatTextArea",
+                                                )?;
+                                                let face_path = chat.chat_font_path.clone();
+                                                super::lan::chat_area::emit_chat_area_rows(
+                                                    &mut chat.chat_area,
+                                                    ta,
+                                                    ui_scale,
+                                                    host.c[2] - host.c[0],
+                                                    super::MENU_Y_SCALE,
+                                                    &provider.face_view_for_font_path(&face_path),
+                                                )
+                                                .ok()
+                                            })
+                                            .unwrap_or_default(),
+                                        _ => Vec::new(),
+                                    };
                                 slot.list.quads.extend(deferred_editbox_quads);
+                                slot.list.quads.extend(deferred_textarea_quads);
                                 for (k, payload) in provider.page_payloads().into_iter().enumerate()
                                 {
                                     let key = format!("atlas://lan/page{k}");

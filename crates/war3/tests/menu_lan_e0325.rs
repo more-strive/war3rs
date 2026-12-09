@@ -346,7 +346,18 @@ fn t5_chatroom_format_return_and_corner_sequences_for_4_lan_screens() {
         assert!(chat.handle_char(ch));
     }
     assert_eq!(chat.handle_edit_key(0x201), ChatKeyOutcome::Submitted);
-    assert_eq!(chat.chat_lines, vec!["|CFFFED312Arthas:|R ready"]);
+    // 历史＝单一缓存串（E-0325 增补三契约 C5；MENU-CHAT-HIST-W 换接）；行解析需断行
+    // 度量源——此处按 `\n` 硬换行拆行。
+    assert_eq!(
+        chat.chat_area.cache_text(),
+        Some("|CFFFED312Arthas:|R ready")
+    );
+    chat.chat_area
+        .parse_lines(true, &mut |s| s.split('\n').map(str::to_owned).collect());
+    assert_eq!(
+        chat.chat_lines_in_order(),
+        vec!["|CFFFED312Arthas:|R ready"]
+    );
     assert_eq!(chat.consume_return_screen(), 10);
     assert_eq!(chat.return_screen, 0x11);
 

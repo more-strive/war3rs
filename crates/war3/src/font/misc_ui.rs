@@ -207,6 +207,16 @@ pub const SCREEN11_CHAT_EDITBOX_HEIGHT_KEY: &str = "ChatroomChatEditBox";
 /// 屏 11 `ChatEditBox` 字号钉值（`0.015f`；`MaxChars = 0xfe = 254`）。
 pub const SCREEN11_CHAT_EDITBOX_HEIGHT_UI: f32 = 0.015;
 pub const SCREEN11_CHAT_EDITBOX_MAX_CHARS: usize = 0xfe;
+/// 屏 11 `ChatTextArea` 字号键（`[FontHeights] ChatroomTextArea`；E-0325 增补三事实①⑧：
+/// 读站 `0x6f2bcec2`——与编辑框**分键**，face 同一次 `FUN_6f2a1f40` 解析）。
+pub const SCREEN11_TEXTAREA_HEIGHT_KEY: &str = "ChatroomTextArea";
+/// 屏 11 `ChatTextArea` 字号钉值（生效源 `0.011`）。
+pub const SCREEN11_TEXTAREA_HEIGHT_UI: f32 = 0.011;
+/// 屏 11 `ChatTextArea` 文本区字体施加体（`FUN_6f09ce60` SetFont：只写 `+0x30`；
+/// 编辑框走 `FUN_6f0b0350`——两式分立，E-0325 增补三事实②／契约 C2）。
+pub const SCREEN11_TEXTAREA_SET_FONT_FN: u32 = 0x6f09_ce60;
+/// 屏 11 槽 55 文本区字体站窗（`mov ecx,[0x6fb68fb8]`…`call 0x6f09ce60`）。
+pub const SCREEN11_TEXTAREA_FONT_STATION: (u32, u32) = (0x6f2b_ceb5, 0x6f2b_ceea);
 
 /// HUD 域 `CChatEditBar` ctor（`FUN_6f37f380`，vt `0x6f98fcbc`）——独立映射，**不改 `game_hud/`**。
 pub const HUD_CHAT_EDIT_BAR_CTOR_FN: u32 = 0x6f37_f380;
@@ -413,6 +423,14 @@ impl MiscUiConfig {
         self.font_height(SCREEN11_CHAT_EDITBOX_HEIGHT_KEY)
             .filter(|h| *h > 0.0)
             .unwrap_or(SCREEN11_CHAT_EDITBOX_HEIGHT_UI)
+    }
+
+    /// 屏 11 `GameChatroom ChatTextArea` 字号（`FontHeights\ChatroomTextArea`；E-0325 增补三
+    /// 契约 C1）。读原语 `FUN_6f02a2f0` 缺键落 `0.0`（MENU-EV10 §B.4）——缺键返回 `None`，
+    /// 值原样透出（非正值由 `glue::textarea::TextAreaState::set_font` 落显式未解态），
+    /// 不编缺省。
+    pub fn chatroom_textarea_height(&self) -> Option<f32> {
+        self.font_height(SCREEN11_TEXTAREA_HEIGHT_KEY)
     }
 
     /// HUD `CChatEditBar` / `CChatEditBox` 字号（`FontHeights\ChatEditBar`；缺键回退钉值 `0.013`）。

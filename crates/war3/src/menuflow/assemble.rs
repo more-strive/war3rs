@@ -1041,6 +1041,12 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
             .read_int(crate::font::misc_ui::CHAT_FONT_PREF_ID)
             .max(0) as u32;
         lan_chatroom.sync_chat_font(pref_4e, &menu.misc_ui, crate::font::WAR3SKINS_DFST_PATH);
+        // E-0325 增补三契约 C3：屏 11 `ChatTextArea` 的 FDF apply 面（apply[24]
+        // `FUN_6f094840`）——`TextAreaLineHeight/LineGap/Inset/MaxLines/ScrollBar` 落运行期
+        // 三槽与 MaxLines（语料 `0.01/0.0015/0.0/128`；节点缺席＝保持 ctor 缺省）。
+        if let Some(slot11) = menu.slots.get(11).and_then(|s| s.as_ref()) {
+            lan_chatroom.apply_fdf_text_area(&menu.rt.mgr.arena, &slot11.tree, slot11.root);
+        }
         menu.lan_chatroom = Some(lan_chatroom);
         menu.lan_gamename_template = resolve_str("GAMENAME");
         for key in [
