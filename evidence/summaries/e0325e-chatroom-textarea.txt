@@ -1,0 +1,121 @@
+# 屏 11 聊天历史字体与行布局取证摘要（静态字节＋FDF/MiscUI 语料；CHATROOM-TEXTAREA-EV，2026-12-09）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  覆盖序 War3.mpq→War3X.mpq→War3XLocal.mpq→War3Patch.mpq；语言基线 zh-CN
+
+## A. 目标身份、CTextArea 虚表与几何常量
+  [PASS] Game.dll sha256 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == 基线
+  [PASS] 映像基址 | 0x6f000000
+  [PASS] 关键站位于 .text | .text=('.text', 4096, 9752218, 1024)
+  [PASS] 主虚表槽 0/3/21（dtor／事件／滚动条事件） | 0x6f031fb0 0x6f0b6000 0x6f0b6070
+  [PASS] 主虚表槽 31/32＝字体广播族（SetFont/SetFontHeight 尾调落点） | 0x6f09b8b0 0x6f09b8e0
+  [PASS] 副虚表槽 1（+0xb4 子对象覆写） | 0x6f0b6050
+  [PASS] 副虚表槽 4/6（取矩形／取高度） | 0x6f0bce10 0x6f0a3320
+  [PASS] RTTI 侧类名串 6f95c748 | CTextArea.cpp
+  [PASS] 几何常量 2.0f／0.0165f／0.99999f／0.0f | 2.0 0.0165 0.99999 0.0
+  [PASS] 取矩形站读 +0x54 有效性门与 +0x44 四浮点 | 体=push ebp / mov ebp, esp / cmp dword ptr [ecx + 0x54], 0 / jne 0x6f0bce1f
+
+## B. 串常量
+  [PASS] 串 6f97ef70 = 'ChatTextArea' | 'ChatTextArea'
+  [PASS] 串 6f98322c = 'ChatEditBox' | 'ChatEditBox'
+  [PASS] 串 6f98324c = 'ChatroomTextArea' | 'ChatroomTextArea'
+  [PASS] 串 6f983238 = 'ChatroomChatEditBox' | 'ChatroomChatEditBox'
+  [PASS] 串 6f95be10 = '\n' | '\n'
+  [PASS] 串 6f98281c = '|CFFFED312%s:|R %s' | '|CFFFED312%s:|R %s'
+  [PASS] 串 6f950d90 = '' | ''
+  [PASS] 串 6f983260 = 'GameNameLabel' | 'GameNameLabel'
+  [PASS] 串 6f983270 = 'GameNameValue' | 'GameNameValue'
+  [PASS] 全局 6fb68fb8 存 'FontHeights' 指向（两站均 mov ecx,[全局]） | ptr=6f97b4b8 串='FontHeights'
+
+## C. 屏 11 slot55（0x6f2bcd60）绑定与两处字体站
+  [PASS] 字体站 28 条指令逐字节对位（ChatEditBox 0x6f2bce2b.. ／ ChatTextArea 0x6f2bceb5..） | 全部对位
+  [PASS] 站窗内 face 名生成 FUN_6f2a1f40 唯一站（两框共用一次解析） | 站=['6f2bce36']
+  [PASS] 站窗内 [FontHeights] 直读两站（编辑框在前、文本区在后） | ['6f2bce48', '6f2bcec2']
+  [PASS] 两框施加体分流：编辑框 FUN_6f0b0350 ／ 文本区 FUN_6f09ce60 | 0x6f2bce70 / 0x6f2bceea
+  [PASS] 两站 face 缓冲同址 [ebp-0x1a8]（len 0x104 缓冲复用，不重解析） | lea@0x6f2bce30 与 lea@0x6f2bced0 同址
+  [PASS] 位参立即数：FUN_6f0be300 的 0x80（域 B 位）／FUN_6f0b05f0 的 0xfe | 0x00000080 0x000000fe
+
+## D. 字体施加体 FUN_6f09ce60 / FUN_6f09cea0
+  [PASS] SetFont 先释放旧柄 [this+0x30]（0x6f04f1a0） | 旧柄释放站 0x6f09ce6d
+  [PASS] SetFont 建新柄 FUN_6f099ac0(name,h,flags) 并写 [this+0x30] | 写站 0x6f09ce8d
+  [PASS] SetFont 尾以 [vt+0x7c] 广播（3 栈参） | 尾调 0x6f09ce90
+  [PASS] SetFont 只写 +0x30、不写 +0x34（字号经字体对象承载） | 写+0x30=['0x6f09ce8d'] 写+0x34=[]
+  [PASS] SetFontHeight 先比对 +0x34、变值才写 | 比对 0x6f09cea8 ／ 写 0x6f09ceb5
+  [PASS] SetFontHeight 尾以 [vt+0x80] 广播（1 栈参） | 尾调 0x6f09cebf
+  [PASS] TextArea 事件体与 CChatDisplay 体不同址（防串源） | 0x6f0b4cf0 vs 0x6f0b4d70
+
+## E. CTextArea ctor FUN_6f0b56e0 终态
+  [PASS] ctor 25 条指令逐字节对位 | 全部对位
+  [PASS] ctor 清零 +0x1e4..+0x208 十槽（含 MaxLines 槽 +0x1f8 与行框容器四槽） |  + 0x1e4  + 0x1e8  + 0x1ec  + 0x1f0  + 0x1f4  + 0x1f8  + 0x1fc  + 0x200  + 0x204  + 0x208
+  [PASS] ctor 缺省 行高 0.015／内缩 0.01／滚动子高 0.03 | 0.015 0.010 0.030
+  [PASS] ctor 断言串 + 行号（0x23） | push 0x6f95c748 / push 0x23
+
+## F. 属性落地（apply[24] FUN_6f094840 ／ 定义侧 FUN_6f08d350 ／ MaxLines FUN_6f0b64d0）
+  [PASS] apply[24] 位 2 → 运行期 +0x210 ← 定义 +0x1a0 | 位门 0x6f09487d
+  [PASS] apply[24] 位 4 → 运行期 +0x214 ← 定义 +0x1a4 | 位门 0x6f0948a6
+  [PASS] apply[24] 位 1 → 运行期 +0x218 ← 定义 +0x1a8 | 位门 0x6f0948cf
+  [PASS] apply[24] 位 8 → FUN_6f0b64d0(定义 +0x1ac) 落地 MaxLines | 0x6f094909
+  [PASS] apply[24] 定义 +0x19c（滚动条名）→ FUN_6f095a50(运行期 +0x20c) | 0x6f094878
+  [PASS] MaxLines 落地写 +0x1f8 ＋ 重建行 ＋ 置 +0x220 | 0x6f0b64d9..0x6f0b64e4
+  [PASS] 定义侧 位 2／位 4 同用序列化 token 0x1cd（字节 b9 cd 01 00 00 两站） | 站 0x6f08d3a3 与 0x6f08d3c4
+  [PASS] 定义侧 位 1 → token 0x1cf（内缩）／位 8 → token 0x1d0（行数） | 0x6f08d3e5 / 0x6f08d403
+
+## G. 追加 FUN_6f0b5a40 ／ 清空+追加 FUN_6f0b6500 ／ 行构建 FUN_6f0b5c90 ／ 行解析 FUN_6f0b6520
+  [PASS] 追加读缓存文本 +0x230（非空走拼接支） | 0x6f0b5a52
+  [PASS] 拼接支：strlen(旧)+strlen(新)+2 → realloc（FUN_6f1206e2／FUN_6f12062e） | 0x6f0b5a5e..0x6f0b5a83
+  [PASS] 先 strncat "\n" 再 strncat 新串（换行连接，0x6f95be10） | 0x6f0b5a89 / 0x6f0b5a95
+  [PASS] 空缓存支：strdup 新串（FUN_6f120688） | 0x6f0b5ab5
+  [PASS] 尾置 +0x228=1（待解析）与 +0x22c=1（待滚到底） | 0x6f0b5ac0 / 0x6f0b5aca
+  [PASS] SetText＝先 FUN_6f0b5b10 清空再走追加器（同体复用） | 0x6f0b6506 / 0x6f0b6510
+  [PASS] 行构建先取框矩形（vt+0x10）与滚动子尺寸（vt+0x18） | 0x6f0b5cc0 / 0x6f0b5d18
+  [PASS] 文本宽 = (right−left) − 2×内缩（+0x218 × 2.0f） | 0x6f0b5ce8..0x6f0b5d08
+  [PASS] 可用高 = (bottom−top) − 滚动子尺寸 − 2×内缩 − 0.0165 | 0x6f0b5d5d
+  [PASS] 行距步长 = +0x214(行距) + +0x210(行高) | 0x6f0b5da3..0x6f0b5dab
+  [PASS] 行预算 = 除数槽 ÷ 步长（截断；负支以 0.99999f 对齐） | 0x6f0b5db8 / 0x6f0b5dc8
+  [PASS] 行框容器 {+0x1fc 容／+0x200 数／+0x204 数据／+0x208 步长} 按数扩容 | 0x6f0b5df8 / 0x6f0b5e3a
+  [PASS] 新增行槽清零（空槽＝未建行框） | 0x6f0b5e66
+  [PASS] 行尾经 vt+0xd0 收尾（显示/隐藏）＋置 +0x220=1 | 0x6f0b5fcd / 0x6f0b5fe2
+  [PASS] 逐行新建 CTextFrame＋旗标 |= [+0x10]|2 ＋ 文字色/偏移 FUN_6f0a9390 | 0x6f0b5eb5 / 0x6f0b5ee7 / 0x6f0b5f00
+  [PASS] 行文字参数 0.001f / −0.001f（0x3a83126f / 0xba83126f，FUN_6f0a9390 的第 3/4 实参） | 0x6f0b5ec7 / 0x6f0b5ece
+  [PASS] 行框尺寸二设＋锚点（FUN_6f0bd7c0／6f0bd960／6f0bd8a0） | 0x6f0b5f25 / 0x6f0b5f46 / 0x6f0b5fba
+  [PASS] 行 i 的 y 偏移 = −(内缩 + i×步长)、x = +内缩（TOPLEFT 锚） | 0x6f0b5f8c..0x6f0b5fa1
+  [PASS] 行解析门：缓存文本 +0x230 非空 | 0x6f0b655e
+  [PASS] 断行：字体高/柄（FUN_6f0999d0／6f0999b0）→ FUN_6f17fc20(柄,串,高,行宽,…) | 0x6f0b6630 / 0x6f0b663b / 0x6f0b6644
+  [PASS] 逐段剥色：有前段 FUN_6f0ceea0 ／ 首段 FUN_6f120634，测宽 FUN_6f0cef10 | 0x6f0b6661 / 0x6f0b66ad / 0x6f0b66cd
+  [PASS] 单行暂存上限 0x200（两处）与行串 ring 追加行号 0x186 | 0x6f0b6653 / 0x6f0b6696 / 0x6f0b67d9
+  [PASS] MaxLines 回绕门：行数 ≥ +0x1f8 时进 ring 覆写支 | 0x6f0b66d2 / 0x6f0b66e6
+  [PASS] 尾：释放缓存文本 +0x230 并置 +0x220=1 | 0x6f0b682d / 0x6f0b6832 / 0x6f0b683c
+
+## H. 语料（FDF 屏 11 面板 ＋ MiscUI 字号表）
+  [PASS] War3Patch.mpq sha256 对 E-0130 基线 | 873825f51ea7213e…
+  [PASS] War3xLocal.mpq sha256 对 E-0130 基线 | 973f32a69d4f4587…
+  [PASS] GameChatroom.fdf 有效源＝War3xLocal.mpq（explode 扇区，3520 B） | 7e804da845147666…
+  [PASS] 覆盖序核对：War3Patch 无本面板、War3xLocal 有标准模板（INHERITS 可解） | patch=absent std=explode
+  [PASS] ChatTextArea.FrameFont = 0.011（FDF 原文） | '0.011'
+  [PASS] ChatTextArea.TextAreaLineHeight = 0.01（FDF 原文） | '0.01'
+  [PASS] ChatTextArea.TextAreaLineGap = 0.0015（FDF 原文） | '0.0015'
+  [PASS] ChatTextArea.TextAreaInset = 0.0（FDF 原文） | '0.0'
+  [PASS] ChatTextArea.TextAreaMaxLines = 128（FDF 原文） | '128'
+  [PASS] ChatTextArea.Width = 0.461875（FDF 原文） | '0.461875'
+  [PASS] ChatTextArea.Height = 0.094375（FDF 原文） | '0.094375'
+  [PASS] ChatTextArea 绑定滚动条 ChatScrollBar（继承 StandardScrollBarTemplate，空体） | 两处原文命中
+  [PASS] ChatTextArea 锚点 TOPLEFT(GameChatroom) 0.014375/-0.453125 | 原文命中
+  [PASS] ChatEditBox（SLASHCHATBOX）宽 0.469375、Tab 焦点默认、下一焦点 StartGameButton | 原文命中
+  [PASS] ChatScrollBar 子块为空体（几何全由模板给） | 空体命中
+  [PASS] War3Patch.mpq UI\MiscUI.txt sha256 前缀 d9ed958d99793d9c（zlib，6348 B） | d9ed958d99793d9c…
+  [PASS] War3Patch.mpq [FontHeights] ChatroomTextArea=0.011 ／ ChatroomChatEditBox=0.015（原文） | 两键命中
+  [PASS] War3xLocal.mpq UI\MiscUI.txt sha256 前缀 24124c19d3281ad4（explode，6345 B） | 24124c19d3281ad4…
+  [PASS] War3xLocal.mpq [FontHeights] ChatroomTextArea=0.011 ／ ChatroomChatEditBox=0.015（原文） | 两键命中
+  [PASS] 覆盖序＝War3.mpq→War3X.mpq→War3XLocal.mpq→War3Patch.mpq：MiscUI 生效档＝War3Patch（后档胜） | 两档同值，取后档；FDF 仅 War3xLocal 有
+
+## I. 验收向量（机械算数；语料缺席时用 FDF 原文值）
+  [PASS] 向量 0：行距步长 = 行高 + 行距（FDF 0.01 + 0.0015） | 0.0115
+  [PASS] 向量 0：文本宽 = 框宽 − 2×内缩 | 0.461875
+  [PASS] 向量 0：可用高 = 框高 − 滚动子高 0.03 − 2×内缩 − 0.0165 | 0.047875
+  [PASS] 向量 0：行框 y 偏移 = −(内缩 + i×步长)（i=0/1/3） | -0.0000 -0.0115 -0.0345
+  [PASS] 向量 1（初次创建）行预算两读并存：字面(除数为框宽)=40 ／ 语义(除数为可用高)=4 | ★未决项 1：除数为 [ebp-8]＝(e2−e0)，尺寸字段 +0x58/+0x5c 宽高归属待执行台裁定
+  [PASS] 向量 2/3：回显串与追加串形状（旧 + \n + 新，缓冲 = 旧+新+2） | 'xxxxxxxx…' len=16 cap>=17
+  [PASS] 向量 1：字号 0.011 落在框高 0.094375 内（行数上限不起作用） | 字号/框高 = 0.117
+  [PASS] 向量 4：MaxLines=128 环容量 > 可见行，长历史只回绕不丢结构 | 128 × 0.0115 = 1.4720 > 0.047875
+  [PASS] 向量 4：超宽判定（> 文本宽 0.461875 即断行） | 超宽样本 ['0.462', '1.000']
+
+-- SUMMARY PASS=98 FAIL=0 SKIP=0
