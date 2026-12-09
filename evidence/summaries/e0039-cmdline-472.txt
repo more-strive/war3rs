@@ -1,0 +1,267 @@
+PLAT-EV1 ① Storm!472/命令行包装族零桥探针（probe_e0039_cmdline_472.py v1；E-0039 增补；零桥纯静态）
+
+== 0. 身份 ==
+[自检] game.sha256 = PASS；e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[自检] storm.sha256 = PASS；f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+Game.dll base=6f000000  Storm.dll base=15000000
+
+== A. Storm!472 本体 + 走查助手 + Storm!474 ==
+Storm!472（RVA 0x11e70，stdcall ret 4，实参=[ebp+8]=开关 index）逐指令：
+  15011e70  push     ebp                           
+  15011e71  mov      ebp, esp                      
+  15011e73  push     dword ptr [ebp + 8]           
+  15011e76  call     0x15011e90                     -> 0x15011e90
+  15011e7b  neg      eax                           
+  15011e7d  sbb      eax, eax                      
+  15011e7f  neg      eax                           
+  15011e81  pop      ebp                           
+  15011e82  ret      4                             
+  15011e85  int3                                   
+  15011e86  int3                                   
+  15011e87  int3                                   
+  15011e88  int3                                   
+  15011e89  int3                                   
+  15011e8a  int3                                   
+  15011e8b  int3                                   
+  15011e8c  int3                                   
+  15011e8d  int3                                   
+  15011e8e  int3                                   
+  15011e8f  int3                                   
+[自检] A1.472 体=9 条（剔 int3 填充）且尾 ret 4 = PASS
+[自检] A1.472 前四条形态 = PASS
+[自检] A1.472 尾三连 neg/sbb/neg=布尔归一 = PASS
+助手 RVA 0x11e90（stdcall ret 4，实参=[ebp+8]=index）逐指令：
+  15011e90  push     ebp                           
+  15011e91  mov      ebp, esp                      
+  15011e93  mov      ecx, dword ptr [ebp + 8]      
+  15011e96  xor      edx, edx                      
+  15011e98  push     esi                           
+  15011e99  mov      esi, 0x15049434               
+  15011e9e  mov      edi, edi                      
+  15011ea0  test     edx, edx                      
+  15011ea2  mov      eax, 0x15049440               
+  15011ea7  cmove    eax, esi                      
+  15011eaa  mov      eax, dword ptr [eax + 8]      
+  15011ead  test     eax, eax                      
+  15011eaf  jle      0x15011ebd                    
+  15011eb1  cmp      dword ptr [eax + 0xc], ecx    
+  15011eb4  je       0x15011eca                    
+  15011eb6  mov      eax, dword ptr [eax + 4]      
+  15011eb9  test     eax, eax                      
+  15011ebb  jg       0x15011eb1                    
+  15011ebd  inc      edx                           
+  15011ebe  cmp      edx, 1                        
+  15011ec1  jle      0x15011ea0                    
+  15011ec3  xor      eax, eax                      
+  15011ec5  pop      esi                           
+  15011ec6  pop      ebp                           
+  15011ec7  ret      4                             
+  15011eca  mov      eax, dword ptr [eax + 0x3c]   
+  15011ecd  pop      esi                           
+  15011ece  pop      ebp                           
+  15011ecf  ret      4                             
+  15011ed2  int3                                   
+  15011ed3  int3                                   
+  15011ed4  int3                                   
+  15011ed5  int3                                   
+  15011ed6  int3                                   
+  15011ed7  int3                                   
+  15011ed8  int3                                   
+  15011ed9  int3                                   
+  15011eda  int3                                   
+  15011edb  int3                                   
+  15011edc  int3                                   
+  15011edd  int3                                   
+  15011ede  int3                                   
+  15011edf  int3                                   
+[自检] A2.助手双链头 0x15049440/0x15049434 = PASS
+[自检] A2.助手头取首节点 [head+8] 与节点走查 [node+4 next] = PASS
+[自检] A2.助手 index 匹配站 node+0xc = PASS
+[自检] A2.助手命中支返 node+0x3c（0x15011eca） = PASS
+Storm!474（RVA 0x11ee0，stdcall ret 0xc，实参=[ebp+8]=index/[+0xc]=buf/[+0x10]=cap）逐指令：
+  15011ee0  push     ebp                           
+  15011ee1  mov      ebp, esp                      
+  15011ee3  push     esi                           
+  15011ee4  mov      esi, dword ptr [ebp + 0xc]    
+  15011ee7  or       ecx, 0xffffffff               
+  15011eea  test     esi, esi                      
+  15011eec  jne      0x15011ef2                    
+  15011eee  xor      ecx, ecx                      
+  15011ef0  jmp      0x15011ef5                    
+  15011ef2  mov      byte ptr [esi], 0             
+  15011ef5  mov      eax, dword ptr [ebp + 0x10]   
+  15011ef8  neg      eax                           
+  15011efa  sbb      eax, eax                      
+  15011efc  test     ecx, eax                      
+  15011efe  jne      0x15011f0e                    
+  15011f00  push     0x57                          
+  15011f02  call     0x1501d770                     -> 0x1501d770
+  15011f07  xor      eax, eax                      
+  15011f09  pop      esi                           
+  15011f0a  pop      ebp                           
+  15011f0b  ret      0xc                           
+  15011f0e  mov      ecx, dword ptr [ebp + 8]      
+  15011f11  xor      edx, edx                      
+  15011f13  push     ebx                           
+  15011f14  mov      ebx, 0x15049434               
+  15011f19  lea      esp, [esp]                    
+  15011f20  test     edx, edx                      
+  15011f22  mov      eax, 0x15049440               
+  15011f27  cmove    eax, ebx                      
+  15011f2a  mov      eax, dword ptr [eax + 8]      
+  15011f2d  test     eax, eax                      
+  15011f2f  jle      0x15011f3d                    
+  15011f31  cmp      dword ptr [eax + 0xc], ecx    
+  15011f34  je       0x15011f4b                    
+  15011f36  mov      eax, dword ptr [eax + 4]      
+  15011f39  test     eax, eax                      
+  15011f3b  jg       0x15011f31                    
+  15011f3d  inc      edx                           
+  15011f3e  cmp      edx, 1                        
+  15011f41  jle      0x15011f20                    
+  15011f43  pop      ebx                           
+  15011f44  xor      eax, eax                      
+  15011f46  pop      esi                           
+  15011f47  pop      ebp                           
+  15011f48  ret      0xc                           
+  15011f4b  mov      eax, dword ptr [eax + 0x3c]   
+  15011f4e  test     eax, eax                      
+  15011f50  je       0x15011f5c                    
+  15011f52  push     dword ptr [ebp + 0x10]        
+  15011f55  push     eax                           
+  15011f56  push     esi                           
+  15011f57  call     0x1503a6c0                     -> 0x1503a6c0
+  15011f5c  pop      ebx                           
+  15011f5d  mov      eax, 1                        
+  15011f62  pop      esi                           
+  15011f63  pop      ebp                           
+  15011f64  ret      0xc                           
+  15011f67  int3                                   
+  15011f68  int3                                   
+  15011f69  int3                                   
+  15011f6a  int3                                   
+  15011f6b  int3                                   
+  15011f6c  int3                                   
+  15011f6d  int3                                   
+  15011f6e  int3                                   
+  15011f6f  int3                                   
+[自检] A3.474 内联同形走查（自持副本、不调助手） = PASS
+[自检] A3.474 值拷出 strcpy@0x1503a6c0 = PASS
+[自检] A3.474 入口 cap 断言 0x57 = PASS
+[自检] A3.474 命中支返 1 / miss 返 0 = PASS
+
+== B. Game.dll 全 .text 调用面普查（双通道） ==
+目标 6f0475a0（Storm!472 布尔包装）：capstone 线性扫=6 站；原始 E8 扫=6 站；两通道全等=True
+  站 6f027e4f
+  站 6f027e62
+  站 6f027e95
+  站 6f027ec5
+  站 6f027ed7
+  站 6f02949c
+[自检] B.6f0475a0 双通道全等 = PASS
+目标 6f0475b0（Storm!474 串值包装）：capstone 线性扫=4 站；原始 E8 扫=4 站；两通道全等=True
+  站 6f020e5a
+  站 6f027dd9
+  站 6f027dfc
+  站 6f0294a8
+[自检] B.6f0475b0 双通道全等 = PASS
+目标 6f0475d0（Storm!476+479 注册+解析）：capstone 线性扫=1 站；原始 E8 扫=1 站；两通道全等=True
+  站 6f028013
+[自检] B.6f0475d0 双通道全等 = PASS
+[自检] B.在档 11 站全命中（零新站） = PASS
+
+== C. 逐站 ECX 开关下标 + 返回消费首三指令 ==
+站 6f027e62 -> 6f0475a0：ECX 装载=[mov ecx, 8]（值=数值 8）；消费首三=[mov ecx, dword ptr [ebp - 4]; xor edx, edx; test eax, eax]
+[自检] C.int 6f027e62 ECX=8 = PASS；mov ecx, 8
+站 6f027e95 -> 6f0475a0：ECX 装载=[mov ecx, 2]（值=数值 2）；消费首三=[test eax, eax; jne 0x6f027ea3; cmp dword ptr [ebp - 8], eax]
+[自检] C.int 6f027e95 ECX=2 = PASS；mov ecx, 2
+站 6f027ed7 -> 6f0475a0：ECX 装载=[xor ecx, ecx]（值=数值 0）；消费首三=[test eax, eax; mov ecx, ebx; cmovne edi, ebx]
+[自检] C.int 6f027ed7 ECX=0 = PASS；xor ecx, ecx
+站 6f02949c -> 6f0475a0：ECX 装载=[mov ecx, 3]（值=数值 3）；消费首三=[mov ecx, 5; mov ebx, eax; call 0x6f0475b0]
+[自检] C.int 6f02949c ECX=3 = PASS；mov ecx, 3
+站 6f027e4f -> 6f0475a0：ECX 装载=[lea ecx, [esi + 6]]（值=符号形）；消费首三=[test eax, eax; je 0x6f027e5d; mov dword ptr [ebp - 4], esi]
+[自检] C.int 6f027e4f 符号形「lea ecx, [esi + 6]」 = PASS
+站 6f027ec5 -> 6f0475a0：ECX 装载=[mov ecx, edi]（值=符号形）；消费首三=[test eax, eax; jne 0x6f027ed3; cmp dword ptr [ebp - 8], eax]
+[自检] C.int 6f027ec5 符号形「mov ecx, edi」 = PASS
+站 6f020e5a -> 6f0475b0：ECX 装载=[mov ecx, 4]（值=数值 4）；消费首三=[cmp byte ptr [eax], 0; je 0x6f020e6a; push eax]
+[自检] C.str 6f020e5a ECX=4 = PASS；mov ecx, 4
+站 6f027dfc -> 6f0475b0：ECX 装载=[mov ecx, 5]（值=数值 5）；消费首三=[test eax, eax; je 0x6f027e18; cmp byte ptr [eax], 0]
+[自检] C.str 6f027dfc ECX=5 = PASS；mov ecx, 5
+站 6f0294a8 -> 6f0475b0：ECX 装载=[mov ecx, 5]（值=数值 5）；消费首三=[mov esi, eax; test esi, esi; je 0x6f02950b]
+[自检] C.str 6f0294a8 ECX=5 = PASS；mov ecx, 5
+站 6f027dd9 -> 6f0475b0：ECX 装载=[lea ecx, [esi + 5]]（值=符号形）；消费首三=[test eax, eax; je 0x6f027df7; cmp byte ptr [eax], 0]
+[自检] C.str 6f027dd9 符号形「lea ecx, [esi + 5]」 = PASS
+站 6f028013 -> 6f0475d0：ECX 装载=[mov ecx, 0x32]（值=数值 50）；消费首三=[call 0x6f027dd0; call 0x6f023e00; push 0x50]
+逐站消费注（在档互证）：0x27e4f/0x27e62/0x27e95/0x27ec5/0x27ed7 五站=E-0142 FUN_6f027e20 渲染闸选择器（TEST EAX,EAX 布尔消费序在档）；0x2949c=版本闸 -classic→EBX；0x20e5a=归档闸 -datadir→Storm!270；0x27dd9/0x27dfc=语言/回放段 -gametype/-loadfile；0x294a8=版本闸 -loadfile→.w3g 嗅探；0x28013=门控体主运行段注册站。
+
+== D. 选项表 0x6f952b30 复读 ==
+  [0] flags=00000000 index=0 name='d3d'
+  [1] flags=00000000 index=1 name='opengl'
+  [2] flags=00000000 index=2 name='swtnl'
+  [3] flags=00000000 index=3 name='classic'
+  [4] flags=00020000 index=4 name='datadir'
+  [5] flags=00020000 index=5 name='loadfile'
+  [6] flags=00020000 index=6 name='gametype'
+  [7] flags=00000000 index=7 name='fullscreen'
+  [8] flags=00000000 index=8 name='window'
+[自检] D.九项名序 = PASS
+[自检] D.带值 flags=0x20000 恰 index 4/5/6 = PASS
+
+== E. W2-③ 开档原语 0 支钉定（e0308 W2 沿留④机制面） ==
+[自检] E.thunk 6f1205ce=Storm!403 = PASS；jmp [6f94e5c8]
+[自检] E.thunk 6f120628=Storm!401 = PASS；jmp [6f94e678]
+[自检] E.thunk 6f120634=Storm!501 = PASS；jmp [6f94e680]
+[自检] E.thunk 6f12069a=Storm!279 = PASS；jmp [6f94e6c4]
+[自检] E.thunk 6f1206a6=Storm!280 = PASS；jmp [6f94e6cc]
+[自检] E.thunk 6f1206e2=Storm!506 = PASS；jmp [6f94e750]
+[自检] E.thunk 6f1206e8=Storm!472 = PASS；jmp [6f94e6f4]
+[自检] E.thunk 6f1206ee=Storm!474 = PASS；jmp [6f94e6f8]
+[自检] E.thunk 6f1206f4=Storm!479 = PASS；jmp [6f94e6fc]
+[自检] E.thunk 6f1206fa=Storm!476 = PASS；jmp [6f94e700]
+[自检] E.thunk 6f819142=Storm!281 = PASS；jmp [6f94e628]
+FUN_6f1899f0 关键站（体全文见在库 raw e26b[1] 伪码；asm 帧与 Ghidra local 命名出入处按本 asm 为准）：
+  0x6f189a06..15  push 0x104/push edx/push &buf(ebp-0x108)/call 0x6f120634=Storm!501(dst,src,cap)
+  0x6f189a3c..43  _ismbcspace=[0x6f94e3dc] IAT 尾空白倒扫
+  0x6f189a84..9b  flag≠0 支 Storm!281(0,&buf,&data(ebp-0x10c),&len(ebp-0x110),1,1,0) 经 thunk 0x6f819142
+  0x6f189aa2..b1  flag==0 支 push 1(mode)/push &len(ebp-0x110)/lea edx,[ebp-0x10c](数据出参)/lea ecx,[ebp-0x108](名)→call FUN_6f048c10
+  0x6f189ad4..e2  成功尾 FUN_6f1897f0(ECX=doc, EDX=[ebp-0x10c] 数据, push [ebp-0x110] 长度)
+  0x6f189afa..b05 flag==0 关闭 FUN_6f049800(ECX=[ebp-0x10c] 数据, EDX=1)
+[自检] E1.6f1899f0 flag==0 支 ECX=buf@ebp-0x108 = PASS
+[自检] E1.6f1899f0 flag==0 支 EDX=&data@ebp-0x10c = PASS
+[自检] E1.6f1899f0 栈参（&len@ebp-0x110, mode=1） = PASS
+[自检] E1.6f1899f0 call FUN_6f048c10@0x6f189ab1 = PASS
+[自检] E1.6f1899f0 flag≠0 支 thunk 0x6f819142=Storm!281 = PASS
+[自检] E1.成功尾 FUN_6f1897f0 站@0x6f189ae2（EDX=数据/push 长度） = PASS
+[自检] E1.关闭站 FUN_6f049800@0x6f189b05（ECX=数据/EDX=1） = PASS
+FUN_6f048c10 关键站（体全文见在库 raw e52a[1] 伪码）：
+  0x6f048c31   EnterCriticalSection(0x6fbb8434) 经 FUN_6f1577e0
+  0x6f048c3c   缓存单例 ECX=0x6fbb8474 → FUN_6f04c1d0(名) 查找
+  0x6f048c55   未命中∨缓存禁用（cmp [0x6fbb8430],eax）→ 0x6f048d13 回落支
+  0x6f048d13..1a  回落支 push 0(flags)/push 1(extra)/push &len(edi=[ebp+8])/push &data(esi=EDX)/push 名(ebx=ECX)→ call 0x6f12069a=Storm!279
+  0x6f048d22   LeaveCriticalSection(0x6fbb8434) 经 FUN_6f158440；ret 8
+[自检] E2.缓存单例 0x6fbb8474 = PASS
+[自检] E2.临界区 0x6fbb8434 进/出 = PASS
+[自检] E2.缓存禁用门 [0x6fbb8430] = PASS
+[自检] E2.Storm!279 回落站@0x6f048d1a（实参 名,&data,&len,1,0） = PASS
+[自检] E2.ret 8 = PASS
+FUN_6f049800 关键站（体全文见在库 raw e52a[1] 伪码；asm 补钉实参形）：
+  cmp [0x6fbb8430],0 / test edx,edx → 双门后：403 支=Storm!403(ECX=数据, "FileCache.cpp", 0x2aa, EDX) 经 0x6f1205ce；280 支=Storm!280(ECX=数据) 经 0x6f1206a6
+[自检] E3.双门与两支 = PASS
+[自检] E3.释放注 FileCache.cpp@0x6f952d00 = PASS
+
+== F. 机制链结论（登记面，非新事实） ==
+Storm!472(index)=布尔存在查询（助手返 node+0x3c 值串指针，非零→1，否则 0）；九项开关全部经此二包装消费：
+  index 0=d3d/1=opengl/2=swtnl/7=fullscreen/8=window → FUN_6f027e20 渲染闸选择器（E-0142 在档）；
+  index 3=classic → 版本闸 0x29470（E-0039 在档）；index 4=datadir → 归档闸 0x20e20→Storm!270；
+  index 5=loadfile → 版本闸 .w3g 嗅探＋语言/回放段 0x27dd0；index 6=gametype → 语言/回放段 strtol。
+全镜像调用面恰 11 站、零在档外新站（B 双通道）；「设备查询族查询 0/1/2/7/8」标签勘正=命令行开关号查询，
+查询号=Storm!476 注册表 0x6f952b30 物理序，非设备能力查询。
+W2-③ 0 支机制链（装配 E-0337-EV2 ②/FUN_6f6d7d60→FUN_6f18b1d0(doc,path,0)）：
+  FUN_6f1899f0(ECX=doc,EDX=path,flag=0) → Storm!501 拷名+尾空白裁剪 → FUN_6f048c10(ECX=名,EDX=&data,&len,1)
+  → FileCache(0x6fbb8474) 命中=缓存拷贝/借用；未命中∨缓存禁用([0x6fbb8430]==0) → Storm!279(名,&data,&len,1,0)
+  = archive=NULL 全链检索（E-0232 事实⑪）按 E-0003/E-0044 覆盖序可达安装档 → 成功 FUN_6f1897f0 解析 PROFILE
+  → 关闭 Storm!280(数据)（缓存禁用∧数据空时 Storm!403("FileCache.cpp",0x2aa) 释放支）。
+
+== 自检汇总 ==
+checks=54 pass=54 fail=0
+SUMMARY_SHA256=e6de9bb7c2d5cef79a01f649e62e5b18381fdce607c6638dc367a54286d2de73

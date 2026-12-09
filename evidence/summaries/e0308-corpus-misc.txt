@@ -1,0 +1,170 @@
+PLAT-EV1 ② 安装 MPQ 语料面探针（probe_e0308_corpus_misc.py v1；E-0308 增补；零桥纯文件解析、语料只读）
+语料根：testdata/WarcraftIIIFrozenThrone（生效覆盖序 War3Patch.mpq(8) > War3xLocal.mpq(3) > War3x.mpq(1) > war3.mpq(0)）
+读体：probe_e0130_mpq_effective.Arch（E-0130 独立第二实现）；负结论双通道=按名哈希查＋(listfile) 全名目扫
+（E-0130 已证四档无名存量恰各 2 块=(listfile)/(attributes)，哈希未命中∧listfile 零名目=该档不存在该名）
+
+== A. 安装四档：按名哈希查＋listfile 名目扫 ==
+[自检] A.War3Patch.mpq sha256 = PASS；873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+## 档 War3Patch.mpq（key=8）sha256=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f block=770 exists=770
+  按名查 war3campaignMisc.txt     MISSING（哈希未命中）
+  按名查 war3mapMisc.txt          MISSING（哈希未命中）
+[自检] A.War3Patch.mpq 两目标名均 MISSING = PASS
+  listfile 条目=768；名目扫（war3mapmisc/war3campaignmisc 子串，大小写不敏感）命中=0
+[自检] A.War3Patch.mpq listfile 名目扫零命中 = PASS
+  .w3n=0；Maps\Campaign\=56
+  正控 Units\MiscGame.txt PRESENT size=6145 sha256=2228cf869991d6ec5133e6115c3457903c2f0da9f0d70acc3d2518fe91e5f5bf
+[自检] A.MiscGame 正控 War3Patch PRESENT 6145B = PASS
+[自检] A.War3xLocal.mpq sha256 = PASS；973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+## 档 War3xLocal.mpq（key=3）sha256=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e block=1135 exists=1135
+  按名查 war3campaignMisc.txt     MISSING（哈希未命中）
+  按名查 war3mapMisc.txt          MISSING（哈希未命中）
+[自检] A.War3xLocal.mpq 两目标名均 MISSING = PASS
+  listfile 条目=1133；名目扫（war3mapmisc/war3campaignmisc 子串，大小写不敏感）命中=0
+[自检] A.War3xLocal.mpq listfile 名目扫零命中 = PASS
+  .w3n=0；Maps\Campaign\=0
+  正控 Units\MiscGame.txt ENTRY-HIT（哈希命中、本读体不解码：EXPLODE_DELEGATED）
+[自检] A.MiscGame 正控 War3xLocal ENTRY-HIT（explode，被键 8 覆盖） = PASS；EXPLODE_DELEGATED
+[自检] A.War3x.mpq sha256 = PASS；511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+## 档 War3x.mpq（key=1）sha256=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da block=5867 exists=5843
+  按名查 war3campaignMisc.txt     MISSING（哈希未命中）
+  按名查 war3mapMisc.txt          MISSING（哈希未命中）
+[自检] A.War3x.mpq 两目标名均 MISSING = PASS
+  listfile 条目=5841；名目扫（war3mapmisc/war3campaignmisc 子串，大小写不敏感）命中=0
+[自检] A.War3x.mpq listfile 名目扫零命中 = PASS
+  .w3n=1；Maps\Campaign\=0
+  正控 Units\MiscGame.txt MISSING（哈希未命中）
+[自检] A.war3.mpq sha256 = PASS；0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+## 档 war3.mpq（key=0）sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c block=10709 exists=10684
+  按名查 war3campaignMisc.txt     MISSING（哈希未命中）
+  按名查 war3mapMisc.txt          MISSING（哈希未命中）
+[自检] A.war3.mpq 两目标名均 MISSING = PASS
+  listfile 条目=10682；名目扫（war3mapmisc/war3campaignmisc 子串，大小写不敏感）命中=0
+[自检] A.war3.mpq listfile 名目扫零命中 = PASS
+  .w3n=0；Maps\Campaign\=44
+  正控 Units\MiscGame.txt MISSING（哈希未命中）
+
+== B. E-0130 覆盖序清单对账 ==
+清单 evidence\summaries\e0130-mpq-effective.txt：名目行（war3mapmisc/war3campaignmisc 子串）命中=0
+[自检] B.清单两目标名零行 = PASS
+  union 锚行：union 名总数=17493; 胜出=14630; 四档全缺=0; 抽取错误=2863
+[自检] B.清单 union=17493 锚在档 = PASS
+  MiscGame 胜出行：Units\MiscGame.txt|War3Patch.mpq|exact|0x0|6145|2228cf869991d6ec5133e6115c3457903c2f0da9f0d70acc3d2518fe91e5f5bf
+[自检] B.清单 MiscGame 胜出行对拍 = PASS
+
+== C. 战役图容器聚合（Maps\Campaign\ 档内图，逐个开内 MPQ） ==
+[自检] C.War3Patch.mpq Maps\Campaign\ 容器数=56 = PASS；实数=56
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02.w3x size=533313 sha256=d6fd703a915518a2eb169dcd1cb494f58d8e4eba9c9be39407e02f9370643d3e
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_02.w3x size=417278 sha256=c0a21ab382e9dc6e0ec2a2639fc010c9c8e3f1d562b216c05539f91739ac3270
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_03.w3x size=336042 sha256=6668a5e6279f716910036b22b0293561bb439de5f2ad9433cbc710ad7417592f
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_04.w3x size=366613 sha256=7eb38271943e13a9053566e82782b05a438ee550e8ee80b36b479bc19efe8c04
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4824aa689e3ebdfd07c5aaca13fa73108f71e55a5e8a46a99929dd50350d9057
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_05.w3x size=357919 sha256=fc455d006e157b9589db5e269079ce1c44a03747745a79cd1cc939f56dc7491a
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_06.w3x size=301771 sha256=452c6e1a6e99187394bcca5131200cf65c43a1cbe9b9fefb499ac0ff165b9de3
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_07.w3x size=177828 sha256=49833921b68d55df800f499028985f59c22b56bcff2ed3ab00cb237829702df1
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_08.w3x size=189158 sha256=1788f577dbb9b090aaacdf1c48c66cf68d2a709d58460c2bd2f7a9603adc4431
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_09.w3x size=266635 sha256=08a82276a2931148a7fa414979884c1cf9255c45d695cb0ad2e7ed97d5dbbd4b
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX02_10.w3x size=197768 sha256=b1319a6658b36630cabe41b44fb064d77731b53f41256071280285841f4da641
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX03a.w3x size=203568 sha256=9dd07906fa7da45946c94f9d1b02622aae788bc2a017b91c028219e7c1ac02af
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf
+容器 War3Patch.mpq :: Maps\Campaign\OrcX03b.w3x size=320949 sha256=9d602875f7decca828796412228404184ba4787214ff7e531865f21a17bd2844
+   war3campaignMisc.txt MISSING（哈希未命中）
+   war3mapMisc.txt PRESENT size=92 sha256=fe8d9c43f050415ef36f28b9b7c417dea60be6724a3b45e6fb747edeb41ce124
+## 战役图聚合 War3Patch.mpq：Maps\Campaign\ 容器=56；war3campaignMisc.txt MISSING/ENTRY-HIT/PRESENT=56/0/0；war3mapMisc.txt=44/0/12
+[自检] C.War3Patch.mpq war3campaignMisc 全 MISSING = PASS
+## 战役图聚合 War3xLocal.mpq：Maps\Campaign\ 容器=0；war3campaignMisc.txt MISSING/ENTRY-HIT/PRESENT=0/0/0；war3mapMisc.txt=0/0/0
+[自检] C.War3xLocal.mpq war3campaignMisc 全 MISSING = PASS
+## 战役图聚合 War3x.mpq：Maps\Campaign\ 容器=0；war3campaignMisc.txt MISSING/ENTRY-HIT/PRESENT=0/0/0；war3mapMisc.txt=0/0/0
+[自检] C.War3x.mpq war3campaignMisc 全 MISSING = PASS
+[自检] C.war3.mpq Maps\Campaign\ 容器数=44 = PASS；实数=44
+## 战役图聚合 war3.mpq：Maps\Campaign\ 容器=44；war3campaignMisc.txt MISSING/ENTRY-HIT/PRESENT=44/0/0；war3mapMisc.txt=44/0/0
+[自检] C.war3.mpq war3campaignMisc 全 MISSING = PASS
+war3mapMisc.txt 命中分布：72B/4824aa68…×1; 72B/4f5b191b…×10; 92B/fe8d9c43…×1
+[自检] C.命中分布对拍 W2 钉值 = PASS
+
+## 命中的 war3mapMisc.txt 载荷（文本登记，≤256B；+4 地图域真档样本=W2-⑤）
+  size=72 sha256=4824aa689e3ebdfd07c5aaca13fa73108f71e55a5e8a46a99929dd50350d9057 owners=1
+    | [Misc]
+    | MaxHeroLevel=15
+    | HeroFactorXP=80,70,60,50
+    | PawnItemRate=0.25
+    | 
+  size=72 sha256=4f5b191bae43c21ae215e3fd34ae65bc9f32d65c100c90fd8e9f253762ec7cbf owners=10
+    | [Misc]
+    | MaxHeroLevel=15
+    | PawnItemRate=0.25
+    | HeroFactorXP=80,70,60,50
+    | 
+  size=92 sha256=fe8d9c43f050415ef36f28b9b7c417dea60be6724a3b45e6fb747edeb41ce124 owners=1
+    | [Misc]
+    | MaxHeroLevel=15
+    | PawnItemRate=0.25
+    | HeroFactorXP=80,70,60,50
+    | BoneDecayTime=43.0
+    | 
+
+== D. DemoCampaign.w3n（War3x.mpq 档内唯一 .w3n）内档 ==
+[自检] D.DemoCampaign.w3n 可读 = PASS；None
+[自检] D.DemoCampaign.w3n sha256 = PASS；3295404 B
+容器 DemoCampaign.w3n size=3295404 sha256=c37e59f3bdf821e47e3337708a8f1afa2547bc24d959fdbd6ecf235a8afa976b 头=HM3W MPQ@0x200
+  hash_slots=64 block=31 exists=25 listfile=MISSING
+  字典 (listfile)                 ENTRY-HIT（哈希命中、本读体不解码：EXPLODE_DELEGATED）
+  字典 (attributes)               ENTRY-HIT（哈希命中、本读体不解码：EXPLODE_DELEGATED）
+  字典 (signature)                MISSING（哈希未命中）
+  字典 war3campaign.w3f           PRESENT size=303 sha256=1c4f7e7024e3461fa46428cb9e281036ba23c789a91a065a13fd6dad22367727
+  字典 war3campaign.wts           ENTRY-HIT（哈希命中、本读体不解码：EXPLODE_DELEGATED）
+  字典 war3campaignSkin.txt       MISSING（哈希未命中）
+  字典 war3campaignMisc.txt       MISSING（哈希未命中）
+  字典 war3campaignImported\*     MISSING（哈希未命中）
+  字典 war3map.w3i                MISSING（哈希未命中）
+  字典 war3mapMisc.txt            MISSING（哈希未命中）
+  字典 war3map.j                  MISSING（哈希未命中）
+  字典 war3mapSkin.txt            MISSING（哈希未命中）
+  字典 war3map.w3e                MISSING（哈希未命中）
+  字典 war3map.doo                MISSING（哈希未命中）
+  字典 war3mapUnits.doo           MISSING（哈希未命中）
+  字典 war3map.shd                MISSING（哈希未命中）
+  字典 war3mapMap.blp             MISSING（哈希未命中）
+[自检] D.两目标名 MISSING = PASS
+[自检] D.正控 war3campaign.w3f PRESENT 303B = PASS
+
+== E. 磁盘 DotA v6.83d.w3x ==
+[自检] E.DotA 在盘 = PASS
+[自检] E.DotA sha256 = PASS；8230219 B
+磁盘 DotA v6.83d.w3x size=8230219 sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c 头=b'HM3W' MPQ@0x200
+  按名查 war3campaignMisc.txt     MISSING（哈希未命中）
+  按名查 war3mapMisc.txt          PRESENT size=1758 sha256=75d1a959a5ca1469df1531eb3837f1b5abc61f2fb031bcc4d61d7a3068a55ab8
+[自检] E.DotA war3mapMisc PRESENT 1758B = PASS
+[自检] E.DotA war3campaignMisc MISSING = PASS
+
+== F. 结论（登记面） ==
+沿留④语料半边定谳（带界负结论）：war3mapMisc.txt/war3campaignMisc.txt 作为独立文件在安装四档内
+零样本——三通道一致：①按名哈希查全 MISSING（哈希表覆盖全部条目，含 listfile 缺名者）；
+②(listfile) 全名目扫零命中（任意路径变体）；③E-0130 覆盖序清单（union 17493 名+无名存量恰各 2 块）零行。
+引擎可见性机制面（若存在即可达）：FUN_6f02a5a0/FUN_6f6d7d60→FUN_6f18b1d0(doc,path,0)→FUN_6f048c10
+→FileCache 未命中→Storm!279 archive=NULL 全链检索（E-0232 事实⑪）——见 E-0039 增补 §E（PLAT-EV1 ①）。
++4 地图域真档样本（战役图容器内 war3mapMisc.txt）与 W2 裁决注记读数逐值对合（C 自检）；
+war3campaignMisc.txt 语料零样本（+8 域对语料内一切对局恒空）维持 W2 裁决。
+
+== 自检汇总 ==
+checks=32 pass=32 fail=0
+SUMMARY_SHA256=a4a9a04771bdd480b754cb6d5e96f380f91ebb73908c60061d3ff139791a657e
