@@ -238,8 +238,8 @@ pub use atlas::{
     emit_screen_text_quads, emit_screen_text_quads_with_state,
     emit_screen_text_quads_with_state_xy, frame_rect_px, frame_rect_px_xy,
     owned_text_extent_measurer, scale_tracked_text_extent_measurer,
-    scale_tracked_text_extent_measurer_xy, text_extent_of, text_extent_of_xy,
-    AtlasGlyphProvider, ScreenTextEmit, TEXT_WRAP_SLACK_PX,
+    scale_tracked_text_extent_measurer_xy, text_extent_of, text_extent_of_xy, AtlasGlyphProvider,
+    ScreenTextEmit, TEXT_WRAP_SLACK_PX,
 };
 pub use camview::{
     compose_3x4, compose_3x4_val, modelview_4x4, mul_4x4, projection_4x4, GL_MODE_MODELVIEW,

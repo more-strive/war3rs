@@ -21,6 +21,11 @@ pub use subscreen::LanSubScreens;
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::FrameTree;
+use crate::font::misc_ui::{
+    resolve_chat_font_6f2a1f40, MiscUiConfig, SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
+};
+use crate::font::screen_root_chain::screen_root_quantized_height_ui;
+use crate::font::WAR3SKINS_DFST_PATH;
 use crate::glue::lansession::{
     format_chat_line, format_lan_game_name, game_speed_key, CHAT_EDIT_MAX_CHARS,
     LAN_PLAYER_NAME_MAX_CHARS, LAN_PLAYER_NAME_PREF_ID,
@@ -34,18 +39,12 @@ use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,
 };
-use crate::font::misc_ui::{
-    resolve_chat_font_6f2a1f40, MiscUiConfig, SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
-};
-use crate::font::screen_root_chain::screen_root_quantized_height_ui;
-use crate::font::WAR3SKINS_DFST_PATH;
 use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
     editbox_cursor_color, layout_px_rects_with_widgets, layout_px_rects_with_widgets_xy,
-    node_f32_prop,
-    resolve_editbox_font_height_in_tree, slider_thumb_frame_name, EditBoxCaretOverlay,
-    EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
+    node_f32_prop, resolve_editbox_font_height_in_tree, slider_thumb_frame_name,
+    EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
@@ -645,15 +644,7 @@ impl LanCreateExtras {
         adv: &AdvancedOptionsState,
         ov: &mut WidgetRenderOverlay<'_>,
     ) {
-        self.apply_to_overlay_xy(
-            arena,
-            tree,
-            root,
-            host,
-            UiScale::uniform(ui_scale),
-            adv,
-            ov,
-        );
+        self.apply_to_overlay_xy(arena, tree, root, host, UiScale::uniform(ui_scale), adv, ov);
     }
 
     /// 分轴定标版 [`Self::apply_to_overlay`]。
@@ -898,10 +889,7 @@ impl LanChatroomState {
             if let Some(ref m) = meta {
                 if !m.initial_slots.is_empty() {
                     let mut slots = m.initial_slots.clone();
-                    let host_idx = slots
-                        .iter()
-                        .position(|s| s.slot_status == 0)
-                        .unwrap_or(0);
+                    let host_idx = slots.iter().position(|s| s.slot_status == 0).unwrap_or(0);
                     if let Some(s) = slots.get_mut(host_idx) {
                         s.player_id = 1;
                         s.slot_status = 2;
@@ -1259,12 +1247,7 @@ impl LanChatroomState {
 
     /// `FUN_6f2bcd60`（屏 11 槽 55）：按偏好 `0x4e` 经 `FUN_6f2a1f40` 解析 `[ChatFonts]` 路径，
     /// 并从 `[FontHeights] ChatroomChatEditBox` 读取字号（语料 `0.015`；MENU-EV9 §B / 契约 MF-2）。
-    pub fn sync_chat_font(
-        &mut self,
-        pref_4e: u32,
-        misc_ui: &MiscUiConfig,
-        master_font_path: &str,
-    ) {
+    pub fn sync_chat_font(&mut self, pref_4e: u32, misc_ui: &MiscUiConfig, master_font_path: &str) {
         let resolved = resolve_chat_font_6f2a1f40(pref_4e, misc_ui, master_font_path);
         self.chat_font_path = resolved.path;
         self.chat_edit_height_ui = misc_ui.chatroom_editbox_height();
@@ -2112,13 +2095,15 @@ mod tests {
         // 屏 8 屏根 `LocalMultiplayerJoin` 继承 `StandardFrameTemplate`（`FrameFont "MasterFont", 0.015`），
         // `PlayerNameEditBox` 出字走屏根继承链分支 2（Y=600 句柄回算高 `0x3c75c290` / 15px，替代旧缺省档 0.012 / 12px）。
         let viewport_y = m.host.c[2] - m.host.c[0];
-        let (expected_px, expected_h_ui) =
-            screen_root_quantized_height_ui(0.015, viewport_y);
+        let (expected_px, expected_h_ui) = screen_root_quantized_height_ui(0.015, viewport_y);
         let px_h = crate::font::metrics::pixel_height_e0236(
             expected_h_ui * m.ui_scale(),
             crate::menuflow::MENU_Y_SCALE,
         );
-        assert_eq!(px_h as u32, expected_px, "Y={viewport_y} 屏根分支 2 像素高应为 15px");
+        assert_eq!(
+            px_h as u32, expected_px,
+            "Y={viewport_y} 屏根分支 2 像素高应为 15px"
+        );
         let atlas = f.atlas.borrow();
         for ch in ['玩', '家'] {
             let key_cjk = crate::render::glyph_cache_key(px_h, ch) | (1u32 << 31);
@@ -2197,7 +2182,8 @@ mod tests {
             }
         }
         // 切偏好 0x4e = 2 → ChatFont2 = Fonts\frizqt__.ttf，重入屏 11 应走 FRIZQT 主面
-        m.rt.prefs.write_int(crate::font::misc_ui::CHAT_FONT_PREF_ID, 2);
+        m.rt.prefs
+            .write_int(crate::font::misc_ui::CHAT_FONT_PREF_ID, 2);
         m.switch_with_audio(11, "test-screen11-pref2");
         assert_eq!(
             m.lan_chatroom.as_ref().unwrap().chat_font_path,
@@ -2219,6 +2205,143 @@ mod tests {
             assert!(
                 atlas.placement(key_cjk).is_none(),
                 "屏 11 pref 2 'z'@15 不应走 CJK bit31 槽"
+            );
+        }
+    }
+
+    /// MENU-CHAT-FONTS-W（MENU-EV10 契约①／MENU-EV11 契约①消费）活 `MenuRuntime`
+    /// 端到端验收：屏 11 `GameChatroom ChatEditBox` 偏好 `0x4e` 五档切档出字——
+    /// 1/3/4 档（dffn_b31／tt5500m_／DFHeiMd）各走自有 face 图集键族（不再折入
+    /// 同一 CJK cache）＋切回档 0 重入不重打包。
+    #[cfg(feature = "fontraster")]
+    #[test]
+    fn e2e_screen11_chat_font_tiers_1_3_4_and_reentry() {
+        use crate::render::glyph_cache_key;
+        const TAG_DFFN: u32 = 0x4000_0000;
+        const TAG_TT5500: u32 = 0xC000_0000;
+        const TAG_DFHEIMD: u32 = 0x2000_0000;
+        const TAG_DFST: u32 = 1 << 31;
+        if !test_corpus_ready() {
+            return;
+        }
+        let mut m = assemble_lan_test_menu();
+        {
+            let f = m.font.as_ref().expect("fontraster 门内应有 FontRuntime");
+            assert!(
+                f.chat_extra.iter().all(|c| c.is_some()),
+                "三档扩展 chat face 应装载成功（dffn_b31/tt5500m_/DFHeiMd）"
+            );
+        }
+
+        // 档 1（dffn_b31，繁中面 13068 汉字——MENU-EV11 §A.5）：'中' 落 0x4000_0000 槽。
+        m.rt.prefs
+            .write_int(crate::font::misc_ui::CHAT_FONT_PREF_ID, 1);
+        m.switch_with_audio(11, "test-screen11-pref1");
+        assert_eq!(
+            m.lan_chatroom.as_ref().unwrap().chat_font_path,
+            "Fonts\\dffn_b31.ttf"
+        );
+        assert!(m.feed_lan_char('中'));
+        m.refresh();
+        {
+            let f = m.font.as_ref().unwrap();
+            let atlas = f.atlas.borrow();
+            assert!(
+                atlas
+                    .placement(glyph_cache_key(15, '中') | TAG_DFFN)
+                    .is_some(),
+                "屏 11 pref 1 '中'@15 应走 dffn_b31 face（0x4000_0000 槽）"
+            );
+            assert!(
+                atlas
+                    .placement(glyph_cache_key(15, '中') | TAG_DFST)
+                    .is_none(),
+                "屏 11 pref 1 '中'@15 不应折入 dfst bit31 槽"
+            );
+        }
+
+        // 档 3（tt5500m_，繁中面无简体——MENU-EV11 §A.5）：'中' 落 0xC000_0000 槽，
+        // 与档 1 的繁中 face 分流（同码点两繁中 face 独立身份）。
+        m.rt.prefs
+            .write_int(crate::font::misc_ui::CHAT_FONT_PREF_ID, 3);
+        m.switch_with_audio(11, "test-screen11-pref3");
+        assert_eq!(
+            m.lan_chatroom.as_ref().unwrap().chat_font_path,
+            "Fonts\\tt5500m_.ttf"
+        );
+        if let Some(chat) = m.lan_chatroom.as_mut() {
+            chat.chat_input.set_text("中");
+        }
+        m.refresh();
+        {
+            let f = m.font.as_ref().unwrap();
+            let atlas = f.atlas.borrow();
+            assert!(
+                atlas
+                    .placement(glyph_cache_key(15, '中') | TAG_TT5500)
+                    .is_some(),
+                "屏 11 pref 3 '中'@15 应走 tt5500m_ face（0xC000_0000 槽）"
+            );
+        }
+
+        // 档 4（DFHeiMd，韩文面 11172——MENU-EV11 §A.5）：'가' 落 0x2000_0000 槽。
+        m.rt.prefs
+            .write_int(crate::font::misc_ui::CHAT_FONT_PREF_ID, 4);
+        m.switch_with_audio(11, "test-screen11-pref4");
+        assert_eq!(
+            m.lan_chatroom.as_ref().unwrap().chat_font_path,
+            "Fonts\\DFHeiMd.ttf"
+        );
+        if let Some(chat) = m.lan_chatroom.as_mut() {
+            chat.chat_input.set_text("가");
+        }
+        m.refresh();
+        {
+            let f = m.font.as_ref().unwrap();
+            let atlas = f.atlas.borrow();
+            assert!(
+                atlas
+                    .placement(glyph_cache_key(15, '가') | TAG_DFHEIMD)
+                    .is_some(),
+                "屏 11 pref 4 '가'@15 应走 DFHeiMd face（0x2000_0000 槽）"
+            );
+        }
+
+        // 切回档 0（dfst）：'聊' 走 bit31 槽；再 refresh（切档重入）＝图集放置
+        // 不增（命中不重打包）。
+        m.rt.prefs
+            .write_int(crate::font::misc_ui::CHAT_FONT_PREF_ID, 0);
+        m.switch_with_audio(11, "test-screen11-pref0-back");
+        assert_eq!(
+            m.lan_chatroom.as_ref().unwrap().chat_font_path,
+            "Fonts\\dfst-m3u.ttf"
+        );
+        if let Some(chat) = m.lan_chatroom.as_mut() {
+            chat.chat_input.set_text("聊");
+        }
+        m.refresh();
+        let len_after_first;
+        {
+            let f = m.font.as_ref().unwrap();
+            {
+                let atlas = f.atlas.borrow();
+                assert!(
+                    atlas
+                        .placement(glyph_cache_key(15, '聊') | TAG_DFST)
+                        .is_some(),
+                    "屏 11 pref 0 '聊'@15 应走 dfst bit31 槽"
+                );
+                len_after_first = atlas.len();
+            }
+        }
+        m.refresh();
+        {
+            let f = m.font.as_ref().unwrap();
+            let atlas = f.atlas.borrow();
+            assert_eq!(
+                atlas.len(),
+                len_after_first,
+                "切档重入再刷新＝图集放置不增（命中不重打包）"
             );
         }
     }

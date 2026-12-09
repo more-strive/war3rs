@@ -23,6 +23,12 @@
 //!   `MapListBoxMaxPlayers`——E-0317 补事实④×MENU-EV9 §B.1/EV10 §3 复钉）；
 //! - T8（`#[cfg(feature = "fontraster")]`）：屏 9 行类I 显式 Skin 通道 face 路由
 //!   （`master_font_skin_face_view`→dfst `bit31` 槽）。
+//! - T9/T10（2026-12-09 MENU-CHAT-FONTS-W）：`[ChatFonts]` 五档 face 档位映射＋
+//!   生效 MPQ 五档字节面（len+sha256 EV11 §A.4 钉＋format-4 cmap 区分码点 gid
+//!   EV11 §A.5 钉——双份标定 MATCH 复钉）；
+//! - T11（`#[cfg(feature = "fontraster")]`）：五档真 face 发射键族身份＋同码点五
+//!   face 独立度量/栅格＋切档重入不重打包（MENU-EV10 契约①/EV11 契约①——
+//!   字体身份入图集缓存键）。
 
 #![allow(dead_code)]
 
@@ -893,6 +899,258 @@ fn t7_maplist_row_font_height_binding_chain() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// T9（MENU-CHAT-FONTS-W，2026-12-09）：`[ChatFonts]` 五档 face 档位映射与键标记
+// （MENU-EV10 契约①／MENU-EV11 契约①消费——`FUN_6f2a1f40` 产物路径→face）
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn t9_chat_five_tier_face_mapping_and_corpus_keys() {
+    use war3::font::misc_ui::ChatFontFace;
+    // 1. 语料五档钉值（EV9 §B.1 复钉）逐档映射：0=dfst/1=dffn_b31/2=frizqt/
+    //    3=tt5500m_/4=DFHeiMd（MENU-EV10 契约①／MENU-EV11 契约①语言面向）。
+    let expected_tiers = [
+        ChatFontFace::Dfst,
+        ChatFontFace::DffnB31,
+        ChatFontFace::Frizqt,
+        ChatFontFace::Tt5500m,
+        ChatFontFace::DfHeiMd,
+    ];
+    for (i, path) in CORPUS_CHAT_FONTS_5.iter().enumerate() {
+        assert_eq!(
+            ChatFontFace::from_resolved_font_path(path),
+            expected_tiers[i],
+            "[ChatFonts] 档 {i}（{path}）应映射自有 face"
+        );
+    }
+    // 2. basename 大小写不敏感（FRIZQT 语料内路径大写形）。
+    assert_eq!(
+        ChatFontFace::from_resolved_font_path("Fonts\\FRIZQT__.TTF"),
+        ChatFontFace::Frizqt
+    );
+    // 3. 越界/未知名＝回退解析原始名 MasterFont→skins [Default]→dfst 的同终点
+    //    （E-0275②；MENU-EV10 §A.4——FUN_6f2a1f40 本体不读 ChatFontCount，纯查
+    //    表 miss；pref 9 路径级四支已由 T3 E4 钉死，此处钉 face 侧落点）。
+    assert_eq!(
+        ChatFontFace::from_resolved_font_path("Fonts\\not-a-corpus.ttf"),
+        ChatFontFace::Dfst,
+        "未知名落 Dfst（MasterFont 回退同终点）"
+    );
+    assert_eq!(
+        ChatFontFace::from_resolved_font_path(""),
+        ChatFontFace::Dfst
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T10（MENU-CHAT-FONTS-W）：生效 MPQ 五档字体字节面——len+sha256 钉（EV11 §A.4）
+// ＋format-4 cmap 区分码点 gid 机械解析（EV11 §A.5／EV10 §A.8 钉）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 生效链五档来源：(MPQ 文件名, 档内路径, 字节数, sha256)。dfst/frizqt/tt5500m_
+/// 仅 war3.mpq 在档；dffn_b31/DFHeiMd 生效源＝War3Patch.mpq（EV10 §A.7）。
+const TIER_BYTE_ROWS_5: [(&str, &str, usize, &str); 5] = [
+    (
+        "war3.mpq",
+        "Fonts\\dfst-m3u.ttf",
+        6_221_576,
+        "da03874db48b05256fe961f56783f388bd37617eaf1791981fcfb3bbcd73aafb",
+    ),
+    (
+        "War3Patch.mpq",
+        "Fonts\\dffn_b31.ttf",
+        4_418_256,
+        "555e8b10d6f99a7c55d5a3f7114130311fe2efbbb82627bce7c968bf218e0d74",
+    ),
+    (
+        "war3.mpq",
+        "Fonts\\FRIZQT__.TTF",
+        62_316,
+        "8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c",
+    ),
+    (
+        "war3.mpq",
+        "Fonts\\tt5500m_.ttf",
+        5_034_348,
+        "105d27ebb933e5aed4894a17b21d6828d5b0cd04b79742d00cba836a010bb3ad",
+    ),
+    (
+        "War3Patch.mpq",
+        "Fonts\\DFHeiMd.ttf",
+        1_603_592,
+        "c951467a2a283faa5d593714386aba5c4551e9501c14967c5f959f058677156c",
+    ),
+];
+
+fn be16(b: &[u8], off: usize) -> u32 {
+    u16::from_be_bytes([b[off], b[off + 1]]) as u32
+}
+
+fn be16_signed(b: &[u8], off: usize) -> i32 {
+    i16::from_be_bytes([b[off], b[off + 1]]) as i32
+}
+
+fn be32(b: &[u8], off: usize) -> u32 {
+    u32::from_be_bytes(b[off..off + 4].try_into().expect("u32 滑窗"))
+}
+
+fn sfnt_table_offset(b: &[u8], tag: &[u8; 4]) -> Option<usize> {
+    let n = be16(b, 4) as usize;
+    for i in 0..n {
+        let rec = 12 + i * 16;
+        if b[rec..rec + 4] == *tag {
+            return Some(be32(b, rec + 8) as usize);
+        }
+    }
+    None
+}
+
+/// format-4 gid（EV11 §A.5 基址口径＝`&idRangeOffset[k]`；映射到 0＝Some(0)
+/// notdef、无段＝None——简 0x7B80 在 dffn=notdef 与 tt55=无段 的钉值区分面）。
+fn cmap4_gid(b: &[u8], sub: usize, cp: u32) -> Option<u32> {
+    assert_eq!(be16(b, sub), 4, "format 4 子表");
+    let seg_x2 = be16(b, sub + 6) as usize;
+    let seg = seg_x2 / 2;
+    let end_base = sub + 14;
+    let start_base = end_base + seg_x2 + 2;
+    let delta_base = start_base + seg_x2;
+    let ro_base = delta_base + seg_x2;
+    for i in 0..seg {
+        if cp > be16(b, end_base + i * 2) {
+            continue;
+        }
+        let start = be16(b, start_base + i * 2);
+        if cp < start {
+            return None;
+        }
+        let delta = be16_signed(b, delta_base + i * 2);
+        let ro = be16(b, ro_base + i * 2);
+        if ro == 0 {
+            return Some(((cp as i32 + delta) & 0xFFFF) as u32);
+        }
+        let g = be16(
+            b,
+            ro_base + i * 2 + ro as usize + ((cp - start) as usize) * 2,
+        );
+        if g == 0 {
+            // idRangeOffset 域 glyphId=0＝映射到 glyph 0＝notdef（EV11 §A.5
+            // dffn 简 0x7B80=notdef 的机械面）——与「无段」None 区分。
+            return Some(0);
+        }
+        return Some(((g as i32 + delta) & 0xFFFF) as u32);
+    }
+    None
+}
+
+#[test]
+fn t10_five_tier_font_bytes_sha256_and_cmap_markers() {
+    let corpus = repo_root().join(CORPUS_REL);
+    let war3 = corpus.join("war3.mpq");
+    let patch = corpus.join("War3Patch.mpq");
+    if !war3.exists() || !patch.exists() {
+        eprintln!("SKIP t10: corpus missing ({})", corpus.display());
+        return;
+    }
+    use war3::mpq::{crypt::CryptTable, Archive};
+    let crypt = CryptTable::new();
+    let mut war3_arch = Archive::open(&war3).expect("open war3.mpq");
+    let mut patch_arch = Archive::open(&patch).expect("open War3Patch.mpq");
+
+    // 1. 生效链五档读件＋len/sha256 钉（EV11 §A.4 六件全解复钉；EV10 §A.7 两件
+    //    War3Patch 直读钉）。
+    let mut bytes_5: [Vec<u8>; 5] = [Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    for (tier, (arc, path, len, sha)) in TIER_BYTE_ROWS_5.iter().enumerate() {
+        let arch = match *arc {
+            "war3.mpq" => &mut war3_arch,
+            _ => &mut patch_arch,
+        };
+        let data = arch
+            .read_file(&crypt, path.as_bytes())
+            .unwrap_or_else(|e| panic!("档 {tier} {path} 读件 {e:?}"));
+        assert_eq!(data.len(), *len, "档 {tier} {path} 解出长度");
+        assert_eq!(
+            hex(&common::sha256(&data)),
+            *sha,
+            "档 {tier} {path} SHA-256"
+        );
+        bytes_5[tier] = data;
+    }
+
+    // 2. dffn_b31/DFHeiMd 双份标定（EV11 §A.3：war3.mpq 解出件与 War3Patch 直读件
+    //    逐字节一致——DCL 通道正确性机械证明的复钉）。
+    for (path, tier) in [("Fonts\\dffn_b31.ttf", 1usize), ("Fonts\\DFHeiMd.ttf", 4)] {
+        let base = war3_arch
+            .read_file(&crypt, path.as_bytes())
+            .unwrap_or_else(|e| panic!("war3.mpq {path} 读件 {e:?}"));
+        assert_eq!(
+            hex(&common::sha256(&base)),
+            hex(&common::sha256(&bytes_5[tier])),
+            "{path} 双份标定 MATCH（EV11 §A.3 复钉）"
+        );
+    }
+
+    // 3. SFNT/cmap 标记（EV11 §A.5／EV10 §A.8 钉）：unitsPerEm/numGlyphs/(3,1)
+    //    段数＋区分码点 gid——中 0x4E2D（简繁两档 gid 互异＝两不同繁中 face 的
+    //    机械区分）、简 0x7B80（dfst 有/dffn notdef/tt55 无段）、韩 0xAC00
+    //    （DFHeiMd 独有；EV10 delta=0x6c70 → gid=(0xAC00+0x6C70)&0xFFFF=0x1870）、
+    //    A 0x41（五档全 95/95 覆盖的代表码点）。
+    const TIER_NAMES: [&str; 5] = ["dfst-m3u", "dffn_b31", "FRIZQT__", "tt5500m_", "DFHeiMd"];
+    const UPEM_5: [u32; 5] = [1000, 1024, 1000, 2048, 1024];
+    const NUM_GLYPHS_5: [u32; 5] = [30_844, 14_496, 252, 7_563, 18_556];
+    const SEG_COUNT_5: [u32; 5] = [3_632, 104, 41, 1_333, 175];
+    const GID_A_5: [Option<u32>; 5] = [Some(37), Some(66), Some(36), Some(37), Some(68)];
+    const GID_ZHONG_5: [Option<u32>; 5] = [Some(715), Some(1050), None, Some(632), None];
+    const GID_JIAN_5: [Option<u32>; 5] = [Some(4761), Some(0), None, None, None];
+    const GID_HANGUL_5: [Option<u32>; 5] = [None, None, None, None, Some(0x1870)];
+    for tier in 0..5 {
+        let b = &bytes_5[tier];
+        let head = sfnt_table_offset(b, b"head").expect("head 表");
+        let maxp = sfnt_table_offset(b, b"maxp").expect("maxp 表");
+        let cmap = sfnt_table_offset(b, b"cmap").expect("cmap 表");
+        assert_eq!(
+            be16(b, head + 18),
+            UPEM_5[tier],
+            "{:?} unitsPerEm",
+            TIER_NAMES[tier]
+        );
+        assert_eq!(
+            be16(b, maxp + 4),
+            NUM_GLYPHS_5[tier],
+            "{:?} numGlyphs",
+            TIER_NAMES[tier]
+        );
+        let n_sub = be16(b, cmap + 2) as usize;
+        let mut sub31 = None;
+        for k in 0..n_sub {
+            let rec = cmap + 4 + k * 8;
+            let (pid, eid) = (be16(b, rec), be16(b, rec + 2));
+            if (pid, eid) == (3, 1) {
+                sub31 = Some(cmap + be32(b, rec + 4) as usize);
+            }
+        }
+        let sub = sub31.expect("(3,1) Unicode 子表");
+        assert_eq!(
+            be16(b, sub + 6) / 2,
+            SEG_COUNT_5[tier],
+            "{:?} (3,1) 段数",
+            TIER_NAMES[tier]
+        );
+        for (cp, pin, label) in [
+            (0x41u32, GID_A_5[tier], "A"),
+            (0x4E2D, GID_ZHONG_5[tier], "中"),
+            (0x7B80, GID_JIAN_5[tier], "简"),
+            (0xAC00, GID_HANGUL_5[tier], "가"),
+        ] {
+            assert_eq!(
+                cmap4_gid(b, sub, cp),
+                pin,
+                "{:?} 区分码点 {label} U+{cp:04X} gid",
+                TIER_NAMES[tier]
+            );
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // T6（fontraster 门内）：版本串 / CTitle / 屏 11 ChatEditBox 真字体图集面验收
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -904,7 +1162,7 @@ mod gated {
     use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
     use war3::mpq::{crypt::CryptTable, Archive};
     use war3::render::frameui::{text_markup_quads_e0224_anchored, MarkupVAlign};
-    use war3::render::{glyph_cache_key, AtlasGlyphProvider};
+    use war3::render::{glyph_cache_key, AtlasGlyphProvider, GlyphProvider};
 
     const CJK_BIT: u32 = 1 << 31;
 
@@ -1085,5 +1343,219 @@ mod gated {
                 );
             }
         }
+    }
+
+    // T11（2026-12-09 MENU-CHAT-FONTS-W）：五档真 face 发射身份＋同码点五 face
+    // 独立度量/栅格＋切档重入不重打包不重栅格（MENU-EV10 契约①／MENU-EV11
+    // 契约①消费——字体身份入图集缓存键）。
+    struct FiveFaceRt {
+        provider: AtlasGlyphProvider<'static>,
+        atlas: &'static RefCell<GlyphAtlas>,
+        /// cache 槽序＝档位 0..4（dfst/dffn/frizqt/tt5500/dfheimd）。
+        caches: [&'static RefCell<GlyphCache<'static>>; 5],
+    }
+
+    fn make_five_face_runtime() -> Option<FiveFaceRt> {
+        use war3::font::misc_ui::ChatFontFace;
+        let mpq = repo_root().join(CORPUS_REL).join("war3.mpq");
+        if !mpq.exists() {
+            eprintln!("SKIP t11 fontraster: {} missing", mpq.display());
+            return None;
+        }
+        let crypt = CryptTable::new();
+        let mut arch = Archive::open(&mpq).expect("open war3.mpq");
+        let mut read = |path: &str| -> Vec<u8> {
+            arch.read_file(&crypt, path.as_bytes())
+                .unwrap_or_else(|e| panic!("{path} 读件 {e:?}"))
+        };
+        let frizqt = read("Fonts\\FRIZQT__.TTF");
+        let dfst = read("Fonts\\dfst-m3u.ttf");
+        let dffn = read("Fonts\\dffn_b31.ttf");
+        let tt5500 = read("Fonts\\tt5500m_.ttf");
+        let dfheimd = read("Fonts\\DFHeiMd.ttf");
+        let lib: &'static FreetypeLibrary =
+            Box::leak(Box::new(FreetypeLibrary::init().expect("FT init")));
+        let face_cache =
+            |bytes: Vec<u8>, label: &'static str| -> &'static RefCell<GlyphCache<'static>> {
+                Box::leak(Box::new(RefCell::new(GlyphCache::new(
+                    lib.new_memory_face(bytes)
+                        .unwrap_or_else(|e| panic!("{label} face {e:?}")),
+                ))))
+            };
+        let c_dfst = face_cache(dfst, "dfst");
+        let c_dffn = face_cache(dffn, "dffn");
+        let c_friz = face_cache(frizqt, "frizqt");
+        let c_tt5500 = face_cache(tt5500, "tt5500m");
+        let c_dfheimd = face_cache(dfheimd, "dfheimd");
+        let atlas: &'static RefCell<GlyphAtlas> =
+            Box::leak(Box::new(RefCell::new(GlyphAtlas::new(512))));
+        let provider = AtlasGlyphProvider::new(c_friz, atlas, 0)
+            .with_cjk_cache(c_dfst)
+            .with_chat_cache(ChatFontFace::DffnB31, c_dffn)
+            .with_chat_cache(ChatFontFace::Tt5500m, c_tt5500)
+            .with_chat_cache(ChatFontFace::DfHeiMd, c_dfheimd)
+            .with_font_file("Fonts\\FRIZQT__.TTF");
+        Some(FiveFaceRt {
+            provider,
+            atlas,
+            caches: [c_dfst, c_dffn, c_friz, c_tt5500, c_dfheimd],
+        })
+    }
+
+    #[test]
+    fn t11_five_tier_emit_cache_identity_and_switch_reentry() {
+        use war3::font::misc_ui::{ChatFontFace, CORPUS_CHAT_FONTS_5};
+        let Some(rt) = make_five_face_runtime() else {
+            return;
+        };
+        let faces = [
+            ChatFontFace::Dfst,
+            ChatFontFace::DffnB31,
+            ChatFontFace::Frizqt,
+            ChatFontFace::Tt5500m,
+            ChatFontFace::DfHeiMd,
+        ];
+
+        // 1a. 同 ASCII 码点 'A'@15 五档逐档发射：各档字形落自有键族（face 标记），
+        //     且本档发射只允许在自有键族**新增**放置（他族同码点键只能来自前序
+        //     档的合法放置）——字体身份进缓存键的机械面（五档 ASCII 95/95 全覆盖，
+        //     MENU-EV11 §A.5）。
+        for (tier, face) in faces.iter().enumerate() {
+            let path = CORPUS_CHAT_FONTS_5[tier];
+            let fv = rt.provider.face_view_for_font_path(path);
+            let key = glyph_cache_key(15, 'A') | face.atlas_key_tag();
+            assert!(
+                rt.atlas.borrow().placement(key).is_none(),
+                "前置：档 {tier} A@15 键尚未放置"
+            );
+            let before: Vec<bool> = faces
+                .iter()
+                .map(|f| {
+                    rt.atlas
+                        .borrow()
+                        .placement(glyph_cache_key(15, 'A') | f.atlas_key_tag())
+                        .is_some()
+                })
+                .collect();
+            fv.glyph_emit_slot(15, 'A')
+                .unwrap_or_else(|| panic!("档 {tier}（{path}）A@15 槽"));
+            assert!(
+                rt.atlas.borrow().placement(key).is_some(),
+                "档 {tier}（{path}）A@15 应落自有键族（tag={:08x}）",
+                face.atlas_key_tag()
+            );
+            for (other_tier, other) in faces.iter().enumerate() {
+                if other_tier != tier {
+                    assert!(
+                        !before[other_tier]
+                            || rt
+                                .atlas
+                                .borrow()
+                                .placement(glyph_cache_key(15, 'A') | other.atlas_key_tag())
+                                .is_some(),
+                        "档 {tier} 发射 A@15 不应清掉档 {other_tier} 既有放置"
+                    );
+                    if !before[other_tier] {
+                        assert!(
+                            rt.atlas
+                                .borrow()
+                                .placement(glyph_cache_key(15, 'A') | other.atlas_key_tag())
+                                .is_none(),
+                            "档 {tier} 发射 A@15 不应新增档 {other_tier} 键族放置"
+                        );
+                    }
+                }
+            }
+        }
+
+        // 1b. 汉字 '中'@15：档 0/1/3（dfst gid715／dffn gid1050／tt55 gid632——
+        //     两个不同繁中 face 的机械区分，MENU-EV11 §A.5）严格键族；档 2/4
+        //     （FRIZQT CJK 0／DFHeiMd 汉字 0）＝.notdef 边界（raster.rs 注记7：
+        //     FT_Get_Char_Index=0 → .notdef）——槽存在时仍须落自有键族。
+        let zhong_tiers_strict = [0usize, 1, 3];
+        for tier in zhong_tiers_strict {
+            let face = faces[tier];
+            let fv = rt
+                .provider
+                .face_view_for_font_path(CORPUS_CHAT_FONTS_5[tier]);
+            let key = glyph_cache_key(15, '中') | face.atlas_key_tag();
+            fv.glyph_emit_slot(15, '中')
+                .unwrap_or_else(|| panic!("档 {tier} 中@15 槽"));
+            assert!(
+                rt.atlas.borrow().placement(key).is_some(),
+                "档 {tier} 中@15 应落自有键族（tag={:08x}）",
+                face.atlas_key_tag()
+            );
+        }
+        for tier in [2usize, 4] {
+            let face = faces[tier];
+            let fv = rt
+                .provider
+                .face_view_for_font_path(CORPUS_CHAT_FONTS_5[tier]);
+            if let Some(_) = fv.glyph_emit_slot(15, '中') {
+                assert!(
+                    rt.atlas
+                        .borrow()
+                        .placement(glyph_cache_key(15, '中') | face.atlas_key_tag())
+                        .is_some(),
+                    "档 {tier} 中@15 槽存在时须落自有键族（.notdef 亦然）"
+                );
+            }
+        }
+
+        // 2. 同码点同字号五 face 独立度量/栅格：五 cache 各自含 A/中 两独立条目
+        //     （各自 miss 计数）——不串缓存不共用条目。
+        for (tier, cache) in rt.caches.iter().enumerate() {
+            assert_eq!(
+                cache.borrow().len(),
+                2,
+                "档 {tier} cache 应含 A/中 两独立条目"
+            );
+            assert_eq!(
+                cache.borrow().misses(),
+                2,
+                "档 {tier} cache 各自栅格 A/中 各一次"
+            );
+        }
+
+        // 3. 切档重入：档 0（dfst）重发 A@15——命中不重打包（atlas.len 不变）、
+        //     五 cache miss 全不增（不重栅格）；放置复用同槽。
+        let len0 = rt.atlas.borrow().len();
+        let misses0: Vec<u64> = rt.caches.iter().map(|c| c.borrow().misses()).collect();
+        let fv0 = rt.provider.face_view_for_font_path(CORPUS_CHAT_FONTS_5[0]);
+        fv0.glyph_emit_slot(15, 'A').expect("档 0 A@15 重入槽");
+        assert_eq!(rt.atlas.borrow().len(), len0, "切档重入命中不重打包");
+        for (tier, cache) in rt.caches.iter().enumerate() {
+            assert_eq!(
+                cache.borrow().misses(),
+                misses0[tier],
+                "档 {tier} 重入不重栅格"
+            );
+        }
+        assert!(
+            rt.atlas
+                .borrow()
+                .placement(glyph_cache_key(15, 'A') | faces[0].atlas_key_tag())
+                .is_some(),
+            "档 0 A@15 重入后放置仍在（同槽复用）"
+        );
+
+        // 4. 未知名（越界回退面）路由 dfst 键族（miss→解析原始名 MasterFont→
+        //     dfst，E-0275②/MENU-EV10 §A.4）：发射即命中既有 dfst A@15 放置
+        //     （零新增零重栅格）。
+        let fv_unknown = rt
+            .provider
+            .face_view_for_font_path("Fonts\\not-a-corpus.ttf");
+        fv_unknown.glyph_emit_slot(15, 'A').expect("未知名路径槽");
+        assert_eq!(
+            rt.atlas.borrow().len(),
+            len0,
+            "未知名路由 dfst 键族＝既有放置命中（零新增）"
+        );
+        assert_eq!(
+            rt.caches[0].borrow().misses(),
+            misses0[0],
+            "未知名路由不重栅格（dfst cache 命中）"
+        );
     }
 }

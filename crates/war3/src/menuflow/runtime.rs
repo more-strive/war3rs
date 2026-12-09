@@ -134,8 +134,39 @@ pub(super) struct FontRuntime {
     /// CJK face（dfst-m3u——用户令 2026-11-19「跟随本机实测行为」：本安装
     /// 运行期字体钩机械重建；None=装载失败结构化降级回 FRIZQT）。
     pub cjk_cache: Option<&'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>>,
+    /// 三档扩展 chat face cache（MENU-EV10 契约①／MENU-EV11 契约①：
+    /// `[ChatFonts]` 1=dffn_b31/3=tt5500m_/4=DFHeiMd；槽序＝
+    /// {DffnB31, Tt5500m, DfHeiMd}；None=装载失败结构化缺档，路由走
+    /// provider 可用性降级链）。
+    pub chat_extra:
+        [Option<&'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>>; 3],
     pub atlas: &'static std::cell::RefCell<crate::font::raster::GlyphAtlas>,
     pub file: &'static str,
+}
+
+/// provider 挂全五档 face（MENU-EV10 契约①／MENU-EV11 契约①——屏 11 出字两
+/// provider 源共用：refresh() 屏 8/11 直发站与 `walk_and_load_with_widgets`
+/// 控件叠层站；缺档槽如实不挂，路由走可用性降级链）。
+#[cfg(feature = "fontraster")]
+fn with_all_chat_faces(
+    provider: crate::render::AtlasGlyphProvider<'static>,
+    f: &FontRuntime,
+) -> crate::render::AtlasGlyphProvider<'static> {
+    use crate::font::misc_ui::ChatFontFace;
+    let mut p = provider;
+    if let Some(cjk) = f.cjk_cache {
+        p = p.with_cjk_cache(cjk);
+    }
+    for (face, idx) in [
+        (ChatFontFace::DffnB31, 0usize),
+        (ChatFontFace::Tt5500m, 1),
+        (ChatFontFace::DfHeiMd, 2),
+    ] {
+        if let Some(c) = f.chat_extra[idx] {
+            p = p.with_chat_cache(face, c);
+        }
+    }
+    p
 }
 
 type TexturePayload = (u32, u32, Vec<u8>);
@@ -1559,9 +1590,7 @@ impl MenuRuntime {
         }
         // 尾广播（E-0337 增补 R141 §⑤/契约 E2：`FUN_6f29b260` 尾站
         // `FUN_6f025550(0x50)`＝写侧哨兵 0x50 全量保存，E-0032/E-0036 形）。
-        if self
-            .rt
-            .log[since..]
+        if self.rt.log[since..]
             .iter()
             .any(|e| matches!(e, ActionEvent::PrefSaveBroadcast))
         {
@@ -2784,13 +2813,15 @@ impl MenuRuntime {
                         if matches!(cur, 8 | 11) {
                             if let Some(f) = font.as_ref() {
                                 let page_base = slot.list.textures.len() as u32;
-                                let mut provider = crate::render::AtlasGlyphProvider::new(
-                                    f.cache, f.atlas, page_base,
-                                )
-                                .with_font_file(f.file);
-                                if let Some(cjk) = f.cjk_cache {
-                                    provider = provider.with_cjk_cache(cjk);
-                                }
+                                // 五档 face 挂载（MENU-EV10 契约①/MENU-EV11 契约①——
+                                // 屏 11 `ChatEditBox` `FUN_6f2a1f40` 产物可落任一档）。
+                                let mut provider = with_all_chat_faces(
+                                    crate::render::AtlasGlyphProvider::new(
+                                        f.cache, f.atlas, page_base,
+                                    )
+                                    .with_font_file(f.file),
+                                    f,
+                                );
                                 let px_h = crate::font::metrics::pixel_height_e0236(
                                     0.011 * ui_scale.y,
                                     super::MENU_Y_SCALE,
@@ -3815,11 +3846,13 @@ pub(super) fn walk_and_load_with_widgets(
     #[cfg(feature = "fontraster")]
     if let Some(f) = font {
         let page_base = slot.list.textures.len() as u32;
-        let mut provider = crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
-            .with_font_file(f.file);
-        if let Some(cjk) = f.cjk_cache {
-            provider = provider.with_cjk_cache(cjk);
-        }
+        // 五档 face 挂载（MENU-EV10 契约①/MENU-EV11 契约①——控件叠层携出的
+        // `editbox_font_path` 可落任一档，屏 11 ChatEditBox 叠层出字站）。
+        let mut provider = with_all_chat_faces(
+            crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
+                .with_font_file(f.file),
+            f,
+        );
         // 运行期文本覆写（第 106 轮 ①：控件叠层携 `SetText` 回写面——下拉框标题等）。
         let emit = crate::render::emit_screen_text_quads_with_state_xy(
             arena,
@@ -3844,8 +3877,10 @@ pub(super) fn walk_and_load_with_widgets(
         // 同一承载），屏 3 回读 `editbox_text` 自带承载；缺席＝位移 0。
         // 编辑框出字面（R129 用户报障修复；MENU-EV9 §A/§B/§C 勘误一二实证）：
         // 屏 11 `GameChatroom ChatEditBox` 经 `editbox_font_path` 走 `FUN_6f2a1f40`
-        // 解析路径路由（偏好 0x4e=2→FRIZQT、0/9→dfst）；其余编辑框走 `editbox_face_view`
-        // （`StandardFrameTemplate` 屏根分支 2 / 槽 0 覆写均落 dfst；缺席退主 face）。
+        // 解析路径路由（MENU-EV10 契约①五档：0→dfst/1→dffn_b31/2→frizqt/
+        // 3→tt5500m_/4→DFHeiMd；越界/miss 回退解析原始名→dfst）；其余编辑框走
+        // `editbox_face_view`（`StandardFrameTemplate` 屏根分支 2 / 槽 0 覆写均落
+        // dfst；缺席退主 face）。
         let editbox_face = match widgets.and_then(|w| w.editbox_font_path.as_deref()) {
             Some(path) => provider.face_view_for_font_path(path),
             None => provider.editbox_face_view(),

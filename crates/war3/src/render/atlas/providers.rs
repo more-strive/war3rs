@@ -1,6 +1,38 @@
 //! 字形图集 GlyphProvider 实装（`AtlasGlyphProvider`）与帧级 face 视图（`FaceView`）。
 
 use super::*;
+use crate::font::misc_ui::ChatFontFace;
+
+/// 扩展槽数（[`AtlasGlyphProvider::chat_extra`] 数组长度；`Dfst`/`Frizqt`
+/// 不占扩展槽——dfst 走 `cjk_cache`、frizqt 走主 cache）。
+const CHAT_FACE_EXTRA_SLOTS: usize = 3;
+
+impl ChatFontFace {
+    /// 图集键面标记（共享图集 tagging；E-0224① 键域扩面）。
+    ///
+    /// 既有双面键值**不变**（2026-11-28 追刀⑤「中文文字还是方块」修复键形）：
+    /// `Frizqt`=0、`Dfst`=bit31；新三档取 bit30/bit29 组合——size 域随之收窄到
+    /// ≤0x1FFF（实际字号 ≤0x40，五族键零碰撞）。
+    pub fn atlas_key_tag(self) -> u32 {
+        match self {
+            Self::Frizqt => 0x0000_0000,
+            Self::DfHeiMd => 0x2000_0000,
+            Self::DffnB31 => 0x4000_0000,
+            Self::Tt5500m => 0xC000_0000,
+            Self::Dfst => 0x8000_0000,
+        }
+    }
+
+    /// 扩展槽下标（仅三扩展档；余档 panic＝调用方前置错误）。
+    fn extra_slot(self) -> usize {
+        match self {
+            Self::DffnB31 => 0,
+            Self::Tt5500m => 1,
+            Self::DfHeiMd => 2,
+            other => panic!("{other:?} 不占扩展槽（dfst 走 cjk_cache、frizqt 走主 cache）"),
+        }
+    }
+}
 
 /// 字形图集 GlyphProvider 实装（E-0224③ provider 供给面真身）。
 ///
@@ -18,6 +50,12 @@ pub struct AtlasGlyphProvider<'a> {
     /// 本安装运行期字体钩的机械重建：帧名 miss→本 face 接管）。与主
     /// face **共享图集**（字形键 bit31 面 tagging——size 域 ≤0x7FFF）。
     cjk_cache: Option<&'a RefCell<GlyphCache<'static>>>,
+    /// 三档扩展 chat face cache（MENU-EV10 契约①／MENU-EV11 契约①：
+    /// `[ChatFonts]` 1=dffn_b31/3=tt5500m_/4=DFHeiMd，槽序＝
+    /// [`ChatFontFace::extra_slot`]；None=装载失败结构化缺档，路由走
+    /// [`Self::available_or_degrade`] 可用性降级链）。与主 face **共享图集**
+    /// （键面标记五族零碰撞——见 [`ChatFontFace::atlas_key_tag`]）。
+    chat_extra: [Option<&'a RefCell<GlyphCache<'static>>>; CHAT_FACE_EXTRA_SLOTS],
     atlas: &'a RefCell<GlyphAtlas>,
     page_base: u32,
     /// 本 provider 实际装载的字体文件名（E-0236①：名字→文件=恒等绑定；声明
@@ -35,6 +73,7 @@ impl<'a> AtlasGlyphProvider<'a> {
         Self {
             cache,
             cjk_cache: None,
+            chat_extra: [None; CHAT_FACE_EXTRA_SLOTS],
             atlas,
             page_base,
             font_file: None,
@@ -47,12 +86,42 @@ impl<'a> AtlasGlyphProvider<'a> {
         self
     }
 
-    /// face 单元路由（cjk=true 需 [`Self::with_cjk_cache`] 已声明）。
-    fn cell_for(&self, cjk: bool) -> &RefCell<GlyphCache<'static>> {
-        if cjk {
-            self.cjk_cache.as_ref().expect("cjk 路由前置=接管门已核")
+    /// 声明一档扩展 chat face cache（MENU-EV10 契约①／MENU-EV11 契约①；仅
+    /// [`ChatFontFace::DffnB31`]/[`ChatFontFace::Tt5500m`]/[`ChatFontFace::DfHeiMd`]
+    /// 三扩展档——`Dfst` 走 [`Self::with_cjk_cache`]、`Frizqt`＝主 face 本体）。
+    pub fn with_chat_cache(
+        mut self,
+        face: ChatFontFace,
+        cache: &'a RefCell<GlyphCache<'static>>,
+    ) -> Self {
+        debug_assert_ne!(face, ChatFontFace::Dfst, "dfst 档走 with_cjk_cache");
+        debug_assert_ne!(face, ChatFontFace::Frizqt, "frizqt 档即主 face");
+        self.chat_extra[face.extra_slot()] = Some(cache);
+        self
+    }
+
+    /// face 单元路由（`Dfst` 需 [`Self::with_cjk_cache`] 已声明；三扩展档需对应
+    /// [`Self::with_chat_cache`] 已声明——路由站先过 [`Self::available_or_degrade`]
+    /// 可用性降级链，本函数 expect 即前置违约）。
+    fn cell_for(&self, face: ChatFontFace) -> &RefCell<GlyphCache<'static>> {
+        match face {
+            ChatFontFace::Frizqt => self.cache,
+            ChatFontFace::Dfst => self
+                .cjk_cache
+                .as_ref()
+                .expect("dfst 路由前置=CJK face 已声明"),
+            other => self.chat_extra[other.extra_slot()]
+                .as_ref()
+                .expect("扩展档路由前置=对应 face cache 已声明"),
+        }
+    }
+
+    /// CJK face 在场则 `Dfst`、缺席降级主 face（R129 编辑框降级先例的承载形）。
+    fn cjk_or_main(&self) -> ChatFontFace {
+        if self.cjk_cache.is_some() {
+            ChatFontFace::Dfst
         } else {
-            self.cache
+            ChatFontFace::Frizqt
         }
     }
 
@@ -98,7 +167,7 @@ impl<'a> AtlasGlyphProvider<'a> {
     pub fn editbox_face_view(&self) -> FaceView<'_, 'a> {
         FaceView {
             provider: self,
-            cjk: self.cjk_cache.is_some(),
+            face: self.cjk_or_main(),
         }
     }
 
@@ -110,7 +179,7 @@ impl<'a> AtlasGlyphProvider<'a> {
     pub fn unnamed_code_frame_face_view(&self) -> FaceView<'_, 'a> {
         FaceView {
             provider: self,
-            cjk: self.cjk_cache.is_some(),
+            face: self.cjk_or_main(),
         }
     }
 
@@ -123,28 +192,41 @@ impl<'a> AtlasGlyphProvider<'a> {
     pub fn master_font_skin_face_view(&self) -> FaceView<'_, 'a> {
         FaceView {
             provider: self,
-            cjk: self.cjk_cache.is_some(),
+            face: self.cjk_or_main(),
         }
     }
 
-    /// 按已解析字体路径路由 face 视图（MENU-EV9 §B / 契约 MF-2：屏 11 `GameChatroom ChatEditBox`
-    /// 消费 `FUN_6f2a1f40` 产物——偏好 `0x4e = 2` 解析出 `Fonts\frizqt__.ttf` 走主 face，
-    /// `pref 0x4e = 0` 或越界回退 `MasterFont` 解析出 `Fonts\dfst-m3u.ttf` 走 CJK face）。
+    /// 按已解析字体路径路由 face 视图（MENU-EV10 契约①／MENU-EV11 契约①：屏 11
+    /// `GameChatroom ChatEditBox` 消费 `FUN_6f2a1f40` 产物——五档映射
+    /// `0=dfst-m3u / 1=dffn_b31 / 2=frizqt__ / 3=tt5500m_ / 4=DFHeiMd`；越界/miss
+    /// 回退＝解析原始名 `MasterFont`→skins `[Default]`＝dfst（E-0275②，MENU-EV10
+    /// §A.4 机制化），故回退路径同落 `Dfst` 档）。
     ///
-    /// 未决边界（MENU-EV9 §D 未决①）：`ChatFont1/3/4`（`dffn_b31`/`tt5500m_`/`DFHeiMd`）
-    /// 真字体装载尚未接入 `FontRuntime`，非 FRIZQT 路径当前复用 CJK face（缺席退主 face）。
+    /// 可用性降级链（结构化缺档，不静默同 face）：目标扩展档 cache 未声明→
+    /// `Dfst`（父链槽 0 终点推定——MENU-EV9 §C.4：`GameChatroom` 无
+    /// `StandardFrameTemplate`，编辑框 8 帧无自有字体时父链落槽 0 缺省 dfst；
+    /// **沿留登记**：引擎对字体文件装载失败的运行期真值未取证）；`Dfst` 缺席→
+    /// 主 face（R129 降级先例）。
     pub fn face_view_for_font_path(&self, font_path: &str) -> FaceView<'_, 'a> {
-        let base = font_path.rsplit(['\\', '/']).next().unwrap_or(font_path);
-        let is_frizqt = base.eq_ignore_ascii_case(crate::font::FRIZQT_TTF)
-            || self.font_file.as_deref().is_some_and(|f| {
-                f.eq_ignore_ascii_case(font_path)
-                    || f.rsplit(['\\', '/'])
-                        .next()
-                        .is_some_and(|fb| fb.eq_ignore_ascii_case(base))
-            });
+        let wanted = ChatFontFace::from_resolved_font_path(font_path);
         FaceView {
             provider: self,
-            cjk: !is_frizqt && self.cjk_cache.is_some(),
+            face: self.available_or_degrade(wanted),
+        }
+    }
+
+    /// 目标 face 的可用性降级链（见 [`Self::face_view_for_font_path`] 注记）。
+    fn available_or_degrade(&self, wanted: ChatFontFace) -> ChatFontFace {
+        match wanted {
+            ChatFontFace::Frizqt => ChatFontFace::Frizqt,
+            ChatFontFace::Dfst => self.cjk_or_main(),
+            other => {
+                if self.chat_extra[other.extra_slot()].is_some() {
+                    other
+                } else {
+                    self.cjk_or_main()
+                }
+            }
         }
     }
 
@@ -154,7 +236,11 @@ impl<'a> AtlasGlyphProvider<'a> {
     pub fn face_view(&self, cjk: bool) -> FaceView<'_, 'a> {
         FaceView {
             provider: self,
-            cjk,
+            face: if cjk {
+                ChatFontFace::Dfst
+            } else {
+                ChatFontFace::Frizqt
+            },
         }
     }
 
@@ -182,24 +268,25 @@ impl<'a> AtlasGlyphProvider<'a> {
 
     /// face 的 ascender 像素（`CGxFont+0x1b4`＝`FUN_6f0e1200` 汇编窗：
     /// `round_half_away(ascender/(|descender|+ascender) × 像素高)`，E-0236⑤）。
-    fn ascender_px(&self, cjk: bool, size: u16) -> i32 {
-        let m = self.cell_for(cjk).borrow().face().metrics();
+    fn ascender_px(&self, face: ChatFontFace, size: u16) -> i32 {
+        let m = self.cell_for(face).borrow().face().metrics();
         ascender_px_e0236(m.ascender, m.descender, size)
     }
 
     /// 行格内基线（[`GlyphProvider::cell_baseline`] 真身）：`ascender × (行高/
     /// 像素高)`——`fVar22`＝`FUN_6f0d0310 出值/+0x1b0` 缩放同式。
-    fn cell_baseline_of(&self, cjk: bool, size: u16, line_advance: f32) -> f32 {
-        self.ascender_px(cjk, size) as f32 * (line_advance / size as f32)
+    fn cell_baseline_of(&self, face: ChatFontFace, size: u16, line_advance: f32) -> f32 {
+        self.ascender_px(face, size) as f32 * (line_advance / size as f32)
     }
 
     /// 发射槽（glyph_emit_slot 本体；栅格失败=无槽）。
-    fn slot_of(&self, size: u16, ch: char, cjk: bool) -> Option<GlyphEmitSlot> {
-        // 双 face 键位（共享图集 tagging：CJK=bit31——size 域 ≤0x7FFF）。
-        let key = glyph_cache_key(size, ch) | u32::from(cjk) << 31;
+    fn slot_of(&self, size: u16, ch: char, face: ChatFontFace) -> Option<GlyphEmitSlot> {
+        // 五族 face 键位（共享图集 tagging：主 face=0、dfst=bit31、三扩展档
+        // bit30/bit29 组合——见 [`ChatFontFace::atlas_key_tag`]；size 域 ≤0x1FFF）。
+        let key = glyph_cache_key(size, ch) | face.atlas_key_tag();
         // 度量面（缓存命中不重栅格；失败=无槽，发射方回退/跳过）。
         let (bearing_x, bearing_y, width, rows) = {
-            let mut cache = self.cell_for(cjk).borrow_mut();
+            let mut cache = self.cell_for(face).borrow_mut();
             let e = cache.get_or_render(size, ch).ok()?;
             (e.bearing_x, e.bearing_y, e.width, e.rows)
         };
@@ -212,8 +299,8 @@ impl<'a> AtlasGlyphProvider<'a> {
         // 槽矩形按 FT 语义直接给 `顶=基线−bitmap_top`，与原版「格内偏移 A＋整格
         // 平移 B」合成逐值同位。
         let (a, b) =
-            glyph_cell_place_e0150(cell_h, self.ascender_px(cjk, size), bearing_y, rows_shown);
-        debug_assert_eq!(a - b, self.ascender_px(cjk, size) - bearing_y);
+            glyph_cell_place_e0150(cell_h, self.ascender_px(face, size), bearing_y, rows_shown);
+        debug_assert_eq!(a - b, self.ascender_px(face, size) - bearing_y);
         // 放置面（图集命中不重打包；miss=栅格入缓存后 shelf 追加）。
         // 注：查面先析出值再分支——match 暂不变借用会覆盖 None 臂的
         // borrow_mut（RefCell 双借用冲突）。
@@ -221,11 +308,12 @@ impl<'a> AtlasGlyphProvider<'a> {
         let placement = match cached {
             Some(p) => p,
             None => {
-                // 像素与度量同源：按 face 单元路由取缓存（CJK=dfst），并以带面标记的键
-                // 登记放置。2026-11-28 追刀⑤（用户回执「中文文字还是方块」）：旧形在此取
-                // 主 face 缓存、且 `ensure_glyph` 只按不带标记的键登记——接管帧的汉字显示
-                // FRIZQT 的缺字方块，带标记键永不命中。
-                let mut cache = self.cell_for(cjk).borrow_mut();
+                // 像素与度量同源：按 face 单元路由取缓存（主=FRIZQT、CJK=dfst、
+                // 三扩展档=chat_extra），并以带面标记的键登记放置。2026-11-28 追刀⑤
+                // （用户回执「中文文字还是方块」）：旧形在此取主 face 缓存、且
+                // `ensure_glyph` 只按不带标记的键登记——接管帧的汉字显示 FRIZQT 的
+                // 缺字方块，带标记键永不命中。
+                let mut cache = self.cell_for(face).borrow_mut();
                 let mut atlas = self.atlas.borrow_mut();
                 atlas.ensure_glyph_keyed(key, &mut cache, size, ch).ok()?
             }
@@ -270,7 +358,7 @@ impl GlyphProvider for AtlasGlyphProvider<'_> {
         let mut out = Vec::new();
         for ch in text.chars() {
             let adv = self.advance(size, ch).unwrap_or(0.0);
-            if let Some(slot) = self.slot_of(size, ch, false) {
+            if let Some(slot) = self.slot_of(size, ch, ChatFontFace::Frizqt) {
                 out.push(crate::render::glyph_quad_from_slot_e0224(
                     &slot,
                     [pen, base_rect[1]],
@@ -291,32 +379,32 @@ impl GlyphProvider for AtlasGlyphProvider<'_> {
         origin: [f32; 2],
         color: [f32; 4],
     ) -> Option<DrawQuad> {
-        let slot = self.slot_of(size, ch, false)?;
+        let slot = self.slot_of(size, ch, ChatFontFace::Frizqt)?;
         Some(crate::render::glyph_quad_from_slot_e0224(
             &slot, origin, color,
         ))
     }
 
     fn glyph_emit_slot(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
-        self.slot_of(size, ch, false)
+        self.slot_of(size, ch, ChatFontFace::Frizqt)
     }
 
     fn cell_baseline(&self, size: u16, line_advance: f32) -> f32 {
-        self.cell_baseline_of(false, size, line_advance)
+        self.cell_baseline_of(ChatFontFace::Frizqt, size, line_advance)
     }
 }
 
-/// 帧级 face 视图（刀11：CJK 接管——把 [`AtlasGlyphProvider`] 双 cache
-/// 按帧级接管门路由成 [`GlyphProvider`] 单面视图；共享图集/页基不变，
-/// trait 形状保持 E-0217 单 face 域）。
+/// 帧级 face 视图（刀11：CJK 接管——把 [`AtlasGlyphProvider`] 五族 face cache
+/// 按帧级路由成 [`GlyphProvider`] 单面视图；共享图集/页基不变，trait 形状保持
+/// E-0217 单 face 域）。
 pub struct FaceView<'p, 'a> {
     provider: &'p AtlasGlyphProvider<'a>,
-    cjk: bool,
+    face: ChatFontFace,
 }
 
 impl GlyphProvider for FaceView<'_, '_> {
     fn advance(&self, size: u16, ch: char) -> Option<f32> {
-        let mut cache = self.provider.cell_for(self.cjk).borrow_mut();
+        let mut cache = self.provider.cell_for(self.face).borrow_mut();
         cache.get_or_render(size, ch).ok().map(|e| e.advance)
     }
 
@@ -327,18 +415,19 @@ impl GlyphProvider for FaceView<'_, '_> {
         origin: [f32; 2],
         color: [f32; 4],
     ) -> Option<DrawQuad> {
-        let slot = self.provider.slot_of(size, ch, self.cjk)?;
+        let slot = self.provider.slot_of(size, ch, self.face)?;
         Some(crate::render::glyph_quad_from_slot_e0224(
             &slot, origin, color,
         ))
     }
 
     fn glyph_emit_slot(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
-        self.provider.slot_of(size, ch, self.cjk)
+        self.provider.slot_of(size, ch, self.face)
     }
 
     fn cell_baseline(&self, size: u16, line_advance: f32) -> f32 {
-        self.provider.cell_baseline_of(self.cjk, size, line_advance)
+        self.provider
+            .cell_baseline_of(self.face, size, line_advance)
     }
 
     /// 旧简单整段面（接管路径不走——markup 感知面在 anchored；本臂按

@@ -9,18 +9,18 @@ use std::path::{Path, PathBuf};
 
 #[cfg(feature = "fontraster")]
 use super::runtime::FontRuntime;
-use super::runtime::{MenuRuntime, ScreenVisual, chain_read, walk_and_load};
+use super::runtime::{chain_read, walk_and_load, MenuRuntime, ScreenVisual};
 use super::{AudioBackendBox, MenuPrefsStore, PrefsStoreKind};
 use crate::audio::{AudioDirector, LoopFrameState, NameResolver, NullBackend};
-use crate::fdf::cframe::{FrameId, def_node_from_tree};
+use crate::fdf::cframe::{def_node_from_tree, FrameId};
 use crate::fdf::dfa::Dfa;
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::Definitions;
 use crate::fdf::value::ValueFaces;
-use crate::glue::Screens;
 use crate::glue::builders;
 use crate::glue::screenmgr;
-use crate::loader::installroot::{InstallRootError, OpenedInstallRoot, open_install_root_default};
+use crate::glue::Screens;
+use crate::loader::installroot::{open_install_root_default, InstallRootError, OpenedInstallRoot};
 use crate::mpq::chain::ArchiveChain;
 use crate::pe::PeImage;
 use crate::render::DrawList;
@@ -138,7 +138,7 @@ pub(super) fn open_root_with_chain(
 #[cfg(feature = "fontraster")]
 fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime, String> {
     use crate::font::raster::{Align, FreetypeLibrary};
-    use crate::loader::installroot::{Sha256, hex_lower};
+    use crate::loader::installroot::{hex_lower, Sha256};
 
     let ttf = chain_read(chain, gamedir, "Fonts\\FRIZQT__.TTF")
         .map_err(|e| format!("Fonts\\FRIZQT__.TTF: {e}"))?;
@@ -245,9 +245,48 @@ fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime
             None
         }
     };
+    // 三档扩展 chat face（MENU-EV10 契约①／MENU-EV11 契约①：`[ChatFonts]`
+    // 1=dffn_b31/3=tt5500m_/4=DFHeiMd——EV11 §A.4 war3.mpq 六件全解大小钉；
+    // 产品 MPQ 链 0x08 PKWARE DCL 扇区通道（E-0025 explode 单源，EV11 §A.3
+    // 双件标定 MATCH）。长度门沿 dfst 先例（哈希/cmap 核验归测试件 EV11
+    // §A.4/§A.5 钉）；装载失败=结构化缺档行，路由走可用性降级链。
+    let chat_extra: [Option<&'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>>;
+        3] = [
+        ("Fonts\\dffn_b31.ttf", 4_418_256usize),
+        ("Fonts\\tt5500m_.ttf", 5_034_348),
+        ("Fonts\\DFHeiMd.ttf", 1_603_592),
+    ]
+    .map(|(path, len)| match chain_read(chain, gamedir, path) {
+        Ok(bytes) if bytes.len() == len => match lib.new_memory_face(bytes) {
+            Ok(face) => {
+                let cell: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>> =
+                    Box::leak(Box::new(std::cell::RefCell::new(
+                        crate::font::raster::GlyphCache::new(face),
+                    )));
+                println!("CHAT-FACE ok file={path} len={len}");
+                Some(cell)
+            }
+            Err(e) => {
+                println!("CHAT-FACE-MISS face={path} reason=new-memory-face detail={e}");
+                None
+            }
+        },
+        Ok(bytes) => {
+            println!(
+                "CHAT-FACE-MISS face={path} reason=size-mismatch len={} expected={len}",
+                bytes.len()
+            );
+            None
+        }
+        Err(e) => {
+            println!("CHAT-FACE-MISS face={path} reason=chain-read detail={e}");
+            None
+        }
+    });
     Ok(FontRuntime {
         cache,
         cjk_cache,
+        chat_extra,
         atlas,
         file: "Fonts\\FRIZQT__.TTF",
     })
@@ -1453,7 +1492,7 @@ pub(super) fn reapply_options_init(rt: &mut crate::glue::evtrt::EventRuntime, wh
 
 fn apply_options_init_tagged(rt: &mut crate::glue::evtrt::EventRuntime, line: &str) {
     use crate::glue::evtrt::opttabs::{
-        OPTIONS_INIT_SEQUENCE, OPTIONS_INIT_VT10C_SLOTS, PrefsInitEvent, apply_options_prefs_init,
+        apply_options_prefs_init, PrefsInitEvent, OPTIONS_INIT_SEQUENCE, OPTIONS_INIT_VT10C_SLOTS,
     };
     // 读前置物化（FUN_6f023ed0 未命中 atol 默认值回存——读闭包 Fn 域，
     // 先读后查两段承载）。

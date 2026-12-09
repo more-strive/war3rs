@@ -103,6 +103,47 @@ pub const CORPUS_CHAT_FONTS_5: [&str; 5] = [
     "Fonts\\DFHeiMd.ttf",
 ];
 
+/// `[ChatFonts]` 五档 chat face 身份（E-0334 增补 MENU-EV10 契约①／MENU-EV11
+/// 契约①：`FUN_6f2a1f40` 偏好 `0x4e` 解析路径的档位→文件映射与语言面向；
+/// 路径映射本域承载，图集键面标记由 render 图集域挂载）。
+///
+/// 五档即出字 provider 的五个 face 单元：`Frizqt`＝主 face、`Dfst`＝CJK 接管
+/// face（同 dfst cache）、`DffnB31`/`Tt5500m`/`DfHeiMd`＝三档扩展 face。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChatFontFace {
+    /// 档 0＝`Fonts\dfst-m3u.ttf`（简中面；CJK 接管 face 同体）。
+    Dfst,
+    /// 档 1＝`Fonts\dffn_b31.ttf`（繁中面 13068 汉字；简 0x7B80=notdef）。
+    DffnB31,
+    /// 档 2＝`Fonts\frizqt__.ttf`（纯拉丁面；主 face 同体）。
+    Frizqt,
+    /// 档 3＝`Fonts\tt5500m_.ttf`（繁中面 6682 汉字无简体）。
+    Tt5500m,
+    /// 档 4＝`Fonts\DFHeiMd.ttf`（韩文面 11172；汉字 0）。
+    DfHeiMd,
+}
+
+impl ChatFontFace {
+    /// `FUN_6f2a1f40` 产物路径→face 档位（MENU-EV10 契约①五档映射；basename
+    /// 大小写不敏感）。未知名（非基线语料）落 `Dfst`＝越界/miss 回退「解析原始
+    /// 名 MasterFont→skins `[Default]`→dfst」（E-0275②）的同终点语义。
+    pub fn from_resolved_font_path(font_path: &str) -> Self {
+        let base = font_path
+            .rsplit(['\\', '/'])
+            .next()
+            .unwrap_or(font_path)
+            .to_ascii_lowercase();
+        match base.as_str() {
+            "dfst-m3u.ttf" => Self::Dfst,
+            "dffn_b31.ttf" => Self::DffnB31,
+            "frizqt__.ttf" => Self::Frizqt,
+            "tt5500m_.ttf" => Self::Tt5500m,
+            "dfheimd.ttf" => Self::DfHeiMd,
+            _ => Self::Dfst,
+        }
+    }
+}
+
 /// `[FontHeights]` 节名。
 pub const SECTION_FONT_HEIGHTS: &str = "FontHeights";
 
