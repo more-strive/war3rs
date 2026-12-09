@@ -127,3 +127,15 @@
 - 登记：e0279.md 增补⑥-⑨＋e0280.md 执行向量节＋EVIDENCE E-0279/E-0280 行增补 token＋TRACKS TR-AUDIO 待取证行/台账末节索引行/待核清单销行＋本节＋任务记录 `.zcode/plans/audio-ev2-20261209.md`。
 - 沿留：AnimLookups 桶链走查第二节点（执行台合成环境未练）；FPT/SPN/UBR/MRF/MRD 分派臂体；6f76c6f0 第二 SND 站触发宿主链；0x6f35a0d9 标签实参回溯与 bc20 控件类归属（12-03 维持）；E-0151 运行期只登记不领；U-E8-①（DAT_6fbe5944 bit0 置位站，MENU-E8-W 1b9a9202 移交音频域）。
 - 验证：evidence_index_format 隔离树实跑读数见任务记录；全量未跑（多窗口令 2026-12-05）；零 REA job、零 War3.exe、零 crates/、零视觉判读。
+
+### 轮 14：AUDIO-EV3 纯取证窗（轮 13 沿留＋域移交件清账；零 REA job 零写码）
+
+- 开窗：任务书 AUDIO-EV3（示号开窗 HEAD 6454df43；开工实读 b2c393d7——他窗已落 cb05b337 HUD-EV10/b2c393d7 MENU-E0287-EV2，与本窗文件面零交集）；保号=轮 14（`AUDIO-EV3`/`轮 14` 全库零命中）。
+- 查库先行勘正任务书：①五分派臂体（SPL/FPT/SPN/UBR/MRF/MRD）raw 早在库（e134b/e124b/e0297f，精灵/覆盖层/模型装载域）非音频空洞——音频切片=臂内到达 `FUN_6f33b210` 的面；②0x6f35a0d9 宿主 FUN_6f35a010=小地图警报体非控件点击（E-0258/E-0333 在档）。
+- 取证：主探针 `evidence/parsers/probe_e0279c_audio_ev3.py`（组装静态甲乙＋语料＋三执行台；自检 **174/174**；--write 双跑同哈希 `f429af34f2104a0b1e94fc4f4b5aaaff0afaef9aaa2f0a6ca82b3458f35d2858`）→ `evidence/summaries/e0279c-audio-ev3.txt`；模块件八（e0279c_static_{common,a,b}/e0279c_corpus/e0279c_bench_{common,table,events,provider}）。Game.dll `e04d1716…` 哈希门。
+- 定谳五面（e0279.md 增补⑩-⑮）：②第二 SND 站 0x6f76c6f0 宿主链＝SPN 臂经 FUN_6f12f960 装 spawn 模型内容体 [ctx+0xcc]，调用站唯一 FUN_6f77cdd0（ECX=记录+0x58+4）；勘误候选=「装载期回调」改运行期逐事件；③SPL/FPT 臂音频门=贴花节点 +0x35（Splats 数据库 Sound 列；SplatData：AWBS×13/AWST×13 全水面足迹族）≠NULL 送解析器；FUN_6f33b210 全站恰 3；⑤FUN_6f35a010 警报体 E8 站 17、标签三源（零标签/ResearchComplete 种族皮肤版名 FUN_6f324ad0 CustomSkin 域/能力虚槽 vt+0x34c）；勘误候选=12-03「+种族后缀」实为皮肤键解析；bc20 宿主 RTTI 普查=7 帧类虚表＋4 bnet case 臂（非同类对象）；④U-E8-① 闭合=置位站 0x6f32b12c∈FUN_6f32b0c0 提供者回退环（AIL_enumerate_3D_providers→逐档试开，败置旗降档），与拆除/重建体关系经真字节+执行台双通道；①桶链第二节点=真表 613 行全量执行台（Add 头插不查重→查询链首=末行 LIFO；ALSD→LavaSpawnSplit；扩容 11 次→0x1fff 上限 8192 桶、最深链 11；类别门六档向量）。
+- 相邻面顺手：⑥声音选项位字 DAT_6fb694a4 位↔偏好键（FUN_6f023310 跳表：positional→0x1/environmental→0x2/music→0x200/sfx→0x8/ambient→0x400/movement→0x10/unit→0x20；0x40/0x80 无站=初态恒开）——E-0129 未决②收窄；勘误候选=「位字初值 0x7f」系邻字段 0x6fb694a0 错位误读（真值 0xffffffff）。
+- e0280.md 本班零增量（+0x70 执行向量 EV2 已闭；本轮无 6f3327a0 新事实）。
+- 登记：e0279.md 增补⑩-⑮＋沿留节＋EVIDENCE E-0279 行增补 token＋TRACKS 音频三行（台账索引/待取证/前沿）＋台账轮 14 节＋任务记录 `.zcode/plans/audio-ev3-20261209.md`。
+- 验证：evidence_index_format 隔离树实跑读数见任务记录；全量未跑（多窗口令 2026-12-05）；零 REA job、零 War3.exe、零 crates/、零运行期探针、零视觉判读。
+

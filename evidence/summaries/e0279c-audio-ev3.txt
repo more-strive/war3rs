@@ -1,0 +1,112 @@
+④ U-E8-① FELLBACK 旗 DAT_6fbe5944 bit0（.data 未初始化区→装载清 0）：全 .text dword 模式出现恰 4＝写 3＋读 1
+  置位 0x6f32b12c or [..],1 ∈ FUN_6f32b0c0；清零 0x6f33a01c ∈ 重建体 FUN_6f339df0、0x6f33d391 ∈ 拆除体 FUN_6f33d380（皆 and ..,0xfffffffe）；读 FUN_6f339510（唯一调用站 0x6f298141）
+  非 .text 节零 dword 引用；邻址 0x6fbe5940（对象指针槽 17 站取/存指针形）、0x6fbe5948（压栈实参 3 站）不达 +4
+  FUN_6f32b0c0（唯一调用站 0x6f33a023）＝AIL_enumerate_3D_providers 枚举回调 FUN_6f3394c0 预填表 0x6fb694b0（3×0x14：匹配名/显示名/枚举条目/1.0f/旗）→自偏好索引逐档向下试开
+  FUN_6f145610(AIL_open_3D_provider→AIL_open_3D_listener)：败即 or [旗],1 降一档；成则 [0x6fb694ac]=档、偏好 0x17 回写、FUN_6f145160 钳写距离因子；全败返 0
+  调用形：启动 0x6f0282ef (0x1388,0,(0,-1))；选项槽11 state2 0x6f2980db 拆除(1)→0x6f2980ea 重建 (0x1388,0,(3,选中))→0x6f298141 读旗→SOUND_BASESERVICES_FELLBACK；退场 0x6f029706 尾跳拆除(0)
+  能力位字 DAT_6fbe5d74：写站 3 全在重建体（=0／|=1／|=2），拆除体零写；读站 FUN_6f339d80（6 调用站）＋0x6f324629/0x6f326314
+③ 第二 SND 站 0x6f76c6f0（体 10 指令、ret 4）：全 .text 引用恰 1＝0x6f76c8fb mov edx∈SPN 臂 FUN_6f76c710（0x6f76c902 call FUN_6f12f960(模型,回调,0)）
+  安装 FUN_6f12f960：[模型+0x98] 内容体→FUN_6f7782c0 写 [内容体+0xcc]/[+0xd0]（内容体 bit7 门）；[模型+0x94] bit4 队列形递归传 bit0 子模型；薄包装 FUN_6f186d30 以对象为参
+  调用 FUN_6f77cdd0（唯一调用站 0x6f77c2b5∈FUN_6f77c280←0x6f12eca9∈FUN_6f12ec90←3 站）：门=回调非空∧内容体 bit3 清∧目标节点在∧FUN_6f789c60 过；ECX=记录+0x58（内联事件名）、EDX=&位置、压参 [+0xd0]
+  回调槽 [reg+0xcc] 全 .text 读槽后调用站 2（301 处读槽/1301 条槽指令/1603 次模式出现）；其一 0x6f816458 属他类（双栈参·AL 判）
+  第一站 FUN_6f765130 引用 20＝mov edx 4（经 FUN_6f186d30）＋push 16（模型装载 API 实参）；第一站与第二站占同一回调槽、宿主模型不同
+⑥（相邻面）声音选项位字 DAT_6fb694a4（.data 文件镜像初值 0xffffffff＝全类别开）：全 .text 引用 22 处，写站恰 2＝FUN_6f3399d0（清掩码位）／FUN_6f339a60（置掩码位）
+  二者调用方＝包装 FUN_6f33d2c0(掩码,启用)（13 调用站）＋按位序清位 API FUN_6f3208a0（仅 imm32 回调登记 2 站：0x6f33a0f8 push／0x6f33d3ed mov）；偏好变更分派体 FUN_6f023310 跳表：
+  键 0x18 positional→0x1、0x19 environmental→0x2、0x1a music→0x200、0x1c sfx→0x8、0x1e ambient→0x400、0x1f movement→0x10、0x20 unit→0x20
+  常量掩码集 ['0x1', '0x2', '0x8', '0x10', '0x20', '0x200', '0x400']——0x40/0x80 无任何偏好站亦无直接写站＝初态 1 恒保持；消费站＝解析器首字门：F 需 bit4、A 需 bit7 置位、M/K 需 bit6；ConstructingBuilding 包装门 bit5
+② 音频切片：解析器 FUN_6f33b210 全 .text E8 调用站恰 3（0x6f764aa4 SPL/FPT 臂／0x6f765178 第一站／0x6f76c705 第二站）
+  SPL/FPT 臂音频门＝贴花节点 +0x35（5 字符）≠"NULL" 才送解析器（实参 (0,0)、EDX=装载记录）；节点由 FUN_6f762ef0 解析 Splats 数据库建：四 dword(+0x20..+0x2c)+1.0f 级(+0x2c)+就绪门(+0x3c)+ext1(+0x30)/ext2(+0x35) 双 5 字符拷贝；miss 缺省节点 ext2="NULL"（0x6fa5a8f8）/ext1="SUCK"
+  列解析器 FUN_6f766dc0：Sound 列→槽 0x74/0x78（SplatData/SpawnData 两种列族）与 0x54/0x58（UberSplatData 列族）；数据库三件 Splats\{SplatData,SpawnData,UberSplatData}（0x6f7654c0/0x6f765660）＋LightningData
+⑤ 警报体 FUN_6f35a010（ecx=单位，edx=标签，栈参 (ping 色, 文字旗, 文本指针)）：可见性门→位置→ping 写入 FUN_6f393280→标签非空即 FUN_6f33bc20（0x6f35a0d9）→文字警报
+  E8 调用站 17，标签三源：xor edx,edx（仅 ping，12 站）；FUN_6f3255d0('ResearchComplete', 种族 0..4) 4 站（0x6f3e4d47/0x6f3f0557/0x6f408d1a/0x6f408e77）；单位能力虚槽 vt+0x34c 返回值 1 站（0x6f40a874）
+  标签构建 FUN_6f3255d0：种族跳表 {Human,Orc,Undead,NightElf,Demon}→FUN_6f324ad0 版本化名解析（CustomSkin 域对象 0x6fbe5c6c→FUN_6f022250/0x6f022160；miss→FUN_6f326230+FUN_6f332a80）；越界档走全档域
+  bc20 控件归属：30 静态站宿主 7 个为帧类虚表项（RTTI：CGlueCheckBoxWar3 槽59、CCheckListBoxItem/CMapPreferenceBoxItem/CScoreScreen 槽3、CChatMode/CEscMenu/CQuestMode 槽9）
+  其余宿主零 .rdata 虚表引用——0x6f2c77b0/9f20/aa60/dce30 为 bnet ChatPanel 事件 case 臂（E-0118 case 0x35/31/30/2d 弹窗族），非控件；12-03『控件类归属需 FDF 对合』前提改述：部分宿主＝业务体/事件臂，非同类对象
+① AnimLookups 哈希表机制（真体字节钉）：宿主 0x6fbe6094＝{+0 虚表 0x6f989900, +4 键偏移 0x10, +8 MRU 链头, +0x1c 桶基, +0x24 掩码}；ctor FUN_6f316d20 置掩码 -1 惰建
+  GetOrAdd FUN_6f32d290：惰建（4 桶、桶头=8、自指哨兵）→保桶 FUN_6f32ffe0（同桶链深 >13 或桶数 ≤0x1fff 时扩容 FUN_6f327470 新桶数=2×(n+1)，上限 0x2000 桶）→vt[1]=FUN_6f32c230 自 ANIMSOUND 池 0x6fbe6314 取/建节点（头插进桶与 MRU 链）——装载器逐行无条件插入、不查重
+  查询 FUN_6f3329f0(this=宿主, 第一栈参=哈希, 第二栈参=0x6fbe61e0)：哈希&掩码→桶→自首柄沿 +0xc 链找 +4==哈希；miss 返 0 ⇒ 同桶异哈希靠完整 32 位哈希区分、重复码解析为链头＝末行
+  键＝FUN_6f04f160 前 ≤4 字节大端打包（NUL 即止）；装载 FUN_6f32f2c0：路径 UI\SoundInfo\AnimLookups（FUN_6f17c020 拼 .slk/.db）逐行 X1=码→键、X2=标签→Storm!#507 intern→节点+0x1c（0x616 行号告警）
+语料（真档覆盖序 War3.mpq→War3x.mpq→War3Patch.mpq）：
+  AnimLookups.slk 613 行/612 码/重复码 ALSD（末行 LavaSpawnSplit 胜）；码首字母分布 A218/D220/F8/G1/K58/M98/S9
+  612 码的标签→SoundInfo 表族落点：命中码 606 覆盖 590 独立标签（全落 AnimSounds）；6 码标签不在任何表＝AntiMagicshell/BlackStagFemaleDeath/IceTrollDeath/KoboldShovelerDeath/SpiritOfVengeanceDeath/VengeanceDeath（播放时按名直查池语料域）
+  Splats\SplatData.slk 141 行 Sound 列 {NULL 114, AWBS 13, AWST 13, INIT 1}——带音 26 条全 W* 水面足迹族；UberSplatData 53 行全 NULL；SpawnData 97 行 {Name,Model} 无 Sound 列（HBS0→HumanBloodSmall0.mdl 等）
+  spawn 目标模型：96 名 74 解析到 .mdx、16 带 EVTS、13 带 SNDX（13 事件对象：DUDS/AEIM/AEID/AENA/AFSH/AGMT/DELB/DHLB/DNBL/DULB）＝第二站语料到达面
+  UI\war3skins.txt（CustomSkin 域文档族）：ResearchComplete→{Generic,Human,NightElf,Orc,Undead}、PlaceBuilding→Default（无 Naga 档）——警报标签=皮肤键版本化名
+  落点：BigWaterStep/WaterStep 在 AnimSounds；ResearchComplete*×5/PlaceBuildingDefault 在 UISounds（无 Naga 档）
+执行台①A 合成最小例（每例新建台；真 6f008b70/6f008d30/6f32f2c0/6f3329f0/6f33b210）：
+  A1 同桶异哈希（DAAA/DACA 键&3 皆 1）：链长 [0,2,0,0]、链头＝后插者；真查询体返链上首个同哈希节点；异桶未中返 0
+  A2 重复码三行（DAAA,DACA,DAAA）：链=[L3,L2,L1]、DAAA→L3（末行胜＝LIFO）；A3 同桶异哈希未中（DAAE）：消费端被调用零送达
+  A4 不同桶各 1；A5 200 行：扩容 9 次、终态 mask=2047（2048 桶）、最深链 4
+执行台①B 真档全量（AnimLookups.slk 613 行经真 FUN_6f32f2c0 装入真表）：
+  扩容 11 次→终态 mask=0x1fff（8192 桶＝0x1fff 上限）；节点 613；链深分布 [(0, 7896), (1, 147), (2, 76), (3, 33), (4, 19), (5, 6), (6, 7), (7, 2), (8, 4), (10, 1), (11, 1)]；最深链 11（≥2 节点桶 149 个）
+  走查编码自检：节点数＝行数、哈希多重集＝码键多重集、逐节点标签∈该键真档标签集；真查询体 612 码返回＝走查链首同哈希节点
+  重复码 ['ALSD']：查询→末行标签 'LavaSpawnSplit'（首行标签 'LightningShield' 留在链第二节点）
+  码首字母分布 [('A', 218), ('D', 220), ('F', 8), ('G', 1), ('K', 58), ('M', 98), ('S', 9)]；类别门拒码数：0x7f=218(A) 0x08=382(F/A/M/K) 0x18=374(A/M/K) 0x48=226(F/A) 0x9f=156(M/K) 0xff=0
+执行台②（真分派器 FUN_6f765130＋真 SPL/FPT 臂 FUN_6f7646d0＋真解析器；贴花查表替身返回合成节点）：
+  SPLxWSL0→节点标签 AWBS→'BigWaterStep'；FPTxWSS0（FPT 门开）→AWST→'WaterStep'；FPT 门关→零送达
+  标签 NULL→零调用解析器；表外码 INIT→调用未送达；节点+0x3c==0→臂返回 0；类别字 0x7f（bit7 清）→AWBS 被首字 'A' 门拒
+执行台③（真 FUN_6f12f960/6f186d30/6f77cdd0/0x6f76c6f0/FUN_6f765130）：
+  安装：即时形写 [内容体+0xcc]=回调/[+0xd0]=参（bit7 门）；队列形递归传 bit0 子模型；薄包装以对象自身为参
+  调用：ECX=记录+0x58+4、EDX=&3 浮点位置、栈参 (0,0)；第二站 SNDXDPES→PeasantDeath、SNDXAGMT→'GlueScreenMeteorLaunch'；SPL/SPN/MRF/UBR 零调用
+  第四字符任意（SNDx 同样分派）；内容体 bit3 置或回调槽空→不调；第一站对照：SND 同形、SPLxWSL0→臂→AWBS→'BigWaterStep'
+执行台④P（真 FUN_6f32b0c0；表记录 +8 预填句柄，开提供者/偏好写为记录桩）：
+  V1 首选成功：ret 1、旗不动、索引 0、偏好 (0x17,0)；V2 H2 败→H1：旗 1、索引 1、偏好 (0x17,1)
+  V3 全败：ret 0、旗 1、索引不动、零偏好写；V4 未枚举槽跳过不置旗；V5 索引≥3／-1：ret 0 零调用旗不动
+  V6 开提供者旗实参＝记录 +0x10 bit1（表值 {3,3,0}）：Dolby/Miles 2D 档 1、EAX 档 0；距离因子文件初值 1.0
+执行台④C（真 FUN_6f3394c0；#506 精确相等替身）：按记录 +0 匹配名写入句柄至 +8；显示名（记录 +4）不参与匹配
+执行台④R（真 FUN_6f339df0；Miles 初始化 FUN_6f144b50 与提供者开为记录桩）：
+  Miles 败→ret 0、旗不动、能力位 0；Miles 成→清旗→提供者环→|=2：全成 (旗0,位3)、全败 (旗1,位1)、降档 (旗1,位3,索引1)
+  实参 (3,选中) 覆写索引（无效值→ret 0 且 Miles 未初始化）；偏好读 ≥3 钳 0；SoundInfo 重装载仅 param_1 bit0 清时执行
+执行台④T（真 FUN_6f33d380(1) 至 0x6f33d398 即转 0x6f33d81c 收尾）：清零站后旗=0、能力位字 3 不动
+
+自检 174/174 PASS；静态=True 语料=True 执行台=True
+结论：
+  ④ U-E8-① FELLBACK 旗＝DAT_6fbe5944 bit0（.data 未初始化区，装载清 0）：全 .text 恰 4 站＝置位 1
+    （0x6f32b12c∈FUN_6f32b0c0 提供者回退环）＋清零 2（重建体 FUN_6f339df0/拆除体 FUN_6f33d380）＋读 1（FUN_6f339510，
+    唯一调用站=选项槽11 state2 0x6f298141）。FUN_6f32b0c0＝AIL_enumerate_3D_providers 预填表 0x6fb694b0
+    （3×0x14 记录：Dolby Surround/Miles Fast 2D/Miles Emulated 3D 显示名、EAX2 匹配名，旗={3,3,0}）→自偏好索引
+    逐档向下试开 FUN_6f145610，败即置旗降档；成则 [0x6fb694ac]=档＋偏好 0x17 回写＋距离因子钳写；全败返 0。
+    执行台：首选成功不置旗/降档置旗＋索引与偏好回写/全败旗 1 零偏好写/未枚举槽跳过/索引≥3 或 -1 早退；
+    重建体＝Miles 成→清旗→环→能力位|=2；拆除体只清旗、能力位字零写。
+  ③ 第二 SND 站 0x6f76c6f0 触发宿主链：SPN 臂（FUN_6f76c710 尾）经 FUN_6f12f960 安装到 spawn 模型内容体
+    [ctx+0xcc]/[+0xd0]（即时形 bit7 门；队列形 [模型+0x94] bit4 递归传 bit0 子模型；薄包装 FUN_6f186d30 以对象
+    为参）；运行期调用站唯一＝FUN_6f77cdd0 0x6f77cf2b（ECX=记录+0x58+4 交码、EDX=&位置、压参 [ctx+0xd0]；
+    门=回调非空∧内容体 bit3 清∧目标节点在∧FUN_6f789c60 过）。第二站只处理 'SND'（三字节掩码，第四字符任意），
+    SPL/SPN/MRF/UBR 零调用；与第一站 FUN_6f765130 占同一回调槽、宿主模型不同（第一站=单位族装载尾 4 mov edx＋
+    16 push 安装站）。勘误候选：EV2『装载期内容回调』读法——分派器实为运行期逐事件经同一槽触发。
+    执行台：安装即时/门关不写/无内容体零副作用/队列递归；调用 SNDXDPES→PeasantDeath、SNDXAGMT→
+    GlueScreenMeteorLaunch，SPL/SPN/MRF/UBR 零调用，bit3 置或槽空调用；第一站对照 SND 同形、SPLxWSL0 走臂。
+  ② SPL/FPT 臂音频切片：解析器 FUN_6f33b210 全 .text E8 调用站恰 3（SPL/FPT 臂 0x6f764aa4／第一站／第二站）。
+    SPL/FPT 臂尾＝贴花节点 +0x35（5 字符）≠"NULL" 才送解析器（实参 (0,0)、EDX=装载记录）；节点由 FUN_6f762ef0
+    解析 Splats 数据库建，+0x35＝Sound 列（列解析器 FUN_6f766dc0：SplatData/SpawnData 列族→槽 0x74/0x78、
+    UberSplatData 列族→0x54/0x58）；miss 缺省节点 ext2="NULL"。语料：SplatData.slk Sound 列 {NULL 114, AWBS 13,
+    AWST 13, INIT 1}——带音 26 条全水面足迹族（AWBS→BigWaterStep/AWST→WaterStep）；SpawnData 无 Sound 列。
+    执行台：经真分派器 SPLxWSL0→AWBS→BigWaterStep、FPTxWSS0（门开）→AWST→WaterStep、门关/NULL/表外码/
+    节点未就绪各形到位；贴花音码首字 'A' 受类别门（F 需 bit4、A 需 bit7 置位、M/K 需 bit6）。
+  ⑤ 警报体 FUN_6f35a010（ecx=单位、edx=标签）：E8 调用站 17，标签三源＝xor edx,edx（仅 ping，12 站）＋
+    FUN_6f3255d0('ResearchComplete', 种族 0..4) 4 站＋单位能力虚槽 vt+0x34c 返回值 1 站（0x6f40a874）。
+    标签构建＝种族跳表→FUN_6f324ad0 版本化名解析（CustomSkin 域对象 0x6fbe5c6c；war3skins.txt：
+    ResearchComplete→{Generic,Human,NightElf,Orc,Undead}、PlaceBuilding→Default，无 Naga 映射）——非字符串拼接；
+    12-03『+种族后缀』读法勘误候选（FUN_6f33b330 ConstructingBuilding 同走 FUN_6f3255d0）。
+    bc20 控件归属：30 静态站宿主 7 个为帧类虚表项（RTTI：CGlueCheckBoxWar3 槽59、CCheckListBoxItem/
+    CMapPreferenceBoxItem/CScoreScreen 槽3、CChatMode/CEscMenu/CQuestMode 槽9），0x6f2c77b0/9f20/aa60/dce30＝
+    bnet ChatPanel 事件 case 臂（E-0118 case 0x35/31/30/2d），其余=对局/HUD 业务体——非同类对象，
+    『标签表未含控件类名（需 FDF 对合另刀）』前提改述。
+  ① AnimLookups 桶链第二节点（执行台练全）：宿主 0x6fbe6094 {虚表 0x6f989900［vt1=FUN_6f32c230 节点工厂,
+    ANIMSOUND 池 0x6fbe6314］, 键偏移 +0x10, MRU 链 +8, 桶基 +0x1c, 掩码 +0x24}；ctor FUN_6f316d20 掩码 -1 惰建；
+    GetOrAdd FUN_6f32d290＝惰建（4 桶）→保桶 FUN_6f32ffe0（链深>13 扩容 FUN_6f327470 新桶=2×(n+1)，上限
+    0x2000 桶）→节点头插（桶链+MRU 链）——装载器逐行无条件插入、不查重 ⇒ 查询 FUN_6f3329f0（第一栈参=哈希）
+    沿 +0xc 链找首柄 ⇒ 同桶异哈希靠 32 位完整哈希区分、重复码解析为链头＝末行（LIFO）。真档全量：613 行装入
+    扩容 11 次→0x1fff 上限 8192 桶、节点 613、最深链 11；612 码真查询返回＝走查链首同哈希节点；ALSD→
+    LavaSpawnSplit（首行 LightningShield 留链第二节点）。
+  ⑥（相邻面）声音选项位字 DAT_6fb694a4（文件镜像初值 0xffffffff＝全类别开；勘误候选：本班先前『初值 0x7f』
+    系邻字段 0x6fb694a0 错位误读）：写站恰 2＝FUN_6f3399d0（清掩码位）/FUN_6f339a60（置掩码位），调用方＝
+    包装 FUN_6f33d2c0（13 站）＋按位序清位 API FUN_6f3208a0（imm32 回调登记 2 站）；偏好变更分派体
+    FUN_6f023310 跳表：positional→0x1/environmental→0x2/music→0x200/sfx→0x8/ambient→0x400/movement→0x10/
+    unit→0x20——0x40/0x80 无任何偏好站＝初态 1 恒保持（E-0129 未决②收窄：位 0/1/2/4/9/10 与键对面闭合，
+    0x40/0x80 恒开；bit3 master/bit5 ConstructingBuilding 门另见 E-0129/12-03）。
+  语料补：spawn 目标模型 96 名 74 解析到 .mdx、13 带 SNDX（14 事件对象：DUDS/AEIM/AEID/AENA/AFSH/AGMT/
+    DELB/DHLB/DNBL/DULB）＝第二站语料到达面；612 码标签 606 码命中（590 独立标签全落 AnimSounds），
+    6 码标签不在任何 SoundInfo 表（AntiMagicshell/BlackStagFemaleDeath/IceTrollDeath/KoboldShovelerDeath/
+    SpiritOfVengeanceDeath/VengeanceDeath）。
+适用范围：静态字节＋真档语料＋合成/真档执行台（unicorn 指令语义器）；运行期听感与真设备输出归 TR-HARNESS。
