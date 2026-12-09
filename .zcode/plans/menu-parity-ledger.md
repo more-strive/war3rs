@@ -2736,3 +2736,12 @@
 - **验证（定向；全量未跑——纯取证窗零 crates/ 触碰）**：探针 --write 双跑同哈希；`evidence_index_format` 5/5（登记后实跑）。
 - **沿留（三项残余）**：`FUN_6f0475a0` 设备查询族语义（启动链域）＋真机 0/1 走向（归真机验证窗）；CMiscCustom `+4/+8` 清单写者（用户自定义字体注册体）；`FUN_6f701c20` 特例取值体。排除项＝「Custom 0..3」串族（调试性能面板键名表 cell 0x6fb68954 族）。
 - **登记**：本节＋任务记录 `menu-e0337-ev-20261209.md`＋e0337.md 增补节＋EVIDENCE E-0337 行尾 token＋TRACKS 台账末节索引（140→141）；共享档 BLOBFILE 自 HEAD=`91291ea7` 字节构造。零 REA 冷桥、零 War3.exe 启动/attach、零运行期探针、零 crates/ 触碰、零视觉判读/OCR。
+## 第 142 轮（2026-12-09，CONFIRM-DIALOG-TEXT-W 写码窗——用户回执「选择了分辨率，出现的按钮上面没有文字啊」（R140 包 `47530ac7…` 目测报障）：分辨率确认弹窗文字面修复；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零视觉判读）
+
+- **号位史**：开窗盘面末节第 140 轮（本窗预认 141）——并发取证窗 MENU-E0337-EV R141（`33fcd925`）保号在先，本窗顺延实取 **142**，出包接续顺延 **143**。
+- **根因定谳（读码＋发射链走查，零 job）**：runtime 确认弹窗渲染块（`cur==3` `confirm.open` 分支）只走图像 quads（`walk_screen_with_widgets_xy`＋`frame.append`），**从不对弹窗树出字**——弹窗五静态文字面（`OptionsConfirmTitleText/OptionsConfirmInfoText/OptionsTimeoutLabel/ConfirmOKButtonText/ConfirmCancelButtonText`，语料 `OptionsMenu.fdf` 691–760 行，本地化键 `OPTIONS_CONFIRM_*/KEY_OK/KEY_CANCEL` 编译期解析）零发射＝按钮底框可见而字不在（用户所见）。发射站本体与无锚按钮字帧父矩形回退（atlas.rs `solve_frame`）均在库（主屏按钮字面既有链）——缺口仅接线。
+- **落码**：确认弹窗块镜像 dialog 站形（`atlas://frizqt/dialog-page{k}` 先例）：`cdlg` 走查后 `page_base=cdlg.textures.len()`＋`emit_screen_text_quads_with_state_xy`（五静态面出字）＋字形页后推 `cdlg.textures`（缓存键 `atlas://frizqt/confirm-dialog-page{k}` 独立前缀防与主弹窗页混挂）＋`frame.append` 前完成 append 重映射按路径命缓存。**倒计时 VALUE 帧（`OptionsTimeoutValue` 无静态 Text）原版 SetText 站未取证＝零出字承载**（沿留登记）。随刀勘误＝R139 套件 `menu_popup_items_e0334` 顶层 fontraster 门内名导入（`AtlasGlyphProvider/TEXT_WRAP_SLACK_PX`）移入门内 mod——default 档 all-targets check 红（R139 检查口径漏 default 档，本笔修复）。
+- **验证（定向；全量未跑——多窗口令）**：新套件 `menu_confirm_dialog_text_e0315` **2/2**（S1 default 档＝四字串键解析非空且非键名回退＋五静态 Text 属性在场非键名；S2 fontraster 门＝出字帧数≥5＋五面逐帧字形 quad 落位〔按钮字面取父按钮矩形——无锚回退两侧语义对齐〕＋倒计时帧零出字承载）；`cargo check -p war3 --all-targets` EXIT=0（default 档含 R139 套件修复后）；rustfmt＝本刀 hunks 幂等（runtime 预存漂移 hunks 不整文件重排）；回归批读数见任务记录（同域定向）。
+- **沿留**：倒计时数字显示面（`OptionsTimeoutValue` 每秒 SetText——原版站未取证，E-0315 事实④只载内嵌计时器拆装与 case 提交/回滚；取证后消费）；按钮字帧矩形＝发射站父回退语义（layout 求解器矩形表无此帧——两侧求解器差异登记，非缺陷）。
+- **登记**：本节＋任务记录 `.zcode/plans/menu-confirm-dialog-text-20261209.md`＋TRACKS 台账末节索引菜单行（141→142）；EVIDENCE 零改动（纯查库消费）。零 REA job、零 War3.exe。出包接续＝第 143 轮。
+

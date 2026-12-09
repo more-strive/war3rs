@@ -3297,7 +3297,7 @@ impl MenuRuntime {
                                         let lookup = |key: &str| skin_resolver.resolve(key);
                                         let skin_cb: Option<&dyn Fn(&str) -> Option<String>> =
                                             Some(&lookup);
-                                        let cdlg = crate::render::walk_screen_with_widgets_xy(
+                                        let mut cdlg = crate::render::walk_screen_with_widgets_xy(
                                             &rt.mgr.arena,
                                             ctree,
                                             croot,
@@ -3314,6 +3314,52 @@ impl MenuRuntime {
                                             chain,
                                             gamedir,
                                         );
+                                        // 弹窗树文字发射（2026-12-09 用户报障「选择了分辨率，
+                                        // 出现的按钮上面没有文字」修复——此前本块只走图像 quads，
+                                        // 标题/说明/超时标签/确认/取消五静态文字面零发射＝按钮底框
+                                        // 可见而字不在）。站形＝屏文字站同源（dialog 站先例
+                                        // `atlas://frizqt/dialog-page{k}`）：page_base＝走查纹理数、
+                                        // 字形页后推进 cdlg.textures（缓存键独立前缀防与主弹窗页
+                                        // 混挂），append 重映射按路径命缓存。倒计时 VALUE 帧
+                                        // （OptionsTimeoutValue 无静态 Text）原版 SetText 站未取证
+                                        // ＝不实现（沿留登记），标签面静态文字在场。
+                                        #[cfg(feature = "fontraster")]
+                                        if let Some(f) = font.as_ref() {
+                                            let page_base = cdlg.textures.len() as u32;
+                                            let mut cprovider =
+                                                crate::render::AtlasGlyphProvider::new(
+                                                    f.cache, f.atlas, page_base,
+                                                )
+                                                .with_font_file(f.file);
+                                            if let Some(cjk) = f.cjk_cache {
+                                                cprovider = cprovider.with_cjk_cache(cjk);
+                                            }
+                                            let cemit =
+                                                crate::render::emit_screen_text_quads_with_state_xy(
+                                                    &rt.mgr.arena,
+                                                    ctree,
+                                                    croot,
+                                                    *host,
+                                                    ui_scale,
+                                                    super::MENU_Y_SCALE,
+                                                    &cprovider,
+                                                    None,
+                                                    None,
+                                                    &[],
+                                                    None,
+                                                );
+                                            cdlg.quads.extend(cemit.quads);
+                                            for (k, payload) in
+                                                cprovider.page_payloads().into_iter().enumerate()
+                                            {
+                                                let key = format!(
+                                                    "atlas://frizqt/confirm-dialog-page{k}"
+                                                );
+                                                dialog_cache.insert(key.clone(), payload);
+                                                cdlg.textures.push(key);
+                                                cdlg.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+                                            }
+                                        }
                                         frame.append(&cdlg, dialog_cache);
                                     }
                                 }

@@ -29,7 +29,6 @@ use war3::menuflow::options_widgets::{resolution_menu_item_font_height, OptionsW
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
 use war3::prefs::RuntimePreferences;
 use war3::render::frameui::layout_px_rects_with_widgets;
-use war3::render::{AtlasGlyphProvider, TEXT_WRAP_SLACK_PX};
 
 mod common;
 use common::sha256;
@@ -273,6 +272,7 @@ mod glyph {
     use std::cell::RefCell;
     use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
     use war3::render::frameui::MarkupVAlign;
+    use war3::render::{AtlasGlyphProvider, TEXT_WRAP_SLACK_PX};
 
     /// (MPQ 内路径, 字节数, sha256)——`font_cellplace_e0150` 同锚。
     type FontRow = (&'static str, usize, &'static str);
