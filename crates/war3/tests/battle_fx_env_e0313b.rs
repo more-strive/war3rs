@@ -381,8 +381,11 @@ fn e8_ubersplat_phase_advance_vectors() {
     }
 }
 
-/// 宿主链：集合推进 FUN_6f7426d0——按记录序遍历、完结记录下标压 ubersplat_free
-/// （E5 D2 已载同一张 LIFO 空闲表的弹出序与 DestroyUbersplat 入表序）。
+/// 宿主链：集合推进 FUN_6f7426d0——**逆序** `count-1..0` 遍历（E-0300 增补十五 §A.1／
+/// 增补十六 C8；2026-12-09 FHDECAL-W 按 E-0313 增补（FXENV-EV3）E13 翻面——原「按记录序
+/// 遍历」只对单条完结成立）、完结记录下标压 ubersplat_free（E5 D2 已载同一张 LIFO 空闲表
+/// 的弹出序与 DestroyUbersplat 入表序）。同帧多条完结的压尾序见
+/// `battle_fx_env_e0313e` V-E13-11。
 #[test]
 fn e8_ubersplat_collection_completion_reuse() {
     let mut mgr = ImageSplatManager::new();

@@ -206,6 +206,9 @@ pub struct UbersplatRecord {
 pub struct ImageSplatManager {
     pub images: Vec<ImageRecord>,
     pub ubersplats: Vec<UbersplatRecord>,
+    /// 贴花复用表（引擎 `[coll+0x14]` {+0x14 容量,+0x18 计数,+0x1c 数组}；**存槽号非指针**
+    /// ——E-0313 增补（FXENV-EV3）D 节定谳）：尾弹（create）／尾压（destroy、装填失败回推、
+    /// 逐帧完结）＝LIFO。
     pub ubersplat_free: Vec<usize>,
     pub ubersplat_table: UberSplatDataTable,
     /// 测试/宿主可注入的纹理装载失败名集合（含子串或精确路径失败）。
@@ -425,7 +428,11 @@ impl ImageSplatManager {
 
     // ===== 地面贴花 Ubersplat（D2） =====
 
-    /// `CreateUbersplat@0x6f1dee80 → FUN_6f76d800`。
+    /// `CreateUbersplat@0x6f1dee80 → FUN_6f76d800 → FUN_6f713ca0`（E-0313 增补（FXENV-EV3）
+    /// D 节 E13 ①②）：SLK 行缺失在触表前返 `-1`（0x6f76d82d `or eax,-1`，不占槽）；复用表
+    /// 非空 ⇒ **LIFO 尾弹**（0x6f713d37 `mov eax,[eax]`＝`[array+(count-1)*4]`、0x6f713d7c
+    /// 计数 −1），空则新槽 `idx=[coll+8]++`；装填（内建图像创建）失败 ⇒ 槽号回推表尾
+    /// （0x6f713e1d）并返 `-1`。句柄＝槽号。
     #[allow(clippy::too_many_arguments)]
     pub fn create_ubersplat(
         &mut self,
@@ -526,7 +533,10 @@ impl ImageSplatManager {
         self.ubersplats.get_mut(handle as usize)
     }
 
-    /// `DestroyUbersplat@0x6f1df7f0 → FUN_6f736910`（复刻双销别名怪癖）。
+    /// `DestroyUbersplat@0x6f1df7f0 → FUN_6f76f020 → FUN_6f736910`（E13 ③）：`h == -1` 直返
+    /// （0x6f76f020 `cmp ecx,-1; je`）、`h >= count` 无操作（0x6f73691a `cmp ebx,[esi+8]; jae`
+    /// 无符号比较）；`FUN_6f736350` 有图像则释放并置 `-1`；其后**无条件**压表尾
+    /// （0x6f73696d `mov [edx],ebx`）——复刻双销别名怪癖。
     pub fn destroy_ubersplat(&mut self, handle: i32) {
         if handle < 0 || (handle as usize) >= self.ubersplats.len() {
             return;
@@ -679,12 +689,20 @@ impl ImageSplatManager {
         true
     }
 
-    /// **集合宿主 `FUN_6f7426d0`**（引擎对象结构＝`[coll+8]` 计数／`[coll+0xc]` 数组，产品按
-    /// `Vec` 下标序遍历即等价）：逐记录 [`Self::advance_ubersplat`]；返 0 的完结记录下标压
-    /// [`Self::ubersplat_free`]——E5 D2 已载同一张 LIFO 空闲表的弹出序与 DestroyUbersplat
-    /// 的入表序，完结入表接到同体（后续创建复用该槽）。
+    /// **集合宿主 `FUN_6f7426d0(mgr=ecx, dt 值传参)`**（E-0313 增补（FXENV-EV3）D 节 E13 ④；
+    /// 遍历方向权威＝E-0300 增补十五 §A.1／增补十六 C8）：`ebx=[coll+8]` 计数取一次，
+    /// **逆序** `count-1..0` 遍历（`dec ebx` @0x6f7426ea → `ecx=[arr+ebx*4]` →
+    /// `call FUN_6f73ec80`；`test ebx,ebx; jne` @0x6f74276e 回环，下标 0 处理完止），逐记录
+    /// [`Self::advance_ubersplat`]；**返 0 的完结记录压当前下标 `ebx`**（0x6f742769
+    /// `mov [array+count*4],ebx`＋计数 +1＝存槽号非指针）到 [`Self::ubersplat_free`] 尾——
+    /// E5 D2 已载同一张 LIFO 空闲表的弹出序与 DestroyUbersplat 的入表序，完结入表接到
+    /// 同体（后续创建复用该槽）。
+    ///
+    /// **遍历方向即压尾序**：同帧多条完结时下标大者先压，其后创建按 LIFO 尾弹先复用
+    /// **下标小者**。EV2 E8 首落时的「`Vec` 下标序遍历即等价」只对单条完结成立，
+    /// 2026-12-09 FHDECAL-W 按 E-0300 在库证据（C8「计数逆序」）翻面为逆序。
     pub fn advance_ubersplats(&mut self, dt: f32) {
-        for idx in 0..self.ubersplats.len() {
+        for idx in (0..self.ubersplats.len()).rev() {
             if !self.advance_ubersplat(idx as i32, dt) {
                 self.ubersplat_free.push(idx);
             }
