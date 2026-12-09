@@ -444,7 +444,18 @@ pub struct FrameWalkNode {
     /// 槽 47（vt+0xbc）出参四值（`Some`＝返回非零，换入 param_1[6..10]；入参
     /// ＝槽 46 出参）。
     pub inner_rect: Option<[f32; 4]>,
-    /// 子链（显式输入；子实例=同一走查体 157 vt 共享——门序逐级重入）。
+    /// `[this+0xc]` bit1：本帧自身不作命中目标（hit-test 分发体尾自测门
+    /// `test byte [edi+0xc],2`，e0334 执行台对照：置位→0、清位→返帧）。两走查
+    /// （槽 9 容器走查／hit-test 分发）共用同一实例位域，此位只属 hit-test 面。
+    pub no_self_hit: bool,
+    /// 槽 48（vt+0xc0）出参（`Some`＝返回非零）：二维内容滚动偏移（CScrollFrame
+    /// `0x6f0a3d00` 唯一实装读 `[+0x168/+0x16c]`，余 156 类空桩——157 类普查
+    /// 单一源=[`crate::game_input::mouse_event::Slot48Kind`]）。hit-test 分发体
+    /// 翻转支坐标归一减元；槽 9 容器走查不用此槽（其翻转支槽 48 桩零写）。
+    pub scroll_offset: Option<(f32, f32)>,
+    /// 子链（显式输入；子实例=同一走查体 157 vt 共享——门序逐级重入）。两走查
+    /// 共用此序（引擎两走查子容器寻址分立：槽 9=[this+0x1c] 链表／hit-test=
+    /// [edi+0x18] 容器头——EV6 §A/EV4 §D 各自在档，产品 Vec＝子帧序显式输入）。
     pub children: Vec<FrameWalkNode>,
 }
 
@@ -455,6 +466,8 @@ impl Default for FrameWalkNode {
             flip_bit_c: false,
             boundary_rect: None,
             inner_rect: None,
+            no_self_hit: false,
+            scroll_offset: None,
             children: Vec::new(),
         }
     }
@@ -720,6 +733,18 @@ pub struct WorldEntryChain {
     /// UI 树逐帧走查状态（E-0313 EV6 §A；显式输入域——[`FrameWalkState`]，
     /// 缺省=约定投影。走查体与消费面=world_entry::frame_walk 分文件承载）。
     frame_walk: FrameWalkState,
+    /// 场景对象批量同步状态（E-0313 INPUT-FHDRV-EV2 C-EV2-1 帧宿主面——
+    /// [`SceneBatchSyncState`]，world_entry::scene_sync 分文件承载；槽 11 臂内
+    /// 站序 @0x6f36884c）。
+    scene_sync: SceneBatchSyncState,
+    /// 世界帧 hover 状态承载（E-0313 INPUT-FHDRV-EV2 C-EV2-2/3 帧宿主面——
+    /// [`WorldFrameHoverState`]，world_entry::hover 分文件承载；纯核单一源=
+    /// game_input::world_pick/modes）。
+    hover: WorldFrameHoverState,
+    /// 帧尾鼠标分发状态（E-0313 INPUT-FHDRV-EV2 C-EV2-4/5 帧宿主面——
+    /// [`FrameTailMouseState`]，world_entry::mouse_dispatch 分文件承载；
+    /// FUN_6f09be30 尾窗 0x6f09bf36/3b＋接管者 0x6fbb9d8c）。
+    frame_tail: FrameTailMouseState,
 }
 
 impl WorldEntryChain {
@@ -883,8 +908,19 @@ impl std::fmt::Debug for WorldEntryChain {
 mod commands;
 mod drive;
 mod frame_walk;
+mod hover;
+mod mouse_dispatch;
 mod phase;
+mod scene_sync;
 mod script;
 
 #[cfg(test)]
 mod tests;
+
+pub use crate::world_entry::hover::{HoverJournalEvent, WorldFrameHoverState};
+pub use crate::world_entry::mouse_dispatch::{
+    mouse_hit_walk, FrameTailEvent, FrameTailMouseState, MouseHitEvent,
+};
+pub use crate::world_entry::scene_sync::{
+    SceneBatchSyncState, SceneSyncEvent, SceneSyncKind, PENDING_CONSUMERS_RESIDUAL,
+};

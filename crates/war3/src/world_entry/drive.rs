@@ -45,6 +45,8 @@ impl WorldEntryChain {
             chain_join,
             state_tag_reading,
             frame_walk,
+            scene_sync,
+            frame_tail,
             session,
             unit_commands,
             unit_order_band,
@@ -172,6 +174,15 @@ impl WorldEntryChain {
                             dn.light.snapshot_18c = second;
                         }
                     }
+                    // ── 场景对象批量同步（E-0313 增补（INPUT-FHDRV-EV2）§A，
+                    // C-EV2-1 帧宿主面接线，2026-12-09 INPUT-FHDRV-W）──
+                    // 站 @0x6f36884c（slot11 臂内唯一 E8 → FUN_6f368e90）：灯槽
+                    // 写序（0x6f3687ff..0e）之后、环境推进（@0x6f368892 贴花→
+                    // 闪电）之前——EV4 E 地址序与 e0313j §1 主链定谳共同钉定。
+                    // 选圈贴地每帧同步归本链（与 slot10 输入拾取隔离）；slot104
+                    // 体内部与圈槽写＝render/selection_circle（SELREFRESH-W R143
+                    // 面，零触碰）——本站止于派发边界日志（scene_sync.rs）。
+                    scene_sync.run_batch();
                     // ⑬环境总推进（贴花→闪电）→ ⑭池₁ TextTag（EV4 E 地址序定谳：
                     // @0x6f368892 先于 @0x6f3688ba＝EV2 B 中段序勘误；advance_frame 单一源）。
                     // ⑧FUN_6f770670(&A,&B,5.0f)＝[+0x38c] 门站（门写方未逐）不接线＝登记。
@@ -181,6 +192,18 @@ impl WorldEntryChain {
                 ticks.consumers.idle_ui.idle_secs_238 = 0.0;
             };
             frame_walk.run(&mut arm);
+            // ── 帧尾 hit-test 分发（E-0313 增补（FHDRV-EV4）§D 尾窗＋INPUT-FHDRV-EV2
+            // C-EV2-4/5 帧宿主面接线，2026-12-09 INPUT-FHDRV-W）──层回调
+            // FUN_6f09be30 尾窗（0x6f09bf36 `push 0x6fb66308` → 0x6f09bf3b
+            // `call FUN_6f0996e0`，ecx=根）→返值 test→接管者 `[0x6fbb9d8c]`
+            // 切换/清零（0x6f09bf44/4e/65/6b；通知对 slot34/35=日志记录零伪造
+            // 调用）。上游锚补全＝EV4 §E「根槽 9 派发站 0x6f09bf29 之后的
+            // hit-test 分发臂」。逐节点点测谓词＝显式输入
+            // （frame_tail_state().set_point_test；缺省恒 miss）；头窗（帧率门
+            // 0x6fb662e4/帧数据/种子拷）不造＝沿留（EV6 §D.1 产品直接入体先例；
+            // 生产链 FUN_6f175550→层回调＝呈现线已档面）。体级转录与边界见
+            // mouse_dispatch.rs 模块头。
+            frame_tail.frame_tail_dispatch(&frame_walk.root);
         }
         // 预算支帧尾（FUN_6f310c80 归零→FUN_6f30b460）：草稿写回持久源
         // **先于**观察者排空——Save 臂本帧新布防的预算不被本帧草稿覆盖

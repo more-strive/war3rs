@@ -82,6 +82,9 @@ impl WorldEntryChain {
             chain_join: None,
             state_tag_reading: None,
             frame_walk: FrameWalkState::default(),
+            scene_sync: SceneBatchSyncState::default(),
+            hover: WorldFrameHoverState::default(),
+            frame_tail: FrameTailMouseState::default(),
         }
     }
 

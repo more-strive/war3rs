@@ -44,13 +44,16 @@ use std::path::{Path, PathBuf};
 mod common;
 
 use war3::frame_driver::{FrameDriver, FrameInput};
+use war3::game_input::mouse_event::CMouseEvent;
+use war3::game_input::world_pick::{HoveredEntity, PickEntityKind, WorldPickInput};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::tick_runtime::{JournalOp, WorldTickHost};
 use war3::world_entry::{
-    FrameBlocked, FrameWalkEvent, FrameWalkNode, WorldEntryChain, WALKER_ROOT_FLAGS_CONVENTION,
-    WALKER_VT_SHARED_INSTALL_COUNT, WALK_FLAG_GATE_A, WALK_FLAG_GATE_B, WALK_FLAG_LATCH,
-    WALK_FLAG_STATE_MASK,
+    mouse_hit_walk, FrameBlocked, FrameTailEvent, FrameTailMouseState, FrameWalkEvent,
+    FrameWalkNode, HoverJournalEvent, MouseHitEvent, SceneSyncEvent, SceneSyncKind,
+    WorldEntryChain, WALKER_ROOT_FLAGS_CONVENTION, WALKER_VT_SHARED_INSTALL_COUNT,
+    WALK_FLAG_GATE_A, WALK_FLAG_GATE_B, WALK_FLAG_LATCH, WALK_FLAG_STATE_MASK,
 };
 use war3::world_runtime::fx_env::daynight::{
     LightColormapObject, LightDomainConfig, LightSlotCallback, LightSlotHost, LightSlotRecord,
@@ -1633,4 +1636,756 @@ fn walk_container_evidence_anchors_parse_from_library() {
     ] {
         assert!(s2.contains(frag), "EV2 摘要锚缺失（{why}）：{frag}");
     }
+}
+
+// ─────────────────────────
+// 面十八~廿二（E-0313 增补（INPUT-FHDRV-EV2）C-EV2-1..C-EV2-5 帧宿主面消费；
+// 2026-12-09 INPUT-FHDRV-W 窗）：e0313j 摘要机械锚钉＋批同步/hover/帧树分发/
+// 帧尾接管者四契约行为与接线。验收向量=e0313j 摘要 95/95（纯核与常量单一源=
+// game_input，本套件只对拍帧宿主承载与站序）。
+// ─────────────────────────
+
+/// EV2j（INPUT-FHDRV-EV2）静态摘要身份钉（纯 LF；2026-12-08 双跑同哈希，
+/// 开工盘面实测全 LF 同值）。
+const EV2J_SUMMARY_SHA: &str = "c992dfde4b417db87e1254ad4800ec96f59f1c5b870716c16e8ddd8dbc070804";
+
+/// 面十八：e0313j 摘要机械锚（§1 slot104 站分拣/4CC getter/体界/圈槽域；
+/// §2 FUN_6f210b30 与四事件类；§3 slot46/48 普查与 0.5f 勘正；§4 镜像域
+/// 13 字段；§5 尾段值域——预期值全机械解析自在库证据，不手抄）。
+#[test]
+fn ev2j_evidence_anchors_parse_from_library() {
+    let raw = read_ev("evidence/summaries/e0313j-fhdrv-ev2-static.txt");
+    assert_eq!(
+        hex(&common::sha256(&raw)),
+        EV2J_SUMMARY_SHA,
+        "EV2j 摘要 sha（LF）"
+    );
+    let s = String::from_utf8(raw).expect("EV2j 摘要 utf-8");
+
+    // §1 slot104 全 .text 恰 10 站分拣行（计数机械解析）。
+    let line = s
+        .lines()
+        .find(|l| l.contains("（slot104）恰 10 站"))
+        .expect("§1 slot104 分拣头行");
+    assert!(
+        line.contains("全 .text call/jmp [reg+0x1a0]"),
+        "分拣谓词行：{line}"
+    );
+    // slot96 恰 41 站行。
+    let line96 = s
+        .lines()
+        .find(|l| l.contains("（slot96）恰 41 站"))
+        .expect("§1 slot96 分拣头行");
+    assert!(
+        line96.contains("39 站为 10 栈参"),
+        "SetPosition 主面：{line96}"
+    );
+    // 主链站行（slot11 臂内唯一 E8 → FUN_6f368e90 → 三队列迭代 → slot104）。
+    for (frag, why) in [
+        (
+            "CWorldFrameWar3::slot11 FUN_6f368480 (vt 0x6f98dcd0[11]@0x6f98dcfc)",
+            "slot11 身份行",
+        ),
+        ("0x6f36884c", "slot11 臂内唯一 E8 站"),
+        (
+            "0x6f3691db 0x6f36f2c0 -> @0x6f36f2c3 FUN_6f370920 -> @0x6f370a65",
+            "Unit 队迭代站链",
+        ),
+        (
+            "0x6f3691fe 0x6f362900 -> @0x6f362903 FUN_6f36f950 -> @0x6f36fc69",
+            "Destr 队迭代站链",
+        ),
+        (
+            "0x6f36924e 0x6f366d60 -> @0x6f366d63 FUN_6f370160 -> @0x6f37026b",
+            "Item 队迭代站链",
+        ),
+        ("0x6f358580 -> 0x6f361590", "Unit 事件/位置旁路链"),
+        ("0x6f3584e0 -> 0x6f3613d0", "Destr 旁路链"),
+        ("0x6f358520 -> 0x6f361510", "Item 旁路链"),
+    ] {
+        assert!(s.contains(frag), "§1 主链锚缺失（{why}）：{frag}");
+    }
+    // 五路 4CC getter 五行——产品三已证类型锚与摘要对拍（残沿两 getter
+    // PIE+/hgw+ 只核行在，不配对队列）。
+    for (getter, fourcc, label) in [
+        (0x6f6a4440u32, 0x2b773364u32, "CDestructable"),
+        (0x6f667470, 0x2b773375, "CUnit"),
+        (0x6f63a8d0, 0x6974656d, "CItem"),
+        (0x6f6bb1a0, 0x2b454950, "PIE+"),
+        (0x6f6bd090, 0x2b776768, "CGhostImage"),
+    ] {
+        let needle = format!("4CC getter 0x{getter:x} -> 0x{fourcc:x}");
+        assert!(s.contains(&needle), "§1 getter 行缺失（{label}）：{needle}");
+    }
+    assert_eq!(SceneSyncKind::Unit.getter(), 0x6f667470);
+    assert_eq!(SceneSyncKind::Unit.fourcc(), 0x2b773375);
+    assert_eq!(SceneSyncKind::Destructable.getter(), 0x6f6a4440);
+    assert_eq!(SceneSyncKind::Destructable.fourcc(), 0x2b773364);
+    assert_eq!(SceneSyncKind::Item.getter(), 0x6f63a8d0);
+    assert_eq!(SceneSyncKind::Item.fourcc(), 0x6974656d);
+    // 体界四行（字节数机械在档）与圈槽域行。
+    for (frag, why) in [
+        (
+            "FUN_6f637630 = [0x6f637630, 0x6f63766a) 58 B",
+            "CSelectable::slot96 体界",
+        ),
+        (
+            "FUN_6f637730 = [0x6f637730, 0x6f6377fd) 205 B",
+            "共享 slot104 体界",
+        ),
+        (
+            "FUN_6f67a920 = [0x6f67a920, 0x6f67ab54) 564 B",
+            "CUnit::slot96 体界",
+        ),
+        (
+            "FUN_6f680050 = [0x6f680050, 0x6f680219) 457 B",
+            "CUnit::slot104 体界",
+        ),
+        ("+0x44/+0x278/+0x48 三圈槽", "CUnit::slot104 圈槽域"),
+        ("+0x44/+0x48 双圈槽", "共享 slot104 圈槽域"),
+    ] {
+        assert!(s.contains(frag), "§1 体界/圈槽锚缺失（{why}）：{frag}");
+    }
+    assert_eq!(SceneSyncKind::Unit.slot104_body(), 0x6f68_0050);
+    assert_eq!(SceneSyncKind::Item.slot104_body(), 0x6f63_7730);
+    assert_eq!(SceneSyncKind::Destructable.slot104_body(), 0x6f63_7730);
+
+    // §2 FUN_6f210b30 体级与四事件类 RTTI。
+    for (frag, why) in [
+        ("FUN_6f210b30（127 B）体级定谳", "OnTrack 勘正行"),
+        ("0x6f222712 (CTrackable::slot3", "接收侧唯一二站"),
+        ("0x80208", "EVENT_GAME_TRACKABLE_TRACK"),
+        (".?AVCGhostSpriteClickEvent@@", "0x1a0065 类"),
+        (".?AVCSpriteTrackEvent@@", "0x1a0066 类"),
+        (".?AVCGhostSpriteTrackEvent@@", "0x1a0067 类"),
+        (".?AVCTrackableTrackEvent@@", "0x1a006a 类"),
+        (
+            "CSelectMode@@ (vt=0x6f98e0ec, 11 槽) slot9 (+0x24)",
+            "读取方定谳",
+        ),
+    ] {
+        assert!(s.contains(frag), "§2 锚缺失（{why}）：{frag}");
+    }
+
+    // §3 slot46/48 普查与 0.5f 勘正行。
+    for (frag, why) in [
+        ("slot46 (+0xb8) 恰 4 种实现", "slot46 普查行"),
+        ("slot48 (+0xc0) 恰 2 种实现", "slot48 普查行"),
+        ("＝ IEEE f32 0.5f", "CMouseEvent 初值勘正（推翻 R188 1.0f）"),
+        (
+            "[0x6f0a3d00, 0x6f0a3d20) 无 int3",
+            "CScrollFrame::slot48 体界",
+        ),
+    ] {
+        assert!(s.contains(frag), "§3 锚缺失（{why}）：{frag}");
+    }
+
+    // §4 镜像域 13 字段与全 .text 恰 8 处引用。
+    for (frag, why) in [
+        ("恰 8 处引用", "镜像域引用总数行"),
+        ("+0x24 (0x6fb6632c) init=0x3f000000  ui_x", "ui_x 字段行"),
+        ("+0x28 (0x6fb66330) init=0x3f000000  ui_y", "ui_y 字段行"),
+        (
+            "+0x08 (0x6fb66310) init=0xffffffff  event_id",
+            "event_id 初值行",
+        ),
+        ("唯一写方＝FUN_6f09bc10", "ca 臂唯一写方行"),
+        ("唯一读传址＝FUN_6f09be30 @0x6f09bf36", "尾窗唯一读传址行"),
+    ] {
+        assert!(s.contains(frag), "§4 锚缺失（{why}）：{frag}");
+    }
+
+    // §5 尾段值域与四路径。
+    for (frag, why) in [
+        ("值域严格 {0, 1, 2}，无 3", "尾段字节钉定谳行"),
+        ("0x6f366805 ecx==0 时 `lea eax,[ecx+1]` 返 1", "路径③行"),
+        ("0x6f366812 ecx!=0 时 `cmovne eax,2` 返 2", "路径④行"),
+        ("result == 1 (@0x6f36f07d) ＝ SpriteHit", "三分支业务名行"),
+        ("result == 2 (@0x6f36f06a) ＝ TerrainHit", "三分支业务名行"),
+        ("else / 0    (@0x6f36ef20) ＝ NoHit", "三分支业务名行"),
+    ] {
+        assert!(s.contains(frag), "§5 锚缺失（{why}）：{frag}");
+    }
+}
+
+/// 帧宿主域三契约公共装配（Booty Bay 会话＋开跑门＋空车道＋信用供给）。
+fn mk_live_chain(tag: &str) -> (WorldEntryChain, FullHost) {
+    let mut chain = mk_chain(tag);
+    let mut host = FullHost {
+        consumer_gates: true,
+    };
+    chain.begin_world(&mut host, true, 0xaa, 0xbb).unwrap();
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+    install_empty_lane(&mut chain);
+    chain.world_mut().session.records[0].cmd_buffer_0284 = 25;
+    (chain, host)
+}
+
+/// 面十九：C-EV2-1 批量同步——收集（getter 锚日志）→帧驱动→队列迭代序
+/// （Unit→Destr→Item，e0313j §1 站链逐项入日志）→清零→残沿三路只计数；
+/// 旁路即时派发不排队。
+#[test]
+fn scene_batch_sync_order_clear_and_bypass() {
+    let (mut chain, mut host) = mk_live_chain("ssync");
+
+    // 显式收集（引擎侧填充面）：Unit×2/Destr×1/Item×1＋残沿×1＋旁路×1。
+    {
+        let ss = chain.scene_sync_state();
+        ss.queue_push(SceneSyncKind::Unit, 11);
+        ss.queue_push(SceneSyncKind::Unit, 12);
+        ss.queue_push(SceneSyncKind::Destructable, 21);
+        ss.queue_push(SceneSyncKind::Item, 31);
+        ss.queue_residual(0, 41);
+        ss.bypass_sync(SceneSyncKind::Unit, 99);
+    }
+    // 收集期日志（入队 getter 锚逐条）。
+    let col = chain.scene_sync_state().take_collection_log();
+    assert_eq!(col.len(), 6, "收集期＝4 入队+1 残沿+1 旁路");
+    assert!(
+        matches!(
+            &col[0],
+            SceneSyncEvent::Collected {
+                getter: 0x6f667470,
+                fourcc: 0x2b773375,
+                queue_data_off: 0x5a4,
+                handle: 11,
+            }
+        ),
+        "Unit 收集行 getter/4CC/队列域：{:?}",
+        col[0]
+    );
+    assert!(matches!(
+        &col[4],
+        SceneSyncEvent::ResidualCollected {
+            queue_data_off: 0x5d4,
+            handle: 41,
+        }
+    ));
+    assert!(matches!(
+        &col[5],
+        SceneSyncEvent::BypassDispatch {
+            kind: SceneSyncKind::Unit,
+            handle: 99,
+            bypass_chain: [0x6f358580, 0x6f361590],
+            bypass_call_site: 0x6f361649,
+            ..
+        }
+    ));
+
+    // 帧驱动：臂内 run_batch（站 @0x6f36884c；与 fx 推进同臂——fx 环境推进
+    // 亦发生＝臂序结构面）。
+    chain.frame(&mut host, 30).expect("帧 1");
+    let j = chain.scene_sync_journal();
+    assert!(
+        matches!(j[0], SceneSyncEvent::BatchStarted),
+        "批同步首行：{:?}",
+        j[0]
+    );
+    // 引擎迭代序 Unit→Destr→Item（已证三队列站链逐项对拍）。
+    let expect: [(&SceneSyncKind, u32); 4] = [
+        (&SceneSyncKind::Unit, 11),
+        (&SceneSyncKind::Unit, 12),
+        (&SceneSyncKind::Destructable, 21),
+        (&SceneSyncKind::Item, 31),
+    ];
+    for (i, (kind, handle)) in expect.iter().enumerate() {
+        let e = &j[1 + i];
+        match e {
+            SceneSyncEvent::Slot104Dispatch {
+                kind: k,
+                handle: h,
+                iter_site,
+                iter_wrapper,
+                sync_body,
+                slot104_site,
+                slot104_body,
+            } => {
+                assert_eq!(k, *kind, "迭代序[{i}]");
+                assert_eq!(h, handle);
+                assert_eq!(*iter_site, kind.iter_site(), "迭代站[{i}]");
+                assert_eq!(*iter_wrapper, kind.iter_wrapper());
+                assert_eq!(*sync_body, kind.sync_body());
+                assert_eq!(*slot104_site, kind.slot104_site(), "slot104 调用站[{i}]");
+                assert_eq!(*slot104_body, kind.slot104_body());
+            }
+            other => panic!("日志[{i}] 应为 slot104 派发，得 {other:?}"),
+        }
+    }
+    // 残沿三路计数申报（0x5d4=1、0x5e4/0x5f4=0；消费体锚随行）。
+    assert!(
+        matches!(
+            &j[5],
+            SceneSyncEvent::ResidualQueueSkipped {
+                queue_data_off: 0x5d4,
+                count: 1,
+                consumer: 0x6f361f80,
+            }
+        ),
+        "残沿[0]：{:?}",
+        j[5]
+    );
+    assert!(matches!(
+        &j[6],
+        SceneSyncEvent::ResidualQueueSkipped {
+            queue_data_off: 0x5e4,
+            count: 0,
+            ..
+        }
+    ));
+    assert!(matches!(
+        &j[7],
+        SceneSyncEvent::ResidualQueueSkipped {
+            queue_data_off: 0x5f4,
+            count: 0,
+            ..
+        }
+    ));
+    assert!(
+        matches!(j[8], SceneSyncEvent::QueuesCleared),
+        "清零收尾：{:?}",
+        j[8]
+    );
+    assert_eq!(j.len(), 9);
+
+    // 帧 2：队列已清零（循环完毕清零语义）——空批只余骨架行。
+    chain.frame(&mut host, 60).expect("帧 2");
+    let j2 = chain.scene_sync_journal();
+    assert_eq!(j2.len(), 5, "空批＝BatchStarted+残沿×3+QueuesCleared");
+    assert!(matches!(j2[0], SceneSyncEvent::BatchStarted));
+    assert!(matches!(j2[4], SceneSyncEvent::QueuesCleared));
+}
+
+/// 面二十：C-EV2-2/3 hover 状态承载——CGameUI ctor 初始注册（CSelectMode）→
+/// 步进发射/投递序（先离场后入场=纯核保证）→CTargetMode 兼置静默门→门翻转
+/// 后 NoHit 静默清旧→Trackable OnTrack 门序→退栈对称注销。
+#[test]
+fn hover_state_machine_and_mode_symmetry() {
+    let (mut chain, _host) = mk_live_chain("hover");
+
+    // CGameUI ctor 站转录（0x6f34b6af/ca）：为 CSelectMode 注册对称对
+    // （wf_f1c0=0 → 清旧支+尾部重拾取，e0313j §2 全序）。
+    chain.hover_install_default_select_mode(0);
+    // CSelectMode slot9 激活序（e0313j §2 全序，wf_f1c0=0 门）：注册对称对→
+    // FUN_6f36c240 清旧（空 hover=仅 HoverCleared 行）→尾部 FUN_6f36f210 重拾取。
+    let j = chain.hover_journal();
+    assert!(
+        matches!(
+            &j[0],
+            HoverJournalEvent::ModeRegistered {
+                mode: "CSelectMode",
+                activate: true
+            }
+        ),
+        "初始注册行：{:?}",
+        j.first()
+    );
+    assert_eq!(&j[1], &HoverJournalEvent::HoverCleared, "门零支清旧行");
+    assert_eq!(
+        &j[2],
+        &HoverJournalEvent::RepickRequested,
+        "激活尾部重拾取行"
+    );
+    assert_eq!(j.len(), 3);
+
+    // 步进①：SpriteHit 普通实体 → 0x1a0066 入场，投递 CSelectMode handler。
+    let u1 = HoveredEntity {
+        handle: 7,
+        kind: PickEntityKind::Sprite,
+    };
+    let out = chain
+        .hover_state()
+        .pick_step(WorldPickInput::SpriteHit(u1), false);
+    assert_eq!(out.ret, 1);
+    assert_eq!(out.emits.len(), 1, "首入=单入场");
+    let j = chain.hover_journal();
+    assert!(
+        matches!(
+            j.last(),
+            Some(HoverJournalEvent::Delivered {
+                tag: 0x1a_0066,
+                handler: 0x6f37_75c0,
+            })
+        ),
+        "投递锚=CSelectMode slot3 跳表 sprite handler：{:?}",
+        j.last()
+    );
+
+    // 步进②：切 ghost 实体（0x1a0067）→先离场（0x1a0066）后入场（0x1a0067）。
+    let g1 = HoveredEntity {
+        handle: 8,
+        kind: PickEntityKind::GhostImage,
+    };
+    let out2 = chain
+        .hover_state()
+        .pick_step(WorldPickInput::SpriteHit(g1), false);
+    assert_eq!(out2.emits.len(), 2);
+    // 步进②日志：Emitted 尾序＝先离场（0x1a0066，u1）→后入场（0x1a0067，
+    // g1）；Delivered 逐 emit 追加（最后=ghost handler 0x6f375a60）。
+    let emitted_tail: Vec<&HoverJournalEvent> = chain
+        .hover_journal()
+        .iter()
+        .filter(|e| matches!(e, HoverJournalEvent::Emitted(_)))
+        .collect();
+    let m = emitted_tail.len();
+    assert!(m >= 2, "发射行不足：{m}");
+    assert!(
+        matches!(
+            emitted_tail[m - 2],
+            HoverJournalEvent::Emitted(war3::game_input::world_pick::HoverEmit::WorldFrameFire {
+                tag: 0x1a_0066,
+                entity,
+                enter: false,
+            }) if *entity == u1
+        ),
+        "先离场：{:?}",
+        emitted_tail[m - 2]
+    );
+    assert!(
+        matches!(
+            emitted_tail[m - 1],
+            HoverJournalEvent::Emitted(war3::game_input::world_pick::HoverEmit::WorldFrameFire {
+                tag: 0x1a_0067,
+                enter: true,
+                ..
+            })
+        ),
+        "后入场：{:?}",
+        emitted_tail[m - 1]
+    );
+    assert!(
+        matches!(
+            chain.hover_journal().last(),
+            Some(HoverJournalEvent::Delivered {
+                tag: 0x1a_0067,
+                handler: 0x6f37_5a60,
+            })
+        ),
+        "投递锚=ghost handler：{:?}",
+        chain.hover_journal().last()
+    );
+
+    // CTargetMode 激活（对称注册＋兼置 [wf+0x1c4]=1 → 静默门同址投影）。
+    chain.hover_state().mode_deactivate(0);
+    chain.hover_state().mode_activate(1, 0);
+    assert!(
+        chain
+            .hover_journal()
+            .contains(&HoverJournalEvent::SilentGateSet),
+        "CTargetMode 兼置静默门行缺失"
+    );
+    // 门翻转后 NoHit：静默清旧（无离场发射）且门复位。
+    let out3 = chain.hover_state().pick_step(WorldPickInput::NoHit, false);
+    assert_eq!(out3.ret, 0);
+    assert!(out3.emits.is_empty(), "门翻转后首次 NoHit 不重发离场");
+
+    // Trackable 命中＋已订阅 → 0x1a006a → OnTrack fired 0x80208（先重入门）。
+    let t1 = HoveredEntity {
+        handle: 9,
+        kind: PickEntityKind::Trackable,
+    };
+    let out4 = chain
+        .hover_state()
+        .pick_step(WorldPickInput::SpriteHit(t1), true);
+    assert_eq!(out4.emits.len(), 1);
+    assert!(matches!(
+        &out4.emits[0],
+        war3::game_input::world_pick::HoverEmit::TrackableOnTrack {
+            tag: 0x1a_006a,
+            entity: t1,
+            enter: true,
+            fired: Some(war3::game_input::world_pick::TrackableFireEvent {
+                event_id: 0x0008_0208,
+                ..
+            }),
+        }
+    ));
+    // 投递锚=CTrackable::slot3 接收侧（vt 0x6f971318）。
+    assert!(matches!(
+        chain.hover_journal().last(),
+        Some(HoverJournalEvent::Delivered {
+            tag: 0x1a_006a,
+            handler: 0x6f97_1318,
+        })
+    ));
+
+    // 退栈对称注销。
+    chain.hover_state().mode_deactivate(1);
+    assert!(
+        matches!(
+            chain.hover_journal().last(),
+            Some(HoverJournalEvent::ModeRegistered {
+                mode: "CTargetMode",
+                activate: false,
+            })
+        ),
+        "注销行：{:?}",
+        chain.hover_journal().last()
+    );
+}
+
+/// 面廿一：C-EV2-4 帧树 hit-test 分发体（FUN_6f0996e0 站级转录）——门 &3、
+/// 翻转支 slot48/slot46 坐标归一（0.5f 初值→变换对象）、子链 cmove 实参、
+/// 尾自测 bit1/翻转跳过、命中路径与早退。
+#[test]
+fn mouse_hit_walk_transform_and_selftest() {
+    // 事件=镜像域位形（event_id=-1 初值＋显式坐标 13/28）。
+    let mut ev = CMouseEvent::new_default();
+    assert_eq!(ev.event_id, 0xffff_ffff, "镜像初值位型");
+    assert_eq!(ev.ui_x.to_bits(), 0x3f00_0000, "0.5f 勘正位型");
+    ev.ui_x = 13.0;
+    ev.ui_y = 28.0;
+
+    // 树：根（缺省旗=0x2C，&3==0 门开）→子 A（翻转支：slot48=(10,20)、
+    // slot46 帧数据序 [y0=5, x0=1, ·, ·]）→孙 B（尾自测命中点）。
+    fn hit_tree() -> FrameWalkNode {
+        let mut root = FrameWalkNode::default();
+        let mut child_a = FrameWalkNode::default();
+        child_a.flip_bit_c = true;
+        child_a.scroll_offset = Some((10.0, 20.0));
+        child_a.boundary_rect = Some([5.0, 1.0, 0.0, 0.0]);
+        child_a.children = vec![FrameWalkNode::default()];
+        root.children = vec![child_a];
+        root
+    }
+
+    // 跑 A（站① miss 面）：谓词首判（站①）未命中、次判（孙尾自测）命中。
+    let mut calls = 0usize;
+    let mut seen: Vec<(f32, f32)> = Vec::new();
+    let (hit, events) = mouse_hit_walk(&hit_tree(), &ev, &mut |_node, e| {
+        calls += 1;
+        seen.push((e.ui_x, e.ui_y));
+        calls >= 2
+    });
+    assert_eq!(
+        hit.as_deref(),
+        Some(&[0usize, 0usize][..]),
+        "命中路径=根→A→B"
+    );
+    // 谓词事件序：站①=原事件（13,28）；孙尾自测=变换对象（cmove 字面——
+    // 站① miss 时未归一＝默认 0.5f 坐标，EV4 §D 字面沿留注记）。
+    assert_eq!(seen.len(), 2);
+    assert_eq!(seen[0], (13.0, 28.0), "站①恒原事件");
+    assert_eq!(
+        seen[1].0.to_bits(),
+        0x3f00_0000,
+        "站① miss→变换对象默认 x=0.5f"
+    );
+    assert_eq!(
+        seen[1].1.to_bits(),
+        0x3f00_0000,
+        "站① miss→变换对象默认 y=0.5f"
+    );
+    // 站序：子链派发→翻转自测块（slot48 出参＋站① miss）→孙派发（cmove
+    // 翻转≠0 传变换对象）→孙尾自测命中＝早退（根尾自测未达）。
+    assert_eq!(events.len(), 5);
+    assert!(matches!(
+        &events[0],
+        MouseHitEvent::ChildDispatched {
+            depth: 1,
+            index: 0,
+            used_transform: false
+        }
+    ));
+    assert!(matches!(
+        &events[1],
+        MouseHitEvent::FlipSelfTestEntered {
+            scroll: Some((10.0, 20.0)),
+            self_test_hit: false,
+        }
+    ));
+    assert!(matches!(&events[2], MouseHitEvent::FlipSelfTestMissed));
+    assert!(matches!(
+        &events[3],
+        MouseHitEvent::ChildDispatched {
+            depth: 2,
+            index: 0,
+            used_transform: true
+        }
+    ));
+    assert!(matches!(events[4], MouseHitEvent::Hit));
+
+    // 跑 B（站①命中面）：谓词恒真——站①收原事件、变换归一落账、孙收变换
+    // 事件；孙命中即整树早退（根尾自测未达）。
+    let mut seen2: Vec<(f32, f32)> = Vec::new();
+    let (hit2, events2) = mouse_hit_walk(&hit_tree(), &ev, &mut |_node, e| {
+        seen2.push((e.ui_x, e.ui_y));
+        true
+    });
+    assert_eq!(hit2.as_deref(), Some(&[0usize, 0usize][..]), "孙命中早退");
+    assert_eq!(seen2.len(), 2);
+    assert_eq!(seen2[0], (13.0, 28.0), "站①原事件");
+    assert_eq!(
+        seen2[1],
+        (2.0, 3.0),
+        "变换事件 x'=max(13−1,0)−10=2 y'=max(28−5,0)−20=3"
+    );
+    let pos = events2
+        .iter()
+        .position(|e| matches!(e, MouseHitEvent::LocalTransformBuilt))
+        .expect("变换构建行在");
+    assert!(matches!(
+        &events2[pos - 1],
+        MouseHitEvent::FlipSelfTestEntered {
+            self_test_hit: true,
+            ..
+        }
+    ));
+    assert!(
+        matches!(
+            &events2[pos + 1],
+            MouseHitEvent::CoordNormalized { x, y }
+                if x.to_bits() == 2.0f32.to_bits() && y.to_bits() == 3.0f32.to_bits()
+        ),
+        "归一落账 x'=2 y'=3：{:?}",
+        events2[pos + 1]
+    );
+    assert!(matches!(events2.last(), Some(MouseHitEvent::Hit)));
+
+    // 跑 C（根自身命中）：单节点树、谓词恒真——无子链→根尾自测（恒原
+    // 事件）命中＝空路径。
+    let mut solo = FrameWalkNode::default();
+    solo.children = Vec::new();
+    let mut seen3: Vec<(f32, f32)> = Vec::new();
+    let (hit3, events3) = mouse_hit_walk(&solo, &ev, &mut |_node, e| {
+        seen3.push((e.ui_x, e.ui_y));
+        true
+    });
+    assert_eq!(hit3, Some(Vec::new()), "根命中=空路径");
+    assert_eq!(seen3, vec![(13.0, 28.0)], "尾自测恒原事件（[ebp-0x50]）");
+    assert_eq!(events3, vec![MouseHitEvent::Hit]);
+
+    // 门关：&3≠0 → WalkGateClosed 未命中。
+    let mut gated = FrameWalkNode::default();
+    gated.flags_b0 = WALK_FLAG_STATE_MASK; // bit0 置位＝&3≠0。
+    let (hit4, events4) = mouse_hit_walk(&gated, &ev, &mut |_, _| true);
+    assert_eq!(hit4, None);
+    assert_eq!(events4, vec![MouseHitEvent::WalkGateClosed]);
+
+    // bit1 尾自测跳过（e0334 执行台对照：置位→0、清位→返帧）。
+    let mut nobit = FrameWalkNode::default();
+    nobit.no_self_hit = true;
+    let (hit5, events5) = mouse_hit_walk(&nobit, &ev, &mut |_, _| true);
+    assert_eq!(hit5, None);
+    assert!(
+        matches!(
+            events5.last(),
+            Some(MouseHitEvent::TailSelfTestSkipped {
+                bit1: true,
+                flip: false
+            })
+        ),
+        "bit1 跳过行：{:?}",
+        events5.last()
+    );
+
+    // 翻转帧自身不出尾自测（ebx≠0 跳过；站① miss→出块→无子链→尾跳过）。
+    let mut flipped = FrameWalkNode::default();
+    flipped.flip_bit_c = true;
+    let (hit6, events6) = mouse_hit_walk(&flipped, &ev, &mut |_, _| false);
+    assert_eq!(hit6, None);
+    assert!(
+        matches!(
+            events6.last(),
+            Some(MouseHitEvent::TailSelfTestSkipped {
+                bit1: false,
+                flip: true
+            })
+        ),
+        "翻转跳过行：{:?}",
+        events6.last()
+    );
+}
+
+/// 面廿二：C-EV2-5 帧尾分发接线——镜像域 ca 臂写入/c8 臂零写（MouseEventMirror
+/// 单一源接线核）＋链级帧驱动尾窗（FUN_6f09be30 0x6f09bf36/3b）接管者切换
+/// （TakeoverSet→TailHitSame→TakerCleared；通知=日志记录零伪造调用）。
+#[test]
+fn frame_tail_dispatch_taker_switch_and_mirror_arms() {
+    // 镜像域路由器臂语义（game_input::mouse_event 单一源，接线核）。
+    let mut st = FrameTailMouseState::default();
+    let mut incoming = CMouseEvent::new_default();
+    incoming.event_id = 0x4005_00ca;
+    incoming.ui_x = 0.25;
+    incoming.ui_y = 0.75;
+    assert!(
+        st.mirror.apply_router_arm(0x4005_00ca, &incoming),
+        "ca 臂写镜像"
+    );
+    assert_eq!(st.mirror.frame_tail_event().event_id, 0x4005_00ca);
+    assert_eq!(st.mirror.frame_tail_event().ui_x, 0.25);
+    let mut other = CMouseEvent::new_default();
+    other.event_id = 0x4005_00c8;
+    assert!(
+        !st.mirror.apply_router_arm(0x4005_00c8, &other),
+        "c8 臂零写镜像"
+    );
+    assert_eq!(
+        st.mirror.frame_tail_event().event_id,
+        0x4005_00ca,
+        "未被 c8 覆写"
+    );
+    // atexit 复位面（0x6f943b00：仅 +0x00 vt→TRefCnt）。
+    let mut mirror_only = st.mirror;
+    mirror_only.event.atexit_reset_vt();
+    assert_eq!(mirror_only.event.vtable, 0x6f95_214c);
+
+    // 链级帧尾接线：镜像 ca 写入→点测谓词命中根（路径 []）。
+    let (mut chain, mut host) = mk_live_chain("ftail");
+    {
+        let ft = chain.frame_tail_state();
+        ft.mirror.apply_router_arm(0x4005_00ca, &incoming);
+        ft.set_point_test(Box::new(|_node, _e| true));
+    }
+    chain.frame(&mut host, 30).expect("帧 1");
+    assert_eq!(
+        chain.frame_tail_state().taker,
+        Some(vec![]),
+        "根命中=空路径接管"
+    );
+    let j = chain.frame_tail_journal();
+    assert!(
+        matches!(j[0], FrameTailEvent::DispatchCalled),
+        "尾窗首行：{:?}",
+        j[0]
+    );
+    assert!(
+        matches!(
+            &j[1],
+            FrameTailEvent::TakeoverSet {
+                old_slot35_notify: false,
+                new_slot34_notify: true,
+            }
+        ),
+        "接管者切换行（slot34 激活通知）：{:?}",
+        j[1]
+    );
+    // 走查站日志：门开无 WalkGateClosed；尾自测命中行。
+    let wj = chain.frame_tail_walk_journal();
+    assert!(!wj.is_empty());
+    assert!(matches!(wj.last(), Some(MouseHitEvent::Hit)));
+
+    // 帧 2 同命中 → TailHitSame（零通知）。
+    chain.frame(&mut host, 60).expect("帧 2");
+    assert!(
+        chain
+            .frame_tail_journal()
+            .contains(&FrameTailEvent::TailHitSame),
+        "同接管者行缺失"
+    );
+
+    // 帧 3 谓词撤除 → 未命中 → 旧接管者≠0 → TakerCleared（slot35 通知）。
+    chain.frame_tail_state().clear_point_test();
+    chain.frame(&mut host, 90).expect("帧 3");
+    assert_eq!(chain.frame_tail_state().taker, None, "接管者清零");
+    assert!(
+        matches!(
+            chain.frame_tail_journal().last(),
+            Some(FrameTailEvent::TakerCleared {
+                old_slot35_notify: true,
+            })
+        ),
+        "清零行：{:?}",
+        chain.frame_tail_journal().last()
+    );
 }
