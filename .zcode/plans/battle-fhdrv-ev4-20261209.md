@@ -1,7 +1,7 @@
 # 任务记录：battle FHDRV-W2 沿留清账纯取证窗（对局线帧驱动第六班）
 
 - 开工：2026-12-09。开工 `HEAD=a13bff23`（对局台账末节 R202＝E-0311-W）。
-- 台账号位：预认 **R203**（先落保号/后到让号；提交前重读 HEAD 台账末节核定）。
+- 台账号位：预认 **R203**（先落保号/后到让号；开工 HEAD=a13bff23 台账末节 R202，班中菜单轮不动对局台账＝号位成立；提交后核父=e629b4fd＋末节序列 R201→R202→R203 核定）。
 - 目标二进制核对：`War3.exe` sha256 `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`；`Game.dll` sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（testdata\WarcraftIIIFrozenThrone\ 下）＝与档头一致。
 - REA 桥判活：驱动运行中 pid=23736、Ghidra 桥热、队列 0（本班取证面全部零桥可闭＝在库摘要/raw 复读＋capstone 探针；如无空洞不投 job）。
 
@@ -58,5 +58,5 @@
 ## 账目
 
 - `docs/evidence/e0313.md`：认领块登记＋增补节（FHDRV-EV5，让号说明在节头）＋落码契约 C-EV5-1..6。
-- 共享三档 BLOBFILE 自 HEAD=a13bff23 字节构造：EVIDENCE E-0313 行增补 token／TRACKS TR-BATTLE 链头 R203 段／台账 R203 节；提交后 git diff HEAD~1 HEAD 三文档逐行核他窗段落存在性。
-- 台账号位：预认 R203（开工 HEAD=a13bff23 末节 R202）；提交前重读 HEAD 末节核定。
+- 共享三档 BLOBFILE 自**提交时 HEAD=e629b4fd** 字节构造（勘误记录：开工基 a13bff23，班中菜单窗连落 138–143 轮；blobbuild 脚本运行时读 `git show HEAD:`＝构造时点当前 HEAD＝竞速正确形；首笔提交 cbb4fc3fd0fd 核父=e629b4fd、三文档 diff 仅本窗三增量、他窗行全保留——本条与 e0313.md J 节、台账 R203 节的「自 HEAD=a13bff23」初稿误述由随后的勘误提交更正）：EVIDENCE E-0313 行增补 token／TRACKS TR-BATTLE 链头 R203 段／台账 R203 节；提交后 `git diff HEAD~1 HEAD` 三文档逐行核他窗段落存在性（33fcd925 的 EVIDENCE 行与 22bfcd47/e629b4fd 的 TRACKS 菜单行全部在位）。
+- 台账号位：预认 R203（开工 HEAD=a13bff23 末节 R202；班中菜单轮不动对局台账＝号位成立；提交后核父=e629b4fd＋末节序列 R201→R202→R203 核定）。
