@@ -1,0 +1,202 @@
+== E-0313 增补（FHDRV-EV6）静态探针：消费注记十三沿留三簇零桥字节面 ==
+
+== §0 目标身份 ==
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+.text va=0x6f001000 vsz=0x94ce9a raw=0x400 rsz=0x94d000
+
+== §1 ①become-root 挂接站（slot6 虚派发静态定位） ==
+-- 1a wrapper 0x6f09ca30 全体（32 B）与语义钉 --
+  体界 [0x6f09ca30, 0x6f09ca50) 体长=32 B
+  0x6f09ca30  55                       push ebp
+  0x6f09ca31  8bec                     mov ebp, esp
+  0x6f09ca33  837d0800                 cmp dword ptr [ebp + 8], 0
+  0x6f09ca37  750e                     jne 0x6f09ca47
+  0x6f09ca39  a1889dbb6f               mov eax, dword ptr [0x6fbb9d88]
+  0x6f09ca3e  33d2                     xor edx, edx
+  0x6f09ca40  3bc1                     cmp eax, ecx
+  0x6f09ca42  0f44c2                   cmove eax, edx
+  0x6f09ca45  8bc8                     mov ecx, eax
+  0x6f09ca47  e8a4ffffff               call 0x6f09c9f0
+  0x6f09ca4c  5d                       pop ebp
+  0x6f09ca4d  c20400                   ret 4
+  [pin] 0x6f09ca33 = 837d0800  # cmp dword [ebp+8],0（arg 门）
+  [pin] 0x6f09ca37 = 750e  # jne 0x6f09ca47（arg≠0 直调 setter）
+  [pin] 0x6f09ca39 = a1889dbb6f  # mov eax,[0x6fbb9d88]（读现根）
+  [pin] 0x6f09ca40 = 3bc10f44c2  # cmp eax,ecx; cmove eax,edx（现根==this→0）
+  [pin] 0x6f09ca47 = e8a4ffffff  # call 0x6f09c9f0（setter 唯一 callee）
+  [语义] slot6(this,arg)：arg≠0→become-root(this)；arg==0→现根==this 则清根否则无操作。
+-- 1b setter FUN_6f09c9f0 全体（51 B）--
+  体界 [0x6f09c9f0, 0x6f09ca23) 体长=51 B
+  [pin] 0x6f09c9f3 = 8b0d889dbb6f  # mov ecx,[0x6fbb9d88]
+  [pin] 0x6f09ca03 = ff5074  # call [旧 vt+0x74]（slot29 停用通知）
+  [pin] 0x6f09ca06 = 8935889dbb6f  # mov [0x6fbb9d88],esi（唯一写站）
+  [pin] 0x6f09ca14 = ff5070  # call [新 vt+0x70]（slot28 激活通知）
+  [pin] 0x6f09ca17 = c705189ebb6f00000000  # mov dword [0x6fbb9e18],0（清块 dt）
+  setter E8 callers 恰 1：0x6f09ca47
+-- 1c wrapper 引用面三通道 --
+  E8=0 E9=0；.rdata dword=157；.text imm=0；他节 dword=0
+  .rdata 站槽位分布（COL 回溯界 0x400）：{'?': 27, '6': 130}
+  [pin] 0x6f98dce8 = 30ca096f  # wf vt slot6 = 0x6f09ca30
+  [pin] 0x6f95a5d8 = 30ca096f  # 渲染根 CLayer vt slot6 = 0x6f09ca30
+-- 1d 全 .text call/jmp [reg+0x18] 站枚举与接收者分类 --
+  call [reg+0x18] 权威解码站恰 499；jmp [reg+0x18] 恰 77
+  接收者分类（回窗 0x30 B 内特征 disp32）：[x+0x1b4] 模式族域站=8；[x+0x3bc] wf 装载配对站=0；[0x6fbb9d88] 根读配对站=0
+  模式族锚站（E-0335 Q1 [CGameUI+0x1b4] handler 域五容器）恰 7/7 在分类内：0x6f342cc0 0x6f342ce7 0x6f343e07 0x6f351301 0x6f352104 0x6f3527a2 0x6f356aff 0x6f356b0e
+  [注] 全部站接收者静态不可辨者占多数（寄存器上下文）；wrapper 引用面纯虚表（157 槽全 slot6、E8/E9/imm/数据写站零）⇒ 挂接站静态不可定位负结论升级为全量站枚举形；模式族站（E-0335 slot6=查询）排除。
+
+== §2 ②帧宿主 3 秒门域五槽逐站 ==
+-- 2a CGameUI ctor 面与 wf 装配体初态 --
+  [pin] 0x6f34a238 = c7878003000000000000  # ctor [CGameUI+0x380]=0
+  [pin] 0x6f34a242 = c7878803000000000000  # ctor [CGameUI+0x388]=0
+  [pin] 0x6f34a24c = c787840300004c25956f  # ctor [CGameUI+0x384]=0x6f95254c（CAgentTimer vt 常量形）
+  [pin] 0x6f34a256 = c7878c03000000000000  # ctor [CGameUI+0x38c]=0
+  [pin] 0x6f34a260 = c7879003000000000000  # ctor [CGameUI+0x390]=0
+  [pin] 0x6f35f335 = c7867c03000000000000  # wf 装配 [+0x37c]=0
+  [pin] 0x6f35f33f = c7868003000000000000  # wf 装配 [+0x380]=0
+  [pin] 0x6f35f349 = c7868403000000000000  # wf 装配 [+0x384]=0
+  [pin] 0x6f35f353 = c7868803000001000000  # wf 装配 [+0x388]=1（旗装配即置位）
+  [pin] 0x6f35f35d = c7868c03000000000000  # wf 装配 [+0x38c]=0
+  [pin] 0x6f35f367 = c7869003000000000000  # wf 装配 [+0x390]=0
+  [pin] 0x6f35f371 = c786940300000000807f  # wf 装配 [+0x394]=0x7f800000(+inf)
+-- 2b 帧头链（[+0x23c]→暂存→[+0x390]/[+0x380] 累加）--
+  [pin] 0x6f3684af = f30f108e3c020000  # movss xmm1,[esi+0x23c]（dt23c 取出）
+  [pin] 0x6f3684ba = f30f108690030000  # movss xmm0,[esi+0x390]
+  [pin] 0x6f3684c5 = f30f58c1  # addss xmm0,xmm1
+  [pin] 0x6f3684c9 = f30f114d88  # movss [ebp-0x78],xmm1（dt23c 暂存）
+  [pin] 0x6f3684ce = c7863c02000000000000  # mov dword [esi+0x23c],0
+  [pin] 0x6f3684d8 = f30f118690030000  # movss [esi+0x390],xmm0（+0x390 累加写）
+  [pin] 0x6f368548 = f30f108680030000  # movss xmm0,[esi+0x380]
+  [pin] 0x6f368552 = f30f104d88  # movss xmm1,[ebp-0x78]（dt23c 重载）
+  [pin] 0x6f368557 = f30f58c1  # addss xmm0,xmm1
+  [pin] 0x6f36855f = f30f118680030000  # movss [esi+0x380],xmm0（+0x380 累加写）
+-- 2c ⑥置旗臂（[+0x380]>3.0f → [+0x388]=1；jbe 极性）--
+  [pin] 0x6f3687cb = f30f108680030000  # movss xmm0,[esi+0x380]
+  [pin] 0x6f3687d3 = 0f2f057cfe956f  # comiss xmm0,[0x6f95fe7c]
+  [pin] 0x6f3687da = 760a  # jbe 0x6f3687e6（≤3.0/NaN 不置旗＝严格 > 极性）
+  [pin] 0x6f3687dc = c7868803000001000000  # mov dword [esi+0x388],1
+-- 2d ⑧定步臂（[+0x38c]≠0 → FUN_6f770670(&A,&B,5.0f)）--
+  [pin] 0x6f3687f8 = 83be8c03000000  # cmp dword [esi+0x38c],0
+  [pin] 0x6f36882a = c704240000a040  # mov dword [esp],0x40a00000（5.0f 定步）
+  FUN_6f770670 帧内站 0x6f368830..0x6f368840 恰 1：0x6f368837
+-- 2e ⑱复位三连（[+0x388]≠0 → 三槽清零）--
+  [pin] 0x6f368927 = 83be8803000000  # cmp dword [esi+0x388],0
+  [pin] 0x6f36892e = 741e  # je 0x6f36894e
+  [pin] 0x6f368930 = c7868803000000000000  # mov dword [esi+0x388],0
+  [pin] 0x6f36893a = c7868003000000000000  # mov dword [esi+0x380],0
+  [pin] 0x6f368944 = c7868403000000000000  # mov dword [esi+0x384],0
+-- 2f FUN_6f368e90 消费臂（slot11 ⑩站批量同步体内）--
+  [pin] 0x6f368eeb = 83be8803000000  # cmp dword [esi+0x388],0（旗消费臂门）
+  [pin] 0x6f369044 = 83be8c03000000  # cmp dword [esi+0x38c],0（请求消费臂门）
+  [pin] 0x6f369123 = c7868c03000000000000  # mov dword [esi+0x38c],0（请求清零站）
+-- 2g +0x38c 置位 setter＝FUN_6f346440（384 B）--
+  体界 [0x6f346440, 0x6f3465c0) 体长=384 B
+  [pin] 0x6f346592 = 0f2f058882bb6f  # comiss xmm0,[0x6fbb8288]（软浮和 vs 全局阈）
+  [pin] 0x6f34659b = 761d  # jbe 0x6f3465ba（≤阈不置请求）
+  [pin] 0x6f3465a1 = e8fa8d0000  # call 0x6f34f3a0（创建/清除访问器 ecx=0）
+  [pin] 0x6f3465aa = 8b80bc030000  # mov eax,[eax+0x3bc]（wf 装载）
+  [pin] 0x6f3465b0 = c7808c03000001000000  # mov dword [eax+0x38c],1（请求置位站）
+  FUN_6f346440 E8 callers 恰 6：0x6f1f423a 0x6f343dc0 0x6f344250 0x6f34dad6 0x6f34db65 0x6f37c611
+-- 2h +0x388 置位 setter 族 --
+  [pin] 0x6f3593f0 = c7818803000001000000  # FUN_6f3593f0 [ecx+0x388]=1（10 B 体＋ret）
+  [pin] 0x6f359476 = e8255fffff  # FUN_6f359470 call 0x6f34f3a0(1,0)（创建）
+  [pin] 0x6f359487 = e834a40300  # call 0x6f3938c0（ecx=[CGameUI+0x3c0]）
+  [pin] 0x6f35948c = 8b86bc030000  # mov eax,[esi+0x3bc]（wf 装载）
+  [pin] 0x6f359492 = c7808803000001000000  # mov dword [eax+0x388],1（旗置位站）
+  FUN_6f359470 E8 callers 恰 1：0x6f266dfa
+  [pin] 0x6f266dce = c745d46021956f  # mov [ebp-0x2c],0x6f952160（CEvent vt）
+  [pin] 0x6f266de9 = e822452100  # call 0x6f47b310（事件投递）
+  [pin] 0x6f266df5 = e83684dcff  # call 0x6f02f230（edx=0x6f265330）
+-- 2i 五槽 disp32 覆盖窗全扫描（wf 域 0x6f34..0x6f37 容器清单） --
+  容器 0x6f346440 槽 +0x38c 站 1：0x6f3465b2(W mov)
+  容器 0x6f349fa0 槽 +0x380 站 1：0x6f34a23a(W mov)
+  容器 0x6f349fa0 槽 +0x384 站 1：0x6f34a24e(W mov)
+  容器 0x6f349fa0 槽 +0x388 站 1：0x6f34a244(W mov)
+  容器 0x6f349fa0 槽 +0x38c 站 1：0x6f34a258(W mov)
+  容器 0x6f349fa0 槽 +0x390 站 1：0x6f34a262(W mov)
+  容器 0x6f34bd40 槽 +0x380 站 3：0x6f34bfb2(R mov) 0x6f34c092(R mov) 0x6f34c0ad(R mov)
+  容器 0x6f34bd40 槽 +0x384 站 2：0x6f34bfc6(R lea) 0x6f34c06a(R lea)
+  容器 0x6f34d500 槽 +0x380 站 3：0x6f34d763(R mov) 0x6f34d7f5(R mov) 0x6f34d825(R mov)
+  容器 0x6f3581b0 槽 +0x384 站 1：0x6f3581c2(R lea)
+  容器 0x6f359220 槽 +0x388 站 2：0x6f3593f2(W mov) 0x6f359494(W mov)
+  容器 0x6f35efb0 槽 +0x380 站 1：0x6f35f341(W mov)
+  容器 0x6f35efb0 槽 +0x384 站 1：0x6f35f34b(W mov)
+  容器 0x6f35efb0 槽 +0x388 站 1：0x6f35f355(W mov)
+  容器 0x6f35efb0 槽 +0x38c 站 1：0x6f35f35f(W mov)
+  容器 0x6f35efb0 槽 +0x390 站 1：0x6f35f369(W mov)
+  容器 0x6f3617d0 槽 +0x384 站 3：0x6f3617e2(R addss) 0x6f361801(W movss) 0x6f361818(W mov)
+  容器 0x6f3683f0 槽 +0x390 站 1：0x6f368430(R movss)
+  容器 0x6f368480 槽 +0x380 站 4：0x6f36854c(R movss) 0x6f368563(W movss) 0x6f3687cf(R movss) 0x6f36893c(W mov)
+  容器 0x6f368480 槽 +0x384 站 1：0x6f368946(W mov)
+  容器 0x6f368480 槽 +0x388 站 3：0x6f3687de(W mov) 0x6f368929(W cmp) 0x6f368932(W mov)
+  容器 0x6f368480 槽 +0x38c 站 1：0x6f3687fa(W cmp)
+  容器 0x6f368480 槽 +0x390 站 2：0x6f3684be(R movss) 0x6f3684dc(W movss)
+  容器 0x6f368e90 槽 +0x388 站 1：0x6f368eed(W cmp)
+  容器 0x6f368e90 槽 +0x38c 站 2：0x6f369046(W cmp) 0x6f369125(W mov)
+  容器 0x6f36ec40 槽 +0x390 站 1：0x6f36ed73(W mov)
+  [归属注] (0x6f359220,+0x388)×2＝back_prologue 粗归（0x6f3593f2/0x6f359494 真身＝int3 界内无序言小函数 FUN_6f3593f0/FUN_6f3594xx，2h 已逐字节钉）；(0x6f3581b0,+0x384)×1＝0x6f3581c2 lea ebx,[eax+0x384]（0x6f358 域容器，读者面）。
+  [判读] wf 域五槽写站全集＝帧宿主/装配体/ctor/三 setter 体；读站＝帧宿主/⑥⑧⑱门/FUN_6f368e90/FUN_6f34bd40（CGameUI 析构核读 +0x380/+0x384＝析构期状态面）/FUN_6f34d500（[x+0x380] 读×3）。
+-- 2j deposit 侧对拍锚（FUN_6f3617d0；e0313k §1c 已档，本班补清零站字节）--
+  [pin] 0x6f3617de = f30f588e84030000  # addss xmm1,[esi+0x384]
+  [pin] 0x6f3617ee = 0f2f0d7cfe956f  # comiss xmm1,[0x6f95fe7c]（>3.0f 溢出门）
+  [pin] 0x6f361816 = c7868403000000000000  # mov dword [esi+0x384],0（溢出复位）
+  [对拍] 产品 tick_consumers::IdleUi.period_accum_384＋THREE_SEC_THRESHOLD=3.0（严格 >）＋three_sec_callbacks＝FUN_6f3617d0 溢出臂字节级同构（jbe 极性＝严格 >）。
+
+== §3 ③⑤⑫⑳㉒ 站 dt23c 站参字节钉 ==
+-- 3a 暂存链 --
+  [pin] 0x6f3684af = f30f108e3c020000  # xmm1=[esi+0x23c]（dt23c）
+  [pin] 0x6f3684c9 = f30f114d88  # movss [ebp-0x78],xmm1（暂存＝站参值源）
+-- 3b ⑤天空站（[+0x354]≠0 门）--
+  [pin] 0x6f3687a7 = 8b8e54030000  # mov ecx,[esi+0x354]
+  [pin] 0x6f3687b1 = f30f104588  # movss xmm0,[ebp-0x78]（站参=dt23c）
+  [pin] 0x6f3687c0 = e83bc7e1ff  # call 0x6f184f00
+  [pin] 0x6f3687c5 = 89865c030000  # mov [esi+0x35c],eax
+-- 3c ⑫昼站（无零门）--
+  [pin] 0x6f36885e = f30f104588  # movss xmm0,[ebp-0x78]
+  [pin] 0x6f368868 = 8b8e38030000  # mov ecx,[esi+0x338]
+  [pin] 0x6f368873 = e888c6e1ff  # call 0x6f184f00
+-- 3d ⑰三体（FUN_6f3702a0/FUN_6f3b6600/FUN_6f3b8760）--
+  [pin] 0x6f3688e9 = f30f104588  # movss xmm0,[ebp-0x78]
+  [pin] 0x6f3688f6 = e8a5790000  # call 0x6f3702a0（ecx=wf）
+  [pin] 0x6f368901 = 8d8e54020000  # lea ecx,[esi+0x254]
+  [pin] 0x6f36890c = e8efdc0400  # call 0x6f3b6600
+  [pin] 0x6f368917 = 8b8ea0010000  # mov ecx,[esi+0x1a0]
+  [pin] 0x6f368922 = e839fe0400  # call 0x6f3b8760
+-- 3e ⑳带三臂（FUN_6f0caa90；环臂＋+0x3ac bit1 臂＋+0x58c 臂）--
+  [pin] 0x6f36895a = 398eb4030000  # cmp [esi+0x3b4],ecx（计数）
+  [pin] 0x6f368970 = 8b86b8030000  # mov eax,[esi+0x3b8]（数组）
+  [pin] 0x6f368976 = 837c381000  # cmp dword [eax+edi+0x10],0（项门）
+  [pin] 0x6f3689a5 = 83c718  # add edi,0x18（步长）
+  [pin] 0x6f368985 = f30f104588  # 臂1 站参=dt23c
+  [pin] 0x6f36899c = e8ef20d6ff  # 臂1 call 0x6f0caa90
+  [pin] 0x6f3689b6 = f686ac03000002  # 臂2 门 test byte [esi+0x3ac],2
+  [pin] 0x6f3689bf = f30f104588  # 臂2 站参=dt23c
+  [pin] 0x6f3689d9 = e8b220d6ff  # 臂2 call 0x6f0caa90（实参 [esi+0x588]）
+  [pin] 0x6f3689de = 8b868c050000  # 臂3 门 mov eax,[esi+0x58c]
+  [pin] 0x6f3689e8 = f30f104588  # 臂3 站参=dt23c
+  [pin] 0x6f3689fd = e88e20d6ff  # 臂3 call 0x6f0caa90
+-- 3f ㉒昼夜模型带与 0x6f0a2aa0/2ae0 --
+  [pin] 0x6f368a0c = f30f104588  # ㉒ 站参=dt23c
+  [pin] 0x6f368a20 = e84b090000  # ㉒ call 0x6f369370（ecx=wf，第二实参 &[ebp-0x84]=inner）
+  [pin] 0x6f368a36 = e865a0d3ff  # call 0x6f0a2aa0（栈参 (0,0,dt23c)）
+  [pin] 0x6f368a4c = e88fa0d3ff  # call 0x6f0a2ae0（栈参 (0,0,dt23c)）
+-- 3g ⑬⑭ dt=[+0x238] 分野（非 dt23c）--
+  [pin] 0x6f368878 = f30f108638020000  # ⑬ movss xmm0,[esi+0x238]（IdleTick 累计）
+  [pin] 0x6f368892 = e8d97d4000  # ⑬ call 0x6f770670
+  [pin] 0x6f3688aa = f30f108638020000  # ⑭ movss xmm0,[esi+0x238]
+  [pin] 0x6f3688ba = e84160f0ff  # ⑭ call 0x6f26e900
+-- 3h FUN_6f184f00 壳体（29 B；vt+0xc 派发透传）--
+  体界 [0x6f184f00, 0x6f184f1d) 体长=29 B
+  [pin] 0x6f184f03 = 8b01  # mov eax,[ecx]（vt 表首）
+  [pin] 0x6f184f16 = ff500c  # call [vt+0xc]（槽3 Draw 派发）
+  [pin] 0x6f184f1a = c20800  # ret 8
+-- 3i slot10 节流门（[wf+0x390]<0.12f 跳过；EV3 §A 复钉）--
+  [pin] 0x6f36842c = f30f108690030000  # movss xmm0,[esi+0x390]
+  [pin] 0x6f368434 = 0f2f05fcdf986f  # comiss xmm0,[0x6f98dffc]
+  [pin] 0x6f36843b = 7221  # jb（<0.12f 跳过拾取门）
+-- 3j 拾取内层 [+0x390] 清零站（新钉）--
+  [pin] 0x6f36ed71 = c7869003000000000000  # mov dword [esi+0x390],0（FUN_6f36ec40 体内）
+
+== 查库复用声明 ==
+E-0313 全节（EV2–EV5/INPUT-FHDRV-EV2/消费注记四–十三）＋E-0335 Q1（[CGameUI+0x1b4] 模式族与 FUN_6f356ac0 切换体）＋E-0304 事实㉜㉞（FUN_6f0caa90→FUN_6f184f00→vt+0xc Draw 消费链）＋E-0293（CSpriteUber 绘制变换）＋EV5 §C/§E（帧头站/+0x390 面）＋e0313k §1c（FUN_6f3617d0）。零 REA job、零 crates/、零 War3.exe、零运行期探针。
+
+checks: 130 / 130
