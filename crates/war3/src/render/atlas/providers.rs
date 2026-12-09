@@ -114,6 +114,19 @@ impl<'a> AtlasGlyphProvider<'a> {
         }
     }
 
+    /// 类I 显式 Skin 通道出字面（MENU-EV9 §C.3：20 宿主 31 站——`FUN_6f0a9560` 建帧后
+    /// 显式 `FUN_6f324ad0("MasterFont") → FUN_6f09ce60`；屏 9 地图列表行
+    /// `CListBoxItemWar3` 显示名 `+0x1ec`／玩家数角标 `+0x200`＝E-0317 增补补事实④
+    /// 字节钉，字号分别读 `[FontHeights] MapListBoxItem`／`MapListBoxMaxPlayers`）：
+    /// `MasterFont` 经版本化名解析落 skins `[Default] MasterFont = dfst`
+    /// （E-0275②；MENU-EV9 §B.2 回退链同终点）；CJK face 缺席时如实降级主 face。
+    pub fn master_font_skin_face_view(&self) -> FaceView<'_, 'a> {
+        FaceView {
+            provider: self,
+            cjk: self.cjk_cache.is_some(),
+        }
+    }
+
     /// 按已解析字体路径路由 face 视图（MENU-EV9 §B / 契约 MF-2：屏 11 `GameChatroom ChatEditBox`
     /// 消费 `FUN_6f2a1f40` 产物——偏好 `0x4e = 2` 解析出 `Fonts\frizqt__.ttf` 走主 face，
     /// `pref 0x4e = 0` 或越界回退 `MasterFont` 解析出 `Fonts\dfst-m3u.ttf` 走 CJK face）。

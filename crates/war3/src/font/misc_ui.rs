@@ -184,6 +184,17 @@ pub const HUD_CHAT_EDIT_BAR_LABEL_COLOR_ARGB: u32 = 0xffcc_ac12;
 pub const HUD_WORLD_CHAT_MSG_HEIGHT_KEY: &str = "WorldFrameChatMessage";
 pub const HUD_CHAT_HISTORY_HEIGHT_KEY: &str = "ChatHistory";
 
+/// 屏 9 地图列表行显示名字号键（`CListBoxItemWar3` 显示名 `+0x1ec` 字体键串
+/// `0x6f9788cc`；`FUN_6f02a2f0` 读站 `0x6f29457f ∈ FUN_6f294260`——E-0317 增补
+/// 补事实④字节钉＋`menu-ev10-static-corpus.txt` §4 站清单互证）。
+pub const MAP_LIST_ROW_ITEM_HEIGHT_KEY: &str = "MapListBoxItem";
+/// 屏 9 地图列表行显示名字号钉值（生效源 `0.013`——MENU-EV9 §B.1 核心键＋
+/// `menu-ev10-static-corpus.txt` §3 `S3.patch_core_vals` 复钉）。
+pub const MAP_LIST_ROW_ITEM_HEIGHT_UI: f32 = 0.013;
+/// 屏 9 地图列表行玩家数角标字号键（`+0x200` 字体键串 `0x6f9788b4`；读站
+/// `0x6f2944a4 ∈ FUN_6f294260`——同上互证；生效值不单独钉死，运行时按生效语料读）。
+pub const MAP_LIST_ROW_MAX_PLAYERS_HEIGHT_KEY: &str = "MapListBoxMaxPlayers";
+
 /// 聊天输入框双域划界描述（菜单屏 11 vs 对局 HUD `CChatEditBar`/`CChatEditBox`）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChatEditBoxDomainSpec {
@@ -368,6 +379,23 @@ impl MiscUiConfig {
         self.font_height(HUD_CHAT_EDIT_BAR_HEIGHT_KEY)
             .filter(|h| *h > 0.0)
             .unwrap_or(HUD_CHAT_EDIT_BAR_HEIGHT_UI)
+    }
+
+    /// 屏 9 地图列表行显示名字号（`FontHeights\MapListBoxItem`）。
+    ///
+    /// 原版读原语 `FUN_6f02a2f0` 缺键且重载失败落 `[ebp-4] = 0` 缺省（MENU-EV10 §B.4
+    /// 位型钉）→ `FUN_6f09ce60` 高 0 → 出字走父链；生效语料键恒在（`0.013` 复钉），
+    /// 本承载无父链分支故缺键/非正返回 `None` 由发射站如实退行高派生旧承载，不编缺省。
+    pub fn map_list_row_item_height(&self) -> Option<f32> {
+        self.font_height(MAP_LIST_ROW_ITEM_HEIGHT_KEY)
+            .filter(|h| *h > 0.0)
+    }
+
+    /// 屏 9 地图列表行玩家数角标字号（`FontHeights\MapListBoxMaxPlayers`；语义同
+    /// [`Self::map_list_row_item_height`]——缺键/非正 `None` 退旧承载）。
+    pub fn map_list_row_max_players_height(&self) -> Option<f32> {
+        self.font_height(MAP_LIST_ROW_MAX_PLAYERS_HEIGHT_KEY)
+            .filter(|h| *h > 0.0)
     }
 }
 

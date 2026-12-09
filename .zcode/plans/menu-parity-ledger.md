@@ -2702,3 +2702,11 @@
 - **验证口径**：打包构建即 `render fontraster win32` 特性组合编译（package-milestone 为该组合唯一编译入口）EXIT=0；全量未跑（多窗口令 2026-12-05）。
 - **登记**：本节＋任务记录 `.zcode/plans/pkg-r137-20261209.md`＋TRACKS 台账末节索引菜单行（136→137）＋README 菜单线下一刀句改指本包（保留第 131 轮回执句原文，E-0321 未决①已被 R126 消费故撤出句尾）；EVIDENCE 零改动。隔离树已清（`git archive 6862b740` 可再生）；构建日志 `build1.log`～`build3.log` 留 `.local/pkg-r137-20261209/`。菜单线下一刀＝用户对本包（`4b7739ff…`，源 `6862b740`）的目测回执——重点＝选项页三动态下拉（分辨率表宿主枚举行序与紧凑档观感〔R136 报障修复〕；真机分辨率表对拍仍归真机验证窗）＋选项页左侧面板/背景框（R133 报障修复）＋屏 9 小地图真图／屏 11 聊天室／宽屏分轴观感。
 
+## 第 138 轮（2026-12-09，MENU-W10b 续窗＝MENU-EV9 契约消费收口——同名任务书收编窗（b8d0a557「命中即停」）之后派工侧再派；MF 代收件（R134）四契约对档复核零缺口＋E-0317 消费注记二「字号绑定链未消费」沿留收口（屏 9 行字号接 [FontHeights] 键＋类I face 换接 dfst）＋e0334 消费注记五补账；零 REA job、零新 E-ID、零 War3.exe）
+
+- **取号与开工核**：开窗 HEAD `6862b740`（末节第 136 轮）预认 R137；班中出包窗第九班（`a13bff23`）先落第 137 轮节保号，本窗按「先落保号/后到让号」顺延实取 **138**（提交前重读 HEAD 末节=R137 核定）。任务记录 `.zcode/plans/menu-w10b-20261209.md`（任务书指定名 menu-w10-20261209.md 已被收编窗占用为本窗在库前置审计件，零触碰另立）。同名任务书收编事件＝派工侧陈旧重发第四起（b8d0a557 判四契约字面全在库）；本窗任务书为派工侧更新版（「沿守扩展」＋消费注记直列追加两项收编窗未执行），审计深一层发现真实沿留缺口＝新消费非重复。
+- **审计结论**：四契约主干全在库（①MF-1 屏 3/8 屏根链＋`resolve_editbox_font_height_in_tree`；②MF-2 misc_ui 纯核＋HUD 锚点（产品接线归 game_hud 归属窗零触碰）；③MF-3 `route_unnamed_code_frame`＋版本串/FPS 换接＋CTitle 裸根路由；④屏 11 `sync_chat_font`＋ChatroomChatEditBox=0.015＋`editbox_font_path` 三站）——档内契约零新增缺口。
+- **落码（E-0317 沿留收口）**：`font/misc_ui.rs` 屏 9 行字号键常量与访问器（MapListBoxItem=0.013 复钉／MapListBoxMaxPlayers／缺键 None 不冒充）；`render/atlas/providers.rs` `master_font_skin_face_view()`（类I 显式 Skin：`FUN_6f324ad0("MasterFont")→[Default] MasterFont`＝dfst，E-0275②）；`menuflow/runtime.rs` 列表行发射站（5/6/9/10/13/14）face 换接 dfst＋屏 9 行字号换 `[FontHeights]` 键（读站 `0x6f29457f`/`0x6f2944a4 ∈ FUN_6f294260`＝E-0317 补事实④）；屏 5/6/10/13/14 字号键沿留旧承载。
+- **验证（定向）**：`menu_font_chain_e0334` 扩展 T7/T8（默认门 6/6／fontraster 门 8/8）＋同域 10 套件＋lib 86/86＋fontraster 门内同域 4 套件全绿＋两门 `cargo check --all-targets` EXIT=0＋rustfmt 幂等（CRLF 守卫）；首跑 LNK1104 一次 --no-run 一轮收敛。**全量未跑（多窗口令 2026-12-05）**。
+- **沿留（新登记）**：屏 5/6/10/13/14 行字号键宿主（FUN_6f294050 类身份）；屏 8 LAN 游戏列表行键；war3_dialog 弹窗文案自绘站帧链/字号；MapInfoPane 五行自绘站 face 帧链。
+- **登记**：本节＋任务记录 `menu-w10b-20261209.md`＋`docs/evidence/e0334.md` 消费注记五＋EVIDENCE E-0334 行尾 token＋TRACKS 台账末节索引（137→138）——四共享档 BLOBFILE 自 HEAD=`b8d0a557` 字节构造（e0334/对局台账工作树陈旧基删除态零触碰零卷入；CR 守恒＋单锚唯一预验）。

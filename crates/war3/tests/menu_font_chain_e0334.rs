@@ -19,6 +19,10 @@
 //!   `EditTextHeight` 压倒＋屏 11 `ChatEditBox` `FUN_6f2a1f40` 换接＋裸根合成树退落 `0.012f`）；
 //! - T6（`#[cfg(feature = "fontraster")]`）：真字体图集出字面验证（版本串 `1.27.0.52240` @ 15px
 //!   与 `CTitle` @ 12px 走 dfst `bit31` 槽；屏 11 `ChatEditBox` 偏好 `0x4e=0/9` 走 dfst、`0x4e=2` 走 FRIZQT）。
+//! - T7（2026-12-09 MENU-W10 续窗）：屏 9 地图列表行字号绑定链（`MapListBoxItem=0.013`／
+//!   `MapListBoxMaxPlayers`——E-0317 补事实④×MENU-EV9 §B.1/EV10 §3 复钉）；
+//! - T8（`#[cfg(feature = "fontraster")]`）：屏 9 行类I 显式 Skin 通道 face 路由
+//!   （`master_font_skin_face_view`→dfst `bit31` 槽）。
 
 #![allow(dead_code)]
 
@@ -41,8 +45,9 @@ use war3::font::misc_ui::{
     resolve_chat_font_default_skin, resolve_chat_font_from_registry, MiscUiConfig,
     CHAT_FONT_RESOLVE_CALLERS_7, CORPUS_CHAT_FONTS_5, CORPUS_FONT_HEIGHTS_15, CORPUS_FONT_TEXTURE,
     EDITBOX_SET_FONT_8_CALLERS_4, HUD_CHAT_EDITBOX_SPEC, HUD_CHAT_EDIT_BAR_LABEL_COLOR_ARGB,
-    HUD_CHAT_EDIT_BAR_VT, HUD_CHAT_EDIT_BOX_VT, MISCUI_PATCH_LEN, MISCUI_PATCH_SHA256, MISCUI_PATH,
-    MISC_SLOT_0D_FILES, SCREEN11_CHAT_EDITBOX_SPEC,
+    HUD_CHAT_EDIT_BAR_VT, HUD_CHAT_EDIT_BOX_VT, MAP_LIST_ROW_ITEM_HEIGHT_KEY,
+    MAP_LIST_ROW_ITEM_HEIGHT_UI, MAP_LIST_ROW_MAX_PLAYERS_HEIGHT_KEY, MISCUI_PATCH_LEN,
+    MISCUI_PATCH_SHA256, MISCUI_PATH, MISC_SLOT_0D_FILES, SCREEN11_CHAT_EDITBOX_SPEC,
 };
 use war3::font::screen_root_chain::{
     apply10_editbox_font_resolve, apply_frame_font_6f0959a0, callback_6f2b7040,
@@ -843,6 +848,51 @@ fn t5_real_fdf_screens_3_8_11_heights_and_edittextheight_override() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// T7（2026-12-09 MENU-W10 续窗）：屏 9 地图列表行字号绑定链消费——E-0317 增补
+// 补事实④（`CListBoxItemWar3` 显示名 `+0x1ec` 字体键串 `MapListBoxItem`@`0x6f9788cc`
+// ／角标 `+0x200` `MapListBoxMaxPlayers`@`0x6f9788b4`；`FUN_6f02a2f0` 读站
+// `0x6f29457f`/`0x6f2944a4 ∈ FUN_6f294260`）× MENU-EV9 §B.1／EV10 §3 生效值复钉
+// （`MapListBoxItem=0.013`），收口 E-0317 消费注记二「字号绑定链未消费」沿留。
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn t7_maplist_row_font_height_binding_chain() {
+    // 1. 键串／钉值常量机械锚（E-0317 补事实④＋EV10 §3 `S3.patch_core_vals`）
+    assert_eq!(MAP_LIST_ROW_ITEM_HEIGHT_KEY, "MapListBoxItem");
+    assert_eq!(MAP_LIST_ROW_ITEM_HEIGHT_UI, 0.013);
+    assert_eq!(MAP_LIST_ROW_MAX_PLAYERS_HEIGHT_KEY, "MapListBoxMaxPlayers");
+
+    // 2. 缺省态（语料缺席）＝`None` 不冒充：原版 `FUN_6f02a2f0` 缺键落 `[ebp-4]=0`
+    //    缺省（EV10 §B.4 位型钉）→ 高 0 → 父链；本承载无父链分支故 `None` 由发射站
+    //    如实退行高派生旧承载。
+    let empty = MiscUiConfig::default();
+    assert_eq!(empty.map_list_row_item_height(), None);
+    assert_eq!(empty.map_list_row_max_players_height(), None);
+
+    // 3. 生效语料（War3Patch 版）真值：显示名键＝0.013 复钉；角标键在档且为正；
+    //    键查表 ASCII 大小写不敏感（`profile::Section` 同语义）。
+    let Some((_, _, _, misc_ui)) = load_fdf_and_miscui() else {
+        eprintln!("SKIP t7: corpus missing");
+        return;
+    };
+    assert_eq!(
+        misc_ui.map_list_row_item_height(),
+        Some(MAP_LIST_ROW_ITEM_HEIGHT_UI),
+        "生效 [FontHeights] MapListBoxItem＝0.013（EV9 §B.1／EV10 §3 复钉）"
+    );
+    let badge = misc_ui.map_list_row_max_players_height();
+    assert!(
+        badge.is_some_and(|h| h > 0.0),
+        "角标键 MapListBoxMaxPlayers 在档且为正（生效值不单独钉死，按语料读）"
+    );
+    assert_eq!(
+        misc_ui.font_height("maplistboxitem"),
+        Some(MAP_LIST_ROW_ITEM_HEIGHT_UI),
+        "键查表 ASCII 大小写不敏感"
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // T6（fontraster 门内）：版本串 / CTitle / 屏 11 ChatEditBox 真字体图集面验收
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -996,6 +1046,44 @@ mod gated {
                 a.placement(glyph_cache_key(15, 'g') | CJK_BIT).is_none(),
                 "偏好 0x4e=2 不应走 CJK bit31 槽"
             );
+        }
+    }
+
+    // T8（2026-12-09 MENU-W10 续窗）：屏 9 地图列表行类I 显式 Skin 通道 face 路由
+    // （E-0317 补事实④ `FUN_6f324ad0("MasterFont")`＋MENU-EV9 §C.3 类I 宿主——
+    // `MapList`/`ListBox` 两宿主均显式 Skin，`[Default] MasterFont`＝dfst）。
+    #[test]
+    fn t8_maplist_row_master_font_skin_face_routes_dfst() {
+        let Some((provider, atlas)) = make_provider() else {
+            return;
+        };
+        let row_quads = text_markup_quads_e0224_anchored(
+            "死亡回旋 4",
+            15,
+            0,
+            war3::font::MarkupAlign::Left,
+            MarkupVAlign::Middle,
+            300.0,
+            [1.0; 4],
+            [40.0, 300.0, 340.0, 320.0],
+            15.0,
+            1.0,
+            0.0,
+            &provider.master_font_skin_face_view(),
+        );
+        assert!(!row_quads.is_empty(), "行文字 quads 非空");
+        {
+            let a = atlas.borrow();
+            for ch in ['死', '4'] {
+                assert!(
+                    a.placement(glyph_cache_key(15, ch) | CJK_BIT).is_some(),
+                    "行文字 {ch}@15 应由 MasterFont→dfst (bit31) 出字"
+                );
+                assert!(
+                    a.placement(glyph_cache_key(15, ch)).is_none(),
+                    "行文字 {ch}@15 不应走 FRIZQT 主面"
+                );
+            }
         }
     }
 }

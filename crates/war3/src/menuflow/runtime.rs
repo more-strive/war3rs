@@ -2351,6 +2351,7 @@ impl MenuRuntime {
                 lan_create_extras,
                 lm_load_list,
                 lan_chatroom,
+                misc_ui,
                 lan_error_strings,
                 sp_profile,
                 ..
@@ -2552,7 +2553,39 @@ impl MenuRuntime {
                                     super::MENU_Y_SCALE,
                                 )
                                 .max(10) as f32;
-                                let pad_px = crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * ui_scale.x;
+                                // MENU-EV9 §C.3 ＋ E-0317 增补补事实④（本窗消费收口 E-0317
+                                // 「字号绑定链未消费」沿留）：列表行项宿主＝类I 显式 Skin
+                                // 通道（`FUN_6f0a9560` 建帧后显式
+                                // `FUN_6f324ad0("MasterFont") → FUN_6f09ce60`）——face 落
+                                // dfst（skins `[Default] MasterFont`，E-0275②）；字号＝
+                                // `[FontHeights]` 键（屏 9 `CListBoxItemWar3` 显示名
+                                // `+0x1ec`＝`MapListBoxItem` 生效 `0.013`／角标 `+0x200`＝
+                                // `MapListBoxMaxPlayers`，读站 `0x6f29457f`/`0x6f2944a4 ∈
+                                // FUN_6f294260`）。屏 5/6/10/13/14 行字号键未逐屏取证＝
+                                // 维持行高派生旧承载（`cur != 9` 时两键为 `None`）。
+                                let row_face = provider.master_font_skin_face_view();
+                                let row_px_h = if cur == 9 {
+                                    misc_ui.map_list_row_item_height().map(|h| {
+                                        crate::font::metrics::pixel_height_e0236(
+                                            h * ui_scale.y,
+                                            super::MENU_Y_SCALE,
+                                        ) as f32
+                                    })
+                                } else {
+                                    None
+                                };
+                                let badge_px_h = if cur == 9 {
+                                    misc_ui.map_list_row_max_players_height().map(|h| {
+                                        crate::font::metrics::pixel_height_e0236(
+                                            h * ui_scale.y,
+                                            super::MENU_Y_SCALE,
+                                        ) as f32
+                                    })
+                                } else {
+                                    None
+                                };
+                                let pad_px =
+                                    crate::glue::maplist::ROW_ICON_TEXT_PAD_UI * ui_scale.x;
                                 // 影色（E-0317 增补 S9ROWS-EV Q7：`0xff000000`）——屏 9 行
                                 // 钉面携位移（`None`＝旧承载无影）。
                                 let row_shadow_color = crate::glue::mapinfo::argb_to_rgba_f32(
@@ -2567,17 +2600,17 @@ impl MenuRuntime {
                                         let q =
                                             crate::render::frameui::text_markup_quads_e0224_anchored(
                                                 &row.text,
-                                                px_h as u16,
+                                                row_px_h.unwrap_or(px_h) as u16,
                                                 0,
                                                 crate::font::MarkupAlign::Left,
                                                 crate::render::frameui::MarkupVAlign::Middle,
                                                 avail_w,
                                                 row.text_color,
                                                 [tx0, row.row_px[1], row.row_px[2], row.row_px[3]],
-                                                px_h,
+                                                row_px_h.unwrap_or(px_h),
                                                 super::MENU_Y_SCALE,
                                                 0.0,
-                                                &provider,
+                                                &row_face,
                                             );
                                         // 影先主后（E-0234① 提交序；屏 9 行钉面携位移）。
                                         match row.text_shadow_delta_px {
@@ -2593,20 +2626,21 @@ impl MenuRuntime {
                                     }
                                     if let Some(badge) = row.badge.as_deref() {
                                         let bw = (row.icon_px[2] - row.icon_px[0]).max(1.0);
+                                        let badge_h = badge_px_h.unwrap_or((px_h * 0.85).max(8.0));
                                         let q =
                                             crate::render::frameui::text_markup_quads_e0224_anchored(
                                                 badge,
-                                                (px_h * 0.85).max(8.0) as u16,
+                                                badge_h as u16,
                                                 0,
                                                 crate::font::MarkupAlign::Center,
                                                 crate::render::frameui::MarkupVAlign::Middle,
                                                 bw,
                                                 row.badge_color.unwrap_or([1.0; 4]),
                                                 row.icon_px,
-                                                (px_h * 0.85).max(8.0),
+                                                badge_h,
                                                 super::MENU_Y_SCALE,
                                                 0.0,
-                                                &provider,
+                                                &row_face,
                                             );
                                         match row.badge_shadow_delta_px {
                                             Some(delta) => slot.list.quads.extend(
@@ -3075,7 +3109,9 @@ impl MenuRuntime {
                             // `MinimapImage` 装载体（E-0321③/E-0329④；2026-12-08 R126＋屏 11 复用）：
                             // 屏 9 取地图列表四路结果，屏 11 取大厅归档真图/占位源，屏 8 传 `None` 沿用占位面。
                             let map_minimap_owned = match cur {
-                                9 => lm_create_list.as_ref().map(|ml| ml.minimap_source().clone()),
+                                9 => lm_create_list
+                                    .as_ref()
+                                    .map(|ml| ml.minimap_source().clone()),
                                 11 => lan_chatroom.as_ref().map(|c| c.minimap_source.clone()),
                                 _ => None,
                             };
@@ -3209,24 +3245,25 @@ impl MenuRuntime {
                                             "TeamSetupContainer",
                                         ) {
                                             let is_host = !chat.multiplayer || chat.my_pid == 1;
-                                            let rows = super::lan::teamsetup_ui::composite_teamsetup(
-                                                &chat.teamsetup_ui,
-                                                &chat.slots,
-                                                ts_px,
-                                                *host,
-                                                is_host,
-                                                chat.my_pid,
-                                                &chat.host_player,
-                                                &chat.player_names,
-                                                chat.adv_flags,
-                                                chat.map_lobby_meta.as_ref(),
-                                                &mut slot.payload_cache,
-                                                chain,
-                                                gamedir,
-                                                font.as_ref(),
-                                                Some(skin_resolver),
-                                                &mut frame,
-                                            );
+                                            let rows =
+                                                super::lan::teamsetup_ui::composite_teamsetup(
+                                                    &chat.teamsetup_ui,
+                                                    &chat.slots,
+                                                    ts_px,
+                                                    *host,
+                                                    is_host,
+                                                    chat.my_pid,
+                                                    &chat.host_player,
+                                                    &chat.player_names,
+                                                    chat.adv_flags,
+                                                    chat.map_lobby_meta.as_ref(),
+                                                    &mut slot.payload_cache,
+                                                    chain,
+                                                    gamedir,
+                                                    font.as_ref(),
+                                                    Some(skin_resolver),
+                                                    &mut frame,
+                                                );
                                             if rows > 0 {
                                                 println!(
                                                     "LAN-TEAMSETUP-PLAYERSLOTS rows={rows} popup={} (E-0321 增补 TEAMSETUP-EV)",
@@ -3468,10 +3505,9 @@ fn editbox_text_emit_args(
     ui_scale: crate::fdf::layout::UiScale,
     font_height_ui: f32,
 ) -> (f32, [f32; 4]) {
-    let px_h = crate::font::metrics::pixel_height_e0236(
-        font_height_ui * ui_scale.y,
-        super::MENU_Y_SCALE,
-    ) as f32;
+    let px_h =
+        crate::font::metrics::pixel_height_e0236(font_height_ui * ui_scale.y, super::MENU_Y_SCALE)
+            as f32;
     (px_h, eb.container_rect_px_xy(frame_px, ui_scale))
 }
 
@@ -3745,6 +3781,20 @@ pub(super) fn walk_and_load_with_widgets(
                 &editbox_face,
             );
             slot.list.quads.extend(txt_quads);
+        }
+        // 展开态 `CMenu` 逐项文字（E-0334 事实④ P-A：`CListBoxItem` 项帧即文字帧
+        // ——`JustH LEFT`/`JustV MIDDLE`、rest 白、悬停项＝`+0x1f8` 高亮通道
+        // （P-C）、字号＝`+0x208`（`ResolutionMenu` 恒覆写，E-0337 事实①）。
+        // 置顶层：编辑框主文字之后发射＝压一切屏内文字。face_view CJK 接管门
+        // 同标题（菜单字体名 `MasterFont` 非可装载文件）。
+        if let Some(popup) = widgets.and_then(|w| w.open_popup.as_ref()) {
+            let item_quads = crate::render::frameui::popup_items::popup_item_text_quads_xy(
+                popup,
+                ui_scale,
+                super::MENU_Y_SCALE,
+                &provider.face_view(true),
+            );
+            slot.list.quads.extend(item_quads);
         }
         // 版本串帧（E-0166④ ＋ MENU-EV9 §C.3/§C.4 契约 MF-3：代码建 CTextFrame@MainMenu+0x24c，
         // 宿主 `FUN_6f2be270@0x6f2be4e0`，类III 裸建帧零 SetFont，FIXEDSIZE/JustH=RIGHT；
