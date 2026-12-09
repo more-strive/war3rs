@@ -1,0 +1,177 @@
+## §0 目标身份与语料锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 问① ChatFonts 字体链静态钉（FUN_6f2a1f40 族＋cell 键名表＋调用站普查）
+  [PASS] S1.f2a1f40_len：FUN_6f2a1f40 体长 0x45（ret 后紧邻 int3）
+  [PASS] S1.f2a1f40_bytes：FUN_6f2a1f40 全 0x45 字节：FUN_6f023e00→FUN_6f023ed0(prefs 0x4e)→FUN_6f2a1ee0(ecx=pref,edx=buf,push=size)→miss 落 FUN_6f324ad0(ecx="MasterFont" 串 VA 0x6f97756c, edx=0,push=size)→FUN_6f120634(buf, res) 拷回
+  [PASS] S1.f2a1f40_seq：capstone 序列复核（回退＝版本化名解析原始入参名）
+  [PASS] S1.f2a1ee0_bytes：FUN_6f2a1ee0 全 0x5C 字节：sprintf(buf,0x100,"%s%u",[0x6fb68fb4]='ChatFont'，%u 变参＝prologue push ecx 溢出位〔ecx=pref〕)→FUN_6f02a420('ChatFonts', key, buf, size, 0)
+  [PASS] S1.fmt_str：0x6f97b6d4="%s%u"
+  [PASS] S1.count_shell：FUN_6f2a1f90：edx=[0x6fb68fb0]='ChatFontCount'、ecx=[0x6fb68fac]='ChatFonts'、push 0、call FUN_6f02a380（浮点读）、ret
+  [PASS] S1.count_shell_callers：ChatFontCount 唯一消费者＝FUN_6f299430（0x6f299448 站）
+  [PASS] S1.cell_table：slot-0xd 键名 cell 表 [0x6fb68fac]=ChatFonts, [0x6fb68fb0]=ChatFontCount, [0x6fb68fb4]=ChatFont, [0x6fb68fb8]=FontHeights, [0x6fb68fbc]=ChatFontDisplayName
+  [PASS] S1.dispname_builder：FUN_6f2a1fb0＝ChatFontDisplayName%u 键构造（[0x6fb68fbc]）→同 FUN_6f02a420 通道（seq=['push:dword ptr [0x6fb68fbc]', 'push:0x6f97b6d4', 'push:0x100', 'call:0x6f1205d4', 'push:0', 'push:dword ptr [ebp + 8]']）
+  [PASS] S1.f2a1f40_callers：恰 7 站 ['0x6f2a79e2∈0x6f2a78c0', '0x6f2b7f68∈0x6f2b7560', '0x6f2bc1c9∈0x6f2bbe90', '0x6f2bce36∈0x6f2bcd60', '0x6f34b23f∈0x6f349fa0', '0x6f37f5b2∈0x6f37f380', '0x6f393e5d∈0x6f393ce0']
+  [PASS] S1.screen11_ctx：屏 11 槽 55（FUN_6f2bcd60@0x6f2bce2b）：FUN_6f2a1f40(buf,0x104)→FUN_6f02a2f0('FontHeights','ChatroomChatEditBox',0)→fstp/movss→FUN_6f0b0350(8 帧 SetFont)
+  [PASS] S1.screen11_key：0x6f983238="ChatroomChatEditBox"
+  [PASS] S1.enabled_readers：ChatFontEnabled 全镜像唯一代码引用＝0x6f29063d∈FUN_6f2902c0（选项屏）
+  [PASS] S1.count_key_indirect："ChatFontCount" 串 VA 无 .text 直接引用（唯一读取走 cell 0x6fb68fb0）
+
+## §2 问① 语料面：四档 MPQ 字体在档性＋可读集边界＋可读两件 SFNT/cmap 全点覆盖
+  [PASS] S2.war3_fonts：war3.mpq listfile 6 件 ['Fonts\\DFHeiMd.ttf', 'Fonts\\FRIZQT__.TTF', 'Fonts\\NIM_____.ttf', 'Fonts\\dffn_b31.ttf', 'Fonts\\dfst-m3u.ttf', 'Fonts\\tt5500m_.ttf']
+  [PASS] S2.x_fonts：War3x.mpq 0 件
+  [PASS] S2.loc_fonts：War3xLocal.mpq 0 件
+  [PASS] S2.patch_fonts：War3Patch.mpq 2 件 ['Fonts\\DFHeiMd.ttf', 'Fonts\\dffn_b31.ttf']
+  [PASS] S2.patch_dffn：dffn_b31.ttf（War3Patch 生效源）4418256B sha256=555e8b10d6f99a7c55d5a3f7114130311fe2efbbb82627bce7c968bf218e0d74
+  [PASS] S2.patch_dfheimd：DFHeiMd.ttf（War3Patch 生效源）1603592B sha256=c951467a2a283faa5d593714386aba5c4551e9501c14967c5f959f058677156c
+  [PASS] S2.war3_unreadable：war3.mpq 六字体件经 mpqmod 通道 6/6 读取失败（块压缩超出解析器族＝字节面边界；dfst-m3u/frizqt/tt5500m 真字节沿留）
+  [PASS] S2.sfnt_dffn：dffn_b31 unitsPerEm=1024 numGlyphs=14496 子表=[(1, 0, 4), (3, 1, 4)] 段数=104
+  [PASS] S2.cmap_dffn：dffn_b31（繁中面）全点覆盖（ro 基址＝&idRangeOffset[k]＝st+16+3*segX2+2k，末段数组恰终止于子表长度 st+41976 的结构对拍）：ASCII=95/95 CJK=13068（中=1050 繁=5572 日=1119）简(0x7B80)=notdef 假名=0 韩文=0；全谱={'ascii': 95, 'cjk': 13068, 'hangul': 0, 'kana': 0}
+  [PASS] S2.seg_dffn：dffn_b31 (3,1) 段锚：seg00=[0001..007e] delta=1；全宽 A-Z 段 [ff21..ff3a] delta=0x3ea
+  [PASS] S2.sfnt_dfheimd：DFHeiMd unitsPerEm=1024 numGlyphs=18556 子表=[(3,1,4)] 段数=175
+  [PASS] S2.cmap_dfheimd：DFHeiMd（韩文面）全点覆盖：ASCII=95/95 韩文=11172/11172（整块 [ac00..d7a3] delta=0x6c70）假名=169 汉字=0（无 4E00-9FFF 段）全谱={'ascii': 95, 'cjk': 0, 'hangul': 11172, 'kana': 169}
+  [PASS] S2.effective_chatfonts：生效 [ChatFonts]（War3Patch）5 档映射 {'ChatFont0': 'Fonts\\dfst-m3u.ttf', 'ChatFont1': 'Fonts\\dffn_b31.ttf', 'ChatFont2': 'Fonts\\frizqt__.ttf', 'ChatFont3': 'Fonts\\tt5500m_.ttf', 'ChatFont4': 'Fonts\\DFHeiMd.ttf'}
+  [PASS] S2.pref_font_pairs：偏好 0x4e=1→dffn_b31（可读繁中面）、0x4e=4→DFHeiMd（可读韩文面）；0/2/3→dfst-m3u/frizqt/tt5500m＝war3.mpq 独占件（字节面沿留）
+
+## §3 问② 语料面：[FontHeights] 四版本全谱＋生效链逐值
+  [PASS] S3.x_absent：War3x.mpq 无 MiscUI.txt
+  [PASS] S3.war3_sha：war3.mpq 版 5843B sha=2e639b077943576a93c3eb19cc0f80b6cdbb903326682d706a9e618e5f1b6468
+  [PASS] S3.loc_sha：War3xLocal 版 6345B sha=24124c19d3281ad4dddcc1aba44216ee80932edd897fee6b4f846d0f1a425cc3
+  [PASS] S3.patch_sha：War3Patch 版 6348B sha=d9ed958d99793d9cf54b85bc234dff6bbde7ed2bc4686e2d61642ebc24696f3b（生效源，E-0334 复钉）
+  [PASS] S3.patch_full：War3Patch [FontHeights] 全谱 42 键（E-0334 EV9 15 核心键之外补全 27 键）
+  [PASS] S3.patch_core_vals：生效逐值复钉（含 LeaderBoard=0.007〔War3Patch 覆写 war3/War3xLocal 版 0.011〕）
+  [PASS] S3.war3_missing：war3.mpq 版无 ChatHistory/BattleNetTournamentTimer/CampaignItem*（版本增量键）
+  [PASS] S3.loc_leaderboard：LeaderBoard：war3/War3xLocal=0.011 → War3Patch=0.007（唯一值翻转载定）
+  [PASS] S3.loc_adds：War3xLocal 版新增四键 ['BattleNetTournamentTimer', 'CampaignItemHeader', 'CampaignItemName', 'ChatHistory']
+  [PASS] S3.patch_equals_loc：War3Patch 键集＝War3xLocal 键集（值仅 LeaderBoard 差异）
+
+## §4 问② 静态面：槽 0xd 读原语三件＋FUN_6f02a2f0 全站 key 普查
+  [PASS] S4.a420_seq：FUN_6f02a420（字串读，ret 0xc）：mov ecx,0xd→FUN_6f04efb0（槽 0xd 管理器惰性装载）→FUN_6f021fb0→查 FUN_6f022250(sec,key)→读 FUN_6f0220f0(ctx,sec,key,buf,size,0)
+  [PASS] S4.a2f0_seq：FUN_6f02a2f0（浮点读，ret 4）：同壳，核＝FUN_6f022010；尾 fld dword [ebp-4]
+  [PASS] S4.a2f0_default：FUN_6f02a2f0 尾 fld [ebp-4]（缺省 [ebp-4]=0）＝缺键且重载失败返 0.0f 位型钉
+  [PASS] S4.station_count：FUN_6f02a2f0 call 站全镜像 306 站
+  [PASS] S4.fh_stations：[FontHeights] 节站 78 站
+    [FontHeights] 站清单（站址｜宿主｜key｜紧邻 push）:
+      0x6f28897c ∈ 0x6f288840  None                           None
+      0x6f292878 ∈ 0x6f292420  BattleNetUserListName          None
+      0x6f292db9 ∈ 0x6f292970  BattleNetUserListName          None
+      0x6f292f34 ∈ 0x6f292ed0  BattleNetNewsBox               None
+      0x6f29302e ∈ 0x6f292ed0  BattleNetNewsBox               None
+      0x6f29313b ∈ 0x6f292ed0  BattleNetNewsBox               None
+      0x6f293576 ∈ 0x6f293200  BattleNetUserListName          None
+      0x6f293634 ∈ 0x6f293200  BattleNetUserListLevel         None
+      0x6f293737 ∈ 0x6f293200  BattleNetUserListLevel         None
+      0x6f293aab ∈ 0x6f293890  None                           None
+      0x6f293b90 ∈ 0x6f293890  CampaignItemName               None
+      0x6f293f94 ∈ 0x6f293c70  CheckBoxList                   None
+      0x6f2941c9 ∈ 0x6f294050  ListBoxItem                    None
+      0x6f2944a4 ∈ 0x6f294260  MapListBoxMaxPlayers           None
+      0x6f29457f ∈ 0x6f294260  MapListBoxItem                 None
+      0x6f294b1e ∈ 0x6f294610  MapPreferenceMaxPlayers        None
+      0x6f294bf9 ∈ 0x6f294610  MapPreferenceItem              None
+      0x6f294d09 ∈ 0x6f294c90  BattleNetChatActionMenu        None
+      0x6f29594a ∈ 0x6f295940  Misc                           None
+      0x6f299b8d ∈ 0x6f2998f0  ChatroomHeaders                0xb
+      0x6f29ef4a ∈ 0x6f29ed80  GlueToolTip                    0x40
+      0x6f29f26d ∈ 0x6f29ed80  GlueToolTip                    0x40
+      0x6f2b5431 ∈ 0x6f2b51b0  ScoreScreenLarge               None
+      0x6f2b5466 ∈ 0x6f2b51b0  ScoreScreenLarge               None
+      0x6f2b54c0 ∈ 0x6f2b51b0  ScoreScreenNormal              None
+      0x6f2b5549 ∈ 0x6f2b51b0  ScoreScreenLarge               None
+      0x6f2b556c ∈ 0x6f2b51b0  ScoreScreenNormal              0x6fb69428
+      0x6f2b55a3 ∈ 0x6f2b51b0  ScoreScreenNormal              None
+      0x6f2b562c ∈ 0x6f2b51b0  ScoreScreenLarge               None
+      0x6f2b564f ∈ 0x6f2b51b0  ScoreScreenNormal              0x6fb69428
+      0x6f2b5686 ∈ 0x6f2b51b0  ScoreScreenNormal              None
+      0x6f2b56c8 ∈ 0x6f2b51b0  ScoreScreenLarge               0x6fb69420
+      0x6f2b56fe ∈ 0x6f2b51b0  ScoreScreenLarge               None
+      0x6f2b5754 ∈ 0x6f2b51b0  ScoreScreenNormal              None
+      0x6f2b5ef0 ∈ 0x6f2b5d60  ScoreScreenLarge               None
+      0x6f2b5f27 ∈ 0x6f2b5d60  ScoreScreenLarge               None
+      0x6f2b5f57 ∈ 0x6f2b5d60  ScoreScreenNormal              None
+      0x6f2b5f8e ∈ 0x6f2b5d60  ScoreScreenNormal              None
+      0x6f2b61cd ∈ 0x6f2b6020  ScoreScreenLarge               None
+      0x6f2b6209 ∈ 0x6f2b6020  ScoreScreenLarge               None
+      0x6f2b6231 ∈ 0x6f2b6020  ScoreScreenNormal              0x6fb69428
+      0x6f2b626d ∈ 0x6f2b6020  ScoreScreenNormal              None
+      0x6f2b64a3 ∈ 0x6f2b6350  ScoreScreenLarge               None
+      0x6f2b64d9 ∈ 0x6f2b6350  ScoreScreenLarge               None
+      0x6f2b652f ∈ 0x6f2b6350  ScoreScreenNormal              None
+      0x6f2b7f7a ∈ 0x6f2b7560  BattleNetChatEditBox           None
+      0x6f2b7ff4 ∈ 0x6f2b7560  BattleNetChatTextArea          0x1f
+      0x6f2bc1db ∈ 0x6f2bbe90  BattleNetTeamChatEditBox       None
+      0x6f2bce48 ∈ 0x6f2bcd60  ChatroomChatEditBox            None
+      0x6f2c444c ∈ 0x6f2c4350  BattleNetChatActionMenu        None
+      0x6f2ddf12 ∈ 0x6f2ddcc0  LoadingTeamHeader              None
+      0x6f2e4f2a ∈ 0x6f2e4de0  ScoreScreenNormal              None
+      0x6f2e4f60 ∈ 0x6f2e4de0  ScoreScreenNormal              None
+      0x6f2e4f7b ∈ 0x6f2e4de0  ScoreScreenNormal              0x6fb69424
+      0x6f2e4fb1 ∈ 0x6f2e4de0  ScoreScreenNormal              None
+      0x6f2e6a24 ∈ 0x6f2e67f0  ScoreScreenNormal              None
+      0x6f2e6c88 ∈ 0x6f2e67f0  ScoreScreenNormal              None
+      0x6f2e6ed4 ∈ 0x6f2e67f0  ScoreScreenNormal              None
+      0x6f2e7d99 ∈ 0x6f2e7b60  ScoreScreenNormal              None
+      0x6f2e7df0 ∈ 0x6f2e7b60  ScoreScreenNormal              None
+      0x6f2e9ded ∈ 0x6f2e9d40  ScoreScreenTeam                None
+      0x6f2e9e23 ∈ 0x6f2e9d40  ScoreScreenTeam                None
+      0x6f34af78 ∈ 0x6f349fa0  WorldFrameMessage              None
+      0x6f34b077 ∈ 0x6f349fa0  WorldFrameTopMessage           None
+      0x6f37f639 ∈ 0x6f37f380  ChatEditBar                    None
+      0x6f381290 ∈ 0x6f380f40  Inventory                      None
+      0x6f3848ff ∈ 0x6f384770  ToolTipName                    None
+      0x6f3849cb ∈ 0x6f384770  ToolTipDesc                    None
+      0x6f384bc1 ∈ 0x6f384770  ToolTipCost                    None
+      0x6f384df0 ∈ 0x6f384770  ToolTipDesc                    None
+      0x6f385064 ∈ 0x6f384ed0  UnitTipPlayerName              None
+      0x6f385130 ∈ 0x6f384ed0  UnitTipPlayerName              None
+      0x6f385201 ∈ 0x6f384ed0  UnitTipDesc                    None
+      0x6f39058b ∈ 0x6f390420  CommandButtonNumber            None
+      0x6f393e6f ∈ 0x6f393ce0  ChatHistory                    0x80
+      0x6f39ccca ∈ 0x6f39ca70  LeaderBoard                    None
+      0x6f39ce09 ∈ 0x6f39ca70  LeaderBoard                    None
+      0x6f3bf692 ∈ 0x6f3bf490  LeaderBoard                    None
+  [PASS] S4.inter_nonempty：代码请求∩语料 33 键：BattleNetChatActionMenu,BattleNetChatEditBox,BattleNetChatTextArea,BattleNetNewsBox,BattleNetTeamChatEditBox,BattleNetUserListLevel,BattleNetUserListName,CampaignItemName,ChatEditBar,ChatHistory,ChatroomChatEditBox,ChatroomHeaders,CheckBoxList,CommandButtonNumber,GlueToolTip,Inventory,LeaderBoard,ListBoxItem,LoadingTeamHeader,MapListBoxItem,MapListBoxMaxPlayers,MapPreferenceItem,MapPreferenceMaxPlayers,ScoreScreenLarge,ScoreScreenNormal,ScoreScreenTeam,ToolTipCost,ToolTipDesc,ToolTipName,UnitTipDesc,UnitTipPlayerName,WorldFrameMessage,WorldFrameTopMessage
+    代码△语料（代码请求而语料无键）: Misc
+    语料△代码（语料有键而未见直读站）: BattleNetTeamChatTextArea,BattleNetTournamentTimer,CampaignItemHeader,ChatroomTextArea,PortraitStats,QuestDescription,UnitTipUnitName,WorldFrameChatMessage,WorldFrameUnitMessage
+  [PASS] S4.delta_recorded：对称差登记：代码独有 1／语料独有 9（语料独有键＝间接/存储路径或非直读站，登记沿留）
+  [PASS] S4.other_sections：其余节站样例 44 组（节,key）：[('DefaultZFog', 'Density'), ('DefaultZFog', 'End'), ('DefaultZFog', 'Start'), ('Glue', 'ControlFadeDuration'), ('Listener', 'ListenerAOA'), ('Listener', 'ListenerDistance'), ('Listener', 'ListenerMaxCinematicDistance'), ('MenuZFog', 'Density')]
+  [PASS] S4.fh_wrapper_dead：[FontHeights] 浮点 API 壳 FUN_6f295940（mov edx,ecx; mov ecx,[0x6fb68fb8]('FontHeights'); push 0; call FUN_6f02a2f0; ret）＝死体：全镜像 0 E8 站 0 dword 引用（0x6f29594a 站即壳内体，S4 站清单中 key=Misc 行为其邻窗误提取）——9 个语料独有键的间接读路径维持沿留登记
+
+## §5 问③ CTimerTextFrame：RTTI 全链＋基表 diff＋工厂/ctor/dtor/thunk＋语料 TIMERTEXT
+  [PASS] S5.rtti_main：主表 0x6f979fbc COL sig=0 TD=.?AVCTimerTextFrame@@ CHD numBases=9
+  [PASS] S5.chain：九基类链 CTimerTextFrame ← CTextFrame ← CControl ← CSpriteFrame ← CFrame ← CLayer ← CObserver ← TRefCnt ← CLayoutFrame
+  [PASS] S5.layout_vftdisp：CLayoutFrame 行 dword[+8]=0xb4 ⇒ 次表 0x6f97a0d0＝+0xb4 CLayoutFrame 接口表
+    BCA 九行原值（TD 名｜bd+0..+0x14 六 dword）:
+      .?AVCTimerTextFrame@@          0x6fb898a0 0x00000008 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVCTextFrame@@               0x6fb7d164 0x00000007 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVCControl@@                 0x6fb7d14c 0x00000006 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVCSpriteFrame@@             0x6fb7d054 0x00000005 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVCFrame@@                   0x6fb7cf98 0x00000004 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVCLayer@@                   0x6fb7cbe0 0x00000002 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVCObserver@@                0x6fb79eb4 0x00000001 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVTRefCnt@@                  0x6fb79e28 0x00000000 0x00000000 0xffffffff 0x00000000 0x00000040
+      .?AVCLayoutFrame@@             0x6fb7cfb0 0x00000000 0x000000b4 0xffffffff 0x00000000 0x00000040
+  [PASS] S5.rtti_sec：次表 0x6f97a0d0 COL 同 TD 同九行（+0xb4 次表）
+  [PASS] S5.rtti_base：基主/次表 0x6f95b050/0x6f95b164 TD=.?AVCTextFrame@@ numBases=8（TTF 链恰多自身）
+  [PASS] S5.rtti_team：宿主屏 CTeamSetup 0x6f979e74 TD=.?AVCTeamSetup@@ numBases=6（E-0064 互证）
+  [PASS] S5.slot_diff：68 槽恰 2 槽覆写：slot1 删除析构 0x6f28b090／slot3 0x6f296ca0；余 66 槽与 CTextFrame 全等
+  [PASS] S5.sec_slot2：次表 9 槽=['0x6f0a9cc0', '0x6f0bd240', '0x6f28a3d5', '0x6f0a2730', '0x6f0bce10', '0x6f0aa030', '0x6f0a9b80', '0x6f0a9770', '0x6f0a1b70']；slot2=0x6f28a3d5（非对齐 adjustor）
+  [PASS] S5.thunk_band：adjustor 带 0x6f28a3ba..0x6f28a3e6：sub ecx,0xb4;jmp …（次表 this-0xb4 调整器）；slot2 路径 0x6f28a3d5→0x6f28b090（删除析构）
+  [PASS] S5.factory：工厂 0x6f025e90：FUN_6f120628(size=0x278, tag=0x6f951b70, line=0x21, 0)→FUN_6f289140(new)→ret 4（TIMERTEXT<-TEXT 行 0x6f951848）
+  [PASS] S5.factory_only_ctor：FUN_6f289140 全镜像唯一调用方＝工厂（FDF TIMERTEXT 帧唯一实例化通道）
+  [PASS] S5.ctor_seq：ctor FUN_6f289140：FUN_6f0a9000(this,arg,0,0)→主/次表写入→+0x244/248/24c=0→FUN_6f7c0290(ecx=[this+0x250])→ret 4
+  [PASS] S5.base_ctor_vt：FUN_6f0a9000（基 CTextFrame ctor）写基主表 0x6f95b050＋基次表(+0xb4) 0x6f95b164＋+0x1e4/0x1e8=0
+  [PASS] S5.base_field_seq：基 ctor 字段：+0x1f4/1f8/1fc=-1、+0x200=0xff000000（缺省字色）、+0x210=0x3c75c28f(0.015f)/+0x214=0xbc75c28f(-0.015f) 行高±
+  [PASS] S5.dtor_seq：dtor FUN_6f289f20：复位双 vtable→[this+0x250] 成员 FUN_6f7c0420/FUN_6f7c02e0（状态守卫）→基 dtor FUN_6f0a92b0
+  [PASS] S5.dtor_callers：FUN_6f289f20 唯一站 0x6f28b096∈slot1 删除析构
+  [PASS] S5.del_dtor：slot1 0x6f28b090 全 0x2B 字节：FUN_6f289f20→(flag&1 且 this)→FUN_6f1205ce(this,tag 0x6f950b70,-1,0) 池释放
+  [PASS] S5.slot3_body：slot3 0x6f296ca0 全 0x1E 字节：arg[+8]!=0→返 1；否则 call FUN_6f299180→ret 4
+  [PASS] S5.slot3_helper_callers：FUN_6f299180 全镜像唯一站＝slot3 else 支（专用 helper）
+  [PASS] S5.vt_writers：双表 .text 写站恰 {ctor 0x6f289184/18e, dtor 0x6f289f4c/56}（无第三写方＝无内嵌副本构造）
+  [PASS] S5.settext_helper：FUN_6f289fb0（非虚表方法）：push 0x30→FUN_6f120634(this,arg,0x30)＝0x30 字节串拷（TimerText 文本写）；不在 68 槽内
+  [PASS] S5.corpus_timertext：TIMERTEXT 帧语料恰 2 处：[('War3xLocal.mpq', 'BattleNetStatusBox.fdf', 124), ('War3Patch.mpq', 'BattleNetTeamPanel.fdf', 166)]
+  [PASS] S5.corpus_frames：两帧均 INHERITS "BattleNetValueTextTemplate"
+  [PASS] S5.derived_row6：派生表行6 @0x6f951848：TIMERTEXT<-TEXT 工厂=0x6f025e90 尾=0（E-0108 复钉）
+
+总计：73 PASS / 0 FAIL

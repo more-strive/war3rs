@@ -1,0 +1,46 @@
+# MENU-EV10（E-0334 增补）Unicorn 真字节执行对拍
+  [PASS] E0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## E1. FUN_6f2a1f40 真字节全分支矩阵（生效 [ChatFonts] 5 档＋越界回退）
+  [PASS] E1.pref_0：偏好 0x4e=0 → 'Fonts\\dfst-m3u.ttf'（ChatFonts 表命中=True，回退版本化名解析原始名=False）
+  [PASS] E1.pref_1：偏好 0x4e=1 → 'Fonts\\dffn_b31.ttf'（ChatFonts 表命中=True，回退版本化名解析原始名=False）
+  [PASS] E1.pref_2：偏好 0x4e=2 → 'Fonts\\frizqt__.ttf'（ChatFonts 表命中=True，回退版本化名解析原始名=False）
+  [PASS] E1.pref_3：偏好 0x4e=3 → 'Fonts\\tt5500m_.ttf'（ChatFonts 表命中=True，回退版本化名解析原始名=False）
+  [PASS] E1.pref_4：偏好 0x4e=4 → 'Fonts\\DFHeiMd.ttf'（ChatFonts 表命中=True，回退版本化名解析原始名=False）
+  [PASS] E1.pref_5：偏好 0x4e=5 → 'Fonts\\dfst-m3u.ttf'（ChatFonts 表命中=False，回退版本化名解析原始名=True）
+  [PASS] E1.pref_9：偏好 0x4e=9 → 'Fonts\\dfst-m3u.ttf'（ChatFonts 表命中=False，回退版本化名解析原始名=True）
+  [PASS] E1.pref_255：偏好 0x4e=255 → 'Fonts\\dfst-m3u.ttf'（ChatFonts 表命中=False，回退版本化名解析原始名=True）
+
+## E2. FUN_6f2a1ee0 键构造真字节（sprintf %%s%%u 的 %%u 变参＝prologue push ecx 溢出位）
+  [PASS] E2.pref_0：pref=0 → FUN_6f02a420('ChatFonts', 'ChatFont0')（五参：buf=0x104 槽位），buf 回读 'Fonts\\dfst-m3u.ttf'
+  [PASS] E2.pref_1：pref=1 → FUN_6f02a420('ChatFonts', 'ChatFont1')（五参：buf=0x104 槽位），buf 回读 'Fonts\\dffn_b31.ttf'
+  [PASS] E2.pref_4：pref=4 → FUN_6f02a420('ChatFonts', 'ChatFont4')（五参：buf=0x104 槽位），buf 回读 'Fonts\\DFHeiMd.ttf'
+  [PASS] E2.pref_255：pref=255 → FUN_6f02a420('ChatFonts', 'ChatFont255')（五参：buf=0x104 槽位），buf 回读 ''
+
+## E3. ChatFontCount 壳 FUN_6f2a1f90 真字节（edx=[0x6fb68fb0]/ecx=[0x6fb68fac]/push 0→FUN_6f02a380→ST0）
+  [PASS] E3.count_wrapper：壳真字节（edx=[0x6fb68fb0]='ChatFontCount'/ecx=[0x6fb68fac]='ChatFonts'/push 0 由静态 S1.count_shell 字节钉承载）经 FUN_6f02a380 落板桩读 ST0 位型=0x40a00000（5.0f=0x40a00000）
+
+## E4. ChatFontDisplayName 键构造 FUN_6f2a1fb0 真字节（pref=1→"ChatFontDisplayName1"）
+  [PASS] E4.dispname_key：pref=1 → FUN_6f02a420('ChatFonts', 'ChatFontDisplayName1')（同槽 0xd 通道），buf 回写 'X'
+
+## E5. FUN_6f02a2f0（[FontHeights] 浮点读）真字节双支：命中透传 ST0＋缺键重载管道
+  [PASS] E5.hit_passthrough：命中支：FUN_6f022010 ST0 透传位型=0x3c75c28f（0.015f=0x3c75c28f，即语料 FontHeights\ChatroomChatEditBox=0.015 的 f32 读法）
+  [PASS] E5.miss_default：缺键支：尾站 FUN_6f18b030 实录 (edx=0x10000020 节, key=0x10000030, &out=0x001ffeec, default=1.5)；ST0 位型=0x3fc00000（缺省 1.5f=0x3fc00000）——[ebp-4] 缺省落点管道闭合
+
+## E6. CTimerTextFrame 生命周期真字节（ctor 全链／dtor 序／删除析构／slot3 双支／0x30 拷）
+  [PASS] E6.ctor_state：ctor FUN_6f289140 真字节终态：主表=0x6f979fbc 次表(+0xb4)=0x6f97a0d0 +0x244/248/24c=0；FUN_6f7c0290 实录 ecx=[this+0x250]=0x10000be0
+  [PASS] E6.base_ctor_fields：基 ctor FUN_6f0a9000 真字节字段：+0x1f4/1f8/1fc=-1 +0x200=0xff000000 +0x210=0x3c75c28f(0.015f) +0x214=0xbc75c28f(-0.015f)；+0x1f0 池节点=0x10000c10 双 dword 清零
+  [PASS] E6.dtor_seq：dtor FUN_6f289f20 真字节实录：[('c0420', 268438496), ('c02e0', 268438496), ('base_dtor', 268437904)]（成员 FUN_6f7c0420/6f7c02e0 均 ecx=[this+0x250]，基 dtor FUN_6f0a92b0 收尾）
+  [PASS] E6.deleting_dtor：slot1 0x6f28b090 真字节（flag=1）：FUN_6f1205ce 实录 [(268438560, 1872038768, 4294967295, 0)]（this, tag 0x6f950b70, -1, 0）＋dtor 链复跑
+  [PASS] E6.slot3_branches：slot3 真字节双支：arg[+8]=0 → 分支到达 0x6f296cb5 调用站（call FUN_6f299180 机械命中，helper 真体不执行）；arg[+8]=5 → 直返 1（eax=0x00000001）且 helper 零调用
+  [PASS] E6.settext_copy：FUN_6f289fb0 真字节：FUN_6f120634 实录 (dst=this=0x10000c20, src, 0x30)；0x30 字节回读全符
+
+替身清单：
+  - E1：FUN_6f023e00/6f023ed0（偏好替身）、FUN_6f02a420（真语料 [ChatFonts] 表替身）、FUN_6f324ad0/6f1205d4 替身；FUN_6f2a1f40/FUN_6f2a1ee0 全真字节
+  - E2：FUN_6f1205d4（sprintf 替身，%%u 取溢出位 ecx）、FUN_6f02a420 表替身；FUN_6f2a1ee0 全真字节
+  - E3：FUN_6f02a380（fld 5.0f; ret 4 落板）；FUN_6f2a1f90 全真字节
+  - E4：FUN_6f1205d4/6f02a420 替身；FUN_6f2a1fb0 全真字节
+  - E5：FUN_6f022250（命中/未命中两替身）、FUN_6f022010（fld 0.015f; ret 0xc）、FUN_6f18b1a0/6f18b030 替身（后者实录管道并写 &out=缺省）；FUN_6f02a2f0 全真字节
+  - E6：FUN_6f7c0290/6f7c0420/6f7c02e0/6f0a92b0/6f1205ce/6f299180/6f120634 替身（实录参数）＋E5 布局带替身；FUN_6f289140/6f289f20/6f28b090/6f296ca0/6f289fb0/FUN_6f0a9000 基 ctor 全真字节
+
+总计：23 PASS / 0 FAIL

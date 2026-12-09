@@ -2675,3 +2675,11 @@
 - **验证（定向；全量未跑——多窗口令＋用户令当日收尾提交）**：cargo check 三特性 lib+tests+menu_preview 均 EXIT=0；lib 过滤族 329/329＋集成 26 套件约 203 测 0 红。
 - **沿留**：宽屏真机像素复测（1920×1080）留用户；dist 重建按需；`docs/evidence/e0334.md` 等详情档消费注记未追加（代收件按盘面入库，注记归后续账目窗补）。
 - **登记**：本节＋任务记录 `menu-widescreen-scale-20261208.md`＋`docs/EVIDENCE.md` E-0297/0313/0315/0321/0334 行尾 token＋`docs/TRACKS.md` TR-GLUE 行与台账末节索引（133→134）；代码刀先行 `ff6bdc06`。
+
+## 第 135 轮（2026-12-09，MENU-EV10 菜单线纯取证窗——E-0334 增补 MENU-EV9 沿留①②③三项清账：①[ChatFonts] 字体链 FUN_6f2a1f40 族全分支/键构造/越界回退＋四档语料在档性与可读两件 cmap 全点覆盖②[FontHeights] 四版本 42 键全谱＋读原语三件＋306 站普查对称差③CTimerTextFrame 双 vtable 完整 RTTI 九链＋68 槽恰 2 槽覆写＋工厂/ctor/dtor 闭链——零桥 Capstone＋uc_emu32，零 REA job、零新 E-ID、零 crates/ 触碰、零 War3.exe 启动/attach、零运行期探针、零视觉判读/OCR）
+
+- **开工核**：两机分叉对齐——origin/main 快进 16 笔（R132/R133/R134 与六窗收割在案），本机多窗在途旧底稿自 `backup/inflight-20261209` 保全后由远程终版覆盖（保留远程令）；`Game.dll` sha256 `e04d1716…` 核符；台账末节第 134 轮，本班取号 **R135**（本机任务书预认 R131 已被出包窗 PK-W 占用，顺延）。
+- **产出**：探针×2 `evidence/parsers/menu-ev10-static-corpus.py` → `evidence/summaries/menu-ev10-static-corpus.txt`（**73/73 PASS**，18,023B，sha256 `537c325e…b476`，--write 双跑同哈希、--check 逐字节一致）＋`evidence/parsers/menu-ev10-emu.py` → `evidence/summaries/menu-ev10-emu.txt`（**23/23 PASS**，5,158B，sha256 `58bad168…6e99`，双跑同哈希）；详档 `docs/evidence/e0334.md`「增补（MENU-EV10）」节（A/B/C/D 四节＋落码契约三条）。
+- **验证（定向；全量未跑——纯取证窗零 crates/ 触碰）**：两探针 --check 双跑逐字节一致；`evidence_index_format` 5/5。
+- **沿留**：pref 0x4e=0/2/3（dfst-m3u/frizqt/tt5500m）真字体字节面（war3.mpq 块压缩超本机解析器族，待他机 Storm 全量通道）；语料△代码 9 键间接读站；slot3 else 支 `FUN_6f299180` 真体逐句与 `BattleNetValueTextTemplate` 模板展开（均归 TimerDialog 归属窗）。
+- **登记**：本节＋任务记录 `menu-ev10-20261208.md`（§7 执行回填）＋两份本机历史任务书收编（`menu-w10-20261208.md`→MENU-FONT-W 代收 R134 `ff6bdc06`；`battle-input-fhdrv-w-20261208.md`→INPUT-W5 R196 `ced392e1`；均头部注记远程收割归属、留底不再执行）＋`docs/evidence/e0334.md` 增补节＋`docs/EVIDENCE.md` E-0334 行尾 token＋`docs/TRACKS.md` 台账末节索引（134→135）；共享档全走 BLOBFILE 自 HEAD=`6b7b5b01` 字节构造。
