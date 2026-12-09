@@ -20,7 +20,8 @@
 //! 与 E-0311 增补一 Q7 真字节补接的 `LeaderboardAddItem`/`LeaderboardSetLabel`/
 //! `MultiboardSetItemsValue`/`MultiboardSetItemsIcon`（QB4-* 4 组全过）；
 //! `QuestSetIconPath` 保留原串（`0x6f0516f0`）。**队色**：`LeaderboardAddItem` 的缺省双色
-//! ＝`0x6f3266a0(player_slot)` 玩家队色——读取体未入档，走
+//! ＝`0x6f3266a0(player_slot)` 玩家队色——读取体已入档（E-0311 增补一 U-QB-2：
+//! `0x6f324c90` 校验后返 `&table[slot]`＝`[0x6fbe6194]+slot*4`），产品未接全局色表源，走
 //! `TickExecCore::set_player_team_color` 显式供给面，未供给槽结构化拒。
 
 use crate::jass::slot_kind;
@@ -46,7 +47,7 @@ pub const MULTIBOARD_ITEM_HANDLE_BASE: i32 = 0xE600_0000_u32 as i32;
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
 const STR_RESULT: &str = "native 返回串不在字面量串表（运行期串堆不达桥，无法 intern）";
 const TEAM_COLOR: &str =
-    "玩家队色读取体 FUN_6f3266a0 未入档（该玩家槽未经 set_player_team_color 供给）";
+    "玩家队色全局表源未接线（FUN_6f3266a0 已入档＝[0x6fbe6194]+slot*4；该玩家槽未经 set_player_team_color 供给）";
 
 #[inline]
 fn int_arg(args: &[Slot], idx: usize) -> i32 {

@@ -157,7 +157,10 @@ pub struct QuestBoardState {
     pub hud: HudBoardState,
     /// wts 串表显式供给面（键＝`TRIGSTR_` 后缀下标；引擎＝`FUN_6f6d7e70` 装载体，未落码）。
     pub wts: BTreeMap<i32, String>,
-    /// 玩家队色显式供给面（键＝玩家槽，值＝ARGB8888；引擎＝`FUN_6f3266a0` 读取体，未入档）。
+    /// 玩家队色显式供给面（键＝玩家槽，值＝ARGB8888；引擎＝`FUN_6f3266a0` 读取体——
+    /// E-0311 增补一 U-QB-2 定谳：`0x6f324c90` 校验下标后返 `&table[slot]`＝
+    /// `[0x6fbe6194]+slot*4`；产品未接全局色表源，经 `TickExecCore::set_player_team_color`
+    /// 显式供给）。
     pub team_colors: BTreeMap<i32, u32>,
 }
 

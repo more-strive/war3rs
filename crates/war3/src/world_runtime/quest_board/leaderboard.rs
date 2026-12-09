@@ -3,8 +3,9 @@
 //! 引擎对象（`docs/evidence/e0311.md` Q2／静态摘要 §2–§5）：
 //! - `CLeaderboardWar3`（0x44 B，vt `0x6f970918`，ctor `0x6f2008b0`）：`+0x24`
 //!   `CLeaderboard*`（首次访问经 `0x6f214320` 懒建并初态隐藏）、`+0x28` displayed、
-//!   `+0x30` label 缓存、`+0x3c` showLabel 缓存（ctor 初值未入档——产品以 `None` 表
-//!   「未经 `LeaderboardSetStyle` 写入」）。
+//!   `+0x30` label 缓存、`+0x3c` showLabel 缓存（E-0311 增补一 U-QB-6 定谳：ctor
+//!   `0x6f2008b0` 只初始化 `+0x20/+0x24/+0x2c/+0x30`，不显式写 `+0x3c`——产品以
+//!   `None` 表「未经 `LeaderboardSetStyle` 写入」）。
 //! - `CLeaderboard`（0x198 B，vt `0x6f99293c`，ctor `0x6f381e50`）：`+0x16c` Title、
 //!   `+0x178` `CLeaderboardList*`（`+0x1ec` 链表头／`+0x1f0` 计数）、`+0x180/+0x184`
 //!   默认 label/value 色（`0xffffffff`）、`+0x188/+0x18c/+0x190` 样式位
@@ -14,8 +15,9 @@
 //!
 //! **原版细节实证**：`CLB_AddItem@0x6f38d370` 硬编码 `+0x60`（showIcon）＝0（不继承
 //! `+0x190`）、`+0x58/+0x5c` 继承板级缺省、双色取 `0x6f3266a0(player_slot)` 玩家队色
-//! （队色读取体未入档——本层 [`LeaderboardStore::add_item`] 以实参接收，桥侧为显式
-//! 供给面）。
+//! （读取体已入档——E-0311 增补一 U-QB-2 定谳：`0x6f324c90` 校验下标后返
+//! `&table[slot]`＝`[0x6fbe6194]+slot*4`；本层 [`LeaderboardStore::add_item`] 以实参
+//! 接收，桥侧为显式供给面）。
 //!
 //! **排序**（`CLeaderboardList::SortItems@0x6f3b5260`）：拷贝数组→`MSVCR120!qsort`→
 //! 清空重插→标脏。6 比较器：Value（升 `0x6f3b5530`＝`a.value-b.value` 有符号 32 位差／
@@ -196,7 +198,8 @@ pub fn cmp_label_desc(a: &LeaderboardItemData, b: &LeaderboardItemData) -> i32 {
 }
 
 /// `strncmp(s1, s2)` 返回值的符号：逐字节（无符号）比较至首个不等或双 NUL。
-/// `#508` 调用点的 `maxlen` 实参未入档——产品按全长比较（见 E-0311 消费注记未决）。
+/// E-0311 增补一 U-QB-3 定谳：比较器 `0x6f3b54a0` 硬编码 `push 0x7fffffff`（`INT_MAX`）
+/// ＝全长比较——产品全长比较与原版一致（QB3-CMP-0..3 真字节全过）。
 fn strncmp_sign(a: &[u8], b: &[u8]) -> i32 {
     let n = a.len().max(b.len());
     for i in 0..n {
