@@ -1,0 +1,34 @@
+AnimLookups 表头=['AnimSoundEvent', 'SoundLabel', 'InBeta'] 数据行=613 独立码=612 重复码=1（['ALSD']）
+AnimSounds 数据行=593 独立标签=593
+模型：listfile .mdx=3286 全读=3286 带 EVTS=953；TTTX 形名=887（{'SND': 863, 'MRF': 6, 'MRD': 6, 'SPN': 8, 'FPT': 4}）其他形=3360
+SND 码联查：命中=849 未中=14；命中中落 AnimSounds=847 不落=16（余落其余 SoundInfo 表域）
+单位模型带 SNDX 码=281；死亡钉：DPES→PeasantDeath；DFOO→FootmanDeath；DACO→AcolyteDeath；DCEN→CentaurDeath；MDCL→DeathCoilMissile
+Peasant.mdx EVTS=['SNDXDPES', 'FPTxFBL1', 'FPTxFBR1', 'SPLxHBL1', 'SPLxHBS2', 'SPLxHBS0', 'SNDXAREP', 'SPNxHBP0']
+执行台 A（FUN_6f32da10 真字节+桩替身；真 RNG 种子 0x69707365）V1–V10：
+  V1 随机 count4 last2 提交≠0：出柄=0、+0x70 恢复旧值 2、提交名=PeasantDeath1.wav
+  V2 同形提交==0：+0x70 保持新序号 0、FUN_6f335520 收「PeasantDeath」、6f33dea0 收 0
+  V3 顺序 last3 提交==4（槽上限错）：名=第 1 变体、出柄=4、+0x70 恢复 3
+  V4 显式 idx1：名=第 2 变体、出柄=1、提交≠0 恢复 last=2
+  V5 显式 idx4≥count：ret=4、出柄=-1、+0x70=-1、「can't choose filename」、零提交
+  V6 count1：不抽 RNG 直取 0；V7 count0：ret=4 出柄=-1 同 V5 日志
+  V8 无位置向量（2D 路）：照常提交；V9 bit3 清：master 门 ret=4 零提交
+  V10 WANT3D|SCALEPRIORITY 显式 idx2 last5：提交优先级=1000+2=1002、出柄=2、恢复 5
+执行台 B（真 6f008b70 池初始化+真 6f008d30 表初始化+真 6f32f2c0 装载[合成 DB 4 行]+真 6f33b210 消费）：
+  4 钉码（每桶一枚）→捕获：DPES→PeasantDeath；DCEN→CentaurDeath；MDCL→DeathCoilMissile；DKNI→KnightDeath
+  ZZZZ/DACO（表外）miss；M 首字 MDCL 在仅 bit3 时被类别门拒（0x80000058 门开→命中）
+
+自检 62/62 PASS；静态段=True 语料段=True
+结论：
+  ① 单位死亡音标签源＝模型 EVTS 事件对象名 SNDX+4 字符码：装载期经内容回调
+    FUN_6f765130 'SND' 臂（add ecx,4 跳 SNDX）→FUN_6f33b210→AnimLookups 表
+    （FUN_6f32f2c0 装载 X1 码→X2 SoundLabel）→FUN_6f33b890→FUN_6f32da10 播放核；
+    运行期每体事件 FUN_6f12ec90→6f77c280→6f77cdd0→[model+0xcc](名,&pos)。
+  ② 语料：953 模型带 EVTS，887 个 TTTX 形名（SND 863/SPN 8/MRF 6/MRD 6/FPT 4）；
+    SND 码 863 中 AnimLookups 命中 849（14 缺席）、其中 847 落 AnimSounds、16 落其余表。
+  ③ 勘误 E-0279 增补⑤（12-03）「死亡音链 6f653150→…→6f33def0」：链形不成立——
+    6f6a7730/60/00 为互不调用的 AnimKind/AnimSub/AnimAttach 单例取表器；6f33def0=
+    内容装载尾（6f186a90 内容安装+6f186d30 回调安装+6f3393e0 替换纹理），非音频提交；
+    该链实为 CUnit vt+0x88 模型态设体（E-0264 增补⑤已正名），与死亡音播放无关。
+  ④ E-0280①（da10 +0x70）在 E-0283 事实② asm 裁决之上补执行向量 V1–V10（极性/三模式/
+    越界/零变体/SCALEPRIORITY/master 门全按真实字节执行复核）。
+适用范围：静态字节＋合成台执行＋真档语料普查；运行期听感归 TR-HARNESS。

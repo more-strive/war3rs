@@ -31,7 +31,7 @@
   - **E-0280**：FUN_6f3327a0=变体选择+名解析体（勘误 e0129「拼装体」）——三模式（flags&4 顺序轮转/flags&1 显式索引越界即败/默认随机 hi32(rand×n) 重试≤11 防 repeat）+count1→0+尾序号记忆 +0x70+Ordinal_501(出柄,表[idx],容量) 名解析；callers 恰=6f32da10+6f339670。
   - **E-0279**：单位音效变体数据源=UI\SoundInfo\UnitAckSounds.slk（15 列，1155 行，FileNames 逗号分隔+DirectoryBase 拼全路径；PeasantWhat×4/PeasantReady×1）；主指针数组 0x6f988698（UnitAckSounds=索引 56）；装载族=CSoundManagerI.cpp；死亡音不在 SoundInfo（走单位数据域）。
 - 未决新增：E-0280①（da10 +0x70 save/restore asm 两读法）②（Ordinal_501 语义名沿留③）③（旗标文本→位域映射体）；E-0279①..④（同上详情档）。
-- 登记：e0278.md/e0279.md+EVIDENCE 索引两行（计数 273→275）+TRACKS TR-AUDIO 挂号+未归线光标半条认领注记；evidence_index_format 5/5。
+- 登记：e0280.md/e0279.md+EVIDENCE 索引两行（计数 273→275）+TRACKS TR-AUDIO 挂号+未归线光标半条认领注记；evidence_index_format 5/5。
 - 验证：evidence_index_format 5/5（w24-target 独立）；全量 test 未跑（纯取证零码刀，无行为面）。
 
 
@@ -117,3 +117,13 @@
 - 轮 11 收口：Ambience(90 行)/Anim(593 行·16 列声明) 双表消费——SoundInfo 族五表全量单一装载器；soundinfo 5/5+回归绿。坑复盘=python heredoc 双重编码 mojibake+反斜杠塌缩+相邻换位哈希（三轮手术）→**含中文/反斜杠/长哈希的代码与文档注入一律 Write 工具写块文件+python 只做字节拼接**（本轮配方固化）。
 - 轮 12（验收刀）：全量 `powershell -File ./war3rs.ps1 test`（w24 隔离 target）实测 **270 套件 2708 passed / 0 failed / 0 ignored**（exit 0，含他窗轮间新落测试），日志 D:/Temp/w24-r12-full-test.log——轮 5..11 累计码面总验证收口。
 - 轮 12 查库定谳（零 REA）：点击链 FUN_6f33b500=纯转发、FUN_6f33bc20=thiscall ECX=调用方已解析对象（标签=逐调用站点、57 callers）——点击音标签源取证=逐屏菜单域（w22 在途），按撞面声明不越界，登记为菜单窗候选。
+
+### 轮 13：AUDIO-EV2 纯取证窗（E-0279 死亡音源闭合＋勘误 12-03⑤＋E-0280① 执行向量；零 REA job 零写码）
+
+- 开窗：任务书 AUDIO-EV2（开窗 HEAD=50d1b728，班中 HEAD 前移 818b08d2＝他窗菜单/对局文档与 crates 在途件，与本窗文件面零交集）。查库先行勘正任务书沿留单：E-0279②③④（E-0283/12-03 尾项窗已闭）、E-0280① asm 裁决（E-0283 事实②已闭）——真空洞＝E-0279①死亡音域与 E-0280① 执行级向量。
+- 取证：`evidence/parsers/probe_e0279b_sndx_deathchain.py` 62/62（--write 双跑同哈希 `5d634d66…2930`）→ `evidence/summaries/e0279b-sndx-deathchain.txt`；Game.dll `e04d1716…`。四段＝Q1 静态（6f765130 魔数表七臂+SND 臂→6f33b210→AnimLookups 表 0x6fbe6094→节点+0x1c→6f33b890→播放核；触发 6f12ec90→6f77c280 步长 0xdc→6f77cdd0→[model+0xcc]；6f186d30 七直调方/4 站 edx=0x6f765130）；Q2 语料（修正 EVTS 遍历：953 模型带 EVTS、SND 码 863、AnimLookups 命中 849/落 AnimSounds 847、死亡钉 5 枚、单位模型带 SNDX 281）；Q3 执行台 A（da10 V1–V10：+0x70 提交≠0 恢复/==0 保持、三模式/越界/零变体/SCALEPRIORITY=基+序号 1002/master 门）；Q4 执行台 B（真 6f008b70 池＋真 6f008d30 表＋真 6f32f2c0 装载＋真 6f33b210 消费端到端：4 钉码捕获/缺席 miss/M 首字类别门反证）。
+- 勘误：12-03 增补⑤「死亡音链」链形不成立（6f6a7730/60/00＝AnimKind/AnimSub/AnimAttach 叶单例取表器、6f33def0＝内容装载尾非音频提交；该带＝CUnit vt+0x88 模型态设体，E-0264 增补⑤已正名）；死亡音真源＝模型 EVTS `SNDX+码` 事件→AnimLookups→标签→播放核（e0279.md 增补⑥-⑨；e0280.md 执行向量节）。
+- 台账勘正：行 34「登记：e0278.md/e0279.md」→e0280.md（轮 1 实登记面；TRACKS 待核清单 #10 归属=音频窗，随本节裁决销行并留 commit 记录）。
+- 登记：e0279.md 增补⑥-⑨＋e0280.md 执行向量节＋EVIDENCE E-0279/E-0280 行增补 token＋TRACKS TR-AUDIO 待取证行/台账末节索引行/待核清单销行＋本节＋任务记录 `.zcode/plans/audio-ev2-20261209.md`。
+- 沿留：AnimLookups 桶链走查第二节点（执行台合成环境未练）；FPT/SPN/UBR/MRF/MRD 分派臂体；6f76c6f0 第二 SND 站触发宿主链；0x6f35a0d9 标签实参回溯与 bc20 控件类归属（12-03 维持）；E-0151 运行期只登记不领；U-E8-①（DAT_6fbe5944 bit0 置位站，MENU-E8-W 1b9a9202 移交音频域）。
+- 验证：evidence_index_format 隔离树实跑读数见任务记录；全量未跑（多窗口令 2026-12-05）；零 REA job、零 War3.exe、零 crates/、零视觉判读。
