@@ -1,0 +1,182 @@
+
+== Q0 目标身份 ==
+PASS Q0_dll_sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== Q1 doc 装载/更新链单调用者拓扑（零桥直查） ==
+PASS Q1_1261dc_gate_13dba0 call 0x6f13dba0
+PASS Q1_12620f_upd_1260c0 call 0x6f1260c0
+PASS Q1_12622a_new_1264e0 call 0x6f1264e0
+PASS Q1_1261fb_get_128140 call 0x6f128140
+PASS Q1_126216_mk_128220 call 0x6f128220
+PASS Q1_1261f0_find_1292e0 call 0x6f1292e0
+PASS Q1_callers_1261d0_unique_12a370 ['0x6f12a384']
+PASS Q1_callers_1260c0_unique_1261d0 ['0x6f12620f']
+PASS Q1_callers_1264e0_unique_1261d0 ['0x6f12622a']
+PASS Q1_callers_128270_unique_12a3c0 ['0x6f12a3d2']
+PASS Q1_callers_12a370_pair_128270 ['0x6f128331', '0x6f128388']
+PASS Q1_12a3c9_default_name mov esi, 0x6fb66e34
+PASS Q1_12a3d2_call_128270 call 0x6f128270
+PASS Q1_12a3e3_tail_12a5c0 call 0x6f12a5c0
+PASS Q1_12a3dd_doc18_ecx mov ecx, dword ptr [eax + 0x18]
+PASS Q1_callers_12a3c0_10_sites 10 ['0x6f0a3fb8', '0x6f13c758', '0x6f13de12', '0x6f186b5e', '0x6f718960', '0x6f74cfd9', '0x6f74d32a', '0x6f756f3a', '0x6f756f91', '0x6f76c7e5']
+PASS Q1_1282dd_cache_6fbc6af0 mov ecx, 0x6fbc6af0
+PASS Q1_1282f5_mgr_6fbc6ac8 mov ecx, 0x6fbc6ac8
+PASS Q1_128372_parse_6f81a5f0 call 0x6f81a5f0
+PASS Q1_dba0_head_1bb0 cmp dword ptr [ecx + 0x1bb0], 0
+PASS Q1_dba9_lite_band_30e0 cmp dword ptr [ecx + 0x30e0], 0
+PASS Q1_12a5cb_gate_94_10 test byte ptr [edi + 0x94], 0x10
+PASS Q1_1260de_neg_skip test bl, bl
+PASS Q1_126113_e790_site call 0x6f13e790
+
+== Q2 PRE2 安装体 0x6f13e0f0 / 池 / 克隆（零桥直查） ==
+PASS Q2_e793_edx_e4 add edx, 0xe4
+PASS Q2_e79a_jmp_13e0f0 jmp 0x6f13e0f0
+PASS Q2_e119_doc_count_4c14 mov edi, dword ptr [ebx + 0x4c14]
+PASS Q2_e11f_cmp_holder4 cmp edi, dword ptr [esi + 4]
+PASS Q2_e156_rebuild_135340 call 0x6f135340
+PASS Q2_e15b_store_count mov dword ptr [esi + 4], edi
+PASS Q2_e132_free_tag push 0x6fb7fd8c
+PASS Q2_e138_free_1205ce call 0x6f1205ce
+PASS Q2_e13d_zero0 mov dword ptr [esi], 0
+PASS Q2_e143_zero4 mov dword ptr [esi + 4], 0
+PASS Q2_e14a_zero8 mov dword ptr [esi + 8], 0
+PASS Q2_e197_pool_lazy call 0x6f199dd0
+PASS Q2_e19e_acquire call 0x6f199940
+PASS Q2_e1b5_array_store mov dword ptr [eax], esi
+PASS Q2_e1b7_setter_19f190 call 0x6f19f190
+PASS Q2_e1bc_speed_a4 movss xmm0, dword ptr [ebx - 0x1c]
+PASS Q2_e1c9_setter_19f150 call 0x6f19f150
+PASS Q2_e1ce_variation_c0 movss xmm0, dword ptr [ebx]
+PASS Q2_e1da_setter_19f170 call 0x6f19f170
+PASS Q2_e1df_field_f8 movss xmm0, dword ptr [ebx + 0x38]
+PASS Q2_e1ec_setter_19ee50 call 0x6f19ee50
+PASS Q2_e1f1_lat_dc movss xmm0, dword ptr [ebx + 0x1c]
+PASS Q2_e1f6_mul_988 mulss xmm0, dword ptr [0x6f95a588]
+PASS Q2_e201_div_98c divss xmm0, dword ptr [0x6f95a58c]
+PASS Q2_e740_array_adv4 add dword ptr [ebp - 0xd8], 4
+PASS Q2_e747_stride_210 add ebx, 0x210
+PASS Q2_e75e_ret1 mov eax, 1
+PASS Q2_e768_cookie_771125 call 0x6f771125
+PASS Q2_ebx_record_field_reads_nonempty 37 0x0 0x1c 0x38 0x54 0x58 0x74 0x90 0xac 0xb0 0xb4 0xb8 0xbc 0xc0 0xc4 0xc8 0xcc 0xd0 0xd4 0xd8 0xdc 0xe0 0xe4 0xec 0xf0 0xf4 0xf8 0xfc 0x100 0x104 0x108 0x10c 0x110 0x114 0x11c 0x120 0x144 0x148
+PASS Q2_pdd0_global_6fbe3f7c mov eax, dword ptr [0x6fbe3f7c]
+PASS Q2_pde3_alloc_50_tag call 0x6f120628
+PASS Q2_pdee_poolctor_199560 call 0x6f199560
+PASS Q2_9973_alloc_6fbe3f80 mov ecx, 0x6fbe3f80
+PASS Q2_9978_alloc_04d150 call 0x6f04d150
+PASS Q2_997_tag_6fb82114 push 0x6fb82114
+PASS Q2_997d_size0 push 0
+PASS Q2_996c_m2 push -2
+PASS Q2_99992_ctor_19f500 call 0x6f19f500
+PASS Q2_99ae_pool40_list lea esi, [edi + 0x40]
+PASS Q2_135349_cntx4 lea esi, [eax*4]
+PASS Q2_135356_tag_6fb7fd8c push 0x6fb7fd8c
+PASS Q2_135362_realloc_12062e call 0x6f12062e
+PASS Q2_135389_cmovb_min cmovb esi, dword ptr [ebp + 8]
+PASS Q2_1353b5_old_free call 0x6f1205ce
+PASS Q2_clone_caller_unique_130dbb ['0x6f130dbb']
+PASS Q2_clone_1a5_src_count_e8 mov edi, dword ptr [edi + 0xe8]
+PASS Q2_clone_1a7_own_holder_e4 lea esi, [ebx + 0xe4]
+PASS Q2_clone_1e2_rebuild call 0x6f135340
+PASS Q2_clone_1f6_own_count_e8 mov esi, dword ptr [esi + 0xe8]
+PASS Q2_clone_1fc_src_array_ec mov ebx, dword ptr [ecx + 0xec]
+PASS Q2_clone_20d_acquire call 0x6f199940
+PASS Q2_clone_218_geocopy_19f5c0 call 0x6f19f5c0
+PASS Q2_clone_21d_dst_adv4 lea edi, [edi + 4]
+PASS Q2_clone_220_src_adv4 lea ebx, [ebx + 4]
+PASS Q2_19f5cb_basecopy_19d0b0 call 0x6f19d0b0
+PASS Q2_19f5c0_geo_1c8_1d4 length/width/lat/long copy
+PASS Q2_init_d9b_130cd0 call 0x6f130cd0
+PASS Q2_init_da3_131f60 call 0x6f131f60
+PASS Q2_init_dab_1320d0 call 0x6f1320d0
+PASS Q2_init_db3_1322b0 call 0x6f1322b0
+PASS Q2_init_dbb_132190 call 0x6f132190
+
+== Q3 db20 走查器跳表全案 + case5=PRE2 行为锚 + 渲染对象帧更新驱动 ==
+PASS Q3_db31_kind_byte_b0 movzx eax, byte ptr [esi + 0xb0]
+PASS Q3_db38_ja7 cmp eax, 7
+PASS Q3_db41_jmp_table jmp dword ptr [eax*4 + 0x6f77def0]
+PASS Q3_jumptable_8_entries ['0x6f77dee6', '0x6f77db55', '0x6f77db48', '0x6f77ddee', '0x6f77dc12', '0x6f77dc56', '0x6f77dcf5', '0x6f77dd34']
+PASS Q3_c56_identity_0a3d80 call 0x6f0a3d80
+PASS Q3_c62_kp2_77ec10 call 0x6f77ec10
+PASS Q3_c67_worldmat_6fbee648 mov eax, dword ptr [0x6fbee648]
+PASS Q3_ca1_axis_w_3f800000 mov dword ptr [ebp - 8], 0x3f800000
+PASS Q3_ca8_arg_pi2_3fc90fdb mov dword ptr [esp], 0x3fc90fdb
+PASS Q3_ccaf_rotz_1aae00 call 0x6f1aae00
+PASS Q3_dcb4_node_index_ac mov esi, dword ptr [esi + 0xac]
+PASS Q3_dcc1_idx_8c imul edx, esi, 0x8c
+PASS Q3_dcc8_band_ctx0_9c mov eax, dword ptr [eax + 0x9c]
+PASS Q3_dcce_dt_88 movss xmm0, dword ptr [edx + eax + 0x88]
+PASS Q3_dcd7_ctx48 mov eax, dword ptr [edi + 0x48]
+PASS Q3_dcdf_1c mov eax, dword ptr [eax + 0x1c]
+PASS Q3_dce2_arr_at8 mov ecx, dword ptr [eax + 8]
+PASS Q3_dce5_emitter_idx mov ecx, dword ptr [ecx + esi*4]
+PASS Q3_dce8_step_19f390 call 0x6f19f390
+PASS Q3_case5_step_is_plane_update 0x6f19f390=CPlaneParticleEmitter::step
+PASS Q3_case4_arm_1991a0 call 0x6f1991a0
+PASS Q3_case2_arm_daa0 call 0x6f77daa0
+PASS Q3_default_3_and_ge8 case3=common default
+PASS Q3_12ea25_ro98 mov ecx, dword ptr [eax + 0x98]
+PASS Q3_12ea2b_c260 call 0x6f77c260
+PASS Q3_12ec29_ro98 mov ecx, dword ptr [esi + 0x98]
+PASS Q3_12ec2f_c260 call 0x6f77c260
+PASS Q3_c260_gate_54_80 test byte ptr [ecx + 0x54], 0x80
+PASS Q3_c26c_cc30 call 0x6f77cc30
+PASS Q3_c272_cab0 call 0x6f77cab0
+PASS Q3_callers_c260_pair_12e900_12eb70 ['0x6f12ea2b', '0x6f12ec2f']
+PASS Q3_13969d_holder_count_e8 mov esi, dword ptr [edi + 0xe8]
+PASS Q3_1396a3_holder_array_ec mov ebx, dword ptr [edi + 0xec]
+
+== Q4 粒子密度偏好链：差异应用 / 批量点触发 / 全局生效 / RIBB 零消费 ==
+PASS Q4_c940_field_248 mov eax, dword ptr [edi + 0x248]
+PASS Q4_c948_staged_1f0 mov ebx, dword ptr [eax + 0x1f0]
+PASS Q4_c955_push_id_b push 0xb
+PASS Q4_c957_read_023ed0 call 0x6f023ed0
+PASS Q4_c95c_cmp_applied cmp dword ptr [ebp - 0x10c], ebx
+PASS Q4_c964_push_new push ebx
+PASS Q4_c965_push_b push 0xb
+PASS Q4_c969_apply_023310 call 0x6f023310
+PASS Q4_c90d_apply_id6 call 0x6f023310
+PASS Q4_c909_push6 push 6
+PASS Q4_c93b_apply_id8 call 0x6f023310
+PASS Q4_c937_push8 push 8
+PASS Q4_c993_push_e push 0xe
+PASS Q4_caller_28c880_unique_2982d2 ['0x6f2982d2']
+PASS Q4_2982c0_pre_7c0c20 call 0x6f7c0c20
+PASS Q4_2982d2_call_28c880 call 0x6f28c880
+PASS Q4_2969ee_case_dispatch call 0x6f2982c0
+PASS Q4_caller_026df0_unique_028438 ['0x6f028438']
+PASS Q4_callers_0280e0_zero_direct []
+PASS Q4_028438_in_0280e0 0x6f028438 ∈ FUN_6f0280e0 body
+PASS Q4_02809f_push_027700 push 0x6f027700
+PASS Q4_0280a4_edx_callback mov edx, 0x6f0280e0
+PASS Q4_0280a9_ecx_1 mov ecx, 1
+PASS Q4_0280ae_reg_057210 call 0x6f057210
+PASS Q4_057210_thunk_05df90 jmp 0x6f05df90
+PASS Q4_199e10_fld fld dword ptr [0x6fb689ec]
+PASS Q4_6fb689ec_refs_2 ['0x6f199e12', '0x6f19a2dd']
+PASS Q4_writer_19a2d9 唯一写站 0x6f19a2d9 ∈ FUN_6f19a2c0
+PASS Q4_199e10_callers_3 ['0x6f1991d8', '0x6f19da1f', '0x6f19dac9']
+PASS Q4_ribbon_zero_density_calls []
+PASS Q4_ribbon_zero_global_refs []
+
+== Q5 units MDX 生效归档普查 + PRE2 字段锚 ==
+PASS Q5_archives_open War3Patch.mpq,War3xLocal.mpq,War3x.mpq,war3.mpq
+PASS Q5_sha_War3Patch.mpq 873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+PASS Q5_sha_War3xLocal.mpq 973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+PASS Q5_sha_War3x.mpq 511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+PASS Q5_sha_war3.mpq 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+PASS Q5_units_mdx_listed 743 units mdx / 3286 total mdx
+PASS Q5_units_read_clean errs=0
+PASS Q5_units_pre2_hits 294/743 units mdx 含 PRE2
+PASS Q5_anchor_reread Units/Creeps/Archnathid/Archnathid.mdx [War3x.mpq] 200355B
+PASS Q5_anchor_pre2_parse 1 PRE2 节 / 6 条记录
+PASS Q5_anchor_path Units/Creeps/Archnathid/Archnathid.mdx win=War3x.mpq size=200355 sha256=b895ba736257865abc2060c057a4c9681acfca266beedc27f8028c283f28e904
+PASS Q5_anchor_rec0 name=BlizParticle05standdust oid=4c parent=ffffffff flags=19000 speed=100 var=0.72 lat=5 grav=0 life=1.5 rate=20 w=200 l=200 fm=0 rows=1 cols=1 ht=0 tl=1 t=0.5 sq=[3, 0, 0, 0]
+PASS Q5_anchor_rec1 name=BlizParticle05standdust01 oid=4d parent=ffffffff flags=19000 speed=100 var=0.72 lat=5 grav=250 life=1.5 rate=20 w=200 l=200 fm=0 rows=1 cols=1 ht=0 tl=1 t=0.5 sq=[3, 0, 0, 0]
+PASS Q5_anchor_rec2 name=BlizParticle05standdust04 oid=4e parent=ffffffff flags=19000 speed=100 var=0.72 lat=5 grav=250 life=1.5 rate=20 w=200 l=200 fm=0 rows=1 cols=1 ht=0 tl=1 t=0.5 sq=[3, 0, 0, 0]
+PASS Q5_anchor_rec3 name=BlizParticle05standdust05 oid=4f parent=ffffffff flags=19000 speed=100 var=0.09 lat=10 grav=250 life=1.5 rate=30 w=200 l=200 fm=0 rows=1 cols=1 ht=0 tl=1 t=0.5 sq=[3, 0, 0, 0]
+PASS Q5_anchor_rec4 name=BlizParticle02 oid=50 parent=40 flags=a1000 speed=60 var=0.02 lat=180 grav=0 life=0.3 rate=50 w=0 l=0 fm=1 rows=1 cols=1 ht=1 tl=1 t=0.3 sq=[5, 0, 0, 0]
+PASS Q5_anchor_rec5 name=BlizParticle03 oid=51 parent=40 flags=21000 speed=60 var=0.02 lat=180 grav=0 life=0.5 rate=50 w=0 l=0 fm=1 rows=1 cols=1 ht=2 tl=1 t=0.5 sq=[6, 0, 0, 0]
+Q5_anchor_engine_doc_band PRE2_count@doc+0x4c14 records@doc+0x4c18 stride=0x210 installer=0x6f13e0f0 holder=instance+0xe4{cap,count,array}
+
+PASS=167 FAIL=0
