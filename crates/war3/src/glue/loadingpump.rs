@@ -40,6 +40,14 @@ pub struct LoadingScreenRt {
     pub queue: LoadingQueue,
     /// 完成态（FUN_6f2cdba0 已执行）。
     pub completed: bool,
+    /// 屏 22 玩家槽带宿主（E-0287D：CLoading 属主，`+0x1b8` 容器＝屏 1
+    /// `LoadingMeleePlayerContainer`；`None`＝容器缺/未接）。
+    ///
+    /// **同偏移注记**：本带按体级证据用 `+0x1d4`/`+0x1d8` 承载就绪字节流
+    /// （逐字节读），与 [`Self::queue`] 的标识队列模型（`u32` 元素、2 的幂扩容）
+    /// 是同一 CLoading 对象同一偏移的两处描述，冲突未决——本窗不合并、不改
+    /// `LoadingQueue`，队列转就绪流需单独证据（`loading_band` 模块头未决 6）。
+    pub band: Option<crate::fdf::slot55::loading_band::LoadingBand>,
     /// 事件日志（执行序）。
     pub log: Vec<LoadingEvent>,
 }
@@ -173,8 +181,18 @@ impl LoadingScreenRt {
                 items: Vec::new(),
             },
             completed: false,
+            band: None,
             log: Vec::new(),
         }
+    }
+
+    /// 挂屏 22 玩家槽带宿主（`container`＝屏 1 `LoadingMeleePlayerContainer` 帧，
+    /// `+0x1b8`；`None`＝FDF 帧缺——带仍建但无可挂容器，创建行会失败，结构化
+    /// 行由调用方打印，不静默补容器）。
+    pub fn attach_band(&mut self, container: Option<crate::fdf::cframe::FrameId>) {
+        self.band = Some(crate::fdf::slot55::loading_band::LoadingBand::new(
+            container,
+        ));
     }
 
     /// case0：增量装载推进（FUN_6f2da460——取标识入队+2 的幂扩容+投递）。

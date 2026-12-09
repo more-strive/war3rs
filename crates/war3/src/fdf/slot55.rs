@@ -60,5 +60,11 @@ pub mod targets;
 /// E-0165 §B2 CLoading 面锚（CLoadingPlayerSlot 数组带全链 + 槽55 体/旗标）。
 pub mod loading_targets;
 
+/// E-0287 增补（E-0287D）屏 22 `CLoadingPlayerSlot` 玩家槽带：四站表＋逐行绑定＋
+/// 数组带构造/就绪消费/释放分工（屏 1 CLoading 宿主消费）。
+pub mod loading_band;
+
+pub use loading_band::*;
+
 #[cfg(test)]
 mod tests;

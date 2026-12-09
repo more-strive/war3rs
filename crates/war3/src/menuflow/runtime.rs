@@ -552,7 +552,21 @@ impl MenuRuntime {
     /// 承载并结构化登记，不伪造文本。
     pub(super) fn enter_loading_screen(&mut self) {
         let budget = crate::glue::loadingpump::budget_from_texts(&[]);
-        self.loading = Some(crate::glue::loadingpump::LoadingScreenRt::new(budget));
+        let mut rt = crate::glue::loadingpump::LoadingScreenRt::new(budget);
+        // 屏 22 玩家槽带宿主（E-0287D ⑦⑧：CLoading 属主，容器 `+0x1b8`＝屏 1
+        // `LoadingMeleePlayerContainer`——13 绑定表末项，屏 1 帧树已装配）。
+        let container = self.rt.mgr.arena.find_child("LoadingMeleePlayerContainer");
+        rt.attach_band(container);
+        match container {
+            Some(f) => println!(
+                "LOADING-BAND host container=LoadingMeleePlayerContainer frame={} (E-0287D 屏22 玩家槽带)",
+                f.0
+            ),
+            None => println!(
+                "LOADING-BAND-NO-CONTAINER reason=framedef-missing (E-0287D ⑦ +0x1b8 容器未在帧树；行创建将中止)"
+            ),
+        }
+        self.loading = Some(rt);
         println!(
             "LOADING-INIT budget={budget:.1} basis=text-source-pending (E-0238⑦ 预算算式已落；文本源=地图选择态沿留)"
         );
@@ -627,6 +641,140 @@ impl MenuRuntime {
                 .count()
         );
         true
+    }
+
+    /// 屏 22 槽带填装一行（`FUN_6f2ddcc0`；E-0287D ⑦⑧ 屏 1 CLoading 属主）。
+    ///
+    /// 显式输入：`pass`＝三趟之一（分档门体级未钉，按调用方给定）、
+    /// `ready_at_build`＝槽记录 `+0x268==1`、`row_height`＝原版
+    /// `vt[(行+0xb4)]+0x1c` 度量值（度量体未建模）。返回 `false`＝装载运行期/
+    /// 带未建（含已释放）。
+    // 运行期对外接口（测试承载 + 未来就绪流/玩家记录生产方；lib 内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn loading_band_push_player(
+        &mut self,
+        pass: crate::fdf::slot55::loading_band::BandPass,
+        player_id: u8,
+        ready_at_build: bool,
+        row_height: f32,
+    ) -> bool {
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-BAND-PUSH-NONE player={player_id} reason=loading-rt-absent");
+            return false;
+        };
+        let Some(band) = rt.band.as_mut() else {
+            println!("LOADING-BAND-PUSH-NONE player={player_id} reason=band-absent");
+            return false;
+        };
+        let record = crate::fdf::slot55::loading_band::PlayerRecord::new(player_id)
+            .ready_at_build(ready_at_build);
+        let events = band.append_row(&mut self.rt.mgr.arena, pass, &record, row_height);
+        Self::report_band_events(&events);
+        true
+    }
+
+    /// 屏 22 就绪广播（`FUN_6f2e7960`；E-0287D ⑨ 屏 1 槽 11 每帧消费）。
+    ///
+    /// `ids`＝本帧新增就绪 id 字节（写 `+0x1d4`/`+0x1d8` 的显式生产入口）；
+    /// `custom_present`＝`+0x1e4` 自定义装载屏资产在场旗标（非 0＝自定义路，
+    /// 门关保留游标）。
+    // 运行期对外接口（测试承载 + 未来就绪流生产方；lib 内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn loading_band_ready(&mut self, ids: &[u8], custom_present: bool) -> bool {
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-BAND-READY-NONE reason=loading-rt-absent");
+            return false;
+        };
+        let Some(band) = rt.band.as_mut() else {
+            println!("LOADING-BAND-READY-NONE reason=band-absent");
+            return false;
+        };
+        let count = band.push_ready(ids);
+        let events = band.consume_ready(u32::from(custom_present));
+        Self::report_band_events(&events);
+        println!(
+            "LOADING-BAND-READY-STATE count={count} cursor={}",
+            band.cursor
+        );
+        true
+    }
+
+    /// 屏 22 带释放（`FUN_6f2ab620` 删除析构两 tag：`+0x1d8` 流／`+0x1c4` 数组）。
+    // 运行期对外接口（测试承载 + 切屏拆除方；lib 内无调用点=dead_code 预期）。
+    #[allow(dead_code)]
+    pub fn loading_band_release(&mut self) -> bool {
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-BAND-RELEASE-NONE reason=loading-rt-absent");
+            return false;
+        };
+        let Some(band) = rt.band.as_mut() else {
+            println!("LOADING-BAND-RELEASE-NONE reason=band-absent");
+            return false;
+        };
+        let events = band.release();
+        Self::report_band_events(&events);
+        true
+    }
+
+    /// 槽带事件结构化行（形同其他装载臂日志；执行站锚见 `loading_band` 模块）。
+    fn report_band_events(events: &[crate::fdf::slot55::loading_band::BandEvent]) {
+        use crate::fdf::slot55::loading_band::BandEvent as Ev;
+        for e in events {
+            match e {
+                Ev::RowCreated {
+                    player_id,
+                    pass,
+                    frame,
+                } => println!("LOADING-BAND-ROW player={player_id} pass={pass:?} frame={frame}"),
+                Ev::SubframeBound {
+                    player_id,
+                    name,
+                    field,
+                    frame,
+                } => println!(
+                    "LOADING-BAND-BIND player={player_id} name={name} field=+{field:#x} frame={frame}"
+                ),
+                Ev::SubframeMissed { player_id, name } => {
+                    println!("LOADING-BAND-MISS player={player_id} name={name}")
+                }
+                Ev::RowAborted {
+                    player_id,
+                    frame,
+                    missing,
+                } => println!(
+                    "LOADING-BAND-ABORT player={player_id} frame={frame} missing={missing} (槽55 ret 0→行创建中止；不入 +0x1c4 数组)"
+                ),
+                Ev::ReadyHighlightHidden { player_id, frame } => println!(
+                    "LOADING-BAND-HIGHLIGHT player={player_id} frame={frame} vt+0xd0=hide (E-0177 极性)"
+                ),
+                Ev::ReadyHighlightShown {
+                    player_id,
+                    frame,
+                    source,
+                } => println!(
+                    "LOADING-BAND-HIGHLIGHT player={player_id} frame={frame} vt+0xd4=show source={source:?}"
+                ),
+                Ev::CapacityGrown {
+                    from,
+                    to,
+                    quantum_pending,
+                } => println!(
+                    "LOADING-BAND-GROW capacity={from}->{to} quantum_pending={quantum_pending}"
+                ),
+                Ev::ReadyConsumed { from, to } => {
+                    println!("LOADING-BAND-CURSOR {from}->{to} (+0x1cc=+0x1d4)")
+                }
+                Ev::ReadyGateClosed { cursor, count } => println!(
+                    "LOADING-BAND-GATE-CLOSED cursor={cursor} count={count} (+0x1e4!=0 自定义路：保留游标)"
+                ),
+                Ev::Cleared { rows } => println!("LOADING-BAND-CLEAR rows={rows}"),
+                Ev::Released {
+                    rows,
+                    stream_bytes,
+                } => println!("LOADING-BAND-RELEASE rows={rows} stream_bytes={stream_bytes}"),
+                Ev::UseAfterRelease => println!("LOADING-BAND-REUSE-DENIED reason=released"),
+            }
+        }
     }
 
     /// 偏好后端全量重载（读链单一源；后端不可用=结构化行不静默）。

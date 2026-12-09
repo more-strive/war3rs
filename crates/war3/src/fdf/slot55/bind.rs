@@ -314,8 +314,29 @@ pub fn bind_row(
     row: &ExpandedRow,
     battle_net_usable: bool,
 ) -> Vec<BindEvent> {
+    bind_row_scoped(
+        domain,
+        arena,
+        row,
+        battle_net_usable,
+        crate::fdf::cframe::targets::COARSE_KEY_SLOT55,
+    )
+}
+
+/// 同 [`bind_row`]，查名带外层粗键（E-0163① 两级名字表：粗键→名→帧）。
+///
+/// 非零粗键消费面＝屏 22 行初始化站（`FUN_6f2bda00` 查名第二寄存器=行玩家 id，
+/// E-0287D 事实⑥）；无作用域形等价于旧形（粗键
+/// [`crate::fdf::cframe::targets::COARSE_KEY_SLOT55`]）。
+pub fn bind_row_scoped(
+    domain: &mut FieldDomain,
+    arena: &mut FrameArena,
+    row: &ExpandedRow,
+    battle_net_usable: bool,
+    coarse: u32,
+) -> Vec<BindEvent> {
     let mut out = Vec::new();
-    let Some(frame) = arena.find_child(&row.name) else {
+    let Some(frame) = arena.find_child_scoped(coarse, &row.name) else {
         out.push(BindEvent::NameMissed {
             name: row.name.clone(),
         });

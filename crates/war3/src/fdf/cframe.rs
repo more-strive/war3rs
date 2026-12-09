@@ -199,14 +199,17 @@ struct FrameSlot {
 ///
 /// 名字哈希查子帧注册表挂 arena（原版为全局单表
 /// DAT_6fbb9ea4/9eac 外层 + 内层 TSHashTable；模型单表承载，外层粗键恒
-/// [`targets::COARSE_KEY_SLOT55`]）。
+/// [`targets::COARSE_KEY_SLOT55`] 的旧形由无作用域族 API 承载；非零粗键
+/// （屏 22 行玩家 id，E-0287D 事实⑥）走 [`FrameArena::find_child_scoped`]
+/// 族）。
 #[derive(Debug, Default)]
 pub struct FrameArena {
     slots: Vec<FrameSlot>,
     /// 名字→帧注册表（FUN_6f0a01d0 真查名层模型：名→节点{+0x14 名,+0x18 帧}；
-    /// Ordinal_590 哈希算法未证→以精确名比对承载，双层拓扑保留：
-    /// 外层粗键桶在模型中退化为单桶）。
-    name_nodes: Vec<(String, FrameId)>,
+    /// Ordinal_590 哈希算法未证→以精确名比对承载。双层拓扑保留：外层粗键桶
+    /// 记在元组首项（E-0163① 节点首字段==粗键），无作用域族 API 恒用
+    /// [`targets::COARSE_KEY_SLOT55`]）。
+    name_nodes: Vec<(u32, String, FrameId)>,
     pub log: Vec<FrameEvent>,
 }
 
@@ -245,22 +248,41 @@ impl FrameArena {
     }
 
     /// 名字查帧（FUN_6f09ef40 纯查语义：未命中返 `None`，不建入）。
+    /// 无作用域形＝外层粗键恒 [`targets::COARSE_KEY_SLOT55`]（E-0166 ⑤）。
     pub fn find_child(&self, name: &str) -> Option<FrameId> {
+        self.find_child_scoped(targets::COARSE_KEY_SLOT55, name)
+    }
+
+    /// 名字查帧（带外层粗键；E-0163① 两级表：外层桶键→内层 名→帧）。
+    ///
+    /// 屏 22 行名空间隔离的正身：`FUN_6f2bda00` 四站查名的第二寄存器＝行玩家
+    /// id（E-0287D 事实⑥，`FUN_6f2ddcc0` 首段 `movzx eax,byte[ebx+0x30]` 转发），
+    /// 故同名四子帧按行隔离、互不串扰。
+    pub fn find_child_scoped(&self, coarse: u32, name: &str) -> Option<FrameId> {
         self.name_nodes
             .iter()
-            .find(|(n, _)| n == name)
-            .map(|&(_, id)| id)
+            .find(|(c, n, _)| *c == coarse && n == name)
+            .map(|&(_, _, id)| id)
     }
 
     /// 名字登记（FUN_6f09fee0/FUN_6f09fa70 建入侧形状；同名覆盖即
     /// node 原地复用语义的等义承载）。**插入端调用方全景未证**（E-0166
     /// 未决⑤沿留）——本原语供 FDF 装载链使用，语义以「登记后纯查可命中」
-    /// 为契约。
+    /// 为契约。无作用域形＝粗键 [`targets::COARSE_KEY_SLOT55`]。
     pub fn register_child_name(&mut self, name: &str, frame: FrameId) {
-        if let Some(slot) = self.name_nodes.iter_mut().find(|(n, _)| n == name) {
-            slot.1 = frame;
+        self.register_child_name_scoped(targets::COARSE_KEY_SLOT55, name, frame);
+    }
+
+    /// 名字登记（带外层粗键；同「粗键+名」覆盖节点帧指针）。
+    pub fn register_child_name_scoped(&mut self, coarse: u32, name: &str, frame: FrameId) {
+        if let Some(slot) = self
+            .name_nodes
+            .iter_mut()
+            .find(|(c, n, _)| *c == coarse && n == name)
+        {
+            slot.2 = frame;
         } else {
-            self.name_nodes.push((name.to_string(), frame));
+            self.name_nodes.push((coarse, name.to_string(), frame));
         }
         self.log.push(FrameEvent::NameRegistered {
             name: name.to_string(),
