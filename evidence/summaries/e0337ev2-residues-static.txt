@@ -1,0 +1,58 @@
+E-0337-EV2 残沿清账探针（R145，2026-12-09）——raw out-20261209042657-e0337ev2a-misccustom-writer-tnle.json / out-20261209042709-e0337ev2b-popup-face-b37x.json / out-20261209042956-e0337ev2c-writer-asm-e2v8.json + R141 out-20261209032907-e0337evb-leftovers2-z13d.json
+
+Z 目标身份
+  [PASS] Z.binary：Game.dll sha256 e04d1716603c075e…
+
+## A 残余② CMiscCustom +4/+8 清单写者链（世界启动挂载 war3mapMisc.txt/war3campaignMisc.txt）
+  [PASS] A.a5a0-asm-domain：FUN_6f02a5a0: ECX=0xd→FUN_6f04efb0（域 0xd 管理器）
+  [PASS] A.a5a0-asm-basetable：基础 doc：FUN_6f18ae80 建→[TLS+4] 存→FUN_6f18b1d0(doc,[0x6fb59308],0) 开基础配置
+  [PASS] A.a5a0-asm-chain：序：FUN_6f021fb0 单例→MOV ECX,EAX→FUN_6f022420 域填充→FUN_6f02adb0 XP 表→尾跳 FUN_6f02b330
+  [PASS] A.a5a0-callers-unique：唯一 caller=FUN_6f68b6d0
+  [PASS] A.b6d0-ccustomdata：FUN_6f68b6d0=CCustomData.cpp:0x298 带内自定数据总装（先 FUN_6f02a5a0 配置引导再 FUN_6f32f380 皮肤域）
+  [PASS] A.b6d0-callers：callers=世界启动编排 FUN_6f1c5bb0／FUN_6f1c7fe0——挂载发生在世界启动（地图装载期）非应用启动
+  [PASS] A.021fb0-slot：FUN_6f021fb0：[FUN_6f04efb0()+0x10]+0x4c 槽 19 惰建（Data.h:0x74，Ordinal_401(0xc) 分配失败槽=0）
+  [PASS] A.021df0-vtable：FUN_6f021df0 ctor：CMiscCustom::vftable=0x6f950ce8、+4/+8=0 清零
+  [PASS] A.022420-body：FUN_6f022420：先 FUN_6f0224d0 释放旧域→[+8]=域("war3campaign")→[+4]=域("war3map")
+  [PASS] A.022420-callers：callers={FUN_6f02a5a0 CMiscCustom 引导, FUN_6f32f380 CSkinCustom 懒建}（E-0212 事实B 对合）
+  [PASS] A.0224d0-release：FUN_6f0224d0：旧 +8/+4 域对象 vt[0](1) 引用释放→置 0
+  [PASS] A.0222d0-state-vt：FUN_6f0222d0：state=[CMiscCustom vt+0xc](slot3) 判 0/1 两臂
+  [PASS] A.0222d0-alloc-lines：三分配站 line 0x59/0x5a/0x69（CMiscCustom.cpp 串 0x6f950d14 零桥复核在档）
+  [PASS] A.0222d0-vtwrite：state==1 臂唯一：CCustomSkinData::vftable=0x6f950cfc 覆写（state==0 臂无覆写）
+  [PASS] A.0222d0-mount：挂载 FUN_6f6d7d60(名)；失败臂 vt[0](1) 释放返 0
+  [PASS] A.0222d0-callers-unique：唯一 caller=FUN_6f022420
+  [PASS] A.vt-ctor-vtable：零桥：FUN_6f6bf770 ctor＝基 vftable=0x6fa5319c 写入＋[obj+4]=FUN_6f18ae80() 空文档＋[obj+8]=0（域对象即使挂载失败也持空文档；state0 臂无 vftable 覆写＝用此基形）
+  [PASS] A.6d7d60-extstrip：FUN_6f6d7d60：剥扩展（'.' 回扫遇 '\\' 停）→vt+0x8 后缀 getter→拼接
+  [PASS] A.6d7d60-docopen：开档门：FUN_6f18ae80 建 doc→FUN_6f18b1d0(doc,path,0)→成功 [obj+4]=doc/[obj+8]=0；失败释放返 0
+  [PASS] A.6d7d60-callers-unique：唯一 caller=FUN_6f0222d0
+  [PASS] A.vt-state0-const：零桥：CMiscCustom vt+0xc=0x6f0224c0=`XOR EAX,EAX;RET`——state 恒 0，state1 臂对 CMiscCustom 死态
+  [PASS] A.vt-suffix-misc：零桥：基 vftable 0x6fa5319c slot2=0x6f6cb390→串 0x6fa531a8='Misc.txt'→实开文件=war3mapMisc.txt(+4)/war3campaignMisc.txt(+8)（E-0308「地图覆盖 war3mapMisc.txt」机制面闭合）
+  [PASS] A.vt-suffix-skin：零桥：CCustomSkinData::vftable 0x6f950cfc slot2=0x6f021fa0→'Skin.txt'（state1 臂=CSkinCustom 皮肤域挂 war3mapSkin.txt 族，E-0147/E-0134 对合）
+  [PASS] A.basetable5：零桥：[0x6fb592f8..308] 五档基础表全读出（[0x6fb59308]=Units\MiscGame.txt，e0308 Q2 对合）
+  [PASS] A.701c20-join：FUN_6f701c20（R141 残余③）：FUN_6f18afa0 计数→逐 i FUN_6f18afb0(section,buf,0x104,i)→Ordinal_503 拼（分隔串 DAT_6f956e80）＝多值键全值串接（param_5==-1 特例取值）
+  [PASS] A.701c20-sep：零桥：分隔串 DAT_6f956e80='逗号'
+  [PASS] A.701c20-callers：callers={FUN_6f6d0c30（R141 已登记）, FUN_6f6e7f20（新登记第二消费者）}
+  [PASS] A.6e7f20-consumer：FUN_6f6e7f20：FUN_6f701c20(buf,0x400,节名)→FUN_6f6e48f0(param_1[1],…,buf,-1)
+
+## B 残余① E7 能力位弹窗面（slot11 覆写体 FUN_6f298040 state 机）
+  [PASS] B.298040-shape：FUN_6f298040：448B/17 块（thiscall+RET 0xc，[this+0x168]∈{0..3} 状态机）
+  [PASS] B.jumptable：零桥：跳表 [0x6f298200]=[{0:end},{1:0x6f2980ab},{2:0x6f2980ca},{3:0x6f2981a2}]——state2=0x6f2980ca＝提供者处理（E-0289「case2」标签核定）；state1 臂置 +0x168=2、state2 臂置 3、state3 臂置 0
+  [PASS] B.state2-entry：state2 入场：ESI=[ProviderMenu(+0x290)+0x1f0] 选中
+  [PASS] B.teardown：FUN_6f33d380(1)＝CSoundManager 拆除（轻拆；bit0 清站 DAT_6fbe5944&=~1 在体）
+  [PASS] B.rebuild-args：FUN_6f339df0 真参补钉：ECX=0x1388(5000)/EDX=0/压参(3, 选中)＝CSoundManager 重建
+  [PASS] B.caps-test：能力位测：FUN_6f339d80()→AL；bit0 缺→key1、bit1 缺→key2、全设→FUN_6f339510 臂
+  [PASS] B.keys：零桥：三取串键=0x6f979838 SOUND_BASESERVICES_FAILED（Miles 未起）/0x6f979854 SOUND_3D_PROVIDER_FAILED（EAX 不支持）/0x6f979870 SOUND_BASESERVICES_FELLBACK（重建后仍异常提示）
+  [PASS] B.getstr-0x200：取串 FUN_6f090b00(key,buf,0x200)——E-0289「弹窗 0x200」旧记法勘正＝取串缓冲容量（E-0246 事实① 同类）
+  [PASS] B.display-shape：显示形（两臂同形）：FUN_6f29e8f0(ECX=1, EDX=文案, kind=0, callback=0, p3=0, p4=4, p5=1)——mode1=dialogbox-error 模板、kind 令牌=0、零 callback（E-0246 事实②对合）
+  [PASS] B.fellback-arm：FUN_6f339510()≠0→FELLBACK 弹窗→ESI=FUN_6f339cd0()（DAT_6fb694ac 有效索引）；==0→ESI 保持入场选中
+  [PASS] B.pref-write：两路合流：偏好写 FUN_6f025a70(prefs,0x17,ESI)＋列表选中 FUN_6f0b41a0(ProviderMenu,ESI)——弹窗臂（位缺）不写偏好直置 +0x168=3
+  [PASS] B.state-transitions：+0x168 写站：state1→2、state2 两支→3、state3→0
+  [PASS] B.339510-callers-unique：FUN_6f339510（DAT_6fbe5944&1 能力位读）callers 唯一=本站——能力位仅被弹窗面消费（承载边界钉）
+  [PASS] B.33d380-clearbit：FUN_6f33d380＝拆除体（bit0 清站 DAT_6fbe5944&=~1；ECX&1 门深清；尾 vtable 复位 6fb69490/DAT_6fb694a8=-1）；callers={0x6f0296f0, 本站}
+
+## C 残余③ E3 设备重切面（FUN_6f0e3290）静态闭合评估——维持他机登记不取
+  [PASS] C.r141-callers：R141 raw 复核：callers 恰={退场应用 FUN_6f295c20, case0x18 回滚 FUN_6f296100, case0xd 点选 FUN_6f298630}（e0337ev 探针 E.callers-0e3290 对合）
+  [PASS] C.device-slot14：零桥：设备 vtable 基=0x6f95d960（COL 铺底 0x6f95d95c=0x6fa708f8 锚），vt+0x14=0x6f95d974 槽5=FUN_6f0e7670（E-0139「0x6f95d974 槽 5」记法核定＝基+0x14 槽址）
+  [PASS] C.0e3290-asm：零桥 disasm：FUN_6f0e3290 体＝FUN_6f0e4fd0 复制当前结构→vt+0x14 派发→DAT_6fb665c4=索引（E-0139 体级事实对合）
+  [PASS] C.static-closure：静态可及面闭合：体级（E-0139 FUN_6f0e4fd0/设备槽/-1→0 窗口化恢复）＋FUN_6f0e7670 体级全解（E-0022 两轮重试+Unable to set graphics mode 弹框+vt+0x1c gamma 重应用）＋callers 三站（R141 断言）——零剩余静态空洞；运行期面（显示模式切换成败/时序/多显示器）＝真机域，维持他机登记不取（E3 口径）
+
+总计 47/47 PASS
