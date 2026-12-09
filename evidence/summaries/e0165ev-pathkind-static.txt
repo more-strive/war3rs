@@ -1,0 +1,307 @@
+[PASS] dll_identity  e04d1716603c075e
+== §0 身份与体界 ==
+[PASS] e060_bounds  175条 末0x6f76e2cc 623B
+[PASS] e154050_bounds  36条 72B
+[PASS] slot55_bounds  344条 1448B 尾=ret 8（ret 8 后随 switch 跳表数据）
+[PASS] w3i_objsize  slot55 帧 w3i 局部 [ebp-0x4268, ebp-0x9E8) 与 record+0x18..+0x3898 等宽 0x3880B
+[PASS] str_war3map
+[PASS] str_delete
+[PASS] str_worldload  分配名串=WorldLoad.cpp 全源路径（PDB 源锚）
+
+== §1 FUN_6f76e060 全函数转录（623B/175 条；五参 (ecx=路径可空, edx=w3i 出参可空, out1/out2/out3 各可空)）==
+[PASS] prologue_seh  0x6f76e063 push -1
+[PASS] prologue_handler  0x6f76e065 push 0x6f934822
+[PASS] chkstk_size  0x6f76e071 mov eax, 0x39fc
+[PASS] chkstk_call  0x6f76e076 call 0x6f7712b0
+[PASS] cookie_read  0x6f76e07b mov eax, dword ptr [0x6fb6a774]
+[PASS] cookie_store  0x6f76e082 mov dword ptr [ebp - 0x10], eax
+[PASS] spill_edx  0x6f76e092 mov edi, edx
+[PASS] spill_edx_save  0x6f76e094 mov dword ptr [ebp - 0x3a00], edi
+[PASS] spill_p1  0x6f76e09a mov edx, dword ptr [ebp + 8]
+[PASS] spill_p3  0x6f76e09d mov eax, dword ptr [ebp + 0x10]
+[PASS] spill_p2  0x6f76e0a0 mov ebx, dword ptr [ebp + 0xc]
+[PASS] spill_p1_save  0x6f76e0a3 mov dword ptr [ebp - 0x39f8], edx
+[PASS] spill_p3_save  0x6f76e0a9 mov dword ptr [ebp - 0x39fc], eax
+[PASS] pathbuf_clear  0x6f76e0af mov byte ptr [ebp - 0x114], 0
+[PASS] pathcap_push  0x6f76e0b6 push 0x7fffffff
+[PASS] path_null_test  0x6f76e0bb test ecx, ecx
+[PASS] path_null_jne  0x6f76e0bd jne 0x6f76e0ca
+[PASS] path_ctx_call  0x6f76e0bf call 0x6f770f50
+[PASS] path_ctx_off  0x6f76e0c4 add eax, 0x38
+[PASS] path_use_ecx  0x6f76e0ca push ecx
+[PASS] path_dst  0x6f76e0cb lea eax, [ebp - 0x114]
+[PASS] path_copy  0x6f76e0d2 call 0x6f120634
+[PASS] empty_test  0x6f76e0d7 cmp byte ptr [ebp - 0x114], 0
+[PASS] empty_ret0  0x6f76e0e0 xor eax, eax
+[PASS] empty_to_epilogue  0x6f76e0e2 jmp 0x6f76e2b1
+[PASS] cache_ecx  0x6f76e0ed mov ecx, 0x6fbee058
+[PASS] cache_lookup  0x6f76e0f3 call 0x6f76a590
+[PASS] cache_hit_jne  0x6f76e0fc jne 0x6f76e23d
+[PASS] ismap_call  0x6f76e108 call 0x6f76ed90
+[PASS] ismap_je  0x6f76e10f je 0x6f76e0e0
+[PASS] w3i_ctor  0x6f76e117 call 0x6f6e98d0
+[PASS] open_args  0x6f76e120 lea edx, [ebp - 0x39f4]
+[PASS] open_ecx  0x6f76e129 mov ecx, 0x6f950d34
+[PASS] open_call  0x6f76e12e call 0x6f6f0de0
+[PASS] alloc_size  0x6f76e13e push 0x10
+[PASS] alloc_name  0x6f76e139 push 0x6fa5a738
+[PASS] alloc_line  0x6f76e134 push 0x1ad
+[PASS] alloc_call  0x6f76e140 call 0x6f120628
+[PASS] temp_ctor  0x6f76e15b call 0x6f6c02e0
+[PASS] wts_arg  0x6f76e166 push 0x6f950d34
+[PASS] wts_call  0x6f76e171 call 0x6f6d7e70
+[PASS] trigstr_call  0x6f76e17e call 0x6f6f0860
+[PASS] temp_close  0x6f76e189 call 0x6f6c31f0
+[PASS] temp_free_arg  0x6f76e192 push 0x6f950b70
+[PASS] temp_free  0x6f76e198 call 0x6f1205ce
+[PASS] rec_ins_ecx  0x6f76e1a7 mov ecx, 0x6fbee058
+[PASS] rec_ins_call  0x6f76e1ad call 0x6f7699d0
+[PASS] w3i_copy_dst  0x6f76e1bb lea ecx, [esi + 0x18]
+[PASS] w3i_copy_call  0x6f76e1be call 0x6f7617c0
+[PASS] field_a_dst  0x6f76e1c3 lea edi, [esi + 0x3898]
+[PASS] field_a_src  0x6f76e1c9 lea eax, [ebp - 0x174]
+[PASS] field_a_ctor  0x6f76e1e1 call 0x6f6fc6d0
+[PASS] field_a_tail  0x6f76e1e6 mov eax, dword ptr [ebp - 0x168]
+[PASS] field_b_dst  0x6f76e1ef lea edi, [esi + 0x38a8]
+[PASS] field_b_src  0x6f76e1f5 lea eax, [ebp - 0x164]
+[PASS] field_b_ctor  0x6f76e20d call 0x6f76baa0
+[PASS] field_b_tail  0x6f76e212 mov eax, dword ptr [ebp - 0x158]
+[PASS] kind_dst  0x6f76e218 lea edx, [esi + 0x38b8]
+[PASS] kind_src  0x6f76e21e lea ecx, [ebp - 0x114]
+[PASS] kind_call  0x6f76e227 call 0x6f76df00
+[PASS] w3i_dtor  0x6f76e232 call 0x6f6eacb0
+[PASS] tail_edx_load  0x6f76e237 mov edi, dword ptr [ebp - 0x3a00]
+[PASS] tail_edx_test  0x6f76e23d test edi, edi
+[PASS] tail_edx_src  0x6f76e241 lea eax, [esi + 0x18]
+[PASS] tail_edx_call  0x6f76e247 call 0x6f7617c0
+[PASS] tail_out1_load  0x6f76e24c mov eax, dword ptr [ebp - 0x39f8]
+[PASS] tail_out1_selfchk  0x6f76e25c cmp eax, edi
+[PASS] tail_out1_ctor  0x6f76e268 call 0x6f6fc6d0
+[PASS] tail_out1_tail  0x6f76e276 mov dword ptr [edx + 0xc], eax
+[PASS] tail_out2_test  0x6f76e279 test ebx, ebx
+[PASS] tail_out2_ctor  0x6f76e28f call 0x6f76baa0
+[PASS] tail_out2_tail  0x6f76e297 mov dword ptr [ebx + 0xc], eax
+[PASS] tail_out3_load  0x6f76e29a mov ecx, dword ptr [ebp - 0x39fc]
+[PASS] tail_out3_val  0x6f76e2a4 mov eax, dword ptr [esi + 0x38b8]
+[PASS] tail_out3_store  0x6f76e2aa mov dword ptr [ecx], eax
+[PASS] ret_one  0x6f76e2ac mov eax, 1
+[PASS] ret_form  0x6f76e2cc ret 0xc
+  语义：ecx=路径（NULL→FUN_6f770f50()+0x38 会话当前地图路径）；edx=w3i 对象出参（非空→FUN_6f7617c0 拷贝构造 record+0x18）；[ebp+8]/[ebp+0xc]/[ebp+0x10]=out1/out2/out3（各可空：out1/out2←record+0x3898/+0x38a8 两 0xc 域拷构造+dword 尾、out3←[record+0x38b8] 单 dword）；空路径或非地图→返 0（此时零出参写）；命中缓存也走同一尾段填出参。
+  记录域：+0x18=w3i 对象拷贝（0x3880B）；+0x3898/+0x38a8 源=w3i 对象内偏移 0x3880/0x3890 两域（拷构造 FUN_6f6fc6d0/FUN_6f76baa0，各带 dword 尾）；+0x38b8=FUN_6f76df00(ecx=路径缓冲) 填充（kind 内环=E-0317 沿留维持，本窗只钉调用形）。
+
+== §1b FUN_6f7617c0（w3i 拷贝构造体，461B/111 条，ret 4）+0x448 串域证据 ==
+[PASS] w3icopy_bounds  111条 461B
+[PASS] w3icopy_448_src
+[PASS] w3icopy_448_dst
+[PASS] w3icopy_448_call
+[PASS] w3icopy_blob_call
+[PASS] w3icopy_444_byte
+[PASS] w3icopy_ret_eax
+  +0x448 域由专用拷贝调用（FUN_6f771a66 两站）处理＝串/结构域深拷贝；+0x444 前为逐字节域。FUN_6f771a66 内部（拷贝原语）未逐句＝沿留。
+
+== §2 FUN_6f76e060 调用方普查（全 .text E8/E9 字节扫＋边界复核）==
+[PASS] c60_sites  17 站
+[PASS] c60_no_jmp  零 E9 尾跳别名
+[PASS] c60_boundary  全部站点边界复核（线性对齐+call 形）
+[PASS] c60_no_imm  零 imm32 表存储（.text/.rdata/.data/_RDATA）
+  0x6f1c6183 call ∈ FUN_6f1c60a0 — E-0212 事实7 装载核（伪码 (0,0,&local)＝取 kind 出参）
+    前序: lea eax, [ebp - 0x39a8] | mov ecx, edi | push eax | push 0 | push 0 | lea edx, [ebp - 0x399c] -> call 0x6f76e060
+  0x6f280c12 call ∈ FUN_6f280690 — 新面（census 登记）
+    前序: mov byte ptr [ebp - 4], 5 | push eax | lea eax, [ebp - 0x3c88] | push eax | lea edx, [ebp - 0x3c00] | lea ecx, [ebp - 0x90] -> call 0x6f76e060
+  0x6f283611 call ∈ FUN_6f283540 — 新面（census 登记）
+    前序: lea eax, [ebp - 0x3954] | mov ecx, edi | push eax | push 0 | push 0 | lea edx, [ebp - 0x393c] -> call 0x6f76e060
+  0x6f28c1b4 call ∈ FUN_6f28c120 — 新面（census 登记）
+    前序: mov ecx, ebx | push eax | push 0 | lea eax, [ebp - 0x39f0] | push eax | lea edx, [ebp - 0x39d4] -> call 0x6f76e060
+  0x6f294fd1 call ∈ FUN_6f294f60 — E-0165 B2/E-0169 小地图准备体（路径,结构,0,0,0）
+    前序: call 0x6f1bb730 | push 0 | push 0 | push 0 | lea edx, [ebp - 0x3884] | mov ecx, esi -> call 0x6f76e060
+  0x6f299a37 call ∈ FUN_6f2998f0 — E-0321 Q2 CTeamSetup 垂直行排布体
+    前序: push 0 | lea eax, [ebp - 0x12c] | xor edx, edx | push eax | push 0 | lea ecx, [ebp - 0xa0] -> call 0x6f76e060
+  0x6f2b3930 call ∈ FUN_6f2b35b0 — E-0317 LoadMapInfo（out1=&[-0x3dc8], out2=0, out3=0 本站）
+    前序: lea eax, [ebp - 0x3dc8] | mov dword ptr [ebp - 4], 0 | push 0 | push eax | lea edx, [ebp - 0x3da4] | mov ecx, esi -> call 0x6f76e060
+  0x6f2bd636 call ∈ FUN_6f2bd430 — CLoading::slot55（本窗 §3 门链）
+    前序: call 0x6f1bb730 | push 0 | push 0 | push 0 | lea edx, [ebp - 0x4268] | mov ecx, edi -> call 0x6f76e060
+  0x6f2c3365 call ∈ FUN_6f2c3160 — E-0212 事实7 装载核 caller 宿主之一
+    前序: mov byte ptr [ebp - 4], 1 | push eax | lea eax, [ebp - 0x39b8] | mov ecx, edi | push eax | lea edx, [ebp - 0x3994] -> call 0x6f76e060
+  0x6f2cd0e7 call ∈ FUN_6f2cd000 — 新面（census 登记）
+    前序: push 0 | lea eax, [ebp - 0x4b14] | mov dword ptr [ebp - 4], 0 | push eax | lea edx, [ebp - 0x4b00] | mov ecx, ebx -> call 0x6f76e060
+  0x6f2cd879 call ∈ FUN_6f2cd6f0 — 新面（census 登记）
+    前序: lea eax, [ebp - 0x3ae4] | mov ecx, ebx | push eax | lea eax, [ebp - 0x3ad4] | push eax | lea edx, [ebp - 0x3ab0] -> call 0x6f76e060
+  0x6f397408 call ∈ FUN_6f396c90 — 新面（census 登记）
+    前序: je 0x6f39743d | push 0 | push 0 | push 0 | lea edx, [ebp - 0x38d0] | mov ecx, edi -> call 0x6f76e060
+  0x6f76e421 call ∈ FUN_6f76e3d0 — 新面（census 登记）
+    前序: call 0x6f1bb730 | push 0 | push 0 | push 0 | lea edx, [ebp - 0x3884] | mov ecx, esi -> call 0x6f76e060
+  0x6f76e764 call ∈ FUN_6f76e710 — 新面（census 登记）
+    前序: call 0x6f1bb730 | push 0 | push 0 | push 0 | lea edx, [ebp - 0x3884] | mov ecx, esi -> call 0x6f76e060
+  0x6f76e9b3 call ∈ FUN_6f76e960 — E-0212 事实9（伪码 (0,0,0)）
+    前序: call 0x6f1bb730 | push 0 | push 0 | push 0 | lea edx, [ebp - 0x3a8c] | mov ecx, esi -> call 0x6f76e060
+  0x6f76ee73 call ∈ FUN_6f76ee40 — 新面（census 登记）
+    前序: call 0x6f1bb730 | push 0 | push 0 | push 0 | lea edx, [ebp - 0x3988] | mov ecx, esi -> call 0x6f76e060
+  0x6f76ef11 call ∈ FUN_6f76eee0 — 新面（census 登记）
+    前序: call 0x6f1bb730 | push 0 | push 0 | push 0 | lea edx, [ebp - 0x3884] | xor ecx, ecx -> call 0x6f76e060
+
+== §3 slot55（FUN_6f2bd430）+0x1e4 门链（0x6f2bd603..0x6f2bd671）==
+[PASS] path_state  0x6f2bd603 mov esi, dword ptr [0x6fbe4238]
+[PASS] path_g30  0x6f2bd60a mov ecx, dword ptr [esi + 0x30]
+[PASS] path_off24  0x6f2bd60d lea ecx, [ecx + 0x24]
+[PASS] path_getter  0x6f2bd610 call 0x6f0516f0
+[PASS] path_keep  0x6f2bd615 mov edi, eax
+[PASS] w3i_dst  0x6f2bd617 lea ecx, [ebp - 0x4268]
+[PASS] path_spill  0x6f2bd61d mov dword ptr [ebp - 0x426c], edi
+[PASS] w3i_zero  0x6f2bd623 call 0x6f1bb730
+[PASS] call_push1  0x6f2bd628 push 0
+[PASS] call_push2  0x6f2bd62a push 0
+[PASS] call_push3  0x6f2bd62c push 0
+[PASS] call_edx  0x6f2bd62e lea edx, [ebp - 0x4268]
+[PASS] call_ecx  0x6f2bd634 mov ecx, edi
+[PASS] call_site  0x6f2bd636 call 0x6f76e060
+[PASS] gate_zero_w2  0x6f2bd63b mov dword ptr [ebx + 0x1e4], 0
+[PASS] gate_ret_test  0x6f2bd645 test eax, eax
+[PASS] gate_ret_je  0x6f2bd647 je 0x6f2bd66a
+[PASS] gate_num_cmp  0x6f2bd649 cmp dword ptr [ebp - 0x3e20], 0
+[PASS] gate_num_jge  0x6f2bd650 jge 0x6f2bd65f
+[PASS] gate_path_cmp  0x6f2bd652 cmp byte ptr [ebp - 0x3e1c], 0
+[PASS] gate_path_jne  0x6f2bd659 jne 0x6f2bd65f
+[PASS] gate_zero  0x6f2bd65b xor eax, eax
+[PASS] gate_join  0x6f2bd65d jmp 0x6f2bd664
+[PASS] gate_one  0x6f2bd65f mov eax, 1
+[PASS] gate_write_w3  0x6f2bd664 mov dword ptr [ebx + 0x1e4], eax
+[PASS] recheck_ecx  0x6f2bd66a mov ecx, edi
+[PASS] recheck_call  0x6f2bd66c call 0x6f76ed90
+[PASS] branch_cmp  0x6f2bd671 cmp dword ptr [ebx + 0x1e4], 0
+  定谳：调用形＝FUN_6f76e060(ecx=地图路径〔FUN_6f0516f0←[CGameState+0x30]+0x24〕, edx=&w3i 局部〔FUN_6f1bb730 先清零〕, 0, 0, 0)——三栈参全零。门读的『路径缓冲』＝w3i 局部对象 +0x448（[ebp-0x3e20]＝装载屏编号 int）/ +0x44C（[ebp-0x3e1c]＝自定义路径串首字节），由被调方经 edx 出参拷贝构造填入。+0x1e4＝(编号≥0 ∨ 路径[0]≠0)∧(FUN_6f76e060 返非 0)，否则保持站②清零。勘误候选①：E-0287 事实⑫『FUN_6f76e060(host,0,0,&路径缓冲)』调用形不成立（实读如上，缓冲非实参）。勘误候选②：E-0165 L40『FUN_6f76e060(0,0,0)』为 Ghidra 三栈参渲染（ecx/edx 折叠），字节面以本节为准；其『local_3e24/local_3e20』记法与本窗 [ebp-0x3e20]/[ebp-0x3e1c] 相差 +4 记法位（同两字段）。
+
+== §4 装载屏路径支（0x6f2bd790..0x6f2bd80a）：+0x448 编号/+0x44C 自定义路径串 ==
+[PASS] bg_read_num  0x6f2bd790 mov edx, dword ptr [ebp - 0x3e20]
+[PASS] bg_read_next  0x6f2bd796 movss dword ptr [ebx + 0x1f0], xmm0
+[PASS] bg_test  0x6f2bd79e test edx, edx
+[PASS] bg_js  0x6f2bd7a0 js 0x6f2bd7b2
+[PASS] bg_num_dst  0x6f2bd7a2 lea eax, [ebp - 0x9e8]
+[PASS] bg_num_ecx  0x6f2bd7a8 xor ecx, ecx
+[PASS] bg_num_push  0x6f2bd7aa push eax
+[PASS] bg_num_call  0x6f2bd7ab call 0x6f701e00
+[PASS] bg_num_jmp  0x6f2bd7b0 jmp 0x6f2bd7d4
+[PASS] bg_cp_cap  0x6f2bd7b2 push 0x7fffffff
+[PASS] bg_cp_src  0x6f2bd7b7 lea eax, [ebp - 0x3e1c]
+[PASS] bg_cp_dst  0x6f2bd7be lea eax, [ebp - 0x9e0]
+[PASS] bg_cp_call  0x6f2bd7c5 call 0x6f120634
+[PASS] bg_cp_len0  0x6f2bd7ca mov dword ptr [ebp - 0x9e4], 0
+[PASS] bg_frame  0x6f2bd7d4 mov ecx, dword ptr [ebx + 0x188]
+[PASS] bg_path  0x6f2bd7da lea edx, [ebp - 0x9e0]
+[PASS] bg_arg3  0x6f2bd7e0 push 0
+[PASS] bg_arg2  0x6f2bd7e2 push -1
+[PASS] bg_arg1  0x6f2bd7e4 push edx
+[PASS] bg_vtcall  0x6f2bd7e7 call dword ptr [eax + 0xe8]
+[PASS] bg_sprite_get  0x6f2bd7f3 call 0x6f0a3300
+[PASS] bg_install_push  0x6f2bd808 push 0
+[PASS] bg_install  0x6f2bd80a call 0x6f186820
+[PASS] bg_edx_live  0x6f2bd790..0x6f2bd7ab 间无 edx 重写→FUN_6f701e00 第二寄存器=装载屏编号
+  定谳：编号≥0 → FUN_6f701e00(ecx=0, edx=编号, &out[ebp-0x9e8]) 编号档名回退；编号<0 → Storm!#501 拷贝自定义路径串（&[ebp-0x9e0]←&[ebp-0x3e1c]，cap 0x7fffffff；SStr 长域 [ebp-0x9e4]=0）→ LoadingBackground（[ebx+0x188]）vt+0xe8(路径, -1, 0) → FUN_6f0a3300 首柄非零 → FUN_6f186820(0) 安装。勘误候选③：E-0165 B2 自定义路序『路径缓冲非负 Ordinal_501 拷贝/负 FUN_6f701e00 编号档名』极性写反（字节面：js＝负走拷贝、非负走编号）。E-0165 L48 FUN_6f701e00 形补全＝(ecx=0, edx=编号, 栈 &out)。
+
+== §5 FUN_6f154050 全体转录（72B/36 条，0x6f154050..0x6f154098，ret 4；ecx=源路径, edx=dest, 栈=cap）==
+[PASS] prologue  0x6f154050 push ebp
+[PASS] dest_edx  0x6f154056 mov edi, edx
+[PASS] src_ecx  0x6f154058 mov ebx, ecx
+[PASS] sep_bs  0x6f15405a mov dl, 0x5c
+[PASS] dest_preclear  0x6f15405c mov byte ptr [edi], 0
+[PASS] chr_bs  0x6f15405f call 0x6f12067c
+[PASS] sep_fs  0x6f154064 mov dl, 0x2f
+[PASS] chr_keep  0x6f154068 mov esi, eax
+[PASS] chr_fs  0x6f15406a call 0x6f12067c
+[PASS] cap_push  0x6f15406f push dword ptr [ebp + 8]
+[PASS] rightmost_cmp  0x6f154072 cmp esi, eax
+[PASS] rightmost_cmov  0x6f154074 cmova eax, esi
+[PASS] none_test  0x6f154077 test eax, eax
+[PASS] none_je  0x6f154079 je 0x6f15408a
+[PASS] skip_sep  0x6f15407b inc eax
+[PASS] copy_src  0x6f15407c push eax
+[PASS] copy_dst  0x6f15407d push edi
+[PASS] copy_call  0x6f15407e call 0x6f120634
+[PASS] whole_src  0x6f15408a push ebx
+[PASS] whole_call  0x6f15408c call 0x6f120634
+[PASS] ret_form  0x6f154087 ret 4
+  与 E-0319 增补 Q8B-EV5 ⑥/C36 逐条对账成立：dest[0]=0 先写；SStrChrR(FUN_6f12067c=Storm!#572) 分别找末 '\'(0x5c) 与 '/'(0x2f)，cmova 取较右指针；非空 +1 跳过分隔符后 Storm!#501（FUN_6f120634，stdcall 3 栈参：dest,src,cap——调用点压 12B＋四 pop 恒等平衡）拷入 dest；无分隔符直拷原串。尾分隔符→拷入空串。返回值未在体内显式置定（随 #501 透传）＝本窗不钉。
+
+== §6 FUN_6f154050 值面向量（uc_emu32 真字节执行；Storm!#572/#501 桩语义=在档口径）==
+[PASS] emu_iat_keys  ('Storm.dll', '#572') / ('Storm.dll', '#501')
+[PASS] vec1_dirfile  got=b'(4)Map.w3x'
+[PASS] vec1_dirfile_imptrace  ['#572', '#572', '#501']
+[PASS] vec2_nosep  got=b'plain.w3x'
+[PASS] vec2_nosep_imptrace  ['#572', '#572', '#501']
+[PASS] vec3_tail_bs  got=b''
+[PASS] vec3_tail_bs_imptrace  ['#572', '#572', '#501']
+[PASS] vec4_tail_fs  got=b''
+[PASS] vec4_tail_fs_imptrace  ['#572', '#572', '#501']
+[PASS] vec5_mix_bs_last  got=b'c.txt'
+[PASS] vec5_mix_bs_last_imptrace  ['#572', '#572', '#501']
+[PASS] vec6_mix_fs_last  got=b'c.txt'
+[PASS] vec6_mix_fs_last_imptrace  ['#572', '#572', '#501']
+[PASS] vec7_empty  got=b''
+[PASS] vec7_empty_imptrace  ['#572', '#572', '#501']
+[PASS] vec8_trunc_stubdomain  cap=3→'na'：截断域=Storm!#501 桩语义（E-0319 桩表口径），非引擎重钉
+
+== §6b slot55 门式与编号极性（unicorn 原址真字节）==
+[PASS] gate_ret0_keep  返 0→站③不执行（保持站②值）
+[PASS] gate_num0  编号 0≥0→1
+[PASS] gate_num_pos  编号 5≥0→1（路径字节不参与）
+[PASS] gate_custom  编号<0∧路径[0]≠0→1
+[PASS] gate_none  编号<0∧路径[0]==0→0
+[PASS] bg_num_branch  编号≥0→编号档名支（js 不跳）
+[PASS] bg_custom_branch  编号<0→路径串拷贝支（js 跳）
+
+== §7 FUN_6f154050 调用方普查（全 .text E8/E9 字节扫＋边界复核）==
+[PASS] c154_sites  23 站
+[PASS] c154_no_jmp  零 E9 尾跳别名
+[PASS] c154_boundary  全部站点边界复核
+[PASS] c154_no_imm  零 imm32 表存储
+  0x6f04b8b6 call ∈ FUN_6f04b890 — 新面（0x104 缓冲+基名形，census 登记）
+    前序: push esi | push edi | mov edi, dword ptr [ebp + 8] | mov ebx, edx | push 0x104 | lea edx, [ebp - 0x108] -> call 0x6f154050
+  0x6f1557d1 call ∈ FUN_6f1557b0 — 新面（census 登记）
+    前序: xor eax, ebp | mov dword ptr [ebp - 4], eax | push esi | mov esi, edx | lea edx, [ebp - 0x108] | push 0x104 -> call 0x6f154050
+  0x6f1e2630 call ∈ FUN_6f1e2580 — E-0319 Q8B-EV4① 路径检查器（stem→CustomSaves 前缀链）
+    前序: lea eax, [ebp - 0x310] | push eax | call 0x6f120634 | push 0x104 | lea edx, [ebp - 0x414] | lea ecx, [ebp - 0x310] -> call 0x6f154050
+  0x6f1e496b call ∈ FUN_6f1e4920 — 新面（census 登记）
+    前序: je 0x6f1e499d | cmp byte ptr [eax], 0 | je 0x6f1e499d | push 0x104 | lea edx, [ebp - 0x108] | mov ecx, eax -> call 0x6f154050
+  0x6f1fb9e8 call ∈ FUN_6f1fb9a0 — 新面（census 登记）
+    前序: mov esp, ebp | pop ebp | ret  | push 0x104 | lea edx, [ebp - 0x20c] | lea ecx, [ebp - 0x108] -> call 0x6f154050
+  0x6f2b365c call ∈ FUN_6f2b35b0 — E-0317 MapNameValue 回退·前缀+基名追加形
+    前序: mov ecx, 0x104 | lea edx, [ebp - 0x170] | sub ecx, eax | add edx, eax | push ecx | mov ecx, esi -> call 0x6f154050
+  0x6f2b3955 call ∈ FUN_6f2b35b0 — E-0317 MapNameValue 回退·第二站
+    前序: push 0x6d | test esi, esi | jne 0x6f2b39b3 | lea edx, [ebp - 0x1e0] | mov esi, 2 | lea ecx, [edi + 0x198] -> call 0x6f154050
+  0x6f2dddb7 call ∈ FUN_6f2ddcc0 — E-0287 事实⑲ AI 名支（三趟填装体内）
+    前序: call 0x6f287680 | test eax, eax | je 0x6f2dddc2 | push 0x104 | lea edx, [ebp - 0x128] | lea ecx, [ebp - 0x22c] -> call 0x6f154050
+  0x6f2ede1e call ∈ FUN_6f2edd80 — 新面（census 登记）
+    前序: push 0xb | mov ecx, esi | call 0x6f023310 | push 0x104 | lea edx, [ebp - 0x20c] | lea ecx, [ebx + 0x2dc] -> call 0x6f154050
+  0x6f2ee079 call ∈ FUN_6f2ee020 — 新面（census 登记）
+    前序: mov dword ptr [ebp - 0x210], eax | test eax, eax | je 0x6f2ee048 | push 0x104 | lea edx, [ebp - 0x108] | mov ecx, ebx -> call 0x6f154050
+  0x6f30d20a call ∈ FUN_6f30d140 — 新面（census 登记）
+    前序: call 0x6f819142 | test eax, eax | je 0x6f30d24e | push 0x104 | lea edx, [ebp - 0x108] | mov ecx, edi -> call 0x6f154050
+  0x6f392a8f call ∈ FUN_6f392990 — 新面（census 登记）
+    前序: call 0x6f1206dc | test eax, eax | jne 0x6f392ad0 | push 0x104 | lea edx, [ebp - 0x414] | mov ecx, ebx -> call 0x6f154050
+  0x6f6d914f call ∈ FUN_6f6d8a10 — 新面（census 登记）
+    前序: push esi | call 0x6f120634 | add edi, 0x108 | mov ecx, esi | push 0x80 | mov edx, edi -> call 0x6f154050
+  0x6f6dbd76 call ∈ FUN_6f6dbd40 — 新面（census 登记）
+    前序: push eax | push dword ptr [ebp + 8] | call 0x6f6db730 | push dword ptr [ebp + 0x10] | mov edx, esi | lea ecx, [ebp - 0x108] -> call 0x6f154050
+  0x6f6e82e8 call ∈ FUN_6f6e82c0 — 新面（census 登记；同函数第二站 0x6f6e82fb）
+    前序: mov ecx, dword ptr [ebp + 8] | lea edx, [ebp - 0x20c] | push esi | mov esi, dword ptr [ebp + 0xc] | add ecx, 4 | push 0x104 -> call 0x6f154050
+  0x6f6e82fb call ∈ FUN_6f6e82c0 — 新面（census 登记）
+    前序: add ecx, 4 | push 0x104 | call 0x6f154050 | push 0x104 | lea ecx, [esi + 4] | lea edx, [ebp - 0x108] -> call 0x6f154050
+  0x6f703187 call ∈ FUN_6f703020 — 新面（census 登记）
+    前序: je 0x6f703222 | cmp dword ptr [esi], 0 | je 0x6f7031c2 | push 0x104 | lea edx, [ebp - 0x108] | mov ecx, edi -> call 0x6f154050
+  0x6f7063d7 call ∈ FUN_6f706360 — 新面（census 登记）
+    前序: call 0x6f708460 | test eax, eax | je 0x6f706437 | push 0x104 | lea edx, [ebp - 0x108] | mov ecx, esi -> call 0x6f154050
+  0x6f76df55 call ∈ FUN_6f76df00 — E-0317 增补 记录名填充体自身取基名（0x104 缓冲）
+    前序: test eax, eax | je 0x6f76df90 | mov ecx, dword ptr [ebp - 0x110] | lea edx, [ebp - 0x108] | push 0x104 | lea esi, [edi + 1] -> call 0x6f154050
+  0x6f76e6c2 call ∈ FUN_6f76e670 — 新面（census 登记）
+    前序: mov esp, ebp | pop ebp | ret  | push 0x104 | lea edx, [ebp - 0x108] | mov ecx, esi -> call 0x6f154050
+  0x6f84f257 call ∈ FUN_6f84f0f0 — 新面（census 登记）
+    前序: movdqu xmmword ptr [ebp - 0x440], xmm0 | mov dword ptr [ebp - 0x444], eax | mov dword ptr [ebp - 0x42c], 0 | mov dword ptr [ebp - 0x428], 0 | mov dword ptr [ebp - 0x420], ebx | mov dword ptr [ebp - 0x214], esi -> call 0x6f154050
+  0x6f84f761 call ∈ FUN_6f84f710 — 新面（census 登记）
+    前序: call 0x6f1541e0 | test eax, eax | jne 0x6f84f735 | push 0x104 | lea edx, [ebp - 0x108] | mov ecx, esi -> call 0x6f154050
+  0x6f84f883 call ∈ FUN_6f84f7a0 — 新面（census 登记）
+    前序: mov ecx, dword ptr [ebp - 0x10c] | lea edx, [ebp - 0x108] | mov eax, 0x104 | add edx, ebx | sub eax, ebx | push eax -> call 0x6f154050
+[PASS] c154_lmcreate_prefix_str  0x6f985774='Maps\\Download\\'（LoadMapInfo 前缀+基名追加形的前缀串，值面登记）
+
+## 摘要
+  沿留③收口：FUN_6f76e060＝开档记录构建体（623B/175 条；五参；空路径/非地图返 0；缓存 0x6fbee058 查/插；临时装载体 alloc→wts→TRIGSTR→free；记录 +0x18 w3i 拷贝/+0x3898/+0x38a8 两域 拷构造/+0x38b8 kind）；自定义装载屏路径来源＝地图 w3i 对象 +0x448 装载屏选择域（int 编号＋+0x44C 自定义路径串），slot55 经 edx 出参取 w3i 拷贝后读该域：+0x1e4=(编号≥0 ∨ 路径[0]≠0)（返非 0 前提），背景路径＝编号≥0→FUN_6f701e00(0,编号,&out) 编号档名／<0→#501 拷贝路径串→LoadingBackground vt+0xe8。调用方普查＝17 站/16 宿主（5 站对上在档面，12 站新面 census 登记；零 E9 别名、零 imm32 表）。勘误候选三件＝E-0287 事实⑫调用形、E-0165 L40 三参渲染记法位移、E-0165 自定义路序极性。
+  沿留④收口：FUN_6f154050＝72B/36 条较右 basename（E-0319 EV5⑥ 逐条成立）；值面 7 向量＋1 截断向量（截断域=桩边界）全对；普查＝23 站/21 宿主（4 站对上在档面：E-0319 路径检查器、E-0317 MapNameValue 两站、E-0287 AI 名支；FUN_6f76df00 自身亦取基名；余 census 登记）。E-0287 沿留④『E-0319 C31』引用形勘误候选＝基名面实为增补 Q8B-EV5 ⑥/C36（C31=SaveComplete 聚合门）。
+  检查 197 项：PASS 197 / FAIL 0
