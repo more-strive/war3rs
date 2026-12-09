@@ -1,0 +1,263 @@
+# E-0333 增补（HUD-EV10）静态零桥取证摘要
+target: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+disassembler: capstone 5.0.7 CS_ARCH_X86/CS_MODE_32 线性解码（入口表归属宿主）
+
+## §1 层队列容器与登记侧（CSimpleTop+0x874 四槽 24B；池名 FRAMEPRIORITY）
+[PASS] S1.1 CSimpleTop ctor FUN_6f0b6a00 体 86 条 ret 0xc 收口（[0x6f0b6a00,0x6f0b6b80)） :: n=86 sha16=5d2672b2c49b4f25
+[PASS] S1.2 CSimpleTop 双虚表 0x6f95c768（主）/0x6f95c850（+0xb4 CFrame 基）RTTI 皆=.?AVCSimpleTop@@
+[PASS] S1.3 CSimpleTop dtor FUN_6f0b6d30：双虚表写站（0x6f95c768/0x6f95c850=.?AVCSimpleTop@@）＋eh 向量析构迭代器 FUN_6f771b16(first=top+0x874, dtor=FUN_6f0b6ba0) :: rtti(+0xb4)=.?AVCSimpleTop@@
+[PASS] S1.4 ctor 尾 eh 向量构造迭代器实参 dtor=FUN_6f0b6ba0（站 0x6f0b6b01） :: 0x6f0b6b01: push 0x6f0b6ba0
+[PASS] S1.5 ctor 尾 eh 向量构造迭代器实参 ctor=FUN_6f0b6900（站 0x6f0b6b06） :: 0x6f0b6b06: push 0x6f0b6900
+[PASS] S1.6 ctor 尾 eh 向量构造迭代器实参 count=4（站 0x6f0b6b0b）
+[PASS] S1.7 ctor 尾 eh 向量构造迭代器实参 size=0x18（站 0x6f0b6b0d）
+[PASS] S1.8 ctor 尾 eh 向量构造迭代器实参 first=top+0x874（站 0x6f0b6b0f） :: 0x6f0b6b0f: lea eax, [esi + 0x874]
+[PASS] S1.9 ctor 尾 eh 向量构造迭代器调用 FUN_6f771ab4（站 0x6f0b6b1a）＝4×24B 槽数组 :: 0x6f0b6b1a: call 0x6f771ab4
+[PASS] S1.10 ctor 写全局当前 top 槽 [0x6fbba0d0]=this（站 0x6f0b6b1f） :: 0x6f0b6b1f: mov dword ptr [0x6fbba0d0], esi
+[PASS] S1.11 ctor 清捕获帧 [top+0x16c]（站 0x6f0b6b2b） :: 0x6f0b6b2b: mov dword ptr [esi + 0x16c], 0
+[PASS] S1.12 ctor 清拖拽帧 [top+0x170]（站 0x6f0b6b37） :: 0x6f0b6b37: mov dword ptr [esi + 0x170], 0
+[PASS] S1.13 ctor 置层 4 汇总旗 [top+0x870]=1（站 0x6f0b6b48） :: 0x6f0b6b48: mov dword ptr [esi + 0x870], 1
+[PASS] S1.14 槽 ctor FUN_6f0b6900＝8 条：{+0,+4,+8,+0xc,+0x10,+0x14} 六 dword 清零＋返 this（六域槽布局：容量/已分配/数据指针/粒度/计数/预留） :: n=8
+[PASS] S1.15 槽 dtor FUN_6f0b6ba0＝15 条，释放数据指针经 Storm!Ordinal_403（池名 0x6fb7d550） :: n=15
+[PASS] S1.16 层槽数组池名字串 0x6fb7d550 字面＝'.PAVFRAMEPRIORITY@@'（FRAMEPRIORITY 优先级节点；第 2 字节为 P 非 ?） :: b'.PAVFRAMEPRIORITY@@\x00'
+[PASS] S1.17 邻域池名：0x6fb7cd20=SIMPLEFRAMENODE／0x6fb7d530=RENDERBATCHENTRY :: .?AUSIMPLEFRAMENODE@@ / .?AURENDERBATCHENTRY@@
+[PASS] S1.18 登记 FUN_6f0b8580 40 条 ret 0xc（EV9 S6.1 复钉） :: n=40 sha16=6e5d3be6b8bd6ab7
+[PASS] S1.19 登记体层步算式 eax=layer*3（站 0x6f0b8590） :: 0x6f0b8590: lea eax, [edi + edi*2]
+[PASS] S1.20 登记体层步算式 ecx=top+layer*24（站 0x6f0b8593） :: 0x6f0b8593: lea ecx, [ecx + eax*8]
+[PASS] S1.21 登记体槽基址 +0x874（站 0x6f0b8596） :: 0x6f0b8596: add ecx, 0x874
+[PASS] S1.22 登记体优先级实参 -1 判别（站 0x6f0b859f） :: 0x6f0b859f: cmp ebx, -1
+[PASS] S1.23 登记体优先级缺省＝[frame+0x84]（站 0x6f0b85a7；帧层级域） :: 0x6f0b85a7: mov ebx, dword ptr [eax + 0x84]
+[PASS] S1.24 登记体取旧计数 esi=[slot+0x10]（站 0x6f0b85ad） :: 0x6f0b85ad: mov esi, dword ptr [ecx + 0x10]
+[PASS] S1.25 登记体分配行号 0x8e（源串 0x6f95c874=CSimpleTop.cpp） :: 0x6f0b85b2: push 0x8e
+[PASS] S1.26 登记体 8B 节点经 Storm!Ordinal_401 分配（站 0x6f0b85be） :: 0x6f0b85be: call 0x6f120628
+[PASS] S1.27 登记体节点 {+0=frame}（站 0x6f0b85ca） :: 0x6f0b85ca: mov dword ptr [eax], edx
+[PASS] S1.28 登记体节点 {+4=优先级}（站 0x6f0b85cc） :: 0x6f0b85cc: mov dword ptr [eax + 4], ebx
+[PASS] S1.29 登记体入队 FUN_6f0b7670（站 0x6f0b85cf） :: 0x6f0b85cf: call 0x6f0b7670
+[PASS] S1.30 登记体旧计数零判（站 0x6f0b85d4） :: 0x6f0b85d4: test esi, esi
+[PASS] S1.31 登记体原空激活 FUN_6f0b74c0(layer)（站 0x6f0b85dc） :: 0x6f0b85dc: call 0x6f0b74c0
+[PASS] S1.32 入队 FUN_6f0b7670 76 条 ret 4（含移位插入支 0x6f0b76fd..0x6f0b771a 回跳 0x6f0b76e6） :: n=76 sha16=9333bb41a67ec621
+[PASS] S1.33 入队排序键＝节点 [node+4] 优先级（站 0x6f0b767c） :: 0x6f0b767c: mov ebx, dword ptr [ebx + 4]
+[PASS] S1.34 入队扩容步 +8 项（站 0x6f0b768a） :: 0x6f0b768a: add edi, 8
+[PASS] S1.35 入队粒度缺省经 FUN_6f0b70e0（站 0x6f0b76a1） :: 0x6f0b76a1: call 0x6f0b70e0
+[PASS] S1.36 入队重分配经 FUN_6f0b8280（站 0x6f0b76bd） :: 0x6f0b76bd: call 0x6f0b8280
+[PASS] S1.37 入队有序插入比较：新优先级 vs 现存节点优先级（站 0x6f0b76d6） :: 0x6f0b76d6: cmp ebx, dword ptr [eax + 4]
+[PASS] S1.38 入队严格大于即定位（站 0x6f0b76d9；相等不定位＝稳定序） :: 0x6f0b76d9: ja 0x6f0b76fd
+[PASS] S1.39 入队尾追存储（站 0x6f0b76ee） :: 0x6f0b76ee: mov dword ptr [eax + edx*4], ecx
+[PASS] S1.40 入队计数自增 [slot+0x10]（站 0x6f0b76f1） :: 0x6f0b76f1: inc dword ptr [esi + 0x10]
+[PASS] S1.41 入队移位环上移一项（站 0x6f0b7708） :: 0x6f0b7708: mov eax, dword ptr [ecx - 4]
+[PASS] S1.42 入队定位存储（站 0x6f0b7717） :: 0x6f0b7717: mov dword ptr [eax + edx*4], ecx
+[PASS] S1.43 重分配 FUN_6f0b8280 52 条：Storm 重分配→失败兜底新分配+拷贝+释放 :: n=52 sha16=9499ce47374c156f
+[PASS] S1.44 粒度 FUN_6f0b70e0 21 条：≥0x40 写回 0x40，否则向下取 2 的幂（最小 1） :: n=21 sha16=c952debb0f6edf11
+[PASS] S1.45 入队 FUN_6f0b7670 E8 站指令级恰 1（登记体） :: [(1863026127, 1863026048)]
+[PASS] S1.46 入队/登记体全镜像 dword 零引用（非虚槽体）
+
+## §2 层激活＝调度布防（FUN_6f057a90 八站）与调度 id↔事件键（十三安装器）
+[PASS] S2.1 激活 FUN_6f0b74c0 91 条（四臂各 ret 4；跳表 0x6f0b75f0 前止） :: n=91 sha16=6b5cae2a4b2bbbca
+[PASS] S2.2 注销 FUN_6f0b73b0 83 条（四臂各 ret 4；跳表 0x6f0b74b0 前止） :: n=83 sha16=d9610cec3cb01b5d
+[PASS] S2.3 激活臂跳表 0x6f0b75f0＝{层0=0x6f0b751c,层1=0x6f0b7539,层2=0x6f0b7586,层3=0x6f0b75d3} :: 0x6f0b751c, 0x6f0b7539, 0x6f0b7586, 0x6f0b75d3
+[PASS] S2.4 注销臂跳表 0x6f0b74b0＝{层0=0x6f0b740c,层1=0x6f0b7423,层2=0x6f0b745e,层3=0x6f0b7499} :: 0x6f0b740c, 0x6f0b7423, 0x6f0b745e, 0x6f0b7499
+[PASS] S2.5 布防站层0：激活 (id=0x1, cb=0x6f0b79a0)→FUN_6f057a90 @ 0x6f0b752f；注销对偶→FUN_6f058060 @ 0x6f0b7419
+[PASS] S2.6 布防站层1：激活 (id=0x8, cb=0x6f0b7a50)→FUN_6f057a90 @ 0x6f0b754c；注销对偶→FUN_6f058060 @ 0x6f0b7430
+[PASS] S2.7 布防站层1：激活 (id=0x9, cb=0x6f0b7bd0)→FUN_6f057a90 @ 0x6f0b7564；注销对偶→FUN_6f058060 @ 0x6f0b7442
+[PASS] S2.8 布防站层1：激活 (id=0xa, cb=0x6f0b7b10)→FUN_6f057a90 @ 0x6f0b757c；注销对偶→FUN_6f058060 @ 0x6f0b7454
+[PASS] S2.9 布防站层2：激活 (id=0xc, cb=0x6f0b7fd0)→FUN_6f057a90 @ 0x6f0b7599；注销对偶→FUN_6f058060 @ 0x6f0b746b
+[PASS] S2.10 布防站层2：激活 (id=0xb, cb=0x6f0b7f40)→FUN_6f057a90 @ 0x6f0b75b1；注销对偶→FUN_6f058060 @ 0x6f0b747d
+[PASS] S2.11 布防站层2：激活 (id=0xe, cb=0x6f0b80d0)→FUN_6f057a90 @ 0x6f0b75c9；注销对偶→FUN_6f058060 @ 0x6f0b748f
+[PASS] S2.12 布防站层3：激活 (id=0x10, cb=0x6f0b8160)→FUN_6f057a90 @ 0x6f0b75e6；注销对偶→FUN_6f058060 @ 0x6f0b74a6
+[PASS] S2.13 布防实参形：周期 1.0f（[esp]）＋上下文=this（push ebx；栈参 2）
+[PASS] S2.14 注销实参形：上下文=this（push edi）＋-1（栈参 2）
+[PASS] S2.15 激活层 4 特判（站 0x6f0b74c9） :: 0x6f0b74c9: cmp eax, 4
+[PASS] S2.16 激活层 4 汇总旗判 [top+0x870]（站 0x6f0b74ce） :: 0x6f0b74ce: cmp dword ptr [ebx + 0x870], 0
+[PASS] S2.17 激活层 4 环基址＝四槽计数域 [top+0x884]（站 0x6f0b74df） :: 0x6f0b74df: lea edi, [ebx + 0x884]
+[PASS] S2.18 激活层 4 环步 24（站 0x6f0b74f3） :: 0x6f0b74f3: add edi, 0x18
+[PASS] S2.19 激活层 4 置汇总旗=1（站 0x6f0b74fd） :: 0x6f0b74fd: mov dword ptr [ebx + 0x870], 1
+[PASS] S2.20 注销层 4 清汇总旗=0（站 0x6f0b73ed） :: 0x6f0b73ed: mov dword ptr [edi + 0x870], 0
+[PASS] S2.21 激活 FUN_6f0b74c0 E8 站指令级 13（自递归 1＋登记体 1＋对局 UI 11）、dword 零引用 :: 0x6f0b74ed@0x6f0b74c0 0x6f0b85dc@0x6f0b8580 0x6f37366c@0x6f373650 0x6f3739bf@0x6f373690 0x6f373bec@0x6f373be0 0x6f39076f@0x6f390760 0x6f3907d4@0x6f3907a0 0x6f390946@0x6f390910 0x6f390a6f@0x6f390a60 0x6f390ab4@0x6f390a80 0x6f390b65@0x6f390b30 0x6f391a78@0x6f3919c0 0x6f391b68@0x6f391ab0
+[PASS] S2.22 注销 FUN_6f0b73b0 E8 站指令级 13（自递归 1＋出队体 1＋对局 UI 11）、dword 零引用 :: 0x6f0b73dd@0x6f0b73b0 0x6f0b8b0d@0x6f0b8a80 0x6f37363c@0x6f373630 0x6f373a04@0x6f3739e0 0x6f373ada@0x6f373ac0 0x6f38ba44@0x6f38ba30 0x6f38bab4@0x6f38ba80 0x6f38bc26@0x6f38bbf0 0x6f38bd2f@0x6f38bd20 0x6f38bd92@0x6f38bd50 0x6f38bf35@0x6f38bd50 0x6f391a3b@0x6f3919c0 0x6f391b2b@0x6f391ab0
+[PASS] S2.23 十三安装器 (键,调度 id) 全表（E-0164/E-0170⑤ 安装器域指令级复读） :: 0x6f0590c0→0x40060067/id0x1 0x6f059110→0x40060068/id0x1b 0x6f059160→0x40060064/id0x8 0x6f0591b0→0x40060065/id0xa 0x6f059200→0x40060066/id0x9 0x6f059250→0x400500c8/id0xb 0x6f0592a0→0x400500cc/id0xf 0x6f0592f0→0x400500ca/id0xc 0x6f059340→0x400500cb/id0xd 0x6f059390→0x400500c9/id0xe 0x6f0593e0→0x400500cd/id0x10 0x6f059430→0x40040065/id0x2 0x6f059480→0x40040064/id0x1c
+[PASS] S2.24 层布防八调度 id 的安装键（id→键）全等：1→0x40060067／8→0x40060064／9→0x40060066／0xa→0x40060065／0xb→0x400500c8／0xc→0x400500ca／0xe→0x400500c9／0x10→0x400500cd :: 0x1→0x40060067 0x8→0x40060064 0x9→0x40060066 0xa→0x40060065 0xc→0x400500ca 0xb→0x400500c8 0xe→0x400500c9 0x10→0x400500cd
+
+## §3 层队列遍历消费体（八回调）与出队（FUN_6f0b8a80／FUN_6f0b86a0／帧侧进出层）
+[PASS] S3.1 合成事件类虚表 RTTI：0x6f95655c=CCharEvent／0x6f956550=CKeyEvent／0x6f956574=CMouseEvent（拷贝 ctor FUN_6f058560 写表）
+[PASS] S3.2 FUN_6f0b79a0 层0 遍历：62 条 ret 收口 @ 0x6f0b7a48 :: n=62 sha16=cc3b6c7805ac44b7
+[PASS] S3.11 FUN_6f0b79a0 层0 遍历：16 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b7a1b:call dword ptr [eax + 0x40] 0x6f0b7a40:call 0x6f771125
+[PASS] S3.3 FUN_6f0b7a50 层1 键0x64：65 条 ret 收口 @ 0x6f0b7b02 :: n=65 sha16=57aafb82818c725c
+[PASS] S3.12 FUN_6f0b7a50 层1 键0x64：12 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b7ad5:call dword ptr [eax + 0x44] 0x6f0b7afa:call 0x6f771125
+[PASS] S3.4 FUN_6f0b7b10 层1 键0x65：65 条 ret 收口 @ 0x6f0b7bc2 :: n=65 sha16=85012c6618832fcc
+[PASS] S3.13 FUN_6f0b7b10 层1 键0x65：7 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b7b95:call dword ptr [eax + 0x48] 0x6f0b7bba:call 0x6f771125
+[PASS] S3.5 FUN_6f0b7bd0 层1 键0x66：65 条 ret 收口 @ 0x6f0b7c82 :: n=65 sha16=93f16a62c2e21b74
+[PASS] S3.14 FUN_6f0b7bd0 层1 键0x66：7 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b7c55:call dword ptr [eax + 0x4c] 0x6f0b7c7a:call 0x6f771125
+[PASS] S3.6 FUN_6f0b7f40 层2 捕获帧 0x400500c8：48 条 ret 收口 @ 0x6f0b7fce :: n=48 sha16=76b6f43b0bb88363
+[PASS] S3.15 FUN_6f0b7f40 层2 捕获帧 0x400500c8：9 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b7f84:call 0x6f058560 0x6f0b7f9f:call dword ptr [eax + 0x50] 0x6f0b7fc6:call 0x6f771125
+[PASS] S3.7 FUN_6f0b7fd0 层2 树走查 0x400500ca：85 条 ret 收口 @ 0x6f0b80cd :: n=85 sha16=f8298383f46d777b
+[PASS] S3.16 FUN_6f0b7fd0 层2 树走查 0x400500ca：18 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b8006:call 0x6f058560 0x6f0b8073:call dword ptr [eax + 0x38] 0x6f0b809d:call dword ptr [eax + 0x60] 0x6f0b80a8:call dword ptr [eax + 0x5c] 0x6f0b80c5:call 0x6f771125
+[PASS] S3.8 FUN_6f0b80d0 层2 拖拽帧 0x400500c9：48 条 ret 收口 @ 0x6f0b8158 :: n=48 sha16=3655da90d394d179
+[PASS] S3.17 FUN_6f0b80d0 层2 拖拽帧 0x400500c9：8 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b810d:call 0x6f058560 0x6f0b8124:call dword ptr [eax + 0x54] 0x6f0b8150:call 0x6f771125
+[PASS] S3.9 FUN_6f0b8160 层3 遍历 0x400500cd：56 条 ret 收口 @ 0x6f0b81f3 :: n=56 sha16=9c03a324933bd53b
+[PASS] S3.18 FUN_6f0b8160 层3 遍历 0x400500cd：7 站钉全中（层槽 data/count、事件键、类虚表、帧虚槽、断链、通知） :: 0x6f0b8193:call 0x6f058560 0x6f0b81c6:call dword ptr [eax + 0x58] 0x6f0b81eb:call 0x6f771125
+[PASS] S3.19x 八回调全镜像引用仅 .text 内布防站立即数（非虚槽、.rdata 零引用）
+[PASS] S3.19 出队 FUN_6f0b8a80 60 条 ret 8（[0x6f0b8a80,0x6f0b8b1b)） :: n=60 sha16=37ef589ca53cc57a
+[PASS] S3.20 出队取旧计数（层步 24 的计数域） :: 0x6f0b8a8e: mov edi, dword ptr [ecx + eax*8 + 0x884]
+[PASS] S3.21 出队取层数据指针 :: 0x6f0b8aa3: mov eax, dword ptr [edx + 0x87c]
+[PASS] S3.22 出队线性查首匹配 node.frame==frame :: 0x6f0b8ab2: cmp dword ptr [ebx], ecx
+[PASS] S3.23 出队移除实参=定位下标 :: 0x6f0b8ac7: push esi
+[PASS] S3.24 出队移除接收者=层槽 :: 0x6f0b8ac8: lea ecx, [edx + 0x874]
+[PASS] S3.25 出队经 FUN_6f0b86a0 按下标移除 :: 0x6f0b8ace: call 0x6f0b86a0
+[PASS] S3.26 出队释放名 'delete' :: 0x6f0b8ad7: push 0x6f950b70
+[PASS] S3.27 出队节点经 Storm!Ordinal_403 释放 :: 0x6f0b8add: call 0x6f1205ce
+[PASS] S3.28 出队判被删帧是否捕获帧 [top+0x16c] :: 0x6f0b8ae8: cmp ecx, dword ptr [ebx + 0x16c]
+[PASS] S3.29 出队捕获帧 slot24 通知 :: 0x6f0b8af2: call dword ptr [eax + 0x60]
+[PASS] S3.30 出队清捕获帧 :: 0x6f0b8af5: mov dword ptr [ebx + 0x16c], 0
+[PASS] S3.31 出队末节点判（下标<旧计数） :: 0x6f0b8aff: cmp esi, edi
+[PASS] S3.32 出队末节点判（旧计数==1） :: 0x6f0b8b03: cmp edi, 1
+[PASS] S3.33 出队唯一节点→注销层 FUN_6f0b73b0(layer) :: 0x6f0b8b0d: call 0x6f0b73b0
+[PASS] S3.34 释放名串 0x6f950b70='delete' :: delete
+[PASS] S3.35 按下标移除 FUN_6f0b86a0 57 条：下移环＋计数自减＋缩容步 -8（对称扩容）＋重分配 FUN_6f0b8280 :: n=57 sha16=465aa72b33d47ec1
+[PASS] S3.36 按下标移除 E8 站指令级恰 1（出队体）、dword 零引用 :: [(1863027406, 1863027328)]
+[PASS] S3.37 出队 E8 站指令级恰 3（CSimpleFrame 关停体／离层／摘离 top）、dword 零引用 :: [(1863028637, 1863028528), (1863030167, 1863030128), (1863030482, 1863030448)]
+[PASS] S3.38 帧进层 FUN_6f0b95d0(frame, layer, priority) 22 条 ret 8：位未置∧已挂 top→登记→置位 :: n=22 sha16=506763f76ab92b8e
+[PASS] S3.39 帧离层 FUN_6f0b9570(frame, layer) 22 条 ret 4：位已置∧已挂 top→出队→清位 :: n=22 sha16=9b98b7ea3a6e03d0
+[PASS] S3.40 登记 E8 站指令级恰 2（帧进层／挂 top 槽体）、dword 零引用 :: [(1863030266, 1863030224), (1863033153, 1863033088)]
+[PASS] S3.41 帧进层 E8 站 8／离层 E8 站 2（指令级）、dword 零引用 :: 0x6f0bb38d@0x6f0bb2a0 0x6f0c18b0@0x6f0c1890 0x6f37ec52@0x6f37eaf0 0x6f380e3f@0x6f380d60 0x6f380f19@0x6f380ec0 0x6f383d92@0x6f383d30 0x6f384d22@0x6f384770 0x6f39221d@0x6f392200 0x6f0c18bc@0x6f0c1890 0x6f3917aa@0x6f391780
+[PASS] S3.42 挂 top 槽体 FUN_6f0ba100：四层位环逐位以优先级 -1 重登记（站 0x6f0ba141）→挂接旗 [frame+0x94]=1（站 0x6f0ba164） :: n=34 sha16=a5027005040ef64d
+[PASS] S3.43 挂 top 前置 thunk 0x6f0ba0f0＝15 字节（[frame+0x90]=1→尾跳 slot26）＋1 CC（EV8② 记 13 字节＝体长勘误候选） :: c78190000000010000008b01ff6068cc
+[PASS] S3.44 摘离 top 槽体 FUN_6f0b96b0 42 条（两出口各 ret）：四层位环出队→FUN_6f0b8980 摘子对象→slot12→挂接旗清零→子帧 slot25 级联→恒返 1 :: n=42 sha16=d0319f4719c0c0a3
+[PASS] S3.45 slot25/slot26 成对：52 张 RTTI 具名虚表（EV9 §5 同集）每张 [vt+0x64]=FUN_6f0b96b0∧[vt+0x68]=FUN_6f0ba100；slot25 E8 零站 :: att=52 det=52 named=52
+[PASS] S3.46 CSimpleFrame 关停体 0x6f0b8f30：写表 0x6f95c8a4(.?AVCSimpleFrame@@)→四层位环出队→摘子对象→摘 +0x178 链→[frame+0x68]=0 :: sha16=69e9304c54b32bc1
+
+## §4 FUN_6f0e3970 写入体逐式（基 A setter：13B thunk→设备槽20→FUN_6f0e71a0 平拷＋脏旗）
+[PASS] S4.1 FUN_6f0e3970 13B thunk＝push ecx／mov ecx,[0x6fbc5420]／mov eax,[ecx]／call [eax+0x50]（设备单例槽 20）／ret :: 518b0d2054bc6f8b01ff5050c3
+[PASS] S4.2 同形 thunk：FUN_6f0e3940→槽19（[eax+0x4c]）／FUN_6f0e39e0→槽21（[eax+0x54]） :: 518b0d2054bc6f8b01ff504cc3 / 518b0d2054bc6f8b01ff5054c3
+[PASS] S4.3 设备虚表 0x6f95d960（CGxDeviceOpenGl）槽19/20/21＝FUN_6f0f1100/FUN_6f0f11b0/FUN_6f0f12c0（E-0254/E-0304 在档） :: rtti=.?AVCGxDeviceOpenGl@@
+[PASS] S4.4 槽20 体 FUN_6f0f11b0 10 条：push 实参／esi=ctx／call FUN_6f0e71a0／[ctx+0xbe0]=1 脏旗／ret 4 :: sha16=fcc821d038cf0557
+[PASS] S4.5 写入核 FUN_6f0e71a0 11 条 ret 4：ctx[0x13c+16k..15k+15]=src[16k..15k+15]（k=0,1,2；3×movdqu 平拷 12 浮、零转置零算术） :: sha16=9bcf91728ee39bdc
+[PASS] S4.6 读体对偶 FUN_6f0e7340 11 条 ret 4：out[16k..15k+15]=ctx[0x13c+16k..15k+15]（读设备基 A） :: sha16=37d8fd308aee5088
+[PASS] S4.7 读体 thunk：FUN_6f0e3a00＝push ecx／mov ecx,[设备]／call FUN_6f0e7340／ret；FUN_6f0e3910＝call FUN_6f0e70a0（投影影子读） :: 518b0d2054bc6fe834390000c3 / 518b0d2054bc6fe884370000c3
+[PASS] S4.8 投影影子读/写体：FUN_6f0e70a0 13 条 out←ctx[0xfc..0x13b]（4×movdqu 64B）／FUN_6f0e7100 13 条 ctx[0xfc..0x13b]←src :: sha16=f972fc00a164a6e6/f2644aa4cf474928
+[PASS] S4.9 基 A 写 thunk FUN_6f0e3970 E8 站指令级恰 20（12 宿主；Draw FUN_6f3a3120 占 4）、dword 零引用 :: 0x6f0df00c@0x6f0dee80 0x6f0df05b@0x6f0dee80 0x6f0df285@0x6f0df070 0x6f0df4aa@0x6f0df3f0 0x6f175796@0x6f175550 0x6f190154@0x6f190000 0x6f190366@0x6f190210 0x6f19e0ae@0x6f19dff0 0x6f19e1b9@0x6f19dff0 0x6f37890e@0x6f378850 0x6f378980@0x6f378850 0x6f39b4dc@0x6f39a680 0x6f3a34b0@0x6f3a3120 0x6f3a38f0@0x6f3a3120 0x6f3a3a06@0x6f3a3120 0x6f3a3aaf@0x6f3a3120 0x6f3acdc2@0x6f3accf0 0x6f3acfaa@0x6f3accf0 0x6f87abc1@0x6f87a9d0 0x6f87b0e3@0x6f87a9d0
+[PASS] S4.10 E-0295 EX28 十六站＝二十站剔 Draw 四站（E-0295「全库 16 站」漏计 Draw FUN_6f3a3120×4＝xrefs/callers 假阴性实例） :: ex28=16 draw=4
+[PASS] S4.11 读 thunk E8 站指令级：基 A 读 FUN_6f0e3a00 13 站／投影影子读 FUN_6f0e3910 11 站（Draw 各占 2）、dword 零引用 :: 0x6f0def14 0x6f0df473 0x6f18fdf2 0x6f19e09e 0x6f3685d0 0x6f373a4c 0x6f3788d5 0x6f39b3db 0x6f3a32ba 0x6f3a331d 0x6f3acd67 0x6f87aba1 0x6f87cef5 0x6f0def0c 0x6f0df46b 0x6f18fdfd 0x6f3685db 0x6f373a54 0x6f3788e0 0x6f39b3e6 0x6f3a32c5 0x6f3a3328 0x6f3acd72 0x6f87cf00
+
+## §5 Draw 基矩阵真矩阵源（FUN_6f3a3120 头段）
+[PASS] S5.1 .rdata 常量 0x6f95ac20=(1.0,0.0,0.0,0.0) :: (1.0, 0.0, 0.0, 0.0)
+[PASS] S5.2 头段六对（movaps xmm0,[0x6f95ac20]→movups [dst],xmm0）＝恒等初值：movups 是存储半、xmm0 在带内仅由该常量装入（零其它写站） :: 0x6f3a315b→0x6f3a3168:[ebp - 0x170] 0x6f3a316f→0x6f3a3176:[ebp - 0x160] 0x6f3a317d→0x6f3a3184:[ebp - 0x150] 0x6f3a318b→0x6f3a3192:[ebp - 0x1a0] 0x6f3a3199→0x6f3a31a0:[ebp - 0x190] 0x6f3a31a7→0x6f3a31ae:[ebp - 0x180] xmm0_writes=[]
+[PASS] S5.3 [0x6f3a315b,0x6f3a31b5) 内零「从栈装 xmm0」的向量读＝三 movups 非真矩阵装载（EV8④/注记十一 I3 读法翻案）
+[PASS] S5.4 恒等阵建立 FUN_6f0d0af0(ecx=&[ebp-0x280])（站 0x6f3a31b5） :: 0x6f3a31b5: call 0x6f0d0af0
+[PASS] S5.5 lea ecx,[ebp-0x1a0]（站 0x6f3a3228） :: 0x6f3a3228: lea ecx, [ebp - 0x1a0]
+[PASS] S5.6 (0x6f3a3228,0x6f3a32ba) 零 ecx 写站零 call＝站 0x6f3a3228 的 ecx 直达 0x6f3a32ba :: []
+[PASS] S5.7 call FUN_6f0e3a00 @0x6f3a32ba＝读设备基 A→[ebp-0x1a0]（真矩阵源；覆写恒等初值） :: 0x6f3a32ba: call 0x6f0e3a00
+[PASS] S5.8 lea ecx,[ebp-0x280]（站 0x6f3a32bf） :: 0x6f3a32bf: lea ecx, [ebp - 0x280]
+[PASS] S5.9 call FUN_6f0e3910 @0x6f3a32c5＝读投影影子→[ebp-0x280]（覆写恒等阵） :: 0x6f3a32c5: call 0x6f0e3910
+[PASS] S5.10 帧相机链门 FUN_6f0a2780(ecx=wf)（站 0x6f3a32fc；E-0295⑥/E-0297 在档）在两次读之后 :: 0x6f3a32fc: call 0x6f0a2780
+[PASS] S5.11 call FUN_6f0e3a00 @0x6f3a331d（链后基 A→[ebp-0x200]） :: 0x6f3a331d: call 0x6f0e3a00
+[PASS] S5.12 call FUN_6f0e3910 @0x6f3a3328（链后投影→[ebp-0x240]） :: 0x6f3a3328: call 0x6f0e3910
+[PASS] S5.13 地面多边形 FUN_6f0d2370(ecx=[ebp-0x200], edx=[ebp-0x240])（站 0x6f3a336a） :: 0x6f3a336a: call 0x6f0d2370
+[PASS] S5.14 恢复①：投影装载 FUN_6f0e3940(ecx=&[ebp-0x280])（站 0x6f3a34a5） :: 0x6f3a34a5: call 0x6f0e3940
+[PASS] S5.15 lea ecx,[ebp-0x1a0]（站 0x6f3a34aa） :: 0x6f3a34aa: lea ecx, [ebp - 0x1a0]
+[PASS] S5.16 恢复②：基 A 装载 FUN_6f0e3970(ecx=&[ebp-0x1a0])（站 0x6f3a34b0） :: 0x6f3a34b0: call 0x6f0e3970
+[PASS] S5.17 Draw 内 lea ecx,[ebp-0x1a0] 恰 3 站 :: 0x6f3a3228 0x6f3a34aa 0x6f3a3aa9
+[PASS] S5.18 lea ecx,[ebp-0x170]（站 0x6f3a3a00；pass2 逐点状态块） :: 0x6f3a3a00: lea ecx, [ebp - 0x170]
+[PASS] S5.19 基 A 装载 FUN_6f0e3970(ecx=&[ebp-0x170])（站 0x6f3a3a06；pass2 状态块） :: 0x6f3a3a06: call 0x6f0e3970
+[PASS] S5.19b pass2 状态块地址预置（站 0x6f3a39d5，累积调用实参 ecx） :: 0x6f3a39d5: lea ecx, [ebp - 0x170]
+[PASS] S5.19c pass2 累积 FUN_6f1ab2d0(ecx=状态块, 栈参=点)（站 0x6f3a39fb） :: 0x6f3a39fb: call 0x6f1ab2d0
+[PASS] S5.20 lea ecx,[ebp-0x1a0]（站 0x6f3a3aa9） :: 0x6f3a3aa9: lea ecx, [ebp - 0x1a0]
+[PASS] S5.21 基 A 装载 FUN_6f0e3970(ecx=&[ebp-0x1a0])（站 0x6f3a3aaf） :: 0x6f3a3aaf: call 0x6f0e3970
+[PASS] S5.22 逐点状态块两遍同形：基矩阵区三行 movdqu→状态块 [ebp-0x170/0x160/0x150]→ecx=&状态块→FUN_6f1ab2d0 累积→以累积后的状态块装基 A（pass1 0x6f3a38e5→38ea→38f0；pass2 0x6f3a39fb→3a00→3a06） :: lea170=['0x6f3a38bf', '0x6f3a38ea']
+[PASS] S5.23 Draw 内基 A 装载四站分类：两站恢复捕获基 A（[ebp-0x1a0]）＋两站逐点状态块（[ebp-0x170]）
+
+## §6 顶右锚定（锚原语／CFramePointRelative 九点解析／父挂接／CGameUI ctor 创建与锚表）
+[PASS] S6.1 锚原语 FUN_6f0bd8a0 43 条 ret 0x18（6 栈参） :: n=43 sha16=ffe90ba58f6c85da
+[PASS] S6.2 锚原语取旧锚对象 [this+8+id*4] :: 0x6f0bd8ab: mov esi, dword ptr [edi + ebx*4 + 8]
+[PASS] S6.3 锚原语旧对象取相对帧（slot3） :: 0x6f0bd8b7: call dword ptr [eax + 0xc]
+[PASS] S6.4 锚原语旧对象摘链 FUN_6f0bdd20 :: 0x6f0bd8c1: call 0x6f0bdd20
+[PASS] S6.5 锚原语旧对象释放 FUN_6f0ca5b0 :: 0x6f0bd8c8: call 0x6f0ca5b0
+[PASS] S6.6 锚原语相对帧实参＝第 2 栈参 :: 0x6f0bd8d8: mov ecx, dword ptr [ebp + 0xc]
+[PASS] S6.7 锚原语相对锚点 id＝第 3 栈参 :: 0x6f0bd8d5: mov edx, dword ptr [ebp + 0x10]
+[PASS] S6.8 锚原语新建 CFramePointRelative :: 0x6f0bd8eb: call 0x6f0ca670
+[PASS] S6.9 锚原语存新锚对象 [this+8+id*4] :: 0x6f0bd8f6: mov dword ptr [edi + ebx*4 + 8], eax
+[PASS] S6.10 锚原语向相对帧登记失效掩码 0xf :: 0x6f0bd8fa: call 0x6f0bd520
+[PASS] S6.11 锚原语第 6 栈参＝立即布局旗 :: 0x6f0bd8ff: cmp dword ptr [ebp + 0x1c], 0
+[PASS] S6.12 锚原语旗非零→入布局队列 FUN_6f0bd630(this,0) :: 0x6f0bd909: call 0x6f0bd630
+[PASS] S6.13 锚点类：CFramePointRelative vt 0x6f95d470（池名同串）／CFramePointAbsolute vt 0x6f95d45c／基类 CFramePoint vt 0x6f95d448
+[PASS] S6.14 CFramePointRelative 虚表 4 槽＝{dtor 0x6f0ca580, slot1 X 解析 0x6f0ca6d0, slot2 Y 解析 0x6f0ca7d0, slot3 取相对帧 0x6f0ca620}（表尾即串 'CFrame'） :: 0x6f0ca580 0x6f0ca6d0 0x6f0ca7d0 0x6f0ca620
+[PASS] S6.15 锚对象 ctor FUN_6f0ca670 24 条 ret 8：{vt, +4 相对帧, +8 相对锚点 id, +0xc 第 1 偏移, +0x10 第 2 偏移} :: sha16=14de350e4a6fddcb
+[PASS] S6.16 X/Y 解析体各 67 条（三臂＋缺省臂，[..,0x6f0ca7a0)/[..,0x6f0ca8a0)） :: sha16=740e6378cb191701/228129f77153574b
+[PASS] S6.17 X 解析 FUN_6f0ca6d0：相对帧 slot4 取矩形＋slot8 翻转旗→id>8 缺省→字节索引表→三臂（左＝矩形 c1 [ebp-0xc]／中＝(c1+c3)×0.5／右＝c3 [ebp-4]；＋第 1 偏移×尺度）
+[PASS] S6.18 Y 解析 FUN_6f0ca7d0：同形三臂（上＝矩形 c2 [ebp-8]／中＝(c0+c2)×0.5／下＝c0 [ebp-0x10]；＋第 2 偏移×尺度）
+[PASS] S6.19 字节索引表 0x6f0ca7ac（X 列）=012012012／0x6f0ca8ac（Y 行）=000111222；跳表三臂各 3 项；中臂系数 0.5 :: x=[0, 1, 2, 0, 1, 2, 0, 1, 2] y=[0, 0, 0, 1, 1, 1, 2, 2, 2]
+  [锚点 id 九点表（由字节索引表派生）] 0=上左 1=上中 2=上右 3=中左 4=中中 5=中右 6=下左 7=下中 8=下右
+[PASS] S6.20 锚点 id 语义（索引表派生）：0=上左 1=上中 2=上右 3=中左 4=中中 5=中右 6=下左 7=下中 8=下右 :: 上左 上中 上右 中左 中中 中右 下左 下中 下右
+[PASS] S6.21 翻转旗非零支：符号掩码 0x6f95a590 归一（X：(c1,c3)→(0,c3−c1)；Y：(c0,c2)→(0,c2−c0)）
+[PASS] S6.22 父挂接原语 FUN_6f0bd750(this, parent, flag) 34 条 ret 8：清旧锚→锚0(上左)↔parent 锚0 偏移 0＋锚8(下右)↔parent 锚8 偏移 0→登记→旗非零入布局队列＝填满父帧 :: sha16=0776e2fb0a69421e
+[PASS] S6.23 布防入队 FUN_6f0bd630 44 条：帧挂入全局布局待处理链（头 0x6fb6641c；节点偏移 [0x6fb66418]） :: sha16=561a41d632cc0d50
+[PASS] S6.24 布局冲刷 FUN_6f0bd6b0：[0x6fb66420]>0 环→逐帧 FUN_6f0bd280
+[PASS] S6.25 逐帧布局 FUN_6f0bd280 58 条：出链→九锚位环先布局各相对帧（递归）→尾跳帧 vt slot1 :: n=58 sha16=1f520112905dfb29
+[PASS] S6.26 以名建帧 FUN_6f090a60(name, parent, flag) 18 条：定义表 0x6fbb9cfc 查名→旗 0x8000000 门→FUN_6f0907f0(定义, parent, flag)（父＝第 2 实参透传） :: sha16=e09fa6146571daac
+[PASS] S6.27 CGameUI ctor 串钉：源文件 'CGameUI.cpp'／帧名 'SimpleConsole'/'ResourceBarFrame'/'UpperButtonBarFrame'/'CinematicPanel'／字体键四 WorldFrame*Message＋'MessageFont'
+[PASS] S6.28 SimpleConsole 以名建帧：名实参（站 0x6f34a86f） :: 0x6f34a86f: mov ecx, 0x6f98c594
+[PASS] S6.29 SimpleConsole 名实参经 FUN_6f324ad0 解析（返回值作建帧名；EV6§F 在档：皮肤查询壳 FUN_6f326230 的调用方之一） :: 0x6f34a874: call 0x6f324ad0
+[PASS] S6.30 SimpleConsole 建帧父实参=0 :: 0x6f34a879: xor edx, edx
+[PASS] S6.31 SimpleConsole 建帧 FUN_6f090a60(name, 0, 0) :: 0x6f34a87d: call 0x6f090a60
+[PASS] S6.32 SimpleConsole 存 [CGameUI+0x428] :: 0x6f34a884: mov dword ptr [edi + 0x428], esi
+[PASS] S6.33 SimpleConsole 父挂接接收者 :: 0x6f34a8de: mov ecx, dword ptr [edi + 0x428]
+[PASS] S6.34 esi=CGameUI 自身 CFrame 基（+0xb4） :: 0x6f34a8e4: lea esi, [edi + 0xb4]
+[PASS] S6.35 SimpleConsole 父挂接 FUN_6f0bd750(SimpleConsole, CGameUI+0xb4, 1)＝填满 CGameUI 帧 :: 0x6f34a8ed: call 0x6f0bd750
+[PASS] S6.36 ResourceBarFrame 建帧父实参=[CGameUI+0x428]（SimpleConsole） :: 0x6f34ac48: mov edx, dword ptr [edi + 0x428]
+[PASS] S6.37 ResourceBarFrame 名实参（站 0x6f34ac4e） :: 0x6f34ac4e: mov ecx, 0x6f98b658
+[PASS] S6.38 ResourceBarFrame 建帧 FUN_6f090a60('ResourceBarFrame', SimpleConsole, 0) :: 0x6f34ac5f: call 0x6f090a60
+[PASS] S6.39 ResourceBarFrame 存 [CGameUI+0x3cc] :: 0x6f34ac69: mov dword ptr [edi + 0x3cc], eax
+[PASS] S6.40 ResourceBarFrame 锚第 6 参＝1（立即布局） :: 0x6f34ac64: push 1
+[PASS] S6.41 ResourceBarFrame 锚接收者＝新建帧 :: 0x6f34ac6f: mov ecx, eax
+[PASS] S6.42 ResourceBarFrame 锚第 5 参 y=0.0 :: 0x6f34ac71: mov dword ptr [esp + 4], 0
+[PASS] S6.43 ResourceBarFrame 锚第 4 参 x=0.0 :: 0x6f34ac79: mov dword ptr [esp], 0
+[PASS] S6.44 ResourceBarFrame 锚第 3 参 相对锚点=2 :: 0x6f34ac80: push 2
+[PASS] S6.45 ResourceBarFrame 锚第 2 参 相对帧=CGameUI+0xb4 :: 0x6f34ac82: push esi
+[PASS] S6.46 ResourceBarFrame 锚第 1 参 自身锚点=2 :: 0x6f34ac83: push 2
+[PASS] S6.47 ResourceBarFrame 锚原语调用（站 0x6f34ac85）＝锚点2(上右)↔CGameUI 帧锚点2(上右) 偏移(0,0) :: 0x6f34ac85: call 0x6f0bd8a0
+[PASS] S6.48 UpperButtonBarFrame 名实参 :: 0x6f34ac90: mov ecx, 0x6f98b644
+[PASS] S6.49 UpperButtonBarFrame 存 [CGameUI+0x3d0] :: 0x6f34aca1: mov dword ptr [edi + 0x3d0], eax
+[PASS] S6.50 CinematicPanel 名实参 :: 0x6f34b3a5: mov ecx, 0x6f98b618
+[PASS] S6.51 CinematicPanel 建帧 FUN_6f0909c0(name, CGameUI, 0, 0, 0) :: 0x6f34b3aa: call 0x6f0909c0
+[PASS] S6.52 CinematicPanel 存 [CGameUI+0x400] :: 0x6f34b3b4: mov dword ptr [edi + 0x400], eax
+[PASS] S6.53 (0x6f34a8e4,0x6f34ac82) 零 esi 写站＝ResourceBarFrame 锚相对帧确为 CGameUI+0xb4 :: []
+[PASS] S6.54 栏体本体带 [0x6f348000,0x6f349fa0) 锚原语零站（EV7⑥ 负结论复验＝带界只含栏体自身代码）
+[PASS] S6.55 锚原语全镜像 347 站指令级全验证（EV7⑥ 计数复钉）；CGameUI ctor 占 19 锚站＋5 父挂接站 :: anchor@ctor=19 parent@ctor=5
+[PASS] S6.56 CGameUI ctor 锚表 19 站：接收者 ecx 线性末定义＋六栈参（锚点 id／相对帧／相对锚点／x／y／立即布局旗）逐站提取全等 :: mismatch=[]
+  [CGameUI ctor 顶层帧锚表（接收者 | 自身锚点 | 相对帧 | 相对锚点 | x | y | 旗）]
+  - 0x6f34a762: add ecx, 0xb4 | 锚6(下左) | esi<=lea esi, [edi + 0xb4] | 锚6(下左) | x=0.0 y=0.12999999523162842 | 旗1
+  - 0x6f34a78c: add ecx, 0xb4 | 锚2(上右) | esi<=lea esi, [edi + 0xb4] | 锚2(上右) | x=0.0 y=-0.019999999552965164 | 旗1
+  - 0x6f34aa63: lea ecx, [eax + 0xb4] | 锚6(下左) | ecx<=xor ecx, ecx | 锚6(下左) | x=0.00937500037252903 y=0.006874999962747097 | 旗1
+  - 0x6f34aaa0: add ecx, 0xb4 | 锚2(上右) | eax<=xor eax, eax | 锚6(下左) | x=0.14875000715255737 y=0.14499999582767487 | 旗1
+  - 0x6f34aba0: mov ecx, dword ptr [edi + 0x3d8] | 锚8(下右) | mem:dword ptr [edi + 0x428] | 锚8(下右) | x=-0.007375000044703484 y=0.0020000000949949026 | 旗1
+  - 0x6f34ac85: mov ecx, eax | 锚2(上右) | esi<=lea esi, [edi + 0xb4] | 锚2(上右) | x=0.0 y=0.0 | 旗1
+  - 0x6f34acbd: mov ecx, eax | 锚0(上左) | esi<=lea esi, [edi + 0xb4] | 锚0(上左) | x=0.0 y=0.0 | 旗1
+  - 0x6f34ad22: mov ecx, eax | 锚0(上左) | esi<=lea esi, [edi + 0xb4] | 锚0(上左) | x=0.0037499999161809683 y=-0.026249999180436134 | 旗1
+  - 0x6f34ad87: mov ecx, eax | 锚6(下左) | esi<=lea esi, [edi + 0xb4] | 锚6(下左) | x=0.0037499999161809683 y=0.17000000178813934 | 旗1
+  - 0x6f34ae49: add ecx, 0xb4 | 锚3(中左) | eax<=xor eax, eax | 锚6(下左) | x=0.20000000298023224 y=xmm0<=movss xmm0, dword ptr [0x6fb6990c] | 旗1
+  - 0x6f34ae8c: add ecx, 0xb4 | 锚5(中右) | eax<=xor eax, eax | 锚8(下右) | x=-0.20000000298023224 y=xmm0<=movss xmm0, dword ptr [0x6fb6990c] | 旗1
+  - 0x6f34aff5: mov ecx, dword ptr [edi + 0x3e4] | 锚7(下中) | mem:dword ptr [edi + 0x428] | 锚7(下中) | x=0.0 y=0.18000000715255737 | 旗1
+  - 0x6f34b101: mov ecx, dword ptr [edi + 0x3f0] | 锚1(上中) | mem:dword ptr [edi + 0x428] | 锚1(上中) | x=0.0 y=-0.026000000536441803 | 旗1
+  - 0x6f34b200: mov ecx, dword ptr [edi + 0x3e8] | 锚7(下中) | mem:dword ptr [edi + 0x3e4] | 锚1(上中) | x=-0.09812500327825546 y=0.0005000000237487257 | 旗1
+  - 0x6f34b2ee: mov ecx, dword ptr [edi + 0x3ec] | 锚1(上中) | esi<=lea esi, [edi + 0xb4] | 锚1(上中) | x=0.0 y=0.0 | 旗1
+  - 0x6f34b317: mov ecx, dword ptr [edi + 0x3ec] | 锚7(下中) | mem:dword ptr [edi + 0x428] | 锚7(下中) | x=0.0 y=0.20000000298023224 | 旗1
+  - 0x6f34b340: mov ecx, dword ptr [edi + 0x3ec] | 锚3(中左) | mem:dword ptr [edi + 0x428] | 锚3(中左) | x=0.0062500000931322575 y=0.0 | 旗1
+  - 0x6f34b369: mov ecx, dword ptr [edi + 0x3ec] | 锚5(中右) | mem:dword ptr [edi + 0x428] | 锚5(中右) | x=-0.019999999552965164 y=0.0 | 旗1
+  - 0x6f34b3d4: lea ecx, [eax + 0xb4] | 锚7(下中) | esi<=lea esi, [edi + 0xb4] | 锚7(下中) | x=0.0 y=0.0 | 旗1
+[PASS] S6.57 ResourceBarFrame 锚行＝锚点2(上右)↔CGameUI 自身帧(+0xb4) 锚点2(上右) 偏移(0,0) 立即布局（「顶中居中」假设证否：屏上锚为右上角钉定，由父域 ctor 代码施加） :: 锚点2=上右；EV7⑥/EV8⑤「顶中居中」机制面沿留就此闭合
+
+## §7 255B 查表（0x6f366850..0x6f36694e）无字符串证据复核
+[PASS] S7.1 查表 255B 直方图 {0:1,1:2,2:1,3:251}；末字节 0x02@0x6f36694e→1 字节 CC 填充→下一函数序言 55 8b ec@0x6f366950 :: hist={0: 1, 1: 2, 2: 1, 3: 251}
+[PASS] S7.2 全镜像 dword 引用各恰 1＝体内两指令操作数（0x6f366435/0x6f36643c）；.reloc HIGHLOW 槽亦仅此两址（他处零引用） :: 850=['0x6f366435'] 840=['0x6f36643c']
+[PASS] S7.3 宿主 FUN_6f3655d0 真体 1191 条 ret 0x14（[0x6f3655d0,0x6f36683f)；EV7⑦ 复钉）；查表两读站即 S7.2 两址 :: sha16=eabfe7b34f117c57
+[PASS] S7.4 跳表 0x6f366840 四项目标全落真体内 :: 0x6f366494 0x6f366440 0x6f3664e5 0x6f36656e
+[PASS] S7.5 真体内 155 个绝对地址中数据区 29 个（.rdata 浮点/虚表 6＋cookie 1＋.data 未初始化区 22）零可打印串（>=4 连续可打印字节）＝函数自身与其查表均无字符串证据 :: abs=155 data_refs=29 rdata=6 data=1 unmapped=22 str_refs=[]
+[PASS] S7.6 宿主 E8 站指令级恰 1（0x6f366a3d，EV7⑦ 同）、dword 零引用
+
+## §8 在库绑定（查库命中即引；本节只核既有登记与本探针读数一致）
+[PASS] S8.1 E-0295r-updomain.txt EX28「FUN_6f0e3970 ×16」清单＝S4.10 的非 Draw 十六站（在库 16 站⊂本窗 20 站） :: n=16
+[PASS] S8.2 E-0170-timer-closeout.txt 十三安装器键域＝S2.23 安装器键列 13/13（调度 id 列为本窗新增） :: 0x6f0590c0→0x40060067 0x6f059110→0x40060068 0x6f059160→0x40060064 0x6f0591b0→0x40060065 0x6f059200→0x40060066 0x6f059250→0x400500c8 0x6f0592a0→0x400500cc 0x6f0592f0→0x400500ca 0x6f059340→0x400500cb 0x6f059390→0x400500c9 0x6f0593e0→0x400500cd 0x6f059430→0x40040065 0x6f059480→0x40040064
+[PASS] S8.3 E-0268 raw（e0268-d matrix-slots）在档伪码：FUN_6f0f11b0＝FUN_6f0e71a0(param_1)＋*(in_ECX+0xbe0)=1（与 S4.4 字节钉同指）
+[PASS] S8.4 E-0268 raw（e0268-m master-pass）在档：FUN_6f0e3970 伪码＝(**(code**)(*DAT_6fbc5420 + 0x50))()（槽 20；与 S4.1 字节钉同指）
+[PASS] S8.5 E-0268-m 在档 procedure_callers(FUN_6f0e3970) 11 宿主不含 FUN_6f3a3120（Draw）＝S4.10 漏计的假阴性通道在档实证 :: 0x6f0dee80 0x6f0df070 0x6f0df3f0 0x6f175550 0x6f190000 0x6f190210 0x6f19dff0 0x6f378850 0x6f39a680 0x6f3accf0 0x6f87a9d0
+[PASS] S8.6 EV9 摘要 S4.3/S4.4 原文：站 0x6f3a3228 只记「邻 movss」（未追 ecx 流向）——本窗 S5.5–S5.7 补定向；EV9 摘要原文零触碰
+
+SUMMARY: passed=221 failed=0
