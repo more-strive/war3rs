@@ -41,6 +41,7 @@ use war3::jass::stream::{StreamLoadError, EXIT_COMPLETED};
 use war3::loader::installroot::ARCHIVE_OPEN_TABLE;
 use war3::mapload::MapArchive;
 use war3::mpq::{Archive, CryptTable};
+use war3::objdb::EffectChain;
 use war3::script_runtime::boot::{
     self, FileStore, RunOutcome, ScriptNameResolution, UnitLoadError,
 };
@@ -213,6 +214,16 @@ impl ScriptStore for ChainScriptStore {
     }
 }
 
+impl ChainScriptStore {
+    /// 地图档域按名读取（E-0337 MENU-E0337-EV2 ②：`war3mapMisc.txt` 覆盖档
+    /// 挂载域=地图档（`FUN_6f6d7d60` 挂载体实开文件）；安装四档不参与本读取
+    /// ——语料无「覆盖档在安装 MPQ」形态，其引擎可见性面未证＝沿留）。
+    pub fn read_map_file(&self, name: &[u8]) -> Option<Vec<u8>> {
+        let mut map = self.map.lock().expect("ChainScriptStore map lock");
+        map.read(name).ok()
+    }
+}
+
 // ===== AI 三文件编译单元供给器（E-0330 G12 / Q1.2 + E-0130） =====
 
 /// 一次 AI 三文件编译单元供给的审计记录（请求名、实际来源归档与字节数、编译读数）。
@@ -360,6 +371,75 @@ impl<S: ScriptStore + Send + Sync + fmt::Debug> AiScriptUnitSource for StoreAiUn
             words: compiled.words,
             symbol_names: compiled.symbol_names,
         })
+    }
+}
+
+// ===== 英雄常量供给文本（E-0308 Q2 + E-0337 MENU-E0337-EV2 ②；HEROMISC-W） =====
+
+/// 英雄常量供给文本（装载核期读取、世界启动挂载站安装；2026-12-09
+/// HEROMISC-W 消费窗）。
+///
+/// 基础档=生效安装档 `Units\MiscGame.txt`（E-0308 §4：win=War3Patch.mpq，
+/// 英雄 46 项常量真实归属档）；覆盖档=地图档域 `war3mapMisc.txt`
+/// （E-0337-EV2 ②：`FUN_6f6d7d60` 挂载体实开文件，挂载失败=空文档形）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeroMiscTexts {
+    /// 生效安装档文本；`None`=生效链读取失败→缺省常量承载（引擎挂载失败
+    /// 空文档形，E-0337-EV2 A.vt-ctor-vtable：域对象即使挂载失败也持空文档）。
+    pub base: Option<String>,
+    /// 安装档胜出档名（审计面；`None`=未读取）。
+    pub base_source: Option<&'static str>,
+    /// 安装档非 UTF-8（from_utf8_lossy 解码已落档；键值 ASCII 域机械等价——
+    /// 引擎 INI 读体为字节扫描不需 UTF-8，解释面注记）。
+    pub base_lossy: bool,
+    /// 地图覆盖档文本（地图档域；`None`=缺档/读失败→继承安装档）。
+    pub map_override: Option<String>,
+    /// 覆盖档非 UTF-8（同上解释面）。
+    pub map_override_lossy: bool,
+}
+
+/// 装载核期 stage 产物（AI 供给审计＋英雄常量供给文本——供给读取必须在
+/// store 被 [`ChainAiScriptUnitSource`] 接管之前完成）。
+#[derive(Debug)]
+pub struct BootstrapOutputs {
+    pub ai_audits: AiUnitAuditLog,
+    pub hero_misc: HeroMiscTexts,
+}
+
+/// 读英雄常量供给文本（装载核期；store 在 AI 供给器接管前调用）。
+/// 基础档=生效链首命中（`EffectChain`，E-0044 键降序 E-0130 同链）；覆盖档=
+/// [`ChainScriptStore::read_map_file`] 地图档域。缺档/读失败=结构化缺席
+/// （不静默——审计字段如实缺席，入口侧打结构化行）。
+pub fn load_hero_misc_texts(store: &ChainScriptStore, root: &Path) -> HeroMiscTexts {
+    let decode = |bytes: Vec<u8>, lossy: &mut bool| -> String {
+        match String::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(e) => {
+                *lossy = true;
+                String::from_utf8_lossy(e.as_bytes()).into_owned()
+            }
+        }
+    };
+    let mut base_lossy = false;
+    let base = match EffectChain::open(root) {
+        Ok(mut chain) => chain.read_effective(b"Units\\MiscGame.txt").map(|hit| {
+            let source = war3::objdb::EFFECTIVE_CHAIN[hit.winner];
+            let text = decode(hit.bytes, &mut base_lossy);
+            (Some(text), Some(source))
+        }),
+        Err(_) => None,
+    };
+    let (base, base_source) = base.unwrap_or((None, None));
+    let mut map_override_lossy = false;
+    let map_override = store
+        .read_map_file(b"war3mapMisc.txt")
+        .map(|bytes| decode(bytes, &mut map_override_lossy));
+    HeroMiscTexts {
+        base,
+        base_source,
+        base_lossy,
+        map_override,
+        map_override_lossy,
     }
 }
 

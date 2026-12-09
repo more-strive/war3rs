@@ -88,7 +88,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use war3::assetflow::AssetFlow;
-use war3::devchain::backend::{ModePrefs, fullscreen_select};
+use war3::devchain::backend::{fullscreen_select, ModePrefs};
 use war3::entity_store::DooFamilyBands;
 use war3::frame_driver::FrameDriver;
 use war3::game_hud::{HudAssetContext, HudRuntime};
@@ -108,7 +108,7 @@ use war3::script_runtime::ScriptSource;
 use war3::world_entry::{EntryStartError, WorldEntryChain};
 use war3::worldstart::WorldStartFailure;
 
-use self::cli::{Args, USAGE, parse_args, parse_input_script};
+use self::cli::{parse_args, parse_input_script, Args, USAGE};
 use self::client_host::ClientHost;
 use self::headless::run_headless;
 use self::terrain::{build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu};
@@ -216,15 +216,17 @@ fn source_field(reads: &[script_bootstrap::TracedRead], logical: &str) -> String
     "missing".to_string()
 }
 
-/// 装载核期引导（解析→三文件单元→编译→车道→AI 供给器→config）。逐阶段结构化输出；
-/// 失败/非完成=显式失败行+EXIT_SCRIPT（不进世界启动——禁「正常退出即启动
-/// 成功」）。时点=**begin_world 之前**（E-0211 J3：config@装载核 0x6f1c61fb；
-/// E-0330 G12：在 config/main 运行前安装 AI 三文件编译单元供给器）。
+/// 装载核期引导（解析→三文件单元→编译→车道→AI 供给器→config＋英雄常量
+/// 供给文本读取）。逐阶段结构化输出；失败/非完成=显式失败行+EXIT_SCRIPT
+/// （不进世界启动——禁「正常退出即启动成功」）。时点=**begin_world 之前**
+/// （E-0211 J3：config@装载核 0x6f1c61fb；E-0330 G12：在 config/main 运行前
+/// 安装 AI 三文件编译单元供给器）。英雄常量供给文本在 AI 供给器接管 store
+/// 前读取（E-0308 Q2 生效安装档＋E-0337-EV2 ② 地图档域覆盖档）。
 fn script_bootstrap_stage(
     driver: &mut FrameDriver<ClientHost>,
     root: &Path,
     map_path: &str,
-) -> Result<script_bootstrap::AiUnitAuditLog, i32> {
+) -> Result<script_bootstrap::BootstrapOutputs, i32> {
     let store = match script_bootstrap::ChainScriptStore::open(root, Path::new(map_path)) {
         Ok(s) => s,
         Err(e) => {
@@ -276,6 +278,27 @@ fn script_bootstrap_stage(
     println!(
         "SCRIPT-COMPILE words={words} symbols={symbols} notes={notes} native_decls={decls} type_decls={types}"
     );
+    // 英雄常量供给文本读取（装载核期；AI 供给器接管 store 前的活跃窗——
+    // 覆盖档挂载域=地图档，E-0337-EV2 ②；基础档=生效链，E-0308 §4）。
+    let hero_misc = script_bootstrap::load_hero_misc_texts(&store, root);
+    match (&hero_misc.base, hero_misc.base_source) {
+        (Some(text), Some(source)) => println!(
+            "HERO-MISC-BASE source={source} bytes={} lossy={} (E-0308 §4 Units\\MiscGame.txt)",
+            text.len(),
+            hero_misc.base_lossy
+        ),
+        _ => println!(
+            "HERO-MISC-BASE-ABSENT fallback=default-constants (engine empty-doc face, E-0337-EV2 A.vt-ctor-vtable)"
+        ),
+    }
+    match &hero_misc.map_override {
+        Some(text) => println!(
+            "HERO-MISC-OVERRIDE present=true bytes={} lossy={} (map-archive domain, E-0337-EV2 ② war3mapMisc.txt)",
+            text.len(),
+            hero_misc.map_override_lossy
+        ),
+        None => println!("HERO-MISC-OVERRIDE absent (map has no war3mapMisc.txt; install table only)"),
+    }
     let ai_source = script_bootstrap::ChainAiScriptUnitSource::new(store);
     let ai_audits = ai_source.audit_log();
     let report = match driver.act(|chain, _| {
@@ -311,7 +334,10 @@ fn script_bootstrap_stage(
         report.init.completed,
         report.init.ran,
     );
-    Ok(ai_audits)
+    Ok(script_bootstrap::BootstrapOutputs {
+        ai_audits,
+        hero_misc,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -804,14 +830,17 @@ fn real_main() -> i32 {
         Some(scene)
     });
 
-    // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀；2026-12-04 E-0330 G12）：
-    //     有效覆盖序三文件单元→编译→车道安装→AI 供给器安装→config（E-0211 J3：
-    //     FUN_6f1e99f0 config 站=装载核调用点 0x6f1c61fb——先于世界启动编排）。
-    //     失败/非完成=结构化失败（EXIT_SCRIPT），不进世界启动。
-    let ai_audits = match script_bootstrap_stage(&mut driver, &root, &map) {
-        Ok(audits) => audits,
+    // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀；2026-12-04 E-0330 G12；
+    //     2026-12-09 HEROMISC-W 供给文本随站读取）：有效覆盖序三文件单元→编译→
+    //     车道安装→AI 供给器安装→config（E-0211 J3：FUN_6f1e99f0 config 站=
+    //     装载核调用点 0x6f1c61fb——先于世界启动编排）。失败/非完成=结构化失败
+    //     （EXIT_SCRIPT），不进世界启动。
+    let bootstrap_outputs = match script_bootstrap_stage(&mut driver, &root, &map) {
+        Ok(outputs) => outputs,
         Err(code) => return code,
     };
+    let ai_audits = bootstrap_outputs.ai_audits;
+    let hero_misc = bootstrap_outputs.hero_misc;
 
     // 4. 世界启动编排（E-0231 事实A 十三段；JassSession 短路=JASS 失败面）。
     match driver.act(|chain, host| chain.begin_world(host, true, 0, 0)) {
@@ -825,6 +854,37 @@ fn real_main() -> i32 {
         Err(e) => {
             println!("WORLD-ENTRY-FAILED kind={e:?}");
             return EXIT_WORLD;
+        }
+    }
+
+    // 4.2 英雄常量供给安装（世界启动挂载站，HEROMISC-W 2026-12-09）：挂载链
+    //     FUN_6f68b6d0→FUN_6f02a5a0（开生效安装档→FUN_6f022420 域填充=
+    //     war3mapMisc.txt→FUN_6f02adb0 XP 表构建，E-0337-EV2 ②＋E-0308 Q2）
+    //     ∈[begin_world, main] 已证窗口（E-0229 doo 覆盖序节）；常量与 XP 表
+    //     由同一份输入生成并一起安装（TickExecCore::install_hero_misc——既有
+    //     DomainTables 原位保留）。
+    let constants = war3::world_runtime::hero::xp::MiscGameHeroConstants::parse_misc_text(
+        hero_misc.base.as_deref().unwrap_or(""),
+        hero_misc.map_override.as_deref(),
+    );
+    match driver.act(|chain, _| chain.install_hero_misc_constants(constants)) {
+        Some(tables) => println!(
+            "HERO-MISC installed base={} override={} max_hero_level={} max_unit_level={} need[0]={} grant_hero[0]={} grant_normal[0]={} (world-start mount station, [begin_world, main] proven window)",
+            hero_misc.base_source.unwrap_or("default"),
+            if hero_misc.map_override.is_some() {
+                "present"
+            } else {
+                "absent"
+            },
+            tables.max_hero_level,
+            tables.max_unit_level,
+            tables.need_hero_xp.first().copied().unwrap_or(0),
+            tables.grant_hero_xp.first().copied().unwrap_or(0),
+            tables.grant_normal_xp.first().copied().unwrap_or(0),
+        ),
+        None => {
+            println!("HERO-MISC-LANE-MISSING (world-start mount requires script lane)");
+            return EXIT_SCRIPT;
         }
     }
 

@@ -221,6 +221,20 @@ impl WorldEntryChain {
             .map(|lane| lane.symbol_names.as_slice())
     }
 
+    /// 英雄常量供给安装（世界启动挂载站——E-0337 MENU-E0337-EV2 ② 挂载链
+    /// 产品承载；时序与 DomainTables 保留语义见
+    /// [`crate::script_runtime::tick_exec::TickExecCore::install_hero_misc`]）。
+    /// 车道未安装=`None`（结构化拒，不静默丢弃——产品调用方=世界启动站，
+    /// 装载核期失败已先行拦截，此为防御面）。返回与常量同份输入构建的 XP 表。
+    pub fn install_hero_misc_constants(
+        &mut self,
+        constants: crate::world_runtime::hero::xp::MiscGameHeroConstants,
+    ) -> Option<crate::world_runtime::hero::xp::HeroXpTables> {
+        self.script
+            .as_mut()
+            .map(|lane| lane.domain.core.install_hero_misc(constants))
+    }
+
     /// **config 引导**（引擎形：run_init=true——〈init〉链先行各
     /// [`BOOT_OP_LIMIT`]，E-0211 J3 FUN_6f1e99f0 建 Instance+跑 config 于装载
     /// 核期）。车道未安装=None。引擎在装载核/世界启动编排内自跑——本面=

@@ -498,4 +498,40 @@ impl TickExecCore {
         hero.proper_name_suffix = packed.1;
         Some(packed)
     }
+
+    /// 英雄常量供给安装站（E-0308 Q2 常量来源＋E-0337 MENU-E0337-EV2 ② 挂载链
+    /// 产品承载；2026-12-09 HEROMISC-W 消费窗）。
+    ///
+    /// 引擎序（逐站已证）：装载核期 config（`FUN_6f1e99f0`@0x6f1c61fb，E-0211
+    /// J3）→ 世界启动 begin_world（FUN_6f1c5bb0 十三段，E-0231 事实A）→
+    /// 挂载 `FUN_6f68b6d0`→`FUN_6f02a5a0`：开生效安装档 `[0x6fb59308]`=
+    /// `Units\MiscGame.txt`→`FUN_6f022420` 域填充（`FUN_6f6d7d60` 实开
+    /// `war3mapMisc.txt`(+4)/`war3campaignMisc.txt`(+8)；挂载失败＝空文档形）→
+    /// `FUN_6f02adb0` XP 表构建（E-0308 `MiscInit_XPTables` 同体）→
+    /// （FUN_6f1c7fe0 体内）main（`FUN_6f1ef710`，e0063 调用点 0x28505b，E-0229
+    /// doo 覆盖序节）。产品序＝装载核期读档、begin_world 后 main 前安装
+    /// （挂载∈[begin_world, main] 已证窗口；窗内精序未逐站 pin＝沿留）。
+    ///
+    /// 常量与经验表由**同一份输入**生成并一起安装；已存在的
+    /// [`crate::world_runtime::hero::tables::DomainTables`]（物品/商店/专名/
+    /// 物品枚举/RNG 字）原位保留——安装只换常量标量域（E-0308 增补二 H12/H9
+    /// 承载面不随安装丢失；`tick_exec.rs` 两个 Default 值仍为车道缺省承载）。
+    /// 返回由本份常量构建的 XP 表（与 [`Self::hero_xp_tables`] 同体）。
+    pub fn install_hero_misc(
+        &mut self,
+        constants: crate::world_runtime::hero::xp::MiscGameHeroConstants,
+    ) -> crate::world_runtime::hero::xp::HeroXpTables {
+        let tables = crate::world_runtime::hero::xp::HeroXpTables::from_constants(&constants);
+        let preserved = std::mem::take(&mut self.hero_constants.tables);
+        self.hero_constants = constants;
+        self.hero_constants.tables = preserved;
+        self.hero_xp_tables = tables.clone();
+        tables
+    }
+
+    /// 已安装英雄常量读面（审计/测试；`hero_constants` 为 `pub(crate)` 字段，
+    /// 外部消费经本面——`domain_tables_ref` 同法先例）。
+    pub fn hero_misc_constants(&self) -> &crate::world_runtime::hero::xp::MiscGameHeroConstants {
+        &self.hero_constants
+    }
 }
