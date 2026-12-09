@@ -157,6 +157,11 @@ pub use events::{
     KEY_UNIT_CONSTRUCT_FINISH, KEY_UNIT_RESCUED,
 };
 pub use journal::{replay, ReplayStep, TriggerJournalEntry, TriggerJournalOp};
+pub use native::blight_goldmine::{
+    BASE_CREATE_SITE, BASE_MINE_ID, BASE_MINE_SLOT, BODY_BYTES, CALL_SITES_6F1DD900,
+    FN_ABILITY_KEY_BUILD, FN_ABILITY_RECORD_FIND, FN_HAUNTED_LINK, FN_PLAYER_RESOLVE,
+    HAUNTED_CREATE_SITE, HAUNTED_MINE_ID, HIDE_BASE_SITE, RAW_WINDOW_BYTES, VT_SLOT_HIDE,
+};
 pub(crate) use native::collections::{
     FilterVerdict, ForceEnumStation, ForceFinish, GroupEnumStation, GroupFinish,
 };

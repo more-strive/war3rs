@@ -654,22 +654,16 @@ impl TickExecCore {
                     value: 1,
                 })
             }
-            // FUN_6f1dd900（e0253 §3+E-0278 面⑦＋E-0336 EV6 面② F2-2/C-EV6-2）：player 门
-            // （miss→0）→先经 FUN_6f630f20@0x6f1dd93d 建 'ngol'（槽 0xf＋vt[0x84] 隐藏），再经
-            // FUN_6f630f20@0x6f1dd965 建 'ugol'（调用者槽）——两体均经 FUN_6f630f20 带尾站 (4,0,0)；
-            // 产品侧 'ngol'/'ugol' 双体与能力链归 E-0253 域（沿留），本臂接入同一创建站登记。
-            "CreateBlightedGoldmine" => {
-                let owner = player_slot_of(handle_arg(args, 0));
-                let h = self.create_unit_world(
-                    owner,
-                    0x6E676F6C_i32,
-                    real_arg(args, 1),
-                    real_arg(args, 2),
-                    real_arg(args, 3),
-                );
-                self.mark_creation_station(h);
-                Ok(handle_slot(h))
-            }
+            // FUN_6f1dd900（e0253 §3 消费注记四 C-GM-1..8；E-0278 面⑦ raw 288B＋E-0336 EV6 面②
+            // F2-2）：player 门（miss→0）→站① 建 'ngol'（槽 0xf）→隐藏 vt[0x84]→站② 建 'ugol'
+            // （调用者槽）——两体均经 FUN_6f630f20 带尾站 (4,0,0)，返回 'ugol' 句柄；逐站转录与
+            // 能力键链未决（E-0278 未决④）见 `blight_goldmine` 子模块。
+            "CreateBlightedGoldmine" => Ok(handle_slot(self.create_blighted_goldmine_6f1dd900(
+                handle_arg(args, 0),
+                real_arg(args, 1),
+                real_arg(args, 2),
+                real_arg(args, 3),
+            ))),
             _ => return None,
         })
     }

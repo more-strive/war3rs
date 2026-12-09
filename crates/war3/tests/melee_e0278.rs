@@ -5,7 +5,7 @@
 //! 限时文本记录（FromPlayer 前缀/ToPlayer 本地门）/锦标赛双读（ctx_event_key
 //! 0x80302/0x80301 门+[-0x20] 载荷）/作弊门 bit0x40·0x80/TimerDialog
 //! 双写（timer 绑定门）/CripplePlayer 掩码/GetLocalizedHotkey 显式输入/
-//! goldmine 'ngol' 工厂/IssueTargetOrder 记录/TypedUnitCount 递归计数真臂
+//! goldmine 双体（'ngol' 隐藏基座＋'ugol' 返回体）/IssueTargetOrder 记录/TypedUnitCount 递归计数真臂
 //! （E-0278m）；旧结构化拒 6 名已全部随消费翻真/入桥退役：
 //! UnitAddItemById、CachePlayerHeroData 由 E-0309／E-0308 消费入桥，
 //! StartMeleeAI 由 E-0330 R79 入桥，RecycleGuardPosition 由 E-0278 §Q6
@@ -258,11 +258,16 @@ fn cripple_mask_and_hotkey() {
     );
 }
 
-/// 面⑦ goldmine 'ngol' 工厂+IssueTargetOrder 记录。
+/// 面⑦ goldmine 双体（'ngol' 隐藏基座＋'ugol' 返回体）+IssueTargetOrder 记录。
+///
+/// 旧钉「返回行 `unit_id=='ngol'`（`mov edx,'ngol'` 字节钉值）」只对站①（基座）成立——
+/// UNIT-CREATE-W（2026-12-09，e0253.md 消费注记四 C-GM-2/5/8）按 E-0278c raw 288B 随证
+/// 翻面：返回体＝站② `'ugol'`（`0x6f1dd95d mov edx,'ugol'`），基座 `'ngol'` 槽 0xf 隐藏
+/// （逐站验收＝`battle_blight_goldmine_e0253_e0278`）。
 #[test]
 fn goldmine_factory_and_target_order() {
     let mut core = TickExecCore::new();
-    // CreateBlightedGoldmine：'ngol' fourCC 0x6E676F6C 落 UnitRecord。
+    // CreateBlightedGoldmine：返回 'ugol'；'ngol' 基座（站①）槽 0xf 且隐藏。
     let h = ret(core
         .try_call(
             "CreateBlightedGoldmine",
@@ -271,9 +276,29 @@ fn goldmine_factory_and_target_order() {
         .unwrap());
     assert!(h != 0);
     let rec = core.units().get(&h).unwrap();
-    assert_eq!(rec.unit_id, 0x6E676F6C_i32, "mov edx,'ngol' 字节钉值");
+    assert_eq!(
+        rec.unit_id,
+        war3::script_runtime::tick_exec::HAUNTED_MINE_ID,
+        "mov edx,'ugol' 字节钉值（站② 0x6f1dd95d）"
+    );
     assert_eq!(rec.owner, 0);
     assert_eq!((rec.x, rec.y), (-128.0, 256.0));
+    let (&base, base_rec) = core
+        .units()
+        .iter()
+        .find(|(_, r)| r.unit_id == war3::script_runtime::tick_exec::BASE_MINE_ID)
+        .expect("'ngol' 基座行（站① 0x6f1dd93d）");
+    assert_eq!(
+        base_rec.owner,
+        war3::script_runtime::tick_exec::BASE_MINE_SLOT,
+        "mov ecx,0xf（0x6f1dd935）"
+    );
+    assert_eq!((base_rec.x, base_rec.y), (-128.0, 256.0));
+    assert!(war3::world_runtime::unit_attrs::predicates::is_unit_hidden(
+        &core.unit_attrs(),
+        base
+    ));
+    assert_eq!(core.units().len(), 2);
     // IssueTargetOrder：记录 {串 id, 目标 widget, true}。
     core.try_call(
         "IssueTargetOrder",

@@ -5,6 +5,7 @@ use crate::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, NestedOu
 
 use super::{TickExecCore, TriggerJournalOp, PLAYER_HANDLE_BASE};
 
+pub(crate) mod blight_goldmine;
 pub(super) mod collections;
 mod event_context;
 mod game_state;
