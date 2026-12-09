@@ -1,0 +1,220 @@
+# E-0287 增补 MENU-E0287-EV2（12-09）：屏22 消费注记九项沿留清账（probe_e0287ev2_band_residues.py）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（逐字节复算）
+工具：capstone 5.0.7（静态锚）＋uc_emu32（真字节执行台，Storm/MSVCR 导入桩替身）
+
+== §0 身份与语料基座 ==
+  [PASS] S0.game_sha：e04d1716603c075e
+  [PASS] S0.loading_fdf：生效档=War3xLocal.mpq sha=ae5ed0b09aa64d9b（E-0287D⑩ 复钉）
+  [PASS] S0.l10n_keys：GlobalStrings.fdf 生效档=War3Patch.mpq
+  [PASS] S0.l10n_vals：TEAM_FORMAT='队伍%d' COLON_REFEREES='裁判：' COLON_OBSERVERS='观看者：' REFEREE='裁判' OBSERVER='观看者' PLAYER='玩家' HUMAN='人族' ORC='兽族' UNDEAD='不死族' RANDOM='随机' UNKNOWN='未知的' NIGHT_ELF='暗夜精灵'
+  [PASS] S0.font_header：[FontHeights] LoadingTeamHeader='0.013'（生效档=War3Patch.mpq；FUN_6f2ddef0 字高源）
+
+== §1 静态锚：对象/门/事件链/计时器族/带机制 ==
+  [PASS] S1.ctor_vt：0x6f2a7b02 [('mov', 'dword ptr [esi], 0x6f9836d0')]
+  [PASS] S1.ctor_vt2：0x6f2a7b08 [('mov', 'dword ptr [esi + 0xb4], 0x6f9837b8')]
+  [PASS] S1.ctor_state：0x6f2a7b12 [('mov', 'dword ptr [esi + 0x168], 3')]
+  [PASS] S1.ctor_timer：0x6f2a7b1c [('call', '0x6f7c0290')]
+  [PASS] S1.ctor_zero1e4：0x6f2a7b7d [('mov', 'dword ptr [esi + 0x1e4], 0')]
+  [PASS] S1.ctor_zero1f0：0x6f2a7b87 [('mov', 'dword ptr [esi + 0x1f0], 0')]
+  [PASS] S1.ctor_rtti：TD 名=.?AVCLoading@@
+  [PASS] S1.tmr_ctor：0x6f7c0290 [('mov', 'dword ptr [ecx + 4], 0'), ('mov', 'eax, ecx')]
+  [PASS] S1.tmr_dtor：0x6f7c02e0 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.tmr_dtor_vt：0x6f7c0309 [('mov', 'dword ptr [esi], 0x6fa5d8d4')]
+  [PASS] S1.tmr_dtor_reset：0x6f7c031b [('mov', 'dword ptr [esi], 0x6f95214c')]
+  [PASS] S1.tmr_dtor_unarm：0x6f7c0316 [('call', '0x6f7c0420')]
+  [PASS] S1.tmr_unarm：0x6f7c0420 [('push', 'esi'), ('mov', 'esi, ecx')]
+  [PASS] S1.tmr_unarm_rst：0x6f7c042f [('mov', 'dword ptr [esi + 0x14], 0'), ('mov', 'dword ptr [esi + 0x10], 0')]
+  [PASS] S1.tmr_arm：0x6f7c0480 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.tmr_arm_gate：0x6f7c0491 [('movss', 'xmm0, dword ptr [ebp + 8]'), ('comiss', 'xmm0, dword ptr [0x6f950d84]')]
+  [PASS] S1.tmr_arm_thunk：0x6f7c04a7 [('mov', 'ecx, 0x6f7c0560'), ('call', '0x6f057d50')]
+  [PASS] S1.tmr_arm_fields：0x6f7c04b1 [('movss', 'xmm0, dword ptr [ebp + 8]'), ('mov', 'dword ptr [esi + 0x14], eax')]
+  [PASS] S1.tmr_thunk：0x6f7c0560 [('mov', 'eax, dword ptr [edx + 0x18]'), ('mov', 'dword ptr [0x6fb6a96c], eax')]
+  [PASS] S1.tmr_thunk_kev：0x6f7c0590 [('mov', 'eax, dword ptr [esi]'), ('mov', 'ecx, esi')]
+  [PASS] S1.tmr_rearm：0x6f7c0500 [('push', 'esi'), ('mov', 'esi, ecx')]
+  [PASS] S1.tmr_rearm_call：0x6f7c052c [('call', '0x6f7c0480')]
+  [PASS] S1.tmr_scalardtor：0x6f7c0350 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.tmr_scalardtor_free：0x6f7c0365 [('push', '0'), ('push', '-1')]
+  [PASS] S1.slot3：0x6f2d1f00 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.slot3_c0：0x6f2d1f2c [('mov', 'dword ptr [ebp + 8], edx'), ('pop', 'ebp')]
+  [PASS] S1.slot3_c1：0x6f2d1f23 [('mov', 'dword ptr [ebp + 8], edx'), ('pop', 'ebp')]
+  [PASS] S1.slot3_c2：0x6f2d1f1a [('call', '0x6f2cdba0'), ('pop', 'ebp')]
+  [PASS] S1.slot11：0x6f2d82e0 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.slot11_refresh：0x6f2d82ef [('lea', 'ecx, [esi + 0x1d0]'), ('call', '0x6f30f170')]
+  [PASS] S1.slot11_fwd：0x6f2d8301 [('push', 'dword ptr [ebp + 0x10]'), ('movss', 'xmm0, dword ptr [ebp + 0xc]')]
+  [PASS] S1.case0_key：0x6f2da46a [('mov', 'edx, dword ptr [eax + 0x10]'), ('mov', 'edi, ecx')]
+  [PASS] S1.case0_lookup：0x6f2da47a [('mov', 'esi, dword ptr [edi + 0x1d4]'), ('xor', 'edx, edx')]
+  [PASS] S1.case0_dedup：0x6f2da488 [('mov', 'ecx, dword ptr [edi + 0x1d8]'), ('mov', 'edi, edi')]
+  [PASS] S1.case0_append：0x6f2da503 [('mov', 'ecx, dword ptr [edi + 4]'), ('mov', 'edx, dword ptr [edi + 8]')]
+  [PASS] S1.poll：0x6f30f170 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.poll_cb：0x6f30eba8 [('cmp', 'ecx, 0x18'), ('jne', '0x6f30ecba')]
+  [PASS] S1.poll_append：0x6f30ec7c [('mov', 'eax, dword ptr [esi + 4]'), ('mov', 'ecx, dword ptr [esi + 8]')]
+  [PASS] S1.poll_quant：0x6f30ec5f [('call', '0x6f031430')]
+  [PASS] S1.poll_grow：0x6f30ec77 [('call', '0x6f0355e0')]
+  [PASS] S1.poll_conv：0x6f30ec24 [('mov', 'edx, dword ptr [ebp - 0x2c]'), ('mov', 'cl, byte ptr [ebp - 0x28]')]
+  [PASS] S1.evt_vtname：vftable 0x6f98698c RTTI=.?AVCNetEventPlayerReady@@
+  [PASS] S1.evt_key：0x6f2f7f00 [('mov', 'dword ptr [ebp - 0x1c], 0x4009007b'), ('mov', 'dword ptr [ebp - 0x18], 0')]
+  [PASS] S1.evt_fields：0x6f2f7f15 [('mov', 'esi, dword ptr [ebp + 8]'), ('mov', 'ecx, esi')]
+  [PASS] S1.evt_fire：0x6f2f7f7c [('mov', 'ecx, edi'), ('push', 'eax')]
+  [PASS] S1.evt_name：CNetEventPlayerReady
+  [PASS] S1.jt_arm23：分发跳表 0x6f30acd0[23]=0x6f30a30a（frame 0x18 臂；E-0231 班廿一清单未列名帧）
+  [PASS] S1.arm_body：0x6f30a30a [('cmp', 'dword ptr [esi + 0x2274], 0'), ('je', '0x6f30a31e')]
+  [PASS] S1.arm_call：0x6f30a346 [('call', '0x6f2f7ed0'), ('jmp', '0x6f30aa8d')]
+  [PASS] S1.reg_ready：0x6f2e1bb0 [('push', '0'), ('push', 'ecx')]
+  [PASS] S1.unreg_ready：0x6f2efab0 [('mov', 'edx, ecx'), ('mov', 'ecx, 0x4009007b')]
+  [PASS] S1.reg_start：0x6f2bd997 [('mov', 'edx, 1'), ('mov', 'dword ptr [ebx + 0x1f4], eax')]
+  [PASS] S1.start_evt_key：GameStart 事件构造站 0x6f2f7a40 内 imm 0x4009007e @0x6f2f7a73（E-0231 班廿一 frame 0x1b 臂同体）
+  [PASS] S1.case1_unreg：0x6f2d58b9 [('mov', 'ecx, 0x4009007e'), ('mov', 'edx, esi')]
+  [PASS] S1.band_call：0x6f2bd92b [('call', '0x6f2eb0a0')]
+  [PASS] S1.obsreg_call：0x6f2bd940 [('call', '0x6f2e1bb0')]
+  [PASS] S1.gate_w2：0x6f2bd63b [('mov', 'dword ptr [ebx + 0x1e4], 0')]
+  [PASS] S1.gate_w3a：0x6f2bd649 [('cmp', 'dword ptr [ebp - 0x3e20], 0'), ('jge', '0x6f2bd65f')]
+  [PASS] S1.gate_w3b：0x6f2bd664 [('mov', 'dword ptr [ebx + 0x1e4], eax')]
+  [PASS] S1.gate_query：0x6f2bd62e [('lea', 'edx, [ebp - 0x4268]'), ('mov', 'ecx, edi')]
+  [PASS] S1.band_gate：0x6f2bd879 [('test', 'eax, eax'), ('je', '0x6f2bd88d')]
+  [PASS] S1.band_gate0：0x6f2bd88d [('xor', 'edi, edi')]
+  [PASS] S1.gtf_offset：stat 基=ebp-0x8a8，门读站=ebp-0x808 ⇒ +0xa0=game_type_flags（E-0331 Q10b）
+  [PASS] S1.band_host：0x6f2eb0b9 [('mov', 'ecx, dword ptr [0x6fbe4238]'), ('push', 'ebx')]
+  [PASS] S1.band_teams：0x6f2eb0c9 [('mov', 'ebx, dword ptr [ecx + 0x9c]'), ('mov', 'dword ptr [ebp - 0xb4], 0')]
+  [PASS] S1.band_tent：0x6f2eb0e0 [('mov', 'ecx, dword ptr [ecx + 0xa0]'), ('add', 'ecx, edi')]
+  [PASS] S1.band_obs1：0x6f2eb12c [('lea', 'ecx, [edi + 0xf0]'), ('call', '0x6f039860')]
+  [PASS] S1.band_state：0x6f2eb141 [('cmp', 'dword ptr [edi + 0x270], 1'), ('jne', '0x6f2eb14b')]
+  [PASS] S1.band_flag：0x6f2eb15d [('cmp', 'ebx, edi'), ('jne', '0x6f2eb174')]
+  [PASS] S1.band_tf：0x6f2eb17e [('push', '0x20'), ('lea', 'edx, [ebp - 0x64]')]
+  [PASS] S1.band_tfkey：mov ecx,0x6f979fac @0x6f2eb18d
+  [PASS] S1.band_hdr1：0x6f2eb2e8 [('call', '0x6f2ddef0')]
+  [PASS] S1.band_refkey：mov ecx,0x6f984f08 @0x6f2eb3ab
+  [PASS] S1.band_obskey：mov ecx,0x6f979f9c @0x6f2eb46d
+  [PASS] S1.band_hcap：0x6f2eb4bd [('mov', 'eax, dword ptr [ebp - 0xa0]'), ('movss', 'xmm0, dword ptr [ebp - 0xa4]')]
+  [PASS] S1.band_row：0x6f2eb321 [('call', '0x6f2ddcc0')]
+  [PASS] S1.fill_row：0x6f2ddcf1 [('mov', 'ecx, 0x6f97c33c'), ('push', 'eax')]
+  [PASS] S1.fill_name：0x6f2ddd7c [('call', '0x6f24a890')]
+  [PASS] S1.fill_aigate：0x6f2ddd83 [('call', '0x6f2877b0'), ('test', 'eax, eax')]
+  [PASS] S1.fill_aipath：0x6f2ddda6 [('push', '0x104'), ('lea', 'edx, [ebp - 0x128]')]
+  [PASS] S1.fill_gate：0x6f2ddde2 [('call', '0x6f249330'), ('test', 'eax, eax')]
+  [PASS] S1.fill_refkey：mov ecx,0x6f979ca0 @0x6f2dddeb（裁判行名键）
+  [PASS] S1.fill_cell：0x6f2dddf2 [('lea', 'ecx, [ebx + 0xf0]'), ('call', '0x6f039860')]
+  [PASS] S1.fill_obskey：mov ecx,0x6f979ca8 @0x6f2dde01（观察者行名键）
+  [PASS] S1.fill_race：0x6f2dde1d [('mov', 'eax, dword ptr [ebx + 0x25c]'), ('mov', 'ecx, esi')]
+  [PASS] S1.fill_color：0x6f2dde2e [('mov', 'ecx, dword ptr [ebp - 0x230]'), ('call', '0x6f3266a0')]
+  [PASS] S1.fill_ready：0x6f2dde41 [('cmp', 'dword ptr [ebx + 0x268], 1'), ('jne', '0x6f2dde53')]
+  [PASS] S1.fill_anchor：0x6f2dde93 [('call', '0x6f0bd8a0')]
+  [PASS] S1.fill_height：0x6f2dde98 [('mov', 'eax, dword ptr [esi + 0xb4]'), ('lea', 'ecx, [esi + 0xb4]')]
+  [PASS] S1.fill_dedup：0x6f2da488 [('mov', 'ecx, dword ptr [edi + 0x1d8]'), ('mov', 'edi, edi')]
+  [PASS] S1.fill_gap：0x6f986360=0x3af5c28f=0.001875（行间距常量）
+  [PASS] S1.hdr_alloc：0x6f2ddefe [('call', '0x6f0a9560')]
+  [PASS] S1.hdr_fhbase：mov ecx,[0x6fb68fb8] ⇒ FontHeights 基键
+  [PASS] S1.hdr_fhkey：mov edx,0x6f984f18 @0x6f2ddf09
+  [PASS] S1.hdr_color：0x6f2ddf22 [('xor', 'edx, edx'), ('mov', 'ecx, 0x6f97756c')]
+  [PASS] S1.hdr_master：MasterFont 色基键
+  [PASS] S1.hdr_settext：0x6f2ddf6b [('call', '0x6f0aa130')]
+  [PASS] S1.hdr_nogap：0x6f2ddfb5 [('call', 'eax')]
+  [PASS] S1.hdr_no18175：FUN_6f2ddef0 体 0xED 字节内零 0x6f986360（0.001875）引用——标题行无行间距扣减
+  [PASS] S1.hdr_yacc：0x6f2ddfbb [('mov', 'eax, dword ptr [ebp + 0x10]'), ('fstp', 'dword ptr [ebp + 8]')]
+  [PASS] S1.lvt_CFrame：CFrame 布局次表 slot6=0x6f0bce40 slot7=0x6f0bcdf0
+  [PASS] S1.lvt_CLoadingPlayerSlot：CLoadingPlayerSlot 布局次表 slot6=0x6f0bce40 slot7=0x6f0bcdf0
+  [PASS] S1.lvt_CHighlightFrame：CHighlightFrame 布局次表 slot6=0x6f0bce40 slot7=0x6f0bcdf0
+  [PASS] S1.lvt_CLoading：CLoading 布局次表 slot6=0x6f0bce40 slot7=0x6f0bcdf0
+  [PASS] S1.lvt_CTextFrame：CTextFrame 布局次表 slot6=0x6f0a9b80 slot7=0x6f0a9770
+  [PASS] S1.hgt_get：0x6f0bcdf0 [('fld', 'dword ptr [ecx + 0x60]'), ('fmul', 'dword ptr [ecx + 0x5c]')]
+  [PASS] S1.wdt_get：0x6f0bce40 [('fld', 'dword ptr [ecx + 0x60]'), ('fmul', 'dword ptr [ecx + 0x58]')]
+  [PASS] S1.hcap_set：0x6f0bd7c0 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.wcap_set：0x6f0bd960 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.th_settext：0x6f0a9770 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.th_const：1e-7f 缺省=0x33d6bf95（E-0315 事实③ 同值）
+  [PASS] S1.race_cmp：0x6f2e8a50 [('mov', 'eax, dword ptr [ebp + 8]'), ('and', 'eax, 0xffffffbf')]
+  [PASS] S1.race_map：race&~0x40→键静态全表：1→HUMAN 2→ORC 4→NIGHT_ELF 8→UNDEAD 0x20→RANDOM 0/3/5..7/9..0x1f→UNKNOWN
+  [PASS] S1.color_idx：0x6f324c90 [('push', 'esi'), ('mov', 'esi, ecx')]
+  [PASS] S1.color_idx2：0x6f324cb4 [('mov', 'eax, dword ptr [eax + 0x264]'), ('cmp', 'eax, -1')]
+  [PASS] S1.color_div：0x6f324cc1 [('xor', 'edx, edx'), ('div', 'dword ptr [0x6fbe6184]')]
+  [PASS] S1.color_tbl：0x6f3266a0 [('call', '0x6f324c90'), ('mov', 'ecx, dword ptr [0x6fbe6194]')]
+  [PASS] S1.name_lazy：0x6f24a8bb [('push', '0x20'), ('lea', 'edx, [ebp - 0x34]')]
+  [PASS] S1.name_player：PLAYER 键与 " %d" 格式（E-0333 C3 同串）
+  [PASS] S1.name_ret4：0x6f24a915 [('ret', '4')]
+  [PASS] S1.name_aimg：0x6f2877b0 [('mov', 'ecx, 0x6fbe4fe8'), ('jmp', '0x6f282080')]
+  [PASS] S1.name_aiq：0x6f287680 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.name_wq：0x6f2800a0 [('cmp', 'dword ptr [ecx + edi], ebx'), ('jne', '0x6f2800b3')]
+  [PASS] S1.name_base：0x6f154050 [('push', 'ebp'), ('mov', 'ebp, esp')]
+  [PASS] S1.name_fit：0x6f2e8990 [('test', 'byte ptr [ecx + 0xb0], 3'), ('jne', '0x6f2e89c0')]
+  [PASS] S1.name_w1：0x6f2e8999 [('mov', 'eax, dword ptr [ecx + 0xb4]'), ('add', 'ecx, 0xb4')]
+  [PASS] S1.name_w1c：Level 隐藏可用宽=0x3e3a3d71=0.181875（0x6f986380）
+  [PASS] S1.name_w2c：Level 显示可用宽=0x3e2c0831=0.168（0x6f98637c）
+  [PASS] S1.name_fit2：0x6f2e8a08 [('call', '0x6f2a2540')]
+  [PASS] S1.name_set：0x6f2e8a1a [('call', '0x6f0aa130')]
+  [PASS] S1.lvl_src：0x6f30def7 [('mov', 'eax, dword ptr [eax + 0x32]'), ('mov', 'dword ptr [edi], eax')]
+  [PASS] S1.lvl_tbl：0x6f30dede [('imul', 'ecx, dword ptr [ebp + 8], 0x304'), ('push', 'ebx')]
+  [PASS] S1.lvl_set：0x6f2e88ea [('mov', 'ecx, dword ptr [esi + 0x168]'), ('mov', 'eax, dword ptr [ecx]')]
+  [PASS] S1.lvl_int：0x6f2e88fa [('push', 'dword ptr [ebp + 8]'), ('mov', 'ecx, dword ptr [esi + 0x168]')]
+  [PASS] S1.lvl_reanchor：0x6f2e8920 [('mov', 'dword ptr [esp + 4], 0'), ('mov', 'dword ptr [esp], 0x3b4ccccd')]
+  [PASS] S1.lvl_dx：有等级重锚 dx=0x3b4ccccd=0.005（imm @0x6f2e892b）；无等级 dx=0x3cc49ba6=0.025（imm @0x6f2e894f）
+  [PASS] S1.lvl_hide：0x6f2e8933 [('call', 'dword ptr [eax + 0xd0]')]
+  [PASS] S1.lvl_reanchor2：0x6f2e894c [('mov', 'dword ptr [esp], 0x3cc49ba6')]
+  [PASS] S1.ref_net：0x6f30e49c [('mov', 'ecx, edi'), ('call', '0x6f249330')]
+  [PASS] S1.ref_band：0x6f2eb259 [('mov', 'ecx, esi'), ('call', '0x6f249330')]
+  [PASS] S1.ref_body：getter=[player+0x2a8] 纯读（E-0210 在库体复读）
+
+== §2–§7 执行台 ==
+  [PASS] S2.rig：Machine base=0x6f000000 导入=706（Storm 桩就绪）
+
+== §2 emu FUN_6f30e020/6f30c590/6f30c1f0：泵记录哈希（标识字节→槽号，节点+0x36） ==
+  [PASS] S2.QB2-01：key=0 rec=1 → al=0x03（期望 0x03；miss=0xff）
+  [PASS] S2.QB2-02：key=1 rec=1 → al=0x05（期望 0x05；miss=0xff）
+  [PASS] S2.QB2-03：key=2 rec=1 → al=0x07（期望 0x07；miss=0xff）
+  [PASS] S2.QB2-04：key=3 rec=1 → al=0xff（期望 0xff；miss=0xff）
+  [PASS] S2.QB2-05：key=129 rec=2 → al=0x09（期望 0x09；miss=0xff）
+  [PASS] S2.QB2-06：key=0 rec=2 → al=0xff（期望 0xff；miss=0xff）
+  [PASS] S2.QB2-07：key=1 rec=2 → al=0xff（期望 0xff；miss=0xff）
+  [PASS] S2.QB2-07-nosession：session=0 → al=0xff
+
+== §3 emu FUN_6f2e8a40：race&~0x40 键分派 ==
+  [PASS] S3.race_vectors：19 组码→键全对（含 0x41→HUMAN 位6 屏蔽、0x100→UNKNOWN 越域）
+  [PASS] S3.race_text：code 0x41 → ['人族']
+
+== §4 emu FUN_6f324c90：队色下标 ==
+  [PASS] S4.color_vectors：6 组下标向量全对（覆盖=+0x264≠-1 优先；≥0x10→count-1；%count）
+
+== §5 emu FUN_6f2ddef0：标题行发射体（LoadingTeamHeader 字高=0.013） ==
+  [PASS] S5.font：FUN_6f02a2f0(FontHeights, LoadingTeamHeader, cap0) 捕获
+  [PASS] S5.color：FUN_6f324ad0(MasterFont) 色基捕获
+  [PASS] S5.settext：SetText 文本=['队伍1']
+  [PASS] S5.setpoint：SetPoint(0, 容器帧+0xb4, 0, 0, y=0.5, 1)（相对锚=容器布局域址）
+  [PASS] S5.yacc：y: 0.5→0.4869999885559082（−0.013000000268220901）；acc: 0.125→0.1379999965429306（+0.013000000268220901）——无 0.001875 扣减
+  [PASS] S5.insets：ARGB=ff000000，内缩 {+0.001, −0.001}（0x3a83126f/0xba83126f，FUN_6f0a9390 真体写站）
+  [PASS] S5.flags：文本旗域=[+0x1f0]→位域=0xC（FUN_6f0a93e0(8)‖(4) 真体）
+
+== §6 emu FUN_6f2ddcc0：逐槽填装（行高桩 0.02f，间距 0.001875） ==
+  [PASS] S6a.push：push_back：count=1，arr[0]=行帧（FUN_6f0909c0 钩造）
+  [PASS] S6a.id：[行+0x178]=槽记录+0x30 玩家 id=0
+  [PASS] S6a.lvl：Level setter 接 param4=5
+  [PASS] S6a.race：race=(+0x25c=0x41)&~0x40=1 → 键跳表码 1(HUMAN)
+  [PASS] S6a.name：懒名=PLAYER+" %d" → ['玩家 1']
+  [PASS] S6a.keys：键流=['PLAYER']
+  [PASS] S6a.anchor：SetPoint(0, 容器帧+0xb4, 0, 0, y, 1)
+  [PASS] S6a.yacc：y−=(h−0.001875)=0.018124999478459358；acc+=(h−0.001875)（真体 SSE 算术）
+  [PASS] S6a.hl：+0x268=0 → 无就绪高亮
+  [PASS] S6b.hl：+0x268==1 → FUN_6f2e8b10(1) 建时置显
+  [PASS] S6c.ref：裁判行名键 REFEREE → ['裁判']；race 捕获=[]
+  [PASS] S6d.obs：观察者行名键 OBSERVER → ['观看者']
+  [PASS] S6e.ai：AI 名=脚本路径取基名（FUN_6f154050 真语义=E-0319 C31；钩内不填值，捕获路径与源切换）
+
+== §7 emu FUN_6f2eb0a0：玩家槽带构造（旗/三趟/标题行/容器高） ==
+  [PASS] S7.S1：rows=[0] settext=[] height=0.018124999478459358
+  [PASS] S7.S2：rows=[0, 1] settext=[] height=0.036249998956918716
+  [PASS] S7.S3：rows=[0, 1, 2] settext=['队伍1', '观看者：'] height=0.08037499338388443
+  [PASS] S7.S4：rows=[0, 1] settext=['队伍1', '裁判：'] height=0.06224999576807022
+  [PASS] S7.S5：rows=[0, 1, 2] settext=['队伍1', '队伍2'] height=0.08037499338388443
+  [PASS] S7.S6：rows=[0] settext=[] height=0.018124999478459358
+  [PASS] S7.S7：rows=[0] settext=[] height=0.018124999478459358
+  [PASS] S7.S8_reserve：扩容桩触发 1 次（count+0xc 预留）；import_log=[(('Storm.dll', '#405'), 5, 268493392), (('Storm.dll', '#578'), 0, 2), (('Storm.dll', '#503'), 3, 2096004)]
+
+== 断言合计 ==
+PASS=186 FAIL=0
+
+## 承接注记
+- 模拟桩边界：行帧/标题帧高度＝布局次表 slot7 替身（0.02f/FontHeights[LoadingTeamHeader]），
+  行帧行创建 FUN_6f0909c0、本地化查表 FUN_6f090b00（真键→生效语料直译）、观察者格 FUN_6f039860
+  （cell+8 替身）为钩承载；被测体（FUN_6f30e020/6f30c230/6f2e8a40/6f324c90/6f2ddef0/
+  6f2ddcc0/6f2eb0a0/6f24a890/6f30dec0/6f2df750/6f2afc10/6f0a9390/6f0a93e0/6f0bd630）全部真字节。
+- 桩参数化高度为 §5/§6/§7 推进算术的输入，非期望值来源；期望值由各场景字面＋f32 逐步累加独立给出。
+- 运行期沿留（本探针不改）：事件观察者路与槽11 轮询路在真机的实际触发序；标题行字高运行期值
+  （FontHeights[LoadingTeamHeader] 语料值已入 §0，真机渲染值归 harness）；FUN_6f76e060 体
+  （自定义装载屏路径来源，E-0165 沿留继）。
