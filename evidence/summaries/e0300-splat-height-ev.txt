@@ -1,0 +1,54 @@
+sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] 00 Game.dll sha256 基准一致  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# Part A: 高度常数 DAT_6fbede6c 三态裁定（盘面未初始化 / 取址口径错位 / CRT 初始化后）
+[PASS] A1 DAT_6fbede6c ∈ .data(va=0x6fb59000 vsz=0xa163c rawsz=0x5f000)，节内偏移 0x94e6c ≥ rawsz ⇒ 未初始化区（装载器清 0）  sec=.data delta=0x94e6c rsize=0x5f000
+[PASS] A2 取址错位产物：文件偏移 0xbec66c（= .data raw 0xb57800 + 0x94e6c）处 4 字节=0x39873954(f32=0.0002579191932454705)，该偏移落在 .reloc 原始数据内 ⇒ 非数据常量  naive=0.0002579191932454705
+[PASS] A3 .CRT$XCU thunk FUN_6f017bb0 体 = movss xmm0,[0x6fb6a6a4](128.0) / mulss xmm0,[0x6f95d54c](−2.0) / movss [0x6fbede6c],xmm0 / ret  ops=['movss xmm0, dword ptr [0x6fb6a6a4]', 'mulss xmm0, dword ptr [0x6f95d54c]', 'movss dword ptr [0x6fbede6c], xmm0', 'ret '] 128=128.0 −2=-2.0
+[PASS] A4 执行台：thunk 前 [0x6fbede6c]=0.0（镜像未初始化=0），thunk 后 = -256.0 / bits=0xc3800000（128×−2 位级 −256.0）  post=0xc3800000
+[PASS] A5 dword 引用普查：11 处（.text 11 / 数据段 0），其中写站 1 处 = 0x6f017bc0  hits=11 writes=['0x6f017bc0']
+[PASS] A6 十个读站全为 xmm 加减/搬运（E-0249 R3 四「写方候选」0x6f71c893/0x6f71fbe2/0x6f7293cc/0x6f742216 均实为读站 0x6f71c893/0x6f71fbe2/0x6f7293cc/0x6f742216）  reads=[('0x6f70c7fe', 'subss'), ('0x6f71c893', 'movss'), ('0x6f71fbe2', 'addss'), ('0x6f725b62', 'addss'), ('0x6f725b6e', 'addss'), ('0x6f727a1d', 'addss'), ('0x6f7293cc', 'addss'), ('0x6f738bc0', 'addss'), ('0x6f73f728', 'addss'), ('0x6f742216', 'addss')]
+# Part B: mask 三路（执行 FUN_6f727a80 真字节；合成 CTerrain 单角；两个调用域各跑一遍）
+[PASS] B1 未初始化域（DAT_6fbede6c=0）h14=8192/byte10=0：mask0=0.0 mask1=0.0 mask7=0.0（基面 -2048.0）  z={0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 7: 0.0}
+[PASS] B2 未初始化域 byte10 低半字节=1：mask1=+128.0（1×128），mask0 恒 0.0  z1=128.0 z0=0.0
+[PASS] B2 未初始化域 byte10 低半字节=9：mask1=+1152.0（9×128），mask0 恒 0.0  z1=1152.0 z0=0.0
+[PASS] B2 未初始化域 byte10 低半字节=15：mask1=+1920.0（15×128），mask0 恒 0.0  z1=1920.0 z0=0.0
+[PASS] B3 运行期域（cell=−256）同角：mask0=0.0 mask1=-256.0 ⇒ 常数项 −256.0 只在 bit0 路生效  z={0: 0.0, 1: -256.0, 2: 0.0, 3: -256.0, 4: 0.0, 7: -256.0}
+[PASS] B4 rec[0xc] bit1=0 ⇒ mask2 不进角型链（z=0.0；'A' 字符档=0）  z=0.0
+[PASS] B5 mask4 容器门：ctx+0x790=NULL→0.0 / [+0x1c]=0→0.0 / 计数 0→0.0 / 1 活跃层(值 1.0)→1.0 / 层界外→0.0  z=(0.0, 0.0, 0.0, 1.0, 0.0)
+[PASS] B6 三路合成（运行期域 mask7 = 基面 0 + bit0 −256 + bit1 0 + bit2 1.0）= -255.0  z=-255.0
+[PASS] B7 FUN_6f725d00 层采样（界 [+0x10..0x1c]=c0/r0/c1/r1，数组 +0x70）：(0,0)=10.0 (2,2)=18.0 (1,2)=17.0；越界 (3,3)=0.0 (0,3)=0.0  ring={(0, 0): 10.0, (2, 2): 18.0, (1, 2): 17.0, (3, 3): 0.0, (0, 3): 0.0}
+# Part C: 真档真命（DotA v6.83d.w3x；MPQ 只读，资产不落盘）
+[PASS] C1 DotA w3e ver=11 尺寸等式 tiles_off+7*w*h==size（w=129 h=129）  off=81 size=116568
+[PASS] C2 16641 角逐角执行 FUN_6f727a80(rec,0)：z == h14×0.25−2048 零反例（反例=0）  n=16641 bad=0
+[PASS] C3 tile[11314](r87,c91) sa=0x2145 h14=8517 b10=25(nib=9) rec3=0xf2 → 字符='S' 型=2 S子型=-1 cliff加成=0.0  char=S kind=2 stype=-1 addend=0.0
+[PASS] C4 未初始化域 tile[11314] 三路：mask0=81.25 mask1=1233.25 mask2=81.25 mask4=81.25 mask7=1233.25  z={0: 81.25, 1: 1233.25, 2: 81.25, 3: 1233.25, 4: 81.25, 7: 1233.25}
+[PASS] C5 运行期域 tile[11314]（cell=−256）：mask1=977.25（基面 81.25 + 9×128 − 256）mask7=977.25  z={0: 81.25, 1: 977.25, 2: 81.25, 4: 81.25, 7: 977.25}
+  [VEC] !      tile=1330   (r10,c40) z0=0.0 mask2加成=0.0 z7=896.0
+  [VEC] A      tile=0      (r0,c0) z0=0.0 mask2加成=0.0 z7=1024.0
+  [VEC] B      tile=559    (r4,c43) z0=0.0 mask2加成=0.0 z7=896.0
+  [VEC] H      tile=560    (r4,c44) z0=0.0 mask2加成=0.0 z7=896.0
+  [VEC] L      tile=302    (r2,c44) z0=0.0 mask2加成=0.0 z7=768.0
+  [VEC] R      tile=431    (r3,c44) z0=0.0 mask2加成=64.0 z7=832.0
+  [VEC] S-1    tile=432    (r3,c45) z0=0.0 mask2加成=0.0 z7=768.0
+  [VEC] S0     tile=1950   (r15,c15) z0=0.0 mask2加成=32.0 z7=1056.0
+  [VEC] S1     tile=7410   (r57,c57) z0=0.0 mask2加成=96.0 z7=864.0
+[PASS] C6 角型加成域：!,A,B,H,L,R,S-1,S0,S1 ⇒ R=+64 'S'{0,1,−1}={32,96,0} 'H'(第三参 0)=0 其余 0  vecs=9
+# Part D: 世界帧 FUN_6f368480 定步门 [wf+0x38c]（每站门 / 输入 / 两站次序 / 视域重装时机 / 置清零来源）
+[PASS] D1 第一站门 = cmp dword ptr [esi+0x38c],0 @0x6f3687f8（字节 83be8c03000000），跳转 @0x6f368814 越过整段  gate=83be8c03000000 je=('je', '0x6f36883c')
+[PASS] D2 第一站 dt = mov dword ptr [esp],0x40a00000 @0x6f36882a（5.0f 字面量，非变量）  bytes=c704240000a040 lit=0x40a00000
+[PASS] D3 站序：门读 0x6f3687f8 → 视域重装 0x6f36881e → 第一站 0x6f368837 → 门清 0x6f36884c → 视域重装 0x6f368859 → 第二站 0x6f368892  calls=e85d674000 e8347e4000 e83f060000 e822674000 e8d97d4000
+[PASS] D4 第二站 dt = movss xmm0,[esi+0x238] @0x6f368878（无条件；字节 f30f108638020000）  bytes=f30f108638020000
+[PASS] D5 [wf+0x238] 写方 FUN_6f361830 = addss xmm0,[ecx+0x238] / movss [ecx+0x238],xmm0；帧尾无条件清 @0x6f368a51  w=f30f588138020000 clear=c7863802000000000000
+[PASS] D6 门清站 0x6f369123（FUN_6f368e90 内，受前置条件块约束；由 0x6f36884c 在 [wf+0x330]≠0 分支调用）  clear=c7868c03000000000000
+[PASS] D7 构造清零 0x6f35f35d（CWorldFrameWar3 ctor FUN_6f35efb0）  bytes=c7868c03000000000000
+[PASS] D8 置位站甲 FUN_6f392270：mov [ecx+0x328],eax / mov [ecx+0x38c],1 / ret 4（成对写 ⇒ 同一对象）  bytes=c7818c03000001000000
+[PASS] D9 置位站乙 FUN_6f3a7300：取 [this+0x148]+0x168 → 经 [0x6fbe4238]/0x6f34f3a0 取帧 → [wf+0x328]=值 且 [wf+0x38c]=1，随后 call 0x6f3618f0  n=52
+[PASS] D10 置位站乙调用面：2 站 0x6f3a06f4 / 0x6f3a73e7（CReplayPanel 分派体 FUN_6f3a0660 与同族 FUN_6f3a73b0）  sites=['0x6f3a06f4', '0x6f3a73e7']
+[PASS] D11 虚表归属：0x6f3a0660 在 0x6f993bb0 槽（vtbl 0x6f993ba4 第 3 槽），RTTI=.?AVCReplayPanel@@ ⇒ 第二置位来源=CReplayPanel 分派  refs=['0x6f993bb0'] cls=.?AVCReplayPanel@@
+[PASS] D12 置位站甲 0x6f392270 静态不可达（零 E8/E9、零 dword 引用）⇒ 该 out-of-line 副本未接线；不得据此断言第三来源  refs=0
+[PASS] D13 分治钉：帧头 +0x23c（movss @0x6f3684af / 清零 @0x6f3684ce）与门 +0x38c 是两条通道，不并入世界帧门  read=f30f108e3c020000 clear=c7863c02000000000000
+[PASS] D14 同偏移写站普查：全镜像「mov dword [reg+0x38c],imm」共 46 处，世界帧窗口 4 处=[('0x6f35f35d', 0), ('0x6f369123', 0), ('0x6f39227c', 1), ('0x6f3a737e', 1)]，其余 42 处属他类（不并入）  same=46 frame=4
+# Part E: terrain_normal.rs 可复用原语与适用限制（只读源码，不改 crates/）
+[PASS] E1 产品已有可复用原语：full_z_at,CONST_LAYER_ADDENDUM,cliff_corner_addendum,corner_s_type,'H' 门=第三参（缺=无）  miss=[]
+[PASS] E2 适用限制（evidence 契约）：full_z_at 把 bit0 恒置（引擎 mask=7 语义）、bit2 仅空集形态；非空层容器的 [container+4]+[+8] 生产方静态未定，需运行期读 [ctx+0x790]+4/+0x1c
+# 汇总 PASS=38 FAIL=0
