@@ -1,0 +1,138 @@
+SPLAT-DEFER-EV 探针（E-0300 增补十九，w44 第51轮，2026-12-09）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+== A 面② FUN_6f368e00：世界帧单位引用数组遍历（[wf+0x330] 第二读者） ==
+[PASS] A1 FUN_6f368e00 线性反汇编 19 条（INT3 前全函数）；实得 19 条
+[PASS] A1 钉 0x6f368e00 = 'push ebx'；实得 'push ebx'
+[PASS] A1 钉 0x6f368e07 = 'mov ebx, dword ptr [edi + 0x644]'；实得 'mov ebx, dword ptr [edi + 0x644]'
+[PASS] A1 钉 0x6f368e11 = 'mov eax, dword ptr [edi + 0x648]'；实得 'mov eax, dword ptr [edi + 0x648]'
+[PASS] A1 钉 0x6f368e17 = 'mov ecx, dword ptr [eax + esi*4]'；实得 'mov ecx, dword ptr [eax + esi*4]'
+[PASS] A1 钉 0x6f368e1a = 'mov eax, dword ptr [ecx]'；实得 'mov eax, dword ptr [ecx]'
+[PASS] A1 钉 0x6f368e1c = 'call dword ptr [eax + 0x104]'；实得 'call dword ptr [eax + 0x104]'
+[PASS] A1 钉 0x6f368e2a = 'ret'；实得 'ret'
+[PASS] A2 直达调用站恰 1＝0x6f3688ca（FUN_6f368480 站⑮）；实得 [('E8', '0x6f3688ca')]
+[PASS] A2 任意位 rel32 恰 1（同站 rel32 域）
+[PASS] A2 全镜像绝对 dword 引用 0（无虚表/指针表挂载）
+[PASS] A3 CUnit 主虚表 0x6fa4a704+0x104 = FUN_6f67fa20
+[PASS] A3 CUnit CHD 6fac2c6c 基类数组空（n=0）⇒ 全镜像唯一目标体；CHD n=0
+[PASS] A3 替身哨兵：孤立 ret 两枚（0x6f019a00/0x6f01bd70）
+[PASS] A4 空容器（cnt=0）：槽 65 零调用（返回值不写 eax，调用方不读）
+[PASS] A4 cnt=2：依序两调、ecx=元素、edx=调用方值透传；calls=[('0x10001140', '0x12345678'), ('0x10001150', '0x12345678')] el1=0x10001140 el2=0x10001150
+[PASS] A4 cnt=3＜容量：只走 cnt 个（数组尾不读）
+[PASS] A5 真 FUN_6f67fa20：可见性替身 0 ⇒ 早退 eax=0、vt+0xf0 恰 1 调；f0=1
+== B 面① FUN_6f7438d0：w3e v<11 tile 读体（合成流真装载器五版本档） ==
+[PASS] B1 FUN_6f7438d0 线性反汇编 143 条（INT3 前全函数）；实得 143
+[PASS] B1 钉 0x6f7438e0 = 'cmp esi, 0xa'；实得 'cmp esi, 0xa'
+[PASS] B1 钉 0x6f743902 = 'xor byte ptr [edi + 8], al'；实得 'xor byte ptr [edi + 8], al'
+[PASS] B1 钉 0x6f743935 = 'and al, 0x1f'；实得 'and al, 0x1f'
+[PASS] B1 钉 0x6f743939 = 'xor byte ptr [edi + 9], al'；实得 'xor byte ptr [edi + 9], al'
+[PASS] B1 钉 0x6f7439d7 = 'mov dword ptr [edi], esi'；实得 'mov dword ptr [edi], esi'
+[PASS] B1 钉 0x6f743a10 = 'mov byte ptr [edi + 0xa], cl'；实得 'mov byte ptr [edi + 0xa], cl'
+[PASS] B1 钉 0x6f743a1f = 'mov byte ptr [edi + 9], cl'；实得 'mov byte ptr [edi + 9], cl'
+[PASS] B1 钉 0x6f743a46 = 'mov word ptr [edi + 0xc], ax'；实得 'mov word ptr [edi + 0xc], ax'
+[PASS] B1 钉 0x6f743a85 = 'mov dword ptr [edi + 4], eax'；实得 'mov dword ptr [edi + 4], eax'
+[PASS] B1 钉 0x6f743a8e = 'ret 4'；实得 'ret 4'
+[PASS] B2 步长模型 ver=3 = 23B
+[PASS] B2 步长模型 ver=4 = 27B
+[PASS] B2 步长模型 ver=5 = 31B
+[PASS] B2 步长模型 ver=7 = 31B
+[PASS] B2 步长模型 ver=8 = 21B
+[PASS] B2 步长模型 ver=10 = 13B
+[PASS] B3 v3：装载器 eax=1、流恰读完；pos=100 body=100
+[PASS] B3 v3：角记录数 w×h
+[PASS] B3 v3：[+0xb4/+0xb8]=w-1/h-1
+[PASS] B4 v3：装载后 [terrain+0xf0] == n_ts（6）；实得 6
+[PASS] B5 v3：28B 记录逐字段 == 独立模型（含钳制/idx 打包）；不符 []
+[PASS] B3 v5：装载器 eax=1、流恰读完；pos=132 body=132
+[PASS] B3 v5：角记录数 w×h
+[PASS] B3 v5：[+0xb4/+0xb8]=w-1/h-1
+[PASS] B4 v5：装载后 [terrain+0xf0] == n_ts（6）；实得 6
+[PASS] B5 v5：28B 记录逐字段 == 独立模型（含钳制/idx 打包）；不符 []
+[PASS] B3 v8：装载器 eax=1、流恰读完；pos=92 body=92
+[PASS] B3 v8：角记录数 w×h
+[PASS] B3 v8：[+0xb4/+0xb8]=w-1/h-1
+[PASS] B4 v8：装载后 [terrain+0xf0] == n_ts（6）；实得 6
+[PASS] B5 v8：28B 记录逐字段 == 独立模型（含钳制/idx 打包）；不符 []
+[PASS] B3 v10：装载器 eax=1、流恰读完；pos=60 body=60
+[PASS] B3 v10：角记录数 w×h
+[PASS] B3 v10：[+0xb4/+0xb8]=w-1/h-1
+[PASS] B4 v10：装载后 [terrain+0xf0] == n_ts（6）；实得 6
+[PASS] B5 v10：28B 记录逐字段 == 独立模型（含钳制/idx 打包）；不符 []
+[PASS] B6 v3：nibble 全谱装载 eax=1
+[PASS] B6 v3：rec[8]=0xE0|(nib<6?nib:0)——[+0xf0]=6 钳制全谱；不符 []
+[PASS] B6 v5：nibble 全谱装载 eax=1
+[PASS] B6 v5：rec[8]=0xE0|(nib<6?nib:0)——[+0xf0]=6 钳制全谱；不符 []
+[PASS] B6 v8：nibble 全谱装载 eax=1
+[PASS] B6 v8：rec[8]=0xE0|(nib<6?nib:0)——[+0xf0]=6 钳制全谱；不符 []
+[PASS] B6 v10：nibble 全谱装载 eax=1
+[PASS] B6 v10：rec[8]=0xE0|(nib<6?nib:0)——[+0xf0]=6 钳制全谱；不符 []
+[PASS] B7 v10：rec[0xc] word＝流直读原值（位 0 可为 1；v11 五位或恒 0 对照）；实得 ['0x0', '0x1', '0xffff', '0x8040']
+[PASS] B8 v11 对照（BootyBay tile0 样本，E-0212 走查锚）：真式 rec[8]=0xE4、rec[0xc]=0xC0〔water bit14→0x80｜flag bit7→0x40〕、b9=0xC9、b10=0x16；实得 e4/000000c0/c9/16
+== C 面③ [terrain+0xf0]：写站双通道普查＋装载链静态半边＋E-0314 U-1 对账 ==
+[PASS] C1 钉 0x6f70bf6c = 'mov dword ptr [ebx + 0xf0], 0'（宿主 0x6f70be00）；实得 'mov dword ptr [ebx + 0xf0], 0'
+[PASS] C1 钉 0x6f713fe9 = 'mov dword ptr [edi + 4], eax'（宿主 0x6f713fa0）；实得 'mov dword ptr [edi + 4], eax'
+[PASS] C1 钉 0x6f713f0a = 'mov dword ptr [edi + 4], eax'（宿主 0x6f713e90）；实得 'mov dword ptr [edi + 4], eax'
+[PASS] C1 钉 0x6f71d432 = 'mov dword ptr [esi + 0xf0], 0'（宿主 0x6f71d3d0）；实得 'mov dword ptr [esi + 0xf0], 0'
+[PASS] C1 钉 0x6f76bb26 = 'mov dword ptr [ecx + 0xf0], eax'（宿主 0x6f76bb20）；实得 'mov dword ptr [ecx + 0xf0], eax'
+[PASS] C1 钉 0x6f76f263 = 'mov dword ptr [eax + 0xf0], esi'（宿主 0x6f76f250）；实得 'mov dword ptr [eax + 0xf0], esi'
+[PASS] C1 钉 0x6f74ab29 = 'mov dword ptr [esi + 0xf0], 0'（宿主 0x6f74a970）；实得 'mov dword ptr [esi + 0xf0], 0'
+[PASS] C2 通道一：地形带 disp==0xF0 的 mov 恰 21 处（读 16＋写 5）；mov=21 全部=41
+[PASS] C2 通道一：写形恰 5＝CTerrain 面 4（ctor/表拆/setter/异对象单例）＋CWorldObjects ctor 异对象；实得 ['0x6f70bf6c', '0x6f71d432', '0x6f74ab29', '0x6f76bb26', '0x6f76f263']
+[PASS] C2 setter FUN_6f76bb20 全镜像零引用（三形）——静态不可达
+[PASS] C2 FUN_6f76bb10＝[ecx+0x820]（回调槽 setter）与 [ecx+0xf0]（tileset 数 setter）孪生形；后者全镜像零引用
+[PASS] C3 通道二：.text 裸 disp32==0xF0 共 1444 处；实得 1444
+[PASS] C3 通道二：地形带 write-form 与通道一写站同集（互独立通道零出入）；band=['0x6f70bf6c', '0x6f71d432', '0x6f74ab29', '0x6f76bb26', '0x6f76f263']
+[PASS] C4 地形带 disp==0xEC lea 恰 1＝0x6f713fac（FUN_6f713fa0 取表头）
+[PASS] C4 FUN_6f713fa0：计数经 [ecx+0xec]+4 间接写（disp 0xF0 普查盲区的机理）
+[PASS] C5 头装载循环钉 0x6f7332c8 = 'cmp dword ptr [ebp + 0x10], 0'；实得 'cmp dword ptr [ebp + 0x10], 0'
+[PASS] C5 头装载循环钉 0x6f7332d2 = 'cmp dword ptr [esi + 0x1cc], 0'；实得 'cmp dword ptr [esi + 0x1cc], 0'
+[PASS] C5 头装载循环钉 0x6f7332e5 = 'call 0x6f7274a0'；实得 'call 0x6f7274a0'
+[PASS] C5 头装载循环钉 0x6f7332df = 'mov ecx, dword ptr [ebp - 0x218]'；实得 'mov ecx, dword ptr [ebp - 0x218]'
+[PASS] C5 头装载循环钉 0x6f733309 = 'call 0x6f713fa0'；实得 'call 0x6f713fa0'
+[PASS] C5 头装载循环钉 0x6f733395 = 'call 0x6f713e40'；实得 'call 0x6f713e40'
+[PASS] C6 FUN_6f73d020 尾角点重映射环钉 0x6f73d199 = 'call 0x6f71d3d0'；实得 'call 0x6f71d3d0'
+[PASS] C6 FUN_6f73d020 尾角点重映射环钉 0x6f73d1b8 = 'call 0x6f713e40'；实得 'call 0x6f713e40'
+[PASS] C6 FUN_6f73d020 尾角点重映射环钉 0x6f73d2c3 = 'cmp eax, dword ptr [edi + 0xf0]'；实得 'cmp eax, dword ptr [edi + 0xf0]'
+[PASS] C6 FUN_6f73d020 尾角点重映射环钉 0x6f73d2cb = 'and byte ptr [ecx + 8], 0xf0'；实得 'and byte ptr [ecx + 8], 0xf0'
+[PASS] C6 FUN_6f73d020 尾角点重映射环钉 0x6f73d29b = 'mov al, bl'；实得 'mov al, bl'
+[PASS] C7 CTerrain ctor 0x6f70c978 恰调 FUN_6f72f580（mgr+0xa0 权重表唯一填充站）；实得 'call 0x6f72f580'
+[PASS] C8 FUN_6f72f580 钉 0x6f72f593 = 'cmp dword ptr [ebx + 0xa4], 0x12'；实得 'cmp dword ptr [ebx + 0xa4], 0x12'
+[PASS] C8 FUN_6f72f580 钉 0x6f72f5d9 = 'mov dword ptr [esi + 4], 0x12'；实得 'mov dword ptr [esi + 4], 0x12'
+[PASS] C8 FUN_6f72f580 钉 0x6f72f5e3 = 'push 0x6f986298'；实得 'push 0x6f986298'
+[PASS] C8 FUN_6f72f580 钉 0x6f72f5f3 = 'mov eax, dword ptr [ebx + 0xa8]'；实得 'mov eax, dword ptr [ebx + 0xa8]'
+[PASS] C8 FUN_6f72f580 钉 0x6f72f606 = 'mov dword ptr [ecx + eax], edi'；实得 'mov dword ptr [ecx + eax], edi'
+[PASS] C8 FUN_6f72f580 钉 0x6f72f61e = 'mov dword ptr [esi + 4], eax'；实得 'mov dword ptr [esi + 4], eax'
+[PASS] C8 FUN_6f72f580 钉 0x6f72f611 = 'mov ecx, 0x6fa592cc'；实得 'mov ecx, 0x6fa592cc'
+[PASS] C9 TerrainArt\terrain.slk 在档（首中 War3Patch.mpq，50162B sha256 ea046ed80be44c98）
+[PASS] C9 Terrain.slk 数据行 177（E-0252 既档数）；实得 177
+[PASS] C9 字母计数 18 谱 == 引擎非自定义路径预期计数；不符 {}
+[PASS] C9 'L'=6/'I'=9/'W'=6（BootyBay/LostTemple/GnollWood 头 n_ts 6/9/6 对合）
+[PASS] C10 生效 UI\WorldEditData.txt＝War3Patch.mpq exact（48061B sha256 0c29dcfc…9a93a4）
+[PASS] C10 [TerrainCellRarity] 18 键值 == E-0314 U-1 权重表运行期内容；不符 {}
+[PASS] C10 权重和 570（注释「normalized by their sum」＝装载前原始值；引擎运行期再按 Σ 归一）＋键域 0..17
+== D 面④ byte13（rec+0xd＝word[rec+0xc] 高字节）位语义＋缺口腔证 ==
+[PASS] D1 钉 0x6f714fd9 = 'or word ptr [ebx + 0xc], ax'（宿主 0x6f714e20，位 0x8000）；实得 'or word ptr [ebx + 0xc], ax'
+[PASS] D1 钉 0x6f715081 = 'and word ptr [eax + ecx*4 + 0xc], bx'（宿主 0x6f714e20，位 0x7fff）；实得 'and word ptr [eax + ecx*4 + 0xc], bx'
+[PASS] D1 钉 0x6f71a062 = 'or word ptr [esi + 0xc], ax'（宿主 0x6f719fa0，位 0x0100）；实得 'or word ptr [esi + 0xc], ax'
+[PASS] D1 钉 0x6f71a06b = 'or word ptr [esi + 0xc], ax'（宿主 0x6f719fa0，位 0x0200）；实得 'or word ptr [esi + 0xc], ax'
+[PASS] D1 钉 0x6f71a07d = 'and word ptr [esi + 0xc], ax'（宿主 0x6f719fa0，位 0xfeff）；实得 'and word ptr [esi + 0xc], ax'
+[PASS] D1 钉 0x6f71a086 = 'or word ptr [esi + 0xc], ax'（宿主 0x6f719fa0，位 0x0200）；实得 'or word ptr [esi + 0xc], ax'
+[PASS] D1 钉 0x6f72d38a = 'or word ptr [ebx + 0xc], ax'（宿主 0x6f72d1d0，位 0x0400）；实得 'or word ptr [ebx + 0xc], ax'
+[PASS] D1 钉 0x6f72d393 = 'or word ptr [ebx + 0xc], ax'（宿主 0x6f72d1d0，位 0x0800）；实得 'or word ptr [ebx + 0xc], ax'
+[PASS] D1 钉 0x6f72d3a6 = 'and word ptr [ebx + 0xc], ax'（宿主 0x6f72d1d0，位 0xfbff）；实得 'and word ptr [ebx + 0xc], ax'
+[PASS] D1 钉 0x6f72d3af = 'or word ptr [ebx + 0xc], ax'（宿主 0x6f72d1d0，位 0x0800）；实得 'or word ptr [ebx + 0xc], ax'
+[PASS] D2 通道一：byte13 十写站全部在 word [reg+0xc] or/and 全集中；全集 26 处：[('0x6f714fd9', 'or word ptr [ebx + 0xc], ax'), ('0x6f715081', 'and word ptr [eax + ecx*4 + 0xc], bx'), ('0x6f71a062', 'or word ptr [esi + 0xc], ax'), ('0x6f71a06b', 'or word ptr [esi + 0xc], ax'), ('0x6f71a07d', 'and word ptr [esi + 0xc], ax'), ('0x6f71a086', 'or word ptr [esi + 0xc], ax'), ('0x6f720492', 'or word ptr [edi + edx + 0xc], 0x40'), ('0x6f720523', 'or word ptr [esi + 0xc], 0x10'), ('0x6f729537', 'or word ptr [ebx + eax + 0xc], 0x10'), ('0x6f729544', 'and word ptr [ebx + eax + 0xc], cx'), ('0x6f72d38a', 'or word ptr [ebx + 0xc], ax'), ('0x6f72d393', 'or word ptr [ebx + 0xc], ax'), ('0x6f72d3a6', 'and word ptr [ebx + 0xc], ax'), ('0x6f72d3af', 'or word ptr [ebx + 0xc], ax'), ('0x6f72fa04', 'and word ptr [ecx + edx*4 + 0xc], bx'), ('0x6f72fa10', 'or word ptr [ecx + edx*4 + 0xc], bx'), ('0x6f73daeb', 'and word ptr [eax + ecx*4 + 0xc], si'), ('0x6f73db0d', 'and word ptr [eax + ecx*4 + 0xc], si'), ('0x6f73db2d', 'and word ptr [eax + ecx*4 + 0xc], si'), ('0x6f73db4e', 'and word ptr [eax + ecx*4 + 0xc], si'), ('0x6f73f3f2', 'or word ptr [ecx + edx*4 + 0xc], 8'), ('0x6f743865', 'or word ptr [esi + 0xc], ax'), ('0x6f743886', 'or word ptr [esi + 0xc], 2'), ('0x6f743890', 'or word ptr [esi + 0xc], 4'), ('0x6f74389a', 'or word ptr [esi + 0xc], 0x10'), ('0x6f7438a3', 'or word ptr [esi + 0xc], 0x40')]
+[PASS] D2 通道一：立即数形 or/and 全部落 byte12 位域（0x02..0x40）——byte13 位无一立即数形写站；立即数集=['0x10', '0x40']
+[PASS] D2 byte13 站宿主全部 ∈ 角记录带五体（装载器主循环/两读体/可建判定/cliff 判定/笔刷）
+[PASS] D3 通道二：地形带非栈帧 [reg+0xd] 位移写站 0（byte13 无独立字节写站；[ebp+0xd] 栈槽两处不计）；实得 []
+D4 位图：bit0=0x100 可建造位（FUN_6f719fa0：tile buildable＋邻格复核 6f72e430/6f72e320）
+D4 位图：bit1=0x200 可建造判定缓存有效（写读同体 0x6f719fd0..0x6f719fe2；装载旗==0 才写）
+D4 位图：bit2=0x400 cliff 角型判定缓存值（FUN_6f72d1d0＝四邻格 cliff 层 min/max→本格==max，E-0300 既档对合）
+D4 位图：bit3=0x800 cliff 判定缓存有效（同体；E-0300 行 2322 bit10/bit11 读法＝本表 bit2/bit3）
+D4 位图：bit4..6=0x1000/0x2000/0x4000 零写站（通道一 word+0xc 全集 26 站：立即数形全落 byte12 位域、寄存器形宿主除角记录五体十站外均属他结构带）
+D4 位图：word+0xc 全集中宿主 0x6f720470/0x6f7204c0/0x6f729260/0x6f72f980/0x6f73d9f0/0x6f73f350 不属角记录带（他结构 word+0xc 字段，不归 byte13 面）
+D4 位图：bit7=0x8000 笔刷去重位（FUN_6f714e20 编辑器笔刷带：刷前测/处理后置/矩形收尾 0x7fff 全清）
+D4 对账：E-0314 Q1 rec+0xc 旗域（bit0 边界/bit2 过渡脏/0x40 NOTH）全落 byte12——与 byte13 位图互补不冲突
+D4 对账：E-0298 无 rec+0xc 高字节旗域条目（全文检索零命中）——本面补齐该缺口
+D4 对账：byte12 位域两版不同源——v11＝五位或恒 0（增补十八 §D）；v10＝流 word 直读（B7）
+== 汇总 ==
+PASS=136 FAIL=0
