@@ -32,6 +32,28 @@ impl TickExecCore {
         &mut self.unit_attrs
     }
 
+    /// 安装真实 SLK `init 块` 类型表（E-0336 增补（UANIM-EV6）面⑤ C-EV6-5；消费注记五
+    /// 沿留⑤接线，2026-12-09 UNIT-ATTR-AEGM-W）：宿主供给面（先例
+    /// `install_hero_misc`），幂等覆盖。安装后 [`Self::mark_creation_station`] 与
+    /// [`Self::mark_direct_birth_station`] 登记载荷即按单位型别填充 SLK 真值
+    /// （未命中类型表退 `0`/`0.0f`＝F5-3/E4-1；未安装退缺省零＝EV6 前现状保守形）。
+    /// 供给站=`WorldEntryChain::assemble_prelude` 库侧输入站（与运动链速度表同站，
+    /// 不新增供给阶段）；会话对象档 `.w3u` 对五列的单图覆写按 init_slk 模块头契约
+    /// 留上层显式条目录入（[`crate::world_runtime::unit_anim::init_slk::UnitInitTable::insert`]）。
+    pub fn install_unit_init_table(
+        &mut self,
+        table: crate::world_runtime::unit_anim::init_slk::UnitInitTable,
+    ) {
+        self.unit_init_table = Some(table);
+    }
+
+    /// 已安装的 SLK `init 块` 类型表只读视图（`None`＝宿主未供给）。
+    pub fn unit_init_table(
+        &self,
+    ) -> Option<&crate::world_runtime::unit_anim::init_slk::UnitInitTable> {
+        self.unit_init_table.as_ref()
+    }
+
     /// 镜头与战争迷雾域只读视图（E-0323 C1–C5）。
     pub fn camera_fog(&self) -> &crate::world_runtime::camera_fog::CameraFogState {
         &self.camera_fog

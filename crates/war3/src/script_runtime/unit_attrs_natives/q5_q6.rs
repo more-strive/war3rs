@@ -805,11 +805,15 @@ pub(super) fn dispatch_q6(
                 y,
                 facing_rad,
             );
-            // E-0336 增补（UANIM-EV6）面② C-EV6-2：`RestoreUnit` 经 `0x6f227d20@0x6f227d92` 直调
-            // 共享建单位体 `FUN_6f65a140`（无 `FUN_6f630f20` 包装、无尾站 `vt[0x8c](4,0,0)`），**严禁**
-            // 调 `core.mark_creation_station(h)` 复用 `create_station`；呈现侧按无尾站
-            // `unit_anim::present::DirectBirthStandPending`（只跑 `request_birth_stand(&media, true)`）承载。
+            // E-0336 增补（UANIM-EV6）面② C-EV6-2＋消费注记五沿留⑤接线（R209，2026-12-09）：
+            // `RestoreUnit` 经 `0x6f227d20@0x6f227d92` 直调共享建单位体 `FUN_6f65a140`
+            // （无 `FUN_6f630f20` 包装、无尾站 `vt[0x8c](4,0,0)`），**严禁**
+            // 调 `core.mark_creation_station(h)` 复用 `create_station`；登记进直调无尾站
+            // 并行队列（`UnitAttrState::direct_birth_stand_pending`，载荷自 SLK 类型表
+            // 填充），呈现宿主 `take_requests` 消费后只跑 `request_birth_stand(&media, true)`
+            // （保持深 2、首帧 birth(0)＝E3-2 真字节）。
             let h = core.create_unit_world_crate(Some(slot), stored_type, x, y, facing_rad);
+            core.mark_direct_birth_station(h);
             Some(Ok(handle_slot(h)))
         }
         "PlaceRandomUnit" => {

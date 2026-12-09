@@ -75,6 +75,7 @@ impl WorldEntryChain {
             selection: crate::world_state::SelectionModel::default(),
             script: None,
             ai_script_source: None,
+            unit_init_table_supply: None,
             script_ticks: Vec::new(),
             chain_routes: Vec::new(),
             in_game_0610: 0,
@@ -164,6 +165,12 @@ impl WorldEntryChain {
                 .set_source(Box::new(SharedAiScriptSource(std::sync::Arc::clone(
                     source,
                 ))));
+        }
+        // 真实 SLK `init 块` 类型表供给面（E-0336 增补（UANIM-EV6）面⑤ C-EV6-5；沿留⑤
+        // 接线，2026-12-09 UNIT-ATTR-AEGM-W）：链级供给随车道装入/重装自动绑定
+        // （`ai_script_source` 同形——生产站序 assemble_prelude 先于 install_script_lane）。
+        if let Some(table) = &self.unit_init_table_supply {
+            domain.core.install_unit_init_table(table.clone());
         }
         // 世界活跃门（E-0330 增补二 §3.3）：本车道执行域在世界建成后才推进，
         // `[0x6fbe4238]∧[+0x3e0]!=0` 恒真——线程定时事件可投递。

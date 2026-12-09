@@ -671,6 +671,15 @@ pub struct UnitAttrState {
     pub ctx_handles: BTreeMap<i32, i32>,
     /// 出生→站立待施加登记（E-0336 增补（一）创建站→呈现宿主桥；句柄升序——取走即清）。
     pub birth_stand_pending: BTreeMap<i32, UnitBirthStandPending>,
+    /// 直调共享建单位体（无尾站）出生→站立待施加登记（E-0336 增补（UANIM-EV6）面②
+    /// C-EV6-2＋消费注记五沿留⑤接线，2026-12-09 UNIT-ATTR-AEGM-W）：与
+    /// [`Self::birth_stand_pending`] 分立的**并行生命周期队列**（先例＝消费注记二
+    /// 「并列生命周期请求队列，非 AnimRequest 族」）——`RestoreUnit`
+    /// （`0x6f227d20@0x6f227d92` 直调 `FUN_6f65a140`，无 `FUN_6f630f20` 包装、无尾站
+    /// `vt[0x8c](4,0,0)`）等无尾站路径专用。呈现宿主按 `request_birth_stand(&media, true)`
+    /// 施加（保持深 2、首帧 `birth(0)`＝E3-2 真字节），**绝不**并入包装路径
+    /// `create_station`。句柄升序——取走即清。
+    pub direct_birth_stand_pending: BTreeMap<i32, UnitBirthStandPending>,
     /// 可选调用轨迹记录（默认关闭，开启后逐调用记录供 T01–T27 检验）。
     pub trace: Option<UnitKernelTrace>,
 }
@@ -695,6 +704,7 @@ impl UnitAttrState {
             ctx_stacks: BTreeMap::new(),
             ctx_handles: BTreeMap::new(),
             birth_stand_pending: BTreeMap::new(),
+            direct_birth_stand_pending: BTreeMap::new(),
             trace: None,
         }
     }
@@ -883,6 +893,20 @@ impl UnitAttrState {
     /// 取走全部出生→站立待施加登记（句柄升序；取走即清——呈现宿主取用口）。
     pub fn take_birth_stand_pending(&mut self) -> Vec<(i32, UnitBirthStandPending)> {
         std::mem::take(&mut self.birth_stand_pending)
+            .into_iter()
+            .collect()
+    }
+
+    /// 直调无尾站出生→站立登记（E-0336 增补（UANIM-EV6）面② C-EV6-2＋消费注记五沿留⑤
+    /// 接线；登记站＝`TickExecCore::mark_direct_birth_station`——`RestoreUnit` 等直调
+    /// `FUN_6f65a140` 无尾站路径）。同句柄重登记以最新载荷覆盖。
+    pub fn mark_direct_birth_stand_pending(&mut self, unit: i32, pending: UnitBirthStandPending) {
+        self.direct_birth_stand_pending.insert(unit, pending);
+    }
+
+    /// 取走全部直调无尾站登记（句柄升序；取走即清——呈现宿主取用口）。
+    pub fn take_direct_birth_stand_pending(&mut self) -> Vec<(i32, UnitBirthStandPending)> {
+        std::mem::take(&mut self.direct_birth_stand_pending)
             .into_iter()
             .collect()
     }

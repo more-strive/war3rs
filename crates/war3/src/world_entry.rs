@@ -735,6 +735,13 @@ pub struct WorldEntryChain {
     /// AI 三文件编译单元供给面（E-0330 G12；宿主按 E-0130 生效覆盖序装入，
     /// 脚本车道重装时自动绑定到新执行域 `ai_drive`，不随旧域重置而丢失）。
     ai_script_source: Option<std::sync::Arc<dyn AiScriptUnitSource + Send + Sync>>,
+    /// 真实 SLK `init 块` 类型表供给面（E-0336 增补（UANIM-EV6）面⑤ C-EV6-5；消费注记五
+    /// 沿留⑤接线，2026-12-09 UNIT-ATTR-AEGM-W）：`assemble_prelude` 库侧输入站构造装入
+    /// （[`Self::install_unit_init_table`]），脚本车道在场即刻绑定、重装时自动绑定到新
+    /// 执行域（先例=`ai_script_source`），不随旧域重置而丢失。`None`=未供给（登记载荷
+    /// 退缺省零）。会话对象档 `.w3u` 对五列的单图覆写按 init_slk 模块头契约留上层
+    /// 显式条目录入。
+    unit_init_table_supply: Option<crate::world_runtime::unit_anim::init_slk::UnitInitTable>,
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
     script_ticks: Vec<TickExecReport>,
     /// 记录流站路由审计（帧尾逐事件落档，保序累计）。
@@ -881,12 +888,37 @@ impl WorldEntryChain {
     /// 单位，[`crate::world_prelude::EntitySnapshot::is_operational_units`]）。
     ///
     /// 同一站兼运动链装配期挂接的速度源供给（对象库→`umvs` 速度表，经
-    /// [`Self::install_unit_object_db`]）：库侧输入在此交给链，运动链接线随之
-    /// 就位——不新增供给阶段。
+    /// [`Self::install_unit_object_db`]）与 SLK `init 块` 类型表供给
+    /// （[`Self::install_unit_init_table`]，E-0336 EV6 面⑤ C-EV6-5 沿留⑤接线）：
+    /// 库侧输入在此交给链，运动链/创建站载荷真值随之就位——不新增供给阶段。
     pub fn assemble_prelude(&mut self, db: &UnitObjDb, families: &DooFamilyBands) -> &WorldPrelude {
         self.install_unit_object_db(db);
+        self.install_unit_init_table(
+            crate::world_runtime::unit_anim::init_slk::UnitInitTable::from_objdb(db),
+        );
         self.prelude = Some(crate::world_prelude::assemble(&self.session, db, families));
         self.prelude.as_ref().expect("刚装配")
+    }
+
+    /// 安装真实 SLK `init 块` 类型表供给面（E-0336 增补（UANIM-EV6）面⑤ C-EV6-5；消费注记五
+    /// 沿留⑤接线，2026-12-09 UNIT-ATTR-AEGM-W）：幂等覆盖——车道在场即刻绑定到当前执行域，
+    /// 未在场存链级待 [`Self::install_script_lane`] 自动装入（不随旧域重置丢失，
+    /// `ai_script_source` 先例）。
+    pub fn install_unit_init_table(
+        &mut self,
+        table: crate::world_runtime::unit_anim::init_slk::UnitInitTable,
+    ) {
+        if let Some(lane) = self.script.as_mut() {
+            lane.domain.core.install_unit_init_table(table.clone());
+        }
+        self.unit_init_table_supply = Some(table);
+    }
+
+    /// 已安装的 SLK `init 块` 类型表只读视图（链级供给面；`None`=未供给）。
+    pub fn unit_init_table(
+        &self,
+    ) -> Option<&crate::world_runtime::unit_anim::init_slk::UnitInitTable> {
+        self.unit_init_table_supply.as_ref()
     }
 
     /// 前置快照（None=未装配）。

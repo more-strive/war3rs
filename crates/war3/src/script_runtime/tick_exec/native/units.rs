@@ -186,17 +186,19 @@ impl TickExecCore {
     /// 3. `0x6f1ddaeb` ∈ `FUN_6f1ddab0`（`CreateCorpse`，包装后立即转尸体——归死亡/造尸域）；
     /// 4. `0x6f2229ef` ∈ `FUN_6f222910`（`PlaceRandomUnit` 池抽取体）。
     ///
-    /// 以上产品入口（除 `CreateCorpse` 归死亡/造尸域外）成功后同调本单点；呈现宿主消费时结合
-    /// [`crate::world_runtime::unit_anim::init_slk::UnitInitTable`] 填充真实 SLK `init 块`
+    /// 以上产品入口（除 `CreateCorpse` 归死亡/造尸域外）成功后同调本单点；登记载荷自
+    /// [`crate::world_runtime::unit_anim::init_slk::UnitInitTable`]（[`Self::install_unit_init_table`]
+    /// 宿主供给；沿留⑤接线后 `TickExecCore` 直接持有）按单位型别填充真实 SLK `init 块`
     /// （`UnitData.slk` `movetp`＋`UnitUI.slk` `walk`/`run`/`scaleBull`，仅 `unit_id` 未命中类型表时
-    /// 退 `0`/`0.0f`——彻底退役 R124/R141 缺省零/帧栈残留近似）再跑 `create_station`（出生→站立两站＋
-    /// 尾站 `vt[0x8c](4,0,0)` 截队至深 1 `[stand]`）。
+    /// 退 `0`/`0.0f`——F5-3/E4-1；**表未安装退缺省零**＝EV6 前现状保守形，不回退既有契约）。
+    /// 呈现宿主消费后再跑 `create_station`（出生→站立两站＋尾站 `vt[0x8c](4,0,0)` 截队至深 1
+    /// `[stand]`）。
     ///
     /// **无尾站分流（勘正旧注记把 ByName/PlaceRandomUnit/CreateBlightedGoldmine 归入无尾站的误述）**：
     /// `FUN_6f65a140` 全镜像恰 31 E8 站（31/31 CFG 定界闭合），其余 30 站中 0 站带无条件 `(4,0,0)`
     /// （唯二异形后继＝`[10]` `'Aegm'` 条件 `(4,0,1)` 与 `[22]` `CAbilityExhume` 腐朽 `(2,0x200,1)`）；
     /// 真正直调共享体无尾站的 JASS 创建 native 为 **`RestoreUnit`**（`0x6f227d20@0x6f227d92`），
-    /// 不得调本函数，由呈现侧 [`crate::world_runtime::unit_anim::present::DirectBirthStandPending`] 承载。
+    /// 不得调本函数，走 [`Self::mark_direct_birth_station`] 直调无尾站登记。
     ///
     /// 零请求断言面（证据）：`h==0`＝共享体返 0（包装空路径 `je 0x6f630f57` 不投尾站）或串/位置/玩家/池门
     /// 拒（`FUN_6f1c2870`／`FUN_6f1d0010`／`FUN_6f1d03d0`）不建单位 ⇒ **不登记、零新增请求**。
@@ -204,10 +206,40 @@ impl TickExecCore {
         if h == 0 {
             return;
         }
-        self.unit_attrs.mark_birth_stand_pending(
-            h,
-            crate::world_runtime::unit_attrs::UnitBirthStandPending::default(),
-        );
+        let pending = match self.units.get(&h).map(|rec| rec.unit_id as u32) {
+            Some(unit_id) => self
+                .unit_init_table
+                .as_ref()
+                .map(|table| table.birth_stand_pending_for(unit_id))
+                .unwrap_or_default(),
+            None => crate::world_runtime::unit_attrs::UnitBirthStandPending::default(),
+        };
+        self.unit_attrs.mark_birth_stand_pending(h, pending);
+    }
+
+    /// 直调无尾站创建站登记单点（E-0336 增补（UANIM-EV6）面② C-EV6-2＋消费注记五沿留⑤
+    /// 接线，2026-12-09 UNIT-ATTR-AEGM-W）：`RestoreUnit`（`0x6f227d20@0x6f227d92` 直调共享建
+    /// 单位体 `FUN_6f65a140`，无 `FUN_6f630f20` 包装、无尾站 `vt[0x8c](4,0,0)`）专用——登记进
+    /// [`crate::world_runtime::unit_attrs::UnitAttrState::direct_birth_stand_pending`] 并行队列
+    /// （与包装路径 `birth_stand_pending` 分立），呈现宿主
+    /// [`crate::world_runtime::unit_anim::present::UnitAnimHost::take_requests`] 消费后按
+    /// `request_birth_stand(&media, true)` 施加（保持深 2 `[(0x200,0,[0]),(0,4,[4])]`、首帧
+    /// `birth(0)`＝E3-2 真字节），**绝不**并入 `create_station`。载荷口径同
+    /// [`Self::mark_creation_station`]（SLK 类型表按型别填真值；缺表/未命中退缺省零）。
+    /// `h==0`＝共享体空路径返 0 ⇒ 不登记。
+    pub(crate) fn mark_direct_birth_station(&mut self, h: i32) {
+        if h == 0 {
+            return;
+        }
+        let pending = match self.units.get(&h).map(|rec| rec.unit_id as u32) {
+            Some(unit_id) => self
+                .unit_init_table
+                .as_ref()
+                .map(|table| table.birth_stand_pending_for(unit_id))
+                .unwrap_or_default(),
+            None => crate::world_runtime::unit_attrs::UnitBirthStandPending::default(),
+        };
+        self.unit_attrs.mark_direct_birth_stand_pending(h, pending);
     }
 
     /// 以真实 SLK 类型表 [`crate::world_runtime::unit_anim::init_slk::UnitInitTable`] 填充 `init 块` 后登记

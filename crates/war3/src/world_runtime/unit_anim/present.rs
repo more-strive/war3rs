@@ -10,8 +10,11 @@
 //!     [`UnitAttrState::birth_stand_pending`] 登记创建站，[`UnitAnimHost::take_requests`] 消费后施加
 //!     SLK 初始化写入（[`UnitInitTable`]，未命中类型表才退 `0`/`0.0f`）＋[`UnitAnim::create_station`]
 //!     （出生→站立链＋尾站 `vt[0x8c](4,0,0)` 截队至深 1 `[stand]`，首帧选 `stand(4)`）；
-//!   - **直调 `FUN_6f65a140` 无尾站组（`RestoreUnit` 等 28 站）**：不得复用 `create_station`，经
-//!     [`UnitAnimHost::mark_direct_birth_stand`]（载荷 [`DirectBirthStandPending`]）施加 SLK 初始化写入
+//!   - **直调 `FUN_6f65a140` 无尾站组（`RestoreUnit` 等 28 站）**：不得复用 `create_station`，
+//!     脚本侧登记 [`UnitAttrState::direct_birth_stand_pending`] 并行队列（消费注记五沿留⑤
+//!     接线，2026-12-09 UNIT-ATTR-AEGM-W；登记站=`TickExecCore::mark_direct_birth_station`），
+//!     [`UnitAnimHost::take_requests`] 消费（或经 [`UnitAnimHost::mark_direct_birth_stand`] 载荷
+//!     [`DirectBirthStandPending`] 显式登记）后施加 SLK 初始化写入
 //!     ＋[`UnitAnim::request_birth_stand`]`(&media, true)`（保持深 2 `[(0x200,0,[0]),(0,4,[4])]`，首帧选 `birth(0)`）。
 //! - **边界事件消费站**：[`UnitAttrState::take_anim_requests`] 取走 `AnimRequest` 一族，按既定桥映射施加
 //!   （按索引→`request_index`；经 CUnit 槽重发→`set_tags`＋`slot_8c`；共核直交→`request_ids`）；
@@ -452,6 +455,31 @@ impl UnitAnimHost {
                 }
                 None => {
                     self.birth_stand_deferred.insert(h, pending);
+                }
+            }
+        }
+        // 直调无尾站并行队列（E-0336 EV6 C-EV6-2＋消费注记五沿留⑤接线）：与包装队列
+        // 分立消费——按 `BirthStandKind::DirectNoTrailingStand` 施加（无尾站 `(4,0,0)`），
+        // 暂存走 `direct_birth_stand_deferred`；其余三路判定与包装队列同形。
+        for (h, pending) in attrs.take_direct_birth_stand_pending() {
+            let direct = DirectBirthStandPending::from_init(pending.init);
+            match self.instances.get_mut(&h) {
+                Some(inst) if !inst.birth_stand_applied => {
+                    let src = resolve_side_init(
+                        direct.init,
+                        h,
+                        self.init_table.as_ref(),
+                        &self.unit_types,
+                    );
+                    apply_birth_stand_kind(inst, &src, BirthStandKind::DirectNoTrailingStand);
+                    self.counts.birth_stand_applied += 1;
+                }
+                Some(_) => {}
+                None if self.live.get(&h) == Some(&Live::Medialess) => {
+                    self.counts.birth_stand_dropped += 1;
+                }
+                None => {
+                    self.direct_birth_stand_deferred.insert(h, direct);
                 }
             }
         }

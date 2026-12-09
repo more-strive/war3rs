@@ -577,6 +577,15 @@ pub struct TickExecCore {
     // ===== E-0318 单位状态与属性 140 native 域（U1–U8；2026-12-02 U2-W） =====
     /// 域聚合根（CUnit 扩展字段面＋型别数据面＋商店/单位池＋事件泵＋边界事件流）。
     pub(crate) unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState,
+    /// 真实 SLK `init 块` 类型表（E-0336 增补（UANIM-EV6）面⑤ C-EV6-5；消费注记五沿留⑤
+    /// 接线，2026-12-09 UNIT-ATTR-AEGM-W）：`TickExecCore` 直接持有——创建站
+    /// （[`Self::mark_creation_station`]）与直调无尾站（[`Self::mark_direct_birth_station`]）
+    /// 登记时按单位型别填充 SLK 真值（`UnitData.slk` `movetp`＋`UnitUI.slk`
+    /// `walk`/`run`/`scaleBull`＋K5 门 `spd`），仅 `unit_id` 未命中类型表时退
+    /// `0`/`0.0f`（F5-3/E4-1）。`None`＝宿主未供给（登记载荷退缺省零＝EV6 前现状）。
+    /// 安装面＝[`Self::install_unit_init_table`]（供给站=`WorldEntryChain::assemble_prelude`
+    /// 库侧输入站，先例=运动链速度表 `install_unit_object_db`）。
+    unit_init_table: Option<crate::world_runtime::unit_anim::init_slk::UnitInitTable>,
     // ===== E-0323 镜头 37 ＋ 战争迷雾/可见性 24 ＝ 61 native 域（C1–C5；2026-12-03 C2-W） =====
     /// 域聚合根（CCameraWar3＋CCameraSetup＋CFogOfWarMap＋CFogModifier＋场景雾＋战役按钮）。
     pub(crate) camera_fog: crate::world_runtime::camera_fog::CameraFogState,
@@ -769,6 +778,7 @@ impl TickExecCore {
             fx_env: crate::world_runtime::fx_env::FxEnvState::new(),
             cache_hashtable: crate::world_runtime::cache_hashtable::CacheHashtableState::new(),
             unit_attrs: crate::world_runtime::unit_attrs::UnitAttrState::new(),
+            unit_init_table: None,
             camera_fog: crate::world_runtime::camera_fog::CameraFogState::new(),
             doodad_audio: crate::world_runtime::doodad_audio::DoodadAudioState::new(),
             player_trig_geom: crate::world_runtime::player_trig_geom::PlayerTrigGeomState::new(),
