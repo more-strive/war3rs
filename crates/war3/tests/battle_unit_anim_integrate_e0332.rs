@@ -1364,6 +1364,7 @@ fn shot(
         draws,
         view_proj,
         anim_ms,
+        particles: None,
     };
     let frame = RenderFrame {
         terrain: TerrainLayer::None,
@@ -2066,6 +2067,7 @@ fn scene_shot(
         draws,
         view_proj,
         anim_ms,
+        particles: None,
     };
     let frame = RenderFrame {
         terrain: TerrainLayer::None,

@@ -68,6 +68,11 @@ Options:
   --prefs-store <s>  registry | memory (default registry). Preference
                      persistence backend for the menu phase (memory =
                      test harness: no real-registry side effects)
+  --particles-applied <n>  explicit applied Particles preference (0xb) for the
+                     direct-to-match entry: n=0|1|2 => 0.25/0.50/0.90 density
+                     (others => 1.0); ABSENT = never applied (power-on 1.0f).
+                     This is an applied-event input, NOT a persisted pref read
+                     (E-0326 增补二 事实⑪; init batch phase 沿留⑥)
   -h | --help        this help
 
 Exit codes: 0 ok/exit; 2 usage; 3 install-root; 4 map/load; 5 gpu; 6 jass;
@@ -101,6 +106,8 @@ pub(super) struct Args {
     pub(super) timer_clock: bool,
     /// 偏好持久化后端（memory=测试承载门；缺省 registry=原版行为）。
     pub(super) prefs_store_memory: bool,
+    /// 直进对局的显式已应用 `particles`（0xb）档；None=从未应用（上电 `1.0f`）。
+    pub(super) particles_applied: Option<i32>,
 }
 
 impl Default for Args {
@@ -124,6 +131,7 @@ impl Default for Args {
             sw_window: false,
             timer_clock: false,
             prefs_store_memory: false,
+            particles_applied: None,
         }
     }
 }
@@ -233,6 +241,13 @@ fn parse_args_from(argv: Vec<String>) -> Result<Args, i32> {
             },
             "--fullscreen" => args.sw_fullscreen = true,
             "--window" => args.sw_window = true,
+            "--particles-applied" => match value().and_then(|v| v.trim().parse::<i32>().ok()) {
+                Some(n) => args.particles_applied = Some(n),
+                None => {
+                    eprintln!("ARG-ERROR: --particles-applied needs an integer\n\n{USAGE}");
+                    return Err(EXIT_USAGE);
+                }
+            },
             "--prefs-store" => match value().as_deref() {
                 Some("registry") => args.prefs_store_memory = false,
                 Some("memory") => args.prefs_store_memory = true,

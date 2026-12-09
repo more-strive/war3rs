@@ -1060,6 +1060,7 @@ fn empty_frame_clear_only() {
             hud_quads: 0,
             anim_applied: None,
             world_model_instances: 0,
+            world_particle_batches: 0,
             splat_stations: Vec::new(),
             splat_draws: Vec::new(),
             splat_skips: Vec::new(),

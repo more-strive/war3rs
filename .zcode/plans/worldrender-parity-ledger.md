@@ -1397,3 +1397,16 @@ docs/TRACKS.md TR-RENDER 三处+台账索引行、evidence/jobs·raw·summaries�
   - ⑥ **勘误候选两笔**（归属窗核定）：E-0235 aq 事实㉙「case5=ATCH／PRE2 落 default」→case5=PRE2（跳表索引→地址映射本身正确，kind 语义标注错）；E-0175 E1「FUN_6f028c880」→`FUN_6f28c880`（0x6f028c880 未映射）。
 - **验证**：`evidence/parsers/probe_e0326w_pre2_host.py`（sha256 `d47941e790ce3c3df1e70b1981c7bcbcae33436413a9a9fd00d3dfdad8b43077`）**167/167 PASS**，摘要 `evidence/summaries/e0326w-pre2-host.txt`（入库形 sha256 `cc454337…1ece2`；双跑 stdout 同哈希 `fefb621b…d6154c`）；`evidence_index_format` 登记后实跑（见任务记录）。零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读。
 - **沿留/下一窗入口**：**E-0326 未决② 证据半边闭合**，接口表（每实体输入/每模型共享资源及寿命/已应用偏好输入/失配边界七面）交写码窗——`WorldModelsGpu::build` 接 PRE2＋`game_client` 施加站。新沿留：④ db20 kind 字节（节点 `+0xb0`）写站；⑤ 渲染对象销毁/池回收站与 init 克隆 vs 更新重建两写站时序；⑥ dt 生产方（`[ctx0+0x9c]+idx*0x8c+0x88` 写站）与 `FUN_6f05df90` 注册带体级；⑦ PRE2 纹理源精确施加站。零新 E-ID（增补二落 E-0326）。任务记录＝`.zcode/plans/worldrender-pre2-host-ev-20261209.md`。
+
+### w44 第㊲轮（2026-12-09）＝PRE2-HOST-W 纯消费写码：对局世界模型每实体 PRE2 宿主＋已应用偏好落码（消费 e0326 增补二事实⑧–⑪/写码窗接口表×增补一⑥⑦；文件面＝`render/particle2_host.rs` 新＋`render/particle2.rs`＋`render/model3d/particles.rs`＋`render/world_scene.rs`＋`render/frame3d.rs`＋`render/mod.rs`＋`prefs/apply.rs`＋`bin/game_client/{cli,windowed,headless}.rs`＋tests 新一件/机械补六件；零 REA job／零 War3.exe）
+
+- **接手面**：增补二接口表七面（每实体输入／每模型共享资源及寿命／已应用偏好输入／失配边界）落 `WorldModelsGpu::build`/`refresh_draws` 正常路径；开工 HEAD=`7ce894a4`（核对 `War3.exe` `487622DF…E5E0F2`／`Game.dll` `E04D1716…09D0C3A`）。
+- **落码（详 `docs/evidence/e0326.md` 消费注记五）**：
+  - ① **共享只读模板**：`Pre2Template`（记录模板＋`texture_id→TEXS` 解码贴图）按场景模型物化一次（`SceneModel::particles2`）；贴图失败＝1×1 白垫＋`tex_failed` 软记录（不声明绘制闭环，沿留⑦）。
+  - ② **每实体 holder**：`WorldParticleHosts` 键＝稳定 `EntityId`（`Vec` 登记序＋`HashMap` 索引）；清单可见性/重排只更新归属；换模走 `rebuild_preserving_prefix`（`min(旧,新)` 前缀状态搬运）；无 PRE2＝清空支（`audit.cleared`，零发射器零绘制）；实体离场＝移除。
+  - ③ **帧内发射**：`Frame3d` world models pass 内模型几何之后同深度缓冲发射（`Particle2Gpu::draw` 解绑 pass 生命周期以支持多宿主同 pass）；`FrameOutcome::world_particle_batches` 为观察面；生产帧未接线 dt ⇒ 恒 0。
+  - ④ **已应用偏好**：`prefs::apply::ParticlesAppliedInput`（`NeverApplied`→`1.0f`／`Applied(v)`→`particles_scale`）＋入口 `--particles-applied <n>` 显式输入，`PARTICLES-PREF input=applied|never-applied` 分立打印；新建宿主继承已应用档（值延续，不重放事件）。
+  - ⑤ **相机两矩阵分立（本窗修）**：初版把 `view_proj` 合成矩阵填入粒子 proj 槽＝双重变换；改为 `particles_camera{view,proj}`（`look_at_d3d_z_up`／`ndc_z_unit_range∘perspective_e0295`，与 `Model3dRenderer` 构造面同源）＋新增 `upload_particles()`。
+- **验证（多窗期定向套件，全量未跑）**：新套件 `world_pre2_host_e0326` **8/8 PASS**（真档 Archnathid 六条字段对拍摘要／双实体共享模板三重隔离／重排与可见性不串／3→1→3 前缀保留／无 PRE2 清空／四档位型与继承／Booty Bay 生产构建 30 具宿主＋生产帧零批／显式向量到达像素）；同域回归 `menu_particles_e0326` 11/11、`particles_e0235` 7/7、`world_scene_e0281` 13/13、`render_frame3d` 4/4、`evidence_index_format` 5/5；`cargo check --lib --bin game_client` 零 error。
+- **本窗新事实（非猜测）**：真档 PRE2 记录普遍带 KPEV 可见性轨，无 `SeqTime` 上下文时按绝对时刻采样为 0（Booty Bay 目标记录 0/100/250/500/1000/2000/4000ms 全 0）⇒ **真档连续发射须序列钟（＝生产时间源，沿留⑥ 未闭）**；本窗不接线、不以占位时刻冒充发射。
+- **沿留**：④ kind 字节写站；⑤ 销毁/池回收与两写站时序；⑥ dt 生产方＋初始化批量相位＋序列钟接线（本窗新证其必要性）；⑦ 纹理精确施加站。效率面（非证据面）：每宿主自持管线/着色器，Booty Bay 实测 30 具可承受，全量地图规模随 dt 接线刀评估。零新 E-ID（消费注记五落 E-0326）。任务记录＝`.zcode/plans/worldrender-pre2-host-w-20261209.md`。

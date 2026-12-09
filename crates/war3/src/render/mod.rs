@@ -59,6 +59,8 @@ pub mod particles;
 // （E-0322 C1–C5 消费：171B 解码＋8 条 KP2* 轨＋61 词 Storm PRNG＋双段插值＋
 // Billboard/XYQuad/Tail 网格与共享深度缓冲渲染；接入主菜单背景模型）。
 pub mod particle2;
+// 对局世界模型 PRE2 每实体宿主（E-0326 增补二 消费；共享模型模板＋实体 holder）。
+pub mod particle2_host;
 // 光源节点（LITE）求值带（E-0235 增补 aq..au 消费·w38：daa0 臂世界矩阵
 // +KLAV 可见度+c440 量化；灯值→设备施加站未锚=值轨采样仅暴露）。
 pub mod model_lights;

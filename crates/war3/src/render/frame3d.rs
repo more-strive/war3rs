@@ -271,6 +271,9 @@ pub struct WorldModels<'a> {
     pub view_proj: crate::render::model3d::Mat4,
     /// 动画时刻（Some=每渲染器 `render_animated(t)` 一次；None=静态）。
     pub anim_ms: Option<f32>,
+    /// 每实体 PRE2 宿主（E-0326 增补二 消费；None=层不承载粒子——零退化）。
+    /// 同 pass 在模型几何之后发射（C4：共享深度缓冲、按 `priority_plane` 序）。
+    pub particles: Option<&'a mut crate::render::particle2_host::WorldParticleHosts>,
 }
 
 impl WorldModels<'_> {
@@ -350,6 +353,9 @@ pub struct FrameOutcome {
     /// 世界模型层实例绘制数（0=层缺席/空清单；2026-11-18 场景实体驱动
     /// 链刀——实体驱动呈现观察面）。
     pub world_model_instances: u32,
+    /// 世界模型层 PRE2 粒子批数（E-0326 增补二 消费；0=未挂载/未步进/零记录
+    /// ——生产推进未接线（dt 沿留⑥）时恒 0，显式步进后>0）。
+    pub world_particle_batches: usize,
     /// 0xa0 叠层带站发射清单（E-0268 增补 B 站序；`(站, 槽清单)` 按发射序——
     /// 含空站＝站运行零槽绘，门关站整站缺席；层缺席＝空表。SPLAT-W2 观察面，
     /// 无 GPU 栅格化管线＝带不入呈现）。
@@ -664,6 +670,7 @@ impl Frame3d {
                 .as_ref()
                 .map(|w| w.draws.len() as u32)
                 .unwrap_or(0),
+            world_particle_batches: 0,
             splat_stations,
             splat_draws,
             splat_skips,
@@ -727,6 +734,9 @@ impl Frame3d {
         // 世界模型层（实体驱动多实例；2026-11-18 场景实体驱动链刀）：
         // ①动画面=每渲染器 CPU 蒙皮重写一次；②uniform 段写入（pass 前
         // queue 序）；③单 pass 逐渲染器发射（跨渲染器深度交互）。
+        // 每实体 PRE2 宿主（E-0326 增补二）先从层里取出——pass 内模型几何之后
+        // 同深度缓冲发射（C4），借用不绑 pass 生命周期。
+        let mut world_particles = frame.world_models.as_mut().and_then(|w| w.particles.take());
         if let Some(wm) = frame.world_models.as_mut() {
             if let Some(t) = wm.anim_ms {
                 for r in wm.renderers.iter_mut() {
@@ -807,6 +817,12 @@ impl Frame3d {
                     for (j, (_, pose)) in po.iter().enumerate() {
                         r.draw_pose_instance(&mut pass, &pose.buffer, (un.len() + j) as u32);
                     }
+                }
+                // E-0326 增补二：每实体 PRE2 粒子在模型几何集之后同 pass 发射
+                // （共享深度缓冲；仅可见宿主，批数=本帧绘制观察面）。
+                if let Some(p) = world_particles.as_ref() {
+                    p.draw(&mut pass);
+                    outcome.world_particle_batches = p.batch_count();
                 }
             }
         }

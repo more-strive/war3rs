@@ -39,6 +39,7 @@ use crate::render::entity_model_source::{
     UnitModelPath, UnitModelTable,
 };
 use crate::render::game_frame::ModelFace;
+use crate::render::particle2_host::{HostEntry, HostSyncAudit, Pre2Template, WorldParticleHosts};
 use crate::world_entities::{EntityId, EntityInstance};
 use crate::world_prelude::WorldPrelude;
 use crate::world_state::ScriptUnitsFace;
@@ -98,6 +99,9 @@ pub struct SceneModel {
     pub face: Option<ModelFace>,
     /// 装载失败短述（成功=None）。
     pub load_error: Option<String>,
+    /// PRE2 只读模板（无 PRE2 节=None——记录数 0 显式空支；多实体共享本份，
+    /// 发射器状态按实体身份另持，E-0326 增补二 事实⑧⑨）。
+    pub particles2: Option<Pre2Template>,
 }
 
 impl std::fmt::Debug for SceneModel {
@@ -114,6 +118,13 @@ impl std::fmt::Debug for SceneModel {
                     ),
                     None => "None".to_string(),
                 },
+            )
+            .field(
+                "particles2",
+                &self
+                    .particles2
+                    .as_ref()
+                    .map(|p| format!("{} records/{} textures", p.record_count(), p.textures.len())),
             )
             .field("load_error", &self.load_error)
             .finish()
@@ -164,6 +175,8 @@ pub struct SceneStats {
     pub models_loaded: usize,
     /// 唯一模型键数（含装载失败）。
     pub model_keys: usize,
+    /// 含 PRE2 记录模板的唯一模型数（E-0326 增补二 事实⑧：共享模板面）。
+    pub models_with_pre2: usize,
     /// 隐藏实例（visible=false）。
     pub hidden: usize,
 }
@@ -350,10 +363,17 @@ impl WorldScene {
                 (None, Some(e.to_string()))
             }
         };
+        // PRE2 只读模板（E-0326 增补二 事实⑧：解析记录带按模型共享；无 PRE2
+        // 节=None）。粒子贴图按 `texture_id→TEXS path` 面解码（既有 C4 同源；
+        // 精确施加站沿留⑦，失败软记录在模板 `tex_failed`）。
+        let particles2 = face
+            .as_ref()
+            .and_then(|f| Pre2Template::from_model(&f.model, |p| read(p)));
         self.models.push(SceneModel {
             path: mpq_path.clone(),
             face,
             load_error,
+            particles2,
         });
         self.model_index.insert(mpq_path, idx);
         idx
@@ -551,6 +571,11 @@ impl WorldScene {
             drawable: self.draws().count(),
             models_loaded: self.models.iter().filter(|m| m.face.is_some()).count(),
             model_keys: self.models.len(),
+            models_with_pre2: self
+                .models
+                .iter()
+                .filter(|m| m.particles2.as_ref().is_some_and(|p| p.record_count() > 0))
+                .count(),
             hidden: self.instances.iter().filter(|i| !i.visible).count(),
         }
     }
@@ -676,6 +701,16 @@ pub struct WorldModelsGpu {
     pub draws: Vec<crate::render::frame3d::WorldModelDraw>,
     /// 视图投影（场景相机合成——承载声明见上）。
     pub view_proj: crate::render::model3d::Mat4,
+    /// 每稳定场景实体 PRE2 宿主（E-0326 增补二 事实⑧⑨；共享模型模板，
+    /// 发射器状态按实体身份独立；RIBB 不在此面）。
+    pub particles: WorldParticleHosts,
+    /// 帧目标格式（宿主重建/新增时的管线格式源）。
+    format: crate::render::wgpu::TextureFormat,
+    /// PRE2 宿主相机对 `(视图, 投影)`——与 [`crate::render::model3d::Model3dRenderer`]
+    /// 构造面同源（`look_at_d3d_z_up` / `ndc_z_unit_range∘perspective_e0295`，
+    /// 宽高比 800/600 同构造基准）。粒子 uniform 只收投影、视空间网格只收视图，
+    /// 两矩阵不得合成（合成即双重变换）。
+    particles_camera: Option<(crate::render::model3d::Mat4, crate::render::model3d::Mat4)>,
     /// 场景模型下标→渲染器下标（装载失败位=None）。
     scene_model_map: Vec<Option<usize>>,
 }
@@ -716,14 +751,82 @@ impl WorldModelsGpu {
             .as_ref()
             .map(|c| crate::render::model3d::Model3dRenderer::view_proj_of(c))
             .unwrap_or([0.0; 16]);
+        let particles_camera = camera.as_ref().map(|c| {
+            (
+                crate::render::model3d::look_at_d3d_z_up(c.eye, c.at),
+                crate::render::model3d::ndc_z_unit_range(
+                    &crate::render::model3d::perspective_e0295(c.fov, 800.0 / 600.0, c.near, c.far),
+                ),
+            )
+        });
         let mut gpu = WorldModelsGpu {
             renderers,
             draws: Vec::new(),
             view_proj,
+            particles: WorldParticleHosts::new(),
+            format,
+            particles_camera,
             scene_model_map,
         };
+        gpu.sync_particles(device, queue, format, scene);
         gpu.refresh_draws(scene);
         gpu
+    }
+
+    /// 每实体 PRE2 宿主对账（实体新增/移除/换模后调用；E-0326 增补二 事实⑧⑨）。
+    ///
+    /// 输入＝场景实例全集的呈现投影：`visible` 承载清单可见性（隐藏=不绘制、
+    /// 状态保留），`placement` 承载实例放置（节点矩阵复合），`template`＝模型
+    /// 共享 PRE2 模板（无记录=None→显式空支清空）。返回对账审计。
+    ///
+    /// 生产接线面：只做 holder 对账与新建/重建，不含步进（dt 写站沿留⑥）。
+    pub fn sync_particles(
+        &mut self,
+        device: &crate::render::wgpu::Device,
+        queue: &crate::render::wgpu::Queue,
+        format: crate::render::wgpu::TextureFormat,
+        scene: &WorldScene,
+    ) -> HostSyncAudit {
+        let entries: Vec<HostEntry<'_>> = scene
+            .instances()
+            .iter()
+            .filter_map(|inst| {
+                let model = inst.model?;
+                // 装载失败/无渲染器＝无宿主（不白垫）。
+                let renderer = self.scene_model_map.get(model).copied().flatten()?;
+                let template = scene
+                    .models()
+                    .get(model)
+                    .and_then(|m| m.particles2.as_ref());
+                Some(HostEntry {
+                    entity: inst.entity,
+                    model,
+                    renderer,
+                    visible: inst.visible,
+                    placement: inst.transform.as_ref().map(|t| t.matrix()),
+                    template,
+                })
+            })
+            .collect();
+        self.particles.sync(
+            device,
+            queue,
+            format,
+            self.particles_camera.map(|(_, p)| p).unwrap_or([0.0; 16]),
+            &entries,
+        )
+    }
+
+    /// 上传本帧粒子视空间网格（须在显式步进之后、帧编码之前调用）。
+    ///
+    /// 生产帧未接线步进（dt 写站沿留⑥）时零存活粒子 ⇒ 零批，本调用无副作用；
+    /// 显式步进（测试/未来接线）后批数由 [`FrameOutcome::world_particle_batches`]
+    /// 观察。视图矩阵＝[`Self::particles_camera`] 的视图半（与
+    /// [`crate::render::model3d::Model3dRenderer::upload_particles2`] 同源）。
+    pub fn upload_particles(&mut self) {
+        if let Some((view, _)) = self.particles_camera {
+            self.particles.upload(&view, &[]);
+        }
     }
 
     /// 绘制清单刷新（可见性/脚本单位差分后调用——CPU 场景单一源）。

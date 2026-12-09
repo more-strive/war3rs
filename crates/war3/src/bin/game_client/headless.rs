@@ -221,6 +221,28 @@ pub(super) fn run_headless(
             let mut world_gpu = world_scene.as_ref().and_then(|s| {
                 build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
             });
+            // 每实体 PRE2 宿主对账＋已应用偏好（E-0326 增补二：headless 确定性
+            // 口径；生产推进不接线〔dt 写站沿留⑥〕，本帧粒子零批）。
+            if let (Some(g), Some(s)) = (world_gpu.as_mut(), world_scene.as_ref()) {
+                g.sync_particles(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s);
+                match args.particles_applied {
+                    Some(v) => {
+                        g.particles.apply_particles_pref(v);
+                        println!(
+                            "PARTICLES-PREF input=applied tier={v} scale={:.3} hosts={}",
+                            war3::prefs::particles_scale(v),
+                            g.particles.host_count(),
+                        );
+                    }
+                    None => println!(
+                        "PARTICLES-PREF input=never-applied scale={:.3} hosts={}",
+                        war3::prefs::PARTICLE_DENSITY_UNAPPLIED_INIT,
+                        g.particles.host_count(),
+                    ),
+                }
+                // 粒子视空间网格上传（显式步进后才有内容；未接线 dt ⇒ 零批）。
+                g.upload_particles();
+            }
             // 单位动画链呈现步（E-0332 消费注记二）：末帧一次——各实例挂接（建精灵）＋取用边界
             // 事件载荷＋首绘一次（now＝末帧时间戳，显式输入；缺省装载钟策略 ⇒ 首绘 dt=0）＋姿态缓冲。
             let last_ts = frame_i.checked_sub(1).map(|i| ts_of(i, 25)).unwrap_or(0);
@@ -249,6 +271,7 @@ pub(super) fn run_headless(
                         renderers,
                         draws,
                         view_proj,
+                        particles,
                         ..
                     } = w;
                     WorldModels {
@@ -258,6 +281,8 @@ pub(super) fn run_headless(
                         // 首帧动画时刻 t=0 显式（确定性口径；序列域取模在
                         // render_animated 内）。
                         anim_ms: Some(0.0),
+                        // 每实体 PRE2 宿主（同 pass 几何之后发射；生产推进未接线）。
+                        particles: Some(particles),
                     }
                 }),
                 model_anim_ms: None,

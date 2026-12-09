@@ -1,6 +1,6 @@
 //! 模型 PRE2 粒子的挂载、步进与偏好应用。
 
-use super::{Model3dRenderer, TexturePayload};
+use super::{Mat4, Model3dRenderer, TexturePayload};
 
 impl Model3dRenderer {
     /// 挂载 PRE2 粒子系统（E-0322 C4：与模型几何集共享深度缓冲、同 pass 尾段绘制）。
@@ -104,5 +104,42 @@ impl Model3dRenderer {
         self.particles2
             .as_ref()
             .and_then(|g| g.system.emitters.first().map(|e| e.density_scale))
+    }
+
+    /// 以本渲染器当前骨架姿态/序列钟步进**外部** PRE2 系统（世界实体宿主用；
+    /// E-0326 增补二 事实⑨⑩：每实体 holder 独立，节点世界矩阵同源
+    /// `[0x6fbee648]` 走查面）。
+    ///
+    /// `placement`=实例放置矩阵（世界场景实体变换；None=模型空间承载）。
+    /// 节点矩阵= `placement × 节点世界矩阵`，使 `[+0x198]` 发射矩阵落在世界域
+    /// （非 `ModelSpace` 粒子左乘后即世界坐标，事实④）。dt 为**显式输入**——
+    /// 生产写站（`[ctx0+0x9c]+idx*0x8c+0x88`）沿留⑥，本方法不读帧钟。
+    pub fn step_external_particles2(
+        &self,
+        system: &mut crate::render::particle2::Particle2System,
+        dt_secs: f32,
+        placement: Option<&Mat4>,
+    ) {
+        let sk = self.skeleton.as_ref();
+        let world = &self.last_world;
+        let t_abs = self.last_eval_t.unwrap_or(self.anim_frame_ms);
+        let global_durs = system.global_durs.clone();
+        let seq_time = self.last_eval_t.map(|t| crate::render::anima::SeqTime {
+            seq: self.active_sequence,
+            t_abs: t,
+            global_durs: &global_durs,
+            global_times: &self.anim_globals,
+        });
+        system.step_all_with_base(
+            dt_secs,
+            t_abs as f32,
+            seq_time.as_ref(),
+            placement,
+            |obj_id| {
+                let sk = sk?;
+                let idx = sk.band_ids().binary_search(&obj_id).ok()?;
+                world.get(idx).copied()
+            },
+        );
     }
 }

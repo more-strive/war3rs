@@ -242,6 +242,10 @@ struct ClientApp {
     timer_clock: bool,
     /// 本机槽（E-0255 §2/§3 读数域寻址；显式输入）。
     local_slot: i32,
+    /// 直进对局的显式已应用 `particles`（0xb）档（None=从未应用；E-0326 增补二 事实⑪）。
+    particles_applied: Option<i32>,
+    /// 粒子已应用/从未应用审计行已打印（一次）。
+    particles_logged: bool,
     /// 会话→HUD 动态面接线链（W2 班线F：相位/资源读数/结果码投影三腿；
     /// HUD-SESSION-W 起发射级跨帧态同链承载）。
     link: HudSessionLink,
@@ -292,6 +296,8 @@ impl ClientApp {
             mode_prefs,
             timer_clock: args.timer_clock,
             local_slot: args.local_slot,
+            particles_applied: args.particles_applied,
+            particles_logged: false,
             link: HudSessionLink::new(args.local_slot),
             last_wiring: None,
             last_emission: None,
@@ -454,6 +460,33 @@ impl ClientApp {
             }
             if let Some((_, g)) = self.world_gpu.as_mut() {
                 g.refresh_draws(scene);
+                // 每实体 PRE2 宿主对账（E-0326 增补二：实体新增/移除/换模后同步；
+                // 清单可见性/重排只更新归属，状态按实体身份保留）。生产推进不接线
+                // （dt 写站沿留⑥）——本帧粒子恒零批，显式步进归测试向量。
+                g.sync_particles(&gfx.device, &gfx.queue, view_format, scene);
+                // 已应用偏好（显式输入；从未应用=上电 1.0f）。每帧幂等施加，
+                // 新建宿主在 sync 内按已应用档继承。
+                if let Some(tier) = self.particles_applied {
+                    g.particles.apply_particles_pref(tier);
+                }
+                if !self.particles_logged {
+                    self.particles_logged = true;
+                    match self.particles_applied {
+                        Some(v) => println!(
+                            "PARTICLES-PREF input=applied tier={v} scale={:.3} hosts={} (E-0326 增补二 事实⑪：显式已应用输入)",
+                            war3::prefs::particles_scale(v),
+                            g.particles.host_count(),
+                        ),
+                        None => println!(
+                            "PARTICLES-PREF input=never-applied scale={:.3} hosts={} (E-0326 增补二 事实⑪：上电初值)",
+                            war3::prefs::PARTICLE_DENSITY_UNAPPLIED_INIT,
+                            g.particles.host_count(),
+                        ),
+                    }
+                }
+                // 粒子视空间网格上传（显式步进后才有内容；未接线 dt ⇒ 零批，
+                // 与 `FrameOutcome::world_particle_batches` 观察面一致）。
+                g.upload_particles();
                 // 单位动画链呈现步（E-0332 消费注记二）：tick 后取用边界事件载荷、逐实例推进
                 // （now＝本帧入口时间戳，显式输入）、姿态顶点缓冲重写——与场景差分同一脚本单位面快照。
                 let layer = self
@@ -500,6 +533,7 @@ impl ClientApp {
                     renderers,
                     draws,
                     view_proj,
+                    particles,
                     ..
                 } = g;
                 WorldModels {
@@ -509,6 +543,8 @@ impl ClientApp {
                     // 动画时刻=入口墙钟时间戳（显式输入；窗口化非确定域=
                     // menu_preview 同纪律；headless 面恒 0=确定性口径）。
                     anim_ms: Some(ts_ms as f32),
+                    // 每实体 PRE2 宿主（同 pass 几何之后发射；生产推进未接线）。
+                    particles: Some(particles),
                 }
             });
         let rf = RenderFrame {

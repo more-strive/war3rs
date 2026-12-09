@@ -108,6 +108,49 @@ pub const PARTICLES_PREF_ID: u32 = 0x0b;
 /// 偏好从未应用时的 `.data` 上电初值（`1.0f`，区分应用 `particles=0/1/2` 后的 `0.25/0.50/0.90f`）。
 pub const PARTICLE_DENSITY_UNAPPLIED_INIT: f32 = 1.0;
 
+/// 命令行直进对局时的「已应用偏好」输入（E-0326 增补二 事实⑪）。
+///
+/// 引擎侧偏好 `0xb` 只有三条施加路：Options OK 差异确认、引擎初始化批量应用
+/// （`FUN_6f026df0` 第 13 项，精确相位沿留⑥）、以及跨菜单/进对局的**值延续**
+/// （`FUN_6f38e650` 7 项不含 0xb＝不重施加）。命令行入口没有前两条事件，因此
+/// 必须显式区分：
+/// - [`Self::NeverApplied`]＝从未应用（全局上电初值 `1.0f`，不读持久偏好冒充事件）；
+/// - [`Self::Applied`]＝调用方显式声明「已应用过该档」（等价于把 OK/初始化批量
+///   的生效结果交给入口，值域与 [`particles_scale`] 同源）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParticlesAppliedInput {
+    /// 从未应用（`.data` 初值 `1.0f`）。
+    NeverApplied,
+    /// 显式已应用档（`0xb` 原始值）。
+    Applied(i32),
+}
+
+impl ParticlesAppliedInput {
+    /// 已生效密度系数（`NeverApplied`→`1.0f`；`Applied(v)`→[`particles_scale`]）。
+    pub fn density(self) -> f32 {
+        match self {
+            ParticlesAppliedInput::NeverApplied => PARTICLE_DENSITY_UNAPPLIED_INIT,
+            ParticlesAppliedInput::Applied(v) => particles_scale(v),
+        }
+    }
+
+    /// 已应用档（`None`＝从未应用）。
+    pub fn pref(self) -> Option<i32> {
+        match self {
+            ParticlesAppliedInput::NeverApplied => None,
+            ParticlesAppliedInput::Applied(v) => Some(v),
+        }
+    }
+
+    /// 审计行标签（`applied`/`never-applied` 分立）。
+    pub fn label(self) -> &'static str {
+        match self {
+            ParticlesAppliedInput::NeverApplied => "never-applied",
+            ParticlesAppliedInput::Applied(_) => "applied",
+        }
+    }
+}
+
 /// particles 档位 → 浮点（case 0xb，E-0326 增补一 事实⑥ 精确 `.rdata` 位形）：
 /// `0(Low)→0x3e800000 (0.25f)`、`1(Medium 缺省)→0x3f000000 (0.50f)`、
 /// `2(High)→0x3f666666 (0.90f)`、其余（`>=3` 或 `<0`）`→0x3f800000 (1.00f)`。

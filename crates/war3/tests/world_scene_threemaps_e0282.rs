@@ -399,6 +399,7 @@ fn three_maps_gpu_frame_oracle() {
                         draws: &draws[..],
                         view_proj: probe_vp,
                         anim_ms: Some(0.0),
+                        particles: None,
                     }),
                     model_anim_ms: None,
                     hud: &empty,
