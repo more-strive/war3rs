@@ -510,7 +510,10 @@ impl PopupMenuState {
     }
 }
 
-/// 显示模式表条目（`FUN_6f027ad0()` stride `0x1c`：`+0=refresh, +8=width, +0xc=height, +0x10=bpp`）。
+/// 显示模式表条目（`FUN_6f027ad0()` stride `0x1c`；E-0337 事实③勘正：行 `+0`＝p0
+/// 组维（adapter 偏好维，源枚举恒 0）非 refresh——refresh 在源 p5/行 `+0x14`，
+/// 是去重择优维（|refresh−75| 最小保留）非匹配维。条目模型只承载择优后的
+/// refresh 供确认提交写偏好 id4）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DisplayModeEntry {
     pub refresh: u32,
@@ -520,23 +523,32 @@ pub struct DisplayModeEntry {
 }
 
 impl DisplayModeEntry {
-    /// 供 `ResolutionMenu` 显示的文本形态（`WxHxBPP`）。
+    /// 供 `ResolutionMenu` 显示的文本形态（`FUN_6f28da40`：`"%dx%dx%d"`＝宽,高,bpp，
+    /// E-0337 事实①）。
     pub fn label(self) -> String {
         format!("{}x{}x{}", self.width, self.height, self.bpp)
     }
 }
 
-/// `FUN_6f29be20(reswidth, resheight, resbpp, refreshrate)` 精确转录（E-0315 事实④，勘正 E-0289）。
+/// `FUN_6f29be20(w, h, bpp, p0组维)` 精确转录（E-0315 事实④；E-0337 事实③④勘正：
+/// 第 4 维匹配行 p0＝偏好 id3 adapter 组维，源枚举行 p0 恒 0——非 refreshrate）。
+///
+/// 语义：`adapter≠0` ⇒ 零匹配（源行 p0 恒 0，硬谓词不满足，同 `nearest_mode`
+/// adapter 硬谓词同族）；`adapter==0` 时首个 `(宽,高,bpp)` 精确命中返回行号，
+/// 无近似回退（调用侧 `FUN_6f0b41a0(0)` 先选 0，未命中保持 0）。
 pub fn match_display_mode(
     modes: &[DisplayModeEntry],
     width: u32,
     height: u32,
     bpp: u32,
-    refresh: u32,
+    adapter: u32,
 ) -> Option<usize> {
-    modes.iter().position(|m| {
-        m.width == width && m.height == height && m.bpp == bpp && m.refresh == refresh
-    })
+    if adapter != 0 {
+        return None;
+    }
+    modes
+        .iter()
+        .position(|m| m.width == width && m.height == height && m.bpp == bpp)
 }
 
 // ─────────────────────────

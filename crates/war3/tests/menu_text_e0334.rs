@@ -1094,7 +1094,7 @@ fn t11_editbox_attribute_stations_c2() {
     let mut prefs = war3::prefs::RuntimePreferences::new();
     let resolve = |k: &str| k.to_string();
     let ow = war3::menuflow::options_widgets::OptionsWidgetsState::assemble(
-        &mut arena, &tree, &mut prefs, &resolve,
+        &mut arena, &tree, &mut prefs, &resolve, None,
     );
     // C2 写站的语料读数：模板 EditBorderSize 0.009；无 EditTextOffset/EditText/
     // EditTextHeight ⇒ 内缩 0／正文空／字号未设（走 C6 缺省档）；slot55 硬值 5。
@@ -1139,10 +1139,20 @@ fn t11_editbox_attribute_stations_c2() {
             face.highlight_argb, 0xFFFC_D211,
             "{pname} MenuTextHighlightColor 0.99 0.827 0.0705 1.0"
         );
-        assert_eq!(
-            face.font_height_ui, None,
-            "{pname} 无 MenuFontHeight ⇒ 父链"
-        );
+        if pname == "ResolutionMenu" {
+            // E-0337 事实①：FUN_6f299570 填充体对 ResolutionMenu 项字号恒覆写
+            //（缺省表 5 行 ≤0x16 ⇒ 0x3c343958）；其余下拉无 MenuFontHeight 走父链。
+            assert_eq!(
+                face.font_height_ui,
+                Some(f32::from_bits(0x3c34_3958)),
+                "{pname} 填充体覆写字号"
+            );
+        } else {
+            assert_eq!(
+                face.font_height_ui, None,
+                "{pname} 无 MenuFontHeight ⇒ 父链"
+            );
+        }
         assert_eq!(face.just_v, 1);
         assert_eq!(face.just_h, 0);
     }

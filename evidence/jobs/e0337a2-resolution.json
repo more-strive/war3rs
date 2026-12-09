@@ -1,0 +1,28 @@
+{
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f027ad0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f299570"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f28da40"
+   }
+  }
+ ]
+}

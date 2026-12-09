@@ -60,7 +60,8 @@ pub const OPTIONS_SLIDER_PREFS: [(&str, u32, Option<u32>); 5] = [
     ("MusicVolumeSlider", 0x1b, Some(0x07)),
 ];
 
-/// Options 静态/动态 PopupMenu 与偏好 id 映射（`ResolutionMenu` 走显示模式表 `{0,1,2,3}`）。
+/// Options 静态/动态 PopupMenu 与偏好 id 映射（`ResolutionMenu` 走宿主显示模式表；
+/// 选择维=E-0337 事实③四元组 (w,h,bpp,adapter=id3)）。
 pub const OPTIONS_POPUP_PREFS: [(&str, Option<u32>, Option<u32>); 11] = [
     ("ChatSupportMenu", Some(0x4e), None),
     ("ResolutionMenu", None, Some(0x0d)),
@@ -75,7 +76,8 @@ pub const OPTIONS_POPUP_PREFS: [(&str, Option<u32>, Option<u32>); 11] = [
     ("ProviderMenu", Some(0x17), Some(0x0a)),
 ];
 
-/// 默认可用显示模式表（供 `ResolutionMenu` 与 `match_display_mode` 使用；真机可由宿主覆写）。
+/// 默认可用显示模式表（headless／非 win32 门兜底；真机走
+/// [`super::host_display::enumerate_host_display_modes`] 宿主枚举，E-0337 契约 D1）。
 pub const DEFAULT_DISPLAY_MODES: [DisplayModeEntry; 5] = [
     DisplayModeEntry {
         refresh: 60,
@@ -108,6 +110,26 @@ pub const DEFAULT_DISPLAY_MODES: [DisplayModeEntry; 5] = [
         bpp: 32,
     },
 ];
+
+/// `ProviderMenu` 固定三项（E-0337 事实⑥：表 `0x6fb694b4` 3 项 × 5 槽，计数恒 3
+/// `FUN_6f339d00`、取名 `FUN_6f339d10(i)` i≤2；能力位测只在选择处理弹窗面，
+/// 三项恒装填）。名字为 .rdata 直读字节（0x6f989060/0x6f98909c/0x6f9890dc）。
+pub const PROVIDER_MENU_ITEMS: [&str; 3] = [
+    "Dolby Surround",
+    "Miles Emulated 3D",
+    "Creative Labs EAX2 (tm)",
+];
+
+/// `ResolutionMenu` 项字号恒覆写映射（`FUN_6f299570`，E-0337 事实①/契约 D2）：
+/// 同组行数 >0x16(22) → `0x3c03126f`（紧凑档 ≈0.008），否则 `0x3c343958`（常规档
+/// ≈0.011）。位型直铸避免十进制舍入漂移；p0 恒 0 ⇒ 同组=全表（行数=项数）。
+pub fn resolution_menu_item_font_height(item_count: usize) -> f32 {
+    f32::from_bits(if item_count > 0x16 {
+        0x3c03_126f
+    } else {
+        0x3c34_3958
+    })
+}
 
 /// 控件交互后交给 `MenuRuntime` 消费的副作用。
 #[derive(Debug, Clone, PartialEq)]
@@ -168,11 +190,15 @@ pub use super::text_measurer::TextMeasurerHandle;
 
 impl OptionsWidgetsState {
     /// 装配期构建：从 `OptionsMenu` 帧树扫描全部表单控件，装载静态 `MenuItem` 并按 `prefs` 置初值。
+    ///
+    /// `host_modes`＝宿主显示模式表（E-0337 契约 D1；`super::host_display` 宿主枚举，
+    /// headless/测试传 `None` 落 [`DEFAULT_DISPLAY_MODES`] 兜底）。
     pub fn assemble(
         arena: &mut FrameArena,
         tree: &FrameTree,
         prefs: &mut RuntimePreferences,
         resolve_str: &dyn Fn(&str) -> String,
+        host_modes: Option<Vec<DisplayModeEntry>>,
     ) -> Self {
         let mut node_by_name: HashMap<&str, &Node> = HashMap::new();
         for node in tree.nodes() {
@@ -222,7 +248,8 @@ impl OptionsWidgetsState {
             }
         }
 
-        let display_modes = DEFAULT_DISPLAY_MODES.to_vec();
+        let display_modes =
+            host_modes.unwrap_or_else(|| DEFAULT_DISPLAY_MODES.to_vec());
         let mut popups = HashMap::new();
         for &(name, pref_id, case) in &OPTIONS_POPUP_PREFS {
             if let Some(fid) = arena.find_child(name) {
@@ -282,13 +309,23 @@ impl OptionsWidgetsState {
                     }
                 }
                 if name == "ResolutionMenu" && st.items.is_empty() {
+                    // FUN_6f299570 装填环（E-0337 事实①/契约 D1·D2）：项名=
+                    // FUN_6f28da40 "%dx%dx%d"(宽,高,bpp) 全表尾插（p0 恒 0 ⇒
+                    // 同组行=全表）；项字号随后恒覆写（>0x16 紧凑档）。
                     for dm in &display_modes {
                         st.add_item(dm.label());
                     }
+                    st.item_font_height = resolution_menu_item_font_height(st.items.len());
                 } else if name == "ChatSupportMenu" && st.items.is_empty() {
+                    // FUN_6f299430 形（E-0337 事实⑤/契约 D6）：逐 ChatFontDisplayName<i>
+                    // 配置值尾插；我方缺配置存根=单条本地化「默认的」（zh-CN 真机
+                    // 默认面；键面活读归 E-0337 未决③）。
                     st.add_item(resolve_str("DEFAULT"));
                 } else if name == "ProviderMenu" && st.items.is_empty() {
-                    st.add_item("Miles Emulated 3D");
+                    // FUN_6f339d00/d10 固定三项表（E-0337 事实⑥/契约 D5）。
+                    for item in PROVIDER_MENU_ITEMS {
+                        st.add_item(item.to_string());
+                    }
                 }
                 popups.insert(fid, (name.to_string(), pref_id, case, st));
             }
@@ -371,18 +408,13 @@ impl OptionsWidgetsState {
             let v = prefs.read_int(*pref_id).abs() as f32;
             let _ = sl.set_value(v, false);
         }
-        // `FUN_6f29be20(id0, id1, id2, id3)` 显示模式匹配（勘正 E-0289）。
+        // `FUN_6f29be20(w, h, bpp, p0组维)`（E-0315 事实④；E-0337 事实③④勘正：
+        // id3=adapter 组维非 refresh；先选 0、四元组精确命中才改选、无近似回退）。
         let rw = prefs.read_int(0).max(0) as u32;
         let rh = prefs.read_int(1).max(0) as u32;
         let bpp = prefs.read_int(2).max(0) as u32;
-        let hz = prefs.read_int(3).max(0) as u32;
-        let mode_idx = match_display_mode(&self.display_modes, rw, rh, bpp, hz)
-            .or_else(|| {
-                self.display_modes
-                    .iter()
-                    .position(|m| m.width == rw && m.height == rh)
-            })
-            .unwrap_or(0);
+        let adapter = prefs.read_int(3).max(0) as u32;
+        let mode_idx = match_display_mode(&self.display_modes, rw, rh, bpp, adapter).unwrap_or(0);
         self.committed_mode = mode_idx;
         for (name, pref_id, _, pm) in self.popups.values_mut() {
             if name == "ResolutionMenu" {

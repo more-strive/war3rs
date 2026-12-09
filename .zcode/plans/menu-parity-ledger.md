@@ -2683,3 +2683,12 @@
 - **验证（定向；全量未跑——纯取证窗零 crates/ 触碰）**：两探针 --check 双跑逐字节一致；`evidence_index_format` 5/5。
 - **沿留**：pref 0x4e=0/2/3（dfst-m3u/frizqt/tt5500m）真字体字节面（war3.mpq 块压缩超本机解析器族，待他机 Storm 全量通道）；语料△代码 9 键间接读站；slot3 else 支 `FUN_6f299180` 真体逐句与 `BattleNetValueTextTemplate` 模板展开（均归 TimerDialog 归属窗）。
 - **登记**：本节＋任务记录 `menu-ev10-20261208.md`（§7 执行回填）＋两份本机历史任务书收编（`menu-w10-20261208.md`→MENU-FONT-W 代收 R134 `ff6bdc06`；`battle-input-fhdrv-w-20261208.md`→INPUT-W5 R196 `ced392e1`；均头部注记远程收割归属、留底不再执行）＋`docs/evidence/e0334.md` 增补节＋`docs/EVIDENCE.md` E-0334 行尾 token＋`docs/TRACKS.md` 台账末节索引（134→135）；共享档全走 BLOBFILE 自 HEAD=`6b7b5b01` 字节构造。
+
+
+## 第 136 轮（2026-12-09，选项页动态下拉数据源刀 OPTIONS-POPUPS-W——用户回执「菜单里面的有选项的又很多下来选择的与原版对不上」）
+
+- **根因与落码**：交互机制（展开/悬停/点选/分辨率确认弹窗）为 E-0315 契约既有面，差异＝三个动态填充下拉的数据源是占位假数据（ResolutionMenu 硬码 5 条 4:3 封顶 1600x1200／ChatSupportMenu 单条／ProviderMenu 单条硬码）。补录 **E-0337**（十七批 REA job，Ghidra 桥热后逐批）钉死原版机制后消费落码：新 `menuflow/host_display.rs`（GDI 路径 0 转录＝`EnumDisplayDevicesA(NULL,0)` 只取第一显示设备＋`EnumDisplaySettingsA` 全模枚举＋门 bpp∈{16,32}∧宽≥640＋去重键 (宽,高,bpp,p0 恒 0) 同键保留 |refresh−75| 最小；谓词/择优复用 `devchain::backend` 单源 `gdi_mode_accepted`/`cache_hit_keeps_new`）；`ResolutionMenu` 项名 `%dx%dx%d` 全表尾插＋项字号恒覆写（行数>0x16→位型 0x3c03126f 紧凑档/否则 0x3c343958）；选择 init=`FUN_6f29be20` 四元组（先选 0，id3=adapter 组维≠0 零匹配，撤旧 w/h 近似回退与 hz 误读）；`ProviderMenu` 固定三项 `Dolby Surround`/`Miles Emulated 3D`/`Creative Labs EAX2 (tm)`（偏好 0x17 缺省 2→默认选中 EAX2 项）；确认提交 refresh 改写偏好 id4（旧 id3=adapter 误标勘正；原版 case 0x17 只写表索引，偏好写入时机=未决⑤）；`ChatSupportMenu` 维持单条「默认的」（ChatFont 配置键活读=未决③，MENU-EV10 R135 E-0334 增补交叉印证 `FUN_6f2a1f90/6f2a1fb0` 键面）。
+- **勘正**：E-0315 事实④「stride 0x1c +0=refresh」字段名误标——+0=p0 组维（adapter 维、源行恒 0），refresh 在 +0x14（去重择优维）；e0315 消费注记九收口注记，E-0337 事实③钉死。
+- **验证（定向；全量未跑——多窗口令）**：新套件 `menu_host_display_e0337` 4/4；同域回归＝menu_options_widgets_e0315 6/6·menu_text_e0334 13/13（t11 ResolutionMenu 覆写字号新期望＋t4 refresh 非匹配维勘正期望）·menu_text_emission_e0315 2/2+8/8·menu_editbox_caret_e0315 8/8·font_cellplace_e0150 7/7·menu_font_chain_e0334 6/6·evidence_index_format 5/5·menu_all_screens_seq_e0306 9/9·game_client_menu_mouse 5/5·lib menuflow:: 79/79；cargo check lib+tests 默认与 win32 门 EXIT=0＋bins render/fontraster EXIT=0；E-0337 探针 31/31 双跑同哈希（6063ee6e…）。
+- **沿留**：ChatFont 配置键活读面（E-0337 未决③）；`CMenu+0x1e4=1` 字段语义（未决②）；case 0x17 后偏好写入体/时机（未决⑤）；真机分辨率表对拍（1920×1080 宿主枚举行序与紧凑档观感）归真机验证窗；win32 门内宿主枚举真机冒烟（menu_preview/game_client 出包面）待验收。
+- **登记**：E-0337（raw 17 份＋jobs 20 份＋探针摘要双跑＋e0337.md＋EVIDENCE 335 行）＋e0315 消费注记九＋本节＋任务记录 `menu-options-popups-ev-20261209.md`＋TRACKS 台账末节索引（135→136）。

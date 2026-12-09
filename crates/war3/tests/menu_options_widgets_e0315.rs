@@ -144,7 +144,7 @@ fn t1_adaptive_text_and_options_three_panels_rects() {
             .unwrap_or(k)
             .to_string()
     };
-    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     // 入场未选 tab（E-0016 ctor `[+0x16c]=3` × E-0167② `COptionsMenu::slot55` 三次 `vt+0xd0`）：
     // 三左子面板全带隐藏位，未选 tab 时不产生左子面板控件矩形、不发射编辑框文字叠层。
     assert_eq!(
@@ -282,7 +282,7 @@ fn t2_checkbox_state_machine_and_highlight_quad_emit() {
             .unwrap_or(k)
             .to_string()
     };
-    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     ow.sync_panel_visibility(&mut arena, 2); // SoundPanel
     let scb_fid = arena.find_child("SoundCheckBox").expect("SoundCheckBox");
 
@@ -444,7 +444,7 @@ fn t3_slider_unicorn_vectors_and_thumb_translation() {
             .unwrap_or(k)
             .to_string()
     };
-    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     ow.sync_panel_visibility(&mut arena, 0);
     let sfid = arena.find_child("MouseScrollSlider").expect("slider");
     let thumb_fid = arena
@@ -511,6 +511,8 @@ fn t4_popup_menu_layout_display_mode_and_options_items() {
     assert!(!pm.open);
 
     // FUN_6f29be20 显示模式匹配对拍 probe_e0315 Q4-4
+    // （E-0337 事实③④勘正：第 4 维=p0 组维=偏好 id3 adapter——源行 p0 恒 0，
+    // adapter≠0 零匹配；refresh 是去重择优维非匹配维，无近似回退。）
     let modes = [
         DisplayModeEntry {
             refresh: 60,
@@ -531,8 +533,10 @@ fn t4_popup_menu_layout_display_mode_and_options_items() {
             bpp: 32,
         },
     ];
-    assert_eq!(match_display_mode(&modes, 1024, 768, 32, 60), Some(1));
-    assert_eq!(match_display_mode(&modes, 1280, 1024, 32, 60), None);
+    assert_eq!(match_display_mode(&modes, 1024, 768, 32, 0), Some(1));
+    // refresh 非匹配维：1280x1024x32 在表（refresh 75）＝精确命中 Some(2)。
+    assert_eq!(match_display_mode(&modes, 1280, 1024, 32, 0), Some(2));
+    assert_eq!(match_display_mode(&modes, 1024, 768, 32, 1), None);
 
     // 真语料：Options 全部 11 个下拉框均已装填非空条目
     let Some((defs, mut arena, tree, _root)) = load_options_screen_corpus() else {
@@ -546,7 +550,7 @@ fn t4_popup_menu_layout_display_mode_and_options_items() {
             .unwrap_or(k)
             .to_string()
     };
-    let ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str);
+    let ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     assert_eq!(ow.popups.len(), 11);
     for (name, _, _, st) in ow.popups.values() {
         assert!(!st.items.is_empty(), "popup {name} has empty items!");
@@ -637,7 +641,7 @@ fn t6_options_widgets_end_to_end_interaction_and_scrim() {
             .unwrap_or(k)
             .to_string()
     };
-    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
 
     // 1. GameplayPanel 点击 TooltipsCheckBox 与编辑 GamePortEditBox
     ow.sync_panel_visibility(&mut arena, 0);

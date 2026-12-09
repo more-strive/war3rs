@@ -68,6 +68,9 @@ pub mod campaign;
 // {2} 旗 0＋屏 2 进场 {mainmenu,birth} 旗 0→{mainmenu,stand} 旗 1＋队列
 // 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。
 pub mod cornerseq;
+// E-0337 消费刀（2026-12-09 OPTIONS-POPUPS-W）：宿主显示模式枚举与模式表收敛
+// （GDI 路径 0 转录；谓词/择优复用 devchain::backend 单源）。
+pub mod host_display;
 pub mod maplist;
 // E-0321③ / E-0329④ 消费刀（2026-12-08 R126）：屏 9 `MinimapImage` 归档真图解码＋`.mmp`
 // 图标叠栅＋`WorldEditArt` 五键 16×16 BGRA 图标缓存装载体。

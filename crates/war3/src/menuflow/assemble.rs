@@ -802,11 +802,19 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                 .unwrap_or(key)
                 .to_string()
         };
+        // E-0337 契约 D1：宿主显示模式枚举（win32 门内 GDI 路径 0 转录；
+        // headless 验证入口/无枚举面=None → DEFAULT_DISPLAY_MODES 兜底）。
+        let host_modes = if cfg.headless {
+            None
+        } else {
+            super::host_display::enumerate_host_display_modes()
+        };
         let mut ow = super::options_widgets::OptionsWidgetsState::assemble(
             &mut menu.rt.mgr.arena,
             &opt_slot.tree,
             &mut menu.rt.prefs,
             &resolve_str,
+            host_modes,
         );
         // 文本帧自适应尺寸真测回调（E-0315 事实①——`CTextFrame::sub[6/7]` 取
         // 真实字形度量）：控件布局求值器与出字路径同源（`render::text_extent_of`）。

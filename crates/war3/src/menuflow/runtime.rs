@@ -1088,11 +1088,15 @@ impl MenuRuntime {
                             .and_then(|ow| ow.display_modes.get(committed_mode))
                             .copied()
                         {
+                            // 偏好 id 面（E-0337 事实③ FUN_6f0278e0 勘正）：id3=adapter
+                            // 组维（源行 p0 恒 0），refresh=物理序 id4。原版 case 0x17
+                            // 只提交表索引不写偏好（E-0337 事实④/未决⑤）；此处为
+                            // 我方持久化产品面——refresh 修正写 id4，adapter 不动。
                             for (id, v) in [
                                 (0u32, dm.width as i32),
                                 (1, dm.height as i32),
                                 (2, dm.bpp as i32),
-                                (3, dm.refresh as i32),
+                                (4, dm.refresh as i32),
                             ] {
                                 self.rt.ok_values.insert(id, v);
                                 let _ = self.rt.prefs.write_int(id, v);

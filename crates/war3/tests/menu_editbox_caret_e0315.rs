@@ -845,7 +845,7 @@ fn t5_real_corpus_overlay_options_port_editbox() {
     };
     let resolve = |k: &str| k.to_string();
     let mut prefs = RuntimePreferences::new();
-    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve, None);
     let host = host_rect();
     // 未聚焦 → 无光标（三面板逐一验证）。
     for tab in 0..3 {

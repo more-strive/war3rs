@@ -639,7 +639,7 @@ fn t5_real_fdf_screens_3_8_11_heights_and_edittextheight_override() {
     let (mut arena3, tree3, root3) = build_fdf_screen(&compiler, &dfa, &faces, "OptionsMenu");
     let resolve = |k: &str| k.to_string();
     let mut prefs = RuntimePreferences::new();
-    let mut ow = OptionsWidgetsState::assemble(&mut arena3, &tree3, &mut prefs, &resolve);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena3, &tree3, &mut prefs, &resolve, None);
     ow.sync_panel_visibility(&mut arena3, 0);
     let fid3 = arena3
         .find_child("GamePortEditBox")

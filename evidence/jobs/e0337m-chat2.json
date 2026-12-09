@@ -1,0 +1,23 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f02a380"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f02a420"
+   }
+  },
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "ChatFont",
+    "mode": "literal"
+   }
+  }
+ ]
+}

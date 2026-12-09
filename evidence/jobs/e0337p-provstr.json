@@ -1,0 +1,25 @@
+{
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f989060",
+    "length": 44
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98909c",
+    "length": 70
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9890dc",
+    "length": 30
+   }
+  }
+ ]
+}

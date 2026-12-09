@@ -314,7 +314,7 @@ fn t1_popup_title_runtime_text_map_targets_title_text_children_only() {
     let (mut arena, tree, root) = build_screen(&compiler, &dfa, &faces, 3);
     let resolve = |k: &str| k.to_string();
     let mut prefs = RuntimePreferences::new();
-    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve, None);
     let ov = ow.build_render_overlay(&arena, &tree, root, host_rect(), UI_SCALE);
 
     // 语料锚：标题文字子帧自身无字体声明；外层标题按钮 FrameFont MasterFont 0.011
@@ -526,7 +526,7 @@ mod gated {
         let (mut arena, tree, root) = build_screen(&compiler, &dfa, &faces, 3);
         let resolve = |k: &str| k.to_string();
         let mut prefs = RuntimePreferences::new();
-        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve);
+        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve, None);
         let shared = SharedTextMeasurer::new(f.provider(), UI_SCALE, 1.0);
         ow.text_measurer = Some(shared.handle());
         ow.sync_panel_visibility(&mut arena, 1);
@@ -625,7 +625,7 @@ mod gated {
         let (mut arena, tree, root) = build_screen(&compiler, &dfa, &faces, 3);
         let resolve = |k: &str| k.to_string();
         let mut prefs = RuntimePreferences::new();
-        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve);
+        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve, None);
         // 走查侧同持真测回调：标题帧走查矩形＝出字镜像矩形（下拉框锚在标签背板，标签宽随测量）。
         let shared = SharedTextMeasurer::new(f.provider(), UI_SCALE, 1.0);
         ow.text_measurer = Some(shared.handle());
@@ -972,7 +972,7 @@ mod gated {
 
         let resolve = |k: &str| k.to_string();
         let mut prefs = RuntimePreferences::new();
-        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve);
+        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve, None);
         ow.sync_panel_visibility(&mut arena, 0);
         let host = host_rect();
         let ov = ow.build_render_overlay(&arena, &tree, root, host, UI_SCALE);

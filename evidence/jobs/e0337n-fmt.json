@@ -1,0 +1,18 @@
+{
+ "calls": [
+  {
+   "tool": "search_strings",
+   "args": {
+    "pattern": "DisplayName",
+    "mode": "literal"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f97b6d4",
+    "length": 64
+   }
+  }
+ ]
+}

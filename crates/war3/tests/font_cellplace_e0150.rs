@@ -551,7 +551,7 @@ mod real {
         // 控件布局：OptionsWidgetsState 带真测回调 → build_render_overlay → 求值。
         let resolve = |k: &str| k.to_string();
         let mut prefs = RuntimePreferences::new();
-        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve);
+        let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve, None);
         // 入场三面板全隐（E-0167② `COptionsMenu::slot55`），显式展开 tab 0 后再测 GameplayPanel 对齐。
         ow.sync_panel_visibility(&mut arena, 0);
         ow.text_measurer = Some(TextMeasurerHandle(measurer));

@@ -1,0 +1,33 @@
+E-0337 options-dynamic-popups probe: 31/31 PASS
+PASS a.ad0-ptr FUN_6f027ad0=表对象指针
+PASS a.fill-count-cap 同组行数>0x16 分支
+PASS a.fill-hi-height 紧凑字号位型
+PASS a.fill-lo-height 常规字号位型
+PASS a.label-format 项名格式
+PASS a.label-width 宽=+8
+PASS f.dedupe-key 去重键四元组
+PASS f.dedupe-75 |refresh-75| 择优
+PASS f.cleanup-name 表对象类型名
+PASS h.score-form 最近模式评分
+PASS h.refresh-optional p5=0 不计分
+PASS j.pref-order id4=refresh→param5, id3=adapter→param6
+PASS k.enumdd 仅第一显示设备
+PASS k.enumds 全模枚举
+PASS k.row-zero p0 恒 0
+PASS k.row-imodenum p1=iModeNum
+PASS k.dd-fmt DD 路径 width>639
+PASS l.gate-bpp 门 bpp∈{16,32}
+PASS l.gate-width 门 width>639 (+0x6c=dmPelsWidth)
+PASS l.commit-idx case0x17=[+0x1ec]=表[菜单选中]
+PASS i.match-4tuple 四元组匹配
+PASS i.match-p0 第4维=p0
+PASS i.match-sel0 先选 0
+PASS b.fill-loop 逐项取名
+PASS b.count0 计数=清单(0)
+PASS n.fmt 格式=%s%u
+PASS m.strings 配置键名面
+PASS c.count3 计数恒 3
+PASS c.getter-bound i≤2
+PASS o.table-stride 3 项 × 5 槽表
+PASS p.names 固定三项名
+target_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
