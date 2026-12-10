@@ -50,3 +50,9 @@ E-0313 沿留清账（FHRES-W R216 移交面）三件纯取证：①FUN_6f87b100
 ## 文件面
 
 `docs/evidence/e0313.md`（认领块＋增补 FHSTRIP-EV 节，LF）／`docs/evidence/e0240.md`（勘误登记节，LF 纯追加）／`evidence/parsers/probe_e0313n_fhstrip_ev_static.py`／`evidence/summaries/e0313n-fhstrip-ev-static.txt`／`.zcode/plans/battle-parity-ledger.md`（R217 节，LF）／本记录。共享索引 EVIDENCE.md／TRACKS.md 零触碰。
+
+## 补记（提交后，2026-12-10）
+
+- **提交**：`0588e3bf`（`docs(ev): E-0313 增补 FHSTRIP-EV 对局线纯取证窗（对局台账 R217）…`），files changed=6 回读核对 ✓，工作树六文件与 HEAD 一致 ✓。
+- **基漂移如实记**：认领行原记「实读 HEAD=`a13cd89b`」记法不严——`a13cd89b` 为会话起始系统快照 HEAD，本窗未当窗实跑 `git log`；实落提交父基＝`0c7b8b20`（窗内他窗先落六笔：937108e2 屏3 分辨率验收件／9325e06e 载图验收套件增补／d19d0622 TRACKS 拆两线／a481eac1 载图正式入口验收 lib 侧／69e42b4d E-0325 菜单 R166／0c7b8b20 SPLAT-W5b 世界渲染 w44#57）。台账末节 R216 认领判据（当时实读）不受影响；window_stage CAS 无冲突；共享档 diff 在两基下均恰只含本窗增量（提交前逐档核过）。台账 R217 开工行已同批勘正。
+- **收班状态**：EVIDENCE.md／TRACKS.md 索引 token 未同步＝归收班/归属窗（本窗文件域不含）；`evidence_index_format` 未触发（索引零触碰）。
