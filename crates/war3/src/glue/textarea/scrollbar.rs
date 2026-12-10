@@ -1,28 +1,42 @@
-//! 屏 11 `ChatScrollBar` 子件协议与滑块锚（E-0325 增补五事实⑬ 消费，
-//! MENU-CHAT-SCROLLBAR-W，2026-12-10；证据契约见 [`super`] 档头）。
+//! 屏 11 `ChatScrollBar` 子件协议、滑块锚与增/减钮定位/事件/自动重复（E-0325 增补五
+//! 事实⑬ 消费〔MENU-CHAT-SCROLLBAR-W，2026-12-10〕＋增补六事实⑯–㉑ 消费
+//! 〔MENU-SCROLLBTN-W，2026-12-10，R167〕；证据契约见 [`super`] 档头）。
 //!
 //! ①定位：屏 11 `ChatTextArea` 的 `TextAreaScrollBar "ChatScrollBar"` 空体继承
 //! `StandardScrollBarTemplate`（War3xLocal `StandardTemplates.fdf`）——继承树带来四个具名
 //! 槽子件：`ControlBackdrop "StandardScrollBarBackdrop"`（BACKDROP 背板）＋
 //! `ScrollBarIncButtonFrame "StandardScrollBarIncButton"`＋
 //! `ScrollBarDecButtonFrame "StandardScrollBarDecButton"`（各 0.015×0.015）＋
-//! `SliderThumbButtonFrame "StandardThumbButton"`（0.01×0.01）。本模块只做**定义树绑定**
-//! 与滑块锚纯核：纹理名/尺寸全部从生效 FDF 节点读，零写死。
+//! `SliderThumbButtonFrame "StandardThumbButton"`（0.01×0.01）。两枚增/减钮为
+//! `CScrollBar` ctor `FUN_6f0ab630` 内建（非 FDF 独立帧）：钮 A/inc 落 `[+0x1fc]`
+//! （token 0x40110064）、钮 B/dec 落 `[+0x200]`（token 0x40110065）；纹理/尺寸自生效
+//! FDF 节点读，零写死。
 //!
-//! ②证据锚：E-0325 增补五事实⑬（摘要 `evidence/summaries/e0325g-chatwrap-ev.txt`
-//! 97/97 PASS、sha256 `bd94f5b6…0d783`）——四具名槽子件协议＋slot66 拇指重排
-//! `FUN_6f0ab550`（垂直 `SetPoint(7 BOTTOM←滑条 7 BOTTOM, 0, pos)`）＋`vt[69]`
-//! `FUN_6f0ab140` 位算；E-0315③（Thumb 公式与 0x40100064）；E-0053 事实⑥
-//! （WITHCHILDREN 克隆）。
+//! ②证据锚：增补五事实⑬（摘要 `evidence/summaries/e0325g-chatwrap-ev.txt` 97/97
+//! PASS、sha256 `bd94f5b6…0d783`）——四具名槽子件协议＋slot66 拇指重排 `FUN_6f0ab550`
+//! ＋`vt[69]` `FUN_6f0ab140` 位算；E-0315③（Thumb 公式与 0x40100064）；E-0053 事实⑥
+//! （WITHCHILDREN 克隆）；**增补六**（摘要 `evidence/summaries/e0325h-scrollbar-ev.txt`
+//! 219/219 PASS、sha256 `6bff7380…c111`）——事实⑯ 定位站 `FUN_6f0abbc0`（轴门
+//! `cmp [+0x1e4],0`：垂直 inc `SetPoint(1 TOP←1 TOP,0,0,1)`／dec `SetPoint(7 BOTTOM←
+//! 7 BOTTOM,0,0,1)`；水平 inc `5 RIGHT`／dec `3 LEFT`；偏移恒 (0,0)；重跑三态＝ctor/
+//! apply[13]/轴 setter；slot66 只动拇指〔A10〕）＋事实⑰⑱ token 语义与自动重复＋
+//! 事实⑲⑳ 滚轮/键盘臂＋事实㉑ step_size 三站。
 //!
 //! ③机械转录：子件名→同名子定义（子树同名查找）→其 `ControlBackdrop` 背板纹理；
 //! 滑块偏移直接委托 [`crate::glue::widgets::SliderState::thumb_offset`] 单源
-//! （`t=(pos−lower)/(upper−lower)`、`(滑条长−滑块长)×t`），不另写第二式。
+//! （`t=(pos−lower)/(upper−lower)`、`(滑条长−滑块长)×t`）；两钮定位＝锚点中心对齐纯核
+//! [`button_anchor_rect_ui`]（轴入参＝运行期 `ScrollBarState::axis`）；slot3 token
+//! 分派/武装/撤武装/重复体算术核见 [`super::ScrollBarState`] 与
+//! [`super::TextAreaState::scrollbar_slot3`]。
 //!
-//! ④未决（UNPROVEN，本窗不猜）：**增/减钮运行期定位站未取证**——FDF 只给尺寸、无
-//! SetPoint；`CScrollBar` ctor `FUN_6f0ab630` 与 `slot66` 对两钮的布点站未在库，
-//! [`ScrollBarParts::unplaced_buttons`] 显式返回两钮（绘制侧不得自造位置）；按钮点击
-//! `0x40090064`/`0x40090067`、滚轮与自动重复站同归此缺口。
+//! ④沿留（UNPROVEN/移交，本窗不猜）：①滚动条内子件绘制序原版未逐证——发射序按
+//! 头插序机制（R165 C-SB-5「后建先画」）＋ctor 创建序（拇指→inc→dec，B9/B19）承载
+//! ＝背板→dec→inc→拇指（拇指最后）；②runtime 实时输入接线（鼠标相位域→slot3、
+//! 滚轮泵侧投递 `FUN_6f05a310` wheel 臂未定位＝增补六沿留 2）登记移交，转录面已就位
+//! （[`super::TextAreaState::scrollbar_slot3`] 等）；③`FUN_6f0abbc0` 直调方
+//! `0x6f0acec7`/`0x6f0b4484` 函数身份（增补六沿留 1）；④`FUN_6f0b64b0` 屏带 4 站
+//! 屏侧归属（沿留 3）。R165 `ScrollBarParts::unplaced_buttons()` 缺位面经事实⑯
+//! 定谳**退役**。
 
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use crate::fdf::Value;
@@ -166,8 +180,10 @@ impl ScrollBarParts {
         }
     }
 
-    /// 已绑定但**运行期位置未取证**的件（当前恒为增/减钮；绘制侧不得自造位置）。
-    pub fn unplaced_buttons(&self) -> Vec<ScrollBarPartKind> {
+    /// 已绑定且**运行期位置已定谳**的增/减钮（增补六事实⑯：ctor 内建＋定位站
+    /// `FUN_6f0abbc0` 轴门分支；R165 `unplaced_buttons` 缺位面就此退役——本访问器
+    /// 只列两钮绑定在场性，矩形由 [`button_anchor_rect_ui`] 承载）。
+    pub fn placed_buttons(&self) -> Vec<ScrollBarPartKind> {
         let mut out = Vec::new();
         if self.inc.is_some() {
             out.push(ScrollBarPartKind::IncButton);
@@ -176,6 +192,55 @@ impl ScrollBarParts {
             out.push(ScrollBarPartKind::DecButton);
         }
         out
+    }
+}
+
+/// CScrollBar slot3 `FUN_6f0aba60` 分派产物（增补六事实⑱；转录面
+/// [`super::TextAreaState::scrollbar_slot3`]）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrollBarSlot3Outcome {
+    /// `0x40110064`：`SetPosition(pos+step, notify=1)`＋武装（G3/G8–G10/G12）。
+    StepInc,
+    /// `0x40110065`：`SetPosition(−step, 1)`＋武装（G1/G11/G13）。
+    StepDec,
+    /// 事件号 0：自身 `vt+0x4c` 转发（槽19 基座 `FUN_6f0beea0`→`FUN_6f0be530`
+    /// 0x4009006b，含 `+0x2c` 域；G4/G5/E18/E22——投递归 runtime 通道，模型零副作用）。
+    WheelForward,
+    /// `0x40110066`：`FUN_6f0ab860` 撤武装（G14/G28/G29）。
+    ReleaseNotify,
+    /// default：尾跳 `FUN_6f0ab260` 拇指拖拽（G7；E-0315③ 既档）。
+    ThumbDrag,
+}
+
+/// 增/减钮定位纯核（增补六事实⑯ C-SB2-2／V1/V2）：定位站 `FUN_6f0abbc0` 轴门分支的
+/// 矩形承载。`scroll`＝滚动条已求值矩形 `{c0,c1,c2,c3}`（UI y-up）、`vertical`＝轴门
+/// `[+0x1e4]≠0`、`slot`＝钮角色（仅 Inc/Dec）、`(w,h)`＝钮尺寸（自 FDF 件节点读）。
+/// 点锚＝点中心对齐（拇指 BOTTOM 锚同制）：垂直 inc `TOP←TOP(1)`＝顶带、dec
+/// `BOTTOM←BOTTOM(7)`＝底带；水平 inc `RIGHT←RIGHT(5)`＝右带、dec `LEFT←LEFT(3)`＝
+/// 左带；偏移恒 (0,0)。返回 `None`＝非钮角色。
+pub fn button_anchor_rect_ui(
+    scroll: [f32; 4],
+    vertical: bool,
+    slot: ScrollBarPartKind,
+    w: f32,
+    h: f32,
+) -> Option<[f32; 4]> {
+    let cx = (scroll[1] + scroll[3]) * 0.5;
+    let cy = (scroll[0] + scroll[2]) * 0.5;
+    match (slot, vertical) {
+        (ScrollBarPartKind::IncButton, true) => {
+            Some([scroll[2] - h, cx - w * 0.5, scroll[2], cx + w * 0.5])
+        }
+        (ScrollBarPartKind::DecButton, true) => {
+            Some([scroll[0], cx - w * 0.5, scroll[0] + h, cx + w * 0.5])
+        }
+        (ScrollBarPartKind::IncButton, false) => {
+            Some([cy - h * 0.5, scroll[3] - w, cy + h * 0.5, scroll[3]])
+        }
+        (ScrollBarPartKind::DecButton, false) => {
+            Some([cy - h * 0.5, scroll[1], cy + h * 0.5, scroll[1] + w])
+        }
+        _ => None,
     }
 }
 
@@ -221,6 +286,10 @@ mod tests {
     use super::*;
     use crate::glue::textarea::geometry::scroll_rect;
     use crate::glue::textarea::row_layout;
+    use crate::glue::textarea::{
+        SB_ANCHOR_BOTTOM, SB_ANCHOR_LEFT, SB_ANCHOR_RIGHT, SB_ANCHOR_TOP, THUMB_ANCHOR_BOTTOM,
+        THUMB_ANCHOR_LEFT,
+    };
 
     fn screen11_rect() -> [f32; 4] {
         let c1 = 0.014_375_f32;
@@ -262,5 +331,51 @@ mod tests {
             crate::glue::textarea::anchors::SCROLL_GAMELIST_EVENT
         ));
         assert!(!event_triggers_refill(0x4009_007b));
+    }
+
+    #[test]
+    fn button_placement_v1_vertical_v2_horizontal() {
+        // V1 垂直：inc=顶带（TOP←TOP）、dec=底带（BOTTOM←BOTTOM），偏移恒 (0,0)、
+        // 点锚中心对齐；屏 11 宿主矩形＋钮 0.015×0.015。
+        let s = [-0.547_5_f32, 0.459_75, -0.453_125, 0.476_25];
+        let (w, h) = (0.015_f32, 0.015_f32);
+        let inc = button_anchor_rect_ui(s, true, ScrollBarPartKind::IncButton, w, h).unwrap();
+        assert!(
+            (inc[0] - (-0.453_125 - 0.015)).abs() < 1e-9
+                && (inc[2] - (-0.453_125)).abs() < 1e-9
+                && (inc[1] - 0.4605).abs() < 1e-9
+                && (inc[3] - 0.4755).abs() < 1e-9,
+            "垂直 inc 顶带 {inc:?}"
+        );
+        let dec = button_anchor_rect_ui(s, true, ScrollBarPartKind::DecButton, w, h).unwrap();
+        assert!(
+            (dec[0] - (-0.5475)).abs() < 1e-9
+                && (dec[2] - (-0.5475 + 0.015)).abs() < 1e-9
+                && (dec[1] - 0.4605).abs() < 1e-9
+                && (dec[3] - 0.4755).abs() < 1e-9,
+            "垂直 dec 底带 {dec:?}"
+        );
+        // V2 水平：inc=右带（RIGHT←RIGHT）、dec=左带（LEFT←LEFT）。
+        let hinc = button_anchor_rect_ui(s, false, ScrollBarPartKind::IncButton, w, h).unwrap();
+        assert!(
+            (hinc[3] - 0.476_25).abs() < 1e-9
+                && (hinc[1] - (0.476_25 - 0.015)).abs() < 1e-9
+                && (hinc[0] - (-0.5475 + (0.094375 - 0.015) / 2.0)).abs() < 1e-6,
+            "水平 inc 右带 {hinc:?}"
+        );
+        let hdec = button_anchor_rect_ui(s, false, ScrollBarPartKind::DecButton, w, h).unwrap();
+        assert!(
+            (hdec[1] - 0.459_75).abs() < 1e-9 && (hdec[3] - (0.459_75 + 0.015)).abs() < 1e-9,
+            "水平 dec 左带 {hdec:?}"
+        );
+        // 非钮角色＝None；锚点 id 常量互证。
+        assert_eq!(
+            button_anchor_rect_ui(s, true, ScrollBarPartKind::Thumb, w, h),
+            None
+        );
+        assert_eq!(SB_ANCHOR_TOP, THUMB_ANCHOR_BOTTOM - 6);
+        assert_eq!(SB_ANCHOR_BOTTOM, 7);
+        assert_eq!(SB_ANCHOR_LEFT, THUMB_ANCHOR_LEFT);
+        assert_eq!(SB_ANCHOR_RIGHT, 5);
     }
 }

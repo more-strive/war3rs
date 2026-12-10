@@ -32,11 +32,12 @@
 //! 1. ~~行串成串体字节级细节~~ **已由增补五事实⑫闭合**（消费注记三所登记勘误候选①
 //!    裁定＝`FUN_6f0cef10` 末色探针；`0x200` 截断语义落码）——沿留边界字节面见
 //!    [`rows`] 档头④1。
-//! 2. `ChatScrollBar` 子件**绑定与滑块绘制面已由增补五事实⑬闭**（[`scrollbar`]：
-//!    背景背板/增钮/减钮/滑块四件绑定＋slot66 垂直 BOTTOM 锚＋`0x40100064`→`+0x220`
-//!    重填行）；**增/减钮运行期定位站**（`FUN_6f0ab630`/`slot66` 布点）仍缺（显式
-//!    [`scrollbar::ScrollBarParts::unplaced_buttons`]，不猜位置）；按钮点击/滚轮/
-//!    自动重复同归该缺口。
+//! 2. ~~`ChatScrollBar` 增/减钮运行期定位站／按钮点击/滚轮/自动重复~~ **已由增补六
+//!    （MENU-EV12，事实⑯–㉑）闭合**（[`scrollbar`]：定位站 `FUN_6f0abbc0` 轴门分支
+//!    ＝垂直 inc TOP/dec BOTTOM、水平 inc RIGHT/dec LEFT＋slot3 token 臂
+//!    `scrollbar_slot3`＋自动重复 `arm`/`repeat_tick`/`scrollbar_repeat_pump`＋滚轮
+//!    `wheel_scroll`／键盘 `keyboard_scroll`；step_size 三站定谳＝聊天滚动条 1.0f）；
+//!    沿留边界见 [`scrollbar`] 档头④与任务记录（runtime 实时输入接线＝移交面）。
 //! 3. 缺键路径：`[FontHeights]` 缺键读 0.0 后 `FUN_6f099ac0(name, 0, 0)` 的柄像素高未证
 //!    ——请求字号非正时字体槽保持未解（宿主显式拒绝，不编缺省）。
 //! 4. ~~窗口尺寸变化是否触发重断行未证~~ **事实⑭复核维持定谳**：三标写方全镜像普查
@@ -223,7 +224,8 @@ pub struct ParseTrace {
 // 八、运行期对象
 // ─────────────────────────
 
-/// 内嵌滚动条布局态（`+0x20c` 子帧布局侧字段；增补三 fact③ ctor＋增补四事实⑤）。
+/// 内嵌滚动条布局态（`+0x20c` 子帧布局侧字段；增补三 fact③ ctor＋增补四事实⑤＋
+/// 增补六 C-SB2-1 态扩展）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScrollBarState {
     /// `+0x1ec` 下限（ctor 0）。
@@ -238,6 +240,20 @@ pub struct ScrollBarState {
     /// 施加宽因子（ctor [`SCROLLBAR_WIDTH_CTOR`]；绑定子帧经 FDF `Width` 叶覆写——
     /// 契约 C-HIST2-2「不得写死常量」）。
     pub width_factor: f32,
+    /// `+0x1e4` 轴门（0＝水平／≠0＝垂直；CScrollBar ctor 经 CSlider ctor 缺省 0〔I1〕，
+    /// CTextArea ctor 滚动条段直写 1〔I9 站 0x6f0b582c〕；apply[13] 轴写回
+    /// `[+0x1e4]←[def+0x1c0]` 后重跑定位站〔D5/D6〕，轴 setter `FUN_6f0954c0` 同）。
+    pub axis: u32,
+    /// `+0x1f8` step_size（E-0315③；CSlider ctor 缺省 [`SLIDER_CTOR_STEP_SIZE`]=0.01f
+    /// 〔I4〕，聊天滚动条 CTextArea ctor 直写 1.0f〔I16 站 0x6f0b58ae〕⇒一步一行）。
+    pub step_size: f32,
+    /// `+0x204` 按住重复累计（ctor 0〔B4〕；重复体过门减门限留存余数〔G18/G21〕）。
+    pub repeat_accum: f32,
+    /// `+0x208` 按住重复门限（ctor [`SB_CTOR_REPEAT_THRESHOLD`]=0.125f〔B5〕）。
+    pub repeat_threshold: f32,
+    /// `+0x20c` 武装旗（ctor 0〔B6〕；武装 `FUN_6f0abd00` 置 1、释放通知 0x40110066
+    /// 撤武装清 0〔G29〕）。
+    pub armed: bool,
 }
 
 impl Default for ScrollBarState {
@@ -247,8 +263,10 @@ impl Default for ScrollBarState {
 }
 
 impl ScrollBarState {
-    /// ctor 终态（增补三 fact③：`+0x1ec=0`、`+0x1f0=1.0f`、`FUN_6f0ab3b0(1.0,1)` 落位 1.0、
-    /// 隐藏、宽 0.03）。
+    /// ctor 终态（CTextArea ctor 滚动条段 `[0x6f0b5815,0x6f0b58e6)`，增补三 fact③＋
+    /// 增补六㉑）：`+0x1ec=0`〔I13〕、`+0x1f0=1.0f`〔I14〕、`FUN_6f0ab3b0(1.0,1)` 落位
+    /// 1.0〔I15〕、axis=1〔I9〕、step=1.0f〔I16 直写站 0x6f0b58ae〕、累计 0／门限
+    /// 0.125f／武装 0〔B4–B6〕、隐藏〔I20〕、宽 0.03〔I12〕。
     pub fn new() -> Self {
         Self {
             lower: 0.0,
@@ -256,6 +274,11 @@ impl ScrollBarState {
             pos: 1.0,
             visible: false,
             width_factor: SCROLLBAR_WIDTH_CTOR,
+            axis: 1,
+            step_size: CHAT_SCROLL_STEP_SIZE,
+            repeat_accum: 0.0,
+            repeat_threshold: SB_CTOR_REPEAT_THRESHOLD,
+            armed: false,
         }
     }
 
@@ -263,6 +286,42 @@ impl ScrollBarState {
     /// 与 [`crate::glue::widgets::SliderState::thumb_offset`] 单源同式）。
     pub fn thumb_offset(&self, slider_len: f32, thumb_len: f32) -> f32 {
         scrollbar::thumb_offset_ui(self, slider_len, thumb_len)
+    }
+
+    /// 武装 `FUN_6f0abd00`（增补六 G15/G16）：`[+0x20c]=1`＋`[+0x204]=0`。
+    pub fn arm(&mut self) {
+        self.armed = true;
+        self.repeat_accum = 0.0;
+    }
+
+    /// 撤武装 `FUN_6f0ab860`（G28/G29）：`FUN_6f0abd20(this, 0.0)`（tick 0.0——累计
+    /// 非空也恒 ≤0.125 门限早退，不过门不步进）＋`[+0x20c]=0`。
+    pub fn disarm(&mut self) {
+        let _ = self.repeat_tick(0.0, false);
+        self.armed = false;
+    }
+
+    /// 重复体 `FUN_6f0abd20(dt)` 算术核（增补六 G17–G26）：未武装早退；`acc=[+0x204]+dt`；
+    /// `acc≤[+0x208]`（0.125f）存储早退；否则 `acc−=门限` 存储；方向判
+    /// `FUN_6f0be360(钮A, 4)`（域A bit2=pressed，`inc_pressed` 显式入参）——钮 A 按住
+    /// 值+step、否则值−step。返回 `Some(新位)`＝过门重发一步（调用方承载
+    /// `SetPosition(new, notify=1)`——钳位/通知单源见
+    /// [`TextAreaState::set_scroll_position`]）；`None`＝早退。
+    pub fn repeat_tick(&mut self, dt: f32, inc_pressed: bool) -> Option<f32> {
+        if !self.armed {
+            return None;
+        }
+        self.repeat_accum += dt;
+        if self.repeat_accum <= self.repeat_threshold {
+            return None;
+        }
+        self.repeat_accum -= self.repeat_threshold;
+        let delta = if inc_pressed {
+            self.step_size
+        } else {
+            -self.step_size
+        };
+        Some(self.pos + delta)
     }
 }
 
@@ -616,10 +675,11 @@ impl TextAreaState {
         }
     }
 
-    /// `CTextArea` 全局事件槽 `FUN_6f0b6000`（thiscall；增补五事实⑬）：事件 id＝
-    /// `0x40100064`（值变更）→ `+0x220=1` 并返真。其余 id 返假——ctor 第二注册原语
-    /// `FUN_6f0bf290(0,this,1)` 绑的是 `0x4009006b`（GameListDelete），不是本槽；
-    /// `[事件+0x2c]<0` 的 `FUN_6f0b6430` 次级臂未转录（沿留）。
+    /// `CTextArea` 全局事件槽 `FUN_6f0b6000`（thiscall；增补五事实⑬＋增补六事实⑳ 头
+    /// `[0x6f0b6000,0x6f0b6041)`）：事件 id＝`0x40100064`（值变更）→ `+0x220=1`；
+    /// 事件号 0（滚轮/转发）→ `wheel_scroll`（`[事件+0x2c]` delta 臂）；其余 id 返假。
+    /// ctor 第二注册原语 `FUN_6f0bf290(0,this,1)` 绑的是 `0x4009006b`（GameListDelete
+    /// 转发桶，token=0），不是本槽。
     pub fn on_global_event(&mut self, event_id: u32) -> bool {
         if event_id != SCROLL_CHILD_EVENT {
             return false;
@@ -629,6 +689,111 @@ impl TextAreaState {
             "CTEXTAREA-GLOBAL-EVENT id=0x{event_id:08x} +0x220=1 refill"
         ));
         true
+    }
+
+    /// CScrollBar slot3 接收站 `FUN_6f0aba60`（增补六事实⑱ C-SB2-3）：分派
+    /// `[事件+8]`（token 写回域）——`0x40110064`→`SetPosition(pos+step, notify=1)`＋
+    /// 武装；`0x40110065`→`−step`＋武装；`0x40110066`→撤武装；事件号 0→`vt+0x4c`
+    /// 转发（0x4009006b，含 `+0x2c` 域）；default→尾跳拇指拖拽 `FUN_6f0ab260`
+    /// （E-0315③ 既档；产品拖拽通道沿既有承载，本模型只登记分派面）。
+    pub fn scrollbar_slot3(&mut self, token: u32) -> ScrollBarSlot3Outcome {
+        match token {
+            BTN_TOKEN_INC => {
+                let v = self.scrollbar.pos + self.scrollbar.step_size;
+                self.set_scroll_position(v, true);
+                self.scrollbar.arm();
+                ScrollBarSlot3Outcome::StepInc
+            }
+            BTN_TOKEN_DEC => {
+                let v = self.scrollbar.pos - self.scrollbar.step_size;
+                self.set_scroll_position(v, true);
+                self.scrollbar.arm();
+                ScrollBarSlot3Outcome::StepDec
+            }
+            BTN_TOKEN_RELEASE => {
+                self.scrollbar.disarm();
+                ScrollBarSlot3Outcome::ReleaseNotify
+            }
+            0 => ScrollBarSlot3Outcome::WheelForward,
+            _ => ScrollBarSlot3Outcome::ThumbDrag,
+        }
+    }
+
+    /// 自动重复泵＝CScrollBar slot11 `FUN_6f0abb20`（增补六事实⑱ C-SB2-4）：
+    /// 基座更新门 `FUN_6f0a3680`（显式入参 `base_update`——e0325f 既档帧基座更新门，
+    /// 模型不猜其逐实例谓词）为真→每帧重复体 `FUN_6f0abd20(dt)`；过门重发一步走
+    /// `SetPosition(new, notify=1)` 单源（钳位＋通知）。方向判 `inc_pressed`＝钮 A
+    /// 域A bit2（`FUN_6f0be360([+0x1fc], 4)`，槽14 所置——调用方相位域 owner）。
+    /// 返回是否重发一步。
+    pub fn scrollbar_repeat_pump(&mut self, dt: f32, base_update: bool, inc_pressed: bool) -> bool {
+        if !base_update {
+            return false;
+        }
+        match self.scrollbar.repeat_tick(dt, inc_pressed) {
+            Some(v) => {
+                self.set_scroll_position(v, true);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// 滚轮臂＝`FUN_6f0b6000` 事件号 0 支（增补六事实⑲⑳ C-SB2-5；`FUN_6f0b6430`/
+    /// `FUN_6f0b6460` 体转录）：delta<0→`FUN_6f0b6430`＝`SetPosition(−step, 1)` 下滚
+    /// 一行；delta≥0→`FUN_6f0b6460`＝+step 上滚。聊天滚动条 step=1.0（I16）⇒一步一行。
+    /// 滚轮悬停滚动条与悬停文本区两路同一臂（滚动条侧经 0x4009006b 转发汇合）。
+    pub fn wheel_scroll(&mut self, delta: i32) {
+        if delta < 0 {
+            let v = self.scrollbar.pos - self.scrollbar.step_size;
+            self.set_scroll_position(v, true);
+        } else {
+            let v = self.scrollbar.pos + self.scrollbar.step_size;
+            self.set_scroll_position(v, true);
+        }
+    }
+
+    /// 键盘滚动臂 `FUN_6f0b6070`（增补六事实⑲ C-SB2-5）：键码 `[事件+0x10]−0x205`
+    /// 跳表 `0x6f0b60e4` 九项——`0x205`↑→+step、`0x207`↓→−step、`0x20a` Home→位=上限、
+    /// `0x20b` End→位=下限、`0x20c` PgUp→位+行框数、`0x20d` PgDn→位−行框数、
+    /// `0x206/0x208/0x209`→ret 0（跳表外同 no-op）；滚动交互小体
+    /// （`FUN_6f0b63b0/63f0/6490/64b0`）皆尾调 `SetPosition(…, notify=1)`。返回跳表
+    /// 是否命中（`ret 0` 臂＝假）。
+    pub fn keyboard_scroll(&mut self, key: u32) -> bool {
+        let step = self.scrollbar.step_size;
+        match key {
+            0x205 => {
+                let v = self.scrollbar.pos + step;
+                self.set_scroll_position(v, true);
+                true
+            }
+            0x207 => {
+                let v = self.scrollbar.pos - step;
+                self.set_scroll_position(v, true);
+                true
+            }
+            0x20a => {
+                let v = self.scrollbar.upper;
+                self.set_scroll_position(v, true);
+                true
+            }
+            0x20b => {
+                let v = self.scrollbar.lower;
+                self.set_scroll_position(v, true);
+                true
+            }
+            0x20c => {
+                let v = self.scrollbar.pos + self.row_frame_count as f32;
+                self.set_scroll_position(v, true);
+                true
+            }
+            0x20d => {
+                let v = self.scrollbar.pos - self.row_frame_count as f32;
+                self.set_scroll_position(v, true);
+                true
+            }
+            0x206 | 0x208 | 0x209 => false,
+            _ => false,
+        }
     }
 
     /// 检视/构造面：直写 `+0x22c`（原版为可写内存；追加器置 1、滚到底/填行两支清）。

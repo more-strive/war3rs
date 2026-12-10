@@ -27,17 +27,27 @@
 //! 增补五事实⑬（MENU-CHAT-SCROLLBAR-W，2026-12-10）：`ChatScrollBar` 四件绑定与绘制面
 //! 由 [`emit_chat_scrollbar_parts`] 落码——背景/增钮/减钮/滑块全自生效 FDF 树读名字、
 //! 尺寸与纹理源（`ScrollBarParts::bind`）；背景几何＝`scroll_rect` 宿主矩形、滑块＝
-//! `thumb_offset`＋垂直 BOTTOM 锚。沿留（UNPROVEN，本窗未闭）：**增/减钮运行期定位站**
-//! （`FUN_6f0ab630`/`slot66` 布点）未取证——绑定但不发射，`unplaced` 显式返回；按钮
-//! 点击/滚轮/自动重复同归该缺口。
+//! `thumb_offset`＋垂直 BOTTOM 锚。
+//!
+//! 增补六事实⑯（MENU-SCROLLBTN-W，2026-12-10，R167）：**增/减钮定位站定谳消费**——
+//! `CScrollBar` ctor 内建两钮（钮 A/inc `[+0x1fc]` token 0x40110064、钮 B/dec `[+0x200]`
+//! token 0x40110065），定位站 `FUN_6f0abbc0` 轴门分支（垂直 inc `TOP←TOP(1)`＝顶带／
+//! dec `BOTTOM←BOTTOM(7)`＝底带；水平 inc `RIGHT←RIGHT(5)`／dec `LEFT←LEFT(3)`；偏移恒
+//! (0,0)）——R165 `unplaced` 缺位面退役；发射侧布点走 `button_anchor_rect_ui` 纯核，
+//! slot66 只动拇指（A10）。发射序＝背板→dec→inc→拇指（头插序机制＋ctor 创建序拇指→
+//! inc→dec 的承载推定；滚动条内子件绘制序原版未逐证——登记沿留）；runtime 实时输入
+//! 接线（钮相位→slot3、滚轮泵侧投递）登记移交（转录面已就位：
+//! `glue::textarea::TextAreaState::{scrollbar_slot3,scrollbar_repeat_pump,wheel_scroll,
+//! keyboard_scroll}`）。
 
 use crate::fdf::layout::UiScale;
 use crate::fdf::tree::{FrameTree, Node};
 use crate::font::{markup_walk, MarkupAlign};
 use crate::glue::mapinfo::argb_to_rgba_f32;
 use crate::glue::textarea::{
-    row_layout, row_rect, scroll_rect, thumb_anchor_rect_ui, trim_zone_to_row_bytes, RowSegment,
-    ScrollBarPartKind, ScrollBarParts, TextAreaState, ROW_SHADOW_COLOR_ARGB, ROW_SHADOW_OFFSET_UI,
+    button_anchor_rect_ui, row_layout, row_rect, scroll_rect, thumb_anchor_rect_ui,
+    trim_zone_to_row_bytes, RowSegment, ScrollBarPartKind, ScrollBarParts, TextAreaState,
+    ROW_SHADOW_COLOR_ARGB, ROW_SHADOW_OFFSET_UI,
 };
 use crate::render::frameui::{
     backdrop_border_pieces_xy, glyph_advance_e0224, node_frame_type, shadow_offset_e0234_xy,
@@ -228,8 +238,9 @@ pub struct ChatScrollBarEmit {
     pub scroll_rect_ui: Option<[f32; 4]>,
     /// 滑块已求值矩形（UI）。
     pub thumb_rect_ui: Option<[f32; 4]>,
-    /// 已绑定但运行期位置未取证、未发射的件（增/减钮）。
-    pub unplaced: Vec<ScrollBarPartKind>,
+    /// 增/减钮已布点矩形（UI；角色＋`button_anchor_rect_ui` 产物——增补六事实⑯；
+    /// 发射序在拇指之前，即列表序 dec→inc→拇指）。
+    pub buttons: Vec<(ScrollBarPartKind, [f32; 4])>,
 }
 
 /// 屏 11 `ChatTextArea` 已求值矩形（UI `{c0,c1,c2,c3}`；屏幕 y-down → y-up 翻转，
@@ -351,16 +362,20 @@ fn emit_scrollbar_backdrop(list: &mut DrawList, node: &Node, frame_px: [f32; 4],
     }
 }
 
-/// 屏 11 `ChatScrollBar` 子件发射（C-SB-1..5）：
+/// 屏 11 `ChatScrollBar` 子件发射（C-SB-1..5＋增补六 C-SB2-2 布点）：
 ///
 /// - **C-SB-1 绑定**：`area.scroll_child_name`（apply[24] 绑定趟产物）→生效 FDF 树
 ///   同名 `SCROLLBAR` 节点→[`ScrollBarParts::bind`] 四件（名字/尺寸/纹理源全自真档）；
 /// - **C-SB-2 矩形**：`scroll_rect` 施加（`SetHeight(内高)`＋`TOPRIGHT←文本区
 ///   TOPRIGHT(−Inset,−Inset)`、宽＝施加宽因子 0.0165）；背景几何＝宿主滚动条矩形；
+/// - **C-SB2-2 增/减钮**：定位站 `FUN_6f0abbc0` 轴门分支（[`button_anchor_rect_ui`]，
+///   轴＝运行期 `ScrollBarState::axis`、宽/高自 FDF 件节点读）；发射序＝背板→dec→
+///   inc→拇指（头插序机制＋ctor 创建序拇指→inc→dec 的承载推定——滚动条内子件绘制
+///   序原版未逐证，登记沿留）；
 /// - **C-SB-3 滑块**：`thumb_offset`（`vt[69]` 公式单源）＋垂直 `BOTTOM` 锚
-///   （`thumb_anchor_rect_ui`）；0.01×0.01 自 FDF 读；
-/// - **C-SB-4 显隐**：`+0x20c` 隐藏（短历史）＝零发射；显示（溢出）＝背景＋滑块；
-/// - **C-SB-5 未定位件**：增/减钮定位站未取证 → `unplaced` 显式返回、不发射。
+///   （`thumb_anchor_rect_ui`）；0.01×0.01 自 FDF 读；slot66 只动拇指（增补六 A10）
+///   ⇒ 拇指最后发射＝端带重叠区置顶（推定序）；
+/// - **C-SB-4 显隐**：`+0x20c` 隐藏（短历史）＝零发射；显示（溢出）＝背景＋两钮＋滑块。
 pub fn emit_chat_scrollbar_parts(
     area: &TextAreaState,
     tree: &FrameTree,
@@ -396,7 +411,6 @@ pub fn emit_chat_scrollbar_parts(
         return out;
     };
     out.parts = ScrollBarParts::bind(tree, node);
-    out.unplaced = out.parts.unplaced_buttons();
     if !area.scrollbar.visible {
         return out; // 短历史：`+0x20c` 子帧隐藏（`vt+0xd0`），子件零发射
     }
@@ -408,6 +422,28 @@ pub fn emit_chat_scrollbar_parts(
                 ui_rect_to_px(scroll_ui, ui_scale),
                 ui_scale,
             );
+        }
+    }
+    // 增/减钮（增补六事实⑯ 布点；ctor 创建序 inc→dec、头插序后建先画 ⇒ dec 先发）。
+    let vertical = area.scrollbar.axis != 0;
+    for part in [&out.parts.dec, &out.parts.inc].into_iter().flatten() {
+        let (w, h) = (part.width.unwrap_or(0.0), part.height.unwrap_or(0.0));
+        let Some(r) = button_anchor_rect_ui(scroll_ui, vertical, part.kind, w, h) else {
+            continue;
+        };
+        out.buttons.push((part.kind, r));
+        if let Some(path) = part.background.as_deref() {
+            let dst = ui_rect_to_px(r, ui_scale);
+            let idx = push_texture(&mut out.list, path, UI_TEXTURE_FLAGS_BASE);
+            out.list.quads.push(DrawQuad {
+                dst,
+                uv: [0.0, 0.0, 1.0, 1.0],
+                uv_corners: None,
+                texture: idx,
+                color: [1.0; 4],
+                frame_alpha: 1.0,
+                z: None,
+            });
         }
     }
     if let Some(part) = &out.parts.thumb {

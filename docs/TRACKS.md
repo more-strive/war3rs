@@ -50,7 +50,7 @@
 
 | 台账 | 文件 | 末节 | 覆盖轨道 | 一行现状 |
 |---|---|---|---|---|
-| 菜单还原对拍台账 | `menu-parity-ledger.md` | R166（2026-12-10）：MENU-EV12 屏 11 `ChatScrollBar` 沿留四项清账取证窗（E-0325 增补六：定位站 FUN_6f0abbc0/事件站与自动重复/滚轮与键盘臂/③体转录/④+0x1f8；e0325h 219/219） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
+| 菜单还原对拍台账 | `menu-parity-ledger.md` | R167（2026-12-10）：MENU-SCROLLBTN-W 纯消费写码窗（E-0325 增补六消费＝增/减钮定位·slot3 token·自动重复·滚轮键盘臂·发射布点 C-SB2-1..6 全落，unplaced 撤销；新套件 ev12 7/7） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
 | 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R216（2026-12-10）：FHRES-W 纯消费注记窗（E-0313 增补 FHRES-EV 四契约消费＝E9c 病态输入/E12b 六 RNG 槽归属/E13b 条带提交体/E10b 44B 差报载荷；纯注释零行为改动） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
 | 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第57轮（2026-12-10）：SPLAT-W5b 纯消费写码窗（E-0300 增补十六/十七消费＝帧宿主两站＋视域五体链＋TerrainGrid 桥＋bin 两组合点接线，新套件 render_splat_e0300 16/16） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
 | 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 15（2026-12-10） | TR-AUDIO（+E-0130 光标 skin 半条） | AUDIO-EV3＝第二站宿主链＋臂音频切片＋警报标签回溯＋FELLBACK 置位＋桶链第二节点＋勘误候选三条；余=E-0151 运行期面（只登记不领）＋e0279.md 增补沿留；AUDIO-EV4（轮 15，12-10）＝沿留四项清账（世界启动静音带/SM 控制台命令族/SplatKeys 宿主链/回调 A 移除旗链）＋E-0129②收口＋列映射勘正 |

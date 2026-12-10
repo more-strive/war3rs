@@ -13,7 +13,8 @@
 //! 测试结构：
 //! - T0：摘要 LF 归一 sha256 身份钉＋`[PASS]` 计数；
 //! - T1：C-SB-1 真档继承四件（名字／尺寸／纹理源全自生效 FDF 树）＋模板 Width
-//!   0.0165＋`SliderLayoutVertical`＋增/减钮 `unplaced` 显式；
+//!   0.0165＋`SliderLayoutVertical`＋增/减钮绑定在场（定位定谳面归
+//!   `menu_chat_scrollbar_ev12`）；
 //! - T2：C-SB-4 短历史隐藏（零发射）／溢出显示（背景＋滑块）＋C-SB-2 施加矩形；
 //! - T3：C-SB-3 上/中/下锚（`thumb_offset` 单源＋垂直 BOTTOM 锚）；
 //! - T4：C-SB-4 通知面（`0x40100064`→`+0x220=1` 一次重填）＋无通知路径＋
@@ -334,9 +335,10 @@ fn t1_c_sb_1_real_corpus_inherited_four_parts() {
     sorted.dedup();
     assert_eq!(sorted.len(), 4, "四件节点互异：{ids:?}");
 
-    // 增/减钮运行期定位站未取证 ⇒ 绑定但 `unplaced` 显式（绘制侧不得自造位置）。
+    // 增/减钮定位站已由增补六事实⑯定谳（MENU-SCROLLBTN-W 消费）⇒ `placed` 在场；
+    // 矩形承载与验收向量归 `menu_chat_scrollbar_ev12` 套件。
     assert_eq!(
-        parts.unplaced_buttons(),
+        parts.placed_buttons(),
         vec![ScrollBarPartKind::IncButton, ScrollBarPartKind::DecButton]
     );
 }
@@ -422,17 +424,19 @@ fn t2_c_sb_4_hidden_short_history_and_visible_overflow() {
 
     let emit = emit_chat_scrollbar_parts(&chat.chat_area, &tree, TA_PX, scale);
     assert!(emit.visible);
-    // E-0223④ 两模式：背景片 1＋EdgeFile 九宫 8＝9；滑块 1 ⇒ 共 10。
-    assert_eq!(emit.list.quads.len(), 10, "背景 9＋滑块 1");
+    // E-0223④ 两模式：背景片 1＋EdgeFile 九宫 8＝9；增补六布点两钮＋滑块 1 ⇒ 共 12。
+    assert_eq!(emit.list.quads.len(), 12, "背景 9＋两钮 2＋滑块 1");
     let tex: Vec<&str> = emit.list.textures.iter().map(String::as_str).collect();
     assert_eq!(
         tex,
         vec![
             "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-BackdropBackground.blp",
             "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-BackdropBorder.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-DownArrow.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-UpArrow.blp",
             "UI\\Widgets\\Glues\\SinglePlayerSkirmish-ScrollBarKnob.blp",
         ],
-        "纹理表＝背板背景→边框→滑块（去重入表）"
+        "纹理表＝背板背景→边框→dec→inc→滑块（头插序推定发射 dec→inc→拇指）"
     );
     assert_eq!(emit.list.texture_flags.len(), emit.list.textures.len());
     // 宿主矩形＝施加矩形（px，y-down）。
@@ -456,18 +460,26 @@ fn t2_c_sb_4_hidden_short_history_and_visible_overflow() {
         assert!(q.dst[1] >= want_frame[1] - 1e-3 && q.dst[3] <= want_frame[3] + 1e-3);
         assert_eq!(q.texture, 1, "九宫片走 EdgeFile 单贴图");
     }
-    // 滑块＝末件（pos 0＝底）。
+    // 滑块＝末件（pos 0＝底；增补六布点后纹理下标 4）。
     let thumb = emit.list.quads.last().unwrap();
-    assert_eq!(thumb.texture, 2);
+    assert_eq!(thumb.texture, 4);
     let want_thumb = [463.0, 537.5, 473.0, 547.5];
     for i in 0..4 {
         assert!((thumb.dst[i] - want_thumb[i]).abs() < 1e-3, "滑块 dst");
     }
-    assert_eq!(emit.unplaced, parts_unplaced());
-}
-
-fn parts_unplaced() -> Vec<ScrollBarPartKind> {
-    vec![ScrollBarPartKind::IncButton, ScrollBarPartKind::DecButton]
+    // 增补六布点两钮在拇指之前（发射序 背板→dec→inc→拇指）；矩形验收向量归
+    // `menu_chat_scrollbar_ev12` T7。
+    assert_eq!(
+        emit.list.quads[9].texture, 2,
+        "quad[9]=dec（DownArrow 先于 inc 发射）"
+    );
+    assert_eq!(emit.list.quads[10].texture, 3, "quad[10]=inc");
+    assert_eq!(emit.list.quads[11].texture, 4, "quad[11]=滑块（末件）");
+    assert_eq!(
+        emit.buttons.iter().map(|(k, _)| *k).collect::<Vec<_>>(),
+        vec![ScrollBarPartKind::DecButton, ScrollBarPartKind::IncButton],
+        "buttons 列表序＝发射序 dec→inc"
+    );
 }
 
 // ─────────────────────────
@@ -693,7 +705,9 @@ fn t5_c_sb_5_no_duplicate_subframes_in_final_list() {
     area.scrollbar.upper = 4.0;
     area.scrollbar.pos = 2.0;
     let emit = emit_chat_scrollbar_parts(&area, &tree, TA_PX, UiScale::uniform(UI_SCALE));
-    assert_eq!(emit.list.quads.len(), 10);
+    // 增补六布点后：背景 9＋两钮 2＋滑块 1＝12。
+    assert_eq!(emit.list.quads.len(), 12);
+    assert_eq!(emit.buttons.len(), 2, "布点两钮在场");
     // 纹理表无重名（`push_texture` 去重单源）。
     let mut names = emit.list.textures.clone();
     names.sort();
