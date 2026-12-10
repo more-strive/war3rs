@@ -104,6 +104,10 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         // E-0309 I3 消费（2026-12-02 I2-W）：物品事件发射两边。
         TriggerJournalOp::ItemEmitted { .. } => "ItemEmitted",
         TriggerJournalOp::ItemFireCore { .. } => "ItemFireCore",
+        // GAME-TICK-W R226 接线（E-0231 WSIM 整合窗）：族2/3/4 派发执行位三边。
+        TriggerJournalOp::FamilyDispatch { .. } => "FamilyDispatch",
+        TriggerJournalOp::Family4Patrol { .. } => "Family4Patrol",
+        TriggerJournalOp::Family4PatrolRejected { .. } => "Family4PatrolRejected",
     }
 }
 

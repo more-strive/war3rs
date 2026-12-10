@@ -1002,3 +1002,490 @@ fn w8_vector_d5_error_keeps_flag_set() {
     assert_eq!(err, PatrolError::UnknownEntity(999));
     assert_eq!(st.bitmap_098[0], 1, "未走查组位图不清");
 }
+
+// ===== GAME-TICK-W R226 整合窗接线消费（E-0231 WS10 七队列全景＋族2/3/4
+// 执行位＋候选 A 收割窗执行＋供给修正；纯消费零 REA job） =====
+//
+// 权威面＝`docs/evidence/e0231.md` §WS3/§WS10/§WS6/§WS8＋WSIM-W 消费注记
+// （缺席登记「world_events GAME_TICK 表按 WS10 七队列全景的产品侧重排」）＋
+// AI-REDRESS-W R224 移交裁决（候选 A＝引擎真值形）。产品面＝
+// `world_events::{consumers_for, seven_queue_panorama}`＋
+// `script_runtime::tick_exec::{family_dispatch_lane, FamilyDispatchShape}`＋
+// `tick_consumers::{EPOCH_WRAP_PERIOD, WS10_MAIN_QUEUE_ROW_BY_FAMILY,
+// step_family_with_exec}`＋`TickExecCore::{prmaps_patrol, prmaps_entities,
+// prmaps_mark_dirty_tile}`。
+
+#[path = "../src/script_runtime/compiler.rs"]
+mod compiler226;
+
+use compiler226::{compile_unit, CompileOptions, SourceFile};
+use war3::script_runtime::boot::CompiledProgram;
+use war3::script_runtime::tick_exec::{
+    family_dispatch_lane, FamilyDispatchShape, TickExecDomain, TriggerJournalOp,
+};
+use war3::tick_consumers::{
+    FamilyCallback, TimerDomain, TimerNode, EPOCH_WRAP_PERIOD, VALUE_SOURCE_INIT_BITS,
+    WS10_MAIN_QUEUE_ROW_BY_FAMILY,
+};
+use war3::world_events::{seven_queue_panorama, ConsumerStatus};
+use war3::worldclock;
+
+/// 空程序（编译面承载——on_game_tick 需 &CompiledProgram；本节不跑 JASS 函数）。
+fn compile226(src: &str) -> compiler226::CompileOutput {
+    let opts = CompileOptions {
+        is_native: &|n| war3::jass::native(n).is_some(),
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .unwrap();
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    out
+}
+
+/// 装配（所有权件——program 租借形，jass_tick_exec 同构）。
+struct Assembled226<'a> {
+    loaded: war3::jass::stream::LoadedStream,
+    words: &'a [u32],
+    symbols: &'a [String],
+}
+
+impl Assembled226<'_> {
+    fn program(&self) -> CompiledProgram<'_> {
+        CompiledProgram {
+            words: self.words,
+            loaded: &self.loaded,
+            symbol_names: self.symbols,
+        }
+    }
+}
+
+fn assemble226(out: &compiler226::CompileOutput) -> Assembled226<'_> {
+    let loaded =
+        war3::jass::stream::load_stream(&out.words, &|k| out.symbol_names.get(k as usize).cloned())
+            .expect("装载遍");
+    Assembled226 {
+        loaded,
+        words: &out.words,
+        symbols: &out.symbol_names,
+    }
+}
+
+fn tick_node226(due: f32, seq: u32, callback: FamilyCallback) -> TimerNode {
+    TimerNode {
+        due_04: due,
+        flags_010: 0,
+        enabled_012: 1,
+        seq_014: seq,
+        callback,
+        period: 0.0,
+        tier: None,
+    }
+}
+
+/// GAME_TICK 表 WS10 重排：world-simulation-body 行 chain 重写带七队列全景/
+/// WS3 有序表/执行位 token＋evidence 指向 WS 节与 R226（行序/状态精确列表钉
+/// =tick_runtime_e0231 单源，此处不重复）。
+#[test]
+fn g1_world_events_game_tick_panorama() {
+    let gt = war3::world_events::consumers_for(worldclock::key::GAME_TICK);
+    let wsb = gt
+        .iter()
+        .find(|e| e.name == "world-simulation-body")
+        .expect("world-simulation-body 行在档");
+    assert_eq!(wsb.status, ConsumerStatus::Pending);
+    for tok in [
+        "FUN_6f34d430",
+        "6f037050", // 族4 步进锚（tick_runtime_e0231 pin 沿守）
+        "[mgr+0x40] Agile/Timer Dispatch/Queue",
+        "+0x14 Ipse/Relation Dispatch/Queue",
+        "+0xbc Ipse/Behavior Dispatch/Queue",
+        "+0x164 Ipse/PrMaps Optimizer/Queue",
+        "6f037190",             // 族2 fire（WS3 消歧）
+        "6f037140",             // 族3 fire（WS3 消歧）
+        "6f0371e0",             // 族4 fire
+        "FUN_6f02eef0",         // AsyncIdle 泵（三 (l) 队）
+        "FUN_6f035f30",         // 重建体冲刷族2(l)/族3(l)
+        "dispatch_dirty_tiles", // 族4 真执行接线
+        "WS7/WS9",              // 订阅落族闭网
+    ] {
+        assert!(wsb.chain.contains(tok), "wsb.chain 缺 token {tok}");
+    }
+    assert!(
+        wsb.evidence.contains("WS10") && wsb.evidence.contains("R226"),
+        "evidence 指向 WS 节＋R226"
+    );
+
+    // 七队列全景：行 join 单源（WS10_QUEUE_WALK_HOSTS 三列逐行机械对合）＋
+    // 产品承载/执行位列＋完备性。
+    let pano = seven_queue_panorama();
+    assert_eq!(pano.len(), WS10_QUEUE_WALK_HOSTS.len(), "七行");
+    for (i, row) in pano.iter().enumerate() {
+        let (q, s, h) = WS10_QUEUE_WALK_HOSTS[i];
+        assert_eq!(row.queue, q, "行{i} 队列名 join");
+        assert_eq!(row.slot, s, "行{i} 槽 join");
+        assert_eq!(row.walk_host, h, "行{i} 走查宿主 join");
+        assert!(!row.carrier.is_empty() && !row.execution.is_empty());
+    }
+    assert_eq!(pano[0].status, ConsumerStatus::Closed, "族1 main=Closed");
+    assert_eq!(pano[6].status, ConsumerStatus::Closed, "族4=Closed");
+    assert!(pano[0].execution.contains("execute_family1_fire"));
+    assert!(pano[6].execution.contains("dispatch_dirty_tiles"));
+    assert!(pano[6].carrier.contains("prmaps_patrol"));
+    for i in [1usize, 3, 4, 5] {
+        assert_eq!(pano[i].status, ConsumerStatus::Pending, "行{i}=Pending");
+    }
+    assert!(pano[1].carrier.contains("缺席登记"), "族1(l) 缺席登记");
+    assert!(pano[3].carrier.contains("缺席登记"), "族2(l) 缺席登记");
+    assert!(pano[5].execution.contains("FUN_6f035f30"), "重建冲刷面在档");
+    assert!(pano[2].execution.contains("FamilyDispatch"), "族2 执行位边");
+    assert!(pano[4].execution.contains("vt48_dispatch"), "族3 委托单源");
+}
+
+/// ASYNC_IDLE 表 (l) 队注记：泵走查三 (l) 队＋重建冲刷 token（Closed 沿守）。
+#[test]
+fn g2_async_idle_l_queue_walk_note() {
+    let ai = war3::world_events::consumers_for(worldclock::key::ASYNC_IDLE_TICK);
+    let io = ai
+        .iter()
+        .find(|e| e.name == "idle-observers")
+        .expect("idle-observers 行在档");
+    assert_eq!(io.status, ConsumerStatus::Closed);
+    for tok in [
+        "FUN_6f02eef0",
+        "mgr+0x44",
+        "+0x68",
+        "+0x110",
+        "FUN_6f035f30",
+        "seven_queue_panorama",
+    ] {
+        assert!(io.chain.contains(tok), "io.chain 缺 token {tok}");
+    }
+    assert!(io.evidence.contains("WS10"));
+}
+
+/// 族执行位=WS3_FIRE_CHAIN×WS10 主队行 const join（零复制——逐族机械对合；
+/// 族1=None＝分立 DispatchStation 执行面；域外=None）。
+#[test]
+fn g3_family_dispatch_lanes_join() {
+    assert!(family_dispatch_lane(0).is_none(), "族1 不在本表");
+    for family in 1..4usize {
+        let lane = family_dispatch_lane(family).expect("族2/3/4 恒有执行位");
+        let (w, s, f) = WS3_FIRE_CHAIN[family];
+        assert_eq!(
+            (lane.walk_shell, lane.step_body, lane.fire_body),
+            (w, s, f),
+            "族{family} walk/步进/fire 三锚=WS3_FIRE_CHAIN[{family}]"
+        );
+        let row = WS10_MAIN_QUEUE_ROW_BY_FAMILY[family];
+        let (qn, qo, _) = WS10_QUEUE_WALK_HOSTS[row];
+        assert_eq!(
+            (lane.queue_name, lane.queue_offset),
+            (qn, qo),
+            "族{family} 队列身份=WS10 行{row}"
+        );
+    }
+    assert!(matches!(
+        family_dispatch_lane(1).map(|l| l.shape),
+        Some(FamilyDispatchShape::VtSlot48)
+    ));
+    assert!(matches!(
+        family_dispatch_lane(2).map(|l| l.shape),
+        Some(FamilyDispatchShape::VtSlot48)
+    ));
+    assert!(matches!(
+        family_dispatch_lane(3).map(|l| l.shape),
+        Some(FamilyDispatchShape::DirectPatrol)
+    ));
+    assert!(family_dispatch_lane(4).is_none(), "域外 None");
+}
+
+/// 族2/3 fire 执行位边：lane 记录＋FamilyDispatch journal 边（VA/队列身份精
+/// 确）＋**委托登记零执行**（target/dispatch/action_runs/patrol 全空＝不伪造
+/// vt48 执行——单源 motion_dispatch 委托注记）。
+#[test]
+fn g4_family23_fire_lane_records() {
+    let src = "function noop takes nothing returns nothing\nendfunction\n";
+    let out = compile226(src);
+    let asm = assemble226(&out);
+    let program = asm.program();
+    let mut domain = TickExecDomain::new();
+    domain
+        .core
+        .timer_domain
+        .insert(1, tick_node226(5.0, 11, FamilyCallback::VtSlot18));
+    domain
+        .core
+        .timer_domain
+        .insert(2, tick_node226(5.0, 12, FamilyCallback::VtSlot18));
+    let r = domain.on_game_tick(&program, true, false, 10.0);
+    assert_eq!(
+        r.fires.len(),
+        2,
+        "族2/3 各一 fire（同 due 平键=seq tiebreak）"
+    );
+    for (i, f) in r.fires.iter().enumerate() {
+        let family = i + 1;
+        let lane = f.lane.expect("族2/3 lane 在档");
+        let (w, s, fire_body) = WS3_FIRE_CHAIN[family];
+        assert_eq!(
+            (lane.walk_shell, lane.step_body, lane.fire_body),
+            (w, s, fire_body)
+        );
+        assert!(matches!(lane.shape, FamilyDispatchShape::VtSlot48));
+        assert!(
+            f.target.is_none()
+                && f.dispatch.is_none()
+                && f.action_runs.is_empty()
+                && f.patrol.is_none(),
+            "族{family}=委托登记零执行（不伪造 vt48）"
+        );
+    }
+    // journal 边：FamilyDispatch×2（family/walk/step/fire/队列身份逐字段精确）。
+    let mut seen = Vec::new();
+    for e in domain.core.trigger_journal() {
+        if let TriggerJournalOp::FamilyDispatch {
+            family,
+            walk_shell,
+            step_body,
+            fire_body,
+            queue_name,
+            queue_offset,
+            shape,
+        } = &e.op
+        {
+            let (w, s, fb) = WS3_FIRE_CHAIN[*family as usize];
+            assert_eq!((*walk_shell, *step_body, *fire_body), (w, s, fb));
+            let row = WS10_MAIN_QUEUE_ROW_BY_FAMILY[*family as usize];
+            let (qn, qo, _) = WS10_QUEUE_WALK_HOSTS[row];
+            assert_eq!((*queue_name, *queue_offset), (qn, qo));
+            assert!(matches!(shape, FamilyDispatchShape::VtSlot48));
+            seen.push(*family);
+        }
+    }
+    assert_eq!(seen, vec![1, 2], "FamilyDispatch 边=族序（到期序）");
+}
+
+/// 族4 fire 真执行：变更旗位图一次性消费（mark→fire→走查后清零；空链早退
+/// 不经代数站＝gen 不动）＋Family4Patrol 边。
+#[test]
+fn g5_family4_fire_patrol_wiring() {
+    let src = "function noop takes nothing returns nothing\nendfunction\n";
+    let out = compile226(src);
+    let asm = assemble226(&out);
+    let program = asm.program();
+    let mut domain = TickExecDomain::new();
+    domain.core.prmaps_patrol = PrMapsPatrol {
+        slot_heads_028: vec![CHAIN_END; 64],
+        nodes_078: Vec::new(),
+        bitmap_098: vec![0, 0],
+        group_count_0a8: 2,
+        lru_last_0ac: CHAIN_END,
+        count_0b0: 0,
+        gen_0b4: 0,
+    };
+    assert!(domain.core.prmaps_mark_dirty_tile(0).is_ok());
+    assert_eq!(
+        domain.core.prmaps_mark_dirty_tile(65),
+        Err(PatrolError::GroupOutOfRange(2)),
+        "组号超位图界=结构化拒（显式输入面同界）"
+    );
+    domain
+        .core
+        .timer_domain
+        .insert(3, tick_node226(5.0, 21, FamilyCallback::Direct));
+    let r = domain.on_game_tick(&program, true, false, 10.0);
+    assert_eq!(r.fires.len(), 1, "族4 一 fire");
+    let f = &r.fires[0];
+    assert!(matches!(
+        f.lane.map(|l| l.shape),
+        Some(FamilyDispatchShape::DirectPatrol)
+    ));
+    let rep = f.patrol.as_ref().expect("族4 分发执行结果在档");
+    assert_eq!(rep.patrolled.len(), 1, "平铺 id 0 一趟巡检");
+    assert_eq!(rep.patrolled[0].0, 0);
+    assert!(rep.patrolled[0].1.visits.is_empty(), "空链早退（零节点）");
+    assert_eq!(rep.groups_cleared, 1, "走查后清零=一次性变更旗");
+    assert!(!rep.gen_wrapped);
+    assert_eq!(
+        domain.core.prmaps_patrol.bitmap_098,
+        vec![0, 0],
+        "位图已清（一次性旗消费）"
+    );
+    assert_eq!(domain.core.prmaps_patrol.gen_0b4, 0, "空链早退不经代数站");
+    // journal：FamilyDispatch(family=3)＋Family4Patrol 边。
+    let mut saw_dispatch = false;
+    let mut saw_patrol = false;
+    for e in domain.core.trigger_journal() {
+        match &e.op {
+            TriggerJournalOp::FamilyDispatch { family, shape, .. } => {
+                assert_eq!(*family, 3);
+                assert!(matches!(shape, FamilyDispatchShape::DirectPatrol));
+                saw_dispatch = true;
+            }
+            TriggerJournalOp::Family4Patrol {
+                patrolled,
+                groups_cleared,
+                gen_wrapped,
+            } => {
+                assert_eq!(
+                    (patrolled.as_slice(), *groups_cleared, *gen_wrapped),
+                    (&[0u32][..], 1, false)
+                );
+                saw_patrol = true;
+            }
+            _ => {}
+        }
+    }
+    assert!(saw_dispatch && saw_patrol);
+    // 每 fire 一趟分发（FUN_6f0371e0 直调形）：再置旗＋再 fire=再消费一趟。
+    assert!(domain.core.prmaps_mark_dirty_tile(33).is_ok());
+    domain
+        .core
+        .timer_domain
+        .insert(3, tick_node226(20.0, 22, FamilyCallback::Direct));
+    let r2 = domain.on_game_tick(&program, true, false, 30.0);
+    let rep2 = r2.fires[0].patrol.as_ref().expect("第二趟分发在档");
+    assert_eq!(rep2.patrolled.len(), 1);
+    assert_eq!(rep2.patrolled[0].0, 33);
+    assert_eq!(domain.core.prmaps_patrol.bitmap_098[1], 0, "第二趟清零");
+}
+
+/// 族4 巡检结构化拒：转录核错误通道上抛＝Family4PatrolRejected 边＋位图保持
+/// （旗保持＝该批未消费）＋patrol 字段 None。
+#[test]
+fn g5b_family4_patrol_rejected_keeps_flag() {
+    let src = "function noop takes nothing returns nothing\nendfunction\n";
+    let out = compile226(src);
+    let asm = assemble226(&out);
+    let program = asm.program();
+    let mut domain = TickExecDomain::new();
+    domain.core.prmaps_patrol = PrMapsPatrol {
+        slot_heads_028: vec![CHAIN_END; 33],
+        // 平铺 id 32 槽头=节点 id 0（nodes_078 空→NodeOutOfRange 结构化拒）。
+        nodes_078: Vec::new(),
+        bitmap_098: vec![0, 0],
+        group_count_0a8: 2,
+        lru_last_0ac: CHAIN_END,
+        count_0b0: 0,
+        gen_0b4: 0,
+    };
+    domain.core.prmaps_patrol.slot_heads_028[32] = 0;
+    assert!(domain.core.prmaps_mark_dirty_tile(32).is_ok());
+    domain
+        .core
+        .timer_domain
+        .insert(3, tick_node226(5.0, 31, FamilyCallback::Direct));
+    let r = domain.on_game_tick(&program, true, false, 10.0);
+    assert_eq!(r.fires.len(), 1);
+    assert!(r.fires[0].patrol.is_none(), "拒=无分发结果");
+    let mut saw = false;
+    for e in domain.core.trigger_journal() {
+        if let TriggerJournalOp::Family4PatrolRejected { family, error } = &e.op {
+            assert_eq!(*family, 3);
+            assert_eq!(*error, PatrolError::NodeOutOfRange(0));
+            saw = true;
+        }
+    }
+    assert!(saw, "Family4PatrolRejected 边在档");
+    assert_ne!(
+        domain.core.prmaps_patrol.bitmap_098[1], 0,
+        "未走查组位图不清＝旗保持（后续族4 fire 可再消费）"
+    );
+}
+
+/// 产品侧沿留面取舍登记四件（R221/R222 移交件裁定落档——GAME-TICK-W R226）。
+#[test]
+fn g6_product_retention_faces() {
+    let faces = &subscription::PRODUCT_RETENTION_FACES;
+    assert_eq!(faces.len(), 4);
+    assert!(faces[0].face.contains("CAgentTimerEvent"), "移交①");
+    assert!(faces[0].ruling.contains("不建模"), "取舍=不建模登记");
+    assert!(faces[1].face.contains("装填"), "移交③（C7 零站）");
+    assert!(faces[2].face.contains("FUN_6f03e790"), "移交②（WS11 判定）");
+    assert!(faces[2].ruling.contains("E-0250"), "运动域归属注记");
+    assert!(faces[3].face.contains("CBhPoBehavior"), "WS8 惰建面");
+    assert!(faces[3].ruling.contains("ret4 空桩"), "零可观察效应注记");
+}
+
+/// 候选 A＝收割窗执行（引擎形）：`step_family_with_exec` 每弹即调 exec——
+/// 推进支 exec 内插入节点被同支重基平移＋收割②重弹（同收割可重弹＝R224
+/// 「handler 同收割内执行→重排被重基平移」机械对拍）；空转支 exec 内插入
+/// due≤cand 节点同收割重弹。期望值由步进核六步/空转结构独立推演。
+#[test]
+fn g7_candidate_a_collect_window_exec() {
+    use war3::math::softfloat::{soft_add, soft_sub};
+    // ── 推进支（src=10、dt=20→cand=20≥src）：exec 插入 due=5 节点→重基平移
+    //    （5−10=−5）→收割② T=carry=10 重弹。
+    let mut td = TimerDomain::default();
+    td.insert(0, tick_node226(10.0, 1, FamilyCallback::Direct));
+    let mut inserted = false;
+    let report = td.step_family_with_exec(0, false, 10.0, 20.0, &mut |tdm, fire| {
+        if fire.seq == 1 && !inserted {
+            inserted = true;
+            tdm.insert(0, tick_node226(5.0, 2, FamilyCallback::Direct));
+        }
+    });
+    assert!(inserted);
+    assert_eq!(report.fired.len(), 2, "候选 A：同收割重弹");
+    assert_eq!(report.fired[0].seq, 1);
+    assert_eq!(report.fired[1].seq, 2);
+    assert_eq!(
+        report.fired[1].due.to_bits(),
+        5.0f32.to_bits(),
+        "同收割重弹原值（due 5≤收割①阈值 10——TIMER-EV2 ② 引擎形）"
+    );
+    assert_eq!(td.families[0].tick_count_044, 1, "重基伴生纪元跨越 +1");
+    // ── 推进支·重基平移支：exec 插入 due=15＞收割①阈值 10→逃逸本收割→
+    //    被同支重基平移（15−10=5）→收割② T=carry=10 重弹（R224「重排被重基
+    //    平移」机械对拍——AI 分块重排缝的核形）。
+    let mut td3 = TimerDomain::default();
+    td3.insert(0, tick_node226(10.0, 1, FamilyCallback::Direct));
+    let report3 = td3.step_family_with_exec(0, false, 10.0, 20.0, &mut |tdm, fire| {
+        if fire.seq == 1 {
+            tdm.insert(0, tick_node226(15.0, 2, FamilyCallback::Direct));
+        }
+    });
+    assert_eq!(report3.fired.len(), 2, "重基平移支：收割②重弹");
+    assert_eq!(
+        report3.fired[1].due.to_bits(),
+        soft_sub(15.0, 10.0).to_bits(),
+        "重基平移=soft_sub(due, src)（E-0231 事实J/emu EM2 形）"
+    );
+    assert_eq!(td3.families[0].tick_count_044, 1);
+    assert_eq!(td.families[0].tick_count_044, 1, "重基伴生纪元跨越 +1");
+    // 尾值=carry（推进支⑤ FUN_6f036efb 站形）：carry=soft_sub(cand, src)。
+    assert_eq!(
+        td.families[0].now_040.to_bits(),
+        soft_sub(soft_add(0.0, 20.0), 10.0).to_bits(),
+        "推进支尾写 carry"
+    );
+    // ── 空转支（src=300、dt=10→cand=10）：exec 插入 due=8≤cand 节点→同收割
+    //    重弹（零重基、零纪元跨越）。
+    let mut td2 = TimerDomain::default();
+    td2.insert(0, tick_node226(10.0, 1, FamilyCallback::Direct));
+    let report2 = td2.step_family_with_exec(0, false, 300.0, 10.0, &mut |tdm, fire| {
+        if fire.seq == 1 {
+            tdm.insert(0, tick_node226(8.0, 2, FamilyCallback::Direct));
+        }
+    });
+    assert_eq!(report2.fired.len(), 2, "空转支同收割重弹");
+    assert_eq!(report2.fired[1].seq, 2);
+    assert_eq!(report2.fired[1].due.to_bits(), 8.0f32.to_bits());
+    assert_eq!(td2.families[0].tick_count_044, 0, "空转支零重基");
+}
+
+/// 纪元回绕周期常量 join：EPOCH_WRAP_PERIOD 位型=VALUE_SOURCE_INIT_BITS
+/// （TIMER-EV4 G1 [堆+0x48]=固定 300.0f——const 求值位型对合）。
+#[test]
+fn g8_epoch_period_const_join() {
+    assert_eq!(
+        EPOCH_WRAP_PERIOD.to_bits(),
+        VALUE_SOURCE_INIT_BITS,
+        "300.0f 纪元回绕周期=G1 位钉"
+    );
+}

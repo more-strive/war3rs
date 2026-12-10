@@ -4,6 +4,7 @@ use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::VmError;
 use crate::script_runtime::trigger_events::DispatchOutcome;
 use crate::script_runtime::variable_events::GameStateLine;
+use crate::world_runtime::world_sim_sub::prmaps_patrol::PatrolError;
 
 use super::{DeathBucket, ItemBucket, TickExecDomain};
 
@@ -66,6 +67,32 @@ pub enum TriggerJournalOp {
         rearmed: bool,
         freed: bool,
     },
+    /// 族2/3/4 派发执行位边（GAME-TICK-W R226 接线；蓝图=WS3_FIRE_CHAIN 有序
+    /// 表×WS10 主队身份 const join——族2/3=`vt+0x48`（槽18）虚调，实现者恰两类
+    /// （WS2＋WS8）：CBhPoBehavior ret4 空桩＝零可观察效应／CBhPoProjectile
+    /// 真体＝委托 motion chain 单源；族4=直调 `FUN_6f0fa680`，真执行已接线
+    /// （随后的 [`TriggerJournalOp::Family4Patrol`] 边））。
+    FamilyDispatch {
+        family: u8,
+        walk_shell: u32,
+        step_body: u32,
+        fire_body: u32,
+        queue_name: &'static str,
+        queue_offset: u32,
+        shape: super::runtime::FamilyDispatchShape,
+    },
+    /// 族4 变更旗位图分发执行结果（`FUN_6f0fa680` 50 条转录核
+    /// `dispatch_dirty_tiles`——一次性变更旗：走查后位图清零；`patrolled`=
+    /// 平铺 id 序（组<<5|位），逐节点明细=TickExecReport 族4 行 `patrol`）。
+    Family4Patrol {
+        patrolled: Vec<u32>,
+        groups_cleared: u32,
+        gen_wrapped: bool,
+    },
+    /// 族4 巡检结构化拒（转录核 [`PatrolError`] 通道：引擎对巡检体无错误通道
+    /// （直接读内存）；产品中止剩余组并上抛＝未走查组位图不清＝旗保持＝该批
+    /// 未消费，后续族4 fire 可再消费）。
+    Family4PatrolRejected { family: u8, error: PatrolError },
     /// 分发站 `FUN_6f27b0b0` 逐门结果（键+目标触发器+完整 outcome——
     /// Disabled/PendingDecrement/SourceInvalid/Fired/EvalBlocked）。
     Dispatched {

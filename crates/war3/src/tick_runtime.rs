@@ -104,7 +104,8 @@ pub struct HudRefreshCause {
 pub struct ScriptTickSummary {
     /// 族1 fire 总数（JASS 面）。
     pub family1_fires: u32,
-    /// 族2/3/4 fire 数（非 JASS 面——形状记账零执行）。
+    /// 族2/3/4 fire 数（非 JASS 面——族2/3=执行位边＋委托登记零执行、族4=
+    /// 变更旗位图分发真执行已接线〔GAME-TICK-W R226〕）。
     pub other_family_fires: u32,
     /// 触发器通路 fire 数（分发站 FUN_6f27b0b0 实走）。
     pub trigger_fires: u32,

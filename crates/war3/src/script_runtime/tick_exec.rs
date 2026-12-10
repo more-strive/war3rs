@@ -139,6 +139,7 @@ use crate::script_runtime::trigger_events::TriggerEventRegistry;
 use crate::script_runtime::trigger_host::TriggerHost;
 use crate::script_runtime::variable_events::{GameStateEventRegistry, GameStateStore};
 use crate::tick_consumers::{ExpiredTimerRegistration, TimerDomain};
+use crate::world_runtime::world_sim_sub::prmaps_patrol::{PatrolEntities, PrMapsPatrol};
 
 mod access;
 /// 域层触发器 realm（E-0211 增补Z：fire 条件函数同步调码＋槽 2 窗口）。
@@ -182,7 +183,10 @@ pub use records::{
     LOCATION_HANDLE_BASE, PLAYER_HANDLE_BASE, RECT_HANDLE_BASE, SOUND_HANDLE_BASE,
     TIMERDIALOG_HANDLE_BASE, TIMER_HANDLE_BASE, UNIT_HANDLE_BASE,
 };
-pub use runtime::{FireExecRecord, TickExecDomain, TickExecReport};
+pub use runtime::{
+    family_dispatch_lane, FamilyDispatchLane, FamilyDispatchShape, FireExecRecord, TickExecDomain,
+    TickExecReport,
+};
 
 /// 执行链锚（Game.dll 1.27，sha256 e04d1716…；单一源=tick_consumers::va
 /// 复用+本域独有体）。
@@ -262,6 +266,19 @@ pub struct TickExecCore {
     pub registry: TriggerEventRegistry,
     /// 定时器管理器域四族（E-0231 事实J——族1=JASS 面）。
     pub timer_domain: TimerDomain,
+    /// 族4 PrMaps Optimizer 巡检域（GAME-TICK-W R226 接线：族4 fire 体
+    /// `FUN_6f0371e0` **直调**分发器 `FUN_6f0fa680` 的执行域实例＝
+    /// `world_runtime::world_sim_sub::prmaps_patrol` 转录核；WS8 全形＝
+    /// 代计数回绕守卫→组环×位图→逐置位位巡检→走查后位图清零＝**一次性变更
+    /// 旗语义**）。变更旗位图 `[+0x98]` 写方＝E-0267 注册侧（rect→空间写）
+    /// 沿留＝宿主/测试显式输入面（[`TickExecCore::prmaps_mark_dirty_tile`]）；
+    /// 族4 fire 即消费（每 fire 一趟分发；旗清后同 tick 后续族4 fire=空趟，
+    /// WS8 引擎形）。
+    pub prmaps_patrol: PrMapsPatrol,
+    /// 族4 巡检实体观察面（`[ent+0x38]` 代数／`[ent+0x3c]` 引用显式输入承载；
+    /// 退役 vt+0x10 虚调=形状计数，产品不执行实体回收——prmaps_patrol 模块
+    /// 头边界注记）。
+    pub prmaps_entities: PatrolEntities,
     /// 「当前到期定时器」全局登记写站（`[0x6fb59828]=到期值(node+0x1c)`／
     /// `[0x6fb59830]=Extended`——E-0231 增补（TIMER-ELAPSED-EV）关联面；
     /// 写站=`execute_family1_fire` 的 `FireTarget::Timer` 分支〔TimerStart
@@ -675,6 +692,8 @@ impl TickExecCore {
             host: TriggerHost::new(),
             registry: TriggerEventRegistry::new(),
             timer_domain: TimerDomain::default(),
+            prmaps_patrol: PrMapsPatrol::default(),
+            prmaps_entities: PatrolEntities::default(),
             expired_timer_registration: None,
             timers: BTreeMap::new(),
             targets: BTreeMap::new(),

@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::world_runtime::world_sim_sub::prmaps_patrol::PatrolError;
+
 use super::{
     AgentPtrPair, CtxSlot3, DialogButtonRecord, FireTarget, GroupRecord, LocationRecord,
     TechTreeRecord, TickExecCore, TimedTextRecord, TriggerJournalEntry, TriggerJournalOp,
@@ -825,5 +827,22 @@ impl TickExecCore {
             .get(&unit)
             .and_then(|r| r.ability_flags_20.get(&ability).copied())
             .unwrap_or(0)
+    }
+
+    // ===== 族4 PrMaps Optimizer 巡检域（GAME-TICK-W R226 接线面） =====
+
+    /// 族4 变更旗置位（tile id→组/位；`[this+0x98]` 位图写面）。引擎写方＝
+    /// E-0267 注册侧（rect→空间写）沿留＝**宿主/测试显式输入面**——族4 fire
+    /// 即消费（[`Self::prmaps_patrol`] 分发器走查后逐 dword 清零＝一次性变更
+    /// 旗，WS8）。组号超出位图界＝结构化拒（与分发器 [`PatrolError::
+    /// GroupOutOfRange`] 同界——调用方保持 `[this+0xa8]` 组数与位图长度
+    /// 一致）。
+    pub fn prmaps_mark_dirty_tile(&mut self, flat_id: u32) -> Result<(), PatrolError> {
+        let group = flat_id >> 5;
+        if group as usize >= self.prmaps_patrol.bitmap_098.len() {
+            return Err(PatrolError::GroupOutOfRange(group));
+        }
+        self.prmaps_patrol.bitmap_098[group as usize] |= 1 << (flat_id & 31);
+        Ok(())
     }
 }

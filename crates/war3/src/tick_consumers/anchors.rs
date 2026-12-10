@@ -364,6 +364,13 @@ pub const WS10_QUEUE_WALK_HOSTS: [(&str, u32, &str); 7] = [
     ),
 ];
 
+/// 族序→七队列全景**主队行**索引（[`WS10_QUEUE_WALK_HOSTS`] 行 join——族1=
+/// 行0 `mgr+0x40`、族2=行2 `mgr+0x14`、族3=行4 `mgr+0xbc`、族4=行6
+/// `mgr+0x164`；对应 (l) 伴队行=族行+1〔族4 无 (l)〕）。GAME-TICK-W R226
+/// 整合窗接线蓝图用：族执行位＝[`WS3_FIRE_CHAIN`]（walk/步进/fire 有序表）
+/// ×本行队列身份 const join，零复制。
+pub const WS10_MAIN_QUEUE_ROW_BY_FAMILY: [usize; 4] = [0, 2, 4, 6];
+
 /// 五队列构造站（Ipse ctor `FUN_6f103d60`；摘要 §E.4 站窗±8＋名串 push 直读
 /// 全表＝自检 i）：(构造站址, 模板 ctor, ECX 偏移, 名串)。上下文事实：
 /// `[edi+8]=DAT_6fb66de8`／`[edi+0xc]=DAT_6fb593d0` 全局表装（班十九同）；
@@ -401,6 +408,19 @@ pub const TIMER_REARM_EPS_BITS: u32 = 0x38D1_B717;
 /// [`TIMER_REARM_EPS_BITS`] 的 f32 面位型对合常量（const 求值位型==位钉，
 /// 测试机械锁）。
 pub const TIMER_REARM_EPS: f32 = 1e-4;
+
+/// 纪元回绕周期值（f32 面）＝[`VALUE_SOURCE_INIT_BITS`] 位型的值读（位型
+/// `0x43960000`＝300.0f）。TIMER-EV4 G1 定谳：`[堆+0x48]`＝**固定 300.0f
+/// 纪元回绕周期**（CRT `0x6f001bf0`→`[0x6fbb8268]`→堆 ctor `FUN_6f02c790`
+/// 初装；值源维护四微壳＝`.reloc` 六通道全零死模板＝运行期零写方）⇒ 步进核
+/// 推进支门（`值源 <= cand`）的引擎真值形＝**推进支只在族钟真跨 300.0f 纪元
+/// 时走**。GAME-TICK-W R226 执行域供给修正（AI-REDRESS-W R224 移交消化）：
+/// 产品旧「值源=推进读数」供给把每 tick 都判成推进支（首 tick 恒等式
+/// `src<=cand` 成立）⇒ 重基逐 tick 平移族钟至相对域，与 handler 窗重排的
+/// 绝对域 due、空转支 `cand` 弹出基（TIMER-EV2 ② 引擎真值）三者相撞＝
+/// `battle_ai_drive_e0330` 两红根源。子 300 场景＝空转支纯推进（零重基，
+/// 族钟/dues 恒绝对域）＝引擎逐帧演化等价。
+pub const EPOCH_WRAP_PERIOD: f32 = 300.0;
 
 /// 值源初装位型＝**300.0f**（0x43960000；TIMER-W4 F3＋TIMER-EV4 G1——`[0x6fbb8268]`
 /// ←CRT 0x6f001bf0 edx=0x12c，EM7 位级；堆 ctor 经 FUN_6f031ce0 双站初装堆0/堆1，

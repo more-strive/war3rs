@@ -114,8 +114,8 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             ConsumerEntry {
                 name: "world-simulation-body",
                 status: ConsumerStatus::Pending,
-                chain: "GameTick handler FUN_6f34d430（9B 桩）→FUN_6f02efc0 门 [管理器+0x38]==0→定时器管理器域四步（6f036e70/6f036fb0/6f036f10/6f037050）→四族 fire 体 FUN_6f0370f0/7140/7190/71e0——**四族结构/最小堆/fire 形状已建模（tick_consumers::TimerDomain，形状级零业务：族1 回调=分发站调用形状、trigger 评估不实现）**；注册面（TimerCreate 带）与族2/3/4 业务身份未开（沿留）——无行为实现红线",
-                evidence: "E-0231 事实G+raw u；v..ad 事实J（刀11 形状建模）",
+                chain: "GameTick handler FUN_6f34d430（9B 桩）→FUN_6f02efc0 门 [管理器+0x38]==0→按 WS10 七队列全景走查四主队（族1=[mgr+0x40] Agile/Timer Dispatch/Queue、族2=[0x6fbc5fb0]+0x14 Ipse/Relation Dispatch/Queue、族3=+0xbc Ipse/Behavior Dispatch/Queue、族4=+0x164 Ipse/PrMaps Optimizer/Queue——门体 lea 序 {0x14,0xbc,0x164}；每队列=族壳→步进→fire＝WS3_FIRE_CHAIN 有序表：族1=0x6f0325c0/6f036e70/6f0370f0、族2=0x6f032600/6f036fb0/6f037190、族3=0x6f0325e0/6f036f10/6f037140、族4=0x6f032620/6f037050/6f0371e0）→四族 fire：族1=分发站（jass-tick-execution 行 Closed 承载；收割窗执行＝TIMER-EV2② 同收割可重弹，GAME-TICK-W R226 候选 A）、族2/3=vt+0x48 槽18（CBhPoBehavior ret4 空桩／CBhPoProjectile 真体＝委托 motion chain 单源——执行位边已接线）、族4=直调 FUN_6f0fa680（tile id 变更旗位图一次性消费＝dispatch_dirty_tiles 真执行已接线）；产品承载=TimerDomain families[0..3]（形状级最小堆/fire 全形）＋tick_exec 执行位；步进值源=[堆+0x48] 固定 300.0f 纪元回绕周期（TIMER-EV4 G1）；(l) 伴队三件（族1(l)=mgr+0x44 双趟／族2(l)=+0x68／族3(l)=+0x110）走 AsyncIdle 泵 FUN_6f02eef0、重建体 FUN_6f035f30 冲刷族2(l)/族3(l)（各双趟）——(l) 队状态产品未建模=缺席登记（见 seven_queue_panorama）；注册面（TimerCreate 带）未开（沿留）——订阅通道 23 站全落族1 域（WS7/WS9）",
+                evidence: "E-0231 事实G/J/K+raw u；v..ad 事实J（刀11 形状建模）；WSIM-EV/EV2/EV3 §WS1–WS11（§WS10 七队列全景）＋WSIM-W 消费注记（GAME-TICK-W R226 接线）",
             },
             ConsumerEntry {
                 name: "jass-tick-execution",
@@ -172,8 +172,8 @@ pub fn consumers_for(key: u32) -> &'static [ConsumerEntry] {
             ConsumerEntry {
                 name: "idle-observers",
                 status: ConsumerStatus::Closed,
-                chain: "FUN_6f34d3d0→FUN_6f3617d0（CGameUI+0x23c/+0x384 += 载荷）→>3.0：FUN_6f36ffb0([game+0x28] word)+清零→[CGameUI+0x258]==0→FUN_6f02eef0 到期批处理（批内=定时器管理器域本体 Pending）；执行模型=tick_consumers::IdleUi",
-                evidence: "E-0231 事实G+raw n/p（三态表更新建议执行）",
+                chain: "FUN_6f34d3d0→FUN_6f3617d0（CGameUI+0x23c/+0x384 += 载荷）→>3.0：FUN_6f36ffb0([game+0x28] word)+清零→[CGameUI+0x258]==0→FUN_6f02eef0 到期批处理（WS10 七队列全景：泵走查三 (l) 队＝族1(l) mgr+0x44 双趟＋族2(l) +0x68＋族3(l) +0x110；重建体 FUN_6f035f30 冲刷族2(l)/族3(l) 各双趟＝泵面伴生走查宿主；批内=定时器管理器域本体 Pending——产品 (l) 队状态缺席登记，见 seven_queue_panorama）；执行模型=tick_consumers::IdleUi",
+                evidence: "E-0231 事实G+raw n/p（三态表更新建议执行）；WSIM-EV3 §WS10（GAME-TICK-W R226 注记）",
             },
         ],
         netsession::va::KEY_SAVE_COMPLETE => &[
@@ -222,6 +222,91 @@ pub fn host_contracts() -> &'static [ConsumerEntry] {
             evidence: "E-0231 事实L（v..ad 轮）+raw x/ad；刀7 沿留①解禁",
         },
     ]
+}
+
+/// 七队列×走查宿主×产品承载全景行（WS10 重排登记——GAME-TICK-W R226 整合
+/// 窗对账结论落档）。
+///
+/// 队列身份单源＝`tick_consumers::WS10_QUEUE_WALK_HOSTS`（队列名/槽/走查宿
+/// 主三列 const join，本表不复制）；本表登记的是**产品侧**两列：承载（模型/
+/// 转录核锚）与执行位/接线面。逐队列产品建模完备性＝GAME-TICK-W 对账清单：
+/// 四主队（GameTick 门体）承载+执行位在案；三 (l) 队（AsyncIdle 泵＋重建体
+/// `FUN_6f035f30` 冲刷）＝**缺席登记**（产品无独立 (l) 队状态——显式
+/// `Pending`，不伪造承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QueuePanoramaRow {
+    /// 队列名（WS10 全景行直引）。
+    pub queue: &'static str,
+    /// 槽/偏移（族1 对=`AGILE_DATA+0x40/+0x44`；族2/3/4 对相对 `[0x6fbc5fb0]`）。
+    pub slot: u32,
+    /// 走查宿主（WS10 定谳行）。
+    pub walk_host: &'static str,
+    /// 产品承载（模型/转录核锚）。
+    pub carrier: &'static str,
+    /// 执行位/接线面（GAME-TICK-W R226 后）。
+    pub execution: &'static str,
+    /// 产品建模完备性（`Closed`=承载＋执行位可执行消费；`Pending`=形状级/
+    /// 委托登记/缺席登记）。
+    pub status: ConsumerStatus,
+}
+
+/// 七队列全景（行序＝`WS10_QUEUE_WALK_HOSTS`；GAME-TICK-W R226 对账清单落
+/// 档——缺的队列/走查宿主按证据补建模：四主队按 WS10 补队列身份与执行位，
+/// 三 (l) 队与重建冲刷=缺席登记）。
+pub fn seven_queue_panorama() -> Vec<QueuePanoramaRow> {
+    use crate::tick_consumers::WS10_QUEUE_WALK_HOSTS;
+    // 产品承载/执行位登记（按 WS10 行序；队列身份三列从单源 join）。
+    const CARRIER_EXEC: [(&str, &str, ConsumerStatus); 7] = [
+        (
+            "TimerDomain families[0]（形状级最小堆/fire 全形，tick_consumers）＋订阅通道 23 站全落本域（WS7/WS9）",
+            "族1 fire=分发站 vt 槽3——tick_exec execute_family1_fire 真执行（jass-tick-execution 行 Closed）；收割窗执行＝TIMER-EV2② 同收割可重弹（R226 候选 A）",
+            ConsumerStatus::Closed,
+        ),
+        (
+            "产品无独立 (l) 队状态＝缺席登记（宿主A 299 分块循环 F4 全形在档——TIMER-W4 F4/TIMER-EV2 ①）",
+            "走查宿主=AsyncIdle 泵 FUN_6f02eef0（双趟 0x6f02ef20/0x6f02ef82）；产品执行域缺席",
+            ConsumerStatus::Pending,
+        ),
+        (
+            "TimerDomain families[1]（形状级）",
+            "族2 fire=vt+0x48 槽18（CBhPoBehavior ret4 空桩／CBhPoProjectile 真体＝委托 motion chain 单源）——tick_exec 执行位边 FamilyDispatch（R226 接线）",
+            ConsumerStatus::Pending,
+        ),
+        (
+            "缺席登记（同族1(l)——产品无独立 (l) 队状态）",
+            "走查宿主=泵＋重建体 FUN_6f035f30（双趟 0x6f036056/0x6f036087）；产品执行域缺席",
+            ConsumerStatus::Pending,
+        ),
+        (
+            "TimerDomain families[2]（形状级）＋E-0250 类型#1 comp 队列单队列承载（motion chain——mgr+0xbc 门体驱动/mgr+0x110 泵驱动，bit31 队选位）",
+            "族3 fire=vt+0x48（同族2）——tick_exec 执行位边；comp 体真执行=motion chain drive（vt48_dispatch）",
+            ConsumerStatus::Pending,
+        ),
+        (
+            "泵面已承载（motion chain 单队列承载＝E-0250 C7；rebuild 冲刷无产品宿主）",
+            "motion_due_batch（tick_runtime AsyncIdle 钩）→ChainHostBridge.drive；重建体 FUN_6f035f30 冲刷（双趟 0x6f0360b8/0x6f0360ec）缺席",
+            ConsumerStatus::Pending,
+        ),
+        (
+            "TimerDomain families[3]（形状级）＋prmaps_patrol 转录核（分发器/巡检体/复检体全形）执行域实例=TickExecCore.prmaps_patrol",
+            "族4 fire 直调 FUN_6f0fa680——真执行已接线 dispatch_dirty_tiles（变更旗位图显式输入面 prmaps_mark_dirty_tile；E-0267 注册侧写方沿留）",
+            ConsumerStatus::Closed,
+        ),
+    ];
+    WS10_QUEUE_WALK_HOSTS
+        .iter()
+        .zip(CARRIER_EXEC.iter())
+        .map(
+            |((queue, slot, walk_host), (carrier, execution, status))| QueuePanoramaRow {
+                queue,
+                slot: *slot,
+                walk_host,
+                carrier,
+                execution,
+                status: *status,
+            },
+        )
+        .collect()
 }
 
 /// 触发器事件**源侧**三态登记（2026-11-16 刀16 触发器事件源班建表；

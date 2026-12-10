@@ -5,11 +5,78 @@ use std::collections::BTreeMap;
 use crate::script_runtime::boot::{CompiledProgram, BOOT_OP_LIMIT};
 use crate::script_runtime::stream_vm::{StreamVm, StringHeap, VarCell, VmError, VmSession};
 use crate::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
-use crate::tick_consumers::{ExpiredTimerRegistration, FireReport};
+use crate::tick_consumers::{ExpiredTimerRegistration, FireReport, TimerDomain, EPOCH_WRAP_PERIOD};
+use crate::world_runtime::world_sim_sub::prmaps_patrol::DispatchReport;
 
 use super::{
     CtxSlot3, FireTarget, ForgroupMemberRun, TickExecCore, TriggerJournalOp, PLAYER_HANDLE_BASE,
 };
+
+// ===== 族2/3/4 派发执行位（GAME-TICK-W R226 接线；WS3_FIRE_CHAIN=接线蓝图） =====
+
+/// 族2/3/4 派发形状（E-0231 增补（WSIM-EV）§WS3 全链表 fire 臂）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FamilyDispatchShape {
+    /// 族2（Relation main）/族3（Behavior main）：`vt+0x48`（槽18）虚调——
+    /// 实现者恰两类（WS2＋WS8 定谳）：`CBhPoBehavior` slot18=`0x6f102770`＝
+    /// **ret 4 空桩**（引擎真值＝零可观察效应）／`CBhPoProjectile` slot18=
+    /// `FUN_6f120440`＝唯一真体——产品转录单源=
+    /// `world_runtime::motion_dispatch::vt48_dispatch`（E-0250 域），comp 队列
+    /// 状态在 motion chain（本执行域无 comp 状态）⇒ 执行位=**委托登记**
+    /// （本域零 vt48 执行、零伪造——单源纪律；world_sim_sub 模块头同注）。
+    VtSlot48,
+    /// 族4（PrMaps Optimizer）：fire 体 `FUN_6f0371e0` **直调** `FUN_6f0fa680`
+    /// （tile id 变更旗位图分发器；WS8 全形＝代计数回绕守卫→组环×位图→
+    /// 逐置位位巡检→走查后位图清零＝一次性变更旗）——真执行已接线=
+    /// `PrMapsPatrol::dispatch_dirty_tiles`（[`TickExecCore::prmaps_patrol`]；
+    /// 变更旗置位=宿主/测试显式输入面 `prmaps_mark_dirty_tile`，E-0267 注册
+    /// 侧写方沿留）。
+    DirectPatrol,
+}
+
+/// 族2/3/4 派发执行位（WS3_FIRE_CHAIN walk/步进/fire 有序表×WS10 主队身份
+/// const join——零复制）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FamilyDispatchLane {
+    /// 族壳（走查壳；GameTick 门体 `FUN_6f02efc0` 族序=族1→族2→族3→族4）。
+    pub walk_shell: u32,
+    /// 步进体（四族步进核 100% 同构——TIMER-EV4 G1）。
+    pub step_body: u32,
+    /// fire 体。
+    pub fire_body: u32,
+    /// 队列名（WS10 全景行直引）。
+    pub queue_name: &'static str,
+    /// 队列槽/偏移（族2/3/4 相对 `[0x6fbc5fb0]`）。
+    pub queue_offset: u32,
+    /// 派发形状。
+    pub shape: FamilyDispatchShape,
+}
+
+/// 族序（0 基：0=族1）→派发执行位（族1=分立 DispatchStation/target 执行面
+/// ＝None；族2/3/4 有值）。单源 join：walk/步进/fire=`WS3_FIRE_CHAIN[family]`、
+/// 队列身份=`WS10_QUEUE_WALK_HOSTS[WS10_MAIN_QUEUE_ROW_BY_FAMILY[family]]`。
+pub fn family_dispatch_lane(family: usize) -> Option<FamilyDispatchLane> {
+    let row = *crate::tick_consumers::WS10_MAIN_QUEUE_ROW_BY_FAMILY.get(family)?;
+    if family == 0 {
+        // 族1=分发站执行面（execute_family1_fire）——执行位不在本表。
+        return None;
+    }
+    let (walk_shell, step_body, fire_body) = crate::tick_consumers::WS3_FIRE_CHAIN[family];
+    let (queue_name, queue_offset, _) = crate::tick_consumers::WS10_QUEUE_WALK_HOSTS[row];
+    let shape = if family == 3 {
+        FamilyDispatchShape::DirectPatrol
+    } else {
+        FamilyDispatchShape::VtSlot48
+    };
+    Some(FamilyDispatchLane {
+        walk_shell,
+        step_body,
+        fire_body,
+        queue_name,
+        queue_offset,
+        shape,
+    })
+}
 
 /// 一次族 fire 的执行记录（分发站→点火→动作帧栈执行全链可观察面）。
 #[derive(Debug, Clone, PartialEq)]
@@ -33,6 +100,13 @@ pub struct FireExecRecord {
         u32,
         Result<crate::script_runtime::stream_vm::VmExit, VmError>,
     )>,
+    /// 派发执行位（族2/3/4 接线面——GAME-TICK-W R226；族1=None＝分立
+    /// DispatchStation/target 执行面）。
+    pub lane: Option<FamilyDispatchLane>,
+    /// 族4 变更旗位图分发执行结果（仅族4 成功时有值；None＋
+    /// [`TriggerJournalOp::Family4PatrolRejected`] 边＝转录核结构化拒——
+    /// 位图保持＝该批未消费）。
+    pub patrol: Option<DispatchReport>,
 }
 
 /// 一次 GameTick 子步泵报告。
@@ -178,10 +252,36 @@ impl TickExecDomain {
     /// GameTick 子步泵（FUN_6f34d430 桩→FUN_6f02efc0 门→四步 walker→四族
     /// 步进体→族1 fire→分发站→点火→动作环→JASS 帧栈执行）。
     ///
-    /// 读数：`gate_open`=[管理器+0x38]==0；`paused`=[族+0x4c]&1（四族同读
-    /// ——步进体同形）；`now`=族 +0x48 值源（秒域，GameTick 载荷同域——
-    /// 写方未证=显式输入）。族1 fire→订阅目标解析（seq）；**族2/3/4=非
-    /// JASS 面**（形状记账零执行）。
+    /// 读数（GAME-TICK-W R226 引擎真值形供给修正——AI-REDRESS-W R224 移交
+    /// 消化）：`gate_open`=[管理器+0x38]==0；`paused`=[族+0x4c]&1（四族同读
+    /// ——步进体同形）；`now`=GameTick 世界秒（**dt 供给域**——逐族
+    /// `dt=now−上次读数`、首步对齐 `now−now_040`）；步进核值源=`[堆+0x48]`＝
+    /// **固定 300.0f 纪元回绕周期**（TIMER-EV4 G1＝
+    /// `tick_consumers::EPOCH_WRAP_PERIOD`；CRT `0x6f001bf0` 初装＋值源维护
+    /// 四微壳 `.reloc` 六通道全零死模板＝运行期零写方）⇒ 推进支只在族钟真跨
+    /// 300.0f 纪元时走，子 300 场景＝空转支纯推进（TIMER-EV2 ② 空转支弹出基
+    /// =cand 引擎真值沿守；族钟/dues 恒绝对域——fire 时刻与旧供给逐点等价，
+    /// 差异仅在真跨纪元帧的重基侧＝引擎形）。旧「值源=推进读数」供给把首
+    /// tick 判成推进支（`src<=cand` 恒等式成立）＝重基逐 tick 平移族钟至相对
+    /// 域，与 handler 窗重排的绝对域 due、空转支 cand 基三者相撞＝
+    /// `battle_ai_drive_e0330` 两红根源（R224 三因子裁决）。
+    ///
+    /// **候选 A（收割窗执行＝引擎真值形）**：族1 handler 在收割循环内执行
+    /// （TIMER-EV2 ②「收割体在 fire 体回调内即时重装填——同收割可重弹」；
+    /// R224 根源裁决＝引擎真值下缝不存在「handler 同收割内执行→重排被重基
+    /// 平移」）——handler 重排/新订节点即时入堆：被同支重基平移（推进支）或
+    /// 同收割重弹（due≤阈值）。W3「收集先于执行」建模分歧就此翻案；wrap
+    /// 场景 handler 窗重排引擎真值形（EMU EM2 对拍）＝沿留登记。VM 面承载
+    /// ＝活核/活堆/会话域 `mem::take` 换入临时域（[`Self::execute_family1_fire`]
+    /// 持整 [`TickExecDomain`]）、收割回调返回即换出——状态零漂移。
+    /// per-fire 堆钟等位（emu E3「fire 窗堆钟=被弹节点 due」）＝回调窗内
+    /// `now_040=fire.due`、窗后还原步进核值（尾写由步进核承载）。
+    ///
+    /// **族2/3/4＝派发执行位接线**（GAME-TICK-W R226；蓝图=`WS3_FIRE_CHAIN`
+    /// 有序表）：族2/3=`vt+0x48` 槽18——执行位边落档＋委托登记（单源
+    /// `motion_dispatch::vt48_dispatch`，comp 队列状态在 motion chain，本域
+    /// 零伪造执行）；族4=直调 `FUN_6f0fa680` 真执行＝变更旗位图一次性消费
+    /// （转录核 `dispatch_dirty_tiles`；结构化拒＝旗保持）。
     pub fn on_game_tick(
         &mut self,
         program: &CompiledProgram<'_>,
@@ -201,22 +301,84 @@ impl TickExecDomain {
                 fires: Vec::new(),
             };
         }
-        let mut fires = Vec::new();
+        // 步进读数（引擎真值形供给）：dt=now−上次读数（逐族）；值源=纪元
+        // 周期常量（EPOCH_WRAP_PERIOD）。
+        let mut dts = [0.0f32; 4];
         for family in 0..4usize {
-            let step = self.core.timer_domain.step_family(family, paused, now);
-            if step.fired.is_empty() {
-                continue;
-            }
-            // 收割窗堆钟等位（TIMER-EV2 ②③ emu E3：handler 执行窗
-            // [堆+0x40]=被弹节点 due＝收割临时推进；窗后恢复步进核尾值——
-            // 推进支=余差/空转支=cand（FUN_6f036efb 尾写）。引擎收割=临时推进
-            // ＋收尾快照恢复＋尾写；产品 handler 执行在步进核返回后＝执行域
-            // per-fire 等位（读数差定谳消费：handler 内族钟读数基=精确 due）。
-            // 建模面登记：handler 内新注册节点不参与同收割重弹（收集先于执行
-            // ——引擎同收割可重弹面沿留）。
-            let tail = self.core.timer_domain.families[family].now_040;
-            for f in step.fired.iter().copied() {
-                self.core.timer_domain.families[family].now_040 = f.due;
+            dts[family] = match self.core.timer_domain.last_refresh_048[family] {
+                Some(prev) => now - prev,
+                None => now - self.core.timer_domain.families[family].now_040,
+            };
+            self.core.timer_domain.last_refresh_048[family] = Some(now);
+        }
+        let mut fires = Vec::new();
+        // ── 族1（JASS 面）：收割窗执行（候选 A）。活域/活核换入临时域承载
+        //    VM 面——收割回调（[`tick_consumers::TimerDomain::
+        //    step_family_with_exec`] 每弹即调）返回即换出。
+        {
+            let mut td = std::mem::take(&mut self.core.timer_domain);
+            let mut g = std::mem::take(&mut self.globals);
+            let mut s = std::mem::take(&mut self.strings);
+            let mut a = std::mem::take(&mut self.ai_drive);
+            let mut exec = |tdm: &mut TimerDomain, fire: &FireReport| {
+                // 活核换入（self.core → live；占位核回填 self）。
+                let mut live = std::mem::replace(&mut self.core, TickExecCore::new());
+                live.timer_domain = std::mem::replace(tdm, TimerDomain::default());
+                // 族 fire 落档（到期序——堆平键=注册序 tiebreak，事实J；
+                // 分发站/动作环逐边=execute_family1_fire 内落档）。
+                live.journal_push(TriggerJournalOp::TimerFire {
+                    family: 0,
+                    node_seq: fire.seq,
+                    due: fire.due,
+                    rearmed: fire.rearmed,
+                    freed: fire.freed_to_freelist,
+                });
+                // per-fire 堆钟等位（emu E3）：handler 窗 [堆+0x40]=被弹节点
+                // due；窗后还原步进核值（收割中=推进支 src/carry、空转支 cand）。
+                let prev_now = live.timer_domain.families[0].now_040;
+                live.timer_domain.families[0].now_040 = fire.due;
+                let mut domain = TickExecDomain {
+                    core: live,
+                    globals: std::mem::take(&mut g),
+                    strings: std::mem::take(&mut s),
+                    ai_drive: std::mem::take(&mut a),
+                };
+                // 族1 fire 执行（分发站→点火→动作环→JASS 帧栈；handler 内
+                // TimerStart/AI 重排即时入活堆＝同收割可重弹/被重基平移）。
+                let rec = domain.execute_family1_fire(program, fire);
+                let TickExecDomain {
+                    mut core,
+                    globals: g2,
+                    strings: s2,
+                    ai_drive: a2,
+                } = domain;
+                core.timer_domain.families[0].now_040 = prev_now;
+                // 活堆/活核换出（占位域随临时壳丢弃）。
+                *tdm = std::mem::replace(&mut core.timer_domain, TimerDomain::default());
+                self.core = core;
+                g = g2;
+                s = s2;
+                a = a2;
+                fires.push(rec);
+            };
+            let _family1_step =
+                td.step_family_with_exec(0, paused, EPOCH_WRAP_PERIOD, dts[0], &mut exec);
+            // 活域/会话域归位（收割中重排节点已入 td；家族钟尾值=步进核尾写）。
+            self.core.timer_domain = td;
+            self.globals = g;
+            self.strings = s;
+            self.ai_drive = a;
+        }
+        // ── 族2/3/4（Relation main/Behavior main/PrMaps Optimizer——WS3 勘误
+        //    定名，非 JASS 面）：形状步进＋派发执行位接线。
+        for family in 1..4usize {
+            let step = self.core.timer_domain.step_family_with_dt(
+                family,
+                paused,
+                EPOCH_WRAP_PERIOD,
+                dts[family],
+            );
+            for f in step.fired {
                 // 族 fire 落档（到期序——堆平键=注册序 tiebreak，事实J）。
                 self.core.journal_push(TriggerJournalOp::TimerFire {
                     family: family as u8,
@@ -225,24 +387,57 @@ impl TickExecDomain {
                     rearmed: f.rearmed,
                     freed: f.freed_to_freelist,
                 });
-                if family == 0 {
-                    // execute_family1_fire 内建 family=0（族1 JASS 面）。
-                    fires.push(self.execute_family1_fire(program, &f));
-                } else {
-                    // 族2/3/4（Relation main/Behavior main/PrMaps Optimizer——
-                    // WS3 勘误定名，非 JASS 面）：形状记账。
-                    fires.push(FireExecRecord {
-                        family: family as u8,
-                        seq: f.seq,
-                        due: f.due,
-                        rearmed: f.rearmed,
-                        target: None,
-                        dispatch: None,
-                        action_runs: Vec::new(),
-                    });
+                // 派发执行位边（GAME-TICK-W R226 接线）。
+                let lane = family_dispatch_lane(family).expect("族2/3/4 恒有执行位");
+                self.core.journal_push(TriggerJournalOp::FamilyDispatch {
+                    family: family as u8,
+                    walk_shell: lane.walk_shell,
+                    step_body: lane.step_body,
+                    fire_body: lane.fire_body,
+                    queue_name: lane.queue_name,
+                    queue_offset: lane.queue_offset,
+                    shape: lane.shape,
+                });
+                // 族4 真执行：fire 体 FUN_6f0371e0 直调 FUN_6f0fa680＝变更旗
+                // 一次性消费（走查后清零；同 tick 后续族4 fire=空趟＝WS8 形）。
+                let mut patrol = None;
+                if family == 3 {
+                    let report = {
+                        let core = &mut self.core;
+                        core.prmaps_patrol
+                            .dispatch_dirty_tiles(&mut core.prmaps_entities)
+                    };
+                    match report {
+                        Ok(rep) => {
+                            self.core.journal_push(TriggerJournalOp::Family4Patrol {
+                                patrolled: rep.patrolled.iter().map(|(id, _)| *id).collect(),
+                                groups_cleared: rep.groups_cleared,
+                                gen_wrapped: rep.gen_wrapped,
+                            });
+                            patrol = Some(rep);
+                        }
+                        Err(error) => {
+                            // 结构化拒：未走查组位图不清＝旗保持＝该批未消费。
+                            self.core
+                                .journal_push(TriggerJournalOp::Family4PatrolRejected {
+                                    family: family as u8,
+                                    error,
+                                });
+                        }
+                    }
                 }
+                fires.push(FireExecRecord {
+                    family: family as u8,
+                    seq: f.seq,
+                    due: f.due,
+                    rearmed: f.rearmed,
+                    target: None,
+                    dispatch: None,
+                    action_runs: Vec::new(),
+                    lane: Some(lane),
+                    patrol,
+                });
             }
-            self.core.timer_domain.families[family].now_040 = tail;
         }
         // AI 线程驱动调用点（帧泵尾；重启/排程 Pending——只推进未跑过线程的首跑）。
         self.drive_ai_threads();
@@ -293,6 +488,8 @@ impl TickExecDomain {
                 target,
                 dispatch: None,
                 action_runs: Vec::new(),
+                lane: None,
+                patrol: None,
             };
         }
         // 「当前到期定时器」全局登记写站（E-0231 增补（TIMER-ELAPSED-EV）
@@ -316,6 +513,8 @@ impl TickExecDomain {
             target,
             dispatch: None,
             action_runs: Vec::new(),
+            lane: None,
+            patrol: None,
         };
         if fire.freed_to_freelist {
             // 单发回收：目标映射随节点回收（周期位重臂保留=续订）。

@@ -2298,12 +2298,13 @@ endfunction
     let program = asm.program();
     let mut domain = boot_domain(&program);
     run_fn(&mut domain, &program, "arm");
-    // 0.03 帧：推进支（cand=0.03=src）零 fire（due 0.05 阈值外）。
+    // 0.03 帧：空转支（值源=纪元周期 300.0f 常量——TIMER-EV4 G1；cand=0.03）
+    // 零 fire（due 0.05 阈值外）。
     let r = domain.on_game_tick(&program, true, false, 0.03);
     assert!(r.fires.is_empty());
-    // 0.09 帧：空转支（src 0.09>cand 0.06）收割基=cand 0.06≥due 0.05→fire。
+    // 0.09 帧：空转支（300>cand 0.09）收割基=cand≥due 0.05→fire。
     // 执行窗 now_040=due 0.05：remaining=soft_sub(due,due)=0→elapsed=0.05
-    // （旧面尾值 0.06→elapsed 0.06＝TIMER-EV2 ③「产品=步进核尾值」退役）。
+    // （TIMER-EV2 ③ emu E3「fire 窗堆钟=被弹节点 due」沿守）。
     let r = domain.on_game_tick(&program, true, false, 0.09);
     assert_eq!(r.fires.len(), 1);
     let e = run_fn(&mut domain, &program, "read_e");
@@ -2312,10 +2313,14 @@ endfunction
         Some(0x3D4C_CCCD),
         "handler 执行窗族钟读数基=精确 due 0.05（emu E3 临时推进）"
     );
-    // 窗后族钟=步进核尾值（空转支 cand=soft_add(0,dt)＝收尾恢复+尾写形）。
+    // 窗后族钟=步进核尾值（空转支 cand=soft_add(帧1 尾 0.03, dt)＝收尾恢复+
+    // 尾写形；GAME-TICK-W R226 供给修正锚值——引擎真值形（值源=纪元周期常量、
+    // 子 300 场景零重基）族钟恒绝对域，帧1 尾 0.03 不回绕；旧供给「值源=推进
+    // 读数」把首帧判成推进支（恒等式 src<=cand）致族钟回绕 carry=0、旧锚
+    // =soft_add(0,dt)——随供给修正平移，机制 pin（窗钟=due/恢复形）不变）。
     assert_eq!(
         domain.core.timer_domain.families[0].now_040.to_bits(),
-        soft_add(0.0, 0.09_f32 - 0.03_f32).to_bits(),
+        soft_add(0.03_f32, 0.09_f32 - 0.03_f32).to_bits(),
         "窗后=尾值 cand（收割恢复形；soft_add 机械对拍）"
     );
 }
@@ -3027,10 +3032,11 @@ fn timer_ev3_execute_arms_registration_e0231() {
         "臂A：零登记（9828/30 哨兵不变面）"
     );
 
-    // 臂B 链（timeout=120→N=1、mod=0）：帧1 推进支 G1 重基已将链1 重臂 due=240
-    // 平移至 soft_sub(240,120)=120、now=0；此时注册链2（due=120、rem=1）。
-    // 帧2（src=240、dt=120→空转支 cand=120）：链1（rem 1→0）与链2（rem 1→0）
-    // 同于 t=240 触发末层延展（mod=0→eps，双 child due=soft_add(120,eps)），
+    // 臂B 链（timeout=120→N=1、mod=0）：帧1 空转支（值源=纪元周期 300.0f
+    // 常量——TIMER-EV4 G1，子 300 场景零重基＝族钟/dues 恒绝对域）链1 臂A
+    // 重臂 due=soft_add(120,120)=240（不回绕）；此时注册链2（due=240、rem=1）。
+    // 帧2（dt=120→空转支 cand=240）：链1（rem 1→0）与链2（rem 1→0）
+    // 同于 t=240 触发末层延展（mod=0→eps，双 child due=soft_add(240,eps)），
     // 双者均延展早退零分发零登记。
     let t2 = domain.core.try_call("CreateTimer", &[]).unwrap().value;
     domain
@@ -3041,7 +3047,7 @@ fn timer_ev3_execute_arms_registration_e0231() {
     assert_eq!(
         r.fires.len(),
         2,
-        "G1 帧2：链1（重基 due=120）与链2（due=120）同于 t=240 末层延展"
+        "G1 帧2：链1（重臂 due=240）与链2（due=240）同于 t=240 末层延展"
     );
     assert!(
         r.fires.iter().all(|f| f.dispatch.is_none()),
@@ -3051,8 +3057,11 @@ fn timer_ev3_execute_arms_registration_e0231() {
         domain.core.expired_timer_registration.is_none(),
         "帧2：末层延展零登记（离队旗落真节点面）"
     );
-    // 帧3（src=481、dt=241→空转支 cand=361）：双延展 child（due=soft_add(120,eps)）
-    // 按序直发（fires=2；先 child1〔t1〕后 child2〔t2〕），写站落末次直发句柄 t2。
+    // 帧3（dt=241→空转支 cand=481）：双延展 child（due=soft_add(240,eps)——
+    // GAME-TICK-W R226 供给修正锚值：引擎真值形子 300 零重基，层 due 恒绝对
+    // 域 240；旧锚 soft_add(120,eps) 系旧供给「值源=推进读数」重基平移相对域
+    // 产物——机制 pin（延展早退/直发序/写站句柄）不变）按序直发（fires=2；
+    // 先 child1〔t1〕后 child2〔t2〕），写站落末次直发句柄 t2。
     let r = domain.on_game_tick(&program, true, false, 481.0);
     assert_eq!(r.fires.len(), 2, "G1 帧3：child1 与 child2 依次直发");
     assert!(
@@ -3060,16 +3069,16 @@ fn timer_ev3_execute_arms_registration_e0231() {
         "帧3：timer 通道 dispatch 恒 None（分发声仅 Trigger 通道承载）"
     );
     let expected_child_due =
-        war3::math::softfloat::soft_add(120.0_f32, war3::tick_consumers::TIMER_REARM_EPS).to_bits();
+        war3::math::softfloat::soft_add(240.0_f32, war3::tick_consumers::TIMER_REARM_EPS).to_bits();
     assert_eq!(
         r.fires[0].due.to_bits(),
         expected_child_due,
-        "帧3 fire0：child1 due=soft_add(120,eps)"
+        "帧3 fire0：child1 due=soft_add(240,eps)"
     );
     assert_eq!(
         r.fires[1].due.to_bits(),
         expected_child_due,
-        "帧3 fire1：child2 due=soft_add(120,eps)"
+        "帧3 fire1：child2 due=soft_add(240,eps)"
     );
     let reg = domain
         .core

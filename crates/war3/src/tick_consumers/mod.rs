@@ -648,6 +648,26 @@ impl TimerDomain {
         self.step_family_with_dt(family, paused_bit_04c, src_048, dt)
     }
 
+    /// 族步进·**收割窗执行形**（GAME-TICK-W R226＋AI-REDRESS-W R224 移交消化
+    /// ——候选 A＝引擎真值形）：与 [`Self::step_family_with_dt`] 同一步进核，
+    /// 唯一差异＝**每弹即调 `exec`**（族1 handler 在收割循环内执行——
+    /// TIMER-EV2 ②「收割体在 fire 体回调内即时重装填——同收割可重弹」：
+    /// handler 重排/新订节点即时入堆，被同支重基平移（推进支）或同收割重弹
+    /// （due≤阈值）。R224 根源裁决＝W3「收集先于执行」建模分歧使 handler 窗
+    /// 重排节点逃逸重基平移＝下一 tick 永不到期）。`exec` 签名交还
+    /// `&mut TimerDomain`＝回调内可订堆（执行域经活域换入/换出承载 VM 面）；
+    /// per-fire 堆钟等位（emu E3「fire 窗堆钟=被弹节点 due」）由回调方承载。
+    pub fn step_family_with_exec(
+        &mut self,
+        family: usize,
+        paused_bit_04c: bool,
+        src_048: f32,
+        dt: f32,
+        exec: &mut dyn FnMut(&mut TimerDomain, &FireReport),
+    ) -> FamilyStepReport {
+        self.step_family_impl(family, paused_bit_04c, src_048, dt, exec)
+    }
+
     /// 族步进核＝`FUN_6f036e70(ecx=&dt, edx=族)` 全形（E-0231 增补
     /// （TIMER-ELAPSED-EV）② T6 ＋ TIMER-EV2 ② ＋ **TIMER-EV4 G1 / EM2 300s 纪元
     /// 回绕两段收割夹重基全序闭合**；四族 `0x6f036e70/6f10/6fb0/7050` 100% 同构）：
@@ -674,6 +694,20 @@ impl TimerDomain {
         src_048: f32,
         dt: f32,
     ) -> FamilyStepReport {
+        let mut no_exec: &mut dyn FnMut(&mut TimerDomain, &FireReport) = &mut |_, _| {};
+        self.step_family_impl(family, paused_bit_04c, src_048, dt, &mut no_exec)
+    }
+
+    /// 步进核本体（[`Self::step_family_with_dt`] 与 [`Self::step_family_with_exec`]
+    /// 单一源；`exec`＝每弹收割窗回调——[`Self::step_family_with_exec`] 文档）。
+    fn step_family_impl(
+        &mut self,
+        family: usize,
+        paused_bit_04c: bool,
+        src_048: f32,
+        dt: f32,
+        exec: &mut dyn FnMut(&mut TimerDomain, &FireReport),
+    ) -> FamilyStepReport {
         if paused_bit_04c {
             return FamilyStepReport {
                 fired: Vec::new(),
@@ -692,18 +726,18 @@ impl TimerDomain {
             // ② [族+0x40] ← 值源（0x6f036ee7）。
             self.families[family].now_040 = src_048;
             // ③ 收割①（0x6f036eea，旧纪元 due <= 值源）。
-            let mut fired = self.collect_and_fire(family, src_048);
+            let mut fired = self.collect_and_fire_exec(family, src_048, exec);
             // ④ 重基（0x6f036ef1：剩余节点 due -= 值源 ＋ 纪元跨越计数 +1）。
             self.rebase_family(family, src_048);
             // ⑤ [族+0x40] ← carry（0x6f036efb，新纪元余差）。
             self.families[family].now_040 = carry;
             // ⑥ 收割②（0x6f036efe，新纪元平移域 due <= carry；合并两趟 fired）。
-            fired.extend(self.collect_and_fire(family, carry));
+            fired.extend(self.collect_and_fire_exec(family, carry, exec));
             (fired, 2, 1)
         } else {
             // 空转支：尾推 cand（0x6f036efb 同站）；单收割基=cand（0x6f036efe 恰 1 次）。
             self.families[family].now_040 = cand;
-            let fired = self.collect_and_fire(family, cand);
+            let fired = self.collect_and_fire_exec(family, cand, exec);
             (fired, 1, 0)
         };
         FamilyStepReport {
@@ -717,11 +751,17 @@ impl TimerDomain {
     /// ＋emu E3 位级；T3-2a）。弹根循环比较基＝**进入快照**（`threshold`=
     /// 推进支收割①值源／收割② carry／空转支 cand——`step_family_with_dt` 传参），
     /// 出环门 `comiss 快照,due; jb 出`＝due>快照退；每弹即时 [`Self::fire_one`]
-    /// （重臂/延展在 fire 体回调内＝同循环重装填，可被本收割再弹——引擎同形）；
-    /// 收尾快照恢复＋尾写由 [`Self::step_family_with_dt`] 既有形承载（handler
-    /// 执行窗堆钟由执行域 per-fire 等位＝emu E3「fire 窗堆钟=被弹节点 due」）。
-    /// fire 序=堆序沿守；平局=序号（[`Self::insert`] `FUN_6f032650` 同形）。
-    fn collect_and_fire(&mut self, family: usize, threshold: f32) -> Vec<FireReport> {
+    /// ＋**收割窗回调 `exec`**（候选 A＝引擎形：TIMER-EV2 ②「收割体在 fire 体
+    /// 回调内即时重装填——同收割可重弹」——handler 重排节点即时入堆、可被本
+    /// 收割再弹／被同支重基平移）＋重臂/延展节点重装填（可被本收割再弹——引擎
+    /// 同形）；收尾快照恢复＋尾写由步进核既有形承载。fire 序=堆序沿守；
+    /// 平局=序号（[`Self::insert`] `FUN_6f032650` 同形）。
+    fn collect_and_fire_exec(
+        &mut self,
+        family: usize,
+        threshold: f32,
+        exec: &mut dyn FnMut(&mut TimerDomain, &FireReport),
+    ) -> Vec<FireReport> {
         let epoch_044 = self.families[family].tick_count_044;
         let mut fired = Vec::new();
         loop {
@@ -732,10 +772,13 @@ impl TimerDomain {
             }
             let node = Self::heap_pop(&mut self.families[family].heap).expect("首元素恒在");
             let (report, rearm) = self.fire_one(node, epoch_044);
-            fired.push(report);
+            // 收割窗回调（候选 A）：fire 体回调形状（事实J「使能门→回调形状→
+            // 周期位」——回调先于重臂装填＝引擎序）。
+            exec(self, &report);
             if let Some(n) = rearm {
                 self.insert(family, n);
             }
+            fired.push(report);
         }
         fired
     }

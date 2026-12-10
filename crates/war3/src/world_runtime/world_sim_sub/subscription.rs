@@ -377,8 +377,58 @@ pub const CAGENT_TIMER_FILL_SITES_EXTENDED: u32 = 2;
 /// slot1=0x6f042f00），表尾随行内名串 `AgentRef.cpp` 字节——**非**
 /// FUN_6f0437e0 容器（槽2 无意义）；身份＝TimerEvent 记录对象侧（精确角色＝
 /// 低优沿留）；vtable C7 形装填零站（装填经寄存器中转形，沿留注记）。
+/// **产品取舍（GAME-TICK-W R226）＝不建模该记录对象**：JASS timer 面产品
+/// 承载=TimerObject+TimerExtRecord（player_trig_geom 域），2 槽表无容器语义、
+/// 精确角色未定谳——取舍理由与沿留面登记=[`PRODUCT_RETENTION_FACES`]。
 #[allow(dead_code)]
 pub const CAGENT_TIMER_EVENT_VTABLE: u32 = 0x6f952acc;
+
+// ── 产品侧沿留面取舍登记（GAME-TICK-W R226 整合窗；R221/R222 移交件裁定落档） ──
+
+/// 一条产品侧沿留面取舍（引擎面未定谳/未建模的**产品承载裁定**——登记面，
+/// 非行为面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RetentionFace {
+    /// 沿留面名（引擎侧事实锚）。
+    pub face: &'static str,
+    /// 产品取舍（裁定＋理由＋证据锚）。
+    pub ruling: &'static str,
+}
+
+/// 产品侧沿留面取舍登记四件（GAME-TICK-W R226 整合窗对账裁定；R221 移交
+/// 三件＋WS8 一件）：
+/// ①`CAgentTimerEvent` 2 槽表（WS9/R221 移交①）：产品不建模记录对象——
+///   2 槽表非订阅容器（槽2 无意义）、精确角色未定谳；JASS timer 面=
+///   TimerObject+TimerExtRecord 承载已足（TimerStart/GetExpiredTimer 通路
+///   Closed）；
+/// ②`CAgentTimerEvent` vtable 寄存器中转装填形（R221 移交③，C7 零站）：
+///   产品不建模装填形态——装填面属引擎对象生命周期（构造侧），产品容器域
+///   已按 vtable 身份登记（本表）；
+/// ③`FUN_6f03e790` 内 `&mgr+0x40` 读面精确用途（R221 移交②，WS11 已判＝
+///   运动域请求执行体，订阅面假设证否）：产品不建模——运动域请求面=
+///   E-0250 motion 域（族1 队指针 consult 读面无产品语义承载）；
+/// ④`CBhPoBehavior` comp 惰建包装器面（WS8）：产品不建模——comp 创建链=
+///   间接/惰建面零直接站（WS8 双通道负结论）；vt+0x48 空桩=零可观察效应
+///   （dispatch48.rs 登记在案），派发执行位=委托登记（tick_exec lane）。
+#[allow(dead_code)]
+pub const PRODUCT_RETENTION_FACES: [RetentionFace; 4] = [
+    RetentionFace {
+        face: "CAgentTimerEvent 2 槽表（WS9/R221 移交①——TimerEvent 记录对象侧）",
+        ruling: "产品不建模记录对象：2 槽表非订阅容器（槽2 无意义）、精确角色未定谳（低优沿留）；JASS timer 面=TimerObject+TimerExtRecord 承载已足（TimerStart/GetExpiredTimer 通路 Closed）",
+    },
+    RetentionFace {
+        face: "CAgentTimerEvent vtable 寄存器中转装填形（R221 移交③——C7 零站）",
+        ruling: "产品不建模装填形态：装填面属引擎对象生命周期（构造侧）；产品容器域已按 vtable 身份登记（CAGENT_TIMER_FAMILY_VTABLES）",
+    },
+    RetentionFace {
+        face: "FUN_6f03e790 &mgr+0x40 读面精确用途（R221 移交②——WS11 判＝运动域请求执行体，订阅面假设证否）",
+        ruling: "产品不建模：运动域请求面=E-0250 motion 域（族1 队指针 consult 读面无产品语义承载）；订阅面假设已证否（WS11）",
+    },
+    RetentionFace {
+        face: "CBhPoBehavior comp 惰建包装器面（WS8——ctor 0x6f0fbc20 零直接站＋零指针字）",
+        ruling: "产品不建模：comp 创建链=间接/惰建面（WS8 双通道负结论）；slot18 ret4 空桩=零可观察效应（dispatch48 登记在案），族2/3 派发执行位=委托登记（tick_exec lane，R226）",
+    },
+];
 
 /// 订阅容器偏移带（结构性定谳——宿主内嵌 CAgentTimer 族对象；八种站窗偏移
 /// 形态机械转录）。

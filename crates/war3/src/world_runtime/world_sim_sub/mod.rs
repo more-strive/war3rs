@@ -30,8 +30,16 @@
 //! 2 槽）的精确角色；②`FUN_6f03e790` 内 `&mgr+0x40` 读面的精确用途
 //! （WS11 已判＝运动域请求执行体，订阅面假设证否）；③CAgentTimerEvent
 //! vtable 寄存器中转装填形；④`CBhPoBehavior` comp 惰建包装器面（WS8）。
-//! **移交注记**：world_events GAME_TICK 表按 WS10 七队列全景的产品侧重排＝
-//! 后续整合窗面（本窗已落 tick_consumers 族映射重排与族4 fire 业务链）。
+//! **产品取舍已登记（GAME-TICK-W R226 整合窗）**＝[`subscription::
+//! PRODUCT_RETENTION_FACES`] 四件裁定落档（不建模登记面，非行为面）。
+//! **移交注记已消化（R226）**：world_events GAME_TICK 表按 WS10 七队列全景
+//! 的产品侧重排＝`world_events::seven_queue_panorama`（缺的 (l) 队/重建冲刷
+//! 走查宿主=缺席登记）；族2/3 派发执行位＋族4 fire 驱动＝tick_exec lane
+//! 接线（`FamilyDispatchLane`/`family_dispatch_lane`——蓝图=`tick_consumers::
+//! WS3_FIRE_CHAIN`×`WS10_QUEUE_WALK_HOSTS` const join；族4 真执行=
+//! [`prmaps_patrol::PrMapsPatrol::dispatch_dirty_tiles`] 经
+//! `TickExecCore::prmaps_patrol` 进 GAME_TICK 链，变更旗位图显式输入面=
+//! `TickExecCore::prmaps_mark_dirty_tile`）。
 
 pub mod dispatch48;
 pub mod prmaps_patrol;
