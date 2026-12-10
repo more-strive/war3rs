@@ -239,9 +239,13 @@ pub mod result {
 /// 聊天缓冲上限（+0x1f4 长度 ≤0x81、缓冲 +0x1f6）。
 pub const CHAT_LEN_MAX: u32 = 0x81;
 
-// ── 子模块注记：暂停-恢复编排契约模型层与 GameCamera 运行态状态机各自成文件；native 注册表、镜头域序、平移事件键与暂停命令对留根 ──
+// ── 子模块注记：暂停-恢复编排契约模型层与 GameCamera 运行态状态机各自成文件；
+//    CAM-EV 补间引擎转录（注册表/求值核/FLT_MAX 哨兵门/旋转积分面，R225）自成
+//    文件；native 注册表、镜头域序、平移事件键与暂停命令对留根 ──
 mod camera;
 mod pause_hosts;
+mod tween_registry;
 
 pub use camera::*;
 pub use pause_hosts::*;
+pub use tween_registry::*;

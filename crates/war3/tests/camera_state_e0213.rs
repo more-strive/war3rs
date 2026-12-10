@@ -68,9 +68,13 @@ fn default_table_gear_families() {
     let mut cam = GameCamera::new([0.0; 3], 12, 1, None);
     cam.apply_default_table(0.0, [0.0; 2]).unwrap();
     assert!(approx(cam.fields[0], 304.0), "gear=12≥6→field 0 归 0 档");
+    // CAM-W（R225）勘正钉：field 5 施加经 FUN_6f345760 case5→FUN_6f045720 写面
+    // 严格回卷 [0,2π)（E-0323 A3.4 真字节＋e0213-camera.txt 1412 行 degrees 旗=1
+    // 全表）——1650°≡210°（mod 360°）。旧钉 1650°→rad 未回卷系 A3.4 入库前
+    // 旧模型（2026-11-16 建套），按证据超期更正。
     assert!(
-        approx(cam.fields[5], 1650.0_f32.to_radians()),
-        "idx2=12+1×6=18=0x12→1650 档角度化"
+        approx(cam.fields[5], 210.0_f32.to_radians()),
+        "idx2=12+1×6=18=0x12→1650 档角度化＋A3.4 写面回卷≡210°"
     );
     // idx2 ≥0x18：raw 为栈越界读——模型结构化拒绝。
     let mut cam = GameCamera::new([0.0; 3], 18, 1, None);

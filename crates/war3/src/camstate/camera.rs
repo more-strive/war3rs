@@ -12,6 +12,11 @@ use super::*;
 //   +0x1cc=1）；
 // - FUN_6f345760（域施加）：见 [`CAMERA_FIELD_ANGLE_UNITS`] 勘正注；越界域
 //   =default 臂静默 no-op；FUN_6f341600(field,duration,rate) 建线性域 tween；
+//   **CAM-EV ⑴ 构造面已消费（R223→R225）**：|dur|<0.001 立即门（V3）／dur<0
+//   进补间且 rate=Δ/dur 真字节除法反号=反向步进非立断（V1/V2/V5）／dur 原值
+//   透传无 abs 无钳／角字段 quirk FUN_6f3426a0 施于两侧操作数＋FUN_6f11fe70
+//   最短弧（域 9 直接差）——注册表/求值核/哨兵门/旋转面转录见
+//   [`crate::camstate::tween_registry`]；
 // - FUN_6f341350（默认表）：gear(+0x20)+sub(+0x24)×6 两段选档——field 0/2
 //   ← {304,311,318,325,332,335}（gear<6 选 gear 档、≥6 归 0 档）、field 5
 //   ← {1650,1600,1500,1400,332,335}（idx=gear+sub×6，<0x12 取 90.0）角度化、
@@ -34,18 +39,30 @@ use super::*;
 // - 域 id 业务名（未决②）、齿轮写方（滚轮缩放路径未取）、旋转模式推进体
 //   （FUN_6f345c80 当前值读点 FUN_6f3431c0/343150 与 DAT_6fbb81d4 值未取）；
 // - motion 对象逐帧消费体未取——advance 按建参运动学（常速线性、终点=
-//   构造钉死）直推；运行期逐帧行为沿留（档尾环境阻塞）。
+//   构造钉死）直推；**CAM-EV ⑴ 勘正已落**：负时长补间不再立即终止
+//   （终止门收窄为 dur>0——V1 反向步进真字节；engine 终止面=复位体
+//   FUN_6f109f60 触发时序＝CAM-EV 沿留 ㊀，逐帧 delta 溯源同沿留——
+//   注册表语义面见 tween_registry，不按猜测接线）；运行期逐帧行为沿留
+//   （档尾环境阻塞）。
 //
 // FUN_6f346ff0/FUN_6f347330（pan/set_position/reset 前置族）体未取：按
 // 调用点形状承载为「清平移运动」（新 motion 替换旧）；FUN_6f342890 读点
 // 未取：z motion 起点按「当前 z」承载（差向量形状+native WithZ 参数序）。
 
-/// 域线性 tween（FUN_6f341600 建参 `(field, duration, delta/duration)`）。
+/// 域线性 tween（FUN_6f341600 建参 `(field, duration, rate=Δ/dur)`；CAM-EV ⑴
+/// 构造面 V1–V5 真字节——负时长进补间、rate 真字节除法反号=反向步进非立断）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FieldTween {
     pub from: f32,
+    /// 建参捕获速率（e0213 FUN_6f345760 伪码尾站 `FUN_6f341600(fVar1, param_3,
+    /// fVar5 / param_3)` 第三实参；FUN_6f03af40 a2=&rate 捕获——V1 rate=−3350.0／
+    /// V4 rate=+50.0 真字节；入库站 FUN_6f045670）。
+    pub rate: f32,
     pub delta: f32,
     pub elapsed: f32,
+    /// 原值透传（V1 dur=−1.0 无 abs 无钳）；入库过装配漏斗 FUN_6f0454d0 2e-7 门
+    /// （|dur|<2e-7→FLT_MAX 哨兵——set_field 入口 0.001 门使本支不可达，照录
+    /// 构造契约 [`crate::camstate::tween_registry::tween_store_duration`]）。
     pub duration: f32,
 }
 
@@ -383,10 +400,16 @@ impl GameCamera {
         displacement_threshold < disp
     }
 
-    /// 域施加（FUN_6f345760(field,value,duration,degrees)）：越界=no-op；
-    /// duration<0.001=即时（先清该域 tween=FUN_6f346ae0，角度域度旗×π/180）；
-    /// 否则建线性 tween（差=同域化 target−cur；{2,3,4,5} 最短弧、9 直接差
-    /// ——wrap 归一化算法体 FUN_6f11fe70 未取，模型取 ±π 规范承载）。
+    /// 域施加（FUN_6f345760(field,value,duration,degrees)；e0213 伪码面＋CAM-EV
+    /// ⑴ 构造面 V1–V5）：越界=no-op；`|dur|<0.001`=即时（FUN_6f346ae0 代理复位
+    /// ＝清该域 tween，角度域度旗×π/180 后经 FUN_6f045720 写面回卷 [0,2π)——
+    /// A3.4）；**`dur<0` 进补间**（V1 真字节——负时长=反向步进非立断）：
+    /// 角度域读面 FUN_6f045740 回卷 [0,2π)（A3.3）→ quirk `FUN_6f3426a0` 施于
+    /// 当前值与目标值各自 → 域 {2,3,4,5} `FUN_6f11fe70` 最短弧、域 9 直接差；
+    /// plain 域读面=FUN_6f03adf0 求值链（模型 fields[]=显示值承载）；
+    /// 尾站 `FUN_6f341600(field, dur, delta/dur)`——**rate=Δ/dur 真字节除法**
+    /// （V1 rate=−3350.0、V4 rate=+50.0），dur 原值透传无 abs 无钳，入库过
+    /// 漏斗 2e-7 门（[`tween_store_duration`]）。
     pub fn set_field(
         &mut self,
         field: u32,
@@ -399,34 +422,45 @@ impl GameCamera {
         }
         let f = field as usize;
         if duration.abs() < 0.001 {
+            // V3 立即门（dur=0.0005 → FUN_6f03afb0/6f045720 直写、零补间）。
             self.field_tweens[f] = None;
-            self.fields[f] = if camera_field_is_angle(field) && degrees {
+            let v = if camera_field_is_angle(field) && degrees {
                 (value * std::f32::consts::PI) / 180.0
             } else {
                 value
             };
+            // 角度 stat 写面 FUN_6f045720 严格回卷 [0,2π)（A3.4；plain 域
+            // FUN_6f03afb0 直写无回卷）。
+            self.fields[f] = if camera_field_is_angle(field) {
+                wrap_angle_0_2pi(v)
+            } else {
+                v
+            };
             return FieldOutcome::Set;
         }
-        let cur = self.fields[f];
-        let target = if camera_field_is_angle(field) && degrees {
-            (value * std::f32::consts::PI) / 180.0
-        } else {
-            value
-        };
-        let delta = if camera_field_is_angle(field) {
-            if field == 9 {
-                target - cur // raw：域 9 直接差（无 FUN_6f11fe70 wrap）
+        // 补间支（CAM-EV ⑴：dur<0 进补间；rate=Δ/dur 真字节除法）。
+        let (cur, delta) = if camera_field_is_angle(field) {
+            // 角度域读面 FUN_6f045740 回卷 [0,2π)（A3.3）。
+            let cur = wrap_angle_0_2pi(self.fields[f]);
+            let target = if degrees {
+                (value * std::f32::consts::PI) / 180.0
             } else {
-                wrap_pi(target - cur) // FUN_6f11fe70 最短弧差（算法体未取）
-            }
+                value
+            };
+            (cur, tween_angle_delta(field, cur, target))
         } else {
-            target - cur
+            // plain 域读面=FUN_6f03adf0 求值链（e0213 伪码 case 0/1/6/7/8）——
+            // 模型 fields[] 即显示值承载。
+            let cur = self.fields[f];
+            (cur, value - cur)
         };
+        let rate = delta / duration; // FUN_6f345760 尾站真字节除法（V1/V4）
         self.field_tweens[f] = Some(FieldTween {
             from: cur,
+            rate,
             delta,
             elapsed: 0.0,
-            duration,
+            duration: tween_store_duration(duration),
         });
         FieldOutcome::Tween
     }
@@ -572,7 +606,14 @@ impl GameCamera {
         for f in 0..10 {
             if let Some(t) = &mut self.field_tweens[f] {
                 t.elapsed += dt;
-                if t.elapsed >= t.duration {
+                // 终止门（CAM-EV ⑴⑹）：dur>0 且 elapsed≥duration → 落终点清
+                // tween（模型直推承载——引擎终止面=复位体 FUN_6f109f60 触发时序
+                // ＝沿留 ㊀）。dur<0：负时长=反向步进非立断（V1 真字节 rate 反号，
+                // tween 存续）——旧门 `elapsed>=duration` 对负时长立断与 V1 相抵，
+                // 按 CAM-EV 勘正收窄；FLT_MAX 哨兵（2e-7 门入库）永不按 elapsed
+                // 到期。帧步进公式=建参运动学直推（推进体 FUN_6f11f280 逐帧 delta
+                // 溯源=沿留 ㊀，注册表语义面见 tween_registry）。
+                if t.duration > 0.0 && t.elapsed >= t.duration {
                     self.fields[f] = t.from + t.delta;
                     self.field_tweens[f] = None;
                 } else {
@@ -598,18 +639,6 @@ impl GameCamera {
         self.pan_motion = None;
         self.z_motion = None;
     }
-}
-
-/// 角度差 ±π 规范（FUN_6f11fe70 最短弧差——算法体未取，形状承载）。
-fn wrap_pi(d: f32) -> f32 {
-    let tau = 2.0 * std::f32::consts::PI;
-    let mut r = d % tau;
-    if r > std::f32::consts::PI {
-        r -= tau;
-    } else if r < -std::f32::consts::PI {
-        r += tau;
-    }
-    r
 }
 
 /// 旋转模式形状（FUN_6f345c80(x,y,z,rate,duration)：目标点存 +0x488/
