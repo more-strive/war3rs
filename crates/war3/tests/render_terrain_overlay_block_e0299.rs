@@ -1,4 +1,5 @@
 //! E-0299 事实①②。验收块门、带序、句柄重读及 WARP 合帧读回。
+//! 跨帧向量（TOBX-W）另验离带不出绘、回场复用原句柄、他块独立绘制。
 //! 契约和原始证据见 `docs/evidence/e0299.md` 及本刀任务记录。
 
 use std::cell::RefCell;
@@ -615,4 +616,162 @@ fn gpu_cpu_built_blocks_supply_in_visible_band_order() {
             OverlayTexturePlan::pure_color_rgba(2, 3).unwrap().repeat(4)
         );
     }
+}
+
+// 跨帧向量（TOBX-W，2026-12-10）：块 A 挂接后离开可见块带数帧，期间块 B
+// 挂接并单独绘制，随后 A 重新入带。权威面=E-0299 事实①② raw e0299d
+// `FUN_6f7374a0`（门后逐带项：零槽生成、重读非零才绘，非零槽离带不清）＋
+// raw e0299e `FUN_6f7216e0`（唯一清零站：释放并写 0，仅生成体首调）＋
+// `docs/evidence/e0299.md` TOB-W/TOBR-W 消费注记。消费窗零 REA job；合成
+// 32×4 网格＋显式块 ID（A=11、B=27）＋纯色桶类；期望值由零桥钉值表
+// （`pure_color_rgba`）推出，不取自本实现输出。逐帧期望（每帧 readback
+// 四行同字节；A=屏 [0,16)、B=屏 [16,32)，逐行 128B）：
+//   帧  旗标  带序      draw_order  句柄 A/B  逐行字节
+//   f0  0x04  [A]       [A]         1/None    A色 clear
+//   f1  0x04  [B]       [B]         1/2       clear B色
+//   f2  0x04  []        []          1/2       clear clear
+//   f3  0x00  [A,B]     []          1/2       clear clear
+//   f4  0x04  [B,A]     [B,A]       1/2       A色 B色
+//   f5  0x04  [A,B]     [A,B]       1/2       A色 B色
+// A色=pure_color_rgba(4,1)=[ff,ff,ff,80]（plane0 字节 0x01→桶 4）；B色=
+// pure_color_rgba(2,3)=[00,ff,00,ff]（字节 0x02→桶 2）；clear=[0;4]（Frame3d
+// 黑 clear）。f1/f2 即 B 资源与绘制序的单独验证；f4 验 A 回场复用原句柄 1。
+#[test]
+fn gpu_block_out_of_band_frames_skip_draw_and_reentry_reuses_handle() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let mut input = BlockInputs::new([8, 1], 0x0100_0001);
+    for y in 0..4 {
+        for x in 16..32 {
+            // plane0=最低字节：0x02→桶 2（plan_b 只映射桶 2）。
+            input.set(x, y, 0x0100_0002);
+        }
+    }
+    let source = input.source();
+    let project = |[x, y]: [u32; 2], _z| [x as f32 / 32.0, y as f32 / 4.0];
+    let mut plan_a = OverlayTexturePlan::empty();
+    plan_a.buckets[4] = Some(OverlayBucketTexture::PureColor { class: 1 });
+    let mut plan_b = OverlayTexturePlan::empty();
+    plan_b.buckets[2] = Some(OverlayBucketTexture::PureColor { class: 3 });
+
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut blocks = OverlayBlockGpuSet::new(&device, &queue, format);
+    let mut frame = Frame3d::new(&device, &queue, format);
+    let [a, b] = [11, 27].map(OverlayBlockId);
+    assert!(blocks.supply(
+        a,
+        source.build_block([0, 0], &plan_a, 0x4e, project).unwrap()
+    ));
+    assert!(blocks.supply(
+        b,
+        source.build_block([1, 0], &plan_b, 0x4e, project).unwrap()
+    ));
+
+    let a_color = OverlayTexturePlan::pure_color_rgba(4, 1).unwrap();
+    let b_color = OverlayTexturePlan::pure_color_rgba(2, 3).unwrap();
+    let clear = [0u8; 4];
+    let expect_row = |left: [u8; 4], right: [u8; 4]| -> Vec<u8> {
+        let mut row = left.repeat(16);
+        row.extend_from_slice(&right.repeat(16));
+        row
+    };
+    let expect_frame = |row: &[u8]| -> Vec<u8> { row.repeat(4) };
+
+    // f0：A 首挂即绘；B 未挂接（屏右半保持 clear）。
+    blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[a]);
+    assert_eq!(blocks.draw_order(), &[a]);
+    assert_eq!(blocks.handle(a), Some(handle(1)));
+    assert_eq!(blocks.handle(b), None);
+    let (pixels, outcome) = compose_and_read(
+        &mut frame,
+        &device,
+        &queue,
+        32,
+        4,
+        TerrainLayer::OverlayBlocks(&blocks),
+    );
+    assert!(outcome.terrain_drawn);
+    assert_eq!(pixels, expect_frame(&expect_row(a_color, clear)));
+
+    // f1：A 离带第 1 帧——绘制序只剩 B；A 槽跨帧持留，重供被拒。
+    blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[b]);
+    assert_eq!(blocks.draw_order(), &[b]);
+    assert_eq!(blocks.handle(b), Some(handle(2)));
+    assert_eq!(blocks.handle(a), Some(handle(1)));
+    assert!(!blocks.supply(a, block_resources(0x01, 1)));
+    let (pixels, outcome) = compose_and_read(
+        &mut frame,
+        &device,
+        &queue,
+        32,
+        4,
+        TerrainLayer::OverlayBlocks(&blocks),
+    );
+    assert!(outcome.terrain_drawn);
+    assert_eq!(pixels, expect_frame(&expect_row(clear, b_color)));
+
+    // f2：空带帧整帧不绘（Frame3d clear 恒黑），句柄不变。
+    blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[]);
+    assert!(blocks.draw_order().is_empty());
+    let (pixels, outcome) = compose_and_read(
+        &mut frame,
+        &device,
+        &queue,
+        32,
+        4,
+        TerrainLayer::OverlayBlocks(&blocks),
+    );
+    assert!(!outcome.terrain_drawn);
+    assert_eq!(pixels, expect_frame(&expect_row(clear, clear)));
+    assert_eq!(blocks.handle(a), Some(handle(1)));
+    assert_eq!(blocks.handle(b), Some(handle(2)));
+
+    // f3：关门帧带非空仍清绘制序（旗标 0x00，bit2 未置）。
+    blocks.advance_frame(0, &[a, b]);
+    assert!(blocks.draw_order().is_empty());
+    let (pixels, outcome) = compose_and_read(
+        &mut frame,
+        &device,
+        &queue,
+        32,
+        4,
+        TerrainLayer::OverlayBlocks(&blocks),
+    );
+    assert!(!outcome.terrain_drawn);
+    assert_eq!(pixels, expect_frame(&expect_row(clear, clear)));
+
+    // f4：A 重新入带（带序 [B,A]）——复用原句柄 1 不重建；两块各自计划
+    // （桶 4/类 1 与桶 2/类 3）同帧呈现；重供仍被拒。
+    blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[b, a]);
+    assert_eq!(blocks.draw_order(), &[b, a]);
+    assert_eq!(blocks.handle(a), Some(handle(1)));
+    assert_eq!(blocks.handle(b), Some(handle(2)));
+    assert!(!blocks.supply(b, block_resources(0x01, 3)));
+    let (pixels, outcome) = compose_and_read(
+        &mut frame,
+        &device,
+        &queue,
+        32,
+        4,
+        TerrainLayer::OverlayBlocks(&blocks),
+    );
+    assert!(outcome.terrain_drawn);
+    assert_eq!(pixels, expect_frame(&expect_row(a_color, b_color)));
+
+    // f5：带序反转 [A,B]——绘制序随带序；屏区不相交，字节面不变。
+    blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[a, b]);
+    assert_eq!(blocks.draw_order(), &[a, b]);
+    assert_eq!(blocks.handle(a), Some(handle(1)));
+    assert_eq!(blocks.handle(b), Some(handle(2)));
+    let (pixels, outcome) = compose_and_read(
+        &mut frame,
+        &device,
+        &queue,
+        32,
+        4,
+        TerrainLayer::OverlayBlocks(&blocks),
+    );
+    assert!(outcome.terrain_drawn);
+    assert_eq!(pixels, expect_frame(&expect_row(a_color, b_color)));
 }
