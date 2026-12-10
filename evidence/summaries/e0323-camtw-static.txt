@@ -1,0 +1,94 @@
+E-0323 增补 CAM-EV 静态摘要（镜头补间引擎全链 ＋ 噪声/旋转逐帧积分）
+==============================================================================
+[Identity]
+  Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 matches 1.27.0.52240 baseline
+
+[T1] 补间构造链 FUN_6f341600（field 分派 → FUN_6f03af40 造节点 → FUN_6f2644d0 槽安装）
+  [PASS] FUN_6f341600 头 call FUN_6f346ae0(field)（代理复位） — call@0x6f34162d
+  [PASS] FUN_6f341600 field>9 越界门（cmp edi,9; ja）＋跳表基 0x6f341920
+  [PASS] field 8: stat +0x0cc / 代理槽 +0x0dc / 返回读 [ebp + 8]
+  [PASS] field 7: stat +0x0e4 / 代理槽 +0x0f4 / 返回读 [ebp - 0x18]
+  [PASS] field 0: stat +0x0fc / 代理槽 +0x10c / 返回读 [ebp - 0x24]
+  [PASS] field 1: stat +0x114 / 代理槽 +0x124 / 返回读 [ebp - 0x30]
+  [PASS] field 2: stat +0x174 / 代理槽 +0x184 / 返回读 [ebp - 0x3c]
+  [PASS] field 3: stat +0x144 / 代理槽 +0x154 / 返回读 [ebp - 0x48]
+  [PASS] field 4: stat +0x18c / 代理槽 +0x19c / 返回读 [ebp - 0x54]
+  [PASS] field 5: stat +0x15c / 代理槽 +0x16c / 返回读 [ebp - 0x60]
+  [PASS] field 6: stat +0x12c / 代理槽 +0x13c / 返回读 [ebp - 0x6c]
+  [PASS] field 9: stat +0x1b4 / 代理槽 +0x1c4 / 返回读 [ebp - 0x78]
+  [PASS] FUN_6f341600 ret 0xc @0x6f34191a
+
+[T2] CCameraWar3 ctor 载体虚表安装（float/angle/Vec3 三族）
+  [PASS] ctor 0x6f33ffb9: mov dword ptr [edi + 0xcc], 0x6f96fd60 — dword ptr [edi + 0xcc], 0x6f96fd60
+  [PASS] ctor 0x6f33ffff: mov dword ptr [edi + 0xe4], 0x6f98b2cc — dword ptr [edi + 0xe4], 0x6f98b2cc
+  [PASS] ctor 0x6f340045: mov dword ptr [edi + 0xfc], 0x6f96fd60 — dword ptr [edi + 0xfc], 0x6f96fd60
+  [PASS] ctor 0x6f34008b: mov dword ptr [edi + 0x114], 0x6f96fd60 — dword ptr [edi + 0x114], 0x6f96fd60
+  [PASS] ctor 0x6f3400d1: mov dword ptr [edi + 0x12c], 0x6f96fd60 — dword ptr [edi + 0x12c], 0x6f96fd60
+  [PASS] ctor 0x6f340117: mov dword ptr [edi + 0x144], 0x6f98b2cc — dword ptr [edi + 0x144], 0x6f98b2cc
+  [PASS] ctor 0x6f34015d: mov dword ptr [edi + 0x15c], 0x6f98b2cc — dword ptr [edi + 0x15c], 0x6f98b2cc
+  [PASS] ctor 0x6f3401a3: mov dword ptr [edi + 0x174], 0x6f98b2cc — dword ptr [edi + 0x174], 0x6f98b2cc
+  [PASS] ctor 0x6f3401e9: mov dword ptr [edi + 0x18c], 0x6f98b2cc — dword ptr [edi + 0x18c], 0x6f98b2cc
+  [PASS] ctor 0x6f34022f: mov dword ptr [edi + 0x1a4], 0x6f98b2ec — dword ptr [edi + 0x1a4], 0x6f98b2ec
+  [PASS] ctor 0x6f340257: mov dword ptr [edi + 0x1b4], 0x6f96fd60 — dword ptr [edi + 0x1b4], 0x6f96fd60
+  [PASS] ctor 0x6f34029d: mov dword ptr [edi + 0x1d0], 0x6f96fd60 — dword ptr [edi + 0x1d0], 0x6f96fd60
+  [PASS] ctor 0x6f340501: mov dword ptr [edi + 0x468], 0x6f98b2ec — dword ptr [edi + 0x468], 0x6f98b2ec
+  [PASS] ctor 0x6f3405a1: mov dword ptr [edi + 0x4ac], 0x6f98b2cc — dword ptr [edi + 0x4ac], 0x6f98b2cc
+
+[T3] 补间包装节点（16B, vt 0x6f952910）与工厂 FUN_6f03af40
+  [PASS] 节点虚表 8 槽 == [0x6f031fb0,0x6f03abc0,0x6f043e10,0x6f043d80,0x6f043e40,0x6f043e60,0x6f0446d0,0x6f0445f0] — ['0x6f031fb0', '0x6f03abc0', '0x6f043e10', '0x6f043d80', '0x6f043e40', '0x6f043e60', '0x6f0446d0', '0x6f0445f0']
+  [PASS] FUN_6f03af40 storm alloc (0,0x77,0x6f952930,0x10)＋尾段 call FUN_6f0454d0＋ret 0xc
+  [PASS] 节点 vt+0x10 → 解析 handle→[+0x30]（值 getter）；vt+0x14 → …→[+0x54]（时长 getter）
+
+[T4] 装配漏斗 FUN_6f0454d0（sign 旗→FUN_6f0450a0；rate→FUN_6f045670；dur→2e-7 门/FLT_MAX→FUN_6f045600；绑定 vt+0x18）
+  [PASS] call 链 6f037350/6f0450a0/6f045670/6f0528b0/6f045600＋ret 0x10
+  [PASS] 2e-7 门（comiss [0x6fb59468] vs |dur|）＋cmovbe 缺省换 [0x6fb59730]
+  [PASS] 2e-7 常量 [0x6fb59468] == 2.0e-7f；缺省链 [0x6fb59730]→0x6fb59478→FLT_MAX(0x7f7fffff) — def=0x6fb59478 val=0x7f7fffff
+  [PASS] FUN_6f045670（rate setter, ret4）＝6f037350+FUN_6f10e600；FUN_6f045600（dur setter, ret0xc）＝6f037350+FUN_6f10e690
+  [PASS] FUN_6f10e690 FLT_MAX 哨兵门（值 vs [0x6fb59478]；旧时长 [+0x54]；入口 [+0x1c] 空直退）
+  [PASS] FUN_6f2644d0 槽安装（refcnt 换＋尾写 [esi]=[edi]；ret4）
+
+[T5] 补间注册表：桶位/键/容器全局
+  [PASS] FUN_6f0450a0 键 'dom^mcr`'（0x5e6d6f64 / 0x6072636d）＋桶门（sign [esi+0x14] / flag==2）
+  [PASS] FUN_6f0450a0 '+agl' 门（cmp [eax+0xc],0x2b61676c）＋槽句柄拷 [edi+0x14/0x18]→node[+8/+0xc]
+  [PASS] FUN_6f1012b0 容器工厂（[0x6fbc5fb0]→[+0x10] 间接 call；vt+0xc；vt+0x44；ret4）
+  [PASS] FUN_6f108da0 桶选择（sign [attr+0x14] → 容器+0x14 / 容器+0x68；ret4）
+  [PASS] FUN_6f109f60 复位体（[+0x44]=0.0f／[+0x48]=-1／[+0x4c]=0；ret4）
+  [PASS] FUN_6f11f280 推进体（选桶→entry+0x40 软加→脏旗 0x10000→inc [entry+0x50]→FUN_6f10aa60）
+
+[T6] 求值核 FUN_6f1095f0（显示值 ＝ Q([entry+0x40]−[attr+0x70]) ＋ deq([entry+0x44]−[attr+0x74])×[entry+0x48]）
+  [PASS] 常量：eps [0x6fb59394]==1e-4f、零 [0x6fbb81d4]==0.0f — eps=9.999999747378752e-05 zero=0.0
+  [PASS] call 链 6f0528b0/6f053b90/6f0527e0/6f0529d0
+  [PASS] 键差整数门（edx=[entry+0x44]；eax=[attr+0x74]；cmp/sub；rate 底 edx=&[entry+0x48]）＋ret 0x14
+  [PASS] FUN_6f0528b0 量化核（xor 0x80000000＋and 0x7f800000＋双移位合并；ret4）
+
+[T7] CCameraWar3::Tick = FUN_6f342020（旋转矩阵合成＋噪声采样宿主＋dt 存档）
+  [PASS] 旋转模式门（cmp [edi+0x38],2；sete bl）
+  [PASS] 旋转角读 FUN_6f045740(ecx=cam+0x4ac)＋矩阵种子轴 (0,0,1) 内联写
+  [PASS] 旋转合成读 center(+0x488/+0x48c/+0x490) 与 offset(+0x494/+0x498/+0x49c)
+  [PASS] dt 存档 [cam+0x5a0]=arg1（@0x6f3421cb）
+  [PASS] 噪声门（[cam+0x1e4]≠0 → FUN_6f8811e0(gen1=+0x1ec)＋FUN_6f8811e0(gen2=+0x284)）
+  [PASS] vertOnly 分支（[cam+0x1e8]≠0 → z += [cam+0x2dc]）
+  [PASS] 水平噪声应用（θ=[cam+0x244]；0x6f77212e=_libm_sse2_cos_precise[IAT 0x6f94e3d8]／0x6f771fb6=_libm_sse2_sin_precise[IAT 0x6f94e3fc]；×[cam+0x2dc]；z 项取 min(sin,cos)）
+  [PASS] 尾站 FUN_6f346130＋shake RNG FUN_6f0e3510(ecx=7)＋shake 常量带 [0x6f951eb4]＋ret4
+
+[T8] 噪声发生器引擎（FUN_6f8811e0/6f881140/6f880ee0/6f880cd0/6f1b85d0/6f1b8600/6f880720）
+  [PASS] 常量：门限 [0x6f950d84]==0.0f、折半 [0x6f950d88]==0.5f、单位步 [0x6f950d8c]==1.0f、符号掩码 [0x6f95a590]==0x80000000
+  [PASS] FUN_6f8811e0 thunk（[gen+0x68]==0 且 [gen+0x64]>0 → 881140；否则 880ee0）
+  [PASS] FUN_6f881140 活跃倒计时（[gen+0x64] −= 1.0f；≤0 钳 0；ret）
+  [PASS] FUN_6f880ee0 走值步（值[+0x58]：系数 [+0x78]/[+0x7c]×[+0x6c]×0.5f＋[+0x70]；步长 [+0x80]；寿命 [+0x84]−=1.0f；到时 snap [+0x74]；触底清旗 [+0x68]）
+  [PASS] FUN_6f880cd0 状态机（状态字节 [gen+0x94] 4 路跳表；族 [gen+0x48] 6 路跳表；抽取 FUN_6f1b85d0；对偶符号翻转 [0x6f95a590]） — state=['0x6f880d12', '0x6f880d30', '0x6f880d53', '0x6f880d71'] family=['0x6f880df2', '0x6f880dfe', '0x6f880e0a', '0x6f880e16', '0x6f880e22', '0x6f880e2e']
+  [PASS] FUN_6f1b85d0（min/max 域抽值 = FUN_6f1b8600(delta)+min）＋FUN_6f1b8600（(u32&0x7fffff|0x3f800000 − 1.0f)×delta）
+  [PASS] FUN_6f880720 init（种子 FUN_6f1ae7e0；arg→gen+0x08..+0x14/+0x38..+0x44 五 rng 域；[gen+0x48] 族；[gen+0x90]/[gen+0x94] 初态）
+  [PASS] ctor 噪声 init 4 站（+0x1ec/+0x284/+0x324/+0x3bc）＋gen2 键 'war3' 立即数
+  [PASS] Tick 位移读口＝gen+0x58（+0x244 = +0x1ec+0x58；+0x2dc = +0x284+0x58）
+  [PASS] RNG 词表基址 0x6f964e48×4 车道＋种子乘子 0x22b63cbf（FUN_6f199400/FUN_6f1ae7e0）
+
+[T9] 旋转矩阵 FUN_6f1a93f0（轴角；flag==0 归一化轴，≠0 免归一）
+  [PASS] flag 门（cmp [ebp+0xc],0 → 免归一跳 0x6f1a9487）＋归一化 sqrt 0x6f771f7a＋单位长 1.0f 除 [0x6f950d8c]
+
+[T10] 属性读/写侧（FUN_6f03adf0——ADR-0018 钳制面对合；FUN_6f10d790 活性值 getter）
+  [PASS] FUN_6f03adf0 链（6f037350 → FUN_6f10d790 → ×[+0x7c] → ＋[+0x78] → 钳 [+0x80]/[+0x84]；ret4）
+  [PASS] FUN_6f10d790 封装（[0x6fbc5fb0]；push [attr+0x74]/&attr+0x70/attr/&out → FUN_6f108e10）
+
+[Summary] PASS=68 FAIL=0
