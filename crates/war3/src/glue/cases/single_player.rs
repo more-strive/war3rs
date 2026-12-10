@@ -106,13 +106,16 @@ pub const FN_PROFILE_SELECTED_ROW: u32 = 0x6f29_1d50;
 /// 档名在行对象内的偏移（`FUN_6f2cdf80` 的 `Ordinal_578(...,row+8)`）。
 pub const PROFILE_ROW_NAME_OFFSET: u32 = 0x8;
 
-/// Add 建档成功支的 profile 系调用序（E-0273 事实⑤：取域/建档/清域/装配/刷新）。
+/// Add 建档成功支的 profile 系调用序（E-0273 事实⑤；SP4ROWS-EV 勘误② 订正
+/// `FUN_6f229930(name,0)`＝**按名选当前档**〔flag=0 不建〕非「清域」；链序
+/// `FUN_6f209e60`(盘面新建＋追加)→`FUN_6f229930`(选当前)→`FUN_6f2de470`(行
+/// 生成)→`FUN_6f2f0f60`(刷新批站)，E-0122 增补事实⑧⑪⑬＋raw 体级复读）。
 pub const PROFILE_ADD_CHAIN: [u32; 5] = [
-    0x6f21_4220, // FUN_6f214220(name)   取 PROFILE 域 / 建档前置
-    0x6f20_9e60, // FUN_6f209e60(name)   建档
-    0x6f22_9930, // FUN_6f229930(name,0) 清域
-    0x6f2d_e470, // FUN_6f2de470         装配
-    0x6f2f_0f60, // FUN_6f2f0f60         刷新
+    0x6f21_4220, // FUN_6f214220(name)   档案集合单例（勘误①＝惰性取，无视实参）
+    0x6f20_9e60, // FUN_6f209e60(name)   盘面新建＋单例追加
+    0x6f22_9930, // FUN_6f229930(name,0) 按名选当前档（勘误②）
+    0x6f2d_e470, // FUN_6f2de470         行生成
+    0x6f2f_0f60, // FUN_6f2f0f60         刷新批站（vt+0x10c ×8）
 ];
 /// Add 成功支的 `FUN_6f2ec6b0(1,1)` 模式通知实参（E-0122 事实④）。
 pub const PROFILE_ADD_MODE_NOTIFY: (u32, u32) = (1, 1);
@@ -122,6 +125,31 @@ pub const PROFILE_ADD_MODE_NOTIFY: (u32, u32) = (1, 1);
 pub const PROFILE_ADD_BUTTON_ENABLE_WRITE: u32 = 0;
 /// `AddProfileButton` 字段（E-0166 事实② 槽55 三元组）。
 pub const PROFILE_ADD_BUTTON_FIELD: u32 = 0x284;
+
+// ---------------------------------------------------------------------------
+// 档案板行生成/刷新批站（E-0122 增补〔SP4ROWS-EV〕事实⑩⑪⑬；摘要
+// evidence/summaries/e0122b-sp4rows-ev.txt §F1/F4b；SP4ROWS-W 消费刀 2026-12-10）
+// ---------------------------------------------------------------------------
+
+/// 行生成 `FUN_6f2de470`（事实⑪ 体级全解）：slot94 全清→清 `+0x2b4` 标题→
+/// 逐行 `[List vt+0x164](item,−1)` 尾追加→`i==0 ∨ Storm!509(entry,当前)==0`→
+/// 标题＝entry＋`[List vt+0x14c](i,0)`（首行先选、当前档匹配项后覆盖）。
+pub const PROFILE_ROW_REBUILD: u32 = 0x6f2d_e470;
+/// 刷新批站 `FUN_6f2f0f60`（事实⑬）：`FUN_6f214220→FUN_6f20d830`＝[单例+4]
+/// （行计数）>0 setg→8 站 `vt+0x10c`（勘误③＝焦点位传播器 slot67；实参原样
+/// 承载不派生显隐）。
+pub const PROFILE_REFRESH_BATCH: u32 = 0x6f2f_0f60;
+/// `vt+0x10c` 批站 8 站字段表（事实⑬＝摘要 F1 汇编恰 8 站：
+/// `{+0x28c,+0x288,+0x2b0,+0x294,+0x298,+0x29c,+0x2a4,+0x2ac}`）。
+pub const PROFILE_BATCH_FOCUS_FIELDS: [u32; 8] =
+    [0x28c, 0x288, 0x2b0, 0x294, 0x298, 0x29c, 0x2a4, 0x2ac];
+/// `ProfileNameText` 字段（事实⑩ 绑定表 `+0x2b4`＝`FUN_6f09ef40` 直查帧）。
+pub const PROFILE_NAME_TEXT_FIELD: u32 = 0x2b4;
+/// `ProfilePanel` 字段（事实⑩ 绑定表 `+0x278`）。
+pub const PROFILE_PANEL_FIELD: u32 = 0x278;
+/// 运行期工厂列表帧字段（事实⑩ `+0x280`＝`FUN_6f0909c0("ListBoxWar3",
+/// ProfileListContainer,0,0,0)` 创建——war3.mpq 基版 FDF 无 LISTBOX 帧）。
+pub const PROFILE_LIST_FIELD: u32 = 0x280;
 
 // ---------------------------------------------------------------------------
 // `NewProfileEditBox` 槽 55 初始化两写站＋三事件注册站（E-0166 事实② 门结构；

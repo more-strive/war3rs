@@ -1949,103 +1949,227 @@ impl MenuRuntime {
         super::mouse::show_war3_dialog(self, 1, &msg, 5, callback_screen);
     }
 
-    /// 屏 4 档案板两体泵（E-0122 事实④ Add `FUN_6f2c7060`／E-0273 事实⑤ Delete
-    /// `FUN_6f2cdf80`；纯消费零新 REA job）。
+    /// 屏 4 档案板泵（E-0122 事实④ Add `FUN_6f2c7060`／E-0273 事实⑤ Delete
+    /// `FUN_6f2cdf80`；E-0122 增补〔SP4ROWS-EV〕事实⑧–⑬ 进屏扫描＋行生成＋
+    /// case7 落盘链；纯消费零新 REA job）。
     ///
-    /// 驱动面＝正常点击链（`AddProfileButton`=7／`DeleteProfileButton`=8 注册对→槽 55
-    /// →屏槽 3 `dispatch_case(4, case)`），本泵只读本批 `Dispatched{screen:4,case}` 边沿。
-    /// 分支副作用按体逐支承载：Add 空名→取串 `buf=0x200`＋`FUN_6f29e8f0(0x1c,this,0,4,1)`
-    /// 弹窗请求（显示面＝E-0246 `DisplayLink::Unverified`——本地化键未取证，未决④）；
-    /// Add 建档→档案链＋`vt+0x10c(0)`＋`FUN_6f2ec6b0(1,1)`（档案行/落盘归 E-0026 面，未决⑥）；
-    /// Add 已存在／Delete 空选中→全落空（体无任何调用）。返回 `true`＝本批有档案板动作。
+    /// 驱动面＝边沿读取：进屏边沿 `ScreenSwitched{to:4}`（屏 2→4 走 case0x1a→
+    /// `consume_delayed_single_player` 直切，不经 `switch_with_audio`）→惰性
+    /// 扫描一次（`FUN_6f214220` 形）＋行生成（`FUN_6f2de470`；触发站沿留＝
+    /// 本泵按派工令承载，见 [`Self::enter_sp_profile_board`]）；点击链
+    /// `AddProfileButton`=7／`DeleteProfileButton`=8 注册对→槽 55→屏槽 3 分发
+    /// →`Dispatched{screen:4,case}` 边沿。分支副作用按体逐支承载：Add 空名→
+    /// 取串 `buf=0x200`＋`FUN_6f29e8f0(0x1c,this,0,4,1)` 弹窗请求（显示面＝
+    /// E-0246 `DisplayLink::Unverified`——本地化键未取证，未决④）；Add 建档→
+    /// 落盘链＋`FUN_6f229930(name,0)`＋`FUN_6f2de470`＋`vt+0x10c(0)`＋批站＋
+    /// `FUN_6f2ec6b0(1,1)`；Add 已存在／Delete 空选中→全落空（体无任何调用）。
+    /// 返回 `true`＝本批有档案板动作。
     pub(super) fn pump_sp_profile(&mut self, since: usize) -> bool {
         if self.rt.mgr.current != Some(4) {
             return false;
         }
-        let cases: Vec<u32> = self.rt.log[since..]
+        enum Sp4Edge {
+            Enter,
+            Add,
+            Delete,
+        }
+        let edges: Vec<Sp4Edge> = self.rt.log[since..]
             .iter()
             .filter_map(|e| match e {
+                ActionEvent::ScreenSwitched { to: 4, .. } => Some(Sp4Edge::Enter),
                 ActionEvent::Dispatched {
                     screen: 4,
-                    case: c @ (0x07 | 0x08),
-                } => Some(*c),
+                    case: 0x07,
+                } => Some(Sp4Edge::Add),
+                ActionEvent::Dispatched {
+                    screen: 4,
+                    case: 0x08,
+                } => Some(Sp4Edge::Delete),
                 _ => None,
             })
             .collect();
-        if cases.is_empty() {
+        if edges.is_empty() {
             return false;
         }
         let mut changed = false;
-        for case in cases {
-            let Some(outcome) = self.sp_profile.as_mut().map(|pb| match case {
-                0x07 => pb.add_from_edit(),
-                _ => pb.delete_from_selection(),
-            }) else {
-                continue;
-            };
-            use super::sp_profile::ProfileBoardOutcome;
-            match &outcome {
-                ProfileBoardOutcome::AddNameEmpty {
-                    popup,
-                    string_buffer,
-                } => {
-                    println!(
-                        "PROFILE-ADD-REJECTED reason=empty-name screen=4 case={case:#x} (Ordinal_506==0 → FUN_6f090b00({string_buffer:#x})＋FUN_6f29e8f0({:#x},this,{},{},{}))",
-                        popup.kind, popup.mode, popup.p4, popup.p5
-                    );
-                    if let Some(req) = self.rt.mgr.request_popup(4, Some(case)) {
+        for edge in edges {
+            match edge {
+                Sp4Edge::Enter => self.enter_sp_profile_board(),
+                Sp4Edge::Add => {
+                    // 建档落盘上下文（产品接线显式域）：install_root＝档案板
+                    // 显式承载字段（`FUN_6f153f60` 推导链沿留，测试覆写临时
+                    // 目录）；战役目录取自 `campaign_rt`（缺席＝结构化行＋空
+                    // 目录退化形）；磁盘余量查询原语沿留（Win32_Storage 依赖
+                    // 清单外）→`available_bytes=None`＋结构化行。
+                    if self
+                        .sp_profile
+                        .as_ref()
+                        .and_then(|pb| pb.install_root.as_ref())
+                        .is_none()
+                    {
                         println!(
-                            "PROFILE-POPUP-REQUEST screen=4 case={case:#x} buffer_size={:#x} display={:?} (E-0246 取串/显示分层；本地化键未取证)",
-                            req.buffer_size.unwrap_or(0),
-                            req.display
+                            "PROFILE-ADD-DISK-SKIPPED reason=no-install-root screen=4 (FUN_6f153f60 存档目录推导链沿留——install_root 未写站)"
                         );
+                    }
+                    println!(
+                        "PROFILE-DISK-GATE-SKIPPED reason=disk-free-query-unwired screen=4 (FUN_6f156870 GetDiskFreeSpaceExA＝Win32_Storage feature 域，依赖清单外——available_bytes=None)"
+                    );
+                    let root = self
+                        .sp_profile
+                        .as_ref()
+                        .and_then(|pb| pb.install_root.clone())
+                        .unwrap_or_default();
+                    let (version, catalog) = match self.campaign_rt.as_ref() {
+                        Some(crt) => (crt.version, crt.catalog.clone()),
+                        None => {
+                            println!(
+                                "CAMPAIGN-CATALOG-UNAVAILABLE screen=4 fallback=version-1-empty (战役目录缺席＝产品退化目录：扫描校验界全败丢弃、掩码零键)"
+                            );
+                            (1, crate::glue::campaign::CampaignCatalog::default())
+                        }
+                    };
+                    let Some(outcome) = self.sp_profile.as_mut().map(|pb| {
+                        pb.add_from_edit(super::sp_profile::AddContext {
+                            install_root: &root,
+                            version,
+                            catalog: &catalog,
+                            available_bytes: None,
+                        })
+                    }) else {
+                        continue;
+                    };
+                    use super::sp_profile::ProfileBoardOutcome;
+                    match &outcome {
+                        ProfileBoardOutcome::AddNameEmpty {
+                            popup,
+                            string_buffer,
+                        } => {
+                            println!(
+                                "PROFILE-ADD-REJECTED reason=empty-name screen=4 case=0x7 (Ordinal_506==0 → FUN_6f090b00({string_buffer:#x})＋FUN_6f29e8f0({:#x},this,{},{},{}))",
+                                popup.kind,
+                                popup.mode,
+                                popup.p4,
+                                popup.p5
+                            );
+                            if let Some(req) = self.rt.mgr.request_popup(4, Some(0x07)) {
+                                println!(
+                                    "PROFILE-POPUP-REQUEST screen=4 case=0x7 buffer_size={:#x} display={:?} (E-0246 取串/显示分层；本地化键未取证)",
+                                    req.buffer_size.unwrap_or(0),
+                                    req.display
+                                );
+                            }
+                        }
+                        ProfileBoardOutcome::AddNameExists { name } => println!(
+                            "PROFILE-ADD-SKIPPED reason=name-exists name={name:?} screen=4 case=0x7 (FUN_6f222d20(name)!=0——体全落空)"
+                        ),
+                        ProfileBoardOutcome::AddAccepted {
+                            name,
+                            button_enable_write,
+                            mode_notify,
+                        } => println!(
+                            "PROFILE-ADD-ACCEPTED name={name:?} chain={:x?} button_enable={button_enable_write} batch_focus_arg={:?} disk={:?} mode_notify={mode_notify:?} screen=4 case=0x7 (FUN_6f209e60→FUN_6f229930(name,0)→FUN_6f2de470→(** [+0x284]+0x10c)(0)→FUN_6f2f0f60→FUN_6f2ec6b0(1,1)；C-SP4ROW-3 落盘链)",
+                            crate::glue::cases::PROFILE_ADD_CHAIN,
+                            self.sp_profile.as_ref().and_then(|pb| pb.last_batch_focus_arg),
+                            self.sp_profile.as_ref().and_then(|pb| pb.last_add_disk.clone())
+                        ),
+                        ProfileBoardOutcome::DeleteNoSelection
+                        | ProfileBoardOutcome::DeleteConfirm { .. } => {
+                            unreachable!("Add 边沿不产 Delete 支")
+                        }
                     }
                 }
-                ProfileBoardOutcome::AddNameExists { name } => println!(
-                    "PROFILE-ADD-SKIPPED reason=name-exists name={name:?} screen=4 case={case:#x} (FUN_6f222d20(name)!=0——体全落空)"
-                ),
-                ProfileBoardOutcome::AddAccepted {
-                    name,
-                    button_enable_write,
-                    mode_notify,
-                } => println!(
-                    "PROFILE-ADD-ACCEPTED name={name:?} chain={:x?} button_enable={button_enable_write} mode_notify={mode_notify:?} screen=4 case={case:#x} (FUN_6f214220/6f209e60/6f229930/6f2de470/6f2f0f60＋(** [+0x284]+0x10c)(0)＋FUN_6f2ec6b0(1,1)；档案行/落盘归 E-0026 面)",
-                    crate::glue::cases::PROFILE_ADD_CHAIN
-                ),
-                ProfileBoardOutcome::DeleteNoSelection => println!(
-                    "PROFILE-DELETE-SKIPPED reason=no-selection screen=4 case={case:#x} (FUN_6f291d50()==0——体全落空；档案行生成未接)"
-                ),
-                ProfileBoardOutcome::DeleteConfirm {
-                    name,
-                    popup,
-                    string_buffer,
-                    text,
-                } => {
-                    println!(
-                        "PROFILE-DELETE-CONFIRM name={name:?} screen=4 case={case:#x} (FUN_6f090b00({string_buffer:#x})＋Ordinal_578(模板,name@row+{:#x})＋FUN_6f29e8f0({:#x},this,{},{},{}))",
-                        crate::glue::cases::PROFILE_ROW_NAME_OFFSET,
-                        popup.kind,
-                        popup.mode,
-                        popup.p4,
-                        popup.p5
-                    );
-                    if text.is_none() {
-                        println!(
-                            "PROFILE-POPUP-TEXT-PENDING screen=4 case={case:#x} reason=string-key-unproven (E-0246 未决③；不造文案)"
-                        );
-                    }
-                    if let Some(req) = self.rt.mgr.request_popup(4, Some(case)) {
-                        println!(
-                            "PROFILE-POPUP-REQUEST screen=4 case={case:#x} buffer_size={:#x} display={:?} (E-0246 取串/显示分层)",
-                            req.buffer_size.unwrap_or(0),
-                            req.display
-                        );
+                Sp4Edge::Delete => {
+                    let Some(outcome) = self
+                        .sp_profile
+                        .as_mut()
+                        .map(|pb| pb.delete_from_selection())
+                    else {
+                        continue;
+                    };
+                    use super::sp_profile::ProfileBoardOutcome;
+                    match &outcome {
+                        ProfileBoardOutcome::DeleteNoSelection => println!(
+                            "PROFILE-DELETE-SKIPPED reason=no-selection screen=4 case=0x8 (FUN_6f291d50()==0——体全落空)"
+                        ),
+                        ProfileBoardOutcome::DeleteConfirm {
+                            name,
+                            popup,
+                            string_buffer,
+                            text,
+                        } => {
+                            println!(
+                                "PROFILE-DELETE-CONFIRM name={name:?} screen=4 case=0x8 (FUN_6f090b00({string_buffer:#x})＋Ordinal_578(模板,name@row+{:#x})＋FUN_6f29e8f0({:#x},this,{},{},{}))",
+                                crate::glue::cases::PROFILE_ROW_NAME_OFFSET,
+                                popup.kind,
+                                popup.mode,
+                                popup.p4,
+                                popup.p5
+                            );
+                            if text.is_none() {
+                                println!(
+                                    "PROFILE-POPUP-TEXT-PENDING screen=4 case=0x8 reason=string-key-unproven (E-0246 未决③；不造文案)"
+                                );
+                            }
+                            if let Some(req) = self.rt.mgr.request_popup(4, Some(0x08)) {
+                                println!(
+                                    "PROFILE-POPUP-REQUEST screen=4 case=0x8 buffer_size={:#x} display={:?} (E-0246 取串/显示分层)",
+                                    req.buffer_size.unwrap_or(0),
+                                    req.display
+                                );
+                            }
+                        }
+                        ProfileBoardOutcome::AddNameEmpty { .. }
+                        | ProfileBoardOutcome::AddNameExists { .. }
+                        | ProfileBoardOutcome::AddAccepted { .. } => {
+                            unreachable!("Delete 边沿不产 Add 支")
+                        }
                     }
                 }
             }
             changed = true;
         }
         changed
+    }
+
+    /// 屏 4 进屏边沿（E-0122 增补〔SP4ROWS-EV〕事实⑧⑪；C-SP4ROW-1/2）：
+    /// 惰性扫描一次（`FUN_6f214220` 惰性取形——进程一次；存档目录基＝显式
+    /// 承载字段〔`FUN_6f153f60` 推导链沿留〕，生产＝gamedir 归一尾分隔符，
+    /// 测试覆写临时目录）＋行生成 [`super::sp_profile::ProfileBoardState::
+    /// rebuild_rows`]（进屏触发站沿留＝派工令边沿承载，sp_profile 未决⑧）。
+    /// 扫描尾缺省名＝`None`（取串 id 0x49 存储域未建模，sp_profile 未决⑩）→
+    /// miss 支 current_index=0。
+    fn enter_sp_profile_board(&mut self) {
+        let install_root = sp_profile_install_root(&self.gamedir);
+        let (version, catalog_count) = match self.campaign_rt.as_ref() {
+            Some(crt) => (crt.version, crt.catalog.campaigns.len()),
+            None => {
+                println!(
+                    "CAMPAIGN-CATALOG-UNAVAILABLE screen=4 fallback=version-1-empty (战役目录缺席＝产品退化目录)"
+                );
+                (1, 0)
+            }
+        };
+        let section = crate::glue::campaign::profile_campaign_section(version);
+        let Some(pb) = self.sp_profile.as_mut() else {
+            return;
+        };
+        pb.install_root = Some(install_root.clone());
+        if !pb.scanned {
+            // `FUN_6f214220` 惰性取形：进程一次（Add 追加在册，重进不重扫）。
+            pb.store
+                .load_from_save_dir(&install_root, &section, catalog_count, None);
+            pb.scanned = true;
+            let scanned_rows = pb.store.rows.len();
+            println!(
+                "PROFILE-SCAN root={install_root:?} section={section:?} catalog_count={catalog_count} rows={scanned_rows} (FUN_6f226820→FUN_6f20b170→FUN_6f21f0e0；C-SP4ROW-1)"
+            );
+        }
+        pb.rebuild_rows(); // FUN_6f2de470（C-SP4ROW-2 形）
+        let (built_rows, built_selected, built_title) =
+            (pb.rows.len(), pb.selected, pb.profile_name_text.clone());
+        println!(
+            "PROFILE-ROWS-BUILT rows={built_rows} selected={built_selected:?} title={built_title:?} (FUN_6f2de470：清列表→清标题→追加行→选择；C-SP4ROW-2)"
+        );
     }
 
     /// 局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）按钮与切屏交互泵（E-0323 C2–C5）。
@@ -4396,6 +4520,14 @@ pub(super) fn opt_u8(v: Option<u8>) -> String {
     v.map(|n| n.to_string()).unwrap_or_else(|| "-".to_owned())
 }
 
+/// 屏 4 档案板存档目录基（`"%sSave\"` 的 `%s` 字面形＝gamedir 归一尾分隔符；
+/// `FUN_6f153f60` 推导链沿留——生产承载形，测试覆写临时目录）。
+fn sp_profile_install_root(gamedir: &std::path::Path) -> String {
+    let s = gamedir.to_string_lossy();
+    let trimmed = s.trim_end_matches(['\\', '/']);
+    format!("{trimmed}\\")
+}
+
 /// 兄弟序表行（读数形状：控件注册序投影+门读数显式开）。
 pub(super) fn nav_input(rt: &EventRuntime, screen: u8, r: &InputReadings) -> KbdNavInput {
     let rows: Vec<SiblingRow> = rt.screens[screen as usize]
@@ -4894,8 +5026,22 @@ mod tests {
         }
         assert_eq!(sp4_text(&m), "Hero", "回到 4 字节新名");
 
-        // ⑤ Add：新名 → 建档支（`FUN_6f214220` 族链＋`(+0x10c)(0)`＋`FUN_6f2ec6b0(1,1)`）。
-        m.sp_profile.as_mut().unwrap().directory = vec!["Other".to_string()];
+        // ⑤ Add：新名 → 建档支（`FUN_6f209e60`→`FUN_6f229930(name,0)`→
+        // `FUN_6f2de470`→`(+0x10c)(0)`→批站→`FUN_6f2ec6b0(1,1)`）。落盘基目录
+        // 覆写临时目录（testdata 只读；`FUN_6f153f60` 推导链沿留＝显式字段）。
+        let temp_root = std::env::temp_dir().join(format!("war3-sp4rt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp_root);
+        // Save\ 预建（引擎环境不变量＝存档目录恒在；FUN_6f20a6b0 体沿留＝
+        // 单层建目录）。
+        std::fs::create_dir_all(temp_root.join("Save")).expect("temp Save root");
+        let temp_root_str = format!("{}\\", temp_root.display());
+        m.sp_profile.as_mut().unwrap().install_root = Some(temp_root_str.clone());
+        m.sp_profile.as_mut().unwrap().store.rows = [crate::glue::profile_store::ProfileRow {
+            name: "Other".to_string(),
+            full_path: String::new(),
+            dir_path: String::new(),
+        }]
+        .into();
         assert!(sp4_click_frame(&mut m, "AddProfileButton"), "Add 钮帧在场");
         {
             let pb = m.sp_profile.as_ref().unwrap();
@@ -4912,12 +5058,33 @@ mod tests {
             assert_eq!(
                 pb.add_button_enable_write,
                 Some(0),
-                "`vt+0x10c(0)` 实参原样承载（0 的语义未证，未决⑧）"
+                "`vt+0x10c(0)` 实参原样承载（0 的语义未证，未决⑥）"
+            );
+            // 建档支产物：journal＝Profile1 落盘成功；选当前＋行生成＋批站实参
+            // （SP4ROWS-EV 事实⑧⑪⑬；期望值自证据链序非实现输出）。
+            match pb.last_add_disk.as_ref().expect("disk journal") {
+                crate::glue::profile_store::AddDiskJournal::Created { dir_name, write_ok } => {
+                    assert_eq!(dir_name, "Profile1", "首个空位（1..=99999）");
+                    assert!(write_ok);
+                }
+                other => panic!("unexpected disk journal {other:?}"),
+            }
+            assert_eq!(
+                pb.store.current_row().map(|r| r.name.as_str()),
+                Some("Hero"),
+                "FUN_6f229930(name,0) 选当前"
             );
             assert_eq!(
-                pb.directory,
-                vec!["Other".to_string()],
-                "目录端口不被体改写"
+                pb.rows,
+                ["Other".to_string(), "Hero".to_string()],
+                "FUN_6f2de470 行生成（追加在册行尾）"
+            );
+            assert_eq!(pb.profile_name_text, "Hero");
+            assert_eq!(pb.selected, Some(1));
+            assert_eq!(pb.last_batch_focus_arg, Some(1), "批站实参＝行数>0");
+            assert!(
+                temp_root.join("Save\\Profile1\\Campaigns.w3p").is_file(),
+                "w3p 落盘于临时根"
             );
         }
         // 事件面：case 7 经槽 55 事件表真实分派（`0x40090064` → Dispatched）。
@@ -4935,9 +5102,14 @@ mod tests {
         // ⑥ Add：已存在名 → 体全落空（无弹窗、无建档、无通知）。
         {
             let pb = m.sp_profile.as_mut().unwrap();
-            pb.directory.push("Hero".to_string());
-            pb.add_button_enable_write = None; // 使能实参未落命中门（未决⑧）
+            pb.store.append_row(crate::glue::profile_store::ProfileRow {
+                name: "Hero".to_string(),
+                full_path: String::new(),
+                dir_path: String::new(),
+            });
+            pb.add_button_enable_write = None; // 使能实参未落命中门（未决⑥）
             pb.last_mode_notify = None;
+            pb.last_add_disk = None;
         }
         m.rt.log.clear();
         assert!(sp4_click_frame(&mut m, "AddProfileButton"));

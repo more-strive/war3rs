@@ -22,10 +22,23 @@
 //!   `evidence/raw/out-20261111084415-e121a-spcases-376d.json`）：`FUN_6f0aedf0()` 取新名→
 //!   `Ordinal_506(name)==0` → 取串 `FUN_6f090b00(0x200)`（E-0246 事实①＝按名取串原语）
 //!   ＋`FUN_6f29e8f0(0x1c,this,0,4,1)`；否则 `FUN_6f214220`＋`FUN_6f222d20(name)==0`（不存在）→
-//!   档案链 [`crate::glue::cases::PROFILE_ADD_CHAIN`] ＋ `(**[this+0x284]+0x10c)(0)`
-//!   （AddProfileButton 使能写 0）＋`FUN_6f2ec6b0(1,1)`；**已存在→全落空**（无弹窗无请求）。
+//!   **建档支全序**（体级复读）＝档案链 [`crate::glue::cases::PROFILE_ADD_CHAIN`]＋
+//!   `(**[this+0x284]+0x10c)(0)`（AddProfileButton 使能写 0）＋`FUN_6f2ec6b0(1,1)`；
+//!   **已存在→全落空**（无弹窗无请求）。
+//! - **建档支链序**（E-0122 增补〔SP4ROWS-EV〕事实⑧⑪＋raw 体级复读；本窗 2026-12-10
+//!   SP4ROWS-W 接线）：`FUN_6f209e60(name)`（盘面新建＋单例追加，落盘链见
+//!   [`crate::glue::profile_store`]）→`FUN_6f229930(name,0)`（**按名选当前档**＝勘误②，
+//!   非「清域」）→`FUN_6f2de470`（行生成，见 [`Self::rebuild_rows`]）→
+//!   `(**[+0x284]+0x10c)(0)`→`FUN_6f2f0f60`（刷新批站＝[单例+4]>0 setg→8 站
+//!   vt+0x10c〔勘误③＝焦点位传播器；实参原样承载不派生显隐〕）→`FUN_6f2ec6b0(1,1)`。
+//! - **行生成**（事实⑪，`FUN_6f2de470` 体级全解）：slot94 全清→`FUN_6f2e8d20(this,"")`
+//!   清 `+0x2b4` ProfileNameText→逐行 `FUN_6f215540(entry,−1)`＋`[List vt+0x164](item,−1)`
+//!   （−1＝尾追加，E-0160① 索引感知插入同族）→`i==0 ∨ Storm!509(entry,当前)==0`→
+//!   ProfileNameText=entry＋`[List vt+0x14c](i,0)`（SelectIndex；flag=0 无附加刷新）。
+//!   首行先选、当前档匹配项后覆盖（C-SP4ROW-2 向量 {A,B,C} 当前 B）。
 //! - **Delete**（同上；体 `FUN_6f2cdf80`）：`FUN_6f291d50()` 选中档非空 → 取串 0x200＋
 //!   `Ordinal_578(buf,0x200,fmt,name@row+8)`＋`FUN_6f29e8f0(0xe,this,2,4,1)`；**空选中→全落空**。
+//!   选中档真身（事实⑫）＝`[List+0x1f4]` 节点→`[节点+8]` item＝**档名串指针**。
 //! - **弹窗实参语义**（E-0246 事实②）：p1＝回投令牌、p2＝回投目标（本族＝屏 4）、
 //!   p3＝`FUN_6f29c500` 模板选择 {0,1,2,3}（2＝question）、p4→单例 `[0x61]`、p5≠0→`FUN_6f30ecd0`。
 //! - **按钮绑定**：E-0166 事实② 槽 55 三元组（Add=7/`+0x284`、Delete=8/`+0x288`、Select=9/`+0x28c`）。
@@ -33,27 +46,34 @@
 //! # 机械/语义转录说明
 //!
 //! 本模块只落**已证实分支**：编辑框输入（`CEditBox` 槽 20/21 字符与编辑键、`SetMaxChars`
-//! 字节门、`UpdateTextInset` 容器）＋Add/Delete 两体逐支路由。档案目录（`FUN_6f214220`
-//! 族／E-0026 `ProfileInternal`）、档案行生成（`ProfileListContainer` ListBox）与确认后的
-//! 实际删除**不在本模块**——分别以 [`ProfileBoardState::directory`]（内存端口）、
-//! [`ProfileBoardState::selected`]（`FUN_6f291d50` 端口）与 [`ProfileBoardOutcome`] 显式承载。
+//! 字节门、`UpdateTextInset` 容器）＋Add/Delete 两体逐支路由＋档案集合单例（扫描装载/
+//! 按名查选，[`crate::glue::profile_store`] 单源）＋行生成（[`Self::rebuild_rows`]，
+//! 列表行/标题/选中三态状态级承载——运行期 List 帧＝工厂输出无 FDF 帧，屏上渲染沿留）
+//! ＋选中档端口（[`ProfileBoardState::selected`]＝`FUN_6f291d50` 端口）。确认后的实际
+//! 删除不入本模块（沿留）。
 //!
 //! # 未决（显式保留，不造替身）
 //!
 //! ① 编辑框三事件注册站（0xa/0x6/0xb）语义；②`[editbox+0x204]` 字段；③`FUN_6f0aedf0`
 //! 体（「新名域」读法＝本屏编辑框文本，体级未取证）；④两处取串的本地化键（弹窗文案
-//! Pending，显示面按 [`crate::glue::popupface::DisplayLink::Unverified`] 处理）；⑤档案行
-//! 生成与选中档端口实装；⑥确认后实际删除与落盘（E-0026 `ProfileInternal`）；⑦屏 4 编辑框
-//! 初始焦点；⑧`(**[+0x284]+0x10c)(0)` 的 `0` 语义（禁用/使能）与屏 4 命中候选使能落面。
+//! Pending，显示面按 [`crate::glue::popupface::DisplayLink::Unverified`] 处理）；⑤屏 4 编辑框
+//! 初始焦点；⑥`(**[+0x284]+0x10c)(0)` 的 `0` 语义（禁用/使能）与屏 4 命中候选使能落面
+//! 〔批站 `vt+0x10c` 实参同口径＝勘误③ 焦点位传播器，原样承载〕；⑦确认后实际删除与
+//! 落盘（E-0026 `ProfileInternal`）；⑧进屏侧行生成触发站（`FUN_6f2de470` 的 slot55/ctor
+//! 域调用站未逐句——case 0xc/0xe/Add 三站在档，进屏边沿＝本窗按派工令承载）；⑨case 0xc
+//! （按选中行选当前 `FUN_6f2dc060`）触发注册未知→不接；⑩取串 id 0x49 存储域（跨进程
+//! 缺省选档）与 `FUN_6f153f60` 存档目录推导链（E-0039 邻接）沿留。
 
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::LayoutRect;
 use crate::fdf::tree::FrameTree;
+use crate::glue::campaign::CampaignCatalog;
 use crate::glue::cases::{
     PopupArgs, PROFILE_ADD_BUTTON_ENABLE_WRITE, PROFILE_ADD_MODE_NOTIFY, PROFILE_ADD_POPUP,
     PROFILE_DELETE_POPUP, PROFILE_EDIT_FIELD_204_VALUE, PROFILE_EDIT_INITIAL_TEXT,
     PROFILE_EDIT_MAX_CHARS, PROFILE_STRING_BUFFER_SIZE,
 };
+use crate::glue::profile_store::{AddDiskJournal, CreateProfileParams, ProfileStore};
 use crate::glue::widgets::EditBoxState;
 use crate::render::frameui::{EditBoxCaretOverlay, EditBoxTextOverlay, WidgetRenderOverlay};
 
@@ -96,27 +116,56 @@ pub enum ProfileBoardOutcome {
     },
 }
 
-/// 屏 4 档案板运行态（`NewProfileEditBox` `+0x27c` 对象＋两体路由）。
+/// case7 建档支落盘上下文（产品接线显式入参；生产由 runtime 泵自 `campaign_rt`/
+/// gamedir 组装，测试覆写临时目录——`FUN_6f153f60` 推导链沿留，见模块未决⑩）。
+pub struct AddContext<'a> {
+    /// 存档目录基（`"%sSave\Profile%d"` 的 `%s`，尾带分隔符）。
+    pub install_root: &'a str,
+    /// 战役版本（节名/掩码域）。
+    pub version: u32,
+    /// 战役目录（DefaultOpen 掩码＋校验界计数源）。
+    pub catalog: &'a CampaignCatalog,
+    /// 磁盘可用字节（`FUN_6f211aa0` 门入参；`None`＝生产查询原语沿留，调用层
+    /// 结构化日志）。
+    pub available_bytes: Option<u64>,
+}
+
+/// 屏 4 档案板运行态（`NewProfileEditBox` `+0x27c` 对象＋两体路由＋档案集合/列表态）。
 #[derive(Debug, Clone)]
 pub struct ProfileBoardState {
     /// `CEditBox` 运行态（`+0x27c`）：`max_chars=0xf`、初始文本空串（槽 55 两站实参）。
     pub edit: EditBoxState,
     /// `[editbox+0x204] = 0` 写站值（字段语义未取证，未决②——按实参原样承载）。
     pub field_204: u32,
-    /// 档案目录端口（E-0026 `ProfileInternal` 产品接入位）：本窗只承载内存测试数据，
-    /// 落盘/枚举语义不入本模块（未决⑥）。
-    pub directory: Vec<String>,
-    /// 选中档端口（`FUN_6f291d50` 返回值语义：`Some(idx)`＝行对象 `base+8` 名可取）：
-    /// 档案行生成未接（未决⑤）⇒ 产品恒 `None`＝Delete 走「空选中→全落空」支。
+    /// 存档目录基（`"%sSave\"` 的 `%s`，尾带分隔符；`None`＝未推导〔未决⑩〕——
+    /// 生产由 runtime 进屏钩自 gamedir 归一写站，测试覆写临时目录）。
+    pub install_root: Option<String>,
+    /// 单例已扫描旗（`FUN_6f214220` 惰性取形——进程一次；进屏边沿消费）。
+    pub scanned: bool,
+    /// 档案集合单例（`FUN_6f214220` 族；扫描装载/按名查选/落盘链单源＝
+    /// [`crate::glue::profile_store`]）。
+    pub store: ProfileStore,
+    /// 列表行（`FUN_6f2de470` 产物；行条目＝档名串指针承载）。
+    pub rows: Vec<String>,
+    /// `+0x2b4` ProfileNameText 文本（`FUN_6f2e8d20` 承载；清标题/当前档名两站）。
+    pub profile_name_text: String,
+    /// 选中行（`FUN_6f291d50` 端口＝`[List+0x1f4]` 节点→`+8` item＝档名串；
+    /// `Some(i)`＝rows 下标）。
     pub selected: Option<usize>,
     /// 最近一次 `(**[+0x284]+0x10c)(arg)` 使能写**实参**（`None`＝未写）：证据只给
     /// `arg=0`，`0` 的语义（禁用/使能）未取证——按实参原样承载，不派生布尔结论
-    /// （未决⑧）。
+    /// （未决⑥）。
     pub add_button_enable_write: Option<u32>,
+    /// 最近一次刷新批站 `FUN_6f2f0f60` 的 `vt+0x10c` 实参（`None`＝未批）：实参＝
+    /// `[单例+4]>0` setg 形（事实⑬；勘误③＝焦点位传播器 slot67）——8 站表
+    /// [`crate::glue::cases::PROFILE_BATCH_FOCUS_FIELDS`]，实参原样承载不派生显隐。
+    pub last_batch_focus_arg: Option<u32>,
     /// 最近一次分派结果（审计/验收读面）。
     pub last_outcome: Option<ProfileBoardOutcome>,
     /// 最近一次 `FUN_6f2ec6b0` 模式通知实参。
     pub last_mode_notify: Option<(u32, u32)>,
+    /// 最近一次 case7 落盘 journal（C-SP4ROW-3；`None`＝未落盘）。
+    pub last_add_disk: Option<AddDiskJournal>,
     /// 最近一次回车键读数（`CEditBox` 槽 21 `0x201` 分支在档；其登记事件语义未证，未决①）。
     pub last_enter_engine_key: Option<u32>,
 }
@@ -132,11 +181,17 @@ impl Default for ProfileBoardState {
         Self {
             edit,
             field_204: PROFILE_EDIT_FIELD_204_VALUE,
-            directory: Vec::new(),
+            install_root: None,
+            scanned: false,
+            store: ProfileStore::default(),
+            rows: Vec::new(),
+            profile_name_text: String::new(),
             selected: None,
             add_button_enable_write: None,
+            last_batch_focus_arg: None,
             last_outcome: None,
             last_mode_notify: None,
+            last_add_disk: None,
             last_enter_engine_key: None,
         }
     }
@@ -146,6 +201,39 @@ impl ProfileBoardState {
     /// 新名域（`FUN_6f0aedf0` 端口；体级未取证，未决③）：本屏唯一文本源＝编辑框正文。
     pub fn new_name(&self) -> &str {
         &self.edit.text
+    }
+
+    /// 行生成（`FUN_6f2de470` 体级全序，E-0122 增补事实⑪；C-SP4ROW-2 形）：
+    /// 清列表→清标题→逐行尾追加→`i==0 ∨ Storm!509(entry,当前)==0`→标题=entry＋
+    /// 选中=`Some(i)`（`vt+0x14c(i,0)`；flag=0＝无附加刷新）。首行先选、当前档
+    /// 匹配项后覆盖；当前档 getter＝`FUN_6f209810`（越界返 0 形→无匹配支）。
+    pub fn rebuild_rows(&mut self) {
+        let mut rows = Vec::with_capacity(self.store.rows.len());
+        let mut title = String::new();
+        let mut selected = None;
+        let current = self.store.current_row().map(|r| r.name.clone());
+        for (i, row) in self.store.rows.iter().enumerate() {
+            rows.push(row.name.clone()); // `[List vt+0x164](item, −1)` 尾追加承载
+            let hit = i == 0
+                || current.as_deref().is_some_and(|c| {
+                    crate::glue::profile_store::eq_ignore_case_ascii(&row.name, c)
+                });
+            if hit {
+                title = row.name.clone(); // FUN_6f2e8d20(this, entry)
+                selected = Some(i); // `[List vt+0x14c](i, 0)`
+            }
+        }
+        self.rows = rows;
+        self.profile_name_text = title;
+        self.selected = selected;
+    }
+
+    /// 选中档名 getter（`FUN_6f291d50` 真身＝事实⑫：`[+0x1f4]` 节点→`+8` item＝
+    /// 档名串指针；无选中/越界＝`None`——引擎越界选中由 SelectIndex 界测杜绝，
+    /// 端口越界按无选中承载）。
+    pub fn selected_row_name(&self) -> Option<&str> {
+        self.selected
+            .and_then(|i| self.rows.get(i).map(|s| s.as_str()))
     }
 
     /// 档案行矩形命中 → 获焦并把光标置于串尾（`CEditBox` 槽 24/15 焦点面；
@@ -211,7 +299,14 @@ impl ProfileBoardState {
     }
 
     /// Add 体 `FUN_6f2c7060`（E-0122 事实④／E-0273 事实⑤；逐支照录）。
-    pub fn add_from_edit(&mut self) -> ProfileBoardOutcome {
+    ///
+    /// 建档支链序（体级复读＋SP4ROWS-EV 事实⑧⑪）：`FUN_6f209e60(name)`〔盘面
+    /// 新建＋追加，落盘链＝[`ProfileStore::create_and_append`]〕→`FUN_6f229930
+    /// (name,0)`〔按名选当前＝勘误②〕→`FUN_6f2de470`〔[`Self::rebuild_rows`]〕→
+    /// `(**[+0x284]+0x10c)(0)`→`FUN_6f2f0f60`〔批站实参＝行数>0 setg 形，勘误③
+    /// 原样承载〕→`FUN_6f2ec6b0(1,1)`。落盘失败（NoFreeSlot/写败/空间门）不改
+    /// 支路＝转录形（体不检 `FUN_6f209e60` 返回值）。
+    pub fn add_from_edit(&mut self, ctx: AddContext<'_>) -> ProfileBoardOutcome {
         let name = self.new_name().to_string();
         let outcome = if name.is_empty() {
             // `Ordinal_506(name)==0` → `FUN_6f090b00(0x200)`＋`FUN_6f29e8f0(0x1c,this,0,4,1)`。
@@ -219,12 +314,28 @@ impl ProfileBoardState {
                 popup: PROFILE_ADD_POPUP,
                 string_buffer: PROFILE_STRING_BUFFER_SIZE,
             }
-        } else if self.directory.iter().any(|p| p == &name) {
-            // `FUN_6f222d20(name)!=0` → 体不入 else 支：无弹窗、无建档、无通知。
+        } else if self.store.find_row(&name).is_some() {
+            // `FUN_6f222d20(name)!=0` → 体不入 else 支：无弹窗、无建档、无通知
+            // （Storm!509 ASCII 大小写不敏感）。
             ProfileBoardOutcome::AddNameExists { name: name.clone() }
         } else {
-            // 建档支：profile 系调用序＋`(**[+0x284]+0x10c)(0)`＋`FUN_6f2ec6b0(1,1)`。
+            // 建档支：`FUN_6f209e60(name)`（盘面新建＋单例追加；journal 见
+            // [`Self::last_add_disk`]）→`FUN_6f229930(name,0)`→`FUN_6f2de470`→
+            // `(+0x284)+0x10c(0)`→`FUN_6f2f0f60`→`FUN_6f2ec6b0(1,1)`。
+            let journal = self.store.create_and_append(CreateProfileParams {
+                install_root: ctx.install_root,
+                name: &name,
+                version: ctx.version,
+                catalog: ctx.catalog,
+                available_bytes: ctx.available_bytes,
+            });
+            self.last_add_disk = Some(journal);
+            self.store.select_by_name(Some(&name));
+            self.rebuild_rows();
             self.add_button_enable_write = Some(PROFILE_ADD_BUTTON_ENABLE_WRITE);
+            // `FUN_6f2f0f60`：实参＝`[单例+4]>0` setg 形（事实⑬；勘误③＝焦点位
+            // 传播器——实参原样承载，不派生显隐结论）。
+            self.last_batch_focus_arg = Some(u32::from(!self.rows.is_empty()));
             self.last_mode_notify = Some(PROFILE_ADD_MODE_NOTIFY);
             ProfileBoardOutcome::AddAccepted {
                 name: name.clone(),
@@ -236,11 +347,12 @@ impl ProfileBoardState {
         outcome
     }
 
-    /// Delete 体 `FUN_6f2cdf80`（E-0273 事实⑤；逐支照录）。选中档为空即全落空。
+    /// Delete 体 `FUN_6f2cdf80`（E-0273 事实⑤；逐支照录）。选中档名源＝列表行
+    /// item（事实⑫ `row+8`）；选中为空/越界即全落空。
     pub fn delete_from_selection(&mut self) -> ProfileBoardOutcome {
-        let outcome = match self.selected.and_then(|i| self.directory.get(i)) {
+        let outcome = match self.selected_row_name() {
             Some(name) => ProfileBoardOutcome::DeleteConfirm {
-                name: name.clone(),
+                name: name.to_string(),
                 popup: PROFILE_DELETE_POPUP,
                 string_buffer: PROFILE_STRING_BUFFER_SIZE,
                 // `Ordinal_578(buf,0x200,fmt,name@row+8)` 的 fmt＝取串结果；键未取证（未决④）。
@@ -285,7 +397,11 @@ impl ProfileBoardState {
         rect_px: [f32; 4],
         ui_scale: f32,
     ) -> Option<EditBoxCaretOverlay> {
-        self.caret_overlay_xy(tree, rect_px, crate::fdf::layout::UiScale::uniform(ui_scale))
+        self.caret_overlay_xy(
+            tree,
+            rect_px,
+            crate::fdf::layout::UiScale::uniform(ui_scale),
+        )
     }
 
     /// 分轴定标版 [`Self::caret_overlay`]。
@@ -348,14 +464,46 @@ pub(super) fn editbox_rect_px_xy(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::glue::campaign::CampaignCatalog;
     use crate::glue::cases::{
         FN_PROFILE_EXISTS, FN_PROFILE_NEW_NAME, FN_PROFILE_SELECTED_ROW, PROFILE_ADD_HANDLER,
-        PROFILE_DELETE_HANDLER, PROFILE_EDIT_EVENT_BINDS, PROFILE_ROW_NAME_OFFSET,
+        PROFILE_BATCH_FOCUS_FIELDS, PROFILE_DELETE_HANDLER, PROFILE_EDIT_EVENT_BINDS,
+        PROFILE_NAME_TEXT_FIELD, PROFILE_REFRESH_BATCH, PROFILE_ROW_NAME_OFFSET,
+        PROFILE_ROW_REBUILD,
     };
+    use crate::glue::profile_store::ProfileRow;
 
-    fn board_with(directory: &[&str]) -> ProfileBoardState {
+    /// 合成战役目录（T4/T5 落盘向量域：一役 DefaultOpen 一役锁定）。
+    fn synthetic_catalog() -> CampaignCatalog {
+        CampaignCatalog::parse(
+            "[index]\nCampaignList=CampA,CampB\n[CampA]\nDefaultOpen=1\n[CampB]\nDefaultOpen=0\n",
+        )
+    }
+
+    /// Add 上下文（内联单测域：临时根＋2 役目录；available=None＝门跳过）。
+    fn add_ctx<'a>(root: &'a str, catalog: &'a CampaignCatalog) -> AddContext<'a> {
+        AddContext {
+            install_root: root,
+            version: 1,
+            catalog,
+            available_bytes: None,
+        }
+    }
+
+    fn row(name: &str) -> ProfileRow {
+        ProfileRow {
+            name: name.to_string(),
+            full_path: String::new(),
+            dir_path: String::new(),
+        }
+    }
+
+    fn board_with(names: &[&str]) -> ProfileBoardState {
         let mut b = ProfileBoardState::default();
-        b.directory = directory.iter().map(|s| s.to_string()).collect();
+        b.store.rows = names.iter().map(|n| row(n)).collect();
+        // 列表行同步注入（FUN_6f2de470 产物域；不触发 rebuild，保持行生成
+        // 向量测试的中间态可控）。
+        b.rows = names.iter().map(|s| s.to_string()).collect();
         b.edit.set_focused(true);
         b
     }
@@ -387,6 +535,16 @@ mod tests {
         assert_eq!(FN_PROFILE_EXISTS, 0x6f22_2d20);
         assert_eq!(FN_PROFILE_SELECTED_ROW, 0x6f29_1d50);
         assert_eq!(PROFILE_ROW_NAME_OFFSET, 8);
+        // SP4ROWS-EV 链 VA（事实⑧⑪⑬）：行生成/刷新批站＋批站 8 站表＋标题字段。
+        assert_eq!(crate::glue::profile_store::FN_SINGLETON, 0x6f21_4220);
+        assert_eq!(PROFILE_ROW_REBUILD, 0x6f2d_e470);
+        assert_eq!(PROFILE_REFRESH_BATCH, 0x6f2f_0f60);
+        assert_eq!(PROFILE_NAME_TEXT_FIELD, 0x2b4);
+        assert_eq!(
+            PROFILE_BATCH_FOCUS_FIELDS,
+            [0x28c, 0x288, 0x2b0, 0x294, 0x298, 0x29c, 0x2a4, 0x2ac],
+            "vt+0x10c 批站 8 站表（事实⑬＝摘要 F1 汇编恰 8 站）"
+        );
     }
 
     #[test]
@@ -444,8 +602,9 @@ mod tests {
 
     #[test]
     fn add_empty_name_requests_0x1c_popup() {
+        let catalog = synthetic_catalog();
         let mut b = board_with(&[]);
-        let out = b.add_from_edit();
+        let out = b.add_from_edit(add_ctx("Z:\\nonexistent-root", &catalog));
         assert_eq!(
             out,
             ProfileBoardOutcome::AddNameEmpty {
@@ -460,13 +619,15 @@ mod tests {
         assert_eq!(PROFILE_ADD_POPUP.p5, 1);
         assert!(b.last_mode_notify.is_none(), "空名支不通知");
         assert_eq!(b.add_button_enable_write, None, "空名支不写使能");
+        assert!(b.last_add_disk.is_none(), "空名支不落盘");
     }
 
     #[test]
     fn add_existing_name_is_silent() {
+        let catalog = synthetic_catalog();
         let mut b = board_with(&["Hero"]);
         b.edit.set_text("Hero");
-        let out = b.add_from_edit();
+        let out = b.add_from_edit(add_ctx("Z:\\nonexistent-root", &catalog));
         assert_eq!(
             out,
             ProfileBoardOutcome::AddNameExists {
@@ -478,13 +639,35 @@ mod tests {
             b.add_button_enable_write, None,
             "已存在支不写使能（体全落空）"
         );
+        assert!(b.last_add_disk.is_none(), "已存在支不落盘");
+    }
+
+    #[test]
+    fn add_existing_name_ignores_case_per_storm509() {
+        // FUN_6f222d20 比较原语＝Storm!509 `_strnicmp`（ASCII 大小写不敏感，事实⑧）。
+        let catalog = synthetic_catalog();
+        let mut b = board_with(&["Hero"]);
+        b.edit.set_text("hErO");
+        assert_eq!(
+            b.add_from_edit(add_ctx("Z:\\nonexistent-root", &catalog)),
+            ProfileBoardOutcome::AddNameExists {
+                name: "hErO".into()
+            }
+        );
     }
 
     #[test]
     fn add_new_name_walks_creation_chain() {
+        let catalog = synthetic_catalog();
+        let temp = std::env::temp_dir().join(format!("war3-sp4-add-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp);
+        // Save\ 预建（引擎环境不变量＝存档目录恒在；FUN_6f20a6b0 体沿留＝
+        // 单层建目录，缺席＝写败形）。
+        std::fs::create_dir_all(temp.join("Save")).expect("temp root");
+        let root = format!("{}\\", temp.display());
         let mut b = board_with(&["Others"]);
         b.edit.set_text("Hero");
-        let out = b.add_from_edit();
+        let out = b.add_from_edit(add_ctx(&root, &catalog));
         assert_eq!(
             out,
             ProfileBoardOutcome::AddAccepted {
@@ -497,8 +680,59 @@ mod tests {
         assert_eq!(
             b.add_button_enable_write,
             Some(0),
-            "`vt+0x10c(0)` 实参原样承载（0 的语义未证，未决⑧）"
+            "`vt+0x10c(0)` 实参原样承载（0 的语义未证，未决⑥）"
         );
+        // 建档支链序产物：journal＋选当前＋行生成＋批站实参（FUN_6f209e60→
+        // FUN_6f229930(name,0)→FUN_6f2de470→FUN_6f2f0f60 序，事实⑧⑪⑬）。
+        match b.last_add_disk.as_ref().expect("disk journal") {
+            AddDiskJournal::Created { dir_name, write_ok } => {
+                assert_eq!(dir_name, "Profile1", "首个空位＝Profile1");
+                assert!(write_ok, "写 sink 成功形");
+            }
+            other => panic!("unexpected disk journal {other:?}"),
+        }
+        assert_eq!(b.store.current_row().map(|r| r.name.as_str()), Some("Hero"));
+        assert_eq!(b.rows, ["Others".to_string(), "Hero".to_string()]);
+        assert_eq!(b.profile_name_text, "Hero", "行生成终值＝当前档名");
+        assert_eq!(b.selected, Some(1), "509 命中行选中");
+        assert_eq!(b.last_batch_focus_arg, Some(1), "批站实参＝行数>0 setg 形");
+        // 磁盘面：Profile1\Campaigns.w3p 在盘（只读校验）。
+        let w3p = temp.join("Save\\Profile1\\Campaigns.w3p");
+        assert!(w3p.is_file(), "w3p 落盘于 {:?}", w3p);
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    #[test]
+    fn rebuild_rows_abc_current_b_is_c_sp4row2_vector() {
+        // C-SP4ROW-2 契约向量：单例 {A,B,C}、当前=B → 三行全插、标题终值=B、
+        // 选中行=B 下标（i==0 先选 A 再被 B 覆盖；期望值自契约文本非实现输出）。
+        let mut b = ProfileBoardState::default();
+        b.store.rows = [row("A"), row("B"), row("C")].to_vec();
+        b.store.select_by_name(Some("B"));
+        b.rebuild_rows();
+        assert_eq!(b.rows, ["A".to_string(), "B".to_string(), "C".to_string()]);
+        assert_eq!(b.profile_name_text, "B");
+        assert_eq!(b.selected, Some(1));
+        // 匹配＝Storm!509 ASCII 大小写不敏感（事实⑪ `Storm!509(entry,当前)==0`）。
+        let mut b = ProfileBoardState::default();
+        b.store.rows = [row("Alpha"), row("beta")].to_vec();
+        b.store.select_by_name(Some("BETA"));
+        b.rebuild_rows();
+        assert_eq!(b.profile_name_text, "beta");
+        assert_eq!(b.selected, Some(1));
+        // 当前档越界（FUN_6f209810 jae 形）→ 仅首行先选。
+        let mut b = ProfileBoardState::default();
+        b.store.rows = [row("A"), row("B")].to_vec();
+        b.store.current_index = 9;
+        b.rebuild_rows();
+        assert_eq!(b.profile_name_text, "A", "首行先选");
+        assert_eq!(b.selected, Some(0));
+        // 空单例 → 全清态。
+        let mut b = ProfileBoardState::default();
+        b.rebuild_rows();
+        assert!(b.rows.is_empty());
+        assert_eq!(b.profile_name_text, "");
+        assert_eq!(b.selected, None);
     }
 
     #[test]

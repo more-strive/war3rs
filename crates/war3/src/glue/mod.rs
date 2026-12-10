@@ -98,7 +98,10 @@ pub mod netglue;
 pub mod overrides;
 pub mod pageface;
 pub mod pageflow;
+// E-0122 增补（SP4ROWS-EV）消费刀（2026-12-10 SP4ROWS-W）：档案集合单例族——
+// 扫描装载/按名查选/盘面新建落盘（屏 4 档案板数据域）。
 pub mod popupface;
+pub mod profile_store;
 // E-0277 消费刀：QuickReplay/Confirm 模态创建族+观看最近回放触发链+
 // 0x11 哨兵命名空间消解。
 pub mod qrmodal;
