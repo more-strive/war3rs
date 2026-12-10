@@ -220,7 +220,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0188 | F-TEXT-MECH UI 文本链机械终刀 | 部分证据 | 落码待验（glue::builders 追加段，2026-11-12） | 2026-11-12 | E-0168 沿留静态子集收口；余见档 | [e0188.md](evidence/e0188.md) |
 | E-0189 | F-G2-CAM G2/相机残项 | 部分证据 | 部分（model::camera 相机契约；详见档） | 2026-11-12 | E-0143 未决①③+matrix 相机静态半边收口；模型装载运行期沿留 | [e0189.md](evidence/e0189.md) |
 | E-0190 | F-BNGATE 主菜单 BNet 可用门+DAT_6fbe55a8 定案 | 部分证据 | 部分（game_session/mapload -loadfile 链；详见档） | 2026-11-12 | E-0166 未决①②收口；装载深层沿留 | [e0190.md](evidence/e0190.md) |
-| E-0191 | F-CAMPLOAD 战役装载体 FUN_6f2ce650 逐段 | 部分证据 | 部分（glue::evtrt/dialog 战役返回链等；详见档） | 2026-11-12 | E-0123 逐段+枚举名收口；状态机深层/背景尾段沿留 | [e0191.md](evidence/e0191.md) |
+| E-0191 | F-CAMPLOAD 战役装载体 FUN_6f2ce650 逐段 | 部分证据 | 部分（战役返回链＋case0x13 非返回三支落码 12-10；详见档） | 2026-11-12 | E-0123 逐段+枚举名收口；状态机深层/背景尾段沿留 | [e0191.md](evidence/e0191.md) |
 | E-0192 | F-ESCCASE 对局内选项三 Panel 45 case 调用形状全表 | 部分证据 | 落码待验（glue::cases 第十二面，2026-11-12） | 2026-11-12 | E-0167 未决①②④收口；余见档 | [e0192.md](evidence/e0192.md) |
 | E-0193 | F-LOADSAVE-RES 载入/保存屏残项 | 部分证据 | 落码待验（game_hud 发射集双帧+裸名解析，2026-11-14） | 2026-11-12 | E-0165 未决①③⑤收口；进度值生产方=运行期沿留；11-14 增补 ctor 帧族名表+6f0579b0 体（e0193a）；11-14 消费刀 game_hud 发射集双帧；11-14 裸名解析接线刀；11-14 刀D ctor 域全命名（e0193d）；轮6 契约表刀；班2 轮7 发射集四帧（E-0225③ 门控闭）；班2 轮8 未决①④闭（+0x22c=GOM） | [e0193.md](evidence/e0193.md) |
 | E-0194 | F-SSCASE0E 结算屏 case0xe | 部分证据 | 落码待验（cases 增补；开合链 glue::teamcolor 11-14） | 2026-11-12 | E-0126 未决③④+E-0060 未决④ 余半收口；余见档 | [e0194.md](evidence/e0194.md) |
