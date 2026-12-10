@@ -27,10 +27,21 @@
 - `docs/evidence/e0231.md` 增补（WSIM-EV2）节＋本档；EVIDENCE.md 行 token（增补列超限续迁）
   ＋tr-battle.md 前沿 R220＋台账 R220 节。
 
-## 验证结果（收刀时回填）
+## 验证结果（实际输出；全量未跑——多窗口令）
 
-（未收刀）
+- 探针自检 **a..h 全 PASS（0 fail）**；摘要 35,823 B **双跑同哈希** 39d22976…47299；探针 sha256 2d439235…07fe75。
+- 索引增补列整格校验＝check_index_format **ALL PASS: 336 rows**（TIMER-EV3/EV4 两 token 续迁后过）。
+- 零 crates/ 触碰＝零 cargo 动作；零 War3.exe；零运行期探针；零 REA job。
+- 记账如实：认领提交 b7fc6e8e 误复用 R219 认领信息文件（信息错位，文件域正确）——已在台账 R220 账目节更正。
+- 窗内调试三插曲（如实）：污点扫描宿主定界两轮迭代（entry_of 不适用字节位点→锚点包容→错位解码伪命中→覆盖候选×sweep 验证终版）；门体字节紧随 AsyncIdle 泵无 CC 填充＝回扫宿主属泵体（检查改语义化＋门体显式转录重钉）。
 
-## 未决与沿留（收刀时回填）
 
-（未收刀）
+## 未决与沿留
+
+1. ability/buff/商店容器类身份与槽2 订阅体（落族2/3 与否——owner 类 ctor vtable 装填面）。
+2. [mgr+0x44] Agile/Timer Dispatch (l) 的走查宿主（泵归属）。
+3. CBhPoBehavior comp 惰建包装器面。
+4. FUN_6f03e790 198 条业务判读（弹道域通用订阅面假设待裁）。
+5. CSiDispatch<CAgentTimer,K>（0x6f952360）slot2 越表读数 0x69542f65 真实槽边界。
+R219 班十九/班二十族名勘误候选维持（主字节为准，R219 WS3）。
+
