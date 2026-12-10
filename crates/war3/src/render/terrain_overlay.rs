@@ -107,11 +107,16 @@ impl OverlayCoverage {
 }
 
 // ── 子模块注记：覆盖字节源、CPU 装配、桶纹理计划与 GPU 通道各自成文件；常量锚、顶点与覆盖字节结构留根 ──
+// 逐块提交（E-0299 事实①②）：门/序/句柄槽与逐块 GPU 资源表各自成文件。
+mod block_gpu;
+mod block_pass;
 mod coverage_source;
 mod gpu;
 mod mesh;
 mod plan;
 
+pub use block_gpu::*;
+pub use block_pass::*;
 pub use coverage_source::*;
 pub use gpu::*;
 pub use mesh::*;

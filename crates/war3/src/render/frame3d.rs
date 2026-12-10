@@ -74,7 +74,7 @@ use crate::render::splat_pass::{SplatGpuPass, SplatPassError};
 use crate::render::terrain_cliff_model::TextureKey;
 use crate::render::terrain_geoset_gpu::{TerrainGeosetGpu, TerrainGeosetGpuError};
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
-use crate::render::terrain_overlay::TerrainOverlayGpu;
+use crate::render::terrain_overlay::{OverlayBlockGpuSet, TerrainOverlayGpu};
 use crate::render::terrain_textured::TerrainTexturedGpu;
 
 /// 组合层身份（格式失配错误的层定位；HUD 管线为本层持有不变式，不出
@@ -226,6 +226,9 @@ pub enum TerrainLayer<'a> {
     /// 子格域纯色显示面；NDC 验证面编码无相机 uniform，「原版路径
     /// 显示外观」声明前置=两网格桥接+类实参沿留）。
     Overlay(&'a TerrainOverlayGpu),
+    /// E-0299 逐块覆盖层的 NDC 合帧入口。使用调用方经
+    /// [`OverlayBlockGpuSet::advance_frame`] 提交的块序。
+    OverlayBlocks(&'a OverlayBlockGpuSet<'a>),
     /// 地面 tile 纹理游程带（[`TerrainGeosetGpu`]；E-0300 L7 消费）＋可选
     /// 纯色覆盖层叠于其上——E-0268 面②`FUN_6f736980` 四段序（①`FUN_6f7376e0`
     /// 地面游程带→②cliff→③`FUN_6f7374a0` 覆盖层）的 ①→③ 同 pass 序。
@@ -513,6 +516,19 @@ impl Frame3d {
                     return Err(Frame3dError::TerrainOverlayCameraUnsupported);
                 }
             }
+            TerrainLayer::OverlayBlocks(t) => {
+                if t.format() != self.format {
+                    return Err(Frame3dError::LayerFormatMismatch {
+                        layer: FrameLayer::Terrain,
+                        pipeline: t.format(),
+                        frame: self.format,
+                    });
+                }
+                // 逐块带＝NDC 验证面（同 `Overlay`），无相机 uniform。
+                if frame.camera.is_some() {
+                    return Err(Frame3dError::TerrainOverlayCameraUnsupported);
+                }
+            }
             TerrainLayer::Geoset { ground, overlay } => {
                 if ground.format() != self.format {
                     return Err(Frame3dError::LayerFormatMismatch {
@@ -657,7 +673,11 @@ impl Frame3d {
         let has_splat_gpu = splats_opt.as_ref().is_some_and(|s| s.gpu.is_some())
             && splat_sub.as_ref().is_some_and(|sub| !sub.draws.is_empty());
         let mut outcome = FrameOutcome {
-            terrain_drawn: !matches!(frame.terrain, TerrainLayer::None),
+            terrain_drawn: match frame.terrain {
+                TerrainLayer::None => false,
+                TerrainLayer::OverlayBlocks(blocks) => !blocks.draw_order().is_empty(),
+                _ => true,
+            },
             terrain_textured: matches!(
                 frame.terrain,
                 TerrainLayer::Textured(_) | TerrainLayer::Geoset { .. }
@@ -718,6 +738,11 @@ impl Frame3d {
                 // E-0298 装载态字节源消费）。
                 TerrainLayer::Overlay(t) => {
                     t.draw_all(&mut pass);
+                }
+                // 逐块覆盖层带：按 `ctx+0x114` 带序发射已挂接块（E-0299 事实①
+                // 逐块序；未挂接块＝本帧无绘制，不补空块）。
+                TerrainLayer::OverlayBlocks(t) => {
+                    t.draw_band(&mut pass);
                 }
                 // 地面游程带（E-0300 L7：FUN_6f7376e0 逐块逐条目发射序）→
                 // 覆盖层叠于其上（E-0268 面② 四段序 ①→③）。
