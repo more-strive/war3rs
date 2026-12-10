@@ -32,7 +32,16 @@ python 文本往返即毁。本工具把两条铁律固化：
 
 命令：
   claim     追加认领块到证据详情档（additive，UTF-8 LF，块前保证空行分隔）
-  index-row 在 EVIDENCE.md 索引表锚行后插一行（--blob-out 输出 blob 文件供 commit 引用）
+  index-row 两种模式（blob 输出供 commit 引用，行尾逐行保留）：
+            插入（原行为不变）：--anchor 锚行后插一行；
+            单行替换（2026-12-10 新增，封死「后提交方持旧 blob 静默回退他窗行」
+            的 6ee57dbe 事故族）：--base <基提交> --match-id <E-ID>
+            --old-row-file <期望旧行> --row-file <新行> --blob-out <blob>
+            --base-out <基提交文件>——从基提交读文件（不读工作树盘面），E-ID
+            与期望旧行唯一匹配后只替换目标行（新行继承旧行行尾），基提交哈希
+            落盘；提交时把 --base-out 的哈希传给 commit --base 完成 blob↔基提交
+            绑定：生成后 HEAD 前移即 CAS 拒绝，持旧 blob 者必须以新基点重建后
+            才能提交（缺省基提交不设防，勿省略 --base）。
   commit    临时 index 提交：位置参数=工作树文件，或 PATH=BLOBFILE（预先构造的字节文件）；
             --allow-eol-flip 放行第 ⑤ 行
   sentinel  共享 index 陈旧化哨兵（write-tree 比对历史提交树；--fix 仅定点复位可证陈旧）
@@ -109,20 +118,89 @@ def cmd_claim(args):
     return 0
 
 
-# ── index-row：EVIDENCE.md 锚行后插行 ──
+# ── index-row：EVIDENCE.md 锚行后插行 / 按 E-ID 单行替换 ──
 
-def cmd_index_row(args):
-    f = Path(args.file)
-    lines = split_lines_eol(f.read_bytes())
-    anchor_b = args.anchor.encode("utf-8")
-    anchor_rows = [i for i, (t, _) in enumerate(lines) if t.lstrip().startswith(anchor_b)]
-    if len(anchor_rows) != 1:
-        print("ANCHOR-FAIL: %r matched %d rows (need exactly 1)" % (args.anchor, len(anchor_rows)))
+def _read_row_arg(path, label):
+    """读命令行传入的行文本文件；缺失/不可读一律干净拒绝，不让 traceback 漏出。"""
+    try:
+        return Path(path).read_bytes().rstrip(b"\r\n")
+    except OSError as e:
+        print("FILE-FAIL: %s %s 读不到：%s" % (label, path, e))
+        return None
+
+def cmd_index_row(args, repo=None):
+    repo = Path(repo or ".")
+    replace_mode = args.match_id is not None
+    if replace_mode and args.anchor:
+        print("INDEX-ROW-FAIL: --match-id（替换）与 --anchor（插入）互斥")
         return 2
-    at = anchor_rows[0]
-    row_text = Path(args.row_file).read_bytes().rstrip(b"\r\n")
-    _, anchor_cr = lines[at]
-    lines.insert(at + 1, (row_text, anchor_cr))
+    if not replace_mode and not args.anchor:
+        print("INDEX-ROW-FAIL: 插入模式需要 --anchor；单行替换请用 --match-id --base --old-row-file")
+        return 2
+    stray = [n for n, v in (("--base", args.base), ("--old-row-file", args.old_row_file),
+                            ("--base-out", args.base_out)) if v and not replace_mode]
+    if stray:
+        print("INDEX-ROW-FAIL: %s 仅替换模式可用（需 --match-id）" % ", ".join(stray))
+        return 2
+    if replace_mode:
+        missing = [n for n, v in (("--base", args.base),
+                                  ("--old-row-file", args.old_row_file),
+                                  ("--base-out", args.base_out)) if not v]
+        if missing:
+            print("INDEX-ROW-FAIL: 替换模式缺少 %s" % ", ".join(missing))
+            return 2
+        r = git(repo, "rev-parse", "--verify", "%s^{commit}" % args.base, check=False)
+        if r.returncode != 0:
+            print("BASE-FAIL: %r 不是可解析的基提交" % args.base)
+            return 2
+        base = r.stdout.decode().strip()
+        rb = git(repo, "cat-file", "blob", "%s:%s" % (base, args.file), check=False)
+        if rb.returncode != 0:
+            print("BASE-READ-FAIL: %s:%s 读不到（基提交里无此路径？）" % (base[:12], args.file))
+            return 2
+        data = rb.stdout
+    else:
+        try:
+            data = Path(args.file).read_bytes()
+        except OSError as e:
+            print("FILE-FAIL: --file %s 读不到：%s" % (args.file, e))
+            return 2
+    lines = split_lines_eol(data)
+    if replace_mode:
+        mid = args.match_id.encode("utf-8")
+        prefix = b"| " + mid + b" |"
+        rows = [i for i, (t, _) in enumerate(lines) if t.lstrip().startswith(prefix)]
+        if len(rows) != 1:
+            print("ID-FAIL: %r matched %d rows (need exactly 1)" % (args.match_id, len(rows)))
+            return 2
+        at = rows[0]
+        old_text, old_cr = lines[at]
+        expected = _read_row_arg(args.old_row_file, "期望旧行文件")
+        if expected is None:
+            return 2
+        if old_text != expected:
+            print("ROW-MISMATCH: %s 在 %s:%s 第%d行与期望旧行不符\n  expect: %r\n  actual: %r"
+                  % (args.match_id, base[:12], args.file, at + 1, expected, old_text))
+            return 2
+        new_text = _read_row_arg(args.row_file, "新行文件")
+        if new_text is None:
+            return 2
+        if new_text == old_text:
+            print("REPLACE-NOOP: 新行与旧行逐字节相同——无可替换内容")
+            return 2
+        lines[at] = (new_text, old_cr)  # 新行继承旧行行尾；其余行零接触
+    else:
+        anchor_b = args.anchor.encode("utf-8")
+        anchor_rows = [i for i, (t, _) in enumerate(lines) if t.lstrip().startswith(anchor_b)]
+        if len(anchor_rows) != 1:
+            print("ANCHOR-FAIL: %r matched %d rows (need exactly 1)" % (args.anchor, len(anchor_rows)))
+            return 2
+        at = anchor_rows[0]
+        row_text = _read_row_arg(args.row_file, "新行文件")
+        if row_text is None:
+            return 2
+        _, anchor_cr = lines[at]
+        lines.insert(at + 1, (row_text, anchor_cr))
     if args.count_old is not None and args.count_new is not None:
         co, cn = args.count_old.encode("utf-8"), args.count_new.encode("utf-8")
         hit = 0
@@ -136,7 +214,12 @@ def cmd_index_row(args):
     blob = join_lines_eol(lines)
     out = Path(args.blob_out)
     out.write_bytes(blob)
-    print("index-row ok -> blob %s (%d lines+1, anchor@%d)" % (out, len(lines), at + 1))
+    if replace_mode:
+        Path(args.base_out).write_text(base + "\n", encoding="ascii")
+        print("index-row ok -> blob %s (%d lines, %s@%d replaced, base %s -> %s)"
+              % (out, len(lines), args.match_id, at + 1, base[:12], args.base_out))
+    else:
+        print("index-row ok -> blob %s (%d lines+1, anchor@%d)" % (out, len(lines), at + 1))
     return 0
 
 
@@ -352,12 +435,18 @@ def cmd_self_test(args):
         git(repo, "add", "table.md", "m.txt")
         git(repo, "commit", "-m", "base")
 
+        def irow_ns(**kw):
+            d = dict(file=str(repo / "table.md"), anchor=None, match_id=None,
+                     row_file="", blob_out="", old_row_file=None, base=None,
+                     base_out=None, count_from=None, count_to=None,
+                     count_old=None, count_new=None)
+            d.update(kw)
+            return argparse.Namespace(**d)
+
         # ① index-row：锚 B 行后插行，行尾逐行保后缀
         (repo / "row.txt").write_bytes(b"| D | new |")
-        rc = cmd_index_row(argparse.Namespace(
-            file=str(repo / "table.md"), anchor="| B |", row_file=str(repo / "row.txt"),
-            blob_out=str(repo / "blob.bin"), count_from=None, count_to=None,
-            count_old=None, count_new=None))
+        rc = cmd_index_row(irow_ns(file=str(repo / "table.md"), anchor="| B |",
+                                   row_file=str(repo / "row.txt"), blob_out=str(repo / "blob.bin")))
         expect = b"## idx (2)\n| A | x |\r\n| B | y |\r\r\n| D | new |\r\r\n| C | z |\ntail\n"
         got = (repo / "blob.bin").read_bytes()
         (rc == 0 and got == expect) or failures.append("index-row bytes: %r" % got)
@@ -365,10 +454,9 @@ def cmd_self_test(args):
 
         # ② 计数行替换恰一次
         (repo / "row2.txt").write_bytes(b"| E | e |")
-        rc = cmd_index_row(argparse.Namespace(
-            file=str(repo / "table.md"), anchor="| D |", row_file=str(repo / "row2.txt"),
-            blob_out=str(repo / "blob2.bin"), count_from=2, count_to=3,
-            count_old="(2)", count_new="(3)"))
+        rc = cmd_index_row(irow_ns(file=str(repo / "table.md"), anchor="| D |",
+                                   row_file=str(repo / "row2.txt"), blob_out=str(repo / "blob2.bin"),
+                                   count_from=2, count_to=3, count_old="(2)", count_new="(3)"))
         got2 = (repo / "blob2.bin").read_bytes()
         (rc == 0 and b"## idx (3)\n" in got2 and b"## idx (2)\n" not in got2) or failures.append("count fix: %r" % got2[:40])
 
@@ -537,12 +625,148 @@ def cmd_self_test(args):
         rc = cmd_commit(ns(["g-lf.md"]), repo=repo)
         (rc == 2 and head() == h0) or failures.append("row6 all skipped -> nothing to commit: rc=%r" % rc)
 
+        # ⑨ index-row 单行替换：A/B 竞态复现、显式 --base 覆盖段与安全重建
+        #    （6ee57dbe 事故族：后提交方持旧 blob 静默回退他窗行）
+        mixed2 = (b"## idx (2)\n| E-0001 | old-a |\r\n| E-0002 | old-b |\r\r\n"
+                  b"| E-0003 | keep |\ntail\n")
+        (repo / "idx.md").write_bytes(mixed2)
+        git(repo, "add", "idx.md")
+        git(repo, "commit", "-m", "idx base")
+        base0 = head()
+        (repo / "olda.txt").write_bytes(b"| E-0001 | old-a |")
+        (repo / "newa.txt").write_bytes(b"| E-0001 | new-a |")
+        (repo / "oldb.txt").write_bytes(b"| E-0002 | old-b |")
+        (repo / "newb.txt").write_bytes(b"| E-0002 | new-b |")
+        (repo / "keeprow.txt").write_bytes(b"| E-0003 | keep |")
+
+        # ⑨-1 正常更新：B 从基提交替换 E-0002，行尾继承、其余行零接触，基提交落盘绑定
+        rc = cmd_index_row(irow_ns(file="idx.md", base=base0, match_id="E-0002",
+                                   old_row_file=str(repo / "oldb.txt"),
+                                   row_file=str(repo / "newb.txt"),
+                                   blob_out=str(repo / "blobB.bin"),
+                                   base_out=str(repo / "blobB.base")), repo=repo)
+        blobB_expect = (b"## idx (2)\n| E-0001 | old-a |\r\n| E-0002 | new-b |\r\r\n"
+                        b"| E-0003 | keep |\ntail\n")
+        (rc == 0 and (repo / "blobB.bin").exists()
+         and (repo / "blobB.bin").read_bytes() == blobB_expect) or \
+            failures.append("9-1 replace bytes: rc=%r" % rc)
+        (rc == 0 and (repo / "blobB.base").read_text().strip() == base0) or \
+            failures.append("9-1 base binding: rc=%r" % rc)
+
+        # ⑨-2 A 从同一基点更新 E-0001 并先提交（--base base0）→ HEAD 前移到 C1
+        rc = cmd_index_row(irow_ns(file="idx.md", base=base0, match_id="E-0001",
+                                   old_row_file=str(repo / "olda.txt"),
+                                   row_file=str(repo / "newa.txt"),
+                                   blob_out=str(repo / "blobA.bin"),
+                                   base_out=str(repo / "blobA.base")), repo=repo)
+        (rc == 0 and (repo / "blobA.base").read_text().strip() == base0) or \
+            failures.append("9-2 A gen bound: rc=%r" % rc)
+        rc = cmd_commit(argparse.Namespace(
+            paths=["idx.md=%s" % (repo / "blobA.bin")], msg_file=str(msg),
+            branch="main", dry_run=False, base=base0), repo=repo)
+        c1 = head()
+        (rc == 0 and head() != base0) or failures.append("9-2 A commit: rc=%r" % rc)
+        (b"| E-0001 | new-a |" in git(repo, "show", "HEAD:idx.md").stdout) or \
+            failures.append("9-2 A row landed")
+
+        # ⑨-3 显式 --base 覆盖段：B 持旧 blobB 以旧基提交 → CAS 拒绝，A 行保住
+        rc = cmd_commit(argparse.Namespace(
+            paths=["idx.md=%s" % (repo / "blobB.bin")], msg_file=str(msg),
+            branch="main", dry_run=False, base=base0), repo=repo)
+        (rc == 3 and head() == c1) or \
+            failures.append("9-3 CAS guard: rc=%r head=%s" % (rc, head()[:12]))
+        (b"| E-0001 | new-a |" in git(repo, "show", "HEAD:idx.md").stdout) or \
+            failures.append("9-3 A row preserved after CAS reject")
+
+        # ⑨-4 CAS 拒绝后以新基点重建可提交：逐字节保留 A 行、共享 index 与混合行尾
+        (repo / "finb.txt").write_bytes(b"| E-0002 | final-b |")
+        rc = cmd_index_row(irow_ns(file="idx.md", base=c1, match_id="E-0002",
+                                   old_row_file=str(repo / "oldb.txt"),
+                                   row_file=str(repo / "finb.txt"),
+                                   blob_out=str(repo / "blobB2.bin"),
+                                   base_out=str(repo / "blobB2.base")), repo=repo)
+        final_expect = (b"## idx (2)\n| E-0001 | new-a |\r\n| E-0002 | final-b |\r\r\n"
+                        b"| E-0003 | keep |\ntail\n")
+        (rc == 0 and (repo / "blobB2.base").read_text().strip() == c1) or \
+            failures.append("9-4 rebuild bound to c1: rc=%r" % rc)
+        (rc == 0 and (repo / "blobB2.bin").exists()
+         and (repo / "blobB2.bin").read_bytes() == final_expect) or \
+            failures.append("9-4 rebuild bytes: rc=%r" % rc)
+        rc = cmd_commit(argparse.Namespace(
+            paths=["idx.md=%s" % (repo / "blobB2.bin")], msg_file=str(msg),
+            branch="main", dry_run=False, base=c1), repo=repo)
+        (rc == 0 and git(repo, "show", "HEAD:idx.md").stdout == final_expect) or \
+            failures.append("9-4 rebuild commit landed: rc=%r" % rc)
+        c2 = head()
+        idx_tree = git(repo, "write-tree").stdout.decode().strip()
+        (idx_tree == git(repo, "rev-parse", "HEAD^{tree}").stdout.decode().strip()) or \
+            failures.append("9-4 shared index aligned after rebuild")
+
+        # ⑨-5 事故复现：同一旧基点的 blob 缺省基提交（=当前 HEAD）→ rc==0 但他窗行被静默回退
+        (repo / "staleb.txt").write_bytes(b"| E-0002 | stale-b |")
+        rc = cmd_index_row(irow_ns(file="idx.md", base=base0, match_id="E-0002",
+                                   old_row_file=str(repo / "oldb.txt"),
+                                   row_file=str(repo / "staleb.txt"),
+                                   blob_out=str(repo / "blobBS.bin"),
+                                   base_out=str(repo / "blobBS.base")), repo=repo)
+        (rc == 0) or failures.append("9-5 stale gen: rc=%r" % rc)
+        rc = cmd_commit(argparse.Namespace(
+            paths=["idx.md=%s" % (repo / "blobBS.bin")], msg_file=str(msg),
+            branch="main", dry_run=False, base=None), repo=repo)
+        c3 = head()
+        after = git(repo, "show", "HEAD:idx.md").stdout
+        (rc == 0 and head() != c2) or failures.append("9-5 stale blob committed: rc=%r" % rc)
+        (b"| E-0001 | old-a |" in after and b"| E-0002 | stale-b |" in after
+         and b"| E-0002 | final-b |" not in after) or \
+            failures.append("9-5 incident reproduced (rows reverted): %r" % after)
+
+        # ⑨-6 ID 重复拒绝（替换目标必须唯一）
+        (repo / "dup.md").write_bytes(b"## dup\n| E-0002 | one |\n| E-0002 | two |\n")
+        git(repo, "add", "dup.md")
+        git(repo, "commit", "-m", "dup base")
+        dupbase = head()
+        rc = cmd_index_row(irow_ns(file="dup.md", base=dupbase, match_id="E-0002",
+                                   old_row_file=str(repo / "oldb.txt"),
+                                   row_file=str(repo / "newb.txt"),
+                                   blob_out=str(repo / "blobDup.bin"),
+                                   base_out=str(repo / "blobDup.base")), repo=repo)
+        (rc == 2 and not (repo / "blobDup.bin").exists()) or \
+            failures.append("9-6 duplicate id refuse: rc=%r" % rc)
+
+        # ⑨-7 旧行不匹配拒绝
+        (repo / "wrongold.txt").write_bytes(b"| E-0003 | wrong |")
+        rc = cmd_index_row(irow_ns(file="idx.md", base=head(), match_id="E-0003",
+                                   old_row_file=str(repo / "wrongold.txt"),
+                                   row_file=str(repo / "newb.txt"),
+                                   blob_out=str(repo / "blobMis.bin"),
+                                   base_out=str(repo / "blobMis.base")), repo=repo)
+        (rc == 2 and not (repo / "blobMis.bin").exists()) or \
+            failures.append("9-7 old-row mismatch refuse: rc=%r" % rc)
+
+        # ⑨-8 无变化替换拒绝（新旧行逐字节相同）
+        rc = cmd_index_row(irow_ns(file="idx.md", base=head(), match_id="E-0003",
+                                   old_row_file=str(repo / "keeprow.txt"),
+                                   row_file=str(repo / "keeprow.txt"),
+                                   blob_out=str(repo / "blobNoop.bin"),
+                                   base_out=str(repo / "blobNoop.base")), repo=repo)
+        (rc == 2 and not (repo / "blobNoop.bin").exists()) or \
+            failures.append("9-8 noop replace refuse: rc=%r" % rc)
+
+        # ⑨-9 基提交无此路径拒绝
+        rc = cmd_index_row(irow_ns(file="no-such.md", base=dupbase, match_id="E-0002",
+                                   old_row_file=str(repo / "oldb.txt"),
+                                   row_file=str(repo / "newb.txt"),
+                                   blob_out=str(repo / "blobNR.bin"),
+                                   base_out=str(repo / "blobNR.base")), repo=repo)
+        (rc == 2 and not (repo / "blobNR.bin").exists()) or \
+            failures.append("9-9 missing path refuse: rc=%r" % rc)
+
     if failures:
         print("SELF-TEST FAIL:")
         for f in failures:
             print("  -", f)
         return 1
-    print("SELF-TEST OK (28/28)")
+    print("SELF-TEST OK (46/46)")
     return 0
 
 
@@ -555,11 +779,15 @@ def main(argv):
     p.add_argument("--text-file", required=True)
     p.set_defaults(fn=cmd_claim)
 
-    p = sub.add_parser("index-row", help="EVIDENCE.md 锚行后插行（保行尾）")
+    p = sub.add_parser("index-row", help="锚行后插行（--anchor）或按 E-ID 单行替换（--match-id，保行尾）")
     p.add_argument("--file", default="docs/EVIDENCE.md")
-    p.add_argument("--anchor", required=True, help="锚行前缀，如 '| E-0092 |'")
-    p.add_argument("--row-file", required=True)
+    p.add_argument("--anchor", default=None, help="插入模式：锚行前缀，如 '| E-0092 |'（与 --match-id 互斥）")
+    p.add_argument("--match-id", default=None, help="替换模式：E-ID，如 E-0299（与 --anchor 互斥）")
+    p.add_argument("--row-file", required=True, help="插入模式=新行；替换模式=替换后整行")
     p.add_argument("--blob-out", required=True)
+    p.add_argument("--old-row-file", default=None, help="替换模式：期望旧行文本（唯一匹配校验，不符即拒）")
+    p.add_argument("--base", default=None, help="替换模式：基提交（从该提交读文件构造 blob）")
+    p.add_argument("--base-out", default=None, help="替换模式：输出基提交哈希文件，传给 commit --base 完成绑定")
     p.add_argument("--count-old", default=None, help="计数旧串，如 '证据索引（96 条）'")
     p.add_argument("--count-new", default=None)
     p.add_argument("--count-from", type=int, default=None, dest="count_from")
