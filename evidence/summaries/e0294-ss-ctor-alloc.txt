@@ -1,0 +1,220 @@
+[PASS] Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+================================================================================================
+E-0294 增补（FONT-EV3 2026-12-10）CScoreScreen 装配宿主前置取证（ctor 定谳＋分配方九容器＋RTTI/CHD 辅助面）探针摘要
+对象: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+查库先行命中: E-0013 构建器全表（屏12 CScoreScreen 0x290 FUN_6f2a8440 薄壳 0x6f2a39e0）＋E-0020 构造包装表
+  （ScoreScreen 11 调用面/calls 清单/尾组定名）＋E-0016 伪码＋E-0166 e166d raw（真构造体 FUN_6f2a8440 伪码＋
+  事实⑥ 两屏构造体零按名建帧）＋E-0060 扩容族 11/11（RTTI tag 族/PlayerScoreData 108B/12 槽坐实）＋
+  E-0064 vtables/overrides（主表 0x6f984aac 57槽 RTTI/槽55=0x6f2bed30/槽1·3·21）＋E-0002 PDB CScoreScreen.cpp。
+本窗净新增＝九容器头字段映射字节级＋分配站时机＋disp8 漏检机理＋COL/CHD 次表归属裁决。
+================================================================================================
+
+## 面① ctor 体界与唯一 caller（薄壳工厂链）
+[PASS] FUN_6f2a8440 序言 = push ebp; mov ebp,esp（55 8b ec 形） @0x6f2a8440 = 558bec
+[PASS] FUN_6f2a8440 体界 [0x6f2a8440,0x6f2a8a4a) len=1546（实测 end=0x6f2a8a4a）
+[PASS] ctor 尾站 ret 4 @0x6f2a8a47 @0x6f2a8a47 = c20400
+[PASS] cookie 读站 mov eax,[0x6fb6a774] @0x6f2a8457（/GS cookie DAT_6fb6a774） @0x6f2a8457 = a174a7b66f
+[PASS] ctor E8 caller 全库恰 1 站 = 0x6f2a3a32（实测 ['0x6f2a3a32']）
+
+## 面② 薄壳 FUN_6f2a39e0（屏幕工厂链构造包装调用端，E-0013/E-0011 表对合）
+[PASS] FUN_6f2a39e0 体界 [0x6f2a39e0,0x6f2a3a5d) len=125（实测 end=0x6f2a3a5d）
+[PASS] 薄壳序言 55 8b ec @0x6f2a39e0 = 558bec
+[PASS] 对象大小 0x290 压栈 @0x6f2a3a14: push 0x290
+[PASS] 源锚串地址压栈 @0x6f2a3a0f: push 0x6f984a58
+[PASS] 断言行 0x141(=321) 压栈 @0x6f2a3a0a: push 0x141
+[PASS] 第四参 0 压栈 @0x6f2a3a08: push 0
+[PASS] 薄壳分配站 call 0x6f120628 @0x6f2a3a19 = Storm!401（Ordinal_401）
+[PASS] 分配失败门 test eax,eax @0x6f2a3a2b @0x6f2a3a2b: test eax, eax
+[PASS] 构造包装调用站 call 0x6f2a8440 @0x6f2a3a32（ecx=new, push esi=屏参数）
+[PASS] 薄壳成功路 ret 4 @0x6f2a3a46 @0x6f2a3a46 = c20400
+[PASS] 薄壳失败路 ret 4 @0x6f2a3a5a @0x6f2a3a5a = c20400
+[PASS] 0x6f984a58 源锚串 = 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CScoreScreen.h'（E-0002 PDB glue 子系统对合）
+
+## 面③ ctor 双 vtable 写站（主表＋0xb4 次表；E-0064 表地址对合）
+[PASS] 主表写站 mov [esi],0x6f984aac @0x6f2a8486 @0x6f2a8486 = c706ac4a986f
+[PASS] 次表写站 mov [esi+0xb4],0x6f984b94 @0x6f2a848c @0x6f2a848c = c786b4000000944b986f
+[PASS] 主表 COL 槽 vftable[-1]=0x6fa81ac8
+[PASS] 次表 COL 槽 vftable[-1]=0x6fa81b24
+
+## 面④ 分配方定谳＝站带容器（头 &this+0x19c；count +0x1a0 / base +0x1a4 / cap +0x19c）
+[PASS] ctor 零初始化站 mov [esi+0x1a4],0 @0x6f2a84e7（disp32 C7 形；带外站，见面⑧） @0x6f2a84e7 = c786a401000000000000
+[PASS] count 域零初始化 mov [esi+0x1a0],0 @0x6f2a84dd @0x6f2a84dd = c786a001000000000000
+[PASS] 宿主表A count 域零初始化 mov [esi+0x1ac],0 @0x6f2a84fb @0x6f2a84fb = c786ac01000000000000
+[PASS] 站带 grow 实参 0xc(=12 站) 压栈 @0x6f2a867e @0x6f2a867e: push 0xc
+[PASS] 容器头 lea ecx,[esi+0x19c] @0x6f2a8680（thiscall this=&count-4） @0x6f2a8680 = 8d8e9c010000
+[PASS] 站带 grow 站 call 0x6f2e54e0 @0x6f2a8686（构造期＝分配时机定谳）
+[PASS] FUN_6f2e54e0 体界 [0x6f2e54e0,0x6f2e558d) len=173（实测 end=0x6f2e558d）
+[PASS] FUN_6f2e54e0 序言 55 8b ec @0x6f2e54e0 = 558bec
+[PASS] count 门 cmp n,[ebx+4]（头+4=+0x1a0）@0x6f2e5510 @0x6f2e5510: cmp esi, dword ptr [ebx + 4]
+[PASS] 容量预留站 call 0x6f2dfd80 @0x6f2e553b（FUN_6f2dfd80=PlayerScoreData 重分配体）
+[PASS] 元素步长站 imul ecx,edi,0x6c @0x6f2e5550（0x6cB/站＝FONT-EV2 站取器 join） @0x6f2e5550 = 6bcf6c
+[PASS] 逐槽构造站 call 0x6f2a9390 @0x6f2e5562（旧 count→n 每站元素 ctor）
+[PASS] count 写站 mov [ebx+4],esi @0x6f2e5576（disp8 形） @0x6f2e5576 = 897304
+
+## 面⑤ FUN_6f2dfd80＝站带容量预留/重分配体（基址写站 disp8 漏检机理铁证）
+[PASS] 重分配类型标签 push 0x6fb89d94 @0x6f2dfe3a @0x6f2dfe3a = 68949db86f
+[PASS] 0x6fb89d94 tag = .?AUPlayerScoreData@@（E-0060 108B 槽类型名 join）
+[PASS] 重分配字节数站 imul esi,eax,0x6c @0x6f2dfe35（n×0x6c） @0x6f2dfe35 = 6bf06c
+[PASS] 容量写站 mov [ebx],eax @0x6f2dfe3f（头+0=+0x19c ← n；容器头第一域=capacity 定谳） @0x6f2dfe3f = 8903
+[PASS] 扩容主路 call 0x6f12062e @0x6f2dfe43 = Storm!405 realloc（AUDIO-EV5 同族先例）
+[PASS] 基址写站 mov [ebx+8],eax @0x6f2dfe48（头+8=+0x1a4 ← 新基；disp8 形＝[reg+0x1a4] disp32 普查按构造漏检） @0x6f2dfe48 = 894308
+[PASS] 失败回落 call 0x6f120628 @0x6f2dfe5c = Storm!401 分配
+[PASS] 回落基址写站 mov [ebx+8],eax @0x6f2dfe64 @0x6f2dfe64 = 894308
+[PASS] 旧站搬运站 call 0x6f2a9250 @0x6f2dfea8（PlayerScoreData 复制）
+[PASS] FUN_6f2dfd80 尾 ret 4 @0x6f2dff59 @0x6f2dff59 = c20400
+  缩容/搬运路成员释放序（+0x68/+0x5c/+0x50/+0x44 四指针 Storm!403 0x6f1205ce tag 0x6fb7e3dc ＋ +0x30 串
+  FUN_6f050a40）：0x6f2dfeb0(0x68)→0x6f2dfed1(0x5c)→0x6f2dfeeb(0x50)→0x6f2dff05(0x44)→0x6f2dff24(+0x30)。
+[PASS] 释放读站 mov eax,[edi+edx+0x68] @0x6f2dfeb0（站记录四值指针域 join FONT-EV2） @0x6f2dfeb0 = 8b441768
+[PASS] 串析构取址 lea ecx,[edx+0x30] @0x6f2dff1f（RCString 成员） @0x6f2dff1f = 8d4a30
+
+## 面⑥ 站带预编号环（12×0x6c=0x510；station+0x10=i+1）
+[PASS] 站带基读站 mov eax,[esi+0x1a4] @0x6f2a8870（环基） @0x6f2a8870: mov eax, dword ptr [esi + 0x1a4]
+[PASS] 站+4=1 mov [eax+4],1 @0x6f2a887e（资格门初值域） @0x6f2a887e = c7400401000000
+[PASS] 站+0x10=i+1 mov [eax+0x10],ecx @0x6f2a8885（预编号，ecx=edx+1） @0x6f2a8885 = 894810
+[PASS] 步长站 add ecx,0x6c @0x6f2a89c7 @0x6f2a89c7 = 83c16c
+[PASS] 环界站 cmp ecx,0x510 @0x6f2a8a21 @0x6f2a8a21 = 81f910050000
+[PASS] 环域机械核算 12 站×0x6c=0x510（cmp 界对合）
+[PASS] 回边站 jl 0x6f2a8870 @0x6f2a8a27 @0x6f2a8a27: jl 0x6f2a8870
+[PASS] 站内 +0x23c[i] entry count grow→3 call 0x6f2df630 @0x6f2a88cb（ecx=&entry）
+[PASS] 站内 +0x248[i] entry count grow→3 call 0x6f0b50e0 @0x6f2a88e9
+[PASS] 站内 +0x1b0[i] entry count grow→5 call 0x6f0b50e0 @0x6f2a89af（帧槽[5] 计数）
+[PASS] ctor 尾站 call 0x6f0998e0 @0x6f2a8a2f（E-0020 尾组定名=标志位+键盘焦点安装）
+
+## 面⑦ 九容器构造期 grow 站全表（分配方字节级；容器头 12B={cap,count,base}＝面⑤定谳形）
+  （偏移三元组=(头,count,base)；grow helper ECX=&头；tag=E-0060 扩容族 RTTI 对合）
+[PASS] 容器头取址 lea edi,[esi+0x190] @0x6f2a849b（int 表头暂存 edi） @0x6f2a849b = 8dbe90010000
+[PASS] 容器头取址 lea ebx,[esi+0x234] @0x6f2a85cd（TSFixedArray<CBackdropFrame*> 表头暂存 ebx） @0x6f2a85cd = 8d9e34020000
+[PASS] grow 实参（int[5] 表） @0x6f2a866e: push 5
+[PASS] 容器头 this=[esi+0x190]头 @0x6f2a8670 @0x6f2a8670: mov ecx, edi
+[PASS] grow 站 call FUN_6f060920 @0x6f2a8672（容器 (+0x190,+0x194,+0x198) int[5] 表）
+    -> (+0x190,+0x194,+0x198) int[5] 表 tag@0x6fb7b868=.I
+[PASS] grow 实参（TSFixedArray<CTextFrame*>） @0x6f2a8698: push edi
+[PASS] 容器头 this=[esi + 0x1a8] @0x6f2a8699 @0x6f2a8699: lea ecx, [esi + 0x1a8]
+[PASS] grow 站 call FUN_6f2e0440 @0x6f2a869f（容器 (+0x1a8,+0x1ac,+0x1b0) TSFixedArray<CTextFrame*>）
+    -> (+0x1a8,+0x1ac,+0x1b0) TSFixedArray<CTextFrame*> tag@0x6fb89db4=.?AV?$TSFixedArray@PAVCTextFrame@@@@
+[PASS] grow 实参（CModelFrame*[12]） @0x6f2a86f7: push 0xc
+[PASS] 容器头 this=[esi + 0x204] @0x6f2a86f9 @0x6f2a86f9: lea ecx, [esi + 0x204]
+[PASS] grow 站 call FUN_6f2df7e0 @0x6f2a86ff（容器 (+0x204,+0x208,+0x20c) CModelFrame*[12]）
+    -> (+0x204,+0x208,+0x20c) CModelFrame*[12] tag@0x6fb89de4=.PAVCModelFrame@@
+[PASS] grow 实参（CTextFrame*[12]） @0x6f2a8712: push 0xc
+[PASS] 容器头 this=[esi + 0x1f8] @0x6f2a8714 @0x6f2a8714: lea ecx, [esi + 0x1f8]
+[PASS] grow 站 call FUN_6f0b50e0 @0x6f2a871a（容器 (+0x1f8,+0x1fc,+0x200) CTextFrame*[12]）
+    -> (+0x1f8,+0x1fc,+0x200) CTextFrame*[12] tag@0x6fb7d4e0=.PAVCTextFrame@@
+[PASS] grow 实参（CBackdropFrame*[12]） @0x6f2a8748: push 0xc
+[PASS] 容器头 this=[esi + 0x210] @0x6f2a874a @0x6f2a874a: lea ecx, [esi + 0x210]
+[PASS] grow 站 call FUN_6f2df630 @0x6f2a8750（容器 (+0x210,+0x214,+0x218) CBackdropFrame*[12]）
+    -> (+0x210,+0x214,+0x218) CBackdropFrame*[12] tag@0x6fb89e00=.PAVCBackdropFrame@@
+[PASS] grow 实参（CBackdropFrame*[12]） @0x6f2a8763: push 0xc
+[PASS] 容器头 this=[esi + 0x21c] @0x6f2a8765 @0x6f2a8765: lea ecx, [esi + 0x21c]
+[PASS] grow 站 call FUN_6f2df630 @0x6f2a876b（容器 (+0x21c,+0x220,+0x224) CBackdropFrame*[12]）
+    -> (+0x21c,+0x220,+0x224) CBackdropFrame*[12] tag@0x6fb89e00=.PAVCBackdropFrame@@
+[PASS] grow 实参（CTextFrame*[12]） @0x6f2a877e: push 0xc
+[PASS] 容器头 this=[esi + 0x228] @0x6f2a8780 @0x6f2a8780: lea ecx, [esi + 0x228]
+[PASS] grow 站 call FUN_6f0b50e0 @0x6f2a8786（容器 (+0x228,+0x22c,+0x230) CTextFrame*[12]）
+    -> (+0x228,+0x22c,+0x230) CTextFrame*[12] tag@0x6fb7d4e0=.PAVCTextFrame@@
+[PASS] grow 实参（TSFixedArray<CBackdropFrame*>） @0x6f2a8796: push 0xc
+[PASS] 容器头 this=ebx @0x6f2a8798 @0x6f2a8798: mov ecx, ebx
+[PASS] grow 站 call FUN_6f2e02c0 @0x6f2a879a（容器 (+0x234,+0x238,+0x23c) TSFixedArray<CBackdropFrame*>）
+    -> (+0x234,+0x238,+0x23c) TSFixedArray<CBackdropFrame*> tag@0x6fb89e20=.?AV?$TSFixedArray@PAVCBackdropFrame@@@@
+[PASS] grow 实参（TSFixedArray<CTextFrame*>） @0x6f2a87dc: push 0xc
+[PASS] 容器头 this=[esi + 0x240] @0x6f2a87de @0x6f2a87de: lea ecx, [esi + 0x240]
+[PASS] grow 站 call FUN_6f2e0440 @0x6f2a87e4（容器 (+0x240,+0x244,+0x248) TSFixedArray<CTextFrame*>）
+    -> (+0x240,+0x244,+0x248) TSFixedArray<CTextFrame*> tag@0x6fb89db4=.?AV?$TSFixedArray@PAVCTextFrame@@@@
+[PASS] 重锻站实参（+0x204 容器第二 grow 块） @0x6f2a872d: push 0xc
+[PASS] 重锻站容器头 @0x6f2a872f @0x6f2a872f: lea ecx, [esi + 0x204]
+[PASS] 重锻站 call 0x6f2df7e0 @0x6f2a8735（+0x204 容器重复 grow 块＝编译器输出形态）
+[PASS] tag 0x6fb7b868 = .I
+[PASS] tag 0x6fb89db4 = .?AV?$TSFixedArray@PAVCTextFrame@@@@
+[PASS] tag 0x6fb7d4e0 = .PAVCTextFrame@@
+[PASS] tag 0x6fb89de4 = .PAVCModelFrame@@
+[PASS] tag 0x6fb89e00 = .PAVCBackdropFrame@@
+[PASS] tag 0x6fb89e20 = .?AV?$TSFixedArray@PAVCBackdropFrame@@@@
+[PASS] FUN_6f2df630 基址写站 mov [ebx+8],eax @0x6f2df657（disp8 形通用机理第二证） @0x6f2df657 = 894308
+  每站 int 表清零对（组基 load + store [eax+ecx*4]=0，i=[ebp+8]）：+0x200/+0x20c/+0x218/+0x224/+0x230 五表。
+[PASS] int 表组基 load（+0x200） @0x6f2a88f5: mov eax, dword ptr [esi + 0x200]
+[PASS] int 表清零站 mov [eax+ecx*4],0 @0x6f2a88fe（+0x200） @0x6f2a88fe = c7048800000000
+[PASS] int 表组基 load（+0x20c） @0x6f2a8905: mov eax, dword ptr [esi + 0x20c]
+[PASS] int 表清零站 mov [eax+ecx*4],0 @0x6f2a890b（+0x20c） @0x6f2a890b = c7048800000000
+[PASS] int 表组基 load（+0x218） @0x6f2a8912: mov eax, dword ptr [esi + 0x218]
+[PASS] int 表清零站 mov [eax+ecx*4],0 @0x6f2a8918（+0x218） @0x6f2a8918 = c7048800000000
+[PASS] int 表组基 load（+0x224） @0x6f2a891f: mov eax, dword ptr [esi + 0x224]
+[PASS] int 表清零站 mov [eax+ecx*4],0 @0x6f2a8925（+0x224） @0x6f2a8925 = c7048800000000
+[PASS] int 表组基 load（+0x230） @0x6f2a892c: mov eax, dword ptr [esi + 0x230]
+[PASS] int 表清零站 mov [eax+ecx*4],0 @0x6f2a8932（+0x230） @0x6f2a8932 = c7048800000000
+
+## 面⑧ 槽55 绑定与可达性（E-0166③/FONT-EV2 对合）
+[PASS] 主表槽55 vtable[55]=0x6f2bed30（SCORE_SCREEN_TABLE const join 直读对合）
+[PASS] 主表槽1 = 0x6f2ae4e0（E-0064 覆写行对合）
+[PASS] 主表槽3 = 0x6f2d2950（E-0064 覆写行对合）
+[PASS] 主表槽21 = 0x6f2d7970（E-0064 覆写行对合）
+[PASS] FUN_6f2bed30 E8 caller = 0（纯槽55 虚表可达；FONT-EV2 建站方唯一站 0x6f2bf5da 为其体内站，非 caller）
+
+## 面⑨ RTTI/COL/CHD 辅助面与次表归属裁决
+[PASS] COL1(0x6fa81ac8) td=0x6fb8a770
+[PASS] COL1 dwOffset=0（disp-0 完整对象）
+[PASS] COL1 TD 名 = .?AVCScoreScreen@@
+[PASS] COL2(0x6fa81b24) td=0x6fb8a770（完整类 TD 同源）
+[PASS] COL2 dwOffset=0xb4（次表位移＝ctor 写站 [esi+0xb4] join）
+[PASS] CHD 0x6fa81adc numBaseClasses=6（实测 6 @0x6fa81adc）
+[PASS] CHD base0 = CScoreScreen（ncb=5）
+[PASS] CHD base0 containedBases=5
+[PASS] CHD base1 = CFrame（ncb=4）
+[PASS] CHD base1 containedBases=4
+[PASS] CHD base2 = CLayer（ncb=2）
+[PASS] CHD base2 containedBases=2
+[PASS] CHD base3 = CObserver（ncb=1）
+[PASS] CHD base3 containedBases=1
+[PASS] CHD base4 = TRefCnt（ncb=0）
+[PASS] CHD base4 containedBases=0
+[PASS] CHD base5 = CLayoutFrame（ncb=0）
+[PASS] CHD base5 containedBases=0
+[PASS] CHD base5 CLayoutFrame pmd.memberDisplacement=0xb4（＝次表位移铁证）
+[PASS] 次表 9 槽逐值 = ['0x6f0a1f00', '0x6f0bd240', '0x6f2ad032', '0x6f0a2730', '0x6f0bce10', '0x6f0a26b0', '0x6f0bce40', '0x6f0bcdf0', '0x6f0a1b70']（CLayoutFrame 基类 vftable 真身）
+[PASS] 次表尾邻接 dword@0x6f984bb8 = 0x6fa800b8
+[PASS] 邻接 COL(0x6fa800b8) = CModelCinematic off=0（＝E-0064 摘要「次表 RTTI」误取邻接下表 COL 机理；勘误候选归归属窗）
+[PASS] CModelCinematic 主表 @0x6f984bbc slot0=0x6f031fb0（邻接在档）
+
+## 面⑩ +0x1a4 disp32 全库普查（本窗口径 89/C7 mod2 含 SIB）与带界事实
+[PASS] +0x1a4 disp32 写站总数 = 114（本窗机械口径；FONT-EV2 记 113＝口径差非事实矛盾）
+[PASS] ctor 零初始化站 0x6f2a84e7 在普查清单内（C7 86 形）
+[PASS] ctor 0x6f2a8440 < FONT-EV2 扫描带起点 0x6f2b0000（负结论带域未覆盖 ctor 带——机理钉）
+[PASS] 带 [0x6f2b0000,0x6f310000) 内站清单 = 6 站逐值（实测 0x6f2bbb8a 0x6f2bd55c 0x6f2db717 0x6f2e656c 0x6f2e973f 0x6f2ee6e9）
+[PASS] 宿主A FUN_6f2bd430（CLoading 槽55，E-0064 覆写行 join）体界 end=0x6f2bd9f8
+[PASS] 0x6f2bd55c ∈ CLoading 槽55 体（他类玩家槽数组域）
+[PASS] 宿主B FUN_6f2e6520（FONT-EV2 排除清单换屏族）体界 end=0x6f2e6756
+[PASS] 0x6f2e656c ∈ FUN_6f2e6520 体（换屏族他类字段）
+[PASS] 宿主C FUN_6f2e9660（槽30 入场 thunk，E-0064③ join）体界 end=0x6f2e9781
+[PASS] 0x6f2e973f ∈ FUN_6f2e9660 体（入场态他类字段）
+[PASS] 0x6f2db717 ∈ FUN_6f2db540 体（他类 float 域 imm=0x3d23d70a）
+  带内余两站 0x6f2bbb8a/0x6f2ee6e9＝宿主序言非 55 8b ec 未解析（前者 FONT-EV2 归 BN 邀请屏 FUN_6f2bbaf0 域）。
+  CScoreScreen 域零命中维持成立；分配方真基址写站＝FUN_6f2dfd80 [ebx+8] disp8（面⑤）——disp32 普查按构造不可见。
+
+## 面⑪ PlayerScoreData 站记录元素 ctor＝FUN_6f2a9390（E-0060 布局 join）
+[PASS] FUN_6f2a9390 体界 [0x6f2a9390,0x6f2a9531) len=161（实测 end=0x6f2a9531；尾 CC 填充至 0x6f2a9540 次函数）
+[PASS] 元素 ctor 序言 55 8b ec @0x6f2a9390 = 558bec
+[PASS] RCString 成员取址 lea ecx,[edi+0x30] @0x6f2a93b7 @0x6f2a93b7: lea ecx, [edi + 0x30]
+[PASS] 串头写站 mov [ecx],0x6f952f7c @0x6f2a9417（RCString 空头） @0x6f2a9417 = c7017c2f956f
+[PASS] 串构造站 call 0x6f051310 @0x6f2a9431（FONT-EV2 站名串拷入原语 join）
+[PASS] cap 写站 mov [edi+0x40],4 @0x6f2a9455 @0x6f2a9455 = c7474004000000
+[PASS] 容量分配站 call 0x6f0e5c60 @0x6f2a9450（cap=4）
+[PASS] 数组清零站 call 0x6f7716ba @0x6f2a9468（memset(ptr,0,cap*4)）
+[PASS] cap 写站 mov [edi+0x4c],5 @0x6f2a948f @0x6f2a948f = c7474c05000000
+[PASS] 容量分配站 call 0x6f0e5c60 @0x6f2a948a（cap=5）
+[PASS] 数组清零站 call 0x6f7716ba @0x6f2a94a2（memset(ptr,0,cap*4)）
+[PASS] cap 写站 mov [edi+0x58],6 @0x6f2a94c9 @0x6f2a94c9 = c7475806000000
+[PASS] 容量分配站 call 0x6f0e5c60 @0x6f2a94c4（cap=6）
+[PASS] 数组清零站 call 0x6f7716ba @0x6f2a94dc（memset(ptr,0,cap*4)）
+[PASS] cap 写站 mov [edi+0x64],6 @0x6f2a9503 @0x6f2a9503 = c7476406000000
+[PASS] 容量分配站 call 0x6f0e5c60 @0x6f2a94fe（cap=6）
+[PASS] 数组清零站 call 0x6f7716ba @0x6f2a9516（memset(ptr,0,cap*4)）
+[PASS] 四数组 cap 序列 = 4/5/6/6（E-0060「容量 4/5/6/6」逐值对合）
+[PASS] used 域序列 +0x3c/+0x48/+0x54/+0x60（E-0060 三元组序精确化）
+  三元组序对合：ptr 四域 +0x44/+0x50/+0x5c/+0x68 ＝ FONT-EV2 站记录「+0x44 int[4]/+0x50 int[5]/
+  +0x5c 值指针 int[5]/+0x68 int[6]」逐位对合（FONT-W2 机械对拍勘正闭合；used 域 +0x3c/+0x48/+0x54/+0x60 新扩）。
+[PASS] 数组清零站 call 0x6f7716ba @0x6f2a9468（memset(ptr,0,cap*4)）
+[PASS] 元素 ctor 尾 ret @0x6f2a9530 @0x6f2a9530 = c3
+
+## 汇总
+断言 167 / 失败 0
+查库引用（零重投）：E-0013/E-0020/E-0016/E-0166(e166d)/E-0060/E-0064/E-0011/E-0002/E-0061/E-0165EV 先例。
+本窗登记：docs/evidence/e0294.md 增补（FONT-EV3）＋本摘要＋探针；零 crates/ 零 REA job 零 War3.exe。
