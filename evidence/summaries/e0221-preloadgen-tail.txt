@@ -1,0 +1,117 @@
+## S0 基准哈希（动前核对）
+[PASS] Game.dll sha256 = e04d1716603c075e（在档一致）…
+[PASS] Storm.dll sha256 = f8f519cfaa6275a5（在档一致）…
+[PASS] War3.exe sha256 = 487622dfee2dcdb9（在档一致）…
+
+## S1 [0x15055218]（override 工作路径全局）.text imm32/disp32 原始普查＋E-0180 摘要记法对合
+[PASS] imm32/disp32 0x15055218 六站 VA = ['0x150297f6', '0x150297ff', '0x15029f92', '0x1502a147', '0x1502a162', '0x1502a171']
+[PASS] E-0180 摘要六处记录值（0x15028bf6/0x15028bff/0x15029392/0x15029547/0x15029562/0x15029571）＋0xC00 逐行 = 本窗 VA 六站（记法伪影＝file-offset+「150」前缀；勘正归 E-0180 档，本窗登记对合）
+[PASS] 导出表交叉：Base=101，Storm!585=RVA 0x2a130、Storm!295=RVA 0x23690（E-0180/E-0221① 互证）
+
+## S2 [0x15055218] 六站指令级定性（拼接体×2＋Storm!586×1＋Storm!585×3）
+[PASS] 站① 0x150297f4 cmd byte [0x15055218],0（指令址；操作数 0x150297f6）∈ 拼接体判零门（EnterCS 后）
+[PASS] 站① 上下文锚：0x150297e9 push 0x150551fc→0x150297ee call [0x15041120]=EnterCriticalSection
+[PASS] 站② 0x150297fe push 0x15055218（操作数 0x150297ff）∈ 拼接体前缀支 strncpy 实参
+[PASS] 站② 后继 call 0x1503a6c0 = Storm!501（E-0180 串拷贝原语交叉）：strncpy(edi=dst, 0x15055218=src, ebx=cap)
+[PASS] 站③ 0x15029f91 push 0x15055218（操作数 0x15029f92）∈ Storm!586（0x15029f80，序号=586）拷出支实参
+[PASS] 站④ 0x1502a146 push 0x15055218（操作数 0x1502a147）∈ Storm!585 拷入支 strcpy 目的实参
+[PASS] Storm!585 体起点 0x1502a130（E-0180 写方定谳交叉成立）
+[PASS] Storm!585 尾门字节钉 0x1502a157: 80 b8 17 52 05 15 5c = cmp byte [eax+0x15055217], 0x5c（末字符反斜杠检查）
+[PASS] 站⑤ 0x1502a160 mov byte [eax+0x15055218], 0x5c（补 \）∈ Storm!585
+[PASS] 站⑥ 0x1502a16f mov byte [eax+0x15055218], 0（补 NUL）∈ Storm!585
+[PASS] Storm!585 strncpy 返回界 cmp eax,0x103 / jae（0x1502a150..55）＝cap 0x104 满则不补分隔符（E-0180 语义逐字对合）
+
+## S3 Storm!586 路径拷出器（0x15029f80 体；E-0180 未载的对称读出面）
+[PASS] Storm!586 体头 0x15029f80: push ebp / mov ebp,esp（stdcall 帧）
+[PASS] 586 序：push 0x150551fc→call EnterCriticalSection（IAT 0x15041120）
+[PASS] 586 拷出：push [ebp+0xc](cap)→push 0x15055218(src)→push [ebp+8](dst)→call Storm!501 ＝ 拷出工作路径到调用方缓冲
+[PASS] 586 尾：push 0x150551fc→call LeaveCriticalSection（IAT 0x15041124）→ret 8
+[PASS] Storm!586 = RVA 0x29f80（导出表机械解析）
+
+## S4 [0x15055214]（写通道初始化旗）六站定性＋初始化写方 0x15029fb0 体
+[PASS] imm32/disp32 0x15055214 六站 VA = ['0x150298e6', '0x15029a62', '0x15029b7b', '0x15029fb2', '0x15029fe4', '0x15029ff1']
+[PASS] 站A 0x150298e4 cmp dword [0x15055214],0 ∈ Storm!541 体（0x150298e0，序号=541；关档门：旗零则整函数跳过）
+[PASS] 站B 0x15029a60 cmp dword [0x15055214],0 ∈ 542 导出体地址域后段走查循环门（0x15029930 入口域，jcc 回跳站）
+[PASS] 站C 0x15029b79 字节钉 c7 05 14 52 05 15 00 00 00 00 = mov dword [0x15055214], 0（清旗写站②）
+[PASS] teardown 块 0x15029b6e..9e（fall-through 尾段，零直接进入站）：mov ebx,[0x15041128]=DeleteCriticalSection→静态 call ebx 恰 2 条（循环体 1〔esi=0x15055188 步进 +0x18，edi=4 计数〕＋全局 CS 0x150551fc 1）＝写通道销毁路径（与 init 置 1 对偶）
+[PASS] 站D 0x15029fb0 cmp dword [0x15055214],0 ∈ 初始化写方体头（旗非零直接 ret＝惰性单次）
+[PASS] 站E 0x15029fe2 字节钉 c7 05 14 52 05 15 01 00 00 00 = mov dword [0x15055214], 1（全 .text 唯一写站）
+[PASS] 站F 0x15029ff0 mov eax,[0x15055214] / ret ＝ Storm!587 本体（序号=587，恰 5 字节；E-0221 增补交叉）
+[PASS] init 体：mov ebx,[0x1504111c]（IAT=InitializeCriticalSection）
+[PASS] init 体：静态 call ebx 恰 2 条（循环 1〔esi=0x15055188 步进 +0x18，edi=4＝运行期 4 槽 CS〕＋全局 CS 0x150551fc 1；24B=CRITICAL_SECTION 尺寸对合）
+[PASS] Storm!541 = RVA 0x298e0（序号机械解析，e0221 摘要 S7 表交叉）
+[PASS] [0x15055214] 写站恰 2（置 1 @0x15029fe2 ∈ init 体 / 清 0 @0x15029b79 ∈ teardown 块），读站 4（541 门/走查门×2/587 本体）
+[PASS] init 写方全 .text E8/E9 直接 caller 恰一站 = 0x15039b40（桥桩：call init→jmp 0x1502c820）
+[PASS] 桥桩宿主 0x15039b50 分发体：cmp edi,1（case 1）→call 0x15039b40 ＝ Storm 选项/命令域「开启写通道」路径（触发者域定谳）
+
+## S5 Storm.dll 自身 IAT 实名（写通道域九槽）
+[PASS] Storm IAT 0x1504111c = KERNEL32.dll!InitializeCriticalSection
+[PASS] Storm IAT 0x15041120 = KERNEL32.dll!EnterCriticalSection
+[PASS] Storm IAT 0x15041124 = KERNEL32.dll!LeaveCriticalSection
+[PASS] Storm IAT 0x15041130 = KERNEL32.dll!CloseHandle
+[PASS] Storm IAT 0x15041134 = KERNEL32.dll!GetLocalTime
+[PASS] Storm IAT 0x15041158 = KERNEL32.dll!CreateFileA
+[PASS] Storm IAT 0x15041180 = KERNEL32.dll!GetTickCount
+[PASS] Storm IAT 0x150411b4 = KERNEL32.dll!SetFilePointer
+[PASS] Storm IAT 0x1504126c = MSVCR120.dll!vsprintf
+
+## S6 record+0x11c/+0x120 全站表与语义定谳（E-0221 沿留3 闭合）
+[PASS] Storm!542 体 +0x120/+0x11c 站 = ['0x150299d2', '0x150299dc', '0x15029c09', '0x1502a0ff', '0x1502a105', '0x1502a1af', '0x1502a1b7']（写 1/写 0 初始化＋自维护读改写对×2＋读站 0x15029c09）
+[PASS] Storm!543 体站 0x1502a1f8 mov dword [eax+0x120],ecx（arg=0 时清旗；E-0221 增补「543(h,0)→+0x120=0」对合）
+[PASS] 541/545/548/587 体零 +0x11c/+0x120 站（字段消费集中面定谳）
+[PASS] 子函数 0x150295f0：mov edi,[esi+0x11c]（+0x11c 读方）
+[PASS] 填充支：min(宽度,0x80) 封顶（cmovge）
+[PASS] 填充支：push 宽度→push 0x20（空格）→push 缓冲位（+0x124 基＋[+0x114] 偏）→call 0x1503ebd4（memset 类）→[+0x114]+=宽度 ⇒ +0x11c=vsprintf 格式填充宽度暂存
+[PASS] 子函数 0x15029640 判旗门：cmp dword [esi+0x120],0 / je 跳过（+0x120 读方）＝写会话开启旗
+[PASS] 判旗支：call GetTickCount（IAT 0x15041180）→与缓存 0x15055364 比较（变化检测）
+[PASS] 判旗支：变化则 call GetLocalTime（IAT 0x15041134）→SYSTEMTIME 字段入缓冲（每秒时间戳记录带）⇒ +0x120=写会话开启旗（542 置 1/543 清），flush 判旗后走时间戳/落盘路径
+
+## S7 拼接体 0x150297b0 头四门＋caller（E-0328 U-M3 静态半边补强）
+[PASS] 拼接体头 0x150297b0（ecx=dst / edx=cap / [ebp+8]=name 三通道传参）
+[PASS] 透传门对合：空名(test)/首字节零(cmp byte [esi],0)/盘符(cmp byte [esi+1],0x3a)——另含 strchr(0x5c) 门（call 0x1503a5e0=Storm!571）
+[PASS] 拼接体全 .text E8/E9 直接 caller 恰一站 = 0x15029561 ∈ 惰性开盘体 0x15029530（E-0328 增补三「548 首写惰性开盘内调用」对合）
+
+## S8 Game.dll CPreloadManager 会话拆除宿主 0x6f20ff70 全身
+[PASS] 拆除宿主头 0x6f20ff70：mov ecx,[0x6fbe44b8]（单例槽＝FUN_6f2141c0 同槽 DAT_6fbe44b8）
+[PASS] 站 0x6f20ff7b：call 0x6f20bec0（PreloadGenClear 核＝FUN_6f20bda0 包装，E-0221 增补 S17 交叉）
+[PASS] 双链摘除后显式复位：mov [esi+4],0 / mov [esi+8],0 ＝ mgr+4(尾)/mgr+8(头) 清零——尾指针悬挂的复位方在案（E-0221 增补 S17「clear 后尾指针悬挂」读法收窄：悬挂仅限 0x6f20bec0 单独路径）
+[PASS] 销毁序：push 0/push -1/push 0x6f950b70("delete")/push mgr→call 0x6f1205ce = Storm!403(mgr,"delete",-1,0)
+[PASS] 单例槽清零 ×2（正常支 0x6f20ffd5＋空表支 0x6f20ffe1）＝会话拆除后 mgr 槽复位
+[PASS] 0x6f950b70 串 = 'delete'（销毁命令名）
+[PASS] 0x6f950b70 邻域串锚 = "Allow Local File…"（Preload 本地文件选项域串带，域归属定谳）
+[PASS] 拆除宿主全 .text E8/E9 直接 caller 恰一站 = 0x6f1ce5a7（CAgentWar3 域〔0x6fbe4234 引用带 0x6f1ce24c/74 同域〕＝拆除触发者域）
+
+## S9 Game.dll Preload 会话推进宿主 0x6f226580
+[PASS] 推进体计时链：call 0x6f154d30（GetTickCount thunk）→mov edx,[ebx+0xc]（mgr+0xC＝Start 戳）
+[PASS] 站 0x6f2265b7：call 0x6f216050 ＝ 与 PreloadGenEnd 写支同款差链函数复用（E-0221 勘误②体交叉；FUN_6f216050 caller=2 站：0x6f21263c/0x6f2265b7）
+[PASS] 推进体 250ms 门：cmp esi,0xfa / jae（差<250ms 直接 ret＝早退）
+[PASS] 推进体超时门：cmp esi,[ebx+0x10]（mgr+0x10＝PreloadStart/End 写入的超时）
+[PASS] 站 0x6f2265f5：差>超时 → call 0x6f20bec0（clear 核）＝超时放弃清队列
+[PASS] 推进宿主全 .text E8/E9 直接 caller 恰三站 = ['0x6f1f2089', '0x6f1f20b4', '0x6f1f2169']
+[PASS] caller① 0x6f1f2080∈PreloadEnd 自旋体：timeout×1000.0f（除数 0x6f95668c 同址）→[mgr+0x10]；推进返 0 则自旋重推（E-0328 §5.3「PreloadEnd(timeout) 用 timeout*1000」对合）
+[PASS] caller② 0x6f1f20a0∈EndEx 体：[mgr+0x10]=0＋推进一次（E-0328 §5.3「PreloadEndEx() 传 0」对合）
+[PASS] caller③ 0x6f1f2160∈Refresh 体：push 4＋推进一次（E-0328 §5.3「PreloadRefresh() 传 4」对合）
+
+## S10 0x6f2141xx 带勘正（E-0221 原未决4「带＝CPreloadManager 方法族」读法修正）
+[PASS] 0x6f2141c0 断言串 = CPreloadManager.cpp（行 0xb3；E-0221 事实③ 交叉）
+[PASS] 0x6f214170 断言串 = 'CAgentWar3.h'（行 0x3d）＝CAgentWar3 域惰性 getter（全局 0x6fbe4234，类大小 8 双 dword 写）非 CPreloadManager
+[PASS] 全局 0x6fbe4234 引用站 248 处（0x6f1c1c/0x6f21ex/0x6f21fx/0x6f228x/0x6f25dx/0x6f260x/0x6f269x/0x6f27bx 带）＝CAgentWar3 大域（带≠纯 CPreloadManager 定谳）
+[PASS] 0x6fbe4234 站含 0x6f214171/0x6f2141ab ∈ 0x6f214170 体（带内 CAgentWar3 体实证）
+[PASS] 0x6fbe44b8（CPreloadManager 槽）在 0x6f2141xx 带内站恰 1 = 0x6f2141c1（∈getter 体 mov eax,[槽]）——带内其余体零 CPreloadManager 槽引用
+[PASS] 0x6fbe4234（CAgentWar3 槽）在带内站 ['0x6f214171', '0x6f2141a4', '0x6f2141ab', '0x6f2141b4'] 全 ∈ 0x6f214170 体＝两域在带内机械分离（CPreloadManager 方法面实址=0x6fbe44b8 域：getter 0x6f2141c0/AddRequest 0x6f209960/clear 0x6f20bda0/0x6f20bec0/写支 0x6f2124e0/计时 0x6f216050/拆除 0x6f20ff70/推进 0x6f226580——原未决4 的带级读法勘正）
+
+## S11 Storm!586 消费面（Game.dll）与 Storm 内零直接站
+[PASS] Storm!586 Game.dll IAT 0x6f94e604 → jmp thunk 恰一 = 0x6f819178
+[PASS] 586 thunk 直接 caller 恰一站 = 0x6f30b579（0x6f30xxxx 会话域＝工作路径拷出用途）
+[PASS] Storm!586 在 Storm.dll .text 内零直接站（纯导出面，与 Storm!287 同形登记）
+
+## S12 沿留状态汇总（本窗收窄后）
+1. [0x15055218] 写方（原沿留2）＝闭合：Storm!585 拷入（E-0180 定谳交叉）；对称拷出面＝Storm!586（新定谳）；拼接体读站①②∈0x150297b0；全站六处 VA 对合 E-0180 摘要记法伪影（+0xC00）。
+2. [0x15055214] 写方（消费注记未决交接）＝闭合：写站恰 2——置 1 @0x15029fe2 ∈ 初始化写方 0x15029fb0（触发者＝Storm 选项/命令分发体 0x15039b50 case 1，桥桩 0x15039b40）；清 0 @0x15029b79 ∈ teardown 块 0x15029b6e..9e（DeleteCriticalSection×4 槽＋全局，写通道销毁路径）；587=读本体 5 字节对合。
+3. record+0x120/+0x11c 读方（原沿留3）＝闭合：+0x120=写会话开启旗（读方 flush 判旗门 0x15029656＋GetTickCount 变化检测/GetLocalTime 时间戳）；+0x11c=vsprintf 填充宽度暂存（读方 0x150295f0 空格填充支 memset(0x20) cap 0x80）。
+4. clear 两额外站宿主（原沿留5 后半静态面）＝闭合：0x6f20ff7b∈拆除宿主 0x6f20ff70（clear→摘链→mgr+4/+8 复位→Storm!403(mgr,"delete",-1,0)→单例槽清零两支；caller=0x6f1ce5a7 CAgentWar3 域）；0x6f2265f5∈推进宿主 0x6f226580（FUN_6f216050 计时复用→250ms 门→mgr+0x10 超时门→超时支 clear；caller=PreloadEnd 自旋/EndEx/Refresh 三站）。尾指针悬挂收窄＝仅 0x6f20bec0 单独路径；拆除路径有显式复位。
+5. E-0221 原未决4「0x6f2141xx 带＝CPreloadManager 方法族」＝勘正：带内 0x6f214100/0x6f214170 属 CAgentWar3.h 域；CPreloadManager 方法面散布 0x6f209x-0x6f226x 带（各体已在 E-0221 各节/本窗 S8/S9 落址）。逐体剩余面（S11 0x6f30b579 宿主细节、0x1502c820 jmp 目标语义等）＝消费窗按需。
+6. 运行期面原样沿留（不变）：%.01f 真 tie 舍入方向（MSVCR120）；U-M3 动态半边（override 实放/CWD 实况）；无界拷贝 >260B 触发面；PreloadEnd 数值 JASS 语义；原版落盘真机对拍归 harness/他机。
+7. E-0180 摘要「## 4」普查行记法勘正候选（归属 E-0180 档）：六处/九处记录值为 file-offset+「150」前缀混合记法（+0xC00=真实 VA）；本窗 S1 逐行对合在案，修正该摘要行归 E-0180 归属窗。
+
+SUMMARY: passed=83 failed=0 total=83
