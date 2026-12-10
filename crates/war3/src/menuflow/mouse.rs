@@ -32,6 +32,8 @@ mod chat_focus_tests;
 #[cfg(test)]
 mod focus2_tests;
 #[cfg(test)]
+mod focus3_tests;
+#[cfg(test)]
 mod scrollbar_input_tests;
 
 // ─────────────────────────
@@ -43,7 +45,9 @@ mod scrollbar_input_tests;
 /// 变化集中在 `ChatEditBox` 命中接受支——E-0244④＋增补七事实㉓ 舞步承载，文本区/
 /// 滚动条钮按下＝改派支不清焦，CHATFOCUS-W R174 勘正；屏 3/4 按下焦点面＝本窗
 /// MENU-FOCUS2-W R177 消费（空白处零焦点写＋`consume_click` 注册控件命中支承载，
-/// E-0325 增补六事实㉓ 域B bit7 置位站普查恰三类＝屏类无关静态链）；原版光标帧
+/// E-0325 增补六事实㉓ 域B bit7 置位站普查恰三类＝屏类无关静态链）；屏 8 按下
+/// 焦点面＝MENU-FOCUS3-W R178 同形推广（`LanJoinState::handle_mouse_press_xy`
+/// 非命中支零焦点写＋`consume_click` 屏 8 四钮支）；原版光标帧
 /// 隐/显即标脏重绘，故在此单点补齐）。
 pub(crate) fn feed_button(
     m: &mut MenuRuntime,
@@ -761,6 +765,19 @@ fn consume_click(
         // 承载＝本支；空白处零焦点写（`handle_press_at` 未命中支已改舞步形）。
         if let Some(pb) = m.sp_profile.as_mut() {
             pb.edit.set_focused(false);
+        }
+    } else if cur == 8 {
+        // 焦点舞步形屏 8 支（MENU-FOCUS3-W；同上证据面）：Create/Load/Join/Cancel
+        // 四钮（CButtonFrame 族 ctor 无域B bit7 站＝E-0325 增补六事实㉓ 普查恰三类
+        // 外）命中＝槽14 基座门舞步焦点移交→`PlayerNameEditBox` 旧焦点槽44 失焦
+        // （`FUN_6f0b0260(0)` 光标隐）。相位近似注记同屏 3/4＝槽14 按下舞步以
+        // click 配对承载（单响等价；press 坐标命中判定，drag-out 与原版按下即
+        // 移交对合）；空白处零焦点写（`LanJoinState::handle_mouse_press_xy` 非命中
+        // 支已改舞步形＝HIT-MISS 提前返回不在本支；GameListContainer 移交支在
+        // lan 层先行消费，不落本链）。屏 8 case5＝「焦点音频（FUN_6f09cca0）」
+        // （E-0125 LM_JOIN_CASES）＝舞步函数屏侧旁证。
+        if let Some(lj) = m.lan_join.as_mut() {
+            lj.player_name.set_focused(false);
         }
     }
     // 产品化分发面（E-0244×E-0174×E-0222 消费闭环——Some=已 dispatch）。

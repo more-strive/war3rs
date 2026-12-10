@@ -111,6 +111,13 @@ impl Default for LanJoinState {
     fn default() -> Self {
         let mut player_name = EditBoxState::default();
         player_name.set_max_chars(LAN_PLAYER_NAME_MAX_CHARS);
+        // 入屏初始焦点＝TabFocusDefault 环首承载（MENU-FOCUS3-W；E-0325 增补八事实㉙：
+        // Default≠0→apply 尾 `FUN_6f09cd80` 环首搬移〔站 0x6f092b1e〕＝「默认」＝环序
+        // 置顶；语料 LocalMultiplayerJoin.fdf 唯一 Default 帧＝`GameListPanel/
+        // PlayerNameEditBox`〔机械解析对合，menu_focus3_e0325 钉〕＝产品聚焦落点即
+        // 声明帧。引擎初始焦点写链＝屏侧装配/广播→槽3 激活臂→`FUN_6f09cca0` 写站
+        // `0x6f09cce7`（e0325j D6b）——屏侧广播落点=运行期域沿留，产品按 Default 帧
+        // 等价承载；TabFocusCurrent 语料 0 处＝实例化直取通道恒闭）。
         player_name.set_focused(true);
         Self {
             player_name,
@@ -137,6 +144,8 @@ impl LanJoinState {
                 self.player_name.set_text(name);
             }
         }
+        // 入屏装载偏好后重置初始焦点＝同一 TabFocusDefault 环首承载（ctor 注记，
+        // MENU-FOCUS3-W；`CLocalMultiplayerJoin::slot55` 装载序尾段）。
         self.player_name.set_focused(true);
     }
 
@@ -155,7 +164,8 @@ impl LanJoinState {
     }
 
     /// 屏 8 左键点击命中处理：`PlayerNameEditBox` 聚焦 / `GameListContainer` 选局。
-    /// 返回 `true` 表示事件已消费（不落回主按钮链）；点击外部时仅更新聚焦态并返回 `false`。
+    /// 返回 `true` 表示事件已消费（不落回主按钮链）；点击其余处＝**零焦点写**返回
+    /// `false`（落回注册按钮链；MENU-FOCUS3-W 焦点舞步形）。
     #[allow(clippy::too_many_arguments)]
     pub fn handle_mouse_press(
         &mut self,
@@ -186,6 +196,11 @@ impl LanJoinState {
         let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_ov);
         if let Some(eb_rect) = find_rect_by_name(arena, &rects, "PlayerNameEditBox") {
             if point_in_rect(eb_rect, x, y) {
+                // 焦点舞步接受支（MENU-FOCUS3-W；E-0244④ 槽14 基座门 `0x6f0bec20`→
+                // 焦点移交 `FUN_6f09cca0`→候选槽43 试接 `vt+0xac`；E-0325 增补六事实
+                // ㉓＝编辑框族 ctor 无域B bit7 站⇒接受）：`set_focused(true)` 同时承载
+                // 槽14 覆写 `0x6f0afa70` 的弹层显隐 `FUN_6f0b0260(1)`＝光标帧显＋闪烁
+                // 相位重启。
                 self.player_name.set_focused(true);
                 self.player_name.cursor = self.player_name.text.len();
                 return true;
@@ -193,6 +208,12 @@ impl LanJoinState {
         }
         if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
             if point_in_rect(gl_rect, x, y) {
+                // 焦点舞步移交支（MENU-FOCUS3-W；同上证据面）：房间列表＝列表项族
+                // （ctor 无域B bit7 站＝普查恰三类外）命中按下＝槽14 基座门→槽43 试接
+                // 接受→焦点移交该控件→旧焦点（`PlayerNameEditBox`）槽44 失焦＝
+                // `FUN_6f0b0260(0)`。容器带整域承载＝粗模型（行未命中时按容器带承载，
+                // 行级/背板舞步分工沿留）；行为＝失焦方向与舞步形对合（R177 前粗模型
+                // 注记升级，非行为改动）。
                 self.player_name.set_focused(false);
                 let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
                 if let Some(row) =
@@ -203,7 +224,12 @@ impl LanJoinState {
                 return true;
             }
         }
-        self.player_name.set_focused(false);
+        // 舞步形非命中支（MENU-FOCUS3-W；勘正屏 8 空白失焦粗模型＝R177 移交面）：
+        // E-0244④ 屏根链——空白处按下＝屏根 CSimpleFrame 槽14 `0x6f0b9b50` rect
+        // 自测（无子命中无舞步）／CScreenFrame thunk 族尾跳 fire 重派发，均不变
+        // 焦点 ⇒ **零焦点写**（焦点保持）。注册按钮（Create/Load/Join/Cancel，
+        // ctor 无 bit7 站＝E-0325 增补六事实㉓）命中支由 `consume_click` 屏 8 支
+        // 承载焦点移交（相位近似注记见彼处）。
         false
     }
 
@@ -827,6 +853,9 @@ impl Default for LanChatroomState {
     fn default() -> Self {
         let mut chat_input = EditBoxState::default();
         chat_input.set_max_chars(CHAT_EDIT_MAX_CHARS);
+        // 入屏初始焦点＝TabFocusDefault 环首承载（MENU-FOCUS3-W；增补八事实㉙ 同屏 8
+        // ctor 注记；语料 GameChatroom.fdf 唯一 Default 帧＝`ChatEditBox`＝e0325.md
+        // 增补一语料 `SLASHCHATBOX` 行对合）。
         chat_input.set_focused(true);
         Self {
             game_name: String::new(),
@@ -883,6 +912,7 @@ impl LanChatroomState {
         self.return_screen = return_screen;
         self.chat_editbox_pressed = false;
         self.chat_input.set_text("");
+        // 入屏（创房）初始焦点＝同一 TabFocusDefault 环首承载（ctor 注记，MENU-FOCUS3-W）。
         self.chat_input.set_focused(true);
         // 原版每次 `SetScreen(11)` 新建 `CGameChatroom`（`CTextArea` 回 ctor 态）；产品态跨入屏
         // 常驻，故入屏清历史（`FUN_6f0b5b10` 清空形），FDF 已施三槽与 MaxLines 保留。
@@ -973,6 +1003,7 @@ impl LanChatroomState {
         self.my_pid = my_pid;
         self.multiplayer = true;
         self.chat_editbox_pressed = false;
+        // 入屏（客机加入）初始焦点＝同一 TabFocusDefault 环首承载（ctor 注记，MENU-FOCUS3-W）。
         self.chat_input.set_focused(true);
         self.teamsetup_ui.close_popup();
         println!(
@@ -2394,18 +2425,28 @@ mod tests {
         assert_eq!(m.pump_case_timers(11.0), 0);
         assert_eq!(state(&m), (true, true, 0.0));
 
-        // 键入 3 字后点空白处（编辑框外）失焦：光标隐、使能 0；此后泵 2 s 不推进。
+        // 键入 3 字后点空白处（编辑框外）＝舞步形零焦点写：焦点保持、光标照常闪烁
+        // （MENU-FOCUS3-W 勘正旧粗模型「空白处失焦」——E-0244④ 屏根链＝CSimpleFrame
+        // 槽14 rect 自测无子命中无舞步／CScreenFrame thunk 尾跳 fire，空白处按下不变
+        // 焦点；断言随证据改写＝R177 window.rs T5b/T6 先例）。旧模型此处泵 2 s 断言
+        // 停摆＝(false,false)；现按焦点保持断言闪烁机照常推进（单调时间线逐半周期）。
         for ch in "abc".chars() {
             assert!(m.feed_lan_char(ch));
         }
         let eb = editbox_rect(&m);
         press_at(&mut m, 10, 10);
         assert!(10.0 < eb[0] || 10.0 > eb[2], "测试点须在编辑框外");
-        assert_eq!(state(&m), (false, false, 0.0));
-        assert_eq!(m.pump_case_timers(13.0), 0);
-        assert_eq!(state(&m), (false, false, 0.0));
-        #[cfg(feature = "fontraster")]
-        assert_eq!(caret_quad_count(&m), 0, "失焦：无光标 quad");
+        assert_eq!(
+            state(&m),
+            (true, true, 0.0),
+            "空白处按下＝零焦点写⇒焦点保持（光标显、相位沿留）"
+        );
+        assert_eq!(m.pump_case_timers(11.25), 0);
+        assert_eq!(state(&m), (true, true, 0.25), "焦点保持⇒相位照常累积");
+        assert_eq!(m.pump_case_timers(11.5), 0);
+        assert_eq!(state(&m), (true, false, 0.0), "焦点保持⇒0.5 s 满周期翻隐");
+        assert_eq!(m.pump_case_timers(12.0), 0);
+        assert_eq!(state(&m), (true, true, 0.0), "焦点保持⇒再 0.5 s 翻显");
 
         // 点回 PlayerNameEditBox（按下槽 14 → `FUN_6f0b0260(1)`）：光标立显、相位归零；
         // 泵 0.5 s 再翻隐。
@@ -2415,8 +2456,8 @@ mod tests {
             ((eb[1] + eb[3]) * 0.5) as i32,
         );
         assert_eq!(state(&m), (true, true, 0.0));
-        assert_eq!(m.pump_case_timers(13.25), 0);
-        assert_eq!(m.pump_case_timers(13.5), 0);
+        assert_eq!(m.pump_case_timers(12.25), 0);
+        assert_eq!(m.pump_case_timers(12.5), 0);
         assert_eq!(state(&m), (true, false, 0.0));
     }
 
