@@ -19,10 +19,14 @@
 //! - 全路径=DirectoryBase+FileName（Arthas 例锚）；FileNames 逗号切分
 //!   空段忽略。
 //! - 死亡音不在本表（E-0279 边界①：Peasant 死亡族零命中——走单位数据域）。
+//! - 事件音效标签不在本表：模型 EVTS 的 `SNDX` 码经 AnimLookups 表解析成 SoundLabel
+//!   （增补⑥⑦⑭；见子模块 [`animlookups`]），再由播放核按 SoundInfo 标签取名。
 
 use std::collections::BTreeMap;
 
 use crate::slk::parse_slk;
+
+pub mod animlookups;
 
 /// 文本旗标→位值全表（E-0283 事实①：18 项 {名, +4 位值} 对
 /// @0x6f98a138 stride 8，查表环 `FUN_6f32fbb0`+`Ordinal_509` token
