@@ -1099,7 +1099,21 @@ impl LanChatroomState {
 
         let edit_rect = find_rect_by_name(arena, &rects, "ChatEditBox");
         let hit = edit_rect.is_some_and(|rect| point_in_rect(rect, x, y));
-        self.chat_input.set_focused(hit);
+        // E-0244④＋E-0325 增补七事实㉓ 焦点舞步：按下命中 CControl → 槽14 基座门
+        // （`0x6f0bec20`）→焦点移交 `FUN_6f09cca0`→候选槽43 试接（`vt+0xac`）。
+        // ChatEditBox 域B bit7 清⇒接受支（域A|=2；`set_focused(true)` 同时承载槽14
+        // 覆写 `0x6f0afa70` 的弹层显隐 `FUN_6f0b0260(1)`＝光标帧显＋闪烁相位重启）；
+        // ChatTextArea 域B bit7 置位（slot55 站 `0x6f2bcea5-b0`）⇒改派路自拒＝**点击
+        // 文本区不清焦**（改派目标＝`FUN_6f099d50/9cb0` 的 +0x3c FRAMENODE 聚合域走
+        // 查，查得身份沿留移交取证窗；`FUN_6f09cca0` 清焦站仅 `arg1==0`／`arg3==候选`
+        // 两支，点击路径不属）；inc/dec（ctor `push 0x80` 站族）同改派；屏根/背景
+        // （CSimpleFrame 槽14 `0x6f0b9b50` 无舞步／CScreenFrame thunk 族尾跳 fire，
+        // E-0244）不变焦点。⇒ 焦点只在命中 ChatEditBox 时写 true，其余分支不写焦点
+        // （勘正 R171 读数 `focused=false` 根因＝无条件 `set_focused(hit)` 残留；
+        // CHATFOCUS-W，R174）。
+        if hit {
+            self.chat_input.set_focused(true);
+        }
         println!(
             "CHAT-EDIT-PRESS screen=11 root={:?} point=({x},{y}) host={:?} scale={ui_scale:?} rect={edit_rect:?} focused={}",
             arena.body(root).fdf_name,
@@ -1163,7 +1177,10 @@ impl LanChatroomState {
         if !std::mem::take(&mut self.chat_editbox_pressed) {
             return false;
         }
-        // CSlashChatBox 槽 15（0x6f0afac0）重启光标闪烁，复用 E-0315 的承载。
+        // 释放→捕获点击门（E-0244④：按下钮==抬起钮捕获校验，位置不回测）→槽59→
+        // 激活 `0x40090069`→槽3 激活臂 `FUN_6f0af340`（域A(1) 门→焦点移交 `this`＋
+        // 弹层显隐＋`FUN_6f0af1e0`；E-0325 增补七事实㉓）——按下支已置焦，此处承载
+        // CSlashChatBox 槽 15（`0x6f0afac0`）弹层显隐＝光标闪烁相位重启（E-0315 C5）。
         if self.chat_input.focused {
             self.chat_input.caret_click();
         }
@@ -2129,10 +2146,17 @@ mod tests {
                     "drawn={drawn:?} expected={expected:?}"
                 );
             }
-            // R160 探针点在绘制矩形上方，缩放后也应在框外。
+            // R160 探针点在绘制矩形上方（文本区）：E-0244④＋增补七事实㉓ 舞步＝槽43
+            // 试接走改派路自拒（域B bit7，slot55 站 0x6f2bcea5-b0）⇒点击文本区不清焦
+            // ＋键入仍入编辑框（CHATFOCUS-W R174 勘正；原断言 focused=false／键入被拒
+            // ＝无条件 set_focused(hit) 残留模型）。
             click(&mut m, (191 * w / 800) as i32, (336 * h / 600) as i32);
-            assert!(!m.lan_chatroom.as_ref().unwrap().chat_input.focused);
-            assert!(!press(&mut m, KeyCode::KeyX, Some("x")));
+            assert!(m.lan_chatroom.as_ref().unwrap().chat_input.focused);
+            assert!(press(&mut m, KeyCode::KeyX, Some("x")));
+            assert_eq!(m.lan_chatroom.as_ref().unwrap().chat_input.text, "x");
+            assert!(press(&mut m, KeyCode::Backspace, None));
+            assert!(m.lan_chatroom.as_ref().unwrap().chat_input.text.is_empty());
+            // 框内点击＝接受支（重申置焦＋光标帧显）。
             click(
                 &mut m,
                 ((drawn[0] + drawn[2]) * 0.5) as i32,

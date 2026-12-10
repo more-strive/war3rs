@@ -28,6 +28,8 @@ use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE};
 mod resolution_tests;
 
 #[cfg(test)]
+mod chat_focus_tests;
+#[cfg(test)]
 mod scrollbar_input_tests;
 
 // ─────────────────────────
@@ -35,9 +37,10 @@ mod scrollbar_input_tests;
 // ─────────────────────────
 
 /// 鼠标键喂入（掩码域：1=左/2=中/4=右/8=X1/0x10=X2——`mouse_button_gate`
-/// 单一源产出，本面不重译）。路由后做光标显隐对齐（E-0315 C5 光标面：编辑框
-/// 聚焦/失焦可能发生在未被消费的按下上——点在编辑框外的空白处——落回常规链不重走
-/// 画面；原版光标帧隐/显即标脏重绘，故在此单点补齐）。
+/// 单一源产出，本面不重译）。路由后做光标显隐对齐（E-0315 C5 光标面：屏 11 焦点
+/// 变化集中在 `ChatEditBox` 命中接受支——E-0244④＋增补七事实㉓ 舞步承载，文本区/
+/// 滚动条钮按下＝改派支不清焦，CHATFOCUS-W R174 勘正；屏 3/4 未消费按下的焦点面
+/// 归各自窗；原版光标帧隐/显即标脏重绘，故在此单点补齐）。
 pub(crate) fn feed_button(
     m: &mut MenuRuntime,
     origin: InputOrigin,
