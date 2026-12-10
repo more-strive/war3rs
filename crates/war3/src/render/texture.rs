@@ -9,14 +9,37 @@
 //! - [`Pixels::U16`] 三格式 → 位复制扩展到 RGBA8 承载：GL 内部格式 RGBA4/
 //!   RGB5_A1/RGB5（E-0046 内部格式 LUT ↔ @0x14 tag 3/4/5）在 wgpu 无对应
 //!   16bpp 打包格式，承载精度差按 ADR-0002「状态层可等价重建」面显式登记；
-//!   扩展算法 = 位复制（nibble×0x11 / 5bit×0x21 / 6bit×0x41），是 wgpu 侧
+//!   扩展算法 = 位复制（`rep4`/`rep5`/`rep6` 移位拼接式，0xF→0xFF），是 wgpu 侧
 //!   确定性选择，**GL 驱动读回行为未证**（E-0046 未决沿）。
 //! - mip 链上限 = 1+floor(log2(max(w,h)))（FUN_6f7bea60 体级，E-0112）；
 //!   逐级尺寸下限 1（与 `blp::Header::mip_dims` 同式）。
 //! - 采样器：纹理对象标志字节按位映射（E-0046：&3 过滤 / &4&8 wrap）→
 //!   语义枚举 [`FilterChoice`]/[`WrapChoice`]，wgpu 转换在 [`sampler_descriptor`]。
 //!
-//! 决策面全部纯函数（无 wgpu 句柄），由 `render_e0135` 表驱动断言。
+//! # 三口径对照：文件位布局 / GL 暂存字节 / 当前 WGPU 载荷（E-0186 对拍）
+//!
+//! 1. **文件位布局**（E-0057 事实①；`blp::decode_palette_mip` 转录同构）：
+//!    tag3 `R5<<10|G5<<5|B5`（α=8 时 bit15=α.bit7）、tag4
+//!    `A4<<12|R4<<8|G4<<4|B4`（A 来自 α 平面 `α>>4`，α=0 恒 0）、
+//!    tag5 `R5<<11|G6<<5|B5`。
+//! 2. **GL 暂存字节**（E-0112 事实① + E-0186 事实①；本窗按 raw pseudocode
+//!    机械对拍，`evidence/raw/out-20261111075618-e111a-blp-tail-8fmc.json`
+//!    normalized_result.items[0]）：引擎上传前统一展开 8bit/道 RGBA 暂存再以
+//!    GL_RGBA(0x1908)+UNSIGNED_BYTE(0x1401) 上传；32bpp 支路 = [B,G,R,A]→
+//!    [R,G,B,A]（零桥字节锚 `0f b6 51 03/…/89 16`，e0185-etc-zero.txt §G1）；
+//!    16bpp 支路 = 每 nibble×0x10 落各字节高位半（低半字节恒 0）：dst 字节 =
+//!    `[R<<4, G<<4, B<<4, A<<4]`（tag4 布局代入，与 32bpp 同构）。0xF→0xF0。
+//!    E-0186 登记「源 nibble=[A|B|G|R]」与其伪码展开不符——源布局实为
+//!    A|R|G|B（其字节道结论不变）；文字勘正留文档窗（任务记录 RENDER-TXUP-W
+//!    未决①），机械展开式以此处为准。
+//! 3. **当前 WGPU 载荷**（E-0135 映射表 3–5，**契约维持不变**）：位复制扩展
+//!    `rep4`/`rep5`/`rep6`（0xF→0xFF）。与引擎 GL 暂存展开（nibble×0x10，
+//!    0xF→0xF0）**非同式**——wgpu 无 RGBA4/RGB5_A1/RGB5 打包格式，位复制 =
+//!    wgpu 侧确定性选择（E-0135 未决⑥：读回差异动态面归 harness），非改面。
+//!
+//! 决策面全部纯函数（无 wgpu 句柄），由 `render_e0135` 表驱动断言；上传链
+//! 输入校验 [`validate_mip_chain`] 由 `render/quad.rs` 的
+//! `upload_rgba8_mips_checked` 在创建 GPU 资源前调用（E-0135 批次 b 窗）。
 
 use crate::blp::{Pixels, U16Format};
 
@@ -31,6 +54,24 @@ pub enum UploadError {
         expected: usize,
         actual: usize,
     },
+    /// 宽或高为 0（wgpu 纹理零维非法；BLP 头/调用方防御面）。
+    ZeroDimension { width: u32, height: u32 },
+    /// mip 链为空——无校验路径会静默产出整链未写的纹理（复现登记
+    /// RENDER-TXUP-W ⑥）。
+    EmptyMipChain,
+    /// 层号必须自 0 连续递增（E-0135 映射表 6「BLP 头 mip 表实有级全传」
+    /// = 0..n；跳层会让缺口层永未写入=采样未定义）。
+    LevelNotContiguous {
+        expected_level: u32,
+        actual_level: u32,
+    },
+    /// 层号超出 mip 链上限（FUN_6f7bea60 体级 = 1+floor(log2(max(w,h)))，
+    /// E-0112 事实②；上限检查同时保证 `dim >> level` 移位合法——复现登记
+    /// ⑤：层号 40 在无校验路径死于移位越界 panic）。
+    LevelBeyondCap { level: u32, cap: u32 },
+    /// (宽×高×4) 字节算术溢出（防御面；校验通过后上传循环内的 u32 乘法
+    /// 必不溢出）。
+    DimTooLarge { width: u32, height: u32 },
 }
 
 /// BGRA→RGBA 逐像素重排（FUN_6f0eb9b0 32bpp 支路体级语义，E-0112 事实①：
@@ -126,6 +167,59 @@ pub fn rgba8_payload(pixels: &Pixels, level: u32) -> Result<Vec<u8>, UploadError
 pub fn mip_level_cap(width: u32, height: u32) -> u32 {
     let max = width.max(height).max(1);
     32 - max.leading_zeros() // = 1 + floor(log2(max))（max>=1）
+}
+
+/// mip 链上传前校验（纯函数，E-0135 批次 b 窗；无校验路径的坏输入失效模式
+/// 复现登记见任务记录 RENDER-TXUP-W：切片越界/wgpu 验证 panic/静默错帧三族）。
+///
+/// 契约：
+/// - 宽高 ≥ 1（wgpu 纹理零维非法）；
+/// - 链非空，层号自 0 连续递增（E-0135 映射表 6：「BLP 头 mip 表实有级全传」
+///   = 0..n，缺口层=永未写入）；
+/// - 每级层号 < 链上限（[`mip_level_cap`]，FUN_6f7bea60；移位合法性随之成立）；
+/// - 每级载荷字节数**恰** = 级维×4（级维 = `max(1, dim>>level)`，与 wgpu mip
+///   维同式；超长按错帧拒绝，不静默截断——复现登记 ③⑨ 两族静默面）。
+///
+/// wgpu 设备级限制（max_texture_dimension 等）不在此映射：校验通过后仍可能
+/// 被 wgpu 创建面拒绝，属设备相关校验，由 wgpu 验证承载（任务记录未决③）。
+pub fn validate_mip_chain(
+    width: u32,
+    height: u32,
+    mips: &[(u32, Vec<u8>)],
+) -> Result<(), UploadError> {
+    if width == 0 || height == 0 {
+        return Err(UploadError::ZeroDimension { width, height });
+    }
+    if mips.is_empty() {
+        return Err(UploadError::EmptyMipChain);
+    }
+    let cap = mip_level_cap(width, height);
+    for (idx, (level, data)) in mips.iter().enumerate() {
+        let level = *level;
+        if level != idx as u32 {
+            return Err(UploadError::LevelNotContiguous {
+                expected_level: idx as u32,
+                actual_level: level,
+            });
+        }
+        if level >= cap {
+            return Err(UploadError::LevelBeyondCap { level, cap });
+        }
+        let lw = (width >> level).max(1);
+        let lh = (height >> level).max(1);
+        let expected = lw
+            .checked_mul(lh)
+            .and_then(|px| px.checked_mul(4))
+            .ok_or(UploadError::DimTooLarge { width, height })?;
+        if data.len() != expected as usize {
+            return Err(UploadError::ByteCountMismatch {
+                level,
+                expected: expected as usize,
+                actual: data.len(),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// 采样过滤语义（E-0046 过滤 LUT：min = {NEAREST, LINEAR, LINEAR_MIPMAP_NEAREST,

@@ -16,6 +16,8 @@
 
 use std::borrow::Cow;
 
+use super::texture::{validate_mip_chain, UploadError};
+
 /// quad 顶点（x, y NDC；u, v 纹理坐标）。顶点序：0 左上 / 1 右上 / 2 右下 / 3 左下。
 pub const QUAD_VERTICES: [[f32; 4]; 4] = [
     [-1.0, 1.0, 0.0, 0.0], // 左上：NDC(-1,+1) ↔ UV(0,0)=数据首行
@@ -48,10 +50,17 @@ fn quad_index_bytes() -> Vec<u8> {
 
 /// 把 RGBA8 mip 链（`(level, 行主序字节)` 序列，每级行字节 = 4×该级宽，
 /// 无行填充）上传为 `Rgba8Unorm` 纹理（mip 层数 = 链长；USAGE =
-/// TEXTURE_BINDING | COPY_DST）。
+/// TEXTURE_BINDING | COPY_DST | COPY_SRC——COPY_SRC 为 E-0135 批次 b 逐级
+/// read back 验收面增补，采样/上传语义零变化）。
 ///
 /// 行填充对齐 256B（wgpu `TexelCopyBufferLayout::bytes_per_row` 对齐要求），
 /// 数据侧逐行重排后写入。
+///
+/// 校验门（E-0135 批次 b 窗）：无效输入在创建任何 GPU 资源前受控 panic 并
+/// 携带结构化诊断——原实现坏输入死于偶发 panic（短行切片越界 / wgpu 验证 /
+/// 移位越界）或静默错帧（超长载荷截断 / 空链未写纹理 / 次级尺寸错只传前缀），
+/// 复现登记见任务记录 RENDER-TXUP-W。结构化错误传播入口
+/// [`upload_rgba8_mips_checked`]（四生产调用方迁移归各归属窗，登记未决②）。
 pub fn upload_rgba8_mips(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -59,6 +68,21 @@ pub fn upload_rgba8_mips(
     height: u32,
     mips: &[(u32, Vec<u8>)],
 ) -> wgpu::Texture {
+    upload_rgba8_mips_checked(device, queue, width, height, mips)
+        .unwrap_or_else(|e| panic!("upload_rgba8_mips: 无效 mip 链输入 {width}x{height}: {e:?}"))
+}
+
+/// 校验+上传（结构化错误传播入口，E-0135 批次 b 窗）：契约见
+/// [`super::texture::validate_mip_chain`]；校验不过不创建任何 GPU 资源。
+/// 逐级写入路径与无校验版逐字节同形（256B 对齐/直传两分支保持）。
+pub fn upload_rgba8_mips_checked(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    width: u32,
+    height: u32,
+    mips: &[(u32, Vec<u8>)],
+) -> Result<wgpu::Texture, UploadError> {
+    validate_mip_chain(width, height, mips)?;
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("war3-s1-upload"),
         size: wgpu::Extent3d {
@@ -70,7 +94,9 @@ pub fn upload_rgba8_mips(
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format: wgpu::TextureFormat::Rgba8Unorm,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::COPY_DST
+            | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
     });
     for &(level, ref data) in mips {
@@ -111,7 +137,7 @@ pub fn upload_rgba8_mips(
             },
         );
     }
-    texture
+    Ok(texture)
 }
 
 const SHADER_SRC: &str = r#"
