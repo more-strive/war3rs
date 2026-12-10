@@ -1,0 +1,34 @@
+{
+ "name": "e0313q-splatstrip-ev4-bodies",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0e7030",
+     "0x6f0e5bc0",
+     "0x6f0e5c50",
+     "0x6f0e5840",
+     "0x6f0eea50",
+     "0x6f0eeea0",
+     "0x6f0f17a0",
+     "0x6f0f1b60",
+     "0x6f0ea310",
+     "0x6f0ef170",
+     "0x6f0e54f0",
+     "0x6f87a410",
+     "0x6f76d450",
+     "0x6f87a1f0",
+     "0x6f764610",
+     "0x6f0eaa30"
+    ]
+   }
+  }
+ ]
+}
