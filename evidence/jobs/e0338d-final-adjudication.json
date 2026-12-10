@@ -1,0 +1,38 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f2f7a40" }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f2bd99c", "length": 20 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f2d58b4", "length": 20 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f2d71a5", "length": 20 }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f30f560",
+     "0x6f28c700",
+     "0x6f2a4200",
+     "0x6f2b7560",
+     "0x6f2bbe90",
+     "0x6f2d0850",
+     "0x6f2e3f10",
+     "0x6f335320",
+     "0x6f336dd0",
+     "0x6f350110",
+     "0x6f35c680"
+    ]
+   }
+  }
+ ]
+}

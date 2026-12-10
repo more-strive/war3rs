@@ -1,0 +1,133 @@
+# E-0338 装载会话执行链摘要（确定性提取；来源 raw 逐调用回显）
+# JOB e0338a raw=out-20261210081801-e0338a-session-channel-bodies-c028.json
+## CALL open_binary {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "provider_id": "ghidra", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot"}
+  {"result": {"architecture": "x86", "format": "pe", "kind": "executable", "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll", "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"}}
+## CALL batch_decompile {"addresses": ["0x6f3119c0", "0x6f311ae0"]}
+  0x6f3119c0 status=ok pseudocode_chars=1645 first='void FUN_6f3119c0(undefined4 param_1,undefined4 param_2,undefined4 param_3)'
+  0x6f311ae0 status=ok pseudocode_chars=280 first='void FUN_6f311ae0(void)'
+  total=2 succeeded=2 failed=0
+## CALL procedure_assembly {"procedure": "0x6f3119c0"}
+  insn_lines=96 first='0x6f3119c0: PUSH EBP'
+## CALL procedure_assembly {"procedure": "0x6f311ae0"}
+  insn_lines=6 first='0x6f311ae0: PUSH EBP'
+## CALL procedure_callers {"procedure": "0x6f3119c0"}
+  caller 0x6f30ed20
+## CALL procedure_callers {"procedure": "0x6f311ae0"}
+  caller 0x6f30eda0
+## CALL batch_decompile {"addresses": ["0x6f281330", "0x6f282fc0", "0x6f2c3160"]}
+  0x6f281330 status=ok pseudocode_chars=1233 first='void FUN_6f281330(void)'
+  0x6f282fc0 status=ok pseudocode_chars=3132 first='void FUN_6f282fc0(void)'
+  0x6f2c3160 status=ok pseudocode_chars=2657 first='/* WARNING: Function: __alloca_probe replaced with injection: alloca_probe */'
+  total=3 succeeded=3 failed=0
+## CALL procedure_info {"procedure": "0x6f281330"}
+  {"basicblock_count": 5, "entrypoint": "0x6f281330", "length": 295, "name": "FUN_6f281330", "signature": "undefined FUN_6f281330()"}
+## CALL procedure_info {"procedure": "0x6f282fc0"}
+  {"basicblock_count": 30, "entrypoint": "0x6f282fc0", "length": 488, "name": "FUN_6f282fc0", "signature": "undefined FUN_6f282fc0()"}
+## CALL procedure_info {"procedure": "0x6f2c3160"}
+  {"basicblock_count": 17, "entrypoint": "0x6f2c3160", "length": 662, "name": "FUN_6f2c3160", "signature": "undefined FUN_6f2c3160()"}
+## CALL procedure_callers {"procedure": "0x6f281330"}
+  caller 0x6f287510
+## CALL procedure_callers {"procedure": "0x6f282fc0"}
+  caller 0x6f281770
+  caller 0x6f2856d0
+## CALL procedure_callers {"procedure": "0x6f2c3160"}
+  caller 0x6f2d8500
+  caller 0x6f2da110
+## CALL procedure_callers {"procedure": "0x6f2b3590"}
+  caller 0x6f1c5bb0
+  caller 0x6f1c7fe0
+  caller 0x6f1cc590
+  caller 0x6f1cc8b0
+  caller 0x6f1cd100
+  caller 0x6f226580
+  caller 0x6f76e960
+# JOB e0338b raw=out-20261210082813-e0338b-gamestart-sites-m3qw.json
+## CALL search_bytes {"end": "0x6f9a0000", "limit": 200, "pattern": "7e 00 09 40", "start": "0x6f001000"}
+  hit 0x6f284576 seg=.text proc=FUN_6f284550(0x6f284550)
+  hit 0x6f28483c seg=.text proc=FUN_6f2847f0(0x6f2847f0)
+  hit 0x6f28490e seg=.text proc=FUN_6f2848d0(0x6f2848d0)
+  hit 0x6f285011 seg=.text proc=FUN_6f284f90(0x6f284f90)
+  hit 0x6f28508b seg=.text proc=FUN_6f285080(0x6f285080)
+  hit 0x6f2859ae seg=.text proc=FUN_6f2856d0(0x6f2856d0)
+  hit 0x6f2bd9a3 seg=.text proc=FUN_6f2bd430(0x6f2bd430)
+  hit 0x6f2d58ba seg=.text proc=FUN_6f2d58b0(0x6f2d58b0)
+  hit 0x6f2d71ab seg=.text proc=FUN_6f2d7170(0x6f2d7170)
+  hit 0x6f2f7a73 seg=.text proc=FUN_6f2f7a40(0x6f2f7a40)
+## CALL search_bytes {"end": "0x6f370000", "limit": 200, "pattern": "6a 16", "start": "0x6f280000"}
+  hit 0x6f28c754 seg=.text proc=FUN_6f28c700(0x6f28c700)
+  hit 0x6f2a422a seg=.text proc=FUN_6f2a4200(0x6f2a4200)
+  hit 0x6f2b7e61 seg=.text proc=FUN_6f2b7560(0x6f2b7560)
+  hit 0x6f2bc211 seg=.text proc=FUN_6f2bbe90(0x6f2bbe90)
+  hit 0x6f2d0962 seg=.text proc=FUN_6f2d0850(0x6f2d0850)
+  hit 0x6f2e3fc2 seg=.text proc=FUN_6f2e3f10(0x6f2e3f10)
+  hit 0x6f2ec8cd seg=.text proc=FUN_6f2ec6b0(0x6f2ec6b0)
+  hit 0x6f30bc83 seg=.text proc=FUN_6f30bac0(0x6f30bac0)
+  hit 0x6f31190d seg=.text proc=FUN_6f3117b0(0x6f3117b0)
+  hit 0x6f3354b7 seg=.text proc=FUN_6f335320(0x6f335320)
+  hit 0x6f336ec0 seg=.text proc=FUN_6f336dd0(0x6f336dd0)
+  hit 0x6f3502b8 seg=.text proc=FUN_6f350110(0x6f350110)
+  hit 0x6f35c686 seg=.text proc=FUN_6f35c680(0x6f35c680)
+  hit 0x6f35c694 seg=.text proc=FUN_6f35c680(0x6f35c680)
+## CALL procedure_callers {"procedure": "0x6f1c2330"}
+  caller 0x6f1c2a90
+  caller 0x6f2847f0
+  caller 0x6f2c6d60
+## CALL procedure_callers {"procedure": "0x6f310900"}
+  callers=[]
+# JOB e0338c raw=out-20261210083615-e0338c-7e-senders-g1-registry-0qwr.json
+## CALL batch_decompile {"addresses": ["0x6f30c180", "0x6f30ed20", "0x6f30eda0", "0x6f2d58b0", "0x6f2d7170", "0x6f2f7a40", "0x6f3117b0", "0x6f30bac0", "0x6f2ec6b0", "0x6f2856d0", "0x6f2bd430"]}
+  0x6f30c180 status=ok pseudocode_chars=874 first='int * FUN_6f30c180(int *param_1,uint param_2,int param_3)'
+  0x6f30ed20 status=ok pseudocode_chars=169 first='void FUN_6f30ed20(undefined4 param_1)'
+  0x6f30eda0 status=ok pseudocode_chars=86 first='void FUN_6f30eda0(void)'
+  0x6f2d58b0 status=ok pseudocode_chars=1000 first='undefined4 FUN_6f2d58b0(int param_1)'
+  0x6f2d7170 status=ok pseudocode_chars=290 first='void FUN_6f2d7170(void)'
+  0x6f2f7a40 status=ok pseudocode_chars=1004 first='void FUN_6f2f7a40(int *param_1,undefined4 param_2,code *param_3,code *param_4,int param_5,'
+  0x6f3117b0 status=ok pseudocode_chars=3325 first='/* WARNING: Type propagation algorithm not settling */'
+  0x6f30bac0 status=ok pseudocode_chars=7694 first='void FUN_6f30bac0(void)'
+  0x6f2ec6b0 status=ok pseudocode_chars=1501 first='void FUN_6f2ec6b0(int param_1,int param_2)'
+  0x6f2856d0 status=ok pseudocode_chars=3016 first='void FUN_6f2856d0(undefined4 param_1,int param_2,int param_3,int param_4,int param_5)'
+  0x6f2bd430 status=ok pseudocode_chars=6251 first='/* WARNING: Function: __alloca_probe replaced with injection: alloca_probe */'
+  total=11 succeeded=11 failed=0
+## CALL procedure_info {"procedure": "0x6f2d58b0"}
+  {"basicblock_count": 16, "entrypoint": "0x6f2d58b0", "length": 271, "name": "FUN_6f2d58b0", "signature": "undefined FUN_6f2d58b0()"}
+## CALL procedure_info {"procedure": "0x6f2bd430"}
+  {"basicblock_count": 43, "entrypoint": "0x6f2bd430", "length": 1448, "name": "FUN_6f2bd430", "signature": "undefined FUN_6f2bd430()"}
+## CALL procedure_callers {"procedure": "0x6f3117b0"}
+  caller 0x6f3098d0
+## CALL procedure_callers {"procedure": "0x6f30bac0"}
+  caller 0x6f3098d0
+  caller 0x6f310b70
+  caller 0x6f310f20
+## CALL procedure_callers {"procedure": "0x6f2ec6b0"}
+  caller 0x6f2c7060
+  caller 0x6f2cdf10
+  caller 0x6f2e3b40
+  caller 0x6f2e4580
+## CALL procedure_callers {"procedure": "0x6f30c180"}
+  caller 0x6f3119c0
+  caller 0x6f313040
+## CALL procedure_callers {"procedure": "0x6f2856d0"}
+  callers=[]
+# JOB e0338d raw=out-20261210083903-e0338d-final-adjudication-pfy5.json
+## CALL procedure_callers {"procedure": "0x6f2f7a40"}
+  caller 0x6f3098d0
+## CALL read_bytes {"address": "0x6f2bd99c", "length": 20}
+  unhandled tool shape (raw 保留全文)
+## CALL read_bytes {"address": "0x6f2d58b4", "length": 20}
+  unhandled tool shape (raw 保留全文)
+## CALL read_bytes {"address": "0x6f2d71a5", "length": 20}
+  unhandled tool shape (raw 保留全文)
+## CALL batch_decompile {"addresses": ["0x6f30f560", "0x6f28c700", "0x6f2a4200", "0x6f2b7560", "0x6f2bbe90", "0x6f2d0850", "0x6f2e3f10", "0x6f335320", "0x6f336dd0", "0x6f350110", "0x6f35c680"]}
+  0x6f30f560 status=ok pseudocode_chars=161 first='undefined4 FUN_6f30f560(void)'
+  0x6f28c700 status=ok pseudocode_chars=277 first='void FUN_6f28c700(void)'
+  0x6f2a4200 status=ok pseudocode_chars=679 first='undefined4 FUN_6f2a4200(void)'
+  0x6f2b7560 status=ok pseudocode_chars=13354 first='void FUN_6f2b7560(void)'
+  0x6f2bbe90 status=ok pseudocode_chars=7659 first="/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */"
+  0x6f2d0850 status=ok pseudocode_chars=2185 first="/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */"
+  0x6f2e3f10 status=ok pseudocode_chars=696 first="/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */"
+  0x6f335320 status=ok pseudocode_chars=609 first='void FUN_6f335320(void)'
+  0x6f336dd0 status=ok pseudocode_chars=1065 first='void FUN_6f336dd0(void)'
+  0x6f350110 status=ok pseudocode_chars=3308 first='void FUN_6f350110(void)'
+  0x6f35c680 status=ok pseudocode_chars=231 first='void FUN_6f35c680(undefined4 param_1)'
+  total=11 succeeded=11 failed=0
+# 计数 calls=31 err=0 files=out-20261210081801-e0338a-session-channel-bodies-c028.json,out-20261210082813-e0338b-gamestart-sites-m3qw.json,out-20261210083615-e0338c-7e-senders-g1-registry-0qwr.json,out-20261210083903-e0338d-final-adjudication-pfy5.json

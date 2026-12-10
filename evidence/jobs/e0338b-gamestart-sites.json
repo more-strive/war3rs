@@ -1,0 +1,30 @@
+{
+ "calls": [
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "7e 00 09 40",
+    "start": "0x6f001000",
+    "end": "0x6f9a0000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "6a 16",
+    "start": "0x6f280000",
+    "end": "0x6f370000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f1c2330" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f310900" }
+  }
+ ]
+}
