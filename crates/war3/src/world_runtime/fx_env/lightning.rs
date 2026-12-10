@@ -16,12 +16,25 @@
 //!   `pts[i] = A + d×i×inv + noise×(NoiseScale×len)`；`pts[0]=A`、`pts[n−1]=B`；
 //!   点积求和序 mulss×3＋addss×2＝(dx²+dy²)+dz²、结合序「先 A 加基向量、再原地逐分量加噪声」、
 //!   噪声幅度系数＝NS×len（EV3 A 节非对角向量 A=(10,20,30),B=(110,120,30) 逐位钉定）；
+//! - **E9c 病态输入（引擎侧定谳，FHRES-EV §A；`e0313m-fhres-ev-static.txt` §1／`…-emu.txt` V0–V5）**：
+//!   生成核对 ASL `[rec+0x18]` **无零守卫**（0x6f87a480 `divss` 前该偏移 cmp/test 站普查＝0）＋
+//!   截断助手 `FUN_6f7712e0` inf/NaN 支返 `EAX=0`（0x6f771475 `xor eax,eax`）⇒ `n=eax+1` 三类：
+//!   **A 类 n==1**（ASL=0／len 非有限／−1<len÷ASL<1，emu V1–V3）＝B 覆写 `pts[0]` 后中段环出口
+//!   `cmp i,(n−1)=0` 永不成立＝**无界环**（281 步 RNG 截停仍在环、每轮 3 RNG＋12B 点写越界推进）
+//!   ＝越界写推进域；**B 类 n≤0**（trunc≤−1，emu V4/V5）＝零释放 `[NULL]` 首存＋`pts[n−1]` 野写
+//!   （V4）／`12×count` 回绕巨请求双拒后填充环零写（V5）＝**崩溃域**；**C 类 n≥2**＝正常（emu V0）；
+//!   产品 `n<2 返 None`＝**显式口径非引擎复刻**（引擎三类病态无守卫直入崩溃域，无 None 等价物）；
 //! - **专用 RNG 槽 `0x6fbf16a0`**（≠ JASS 全局流 `[0x6fbc5fb0]`）：核与 E-0253 增补二·4 同式
 //!   （复用 [`TableRng`]）；**开局状态定谳 `{0,0}`**（FXENV-EV3 B 节：播种站 `FUN_6f019200`
 //!   `push 0; mov ecx,0x6fbf16a0; call FUN_6f1ae7e0`，经 CRT 初始化表 `0x6f9509c8` 注册静态执行，
 //!   `init(0)={0,0}`＝BSS 零态；EV2 T4 记录的 `{0xee721ed6, 0x34708874}`＝T3 单台跑完 18 步残留，
 //!   emu S 节复现勘误定谳）——产品默认 `from_state(0, 0)`，`seed_segment_rng`/`set_segment_rng_state`
-//!   保留显式覆盖口；
+//!   保留显式覆盖口；**六槽归属定谳（E12b；FHRES-EV §C／static §3/§3.1：逐槽 .text imm32 全扫＋
+//!   非 .text 全 0＋宿主 padding/序言定界＋一跳上游）**＝本槽闪电专用（恰 4 站复核）／`0x6fbe4044`
+//!   'SpRi'＝媒体·动画选序（`FUN_6f1a2f40`←0x6f18 声音媒体带；E-0306/E-0332）／`0x6fbe610c`
+//!   ＝音频域（pitch/选型/CUnit 域表驱动站＋GetTickCount 再播种 0x6f339e8e；E-0324/E-0280/E-0221）／
+//!   `0x6fbe3f74`＝随机数支撑库内部流／`0x6fbe3f94`＝实例渲染·特效带变差流／`0x6fbe6dc4`＝帧带流
+//!   ——六槽各态独立、互不共用；
 //! - **E9b 每帧体 `FUN_6f87b3b0(rec, dt)`**（FXENV-EV3 A 节全式）：
 //!   ① fmod 相位：`TexCoordScale==0 → [+0x7c]=0`（ucomiss 相等支）；否则 f32 和
 //!   `dt+phase`（addss 先行）→ cvtps2pd → CRT fmod（f64，保号可负无钳制，NaN 除数走 fmod 支）
@@ -204,7 +217,11 @@ pub struct LightningManager {
     /// 开局状态定谳 `{0, 0}`（FXENV-EV3 B 节：播种站 `FUN_6f019200` `init(0)`、
     /// CRT 初始化表 `0x6f9509c8` 注册＝BSS 零态；EV2 T4 的 `{0xee721ed6, 0x34708874}`
     /// 是 T3 单台 18 步残留，emu S 节勘误定谳）。`seed_segment_rng`/`set_segment_rng_state`
-    /// 保留显式覆盖口。不与 JASS 全局流/粒子/精灵选序共用（E-0328/EV3 B 引用普查）。
+    /// 保留显式覆盖口。**独立性＝六槽普查定谳（E12b；FHRES-EV §C／static §3/§3.1）**：不与
+    /// JASS 全局流 `[0x6fbc5fb0]` 共用，且六槽各态独立——本槽＝闪电专用流（恰 4 站）；同族
+    /// `0x6fbe4044` 'SpRi'＝媒体·动画选序（原「精灵选序」句所指槽；E-0306/E-0332）、`0x6fbe610c`
+    /// ＝音频域（含 GetTickCount 再播种）、`0x6fbe3f74`＝随机数支撑库内部流、`0x6fbe3f94`＝
+    /// 实例渲染·特效带变差流、`0x6fbe6dc4`＝帧带流（E-0328/EV3 B 引用普查）。
     pub segment_rng: Option<TableRng>,
     /// 审计轨迹：地面高查询序 `(x, y)`（验证先终点后起点）。
     pub ground_z_log: Vec<(f32, f32)>,
@@ -458,8 +475,24 @@ impl LightningManager {
     /// 原地三分量各自加（**结合序依契约 D 节文字、非向量**——T3 起点 A=(0,0,0)
     /// 分不出「先加基向量再原地加噪声」与「A 加（基向量加噪声）」）。
     ///
-    /// 病态输入（`avg_seg_len ≤ 0`／非有限 `len` 等）不加断言、不写猜测分支：
-    /// 仅当截断后 `n < 2`（仅病态可达）返 `None` 不产几何，引擎侧对应行为未取证。
+    /// **病态输入（E9c；引擎侧定谳＝FHRES-EV §A／static §1／emu V0–V5）**——引擎对 ASL
+    /// `[rec+0x18]` 无零守卫（0x6f87a480 `divss` 前守卫站 0），截断助手 inf/NaN 支返 `EAX=0`
+    /// （0x6f771475）⇒ `n=eax+1` 分三类边界：
+    /// - **A 类 `n==1`**（ASL=0 → len÷0＝±inf／`len` 非有限〔NaN·±inf〕／−1<len÷ASL<1；emu V1/V2/V3）
+    ///   ＝`pts[0]=A` 后 `pts[n−1]=pts[0]` 以 B 覆写首元素（负索引折回）、中段环出口
+    ///   `cmp i,(n−1)=0` 对自增 i 永不成立＝**无界环**（281 步 RNG 截停仍在环；每轮 3 RNG＋
+    ///   12B 点写 `array+12i` 前进＝**越界写推进域**，配额外 canary 变字实证）；
+    /// - **B 类 `n≤0`**（trunc≤−1；emu V4 `ASL=−1.4`／V5 `ASL=−1`）＝**崩溃域**：`n=0` 走 resize
+    ///   `FUN_6f0d3620` 零释放三清（array=NULL）→ `pts[0]` 首存 `[NULL]`（执行台零页映射＝落零页；
+    ///   真机零页不映射＝首存即崩）＋`pts[n−1]` 野写 `0xfffffff4` 崩 @0x6f87a500；`n<0` 走 grow
+    ///   助手 `12×count` 回绕巨请求（双拒：realloc+alloc）→ count 先写 → 填充环自 array=0 零写
+    ///   崩 @0x6f0d36ce；
+    /// - **C 类 `n≥2`**＝正常路径（emu V0 基线复钉：trunc=7／n=8／18 步 RNG／末态
+    ///   `{0xee721ed6, 0x34708874}`／`pts[0]=A`、`pts[7]=B`）。
+    ///
+    /// **产品保护面（显式口径，非引擎复刻）**：截断后 `n<2` 返 `None` 不产几何、不加断言、
+    /// 不写猜测分支——引擎三类病态**全部无守卫走向崩溃域、无 `None` 等价物**；本条只升注释，
+    /// 行为面（点数公式／RNG 步进／`n<2` 分支）零改动。
     pub fn geometry_core(rec: &LightningRecord, rng: &mut TableRng) -> Option<Vec<[f32; 3]>> {
         let d = [
             rec.end[0] - rec.start[0],
@@ -552,8 +585,9 @@ impl LightningManager {
     /// 混合环 i=1..n−1（点 0 锚定）：`rec[i]=rec[i]×0.75f+buf[i]×0.25f`（各自 mulss
     /// 先行、addss 合成，两步 f32）。
     ///
-    /// 病态输入（截断后 `n<2`，仅 ASL≤0/非有限 len 可达）：引擎行为未取证，不写猜测
-    /// 分支——①已推进，②③不动、脏位保持、返 `false`（消费注记二口径延续）。
+    /// 病态输入（截断后 `n<2`，仅 ASL≤0/非有限 len 可达）：引擎侧**无守卫**——`n==1` 入无界环
+    /// 越界写推进（V1–V3）、`n≤0` 入崩溃域（V4/V5），无 `None` 等价物（E9c；FHRES-EV §A／emu
+    /// V0–V5）⇒ 产品不写猜测分支——①已推进，②③不动、脏位保持、返 `false`（消费注记二口径延续）。
     /// `Duration`(+0x44) 无逐帧消费（EV3 A 节复核），本函数零触碰。
     fn advance_record(
         rec: &mut LightningRecord,
@@ -571,7 +605,7 @@ impl LightningManager {
         // ② 脏位门（0x6f87b3fc cmp [esi+0x48],0; je 0x6f87b55f）
         if rec.dirty {
             let Some(pts) = Self::geometry_core(rec, rng) else {
-                return false; // 病态输入：引擎行为未取证，余段不动（脏位保持）
+                return false; // 病态输入：引擎无守卫入崩溃域（E9c V1–V5），余段不动（脏位保持）
             };
             let n = pts.len();
             rec.points = pts;
@@ -600,7 +634,7 @@ impl LightningManager {
         // ③ 每帧无条件（0x6f87b55f..b638）：缓冲惰初始化门（产品首用即分配）→
         // 二次生成（0x6f87b5a1 push 0x6fbf16a8；同 RNG 流）→ 抖动混合环
         let Some(buf_pts) = Self::geometry_core(rec, rng) else {
-            return false; // 病态输入：同②不猜分支（净帧点数恒≥2，实际不可达）
+            return false; // 病态输入：同②不猜分支（引擎侧同入崩溃域，E9c；净帧点数恒≥2，实际不可达）
         };
         *blend_buffer = buf_pts;
         let n = rec.points.len();
