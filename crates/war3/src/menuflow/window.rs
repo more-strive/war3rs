@@ -1309,6 +1309,129 @@ fn vk_of_unrouted(code: KeyCode) -> u32 {
     h
 }
 
+/// 编辑框屏按下事件路由（屏 3 选项／屏 4 档案板／屏 8|11 LAN·聊天／屏 5|6|9|10|13|14
+/// 文件列表）：已证编辑键先于 `vk_of` 导航门分发，消费即止（返回 `true`）；未消费返回
+/// `false` 落回调用方导航尾（`vk_of`→`feed_face`）。多字符文本逐字全喂（consume-stop
+/// 语义落在单字投递，E-0244① sink 链）。
+///
+/// 键码域=`edit_engine_key_of`（E-0174 D7 键码门表在档落码单源）；字符域=宿主文本逐码位
+/// （E-0122b F5 case2 字符流形）；Ctrl/Alt 按住=字符域不放行（组合键不入编辑框）。
+/// 屏 4 臂=C-SP4-KB（E-0315 收口注记五）：ESC `0x200` 由本函数过滤、保留给弹窗关闭/屏
+/// 退回导航链（与屏 8|11 同形）。
+fn route_editbox_press(
+    menu: &mut MenuRuntime,
+    now: f64,
+    mods: &InputReadings,
+    code: KeyCode,
+    text: Option<&str>,
+) -> bool {
+    menu.rt.set_timer_clock(now);
+    match menu.rt.mgr.current {
+        Some(3) => {
+            if let Some(ek) = edit_engine_key_of(code) {
+                if menu.feed_options_key(ek) {
+                    return true;
+                }
+            }
+            if !mods.ctrl && !mods.alt {
+                if let Some(text) = text {
+                    let mut consumed = false;
+                    for ch in text.chars().filter(|c| !c.is_control()) {
+                        if menu.feed_options_char(ch) {
+                            consumed = true;
+                        }
+                    }
+                    if consumed {
+                        return true;
+                    }
+                }
+            }
+            false
+        }
+        Some(4) => {
+            // C-SP4-KB（E-0315 收口注记五）：屏 4 档案板 `NewProfileEditBox` 键入——
+            // `feed_profile_key`（槽 21 键表）／`feed_profile_char`（槽 20 插入形）为
+            // runtime.rs R128 备接口。ESC (0x200) 保留给弹窗关闭/屏退回导航链。
+            if let Some(ek) = edit_engine_key_of(code).filter(|&k| k != 0x200) {
+                if menu.feed_profile_key(ek) {
+                    return true;
+                }
+            }
+            if !mods.ctrl && !mods.alt {
+                if let Some(text) = text {
+                    let mut consumed = false;
+                    for ch in text.chars().filter(|c| !c.is_control()) {
+                        if menu.feed_profile_char(ch) {
+                            consumed = true;
+                        }
+                    }
+                    if consumed {
+                        return true;
+                    }
+                }
+            }
+            false
+        }
+        Some(8 | 11) => {
+            // E-0325 C2/C5：LMJoin (8) PlayerNameEditBox 与 GameChatroom (11) ChatEditBox 键入。
+            // ESC (0x200) 保留给下方弹窗关闭 / 屏退回导航链。
+            if let Some(ek) = edit_engine_key_of(code).filter(|&k| k != 0x200) {
+                if menu.feed_lan_key(ek) {
+                    return true;
+                }
+            }
+            if !mods.ctrl && !mods.alt {
+                if let Some(text) = text {
+                    let mut consumed = false;
+                    for ch in text.chars().filter(|c| !c.is_control()) {
+                        if menu.feed_lan_char(ch) {
+                            consumed = true;
+                        }
+                    }
+                    if consumed {
+                        return true;
+                    }
+                }
+            }
+            false
+        }
+        Some(5 | 6 | 9 | 10 | 13 | 14) => {
+            // E-0317/E-0320/E-0325：单人/局域网文件列表屏 Backspace → CMapList::vt[3] 目录上行。
+            if code == KeyCode::Backspace {
+                return menu.feed_skirmish_key(0x202);
+            }
+            false
+        }
+        _ => false,
+    }
+}
+
+/// IME 提交文本路由：沿用现有字符域（逐码位过滤控制字符），扩 `Some(4)`（C-SP4-KB；
+/// E-0244③ `0x40060068` 槽 24 OS 泵/IME 域→槽 20 OnChar 形）；无 Ctrl/Alt 门（提交文本
+/// 已过组合域，与屏 3/8|11 既有 IME 臂同形）。
+fn route_ime_commit(menu: &mut MenuRuntime, now: f64, text: &str) {
+    menu.rt.set_timer_clock(now);
+    match menu.rt.mgr.current {
+        Some(3) => {
+            for ch in text.chars().filter(|c| !c.is_control()) {
+                let _ = menu.feed_options_char(ch);
+            }
+        }
+        Some(4) => {
+            // C-SP4-KB：屏 4 档案板 IME 提交＝case2 字符流形逐字（槽 20）。
+            for ch in text.chars().filter(|c| !c.is_control()) {
+                let _ = menu.feed_profile_char(ch);
+            }
+        }
+        Some(8 | 11) => {
+            for ch in text.chars().filter(|c| !c.is_control()) {
+                let _ = menu.feed_lan_char(ch);
+            }
+        }
+        _ => {}
+    }
+}
+
 impl ApplicationHandler for MenuApp {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.gfx.is_some() {
@@ -1446,56 +1569,17 @@ impl ApplicationHandler for MenuApp {
                 }
                 if event.state == ElementState::Pressed {
                     let now = self.wall_clock_secs();
-                    self.menu.rt.set_timer_clock(now);
                     // 编辑框与文件列表目录上行键必须先于 `vk_of` 导航门分发，
                     // 否则字母/数字/Backspace/方向键会被 `vk_of` 拦截丢弃。
-                    if self.menu.rt.mgr.current == Some(3) {
-                        if let Some(ek) = edit_engine_key_of(code) {
-                            if self.menu.feed_options_key(ek) {
-                                return;
-                            }
-                        }
-                        if !self.mods.ctrl && !self.mods.alt {
-                            if let Some(text) = event.text.as_deref() {
-                                let mut consumed = false;
-                                for ch in text.chars().filter(|c| !c.is_control()) {
-                                    if self.menu.feed_options_char(ch) {
-                                        consumed = true;
-                                    }
-                                }
-                                if consumed {
-                                    return;
-                                }
-                            }
-                        }
-                    } else if matches!(self.menu.rt.mgr.current, Some(8 | 11)) {
-                        // E-0325 C2/C5：LMJoin (8) PlayerNameEditBox 与 GameChatroom (11) ChatEditBox 键入。
-                        // ESC (0x200) 保留给下方弹窗关闭 / 屏退回导航链。
-                        if let Some(ek) = edit_engine_key_of(code).filter(|&k| k != 0x200) {
-                            if self.menu.feed_lan_key(ek) {
-                                return;
-                            }
-                        }
-                        if !self.mods.ctrl && !self.mods.alt {
-                            if let Some(text) = event.text.as_deref() {
-                                let mut consumed = false;
-                                for ch in text.chars().filter(|c| !c.is_control()) {
-                                    if self.menu.feed_lan_char(ch) {
-                                        consumed = true;
-                                    }
-                                }
-                                if consumed {
-                                    return;
-                                }
-                            }
-                        }
-                    } else if matches!(self.menu.rt.mgr.current, Some(5 | 6 | 9 | 10 | 13 | 14))
-                        && code == KeyCode::Backspace
-                    {
-                        // E-0317/E-0320/E-0325：单人/局域网文件列表屏 Backspace → CMapList::vt[3] 目录上行。
-                        if self.menu.feed_skirmish_key(0x202) {
-                            return;
-                        }
+                    // 消费即止；未消费落回下方导航尾（`vk_of`→`feed_face`）。
+                    if route_editbox_press(
+                        &mut self.menu,
+                        now,
+                        &self.mods,
+                        code,
+                        event.text.as_deref(),
+                    ) {
+                        return;
                     }
                 }
                 let Some(vk) = vk_of(code) else {
@@ -1519,20 +1603,7 @@ impl ApplicationHandler for MenuApp {
             }
             WindowEvent::Ime(winit::event::Ime::Commit(text)) => {
                 let now = self.wall_clock_secs();
-                self.menu.rt.set_timer_clock(now);
-                match self.menu.rt.mgr.current {
-                    Some(3) => {
-                        for ch in text.chars().filter(|c| !c.is_control()) {
-                            let _ = self.menu.feed_options_char(ch);
-                        }
-                    }
-                    Some(8 | 11) => {
-                        for ch in text.chars().filter(|c| !c.is_control()) {
-                            let _ = self.menu.feed_lan_char(ch);
-                        }
-                    }
-                    _ => {}
-                }
+                route_ime_commit(&mut self.menu, now, &text);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 // 物理像素=客户域（缺省 800×600、随拉伸=resized_host 更新后的
@@ -1718,5 +1789,255 @@ mod tests {
             "屏域外的当前屏值同样有屏即画（写方与屏号无关）"
         );
         assert!(!model_bg_layers_visible(None), "无当前屏不画");
+    }
+
+    // ── 屏 4 `NewProfileEditBox` 窗口键入路由（SP4KB-W，C-SP4-KB；2026-12-10 R161）──
+    // 驱动面＝`route_editbox_press`/`route_ime_commit`（window.rs 事件臂逐字委托的同一
+    // 函数体＝Some(4) 分派真覆盖），非直调 runtime 接口；入场与聚焦走真实点击
+    // （`mouse::feed_button`），助手生态与 runtime.rs sp4 形同源（E-0315 消费注记七）。
+
+    const SP4WIN_TEST_CORPUS: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/WarcraftIIIFrozenThrone"
+    );
+
+    fn sp4win_corpus_ready() -> bool {
+        std::path::Path::new(SP4WIN_TEST_CORPUS)
+            .join("War3.mpq")
+            .is_file()
+    }
+
+    fn sp4win_assemble() -> MenuRuntime {
+        let cfg = crate::menuflow::MenuConfig {
+            datadir: Some(SP4WIN_TEST_CORPUS.to_string()),
+            prefs_store: crate::menuflow::PrefsStoreKind::Memory,
+            boot_screen: Some(2),
+            ..Default::default()
+        };
+        crate::menuflow::assemble::assemble(&cfg).expect("assemble")
+    }
+
+    fn sp4win_click(m: &mut MenuRuntime, x: i32, y: i32) {
+        crate::menuflow::mouse::feed_button(
+            m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            true,
+            x,
+            y,
+        );
+        crate::menuflow::mouse::feed_button(
+            m,
+            crate::game_input::source::InputOrigin::Host,
+            1,
+            false,
+            x,
+            y,
+        );
+    }
+
+    /// 屏 2 点 `SinglePlayerButton` 走真实入场（延迟切换经泵；sp4_enter 同形）。
+    fn sp4win_enter_screen4(m: &mut MenuRuntime) {
+        let slot2 = m.slots[2].as_ref().expect("screen 2 slot");
+        let rects2 = crate::render::frameui::layout_px_rects(
+            &m.rt.mgr.arena,
+            &slot2.tree,
+            slot2.root,
+            m.host,
+            crate::menuflow::runtime::ui_scale_of(&m.host),
+        );
+        let (cx, cy) = rects2
+            .iter()
+            .rev()
+            .find(|(fid, _)| {
+                m.rt.mgr.arena.body(*fid).fdf_name.as_deref() == Some("SinglePlayerButton")
+            })
+            .map(|(_, r)| (((r[0] + r[2]) * 0.5) as i32, ((r[1] + r[3]) * 0.5) as i32))
+            .expect("SinglePlayerButton rect");
+        sp4win_click(m, cx, cy);
+        for step in 0..80u32 {
+            if m.rt.mgr.current == Some(4) {
+                break;
+            }
+            m.pump_case_timers(0.25 * (step as f64 + 1.0));
+        }
+        assert_eq!(m.rt.mgr.current, Some(4), "should enter screen 4");
+        m.refresh();
+    }
+
+    /// 屏 4 布局矩形（`layout_px_rects_with_widgets` 真测叠层＝refresh/命中同一求解面，
+    /// E-0315 消费注记七 C1 自适应族前提）。
+    fn sp4win_rect(m: &MenuRuntime, name: &str) -> Option<[f32; 4]> {
+        let slot = m.slots[4].as_ref().expect("screen 4 slot");
+        #[cfg(feature = "fontraster")]
+        let ov = crate::render::WidgetRenderOverlay::adaptive(
+            m.text_measurer.as_ref().map(|mm| mm.handle().0),
+        );
+        #[cfg(not(feature = "fontraster"))]
+        let ov = crate::render::WidgetRenderOverlay::adaptive(None);
+        crate::render::frameui::layout_px_rects_with_widgets(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            m.ui_scale(),
+            &ov,
+        )
+        .iter()
+        .rev()
+        .find(|(fid, _)| m.rt.mgr.arena.body(*fid).fdf_name.as_deref() == Some(name))
+        .map(|(_, r)| *r)
+    }
+
+    fn sp4win_edit(m: &MenuRuntime) -> &crate::glue::widgets::EditBoxState {
+        &m.sp_profile.as_ref().expect("sp_profile").edit
+    }
+
+    fn sp4win_press(
+        m: &mut MenuRuntime,
+        code: winit::keyboard::KeyCode,
+        text: Option<&str>,
+    ) -> bool {
+        route_editbox_press(m, 0.0, &InputReadings::default(), code, text)
+    }
+
+    /// T1/T2/T3/T4/T5/T6：屏 4 分派面向量组——字符逐字入框、槽 21 编辑键、
+    /// Enter 0x201 登记读数、IME 逐字、Ctrl 门、失焦门、模态弹窗门。
+    #[test]
+    fn sp4win_screen4_keyboard_routes_typing_edit_keys_gates() {
+        if !sp4win_corpus_ready() {
+            println!("SKIP sp4win_screen4: corpus missing");
+            return;
+        }
+        use winit::keyboard::KeyCode;
+        let mut m = sp4win_assemble();
+        assert_eq!(m.rt.mgr.current, Some(2));
+        sp4win_enter_screen4(&mut m);
+
+        // T5a 未聚焦：字符不入框（handle_char 未聚焦门），路由不消费。
+        assert!(
+            !sp4win_press(&mut m, KeyCode::KeyA, Some("a")),
+            "未聚焦字符不消费"
+        );
+        assert_eq!(sp4win_edit(&m).text, "", "未聚焦零写入");
+
+        // T1 点击编辑框获焦 → 字符域逐字入框。
+        let r = sp4win_rect(&m, "NewProfileEditBox").expect("NewProfileEditBox 帧在场");
+        let (cx, cy) = ((r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5);
+        sp4win_click(&mut m, cx as i32, cy as i32);
+        assert!(sp4win_edit(&m).focused, "框内按下＝获焦（E-0315 事实⑤）");
+        for ch in "Hero".chars() {
+            assert!(
+                sp4win_press(&mut m, KeyCode::KeyH, Some(&ch.to_string())),
+                "字符 {ch} 应消费"
+            );
+        }
+        assert_eq!(sp4win_edit(&m).text, "Hero", "T1 字符逐字入框");
+
+        // T2 编辑键（CEditBox 槽 21 键表）经路由消费即止。
+        assert!(sp4win_press(&mut m, KeyCode::Backspace, None), "退格 0x202");
+        assert_eq!(sp4win_edit(&m).text, "Her");
+        assert!(sp4win_press(&mut m, KeyCode::ArrowLeft, None), "← 0x204");
+        assert_eq!(sp4win_edit(&m).cursor, 2, "左移一字符");
+        assert!(sp4win_press(&mut m, KeyCode::ArrowRight, None), "→ 0x206");
+        assert_eq!(sp4win_edit(&m).cursor, 3, "右移还原");
+        assert!(sp4win_press(&mut m, KeyCode::Home, None), "Home 0x20a");
+        assert_eq!(sp4win_edit(&m).cursor, 0, "到首");
+        assert!(sp4win_press(&mut m, KeyCode::ArrowRight, None), "→");
+        assert!(sp4win_press(&mut m, KeyCode::Delete, None), "Delete 0x209");
+        assert_eq!(sp4win_edit(&m).text, "Hr", "删 'e'（cursor 前向删）");
+        assert_eq!(sp4win_edit(&m).cursor, 1, "删后 cursor 不动");
+        assert!(sp4win_press(&mut m, KeyCode::End, None), "End 0x20b");
+        assert_eq!(sp4win_edit(&m).cursor, 2, "到尾");
+        assert!(
+            !sp4win_press(&mut m, KeyCode::Delete, None),
+            "cursor==len 时 Delete 零消费（delete() 空前向门）"
+        );
+
+        // T3 Enter＝0x201 登记读数（不派发 case——sp_profile 未决①口径），屏号不变。
+        assert!(
+            sp4win_press(&mut m, KeyCode::Enter, Some("\r")),
+            "Enter 消费"
+        );
+        assert_eq!(
+            m.sp_profile.as_ref().unwrap().last_enter_engine_key,
+            Some(0x201),
+            "0x201 登记读数"
+        );
+        assert_eq!(m.rt.mgr.current, Some(4), "Enter 不切屏（未决①不派发）");
+
+        // T4 IME 提交（Some(4) 臂逐字；控制字符滤除形与屏 3/8|11 同）。
+        route_ime_commit(&mut m, 0.0, "雷\u{0}神");
+        assert_eq!(sp4win_edit(&m).text, "Hr雷神", "IME 逐字入框");
+
+        // Ctrl 按住＝字符域不放行（字母无编辑键→落导航→unrouted 面）。
+        let mut ctrl_mods = InputReadings::default();
+        ctrl_mods.ctrl = true;
+        assert!(
+            !route_editbox_press(&mut m, 0.0, &ctrl_mods, KeyCode::KeyA, Some("a")),
+            "Ctrl 按住字符域不放行"
+        );
+        assert_eq!(sp4win_edit(&m).text, "Hr雷神", "Ctrl 输入零写入");
+
+        // T5b 框外点击失焦（mouse.rs Some(4) 臂：框外按下=先失焦）后输入不消费。
+        sp4win_click(&mut m, 8, 8);
+        assert!(!sp4win_edit(&m).focused, "框外按下＝失焦");
+        assert!(
+            !sp4win_press(&mut m, KeyCode::KeyA, Some("a")),
+            "失焦不消费"
+        );
+        assert_eq!(sp4win_edit(&m).text, "Hr雷神", "失焦输入零写入");
+
+        // T6 模态弹窗不消费（dialog_visible 门经路由面命中；menuflow.rs 同形开窗）。
+        crate::menuflow::mouse::show_war3_dialog(&mut m, 1, "sp4win-modal", 5, None);
+        assert!(crate::menuflow::mouse::dialog_blocks(&m), "弹窗在场");
+        assert!(
+            !sp4win_press(&mut m, KeyCode::KeyA, Some("a")),
+            "模态字符不消费"
+        );
+        assert!(
+            !sp4win_press(&mut m, KeyCode::Backspace, None),
+            "模态编辑键不消费"
+        );
+        assert_eq!(sp4win_edit(&m).text, "Hr雷神", "模态输入零写入");
+    }
+
+    /// T7：聚焦态 ESC 不被屏 4 臂吞（0x200 过滤＝C-SP4-KB 调用方保留），落既有导航尾
+    /// （`vk_of`→`key_face`→`feed_face`）退回原导航屏。
+    #[test]
+    fn sp4win_screen4_escape_not_consumed_returns_to_navigation() {
+        if !sp4win_corpus_ready() {
+            println!("SKIP sp4win_screen4: corpus missing");
+            return;
+        }
+        use winit::keyboard::KeyCode;
+        let mut m = sp4win_assemble();
+        sp4win_enter_screen4(&mut m);
+        let r = sp4win_rect(&m, "NewProfileEditBox").expect("NewProfileEditBox 帧在场");
+        sp4win_click(
+            &mut m,
+            ((r[0] + r[2]) * 0.5) as i32,
+            ((r[1] + r[3]) * 0.5) as i32,
+        );
+        assert!(sp4win_edit(&m).focused, "聚焦态按 ESC");
+
+        assert!(
+            !sp4win_press(&mut m, KeyCode::Escape, Some("\u{1b}")),
+            "ESC 0x200 被路由过滤＝不消费"
+        );
+        assert_eq!(sp4win_edit(&m).text, "", "ESC 不改变正文");
+
+        // 导航尾＝window.rs 事件臂既有后段逐字（vk_of→key_face→feed_face）。
+        let vk = vk_of(KeyCode::Escape).expect("ESC in vk_of");
+        assert_eq!(vk, 0x1B, "E-0174 键码门：Escape→0x1B");
+        let face = evtrt::key_face(vk);
+        m.feed_face(face, &InputReadings::default());
+        for step in 0..80u32 {
+            if m.rt.mgr.current != Some(4) {
+                break;
+            }
+            m.pump_case_timers(0.25 * (step as f64 + 1.0));
+        }
+        assert_eq!(m.rt.mgr.current, Some(2), "ESC 退回原导航（屏 4→2）");
     }
 }
