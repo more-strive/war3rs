@@ -1,0 +1,172 @@
+# e0325j-refocus-defocus-ev.txt -- MENU-EV14 改派查找对＋CSlashChatBox 虚表＋9d88/9d94 站定性＋TabFocusDefault 死旗定谳（E-0325 增补八）
+  # 生成：evidence/parsers/probe_e0325j_refocus_defocus_ev.py（确定性输出，零时间戳）
+  [PASS] Game.dll sha256 基线 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 映像基址 | 0x6f000000
+  [PASS] A1 FUN_6f099d50 体界=int3 串 0x6f099df8 | 0x6f099df8
+  [PASS] A1 FUN_6f099cb0 体界=int3 串 0x6f099d44 | 0x6f099d44
+  [PASS] A2a 9d50 门=[0x6fb66344] 非正即退（atexit 容器标记） | [('mov', 'eax, dword ptr [0x6fb66344]'), ('test', 'eax, eax'), ('jle', '0x6f099df5')]
+  [PASS] A2b 9cb0 同门
+  [PASS] A2c 9d50 desc=[[0x6fb66340]][0]；esi=&候选帧+0x3c | [('mov', 'eax, dword ptr [0x6fb66340]'), ('push', 'esi'), ('lea', 'esi, [ecx + 0x3c]')]
+  [PASS] A2d S2=desc[+4]（cmovle ≤0 取 0）
+  [PASS] A2e slot 两臂：esi≠0→[S2+8]+esi
+  [PASS] A2f esi==0→槽 edx+0xc（9d50 同构 0x6f099d7d→edx+0xc）
+  [PASS] A3a entry[+4]==0→未入环 ret 0（9cb0；9d50 同构 0x6f099d80/84）
+  [PASS] A4a 9cb0 主体=[X+8] 帧，谓词=（帧+0xb0&3)==0→je 即返该帧（0x6f099d3f pop/ret） | [('mov', 'eax, dword ptr [ecx + 8]'), ('test', 'byte ptr [eax + 0xb0], 3'), ('je', '0x6f099d3f')]
+  [PASS] A4b 9d50 首臂同构（0x6f099df3 pop/ret）
+  [PASS] A4c 9cb0 第二臂头=[S2+0x10]（≤0 ret 0）
+  [PASS] A4d 9cb0 终止=回起点（cmp ecx,esi→ret 0）
+  [PASS] A4e 9d50 第二臂同构（0x6f099dd0）
+  [PASS] A4f 双体尾=ret 0 支 0x6f099df1/0x6f099d3d
+  [PASS] A5a FUN_6f099d50 callers 恰 2（双击体＋槽43） | ['0x6f09bdc6', '0x6f0bef0c']
+  [PASS] A5b FUN_6f099cb0 callers 恰 2 | ['0x6f09bdcd', '0x6f0bef13']
+  [PASS] A6a 双击体头：esi=[9d98] 焦点；零→FUN_6f099a70 环首走查支
+  [PASS] A6b [ebp+8]≠0→9d50／==0→9cb0（0x6f09bdcd） | [('mov', 'ecx, esi'), ('je', '0x6f09bdcd'), ('call', '0x6f099d50'), ('jmp', '0x6f09bdd2')]
+  [PASS] A6c 查得非零→FUN_6f09cca0(查得,1,[ebp+8],0)（0x6f09bddf）
+  [PASS] A6d 查得零→FUN_6f09cca0(焦点,0,0,0) 清焦（0x6f09bdf4）
+  [PASS] A6e 焦点零支=FUN_6f099a70 环首走查（同谓词）→cca0(查得,1,0,0)（0x6f09be14）
+  [PASS] A7a FUN_6f099a70 同谓词站 0x6f099a95（desc[+0x10]≤0 即退）
+  [PASS] A7b 命中测试 FUN_6f0996e0 同谓词站 0x6f099710（≠0 跳出 0x6f09985a）
+  [PASS] A8a 动态初始化 0x6f002bd0：[0x6fb66344]=~&[0x6fb66340]＋_onexit(0x6f943aa0)（0x6f77121f） | [('mov', 'eax, 0x6fb66340'), ('not', 'eax'), ('push', '0x6f943aa0'), ('mov', 'dword ptr [0x6fb66344], eax'), ('call', '0x6f77121f')]
+  [PASS] A8b 析构 0x6f943aa0 头＝FUN_6f09da10(0x6fb6633c) 自链摘除
+  [PASS] A8b' 析构尾＝[0x6fb66340]/[0x6fb66344] 清零（0x6f943adc/0x6f943ae6）
+  [PASS] A8c 全局环容器类 RTTI＝TSHashTable<USHORTCUTREGNODE,HASHKEY_NONE>（vt 0x6f95a5a4） | .?AV?$TSHashTable@USHORTCUTREGNODE@@VHASHKEY_NONE@@@@
+  [PASS] A8d 节点/槽初始化 FUN_6f09a4c0：[+4]=自指、[+8]=~自指（空表标记）
+  [PASS] A8e FUN_6f09b330＝环侧表查找（arg=id 槽；[base+id+4] cmovle→0）
+  [PASS] A9a 勘正候选：查找对体内零 FUN_6f0bd520/锚点装配引用（沿留1 原 FRAMENODE 聚合域读法不获支持）
+  [PASS] A9b FRAMENODE RTTI＝.?AUFRAMENODE@CLayoutFrame@@（vt 0x6f95cb4c，E-0061 命名对合） | .?AUFRAMENODE@CLayoutFrame@@
+  沿留（运行期域）：环基值 [S2+8] 实值与槽表展布、FUN_6f09d040 reorder（node[+0xc]=Tab 序号、尾 FUN_6f09c8c0 重排）、FUN_6f09cd80 环首搬移、bf80 上下文拆除环重建——机制面已转录，运行期形态沿留不领。
+  [PASS] B1 虚表 6f95bcbc RTTI＝.?AVCEditBox@@ | .?AVCEditBox@@
+  [PASS] B1 虚表 6f9760f4 RTTI＝.?AVCGlueEditBoxWar3@@ | .?AVCGlueEditBoxWar3@@
+  [PASS] B1 虚表 6f977278 RTTI＝.?AVCSlashChatBox@@ | .?AVCSlashChatBox@@
+  [PASS] B1 虚表 6f97e1f4 RTTI＝.?AVCBattleNetChatEditBox@@ | .?AVCBattleNetChatEditBox@@
+  [PASS] B1 虚表 6f98fb7c RTTI＝.?AVCChatEditBox@@ | .?AVCChatEditBox@@
+  [PASS] B2 ★CSlashChatBox 虚表＝0x6f977278（增补七三候选 0x6f977278/0x6f97e1f4/0x6f98fb7c 销案：后两者＝CBattleNetChatEditBox/CChatEditBox）
+  [PASS] B3 CSlashChatBox 槽14/43/21＝编辑框族共享覆写 0x6f0afa70/0x6f0afb20/0x6f0af7b0（K14b/c 同形） | 0x6f0afa70
+  [PASS] C1 9d88 .text 站清单 12 站复验（事实㉕5 同值） | ['0x6f09904e', '0x6f09905d', '0x6f099981', '0x6f099b20', '0x6f099b5a', '0x6f099b8b', '0x6f09be96', '0x6f09bf1a', '0x6f09bf2e', '0x6f09c9f5', '0x6f09ca08', '0x6f09ca3a']
+  [PASS] C2 9d94 .text 站清单 8 站复验 | ['0x6f09909f', '0x6f0990b1', '0x6f099b19', '0x6f099b53', '0x6f099b84', '0x6f09cee5', '0x6f09cefb', '0x6f09cf1a']
+  [PASS] C3 站 6f09904e ∈ [6f098f50,6f099141) R＝拆除体 cmp esi,[9d88]（vt+0x74 失通知前置）
+  [PASS] C3 站 6f09905d ∈ [6f098f50,6f099141) W＝拆除体 mov [9d88],0（站 0x6f09905b）
+  [PASS] C3 站 6f09909f ∈ [6f098f50,6f099141) R＝拆除体 cmp esi,[9d94]（vt+0xa0 失通知前置）
+  [PASS] C3 站 6f0990b1 ∈ [6f098f50,6f099141) W＝拆除体 mov [9d94],0（站 0x6f0990af）
+  [PASS] C3 站 6f099981 ∈ [6f099980,6f099986) R＝纯 getter FUN_6f099980=mov eax,[9d88];ret（E-0244 鼠标链）
+  [PASS] C3 站 6f099b19 ∈ [6f099b00,6f099b28) R＝getter 变体 9d94 支（cmovne 取 9d94）
+  [PASS] C3 站 6f099b20 ∈ [6f099b00,6f099b28) R＝getter 变体 FUN_6f099b00（9d7c>9d98>cmovne 9d94/9d88，无模态哈希）
+  [PASS] C3 站 6f099b53 ∈ [6f099b30,6f099b65) R＝键码查找 9d94 支
+  [PASS] C3 站 6f099b5a ∈ [6f099b30,6f099b65) R＝键码查找 FUN_6f099b30 兜底（E-0325 增补七 K2）
+  [PASS] C3 站 6f099b84 ∈ [6f099b70,6f099b93) R＝getter 9d94 支
+  [PASS] C3 站 6f099b8b ∈ [6f099b70,6f099b93) R＝当前对象 getter FUN_6f099b70 兜底（K1）
+  [PASS] C3 站 6f09be96 ∈ [6f09be30,6f09bf7b) R＝泵体读1：FUN_6f098c20(9d88,&out) 位置查询（站 0x6f09beb5）
+  [PASS] C3 站 6f09bf1a ∈ [6f09be30,6f09bf7b) R＝泵体读2：槽9 渲染 call [vt+0x24]（站 0x6f09bf29）
+  [PASS] C3 站 6f09bf2e ∈ [6f09be30,6f09bf7b) R＝泵体读3：FUN_6f0996e0(0x6fb66308) 接管者查询（站 0x6f09bf3b）
+  [PASS] C3 站 6f09c9f5 ∈ [6f09c9f0,6f09ca23) R＝setter FUN_6f09c9f0 cmp [9d88],esi（同件即退）
+  [PASS] C3 站 6f09ca08 ∈ [6f09c9f0,6f09ca23) W＝setter 写站 mov [9d88],esi（站 0x6f09ca06；旧 vt+0x74@0x6f09ca03/新 vt+0x70@0x6f09ca14；尾 [0x6fbb9e18]=0@0x6f09ca17）
+  [PASS] C3 站 6f09ca3a ∈ [6f09ca30,6f09ca4d) R＝wrapper FUN_6f09ca30：arg1==0→旧值自清（cmove）→FUN_6f09c9f0
+  [PASS] C3 站 6f09cee5 ∈ [6f09cee0,6f09cf10) R＝setter FUN_6f09cee0 cmp [9d94],esi
+  [PASS] C3 站 6f09cefb ∈ [6f09cee0,6f09cf10) W＝setter 写站 mov [9d94],esi（站 0x6f09cef9；旧 vt+0xa0@0x6f09cef3/新尾跳 vt+0x9c@0x6f09cf08）
+  [PASS] C3 站 6f09cf1a ∈ [6f09cf10,6f09cf2d) R＝wrapper FUN_6f09cf10：arg1==0→旧值自清→FUN_6f09cee0
+  [PASS] C4a 拆除体：==[9d88] 才 vt+0x74（站 0x6f099058）＋mov [9d88],0
+  [PASS] C4b 拆除体 9d8c 接管者清除对（vt+0x8c，站 0x6f099071）
+  [PASS] C4c 拆除体 9d90 活动控件清除对（vt+0x94，站 0x6f09908d）
+  [PASS] C4d 拆除体 9d94 失通知 vt+0xa0（站 0x6f0990a9）
+  [PASS] C4e 拆除体焦点槽条件清：[9d98]==esi→0（站 0x6f099116 mov [9d98],eax）
+  [PASS] C4f 拆除体 +0xb0 bit4→FUN_6f09bf80 上下文拆除（站 0x6f099128）＋and 清 bit4（0x6f09912d）
+  [PASS] C5a 9d88 setter 新件 vt+0x70 得通知＋[0x6fbb9e18]=0
+  [PASS] C5b 9d94 setter 新件尾跳 vt+0x9c
+  [PASS] C5c 泵体 FUN_6f09be30 头门 [0x6fb662e4]==0 即退（0x6f09be34）
+  语义定谳：9d88=活动控件（鼠标链当前对象；vt+0x70/0x74 活动通知对；E-0244 鼠标三级优先9d80>9d8c>9d90 之外的键盘链兜底段 9d7c>9d98>9d94>9d88 中 9d88 居末）；9d94=第二活动域（vt+0x9c/0xa0 通知对）。两者均被 FUN_6f098f50 拆除体清零、被 FUN_6f09c9f0/6f09cee0 setter 维护、被键盘兜底链读取（E-0325 增补七 K1/K2、E-0315 收口注记五）。
+  [PASS] D1a SetAllPoints→def+0x80=1（臂头 0x6f073f12）
+  [PASS] D1b TabFocusPush→def+0xb4=1（臂头 0x6f073f21）
+  [PASS] D1c TabFocusDefault→def+0xa0=1（臂头 0x6f073f30）
+  [PASS] D1d TabFocusCurrent→def+0xa4=1（臂头 0x6f073f3f）
+  [PASS] D1e DecorateFileNames→def+0x54=1（臂头 0x6f073f4e）
+  [PASS] D2a def+0xa0 施加/解析带站全枚举恰 8（写1=0x6f073f33/0x6f075ca0；写0=0x6f039e0b/0x6f06f87e；读=导出体 0x6f06f141〔FUN_6f06efe0 FDF 文本回写〕＋★apply 尾 0x6f092b13；vt 调用 2） | [(1862508043, 'mov dword ptr [esi + 0xa0], 0'), (1862725953, 'cmp dword ptr [edi + 0xa0], 0'), (1862727806, 'mov dword ptr [edi + 0xa0], 0'), (1862745907, 'mov dword ptr [eax + 0xa0], 1'), (1862753440, 'mov dword ptr [ecx + 0xa0], 1'), (1862871827, 'cmp dword ptr [esi + 0xa0], 0'), (1862897833, 'call dword ptr [eax + 0xa0]'), (1862913779, 'call dword ptr [eax + 0xa0]')]
+  [PASS] D2b def+0xa4 施加/解析带站全枚举恰 7（同构） | [(1862508053, 'mov dword ptr [esi + 0xa4], 0'), (1862725986, 'cmp dword ptr [edi + 0xa4], 0'), (1862727816, 'mov dword ptr [edi + 0xa4], 0'), (1862745922, 'mov dword ptr [eax + 0xa4], 1'), (1862753392, 'mov dword ptr [ecx + 0xa4], 1'), (1862871843, 'cmp dword ptr [esi + 0xa4], 0'), (1862912626, 'call dword ptr [eax + 0xa4]')]
+  [PASS] D2c frame-apply 主体 FUN_6f092a90 体界 [0x6f092a90,0x6f092c45) | 0x6f092c45
+  [PASS] D2d FUN_6f092a90 callers 恰 7（apply 派发族） | ['0x6f092e96', '0x6f092f82', '0x6f093c25', '0x6f094237', '0x6f094415', '0x6f09452d', '0x6f094971']
+  [PASS] D2e ★TabFocusPush（def+0xb4）→apply 头 FUN_6f0998e0＝装键盘焦点上下文（E-0061 闭环；站 0x6f092aa9）
+  [PASS] D2f ★apply 尾：TabFocusDefault≠0→FUN_6f09cd80(帧)＝焦点环环首搬移（0x6f092b1e）；TabFocusCurrent≠0→FUN_6f09cca0(帧,1,0,0)（0x6f092b34）＝实例化即焦点 | [('cmp', 'dword ptr [esi + 0xa0], 0'), ('je', '0x6f092b23'), ('mov', 'ecx, edi'), ('call', '0x6f09cd80'), ('cmp', 'dword ptr [esi + 0xa4], 0'), ('je', '0x6f092b39'), ('push', '0')]
+  [PASS] D2g ★真初始激活写站链＝FUN_6f09cca0 试接过门写 [9d98]（0x6f09cce7）——FDF TabFocusCurrent 通道
+  [PASS] D2h FUN_6f09cd80（环首搬移）callers 恰 3（apply TabFocusDefault 臂＋屏带 2） | ['0x6f092b1e', '0x6f2bfbea', '0x6f38ced0']
+  [PASS] D3a [..+0x1e8]/[..+0x1ec] 置非零 imm 写站全枚举（13 站）；def 机器带内仅 FUN_6f084f50 对（其余 9+2 站宿主全在屏类 0x6f26..0x6f2d 与网络带 0x6f85/0x6f86/0x6f47＝他类对象域）；def+0x1e8/0x1ec（FDF def 域）零置非零站⇒apply[10] 尾段门恒闭 | nz1e8=['0x6f084f95', '0x6f26eeaa', '0x6f28be44', '0x6f28cfb6', '0x6f28d04b', '0x6f2987a6', '0x6f29b9fd', '0x6f2d91b5', '0x6f8580ac', '0x6f86c7e8'] nz1ec=['0x6f084f8b', '0x6f29f43a', '0x6f474c8b']
+  [PASS] D3a' FUN_6f084f50＝帧字段施加体：this=帧型码，0x160→[第二实参帧+0x1e8]=1（0x6f084f95）、0x161→[帧+0x1ec]=1＋[帧+0x1e8]=1——目标＝帧对象（ecx=[ebp+0xc]）非 def；EXPECT 消费体 0x6f07f860（E-0085）；不触 apply[10] 所读 def+0x1e8（对象域相异，字节钉） | [('mov', 'ecx, dword ptr [ebp + 0xc]'), ('sub', 'esi, 0x160'), ('je', '0x6f084f95'), ('dec', 'esi'), ('jne', '0x6f084f9f'), ('mov', 'dword ptr [ecx + 0x1ec], 1')]
+  [PASS] D3b def ctor FUN_6f05c620 清零站对（0x6f05c72a/0x6f05c734 相邻）
+  [PASS] D3c apply[10] EDITBOX 尾段真字节（FUN_6f0937d0@0x6f093980：def+0x1e8≠0→FUN_6f0b0260(编辑框,1)；def+0x1ec≠0→FUN_6f0af1e0@0x6f09399d）＝恒闭门（E-0334 事实②尾段） | [('cmp', 'dword ptr [esi + 0x1e8], 0'), ('je', '0x6f093992'), ('push', '1'), ('mov', 'ecx, edi'), ('call', '0x6f0b0260'), ('cmp', 'dword ptr [esi + 0x1ec], 0')]
+  [PASS] D4 TabFocusPush 施加带 lea 站族宿主恰 5（0x6f094010/0x6f0946d0/0x6f095300/0x6f095b20/0x6f096610＝旗组施加器）；语义消费＝D2e apply 头 FUN_6f0998e0 | ['0x6f094010', '0x6f0946d0', '0x6f095300', '0x6f095b20', '0x6f096610']
+  [PASS] D5a apply 尾站 FUN_6f092c50@0x6f092e31：def+0x188≠0→FUN_6f0bf1a0(帧,0x40090069,def+0x188,1)（def+0x188=ControlShortcutKey 落点，E-0069 #47 handler 0x6f080bb0）
+  [PASS] D5b FUN_6f0bf1a0 注册支＝FUN_6f09c760（this=帧，edx=def+0x188 值）
+  [PASS] D5c FUN_6f0bf160 绑定支＝帧 vt+8(0x40090069, handler)；else 全局广播 FUN_6f056e00（0x6f0bf182 支）＝激活事件投递双态
+  [PASS] D5d FUN_6f0bf470＝注销（FUN_6f09de10）＋FUN_6f056e00(0x40090069,arg) 再注册对
+  [PASS] D6a 激活接收＝编辑框族槽3 FUN_6f0af340 首分流 0x40090069（E-0325 增补七 K13a）
+  [PASS] D6b ★初始焦点写站＝FUN_6f09cca0 试接过门写 [9d98]=候选（0x6f09cce7，K5e 既档）——屏侧初始焦点链＝装配体/广播→槽3 激活臂→本站
+  [PASS] D6c push 0x40090069 站恰 5（立即数形）＝0x6f092e34/0x6f0aac9b-1/0x6f0ac538-1/0x6f0bf176/0x6f0bf480 系（屏带零站＝屏侧不直推激活事件） | ['0x6f092e34', '0x6f0be4b1', '0x6f0bf176', '0x6f0bf183', '0x6f0bf480']
+  [PASS] D7a a5a0 mode==0＝逐桶调容器 vt[0]（=0x6f09a650 节点 dtor：FUN_6f0976a0＋Storm free 0x6f1205ce）
+  [PASS] D7b 容器 vt[0] 体＝节点 dtor（释放），非激活投递——E-0061「激活/收回」读法勘正候选
+  [PASS] D7c FUN_6f09c700＝模态键码哈希登记头（表 [0x6fbb9dc0/0x6fbb9dc8]，节点 FUN_6f09a8f0@0x6fbb9da4）——e0325i K15a「TABFOCUSNODE 插入」归属勘正候选（TSHashTable 插入站 0x6f09c7b4 属 FUN_6f09c760）
+  [PASS] 两档全 FDF 读取闭合（唯一名 88＝War3Patch 60＋War3xLocal 37 去重） | 88
+  [PASS] E1 TabFocusCurrent 有效源 0 处/0 档 | got 0/0
+  [PASS] E1 TabFocusDefault 有效源 34 处/24 档 | got 34/24
+     UI/FrameDef/Glue/BattleNetChatPanel.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetCustomCreatePanel.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetCustomJoinPanel.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetCustomLoadPanel.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetCustomPanel.fdf x2 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetMain.fdf x3 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetProfilePanel.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetStandardPanel.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetTeamPanel.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/CustomCampaignMenu.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/GameChatroom.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/LoadSavedGameScreen.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/LocalMultiplayerCreate.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/LocalMultiplayerJoin.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/LocalMultiplayerLoad.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/MainMenu.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/OptionsMenu.fdf x2 [War3Patch.mpq]
+     UI/FrameDef/Glue/ScoreScreen.fdf x2 [War3xLocal.mpq]
+     UI/FrameDef/Glue/SinglePlayerMenu.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/Skirmish.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/ViewReplayScreen.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuMainPanel.fdf x5 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuOptionsPanel.fdf x2 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuSaveGamePanel.fdf x1 [War3Patch.mpq]
+  [PASS] E1 TabFocusNext 有效源 145 处/25 档 | got 145/25
+     UI/FrameDef/Glue/BattleNetChatPanel.fdf x13 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetClanPane.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetCustomCreatePanel.fdf x5 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetCustomJoinPanel.fdf x6 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetCustomLoadPanel.fdf x3 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetCustomPanel.fdf x4 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetMain.fdf x25 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetProfilePanel.fdf x5 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetStandardPanel.fdf x2 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetTeamPanel.fdf x3 [War3Patch.mpq]
+     UI/FrameDef/Glue/CustomCampaignMenu.fdf x2 [War3xLocal.mpq]
+     UI/FrameDef/Glue/GameChatroom.fdf x3 [War3xLocal.mpq]
+     UI/FrameDef/Glue/LoadSavedGameScreen.fdf x2 [War3Patch.mpq]
+     UI/FrameDef/Glue/LocalMultiplayerCreate.fdf x4 [War3Patch.mpq]
+     UI/FrameDef/Glue/LocalMultiplayerJoin.fdf x4 [War3Patch.mpq]
+     UI/FrameDef/Glue/LocalMultiplayerLoad.fdf x2 [War3Patch.mpq]
+     UI/FrameDef/Glue/MainMenu.fdf x5 [War3xLocal.mpq]
+     UI/FrameDef/Glue/OptionsMenu.fdf x6 [War3Patch.mpq]
+     UI/FrameDef/Glue/ScoreScreen.fdf x6 [War3xLocal.mpq]
+     UI/FrameDef/Glue/SinglePlayerMenu.fdf x11 [War3xLocal.mpq]
+     UI/FrameDef/Glue/Skirmish.fdf x3 [War3Patch.mpq]
+     UI/FrameDef/Glue/ViewReplayScreen.fdf x2 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuMainPanel.fdf x13 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuOptionsPanel.fdf x5 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuSaveGamePanel.fdf x10 [War3Patch.mpq]
+  [PASS] E1 TabFocusPush 有效源 16 处/11 档 | got 16/11
+     UI/FrameDef/Glue/BattleNetCustomCreatePanel.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/BattleNetCustomJoinPanel.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/BattleNetCustomLoadPanel.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/CustomCampaignMenu.fdf x1 [War3xLocal.mpq]
+     UI/FrameDef/Glue/LoadSavedGameScreen.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/LocalMultiplayerJoin.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/Skirmish.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/Glue/ViewReplayScreen.fdf x1 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuMainPanel.fdf x5 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuOptionsPanel.fdf x2 [War3Patch.mpq]
+     UI/FrameDef/UI/EscMenuSaveGamePanel.fdf x1 [War3Patch.mpq]
+  定谳：TabFocusDefault 34 处（25 档：本地屏 MainMenu/SinglePlayerMenu/Skirmish/LoadSavedGameScreen/ViewReplayScreen/CustomCampaignMenu/LocalMultiplayer{Create,Join,Load}/GameChatroom/OptionsMenu/ScoreScreen/EscMenu 三件＋BN 族）→apply 尾 FUN_6f09cd80 环首搬移（D2f）；TabFocusCurrent 语料 0 处⇒直取焦点通道（→FUN_6f09cca0 写站 0x6f09cce7，D2g）恒闭。E-0315 屏 4「初始焦点非 FDF 通道」措辞按通道存在性勘正候选（屏 4 语料未触发）；消费窗按TabFocusDefault=环序置顶、TabFocusCurrent=实例化即焦点接线。
+
+-- SUMMARY PASS=105 FAIL=0 SKIP=0
