@@ -1,0 +1,263 @@
+[PASS] Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+================================================================================================
+E-0217 增补（FONT-EV 2026-12-10）缺字 .notdef 链＋TEXTBLOCK 垂直对齐位消费＋写方族 探针摘要
+对象: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+================================================================================================
+
+## 面⑦ 缺字 .notdef 行为链
+
+### ⑦-1 FUN_6f0e2b10（字形装载核，face+像素号+char→出参结构）：idx==0 即返 0（无字形、无回退）
+[PASS] 0x6f0e2b4b idx==0 门: test eax/jne/xor eax,eax/ret 序列 = 85c0 750b 5f5e 33c0
+[PASS] Get_Char_Index 调用站 @0x6f0e2b46: call 0x6f7c1980
+[PASS] 无字形路径 ret 0x10（返 0） @0x6f0e2b57 = c21000
+[PASS] *out = 0 预清 @0x6f0e2b40 = c70700000000
+[PASS] 出参非空断言站: assert(IGxuFontGlyph.cpp, 0x6c)
+[PASS] 断言文件串 0x6f95d714 = 'IGxuFontGlyph.cpp'
+[PASS] 第二道装载核 FUN_6f0e2ac0 @0x6f0e2b61: call 0x6f0e2ac0
+[PASS] FT_GlyphSlot = face+0x54 @0x6f0e2b6a: mov [ebx + 0x54]
+度量换算出参（0.015625=26.6→float 常量 0x6f95d728）:
+[PASS] out+0x18 源 = slot+0x20（度量 A） @0x6f0e2c23: movd [eax + 0x20]
+[PASS] out+0x14 源 = slot+0x40（度量 B＝advance 源） @0x6f0e2c3b: movd [eax + 0x40]
+[PASS] 常量 0x6f95d728 = 0x3c800000 = 1/64 = 0.015625
+[PASS] 成功返 1 @0x6f0e2c8b = b801000000
+[PASS] ret 0x10 @0x6f0e2c96 = c21000
+
+### ⑦-2 FUN_6f0d9360（字形记录装载：先 FT_Request_Size 形→FUN_6f0e2b10；返 0→assert+0）
+[PASS] face 尺寸请求（E-0334: FUN_6f7c3d30=FT_Request_Size 形, [font+0xa8]） @0x6f0d9395: call 0x6f7c3d30
+[PASS] 字形装载核调用 @0x6f0d93cd: call 0x6f0e2b10
+[PASS] 返值非零→填充路径 jne
+[PASS] 返 0 且出参空→跳断言 @0x6f0d93db = 740e
+[PASS] assert(IGxuFont.h, 0x76) 参数站
+[PASS] 断言文件串 0x6f95d5f0 = '...gxu\IGxuFont.h'（PDB 源路径）
+[PASS] 失败返 0 @0x6f0d93eb = 33c0
+记录填充（成功路径）:
+[PASS] node+0x18 = char @0x6f0d941a: mov [esi + 0x18], ebx
+[PASS] node+0x24 = 1（记录有效） @0x6f0d941d = c7462401000000
+[PASS] 斜体位 = font+0x1b8 bit0 @0x6f0d942a: test byte ptr [edi + 0x1b8], 1
+[PASS] 斜体→node+0x30 宽 +2 @0x6f0d9433 = 83c002
+[PASS] node+0x34 = advance float（out+0x14，76d0/7870 消费面） @0x6f0d9453: movss [esi + 0x34]
+[PASS] node+0x38 = 第二度量 float（out+0x18） @0x6f0d9465: movss [esi + 0x38]
+[PASS] ret 0x10 @0x6f0d93fe = c21000
+
+### ⑦-3 FUN_6f0dd110（LRU 字形记录解析：三缓存带 font+0x44/0x68/0x60；错→析构+assert+NULL）
+[PASS] cache 掩码 = font+0x68 @0x6f0dd11e: mov [edi + 0x68]
+[PASS] cache 哈希对象 = font+0x44（表 = +0x1c→font+0x60） @0x6f0dd121: lea [edi + 0x44]
+[PASS] face = FUN_6f0e1bb0([font+0xa0]) @0x6f0dd158: call 0x6f0e1bb0
+[PASS] 第二缓存哈希对象 = font+0x1c @0x6f0dd163: lea [edi + 0x1c]
+[PASS] 记录分配尺寸 = 0x5c @0x6f0dd19f = 6a5c
+[PASS] 分配断言文件 0x6f95d6c4 = 'GxuFontUtil.cpp'（行 0x683）
+[PASS] 记录构造体 @0x6f0dd1b0: call 0x6f0d4570
+[PASS] 记录装载调用（node, face, [font+0xa4], char） @0x6f0dd24f: call 0x6f0d9360
+[PASS] 装载成功→插入路径 @0x6f0dd256 = 7525
+失败路径（返回 NULL＝缺字终局）:
+[PASS] 记录析构 @0x6f0dd25e: call 0x6f0d5aa0
+[PASS] assert('delete', -1, 0) 参数站
+[PASS] 断言表达式串 0x6f950b70 = 'delete'
+[PASS] 返 NULL（eax=0） @0x6f0dd274 = 33c0
+[PASS] cache#2(font+0x1c) 插入 @0x6f0dd282: call 0x6f0dbc80
+[PASS] cache#3(font+0x44) 插入 @0x6f0dd34d: call 0x6f0dbb90
+[PASS] 记录+0 = char @0x6f0dd355: mov [esi], ebx
+[PASS] LRU 带基 = font+0x94（MRU 头 font+0x98） @0x6f0dd357: mov [edx + 0x94]
+
+### ⑦-4 调用方门控（节点==0 ∥ 节点+0x3c==0 → 步进整段跳过＝缺字不出字形不出 quad）
+[PASS] 测宽站①FUN_6f0db5c0 带：记录解析 @0x6f0db727: call 0x6f0dd110
+[PASS] 节点==0 → je 跳过 @0x6f0db730 = 0f84dc000000
+[PASS] 节点+0x3c==0 门 @0x6f0db736: cmp [ebx + 0x3c], 0
+[PASS] → je 跳过 @0x6f0db73a = 0f84d2000000
+[PASS] 测宽站②FUN_6f0db920 带：记录解析 @0x6f0dba2e: call 0x6f0dd110
+[PASS] 节点==0 → je 跳过 @0x6f0dba37 = 0f8499000000
+[PASS] 节点+0x3c==0 门 @0x6f0dba3d: cmp [esi + 0x3c], 0
+[PASS] → je 跳过 @0x6f0dba41 = 0f848f000000
+[PASS] FUN_6f0dd110 E8 站数 >= 3（实测 4）
+站集: 6f0daa7f, 6f0dac0d, 6f0db727, 6f0dba2e
+
+### ⑦-5 FUN_6f7c1980 ＝ FT Get_Char_Index 包装（face/charmap 空→0；尾跳驱动级分派）
+[PASS] 全体 27B = 空门×2 + [[[face+0x60]+0x14]+0x54] 尾跳 + xor eax/ret
+解读: face+0x5c = FT charmap（判空）；face+0x60 = 驱动带；分派 fn(ecx=charmap, edx=charcode)
+
+### ⑦-6 FUN_6f7c1ac0 ＝ FT Get_Kerning 语义（mode 2=原始字体单位直返 / 1=26.6 缩放 / 0=26.6 整像素舍入）
+[PASS] face==0 → 错误码 0x23 @0x6f7c1ace = 8d4123
+[PASS] 出参==0 → 错误码 0x06 @0x6f7c1ade = 8d4606
+[PASS] kerning 分派 = clazz+0x58（与 6f7c1980 的 +0x54 分派相邻） @0x6f7c1af3: mov [eax + 0x58]
+[PASS] mode==2 门 @0x6f7c1b06 = 837d0c02
+[PASS] mode 2 → 直返（原始 kern 未缩放＝字体单位，E-0334⑤ 对合） @0x6f7c1b0a = 743c
+[PASS] 26.6 缩放源 = size+0x10（x_scale） @0x6f7c1b11: mov [edx + 0x10]
+[PASS] FT_MulFix 形缩放核 ×2（x/y） @0x6f7c1b14: call 0x6f7c2630
+[PASS] mode==1 门（26.6 缩放不整格） @0x6f7c1b29 = 837d0c01
+[PASS] mode 0 整像素: (x+0x20)&~0x3f（E-0334 站 0x6f7c1b32 对合）
+
+### ⑦-7 FUN_6f0d76d0 ＝ 对步进缓存 miss 路全链（键=(arg1<<16)|(arg2&0xffff)；e0217③ (size,char) 命名=对偶字对）
+[PASS] arg2 & 0xffff（低 16 位折叠，E-0236 附带对合） @0x6f0d76e0: movzx ax
+[PASS] arg1 << 16 @0x6f0d76e3: shl ebx, 0x10
+[PASS] 命中门: node+0x18 bit1（对步进有效） @0x6f0d7704 = f6471802
+[PASS] 命中值 = node+0x1c @0x6f0d770a: fld [edi + 0x1c]
+miss 路 kern 站（E-0334⑤ 已档对合）:
+[PASS] idx1 = Get_Char_Index(face, arg1) @0x6f0d772b: call 0x6f7c1980
+[PASS] idx2 = Get_Char_Index(face, arg2) @0x6f0d7739: call 0x6f7c1980
+[PASS] kern 门: face+8 & 0x40 @0x6f0d7748 = f6400840
+[PASS] mode = 2（原始字体单位） @0x6f0d7752 = 6a02
+[PASS] Get_Kerning(face, idx1, idx2, mode=2, &out) @0x6f0d775a: call 0x6f7c1ac0
+[PASS] 负值钳: xor edx/test/cmovs（只取负 kern）
+[PASS] 基步 = cache#2(font+0x1c/0x40) arg1 节点+0x34（[0x6fbbd35c]==0 路径） @0x6f0d77b5: movss [ecx + 0x34]
+[PASS] 钳源 = 节点+0x28（int→float 无符号校正表 0x6f9517c0） @0x6f0d77bf: movd xmm0, eax
+[PASS] kern × font+0x1c4（sc = ppem/upem，E-0334 对合） @0x6f0d77e9: mulss [eax + 0x1c4]
+[PASS] 节点分配（cache#1 = font+0x6c） @0x6f0d7804: call 0x6f0dc2e0
+[PASS] node+0 = arg1 @0x6f0d7811: mov [edi], esi
+[PASS] node+0x14 = 键（自赋值守卫 cmp eax,ecx） @0x6f0d7817: mov [eax], ebx
+[PASS] node+0x18 |= 2（bit1 对步进） @0x6f0d781e = 834f1802
+[PASS] 硬编码对步进表查询(arg1, arg2) @0x6f0d7827: call 0x6f0d8370
+[PASS] CRT 收尾（jmp [0x6f94e41c] 导入 thunk） @0x6f0d7840: call 0x6f771f86
+[PASS] 终值 = CRT(基+kern×sc) + 表值 @0x6f0d784e: fadd [ebp + 8]
+[PASS] node+0x1c = 终值 @0x6f0d785c: movss [edi + 0x1c]
+[PASS] E8 站集 = {0x6f0dad22(da870), 0x6f0db768, 0x6f0dba60}（实测 ['0x6f0dad22', '0x6f0db768', '0x6f0dba60']）
+三站皆 0x10 位门双路径（bit 置位→FUN_6f0d7870 / 清零→FUN_6f0d76d0）:
+[PASS] 测宽站①门 @0x6f0db755: test dl, 0x10
+[PASS] → je 6f0d76d0 @0x6f0db758 = 740e
+[PASS] 测宽站②门 @0x6f0dba4e: test byte ptr [ebp + 0x18], 0x10
+[PASS] → je 6f0d76d0 @0x6f0dba57 = 7407
+
+### ⑦-8 FUN_6f0d8370 ＝ 硬编码对步进表（0x6f95d6a0，3×12B 条目：双 dword 键+float 值；未命中 fldz）
+[PASS] 表基载入 = 0x6f95d6a0
+[PASS] 3 条目界 @0x6f0d8385 = 83fe03
+[PASS] 未命中 fldz（返 0.0） @0x6f0d838a = d9ee
+[PASS] 命中值 = 条目+8 float @0x6f0d838e: fld [eax + 8]
+[PASS] 三条目 = ('1','1')->1.0 / ('1','l')->1.0 / ('l','1')->1.0（实测 [(49, 49, 1.0), (49, 108, 1.0), (108, 49, 1.0)]）
+
+### ⑦-9 FUN_6f0d7870 ＝ 同族第二原语（0x10 位门路径；node+0x18 bit0；任一端缺→插零节点返 0.0）
+[PASS] 命中门: node+0x18 bit0 @0x6f0d78ac = f6421801
+[PASS] 命中值 = node+0x20 @0x6f0d78b2: fld [edx + 0x20]
+[PASS] cache#2 扫描①键 = arg1 @0x6f0d78e0: cmp [ecx], edi
+[PASS] cache#2 扫描②键 = arg2 @0x6f0d7920: cmp [esi], ebx
+[PASS] arg1 节点缺→零节点路 @0x6f0d7944 = 0f8407010000
+[PASS] arg2 节点缺→零节点路 @0x6f0d794c = 0f84ff000000
+[PASS] A 端步 = cache#2[arg1].+0x34 @0x6f0d7955: movss [ecx + 0x34]
+[PASS] × sc @0x6f0d795a: mulss [eax + 0x1c4]
+[PASS] float→int 转换核（e0334 +0x1b4 同核） @0x6f0d7962: call 0x6f7712e0
+[PASS] cap = font+0x1b0（字号钳） @0x6f0d796c: mov [edx + 0x1b0]
+[PASS] A 端钳: A_px >= cap → 返 (float)cap @0x6f0d7974 = 7229
+[PASS] 零节点: node+0x18 |= 1（bit0） @0x6f0d7a73 = 834a1801
+[PASS] 零节点: node+0x20 = 0 @0x6f0d7a7b = c7422000000000
+[PASS] 返 0.0（fldz） @0x6f0d7a77 = d9ee
+
+## 面⑧ TEXTBLOCK 垂直对齐位：解码→翻译→ctx 写方→消费
+
+### ⑧-1 FUN_6f17f6e0 对齐解码（arg6 位域）
+[PASS] node+4 = 0 @0x6f17f708 = c7460400000000
+[PASS] node+0 = vftable 0x6f9645dc @0x6f17f70f = c706dc45966f
+[PASS] node+8 = 0（后由 FUN_6f0cece0 arg6 写回 ctx 句柄） @0x6f17f715 = c7460800000000
+水平（e0217① bit0/1/2→0/1/2 精化: bit4→2 / bit2→1(缺省同值) / bit0→0 / 缺省 1）:
+[PASS] test cl, 0x4 → ebx=2 @0x6f17f7a7 = f6c104
+[PASS] test cl, 0x2 → jne 保 1 @0x6f17f7b3 = f6c102
+[PASS] test bl, cl（bit0） @0x6f17f7b8 = 84cb
+[PASS] cmovne ebx, 0 @0x6f17f7bf = 0f45d8
+垂直（e0217① bit3/5/4→0/1/2 精化: bit3(0x8)→0 / bit5(0x20)→2 / bit4(0x10)=编译器无操作（cmovne 自赋）/ 缺省 1）:
+[PASS] test cl, 0x8 → edi=0 @0x6f17f7c7 = f6c108
+[PASS] test cl, 0x20 → edi=2 @0x6f17f7d0 = f6c120
+[PASS] test cl, 0x10 @0x6f17f7dc = f6c110
+[PASS] cmovne edi, eax（eax=edi 自赋＝无操作位，与 e0217① 'bit4' 读法精化）
+[PASS] 旗标位翻译器（e0217① '字体对象解析' 读法勘正） @0x6f17f7f2: call 0x6f17e9c0
+[PASS] 13 参主管线（9 推栈+2 滞留槽=11 栈参） @0x6f17f836: call 0x6f0cece0
+[PASS] ret 0x1c @0x6f17f84d = c21c00
+
+### ⑧-2 FUN_6f17e9c0 ＝ 旗标位翻译器（font 旗标→引擎布局旗标；ret 零清理＝2 槽滞留）
+[PASS] 0x100→1（cmovne eax,edx=1）
+[PASS] test ecx, 0x200 → |0x4 @0x6f17e9d0 = f7c100020000
+[PASS] test ecx, 0x400 → |0x8 @0x6f17e9db = f7c100040000
+[PASS] test ecx, 0x800 → |0x10 @0x6f17e9e6 = f7c100080000
+[PASS] test ecx, 0x1000 → |0x200 @0x6f17e9f9 = f7c100100000
+[PASS] test ecx, 0x2000 → |0x400 @0x6f17ea06 = f7c100200000
+[PASS] test ecx, 0x4000 → |0x800 @0x6f17ea13 = f7c100400000
+[PASS] test ecx, 0x8000 → |0x1000 @0x6f17ea20 = f7c100800000
+[PASS] cl & 0x40 → |2 @0x6f17e9f1 = f6c140
+[PASS] ret（零清理→2 槽滞留恰补 FUN_6f0cece0 栈参 10/11） @0x6f17ea2d = c3
+
+### ⑧-3 FUN_6f0cece0 ＝ 编排壳（11 栈参 ret 0x2c；arg6=句柄出参；arg7/8/9=垂直/水平/旗标）
+[PASS] push 0（cf4f0 第 4 栈参） @0x6f0cece6 = 6a00
+[PASS] push 0x800（缓冲容量） @0x6f0cece8 = 6800080000
+[PASS] push 0x6fbba238（DAT_6fbba238 清洗缓冲，E-0236 对合） @0x6f0ceced = 6838a2bb6f
+[PASS] strlen(串) @0x6f0cecfa: call 0x6f1206e2
+[PASS] 拷贝/清洗（src, len, [arg9 旗标], 0x6fbba238, 0x800, 0） @0x6f0ced03: call 0x6f0cf4f0
+[PASS] FUN_6f0d94f0(1) = ctx 分配（CGxString 池） @0x6f0ced08 = b901000000
+[PASS] ctx 分配调用 @0x6f0ced0f: call 0x6f0d94f0
+[PASS] 写方族（12 参+this=ctx） @0x6f0ced63: call 0x6f0da630
+arg 映射站（da630 栈推序）: A7←[ebp+0x20](arg7 垂直) / A8←[ebp+0x24](arg8 水平) / A9←[ebp+0x18](arg5) / A10←[ebp+0x28](arg9 旗标) / A11←[ebp+0x2c](arg10 指针解引→+0x2c) / A12←[ebp+0x30](arg11)
+[PASS] arg10 推栈 @0x6f0ced1f: push [ebp + 0x2c]
+[PASS] arg9 推栈 @0x6f0ced27: push [ebp + 0x28]
+[PASS] arg8 推栈 @0x6f0ced33: push [ebp + 0x24]
+[PASS] arg7 推栈 @0x6f0ced3b: push [ebp + 0x20]
+[PASS] arg6 出参读（成功路径） @0x6f0ced88 = 8b451c
+[PASS] *arg6 = ctx 句柄写回（→ node+8） @0x6f0ced8e = 8908
+[PASS] ret 0x2c（11 栈参） @0x6f0ced85 = c22c00
+栈平衡定谳: 6f17f6e0 推 9 槽 + FUN_6f17e9c0 ret 零清理滞留 2 槽 = 11 栈参（ret 0x2c 全清）
+
+### ⑧-4 FUN_6f0da630 ＝ ctx 写方族（+0x10..+0x88 全图谱；E-0236 收窄沿留项闭合）
+[PASS] strlen(arg6 串) @0x6f0da63c: call 0x6f1206e2
+[PASS] 容量断言行号 0x5bf @0x6f0da652 = 68bf050000
+[PASS] 容量断言行号 0x5c1 @0x6f0da664 = 68c1050000
+[PASS] 断言文件 = GxuFontUtil.cpp
+[PASS] memcpy(ctx+0x5c, 串, 容量) @0x6f0da681: call 0x6f120634
+字段图谱站:
+[PASS] ctx+0x3c = arg3 @0x6f0da68e: movss [esi + 0x3c]
+[PASS] ctx+0x40 = arg4 @0x6f0da698: movss [esi + 0x40]
+[PASS] ctx+0x6c = arg9 @0x6f0da6a2: movss [esi + 0x6c]
+[PASS] ctx+0x20/24 = arg2[0..8]（矩形 8B） @0x6f0da6ab: movq [esi + 0x20]
+[PASS] ctx+0x28 = arg2[8] @0x6f0da6b8: mov [esi + 0x28]
+[PASS] ctx+0x64 = arg7（垂直对齐） @0x6f0da6be: mov [esi + 0x64]
+[PASS] ctx+0x68 = arg8（水平对齐） @0x6f0da6c4: mov [esi + 0x68]
+[PASS] ctx+0x70 = arg10（引擎旗标） @0x6f0da6ca: mov [esi + 0x70]
+[PASS] ctx+0x2c = *arg11（arg10 解引） @0x6f0da6d2: mov [esi + 0x2c]
+[PASS] ctx+0x88 = arg12 @0x6f0da6d9: movss [esi + 0x88]
+[PASS] test ctx+0x70 bit7（0x80 门→+0x28 清零/e0224 FIXEDCOLOR 位对合） @0x6f0da6d5 = f6467080
+[PASS] bit7 清→ctx+0x28 = 0 @0x6f0da6e3 = c7462800000000
+[PASS] ctx+0x44 = arg5（字体对象） @0x6f0da6ed: mov [esi + 0x44]
+[PASS] 自动行高（旗标 bit2 && !bit7 路） @0x6f0da743: call 0x6f0cf000
+[PASS] 尾调 FUN_6f0d7e30 逐行执行器 @0x6f0da794: call 0x6f0d7e30
+[PASS] ret 0x30（12 栈参） @0x6f0da7a2 = c23000
+行高钳（=e0224 CGxFont +0x1c0 形的 ctx 层同构）:
+[PASS] 常量载入 @0x6f0da75c: movss [0x6f95ad98]
+[PASS] 0x6f95ad98 = 2.0f → ctx+0x1c = max(行高, 2.0/DAT_6fbbd358)
+[PASS] ctx+0x1c = 钳后行高 @0x6f0da78f: movss [esi + 0x1c]
+
+### ⑧-5 FUN_6f0cf000 ＝ 自動行高核 = (float)font+0x1b0 / (float)DAT_6fbbd358
+[PASS] font+0x1b0（=+0xa4 字号直拷，E-0334 对合） @0x6f0cf004: mov [ecx + 0x1b0]
+[PASS] 除以 (float)DAT_6fbbd358（分辨率缩放倒数） @0x6f0cf03f: divss xmm1, xmm0
+[PASS] ret @0x6f0cf04e = c3
+
+### ⑧-6 FUN_6f0db0c0 ＝ 对齐消费站（垂直 ctx+0x64 唯一三式；水平 ctx+0x68；归一化 ctx+0x74/0x78）
+[PASS] 行数 n = ctx+0x50 @0x6f0db0cc: mov [esi + 0x50]
+[PASS] (n−1) × ctx+0x6c（行距项） @0x6f0db0fe: mulss [esi + 0x6c]
+[PASS] n × ctx+0x1c（行高项） @0x6f0db11a: mulss [esi + 0x1c]
+[PASS] 总高 → ctx+0x84 = (n−1)×行距 + n×行高 @0x6f0db128: movss [esi + 0x84]
+[PASS] 设备矩形出参×4（归一化分母） @0x6f0db130: call 0x6f0e3ab0
+水平（ctx+0x68）: 2→x+0x3c；1→x+0x3c×[0x6f950d88]；0→x（x=ctx+0x20, 宽=ctx+0x3c）
+[PASS] 常量 [0x6f950d88] 载入 @0x6f0db138 = f30f1005880d956f
+[PASS] 0x6f950d88 = 0.5f（半宽中心）
+[PASS] h==2 门 @0x6f0db140 = 83f802
+[PASS] h==1 门 @0x6f0db151 = 83f801
+[PASS] h=2: 宽加项 @0x6f0db145: movss [esi + 0x3c]
+垂直（ctx+0x64）——e0217 未决⑧ 终局三式:
+[PASS] 读 ctx+0x64（唯一三式消费站） @0x6f0db16b = 8b4664
+[PASS] v==0 门 @0x6f0db16e = 85c0
+[PASS] v=0: y锚 = ctx+0x40 + ctx+0x24
+[PASS] v==1 门 @0x6f0db17e = 83f801
+[PASS] v=1: (ctx+0x40−总高)×0.5 + ctx+0x24 + 总高
+[PASS] v=2(else): y锚 = ctx+0x24 + 总高
+[PASS] x锚归一化 → ctx+0x74 @0x6f0db1cb: mov [esi + 0x74]
+[PASS] y锚归一化 → ctx+0x78 @0x6f0db1da: mov [esi + 0x78]
+
+### ⑧-7 FUN_6f0d8a10 ＝ TEXTBLOCK 重排壳（ctx 自身字段往返回灌＝cece0 契约第二调用方互证）
+[PASS] 读 ctx+0x88 @0x6f0d8a14: movss [ecx + 0x88]
+[PASS] edx = ctx+0x5c（串缓冲）→ cece0 edx @0x6f0d8a2e: mov [ecx + 0x5c]
+[PASS] arg8 槽 ← ctx+0x68（水平） @0x6f0d8a34: push [ecx + 0x68]
+[PASS] arg7 槽 ← ctx+0x64（垂直） @0x6f0d8a37: push [ecx + 0x64]
+[PASS] arg9 槽 ← ctx+0x70（旗标） @0x6f0d8a2b: push [ecx + 0x70]
+[PASS] arg10 槽 ← &ctx+0x2c @0x6f0d8a2a: push eax
+[PASS] arg2 槽 ← &ctx+0x20（矩形往返） @0x6f0d8a61: push eax
+[PASS] this ← ctx+0x44（字体往返） @0x6f0d8a63: mov [ecx + 0x44]
+[PASS] 重排调用（11 栈参全往返；arg6=&out 写回新句柄） @0x6f0d8a6b: call 0x6f0cece0
+[PASS] ret @0x6f0d8a76 = c3
+往返映射（栈序复核）: arg1←+0x18 / arg2←&+0x20 / arg3←+0x3c / arg4←+0x40 / arg5←+0x6c / arg6=&out / arg7←+0x64 / arg8←+0x68 / arg9←+0x70 / arg10←&+0x2c / arg11←+0x88
+
+## 汇总
+断言 203 / 失败 0
+
