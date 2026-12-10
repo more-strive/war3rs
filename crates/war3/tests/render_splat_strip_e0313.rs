@@ -1,21 +1,24 @@
 //! E-0313 增补（FHRES-EV §B〔E13b〕×FHSTRIP-EV §B〔E13d〕×SPLAT-STRIP-EV2
-//! §A–§H〔E13e/E13f/E13g〕）**条带提交侧消费**验收套件（2026-12-10 SPLAT-STRIP-W
-//! 世界渲染线纯消费写码窗台账 w44 第 58 轮＋SPLAT-STRIP-W2 第 60 轮增补；
-//! 零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读）。
+//! §A–§H〔E13e/E13f/E13g〕×SPLAT-STRIP-EV3 §A–§H〔E13h/E13i/E13j＋E13k/E13l
+//! 落 `fx_env::lightning` 注记面〕）**条带提交侧消费**验收套件（2026-12-10
+//! SPLAT-STRIP-W 世界渲染线纯消费写码窗台账 w44 第 58 轮＋SPLAT-STRIP-W2 第 60 轮
+//! ＋SPLAT-STRIP-W3 第 62 轮增补；零 REA job、零 War3.exe 启动/attach、零运行期
+//! 探针、零视觉判读）。
 //!
 //! 权威面：`docs/evidence/e0313.md` 增补（FHRES-EV）§B＋增补（FHSTRIP-EV）§B
-//! ＋增补（SPLAT-STRIP-EV2）§A–§H＋契约增量表 E13c/E13d/E13e/E13f/E13g 行
-//! ＋E-0295 事实⑭/㉑（恒等行常量＋基 A/B wrapper 身份与四站恒等实参）。
+//! ＋增补（SPLAT-STRIP-EV2）§A–§H＋增补（SPLAT-STRIP-EV3）§A–§H＋契约增量表
+//! E13c–E13l 行＋E-0295 事实⑭/㉑（恒等行常量＋基 A/B wrapper 身份与四站恒等实参）。
 //! 验收向量：`evidence/summaries/e0313n-fhstrip-ev-static.txt`（71/71，sha256
 //! `8b13b2c8…79a4d`）＋`evidence/summaries/e0313m-fhres-ev-static.txt`（102/102，
 //! sha256 `ff48de48…9480`）＋`evidence/summaries/e0313o-splatstrip-ev2-static.txt`
-//! （52/52，sha256 `40a0126a…54ace`）。模型来源＝探针
+//! （52/52，sha256 `40a0126a…54ace`）＋`evidence/summaries/e0313p-splatstrip-ev3-static.txt`
+//! （70/70，sha256 `a1ad9e20…28e9a`）。模型来源＝探针
 //! `evidence/parsers/probe_e0313n_fhstrip_ev_static.py`＋`probe_e0313m_fhres_ev_static.py`
-//! ＋`probe_e0313o_splatstrip_ev2_static.py`；钉值机械引用／站序谱表机械转录；
-//! E13f 数学向量＝e0313o §4 体转录逐指令序独立推演（python f32 每步舍入预推，
-//! 期望值不取自本实现输出）；产品边界与缺席登记面见 `render/lightning_strip.rs`
-//! 头契约与任务记录 `.zcode/plans/render-splat-strip-w2-20261210.md`
-//! （sqrt 精度/站间 mov/回调实现体/状态带 op/槽消费序沿留不猜测）。
+//! ＋`probe_e0313o_splatstrip_ev2_static.py`＋`probe_e0313p_splatstrip_ev3_static.py`；
+//! 钉值机械引用／站序谱表机械转录；E13f/E13i 数学向量＝体转录逐指令序独立推演
+//! （python f32 每步舍入预推，期望值不取自本实现输出）；产品边界与缺席登记面见
+//! `render/lightning_strip.rs` 头契约与任务记录 `.zcode/plans/render-splat-strip-w3-20261210.md`
+//! （回调实现体/vt 槽体/冲刷体/填充体/宽度域写方/尾段装配/除数门真值表沿留不猜测）。
 
 #![allow(dead_code)]
 
@@ -25,24 +28,42 @@ use std::path::Path;
 
 use common::sha256;
 use war3::render::lightning_strip::{
-    matrix_point_xform, submit_strips, translate_column_accum, GateFillBlock, IdentityArgForm,
-    LightningStripEvent, StripCalleeKind, StripEndpointPair, StripIdentityBasis, ABSENT_FACES,
+    ABSENT_FACES, ADDR_DEVICE_SINGLETON, ADDR_F32_0_0, ADDR_F32_0_5, ADDR_F32_1_0, ADDR_F32_255_0,
     ADDR_IDENT_ROW_CONST, ADDR_IDENT_SRC_END_BASE_A, ADDR_IDENT_SRC_END_BASE_B,
-    ADDR_IDENT_SRC_START, ADDR_IDENT_SRC_THIRD, ADDR_STRIP_GATE, ASM_INDEXED_CALLER,
-    DATA_RAW_TAIL_VA, DEVICE_VT_SLOTS, FN_ASM_INDEXED_CALLER_HOST, FN_ASSEMBLE_INDEXED,
-    FN_ASSEMBLE_PAIR, FN_BASE_A_WRAPPER, FN_BASE_B_WRAPPER, FN_RESOLVER_SHELL,
-    FN_SETTER_38_INDEXED, FN_SETTER_38_REC, FN_SETTER_ASL_18, FN_SHELL_THIN_WRAPPER,
-    FN_SISTER_SHELL, FN_SQRT_IAT_THUNK, FN_STRIP_SHELL, FN_STRIP_SUBMIT_BODY, FN_THIRD_IDENTITY,
-    GATE_FILL_BLOCKS, GATE_READ_STATION, GATE_VALUE_STATIONS, IDENTITY_BASIS_OPS, IDENT_ROW_CONST,
-    OUT_BUF_OFFSETS, RECORD_WRITEBACK_OFFSETS, SHELL_CALL_STATION, SQRT_IMPORT_TARGET,
-    STRIP_BODY_CALLEES, STRIP_BODY_END, STRIP_BODY_STATIONS, STRIP_SHELL_END, ST_ASM_INDEXED_CB,
-    ST_ASM_INDEXED_CTX, ST_ASM_INDEXED_FETCH, ST_ASM_PAIR_CB, ST_ASM_PAIR_CTX, ST_CALLBACK_CALL,
-    ST_CALLBACK_LOAD, ST_CALLBACK_NULL_SKIP, ST_CTX_LOAD, ST_DIRTY_SET, ST_GATE_READ,
-    ST_MAZE_TAIL_BASE_A_LOAD, ST_WRITEBACK_END_XY, ST_WRITEBACK_END_Z, ST_WRITEBACK_START_XY,
-    ST_WRITEBACK_START_Z, ST_Z_BUFFER_LOAD_END, ST_Z_BUFFER_LOAD_START, TAIL_JUMP_STATION,
-    THIN_WRAPPER_HEAD_BYTES,
+    ADDR_IDENT_SRC_START, ADDR_IDENT_SRC_THIRD, ADDR_NEG_ZERO_MASK, ADDR_SQRT_GUARD_0_001,
+    ADDR_STRIP_GATE, ADDR_SUBMIT_COUNTER_A, ADDR_SUBMIT_COUNTER_B, ASM_INDEXED_CALLER,
+    DATA_RAW_TAIL_VA, DEVICE_CHANNEL_CACHE_OFF, DEVICE_MATRIX_BAND_BASE_OFF,
+    DEVICE_MATRIX_BAND_STRIDE, DEVICE_VT_OP_SPECTRUM, DEVICE_VT_SLOTS, FN_ASM_INDEXED_CALLER_HOST,
+    FN_ASSEMBLE_INDEXED, FN_ASSEMBLE_PAIR, FN_BAND_SAVE_BODY, FN_BASE_A_SAVE_BODY,
+    FN_BASE_A_WRAPPER, FN_BASE_B_SAVE_BODY, FN_BASE_B_WRAPPER, FN_CHANNEL_CACHE_SET,
+    FN_CONTAINER_PUSHBACK_BODY, FN_DIRTY_PENDING_ENQUEUE, FN_DRAW_SUBMIT_WRAPPER,
+    FN_RESOLVER_SHELL, FN_SETTER_38_INDEXED, FN_SETTER_38_REC, FN_SETTER_ASL_18,
+    FN_SHELL_THIN_WRAPPER, FN_SISTER_SHELL, FN_SQRT_IAT_THUNK, FN_STATE_POP_BODY, FN_STRIP_SHELL,
+    FN_STRIP_SUBMIT_BODY, FN_THIRD_IDENTITY, FN_TRIPLE_OP_WRAPPER, FRONT_SEGMENT_STATIONS,
+    GATE_FILL_BLOCKS, GATE_READ_STATION, GATE_VALUE_STATIONS, GateFillBlock, IDENT_ROW_CONST,
+    IDENTITY_BASIS_OPS, IdentityArgForm, LightningStripEvent, OUT_BUF_OFFSETS, REC_WIDTH_OFF,
+    RECORD_WRITEBACK_OFFSETS, SHELL_CALL_STATION, SLOT_ROLES, SLOT_STATE_OPS, SLOT3_ADDR,
+    SLOT3_CENSUS_STATIONS, SLOT3_COPY_ROWS, SLOT4_ADDR, SLOT4_CENSUS_STATIONS, SLOT5_ADDR,
+    SLOT5_CENSUS_STATIONS, SQRT_CONTEXT_BEGIN, SQRT_CONTEXT_END, SQRT_IAT_SLOT, SQRT_IMPORT_TARGET,
+    ST_ASM_INDEXED_CB, ST_ASM_INDEXED_CTX, ST_ASM_INDEXED_FETCH, ST_ASM_PAIR_CB, ST_ASM_PAIR_CTX,
+    ST_CALLBACK_CALL, ST_CALLBACK_LOAD, ST_CALLBACK_NULL_SKIP, ST_CTX_LOAD, ST_DIRTY_SET,
+    ST_GATE_READ, ST_MAZE_TAIL_BASE_A_LOAD, ST_SLOT3_M_PUSH, ST_TEX_DIVISOR_SUBST_1,
+    ST_TEX_DIVISOR_UCOMISS, ST_TEX_PHASE_DIV, ST_TEX_PHASE_LOAD, ST_TEX_PHASE_NEG,
+    ST_TEX_PHASE_STORE, ST_TEX_V_CLEAR_PAD, ST_TEX_V_CLEAR_Z, ST_WRITEBACK_END_XY,
+    ST_WRITEBACK_END_Z, ST_WRITEBACK_START_XY, ST_WRITEBACK_START_Z, ST_Z_BUFFER_LOAD_END,
+    ST_Z_BUFFER_LOAD_START, STRIP_BODY_CALLEES, STRIP_BODY_CC_BOUNDARY, STRIP_BODY_END,
+    STRIP_BODY_STATIONS, STRIP_SHELL_END, STRIP_SQRT_STATION, StripCalleeKind, StripEndpointPair,
+    StripIdentityBasis, StripSlotRole, TAIL_JUMP_STATION, TAIL_OP_SEQUENCE, TEX_TRANSLATE_V_BUF,
+    THIN_WRAPPER_HEAD_BYTES, matrix_point_xform, strip_quad_half_width, submit_strips,
+    translate_column_accum,
 };
-use war3::world_runtime::fx_env::lightning::LightningManager;
+use war3::world_runtime::fx_env::lightning::{
+    ADDR_MIX_CONST_BUF_025, ADDR_MIX_CONST_REC_075, ADDR_NOISE_CONTAINER, ADDR_NOISE_CONTAINER_BUF,
+    ADDR_NOISE_LAZY_GATE, ADDR_TD_C3VECTOR_NAME, FN_COLOR_GETTER_INDEXED, FN_COLOR_GETTER_REC,
+    FN_COLOR_SETTER_INDEXED, FN_COLOR_SETTER_REC, FN_NOISE_ATEXIT_RELEASER, LightningManager,
+    MIX_RING_BEGIN, MIX_RING_END, ST_NOISE_CONTAINER_ZERO, ST_STRIP_COLOR_ALPHA_BYTE,
+    ST_STRIP_COLOR_FULL,
+};
 
 fn repo_root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -64,12 +85,26 @@ fn summary_sha256_lf(path: &str) -> String {
 fn line_with<'a>(s: &'a str, needle: &str) -> &'a str {
     s.lines()
         .find(|l| l.contains(needle))
-        .unwrap_or_else(|| panic!("summary line not found: {needle}"))
+        .unwrap_or_else(|| panic!("line not found: {needle}"))
+}
+
+/// 摘要节切片（`[start, end)`；end 缺席取尾）。
+fn section<'a>(s: &'a str, start: &str, end: &str) -> &'a str {
+    let from = s
+        .find(start)
+        .unwrap_or_else(|| panic!("section start: {start}"));
+    let rest = &s[from..];
+    match rest.find(end) {
+        Some(to) => &rest[..to],
+        None => rest,
+    }
 }
 
 const SUM_N: &str = "evidence/summaries/e0313n-fhstrip-ev-static.txt";
 const SUM_M: &str = "evidence/summaries/e0313m-fhres-ev-static.txt";
 const SUM_O: &str = "evidence/summaries/e0313o-splatstrip-ev2-static.txt";
+const SUM_P: &str = "evidence/summaries/e0313p-splatstrip-ev3-static.txt";
+const DOC_E0313: &str = "docs/evidence/e0313.md";
 
 // ── §0 摘要身份与检查计数 ──
 
@@ -118,6 +153,34 @@ fn summary_identity_and_pass_counts() {
         head.contains("ev_3a23c002"),
         "叶体 asm 通道 evidence_id: {head}"
     );
+    // E13h–E13l 权威摘要（SPLAT-STRIP-EV3）
+    assert_eq!(
+        summary_sha256_lf(SUM_P),
+        "a1ad9e20a67c9a18a50d024e8fee7f125c3d498c53b5923dca44432df5728e9a",
+        "e0313p 摘要 sha256（LF 归一）＝登记双跑同哈希"
+    );
+    let p = load_summary_lf(SUM_P);
+    assert!(p.contains("PASS 70/70"), "e0313p 检查计数");
+    assert!(
+        p.contains(
+            "Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a OK"
+        ),
+        "e0313p 目标身份"
+    );
+    assert!(
+        p.contains("sqrt IAT [0x6f94e424] = MSVCR120.dll!_libm_sse2_sqrt_precise"),
+        "e0313p sqrt IAT 钉"
+    );
+    // 体界 CC 边界（EV3 §A：全部值站闭包 [0x6f87a9d0, 0x6f87b0fa)）
+    let pdoc = load_summary_lf(DOC_E0313);
+    assert!(
+        pdoc.contains(
+            "全部值站闭包＝条带体 [0x6f87a9d0, 0x6f87b0fa)（体界 CC 边界本窗钉 0x6f87b0fa）"
+        ),
+        "EV3 体界 CC 边界钉"
+    );
+    assert_eq!(STRIP_BODY_CC_BOUNDARY, 0x6f87_b0fa, "CC 边界常量");
+    assert_eq!(STRIP_BODY_END, 0x6f87_b0f9, "体界 ret 站常量对合");
 }
 
 // ── §1.1/§1.3 驱动链钉（E9 尾跳勘正锚＋薄包装字节钉） ──
@@ -149,7 +212,9 @@ fn driver_chain_pins() {
     assert_eq!(FN_SHELL_THIN_WRAPPER, 0x6f76_6810, "薄包装常量");
     assert_eq!(
         THIN_WRAPPER_HEAD_BYTES,
-        [0xe8, 0x4b, 0xff, 0xff, 0xff, 0x8b, 0xc8, 0xe9, 0xe4, 0x48, 0x11, 0x00],
+        [
+            0xe8, 0x4b, 0xff, 0xff, 0xff, 0x8b, 0xc8, 0xe9, 0xe4, 0x48, 0x11, 0x00
+        ],
         "call FUN_6f766760; mov ecx,eax; jmp FUN_6f87b100（§1.3a 全体 12 B）"
     );
 }
@@ -993,28 +1058,38 @@ fn station_trace_journal_order() {
 #[test]
 fn absent_faces_declared() {
     // 详情档产品边界原句（e0313.md FHSTRIP §B「产品边界」）
-    let doc = load_summary_lf("docs/evidence/e0313.md");
+    let doc = load_summary_lf(DOC_E0313);
     let line = line_with(&doc, "绘制序列业务命名");
     assert!(
         line.contains("沿留不越证") || line.contains("＝沿留不越证"),
         "详情档「业务命名沿留不越证」: {line}"
     );
-    // EV2 六项定谳面已销案：不得再以缺席面出现（resolver 实现体「体未 dump」为 §G4 合法沿留，不在此列）
-    for resolved in ["分支迷宫", "z 分量写回站未转录", "48B 值未字节 dump"] {
+    // EV2/EV3 已定谳面销案：不得再以缺席面出现（resolver 实现体「体未 dump」为 §G 合法沿留）
+    for resolved in [
+        "分支迷宫",
+        "z 分量写回站未转录",
+        "48B 值未字节 dump",
+        "sqrt 精度路径",
+        "站间 mov 级状态装载角色",
+        "恒等基槽消费序映射",
+        "[rec+0x38] 域业务名",
+        "[0x6fbf16b0] 清零站",
+    ] {
         assert!(
             ABSENT_FACES.iter().all(|f| !f.contains(resolved)),
             "已定谳面「{resolved}」仍在缺席声明中"
         );
     }
-    // EV2 §G 余额七项关键 token 在产品声明中逐项可查
+    // EV3 §G 沿留余额关键 token 在产品声明中逐项可查
     let keys = [
-        "sqrt 精度路径",
-        "站间 mov 级状态装载角色",
-        "恒等基槽消费序映射",
-        "状态带 callee op 语义",
         "回调 esi 目标实现体",
-        "[rec+0x38] 域业务名",
-        "GL 提交面汇合点",
+        "resolver 16 宿主业务域",
+        "vt 槽体",
+        "待提交队列每帧冲刷体",
+        "噪声容器填充体逐指令",
+        "[rec+0x1c] 宽度域写方",
+        "0x6f87ada8 以远",
+        "除数门 afcc/afd9",
         "驱动宿主运行期接线",
     ];
     for k in keys {
@@ -1209,4 +1284,607 @@ fn math_primitives_e13f() {
             "callee {va:#x}＝绘制带叶体（callees=0 双证）"
         );
     }
+}
+
+// ── E13h 六槽消费序三角角色＋站间 mov 十站命名（EV3 §A/§1/§3 机械对拍） ──
+
+#[test]
+fn slot_roles_and_consumer_order_e13h() {
+    let p = load_summary_lf(SUM_P);
+    // §1 全镜像普查行：slot3 恰 6 站／slot4 恰 3 站／slot5 恰 4 站（EV2 §2.2 漏两址勘正）
+    for (needle, stations, tag) in [
+        ("SLOT3_174C", &SLOT3_CENSUS_STATIONS[..], "slot3"),
+        ("SLOT4_177C", &SLOT4_CENSUS_STATIONS[..], "slot4"),
+        ("SLOT5_17AC", &SLOT5_CENSUS_STATIONS[..], "slot5"),
+    ] {
+        let line = line_with(&p, needle);
+        for st in stations {
+            assert!(
+                line.contains(&format!(".text@0x{st:x}")),
+                "{tag} 值站 0x{st:x} 在普查行: {line}"
+            );
+        }
+    }
+    assert_eq!(SLOT3_ADDR, 0x6fbf_174c);
+    assert_eq!(SLOT4_ADDR, 0x6fbf_177c);
+    assert_eq!(SLOT5_ADDR, 0x6fbf_17ac);
+    // 三角角色表（EV3 §A 定谳：恒等源 slot0／保存槽 slot1·2·4／工作阵 slot3·5）
+    assert_eq!(
+        SLOT_ROLES,
+        [
+            StripSlotRole::IdentitySource,
+            StripSlotRole::SaveSlot {
+                device_domain: 0x16c
+            },
+            StripSlotRole::SaveSlot {
+                device_domain: 0x13c
+            },
+            StripSlotRole::WorkMatrix {
+                source_slot: 0x6fbf_171c
+            },
+            StripSlotRole::SaveSlot {
+                device_domain: 0x1a4
+            },
+            StripSlotRole::WorkMatrix {
+                source_slot: 0x6fbf_16b8
+            },
+        ],
+        "六槽三角角色＝EV3 §A 定谳分派"
+    );
+    // 状态前段五站（§1.1 逐站转录：mov 装载行＋call 行双核对合）
+    let sec11 = section(&p, "1.1 状态前段", "1.2 槽 3");
+    let front = [
+        (
+            0x6f87_ab92u32,
+            "0x6fbf16ec",
+            0x6f87_ab97u32,
+            "call 0x6f0e3ad0",
+        ),
+        (0x6f87_ab9c, "0x6fbf171c", 0x6f87_aba1, "call 0x6f0e3a00"),
+        (0x6f87_aba6, "0x6fbf177c", 0x6f87_abad, "call 0x6f0e39f0"),
+        (0x6f87_abb2, "0x6fbf16b8", 0x6f87_abb7, "call 0x6f0e39e0"),
+        (0x6f87_abbc, "0x6fbf16b8", 0x6f87_abc1, "call 0x6f0e3970"),
+    ];
+    for (load, slot_imm, call, callee_frag) in front {
+        let l1 = line_with(sec11, &format!("0x{load:x} "));
+        assert!(
+            l1.contains(slot_imm),
+            "前段 {load:x} 槽指针装载 {slot_imm}: {l1}"
+        );
+        let l2 = line_with(sec11, &format!("0x{call:x} "));
+        assert!(
+            l2.contains(callee_frag),
+            "前段 {call:x} {callee_frag}: {l2}"
+        );
+        assert!(
+            FRONT_SEGMENT_STATIONS.contains(&load),
+            "前段五站互斥表含 {load:x}"
+        );
+    }
+    assert_eq!(
+        FRONT_SEGMENT_STATIONS.len(),
+        5,
+        "前段 mov imm32 站恰 5＝互斥完备"
+    );
+    assert_eq!(
+        SLOT_STATE_OPS
+            .iter()
+            .filter(|op| op.load_station < 0x6f87_ac00)
+            .count(),
+        5,
+        "十站表中前段五站（保存三＋恒等装载二）"
+    );
+    // 十站命名表 vs 摘要 §3 站表（站/callee 机械对合＋op 语义原句在档）
+    let sec3 = section(&p, "站表（mov imm32 起点", "== §4");
+    let rows = [
+        (
+            0x6f87_ab92u32,
+            0x6f87_ab97u32,
+            "3ad0",
+            "设备基 B 保存→slot1",
+        ),
+        (0x6f87_ab9c, 0x6f87_aba1, "3a00", "设备基 A 保存→slot2"),
+        (0x6f87_aba6, 0x6f87_abad, "39f0", "矩阵槽带 0 保存→slot4"),
+        (0x6f87_abb2, 0x6f87_abb7, "39e0", "恒等装载→设备基 B"),
+        (0x6f87_abbc, 0x6f87_abc1, "3970", "恒等装载→设备基 A"),
+        (0x6f87_afef, 0x6f87_b041, "b2d0", "平移列累加（纹理平移阵）"),
+        (0x6f87_b046, 0x6f87_b04d, "3950", "槽带装载（slot5 卸载）"),
+        (0x6f87_b0d4, 0x6f87_b0d9, "39e0", "基 B 恢复"),
+        (0x6f87_b0de, 0x6f87_b0e3, "3970", "基 A 恢复"),
+        (0x6f87_b0e8, 0x6f87_b0ef, "3950", "槽带 0 恢复"),
+    ];
+    assert_eq!(SLOT_STATE_OPS.len(), rows.len(), "十站命名表行数");
+    for (i, (load, call, callee_tail, op_frag)) in rows.iter().enumerate() {
+        let op = &SLOT_STATE_OPS[i];
+        assert_eq!(
+            (op.load_station, op.call_station),
+            (*load, *call),
+            "§3 第 {i} 行站序"
+        );
+        let line = line_with(sec3, &format!("0x{load:x} "));
+        // §3 站表 call 站记短 hex（ab97 形＝0x6f87ab97 尾 16 位）
+        assert!(
+            line.contains(&format!("{:x}", call & 0xffff)),
+            "§3 行 {i} call 站短 hex: {line}"
+        );
+        assert!(line.contains(*callee_tail), "§3 行 {i} callee 尾号: {line}");
+        assert!(line.contains(*op_frag), "§3 行 {i} op 语义原句: {line}");
+        assert!(
+            op.op.contains(*op_frag),
+            "产品 op {i} 承载语义碎片: {}",
+            op.op
+        );
+    }
+    // slot3 拷贝链（§1.2：slot2 三行→slot3＝保存的基 A 阵复制＋push 栈参站）
+    let sec12 = section(&p, "1.2 槽 3 工作阵拷贝链", "1.3 槽 5");
+    let copy_rows = [
+        (0x6f87_abc6u32, "0x6fbf171c", 0x6f87_abd5u32, "0x6fbf174c"),
+        (0x6f87_abe2, "0x6fbf172c", 0x6f87_abea, "0x6fbf175c"),
+        (0x6f87_abf2, "0x6fbf173c", 0x6f87_abfa, "0x6fbf176c"),
+    ];
+    assert_eq!(SLOT3_COPY_ROWS.len(), 3);
+    for (i, (ld, src_slot, wr, dst_slot)) in copy_rows.iter().enumerate() {
+        assert_eq!(
+            (SLOT3_COPY_ROWS[i].0, SLOT3_COPY_ROWS[i].1),
+            (*ld, *wr),
+            "拷贝链第 {i} 行站序"
+        );
+        let l1 = line_with(sec12, &format!("0x{ld:x} "));
+        assert!(l1.contains(src_slot), "拷贝链 {ld:x} 载入 {src_slot}: {l1}");
+        let l2 = line_with(sec12, &format!("0x{wr:x} "));
+        assert!(l2.contains(dst_slot), "拷贝链 {wr:x} 写 {dst_slot}: {l2}");
+    }
+    let push = line_with(sec12, "0x6f87abdd ");
+    assert!(push.contains("push 0x6fbf174c"), "slot3 栈参 push: {push}");
+    assert_eq!(ST_SLOT3_M_PUSH, 0x6f87_abdd, "FUN_6f1aa530 栈参 m 站");
+    // slot5 平移阵装配链（§1.3：除数门→相位除/取负→slot0 拷贝→b041 累加→b04d 卸载）
+    let sec13 = section(&p, "1.3 槽 5 平移阵装配链", "1.4 恢复卸载段");
+    for (st, frag) in [
+        (
+            ST_TEX_DIVISOR_UCOMISS,
+            "ucomiss xmm0, dword ptr [0x6f950d84]",
+        ),
+        (ST_TEX_DIVISOR_SUBST_1, "movss xmm0, dword ptr [0x6f950d8c]"),
+        (ST_TEX_PHASE_LOAD, "movss xmm1, dword ptr [esi + 0x7c]"),
+        (ST_TEX_PHASE_DIV, "divss xmm1, xmm0"),
+        (ST_TEX_V_CLEAR_Z, "mov dword ptr [esp + 0x44], 0"),
+        (ST_TEX_V_CLEAR_PAD, "mov dword ptr [esp + 0x48], 0"),
+        (ST_TEX_PHASE_NEG, "xorps xmm1, xmmword ptr [0x6f95a590]"),
+        (ST_TEX_PHASE_STORE, "movss dword ptr [esp + 0x40], xmm1"),
+    ] {
+        let line = line_with(sec13, &format!("0x{st:x} "));
+        assert!(
+            line.contains(frag),
+            "§1.3 站 0x{st:x} 应含「{frag}」: {line}"
+        );
+    }
+    let call = line_with(sec13, "0x6f87b041 ");
+    assert!(call.contains("call 0x6f1ab2d0"), "平移列累加调用站: {call}");
+    assert_eq!(TEX_TRANSLATE_V_BUF, 0x3c, "平移向量 v=&[esp+0x3c]");
+    // 恒等装卸五站（既有 IDENTITY_BASIS_OPS）与十站表 call 站对合（恢复三站同址）
+    for op in IDENTITY_BASIS_OPS.iter() {
+        assert!(
+            SLOT_STATE_OPS.iter().any(|s| s.call_station == op.station),
+            "恒等站 0x{:x} 在十站命名表中",
+            op.station
+        );
+    }
+    // STRIP_BODY_STATIONS 序对合：十站 call 站全部在 25 站序内
+    for op in SLOT_STATE_OPS.iter() {
+        assert!(
+            STRIP_BODY_STATIONS
+                .iter()
+                .any(|st| st.station == op.call_station),
+            "十站 call 站 0x{:x} 在 25 站序内",
+            op.call_station
+        );
+    }
+}
+
+// ── E13i sqrt 调用语境＋条带 quad 半宽基（EV3 §D 机械对拍；向量＝python f32 独立预推） ──
+
+#[test]
+fn sqrt_context_half_width_e13i() {
+    let p = load_summary_lf(SUM_P);
+    // thunk 普查勘正（§4.1 机械计数；档面「150 站」＝转录笔误候选→勘正候选登记）
+    let census = line_with(&p, "4.1 thunk E8 全库 caller 普查");
+    assert!(
+        census.contains("173 站"),
+        "thunk 普查计数＝摘要机械值: {census}"
+    );
+    assert!(census.contains("条带体内恰 1 站"), "条带体内恰 1: {census}");
+    // 常量位型钉（§4 [pin]）
+    let mask = line_with(&p, "[pin] 0x6f95a590");
+    assert!(
+        mask.contains("00000080000000800000008000000080"),
+        "−0.0×4 lane mask: {mask}"
+    );
+    let p255 = line_with(&p, "[pin] 0x6f956ab0");
+    assert!(
+        p255.contains("00007f43"),
+        "255.0f（SetLightningColor 打包）: {p255}"
+    );
+    // 语境站机械钉（§4.2 [0x6f87acb1, 0x6f87ada8)；节切片防节标题同址撞线）
+    let sec42 = section(&p, "4.2 调用语境", "== §5");
+    for (st, frag) in [
+        (0x6f87_acb1u32, "push ebx"),
+        (0x6f87_acc7, "subss xmm2, xmm0"),
+        (0x6f87_acd7, "subss xmm0, xmm1"),
+        (0x6f87_aced, "xorps xmm0, xmmword ptr [0x6f95a590]"),
+        (0x6f87_ad08, "addss xmm1, xmm0"),
+        (0x6f87_ad10, "cvtps2pd xmm0, xmm1"),
+        (0x6f87_ad13, "call 0x6f771f7a"),
+        (0x6f87_ad24, "cvtsd2ss xmm0, xmm0"),
+        (0x6f87_ad28, "comiss xmm0, dword ptr [0x6f956678]"),
+        (0x6f87_ad2f, "jbe 0x6f87ad52"),
+        (0x6f87_ad39, "divss xmm6, xmm0"),
+        (0x6f87_ad44, "mulss xmm6, dword ptr [0x6f950d84]"),
+        (0x6f87_ad52, "movss xmm6, dword ptr [esp + 0x28]"),
+        (0x6f87_ad58, "movss xmm0, dword ptr [edi + 0x1c]"),
+    ] {
+        let line = line_with(sec42, &format!("0x{st:x} "));
+        assert!(
+            line.contains(frag),
+            "§4.2 站 0x{st:x} 应含「{frag}」: {line}"
+        );
+    }
+    // 产品锚
+    assert_eq!(STRIP_SQRT_STATION, 0x6f87_ad13);
+    assert_eq!(SQRT_IAT_SLOT, 0x6f94_e424);
+    assert_eq!(SQRT_CONTEXT_BEGIN, 0x6f87_acb1);
+    assert_eq!(SQRT_CONTEXT_END, 0x6f87_ada8);
+    assert_eq!(ADDR_SQRT_GUARD_0_001, 0x6f95_6678);
+    assert_eq!(ADDR_F32_1_0, 0x6f95_0d8c);
+    assert_eq!(ADDR_F32_0_5, 0x6f95_0d88);
+    assert_eq!(ADDR_F32_0_0, 0x6f95_0d84);
+    assert_eq!(ADDR_F32_255_0, 0x6f95_6ab0);
+    assert_eq!(ADDR_NEG_ZERO_MASK, 0x6f95_a590);
+    assert_eq!(REC_WIDTH_OFF, 0x1c);
+    assert_eq!(
+        f32::from_bits(0x3a83_126f),
+        0.001,
+        "0.001f 位型 6f12833a（LE）"
+    );
+    // 条带体内 sqrt 站恰 1＝STRIP_BODY_STATIONS seq7（caller 普查对合）
+    let seq = STRIP_BODY_STATIONS
+        .iter()
+        .position(|s| s.callee == FN_SQRT_IAT_THUNK)
+        .expect("sqrt 站在 25 站序内");
+    assert_eq!(seq, 7, "sqrt 站序位");
+    assert_eq!(STRIP_BODY_STATIONS[7].station, STRIP_SQRT_STATION);
+    // A1 归一化支：dx=3, dy=4 → len=5.0（f64 域精确）→ n=(3/5f32, −4/5f32, 0)×w
+    let (half, len) = strip_quad_half_width(&[0.0, 0.0], &[3.0, 4.0], 2.0);
+    assert_eq!(len.to_bits(), 0x40a0_0000, "A1 len=5.0");
+    assert_eq!(
+        [half[0].to_bits(), half[1].to_bits(), half[2].to_bits()],
+        [0x3f99_999a, 0xbfcc_cccd, 0x0000_0000],
+        "A1 半宽基位型＝python f32 预推（0.6f/−0.8f/0 ×w=2）"
+    );
+    // A2 len==守卫（位型相等→comiss ZF→jbe 退化支＝原始 dx、−0.0 符号保留、z=0）
+    let guard = f32::from_bits(0x3a83_126f);
+    let (half, len) = strip_quad_half_width(&[0.0, 0.0], &[guard, 0.0], 2.0);
+    assert_eq!(
+        len.to_bits(),
+        0x3a83_126f,
+        "A2 len 位型＝守卫位型（sqrt(f64) 回 f32 恒等）"
+    );
+    assert_eq!(
+        [half[0].to_bits(), half[1].to_bits(), half[2].to_bits()],
+        [0x3b03_126f, 0x8000_0000, 0x0000_0000],
+        "A2 退化支位型＝原始 0.001f×2／−0.0（xorps 符号保留）/＋0.0"
+    );
+    // A3 NaN len（comiss 无序→CF|ZF→jbe 退化支＝z 保持 0、x 保持原始 dx 非归一化 NaN）
+    let (half, len) = strip_quad_half_width(&[0.0, f32::NAN], &[3.0, 4.0], 2.0);
+    assert!(len.is_nan(), "A3 len＝NaN 透传");
+    assert_eq!(
+        half[0].to_bits(),
+        0x40c0_0000,
+        "A3 半宽 x＝原始 dx×w＝6.0（退化支非归一化）"
+    );
+    assert!(half[1].is_nan(), "A3 −dy＝NaN 透传");
+    assert_eq!(
+        half[2].to_bits(),
+        0,
+        "A3 z＝0（退化支 [esp+0x28] 存值，非 NaN）"
+    );
+}
+
+// ── E13j 状态带 callee op 谱（EV3 §E 机械对拍；GL 面归设备带不接线） ──
+
+#[test]
+fn state_band_op_spectrum_e13j() {
+    let p = load_summary_lf(SUM_P);
+    // wrapper 统一形（§5.1）：push 实参→mov ecx,[0x6fbc5420]→直呼→ret
+    assert_eq!(ADDR_DEVICE_SINGLETON, 0x6fbc_5420);
+    assert!(
+        p.contains("0x6f0e3ad1  mov ecx, dword ptr [0x6fbc5420]"),
+        "基 B wrapper 单例装载"
+    );
+    assert!(p.contains("0x6f0e3ad7  call 0x6f0e73c0"), "基 B 直呼体");
+    assert!(p.contains("0x6f0e3a07  call 0x6f0e7340"), "基 A 直呼体");
+    assert!(p.contains("0x6f0e39f8  call 0x6f0e7260"), "槽带直呼体");
+    // 直呼保存体三件（§5.1）
+    assert!(
+        p.contains("0x6f0e73c3  movdqu xmm0, xmmword ptr [ecx + 0x16c]"),
+        "基 B 保存体 ctx+0x16c"
+    );
+    assert_eq!(FN_BASE_B_SAVE_BODY, 0x6f0e_73c0);
+    assert!(
+        p.contains("0x6f0e7343  movdqu xmm0, xmmword ptr [ecx + 0x13c]"),
+        "基 A 保存体 ctx+0x13c"
+    );
+    assert_eq!(FN_BASE_A_SAVE_BODY, 0x6f0e_7340);
+    let band = line_with(&p, "0x6f0e7269  shl eax, 6");
+    assert!(!band.is_empty(), "槽带保存体 idx·64B 步长: {band}");
+    assert!(
+        p.contains("0x6f0e726c  movss xmm0, dword ptr [eax + ecx + 0x1a4]"),
+        "槽带保存体基址 ctx+0x1a4"
+    );
+    assert_eq!(FN_BAND_SAVE_BODY, 0x6f0e_7260);
+    assert_eq!(DEVICE_MATRIX_BAND_BASE_OFF, 0x1a4);
+    assert_eq!(
+        DEVICE_MATRIX_BAND_STRIDE, 0x40,
+        "0x40B/槽（shl 6）＝EV3 §E 新录谱"
+    );
+    // 尾段 vt 槽谱（§5.2 派发偏移全集）逐行机械对合；基 A/B/槽带三 wrapper
+    // 派发行＝EV2 摘要在档（SUM_O），其余在 SUM_P
+    let o = load_summary_lf(SUM_O);
+    for (off, wrapper, frag, src) in [
+        (0x50u32, 0x6f0e_3970u32, "call dword ptr [eax + 0x50]", true),
+        (0x54, 0x6f0e_39e0, "call dword ptr [eax + 0x54]", true),
+        (0x5c, 0x6f0e_3950, "call dword ptr [eax + 0x5c]", true),
+        (0x60, 0x6f0e_38e0, "call dword ptr [eax + 0x60]", false),
+        (0x64, 0x6f0e_38d0, "call dword ptr [eax + 0x64]", false),
+        (0x68, 0x6f0e_35b0, "call dword ptr [ebx + 0x68]", false),
+        (0x6c, 0x6f0e_3550, "call dword ptr [eax + 0x6c]", false),
+        (0x70, 0x6f0e_3540, "jmp dword ptr [eax + 0x70]", false),
+        (0x74, 0x6f0e_3640, "jmp dword ptr [eax + 0x74]", false),
+        (0x78, 0x6f0e_3670, "jmp dword ptr [eax + 0x78]", false),
+        (0x98, 0x6f0e_34b0, "call dword ptr [eax + 0x98]", false),
+    ] {
+        let body = if src { &o } else { &p };
+        assert!(
+            body.contains(frag),
+            "vt+{off:#x} 派发行「{frag}」在{}摘要",
+            if src { " EV2" } else { " §5.2" }
+        );
+        let row = DEVICE_VT_OP_SPECTRUM
+            .iter()
+            .find(|(x, _)| *x == off)
+            .unwrap_or_else(|| panic!("vt+{off:#x} 在产品槽谱"));
+        assert_eq!(row.1, wrapper, "vt+{off:#x} wrapper 一致");
+    }
+    assert_eq!(DEVICE_VT_OP_SPECTRUM.len(), 11, "vt 槽谱全集 11 槽");
+    // 双提交计数器（A=35b0 inc/3670 dec；B=3550 inc/3640 dec；3540 无计数器＝勘正）
+    assert_eq!(ADDR_SUBMIT_COUNTER_A, 0x6fbc_543c);
+    assert_eq!(ADDR_SUBMIT_COUNTER_B, 0x6fbc_5440);
+    assert!(
+        p.contains("0x6f0e35b6  inc dword ptr [0x6fbc543c]"),
+        "35b0 自增 A"
+    );
+    assert!(
+        p.contains("0x6f0e3676  dec dword ptr [0x6fbc543c]"),
+        "3670 自减 A"
+    );
+    assert!(
+        p.contains("0x6f0e3553  inc dword ptr [0x6fbc5440]"),
+        "3550 自增 B"
+    );
+    assert!(
+        p.contains("0x6f0e3646  dec dword ptr [0x6fbc5440]"),
+        "3640 自减 B"
+    );
+    let s3540 = section(
+        &p,
+        "FUN_6f0e3540 [0x6f0e3540, 0x6f0e354b) 全转录",
+        "FUN_6f0e3640",
+    );
+    assert!(
+        !s3540.contains("0x6fbc543c") && !s3540.contains("0x6fbc5440"),
+        "3540 无计数器站（逐字节钉勘正）: {s3540}"
+    );
+    // 尾跳目标＋通道缓存核/脏队列/弹回体（§5.2 尾跳与 doc §E 事实句）
+    assert!(
+        p.contains("0x6f0e36d6  jmp 0x6f0e63d0"),
+        "36d0 尾跳容器尾插体"
+    );
+    assert!(p.contains("0x6f0e36c6  jmp 0x6f0e6250"), "36c0 尾跳弹回体");
+    assert!(
+        p.contains("0x6f0e3722  call 0x6f0e6530"),
+        "3710 通道缓存值设定核"
+    );
+    assert_eq!(FN_CONTAINER_PUSHBACK_BODY, 0x6f0e_63d0);
+    assert_eq!(FN_STATE_POP_BODY, 0x6f0e_6250);
+    assert_eq!(FN_CHANNEL_CACHE_SET, 0x6f0e_6530);
+    assert_eq!(DEVICE_CHANNEL_CACHE_OFF, 0x52c);
+    assert_eq!(FN_DIRTY_PENDING_ENQUEUE, 0x6f0e_53e0);
+    assert_eq!(FN_DRAW_SUBMIT_WRAPPER, 0x6f0e_35b0);
+    assert_eq!(FN_TRIPLE_OP_WRAPPER, 0x6f0e_3520);
+    // doc §E 事实句钉（GL 面不越证）
+    let doc = load_summary_lf(DOC_E0313);
+    for frag in [
+        "通道缓存值设定核",
+        "脏标记＋延迟待提交队列",
+        "状态弹回遍历体",
+        "设备矩阵槽带谱新录：0x40B/槽，基址 ctx+0x1a4",
+        "栈参 5 项零归一（cmove 0）后 vt+0x68 派发",
+        "通道 1＝[rec+0x3b] alpha<<24／通道 2＝[rec+0x38] 全色",
+    ] {
+        assert!(doc.contains(frag), "EV3 §E 事实「{frag}」在详情档");
+    }
+    // 尾段 op 序命名表＝STRIP_BODY_STATIONS seq 12..21 逐站对合
+    assert_eq!(TAIL_OP_SEQUENCE.len(), 10, "尾段 op 序十站");
+    for (i, (st, op)) in TAIL_OP_SEQUENCE.iter().enumerate() {
+        let row = &STRIP_BODY_STATIONS[12 + i];
+        assert_eq!(row.station, *st, "尾段 op {i} 站址＝seq {} 对合", 12 + i);
+        assert!(!op.is_empty(), "尾段 op {i} 语义非空");
+    }
+}
+
+// ── E13k LightningColor ARGB 域名＋全生命周期（EV3 §6/§F 机械对拍） ──
+
+#[test]
+fn lightning_color_domain_e13k() {
+    let p = load_summary_lf(SUM_P);
+    // §6.1 寄存器基址 +0x38/+0x3b 站恰 10（去重站址；host 12 行＝a74c/c7ef 双宿主）
+    let sec = section(&p, "6.1 闪电域", "6.2");
+    let mut stations: Vec<u32> = Vec::new();
+    for l in sec.lines() {
+        if let Some(rest) = l.strip_prefix("    host=0x") {
+            if let Some(tok) = rest.split_whitespace().nth(1) {
+                let v = u32_from_hex(tok);
+                if !stations.contains(&v) {
+                    stations.push(v);
+                }
+            }
+        }
+    }
+    assert_eq!(
+        stations,
+        vec![
+            0x6f87_9f04,
+            0x6f87_a3c0,
+            0x6f87_a736,
+            0x6f87_a74c,
+            0x6f87_b057,
+            0x6f87_b06d,
+            0x6f87_b1d6,
+            0x6f87_b1ef,
+            0x6f87_b878,
+            0x6f87_c7ef,
+        ],
+        "+0x38/+0x3b 站恰 10（去重站址＝生命周期收口）"
+    );
+    // 尾段消费位型（A 字节→通道 1／全色→通道 2）
+    let b057 = line_with(&p, "0x6f87b057 ");
+    assert!(
+        b057.contains("movzx eax, byte ptr [esi + 0x3b]"),
+        "A 字节消费站: {b057}"
+    );
+    let b06d = line_with(&p, "0x6f87b06d ");
+    assert!(
+        b06d.contains("mov eax, dword ptr [esi + 0x38]"),
+        "全色消费站: {b06d}"
+    );
+    // doc §F 定谳句
+    let doc = load_summary_lf(DOC_E0313);
+    for frag in [
+        "域名定谳＝[rec+0x38]＝LightningColor（ARGB 打包 dword，A=最高字节 +0x3b）",
+        "A<<24|R<<16|G<<8|B",
+        "条带体尾段消费（b057 `movzx eax,byte [esi+0x3b]`＝A 字节→通道 1；b06d `mov eax,[esi+0x38]`＝全色→通道 2）",
+        "置色不置脏维持 EV3 口径",
+        "闪电记录/管理器无类名 RTTI（记录 ctor 头 `mov dword [esi],0`＝零 vt 写＝非多态形态对合）",
+    ] {
+        assert!(doc.contains(frag), "EV3 §F 事实「{frag}」在详情档");
+    }
+    // 产品锚（lightning.rs E13k 块＝注记面常量）
+    assert_eq!(ST_STRIP_COLOR_ALPHA_BYTE, 0x6f87_b057);
+    assert_eq!(ST_STRIP_COLOR_FULL, 0x6f87_b06d);
+    assert_eq!(FN_COLOR_GETTER_REC, 0x6f87_a730);
+    assert_eq!(FN_COLOR_GETTER_INDEXED, 0x6f87_a740);
+    assert_eq!(FN_COLOR_SETTER_REC, 0x6f87_b1d0);
+    assert_eq!(FN_COLOR_SETTER_INDEXED, 0x6f87_b1e0);
+    // A=最高字节语义对合（packing A<<24：byte +0x3b=LE 高字节）＋无钳制打包复钉
+    // (r,g,b,a)=(0.5,1.0,0.0,2.0)→cvttss2si(c×255)&0xff＝{0x7F,0xFF,0x00,0xFE}
+    let packed = war3::world_runtime::fx_env::pack_argb_unclamped_f32(0.5, 1.0, 0.0, 2.0);
+    assert_eq!(
+        packed,
+        (0xFEu32 << 24) | (0x7F << 16) | (0xFF << 8) | 0x00,
+        "无钳制 packing＝A<<24|R<<16|G<<8|B（a=2.0 截断 510&0xff=0xFE 不钳）"
+    );
+}
+
+// ── E13l 全局噪声向量容器＋惰初始化析构登记勘正＋混合环（EV3 §2/§B 机械对拍） ──
+
+#[test]
+fn noise_container_and_mix_ring_e13l() {
+    let p = load_summary_lf(SUM_P);
+    // §2.1 惰初始化块 [0x6f87b558, 0x6f87b59b) 机械钉（勘正核心＝清零站在一次性支内）
+    let zero = line_with(&p, "0x6f87b589 ");
+    assert!(
+        zero.contains("mov dword ptr [0x6fbf16b0], 0"),
+        "容器清零站: {zero}"
+    );
+    for (st, frag) in [
+        (0x6f87b558u32, "mov dword ptr [esi + 0x48], 0"),
+        (0x6f87b55f, "mov eax, dword ptr [0x6fbf16b4]"),
+        (0x6f87b564, "test al, 1"),
+        (0x6f87b566, "jne 0x6f87b59b"),
+        (0x6f87b568, "or eax, 1"),
+        (0x6f87b575, "push 0x6f94dd30"),
+        (0x6f87b593, "call 0x6f77121f"),
+    ] {
+        let line = line_with(&p, &format!("0x{st:x} "));
+        assert!(
+            line.contains(frag),
+            "§2.1 站 0x{st:x} 应含「{frag}」: {line}"
+        );
+    }
+    // atexit 释放器 FUN_6f94dd30 25B（§2.2）＋Storm 型化释放＋TD 钉
+    for (st, frag) in [
+        (0x6f94dd30u32, "mov eax, dword ptr [0x6fbf16b0]"),
+        (0x6f94dd37, "je 0x6f94dd48"),
+        (0x6f94dd3d, "push 0x6fb7df54"),
+        (0x6f94dd43, "call 0x6f1205ce"),
+    ] {
+        let line = line_with(&p, &format!("0x{st:x} "));
+        assert!(
+            line.contains(frag),
+            "§2.2 站 0x{st:x} 应含「{frag}」: {line}"
+        );
+    }
+    let td = line_with(&p, "[pin] TD 名串 0x6fb7df54");
+    assert!(
+        td.contains(".?AVC3Vector@NTempest@@"),
+        "Storm 型描述符名串: {td}"
+    );
+    // 混合环（§2.3）：0.75/0.25 常量源＋buf＝[0x6fbf16b0] 数据指针＋12B/段步进
+    let c75 = line_with(&p, "0x6f87b5c1 ");
+    assert!(c75.contains("0x6f9654a0"), "rec 权重 0.75f 源: {c75}");
+    let c25 = line_with(&p, "0x6f87b5b4 ");
+    assert!(c25.contains("0x6f9517a0"), "buf 权重 0.25f 源: {c25}");
+    let bufr = line_with(&p, "0x6f87b5d0 ");
+    assert!(
+        bufr.contains("mov eax, dword ptr [0x6fbf16b0]"),
+        "buf＝容器数据指针读站: {bufr}"
+    );
+    let recp = line_with(&p, "0x6f87b5d5 ");
+    assert!(
+        recp.contains("mov ecx, dword ptr [esi + 0x54]"),
+        "rec 生成点向量 [rec+0x54]: {recp}"
+    );
+    let step = line_with(&p, "0x6f87b632 ");
+    assert!(step.contains("add edx, 0xc"), "12B/段步进: {step}");
+    // 容器三 dword 全镜像站普查（§2.5）：16a8 恰 2／16b0 恰 3／16b4 恰 2
+    let v = line_with(&p, "VEC_16A8");
+    assert_eq!(v.matches(".text@").count(), 2, "16a8 两站: {v}");
+    let b = line_with(&p, "BUF_16B0");
+    assert_eq!(
+        b.matches(".text@").count(),
+        3,
+        "16b0 三站（含释放器体）: {b}"
+    );
+    let g = line_with(&p, "GATE_16B4");
+    assert_eq!(g.matches(".text@").count(), 2, "16b4 两站: {g}");
+    // doc §B 定谳句（EV2「每帧体清」读法勘正）
+    let doc = load_summary_lf(DOC_E0313);
+    for frag in [
+        "＝CRT atexit 进程级一次性析构登记＋容器三 dword 首用清零",
+        "EV2 §2.3「每帧体清 [0x6fbf16b0]」读法勘正＝清零站 0x6f87b589 在一次性支内（门已置位后永不再执行）",
+        "buf＝[0x6fbf16b0] 容器数据指针",
+        "填充方＝几何生成核 FUN_6f87a410（每帧体 b59e `mov ecx,esi`＋b5a0 `push 0x6fbf16a8`＋b5a6 call＝每记录重填",
+    ] {
+        assert!(doc.contains(frag), "EV3 §B 事实「{frag}」在详情档");
+    }
+    // 产品锚（lightning.rs E13l 块＝注记面常量；行为面零改动＝blend/advance 既有套件承载）
+    assert_eq!(ADDR_NOISE_CONTAINER, 0x6fbf_16a8);
+    assert_eq!(ADDR_NOISE_CONTAINER_BUF, 0x6fbf_16b0);
+    assert_eq!(ADDR_NOISE_LAZY_GATE, 0x6fbf_16b4);
+    assert_eq!(ST_NOISE_CONTAINER_ZERO, 0x6f87_b589);
+    assert_eq!(FN_NOISE_ATEXIT_RELEASER, 0x6f94_dd30);
+    assert_eq!(ADDR_TD_C3VECTOR_NAME, 0x6fb7_df54);
+    assert_eq!(ADDR_MIX_CONST_REC_075, 0x6f96_54a0);
+    assert_eq!(ADDR_MIX_CONST_BUF_025, 0x6f95_17a0);
+    assert_eq!(MIX_RING_BEGIN, 0x6f87_b5d0);
+    assert_eq!(MIX_RING_END, 0x6f87_b640);
 }

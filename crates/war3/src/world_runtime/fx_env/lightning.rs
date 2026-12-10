@@ -5,7 +5,11 @@
 //! ＋E13b 条带提交回调槽位与装配体（FHRES-EV §B；`e0313m-fhres-ev-static.txt` §2.5/§2.5b；
 //!   条带提交体骨架消费面＝`render::lightning_strip`〔世界渲染线 SPLAT-STRIP-W〕）
 //! ＋E13e/E13g 条带面勘正注记（SPLAT-STRIP-EV2 §A–§H：z 写回站两条/记录基五站完备/
-//!   +0x18 setter 域偏移补钉/+0x38 双 setter 域谱；`e0313o-splatstrip-ev2-static.txt`）。
+//!   +0x18 setter 域偏移补钉/+0x38 双 setter 域谱；`e0313o-splatstrip-ev2-static.txt`）
+//! ＋E13k/E13l 注记升级（SPLAT-STRIP-EV3 §B/§F：[rec+0x38]＝LightningColor ARGB 域名
+//!   定谳〔A=最高字节 +0x3b；生命周期 10 站收口〕＋全局噪声向量容器勘正＝惰初始化
+//!   一次性析构登记〔EV2「每帧体清」读法勘正〕＋混合环 buf＝[0x6fbf16b0] 容器数据
+//!   指针精确化；`e0313p-splatstrip-ev3-static.txt`）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -52,9 +56,14 @@
 //!   「v=1.0f/0.5f 交替」勘误为内点 v=0.0/1.0、首末列 4 对 v=0.5；+0x58 12B 向量 resize
 //!   零填充本帧体不写值）→ 清脏 `[+0x48]=0`（两路汇合）；
 //!   ③ 每帧无条件：全局缓冲 `0x6fbf16a8` 惰初始化（`[0x6fbf16b4]` bit0 门＋FUN_6f77121f
-//!   静态析构登记＝引擎内存管理机制，产品无观察差）→ 生成核二次写入缓冲（同 RNG 流）
+//!   静态析构登记＝引擎内存管理机制，产品无观察差；**E13l 勘正消费＝清零站 0x6f87b589
+//!   在一次性惰初始化支内〔门置位后永不再执行〕＝CRT atexit 进程级析构登记
+//!   FUN_6f94dd30〔Storm 型化释放〕＋容器三 dword 首用清零，EV2「每帧体清」读法
+//!   勘正**）→ 生成核二次写入缓冲（同 RNG 流）
 //!   → 混合环 i=1..n−1（**点 0 锚定**）：`rec[i]=rec[i]×0.75f+buf[i]×0.25f`
-//!   （各自 mulss 先行、addss 合成，两步 f32）——脏帧即使 UV 缓存命中也先重生成 rec 点再混合
+//!   （各自 mulss 先行、addss 合成，两步 f32；**buf＝[0x6fbf16b0] 容器数据指针**
+//!   ——e0313 行 198 精确化，混合环体 [0x6f87b5d0, 0x6f87b640) 12B/段步进）
+//!   ——脏帧即使 UV 缓存命中也先重生成 rec 点再混合
 //!   （帧序＝gen1→[缓存键]→gen2→blend）；
 //! - **壳 `FUN_6f87b640(mgr, dt)`**：`[mgr+4]` 计数、**逆序 dec 遍历** count−1→0；
 //!   `[mgr+0x28]` 旗表 0 跳过（销毁记录整帧不参与，含相位推进）；dt 值传参逐记录同值
@@ -65,13 +74,56 @@
 use std::collections::BTreeMap;
 
 use crate::script_runtime::jass_rng::TableRng;
-use crate::slk::{parse_slk, SlkError};
+use crate::slk::{SlkError, parse_slk};
 use crate::world_runtime::softfloat::{int_to_f32, soft_div};
 
 use super::{
     cvttss2si_i32, pack_argb_unclamped_f32, slk_cell_f32, slk_cell_i32, slk_cell_str,
     slk_header_map,
 };
+
+// ── E13k/E13l 引擎锚（SPLAT-STRIP-EV3 §B/§F 摘要钉值机械引用；注记面，产品零建模） ──
+
+/// 条带尾段通道 1 消费站 `0x6f87b057`（`movzx eax,byte [esi+0x3b]`＝A 字节→通道 1，
+/// 随后 `C1 E0 18` shl 0x18＝A<<24 位型对合；EV3 §6.1/§F）。
+pub const ST_STRIP_COLOR_ALPHA_BYTE: u32 = 0x6f87_b057;
+/// 条带尾段通道 2 消费站 `0x6f87b06d`（`mov eax,[esi+0x38]`＝全色 ARGB→通道 2）。
+pub const ST_STRIP_COLOR_FULL: u32 = 0x6f87_b06d;
+/// 记录级 color getter `FUN_6f87a730`（`*out=[rec+0x38]`）。
+pub const FN_COLOR_GETTER_REC: u32 = 0x6f87_a730;
+/// 索引级 color getter `FUN_6f87a740`（`[mgr+8][idx]`→[rec+0x38]；GetLightningColor*
+/// 共享读核）。
+pub const FN_COLOR_GETTER_INDEXED: u32 = 0x6f87_a740;
+/// 记录级双 setter `FUN_6f87b1d0`／索引级 `FUN_6f87b1e0`（均**无置脏站**＝置色不
+/// 置脏；EV3 §F 域名定谳＝[rec+0x38] LightningColor，记录私有域〔域外零命中〕，
+/// ctor 清 0 `0x6f879f04`／SLK 装填 `0x6f87a3c0`／b830 域清 0／c7ef movq 邻读＝
+/// 生命周期 10 站收口）。
+pub const FN_COLOR_SETTER_REC: u32 = 0x6f87_b1d0;
+pub const FN_COLOR_SETTER_INDEXED: u32 = 0x6f87_b1e0;
+/// 全局噪声向量容器基 `[0x6fbf16a8]`（12B＝{count@+0x0, cap@+0x4,
+/// 数据指针@+0x8}；EV3 §B 容器定谳）。
+pub const ADDR_NOISE_CONTAINER: u32 = 0x6fbf_16a8;
+/// 容器数据指针槽 `[0x6fbf16b0]`（混合环 buf 读站 `0x6f87b5d0`；atexit 释放器体
+/// 读站 `0x6f94dd31`＝三站普查）。
+pub const ADDR_NOISE_CONTAINER_BUF: u32 = 0x6fbf_16b0;
+/// 惰初始化一次性门 `[0x6fbf16b4]`（bit0；b55f 读/b57a 回写两站普查）。
+pub const ADDR_NOISE_LAZY_GATE: u32 = 0x6fbf_16b4;
+/// 惰初始化块清容器站 `0x6f87b589`（`mov [0x6fbf16b0],0`——**在一次性支内**＝
+/// EV2「每帧体清」读法勘正；惰初始化块 [0x6f87b558, 0x6f87b59b)）。
+pub const ST_NOISE_CONTAINER_ZERO: u32 = 0x6f87_b589;
+/// atexit 析构登记释放器 `FUN_6f94dd30`（25B：读 [0x6fbf16b0]→非空→Storm 型化释放
+/// `FUN_6f1205ce(ptr, TD, −2, 0)`＝E-0328 族对合）。
+pub const FN_NOISE_ATEXIT_RELEASER: u32 = 0x6f94_dd30;
+/// Storm 型描述符名串地址 `0x6fb7df54`＝`'.?AVC3Vector@NTempest@@'`（释放器实参钉）。
+pub const ADDR_TD_C3VECTOR_NAME: u32 = 0x6fb7_df54;
+/// 混合环常量：rec 权重 0.75f 源 `[0x6f9654a0]`／buf 权重 0.25f 源 `[0x6f9517a0]`
+/// （装载站 b5c1/b5b4；EV3 §B/e0313c §4 对合）。
+pub const ADDR_MIX_CONST_REC_075: u32 = 0x6f96_54a0;
+pub const ADDR_MIX_CONST_BUF_025: u32 = 0x6f95_17a0;
+/// 混合环体界（[0x6f87b5d0, 0x6f87b640)；12B/段步进站 `0x6f87b632 add edx,0xc`；
+/// 写回 [rec+0x54] 生成点向量）。
+pub const MIX_RING_BEGIN: u32 = 0x6f87_b5d0;
+pub const MIX_RING_END: u32 = 0x6f87_b640;
 
 /// `CLightningInfo`（`vt = 0x6fa5a6ec`）单行记录。
 #[derive(Debug, Clone, PartialEq)]
@@ -191,7 +243,18 @@ pub struct LightningRecord {
     /// `+0x18` AvgSegLen（条带族 setter `FUN_6f87b1b0` 写站 `0x6f87b1b8`＋自带置脏
     /// `0x6f87b1bd`＝域偏移补钉，E13g 增补 §E 在档对合）。
     pub avg_seg_len: f32,
+    /// `+0x1c` Width（条带 quad 半宽基乘数＝E13i sqrt 归一化法线 ×[rec+0x1c]；
+    /// 写方谱外＝EV3 §G6 沿留）。
     pub width: f32,
+    /// `+0x38` **LightningColor**（E13k／EV3 §F 域名定谳）：ARGB 打包 dword，
+    /// A=最高字节 `+0x3b`（packing `A<<24|R<<16|G<<8|B`＝`cvttss2si(c×255)&0xff`
+    /// 逐分量无钳制，255.0f=[0x6f956ab0]）。生命周期 10 站收口＝ctor 清 0
+    /// `0x6f879f04`／SLK 装填 `0x6f87a3c0`／双 getter（[`FN_COLOR_GETTER_REC`]
+    /// ＋[`FN_COLOR_GETTER_INDEXED`]）／条带尾段通道 1/2 消费（[`ST_STRIP_COLOR_ALPHA_BYTE`]
+    /// byte→通道 1·[`ST_STRIP_COLOR_FULL`] dword→通道 2）／双 setter
+    /// （[`FN_COLOR_SETTER_REC`]/[`FN_COLOR_SETTER_INDEXED`]，**无置脏站＝置色不置
+    /// 脏**）／b830 域清 0／c7ef movq 邻读；记录私有域（域外零命中）＝RTTI 负结论
+    /// 对合（记录 ctor `mov dword [esi],0` 零 vt 写＝非多态形态）。
     pub color: u32,
     pub noise_scale: f32,
     pub tex_coord_scale: f32,
@@ -243,9 +306,17 @@ pub struct LightningManager {
     pub table: LightningDataTable,
     pub records: Vec<LightningRecord>,
     pub free_indices: Vec<usize>,
-    /// **E9b 全局混合缓冲**（引擎 `0x6fbf16a8` `{count, cap, array}`；惰初始化门
-    /// `[0x6fbf16b4]` bit0＋FUN_6f77121f 静态析构登记＝引擎内存管理机制，产品首用即分配
-    /// 无观察差）。每帧无条件二次生成写入，供 0.75·0.25 抖动混合。
+    /// **E9b/E13l 全局噪声向量容器**（引擎 `[0x6fbf16a8..0x6fbf16b4)` 12B＝
+    /// {count, cap, 数据指针@+0x8＝[`ADDR_NOISE_CONTAINER_BUF`] `[0x6fbf16b0]`}；
+    /// EV3 §B 勘正消费：**清零站 [`ST_NOISE_CONTAINER_ZERO`] 0x6f87b589 在一次性惰
+    /// 初始化支内**（门 [`ADDR_NOISE_LAZY_GATE`] bit0 置位后永不再执行）＝CRT atexit
+    /// 进程级析构登记（释放器 [`FN_NOISE_ATEXIT_RELEASER`]＝Storm 型化释放
+    /// `FUN_6f1205ce(ptr, '.?AVC3Vector@NTempest@@'@0x6fb7df54, −2, 0)`，E-0328 族
+    /// 对合）＋容器三 dword 首用清零——EV2「每帧体清」读法勘正。填充方＝生成核
+    /// `FUN_6f87a410` 每记录二次写入；混合环（[`MIX_RING_BEGIN`..`MIX_RING_END`]）
+    /// ＝rec 点×0.75f（[`ADDR_MIX_CONST_REC_075`]）＋**[0x6fbf16b0] 容器数据指针
+    /// buf**×0.25f（[`ADDR_MIX_CONST_BUF_025`]）——e0313 行 198 精确化，12B/段步进。
+    /// 产品 `Vec` 首用即分配＝引擎内存管理机制无观察差）。
     pub blend_buffer: Vec<[f32; 3]>,
     /// **E12 闪电专用 RNG 槽**（引擎 `0x6fbf16a0`，`{值, 索引字}`，核＝[`TableRng`]）。
     /// 开局状态定谳 `{0, 0}`（FXENV-EV3 B 节：播种站 `FUN_6f019200` `init(0)`、
@@ -691,8 +762,11 @@ impl LightningManager {
             }
             rec.dirty = false; // 0x6f87b558 mov [esi+0x48],0（两路汇合清脏）
         }
-        // ③ 每帧无条件（0x6f87b55f..b638）：缓冲惰初始化门（产品首用即分配）→
+        // ③ 每帧无条件（0x6f87b55f..b638）：缓冲惰初始化门（产品首用即分配；
+        // E13l 勘正＝清零站 0x6f87b589 在一次性支内、门置位后永不再执行）→
         // 二次生成（0x6f87b5a1 push 0x6fbf16a8；同 RNG 流）→ 抖动混合环
+        // （0x6f87b5d0 读 [0x6fbf16b0] 容器数据指针＝buf；rec 点×0.75f
+        // [0x6f9654a0]＋buf×0.25f [0x6f9517a0]，12B/段步进）
         let Some(buf_pts) = Self::geometry_core(rec, rng) else {
             return false; // 病态输入：同②不猜分支（引擎侧同入崩溃域，E9c；净帧点数恒≥2，实际不可达）
         };
