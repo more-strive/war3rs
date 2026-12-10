@@ -1744,11 +1744,21 @@ mod tests {
             (rt.budget - 3.0).abs() < 1e-6,
             "空文本 basis=3.0（E-0238⑦；文本源接线的阻塞登记见任务档）"
         );
-        // ① 装载请求占位标记（EV2 事实⑬ 同源定谳后 `+0x1d0` 只收就绪槽号——
-        // 原「队列 2 的幂推进」承载随证撤销，占位不入就绪流）。
-        assert!(m.loading_request_placeholder(0x11));
+        // ① 装载请求登记（E-0338 类型化链：记录入 load_request＋GameStart
+        // 观察者布防；EV2 事实⑬ 后 `+0x1d0` 只收就绪槽号口径不变）。
+        assert!(m
+            .loading_request_chain(crate::glue::loadingpump::LoadRequestRecord {
+                map_path: "Maps\\Test.w3x".into(),
+                flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                adv_flags: 0,
+            }));
         let rt = m.loading.as_ref().unwrap();
-        assert_eq!(rt.load_request_placeholder, Some(0x11), "占位标记在案");
+        assert_eq!(
+            rt.load_request.as_ref().map(|r| r.map_path.as_str()),
+            Some("Maps\\Test.w3x"),
+            "装载请求记录在案"
+        );
+        assert!(rt.game_start_observer_armed, "GameStart 观察者布防（E-0338 G2）");
         // ② 装载中且余量>0 → 等待支（不完成）。
         m.loading.as_mut().unwrap().loading_active = true;
         m.loading.as_mut().unwrap().last_time = 0.0;
@@ -2034,10 +2044,20 @@ mod tests {
             "启动体 FUN_6f2848d0→SetScreen(1)"
         );
         let loading = m.loading.as_ref().expect("CLoading 懒建");
+        let req = loading.load_request.as_ref().expect("装载请求记录在案");
         assert_eq!(
-            loading.load_request_placeholder,
-            Some(1),
-            "装载请求占位标记（单任务承载；EV2 事实⑬ 后不入 +0x1d0）",
+            req.map_path,
+            map_rel,
+            "装载请求记录 = 选中项路径（E-0338 类型化链）"
+        );
+        assert_eq!(
+            req.flags,
+            crate::game_session::PLAY_REQUEST_GATE_BIT,
+            "请求记录 flags=门位 0x200（E-0229 面2⑤）"
+        );
+        assert!(
+            loading.game_start_observer_armed,
+            "GameStart 观察者布防（E-0338 G2 键 0x4009007e→启动体）"
         );
         assert!(
             (3.0..=300.0).contains(&loading.budget),

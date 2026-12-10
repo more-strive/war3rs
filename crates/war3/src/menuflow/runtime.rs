@@ -583,19 +583,30 @@ impl MenuRuntime {
         );
     }
 
-    /// 装载请求方链占位标记（w37 `LOAD_TASK_MAP` 语义迁挂；EV2 事实⑬ 同源定谳
-    /// 后 `+0x1d0` 只收就绪槽号——`FUN_6f2d8880` 族装载请求链未建模，本入口只
-    /// 登记「请求已登记」结构化事实）。
+    /// 装载请求登记（E-0338 装载会话执行链类型化链；w37 `LOAD_TASK_MAP`/
+    /// 占位标记随证撤销）：记录入 [`LoadingScreenRt::load_request`]＋GameStart
+    /// 观察者布防（会话编排尾面板键 `0x4009007e`→启动体，E-0338 G2
+    /// `register_session_panel` 对合）。
     // 运行期对外接口（测试承载 + 装载请求方接线点；lib 内两个生产调用点见
     // Skirmish Play／LAN StartGame 臂）。
     #[allow(dead_code)]
-    pub fn loading_request_placeholder(&mut self, ident: u32) -> bool {
+    pub fn loading_request_chain(
+        &mut self,
+        record: crate::glue::loadingpump::LoadRequestRecord,
+    ) -> bool {
         let Some(rt) = self.loading.as_mut() else {
-            println!("LOADING-REQUEST-NONE ident={ident} reason=loading-rt-absent");
+            println!(
+                "LOADING-REQUEST-NONE map={} reason=loading-rt-absent",
+                record.map_path
+            );
             return false;
         };
-        rt.register_load_request_placeholder(ident);
-        println!("LOADING-REQUEST-PLACEHOLDER ident={ident} (不入 +0x1d0 就绪流)");
+        rt.register_load_request(record.clone());
+        rt.arm_game_start_observer();
+        println!(
+            "LOADING-REQUEST-CHAIN map={} flags={:#x} adv_flags={:#x} game_start=armed (E-0338 G2/G3：键 0x4009007e→启动体注册；执行链全景接线)",
+            record.map_path, record.flags, record.adv_flags
+        );
         true
     }
 
@@ -1791,7 +1802,13 @@ impl MenuRuntime {
                 self.switch_with_audio(1, "skirmish-play-start");
                 switched = true;
                 if self.loading.is_some() {
-                    self.loading_request_placeholder(crate::glue::loadingpump::LOAD_REQUEST_MAP);
+                    self.loading_request_chain(
+                        crate::glue::loadingpump::LoadRequestRecord {
+                            map_path: map_path.clone(),
+                            flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                            adv_flags,
+                        },
+                    );
                     println!(
                         "LOAD-REQUEST source=skirmish-play map={map_path} adv_flags={adv_flags:#x} (E-0316 C5＋E-0321 C1 FUN_6f2c1510)"
                     );
@@ -2508,8 +2525,17 @@ impl MenuRuntime {
                     self.switch_with_audio(1, "lan-chatroom-start");
                     switched = true;
                     if self.loading.is_some() {
-                        self.loading_request_placeholder(
-                            crate::glue::loadingpump::LOAD_REQUEST_MAP,
+                        let chat_ref = self.lan_chatroom.as_ref();
+                        self.loading_request_chain(
+                            crate::glue::loadingpump::LoadRequestRecord {
+                                map_path: chat_ref
+                                    .and_then(|c| c.map_path.clone())
+                                    .unwrap_or_default(),
+                                flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                                adv_flags: chat_ref
+                                    .map(|c| c.adv_flags)
+                                    .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS),
+                            },
                         );
                     }
                     if let Some(chat) = self.lan_chatroom.as_ref() {

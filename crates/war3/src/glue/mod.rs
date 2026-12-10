@@ -91,6 +91,9 @@ pub mod maplist;
 pub mod mmp;
 // U-NAV-4 消费建模：CLoading 装载帧泵执行面（E-0271③④+E-0238⑦）。
 pub mod loadingpump;
+// E-0338 消费刀（2026-12-10 LOADCHAIN-W）：会话命令通道 64 桶键注册表
+// （FUN_6f30c180/6f3119c0/6f311ae0 体级）。
+pub mod session_channel;
 // E-0277 消费刀：列表滚动泵链（首行计算/选择域状态机/行命中/事件 6·8）。
 pub mod listscroll;
 pub mod mousehit;

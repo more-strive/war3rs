@@ -40,9 +40,12 @@
 //! E-0287D「就绪 id 流」＝同一 `+0x1d0` 四元向量，元素=1 字节会话槽号、去重
 //! 幂等；本面原 `LoadingQueue`（`u32` 元素、2 的幂扩容形状）随证撤销——就绪
 //! 流本体在 [`crate::fdf::slot55::loading_band::LoadingBand`]（`+0x1bc..+0x1dc`
-//! 簇模型），w37 时代的 `LOAD_TASK_MAP` 入队占位（装载请求方链 `FUN_6f2d8880`
-//! 族未建模）改挂 [`LoadingScreenRt::load_request_placeholder`] 独立标记，不入
-//! +0x1d0。
+//! 簇模型），w37 时代的 `LOAD_TASK_MAP` 入队占位随 E-0338 装载会话执行链落码
+//! 撤销——装载请求现为类型化 [`LoadRequestRecord`]（[`LoadingScreenRt::
+//! load_request`]），GameStart 键 `0x4009007e` 布防/完成尾通知见
+//! [`LoadingScreenRt::arm_game_start_observer`]/[`LoadingScreenRt::
+//! slot55_completion_notify`]，通道本体=`glue::session_channel`（E-0338 G1
+//! 64 桶键注册表），均不入 +0x1d0。
 //!
 //! 不建模面（E-0271 增补·MENU-EV3 后余量）：`FUN_6f30e020`/`6f2e7960`/
 //! `6f2e72b0`/`6f30ecf0` 内部细体仍形状级（转换本体已在
@@ -53,15 +56,33 @@
 
 use crate::fdf::slot55::ready_route::PumpRecordHashRow;
 
-/// GameStart 事件键（EV2 事实⑬：`FUN_6f2f7a40` 构造站 imm @0x6f2f7a73）。
+/// GameStart 事件键（EV2 事实⑬：`FUN_6f2f7a40` 构造站 imm @0x6f2f7a73；
+/// E-0338 G2 十站表同键，桶号 62＝键&0x3f）。
 pub const EVENT_KEY_GAME_START: u32 = 0x4009_007e;
 /// PlayerReady 事件键（观察者注册实参与分发跳表 frame 0x18 臂同键）。
 pub const EVENT_KEY_PLAYER_READY: u32 = 0x4009_007b;
 /// 带门位：game_type_flags bit9＝存档局位（EV2 事实⑫；stat+0xa0=E-0331 Q10b）。
 pub const GAME_TYPE_FLAGS_SAVED_GAME: u32 = 0x200;
-/// 装载请求方链占位标记值（w37 R3 `LOAD_TASK_MAP` 迁挂更名；值 1=首任务序
-/// 占位注记——`FUN_6f2d8880` 族真实标识集未建模，不入 +0x1d0 就绪流）。
-pub const LOAD_REQUEST_MAP: u32 = 1;
+
+/// 装载请求记录（w37 `LOAD_TASK_MAP`/`load_request_placeholder` 占位随
+/// E-0338 装载会话执行链落码撤销——类型化具名域投影）。
+///
+/// 具名域（E-0229 面2⑤ `FUN_6f2d8970` 9 参族中本链消费面；其余 7 参
+/// UNPROVEN 不猜——raw 字段族表单一源=`crate::glue::cases`）：
+/// - `map_path`＝请求对象 `+0x14` 路径缓冲（容量 0x104）；
+/// - `flags`＝`param_3` 原值（落 `+0xc`；位 0x200=装载门位，跨模块对合锚
+///   `game_session::PLAY_REQUEST_GATE_BIT`）；
+/// - `adv_flags`＝旗标打包器 `FUN_6f2c1510` 产物（落 `+0x10`；E-0316 C5＋
+///   E-0321 C1）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadRequestRecord {
+    /// 地图路径（`+0x14` 缓冲投影）。
+    pub map_path: String,
+    /// `param_3` 原值（`+0xc`）。
+    pub flags: u32,
+    /// `FUN_6f2c1510` 打包旗标（`+0x10`）。
+    pub adv_flags: u32,
+}
 
 // ─────────────────────────
 // 静态锚（EV2 事实⑫⑬⑮；摘要 §1；消费窗常量钉档——体在原版）
@@ -133,10 +154,13 @@ pub struct LoadingScreenRt {
     /// `+0x1d4`/`+0x1d8` 就绪字节流按 EV2 事实⑬ 同源定谳承载（逐字节读＋去重
     /// append），与本面不再是两套模型。
     pub band: Option<crate::fdf::slot55::loading_band::LoadingBand>,
-    /// 装载请求方链占位标记（w37 时代 `LOAD_TASK_MAP` 入队语义按 EV2 事实⑬
-    /// 同源定谳撤销——`+0x1d0` 只收就绪槽号；`FUN_6f2d8880` 族装载请求链仍未
-    /// 建模，本标记只承载「请求已登记」结构化事实，不入就绪流）。
-    pub load_request_placeholder: Option<u32>,
+    /// 装载请求记录（E-0338 装载会话执行链类型化投影；w37 `LOAD_TASK_MAP`
+    /// 占位与 u32 标记随证撤销——`+0x1d0` 只收就绪槽号不变）。
+    pub load_request: Option<LoadRequestRecord>,
+    /// GameStart 观察者已布防（E-0338 G2：会话编排尾面板键 `0x4009007e`→
+    /// 启动体 `FUN_6f2848d0` 注册＝`register_session_panel` 对合；本旗=注册
+    /// 结构化事实）。
+    pub game_start_observer_armed: bool,
     /// 事件日志（执行序）。
     pub log: Vec<LoadingEvent>,
 }
@@ -200,8 +224,15 @@ pub enum LoadingEvent {
     /// 带门拒：game_type_flags bit9（0x200）＝存档局——不建带、不注册观察者
     /// （EV2 事实⑫；0x6f2bd88d `xor edi,edi` 支）。
     BandGateSavedGameSkipped { game_type_flags: u32 },
-    /// 装载请求方链占位标记（不入 +0x1d0 就绪流；`FUN_6f2d8880` 族未建模）。
-    LoadRequestPlaceholder { ident: u32 },
+    /// 装载请求登记（E-0338 类型化链；路径/旗标在 [`LoadingScreenRt::
+    /// load_request`] 字段，事件只记执行序标记）。
+    LoadRequestRegistered,
+    /// GameStart 观察者布防（键 `0x4009007e`→启动体注册；E-0338 G2
+    /// `register_session_panel` 对合）。
+    GameStartObserverArmed,
+    /// 槽55 完成尾通知 GameStart（`FUN_6f2bd430` 尾段 0x6f2bd9a3 字节裁决：
+    /// `mov ecx,0x4009007e; call FUN_6f30eda0`；载荷=+0x610 域显式输入）。
+    GameStartNotified { payload: u32 },
 }
 
 /// `arm_wait` 一步激活链记录（FUN_6f2ed9d0 激活链序＝§L3 activate 行）。
@@ -298,7 +329,8 @@ impl LoadingScreenRt {
             ready_observer_armed: false,
             completed: false,
             band: None,
-            load_request_placeholder: None,
+            load_request: None,
+            game_start_observer_armed: false,
             log: Vec::new(),
         }
     }
@@ -386,12 +418,33 @@ impl LoadingScreenRt {
         true
     }
 
-    /// 装载请求方链占位标记（w37 `LOAD_TASK_MAP` 语义迁挂；`FUN_6f2d8880` 族
-    /// 未建模，不入 +0x1d0 就绪流——EV2 事实⑬ 同源定谳）。
-    pub fn register_load_request_placeholder(&mut self, ident: u32) {
-        self.load_request_placeholder = Some(ident);
+    /// 装载请求登记（E-0338 装载会话执行链；类型化记录入
+    /// [`LoadingScreenRt::load_request`]，事件只记执行序标记。一次 Play 恰
+    /// 一次——E-0229 面2⑤；`+0x1d0` 就绪流不受影响，EV2 事实⑬ 口径不变）。
+    pub fn register_load_request(&mut self, req: LoadRequestRecord) {
+        self.load_request = Some(req);
+        self.log.push(LoadingEvent::LoadRequestRegistered);
+    }
+
+    /// GameStart 观察者布防（E-0338 G2：会话编排尾面板键 `0x4009007e`→
+    /// 启动体注册；`game_session::loadchain::register_session_panel` 同键表
+    /// 对合。布防=结构化事实，通道本体=`glue::session_channel`）。
+    pub fn arm_game_start_observer(&mut self) {
+        self.game_start_observer_armed = true;
+        self.log.push(LoadingEvent::GameStartObserverArmed);
+    }
+
+    /// 槽55 完成尾通知 GameStart（`FUN_6f2bd430` 尾段；E-0338 G2 字节裁决
+    /// 0x6f2bd9a3：`mov [ebx+0x1f4],eax; mov ecx,0x4009007e;
+    /// call FUN_6f30eda0`）。`payload`＝`FUN_6f30f560()` +0x610 域显式输入
+    /// （生产值源=世界相位会话柄——接线沿留，模型不造）。
+    ///
+    /// **边界（UNPROVEN 不猜）**：完成尾的触发条件（slot55 体哪条分支进尾段）
+    /// 未逐支钉（E-0124/E-0165 消费面）——本入口为显式输入驱动，调用方按
+    /// 装载会话拆除时机调用；与 case2 完成体（`FUN_6f2cdba0`）是两站，不并。
+    pub fn slot55_completion_notify(&mut self, payload: u32) {
         self.log
-            .push(LoadingEvent::LoadRequestPlaceholder { ident });
+            .push(LoadingEvent::GameStartNotified { payload });
     }
 
     /// case1：预算消费（FUN_6f2d58b0）。`now`=FUN_6f154da0() 同域显式输入；
@@ -697,15 +750,30 @@ mod tests {
         );
     }
 
-    /// 占位标记不入就绪流（EV2 事实⑬ 同源定谳后的 w37 迁挂面）。
+    /// 装载请求登记/GameStart 布防与完成尾通知不入就绪流（EV2 事实⑬ 口径在
+    /// 类型化链下不变；E-0338 G2 完成尾显式输入驱动）。
     #[test]
-    fn load_request_placeholder_stays_out_of_stream() {
+    fn load_request_stays_out_of_stream() {
         let mut rt = LoadingScreenRt::new(3.0);
-        rt.register_load_request_placeholder(1);
-        assert_eq!(rt.load_request_placeholder, Some(1));
+        rt.register_load_request(LoadRequestRecord {
+            map_path: "Maps\\X.w3x".into(),
+            flags: 0x200,
+            adv_flags: 0,
+        });
+        assert_eq!(
+            rt.load_request.as_ref().map(|r| r.map_path.as_str()),
+            Some("Maps\\X.w3x")
+        );
         assert!(matches!(
             rt.log.last(),
-            Some(LoadingEvent::LoadRequestPlaceholder { ident: 1 })
+            Some(LoadingEvent::LoadRequestRegistered)
+        ));
+        rt.arm_game_start_observer();
+        assert!(rt.game_start_observer_armed);
+        rt.slot55_completion_notify(0x610);
+        assert!(matches!(
+            rt.log.last(),
+            Some(&LoadingEvent::GameStartNotified { payload: 0x610 })
         ));
         assert!(rt.band.is_none() || rt.band.as_ref().unwrap().ready_count() == 0);
     }

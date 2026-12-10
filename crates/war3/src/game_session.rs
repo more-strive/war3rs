@@ -56,13 +56,15 @@ use crate::objdata;
 
 pub mod command;
 pub mod load;
+pub mod loadchain;
 pub mod objdata_model;
 pub mod replay_hook;
 
 pub use command::*;
 pub use load::*;
 pub use objdata_model::*;
-// replay_hook 仅承载 impl 方法，无再导出面。
+// loadchain/replay_hook：结构层模型与 impl 方法面，走 `game_session::loadchain::`
+// 全路径消费（再导出与 load 域名单冲突风险不做通配）。
 
 /// headless 游戏会话：数据面元数据 + 相位机 + 退出态。
 ///
