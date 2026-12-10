@@ -259,7 +259,7 @@ mod tests {
     fn event_classifier_only_scroll_value_event() {
         assert!(event_triggers_refill(0x4010_0064));
         assert!(!event_triggers_refill(
-            super::anchors::SCROLL_GAMELIST_EVENT
+            crate::glue::textarea::anchors::SCROLL_GAMELIST_EVENT
         ));
         assert!(!event_triggers_refill(0x4009_007b));
     }

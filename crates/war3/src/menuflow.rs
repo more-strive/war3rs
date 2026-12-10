@@ -2288,6 +2288,189 @@ mod tests {
         let _ = std::fs::remove_dir_all(&tmp_root);
     }
 
+    /// E-0338 载图正式入口 headless 验收（2026-12-10 载图 E2E 第三窗；消费窗零
+    /// REA job）：真实输入链（boot→MM→SP→Skirmish→Play 点击）驱动正式入口
+    /// （`menuflow/runtime.rs` Skirmish Play 块＝`FUN_6f2da110` 体消费面），
+    /// 推进到已证实的加载与开战交接。不直调内部 helper 绕入口。
+    ///
+    /// 断言面（静态调用形状与产品 headless 观察分开记账，E-0338 G2/G3＋
+    /// E-0229 面2⑤⑥⑦⑧＋E-0231 事实B＋E-0238⑦）：
+    /// ① 产品 headless：类型化装载请求＋GameStart 观察者布防（事件序 登记→
+    ///    布防→完成尾通知）＋SetScreen(1)＋就绪门装载侧（带门过、无
+    ///    BandGateSavedGameSkipped——请求 +0xc 门位与 stat+0xa0 带门域分立）；
+    /// ② 静态形状：单一键源（布防键≡通道键≡站点键 0x4009007e，桶 62）＋
+    ///    本地路径三站（Register7e 0x6f2859ae→Slot55CompletionSend 0x6f2bd9a3→
+    ///    InBodySelfSend 0x6f28490e）的通道派发目标恰为启动体 0x6f2848d0
+    ///    （LoadSession::run 产品对应）；就绪门 handler 0x6f2847f0 在通道
+    ///    （E-0231 事实B 开战提交衔接对合）；
+    /// ③ 已证实的正常交接：handoff→from_play_request→run→Started（origin=
+    ///    MenuPlay gate_bit=true）→WorldEntryChain::begin_world→WorldInitialized
+    ///    （FUN_6f1c5bb0 十三段终门）。
+    ///
+    /// 沿留（e0338.md 未决项）：通道接口 vt 实现/TLS 身份、MM case0x16 fire、
+    /// +0x610 生产值源（世界相位会话柄）、跨线程时序——均不建模不造。
+    #[test]
+    fn e0338_entry_skirmish_play_loadchain_acceptance() {
+        use crate::game_session::loadchain::{
+            register_session_panel, GameStartStationKind, GAME_START_KEY_STATIONS,
+        };
+        use crate::glue::loadingpump::{LoadingEvent, EVENT_KEY_GAME_START};
+        use crate::glue::session_channel::{SessionChannel, KEY_READY_GATE};
+        use std::num::NonZeroUsize;
+        use std::sync::atomic::{AtomicU32, Ordering};
+
+        if !corpus_ready() {
+            println!("SKIP e0338_entry_accept: corpus missing ({CORPUS})");
+            return;
+        }
+        // Booty Bay 提取到临时盘（menu_play_seam 同配方；序号唯一防并行互踩）。
+        static SEQ: AtomicU32 = AtomicU32::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let src = std::path::Path::new(CORPUS).join("war3.mpq");
+        let mut archive = crate::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+        let crypt = crate::mpq::CryptTable::new();
+        let blob = archive
+            .read_file(&crypt, b"(2)BootyBay.w3m")
+            .expect("BootyBay 提取失败");
+        let tmp_root = std::env::temp_dir().join(format!("e0338_entry_accept_{seq}"));
+        let maps_dir = tmp_root.join("Maps");
+        std::fs::create_dir_all(&maps_dir).expect("临时 Maps 目录建");
+        let map_abs = maps_dir.join("(2)BootyBay.w3m");
+        std::fs::write(&map_abs, &blob).expect("临时容器写盘");
+        let map_rel_pref = format!(r"{}\Maps\(2)BootyBay.w3m", tmp_root.display());
+
+        let mut m = assemble_menu();
+        let root_uri = tmp_root.display().to_string().replace('\\', "/");
+        if let Some(ml) = m.map_list.as_mut() {
+            ml.set_scan(Box::new(move |rel: &str| {
+                let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
+                if norm == format!("{root_uri}/Maps") {
+                    Ok(vec![("(2)BootyBay.w3m".to_string(), false)])
+                } else {
+                    Ok(Vec::new())
+                }
+            }));
+        }
+        m.rt.prefs.write_text(0x43, Some(map_rel_pref.as_str()));
+
+        to_main_menu(&mut m);
+        click_control(&mut m, 2, "SinglePlayerButton");
+        click_control(&mut m, 4, "SkirmishButton");
+        assert_eq!(m.pump_case_timers(1.0), 1);
+        assert_eq!(m.rt.mgr.current, Some(5), "SP→Skirmish（case0x1a 回投）");
+        assert!(
+            m.map_list
+                .as_ref()
+                .unwrap()
+                .browser
+                .has_valid_map_selection(),
+            "真档回选成立（偏好全路径→FS 条目命中）"
+        );
+
+        // 正式入口：Play 点击→case0x0b→启动体面（不直调 helper 绕入口）。
+        click_control(&mut m, 5, "PlayGameButton");
+        assert!(dispatched(&mut m, 5, 0x0b), "case0x0b 分发（route 面）");
+        assert_eq!(m.rt.mgr.current, Some(1), "启动体→SetScreen(1)（装载屏）");
+
+        // ① 产品 headless：类型化链＋布防＋事件序（登记→布防）。
+        let rt = m.loading.as_ref().expect("切入即懒建装载运行期");
+        let req = rt.load_request.as_ref().expect("类型化装载请求在案");
+        assert!(
+            req.map_path.ends_with("(2)BootyBay.w3m"),
+            "请求路径=选中地图（+0x14 缓冲投影）：{}",
+            req.map_path
+        );
+        assert_eq!(
+            req.flags,
+            crate::game_session::PLAY_REQUEST_GATE_BIT,
+            "请求 +0xc=param_3 门位（E-0229 面2⑤；档内路径探测形）"
+        );
+        assert!(rt.game_start_observer_armed, "GameStart 观察者布防（E-0338 G2）");
+        let pos_of = |want: &LoadingEvent| {
+            rt.log
+                .iter()
+                .position(|e| std::mem::discriminant(e) == std::mem::discriminant(want))
+        };
+        let pos_reg = pos_of(&LoadingEvent::LoadRequestRegistered).expect("登记事件");
+        let pos_arm = pos_of(&LoadingEvent::GameStartObserverArmed).expect("布防事件");
+        assert!(pos_reg < pos_arm, "事件序：登记→布防（尾面板段）");
+
+        // 就绪门装载侧（E-0271 EV2 事实⑫ 带门）：新对局域 game_type_flags=0——
+        // 带门过、带建、就绪观察者注册态成立；请求 0x200 门位（+0xc 域）不串
+        // 带门输入域（stat+0xa0 bit9 存档局位）。
+        assert!(rt.band.is_some(), "带门过（bit9=0）建带");
+        assert!(rt.ready_observer_armed, "就绪观察者注册态（带门同门）");
+        assert!(
+            !rt.log
+                .iter()
+                .any(|e| matches!(e, LoadingEvent::BandGateSavedGameSkipped { .. })),
+            "gate_bit 请求不触发存档局带门（两域分立）"
+        );
+
+        // 槽55 完成尾通知（显式输入；E-0338 G2 字节裁决 0x6f2bd9a3；+0x610
+        // 生产值源=世界相位会话柄——接线沿留，本测以显式载荷承载）。
+        m.loading.as_mut().unwrap().slot55_completion_notify(0x610);
+        assert!(
+            matches!(
+                m.loading.as_ref().unwrap().log.last(),
+                Some(LoadingEvent::GameStartNotified { payload: 0x610 })
+            ),
+            "完成尾末步通知 GameStart（E-0338 G2）"
+        );
+
+        // ② 静态形状：单一键源＋键站适用域（通道派发恰落启动体）。
+        assert_eq!(EVENT_KEY_GAME_START, 0x4009_007e, "单一键源（单源钉）");
+        let self_send = GAME_START_KEY_STATIONS
+            .iter()
+            .find(|s| s.kind == GameStartStationKind::InBodySelfSend)
+            .expect("InBodySelfSend 站");
+        assert_eq!(self_send.host, "FUN_6f2848d0", "InBodySelfSend 宿主=启动体");
+        let start_body = 0x6f28_48d0;
+        let mut ch = SessionChannel::new();
+        register_session_panel(&mut ch, start_body);
+        assert_eq!(
+            ch.notify(EVENT_KEY_GAME_START, 0),
+            vec![start_body],
+            "通道 7e 派发目标恰为启动体（Register7e 注册→InBodySelfSend 宿主；域外站不入本地路径）"
+        );
+        assert_eq!(
+            ch.notify(KEY_READY_GATE, 0),
+            vec![0x6f28_47f0],
+            "就绪门 handler 在通道（E-0231 事实B 开战提交衔接对合）"
+        );
+
+        // ③ 已证实的正常交接：handoff→from_play_request→run→Started→世界入口链
+        //    （组合根 game_client main.rs 同序，E-0229 面2⑧ 接缝）。
+        let handoff = m.play_handoff.take().expect("Play 请求登记");
+        assert!(handoff.request.gate_bit(), "档内路径探测形（门位 0x200）");
+        let session = match crate::game_session::LoadSession::from_play_request(
+            handoff.request,
+            crate::game_session::LoadPolicy::default(),
+        )
+        .run()
+        {
+            crate::game_session::StartOutcome::Started(s) => s,
+            other => panic!("Booty Bay Play 请求应成功入会话，得 {other:?}"),
+        };
+        assert_eq!(
+            session.origin(),
+            crate::game_session::LoadOrigin::MenuPlay { gate_bit: true },
+            "装载来源=菜单 Play（E-0229 面2⑤）"
+        );
+        let mut chain =
+            crate::world_entry::WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
+        let mut host = SeamWorldStartHost;
+        chain
+            .begin_world(&mut host, true, 0, 0)
+            .expect("世界启动编排过终门（FUN_6f1c5bb0 十三段）");
+        assert_eq!(
+            chain.chain_phase(),
+            crate::world_entry::ChainPhase::WorldInitialized,
+            "开战交接可观测态：世界编排终门已过（WorldInitialized）"
+        );
+        let _ = std::fs::remove_dir_all(&tmp_root);
+    }
+
     /// Skirmish 地图列表流程（E-0316 C5 接线，M17）：偏好串→屏 5 入场懒装载
     /// （分词下行+枚举+全路径回选）→Play 装载请求行承载选中地图。
     /// 语料 Maps 树=空重打包（地图在 MPQ 内）——FS 扫描源注入合成闭包承载。
