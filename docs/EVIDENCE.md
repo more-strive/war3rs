@@ -215,7 +215,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0183 | F-FDFCLOS-RES FDF 闭包残项 | 部分证据 | 部分（game_hud 裸名解析①；详见档） | 2026-11-12 | E-0042 未决①②③收口；11-14 消费刀 game_hud 裸名解析（e0193 注记二）；11-14 归因刀：未决①收口（选择者三站+SetActiveSkin） | [e0183.md](evidence/e0183.md) |
 | E-0184 | F-PREFS-RES 偏好/设置系统静态残项终刀 | 部分证据 | 部分（camstate/glue::gameui 镜头 getter；详见档） | 2026-11-12 | E-0161 未决①②④⑤+E-0127 未决①②③+E-0032 未决⑤ 收口；余见档 | [e0184.md](evidence/e0184.md) |
 | E-0185 | F-G1-INC G1 增补件 | 部分证据 | 未开发（定位补证型，无开发面；详见档） | 2026-11-12 | E-0106/E-0175 增补余收口 | [e0185.md](evidence/e0185.md) |
-| E-0186 | F-BLP-GL2 GL 上传残项 | 部分证据 | 未开发（上传展开式待与 render::texture 对账） | 2026-11-12 | E-0112 沿留收口；逐站运行期归 harness | [e0186.md](evidence/e0186.md) |
+| E-0186 | F-BLP-GL2 GL 上传残项 | 部分证据 | 部分（E-0135 上传映射面对账；详见档） | 2026-11-12 | E-0112 沿留收口；逐站运行期归 harness；源nibble勘误（机械重推） | [e0186.md](evidence/e0186.md) |
 | E-0187 | F-LEXFILTER FrameDef 类 0/1 过滤机制对账（词法器内不出 token） | 部分证据→契约闭合 | 部分（E-0086/E-0091 对账：字面量 token 域；详见档） | 2026-11-12 | E-0086 未决⑤+E-0010 未决对照收口；2026-12-10 六站=字面量 token 域、类 0/1 无 token（详见档） | [e0187.md](evidence/e0187.md) |
 | E-0188 | F-TEXT-MECH UI 文本链机械终刀 | 部分证据 | 落码待验（glue::builders 追加段，2026-11-12） | 2026-11-12 | E-0168 沿留静态子集收口；余见档 | [e0188.md](evidence/e0188.md) |
 | E-0189 | F-G2-CAM G2/相机残项 | 部分证据 | 部分（model::camera 相机契约；详见档） | 2026-11-12 | E-0143 未决①③+matrix 相机静态半边收口；模型装载运行期沿留 | [e0189.md](evidence/e0189.md) |
