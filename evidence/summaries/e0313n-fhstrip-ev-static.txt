@@ -1,0 +1,290 @@
+E-0313 增补（FHSTRIP-EV）静态探针 evidence/parsers/probe_e0313n_fhstrip_ev_static.py
+探针 sha256 eb2668fb09ef282da9f51cdabe87b71fdfb4ab0f8b505c323a731396e9fff1be
+目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== §0 目标身份 ==
+  Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a OK
+  导入 DLL 19 个（含 OPENGL32.glDrawElements＝E-0011 顶点数组路径对拍）
+
+== §1.1 相对转移面全 .text 复核（E8+E9 双码；R215 普查=E8-only 盲区勘正锚） ==
+  0x6f87b100 条带壳: 0x6f766817/E9
+  0x6f87a9d0 条带体: 0x6f87b120/E8
+  0x6f87b640 每帧壳: 0x6f766835/E8
+  0x6f87b3b0 每帧体: 0x6f87b66b/E8
+  0x6f879fa0 mgr ctor: 0x6f7667b1/E8
+  0x6f879ed0 rec ctor: 0x6f87a284/E8
+  0x6f87a1f0 创建装填: 0x6f76d4a5/E8
+  0x6f87b200 装配索引: 0x6f76f5af/E8
+  0x6f87b230 装配记录级: 0 站
+  0x6f87b130 mgr add: 0 站
+  0x6f87b1b0 ASL setter: 0 站
+  0x6f87a7f0 Move: 0x6f76ecaf/E8
+  站 0x6f766817 宿主回溯＝0x6f766810（头 e84bffffff8bc8e9）
+
+== §1.2 全镜像 dword 绝对引用扫描（表/虚候选收束） ==
+  方法验证锚：FUN_6f67dc40（CUnit vt+0x120，E-0240 在档）
+    命中 .rdata@0x6fa4a824
+  0x6f87b100 条带壳: 0 站（全六段）
+  0x6f87a9d0 条带体: 0 站（全六段）
+  0x6f87b640 每帧壳: 0 站（全六段）
+  0x6f87b3b0 每帧体: 0 站（全六段）
+  0x6f87b200 装配索引: 0 站（全六段）
+  0x6f87b230 装配记录级: 0 站（全六段）
+  0x6f3681c0 环境臂: .rdata@0x6f98dd00
+  vt 槽位对拍：u32(0x6f98dcfc)=0x6f368480（槽 11=帧宿主）/u32(0x6f98dd00)=0x6f3681c0（槽 12=环境臂）/u32(0x6f98dd04)=0x6f0a2270（槽 13，EV6 在档）
+
+== §1.3 尾跳链与薄包装（FUN_6f87b100 的直接驱动） ==
+  [pin] 0x6f766817 = e9e4481100  # jmp rel32→0x6f87b100＝FUN_6f87b100（尾跳＝E8-only 普查盲区勘正）
+  1.3a 条带薄包装 FUN_6f766810 全体（12 B）：
+    0x6f766810  call 0x6f766760
+    0x6f766815  mov ecx, eax
+    0x6f766817  jmp 0x6f87b100
+    0x6f76681c  int3 
+  [pin] 0x6f766810 = e84bffffff8bc8e9e4481100  # call FUN_6f766760; mov ecx,eax; jmp FUN_6f87b100
+  1.3b 每帧薄包装 FUN_6f766820 全体（对合在档 EV3 A/FXENV-EV2）：
+    0x6f766820  push ebp
+    0x6f766821  mov ebp, esp
+    0x6f766823  movss xmm0, dword ptr [ebp + 8]
+    0x6f766828  push ecx
+    0x6f766829  movss dword ptr [esp], xmm0
+    0x6f76682e  call 0x6f766760
+    0x6f766833  mov ecx, eax
+    0x6f766835  call 0x6f87b640
+    0x6f76683a  pop ebp
+    0x6f76683b  ret 4
+    0x6f76683e  int3 
+  [pin] 0x6f766820 = 558becf30f10450851f30f110424  # push ebp; mov ebp,esp; movss xmm0,[ebp+8]; push ecx; movss [esp],xmm0
+  1.3c 闪电管理器 getter FUN_6f766760 惰建全体（对合 E-0313 行 69 在档）：
+    0x6f766760  push ebp
+    0x6f766761  mov ebp, esp
+    0x6f766763  push -1
+    0x6f766765  push 0x6f93456b
+    0x6f76676a  mov eax, dword ptr fs:[0]
+    0x6f766770  push eax
+    0x6f766771  push ecx
+    0x6f766772  push esi
+    0x6f766773  mov eax, dword ptr [0x6fb6a774]
+    0x6f766778  xor eax, ebp
+    0x6f76677a  push eax
+    0x6f76677b  lea eax, [ebp - 0xc]
+    0x6f76677e  mov dword ptr fs:[0], eax
+    0x6f766784  call 0x6f770f50
+    0x6f766789  mov esi, eax
+    0x6f76678b  cmp dword ptr [esi + 0x34], 0
+    0x6f76678f  jne 0x6f7667bd
+    0x6f766791  push 0
+    0x6f766793  push -1
+    0x6f766795  push 0x6f952094
+    0x6f76679a  push 0x30
+    0x6f76679c  call 0x6f120628
+    0x6f7667a1  mov dword ptr [ebp - 0x10], eax
+    0x6f7667a4  mov dword ptr [ebp - 4], 0
+    0x6f7667ab  test eax, eax
+    0x6f7667ad  je 0x6f7667b8
+    0x6f7667af  mov ecx, eax
+    0x6f7667b1  call 0x6f879fa0
+    0x6f7667b6  jmp 0x6f7667ba
+    0x6f7667b8  xor eax, eax
+    0x6f7667ba  mov dword ptr [esi + 0x34], eax
+    0x6f7667bd  mov eax, dword ptr [esi + 0x34]
+    0x6f7667c0  mov ecx, dword ptr [ebp - 0xc]
+    0x6f7667c3  mov dword ptr fs:[0], ecx
+    0x6f7667ca  pop ecx
+    0x6f7667cb  pop esi
+    0x6f7667cc  mov esp, ebp
+    0x6f7667ce  pop ebp
+    0x6f7667cf  ret 
+    0x6f7667d0  push esi
+  [pin] 0x6f770f50 = b850e1be6fc3  # mov eax,0x6fbee150; ret（环境结构地址 getter）
+  getter E8 caller 全谱（9 站）＝闪电柄壳族共享惰建口：
+    0x6f766810/E8 ∈ 0x6f766810
+    0x6f76682e/E8 ∈ 0x6f766820
+    0x6f76d49e/E8 ∈ 0x6f76d466
+    0x6f76dee2/E8 ∈ 0x6f76dee0
+    0x6f76def1/E8 ∈ 0x6f76def0
+    0x6f76eca8/E8 ∈ 0x6f76eca0
+    0x6f76f001/E8 ∈ 0x6f76f000
+    0x6f76f58c/E8 ∈ 0x6f76f580
+    0x6f76f5a8/E8 ∈ 0x6f76f5a0
+
+== §1.4 内层动作开关 FUN_6f76f060（17 case；jmp [ecx*4+0x6f76f148]） ==
+  [pin] 0x6f76f060 = 83f9107725ff248d48f1766f  # cmp ecx,0x10; ja; jmp [ecx*4+0x6f76f148]
+  case  0 -> 0x6f76f06c
+  case  1 -> 0x6f76f078
+  case  2 -> 0x6f76f08b
+  case  3 -> 0x6f76f09e
+  case  4 -> 0x6f76f0bd
+  case  5 -> 0x6f76f0b1
+  case  6 -> 0x6f76f0cc
+  case  7 -> 0x6f76f0d1
+  case  8 -> 0x6f76f0dd
+  case  9 -> 0x6f76f0fa
+  case 10 -> 0x6f76f0e9
+  case 11 -> 0x6f76f10b
+  case 12 -> 0x6f76f11c
+  case 13 -> 0x6f76f132
+  case 14 -> 0x6f76f137
+  case 15 -> 0x6f76f143
+  case 16 -> 0x6f76f121
+  [pin] 0x6f76f143 = e9c876ffff  # case15 尾跳→0x6f766810＝FUN_6f766810（条带薄包装）
+  逐 case 体转录（首 4 指令）：
+    case  0 @0x6f76f06c: call 0x6f771060 | mov ecx, eax | jmp 0x6f736980 | push 0
+    case  1 @0x6f76f078: push 0 | push 0 | push 1 | call 0x6f771060
+    case  2 @0x6f76f08b: push 1 | push 1 | push 0 | call 0x6f771060
+    case  3 @0x6f76f09e: push 2 | push 1 | push 0 | call 0x6f771060
+    case  4 @0x6f76f0bd: call 0x6f770fe0 | push 0 | mov ecx, eax | mov edx, dword ptr [eax]
+    case  5 @0x6f76f0b1: call 0x6f771060 | mov ecx, eax | jmp 0x6f736bd0 | call 0x6f770fe0
+    case  6 @0x6f76f0cc: jmp 0x6f766aa0 | call 0x6f771060 | mov ecx, eax | jmp 0x6f714040
+    case  7 @0x6f76f0d1: call 0x6f771060 | mov ecx, eax | jmp 0x6f714040 | call 0x6f771060
+    case  8 @0x6f76f0dd: call 0x6f771060 | mov ecx, eax | jmp 0x6f737a50 | push 0
+    case  9 @0x6f76f0fa: push 0 | push 1 | call 0x6f771060 | mov ecx, eax
+    case 10 @0x6f76f0e9: push 0 | push 2 | call 0x6f771060 | mov ecx, eax
+    case 11 @0x6f76f10b: push 0 | push 3 | call 0x6f771060 | mov ecx, eax
+    case 12 @0x6f76f11c: jmp 0x6f7668d0 | push 0 | push 5 | call 0x6f771060
+    case 13 @0x6f76f132: jmp 0x6f766c70 | call 0x6f771060 | mov ecx, eax | jmp 0x6f7378d0
+    case 14 @0x6f76f137: call 0x6f771060 | mov ecx, eax | jmp 0x6f7378d0 | jmp 0x6f766810
+    case 15 @0x6f76f143: jmp 0x6f766810 | insb byte ptr es:[edi], dx
+    case 16 @0x6f76f121: push 0 | push 5 | call 0x6f771060 | mov ecx, eax
+
+== §1.5 外层动作开关 FUN_6f363020（21 case；jmp [eax*4+0x6f3632d0]） ==
+  [pin] 0x6f363092 = 8b450883f815  # mov eax,[ebp+8]; cmp eax,0x15（p1=op code）
+  [pin] 0x6f363098 = 0f8728020000  # ja default
+  [pin] 0x6f36309e = ff2485d032366f  # jmp [eax*4+0x6f3632d0]
+  外→内映射（case 体：mov ecx,K; call FUN_6f76f060 ＝转发；特形体全转录）：
+    case  0 @0x6f3630a5 K=- call=0x6f186300
+      特形体：0x6f3630a5 mov ecx, dword ptr [esi + 0x354] | 0x6f3630ab call 0x6f186300 | 0x6f3630b0 pop edi | 0x6f3630b1 pop esi | 0x6f3630b2 pop ebx | 0x6f3630b3 pop ebp | 0x6f3630b4 ret 0x10
+    case  1 @0x6f3630b7 K=- call=0x6f76f060
+    case  2 @0x6f3630c5 K=0x1 call=0x6f76f060
+    case  3 @0x6f3630d6 K=0x2 call=0x6f76f060
+    case  4 @0x6f3630e7 K=0x3 call=0x6f76f060
+    case  5 @0x6f3630f8 K=0x5 call=0x6f76f060
+    case  6 @0x6f363109 K=0x8 call=0x6f76f060
+    case  7 @0x6f36311a K=0x9 call=0x6f76f060
+    case  8 @0x6f36312b K=0xa call=0x6f76f060
+    case  9 @0x6f36313c K=0x6 call=0x6f76f060
+    case 10 @0x6f36315e K=0x4 call=0x6f76f060
+    case 11 @0x6f3631c0 K=0xc call=0x6f76f060
+    case 12 @0x6f3631da K=- call=0x6f368e30
+      特形体：0x6f3631da push 1 | 0x6f3631dc mov ecx, esi | 0x6f3631de call 0x6f368e30 | 0x6f3631e3 pop edi | 0x6f3631e4 pop esi | 0x6f3631e5 pop ebx | 0x6f3631e6 pop ebp | 0x6f3631e7 ret 0x10
+    case 13 @0x6f3631b0 K=- call=0x6f368e30
+      特形体：0x6f3631b0 push 2 | 0x6f3631b2 mov ecx, esi | 0x6f3631b4 call 0x6f368e30 | 0x6f3631b9 pop edi | 0x6f3631ba pop esi | 0x6f3631bb pop ebx | 0x6f3631bc pop ebp | 0x6f3631bd ret 0x10
+    case 14 @0x6f363180 K=0x7 call=0x6f76f060
+    case 15 @0x6f3631a2 K=- call=0x6f367980
+      特形体：0x6f3631a2 mov ecx, esi | 0x6f3631a4 call 0x6f367980 | 0x6f3631a9 pop edi | 0x6f3631aa pop esi | 0x6f3631ab pop ebx | 0x6f3631ac pop ebp | 0x6f3631ad ret 0x10
+    case 16 @0x6f3631ea K=- call=0x6f368a90
+      特形体：0x6f3631ea mov eax, dword ptr [0x6fb66e24] | 0x6f3631ef test al, 0x10 | 0x6f3631f1 je 0x6f363201 | 0x6f3631f3 push 0 | 0x6f3631f5 mov ecx, esi | 0x6f3631f7 call 0x6f368a90 | 0x6f3631fc mov eax, dword ptr [0x6fb66e24] | 0x6f363201 test eax, 0x200 | 0x6f363206 je 0x6f363216 | 0x6f363208 push 1 | 0x6f36320a mov ecx, esi | 0x6f36320c call 0x6f368a90 | 0x6f363211 mov eax, dword ptr [0x6fb66e24] | 0x6f363216 test al, 0x60 | 0x6f363218 je 0x6f363228 | 0x6f36321a push 2 | 0x6f36321c mov ecx, esi | 0x6f36321e call 0x6f368a90
+    case 17 @0x6f363191 K=0xb call=0x6f76f060
+    case 18 @0x6f363253 K=- call=0x6f3597c0
+      特形体：0x6f363253 cmp dword ptr [esi + 0x248], 0 | 0x6f36325a je 0x6f363274 | 0x6f36325c call 0x6f3597c0 | 0x6f363261 test eax, eax | 0x6f363263 je 0x6f363274 | 0x6f363265 mov ecx, dword ptr [esi + 0x250] | 0x6f36326b test ecx, ecx | 0x6f36326d je 0x6f363274 | 0x6f36326f call 0x6f3c4330 | 0x6f363274 call 0x6f3597c0 | 0x6f363279 test eax, eax | 0x6f36327b je 0x6f3632c6 | 0x6f36327d call 0x6f3acff0 | 0x6f363282 pop edi | 0x6f363283 pop esi | 0x6f363284 pop ebx | 0x6f363285 pop ebp | 0x6f363286 ret 0x10
+    case 19 @0x6f36314d K=0xe call=0x6f76f060
+    case 20 @0x6f36316f K=0xf call=0x6f76f060
+  外层尾域补录（0x6f363289..0x6f3632c6，表外体转录）：
+    0x6f363289  mov ecx, 0xd
+    0x6f36328e  call 0x6f76f060
+    0x6f363293  mov ecx, dword ptr [esi + 0x300]
+    0x6f363299  cmp ecx, -1
+    0x6f36329c  je 0x6f3632ac
+    0x6f36329e  cmp dword ptr [esi + 0x2fc], 0
+    0x6f3632a5  je 0x6f3632ac
+    0x6f3632a7  call 0x6f76f190
+    0x6f3632ac  mov ecx, dword ptr [0x6fbe4238]
+    0x6f3632b2  test ecx, ecx
+    0x6f3632b4  je 0x6f3632c6
+    0x6f3632b6  call 0x6f1c3200
+    0x6f3632bb  test eax, eax
+    0x6f3632bd  je 0x6f3632c6
+    0x6f3632bf  mov ecx, eax
+
+== §1.6 环境臂 FUN_6f3681c0（wf vt 槽 12 覆写；21 op 序列） ==
+  [pin] 0x6f3681c0 = 568bf133d28b8e38030000  # push esi; mov esi,ecx; xor edx,edx; mov ecx,[esi+0x338]
+  [pin] 0x6f185450 = 8b492085c9  # mov ecx,[ecx+0x20]; test ecx,ecx（守卫；非零→FUN_6f1331d0）
+  21 op 调用站机械提取（p1=op code＝末位 push；p2..p4＝先位 push）：
+    站 0x6f368243  op=0 p2=0 p3=1 p4=0
+    站 0x6f368251  op=1 p2=1 p3=2 p4=edi
+    站 0x6f36825f  op=0xd p2=1 p3=2 p4=edi
+    站 0x6f368272  op=0x13 p2=1 p3=2 p4=edi
+    站 0x6f368280  op=9 p2=1 p3=2 p4=edi
+    站 0x6f36828e  op=2 p2=1 p3=2 p4=edi
+    站 0x6f36829c  op=3 p2=1 p3=2 p4=edi
+    站 0x6f3682aa  op=8 p2=1 p3=2 p4=edi
+    站 0x6f3682c1  op=0x11 p2=1 p3=2 p4=edi
+    站 0x6f3682cf  op=0xe p2=2 p3=4 p4=edi
+    站 0x6f3682dd  op=5 p2=2 p3=4 p4=edi
+    站 0x6f3682eb  op=0xa p2=2 p3=4 p4=edi
+    站 0x6f36830b  op=0xc p2=2 p3=4 p4=edi
+    站 0x6f368319  op=0xb p2=2 p3=4 p4=edi
+    站 0x6f36833e  op=4 p2=1 p3=2 p4=edi
+    站 0x6f36834c  op=7 p2=1 p3=2 p4=edi
+    站 0x6f36835a  op=6 p2=1 p3=2 p4=edi
+    站 0x6f368368  op=0x14 p2=2 p3=4 p4=edi
+    站 0x6f36837c  op=0xf p2=-1 p3=-1 p4=0
+    站 0x6f36838b  op=0x12 p2=2 p3=4 p4=0
+    站 0x6f36839a  op=0x15 p2=-1 p3=-1 p4=0
+  绝对引用恰 1＝wf vt 槽 12（§1.2 对拍）；走查体自派发序（EV6 行 568 在档）re-pin：
+  [pin] 0x6f099446 = ff522c  # 走查体对自身派槽 11（call [edx+0x2c]）
+  [pin] 0x6f099449 = 8b07  # mov eax,[edi]（取自身 vt）
+  [pin] 0x6f09944d = ff5030  # 走查体对自身派槽 12＝环境臂（call [eax+0x30]）
+  [pin] 0x6f099454 = ff5034  # 走查体对自身派槽 13（call [eax+0x34]）
+  槽 12 覆写独占性（EV6 行 569 在档）：FUN_6f3681c0 全镜像 dword 引用恰 1（§1.2 复核同值）＝仅 CGameUI 类 vt 0x6f98dcd0 安装；实例＝单例 DAT_6fbe6350（0x454B，EV6 行 509 在档）。
+
+== §2 ②FUN_6f87a9d0 条带体绘制 callee 静态面（世界渲染窗消费面＝只登记） ==
+  2.1 有序直接 call 序列（25 站）：
+    0x6f87ab97 call 0x6f0e3ad0
+    0x6f87aba1 call 0x6f0e3a00
+    0x6f87abad call 0x6f0e39f0
+    0x6f87abb7 call 0x6f0e39e0
+    0x6f87abc1 call 0x6f0e3970
+    0x6f87ac67 call 0x6f1aa530
+    0x6f87acad call 0x6f1aa530
+    0x6f87ad13 call 0x6f771f7a
+    0x6f87af44 call 0x6f1aa530
+    0x6f87af8f call 0x6f1aa530
+    0x6f87b041 call 0x6f1ab2d0
+    0x6f87b04d call 0x6f0e3950
+    0x6f87b052 call 0x6f0e36d0
+    0x6f87b068 call 0x6f0e3710
+    0x6f87b07a call 0x6f0e3710
+    0x6f87b082 call 0x6f0e34b0
+    0x6f87b08c call 0x6f0e38d0
+    0x6f87b093 call 0x6f0e38e0
+    0x6f87b0b5 call 0x6f0e35b0
+    0x6f87b0c5 call 0x6f0e3520
+    0x6f87b0ca call 0x6f0e3670
+    0x6f87b0cf call 0x6f0e36c0
+    0x6f87b0d9 call 0x6f0e39e0
+    0x6f87b0e3 call 0x6f0e3970
+    0x6f87b0ef call 0x6f0e3950
+  体内外转 call census（1 站）：
+    0x6f87aa1d call esi
+  2.1b 尾段三站字节 pin（勘正锚）：
+    [pin] 0x6f87b0c5 = e8568486ff  # call 0x6f0e3520
+    [pin] 0x6f87b0ca = e8a18586ff  # call 0x6f0e3670
+    [pin] 0x6f87b0cf = e8ec8586ff  # call 0x6f0e36c0
+  2.2 在档恒等站对合（E-0295/E-0254/EV6）：
+    恒等基装卸五站：0x6f87abb7/0x6f87b0d9→FUN_6f0e39e0（槽 21 wrapper）、0x6f87abc1/0x6f87b0e3→FUN_6f0e3970（基 A thunk）、0x6f87b0ef→FUN_6f0e3950（第三恒等站，edx=0x6fbf177c, ecx=0）
+    回调分派：0x6f87aa1d call esi（在档 §2.4；体内外转唯一站）
+  2.3 callee 一跳分类与绘制带纵深（递归 ≤3 仅限 0x6f1a 绘制带；IAT/thunk pin）：
+  一跳分类（全 18 unique callee）：
+    FUN_6f0e3ad0 [0x6f0e3add) 13B xform callees=FUN_6f0e73c0 IAT=-
+    FUN_6f0e3a00 [0x6f0e3a0d) 13B xform callees=FUN_6f0e7340 IAT=-
+    FUN_6f0e39f0 [0x6f0e39fe) 14B xform callees=FUN_6f0e7260 IAT=-
+    FUN_6f0e39e0 [0x6f0e39ed) 13B xform callees=0 IAT=-
+    FUN_6f0e3970 [0x6f0e397d) 13B xform callees=0 IAT=-
+    FUN_6f1aa530 [0x6f1aa5ce) 158B drawband callees=0 IAT=-
+    FUN_6f771f7a [thunk 6B] → MSVCR120.dll!_libm_sse2_sqrt_precise（path=FUN_6f87a9d0）
+    FUN_6f1ab2d0 [0x6f1ab366) 150B drawband callees=0 IAT=-
+    FUN_6f0e3950 [0x6f0e3962) 18B xform callees=0 IAT=-
+    FUN_6f0e36d0 [0x6f0e36db) 11B xform callees=0 IAT=-
+    FUN_6f0e3710 [0x6f0e372b) 27B xform callees=FUN_6f0e6530 IAT=-
+    FUN_6f0e34b0 [0x6f0e34e1) 49B xform callees=0 IAT=-
+    FUN_6f0e38d0 [0x6f0e38dd) 13B xform callees=0 IAT=-
+    FUN_6f0e38e0 [0x6f0e38ed) 13B xform callees=0 IAT=-
+    FUN_6f0e35b0 [0x6f0e363a) 138B xform callees=0 IAT=-
+    FUN_6f0e3520 [0x6f0e3539) 25B xform callees=FUN_6f0e3540,FUN_6f0e3550,FUN_6f0e3640 IAT=-
+    FUN_6f0e3670 [0x6f0e3681) 17B xform callees=0 IAT=-
+    FUN_6f0e36c0 [0x6f0e36cb) 11B xform callees=0 IAT=-
+  IAT/thunk pin（世界渲染窗消费锚；本窗不定谳产品面）：
+    FUN_6f87a9d0->FUN_6f771f7a ⇒ MSVCR120.dll!_libm_sse2_sqrt_precise
+
+== 汇总 ==
+PASS 71/71
