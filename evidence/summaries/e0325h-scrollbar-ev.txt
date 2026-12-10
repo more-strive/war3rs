@@ -1,0 +1,252 @@
+# e0325h-scrollbar-ev.txt -- MENU-EV12 屏 11 ChatScrollBar 沿留四项清账（E-0325 增补六）
+# 生成：evidence/parsers/probe_e0325h_scrollbar_ev.py（确定性输出，零时间戳）
+
+## A. 身份与四类虚表关键槽
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基准 e04d1716…0c3a）
+  [PASS] A1 CScrollBar vt+8（槽2 注册）=FUN_6f056af0 共享 | 0x6f056af0
+  [PASS] A2 CSlider vt+8 同上 | 0x6f056af0
+  [PASS] A3 CButtonFrame vt+8 同上 | 0x6f056af0
+  [PASS] A4 CTextArea vt+8 同上 | 0x6f056af0
+  [PASS] A5 CScrollBar slot3=FUN_6f0aba60（自有接收站） | 0x6f0aba60
+  [PASS] A6 CSlider slot3=FUN_6f0ab260（拇指拖拽） | 0x6f0ab260
+  [PASS] A7 CButtonFrame slot3=FUN_6f0aac60 | 0x6f0aac60
+  [PASS] A8 CTextArea slot3=FUN_6f0b6000（全局事件槽） | 0x6f0b6000
+  [PASS] A9 vt+0x4c（槽19）基座=FUN_6f0beea0 两类共享（CMapList 覆写 0x6f297b00 归 E-0322④） | 0x6f0beea0/0x6f0beea0
+  [PASS] A10 vt+0x108（slot66）CScrollBar=CSlider=FUN_6f0ab550 共享（只重排拇指） | 0x6f0ab550/0x6f0ab550
+  [PASS] A11 CButtonFrame slot66=FUN_6f0aadd0（背板面） | 0x6f0aadd0
+  [PASS] A12 CButtonFrame vt+0xec（槽59）=ret1 薄桩 | 0x6f0aac50
+  [PASS] A13 槽59 基座体=mov eax,1; ret 4 | mov eax, 1
+
+## B. FUN_6f0ab630（CScrollBar ctor）逐站
+  [PASS] B1 基座=CSlider ctor FUN_6f0aae90（传 [ebp+8/c/10] 三参） | got=call 0x6f0aae90
+  [PASS] B2 主虚表=0x6f95b5c8 | got=mov dword ptr [esi], 0x6f95b5c8
+  [PASS] B3 布局副虚表=0x6f95b6e4 | got=mov dword ptr [esi + 0xb4], 0x6f95b6e4
+  [PASS] B4 [+0x204]=0（重复累计器清零） | got=mov dword ptr [esi + 0x204], 0
+  [PASS] B5 [+0x208]=0.125f（重复门限） | got=mov dword ptr [esi + 0x208], 0x3e000000
+  [PASS] B6 [+0x20c]=0（武装旗清零） | got=mov dword ptr [esi + 0x20c], 0
+  [PASS] B7 钮 A 分配：调试文件名 0x6f95b708 | got=push 0x6f95b708
+  [PASS] B8 钮 A 分配行号 0x19=25（size 0x1e4） | got=push 0x19
+  [PASS] B9 钮 A ctor=FUN_6f0aaac0（owner=esi） | got=call 0x6f0aaac0
+  [PASS] B10 钮 A（inc）落 [+0x1fc] | got=mov dword ptr [esi + 0x1fc], eax
+  [PASS] B11 钮 A 注册 token=0x40110064 | got=push 0x40110064
+  [PASS] B12 钮 A 注册原语=FUN_6f0bf020（桶 0x40090064） | got=call 0x6f0bf020
+  [PASS] B13 钮 A 域B |=2（bit1 按下即触发） | got=push 2
+  [PASS] B14 钮 A 域B |=4（bit2 释放通知观察者在挂） | got=push 4
+  [PASS] B15 钮 A 域B |=0x80 | got=push 0x80
+  [PASS] B16 钮 A 第二注册 token=0x40110066 | got=push 0x40110066
+  [PASS] B17 钮 A 释放通知原语=FUN_6f0bf100（桶 0x40090065） | got=call 0x6f0bf100
+  [PASS] B18 钮 A FUN_6f0bf290（桶 0x4009006b） | got=call 0x6f0bf290
+  [PASS] B19 钮 B 分配行号 0x21=33（size 0x1e4） | got=push 0x21
+  [PASS] B20 钮 B（dec）落 [+0x200] | got=mov dword ptr [esi + 0x200], eax
+  [PASS] B21 钮 B 注册 token=0x40110065 | got=push 0x40110065
+  [PASS] B22 钮 B 注册原语=FUN_6f0bf020（同桶 0x40090064） | got=call 0x6f0bf020
+  [PASS] B23 钮 B 释放通知 token=0x40110066（共用） | got=push 0x40110066
+  [PASS] B24 钮 B FUN_6f0bf100 | got=call 0x6f0bf100
+  [PASS] B25 钮 B FUN_6f0bf290 | got=call 0x6f0bf290
+  [PASS] B26 ctor 尾站=定位站 FUN_6f0abbc0 | got=call 0x6f0abbc0
+  [PASS] B27 尾 FUN_6f0bf320(this, 0x200)（域B bit9 清） | got=push 0x200
+  [PASS] B28 钮 ctor 主虚表=0x6f95b318（E-0333） | mov dword ptr [esi], 0x6f95b318
+  [PASS] B29 钮 ctor 自注册 vt+8(0x40060064, 0x40060064)（键盘） | got=call 0x6f056af0
+
+## C. FUN_6f0abbc0＝增/减钮定位站（①定谳）
+  [PASS] C1 钮 A 清锚=FUN_6f0bcb50（对 [edi+0x1fc]+0xb4，旗 1） | got=call 0x6f0bcb50
+  [PASS] C2 钮 B 清锚同体 | got=call 0x6f0bcb50
+  [PASS] C3 轴门读 [+0x1e4]（0=水平） | got=cmp dword ptr [edi + 0x1e4], 0
+  [PASS] C4 水平：钮 A SetPoint(5 RIGHT←… | got=push 5
+  [PASS] C5 …scrollbar 5 RIGHT，x=0,y=0,旗1)（esi=[edi+0xb4]） | got=push 5
+  [PASS] C6 水平：钮 B SetPoint(3 LEFT←3 LEFT，0,0,1) | got=push 3
+  [PASS] C7 垂直：钮 A SetPoint(1 TOP←1 TOP，0,0,1) | got=push 1
+  [PASS] C8 垂直：钮 B SetPoint(7 BOTTOM←7 BOTTOM，0,0,1) | got=push 7
+  [PASS] C9 SetPoint 原语=FUN_6f0bd8a0（e0325f 既档形状） | got=call 0x6f0bd8a0
+  [PASS] C10 轴 setter FUN_6f0954c0：[+0x1e4]←arg | got=mov dword ptr [esi + 0x1e4], eax
+  [PASS] C11 轴 setter →定位站 | got=call 0x6f0abbc0
+  [PASS] C12 轴 setter →slot66（vt+0x108 虚调） | got=call dword ptr [eax + 0x108]
+  [PASS] C13 全库直调恰 6=ctor/apply13/轴set/CTextArea ctor/0x6f0acec7/0x6f0b4484 | 0x6f093dd7,0x6f0954cf,0x6f0ab7cc,0x6f0acec7,0x6f0b4484,0x6f0b5836
+
+## D. apply[13]/apply[11] 施加带（定位站重跑与子定义走查）
+  [PASS] D1 apply13：inc 名串站=FUN_6f0abce0（尾跳 [+0x1fc] vt+0x100） | got=call 0x6f0abce0
+  [PASS] D2 inc 名串站目标=[+0x1fc] | got=mov ecx, dword ptr [ecx + 0x1fc]
+  [PASS] D3 名串站尾跳 vt+0x100（钮槽64） | got=jmp dword ptr [eax + 0x100]
+  [PASS] D4 dec 名串站=FUN_6f0abcc0（[+0x200] 同形） | got=call 0x6f0abcc0
+  [PASS] D5 apply13：[+0x1e4]←[def+0x1c0]（轴） | got=mov dword ptr [edi + 0x1e4], eax
+  [PASS] D6 apply13：重跑定位站 FUN_6f0abbc0 | got=call 0x6f0abbc0
+  [PASS] D7 apply13：slot66 拇指重排 | got=call dword ptr [eax + 0x108]
+  [PASS] D8 inc 子定义=[def+0x1f8] | got=mov ecx, dword ptr [ebx + 0x1f8]
+  [PASS] D9 走查目标=[+0x1fc]（钮 A） | got=push dword ptr [edi + 0x1fc]
+  [PASS] D10 走查器=FUN_6f095a50（增补四事实⑥） | got=call 0x6f095a50
+  [PASS] D11 dec 子定义=[def+0x1fc] | got=mov ecx, dword ptr [ebx + 0x1fc]
+  [PASS] D12 走查目标=[+0x200]（钮 B） | got=push dword ptr [edi + 0x200]
+  [PASS] D13 apply11 基座=CONTROL apply FUN_6f092c50 | got=call 0x6f092c50
+  [PASS] D14 apply11 bit0：[+0x1ec]←[def+0x1b0]（min） | got=mov dword ptr [edi + 0x1ec], eax
+  [PASS] D15 apply11 bit1：[+0x1f0]←[def+0x1b4]（max） | got=mov dword ptr [edi + 0x1f0], eax
+  [PASS] D16 apply11 bit2：[+0x1f8]←abs([def+0x1b8]) | got=movss dword ptr [edi + 0x1f8], xmm1
+  [PASS] D17 apply11 bit2 附带 FUN_6f0bf320(0x200) | got=push 0x200
+  [PASS] D18 apply11 bit3：SetPosition([def+0x1bc], 1)（初值） | got=call 0x6f0ab3b0
+  [PASS] D19 apply11 型门 [def+0x2c]==0xb（SLIDER）才写轴 | got=cmp dword ptr [esi + 0x2c], 0xb
+  [PASS] D20 apply11 型门内：[+0x1e4]←[def+0x1c0] | got=mov dword ptr [edi + 0x1e4], eax
+  [PASS] D21 apply11：thumb 子定义=[def+0x1a8] | got=mov ecx, dword ptr [esi + 0x1a8]
+  [PASS] D22 走查目标=[+0x1e8]（拇指） | got=push dword ptr [edi + 0x1e8]
+  [PASS] D23 abs 翻转=XORPS 符号位掩码（step<0 时翻正） | xorps xmm1, xmmword ptr [0x6f95a590]
+  [PASS] D24 [0x6f95a590] 位型=0x80000000（符号位翻转掩码＝abs 实现） | 0x80000000
+
+## E. 注册原语（桶键硬编码，首参=token）与 fire 体
+  [PASS] E1 FUN_6f0bf020 正路径 vt+8(0x40090064, token, obs)——桶键硬编码 | got=push 0x40090064
+  [PASS] E2 FUN_6f0bf020 负路径 FUN_6f056e00(0x40090064, obs) | got=push 0x40090064
+  [PASS] E3 FUN_6f0bf100 正路径 vt+8(0x40090065, token, obs) | got=push 0x40090065
+  [PASS] E4 FUN_6f0bf100 挂接前置域B|=4 | got=push 4
+  [PASS] E5 FUN_6f0bf100 摘尽清域B(4)（FUN_6f0bf320） | got=push 4
+  [PASS] E6 FUN_6f0bf060 正路径 vt+8(0x40090067, token, obs) | got=push 0x40090067
+  [PASS] E7 FUN_6f0bf060 挂接前置域B|=8 | got=push 8
+  [PASS] E8 FUN_6f0bf060 摘尽清域B(8) | got=push 8
+  [PASS] E9 FUN_6f0bf290 桶键 imm 站 0x6f0bf2a7=0x4009006b | 0x4009006b
+  [PASS] E10 FUN_6f0bf290 负路径 imm 站 0x6f0bf2b4 | 0x4009006b
+  [PASS] E11 fire 0x40090064=FUN_6f0be3a0（查询 FUN_6f0566d0） | got=push 0x40090064
+  [PASS] E12 事件件写站 [0x6fb6642c]=0x40090064（=EV64+8） | got=mov dword ptr [0x6fb6642c], 0x40090064
+  [PASS] E13 事件件写站 [0x6fb66444]=0x40090065（EV65+8） | got=mov dword ptr [0x6fb66444], 0x40090065
+  [PASS] E14 事件件写站 [0x6fb6645c]=0x40090067（EV67+8） | got=mov dword ptr [0x6fb6645c], 0x40090067
+  [PASS] E15 转发件写站 [0x6fb66490]=0x4009006b（EV6B+8） | got=mov dword ptr [0x6fb66490], 0x4009006b
+  [PASS] E16 FUN_6f0be530 拷 ev+0x2c（滚轮 delta 域） | got=mov eax, dword ptr [edx + 0x2c]
+  [PASS] E17 FUN_6f0be530 尾 vt+0x10 派发（槽4 fire） | got=call dword ptr [eax + 0x10]
+  [PASS] E18 vt+0x4c 基座 FUN_6f0beea0→转发体（ret 1） | got=call 0x6f0be530
+  [PASS] E19 fire 0x40090064 直调恰 3=钮slot3/槽14/槽15 | 0x6f0aad2f,0x6f0bed7a,0x6f0bee85
+  [PASS] E20 fire 0x40090065 直调恰 1=槽15 | 0x6f0bee34
+  [PASS] E21 fire 0x40090067 直调恰 2=槽16/槽15（拖跟起与拖跟收） | 0x6f0bedd3,0x6f0bee06
+  [PASS] E22 0x4009006b 转发体直调恰 1=vt+0x4c 基座 | 0x6f0beea6
+
+## F. 槽14/15/16 相位门控（E-0244 既档＋本窗门控站补全）
+  [PASS] F1 槽14=FUN_6f0bec20 命中按下（E-0244 既档体；首测域B(8)） | got=push 8
+  [PASS] F2 槽14：域B bit1（mask 2）即时触发门 | got=test byte ptr [esi + 0x1cc], 2
+  [PASS] F3 槽14 即时支 vt+0xec（槽59 预钩）站 | got=call dword ptr [eax + 0xec]
+  [PASS] F4 槽14 即时 fire 0x40090064 站（按下即触发） | got=call 0x6f0be3a0
+  [PASS] F5 槽15=FUN_6f0bedf0 抬起点击（首测域B(8)） | got=push 8
+  [PASS] F6 槽15 首测域B(8)（拖跟支） | got=call 0x6f0be380
+  [PASS] F7 槽15 拖跟支 fire 0x40090067＋清域B(8) | got=call 0x6f0be3e0
+  [PASS] F8 槽15：域B bit2（mask 4）→释放通知门 | got=test byte ptr [esi + 0x1cc], 4
+  [PASS] F9 槽15 fire 0x40090065 站（释放通知） | got=call 0x6f0be470
+  [PASS] F10 槽15：[事件+0x14]==[+0x1dc] 捕获一致门 | got=cmp eax, dword ptr [esi + 0x1dc]
+  [PASS] F11 槽15：域B bit1 非置才走释放点击 | got=test byte ptr [esi + 0x1cc], 2
+  [PASS] F12 槽15 vt+0xec（槽59）站 | got=call dword ptr [eax + 0xec]
+  [PASS] F13 槽15 fire 0x40090064 站（常规抬起触发） | got=call 0x6f0be3a0
+  [PASS] F14 槽16=FUN_6f0bedb0 拖跟 fire 站（E-0244 既档） | got=call 0x6f0be3e0
+  [PASS] F15 钮 slot3 默认支=FUN_6f09b470（伴生面 E-0244） | got=call 0x6f09b470
+  [PASS] F16 钮 slot3 键事件 0x40060064（Space 0x20/Enter 0x201） | got=cmp ecx, 0x40060064
+  [PASS] F17 钮 slot3 激活事件 0x40090069 | got=cmp ecx, 0x40090069
+  [PASS] F18 钮 slot3 键触发 fire 0x40090064 站 | got=call 0x6f0be3a0
+  [PASS] F19 FUN_6f0abd20 直调恰 2=FUN_6f0ab860/slot11 泵 | 0x6f0ab86b,0x6f0abb5c
+  [PASS] F20 FUN_6f0abd00（武装）直调恰 2=slot3 两臂 | 0x6f0abaa1,0x6f0abae3
+
+## G. CScrollBar slot3 接收站 FUN_6f0aba60 与自动重复站
+  [PASS] G1 slot3 分派 cmp 0x40110065（→值−step 支） | got=cmp eax, 0x40110065
+  [PASS] G2 slot3 读 [事件+8]（token 写回域） | got=mov eax, dword ptr [ecx + 8]
+  [PASS] G3 分派 cmp 0x40110064（→值+step 支） | got=cmp eax, 0x40110064
+  [PASS] G4 事件号 0 支→自身 vt+0x4c | got=test eax, eax
+  [PASS] G5 事件号 0 臂尾调 vt+0x4c（槽19） | got=call dword ptr [eax + 0x4c]
+  [PASS] G6 分派 cmp 0x40110066（→撤武装支） | got=cmp eax, 0x40110066
+  [PASS] G7 默认支尾跳 FUN_6f0ab260（CSlider 拇指拖拽） | got=call 0x6f0ab260
+  [PASS] G8 +step 支读 [+0x1f8]（step_size） | got=movss xmm0, dword ptr [esi + 0x1f8]
+  [PASS] G9 值+step | got=addss xmm0, dword ptr [esi + 0x1f4]
+  [PASS] G10 SetPosition(new, notify=1)（E-0315③ 同原语） | got=call 0x6f0ab3b0
+  [PASS] G11 −step 支值−step | got=subss xmm0, dword ptr [esi + 0x1f8]
+  [PASS] G12 +step 支尾武装 FUN_6f0abd00 | got=call 0x6f0abd00
+  [PASS] G13 −step 支尾武装同体 | got=call 0x6f0abd00
+  [PASS] G14 0x40110066 臂=FUN_6f0ab860（撤武装） | got=call 0x6f0ab860
+  [PASS] G15 FUN_6f0abd00：[+0x20c]=1（武装） | got=mov dword ptr [ecx + 0x20c], 1
+  [PASS] G16 FUN_6f0abd00：[+0x204]=0（累计清零） | got=mov dword ptr [ecx + 0x204], 0
+  [PASS] G17 FUN_6f0abd20：未武装早退门 | got=cmp dword ptr [esi + 0x20c], 0
+  [PASS] G18 acc=dt+[+0x204] | got=addss xmm0, dword ptr [esi + 0x204]
+  [PASS] G19 门限=[+0x208]（ctor 0.125f） | got=movss xmm1, dword ptr [esi + 0x208]
+  [PASS] G20 acc≤门限 早退 | got=comiss xmm0, xmm1
+  [PASS] G21 acc−=门限（余数留存） | got=subss xmm0, xmm1
+  [PASS] G22 方向判=钮 A（inc）是否仍按住 | got=mov ecx, dword ptr [esi + 0x1fc]
+  [PASS] G23 谓词掩码 4（域A bit2=pressed，槽14 所置） | got=push 4
+  [PASS] G24 域A 谓词=FUN_6f0be360（E-0169 既档） | got=call 0x6f0be360
+  [PASS] G25 按住支=值+step（inc） | got=movss xmm0, dword ptr [esi + 0x1f8]
+  [PASS] G26 否则支=值−step（dec） | got=movss xmm0, dword ptr [esi + 0x1f4]
+  [PASS] G27 重复步 SetPosition(new, notify=1) | got=call 0x6f0ab3b0
+  [PASS] G28 FUN_6f0ab860：tick(dt=0.0) | got=mov dword ptr [esp], 0
+  [PASS] G29 撤武装 [+0x20c]=0 | got=mov dword ptr [esi + 0x20c], 0
+  [PASS] G30 slot11=基座 FUN_6f0ab2e0（真则进重复体） | got=call 0x6f0ab2e0
+  [PASS] G31 slot11 →FUN_6f0abd20(dt)（每帧重复泵） | got=call 0x6f0abd20
+  [PASS] G32 基座门=FUN_6f0a3680（帧基座更新，e0325f 既档） | got=call 0x6f0a3680
+
+## H. CTextArea 全局事件槽 FUN_6f0b6000 与滚轮臂 FUN_6f0b6430（③转录）
+  [PASS] H1 头：edx=[事件+8] | got=mov edx, dword ptr [eax + 8]
+  [PASS] H2 事件号 0 分流（滚轮支） | got=test edx, edx
+  [PASS] H3 非零支 cmp 0x40100064（滑条值通知） | got=cmp edx, 0x40100064
+  [PASS] H4 0x40100064 臂→[+0x220]=1（重填标） | got=mov dword ptr [ecx + 0x220], 1
+  [PASS] H5 滚轮支读 [事件+0x2c]（delta，E-0322④） | got=cmp dword ptr [eax + 0x2c], 0
+  [PASS] H6 delta<0 →FUN_6f0b6430（下滚） | got=call 0x6f0b6430
+  [PASS] H7 delta>=0 →FUN_6f0b6460（上滚） | got=call 0x6f0b6460
+  [PASS] H8 FUN_6f0b6430：目标=[+0x20c]（内嵌滚动条） | got=mov ecx, dword ptr [ecx + 0x20c]
+  [PASS] H9 读 [+0x1f4]（当前值） | got=movss xmm0, dword ptr [ecx + 0x1f4]
+  [PASS] H10 值−step（下滚一行） | got=subss xmm0, dword ptr [ecx + 0x1f8]
+  [PASS] H11 SetPosition 通知=1 | got=push 1
+  [PASS] H12 SetPosition=new 值（体 ret，无返回值） | got=call 0x6f0ab3b0
+  [PASS] H13 FUN_6f0b6460：同目标 | got=mov ecx, dword ptr [ecx + 0x20c]
+  [PASS] H14 读 [+0x1f8] | got=movss xmm0, dword ptr [ecx + 0x1f8]
+  [PASS] H15 值+step（上滚一行） | got=addss xmm0, dword ptr [ecx + 0x1f4]
+  [PASS] H16 旁证 FUN_6f0b6490=位取下限（增补四⑤ 既档） | got=mov ecx, dword ptr [ecx + 0x20c]
+  [PASS] H17 下限值读 [+0x1ec] | got=movss xmm0, dword ptr [ecx + 0x1ec]
+  [PASS] H18 旁证 FUN_6f0b64b0=位取上限 | got=mov ecx, dword ptr [ecx + 0x20c]
+  [PASS] H19 上限值读 [+0x1f0] | got=movss xmm0, dword ptr [ecx + 0x1f0]
+  [PASS] H20 FUN_6f0b6430 直调恰 2=FUN_6f0b6000 delta<0 臂＋键盘 ↓ 臂 | 0x6f0b602b,0x6f0b6098
+  [PASS] H21 FUN_6f0b6460 直调恰 2=FUN_6f0b6000 delta>=0 臂＋键盘 ↑ 臂 | 0x6f0b6036,0x6f0b608a
+  [PASS] H22 FUN_6f0b6490 直调恰 1=键盘 End(0x20b) 臂 | 0x6f0b60b4
+  [PASS] H23 FUN_6f0b64b0 直调恰 5=键盘 Home(0x20a) 臂＋4 屏带站（归属沿留） | 0x6f0b60a6,0x6f2b99f1,0x6f2e8517,0x6f3945f6,0x6f394659
+  [PASS] H24 键盘滚动臂 FUN_6f0b6070（slot3 邻带） | got=push ebp
+  [PASS] H25 键码换算 add -0x205（基键 0x205） | got=add eax, 0xfffffdfb
+  [PASS] H26 跳表 0x6f0b60e4（九项） | got=jmp dword ptr [eax*4 + 0x6f0b60e4]
+  [PASS] H27 跳表[0]=键 0x205(↑)→FUN_6f0b6460 上滚一行 | 0x6f0b608a
+  [PASS] H28 跳表[2]=键 0x207(↓)→FUN_6f0b6430 下滚一行 | 0x6f0b6098
+  [PASS] H29 跳表[5]=键 0x20a(Home)→FUN_6f0b64b0 位取上限（顶/最旧） | 0x6f0b60a6
+  [PASS] H30 跳表[6]=键 0x20b(End)→FUN_6f0b6490 位取下限（底/最新） | 0x6f0b60b4
+  [PASS] H31 跳表[7]=键 0x20c(PgUp)→FUN_6f0b63f0 位+行框数 | 0x6f0b60c2
+  [PASS] H32 跳表[8]=键 0x20d(PgDn)→FUN_6f0b63b0 位−行框数 | 0x6f0b60d0
+  [PASS] H33 跳表[1]=键 0x206→默认 ret 0 | 0x6f0b60de
+  [PASS] H34 跳表[3]=键 0x208→默认 ret 0 | 0x6f0b60de
+  [PASS] H35 跳表[4]=键 0x209→默认 ret 0 | 0x6f0b60de
+
+## I. ④+0x1f8（E-0315③ step_size）：ctor 缺省／apply／聊天滚动条直写 1.0f
+  [PASS] I1 CSlider ctor：[+0x1e4]=0（水平缺省） | got=mov dword ptr [esi + 0x1e4], 0
+  [PASS] I2 [++0x1ec]=0（min） | got=mov dword ptr [esi + 0x1ec], 0
+  [PASS] I3 [+0x1f0]=1.0f（max）imm 位型 | 0x3f800000
+  [PASS] I4 [+0x1f8]=0x3c23d70a（0.01f 缺省步长，E-0315③ 既档） | 0x3c23d70a
+  [PASS] I5 CSlider ctor 拇指注册 FUN_6f0bf060(0x40090067)（拖拽） | got=push 0x40090067
+  [PASS] I6 CSlider ctor 自身域B |=0x202 | got=push 0x202
+  [PASS] I7 CTextArea ctor：内嵌滚动条构造站 | got=call 0x6f0ab630
+  [PASS] I8 落 [+0x20c] | got=mov dword ptr [esi + 0x20c], edi
+  [PASS] I9 [+0x1e4]=1（垂直） | got=mov dword ptr [edi + 0x1e4], 1
+  [PASS] I10 定位站（垂直：inc 顶/dec 底） | got=call 0x6f0abbc0
+  [PASS] I11 slot66 拇指重排 | got=call dword ptr [eax + 0x108]
+  [PASS] I12 FUN_6f0bd960(sb+0xb4, 0.03f)（宽因子 ctor 缺省，增补四勘误既档） | 0x3cf5c28f
+  [PASS] I13 [+0x1ec]=0 | got=mov dword ptr [ecx + 0x1ec], 0
+  [PASS] I14 [+0x1f0]=1.0f | got=mov dword ptr [ecx + 0x1f0], 0x3f800000
+  [PASS] I15 FUN_6f0ab3b0(sb, 1.0f, 1)→[+0x1f4]=1.0（初值位） | got=call 0x6f0ab3b0
+  [PASS] I16 ★[+0x1f8]=1.0f 直写站 0x6f0b58ae（step_size=1 行/步） | got=mov dword ptr [ecx + 0x1f8], 0x3f800000
+  [PASS] I17 push 0x200 站→FUN_6f0bf320(sb, 0x200) | got=push 0x200
+  [PASS] I17b call 站 | got=call 0x6f0bf320
+  [PASS] I18 FUN_6f0ab340(0x40100064, ta, 1)（值通知注册） | got=push 0x40100064
+  [PASS] I19 FUN_6f0bf290(0, ta, 1)（0x4009006b 转发桶，token=0） | got=call 0x6f0bf290
+  [PASS] I20 vt+0xd0 隐藏（构造即隐藏） | got=call dword ptr [eax + 0xd0]
+
+## J. 钮 token imm32 全库普查与验收向量（机械可核）
+  [PASS] J1 imm 0x40110064 站=ctor 注册 | got=push 0x40110064
+  [PASS] J2 imm 0x40110064 站=slot3 比较 | got=cmp eax, 0x40110064
+  [PASS] J3 imm 0x40110065 站=ctor 注册 | got=push 0x40110065
+  [PASS] J4 imm 0x40110065 站=slot3 比较 | got=cmp eax, 0x40110065
+  [PASS] J5 imm 0x40110066 站=ctor 注册（钮 A） | got=push 0x40110066
+  [PASS] J6 imm 0x40110066 站=ctor 注册（钮 B） | got=push 0x40110066
+  [PASS] J7 imm 0x40110066 站=slot3 比较 | got=cmp eax, 0x40110066
+  [PASS] J8 全库 imm32 0x40110064 恰 2 站（fire 侧零写站→token 由桶表项写回 [事件+8]） | 0x6f0ab6d1,0x6f0aba7a
+  [PASS] J9 全库 imm32 0x40110065 恰 2 站 | 0x6f0ab768,0x6f0aba6d
+  [PASS] J10 全库 imm32 0x40110066 恰 3 站 | 0x6f0ab71a,0x6f0ab7b1,0x6f0abaf3
+
+## K. 验收向量（交写码窗；期望全部源自本摘要字节钉，零运行期）
+  [V1] 垂直滚动条（+0x1e4=1）：inc 钮 [+0x1fc] SetPoint(1 TOP←1 TOP, 0, 0, 1)、dec 钮 [+0x200] SetPoint(7 BOTTOM←7 BOTTOM, 0, 0, 1)；每次 ctor/apply13/轴 set 后重跑定位站，slot66 只动拇指（FUN_6f0ab550）。
+  [V2] 水平滚动条（+0x1e4=0）：inc 钮 SetPoint(5 RIGHT←5 RIGHT, 0, 0, 1)、dec 钮 SetPoint(3 LEFT←3 LEFT, 0, 0, 1)。
+  [V3] 单击 inc（token 0x40110064）：SetPosition(值+step, notify=1)+武装([+0x20c]=1,[+0x204]=0)；单击 dec（0x40110065）值−step 同武装；通知即 0x40100064 fire→CTextArea [+0x220]=1。
+  [V4] 按住：slot11 每帧 FUN_6f0abd20(dt)，[+0x204] 累计至 >0.125f 减门限重发 ±step（方向=钮 A 域A bit2 仍按住?+：−）；释放（0x40110066）FUN_6f0ab860 tick(0)+撤武装。
+  [V5] 滚轮（事件号 0，[+0x2c] delta）：delta<0 →FUN_6f0b6430=SetPosition(值−step, 1)（下滚一行）；delta>=0 →FUN_6f0b6460=+step（上滚一行）；聊天滚动条 step=1.0f（I16 直写站）。
+  [V6] 相位：inc/dec 钮域B=2|4|0x80 →按下即 fire 0x40090064（槽14 域B bit1 支），释放只 fire 0x40090065（槽15 域B bit2 支）；常规钮（无 bit1）释放才 fire 0x40090064。
+
+PASS=219 FAIL=0 SKIP=0

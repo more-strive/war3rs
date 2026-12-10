@@ -2965,3 +2965,15 @@
 - **机械注记（本机执行环境）**：本机 `target/` 下测试二进制 CreateProcess 返回 5（拒绝访问；既有已绿套件 `menu_chat_hist_e0325`/`evidence_index_format` 复跑同现），故定向跑改走 `cargo test --no-run` 取 exe → 复制 `%TEMP%` 执行（cwd 保持项目根，`CARGO_MANIFEST_DIR` 编译期已钉）；非本刀代码差异，后续窗口沿用 `.local/run_test_temp.sh`。
 - **未决（登记移交不写猜测）**：①增/减钮运行期定位站（模板只给尺寸无 SetPoint；`FUN_6f0ab630` ctor 五槽初值站／`slot66 FUN_6f0ab550` 只处理拇指）；②按钮点击 `0x40090064`/`0x40090067`、滚轮与按住自动重复站；③`FUN_6f0b6430` 次级臂（`[事件+0x2c]<0`）体未转录；④滚动条帧 `+0x1f8`（E-0315③ aspect）与 `FUN_6f0b64d0` 既有沿留维持。
 - **账目**：e0325.md 消费注记七（LF，插于索引行迁移节前）＋EVIDENCE.md E-0325 行开发 token（CRLF 行内）＋TRACKS.md 菜单行 66–164→66–165＋R165 段前置（CRLF 行内）＋台账本节（LF 追加）＋任务记录 `.zcode/plans/menu-chat-scrollbar-e0325-w.md`；零 REA job、零新 E-ID、零 `font/markup.rs` 触碰、零 `render/frameui` 触碰（仅调用）、零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+
+## R166（2026-12-10，MENU-EV12 屏 11 `ChatScrollBar` 沿留四项清账纯取证窗；E-0325 增补六；零 REA job 零新 E-ID 零 War3.exe）
+
+- **号位与基点**：台账末节实读 R165 认领 R166；开窗任务书时点 HEAD `a13cd89b`（班中他窗 `a481eac1` 等先落，提交前实读重核、零触本窗文件面）；基准身份核对＝testdata `War3.exe` `487622df…`／`Game.dll` `e04d1716…` 逐字一致。零 REA job（查库＋零桥 capstone 即闭合）、零 `War3.exe` 启动/attach、零运行期探针、零视觉判读、零 `crates/` 触碰。
+- **R165 未决四项处置**：
+  1. **①增/减钮运行期定位站＝定谳**：`FUN_6f0ab630`（CScrollBar ctor）内建两枚 CButtonFrame——钮 A/inc 落 `[+0x1fc]`（token 0x40110064→值+step）、钮 B/dec 落 `[+0x200]`（token 0x40110065→值−step）；**定位站＝`FUN_6f0abbc0`**（清锚 `FUN_6f0bcb50`×2＋按 `[+0x1e4]` 轴门一次性 SetPoint：垂直 inc TOP(1)←TOP／dec BOTTOM(7)←BOTTOM，水平 inc RIGHT(5)／dec LEFT(3)，偏移恒 (0,0)）；全库直调恰 6（ctor／apply[13] 轴写回后重跑／轴 setter `FUN_6f0954c0`／CTextArea ctor／两站归属沿留）；**slot66（vt+0x108）CScrollBar=CSlider=`FUN_6f0ab550` 共享只动拇指**——R165 `unplaced_buttons()` 缺位就此闭合（产品侧增/减钮按本事实定位）。
+  2. **②事件站/相位/滚轮/自动重复＝可静态面全站钉**：注册原语四件桶键硬编码（`FUN_6f0bf020`→0x40090064、`FUN_6f0bf100`→0x40090065、`FUN_6f0bf060`→0x40090067、`FUN_6f0bf290`→0x4009006b），首参＝token；fire 五体与静态事件件（E-0244 既档＋站址补全）；**token 写回 `[事件+8]`**（imm32 普查：0x40110064/65 各恰 2 站、0x40110066 恰 3 站＝fire 侧零写站铁证）；相位门控＝域B bit1（按下即触发）／bit2（释放通知 0x40090065）——增/减钮域B=2|4|0x80 ⇒ 单击恰一步；接收站 `FUN_6f0aba60`（slot3：±step／0→vt+0x4c／0x40110066→撤武装／default→拇指拖拽）；自动重复 `FUN_6f0abd00`（武装）＋`FUN_6f0abd20`（0.125f 门限、方向判钮 A 域A bit2）＋slot11 泵 `FUN_6f0abb20`；滚轮＝CTextArea slot3 事件号 0 臂读 `[+0x2c]` delta（滚动条侧经 0x4009006b 转发同臂汇合）＋键盘滚动臂 `FUN_6f0b6070`（0x205↑/0x207↓/0x20a Home/0x20b End/0x20c/d 翻页，跳表 0x6f0b60e4）。
+  3. **③`FUN_6f0b6430` 体转录＝定谳**：`[this+0x20c]`→`SetPosition(值−step, 通知1)`＝下滚一行；对称 `FUN_6f0b6460`＝+step 上滚；旁证臂 `FUN_6f0b6490`/`FUN_6f0b64b0`＝位取下限/上限（直调普查在案）。
+  4. **④`+0x1f8`＝E-0315③ step_size 三站定谳**（CSlider ctor 缺省 0.01f／apply[11] bit2 xorps 0x80000000 符号翻转 abs／**聊天滚动条 CTextArea ctor 直写 1.0f 站 0x6f0b58ae**⇒一步一行）；`FUN_6f0b64d0` 既有沿留维持不展开；增补三事实③括注勘误候选登记（`FUN_6f0ab3b0(1.0,1)` 写 +0x1f4，+0x1f8=独立直写站）。
+- **入档件**：`evidence/parsers/probe_e0325h_scrollbar_ev.py`（sha256 `a149a2e9…5ca9`）→ `evidence/summaries/e0325h-scrollbar-ev.txt`（219 PASS/0 FAIL，20,137 B，sha256 `6bff7380…c111`，双跑逐字节同）；详情档 `docs/evidence/e0325.md` 增补六（事实⑯–㉑＋勘误候选＋沿留五条）。
+- **验证**：定向＝探针自检双跑同哈希；`evidence_index_format` 登记后实跑（见任务记录）；全量未跑（多窗口令 2026-12-05）。
+- **账目**：e0325.md 增补六＋索引行迁移两行＋EVIDENCE.md E-0325 行开发/增补 token（增补列迁两段入档）＋TRACKS.md 菜单行 R165→R166＋台账本节＋任务记录 `.zcode/plans/menu-ev12-20261210.md`。
