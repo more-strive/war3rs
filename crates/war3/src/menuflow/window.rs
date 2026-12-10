@@ -1318,7 +1318,7 @@ fn vk_of_unrouted(code: KeyCode) -> u32 {
 /// （E-0122b F5 case2 字符流形）；Ctrl/Alt 按住=字符域不放行（组合键不入编辑框）。
 /// 屏 4 臂=C-SP4-KB（E-0315 收口注记五）：ESC `0x200` 由本函数过滤、保留给弹窗关闭/屏
 /// 退回导航链（与屏 8|11 同形）。
-fn route_editbox_press(
+pub(super) fn route_editbox_press(
     menu: &mut MenuRuntime,
     now: f64,
     mods: &InputReadings,

@@ -788,6 +788,8 @@ pub struct LanChatroomState {
     pub selected_slot: Option<usize>,
     /// 聊天输入框（`ChatEditBox`，`SLASHCHATBOX`，max `0xfe = 254` 字节）。
     pub chat_input: EditBoxState,
+    /// 槽 14 已消费的左键按下，等同钮槽 15 抬起（E-0244④）。
+    chat_editbox_pressed: bool,
     /// 屏 11 `FUN_6f2bcd60` 经 `FUN_6f2a1f40` 解析后的聊天字体路径（偏好 `0x4e` →
     /// `UI\MiscUI.txt [ChatFonts] ChatFont<N>` → miss 回退 `MasterFont`；MENU-EV9 §B / MF-2）。
     pub chat_font_path: String,
@@ -833,6 +835,7 @@ impl Default for LanChatroomState {
             slots: Vec::new(),
             selected_slot: Some(0),
             chat_input,
+            chat_editbox_pressed: false,
             chat_font_path: WAR3SKINS_DFST_PATH.to_string(),
             chat_edit_height_ui: SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
             chat_area: TextAreaState::new(),
@@ -871,6 +874,7 @@ impl LanChatroomState {
         self.adv_flags = adv_flags;
         self.game_speed = game_speed;
         self.return_screen = return_screen;
+        self.chat_editbox_pressed = false;
         self.chat_input.set_text("");
         self.chat_input.set_focused(true);
         // 原版每次 `SetScreen(11)` 新建 `CGameChatroom`（`CTextArea` 回 ctor 态）；产品态跨入屏
@@ -961,6 +965,7 @@ impl LanChatroomState {
         self.player_names = player_names;
         self.my_pid = my_pid;
         self.multiplayer = true;
+        self.chat_editbox_pressed = false;
         self.chat_input.set_focused(true);
         self.teamsetup_ui.close_popup();
         println!(
@@ -1056,6 +1061,7 @@ impl LanChatroomState {
         x: f32,
         y: f32,
     ) -> (bool, Option<teamsetup_ui::SlotMutation>) {
+        self.chat_editbox_pressed = false;
         let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_ov);
 
@@ -1082,27 +1088,27 @@ impl LanChatroomState {
                     return (true, Some(mutation));
                 }
             }
-            if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
-                if point_in_rect(eb, x, y) {
-                    self.chat_input.set_focused(true);
-                    self.chat_input.cursor = self.chat_input.text.len();
-                    return (true, None);
-                }
-            }
-            self.chat_input.set_focused(false);
-            return (false, None);
         }
 
-        if let Some(eb) = find_rect_by_name(arena, &rects, "ChatEditBox") {
-            if point_in_rect(eb, x, y) {
-                self.chat_input.set_focused(true);
-                self.chat_input.cursor = self.chat_input.text.len();
-                return (true, None);
-            }
+        let edit_rect = find_rect_by_name(arena, &rects, "ChatEditBox");
+        let hit = edit_rect.is_some_and(|rect| point_in_rect(rect, x, y));
+        self.chat_input.set_focused(hit);
+        println!(
+            "CHAT-EDIT-PRESS screen=11 root={:?} point=({x},{y}) host={:?} scale={ui_scale:?} rect={edit_rect:?} focused={}",
+            arena.body(root).fdf_name,
+            host.c,
+            self.chat_input.focused,
+        );
+        if hit {
+            self.chat_editbox_pressed = true;
+            self.chat_input.cursor = self.chat_input.text.len();
+            return (true, None);
+        }
+        if self.teamsetup_ui.template.is_some() {
+            return (false, None);
         }
         if let Some(ts) = find_rect_by_name(arena, &rects, "TeamSetupContainer") {
             if point_in_rect(ts, x, y) {
-                self.chat_input.set_focused(false);
                 let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(16.0);
                 if let Some(idx) = hit_test_row(ts, row_h, 0, self.slots.len(), x, y) {
                     self.selected_slot = Some(idx);
@@ -1120,8 +1126,22 @@ impl LanChatroomState {
                 return (true, None);
             }
         }
-        self.chat_input.set_focused(false);
         (false, None)
+    }
+
+    pub(super) fn consume_chat_editbox_release(&mut self) -> bool {
+        if !std::mem::take(&mut self.chat_editbox_pressed) {
+            return false;
+        }
+        // CSlashChatBox 槽 15（0x6f0afac0）重启光标闪烁，复用 E-0315 的承载。
+        if self.chat_input.focused {
+            self.chat_input.caret_click();
+        }
+        true
+    }
+
+    pub(super) fn cancel_chat_editbox_press(&mut self) {
+        self.chat_editbox_pressed = false;
     }
 
     /// 屏 11 鼠标点击命中（兼容既有调用方；返回是否消费）。
@@ -1969,8 +1989,11 @@ mod tests {
         if !test_corpus_ready() {
             return;
         }
+        use crate::game_input::source::InputOrigin;
         use crate::glue::evtrt::KeyFace;
         use crate::menuflow::runtime::InputReadings;
+        use crate::menuflow::{mouse, window::route_editbox_press};
+        use winit::keyboard::KeyCode;
 
         let mut m = assemble_lan_test_menu();
         click_test_control(&mut m, 2, "LocalAreaNetworkButton");
@@ -1989,10 +2012,97 @@ mod tests {
         click_test_control(&mut m, 9, "PlayButton");
         assert_eq!(m.rt.mgr.current, Some(11));
 
-        for ch in "gl hf".chars() {
-            assert!(m.feed_lan_char(ch));
+        let click = |m: &mut crate::menuflow::runtime::MenuRuntime, x, y| {
+            mouse::feed_move(m, true, x, y, true);
+            let (x, y) = m.cursor.unwrap();
+            for pressed in [true, false] {
+                mouse::feed_button(m, InputOrigin::Host, 1, pressed, x as i32, y as i32);
+            }
+        };
+        let press = |m: &mut crate::menuflow::runtime::MenuRuntime, code, text| {
+            route_editbox_press(m, 0.0, &InputReadings::default(), code, text)
+        };
+        let rejected_before = m.tally.rejected;
+        for (w, h) in [(800, 600), (1280, 720)] {
+            m.resize_host(w, h);
+            let slot = m.slots[11].as_ref().unwrap();
+            let arena = &m.rt.mgr.arena;
+            let root_name = arena.body(slot.root).fdf_name.as_deref();
+            assert_eq!(root_name, Some("GameChatroom"));
+            let ui = m.ui_scale_xy();
+            let ov = m
+                .lan_chatroom
+                .as_ref()
+                .unwrap()
+                .build_render_overlay_xy(arena, &slot.tree, slot.root, m.host, ui);
+            let rects =
+                layout_px_rects_with_widgets_xy(arena, &slot.tree, slot.root, m.host, ui, &ov);
+            let edit = find_rect_by_name(arena, &rects, "ChatEditBox").unwrap();
+            let list = &m.frame.as_ref().unwrap().list;
+            let drawn = list
+                .quads
+                .iter()
+                .filter(|q| {
+                    list.textures[q.texture as usize]
+                        .to_ascii_lowercase()
+                        .ends_with("bnet-inputbox-border.blp")
+                })
+                .map(|q| q.dst)
+                .reduce(|a, b| {
+                    [
+                        a[0].min(b[0]),
+                        a[1].min(b[1]),
+                        a[2].max(b[2]),
+                        a[3].max(b[3]),
+                    ]
+                })
+                .expect("ChatEditBox inherited backdrop was drawn");
+            println!(
+                "CHAT-FOCUS-TEST host={w}x{h} scale={ui:?} root={root_name:?} edit={edit:?} drawn={drawn:?}"
+            );
+            // E-0325 增补三：高与锚来自两框及 StandardEditBoxTemplate 的胜出字段。
+            let expected = [
+                0.011_25 * ui.x,
+                0.546_875 * ui.y,
+                0.480_625 * ui.x,
+                0.586_875 * ui.y,
+            ];
+            for (i, expected_edge) in expected.into_iter().enumerate() {
+                assert!(
+                    (edit[i] - expected_edge).abs() < 0.001,
+                    "hit={edit:?} expected={expected:?}"
+                );
+                assert!(
+                    (drawn[i] - expected_edge).abs() < 0.001,
+                    "drawn={drawn:?} expected={expected:?}"
+                );
+            }
+            // R160 探针点在绘制矩形上方，缩放后也应在框外。
+            click(&mut m, (191 * w / 800) as i32, (336 * h / 600) as i32);
+            assert!(!m.lan_chatroom.as_ref().unwrap().chat_input.focused);
+            assert!(!press(&mut m, KeyCode::KeyX, Some("x")));
+            click(
+                &mut m,
+                ((drawn[0] + drawn[2]) * 0.5) as i32,
+                ((drawn[1] + drawn[3]) * 0.5) as i32,
+            );
+            let input = &m.lan_chatroom.as_ref().unwrap().chat_input;
+            assert!(input.focused && input.caret_visible);
         }
-        assert!(m.feed_lan_key(0x201));
+        assert!(press(&mut m, KeyCode::KeyG, Some("gl hfx")));
+        assert_eq!(m.lan_chatroom.as_ref().unwrap().chat_input.text, "gl hfx");
+        assert!(press(&mut m, KeyCode::Backspace, None));
+        assert_eq!(m.lan_chatroom.as_ref().unwrap().chat_input.text, "gl hf");
+        let log_start = m.rt.log.len();
+        assert!(press(&mut m, KeyCode::Enter, None));
+        assert!(m.rt.log[log_start..].iter().any(|event| matches!(
+            event,
+            crate::glue::evtrt::ActionEvent::Dispatched {
+                screen: 11,
+                case: 5,
+                ..
+            }
+        )));
         let chat = m.lan_chatroom.as_ref().unwrap();
         // 历史＝单一缓存串（未解析）或行解析后的 ring（fontraster 档下 refresh 发射站已按
         // `+0x228` 解析并释放缓存）——两表示的色码前缀大小写归一后同值（E-0325 增补三契约 C5）。
@@ -2007,7 +2117,12 @@ mod tests {
         };
         assert_eq!(history, vec![line]);
         assert!(chat.chat_input.text.is_empty());
+        assert_eq!(
+            m.tally.rejected, rejected_before,
+            "chat releases pair with handled presses"
+        );
 
+        m.resize_host(800, 600);
         m.feed_face(KeyFace::Escape, &InputReadings::default());
         assert_eq!(m.rt.mgr.current, Some(8));
 

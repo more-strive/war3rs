@@ -55,6 +55,17 @@ fn feed_button_routed(
     x: i32,
     y: i32,
 ) {
+    // E-0244④：ChatEditBox 已在槽 14 消费按下并获焦，槽 15 抬起归同钮链。
+    if m.rt.mgr.current == Some(11)
+        && !pressed
+        && mask == 1
+        && m.lan_chatroom
+            .as_mut()
+            .is_some_and(|chat| chat.consume_chat_editbox_release())
+    {
+        println!("CHAT-EDIT-RELEASE screen=11 point=({x},{y})");
+        return;
+    }
     if dialog_blocks(m) {
         if pressed && mask == 1 && try_click_war3_dialog(m, x as f32, y as f32) {
             return;
@@ -573,6 +584,9 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
 /// per-control 按住位与掩码清的联动=运行期面沿留）。
 pub(crate) fn feed_focus_lost(m: &mut MenuRuntime) {
     m.router = Default::default();
+    if let Some(chat) = m.lan_chatroom.as_mut() {
+        chat.cancel_chat_editbox_press();
+    }
     println!(
         "FOCUS-MASK-CLEARED (E-0174 WM_ACTIVATE→button_mask=0；路由边沿链同步复位——工程承载注记)"
     );
