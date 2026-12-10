@@ -50,10 +50,9 @@ use crate::glue::textarea::{
 use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    editbox_cursor_color, layout_px_rects_with_widgets, layout_px_rects_with_widgets_xy,
-    node_f32_prop, node_frame_type, node_str_prop, resolve_editbox_font_height_in_tree,
-    slider_thumb_frame_name, EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay,
-    RuntimeText, WidgetRenderOverlay,
+    editbox_cursor_color, layout_px_rects_with_widgets_xy, node_f32_prop, node_frame_type,
+    node_str_prop, resolve_editbox_font_height_in_tree, slider_thumb_frame_name,
+    EditBoxCaretOverlay, EditBoxTextOverlay, MapListRowOverlay, RuntimeText, WidgetRenderOverlay,
 };
 
 use super::maplist::SkirmishMapListState;
@@ -1677,6 +1676,7 @@ mod tests {
     use crate::glue::lansession::{
         format_chat_line, format_lan_game_name, game_speed_key, PROVIDER_TCPN,
     };
+    use crate::render::frameui::layout_px_rects_with_widgets;
 
     #[test]
     fn lan_join_pref_0x41_and_max_len() {

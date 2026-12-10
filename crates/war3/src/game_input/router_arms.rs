@@ -278,7 +278,7 @@ pub fn route_mouse(ev: &InputEventSnapshot, gates: u32, targets: &InputTargets) 
 }
 
 fn slot_arm(
-    ev: &InputEventSnapshot,
+    _ev: &InputEventSnapshot,
     gates: u32,
     targets: &InputTargets,
     off: u32,

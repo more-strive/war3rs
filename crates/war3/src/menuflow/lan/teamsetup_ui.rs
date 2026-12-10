@@ -21,15 +21,19 @@ use std::path::Path;
 use crate::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
 use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::FrameTree;
-use crate::glue::mapinfo::{argb_to_rgba_f32, MapLobbyMeta};
+#[cfg(feature = "fontraster")]
+use crate::glue::mapinfo::argb_to_rgba_f32;
+use crate::glue::mapinfo::MapLobbyMeta;
 use crate::glue::slot_perm::{player_slot_control_mask, PlayerSlotControl, SlotPermissionContext};
+#[cfg(feature = "fontraster")]
+use crate::glue::teamsetup::TEAMSETUP_HEADER_COLOR_ARGB;
 use crate::glue::teamsetup::{
     format_download_progress, format_team_label, handicap_menu_index, handicap_of_option,
     name_menu_decode, name_menu_encode, race_code_of_option, race_menu_index,
     slot_controls_visible, team_color_texture_path, SlotRecord9B, HANDICAP_MENU_LABELS,
     NAME_MENU_KEYS, RACE_MENU_KEYS, TEAMCOLOR_MENU_FALLBACK_WIDTH_UI, TEAMCOLOR_MENU_HEIGHT_PAD_UI,
-    TEAMSETUP_HEADER_COLOR_ARGB, TEAMSETUP_HEADER_HEIGHT_PAD_UI, TEAMSETUP_ROW_HEIGHT_UI,
-    TEAMSETUP_Y_START_CUSTOM_UI, TEAMSETUP_Y_START_STANDARD_UI, TEAM_OBSERVER_SENTINEL,
+    TEAMSETUP_HEADER_HEIGHT_PAD_UI, TEAMSETUP_ROW_HEIGHT_UI, TEAMSETUP_Y_START_CUSTOM_UI,
+    TEAMSETUP_Y_START_STANDARD_UI, TEAM_OBSERVER_SENTINEL,
 };
 use crate::glue::w3gs::{
     CHAT_FLAG_COLOR_CHANGE, CHAT_FLAG_HANDICAP_CHANGE, CHAT_FLAG_RACE_CHANGE, CHAT_FLAG_TEAM_CHANGE,

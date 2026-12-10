@@ -25,12 +25,15 @@ pub const FN_DECAY_ARM: u32 = 0x6f67_eee0;
 /// E-0250 0xd019c 运动键邻位新键）。
 pub const KEY_DECAY_TIMER: u32 = 0xd019d;
 /// `unit+0x5c` 位：腐化就绪（门位）。
+#[allow(non_upper_case_globals)] // 位名随原版位号字面
 pub const FLAG_READY_0x200: u32 = 0x200;
 /// `unit+0x5c` 位：腐化中（触发置位）。
+#[allow(non_upper_case_globals)] // 同上
 pub const FLAG_DECAYING_0x400: u32 = 0x400;
 /// `unit+0x5c` 位 0（触发清位）。
 pub const FLAG_LIVE_BIT0: u32 = 0x1;
 /// `unit+0x280` 位：布防旗（FUN_6f67eee0 尾 `|=0x40`）。
+#[allow(non_upper_case_globals)] // 同上
 pub const FLAG_ARMED_0x40: u32 = 0x40;
 /// 组表插入 id（FUN_6f64c440(0x1b)——E-0247 死亡处理器同族组表原语）。
 pub const GROUP_ID_DECAY: u32 = 0x1b;

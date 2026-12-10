@@ -27,21 +27,21 @@ pub fn effect_case_slot(wtype: i32) -> Option<u32> {
 /// 属性加成换算名表（FUN_6f50afe0 族五体——E-0257 沿留①勘正：非计时
 /// 通道换算，=英雄属性→战斗数值加成；名串引擎原文）。
 pub const ATTR_BONUS_KEYS: &[(&str, u32, &[&str])] = &[
-    /// FUN_6f50afe0（"StrAttackBonus"——力量→攻击加成；FUN_6f50b4c0
-    /// 中间体）。
+    // FUN_6f50afe0（"StrAttackBonus"——力量→攻击加成；FUN_6f50b4c0
+    // 中间体）。
     ("力量→攻击", 0x6f50_afe0, &["StrAttackBonus"]),
-    /// FUN_6f50b030（敏捷→攻击速度加成；域 [this+0xe4]→FUN_6f039860
-    /// 代理解析）。
+    // FUN_6f50b030（敏捷→攻击速度加成；域 [this+0xe4]→FUN_6f039860
+    // 代理解析）。
     ("敏捷→攻速", 0x6f50_b030, &["AgiAttackSpeedBonus"]),
-    /// FUN_6f50b0b0（敏捷→防御=基础+加成两名串连读）。
+    // FUN_6f50b0b0（敏捷→防御=基础+加成两名串连读）。
     (
         "敏捷→防御",
         0x6f50_b0b0,
         &["AgiDefenseBase", "AgiDefenseBonus"],
     ),
-    /// FUN_6f50b3c0（敏捷→移动加成）。
+    // FUN_6f50b3c0（敏捷→移动加成）。
     ("敏捷→移动", 0x6f50_b3c0, &["AgiMoveBonus"]),
-    /// FUN_6f50b2a0（智力→魔法加成；域 [this+0xdc] 双读）。
+    // FUN_6f50b2a0（智力→魔法加成；域 [this+0xdc] 双读）。
     ("智力→魔法", 0x6f50_b2a0, &["IntManaBonus"]),
 ];
 

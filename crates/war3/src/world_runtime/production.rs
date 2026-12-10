@@ -437,6 +437,7 @@ pub mod build_accept {
     /// 受理。
     pub const OK: u32 = 0;
     /// 第二放行码（语义=验收体内部态，未裁）。
+    #[allow(non_upper_case_globals)] // 名内嵌原版放行码字面 0x45
     pub const PASS_0x45: u32 = 0x45;
 }
 

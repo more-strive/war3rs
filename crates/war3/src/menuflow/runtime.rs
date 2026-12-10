@@ -129,7 +129,7 @@ pub(super) fn chain_read(
 /// 恒等绑定面——provider 声明后逐帧选择分类真值化：名==文件→Named、
 /// miss→DefaultFallback〔E-0275② 父链→CScreenFrame FRIZQT 默认档〕）。
 #[cfg(feature = "fontraster")]
-pub(super) struct FontRuntime {
+pub(crate) struct FontRuntime {
     pub cache: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>,
     /// CJK face（dfst-m3u——用户令 2026-11-19「跟随本机实测行为」：本安装
     /// 运行期字体钩机械重建；None=装载失败结构化降级回 FRIZQT）。
@@ -2852,7 +2852,7 @@ impl MenuRuntime {
                 rt,
                 director,
                 font,
-                text_measurer,
+                text_measurer: _text_measurer,
                 host,
                 dialog_tree,
                 dialog_root,
@@ -2861,7 +2861,7 @@ impl MenuRuntime {
                 hover_frame,
                 pressed_frame,
                 bn_buttons_disabled,
-                fps_text,
+                fps_text: _fps_text,
                 options_widgets,
                 map_list,
                 custom_campaign_list,
@@ -2872,7 +2872,7 @@ impl MenuRuntime {
                 lan_create_extras,
                 lm_load_list,
                 lan_chatroom,
-                misc_ui,
+                misc_ui: _misc_ui,
                 lan_error_strings,
                 sp_profile,
                 ..
@@ -2881,7 +2881,7 @@ impl MenuRuntime {
             let ui_scale = ui_scale_xy_of(host);
             // 真测回调跟随当前分轴定标（第 106 轮 ③：旧形 'static 句柄持装配期定标）。
             #[cfg(feature = "fontraster")]
-            if let Some(m) = text_measurer {
+            if let Some(m) = _text_measurer {
                 m.set_ui_scale_xy(ui_scale);
             }
             let skin_resolver: &dyn crate::audio::NameResolver = &director.resolver;
@@ -2927,7 +2927,7 @@ impl MenuRuntime {
                             // 独解＝唯一幸存件）。
                             #[cfg(feature = "fontraster")]
                             let mut sp_ov = crate::render::WidgetRenderOverlay::adaptive(
-                                text_measurer.as_ref().map(|m| m.handle().0),
+                                _text_measurer.as_ref().map(|m| m.handle().0),
                             );
                             #[cfg(not(feature = "fontraster"))]
                             let mut sp_ov = crate::render::WidgetRenderOverlay::adaptive(None);
@@ -3008,7 +3008,7 @@ impl MenuRuntime {
                         // 路由走 `dfst` 面，文本由窗口层每秒更新并驱动本 refresh；
                         // headless 不设文本=零波及）。
                         #[cfg(feature = "fontraster")]
-                        if let (Some(f), Some(text)) = (font.as_ref(), fps_text.as_deref()) {
+                        if let (Some(f), Some(text)) = (font.as_ref(), _fps_text.as_deref()) {
                             let page_base = slot.list.textures.len() as u32;
                             let mut provider =
                                 crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
@@ -3086,7 +3086,7 @@ impl MenuRuntime {
                                 // 维持行高派生旧承载（`cur != 9` 时两键为 `None`）。
                                 let row_face = provider.master_font_skin_face_view();
                                 let row_px_h = if cur == 9 {
-                                    misc_ui.map_list_row_item_height().map(|h| {
+                                    _misc_ui.map_list_row_item_height().map(|h| {
                                         crate::font::metrics::pixel_height_e0236(
                                             h * ui_scale.y,
                                             super::MENU_Y_SCALE,
@@ -3096,7 +3096,7 @@ impl MenuRuntime {
                                     None
                                 };
                                 let badge_px_h = if cur == 9 {
-                                    misc_ui.map_list_row_max_players_height().map(|h| {
+                                    _misc_ui.map_list_row_max_players_height().map(|h| {
                                         crate::font::metrics::pixel_height_e0236(
                                             h * ui_scale.y,
                                             super::MENU_Y_SCALE,
@@ -3247,7 +3247,7 @@ impl MenuRuntime {
                                 let page_base = slot.list.textures.len() as u32;
                                 // 五档 face 挂载（MENU-EV10 契约①/MENU-EV11 契约①——
                                 // 屏 11 `ChatEditBox` `FUN_6f2a1f40` 产物可落任一档）。
-                                let mut provider = with_all_chat_faces(
+                                let provider = with_all_chat_faces(
                                     crate::render::AtlasGlyphProvider::new(
                                         f.cache, f.atlas, page_base,
                                     )
@@ -3889,6 +3889,7 @@ impl MenuRuntime {
                                         let lookup = |key: &str| skin_resolver.resolve(key);
                                         let skin_cb: Option<&dyn Fn(&str) -> Option<String>> =
                                             Some(&lookup);
+                                        #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
                                         let mut cdlg = crate::render::walk_screen_with_widgets_xy(
                                             &rt.mgr.arena,
                                             ctree,
@@ -3964,7 +3965,7 @@ impl MenuRuntime {
                 if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
                     #[cfg(feature = "fontraster")]
                     let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(
-                        text_measurer.as_ref().map(|m| m.handle().0),
+                        _text_measurer.as_ref().map(|m| m.handle().0),
                     );
                     #[cfg(not(feature = "fontraster"))]
                     let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(None);
@@ -4198,8 +4199,12 @@ pub(super) fn walk_and_load_with_widgets(
     verbose: bool,
     font: Option<&super::FontFace>,
     logo: Option<&LogoSprite>,
-    hover: Option<crate::fdf::cframe::FrameId>,
-    pressed: Option<crate::fdf::cframe::FrameId>,
+    #[cfg_attr(not(feature = "fontraster"), allow(unused_variables))] hover: Option<
+        crate::fdf::cframe::FrameId,
+    >,
+    #[cfg_attr(not(feature = "fontraster"), allow(unused_variables))] pressed: Option<
+        crate::fdf::cframe::FrameId,
+    >,
     bn_buttons_disabled: bool,
     options_ok_disabled: bool,
     skin_resolver: Option<&dyn crate::audio::NameResolver>,
@@ -4349,7 +4354,7 @@ pub(super) fn walk_and_load_with_widgets(
         let page_base = slot.list.textures.len() as u32;
         // 五档 face 挂载（MENU-EV10 契约①/MENU-EV11 契约①——控件叠层携出的
         // `editbox_font_path` 可落任一档，屏 11 ChatEditBox 叠层出字站）。
-        let mut provider = with_all_chat_faces(
+        let provider = with_all_chat_faces(
             crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
                 .with_font_file(f.file),
             f,

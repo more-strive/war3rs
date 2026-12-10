@@ -705,6 +705,7 @@ pub struct WorldModelsGpu {
     /// 发射器状态按实体身份独立；RIBB 不在此面）。
     pub particles: WorldParticleHosts,
     /// 帧目标格式（宿主重建/新增时的管线格式源）。
+    #[allow(dead_code)] // 消费点归 PRE2 宿主域未落地，保留
     format: crate::render::wgpu::TextureFormat,
     /// PRE2 宿主相机对 `(视图, 投影)`——与 [`crate::render::model3d::Model3dRenderer`]
     /// 构造面同源（`look_at_d3d_z_up` / `ndc_z_unit_range∘perspective_e0295`，
