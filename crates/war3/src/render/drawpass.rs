@@ -40,6 +40,8 @@ use std::cmp::Ordering;
 
 use crate::model::{Geoset, MdlxModel};
 
+pub mod lays;
+
 /// 设备图元枚举表 `DAT_6fb66d8c`（E-0234 k..l 零桥钉值；GL 枚举域）。
 /// 设备域 mode {0..5} → {POINTS, LINES, LINE_STRIP, TRIANGLES,
 /// TRIANGLE_STRIP, TRIANGLE_FAN}；**型 6+ 越界垫 0**（同证据口径）。
@@ -503,6 +505,11 @@ pub struct MenuPassTable {
     pub uv_slot_rejected: usize,
     /// 段表（按 geoset 序；与 passes 同序对应——单层语料 1:1）。
     pub segments: Vec<Vec<SegEntry>>,
+    /// LAYS 趟容器带（按 geoset 序、与 segments 同序——E-0288：FUN_6f13b940
+    /// 第一环转录，条目=C2Vector 容器 0x2c 记录；经同址门＋assign 拷贝级
+    /// 构建。宿主=CGeosetData+0x90/+0x94 带——与 E-0303 CMaterialShared 0x2c
+    /// 趟记录两类不合并，归属核对见 [`lays`] 模块头）。
+    pub uv_bands: Vec<lays::LaysBand>,
 }
 
 /// 从模型构建菜单趟面+段表（事实⑦⑧消费端：单材质单层语料的装载侧投影；
@@ -514,6 +521,24 @@ pub fn build_menu_pass_table(model: &MdlxModel) -> MenuPassTable {
             continue;
         }
         out.segments.push(geoset_segments(gs));
+        // E-0288：LAYS 趟容器带（FUN_6f13b940 第一环转录——同址门＋C2Vector
+        // assign 拷贝级）。doc 条目地址=uv_sets 内层 Vec 记录头（{cap,len,ptr}
+        // 形=引擎 doc 条目 {+4=count,+8=ptr} 读形的 Rust 代表）；产品单对象装
+        // 配 doc/dst 恒异址 ⇒ 全走拷贝支（引擎同址共享门=装载侧别名场景，见
+        // lays U4 边界）。带界=dst 计数域（引擎 piVar7[0x24] 写站不在转录体
+        // ——U5），产品按 doc 条目数承载。
+        let doc: Vec<lays::DocUvSetEntry> = gs
+            .uv_sets
+            .iter()
+            .map(|set| lays::DocUvSetEntry {
+                count: set.len() as u32,
+                data: set.as_slice(),
+                entry_addr: std::ptr::from_ref(set) as usize,
+            })
+            .collect();
+        let mut band: lays::LaysBand = Vec::new();
+        let _ = lays::lays_band_copy(&doc, doc.len(), &mut band);
+        out.uv_bands.push(band);
         let uv_count = gs.uv_sets.len() as u32;
         let layer = model
             .materials
