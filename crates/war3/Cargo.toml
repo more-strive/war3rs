@@ -289,3 +289,11 @@ required-features = ["render", "fontraster"]
 # 站 21 AOE 圈强刷边界／D.1 影常量色勘误／E8 FOW 查色／WARP Frame3d::render_frame 真像素实绘。
 name = "render_splat_gpu_e0300"
 required-features = ["render"]
+
+[[test]]
+# E-0264 增补五 HEALTHBAR-EV 契约 V1–V7 消费验收（HPBAR-W，2026-12-10）：
+# 机械解析 e0264e-healthbar-ev.txt（69/69，sha256 钉）＋探针表值/原始字节站/E8 谱/
+# .text imm 普查对 Game.dll 直读门＋CSimpleStatusBar 域表/双钳/attach 序/谓词门序
+# 全序/七参注册形/防抖 0xd0006 广播/池增容/活动总表键形行为向量。
+name = "worldrender_hpbar_w_e0264"
+required-features = ["render"]

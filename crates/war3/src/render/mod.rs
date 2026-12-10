@@ -139,6 +139,10 @@ pub mod splat_pass;
 // CTerrainUberSplats 管理器与站 19 纯色刷（E-0300 增补十五 SPLAT-EV2 §A/§E 契约 S-EV2-1 消费·
 // SPLAT-W5：1/256s 状态机帧推进与渲染站 19 逆序零脏位纯色刷分治＋Finish/Reset/Destroy）。
 pub mod ubersplat_mgr;
+// 世界血条发射体系＝CSimpleStatusBar（简单帧克隆）纯核（E-0264 增补五 HEALTHBAR-EV §D 契约
+// V1–V7 消费·HPBAR-W：类域表/SetMinMaxValue 双钳/GetRatio＋attach 序＋谓词门序全序＋安装体
+// 七参注册形＋防抖 0xd0006 广播＋池增容/按名克隆＋活动总表键形；屏上发射不造帧）。
+pub mod healthbar;
 pub mod world_scene;
 // 对局帧装配面（真实地图首帧：地形层+已证模型层 CPU 装配+GPU 就绪件；
 // 2026-11-16 渲染链窗——E-0212/E-0235 既有证据装配消费，缺省模型=显式
