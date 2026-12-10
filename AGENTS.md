@@ -14,6 +14,7 @@
 - 取证与写码分窗推进：取证窗一次铺满一个子系统面（批量 job 覆盖数十函数），登记 E-ID 后退场，不在取证窗内写行为代码；写码窗只消费已登记证据开写，禁止现场投新 REA job——消费中发现证据空洞时，先在任务记录登记未决项，补录走“查库→投 job→登记”同一循环后再回到写码。取证粒度按子系统而非单功能，避免每个写码窗都付一遍取证开销。
 - **索引行列字数纪律（2026-11-13 定案，规则全文见 `docs/EVIDENCE.md`「登记格式」）**：EVIDENCE 索引行只留枚举与引用 token（标题≤56 字、状态仅枚举、开发/增补单段≤45/50 字），刀面、验证经过与事实叙事一律写详情档；由 `crates/war3/tests/evidence_index_format.rs` 回归锁死——登记时即按纪律写，违规 `war3rs.ps1 test` 即红，不留事后批量改文档。
 - **多窗口开发不要全量跑（2026-12-05 用户令）**：多窗并行期间各窗口不跑全量（`./war3rs.ps1 test`／`build`、`cargo test --workspace` 等整树全量门，隔离树上同样不跑）；每刀只跑定向套件（本刀新套件＋同域回归）与触及面的 `cargo check`。此期间任务记录的「验证结果」写定向套件实际输出，并如实注明「全量未跑（多窗口令）」——下文「只认 `./war3rs.ps1 test`/`build` 实际输出」的口径在多窗期按本条执行。
+- **执行台/仿真 bench 内存护栏（2026-12-10 用户令，三次整机重启实证）**：uc_emu32/unicorn 类 bench 禁止对「体未 dump 的复杂链」（rehash、递归 grow、未知循环界）直接全量真链执行——先分段小向量试探确认指令流有界；跑法必须分段单实例（每段独立进程＋独立输出文件，先例 `.local/audio-ev4/seg_probe.py`）；`m.call` 的 max_insns 兜不住 unicorn 内部 TB 增长（内存爆炸先于指令预算，单进程 commit 曾实测 84.86GB 打满全机）——跑前查 commit 余量（`Win32_OperatingSystem` 的 FreeVirtualMemory<10GB 不开跑）。根因与配方详见项目记忆「自动轮批防打崩令」（MEMORY.md 一级索引）。
 - 多窗协作（2026-11-20 用户裁决）：开发直接在项目主目录进行，不创建或使用 Git worktree。主目录执行 Git 操作前先跑 `python -I scripts/window_stage.py sentinel --fix`；按任务圈定文件，提交使用 `scripts/window_stage.py commit`，不得覆盖或卷入其他窗口的改动。详见 `docs/COLLABORATION.md`。
 - 项目本地开发产物统一留在项目目录：复用 `target/`，发布包用 `dist/`，诊断、截图和日志用 `.local/`。收尾清理本任务可再生成的中间文件，保留必要样本及记录。共享 REA 工具与运行期探针通道继续沿用原约定。
 - 读取 REA 返回须解析 `content[].text` 中的 JSON 和 `normalized_result`；空结果、isError、反编译失败均为未取得证据。资源解析记录源文件哈希、MPQ 内路径及覆盖顺序、解析器版本、原始字段与转换规则。
