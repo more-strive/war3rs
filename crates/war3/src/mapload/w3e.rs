@@ -4,6 +4,9 @@
 use super::fmt::{FmtCursor, MapFmtError};
 use super::W3E_MAGIC;
 
+pub mod legacy;
+pub use legacy::{parse_w3e_terrain_legacy, W3eLegacyError, W3eTerrainLegacy, W3eTileLegacy};
+
 /// w3e 引擎版本门下缘（FUN_6f72ee70：`(1 < ver) && (ver - 3 < 9)`）。
 pub const W3E_VERSION_MIN: u32 = 3;
 /// w3e 引擎版本门上缘（同上；语料六图恒 11）。

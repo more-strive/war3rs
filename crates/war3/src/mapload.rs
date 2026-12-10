@@ -29,6 +29,10 @@ pub use units_doo::{
     base_record_len, parse_units_doo_file, UnitsAttachment, UnitsDooError, UnitsDooFile,
     UnitsDooRecord, UnitsGroupA, UnitsKindPayload, SUPPORTED_VERSIONS,
 };
+pub use w3e::legacy::{
+    clamp_tile_nibble, legacy_tile_stride, pack_linear_index, parse_w3e_terrain_legacy,
+    W3eLegacyError, W3eTerrainLegacy, W3eTileLegacy, W3E_RECORD_SIZE,
+};
 pub use w3e::{
     parse_w3e_terrain, W3eTerrain, W3eTileV11, W3E_TILE_STRIDE_V11, W3E_VERSION_MAX,
     W3E_VERSION_MIN,
