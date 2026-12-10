@@ -12,9 +12,9 @@ use std::collections::{HashMap, HashSet};
 
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::fdf::layout::{LayoutRect, UiScale};
-use crate::font::misc_ui::MiscUiConfig;
 use crate::fdf::tree::{FrameTree, Node};
 use crate::fdf::Value;
+use crate::font::misc_ui::MiscUiConfig;
 use crate::glue::evtrt::optsedit::texquality_derive;
 use crate::glue::widgets::{
     match_display_mode, CheckBoxState, ConfirmOutcome, DisplayModeEntry, EditBoxState,
@@ -900,7 +900,10 @@ impl OptionsWidgetsState {
         // 2. 若有展开的下拉菜单：优先处理菜单项点击或菜单外关闭。
         if let Some(pfid) = self.open_popup {
             if defer_resolution_title
-                && self.popups.get(&pfid).is_some_and(|p| p.0 == "ResolutionMenu")
+                && self
+                    .popups
+                    .get(&pfid)
+                    .is_some_and(|p| p.0 == "ResolutionMenu")
             {
                 self.consume_resolution_release();
             }
@@ -948,6 +951,12 @@ impl OptionsWidgetsState {
                 .unwrap_or(0.016);
             let ev = update_slider_from_px(sl, sr, thumb_len_ui, ui_scale, x, y);
             self.dragging_slider = Some(sfid);
+            // 焦点舞步对合（MENU-FOCUS2-W；E-0244④ 槽14 基座门＋E-0325 增补六事实㉓）：
+            // CSlider ctor 拇指＋滑条自身各 `push 0x80`（站 `0x6f0aaf41/0x6f0aaf86`＝
+            // 域B bit7 置位站普查三类之一）⇒ 槽14 基座门（`0x6f0bec20`）→焦点舞步
+            // `FUN_6f09cca0`→槽43 试接 `0x6f0beed0` 域B bit7 阻断→改派路（环侧表
+            // 走查查得帧移交，E-0325 增补八①；查得帧身份沿留）→旧焦点（编辑框）
+            // 槽44 失焦＝`FUN_6f0b0260(0)` 光标隐。产品窄承载＝编辑框失焦。
             blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
             return Some(vec![OptionsWidgetEffect::PrefEdited {
                 pref_id: *pref_id,
@@ -962,6 +971,11 @@ impl OptionsWidgetsState {
                 continue;
             };
             if point_in_rect(cr, x, y) {
+                // 焦点舞步对合（MENU-FOCUS2-W）：CGlueCheckBoxWar3 ctor 无域B bit7 站
+                // （置位站普查恰三类＝CSlider 拇指+滑条／CScrollBar inc+dec／屏 11
+                // ChatTextArea，E-0325 增补六事实㉓）∧域A bit0 全控件 ctor 缺省 1
+                // （站 `0x6f0bde98`）⇒ 槽14 舞步→槽43 试接接受（域A|=2）→焦点移交
+                // 复选框→旧焦点槽44 失焦。
                 blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
                 if let Some(ev) = cb.click_toggle() {
                     return Some(vec![OptionsWidgetEffect::PrefEdited {
@@ -982,6 +996,9 @@ impl OptionsWidgetsState {
                 continue;
             };
             if point_in_rect(pr, x, y) {
+                // 焦点舞步对合（MENU-FOCUS2-W）：CPopupMenu ctor 无域B bit7 站（普查恰
+                // 三类外，E-0325 增补六事实㉓）⇒ 槽14 舞步→槽43 试接接受→焦点移交
+                // 下拉控件→旧焦点槽44 失焦。
                 blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
                 if defer_resolution_title && pname == "ResolutionMenu" {
                     self.resolution_release = Some(ResolutionRelease::Title(pfid));
@@ -1014,12 +1031,24 @@ impl OptionsWidgetsState {
                 return Some(vec![OptionsWidgetEffect::VisualOnly]);
             }
         }
-        self.blur_editbox();
+        // 焦点舞步形（MENU-FOCUS2-W；E-0244④）：非命中（空白处）零焦点写——屏根按下
+        // ＝CSimpleFrame 槽14 `0x6f0b9b50` rect 自测（无子命中无舞步）／CScreenFrame
+        // thunk 族尾跳 fire 重派发（E-0244④），均不变焦点；R169「屏 3 空白处点击焦点
+        // 面」粗模型 `blur_editbox()` 撤销（R174 沿留项清账）。命中注册按钮/列表行的
+        // 焦点移交由 `consume_click` 注册控件命中支承载（相位近似，`mouse.rs`）。
         None
     }
 
     /// 焦点编辑框失焦（`FUN_6f0b0260(编辑框, 0)`：光标帧隐、闪烁使能清零）。
     fn blur_editbox(&mut self) {
+        blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
+    }
+
+    /// `consume_click` 注册控件命中支承载（MENU-FOCUS2-W）：屏 3 widget 层未命中落回
+    /// 常规按钮链后，命中注册控件（按钮 ctor 无域B bit7 站＝E-0169④ ctor 站普查／
+    /// E-0325 增补六事实㉓）⇒ 槽14 舞步焦点移交该控件→旧焦点槽44 失焦。相位近似＝
+    /// 槽14 按下舞步以 click 配对承载（单响等价；drag-out 按下坐标同判，`mouse.rs`）。
+    pub(super) fn blur_editbox_for_control_click(&mut self) {
         blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
     }
 
@@ -1127,7 +1156,9 @@ impl OptionsWidgetsState {
         }
         let overlay = self.build_render_overlay_xy(arena, tree, root, host, ui_scale);
         let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &overlay);
-        let Some((_, rect)) = rects.into_iter().find(|&(id, r)| id == frame && point_in_rect(r, x, y))
+        let Some((_, rect)) = rects
+            .into_iter()
+            .find(|&(id, r)| id == frame && point_in_rect(r, x, y))
         else {
             return Some(Vec::new());
         };

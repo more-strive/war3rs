@@ -1091,6 +1091,13 @@ impl LanChatroomState {
                     y,
                 ) {
                     self.selected_slot = Some(slot_idx);
+                    // 焦点舞步对合（MENU-FOCUS2-W；E-0169④ ctor 站普查＋E-0325 增补六
+                    // 事实㉓）：`TeamSetup` 真控件族（按钮/下拉——ctor 无域B bit7 站＝
+                    // 普查恰三类外）命中按下＝槽14 基座门→焦点舞步→槽43 试接接受
+                    // （域A bit0 缺省 1∧bit7 清）→焦点移交该控件→旧焦点（ChatEditBox）
+                    // 槽44 失焦＝`FUN_6f0b0260(0)`。产品窄承载＝聊天框失焦（焦点域只
+                    // 建模编辑框侧；R174 沿留「TeamSetup 真控件族按下焦点舞步归属」
+                    // 粗模型 `set_focused(false)` 定谳＝与舞步形对合，行为零改动）。
                     self.chat_input.set_focused(false);
                     return (true, Some(mutation));
                 }

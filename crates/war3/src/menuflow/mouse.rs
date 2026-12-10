@@ -30,6 +30,8 @@ mod resolution_tests;
 #[cfg(test)]
 mod chat_focus_tests;
 #[cfg(test)]
+mod focus2_tests;
+#[cfg(test)]
 mod scrollbar_input_tests;
 
 // ─────────────────────────
@@ -39,8 +41,10 @@ mod scrollbar_input_tests;
 /// 鼠标键喂入（掩码域：1=左/2=中/4=右/8=X1/0x10=X2——`mouse_button_gate`
 /// 单一源产出，本面不重译）。路由后做光标显隐对齐（E-0315 C5 光标面：屏 11 焦点
 /// 变化集中在 `ChatEditBox` 命中接受支——E-0244④＋增补七事实㉓ 舞步承载，文本区/
-/// 滚动条钮按下＝改派支不清焦，CHATFOCUS-W R174 勘正；屏 3/4 未消费按下的焦点面
-/// 归各自窗；原版光标帧隐/显即标脏重绘，故在此单点补齐）。
+/// 滚动条钮按下＝改派支不清焦，CHATFOCUS-W R174 勘正；屏 3/4 按下焦点面＝本窗
+/// MENU-FOCUS2-W R177 消费（空白处零焦点写＋`consume_click` 注册控件命中支承载，
+/// E-0325 增补六事实㉓ 域B bit7 置位站普查恰三类＝屏类无关静态链）；原版光标帧
+/// 隐/显即标脏重绘，故在此单点补齐）。
 pub(crate) fn feed_button(
     m: &mut MenuRuntime,
     origin: InputOrigin,
@@ -294,8 +298,11 @@ fn feed_button_routed(
                 }
             }
             // 屏 4 `NewProfileEditBox`（E-0166 事实② 槽 55 三站；E-0315 事实⑤ `CEditBox`
-            // 焦点面）：命中＝获焦＋光标置尾并吃下本次按下；未命中＝先失焦再落回常规按钮链
-            // （Add/Delete 钮点击因此照常分派到 case 7/8——原版失焦同样先于点按钮）。
+            // 焦点面；焦点舞步形 MENU-FOCUS2-W＝E-0244④＋E-0325 增补六事实㉓）：命中＝
+            // 槽14 覆写接受支获焦＋光标置尾并吃下本次按下；未命中＝零焦点写（空白处
+            // 屏根按下无舞步＝焦点保持）后落回常规按钮链（Add/Delete 钮点击照常分派
+            // case 7/8；按钮/列表行命中的焦点移交由 `consume_click` 屏 4 支承载——
+            // 相位近似注记见彼处）。
             Some(4) if pressed && mask == 1 => {
                 let host = m.host;
                 let ui_scale = m.ui_scale_xy();
@@ -735,6 +742,25 @@ fn consume_click(
                     "OPTIONS-CLICK-TOGGLE name={name} case={case:#x} (控件点击前置——复选翻转/滑条原值)"
                 );
             }
+        }
+        // 焦点舞步形按钮/列表行支（MENU-FOCUS2-W；E-0244④＋E-0325 增补六事实㉓）：
+        // widget 层未命中落回本链的注册控件命中（Tab/OK/Cancel 钮、复选、滑条、下拉
+        // ——ctor 域B bit7 站普查恰三类〔CSlider 拇指+滑条／CScrollBar inc+dec／屏 11
+        // ChatTextArea〕外全部槽43 试接接受）＝焦点移交该控件→旧焦点槽44 失焦。
+        // 相位近似＝槽14 按下舞步以 click 配对承载（单响等价；press 坐标命中判定，
+        // drag-out 与原版按下即移交对合）；空白处（无注册控件命中＝HIT-MISS 提前
+        // 返回）零焦点写，不在本支。
+        if let Some(ow) = m.options_widgets.as_mut() {
+            ow.blur_editbox_for_control_click();
+        }
+    } else if cur == 4 {
+        // 焦点舞步形屏 4 支（MENU-FOCUS2-W；同上证据面）：Add/Delete/SelectProfileButton/
+        // 档案列表行（CButtonFrame/CListBoxItem 族 ctor 无域B bit7 站＝E-0169④ 普查）
+        // 命中＝槽14 舞步焦点移交→`NewProfileEditBox` 旧焦点槽44 失焦
+        // （`FUN_6f0b0260(0)` 光标隐）。R174 沿留「屏 4 空白处点击焦点面」的按钮支
+        // 承载＝本支；空白处零焦点写（`handle_press_at` 未命中支已改舞步形）。
+        if let Some(pb) = m.sp_profile.as_mut() {
+            pb.edit.set_focused(false);
         }
     }
     // 产品化分发面（E-0244×E-0174×E-0222 消费闭环——Some=已 dispatch）。

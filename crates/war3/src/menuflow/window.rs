@@ -5,15 +5,16 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use super::mouse;
-use super::runtime::{InputReadings, MenuRuntime, opt_u8};
-use super::{HOST_H, HOST_W, MenuConfig};
-use crate::game_input::source::{HostMouseButton, InputOrigin, NormalizedInput, host_mouse_button};
+use super::runtime::{opt_u8, InputReadings, MenuRuntime};
+use super::{MenuConfig, HOST_H, HOST_W};
+use crate::game_input::source::{host_mouse_button, HostMouseButton, InputOrigin, NormalizedInput};
 use crate::glue::evtrt;
 use crate::render::frameui::submit_audit_e0234;
 use crate::render::shell::CLEAR_COLOR;
 use crate::render::{
-    GpuUiRenderer, MAX_QUADS_PER_BATCH, WINDOW_TITLE, clamp_surface_extent, derive_present_mode,
-    derive_surface_config, pollster, select_adapter_index, upload_rgba8_mips, wgpu,
+    clamp_surface_extent, derive_present_mode, derive_surface_config, pollster,
+    select_adapter_index, upload_rgba8_mips, wgpu, GpuUiRenderer, MAX_QUADS_PER_BATCH,
+    WINDOW_TITLE,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, WindowEvent};
@@ -1979,14 +1980,19 @@ mod tests {
         );
         assert_eq!(sp4win_edit(&m).text, "Hr雷神", "Ctrl 输入零写入");
 
-        // T5b 框外点击失焦（mouse.rs Some(4) 臂：框外按下=先失焦）后输入不消费。
+        // T5b 框外点击＝零焦点写（焦点舞步形 MENU-FOCUS2-W：屏根按下无舞步＝焦点保持；
+        // E-0325 增补六事实㉓ 域B bit7 置位站普查恰三类＝屏类无关静态链——旧「框外
+        // 失焦」粗模型断言随 handle_press_at 舞步形改写作废）⇒键入照常消费。
         sp4win_click(&mut m, 8, 8);
-        assert!(!sp4win_edit(&m).focused, "框外按下＝失焦");
         assert!(
-            !sp4win_press(&mut m, KeyCode::KeyA, Some("a")),
-            "失焦不消费"
+            sp4win_edit(&m).focused,
+            "框外按下＝零焦点写（焦点保持，R177 舞步形）"
         );
-        assert_eq!(sp4win_edit(&m).text, "Hr雷神", "失焦输入零写入");
+        assert!(
+            sp4win_press(&mut m, KeyCode::KeyA, Some("a")),
+            "焦点保持⇒字符照常消费"
+        );
+        assert_eq!(sp4win_edit(&m).text, "Hr雷神a", "键入照常入框");
 
         // T6 模态弹窗不消费（dialog_visible 门经路由面命中；menuflow.rs 同形开窗）。
         crate::menuflow::mouse::show_war3_dialog(&mut m, 1, "sp4win-modal", 5, None);
@@ -1999,7 +2005,11 @@ mod tests {
             !sp4win_press(&mut m, KeyCode::Backspace, None),
             "模态编辑键不消费"
         );
-        assert_eq!(sp4win_edit(&m).text, "Hr雷神", "模态输入零写入");
+        assert_eq!(
+            sp4win_edit(&m).text,
+            "Hr雷神a",
+            "模态输入零写入（T5b 后基线）"
+        );
     }
 
     /// T7：聚焦态 ESC 不被屏 4 臂吞（0x200 过滤＝C-SP4-KB 调用方保留），落既有导航尾

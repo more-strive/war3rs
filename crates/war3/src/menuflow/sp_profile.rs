@@ -238,7 +238,15 @@ impl ProfileBoardState {
 
     /// 档案行矩形命中 → 获焦并把光标置于串尾（`CEditBox` 槽 24/15 焦点面；
     /// 对照屏 8 `PlayerNameEditBox` 同族实现 `LanJoinState::handle_mouse_press`）。
-    /// 未命中返回 `false` 之前先失焦（点空白=失焦，原版失焦即 `FUN_6f0b0260(on=0)`）。
+    ///
+    /// 焦点舞步形（MENU-FOCUS2-W；E-0244④ 槽14 基座门＋E-0325 增补六事实㉓）：命中
+    /// `NewProfileEditBox`＝槽14 覆写 `0x6f0afa70` 接受支（`set_focused(true)` 含
+    /// `FUN_6f0b0260(1)` 弹层显隐＝光标帧显＋闪烁相位重启）；**未命中零焦点写**——
+    /// 空白处按下＝屏根 CSimpleFrame 槽14 `0x6f0b9b50` rect 自测（无子命中无舞步）／
+    /// CScreenFrame thunk 族尾跳 fire 重派发，均不变焦点（R174 沿留「屏 4 空白处
+    /// 点击焦点面」粗模型 `set_focused(false)` 撤销）。命中注册按钮/列表行（Add/
+    /// Delete/SelectProfileButton/档案列表）的焦点移交由 `consume_click` 屏 4 支承载
+    /// （按钮/行帧 ctor 无域B bit7 站＝E-0169④ 普查⇒槽43 试接接受→旧焦点槽44 失焦）。
     pub fn handle_press_at(&mut self, rect: [f32; 4], x: f32, y: f32) -> bool {
         let inside = x >= rect[0] && x <= rect[2] && y >= rect[1] && y <= rect[3];
         if inside {
@@ -247,7 +255,6 @@ impl ProfileBoardState {
             self.edit.cursor = self.edit.text.len();
             return true;
         }
-        self.edit.set_focused(false);
         false
     }
 
@@ -774,7 +781,7 @@ mod tests {
     }
 
     #[test]
-    fn press_focuses_inside_and_blurs_outside() {
+    fn press_focuses_inside_and_keeps_outside() {
         let mut b = ProfileBoardState::default();
         let rect = [10.0, 10.0, 110.0, 50.0];
         assert!(!b.edit.focused);
@@ -785,8 +792,12 @@ mod tests {
         b.edit.cursor = 0;
         assert!(b.handle_press_at(rect, 100.0, 40.0));
         assert_eq!(b.edit.cursor, 3, "点框内置光标于串尾");
+        // 焦点舞步形（MENU-FOCUS2-W；E-0244④）：点框外＝空白处屏根按下，槽14 无舞步
+        // 零焦点写⇒焦点保持（E-0325 增补八沿留清账）；旧「点框外失焦」粗模型断言随
+        // `handle_press_at` 舞步形改写作废。按钮命中失焦面由 `consume_click` 屏 4 支
+        // 承载（相位近似注记见 `mouse.rs`）。
         assert!(!b.handle_press_at(rect, 5.0, 5.0));
-        assert!(!b.edit.focused, "点框外失焦");
-        assert!(!b.edit.caret_visible);
+        assert!(b.edit.focused, "点框外零焦点写＝焦点保持");
+        assert!(b.edit.caret_visible);
     }
 }
