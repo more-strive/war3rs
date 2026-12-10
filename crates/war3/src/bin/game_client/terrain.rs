@@ -166,6 +166,68 @@ pub(super) fn build_geoset_gpu(
 }
 
 // ---------------------------------------------------------------------------
+// splat 条带桥面（E-0300 增补十六 §D/§E 消费·SPLAT-W5b；零新 REA job）
+// ---------------------------------------------------------------------------
+
+/// splat 条带桥面（渲染侧块划分与真档锚；`splat_host::TerrainSplatStrip` 输入）。
+///
+/// 网格本体（`vertex_fill::TerrainGrid`）在装配内构建即校验（`from_corner_records`
+/// 的尺寸/角数断言＝真档机械验证面），行为验收归 `render_splat_e0300` 套件；
+/// 离线入口相机域缺席＝走查器消费沿留（增补十六 §4「无相机＝不调」），网格值
+/// 不出装配面（不携死载荷）。
+pub(super) struct SplatStripFace {
+    /// 块列数＝`(w−1)>>2`（摘要 F7 块划分锚）。
+    pub(super) block_cols: u32,
+    /// 块行数＝`(h−1)>>2`。
+    pub(super) block_rows: u32,
+    /// 真档机械锚行（SCENE-SPLATGRID 打印面：x_min/y_min/z 域角数）。
+    pub(super) anchor_line: String,
+}
+
+/// splat 条带桥装配（w3e→角记录→渲染网格；SPLAT-W5b）。
+pub(super) fn build_splat_strip_face(terrain: &TerrainFace) -> Result<SplatStripFace, String> {
+    use war3::render::terrain_cliff_fallback::vertex_fill;
+    let data = &terrain.data;
+    let (a, b) = data.tail10.ok_or("w3e v<11 原点缺席")?;
+    let origin = (f32::from_bits(a), f32::from_bits(b));
+    let records = data
+        .tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| CornerRecordLoad::from_w3e(i as u32, data.width, t, origin))
+        .collect::<Vec<_>>();
+    // 渲染网格（构建即校验：角数/宽高断言＝增补十六 §D 机械锚）。
+    let grid = vertex_fill::TerrainGrid::from_corner_records(
+        data.width,
+        data.height,
+        origin.0,
+        origin.1,
+        &records,
+        LAYER_CAP_DECLARED,
+    );
+    // 基面 z 域（摘要 F5 锚同式：z=h14×0.25−2048）。
+    let (mut zmin, mut zmax) = (f32::INFINITY, f32::NEG_INFINITY);
+    for rec in &records {
+        let z = rec.decode_z();
+        zmin = zmin.min(z);
+        zmax = zmax.max(z);
+    }
+    let anchor_line = format!(
+        "x_min={origin0:.1} y_min={origin1:.1} z=[{zmin:.2},{zmax:.2}] corners={} cols={} rows={}",
+        records.len(),
+        grid.cols,
+        grid.rows,
+        origin0 = origin.0,
+        origin1 = origin.1
+    );
+    Ok(SplatStripFace {
+        block_cols: (data.width - 1) >> 2,
+        block_rows: (data.height - 1) >> 2,
+        anchor_line,
+    })
+}
+
+// ---------------------------------------------------------------------------
 // cliff 过渡/水面斜坡模型装载链＋装配审计（w44④；E-0300 增补二 H/五 R·S/六 Q/七 T
 // ×E-0235 对账消费；零新 REA job）
 // ---------------------------------------------------------------------------

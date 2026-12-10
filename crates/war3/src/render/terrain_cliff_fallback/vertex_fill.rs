@@ -98,6 +98,65 @@ impl TerrainGrid {
         let c = col.clamp(0, self.cols as i32) as usize;
         &self.corners[r * (self.cols as usize + 1) + c]
     }
+
+    /// w3e 装载桥（E-0300 增补十六 §D/§E 消费·SPLAT-W5b；零新 REA job）：
+    ///
+    /// - `cols = width−1`／`rows = height−1`（`FUN_6f733490`：`[+0xb4]=w−1`、
+    ///   `[+0xb8]=h−1`；角记录数 `= w×h`——w3e tile 簇即角记录簇）；
+    /// - `x_min`/`y_min`＝w3e 头两 f32（`tail10` 位型直读；`FUN_6f729920`
+    ///   首/末角反解与头字段恰等——真档四图机械锚，摘要 F4）；
+    /// - 角高＝`FUN_6f727a80(rec,7)`（[`crate::render::terrain_normal::full_z_pass`]；
+    ///   bit0 常数 −256.0＝`DAT_6fbede6c` 裁定③态、bit2 只按空集形态——增补十七
+    ///   §A/§B-1）；
+    /// - 法线＝装载尾部刷新环 [`crate::render::terrain_normal::loadtail_normal_pass`]
+    ///   （模板 `(0,0,1)` 后 `FUN_6f73cd30` 全图刷新的装载序；边界角零初值占位
+    ///   ＝E-0298 六期 T 沿留）；
+    /// - `water_bits`＝`rec[4]`（`short_b<<18 | idx`；填充核 `(>>9)&0x7ffe00`
+    ///   位域消费）；`special`＝`rec[0xc]` 真式（**无 0xF0 基底**——
+    ///   E0300-ERRATA 裁定②）。
+    ///
+    /// `records` 须为 [`crate::render::terrain_normal::CornerRecordLoad::from_w3e`]
+    /// 产物（真式打包）。`layer_cap`＝`[terrain+0xf0]` 钳制上界（写方沿留＝
+    /// 显式入参；基线四图恒不触发，勘误 §F①）。
+    ///
+    /// # Panics
+    /// `width`/`height` 为 0（引擎 `DIV [w]` 同形异常域）或 `records.len() != w×h`。
+    #[must_use]
+    pub fn from_corner_records(
+        width: u32,
+        height: u32,
+        x_min: f32,
+        y_min: f32,
+        records: &[crate::render::terrain_normal::CornerRecordLoad],
+        layer_cap: u8,
+    ) -> Self {
+        assert!(width > 0 && height > 0, "w3e 宽高 0＝引擎 DIV 异常域");
+        assert_eq!(
+            records.len() as u32,
+            width * height,
+            "角记录数＝w×h（增补十六 §D：FUN_6f733490 分配 w×h 角记录）"
+        );
+        let (wu, hu) = (width as usize, height as usize);
+        let normals =
+            crate::render::terrain_normal::loadtail_normal_pass(records, wu, hu, layer_cap);
+        let corners = records
+            .iter()
+            .enumerate()
+            .map(|(i, rec)| TerrainCorner {
+                height: crate::render::terrain_normal::full_z_at(records, wu, i, layer_cap),
+                water_bits: rec.rec1,
+                special: u32::from(rec.flags12),
+                normal: normals[i],
+            })
+            .collect();
+        Self {
+            cols: width - 1,
+            rows: height - 1,
+            x_min,
+            y_min,
+            corners,
+        }
+    }
 }
 
 /// `FUN_6f740f10` 填充核：`water_level`＝`Some([[宿主+0x310]+0x108])`（水层存在＝

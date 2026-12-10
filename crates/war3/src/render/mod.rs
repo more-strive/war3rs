@@ -224,6 +224,10 @@ pub mod terrain_cliff_glstate;
 // 0xa0 回退对象注册表（ctor/dtor/克隆追加/生成/移除/全标）与回退绘制调用流
 // （E-0300 增补十 B/E 消费：类号表选态+FUN_6f737310 常量色/逐顶点色分支）。
 pub mod terrain_cliff_fallback;
+// 地形 splat 条带帧宿主两站与视域矩形五体链（E-0300 增补十六/十七/十八×勘误裁定
+// 消费·2026-12-10 SPLAT-W5b 写码窗：FUN_6f368480 两站 dt_world/dt_idle＋块可见面＋
+// 形变容器三面；bit2 只按空集形态）。
+pub mod splat_host;
 // FogOfWar 配色与四表 LUT（增补九 B3／B4／B8：色源 UI\MiscData.txt、渐变式、32bpp／16bpp；w44⑧）。
 pub mod terrain_fog_lut;
 // 阴影掩码贴图子系统数据面（ShadowTexture：记录／创建／填充／标脏／GL 上传参数；呈现阻塞；w44⑧）。

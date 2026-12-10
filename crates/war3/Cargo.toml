@@ -291,6 +291,15 @@ name = "render_splat_gpu_e0300"
 required-features = ["render"]
 
 [[test]]
+# E-0300 增补十六/十七/十八×勘误裁定消费验收（SPLAT-W5b，2026-12-10）：
+# 机械解析 e0300-splat-{host-ev-static,height-ev,height-ev2}.txt（67/38/52）
+# ＋帧宿主两站站序/视域五体链/块可见面/形变容器三面（bit2 空集形态）/
+# z_at_mask 三路向量（B3 运行期域＋B2 未初始化行域沿留换算对拍）／
+# 四基线图真档锚（F1–F7）＋DotA tile[11314] 真命（C3/C5/D8）＋C6 九向量。
+name = "render_splat_e0300"
+required-features = ["render"]
+
+[[test]]
 # E-0264 增补五 HEALTHBAR-EV 契约 V1–V7 消费验收（HPBAR-W，2026-12-10）：
 # 机械解析 e0264e-healthbar-ev.txt（69/69，sha256 钉）＋探针表值/原始字节站/E8 谱/
 # .text imm 普查对 Game.dll 直读门＋CSimpleStatusBar 域表/双钳/attach 序/谓词门序

@@ -111,7 +111,9 @@ use war3::worldstart::WorldStartFailure;
 use self::cli::{parse_args, parse_input_script, Args, USAGE};
 use self::client_host::ClientHost;
 use self::headless::run_headless;
-use self::terrain::{build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu};
+use self::terrain::{
+    build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu, build_splat_strip_face,
+};
 use self::windowed::run_windowed;
 
 mod cli;
@@ -727,6 +729,26 @@ fn real_main() -> i32 {
             Err(reason) => println!("SCENE-CLIFFBAND-UNRESOLVED reason={reason}"),
         }
     }
+    // 2.5f splat 条带桥面（E-0300 增补十六 §D/§E 消费·SPLAT-W5b）：w3e→角记录→
+    //     渲染网格（角高=FUN_6f727a80(rec,7)、x_min/y_min=w3e 头两 f32）；SCENE-
+    //     SPLATGRID 行=真档机械锚（与增补十六 §E 四图锚同式对拍面）。结构化失败
+    //     行显式降级（条带池照常装配=空网格域）。
+    let splat_face = match terrain_face.as_ref() {
+        Some(t) => match build_splat_strip_face(t) {
+            Ok(f) => {
+                println!("SCENE-SPLATGRID {}", f.anchor_line);
+                Some(f)
+            }
+            Err(e) => {
+                println!("SCENE-SPLATGRID-UNRESOLVED reason={e}");
+                None
+            }
+        },
+        None => {
+            println!("SCENE-SPLATGRID-UNRESOLVED reason=no-terrain-face");
+            None
+        }
+    };
     // 2.6 场景实体面输入（E-0249 面① 消费·2026-11-18 场景实体驱动链刀）：
     //     对象库+族带=prelude 定义域输入（结构化失败=场景缺席降级 HUD-only，
     //     既有降级口径；固定示例模型 PROVEN_MODEL_MPQ_PATH 承载就此退役——
@@ -968,6 +990,7 @@ fn real_main() -> i32 {
             hud,
             geoset_face,
             overlay_face,
+            splat_face,
             world_scene,
             &args,
             input_schedule,
@@ -980,6 +1003,7 @@ fn real_main() -> i32 {
             hud,
             geoset_face,
             overlay_face,
+            splat_face,
             world_scene,
             &args,
             gate,

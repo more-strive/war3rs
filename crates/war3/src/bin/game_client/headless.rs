@@ -10,6 +10,8 @@ use war3::game_input::NormalizedInput;
 use war3::glue::evtrt::ActivateGate;
 use war3::netcmd::SendGateReadings;
 use war3::render::frame3d::{PoseRef, WorldModels};
+use war3::render::splat_draw::SplatColorInputs;
+use war3::render::splat_host::TerrainSplatStrip;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
 use war3::render::world_scene::{
     build_world_models_gpu, UnitPoseLayer, WorldModelsGpu, WorldScene,
@@ -22,7 +24,7 @@ use war3::world_state::ScriptUnitsFace;
 use super::cli::Args;
 use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
-use super::terrain::{build_geoset_gpu, GeosetFaceCpu};
+use super::terrain::{build_geoset_gpu, GeosetFaceCpu, SplatStripFace};
 use super::{EXIT_GPU, HOST_H, HOST_W};
 
 // ---------------------------------------------------------------------------
@@ -82,6 +84,7 @@ pub(super) fn run_headless(
     mut hud: HudRuntime,
     geoset_face: Option<GeosetFaceCpu>,
     overlay_face: Option<OverlayFace>,
+    splat_face: Option<SplatStripFace>,
     mut world_scene: Option<WorldScene>,
     args: &Args,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
@@ -108,6 +111,13 @@ pub(super) fn run_headless(
     tally.exit_reason = "budget-frames";
     let mut cache = HudTextureCache::default();
     let mut input_host = WinitInputHost::new();
+    // splat 条带宿主（E-0300 增补十六两站·SPLAT-W5b）：块域=SCENE-SPLATGRID
+    // 桥面域（无地图=0×0 零态）。逐驱动帧两站体（离线声明=无相机→视域重装站
+    // 不调〔增补十六 §4〕、门关→站 1 跳、通道无 IdleTick 供给→dt_idle=0）。
+    let mut strip = match splat_face.as_ref() {
+        Some(f) => TerrainSplatStrip::new(f.block_cols, f.block_rows),
+        None => TerrainSplatStrip::new(0, 0),
+    };
 
     let mut frame_i: u64 = 0;
     loop {
@@ -136,6 +146,8 @@ pub(super) fn run_headless(
             driver.host_mut().now_sec = input.ts_ms as f32 / 1000.0;
         }
         push_frame_audited(&mut driver, input, &mut tally);
+        // 条带两站体（FUN_6f368480 地形域；离线声明域=walker/camera 双缺席）。
+        strip.update(None, None);
     }
 
     // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——末帧一次
@@ -298,7 +310,9 @@ pub(super) fn run_headless(
                 hud: &list,
                 hud_textures: &textures,
                 camera: None,
-                splats: None, // 产品入口无叠层池＝显式缺席（SPLAT-W2 登记）
+                // splat 条带（SPLAT-W5b 接线）：池=0xa0 槽池（基线空＝零发射）、
+                // 门源=[ctx+0x970] ctor 0x7d91、gpu=None=离线入口无 view_proj。
+                splats: Some(strip.splat_frame(false, SplatColorInputs::LOCAL_MISCDATA, None)),
             };
             let (mut encoder, outcome) = if poses.is_empty() {
                 match gfx

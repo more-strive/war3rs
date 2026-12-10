@@ -485,16 +485,86 @@ pub fn cliff_corner_addendum(
     }
 }
 
-/// FUN_6f7279d0 param=7（全加成）单角：基面 + bit0 `(byte10&0xf)×128−256` +
-/// bit1 角型加成（gate=0 站）+ bit2 附加层（**空集形态**恒 0——门
-/// `ctx+0x790≠0∧[+0x1c]>0` 空容器恒假；FUN_6f725e80 体不在档=非空域沿留）。
-pub fn full_z_at(records: &[CornerRecordLoad], width: usize, idx: usize, layer_cap: u8) -> f32 {
+/// 形变容器门读数（`[ctx+0x790]` 面；E-0300 增补十七 §B-1 bit2 门＋§E 限制 2/3：
+/// 判「容器是否等价空」必须读 `[+0x1c]` 与条目计数，不能只看指针非空）。
+///
+/// 产品形态＝**空集三态**（摘要 B5 前三态：指针 NULL／`[+0x1c]=0`／计数 0
+/// ⇒ bit2 恒 `0.0`）；非空域（1 活跃层 `+1.0`／B6 合成 `−255.0`）沿留＝
+/// [`z_at_mask`] 显式违例不静默零。载体＝
+/// [`crate::render::splat_host::DeformationContainer`]。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeformationGate {
+    /// `[ctx+0x790]` 非空。
+    pub present: bool,
+    /// `[container+0x1c]` 门计数。
+    pub field_1c: u32,
+    /// `[container+0x4]` 条目计数（增补十八 §B 求和站计数槽）。
+    pub entry_count: u32,
+}
+
+impl DeformationGate {
+    /// 缺席读数（指针 NULL）。
+    pub const ABSENT: Self = Self {
+        present: false,
+        field_1c: 0,
+        entry_count: 0,
+    };
+
+    /// 空集形态判定（B5 前三态任一）。
+    #[must_use]
+    pub const fn empty_set(&self) -> bool {
+        !self.present || self.field_1c == 0 || self.entry_count == 0
+    }
+}
+
+/// `FUN_6f727a80(rec, mask)` 三路合成（E-0300 增补十七 §B-1 逐式；执行台
+/// B1–B7 空集域向量＋C4/C5 真档对拍——产品承载 `DAT_6fbede6c` 裁定③态
+/// 运行期值 `−256.0`，未初始化域（B1/B2、C4 未初始化行）沿留不承载）：
+///
+/// ```text
+/// z  = f32(((rec[0] & 0x3fff) | 0x22c000) << 9) - 6144.0    # 基面 ≡ h14*0.25−2048
+/// if mask & 1:  z += (rec[10] & 0xf) * 128.0 + (−256.0)     # 常数项只在 bit0 路
+/// if mask & 2:  z += FUN_6f726f10(col, row, 0)              # 第三参 0 站
+/// if mask & 4:  z += FUN_6f727660(col, row)                 # 门＝容器非空∧[+0x1c]>0
+/// ```
+///
+/// bit2 门空集三态（[`DeformationGate::empty_set`]）⇒ 恒 `0.0`；非空域＝
+/// 契约违例 panic（条目生产方静态未定，增补十七 §F①——不造静默零）。
+///
+/// # Panics
+/// `mask` 含 bit2 且形变容器门开（非空域）时——该域沿留，显式违例。
+pub fn z_at_mask(
+    records: &[CornerRecordLoad],
+    width: usize,
+    idx: usize,
+    layer_cap: u8,
+    mask: u32,
+    deformation: &DeformationGate,
+) -> f32 {
     let (c, r) = (idx % width, idx / width);
     let rec = &records[idx];
     let mut z = rec.decode_z();
-    z += f32::from(rec.layer()) * CONST_STEP_128 + CONST_LAYER_ADDENDUM;
-    z += cliff_corner_addendum(records, width, c, r, layer_cap, false);
+    if mask & 1 != 0 {
+        z += f32::from(rec.layer()) * CONST_STEP_128 + CONST_LAYER_ADDENDUM;
+    }
+    if mask & 2 != 0 {
+        z += cliff_corner_addendum(records, width, c, r, layer_cap, false);
+    }
+    if mask & 4 != 0 {
+        assert!(
+            deformation.empty_set(),
+            "bit2 非空形变容器域沿留（增补十七 §E 限制 2/3；B5 +1.0/B6 −255.0 不承载）"
+        );
+    }
     z
+}
+
+/// FUN_6f7279d0 param=7（全加成）单角：基面 + bit0 `(byte10&0xf)×128−256` +
+/// bit1 角型加成（gate=0 站）+ bit2 附加层（**空集形态**恒 0——门
+/// `ctx+0x790≠0∧[+0x1c]>0` 空容器恒假；非空域沿留，需门读数请走
+/// [`z_at_mask`]）。
+pub fn full_z_at(records: &[CornerRecordLoad], width: usize, idx: usize, layer_cap: u8) -> f32 {
+    z_at_mask(records, width, idx, layer_cap, 7, &DeformationGate::ABSENT)
 }
 
 /// 全图 full z（FUN_6f727a80 thunk ×逐角）。

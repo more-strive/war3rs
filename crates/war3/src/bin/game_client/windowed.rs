@@ -30,8 +30,10 @@ use super::cli::Args;
 use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
 use super::session_hud::{self, HudSessionLink, ResourceProjection};
-use super::terrain::{build_geoset_gpu, GeosetFaceCpu};
+use super::terrain::{build_geoset_gpu, GeosetFaceCpu, SplatStripFace};
 use super::EXIT_GPU;
+use war3::render::splat_draw::SplatColorInputs;
+use war3::render::splat_host::TerrainSplatStrip;
 
 /// 窗口化墙钟生成器（会话起点起算毫秒；入口侧显式生成——无头侧=入口算术
 /// 序列，两路均由本入口供给 `FrameInput::ts_ms`）。
@@ -213,6 +215,9 @@ struct ClientApp {
     /// 地面游程带 CPU 面（w42 第②轮 W3 入口；None=装配失败=SCENE-GEOSET
     /// 结构化行，不回落诊断管线）。
     geoset_face: Option<GeosetFaceCpu>,
+    /// 地形 splat 条带宿主（E-0300 增补十六两站·SPLAT-W5b；块域=SCENE-SPLATGRID
+    /// 桥面域，无地图=0×0 零态）。通道离线声明=门关/dt 0（运行期接线条带域沿留）。
+    strip: TerrainSplatStrip,
     /// 世界场景 CPU 面（实体驱动；real_main 3.0 装配，None=域装载失败）。
     world_scene: Option<WorldScene>,
     /// 地面游程带 GPU 管线（格式绑定；E-0300 增补四契约承载）。
@@ -261,6 +266,7 @@ impl ClientApp {
         hud: HudRuntime,
         geoset_face: Option<GeosetFaceCpu>,
         overlay_face: Option<OverlayFace>,
+        splat_face: Option<SplatStripFace>,
         world_scene: Option<WorldScene>,
         args: &Args,
         gate: ActivateGate,
@@ -268,6 +274,10 @@ impl ClientApp {
     ) -> Self {
         let mut tally = Tally::default();
         tally.exit_reason = "window-close";
+        let strip = match splat_face.as_ref() {
+            Some(f) => TerrainSplatStrip::new(f.block_cols, f.block_rows),
+            None => TerrainSplatStrip::new(0, 0),
+        };
         ClientApp {
             driver,
             hud,
@@ -277,6 +287,7 @@ impl ClientApp {
             cache: HudTextureCache::default(),
             gpu_textures: None,
             geoset_face,
+            strip,
             overlay_face,
             world_scene,
             geoset_gpu: None,
@@ -563,7 +574,14 @@ impl ClientApp {
             hud: &list,
             hud_textures: texs,
             camera: None,
-            splats: None, // 产品入口无叠层池＝显式缺席（SPLAT-W2 登记）
+            // splat 条带（SPLAT-W5b 接线）：每呈现帧 FUN_6f368480 两站（离线
+            // 声明=无相机→视域重装站不调〔增补十六 §4〕、门关→站 1 跳、dt_idle=0
+            // 通道无 IdleTick 供给）；gpu=None=离线入口无 view_proj 显式缺席。
+            splats: Some({
+                self.strip.update(None, None);
+                self.strip
+                    .splat_frame(false, SplatColorInputs::LOCAL_MISCDATA, None)
+            }),
         };
         let rendered = if poses.is_empty() {
             frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR)
@@ -709,6 +727,7 @@ pub(super) fn run_windowed(
     hud: HudRuntime,
     geoset_face: Option<GeosetFaceCpu>,
     overlay_face: Option<OverlayFace>,
+    splat_face: Option<SplatStripFace>,
     world_scene: Option<WorldScene>,
     args: &Args,
     gate: ActivateGate,
@@ -733,6 +752,7 @@ pub(super) fn run_windowed(
         hud,
         geoset_face,
         overlay_face,
+        splat_face,
         world_scene,
         args,
         gate,
