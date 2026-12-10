@@ -1,0 +1,144 @@
+# e0325i-kbdraw-ev.txt -- MENU-EV13 键盘滚动臂到达链＋滚动条绘制序逐证＋增补六沿留扫尾（E-0325 增补七）
+  # 生成：evidence/parsers/probe_e0325i_kbdraw_ev.py（确定性输出，零时间戳）
+  [PASS] Game.dll sha256 基线 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 映像基址 | 0x6f000000
+  [PASS] K1a FUN_6f099b70 首读 9d7c（键盘捕获） | ('mov', 'eax, dword ptr [0x6fbb9d7c]')
+  [PASS] K1b 次读 9d98（焦点）
+  [PASS] K1c 兜底 9d94/9d88（cmovne eax,ecx）
+  [PASS] K1d 体尾 ret（体界 0x6f099b92，11 条） | ('ret', '')
+  [PASS] K2a FUN_6f099b30 首调模态哈希（站 0x6f099b36） | [(1862900534, 1862901248)]
+  [PASS] K2b 哈希未中→读 9d7c（站 0x6f099b3f）
+  [PASS] K2c 捕获空→读 9d98（焦点）
+  [PASS] K2d 兜底 9d94/9d88＋ret 4
+  [PASS] K3a 主臂门=位1（键域，0x6fb662e8） | byte ptr [0x6fb662e8], 1
+  [PASS] K3b 当前对象 getter 站 0x6f09b5fa
+  [PASS] K3c 槽50 查询 call [vt+0xc8]（站 0x6f09b609） | ('call', 'dword ptr [edx + 0xc8]')
+  [PASS] K3d 槽50 过→槽21 交付 call [vt+0x54]（站 0x6f09b618）
+  [PASS] K3e 槽50 败→槽49 查询 call [vt+0xc4]（站 0x6f09b629）
+  [PASS] K3f 模态窗查询三站 (2)/(1)/(0) | ['0x6f09b638', '0x6f09b64c', '0x6f09b66c']
+  [PASS] K3g 接管者 FUN_6f09bd80 在臂
+  [PASS] K3h 0x203 双击分流（站 0x6f09b661）
+  [PASS] K3i 双击体站 0x6f09b674 | ['0x6f09b674']
+  [PASS] K3j 键码查找站 0x6f09b682 | ['0x6f09b682']
+  [PASS] K3k 查找目标槽21 交付 call [vt+0x54]（站 0x6f09b690）
+  [PASS] K3l 双击体内焦点移交×3（0x6f09bddf/df4/be14） | ['0x6f09bddf', '0x6f09bdf4', '0x6f09be14']
+  [PASS] K4a CButtonFrame 槽9=基渲染遍历 0x6f099210 | 0x6f099210
+  [PASS] K4a CSlider 槽9=基渲染遍历 0x6f099210 | 0x6f099210
+  [PASS] K4a CScrollBar 槽9=基渲染遍历 0x6f099210 | 0x6f099210
+  [PASS] K4a CTextArea 槽9=基渲染遍历 0x6f099210 | 0x6f099210
+  [PASS] K4b CTextArea 槽21=键盘滚动臂 0x6f0b6070 | 0x6f0b6070
+  [PASS] K4c CButtonFrame 槽21=基重派发 0x6f09b9b0 | 0x6f09b9b0
+  [PASS] K4c CSlider 槽21=基重派发 0x6f09b9b0 | 0x6f09b9b0
+  [PASS] K4c CScrollBar 槽21=基重派发 0x6f09b9b0 | 0x6f09b9b0
+  [PASS] K4d 基槽21=尾跳 [vt+0x10]（slot4 fire 重派发，E-0094① 同族） | ('jmp', 'dword ptr [eax + 0x10]')
+  [PASS] K4e CButtonFrame 槽14/15/16=CControl 基座共享（CTextArea 零覆写）
+  [PASS] K4f CButtonFrame 槽43/44 共享
+  [PASS] K4g CButtonFrame 槽49/50 共享
+  [PASS] K4e CSlider 槽14/15/16=CControl 基座共享（CTextArea 零覆写）
+  [PASS] K4f CSlider 槽43/44 共享
+  [PASS] K4g CSlider 槽49/50 共享
+  [PASS] K4e CScrollBar 槽14/15/16=CControl 基座共享（CTextArea 零覆写）
+  [PASS] K4f CScrollBar 槽43/44 共享
+  [PASS] K4g CScrollBar 槽49/50 共享
+  [PASS] K4e CTextArea 槽14/15/16=CControl 基座共享（CTextArea 零覆写）
+  [PASS] K4f CTextArea 槽43/44 共享
+  [PASS] K4g CTextArea 槽49/50 共享
+  [PASS] K4h 槽50 体=xor eax,eax; ret（站 0x6f09aa20）
+  [PASS] K4i 槽49 体=xor eax,eax; ret（站 0x6f0985e0）
+  [PASS] K5a 锁门 DAT_6fbb9d9c 非零即退（站 0x6f09cca3） | ('cmp', 'dword ptr [0x6fbb9d9c], 0')
+  [PASS] K5b 旧焦点槽44 call [vt+0xb0]（站 0x6f09ccbb）
+  [PASS] K5c arg1==0∨arg3==this→[9d98]=0 清零站（0x6f09ccf2）
+  [PASS] K5d 候选槽43 试接 call [vt+0xac]（站 0x6f09ccdd）
+  [PASS] K5e 试接过门写 [9d98]=候选（站 0x6f09cce7）
+  [PASS] K6a 槽43=域A(1)∧域B(0x80) 双谓词
+  [PASS] K6b 槽43 位参 0x80 唯一站 0x6f0beee1 | ['0x6f0beee1']
+  [PASS] K6c 接受路=域A|=2（FUN_6f0be2d0 站 0x6f0beef5）＋ret 1 | ['0x6f0beef5']
+  [PASS] K6d 改派路=候选查找对 6f099d50/6f099cb0（arg1 分流） | ['0x6f0bef0c', '0x6f0bef13']
+  [PASS] K6e 改派移交站 0x6f0bef26（FUN_6f09cca0(found,1,arg2,arg1)）→自拒 ret 0 | ['0x6f0bef26']
+  [PASS] K7a 域A 谓词=(+0x1d4&mask)==mask（sete 正极性） | [('push', 'ebp'), ('mov', 'ebp, esp'), ('mov', 'edx, dword ptr [ecx + 0x1d4]'), ('xor', 'eax, eax'), ('and', 'edx, dword ptr [ebp + 8]'), ('cmp', 'edx, dword ptr [ebp + 8]'), ('sete', 'al')]
+  [PASS] K7b 域B 谓词=(+0x1cc&mask)==mask（同极性）
+  [PASS] K8a 基 ctor：域A|=1（站 0x6f0bde98）＋域B|=0（站 0x6f0bdea1）
+  [PASS] K8b 基 ctor [esi+0x1e0]=1（接受钮集缺省）＋[esi+0x1cc]=0 清域B
+  [PASS] K9a CSlider ctor push 0x80×2（拇指 0x6f0aaf41＋滑条自身 0x6f0aaf86） | ['0x6f0aaf41', '0x6f0aaf86']
+  [PASS] K9b CScrollBar ctor push 0x80×2（inc/dec 每钮一次） | ['0x6f0ab706', '0x6f0ab79d']
+  [PASS] K9c CTextArea ctor 零域B 写站（FUN_6f0be300 零调用）
+  [PASS] K10a slot55 查名 'ChatTextArea'（mov ecx,0x6f97ef70→FUN_6f09ef40） | [('mov', 'ecx, 0x6f97ef70'), ('call', '0x6f09ef40')]
+  [PASS] K10b [edi+0x1fc]=ChatTextArea（站 0x6f2bce00）
+  [PASS] K10c slot55 查名 'ChatEditBox'（mov ecx,0x6f98322c→FUN_6f09ef40） | [('mov', 'ecx, 0x6f98322c'), ('call', '0x6f09ef40')]
+  [PASS] K10d [edi+0x200]=ChatEditBox（站 0x6f2bce17）
+  [PASS] K10e ChatEditBox 缓冲容量站 push 0xfe→FUN_6f0b05f0（254，E-0334 族） | [('mov', 'ecx, dword ptr [edi + 0x200]'), ('push', '0xfe'), ('call', '0x6f0b05f0')]
+  [PASS] K10f ★ChatTextArea 域B|=0x80 站窗 0x6f2bcea5-b0（焦点改派旗） | [('mov', 'ecx, dword ptr [edi + 0x1fc]'), ('push', '0x80'), ('call', '0x6f0be300')]
+  [PASS] K10g slot55 push 0x80→域B 站恰 3（[edi+0x1fc]/[edi+0x214]/[edi+0x218]） | ['0x6f2bceb0', '0x6f2bd033', '0x6f2bd043']
+  [PASS] K10h slot55 FUN_6f0be300 恰 3 站
+  [PASS] K10i TeamSetup/TeamSetupContainer 查名对（[edi+0x1f8] 帧）
+  [PASS] K10j slot55 公共头 FUN_6f09c700 站 0x6f2bcd7b
+  [PASS] K11a 头分支：数字 0x30..0x39 直通存键码 | [('cmp', 'ecx, 0x30'), ('jl', '0x6f152dca'), ('cmp', 'ecx, 0x39'), ('jle', '0x6f152dd2')]
+  [PASS] K11b 头分支：字母 0x41..0x5a 直通存键码
+  [PASS] K11c 头分支：F 键 0x70..0x7b→+0x290（0x290..0x29b）
+  [PASS] K11d 跳表机制：idx=VK−8→字节表 0x6f15312c→跳表 0x6f153064
+  [PASS] K11e VK 0x21..0x24→0x20c/0x20d/0x20b/0x20a（PgUp/PgDn/End/Home＝滚动臂 0x20c/0x20d/0x20b/0x20a） | {'0x21': '0x20c', '0x22': '0x20d', '0x23': '0x20b', '0x24': '0x20a'}
+  [PASS] K11f VK 0x25..0x28→0x204..0x207（←↑→↓；0x205↑/0x207↓＝滚动臂单行键） | {'0x25': '0x204', '0x26': '0x205', '0x27': '0x206', '0x28': '0x207'}
+  [PASS] K11g VK 0x08/09/0d/1b/20→0x202/0x203/0x201/0x200/0x20（Backspace/Tab/Enter/Esc/Space）
+  [PASS] K11h 修饰键→0/1/2
+  [PASS] K12a 槽25 安装体 callers 恰 2（FUN_6f0998e0 装上下文＋c8 按下 helper） | ['0x6f0998eb', '0x6f09bb11']
+  [PASS] K12b 拆除助手：焦点==this 才失焦移交
+  [PASS] K12c 拆除助手=FUN_6f09cca0(0,0,0)＋FUN_6f09bf80（槽26）＋清 +0xb0 位4
+  [PASS] K13a 编辑框槽3 首分流=激活事件 0x40090069（站 0x6f0af34c） | ('cmp', 'eax, 0x40090069')
+  [PASS] K13b 激活臂=FUN_6f09cca0(this,1,0,0)＋FUN_6f0b0260(1)（弹层显隐）
+  [PASS] K13c 次分流 0x400b0068（站 0x6f0af353）
+  [PASS] K14a 编辑框族五虚表（槽14=0x6f0afa70） | ['0x6f95bcbc', '0x6f9760f4', '0x6f977278', '0x6f97e1f4', '0x6f98fb7c']
+  [PASS] K14b 虚表 6f95bcbc 槽43=编辑框覆写 0x6f0afb20
+  [PASS] K14b 虚表 6f9760f4 槽43=编辑框覆写 0x6f0afb20
+  [PASS] K14b 虚表 6f977278 槽43=编辑框覆写 0x6f0afb20
+  [PASS] K14b 虚表 6f97e1f4 槽43=编辑框覆写 0x6f0afb20
+  [PASS] K14b 虚表 6f98fb7c 槽43=编辑框覆写 0x6f0afb20
+  [PASS] K14c CEditBox/CGlueEditBox 槽21=0x6f0af7b0（键码跳表覆写）
+  [PASS] K14d 编辑框槽43=基试接 0x6f0beed0 前置（站 0x6f0afb2c）＋过门弹层显隐/刷新＋ret 1
+  [PASS] K14e 编辑框槽21=域A(1) 门（站 0x6f0af7b8；无焦点即 ret 1）
+  [PASS] K14f 编辑框键码跳表首分流 0x200（Esc）
+  [PASS] K15a TABFOCUSNODE 插入 callers=4（含槽25 体 0x6f09c28f＋slot55 公共头 0x6f09c7b4） | ['0x6f09a4fd', '0x6f09c00f', '0x6f09c28f', '0x6f09c7b4']
+  [PASS] K15b Tab 双态遍历 callers=6（E-0061 双态遍历消费面）
+  [PASS] D1a 槽11 call [vt+0x2c]（站 0x6f099446）
+  [PASS] D1b 槽12 call [vt+0x30]（站 0x6f09944d）
+  [PASS] D1c 槽13 call [vt+0x34]（站 0x6f099454）
+  [PASS] D1d 自渲染族（0x6f099446..54）先于子链环头（0x6f09946d）
+  [PASS] D1e 环头=[this+0x1c]，≤0 跳过
+  [PASS] D1f 环体=node+0xc 取子→子槽9 call [vt+0x24]→node+8 步进（jg 续） | [('mov', 'ecx, dword ptr [ebx + 0xc]'), ('push', 'esi'), ('mov', 'eax, dword ptr [ecx]'), ('call', 'dword ptr [eax + 0x24]'), ('mov', 'ebx, dword ptr [ebx + 8]')]
+  [PASS] D1g 第一设备带 FUN_6f0e3980（0x6f0993d7，自渲染前）
+  [PASS] D1h 第二设备带（0x6f0995a6，子环后）
+  [PASS] D2 SetParent 尾调挂链 FUN_6f098390（站 0x6f09d305）
+  [PASS] D3a z 序扫描（子 +0xa8>新件 +0xa8 才前插）
+  [PASS] D3b 节点池 0x6fbb9e38（tag 0x6fb7cc00，vtable 0x6f95a5b8）
+  [PASS] D3c 头落序：node_link[+0]=旧 [parent+0x18]；node[+8]=旧首[+4] | [('mov', 'ecx, dword ptr [eax + 0x18]'), ('mov', 'dword ptr [edx], ecx'), ('mov', 'eax, dword ptr [ecx + 4]'), ('mov', 'dword ptr [edx + 4], eax')]
+  [PASS] D3d 旧首[+4]=新节点；[parent+0x18]=node_link（新端）
+  [PASS] D3e node+0xc=子帧指针
+  [PASS] D3f z 扫描未中（esi==0）跳过尾块＝纯头插
+  [PASS] D4a 拇指 ctor 实参 (owner,0,0)（CSlider ctor 内 0x6f0aaf31-38）
+  [PASS] D4b inc 钮 ctor 实参 (owner,0,0)（0x6f0ab6bd-c4）
+  [PASS] D4c dec 钮 ctor 实参 (owner,0,0)（0x6f0ab754-5b）
+  [PASS] D5a CScrollBar ctor 内创建序=CSlider(拇指)0x6f0ab662→钮A 0x6f0ab6c4→钮B 0x6f0ab75b
+  [PASS] D6 机械模拟：头落+0x18＋空表别名写+0x1c＋环自+0x1c ⇒ 绘制序=创建序 thumb→inc→dec | ['thumb', 'inc', 'dec']
+  [PASS] D7 ★判定：绘制序＝背板（自身槽11/12/13，D1a-c 先于子环）→拇指→inc→dec（D6 创建序）；R167 发射序「背板→dec→inc→拇指」勘正成立 | 消费窗按本序改 emit_chat_scrollbar_parts
+  [PASS] R1 站 6f0acec7 ∈ [6f0acdf0,6f0ad016)
+  [PASS] R1 站 6f0acec7 宿主尾界=int3 串 6f0ad016 | 0x6f0ad016
+  [PASS] R1 站 6f0b4484 ∈ [6f0b4350,6f0b4554)
+  [PASS] R1 站 6f0b4484 宿主尾界=int3 串 6f0b4554 | 0x6f0b4554
+  [PASS] R1 站 6f2b99f1 ∈ [6f2b9990,6f2b9aa9)
+  [PASS] R1 站 6f2b99f1 宿主尾界=int3 串 6f2b9aa9 | 0x6f2b9aa9
+  [PASS] R1 站 6f2e8517 ∈ [6f2e8470,6f2e8834)
+  [PASS] R1 站 6f2e8517 宿主尾界=int3 串 6f2e8834 | 0x6f2e8834
+  [PASS] R1 站 6f3945f6 ∈ [6f3940e0,6f3946ed)
+  [PASS] R1 站 6f3945f6 宿主尾界=int3 串 6f3946ed | 0x6f3946ed
+  [PASS] R1 站 6f394659 ∈ [6f3940e0,6f3946ed)
+  [PASS] R1 站 6f394659 宿主尾界=int3 串 6f3946ed | 0x6f3946ed
+  [PASS] R2 FUN_6f0acdf0 callers=['0x6f08ebe6'] | ['0x6f08ebe6']
+  [PASS] R2 FUN_6f0b4350 callers=['0x6f08f106'] | ['0x6f08f106']
+  [PASS] R2 FUN_6f2b9990 callers=[] | []
+  [PASS] R2 FUN_6f2e8470 callers=['0x6f2ba8ed', '0x6f2d0f15'] | ['0x6f2ba8ed', '0x6f2d0f15']
+  [PASS] R2 FUN_6f3940e0 callers=[] | []
+  [PASS] R3a FUN_6f30c950 E8 直调零站
+  [PASS] R3b FUN_6f30c950 全段字节模式引用零（静态死体定性成立；间接面沿留）
+  [PASS] R4 环压入体 FUN_6f153650 站数=14 且全落 wndproc 体 [0x6f153710,0x6f153c30)＝唯一调用函数（E-0174 D7） | ['0x6f153745', '0x6f153772', '0x6f1537d6', '0x6f153868', '0x6f1538b8', '0x6f15393b', '0x6f1539c5', '0x6f1539f7', '0x6f153a4b', '0x6f153a72', '0x6f153ab9', '0x6f153b14', '0x6f153bc6', '0x6f153c0c']
+  [PASS] R5 9d88/9d94 .text 引用站 12/8（登记清单） | 9d88=['0x6f09904e', '0x6f09905d', '0x6f099981', '0x6f099b20', '0x6f099b5a', '0x6f099b8b', '0x6f09be96', '0x6f09bf1a', '0x6f09bf2e', '0x6f09c9f5', '0x6f09ca08', '0x6f09ca3a'] 9d94=['0x6f09909f', '0x6f0990b1', '0x6f099b19', '0x6f099b53', '0x6f099b84', '0x6f09cee5', '0x6f09cefb', '0x6f09cf1a']
+
+-- SUMMARY PASS=140 FAIL=0 SKIP=0
