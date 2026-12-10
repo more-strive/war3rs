@@ -1,0 +1,67 @@
+E-0313 增补（FHRES-EV）执行台探针 evidence/parsers/probe_e0313m_fhres_ev_emu.py
+探针 sha256 950694c18fdb1ed6f8efe05724a26735b32aa024eaf1585415176db29c2ac596
+目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+口径：截断助手异常报告站 0x6f7714b6 按 EV3 先例 skip(7)；Storm realloc/alloc 挂日志包装，请求 >0x7F000000 记 refused 返 NULL（32 位地址空间必然拒）。
+
+== §1 V0 正常基线（T3 对拍口径） ==
+  [PASS] v0.trunc 截断值=[7]（trunc(100/20+2)=7）
+  [PASS] v0.n resize 实参=[8]
+  [PASS] v0.count_cap count=8 cap=8
+  [PASS] v0.array array=0x10000090
+  [PASS] v0.rng_steps RNG 步进=18（3×(n−2)）
+  [PASS] v0.rng_final 末态={0xee721ed6,0x34708874}（EV3 S 在档值）
+  [PASS] v0.pts0 pts[0]=000000000000000000000000
+  [PASS] v0.pts7 pts[7]=0000c8420000000000000000（=100.0f,0,0）
+
+== §2 V1 ASL=0（len÷0=+inf → 截断支 eax=0 → n=1 → 无界中段环） ==
+  [PASS] v1.trunc 截断支返回=[0]（inf/NaN 支 xor eax,eax）
+  [PASS] v1.n resize 实参=[1]（n=eax+1=1）
+  [PASS] v1.count_cap count=1 cap=1
+  [PASS] v1.array array=0x10000180（12B 配额）
+  [PASS] v1.stopped_march 有界观察窗截停：未达返回哨兵（指令预算耗尽或停机；入口 0x6f87a410，eip=0x6f199438）
+  [PASS] v1.march_iters RNG 步进=281（每轮 3 次）≥93 整轮仍未达出口（出口 i==n−1=0 不可达；余 2 步＝预算截停落中轮）
+  [PASS] v1.oob_march 配额外 canary array+12 前=000000000000000000000000 后=0000807f0000c0ff0000c0ff（越界写推进实证）
+  [PASS] v1.pts0_overwrite pts[0] 前=000000000000000000000000 后=0000c8420000000000000000（B 覆写 A：n−1=0 负索引折回首元素）
+  分配日志=[('realloc', 0, 12)]
+
+== §3 V2 len=NaN／V3 len=+inf（同 n=1 无界类） ==
+  -- v2：B=(NaN,0,0)
+  [PASS] v2.trunc 截断支=[0]
+  [PASS] v2.n n=[1]
+  [PASS] v2.march 无界环 281 步 RNG（≈93 轮）截停
+  -- v3：B=(inf,0,0)
+  [PASS] v3.trunc 截断支=[0]
+  [PASS] v3.n n=[1]
+  [PASS] v3.march 无界环 281 步 RNG（≈93 轮）截停
+
+== §4 V4 n=0（零释放→[NULL] 写）／V5 n=−2（巨请求拒绝→填充环零页写） ==
+  V4 stop=模拟异常 Invalid memory write (UC_ERR_WRITE_UNMAPPED) @0x6f87a500（入口 0x6f87a410；eax=0x00000000 ecx=0x00000000 edx=0x00000000）
+  [PASS] v4.trunc 截断值=[-1]
+  [PASS] v4.n resize 实参=[0]
+  [PASS] v4.fault_store pts[0] 首存落执行台零页（0 页已映射＝执行台口径；真机零页不映射＝首存即崩）→次存 pts[n−1]=array−12 野写 0xfffffff4 未映射崩溃域 @0x6f87a500：模拟异常 Invalid memory write (UC_ERR_WRITE_UNMAPPED) @0x6f87a500（入口 0x6f87a410；eax=0x00000000 ecx=0x00000000 edx=0x00000000
+  [PASS] v4.vec_freed 释放路径三清=0/0/0x00000000
+  [PASS] v4.no_rng 中段环零 RNG 步进（早于环）
+  V5 stop=模拟异常 Invalid memory write (UC_ERR_WRITE_UNMAPPED) @0x6f0d36ce（入口 0x6f87a410；eax=0x00000ffc ecx=0x00001008 edx=0x3fffffaa）
+  V5 分配日志=[('realloc', 0, 4294967272), ('refused', 4294967272), ('alloc', 4294967272), ('refused', 4294967272)]
+  [PASS] v5.trunc 截断值=[-3]
+  [PASS] v5.n resize 实参=0xfffffffe（n=−2 无符号形）
+  [PASS] v5.huge_refused 12n 回绕请求 0xffffffe8 被拒（32 位地址空间必然拒＝执行台口径）
+  [PASS] v5.fault_fill 填充环自 array=0 零写崩溃域（执行台零页映射→写满 0x1000 零页后于未映射界崩；真机首写即崩）：模拟异常 Invalid memory write (UC_ERR_WRITE_UNMAPPED) @0x6f0d36ce（入口 0x6f87a410；eax=0x00000ffc ecx=0x00001008 edx=0x3fffffaa
+  每帧 UV/blend 病态路径（cap∈{0,1}）可达性＝静态负结论：生成核 caller 恰两站（每帧重生成＋缓冲二次生成），创建体不直调；病态 ASL 经置脏→首帧重生成即入上四类崩溃域，活记录无法以 cap∈{0,1} 到达 UV 装配（e0313m-fhres-ev-static.txt §1.5）
+
+== §5 ④差报接收链真字节执行 ==
+  [PASS] l1.order 双监听者依序=['chain', 'chain'] this={0x10000570,0x10000580}
+  [PASS] l1.this this 指针=链表节点 +8 域（lobj1/lobj2 依序）
+  [PASS] l1.payload 载荷 44B 逐位=6f72705e6c657260646c7260f00300100000c03f00002040000000000000000000000000ffffffffffffffff
+  [PASS] l1.payload_eq 两监听者载荷同形
+  载荷布局＝{常量 0x5e70726f,0x6072656c,0x60726c64, 域指针, 旧值 bits, 新值 bits, 0,0,0, −1,−1}＝11 dword＝44B
+  [PASS] l2.flag_gate 域旗 bit0 置位→零派发（caps=[]）
+  [PASS] l3.targeted 第三参非零→仅定向对象（caps=['targeted']）
+  [PASS] l3.this 定向 this=tobj
+  [PASS] l3.payload 定向载荷同形
+  [PASS] l4.direct_walk FUN_6f10d800 直走查双派发=2
+  [PASS] l4.wrap 0x6f10d830 经 +0x30 内包装派发 this=lobj1=['chain']
+  [PASS] l4.wrap_null 内包装 NULL→零派发
+
+== 汇总 ==
+PASS 42/42
