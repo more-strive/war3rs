@@ -354,7 +354,12 @@ fn t5_chatroom_format_return_and_corner_sequences_for_4_lan_screens() {
     );
     chat.chat_area
         .parse_lines(Some([0.0, 0.0, 0.461_875, 0.094_375]), &mut |s, _| {
-            s.split('\n').map(str::to_owned).collect()
+            s.split('\n')
+                .map(|l| war3::glue::textarea::RowSegment {
+                    bytes: l.to_owned(),
+                    lead: None,
+                })
+                .collect()
         });
     assert_eq!(
         chat.chat_lines_in_order(),

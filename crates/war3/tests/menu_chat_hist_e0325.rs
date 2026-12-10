@@ -1,15 +1,19 @@
 //! 屏 11 `GameChatroom` `ChatTextArea` 聊天历史 `CTextArea` 契约验收套件
 //! （E-0325 增补三 CHATROOM-TEXTAREA-EV 契约 C1–C5 消费〔MENU-CHAT-HIST-W，2026-12-09〕
-//! ＋增补四 CHAT-LAYOUT-EV2 契约 C-HIST2-1..7 消费〔CHAT-HIST2-W，2026-12-09〕）。
+//! ＋增补四 CHAT-LAYOUT-EV2 契约 C-HIST2-1..7 消费〔CHAT-HIST2-W，2026-12-09〕
+//! ＋增补五 CHATWRAP-EV 事实⑫⑭ 行串成串体消费〔MENU-CHATWRAP-W，2026-12-10，
+//! 契约 C-HIST3-1..3〕）。
 //!
-//! - 权威面：`docs/evidence/e0325.md` 增补三（事实①–⑧＋契约 C1–C5＋V1–V4）与
-//!   增补四（事实①–⑦＋勘误行＋契约 C-HIST2-1..7＋验收对表 V-H2-1..8）。
+//! - 权威面：`docs/evidence/e0325.md` 增补三（事实①–⑧＋契约 C1–C5＋V1–V4）、
+//!   增补四（事实①–⑦＋勘误行＋契约 C-HIST2-1..7＋验收对表 V-H2-1..8）与
+//!   增补五（事实⑫ 行环成串体／事实⑭ resize 复核维持）。
 //! - 验收向量：`evidence/summaries/e0325e-chatroom-textarea.txt`（98/98 PASS，sha256
-//!   `8e597359…46a1`）与 `evidence/summaries/e0325f-chat-layout-ev2.txt`（259/259 PASS，
-//!   sha256 `85e3936a…c985`）LF 归一身份钉＋真 MPQ 语料（`GameChatroom.fdf`／
+//!   `8e597359…46a1`）、`evidence/summaries/e0325f-chat-layout-ev2.txt`（259/259 PASS，
+//!   sha256 `85e3936a…c985`）与 `evidence/summaries/e0325g-chatwrap-ev.txt`（97/97 PASS，
+//!   sha256 `bd94f5b6…0d783`）LF 归一身份钉＋真 MPQ 语料（`GameChatroom.fdf`／
 //!   `UI\MiscUI.txt`）。
 //! - 探针源：`evidence/parsers/probe_e0325e_chatroom_textarea.py`／
-//!   `probe_e0325f_chat_layout_ev2.py`。
+//!   `probe_e0325f_chat_layout_ev2.py`／`probe_e0325g_chatwrap_ev.py`。
 //! - 声明：钉值机械引用／模型逐句转录；消费窗零 REA job。
 //!
 //! 测试结构：
@@ -20,14 +24,16 @@
 //!   缺键未解、建柄失败上行父链）；
 //! - T3：C-HIST-5／V3 追加（单一缓存串 `旧 + "\n" + 新`）；
 //! - T4：C-HIST-5／V4 行解析 ring（MaxLines 回绕）与断行（色码不计宽、硬换行、词首站回退、
-//!   续行携色）；
-//! - T5：C-HIST2-1 静态锚＋常量＋行预算内高一向量（增补四勘误行）；
-//! - T6：行框发射（行构建预算＋填行映射、行距、影先主后、金色回显）；
+//!   续行携色）；0x200 暂存帽截断（事实⑫ 翻面）；
+//! - T5：C-HIST2-1 静态锚＋常量＋行预算内高一向量（增补四勘误行）＋增补五行环锚；
+//! - T6：行框发射（行构建预算＋填行映射、行距、影先主后、金色回显〔原始字节行串〕）；
 //! - T7：真语料端到端（屏 11 树矩形＋发射）；
 //! - T8（`fontraster` 门）：真字体度量断行；
 //! - T9：C-HIST2-5 帧更新序＋V-H2-5 惰性重算；
 //! - T10：C-HIST2-6 接收行格式与规整／V-H2-6；
-//! - T11：C-HIST2-7 滚到底/视区保持/环映射/SetPosition 钳制／V-H2-7·V-H2-8。
+//! - T11：C-HIST2-7 滚到底/视区保持/环映射/SetPosition 钳制／V-H2-7·V-H2-8；
+//! - T12：C-HIST3 行串成串体（V-H3-1 首行原始字节／V-H3-2..4 续行 `|C` 携色／
+//!   V-H3-5..7 0x200 帽与 CJK 字符边界／V-H3-6 CJK 无空格硬切／V-H3-8 resize 不重断行）。
 
 mod common;
 
@@ -50,8 +56,8 @@ use war3::glue::lansession::{
 };
 use war3::glue::textarea::{
     row_anchor_offset, row_budget, row_flags_c, row_layout, row_rect, scroll_rect, AppendMode,
-    Apply24Step, LazyRect, ParseOutcome, ScrollBarSubDef, TextAreaDef, TextAreaFont, TextAreaState,
-    FONT_SIZE_34_UNWRITTEN, SCROLLBAR_WIDTH_CTOR,
+    Apply24Step, LazyRect, ParseOutcome, RowSegment, ScrollBarSubDef, TextAreaDef, TextAreaFont,
+    TextAreaState, FONT_SIZE_34_UNWRITTEN, SCROLLBAR_WIDTH_CTOR,
 };
 use war3::loader::installroot::open_install_root_default;
 use war3::menuflow::lan::chat_area::{
@@ -210,8 +216,13 @@ impl GlyphProvider for FixedProvider {
 }
 
 /// `\n` 硬换行拆行（无度量环境的最小断行源；断行宽入参忽略——硬换行不看宽）。
-fn split_nl(s: &str, _wrap: f32) -> Vec<String> {
-    s.split('\n').map(str::to_owned).collect()
+fn split_nl(s: &str, _wrap: f32) -> Vec<RowSegment> {
+    s.split('\n')
+        .map(|l| RowSegment {
+            bytes: l.to_owned(),
+            lead: None,
+        })
+        .collect()
 }
 
 /// 屏 11 `GameChatroom.fdf` `ChatTextArea` 块（H 节原文值＋增补四事实⑥ 绑定子帧
@@ -736,13 +747,18 @@ fn t4_c_hist_5_v4_ring_wrap_and_line_break() {
     assert_eq!(area.ring_write_pos(), 0);
     assert!(area.dirty());
 
-    // 单行暂存上限 0x200：只标记不截断（成串体细节未逐句）。
+    // 单行暂存上限 0x200：截断语义落码（事实⑫ SStrCopy/Concat cap−1 双通道钳——
+    // 增补三「只标记不截断」沿留面翻面；环落槽 strdup 全量＝落槽串即暂存串）。
     let mut area = TextAreaState::new();
     let long = "a".repeat(513);
     area.append(&long);
     let t = area.parse_lines(Some([0.0; 4]), &mut split_nl);
-    assert_eq!(t.over_cap_lines, 1);
-    assert_eq!(area.lines_in_order(), vec![long.as_str()]);
+    assert_eq!(t.over_cap_lines, 1, "513 B 段超 0x200 帽");
+    assert_eq!(
+        area.lines_in_order(),
+        vec!["a".repeat(511)],
+        "截断到 cap−1＝511 B（事实⑫）"
+    );
 
     // V4 断行（断行单源 `markup_row_sources`；度量源＝每字 1px）。
     let rows = |text: &str, max_w: f32| -> Vec<String> {
@@ -906,6 +922,23 @@ fn t5_c_hist_4_geometry_anchors_budget_two_readings_and_row_consts() {
         "影偏 (+0.001, −0.001)"
     );
     assert_eq!(ta::LINE_TEMP_CAP_BYTES, 0x200);
+    // 增补五（CHATWRAP-EV）行环锚与 Storm 原语（e0325g B 节逐站）。
+    assert_eq!(ta::WRAP_ENGINE_UI_FN, 0x6f17_fc20);
+    assert_eq!(ta::WRAP_FORWARD_FN, 0x6f0c_f0f0);
+    assert_eq!(ta::CARRY_PREFIX_FN, 0x6f0c_eea0);
+    assert_eq!(ta::CARRY_PREFIX_FMT_VA, 0x6f95_d510);
+    assert_eq!(ta::LAST_COLOR_PROBE_FN, 0x6f0c_ef10);
+    assert_eq!(ta::STORM_STRLCPY_FN, 0x6f12_0634);
+    assert_eq!(ta::STORM_STRLCAT_FN, 0x6f12_063a);
+    assert_eq!(ta::STORM_STRDUP_FN, 0x6f12_0688);
+    assert_eq!(ta::ROW_LOOP_WRAP_SITE, 0x6f0b_6644);
+    assert_eq!(ta::ROW_LOOP_CARRY_SITE, 0x6f0b_6661);
+    assert_eq!(ta::ROW_LOOP_S501_FIRST_SITE, 0x6f0b_66ad);
+    assert_eq!(ta::ROW_LOOP_PROBE_SITE, 0x6f0b_66cd);
+    assert_eq!(ta::ROW_LOOP_S501_RING_SITE, 0x6f0b_6726);
+    assert_eq!(ta::ROW_LOOP_STRDUP_GROW_SITE, 0x6f0b_6769);
+    assert_eq!(ta::ROW_LOOP_STRDUP_OVERWRITE_SITE, 0x6f0b_67f0);
+    assert_eq!(ta::ROW_STAGING_MAX_BYTES, 0x1ff, "暂存有效字节＝cap−1");
     assert_eq!(row_flags_c(0, 0x10), 0x12, "旗标 |= [+0x10]|2");
     assert_eq!(row_flags_c(0x5, 0), 0x7);
     // 行锚（I 节向量 0：i=0/1/3 → −0.0000/−0.0115/−0.0345）。
@@ -1014,7 +1047,9 @@ fn t6_row_emission_tail_rows_pitch_shadow_and_echo_color() {
     )
     .expect("出字");
     let gold = [254.0 / 255.0, 211.0 / 255.0, 18.0 / 255.0, 1.0];
-    assert_eq!(area.lines_in_order(), vec!["|cfffed312Player:|R hi"]);
+    // 行串＝缓存原始字节（事实⑫ 首段支：consumed 自行首起算含行首色 token，
+    // E-0334⑦ F9 向量——段 0 不剥不归一）。
+    assert_eq!(area.lines_in_order(), vec!["|CFFFED312Player:|R hi"]);
     assert_eq!(quads.len(), 10 * 2, "Player:␠hi＝10 字×（影＋主）");
     for (j, q) in quads.iter().enumerate().filter(|(j, _)| j % 2 == 1) {
         let want = if j / 2 < 7 { gold } else { ROW_BASE_COLOR };
@@ -1085,7 +1120,8 @@ fn t7_real_corpus_screen11_rect_and_emission() {
         .get(4)
         .copied()
         .expect("第 5 行");
-    assert_eq!(first, "|cfffed312Player:|R msg 5");
+    // 行串（续段）＝lead 金名前缀＋保留字符跨度（金名随行保留——事实⑫ lead 重建源）。
+    assert_eq!(first, "|Cfffed312Player:|R msg 5");
     // 行左沿＝区左＋内缩 0；首行基线＝区顶＋11。
     assert!((quads[1].dst[0] - ta[0]).abs() < 1e-3);
     assert!((quads[1].dst[1] - (ta[1] + 11.0)).abs() < 1e-3);
@@ -1104,10 +1140,11 @@ fn t7_real_corpus_screen11_rect_and_emission() {
     )
     .expect("出字");
     assert_eq!(chat.chat_area.line_count(), 13);
-    // 行串＝源切片＋首字符色前缀（前缀形 `|cffRRGGBB` 与原码同值）。
+    // 行串：末行＝本轮解析的段 0（前 12 行已被首轮 emit 消费——单行缓存）＝缓存
+    // 原始字节（事实⑫ 首段支 consumed 自行首起算，E-0334⑦ F9）。
     assert_eq!(
         chat.chat_area.lines_in_order().last(),
-        Some(&"|cfffed312Guest:|R yo")
+        Some(&"|CFFFED312Guest:|R yo")
     );
 }
 
@@ -1458,6 +1495,225 @@ fn append_4_lines(area: &mut TextAreaState) {
         area.append(&format!("M{i}"));
     }
     area.parse_lines(Some([0.0; 4]), &mut split_nl);
+}
+
+// ─────────────────────────
+// T12：C-HIST3 行串成串体（增补五事实⑫⑭；CHATWRAP-EV 消费）
+// ─────────────────────────
+
+/// 断行段源（emit 闭包同形——行界延伸带定界＋lead 载体；FixedProvider 定宽 advance px）。
+fn wrap_segments(cache: &str, wrap_px: f32, advance_px: f32) -> Vec<RowSegment> {
+    let mut spans: Vec<(usize, usize, Option<u32>)> = Vec::new();
+    let mut adv = |_| advance_px;
+    war3::font::markup_walk(cache, 0, [1.0; 4], wrap_px, &mut adv, &mut |row| {
+        spans.push((row.source.start, row.source.end, row.source.lead_color));
+    });
+    let mut segments = Vec::with_capacity(spans.len());
+    for (i, &(start, _end, lead)) in spans.iter().enumerate() {
+        let begin = if i == 0 { 0 } else { start };
+        let stop = if i + 1 < spans.len() {
+            spans[i + 1].0
+        } else {
+            cache.len()
+        };
+        let bytes = war3::glue::textarea::trim_zone_to_row_bytes(&cache[begin..stop]);
+        segments.push(RowSegment {
+            bytes: bytes.to_owned(),
+            lead,
+        });
+    }
+    segments
+}
+
+/// 屏 11 语料矩形（UI 域 {c0,c1,c2,c3}；T1 同值）。
+fn screen11_rect_ui() -> [f32; 4] {
+    let c1 = 0.014_375_f32;
+    let c2 = -0.453_125_f32;
+    [c2 - 0.094_375, c1, c2, c1 + 0.461_875]
+}
+
+#[test]
+fn t12_chatwrap_ev12_row_staging_carry_cap_cjk_and_resize() {
+    use war3::glue::textarea::{markup_last_color, stage_row_strings};
+    // 断行宽＝行框宽同式（屏 11＝0.428875 UI → 428.875 px，sx=1000）。
+    let mut wrap_split = |cache: &str, wrap_ui: f32| wrap_segments(cache, wrap_ui * 1000.0, 10.0);
+
+    // V-H3-1 首行原始字节（段 0 不剥不归一——回显行串＝缓存原文）。
+    let mut area = TextAreaState::new();
+    area.append("|CFFFED312Player:|R hello");
+    area.parse_lines(Some([0.0; 4]), &mut split_nl);
+    assert_eq!(area.lines_in_order(), vec!["|CFFFED312Player:|R hello"]);
+
+    // V-H3-2 续行 `|C` 携色（fmt `|C%2.2x%2.2x%2.2x%2.2x`＝大写 |C＋小写 hex；alpha＝
+    // 解析层恒 0xff〔E-0168②〕）。宽度断行链：A×43 硬切（无空白）→A×7 词首站收行
+    // →B×43 硬切→B×7；每轮探针末色续携。
+    let mut area = TextAreaState::new();
+    area.apply_def(&chatroom_def());
+    area.append(&format!("|cff0000ff{} {}", "A".repeat(50), "B".repeat(50)));
+    area.parse_lines(Some(screen11_rect_ui()), &mut wrap_split);
+    let blue_rows: Vec<String> = vec![
+        format!("|cff0000ff{}", "A".repeat(43)), // 段 0＝原始字节（行首码在字节内）
+        format!("|Cff0000ff{}", "A".repeat(7)),  // lead 前缀（续行支）
+        format!("|Cff0000ff{}", "B".repeat(43)),
+        format!("|Cff0000ff{}", "B".repeat(7)),
+    ];
+    assert_eq!(
+        area.lines_in_order(),
+        blue_rows,
+        "续行前缀＝lead/探针末色 |Cff0000ff（事实⑫ 续行支）；首行＝原始字节"
+    );
+
+    // V-H3-3 闭合色不携（行尾 `|r` 随延伸带入段 0 → 探针闭合＝无携色；lead 缺席）。
+    let mut area = TextAreaState::new();
+    area.apply_def(&chatroom_def());
+    area.append(&format!(
+        "|cff0000ff{}|r {}",
+        "a".repeat(20),
+        "b".repeat(60)
+    ));
+    area.parse_lines(Some(screen11_rect_ui()), &mut wrap_split);
+    assert_eq!(
+        area.lines_in_order(),
+        vec![
+            format!("|cff0000ff{}|r", "a".repeat(20)),
+            "b".repeat(43),
+            "b".repeat(17),
+        ],
+        "断点前已复位＝续行无前缀（|r 随延伸带并入段 0，尾随空白裁）"
+    );
+
+    // V-H3-4 显式断行携色统一（事实⑫ 行环不分支别——探针作用于上一行缓冲；
+    // 与 markup_row_sources 渲染面「显式断行回基色」两面并立）。
+    let mut area = TextAreaState::new();
+    area.append("|cff0000ffaa\nbb");
+    area.parse_lines(Some([0.0; 4]), &mut split_nl);
+    assert_eq!(
+        area.lines_in_order(),
+        vec!["|cff0000ffaa", "|Cff0000ffbb"],
+        "显式断行后携色按探针链（事实⑫）"
+    );
+
+    // V-H3-5 0x200 帽截断面切色码（ASCII 面已在 T4；此处钉探针作用面＝截断后缓冲：
+    // 505 B＋色码被 511 B 截断面切半 → 探针无色 → 续行无前缀）。
+    let mut area = TextAreaState::new();
+    area.append(&format!(
+        "{}|cff0000ff{}\nzz",
+        "a".repeat(505),
+        "b".repeat(50)
+    ));
+    let t = area.parse_lines(Some([0.0; 4]), &mut split_nl);
+    assert_eq!(t.over_cap_lines, 1);
+    let lines = area.lines_in_order();
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0].len(), 511);
+    assert!(lines[0].ends_with("|cff00"), "截断面切色码（505＋6＝511）");
+    assert_eq!(lines[1], "zz", "截半色码探针失携＝续行无前缀");
+
+    // V-H3-7 CJK 字符边界（引擎按字节可截半码点；重建侧按字符边界向下截——机械差异）。
+    let mut area = TextAreaState::new();
+    area.append(&"中".repeat(171)); // 513 B
+    let t = area.parse_lines(Some([0.0; 4]), &mut split_nl);
+    assert_eq!(t.over_cap_lines, 1);
+    assert_eq!(
+        area.lines_in_order(),
+        vec!["中".repeat(170)],
+        "510 B ≤ cap−1＝511 B（字符边界向下截）"
+    );
+
+    // V-H3-6 CJK 无空格硬切（事实⑫ CJK 无专码：词首站恒缺→现站硬切；emit 链路）。
+    let mut area = TextAreaState::new();
+    area.apply_def(&chatroom_def());
+    area.set_font("Fonts\\dfst-m3u.ttf", 0.011, &mut |_, _| FontHandle::new(7));
+    area.append(&"中".repeat(100));
+    let ta = [14.375, 453.125, 476.25, 547.5];
+    let quads = emit_chat_area_rows(
+        &mut area,
+        ta,
+        UiScale::uniform(UI_SCALE),
+        [800.0, 600.0],
+        1.0,
+        &FixedProvider { advance: 10.0 },
+    )
+    .expect("出字");
+    assert!(!quads.is_empty());
+    let lines = area.lines_in_order();
+    assert_eq!(lines.len(), 3, "100 字硬切＝43/43/14");
+    assert_eq!(lines[0].chars().count(), 43, "硬切含首超字符（预算含首超）");
+    assert_eq!(lines[1].chars().count(), 43);
+    assert_eq!(lines[2].chars().count(), 14);
+    assert!(
+        lines.iter().all(|l| !l.contains("|c") && !l.contains("|C")),
+        "无色源不携色"
+    );
+    // 硬切行重走查恒单行；行宽 ≤ 预算＋首超一字符步进（430 px）。
+    let mut adv = |_| 10.0f32;
+    for line in &lines {
+        let mut widths = Vec::new();
+        war3::font::markup_walk(line, 0, [1.0; 4], 428.875, &mut adv, &mut |row| {
+            widths.push(row.width)
+        });
+        assert_eq!(widths.len(), 1, "CJK 硬切行重走查恒单行");
+        assert!(widths[0] <= 430.0, "行宽 {} ≤ 预算＋首超步进", widths[0]);
+    }
+
+    // V-H3-8 resize 不触发重断行（事实⑭）：三标全清后换矩形 emit——行串不变；
+    // 再追加后解析按新矩形断行宽生效（245.375 px 宽 → 断行宽 212.375 px → 22 字硬切）。
+    let before: Vec<String> = area
+        .lines_in_order()
+        .iter()
+        .copied()
+        .map(str::to_owned)
+        .collect();
+    let _ = emit_chat_area_rows(
+        &mut area,
+        [14.375, 453.125, 576.25, 647.5],
+        UiScale::uniform(UI_SCALE),
+        [800.0, 600.0],
+        1.0,
+        &FixedProvider { advance: 10.0 },
+    )
+    .expect("出字");
+    let after: Vec<String> = area
+        .lines_in_order()
+        .iter()
+        .copied()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(after, before, "resize 后旧行串不变（行串不重解析，事实⑭）");
+    area.append(&"中".repeat(50));
+    let _ = emit_chat_area_rows(
+        &mut area,
+        [14.375, 453.125, 259.75, 547.5],
+        UiScale::uniform(UI_SCALE),
+        [800.0, 600.0],
+        1.0,
+        &FixedProvider { advance: 10.0 },
+    )
+    .expect("出字");
+    let lines = area.lines_in_order();
+    assert_eq!(lines.len(), 6, "旧 3 行＋新 3 行（22/22/6）");
+    assert_eq!(
+        lines[3].chars().count(),
+        22,
+        "断行宽 212.375 px÷10 px→22 字硬切（新宽生效）"
+    );
+
+    // 探针复刻直接向量（FUN_6f0cef10 复刻；解析层 alpha 恒 0xff）。
+    assert_eq!(
+        markup_last_color("|CFFFED312Player:|R hi"),
+        None,
+        "闭合色＝无"
+    );
+    assert_eq!(markup_last_color("|cff0000ffaaaa"), Some(0xFF0000FF));
+    assert_eq!(markup_last_color("|cff00x"), None, "畸形＝字面回退不记色");
+    // 成串体落槽全量（Storm!#507 strdup——e0325g 摘要「cap 0x186/0x199」＝调试分配
+    // 行号非截断帽，勘误候选登记归归属窗；T4 已钉落槽串即暂存串 511 B）。
+    let staged = stage_row_strings(&[RowSegment {
+        bytes: "x".repeat(600),
+        lead: None,
+    }]);
+    assert_eq!(staged[0].text.len(), 511);
+    assert!(staged[0].truncated);
 }
 
 // ─────────────────────────

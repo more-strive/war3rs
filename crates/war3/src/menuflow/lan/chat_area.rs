@@ -19,15 +19,18 @@
 //! - **C-HIST2-7 填充映射**：首逻辑行＝显示 ? `(int)上限−(int)位` : 0；环下标＝
 //!   `MaxLines≠0 ∧ 数≥MaxLines ? 写位＋逻辑行(≥数减一次) : 逻辑行`；余框隐藏。
 //!
-//! 沿留（UNPROVEN，本窗未闭）：窗口尺寸变化不触发重断行（增补四沿留 5——尺度 setter
-//! 不置三标）；`ChatScrollBar` 滑块绘制面（沿留 4）；行框旗标字/影站的 `CTextFrame`
-//! 对象面由发射参数承载。
+//! 增补五定谳（CHATWRAP-EV，R158）：**窗口尺寸变化不触发重断行复核维持**（事实⑭
+//! 三标写方全镜像普查——尺度 setter 只清 `+0x54`，行串不重解析、几何走本发射的消费点
+//! 拉取）；行段原始字节承载（事实⑫ `FUN_6f17fc20` consumed 口径——段 0 自缓存首字节
+//! 起，见 `frame_update` 闭包注记）。沿留（UNPROVEN，本窗未闭）：`ChatScrollBar` 滑块
+//! 绘制面（增补四沿留 4）；行框旗标字/影站的 `CTextFrame` 对象面由发射参数承载。
 
 use crate::fdf::layout::UiScale;
-use crate::font::{markup_row_sources, MarkupAlign};
+use crate::font::{markup_walk, MarkupAlign};
 use crate::glue::mapinfo::argb_to_rgba_f32;
 use crate::glue::textarea::{
-    row_layout, row_rect, TextAreaState, ROW_SHADOW_COLOR_ARGB, ROW_SHADOW_OFFSET_UI,
+    row_layout, row_rect, trim_zone_to_row_bytes, RowSegment, TextAreaState, ROW_SHADOW_COLOR_ARGB,
+    ROW_SHADOW_OFFSET_UI,
 };
 use crate::render::frameui::{
     glyph_advance_e0224, shadow_offset_e0234_xy, shadow_quads_e0234,
@@ -98,15 +101,44 @@ pub fn emit_chat_area_rows(
         )
     };
     // 帧更新序（C-HIST2-5）：+0x224→行构建→+0x228→行解析（断行输入宽＝行框宽同式，
-    // 模型侧按矩形＋sbw 算出传入）→+0x220→滚到底/填行。
+    // 模型侧按矩形＋sbw 算出传入）→+0x220→滚到底/填行。事实⑫ 段承载（FUN_6f17fc20
+    // consumed 自行首起算——E-0334⑦ F9）：段＝行界延伸带（`glue::textarea::rows`
+    // 档头④1 定界——段 0 自缓存首字节起、续段＝本行首保留字符位→下行首保留字符位、
+    // 尾随空白裁；行尾色 token 随带归前段〔探针忠实〕、下行行首色码由 lead 前缀补显）；
+    // 成串体（|C 携色＋0x200 帽）在 parse_lines 内
+    // （[`crate::glue::textarea::stage_row_strings`]）。
     area.frame_update(Some(rect_ui), &mut |cache, wrap_width_ui| {
-        markup_row_sources(
+        let mut spans: Vec<(usize, usize, Option<u32>)> = Vec::new();
+        markup_walk(
             cache,
             ROW_FONT_FLAGS,
             ROW_BASE_COLOR,
             wrap_width_ui * sx,
             &mut advance_of,
-        )
+            &mut |row| {
+                spans.push((row.source.start, row.source.end, row.source.lead_color));
+            },
+        );
+        let mut segments: Vec<RowSegment> = Vec::with_capacity(spans.len());
+        for (i, &(start, _end, lead)) in spans.iter().enumerate() {
+            // 行界延伸带：段 0 自缓存首字节起（consumed 自行首起算——F9 口径）；
+            // 续段＝本行首保留字符位→下行首保留字符位；末段至缓存尾。带裁断＝
+            // [`RowSegment`]／[`crate::glue::textarea::trim_zone_to_row_bytes`]（最后
+            // 行断 token 截断＋尾随空白裁——行尾色 token 随带归本段〔探针忠实〕、
+            // 下行行首色码归下一段〔lead 前缀补显〕）。
+            let begin = if i == 0 { 0 } else { start };
+            let stop = if i + 1 < spans.len() {
+                spans[i + 1].0
+            } else {
+                cache.len()
+            };
+            let bytes = trim_zone_to_row_bytes(&cache[begin..stop]);
+            segments.push(RowSegment {
+                bytes: bytes.to_owned(),
+                lead,
+            });
+        }
+        segments
     });
     // 行几何（C-HIST2-1）：行数＝floor(内高÷步长)；行框宽＝((c3−c1)−sbw)−2×内缩−0.0165。
     let layout = row_layout(

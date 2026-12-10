@@ -1,14 +1,15 @@
 //! `CTextArea` 多行文本区（E-0325 增补三 CHATROOM-TEXTAREA-EV 消费刀，MENU-CHAT-HIST-W，
-//! 2026-12-09；屏 11 `CGameChatroom::slot55` 的 `ChatTextArea (+0x1fc)` 聊天历史宿主）。
+//! 2026-12-09；增补五事实⑫⑭ 行串成串体消费 CHATWRAP-EV，MENU-CHATWRAP-W，2026-12-10；
+//! 屏 11 `CGameChatroom::slot55` 的 `ChatTextArea (+0x1fc)` 聊天历史宿主）。
 //!
 //! ①定位：`CTextArea`（主虚表 `0x6f95c610`／内嵌子对象虚表 `+0xb4`→`0x6f95c724`，RTTI
 //! `CTextArea.cpp`）＝带行串 ring 与预建行框容器的多行文本区。原版链：FDF `TEXTAREA`
 //! 定义经 `apply[24]` 落运行期三槽与 `MaxLines` → 文本经追加器落**单一缓存串** `+0x230`
-//! （`旧 + "\n" + 新`）并置「待解析／待滚尾」→ 行解析体按文本宽断行、逐行 `strdup` 入
-//! ring（`MaxLines` 回绕覆写）→ 行构建体按行预算建行框（`CTextFrame`，不带字体、出字按
-//! 父链）并逐行锚定 `TOPLEFT(+Inset, −(Inset + i×步长))`。本模块落「ctor 终态＋apply[24]
-//! 位表＋MaxLines＋追加/清空＋行解析 ring＋几何纯核＋字体口径」；行预算除数槽与滚到底
-//! 行映射两处证据洞显式标 Pending（见④）。
+//! （`旧 + "\n" + 新`）并置「待解析／待滚尾」→ 行解析体按断行宽断行、行环成串体逐行
+//! 拼段（首段 strncpy／续行 `|C` 携色、`0x200` 暂存帽）入 ring（`MaxLines` 回绕覆写）
+//! → 行构建体按行预算建行框（`CTextFrame`，不带字体、出字按父链）并逐行锚定
+//! `TOPLEFT(+Inset, −(Inset + i×步长))`。本模块落「ctor 终态＋apply[24] 位表＋MaxLines
+//! ＋追加/清空＋行解析 ring＋行串成串体＋几何纯核＋字体口径」。
 //!
 //! ②证据锚：E-0325 增补三（`docs/evidence/e0325.md`；摘要
 //! `evidence/summaries/e0325e-chatroom-textarea.txt` 98/98 PASS、sha256 `8e597359…46a1`、
@@ -16,40 +17,48 @@
 //! `FUN_6f0b56e0`、apply[24] `FUN_6f094840`、定义写回 `FUN_6f08d350`、MaxLines
 //! `FUN_6f0b64d0`、追加 `FUN_6f0b5a40`、清空＋追加 `FUN_6f0b6500`（前站 `FUN_6f0b5b10`）、
 //! 行构建 `FUN_6f0b5c90`、行解析 `FUN_6f0b6520`、取矩形 `FUN_6f0bce10`、SetFont
-//! `FUN_6f09ce60`。查库交叉引用（不重证）：E-0236②（SetFont 体序＝
+//! `FUN_6f09ce60`；增补五（CHATWRAP-EV，摘要 `evidence/summaries/e0325g-chatwrap-ev.txt`
+//! 97/97 PASS、sha256 `bd94f5b6…0d783`）——事实⑫ 行环成串体（[`rows`]）＋事实⑭ resize
+//! 不触发重断行复核维持。查库交叉引用（不重证）：E-0236②（SetFont 体序＝
 //! [`crate::font::chain::set_font_plan`]）、E-0334 事实⑤／MENU-EV9 E2（父链分支 2 回算高＋
 //! 句柄创建期像素高量化）、E-0275④⑥（`FUN_6f0a9390`＝影色站）、E-0169／E-0331 C2′
-//! （`FUN_6f0bd7c0`＝SetHeight、`FUN_6f0bd960`＝SetWidth）。
+//! （`FUN_6f0bd7c0`＝SetHeight、`FUN_6f0bd960`＝SetWidth）、E-0168②（`FUN_6f0cef10`
+//! ＝末色探针）、E-0334⑦ F9（consumed 自串首起算含行首色 token）。
 //!
 //! ③机械转录：偏移、位门、缺省位型、几何算式（f32 同序）、ring 回绕门逐条按体级证据；
 //! 断行度量源与字体句柄解析由调用方显式注入（本模块零度量、零 MPQ 依赖）。
 //!
 //! ④未决（UNRESOLVED，本窗不猜）：
-//! 1. 行串成串体字节级细节（`FUN_6f0ceea0`／`FUN_6f120634`／`FUN_6f0cef10` 的组合；
-//!    增补三事实⑦ 与 E-0168② 对 `FUN_6f0cef10` 读法相抵）——行串由断行单源的源切片
-//!    承载，单行暂存上限 `0x200` 只登记只标记不截断。
+//! 1. ~~行串成串体字节级细节~~ **已由增补五事实⑫闭合**（消费注记三所登记勘误候选①
+//!    裁定＝`FUN_6f0cef10` 末色探针；`0x200` 截断语义落码）——沿留边界字节面见
+//!    [`rows`] 档头④1。
 //! 2. `ChatScrollBar` 的子帧（Backdrop／增减钮／滑块）施加与滑块定位体 `FUN_6f0ab550`
 //!    绘制面（增补三未决 5／增补四沿留 4）——SetPosition 只落钳制与位写。
 //! 3. 缺键路径：`[FontHeights]` 缺键读 0.0 后 `FUN_6f099ac0(name, 0, 0)` 的柄像素高未证
 //!    ——请求字号非正时字体槽保持未解（宿主显式拒绝，不编缺省）。
-//! 4. 窗口尺寸变化是否触发重断行未证（增补四沿留 5）——尺度 setter 只清 `+0x54`、不置
-//!    `+0x224/+0x228/+0x220` 三标（本模型不重解析）。
+//! 4. ~~窗口尺寸变化是否触发重断行未证~~ **事实⑭复核维持定谳**：三标写方全镜像普查
+//!    ＝CTextArea 带内仅行构建尾/行解析尾/滚到底入口/MaxLines 落地族/全局事件槽；
+//!    resize 环境写 `FUN_6f0cf660` 直调恰 2 均不在带内；尺度 setter 只清 `+0x54`
+//!    ⇒ 矩形重算走发射侧消费点拉取，行串不重解析。
 //!
 //! 增补三未决 1（行预算除数槽）／未决 6（滚到底行映射）／未决 3（`FUN_6f0bd630` 重算链）
 //! 已由 E-0325 增补四（CHAT-LAYOUT-EV2，R153）定谳闭合：除数＝内高、行框宽＝断行宽、
 //! 帧更新序与 `+0x21c`／`+0x22c` 谓词见 [`ScrollBarState`]／[`TextAreaState::frame_update`]
 //! ＋ [`layout`]。
 
-/// VA 锚／字段偏移／位门／ctor 与几何常量／apply[24] 位表。
+/// VA 锚／字段偏移／位门／ctor 与几何常量／apply[24] 位表／增补五行环锚。
 pub mod anchors;
 /// 行框几何纯核（增补四事实① 定谳形）。
 pub mod geometry;
 /// 行框布局面（增补四事实③ E-static 惰性定谳）。
 pub mod layout;
+/// 行串成串体（增补五事实⑫：首段 strncpy／续行 `|C` 携色／`0x200` 暂存帽／末色探针）。
+pub mod rows;
 
 pub use anchors::*;
 pub use geometry::*;
 pub use layout::*;
+pub use rows::*;
 
 use crate::font::chain::{
     resolve_font_height, set_font_plan, FontHandle, FontHeightSelection, FrameHeightFacet,
@@ -198,7 +207,9 @@ pub struct ParseTrace {
     pub lines: usize,
     /// 走 ring 覆写支的行数。
     pub wrapped: u32,
-    /// 超过单行暂存上限 [`LINE_TEMP_CAP_BYTES`] 的行数（只标记不截断）。
+    /// 被 `0x200` 暂存帽截断的行数（事实⑫ Storm!#501/#503 cap−1 截断语义落码——
+    /// 增补三「只标记不截断」沿留面翻面；引擎按字节、重建侧按字符边界，机械差异见
+    /// [`rows`] 档头）。
     pub over_cap_lines: usize,
 }
 
@@ -474,15 +485,19 @@ impl TextAreaState {
         self.append(s)
     }
 
-    /// `FUN_6f0b6520`（增补四事实⑦ 门序）：门＝矩形可取 ∧ `+0x230` 非空→过门即清
-    /// `+0x228`；**断行输入宽＝行框宽同式** `((c3−c1)−sbw)−2×内缩−0.0165`（契约
-    /// C-HIST2-3；`sbw`＝[`ScrollBarState::width_factor`]——契约 C-HIST2-2 施加宽因子）；
-    /// 尾：缓存指针清零、置 `+0x220=1`。`split`＝断行度量源（`(&str, 断行宽) → 行串`，
-    /// 宽为矩形入参同单位），由调用方注入。
+    /// `FUN_6f0b6520`（增补四事实⑦ 门序＋增补五事实⑫ 行环成串体）：门＝矩形可取 ∧
+    /// `+0x230` 非空→过门即清 `+0x228`；**断行输入宽＝行框宽同式**
+    /// `((c3−c1)−sbw)−2×内缩−0.0165`（契约 C-HIST2-3；`sbw`＝
+    /// [`ScrollBarState::width_factor`]——契约 C-HIST2-2 施加宽因子）；行环＝断行段
+    /// （`FUN_6f17fc20` 承载）经 [`stage_row_strings`] 拼行缓冲（首段 strncpy／续行
+    /// `|C` 携色、`0x200` 暂存帽、末色探针携色）后逐行入 ring（落槽＝strdup 全量，
+    /// 写位自增 ≥MaxLines 回绕）；尾：缓存指针清零、置 `+0x220=1`。`split`＝断行段源
+    /// （`(&str, 断行宽) → 行段序`〔[`RowSegment`]〕——行界延伸带定界与 lead 载体见
+    /// [`rows`] 档头④1；宽为矩形入参同单位），由调用方注入。
     pub fn parse_lines(
         &mut self,
         rect: Option<[f32; 4]>,
-        split: &mut dyn FnMut(&str, f32) -> Vec<String>,
+        split: &mut dyn FnMut(&str, f32) -> Vec<RowSegment>,
     ) -> ParseTrace {
         if rect.is_none() || self.cache_text.is_none() {
             return ParseTrace {
@@ -504,18 +519,21 @@ impl TextAreaState {
             self.inset,
         );
         let cache = self.cache_text.take().unwrap_or_default();
-        let lines = split(&cache, layout.row_width);
+        let segments = split(&cache, layout.row_width);
+        // 事实⑫ 行环成串体：拼段（首段 strncpy／续行 |C 前缀＋strncat，0x200 帽）→
+        // 末色探针携色（作用截断后缓冲）→ ring 落槽（strdup 全量）。
+        let staged = stage_row_strings(&segments);
         let mut trace = ParseTrace {
             outcome: ParseOutcome::Parsed,
-            lines: lines.len(),
+            lines: staged.len(),
             wrapped: 0,
             over_cap_lines: 0,
         };
-        for line in lines {
-            if line.len() > LINE_TEMP_CAP_BYTES {
+        for row in staged {
+            if row.truncated {
                 trace.over_cap_lines += 1;
             }
-            if self.push_line(line) {
+            if self.push_line(row.text) {
                 trace.wrapped += 1;
             }
         }
@@ -661,7 +679,7 @@ impl TextAreaState {
     pub fn frame_update(
         &mut self,
         rect: Option<[f32; 4]>,
-        split: &mut dyn FnMut(&str, f32) -> Vec<String>,
+        split: &mut dyn FnMut(&str, f32) -> Vec<RowSegment>,
     ) {
         if self.dirty_2 {
             self.layout_rows(rect);

@@ -230,5 +230,42 @@ pub const ROW_SHADOW_OFFSET_UI: [f32; 2] =
 /// 行框旗标字 OR 入的命中排除位（`[+0xc] |= [+0x10] | 2`）。
 pub const ROW_FLAGS_HIT_EXCLUDE: u32 = 0x2;
 
-/// 单行暂存上限 `0x200` 字节（`mov edi/ecx, 0x200` 两处；只登记只标记不截断）。
+/// 单行暂存上限 `0x200` 字节（`mov edi/ecx, 0x200` 两处；事实⑫ 截断语义落码见
+/// [`super::rows`]——Storm!#501/#503 cap−1 双通道钳）。
 pub const LINE_TEMP_CAP_BYTES: usize = 0x200;
+
+// ─────────────────────────
+// 四、增补五（CHATWRAP-EV）锚：断行包装与行串成串体
+// ─────────────────────────
+
+/// 断行 UI 域包装 `FUN_6f17fc20`（`ret 0x1c`，7 栈参；E-0334⑦ `FUN_6f17fa90/fb90` 同族
+/// 第三包装——arg1/arg2 经 `FUN_6f78a220` 入引擎域→[`WRAP_FORWARD_FN`]→出参经
+/// `FUN_6f78a2d0` 回 UI 域；行环调用形 `(柄, edx=当前行首, 高, 断行宽, &消费字节,
+/// &行宽域, &下行起点, 0, 0)`）。
+pub const WRAP_ENGINE_UI_FN: u32 = 0x6f17_fc20;
+/// 断行纯转发 `FUN_6f0cf0f0` → `FUN_6f0d6e10` 断点引擎（E-0111ri/E-0224④ 在档）。
+pub const WRAP_FORWARD_FN: u32 = 0x6f0c_f0f0;
+/// 续行携色前缀格式化 `FUN_6f0ceea0`（sprintf 行缓冲「|C%2.2x%2.2x%2.2x%2.2x」；守卫
+/// cap≥0xb）。
+pub const CARRY_PREFIX_FN: u32 = 0x6f0c_eea0;
+/// 携色前缀格式串 VA＝`"|C%2.2x%2.2x%2.2x%2.2x"`（大写 `|C` 形）。
+pub const CARRY_PREFIX_FMT_VA: u32 = 0x6f95_d510;
+/// `|c` 末色探针 `FUN_6f0cef10`（E-0168②：ECX=串、栈参=颜色出参、扫全串记最后未闭合
+/// `|c` 色、解析层 alpha 恒 0xff〔AA 解析器栈内即弃〕；E8 恰 1 caller＝行环站）。
+pub const LAST_COLOR_PROBE_FN: u32 = 0x6f0c_ef10;
+/// Storm!#501 截断拷贝 `FUN_6f120634`（stdcall 3 栈参 `(dst, src, cap)`——cap−1 截断）。
+pub const STORM_STRLCPY_FN: u32 = 0x6f12_0634;
+/// Storm!#503 截断拼接 `FUN_6f12063a`（同 [`STORM_STRLCPY_FN`] 形）。
+pub const STORM_STRLCAT_FN: u32 = 0x6f12_063a;
+/// Storm!#507 strdup `FUN_6f120688`（`(src, tag, 行号)` 调试分配形——增补三「行号
+/// 0x186」／e0319「(0xacf)」读法；环落槽全量拷贝无二次截断）。
+pub const STORM_STRDUP_FN: u32 = 0x6f12_0688;
+/// 行解析体 `FUN_6f0b6520` 带内站（E-0325 增补五 B 节逐站）：断行站／色前缀站／首段
+/// strncpy 站／末色探针站／ring 覆写 strncpy 站／strdup 非环支站／strdup 环支站。
+pub const ROW_LOOP_WRAP_SITE: u32 = 0x6f0b_6644;
+pub const ROW_LOOP_CARRY_SITE: u32 = 0x6f0b_6661;
+pub const ROW_LOOP_S501_FIRST_SITE: u32 = 0x6f0b_66ad;
+pub const ROW_LOOP_PROBE_SITE: u32 = 0x6f0b_66cd;
+pub const ROW_LOOP_S501_RING_SITE: u32 = 0x6f0b_6726;
+pub const ROW_LOOP_STRDUP_GROW_SITE: u32 = 0x6f0b_6769;
+pub const ROW_LOOP_STRDUP_OVERWRITE_SITE: u32 = 0x6f0b_67f0;
