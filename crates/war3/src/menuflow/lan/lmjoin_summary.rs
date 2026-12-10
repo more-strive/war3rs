@@ -72,7 +72,7 @@ pub fn sync_selection_summary(lj: &mut LanJoinState, now_ms: u32) -> bool {
 /// - `creator` 为空＝已清空（返回空串）。
 #[cfg_attr(not(feature = "fontraster"), allow(dead_code))]
 /// 旧形单轴包装（lib 面已走 `fit_game_creator_text_xy`；测试锚仍在用）。
-    #[allow(dead_code)]
+#[allow(dead_code)]
 pub(in crate::menuflow) fn fit_game_creator_text(
     tree: &FrameTree,
     creator: &str,
@@ -128,11 +128,7 @@ pub(in crate::menuflow) fn fit_game_creator_text_xy(
     };
     let value_w_ui = (value_rect_px[2] - value_rect_px[0]) / ui_scale.x;
     let advance = |ch: char| {
-        let base = if ch.is_ascii() {
-            font_h * 0.55
-        } else {
-            font_h
-        };
+        let base = if ch.is_ascii() { font_h * 0.55 } else { font_h };
         base * aspect
     };
     fit_text_ellipsis(

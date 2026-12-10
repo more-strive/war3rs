@@ -279,8 +279,8 @@ pub fn compute_teamsetup_layout_xy(
     let mut out = TeamSetupLayout::default();
     let is_custom = meta.is_some_and(|m| m.is_custom_forces);
     let row_h = (TEAMSETUP_ROW_HEIGHT_UI * ui_scale.y).max(16.0);
-    let hdr_h = ((CHATROOM_HEADER_FONT_HEIGHT_UI + TEAMSETUP_HEADER_HEIGHT_PAD_UI) * ui_scale.y)
-        .max(12.0);
+    let hdr_h =
+        ((CHATROOM_HEADER_FONT_HEIGHT_UI + TEAMSETUP_HEADER_HEIGHT_PAD_UI) * ui_scale.y).max(12.0);
 
     if !is_custom {
         // 标准自由分组：y = -0.0025f 起逐槽向下堆叠（屏幕像素系 y 向下为正）。
@@ -708,13 +708,7 @@ pub fn handle_teamsetup_press_xy(
     if let Some(popup) = ui.active_popup.take() {
         if point_in_rect(popup.menu_px, x, y) {
             if let Some(pick) = popup.item_pxs.iter().position(|r| point_in_rect(*r, x, y)) {
-                let mut_res = apply_popup_selection(
-                    slots,
-                    &popup,
-                    pick,
-                    is_host,
-                    my_pid,
-                );
+                let mut_res = apply_popup_selection(slots, &popup, pick, is_host, my_pid);
                 return Some((popup.slot_idx, mut_res));
             }
             return Some((popup.slot_idx, SlotMutation::VisualOnly));
@@ -731,7 +725,10 @@ pub fn handle_teamsetup_press_xy(
     }
     let template = ui.template.as_ref()?;
     let layout = compute_teamsetup_layout_xy(ts_px, ui_scale, slots, meta, &ui.strings);
-    let hit_row = layout.rows.iter().find(|r| point_in_rect(r.rect_px, x, y))?;
+    let hit_row = layout
+        .rows
+        .iter()
+        .find(|r| point_in_rect(r.rect_px, x, y))?;
     let slot_idx = hit_row.slot_idx;
     let rec = slots.get(slot_idx)?;
     let prep = prepare_slot_row(
@@ -755,7 +752,12 @@ pub fn handle_teamsetup_press_xy(
 
     // 5 组控件顺序检测：名称 / 种族 / 队伍 / 颜色 / 残障
     let controls: [(&str, PlayerSlotControl, SlotPopupKind, bool); 5] = [
-        ("NameMenu", PlayerSlotControl::Name, SlotPopupKind::Name, true),
+        (
+            "NameMenu",
+            PlayerSlotControl::Name,
+            SlotPopupKind::Name,
+            true,
+        ),
         (
             "RaceMenu",
             PlayerSlotControl::Race,
@@ -1103,7 +1105,8 @@ pub(in crate::menuflow) fn composite_teamsetup(
                 let key = format!("atlas://playerslot/r{}/page{k}", row.slot_idx);
                 cache.insert(key.clone(), payload);
                 list.textures.push(key);
-                list.texture_flags.push(crate::render::UI_TEXTURE_FLAGS_BASE);
+                list.texture_flags
+                    .push(crate::render::UI_TEXTURE_FLAGS_BASE);
             }
         }
         #[cfg(not(feature = "fontraster"))]
@@ -1139,8 +1142,8 @@ pub(in crate::menuflow) fn composite_teamsetup(
                     hdr.rect_px[2] + sh_dx,
                     hdr.rect_px[3] + sh_dy,
                 ];
-                list.quads.extend(
-                    crate::render::frameui::text_markup_quads_e0224_anchored(
+                list.quads
+                    .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
                         &hdr.text,
                         hdr_px_h as u16,
                         0,
@@ -1153,10 +1156,9 @@ pub(in crate::menuflow) fn composite_teamsetup(
                         MENU_Y_SCALE,
                         0.0,
                         &face_view,
-                    ),
-                );
-                list.quads.extend(
-                    crate::render::frameui::text_markup_quads_e0224_anchored(
+                    ));
+                list.quads
+                    .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
                         &hdr.text,
                         hdr_px_h as u16,
                         0,
@@ -1169,14 +1171,14 @@ pub(in crate::menuflow) fn composite_teamsetup(
                         MENU_Y_SCALE,
                         0.0,
                         &face_view,
-                    ),
-                );
+                    ));
             }
             for (k, payload) in provider.page_payloads().into_iter().enumerate() {
                 let key = format!("atlas://teamsetup/hdr/page{k}");
                 cache.insert(key.clone(), payload);
                 list.textures.push(key);
-                list.texture_flags.push(crate::render::UI_TEXTURE_FLAGS_BASE);
+                list.texture_flags
+                    .push(crate::render::UI_TEXTURE_FLAGS_BASE);
             }
             frame.append(&list, cache);
         }
@@ -1262,16 +1264,11 @@ pub(in crate::menuflow) fn composite_teamsetup(
                     provider = provider.with_cjk_cache(cjk);
                 }
                 let face_view = provider.editbox_face_view();
-                let item_px_h = crate::font::metrics::pixel_height_e0236(
-                    0.011 * ui_scale.y,
-                    MENU_Y_SCALE,
-                )
-                .max(10) as f32;
-                for (idx, (label, &ir)) in popup
-                    .labels
-                    .iter()
-                    .zip(popup.item_pxs.iter())
-                    .enumerate()
+                let item_px_h =
+                    crate::font::metrics::pixel_height_e0236(0.011 * ui_scale.y, MENU_Y_SCALE)
+                        .max(10) as f32;
+                for (idx, (label, &ir)) in
+                    popup.labels.iter().zip(popup.item_pxs.iter()).enumerate()
                 {
                     let hovered = popup.hover_idx == Some(idx);
                     let col = if hovered {
@@ -1281,8 +1278,8 @@ pub(in crate::menuflow) fn composite_teamsetup(
                     };
                     let txt_r = [ir[0] + 4.0, ir[1], ir[2] - 4.0, ir[3]];
                     let w = (txt_r[2] - txt_r[0]).max(1.0);
-                    list.quads.extend(
-                        crate::render::frameui::text_markup_quads_e0224_anchored(
+                    list.quads
+                        .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
                             label,
                             item_px_h as u16,
                             0,
@@ -1295,14 +1292,14 @@ pub(in crate::menuflow) fn composite_teamsetup(
                             MENU_Y_SCALE,
                             0.0,
                             &face_view,
-                        ),
-                    );
+                        ));
                 }
                 for (k, payload) in provider.page_payloads().into_iter().enumerate() {
                     let key = format!("atlas://teamsetup/popup/page{k}");
                     cache.insert(key.clone(), payload);
                     list.textures.push(key);
-                    list.texture_flags.push(crate::render::UI_TEXTURE_FLAGS_BASE);
+                    list.texture_flags
+                        .push(crate::render::UI_TEXTURE_FLAGS_BASE);
                 }
             }
         }
@@ -1318,7 +1315,8 @@ fn push_tex(list: &mut DrawList, path: &str) -> u32 {
     }
     let idx = list.textures.len() as u32;
     list.textures.push(path.to_string());
-    list.texture_flags.push(crate::render::UI_TEXTURE_FLAGS_BASE);
+    list.texture_flags
+        .push(crate::render::UI_TEXTURE_FLAGS_BASE);
     idx
 }
 
