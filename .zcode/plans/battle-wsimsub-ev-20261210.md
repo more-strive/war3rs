@@ -47,10 +47,19 @@
 - `docs/evidence/e0231.md` 增补（WSIM-EV）节＋本档
 - EVIDENCE.md E-0231 行增补 token（BLOBFILE，字数纪律）＋tr-battle.md 待取证行＋台账 R219 节
 
-## 验证结果（收刀时回填）
+## 验证结果（实际输出；全量未跑——多窗口令）
 
-（未收刀）
+- 探针自检 **a..i 全 PASS（0 fail）**：0 目标 sha256/1 基址/a TimerStart 站恰一/b TimerStart 宿主在集/c 订阅原语体形/d 0x6f0430d0 容器归属/e CBhPoProjectile 槽18 锚/f CPrBehavior purecall/g 族4 两体非空/h 门体重钉/i 五构造站恰 5＋名字串全抽。
+- 摘要 `evidence/summaries/e0231-wsimsub-ev-static.txt` **双跑同哈希** `c6dd16c8…b52ca`（521,872 B；探针 sha256 `63ca5921…f5c9f`）。
+- 索引增补列整格校验＝ **ALL PASS: 336 rows**（E-0231 增补列超 160 → TIMER-EV2/TIMER-W3 两 token 迁档后过）。
+- 零 crates/ 触碰＝零 cargo 动作；零 War3.exe 启动/attach；零运行期探针；零 REA job（spool 开工空、全程未投）。
 
-## 未决与沿留（收刀时回填）
+## 未决与沿留
 
-（未收刀）
+1. 族1 载体对象身份与写方（寄存器形写站——disp32 扫描不可达；FUN_6f02cf00 50 条内无 [+0x40] 直写）。
+2. CAgentTimer plain 族容器槽2 订阅体逐类（ability/buff 节点 callback 载体与落族归属）。
+3. CBhPoBehavior slot18 体 0x6f102770 与其 comp 创建链。
+4. `?$CSiDispatch@VCAgentTimer@@K@@` vtable 0x6f952360 完整槽表。
+5. 族4 巡检×E-0267 rect→空间写接缝。
+6. 0x6fbb82fc 寄存器形全谱。
+班十九/班二十族名映射勘误候选（族2=Relation main／族4=PrMaps Optimizer）归 E-0231 归属窗（本窗已在增补节登记；主字节为准）。
