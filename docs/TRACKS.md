@@ -50,7 +50,7 @@
 
 | 台账 | 文件 | 末节 | 覆盖轨道 | 一行现状 |
 |---|---|---|---|---|
-| 菜单还原对拍台账 | `menu-parity-ledger.md` | R169（2026-12-10）：MENU-INPUT-W 纯消费写码窗（E-0325 增补六消费＝屏 11 ChatScrollBar runtime 实时输入接线 W1–W4 全落：相位→slot3/重复泵/滚轮屏级路由/陈旧注释更正；键盘到达链未证不接线；新套件 menu_input_scrollbar_e0325 4/4） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
+| 菜单还原对拍台账 | `menu-parity-ledger.md` | R171（2026-12-10）：PKG-W 出包窗第十三班（自 HEAD `27964732` 重出 menu_preview 包发布主仓 dist＝新包 `8c3bf39d…` 10,813,952 B；R161–R169 菜单码九刀＋装载真链/FDF 对账/字体线随包；新旧包同机驱动读数并跑＝首帧/屏 9 逐位同、下拉展开产物级复验、装载真链行显形） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
 | 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R216（2026-12-10）：FHRES-W 纯消费注记窗（E-0313 增补 FHRES-EV 四契约消费＝E9c 病态输入/E12b 六 RNG 槽归属/E13b 条带提交体/E10b 44B 差报载荷；纯注释零行为改动） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
 | 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第58轮（2026-12-10）：SPLAT-STRIP-W 纯消费写码窗（E-0313 E13b×E13d 消费＝条带提交侧从缺席推进到提交骨架建模＋回调槽位/装配体两件，新套件 render_splat_strip_e0313 13/13） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
 | 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 16（2026-12-10）：AUDIO-W4 纯消费写码窗（E-0279 增补⑯②×⑪ 消费＝SplatKeys 注册表+SplatData 列映射勘正+SPL/FPT 臂音频切片落码，新套件 audio_splatkeys_e0279 10/10） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
