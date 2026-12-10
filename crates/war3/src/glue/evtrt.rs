@@ -221,6 +221,14 @@ pub enum ActionEvent {
     /// 网络事件投递落屏（E-0271①：FUN_6f2fda50→FUN_6f30ba60 入队→泵→
     /// 屏槽3；同步内联合成=网络泵异步性的模型承载——kind=事件结构 +0x14）。
     NetEventDelivered { screen: u8, case: u32, kind: u32 },
+    /// Campaign 场景装载分派（case `0x13` 到期、mode≠−1——E-0191 事实①
+    /// `FUN_6f2ce650` 非返回域三支；`mode`=+0x3d8 驻留值；逐支一条，Mission0
+    /// 落穿时同批两条）。进度写（bit60 置位/bit59 清/难度回写）与待接装载
+    /// 请求由消费层（[`crate::menuflow::campaign`]）按在库写序应用。
+    CampaignScenarioLoad {
+        mode: i32,
+        branch: CampaignScenarioBranch,
+    },
     /// 语义登记（cases 语义表只读消费——执行面未列/沿留的 case）。
     Recorded {
         screen: u8,
@@ -242,6 +250,98 @@ pub enum RegError {
 /// Campaign 延迟退场路（`FUN_6f2ee7a0` → tag `0x13`）显式叠加于媒体时长的秒偏移
 /// （E-0270 事实⑤ / E-0286 增补四：`FUN_6f7c0480((float)(fVar4 + 0.2), 0x13, this, 0)`）。
 pub const TIMER_TAG_013_EXTRA_SECS: f32 = 0.2;
+
+/// 屏 7 入场跟进布防站（`FUN_6f2e2690`——E-0149 事实④/E-0306：屏 7 入场
+/// slot30 `FUN_6f2e37c0` 尾调；`DAT_6fb69018` else 分支〔mode∉{−3,−1}〕写
+/// `glue+0x3d8=mode`+`FUN_6f2e5ca0`+arm tag 0x13）。
+pub const FN_CAMPAIGN_ENTRY_FOLLOWUP: u32 = 0x6f2e_2690;
+
+/// [`FN_CAMPAIGN_ENTRY_FOLLOWUP`] else 分支布防 tag 0x13 的固定延迟实参
+/// （E-0149 事实④ raw `FUN_6f7c0480(0x3a83126f, 0x13, …)`——`0x3a83126f` =
+/// f32 `0.001s`，即「下一拍」级延迟）。
+pub const CAMPAIGN_ENTRY_ARM_DELAY_SECS: f32 = 0.001;
+
+/// Campaign 场景装载支（case `0x13` 到期、mode≠−1——E-0191 事实①
+/// `FUN_6f2ce650` 三支；节读值/难度读数=显式输入快照载荷）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CampaignScenarioBranch {
+    /// OpenCinematic 支（门序 `FUN_6f2affd0(idx)!=0 ∧ FUN_6f215210(idx)==0`；
+    /// 节读→CModelCinematic 装载三连→bit60 置位〔消费侧〕——终局）。
+    OpenCinematic { path: Option<String> },
+    /// Mission0 自动启动支（bit59≠0；离场旗 `|=0xffff`→bit59 清→难度回写→
+    /// 任务装载；`load_ok=false`＝`FUN_6f2afa40` 返 0＝落穿背景支）。
+    Mission0 { path: Option<String>, load_ok: bool },
+    /// 3D 背景装配支（兜底；`background_idx=None`=idx<0 ShowScreen 域
+    /// 〔`FUN_6f215030`〕；`custom`=−3 自定义 w3f 域）。
+    Background {
+        background_idx: Option<usize>,
+        custom: bool,
+    },
+}
+
+/// Campaign 场景装载待决域快照（`glue+0x3d8` 非返回值驻留＋门读数显式输入
+/// ——E-0191 事实①/E-0322 事实①；由持有 [`crate::glue::campaign::
+/// CampaignProgress`]/`CampaignCatalog` 的消费层刷新）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CampaignScenarioPending {
+    /// `glue+0x3d8` 驻留 mode（−2=BackButton 任务视图支/−3=自定义战役/≥0=战役紧凑下标）。
+    pub mode: i32,
+    /// `FUN_6f2affd0(idx)`：该战役节配置了 OpenCinematic。
+    pub open_cine_present: bool,
+    /// `FUN_6f215210(idx)`：bit60 OpenCinematic 已播放。
+    pub open_cine_played: bool,
+    /// `FUN_6f214a00(idx)`：bit59 Mission0 自动启动。
+    pub mission0_autostart: bool,
+    /// `FUN_6f76dd60()`：自定义 `.w3f` 解析成功旗（仅 `mode==-3` 咨询）。
+    pub custom_w3f_parsed: bool,
+    /// `FUN_6f2afa40` 装载结局显式输入（后端缺席缺省 `true`=装载请求成立）。
+    pub mission_load_ok: bool,
+    /// 节读 `"OpenCinematic"` 值（装载三连载荷）。
+    pub open_cine_path: Option<String>,
+    /// 节读 `"Mission0"` 值（任务装载载荷）。
+    pub mission0_path: Option<String>,
+    /// DifficultySelect 读数（`FUN_6f2c09e0` 官方映射输入，缺省 0=NORMAL 域）。
+    pub difficulty_select_idx: usize,
+}
+
+impl CampaignScenarioPending {
+    /// E-0191 raw 门序判支（纯函数；空=`−3∧¬parsed` 装配跳过门）。
+    ///
+    /// raw 直译：①`mode∉{-3,-2}` 进双门域；②OpenCinematic 支命中即终局
+    /// （`goto END`，Mission0 门不再咨询）；③Mission0 支 `load_ok=false` 落穿
+    /// 背景支（`FUN_6f2afa40` 返 0 不跳转）；④其余直落背景支。
+    pub fn resolve_branches(&self) -> Vec<CampaignScenarioBranch> {
+        let gates_domain = self.mode != -3 && self.mode != -2;
+        if gates_domain && self.open_cine_present && !self.open_cine_played {
+            return vec![CampaignScenarioBranch::OpenCinematic {
+                path: self.open_cine_path.clone(),
+            }];
+        }
+        if gates_domain && self.mission0_autostart {
+            let mission = CampaignScenarioBranch::Mission0 {
+                path: self.mission0_path.clone(),
+                load_ok: self.mission_load_ok,
+            };
+            if self.mission_load_ok {
+                return vec![mission];
+            }
+            return vec![
+                mission,
+                CampaignScenarioBranch::Background {
+                    background_idx: (self.mode >= 0).then_some(self.mode as usize),
+                    custom: false,
+                },
+            ];
+        }
+        if self.mode == -3 && !self.custom_w3f_parsed {
+            return Vec::new();
+        }
+        vec![CampaignScenarioBranch::Background {
+            background_idx: (self.mode >= 0).then_some(self.mode as usize),
+            custom: self.mode == -3,
+        }]
+    }
+}
 
 /// 一枚已布防的 CEventTimer（E-0270②⑤：FUN_6f7c0480 写域 {+8 obj=回投目标,
 /// +0xc param4, +0x10 delay, +0x14 柄, +0x18 tag}；`0.0 < delay` 建柄，到期经
@@ -293,6 +393,12 @@ pub struct EventRuntime {
     /// E-0286b×E-0191 拆卸支门：case0x13 到期时 −1⇒拆卸+arm 0x15，否则
     /// 走战役场景装载路。bool 承载=「−1 返回态 vs 其余」两态门）。
     pub campaign_back_armed: bool,
+    /// Campaign 场景装载待决域（`glue+0x3d8` 非返回值驻留＋门读数显式输入
+    /// ——E-0191×E-0322×E-0149④；`None`=无已证写站语境（0x13 到期回落
+    /// 既有路由承载）。**域驻留语义**：到期不清（E-0191 raw 无 +0x3d8 写站），
+    /// 改写由写站（入场跟进 −2/≥0、BackButton −1/−2、自定义入场 −3）承载；
+    /// 与 [`Self::campaign_back_armed`]（定时器处置语义，拆卸支消费）有意不对称。
+    pub campaign_scenario_pending: Option<CampaignScenarioPending>,
     /// 已布防 CEventTimer 集（E-0270②⑤：FUN_6f7c0480 模型——{obj=屏, tag,
     /// armed_duration, deadline}；`pump_case_timers(now_secs)` 按 `deadline <= now` 到期回投）。
     pub case_timers: Vec<CaseTimer>,

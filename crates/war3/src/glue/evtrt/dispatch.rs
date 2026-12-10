@@ -167,7 +167,9 @@ impl EventRuntime {
     /// - case0x13（tag 到期）：`FUN_6f2ce650` 入口门 `+0x3d8`——**−1⇒拆卸支**
     ///   （FUN_6f2e9790+FUN_6f2e9640+四派生帧 vt+0xd0 隐+首帧 sprite 对+
     ///   arm tag 0x15+FUN_6f186d40(1)——形状级登记）；非 −1（战役场景装载
-    ///   Mission%d/OpenCinematic 支）=回落既有路由承载（不冒充装载）。
+    ///   OpenCinematic/Mission0/背景三支）=[`Self::dispatch_campaign_scenario_load`]
+    ///   （门读数=显式输入 [`EventRuntime::campaign_scenario_pending`]；
+    ///   无待决域语境=回落既有路由承载）。
     /// - tag0x15 到期→case0x15=FUN_6f2e4170 直切（目标公式
     ///   `(教程旗!=0)*2+4`——route 域 [`crate::glue::screenmgr::GlueMgr::
     ///   route_case`] 消费）。
@@ -208,10 +210,85 @@ impl EventRuntime {
                 });
             }
             0x13 => {
-                // 非返回路：战役场景装载（Mission%d/OpenCinematic）——回落路由。
-                self.route_extended_case(7, case);
+                // 非返回路（+0x3d8 驻留 mode≠−1）：E-0191 `FUN_6f2ce650` 已证
+                // 三支——门读数=显式输入 [Self::campaign_scenario_pending]；
+                // 无待决域语境=回落既有路由承载（形状级不冒充装载）。
+                self.dispatch_campaign_scenario_load(case);
             }
             _ => unreachable!("守卫臂只放行 0x00/0x13"),
+        }
+    }
+
+    /// Campaign 场景装载分派（case `0x13` 到期、mode≠−1——E-0191 事实①
+    /// `FUN_6f2ce650` 非返回域三支；C-CAMP013-1 契约）。
+    ///
+    /// 门序（raw 直译，[`CampaignScenarioPending::resolve_branches`]）：
+    /// - OpenCinematic 支（`mode∉{-3,-2}` ∧ 在节 ∧ bit60 未播）命中即终局
+    ///   （raw `goto END`，Mission0 门不再咨询）；
+    /// - Mission0 支（bit59）：离场旗全清 `mgr.leave_flag |= 0xffff`（raw
+    ///   `_DAT_6fb662e8 |= 0xffff`，先于 bit59 清——进度位清=消费侧写序）
+    ///   +装载请求（`load_ok=false`=raw `FUN_6f2afa40` 返 0 落穿背景支）；
+    /// - 背景装配支（兜底）：arm tag 0x14（raw `FUN_6f7c0480(媒体,0x14,…)`；
+    ///   `(7,0x14)` 媒体时长未登记→0.0→[`Self::arm_case_timer`] 停摆臂如实
+    ///   承载）；`−3∧¬custom_w3f_parsed`=装配跳过门（Recorded 登记）。
+    ///
+    /// 进度位/难度回写/背景选站/待接装载请求=消费侧写序
+    /// （[`crate::menuflow::campaign::apply_scenario_branches`]）。pending 不
+    /// 消费（+0x3d8 域驻留——E-0191 raw 无该域写站）。
+    fn dispatch_campaign_scenario_load(&mut self, case: u32) {
+        let Some(pending) = self.campaign_scenario_pending.clone() else {
+            // 无已证写站语境：回落既有路由承载（既有分工：evtrt 登记形状、
+            // screenmgr 路由——0x13 无路由执行行，落 Recorded 登记）。
+            self.route_extended_case(7, case);
+            return;
+        };
+        let branches = pending.resolve_branches();
+        if branches.is_empty() {
+            // 自定义 −3 解析失败门：整段背景装配跳过（raw if 门不满足→直落
+            // FUN_6f1bbd70 尾）。
+            self.log.push(ActionEvent::Recorded {
+                screen: 7,
+                case,
+                handler_va: cases::skirmish::campaign_back::MISSION_GATE,
+                note: "场景装载门（−3）：FUN_6f76dd60 解析失败=背景装配整段跳过（E-0191 raw）",
+            });
+            return;
+        }
+        for branch in branches {
+            match &branch {
+                CampaignScenarioBranch::Mission0 { load_ok, .. } => {
+                    // Mission0 支体首站（raw `_DAT_6fb662e8 |= 0xffff`——离场旗
+                    // 全清，先于 bit59 清/装载；LEAVE_FLAG_CASES 全清档）。
+                    self.mgr.leave_flag |= 0xffff;
+                    // 装载失败路尾（E-0147：弹窗 0x200＋|=0xffff＋FUN_6f2e2690
+                    // ——mode≥0 域走 else 分支再布防 tag 0x13 @0.001s）。
+                    if !*load_ok {
+                        self.arm_case_timer(
+                            7,
+                            0x13,
+                            FN_CAMPAIGN_ENTRY_FOLLOWUP,
+                            CAMPAIGN_ENTRY_ARM_DELAY_SECS,
+                            self.timer_clock_secs,
+                        );
+                    }
+                }
+                CampaignScenarioBranch::Background { .. } => {
+                    // 背景装配支尾 arm tag 0x14（媒体缺席=停摆臂；U5 沿留）。
+                    let media = self.timer_media_duration(7, 0x14);
+                    self.arm_case_timer(
+                        7,
+                        0x14,
+                        cases::skirmish::campaign_back::MISSION_GATE,
+                        media,
+                        self.timer_clock_secs,
+                    );
+                }
+                CampaignScenarioBranch::OpenCinematic { .. } => {}
+            }
+            self.log.push(ActionEvent::CampaignScenarioLoad {
+                mode: pending.mode,
+                branch,
+            });
         }
     }
 

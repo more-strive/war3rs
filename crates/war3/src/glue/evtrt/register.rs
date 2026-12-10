@@ -19,6 +19,7 @@ impl EventRuntime {
             options_profile_row_in_range: true,
             tab_seq: OptionsTabs::new(),
             campaign_back_armed: false,
+            campaign_scenario_pending: None,
             case_timers: Vec::new(),
             timer_clock_secs: 0.0,
             timer_media_durations: BTreeMap::new(),
