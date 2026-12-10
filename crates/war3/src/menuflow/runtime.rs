@@ -3481,7 +3481,73 @@ impl MenuRuntime {
                                             .unwrap_or_default(),
                                         _ => Vec::new(),
                                     };
+                                // E-0325 增补五事实⑬（MENU-CHAT-SCROLLBAR-W）：屏 11
+                                // `ChatScrollBar` 子件——绑定继承模板的背景/增钮/减钮/滑块四件
+                                // （名字/尺寸/纹理源全自生效 FDF 树）；背景几何＝`scroll_rect`
+                                // 宿主矩形、滑块＝`thumb_offset`＋垂直 BOTTOM 锚；显隐随
+                                // `+0x20c`（短历史隐藏＝零发射）。层序：`ChatTextArea` 子链
+                                // 头插序＝后建滚动条先画（先于行框文字；滚动条位于文本区右侧
+                                // 0.0165 带，与行框零重叠）。增/减钮运行期定位站未取证＝绑定
+                                // 不发射（`unplaced` 显式，缺口见 `glue::textarea::scrollbar`
+                                // 档头④）。
+                                let deferred_scrollbar: crate::render::DrawList = match cur {
+                                    11 => lan_chatroom
+                                        .as_ref()
+                                        .and_then(|chat| {
+                                            let ta = super::lan::find_rect_by_name(
+                                                &rt.mgr.arena,
+                                                &rects,
+                                                "ChatTextArea",
+                                            )?;
+                                            Some(super::lan::chat_area::emit_chat_scrollbar_parts(
+                                                &chat.chat_area,
+                                                &slot.tree,
+                                                ta,
+                                                ui_scale,
+                                            ))
+                                        })
+                                        .map(|e| e.list)
+                                        .unwrap_or_default(),
+                                    _ => crate::render::DrawList::default(),
+                                };
                                 slot.list.quads.extend(deferred_editbox_quads);
+                                if !deferred_scrollbar.textures.is_empty() {
+                                    // 背板/滑块 BLP 走统一链读＋mip0 解码（失败=1×1 透明
+                                    // ＋`TEXTURE-LOADING-MISS`，`load_cache_misses` 同源）。
+                                    load_cache_misses(
+                                        &mut slot.payload_cache,
+                                        &deferred_scrollbar.textures,
+                                        chain,
+                                        gamedir,
+                                    );
+                                    // 表内去重（走查侧 `texture_index` 同式）：同路径已在表
+                                    // 则复用其下标，避免同一 BLP 双槽。
+                                    let mut remap: Vec<u32> =
+                                        Vec::with_capacity(deferred_scrollbar.textures.len());
+                                    for (i, path) in deferred_scrollbar.textures.iter().enumerate()
+                                    {
+                                        match slot.list.textures.iter().position(|p| p == path) {
+                                            Some(hit) => remap.push(hit as u32),
+                                            None => {
+                                                slot.list.textures.push(path.clone());
+                                                slot.list.texture_flags.push(
+                                                    deferred_scrollbar
+                                                        .texture_flags
+                                                        .get(i)
+                                                        .copied()
+                                                        .unwrap_or(UI_TEXTURE_FLAGS_BASE),
+                                                );
+                                                remap.push((slot.list.textures.len() - 1) as u32);
+                                            }
+                                        }
+                                    }
+                                    slot.list.quads.extend(
+                                        deferred_scrollbar.quads.into_iter().map(|mut q| {
+                                            q.texture = remap[q.texture as usize];
+                                            q
+                                        }),
+                                    );
+                                }
                                 slot.list.quads.extend(deferred_textarea_quads);
                                 for (k, payload) in provider.page_payloads().into_iter().enumerate()
                                 {

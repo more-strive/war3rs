@@ -22,20 +22,29 @@
 //! 增补五定谳（CHATWRAP-EV，R158）：**窗口尺寸变化不触发重断行复核维持**（事实⑭
 //! 三标写方全镜像普查——尺度 setter 只清 `+0x54`，行串不重解析、几何走本发射的消费点
 //! 拉取）；行段原始字节承载（事实⑫ `FUN_6f17fc20` consumed 口径——段 0 自缓存首字节
-//! 起，见 `frame_update` 闭包注记）。沿留（UNPROVEN，本窗未闭）：`ChatScrollBar` 滑块
-//! 绘制面（增补四沿留 4）；行框旗标字/影站的 `CTextFrame` 对象面由发射参数承载。
+//! 起，见 `frame_update` 闭包注记）。
+//!
+//! 增补五事实⑬（MENU-CHAT-SCROLLBAR-W，2026-12-10）：`ChatScrollBar` 四件绑定与绘制面
+//! 由 [`emit_chat_scrollbar_parts`] 落码——背景/增钮/减钮/滑块全自生效 FDF 树读名字、
+//! 尺寸与纹理源（`ScrollBarParts::bind`）；背景几何＝`scroll_rect` 宿主矩形、滑块＝
+//! `thumb_offset`＋垂直 BOTTOM 锚。沿留（UNPROVEN，本窗未闭）：**增/减钮运行期定位站**
+//! （`FUN_6f0ab630`/`slot66` 布点）未取证——绑定但不发射，`unplaced` 显式返回；按钮
+//! 点击/滚轮/自动重复同归该缺口。
 
 use crate::fdf::layout::UiScale;
+use crate::fdf::tree::{FrameTree, Node};
 use crate::font::{markup_walk, MarkupAlign};
 use crate::glue::mapinfo::argb_to_rgba_f32;
 use crate::glue::textarea::{
-    row_layout, row_rect, trim_zone_to_row_bytes, RowSegment, TextAreaState, ROW_SHADOW_COLOR_ARGB,
-    ROW_SHADOW_OFFSET_UI,
+    row_layout, row_rect, scroll_rect, thumb_anchor_rect_ui, trim_zone_to_row_bytes, RowSegment,
+    ScrollBarPartKind, ScrollBarParts, TextAreaState, ROW_SHADOW_COLOR_ARGB, ROW_SHADOW_OFFSET_UI,
 };
 use crate::render::frameui::{
-    glyph_advance_e0224, shadow_offset_e0234_xy, shadow_quads_e0234,
-    text_markup_quads_e0224_anchored, DrawQuad, GlyphProvider, MarkupVAlign,
+    backdrop_border_pieces_xy, glyph_advance_e0224, node_frame_type, shadow_offset_e0234_xy,
+    shadow_quads_e0234, text_markup_quads_e0224_anchored, BackdropFace, DrawList, DrawQuad,
+    GlyphProvider, MarkupVAlign, DEFAULT_BACKDROP_CORNER_SIZE,
 };
+use crate::render::texture::{ui_texture_flags, UI_TEXTURE_FLAGS_BASE};
 
 /// 行帧主色（`CTextFrame` ctor 缺省 `0xFFFFFFFF`，E-0334 事实⑥）。
 pub const ROW_BASE_COLOR: [f32; 4] = [1.0; 4];
@@ -200,6 +209,229 @@ pub fn emit_chat_area_rows(
         ));
     }
     Ok(out)
+}
+
+// ─────────────────────────
+// 屏 11 `ChatScrollBar` 子件（E-0325 增补五事实⑬；C-SB-1..5）
+// ─────────────────────────
+
+/// 滚动条子件发射产物（`parts`/`visible`/矩形均为验收可读面）。
+#[derive(Debug, Clone, Default)]
+pub struct ChatScrollBarEmit {
+    /// 子件 quad（纹理索引＝`list.textures` 下标，调用方合并时需偏移）。
+    pub list: DrawList,
+    /// 生效 FDF 树绑定四件（背景/增/减/滑块）。
+    pub parts: ScrollBarParts,
+    /// `+0x20c` 子帧显示旗（短历史隐藏＝不发射）。
+    pub visible: bool,
+    /// `scroll_rect` 施加矩形（UI `{c0,c1,c2,c3}`）。
+    pub scroll_rect_ui: Option<[f32; 4]>,
+    /// 滑块已求值矩形（UI）。
+    pub thumb_rect_ui: Option<[f32; 4]>,
+    /// 已绑定但运行期位置未取证、未发射的件（增/减钮）。
+    pub unplaced: Vec<ScrollBarPartKind>,
+}
+
+/// 屏 11 `ChatTextArea` 已求值矩形（UI `{c0,c1,c2,c3}`；屏幕 y-down → y-up 翻转，
+/// 与 [`emit_chat_area_rows`] 同式）。
+fn ta_rect_ui(ta_px: [f32; 4], ui_scale: UiScale) -> [f32; 4] {
+    let (sx, sy) = (ui_scale.x, ui_scale.y);
+    [-ta_px[3] / sy, ta_px[0] / sx, -ta_px[1] / sy, ta_px[2] / sx]
+}
+
+/// UI 矩形 → 屏幕像素 `[x0,y0,x1,y1]`（顶行在上；与行框发射同轴）。
+fn ui_rect_to_px(r: [f32; 4], ui_scale: UiScale) -> [f32; 4] {
+    [
+        r[1] * ui_scale.x,
+        -r[2] * ui_scale.y,
+        r[3] * ui_scale.x,
+        -r[0] * ui_scale.y,
+    ]
+}
+
+fn valid_px(r: [f32; 4]) -> bool {
+    r[2] > r[0] && r[3] > r[1]
+}
+
+/// 四边内缩（`insets=[左,上,右,下]` 像素；`BackdropFace::insets_px_xy` 序）。
+fn inset_px(r: [f32; 4], insets: [f32; 4]) -> [f32; 4] {
+    [
+        r[0] + insets[0],
+        r[1] + insets[1],
+        r[2] - insets[2],
+        r[3] - insets[3],
+    ]
+}
+
+/// 纹理去重入表（与走查侧 `texture_index` 同形：路径即键、首见写 flags）。
+fn push_texture(list: &mut DrawList, path: &str, flags: u8) -> u32 {
+    if let Some(i) = list.textures.iter().position(|p| p == path) {
+        return i as u32;
+    }
+    list.textures.push(path.to_owned());
+    list.texture_flags.push(flags);
+    (list.textures.len() - 1) as u32
+}
+
+/// 背板发射（E-0223④：背景片→九宫八片；几何取宿主滚动条矩形）。
+///
+/// `ControlBackdrop` 绑定面几何恒取宿主帧矩形（E-0223④⑥）；背景片＝
+/// `BackdropBackgroundInsets` 内缩、`BackdropTileBackground` 置位时 UV 平铺
+/// （帧宽/尺寸×帧高/尺寸）；边框九宫按 EdgeFile/分文件两模式。
+/// 屏 11 背板语料无 `DecorateFileNames`，皮肤键展开不在本刀（chat_area 无 skin
+/// resolver）——若语料改带该旗标需回取证窗（登记沿留）。
+fn emit_scrollbar_backdrop(list: &mut DrawList, node: &Node, frame_px: [f32; 4], scale: UiScale) {
+    let face = BackdropFace::of(node);
+    let corner_val = face
+        .corner_size
+        .map(|v| v as f32)
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(DEFAULT_BACKDROP_CORNER_SIZE);
+    let (sx, sy) = (corner_val * scale.x, corner_val * scale.y);
+    if !(sx.is_finite() && sy.is_finite() && sx > 0.0 && sy > 0.0) {
+        return;
+    }
+    let bg_tile_val = face
+        .background_size
+        .map(|v| v as f32)
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(corner_val);
+    let (tile_x, tile_y) = (bg_tile_val * scale.x, bg_tile_val * scale.y);
+    if let Some(path) = crate::render::frameui::backdrop_background(node) {
+        let dst = inset_px(frame_px, face.insets_px_xy(scale));
+        if valid_px(dst) {
+            let uv = match face.tile {
+                true if tile_x > 0.0 && tile_y > 0.0 => [
+                    0.0,
+                    0.0,
+                    (frame_px[2] - frame_px[0]) / tile_x,
+                    (frame_px[3] - frame_px[1]) / tile_y,
+                ],
+                _ if face.mirrored => [1.0, 0.0, 0.0, 1.0],
+                _ => [0.0, 0.0, 1.0, 1.0],
+            };
+            let idx = push_texture(list, path, ui_texture_flags(face.tile));
+            list.quads.push(DrawQuad {
+                dst,
+                uv,
+                uv_corners: None,
+                texture: idx,
+                color: [1.0; 4], // 直发轨恒白（E-0223②）
+                frame_alpha: 1.0,
+                z: None,
+            });
+        }
+    }
+    let Some(edge_file_mode) = face.border_mode() else {
+        return;
+    };
+    for spec in backdrop_border_pieces_xy(frame_px, sx, sy, edge_file_mode, face.half_sides) {
+        if !face.piece_enabled(spec.piece) {
+            continue;
+        }
+        let path = if edge_file_mode {
+            face.edge_file.as_deref()
+        } else {
+            face.split_file_path(spec.piece)
+        };
+        let Some(path) = path else { continue };
+        if !valid_px(spec.dst) {
+            continue;
+        }
+        let idx = push_texture(list, path, ui_texture_flags(true));
+        list.quads.push(DrawQuad {
+            dst: spec.dst,
+            uv: spec.uv,
+            uv_corners: spec.uv_corners,
+            texture: idx,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        });
+    }
+}
+
+/// 屏 11 `ChatScrollBar` 子件发射（C-SB-1..5）：
+///
+/// - **C-SB-1 绑定**：`area.scroll_child_name`（apply[24] 绑定趟产物）→生效 FDF 树
+///   同名 `SCROLLBAR` 节点→[`ScrollBarParts::bind`] 四件（名字/尺寸/纹理源全自真档）；
+/// - **C-SB-2 矩形**：`scroll_rect` 施加（`SetHeight(内高)`＋`TOPRIGHT←文本区
+///   TOPRIGHT(−Inset,−Inset)`、宽＝施加宽因子 0.0165）；背景几何＝宿主滚动条矩形；
+/// - **C-SB-3 滑块**：`thumb_offset`（`vt[69]` 公式单源）＋垂直 `BOTTOM` 锚
+///   （`thumb_anchor_rect_ui`）；0.01×0.01 自 FDF 读；
+/// - **C-SB-4 显隐**：`+0x20c` 隐藏（短历史）＝零发射；显示（溢出）＝背景＋滑块；
+/// - **C-SB-5 未定位件**：增/减钮定位站未取证 → `unplaced` 显式返回、不发射。
+pub fn emit_chat_scrollbar_parts(
+    area: &TextAreaState,
+    tree: &FrameTree,
+    ta_px: [f32; 4],
+    ui_scale: UiScale,
+) -> ChatScrollBarEmit {
+    let mut out = ChatScrollBarEmit {
+        visible: area.scrollbar.visible,
+        ..Default::default()
+    };
+    let rect_ui = ta_rect_ui(ta_px, ui_scale);
+    let layout = row_layout(
+        rect_ui,
+        area.scrollbar.width_factor,
+        area.line_height,
+        area.line_gap,
+        area.inset,
+    );
+    let scroll_ui = scroll_rect(
+        rect_ui,
+        area.inset,
+        layout.inner_height,
+        area.scrollbar.width_factor,
+    );
+    out.scroll_rect_ui = Some(scroll_ui);
+    let Some(name) = area.scroll_child_name.as_deref() else {
+        return out;
+    };
+    let Some(node) = tree
+        .named(name)
+        .find(|n| node_frame_type(n) == Some("SCROLLBAR"))
+    else {
+        return out;
+    };
+    out.parts = ScrollBarParts::bind(tree, node);
+    out.unplaced = out.parts.unplaced_buttons();
+    if !area.scrollbar.visible {
+        return out; // 短历史：`+0x20c` 子帧隐藏（`vt+0xd0`），子件零发射
+    }
+    if let Some(part) = &out.parts.backdrop {
+        if let Some(n) = tree.node(part.node) {
+            emit_scrollbar_backdrop(
+                &mut out.list,
+                n,
+                ui_rect_to_px(scroll_ui, ui_scale),
+                ui_scale,
+            );
+        }
+    }
+    if let Some(part) = &out.parts.thumb {
+        let (w, h) = (part.width.unwrap_or(0.0), part.height.unwrap_or(0.0));
+        if w > 0.0 && h > 0.0 {
+            let offset = area.scrollbar.thumb_offset(layout.inner_height, h);
+            let r = thumb_anchor_rect_ui(scroll_ui, w, h, offset);
+            out.thumb_rect_ui = Some(r);
+            if let Some(path) = part.background.as_deref() {
+                let dst = ui_rect_to_px(r, ui_scale);
+                let idx = push_texture(&mut out.list, path, UI_TEXTURE_FLAGS_BASE);
+                out.list.quads.push(DrawQuad {
+                    dst,
+                    uv: [0.0, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture: idx,
+                    color: [1.0; 4],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

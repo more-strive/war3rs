@@ -32,8 +32,11 @@
 //! 1. ~~行串成串体字节级细节~~ **已由增补五事实⑫闭合**（消费注记三所登记勘误候选①
 //!    裁定＝`FUN_6f0cef10` 末色探针；`0x200` 截断语义落码）——沿留边界字节面见
 //!    [`rows`] 档头④1。
-//! 2. `ChatScrollBar` 的子帧（Backdrop／增减钮／滑块）施加与滑块定位体 `FUN_6f0ab550`
-//!    绘制面（增补三未决 5／增补四沿留 4）——SetPosition 只落钳制与位写。
+//! 2. `ChatScrollBar` 子件**绑定与滑块绘制面已由增补五事实⑬闭**（[`scrollbar`]：
+//!    背景背板/增钮/减钮/滑块四件绑定＋slot66 垂直 BOTTOM 锚＋`0x40100064`→`+0x220`
+//!    重填行）；**增/减钮运行期定位站**（`FUN_6f0ab630`/`slot66` 布点）仍缺（显式
+//!    [`scrollbar::ScrollBarParts::unplaced_buttons`]，不猜位置）；按钮点击/滚轮/
+//!    自动重复同归该缺口。
 //! 3. 缺键路径：`[FontHeights]` 缺键读 0.0 后 `FUN_6f099ac0(name, 0, 0)` 的柄像素高未证
 //!    ——请求字号非正时字体槽保持未解（宿主显式拒绝，不编缺省）。
 //! 4. ~~窗口尺寸变化是否触发重断行未证~~ **事实⑭复核维持定谳**：三标写方全镜像普查
@@ -54,11 +57,14 @@ pub mod geometry;
 pub mod layout;
 /// 行串成串体（增补五事实⑫：首段 strncpy／续行 `|C` 携色／`0x200` 暂存帽／末色探针）。
 pub mod rows;
+/// 滚动条子件绑定与滑块锚（增补五事实⑬：`ChatScrollBar` 四件＋slot66 BOTTOM 锚）。
+pub mod scrollbar;
 
 pub use anchors::*;
 pub use geometry::*;
 pub use layout::*;
 pub use rows::*;
+pub use scrollbar::*;
 
 use crate::font::chain::{
     resolve_font_height, set_font_plan, FontHandle, FontHeightSelection, FrameHeightFacet,
@@ -251,6 +257,12 @@ impl ScrollBarState {
             visible: false,
             width_factor: SCROLLBAR_WIDTH_CTOR,
         }
+    }
+
+    /// `vt[69]`（`FUN_6f0ab140`）滑块偏移 `(滑条长−滑块长)×t`（E-0315③ 公式；
+    /// 与 [`crate::glue::widgets::SliderState::thumb_offset`] 单源同式）。
+    pub fn thumb_offset(&self, slider_len: f32, thumb_len: f32) -> f32 {
+        scrollbar::thumb_offset_ui(self, slider_len, thumb_len)
     }
 }
 
@@ -591,15 +603,32 @@ impl TextAreaState {
     }
 
     /// `FUN_6f0ab3b0(滚动条, 值, 通知)` SetPosition：钳 `[下限 +0x1ec, 上限 +0x1f0]`
-    /// 写位 `+0x1f4`；`notify`＝通知非零（`vt+0x108` 滑块定位与 `FUN_6f0ab060` 的绘制
-    /// 面沿留——档头未决 2，模型落审计日志）。
+    /// 写位 `+0x1f4`→`vt+0x108`（`slot66 FUN_6f0ab550` 滑块重排）；通知非零再经
+    /// `FUN_6f0ab060` 发 `0x40100064` → `FUN_6f0b6000` 置 `+0x220=1`（重填行标，
+    /// 一次；由下一次帧更新消耗）。增补五事实⑬ 定谳。
     pub fn set_scroll_position(&mut self, value: f32, notify: bool) {
         let clamped = value.max(self.scrollbar.lower).min(self.scrollbar.upper);
         self.scrollbar.pos = clamped;
         if notify {
             self.log
                 .push(format!("SB-SETPOSITION pos={clamped} notify=1"));
+            self.on_global_event(SCROLL_CHILD_EVENT);
         }
+    }
+
+    /// `CTextArea` 全局事件槽 `FUN_6f0b6000`（thiscall；增补五事实⑬）：事件 id＝
+    /// `0x40100064`（值变更）→ `+0x220=1` 并返真。其余 id 返假——ctor 第二注册原语
+    /// `FUN_6f0bf290(0,this,1)` 绑的是 `0x4009006b`（GameListDelete），不是本槽；
+    /// `[事件+0x2c]<0` 的 `FUN_6f0b6430` 次级臂未转录（沿留）。
+    pub fn on_global_event(&mut self, event_id: u32) -> bool {
+        if event_id != SCROLL_CHILD_EVENT {
+            return false;
+        }
+        self.dirty = true;
+        self.log.push(format!(
+            "CTEXTAREA-GLOBAL-EVENT id=0x{event_id:08x} +0x220=1 refill"
+        ));
+        true
     }
 
     /// 检视/构造面：直写 `+0x22c`（原版为可写内存；追加器置 1、滚到底/填行两支清）。

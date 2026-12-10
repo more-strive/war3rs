@@ -269,3 +269,44 @@ pub const ROW_LOOP_PROBE_SITE: u32 = 0x6f0b_66cd;
 pub const ROW_LOOP_S501_RING_SITE: u32 = 0x6f0b_6726;
 pub const ROW_LOOP_STRDUP_GROW_SITE: u32 = 0x6f0b_6769;
 pub const ROW_LOOP_STRDUP_OVERWRITE_SITE: u32 = 0x6f0b_67f0;
+
+// ─────────────────────────
+// 五、增补五（事实⑬）滚动条子件与通知锚
+// ─────────────────────────
+
+/// `CScrollBar` ctor `FUN_6f0ab630`（E-0052/E-0169 类身份；内嵌 `+0x20c` 子帧）。
+pub const SCROLLBAR_CTOR_FN: u32 = 0x6f0a_b630;
+/// ctor 尾值事件注册 `FUN_6f0ab340(0x40100064, this, 1)`（旗≠0→观察者
+/// `vt+8(0x40100064, a1, a2)`）。
+pub const SCROLL_VALUE_REGISTER_FN: u32 = 0x6f0a_b340;
+/// ctor 尾第二注册 `FUN_6f0bf290(0, this, 1)`——绑定 **`0x4009006b`**（GameListDelete；
+/// 旗==0 走 `FUN_6f056e00` 注销）。增补三事实③括注勘误：此站不是 `0x40100064`。
+pub const SCROLL_GAMELIST_REGISTER_FN: u32 = 0x6f0b_f290;
+/// GameListDelete 事件号（`0x4009006b`；非滚动通知，增补五勘误二）。
+pub const SCROLL_GAMELIST_EVENT: u32 = 0x4009_006b;
+/// 值变更发射 `FUN_6f0ab060(滑条, 值)`：写全局事件对象 `0x6fb66388`
+/// `{+8=0x40100064, +0x10=值 f32@0x6fb66398}` → 尾跳滑条 `vt+0x10`。
+pub const SCROLL_VALUE_EMIT_FN: u32 = 0x6f0a_b060;
+/// `CTextArea` 全局事件槽 `FUN_6f0b6000`（thiscall）：`[事件+8]==0x40100064` →
+/// `[this+0x220]=1`（重填行标）→ ret 1；`[事件+0x2c]<0` → `FUN_6f0b6430` 次级臂。
+pub const TEXTAREA_GLOBAL_EVENT_FN: u32 = 0x6f0b_6000;
+/// `slot66` 拇指重排 `FUN_6f0ab550`：`vt+0x114`（`slot69 FUN_6f0ab140` 位算）→
+/// 拇指清锚 `FUN_6f0bcb50` → SetPoint 左/底轴门（`[+0x1e4]`）→ 基座 `FUN_6f0bf4f0`。
+pub const SCROLL_THUMB_RELAYOUT_FN: u32 = 0x6f0a_b550;
+/// `vt[69]` 拇指偏移位算体 `FUN_6f0ab140`（E-0315③ 公式）。
+pub const SCROLL_THUMB_OFFSET_FN: u32 = 0x6f0a_b140;
+/// 垂直布局拇指锚（`BOTTOM=7←滑条 BOTTOM`，`+0x1e4=1` 轴门）。
+pub const THUMB_ANCHOR_BOTTOM: u32 = 7;
+/// 水平布局拇指锚（`LEFT=3←滑条 LEFT`，`+0x1e4=0`）。
+pub const THUMB_ANCHOR_LEFT: u32 = 3;
+/// 滚动条子件属性名（SCROLLBAR 定义族：E-0069 0x1b1/0x1b3/0x1cb＋CONTROL 0x145）。
+pub const ATTR_CONTROL_BACKDROP: &str = "ControlBackdrop";
+pub const ATTR_SCROLLBAR_INC_FRAME: &str = "ScrollBarIncButtonFrame";
+pub const ATTR_SCROLLBAR_DEC_FRAME: &str = "ScrollBarDecButtonFrame";
+pub const ATTR_SLIDER_THUMB_FRAME: &str = "SliderThumbButtonFrame";
+/// `SliderLayoutVertical`（SCROLLBAR 布局旗标；模板原文在档）。
+pub const ATTR_SLIDER_LAYOUT_VERTICAL: &str = "SliderLayoutVertical";
+/// `BackdropBackground` 属性名（BACKDROP 帧纹理来源）。
+pub const ATTR_BACKDROP_BACKGROUND: &str = "BackdropBackground";
+/// `BackdropEdgeFile` 属性名（BACKDROP 九宫边文件）。
+pub const ATTR_BACKDROP_EDGE_FILE: &str = "BackdropEdgeFile";
