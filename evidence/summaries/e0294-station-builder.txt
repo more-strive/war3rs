@@ -1,0 +1,318 @@
+[PASS] Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+================================================================================================
+E-0294 增补（FONT-EV2 2026-12-10）建站方定谳（FUN_6f2c2790 站记录填充＋FUN_6f2e67f0 站文本帧建帧＋候选 B 撤销）探针摘要
+对象: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+================================================================================================
+
+## 面① 候选 B 伪边界定谳（0x6f2b7160 非函数入口）
+[PASS] 0x6f2b715f = test eax,eax（0x6f2b7160 = 0xc0 为其第 2 字节＝指令内部） @0x6f2b715f = 85c0
+[PASS] 0x6f2b7161 = je +0x13 @0x6f2b7161 = 7413
+[PASS] 0x6f2b7167 = call [eax+0xd0]（尾函数 vt+0xd0 隐站） @0x6f2b7167 = ff90d0000000
+[PASS] 0x6f2b7173 = ret 8（尾函数第二出口） @0x6f2b7173 = c20800
+[PASS] 0x6f2b717c..0x6f2b7180 = CC 填充（候选 B 地址 0x6f2b7160 在填充带之前＝体中点） @0x6f2b717c = cccccccc
+[PASS] FUN_6f2b7180 序言 = push esi; mov esi,ecx（非 55 8b ec 形——FONT-EV CC 普查漏检根因） @0x6f2b7180 = 568bf1
+[PASS] FUN_6f2b7180 体界 [0x6f2b7180,0x6f2b740c) len=652（实测 end=0x6f2b740c）
+[PASS] FUN_6f2b7180 E8 caller = 0（虚表/函数指针可达）
+[PASS] FUN_6f2b7180 .text dword 引用 = 0
+
+## 面② FUN_6f2b7180 ＝游戏创建屏控件按名绑定初始化体（与 CScoreScreen 站带无关）
+体长 652 B；FUN_6f09ef40（按名查）×15 站名串全列：
+[PASS] mov ecx,0x6f97cf0c（查名 'LockTeamsLabel'） @0x6f2b7185 = b90ccf976f
+[PASS] 名串 0x6f97cf0c = 'LockTeamsLabel'
+[PASS] mov ecx,0x6f97cf1c（查名 'TeamsTogetherLabel'） @0x6f2b719f = b91ccf976f
+[PASS] 名串 0x6f97cf1c = 'TeamsTogetherLabel'
+[PASS] mov ecx,0x6f97cf30（查名 'AdvSharedControlLabel'） @0x6f2b71b1 = b930cf976f
+[PASS] 名串 0x6f97cf30 = 'AdvSharedControlLabel'
+[PASS] mov ecx,0x6f97cf48（查名 'RandomRacesLabel'） @0x6f2b71c3 = b948cf976f
+[PASS] 名串 0x6f97cf48 = 'RandomRacesLabel'
+[PASS] mov ecx,0x6f97cf5c（查名 'RandomHeroLabel'） @0x6f2b71d5 = b95ccf976f
+[PASS] 名串 0x6f97cf5c = 'RandomHeroLabel'
+[PASS] mov ecx,0x6f97cf6c（查名 'ObserversLabel'） @0x6f2b71e7 = b96ccf976f
+[PASS] 名串 0x6f97cf6c = 'ObserversLabel'
+[PASS] mov ecx,0x6f97cf7c（查名 'MapVisibilityLabel'） @0x6f2b71f9 = b97ccf976f
+[PASS] 名串 0x6f97cf7c = 'MapVisibilityLabel'
+[PASS] mov ecx,0x6f97cf90（查名 'LockTeamsCheckBox'） @0x6f2b7261 = b990cf976f
+[PASS] 名串 0x6f97cf90 = 'LockTeamsCheckBox'
+[PASS] mov ecx,0x6f97cfa4（查名 'TeamsTogetherCheckBox'） @0x6f2b7273 = b9a4cf976f
+[PASS] 名串 0x6f97cfa4 = 'TeamsTogetherCheckBox'
+[PASS] mov ecx,0x6f97cfbc（查名 'AdvSharedControlCheckBox'） @0x6f2b7285 = b9bccf976f
+[PASS] 名串 0x6f97cfbc = 'AdvSharedControlCheckBox'
+[PASS] mov ecx,0x6f97cfd8（查名 'RandomRacesCheckBox'） @0x6f2b7297 = b9d8cf976f
+[PASS] 名串 0x6f97cfd8 = 'RandomRacesCheckBox'
+[PASS] mov ecx,0x6f97cfec（查名 'RandomHeroCheckBox'） @0x6f2b72a9 = b9eccf976f
+[PASS] 名串 0x6f97cfec = 'RandomHeroCheckBox'
+[PASS] mov ecx,0x6f97d000（查名 'ObserversMenu'） @0x6f2b72bb = b900d0976f
+[PASS] 名串 0x6f97d000 = 'ObserversMenu'
+[PASS] mov ecx,0x6f97d010（查名 'MapVisibilityMenu'） @0x6f2b72cd = b910d0976f
+[PASS] 名串 0x6f97d010 = 'MapVisibilityMenu'
+
+[PASS] 'LockTeamsLabel' 帧指针 → [esi+0x168] @0x6f2b7199: mov [esi + 0x168]
+[PASS] 'TeamsTogetherLabel' 帧指针 → [esi+0x16c] @0x6f2b71ab: mov [esi + 0x16c]
+[PASS] 'AdvSharedControlLabel' 帧指针 → [esi+0x170] @0x6f2b71bd: mov [esi + 0x170]
+[PASS] 'RandomRacesLabel' 帧指针 → [esi+0x174] @0x6f2b71cf: mov [esi + 0x174]
+[PASS] 'RandomHeroLabel' 帧指针 → [esi+0x178] @0x6f2b71e1: mov [esi + 0x178]
+[PASS] 'ObserversLabel' 帧指针 → [esi+0x17c] @0x6f2b71f3: mov [esi + 0x17c]
+[PASS] 'MapVisibilityLabel' 帧指针 → [esi+0x180] @0x6f2b720a: mov [esi + 0x180]
+[PASS] 'LockTeamsCheckBox' 帧指针 → [esi+0x184] @0x6f2b726d: mov [esi + 0x184]
+[PASS] 'TeamsTogetherCheckBox' 帧指针 → [esi+0x188] @0x6f2b727f: mov [esi + 0x188]
+[PASS] 'AdvSharedControlCheckBox' 帧指针 → [esi+0x18c] @0x6f2b7291: mov [esi + 0x18c]
+[PASS] 'RandomRacesCheckBox' 帧指针 → [esi+0x190] @0x6f2b72a3: mov [esi + 0x190]
+[PASS] 'RandomHeroCheckBox' 帧指针 → [esi+0x194] @0x6f2b72b5: mov [esi + 0x194]
+[PASS] 'ObserversMenu' 帧指针 → [esi+0x198] @0x6f2b72c7: mov [esi + 0x198]
+[PASS] 'MapVisibilityMenu' 帧指针 → [esi+0x19c] @0x6f2b72dd: mov [esi + 0x19c]
+[PASS] FUN_6f09ef40 按名查（首站） @0x6f2b7192: call 0x6f09ef40
+[PASS] FUN_6f0be300(0x80) 域B 置位（11 站首站——5 CheckBox＋2 Menu 各自身/+0x1e8/+0x1e4） @0x6f2b7339: call 0x6f0be300
+[PASS] push 0x80（域B 位） @0x6f2b7334 = 6880000000
+[PASS] ObserversMenu+0x1e8 子帧域B 置位站 @0x6f2b739f: call 0x6f0be300
+[PASS] MapVisibilityMenu 自身域B 置位站 @0x6f2b73c5: call 0x6f0be300
+[PASS] 尾调 FUN_6f2e5de0（绑定后装配） @0x6f2b73f8: call 0x6f2e5de0
+[PASS] 成功路 ret 8（eax=1 @0x6f2b73fd） @0x6f2b7403 = c20800
+[PASS] 失败路 ret 8（xor eax,eax @0x6f2b7406——任一名 miss 即 0） @0x6f2b7409 = c20800
+
+## 面③ FUN_6f2e67f0 ＝站文本帧惰性建帧体（候选 A 定谳；len=2016 修正）
+真体界 [0x6f2e67f0,0x6f2e6fd0) len=2016（ret 0x1c @0x6f2e6fcd；次函数 FUN_6f2e6fd0 无 CC 填充紧随——
+CC 锚 overrun 教训：e0215-anchors len=2016 对合；e0294-station-band 记 0x1dc 分配×2 勘正为×3，行号 0x5f6/0x638/0x678）
+[PASS] FUN_6f2e67f0 尾 ret 0x1c（七栈参） @0x6f2e6fcd = c21c00
+[PASS] 0x6f2e6fd0 = 次函数 FUN_6f2e6fd0 序言（与 6f2e67f0 之间零 CC 填充——打包函数） @0x6f2e6fd0 = 558bec
+[PASS] 站取器（站记录指针） @0x6f2e681d: call 0x6f2c1740
+[PASS] 宿主表 this+0x20c[id] 读 @0x6f2e6851: mov [edi + 0x20c]
+[PASS] [this+0x20c][id] 元素读 → [ebp-0x10]（尾段回用） @0x6f2e6864: mov [eax + ecx*4]
+三帧槽惰性建（0x1dc 容器分配×3）:
+[PASS] push 0x5f6（CScoreScreen.cpp 行号——槽 0 容器） @0x6f2e6886 = 68f6050000
+[PASS] push 0x1dc（容器尺寸 #1） @0x6f2e6890 = 68dc010000
+[PASS] 分配核 #1 @0x6f2e6895: call 0x6f120628
+[PASS] 容器 ctor #1 (alloc,this,esi,esi) @0x6f2e68b2: call 0x6f0a4700
+[PASS] push 0x638（行号——槽 1 容器） @0x6f2e6b04 = 6838060000
+[PASS] push 0x1dc（容器尺寸 #2） @0x6f2e6b0e = 68dc010000
+[PASS] 分配核 #2 @0x6f2e6b13: call 0x6f120628
+[PASS] 容器 ctor #2 @0x6f2e6b2e: call 0x6f0a4700
+[PASS] push 0x678（行号——槽 2 容器） @0x6f2e6d69 = 6878060000
+[PASS] push 0x1dc（容器尺寸 #3） @0x6f2e6d73 = 68dc010000
+[PASS] 分配核 #3 @0x6f2e6d78: call 0x6f120628
+[PASS] 容器 ctor #3 @0x6f2e6d93: call 0x6f0a4700
+CTextFrame 创建×3 + SetFont×3（menu-ev9 三站对合）:
+[PASS] CTextFrame 创建 #1（槽 0 文字帧） @0x6f2e6995: call 0x6f0a9560
+[PASS] CTextFrame 创建 #2（槽 1 文字帧） @0x6f2e6bf9: call 0x6f0a9560
+[PASS] CTextFrame 创建 #3（槽 2 文字帧） @0x6f2e6e45: call 0x6f0a9560
+[PASS] MasterFont 字面 0x6f97756c #1 @0x6f2e69ff = b96c75976f
+[PASS] MasterFont 字面 #2 @0x6f2e6c63 = b96c75976f
+[PASS] MasterFont 字面 #3 @0x6f2e6eaf = b96c75976f
+[PASS] 字体名解析 #1 @0x6f2e6a09: call 0x6f324ad0
+[PASS] SetFont #1（config 'ScoreScreenNormal' 高，menu-ev10 站对合） @0x6f2e6a12: call 0x6f09ce60
+[PASS] SetFont #2 @0x6f2e6c76: call 0x6f09ce60
+[PASS] SetFont #3 @0x6f2e6ec2: call 0x6f09ce60
+[PASS] config 浮点读 'ScoreScreenNormal'（0x6f985de4，menu-ev10 站 0x6f2e6a24 对合） @0x6f2e6a24: call 0x6f02a2f0
+[PASS] SetScale #1 @0x6f2e6a2f: call 0x6f0bd7c0
+色/影三站（0x3b03126f 影色高/0xbb03126f 影色低/0xff000000 打包色——FUN_6f0a9390）:
+[PASS] mov [ebp-0x2c],0x3b03126f #1 @0x6f2e6a4c = c745d46f12033b
+[PASS] mov [ebp-0x28],0xbb03126f #1 @0x6f2e6a57 = c745d86f1203bb
+[PASS] mov [eax],0xff000000 #1 @0x6f2e6a60 = c700000000ff
+[PASS] SetColor(-1 白) #1 @0x6f2e6a44: call 0x6f0aa210
+[PASS] 影色施加 #1 @0x6f2e6a66: call 0x6f0a9390
+[PASS] 影色施加 #2 @0x6f2e6cca: call 0x6f0a9390
+[PASS] 影色施加 #3 @0x6f2e6f15: call 0x6f0a9390
+名族/设字/显隐（三帧同形）:
+[PASS] 图标回退名 0x6f985cdc='UI\\Glues\\ScoreScreen\\scorescreen-hero-archmage.blp' #1 @0x6f2e6a9b = b8dc5c986f
+[PASS] 名族装配 #1（e0294③ 名族后柄装配体） @0x6f2e6aa8: call 0x6f0a62a0
+[PASS] SetNumber #1 @0x6f2e6ab3: call 0x6f0aa0e0
+[PASS] vt+0xd4 显 #1（[ebp+0x10] 非 0 支） @0x6f2e6ac2: call [eax + 0xd4]
+[PASS] vt+0xd0 隐 #1（0 支） @0x6f2e6ad5: call [eax + 0xd0]
+尾段无条件写站记录 +0x14..+0x28（传入值往返——列值数组写方不在本体）:
+[PASS] 站记录 +0x14 ← [ebp+0x10] @0x6f2e6f9b: mov [ebx + 0x14]
+[PASS] 站记录 +0x18 ← [ebp+0xc] @0x6f2e6fa1: mov [ebx + 0x18]
+[PASS] 站记录 +0x1c ← [ebp+0x18] @0x6f2e6fa7: mov [ebx + 0x1c]
+[PASS] 站记录 +0x20 ← [ebp-0x18]（arg4 派生） @0x6f2e6fad: mov [ebx + 0x20]
+[PASS] 站记录 +0x24 ← [ebp+0x20] @0x6f2e6fb3: mov [ebx + 0x24]
+[PASS] 站记录 +0x28 ← [ebp-0x1c]（arg6 派生） @0x6f2e6fb9: mov [ebx + 0x28]
+宿主表帧槽回写站（this+0x23c 三数组 [0]/[4]/[8]）:
+[PASS] 槽 0 帧指针回写（[this+0x23c]+id*0xc+8 → [0]） @0x6f2e6972: mov [eax]
+[PASS] 槽 1 帧指针回写 → [4] @0x6f2e6bd4: mov [eax + 4]
+[PASS] 槽 2 帧指针回写 → [8] @0x6f2e6e23: mov [eax + 8]
+[PASS] 槽 2 帧指针回写（this+0x248 表支） @0x6f2e6f2c: mov [eax + 8]
+[PASS] 宿主表 this+0x248 读（槽 0 建帧判空源） @0x6f2e6979: mov [edi + 0x248]
+
+## 面④ FUN_6f2c2790 ＝建站方主体（站记录全字段填充）
+[PASS] FUN_6f2c2790 体界 [0x6f2c2790,0x6f2c2beb) len=1115（实测 end=0x6f2c2beb）
+[PASS] E8 caller 恰 1 站 0x6f2bf5da（宿主 FUN_6f2bed30 len=2439）
+[PASS] 全局上下文 DAT_6fbe4238 读（e0126⑨ 对合） @0x6f2c27a3: mov [0x6fbe4238]
+Loop1 预编号（合格玩家计数→站记录 +0=序号）：
+[PASS] FUN_6f1c3330 全局玩家槽获取（ecx=DAT_6fbe4238） @0x6f2c27c8: call 0x6f1c3330
+[PASS] 资格门 cmp [eax+0x31c],0 @0x6f2c27cd = 83b81c03000000
+[PASS] 资格门 cmp [eax+0x270],0 @0x6f2c27d6 = 83b87002000000
+[PASS] 资格门 cmp [eax+0x268],3 @0x6f2c27df = 83b86802000003
+[PASS] 站取器（Loop1） @0x6f2c27eb: call 0x6f2c1740
+[PASS] 站记录 +0 ← esi（预编号） @0x6f2c27f0: mov [eax]
+[PASS] 站数上界 cmp edi,0xc（≤12） @0x6f2c27fa = 83ff0c
+[PASS] 行/列文本帧装配（this, 站数）→ 见面⑤ @0x6f2c2802: call 0x6f2e7b70
+Loop2 逐合格玩家填站记录：
+[PASS] 站取器（Loop2） @0x6f2c2863: call 0x6f2c1740
+[PASS] 站记录 +0 ← esi（站序号） @0x6f2c286c: mov [ebx]
+[PASS] 站记录 +4 ← [slot+0x260] @0x6f2c2874: mov [ebx + 4]
+[PASS] byte [slot+0x30] @0x6f2c2877: movzx byte ptr [edi + 0x30]
+[PASS] 站记录 +8 ← 该字节 @0x6f2c287b: mov [ebx + 8]
+[PASS] 站记录 +0xc ← [slot+0x264] @0x6f2c2884: mov [ebx + 0xc]
+[PASS] 站记录 +0x10 ← [slot+0x278] @0x6f2c288f: mov [ebx + 0x10]
+[PASS] 名串获取 @0x6f2c2892: call 0x6f24a890
+[PASS] 名串拷入站记录 +0x30 @0x6f2c289b: call 0x6f051310
+[PASS] 色源谓词 (slot+0x40) @0x6f2c28a3: call 0x6f039860
+[PASS] sete cl（==0 → 1） @0x6f2c28ae = 0f94c1
+[PASS] 站记录 +0x2c 色门 ← sete 结果（e0294② 对合） @0x6f2c28b1: mov [ebx + 0x2c]
++0x44 int[4]（经已备指针逐元素写）:
+[PASS] 站记录 +0x44 指针 LOAD（分配方沿留，见面⑦） @0x6f2c28bb: mov [ebx + 0x44]
+[PASS] 采集 #1 @0x6f2c28c6: call 0x6f24d680
+[PASS] arr[0] ← FUN_6f24d680 @0x6f2c28cb: mov [esi]
+[PASS] arr[1] ← FUN_6f248bb0（[ebp-0x11c] 缓存） @0x6f2c28d6: mov [ecx + 4]
+[PASS] 采集 #3 @0x6f2c28de: call 0x6f24c0d0
+[PASS] arr[2] ← FUN_6f24c0d0 @0x6f2c28e3: mov [esi + 8]
+[PASS] arr[3] = arr[0]+arr[1]+arr[2]（求和列） @0x6f2c28f1: mov [ecx + 0xc]
++0x50 int[5]（顺序五采集）:
+[PASS] tab1 列采集 #1 → arr[0] @0x6f2c28f9: call 0x6f24d6a0
+[PASS] tab1 列采集 #2 → arr[1] @0x6f2c2905: call 0x6f24d690
+[PASS] tab1 列采集 #3 → arr[2] @0x6f2c2912: call 0x6f24d570
+[PASS] tab1 列采集 #4 → arr[3] @0x6f2c291f: call 0x6f24d560
+[PASS] tab1 列采集 #5 → arr[4] @0x6f2c292c: call 0x6f248e80
++0x14..+0x28 六字段（FUN_6f247c00 出参对象 [edx+4]=计数/[edx+8]=表，门控读）：
+[PASS] 出参对象获取 @0x6f2c2936: call 0x6f247c00
+[PASS] +0x14 ← [edx+8][0] @0x6f2c294d: mov [ebx + 0x14]
+[PASS] +0x18 ← [edx+8][1] @0x6f2c295e: mov [ebx + 0x18]
+[PASS] +0x1c ← [edx+8][2]（计数>1 门） @0x6f2c2970: mov [ebx + 0x1c]
+[PASS] +0x20 ← [edx+8][3]（计数>1 门） @0x6f2c2982: mov [ebx + 0x20]
+[PASS] +0x24 ← [edx+8][6]（计数>2 门） @0x6f2c2994: mov [ebx + 0x24]
+[PASS] +0x28 ← [edx+8][7]（计数>2 门） @0x6f2c29ab: mov [ebx + 0x28]
++0x5c 数组五写（帧槽[5]族＋派生二写）：
+[PASS] +0x5c[1] 采集 @0x6f2c29ae: call 0x6f248ba0
+[PASS] +0x5c[2] 采集 @0x6f2c29bb: call 0x6f249340
+[PASS] +0x5c[3] 采集 @0x6f2c29c8: call 0x6f24a520
+[PASS] 0xcccccccd 魔数（÷12 换算） @0x6f2c29d0 = b8cdcccccc
+[PASS] shr edx,3（完成 ÷12） @0x6f2c29de = c1ea03
+[PASS] +0x5c[4] ← FUN_6f248bb0 结果 ÷12 @0x6f2c29e1: mov [eax + 0x10]
+[PASS] +0x5c[5] ← (+0x18+0x20+0x28)×FUN_6f248bb0 结果 @0x6f2c29f7: mov [eax + 0x14]
++0x68 int[6]（tab3 列源，列 2=索引 5 置换消费侧对合）:
+[PASS] tab3 列采集 #0 → arr[0] @0x6f2c29ff: call 0x6f248760
+[PASS] tab3 列采集 #1 → arr[1] @0x6f2c2a0b: call 0x6f24a440
+[PASS] tab3 列采集 #2a @0x6f2c2a1c: call 0x6f2487a0
+[PASS] tab3 列采集 #2b @0x6f2c2a29: call 0x6f24a4a0
+[PASS] arr[2] = #2a+#2b（和列） @0x6f2c2a36: mov [edi + 8]
+[PASS] tab3 列采集 #5a @0x6f2c2a3c: call 0x6f2487b0
+[PASS] tab3 列采集 #5b @0x6f2c2a49: call 0x6f24a4b0
+[PASS] arr[5] = #5a+#5b（列 2 显示源） @0x6f2c2a5c: mov [edi + 0x14]
+[PASS] float 采集（出参指针） @0x6f2c2a60: call 0x6f24d590
+[PASS] float→int 截断（E-0111 原语） @0x6f2c2a69: call 0x6f7712e0
+[PASS] arr[3] ← 截断结果 @0x6f2c2a71: mov [ecx + 0xc]
+[PASS] tab3 列采集 #4 @0x6f2c2a7d: call 0x6f248740
+[PASS] arr[4] ← FUN_6f248740 @0x6f2c2a8a: mov [esi + 0x10]
+四子建器＋站文本帧＋名帧：
+[PASS] 子建器 #1 (this, idx, [+0x2c]) @0x6f2c2a97: call 0x6f2e4de0
+[PASS] 子建器 #2 (this, idx, [+4]) @0x6f2c2aa2: call 0x6f2e8ee0
+[PASS] 子建器 #3 (this, idx, [+0x10]) @0x6f2c2aad: call 0x6f2e9d40
+[PASS] 子建器 #4 (this, idx, [+0xc]) @0x6f2c2ab8: call 0x6f2e5240
+[PASS] FUN_6f2e67f0 第 7 参 ← 站记录 +0x24 @0x6f2c2abd: push [ebx + 0x24]
+[PASS] 第 6 参 ← +0x28 @0x6f2c2ac0: push [ebx + 0x28]
+[PASS] 第 5 参 ← +0x1c @0x6f2c2ac3: push [ebx + 0x1c]
+[PASS] 第 4 参 ← +0x20 @0x6f2c2ac6: push [ebx + 0x20]
+[PASS] 第 3 参 ← +0x14 @0x6f2c2acb: push [ebx + 0x14]
+[PASS] 第 2 参 ← +0x18 @0x6f2c2ace: push [ebx + 0x18]
+[PASS] FUN_6f2e67f0（站文本帧建帧，ret 0x1c 七参对合） @0x6f2c2ad2: call 0x6f2e67f0
+[PASS] 名帧子建器（FUN_6f050d00 取名后） @0x6f2c2ae3: call 0x6f2e7b20
+循环后 tab 派发＋音效＋游戏类型串（e0215 对合）:
+[PASS] 列排序 (this,3,0) @0x6f2c2b44: call 0x6f2ecd30
+[PASS] tab 体 (this,0) @0x6f2c2b4d: call 0x6f2e7ed0
+[PASS] 音效（[ecx*4+0x6fb68fe8] 表） @0x6f2c2b6b: call 0x6f33b540
+[PASS] push 'Tournament'（0x6f985c44） @0x6f2c2ba5 = 68445c986f
+[PASS] push 'Multiplayer'（0x6f985c50） @0x6f2c2bb5 = 68505c986f
+[PASS] push 'Custom'（0x6f950b68） @0x6f2c2bbc = 68680b956f
+[PASS] 游戏类型收尾 @0x6f2c2bca: call 0x6f2b2230
+[PASS] FUN_6f2c2790 尾 ret（裸 ret——this 独参 cdecl 形） @0x6f2c2bea = c3
+
+## 面⑤ FUN_6f2e7b70 ＝SS 行/列文本帧装配体（+0x184 计数带真写方）
+[PASS] FUN_6f2e7b70 体界 [0x6f2e7b70,0x6f2e7e79) len=777（实测 end=0x6f2e7e79）
+[PASS] mov [edi+0x184],ebx ← 站数（候选 B 计数带真写方；e0126⑨ this+0x184 交叉） @0x6f2e7b85 = 899f84010000
+[PASS] mov ecx,0x6f985df8（'ScoreScreenBarTop'） @0x6f2e7b80 = b9f85d986f
+[PASS] 名串 0x6f985df8 = 'ScoreScreenBarTop'
+[PASS] 模型串 0x6f985e10 = ScoreScreen-CenterBar.mdl
+[PASS] 模型串 0x6f985e58 = ScoreScreen-BottomBar.mdl
+[PASS] 按名查 'ScoreScreenBarTop' → [this+0x20c][0] @0x6f2e7b8b: call 0x6f09ef40
+[PASS] 行容器创建（中带行） @0x6f2e7bb6: call 0x6f0a40f0
+[PASS] 行容器创建（底带行） @0x6f2e7c21: call 0x6f0a40f0
+[PASS] 行帧 = [this+0x20c][esi] @0x6f2e7ca6: mov [eax + esi*4]
+[PASS] 列文字帧创建（[this+0x200][esi] 空时惰性） @0x6f2e7cbe: call 0x6f0a9560
+[PASS] 站 y 位置计算（本体内站取） @0x6f2e7ce2: call 0x6f2c16f0
+[PASS] 宿主表 this+0x1b0 读（0xc 步站带） @0x6f2e7d10: mov [edi + 0x1b0]
+[PASS] 槽内文字帧创建（5 槽内环，界 0x14） @0x6f2e7d26: call 0x6f0a9560
+[PASS] config 'ScoreScreenNormal' 浮点读（SetScale 源） @0x6f2e7d99: call 0x6f02a2f0
+[PASS] MasterFont 字面（0x6f97756c） @0x6f2e7dcc = b96c75976f
+[PASS] 字体名解析 @0x6f2e7dd6: call 0x6f324ad0
+[PASS] SetFont（槽内文字帧） @0x6f2e7dde: call 0x6f09ce60
+[PASS] JustH 强制 0（e0334② TEXT 尾段同原语） @0x6f2e7e08: call 0x6f0a9fc0
+[PASS] 影色高 0x3b03126f @0x6f2e7e10 = c745e46f12033b
+[PASS] mov eax,[0x6fb6942c]（配色族 0x2c 成员——e0294 六枚族交叉） @0x6f2e7e18 = a12c94b66f
+[PASS] 影色施加 @0x6f2e7e2b: call 0x6f0a9390
+[PASS] SetNumber（列序号） @0x6f2e7e36: call 0x6f0aa0e0
+[PASS] 帧槽回写 [this+0x1b0] 表 @0x6f2e7e4b: mov [ecx + eax]
+[PASS] 槽内环界 cmp ecx,0x14（5 槽） @0x6f2e7e54 = 83f914
+[PASS] ret 4 @0x6f2e7e76 = c20400
+
+## 面⑥ 站取器 FUN_6f2c1740 caller 全谱（29 站→22 宿主机械清单）
+[PASS] 站取器 E8 站数 = 29（实测 29）
+[PASS] 宿主函数数 = 22（实测 22）
+  host 0x6f2b52a0 <- sites ['0x6f2b5323', '0x6f2b53a4']
+  host 0x6f2b5d60 <- sites ['0x6f2b5de3', '0x6f2b5e53']
+  host 0x6f2b6020 <- sites ['0x6f2b60c3', '0x6f2b616a']
+  host 0x6f2b6350 <- sites ['0x6f2b63d3', '0x6f2b645b']
+  host 0x6f2c16f0 <- sites ['0x6f2c1701']
+  host 0x6f2c2790 <- sites ['0x6f2c27eb', '0x6f2c2863']
+  host 0x6f2e13b0 <- sites ['0x6f2e13ba']
+  host 0x6f2e4de0 <- sites ['0x6f2e4e0d']
+  host 0x6f2e5240 <- sites ['0x6f2e5257']
+  host 0x6f2e67f0 <- sites ['0x6f2e681d']
+  host 0x6f2e7b20 <- sites ['0x6f2e7b2a']
+  host 0x6f2e8ee0 <- sites ['0x6f2e8f25']
+  host 0x6f2e9d40 <- sites ['0x6f2e9d4e']
+  host 0x6f2ea120 <- sites ['0x6f2ea129']
+  host 0x6f2ebf00 <- sites ['0x6f2ebf1a']
+  host 0x6f2ecd30 <- sites ['0x6f2ece93']
+  host 0x6f2ecfa0 <- sites ['0x6f2ed03a']
+  host 0x6f2ed0c0 <- sites ['0x6f2ed153']
+  host 0x6f2ed1d0 <- sites ['0x6f2ed26b']
+  host 0x6f2ed2f0 <- sites ['0x6f2ed383']
+  host 0x6f2ed400 <- sites ['0x6f2ed4b3', '0x6f2ed4bf', '0x6f2ed503']
+  host 0x6f2efb20 <- sites ['0x6f2efb42']
+
+## 面⑦ 负结论带界（站带基 [this+0x1a4] 与列值指针分配方沿留）
++0x1a4 disp32 写站全 .text 扫描（op 89/C7 + modrm 0x80..0x9f 含 SIB 0x24..0x27）：
+[PASS] CScoreScreen.cpp 断言串引用宿主恰 4 函数（实测 4: ['0x6f2e4de0', '0x6f2e67f0', '0x6f2e7ed0', '0x6f2e8ee0']）
+  CScoreScreen.cpp 方法域宿主: ['0x6f2e4de0', '0x6f2e67f0', '0x6f2e7ed0', '0x6f2e8ee0']
+  全 .text 命中（含指令内伪站）：113
+[PASS] SS 带 [0x6f2b0000,0x6f31000) +0x1a4 写站 = 0（站带基分配方不在 SS 带）
+[PASS] CScoreScreen.cpp 方法域（串 0x6f985d20 引用函数）+0x1a4 写站 = 0
++0x44/+0x50/+0x5c/+0x68 disp8 写站（89/C7）SS 带扫描：
+[PASS] SS 带 +0x44/+0x50/+0x5c/+0x68 disp8 写站 = 0（列值经已备指针逐元素写——分配方沿留）
+伪候选排除（+0x1a4 同位移他类字段）：
+[PASS] FUN_6f2aebe0 读 [+0x19c]（换屏族：+0x180 屏 id/+0x184 屏帧/+0x1a0 0x11 哨兵） @0x6f2aebec: mov [esi + 0x19c]
+[PASS] FUN_6f2aebe0: [esi+0x1a0] ← 0x11（屏哨兵，非站带） @0x6f2aec60 = c786a001000011000000
+[PASS] FUN_6f2bbaf0: 查名 'InvitationValue'（BN 邀请屏——他类） @0x6f2bbaf6 = b9401e986f
+[PASS] 名串 0x6f981e40 = 'InvitationValue'
+[PASS] FUN_6f2e6520: [edi+0x1a4] ← 0（换屏清零站，非站带） @0x6f2e656c: mov [edi + 0x1a4]
+分配方沿留登记：站带基 [this+0x1a4] 与宿主表指针（+0x1b0/+0x200/+0x20c/+0x230/+0x23c/+0x248）的分配方
+＝CScoreScreen ctor 未定位（本窗负结论带界：不在 SS 带、不在 CScoreScreen.cpp 域、FONT-EV 候选二全撤销）；
+下窗沿 vtable/ctor 链（FUN_6f2bed30 caller 链）或基类 ctor 继续查库→取证→登记循环。
+
+## 面⑧ FUN_6f0e2ac0 谓词体字节级复核（73B 整函数钉——MENU-EV3 读法归一）
+[PASS] FUN_6f0e2ac0 体界 [0x6f0e2ac0,0x6f0e2b09) len=73=0x49（实测 end=0x6f0e2b09）
+[PASS] FUN_6f7c1980 管理器门 @0x6f0e2ac6: call 0x6f7c1980
+[PASS] 门失败路 xor eax,eax; pop esi; pop ebp; ret 4（返 0） @0x6f0e2ad1 = 33c05e5dc20400
+[PASS] mov ecx,0xaa（键 B） @0x6f0e2adc = b9aa000000
+[PASS] mov eax,0xa8（键 A） @0x6f0e2ae1 = b8a8000000
+[PASS] cmovne eax,ecx（arg≠0→0xaa、arg==0→0xa8） @0x6f0e2ae6 = 0f45c1
+[PASS] FUN_6f7c2350(this,键) 键已在场即返 0（test→jne 0x6f0e2ad1） @0x6f0e2aec: call 0x6f7c2350
+[PASS] mov ecx,[esi+0x54]（FT_GlyphSlot 域——e0150 face+0x54 对合） @0x6f0e2af5 = 8b4e54
+[PASS] FUN_6f7c3a10([esi+0x54], edx=0) @0x6f0e2afa: call 0x6f7c3a10
+[PASS] neg eax; pop esi（布尔化前段） @0x6f0e2aff = f7d85e
+[PASS] sbb eax,eax; inc eax（布尔化 neg/sbb/inc 形） @0x6f0e2b02 = 1bc040
+[PASS] ret 4 @0x6f0e2b06 = c20400
+裁定：e0217 增补「未决沿留① FUN_6f0e2ac0（装载核第二道）体」销案——三源归一：
+  E-0150 勘误（门读：FUN_6f0e2b10 自身读 slot 度量）＋MENU-EV3 整函数钉（已消费 M-MISC-W2 predicate_6f0e2ac0）
+  ＋本面字节复核；e0217⑦①「成功路第二核 FUN_6f0e2ac0→…度量」为调用链叙述（out+0x14/out+0x18=out[5]/out[6]）非体归属。
+
+## 汇总
+断言 243 / 失败 0
