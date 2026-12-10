@@ -14,7 +14,7 @@ use common::sha256;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use war3::fdf::dfa::{
-    classes, token_of_class, Dfa, ACCEPT_COUNT, CHECK_COUNT, DEFAULT_COUNT, FAIL_STATE,
+    classes, token_of_class, Dfa, DfaSpan, ACCEPT_COUNT, CHECK_COUNT, DEFAULT_COUNT, FAIL_STATE,
     LADDER_SWAP_POINTS, NEXT_COUNT, PACK_BOUND, ROWBASE_COUNT, TABLE_ACCEPT_RVA, TABLE_CHECK_RVA,
     TABLE_DEFAULT_RVA, TABLE_NEXT_RVA, TABLE_ROWBASE_RVA, TABLE_TOKEN_DESC_RVA, TOKEN_DESC_COUNT,
 };
@@ -173,16 +173,84 @@ fn ladder_232_cases_with_seven_swaps() {
         assert_eq!(token_of_class(cls, b'0'), Some(0x100), "数值族→0x100");
     }
     assert_eq!(token_of_class(classes::FLOAT, b'.'), Some(0x101));
+    // 类 0/1/2 = 伪码 default 分支：span 消费后回 LAB 重扫，**不出 token**
+    // （E-0014 伪码在库；E-0187 对账）。若这里退回 Some(0x100)，0x100 就同时
+    // 代表「空白」与「整型字面量」，ReadFloat（E-0085）会把空白当整数 0。
     for cls in [classes::WHITESPACE, classes::LINE_COMMENT, classes::BOM] {
         assert_eq!(
             token_of_class(cls, b' '),
-            Some(0x100),
-            "default strtol 路径"
+            None,
+            "类 {cls} 无 token（default 分支重扫，非 strtol→0x100 路径）"
         );
     }
     // 阶梯外类 → None（0x10c 起伪码 switch 无 case）
     assert_eq!(token_of_class(0x10C, b'?'), None);
     assert_eq!(token_of_class(0x1FF, b'?'), None);
+}
+
+// ---------- 2b. 比较站入值域判别（E-0187 对账，2026-12-10） ----------
+
+/// E-0187 事实① 的六处 `cmp 0x100/0x101` 读的是**词法器 token 值**，不是 DFA
+/// 类 id，也不是数字转换路径的产物：类 id 与 token 值必须能区分开。
+///
+/// 判读依据（在库）：`FUN_6f07f8b0` ReadFloat 伪码 `iVar1 = FUN_6f07fcf0(...)`
+/// 后 `if (iVar1 == 0x101) … if (iVar1 == 0x100) …`（E-0085；字节层 `call`
+/// 目标 0x6f07fcf0=NextValue，紧接 `3d 01 01 00 00`／`3d 00 01 00 00`）；
+/// `FUN_6f07fdc0` TokenName `in_ECX < 0x100` 短表边界（E-0100 事实④）。
+/// 空白/行注释类 id 是 0/1，而 0x100 是整型字面量的 **token**——两者不同域。
+#[test]
+fn comparison_site_input_domain_is_token_not_class() {
+    let pe = load_game_pe();
+    let dfa = Dfa::from_pe(&pe).expect("七表装载失败");
+
+    // 空白串：类 id 0，无 token（default 分支）。
+    let ws_src: &[u8] = b"  \r\n\t";
+    let ws = dfa.walk(ws_src).expect("空白串应被接受");
+    assert_eq!(
+        ws.matched_class(),
+        classes::WHITESPACE,
+        "空白 span 类 id = 0（不是 token 0x100）"
+    );
+    let span = DfaSpan {
+        class: ws.matched_class(),
+        start: 0,
+        len: ws.len,
+    };
+    assert_eq!(span.token(ws_src), None, "空白 span 无 token");
+
+    // 行注释：类 id 1，无 token。
+    let lc_src: &[u8] = b"// note\r";
+    let lc = dfa.walk(lc_src).expect("行注释应被接受");
+    assert_eq!(lc.matched_class(), classes::LINE_COMMENT, "行注释类 id = 1");
+    let span = DfaSpan {
+        class: lc.matched_class(),
+        start: 0,
+        len: lc.len,
+    };
+    assert_eq!(span.token(lc_src), None, "行注释 span 无 token");
+
+    // 整数字面量：类 id 5（带符号十进制），token 0x100——比较站读的是后者。
+    let int_src: &[u8] = b"100";
+    let int = dfa.walk(int_src).expect("十进制字面量应被接受");
+    assert_eq!(int.matched_class(), classes::INT_DEC, "十进制类 id = 5");
+    assert_eq!(int.len, 3, "整串消费");
+    let span = DfaSpan {
+        class: int.matched_class(),
+        start: 0,
+        len: int.len,
+    };
+    assert_eq!(span.token(int_src), Some(0x100), "整型字面量 token = 0x100");
+
+    // 浮点字面量：类 id 8，token 0x101。
+    let flt_src: &[u8] = b"0.5";
+    let flt = dfa.walk(flt_src).expect("浮点字面量应被接受");
+    assert_eq!(flt.matched_class(), classes::FLOAT, "浮点类 id = 8");
+    let span = DfaSpan {
+        class: flt.matched_class(),
+        start: 0,
+        len: flt.len,
+    };
+    assert_eq!(span.token(flt_src), Some(0x101), "浮点字面量 token = 0x101");
 }
 
 // ---------- 3. 字典 78×3 槽 + 关键字名三角回环（E-0086 事实②③ + E-0079 布局） ----------

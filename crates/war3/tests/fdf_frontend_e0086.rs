@@ -21,7 +21,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use war3::fdf::dfa::{classes, token_of_class, Dfa};
 use war3::fdf::frontend::{
-    self, FrontendErrorKind, NON_GRAMMAR_CLASSES, SUSPECTED_PARSER_FILTER_TOKEN,
+    self, FrontendErrorKind, LITERAL_FLOAT_TOKEN, LITERAL_INT_TOKEN, NON_GRAMMAR_CLASSES,
+    NUMERIC_LITERAL_TOKENS,
 };
 use war3::fdf::lexer::{self, Token};
 use war3::fdf::{self, ElementKind, Entry, Stmt, Value};
@@ -299,8 +300,9 @@ fn frontend_class01_filter_face() {
     let mut arch = Archive::open(Path::new(WAR3_MPQ)).expect("归档打开失败");
     let names = load_corpus(&mut arch, &crypt);
 
-    // 契约面：非文法类恰为 0/1/2，三者阶梯 token 均 0x100（E-0086 事实⑤，
-    // 原版解析器层处置未证——未决⑤，前端在桥边界丢弃、不作原版机制断言）。
+    // 契约面：非文法类恰为 0/1/2，三者**不产出 token**（原版 default 分支消费
+    // span 后重扫——E-0014 伪码在库、E-0187 对账定案）；前端在桥边界丢弃与之
+    // 行为等价，不是「按 token 编号过滤」。
     assert_eq!(
         NON_GRAMMAR_CLASSES,
         [classes::WHITESPACE, classes::LINE_COMMENT, classes::BOM]
@@ -308,10 +310,27 @@ fn frontend_class01_filter_face() {
     for class in NON_GRAMMAR_CLASSES {
         assert_eq!(
             token_of_class(class, b' '),
-            Some(SUSPECTED_PARSER_FILTER_TOKEN),
-            "类 {class} token 应为 0x100"
+            None,
+            "类 {class} 不产出 token（与 0x100 整型字面量不同域）"
         );
     }
+    // 字面量 token 域：0x100/0x101 属数值类，任何一层都不得丢弃。
+    assert_eq!(
+        NUMERIC_LITERAL_TOKENS,
+        [LITERAL_INT_TOKEN, LITERAL_FLOAT_TOKEN]
+    );
+    for class in [classes::INT_DEC, classes::INT_HEX, classes::INT_OCT] {
+        assert_eq!(
+            token_of_class(class, b'0'),
+            Some(LITERAL_INT_TOKEN),
+            "类 {class} → 整型字面量 token"
+        );
+    }
+    assert_eq!(
+        token_of_class(classes::FLOAT, b'.'),
+        Some(LITERAL_FLOAT_TOKEN),
+        "类 8 → 浮点字面量 token"
+    );
 
     let mut dropped: BTreeMap<u32, usize> = BTreeMap::new();
     let mut total_tokens = 0usize;
@@ -464,4 +483,165 @@ fn frontend_rejects_non_grammar_punct_byte() {
     assert_eq!(e.line, 1);
     // lexer 路径同错（等价面）
     assert!(lexer::tokenize("Frame . x").is_err());
+}
+
+// ---------- 4. 字面量不得被过滤（E-0187 对账：0x100/0x101 是文法值） ----------
+
+/// 桥只丢非文法**类**（0/1/2），绝不按 token 编号丢：合成源含 BOM/空白/换行/
+/// `//` 行注释与四种实际受支持的数字形（带符号十进制/十六进制/八进制形/浮点），
+/// 非文法类零 token、四个数字全部成为 `Num`。
+///
+/// 判别力：若按 E-0187 事实① 的字面读法实现「token==0x100 即丢弃」，则
+/// `100`/`0x10`/`010` 三枚整型字面量与浮点 `0.5` 会整体消失、文档值面全空——
+/// 本向量就是该误读的回归锁。
+#[test]
+fn literal_tokens_survive_bridge() {
+    let dfa = load_dfa();
+    let src = "\u{feff}Frame \"F\" \"T\" {\n    Width 0.5,\n    Height 100, // note\n    Alpha 0x10,\n    X 010,\n}\n";
+    let lexed = frontend::lex(&dfa, src.as_bytes()).expect("合成源词法失败");
+
+    // 丢弃面恰为非文法类 0/1/2（BOM 1、行注释 1、空白若干），无他类被丢。
+    let dropped_classes: Vec<u32> = lexed.dropped_by_class.keys().copied().collect();
+    assert_eq!(
+        dropped_classes,
+        vec![classes::WHITESPACE, classes::LINE_COMMENT, classes::BOM],
+        "桥只丢非文法类"
+    );
+    assert_eq!(
+        lexed.dropped_by_class[&classes::BOM],
+        1,
+        "BOM 恰一 span（类 2）"
+    );
+    assert_eq!(
+        lexed.dropped_by_class[&classes::LINE_COMMENT],
+        1,
+        "`//` 注释恰一 span（类 1）"
+    );
+    assert!(
+        lexed.dropped_by_class[&classes::WHITESPACE] > 0,
+        "空白/换行 span 在列（类 0）"
+    );
+
+    // 四种数字形全部进 token 流（文本取自合成源原文）。
+    let nums: Vec<&str> = lexed
+        .tokens
+        .iter()
+        .filter_map(|(t, _)| match t {
+            Token::Num(s) => Some(s.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        nums,
+        ["0.5", "100", "0x10", "010"],
+        "数字字面量不得被任何一层按 token 编号过滤"
+    );
+    // 行注释文本不得漏成 token；死点不得出现。
+    assert!(
+        !lexed
+            .tokens
+            .iter()
+            .any(|(t, _)| matches!(t, Token::Ident(s) if s == "note")),
+        "行注释文本不得进入 token 流"
+    );
+    assert_eq!(lexed.dead_bytes, 0, "合成源无死点");
+}
+
+/// 收集 Document 内全部 `Value::Num` 文本（属性值 + 语句块内嵌层）。
+fn collect_nums_block(block: &fdf::Block, out: &mut Vec<String>) {
+    for e in &block.entries {
+        match e {
+            Entry::Layer { body, .. } => collect_nums_block(body, out),
+            Entry::Frame(f) => collect_nums_block(&f.body, out),
+            Entry::Element(el) => collect_nums_block(&el.body, out),
+            Entry::Property { values, .. } => {
+                for v in values {
+                    if let Value::Num(s) = v {
+                        out.push(s.clone());
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn collect_nums(doc: &fdf::Document) -> Vec<String> {
+    let mut out = Vec::new();
+    for s in &doc.stmts {
+        match s {
+            Stmt::Frame(f) => collect_nums_block(&f.body, &mut out),
+            Stmt::Template(t) => collect_nums_block(&t.body, &mut out),
+            Stmt::StringList(entries) => {
+                for e in entries {
+                    for v in &e.values {
+                        if let Value::Num(s) = v {
+                            out.push(s.clone());
+                        }
+                    }
+                }
+            }
+            Stmt::IncludeFile { .. } => {}
+        }
+    }
+    out
+}
+
+/// 真档验证：66 档语料里每个数字字面量 token 都落在属性值上（有效数字仍进入
+/// 属性解析），且数字面覆盖与 E-0086 事实⑤ 的数值类计数同量级。
+#[test]
+fn corpus_numeric_literals_reach_attribute_values() {
+    let dfa = load_dfa();
+    let crypt = CryptTable::new();
+    let mut arch = Archive::open(Path::new(WAR3_MPQ)).expect("归档打开失败");
+    let names = load_corpus(&mut arch, &crypt);
+
+    let mut files_with_nums = 0usize;
+    let mut total_lex_nums = 0usize;
+    let mut missing: Vec<(String, String)> = Vec::new();
+    for name in &names {
+        let data = arch
+            .read_file(&crypt, name.as_bytes())
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let lexed = frontend::lex(&dfa, &data).unwrap();
+        let lex_nums: Vec<String> = lexed
+            .tokens
+            .iter()
+            .filter_map(|(t, _)| match t {
+                Token::Num(s) => Some(s.clone()),
+                _ => None,
+            })
+            .collect();
+        let doc = frontend::parse(&dfa, &data).unwrap();
+        let doc_nums: BTreeSet<String> = collect_nums(&doc).into_iter().collect();
+        for n in &lex_nums {
+            if !doc_nums.contains(n) {
+                missing.push((name.clone(), n.clone()));
+            }
+        }
+        if !lex_nums.is_empty() {
+            files_with_nums += 1;
+            total_lex_nums += lex_nums.len();
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "数字字面量未进入属性值：{:?}（前 5 例）",
+        {
+            missing.truncate(5);
+            missing
+        }
+    );
+    // E-0086 事实⑤ 数值类原始计数 114+0+122+4963=5199（含块注释体内 span）；
+    // 桥跳块注释后应少于该值、且远大于 0——语料级证明字面量未被过滤。
+    assert!(
+        total_lex_nums > 0 && total_lex_nums < 5_199,
+        "前端数字 token 总数 {total_lex_nums} 应在 (0, 5199) 内（E-0086 事实⑤ 口径）"
+    );
+    assert!(
+        files_with_nums >= 60,
+        "含数字字面量的档数 {files_with_nums} 应 ≥60（66 档语料）"
+    );
+    println!(
+        "前端数字 token：{total_lex_nums} 处 / {files_with_nums} 档（E-0086 事实⑤ 原始口径 5199）"
+    );
 }

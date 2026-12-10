@@ -12,9 +12,18 @@
 //!   `A[B[s]]` 低 9 位 = 类 id（[`CLASS_MASK`]）。token 阶梯恰 232 case：
 //!   9..0x1c→0x103..0x116 线性；0x1d..0x37 返字节自身（单字符运算符 token）；
 //!   0x38..0x10b→0x117..0x1ea 线性除 [`LADDER_SWAP_POINTS`] 7 个交换点；
-//!   特判 3=注释（无 token）/4=串 0x102/5·6·7→0x100/8→0x101/0·1·2→0x100。
+//!   特判 3=注释（无 token）/4=串 0x102/5·6·7→0x100/8→0x101/**0·1·2 无 token**
+//!   （default 分支：span 消费后回 `LAB_6f06d6f7` 重扫，不返回 token——E-0187
+//!   对账定案，见下条）。
 //!   66 档全语料验证锚（总 token 73972、字典覆盖关键字 7232 处零失配、154 名
 //!   DFA→token→字典名 100% 回环、死点 30 处全归因）在 tests/fdf_dfa_e0086.rs。
+//! - **E-0187 对账（2026-12-10）**：`cmp 0x100/0x101` 六站**不是**类 0/1 过滤
+//!   比较——`0x6f07f8c6/8d5` 在 `FUN_6f07f8b0` ReadFloat 比 NextValue 返回的
+//!   token（0x101 浮点直采／0x100 整数转 float）、`0x6f07fdc0` 在 TokenName 比
+//!   token 名表边界（`<0x100` 短表）、`0x6f07fbd6/0x6f07fc29` 在整型值读取体比
+//!   token 0x100、`0x6f0783f6` 是容量分桶助手的尺寸参数。故 **0x100/0x101 是
+//!   字面量类型 token**（E-0085 ReadFloat／E-0100 RD_RAW·TokenName 消费互证），
+//!   空白/行注释/BOM 的过滤发生在词法器 default 分支（不出 token），不在解析器层。
 //! - **E-0014**：`FUN_6f06d6d0` 伪码在库 raw（阶梯与转移规则的解析源）。
 //! - **E-0079**（字典布局）：`.rdata` 0x6f958634 起 78 条 × 24B × 3 槽
 //!   `{名指针@+j*8, 列值@+j*8+4}`，**列值 = 词法 token + 1**（即
@@ -31,8 +40,8 @@
 //!   全消费反证支持恒 0；
 //! - `desc>>9` 回退数位图走查对本档表集为**死代码**（max(A)=0x10b < 0x200），
 //!   不实现；「回扫最近接受态」即唯一执行路径；
-//! - 解析器层对类 0/1（空白/行注释）token 的过滤面未证，本转录保留全部 span，
-//!   前端切换（替换 [`super::lexer`]）归后续刀。
+//! - 类 0/1/2 的 span 仍由 [`Dfa::tokenize`] 列出（E-0086/E-0091 计数口径），但
+//!   它们**不出 token**（原版 default 分支重扫）；解析器前端切换归 [`super::frontend`]。
 
 use crate::pe::PeImage;
 
@@ -85,23 +94,23 @@ pub const LADDER_SWAP_POINTS: [(u32, u32); 7] = [
 
 /// 词法类 id（E-0086 事实⑤特判族；语料计数见登记摘要）。
 pub mod classes {
-    /// 空白/换行串（default strtol→0x100 路径）。
+    /// 空白/换行串（default 分支：span 消费后重扫，**无 token**）。
     pub const WHITESPACE: u32 = 0;
-    /// `//` 行注释（default strtol→0x100 路径）。
+    /// `//` 行注释（default 分支：同上，**无 token**）。
     pub const LINE_COMMENT: u32 = 1;
-    /// UTF-8 BOM（EF BB BF，3 档文件头）。
+    /// UTF-8 BOM（EF BB BF，3 档文件头；default 分支，**无 token**）。
     pub const BOM: u32 = 2;
     /// `/*` 块注释 opener（无 token；跳段体未复刻）。
     pub const BLOCK_COMMENT: u32 = 3;
     /// 串字面（token 0x102）。
     pub const STRING: u32 = 4;
-    /// 带符号十进制（Ordinal_575→0x100）。
+    /// 带符号十进制（`Ordinal_575`→token 0x100，值落语句对象 +0x24）。
     pub const INT_DEC: u32 = 5;
-    /// 十六进制（strtol 基 16→0x100）。
+    /// 十六进制（strtol 基 16→token 0x100）。
     pub const INT_HEX: u32 = 6;
-    /// 八进制形（strtol 基 8→0x100）。
+    /// 八进制形（strtol 基 8→token 0x100）。
     pub const INT_OCT: u32 = 7;
-    /// 浮点（Ordinal_574→0x101）。
+    /// 浮点（`Ordinal_574`→token 0x101）。
     pub const FLOAT: u32 = 8;
     /// 标识符/路径类（token 0x1ea，语料最大类）。
     pub const IDENT: u32 = 0x10B;
@@ -248,8 +257,9 @@ impl Dfa {
     /// token（跳段未复刻）；死点 = 跳 1 字节并记录位置。
     ///
     /// 返回：`spans` = 全部类 span（含类 3，供死点归因/噪声核查）；
-    /// `tokens` = 出 token 的 span（类 3 已滤）；`dead` = 死点字节位置
-    /// （原版未知字符回调路径，语义未证）。
+    /// `tokens` = 非类 3 的 span（**E-0086/E-0091 计数口径**，含类 0/1/2 span
+    /// 以对齐登记锚 73972——它们 [`DfaSpan::token`] 返 `None`，原版词法器不出
+    /// token）；`dead` = 死点字节位置（原版未知字符回调路径，语义未证）。
     pub fn tokenize(&self, data: &[u8]) -> DfaLex {
         let mut spans = Vec::new();
         let mut tokens = Vec::new();
@@ -319,6 +329,8 @@ impl DfaSpan {
     }
 
     /// 词法 token（E-0086 阶梯特判族：单字符类 token = 字节自身，故需首字节）。
+    /// 类 0/1/2/3 与阶梯外类返 `None`（前四类原版不出 token，见
+    /// [`token_of_class`]）。
     pub fn token(&self, data: &[u8]) -> Option<u32> {
         token_of_class(self.class, data[self.start])
     }
@@ -329,7 +341,8 @@ impl DfaSpan {
 pub struct DfaLex {
     /// 全部类 span（含类 3 注释 opener）。
     pub spans: Vec<DfaSpan>,
-    /// 出 token 的 span（类 3 已滤；类 0/1 保留——过滤面未证，E-0086 未决⑤）。
+    /// 非类 3 的 span（E-0086/E-0091 计数口径；类 0/1/2 span 在列但
+    /// [`DfaSpan::token`] 返 `None`——原版 default 分支不出 token）。
     pub tokens: Vec<DfaSpan>,
     /// 死点字节位置（未知字符回调路径，按跳 1 字节重构）。
     pub dead: Vec<usize>,
@@ -338,15 +351,21 @@ pub struct DfaLex {
 /// 类 id → 词法 token（E-0086 阶梯 + 特判族转录）。
 ///
 /// `first_byte` 仅被单字符类（0x1d..0x37，token = 字节自身）消费。
-/// 返回 `None`：类 3（注释 opener 无 token）与阶梯外类（0xa..=0x12 等
-/// 未在伪码 switch 的类）。
+/// 返回 `None`：类 3（注释 opener 无 token）、**类 0/1/2（空白/行注释/BOM——
+/// 伪码 `default:` 分支消费 span 后 `goto LAB_6f06d6f7` 重扫，不返回 token；
+/// E-0014 伪码在库、E-0187 对账定案）**、以及阶梯外类（0xa..=0x12 等未在伪码
+/// switch 的类）。
+///
+/// **0x100/0x101 是字面量类型 token**（整型/浮点），不是空白/注释标记：E-0085
+/// `FUN_6f07f8b0` ReadFloat 按 `0x101` 直采浮点、`0x100` 整数转 float，E-0100
+/// `FUN_6f07f910` RD_RAW 仅接受 `0x100`——按编号丢弃它们会丢掉全部数字字面量。
 pub fn token_of_class(class: u32, first_byte: u8) -> Option<u32> {
     match class {
         classes::BLOCK_COMMENT => None,
         classes::STRING => Some(0x102),
         classes::INT_DEC | classes::INT_HEX | classes::INT_OCT => Some(0x100),
         classes::FLOAT => Some(0x101),
-        classes::WHITESPACE | classes::LINE_COMMENT | classes::BOM => Some(0x100),
+        classes::WHITESPACE | classes::LINE_COMMENT | classes::BOM => None,
         0x1D..=0x37 => Some(first_byte as u32),
         9..=0x1C => Some(0x103 + (class - 9)),
         0x38..=0x10B => {
