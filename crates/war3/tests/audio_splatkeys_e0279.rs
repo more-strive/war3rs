@@ -1,21 +1,27 @@
-//! E-0279 增补⑯②×增补⑪ 消费刀（AUDIO-W4，2026-12-10）：贴花名注册表
-//! （`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 列映射勘正＋SPL/FPT 臂音频切片。
+//! E-0279 增补⑯②×增补⑰×增补⑪ 消费刀（AUDIO-W4 2026-12-10＋AUDIO-W5 扩容重分布
+//! 升级同日）：贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 列映射
+//! 勘正＋SPL/FPT 臂音频切片＋扩容重分布/衰减缓存触发建模向量 v1–v5。
 //!
 //! 证据面：
 //! - 注册表宿主/节点/列映射勘正/缺省支/执行台① T1–T4：`e0279.md` 增补⑯②；
 //!   摘要 `evidence/summaries/e0279d-audio-ev4.txt`（自检 135/135，sha256
 //!   `f129e03f…`；T2 `t2:*`／T3 `t3:default-node`／T4 `t4:*` 断言行）。
+//! - 扩容重分布体 `FUN_6f765b80` 语义定谳＋触发定谳＋勘正候选＋模型向量 v1–v5：
+//!   `e0279.md` 增补⑰；摘要 `evidence/summaries/e0279e-audio-ev5.txt`（自检 51/51，
+//!   sha256 `0d527aaa…`；**验收向量＝摘要 L11–15，预期值机械摘自摘要不取自实现输出**）。
 //! - SPL/FPT 臂音频门与执行台②向量：`e0279.md` 增补⑪；摘要
 //!   `evidence/summaries/e0279c-audio-ev3.txt`（自检 174/174，`f429af34…`）。
 //! - 节点域归属与缺省节点：`e0293.md` 事实①（RTTI 定谳、四 dword＝文件解析、
 //!   ext1="SUCK"@0x6fa5a900/ext2="NULL"@0x6fa5a8f8）。
-//! - 真档语料：`Splats\SplatData.slk`（War3x.mpq，本窗直读实测 sha256＋行数＋
+//! - 真档语料：`Splats\SplatData.slk`（War3x.mpq，AUDIO-W4 直读实测 sha256＋行数＋
 //!   Sound 分布＋hdr col29=Water/col30=Sound 勘正互证）；`Splats\UberSplatData.slk`
 //!   （War3Patch.mpq；INIT 行 Sound=INIT 自名——勘正增补⑪「全 NULL」）。
 //!
 //! 模型来源＝`evidence/parsers/e0279d_bench.py`（fnv 与 T1–T4）＋
-//! `evidence/parsers/e0279c_bench_events.py`（臂以已裁名直调）。钉值机械引用／
-//! 模型逐句转录；消费窗零 REA job。**全量未跑（多窗口令 2026-12-05）**。
+//! `evidence/parsers/e0279c_bench_events.py`（臂以已裁名直调）＋
+//! `evidence/parsers/probe_e0279e_audio_ev5.py`（扩容重分布 Sim 模型与 v1–v5 向量构
+//! 造式）。钉值机械引用／模型逐句转录；消费窗零 REA job。**全量未跑（多窗口令
+//! 2026-12-05）**。
 
 mod common;
 
@@ -25,13 +31,15 @@ use std::path::Path;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::soundinfo::animlookups::{AnimLookups, ANIM_LOOKUPS_PATH, ANIM_LOOKUPS_SHA256};
 use war3::soundinfo::splatkeys::{
-    ext_cap5, fnv1, splat_audio_label, SplatAudioOutcome, SplatDataTable, SplatEventKind,
-    SplatKeysRegistry, DEFAULT_SOUND_EXT, DEFAULT_WATER_EXT, FN_ARM, FN_ASSEMBLER,
-    FN_COLUMN_MAPPER, FN_DB_OPEN, FN_FPT_GATE, FN_GET_OR_ADD, FN_GET_OR_CREATE, FN_GROW,
-    FN_LAZY_BUCKETS, FN_LAZY_HOST, FN_NODE_FACTORY, FN_QUERY, FN_RESERVE, FN_RESOLVER,
-    FN_UBER_COLUMN_MAPPER, FN_WRITER, GROW_CHAIN_DEPTH, GROW_NEW_BUCKETS, MASK_CAP,
-    NODE_EXT1_OFFSET, NODE_EXT2_OFFSET, NODE_FIELDS_OFFSET, NODE_HASH_OFFSET, NODE_NAME_OFFSET,
-    NODE_RECORD_OFFSET, RECORD_SOUND_SLOT, RECORD_WATER_SLOT, REGISTRY_HOST, SPLAT_DATA_ARCHIVE,
+    ext_cap5, fnv1, probe_cache_decay, splat_audio_label, SplatAudioOutcome, SplatDataTable,
+    SplatEventKind, SplatKeysRegistry, DEFAULT_SOUND_EXT, DEFAULT_WATER_EXT, FN_ARM, FN_ASSEMBLER,
+    FN_CAPACITY_GROW, FN_CELL_CLEAR, FN_COLUMN_MAPPER, FN_DB_OPEN, FN_FPT_GATE, FN_GET_OR_ADD,
+    FN_GET_OR_CREATE, FN_GROW, FN_LAZY_BUCKETS, FN_LAZY_HOST, FN_NODE_FACTORY, FN_QUERY,
+    FN_RESERVE, FN_RESIZE, FN_RESOLVER, FN_UBER_COLUMN_MAPPER, FN_WRITER, GROW_CACHE_THRESHOLD,
+    GROW_NEW_BUCKETS, MASK_CAP, NODE_EXT1_OFFSET, NODE_EXT2_OFFSET, NODE_FIELDS_OFFSET,
+    NODE_HASH_OFFSET, NODE_NAME_OFFSET, NODE_RECORD_OFFSET, PROBE_CACHE_DECAY, RECORD_SOUND_SLOT,
+    RECORD_WATER_SLOT, REGISTRY_HOST, RESERVE_CAP_GATE, RESERVE_DECAY_STATION,
+    RESERVE_GROW_CALL_SITE, RESERVE_THRESHOLD_STATION, SPLAT_DATA_ARCHIVE,
     SPLAT_DATA_HDR_SOUND_COL, SPLAT_DATA_HDR_WATER_COL, SPLAT_DATA_PATH, SPLAT_DATA_ROWS,
     SPLAT_DATA_SHA256,
 };
@@ -49,6 +57,10 @@ const UBER_SPLAT_DATA_PATH: &str = "Splats\\UberSplatData.slk";
 const UBER_SPLAT_DATA_SHA256: &str =
     "eb54ec7249ee68858f2ec1e991d7bc8f9d29ae0952d349ddc3e5d1af8d58b2fb";
 /// T4 同桶（mod 8）碰撞名组（机械推导：fnv1&7==1 的前 5 个 `N%04d` 名；桶 1）。
+/// **勘正采纳**（增补⑰⑥）：e0279d 登记「T4 5 个 mod-8 碰撞名」勘正候选＝colliding_
+/// names(5,8) 实返 `['N0000']` 1 名（N0000..N0007 恰散满 mod-8 八桶，函数返回＝最长
+/// 桶列表截断，「5」为实参非返回）——本组 5 名为独立机械推导（fnv1&7==1），数值面
+/// 与 1 名实况自洽零冲突。
 const COLLISION_NAMES: [&str; 5] = ["N0000", "N0008", "N0013", "N0022", "N0035"];
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -153,21 +165,49 @@ fn layout_and_column_mapping_pins() {
     assert_eq!(FN_UBER_COLUMN_MAPPER, 0x6f76_6f90);
     assert_eq!(FN_ASSEMBLER, 0x6f75_f7f0);
     assert_eq!(FN_DB_OPEN, 0x6f17_c020);
+    // 扩容伴从体（e0279e 摘要 L9：resize 包装/cell 清空/容量扩真身）
+    assert_eq!(FN_RESIZE, 0x6f76_be60, "resize FUN_6f76be60（增补⑰②）");
+    assert_eq!(FN_CELL_CLEAR, 0x6f76_cdf0, "cell 清空 FUN_6f76cdf0");
+    assert_eq!(FN_CAPACITY_GROW, 0x6f76_ade0, "容量扩 FUN_6f76ade0");
     // SPL/FPT 臂（摘要 e0279c L45–47）
     assert_eq!(FN_ARM, 0x6f76_46d0);
     assert_eq!(FN_FPT_GATE, 0x6f76_e7d0);
     assert_eq!(FN_RESOLVER, 0x6f33_b210);
-    // 桶参（摘要 L20/L23：ctor 4 桶/掩码 3；链深 13；掩码<0x1fff；2n+2）
-    assert_eq!(GROW_CHAIN_DEPTH, 13);
+    // 桶参（摘要 L20/L23：ctor 4 桶/掩码 3；e0279e L8 触发站族）
+    assert_eq!(
+        GROW_CACHE_THRESHOLD, 13,
+        "衰减累积阈 13（>13 触发，勘正⑰③）"
+    );
+    assert_eq!(PROBE_CACHE_DECAY, 3, "衰减步长 −3（≤3→0）");
     assert_eq!(MASK_CAP, 0x1fff);
-    assert_eq!(GROW_NEW_BUCKETS(4), 10, "扩容公式 2n+2");
+    // 扩容实参＝mask×2+2＝新桶数（摘要 L8 LEA EAX,[EDI*2+2]、L11 grow_log[0]=8；
+    // 勘正旧读「2n+2 之 n=桶数 4→10」——增补⑰③ n=掩码 3→8）
+    assert_eq!(GROW_NEW_BUCKETS(3), 8, "mask 3→8 桶（grow_log[0]）");
+    assert_eq!(GROW_NEW_BUCKETS(8191), 16384, "梯顶理论值（封顶门永不达）");
+    assert_eq!(
+        RESERVE_GROW_CALL_SITE, 0x6f76_9129,
+        "扩容调用站（E8 全库恰 1）"
+    );
+    assert_eq!(RESERVE_CAP_GATE, 0x6f76_90b9, "封顶门 cmp 0x1fff/jb");
+    assert_eq!(RESERVE_DECAY_STATION, 0x6f76_90cb, "衰减站 cmp 3/jbe");
+    assert_eq!(
+        RESERVE_THRESHOLD_STATION, 0x6f76_90fa,
+        "累积阈站 cmp 0xd/ja"
+    );
 }
 
-/// fnv1 钉值（`e0279d_bench.py` fnv 算法机械转录；T2/T3 断言 `节点+8==fnv(名)`）。
+/// fnv1 钉值（`e0279d_bench.py` fnv 算法机械转录；T2/T3 断言 `节点+8==fnv(名)`；
+/// v6 钉 WSL0/ZZZZ/N0000 与 bench/产品同值——e0279e 摘要 L16）。
 #[test]
 fn fnv1_matches_execution_hash() {
     assert_eq!(fnv1("WSL0"), 0x130a_399b, "T2 节点 WSL0 +8");
     assert_eq!(fnv1("ZZZZ"), 0xe6ea_c4a5, "T3 缺省节点 ZZZZ +8");
+    assert_eq!(fnv1("N0000"), 0x1735_d401, "v6:fnv-pins N0000 +8");
+    // T4 共链拆分桶位（e0279e 摘要 L13：&3 同桶 1；&7 拆桶 ZZZZ→5、N0000→1）
+    assert_eq!(fnv1("ZZZZ") & 3, 1, "ZZZZ&3 桶 1");
+    assert_eq!(fnv1("N0000") & 3, 1, "N0000&3 桶 1（同桶共链）");
+    assert_eq!(fnv1("ZZZZ") & 7, 5, "ZZZZ&7 桶 5（mask7 拆分）");
+    assert_eq!(fnv1("N0000") & 7, 1, "N0000&7 桶 1（mask7 拆分）");
     // 惰建/保桶形（T4：碰撞名组全同桶）
     let buckets: BTreeMap<u32, Vec<&str>> =
         COLLISION_NAMES.iter().fold(BTreeMap::new(), |mut m, n| {
@@ -221,7 +261,8 @@ fn t3_writer_default_branch() {
 }
 
 /// T4 形：5 个 mod-8 碰撞名同桶共链——查询回环全命中＋桶链走查总数=节点数＋
-/// 链深阈值未越（掩码保持 3、扩容请求 0——FUN_6f765b80 未 dump＝带界沿留）。
+/// 不触发扩容（衰减缓存累积器：5 次探测 cache 轨 0→1→2→3→4，恒 ≤13；勘正⑰③⑥：
+/// 「链深阈值 13」精化为衰减累积器语义——重分布建模后此形仍零扩容）。
 #[test]
 fn t4_collision_chain_no_grow() {
     let mut reg = SplatKeysRegistry::new();
@@ -230,7 +271,8 @@ fn t4_collision_chain_no_grow() {
     }
     assert_eq!(reg.node_count(), 5, "t4:all-created 5 节点");
     assert_eq!(reg.mask(), Some(3), "t4:no-grow-yet 掩码保持 3");
-    assert_eq!(reg.grow_requests(), 0, "链深阈值 13 未越");
+    assert_eq!(reg.grow_requests(), 0, "衰减缓存累积未越阈（cache 4≤13）");
+    assert_eq!(reg.probe_cache(), 4, "5 次同桶探测累积 cache=4");
     for name in COLLISION_NAMES {
         let node = reg.query(name).expect("t4:roundtrip-hit-all");
         assert_eq!(node.hash, fnv1(name), "节点 {} +8=fnv", name);
@@ -249,6 +291,231 @@ fn t4_collision_chain_no_grow() {
 fn ext_cap5_truncation() {
     assert_eq!(ext_cap5("AWBS"), "AWBS");
     assert_eq!(ext_cap5("ABCDEF"), "ABCDE", "超 5 字节截断");
+}
+
+// ===== 增补⑰ 扩容重分布＋衰减缓存触发：验收向量 v1–v5（AUDIO-W5） =====
+//
+// 预期值全部机械摘自 `evidence/summaries/e0279e-audio-ev5.txt` L11–15（摘要
+// `--write/--check` 三跑同 sha256 `0d527aaa…`；探针自检 51/51），不取自实现输出；
+// 向量输入构造式＝`evidence/parsers/probe_e0279e_audio_ev5.py` s4_model 逐句转录。
+
+/// 同桶名族机械生成（探针同式：升序 `N%04d`/`W%05d` 名、`fnv&mask==target`；
+/// `exclude`＝剔除指定哈希——v3 剔 `fnv(N0000)`）。
+fn bucket_members(
+    prefix: &str,
+    width: usize,
+    mask: u32,
+    target: u32,
+    count: usize,
+    exclude: Option<u32>,
+) -> Vec<String> {
+    let mut out = Vec::with_capacity(count);
+    let mut i = 0u32;
+    while out.len() < count {
+        let nm = format!("{}{:0width$}", prefix, i, width = width);
+        let h = fnv1(&nm);
+        if h & mask == target && exclude.map_or(true, |x| h != x) {
+            out.push(nm);
+        }
+        i += 1;
+    }
+    out
+}
+
+/// v1 封顶梯（摘要 L11）：全同桶 &0x1fff 向量 400 名——mask 序列 [3,7,…,8191]＝
+/// 11 次 grow（grow_log=[8,…,8192]）；mask=0x1fff 后探测恒不扩容（封顶门守卫）。
+#[test]
+fn ev5_v1_cap_ladder() {
+    let target = fnv1("W00000") & 0x1fff;
+    let pool = bucket_members("W", 5, 0x1fff, target, 400, None);
+    assert_eq!(pool.len(), 400, "全同桶向量 400 名");
+    let mut reg = SplatKeysRegistry::new();
+    let mut seen: Vec<u32> = Vec::new();
+    for nm in &pool {
+        reg.write_default(nm);
+        let m = reg.mask().expect("插入后必已惰建");
+        if !seen.contains(&m) {
+            seen.push(m);
+        }
+    }
+    assert_eq!(
+        seen,
+        [3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191],
+        "v1:ladder mask 梯（摘要 L11）"
+    );
+    assert_eq!(reg.mask(), Some(MASK_CAP), "v1:cap 封顶 0x1fff（8192 桶）");
+    assert_eq!(
+        reg.grow_log(),
+        &[8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192],
+        "v1 grow_log＝11 次（每次新桶数=mask×2+2）"
+    );
+    assert_eq!(reg.grow_requests(), 11, "扩容次数=log 长度");
+    // 封顶后探测恒不扩容（cmp 0x1fff/jb 守门；探针 v1:cap 同式直探末名桶）
+    let last_bucket = (fnv1(pool.last().expect("非空")) & MASK_CAP) as usize;
+    assert!(!reg.reserve_probe(last_bucket), "v1 封顶后探测恒不扩容");
+}
+
+/// v2 T4 实况重放（摘要 L12）：ZZZZ＋N0000 同桶共链（&3=1）；头插序 walk=
+/// [N0000, ZZZZ]；total==2、mask==3、cache==1——与在档 bench 断言逐值对合
+/// （t4:walk-total／t4:no-grow-yet／t4:roundtrip-hit-all）。
+#[test]
+fn ev5_v2_t4_replay() {
+    let mut reg = SplatKeysRegistry::new();
+    reg.write_default("ZZZZ");
+    reg.write_default("N0000");
+    assert_eq!(reg.chain_walk().len(), 2, "v2:total total==len(names)+1==2");
+    assert_eq!(reg.mask(), Some(3), "v2:no-grow-yet mask==3");
+    assert_eq!(reg.probe_cache(), 1, "cache=1（探 1 节点链）");
+    assert_eq!(fnv1("ZZZZ") & 3, 1, "ZZZZ&3==1");
+    assert_eq!(fnv1("N0000") & 3, 1, "N0000&3==1（同桶共链）");
+    assert_eq!(
+        reg.bucket_chain(1),
+        ["N0000", "ZZZZ"],
+        "v2:cochain 头插序 walk=[N0000, ZZZZ]"
+    );
+}
+
+/// v3 扩容分布（摘要 L13）：自 v2 态续插同桶（&3=1）名至触发——触发插入＝第 6 名
+/// N0031（0 基 ext[6]；探时链长 8）→grow mask 3→7（8 桶）；T4 共链拆分＝ZZZZ→桶 5
+/// （&7=5）、N0000→桶 1（&7=1）；保序搬运＝扩容后各桶链＝扩入序倒读（工厂头插
+/// walk 序）按 fnv&新掩码过滤；桶分布逐名断言。
+#[test]
+fn ev5_v3_grow_split_order() {
+    let mut reg = SplatKeysRegistry::new();
+    let mut ins_order: Vec<String> = vec!["ZZZZ".to_string(), "N0000".to_string()];
+    reg.write_default("ZZZZ");
+    reg.write_default("N0000");
+    let ext = bucket_members("N", 4, 3, 1, 8, Some(fnv1("N0000")));
+    assert_eq!(ext.len(), 8, "v3 续插同桶名族 8 名");
+    let mut trigger: Option<(usize, String, usize)> = None;
+    for (k, nm) in ext.iter().enumerate() {
+        let before = reg
+            .bucket_chain((fnv1(nm) & reg.mask().expect("已惰建")) as usize)
+            .len();
+        let m0 = reg.mask();
+        reg.write_default(nm);
+        ins_order.push(nm.clone());
+        if trigger.is_none() && reg.mask() != m0 {
+            trigger = Some((k, nm.clone(), before));
+        }
+    }
+    let (k, nm, before) = trigger.expect("v3:trigger 触发必现");
+    assert_eq!(k, 6, "v3 触发＝第 6 名（0 基 ext[6]，摘要 L13）");
+    assert_eq!(nm, "N0031", "v3 触发名");
+    assert_eq!(before, 8, "v3 探时链长 8");
+    assert_eq!(reg.mask(), Some(7), "grow 后 mask 3→7（8 桶）");
+    assert_eq!(reg.grow_log(), &[8], "grow_log=[8]");
+    assert_eq!(reg.node_count(), 10, "ZZZZ+N0000+8 ext");
+    // T4 共链拆分（摘要 L13）
+    assert_eq!(fnv1("ZZZZ") & 7, 5, "ZZZZ→桶 5");
+    assert_eq!(fnv1("N0000") & 7, 1, "N0000→桶 1");
+    // 扩容后桶分布逐名断言（摘要 L13）
+    assert_eq!(
+        reg.bucket_chain(1),
+        ["N0035", "N0022", "N0013", "N0008", "N0000"],
+        "桶 1 分布"
+    );
+    assert_eq!(
+        reg.bucket_chain(5),
+        ["N0031", "N0026", "N0017", "N0004", "ZZZZ"],
+        "桶 5 分布"
+    );
+    for b in 0..8usize {
+        if b != 1 && b != 5 {
+            assert!(reg.bucket_chain(b).is_empty(), "桶 {b} 应空");
+        }
+    }
+    // 保序搬运关系（摘要 L13）：各桶链＝扩入序倒读按 fnv&7 过滤
+    let mut expect: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
+    for nm in ins_order.iter().rev() {
+        expect
+            .entry((fnv1(nm) & 7) as usize)
+            .or_default()
+            .push(nm.as_str());
+    }
+    for (b, names) in &expect {
+        assert_eq!(reg.bucket_chain(*b), *names, "v3:order-preserved 桶 {b}");
+    }
+}
+
+/// v4 单探针阈（摘要 L14）：探前链长 13→cache 13 不越（13 不>13）不扩容；14→
+/// cache 14>13 扩容——「单探针阈 14/缓存累积阈 >13」双通道。13/14 节点桶＝隔离
+/// 插入期缓存累积构造（E＝空桶 0 直探＝纯衰减步；与探针「手工构造」同语义）。
+#[test]
+fn ev5_v4_probe_threshold() {
+    let bnames = bucket_members("N", 4, 3, 1, 14, None);
+    assert_eq!(bnames.len(), 14);
+    let b = (fnv1(&bnames[0]) & 3) as usize;
+    let mut reg = SplatKeysRegistry::new();
+    // 构造 13 节点桶（B＝插名；E＝reserve_probe(0) 空桶纯衰减；cache 轨机械核算）
+    for nm in &bnames[0..8] {
+        reg.write_default(nm); // cache 轨 0,1,2,3,4,6,9,13
+    }
+    assert_eq!(reg.probe_cache(), 13, "B8 后 cache=13");
+    assert_eq!(reg.mask(), Some(3), "构造期不触发");
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 13→10→7
+    reg.write_default(&bnames[8]); // B9：4+8=12
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 12→9→6
+    reg.write_default(&bnames[9]); // B10：3+9=12
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 12→9→6
+    reg.write_default(&bnames[10]); // B11：3+10=13（不>13）
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 13→10→7→4
+    reg.write_default(&bnames[11]); // B12：1+11=12
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 12→9→6→3
+    reg.write_default(&bnames[12]); // B13：0+12=12 → 13 节点桶建成
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 12→9→6→3→0
+    assert_eq!(reg.probe_cache(), 0, "直探前 cache 归 0");
+    assert_eq!(reg.max_chain_depth(), 13, "13 节点桶");
+    assert!(
+        !reg.reserve_probe(b),
+        "v4:thresh-13 探前链长 13 不触发（13 不>13）"
+    );
+    assert_eq!(reg.probe_cache(), 13, "cache 13 不越");
+    assert_eq!(reg.mask(), Some(3), "仍 4 桶");
+    // 续建 14 节点桶再直探
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 13→10→7→4→1
+    reg.write_default(&bnames[13]); // B14：0+13=13 → 14 节点桶建成
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0);
+    reg.reserve_probe(0); // 13→10→7→4→1→0
+    assert!(reg.reserve_probe(b), "v4:thresh-14 探前链长 14 触发");
+    assert_eq!(reg.mask(), Some(7), "grow 3→7");
+    assert_eq!(reg.grow_log(), &[8]);
+    assert_eq!(reg.probe_cache(), 0, "触发前清 0");
+}
+
+/// v5 衰减算术钉（摘要 L15）：{0,1,3→0; 4→1; 5→2; 13→10; 14→11}（先衰减后累加
+/// 0 节点＝空桶探针；空链不触发）。纯衰减函数＝[`probe_cache_decay`] 直探＋
+/// 产品空桶探测行为面双核。
+#[test]
+fn ev5_v5_decay_table() {
+    assert_eq!(probe_cache_decay(0), 0, "v5:decay 0→0");
+    assert_eq!(probe_cache_decay(1), 0, "v5:decay 1→0");
+    assert_eq!(probe_cache_decay(3), 0, "v5:decay 3→0");
+    assert_eq!(probe_cache_decay(4), 1, "v5:decay 4→1");
+    assert_eq!(probe_cache_decay(5), 2, "v5:decay 5→2");
+    assert_eq!(probe_cache_decay(13), 10, "v5:decay 13→10");
+    assert_eq!(probe_cache_decay(14), 11, "v5:decay 14→11");
+    // 空链不触发（空桶探针行为面）
+    let mut reg = SplatKeysRegistry::new();
+    reg.write_default("ZZZZ"); // 惰建 4 桶；ZZZZ→桶 1
+    assert!(!reg.reserve_probe(0), "空桶探针不触发");
+    assert_eq!(reg.probe_cache(), 0, "空桶探针 cache 不动");
 }
 
 // ===== 真档语料（SplatData 勘正互证） =====

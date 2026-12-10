@@ -1,28 +1,47 @@
 //! 贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 装载＋SPL/FPT 臂音频切片
-//! （E-0279 增补⑯② × 增补⑪ × E-0293①；AUDIO-W4 消费窗 2026-12-10）。
+//! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293①；AUDIO-W4 消费窗、AUDIO-W5 扩容
+//! 重分布升级窗，均 2026-12-10）。
 //!
 //! ① 定位：SPL/FPT 事件臂（`FUN_6f7646d0`）以贴花名查询注册表取 `CSplatKeys` 节点，
 //!    经 ext2（Sound 侧）判读送解析器 `FUN_6f33b210` 查 AnimLookups 标签——水面足迹
-//!    族（AWBS/AWST）即此链。本模块交付：注册表行为面、SplatData 列映射勘正承载、
-//!    臂音频切片可调入口（按「已触发事件」语义；装载模型不点火）。
+//!    族（AWBS/AWST）即此链。本模块交付：注册表行为面（含扩容重分布＋衰减缓存触发
+//!    建模）、SplatData 列映射勘正承载、臂音频切片可调入口（按「已触发事件」语义；
+//!    装载模型不点火）。
 //! ② 证据锚：`docs/evidence/e0279.md` 增补⑯②（宿主/节点/列映射勘正/缺省支/执行台①
-//!    T1–T4）＋增补⑪（臂音频门/缺省节点）＋`evidence/summaries/e0279d-audio-ev4.txt`
-//!    （135/135，sha256 `f129e03f…`）与 `evidence/summaries/e0279c-audio-ev3.txt`
-//!    （174/174，`f429af34…`）＋`docs/evidence/e0293.md` 事实①（节点域归属/RTTI/
-//!    缺省节点）。真档：`Splats\SplatData.slk`（War3x.mpq）。
-//! ③ 机械转录：哈希＝FNV-1 32 位（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`，基
-//!    `0x811c9dc5`、每字节异或后乘 `0x01000193`）；查询＝惰建早退→`哈希 & 掩码`→
-//!    桶链扫描首个哈希相等节点（同构家族判读，见 ④）；`GetOrAdd`＝惰建（4 桶/掩码 3）
-//!    →保桶检查→头插桶链；写方缺省支＝四域 0＋ext1="SUCK"/ext2="NULL" 注册在查询名下；
-//!    ext 双 5 字符（`Ordinal_501(..,5)`＋装载拼装体 `strncpy cap 5`）；ext2 判读＝
-//!    首 4 字节 dword 与 `'NULL'` 比较（`cmp [esi+0x35],'NULL'`）。
+//!    T1–T4）＋增补⑰（扩容重分布体 `FUN_6f765b80` dump＋触发定谳＋模型向量 v1–v5）
+//!    ＋增补⑪（臂音频门/缺省节点）＋`evidence/summaries/e0279d-audio-ev4.txt`
+//!    （135/135，sha256 `f129e03f…`）＋`evidence/summaries/e0279e-audio-ev5.txt`
+//!    （51/51，sha256 `0d527aaa…`；v1–v5 验收向量＝摘要 L11–15）与
+//!    `evidence/summaries/e0279c-audio-ev3.txt`（174/174，`f429af34…`）＋
+//!    `docs/evidence/e0293.md` 事实①（节点域归属/RTTI/缺省节点）。真档：
+//!    `Splats\SplatData.slk`（War3x.mpq）。
+//! ③ 机械转录：哈希＝FNV 32 位（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`，基
+//!    `0x811c9dc5`、每字节**先异或后乘** `0x01000193`——`fnv1` 为项目内名，实式
+//!    `(h^byte)×0x01000193` 与 bench fnv 同式，勿改行为，增补⑰⑥）；查询＝惰建早退→
+//!    `哈希 & 掩码`→桶链扫描首个哈希相等节点（同构家族判读，见 ④）；`GetOrAdd`＝
+//!    惰建（4 桶/掩码 3）→保桶探测（触发→重算 idx）→头插桶链；写方缺省支＝四域 0＋
+//!    ext1="SUCK"/ext2="NULL" 注册在查询名下；ext 双 5 字符（`Ordinal_501(..,5)`＋
+//!    装载拼装体 `strncpy cap 5`）；ext2 判读＝首 4 字节 dword 与 `'NULL'` 比较
+//!    （`cmp [esi+0x35],'NULL'`）。扩容重分布＝`FUN_6f765b80`（增补⑰② thiscall
+//!    `[esp+8]`=新桶数）：loop1 逐旧桶弹头（bucket.+8 锚槽自推进＝头出序）→栈上
+//!    局部链尾插→resize `FUN_6f76be60`（容量不足按粒度对齐 `FUN_6f76ade0`＝
+//!    Storm!405 thunk 0x6f12062e realloc(旧基,param×12,…)，成功即 realloc 内部释放
+//!    旧块；失败回落 Storm!401 thunk 0x6f120628 新分配＋逐桶拷贝＋Storm!403 thunk
+//!    0x6f1205ce 释放旧块——旧数组块零显式 free、扩容全程零节点释放；新桶区初始化
+//!    {0xdddddddd,self+4,~self+4}→loop2 规范化 {0xc,self+4,~self+4}＝行为面同
+//!    新空桶）→掩码:=param−1→loop3 弹局部链头→`hash&新掩码`→新桶尾插＝**保序搬运**
+//!    （全局序＝局部链序＝逐旧桶头出序＝工厂头插 walk 序）；触发＝`FUN_6f7690b0`
+//!    （增补⑰③ 字节级）：mask≥0x1fff→ret0 **永不扩容**（8192 桶封顶）＋衰减缓存
+//!    累积器（每探测先 cache≤3→0／≥4→−3，再沿桶链逐节点 +1，cache>13 即扩容〔13 不
+//!    触发〕，触发前 cache:=0；实参＝mask×2+2；返 1→GetOrAdd 重算 idx）；插入序
+//!    双形态（增补⑰④）＝工厂 `FUN_6f767db0` 头插／grow loop3 尾插——同桶相对序经
+//!    扩容保持。
 //! ④ 未决边界（不补猜）：
-//!    - **扩容重分布体未 dump**（`FUN_6f765b80`）：触发条件按静态记录形态落码
-//!      （链深>13 且掩码<0x1fff；原文「或」按 T2/T4 锚判读为上限门——T2 首插后仍
-//!      4 桶/掩码 3），触发仅计数 [`SplatKeysRegistry::grow_requests`] 不重分布
-//!      （显式不建模，见骨架显式拒绝面）；同构表 AnimLookups 的「链深>13」已记
-//!      勘误候选（e0279.md 事件查表消费勘误①），本表阈值无执行级验证（T4 未越阈）
-//!      ——测试不越阈。
+//!    - ~~扩容重分布体未 dump~~＝**增补⑰ 已闭**（体 dump＋逐指令转录＋语义定谳＋
+//!      模型向量 v1–v5＝本模块验收向量）。沿留（不越证）：体界外伴随段
+//!      0x6f765d34..0x6f 排水环入口未定谳（静态零外部入站）；`FUN_6f767470` 惰建
+//!      规范站（live 桶 bucket.+0==0xc 前置写入体）未 dump；`FUN_6f76ade0` shrink
+//!      路径粒度细节；真机运行期面归 TR-HARNESS。
 //!    - **HASHKEY_STRI 比较策略未证**：查询按哈希相等即命中（同构家族 AnimLookups
 //!      `FUN_6f3329f0` 同形）；是否再比名字串无向量（T4 异名全异哈希，不可区分）。
 //!    - **四 dword 域语义未定谳**（E-0293 未决3：interval 对/ARGB 对字段名）——
@@ -91,8 +110,16 @@ pub const FN_LAZY_HOST: u32 = 0x6f76_5610;
 pub const FN_LAZY_BUCKETS: u32 = 0x6f76_7470;
 /// 保桶体 `FUN_6f7690b0`（触发面）。
 pub const FN_RESERVE: u32 = 0x6f76_90b0;
-/// 扩容体 `FUN_6f765b80`（实参 `2n+2`；**体未 dump＝带界沿留**）。
+/// 扩容重分布体 `FUN_6f765b80`（实参 `mask×2+2`＝新桶数；增补⑰ 已 dump＋语义定谳——
+/// 建模见 [`SplatKeysRegistry::reserve_probe`]／[`SplatKeysRegistry::grow`] 私有体重分布）。
 pub const FN_GROW: u32 = 0x6f76_5b80;
+/// resize 包装体 `FUN_6f76be60`（{+0 容量,+4 计数,+8 基,+0xc 粒度}；增补⑰②）。
+pub const FN_RESIZE: u32 = 0x6f76_be60;
+/// 桶形 cell 清空助手 `FUN_6f76cdf0`（锚槽 cell.+8 自推进弹头；增补⑰② callee）。
+pub const FN_CELL_CLEAR: u32 = 0x6f76_cdf0;
+/// 容量扩真身 `FUN_6f76ade0`（Storm!405 thunk 0x6f12062e realloc；失败回落
+/// Storm!401 0x6f120628＋拷贝＋Storm!403 0x6f1205ce；增补⑰②）。
+pub const FN_CAPACITY_GROW: u32 = 0x6f76_ade0;
 /// 节点工厂 `FUN_6f767db0`（`Ordinal_401(0x40+名长)`）。
 pub const FN_NODE_FACTORY: u32 = 0x6f76_7db0;
 /// 列映射体 `FUN_6f766dc0`（SplatData/SpawnData 型三列族）。
@@ -126,16 +153,29 @@ pub const FN_FPT_GATE: u32 = 0x6f76_e7d0;
 /// 解析器 `FUN_6f33b210`（臂尾 `0x6f764aa4` 站；ECX=节点+0x35）。
 pub const FN_RESOLVER: u32 = 0x6f33_b210;
 
-// ===== 桶参（增补⑯②＋执行台 T2/T4） =====
+// ===== 桶参与触发（增补⑯②＋增补⑰③＋执行台 T2/T4） =====
 
 /// 惰建桶数（掩码 3；T2 `t2:lazy-grow`）。
 pub const BUCKET_COUNT_INITIAL: usize = 4;
-/// 链深触发阈值（静态记录形态「链深缓存>13」；无执行级验证——见模块头 ④）。
-pub const GROW_CHAIN_DEPTH: usize = 13;
-/// 掩码上限（`0x1fff`＝8192 桶）。
+/// 衰减缓存累积触发阈（`FUN_6f7690b0`：cache>13 即扩容，`cmp 0xd/ja`@0x6f7690fa，
+/// 13 不触发）。**勘正**（增补⑰③⑥）：增补⑯② 旧读「链深阈值 13」精化为衰减累积器
+/// 语义——缓存≠单桶链深；单探针阈＝探前链长 ≥14（v4）。
+pub const GROW_CACHE_THRESHOLD: u32 = 13;
+/// 衰减步长（每次探测 `cache≤3→0`／`≥4→−3`；`cmp 3/jbe`@0x6f7690cb）。
+pub const PROBE_CACHE_DECAY: u32 = 3;
+/// 掩码上限（`0x1fff`＝8192 桶；`cmp 0x1fff/jb`@0x6f7690b9 封顶门——mask≥0x1fff
+/// 永不扩容，与 AnimLookups 族 `FUN_6f327470` 同口径）。
 pub const MASK_CAP: u32 = 0x1fff;
-/// 扩容新桶数公式（`2n+2`；重分布序未验证）。
+/// 扩容新桶数公式（`mask×2+2`＝`LEA EAX,[EDI*2+2]`@0x6f769118；增补⑰③）。
 pub const GROW_NEW_BUCKETS: fn(usize) -> usize = |n| n * 2 + 2;
+/// 保桶体扩容调用站（E8 全库直调站恰 1＝0x6f769129；增补⑰③）。
+pub const RESERVE_GROW_CALL_SITE: u32 = 0x6f76_9129;
+/// 封顶门站（`cmp 0x1fff/jb`＝mask≥0x1fff→ret0；增补⑰③）。
+pub const RESERVE_CAP_GATE: u32 = 0x6f76_90b9;
+/// 衰减站（`cmp 3/jbe`＝cache≤3→0／≥4→−3；增补⑰③）。
+pub const RESERVE_DECAY_STATION: u32 = 0x6f76_90cb;
+/// 累积阈站（`cmp 0xd/ja`＝cache>13 即扩容；增补⑰③）。
+pub const RESERVE_THRESHOLD_STATION: u32 = 0x6f76_90fa;
 
 // ===== 真档语料（本窗核：War3x.mpq 覆盖序读取） =====
 
@@ -152,14 +192,27 @@ pub const SPLAT_DATA_ROWS: usize = 141;
 pub const SPLAT_DATA_HDR_WATER_COL: usize = 29;
 pub const SPLAT_DATA_HDR_SOUND_COL: usize = 30;
 
-/// FNV-1 32 位哈希（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`；基 `0x811c9dc5`、
-/// 每字节异或后乘 `0x01000193`）。语料名全 ASCII——非 ASCII 字节形未证不猜。
+/// FNV 32 位哈希（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`；基 `0x811c9dc5`、
+/// 每字节**先异或后乘** `0x01000193`）。`fnv1`＝**项目内名**（增补⑰⑥：实式为
+/// `(h^byte)×0x01000193`＝FNV-1a 形，与 bench fnv 同式——勿改行为只可改名注）。
+/// 语料名全 ASCII——非 ASCII 字节形未证不猜。
 pub fn fnv1(name: &str) -> u32 {
     let mut h = 0x811c_9dc5u32;
     for &b in name.as_bytes() {
         h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
     }
     h
+}
+
+/// 保桶衰减算术（`FUN_6f7690b0` `cmp 3/jbe`@[`RESERVE_DECAY_STATION`]，增补⑰③⑤）：
+/// `cache≤3→0`／`≥4→−3`。独立纯函数＝v5 衰减表向量直探面（空桶探针＝先衰减后累加
+/// 0 节点、空链不触发）。
+pub fn probe_cache_decay(cache: u32) -> u32 {
+    if cache <= PROBE_CACHE_DECAY {
+        0
+    } else {
+        cache - PROBE_CACHE_DECAY
+    }
 }
 
 /// ext 5 字符承载（`Ordinal_501(..,5)`／装载拼装体 `strncpy cap 5`——超长截断）。
@@ -195,7 +248,8 @@ pub struct SplatKeysNode {
     pub record: u32,
 }
 
-/// 贴花名注册表（`TSHashTable<CSplatKeys>` 行为面：惰建/GetOrAdd 头插/查询/写方两支）。
+/// 贴花名注册表（`TSHashTable<CSplatKeys>` 行为面：惰建/GetOrAdd 头插/查询/写方两支/
+/// 扩容重分布＋衰减缓存触发——增补⑰ 建模）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SplatKeysRegistry {
     /// 插入序节点。
@@ -204,8 +258,11 @@ pub struct SplatKeysRegistry {
     chains: Vec<Vec<u32>>,
     /// 掩码 -1＝未惰建（查询早退，T2 `t2:empty-query-0`）。
     lazy: bool,
-    /// 保桶触发次数（**扩容重分布不建模**——`FUN_6f765b80` 体未 dump，见模块头 ④）。
-    grow_requests: usize,
+    /// 衰减缓存累积器（`FUN_6f7690b0` 内部 cell：≤3→0/≥4→−3、逐节点 +1、>13 触发、
+    /// 触发前清 0——增补⑰③；跨 GetOrAdd 探测持久）。
+    probe_cache: u32,
+    /// 每次扩容的新桶数序（`FUN_6f765b80` 实参历史；[`Self::grow_requests`]＝长度）。
+    grow_log: Vec<usize>,
 }
 
 impl Default for SplatKeysRegistry {
@@ -221,7 +278,8 @@ impl SplatKeysRegistry {
             nodes: Vec::new(),
             chains: Vec::new(),
             lazy: true,
-            grow_requests: 0,
+            probe_cache: 0,
+            grow_log: Vec::new(),
         }
     }
 
@@ -247,9 +305,20 @@ impl SplatKeysRegistry {
         self.chains.len()
     }
 
-    /// 扩容请求计数（触发条件见 [`GROW_CHAIN_DEPTH`]／[`MASK_CAP`]；重分布不建模）。
+    /// 扩容次数（触发＝衰减缓存累积器，见 [`GROW_CACHE_THRESHOLD`]／[`MASK_CAP`]；
+    /// 每次触发执行 [`FN_GROW`] 重分布——增补⑰ 建模，不再「只计数不重分布」）。
     pub fn grow_requests(&self) -> usize {
-        self.grow_requests
+        self.grow_log.len()
+    }
+
+    /// 扩容新桶数序（[`GROW_NEW_BUCKETS`] 实参历史；v1 封顶梯观测面）。
+    pub fn grow_log(&self) -> &[usize] {
+        &self.grow_log
+    }
+
+    /// 衰减缓存累积器现值（`FUN_6f7690b0` 内部 cell；v2 `cache==1`／v4 观测面）。
+    pub fn probe_cache(&self) -> u32 {
+        self.probe_cache
     }
 
     /// 节点数。
@@ -274,10 +343,71 @@ impl SplatKeysRegistry {
         out
     }
 
-    /// 保桶检查（`FUN_6f7690b0`：链深>13 且掩码<0x1fff → 扩容请求；重分布不建模）。
-    fn reserve_check(&mut self) {
-        if self.max_chain_depth() > GROW_CHAIN_DEPTH && self.mask().unwrap_or(0) < MASK_CAP {
-            self.grow_requests += 1;
+    /// 单桶链 walk 序（头→尾＝头插 walk 序；扩容重分布保序观测面——增补⑰⑤ v2/v3；
+    /// `bucket` 越界或惰建态＝空链）。
+    pub fn bucket_chain(&self, bucket: usize) -> Vec<&str> {
+        match self.chains.get(bucket) {
+            Some(c) => c
+                .iter()
+                .map(|&i| self.nodes[i as usize].name.as_str())
+                .collect(),
+            None => Vec::new(),
+        }
+    }
+
+    /// 保桶探测（`FUN_6f7690b0` 字节级转录，增补⑰③；GetOrAdd 每次未命中探测调用
+    /// 一次，触发返 1→GetOrAdd 重算 idx）：封顶门 mask≥0x1fff→ret0 永不扩容
+    /// （[`RESERVE_CAP_GATE`]）→衰减（≤3→0/≥4→−3，[`RESERVE_DECAY_STATION`]）→
+    /// 沿桶链逐节点 +1、cache>13 即扩容（[`RESERVE_THRESHOLD_STATION`]，13 不触发）→
+    /// 触发前 cache:=0＋扩容 [`FN_GROW`](`mask×2+2`)（调用站 [`RESERVE_GROW_CALL_SITE`]）。
+    /// `bucket` 须 < 桶数（引擎 idx=hash&mask 恒在界内）；惰建态（掩码 -1）引擎不可达
+    /// （GetOrAdd `FUN_6f7682d0` 先惰建 `FUN_6f767470` 再探）——防御性返 false。
+    pub fn reserve_probe(&mut self, bucket: usize) -> bool {
+        if self.mask().map_or(true, |m| m >= MASK_CAP) {
+            return false;
+        }
+        self.probe_cache = probe_cache_decay(self.probe_cache);
+        let mut grew = false;
+        for _ in 0..self.chains[bucket].len() {
+            self.probe_cache += 1;
+            if self.probe_cache > GROW_CACHE_THRESHOLD {
+                grew = true;
+                break;
+            }
+        }
+        if grew {
+            self.probe_cache = 0;
+            // 扩容实参＝mask×2+2＝新桶数（LEA EAX,[EDI*2+2]@0x6f769118，EDI=mask；
+            // 勘正旧读「2n+2 之 n=桶数」——增补⑰③：n=掩码，mask 3→8 桶非 10）。
+            let new_count = GROW_NEW_BUCKETS(self.mask().unwrap_or(0) as usize);
+            self.grow(new_count);
+        }
+        grew
+    }
+
+    /// 扩容重分布（`FUN_6f765b80` 逐指令转录行为面，增补⑰②；thiscall `[esp+8]`=
+    /// 新桶数）：loop1 逐旧桶弹头（bucket.+8 锚槽自推进＝头出序）→栈上局部链尾插→
+    /// resize [`FN_RESIZE`]（容量不足按粒度对齐 [`FN_CAPACITY_GROW`]＝Storm!405
+    /// realloc——成功即 realloc 内部释放旧块，失败回落 Storm!401 新分配＋逐桶拷贝＋
+    /// Storm!403 释放旧块；旧数组块零显式 free、**扩容全程零节点释放**；新桶区初始化
+    /// {0xdddddddd,self+4,~self+4}→loop2 规范化 {0xc,self+4,~self+4}＝行为面同新
+    /// 空桶）→掩码:=param−1→loop3 弹局部链头→`hash&新掩码`→新桶尾插＝**保序搬运**
+    /// （全局序＝局部链序＝逐旧桶头出序＝工厂头插 walk 序；同桶相对序经扩容保持，
+    /// 增补⑰④）。
+    fn grow(&mut self, new_count: usize) {
+        // loop1：逐旧桶弹头→局部链尾插（drain 序＝链 walk 序＝头出序）。
+        let mut local = Vec::with_capacity(self.nodes.len());
+        for chain in &mut self.chains {
+            local.extend(chain.drain(..));
+        }
+        // resize＋loop2：新桶区（引擎 fresh {0xdddddddd,…}→规范化 {0xc,…}＝空桶）。
+        self.chains = vec![Vec::new(); new_count];
+        self.grow_log.push(new_count);
+        let new_mask = new_count - 1;
+        // loop3：弹局部链头（锚槽自推进）→hash&新掩码→新桶尾插（保序搬运）。
+        for idx in local {
+            let hash = self.nodes[idx as usize].hash as usize;
+            self.chains[hash & new_mask].push(idx);
         }
     }
 
@@ -296,7 +426,7 @@ impl SplatKeysRegistry {
     }
 
     /// GetOrCreate（`FUN_6f769790` 哈希+intern＋`FUN_6f7682d0` GetOrAdd：
-    /// 惰建→保桶检查→节点工厂→头插桶链）。
+    /// 惰建→保桶探测（触发→重算 idx）→节点工厂→头插桶链）。
     fn get_or_create(&mut self, name: &str) -> usize {
         let hash = fnv1(name);
         if !self.lazy {
@@ -310,7 +440,11 @@ impl SplatKeysRegistry {
             }
         }
         self.ensure_buckets();
-        self.reserve_check();
+        let mut bucket = (hash as usize) & (self.chains.len() - 1);
+        // 保桶探测（调用站 0x6f769129）：返 1→GetOrAdd 重算 idx（增补⑰③）。
+        if self.reserve_probe(bucket) {
+            bucket = (hash as usize) & (self.chains.len() - 1);
+        }
         let idx = self.nodes.len() as u32;
         self.nodes.push(SplatKeysNode {
             name: name.to_string(),
@@ -320,7 +454,6 @@ impl SplatKeysRegistry {
             ext2: String::new(),
             record: 0,
         });
-        let bucket = (hash as usize) & (self.chains.len() - 1);
         self.chains[bucket].insert(0, idx);
         idx as usize
     }
