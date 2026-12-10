@@ -121,11 +121,20 @@ pub mod va {
     /// 事件登记数组基 `[0x6fb59820]`（imm32 站 3 枚——TIMER-EV2 ⑤）。
     pub const DAT_EVENT_REG_ARRAY: u32 = 0x6fb59820;
     /// fire 体四变体 `FUN_6f0370f0/7140/7190/71e0`（族1=槽3 分发站/族2·3=
-    /// 槽18/族4=直调 6f0fa680——事实J）。
+    /// 槽18/族4=直调 6f0fa680——事实J；**升序表不携带族序**：WS3 勘定
+    /// 族2=0x6f037190、族3=0x6f037140，族序全链表=
+    /// `WS3_FIRE_CHAIN`——E-0231 增补（WSIM-EV）§WS3）。
     pub const FN_FIRE: [u32; 4] = [0x6f0370f0, 0x6f037140, 0x6f037190, 0x6f0371e0];
     /// 重臂体四 `FUN_6f036450/4c0/530/5a0`（周期重排；emu E6 位级）。
     pub const FN_REARM: [u32; 4] = [0x6f036450, 0x6f0364c0, 0x6f036530, 0x6f0365a0];
-    /// 族4 直调回调 `FUN_6f0fa680`（非 JASS 面；业务身份未开）。
+    /// 族4 直调回调 `FUN_6f0fa680`（非 JASS 面）。业务全形已开（WSIM-EV
+    /// WS4/班十七 z 轮＋**WS8 50 条全文**＝EV2 摘要 §D）：代计数回绕守卫
+    /// （`[+0xb4]>0x7fffffff→0`）→组环 `[+0xa8]`×位图 `[+0x98]`→逐置位位
+    /// `call FUN_6f0fa7b0(组<<5|位)`@0x6f0fa6e8→走查后逐 dword 位图清零＝
+    /// 一次性变更旗语义。**勘自产（§WS8）**：R219 §D.3「本函数全镜像零直接
+    /// call 站」＝产物范围截断伪影，WS8 全文重钉（族4 fire 体 0x6f0371e0 直调
+    /// 在案）。转录＝`world_runtime::world_sim_sub::prmaps_patrol::
+    /// dispatch_dirty_tiles`。
     pub const FN_FAMILY4_DIRECT: u32 = 0x6f0fa680;
     /// Extended StartCore `FUN_6f0430d0`（TIMER-EV4 H2 / EM3c：`idiv 120`→截低
     /// 16 位存 `word[+0x14]`→`soft_fmod` 存 `[+0x18]`→`movzx`→`cmp ecx,1; jb`；
@@ -248,6 +257,135 @@ pub const TIMER_FAMILY_OFFSETS_E0231: [u32; 3] = [0x14, 0xBC, 0x164];
 pub const TIMER_FAMILY1_PTR_SLOT_E0231: u32 = 0x6fbb_82fc;
 /// 四族数组基槽（`MOV ESI,[0x6fbc5fb0]`）。
 pub const TIMER_FAMILY_ARRAY_SLOT_E0231: u32 = 0x6fbc_5fb0;
+
+// ── WS3 族映射勘误终局与全链表（E-0231 增补（WSIM-EV）§WS3，R222 WSIM-W
+//    纯消费写码窗；权威面=详情档 §WS3＋摘要 §E.1–E.4；写方/走查宿主全景=
+//    §WS6/§WS10，R220/R221 取证窗定谳） ──
+
+/// WS3 勘误终局（对班十九「族1=Relation Dispatch／族4=Behavior Dispatch (l)」
+/// **名串序↔走查偏移序错位**翻案）：族1=五队列之外的**外部指针槽队列**
+/// （`[AGILE_DATA+0x40]`=`[0x6fbb82fc]`——disp32 全镜像恰 4 取址读站：
+/// 0x6f001fd6 `mov ecx,&slot`＋弹道带 0x6f6b21a0/0x6f6b292c/0x6f6b5a0e
+/// `push &slot`＝通用实参读面，非写方〔§WS6 逃逸四站收口〕）；族2（mgr+0x14）
+/// =Relation main；族3（mgr+0xBC）=Behavior main；族4（mgr+0x164）=PrMaps
+/// Optimizer。班二十原语模板归属（0x6f1033f0=Relation／0x6f103320=Behavior／
+/// 0x6f1034c0=PrMaps）本身正确（§WS3 勘误行）。
+pub const WS3_FAMILY1_EXTERNAL_SLOT: u32 = 0x6fbb_82fc;
+/// 族1 载体 disp32 取址读站恰 4（摘要 §E.1 全站；宿主未定界如实登记）。
+pub const WS3_FAMILY1_SLOT_SITES: [u32; 4] = [0x6f001fd6, 0x6f6b21a0, 0x6f6b292c, 0x6f6b5a0e];
+
+/// 族1 队列身份与写方（**§WS6 定谳，R219 沿留①闭合**）：写站＝'ipse' 会话
+/// 创建体 `FUN_6f031ce0`（E-0253 同体）内两站 `0x6f031d85 [mgr+0x40]=eax`／
+/// `0x6f031dc2 [mgr+0x44]=eax`（失败支 `0x6f031dd6 [mgr+0x44]=0`），调用站
+/// `0x6f02cfbd`∈Agile mgr ctor `FUN_6f02cf00`；102 mgr 读宿主域污点扫描零写
+/// 站＝写方必经本构造链（E-0250g 在库写站表零 +0x040/+0x044 互证）。队列名
+/// 对（名串直读）：`[mgr+0x40]=Agile/Timer Dispatch/Queue`（`Signals`@
+/// 0x6f952364＋`Queue`@0x6f952384）／`[mgr+0x44]=Agile/Timer Dispatch/Queue
+/// (l)`（`Signals (l)`@0x6f9523a0＋`Queue (l)`@0x6f9523c4）；Ordinal_401
+/// 分配 **0x54B**＝族步长 0xA8 之半；构造 `FUN_6f02c790`（=va::FN_HEAP_CTOR
+/// 同体），构造后 `or [obj+0x4c],0x1000`。族1＋其 (l) 伴队与 Ipse 五队列
+/// （[`WS3_QUEUE_CONSTRUCTIONS`]）合构七队列全景（[`WS10_QUEUE_WALK_HOSTS`]）。
+pub const WS6_FAMILY1_WRITER: u32 = 0x6f031ce0;
+/// 族1 载体写站（`[mgr+0x40]`/`[mgr+0x44]` 两站＋失败支）。
+pub const WS6_FAMILY1_WRITE_SITES: [u32; 3] = [0x6f031d85, 0x6f031dc2, 0x6f031dd6];
+/// 族1 队列名串地址四件（main `Signals`/`Queue`＋(l) `Signals (l)`/`Queue (l)`）。
+pub const WS6_AGILE_QUEUE_NAME_STRINGS: [u32; 4] = [0x6f952364, 0x6f952384, 0x6f9523a0, 0x6f9523c4];
+/// 族1 单队列分配尺寸（Ordinal_401(0x54,'Agile.cpp',0x182,0)）＝0xA8 之半。
+pub const WS6_AGILE_QUEUE_ALLOC_SIZE: u32 = 0x54;
+
+/// 四族全链表（走查壳, 步进体, fire 体；族序 1..4——§WS3「族↔走查↔fire 全链
+/// 对合」；门体 `FUN_6f02efc0` 逐条重钉＝自检 h）。族2/族3 fire 体歧义在此
+/// 消解：**族2=0x6f037190、族3=0x6f037140**（E-0250 类型#1 comp 队列=
+/// 0x6f0325e0/0x6f036f10/0x6f037140 同体＝族3）——[`super::va::FN_FIRE`]
+/// 升序四变体表不携带族序，族序以本表为准。族4 fire 尾段直调
+/// `FUN_6f0fa680`（id 位集分发器→`FUN_6f0fa7b0` 平铺 id 巡检＝
+/// `world_runtime::world_sim_sub::prmaps_patrol`）。
+///
+/// 对合：[`TIMER_FOUR_STEPS`]（walk↔步进两元组）与 `va::FN_FIRE` 集合逐值
+/// 同（测试锁三表一致性）。
+pub const WS3_FIRE_CHAIN: [(u32, u32, u32); 4] = [
+    (0x6f0325c0, 0x6f036e70, 0x6f0370f0), // 族1（外部槽）：fire=CTriggerWar3 分发站 vt 槽3
+    (0x6f032600, 0x6f036fb0, 0x6f037190), // 族2（mgr+0x14）Relation main：vt+0x48 槽18
+    (0x6f0325e0, 0x6f036f10, 0x6f037140), // 族3（mgr+0xBC）Behavior main：vt+0x48 槽18
+    (0x6f032620, 0x6f037050, 0x6f0371e0), // 族4（mgr+0x164）PrMaps Optimizer：直调 0x6f0fa680
+];
+
+/// GameTick 门体 walk 序机械事实（摘要 §E.2 重钉）：ESI=[0x6fbc5fb0]×1；
+/// 族偏移 lea×3＝{0x14, 0xBC, 0x164}（族1 源形态×1＝`[ecx+0x40]`）。
+pub const WS3_DOOR_LEA_OFFSETS: [u32; 3] = [0x14, 0xBC, 0x164];
+
+/// AsyncIdle 泵（宿主A）走查偏移集＝Relation (l)/Behavior (l) 两队列
+/// （摘要 §E.3：lea {0x68, 0x110}＝E-0250 C7 同；两 "(l)" 副本由泵驱动，
+/// 非四 GameTick 族成员——泵另携族1(l) 队 `[AGILE_DATA+0x44]` 件，三 (l)
+/// 队全景＝[`WS10_QUEUE_WALK_HOSTS`]）。
+pub const WS3_ASYNC_IDLE_L_OFFSETS: [u32; 2] = [0x68, 0x110];
+
+/// 七队列×走查宿主全景表（**§WS10 定谳，R220 沿留②闭合**；EV3 摘要 §B 四
+/// 中继＋步进族 callers 全表）：(队列名, 槽/偏移, 走查宿主)。族1 对的槽=
+/// `AGILE_DATA+0x40`/`+0x44`；族2/3/4 对的偏移相对 `[0x6fbc5fb0]`。重建体
+/// `FUN_6f035f30` 冲刷族2(l)/族3(l)（各双趟，站 0x6f036056/0x6f036087／
+/// 0x6f0360b8/0x6f0360ec）；步进族单向确认（中继→步进各恰一站：
+/// 0x6f0325c8/0x6f032608/0x6f0325e8/0x6f032628）。
+pub const WS10_QUEUE_WALK_HOSTS: [(&str, u32, &str); 7] = [
+    (
+        "Agile/Timer Dispatch/Queue",
+        0x40,
+        "GameTick 门体 FUN_6f02efc0",
+    ),
+    (
+        "Agile/Timer Dispatch/Queue (l)",
+        0x44,
+        "AsyncIdle 泵 FUN_6f02eef0",
+    ),
+    (
+        "Ipse/Relation Dispatch/Queue",
+        0x14,
+        "GameTick 门体 FUN_6f02efc0",
+    ),
+    (
+        "Ipse/Relation Dispatch/Queue (l)",
+        0x68,
+        "AsyncIdle 泵＋重建冲刷 FUN_6f02eef0/6f035f30",
+    ),
+    (
+        "Ipse/Behavior Dispatch/Queue",
+        0xbc,
+        "GameTick 门体 FUN_6f02efc0",
+    ),
+    (
+        "Ipse/Behavior Dispatch/Queue (l)",
+        0x110,
+        "AsyncIdle 泵＋重建冲刷 FUN_6f02eef0/6f035f30",
+    ),
+    (
+        "Ipse/PrMaps Optimizer/Queue",
+        0x164,
+        "GameTick 门体 FUN_6f02efc0",
+    ),
+];
+
+/// 五队列构造站（Ipse ctor `FUN_6f103d60`；摘要 §E.4 站窗±8＋名串 push 直读
+/// 全表＝自检 i）：(构造站址, 模板 ctor, ECX 偏移, 名串)。上下文事实：
+/// `[edi+8]=DAT_6fb66de8`／`[edi+0xc]=DAT_6fb593d0` 全局表装（班十九同）；
+/// 构造上下文基 `0x6fbb8268`（堆对象；班十九同）；`byte[ebp-4]` 槽标
+/// {1→+0x68 站后, 2→+0x110, 3→+0x164}。
+pub const WS3_QUEUE_CONSTRUCTIONS: [(u32, u32, u32, &'static str); 5] = [
+    (0x6f103db8, 0x6f1033f0, 0x14, "Ipse/Relation Dispatch/Queue"),
+    (
+        0x6f103dd8,
+        0x6f1033f0,
+        0x68,
+        "Ipse/Relation Dispatch/Queue (l)",
+    ),
+    (0x6f103df8, 0x6f103320, 0xbc, "Ipse/Behavior Dispatch/Queue"),
+    (
+        0x6f103e18,
+        0x6f103320,
+        0x110,
+        "Ipse/Behavior Dispatch/Queue (l)",
+    ),
+    (0x6f103e38, 0x6f1034c0, 0x164, "Ipse/PrMaps Optimizer/Queue"),
+];
 
 /// 节点作废位（`[node+0x10] |= 0x10000`——`CAiThread::ScheduleTimer@0x6f892360`
 /// 重排时对旧节点的作废标记；E-0330 增补二 T04 真字节）。作废节点仍会被堆

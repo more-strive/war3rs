@@ -372,8 +372,10 @@ impl EntityInstance {
 /// `FUN_6f0fa7b0(组×32+位)`）；通知域 `[this+0x28]` per-id 槽头=24 位 next+
 /// 8 位 tag、节点表 `[this+0x78]` stride 8（tag 0x01<<24=实体对象在场/
 /// 0x02<<24=无实体，代数对 +0x38/+0x3c）、链终止 0xffffff、`[+0xB4]` 代计数
-/// +LRU 对 `[+0xAC]/[+0xB0]`；族4=Behavior Dispatch (l)=逐实体通知/失效
-/// 扇出（单位域更新面）。
+/// +LRU 对 `[+0xAC]/[+0xB0]`；族4=PrMaps Optimizer（WS3 勘误定名——旧读
+/// 「Behavior Dispatch (l)」名串序↔走查偏移序错位翻案，E-0231 增补
+/// （WSIM-EV）§WS3）＝逐实体通知/失效扇出（巡检体逐指令转录＝
+/// `world_runtime::world_sim_sub::prmaps_patrol`）。
 ///
 /// **模型输入注记（不猜分配）**：我方 [`EntityId`]（仓单调分配）↔引擎平铺
 /// id 的映射（引擎侧分配序）**未证**——本类型只承载宿主观察注入的值

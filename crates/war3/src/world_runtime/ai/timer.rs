@@ -228,8 +228,9 @@ impl ThreadTimers {
                 flags_010: 0,
                 enabled_012: 1,
                 seq_014: plan.seq,
-                // 族 1=Relation Dispatch：回调形状同族（分派目标由
-                // `FireTarget` 定，不走 JASS 分发站）。
+                // 族1=外部指针槽队列（WS3 勘误定名——旧读「Relation
+                // Dispatch」名串序错位翻案，E-0231 增补（WSIM-EV）§WS3）：
+                // 回调形状同族（分派目标由 `FireTarget` 定，不走 JASS 分发站）。
                 callback: FamilyCallback::DispatchStation,
                 period: 0.0,
                 tier: None,

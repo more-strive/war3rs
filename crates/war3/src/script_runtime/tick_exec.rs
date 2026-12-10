@@ -33,8 +33,9 @@
 //! 结论的产品承载：定时器执行完全骑 GameTick→四族→族1 fire 链。
 //!
 //! **红线沿守**：泵只被显式调用（tick_runtime/world_entry 接线=下一窗，
-//! 本窗文件白名单不含）；族2/3/4=非 JASS 面（Relation (l)/Behavior (l)——
-//! 形状记账不执行）；未支持 native 一律结构化 [`NativeUnsupported`]（禁
+//! 本窗文件白名单不含）；族2/3/4=非 JASS 面（WS3 勘误定名：族2=Relation
+//! main／族3=Behavior main／族4=PrMaps Optimizer，族1=外部指针槽队列——
+//! E-0231 增补（WSIM-EV）§WS3——形状记账不执行）；未支持 native 一律结构化 [`NativeUnsupported`]（禁
 //! 静默 0 槽）；playability/不可玩审计不因本域翻真。
 //!
 //! **读数边界（引擎侧写方未证——显式输入不推导）**：`gate_open`=[管理器

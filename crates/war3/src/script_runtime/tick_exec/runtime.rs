@@ -14,7 +14,9 @@ use super::{
 /// 一次族 fire 的执行记录（分发站→点火→动作帧栈执行全链可观察面）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FireExecRecord {
-    /// 所属族（0=族1 JASS 面；2/3/4 数值=Relation (l)/Behavior (l) 非 JASS 面）。
+    /// 所属族（0=族1 JASS 面＝外部指针槽队列；2/3/4 数值=Relation main/
+    /// Behavior main/PrMaps Optimizer 非 JASS 面——WS3 勘误定名，E-0231
+    /// 增补（WSIM-EV）§WS3）。
     pub family: u8,
     /// 到期节点序号。
     pub seq: u32,
@@ -227,7 +229,8 @@ impl TickExecDomain {
                     // execute_family1_fire 内建 family=0（族1 JASS 面）。
                     fires.push(self.execute_family1_fire(program, &f));
                 } else {
-                    // 族2/3/4（Relation (l)/Behavior (l)——非 JASS 面）：形状记账。
+                    // 族2/3/4（Relation main/Behavior main/PrMaps Optimizer——
+                    // WS3 勘误定名，非 JASS 面）：形状记账。
                     fires.push(FireExecRecord {
                         family: family as u8,
                         seq: f.seq,

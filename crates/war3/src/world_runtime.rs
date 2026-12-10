@@ -273,6 +273,15 @@ pub mod region_detect;
 /// 除法+布防旗）；就绪位写方与 DecayTime 常量值=显式输入边界。
 pub mod unit_decay;
 
+/// 世界模拟本体订阅面（E-0231 增补（WSIM-EV/WSIM-EV2/WSIM-EV3）WS1–WS11 消费，
+/// 2026-12-10 WSIM-W 纯消费写码窗 R222）——WS1 订阅原语 `FUN_6f0437e0` 直接
+/// 站 23 全表＋宿主域四分类＋结构性定谳（订阅容器=宿主内嵌 CAgentTimer 族
+/// 对象）＋WS7/WS9 落族闭网、WS2 派发槽 vt+0x48 普查（CBhPoBehavior slot18
+/// =ret 4 空桩）、WS4+WS8 族4 fire 业务链全形（分发器 50 条＋巡检体 86 条＋
+/// 复检体 16 条转录）；WS3 族映射勘误单源在 `crate::tick_consumers`
+/// （WS3_FIRE_CHAIN/WS6_*/WS10_QUEUE_WALK_HOSTS）。零行为接线（沿留见模块头）。
+pub mod world_sim_sub;
+
 /// 生产机械核心（E-0256 消费，2026-11-18）——训练门序六站+推入四门
 /// （返码 2/0xdd/0x20/0xb7/8/9/0）×训练队列构造常量（容量 7+7）×验价
 /// 站 ×10 域+A 键特例×资源格系（金 9/木 10/食物 1；写钳 10⁷）×扣账

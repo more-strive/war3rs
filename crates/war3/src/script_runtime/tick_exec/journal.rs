@@ -56,8 +56,9 @@ pub enum TriggerJournalOp {
         paused: bool,
         now: f32,
     },
-    /// 族 fire（四族到期序；family 0=族1 Relation Dispatch=JASS 面，
-    /// 2/3/4=非 JASS 面形状行）。
+    /// 族 fire（四族到期序；family 0=族1 外部指针槽队列=JASS 面（分发站），
+    /// 2/3/4=Relation main/Behavior main/PrMaps Optimizer 非 JASS 面形状行
+    /// ——WS3 勘误定名，E-0231 增补（WSIM-EV）§WS3）。
     TimerFire {
         family: u8,
         node_seq: u32,

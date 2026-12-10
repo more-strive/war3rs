@@ -1,0 +1,1004 @@
+//! E-0231 增补（WSIM-EV/EV2/EV3）世界模拟本体·订阅面消费验收（WSIM-W 纯消费写码窗
+//! R222，对局线——零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读）。
+//!
+//! 权威面＝`docs/evidence/e0231.md`「增补（2026-12-10 WSIM-EV…R219）」§WS1–WS5。
+//! 预期值一律**机械解析**（不手抄）：
+//! - `evidence/summaries/e0231-wsimsub-ev-static.txt`（sha256 钉值）§A（直接站
+//!   23 站全表＋站窗）、§B（订阅容器 vtable RTTI 全表）、§C（vt+0x48 槽18 实现类
+//!   普查全表＋分组表）、§D.1/§D.2/§D.3（FUN_6f0fa7b0 86 条＋FUN_6f0fa210
+//!   16 条＋FUN_6f0fa680 call 面）、§E.1–E.5（族1 载体全站/门体重钉/泵 (l)
+//!   偏移/五队列构造站窗/comp 构造直接站）、自检 a..i＋TOTAL PASS；
+//! - 探针 `evidence/parsers/probe_e0231_wsimsub_ev_static.py`（sha256 钉值）；
+//! - 产品消费面＝`world_runtime::world_sim_sub::{subscription, dispatch48,
+//!   prmaps_patrol}`＋`tick_consumers::{WS3_FIRE_CHAIN, …}`（WS3 族映射重排）
+//!   ＋`world_runtime::motion_dispatch::COMP_SIBLING_VT48`（WS2 join 锚）。
+//!
+//! WS4 巡检向量（§D.1 86 条逐指令推导，逐步指令址入注释）：空链早退／无实体
+//! 摘链／实体 gen==现行代摘链＋复检／陈代挂起＋代数重验／退役虚调触发／
+//! 引用残留掩码不触发／三节点链 prev 补丁链路——期望值全部按 §D.1 指令序
+//! 独立推演后落字面量（不经产品代码），再与 [`PrMapsPatrol::patrol_flat_id`]
+//! 输出逐位对拍。声明：钉值机械引用／转录逐句对照；消费窗零 REA job。
+
+mod common;
+
+use std::path::Path;
+
+use war3::tick_consumers::va;
+use war3::tick_consumers::{
+    TIMER_FAMILY1_PTR_SLOT_E0231, TIMER_FAMILY_OFFSETS_E0231, TIMER_FOUR_STEPS,
+    WS10_QUEUE_WALK_HOSTS, WS3_ASYNC_IDLE_L_OFFSETS, WS3_DOOR_LEA_OFFSETS,
+    WS3_FAMILY1_EXTERNAL_SLOT, WS3_FAMILY1_SLOT_SITES, WS3_FIRE_CHAIN, WS3_QUEUE_CONSTRUCTIONS,
+    WS6_AGILE_QUEUE_ALLOC_SIZE, WS6_AGILE_QUEUE_NAME_STRINGS, WS6_FAMILY1_WRITER,
+    WS6_FAMILY1_WRITE_SITES,
+};
+use war3::world_runtime::motion_dispatch;
+use war3::world_runtime::world_sim_sub::dispatch48;
+use war3::world_runtime::world_sim_sub::prmaps_patrol;
+use war3::world_runtime::world_sim_sub::prmaps_patrol::{
+    PatrolEntities, PatrolError, PatrolNode, PatrolVisit, PrMapsPatrol, CHAIN_END, TAG_ENTITY,
+    TAG_NO_ENTITY,
+};
+use war3::world_runtime::world_sim_sub::subscription::{self, SubDomain};
+
+const SHA_SUMMARY: &str = "c6dd16c8162836d27ed35b3d45579c8d3e2b93cd36133161abce6b743d4b52ca";
+const SHA_PROBE: &str = "63ca5921123dbd874738db8e833e38c1de36b2814b51242f572bd869cc3f5c9f";
+const SUMMARY_PATH: &str = "evidence/summaries/e0231-wsimsub-ev-static.txt";
+
+fn repo_root() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn read_evidence(rel: &str) -> Vec<u8> {
+    std::fs::read(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
+}
+
+fn sha256_lf_hex(bytes: &[u8]) -> String {
+    // LF 归一后再哈希（git archive 文本件 autocrlf 出 CRLF——e0264 sha256_lf 同例）。
+    let lf: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'\r').collect();
+    common::sha256(&lf)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+fn summary_text() -> String {
+    String::from_utf8(read_evidence(SUMMARY_PATH)).unwrap()
+}
+
+// ── E0：证据文件钉值＋权威文本 token（机械解析面） ──
+
+#[test]
+fn e0_evidence_pins_and_authority_tokens() {
+    let summary = read_evidence(SUMMARY_PATH);
+    assert_eq!(sha256_lf_hex(&summary), SHA_SUMMARY, "摘要钉值");
+    assert_eq!(
+        sha256_lf_hex(&read_evidence(
+            "evidence/parsers/probe_e0231_wsimsub_ev_static.py"
+        )),
+        SHA_PROBE,
+        "探针钉值"
+    );
+    let text = String::from_utf8(summary).unwrap();
+    for tok in [
+        "# subject: Game.dll",
+        "# sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a",
+        "# .rdata RTTI 佐证 vtable 计：3680",
+        "## §A 订阅原语 FUN_6f0437e0 直接站全表（容器模板；班十六）",
+        "## §B 订阅容器 vtable（RTTI 全表）",
+        "## §C 派发槽 vt+0x48（槽18）实现类普查（RTTI 佐证 vftable；purecall=0x6f771134）",
+        "## §D 族4 直调回调业务一跳（班十六/十七轮廓的下游）",
+        "## §E 族1 载体与构造对合",
+        "## 自检汇总",
+        "TOTAL PASS（0 fail）",
+    ] {
+        assert!(text.contains(tok), "摘要缺 token：{tok}");
+    }
+
+    // 详情档增补节 token（原文不改，只消费）。
+    let md = String::from_utf8(read_evidence("docs/evidence/e0231.md")).unwrap();
+    for tok in [
+        "### WS1／订阅原语与订阅面全表（定谳一）",
+        "### WS2／派发槽 vt+0x48 实现类普查（定谳二）",
+        "### WS3／族4＝PrMaps Optimizer（定谳三·勘误候选坐实）",
+        "### WS4／族4 业务一跳＝按平铺 id 的实体句柄链 LRU/代数巡检（定谳四）",
+        "结构性定谳＝订阅容器全部是宿主内嵌的 CAgentTimer 族对象",
+        "订阅路径不经 CSiDispatch 槽2 直订",
+        "皆取址读；写站＝寄存器形（disp32 扫描不可达）＝沿留",
+        "族4（+0x164）=PrMaps Optimizer",
+    ] {
+        assert!(md.contains(tok), "详情档缺 token：{tok}");
+    }
+}
+
+// ── W1：直接站 23 站全表——摘要 §A 集合机械对拍 ──
+
+#[test]
+fn w1_station_table_set_matches_summary() {
+    let text = summary_text();
+    let line = text
+        .lines()
+        .find(|l| l.contains("call 站 23："))
+        .expect("§A 站表行在档");
+    let mut sites: Vec<(u32, u32)> = Vec::new();
+    for tok in line.split_whitespace() {
+        let tok = tok.strip_prefix("23：").unwrap_or(tok);
+        if let Some((site, host)) = tok.split_once('@') {
+            sites.push((
+                u32::from_str_radix(site.trim_start_matches("0x"), 16).unwrap(),
+                u32::from_str_radix(host.trim_start_matches("0x"), 16).unwrap(),
+            ));
+        }
+    }
+    assert_eq!(sites.len(), 23, "摘要站数 23");
+    let mut product: Vec<(u32, u32)> = subscription::STATIONS
+        .iter()
+        .map(|s| (s.site, s.host))
+        .collect();
+    product.sort_unstable();
+    sites.sort_unstable();
+    assert_eq!(product, sites, "产品站表 (site,host) 全集==摘要 §A");
+
+    // 域分类计数（§WS1 分类行：JASS 10／商店 6／buff 6〔详情档列表行漏记
+    // 0x6f5158e6 一站——摘要 §A 为权威〕／AI 1）。
+    let count = |d: SubDomain| {
+        subscription::STATIONS
+            .iter()
+            .filter(|s| s.domain == d)
+            .count()
+    };
+    assert_eq!(count(SubDomain::JassChannel), 10, "JASS 通道 10 站");
+    assert_eq!(count(SubDomain::Store), 6, "商店域 6 站");
+    assert_eq!(count(SubDomain::Buff), 6, "buff 域 6 站");
+    assert_eq!(count(SubDomain::Ai), 1, "AI 域 1 站");
+    assert_eq!(subscription::STATIONS.len(), 23);
+}
+
+#[test]
+fn w1_station_keys_pinned_from_windows() {
+    let text = summary_text();
+    // Some(key) 站＝站窗 push 立即数逐字面（表内 call 站址 ↔ 窗内 push 指令址
+    // 显式配对——push 指令在 call 站前数条，两者地址不同）。
+    for (site, push_line, key) in [
+        (0x6f227ebf, "0x6f227eb3: push   0x80272", 0x80272u32),
+        (0x6f22c0b3, "0x6f22c0ad: push   0x80204", 0x80204),
+        (0x6f25ccf6, "0x6f25ccee: push   0x80204", 0x80204),
+        (0x6f3fe86b, "0x6f3fe865: push   0xd01c1", 0xd01c1),
+        (0x6f3fe9bb, "0x6f3fe9b5: push   0xd01c1", 0xd01c1),
+        (0x6f51296f, "0x6f51295a: push   0xd01e2", 0xd01e2),
+        (0x6f5158c4, "0x6f5158af: push   0xd01e2", 0xd01e2),
+        (0x6f5158e6, "0x6f5158d1: push   0xd01c1", 0xd01c1),
+        (0x6f513a3e, "0x6f513a29: push   0xd01c1", 0xd01c1),
+        (0x6f513a90, "0x6f513a7b: push   0xd01c1", 0xd01c1),
+        (0x6f51542a, "0x6f51541c: push   0xd01c4", 0xd01c4),
+        (0x6f892373, "0x6f892368: push   0xd01bf", 0xd01bf),
+    ] {
+        assert!(text.contains(push_line), "摘要缺键值指令行：{push_line}");
+        let st = subscription::station_by_site(site).expect("站在产品表");
+        assert_eq!(st.site, site, "站址在表");
+        assert_eq!(st.key, Some(key), "站 {site:#x} 键==站窗 push 值");
+    }
+    // None 站＝键 push 在窗前（窗内未示——不猜）：抽查 Miles 站窗无 push 0x 立即键。
+    let miles = subscription::station_by_site(0x6f222a32).unwrap();
+    assert_eq!(miles.key, None, "Miles 站窗内未示键=None");
+
+    // 自检 a/b/c（§A 三件）。
+    for tok in [
+        "自检 a TimerStart 站 0x6f22c0b3 恰一且在表：OK",
+        "自检 b TimerStart 宿主 FUN_6f22c070 在直接站宿主集：OK",
+        "自检 c 订阅原语体=恰一 0x6f037ca0＋≥1 槽2 间接调用（班十六）：OK",
+        "订阅原语本体 0x6f0437e0：call 0x6f037ca0×1；间接 call（槽2 虚调形）×3",
+    ] {
+        assert!(text.contains(tok), "摘要缺：{tok}");
+    }
+    assert_eq!(subscription::FN_SUBSCRIBE, 0x6f043_7e0);
+    assert_eq!(subscription::FN_SOURCE_WRAPPER, 0x6f037_ca0);
+}
+
+// ── W1 结构性定谳：订阅容器 vtable＋JASS timer 容器身份 ──
+
+#[test]
+fn w1_structural_containers_and_jass_timer() {
+    let text = summary_text();
+    // §B 四行机械解析（vftable/RTTI 名/slot2 体）与产品表逐行对拍。
+    let mut parsed: Vec<(u32, u32)> = Vec::new();
+    for line in text.lines() {
+        let l = line.trim_start();
+        if l.starts_with("vftable 0x") && l.contains("slot2(+0x08)=0x") {
+            let mut it = l.split_whitespace();
+            let vt = u32::from_str_radix(&it.nth(1).unwrap()[2..], 16).unwrap();
+            let slot2 = u32::from_str_radix(
+                &it.next_back()
+                    .unwrap()
+                    .trim_start_matches("slot2(+0x08)=0x"),
+                16,
+            )
+            .unwrap();
+            parsed.push((vt, slot2));
+        }
+    }
+    assert_eq!(parsed.len(), 4, "§B 命名 vtable 4 张");
+    let product: Vec<(u32, u32)> = subscription::CSI_DISPATCH_VTABLES
+        .iter()
+        .map(|(vt, _, slot2)| (*vt, *slot2))
+        .collect();
+    assert_eq!(product, parsed, "产品 CSiDispatch 表==§B 解析集");
+
+    for tok in [
+        "vftable 0x6f952360  .?AV?$CSiDispatch@VCAgentTimer@@K@NIpse@@  slot2(+0x08)=0x69542f65",
+        "==== slot2：0x69542f65 不在盘面 ====",
+        "JASS timer 容器槽2 体 0x6f0430d0 归属 vtable：0x6f952aa0 .?AVCAgentTimerExtended@@",
+        "==== 函数体 0x6f0430d0..0x6f043255（20 条；体共 137 条；只取前 20 条，余略）",
+        "==== 函数体 0x6f101fe0..0x6f101fe6（2 条；体共 2 条）",
+        "0x6f101fe0: mov    eax, 0x6f960e80",
+        "==== 函数体 0x6f106140..0x6f10616b（18 条；体共 18 条）",
+        "==== 函数体 0x6f1061a0..0x6f1061cb（18 条；体共 18 条）",
+        "自检 d 0x6f0430d0 出现在某 RTTI vtable 槽2（容器类归属）：OK",
+    ] {
+        assert!(text.contains(tok), "摘要缺：{tok}");
+    }
+    let (vt, slot2, total) = subscription::JASS_TIMER_CONTAINER;
+    assert_eq!((vt, slot2), (0x6f952aa0, 0x6f0430d0));
+    assert_eq!(total, 137, "JASS timer 槽2 订阅体 137 条");
+    // Extended 撤布防体同体互证（tick_consumers 既有锚）。
+    assert_eq!(va::FN_EXTENDED_DISARM, 0x6f0434f0);
+}
+
+// ── W2：vt+0x48（槽18）实现类普查——基数机械复数＋恰两类 join ──
+
+#[test]
+fn w2_census_counts_recounted_from_summary() {
+    let text = summary_text();
+    assert!(
+        text.contains("# .rdata RTTI 佐证 vtable 计：3680"),
+        "佐证 vtable 总数头行"
+    );
+    assert_eq!(dispatch48::COL_VTABLE_TOTAL, 3680);
+
+    // §C 段内机械复数：vft= 行数／分组目标行数（同摘要生成口径）。
+    let mut in_c = false;
+    let mut rows = 0u32;
+    let mut targets = 0u32;
+    for line in text.lines() {
+        if line.starts_with("## §C") {
+            in_c = true;
+        } else if line.starts_with("## §D") {
+            in_c = false;
+        } else if in_c {
+            if line.contains("vft=") {
+                rows += 1;
+            }
+            if line.starts_with("  0x6f") && line.contains('→') {
+                targets += 1;
+            }
+        }
+    }
+    assert_eq!(rows, dispatch48::SLOT18_IMPLEMENT_ROWS, "实现行==机械复数");
+    assert_eq!(
+        targets,
+        dispatch48::SLOT18_TARGET_GROUPS,
+        "分组数==机械复数"
+    );
+    assert_eq!(dispatch48::SLOT18_IMPLEMENT_ROWS, 3191);
+    assert_eq!(dispatch48::SLOT18_TARGET_GROUPS, 1068);
+}
+
+#[test]
+fn w2_lineage_two_implementers_and_joins() {
+    let text = summary_text();
+    for tok in [
+        "vft=0x6f960a98 s17(+44)=0x6f771134 s18(+48)=0x6f102770",
+        "vft=0x6f960af8 s17(+44)=0x6f120520 s18(+48)=0x6f120440",
+        "vft=0x6f9601e4 s17(+44)=0x6f771134 s18(+48)=0x6f102770",
+        "vft=0x6f995710 s17(+44)=0x6fa89df4 s18(+48)=0x6f0218c0",
+        "0x6f102770 →位置行为带0x6f0f-111  ×2：0x6f960a98, 0x6f9601e4",
+        "0x6f120440 →投射行为带0x6f11a-120  ×1：0x6f960af8",
+        "自检 e CBhPoProjectile vft 0x6f960af8 槽18=0x6f120440（E-0250 C6）：OK",
+        "自检 f CPrBehavior 基 vft+0x44=0x6f771134（E-0250）：OK",
+    ] {
+        assert!(text.contains(tok), "摘要缺：{tok}");
+    }
+    // 产品谱系表（恰两类）与 E-0250 motion_dispatch 单源 const join。
+    let impls = dispatch48::lineage_implementers();
+    assert_eq!(
+        impls,
+        [(0x6f960a98, 0x6f102770), (0x6f960af8, 0x6f120440)],
+        "谱系内实现者恰两类"
+    );
+    assert_eq!(
+        dispatch48::VFT_CBH_PO_BEHAVIOR,
+        motion_dispatch::COMP_SIBLING_VFTABLE
+    );
+    assert_eq!(
+        dispatch48::CBH_PO_BEHAVIOR_SLOT18,
+        motion_dispatch::COMP_SIBLING_VT48
+    );
+    assert_eq!(
+        dispatch48::VFT_CBH_PO_PROJECTILE,
+        motion_dispatch::COMP_VFTABLE
+    );
+    assert_eq!(
+        dispatch48::CBH_PO_PROJECTILE_SLOT18,
+        motion_dispatch::COMP_VT_48
+    );
+    assert_eq!(motion_dispatch::FN_VT48_TARGET, 0x6f12_0440);
+    assert_eq!(
+        dispatch48::VFT_CPR_BEHAVIOR_BASE,
+        motion_dispatch::COMP_BASE_VFTABLE
+    );
+    // 基表 purecall 与单位侧负结论行值（登记面；不建行为）。
+    assert_eq!(dispatch48::CPR_BEHAVIOR_BASE_SLOT17_PURECALL, 0x6f771134);
+    assert_eq!(motion_dispatch::COMP_BASE_VFTABLE, 0x6f96_01e4);
+    assert_eq!(dispatch48::SMART_POSITION_SLOT18_ROW, 0x6f0218c0);
+}
+
+// ── W3：族映射 WS3 全链表——门体/泵/五队列构造/族1 载体机械对拍 ──
+
+#[test]
+fn w3_fire_chain_tables_consistent() {
+    let text = summary_text();
+    for tok in [
+        "重钉：ESI=[0x6fbc5fb0]×1；族偏移 lea×3（['0x14', '0x164', '0xbc']）；族1 源形态×1",
+        "自检 h 门体=ESI,[0x6fbc5fb0]＋族偏移 {0x14,0xbc,0x164}（班十七）：OK",
+        "泵内 lea 偏移集：['0x110', '0x68']（期望含 0x68/0x110——E-0250 C7）",
+        "0x6f02efd9: push   edi",
+        "0x6f02eff5: lea    ecx, [esi + 0x164]",
+        "自检 i Ipse ctor 五队列构造站恰 5 且名字串全抽（班十九+本窗）：OK",
+        "五队列名字串总表（构造站→名串）：",
+    ] {
+        assert!(text.contains(tok), "摘要缺：{tok}");
+    }
+    // 五队列构造站逐块解析（块头→ECX 偏移→名串）并与产品表逐行对拍。
+    let lines: Vec<&str> = text.lines().collect();
+    for (site, ctor, off, name) in WS3_QUEUE_CONSTRUCTIONS {
+        let head = format!("---- 构造站 {site:#x} → {ctor:#x} ----");
+        let idx = lines
+            .iter()
+            .position(|l| l.contains(&head))
+            .unwrap_or_else(|| panic!("§E.4 缺构造站块：{head}"));
+        let arrow = lines[idx + 1..]
+            .iter()
+            .find(|l| l.contains("ECX 偏移="))
+            .expect("构造站块含 => 行");
+        let want_off = format!("ECX 偏移=['{off:#x}']");
+        assert!(arrow.contains(&want_off), "块 {site:#x} 偏移：{arrow}");
+        let want_name = format!("名字串='{name}'");
+        assert!(arrow.contains(&want_name), "块 {site:#x} 名串：{arrow}");
+    }
+    // 门体 walk↔步进对与 fire 体族序勘定三表一致性。
+    for (i, (walker, stepper, fire)) in WS3_FIRE_CHAIN.iter().enumerate() {
+        assert_eq!(*walker, TIMER_FOUR_STEPS[i].0, "族{} walk 同", i + 1);
+        assert_eq!(*stepper, TIMER_FOUR_STEPS[i].1, "族{} 步进同", i + 1);
+    }
+    let mut fires = WS3_FIRE_CHAIN
+        .iter()
+        .map(|(_, _, f)| *f)
+        .collect::<Vec<_>>();
+    fires.sort_unstable();
+    let mut fn_fire = va::FN_FIRE;
+    fn_fire.sort_unstable();
+    assert_eq!(fires, fn_fire, "fire 体集合==FN_FIRE 升序表");
+    // 族序勘定（WS3）：族2=0x6f037190、族3=0x6f037140（详情档 §WS3 行）。
+    assert_eq!(WS3_FIRE_CHAIN[1].2, 0x6f037190, "族2 fire");
+    assert_eq!(WS3_FIRE_CHAIN[2].2, 0x6f037140, "族3 fire");
+    assert_eq!(
+        WS3_FIRE_CHAIN[3].2, 0x6f0371e0,
+        "族4 fire（直调 0x6f0fa680）"
+    );
+    assert_eq!(WS3_DOOR_LEA_OFFSETS, TIMER_FAMILY_OFFSETS_E0231);
+    assert_eq!(WS3_ASYNC_IDLE_L_OFFSETS, [0x68, 0x110]);
+    assert_eq!(va::FN_FAMILY4_DIRECT, 0x6f0fa680);
+    assert_eq!(
+        prmaps_patrol::SITE_DISPATCHER_CALL_PATROL,
+        0x6f0fa6e8,
+        "分发器内巡检调用站"
+    );
+}
+
+#[test]
+fn w3_family1_external_slot_sites() {
+    let text = summary_text();
+    for site in WS3_FAMILY1_SLOT_SITES {
+        let hex = format!("{site:#x}");
+        let found = text
+            .lines()
+            .any(|l| l.starts_with(&format!("  {hex}: ")) && l.contains("0x6fbb82fc"));
+        assert!(found, "§E.1 缺族1 载体站行：{hex}");
+    }
+    assert_eq!(
+        WS3_FAMILY1_SLOT_SITES,
+        [0x6f001fd6, 0x6f6b21a0, 0x6f6b292c, 0x6f6b5a0e]
+    );
+    assert_eq!(WS3_FAMILY1_EXTERNAL_SLOT, TIMER_FAMILY1_PTR_SLOT_E0231);
+    assert_eq!(TIMER_FAMILY1_PTR_SLOT_E0231, 0x6fbb_82fc);
+    assert!(
+        text.contains("0x6f001fd6: mov ecx, 0x6fbb82fc"),
+        "init 带 mov ecx,&slot"
+    );
+}
+
+// ── W4：族4 巡检体——§D 逐指令钉值＋机械向量对拍 ──
+
+#[test]
+fn w4_transcription_pins() {
+    let text = summary_text();
+    for tok in [
+        "### D.1 FUN_6f0fa7b0（平铺 id 业务体）全文",
+        "==== 函数体 0x6f0fa7b0..0x6f0fa8be（86 条；体共 86 条）  《族4 平铺 id 业务体》====",
+        "### D.2 FUN_6f0fa210（访问器，班十七沿留）全文",
+        "==== 函数体 0x6f0fa210..0x6f0fa23b（16 条；体共 16 条）  《访问器》====",
+        "### D.3 FUN_6f0fa680（id 位集分发器，班十六）call 面",
+        "call 面（有序）：0x6f0fa895→0x6f0fa210",
+        "自检 g 族4 两体可解码且非空：OK",
+        // §D.1 关键指令（分支/字段读式/摘链段/复检站）。
+        "0x6f0fa7b0: push   ebp",
+        "0x6f0fa7bb: ret    4", // 占位防误配（不存在——应失败）
+    ] {
+        // 最后一项是有意负检：0x6f0fa7bb 不是 ret 4（体尾 ret 在 0x6f0fa8bb）。
+        if tok == "0x6f0fa7bb: ret    4" {
+            assert!(!text.contains(tok), "负检应不命中：{tok}");
+        } else {
+            assert!(text.contains(tok), "摘要缺：{tok}");
+        }
+    }
+    for tok in [
+        "0x6f0fa7c8: and    ecx, 0xffffff",
+        "0x6f0fa7d1: cmp    ecx, 0xffffff",
+        "0x6f0fa7d7: je     0x6f0fa8b7",
+        "0x6f0fa7dd: inc    dword ptr [ebx + 0xb4]",
+        "0x6f0fa7fc: mov    edi, dword ptr [esi + ecx*8]",
+        "0x6f0fa801: and    eax, 0xff000000",
+        "0x6f0fa80c: cmp    eax, 0x2000000",
+        "0x6f0fa813: mov    esi, dword ptr [esi + ecx*8 + 4]",
+        "0x6f0fa81b: cmp    eax, 0x1000000",
+        "0x6f0fa822: mov    eax, dword ptr [esi + 0x38]",
+        "0x6f0fa82f: mov    dword ptr [ebp - 4], ecx",
+        "0x6f0fa842: mov    eax, dword ptr [eax + edx*8]",
+        "0x6f0fa857: mov    eax, dword ptr [eax]",
+        "0x6f0fa86e: xor    eax, dword ptr [ebx + 0xac]",
+        "0x6f0fa87c: dec    dword ptr [ebx + 0xb0]",
+        "0x6f0fa885: mov    dword ptr [ebx + 0xac], ecx",
+        "0x6f0fa88f: dec    dword ptr [esi + 0x3c]",
+        "0x6f0fa895: call   0x6f0fa210",
+        "0x6f0fa8a4: mov    dword ptr [esi + 0x38], eax",
+        "0x6f0fa8bb: ret    4",
+        // §D.2。
+        "0x6f0fa216: cmp    dword ptr [ecx + 0x38], -1",
+        "0x6f0fa225: test   dword ptr [ecx + 0x3c], 0xffffff",
+        "0x6f0fa232: call   dword ptr [eax + 0x10]",
+        // §D.3。
+        "0x6f0fa6e8: call   0x6f0fa7b0",
+    ] {
+        assert!(text.contains(tok), "摘要缺指令行：{tok}");
+    }
+    assert_eq!(prmaps_patrol::FN_FLAT_ID_PATROL, 0x6f0fa7b0);
+    assert_eq!(prmaps_patrol::FN_ENTITY_LIVE_CHECK, 0x6f0fa210);
+    assert_eq!(prmaps_patrol::TAG_NO_ENTITY, 0x0200_0000);
+    assert_eq!(prmaps_patrol::TAG_ENTITY, 0x0100_0000);
+    assert_eq!(CHAIN_END, 0x00ff_ffff);
+}
+
+/// 巡检台架构造辅助（节点表基长≥32；字段名=引擎偏移注记）。
+fn rig(nodes: &[(usize, PatrolNode)], head: u32, count: u32, lru: u32) -> PrMapsPatrol {
+    let mut slot_heads = vec![CHAIN_END; 8];
+    slot_heads[0] = head;
+    let mut table = vec![PatrolNode { word: 0, extra: 0 }; 32];
+    for (i, n) in nodes {
+        table[*i] = *n;
+    }
+    PrMapsPatrol {
+        slot_heads_028: slot_heads,
+        nodes_078: table,
+        bitmap_098: Vec::new(),
+        group_count_0a8: 0,
+        lru_last_0ac: lru,
+        count_0b0: count,
+        gen_0b4: 0,
+    }
+}
+
+#[test]
+fn w4_vector_v1_empty_chain_early_return() {
+    // §D.1 0x6f0fa7d1 cmp ecx,0xffffff / 0x6f0fa7d7 je 0x6f0fa8b7：链空早退
+    // 不经 0x6f0fa7dd——[this+0xb4] 不 ++。
+    let mut st = rig(&[], CHAIN_END, 0, CHAIN_END);
+    let mut ents = PatrolEntities::default();
+    let r = st.patrol_flat_id(0, &mut ents).unwrap();
+    assert_eq!(r, Default::default(), "空链报告空");
+    assert_eq!(st.gen_0b4, 0, "代数不 ++");
+    assert_eq!(st.count_0b0, 0);
+    assert_eq!(st.lru_last_0ac, CHAIN_END);
+    assert_eq!(ents.retire_vt10_calls, 0);
+}
+
+#[test]
+fn w4_vector_v2_bare_node_unlink() {
+    // 单无实体节点：0x6f0fa80c tag==0x2000000→extra=0；0x6f0fa834 prev==0xffffff
+    // →0x6f0fa851 槽头补丁；xor 改写（0x6f0fa86e）；0x6f0fa88b esi==0→跳过复检。
+    let mut st = rig(&[(5, PatrolNode::bare(CHAIN_END))], 5, 1, CHAIN_END);
+    let mut ents = PatrolEntities::default();
+    let r = st.patrol_flat_id(0, &mut ents).unwrap();
+    assert_eq!(
+        r.visits,
+        vec![prmaps_patrol_visit(5, TAG_NO_ENTITY, true, false)]
+    );
+    assert!(r.gen_refreshed.is_empty() && r.retired.is_empty());
+    assert_eq!(st.slot_heads_028[0], CHAIN_END, "槽头补丁←next=0xffffff");
+    assert_eq!(
+        st.nodes_078[5].word, 0x02ff_ffff,
+        "xor 改写：低24←LRU(0xffffff)"
+    );
+    assert_eq!((st.count_0b0, st.lru_last_0ac, st.gen_0b4), (0, 5, 1));
+    assert_eq!(ents.retire_vt10_calls, 0);
+}
+
+#[test]
+fn w4_vector_v3_entity_live_unlink_refresh_noop() {
+    // 实体 gen==现行代：0x6f0fa82d je 0x6f0fa834 摘链；0x6f0fa88f 引用--；
+    // 复检 0x6f0fa216 gen≠-1→返 1；0x6f0fa8a4 gen 写（值不变→报告不录）。
+    let mut st = rig(&[(2, PatrolNode::entity(CHAIN_END, 100))], 2, 1, CHAIN_END);
+    let mut ents = PatrolEntities::default();
+    ents.table.insert(100, (1, 3));
+    let r = st.patrol_flat_id(0, &mut ents).unwrap();
+    assert_eq!(
+        r.visits,
+        vec![prmaps_patrol_visit(2, TAG_ENTITY, true, false)]
+    );
+    assert!(r.gen_refreshed.is_empty(), "gen 已==现行代：无写变");
+    assert!(r.retired.is_empty());
+    assert_eq!(st.slot_heads_028[0], CHAIN_END);
+    assert_eq!((st.count_0b0, st.lru_last_0ac, st.gen_0b4), (0, 2, 1));
+    assert_eq!(ents.table[&100], (1, 2), "引用 3--→2；gen 写回同值");
+    assert_eq!(ents.retire_vt10_calls, 0);
+}
+
+#[test]
+fn w4_vector_v4_stale_gen_hold_and_refresh() {
+    // 陈代挂起：0x6f0fa822 gen=0≠-1 且≠现行代1→0x6f0fa82f prev:=自身、
+    // jmp 0x6f0fa892 复检（不摘链、不减引用）；0x6f0fa8a4 gen←现行代。
+    let mut st = rig(&[(4, PatrolNode::entity(CHAIN_END, 200))], 4, 1, CHAIN_END);
+    let mut ents = PatrolEntities::default();
+    ents.table.insert(200, (0, 1));
+    let r = st.patrol_flat_id(0, &mut ents).unwrap();
+    assert_eq!(
+        r.visits,
+        vec![prmaps_patrol_visit(4, TAG_ENTITY, false, true)],
+        "不摘链＝stale hold"
+    );
+    assert_eq!(r.gen_refreshed, vec![200]);
+    assert!(r.retired.is_empty());
+    // 链与 LRU 对全不动（0x6f0fa834 段未走）。
+    assert_eq!(st.slot_heads_028[0], 4);
+    assert_eq!(
+        (st.count_0b0, st.lru_last_0ac, st.gen_0b4),
+        (1, CHAIN_END, 1)
+    );
+    assert_eq!(ents.table[&200], (1, 1), "gen 0→1；引用不动");
+    assert_eq!(ents.retire_vt10_calls, 0);
+}
+
+#[test]
+fn w4_vector_v5_retired_entity_fires_vt10() {
+    // gen==-1（0x6f0fa828 je 摘链）→引用 1--→0；复检 FUN_6f0fa210：
+    // 0x6f0fa225 test [ent+0x3c],0xffffff==0 → 0x6f0fa232 call [eax+0x10]
+    // ＝退役虚调（形状计数）；返 0→无 gen 写。
+    let mut st = rig(&[(3, PatrolNode::entity(CHAIN_END, 300))], 3, 1, CHAIN_END);
+    let mut ents = PatrolEntities::default();
+    ents.table.insert(300, (-1, 1));
+    let r = st.patrol_flat_id(0, &mut ents).unwrap();
+    assert_eq!(
+        r.visits,
+        vec![prmaps_patrol_visit(3, TAG_ENTITY, true, false)]
+    );
+    assert_eq!(r.retired, vec![300]);
+    assert!(r.gen_refreshed.is_empty());
+    assert_eq!(st.slot_heads_028[0], CHAIN_END);
+    assert_eq!((st.count_0b0, st.lru_last_0ac), (0, 3));
+    assert_eq!(ents.table[&300], (-1, 0));
+    assert_eq!(ents.retire_vt10_calls, 1, "vt 槽 +0x10 退役虚调恰 1");
+}
+
+#[test]
+fn w4_vector_v6_residual_ref_mask_blocks_retire() {
+    // gen==-1 但引用残留（掩码读≠0）：0x6f0fa225 test 后 jne 0x6f0fa235——
+    // 不触发 vt+0x10；引用按全 32 位递减（dec dword）。
+    let mut st = rig(&[(3, PatrolNode::entity(CHAIN_END, 400))], 3, 1, CHAIN_END);
+    let mut ents = PatrolEntities::default();
+    ents.table.insert(400, (-1, 0x0100_0002));
+    let r = st.patrol_flat_id(0, &mut ents).unwrap();
+    assert_eq!(
+        r.visits,
+        vec![prmaps_patrol_visit(3, TAG_ENTITY, true, false)]
+    );
+    assert!(r.retired.is_empty(), "掩码≠0→无退役虚调");
+    assert_eq!(ents.table[&400], (-1, 0x0100_0001), "全 32 位 dec");
+    assert_eq!(ents.retire_vt10_calls, 0);
+}
+
+#[test]
+fn w4_vector_v7_three_node_chain_prev_patch() {
+    // 三节点链 10→20→30（10/30 无实体、20=陈代实体）：
+    // - 节点10：prev==0xffffff→槽头补丁←20；xor（LRU=0xffffff→低24←0xffffff）；
+    // - 节点20：陈代挂起（prev:=20）；复检存活→gen 0→1（报告录写变）；
+    // - 节点30：prev==20→0x6f0fa842 nodes[20] 低24←next(0xffffff)；xor 低24←LRU(10)；
+    //   槽头保持 20、计数 3→1、LRU=30。
+    let mut st = rig(
+        &[
+            (10, PatrolNode::bare(20)),
+            (20, PatrolNode::entity(30, 500)),
+            (30, PatrolNode::bare(CHAIN_END)),
+        ],
+        10,
+        3,
+        CHAIN_END,
+    );
+    st.slot_heads_028[0] = 10;
+    let mut ents = PatrolEntities::default();
+    ents.table.insert(500, (0, 2));
+    let r = st.patrol_flat_id(0, &mut ents).unwrap();
+    assert_eq!(
+        r.visits,
+        vec![
+            prmaps_patrol_visit(10, TAG_NO_ENTITY, true, false),
+            prmaps_patrol_visit(20, TAG_ENTITY, false, true),
+            prmaps_patrol_visit(30, TAG_NO_ENTITY, true, false),
+        ]
+    );
+    assert_eq!(r.gen_refreshed, vec![500]);
+    assert!(r.retired.is_empty());
+    assert_eq!(st.slot_heads_028[0], 20, "槽头补丁两跳后指向陈代节点");
+    assert_eq!(
+        st.nodes_078[10].word, 0x02ff_ffff,
+        "节点10 低24←LRU(0xffffff)"
+    );
+    assert_eq!(
+        st.nodes_078[20].word, 0x01ff_ffff,
+        "节点20 低24←next(0xffffff) prev 补丁"
+    );
+    assert_eq!(st.nodes_078[30].word, 0x0200_000a, "节点30 低24←LRU(10)");
+    assert_eq!((st.count_0b0, st.lru_last_0ac, st.gen_0b4), (1, 30, 1));
+    assert_eq!(ents.table[&500], (1, 2), "陈代：引用不减、gen 刷新");
+    assert_eq!(ents.retire_vt10_calls, 0);
+}
+
+#[test]
+fn w4_vector_v8_live_check_direct() {
+    // FUN_6f0fa210 直呼三分支结局（0x6f0fa216/0x6f0fa225/0x6f0fa232）。
+    use prmaps_patrol::LiveCheckOutcome;
+    let mut ents = PatrolEntities::default();
+    assert_eq!(
+        ents.live_check_fa210(5, 0),
+        LiveCheckOutcome::Live,
+        "gen≠-1→1"
+    );
+    assert_eq!(
+        ents.live_check_fa210(-1, 0x0100_0001),
+        LiveCheckOutcome::DeadQuiet,
+        "gen==-1 且掩码≠0→0 无虚调"
+    );
+    assert_eq!(ents.retire_vt10_calls, 0);
+    assert_eq!(
+        ents.live_check_fa210(-1, 0),
+        LiveCheckOutcome::RetiredCalled,
+        "gen==-1 且掩码==0→退役虚调后 0"
+    );
+    assert_eq!(ents.retire_vt10_calls, 1);
+}
+
+#[test]
+fn w4_error_paths_structured() {
+    // 结构化拒绝：平铺 id 越界／节点越界／实体句柄缺域。
+    let mut st = rig(&[(5, PatrolNode::entity(CHAIN_END, 999))], 5, 1, CHAIN_END);
+    let mut ents = PatrolEntities::default();
+    assert_eq!(
+        st.patrol_flat_id(9, &mut ents),
+        Err(PatrolError::FlatIdOutOfRange(9)),
+        "槽头数组界外"
+    );
+    assert_eq!(
+        st.patrol_flat_id(0, &mut ents),
+        Err(PatrolError::UnknownEntity(999)),
+        "节点 extra 句柄不在显式输入表"
+    );
+    let mut st2 = rig(&[], 31, 1, CHAIN_END); // 节点表长 32→id 31 在界；改越界 id
+    st2.slot_heads_028[0] = 77;
+    assert_eq!(
+        st2.patrol_flat_id(0, &mut ents),
+        Err(PatrolError::NodeOutOfRange(77)),
+        "节点表界外"
+    );
+}
+
+fn prmaps_patrol_visit(id: u32, tag: u32, unlinked: bool, stale: bool) -> PatrolVisit {
+    PatrolVisit {
+        id,
+        tag,
+        unlinked,
+        stale_gen_hold: stale,
+    }
+}
+
+// ── W6/W7/W8/W10/W11：WSIM-EV2（R220）／WSIM-EV3（R221）定谳消费 ──
+
+const SHA_SUMMARY_EV2: &str = "39d22976beb249a5887f635437d531f7e4fc8e6a1fe4336863ff471b17547299";
+const SHA_PROBE_EV2: &str = "2d439235562ae8baa328b46add664e449342c394f0165041553963245307fe75";
+const SHA_SUMMARY_EV3: &str = "d6e0762dbafd35073e3c383eec0394da9f6f104d017de3779b3aea2e54e05999";
+const SHA_PROBE_EV3: &str = "ce40cf147ff9f2def919bf86dc6cd48771862ed42e5aca81fd091e5f38ddb3b3";
+
+fn ev2_text() -> String {
+    let bytes = read_evidence("evidence/summaries/e0231-wsimsub2-ev-static.txt");
+    assert_eq!(sha256_lf_hex(&bytes), SHA_SUMMARY_EV2, "EV2 摘要钉值");
+    assert_eq!(
+        sha256_lf_hex(&read_evidence(
+            "evidence/parsers/probe_e0231_wsimsub2_ev_static.py"
+        )),
+        SHA_PROBE_EV2,
+        "EV2 探针钉值"
+    );
+    String::from_utf8(bytes).unwrap()
+}
+
+fn ev3_text() -> String {
+    let bytes = read_evidence("evidence/summaries/e0231-wsimsub3-ev-static.txt");
+    assert_eq!(sha256_lf_hex(&bytes), SHA_SUMMARY_EV3, "EV3 摘要钉值");
+    assert_eq!(
+        sha256_lf_hex(&read_evidence(
+            "evidence/parsers/probe_e0231_wsimsub3_ev_static.py"
+        )),
+        SHA_PROBE_EV3,
+        "EV3 探针钉值"
+    );
+    String::from_utf8(bytes).unwrap()
+}
+
+#[test]
+fn w6_family1_writer_and_queue_identity() {
+    let s2 = ev2_text();
+    for tok in [
+        "0x6f031d85: mov    dword ptr [edi + 0x40], eax",
+        "0x6f031dc2: mov    dword ptr [edi + 0x44], eax",
+        "0x6f031dd6: mov    dword ptr [edi + 0x44], 0",
+        "0x6f02cfbd: call   0x6f031ce0",
+        "0x6f952364",
+        "0x6f952384",
+        "0x6f9523a0",
+        "0x6f9523c4",
+    ] {
+        assert!(s2.contains(tok), "EV2 摘要缺：{tok}");
+    }
+    assert_eq!(WS6_FAMILY1_WRITER, 0x6f031ce0);
+    assert_eq!(
+        WS6_FAMILY1_WRITE_SITES,
+        [0x6f031d85, 0x6f031dc2, 0x6f031dd6]
+    );
+    assert_eq!(
+        WS6_AGILE_QUEUE_NAME_STRINGS,
+        [0x6f952364, 0x6f952384, 0x6f9523a0, 0x6f9523c4]
+    );
+    assert_eq!(WS6_AGILE_QUEUE_ALLOC_SIZE, 0x54, "0xA8 之半");
+}
+
+#[test]
+fn w7_cagentimer_fall_route_and_fill_sites() {
+    let s2 = ev2_text();
+    let s3 = ev3_text();
+    assert!(s2.contains("0x6f042fc6"), "EV2 缺 plain 订阅体带站");
+    for tok in [
+        "CAgentTimer（0x6f95254c）vtable 装填站 25：",
+        "CAgentTimerExtended（0x6f952aa0）vtable 装填站 2：",
+        "站 0x6f042ebb  宿主=0x6f042e90  容器偏移=0x0",
+        "站 0x6f88b9fa  宿主=0x6f88b930  容器偏移=0x44",
+    ] {
+        assert!(s3.contains(tok), "EV3 摘要缺：{tok}");
+    }
+    // md WS9 闭死行。
+    let md = String::from_utf8(read_evidence("docs/evidence/e0231.md")).unwrap();
+    assert!(
+        md.contains(
+            "JASS/触发器/timer/音效/ability/buff/商店/AI 键控订阅全部走族1 Agile/Timer Dispatch 域"
+        ),
+        "详情档缺 WS9 闭死行"
+    );
+    let names: Vec<u32> = subscription::CAGENT_TIMER_FAMILY_VTABLES
+        .iter()
+        .map(|(_, v)| *v)
+        .collect();
+    assert_eq!(
+        names,
+        [0x6f952348, 0x6f952350, 0x6f952358, 0x6f952360, 0x6f95254c, 0x6f952aa0, 0x6f952acc],
+        "族 vtable 全表 7 张"
+    );
+    assert_eq!(subscription::FALL_ROUTE_PLAIN_SUB_BODY, 0x6f042fc6);
+    assert_eq!(subscription::FALL_ROUTE_EXTENDED_SUB_BODY, 0x6f0430d0);
+    assert_eq!(subscription::CAGENT_TIMER_FILL_SITES_PLAIN, 25);
+    assert_eq!(subscription::CAGENT_TIMER_FILL_SITES_EXTENDED, 2);
+    assert_eq!(subscription::CAGENT_TIMER_EVENT_VTABLE, 0x6f952acc);
+    assert_eq!(
+        subscription::JASS_TIMER_CONTAINER.1,
+        subscription::FALL_ROUTE_EXTENDED_SUB_BODY
+    );
+}
+
+#[test]
+fn w8_behavior_slot18_stub_and_dispatcher_pins() {
+    let s2 = ev2_text();
+    for tok in [
+        "==== 函数体 0x6f102770..0x6f102773（1 条；体共 1 条）  《CBhPoBehavior slot18》====",
+        "0x6f102770: ret    4",
+        "0x6f0fbc20 的直接调用/尾跳站与函数指针字出现点（CBhPoBehavior comp ctor）",
+        "call 站 2：0x6f0fd474@0x6f0fd450 0x6f1013a6@0x6f101380",
+        "==== 函数体 0x6f0fa680..0x6f0fa715（50 条；体共 50 条）  《族4 分发器》====",
+        "0x6f0fa689: cmp    dword ptr [edi + 0xb4], 0x7fffffff",
+        "0x6f0fa695: mov    dword ptr [edi + 0xb4], 0",
+        "0x6f0fa69f: mov    ecx, dword ptr [edi + 0xa8]",
+        "0x6f0fa6c0: mov    ebx, dword ptr [edi + 0x98]",
+        "0x6f0fa6d9: shl    esi, 5",
+        "0x6f0fa6e0: test   bl, 1",
+        "0x6f0fa6f2: mov    eax, dword ptr [edi + 0x98]",
+        "0x6f0fa6fb: mov    dword ptr [ecx + eax], 0",
+        "自检 f CBhPoBehavior vft/slot18 锚（E-0250+R219）：OK",
+        "自检 g slot18 体非空：OK",
+        "自检 h FUN_6f0fa680 体含 0x6f0fa7b0 引用≥1：OK",
+    ] {
+        assert!(s2.contains(tok), "EV2 摘要缺：{tok}");
+    }
+    // md WS8 勘自产行。
+    let md = String::from_utf8(read_evidence("docs/evidence/e0231.md")).unwrap();
+    assert!(
+        md.contains("「零直接 call 站」＝产物范围截断伪影"),
+        "详情档缺 WS8 勘自产行"
+    );
+    assert_eq!(
+        dispatch48::CBH_PO_BEHAVIOR_SLOT18,
+        motion_dispatch::COMP_SIBLING_VT48
+    );
+    assert_eq!(dispatch48::CBH_PO_BEHAVIOR_CTOR, 0x6f0fbc20);
+    assert_eq!(
+        dispatch48::CBH_PO_PROJECTILE_CTOR_SITES,
+        [0x6f0fd474, 0x6f1013a6]
+    );
+    assert_eq!(motion_dispatch::COMP_CTOR, 0x6f0f_bc40);
+    assert_eq!(prmaps_patrol::FN_FAMILY4_DISPATCHER, 0x6f0fa680);
+    assert_eq!(prmaps_patrol::SITE_DISPATCHER_CALL_PATROL, 0x6f0fa6e8);
+}
+
+#[test]
+fn w10_queue_walk_hosts_panorama() {
+    let s3 = ev3_text();
+    for tok in [
+        "宿主 0x6f02eef0  走查目标={0x6f0325c0,0x6f0325e0,0x6f032600}",
+        "宿主 0x6f02efc0  走查目标={0x6f0325c0,0x6f0325e0,0x6f032600,0x6f032620}",
+        "宿主 0x6f035f30  走查目标={0x6f0325e0,0x6f032600}",
+        "宿主 0x6f0325c0  走查目标={0x6f036e70}",
+        "宿主 0x6f032600  走查目标={0x6f036fb0}",
+        "宿主 0x6f0325e0  走查目标={0x6f036f10}",
+        "宿主 0x6f032620  走查目标={0x6f037050}",
+        "自检 e 门体 FUN_6f02efc0 在走查宿主集（R219 锚）：OK",
+        "TOTAL PASS（0 fail）",
+    ] {
+        assert!(s3.contains(tok), "EV3 摘要缺：{tok}");
+    }
+    assert_eq!(WS10_QUEUE_WALK_HOSTS.len(), 7, "七队列全景");
+    // 槽/偏移集＝{0x40,0x44}＋五队列偏移集对合。
+    let mut offs: Vec<u32> = WS10_QUEUE_WALK_HOSTS.iter().map(|(_, o, _)| *o).collect();
+    offs.sort_unstable();
+    assert_eq!(offs, [0x14, 0x40, 0x44, 0x68, 0xbc, 0x110, 0x164]);
+    // GameTick 门体四主队＝WS3_FIRE_CHAIN 四族；泵三 (l)＝族1(l)+两 (l) 副本。
+    let pump: Vec<&str> = WS10_QUEUE_WALK_HOSTS
+        .iter()
+        .filter(|(_, _, h)| h.contains("6f02eef0"))
+        .map(|(n, _, _)| *n)
+        .collect();
+    assert_eq!(pump.len(), 3, "泵走查三 (l) 队");
+    let door: Vec<&str> = WS10_QUEUE_WALK_HOSTS
+        .iter()
+        .filter(|(_, _, h)| *h == "GameTick 门体 FUN_6f02efc0")
+        .map(|(n, _, _)| *n)
+        .collect();
+    assert_eq!(door.len(), 4, "门体走查四主队");
+}
+
+#[test]
+fn w11_dispatch_vtable_slot00_only() {
+    let s3 = ev3_text();
+    for tok in [
+        "slot00 (+0x00) = 0x6f02e8f0",
+        "slot01 (+0x04) = 0x6c696741",
+        "自检 f 槽边界扫描收敛：OK",
+    ] {
+        assert!(s3.contains(tok), "EV3 摘要缺：{tok}");
+    }
+    // md WS11 判读行。
+    let md = String::from_utf8(read_evidence("docs/evidence/e0231.md")).unwrap();
+    assert!(md.contains("真实表＝仅 slot00"), "详情档缺 WS11 判读行");
+    // 产品表第四行读数保留为登记值（不作槽位消费——doc 面）。
+    assert_eq!(subscription::CSI_DISPATCH_VTABLES[3].0, 0x6f960f84);
+}
+
+// ── W8 分发器向量（EV2 §D 50 条逐指令推导） ──
+
+#[test]
+fn w8_vector_d1_gen_wrap_guard() {
+    // 0x6f0fa689 cmp [edi+0xb4],0x7fffffff（无符号）／0x6f0fa695 复位：
+    // gen=0x80000000>0x7fffffff→0；位图全零→零巡检零清组。
+    let mut st = rig(&[], CHAIN_END, 0, CHAIN_END);
+    st.gen_0b4 = 0x8000_0000;
+    st.bitmap_098 = vec![0, 0];
+    st.group_count_0a8 = 2;
+    let mut ents = PatrolEntities::default();
+    let r = st.dispatch_dirty_tiles(&mut ents).unwrap();
+    assert!(r.gen_wrapped, "回绕守卫触发");
+    assert!(r.patrolled.is_empty());
+    assert_eq!(r.groups_cleared, 0, "零位图组不清零");
+    assert_eq!(st.gen_0b4, 0);
+}
+
+#[test]
+fn w8_vector_d2_bitmap_walk_compose_and_clear() {
+    // 组0=0b101（位0/2）→巡检 id0/id2；组1=0→跳过不清。
+    // id=组<<5|位（0x6f0fa6d9 shl esi,5）；走查后位图[组]=0（0x6f0fa6fb）。
+    let mut st = rig(
+        &[
+            (0, PatrolNode::bare(CHAIN_END)),
+            (2, PatrolNode::bare(CHAIN_END)),
+        ],
+        CHAIN_END,
+        2,
+        CHAIN_END,
+    );
+    st.slot_heads_028[0] = 0;
+    st.slot_heads_028[2] = 2;
+    st.bitmap_098 = vec![0b101, 0];
+    st.group_count_0a8 = 2;
+    let mut ents = PatrolEntities::default();
+    let r = st.dispatch_dirty_tiles(&mut ents).unwrap();
+    assert!(!r.gen_wrapped);
+    let ids: Vec<u32> = r.patrolled.iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, vec![0, 2], "置位位序巡检（组0 位0→id0、位2→id2）");
+    assert_eq!(r.groups_cleared, 1, "组1 零位图不清");
+    assert_eq!(st.bitmap_098, vec![0, 0], "走查后清零＝一次性变更旗");
+    assert_eq!(st.gen_0b4, 2, "两次巡检各 ++");
+    assert_eq!((st.count_0b0, st.lru_last_0ac), (0, 2));
+    assert_eq!(st.slot_heads_028[0], CHAIN_END);
+    assert_eq!(st.nodes_078[0].word, 0x02ff_ffff);
+}
+
+#[test]
+fn w8_vector_d3_high_bit_id63_empty_chain() {
+    // 组1 位31→id=1<<5|31=63（0x6f0fa6d9/0x6f0fa6ed 语义）；空链早退不 bump 代数。
+    let mut st = rig(&[], CHAIN_END, 0, CHAIN_END);
+    st.slot_heads_028 = vec![CHAIN_END; 64];
+    st.bitmap_098 = vec![0, 0x8000_0000];
+    st.group_count_0a8 = 2;
+    let mut ents = PatrolEntities::default();
+    let r = st.dispatch_dirty_tiles(&mut ents).unwrap();
+    let ids: Vec<u32> = r.patrolled.iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, vec![63], "组<<5|位 平铺 id 组合");
+    assert!(r.patrolled[0].1.visits.is_empty(), "空链巡检空报告");
+    assert_eq!(st.gen_0b4, 0, "空链早退不经 ++（§D.1 0x6f0fa7d7）");
+    assert_eq!(r.groups_cleared, 1);
+}
+
+#[test]
+fn w8_vector_d4_guard_boundary_7fffffff() {
+    // gen==0x7fffffff：0x6f0fa693 jbe 跳过复位（边界不触发）。
+    let mut st = rig(&[], CHAIN_END, 0, CHAIN_END);
+    st.gen_0b4 = 0x7fff_ffff;
+    st.bitmap_098 = vec![0];
+    st.group_count_0a8 = 1;
+    let mut ents = PatrolEntities::default();
+    let r = st.dispatch_dirty_tiles(&mut ents).unwrap();
+    assert!(!r.gen_wrapped);
+    assert_eq!(st.gen_0b4, 0x7fff_ffff);
+}
+
+#[test]
+fn w8_vector_d5_error_keeps_flag_set() {
+    // 巡检结构化拒绝上抛：位图不清＝旗保持（产品误差面约定——该批未消费）。
+    let mut st = rig(&[(5, PatrolNode::entity(CHAIN_END, 999))], 5, 1, CHAIN_END);
+    st.bitmap_098 = vec![1];
+    st.group_count_0a8 = 1;
+    let mut ents = PatrolEntities::default();
+    let err = st.dispatch_dirty_tiles(&mut ents).unwrap_err();
+    assert_eq!(err, PatrolError::UnknownEntity(999));
+    assert_eq!(st.bitmap_098[0], 1, "未走查组位图不清");
+}

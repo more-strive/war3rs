@@ -182,24 +182,34 @@ impl IdleUi {
 
 // ===== 定时器管理器域形状模型（事实J＋TIMER-EV2/EV3/EV4 体级定谳） =====
 
-/// 回调形状（fire 体四变体的分派目标）。**模板格架终稿（E-0231 ad2 轮）**：
-/// 队列=`NIpse::CSiDispatch<T,long>` 三实例——T=**CPrRelation/CPrBehavior/
-/// CProximityMap**（PrMaps=ProximityMap 谜底）；族最小堆=`NTempest::
-/// CPriorityQ<CSiRequest<T>*>`；**三层命名=Si 调度层×Pr 记录层×Tempest
-/// 容器层**，族节点类=CSiRequest<T>。四族=Relation Dispatch、Relation (l)、
-/// Behavior Dispatch、Behavior (l)（ac 轮调试名；族1=Relation〔JASS
-/// trigger 对合〕/族4=Behavior (l)〔24 位句柄实体通知对合〕）。
+/// 回调形状（fire 体四变体的分派目标）。**族映射 WS3 勘误终局（E-0231 增补
+/// （WSIM-EV）§WS3——班十九「族1=Relation Dispatch／族4=Behavior Dispatch
+/// (l)」名串序↔走查偏移序错位翻案；R222 WSIM-W 消费）**：队列为
+/// `NIpse::CSiDispatch<T,long>` 五实例——族2（mgr+0x14）=`Ipse/Relation
+/// Dispatch/Queue`（main）、族3（mgr+0xBC）=`Ipse/Behavior Dispatch/Queue`
+/// （main）、族4（mgr+0x164）=`Ipse/PrMaps Optimizer/Queue`、mgr+0x68/+0x110
+/// 为 "(l)" 副本（AsyncIdle 泵驱动）；族1=五队列之外的**外部指针槽队列**
+/// （`[AGILE_DATA+0x40]`=`[0x6fbb82fc]`）。模板格架（Si 调度层×Pr 记录层×
+/// Tempest 容器层、族节点类=CSiRequest<T>）维持 ad2 轮终稿——班二十原语
+/// 模板归属（0x6f1033f0=Relation／0x6f103320=Behavior／0x6f1034c0=PrMaps，
+/// T=CPrRelation/CPrBehavior/CProximityMap、PrMaps=ProximityMap 谜底、族最
+/// 小堆=`NTempest::CPriorityQ<CSiRequest<T>*>`）经 §WS3 确认本身正确。
+/// 四族全链表=[`crate::tick_consumers::WS3_FIRE_CHAIN`]。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FamilyCallback {
-    /// 族1（Relation Dispatch）：`[node+0x18]` vt+0xc（槽3）虚调=
+    /// 族1（外部指针槽队列）：`[node+0x18]` vt+0xc（槽3）虚调=
     /// CTriggerWar3 分发站调用形状（FUN_6f27b0b0 同槽——**trigger 评估/
     /// 动作环不实现**，E-0211 P②/P③ 未闭）。
     DispatchStation,
-    /// 族2（Relation Dispatch (l)）/族3（Behavior Dispatch）：vt+0x48
-    /// （槽18）虚调（宿主类=NIpse::CRlAgent 域候选——节点类定名归后续）。
+    /// 族2（Relation main）/族3（Behavior main）：vt+0x48（槽18）虚调——
+    /// **实现者恰两类**（WSIM-EV WS2 定谳）：`CBhPoBehavior`
+    /// （slot18=0x6f102770＝**WS8 勘定 ret 4 空桩**）／`CBhPoProjectile`
+    /// （slot18=0x6f120440＝唯一真体，E-0250 C6 互证）；基表 +0x44=purecall，
+    /// 单位侧 SmartPosition 无 +0x48＝单位不占 Behavior 队列。
     VtSlot18,
-    /// 族4（Behavior Dispatch (l)）：直调 `FUN_6f0fa680`——平铺 id 位集
-    /// 分发器+`FUN_6f0fa7b0`=24 位句柄链实体通知域（E-0231 x..z 全解）。
+    /// 族4（PrMaps Optimizer）：直调 `FUN_6f0fa680`——tile id 变更旗分发器
+    /// →`FUN_6f0fa7b0`＝按平铺 id 实体句柄链 LRU/代数巡检（WSIM-EV WS4＋WS8
+    /// 定谳；逐指令转录＝`world_runtime::world_sim_sub::prmaps_patrol`）。
     /// 非 JASS 面。
     Direct,
 }

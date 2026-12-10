@@ -10,6 +10,10 @@
 //! bit31 清＝时钟头 mgr+0x14＋请求队列 mgr+0xbc，两者都由 **GameTick 门体
 //! `FUN_6f02efc0` 驱动、不切量子**（勘正候选 5）；bit31 置＝mgr+0x68＋
 //! mgr+0x110，由 AsyncIdle 泵 `FUN_6f02eef0` 驱动（`t>299.0` 切量子）。
+//! **WS3 族映射勘误交叉注记（E-0231 增补（WSIM-EV）§WS3）**：类型 #1＝族3
+//! （Behavior main，mgr+0xBC——fire 体 0x6f037140）；类型 #2 带（mgr+0x68/
+//! mgr+0x110）＝族2/族3 的 "(l)" 副本（AsyncIdle 泵）；四族全链表＝
+//! `tick_consumers::WS3_FIRE_CHAIN`。
 //!
 //! **vt+0x48 目标体 `FUN_6f120440(comp,entry)`**：
 //! `entry==[comp+0x1c]`→预步 [`prestep_f9d0`]；否则
@@ -53,6 +57,11 @@ pub const COMP_BASE_VFTABLE: u32 = 0x6f96_01e4;
 pub const COMP_BASE_CTOR: u32 = 0x6f0f_c330;
 /// 兄弟类 `NIpse::CBhPoBehavior` vftable。
 pub const COMP_SIBLING_VFTABLE: u32 = 0x6f96_0a98;
+/// 兄弟类 vt+0x48（槽18）体址（E-0231 增补（WSIM-EV）WS2 新锚＋**WS8 定谳＝
+/// 单条 `ret 4` 空桩**——族2/3 comp 层 Behavior 基族到期回调占位空桩，真体
+/// 仅 CBhPoProjectile〔[`COMP_VT_48`]〕；普查面＝
+/// `world_runtime::world_sim_sub::dispatch48`）。零行为面＝如实（空桩无落码）。
+pub const COMP_SIBLING_VT48: u32 = 0x6f10_2770;
 /// vt+0x00。
 pub const COMP_VT_00: u32 = 0x6f10_1eb0;
 /// vt+0x04。

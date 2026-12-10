@@ -1,0 +1,38 @@
+//! 世界模拟本体订阅面（E-0231 增补（WSIM-EV）WS1–WS5＋WSIM-EV2 WS6–WS8＋
+//! WSIM-EV3 WS9–WS11 定谳消费；对局台账 R222 WSIM-W 纯消费写码窗
+//! 2026-12-10——零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读）。
+//!
+//! 权威面＝`docs/evidence/e0231.md`「增补（WSIM-EV·R219）」§WS1–WS5＋「增补
+//! （WSIM-EV2·R220）」§WS6–WS8＋「增补（WSIM-EV3·R221）」§WS9–WS11；期望值源
+//! ＝`evidence/summaries/e0231-wsimsub-ev-static.txt`（sha256 `c6dd16c8…b52ca`）、
+//! `evidence/summaries/e0231-wsimsub2-ev-static.txt`（sha256 `39d22976…47299`）、
+//! `evidence/summaries/e0231-wsimsub3-ev-static.txt`（sha256 `d6e0762d…e05999`，
+//! 三份双跑同哈希）；探针 parsers/probe_e0231_wsimsub{,2,3}_ev_static.py（自检
+//! 全 PASS）。目标 `Game.dll` sha256 `e04d1716…0c3a`。
+//!
+//! 子模块（按定谳分件）：
+//! - [`subscription`]：WS1 订阅原语 `FUN_6f0437e0` 直接站 23 全表＋宿主域四
+//!   分类＋结构性定谳（订阅容器=宿主内嵌 CAgentTimer 族对象）＋WS7/WS9 落族
+//!   闭网（23 站全部走族1 Agile/Timer Dispatch 域）＋WS11 越表读噪声勘正；
+//! - [`dispatch48`]：WS2 派发槽 vt+0x48 普查——谱系内实现者恰两类，WS8 勘定
+//!   `CBhPoBehavior` slot18＝`ret 4` 空桩（真体仅 CBhPoProjectile）；基表
+//!   +0x44=purecall；单位侧 SmartPosition 无 +0x48＝单位不占 Behavior 队列；
+//! - [`prmaps_patrol`]：WS4＋WS8 族4 fire 业务链全形——分发器 `FUN_6f0fa680`
+//!   50 条（tile id 变更旗消费：组环×位图→逐置位位巡检→走查后清零）＋巡检体
+//!   `FUN_6f0fa7b0` 86 条＋复检体 `FUN_6f0fa210` 16 条。
+//!
+//! WS3（族映射勘误终局＋四族全链表＋七队列×走查宿主全景）落在
+//! [`crate::tick_consumers`]（`WS3_FIRE_CHAIN`/`WS6_*`/`WS10_QUEUE_WALK_HOSTS`）
+//! ——族映射单源在 tick_consumers，本模块不复制；族2/3 派发体转录在
+//! [`crate::world_runtime::motion_dispatch`]（E-0250 域，单源）。
+//!
+//! **余留沿留（R221 移交，均低优）**：①`CAgentTimerEvent`（AgentRef.cpp，
+//! 2 槽）的精确角色；②`FUN_6f03e790` 内 `&mgr+0x40` 读面的精确用途
+//! （WS11 已判＝运动域请求执行体，订阅面假设证否）；③CAgentTimerEvent
+//! vtable 寄存器中转装填形；④`CBhPoBehavior` comp 惰建包装器面（WS8）。
+//! **移交注记**：world_events GAME_TICK 表按 WS10 七队列全景的产品侧重排＝
+//! 后续整合窗面（本窗已落 tick_consumers 族映射重排与族4 fire 业务链）。
+
+pub mod dispatch48;
+pub mod prmaps_patrol;
+pub mod subscription;
