@@ -110,6 +110,7 @@ impl OverlayCoverage {
 // 逐块提交（E-0299 事实①②）：门/序/句柄槽与逐块 GPU 资源表各自成文件。
 mod block_gpu;
 mod block_pass;
+mod block_resources;
 mod coverage_source;
 mod gpu;
 mod mesh;
@@ -117,6 +118,7 @@ mod plan;
 
 pub use block_gpu::*;
 pub use block_pass::*;
+pub use block_resources::*;
 pub use coverage_source::*;
 pub use gpu::*;
 pub use mesh::*;

@@ -5,11 +5,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use war3::render::frame3d::{Frame3d, TerrainLayer};
+use war3::render::terrain_blend::BUCKET_SKIP;
 use war3::render::terrain_overlay::{
     submit_overlay_blocks, OverlayBlockGpuSet, OverlayBlockHost, OverlayBlockId,
-    OverlayBlockResources, OverlayBucketTexture, OverlayCornerSources, OverlayCoverage,
-    OverlayModelHandle, OverlaySubgrid, OverlayTexturePlan, TerrainOverlayMesh,
-    CTX970_OVERLAY_PASS_BIT,
+    OverlayBlockResourceError, OverlayBlockResources, OverlayBlockSource, OverlayBucketTexture,
+    OverlayCornerSources, OverlayCoverage, OverlayModelHandle, OverlaySubgrid, OverlayTexturePlan,
+    TerrainOverlayMesh, CTX970_OVERLAY_PASS_BIT,
 };
 use war3::render::wgpu;
 
@@ -347,5 +348,271 @@ fn gpu_per_block_composes_in_band_order_and_keeps_attachments() {
         assert!(!outcome.terrain_drawn);
         assert_eq!(pixels, [0; 8]);
         assert_eq!(blocks.handle(a), Some(handle(1)));
+    }
+}
+
+// E-0299 事实②、E-0300 增补十 F、E-0298 四期 O/Q 的显式输入向量。
+struct BlockInputs {
+    cells: [u32; 2],
+    subgrid: OverlaySubgrid,
+    words: Vec<u32>,
+    z: Vec<f32>,
+    attrs: Vec<[u8; 12]>,
+}
+
+impl BlockInputs {
+    fn new(cells: [u32; 2], word: u32) -> Self {
+        let [width, height] = cells.map(|n| n * 4);
+        let corner_count = (width + 1) * (height + 1);
+        Self {
+            cells,
+            subgrid: OverlaySubgrid { width, height },
+            words: vec![word; (width * height) as usize],
+            z: (0..corner_count).map(|i| i as f32).collect(),
+            attrs: (0..corner_count)
+                .map(|i| i.to_le_bytes().repeat(3).try_into().unwrap())
+                .collect(),
+        }
+    }
+
+    fn set(&mut self, x: usize, y: usize, word: u32) {
+        self.words[y * self.subgrid.width as usize + x] = word;
+    }
+
+    fn corners(&self) -> OverlayCornerSources<'_> {
+        OverlayCornerSources {
+            z: &self.z,
+            attrs: &self.attrs,
+        }
+    }
+
+    fn source(&self) -> OverlayBlockSource<'_> {
+        OverlayBlockSource::new(self.cells, self.subgrid, &self.words, self.corners(), false)
+            .unwrap()
+    }
+}
+
+fn screen_xy([x, y]: [u32; 2], _z: f32) -> [f32; 2] {
+    [x as f32 / 64.0, y as f32 / 64.0]
+}
+
+#[test]
+fn cpu_block_reads_interior_plane0_with_global_row_stride() {
+    // plane3 单独有位，或和当前 plane0 的位／0x40 特标冲突。
+    let mut input = BlockInputs::new([9, 10], 0x0900_0000);
+    input.set(15, 16, 0x0100_0001);
+    input.set(16, 16, 0x4100_0002);
+    input.set(17, 16, 0x0200_0004);
+    input.set(16, 17, 0x0400_0008);
+    input.set(31, 31, 0x0800_0001);
+    input.set(32, 31, 0x0100_0001);
+    let mut plan = OverlayTexturePlan::empty();
+    plan.buckets[2] = Some(OverlayBucketTexture::PureColor { class: 3 });
+    let block = input
+        .source()
+        .build_block([1, 1], &plan, 0x4e, screen_xy)
+        .unwrap();
+    assert_eq!((block.mesh.width, block.mesh.height), (16, 16));
+
+    let mut expect = vec![BUCKET_SKIP; 256];
+    for (tile, bucket) in [(0, 2), (1, 1), (16, 8), (255, 4)] {
+        expect[tile] = bucket;
+        assert_eq!(block.mesh.bucket_indices[bucket as usize].len(), 6);
+    }
+    assert_eq!(block.mesh.tile_buckets, expect);
+    assert_eq!(block.mesh.bucket_indices[2], [0, 1, 2, 2, 1, 3]);
+    assert_eq!(block.mesh.vertices[0].pos, [4.0, 4.0, 610.0]);
+    assert_eq!(
+        block.mesh.vertices[0].corner_attr,
+        [0x60, 0x02, 0, 0].repeat(3).as_slice()
+    );
+    assert_eq!(block.plan, plan);
+    assert_eq!(block.storm406_bits, 0x4e);
+}
+
+#[test]
+fn cpu_block_clamps_edge_and_includes_last_map_corner() {
+    let mut input = BlockInputs::new([9, 10], 0);
+    input.set(35, 39, 1);
+    let block = input
+        .source()
+        .build_block([2, 2], &OverlayTexturePlan::empty(), 0, screen_xy)
+        .unwrap();
+    assert_eq!((block.mesh.width, block.mesh.height), (4, 8));
+    assert_eq!(block.mesh.tile_buckets[..31], [BUCKET_SKIP; 31]);
+    assert_eq!(block.mesh.tile_buckets[31], 4);
+    assert_eq!(block.mesh.vertices.len(), 4);
+    let corner = block.mesh.vertices[3];
+    assert_eq!(corner.pos, [2.25, 5.0, 1518.0]);
+    assert_eq!(corner.corner_attr, [0xec, 0x05, 0, 0].repeat(3).as_slice());
+}
+
+#[test]
+fn cpu_adjacent_blocks_share_global_corner_samples() {
+    let input = BlockInputs::new([5, 6], 1);
+    let source = input.source();
+    let plan = OverlayTexturePlan::empty();
+    let nw = source
+        .build_block([0, 0], &plan, 0, screen_xy)
+        .unwrap()
+        .mesh;
+    let ne = source
+        .build_block([1, 0], &plan, 0, screen_xy)
+        .unwrap()
+        .mesh;
+    let sw = source
+        .build_block([0, 1], &plan, 0, screen_xy)
+        .unwrap()
+        .mesh;
+    for i in 0..16 {
+        let nw_east = nw.vertices[(i * 16 + 15) * 4 + 1];
+        let ne_west = ne.vertices[i * 4 * 4];
+        assert_eq!(nw_east.pos[0] / 16.0, ne_west.pos[0] / 4.0);
+        assert_eq!(nw_east.pos[1..], ne_west.pos[1..]);
+        assert_eq!(nw_east.corner_attr, ne_west.corner_attr);
+
+        let nw_south = nw.vertices[(15 * 16 + i) * 4 + 2];
+        let sw_north = sw.vertices[i * 4];
+        assert_eq!(nw_south.pos[0], sw_north.pos[0]);
+        assert_eq!(nw_south.pos[1] / 16.0, sw_north.pos[1] / 8.0);
+        assert_eq!(nw_south.pos[2].to_bits(), sw_north.pos[2].to_bits());
+        assert_eq!(nw_south.corner_attr, sw_north.corner_attr);
+    }
+    let nw_se = nw.vertices[255 * 4 + 3];
+    assert_eq!(
+        nw_se.pos[2].to_bits(),
+        ne.vertices[60 * 4 + 2].pos[2].to_bits()
+    );
+    assert_eq!(nw_se.corner_attr, sw.vertices[15 * 4 + 1].corner_attr);
+}
+
+#[test]
+fn cpu_block_plane3_only_stays_empty() {
+    let input = BlockInputs::new([1, 2], 0x8100_0000);
+    let block = input
+        .source()
+        .build_block([0, 0], &OverlayTexturePlan::empty(), 0, |_, _| {
+            panic!("空桶无需投影顶点")
+        })
+        .unwrap();
+    assert_eq!((block.mesh.width, block.mesh.height), (4, 8));
+    assert_eq!(block.mesh.tile_buckets, [BUCKET_SKIP; 32]);
+    assert!(block.mesh.vertices.is_empty());
+    assert_eq!(block.mesh.index_count(), 0);
+    assert_eq!(block.plan, OverlayTexturePlan::empty());
+}
+
+#[test]
+fn cpu_block_rejects_invalid_source_dimensions_and_indices() {
+    use OverlayBlockResourceError::*;
+
+    let input = BlockInputs::new([1, 2], 0);
+    let make_source =
+        |cells, grid, words, corners| OverlayBlockSource::new(cells, grid, words, corners, false);
+    for cells in [[0, 2], [1, 0], [u32::MAX, 2]] {
+        assert_eq!(
+            make_source(cells, input.subgrid, &input.words, input.corners()).unwrap_err(),
+            MapSize { cells }
+        );
+    }
+    let wrong = OverlaySubgrid {
+        width: 8,
+        height: 4,
+    };
+    assert_eq!(
+        make_source(input.cells, wrong, &input.words, input.corners()).unwrap_err(),
+        DisplaySize {
+            got: wrong,
+            expect: input.subgrid
+        }
+    );
+    assert_eq!(
+        make_source(
+            input.cells,
+            input.subgrid,
+            &input.words[..31],
+            input.corners()
+        )
+        .unwrap_err(),
+        DisplayLen {
+            got: 31,
+            expect: 32
+        }
+    );
+    for (z, attrs) in [(44, 45), (45, 44)] {
+        let corners = OverlayCornerSources {
+            z: &input.z[..z],
+            attrs: &input.attrs[..attrs],
+        };
+        assert_eq!(
+            make_source(input.cells, input.subgrid, &input.words, corners).unwrap_err(),
+            CornerLen {
+                z,
+                attrs,
+                expect: 45
+            }
+        );
+    }
+    for block in [[1, 0], [0, 1], [u32::MAX, 0]] {
+        assert!(
+            matches!(input.source().build_block(block, &OverlayTexturePlan::empty(), 0, screen_xy),
+            Err(BlockOutOfRange { block: got, map_cells: [1, 2] }) if got == block)
+        );
+    }
+}
+
+#[test]
+fn gpu_cpu_built_blocks_supply_in_visible_band_order() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let mut input = BlockInputs::new([5, 1], 0x0200_0001);
+    for y in 0..4 {
+        for x in 16..20 {
+            input.set(x, y, 0x4100_0002);
+        }
+    }
+    let source = input.source();
+    let project = |[x, y]: [u32; 2], _z| [x as f32 / 20.0, y as f32 / 4.0];
+    let mut plan = OverlayTexturePlan::empty();
+    plan.buckets[4] = Some(OverlayBucketTexture::PureColor { class: 1 });
+    plan.buckets[2] = Some(OverlayBucketTexture::PureColor { class: 3 });
+
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut blocks = OverlayBlockGpuSet::new(&device, &queue, format);
+    let mut frame = Frame3d::new(&device, &queue, format);
+    let [left, right] = [11, 73].map(OverlayBlockId);
+    assert!(blocks.supply(
+        left,
+        source.build_block([0, 0], &plan, 0x4e, project).unwrap()
+    ));
+    assert!(blocks.supply(
+        right,
+        source.build_block([1, 0], &plan, 0x4e, project).unwrap()
+    ));
+    blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[right, left]);
+    assert_eq!(blocks.draw_order(), &[right, left]);
+    assert_eq!(blocks.handle(right), Some(handle(1)));
+    assert_eq!(blocks.handle(left), Some(handle(2)));
+    let (pixels, outcome) = compose_and_read(
+        &mut frame,
+        &device,
+        &queue,
+        20,
+        4,
+        TerrainLayer::OverlayBlocks(&blocks),
+    );
+    assert!(outcome.terrain_drawn);
+    for row in pixels.chunks_exact(20 * 4) {
+        assert_eq!(
+            row[..16 * 4],
+            OverlayTexturePlan::pure_color_rgba(4, 1)
+                .unwrap()
+                .repeat(16)
+        );
+        assert_eq!(
+            row[16 * 4..],
+            OverlayTexturePlan::pure_color_rgba(2, 3).unwrap().repeat(4)
+        );
     }
 }
