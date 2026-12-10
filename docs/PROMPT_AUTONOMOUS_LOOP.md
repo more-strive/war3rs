@@ -23,19 +23,19 @@
 ### ① 同步
 
 - `git pull`。期望 fast-forward；出现分叉/冲突 → **停止并报告**（共享树+提交哈希自引用惯例，不自行解历史）。
-- 重读 `docs/EVIDENCE.md` 索引头部计数与末尾行、`docs/TRACKS.md` 目标轨道节、`docs/matrix.md` 相关行——他窗随时在改，以最新为准。
+- 重读 `docs/EVIDENCE.md` 索引头部计数与末尾行、`docs/tracks/` 目标轨道档、`docs/matrix.md` 相关行——他窗随时在改，以最新为准。
 - `git status` 列出他窗在途改动，本窗永不触碰。
 
 ### ② 选面与认领（先认领后细读，防竞速丢面）
 
 按优先级取第一个非空项：
 
-1. **可写刀**：`grep -n "可写刀" docs/TRACKS.md` → 证据状态闭合/已验证 ∧ 开发列 ∈ {未开发, 部分} 的面。
+1. **可写刀**：`grep -rn "可写刀" docs/tracks/` → 证据状态闭合/已验证 ∧ 开发列 ∈ {未开发, 部分} 的面。
 2. **未决空洞成片**（本窗或他窗登记的未决项攒成子系统面）→ 转取证批（④）。
-3. **待取证**：`grep -n "待取证" docs/TRACKS.md` 的**静态面**（运行期面一律跳过）。
+3. **待取证**：`grep -rn "待取证" docs/tracks/` 的**静态面**（运行期面一律跳过）。
 4. 全空 → 收班（见「停止条件」）。
 
-反饥饿规则：连续 3 轮写码后若 TRACKS 待取证非空，强制优先一轮取证批。
+反饥饿规则：连续 3 轮写码后若轨道档（docs/tracks/）待取证非空，强制优先一轮取证批。
 
 认领动作：
 
@@ -59,7 +59,7 @@
 - 读结果必须解析 `content[].text` 内 JSON 与 `normalized_result`；空结果/isError/反编译失败 = 未取得证据。
 - 登记五件套：`evidence/raw/` 原始输出 + `evidence/jobs/` job + `evidence/parsers/`（如有探针）+ `evidence/summaries/` 摘要 + `docs/evidence/eXXXX.md` 详情档 + `docs/EVIDENCE.md` 索引行（ID 升序插行）。
 - 索引行纪律：标题 ≤56 字、增补列单段 ≤45/50 字（守卫测试 `evidence_index_format` 会红）；EVIDENCE.md 行尾逐行保 CR 后缀。
-- 登记完必跑 `evidence_index_format` 5/5；同步 `docs/TRACKS.md` 挂号与 `docs/matrix.md` 划线注记。
+- 登记完必跑 `evidence_index_format` 5/5；同步 `docs/tracks/` 对应轨道档挂号与 `docs/matrix.md` 划线注记。
 
 ### ⑤ 验证与提交（每刀收口）
 
