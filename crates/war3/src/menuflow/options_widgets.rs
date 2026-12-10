@@ -77,7 +77,7 @@ pub const OPTIONS_POPUP_PREFS: [(&str, Option<u32>, Option<u32>); 11] = [
     ("ProviderMenu", Some(0x17), Some(0x0a)),
 ];
 
-/// 默认可用显示模式表（headless／非 win32 门兜底；真机走
+/// 无头验证用显示模式表（窗口装配走
 /// [`super::host_display::enumerate_host_display_modes`] 宿主枚举，E-0337 契约 D1）。
 pub const DEFAULT_DISPLAY_MODES: [DisplayModeEntry; 5] = [
     DisplayModeEntry {
@@ -177,6 +177,7 @@ pub struct OptionsWidgetsState {
     pub confirm_root: Option<FrameId>,
     /// 上一次渲染展开菜单时的逐项像素矩形缓存（供点击/悬停命中）。
     last_open_popup_rect: Option<([f32; 4], Vec<[f32; 4]>)>,
+    resolution_release: Option<ResolutionRelease>,
     /// 文本帧自适应尺寸真测回调（E-0315 事实① `CTextFrame::sub[6/7]`＝真实字形
     /// 度量）。`fontraster` 运行期由 menuflow 接线——**与出字路径同一函数**
     /// （`render::text_extent_of`）；`None`＝无字体的测试档走内置确定性估测。
@@ -188,6 +189,12 @@ pub struct OptionsWidgetsState {
 /// 真测回调句柄（`&'static TextSizeFn` 的 `Debug`/`Clone` 载体）——定义见
 /// [`super::text_measurer`]（第 106 轮迁出共享；本路径保留供既有消费面）。
 pub use super::text_measurer::TextMeasurerHandle;
+
+#[derive(Debug, Clone, Copy)]
+enum ResolutionRelease {
+    Title(FrameId),
+    Consumed,
+}
 
 impl OptionsWidgetsState {
     /// 装配期构建：从 `OptionsMenu` 帧树扫描全部表单控件，装载静态 `MenuItem` 并按 `prefs` 置初值。
@@ -249,8 +256,18 @@ impl OptionsWidgetsState {
             }
         }
 
-        let display_modes =
-            host_modes.unwrap_or_else(|| DEFAULT_DISPLAY_MODES.to_vec());
+        let (display_modes, source) = match host_modes {
+            Some(modes) => (modes, "host"),
+            None => (DEFAULT_DISPLAY_MODES.to_vec(), "headless-fixture"),
+        };
+        println!(
+            "OPTIONS-DISPLAY-MODES source={source} projected={} first={}",
+            display_modes.len(),
+            display_modes
+                .first()
+                .map(|m| m.label())
+                .unwrap_or_else(|| "-".into())
+        );
         let mut popups = HashMap::new();
         for &(name, pref_id, case) in &OPTIONS_POPUP_PREFS {
             if let Some(fid) = arena.find_child(name) {
@@ -395,6 +412,7 @@ impl OptionsWidgetsState {
             confirm_tree: None,
             confirm_root: None,
             last_open_popup_rect: None,
+            resolution_release: None,
             text_measurer: None,
         };
         this.sync_from_prefs(prefs);
@@ -842,12 +860,50 @@ impl OptionsWidgetsState {
         y: f32,
         now_secs: f64,
     ) -> Option<Vec<OptionsWidgetEffect>> {
+        self.handle_mouse_press_impl(arena, tree, root, host, ui_scale, x, y, now_secs, false)
+    }
+
+    /// 窗口和无头路由提供成对边沿，分辨率标题在抬起时激活。
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn route_mouse_press_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+        now_secs: f64,
+    ) -> Option<Vec<OptionsWidgetEffect>> {
+        self.handle_mouse_press_impl(arena, tree, root, host, ui_scale, x, y, now_secs, true)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn handle_mouse_press_impl(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+        now_secs: f64,
+        defer_resolution_title: bool,
+    ) -> Option<Vec<OptionsWidgetEffect>> {
+        self.resolution_release = None;
         // 1. 若确认弹窗打开：模态拦截（外部按键由 confirm_click 处理）。
         if self.confirm.open {
             return Some(Vec::new());
         }
         // 2. 若有展开的下拉菜单：优先处理菜单项点击或菜单外关闭。
         if let Some(pfid) = self.open_popup {
+            if defer_resolution_title
+                && self.popups.get(&pfid).is_some_and(|p| p.0 == "ResolutionMenu")
+            {
+                self.consume_resolution_release();
+            }
             if let Some((menu_px, item_px)) = self.last_open_popup_rect.clone() {
                 if point_in_rect(menu_px, x, y) {
                     if let Some(idx) = item_px.iter().position(|r| point_in_rect(*r, x, y)) {
@@ -918,15 +974,26 @@ impl OptionsWidgetsState {
             }
         }
 
-        // 5. 命中 PopupMenu → 展开 CMenu。
-        for (&pfid, (_, _, _, pm)) in &mut self.popups {
+        // 5. 命中 PopupMenu → 展开 CMenu（E-0315 事实④ slot3 接标题按钮
+        // 0x40090064→`OpenMenu 0x6f0b4020`＝写 `min_width(+0x20c)` 并 Show；
+        // 命中域＝CPopupMenu 控件矩形——可见蓝底 Backdrop 是装饰帧非控件）。
+        for (&pfid, (pname, _, _, pm)) in &mut self.popups {
             let Some(&pr) = rect_map.get(&pfid) else {
                 continue;
             };
             if point_in_rect(pr, x, y) {
                 blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
+                if defer_resolution_title && pname == "ResolutionMenu" {
+                    self.resolution_release = Some(ResolutionRelease::Title(pfid));
+                    return Some(Vec::new());
+                }
                 let w_ui = (pr[2] - pr[0]) / ui_scale.x;
+                let (items, enabled) = (pm.items.len(), pm.enabled);
                 pm.open_menu(w_ui);
+                println!(
+                    "OPTIONS-POPUP-HIT tab={:?} name={pname} frame={} at=({x},{y}) rect={pr:?} enabled={enabled} items={items} open={}",
+                    self.active_tab, pfid.0, pm.open
+                );
                 if pm.open {
                     self.open_popup = Some(pfid);
                 }
@@ -1033,6 +1100,47 @@ impl OptionsWidgetsState {
     /// 鼠标抬起结束滑条拖拽。
     pub fn handle_mouse_release(&mut self) -> bool {
         self.dragging_slider.take().is_some()
+    }
+
+    /// 已处理项目或确认框按下，抬起归同一控件。
+    pub(super) fn consume_resolution_release(&mut self) {
+        self.resolution_release = Some(ResolutionRelease::Consumed);
+    }
+
+    /// E-0315④：标题按钮完成一次同框点击后发 0x40090064。
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn handle_resolution_release(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+    ) -> Option<Vec<OptionsWidgetEffect>> {
+        let ResolutionRelease::Title(frame) = self.resolution_release.take()? else {
+            return Some(Vec::new());
+        };
+        if self.active_tab != Some(1) {
+            return Some(Vec::new());
+        }
+        let overlay = self.build_render_overlay_xy(arena, tree, root, host, ui_scale);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &overlay);
+        let Some((_, rect)) = rects.into_iter().find(|&(id, r)| id == frame && point_in_rect(r, x, y))
+        else {
+            return Some(Vec::new());
+        };
+        let (_, _, _, popup) = self.popups.get_mut(&frame)?;
+        popup.open_menu((rect[2] - rect[0]) / ui_scale.x);
+        println!(
+            "OPTIONS-RESOLUTION-HIT tab={:?} frame={} at=({x},{y}) rect={rect:?} enabled={} items={} open={}",
+            self.active_tab, frame.0, popup.enabled, popup.items.len(), popup.open
+        );
+        if popup.open {
+            self.open_popup = Some(frame);
+        }
+        Some(vec![OptionsWidgetEffect::VisualOnly])
     }
 
     /// 聚焦中 `EditBox` 字符输入（`slot20` `0x6f0af3b0`）。

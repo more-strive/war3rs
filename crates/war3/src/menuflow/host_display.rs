@@ -9,8 +9,7 @@
 //! - 真机枚举＝路径 0（GDI）`FUN_6f0e7b70` 转录：`EnumDisplayDevicesA(NULL,0)`
 //!   只取第一显示设备（记录 adapter 域恒 0）→ `EnumDisplaySettingsA` 全模枚举。
 //!
-//! win32 门外（headless 测试／非 Windows）返回 `None`，调用侧落
-//! [`super::options_widgets::DEFAULT_DISPLAY_MODES`] 兜底（缺省表语义见其文档）。
+//! win32 门外返回 `None`，窗口装配将枚举缺席投影为空表。
 
 use crate::devchain::backend::{cache_hit_keeps_new, gdi_mode_accepted, ModeRecord};
 use crate::glue::widgets::DisplayModeEntry;
@@ -50,8 +49,7 @@ pub fn finalize_mode_table(rows: &[ModeRecord]) -> Vec<DisplayModeEntry> {
 
 /// 宿主显示模式枚举（真机 GDI 路径 0；win32 门内）。
 ///
-/// 返回 `None`＝枚举面缺席（非 Windows／第一显示设备枚举失败）——调用侧兜底，
-/// 不构造伪模式。与 [`finalize_mode_table`] 的纯核共用谓词单源。
+/// 返回 `None` 表示枚举面缺席，`Some` 为实际枚举的投影（可为空）。
 #[cfg(feature = "win32")]
 pub fn enumerate_host_display_modes() -> Option<Vec<DisplayModeEntry>> {
     use windows_sys::Win32::Graphics::Gdi::{
@@ -62,6 +60,7 @@ pub fn enumerate_host_display_modes() -> Option<Vec<DisplayModeEntry>> {
         let mut dd: DISPLAY_DEVICEA = std::mem::zeroed();
         dd.cb = std::mem::size_of::<DISPLAY_DEVICEA>() as u32;
         if EnumDisplayDevicesA(std::ptr::null(), 0, &mut dd, 0) == 0 {
+            println!("OPTIONS-RESOLUTION-MODES source=unavailable rows=0 projected=0");
             return None;
         }
         let mut rows: Vec<ModeRecord> = Vec::new();
@@ -82,7 +81,13 @@ pub fn enumerate_host_display_modes() -> Option<Vec<DisplayModeEntry>> {
             });
             i += 1;
         }
-        Some(finalize_mode_table(&rows))
+        let table = finalize_mode_table(&rows);
+        println!(
+            "OPTIONS-RESOLUTION-MODES source=gdi rows={} projected={}",
+            rows.len(),
+            table.len()
+        );
+        Some(table)
     }
 }
 

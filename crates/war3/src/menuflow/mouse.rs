@@ -24,6 +24,9 @@ use crate::render::layout_px_rects_xy;
 
 use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE};
 
+#[cfg(test)]
+mod resolution_tests;
+
 // ─────────────────────────
 // 输入喂入（归一化→路由→消费；窗口化/headless 共用单路径）
 // ─────────────────────────
@@ -74,6 +77,7 @@ fn feed_button_routed(
                     if !ow.confirm.open {
                         return None;
                     }
+                    ow.consume_resolution_release();
                     let (ctree, croot) = (ow.confirm_tree.as_ref()?, ow.confirm_root?);
                     let overlay =
                         crate::render::WidgetRenderOverlay::adaptive(ow.text_measurer.map(|h| h.0));
@@ -108,7 +112,7 @@ fn feed_button_routed(
             let press_effects = {
                 let slot = m.slots.get(3).and_then(|s| s.as_ref());
                 match (slot, m.options_widgets.as_mut()) {
-                    (Some(slot), Some(ow)) => ow.handle_mouse_press_xy(
+                    (Some(slot), Some(ow)) => ow.route_mouse_press_xy(
                         &m.rt.mgr.arena,
                         &slot.tree,
                         slot.root,
@@ -125,12 +129,26 @@ fn feed_button_routed(
                 m.apply_options_widget_effects(effects);
                 return;
             }
-        } else if m
-            .options_widgets
-            .as_mut()
-            .is_some_and(|ow| ow.handle_mouse_release())
-        {
-            return;
+        } else {
+            let ui_scale = m.ui_scale_xy();
+            let slot = m.slots.get(3).and_then(|s| s.as_ref());
+            if let (Some(slot), Some(ow)) = (slot, m.options_widgets.as_mut()) {
+                if let Some(effects) = ow.handle_resolution_release(
+                    &m.rt.mgr.arena,
+                    &slot.tree,
+                    slot.root,
+                    m.host,
+                    ui_scale,
+                    x as f32,
+                    y as f32,
+                ) {
+                    m.apply_options_widget_effects(effects);
+                    return;
+                }
+                if ow.handle_mouse_release() {
+                    return;
+                }
+            }
         }
     }
     // E-0317/E-0320/E-0323：单人文件列表屏（5/6/13/14）与局域网四屏（8 LMJoin / 9 LMCreate / 10 LMLoad / 11 GameChatroom）

@@ -488,6 +488,13 @@ fn assemble_model_art(
 /// 菜单流程装配（返回运行期或 (结构化行已打, 退出码)——与 game_client 菜单
 /// 相位既有契约同形：安装根/语料/字体失败统一码 3）。
 pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
+    assemble_with_display_modes(cfg, super::host_display::enumerate_host_display_modes)
+}
+
+pub(super) fn assemble_with_display_modes(
+    cfg: &super::MenuConfig,
+    host_display_modes: impl FnOnce() -> Option<Vec<crate::glue::widgets::DisplayModeEntry>>,
+) -> Result<MenuRuntime, i32> {
     // 1. 安装根：定位→校验→四档开链（E-0218；失败=INSTALL-ROOT-ERROR+码 3）。
     let (opened, mut chain) = match open_root_with_chain(cfg.datadir.as_deref(), cfg.registry) {
         Ok(pair) => pair,
@@ -863,12 +870,11 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
                 .unwrap_or(key)
                 .to_string()
         };
-        // E-0337 契约 D1：宿主显示模式枚举（win32 门内 GDI 路径 0 转录；
-        // headless 验证入口/无枚举面=None → DEFAULT_DISPLAY_MODES 兜底）。
+        // E-0337 D1/D2：窗口路径只消费宿主枚举。仅 headless 选择测试表。
         let host_modes = if cfg.headless {
             None
         } else {
-            super::host_display::enumerate_host_display_modes()
+            Some(host_display_modes().unwrap_or_default())
         };
         // MENU-EV9 §B（契约 MF-2）＋E-0337 增补 R141 §③/契约 E6：从生效 MPQ
         // 链读槽 0xd `UI\MiscUI.txt`（[Misc] FontTexture / [ChatFonts] 5 档 /
