@@ -34,6 +34,8 @@ mod focus2_tests;
 #[cfg(test)]
 mod focus3_tests;
 #[cfg(test)]
+mod focus4_tests;
+#[cfg(test)]
 mod scrollbar_input_tests;
 
 // ─────────────────────────

@@ -978,6 +978,66 @@ impl MenuRuntime {
         }
     }
 
+    /// FDF 域 Tab 环移交臂（MENU-TABNAV-W R179；[`super::tabnav`] 表消费——
+    /// E-0325 增补八事实㉙ `TabFocusNext` 串通道＋E-0061 `FUN_6f09cca0` 移交
+    /// 语义）。编辑框聚焦且无修饰键时承接：旧焦点失焦（移交走完）；下一帧
+    /// 全为按钮＝产品零焦点写域（R178 屏 9/10 一致承载先例）。返回 true＝
+    /// 承接（调用方不再落 E-0094 域步进——两域互斥门＝工程接线声明，触发
+    /// 链＝增补八沿留3 运行期域，见 tabnav 档头边界注记）。
+    fn tab_handover_editbox(&mut self, cur: u8) -> bool {
+        let (host, target) = match cur {
+            4 => ("NewProfileEditBox", "AddProfileButton"),
+            8 => ("PlayerNameEditBox", "LoadButton"),
+            11 => ("ChatEditBox", "StartGameButton"),
+            _ => return false,
+        };
+        let focused = match cur {
+            4 => self.sp_profile.as_ref().is_some_and(|p| p.edit.focused),
+            8 => self
+                .lan_join
+                .as_ref()
+                .is_some_and(|j| j.player_name.focused),
+            11 => self
+                .lan_chatroom
+                .as_ref()
+                .is_some_and(|c| c.chat_input.focused),
+            _ => false,
+        };
+        if !focused {
+            return false;
+        }
+        // 表对合守门（机械钉值单源；分支常量漂移即 panic 面）。
+        debug_assert_eq!(
+            super::tabnav::editbox_next_target(cur, host),
+            Some(target),
+            "tabnav::EDITBOX_TAB_NEXT 与分支常量漂移"
+        );
+        // 移交＝旧焦点失焦（E-0061 `FUN_6f09cca0` 旧 `+0xb0` 失焦面）；目标帧
+        // ＝按钮（三行语料目标全非 EDITBOX）＝产品无编辑框焦点态字段＝零焦点写。
+        match cur {
+            4 => {
+                if let Some(p) = self.sp_profile.as_mut() {
+                    p.edit.set_focused(false);
+                }
+            }
+            8 => {
+                if let Some(j) = self.lan_join.as_mut() {
+                    j.player_name.set_focused(false);
+                }
+            }
+            11 => {
+                if let Some(c) = self.lan_chatroom.as_mut() {
+                    c.chat_input.set_focused(false);
+                }
+            }
+            _ => unreachable!("match 前已收窄"),
+        }
+        println!(
+            "TAB-NAV screen={cur} host=\"{host}\" next=\"{target}\" (TabFocusNext 移交；目标=按钮=产品零焦点写域)"
+        );
+        true
+    }
+
     /// 键面运行期（E-0094④ 键面归类→tab/return/space/escape。批尾 pump 消费
     /// 延迟切屏边沿+可见状态单源重走）。
     pub fn feed_face(&mut self, face: KeyFace, r: &InputReadings) {
@@ -1020,9 +1080,16 @@ impl MenuRuntime {
         let since = self.rt.log.len();
         match face {
             KeyFace::Tab => {
-                let nav = nav_input(&self.rt, cur, r);
-                for e in self.rt.tab_key(cur, &nav) {
-                    print_kbdnav(&e);
+                // FDF 域 Tab 环臂先行（MENU-TABNAV-W R179；编辑框聚焦＋无修饰键
+                // ＝承接移交；Shift 反向＝FDF 域无在档证据不造〔E-0102〕，修饰键
+                // 按下落 E-0094 域既有转录面）。承接＝移交走完，E-0094 域步进
+                // 不并发（互斥门＝工程接线声明，tabnav 档头边界注记）。
+                let handed = !r.shift && !r.ctrl && !r.alt && self.tab_handover_editbox(cur);
+                if !handed {
+                    let nav = nav_input(&self.rt, cur, r);
+                    for e in self.rt.tab_key(cur, &nav) {
+                        print_kbdnav(&e);
+                    }
                 }
             }
             KeyFace::Return => {

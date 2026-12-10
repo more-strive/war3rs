@@ -87,6 +87,9 @@ pub mod runtime;
 // E-0122/E-0273/E-0166 消费刀（2026-12-08 R127）：屏 4 `ProfilePanel` 档案板交互
 // （`NewProfileEditBox` 输入面＋Add/Delete 两体已证分支）。
 pub mod sp_profile;
+// MENU-TABNAV-W 消费刀（2026-12-11 R179）：FDF 域 Tab 环导航——E-0325 增补八
+// 事实㉙ `TabFocusNext` 串通道＋`TabFocusPush` 上下文旗声明面。
+pub mod tabnav;
 // 菜单台账第 106 轮（2026-12-05 M-TEXT-W）：文本真测回调共享句柄（随 resize_host 定标）。
 pub mod text_measurer;
 pub mod window;
