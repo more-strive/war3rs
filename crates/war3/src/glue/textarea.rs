@@ -36,8 +36,11 @@
 //!    （MENU-EV12，事实⑯–㉑）闭合**（[`scrollbar`]：定位站 `FUN_6f0abbc0` 轴门分支
 //!    ＝垂直 inc TOP/dec BOTTOM、水平 inc RIGHT/dec LEFT＋slot3 token 臂
 //!    `scrollbar_slot3`＋自动重复 `arm`/`repeat_tick`/`scrollbar_repeat_pump`＋滚轮
-//!    `wheel_scroll`／键盘 `keyboard_scroll`；step_size 三站定谳＝聊天滚动条 1.0f）；
-//!    沿留边界见 [`scrollbar`] 档头④与任务记录（runtime 实时输入接线＝移交面）。
+//!    `wheel_scroll`／键盘 `keyboard_scroll`；step_size 三站定谳＝聊天滚动条 1.0f；
+//!    增补七事实㉒㉓（MENU-EV13，R170）键盘臂屏 11 静态不可达定谳＝转录面保留不接线
+//!    ——见 [`TextAreaState::keyboard_scroll`] 注与 [`scrollbar`] 档头④）；
+//!    沿留边界见 [`scrollbar`] 档头④与任务记录（runtime 实时输入接线已落码＝
+//!    MENU-INPUT-W R169）。
 //! 3. 缺键路径：`[FontHeights]` 缺键读 0.0 后 `FUN_6f099ac0(name, 0, 0)` 的柄像素高未证
 //!    ——请求字号非正时字体槽保持未解（宿主显式拒绝，不编缺省）。
 //! 4. ~~窗口尺寸变化是否触发重断行未证~~ **事实⑭复核维持定谳**：三标写方全镜像普查
@@ -758,6 +761,17 @@ impl TextAreaState {
     /// `0x206/0x208/0x209`→ret 0（跳表外同 no-op）；滚动交互小体
     /// （`FUN_6f0b63b0/63f0/6490/64b0`）皆尾调 `SetPosition(…, notify=1)`。返回跳表
     /// 是否命中（`ret 0` 臂＝假）。
+    ///
+    /// **屏 11 静态不可达（增补七事实㉒㉓定谳，MENU-EV13 R170；MENU-ORDER-W R172 落注）**：
+    /// 键盘臂到达链体级逐证＝主臂 `0x6f09b5f0` 经当前对象 getter `FUN_6f099b70`
+    /// （9d7c 键捕获＞9d98 焦点＞9d94/9d88 兜底）→槽21 交付；屏 11 内本臂无静态可达
+    /// 路径——焦点写站唯一 `FUN_6f09cca0`＋ChatTextArea 域B bit7 置位〔slot55 站窗
+    /// `0x6f2bcea5-b0` 焦点改派旗；CTextArea ctor 零域B 写〕⇒ 焦点舞步对文本区恒走
+    /// 改派路不自取；ChatTextArea 无 TabFocus FDF 属性（增补一语料：仅 ChatEditBox 有
+    /// `TabFocusDefault; TabFocusNext "StartGameButton"`）⇒ Tab 链不含文本区；模态哈希/
+    /// 键盘捕获无静态绑定站（运行期域沿留）⇒ 方向键/HOME/END/PgUp/PgDn 恒达
+    /// ChatEditBox（槽21 覆写 `0x6f0af7b0` 键码−2 跳表＝E-0315⑤ 族）。**转录面保留
+    /// 不拆不接**：he/BN 域 textarea 或未来证据推翻时按本链接线（runtime 域无调用方）。
     pub fn keyboard_scroll(&mut self, key: u32) -> bool {
         let step = self.scrollbar.step_size;
         match key {

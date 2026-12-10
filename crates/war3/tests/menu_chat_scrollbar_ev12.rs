@@ -301,7 +301,9 @@ fn t3_auto_repeat_v4() {
 }
 
 // ─────────────────────────
-// T4：C-SB2-5 滚轮臂与键盘臂（V5）
+// T4：C-SB2-5 滚轮臂与键盘臂（V5）——键盘臂＝纯转录面验收；屏 11 静态不可达已由
+// 增补七事实㉒㉓定谳（MENU-EV13 R170；焦点恒达 ChatEditBox，转录面保留不接线，
+// MENU-ORDER-W R172 落注）。
 // ─────────────────────────
 
 #[test]
@@ -529,25 +531,26 @@ fn t6_real_corpus_button_placement_v7() {
     assert_eq!(
         emit.list.quads.len(),
         12,
-        "背景 9＋dec/inc 2＋滑块 1（发射序＝背板→dec→inc→拇指，头插序推定）"
+        "背景 9＋滑块 1＋dec/inc 2（发射序＝背板→拇指→inc→dec，增补七事实㉔）"
     );
     // 布点矩形（UI y-up）：垂直 inc＝顶带、dec＝底带（V1；x=宿主中心 0.468±0.0075）。
+    // 列表序＝发射序 inc→dec（增补七事实㉔ 创建序拇指→inc→dec；R167 dec→inc 勘正）。
     let want_dec_ui = [-0.547_5_f32, 0.460_5, -0.532_5, 0.475_5];
     let want_inc_ui = [-0.468_125_f32, 0.460_5, -0.453_125, 0.475_5];
     assert_eq!(emit.buttons.len(), 2, "布点两钮");
-    assert_eq!(emit.buttons[0].0, ScrollBarPartKind::DecButton, "先 dec");
+    assert_eq!(emit.buttons[0].0, ScrollBarPartKind::IncButton, "先 inc");
     for i in 0..4 {
         assert!(
-            (emit.buttons[0].1[i] - want_dec_ui[i]).abs() < 1e-9,
-            "dec UI 矩形轴 {i}：{:?}",
+            (emit.buttons[0].1[i] - want_inc_ui[i]).abs() < 1e-9,
+            "inc UI 矩形轴 {i}：{:?}",
             emit.buttons[0].1
         );
     }
-    assert_eq!(emit.buttons[1].0, ScrollBarPartKind::IncButton, "后 inc");
+    assert_eq!(emit.buttons[1].0, ScrollBarPartKind::DecButton, "后 dec");
     for i in 0..4 {
         assert!(
-            (emit.buttons[1].1[i] - want_inc_ui[i]).abs() < 1e-9,
-            "inc UI 矩形轴 {i}：{:?}",
+            (emit.buttons[1].1[i] - want_dec_ui[i]).abs() < 1e-9,
+            "dec UI 矩形轴 {i}：{:?}",
             emit.buttons[1].1
         );
     }
@@ -565,11 +568,13 @@ fn t6_real_corpus_button_placement_v7() {
     // [460.5, 532.5, 475.5, 547.5]；宿主 [459.75, 453.125, 476.25, 547.5] 内。
     let want_dec_px = [460.5_f32, 532.5, 475.5, 547.5];
     let want_inc_px = [460.5_f32, 453.125, 475.5, 468.125];
-    assert_eq!(emit.list.quads[9].texture, 2, "quad[9]=dec（DownArrow）");
+    // quad[9]=拇指（创建序首位先画，增补七事实㉔）；quad[10]=inc、quad[11]=dec 末件。
+    let want_thumb = [463.0_f32, 537.5, 473.0, 547.5];
+    assert_eq!(emit.list.quads[9].texture, 2, "quad[9]=拇指（Knob）");
     for i in 0..4 {
         assert!(
-            (emit.list.quads[9].dst[i] - want_dec_px[i]).abs() < 1e-3,
-            "dec px 轴 {i}"
+            (emit.list.quads[9].dst[i] - want_thumb[i]).abs() < 1e-3,
+            "拇指 px 轴 {i}"
         );
     }
     assert_eq!(emit.list.quads[10].texture, 3, "quad[10]=inc（UpArrow）");
@@ -579,26 +584,29 @@ fn t6_real_corpus_button_placement_v7() {
             "inc px 轴 {i}"
         );
     }
-    // 纹理表：背板背景→边框→DownArrow→UpArrow→滑块（去重入表序＝发射序）。
+    assert_eq!(
+        emit.list.quads[11].texture, 4,
+        "quad[11]=dec（DownArrow 末件）"
+    );
+    for i in 0..4 {
+        assert!(
+            (emit.list.quads[11].dst[i] - want_dec_px[i]).abs() < 1e-3,
+            "dec px 轴 {i}"
+        );
+    }
+    // 纹理表：背板背景→边框→滑块→UpArrow→DownArrow（去重入表序＝发射序）。
     let tex: Vec<&str> = emit.list.textures.iter().map(String::as_str).collect();
     assert_eq!(
         tex,
         vec![
             "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-BackdropBackground.blp",
             "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-BackdropBorder.blp",
-            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-DownArrow.blp",
-            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-UpArrow.blp",
             "UI\\Widgets\\Glues\\SinglePlayerSkirmish-ScrollBarKnob.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-UpArrow.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-DownArrow.blp",
         ],
         "纹理表五件（V7）"
     );
-    // 滑块仍为末件（slot66 只动拇指——增补六 A10；拇指 dst 沿 R165 既档值）。
-    let thumb = emit.list.quads.last().unwrap();
-    assert_eq!(thumb.texture, 4);
-    let want_thumb = [463.0_f32, 537.5, 473.0, 547.5];
-    for i in 0..4 {
-        assert!((thumb.dst[i] - want_thumb[i]).abs() < 1e-3, "滑块 dst");
-    }
     // slot66 分工边界：值变化/滚动后两钮矩形不变（重算 emit 同值）；pos 在底（0）故
     // 走 inc 一步上移（dec 钳下限不动）。
     ta.scrollbar_slot3(BTN_TOKEN_INC);

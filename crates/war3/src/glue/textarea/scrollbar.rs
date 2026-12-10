@@ -20,7 +20,10 @@
 //! `cmp [+0x1e4],0`：垂直 inc `SetPoint(1 TOP←1 TOP,0,0,1)`／dec `SetPoint(7 BOTTOM←
 //! 7 BOTTOM,0,0,1)`；水平 inc `5 RIGHT`／dec `3 LEFT`；偏移恒 (0,0)；重跑三态＝ctor/
 //! apply[13]/轴 setter；slot66 只动拇指〔A10〕）＋事实⑰⑱ token 语义与自动重复＋
-//! 事实⑲⑳ 滚轮/键盘臂＋事实㉑ step_size 三站。
+//! 事实⑲⑳ 滚轮/键盘臂＋事实㉑ step_size 三站；**增补七**（MENU-EV13，摘要
+//! `evidence/summaries/e0325i-kbdraw-ev.txt` 140/140 PASS、sha256 `fbbbb4fb…65382`）——
+//! 事实㉔ 子件绘制序逐证（D1–D7：槽9 基体体序＋挂链空表标记别名＋创建序＝拇指→inc→dec）
+//! ＋事实㉒㉓ 键盘臂到达链/焦点域路径（屏 11 静态不可达定谳）＋事实㉕ 沿留扫尾。
 //!
 //! ③机械转录：子件名→同名子定义（子树同名查找）→其 `ControlBackdrop` 背板纹理；
 //! 滑块偏移直接委托 [`crate::glue::widgets::SliderState::thumb_offset`] 单源
@@ -29,19 +32,30 @@
 //! 分派/武装/撤武装/重复体算术核见 [`super::ScrollBarState`] 与
 //! [`super::TextAreaState::scrollbar_slot3`]。
 //!
-//! ④沿留（UNPROVEN/移交，本窗不猜）：①滚动条内子件绘制序原版未逐证——发射序按
-//! 头插序机制（R165 C-SB-5「后建先画」）＋ctor 创建序（拇指→inc→dec，B9/B19）承载
-//! ＝背板→dec→inc→拇指（拇指最后）；②runtime 实时输入接线**已落码**（MENU-INPUT-W，
-//! 2026-12-10，R169：屏 11 鼠标相位→slot3 token＝`menuflow/lan.rs` 相位臂＋释放
-//! 撤武装；滚轮 `menuflow/mouse.rs` `feed_wheel` 屏 11 臂——泵侧 case12
-//! `FUN_6f05a0e0` 面在库〔E-0244①/E-0273 未决④/E-0277 滚动泵链全序〕，sink 注册域
-//! 沿留＝命中矩形工程承载；按住重复泵＝`menuflow/runtime.rs`
-//! `pump_chat_scrollbar_repeat`〔slot11 `FUN_6f0abb20` 站〕。键盘臂到达链〔CTextArea
-//! 槽21＝`FUN_6f0b6070`，e0325e 摘要；焦点域路径未证〕不接线移交，转录面
-//! [`super::TextAreaState::keyboard_scroll`] 维持）；③`FUN_6f0abbc0` 直调方
-//! `0x6f0acec7`/`0x6f0b4484` 函数身份（增补六沿留 1）；④`FUN_6f0b64b0` 屏带 4 站
-//! 屏侧归属（沿留 3）。R165 `ScrollBarParts::unplaced_buttons()` 缺位面经事实⑯
-//! 定谳**退役**。
+//! ④沿留（UNPROVEN/移交，本窗不猜）：①~~滚动条内子件绘制序原版未逐证~~ **已由增补七
+//! 事实㉔闭合**（MENU-EV13，R170：槽9 基体 `FUN_6f099210` 四类共享无覆写——自渲染族
+//! 槽11/12/13〔站 0x6f099446/44d/454〕先于子链环〔环头 0x6f09946d〕；挂链
+//! `FUN_6f098390` 空表标记别名 `[M+4]≡[parent+0x1c]` ⇒ 渲染环自 `[+0x1c]` 最旧端起
+//! ＝绘制序＝创建序〔三子件 ctor 实参全 (owner,0,0)、创建序拇指→inc→dec，D4/D5＋
+//! 探针机械模拟 D6〕＝**背板→拇指→inc→dec**；R165「后建先画」头插序推定作废——
+//! 发射序已按本序落码〔MENU-ORDER-W，2026-12-10，R172〕）；②runtime 实时输入接线
+//! **已落码**（MENU-INPUT-W，2026-12-10，R169：屏 11 鼠标相位→slot3 token＝
+//! `menuflow/lan.rs` 相位臂＋释放撤武装；滚轮 `menuflow/mouse.rs` `feed_wheel` 屏 11 臂
+//! ——泵侧 case12 `FUN_6f05a0e0` 面在库〔E-0244①/E-0273 未决④/E-0277 滚动泵链全序〕，
+//! sink 注册域沿留＝命中矩形工程承载；按住重复泵＝`menuflow/runtime.rs`
+//! `pump_chat_scrollbar_repeat`〔slot11 `FUN_6f0abb20` 站〕。键盘臂到达链**已由增补七
+//! 事实㉒㉓定谳＝屏 11 静态不可达**：焦点写站唯一 `FUN_6f09cca0`＋ChatTextArea 域B
+//! bit7 置位〔slot55 站窗 0x6f2bcea5-b0 焦点改派旗〕⇒ 焦点舞步对文本区恒走改派路
+//! 不自取；ChatTextArea 无 TabFocus FDF 属性〔增补一语料：仅 ChatEditBox 有
+//! `TabFocusDefault; TabFocusNext`〕⇒ Tab 链不含文本区；模态哈希/键盘捕获无静态绑定
+//! 站〔运行期域沿留〕⇒ 方向键/HOME/END/PgUp/PgDn 恒达 ChatEditBox（槽21 覆写
+//! `0x6f0af7b0` 键码−2 跳表）——**不接线**（不拆不接），转录面
+//! [`super::TextAreaState::keyboard_scroll`] 保留＝he/BN 域 textarea 或未来证据推翻时
+//! 按本链接线）；③`FUN_6f0abbc0` 直调方 `0x6f0acec7`/`0x6f0b4484` 函数身份已由增补七
+//! 事实㉕闭合（`FUN_6f0acdf0`/`FUN_6f0b4350` 内嵌滚动条装配体变体，caller 各恰一站；
+//! 宿主类名沿留）；④`FUN_6f0b64b0` 屏带 4 站屏侧归属已由增补七事实㉕闭（`FUN_6f2b9990`
+//! LAN 带／`FUN_6f2e8470` 帧树重建／`FUN_6f3940e0` 对局带大体；逐屏语义沿留）。R165
+//! `ScrollBarParts::unplaced_buttons()` 缺位面经事实⑯定谳**退役**。
 
 use crate::fdf::tree::{FrameTree, Node, NodeId};
 use crate::fdf::Value;

@@ -425,18 +425,18 @@ fn t2_c_sb_4_hidden_short_history_and_visible_overflow() {
     let emit = emit_chat_scrollbar_parts(&chat.chat_area, &tree, TA_PX, scale);
     assert!(emit.visible);
     // E-0223④ 两模式：背景片 1＋EdgeFile 九宫 8＝9；增补六布点两钮＋滑块 1 ⇒ 共 12。
-    assert_eq!(emit.list.quads.len(), 12, "背景 9＋两钮 2＋滑块 1");
+    assert_eq!(emit.list.quads.len(), 12, "背景 9＋滑块 1＋两钮 2");
     let tex: Vec<&str> = emit.list.textures.iter().map(String::as_str).collect();
     assert_eq!(
         tex,
         vec![
             "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-BackdropBackground.blp",
             "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-BackdropBorder.blp",
-            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-DownArrow.blp",
-            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-UpArrow.blp",
             "UI\\Widgets\\Glues\\SinglePlayerSkirmish-ScrollBarKnob.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-UpArrow.blp",
+            "UI\\Widgets\\Glues\\GlueScreen-Scrollbar-DownArrow.blp",
         ],
-        "纹理表＝背板背景→边框→dec→inc→滑块（头插序推定发射 dec→inc→拇指）"
+        "纹理表＝背板背景→边框→滑块→inc→dec（增补七事实㉔ 绘制序＝背板→拇指→inc→dec）"
     );
     assert_eq!(emit.list.texture_flags.len(), emit.list.textures.len());
     // 宿主矩形＝施加矩形（px，y-down）。
@@ -460,25 +460,27 @@ fn t2_c_sb_4_hidden_short_history_and_visible_overflow() {
         assert!(q.dst[1] >= want_frame[1] - 1e-3 && q.dst[3] <= want_frame[3] + 1e-3);
         assert_eq!(q.texture, 1, "九宫片走 EdgeFile 单贴图");
     }
-    // 滑块＝末件（pos 0＝底；增补六布点后纹理下标 4）。
-    let thumb = emit.list.quads.last().unwrap();
-    assert_eq!(thumb.texture, 4);
+    // 滑块＝创建序首位（增补七事实㉔：背板→拇指→inc→dec；纹理下标 2）。
+    let thumb = &emit.list.quads[9];
+    assert_eq!(thumb.texture, 2);
     let want_thumb = [463.0, 537.5, 473.0, 547.5];
     for i in 0..4 {
         assert!((thumb.dst[i] - want_thumb[i]).abs() < 1e-3, "滑块 dst");
     }
-    // 增补六布点两钮在拇指之前（发射序 背板→dec→inc→拇指）；矩形验收向量归
-    // `menu_chat_scrollbar_ev12` T7。
+    // 增补七事实㉔ 两钮在拇指之后（发射序 背板→拇指→inc→dec；inc=UpArrow=3、
+    // dec=DownArrow=4 末件）；矩形验收向量归 `menu_chat_scrollbar_ev12` T6。
     assert_eq!(
-        emit.list.quads[9].texture, 2,
-        "quad[9]=dec（DownArrow 先于 inc 发射）"
+        emit.list.quads[10].texture, 3,
+        "quad[10]=inc（UpArrow 继拇指后发射）"
     );
-    assert_eq!(emit.list.quads[10].texture, 3, "quad[10]=inc");
-    assert_eq!(emit.list.quads[11].texture, 4, "quad[11]=滑块（末件）");
+    assert_eq!(
+        emit.list.quads[11].texture, 4,
+        "quad[11]=dec（DownArrow 末件）"
+    );
     assert_eq!(
         emit.buttons.iter().map(|(k, _)| *k).collect::<Vec<_>>(),
-        vec![ScrollBarPartKind::DecButton, ScrollBarPartKind::IncButton],
-        "buttons 列表序＝发射序 dec→inc"
+        vec![ScrollBarPartKind::IncButton, ScrollBarPartKind::DecButton],
+        "buttons 列表序＝发射序 inc→dec"
     );
 }
 
@@ -552,9 +554,22 @@ fn t3_c_sb_3_thumb_anchor_top_middle_bottom() {
         .unwrap();
     assert!((top[2] - (-0.453_125)).abs() < 1e-6, "顶端贴顶");
 
-    // px 面同式（顶档：dst y = [453.125, 463.125]）。
+    // px 面同式（顶档：dst y = [453.125, 463.125]）。滑块 quad 按拇指矩形同值寻件
+    // （增补七事实㉔：拇指先于两钮发射＝quad[9]，非末件）。
     let emit = emit_chat_scrollbar_parts(&area, &tree, TA_PX, scale);
-    let q = emit.list.quads.last().unwrap();
+    let tr = emit.thumb_rect_ui.expect("滑块矩形可求值");
+    let thumb_px = [
+        tr[1] * scale.x,
+        -tr[2] * scale.y,
+        tr[3] * scale.x,
+        -tr[0] * scale.y,
+    ];
+    let q = emit
+        .list
+        .quads
+        .iter()
+        .find(|q| (0..4).all(|i| (q.dst[i] - thumb_px[i]).abs() < 1e-3))
+        .expect("滑块 quad 在场（发射序＝背板→拇指→inc→dec）");
     assert!(
         (q.dst[1] - 453.125).abs() < 1e-3 && (q.dst[3] - 463.125).abs() < 1e-3,
         "滑块 px dst={:?}",

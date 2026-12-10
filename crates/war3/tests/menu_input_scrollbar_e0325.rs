@@ -20,7 +20,8 @@
 //! - T0：两摘要 LF sha256 身份钉＋断言计数＋接线锚行（case12 滚轮臂/槽14/15/16）；
 //! - T1：接线锚常量钉（token 三件/域B 掩码两件/slot3·泵·滚轮臂站址/事件域偏移）；
 //! - T2：真档布点单源（emit `buttons` UI→px 映射 ≡ `chat_scrollbar_button_rects_px`；
-//!   dec→inc 序；隐藏态空表＝不可命中）；
+//!   inc→dec 序〔增补七事实㉔ 绘制序＝背板→拇指→inc→dec，R172 勘正〕；隐藏态空表＝
+//!   不可命中）；
 //! - T3：相位→slot3（pub 缝 `handle_mouse_press_ex_xy`：inc/dec 中心命中→±step＋武装
 //!   ＝按下即触发单击恰一步；布点外不消费）。
 
@@ -269,7 +270,7 @@ fn t2_hit_rects_single_source_with_emit() {
     assert_eq!(hit.len(), emit.buttons.len(), "命中面件数同发射");
     for (i, (kind, ui_r)) in emit.buttons.iter().enumerate() {
         let (hk, hr) = &hit[i];
-        assert_eq!(hk, kind, "序一致 [{i}]（dec→inc 发射序承载）");
+        assert_eq!(hk, kind, "序一致 [{i}]（inc→dec 发射序承载，增补七事实㉔）");
         let px = [
             ui_r[1] * scale.x,
             -ui_r[2] * scale.y,
