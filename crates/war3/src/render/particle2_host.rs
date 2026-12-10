@@ -1,6 +1,7 @@
-//! 对局世界模型的 PRE2 每实体宿主（E-0326 增补二 消费·2026-12-09 PRE2-HOST-W 窗）。
+//! 对局世界模型的 PRE2 每实体宿主（E-0326 增补二 消费·2026-12-09 PRE2-HOST-W 窗；
+//! 增补三 消费·2026-12-10 PRE2DT-W 窗 R-EV3-1..3）。
 //!
-//! 证据契约（`docs/evidence/e0326.md` 增补二）：
+//! 证据契约（`docs/evidence/e0326.md` 增补二/增补三）：
 //! - **事实⑧**：管理器（doc+0x18）只读承载解析记录带（计数 `+0x4c14`／记录 `+0x4c18`
 //!   步 `0x210`）；渲染对象自持 holder `+0xe4{cap,+4 count,+8 array}`，每调用新分配
 //!   ⇒ 多实体共享同一 MDX 时发射器状态互不渗漏。本模块以**稳定实体身份**
@@ -10,27 +11,49 @@
 //!   （`speed +0xa4`／`variation +0xc0`／`gravity +0xf8`／`latitude +0xdc` 度→弧度）
 //!   由 [`crate::render::particle2::Particle2Desc`] 解码承载。
 //! - **事实⑩**：帧更新走查器 case5（`0x6f77dc56`）＝PRE2 步进分支；dt 自
-//!   `[ctx0+0x9c]+idx*0x8c+0x88` 带读出——**写站未闭（沿留⑥）**，故本模块只暴露
-//!   显式 dt 入口，生产帧循环不接线，禁止以渲染帧间隔冒充原版 PRE2 dt。
+//!   `[ctx0+0x9c]+idx*0x8c+0x88` 带读出——**dt 生产轨录已闭（增补三 事实⑭，
+//!   [`crate::render::particle2::AnimDtProducer`]）**：宿主每实体自持 producer
+//!   （W2 派生克隆各持独立 CAnimComplex_＝`[anim+0x4c]`/`[+0x54]` 独立），生产帧
+//!   经 `step_all_from_clock*` 按帧钟步进；显式 dt 入口保留给确定性向量。
 //! - **事实⑪ / 增补一⑥⑦**：密度三值分立——已应用档来自 `prefs` 缓存 0xb（`0→0.25f`
 //!   `1→0.50f` `2→0.90f` 其余 `→1.0f`），从未应用＝上电 `1.0f`；RIBB 零消费。
+//! - **R-EV3-2（序列钟承载注记）**：KPEV/KP2 采样时间＝序列带区间时间——引擎链
+//!   `FUN_6f77d350` 尾段 `[anim+0x58]` 当前序列号→×0x8c+`[owner+0x18]` 序列记录带→
+//!   轨区间 `[seqrec+0]..[+4]`→`FUN_6f77a720` 插值；序列步 `FUN_6f77ba30` wrap/loop
+//!   门（产品折算载体＝`world_runtime::unit_anim::clock::wrap_frame`）。产品采样
+//!   载体＝[`crate::render::anima::SeqTime`]（seq＋区间起点＋帧内时间）：渲染器域
+//!   步进（`Model3dRenderer::step_external_particles2`）按求值态自带；放置域经
+//!   [`WorldParticleHosts::step_entity_placed_seq`] 显式输入。**序列激活**（哪个
+//!   序列在播）＝E-0332 单位动画域，本窗不落——真档连续发射需激活序列（消费注记
+//!   五判断维持），无激活输入时带轨记录按既有载体（None＝绝对轴）采样。
+//! - **R-EV3-3（纹理施加承载注记）**：模板贴图施加＝纹理对象挂 `[+0x18c]`＋24B
+//!   渲染态 `[+0x16c..0x183]`（[`crate::render::particle2::Particle2Desc::
+//!   render_state_record`] 单源）；真站链 `0x6f13e3c6 FUN_6f197450(名,回调对象,旗,
+//!   0=缓存,1)`→`0x6f13e427 FUN_6f19efc0`（旧引用释放→新 tex 挂引用→记录拷贝）。
+//!   texture_id=`[record+0x204]`→TEXS（`[doc+0x12f4]`）；**replaceable_id=
+//!   `[record+0x210]` 安装体零消费**（42 项读集零命中）。增补三任务书⑦两站勘正
+//!   在档：`FUN_6f19ef80`＝生命段颜色 setter／`FUN_6f1a1310`＝生命段时间域 setter
+//!   （段插值参数施加，非纹理站——产品段构造即其承载）。
 //!
 //! 未决边界（不猜不补）：
-//! - ④ 节点 `+0xb0` kind 字节写站；⑤ 渲染对象销毁/池回收站与 init 克隆（`FUN_6f132190`）
-//!   vs 更新重建（`FUN_6f13e0f0`）两写站时序；⑥ dt 生产方与初始化批量应用相位；
-//!   ⑦ PRE2 纹理精确施加站（安装体尾 `FUN_6f1a1310`／`FUN_6f19ef80` 与 TEXS/replaceable
-//!   绑定）——模板贴图按既有 C4 `texture_id→TEXS path` 面解码，槽 `None`/解码失败计入
-//!   [`Pre2Template::tex_failed`]，不据此声明生产绘制闭环。
+//! - `[anim+0x4c]` ctor 初值未钉（产品取 0，发射器 `dt∈[0,0.5]` 钳制吸收）；
+//!   `[anim+0x48]` 序列步写站、`FUN_6f77ba30` 返 0 早退带不写、`FUN_6f77b8a0`
+//!   全局钟推＝序列激活域沿留；`[0x6fbee63c]` BSS 旗 or 面不承载。
+//! - `FUN_6f0e37e0` 缺档行为（纹理失败可达性）、replaceable_id 绘制期消费、
+//!   `FUN_6f77a720` 插值体＝增补三沿留余额。
 //!
-//! 零行为：本模块只做宿主簿记、显式步进与绘制发射，无移动/战斗/生产逻辑。
+//! 零行为：本模块只做宿主簿记、dt 生产步进与绘制发射，无移动/战斗/生产逻辑。
 
 use std::collections::HashMap;
 use std::io;
 
 use crate::model::MdlxModel;
+use crate::render::anima::SeqTime;
 use crate::render::model3d::{Mat4, Model3dRenderer, TexturePayload};
 use crate::render::model_shading::EngineLight;
-use crate::render::particle2::{Particle2Desc, Particle2Gpu, Particle2System};
+use crate::render::particle2::{
+    AnimDtProducer, AnimDtSample, Particle2Desc, Particle2Gpu, Particle2System,
+};
 use crate::render::wgpu;
 use crate::world_entities::EntityId;
 
@@ -157,6 +180,9 @@ struct EntityHost {
     placement: Option<Mat4>,
     /// 实体盐（PRNG 起始差异；引擎种子源沿留⑥）。
     salt: u32,
+    /// dt 生产轨录（增补三 事实⑭·R-EV3-1：W2 派生克隆各持独立 CAnimComplex_
+    /// `[anim+0x4c]`/`[+0x54]`——重建＝新渲染对象→新 anim 重置，保留＝延续）。
+    dt_anim: AnimDtProducer,
     gpu: Particle2Gpu,
 }
 
@@ -234,6 +260,9 @@ impl WorldParticleHosts {
                     host.gpu.system.apply_particles_pref(v);
                 }
                 host.model = entry.model;
+                // 模型变更＝新渲染对象（事实⑬：每取档新分配派生克隆）→ 新 anim
+                // `[anim+0x4c]`/`[+0x54]` 重置（写带门旗 0x80 复位）。
+                host.dt_anim = AnimDtProducer::new_complex();
                 audit.rebuilt += 1;
             } else {
                 audit.retained += 1;
@@ -288,6 +317,7 @@ impl WorldParticleHosts {
                 visible: entry.visible,
                 placement: entry.placement,
                 salt,
+                dt_anim: AnimDtProducer::new_complex(),
                 gpu,
             });
             audit.created += 1;
@@ -295,8 +325,9 @@ impl WorldParticleHosts {
         audit
     }
 
-    /// 显式 dt 步进单实体（E-0326 增补二 事实⑩ case5：dt 为调用方输入；
-    /// 生产写站沿留⑥——**不得**以渲染帧间隔代填）。返回是否命中宿主。
+    /// 显式 dt 步进单实体（E-0326 增补二 事实⑩ case5：dt 为调用方输入——
+    /// 确定性向量面；生产帧钟驱面＝[`Self::step_all_from_clock`]，dt 生产轨录
+    /// 已按增补三 事实⑭ 转录，两入口不得混用冒充）。返回是否命中宿主。
     pub fn step_entity(
         &mut self,
         entity: EntityId,
@@ -318,9 +349,10 @@ impl WorldParticleHosts {
     /// 显式 dt 步进单实体·放置域（无渲染器节点矩阵：节点回落枢轴，`base`＝
     /// 实例放置矩阵；无骨架模型与显式向量的确定性入口）。返回是否命中宿主。
     ///
-    /// 时刻固定 `t_abs=0`、`seq_time=None`：对**无轨**记录（合成向量）即确定
-    /// 行为；对带 KPEV/KP2* 轨的真档记录，无序列上下文时轨采样为 0 ⇒ 忠实零
-    /// 发射（序列钟＝生产时间源，沿留⑥ 未闭——不在此以占位时刻冒充发射面）。
+    /// 时刻固定 `t_abs=0`、`seq_time=None`：轨采样走 None 载体（绝对轴 `t_abs`）
+    /// ——对**无轨**记录（合成向量）即确定行为；带轨记录的序列带区间时间采样走
+    /// [`Self::step_entity_placed_seq`]（R-EV3-2：采样时间=序列带区间时间，激活
+    /// 输入由调用方供给，不在此以占位时刻冒充激活序列）。
     pub fn step_entity_placed(&mut self, entity: EntityId, dt_secs: f32) -> bool {
         let Some(&i) = self.index.get(&entity) else {
             return false;
@@ -331,6 +363,86 @@ impl WorldParticleHosts {
             .system
             .step_all_with_base(dt_secs, 0.0, None, placement.as_ref(), |_| None);
         true
+    }
+
+    /// 显式 dt 步进单实体·放置域·**序列钟形**（R-EV3-2：KPEV/KP2 采样时间＝
+    /// 序列带区间时间——`SeqTime{seq, t_abs}` 即区间起点＋帧内时间载体，透传
+    /// 采样核 `sample_scalar`；`None`＝绝对轴域，与 [`Self::step_entity_placed`]
+    /// 等价）。返回是否命中宿主。
+    pub fn step_entity_placed_seq(
+        &mut self,
+        entity: EntityId,
+        dt_secs: f32,
+        seq_time: Option<&SeqTime>,
+    ) -> bool {
+        let Some(&i) = self.index.get(&entity) else {
+            return false;
+        };
+        let host = &mut self.hosts[i];
+        let placement = host.placement;
+        let t_abs = seq_time.map_or(0.0, |s| s.t_abs as f32);
+        host.gpu
+            .system
+            .step_all_with_base(dt_secs, t_abs, seq_time, placement.as_ref(), |_| None);
+        true
+    }
+
+    /// 宿主 dt 生产审计面（R-EV3-1：按实体取自持 `AnimDtProducer` 生产一帧；
+    /// 不步进、不推进渲染器）。未命中宿主＝`None`。
+    pub fn produce_dt_of(
+        &mut self,
+        entity: EntityId,
+        now_ms: u32,
+        scale: f32,
+    ) -> Option<AnimDtSample> {
+        let &i = self.index.get(&entity)?;
+        Some(self.hosts[i].dt_anim.produce(now_ms, scale))
+    }
+
+    /// 帧钟驱动步进全部宿主·**渲染器域**（R-EV3-1 生产接线：每宿主自持
+    /// producer 按 `(now−last)×scale`→带门 ×0.001 生产 dt 后走
+    /// `Model3dRenderer::step_external_particles2`——渲染器求值态自带 SeqTime
+    /// 序列钟载体）。返回实际步进宿主数（带门清/squirt 帧 dt=0 仍步进〔积分
+    /// 零步〕；渲染器缺席宿主跳过）。
+    pub fn step_all_from_clock(
+        &mut self,
+        now_ms: u32,
+        scale: f32,
+        renderers: &[Model3dRenderer],
+    ) -> usize {
+        let mut stepped = 0;
+        for host in &mut self.hosts {
+            let s = host.dt_anim.produce(now_ms, scale);
+            if !s.band_written {
+                // 写带门旗清＝三带不写（简单动画无 PRE2 带；产品宿主恒在位，带界）。
+                continue;
+            }
+            let Some(renderer) = renderers.get(host.renderer) else {
+                continue;
+            };
+            let placement = host.placement;
+            renderer.step_external_particles2(&mut host.gpu.system, s.dt_secs, placement.as_ref());
+            stepped += 1;
+        }
+        stepped
+    }
+
+    /// 帧钟驱动步进全部宿主·**放置域**（同 [`Self::step_all_from_clock`] 的 dt
+    /// 生产，节点回落枢轴＋实例放置矩阵——无渲染器确定性面）。返回实际步进宿主数。
+    pub fn step_all_from_clock_placed(&mut self, now_ms: u32, scale: f32) -> usize {
+        let mut stepped = 0;
+        for host in &mut self.hosts {
+            let s = host.dt_anim.produce(now_ms, scale);
+            if !s.band_written {
+                continue;
+            }
+            let placement = host.placement;
+            host.gpu
+                .system
+                .step_all_with_base(s.dt_secs, 0.0, None, placement.as_ref(), |_| None);
+            stepped += 1;
+        }
+        stepped
     }
 
     /// 显式 dt 步进全部宿主（登记序）；返回实际步进宿主数。

@@ -113,7 +113,15 @@ impl Model3dRenderer {
     /// `placement`=实例放置矩阵（世界场景实体变换；None=模型空间承载）。
     /// 节点矩阵= `placement × 节点世界矩阵`，使 `[+0x198]` 发射矩阵落在世界域
     /// （非 `ModelSpace` 粒子左乘后即世界坐标，事实④）。dt 为**显式输入**——
-    /// 生产写站（`[ctx0+0x9c]+idx*0x8c+0x88`）沿留⑥，本方法不读帧钟。
+    /// 生产帧钟驱面走 `WorldParticleHosts::step_all_from_clock`（增补三 事实⑭
+    /// `FUN_6f77a1e0` 转录：`(now−last)×scale`＋带门 ×0.001，R-EV3-1），本方法
+    /// 不读帧钟。
+    ///
+    /// **R-EV3-2 序列钟载体**：KPEV/KP2 采样时间＝序列带区间时间——`last_eval_t`
+    /// 在位时构造 `SeqTime{seq, t_abs}`（区间起点＋帧内时间）透传采样核，对应
+    /// 引擎链 `FUN_6f77d350` 尾段 `[anim+0x58]`→×0x8c+`[owner+0x18]` 序列记录带→
+    /// 轨区间→`FUN_6f77a720`；`None`（未求值）＝绝对轴域。序列激活（哪个序列在
+    /// 播）＝E-0332 单位动画域，本方法不落。
     pub fn step_external_particles2(
         &self,
         system: &mut crate::render::particle2::Particle2System,

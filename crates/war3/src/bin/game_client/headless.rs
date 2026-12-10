@@ -221,8 +221,9 @@ pub(super) fn run_headless(
             let mut world_gpu = world_scene.as_ref().and_then(|s| {
                 build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
             });
-            // 每实体 PRE2 宿主对账＋已应用偏好（E-0326 增补二：headless 确定性
-            // 口径；生产推进不接线〔dt 写站沿留⑥〕，本帧粒子零批）。
+            // 每实体 PRE2 宿主对账＋已应用偏好＋dt 生产轨录接线（E-0326 增补二
+            // 对账/偏好；增补三 事实⑭·R-EV3-1 钟驱步进——now＝末帧时间戳显式
+            // 输入，与单位动画链 now 域同源）。
             if let (Some(g), Some(s)) = (world_gpu.as_mut(), world_scene.as_ref()) {
                 g.sync_particles(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s);
                 match args.particles_applied {
@@ -240,7 +241,15 @@ pub(super) fn run_headless(
                         g.particles.host_count(),
                     ),
                 }
-                // 粒子视空间网格上传（显式步进后才有内容；未接线 dt ⇒ 零批）。
+                // dt 生产轨录（R-EV3-1）：每宿主 `(now−last)×scale`→带门 ×0.001；
+                // now＝末帧时间戳（同下方单位动画链 last_ts 域）。
+                let now_ms = frame_i.checked_sub(1).map(|i| ts_of(i, 25)).unwrap_or(0);
+                g.particles.step_all_from_clock(
+                    now_ms as u32,
+                    war3::render::particle2::TIME_SCALE_E0326,
+                    &g.renderers,
+                );
+                // 粒子视空间网格上传（步进之后、绘制 pass 之前）。
                 g.upload_particles();
             }
             // 单位动画链呈现步（E-0332 消费注记二）：末帧一次——各实例挂接（建精灵）＋取用边界

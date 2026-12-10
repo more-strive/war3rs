@@ -461,8 +461,7 @@ impl ClientApp {
             if let Some((_, g)) = self.world_gpu.as_mut() {
                 g.refresh_draws(scene);
                 // 每实体 PRE2 宿主对账（E-0326 增补二：实体新增/移除/换模后同步；
-                // 清单可见性/重排只更新归属，状态按实体身份保留）。生产推进不接线
-                // （dt 写站沿留⑥）——本帧粒子恒零批，显式步进归测试向量。
+                // 清单可见性/重排只更新归属，状态按实体身份保留）。
                 g.sync_particles(&gfx.device, &gfx.queue, view_format, scene);
                 // 已应用偏好（显式输入；从未应用=上电 1.0f）。每帧幂等施加，
                 // 新建宿主在 sync 内按已应用档继承。
@@ -484,8 +483,17 @@ impl ClientApp {
                         ),
                     }
                 }
-                // 粒子视空间网格上传（显式步进后才有内容；未接线 dt ⇒ 零批，
-                // 与 `FrameOutcome::world_particle_batches` 观察面一致）。
+                // dt 生产轨录接线（E-0326 增补三 事实⑭·R-EV3-1）：每宿主自持
+                // `AnimDtProducer` 按 `(now−last)×scale` 生产、写带门旗 0x80 内
+                // ×0.001（ms→s）入带；now＝本帧入口时间戳（显式输入，同单位动画
+                // 链 now 域）。序列钟载体（R-EV3-2）＝渲染器求值态 SeqTime
+                // （`step_external_particles2` 自带）；序列激活面归 E-0332 域。
+                g.particles.step_all_from_clock(
+                    ts_ms as u32,
+                    war3::render::particle2::TIME_SCALE_E0326,
+                    &g.renderers,
+                );
+                // 粒子视空间网格上传（步进之后、绘制 pass 之前）。
                 g.upload_particles();
                 // 单位动画链呈现步（E-0332 消费注记二）：tick 后取用边界事件载荷、逐实例推进
                 // （now＝本帧入口时间戳，显式输入）、姿态顶点缓冲重写——与场景差分同一脚本单位面快照。
