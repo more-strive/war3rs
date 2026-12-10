@@ -565,12 +565,7 @@ impl AiThreadDrive {
         resumed: bool,
     ) -> u32 {
         let disposition = {
-            let Some(thread) = core
-                .ai_mut()
-                .player(slot)
-                .threads
-                .thread_mut(idx)
-            else {
+            let Some(thread) = core.ai_mut().player(slot).threads.thread_mut(idx) else {
                 return code;
             };
             thread.last_exit = Some(ThreadRunExit { code, dispatched });
@@ -685,16 +680,10 @@ impl AiThreadDrive {
     }
 }
 
-
 impl AiThreadDrive {
     /// `0xd01bf` 定时事件到期处置（族 1 fire 分派面）：分块推进 → 末段 →
     /// 真 fire 才投线程。返回是否真的投递了一次线程事件。
-    pub fn on_thread_timer_expiry(
-        &mut self,
-        core: &mut TickExecCore,
-        seq: u32,
-        due: f32,
-    ) -> bool {
+    pub fn on_thread_timer_expiry(&mut self, core: &mut TickExecCore, seq: u32, due: f32) -> bool {
         let now = core.family_now_crate().max(due);
         match self.timers.on_expire(core, seq, now) {
             Some(TimerExpiry::Fire) => true,
@@ -797,14 +786,13 @@ impl AiThreadDrive {
                 strings: std::mem::take(&mut strings),
                 bridge: Some(&mut *core),
             };
-            let mut vm =
-                crate::script_runtime::stream_vm::StreamVm::new(
-                    program.words,
-                    program.loaded,
-                    hero_code as usize,
-                )
-                .with_symbols(&program.symbol_names)
-                .with_session(&mut session);
+            let mut vm = crate::script_runtime::stream_vm::StreamVm::new(
+                program.words,
+                program.loaded,
+                hero_code as usize,
+            )
+            .with_symbols(&program.symbol_names)
+            .with_session(&mut session);
             // `FUN_6f7e2fa0(&ret, 300000)`：永不 `<init>`、首跑双帧。
             vm.push_call_frame();
             let out = vm.run(AI_OP_LIMIT);

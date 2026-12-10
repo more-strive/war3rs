@@ -41,15 +41,11 @@ pub use drive::{
     AiCompiledUnit, AiScriptUnitSource, AiThreadDrive, AiUnitFailure, DriveNote, DrivePhase,
     DriveReport, ReturnCodeDisposition, ThreadDisposition,
 };
-pub use nullctx::{NullCtxClass, G10_NULLCTX_CLASS_124_SHA1};
-pub use timer::{
-    ThreadTimerPlan, ThreadTimers, TimerExpiry, AI_THREAD_TIMER_EVENT, TIMER_CHUNK_SECONDS,
-    TIMER_MIN_SECONDS, TIMER_MIN_SECONDS_BITS,
-};
 pub use economy::{
     CostBook, ProduceRoute, TownMineProbe, UpgradeLevelBook, FREE_HERO_START,
     GOLD_MINE_ABIL_LEFT_0X6C,
 };
+pub use nullctx::{NullCtxClass, G10_NULLCTX_CLASS_124_SHA1};
 pub use player::{
     AiDifficulty, AiPlayerKey, AiPlayerState, AiThread, AiThreadSlot, AiTownSpot, CmdStack,
     GuardPost, ThreadRunExit, ThreadRunStep, TimerOutcome, AI_CMD_STACK_SLOTS, AI_OP_LIMIT,
@@ -60,6 +56,10 @@ pub use table::{E0330Family, E0330NativeSpec, E0330_NATIVES, NATIVES_130};
 pub use tactical::{
     BuildGate, CampFilter, CreepCampFacts, HeartbeatEvent, MergeDecision, SuicidePlan,
     CREEP_DIST_HYSTERESIS_MAX, CREEP_DIST_HYSTERESIS_MIN, STAGE_RADIUS_THRESHOLD, TOWER_RADIUS,
+};
+pub use timer::{
+    ThreadTimerPlan, ThreadTimers, TimerExpiry, AI_THREAD_TIMER_EVENT, TIMER_CHUNK_SECONDS,
+    TIMER_MIN_SECONDS, TIMER_MIN_SECONDS_BITS,
 };
 
 /// 静态探针摘要文件 SHA-256（`evidence/summaries/e0330-ai-natives-static.txt`，35/35）。

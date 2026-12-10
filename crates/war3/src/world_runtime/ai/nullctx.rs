@@ -37,7 +37,10 @@ pub enum NullCtxClass {
 impl NullCtxClass {
     /// 是否「无守卫」（④两子类）——产品侧一律显式失败。
     pub fn is_unguarded(self) -> bool {
-        matches!(self, NullCtxClass::UnguardWrap | NullCtxClass::UnguardDirect)
+        matches!(
+            self,
+            NullCtxClass::UnguardWrap | NullCtxClass::UnguardDirect
+        )
     }
 }
 
