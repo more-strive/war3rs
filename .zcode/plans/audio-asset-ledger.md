@@ -139,3 +139,14 @@
 - 登记：e0279.md 增补⑩-⑮＋沿留节＋EVIDENCE E-0279 行增补 token＋TRACKS 音频三行（台账索引/待取证/前沿）＋台账轮 14 节＋任务记录 `.zcode/plans/audio-ev3-20261209.md`。
 - 验证：evidence_index_format 隔离树实跑读数见任务记录；全量未跑（多窗口令 2026-12-05）；零 REA job、零 War3.exe、零 crates/、零运行期探针、零视觉判读。
 
+### 轮 15：AUDIO-EV4 纯取证窗（e0279 增补沿留可静态四项＋E-0129 未决②残余清账；零 REA job 零写码）
+
+- 开窗：任务书 AUDIO-EV4（示号开窗 HEAD=2ba847be，开工实读同值；班中前移 063c7af4＝CHAT-HIST2-W 菜单线、终基 4bd69c59＝菜单线多窗，与本窗文件面零交集）。保号=轮 15（开窗实读台账末节＝轮 14；`AUDIO-EV4`／「轮 15」全库零命中）；提交前重读台账末节核定未抢号。
+- 范围：e0279.md「增补沿留」可静态四项＋E-0129 未决②残余；E-0151 运行期面只登记不领。
+- 通道：零桥 capstone＋uc_emu32（桥冷：驱动未运行、队列 9 件他窗，不预热不动队列）；零 War3.exe、零运行期探针、零 crates/、零新 E-ID。
+- 查库先行勘正任务书：两寄存器掩码站宿主非「存档带/回放带」（FUN_6f1c7fe0 世界启动编排已正名）；FUN_6f3208a0 两登记站=重建/拆除体的控制台命令注册（E-0328 Cheat native 同族在档）；FUN_6f76a410/写方 e0293a/b raw 在库复读不重投。
+- 取证：`evidence/parsers/probe_e0279d_audio_ev4.py`（自检 **135/135**；--write/--check 双跑同 sha256 `f129e03f314baa75c526f60dbd4e33bebbb3c7b90cf21e40a8ce232ec3cf9c7b`）→ `evidence/summaries/e0279d-audio-ev4.txt`；模块件 `evidence/parsers/e0279d_{static,bench}.py`。Game.dll `e04d1716…` 哈希门。
+- 定谳四面（e0279.md 增补⑯①-④）：①两寄存器掩码站宿主＝FUN_6f1c7fe0 世界启动编排（保存/恢复体+异常展开函子＝世界启动全程 sfx 静音、退出还原——勘正「存档带/回放带」读法）；FUN_6f3208a0＝'SMDisable' 控制台命令处理函数、重建体 9/10 站 SM 命令族注册/拆除体注销、分发体=E-0328 Cheat native 落点；②SplatKeys 宿主 0x6fbee0d4＝TSHashTable<CSplatKeys>（RTTI 定谳）：构造双通道/惰建 grow/GetOrAdd/写方/缺省支（SUCK/NULL）/列映射勘正（SplatData Sound→+0x78、Water→+0x74；UberSplatData Sound→+0x58——勘正增补⑪「双槽」读法）＋执行台①（ctor 布局/惰建/GetOrAdd/缺省支/同桶共链/查询回环）；③位字消费站全表（22 直接引用＋寄存器 test 门 7 站两指令形）＋执行台③（FUN_6f33d2c0 7 掩码三态：位字终值全对＋联动差集链＋从动表 bit3→0xbc 级/0x400→or8/bit9→FUN_6f339290 音乐停链（清臂 ecx=0/置位臂 ecx=1）/bit0·2 零从动）＋消费门 bc20/b890/b670/b330 真字节——E-0129 未决②收口＝执行级；④回调 A 0x6f76c6d0＝条目号穿透的移除请求登记器：安装链七站（回调 imm32 全 .text 恰 1 站 0x6F76C8E1）、触发站 FUN_6f77ba30 越界帧（全 .text 恰 1 站 0x6F77BAF4——E-0332⑥ 触发链闭合）、带驱动 FUN_6f7637e0 移除旗链、渲染记录 ctor 显式清 +0x34（**E-0297 未决⑦「栈残差」勘正不成立**）；0x6f816458 宿主域＝MDX '@@@@' 终校验 FUN_6f8163f0（[ctx+0xcc] 类域 setter 零 E8 调用方＝静态死支恒空——异类同偏移）＋执行台②④乙（真安装/越界帧触发/上界门/返 0 短路/移除支释放；早退两态 0x405/0x425 真字节）。语料勘正候选两条：UberSplatData INIT 行 Sound=INIT 自名（非全 NULL）、列映射 Sound 单槽（非双槽）。
+- 事故实录：T4 扩容真链（FUN_6f765b80 未 dump 体）在 unicorn 执行触发**三次整机卡死重启**——T4 降级为不触发扩容的同桶共链向量（5 名），扩容面带界沿留归桥；t9 回调非空三态同因（func 桩返回后 esi 毒值入返回址）降级静态承载（MDX [ctx+0xcc] 静态死支已钉），真机/用户配合面归 TR-HARNESS。
+- 登记：e0279.md 增补⑯①-④＋沿留节收口＋EVIDENCE E-0279 行增补 token（BLOBFILE）＋TRACKS 台账行/待取证行（BLOBFILE）＋台账轮 15 节＋e0129.md/e0297.md 收口注记＋任务记录 `.zcode/plans/audio-ev4-20261209.md`＋探针三件＋摘要。
+- 验证：探针 135/135（--write/--check 双跑同哈希 `f129e03f…`）；evidence_index_format 隔离树实跑读数见任务记录；全量未跑（多窗口令 2026-12-05）；零 REA job、零 War3.exe、零 crates/、零运行期探针、零视觉判读。
