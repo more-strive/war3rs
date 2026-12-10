@@ -1,0 +1,119 @@
+# 屏 11 聊天域证据洞六件清账摘要（静态字节＋语料；CHATWRAP-EV，E-0325 增补五，2026-12-09）
+  通道：零桥 capstone 逐句钉＋全镜像字节扫描（E8/E9、imm32、disp32/disp8 写形）＋MPQ 语料直读；零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读。执行台上机裁单沿留见 F 节尾注。
+  [PASS] Game.dll sha256 对 E-0130 基线 | e04d1716603c075e…
+
+## A. 洞①：泵记录 ctor 与事件线全链（静态逐句）
+  [PASS] FUN_6f30c950 前段守卫（arg1 字节 <0xff、arg3 <0xfffff 否则返 0） | 未匹配至第 12 项 (, '')；窗尾=int3 
+  [PASS] FUN_6f30c950 第二出口守卫（arg4 <0xfffff；多出口同帧体） | 未匹配至第 7 项 (, '')；窗尾=int3 
+  [PASS] FUN_6f30c950 写支：ecx 原位记录 {+14<-arg1字节, +8<-arg2, +10<-arg4, +15<-arg5字节, +0c<-arg3} 返 1 | 未匹配至第 10 项 (, '')；窗尾=lea ecx, [esi + 4]
+  [PASS] FUN_6f30fbb0 头：edi=this、节点从 [this+0x2290] 池借（FUN_6f30c4a0） | 未匹配至第 11 项 (, '')；窗尾=je 0x6f30fc5d
+  [PASS] FUN_6f30fbb0 写支同域序返节点（E-0219 {+8 数据,+0xc 长,+0x10 分配量,+0x14 slot,+0x15 旗} 对合；体零 +0x18 写） | 未匹配至第 10 项 (, '')；窗尾=push eax
+  [PASS] FUN_6f30c4a0（池借）全 .text 直调恰 1＝FUN_6f30fbb0@0x6f30fbbd | ['0x6f30fbbd']
+  [PASS] FUN_6f30c950 全 .text E8/E9＝0 且 imm32 全镜像＝0（静态死体候选；带界沿留） | []
+  [PASS] FUN_6f30fbb0 全 .text 直调恰 1＝FUN_6f30b940@0x6f30b97b（五参直通） | ['0x6f30b97b']
+  [PASS] FUN_6f30b940：五参直通 FUN_6f30fbb0（类字节 arg1、数据 arg2、长 arg3、分配 arg4、旗 arg5） | 未匹配至第 10 项 (, '')；窗尾=mov ecx, edi
+  [PASS] 返回节点入 [this+0xf38] 泵队（FUN_6f307980）；类字节 0x1e/0x1f → 统计对象支 | 未匹配至第 7 项 (, '')；窗尾=mov ecx, edi
+  [PASS] 类字节 <0x40 外：≥0x40 → FUN_6f83ff00（ecx=arg2, edx=arg4） | 未匹配至第 6 项 (, '')；窗尾=push esi
+  [PASS] FUN_6f30b940 直调恰 4 生产者站 | ['0x6f307021', '0x6f30b90e', '0x6f30baae', '0x6f30c031']
+  [PASS] FUN_6f307980（队推）直调恰 4＝0x6f30738c/0x6f3073a5/0x6f30b112/0x6f30b143（大泵体两站 0x6f30b10c/0x6f30b13d 为其 lea 前置） | ['0x6f30738c', '0x6f3073a5', '0x6f30b112', '0x6f30b143']
+  [PASS] FUN_6f851150：this+0x664 派发器接口调用 vt+0x10(记录, 长, 0, 0) | 未匹配至第 11 项 (, '')；窗尾=pop ebp
+  [PASS] FUN_6f78a5c0：容器锁（+4）两原语后 mov eax,[esi] → call [eax+0x10] | 未匹配至第 11 项 (, '')；窗尾=je 0x6f78a605
+  [PASS] 默认派发器 vt+0x10＝0x6f84f9b0：Storm!#403 free(记录, 0x6f952c38, 0x10a, 0)＝释放非通知（增补四读法勘误） | 未匹配至第 15 项 (, '')；窗尾=test eax, eax
+  [PASS] vt 常量 0x6fa67730 的 .text 字节模式恰 2 处＝0x6f84e420（=写站 0x6f84e41a 的 imm 操作数本体）与 0x6f84e1b3（数据字节模式，非指令站）；指令级 [obj+0x664] 写站唯一＝0x6f84e41a（disp32 普查） | ['0x6f84e1b3', '0x6f84e420']
+  [PASS] FUN_6f851150 直调恰 2＝0x6f83ff1c（≥0x40 类臂）＋0x6f850b0c（排程失败回退） | ['0x6f83ff1c', '0x6f850b0c']
+  [PASS] FUN_6f83ff00（≥0x40 类臂）直调恰 4（泵带内） | ['0x6f303a2d', '0x6f30b8e5', '0x6f30ba23', '0x6f30c27f']
+  [PASS] 臂表 0x6f30acd0：[32]=0x6f30a7c8（SetTurnsLatency ctor）、[31]=0x6f30a883（聊天命令文本臂 FUN_6f30b1a0）
+  [PASS] 臂索引＝类字节−1（jmp [ecx*4+0x6f30acd0]）；守卫类 {0x17,0x1f,0x21,0x2f}→eax=1 | 未匹配至第 4 项 (, '')；窗尾=test eax, eax
+  [PASS] arm[7] ctor FUN_6f2f73f0：栈构事件 {vt 0x6f9868cc=CNetEventGameListDelete, +8=0x4009006b, +0x10=edx}＋wire 游标提取器＋游标 vt+0x18 门 | 未匹配至第 16 项 (, '')；窗尾=int3 
+  [PASS] ctor 尾：FUN_6f30ada0(分发器, &事件)＝观察者分发（E-0104 写回事件+8=case 前置） | 未匹配至第 5 项 (, '')；窗尾=push -1
+  [PASS] FUN_6f2f73f0 直调恰 1＝arm[7] 桩内 0x6f309eda（泵类字节 8） | ['0x6f309eda']
+  [PASS] arm[25] ctor FUN_6f2f6e70：{vt 0x6f9869a4=CNetEventGameClose, +8=0x4009007d}（泵类字节 0x1a） | 未匹配至第 5 项 (, '')；窗尾=call 0x6f310e40
+  [PASS] case-9 注册全镜像恰 2：0x6f2c0368(0x4009006b=GameListDelete)／0x6f3a0d8b(0x4009007d=GameClose) | [('0x6f2c0368', '0x6f2c0310', '0x4009006b'), ('0x6f3a0d8b', '0x6f3a0d10', '0x4009007d')]
+  [PASS] FUN_6f2c0310(this, attach)：LMJoin 屏族订阅开关 {0x40090069->7, 6a->8, 6b->9}；[this+0x168]=attach 幂等旗 | 未匹配至第 17 项 (, '')；窗尾=mov ecx, esi
+  [PASS] FUN_6f3a0d10：先注销 {0x40090073}（0/1 两旗形），按 lobby 事件 [arg+0x14] 分派 | 未匹配至第 10 项 (, '')；窗尾=push 0
+  [PASS] FUN_6f3a0d10 type==0 臂：注册 {0x4009007d->case 9, 观察者=[esi]}＋FUN_6f30f960 | 未匹配至第 6 项 (, '')；窗尾=pop edi
+  [PASS] FUN_6f2c0220（聊天室离屏族注册）：{0x40090069->0x10 离屏动画, 0x4009006b->0x11, 0x40090068->0x12 退房} | 未匹配至第 7 项 (, '')；窗尾=mov ecx, 0x4009006b
+  [PASS] 屏 11 vtable 0x6f982f7c：slot3=0x6f2d1b70、slot4=0x6f0991f0、slot5=0x6f056300
+  [PASS] slot4：[事件+0xc]=观察者值 → 尾跳 0x6f0562e0 | 未匹配至第 7 项 (, '')；窗尾=push esi
+  [PASS] slot4 尾：节点 vt+0x14(事件, [事件+8])——E-0104 case 写回机制的派发落点 | 未匹配至第 9 项 (, '')；窗尾=pop ebp
+  [PASS] slot5：[this+8] 注册表 → FUN_6f056340 桶式走查（桶字节 [+1]、掩码字 [+2]、桶表 [+4]） | 未匹配至第 8 项 (, '')；窗尾=push esi
+  沿留（带界）：屏 11 聊天屏事件 {+8=9,+0x15=pid,+0x18=消息} 的生产方未定位——负结论四通道：(a) 全镜像 mov [reg+8],9 恰 1 站=0x6f27eb88（CEventChangeTeam@CNetGlueGameSetup，非聊天）；(b) 字节写 +0x15 全镜像（disp8 全形）＝两泵 ctor（arg5->+0x15）＋65 站事件帧 init 族（C6 41 15 00 形，+0x15=0）＋4 无关像素/RGB 站；dword/word 覆写 +0x15＝零站；(c) 0x4009 族 case-9 注册恰两站（GameListDelete/GameClose，均非聊天）；(d) 泵记录 +0x18 无 ctor 写方（增补四既记）。剩余通道＝FUN_6f30b940 四生产者站类字节（计算形）与调度 kind-0x18 处理器的泵侧入队路径，留待泵体全转录窗。
+
+## B. 洞②：断行引擎包装与行串成串体（静态逐句）
+  [PASS] FUN_6f17fc20（ret 0x1c，7 栈参）：arg1/arg2 经 FUN_6f78a220 入引擎域 → FUN_6f0cf0f0(字体=[柄+0x20], edx=串, …) → 出参经 FUN_6f78a2d0 回 UI 域（E-0334 事实⑦ FUN_6f17fa90/fb90 同族第三包装；arg4=[ebp+0x14] 为出参指针〔x0.8 尾段读之〕） | 未匹配至第 23 项 (, '')；窗尾=int3 
+  [PASS] FUN_6f0cf0f0＝纯转发 → FUN_6f0d6e10 断点引擎（在库 E-0111ri/E-0224④：db5c0 测宽→d8e40 词首站＋d8d80 尾裁→db920 复测） | 未匹配至第 10 项 (, '')；窗尾=lea eax, [ebp - 0x10]
+  [PASS] DAT_6fbbd35c 引用＝FUN_6f0d8e40：零（CJK 硬切无专码——d8e40 无 cjk 分支，CJK 无空格→词首站恒缺→现站硬切＋db5c0 CJK 宽/溢出分支〔E-0334 事实⑦ 既档〕） | []
+  [PASS] DAT_6fbbd35c 引用＝FUN_6f0d6e10：零（CJK 硬切无专码——d8e40 无 cjk 分支，CJK 无空格→词首站恒缺→现站硬切＋db5c0 CJK 宽/溢出分支〔E-0334 事实⑦ 既档〕） | []
+  [PASS] DAT_6fbbd35c 引用＝FUN_6f0db5c0：恰 4 站（CJK 硬切无专码——d8e40 无 cjk 分支，CJK 无空格→词首站恒缺→现站硬切＋db5c0 CJK 宽/溢出分支〔E-0334 事实⑦ 既档〕） | ['0x6f0db702', '0x6f0db77e', '0x6f0db814', '0x6f0dba6f']
+  [PASS] DAT_6fbbd35c 引用＝FUN_6f17fc20：零（CJK 硬切无专码——d8e40 无 cjk 分支，CJK 无空格→词首站恒缺→现站硬切＋db5c0 CJK 宽/溢出分支〔E-0334 事实⑦ 既档〕） | []
+  [PASS] 行解析体 FUN_6f0b6520 带 [0x6f0b6000,0x6f0b7000) 内 断行 站 0x6f0b6644 在列 | ['0x6f0b6644']
+  [PASS] 行解析体 FUN_6f0b6520 带 [0x6f0b6000,0x6f0b7000) 内 色前缀 站 0x6f0b6661 在列 | ['0x6f0b6661']
+  [PASS] 行解析体 FUN_6f0b6520 带 [0x6f0b6000,0x6f0b7000) 内 Storm!#501 首段 站 0x6f0b66ad 在列 | ['0x6f0b66ad', '0x6f0b6726']
+  [PASS] 行解析体 FUN_6f0b6520 带 [0x6f0b6000,0x6f0b7000) 内 末色探针 站 0x6f0b66cd 在列 | ['0x6f0b66cd']
+  [PASS] 行解析体 FUN_6f0b6520 带 [0x6f0b6000,0x6f0b7000) 内 Storm!#501 ring 覆写 站 0x6f0b6726 在列 | ['0x6f0b66ad', '0x6f0b6726']
+  [PASS] 行解析体 FUN_6f0b6520 带 [0x6f0b6000,0x6f0b7000) 内 strdup 非环支 站 0x6f0b6769 在列 | ['0x6f0b6769', '0x6f0b67f0']
+  [PASS] 行解析体 FUN_6f0b6520 带 [0x6f0b6000,0x6f0b7000) 内 strdup 环支 站 0x6f0b67f0 在列 | ['0x6f0b6769', '0x6f0b67f0']
+  [PASS] 行环头：FUN_6f0999d0（高链；cdecl 出参槽 &[-0x208] 下行起点／&[-0x22c] 行宽域／&[-0x20c] 消费字节）→FUN_6f0999b0（柄）→ FUN_6f17fc20(柄, edx=esi 当前行首, 高〔fstp 槽〕, 断行宽〔xmm1 槽〕, …) | 未匹配至第 23 项 (, '')；窗尾=jb 0x6f0b67f8
+  [PASS] 续行支（edi≠0＝上轮末色探针非零）：FUN_6f0ceea0(行缓冲, 0x200, &[-0x214] 末色字节) 写 |C 前缀 →strlen → FUN_6f12063a（Storm!#503 strncat，cap=min(strlen+len+1, 0x200)） | 未匹配至第 23 项 (, '')；窗尾=push esi
+  [PASS] 首段支：FUN_6f120634（Storm!#501 strncpy，cap=min(消费字节+1, 0x200)）——单行暂存 0x200 字节硬帽（截断语义） | 未匹配至第 11 项 (, '')；窗尾=mov dword ptr [esi + edi*4], eax
+  [PASS] FUN_6f0cef10(行缓冲, strlen)＝|c 末色探针（E-0168② 读法）；返回末色 dword 存 [-0x218] → 环尾载入 edi（续行携色旗） | 未匹配至第 11 项 (, '')；窗尾=cmp esi, dword ptr [edx]
+  [PASS] 环尾：esi=[-0x208]=FUN_6f17fc20 下行起点出参；edi=[-0x218]=末色→循环条件（*esi==0 止） | 未匹配至第 6 项 (, '')；窗尾=push esi
+  [PASS] 非环支扩容追加：strdup(行缓冲, tag 0x6f95c748, cap 0x186=390) → 环[count]，count++（[+0x1e4]+4） | 未匹配至第 11 项 (, '')；窗尾=pop esi
+  [PASS] ring 覆写支重分配：strdup(cap 0x199=409)；原位支 FUN_6f120634(ring[写位], 行, 旧strlen+1)（0x6f0b6726） | 未匹配至第 8 项 (, '')；窗尾=lea eax, [ebp - 0x204]
+  [PASS] 写位自增，≥MaxLines 回绕 0（与消费注记三 ring 语义对合） | 未匹配至第 6 项 (, '')；窗尾=lea eax, [ebp - 0x204]
+  [PASS] 环尾收口：free([+0x230])（行 0x1a5）置 0、[+0x220]=1（增补三既记复核） | 未匹配至第 12 项 (, '')；窗尾=neg eax
+  [PASS] FUN_6f0ceea0(行缓冲 ecx, cap edx, &末色字节)：sprintf 行缓冲「|C%2.2x%2.2x%2.2x%2.2x」（fmt 0x6f95d510，FUN_6f1205d4 snprintf 族）＝续行携色前缀；守卫 cap≥0xb | 未匹配至第 22 项 (, '')；窗尾=cmp byte ptr [edi], 0
+  [PASS] fmt 0x6f95d510 = "|C%2.2x%2.2x%2.2x%2.2x"（大写 |C 形） | |C%2.2x%2.2x%2.2x%2.2x
+  勘误候选①裁定（消费注记三所登记）：FUN_6f0cef10＝|c 末色探针（E-0168②/E-0188③ 读法成立），非「测宽」——行环内其返回值存 [-0x218] 并作为续行携色旗（edi）与 FUN_6f0ceea0 的色源；测宽发生在 FUN_6f17fc20→FUN_6f0d6e10→FUN_6f0db5c0（E-0334 F 节向量既档）。连带：增补三事实⑦「逐段剥色」读法勘正＝行缓冲拼段（首段 strncpy／续段 |C 前缀＋strncat，cap 0x200）；增补四沿留 2 之「行串成串体」自此闭合。
+
+## C. 洞③：ChatScrollBar 子帧施加与滑块定位绘制面
+  [PASS] CTextArea ctor 尾双注册站：FUN_6f0ab340(0x40100064, this, 1)〔值事件〕＋FUN_6f0bf290(0, this, 1)〔0x4009006b〕——增补三事实③括注「0x40100064→FUN_6f0bf290」勘误＝两站两原语两事件 | 未匹配至第 10 项 (, '')；窗尾=push -2
+  [PASS] FUN_6f0ab340(观察者, a2, 旗)：旗≠0 → 观察者 vt+8(0x40100064, a1, a2)＝注册 | 未匹配至第 9 项 (, '')；窗尾=int3 
+  [PASS] FUN_6f0bf290(a1, obj, 旗)：旗≠0 → vt+8(0x4009006b, obj, a1)；旗==0 → FUN_6f056e00 注销路径——增补三事实③括注勘误（原语绑的是 0x4009006b 非 0x40100064） | 未匹配至第 4 项 (, '')；窗尾=int3 
+  [PASS] FUN_6f0ab060(滑条, 值)：全局事件对象 0x6fb66388 {+8=0x40100064, +0x10=值 f32@0x6fb66398} → 尾跳滑条 vt+0x10 发射（E-0315③ 复引） | 未匹配至第 6 项 (, '')；窗尾=call eax
+  [PASS] slot66 FUN_6f0ab550：vt+0x114（slot69 FUN_6f0ab140 位算体）→ 拇指清锚 FUN_6f0bcb50 →SetPoint：水平 (3 LEFT←滑条 3 LEFT, x=位, 0)／垂直 (7 BOTTOM←滑条 7 BOTTOM, 0, y=位)（[+0x1e4] 轴门）→ 基座 FUN_6f0bf4f0——绘制面＝拇指 CButtonFrame 背板渲染（E-0223 帧纹理管线既档） | 未匹配至第 19 项 (, '')；窗尾=mov eax, dword ptr [0x6fb6a774]
+  [PASS] vt[69] 拇指位算体 FUN_6f0ab140 在档（E-0315③ 公式：t=(值−min)/span、位=(滑条长−拇指长)×t）
+  [PASS] apply[13] FUN_6f093ca0：FUN_6f0863a0（SCROLLBAR 定义拷贝，INHERITS 委派目标）→ apply[11] FUN_6f093a60 同参 →FUN_6f0516f0([def+0x1c8]) 名串（子件绑定臂源） | 未匹配至第 16 项 (, '')；窗尾=push 0x104
+  [PASS] apply[13] 子件臂：名串非空∧布局已求值∧全局门 [0x6fbb9ca8]≠0 → 子件创建带（0x6f093d21..） | 未匹配至第 7 项 (, '')；窗尾=lea ecx, [ebp - 0x108]
+  模板语料（War3xLocal StandardTemplates.fdf，explode，sha256 5abcba7a…）：StandardScrollBarTemplate = Width 0.0165＋SliderLayoutVertical＋ControlBackdrop "StandardScrollBarBackdrop"（BACKDROP 子件：BackdropTileBackground／BackdropBackground GlueScreen-Scrollbar-BackdropBackground.blp／CornerFlags UL|UR|BL|BR|T|L|B|R／CornerSize 0.008／Insets 0.004×4／EdgeFile GlueScreen-Scrollbar-BackdropBorder.blp／BackdropBlendAll）＋ScrollBarIncButtonFrame "StandardScrollBarIncButton"（BUTTON 0.015×0.015，UpArrow.blp 背板）＋ScrollBarDecButtonFrame "StandardScrollBarDecButton"（BUTTON 0.015×0.015，DownArrow.blp）＋SliderThumbButtonFrame "StandardThumbButton"（BUTTON 0.01×0.01，SinglePlayerSkirmish-ScrollBarKnob.blp 背板）。子件施加协议＝具名槽属性＋同名子定义（绑定趟同名型门族，增补四事实⑥既档）；拇指绘制＝CButtonFrame 背板（ControlBackdrop→BACKDROP 子件，E-0223 管线）；屏 11 空体 ChatScrollBar 只承模板 Width 0.0165（增补四 I 节既档），模板四子件亦随 WITHCHILDREN 克隆（E-0053 事实⑥）。
+
+## D. 洞④：窗口尺寸变化重断行面复核（三标写方全镜像普查）
+  [PASS] disp 0x220 写站全镜像＝74 站（跨类同位移域，含 CTextFrame JustH [+0x220] 等） | ['0x6f094892', '0x6f0948bb', '0x6f0948e4', '0x6f095460', '0x6f095520', '0x6f095570', '0x6f0a910f', '0x6f0a9fc6']
+  disp 0x220 的 CTextArea 带内站（[0x6f0b56e0,0x6f0b7000)）＝['0x6f0b57c9', '0x6f0b5fe2', '0x6f0b6016', '0x6f0b6017', '0x6f0b619d', '0x6f0b64e4', '0x6f0b683c']
+  [PASS] disp 0x224 写站全镜像＝73 站（跨类同位移域，含 CTextFrame JustH [+0x220] 等） | ['0x6f09489c', '0x6f0948c5', '0x6f0948ee', '0x6f09546a', '0x6f09552a', '0x6f09557a', '0x6f0a9119', '0x6f0a9404']
+  disp 0x224 的 CTextArea 带内站（[0x6f0b56e0,0x6f0b7000)）＝['0x6f0b57d3', '0x6f0b5cfc']
+  [PASS] disp 0x228 写站全镜像＝58 站（跨类同位移域，含 CTextFrame JustH [+0x220] 等） | ['0x6f0a9123', '0x6f0a96eb', '0x6f0ae361', '0x6f0b05d8', '0x6f0b57dd', '0x6f0b5ac0', '0x6f0b6587', '0x6f0e43af']
+  disp 0x228 的 CTextArea 带内站（[0x6f0b56e0,0x6f0b7000)）＝['0x6f0b57dd', '0x6f0b5ac0', '0x6f0b6587']
+  [PASS] resize 环境写 FUN_6f0cf660（DAT_6fbbd354/358）直调恰 2＝0x6f09b4d9／0x6f0cf23a（均不在 CTextArea 带内；E-0334 事实⑦ 环境域复引） | ['0x6f09b4d9', '0x6f0cf23a']
+  [PASS] CTextArea 全局事件槽 FUN_6f0b6000：事件 id==0x40100064 → [+0x220]=1（重填行） | 未匹配至第 13 项 (, '')；窗尾=call 0x6f0b64b0
+  裁定复核（消费注记四洞④沿留口径维持）：尺度 setter FUN_6f0bd7e0 只清 [+0x54] 不置三标（增补四 E-static 既档）；三标写方全镜像普查中 CTextArea 带内站仅行构建尾/行解析尾/滚到底入口与 MaxLines 落地族（与增补四六站清单对合），resize 环境（FUN_6f0cf660 及其两调用方）不触及任何三标 ⇒ 窗口尺寸变化不触发重断行定谳维持；矩形重算走 LazyRect 拉取（+0x54 门），行串不重解析。
+
+## F. 洞⑥：屏 11 slot55 建帧序与按名建帧链（静态逐句）
+  [PASS] slot55 序①：FUN_6f09c700(this, 0x200) → FUN_6f30f560()=[+0x168] 本地槽 → FUN_6f30ecd0/FUN_6f30d770(槽) →屏旗 [+0x10]/[+0xc] |=2 | 未匹配至第 15 项 (, '')；窗尾=push 5
+  [PASS] slot55 序②：FUN_6f0909c0("TeamSetup", 0,0,0)=[+0x1f8] 面板根帧（名 0x6f97ba50 实证）→FUN_6f09ef40("TeamSetupContainer") → SetAllPoints(FUN_6f0bd750)（名 0x6f983218 实证） | 未匹配至第 19 项 (, '')；窗尾=push 0
+  [PASS] slot55 序③：FUN_6f09ef40("ChatTextArea")=[+0x1fc]（名 0x6f97ef70 实证）→ FUN_6f09ef40("ChatEditBox")=[+0x200]（名 0x6f98322c 实证）；两帧任一空 → 0x6f2bd277 早退（增补三事实① 复核） | 未匹配至第 10 项 (, '')；窗尾=lea eax, [ebp - 0x1a8]
+  [PASS] FUN_6f09ef40＝薄包装 → FUN_6f09f000(名, 0, &out) → [节点+0x18]＝帧 | 未匹配至第 12 项 (, '')；窗尾=push ebp
+  [PASS] FUN_6f09f000＝命名帧实例缓存：桶表 0x6fbb9ea4／掩码 0x6fbb9eac（名 id & 掩码 ×12B 桶）→ 命中 [节点]=名 id →[节点+0x18]；miss → FUN_6f09fa70（表 0x6fbb9e88）插节点 → FUN_6f0a01d0(节点+0x18, 名)＝实例化 | 未匹配至第 13 项 (, '')；窗尾=int3 
+  [PASS] FUN_6f0a01d0＝定义树实例化入口：[节点+0x24]==-1（未绑定义）→ 0；其体续接 INHERITS 施加/工厂派发链（E-0053 事实⑥ 克隆链／E-0065 APPLY 表既档） | 未匹配至第 9 项 (, '')；窗尾=pop ebx
+  [PASS] FUN_6f0909c0（面板根帧创建）：名表 0x6fbb9cfc → FUN_6f06aef0 定义查找 → 实例化续接 | 未匹配至第 8 项 (, '')；窗尾=mov esp, ebp
+  FDF 文本解析入口静态面（查库复引，不重证）：词法 DFA（E-0086）→ 语句/属性 token（E-0069 带名属性注册全表170 条：Width 0x1e0/Height 0x180→处理器 0x6f074010、TextAreaScrollBar 0x1cc→0x6f08d170、INHERITS 0x18a）→读侧分发器 FUN_6f0655a0（表 0x6fbb8a98，E-0053 事实⑨）→ 定义叶写站（TEXTAREA 族 FUN_6f08d0xx，e0325 增补三事实④ 位表）。执行台上机裁单沿留：FUN_6f0a01d0 全实例化链（FDF 文本→定义→INHERITS 分发入口FUN_6f07aae0→工厂→帧名注册表单例）需全套装载机器上机，本窗以静态全链转录交付；apply[24]/绑定趟/走查器/apply[13] 的执行台真字节已在增补四 I 节在档（三者全真＋Width 施加叶），INHERITS 委派链真字节同档（SCROLLBAR→SLIDER→CONTROL→SPRITE→FRAME→BASE 33 槽，E-0053/E-0054/E-0065）。
+
+## G. 语料（模板滚动条原文摘录）
+  [PASS] War3Patch.mpq sha256 对 E-0130 基线 | 873825f51ea7213e…
+  [PASS] War3xLocal.mpq sha256 对 E-0130 基线 | 973f32a69d4f4587…
+  [PASS] StandardTemplates.fdf＝War3xLocal.mpq explode 扇区 | explode
+  [PASS] StandardScrollBarTemplate 块在档
+  [PASS] 模板原文含 Width 0.0165,
+  [PASS] 模板原文含 SliderLayoutVertical,
+  [PASS] 模板原文含 ControlBackdrop "StandardScrollBarBackdrop"
+  [PASS] 模板原文含 ScrollBarIncButtonFrame "StandardScrollBarIncButton"
+  [PASS] 模板原文含 ScrollBarDecButtonFrame "StandardScrollBarDecButton"
+  [PASS] 模板原文含 SliderThumbButtonFrame "StandardThumbButton"
+  [PASS] 模板原文含 GlueScreen-Scrollbar-BackdropBackground.blp
+  [PASS] 模板原文含 GlueScreen-Scrollbar-BackdropBorder.blp
+  [PASS] 模板原文含 GlueScreen-Scrollbar-UpArrow.blp
+  [PASS] 模板原文含 GlueScreen-Scrollbar-DownArrow.blp
+  [PASS] 模板原文含 SinglePlayerSkirmish-ScrollBarKnob.blp
+  [PASS] 模板原文含 Width 0.015,
+  [PASS] 模板原文含 Width 0.01,
+  [PASS] 模板块本体无 INHERITS（被继承方；ChatScrollBar 空体继承之，e0325 事实⑥ 既档）
