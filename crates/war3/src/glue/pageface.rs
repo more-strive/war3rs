@@ -294,8 +294,8 @@ pub const PAGES: [PageFace; 16] = [
         runtime_faces: &[(
             "偏好注册表落盘（全量保存 FUN_6f029280）",
             FaceState::Pending {
-                blocker: "写链形状在档，实际 IO 产品实现沿留",
-                hole: "E-0005/E-0184（写侧哨兵 0x4f/0x50）；E-0204 注记（产品实现沿留）",
+                blocker: "写侧承载已落（OK 写集+尾广播→save_prefs/save_prefs_all→RegistryStore 双承载，E-0337 消费注记二；sink 契约面=prefs_runtime_e0036b 套件）；真注册表 I/O 运行期验证沿留",
+                hole: "E-0005/E-0184（写侧哨兵 0x4f/0x50）；E-0204（真机 I/O 未决①③＋FUN_6f027700 启动调度分发条件沿留）",
             },
         )],
     },
