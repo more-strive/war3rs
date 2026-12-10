@@ -21,12 +21,15 @@
 //! - 死亡音不在本表（E-0279 边界①：Peasant 死亡族零命中——走单位数据域）。
 //! - 事件音效标签不在本表：模型 EVTS 的 `SNDX` 码经 AnimLookups 表解析成 SoundLabel
 //!   （增补⑥⑦⑭；见子模块 [`animlookups`]），再由播放核按 SoundInfo 标签取名。
+//! - SPL/FPT 贴花音不在本表：贴花名注册表（`TSHashTable<CSplatKeys>`）经
+//!   `Splats\SplatData` 列映射承载（增补⑯②；见子模块 [`splatkeys`]）。
 
 use std::collections::BTreeMap;
 
 use crate::slk::parse_slk;
 
 pub mod animlookups;
+pub mod splatkeys;
 
 /// 文本旗标→位值全表（E-0283 事实①：18 项 {名, +4 位值} 对
 /// @0x6f98a138 stride 8，查表环 `FUN_6f32fbb0`+`Ordinal_509` token

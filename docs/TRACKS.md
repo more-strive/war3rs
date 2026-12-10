@@ -53,7 +53,7 @@
 | 菜单还原对拍台账 | `menu-parity-ledger.md` | R169（2026-12-10）：MENU-INPUT-W 纯消费写码窗（E-0325 增补六消费＝屏 11 ChatScrollBar runtime 实时输入接线 W1–W4 全落：相位→slot3/重复泵/滚轮屏级路由/陈旧注释更正；键盘到达链未证不接线；新套件 menu_input_scrollbar_e0325 4/4） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
 | 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R216（2026-12-10）：FHRES-W 纯消费注记窗（E-0313 增补 FHRES-EV 四契约消费＝E9c 病态输入/E12b 六 RNG 槽归属/E13b 条带提交体/E10b 44B 差报载荷；纯注释零行为改动） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
 | 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第58轮（2026-12-10）：SPLAT-STRIP-W 纯消费写码窗（E-0313 E13b×E13d 消费＝条带提交侧从缺席推进到提交骨架建模＋回调槽位/装配体两件，新套件 render_splat_strip_e0313 13/13） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
-| 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 15（2026-12-10） | TR-AUDIO（+E-0130 光标 skin 半条） | AUDIO-EV3＝第二站宿主链＋臂音频切片＋警报标签回溯＋FELLBACK 置位＋桶链第二节点＋勘误候选三条；余=E-0151 运行期面（只登记不领）＋e0279.md 增补沿留；AUDIO-EV4（轮 15，12-10）＝沿留四项清账（世界启动静音带/SM 控制台命令族/SplatKeys 宿主链/回调 A 移除旗链）＋E-0129②收口＋列映射勘正 |
+| 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 16（2026-12-10）：AUDIO-W4 纯消费写码窗（E-0279 增补⑯②×⑪ 消费＝SplatKeys 注册表+SplatData 列映射勘正+SPL/FPT 臂音频切片落码，新套件 audio_splatkeys_e0279 10/10） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
 资产纵深窗记录（非逐轮台账）：`w38-asset-partlight-20261119.md`、`w40-asset-depth-driver-20261120.md`（TR-ASSET 前沿依据）。
 
 ## 待核清单

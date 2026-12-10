@@ -150,3 +150,10 @@
 - 事故实录：T4 扩容真链（FUN_6f765b80 未 dump 体）在 unicorn 执行触发**三次整机卡死重启**——T4 降级为不触发扩容的同桶共链向量（5 名），扩容面带界沿留归桥；t9 回调非空三态同因（func 桩返回后 esi 毒值入返回址）降级静态承载（MDX [ctx+0xcc] 静态死支已钉），真机/用户配合面归 TR-HARNESS。
 - 登记：e0279.md 增补⑯①-④＋沿留节收口＋EVIDENCE E-0279 行增补 token（BLOBFILE）＋TRACKS 台账行/待取证行（BLOBFILE）＋台账轮 15 节＋e0129.md/e0297.md 收口注记＋任务记录 `.zcode/plans/audio-ev4-20261209.md`＋探针三件＋摘要。
 - 验证：探针 135/135（--write/--check 双跑同哈希 `f129e03f…`）；evidence_index_format 隔离树实跑读数见任务记录；全量未跑（多窗口令 2026-12-05）；零 REA job、零 War3.exe、零 crates/、零运行期探针、零视觉判读。
+### 轮 16：AUDIO-W4 纯消费写码窗（E-0279 增补⑯②×⑪ 消费；零 REA job）
+
+- 开窗：任务书 AUDIO-W4（开窗 HEAD 主目录多窗在途树；对账先行——War3.exe `487622df…`/Game.dll `e04d1716…` 哈希核过；台账末节核定=轮 15 未被落号，本窗认领轮 16）。任务书候选清单对账修正两条：①增补⑯③（位字消费站）已被 AUDIO-CAT-W 消费（audio::category::PREF_MASKS 单源在档），不重做；②「产品 image_splat.rs 已建模 SplatData/UberSplatData/SplatKeys 列偏移」前提不成立——产品仅 UberSplatData 列名寻址承载，无 SplatData/SplatKeys 建模也无偏移可改，「核对现有列偏移改码」修正为按勘正证据新增建模。
+- 落码：新 `crates/war3/src/soundinfo/splatkeys.rs`（常量族/fnv1/SplatKeysRegistry 行为面/SplatDataTable/splat_audio_label 臂切片；扩容重分布不建模＝FUN_6f765b80 未 dump 带界沿留、触发仅计 grow_requests）＋`soundinfo.rs` 注册＋`image_splat.rs` 勘正承载两常量＋doc（零行为变化）。
+- 缺席登记面：③SM 控制台命令族（产品无控制台命令域不造域）/①世界启动静音带（无宿主）/④回调 A 移除旗链（会话带宿主缺席）/四 dword 内容文件解析（E-0293 未决3 显式参数承载）；E-0151 维持只登记不领。
+- 验证：audio_splatkeys_e0279 10/10＋音频/soundinfo 同域九套件 64/0＋image_splat/fx_env 域六套件 96/0（render_splat_e0300 直跑两红=TEMP 根写拦截 2026-12-10 环境漂移面，TMP/TEMP 重定向子目录 16/16）＋cargo check -p war3 --features render --lib EXIT=0＋触及件 rustfmt 幂等＋行尾守恒；evidence_index_format 读数见任务记录；全量未跑（多窗口令 2026-12-05）。
+- 登记：e0279.md 消费注记五＋EVIDENCE E-0279 行开发列 token＋TRACKS 台账行轮 16＋tr-audio.md 前沿行＋本节＋任务记录 `.zcode/plans/audio-w4-20261210.md`；零 War3.exe 启动/attach、零运行期探针、零视觉判读。

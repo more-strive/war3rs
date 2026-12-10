@@ -37,6 +37,13 @@ pub const UBERSPLAT_DT_GATE: f32 = 0.003_906_25;
 /// E8 贴花 dt→tick 系数（`[0x6f994ed0] = 0x43800000 = 256.0f`；与 E5 `trunc(v*256)` 同式）。
 pub const UBERSPLAT_TICK_SCALE: f32 = 256.0;
 
+/// UberSplatData 装载记录 Sound 列槽（`FUN_6f766f90` 列映射，E-0279 增补⑯②勘正：
+/// **单槽非双槽**——勘正增补⑪「Sound→0x54/0x58 双槽」读法＝列映射体 edx→call→store
+/// 错位一格的解析伪影）。
+pub const UBER_RECORD_SOUND_SLOT: u32 = 0x58;
+/// UberSplatData 装载记录 EndA 列槽（`0x54`；同上勘正——0x54=EndA 列槽）。
+pub const UBER_RECORD_ENDA_SLOT: u32 = 0x54;
+
 /// 图像记录（`0xa0` B，`FUN_6f70d8e0`）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ImageRecord {
@@ -89,6 +96,8 @@ pub struct UberSplatDataRow {
     pub start_color: u32,
     pub middle_color: u32,
     pub end_color: u32,
+    /// Sound 列原文格（E-0279 增补⑯②语料勘正：真档 53 行 {NULL 52, INIT 1}——
+    /// INIT 行 Sound=INIT 自名，勘正增补⑪「全 NULL」；槽位见 [`UBER_RECORD_SOUND_SLOT`]）。
     pub sound: String,
 }
 
