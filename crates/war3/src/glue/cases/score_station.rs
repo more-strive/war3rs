@@ -1,0 +1,946 @@
+//! SS 建站方定谳面（E-0294 增补 FONT-EV2 消费，2026-12-10 FONT-W2 写码窗）。
+//!
+//! ① 一句话定位：CScoreScreen 站记录（0x6cB 带）由建站方主体 `FUN_6f2c2790`
+//!    从全局玩家槽逐站全字段填充；行/列文本帧由 `FUN_6f2e7b70` 装配、站文本
+//!    帧由 `FUN_6f2e67f0` 惰性建帧并**尾无条件回写站记录 +0x14..+0x28**。
+//!    本模块只落数据面（布局/资格门/采集源链/门控读/魔数运算/尾序常量），
+//!    装配宿主不建模（见 ④）。
+//! ② 证据锚：E-0294 增补「2026-12-10 FONT-EV2」（`docs/evidence/e0294.md`
+//!    增补节）＋摘要 `evidence/summaries/e0294-station-builder.txt`（断言
+//!    243/243，双跑同 sha256 `94c3d26dced7855b…88c4b`）＋探针
+//!    `evidence/parsers/probe_e0294_station_builder.py`（零桥 capstone）。
+//!    体族：FUN_6f2c2790（建站方主体 1115B）／FUN_6f2e7b70（行/列文本帧装配
+//!    体 777B）／FUN_6f2e67f0（站文本帧惰性建帧体 2016B）／FUN_6f2c1740
+//!    （站取器——[`super::replay_saved_score::SS_STATION_ACCESSOR_FN`] 单源）。
+//! ③ 机械转录说明：布局表/写穿站表/门矩阵逐行摘自摘要钉值站址；资格门、
+//!    六字段门控读、÷ 魔数与加权积为体级行为模型（显式输入，不推运行期）。
+//!    本窗机械对拍（`.local/font-w2/check_station_layout.py`，一次性不入仓，
+//!    零 REA 零进程）：四列值数组写穿元素偏移逐站复核＋`mul [ebp-0x11c]`+
+//!    `shr edx,3` 全指令流反汇编——判定为**无符号 ÷10**（x=120→12、240→24、
+//!    1200→120；证据标签「÷12」列勘正候选，见 [`SS_TAB2_DIV_MAGIC_BITS`]）。
+//! ④ 显式未决/UNPROVEN 边界：站带基 `[this+0x1a4]` 与宿主表指针（+0x1b0/
+//!    +0x200/+0x20c/+0x230/+0x23c/+0x248）的分配方＝CScoreScreen ctor 未定位
+//!    （FONT-EV2 负结论带界沿留）——**装配宿主不可建模**；FUN_6f24xxxx 采集
+//!    器族业务语义归对局线（只登记地址）；站记录 +0x5c 元素 [0] 写方不在
+//!    建站方本体（沿留）；站记录 +0x30 名串容量未逐体。
+
+use super::replay_saved_score::{
+    FN_SS_COLUMN_SORT, FN_SS_SET_NUMBER, FN_SS_TAB_SWITCH, FN_SS_TOURNAMENT_COL_SRC,
+    SS_NORMAL_CONFIG_KEY_VA, SS_PLAYER_ROW_LIMIT, SS_STATION_ACCESSOR_FN,
+    SS_STATION_COLOR_GATE_OFF, SS_STATION_COL_VALUES_OFF, SS_STATION_DESC_ID_OFF,
+    SS_STATION_FRAMES_OFF, SS_STATION_INDEX_OFF, SS_STATION_RECORD_STRIDE,
+    SS_STATION_TAB1_VALUES_OFF, SS_STATION_TAB3_VALUES_OFF, SS_STATION_TABLE_OFF,
+    SS_TAB_FILL_BODIES_ARE_CONSUMERS,
+};
+use crate::audio::chain::SCREEN_MUSIC_LOOKUP;
+use crate::fdf::slot55::tables::SCORE_SCREEN_TABLE;
+use crate::font::chain::SET_FONT_FN;
+use crate::font::face_load::{HFACE_POOL_ALLOC_THUNK_FN, VERSIONED_NAME_RESOLVER_FN};
+use crate::font::screen_root_chain::CTEXTFRAME_CREATE_FN;
+use crate::font::statecolor::{SS_FONTCOLOR_TABLE_ADDR, SS_FONTCOLOR_ZERO_A};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 一、建站方定谳（E-0294 增补 FONT-EV2 面④；候选 A/B 沿留清单就此收口）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 建站方主体（`FUN_6f2c2790`，体 `[0x6f2c2790,0x6f2c2beb)` 1115B，尾裸 ret
+/// ＝this 独参）：DAT_6fbe4238 全局上下文 → Loop1 资格门预编号 →
+/// [`SS_FRAME_ASSEMBLY_FN`] 行/列文本帧装配 → Loop2 逐合格玩家填站记录全字段
+/// → 尾四子建器＋站文本帧＋名帧 → 循环后列排序＋tab 派发＋音效＋游戏类型串。
+///
+/// 取代 FONT-W 的 [`SS_STATION_BUILDER_CANDIDATES`] 沿留清单（候选 A/B 逐体
+/// 闭合＝FONT-EV2 定谳；该常量已从 `replay_saved_score` 移除）。
+pub const SS_STATION_BUILDER_FN: u32 = 0x6f2c_2790;
+
+/// 建站方主体体长（1115B）。
+pub const SS_STATION_BUILDER_BODY_SPAN: u32 = 1115;
+
+/// 建站方唯一 E8 caller 站（0x6f2bf5da∈宿主 [`SS_STATION_BUILDER_HOST_FN`]）。
+pub const SS_STATION_BUILDER_CALLER_SITE: u32 = 0x6f2b_f5da;
+
+/// 建站方宿主＝CScoreScreen 槽55 体（`FUN_6f2bed30`，2439B）——与
+/// `fdf::slot55::tables::SCORE_SCREEN_TABLE`（slot55_va 同址）跨表 const join
+/// （E-0166 事实③ 同体）。**宿主单源在 fdf 域**，此处不重登记地址，仅以
+/// [`SS_STATION_BUILDER_HOST_SLOT55_JOIN`] 承载等值断言。
+pub const SS_STATION_BUILDER_HOST_SLOT55_JOIN: bool = SCORE_SCREEN_TABLE.slot55_va == 0x6f2b_ed30;
+
+/// DAT_6fbe4238 全局上下文读站（@0x6f2c27a3；与 tab0 锦标赛旗宿主同址——
+/// `replay_saved_score::SS_TOURNAMENT_FLAG_HOST_ADDR` 单源）。
+pub const SS_BUILDER_GLOBAL_CTX_SITE: u32 = 0x6f2c_27a3;
+
+/// 候选 B 撤销负结论（E-0294 增补 FONT-EV2 面①②）：`0x6f2b7160`＝
+/// `test eax,eax`（85 c0 @0x6f2b715f）的第 2 字节（指令内部，非指令边界）——
+/// FONT-EV 站普查 CC 锚界在此误切；真宿主 [`FN_GAMECREATE_WIDGET_BIND_FN`]
+/// ＝**游戏创建屏控件按名绑定初始化体，与 CScoreScreen 站带无关**。
+pub const SS_STATION_BUILDER_CANDIDATE_B_REVOKED: bool = true;
+
+/// 真宿主（候选 B 地址 0x6f2b7160 所属体）：`FUN_6f2b7180`，体
+/// `[0x6f2b7180,0x6f2b740c)` 652B，序言 `56 8b f1`（非 `55 8b ec` 形——CC 锚
+/// 普查漏检根因），零 E8 caller 零 .text dword 引用＝虚表/函数指针可达。
+pub const FN_GAMECREATE_WIDGET_BIND_FN: u32 = 0x6f2b_7180;
+
+/// 真宿主体长（652B）。
+pub const FN_GAMECREATE_WIDGET_BIND_SPAN: u32 = 652;
+
+/// 真宿主按名查次数（FUN_6f09ef40 ×15：8 Label→[esi+0x168..0x180]＋
+/// 7 CheckBox/Menu→[esi+0x184..0x19c]）。
+pub const GAMECREATE_BIND_BY_NAME_QUERIES: usize = 15;
+
+/// CC 填充带锚（`[0x6f2b717c,0x6f2b7180)`——候选 B 地址 0x6f2b7160 在填充带
+/// 之前＝体中点，非函数尾）。
+pub const GAMECREATE_CC_PAD_START: u32 = 0x6f2b_717c;
+
+/// 方法论注（e0294.md 增补尾）：CC 锚回溯会被指令内部 0xCC 字节（如
+/// `c7 45 cc` disp8）与打包无 CC 函数界误导——宿主归因用「最近 `55 8B EC`
+/// 序言＋线性解码覆盖」规则。
+pub const SS_HOST_ATTRIBUTION_RULE_PROLOGUE: [u8; 3] = [0x55, 0x8b, 0xec];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 二、Loop1 资格门预编号（面④）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 全局玩家槽获取体（`FUN_6f1c3330`，ecx=DAT_6fbe4238；与 tab0 锦标赛列值源
+/// 第一跳同体——`replay_saved_score::FN_SS_TOURNAMENT_COL_SRC` 单源 join）。
+pub const FN_SS_GLOBAL_SLOT_GET: u32 = FN_SS_TOURNAMENT_COL_SRC;
+
+/// 资格门三域站址（Loop1 @0x6f2c27cd/0x6f2c27d6/0x6f2c27df）。
+pub const SS_QUAL_GATE_SITES: [u32; 3] = [0x6f2c_27cd, 0x6f2c_27d6, 0x6f2c_27df];
+
+/// 资格门域偏移族（全局玩家槽记录）：`+0x31c` 资格旗／`+0x270`／`+0x268`
+/// （==3 支）；Loop2 源域 `+0x260`／`+0x30`（字节）／`+0x264`／`+0x278`；
+/// 色源谓词对象 `+0x40`。
+pub const SS_SRC_SLOT_FIELD_QUERY_OFF: u32 = 0x31c;
+pub const SS_SRC_SLOT_FIELD_270_OFF: u32 = 0x270;
+pub const SS_SRC_SLOT_FIELD_268_OFF: u32 = 0x268;
+pub const SS_SRC_SLOT_FIELD_260_OFF: u32 = 0x260;
+pub const SS_SRC_SLOT_FIELD_30_BYTE_OFF: u32 = 0x30;
+pub const SS_SRC_SLOT_FIELD_264_OFF: u32 = 0x264;
+pub const SS_SRC_SLOT_FIELD_278_OFF: u32 = 0x278;
+pub const SS_SRC_SLOT_FIELD_COLOR_OFF: u32 = 0x40;
+
+/// 站数上界（`cmp edi,0xc` @0x6f2c27fa；与 E-0194 事实③
+/// `SS_PLAYER_ROW_LIMIT`=12 同值）。
+pub const SS_STATION_COUNT_CAP_JOIN: u32 = SS_PLAYER_ROW_LIMIT;
+
+/// Loop1 站记录 +0 预编号写站（@0x6f2c27f0 `mov [eax]`）。
+pub const SS_PRENUMBER_WRITE_SITE: u32 = 0x6f2c_27f0;
+
+/// 行/列文本帧装配调用站（`FUN_6f2e7b70(this,count)` @0x6f2c2802——Loop1 与
+/// Loop2 之间）。
+pub const SS_FRAME_ASSEMBLY_CALL_SITE: u32 = 0x6f2c_2802;
+
+/// Loop2 站取器站（@0x6f2c2863）＋站记录 +0 站序号重写站（@0x6f2c286c）。
+pub const SS_LOOP2_ACCESSOR_SITE: u32 = 0x6f2c_2863;
+pub const SS_LOOP2_INDEX_WRITE_SITE: u32 = 0x6f2c_286c;
+
+/// Loop2 源域读站四枚（+4←[slot+0x260] @0x6f2c2874／byte[slot+0x30]
+/// @0x6f2c2877→+8 @0x6f2c287b／+0xc←[slot+0x264] @0x6f2c2884／
+/// +0x10←[slot+0x278] @0x6f2c288f）。
+pub const SS_LOOP2_SRC_READ_SITES: [u32; 5] = [
+    0x6f2c_2874, // +4 ← [slot+0x260]
+    0x6f2c_2877, // byte [slot+0x30]
+    0x6f2c_287b, // +8 ← 该字节
+    0x6f2c_2884, // +0xc ← [slot+0x264]
+    0x6f2c_288f, // +0x10 ← [slot+0x278]
+];
+
+/// 资格门（Loop1 逐槽）：`[slot+0x31c] != 0 ∧ ([slot+0x270] != 0 ∨
+/// [slot+0x268] == 3)`——体序：先判 0x31c，再 0x270∨0x268==3。
+///
+/// 显式输入（三域值），不推运行期槽对象；域语义未定名（全局玩家槽记录布局
+/// 归对局线）。
+pub fn ss_station_slot_qualified(f31c: u32, f270: u32, f268: u32) -> bool {
+    f31c != 0 && (f270 != 0 || f268 == 3)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 三、站记录全字段布局（0x6cB 带——未决③ 就此闭合）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 站记录域条目（布局表行）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SsStationField {
+    /// 站记录内偏移。
+    pub off: u32,
+    /// 域名（转录面；FUN_6f24xxxx 采集器业务名归对局线，此处保持地址级名）。
+    pub name: &'static str,
+    /// 域形态（字面转录）。
+    pub kind: &'static str,
+    /// 值源（摘要钉值站址/函数转录）。
+    pub source: &'static str,
+}
+
+/// 站记录 0x6cB 全字段布局（E-0294 增补 FONT-EV2 面④ 逐域转录；取代 FONT-W
+/// 「全字段布局未取」限制——消费面四域旧注记见
+/// `replay_saved_score::SS_STATION_DESC_ID_OFF` 等勘正注）。
+pub const SS_STATION_RECORD_LAYOUT: [SsStationField; 17] = [
+    SsStationField {
+        off: 0x0,
+        name: "描述符 id／站序号",
+        kind: "u32",
+        source: "Loop1 预编号 @0x6f2c27f0＋Loop2 重写 @0x6f2c286c（同值双写）",
+    },
+    SsStationField {
+        off: 0x4,
+        name: "槽域 0x260",
+        kind: "u32",
+        source: "[slot+0x260] @0x6f2c2874",
+    },
+    SsStationField {
+        off: 0x8,
+        name: "槽域 0x30 字节",
+        kind: "u8→u32",
+        source: "movzx byte [slot+0x30] @0x6f2c2877→+8 @0x6f2c287b",
+    },
+    SsStationField {
+        off: 0xc,
+        name: "槽域 0x264",
+        kind: "u32",
+        source: "[slot+0x264] @0x6f2c2884",
+    },
+    SsStationField {
+        off: 0x10,
+        name: "序号（==-1 隐藏）",
+        kind: "u32",
+        source: "[slot+0x278] @0x6f2c288f；显隐消费语义 e0294② 站体",
+    },
+    SsStationField {
+        off: 0x14,
+        name: "六字段[0]",
+        kind: "u32",
+        source: "FUN_6f247c00 出参表 [0]（计数≠0 门）",
+    },
+    SsStationField {
+        off: 0x18,
+        name: "六字段[1]",
+        kind: "u32",
+        source: "出参表 [1]（计数≠0 门）",
+    },
+    SsStationField {
+        off: 0x1c,
+        name: "六字段[2]",
+        kind: "u32",
+        source: "出参表 [2]（计数>1 门）",
+    },
+    SsStationField {
+        off: 0x20,
+        name: "六字段[3]",
+        kind: "u32",
+        source: "出参表 [3]（计数>1 门）",
+    },
+    SsStationField {
+        off: 0x24,
+        name: "六字段[6]",
+        kind: "u32",
+        source: "出参表 [6]（计数>2 门）",
+    },
+    SsStationField {
+        off: 0x28,
+        name: "六字段[7]",
+        kind: "u32",
+        source: "出参表 [7]（计数>2 门）",
+    },
+    SsStationField {
+        off: 0x2c,
+        name: "色门",
+        kind: "u32",
+        source: "sete(FUN_6f039860(slot+0x40)==0) @0x6f2c28ae-b1",
+    },
+    SsStationField {
+        off: 0x30,
+        name: "名串",
+        kind: "char[]",
+        source: "FUN_6f24a890→FUN_6f051310 拷入 @0x6f2c2892-9b（容量未逐体沿留）",
+    },
+    SsStationField {
+        off: 0x44,
+        name: "Overview 数值列",
+        kind: "int[4] 经已备指针",
+        source: "三采集+求和列（分配方沿留）",
+    },
+    SsStationField {
+        off: 0x50,
+        name: "tab1 数值列",
+        kind: "int[5] 经已备指针",
+        source: "顺序五采集（分配方沿留）",
+    },
+    SsStationField {
+        off: 0x5c,
+        name: "tab2 列值指针",
+        kind: "ptr→int[5]",
+        source: "建站方只写 [1..5]；[0] 写方不在本体（沿留）",
+    },
+    SsStationField {
+        off: 0x68,
+        name: "tab3 数值列",
+        kind: "int[6] 经已备指针",
+        source: "六列含两和列＋float 截断（分配方沿留）",
+    },
+];
+
+/// 站取器 caller 全谱宿主数（面⑥：29 站→22 宿主机械清单，见文末表）。
+pub const SS_ACCESSOR_HOST_COUNT: usize = 22;
+/// 站取器 E8 站总数（面⑥）。
+pub const SS_ACCESSOR_SITE_COUNT: usize = 29;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 三·补：跨表单源 join（§2.6 单源原则——另一表已有正身时以 const join 叠
+// 语义，不复制地址；测试闭包钉死）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 站记录域偏移单源 join（FONT-W 消费面九枚——replay_saved_score 原登记
+/// 不动，本表全谱布局承重）。
+pub const SS_DOMAIN_JOIN_OFFSETS: bool = SS_STATION_TABLE_OFF == 0x1a4
+    && SS_STATION_RECORD_STRIDE == 0x6c
+    && SS_STATION_DESC_ID_OFF == 0x0
+    && SS_STATION_INDEX_OFF == 0x10
+    && SS_STATION_COLOR_GATE_OFF == 0x2c
+    && SS_STATION_FRAMES_OFF == 0x5c
+    && SS_STATION_COL_VALUES_OFF == 0x44
+    && SS_STATION_TAB1_VALUES_OFF == 0x50
+    && SS_STATION_TAB3_VALUES_OFF == 0x68;
+
+/// SS 域四体单源 join（站取器/列排序/tab 派发/SetNumber——
+/// replay_saved_score 原登记）。
+pub const SS_DOMAIN_JOIN_FNS: bool = SS_STATION_ACCESSOR_FN == 0x6f2c_1740
+    && FN_SS_COLUMN_SORT == 0x6f2e_cd30
+    && FN_SS_TAB_SWITCH == 0x6f2e_7ed0
+    && FN_SS_SET_NUMBER == 0x6f0a_a0e0;
+
+/// 'ScoreScreenNormal' config 键 VA 单源 join。
+pub const SS_NORMAL_CONFIG_KEY_VA_JOIN: bool = SS_NORMAL_CONFIG_KEY_VA == 0x6f98_5de4;
+
+/// tab 填充体负结论单源 join（建站方不在三体——FONT-EV 面④-b）。
+pub const SS_TAB_FILL_CONSUMER_JOIN: bool = SS_TAB_FILL_BODIES_ARE_CONSUMERS;
+
+/// 容器分配核单源 join（`font::face_load::HFACE_POOL_ALLOC_THUNK_FN` 同体）。
+pub const SS_CONTAINER_ALLOC_JOIN: bool = HFACE_POOL_ALLOC_THUNK_FN == 0x6f12_0628;
+
+/// 版本化名解析体单源 join（`font::face_load::VERSIONED_NAME_RESOLVER_FN`
+/// 同体）。
+pub const SS_FONT_NAME_RESOLVE_JOIN: bool = VERSIONED_NAME_RESOLVER_FN == 0x6f32_4ad0;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 四、Loop2 四列值数组采集链与写穿站表（面④；**全经已备指针逐元素写**——
+//     [station+0x44/0x50/0x5c/0x68] LOAD 后写穿；指针分配方沿留）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Overview 数值列（+0x44 int[4]）采集体族（arr[3]=前三和——站内
+/// `[ecx+8]+[ecx+4]+[ecx]` 加链 @0x6f2c28ec-ef）。FUN_6f248bb0 结果另缓存
+/// [ebp-0x11c]（@0x6f2c28c0），÷ 魔数与加权积同源。
+pub const SS_COL4_COLLECTORS: [u32; 3] = [0x6f24_d680, 0x6f24_8bb0, 0x6f24_c0d0];
+
+/// tab1 数值列（+0x50 int[5]）顺序五采集体族。
+pub const SS_TAB1_COLLECTORS: [u32; 5] = [
+    0x6f24_d6a0,
+    0x6f24_d690,
+    0x6f24_d570,
+    0x6f24_d560,
+    0x6f24_8e80,
+];
+
+/// tab2 列值指针（+0x5c）元素 [1..3] 采集体族（[4]/[5] 为派生二写，见
+/// [`SS_COL_ARRAY_WRITES`]）。
+pub const SS_TAB2_COLLECTORS_1_3: [u32; 3] = [0x6f24_8ba0, 0x6f24_9340, 0x6f24_a520];
+
+/// tab3 数值列（+0x68 int[6]）单元素源条目（和列/截断列标 kind）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SsTab3ColSource {
+    /// 元素下标。
+    pub elem: usize,
+    /// 形态：「采集」单源／「和列」双源相加／「float 截断」经 FUN_6f7712e0。
+    pub kind: &'static str,
+    /// 源体族（按体序）。
+    pub fns: &'static [u32],
+}
+
+/// tab3 列源全表（列 2↔索引 5 置换消费侧对合——
+/// `replay_saved_score::ss_tab3_col_source_index` 单源）。
+pub const SS_TAB3_COL_SOURCES: [SsTab3ColSource; 6] = [
+    SsTab3ColSource {
+        elem: 0,
+        kind: "采集",
+        fns: &[0x6f24_8760],
+    },
+    SsTab3ColSource {
+        elem: 1,
+        kind: "采集",
+        fns: &[0x6f24_a440],
+    },
+    SsTab3ColSource {
+        elem: 2,
+        kind: "和列",
+        fns: &[0x6f24_87a0, 0x6f24_a4a0],
+    },
+    SsTab3ColSource {
+        elem: 3,
+        kind: "float 截断",
+        fns: &[0x6f24_d590, 0x6f77_12e0],
+    },
+    SsTab3ColSource {
+        elem: 4,
+        kind: "采集",
+        fns: &[0x6f24_8740],
+    },
+    SsTab3ColSource {
+        elem: 5,
+        kind: "和列（列 2 显示源）",
+        fns: &[0x6f24_87b0, 0x6f24_a4b0],
+    },
+];
+
+/// 一行列值写穿站（写站 VA＋写穿元素偏移）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SsColArrayWrite {
+    /// 站记录数组域（+0x44/+0x50/+0x5c/+0x68）。
+    pub arr_off: u32,
+    /// 元素下标（+0x5c 无 0 行——建站方只写 [1..5]）。
+    pub elem: usize,
+    /// 写穿元素字节偏移（指针基址＋elem*4）。
+    pub elem_off: u32,
+    /// 写站 VA（`mov [reg+elem_off],…`）。
+    pub site: u32,
+    /// 值源转录。
+    pub src: &'static str,
+}
+
+/// 四列值数组写穿站全表（20 行＝4+5+5+6；行序=体序——+0x68 段 elem5 先于
+/// elem3/4 落写，机械转录如实保序）。
+pub const SS_COL_ARRAY_WRITES: [SsColArrayWrite; 20] = [
+    SsColArrayWrite {
+        arr_off: 0x44,
+        elem: 0,
+        elem_off: 0x00,
+        site: 0x6f2c_28cb,
+        src: "FUN_6f24d680",
+    },
+    SsColArrayWrite {
+        arr_off: 0x44,
+        elem: 1,
+        elem_off: 0x04,
+        site: 0x6f2c_28d6,
+        src: "FUN_6f248bb0（[ebp-0x11c] 缓存）",
+    },
+    SsColArrayWrite {
+        arr_off: 0x44,
+        elem: 2,
+        elem_off: 0x08,
+        site: 0x6f2c_28e3,
+        src: "FUN_6f24c0d0",
+    },
+    SsColArrayWrite {
+        arr_off: 0x44,
+        elem: 3,
+        elem_off: 0x0c,
+        site: 0x6f2c_28f1,
+        src: "arr[0]+arr[1]+arr[2] 求和列",
+    },
+    SsColArrayWrite {
+        arr_off: 0x50,
+        elem: 0,
+        elem_off: 0x00,
+        site: 0x6f2c_28fe,
+        src: "FUN_6f24d6a0",
+    },
+    SsColArrayWrite {
+        arr_off: 0x50,
+        elem: 1,
+        elem_off: 0x04,
+        site: 0x6f2c_290a,
+        src: "FUN_6f24d690",
+    },
+    SsColArrayWrite {
+        arr_off: 0x50,
+        elem: 2,
+        elem_off: 0x08,
+        site: 0x6f2c_2917,
+        src: "FUN_6f24d570",
+    },
+    SsColArrayWrite {
+        arr_off: 0x50,
+        elem: 3,
+        elem_off: 0x0c,
+        site: 0x6f2c_2924,
+        src: "FUN_6f24d560",
+    },
+    SsColArrayWrite {
+        arr_off: 0x50,
+        elem: 4,
+        elem_off: 0x10,
+        site: 0x6f2c_2933,
+        src: "FUN_6f248e80",
+    },
+    SsColArrayWrite {
+        arr_off: 0x5c,
+        elem: 1,
+        elem_off: 0x04,
+        site: 0x6f2c_29b3,
+        src: "FUN_6f248ba0",
+    },
+    SsColArrayWrite {
+        arr_off: 0x5c,
+        elem: 2,
+        elem_off: 0x08,
+        site: 0x6f2c_29c0,
+        src: "FUN_6f249340",
+    },
+    SsColArrayWrite {
+        arr_off: 0x5c,
+        elem: 3,
+        elem_off: 0x0c,
+        site: 0x6f2c_29cd,
+        src: "FUN_6f24a520",
+    },
+    SsColArrayWrite {
+        arr_off: 0x5c,
+        elem: 4,
+        elem_off: 0x10,
+        site: 0x6f2c_29e1,
+        src: "FUN_6f248bb0 结果×魔数高位 shr3（÷10 机械语义；÷12 标签勘正候选）",
+    },
+    SsColArrayWrite {
+        arr_off: 0x5c,
+        elem: 5,
+        elem_off: 0x14,
+        site: 0x6f2c_29f7,
+        src: "(站+0x18+站+0x20+站+0x28)×FUN_6f248bb0 结果（imul）",
+    },
+    SsColArrayWrite {
+        arr_off: 0x68,
+        elem: 0,
+        elem_off: 0x00,
+        site: 0x6f2c_2a04,
+        src: "FUN_6f248760",
+    },
+    SsColArrayWrite {
+        arr_off: 0x68,
+        elem: 1,
+        elem_off: 0x04,
+        site: 0x6f2c_2a16,
+        src: "FUN_6f24a440",
+    },
+    SsColArrayWrite {
+        arr_off: 0x68,
+        elem: 2,
+        elem_off: 0x08,
+        site: 0x6f2c_2a36,
+        src: "FUN_6f2487a0+FUN_6f24a4a0 和列",
+    },
+    SsColArrayWrite {
+        arr_off: 0x68,
+        elem: 5,
+        elem_off: 0x14,
+        site: 0x6f2c_2a5c,
+        src: "FUN_6f2487b0+FUN_6f24a4b0 和列（列 2 显示源）",
+    },
+    SsColArrayWrite {
+        arr_off: 0x68,
+        elem: 3,
+        elem_off: 0x0c,
+        site: 0x6f2c_2a71,
+        src: "FUN_6f24d590 float→FUN_6f7712e0 截断",
+    },
+    SsColArrayWrite {
+        arr_off: 0x68,
+        elem: 4,
+        elem_off: 0x10,
+        site: 0x6f2c_2a8a,
+        src: "FUN_6f248740",
+    },
+];
+
+/// +0x5c 首个 LOAD 站（`mov esi,[ebx+0x5c]` @0x6f2c29a6；后续 LOAD
+/// 0x6f2c29b8/29c5/29db/29f4——五写各 LOAD 一次）。
+pub const SS_TAB2_PTR_LOAD_SITE: u32 = 0x6f2c_29a6;
+
+/// 六字段出参对象获取体（`FUN_6f247c00`；出参 `[edx+4]`=计数／`[edx+8]`=表）。
+pub const FN_SS_TAGGED_STATS_SOURCE: u32 = 0x6f24_7c00;
+/// 出参计数域偏移（`[edx+4]`）。
+pub const SS_TAGGED_OUT_COUNT_OFF: u32 = 0x4;
+/// 出参表域偏移（`[edx+8]`）。
+pub const SS_TAGGED_OUT_TABLE_OFF: u32 = 0x8;
+
+/// 六字段门控读源（带计数出参对象）。
+///
+/// 计数为无符号域（门比较 `test/jbe` 全无符号语义）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SsSlotTaggedStats {
+    /// 出参 `[edx+4]` 计数。
+    pub count: u32,
+    /// 出参 `[edx+8]` 表（门读下标至 [7]）。
+    pub table: [i32; 8],
+}
+
+/// 六字段门控读（面④ 体序转录）：`+0x14←[0]`／`+0x18←[1]`（计数≠0 门），
+/// `+0x1c←[2]`／`+0x20←[3]`（计数>1 门），`+0x24←[6]`／`+0x28←[7]`
+/// （计数>2 门）；门失败路 `xor eax,eax`→0。返回按域序
+/// [+0x14,+0x18,+0x1c,+0x20,+0x24,+0x28]。
+///
+/// 门站（体级）：[0]/[1] `test esi,esi; je` @0x6f2c2942/2950；[2]/[3]
+/// `cmp esi,1; jbe` @0x6f2c2961/2973；[6]/[7] `cmp esi,2; jbe`
+/// @0x6f2c2985/2997（本窗机械对拍复核）。
+pub fn ss_station_gated_six(s: &SsSlotTaggedStats) -> [i32; 6] {
+    let c = s.count;
+    let t = &s.table;
+    let r = |idx: usize, gate: bool| if gate { t[idx] } else { 0 };
+    [
+        r(0, c != 0),
+        r(1, c != 0),
+        r(2, c > 1),
+        r(3, c > 1),
+        r(6, c > 2),
+        r(7, c > 2),
+    ]
+}
+
+/// ÷ 魔数位型（`mov eax,0xcccccccd` @0x6f2c29d0＝b8 cd cc cc cc）。
+///
+/// **勘正候选（本窗机械对拍）**：证据标签「÷12」（e0294.md 增补/摘要面④）；
+/// 字节序 `mul dword ptr [ebp-0x11c]`（@0x6f2c29d5，无符号 mul，操作数=
+/// FUN_6f248bb0 结果缓存）＋`shr edx,3`（@0x6f2c29de）＝**无符号 ÷10**
+/// （x=120→12、240→24、1200→120；x=24 两读同值不判别；÷12 的 2^35 魔数应
+/// 为 0xaaaaaaab）。建模按字节序为准；÷12 标签归 E-0294 归属窗复核（本窗
+/// 零 evidence/ 触碰，不改档）。
+pub const SS_TAB2_DIV_MAGIC_BITS: u32 = 0xcccc_cccd;
+
+/// 高位右移位数（`shr edx,3`）。
+pub const SS_TAB2_DIV_MAGIC_SHIFT: u32 = 3;
+
+/// 魔数除法机器语义：`(0xcccccccd × x)` 高 32 位再右移 3（无符号 mul+shr
+/// 位级转录）。
+pub fn ss_station_div_magic(x: u32) -> u32 {
+    let hi = (((SS_TAB2_DIV_MAGIC_BITS as u64) * (x as u64)) >> 32) as u32;
+    hi >> SS_TAB2_DIV_MAGIC_SHIFT
+}
+
+/// 加权积（+0x5c[5]）：`(站+0x18 + 站+0x20 + 站+0x28) × FUN_6f248bb0 结果`——
+/// 站内三域加链 @0x6f2c29e4-ea＋`imul ecx,[ebp-0x11c]` @0x6f2c29ed（有符号
+/// imul；环绕语义 wrapping）。
+pub fn ss_station_weighted_total(f18: i32, f20: i32, f28: i32, base: i32) -> i32 {
+    f18.wrapping_add(f20).wrapping_add(f28).wrapping_mul(base)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 五、尾段：四子建器＋站文本帧七参＋名帧＋循环后派发（面④）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 四子建器表（(体 VA, 值源域偏移)：FUN_6f2e4de0(this,idx,[+0x2c]) /
+/// FUN_6f2e8ee0([+4]) / FUN_6f2e9d40([+0x10]) / FUN_6f2e5240([+0xc])）。
+pub const SS_SUB_BUILDER_FNS: [(u32, u32); 4] = [
+    (0x6f2e_4de0, 0x2c),
+    (0x6f2e_8ee0, 0x4),
+    (0x6f2e_9d40, 0x10),
+    (0x6f2e_5240, 0xc),
+];
+
+/// 站文本帧七参压栈站（stdcall 右→左：第 7 参←+0x24 @0x6f2c2abd 起六站；
+/// 第 1 栈参=站 idx 在前段压入——七栈参与 `ret 0x1c` 对合）。
+pub const SS_TEXTFRAME_PUSH_SITES: [(u32, u32); 6] = [
+    (0x6f2c_2abd, 0x24),
+    (0x6f2c_2ac0, 0x28),
+    (0x6f2c_2ac3, 0x1c),
+    (0x6f2c_2ac6, 0x20),
+    (0x6f2c_2acb, 0x14),
+    (0x6f2c_2ace, 0x18),
+];
+
+/// 名帧子建器体（`FUN_6f2e7b20(this,名)` @0x6f2c2ae3——FUN_6f050d00 取名后）。
+pub const SS_NAME_FRAME_BUILDER_FN: u32 = 0x6f2e_7b20;
+
+/// 循环后列排序调用（`FUN_6f2ecd30(this,3,0)` @0x6f2c2b44——体单源
+/// `replay_saved_score::FN_SS_COLUMN_SORT`）。
+pub const SS_POST_COLUMN_SORT_CALL: (u32, u32, u32) = (0x6f2c_2b44, 3, 0);
+
+/// 循环后 tab 派发调用（`FUN_6f2e7ed0(this,0)` @0x6f2c2b4d——体单源
+/// `replay_saved_score::FN_SS_TAB_SWITCH`）。
+pub const SS_POST_TAB_DISPATCH_CALL: (u32, u32) = (0x6f2c_2b4d, 0);
+
+/// 音效调用（`FUN_6f33b540` @0x6f2c2b6b，索引表 `[ecx*4+0x6fb68fe8]`——体
+/// 单源 `audio::chain::SCREEN_MUSIC_LOOKUP` join）。
+pub const SS_POST_SOUND_SITE: u32 = 0x6f2c_2b6b;
+/// 音效索引表基址（0x6fb68fe8）。
+pub const SS_SOUND_INDEX_TABLE_ADDR: u32 = 0x6fb6_8fe8;
+/// 音效体 join 等值断言（不重登记）。
+pub const SS_POST_SOUND_FN_JOIN: bool = SCREEN_MUSIC_LOOKUP == 0x6f33_b540;
+
+/// 游戏类型尾串三枚（(字面, 串 VA, push 站)——"Tournament"/"Multiplayer"/
+/// "Custom" → `FUN_6f2b2230` @0x6f2c2bca（e0215 对合）；选择谓词未逐体——
+/// 显式输入，不建模推导）。
+pub const SS_GAME_TYPE_LABELS: [(&str, u32, u32); 3] = [
+    ("Tournament", 0x6f98_5c44, 0x6f2c_2ba5),
+    ("Multiplayer", 0x6f98_5c50, 0x6f2c_2bb5),
+    ("Custom", 0x6f95_0b68, 0x6f2c_2bbc),
+];
+
+/// 游戏类型收尾体（`FUN_6f2b2230`）。
+pub const FN_SS_GAME_TYPE_TAIL: u32 = 0x6f2b_2230;
+
+/// 建站方尾 ret 站（裸 ret @0x6f2c2bea）。
+pub const SS_BUILDER_RET_SITE: u32 = 0x6f2c_2bea;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 六、行/列文本帧装配体 FUN_6f2e7b70（面⑤；[this+0x184] 计数带真写方）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 行/列文本帧装配体（`FUN_6f2e7b70`，体 [0x6f2e7b70,0x6f2e7e79) 777B，
+/// ret 4）。
+pub const SS_FRAME_ASSEMBLY_FN: u32 = 0x6f2e_7b70;
+/// 体长（777B）。
+pub const SS_FRAME_ASSEMBLY_SPAN: u32 = 777;
+
+/// `[this+0x184]=count` 写站（@0x6f2e7b85 `mov [edi+0x184],ebx`——候选 B
+/// 「计数带写方」真身；与拆除族 `SS_TEARDOWN_PLAYER_COUNT_OFF` 同域 0x184）。
+pub const SS_COUNT_FIELD_WRITE_SITE: u32 = 0x6f2e_7b85;
+
+/// 中带/底带模型串（(串 VA, 字面)：ScoreScreen-CenterBar.mdl /
+/// ScoreScreen-BottomBar.mdl）。
+pub const SS_BAR_MODELS: [(u32, &str); 2] = [
+    (0x6f98_5e10, "ScoreScreen-CenterBar.mdl"),
+    (0x6f98_5e58, "ScoreScreen-BottomBar.mdl"),
+];
+
+/// 'ScoreScreenBarTop' 名串（VA 0x6f985df8）与按名查站（@0x6f2e7b8b→
+/// [this+0x20c][0]）。
+pub const SS_BAR_TOP_NAME: &str = "ScoreScreenBarTop";
+pub const SS_BAR_TOP_NAME_VA: u32 = 0x6f98_5df8;
+pub const SS_BAR_TOP_LOOKUP_SITE: u32 = 0x6f2e_7b8b;
+
+/// 行容器创建体（`FUN_6f0a40f0`×2：中带 @0x6f2e7bb6／底带 @0x6f2e7c21）。
+pub const FN_SS_ROW_CONTAINER_CREATE: u32 = 0x6f0a_40f0;
+pub const SS_ROW_CONTAINER_CREATE_SITES: [u32; 2] = [0x6f2e_7bb6, 0x6f2e_7c21];
+
+/// 行帧落位站（[this+0x20c][esi] @0x6f2e7ca6）。
+pub const SS_ROW_FRAME_STORE_SITE: u32 = 0x6f2e_7ca6;
+
+/// 列文字帧创建站（[this+0x200][esi] 空时惰性 @0x6f2e7cbe——体单源
+/// `font::screen_root_chain::CTEXTFRAME_CREATE_FN` join）。
+pub const SS_COLUMN_FRAME_CREATE_SITE: u32 = 0x6f2e_7cbe;
+pub const SS_CTEXTFRAME_CREATE_JOIN: bool = CTEXTFRAME_CREATE_FN == 0x6f0a_9560;
+
+/// 站 y 位置计算体（`FUN_6f2c16f0`）与调用站（@0x6f2e7ce2）。
+pub const FN_SS_STATION_Y_CALC: u32 = 0x6f2c_16f0;
+pub const SS_STATION_Y_CALC_SITE: u32 = 0x6f2e_7ce2;
+
+/// 槽内文字帧创建站（5 槽内环 @0x6f2e7d26；环界 `cmp ecx,0x14`
+/// @0x6f2e7e54）。
+pub const SS_SLOT_INNER_FRAME_SITE: u32 = 0x6f2e_7d26;
+pub const SS_SLOT_INNER_LOOP_BOUND: u32 = 0x14;
+
+/// 槽内 SetFont 站（@0x6f2e7dde——体单源 `font::chain::SET_FONT_FN` join）。
+pub const SS_SLOT_SETFONT_SITE: u32 = 0x6f2e_7dde;
+pub const SS_SET_FONT_JOIN: bool = SET_FONT_FN == 0x6f09_ce60;
+
+/// JustH 强制 0 体（`FUN_6f0a9fc0` @0x6f2e7e08——e0334② TEXT 尾段同原语；
+/// `glue::builders::VERSION_ALIGN_VA` 同体异域命名，不重登记）。
+pub const SS_JUSTH_FORCE_ZERO_SITE: u32 = 0x6f2e_7e08;
+
+/// 影色高 dword 位型（栈槽写 @0x6f2e7e10＝`0x3b03126f`）。
+pub const SS_SHADOW_COLOR_HI_BITS: u32 = 0x3b03_126f;
+/// 影色低 dword 位型（FUN_6f2e67f0 栈槽 @0x6f2e6a57＝`0xbb03126f`）。
+pub const SS_SHADOW_COLOR_LO_BITS: u32 = 0xbb03_126f;
+/// 打包主色 dword 位型（FUN_6f2e67f0 @0x6f2e6a60 `mov [eax],0xff000000`——
+/// SetColor(-1) 后影色施加前）。
+pub const SS_FRAME_PACKED_COLOR_BITS: u32 = 0xff00_0000;
+
+/// 配色族 0x2c 成员读站（`mov eax,[0x6fb6942c]` @0x6f2e7e18——族表单源
+/// `font::statecolor::SS_FONTCOLOR_TABLE_ADDR`，成员值域 join
+/// `SS_FONTCOLOR_ZERO_A`＝0xff000000）。
+pub const SS_FAMILY_2C_READ_SITE: u32 = 0x6f2e_7e18;
+pub const SS_FAMILY_2C_READ_ADDR: u32 = SS_FONTCOLOR_TABLE_ADDR + 0xc;
+pub const SS_FAMILY_2C_VALUE_JOIN: bool = SS_FONTCOLOR_ZERO_A == 0xff00_0000;
+
+/// 影色施加体（`FUN_6f0a9390`——装配体一站 @0x6f2e7e2b＋建帧体三站
+/// 0x6f2e6a66/6cca/6f15）。
+pub const FN_SS_SHADOW_APPLY: u32 = 0x6f0a_9390;
+pub const SS_SHADOW_APPLY_SITES: [u32; 4] = [0x6f2e_7e2b, 0x6f2e_6a66, 0x6f2e_6cca, 0x6f2e_6f15];
+
+/// 装配体 SetNumber 站（@0x6f2e7e36——体单源
+/// `replay_saved_score::FN_SS_SET_NUMBER`）。
+pub const SS_ASSEMBLY_SETNUMBER_SITE: u32 = 0x6f2e_7e36;
+
+/// 帧槽回写站（[this+0x1b0] 表 @0x6f2e7e4b；宿主表域单源
+/// `replay_saved_score::SS_HOST_TABLE_OFFS[0]`）。
+pub const SS_HOST_TABLE_1B0_WRITEBACK_SITE: u32 = 0x6f2e_7e4b;
+
+/// 装配体尾 ret 4 站（@0x6f2e7e76）。
+pub const SS_ASSEMBLY_RET_SITE: u32 = 0x6f2e_7e76;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 七、站文本帧惰性建帧体 FUN_6f2e67f0（面③；len=2016 勘正＋0x1dc×3 勘正）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 站文本帧惰性建帧体（`FUN_6f2e67f0`，真体界 [0x6f2e67f0,0x6f2e6fd0)
+/// **2016B**——FONT-EV「len 计数带写方候选/×2 分配」双勘正承重面；`ret 0x1c`
+/// @0x6f2e6fcd＝七栈参）。
+pub const SS_TEXT_FRAME_BUILDER_FN: u32 = 0x6f2e_67f0;
+/// 体长（2016B；e0215-anchors 对合）。
+pub const SS_TEXT_FRAME_BUILDER_SPAN: u32 = 2016;
+/// 七栈参返回字节数（ret 0x1c）。
+pub const SS_TEXT_FRAME_RET_BYTES: u32 = 0x1c;
+
+/// 栈参序（ret 0x1c 对合；FUN_6f2c2790 传站字段）：站 idx、+0x18、+0x14、
+/// +0x20、+0x1c、+0x28、+0x24。
+pub const SS_TEXT_FRAME_ARG_ORDER: [&str; 7] = [
+    "station_idx",
+    "+0x18",
+    "+0x14",
+    "+0x20",
+    "+0x1c",
+    "+0x28",
+    "+0x24",
+];
+
+/// 三帧槽容器分配站（0x1dc×3——FONT-EV「×2（行 0x5f6/0x678）」勘正为×3，
+/// 行 0x5f6/**0x638**/0x678）＋分配核/ctor 站对（分配核单源
+/// `font::face_load::HFACE_POOL_ALLOC_THUNK_FN` 同体）。
+pub const SS_TEXTFRAME_ALLOC_SITES: [(u32, u32, u32, u32); 3] = [
+    // (push 行号, push 0x1dc, 分配核, 容器 ctor)
+    (0x6f2e_6886, 0x6f2e_6890, 0x6f2e_6895, 0x6f2e_68b2),
+    (0x6f2e_6b04, 0x6f2e_6b0e, 0x6f2e_6b13, 0x6f2e_6b2e),
+    (0x6f2e_6d69, 0x6f2e_6d73, 0x6f2e_6d78, 0x6f2e_6d93),
+];
+/// 容器尺寸（0x1dc）。
+pub const SS_FRAME_CONTAINER_SIZE: u32 = 0x1dc;
+/// 容器分配次数（×3 勘正）。
+pub const SS_FRAME_CONTAINER_ALLOCS: usize = 3;
+/// CScoreScreen.cpp 行号三枚。
+pub const SS_TEXTFRAME_CPP_LINES: [u32; 3] = [0x5f6, 0x638, 0x678];
+
+/// CTextFrame 创建三站（@0x6f2e6995/6bf9/6e45——menu-ev9 三站对合）。
+pub const SS_TEXTFRAME_CTEXT_SITES: [u32; 3] = [0x6f2e_6995, 0x6f2e_6bf9, 0x6f2e_6e45];
+
+/// MasterFont 字面 VA（0x6f97756c）与三站（0x6f2e69ff/6c63/6eaf）。
+pub const SS_MASTERFONT_LITERAL_VA: u32 = 0x6f97_756c;
+pub const SS_TEXTFRAME_MASTERFONT_SITES: [u32; 3] = [0x6f2e_69ff, 0x6f2e_6c63, 0x6f2e_6eaf];
+
+/// SetFont 三站（@0x6f2e6a12/6c76/6ec2——menu-ev10 站对合）＋config
+/// 'ScoreScreenNormal' 读站（@0x6f2e6a24，VA 单源
+/// `replay_saved_score::SS_NORMAL_CONFIG_KEY_VA`）＋SetScale 站（@0x6f2e6a2f）。
+pub const SS_TEXTFRAME_SETFONT_SITES: [u32; 3] = [0x6f2e_6a12, 0x6f2e_6c76, 0x6f2e_6ec2];
+pub const SS_TEXTFRAME_CONFIG_SITE: u32 = 0x6f2e_6a24;
+pub const SS_TEXTFRAME_SETSCALE_SITE: u32 = 0x6f2e_6a2f;
+/// SetScale 体（`FUN_6f0bd7c0`——fdf 域命名 CONTAINER_HEIGHT_SETTER 同体）。
+pub const FN_SS_SET_SCALE: u32 = 0x6f0b_d7c0;
+
+/// 名族装配站（@0x6f2e6aa8——e0294③ 名族后柄装配体 `FUN_6f0a62a0`；
+/// teamcolor 域 TEARDOWN_TAIL_VA 同体异域命名）。
+pub const SS_TEXTFRAME_NAME_FAMILY_SITE: u32 = 0x6f2e_6aa8;
+/// 名族装配体 VA。
+pub const FN_SS_HANDLE_ASSEMBLE: u32 = 0x6f0a_62a0;
+
+/// SetNumber 站（@0x6f2e6ab3）＋显隐虚槽站（vt+0xd4 显 @0x6f2e6ac2〔arg3
+/// 非 0 支〕／vt+0xd0 隐 @0x6f2e6ad5〔0 支〕——E-0059 极性）。
+pub const SS_TEXTFRAME_SETNUMBER_SITE: u32 = 0x6f2e_6ab3;
+pub const SS_TEXTFRAME_SHOW_SITE: u32 = 0x6f2e_6ac2;
+pub const SS_TEXTFRAME_HIDE_SITE: u32 = 0x6f2e_6ad5;
+/// 帧显隐虚槽偏移（E-0059 极性定案：+0xd4=显／+0xd0=隐）。
+pub const SS_FRAME_VT_SHOW_OFF: u32 = 0xd4;
+pub const SS_FRAME_VT_HIDE_OFF: u32 = 0xd0;
+
+/// 图标回退名串（VA 0x6f985cdc）与站（@0x6f2e6a9b）。
+pub const SS_ICON_FALLBACK_NAME_VA: u32 = 0x6f98_5cdc;
+pub const SS_ICON_FALLBACK_NAME: &str = "UI\\Glues\\ScoreScreen\\scorescreen-hero-archmage.blp";
+pub const SS_ICON_FALLBACK_SITE: u32 = 0x6f2e_6a9b;
+
+/// 尾段无条件写站记录站表（(域偏移, 站 VA)——传入值往返：+0x14←[ebp+0x10]
+/// (arg3)／+0x18←[ebp+0xc] (arg2)／+0x1c←[ebp+0x18] (arg5)／+0x20←[ebp-0x18]
+/// (arg4 派生)／+0x24←[ebp+0x20] (arg7)／+0x28←[ebp-0x1c] (arg6 派生)）。
+pub const SS_TEXTFRAME_TAIL_WRITEBACK_SITES: [(u32, u32); 6] = [
+    (0x14, 0x6f2e_6f9b),
+    (0x18, 0x6f2e_6fa1),
+    (0x1c, 0x6f2e_6fa7),
+    (0x20, 0x6f2e_6fad),
+    (0x24, 0x6f2e_6fb3),
+    (0x28, 0x6f2e_6fb9),
+];
+
+/// 尾写站记录行为模型（面③「传入值往返」体级转录）：六域各写回自身传入值
+/// （站 idx 不落站记录；arg4/arg6 的 [ebp-0x18]/[ebp-0x1c] 为寄存器派生
+/// 暂存，位值同传入）。返回 (域偏移, 值) 写序（体序）。
+pub fn ss_station_text_frame_writeback(
+    v14: i32,
+    v18: i32,
+    v1c: i32,
+    v20: i32,
+    v24: i32,
+    v28: i32,
+) -> [(u32, i32); 6] {
+    [
+        (0x14, v14),
+        (0x18, v18),
+        (0x1c, v1c),
+        (0x20, v20),
+        (0x24, v24),
+        (0x28, v28),
+    ]
+}
+
+/// 宿主表帧槽回写站（this+0x23c 三数组：槽 0 `[0]` @0x6f2e6972／槽 1 `[4]`
+/// @0x6f2e6bd4／槽 2 `[8]` @0x6f2e6e23；this+0x248 表支 `[8]` @0x6f2e6f2c；
+/// this+0x248 判空读 @0x6f2e6979。宿主表域单源
+/// `replay_saved_score::SS_HOST_TABLE_OFFS[2..]`）。
+pub const SS_TEXTFRAME_HOST_WRITEBACK_SITES: [u32; 4] =
+    [0x6f2e_6972, 0x6f2e_6bd4, 0x6f2e_6e23, 0x6f2e_6f2c];
+pub const SS_TEXTFRAME_HOST_248_READ_SITE: u32 = 0x6f2e_6979;
+/// 三数组帧槽偏移（[0]/[4]/[8]）。
+pub const SS_TEXTFRAME_HOST_SLOT_OFFS: [u32; 3] = [0x0, 0x4, 0x8];
+
+/// 宿主表指针全谱（FONT-EV2 沿留面：+0x1b0/+0x200/+0x20c/+0x230/+0x23c/
+/// +0x248——`replay_saved_score::SS_HOST_TABLE_OFFS` 四域为其子集，测试钉
+/// 子集不动，本表为扩展全谱）。
+pub const SS_HOST_TABLE_OFFS_EV2: [u32; 6] = [0x1b0, 0x200, 0x20c, 0x230, 0x23c, 0x248];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 八、负结论带界（面⑦；分配方沿留登记）＋站取器 caller 全谱（面⑥）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 站带基 `[this+0x1a4]` 与宿主表指针分配方定位态＝**未定位**
+/// （CScoreScreen ctor；负结论带界：不在 SS 带、不在 CScoreScreen.cpp 方法
+/// 域、FONT-EV 候选二撤销后沿留。下窗沿 vtable/ctor 链〔FUN_6f2bed30 caller
+/// 链〕或基类 ctor 继续查库→取证→登记循环）。
+pub const SS_STATION_BAND_ALLOCATOR_LOCATED: bool = false;
+
+/// SS 带 `[0x6f2b0000,0x6f31000)` 内 +0x1a4 写站数（全 .text 扫描 113 站含
+/// 指令内伪站；SS 带零命中）。
+pub const SS_SS_BAND_1A4_WRITE_SITES: usize = 0;
+
+/// SS 带 +0x44/+0x50/+0x5c/+0x68 disp8 写站数（列值经已备指针逐元素写）。
+pub const SS_COL_DISP8_SS_BAND_WRITE_SITES: usize = 0;
+
+/// CScoreScreen.cpp 方法域宿主四函数（断言串 VA 0x6f985d20 引用恰 4 函数）。
+pub const SS_METHOD_HOST_ASSERT_STR_VA: u32 = 0x6f98_5d20;
+pub const SS_METHOD_HOST_FNS: [u32; 4] = [0x6f2e_4de0, 0x6f2e_67f0, 0x6f2e_7ed0, 0x6f2e_8ee0];
+
+/// 伪候选排除（+0x1a4 同位移他类字段）：换屏族 FUN_6f2aebe0（+0x180 屏 id/
+/// +0x184 屏帧/+0x1a0 0x11 哨兵，[esi+0x1a0]←0x11 @0x6f2aec60）/
+/// FUN_6f2e6520（换屏清零站 [edi+0x1a4]←0 @0x6f2e656c）/FUN_6f2a7660/
+/// FUN_6f2bbaf0（BN 邀请屏 'InvitationValue' 名串 0x6f981e40）。
+pub const SS_1A4_PSEUDO_CANDIDATES_EXCLUDED: [u32; 4] =
+    [0x6f2a_ebe0, 0x6f2e_6520, 0x6f2a_7660, 0x6f2b_baf0];
+
+/// 站取器 caller 全谱（面⑥ 22 宿主×29 站机械清单；(宿主 VA, 站址表)）。
+/// 本体 FUN_6f2c2790 双站（Loop1/Loop2）在列。
+pub const SS_ACCESSOR_HOST_SITES: [(u32, &[u32]); 22] = [
+    (0x6f2b_52a0, &[0x6f2b_5323, 0x6f2b_53a4]),
+    (0x6f2b_5d60, &[0x6f2b_5de3, 0x6f2b_5e53]),
+    (0x6f2b_6020, &[0x6f2b_60c3, 0x6f2b_616a]),
+    (0x6f2b_6350, &[0x6f2b_63d3, 0x6f2b_645b]),
+    (0x6f2c_16f0, &[0x6f2c_1701]),
+    (0x6f2c_2790, &[0x6f2c_27eb, 0x6f2c_2863]),
+    (0x6f2e_13b0, &[0x6f2e_13ba]),
+    (0x6f2e_4de0, &[0x6f2e_4e0d]),
+    (0x6f2e_5240, &[0x6f2e_5257]),
+    (0x6f2e_67f0, &[0x6f2e_681d]),
+    (0x6f2e_7b20, &[0x6f2e_7b2a]),
+    (0x6f2e_8ee0, &[0x6f2e_8f25]),
+    (0x6f2e_9d40, &[0x6f2e_9d4e]),
+    (0x6f2e_a120, &[0x6f2e_a129]),
+    (0x6f2e_bf00, &[0x6f2e_bf1a]),
+    (0x6f2e_cd30, &[0x6f2e_ce93]),
+    (0x6f2e_cfa0, &[0x6f2e_d03a]),
+    (0x6f2e_d0c0, &[0x6f2e_d153]),
+    (0x6f2e_d1d0, &[0x6f2e_d26b]),
+    (0x6f2e_d2f0, &[0x6f2e_d383]),
+    (0x6f2e_d400, &[0x6f2e_d4b3, 0x6f2e_d4bf, 0x6f2e_d503]),
+    (0x6f2e_fb20, &[0x6f2e_fb42]),
+];

@@ -159,18 +159,28 @@ pub const SS_RING_BODY_SPAN: u32 = 0x538;
 /// E-0194 拆除族逐玩家清理同体〔`super::super::glue::teamcolor::
 /// PLAYER_CLEAN_INNER_VA`〕）。
 pub const SS_STATION_ACCESSOR_FN: u32 = 0x6f2c_1740;
-/// 站记录步长（0x6cB 带；**全字段布局未取=e0294 未决③**——本族只钉消费面
-/// 四域 +0/+0x10/+0x2c/+0x5c）。
+/// 站记录步长（0x6cB 带；**全字段布局已取＝E-0294 增补 FONT-EV2 未决③
+/// 收口**——布局表/采集链/门控读见 `super::score_station`；本文件只留
+/// 消费面四域 +0/+0x10/+0x2c/+0x5c 原登记）。
 pub const SS_STATION_RECORD_STRIDE: u32 = 0x6c;
-/// 站表宿主域（`this+0x1a4`）。
+/// 站表宿主域（`this+0x1a4`；分配方沿留——见 `score_station`
+/// `SS_STATION_BAND_ALLOCATOR_LOCATED`）。
 pub const SS_STATION_TABLE_OFF: u32 = 0x1a4;
-/// 站记录域：描述符 id（`+0`——宿主表 `this+0x230` 以 `*station` 为下标取帧）。
+/// 站记录域：描述符 id（`+0`——宿主表 `this+0x230` 以 `*station` 为下标取
+/// 帧）。**E-0294 增补 FONT-EV2 勘正定性**：+0＝站序号（Loop1 预编号
+/// @0x6f2c27f0＋Loop2 逐站重写 @0x6f2c286c 同值双写）——描述符 id 与站序号
+/// 同域同值，两读法合并。
 pub const SS_STATION_DESC_ID_OFF: u32 = 0x0;
 /// 站记录域：序号（`+0x10`——==-1 隐藏；否则显示+设字 `+0x10+1`）。
+/// **E-0294 增补 FONT-EV2 值源**：`[slot+0x278]` @0x6f2c288f。
 pub const SS_STATION_INDEX_OFF: u32 = 0x10;
 /// 站记录域：色门（`+0x2c`——==0→白/非 0→暖白，e0294 事实① 站体对）。
+/// **E-0294 增补 FONT-EV2 值源**：`sete(FUN_6f039860(slot+0x40)==0)`
+/// @0x6f2c28ae-b1。
 pub const SS_STATION_COLOR_GATE_OFF: u32 = 0x2c;
-/// 站记录域：帧指针[5]（`+0x5c`）。
+/// 站记录域：tab2 列值指针（`+0x5c`）。**E-0294 增补 FONT-EV2 勘正定性**：
+/// 旧读法「帧指针[5]」作废——+0x5c 为**值指针→int[5]**（四列值数组之一，
+/// 经已备指针逐元素写；建站方只写 [1..5]，[0] 写方不在本体沿留）。
 pub const SS_STATION_FRAMES_OFF: u32 = 0x5c;
 /// 帧槽数（站记录 `+0x5c` 帧指针[5]；次环「i==0 三连+其余单站」的 5 槽装配
 /// 面——逐槽语义未逐体，未决③ 深度受限保持结构化）。
@@ -356,13 +366,11 @@ pub const FN_SS_TAB_FILL_TAB3: u32 = 0x6f2b_6020;
 /// e0126② 未展开项闭合）。
 pub const SS_TAB_FILL_BODIES_ARE_CONSUMERS: bool = true;
 
-/// 建站方候选（E-0294 增补面④-b 沿留清单，**只登记不写**——逐体闭合〔写
-/// +0x44/+0x50/+0x68 的直接写方〕归下窗「查库→投证→登记」循环）：
-/// 候选 A=`FUN_6f2e67f0`（CScoreScreen.cpp；断言文件全路径串 0x6f985d20；
-/// 0x1dc×2 分配行 0x5f6/0x678；站取器调用 @0x6f2e681d；CTextFrame 创建
-/// 包装 @0x6f2e6e45；宿主表 this+0x20c/0x23c/0x248 三读）；
-/// 候选 B=`FUN_6f2b7160`（this+0x184/0x188/0x198 计数带写方）。
-pub const SS_STATION_BUILDER_CANDIDATES: [u32; 2] = [0x6f2e_67f0, 0x6f2b_7160];
+/// 建站方（E-0294 增补 FONT-EV2 定谳收口——FONT-W 候选清单
+/// `SS_STATION_BUILDER_CANDIDATES` 已移除，逐体定谳面落
+/// `super::score_station`：主体=`FUN_6f2c2790`〔1115B〕＋站文本帧建帧体=
+/// `FUN_6f2e67f0`〔2016B〕；候选 B 0x6f2b7160 撤销＝伪函数边界，真宿主
+/// FUN_6f2b7180＝游戏创建屏控件按名绑定，与 CScoreScreen 站带无关）。
 
 /// 站记录域：Overview 数值列值数组（`+0x44`→int[4]；E-0294 增补站记录
 /// 消费面扩域）。

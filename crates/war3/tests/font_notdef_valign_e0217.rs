@@ -51,8 +51,8 @@ use war3::glue::cases::replay_saved_score::{
     FN_SS_TAB_FILL_TAB1, FN_SS_TAB_FILL_TAB3, FN_SS_TOURNAMENT_COL_SRC, FN_SS_TOURNAMENT_COL_XFORM,
     SS_LEAD_CONFIG_KEY, SS_LEAD_CONFIG_KEY_VA, SS_NORMAL_CONFIG_KEY, SS_NORMAL_CONFIG_KEY_VA,
     SS_SETTEXT_CAP_OFF, SS_SETTEXT_DIRTY_OFFS, SS_SETTEXT_POSTPROC_FLAG, SS_SETTEXT_REALLOC_LINE,
-    SS_STATION_BUILDER_CANDIDATES, SS_STATION_COL_VALUES_OFF, SS_STATION_TAB1_VALUES_OFF,
-    SS_STATION_TAB3_VALUES_OFF, SS_TAB3_COL2_BUF_CAP, SS_TAB3_COL2_FORMAT, SS_TAB3_COL2_FORMAT_VA,
+    SS_STATION_COL_VALUES_OFF, SS_STATION_TAB1_VALUES_OFF, SS_STATION_TAB3_VALUES_OFF,
+    SS_TAB3_COL2_BUF_CAP, SS_TAB3_COL2_FORMAT, SS_TAB3_COL2_FORMAT_VA,
     SS_TAB_FILL_BODIES_ARE_CONSUMERS, SS_TAB_FILL_DISPATCH_SITES, SS_TOURNAMENT_FLAG_HOST_ADDR,
     SS_TOURNAMENT_FLAG_OFF,
 };
@@ -708,10 +708,8 @@ fn ss_tab_fill_bodies_and_station_fields_e0294() {
         "锦标赛列 3 值源第一跳"
     );
     assert_eq!(FN_SS_TOURNAMENT_COL_XFORM, 0x6f23_e570, "锦标赛值加工");
-    // 建站方候选沿留清单（**只登记不写**——逐体闭合归下窗取证循环）。
-    assert_eq!(
-        SS_STATION_BUILDER_CANDIDATES,
-        [0x6f2e_67f0, 0x6f2b_7160],
-        "候选 A=FUN_6f2e67f0（CScoreScreen.cpp 0x1dc×2 分配）/候选 B=FUN_6f2b7160（计数带写方）"
-    );
+    // 建站方候选沿留清单——**已由 FONT-EV2 定谳取代**（2026-12-10 FONT-W2
+    // 消费窗勘正：候选 B 0x6f2b7160 撤销＝伪函数边界，真宿主 FUN_6f2b7180=
+    // 游戏创建屏控件绑定；候选 A FUN_6f2e67f0 勘正定性＝站文本帧建帧体；
+    // 建站方主体=FUN_6f2c2790。定谳断言迁移至 font_scorestation_e0294 套件）。
 }
