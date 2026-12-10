@@ -1,4 +1,4 @@
-# GAME-TICK-W 对局线整合消费写码窗任务记录（R226，2026-12-10 开窗／12-11 收刀）
+# GAME-TICK-W 对局线整合消费写码窗任务记录（R228，2026-12-10 开窗／12-11 收刀；R226 撞号让号——见尾节存证）
 
 ## 目标
 
@@ -8,11 +8,11 @@ WSIM-W（R222，8610e139）缺席登记的整合窗面消费：①world_events G
 
 - 必读：AGENTS.md／docs/PROJECT.md／docs/EVIDENCE.md／docs/TRACKS.md／docs/tracks/tr-battle.md／docs/CONVENTIONS.md／docs/COLLABORATION.md 已读；基准哈希动前 certutil 实跑一致 War3.exe `487622df…5e0f2`／Game.dll `e04d1716…d0c3a`。
 - 查库命中即引：E-0231 增补（WSIM-EV R219）§WS1–WS5＋（WSIM-EV2 R220）§WS6–WS8＋（WSIM-EV3 R221）§WS9–WS11＋WSIM-W 消费注记（R222）；E-0250 队列表（类型#1=0x6f0325e0/0x6f036f10/0x6f037140＝族3 对 mgr+0xbc/+0x110；类型#2=族2 对 mgr+0x14/+0x68；C7 驱动归属注记）；E-0267 §5（CProximityMap 空间系统＝CSiRequest 族、区域挂接 [region+0x20]）；E-0330 增补三（AI Sleep 分块 R96 fmod 核）＋e0330.md 先存红裁决节（R224）。零新 REA job、零新 E-ID。
-- 台账号位：实读末节=R225（CAM-W 已落库；任务书预期 R225 在途错开，实读 CAM-W 已取 225）→ **本窗实取 R226**（「实读有变按实读顺延」）。AI-REDRESS-W 实为 R224 已落库（0dccc5d9）。
+- 台账号位：实读末节=R225（CAM-W 已落库；任务书预期 R225 在途错开，实读 CAM-W 已取 225）→ **本窗预取 R226**（「实读有变按实读顺延」；后因 CAM-EV2 先落保号 R226 让号改 R228——见尾节存证）。AI-REDRESS-W 实为 R224 已落库（0dccc5d9）。
 
-## 七队列差距清单（WS10_QUEUE_WALK_HOSTS 逐队列×产品建模完备性，R226 对账结论）
+## 七队列差距清单（WS10_QUEUE_WALK_HOSTS 逐队列×产品建模完备性，R228 对账结论）
 
-| # | 队列 | 槽 | 走查宿主 | R222 后产品现状 | R226 处置 |
+| # | 队列 | 槽 | 走查宿主 | R222 后产品现状 | R228 处置 |
 |---|---|---|---|---|---|
 | 1 | Agile/Timer Dispatch/Queue（族1 main） | mgr+0x40 | GameTick 门体 FUN_6f02efc0 | TimerDomain families[0]＋execute_family1_fire 真执行（jass-tick-execution 行 Closed）；WS7/WS9 订阅 23 站全落本域 | 承载齐备；候选 A 收割窗执行落码（见补令节）→ panorama 行0 Closed |
 | 2 | Agile/Timer Dispatch/Queue (l)（族1 l） | mgr+0x44 | AsyncIdle 泵 FUN_6f02eef0（双趟 0x6f02ef20/ef82） | (l) 队状态**缺席**（宿主A 299 分块循环 F4 全形在档） | 缺席登记（panorama 行1 Pending） |
@@ -75,3 +75,10 @@ WSIM-W（R222，8610e139）缺席登记的整合窗面消费：①world_events G
 - 零 dist/.local 入仓面（对拍零、临时 TMP 子目录 .local/gametick-w-tmp、G 节拼接残件 .local/gametick-w-section-g.rs 可再生）。
 - ai 三件 M 不触（补令「不触则留树」——本窗未触 ai/timer.rs）。
 - 共享索引 EVIDENCE.md/TRACKS.md/tr-battle.md 不在本窗文件域＝索引 token 与前沿行归收班窗（R168/R174/R175/R224 先例）；e0231.md 消费注记＝R222 WSIM-W 先例（消费窗详情档登记）。
+
+## 撞号让号存证（2026-12-11 调度令·记录面让号勘误）
+
+- **撞号实态**：本窗主提交 266cebde（记录面含台账节）以节号 **R226** 落库；先落窗 CAM-EV2（提交 2301aa1d）已保号 R226（台账行内节「## R226（2026-12-10 CAM-EV2…）」），AI-FMT-W 续 R227。本窗开窗时 CAM-EV2 未落库（开工实读台账末节=R225），其落库时序在本窗主提交之前／并行交错——按**先落保号**惯例本窗让号。
+- **处置**（调度令·仅记录面，零代码零证据档改动）：①台账节头 R226→R228＋节内自引联动（号位史句、「台账 R226 节（LF 追加）」让号前记法系本节追加文本自述——台账正文实际无该自引行，e0231 消费注记内「对局台账 R226 节」自引同系让号前误记，按令零证据档改动不回触，以本存证与本节为准）；②tr-battle.md 前沿行/索引行核验零指本节（免联动，CAM-EV2 的 R226 记法不动）；③本节存证；④window_stage 提交仅含台账＋任务记录记录面两件。
+- **修复后落库哈希**：本让号提交哈希见 git log（docs(menu/battle): GAME-TICK-W 台账节让号勘误 R226→R228）；主提交 266cebde 消息内「对局台账 R226」自称系让号前误记（消息不可 amend——后续窗可能已基于该 HEAD 作业），归属以本存证与台账 R228 节为准。
+- **教训**（多窗台账占号）：开窗实读末节认领号位后，收刀提交前应再实读一次台账末节核对占号实态——本窗提交与 CAM-EV2/AI-FMT-W 落库交错致撞号；后续窗沿用「提交前占号复核」步。
