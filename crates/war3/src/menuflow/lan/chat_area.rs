@@ -35,10 +35,15 @@
 //! dec `BOTTOM←BOTTOM(7)`＝底带；水平 inc `RIGHT←RIGHT(5)`／dec `LEFT←LEFT(3)`；偏移恒
 //! (0,0)）——R165 `unplaced` 缺位面退役；发射侧布点走 `button_anchor_rect_ui` 纯核，
 //! slot66 只动拇指（A10）。发射序＝背板→dec→inc→拇指（头插序机制＋ctor 创建序拇指→
-//! inc→dec 的承载推定；滚动条内子件绘制序原版未逐证——登记沿留）；runtime 实时输入
-//! 接线（钮相位→slot3、滚轮泵侧投递）登记移交（转录面已就位：
-//! `glue::textarea::TextAreaState::{scrollbar_slot3,scrollbar_repeat_pump,wheel_scroll,
-//! keyboard_scroll}`）。
+//! inc→dec 的承载推定；滚动条内子件绘制序原版未逐证——登记沿留）。
+//!
+//! 增补六消费续刀（MENU-INPUT-W，2026-12-10，R168）：**runtime 实时输入接线落码**——
+//! 钮相位→slot3 token＝`menuflow/lan.rs` 相位臂（布点命中＝[`chat_scrollbar_button_rects_px`]
+//! 与发射布点同源）；滚轮泵侧投递＝`menuflow/mouse.rs` `feed_wheel` 屏 11 臂（泵 case12
+//! `FUN_6f05a0e0` 面在库＝E-0244①/E-0273 未决④/E-0277 滚动泵链全序；sink 注册域沿留
+//! ＝命中矩形工程承载）；按住自动重复泵＝`menuflow/runtime.rs` `pump_chat_scrollbar_repeat`
+//! （slot11 `FUN_6f0abb20` 每帧站）。键盘臂到达链（CTextArea 槽21 焦点域）未证＝不接线
+//! 移交（转录面 `keyboard_scroll` 维持）。
 
 use crate::fdf::layout::UiScale;
 use crate::fdf::tree::{FrameTree, Node};
@@ -425,26 +430,30 @@ pub fn emit_chat_scrollbar_parts(
         }
     }
     // 增/减钮（增补六事实⑯ 布点；ctor 创建序 inc→dec、头插序后建先画 ⇒ dec 先发）。
+    // 矩形走 [`scrollbar_button_rects_ui`] 单源（发射布点与输入命中同链）。
     let vertical = area.scrollbar.axis != 0;
-    for part in [&out.parts.dec, &out.parts.inc].into_iter().flatten() {
-        let (w, h) = (part.width.unwrap_or(0.0), part.height.unwrap_or(0.0));
-        let Some(r) = button_anchor_rect_ui(scroll_ui, vertical, part.kind, w, h) else {
+    let button_rects = scrollbar_button_rects_ui(&out.parts, scroll_ui, vertical);
+    for (kind, r) in &button_rects {
+        out.buttons.push((*kind, *r));
+        let part = match kind {
+            ScrollBarPartKind::DecButton => out.parts.dec.as_ref(),
+            ScrollBarPartKind::IncButton => out.parts.inc.as_ref(),
+            _ => continue,
+        };
+        let Some(path) = part.and_then(|p| p.background.as_deref()) else {
             continue;
         };
-        out.buttons.push((part.kind, r));
-        if let Some(path) = part.background.as_deref() {
-            let dst = ui_rect_to_px(r, ui_scale);
-            let idx = push_texture(&mut out.list, path, UI_TEXTURE_FLAGS_BASE);
-            out.list.quads.push(DrawQuad {
-                dst,
-                uv: [0.0, 0.0, 1.0, 1.0],
-                uv_corners: None,
-                texture: idx,
-                color: [1.0; 4],
-                frame_alpha: 1.0,
-                z: None,
-            });
-        }
+        let dst = ui_rect_to_px(*r, ui_scale);
+        let idx = push_texture(&mut out.list, path, UI_TEXTURE_FLAGS_BASE);
+        out.list.quads.push(DrawQuad {
+            dst,
+            uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
+            texture: idx,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        });
     }
     if let Some(part) = &out.parts.thumb {
         let (w, h) = (part.width.unwrap_or(0.0), part.height.unwrap_or(0.0));
@@ -468,6 +477,41 @@ pub fn emit_chat_scrollbar_parts(
         }
     }
     out
+}
+
+/// 增/减钮布点 UI 矩形（定位站 `FUN_6f0abbc0` 轴门分支承载；发射布点与输入命中
+/// 单源）。序＝dec→inc（ctor 创建序 inc→dec＋头插序后建先画的承载，R167 C-SB2-6）。
+fn scrollbar_button_rects_ui(
+    parts: &ScrollBarParts,
+    scroll_ui: [f32; 4],
+    vertical: bool,
+) -> Vec<(ScrollBarPartKind, [f32; 4])> {
+    [&parts.dec, &parts.inc]
+        .into_iter()
+        .flatten()
+        .filter_map(|part| {
+            let (w, h) = (part.width.unwrap_or(0.0), part.height.unwrap_or(0.0));
+            button_anchor_rect_ui(scroll_ui, vertical, part.kind, w, h).map(|r| (part.kind, r))
+        })
+        .collect()
+}
+
+/// 屏 11 增/减钮命中矩形（px `[x0,y0,x1,y1]`；MENU-INPUT-W W1＝鼠标相位→slot3
+/// 接线消费面，2026-12-10 R168）。几何与 [`emit_chat_scrollbar_parts`] 发射布点
+/// **单源**（同一 emit 的 `buttons` UI 矩形→`ui_rect_to_px`）——输入命中面与画面
+/// 布点恒一致。隐藏（`+0x20c` 短历史）或绑定缺位＝空表（不可命中）。序＝dec→inc
+/// （与发射序同）。
+pub fn chat_scrollbar_button_rects_px(
+    area: &TextAreaState,
+    tree: &FrameTree,
+    ta_px: [f32; 4],
+    ui_scale: UiScale,
+) -> Vec<(ScrollBarPartKind, [f32; 4])> {
+    emit_chat_scrollbar_parts(area, tree, ta_px, ui_scale)
+        .buttons
+        .into_iter()
+        .map(|(kind, r)| (kind, ui_rect_to_px(r, ui_scale)))
+        .collect()
 }
 
 #[cfg(test)]

@@ -27,6 +27,9 @@ use super::runtime::{MenuRuntime, MENU_ACTIVATE_GATE};
 #[cfg(test)]
 mod resolution_tests;
 
+#[cfg(test)]
+mod scrollbar_input_tests;
+
 // ─────────────────────────
 // 输入喂入（归一化→路由→消费；窗口化/headless 共用单路径）
 // ─────────────────────────
@@ -64,6 +67,19 @@ fn feed_button_routed(
             .is_some_and(|chat| chat.consume_chat_editbox_release())
     {
         println!("CHAT-EDIT-RELEASE screen=11 point=({x},{y})");
+        return;
+    }
+    // E-0325 增补六事实⑰（MENU-INPUT-W W1，R168）：`ChatScrollBar` 增/减钮释放＝
+    // 槽 15 通知（域B bit2→fire 0x40090065→token 0x40110066→slot3 撤武装）；捕获
+    // 语义＝释放路由回按下目标（E-0244 三级链 capture 首位）——位置不回测。
+    if m.rt.mgr.current == Some(11)
+        && !pressed
+        && mask == 1
+        && m.lan_chatroom
+            .as_mut()
+            .is_some_and(|chat| chat.consume_chat_scrollbar_release())
+    {
+        println!("CHAT-SCROLL-RELEASE screen=11 point=({x},{y}) (0x40110066→撤武装)");
         return;
     }
     if dialog_blocks(m) {
@@ -442,9 +458,14 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
         let moved = {
             let slot = m.slots.get(9).and_then(|s| s.as_ref());
             match (slot, m.lan_create_extras.as_mut()) {
-                (Some(slot), Some(ex)) => {
-                    ex.handle_mouse_move_xy(&m.rt.mgr.arena, &slot.tree, slot.root, host, ui_scale, x)
-                }
+                (Some(slot), Some(ex)) => ex.handle_mouse_move_xy(
+                    &m.rt.mgr.arena,
+                    &slot.tree,
+                    slot.root,
+                    host,
+                    ui_scale,
+                    x,
+                ),
                 _ => false,
             }
         };
@@ -475,8 +496,13 @@ fn update_hover(m: &mut MenuRuntime, x: f32, y: f32) {
     let next: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
         let cur = cur?;
         let slot = m.slots.get(cur as usize)?.as_ref()?;
-        let rects =
-            layout_px_rects_xy(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale_xy());
+        let rects = layout_px_rects_xy(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            m.ui_scale_xy(),
+        );
         let cands = registered_candidates(m, cur, &rects);
         // 禁用控件不入悬停域（CControl 使能位门=E-0244 槽14 基座门 ∧
         // 域A(2) 高亮支——禁用态无 MouseEnter 输入）。
@@ -510,8 +536,13 @@ fn update_pressed(m: &mut MenuRuntime, down: bool, x: f32, y: f32) {
     let target: Option<(u8, crate::fdf::cframe::FrameId)> = (|| {
         let cur = cur?;
         let slot = m.slots.get(cur as usize)?.as_ref()?;
-        let rects =
-            layout_px_rects_xy(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale_xy());
+        let rects = layout_px_rects_xy(
+            &m.rt.mgr.arena,
+            &slot.tree,
+            slot.root,
+            m.host,
+            m.ui_scale_xy(),
+        );
         let cands = registered_candidates(m, cur, &rects);
         // 禁用控件不入按压高亮域（同悬停门）。
         topmost_at(&cands, x, y)
@@ -557,7 +588,8 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
                     14 => m.load_saved_list.as_mut(),
                     _ => None,
                 };
-                ml_opt.is_some_and(|ml| ml.handle_wheel_xy(arena, tree, root, host, ui_scale, delta))
+                ml_opt
+                    .is_some_and(|ml| ml.handle_wheel_xy(arena, tree, root, host, ui_scale, delta))
             } else {
                 false
             }
@@ -566,6 +598,19 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
             .campaign_rt
             .as_mut()
             .is_some_and(|crt| crt.handle_wheel(delta)),
+        11 => {
+            // E-0244 事实①/E-0273 未决④/E-0277 滚动泵链全序（泵 case12
+            // `FUN_6f05a0e0`→`FUN_6f05ae90` 投递）×E-0325 增补六事实⑲⑳（MENU-INPUT-W
+            // W3，R168）：接收两路同臂——悬停文本区直达（事件号 0）与悬停滚动条
+            // （经 0x4009006b 转发 token=0）汇合同一滚轮臂 `FUN_6f0b6000` 事件号 0 支
+            // （`[事件+0x2c]` delta，E-0322④；<0 下滚／≥0 上滚，转录面 `wheel_scroll`）。
+            // case12 坐标→sink 注册域＝E-0277 沿留；宿主通道无光标位（同列表
+            // carrier）——屏级路由，屏 11 唯一滚动面＝ChatTextArea。
+            m.lan_chatroom.as_mut().is_some_and(|chat| {
+                chat.chat_area.wheel_scroll(delta);
+                true
+            })
+        }
         _ => false,
     };
     if consumed {
@@ -586,6 +631,7 @@ pub(crate) fn feed_focus_lost(m: &mut MenuRuntime) {
     m.router = Default::default();
     if let Some(chat) = m.lan_chatroom.as_mut() {
         chat.cancel_chat_editbox_press();
+        chat.cancel_chat_scrollbar_press();
     }
     println!(
         "FOCUS-MASK-CLEARED (E-0174 WM_ACTIVATE→button_mask=0；路由边沿链同步复位——工程承载注记)"

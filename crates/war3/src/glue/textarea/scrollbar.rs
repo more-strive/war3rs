@@ -31,9 +31,14 @@
 //!
 //! ④沿留（UNPROVEN/移交，本窗不猜）：①滚动条内子件绘制序原版未逐证——发射序按
 //! 头插序机制（R165 C-SB-5「后建先画」）＋ctor 创建序（拇指→inc→dec，B9/B19）承载
-//! ＝背板→dec→inc→拇指（拇指最后）；②runtime 实时输入接线（鼠标相位域→slot3、
-//! 滚轮泵侧投递 `FUN_6f05a310` wheel 臂未定位＝增补六沿留 2）登记移交，转录面已就位
-//! （[`super::TextAreaState::scrollbar_slot3`] 等）；③`FUN_6f0abbc0` 直调方
+//! ＝背板→dec→inc→拇指（拇指最后）；②runtime 实时输入接线**已落码**（MENU-INPUT-W，
+//! 2026-12-10，R168：屏 11 鼠标相位→slot3 token＝`menuflow/lan.rs` 相位臂＋释放
+//! 撤武装；滚轮 `menuflow/mouse.rs` `feed_wheel` 屏 11 臂——泵侧 case12
+//! `FUN_6f05a0e0` 面在库〔E-0244①/E-0273 未决④/E-0277 滚动泵链全序〕，sink 注册域
+//! 沿留＝命中矩形工程承载；按住重复泵＝`menuflow/runtime.rs`
+//! `pump_chat_scrollbar_repeat`〔slot11 `FUN_6f0abb20` 站〕。键盘臂到达链〔CTextArea
+//! 槽21＝`FUN_6f0b6070`，e0325e 摘要；焦点域路径未证〕不接线移交，转录面
+//! [`super::TextAreaState::keyboard_scroll`] 维持）；③`FUN_6f0abbc0` 直调方
 //! `0x6f0acec7`/`0x6f0b4484` 函数身份（增补六沿留 1）；④`FUN_6f0b64b0` 屏带 4 站
 //! 屏侧归属（沿留 3）。R165 `ScrollBarParts::unplaced_buttons()` 缺位面经事实⑯
 //! 定谳**退役**。

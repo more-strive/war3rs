@@ -367,6 +367,10 @@ pub(crate) struct MenuRuntime {
     /// 上次 `CEditBox` 光标闪烁泵的墙钟（秒）——相邻两泵之差＝槽 11 的帧间隔 `dt`；
     /// `None`＝尚未泵过（首帧 `dt=0`）。
     pub caret_pump_prev_secs: Option<f64>,
+    /// 上次屏 11 `ChatScrollBar` 按住重复泵的墙钟（秒；[`Self::pump_chat_scrollbar_repeat`]
+    /// dt 源，MENU-INPUT-W W2 R168）——相邻两泵之差＝slot11 `FUN_6f0abb20` 的帧间隔
+    /// `dt`；`None`＝尚未泵过（首帧 `dt=0`）。同 [`Self::caret_pump_prev_secs`] 先例。
+    pub chat_scrollbar_pump_prev_secs: Option<f64>,
     /// 最近一次画面重走时的编辑框光标可见位（[`MenuRuntime::caret_visible_now`] 快照）：
     /// 事件路径改了光标显隐而未重走画面时，[`MenuRuntime::sync_caret_visual`] 据此补走
     /// （原版光标帧 `vt+0xd0`/`vt+0xd4` 隐显即标脏重绘）。
@@ -1233,7 +1237,10 @@ impl MenuRuntime {
         // `CEditBox` 光标闪烁：槽 11 `FUN_6f0afbe0(dt)` 每帧推进（`dt`＝相邻两帧泵的墙钟差，
         // 首帧 0；只泵当前屏的编辑框——基体 `FUN_6f0a3680` 对不在更新面的帧返 0＝不推进）。
         let caret_toggled = self.pump_editbox_caret(now_secs);
-        if (fired > 0 && !confirm_changed) || map_info_changed || caret_toggled {
+        // CScrollBar 按住自动重复＝slot11 泵 `FUN_6f0abb20`（E-0325 增补六事实⑱；
+        // MENU-INPUT-W W2 R168）：每帧累计、0.125f 过门重发一步——与 caret 泵同站推进。
+        let sb_stepped = self.pump_chat_scrollbar_repeat(now_secs);
+        if (fired > 0 && !confirm_changed) || map_info_changed || caret_toggled || sb_stepped {
             self.refresh();
         }
         fired
@@ -1277,6 +1284,30 @@ impl MenuRuntime {
             _ => {}
         }
         toggled
+    }
+
+    /// 屏 11 `ChatScrollBar` 按住自动重复泵（E-0325 增补六事实⑱ C-SB2-4；MENU-INPUT-W
+    /// W2 R168）：slot11（vt+0x2c）`FUN_6f0abb20` 每帧推进——基座更新门 `FUN_6f0a3680`
+    /// 为真→重复体 `FUN_6f0abd20(dt)`；转录面 [`crate::glue::textarea::TextAreaState::scrollbar_repeat_pump`]。
+    /// `base_update=true`＝当前屏在更新面（产品承载同 [`Self::pump_editbox_caret`]
+    /// 「不在更新面的帧返 0＝不推进」先例）；方向判 `inc_pressed`＝按下部件为 inc
+    /// （域A bit2＝pressed，槽14 所置——相位域 owner＝屏 11 按下登记
+    /// `chat_scrollbar_pressed`）。返回 `true`＝重发一步（调用方据此重走画面）。
+    fn pump_chat_scrollbar_repeat(&mut self, now_secs: f64) -> bool {
+        let dt = match self.chat_scrollbar_pump_prev_secs {
+            Some(prev) if now_secs > prev => (now_secs - prev) as f32,
+            _ => 0.0,
+        };
+        self.chat_scrollbar_pump_prev_secs = Some(now_secs);
+        if self.rt.mgr.current != Some(11) {
+            return false;
+        }
+        let inc_pressed = self.lan_chatroom.as_ref().is_some_and(|c| {
+            c.chat_scrollbar_pressed == Some(crate::glue::textarea::ScrollBarPartKind::IncButton)
+        });
+        self.lan_chatroom
+            .as_mut()
+            .is_some_and(|chat| chat.chat_area.scrollbar_repeat_pump(dt, true, inc_pressed))
     }
 
     /// 当前屏编辑框光标可见位（状态源：屏 3 聚焦编辑框／屏 8 玩家名框／屏 11 聊天框——
@@ -1802,13 +1833,11 @@ impl MenuRuntime {
                 self.switch_with_audio(1, "skirmish-play-start");
                 switched = true;
                 if self.loading.is_some() {
-                    self.loading_request_chain(
-                        crate::glue::loadingpump::LoadRequestRecord {
-                            map_path: map_path.clone(),
-                            flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
-                            adv_flags,
-                        },
-                    );
+                    self.loading_request_chain(crate::glue::loadingpump::LoadRequestRecord {
+                        map_path: map_path.clone(),
+                        flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                        adv_flags,
+                    });
                     println!(
                         "LOAD-REQUEST source=skirmish-play map={map_path} adv_flags={adv_flags:#x} (E-0316 C5＋E-0321 C1 FUN_6f2c1510)"
                     );
@@ -2526,17 +2555,15 @@ impl MenuRuntime {
                     switched = true;
                     if self.loading.is_some() {
                         let chat_ref = self.lan_chatroom.as_ref();
-                        self.loading_request_chain(
-                            crate::glue::loadingpump::LoadRequestRecord {
-                                map_path: chat_ref
-                                    .and_then(|c| c.map_path.clone())
-                                    .unwrap_or_default(),
-                                flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
-                                adv_flags: chat_ref
-                                    .map(|c| c.adv_flags)
-                                    .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS),
-                            },
-                        );
+                        self.loading_request_chain(crate::glue::loadingpump::LoadRequestRecord {
+                            map_path: chat_ref
+                                .and_then(|c| c.map_path.clone())
+                                .unwrap_or_default(),
+                            flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                            adv_flags: chat_ref
+                                .map(|c| c.adv_flags)
+                                .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS),
+                        });
                     }
                     if let Some(chat) = self.lan_chatroom.as_ref() {
                         println!(
@@ -3513,9 +3540,11 @@ impl MenuRuntime {
                                 // 宿主矩形、滑块＝`thumb_offset`＋垂直 BOTTOM 锚；显隐随
                                 // `+0x20c`（短历史隐藏＝零发射）。层序：`ChatTextArea` 子链
                                 // 头插序＝后建滚动条先画（先于行框文字；滚动条位于文本区右侧
-                                // 0.0165 带，与行框零重叠）。增/减钮运行期定位站未取证＝绑定
-                                // 不发射（`unplaced` 显式，缺口见 `glue::textarea::scrollbar`
-                                // 档头④）。
+                                // 0.0165 带，与行框零重叠）。增/减钮按定位站 `FUN_6f0abbc0`
+                                // 轴门分支布点发射（E-0325 增补六事实⑯，R167 消费落码——
+                                // `button_anchor_rect_ui` 垂直 inc 顶带/dec 底带；命中矩形
+                                // 与发射布点同源＝`chat_scrollbar_button_rects_px`，供
+                                // runtime 输入接线消费〔MENU-INPUT-W W1，R168〕）。
                                 let deferred_scrollbar: crate::render::DrawList = match cur {
                                     11 => lan_chatroom
                                         .as_ref()

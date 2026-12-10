@@ -43,8 +43,9 @@ use crate::glue::teamsetup::{
     ADV_OPT_PAIRS,
 };
 use crate::glue::textarea::{
-    ScrollBarSubDef, TextAreaDef, TextAreaState, ATTR_INSET, ATTR_LINE_GAP, ATTR_LINE_HEIGHT,
-    ATTR_MAX_LINES, ATTR_SCROLL_BAR,
+    ScrollBarPartKind, ScrollBarSubDef, TextAreaDef, TextAreaState, ATTR_INSET, ATTR_LINE_GAP,
+    ATTR_LINE_HEIGHT, ATTR_MAX_LINES, ATTR_SCROLL_BAR, BTN_TOKEN_DEC, BTN_TOKEN_INC,
+    BTN_TOKEN_RELEASE,
 };
 use crate::glue::widgets::{EditBoxState, SliderLayout, SliderState};
 use crate::prefs::RuntimePreferences;
@@ -790,6 +791,11 @@ pub struct LanChatroomState {
     pub chat_input: EditBoxState,
     /// 槽 14 已消费的左键按下，等同钮槽 15 抬起（E-0244④）。
     chat_editbox_pressed: bool,
+    /// `ChatScrollBar` 增/减钮按下部件登记（MENU-INPUT-W W1，R168）：按下即触发
+    /// （增补六事实⑰ 域B bit1→fire 0x40090064→token 0x40110064/65→slot3）后记录，
+    /// 释放撤武装（0x40110066）与自动重复方向判（域A bit2＝槽14 所置，事实⑱）的
+    /// 相位域 owner。`None`＝本相位不在增/减钮上。
+    pub(super) chat_scrollbar_pressed: Option<ScrollBarPartKind>,
     /// 屏 11 `FUN_6f2bcd60` 经 `FUN_6f2a1f40` 解析后的聊天字体路径（偏好 `0x4e` →
     /// `UI\MiscUI.txt [ChatFonts] ChatFont<N>` → miss 回退 `MasterFont`；MENU-EV9 §B / MF-2）。
     pub chat_font_path: String,
@@ -836,6 +842,7 @@ impl Default for LanChatroomState {
             selected_slot: Some(0),
             chat_input,
             chat_editbox_pressed: false,
+            chat_scrollbar_pressed: None,
             chat_font_path: WAR3SKINS_DFST_PATH.to_string(),
             chat_edit_height_ui: SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
             chat_area: TextAreaState::new(),
@@ -1104,6 +1111,29 @@ impl LanChatroomState {
             self.chat_input.cursor = self.chat_input.text.len();
             return (true, None);
         }
+        // E-0325 增补六事实⑰（MENU-INPUT-W W1，R168）：`ChatScrollBar` 增/减钮按下
+        // 即触发——钮域B=2|4|0x80 ⇒ 槽14（`FUN_6f0bec20`，E-0244④）置域B bit1→
+        // `vt+0xec`→fire 0x40090064（站 0x6f0bed7a）→桶 0x40090064 注册 token 写回
+        // [事件+8]（0x40110064/65）→slot3 `FUN_6f0aba60`（转录面 `scrollbar_slot3`：
+        // ±step＋武装）。布点矩形＝发射布点同源（`chat_scrollbar_button_rects_px`）；
+        // 按下部件登记＝释放撤武装与自动重复方向判（域A bit2，事实⑱）的相位域 owner。
+        if let Some(ta) = find_rect_by_name(arena, &rects, "ChatTextArea") {
+            for (kind, r) in
+                chat_area::chat_scrollbar_button_rects_px(&self.chat_area, tree, ta, ui_scale)
+            {
+                if point_in_rect(r, x, y) {
+                    let token = match kind {
+                        ScrollBarPartKind::IncButton => BTN_TOKEN_INC,
+                        ScrollBarPartKind::DecButton => BTN_TOKEN_DEC,
+                        ScrollBarPartKind::Backdrop | ScrollBarPartKind::Thumb => continue,
+                    };
+                    self.chat_area.scrollbar_slot3(token);
+                    self.chat_scrollbar_pressed = Some(kind);
+                    println!("CHAT-SCROLL-PRESS screen=11 part={kind:?} token={token:#x}");
+                    return (true, None);
+                }
+            }
+        }
         if self.teamsetup_ui.template.is_some() {
             return (false, None);
         }
@@ -1142,6 +1172,28 @@ impl LanChatroomState {
 
     pub(super) fn cancel_chat_editbox_press(&mut self) {
         self.chat_editbox_pressed = false;
+    }
+
+    /// 增/减钮释放＝槽 15 通知支（E-0325 增补六事实⑰，MENU-INPUT-W W1）：域B bit2→
+    /// fire 0x40090065（站 0x6f0bee34）→桶 0x40090065→token 写回 [事件+8]=0x40110066
+    /// →slot3 `FUN_6f0aba60` 撤武装（转录面 `scrollbar_slot3` ReleaseNotify 臂）。
+    /// 捕获语义＝释放路由回按下目标（E-0244 事实③ 三级链 capture 首位，MENU-EV3 勘误
+    /// 序）——释放位置不回测。返回是否消费（按下部件登记在场才算）。
+    pub(super) fn consume_chat_scrollbar_release(&mut self) -> bool {
+        if self.chat_scrollbar_pressed.take().is_none() {
+            return false;
+        }
+        self.chat_area.scrollbar_slot3(BTN_TOKEN_RELEASE);
+        true
+    }
+
+    /// 焦点丢失侧撤防（E-0174 WM_ACTIVATE→按钮掩码清）：按下登记清＋撤武装停泵
+    /// （armed=0、累计清零＝`FUN_6f0ab860` tick 0.0 支）。WM_ACTIVATE 后按住位的
+    /// 续行为＝运行期面沿留（E-0244 未决②族），撤武装为本面最小承载。
+    pub(super) fn cancel_chat_scrollbar_press(&mut self) {
+        if self.chat_scrollbar_pressed.take().is_some() {
+            self.chat_area.scrollbar.disarm();
+        }
     }
 
     /// 屏 11 鼠标点击命中（兼容既有调用方；返回是否消费）。

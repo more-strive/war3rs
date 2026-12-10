@@ -799,6 +799,7 @@ pub(super) fn assemble_with_display_modes(
         gamedir: gamedir.clone(),
         lan_net: crate::menuflow::lan_net::LanNetworkHost::default(),
         caret_pump_prev_secs: None,
+        chat_scrollbar_pump_prev_secs: None,
         frame_caret_visible: false,
         play_handoff: None,
         host,
