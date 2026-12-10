@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0279 增补（AUDIO-EV5，音频台账轮 17）——FUN_6f765b80（TSHashTable<CSplatKeys,HASHKEY_STRI> 扩容重分布体，宿主 0x6fbee0d4）体 dump＋转录底料：AUDIO-EV4 T4 事故体（unicorn 执行三次整机卡死→T4 降级同桶共链、扩容面带界沿留归桥），本批走桥静态 dump 零执行台真链。①体级（info/伪码/汇编逐指令/调用方/被调/xrefs）；②调用站 FUN_6f7690b0（保桶体）伪码对合触发条件（EV4 静态读＝链深缓存>13 或掩码<0x1fff 时 FUN_6f765b80(2n+2)）与实参 2n+2 中 n 的寄存器流。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（开窗 certutil 实跑一致）。桥热（pid 35260，队列 0）；首项 open_binary（冷重启配方沿例）。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f765b80" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f765b80", "0x6f7690b0"] } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f765b80" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f765b80" } },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f765b80" } },
+  { "tool": "xrefs", "args": { "address": "0x6f765b80" } }
+ ]
+}

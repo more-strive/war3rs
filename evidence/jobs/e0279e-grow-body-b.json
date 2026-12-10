@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0279 增补（AUDIO-EV5）job b——扩容重分布语义底料补全：①FUN_6f76be60＝桶数组包装（宿主+0x14 起）resize 体（旧桶释放序问题正身）；②FUN_6f76cdf0＝FUN_6f765b80 入口唯一前置调用（ecx=&栈上空桶形 cell）；③FUN_6f7682d0＝GetOrAdd 插入路径（桶链 +0/+4/+8 三域写序——头插/尾插定谳＋与 loop3 拼接序对合）；④FUN_6f7690b0 保桶体装配（触发站字节级：cmp 0x1ffe/ja＋衰减 −3＋阈 0xd<j＋FUN_6f765b80(mask*2+2) 调用站 0x6f769129＋扩容后是否重探）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "open_binary", "args": { "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f76be60", "0x6f76cdf0", "0x6f7682d0", "0x6f7690b0"] } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f76be60" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f76cdf0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f7682d0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f7690b0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f76be60" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f76cdf0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f7682d0" } }
+ ]
+}

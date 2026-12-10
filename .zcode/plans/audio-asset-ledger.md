@@ -157,3 +157,14 @@
 - 缺席登记面：③SM 控制台命令族（产品无控制台命令域不造域）/①世界启动静音带（无宿主）/④回调 A 移除旗链（会话带宿主缺席）/四 dword 内容文件解析（E-0293 未决3 显式参数承载）；E-0151 维持只登记不领。
 - 验证：audio_splatkeys_e0279 10/10＋音频/soundinfo 同域九套件 64/0＋image_splat/fx_env 域六套件 96/0（render_splat_e0300 直跑两红=TEMP 根写拦截 2026-12-10 环境漂移面，TMP/TEMP 重定向子目录 16/16）＋cargo check -p war3 --features render --lib EXIT=0＋触及件 rustfmt 幂等＋行尾守恒；evidence_index_format 读数见任务记录；全量未跑（多窗口令 2026-12-05）。
 - 登记：e0279.md 消费注记五＋EVIDENCE E-0279 行开发列 token＋TRACKS 台账行轮 16＋tr-audio.md 前沿行＋本节＋任务记录 `.zcode/plans/audio-w4-20261210.md`；零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+
+### 轮 17：AUDIO-EV5 纯取证窗（AUDIO-W4 沿留「归桥」项清账＝FUN_6f765b80 扩容重分布体；REA job 三笔零执行台）
+
+- 开窗：任务书 AUDIO-EV5（开窗 HEAD=5aa0391a 实读；台账末节核定=轮 16 未被落号，本窗认领轮 17）。哈希动前核对 War3.exe `487622df…`/Game.dll `e04d1716…` certutil 实跑一致；哨兵 clean。
+- 查库先行：FUN_6f765b80 在 e0279.md 4 站（增补⑯② 执行台①「体未 dump＝带界沿留归桥」）＝空洞投 job；e0279d 摘要/在档 raw 复读不重投（fnv/colliding_names/T4 断言机械转录自 bench）。
+- REA job 三笔（共享热桥 pid 35260 队列 0，首项 open_binary）：a＝体 dump（info/伪码/装配/callers/callees/xrefs＝单 caller 站 0x6f769129、callee {0x6f76cdf0,0x6f76be60}）；b＝伴从四体＋保桶体装配；c＝工厂/realloc 体。raw 三件入 evidence/raw（sha256 `46c6b6d7…`/`e573ffc0…`/`cdc007a8…`）＋job 定义三件入 evidence/jobs/。
+- 定谳五面（e0279.md 增补⑰①-⑥；探针 `probe_e0279e_audio_ev5.py` 51/51，--write/--check 三跑同 sha256 `0d527aaa…`；摘要 `e0279e-audio-ev5.txt` 含 184 条逐指令转录 §A）：①体界 3 段 485B（329+99+57，三段 sha256 钉）＋体界外伴随段 0x6f765d34..6f（排水环，静态零外部入站＝沿留）；②语义＝loop1 逐桶弹头（bucket.+8 锚槽自推进）→栈上空桶形局部 cell 尾插→resize（Storm!405 realloc＝旧块释放语义、失败回落 401+拷贝+403；**扩容全程零节点释放**）→loop2 规范化 {0xc,self+4,~self+4}→掩码:=param−1→loop3 弹局部头→hash&新掩码→新桶尾插（保序搬运）；节点桶链 cell＝节点+0xc/+0x10、MRU cell＝+0x14/+0x18（增补⑯② 节点域表补全）；③触发＝衰减缓存累积器（每探测先 ≤3→0/≥4→−3、逐节点+1、>13 触发、触发前清 0；mask≥0x1fff 永不扩容＝8192 桶封顶；实参＝mask×2+2＝新桶数；单探针阈 14；返 1→GetOrAdd 重算 idx）——勘正候选＝旧读「链深阈值 13」精化；④插入序双形态＝工厂 FUN_6f767db0 头插（Ordinal_401(0x40+名长)）/grow loop3 尾插；e0279d T4 走查编码 next=[柄+0x10] 逐字节互洽（cell=柄+0xc、f4=cell+4）；⑤模型向量 v1–v5（**零 unicorn**——AUDIO-EV4 事故体的执行级承载改走纯 Python 忠实转录）＝封顶梯 11 次 grow/T4 实况重放（ZZZZ+N0000 同桶 &3=1、walk=[N0000,ZZZZ]、total==2 与 bench 断言逐值对合）/触发第 6 名 N0031（链长 8）→mask7＝T4 共链拆分 ZZZZ→桶5、N0000→桶1（保序逐名断言）/阈值 13-14/衰减表。
+- 勘正候选二件：T4 登记「5 个 mod-8 碰撞名」实况＝1 名（colliding_names(5,8) 实返 ['N0000']；N0000..N0007 恰散满 mod-8 八桶，函数返回＝最长桶列表；「5」为实参非返回；bench 断言与 1 名自洽零数值冲突）；「链深阈值」精化为衰减累积器。
+- 消费面登记（零 crates/，归后续消费窗）：splatkeys.rs「扩容重分布不建模＝带界沿留」可升级＝重分布建模（v1–v5 即验收向量）＋grow_requests 升级衰减缓存模型＋保桶注记精化＋fnv1 名＝项目内名注记。
+- 登记：e0279.md 增补⑰＋增补⑯② 沿留行扩容面闭账＋台账轮 17 节＋tr-audio.md 前沿行＋任务记录 `.zcode/plans/audio-ev5-20261210.md`＋探针/摘要/raw 三＋job 三件。EVIDENCE.md/TRACKS.md 不在本窗文件域（索引 token 归收班窗，R168/E-0338 先例）。
+- 验证：探针自检 51/51（--write/--check 三跑同哈希 `0d527aaa88425236d35b57186e4a170ad148177ab900f47635fe88c15c0c387f`）；行尾守恒（e0279.md 纯 LF 追加＋⑯② 沿留行行内替换、tr-audio.md 纯 CRLF 行内替换、台账纯 CRLF 追加、探针/摘要/任务记录 LF 新件）；零 crates/、零执行台（零 unicorn）、零 War3.exe 启动/attach、零运行期探针、零视觉判读；全量未跑（多窗口令 2026-12-05）。
