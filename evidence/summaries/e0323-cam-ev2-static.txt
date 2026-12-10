@@ -1,0 +1,111 @@
+E-0323 增补 CAM-EV2 静态探针（未决② .mdx 过场相机轨迹 ＋ 未决③ 战役按钮落盘键格式）
+[0] 身份
+  [PASS] Game.dll sha256 — e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Storm.dll sha256 — f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+  [PASS] Game.dll 体量 — 13187048 B
+  [PASS] Storm.dll 体量 — 334312 B
+
+[A] ③ native 门：Get/SetCustomCampaignButtonVisible → FUN_6f1fb9a0 → 节对象
+  [PASS] Get native 0x6f1e1ea0 门序（call 6f1fb9a0→TEST→JNZ→mov ecx,eax→call 6f214490）
+  [PASS] Set native 0x6f1f4920 门序（call 6f1fb9a0→TEST→JZ→mov ecx,eax→call 6f229b60）
+  [PASS] FUN_6f214490 体（lea buf/ECX=[ebp+8]/push 0x104/call 6f22f780/push buf/call 6f214440/ret 0x4）
+  [PASS] FUN_6f229b60 体（同构键构造 + push [ebp+0xc]/call 6f229ae0/ret 0x8）
+  [PASS] FUN_6f1fb9a0 门链（6f770780/6f154050/6f214220/6f20e230） — 窗=['0x6f770780', '0x6f771125', '0x6f154050', '0x6f214220', '0x6f20e230', '0x6f771125', '0x6f1c35b0']
+  [PASS] FUN_6f214440＝bool 化（push/call 6f214d40/neg sbb neg/ret 0x4）
+  [PASS] E8 普查 callers 0x6f214440（包容核对） — 缺=[] 站=1
+  [PASS] E8 普查 callers 0x6f229ae0（包容核对） — 缺=[] 站=1
+
+[B] ③ 键名构造：FUN_6f22f780 → Storm.dll!#578（有界 vsprintf）
+  [PASS] FUN_6f22f780 体（push ecx/push 'Button'/push '%s%02d'/push size/push dst/call 0x6f1205d4/ret 0x4）
+  [PASS] thunk 0x6f1205d4 = jmp [0x6f94e5c4]
+  [PASS] Game.dll 导入表：Storm.dll!#578 IAT 槽 = 0x6f94e5c4 — 0x6f94e5c4
+  [PASS] Storm 导出表 #578 RVA = 0x3ae30 — 0x3ae30
+  [PASS] Storm!578 断言支字节（dst/fmt 双 NULL 断言 tag 0x57 → 0x1501d770；失败 ret 0） — 558bec8b4d088b5510f7d98bc21bc9f7d81bc085c8750b6a57e82229feff33c05dc3
+  [PASS] Storm!578 尾调（lea eax,[ebp+0x14]=va_list/两 push/mov edx=size/call 0x1503a3f0/ret）
+  [PASS] Storm!578 尾调目标 = 0x1503a3f0
+  [PASS] Storm 内部 0x1503a3f0＝size 门 + [0x15057720] 全局门 + IAT [0x15041298] 回落
+  [PASS] Storm.dll IAT 0x15041298 = MSVCR120.dll!_vsnprintf — ('MSVCR120.dll', '_vsnprintf')
+  [PASS] 串 0x6f9701e8 = '%s%02d' — '%s%02d'
+  [PASS] 串 0x6f96fcc8 = 'Button' — 'Button'
+  [PASS] 串 0x6f9701f0 = '%s%06d' — '%s%06d'
+  [PASS] 串 0x6f96fcb8 = 'Version' — 'Version'
+  [PASS] 串 0x6f96fcb0 = 'Mojo' — 'Mojo'
+  [PASS] 串 0x6f96fcc0 = 'Jojo' — 'Jojo'
+  [PASS] 串 0x6f952fb0 = '%d' — '%d'
+  [PASS] 串 0x6f9700f4 = '.w3p' — '.w3p'
+  [PASS] 串 0x6f952094 = 'new' — 'new'
+  [PASS] 串 0x6f9701e0 = '%s_%s' — '%s_%s'
+  [PASS] 串 CampaignProfiles.cpp 全路径 @0x6f970130（Game/CampaignProfiles.cpp 后缀在档）
+  [PASS] 串 stpl.h 全路径 @0x6f9518fc
+
+[C] ③ 节名/存储：Version%06d 节 ＋ Mojo/Jojo 版本戳 ＋ Campaigns.w3p 落盘
+  [PASS] FUN_6f229760＝节名构造（push [ecx+0xc8]/push 'Version'/push '%s%06d'/call 0x6f1205d4/ret 0x8）
+  [PASS] FUN_6f214d40 体（call 6f229760；ECX=[edi+0xcc]=PROFILE；push 0/push &out/push key/call 6f18aff0）
+  [PASS] FUN_6f22b620 体（建节名 + ECX=[edi+0xcc]/push val/push key/call 6f18b2d0 + call 6f229530/ret 0x8）
+  [PASS] FUN_6f22ee10＝版本戳写（ECX=this；call 6f20af20；ECX=[esi+0xcc]；EDX=0x6f96fcb0 'Mojo'；push 0x6f96fcc0 'Jojo'）
+  [PASS] FUN_6f18b2d0＝INI 写（push '%d'@0x6f18b2f6/push 0x100@fb/call 0x6f1205d4@301 + push 0/1→call 6f189b20）
+  [PASS] FUN_6f229530 体窗含 call 0x6f22ee10（落盘门链） — 窗=['0x6f22ee10', '0x6f156870', '0x6f18b460', '0x6f090b00', '0x6f29e8f0', '0x6f771125', '0x6f214990']
+  [PASS] FUN_6f229530 体窗含 call 0x6f156870（落盘门链） — 窗=['0x6f22ee10', '0x6f156870', '0x6f18b460', '0x6f090b00', '0x6f29e8f0', '0x6f771125', '0x6f214990']
+  [PASS] FUN_6f229530 体窗含 call 0x6f18b460（落盘门链） — 窗=['0x6f22ee10', '0x6f156870', '0x6f18b460', '0x6f090b00', '0x6f29e8f0', '0x6f771125', '0x6f214990']
+  [PASS] FUN_6f229530 体窗含 call 0x6f214990（落盘门链） — 窗=['0x6f22ee10', '0x6f156870', '0x6f18b460', '0x6f090b00', '0x6f29e8f0', '0x6f771125', '0x6f214990']
+  [PASS] FUN_6f214990＝路径拼（push '%s\%s'@0x6f962da4 → call 0x6f1205d4；'.w3p'@0x6f9700f4 与 0x7fffffff imm 在窗）
+  [PASS] FUN_6f214220＝存储单例（push 'new'@0x6f952094/push 0x3c/call 0x6f120628→FUN_6f201b60→[0x6fbe44bc]）
+  [PASS] 门 FUN_6f770f50＝mov eax,0x6fbee150/ret
+  [PASS] 门 FUN_6f770780＝[单例+4]≠0（call 6f770f50 @0x6f770787 → mov eax,[eax+4] @0x6f77078e → test）
+  [PASS] FUN_6f20e230 节键 '%s_%s' push @0x6f20e2f5 + cpp 断言串 imm（全路径 0x6f970130）在 0x800 体窗；stpl.h 断言串 0x6f9518fc 归 0x6f026xxx 断言带（raw 反编译注记）
+  [PASS] FUN_6f200170 构造（Ordinal_501 thunk 6f120634×2 + FUN_6f18ae80 + FUN_6f21f5b0）
+
+[D] ③ INI 值解析（ProfileInternal）
+  [PASS] FUN_6f18aff0 调 FUN_6f1897b0/FUN_6f18ac30 — 窗=['0x6f1897b0', '0x6f18ac30']
+  [PASS] KEYVALUE 结构名串在档（.?AUKEYVALUE@ProfileInternal@@）
+  [PASS] FUN_6f18b2d0 写格式＝'%d'（0x6f952fb0 imm 在窗）
+
+[E] ② SetCinematicCamera → 模型相机场景对象 → [CGameUI+0x140]
+  [PASS] FUN_6f345f40 体窗 13 调用站齐（装载→取相机→活动槽→变换→模式机） — 缺=[]
+  [PASS] FUN_6f345f40 装载 100.0f 站（0x42c80000 原始字节在体窗）
+  [PASS] FUN_6f347330＝模式机（1→6f346730；0/2→默认恢复 6f04f1a0+6f346850；尾站 6f34f3a0+6f0a2570） — 窗=['0x6f04f1a0', '0x6f346850', '0x6f34f3a0', '0x6f0a2570', '0x6f346730']
+  [PASS] FUN_6f347330 模式域＝[esi+0x38]（cmp eax,[esi+0x38] @0x6f347339 + 写回 @0x6f34733e）
+  [PASS] FUN_6f0a2570＝[ecx+0x140] 活动相机槽（mov ecx,[esi+0x140] @0x6f0a2576 + 6f04f1a0 @0x6f0a2580 + 6f04f200）
+  [PASS] E8 普查 callers 0x6f0a2570（7 函数包容核对） — 缺=[] 站=8
+  [PASS] FUN_6f185810＝模型相机取（[edi+0x20] 门/call 6f133600 @0x6f18581d/尾跳 6f133540 @0x6f18582d） — jmp 0x6f133540 @0x6f18582d
+  [PASS] FUN_6f133540＝相机数组（test [ecx+0x94],0x10 门/+0x10c 计数/+0x110 对象表/+0x104 句柄表/−1 哨兵/尾跳 6f04f200）
+  [PASS] FUN_6f133600 计数＝[ecx+0x100]（+0x94 门）
+  [PASS] FUN_6f1850d0＝精灵构造（HSPRITEMINI/HSPRITEUBER 族串在档）
+  [PASS] FUN_6f18e390＝模型管理器（HTOKENIZER 串在档 + Ordinal_401 thunk 6f120628 + FUN_6f18d180）
+
+[F] ② 槽协议：记录 {vt,+4,+8,+0xd flags,+0x10 cb,+0x14 ctx,+0x18 优先级,+0x1c.. 缓存}
+  [PASS] FUN_6f18ecb0 → FUN_6f18ecd0（槽 3 注册薄壳：movss xmm0,[ebp+0x10] 打包优先级 + push 3） — 窗=['0x6f18ecd0']
+  [PASS] 槽原语 0x6f18ea90 = 调 0x6f18e700 带 imm 3 — 558becff75086a03e863fcffff5dc204
+  [PASS] 槽原语 0x6f18ea30 = 调 0x6f18e670 带 imm 4 — 558becff75086a04e833fcffff5dc204
+  [PASS] 槽原语 0x6f18eb60 = 调 0x6f18e7f0 带 imm 4 — 558becff75086a04e883fcffff5dc204
+  [PASS] 槽原语 0x6f18ed50 = 调 0x6f18e7c0 带 imm 6 — 558bec8d4508506a06e862faffff5dc2
+  [PASS] 槽注册包装号全表（ec00=1/ebe0=2/ecb0=3/eb80=4/eb40=5/edb0=5/ed70=6） — 缺=[]
+  [PASS] 槽 3/4/6 精确站（ea90: push3@ea96/call@ea98；ea30: push4@ea36；eb60: push4@eb66；ed50: push6@ed57）
+  [PASS] FUN_6f18ecd0＝注册核（mov eax,[ecx+0x10]→mov edx,[eax+edx*4]→movss xmm0,[ebp+0x10]→尾调 6f18ee20）
+  [PASS] FUN_6f18ee20＝优先级链插入（链头 [ecx+0x1c] 走查 + movss/comiss [x+0x18] 优先级比较）
+  [PASS] FUN_6f18e700＝槽读（mov eax,[ecx+0x10]→mov esi,[eax+edx*4]→flags [esi+0xd]&4）
+  [PASS] FUN_6f18e670＝槽 4 读（同构 dispatch + 矩阵拷贝带）
+  [PASS] FUN_6f18ec20＝槽 3 掩码混合写（读 FUN_6f18ea90 @0x6f18ec45→写 FUN_6f18e850）
+  [PASS] E8 普查 callers 0x6f18ea90（包容核对） — 缺=[] 站=22
+  [PASS] E8 普查 callers 0x6f18ea30（包容核对） — 缺=[] 站=2
+  [PASS] E8 普查 callers 0x6f18ecd0（包容核对） — 缺=[] 站=7
+
+[G] ② 回调体：模式提供者族
+  [PASS] FUN_6f346730＝电影模式注册（ecb0×3 站/ed70×7 站/eb80×1；FUN_6f341d10 槽3/FUN_6f341c70 槽4 指针 imm @0x6f346823/0x6f34683e） — 窗=['0x6f18ecb0', '0x6f18ed70', '0x6f18ed70', '0x6f18ed70', '0x6f18ed70', '0x6f18ed70', '0x6f18ed70', '0x6f18ed70', '0x6f18ecb0', '0x6f18ecb0', '0x6f18eb80']
+  [PASS] FUN_6f346850＝常态注册（ecb0×2 站/ed70×7 站；Tick=6f342020/6f341ea0/6f344d80/6f341f10 指针 imm） — ecb0=2 ed70=7
+  [PASS] FUN_6f346850 优先级 −1.0f（0xbf800000 @0x6f346966）与字段载体 disp（+0x174/+0xfc/+0x12c/+0x144/+0x18c/+0x15c） — 缺=[]
+  [PASS] FUN_6f341d10＝槽3 位置回调（锁门 +0x44/pan-z +0x1cc/偏移 +0x50..0x58/6f341a70/6f03adf0/6f03b630/6f666d50） — imm缺=[] call缺=[]
+  [PASS] FUN_6f341c70＝槽4 朝向回调（锁门 +0x44/+0x48→6f6a0d30/6f18ea30；回退拷 [ecx+0x60..0x80]） — imm缺=[] call缺=[]
+  [PASS] FUN_6f341f10＝常态槽3（[ecx+0x38]==2|[ecx+0x4c]==0 门 6f18f9d0 + 源噪声 6f8811e0×2 + 6f03b630） — 窗=['0x6f18f9d0', '0x6f8811e0', '0x6f8811e0', '0x6f77212e', '0x6f771fb6', '0x6f03b630']
+  [PASS] FUN_6f344d80＝旋转模式角（FUN_6f045740 回卷 @0x6f344d9c + disp 0x4bc/0x4b8 域）
+  [PASS] FUN_6f341ea0＝FARZ 近门（双 FUN_6f03adf0 读 + 0.01f）
+  [PASS] FUN_6f342890/6f343150/6f3431c0＝槽3 读三薄壳（各含 FUN_6f18ea90）
+  [PASS] FUN_6f370f10＝锁定单位朝向前向量（6f6a0d30→6f0d0a10→6f18ea30→归一化） — 窗=['0x6f634dd0', '0x6f02fbf0', '0x6f037350', '0x6f6a0d30', '0x6f0d0a10', '0x6f18ea30']
+  [PASS] FUN_6f03d790＝目标读（0x7f800000 NaN 门原始字节 + FUN_6f0529d0 软加 + 0x6fbb82bc/0x6fbb81d4 原始字节）
+  [PASS] E8 普查 callers 0x6f214220（37 函数全表包容核对） — 缺=[] 站=54
+
+[H] 插值/时间轴（引 E-0302/E-0332 采样族，不重证）
+  [PASS] 采样族锚：vec3 0x6f77aad0 callers（0x6f77b620/0x6f77bb80 包容） — 缺=[] 站=2
+  [PASS] 标量采样 0x6f77a940 22 函数 / 帧范围 0x6f78a090 11 函数（包容核对） — a940缺=[]站=24 a090缺=[]站=11
+
+[Summary] PASS=91 FAIL=0

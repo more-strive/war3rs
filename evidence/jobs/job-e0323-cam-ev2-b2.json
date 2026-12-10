@@ -1,0 +1,17 @@
+{
+  "name": "e0323-cam-ev2-b2",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f341d10", "0x6f341c70", "0x6f18ecb0", "0x6f18eb80", "0x6f18ed70", "0x6f346850", "0x6f18e390", "0x6f214440", "0x6f229ae0", "0x6f154050", "0x6f214220", "0x6f20e230", "0x6f770780", "0x6f1e1ea0", "0x6f1f4920", "0x6f0a2570"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f214490" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f229b60" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f22f780" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f1e1ea0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f1f4920" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f341d10" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f341c70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f214440" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f229ae0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f214220" } }
+  ]
+}

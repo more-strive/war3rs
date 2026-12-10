@@ -1,0 +1,12 @@
+{
+  "name": "e0323-cam-ev2-b3",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f18ecd0", "0x6f18ea90", "0x6f18ea30", "0x6f03b720", "0x6f214d40", "0x6f22b620", "0x6f770f50", "0x6f341ea0", "0x6f02f430", "0x6f344d80", "0x6f341f10", "0x6f201b60", "0x6f154010", "0x6f209810"] } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f154050" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f214220" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f18ecd0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f18ea90" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f18ea30" } }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "e0323-cam-ev2-b7",
+  "calls": [
+    { "tool": "open_binary", "args": { "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll" } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f8a7ea0", "0x6f77b620", "0x6f77bb80", "0x6f133540", "0x6f133600"] } }
+  ]
+}

@@ -1,0 +1,25 @@
+E-0323 增补 CAM-EV2 执行台探针（未决② 交接回调真字节 ＋ 未决③ Storm!578 键名构造全链）
+  [PASS] [0] 护栏 FreeVirtualMemory ≥ 10GB — 131067.9 GB
+  [PASS] Game.dll sha256
+  [PASS] Storm.dll sha256
+
+[V1] ③ Button%02d 键名构造：FUN_6f22f780 → Storm!#578 → _vsnprintf（真字节链）
+  [PASS] Button 键 idx=0 — got='Button00'
+  [PASS] Button 键 idx=1 — got='Button01'
+  [PASS] Button 键 idx=7 — got='Button07'
+  [PASS] Button 键 idx=42 — got='Button42'
+  [PASS] Button 键 idx=99 — got='Button99'
+  [PASS] Button 键 idx=100 — got='Button100'
+  [PASS] 键尾 NUL 终止（idx=5 'Button05' 后全零）
+
+[V2] ② FUN_6f341c70 回退支（[cam+0x44]=0 → 拷 [cam+0x60..0x80] 36B 到出参）
+  [PASS] 槽 4 回退＝36B 朝向矩阵拷贝 — got=[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  [PASS] 槽 4 回退第二向量（Rz 90° 行主序 9 float 原样透传） — got=[0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+[V3] ② FUN_6f341d10 位置回调（替身：6f03b720 定值目标/6f341a70 恒等/6f03adf0 zoffset=12.5/6f03b630 捕获）
+  [PASS] 位置管线＝目标透传＋zoffset（x/y 无噪声偏置） — got=[100.0, 200.0, 312.5] exp=(100.0, 200.0, 312.5)
+  [PASS] 解锁时 +0x50..0x58 偏移未施加
+  [PASS] FUN_6f03b630 写捕获＝出参一致 — cap=[[100.0, 200.0, 312.5]]
+  [PASS] 第二次调用幂等（替身定值域内逐位同） — got=[100.0, 200.0, 312.5]
+
+[Summary] PASS=16 FAIL=0
