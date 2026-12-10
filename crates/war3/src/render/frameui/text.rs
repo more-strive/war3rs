@@ -322,9 +322,10 @@ pub fn text_markup_quads_e0224(
 /// FontJustificationV 0x171 三名表——E-0100 事实⑤ `0x175→0/0x176→1/0x177→2`
 /// （-1），名=E-0011 关键字表 JUSTIFYTOP/JUSTIFYMIDDLE/JUSTIFYBOTTOM；
 /// 旗标合成 FUN_6f0a9620 `+0x21c(0/1/2→8/0x10/0x20)`；TEXTBLOCK 壳
-/// FUN_6f17f6e0 解码 `&8→0/&0x10→1/&0x20→2`（e217a raw 定谳——**E-0217
-/// 事实①「bit3/5/4→垂直 0/1/2」序勘误**：0x20 支=2(BOTTOM) 非 1，与编码
-/// 链往返对合））。
+/// FUN_6f17f6e0 解码 `&8→0/&0x20→2/否则 1`（**E-0217⑧-1 精化，2026-12-10
+/// FONT-EV**：`&0x10`＝编译器无操作位——`mov eax,edi; cmovne edi,eax` 自赋
+/// @0x6f17f7dc，非独立「→1」分支；带 0x10 与不带同归 1＝不可达态兜底；
+/// 消费站三式见 [`crate::font::textblock::align_anchor_e0217`]）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarkupVAlign {
     /// 0=JUSTIFYTOP。
@@ -548,10 +549,7 @@ pub fn shadow_offset_e0234(offset: [f32; 2], ui_scale: f32) -> [f32; 2] {
 
 /// 分轴影偏换算（E-0234①：`FUN_6f0d0380` 用 X 分轴 `DAT_6fbbd354`、`FUN_6f0d0310` 用
 /// Y 分轴 `DAT_6fbbd358`；返回 y-up 像素位移）。
-pub fn shadow_offset_e0234_xy(
-    offset: [f32; 2],
-    scale: crate::fdf::layout::UiScale,
-) -> [f32; 2] {
+pub fn shadow_offset_e0234_xy(offset: [f32; 2], scale: crate::fdf::layout::UiScale) -> [f32; 2] {
     let conv = |v: f32, s: f32| -> f32 {
         let scaled = v * s;
         let half = if scaled < 0.0 { -0.5 } else { 0.5 };

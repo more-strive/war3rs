@@ -1503,19 +1503,36 @@ mod gated {
             }
         }
 
-        // 2. 同码点同字号五 face 独立度量/栅格：五 cache 各自含 A/中 两独立条目
-        //     （各自 miss 计数）——不串缓存不共用条目。
+        // 2. 同码点同字号五 face 独立度量/栅格：五 cache 各自独立不串缓存。
+        //     **E-0217⑦ 勘正（2026-12-10 FONT-W）**：档 2（frizqt）对 '中' 缺字
+        //     （charmap 索引 0）——cache 只含 'A' 一条目、miss 一次（缺字不栅格
+        //     不插缓存）；有字形档仍含 A/中 两条目。
         for (tier, cache) in rt.caches.iter().enumerate() {
-            assert_eq!(
-                cache.borrow().len(),
-                2,
-                "档 {tier} cache 应含 A/中 两独立条目"
-            );
-            assert_eq!(
-                cache.borrow().misses(),
-                2,
-                "档 {tier} cache 各自栅格 A/中 各一次"
-            );
+            if tier == 2 || tier == 4 {
+                // 宽松组（原 zhong_tiers_strict=[0,1,3] 之余）：face 对 '中' 缺字
+                // （frizqt 拉丁面；DFHeiMd 语料面无 U+4E2D——charmap 索引 0）。
+                assert_eq!(
+                    cache.borrow().len(),
+                    1,
+                    "档 {tier} cache 只含 A 条目（'中' 缺字不插缓存＝E-0217⑦）"
+                );
+                assert_eq!(
+                    cache.borrow().misses(),
+                    2,
+                    "档 {tier} cache miss 两次＝A 栅格+缺字探查（E-0217⑦）"
+                );
+            } else {
+                assert_eq!(
+                    cache.borrow().len(),
+                    2,
+                    "档 {tier} cache 应含 A/中 两独立条目"
+                );
+                assert_eq!(
+                    cache.borrow().misses(),
+                    2,
+                    "档 {tier} cache 各自栅格 A/中 各一次"
+                );
+            }
         }
 
         // 3. 切档重入：档 0（dfst）重发 A@15——命中不重打包（atlas.len 不变）、

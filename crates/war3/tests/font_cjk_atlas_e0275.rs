@@ -151,13 +151,17 @@ fn cjk_slot_pixels_come_from_dfst_face() {
     // 「单人模式」＝装配探针串（assemble.rs CJK-FACE 行）。
     for ch in ['单', '人', '模', '式'] {
         let dfst = bitmap(rt.cjk, size, ch);
-        let frizqt = bitmap(rt.main, size, ch);
-        assert!(dfst.2.iter().any(|&v| v > 0), "dfst {ch} 位图非空");
-        assert_ne!(
-            (dfst.0, dfst.1, &dfst.2),
-            (frizqt.0, frizqt.1, &frizqt.2),
-            "判别前提：dfst 与 FRIZQT 对 {ch} 的位图不同"
+        // **E-0217⑦ 勘正（2026-12-10 FONT-W）**：FRIZQT 对汉字=装载失败
+        // （charmap 索引 0，无 .notdef 方块）——旧「≠FRIZQT 缺字方块」对照的
+        // 前提已被定谳取消，改为缺字断言＋dfst 位图非空承载判别。
+        assert!(
+            matches!(
+                rt.main.borrow_mut().get_or_render(size, ch),
+                Err(war3::font::raster::RasterError::MissingGlyph(_))
+            ),
+            "FRIZQT {ch}＝缺字装载失败（E-0217⑦）"
         );
+        assert!(dfst.2.iter().any(|&v| v > 0), "dfst {ch} 位图非空");
         let (slot, pixels, rect) = slot_pixels(&rt, size, ch, true);
         // 行数钳（`FUN_6f0e2b10` e150a raw：位图行数 > 格高（＝像素高）时槽只
         // 留 `min(rows, 格高)` 行——`param_4 = in_EDX < rows ? in_EDX : rows`；
@@ -173,11 +177,8 @@ fn cjk_slot_pixels_come_from_dfst_face() {
             dfst.2[..(dfst.0 * shown) as usize],
             "{ch}：CJK 槽图集像素＝dfst 位图（钳后行）"
         );
-        assert_ne!(
-            pixels,
-            frizqt.2[..(frizqt.0 * frizqt.1.min(u32::from(size))) as usize].to_vec(),
-            "{ch}：CJK 槽图集像素≠FRIZQT 位图（缺字方块）"
-        );
+        // （旧「≠FRIZQT 缺字方块」对照＝E-0217⑦ 定谳后取消：FRIZQT 对汉字
+        // 装载失败无位图可对照，见本测前段缺字断言。）
         // dst＝dfst 度量（轴承／宽／钳后高，基线系）。
         let (bearing_x, bearing_y) = {
             let mut guard = rt.cjk.borrow_mut();
@@ -222,19 +223,27 @@ fn cjk_placement_is_tagged_and_cached() {
         misses0,
         "命中不重栅格（两 face 的 miss 计数皆不增）"
     );
-    // 主 face 同 (size, 字)：像素＝FRIZQT 位图；放置键不同。
-    let frizqt = bitmap(rt.main, 16, '单');
-    let (_, pixels_main, _) = slot_pixels(&rt, 16, '单', false);
-    assert_eq!(
-        pixels_main, frizqt.2,
-        "主 face 槽＝FRIZQT 位图（非 CJK 路径不变）"
+    // **E-0217⑦ 勘正（2026-12-10 FONT-W）**：主 face（FRIZQT）对汉字=缺字
+    // （charmap 索引 0）——非 CJK 路由对同字无槽无放置（缺字在发射层完全
+    // 消失＝定谳）；放置键判别保留 CJK 支。
+    assert!(
+        matches!(
+            rt.main.borrow_mut().get_or_render(16, '单'),
+            Err(war3::font::raster::RasterError::MissingGlyph(_))
+        ),
+        "FRIZQT '单'＝缺字装载失败（E-0217⑦）"
     );
-    let p_main = rt
-        .atlas
-        .borrow()
-        .placement(key_main)
-        .expect("主 face 键有放置记录");
-    assert_ne!(p_cjk, p_main, "两 face 的放置记录不同");
+    assert!(
+        rt.provider
+            .face_view(false)
+            .glyph_emit_slot(16, '单')
+            .is_none(),
+        "主 face 缺字无槽（非 CJK 路由对汉字零承载）"
+    );
+    assert!(
+        rt.atlas.borrow().placement(key_main).is_none(),
+        "主 face 缺字键无放置记录"
+    );
 }
 
 /// 两 face 对同一 ASCII 字各自成槽，像素各同其 face 的位图。

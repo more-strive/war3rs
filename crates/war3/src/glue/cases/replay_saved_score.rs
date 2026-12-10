@@ -328,6 +328,140 @@ pub const CTEXTFRAME_GETTEXT_INTERN_FN: u32 = 0x6f0a_99a0;
 /// 他域〔E-0246①/E-0277②〕）。
 pub const SS_DOMAIN_USES_GETSTR_PRIMITIVE: bool = false;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// SS tab 尾派发填充体＋站记录消费面扩域（E-0294 增补段，2026-12-10 FONT-W 消费
+// 刀；摘要=evidence/summaries/e0294-station-band.txt 121 断言；E-0126⑨ 尾派发
+// {0:FUN_6f2b5d60,1:FUN_6f2b6350,2:FUN_6f2b52a0,3:FUN_6f2b6020} 三体逐体定谳）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// tab0(Overview) 填充体（`FUN_6f2b5d60`，702B；E-0294 增补②-a）：
+/// 站+0x44→int[4] 数值列；锦标赛旗 `[DAT_6fbe4238+0x3d8]≠0` 时列 3 值源改走
+/// `FUN_6f1c3330→FUN_6f23e570`；首环 int[4] max 追踪→次环逐站逐列
+/// 领先者判定（值==max ∧ ≠0→config 'ScoreScreenLarge' 领先支，否则
+/// 'ScoreScreenNormal'）→MasterFont→SetFont→SetScale→SetColor→SetNumber→
+/// vt+0xd4 显（进站先 vt+0xd0 隐，E-0177 极性）。
+pub const FN_SS_TAB_FILL_OVERVIEW: u32 = 0x6f2b_5d60;
+
+/// tab1 填充体（`FUN_6f2b6350`，613B；E-0294 增补②-b）：站+0x50→int[5]
+/// 顺序列（无置换），esi 字节步 4 界 0x14，SetNumber 直推，配色金/白。
+pub const FN_SS_TAB_FILL_TAB1: u32 = 0x6f2b_6350;
+
+/// tab3 填充体（`FUN_6f2b6020`，801B；E-0294 增补②-c）：站+0x68→int[6]，
+/// max 环源偏移 {+0,+4,+0x14,+0xc,+0x10}——列 2↔索引 5 置换；列 2=
+/// `"%d/%d\n"` 双值格式产串→SetText，余列 SetNumber，配色金/白。
+pub const FN_SS_TAB_FILL_TAB3: u32 = 0x6f2b_6020;
+
+/// **tab 填充体负结论（E-0294 增补面④-b）**：三体皆为列值消费方（读
+/// +0x44/+0x50/+0x68、写帧不写站）——建站方不在三体（e0294③ 候选排除；
+/// e0126② 未展开项闭合）。
+pub const SS_TAB_FILL_BODIES_ARE_CONSUMERS: bool = true;
+
+/// 建站方候选（E-0294 增补面④-b 沿留清单，**只登记不写**——逐体闭合〔写
+/// +0x44/+0x50/+0x68 的直接写方〕归下窗「查库→投证→登记」循环）：
+/// 候选 A=`FUN_6f2e67f0`（CScoreScreen.cpp；断言文件全路径串 0x6f985d20；
+/// 0x1dc×2 分配行 0x5f6/0x678；站取器调用 @0x6f2e681d；CTextFrame 创建
+/// 包装 @0x6f2e6e45；宿主表 this+0x20c/0x23c/0x248 三读）；
+/// 候选 B=`FUN_6f2b7160`（this+0x184/0x188/0x198 计数带写方）。
+pub const SS_STATION_BUILDER_CANDIDATES: [u32; 2] = [0x6f2e_67f0, 0x6f2b_7160];
+
+/// 站记录域：Overview 数值列值数组（`+0x44`→int[4]；E-0294 增补站记录
+/// 消费面扩域）。
+pub const SS_STATION_COL_VALUES_OFF: u32 = 0x44;
+
+/// 站记录域：tab1 数值列值数组（`+0x50`→int[5]，顺序映射）。
+pub const SS_STATION_TAB1_VALUES_OFF: u32 = 0x50;
+
+/// 站记录域：tab3 列值数组（`+0x68`→int[6]；列 2↔索引 5 置换）。
+pub const SS_STATION_TAB3_VALUES_OFF: u32 = 0x68;
+
+/// tab 填充体尾派发 E8 站（E-0294 增补面②：tab0/tab1/tab3 唯一站=
+/// tab 体 `FN_SS_TAB_SWITCH` 尾派发 @0x6f2e81bb/81d4/8206〔e0126⑨ 对合〕；
+/// tab2〔安装环 `SS_STATION_RING_FN`〕双站=尾派发 0x6f2e81ed＋站体
+/// `SS_STATION_BODY_FN` 0x6f2effe9〔e0294② 对合〕）。
+pub const SS_TAB_FILL_DISPATCH_SITES: [u32; 4] = [
+    0x6f2e_81bb, // tab0 → FN_SS_TAB_FILL_OVERVIEW
+    0x6f2e_81d4, // tab1 → FN_SS_TAB_FILL_TAB1
+    0x6f2e_81ed, // tab2 → SS_STATION_RING_FN（尾派发站）
+    0x6f2e_8206, // tab3 → FN_SS_TAB_FILL_TAB3
+];
+
+/// 锦标赛旗宿主域（`DAT_6fbe4238+0x3d8`≠0→列 3 值源改走锦标赛加工带；
+/// E-0294 增补②-a @0x6f2b5d94）。
+pub const SS_TOURNAMENT_FLAG_HOST_ADDR: u32 = 0x6fbe_4238;
+
+/// 锦标赛旗偏移（`+0x3d8`）。
+pub const SS_TOURNAMENT_FLAG_OFF: u32 = 0x3d8;
+
+/// tab0 锦标赛列值源第一跳（`FUN_6f1c3330` @0x6f2b5dff）。
+pub const FN_SS_TOURNAMENT_COL_SRC: u32 = 0x6f1c_3330;
+
+/// tab0 锦标赛列值加工（`FUN_6f23e570` @0x6f2b5e0a）。
+pub const FN_SS_TOURNAMENT_COL_XFORM: u32 = 0x6f23_e570;
+
+/// 领先者支 config 键（`'ScoreScreenLarge'` @0x6f985f44；列值==max ∧ ≠0 支）。
+pub const SS_LEAD_CONFIG_KEY: &str = "ScoreScreenLarge";
+
+/// 领先者支 config 键 VA（0x6f985f44）。
+pub const SS_LEAD_CONFIG_KEY_VA: u32 = 0x6f98_5f44;
+
+/// 非领先支 config 键（`'ScoreScreenNormal'` @0x6f985de4）。
+pub const SS_NORMAL_CONFIG_KEY: &str = "ScoreScreenNormal";
+
+/// 非领先支 config 键 VA（0x6f985de4）。
+pub const SS_NORMAL_CONFIG_KEY_VA: u32 = 0x6f98_5de4;
+
+/// tab3 列 2 双值格式串（`"%d/%d\n"` @0x6f985f58——`FUN_6f1205d4`〔_snprintf
+/// 族〕产串 buf[0x400]，实参 a=数组[5]、b=数组[2]；E-0294 增补②-c）。
+pub const SS_TAB3_COL2_FORMAT: &str = "%d/%d\n";
+
+/// tab3 列 2 双值格式串 VA（0x6f985f58）。
+pub const SS_TAB3_COL2_FORMAT_VA: u32 = 0x6f98_5f58;
+
+/// tab3 列 2 产串缓冲容量（`FUN_6f1205d4(buf,0x400,…)`）。
+pub const SS_TAB3_COL2_BUF_CAP: usize = 0x400;
+
+/// SetNumber（`FUN_6f0aa0e0`＝`"%d"` @0x6f952fb0 产串 buf[0x20]→SetText 包装；
+/// E-0294 增补面③-b 写站体裁决：三体列值全数值语义，SetText 仅 tab3 列 2）。
+pub const FN_SS_SET_NUMBER: u32 = 0x6f0a_a0e0;
+
+/// CTextFrame::SetText 本体（`FUN_6f0aa130`；E-0294 增补面③-a/E-0217 附带
+/// 定谳：strlen 入口→frame+0x1e4 容量/+0x1e8 缓冲→原地 memcpy 或重分配
+/// 〔CTextFrame.cpp:0x221〕→脏位 +0x224/+0x22c/+0x230/+0x23c→`FUN_6f0bd630
+/// (+0xb4,1)`→+0x1ec=缓冲）。
+pub const FN_SS_SET_TEXT_BODY: u32 = 0x6f0a_a130;
+
+/// SetText 扩容断言行号（CTextFrame.cpp:0x221，E-0294 增补③-a 站
+/// @0x6f0aa180 压栈值 0x221）。
+pub const SS_SETTEXT_REALLOC_LINE: u32 = 0x221;
+
+/// SetText 脏位族（frame+0x224/+0x22c/+0x230/+0x23c 四写站，E-0294 增补③-a
+/// @0x6f0aa1ac/b6/c0/1fe；E-0275④ &2 支 setter 域同族）。
+pub const SS_SETTEXT_DIRTY_OFFS: [u32; 4] = [0x224, 0x22c, 0x230, 0x23c];
+
+/// SetText 后处理旗（`FUN_6f0a9490(0x100)` @0x6f0aa1ca）。
+pub const SS_SETTEXT_POSTPROC_FLAG: u32 = 0x100;
+
+/// SetText 文本缓冲域（frame+0x1e8 缓冲/0x1e4 容量/0x1ec 显示串——e0294③
+/// GetText intern 读回域同族）。
+pub const SS_SETTEXT_BUF_OFF: u32 = 0x1e8;
+/// SetText 缓冲容量域。
+pub const SS_SETTEXT_CAP_OFF: u32 = 0x1e4;
+/// SetText 显示串域。
+pub const SS_SETTEXT_ACTIVE_OFF: u32 = 0x1ec;
+
+/// tab3 列 2 领先判定索引置换（E-0294 增补②-c：`esi==2→5`——列 2 的
+/// max 判定与 `%d/%d\n` 实参 a 皆取数组[5]，站址 @0x6f2b61a6/b1ab）。
+///
+/// 输入=列下标（0..5），输出=max 环/领先判定用的源数组下标；置换表
+/// {0→0, 1→1, 2→5, 3→3, 4→4}（max 环源偏移 {+0,+4,+0x14,+0xc,+0x10} 即
+/// 列 0/1/2/3/4 ↔ 数组下标 0/1/5/3/4）。
+pub fn ss_tab3_col_source_index(col: usize) -> usize {
+    match col {
+        2 => 5,
+        other => other,
+    }
+}
+
 /// 站体产串输出（e0294 事实③ `FUN_6f2a2540` 文本面三态；`Truncated.bytes`
 /// ＝引擎 char 缓冲字节面——截断按字节域如实承载）。
 #[derive(Debug, Clone, PartialEq, Eq)]

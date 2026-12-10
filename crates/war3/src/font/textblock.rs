@@ -1,6 +1,6 @@
-//! E-0236③⑧ / E-0224① / E-0217① TEXTBLOCK 上下文与布局带：ctx 字段写方
+//! E-0236③⑧ / E-0224① / E-0217①⑧ TEXTBLOCK 上下文与布局带：ctx 字段写方
 //! （`FUN_6f0da630`）/ 行高源二选一 / 对齐解码与其编码互逆 / 字体内嵌 ctx 链
-//! LRU / 矩形第三分量门。
+//! LRU / 矩形第三分量门 / 对齐消费站锚公式（E-0217⑧ 追加段，2026-12-10）。
 //!
 //! 证据（本模块纯消费，零新取证）：
 //! - **E-0236③**（`FUN_6f0da630` 汇编，RET 0x30=12 dword 栈参）：
@@ -20,9 +20,35 @@
 //!   与 **E-0224② 旗标合成 `FUN_6f0a9620`**（`+0x21c(0/1/2→8/0x10/0x20)` +
 //!   `+0x220(0/1/2→1/2/4)`）互逆——[`block_align`]/[`block_align_bits`] 往返。
 //! - **E-0217①**「bit3/5/4→垂直 0/1/2」序误已由 E-0224 勘误 a 订正（0x20→2）。
+//! - **E-0217⑧ 增补定谳（2026-12-10 FONT-EV，`evidence/summaries/
+//!   e0217-notdef-valign.txt` 面⑧，203 断言）**：
+//!   - ①读法精化：垂直 `&0x10`＝**编译器无操作位**（`mov eax,edi; cmovne edi,eax`
+//!     自赋 @0x6f17f7dc..，非独立「→1」分支）——与缺省同归 1；
+//!   - `FUN_6f17e9c0`＝**旗标位翻译器**（勘正 e0217①「字体对象解析」旧读法；
+//!     产品单源 [`crate::font::ENGINE_TO_LAYOUT`]/
+//!     `render::frameui::fit_e0334::FLAG_REMAP`）；栈平衡定谳＝ctor 推 9 槽＋
+//!     翻译器 ret 零清理滞留 2 槽＝编排壳 11 栈参（ret 0x2c 全清）；
+//!   - 编排壳 `FUN_6f0cece0` 11 栈参契约：arg6=句柄出参（成功/失败两路均写回
+//!     →node+8）、arg7=垂直→ctx+0x64、arg8=水平→ctx+0x68、arg9=旗标→ctx+0x70；
+//!   - **写方族 `FUN_6f0da630` 全图谱（E-0236「+0x10..+0x80 未逐体」沿留闭）**：
+//!     +0x18 行高/+0x1c=max(行高,2.0f/缩放)/+0x20..28 矩形/+0x2c=*arg11/
+//!     +0x3c/+0x40/+0x6c/+0x88 浮点/+0x44 字体/+0x5c,+0x60 串缓冲/容量/
+//!     +0x64 垂直/+0x68 水平/+0x70 旗标＋字体侵入门链＋尾调 `FUN_6f0d7e30`；
+//!   - 自动行高核 `FUN_6f0cf000`＝`(float)font+0x1b0/(float)DAT_6fbbd358`
+//!     （E-0334 对合）；
+//!   - **消费站 `FUN_6f0db0c0`**：总高 ctx+0x84=(n−1)×ctx+0x6c＋n×ctx+0x1c
+//!     （n=ctx+0x50）；水平 ctx+0x68 三态（2→+0x20+0x3c / 1→+0x20+0x3c×0.5
+//!     〔0.5f@0x6f950d88〕/ 0→+0x20）；垂直 ctx+0x64 三式（0→+0x24+0x40 /
+//!     1→(+0x40−总高)×0.5+0x24+总高 / 2→+0x24+总高）——ctx+0x64 唯一消费站
+//!     @0x6f0db16b；两锚经 `FUN_6f0e3ab0` 设备矩形归一化→ctx+0x74/0x78
+//!     （归一消费面不建模——像素系工程承载见
+//!     `render::frameui::text::text_anchor_e0224`）；
+//!   - 重排壳 `FUN_6f0d8a10`＝ctx 自身字段往返回灌编排壳（cece0 契约第二调用
+//!     方互证，11 栈参独立平衡）。
 //!
-//! 未证不实现：ctx `+0x10..+0x80` 写方族未逐体（E-0236 未决② 收窄后沿留）——本
-//! 模块只承载布局带被读/写字段的偏移常量与已定谳语义，不替未证字段建模。
+//! E-0236「ctx `+0x10..+0x80` 写方族未逐体」沿留已由 E-0217⑧-4 全图谱闭（见上）——
+//! 本模块承载其偏移常量与已定谳语义；归一化锚消费面（`FUN_6f0e3ab0` 设备矩形出参）
+//! 不建模，像素系消费走 `text_anchor_e0224`。
 
 use super::{markup_fixedsize, markup_line_height};
 
@@ -231,5 +257,109 @@ pub fn ctx_rect_z(ctx_flags: u32, z: f32) -> f32 {
         z
     } else {
         0.0
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 六、ctx 字段图谱扩面＋对齐消费站（E-0217⑧ 追加段，2026-12-10 FONT-W 消费刀；
+//     摘要=evidence/summaries/e0217-notdef-valign.txt 面⑧ ⑧-3/4/5/6/7 节）
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// ctx+0x20＝矩形 x（`movq [esi+0x20]` 双写 arg2[0..8] 前半；E-0217⑧-4 站
+/// @0x6f0da6ab）。
+pub const CTX_RECT_X_OFF: u32 = 0x20;
+
+/// ctx+0x24＝矩形 y（同上双写后半；`FUN_6f0db0c0` 垂直锚基址）。
+pub const CTX_RECT_Y_OFF: u32 = 0x24;
+
+/// ctx+0x3c＝矩形宽（arg3 浮点 @0x6f0da68e；`FUN_6f0db0c0` 水平锚宽项）。
+pub const CTX_RECT_W_OFF: u32 = 0x3c;
+
+/// ctx+0x40＝矩形高（arg4 浮点 @0x6f0da698；垂直锚高项）。
+pub const CTX_RECT_H_OFF: u32 = 0x40;
+
+/// ctx+0x50＝行数 n（`FUN_6f0db0c0` 总高公式输入；写方=`FUN_6f0d7e30`，
+/// E-0217 新沿留项——本模块只承载读面偏移）。
+pub const CTX_ROW_COUNT_OFF: u32 = 0x50;
+
+/// ctx+0x5c＝串缓冲（memcpy 目的 @0x6f0da681；重排壳 edx←+0x5c 往返）。
+pub const CTX_TEXT_BUF_OFF: u32 = 0x5c;
+
+/// ctx+0x60＝串缓冲容量（断言 GxuFontUtil.cpp:0x5bf/0x5c1 双站域）。
+pub const CTX_TEXT_CAP_OFF: u32 = 0x60;
+
+/// ctx+0x64＝垂直对齐值（arg7 @0x6f0da6be 写、`FUN_6f0db0c0` @0x6f0db16b
+/// **唯一消费站**——E-0217⑧-6 定谳）。
+pub const CTX_VALIGN_OFF: u32 = 0x64;
+
+/// ctx+0x68＝水平对齐值（arg8 @0x6f0da6c4 写；双消费站=d7e30 @0x6f0d7fe9＋
+/// db0c0 @0x6f0db140 门族）。
+pub const CTX_HALIGN_OFF: u32 = 0x68;
+
+/// ctx+0x74＝水平锚归一化（x锚 ÷ 设备矩形宽；`FUN_6f0e3ab0` 出参域——
+/// 归一消费面不建模，偏移仅登记）。
+pub const CTX_ANCHOR_X_NORM_OFF: u32 = 0x74;
+
+/// ctx+0x78＝垂直锚归一化（y锚 ÷ 设备矩形高；同上）。
+pub const CTX_ANCHOR_Y_NORM_OFF: u32 = 0x78;
+
+/// ctx+0x84＝总高（`FUN_6f0db0c0` @0x6f0db128 写＝(n−1)×行距＋n×行高）。
+pub const CTX_TOTAL_HEIGHT_OFF: u32 = 0x84;
+
+/// 重排壳（`FUN_6f0d8a10`，E-0217⑧-7：ctx 自身字段往返回灌编排壳
+/// `FUN_6f0cece0`——arg1←+0x18/arg2←&+0x20/arg3←+0x3c/arg4←+0x40/arg5←+0x6c/
+/// arg6=&out/arg7←+0x64/arg8←+0x68/arg9←+0x70/arg10←&+0x2c/arg11←+0x88、
+/// this←ctx+0x44、edx←ctx+0x5c；11 栈参独立平衡＝cece0 契约第二调用方互证）。
+pub const TEXTBLOCK_RELAYOUT_FN: u32 = 0x6f0d_8a10;
+
+/// 自动行高核（`FUN_6f0cf000`，E-0217⑧-5：`(float)font+0x1b0/(float)
+/// DAT_6fbbd358`——`font+0x1b0`=+0xa4 字号直拷；E-0236③ 行高源
+/// [`LineHeightSource::FacePixelHeight`] 的调用站）。
+pub const AUTO_LINE_HEIGHT_FN: u32 = 0x6f0c_f000;
+
+/// ctx 域对齐锚（消费站 `FUN_6f0db0c0` 等价形，E-0217⑧-6 逐式机械转录；
+/// 引擎坐标系——rect_x/rect_y 为 ctx+0x20/0x24、宽高为 +0x3c/0x40）。
+///
+/// - 水平（`ctx+0x68`）：2→`rect_x+rect_w`；1→`rect_x+rect_w×0.5`
+///   （0.5f@0x6f950d88）；0（else）→`rect_x`。
+/// - 垂直（`ctx+0x64`，唯一消费站）：0→`rect_y+rect_h`；
+///   1→`(rect_h−total_height)×0.5+rect_y+total_height`；
+///   2（else）→`rect_y+total_height`。
+///
+/// 归一化锚（÷设备矩形→ctx+0x74/0x78）不在本形（`FUN_6f0e3ab0` 出参域
+/// 不建模）；像素系工程承载见
+/// `crate::render::frameui::text::text_anchor_e0224`（换算到顶行在上像素系，
+/// 与本函数 ctx 域逐值对合）。
+pub fn align_anchor_e0217(
+    horizontal: u32,
+    vertical: u32,
+    rect_x: f32,
+    rect_y: f32,
+    rect_w: f32,
+    rect_h: f32,
+    total_height: f32,
+) -> [f32; 2] {
+    let anchor_x = match horizontal {
+        2 => rect_x + rect_w,
+        1 => rect_x + rect_w * 0.5,
+        _ => rect_x,
+    };
+    let anchor_y = match vertical {
+        0 => rect_y + rect_h,
+        1 => (rect_h - total_height) * 0.5 + rect_y + total_height,
+        _ => rect_y + total_height,
+    };
+    [anchor_x, anchor_y]
+}
+
+/// 总高（消费站 `FUN_6f0db0c0` ctx+0x84 写式：`(n−1)×行距＋n×行高`；
+/// n=ctx+0x50 行数、行距=ctx+0x6c、行高=ctx+0x1c。与
+/// `crate::font::raster::LineMetrics::total_height` 同式——此处为 ctx 域
+/// 逐值形〔行距显式入参〕，彼处为 `LineMetrics` 承载形〔行距恒 0〕）。
+pub fn total_height_e0217(row_count: usize, line_height: f32, line_spacing: f32) -> f32 {
+    if row_count == 0 {
+        0.0
+    } else {
+        (row_count - 1) as f32 * line_spacing + row_count as f32 * line_height
     }
 }

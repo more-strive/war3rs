@@ -296,13 +296,15 @@ pub fn apply_frame_alpha(argb: u32, frame_alpha: u8) -> u32 {
 //     消费面＝FUN_6f0aa210 主色 setter，即本模块 [`apply_color`] 的调用方）
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// SS 域 FontColor 三色表基（`DAT_6fb69420`；e0294 勘正：e0275② 曾读作
-/// 「安装环键名表」——实为单 dword 打包 ARGB 三色族，键名面唯 `"MasterFont"`
-/// 字面×8 站）。
+/// SS 域 FontColor 色表基（`DAT_6fb69420`；e0294 勘正：e0275② 曾读作
+/// 「安装环键名表」——实为单 dword 打包 ARGB 色族，键名面唯 `"MasterFont"`
+/// 字面×8 站。**E-0294 增补（2026-12-10 FONT-EV）**：族三枚扩为六枚——
+/// 新成员 0x6fb6942c/0x6fb69430/0x6fb69434＝tab0 Overview 填充体锦标赛支
+/// 用色；字节序=E-0275④⑤ `R<<24|G<<16|B<<8|A`（A=低字节））。
 pub const SS_FONTCOLOR_TABLE_ADDR: u32 = 0x6fb6_9420;
 
 /// 白（`DAT_6fb69420`=0xffffffff；R255 G255 B255 A255 不透明）——安装环
-/// 非选中支/站体常态支。
+/// 非选中支/站体常态支/tab0 常规非领先支/tab1·tab3 非领先支。
 pub const SS_FONTCOLOR_WHITE: u32 = 0xffff_ffff;
 
 /// 暖白（`DAT_6fb69424`=0xffeecc48；R255 G238 B204 A72 半透明）——站体
@@ -312,8 +314,24 @@ pub const SS_FONTCOLOR_WARM_WHITE: u32 = 0xffee_cc48;
 /// 金（`DAT_6fb69428`=0xffffdb47；R255 G255 B219 **A71 半透明**——e0294.md
 /// 事实① 行内组件注记「R255 G219 B71 A255」与其自引摘要行〔R=0xff G=0xff
 /// B=0xdb A=0x47〕及 E-0275④⑤ 字节序〔R<<24|…|A 低字节〕冲突，按摘要+
-/// 已立字节序勘正；见 e0294.md 消费注记）——安装环选中支。
+/// 已立字节序勘正；见 e0294.md 消费注记。**2026-12-10 FONT-EV 增补确认：
+/// raw dword 重读同值 0xffffdb47，勘正为定案**）——安装环选中支/tab0 常规
+/// 领先支/tab1·tab3 领先支。
 pub const SS_FONTCOLOR_GOLD: u32 = 0xffff_db47;
+
+/// 黑零透明（`DAT_6fb6942c`=0xff000000；R255 G0 B0 A0——E-0294 增补新成员；
+/// 摘要站引用面唯 0x30/0x34/0x28/0x20 四枚，本枚消费站未现——族成员登记，
+/// 运行期是否覆写沿留）。
+pub const SS_FONTCOLOR_ZERO_A: u32 = 0xff00_0000;
+
+/// 锦标赛领先支（`DAT_6fb69430`=0xff00ff00；R255 G0 B255 A0——E-0294 增补
+/// 新成员；tab0 `FUN_6f2b5d60` 领先∧锦标赛路选色站 @0x6f2b5f3e。A=0 按
+/// 已立字节序分解，运行期是否覆写沿留）。
+pub const SS_FONTCOLOR_TOURN_LEAD: u32 = 0xff00_ff00;
+
+/// 锦标赛常规支（`DAT_6fb69434`=0xff009600；R255 G0 B150 A0——E-0294 增补
+/// 新成员；tab0 非领先∧锦标赛路选色站 @0x6f2b5fa5。A=0 同上沿留）。
+pub const SS_FONTCOLOR_TOURN_NORM: u32 = 0xff00_9600;
 
 /// 安装环选中对（e0294 事实①：`bVar2→DAT_6fb69428 金 : DAT_6fb69420 白`——
 /// `bVar2`＝次环「站帧域==首环 max」选中判定，见
@@ -333,5 +351,34 @@ pub fn ss_station_body_color(color_gate_zero: bool) -> u32 {
         SS_FONTCOLOR_WHITE
     } else {
         SS_FONTCOLOR_WARM_WHITE
+    }
+}
+
+/// tab1/tab3 填充体领先对（E-0294 增补②-b/②-c：领先支 `DAT_6fb69428` 金
+/// @0x6f2b64ed/0x6f2b621d、非领先支 `DAT_6fb69420` 白 @0x6f2b6543/0x6f2b6281
+/// ——值对与安装环同形，语义独立具名）。
+pub fn ss_tab_fill_color(lead: bool) -> u32 {
+    if lead {
+        SS_FONTCOLOR_GOLD
+    } else {
+        SS_FONTCOLOR_WHITE
+    }
+}
+
+/// tab0 Overview 填充体四格表（E-0294 增补②-a 配色站定谳：领先支内
+/// `mov eax,0x6fb69430〔锦标赛〕/mov ecx,0x6fb69428〔金〕` @0x6f2b5f3e/f43、
+/// 非领先支内 `mov eax,0x6fb69434〔锦标赛〕/mov ecx,0x6fb69420〔白〕`
+/// @0x6f2b5fa5/faa，`cmove eax,ecx`〔[ebp-0x14]==0 常规路取 ecx 支〕
+/// @0x6f2b5fb3）。
+///
+/// `lead`=列值==max ∧ ≠0（领先者支，config 'ScoreScreenLarge'）；
+/// `tournament_col`=列 3 ∧ 锦标赛旗 [DAT_6fbe4238+0x3d8]≠0（值源改走
+/// FUN_6f1c3330→FUN_6f23e570 的列）。
+pub fn ss_tab0_cell_color(lead: bool, tournament_col: bool) -> u32 {
+    match (lead, tournament_col) {
+        (true, true) => SS_FONTCOLOR_TOURN_LEAD,
+        (true, false) => SS_FONTCOLOR_GOLD,
+        (false, true) => SS_FONTCOLOR_TOURN_NORM,
+        (false, false) => SS_FONTCOLOR_WHITE,
     }
 }

@@ -40,18 +40,29 @@
 //!    =`(size<<0x10)|(char&0xffff)`——**显式 `&0xffff`** 折叠（引擎走查为字节/
 //!    DBCS 域 ≤0xFFFF，掩码=防御性），kern 对表同式 `char1<<16|char2`。本模块
 //!    [`glyph_cache_key`] 与体逐位同式（非"打包巧合"）。
-//! 7. 缺字（FT_Get_Char_Index=0 → .notdef）引擎侧行为未证——本模块按 FT2 默认渲染
-//!    .notdef。
-//! 8. TEXTBLOCK 垂直对齐位（bit3/5/4，E-0217 事实①）不在本面（仅水平三态）。
+//! 7. ~~缺字（FT_Get_Char_Index=0 → .notdef）引擎侧行为未证——本模块按 FT2 默认
+//!    渲染 .notdef~~ **〔E-0217⑦ 定谳，2026-12-10 FONT-EV 消费刀〕**：引擎侧
+//!    `FUN_6f0e2b10` idx==0 直接返 0（站 0x6f0e2b4b）→ `FUN_6f0d9360` assert+
+//!    返 0 → `FUN_6f0dd110` 记录析构+返 NULL → 调用方门控「节点==0 ∥ 节点+0x3c==0
+//!    → 步进整段跳过」——**全链无 .notdef 替换、无回退字形，缺字字符在文本发射
+//!    层完全消失**。本模块已按定谳改造：`render_glyph` 先查
+//!    `FT_Get_Char_Index`（[`freetype`] FFI，`FUN_6f7c1980` 包装形），idx==0 返
+//!    [`RasterError::MissingGlyph`]（不栅格化不插缓存）；`layout_line`/
+//!    `layout_markup` 对缺字字符步进跳过。
+//! 8. ~~TEXTBLOCK 垂直对齐位（bit3/5/4，E-0217 事实①）不在本面（仅水平三态）~~
+//!    **〔E-0217⑧ 定谳闭，2026-12-10〕**：垂直对齐全链（解码→旗标翻译器→
+//!    ctx 写方→`FUN_6f0db0c0` 三式消费站）已产品化于
+//!    [`crate::font::textblock`] 追加段（E-0217⑧ 消费面；本模块单行面保持
+//!    水平 [`Align`] 三态不变）。
 
 use std::collections::HashMap;
 use std::fmt;
 use std::marker::PhantomData;
 
 use freetype::freetype::{
-    FT_Done_Face, FT_Done_FreeType, FT_Encoding_ as FT_Encoding, FT_Face, FT_Init_FreeType,
-    FT_Library, FT_Load_Char, FT_New_Memory_Face, FT_Pixel_Mode_ as FT_Pixel_Mode,
-    FT_Select_Charmap, FT_Set_Pixel_Sizes, FT_LOAD_RENDER,
+    FT_Done_Face, FT_Done_FreeType, FT_Encoding_ as FT_Encoding, FT_Face, FT_Get_Char_Index,
+    FT_Init_FreeType, FT_Library, FT_Load_Char, FT_New_Memory_Face,
+    FT_Pixel_Mode_ as FT_Pixel_Mode, FT_Select_Charmap, FT_Set_Pixel_Sizes, FT_LOAD_RENDER,
 };
 use freetype::succeeded;
 
@@ -69,6 +80,11 @@ pub enum RasterError {
     Freetype(i32),
     /// 渲染产出了非 8bit 灰度（FT_PIXEL_MODE_GRAY）位图。
     UnexpectedPixelMode(u8),
+    /// 缺字：`FT_Get_Char_Index(face, ch)==0`（E-0217⑦ 四级闸链第①级
+    /// `FUN_6f0e2b10` idx==0 站 0x6f0e2b4b 的结构化对应——引擎侧装载核返 0、
+    /// 记录解析返 NULL、调用方步进整段跳过，**无 .notdef 替换无回退字形**）。
+    /// 消费方（布局/发射）按「该字符不出 advance 不出 quad」跳过处理。
+    MissingGlyph(char),
 }
 
 impl fmt::Display for RasterError {
@@ -81,6 +97,11 @@ impl fmt::Display for RasterError {
                     "unexpected FT pixel mode {mode} (expected GRAY=2, 8-bit)"
                 )
             }
+            RasterError::MissingGlyph(ch) => write!(
+                f,
+                "missing glyph: charmap index 0 for U+{:04X} (E-0217 no .notdef)",
+                *ch as u32
+            ),
         }
     }
 }
@@ -289,6 +310,7 @@ pub struct GlyphCache<'a> {
     entries: HashMap<u32, GlyphEntry>,
     hits: u64,
     misses: u64,
+    missing: u64,
 }
 
 impl<'a> GlyphCache<'a> {
@@ -299,6 +321,7 @@ impl<'a> GlyphCache<'a> {
             entries: HashMap::new(),
             hits: 0,
             misses: 0,
+            missing: 0,
         }
     }
 
@@ -327,6 +350,20 @@ impl<'a> GlyphCache<'a> {
         self.misses
     }
 
+    /// 缺字计数（E-0217⑦ 消费刀：charmap 索引 0、未栅格化未插缓存的装载失败
+    /// 次数——观测面，对合引擎侧 `FUN_6f0dd110` 返 NULL 路不计 LRU 插入）。
+    pub fn missing(&self) -> u64 {
+        self.missing
+    }
+
+    /// 字形索引查询（`FUN_6f7c1980`＝FT Get_Char_Index 包装形：face/charmap 空
+    /// 门→0；重建侧由 freetype FFI 直查）。0=charmap 未命中（缺字，E-0217⑦）。
+    pub fn char_index(&self, ch: char) -> u32 {
+        // SAFETY: face 为有效 FT_Face（构造于 FreetypeLibrary）；FT_Get_Char_Index
+        // 只读 face 的 charmap 域。
+        unsafe { FT_Get_Char_Index(self.face.raw, ch as u32 as std::os::raw::c_ulong) }
+    }
+
     /// 取字形：命中返 advance 同源条目（E-0217：命中 node[6]&2 → advance=node[7]，
     /// 不重栅格）；未命中按 FT2 渲染入缓存（栅格真身=FreeType 包装带，E-0217/E-0150）。
     pub fn get_or_render(&mut self, size: u16, ch: char) -> Result<&GlyphEntry, RasterError> {
@@ -349,9 +386,20 @@ impl<'a> GlyphCache<'a> {
 
     /// miss 路径渲染（size 设定→FT_Load_Char(FT_LOAD_RENDER)→度量/位图取出）。
     ///
+    /// **缺字门（E-0217⑦ 定谳，2026-12-10 消费刀）**：先查
+    /// `FT_Get_Char_Index`（`FUN_6f7c1980` 包装形）——索引 0（charmap 未命中）
+    /// 即返 [`RasterError::MissingGlyph`]，不栅格化不插缓存。对应引擎四级闸链
+    /// 第①级 `FUN_6f0e2b10` idx==0 站 0x6f0e2b4b：`test/jne/xor/ret 0x10`
+    /// （`*out=0` 预清）——后续级 `FUN_6f0d9360` assert+返 0、`FUN_6f0dd110`
+    /// 记录析构+返 NULL 在重建侧同折为本 Err（缺字记录不存在于缓存带）。
+    ///
     /// 尺寸设定取 FT2 公开语义 `FT_Set_Pixel_Sizes(0, size)`；引擎侧 em→像素缩放
     /// （FUN_6f0e1200）与本调用的精确对齐未证（未决①——load/render 旗标面）。
     fn render_glyph(&mut self, size: u16, ch: char) -> Result<GlyphEntry, RasterError> {
+        if self.char_index(ch) == 0 {
+            self.missing += 1;
+            return Err(RasterError::MissingGlyph(ch));
+        }
         let raw = self.face.raw;
         // SAFETY: raw 为有效 FT_Face；FT_Set_Pixel_Sizes 只改本 face 尺寸态。
         let err = unsafe { FT_Set_Pixel_Sizes(raw, 0, size as u32) };
@@ -415,6 +463,11 @@ impl<'a> GlyphCache<'a> {
     /// - 至少放置一个字符（防零宽行死循环；首字符超宽仍放置后断行）。
     /// - 文本按字面字符处理（|c/|r/|n 解析=未决⑤不实现）。
     /// - 行高/行进（未决④）不在单行面，由消费方驱动多行。
+    /// - **缺字字符步进整段跳过（E-0217⑦ 定谳，2026-12-10 消费刀）**：
+    ///   `FUN_6f0dd110` 返 NULL ∥ 记录+0x3c==0 → 该字符不出 advance 不出 quad
+    ///   （测宽站 @0x6f0db730/0x6f0dba37 与发射体带站集 {0x6f0daa7f, 0x6f0dac0d,
+    ///   0x6f0db727, 0x6f0dba2e} 全同形 je 跳过）；`consumed_bytes` 对跳过字符
+    ///   仍前进＝产品工程面选择（引擎侧无对应字段，沿留注记见任务记录）。
     pub fn layout_line(
         &mut self,
         text: &str,
@@ -427,7 +480,15 @@ impl<'a> GlyphCache<'a> {
         let mut consumed_bytes = 0usize;
         let mut broke = false;
         for ch in text.chars() {
-            let entry = self.get_or_render(font_size, ch)?;
+            let entry = match self.get_or_render(font_size, ch) {
+                Ok(entry) => entry,
+                Err(RasterError::MissingGlyph(_)) => {
+                    // E-0217⑦ 门控：缺字字符整段跳过——不推笔位、不产 quad。
+                    consumed_bytes += ch.len_utf8();
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
             let advance = entry.advance;
             if !quads.is_empty() && pen + advance > max_width {
                 broke = true;
@@ -494,6 +555,9 @@ impl<'a> GlyphCache<'a> {
             let mut advance_of = |ch: char| -> f32 {
                 match self.get_or_render(font_size, ch) {
                     Ok(entry) => entry.advance,
+                    // E-0217⑦ 门控：缺字字符零宽（不走查不计数——markup_walk
+                    // 的字符流承载形；回填段按缺字过滤不产 quad）。
+                    Err(RasterError::MissingGlyph(_)) => 0.0,
                     Err(e) => {
                         if err.is_none() {
                             err = Some(e);
@@ -525,7 +589,13 @@ impl<'a> GlyphCache<'a> {
             for rc in chars {
                 // 回填目的矩形：条目已在走查时入缓存（全命中，不重栅格）；
                 // x/advance 取走查累计（与度量源同值）。
-                let entry = self.get_or_render(font_size, rc.ch)?;
+                // E-0217⑦ 门控：缺字字符不产 quad（走查已零宽——行宽不受影响，
+                // 该字符在发射层完全消失，与门控站「不出 advance 不出 quad」同形）。
+                let entry = match self.get_or_render(font_size, rc.ch) {
+                    Ok(entry) => entry,
+                    Err(RasterError::MissingGlyph(_)) => continue,
+                    Err(e) => return Err(e),
+                };
                 quads.push(PlacedGlyphColored {
                     glyph: PlacedGlyph {
                         ch: rc.ch,

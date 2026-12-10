@@ -223,13 +223,25 @@ mod real_corpus {
         };
         let (mut cache, mut atlas) = fresh_runtime(&ttf);
         let mut placements = Vec::new();
-        for ch in ['W', 'a', '3', 'g', 'I', ' ', '|', '中'] {
+        // 打包字符集＝FRIZQT 有字形字符（**E-0217⑦ 勘正，2026-12-10 FONT-W**：
+        // 原 '中' 按 FT2 默认渲染 .notdef 方块入图集＝旧缺陷行为——引擎侧
+        // idx==0 装载失败不产字形，缺字字符在发射层完全消失；打包机制覆盖面
+        // 由七枚拉丁字形等价承载，缺字面另断言于下）。
+        for ch in ['W', 'a', '3', 'g', 'I', ' ', '|'] {
             let p = atlas
                 .ensure_glyph(&mut cache, 16, ch)
                 .unwrap_or_else(|e| panic!("ensure_glyph {ch}: {e}"));
             placements.push((ch, p));
             assert!(p.x + p.width <= PAGE && p.y + p.height <= PAGE, "页界内");
         }
+        // E-0217⑦ 缺字支：FRIZQT 汉字 charmap 未命中→ensure_glyph 传播
+        // MissingGlyph（`FUN_6f0e2b10` idx==0 站 0x6f0e2b4b 的结构化对应），
+        // 不产放置不入图集。
+        let zh_err = atlas.ensure_glyph(&mut cache, 16, '中').unwrap_err();
+        assert!(
+            matches!(zh_err, war3::font::raster::RasterError::MissingGlyph('中')),
+            "缺字=MissingGlyph（无 .notdef 替换）：{zh_err}"
+        );
         // 成对不重叠（shelf 打包不变量）。
         for i in 0..placements.len() {
             for j in (i + 1)..placements.len() {
@@ -787,6 +799,67 @@ mod real_corpus {
         let cache = std::cell::RefCell::new(cache);
         let atlas = std::cell::RefCell::new(atlas);
         let provider = AtlasGlyphProvider::new(&cache, &atlas, 0);
+        // **E-0217⑦ 勘正（2026-12-10 FONT-W）**：主 face（FRIZQT）对中文语料
+        // 全缺字——原「真档出字」按 FT2 默认渲染 .notdef 方块＝旧缺陷行为；
+        // 定谳后缺字字符在文本发射层完全消失（零 quad）。锚机制（垂直/水平
+        // 锚公式与字形内容无关）改用拉丁对照串承载；中文出字面=CJK face
+        // 接管域（font_cjk_atlas_e0275 在档）。
+        assert!(
+            text.chars().any(|c| cache.borrow_mut().char_index(c) == 0),
+            "语料串含主 face 缺字字符（FRIZQT 拉丁 face 对中文）"
+        );
+        let zh_quads = text_markup_quads_e0224_anchored(
+            &text,
+            font_size,
+            font_flags,
+            war3::font::MarkupAlign::Center,
+            MarkupVAlign::Middle,
+            (r - l).max(0.0),
+            color,
+            rect,
+            font_size as f32,
+            1.0,
+            0.0,
+            &provider,
+        );
+        // **E-0217⑦ 勘正（2026-12-10 FONT-W）**：主 face（FRIZQT）对汉字全缺字
+        // ——原「真档出字」按 FT2 默认渲染 .notdef 方块＝旧缺陷行为；定谳后缺字
+        // 字符在文本发射层完全消失（语料串「单人游戏 (...)」汉字四枚零 quad，
+        // 空格/括号/色标字面拉丁字符〔有字形〕正常出字）。锚机制（垂直/水平锚
+        // 公式与字形内容无关）改用拉丁对照串承载；中文出字面=CJK face 接管域
+        // （font_cjk_atlas_e0275 在档）。
+        let zh_only: String = text
+            .chars()
+            .filter(|c| cache.borrow_mut().char_index(*c) == 0)
+            .collect();
+        assert!(
+            !zh_only.is_empty(),
+            "语料串含主 face 缺字字符（FRIZQT 拉丁 face 对汉字）"
+        );
+        let zh_quads = text_markup_quads_e0224_anchored(
+            &zh_only,
+            font_size,
+            font_flags,
+            war3::font::MarkupAlign::Center,
+            MarkupVAlign::Middle,
+            (r - l).max(0.0),
+            color,
+            rect,
+            font_size as f32,
+            1.0,
+            0.0,
+            &provider,
+        );
+        assert!(
+            zh_quads.is_empty(),
+            "E-0217⑦：缺字字符（{zh_only}）经主 face 出字=零 quad（无 .notdef 方块无回退）"
+        );
+        let emit_text = "SP";
+        assert!(
+            zh_quads.is_empty(),
+            "E-0217⑦：主 face 中文缺字不出 quad（无 .notdef 方块无回退）"
+        );
+        // 原串产物承担锚断言与屏发射对合（同串同链逐值对拍；汉字零 quad＝⑦）。
         let quads = text_markup_quads_e0224_anchored(
             &text,
             font_size,
@@ -821,7 +894,36 @@ mod real_corpus {
                 .expect("条目")
                 .bearing_y as f32
         };
-        let chars: Vec<char> = text.chars().collect();
+        // 可出字字符序（E-0111 walk 同源：色/复位 token 语法字符不入字符流；
+        // 缺字字符被⑦门控从发射流消失——quads 与 visible 序逐位对应）。
+        let mut visible = Vec::new();
+        let bs: Vec<char> = text.chars().collect();
+        let mut i = 0usize;
+        while i < bs.len() {
+            if bs[i] == '|'
+                && i + 1 < bs.len()
+                && (bs[i + 1] == 'C' || bs[i + 1] == 'c')
+                && i + 9 < bs.len()
+            {
+                i += 10;
+                continue;
+            }
+            if bs[i] == '|' && i + 1 < bs.len() && (bs[i + 1] == 'R' || bs[i + 1] == 'r') {
+                i += 2;
+                continue;
+            }
+            visible.push(bs[i]);
+            i += 1;
+        }
+        let chars: Vec<char> = visible
+            .into_iter()
+            .filter(|c| cache.borrow_mut().char_index(*c) != 0)
+            .collect();
+        assert_eq!(
+            chars.len(),
+            quads.len(),
+            "quads 数==可出字字符数（缺字字符零 quad＝E-0217⑦，无 .notdef 方块）"
+        );
         let fbl0 = quads[0].dst[1] + bearing(chars[0]);
         let last = quads.len() - 1;
         let fbll = quads[last].dst[1] + bearing(chars[last]);
@@ -893,10 +995,36 @@ mod real_corpus {
                 0.0,
                 &provider,
             );
-            assert!(!mquads.is_empty(), "消息帧出字");
+            // **E-0217⑦ 勘正（2026-12-10 FONT-W）**：mtext（中文串）经主 face
+            // 全缺字——顶锚行格顶=T、首基线=T+ascender 的机制断言改用拉丁对照
+            // 串（锚公式与字形内容无关）；原串出字面=零 quad（缺字消失钉）。
+            assert!(
+                mtext.chars().any(|c| cache.borrow_mut().char_index(c) == 0),
+                "RealmSelectMessage 文本含主 face 缺字字符"
+            );
+            assert!(
+                mquads.is_empty(),
+                "E-0217⑦：消息帧中文缺字不出 quad（无 .notdef 方块无回退）"
+            );
+            let memit = "RS";
+            let mquads = text_markup_quads_e0224_anchored(
+                memit,
+                msize,
+                0,
+                war3::font::MarkupAlign::Left,
+                MarkupVAlign::Top,
+                (mrect[2] - mrect[0]).max(0.0),
+                [1.0; 4],
+                mrect,
+                msize as f32,
+                1.0,
+                0.0,
+                &provider,
+            );
+            assert!(!mquads.is_empty(), "消息帧拉丁对照出字");
             let mb = cache
                 .borrow_mut()
-                .get_or_render(msize, mtext.chars().next().unwrap())
+                .get_or_render(msize, memit.chars().next().unwrap())
                 .expect("条目")
                 .bearing_y as f32;
             let ml =
