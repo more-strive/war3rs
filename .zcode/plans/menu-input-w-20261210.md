@@ -1,6 +1,6 @@
 # MENU-INPUT-W（2026-12-10）屏 11 ChatScrollBar runtime 实时输入接线 纯消费写码窗
 
-菜单台账 **R168**；E-0325 增补六消费续刀（R167/MENU-SCROLLBTN-W 登记移交两件全量）。零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针、零视觉判读。基点 HEAD `e26c119f`（R167 落库提交）。
+菜单台账 **R169**（撞号让号存证＝台账号 R168 被 LOADCHAIN-EV2 取证窗 df915a36 先落库占用，按先提交保号惯例本窗让号取 R169）；E-0325 增补六消费续刀（R167/MENU-SCROLLBTN-W 登记移交两件全量）。零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针、零视觉判读。基点 HEAD `e26c119f`（R167 落库提交）。
 
 ## 目标
 
@@ -10,7 +10,7 @@
 
 - `AGENTS.md`/`docs/PROJECT.md`/`docs/EVIDENCE.md`/`docs/TRACKS.md`/`docs/tracks/tr-glue.md`/`docs/CONVENTIONS.md`/`docs/COLLABORATION.md` 已读；二级索引 `INDEX-menu.md` 已读（含 MENU-EV12 R166 行）。
 - 基准身份：`testdata/WarcraftIIIFrozenThrone/War3.exe` sha256 `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`、`Game.dll` `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a` 实测逐字一致（EVIDENCE.md 基准表）。
-- 台账末节实读 **R167**（MENU-SCROLLBTN-W）→ 本窗认领 **R168**（无撞号）。
+- 台账末节实读 **R167**（MENU-SCROLLBTN-W）→ 本窗认领 R168；落库时撞号（台账 R168 被 LOADCHAIN-EV2 df915a36 19:39:37 先落，本窗 cffe6f6e 19:43:50 后落）→按先提交保号惯例让号 **R169**。
 
 ## 查库定位结论（零 REA job；命中即引）
 
@@ -40,7 +40,7 @@
 4. `menuflow/mouse/scrollbar_input_tests.rs`（新）：全缝四测。
 5. `menuflow/runtime.rs`：`chat_scrollbar_pump_prev_secs` 字段＋`pump_chat_scrollbar_repeat`＋`pump_case_timers` 挂站＋W4 注释更正。
 6. `menuflow/assemble.rs`：字段初始化一行（接线所需）。
-7. `glue/textarea/scrollbar.rs`：档头④移交项②改「已落码（R168）＋键盘臂不接线移交」。
+7. `glue/textarea/scrollbar.rs`：档头④移交项②改「已落码（R169）＋键盘臂不接线移交」。
 8. `tests/menu_input_scrollbar_e0325.rs`（新）：外部四测。
 
 零触碰：`render/`（SPLAT-STRIP-W 在途）、`render/frameui/editbox.rs` 与 `text.rs`（他窗格式化遗留 M 不卷入）、`docs/evidence/` e0325 系之外证据档、`menu_resolution_*`、两份 loadchain-accept 任务记录（他窗遗留）、`Cargo.toml`。
@@ -63,4 +63,4 @@
 
 ## 账目
 
-e0325.md 消费注记九（LF，插于索引行迁移节前）＋索引行迁移一行＋EVIDENCE.md E-0325 行开发 token（CRLF 行内，新列 99 字）＋TRACKS.md 台账末节索引菜单行（167→168）＋台账 R168 节（LF 追加）＋本任务记录。提交走 `scripts/window_stage.py commit` 仅本窗文件。
+e0325.md 消费注记九（LF，插于索引行迁移节前）＋索引行迁移一行＋EVIDENCE.md E-0325 行开发 token（CRLF 行内，新列 99 字）＋TRACKS.md 台账末节索引菜单行（167→169，随让号更正提交改号）＋台账 R169 节（LF 追加）＋本任务记录。提交走 `scripts/window_stage.py commit` 仅本窗文件。

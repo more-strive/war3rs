@@ -791,7 +791,7 @@ pub struct LanChatroomState {
     pub chat_input: EditBoxState,
     /// 槽 14 已消费的左键按下，等同钮槽 15 抬起（E-0244④）。
     chat_editbox_pressed: bool,
-    /// `ChatScrollBar` 增/减钮按下部件登记（MENU-INPUT-W W1，R168）：按下即触发
+    /// `ChatScrollBar` 增/减钮按下部件登记（MENU-INPUT-W W1，R169）：按下即触发
     /// （增补六事实⑰ 域B bit1→fire 0x40090064→token 0x40110064/65→slot3）后记录，
     /// 释放撤武装（0x40110066）与自动重复方向判（域A bit2＝槽14 所置，事实⑱）的
     /// 相位域 owner。`None`＝本相位不在增/减钮上。
@@ -1111,7 +1111,7 @@ impl LanChatroomState {
             self.chat_input.cursor = self.chat_input.text.len();
             return (true, None);
         }
-        // E-0325 增补六事实⑰（MENU-INPUT-W W1，R168）：`ChatScrollBar` 增/减钮按下
+        // E-0325 增补六事实⑰（MENU-INPUT-W W1，R169）：`ChatScrollBar` 增/减钮按下
         // 即触发——钮域B=2|4|0x80 ⇒ 槽14（`FUN_6f0bec20`，E-0244④）置域B bit1→
         // `vt+0xec`→fire 0x40090064（站 0x6f0bed7a）→桶 0x40090064 注册 token 写回
         // [事件+8]（0x40110064/65）→slot3 `FUN_6f0aba60`（转录面 `scrollbar_slot3`：

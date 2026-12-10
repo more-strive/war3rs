@@ -1,5 +1,5 @@
 //! 屏 11 `ChatScrollBar` runtime 实时输入接线 全缝回归（MENU-INPUT-W，2026-12-10，
-//! R168；E-0325 增补六事实⑰⑱⑲⑳消费＋E-0244①③④/E-0322④/E-0273 未决④/E-0277
+//! R169；E-0325 增补六事实⑰⑱⑲⑳消费＋E-0244①③④/E-0322④/E-0273 未决④/E-0277
 //! 滚动泵链全序）。真 MPQ 语料装配驱动产品缝：[`super::feed_button`] 相位→slot3
 //! token、[`super::feed_wheel`] 屏 11 滚轮臂、`pump_case_timers` 内 slot11 重复泵
 //! `pump_chat_scrollbar_repeat`、[`super::feed_focus_lost`] 焦点丢失撤防。

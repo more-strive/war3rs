@@ -32,7 +32,7 @@
 //! ④沿留（UNPROVEN/移交，本窗不猜）：①滚动条内子件绘制序原版未逐证——发射序按
 //! 头插序机制（R165 C-SB-5「后建先画」）＋ctor 创建序（拇指→inc→dec，B9/B19）承载
 //! ＝背板→dec→inc→拇指（拇指最后）；②runtime 实时输入接线**已落码**（MENU-INPUT-W，
-//! 2026-12-10，R168：屏 11 鼠标相位→slot3 token＝`menuflow/lan.rs` 相位臂＋释放
+//! 2026-12-10，R169：屏 11 鼠标相位→slot3 token＝`menuflow/lan.rs` 相位臂＋释放
 //! 撤武装；滚轮 `menuflow/mouse.rs` `feed_wheel` 屏 11 臂——泵侧 case12
 //! `FUN_6f05a0e0` 面在库〔E-0244①/E-0273 未决④/E-0277 滚动泵链全序〕，sink 注册域
 //! 沿留＝命中矩形工程承载；按住重复泵＝`menuflow/runtime.rs`

@@ -69,7 +69,7 @@ fn feed_button_routed(
         println!("CHAT-EDIT-RELEASE screen=11 point=({x},{y})");
         return;
     }
-    // E-0325 增补六事实⑰（MENU-INPUT-W W1，R168）：`ChatScrollBar` 增/减钮释放＝
+    // E-0325 增补六事实⑰（MENU-INPUT-W W1，R169）：`ChatScrollBar` 增/减钮释放＝
     // 槽 15 通知（域B bit2→fire 0x40090065→token 0x40110066→slot3 撤武装）；捕获
     // 语义＝释放路由回按下目标（E-0244 三级链 capture 首位）——位置不回测。
     if m.rt.mgr.current == Some(11)
@@ -601,7 +601,7 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
         11 => {
             // E-0244 事实①/E-0273 未决④/E-0277 滚动泵链全序（泵 case12
             // `FUN_6f05a0e0`→`FUN_6f05ae90` 投递）×E-0325 增补六事实⑲⑳（MENU-INPUT-W
-            // W3，R168）：接收两路同臂——悬停文本区直达（事件号 0）与悬停滚动条
+            // W3，R169）：接收两路同臂——悬停文本区直达（事件号 0）与悬停滚动条
             // （经 0x4009006b 转发 token=0）汇合同一滚轮臂 `FUN_6f0b6000` 事件号 0 支
             // （`[事件+0x2c]` delta，E-0322④；<0 下滚／≥0 上滚，转录面 `wheel_scroll`）。
             // case12 坐标→sink 注册域＝E-0277 沿留；宿主通道无光标位（同列表

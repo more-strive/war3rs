@@ -37,7 +37,7 @@
 //! slot66 只动拇指（A10）。发射序＝背板→dec→inc→拇指（头插序机制＋ctor 创建序拇指→
 //! inc→dec 的承载推定；滚动条内子件绘制序原版未逐证——登记沿留）。
 //!
-//! 增补六消费续刀（MENU-INPUT-W，2026-12-10，R168）：**runtime 实时输入接线落码**——
+//! 增补六消费续刀（MENU-INPUT-W，2026-12-10，R169）：**runtime 实时输入接线落码**——
 //! 钮相位→slot3 token＝`menuflow/lan.rs` 相位臂（布点命中＝[`chat_scrollbar_button_rects_px`]
 //! 与发射布点同源）；滚轮泵侧投递＝`menuflow/mouse.rs` `feed_wheel` 屏 11 臂（泵 case12
 //! `FUN_6f05a0e0` 面在库＝E-0244①/E-0273 未决④/E-0277 滚动泵链全序；sink 注册域沿留
@@ -497,7 +497,7 @@ fn scrollbar_button_rects_ui(
 }
 
 /// 屏 11 增/减钮命中矩形（px `[x0,y0,x1,y1]`；MENU-INPUT-W W1＝鼠标相位→slot3
-/// 接线消费面，2026-12-10 R168）。几何与 [`emit_chat_scrollbar_parts`] 发射布点
+/// 接线消费面，2026-12-10 R169）。几何与 [`emit_chat_scrollbar_parts`] 发射布点
 /// **单源**（同一 emit 的 `buttons` UI 矩形→`ui_rect_to_px`）——输入命中面与画面
 /// 布点恒一致。隐藏（`+0x20c` 短历史）或绑定缺位＝空表（不可命中）。序＝dec→inc
 /// （与发射序同）。

@@ -1,5 +1,5 @@
 //! 屏 11 `ChatScrollBar` runtime 实时输入接线 契约验收套件（E-0325 增补六消费续刀
-//! 〔MENU-INPUT-W，2026-12-10，R168；W1 鼠标相位→slot3 token／W2 按住重复泵／
+//! 〔MENU-INPUT-W，2026-12-10，R169；W1 鼠标相位→slot3 token／W2 按住重复泵／
 //! W3 滚轮泵侧投递／W4 屏 11 段陈旧注释更正〕）。
 //!
 //! - 权威面：`docs/evidence/e0325.md` 增补六（事实⑰ 注册站/fire 体/相位门控＝增/减钮

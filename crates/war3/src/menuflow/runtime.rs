@@ -368,7 +368,7 @@ pub(crate) struct MenuRuntime {
     /// `None`＝尚未泵过（首帧 `dt=0`）。
     pub caret_pump_prev_secs: Option<f64>,
     /// 上次屏 11 `ChatScrollBar` 按住重复泵的墙钟（秒；[`Self::pump_chat_scrollbar_repeat`]
-    /// dt 源，MENU-INPUT-W W2 R168）——相邻两泵之差＝slot11 `FUN_6f0abb20` 的帧间隔
+    /// dt 源，MENU-INPUT-W W2 R169）——相邻两泵之差＝slot11 `FUN_6f0abb20` 的帧间隔
     /// `dt`；`None`＝尚未泵过（首帧 `dt=0`）。同 [`Self::caret_pump_prev_secs`] 先例。
     pub chat_scrollbar_pump_prev_secs: Option<f64>,
     /// 最近一次画面重走时的编辑框光标可见位（[`MenuRuntime::caret_visible_now`] 快照）：
@@ -1238,7 +1238,7 @@ impl MenuRuntime {
         // 首帧 0；只泵当前屏的编辑框——基体 `FUN_6f0a3680` 对不在更新面的帧返 0＝不推进）。
         let caret_toggled = self.pump_editbox_caret(now_secs);
         // CScrollBar 按住自动重复＝slot11 泵 `FUN_6f0abb20`（E-0325 增补六事实⑱；
-        // MENU-INPUT-W W2 R168）：每帧累计、0.125f 过门重发一步——与 caret 泵同站推进。
+        // MENU-INPUT-W W2 R169）：每帧累计、0.125f 过门重发一步——与 caret 泵同站推进。
         let sb_stepped = self.pump_chat_scrollbar_repeat(now_secs);
         if (fired > 0 && !confirm_changed) || map_info_changed || caret_toggled || sb_stepped {
             self.refresh();
@@ -1287,7 +1287,7 @@ impl MenuRuntime {
     }
 
     /// 屏 11 `ChatScrollBar` 按住自动重复泵（E-0325 增补六事实⑱ C-SB2-4；MENU-INPUT-W
-    /// W2 R168）：slot11（vt+0x2c）`FUN_6f0abb20` 每帧推进——基座更新门 `FUN_6f0a3680`
+    /// W2 R169）：slot11（vt+0x2c）`FUN_6f0abb20` 每帧推进——基座更新门 `FUN_6f0a3680`
     /// 为真→重复体 `FUN_6f0abd20(dt)`；转录面 [`crate::glue::textarea::TextAreaState::scrollbar_repeat_pump`]。
     /// `base_update=true`＝当前屏在更新面（产品承载同 [`Self::pump_editbox_caret`]
     /// 「不在更新面的帧返 0＝不推进」先例）；方向判 `inc_pressed`＝按下部件为 inc
@@ -3544,7 +3544,7 @@ impl MenuRuntime {
                                 // 轴门分支布点发射（E-0325 增补六事实⑯，R167 消费落码——
                                 // `button_anchor_rect_ui` 垂直 inc 顶带/dec 底带；命中矩形
                                 // 与发射布点同源＝`chat_scrollbar_button_rects_px`，供
-                                // runtime 输入接线消费〔MENU-INPUT-W W1，R168〕）。
+                                // runtime 输入接线消费〔MENU-INPUT-W W1，R169〕）。
                                 let deferred_scrollbar: crate::render::DrawList = match cur {
                                     11 => lan_chatroom
                                         .as_ref()
