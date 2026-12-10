@@ -55,6 +55,9 @@ fn ev3_record(dirty: bool) -> LightningRecord {
         uv_phase: 0.0,
         texture_path: None,
         active: true,
+        strip_slot80: 0,
+        strip_callback: 0,
+        strip_callback_ctx: 0,
     }
 }
 

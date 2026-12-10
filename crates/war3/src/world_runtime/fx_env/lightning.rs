@@ -2,6 +2,8 @@
 //! ＋E9 段几何生成核（E-0313 增补 D 节；`e0313b-fxenv-ev2-emu.txt` T3 4/4）
 //! ＋E9b 每帧体与壳（E-0313 增补 FXENV-EV3 A 节；`e0313c-fxenv-ev3-emu.txt` F 5/U 16/M 2）
 //! ＋E12 专用 RNG 开局（FXENV-EV3 B 节；emu S 4/4）。
+//! ＋E13b 条带提交回调槽位与装配体（FHRES-EV §B；`e0313m-fhres-ev-static.txt` §2.5/§2.5b；
+//!   条带提交体骨架消费面＝`render::lightning_strip`〔世界渲染线 SPLAT-STRIP-W〕）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -201,6 +203,27 @@ pub struct LightningRecord {
     pub uv_phase: f32,
     pub texture_path: Option<String>,
     pub active: bool,
+    /// `+0x80` 条带回调域保留槽（ctor `FUN_6f879ed0` 站 `0x6f879f7d` 零初始化；ctor 内
+    /// 读站 `0x6f87a069` 在档；域角色未定谳＝零值承载，E13b／e0313m §2.5）。
+    pub strip_slot80: u32,
+    /// `+0x84` 条带提交回调函数指针（ctor 站 `0x6f879f87` 零初始化；`0`=空→提交体
+    /// `0x6f87a9e9 je 0x6f87aa49` 跳过分派直达全局门；装配体写面＝[`Self::install_strip_callback_pair`]
+    /// ／[`LightningManager::install_strip_callback_indexed`]，E13b／e0313m §2.5b）。
+    pub strip_callback: u32,
+    /// `+0x88` 条带提交回调 ctx（分派站 `0x6f87aa1d call esi` 时 ecx=ctx；
+    /// 装配体 FUN_6f87b200 站 `0x6f87b213`／FUN_6f87b230 站 `0x6f87b241` 写面）。
+    pub strip_callback_ctx: u32,
+}
+
+impl LightningRecord {
+    /// **记录级装配体 `FUN_6f87b230`**（ret 4；E13b／e0313m §2.5b）：从源结构拷
+    /// `{callback, ctx}` 对入 `[this+0x84]`/`[this+0x88]`（站 `0x6f87b238`
+    /// `mov [this+0x84],[arg]+0`／`0x6f87b241` `mov [this+0x88],[arg]+4`）。
+    /// 引擎 0 E8 直呼＝表/虚候选沿留；头钉 `558bec8b5508`。
+    pub fn install_strip_callback_pair(&mut self, callback: u32, ctx: u32) {
+        self.strip_callback = callback;
+        self.strip_callback_ctx = ctx;
+    }
 }
 
 /// 闪电管理器（`[FUN_6f770f50()+0x34]`；句柄=`索引 + 1`，`0`＝空）。
@@ -318,6 +341,11 @@ impl LightningManager {
             uv_phase: 0.0,
             texture_path: row.texture_path,
             active: true,
+            // E13b：ctor FUN_6f879ed0 站 0x6f879f7d/0x6f879f87 写 [rec+0x80]/[rec+0x84]=0
+            // 零初始化（+0x88 ctx 域随记录零态）。
+            strip_slot80: 0,
+            strip_callback: 0,
+            strip_callback_ctx: 0,
         };
         let idx = if let Some(reuse) = self.free_indices.pop() {
             self.records[reuse] = rec;
@@ -449,6 +477,27 @@ impl LightningManager {
             return None;
         }
         self.records.get((handle - 1) as usize)
+    }
+
+    // ===== E13b 条带提交回调装配面（FHRES-EV §B；e0313m §2.5b 钉） =====
+
+    /// **索引式装配体 `FUN_6f87b200`**（0x6f87b200..0x6f87b221，ret 0xc；头钉
+    /// `558bec8b4908`）：按管理器记录表 `[ecx+eax*4]` 取记录（站 `0x6f87b210`
+    /// `mov eax,[ecx+eax*4]`），写 `[rec+0x88]=ctx`（站 `0x6f87b213`）→
+    /// `[rec+0x84]=callback`（站 `0x6f87b219`）。引擎 E8 调用面恰一站
+    /// `0x6f76f5af`∈`FUN_6f76f5a0`（0x6f76f5xx 柄壳族，业务未定谳＝沿留）。
+    pub fn install_strip_callback_indexed(
+        &mut self,
+        index: usize,
+        callback: u32,
+        ctx: u32,
+    ) -> bool {
+        let Some(rec) = self.records.get_mut(index) else {
+            return false;
+        };
+        rec.strip_callback_ctx = ctx; // 0x6f87b213 mov [eax+0x88],esi（先写 ctx）
+        rec.strip_callback = callback; // 0x6f87b219 mov [eax+0x84],edx（后写 callback）
+        true
     }
 
     // ===== E9 段几何生成（E-0313 增补 D 节；emu T3 4/4） =====

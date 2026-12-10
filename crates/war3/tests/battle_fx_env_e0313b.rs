@@ -505,6 +505,9 @@ fn e9_lightning_geometry_vectors() {
         uv_phase: 0.0,
         texture_path: None,
         active: true,
+        strip_slot80: 0,
+        strip_callback: 0,
+        strip_callback_ctx: 0,
     };
     mgr.records.push(rec.clone());
     // 专用 RNG＝显式输入（不设开局默认；E-0322 init 钉值 0x12345678）

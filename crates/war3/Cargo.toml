@@ -306,3 +306,11 @@ required-features = ["render"]
 # 全序/七参注册形/防抖 0xd0006 广播/池增容/活动总表键形行为向量。
 name = "worldrender_hpbar_w_e0264"
 required-features = ["render"]
+
+[[test]]
+# E-0313 增补 FHRES-EV §B×FHSTRIP-EV §B 条带提交侧消费验收（SPLAT-STRIP-W 第58轮，2026-12-10）：
+# 机械解析 e0313n-fhstrip-ev-static.txt（71/71）＋e0313m-fhres-ev-static.txt（102/102）
+# ＋有序 25 站/18 unique 谱一跳分类/尾段三站字节钉/门读站独占/恒等装卸五站带钉实参/
+# 回调分派段结构站/装配体机制/壳逆序遍历骨架行为向量；迷宫与绘制语义缺席登记面。
+name = "render_splat_strip_e0313"
+required-features = ["render"]
