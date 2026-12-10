@@ -3,7 +3,9 @@
 //! ＋E9b 每帧体与壳（E-0313 增补 FXENV-EV3 A 节；`e0313c-fxenv-ev3-emu.txt` F 5/U 16/M 2）
 //! ＋E12 专用 RNG 开局（FXENV-EV3 B 节；emu S 4/4）。
 //! ＋E13b 条带提交回调槽位与装配体（FHRES-EV §B；`e0313m-fhres-ev-static.txt` §2.5/§2.5b；
-//!   条带提交体骨架消费面＝`render::lightning_strip`〔世界渲染线 SPLAT-STRIP-W〕）。
+//!   条带提交体骨架消费面＝`render::lightning_strip`〔世界渲染线 SPLAT-STRIP-W〕）
+//! ＋E13e/E13g 条带面勘正注记（SPLAT-STRIP-EV2 §A–§H：z 写回站两条/记录基五站完备/
+//!   +0x18 setter 域偏移补钉/+0x38 双 setter 域谱；`e0313o-splatstrip-ev2-static.txt`）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -179,16 +181,25 @@ impl LightningDataTable {
 /// 闪电实例记录（`0x8c` B，`FUN_6f879ed0`）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct LightningRecord {
+    /// `+0x0..+0x8` start.x,y／`+0x8` start.z（条带提交体 z 写回站 `0x6f87aa33`
+    /// `mov [edi+8],eax`；E13e 增补 §B 勘正消费＝resolver 契约含 z）。
     pub start: [f32; 3],
+    /// `+0xc..+0x14` end.x,y／`+0x14` end.z（条带提交体 z 写回站 `0x6f87aa3f`
+    /// `mov [edi+0x14],eax`；记录基写站普查恰 {0x0,0x8,0xc,0x14,0x48} 五站完备，
+    /// E13e 增补 §B）。
     pub end: [f32; 3],
+    /// `+0x18` AvgSegLen（条带族 setter `FUN_6f87b1b0` 写站 `0x6f87b1b8`＋自带置脏
+    /// `0x6f87b1bd`＝域偏移补钉，E13g 增补 §E 在档对合）。
     pub avg_seg_len: f32,
     pub width: f32,
     pub color: u32,
     pub noise_scale: f32,
     pub tex_coord_scale: f32,
     pub duration: f32,
-    /// `+0x48` 脏位（Create ctor/装填体、Move 端点写、记录 setter 置 1；SetColor 不置脏；
-    /// 每帧体重生成后清 0＝门读站 0x6f87b3fc／清站 0x6f87b558）。
+    /// `+0x48` 脏位（Create ctor/装填体、Move 端点写、记录 setter〔含 +0x18 setter
+    /// `FUN_6f87b1b0` 自带置脏站；+0x38 双 setter `FUN_6f87b1d0/1e0` **无置脏站**
+    /// ＝域名未定谳产品不建模，E13g 增补 §E〕置 1；SetColor 不置脏；条带提交体
+    /// 写回站 `0x6f87aa42`；每帧体重生成后清 0＝门读站 0x6f87b3fc／清站 0x6f87b558）。
     pub dirty: bool,
     /// `+0x4c` 点向量 `{count, cap, array}`（重生成 resize 精确配额 count=cap=n；
     /// 混合环就地改写 i=1..n−1，点 0 锚定）。

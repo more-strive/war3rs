@@ -1,5 +1,7 @@
-//! 闪电条带提交侧骨架（E-0313 增补 FHRES-EV §B〔E13b〕×增补 FHSTRIP-EV §B〔E13d〕消费；
-//! 世界渲染线纯消费写码窗 2026-12-10 台账 w44 第 58 轮 SPLAT-STRIP-W；零 REA job、零 War3.exe）。
+//! 闪电条带提交侧骨架（E-0313 增补 FHRES-EV §B〔E13b〕×增补 FHSTRIP-EV §B〔E13d〕
+//! ×增补 SPLAT-STRIP-EV2 §A–§H〔E13e/E13f/E13g〕消费；世界渲染线纯消费写码窗
+//! 2026-12-10 台账 w44 第 58 轮 SPLAT-STRIP-W＋第 60 轮 SPLAT-STRIP-W2；
+//! 零 REA job、零 War3.exe）。
 //!
 //! # 证据契约
 //!
@@ -11,37 +13,50 @@
 //!   E9 尾跳 `0x6f766817`→壳→体（FHSTRIP §A）。条带通全族（六锚）全镜像 dword 引用
 //!   全 0＝无 vtable 槽位/函数表项（§1.2）。
 //! ②证据锚：`docs/evidence/e0313.md` 增补（FHRES-EV）§B＋增补（FHSTRIP-EV）§B
-//!   ＋E-0295 事实㉑（基 A/B wrapper 身份＋条带体四站恒等实参）＋E-0254（GL 设备带
-//!   负结论对拍锚）；摘要 `evidence/summaries/e0313n-fhstrip-ev-static.txt`（71/71，
-//!   sha256 `8b13b2c8…79a4d`）＋`evidence/summaries/e0313m-fhres-ev-static.txt`
-//!   （102/102，sha256 `ff48de48…9480`〔§2.4/2.5/2.6 结构钉来源〕）；模型来源＝
-//!   探针 `evidence/parsers/probe_e0313n_fhstrip_ev_static.py`。
+//!   ＋增补（SPLAT-STRIP-EV2）§A–§H（E13e/E13f/E13g 契约增量）＋E-0295 事实⑭/㉑
+//!   （`0x6f95ac20` 恒等行常量＋基 A/B wrapper 身份与四站恒等实参）＋E-0254（GL 设备带
+//!   负结论对拍锚）＋E-0265/E-0235/E-0302（叶体引用面公式）；摘要
+//!   `evidence/summaries/e0313n-fhstrip-ev-static.txt`（71/71，sha256 `8b13b2c8…79a4d`）
+//!   ＋`evidence/summaries/e0313m-fhres-ev-static.txt`（102/102，sha256 `ff48de48…9480`
+//!   〔§2.4/2.5/2.6 结构钉来源〕）＋`evidence/summaries/e0313o-splatstrip-ev2-static.txt`
+//!   （52/52，sha256 `40a0126a…54ace`〔迷宫 334B 全转录/z 写回/叶体全转录/基区值定谳〕）；
+//!   模型来源＝探针 `evidence/parsers/probe_e0313n_fhstrip_ev_static.py`＋
+//!   `probe_e0313o_splatstrip_ev2_static.py`；REA job 原始输出
+//!   `evidence/raw/out-20261210123147-vtxleaf-pvpk.json`（ev_3a23c002… 叶体 asm）。
 //! ③机械/语义转录：管理器壳＝`[mgr+4]` 计数**逆序 dec**（count−1→0）＋`[mgr+0x28]`
-//!   旗表 0 跳过＋`[mgr+8]` 记录数组逐条 `call 0x6f87a9d0`（站 `0x6f87b120`；与每帧壳
-//!   `FUN_6f87b640` 同族布局）。每记录提交体骨架首段＝回调分派（`[rec+0x84]` 空→
-//!   `0x6f87a9e9 je 0x6f87aa49` 跳过分派直达门；`[rec+0x88]`=ctx；`0x6f87aa1d call esi`
-//!   体内间接 call 恰 1 站）→变换后端点写回两 movq（`0x6f87aa29` `[rec..+8)`＝
-//!   start.x,y／`0x6f87aa3a` `[rec+0xc..+0x14)`＝end.x,y）→脏位回置 `0x6f87aa42`
-//!   `mov dword [rec+0x48],1`；门读站 `0x6f87aa49`＝观测量（值显式输入承载）；
-//!   有序 25 直呼站＋恒等基装卸五站带钉源地址（起始共用 `0x6fbf16b8`、收尾基 B
-//!   wrapper 源 `0x6fbf16ec`／基 A wrapper 源 `0x6fbf171c`、第三恒等站
-//!   `FUN_6f0e3950(edx=0x6fbf177c, ecx=0)`）；callee 谱 18 unique＋一跳分类
-//!   （xform 状态带/0x6f1a 绘制带 SSE 叶体/sqrt IAT thunk）。
-//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）：
-//!   - 门极性与分支迷宫 `0x6f87aa4a..0x6f87ab96`（门读站恰 7 全在体内，读站间分支
-//!     未转录）——门值只作观测量，不承载分支语义；
-//!   - 状态带 callee op 语义（一跳分类在档、业务命名沿留不越证）＋顶点数学叶体
-//!     `FUN_6f1aa530`（158 B）/`FUN_6f1ab2d0`（150 B）体未 dump——绘制段只落
-//!     站序/谱数据面，不落绘制语义，骨架 trace＝摘要 §2.1 有序全 25 站转录
-//!     （迷宫是否存在早退支未转录）；
-//!   - 回调体变换业务（引擎外部安装＝`FUN_6f76f5a0` 柄壳族经 `FUN_6f87b200` 索引式
-//!     装配，体未 dump）——产品 transform＝显式 resolver 注入（**非引擎复刻**）；
-//!     token 置位而产品无变换体＝登记缺席（不写回、不清脏、不猜变换）；
-//!   - 端点 z 分量写回站未转录（两 movq 只覆盖 x,y 对）；站间 mov 级状态装载
-//!     （`0x6f87ab93/ab9d/abca/b008` 等 imm32 站角色未定谳）；
-//!   - 恒等矩阵 48B 值未字节 dump（E-0295 读体结论＝静态恒等常量；journal 只载源地址）；
-//!   - GL 提交面汇合点（绘制带纵深 GL IAT 名零命中＝条带体直呼闭包内无 GL 提交面；
-//!     GL/顶点数组词汇归设备带 E-0254 `FUN_6f0f0f30` GL_MODELVIEW 面）。
+//!   旗表 0 跳过＋`[mgr+8]` 记录数组逐条 `call 0x6f87a9d0`（站 `0x6f87b120`）。每记录
+//!   提交体骨架＝回调分派（`[rec+0x84]` 空→`0x6f87a9e9 je` 跳过；非空→出参预置＝两端点
+//!   全 6 浮点装入出参缓冲〔装填站 0x6f87a9f2/a9fc/aa03/aa11〕→`0x6f87aa1d call esi`）→
+//!   写回五站 {`0x0`,`0x8`,`0xc`,`0x14`,`0x48`}＝两 movq（x,y）＋两 mov（z：`0x6f87aa33`
+//!   `[rec+8]`／`0x6f87aa3f` `[rec+0x14]`）＋脏位 `0x6f87aa42` ⇒ **resolver 契约＝变换
+//!   两 3D 端点全 6 浮点含 z**（E13e §B 勘正消费）→门旗读站 `0x6f87aa49`（全镜像值站
+//!   7 站＝**1 读＋6 回写**，e0313m「七读站」读法勘正）→六槽惰性恒等填充门序（E13e §A：
+//!   门旗 [0x6fbf16e8]＝六槽已填位图 bit0..bit5；位 1 已填跳过／位 0 从 .rdata
+//!   `0x6f95ac20`={1,0,0,0} movups×3 填 48B＋or 置位回写＝「填一次永跳」；六槽首行
+//!   16b8/16ec/171c/174c/177c/17ac）→有序 25 直呼站＋恒等基装卸五站带钉源地址；顶点
+//!   数学叶体双体转录（E13f：[`matrix_point_xform`]＝FUN_6f1aa530 矩阵×点含平移／
+//!   [`translate_column_accum`]＝FUN_6f1ab2d0 平移列累加，累加序照抄体转录）；
+//!   恒等基区值＝六槽各恒等 3×4 列主序 12 f32＝BSS 零页惰性填充（E13g §D 字节级闭合：
+//!   物理形态 .data 未初始化尾、全镜像值站 18 站条带体私有闭包、C7 05 区内写站零命中）；
+//!   wrapper vt 谱＝FUN_6f0e3970=vt+0x50／FUN_6f0e39e0=vt+0x54／FUN_6f0e3950=vt+0x5c
+//!   （E13g §D 新录）；setter 域谱＝FUN_6f87b1b0=[rec+0x18]（AvgSegLen，自带置脏）／
+//!   FUN_6f87b1d0/1e0=[rec+0x38] 记录级/索引级双 setter（E13g §E 新成员）。
+//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV2 六项定谳后余额（§G）：
+//!   - 缺席⑤ sqrt 精度路径（IAT 触点在档；几何生成 face 不触及）＝沿留；
+//!   - 站间 mov 级状态装载角色（ab93/ab9d/abca/b008 imm32 站＝恒等装卸/槽指针装填站，
+//!     地址归类在档、op 逐站命名＝消费窗按需）＋恒等基槽消费序映射（174c/17ac 两槽
+//!     非迷宫域零读站＝§G7 沿留）；
+//!   - 状态带 callee op 语义（一跳分类在档、业务命名沿留不越证）——绘制段站序/谱数据面
+//!     承载，叶体数学原语已转录但四站 FUN_6f1aa530/一站 FUN_6f1ab2d0 调用点的操作数
+//!     来源未定谳（不接线不猜测）；
+//!   - 回调 esi 目标实现体（resolver 变换业务真身，EV2 §E 体未 dump 沿留）＋resolver
+//!     16 宿主业务域——产品 transform＝显式 resolver 注入（**非引擎复刻**）；token 置位
+//!     而产品无变换体＝登记缺席（不写回、不清脏、不猜变换）；
+//!   - [rec+0x38] 域业务名（+0x38 双 setter 谱在档）＋[0x6fbf16b0] 清零站（每帧体
+//!     0x6f87b589，区外邻槽）宿主角色；
+//!   - GL 提交面汇合点（条带体直呼闭包 GL 零命中＝归设备带 E-0254 `FUN_6f0f0f30`
+//!     GL_MODELVIEW 面；恒等装卸→基 A/B 槽写站 ctx+0x13c/0x16c→ctx+0xbe0=1 脏旗链
+//!     对合在档不越证）。
 //!
 //! 驱动宿主（wf 走查体 vt 槽 12 面）＝运行期接线沿留，本模块零 bin/game_client 触碰。
 
@@ -69,14 +84,29 @@ pub const THIN_WRAPPER_HEAD_BYTES: [u8; 12] = [
 pub const TAIL_JUMP_STATION: u32 = 0x6f76_6817;
 /// 闪电管理器 getter `FUN_6f766760`（惰建：`FUN_6f770f50()+0x34`→alloc(0x30)→ctor）。
 pub const FN_LIGHTNING_MGR_GETTER: u32 = 0x6f76_6760;
-/// 全局门旗 `[0x6fbf16e8]`（bit0＝门位；.text imm32 读站恰 7 全在条带体内＝独占门）。
+/// 全局门旗 `[0x6fbf16e8]`（E13e §A：六槽已填位图 bit0..bit5＝「bit0＝门位」读法勘正；
+/// 值站恰 7 全在条带体内＝独占门，1 读＋6 回写见 [`GATE_VALUE_STATIONS`]）。
 pub const ADDR_STRIP_GATE: u32 = 0x6fbf_16e8;
-/// 基 B wrapper `FUN_6f0e39e0`（E-0295 事实㉑：全库 17 站；条带体内站 abb7/b0d9）。
+/// 门旗读站恰 1（`0x6f87aa49` `mov eax,[gate]` a1 形；EV2 §1.4 分类）。
+pub const GATE_READ_STATION: u32 = 0x6f87_aa49;
+/// 恒等行常量源 `[0x6f95ac20]`（.rdata 16B；EV2 §1.6 字节钉
+/// `0000803f000000000000000000000000`＝{1.0, 0.0, 0.0, 0.0}；E-0295 事实⑭对合）。
+pub const ADDR_IDENT_ROW_CONST: u32 = 0x6f95_ac20;
+/// [`ADDR_IDENT_ROW_CONST`] 的 f32 判读（movups×3 同常量三写的行值）。
+pub const IDENT_ROW_CONST: [f32; 4] = [1.0, 0.0, 0.0, 0.0];
+/// 基 B wrapper `FUN_6f0e39e0`（E-0295 事实㉑：全库 17 站；条带体内站 abb7/b0d9；
+/// E13g §D：＝设备单例 **vt+0x54** 槽〔槽 21 wrapper〕）。
 pub const FN_BASE_B_WRAPPER: u32 = 0x6f0e_39e0;
-/// 基 A wrapper `FUN_6f0e3970`（E-0295 事实㉑：全库 16 站；条带体内站 abc1/b0e3）。
+/// 基 A wrapper `FUN_6f0e3970`（E-0295 事实㉑：全库 16 站；条带体内站 abc1/b0e3；
+/// E13g §D：＝设备单例 **vt+0x50** 槽〔基 A thunk〕）。
 pub const FN_BASE_A_WRAPPER: u32 = 0x6f0e_3970;
-/// 第三恒等站 `FUN_6f0e3950`（条带体内站 b04d/b0ef；b0ef 实参钉 edx/ecx 形）。
+/// 第三恒等站 `FUN_6f0e3950`（条带体内站 b04d/b0ef；b0ef 实参钉 edx/ecx 形；
+/// E13g §D 新录：＝设备单例 **vt+0x5c** 槽，双参 arg1=原 ecx〔条带体传 0〕、
+/// arg2=edx=`0x6fbf177c` 槽指针；vt+0x58＝蒙皮 setter〔E-0265 在档〕＝四槽谱系成形）。
 pub const FN_THIRD_IDENTITY: u32 = 0x6f0e_3950;
+/// 设备单例 vt 槽位谱（E13g §D）：基 A thunk=vt+0x50／槽 21 wrapper=vt+0x54／
+/// 蒙皮 setter=vt+0x58〔E-0265 在档〕／第三恒等站=vt+0x5c。
+pub const DEVICE_VT_SLOTS: (u32, u32, u32, u32) = (0x50, 0x54, 0x58, 0x5c);
 /// sqrt IAT thunk `FUN_6f771f7a`（条带体唯一导入触点）。
 pub const FN_SQRT_IAT_THUNK: u32 = 0x6f77_1f7a;
 /// sqrt 导入目标（§2.3：path=FUN_6f87a9d0）。
@@ -93,12 +123,25 @@ pub const ST_CTX_LOAD: u32 = 0x6f87_a9f6;
 pub const ST_CALLBACK_CALL: u32 = 0x6f87_aa1d;
 /// `movq [edi],xmm0`（变换后端点写回 [rec..+8)＝start.x,y）。
 pub const ST_WRITEBACK_START_XY: u32 = 0x6f87_aa29;
+/// `mov [edi+8],eax`（E13e §B：**start.z 写回站**；e0313m §2.4 漏登两条＝勘正候选消费）。
+pub const ST_WRITEBACK_START_Z: u32 = 0x6f87_aa33;
 /// `movq [edi+0xc],xmm0`（写回 [rec+0xc..+0x14)＝end.x,y）。
 pub const ST_WRITEBACK_END_XY: u32 = 0x6f87_aa3a;
+/// `mov [edi+0x14],eax`（E13e §B：**end.z 写回站**；对偶装回源＝eax=[esp+0x38]）。
+pub const ST_WRITEBACK_END_Z: u32 = 0x6f87_aa3f;
 /// `mov dword [edi+0x48],1`（脏位回置，与闪电记录 +0x48 域同址）。
 pub const ST_DIRTY_SET: u32 = 0x6f87_aa42;
-/// `mov eax,[0x6fbf16e8]`（门读站 1；另 6 读站在迷宫域＝缺席）。
-pub const ST_GATE_READ: u32 = 0x6f87_aa49;
+/// 记录基 [edi+X] 写站普查恰五站（EV2 §1.3：{0x0, 0x8, 0xc, 0x14, 0x48} 完备枚举）。
+pub const RECORD_WRITEBACK_OFFSETS: [u32; 5] = [0x0, 0x8, 0xc, 0x14, 0x48];
+/// `mov [esp+0x44],[edi+8]`（start.z 装入 start 出参缓冲槽；出参预置面）。
+pub const ST_Z_BUFFER_LOAD_START: u32 = 0x6f87_a9fc;
+/// `mov [esp+0x38],[edi+0x14]`（end.z 装入 end 出参缓冲槽；出参预置面）。
+pub const ST_Z_BUFFER_LOAD_END: u32 = 0x6f87_aa03;
+/// `mov eax,[0x6fbf16e8]`（门旗读站＝全镜像值站 7 站中唯一的读站）。
+pub const ST_GATE_READ: u32 = GATE_READ_STATION;
+/// 分派协议出参缓冲（E13e §B）：edx=&[esp+0x3c]＝start 出参（x,y@0x3c..0x44＋z@0x44）、
+/// 栈参=&[esp+0x30]＝end 出参（x,y@0x30..0x38＋z@0x38）。
+pub const OUT_BUF_OFFSETS: (u32, u32, u32, u32) = (0x3c, 0x44, 0x30, 0x38);
 
 // 装配体钉（e0313m §2.5b）。
 /// 索引式装配体 `FUN_6f87b200`（ret 0xc；头钉 `558bec8b4908`）。
@@ -381,9 +424,12 @@ pub const STRIP_BODY_CALLEES: [StripBodyCallee; 18] = [
     },
 ];
 
-/// 全局门 .text imm32 读站恰 7（`e0313m` §2.6；全在条带体内＝条带体独占门；
-/// 读站间分支极性未转录＝缺席面）。
-pub const GATE_READER_STATIONS: [u32; 7] = [
+// ── 六槽惰性恒等填充门序（E13e §A；EV2 §1.2/§1.4/§1.5/§1.6 机械转录） ──
+
+/// 门旗 .text imm32 值站恰 7（`e0313m` §2.6 站表；全在条带体内＝条带体独占门）。
+/// EV2 §1.4 分类勘正：**读站恰 1**＝0x6f87aa49（[`GATE_READ_STATION`]）＋回写站 6
+/// （a3 形 `mov [gate],eax`；e0313m「七读站」读法勘正）。
+pub const GATE_VALUE_STATIONS: [u32; 7] = [
     0x6f87_aa4a,
     0x6f87_aa64,
     0x6f87_aa9a,
@@ -392,6 +438,123 @@ pub const GATE_READER_STATIONS: [u32; 7] = [
     0x6f87_ab3c,
     0x6f87_ab72,
 ];
+
+/// 六门填充块静态结构（EV2 §1.5：test al,N; jne→跳过＝位 1 已填；位 0→movups×3
+/// 填 48B＋or 置位回写＝「填一次永跳」；全段 18 movups／6 or／零 and 清位站）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GateFillBlock {
+    /// 槽序（bit0..bit5 ↔ 槽 0..5）。
+    pub slot: usize,
+    /// 门旗位（1/2/4/8/0x10/0x20）。
+    pub bit: u32,
+    /// 槽首行写址（48B＝3×movups 16B）。
+    pub slot_addr: u32,
+    /// `test al,N; jne` 站。
+    pub test_station: u32,
+    /// `or eax,N` 站。
+    pub or_station: u32,
+    /// `mov [gate],eax` 回写站。
+    pub writeback_station: u32,
+    /// movups×3 行写站（row0/row1/row2＝槽首行/+0x10/+0x20）。
+    pub movups_stations: [u32; 3],
+}
+
+/// 六门填充块（按门序 bit0→bit5；jne 目标＝下一 test 站＝跳过填充块，
+/// 末块 jne 目标 `0x6f87ab92`＝迷宫尾 [`ST_MAZE_TAIL_BASE_A_LOAD`]）。
+pub const GATE_FILL_BLOCKS: [GateFillBlock; 6] = [
+    GateFillBlock {
+        slot: 0,
+        bit: 1,
+        slot_addr: 0x6fbf_16b8,
+        test_station: 0x6f87_aa4e,
+        or_station: 0x6f87_aa59,
+        writeback_station: 0x6f87_aa63,
+        movups_stations: [0x6f87_aa5c, 0x6f87_aa6f, 0x6f87_aa7d],
+    },
+    GateFillBlock {
+        slot: 1,
+        bit: 2,
+        slot_addr: 0x6fbf_16ec,
+        test_station: 0x6f87_aa84,
+        or_station: 0x6f87_aa8f,
+        writeback_station: 0x6f87_aa99,
+        movups_stations: [0x6f87_aa92, 0x6f87_aaa5, 0x6f87_aab3],
+    },
+    GateFillBlock {
+        slot: 2,
+        bit: 4,
+        slot_addr: 0x6fbf_171c,
+        test_station: 0x6f87_aaba,
+        or_station: 0x6f87_aac5,
+        writeback_station: 0x6f87_aacf,
+        movups_stations: [0x6f87_aac8, 0x6f87_aadb, 0x6f87_aae9],
+    },
+    GateFillBlock {
+        slot: 3,
+        bit: 8,
+        slot_addr: 0x6fbf_174c,
+        test_station: 0x6f87_aaf0,
+        or_station: 0x6f87_aafb,
+        writeback_station: 0x6f87_ab05,
+        movups_stations: [0x6f87_aafe, 0x6f87_ab11, 0x6f87_ab1f],
+    },
+    GateFillBlock {
+        slot: 4,
+        bit: 0x10,
+        slot_addr: 0x6fbf_177c,
+        test_station: 0x6f87_ab26,
+        or_station: 0x6f87_ab31,
+        writeback_station: 0x6f87_ab3b,
+        movups_stations: [0x6f87_ab34, 0x6f87_ab47, 0x6f87_ab55],
+    },
+    GateFillBlock {
+        slot: 5,
+        bit: 0x20,
+        slot_addr: 0x6fbf_17ac,
+        test_station: 0x6f87_ab5c,
+        or_station: 0x6f87_ab67,
+        writeback_station: 0x6f87_ab71,
+        movups_stations: [0x6f87_ab6a, 0x6f87_ab7d, 0x6f87_ab8b],
+    },
+];
+
+/// 迷宫尾站 `mov ecx,0x6fbf16ec`（`0x6f87ab92`；＝第一直呼站 `0x6f0e3ad0` 的恒等源
+/// 装填；门全置时末块 jne 直达此站）。imm32 站分类：恒等装卸/槽指针装填站（§G2
+/// 地址归类在档、op 逐站命名沿留）。
+pub const ST_MAZE_TAIL_BASE_A_LOAD: u32 = 0x6f87_ab92;
+
+/// 条带体恒等基区（引擎管理器 BSS 区 `[0x6fbf16b8..0x6fbf17dc)`＋门旗
+/// `[0x6fbf16e8]`；E13g §D：.data 未初始化尾＝BSS 零页〔文件映射尾 `0x6fbb8000`〕，
+/// PE 文件零初始字节 ⇒ 产品缺省全零态＝字节级同形）。
+///
+/// 门旗＝六槽已填位图（bit0..bit5↔槽 0..5）；六槽各 48B＝12 f32，惰性恒等填充后
+/// 平铺序列＝[1,0,0,0]×3 ＝ **3×4 列主序恒等**（[`matrix_point_xform`] 的 m[j·3+i]
+/// 布局下 col0=(1,0,0)/col1=(0,1,0)/col2=(0,0,1)/平移列=(0,0,0)；摘要「恒等 3×4」
+/// 语义值定谳，物理序列以 movups×3 同常量三写为准）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StripIdentityBasis {
+    /// 门旗 `[0x6fbf16e8]`（已填位图；BSS 初值 0）。
+    pub gate: u32,
+    /// 六槽各 12 f32（BSS 零页形态：未填充＝零）。
+    pub slots: [[f32; 12]; 6],
+}
+
+impl Default for StripIdentityBasis {
+    fn default() -> Self {
+        Self {
+            gate: 0,
+            slots: [[0.0f32; 12]; 6],
+        }
+    }
+}
+
+/// movups×3 恒等填充（EV2 §1.2/§1.5：同一 16B 常量 [`IDENT_ROW_CONST`] 三写
+/// row0/row1/row2＝48B）。
+fn fill_slot_identity(slot: &mut [f32; 12]) {
+    slot[0..4].copy_from_slice(&IDENT_ROW_CONST);
+    slot[4..8].copy_from_slice(&IDENT_ROW_CONST);
+    slot[8..12].copy_from_slice(&IDENT_ROW_CONST);
+}
 
 // ── 恒等基装卸五站带钉实参（E-0295 事实㉑＋`e0313n` §2.2＋`e0313m` §2.3/§2.6） ──
 
@@ -471,21 +634,37 @@ pub const IDENTITY_BASIS_OPS: [IdentityBasisOp; 5] = [
 
 // ── 提交骨架 journal 与入口 ──
 
-/// 变换后端点 x,y 对（写回面＝两 movq 钉；z 分量写回站未转录＝缺席不承载）。
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+/// 变换后端点对（E13e §B 分派协议：**两 3D 端点全 6 浮点含 z**）。
+///
+/// 引擎出参预置：调用前两端点全值已装入出参缓冲（装填站 0x6f87a9f2 movq start.xy／
+/// `ST_Z_BUFFER_LOAD_START` start.z／0x6f87aa11 movq end.xy／`ST_Z_BUFFER_LOAD_END`
+/// end.z）⇒ 产品以记录现值预置 [`StripEndpointPair`] 后交 resolver。
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StripEndpointPair {
-    /// 写回 `[rec..+8)`＝start.x,y（`0x6f87aa29 movq [edi],xmm0`）。
-    pub start_xy: [f32; 2],
-    /// 写回 `[rec+0xc..+0x14)`＝end.x,y（`0x6f87aa3a movq [edi+0xc],xmm0`）。
-    pub end_xy: [f32; 2],
+    /// 出参 edx=&[esp+0x3c]：start 全 3 浮点（x,y@0x3c..0x44＋z@0x44；
+    /// 写回 `0x6f87aa29 movq [edi]`＋`0x6f87aa33 mov [edi+8]`）。
+    pub start: [f32; 3],
+    /// 出参栈参=&[esp+0x30]：end 全 3 浮点（x,y@0x30..0x38＋z@0x38；
+    /// 写回 `0x6f87aa3a movq [edi+0xc]`＋`0x6f87aa3f mov [edi+0x14]`）。
+    pub end: [f32; 3],
+}
+
+impl Default for StripEndpointPair {
+    fn default() -> Self {
+        Self {
+            start: [0.0; 3],
+            end: [0.0; 3],
+        }
+    }
 }
 
 /// 条带端点变换 resolver（显式注入口径，**非引擎复刻**）。
 ///
 /// 引擎回调＝`[rec+0x84]` 函数指针＋`[rec+0x88]` ctx，分派站 `0x6f87aa1d call esi`
-/// （ecx=ctx，edx/栈=端点出参缓冲）；回调体外部安装（柄壳族 `FUN_6f76f5a0` 经
-/// `FUN_6f87b200` 装配）且体未 dump＝业务未定谳 ⇒ 产品以本 resolver 承载「token/ctx
-/// →变换后 x,y 对」的解析，由调用方显式注入。token 置位而 resolver 不产值＝
+/// （ecx=ctx，edx/栈=两端点出参缓冲；**resolver 契约＝就地变换全 6 浮点含 z**，
+/// E13e §B）；回调体外部安装（柄壳族 `FUN_6f76f5a0` 经 `FUN_6f87b200` 装配）且实现体
+/// 体未 dump（EV2 §E 越证面沿留）＝业务未定谳 ⇒ 产品以本 resolver 承载「token/ctx
+/// →变换后 3D 端点对」的解析，由调用方显式注入。token 置位而 resolver 不产值＝
 /// [`LightningStripEvent::CallbackDispatchAbsentBody`] 登记缺席。
 pub type StripEndpointResolver<'r> = dyn FnMut(u32, u32, &mut StripEndpointPair) + 'r;
 
@@ -502,8 +681,19 @@ pub enum LightningStripEvent {
     CallbackDispatch { index: usize, token: u32, ctx: u32 },
     /// token 置位而产品无变换体＝引擎回调体未 dump＝缺席登记（不写回、不清脏）。
     CallbackDispatchAbsentBody { index: usize, token: u32, ctx: u32 },
-    /// 门读站观测量（`0x6f87aa49 mov eax,[0x6fbf16e8]`；极性缺席）。
+    /// 门旗读站（`0x6f87aa49 mov eax,[0x6fbf16e8]`；每记录体调用各读一次＝全镜像
+    /// 值站唯一读站，EV2 §1.4）。
     GateRead { value: u32 },
+    /// 门位填充（E13e §A：位 0 未填→movups×3 填 48B＋or 置位回写；块静态结构见
+    /// [`GATE_FILL_BLOCKS`]；每块一次、填后永跳）。
+    GateFill {
+        /// 槽序（bit0..bit5 ↔ 槽 0..5）。
+        slot: usize,
+        /// 门旗位。
+        bit: u32,
+        /// 槽首行写址（48B）。
+        slot_addr: u32,
+    },
     /// 有序直呼站 trace（迷宫后完整直呼路径＝摘要 §2.1 全 25 站）。
     StationCall { seq: u8, station: u32, callee: u32 },
     /// 恒等基装卸站（带钉源地址；取代该 seq 的普通站事件）。
@@ -521,7 +711,8 @@ pub enum LightningStripEvent {
 /// 一次 `submit_strips` 的观察报告。
 #[derive(Debug, Clone, Default)]
 pub struct StripSubmitReport {
-    /// 门旗值（显式输入承载；引擎全局 `[0x6fbf16e8]`，极性缺席）。
+    /// 门旗末值（submit 收尾时基区 [`StripIdentityBasis::gate`]；逐记录读值在
+    /// journal `GateRead` 事件上）。
     pub gate_value: u32,
     /// 逆序访问的记录下标（壳 `[mgr+4]` 计数逆序 dec 面）。
     pub visited: Vec<usize>,
@@ -542,19 +733,17 @@ fn identity_op_at(seq: usize) -> Option<&'static IdentityBasisOp> {
 /// 逐条 `call 0x6f87a9d0`（站 `0x6f87b120`）。引擎驱动宿主＝wf 走查体 vt 槽 12
 /// op0x14 面沿留（本函数零 bin 接线）。
 ///
-/// **每记录提交体骨架 `FUN_6f87a9d0`**（E13b/E13d 消费；只承载已定谳机制/数据面）：
-/// ①回调分派段（token≠0→分派＋resolver 命中→x,y 写回＋脏位回置；token=0→跳过）；
-/// ②门读站观测量；③迷宫域（缺席，零事件）；④有序 25 站 trace（恒等装卸站带钉）。
-/// z 分量写回站未转录＝resolver 只产 x,y 对。
+/// **每记录提交体骨架 `FUN_6f87a9d0`**（E13b/E13d/E13e/E13f/E13g 消费；只承载已定谳
+/// 机制/数据面）：①回调分派段（token≠0→出参预置＋resolver 命中→写回五站
+/// {x,y movq×2＋z mov×2＋脏位}；token=0→跳过）；②门旗读站；③六槽惰性恒等填充门序
+/// （位 0→填 48B 恒等＋or 置位回写＝「填一次永跳」）；④有序 25 站 trace（恒等装卸
+/// 站带钉）。resolver 契约＝变换两 3D 端点全 6 浮点含 z（E13e §B）。
 pub fn submit_strips(
     records: &mut [LightningRecord],
-    gate_value: u32,
+    basis: &mut StripIdentityBasis,
     mut resolve: Option<&mut StripEndpointResolver<'_>>,
 ) -> StripSubmitReport {
-    let mut report = StripSubmitReport {
-        gate_value,
-        ..StripSubmitReport::default()
-    };
+    let mut report = StripSubmitReport::default();
     // 壳 FUN_6f87b100：[mgr+4] 计数逆序 dec（count−1→0）
     for i in (0..records.len()).rev() {
         // [mgr+0x28] 旗表 0 跳过（0x6f87b114 je 0x6f87b125）
@@ -579,14 +768,24 @@ pub fn submit_strips(
         } else {
             match resolve.as_deref_mut() {
                 Some(resolver) => {
-                    let mut pair = StripEndpointPair::default();
+                    // 出参预置（装填站 0x6f87a9f2 movq start.xy／0x6f87a9fc start.z／
+                    // 0x6f87aa11 movq end.xy／0x6f87aa03 end.z）：两端点全 6 浮点
+                    // 先装入出参缓冲再交回调变换
+                    let mut pair = StripEndpointPair {
+                        start: records[i].start,
+                        end: records[i].end,
+                    };
                     resolver(token, ctx, &mut pair);
-                    // 写回面＝两 movq（0x6f87aa29 [rec..+8) / 0x6f87aa3a [rec+0xc..+0x14)）
-                    // ＝start.x,y 与 end.x,y；z 写回站未转录＝不动 z。
-                    records[i].start[0] = pair.start_xy[0];
-                    records[i].start[1] = pair.start_xy[1];
-                    records[i].end[0] = pair.end_xy[0];
-                    records[i].end[1] = pair.end_xy[1];
+                    // 写回面＝记录基五站 {0x0,0x8,0xc,0x14,0x48}（EV2 §1.3 完备枚举）：
+                    // 两 movq（0x6f87aa29 [rec..+8) / 0x6f87aa3a [rec+0xc..+0x14)）＝
+                    // start/end.x,y＋两 mov z 写回（0x6f87aa33 [rec+8]／0x6f87aa3f
+                    // [rec+0x14]）＋脏位回置
+                    records[i].start[0] = pair.start[0];
+                    records[i].start[1] = pair.start[1];
+                    records[i].start[2] = pair.start[2];
+                    records[i].end[0] = pair.end[0];
+                    records[i].end[1] = pair.end[1];
+                    records[i].end[2] = pair.end[2];
                     // 0x6f87aa42 mov dword [edi+0x48],1（脏位回置⇒下一帧每帧体重生成）
                     records[i].dirty = true;
                     report.journal.push(LightningStripEvent::CallbackDispatch {
@@ -607,11 +806,30 @@ pub fn submit_strips(
                 }
             }
         }
-        // ②门读站（0x6f87aa49 mov eax,[0x6fbf16e8]）＝观测量；极性缺席
+        // ②门旗读站（0x6f87aa49 mov eax,[0x6fbf16e8]）＝每记录体调用各读一次
+        // （EV2 §1.4：全镜像值站唯一读站）
+        let read = basis.gate;
         report
             .journal
-            .push(LightningStripEvent::GateRead { value: gate_value });
-        // ③迷宫域 0x6f87aa4a..0x6f87ab96（含另 6 门读站）＝缺席，零事件
+            .push(LightningStripEvent::GateRead { value: read });
+        // ③六槽惰性恒等填充门序（E13e §A；0x6f87aa4e..0x6f87ab92）：位 1 已填→jne
+        // 跳过；位 0→movups×3 填 48B 恒等＋or 置位＋回写门旗（eax 寄存器流＝读值
+        // 起步逐块 or 累积、每块回写一次；全段零 and 清位站＝填一次永跳）
+        let mut eax = read;
+        for block in GATE_FILL_BLOCKS.iter() {
+            if eax & block.bit != 0 {
+                continue; // test al,N; jne（位 1 已填＝跳过填充块）
+            }
+            fill_slot_identity(&mut basis.slots[block.slot]);
+            eax |= block.bit; // or eax,N（0x6f87aa59 族）
+            basis.gate = eax; // mov [0x6fbf16e8],eax（0x6f87aa63 族回写站）
+            report.journal.push(LightningStripEvent::GateFill {
+                slot: block.slot,
+                bit: block.bit,
+                slot_addr: block.slot_addr,
+            });
+        }
+        // 迷宫尾站 0x6f87ab92 mov ecx,0x6fbf16ec（恒等源装填）→第一直呼站 seq0
         // ④有序 25 直呼站 trace（摘要 §2.1 完整直呼路径；恒等装卸五站带钉源地址）
         for (seq, st) in STRIP_BODY_STATIONS.iter().enumerate() {
             let seq = seq as u8;
@@ -636,16 +854,84 @@ pub fn submit_strips(
             .push(LightningStripEvent::RecordEnd { index: i });
         report.visited.push(i);
     }
+    report.gate_value = basis.gate;
     report
 }
 
-/// 显式缺席登记面（E13c/E13d 档面沿留；本模块零建模零猜测的边界清单）。
+// ── 顶点数学叶体双体转录（E13f；EV2 §4 全转录对拍 REA job ev_3a23c002…/ev_cad0beeb…） ──
+
+/// **`FUN_6f1aa530(out=ECX, v=EDX, m=[esp+4])`**＝3×4 列主序矩阵×点含平移（E13f；
+/// 体 [0x6f1aa530, 0x6f1aa5cd) 158 B，callees 空表双证，返回 EAX=out，RET 4）：
+/// `out[i] = Σ_j m[j·3+i]·v[j] + m[9+i]`（i=0..2；第四列 m[9..11]＝平移，
+/// E-0265 在档公式逐项对合）。
+///
+/// **累加序照抄体转录**（EV2 §4 全转录；j=1 项先行——i=0 段 `0x6f1aa54b
+/// movss xmm1,[eax+0xc]`；i=1/2 段 j=0 项先行，单加法对 IEEE 可交换＝位型恒等，
+/// 统一 j1 先形式）：`out[i] = ((m[3+i]·v1 + m[i]·v0) + m[6+i]·v2) + m[9+i]`
+/// （通式 m[j·3+i]：j=0→m[i]、j=1→m[3+i]、j=2→m[6+i]）。
+///
+/// 条带体绘制中段 4×call（站 0x6f87ac67/acad/af44/af8f）指向本体；各调用点的
+/// 操作数（矩阵/向量实例）未定谳＝不接线不猜测（缺席登记面）。
+pub fn matrix_point_xform(v: &[f32; 3], m: &[f32; 12]) -> [f32; 3] {
+    let mut out = [0.0f32; 3];
+    for i in 0..3 {
+        let acc = m[3 + i] * v[1] + m[i] * v[0];
+        let acc = acc + m[6 + i] * v[2];
+        out[i] = acc + m[9 + i];
+    }
+    out
+}
+
+/// **`FUN_6f1ab2d0(M=ECX, v=[esp+4])`**＝平移列累加＝T(v)·M 复合的平移增量式
+/// （E13f；体 [0x6f1ab2d0, 0x6f1ab365) 150 B，写站恰 [ecx+0x24/0x28/0x2c] 三条
+/// ＝M[9..11]，RET 4；E-0235『平移列+=M·v』／E-0302『M←T(−P)·M 内联同体』对合）：
+/// `M[9+i] += Σ_j M[j·3+i]·v[j]`，累加序与 [`matrix_point_xform`] 同形
+/// （体转录 `0x6f1ab2d6 movss xmm1,[ecx+0xc]` 族 j1 先：
+/// `M[9+i] = ((M[3+i]·v1 + M[i]·v0) + M[6+i]·v2) + M[9+i]`）。
+///
+/// 基九元 M[0..9] 零触碰；域分立双模型注记：`game_hud::minimap` 对同址体持
+/// E-0333 语义级模型（经 FUN_6f0d0c20 复合的状态块视图），本模块＝e0313o 体级
+/// 逐指令位型——收敛评估归重复点欠账登记（不改他窗文件）。条带体绘制尾段
+/// 1×call（站 0x6f87b041）指向本体，操作数未定谳不接线。
+pub fn translate_column_accum(m: &mut [f32; 12], v: &[f32; 3]) {
+    for i in 0..3 {
+        let acc = m[3 + i] * v[1] + m[i] * v[0];
+        let acc = acc + m[6 + i] * v[2];
+        m[9 + i] = acc + m[9 + i];
+    }
+}
+
+// ── E13g 注记升级锚（EV2 §2/§3；装配谱外成员与柄壳族） ──
+
+/// 记录级 `[rec+0x18]` f32 setter `FUN_6f87b1b0`（24 B；AvgSegLen setter＝域偏移
+/// 补钉 +0x18 与 `LightningRecord::avg_seg_len` 在档对合；写站 `0x6f87b1b8`
+/// `movss [ecx+0x18],xmm0`＋**自带置脏** `0x6f87b1bd mov [ecx+0x48],1`）。
+pub const FN_SETTER_ASL_18: u32 = 0x6f87_b1b0;
+/// 记录级 `[rec+0x38]` dword setter `FUN_6f87b1d0`（16 B；**无置脏站**；域业务名
+/// 未定谳＝§G5 沿留，产品不建模）。
+pub const FN_SETTER_38_REC: u32 = 0x6f87_b1d0;
+/// 索引级 `[rec+0x38]` setter `FUN_6f87b1e0`（22 B；`[mgr+8]` 数组按栈参取记录；
+/// sister 柄壳 `FUN_6f76f580` callee＝`0x6f76f593`）。
+pub const FN_SETTER_38_INDEXED: u32 = 0x6f87_b1e0;
+/// resolver 纯转发柄壳 `FUN_6f76f5a0`（24 B；E13e/EV2 §3：`push [ebp+8]` ctx→
+/// 第三参＋push edx＋push ecx 透传→getter `FUN_6f766760`→`call FUN_6f87b200`
+/// 索引式装配→ret 4＝实参链 (ecx=记录索引, edx=callback, 栈=ctx)）。
+pub const FN_RESOLVER_SHELL: u32 = 0x6f76_f5a0;
+/// sister 柄壳 `FUN_6f76f580`（28 B；(ecx=索引, [esp+4]=值)→`call FUN_6f87b1e0`
+/// 索引级 setter；E8 caller 恰 2 站 0x6f1f5e76/0x6f6b2ba2）。
+pub const FN_SISTER_SHELL: u32 = 0x6f76_f580;
+/// .data 文件映射尾 VA（E13g §D：rawsz 0x5f000＜vsize 0xa163c ⇒ 基区
+/// `[0x6fbf16b8..0x6fbf17dc)` 全在未初始化尾＝BSS 零页，e0300 增补十七先例同类）。
+pub const DATA_RAW_TAIL_VA: u32 = 0x6fbb_8000;
+
+/// 显式缺席登记面（E13c/E13d/E13e/E13f/E13g 消费后余额＝EV2 §G 沿留；
+/// 本模块零建模零猜测的边界清单）。
 pub const ABSENT_FACES: [&str; 7] = [
-    "门极性与分支迷宫 0x6f87aa4a..0x6f87ab96（门读站恰 7 全在体内，读站间分支未转录）",
-    "状态带 callee op 语义（一跳分类在档、业务命名沿留不越证）；顶点数学叶体 FUN_6f1aa530(158B)/FUN_6f1ab2d0(150B) 体未 dump",
-    "回调体变换业务（柄壳族 FUN_6f76f5a0 经 FUN_6f87b200 装配、体未 dump）＝resolver 显式注入口径非引擎复刻",
-    "端点 z 分量写回站未转录（两 movq 只覆盖 x,y 对）；站间 mov 级状态装载（ab93/ab9d/abca/b008 等 imm32 站角色未定谳）",
-    "恒等矩阵 48B 值未字节 dump（E-0295 读体结论＝静态恒等常量；journal 只载源地址）",
-    "GL 提交面汇合点（绘制带纵深 GL IAT 名零命中＝直呼闭包内无 GL 提交面；归设备带 E-0254）",
+    "缺席⑤ sqrt 精度路径（IAT 触点在档；几何生成 face 不触及）＝EV2 §G1 沿留",
+    "站间 mov 级状态装载角色（ab93/ab9d/abca/b008 imm32 站地址归类在档、op 逐站命名沿留）＋恒等基槽消费序映射（174c/17ac 非迷宫域零读站＝§G7）",
+    "状态带 callee op 语义（一跳分类在档、业务命名沿留不越证）；叶体 FUN_6f1aa530/6f1ab2d0 已转录但 4+1 调用点操作数未定谳＝不接线",
+    "回调 esi 目标实现体（resolver 变换业务真身，EV2 §E 体未 dump）＋resolver 16 宿主业务域＝resolver 显式注入口径非引擎复刻",
+    "[rec+0x38] 域业务名（+0x38 双 setter 谱在档）＋[0x6fbf16b0] 清零站（每帧体 0x6f87b589 区外邻槽）宿主角色＝§G5/G6 沿留",
+    "GL 提交面汇合点（直呼闭包 GL 零命中＝归设备带 E-0254；恒等装卸→基 A/B 槽 ctx+0x13c/0x16c→ctx+0xbe0=1 脏旗链对合在档不越证）",
     "驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面）＝bin/game_client 零触碰沿留",
 ];
