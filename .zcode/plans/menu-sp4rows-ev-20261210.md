@@ -1,0 +1,15 @@
+# SP4ROWS-EV 屏 4 档案板三未决面取证窗（2026-12-10）
+
+- **轨道/号位**：菜单线纯取证窗，菜单台账认领 **R159**（开窗 HEAD 356cb31a；台账末节实读=R157，R158=在途 CHATWRAP-EV 认领，本窗顺延取 159）。
+- **目标**：清账 R128（SP4-PROFILE-W）沿留三面——①档案行生成链（行数据源→行帧构造→行文本发射→列表挂接序）②确认后落盘链（写到哪/键名值形/写站与门）③窗口键入接线（WM_CHAR/键消息→屏 4 编辑框焦点链站）。面①②落 E-0122 增补，面③落 e0315.md 收口注记五。
+- **证据 ID**：消费在档 E-0122/E-0227/E-0160/E-0273/E-0101/E-0244/E-0164/E-0169/E-0094/E-0174/E-0334/E-0108/E-0061/E-0102/E-0052/E-0058（链站级）；新证=零桥探针 `evidence/parsers/probe_e0122b_sp4rows_ev.py`（sha256 `19892ed869562a25175bf36dac1666b025373c05f422b70e0bad794c905771e1`）→摘要 `evidence/summaries/e0122b-sp4rows-ev.txt`（sha256 `bdeb9c8633aa92ca1c88ae042ee3a09957b7fd431b2e616ee8e37f228115f246`，52,186 B，**115/115 PASS**，双跑同哈希）。
+- **资源/REA 依赖**：零 REA job（桥冷：驱动未运行、队列 11，未预热未投，纪律照守）；`testdata/WarcraftIIIFrozenThrone/Game.dll`（sha256 门内置）＋war3.mpq `UI\FrameDef\Glue\SinglePlayerMenu.fdf`（9,482 B，经 probe_e0130_mpq_effective.Arch 只读提取）＋e121a raw（`out-20261111084415-e121a-spcases-376d.json`）15 handler 体复读＋e244a raw 分派体复读＋e160g raw FUN_6f20db00 体复读。
+- **实现范围**：纯取证，零 crates/ 触碰。三面结论（详见 e0122.md 增补事实⑧–⑬＋e0315.md 收口注记五）：
+  - 面①=单例（FUN_6f214220 惰性取/勘误候选①）→数据源（FUN_6f226820 扫 `Save\` 含 Campaigns.w3p 目录→FUN_6f21f0e0 载槽→**PlayerName 键=档名**）→槽55 绑定（vtable 0x6f983df4；`[+0x280]`=工厂 "List" 帧父挂 ProfileListContainer，FDF 无 LISTBOX 帧）→行生成 FUN_6f2de470（slot94 全清→slot89 逐行添项 −1 尾追→slot83 SelectIndex＋ProfileNameText=当前档名）→选中档 FUN_6f291d50（+0x1f4 节点→+8 item）。
+  - 面②=触发站恰 2（Add 体 0x6f2c70e7＋FUN_6f229930 建支/勘误候选②）→FUN_6f209e60→FUN_6f20db00 空位搜索（Save\Profile%d<100000）→缺省键填充（PlayerName/ShowScreen/TutorialCleared/Difficulty）→**FUN_6f211aa0 尺寸门（新<旧→PROFILE_NEEDDISKSPACE 弹窗不写）**→serialize 顶层 FUN_6f189740（**E-0227 未决②闭合**：[PROFILE+0x14] LRU 节链→FUN_6f18c4e0 逐节）→写 sink FUN_6f18c230=**CRT fopen("wt")+fwrite+fclose**（E-0227 未决②落盘原语闭合）。
+  - 面③=泵分派 case2=字符流（u16 逐字）/case4=单键→FUN_6f05ae90→键安装件十五键环→CLIO 槽3→0x40060064→槽21／0x40060067→槽20→查找链 9e00→9d7c→9d98（焦点）→9d88→9d94；屏 4 编辑框初始焦点非 FDF 通道（语料无焦点属性，TabFocusNext 注释行），点击通道=槽14 覆写（产品 R128 同形已落）；初始焦点写站沿留。
+  - **勘误候选三件**：①FUN_6f214220=单例取（非按名取域）；②FUN_6f229930=按名选当前档（非清除）；③vt+0x10c=slot67 焦点位传播器（非显隐——E-0122④/E-0273⑤ 旧读法）。均登记于 e0122.md 增补，原文不改。
+- **未决项**：FUN_6f156990/FUN_6f153f60→0x6f154230（存档目录解析链，E-0039 命令行族邻接）体未逐句；FUN_6f20a6b0/FUN_6f205bd0/FUN_6f22f680/FUN_6f22ee10/FUN_6f229530 宿主域未逐句；"List" 帧 vtable 派生/基表绑定=工厂运行期输出（三站体级=CCampaignListBox 派生表同体读数，活档对读归写码窗）；屏 4 初始焦点写站；E-0174 未决②（字符入队域）原样；真机落盘字节（"wt" 文本模式 \n→\r\n）归运行期窗。
+- **可落码契约**：C-SP4ROW-1（单例与数据源）/C-SP4ROW-2（行生成形）/C-SP4ROW-3（落盘链）＝e0122.md 增补；C-SP4-KB（键入接线：window.rs Some(4) 臂→feed_profile_char/key）＝e0315.md 收口注记五。
+- **验证结果**：探针 115/115 PASS 双跑同哈希；`evidence_index_format` 见收班段；零 War3.exe 启动/attach、零运行期探针、零视觉判读/OCR、零 crates 触碰；**全量未跑（多窗口令 2026-12-05）**；本窗零 Rust 面（取证窗）。
+- **账目**：e0122.md 增补（SP4ROWS-EV，51 行 LF 纯增量）＋e0315.md 收口注记五（8 行 CRLF 增量，HEAD blob LF 形提交走 BLOBFILE）＋EVIDENCE.md E-0122/E-0315 行增补 token＋TRACKS 菜单行（66–159）＋菜单台账 R159 节（LF）＋本任务记录。他窗在途件（glue/{evtrt,maplist,teamsetup}.rs、menuflow/lan 系、fx_env/image_splat.rs、battle_fx_env_e0313{b,e}.rs、e0264/e0278/e0279/e0313/e0325/e0326/e0336.md、三本其他台账、audio-ev4/fhdecal-w/chatwrap-ev/healthbar-ev/pre2-res-ev 在途任务记录、e0279d 探针对）零触碰零卷入。
