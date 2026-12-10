@@ -67,6 +67,22 @@ pub struct ObjectWrite {
     pub value: i32,
 }
 
+/// 一次音频偏好臂（`FUN_6f023310` 七臂 → `FUN_6f33d2c0`）的可观察实参面。
+///
+/// 原始字节（`evidence/summaries/e0300-w44g-cliffskirt-probe.txt` 7122–7420 行
+/// `FUN_6f023310` 反汇编）：每臂 `mov edx,[ebp+0xc]`（偏好值＝启用态）、
+/// `mov ecx,掩码`（0x18→1／0x19→2／0x1a→0x200／0x1c→8／0x1e→0x400／0x1f→0x10／
+/// 0x20→0x20）、`push 0`（被包装 `ret 4` 丢弃的栈参）、`call 0x6f33d2c0`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AudioToggle {
+    /// 偏好 id（七键之一）。
+    pub pref_id: u32,
+    /// 类别位掩码（`ecx`；[`crate::audio::category::PREF_MASKS`] 单源）。
+    pub mask: u32,
+    /// 启用态（`edx` 非零＝置位、零＝清位）。
+    pub enable: bool,
+}
+
 /// 一次 `FUN_6f023310` 分发的可观察输出。
 #[derive(Debug, Clone, PartialEq)]
 pub struct DispatchRecord {
@@ -76,6 +92,8 @@ pub struct DispatchRecord {
     pub calls: [Option<EngineCall>; 5],
     /// 对象字段写入（最多 1 次）。
     pub write: Option<ObjectWrite>,
+    /// 音频类别臂实参面（仅 `ApplyAction::AudioApply` 七键；其余 `None`）。
+    pub audio: Option<AudioToggle>,
 }
 
 /// gamma 换算（case 5）：`(100 - v) / 100.0f`。v=30（默认）→ 0.7。
@@ -302,7 +320,9 @@ pub enum ApplyAction {
     /// 0x16 `maxfps`：`FUN_6f7714c1()` + `FUN_6f057b80()`。
     MaxFps,
     /// 0x18/0x19/0x1a/0x1c/0x1e/0x1f/0x20（`positional`/`environmental`/`music`/
-    /// `sfx`/`ambient`/`movement`/`unit`）：同形 `FUN_6f33d2c0(0)`。
+    /// `sfx`/`ambient`/`movement`/`unit`）：同形 `FUN_6f33d2c0(ecx=掩码, edx=偏好值,
+    /// push 0)`——掩码见 [`crate::audio::category::PREF_MASKS`]（旧记法
+    /// 「`FUN_6f33d2c0(0)`」只录了被 `ret 4` 丢弃的栈参，2026-12-10 按反汇编改述）。
     AudioApply,
     /// 0x1b `musicvolume`：`FUN_6f33cec0(v/100.0f)`。
     MusicVolume,
@@ -422,15 +442,13 @@ pub const APPLY_ACTIONS: [ApplyAction; ENTRY_COUNT] = {
     table[0x0f] = ApplyAction::Occlusion;
     table[0x15] = ApplyAction::SpellFilter;
     table[0x16] = ApplyAction::MaxFps;
-    table[0x18] = ApplyAction::AudioApply;
-    table[0x19] = ApplyAction::AudioApply;
-    table[0x1a] = ApplyAction::AudioApply;
     table[0x1b] = ApplyAction::MusicVolume;
-    table[0x1c] = ApplyAction::AudioApply;
     table[0x1d] = ApplyAction::SfxVolume;
-    table[0x1e] = ApplyAction::AudioApply;
-    table[0x1f] = ApplyAction::AudioApply;
-    table[0x20] = ApplyAction::AudioApply;
+    let mut audio = 0;
+    while audio < crate::audio::category::PREF_MASKS.len() {
+        table[crate::audio::category::PREF_MASKS[audio].pref_id as usize] = ApplyAction::AudioApply;
+        audio += 1;
+    }
     table[0x27] = ApplyAction::MouseScroll;
     table[0x28] = ApplyAction::MouseScrollDisable;
     table[0x29] = ApplyAction::KeyScroll;
@@ -456,6 +474,7 @@ pub fn apply_action(id: u32) -> Option<&'static ApplyAction> {
 pub fn apply_dispatch(probe: &EngineProbe, id: i32, value: i32) -> DispatchRecord {
     let mut calls: Vec<EngineCall> = Vec::new();
     let mut write: Option<ObjectWrite> = None;
+    let mut audio: Option<AudioToggle> = None;
     let mut returned = false;
 
     if (id as u32) <= MAX_ID {
@@ -572,9 +591,18 @@ pub fn apply_dispatch(probe: &EngineProbe, id: i32, value: i32) -> DispatchRecor
                 returned = true;
             }
             ApplyAction::AudioApply => {
+                // 七臂：`mov edx,偏好值` + `mov ecx,类别掩码` + `push 0` →
+                // `FUN_6f33d2c0`（掩码单源 = `audio::category`）。
+                let mask = crate::audio::category::mask_for_pref(id as u32)
+                    .expect("AudioApply 由 PREF_MASKS 生成");
                 calls.push(EngineCall {
                     callee: VA_AUDIO_TOGGLE,
                     arg: CallArg::Int(0),
+                });
+                audio = Some(AudioToggle {
+                    pref_id: id as u32,
+                    mask,
+                    enable: value != 0,
                 });
                 returned = true;
             }
@@ -699,6 +727,7 @@ pub fn apply_dispatch(probe: &EngineProbe, id: i32, value: i32) -> DispatchRecor
         returned,
         calls: arr,
         write,
+        audio,
     }
 }
 
@@ -729,6 +758,8 @@ pub const VA_FUN_6F0BE2D0: u32 = 0x6f0b_e2d0;
 pub struct ApplyOutcome {
     /// 消费方分派返回值；`None` = id 越界或缓存读失败（未分发）。
     pub dispatched: Option<bool>,
+    /// 音频类别应用参数。
+    pub audio: Option<AudioToggle>,
 }
 
 /// `FUN_6f38e650` 差异重应用的比较来源。
@@ -815,20 +846,20 @@ impl RuntimePreferences {
             return None;
         }
         let id = id as u32;
-        let dispatched = match ENTRY_DATA[id as usize].kind {
+        let (dispatched, audio) = match ENTRY_DATA[id as usize].kind {
             ValueKind::Int => {
                 let value = self.read_int(id);
                 let record = apply_dispatch(probe, id as i32, value);
                 sink.calls.extend(record.calls.iter().flatten());
                 sink.writes.extend(record.write);
-                Some(record.returned)
+                (Some(record.returned), record.audio)
             }
             ValueKind::Text => {
                 // 读成功才走 `FUN_6f023300`；id 域内读取恒成功。
-                self.read_text(id).map(|_| false)
+                (self.read_text(id).map(|_| false), None)
             }
         };
-        Some(ApplyOutcome { dispatched })
+        Some(ApplyOutcome { dispatched, audio })
     }
 
     /// `FUN_6f026df0`（批量应用入口）：前置 `FUN_6f023e00()`（未追踪）后
@@ -839,7 +870,10 @@ impl RuntimePreferences {
             .iter()
             .map(|&id| {
                 self.apply_loaded(probe, id as i32, sink)
-                    .unwrap_or(ApplyOutcome { dispatched: None })
+                    .unwrap_or(ApplyOutcome {
+                        dispatched: None,
+                        audio: None,
+                    })
             })
             .collect()
     }

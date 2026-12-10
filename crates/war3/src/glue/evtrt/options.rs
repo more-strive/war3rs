@@ -9,11 +9,7 @@ impl EventRuntime {
         if self.prefs.write_int(id, value) {
             self.log.push(ActionEvent::PrefWritten { id, value });
         }
-        let record = apply_dispatch(&self.probe, id as i32, value);
-        self.log.push(ActionEvent::PrefApplied {
-            id,
-            returned: record.returned,
-        });
+        self.apply_pref_only(id, value);
     }
 
     /// 偏好**应用**分发（无注册表写；Options 控件编辑面）。
@@ -27,6 +23,7 @@ impl EventRuntime {
         self.log.push(ActionEvent::PrefApplied {
             id,
             returned: record.returned,
+            audio: record.audio,
         });
     }
 
@@ -153,11 +150,7 @@ impl EventRuntime {
             let differs = self.ok_values.get(&id).map(|v| *v != stored);
             let reapplied = differs.unwrap_or(false);
             if reapplied {
-                let record = apply_dispatch(&self.probe, id as i32, stored);
-                self.log.push(ActionEvent::PrefApplied {
-                    id,
-                    returned: record.returned,
-                });
+                self.apply_pref_only(id, stored);
                 // 重读后控件态=存储值（「条件重读」的落点：控件显示被刷新为
                 // 存储值，E-0121④ FUN_6f023240 条件重读 + FUN_6f0e3290 刷新）。
                 self.ok_values.insert(id, stored);

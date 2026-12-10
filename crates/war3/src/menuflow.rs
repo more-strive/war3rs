@@ -487,6 +487,99 @@ mod tests {
         assemble::assemble(&cfg).expect("菜单装配（语料门已过）")
     }
 
+    #[test]
+    fn audio_category_load_applies_stored_values_before_first_music_request() {
+        use crate::audio::{BackendCall, ScreenMusicOutcome, StopScope};
+        use crate::prefs::{Selector, ENTRY_DATA};
+
+        let mut rt = crate::glue::evtrt::EventRuntime::default();
+        let mut store = MemoryRegistryStore::default();
+        for id in [0x1a, 0x1c, 0x20] {
+            let entry = ENTRY_DATA[id];
+            assert!(store.write_int(&entry.registry_key(), entry.name, 0));
+        }
+        rt.prefs.load_from_registry(&mut store, Selector::All).unwrap();
+        let mut director = crate::audio::AudioDirector {
+            backend: crate::audio::RecordingBackend::new(),
+            resolver: |name: &str| (name == "Music_V1").then(|| "music.mp3".to_owned()),
+            master_flags: crate::audio::category::WORD_INITIAL,
+            master_alt_gate: true,
+            listener: [0.0; 3],
+            cutoff_cap: 0.0,
+            loop_frame: crate::audio::LoopFrameState { flag: false, handle: 0 },
+            ui_volume: None,
+            music_load_failed: false,
+            session_present: false,
+        };
+
+        assemble::apply_loaded_audio_preferences(&mut rt, &mut director);
+        assert_eq!(director.master_flags, 0xffffffff & !(0x200 | 0x8 | 0x20));
+        assert!(!director.master_alt_gate);
+        assert_eq!(
+            director.enter_screen(Some("Music"), None, 1, 0, 0),
+            ScreenMusicOutcome::Gated
+        );
+        assert_eq!(director.backend.calls, [BackendCall::Stop(StopScope::AllMusic)]);
+        assert!(director.play_click_sound("Click", false).is_none());
+    }
+
+    #[test]
+    fn audio_category_options_apply_stops_music_and_rebuilds_on_screen_entry() {
+        use crate::audio::{BackendCall, PlayChannel, StopScope};
+        if !corpus_ready() {
+            println!("SKIP audio_category_options: corpus missing ({CORPUS})");
+            return;
+        }
+        let cfg = MenuConfig {
+            datadir: Some(CORPUS.to_owned()),
+            prefs_store: PrefsStoreKind::Memory,
+            audio_recording: true,
+            ..MenuConfig::default()
+        };
+        let mut m = assemble::assemble(&cfg).expect("菜单装配");
+        let calls = |m: &MenuRuntime| {
+            let AudioBackendBox::Recording(backend) = &m.director.backend else {
+                panic!("recording backend");
+            };
+            backend.calls.clone()
+        };
+        let played_stream = |call: &BackendCall| {
+            matches!(call, BackendCall::Play(req, _) if req.channel == PlayChannel::Stream)
+        };
+        assert_eq!(m.director.master_flags, 0xffffffff);
+        assert!(calls(&m).iter().any(played_stream));
+
+        m.switch_with_audio(3, "audio-category-test-options");
+        let since = calls(&m).len();
+        assert!(m.edit_option_control(6, OptionsControlValue::One(0)));
+        assert!(m.edit_option_control(6, OptionsControlValue::One(0)));
+        assert_eq!(calls(&m)[since..], [BackendCall::Stop(StopScope::AllMusic)]);
+        assert_eq!(m.director.master_flags & 0x200, 0);
+        assert!(!m.director.master_alt_gate);
+        assert_eq!(m.rt.prefs.read_int(0x1a), 1);
+        let MenuPrefsStore::Memory(store) = &m.prefs_store else {
+            panic!("memory store");
+        };
+        assert_eq!(store.int(&crate::prefs::ENTRY_DATA[0x1a].registry_key(), "music"), None);
+
+        let since = calls(&m).len();
+        assert!(m.edit_option_control(6, OptionsControlValue::One(1)));
+        assert!(m.director.master_alt_gate);
+        assert_eq!(calls(&m).len(), since);
+        m.switch_with_audio(2, "audio-category-test-reentry");
+        assert!(calls(&m)[since..].iter().any(played_stream));
+
+        // 两次分派在同一批。最终控件值为 1，停乐仍须可见。
+        m.switch_with_audio(3, "audio-category-test-options-batch");
+        let events = m.rt.log.len();
+        let since = calls(&m).len();
+        assert!(m.rt.options_control_edit(6, OptionsControlValue::One(0)));
+        assert!(m.rt.options_control_edit(6, OptionsControlValue::One(1)));
+        m.pump_batch(Some(3), events);
+        assert_eq!(calls(&m)[since..], [BackendCall::Stop(StopScope::AllMusic)]);
+        assert!(m.director.master_alt_gate);
+    }
+
     /// boot 直达 MM（第 50 轮 A4 消费）——装配即屏 2，键面零介入。
     fn to_main_menu(m: &mut MenuRuntime) {
         assert_eq!(m.rt.mgr.current, Some(2), "boot 直达 MainMenu");

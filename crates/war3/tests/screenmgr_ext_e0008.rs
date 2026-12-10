@@ -97,7 +97,7 @@ fn recording_director<R: NameResolver>(resolver: R) -> AudioDirector<RecordingBa
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver,
-        master_flags: master::SCREEN_MUSIC,
+        master_flags: master::WORD_INITIAL,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,

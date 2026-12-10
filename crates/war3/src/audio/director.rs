@@ -1,3 +1,4 @@
+use super::category::{self, CategoryApply, MusicEntry};
 use super::{master, AudioBackend, PlayChannel, PlayRequest, StopScope};
 
 /// 3D 距离裁剪（E-0129 事实⑤：源三维（+0xc/+0x10/+0x14）与听者
@@ -162,9 +163,12 @@ pub struct AudioDirector<B: AudioBackend, R: NameResolver> {
     pub backend: B,
     /// 资产域解析（只读消费）。
     pub resolver: R,
-    /// master 旗标字（[`crate::audio::global::MASTER_FLAGS`] 镜像；未决②原样透传）。
+    /// master 旗标字（[`crate::audio::global::MASTER_FLAGS`] 镜像＝**类别位字**；
+    /// 初值 [`crate::audio::category::WORD_INITIAL`]＝全类别开，七键掩码单源见
+    /// [`crate::audio::category`]）。
     pub master_flags: u32,
-    /// master 备门（[`crate::audio::global::MASTER_ALT_GATE`] 镜像，bit9 配合）。
+    /// 屏乐独立锁存（[`crate::audio::category::MUSIC_LATCH`] 镜像＝`0x6fb6949c`；
+    /// 与位字 bit9 两位齐才放行屏乐——`FUN_6f33b670` 门，E-0129 事实④）。
     pub master_alt_gate: bool,
     /// 3D 听者位姿（[`crate::audio::global::LISTENER_3D`] 镜像）。
     pub listener: [f32; 3],
@@ -183,6 +187,42 @@ pub struct AudioDirector<B: AudioBackend, R: NameResolver> {
 }
 
 impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
+    /// 传入的类别位均置位才放行。
+    pub(super) fn category_enabled(&self, mask: u32) -> bool {
+        self.master_flags & mask == mask
+    }
+
+    pub(super) fn screen_music_enabled(&self) -> bool {
+        self.category_enabled(master::SCREEN_MUSIC) && self.master_alt_gate
+    }
+
+    /// E-0129⑥：33ba00 检查 master 与循环帧记录 flags|0x408 携带的环境音门。
+    pub(super) fn loop_frame_enabled(&self) -> bool {
+        self.category_enabled(master::SFX_ENABLED | category::AMBIENT)
+    }
+
+    /// 音频偏好生效（`FUN_6f023310` 音频臂 → `FUN_6f33d2c0(ecx=掩码, edx=偏好值)`）：
+    /// 位字按 [`category::apply_pref`] 改写；差集非零才走联动——
+    ///
+    /// - bit9 差集清 → 音乐停链入口 `FUN_6f339290(ecx=0)`：清独立锁存
+    ///   [`Self::master_alt_gate`] + [`StopScope::AllMusic`]（`FUN_6f33d870` 形）；
+    /// - bit9 差集置 → 重建链入口 `FUN_6f339290(ecx=1)`：置锁存；**就地重播当前曲
+    ///   无证据**，重建边界＝下一次屏乐评估（`FUN_6f33b670` 门重入）——未决；
+    /// - bit3/bit4/bit5/bit10 差集 → 从动位字更新 [`category::DRIVER_UPDATE`] 触发面
+    ///   （产品只记门，不掐已播样本：bit3 清是否停正在播的样本无证据——未决）。
+    ///
+    /// 同值重写的差集为空，后台没有新调用。
+    pub fn apply_audio_toggle(&mut self, toggle: crate::prefs::AudioToggle) -> CategoryApply {
+        let applied = category::apply(&mut self.master_flags, toggle.mask, toggle.enable);
+        if let Some(MusicEntry { rebuild }) = applied.music_entry() {
+            self.master_alt_gate = rebuild;
+            if !rebuild {
+                self.stop_screen_music();
+            }
+        }
+        applied
+    }
+
     /// 入屏编排（E-0129 事实④⑤⑥ 转录）：
     /// ① 会话交接（[`crate::audio::chain::SESSION_STORE`] 形——屏乐会话在场置位）；
     /// ② 屏乐：`music_base`（E-0029 音频槽 music 名）→ 再版本化
@@ -204,6 +244,44 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
         rand: u32,
     ) -> ScreenMusicOutcome {
         self.session_present = true;
+        let outcome = self.enter_screen_music(music_base, version, pick, rand);
+
+        // 循环帧与屏乐的选择结果独立（E-0129⑥）。
+        if let Some(frame) = loop_frame.filter(|_| self.loop_frame.flag) {
+            let versioned = crate::glue::versioned_name(frame, version);
+            let name = self
+                .resolver
+                .resolve(&versioned)
+                .or_else(|| self.resolver.resolve(frame));
+            if let Some(name) = name {
+                self.stop_loop_frame();
+                if self.loop_frame_enabled() {
+                    let req = PlayRequest {
+                        channel: PlayChannel::Sample,
+                        name,
+                        volume: 0.0,
+                        priority: 0,
+                        flags: 0x408,
+                        class_tag: 0,
+                        looping: true,
+                        position3d: None,
+                    };
+                    if let Some(h) = self.backend.play(&req) {
+                        self.loop_frame.handle = h;
+                    }
+                }
+            }
+        }
+        outcome
+    }
+
+    fn enter_screen_music(
+        &mut self,
+        music_base: Option<&str>,
+        version: u32,
+        pick: i32,
+        rand: u32,
+    ) -> ScreenMusicOutcome {
         let mut outcome = ScreenMusicOutcome::NoMusic;
         if let Some(base) = music_base {
             let versioned = crate::glue::versioned_name(base, version);
@@ -220,7 +298,7 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
                 return ScreenMusicOutcome::NoVariant;
             }
             if let Some(name) = select_variant(&variants, pick, rand) {
-                if self.master_flags & master::SCREEN_MUSIC == 0 || !self.master_alt_gate {
+                if !self.screen_music_enabled() {
                     return ScreenMusicOutcome::Gated;
                 }
                 let req = PlayRequest {
@@ -242,36 +320,15 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
                 };
             }
         }
-        // 循环帧（事实⑥：flag 门 → 旧柄停 → 新柄 0 音量启动）。
-        if let Some(frame) = loop_frame {
-            if self.loop_frame.flag {
-                let versioned = crate::glue::versioned_name(frame, version);
-                let name = self
-                    .resolver
-                    .resolve(&versioned)
-                    .or_else(|| self.resolver.resolve(frame));
-                if let Some(name) = name {
-                    if self.loop_frame.handle != 0 {
-                        self.backend
-                            .stop(&StopScope::Handle(self.loop_frame.handle));
-                    }
-                    let req = PlayRequest {
-                        channel: PlayChannel::Sample,
-                        name,
-                        volume: 0.0,
-                        priority: 0,
-                        flags: 0x408,
-                        class_tag: 0,
-                        looping: true,
-                        position3d: None,
-                    };
-                    if let Some(h) = self.backend.play(&req) {
-                        self.loop_frame.handle = h;
-                    }
-                }
-            }
-        }
         outcome
+    }
+
+    pub(super) fn stop_loop_frame(&mut self) {
+        if self.loop_frame.handle != 0 {
+            self.backend
+                .stop(&StopScope::Handle(self.loop_frame.handle));
+            self.loop_frame.handle = 0;
+        }
     }
 
     /// 离屏停链（E-0129 事实④ + case2 体 vt+0x14c(-1,0) 当前屏音频停形 +
@@ -279,12 +336,8 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     /// 柄停 + 会话在场旗清。
     pub fn leave_screen(&mut self) {
         self.backend.stop(&StopScope::ByClass(0));
-        if self.loop_frame.handle != 0 {
-            self.backend
-                .stop(&StopScope::Handle(self.loop_frame.handle));
-            self.loop_frame.handle = 0;
-        }
-        self.backend.stop(&StopScope::AllMusic);
+        self.stop_loop_frame();
+        self.stop_screen_music();
         self.session_present = false;
     }
 
@@ -299,10 +352,11 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     }
 
     /// 点击/复选音查找（E-0129 事实③ [`crate::audio::chain::CLICK_FIND`]→
-    /// [`crate::audio::chain::CHECK_FIND`] 门序）：bit3 总门 → （复选路 bit8 → 全零参播
-    /// [`PlayRequest::zeroed`]）→ 资产域解析 → 样本通道播放。
+    /// [`crate::audio::chain::CHECK_FIND`] 门序）：**bit3 清＝禁音**（`FUN_6f33bc20`
+    /// 清位即打印 "master sounds disabled, aborting"，E-0279 增补⑯③ 执行台）→
+    /// （复选路 bit8 置 → 全零参播 [`PlayRequest::zeroed`]）→ 资产域解析 → 样本通道播放。
     pub fn play_click_sound(&mut self, name: &str, check: bool) -> Option<u32> {
-        if self.master_flags & master::DISABLED != 0 {
+        if !self.category_enabled(master::SFX_ENABLED) {
             return None;
         }
         let resolved = self
@@ -310,7 +364,7 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
             .resolve(name)
             .unwrap_or_else(|| name.to_string());
         let mut req = PlayRequest::zeroed(PlayChannel::Sample, resolved);
-        if !(check && self.master_flags & master::CLICK_DIRECT != 0) {
+        if !(check && self.category_enabled(master::CLICK_DIRECT)) {
             // 非 bit8 直配线：正常参播（音量满幅/常规旗标——播放核随机扰动
             // 前值，扰动本体运行期归 harness）。
             req.volume = 1.0;
@@ -321,6 +375,9 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     /// 3D 音效播放（E-0129 事实⑤：3D 距离裁剪先行，越限 = [`crate::audio::strings::
     /// CUTOFF`] 断言路不播；2D 直播）。
     pub fn play_sound_3d(&mut self, req: &PlayRequest) -> Option<u32> {
+        if !self.category_enabled(master::SFX_ENABLED) {
+            return None;
+        }
         if let (Some(src), cap) = (req.position3d, self.cutoff_cap) {
             if distance_cutoff(src, self.listener, cap) {
                 return None;

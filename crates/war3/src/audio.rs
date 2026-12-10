@@ -5,12 +5,17 @@
 //! （HLOOPINGSOUND）→ 音量/静音（UI 音状态机+通道类位门）——加 SND 资产装载与
 //! 屏切换会话对，及 mss32 边界包装层 18 行映射。
 //!
-//! 未取证面不实现（E-0129 未决①-⑤原样保留）：`DAT_6fb694a4` 位表逐位语义
-//! （bit↔偏好键）、`_DAT_6fb696b0` 通道总门逐位、Storm Ordinal_501/504/507/508/509
-//! 语义名、引擎核中间层 FUN_6f16f0d0/FUN_6f171ba0、Mss32 序号导出通道。运行时
-//! 行为（混音实参/时序/3D 提供器枚举）不在本表，留 harness。
+//! 位表逐位语义（`DAT_6fb694a4` bit↔偏好键）＝E-0129 未决②，2026-12-10 由
+//! E-0279 增补⑮/⑯③ 收口（执行级），产品面见 [`category`]：七键掩码、清/置/差集
+//! 语义与联动体；播放入口按位判读（**bit3 置=开、清=禁**）。
+//!
+//! 未取证面不实现（E-0129 未决①③④⑤原样保留）：`_DAT_6fb696b0` 通道总门逐位、
+//! Storm Ordinal_501/504/507/508/509 语义名、引擎核中间层 FUN_6f16f0d0/FUN_6f171ba0、
+//! Mss32 序号导出通道。运行时行为（混音实参/时序/3D 提供器枚举/真设备输出）不在
+//! 本表，留 harness。
 
 mod backend;
+pub mod category;
 mod director;
 mod pool;
 mod pooled_playback;
@@ -93,12 +98,12 @@ pub mod chain {
 
 /// 全局/数据表锚（E-0129 事实③-⑩；位语义逐位未决②）。
 pub mod global {
-    /// master 旗标字（bit3=master sounds disabled、bit8=点击音直配门、bit9=屏乐门；
-    /// 逐位↔偏好键未决②）。
+    /// master 旗标字（类别位字；bit3=音效总门、bit8=点击直配门、bit9=屏乐门；
+    /// 初值与七键掩码单源见 [`category`]，E-0129 未决② 已由 E-0279 增补⑯③ 收口）。
     pub const MASTER_FLAGS: u32 = 0x6fb6_94a4;
     /// master 对象指针对（虚槽+0xc 断言宿主）。
     pub const MASTER_OBJECT: u32 = 0x6fb6_9490;
-    /// master 备门（bit9 配合）。
+    /// 屏乐独立锁存 `0x6fb6949c`（bit9 差集经 `FUN_6f339290` 写；与 bit9 两位齐才放行）。
     pub const MASTER_ALT_GATE: u32 = 0x6fb6_949c;
     /// 屏乐装载失败旗标。
     pub const MUSIC_LOAD_FAILED: u32 = 0x6fb6_9494;
@@ -284,15 +289,12 @@ pub mod strings {
     pub const ZERO_VOLUME: &str = "Sound: %s has 0 volume.";
 }
 
-/// master 旗标字位掩码（`DAT_6fb694a4`；E-0129 事实③④登记三位；位↔偏好键
-/// 逐位语义 = 未决②，原样透传）。
+/// master 旗标字位掩码（`DAT_6fb694a4`）——**极性以 [`category`] 为准**：
+/// bit3 置=音效开、清=禁（`FUN_6f33bc20` 清位时打印 "master sounds disabled,
+/// aborting"）；bit8 置=点击全零参直配；bit9 置=屏乐门开（且需独立锁存
+/// [`category::MUSIC_LATCH`]）。本模块只作旧名别名，掩码与初值单源在 [`category`]。
 pub mod master {
-    /// bit3：master sounds disabled（点击/复选音总门）。
-    pub const DISABLED: u32 = 0x8;
-    /// bit8：点击音直配（播放核全零参播一线）。
-    pub const CLICK_DIRECT: u32 = 0x100;
-    /// bit9：屏乐门（与 [`super::global::MASTER_ALT_GATE`] 配合）。
-    pub const SCREEN_MUSIC: u32 = 0x200;
+    pub use super::category::{CLICK_DIRECT, MUSIC as SCREEN_MUSIC, SFX as SFX_ENABLED, WORD_INITIAL};
 }
 
 /// 点击音标签权威表（2026-12-03 E-0279 增补 Q2；`FUN_6f33bc20` 直接 E8 调用

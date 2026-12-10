@@ -889,6 +889,19 @@ impl MenuRuntime {
         }
     }
 
+    /// 按分派顺序消费 AudioApply（E-0127 × E-0279⑮⑯③）。
+    fn sync_audio_category(&mut self, since: usize) {
+        for event in &self.rt.log[since..] {
+            if let ActionEvent::PrefApplied {
+                audio: Some(toggle),
+                ..
+            } = event
+            {
+                self.director.apply_audio_toggle(*toggle);
+            }
+        }
+    }
+
     /// Options 控件编辑（`0x400c0064` 直发族；E-0102 事实③ + E-0120 事实④）。
     ///
     /// 输入面=控件自身向槽3 投递的 (case, 值) ——**非坐标命中**（控件名→
@@ -919,12 +932,14 @@ impl MenuRuntime {
                 ActionEvent::ControlEdited {
                     case, id, value, ..
                 } => println!("OPTIONS-CONTROL-EDIT case={case:#x} id={id:#x} value={value}"),
-                ActionEvent::PrefApplied { id, returned } => println!(
+                ActionEvent::PrefApplied { id, returned, .. } => println!(
                     "OPTIONS-CONTROL-APPLY id={id:#x} returned={returned} (编辑期应用，零落盘)"
                 ),
                 _ => {}
             }
         }
+        // 通道入口直接调用分发（不经点击/定时批）⇒ 位字生效边在此补一次。
+        self.sync_audio_category(since);
         self.refresh();
         true
     }
@@ -1146,6 +1161,7 @@ impl MenuRuntime {
     pub fn pump_case_timers(&mut self, now_secs: f64) -> usize {
         let timer_since = self.rt.log.len();
         let fired = self.rt.pump_case_timers(now_secs);
+        self.sync_audio_category(timer_since);
         let mut switched_targets = Vec::new();
         for e in &self.rt.log[timer_since..] {
             match e {
@@ -1637,6 +1653,7 @@ impl MenuRuntime {
         let now_secs = self.rt.timer_clock_secs;
         let timer_since = self.rt.log.len();
         self.rt.pump_case_timers(now_secs);
+        self.sync_audio_category(since);
         let mut timer_switched_targets = Vec::new();
         for e in &self.rt.log[timer_since..] {
             match e {

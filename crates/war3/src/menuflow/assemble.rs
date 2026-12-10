@@ -306,6 +306,27 @@ impl NameResolver for PatchResolver {
     }
 }
 
+/// E-0127 批量应用链的七条 AudioApply（FUN_6f026df0 → FUN_6f023240）。
+pub(super) fn apply_loaded_audio_preferences(
+    rt: &mut crate::glue::evtrt::EventRuntime,
+    director: &mut AudioDirector<impl crate::audio::AudioBackend, impl NameResolver>,
+) {
+    use crate::prefs::{apply_action, ApplyAction, ApplySink, BATCH_APPLY_ORDER};
+
+    let mut sink = ApplySink::default();
+    for id in BATCH_APPLY_ORDER {
+        if apply_action(id) == Some(&ApplyAction::AudioApply) {
+            if let Some(toggle) = rt
+                .prefs
+                .apply_loaded(&rt.probe, id as i32, &mut sink)
+                .and_then(|outcome| outcome.audio)
+            {
+                director.apply_audio_toggle(toggle);
+            }
+        }
+    }
+}
+
 fn open_patch_resolver(base: &Path) -> PatchResolver {
     let mpq = base.join("War3Patch.mpq");
     let flow = (|| -> std::io::Result<crate::assetflow::AssetFlow> {
@@ -745,10 +766,10 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
     } else {
         AudioBackendBox::Null(NullBackend)
     };
-    let director = AudioDirector {
+    let mut director = AudioDirector {
         backend,
         resolver,
-        master_flags: crate::audio::master::SCREEN_MUSIC,
+        master_flags: crate::audio::category::WORD_INITIAL,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -760,6 +781,7 @@ pub(super) fn assemble(cfg: &super::MenuConfig) -> Result<MenuRuntime, i32> {
         music_load_failed: false,
         session_present: false,
     };
+    apply_loaded_audio_preferences(&mut rt, &mut director);
 
     let mut menu = MenuRuntime {
         rt,

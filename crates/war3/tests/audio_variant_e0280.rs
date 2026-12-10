@@ -55,7 +55,7 @@ fn director() -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver: (|_n: &str| None) as fn(&str) -> Option<String>,
-        master_flags: 0,
+        master_flags: master::WORD_INITIAL,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -250,8 +250,8 @@ fn director_variant_chain_gates_and_play() {
         || 0,
     );
     assert_eq!(pool.loads, before + 1, "回绕 a.wav 已驻留零新载");
-    // master 门（bit3）：零后端调用零装载。
-    dir.master_flags = master::DISABLED;
+    // master 门（bit3 清＝禁）：零后端调用零装载。
+    dir.master_flags &= !master::SFX_ENABLED;
     let gated = dir.play_unit_sound_variant_pooled(
         &mut pool,
         &mut src,
@@ -263,7 +263,7 @@ fn director_variant_chain_gates_and_play() {
     );
     assert!(!gated.played() && gated.pooled.is_none() && gated.error.is_none());
     // 3D 裁剪先行：越限不选择（记忆不动）不装载不播。
-    dir.master_flags = 0;
+    dir.master_flags = master::WORD_INITIAL;
     dir.cutoff_cap = 1.0;
     let mut far = req.clone();
     far.position3d = Some([100.0, 0.0, 0.0]);

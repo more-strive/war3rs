@@ -137,7 +137,7 @@ fn rig() -> (
     let director = AudioDirector {
         backend: NullBackend,
         resolver: |_name: &str| None::<String>,
-        master_flags: audio::master::SCREEN_MUSIC,
+        master_flags: audio::master::WORD_INITIAL,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,

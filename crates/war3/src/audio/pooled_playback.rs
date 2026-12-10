@@ -1,7 +1,7 @@
 use super::{
     distance_cutoff, master, select_variant, AudioBackend, AudioDirector, AudioPool,
     AudioPoolError, NameResolver, PlayChannel, PlayRequest, PooledSound, ScreenMusicOutcome,
-    SoundKind, SoundSource, StopScope, VariantMode,
+    SoundKind, SoundSource, VariantMode,
 };
 
 /// 四契约家族（查找/播放面锚；headless 事件序断言的域标注）。
@@ -125,7 +125,7 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
             };
         };
         let mut play = PooledPlay::empty(SoundFamily::PageMusic, name);
-        if self.master_flags & master::SCREEN_MUSIC == 0 || !self.master_alt_gate {
+        if !self.screen_music_enabled() {
             return PageMusicPlay {
                 outcome: ScreenMusicOutcome::Gated,
                 play,
@@ -187,10 +187,9 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
             return play; // 旗标门关（DAT_6fbe5494 bit0）
         }
         // 旧柄停（先停后建——原版序：查询→旧柄停→懒建）。
-        if self.loop_frame.handle != 0 {
-            self.backend
-                .stop(&StopScope::Handle(self.loop_frame.handle));
-            self.loop_frame.handle = 0;
+        self.stop_loop_frame();
+        if !self.loop_frame_enabled() {
+            return play;
         }
         let versioned = crate::glue::versioned_name(frame, version);
         let name = self
@@ -251,7 +250,8 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     }
 
     /// 单位音效契约（E-0129 事实⑤ 播放核 [`crate::audio::chain::PLAY_CORE`] 内序 + 池装载
-    /// 步）：master 门（bit3——事实⑤ 播放核头部门，[`crate::audio::strings::ALL_DISABLED`] 路）
+    /// 步）：master 门（**bit3 清＝禁音**——事实⑤ 播放核头部门，[`crate::audio::strings::ALL_DISABLED`]
+    /// 路；E-0279 增补⑯③ 执行台定极性）
     /// → 3D 距离裁剪（源位姿 vs 听者，越限 = [`crate::audio::strings::CUTOFF`] 断言路**不装载
     /// 不播**）→ 池装载（失败零播放）→ Sample 播放（优先级/旗标/类 tag 域
     /// 原样透传——逐位语义未决②不解释）。请求名 = 变体选择后的完整名
@@ -263,8 +263,8 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
         req: &PlayRequest,
     ) -> PooledPlay {
         let mut play = PooledPlay::empty(SoundFamily::Unit, req.name.as_str());
-        if self.master_flags & master::DISABLED != 0 {
-            return play; // master 门（事实⑤ 播放核头部）
+        if !self.category_enabled(master::SFX_ENABLED) {
+            return play; // master 门（事实⑤ 播放核头部；bit3 清=禁）
         }
         if let (Some(src), cap) = (req.position3d, self.cutoff_cap) {
             if distance_cutoff(src, self.listener, cap) {
@@ -301,8 +301,8 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
         rand: impl FnMut() -> u32,
     ) -> PooledPlay {
         let mut play = PooledPlay::empty(SoundFamily::Unit, label);
-        if self.master_flags & master::DISABLED != 0 {
-            return play; // master 门（事实⑤ 播放核头部）
+        if !self.category_enabled(master::SFX_ENABLED) {
+            return play; // master 门（事实⑤ 播放核头部；bit3 清=禁）
         }
         if let (Some(src), cap) = (req.position3d, self.cutoff_cap) {
             if distance_cutoff(src, self.listener, cap) {
@@ -353,6 +353,9 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
         mode: VariantMode,
         rand: impl FnMut() -> u32,
     ) -> PooledPlay {
+        if !self.category_enabled(master::SFX_ENABLED) {
+            return PooledPlay::empty(SoundFamily::Unit, label);
+        }
         let Some(entry) = table.entry(label) else {
             // 标签 miss = 资源缺失（池消费视角统一面）；零装载零播放。
             let mut play = PooledPlay::empty(SoundFamily::Unit, label);
@@ -376,8 +379,8 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
         check: bool,
     ) -> PooledPlay {
         let mut play = PooledPlay::empty(SoundFamily::Event, name);
-        if self.master_flags & master::DISABLED != 0 {
-            return play; // bit3 总门（事实③）
+        if !self.category_enabled(master::SFX_ENABLED) {
+            return play; // bit3 清=禁（事实③ 总门——`FUN_6f33bc20` 清位早退）
         }
         let resolved = self
             .resolver
@@ -392,7 +395,7 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
             }
         }
         let mut req = PlayRequest::zeroed(PlayChannel::Sample, resolved);
-        if !(check && self.master_flags & master::CLICK_DIRECT != 0) {
+        if !(check && self.category_enabled(master::CLICK_DIRECT)) {
             req.volume = 1.0; // 非 bit8 直配线：正常参播（扰动前值满幅）
         }
         play.handle = self.backend.play(&req);

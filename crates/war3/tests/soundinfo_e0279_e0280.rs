@@ -17,7 +17,7 @@ use std::path::Path;
 
 use war3::assetflow::AssetFlow;
 use war3::audio::{
-    AudioDirector, AudioPool, LoopFrameState, NameResolver, PlayChannel, PlayRequest,
+    master, AudioDirector, AudioPool, LoopFrameState, NameResolver, PlayChannel, PlayRequest,
     RecordingBackend, SoundKind, SoundSource, VariantMode,
 };
 use war3::mpq::{Archive, CryptTable};
@@ -65,7 +65,7 @@ fn director() -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver: (|_n: &str| None) as fn(&str) -> Option<String>,
-        master_flags: 0,
+        master_flags: master::WORD_INITIAL,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,

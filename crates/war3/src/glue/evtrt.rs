@@ -165,7 +165,11 @@ pub enum ActionEvent {
         value: i32,
     },
     /// 偏好应用分发（FUN_6f023310 逐 id 形状；E-0127 产品面直译）。
-    PrefApplied { id: u32, returned: bool },
+    PrefApplied {
+        id: u32,
+        returned: bool,
+        audio: Option<crate::prefs::AudioToggle>,
+    },
     /// Cancel 比较读+条件重读（FUN_6f023ed0/6f023240 形；回滚集）。
     RollbackRead {
         id: u32,

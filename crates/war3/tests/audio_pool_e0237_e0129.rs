@@ -289,7 +289,7 @@ fn page_music_contract_corpus() {
     let mut flow = full_flow();
     let mut pool = AudioPool::new();
     // 播放（pick=0）：GlueMusic → GlueMusic_V1 → War3XMainScreen.mp3 双变体同值。
-    let mut dir = pooled_director(patch_resolver(), master::SCREEN_MUSIC, false);
+    let mut dir = pooled_director(patch_resolver(), master::WORD_INITIAL, false);
     let played = dir.play_page_music_pooled(&mut pool, &mut flow, s2.music, 1, 0, 0);
     assert_eq!(played.outcome, ScreenMusicOutcome::Played);
     assert!(dir.session_present, "会话交接旗（SESSION_STORE 形）");
@@ -309,7 +309,7 @@ fn page_music_contract_corpus() {
     assert_eq!(again.outcome, ScreenMusicOutcome::Played);
     assert_eq!(pool.loads, 1, "同名变体命中查重（E-0129 事实⑨ 面）");
     // 门关（bit9 清）：Gated——零装载零播放。
-    dir.master_flags = 0;
+    dir.master_flags = master::WORD_INITIAL & !master::SCREEN_MUSIC;
     let gated = dir.play_page_music_pooled(&mut pool, &mut flow, s2.music, 1, 0, 0);
     assert_eq!(gated.outcome, ScreenMusicOutcome::Gated);
     assert!(gated.play.pooled.is_none());
@@ -323,7 +323,7 @@ fn page_music_contract_corpus() {
             "GlueMusic" => Some("Sound\\Nope\\MissingMusic.mp3".to_string()),
             _ => None,
         },
-        master::SCREEN_MUSIC,
+        master::WORD_INITIAL,
         false,
     );
     let rejected = miss.play_page_music_pooled(&mut pool, &mut flow, Some("GlueMusic"), 1, 0, 0);
@@ -358,7 +358,7 @@ fn transition_lifecycle_order() {
             "GlueScreenLoop" => Some("loop.wav".to_string()),
             _ => None,
         },
-        master::SCREEN_MUSIC,
+        master::WORD_INITIAL,
         true,
     );
     // 首渡：离屏停链（无旧循环帧柄）→ 屏乐 Stream → 循环帧 Sample（0 音量）。
@@ -440,7 +440,7 @@ fn unit_and_event_sound_contracts() {
     let mut flow = full_flow();
     let mut pool = AudioPool::new();
     // 单位音效：真档路径直查（名→文件链 = 档内全路径；变体枚举体未取证不猜）。
-    let mut dir = pooled_director(|_n: &str| None, 0, false);
+    let mut dir = pooled_director(|_n: &str| None, master::WORD_INITIAL, false);
     let req = PlayRequest {
         channel: PlayChannel::Sample,
         name: "Units\\Human\\Peasant\\PeasantDeath.wav".to_string(),
@@ -467,13 +467,13 @@ fn unit_and_event_sound_contracts() {
     };
     let cut = dir.play_unit_sound_pooled(&mut pool, &mut flow, &far);
     assert!(!cut.played() && cut.pooled.is_none() && cut.error.is_none());
-    // master 门（bit3）：零装载零播放。
-    dir.master_flags |= master::DISABLED;
+    // master 门（bit3 清＝禁）：零装载零播放。
+    dir.master_flags &= !master::SFX_ENABLED;
     let muted = dir.play_unit_sound_pooled(&mut pool, &mut flow, &req);
     assert!(!muted.played() && muted.pooled.is_none());
     assert_eq!(pool.loads, 1, "裁剪/master 均不触装载");
     // 音频缺失面：单位音效名不在档 → 显式 Missing 零播放。
-    dir.master_flags = 0;
+    dir.master_flags = master::WORD_INITIAL;
     let missing = PlayRequest {
         name: "Units\\Orc\\NoUnit\\NoSound1.wav".to_string(),
         ..req.clone()
@@ -493,7 +493,7 @@ fn unit_and_event_sound_contracts() {
             "InterfaceClick" => Some("Units\\Human\\Peasant\\PeasantPissed1.wav".to_string()),
             _ => None,
         },
-        0,
+        master::WORD_INITIAL,
         false,
     );
     let event = edir.play_event_sound_pooled(&mut pool, &mut flow, "InterfaceClick", false);
@@ -514,8 +514,8 @@ fn unit_and_event_sound_contracts() {
     );
     assert!(!miss_event.played());
     assert_eq!(edir.backend.calls.len(), 1, "缺失零后端调用");
-    // bit3 总门（事件族同门）。
-    edir.master_flags |= master::DISABLED;
+    // bit3 总门（事件族同门；清位＝禁）。
+    edir.master_flags &= !master::SFX_ENABLED;
     let gated = edir.play_event_sound_pooled(&mut pool, &mut flow, "InterfaceClick", false);
     assert!(!gated.played() && gated.error.is_none() && gated.pooled.is_none());
 }

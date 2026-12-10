@@ -150,7 +150,7 @@ fn descriptor_audio_slots_e0029() {
 #[test]
 fn enter_screen_full_chain_replay() {
     let screens = screens();
-    let mut dir = recording_director(patch_resolver(), master::SCREEN_MUSIC, true);
+    let mut dir = recording_director(patch_resolver(), master::WORD_INITIAL, true);
     // 屏 2 槽名（E-0029 描述符）→ 版本 1 → patch 注册表（GlueMusic_V1/
     // GlueScreenLoop_V1 真档键值）→ 变体首项（pick=0）。
     let s2 = screens.audio_for(2).expect("屏 2");
@@ -198,7 +198,7 @@ fn screen_music_fallback_and_outcomes() {
             "GlueMusic" => Some("Sound\\Music\\mp3Music\\Mainscreen.mp3".to_string()),
             _ => None,
         },
-        master::SCREEN_MUSIC,
+        master::WORD_INITIAL,
         false,
     );
     let outcome = dir.enter_screen(Some("GlueMusic"), None, 1, 0, 0);
@@ -210,7 +210,7 @@ fn screen_music_fallback_and_outcomes() {
 
     // 零变体（版本化 miss + 原名 miss）→ 变体枚举零即退（枚举先于播放门，
     // E-0129 事实④ 环序：零即退在 FUN_6f33b670 门之前）。
-    let mut dir2 = recording_director(|_n: &str| None, master::SCREEN_MUSIC, false);
+    let mut dir2 = recording_director(|_n: &str| None, master::WORD_INITIAL, false);
     assert_eq!(
         dir2.enter_screen(Some("Nope"), None, 1, 0, 0),
         ScreenMusicOutcome::NoVariant
@@ -226,7 +226,7 @@ fn screen_music_fallback_and_outcomes() {
             "GlueMusic_V1" => Some("a.mp3".to_string()),
             _ => None,
         },
-        0,
+        master::WORD_INITIAL & !master::SCREEN_MUSIC,
         false,
     );
     assert_eq!(
@@ -240,7 +240,7 @@ fn screen_music_fallback_and_outcomes() {
             "GlueMusic_V1" => Some("a.mp3".to_string()),
             _ => None,
         },
-        master_flags: master::SCREEN_MUSIC,
+        master_flags: master::WORD_INITIAL,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -265,13 +265,13 @@ fn screen_music_fallback_and_outcomes() {
 
 #[test]
 fn click_sound_gates_e0129() {
-    let mut dir = recording_director(patch_resolver(), 0, false);
-    // master bit3 总门：禁音 → 不播（无调用）。
-    dir.master_flags |= master::DISABLED;
+    let mut dir = recording_director(patch_resolver(), master::WORD_INITIAL, false);
+    // master bit3 总门：**清位＝禁音**（FUN_6f33bc20 清位早退；E-0279 增补⑯③）。
+    dir.master_flags &= !master::SFX_ENABLED;
     assert!(dir.play_click_sound("IdlePeon", false).is_none());
     assert!(dir.backend.calls.is_empty());
-    // 门开 + 资产域解析（E-0151/E-0156 域只读消费）：IdlePeon → 真档键值路径。
-    dir.master_flags = 0;
+    // 门开（bit3 置） + 资产域解析（E-0151/E-0156 域只读消费）：IdlePeon → 真档键值路径。
+    dir.master_flags = master::WORD_INITIAL;
     let h = dir.play_click_sound("IdlePeon", false).expect("播");
     assert_eq!(
         dir.backend.last_play_name(),
@@ -304,7 +304,7 @@ fn click_sound_gates_e0129() {
 
 #[test]
 fn play_sound_3d_cutoff() {
-    let mut dir = recording_director(|_n: &str| None, 0, false);
+    let mut dir = recording_director(|_n: &str| None, master::WORD_INITIAL, false);
     dir.cutoff_cap = 50.0;
     // 3D 源距 100 > cap 50 → 距离裁剪断言路（strings::CUTOFF）不播。
     let req3d = PlayRequest {
@@ -431,7 +431,7 @@ fn leave_screen_stop_chain() {
             "GlueMusic_V1" => Some("a.mp3".to_string()),
             _ => None,
         },
-        master::SCREEN_MUSIC,
+        master::WORD_INITIAL,
         true,
     );
     dir2.enter_screen(Some("GlueMusic"), Some("GlueScreenLoop"), 1, 0, 0);
