@@ -1,10 +1,13 @@
 //! E-0327 契约 P4：组/点/矩形/区域/荒地几何与空间核（对拍 C1–C8）。
+//! E-0267 增补 b（WSIM-EV4 R230）注册侧 rect→空间写链七站锚与写链审计面
+//! 消费（对局台账 R231 WSIM-W2 纯消费写码窗；详见 [`REGION_WRITE_CHAIN`]）。
 //!
 //! - `Rect` 中心：`soft_mul(soft_add(min, max), 0.5f)`；
 //! - `SetRect` / `SetRectFromLoc` / `RectFromLoc`：先经 `TerrainDomain::clamp_xy` 钳位至
 //!   `[min, max - 32.0f]` 再 `min/max` 折叠；`MoveRectTo` / `MoveRectToLoc`：**不钳位**；
 //! - `Region`（4CC `'+rag'`）：格坐标量化 `trunc(floor(flush_div32(soft_sub(v, origin))))`；
-//!   `RegionAddRect` / `RegionClearRect` 对 `maxX` 与 `maxY` 各加 `+1`（闭区间包含右/上边界所在格）；
+//!   `RegionAddRect` / `RegionClearRect` 对 `maxX` 与 `maxY` 各加 `+1`（闭区间包含右/上边界所在格
+//!   ——E-0267b FUN_6f041c60「右/下边 +1＝max+1 闭区间」转录对合）；
 //! - `SetBlightRect`：4 边按 `±64.0f + soft_fmod(128.0f)` 128 格对齐，写寻路位 `0x20`（U3 边界留存）。
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -130,6 +133,107 @@ pub fn align_blight_rect(r: RectRecord) -> [f32; 4] {
     ]
 }
 
+/// E-0267 增补 b（WSIM-EV4 R230）注册侧 rect→空间写链七站锚表。
+///
+/// 写链序（摘要 `evidence/summaries/e0267b-region-static.txt` 53/53 双跑同哈希
+/// sha256 `2086cbd1…48bd10`；详情档 `docs/evidence/e0267.md` 增补 b）：
+/// `RegionAddRect 0x6f1f2a00`/`RegionClearRect 0x6f1f2ab0` native
+/// → [`FN_REGION_HANDLE_RESOLVE`]（region 句柄→ECX）
+/// → [`FN_RECT_HANDLE_RESOLVE`]（rect 句柄→对象；拷 `[rect+0x24..0x30]` 四 float）
+/// → [`FN_SPACE_WRITE_CORE`]（ECX=region：读 `[region+0x20]` 空间句柄＋
+///   mgr=`DAT_6fbb82bc` +0x6c/+0x70 基准 cell 四读＋clamp 公式组
+///   〔`0xfd000000`/`0xfd800000` 常量；**原式登记未逐位展开＝沿留**，
+///   mgr+0x6c/0x70 基准 cell 语义未钉——手抄公式须机械对拍纪律适用，不转录〕）
+/// → [`FN_WORLD_TO_CELL_BOUNDS`]（世界→格域四读＋右/下边 +1＝max+1 闭区间，
+///   E-0327 C7.4/C7.5 对合——产品 [`region_rect_cell_bounds`] 已承载）
+/// → [`FN_SPACE_GRID_FILL`]（视窗钳制 `[mgr+0x54/0x58/0x5c/0x60]`——产品
+///   [`GeomRegionStore::region_grid_bounds`] 对应面＋双循环逐格
+///   [`FN_SPACE_CELL_MARK`]，flag `0x1000000`=enter 位〔add 趟〕/0〔clear 趟〕）。
+///
+/// 句柄写站：`CreateRegion 0x6f1de660`→`FUN_6f1012b0(1)` 生成→vt+0x1c 虚调→
+/// vt+0x60（slot24，read_bytes 0x6f952a60=9027046f）→`FUN_6f042790`：
+/// `FUN_6f037350()` 'lga+' 对象解析（`[obj+0xc]==0x2b61676c` 门）→
+/// `FUN_6f108280()`→`FUN_6f0f96d0('lga+' 对象,0)`→**`[region+0x20]=句柄`**；
+/// 工厂 `FUN_6f0426b0` `puVar2[8]=0`（+0x20 工厂 0 初值坐实）。
+/// FUN_6f0f96d0/FUN_6f108280 体未开＝沿留。
+///
+/// 释放镜像：slot13 析构 `FUN_6f0425c0`（句柄非零→`FUN_6f0fa240`＋清零）→
+/// `FUN_6f0fa240`＝`[条目+0x40]&0x10000000` 清才格清除
+/// （`FUN_6f0fa0c0(条目+0x1c rect, 条目, 0)`）→`FUN_6f1ae2b0` 摘链→
+/// +0x38/+0x18/+0x14=−1→`FUN_6f0fa210` 复检。网格「句柄」=条目对象本体
+/// （CSiRequest\<CProximityMap\> 池 `FUN_6f0fa290`：+0x14 空闲链/RTTI 名分配/
+/// 弹头复用——与 comp 节点池 FUN_6f0fd450 同模板，e0231 WS14 互证）。
+/// CProximityMap 条目对象结构（+0x14/+0x18/+0x1c rect/+0x30 宿主/+0x38 哨兵/
+/// +0x40 旗域）产品无消费方＝不建模登记面（区域格集=既有 BTreeSet 契约面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RegionWriteChainStations;
+
+impl RegionWriteChainStations {
+    /// `RegionAddRect` native 体。
+    pub const NATIVE_ADD_RECT: u32 = 0x6f1f_2a00;
+    /// `RegionClearRect` native 体。
+    pub const NATIVE_CLEAR_RECT: u32 = 0x6f1f_2ab0;
+    /// `CreateRegion` native 体。
+    pub const NATIVE_CREATE: u32 = 0x6f1d_e660;
+    /// region 句柄解析（FUN_6f1d12d0→ECX；句柄表+会话门 0x2b61676c 'lga+'）。
+    pub const FN_REGION_HANDLE_RESOLVE: u32 = 0x6f1d_12d0;
+    /// rect 句柄解析（FUN_6f1d0790→对象）。
+    pub const FN_RECT_HANDLE_RESOLVE: u32 = 0x6f1d_0790;
+    /// 空间写核（FUN_6f042b10：[region+0x20] 句柄读＋mgr+0x6c/0x70 基准 cell
+    /// ＋clamp 公式组〔原式沿留〕）。
+    pub const FN_SPACE_WRITE_CORE: u32 = 0x6f04_2b10;
+    /// 世界→格域出参 16B 区间（FUN_6f041c60；右/下边+1 闭区间）。
+    pub const FN_WORLD_TO_CELL_BOUNDS: u32 = 0x6f04_1c60;
+    /// 空间格网逐格填充（FUN_6f0fa0c0：视窗钳制 [mgr+0x54..0x60]＋双循环）。
+    pub const FN_SPACE_GRID_FILL: u32 = 0x6f0f_a0c0;
+    /// 逐格站（FUN_6f0fa140：col,row,句柄,flag——0x1000000=enter 位）。
+    pub const FN_SPACE_CELL_MARK: u32 = 0x6f0f_a140;
+    /// region 生成（FUN_6f1012b0(1)）。
+    pub const FN_REGION_SPAWN: u32 = 0x6f10_12b0;
+    /// CTriggerRegion vtable（0x6f952a00）。
+    pub const CT_REGION_VTABLE: u32 = 0x6f95_2a00;
+    /// slot24 指针 cell（read_bytes 0x6f952a60=9027046f→FUN_6f042790）。
+    pub const CT_REGION_SLOT24_CELL: u32 = 0x6f95_2a60;
+    /// slot24 句柄写站（'lga+' 对象解析→[region+0x20]=句柄）。
+    pub const FN_SLOT24_HANDLE_WRITE: u32 = 0x6f04_2790;
+    /// 工厂（FUN_6f0426b0：puVar2[8]=0＝+0x20 空间句柄 0 初值）。
+    pub const FN_REGION_FACTORY: u32 = 0x6f04_26b0;
+    /// slot13 析构（句柄非零→释放＋清零）。
+    pub const FN_SLOT13_DTOR: u32 = 0x6f04_25c0;
+    /// 空间条目释放（FUN_6f0fa240：[条目+0x40]&0x10000000 清才格清除）。
+    pub const FN_SPACE_RELEASE: u32 = 0x6f0f_a240;
+    /// 逐格 enter 位旗（add 趟第三参；clear 趟=0）。
+    pub const CELL_FLAG_ENTER: u32 = 0x100_0000;
+    /// clamp 公式组常量（原式登记未逐位展开＝沿留，不转录公式）。
+    pub const CLAMP_CONST_A: u32 = 0xfd00_0000;
+    /// clamp 公式组常量二（原式登记未逐位展开＝沿留）。
+    pub const CLAMP_CONST_B: u32 = 0xfd80_0000;
+    /// 'lga+' 会话对象魔数（`[obj+0xc]==0x2b61676c` 门）。
+    pub const FOURCC_LGA: u32 = 0x2b61_676c;
+}
+
+/// 注册侧 rect→空间写链审计记录（E-0267b 七站消费面：`RegionAddRect`/
+/// `RegionClearRect` native 逐站序＋逐格旗——[`RegionWriteChainStations`]）。
+///
+/// 格效果承载=既有 C7 契约面（[`GeomRegionStore::set_rect`] 的 BTreeSet 语义
+/// 零变化）；本记录=引擎站序审计面（native→042b10→041c60→0fa0c0 逐格
+/// flag）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RegionRectWriteRecord {
+    /// region 句柄（native 首参；ECX=FUN_6f1d12d0 解析对象）。
+    pub region_handle: i32,
+    /// add 趟（`RegionAddRect`）/clear 趟（`RegionClearRect`）。
+    pub add: bool,
+    /// 逐格旗（`FUN_6f0fa0c0` 第三参 `-(p2!=0)&0x1000000`：add→`0x1000000`
+    /// enter 位／clear→0）。
+    pub cell_flag: u32,
+    /// 视窗钳制是否生效（`FUN_6f0fa0c0` [mgr+0x54..0x60] 面——产品
+    /// `region_grid_bounds` 供给时=Some 生效）。
+    pub viewport_clamped: bool,
+    /// 逐格触及数（`FUN_6f0fa140` 站计数）。
+    pub cells_touched: usize,
+}
+
 /// 区域对象（`CRegion`，4CC `'+rag'`）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RegionRecord {
@@ -167,8 +271,12 @@ pub struct BlightWriteRecord {
 pub struct GeomRegionStore {
     pub regions: BTreeMap<i32, RegionRecord>,
     pub next_region_handle: i32,
-    /// 可选区域格网裁剪边界 `(min_col, min_row, max_col, max_row)`（`prox+0x54`，`None` 时不额外裁剪）。
+    /// 可选区域格网裁剪边界 `(min_col, min_row, max_col, max_row)`
+    /// （E-0267b 视窗钳制 `[空间 mgr+0x54/0x58/0x5c/0x60]` 面——`FUN_6f0fa0c0`
+    /// 越界格不触；`None` 时不额外裁剪）。
     pub region_grid_bounds: Option<(i32, i32, i32, i32)>,
+    /// 注册侧写链审计（E-0267b 七站消费；`set_rect` 逐调用追加——格效果零变化）。
+    pub region_rect_log: Vec<RegionRectWriteRecord>,
     /// `SetBlightRect` 对齐写记录与荒地 128 格集合。
     pub blight_log: Vec<BlightWriteRecord>,
     /// 荒地 128 格玩家掩码格网（BLIGHT-W2 R160 C-B2 升级：引擎 blight/雾
@@ -262,18 +370,42 @@ impl GeomRegionStore {
         add: bool,
     ) -> usize {
         let (mut c0, mut r0, mut c1, mut r1) = region_rect_cell_bounds(rect, map_min_x, map_min_y);
+        let mut viewport_clamped = false;
         if let Some((bc0, br0, bc1, br1)) = self.region_grid_bounds {
             c0 = c0.max(bc0);
             r0 = r0.max(br0);
             c1 = c1.min(bc1);
             r1 = r1.min(br1);
+            viewport_clamped = true;
         }
         if c0 >= c1 || r0 >= r1 {
+            self.region_rect_log.push(RegionRectWriteRecord {
+                region_handle: handle,
+                add,
+                cell_flag: if add {
+                    RegionWriteChainStations::CELL_FLAG_ENTER
+                } else {
+                    0
+                },
+                viewport_clamped,
+                cells_touched: 0,
+            });
             return 0;
         }
         // 防极端非真实大矩形在单测中无限循环（游戏标准地图上限 512×512 格×4）。
         let max_span = 4096_i32;
         if c1.saturating_sub(c0) > max_span || r1.saturating_sub(r0) > max_span {
+            self.region_rect_log.push(RegionRectWriteRecord {
+                region_handle: handle,
+                add,
+                cell_flag: if add {
+                    RegionWriteChainStations::CELL_FLAG_ENTER
+                } else {
+                    0
+                },
+                viewport_clamped,
+                cells_touched: 0,
+            });
             return 0;
         }
         let Some(rec) = self.regions.get_mut(&handle) else {
@@ -290,6 +422,18 @@ impl GeomRegionStore {
                 touched += 1;
             }
         }
+        // 写链审计（E-0267b：native→042b10→041c60→0fa0c0 逐格 flag——格效果零变化）。
+        self.region_rect_log.push(RegionRectWriteRecord {
+            region_handle: handle,
+            add,
+            cell_flag: if add {
+                RegionWriteChainStations::CELL_FLAG_ENTER
+            } else {
+                0
+            },
+            viewport_clamped,
+            cells_touched: touched,
+        });
         touched
     }
 

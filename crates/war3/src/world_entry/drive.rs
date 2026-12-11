@@ -685,8 +685,11 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
         // 消费带（接单+装载即时首施加），再以帧增量驱动运动队列。
         Self::drain_band_into(self.unit_commands, self.unit_order_band, self.selection);
         self.unit_commands.drive(0, seconds);
-        // 单位行走链（增补六 C18）：同一帧增量推进行走链时钟（FUN_6f036fb0）
-        // 与簇步进（FUN_6f1188a0）——同一驱动站、不新增阶段。
+        // 单位行走链（增补六 C18）：同一帧增量推进行走链时钟（FUN_6f036fb0
+        // ＝时钟头 lane mgr+0x14/+0x68 族2 walker〔事实W#2 表/事实AG ABI〕；
+        // WS15 勘正候选 0x6f036f10 属 comp 队列 lane，与此域读法相抵＝登记
+        // 未裁，详 e0250.md 消费注记九）与簇步进（FUN_6f1188a0）——同一驱动
+        // 站、不新增阶段。
         self.unit_walk.borrow_mut().advance(seconds);
     }
     fn hud_refresh(&mut self, cause: crate::tick_runtime::HudRefreshCause) {

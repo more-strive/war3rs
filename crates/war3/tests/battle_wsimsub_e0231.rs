@@ -1139,8 +1139,9 @@ fn g1_world_events_game_tick_panorama() {
     for i in [1usize, 3, 4, 5] {
         assert_eq!(pano[i].status, ConsumerStatus::Pending, "行{i}=Pending");
     }
-    assert!(pano[1].carrier.contains("缺席登记"), "族1(l) 缺席登记");
-    assert!(pano[3].carrier.contains("缺席登记"), "族2(l) 缺席登记");
+    // R231 WSIM-W2：(l) 队承载位升级 async_idle（缺席登记消解；内容侧仍 Pending）。
+    assert!(pano[1].carrier.contains("async_idle"), "族1(l) R231 承载位");
+    assert!(pano[3].carrier.contains("async_idle"), "族2(l) R231 承载位");
     assert!(pano[5].execution.contains("FUN_6f035f30"), "重建冲刷面在档");
     assert!(pano[2].execution.contains("FamilyDispatch"), "族2 执行位边");
     assert!(pano[4].execution.contains("vt48_dispatch"), "族3 委托单源");
@@ -1488,4 +1489,413 @@ fn g8_epoch_period_const_join() {
         VALUE_SOURCE_INIT_BITS,
         "300.0f 纪元回绕周期=G1 位钉"
     );
+}
+
+// ── H 节：WSIM-EV4（R230）WS12/WS13＋E-0267b 消费验收（WSIM-W2 纯消费写码
+//    窗 R231，2026-12-11；权威面=e0231.md 增补 WS12–WS15＋e0267.md 增补 b＋
+//    e0250.md 消费注记八/九；零 REA job） ──
+
+use war3::script_runtime::tick_exec::RectRecord;
+use war3::tick_consumers::TIMER_FAMILY_PAIRS;
+use war3::world_runtime::player_trig_geom::geom_region::{
+    GeomRegionStore, RegionWriteChainStations,
+};
+use war3::world_runtime::world_sim_sub::async_idle::WS12_LANE_BODIES;
+use war3::world_runtime::world_sim_sub::async_idle::{AsyncIdlePump, AsyncIdlePumpInput};
+use war3::world_runtime::world_sim_sub::rebuild_flush::{
+    rebuild_flush_execute, RebuildFlushInput, RebuildFlushReport, REBUILD_FLUSH_CALLERS,
+    REBUILD_FLUSH_PASSES,
+};
+
+const SHA_SUMMARY_WS12: &str = "2b3ee3b206300c9112a7a0569defcb6ad27e2462433cddf93779e3fb13dbc272";
+const SHA_SUMMARY_E0267B: &str = "2086cbd1c87d9036420ecadadb4373b38650c6958a7dff692ad691651d48bd10";
+
+fn ws12_text() -> String {
+    let bytes = read_evidence("evidence/summaries/e0231-ws12-static.txt");
+    assert_eq!(sha256_lf_hex(&bytes), SHA_SUMMARY_WS12, "WS12 摘要钉值");
+    String::from_utf8(bytes).unwrap()
+}
+
+fn e0267b_text() -> String {
+    let bytes = read_evidence("evidence/summaries/e0267b-region-static.txt");
+    assert_eq!(
+        sha256_lf_hex(&bytes),
+        SHA_SUMMARY_E0267B,
+        "E-0267b 摘要钉值"
+    );
+    String::from_utf8(bytes).unwrap()
+}
+
+/// H0：WS12/E-0267b 双摘要钉值＋权威 token（机械解析面；摘要行直引）。
+#[test]
+fn h0_wsim_ev4_summary_pins_and_tokens() {
+    let ws12 = ws12_text();
+    for tok in [
+        "checks=93 fails=0",
+        "game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a",
+        "pump FUN_6f02eef0",
+        "epoch-loop while(0x6fbb82d4<dt)",
+        "tail gate DAT_6fbb81d4<=dt",
+        "walker x3 isomorphic (52 instr",
+        "advance gate [fam+0x48]<=cand",
+        "guard |source|<DAT_6fb59470",
+        "pop core FUN_6f0321e0",
+        "serial tie-break on equal due",
+        "flags=(flags&~0x10000)|0x20000",
+        "rebuild FUN_6f035f30",
+        "NO family1(l) shell walk",
+        "rebuild callers=[0x6f02e180, 0x6f02fcf0 session-switch, 0x6f030ac0]",
+        "CBhPoBehavior ctor 0x6f0fbc20",
+        "xrefs=[] (zero-reference",
+        "tag dwords 0x3e202062,0x3e70726a",
+        "subscribe base FUN_6f037ca0",
+        "0x6f0437e0(TimerStart self-sub)",
+    ] {
+        assert!(ws12.contains(tok), "WS12 摘要缺 token {tok}");
+    }
+    let e0267b = e0267b_text();
+    for tok in [
+        "checks=53 fails=0",
+        "RegionAddRect 0x6f1f2a00",
+        "RegionClearRect 0x6f1f2ab0",
+        "FUN_6f042b10",
+        "clamp formula constants 0xfd000000/0xfd800000",
+        "max+1 closed interval",
+        "flag 0x1000000=enter bit",
+        "FUN_6f037350() 'lga+' object resolve",
+        "0x6f952a60 = 9027046f",
+        "FUN_6f042790",
+        "[entry+0x40]&0x10000000",
+        "CSiRequest<CProximityMap> pool FUN_6f0fa290",
+    ] {
+        assert!(e0267b.contains(tok), "E-0267b 摘要缺 token {tok}");
+    }
+}
+
+/// H1：三 (l) 队身份 const join——WS12_LANE_BODIES 三列与 WS10 (l) 行/四步表/
+/// 族对表逐行机械对合；重建冲刷四趟站表与 WS10 主队行对合（零复制锁）。
+#[test]
+fn h1_lane_identity_const_joins() {
+    // 槽位=WS10 (l) 行（行1/3/5）；走查宿主=泵。
+    for (lane_idx, pano_row) in [(0usize, 1usize), (1, 3), (2, 5)] {
+        let (shell, walker, ring, rearm, slot) = WS12_LANE_BODIES[lane_idx];
+        let (q, s, h) = WS10_QUEUE_WALK_HOSTS[pano_row];
+        assert_eq!(slot, s, "lane{lane_idx} 槽=WS10 行{pano_row} ({q})");
+        assert!(h.contains("AsyncIdle"), "lane{lane_idx} 走查宿主=泵");
+        // 壳/walker=TIMER_FOUR_STEPS 同族行（壳序 25c0/600/5e0）。
+        assert_eq!(
+            (shell, walker),
+            TIMER_FOUR_STEPS[lane_idx],
+            "lane{lane_idx} 壳/walker=四步表行{lane_idx}"
+        );
+        // 弹环/重臂=TIMER_FAMILY_PAIRS 行（行序=摘要 walker 地址序：行0=族1、
+        // 行1=族3、行2=族2——WS12 复钉 f2=0351a0/035010、f3=035150/034fd0）。
+        let pair_row = match lane_idx {
+            0 => 0usize, // 族1(l)→族1 族对=表行0
+            1 => 2usize, // 族2(l)→族2 族对=表行2
+            _ => 1usize, // 族3(l)→族3 族对=表行1
+        };
+        assert_eq!(
+            (ring, rearm),
+            TIMER_FAMILY_PAIRS[pair_row],
+            "lane{lane_idx} 弹环/重臂=族对表行{pair_row}"
+        );
+    }
+    // 族1(l) 弹环/重臂=族对表行0（035100/034f90）。
+    assert_eq!(
+        (WS12_LANE_BODIES[0].2, WS12_LANE_BODIES[0].3),
+        TIMER_FAMILY_PAIRS[0],
+        "lane0 弹环/重臂=族对表行0"
+    );
+    // 重建冲刷四趟：队名/槽=WS10 行2/3/4/5；壳/弹环=对应族体（族2 两趟同、
+    // 族3 两趟同——WS13「每族主队槽+伴队槽各一趟」）。
+    for (pass_idx, pano_row) in [(0usize, 2usize), (1, 3), (2, 4), (3, 5)] {
+        let (name, clear_site, slot, shell, ring) = REBUILD_FLUSH_PASSES[pass_idx];
+        let (q, s, _) = WS10_QUEUE_WALK_HOSTS[pano_row];
+        assert_eq!(name, q, "趟{pass_idx} 队列名=WS10 行{pano_row}");
+        assert_eq!(slot, s, "趟{pass_idx} 队槽=WS10 行{pano_row}");
+        // 位旗清站=队槽+0x4c 律（WS13 四位旗偏移律）。
+        assert_eq!(clear_site, slot + 0x4c, "趟{pass_idx} 位旗=队槽+0x4c");
+        let lane = if pass_idx < 2 { 1usize } else { 2usize };
+        assert_eq!(
+            shell, WS12_LANE_BODIES[lane].0,
+            "趟{pass_idx} 壳=族{lane} 体"
+        );
+        assert_eq!(
+            ring, WS12_LANE_BODIES[lane].2,
+            "趟{pass_idx} 弹环=族{lane} 体"
+        );
+    }
+    // 族1 堆级释放不走查壳（0x6f0325c0 零在趟表）＋callers 三面。
+    for (_, _, _, shell, _) in REBUILD_FLUSH_PASSES {
+        assert_ne!(shell, 0x6f03_25c0, "族1 走查壳不在冲刷趟表");
+    }
+    assert_eq!(
+        REBUILD_FLUSH_CALLERS,
+        [0x6f02_e180, 0x6f02_fcf0, 0x6f03_0ac0],
+        "重建体 callers（会话切换体在列）"
+    );
+}
+
+/// H2：泵结构（WS12 摘要行 6 机械对拍）——门关零走查／量子推进供给缺席=
+/// 结构化 Pending 止轮（量子与尾段同停）／量子轮序 0x6f0325c0→600→5e0＋
+/// 尾段三壳 dt 主域单轮。
+#[test]
+fn h2_pump_structure_gate_quantum_tail() {
+    // 门关：零走查（[DAT_6fbb82bc+0x3c]!=0 拦截）。
+    let mut pump = AsyncIdlePump::default();
+    let r = pump.pump_step(AsyncIdlePumpInput {
+        gate_mgr_3c_open: false,
+        dt: 700.0,
+        ..Default::default()
+    });
+    assert!(r.gate_blocked, "门拦截标记");
+    assert!(r.quantum_walks.is_empty() && r.tail_walks.iter().all(|t| t.is_none()));
+    assert_eq!(pump.quantum_iterations + pump.tail_shell_calls, 0);
+
+    // 量子推进供给缺席且钟<dt＝结构化 Pending 止轮（不猜推进量；尾段同停）。
+    pump = AsyncIdlePump::default();
+    let r = pump.pump_step(AsyncIdlePumpInput {
+        dt: 10.0,
+        epoch_clock_advance: None,
+        ..Default::default()
+    });
+    assert!(r.quantum_advance_pending, "推进供给缺席=Pending 止轮");
+    assert!(r.quantum_walks.is_empty() && r.tail_walks.iter().all(|t| t.is_none()));
+
+    // 量子循环 while([0x6fbb82d4]<dt)：钟 0→300→600→900（软加精确域），
+    // 650.0 dt 下 0/300/600 三轮各走查三壳（序=族1(l)→族2(l)→族3(l)）；
+    // 尾段门 DAT_6fbb81d4(+0.0f)<=650 → 三壳单轮（dt 主域）。
+    pump = AsyncIdlePump::default();
+    let r = pump.pump_step(AsyncIdlePumpInput {
+        gate_mgr_3c_open: true,
+        dt: 650.0,
+        epoch_clock_advance: Some(300.0),
+        lane_paused: [false; 3],
+        lane_src_048: [EPOCH_WRAP_PERIOD; 3],
+    });
+    assert_eq!(r.quantum_walks.len(), 3, "0<650/300<650/600<650 三轮");
+    assert_eq!(pump.quantum_iterations, 3);
+    assert_eq!(pump.epoch_clock_6fbb82d4.to_bits(), 900.0f32.to_bits());
+    assert_eq!(r.epoch_clock_after.to_bits(), 900.0f32.to_bits());
+    // 走查形状（cand=now+dt_arg；值源 300≤cand→推进支 (2,1)，否则空转 (1,0)）：
+    // 轮0 dt_arg=0→cand=0<300 空转；轮1 dt_arg=300→cand=300≥300 推进支
+    // （now←carry=0）；轮2 dt_arg=600→cand=600≥300 推进支。堆空=零 fire。
+    for (iter, expected) in [(0usize, (1u32, 0u32)), (1, (2, 1)), (2, (2, 1))] {
+        for (lane_i, lane_rep) in r.quantum_walks[iter].iter().enumerate() {
+            assert_eq!(
+                (lane_rep.pair_6f035100_calls, lane_rep.pair_6f034f90_calls),
+                expected,
+                "量子轮{iter} lane{lane_i} 走查支形状"
+            );
+        }
+    }
+    // 尾段三走查（每壳恰一轮；审计=3）。
+    assert!(r.tail_walks.iter().all(|t| t.is_some()), "尾段三壳单轮");
+    assert_eq!(pump.tail_shell_calls, 3);
+}
+
+/// H3：伴队 walker 族力学＝单源步进核（WS12「推进支门 [族+0x48]<=cand 真跨
+/// 纪元才走」对 R226 供给修正印证；EM2 六步推进支位级形）——族3(l) 跨 300.0f
+/// 纪元帧：收割①（旧纪元 due≤值源）→重基（纪元计数+1）→余差→收割②。
+#[test]
+fn h3_lane_walk_advance_branch_epoch_cross() {
+    let mut pump = AsyncIdlePump::default();
+    // 族3(l)（lane2）单发节点 due=250.0：量子趟（dt_arg=0）空转不 fire；
+    // 尾段（dt=300）值源 300≤cand(0+300) → 推进支六步。
+    pump.lanes
+        .insert(2, tick_node226(250.0, 7, FamilyCallback::VtSlot18));
+    let r = pump.pump_step(AsyncIdlePumpInput {
+        gate_mgr_3c_open: true,
+        dt: 300.0,
+        epoch_clock_advance: Some(300.0),
+        lane_paused: [false; 3],
+        lane_src_048: [EPOCH_WRAP_PERIOD; 3],
+    });
+    // 量子趟：0<300 一轮，空转支（cand=0；300>0）零 fire。
+    assert_eq!(r.quantum_walks.len(), 1);
+    assert!(r.quantum_walks[0][2].fired.is_empty(), "量子趟空转零 fire");
+    // 尾段（dt=300）：cand=300；300<=300 → 推进支：carry=0（ε 冲零）→
+    // 收割①（due 250≤300 fire，epoch_044=0 旧纪元）→重基（纪元计数 0→1）→
+    // 收割②（阈值 carry=0 零 fire）。
+    let tail = r.tail_walks[2].as_ref().expect("族3(l) 尾段走查");
+    assert_eq!(tail.fired.len(), 1, "收割①单发");
+    let f = &tail.fired[0];
+    assert_eq!(f.seq, 7);
+    assert_eq!(f.due.to_bits(), 250.0f32.to_bits());
+    assert_eq!(f.epoch_044, 0, "收割①=旧纪元号");
+    assert!(
+        f.callback == Some(FamilyCallback::VtSlot18),
+        "族3 fire 体身份"
+    );
+    assert!(!f.rearmed && f.freed_to_freelist, "单发入自由链");
+    // 推进支形状计数（T6/EM2：收割体×2＋重基体×1）＋堆/钟终态。
+    assert_eq!((tail.pair_6f035100_calls, tail.pair_6f034f90_calls), (2, 1));
+    assert_eq!(pump.lanes.families[2].tick_count_044, 1, "重基纪元计数+1");
+    assert_eq!(
+        pump.lanes.families[2].now_040.to_bits(),
+        0.0f32.to_bits(),
+        "尾钟=carry"
+    );
+    assert!(pump.lanes.families[2].heap.is_empty(), "单发已回收");
+}
+
+/// H4：重建冲刷执行域（WS13 五趟对机械对拍）——趟序（族2 主→族2(l)→族3 主→
+/// 族3(l)）＋位旗清强制（paused=false 走查）＋族1 堆级释放（自身钟弹环、不走
+/// 查壳）＋Ipse mgr 销毁支（五队残余清空）。
+#[test]
+fn h4_rebuild_flush_five_pass_sequence() {
+    let mut main = TimerDomain::default();
+    let mut lanes = TimerDomain::default();
+    // 族2 主队 due=7 / 族2(l) due=5 / 族3 主队 due=8（flush_dt=10 全在域）；
+    // 族1 主堆 due=3（自身钟 5.0——堆级释放收割域，非走查域）。
+    main.insert(1, tick_node226(7.0, 21, FamilyCallback::VtSlot18));
+    lanes.insert(1, tick_node226(5.0, 22, FamilyCallback::VtSlot18));
+    main.insert(2, tick_node226(8.0, 23, FamilyCallback::VtSlot18));
+    main.insert(0, tick_node226(3.0, 31, FamilyCallback::DispatchStation));
+    main.families[0].now_040 = 5.0;
+    let report: RebuildFlushReport = rebuild_flush_execute(
+        &mut main,
+        &mut lanes,
+        &RebuildFlushInput {
+            flush_dt: 10.0,
+            main_src_048: [EPOCH_WRAP_PERIOD; 3],
+            lane_src_048: [EPOCH_WRAP_PERIOD; 3],
+        },
+    );
+    // 趟序（REBUILD_FLUSH_PASSES=族2 主→族2(l)→族3 主→族3(l)）与 fired 归属。
+    assert_eq!(report.walk_passes[0].fired.len(), 1, "族2 主队趟 fire");
+    assert_eq!(report.walk_passes[0].fired[0].seq, 21);
+    assert_eq!(report.walk_passes[1].fired.len(), 1, "族2(l) 趟 fire");
+    assert_eq!(report.walk_passes[1].fired[0].seq, 22);
+    assert_eq!(report.walk_passes[2].fired.len(), 1, "族3 主队趟 fire");
+    assert_eq!(report.walk_passes[2].fired[0].seq, 23);
+    assert!(report.walk_passes[3].fired.is_empty(), "族3(l) 空");
+    // 走查形：flush_dt=10<值源 300＝空转支（pair 1/0）——位旗清=paused=false
+    // 强制（执行器无 paused 入参=结构面），收割照走。
+    for (i, rep) in report.walk_passes.iter().enumerate() {
+        assert_eq!(
+            (rep.pair_6f035100_calls, rep.pair_6f034f90_calls),
+            (1, 0),
+            "趟{i} 空转支形状（清位旗后走查）"
+        );
+    }
+    // 族1 堆级释放：自身钟 5.0 弹环收割 due=3（不走查壳＝无步进无重基——
+    // 纪元计数不变）；(l) 堆空。
+    assert_eq!(report.family1_ring_drains[0].len(), 1, "族1 主堆堆级弹环");
+    assert_eq!(report.family1_ring_drains[0][0].seq, 31);
+    assert_eq!(
+        report.family1_ring_drains[0][0].due.to_bits(),
+        3.0f32.to_bits()
+    );
+    assert!(report.family1_ring_drains[1].is_empty(), "族1(l) 堆空");
+    // 销毁支：五队残余随堆对象销毁丢弃（堆清空）＋mgr 销毁标记。
+    assert!(report.ipse_mgr_destroyed, "Ipse mgr 销毁站");
+    for fam in 0..3usize {
+        assert!(main.families[fam].heap.is_empty(), "主队{fam} 销毁清空");
+        assert!(lanes.families[fam].heap.is_empty(), "伴队{fam} 销毁清空");
+    }
+}
+
+/// H5：E-0267b 注册侧写链产品面——七站锚钉值（摘要行直引）＋set_rect 写链
+/// 审计（逐格旗 add=0x1000000/clear=0＋视窗钳制标记＋触及数；格效果零变化）。
+#[test]
+fn h5_e0267b_region_write_chain_audit() {
+    // 七站锚=摘要行钉值（native→042b10→041c60→0fa0c0→0fa140；句柄写站/释放镜像）。
+    let s = RegionWriteChainStations::NATIVE_ADD_RECT;
+    assert_eq!(s, 0x6f1f_2a00, "RegionAddRect native");
+    assert_eq!(RegionWriteChainStations::NATIVE_CLEAR_RECT, 0x6f1f_2ab0);
+    assert_eq!(RegionWriteChainStations::NATIVE_CREATE, 0x6f1d_e660);
+    assert_eq!(
+        RegionWriteChainStations::FN_REGION_HANDLE_RESOLVE,
+        0x6f1d_12d0
+    );
+    assert_eq!(
+        RegionWriteChainStations::FN_RECT_HANDLE_RESOLVE,
+        0x6f1d_0790
+    );
+    assert_eq!(RegionWriteChainStations::FN_SPACE_WRITE_CORE, 0x6f04_2b10);
+    assert_eq!(
+        RegionWriteChainStations::FN_WORLD_TO_CELL_BOUNDS,
+        0x6f04_1c60
+    );
+    assert_eq!(RegionWriteChainStations::FN_SPACE_GRID_FILL, 0x6f0f_a0c0);
+    assert_eq!(RegionWriteChainStations::FN_SPACE_CELL_MARK, 0x6f0f_a140);
+    assert_eq!(
+        RegionWriteChainStations::FN_SLOT24_HANDLE_WRITE,
+        0x6f04_2790
+    );
+    assert_eq!(RegionWriteChainStations::CT_REGION_SLOT24_CELL, 0x6f95_2a60);
+    assert_eq!(RegionWriteChainStations::FN_SPACE_RELEASE, 0x6f0f_a240);
+    assert_eq!(
+        RegionWriteChainStations::CELL_FLAG_ENTER,
+        0x100_0000,
+        "enter 位旗"
+    );
+
+    let mut store = GeomRegionStore::new();
+    let h = store.create_region();
+    // 96×64 世界矩形→格域 (0,0)-(4,3)（C7 量化+max+1 闭区间）＝12 格。
+    let rect = RectRecord {
+        min_x: 0.0,
+        min_y: 0.0,
+        max_x: 96.0,
+        max_y: 64.0,
+        destroy_requested: false,
+    };
+    let touched = store.set_rect(h, rect, 0.0, 0.0, true);
+    assert_eq!(touched, 12, "96/32+1=4 × 64/32+1=3 闭区间格数");
+    let rec = store.region_rect_log.last().copied().expect("写链审计在档");
+    assert_eq!(rec.region_handle, h);
+    assert!(rec.add);
+    assert_eq!(rec.cell_flag, 0x100_0000, "add 趟逐格旗=enter 位");
+    assert!(!rec.viewport_clamped, "未供视窗=无钳制标记");
+    assert_eq!(rec.cells_touched, 12);
+    // clear 趟：旗=0（FUN_6f0fa0c0 第三参 -(p2!=0)&0x1000000）。
+    let touched = store.set_rect(h, rect, 0.0, 0.0, false);
+    assert_eq!(touched, 12);
+    let rec = store.region_rect_log.last().copied().unwrap();
+    assert!(!rec.add && rec.cell_flag == 0, "clear 趟旗=0");
+    // 视窗钳制（[空间 mgr+0x54..0x60] 面=region_grid_bounds 供给）：
+    // (0,0)-(2,2) 窗钳 96×64 矩形（原界 (0,0)-(4,3) 半开）→半开 (0,0)-(2,2)
+    // ＝2×2=4 格，标记 viewport_clamped。
+    store.region_grid_bounds = Some((0, 0, 2, 2));
+    let touched = store.set_rect(h, rect, 0.0, 0.0, true);
+    assert_eq!(touched, 4, "钳后半开区间 2×2 格");
+    let rec = store.region_rect_log.last().copied().unwrap();
+    assert!(rec.viewport_clamped, "视窗钳制标记");
+    assert_eq!(rec.cells_touched, 4);
+}
+
+/// H6：WS15 勘正消费落位（源码红线）——②站 comp 派发链 tuple 勘正
+/// （6f036f10/035150/034fd0）与同因 comp 链站（motion_chain 族）已落；①③站
+/// （行走链时钟=时钟头 lane）保留 6f036fb0 钉＋相抵登记注记
+/// （e0250.md 消费注记九）。
+#[test]
+fn h6_ws15_correction_source_redlines() {
+    let root = repo_root();
+    let read = |p: &str| String::from_utf8(std::fs::read(root.join(p)).expect(p)).unwrap();
+    // ②站（comp 派发链）：tuple 勘正已落（WS12 复钉值）。
+    let wr = read("crates/war3/src/world_runtime.rs");
+    assert!(
+        wr.contains("6f036f10/035150/034fd0"),
+        "motion_exec 档 walker tuple=族3 值"
+    );
+    assert!(!wr.contains("6f036fb0/0351a0/035010"), "旧混搭 tuple 已消");
+    // 同因 comp 链站：motion_chain 域 walker 钉=0x6f036f10。
+    let mc = read("crates/war3/src/world_runtime/motion_chain.rs");
+    assert!(mc.contains("FUN_6f036f10 walker"), "comp 链 walker 勘正");
+    assert!(!mc.contains("FUN_6f036fb0 walker"), "comp 链旧钉已消");
+    let mcd = read("crates/war3/src/world_runtime/motion_chain/drive.rs");
+    assert!(mcd.contains("FUN_6f036f10"), "comp 驱动 walker 勘正");
+    assert!(!mcd.contains("FUN_6f036fb0"), "comp 驱动旧钉已消");
+    // ①③站（行走链时钟=时钟头 lane）：6f036fb0 钉保留＋相抵登记注记在档。
+    let mw = read("crates/war3/src/world_runtime/motion_walk.rs");
+    assert!(mw.contains("FUN_6f036fb0"), "时钟头 lane 钉保留");
+    assert!(mw.contains("消费注记九"), "相抵登记指针在档");
+    let ed = read("crates/war3/src/world_entry/drive.rs");
+    assert!(ed.contains("消费注记九"), "C18 站相抵登记指针在档");
+    // 模板载体注记（motion_exec/queue.rs 转录基 lane 身份）。
+    let q = read("crates/war3/src/world_runtime/motion_exec/queue.rs");
+    assert!(q.contains("0x6f034fd0"), "模板 lane 身份注记在档");
 }

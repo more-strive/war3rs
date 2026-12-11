@@ -29,7 +29,8 @@
 //! 装载即直调 FUN_6f6b6700——asm 直读定谳，无独立首臂 t 选择）→
 //! [`super::motion_exec::apply_step`]（预步/步进/夹取/吸附/重臂/速度装位）→
 //! provider 双域位置（`base+vel·syn`）→到期批处理门驱动（FUN_6f02eef0 泵+
-//! FUN_6f036fb0 walker，宿主=本链 `drive`）→**到期派发**（FUN_6f037140 三态
+//! FUN_6f036f10 walker〔comp 队列=族3——WS12 复钉/WS15 勘正，旧读法
+//! 6f036fb0=族2 walker〕，宿主=本链 `drive`）→**到期派发**（FUN_6f037140 三态
 //! 门→vt+0x48 目标体 [`super::motion_dispatch::vt48_dispatch`]：定时条目到期
 //! ＝预步〔锚定＋速度清零＋惰建后续请求〕，自身不重新施加；非定时条目＝摘
 //! comp+0x20 槽＋监听者通知，增补五 C16）→延迟体再施加承载（CMissileBounce

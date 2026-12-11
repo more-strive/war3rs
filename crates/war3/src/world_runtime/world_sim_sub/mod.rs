@@ -19,7 +19,13 @@
 //!   +0x44=purecall；单位侧 SmartPosition 无 +0x48＝单位不占 Behavior 队列；
 //! - [`prmaps_patrol`]：WS4＋WS8 族4 fire 业务链全形——分发器 `FUN_6f0fa680`
 //!   50 条（tile id 变更旗消费：组环×位图→逐置位位巡检→走查后清零）＋巡检体
-//!   `FUN_6f0fa7b0` 86 条＋复检体 `FUN_6f0fa210` 16 条。
+//!   `FUN_6f0fa7b0` 86 条＋复检体 `FUN_6f0fa210` 16 条；
+//! - [`async_idle`]：WS12（WSIM-EV4 R230）AsyncIdle 泵 `FUN_6f02eef0` 全形
+//!   ＋三 (l) 伴队状态（族1(l)=AGILE+0x44/族2(l)=+0x68/族3(l)=+0x110；走查
+//!   力学=`tick_consumers::TimerDomain` 单源步进核复用——WS12 walker 三族
+//!   52 条同构；量子推进量/门读数=显式供给面）；
+//! - [`rebuild_flush`]：WS13 重建冲刷执行域 `FUN_6f035f30`——五趟对冲刷
+//!   （族2/族3 主队+伴队位旗清→壳→弹环）＋族1 两队堆级释放＋Ipse mgr 销毁。
 //!
 //! WS3（族映射勘误终局＋四族全链表＋七队列×走查宿主全景）落在
 //! [`crate::tick_consumers`]（`WS3_FIRE_CHAIN`/`WS6_*`/`WS10_QUEUE_WALK_HOSTS`）
@@ -41,6 +47,8 @@
 //! `TickExecCore::prmaps_patrol` 进 GAME_TICK 链，变更旗位图显式输入面=
 //! `TickExecCore::prmaps_mark_dirty_tile`）。
 
+pub mod async_idle;
 pub mod dispatch48;
 pub mod prmaps_patrol;
+pub mod rebuild_flush;
 pub mod subscription;

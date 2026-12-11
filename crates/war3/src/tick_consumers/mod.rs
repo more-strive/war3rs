@@ -798,6 +798,16 @@ impl TimerDomain {
         self.families[family].tick_count_044 += 1;
         heap.len()
     }
+
+    /// 堆级弹环（E-0231 增补（WSIM-EV4）§WS13 族1 堆级释放形——重建冲刷
+    /// `FUN_6f035f30` 第五趟：族1 两队**不走查壳**（0x6f0325c0 零调用），堆
+    /// 对象销毁前以自身钟 `[堆+0x40]` 跑弹环 `FUN_6f035100`）。收割核与
+    /// [`Self::collect_and_fire_exec`] 同源（进入快照=自身钟；重臂节点重插
+    /// 同主链形——`due'=due+period>钟` 出环收敛）；无步进无重基。
+    pub fn ring_drain_at_local_clock(&mut self, family: usize) -> Vec<FireReport> {
+        let clock = self.families[family].now_040;
+        self.collect_and_fire_exec(family, clock, &mut |_, _| {})
+    }
 }
 
 /// 「当前到期定时器」全局登记写站承载（E-0231 增补（TIMER-ELAPSED-EV）

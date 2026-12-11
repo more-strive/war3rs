@@ -111,8 +111,10 @@ pub mod softfloat;
 /// 弹道／驱动体运动步进核（E-0250 主班+增补三消费，2026-11-17 刀2 含到期泵；
 /// 增补四落码契约 C1..C10 消费，2026-11-26；适用范围收窄 2026-11-30）——步进
 /// 合成 FUN_6f11ff20 全式×施加体 FUN_6f11fba0 主序×位置双域（锚/帧外插+仿射
-/// 写）×重臂 FUN_6f11dfc0×walker+弹环+时同步（6f036fb0/0351a0/035010）×派发门
-/// 6f037140×到期批处理泵 FUN_6f02eef0；BSS 运行期 cell 缺省=静态初值（见
+/// 写）×重臂 FUN_6f11dfc0×walker+弹环+时同步（6f036f10/035150/034fd0——comp
+/// 队列=族3〔事实W#1 选队位〕，WS12 复钉/WS15 勘正；模板机制=增补三
+/// 6f036fb0 lane 同构转录）×派发门 6f037140×到期批处理泵 FUN_6f02eef0；
+/// BSS 运行期 cell 缺省=静态初值（见
 /// [`motion_values`]）；余未闭体结构化登记不猜（见 [`motion_exec`] 模块档）。
 /// **不是单位行走的还原口径**（单位行走＝路径带 CLrPath 族每帧步进，E-0250
 /// 增补六已取证并落码于 [`motion_walk`]／[`motion_walk_step`]）。
@@ -184,9 +186,11 @@ pub mod motion_scale;
 pub mod motion_walk_step;
 
 /// 单位行走运行时（E-0250 增补六落码契约 C18..C21 消费，2026-12-01）——时钟
-/// walker FUN_6f036fb0×簇逐帧更新 FUN_6f1188a0×下单 FUN_6f03d3e0×位置读穿
-/// FUN_6f03d790（GetUnitX/Y 核）；瞄点默认＝下单目标，装有路径网格时按
-/// [`motion_pathfind`] C24 A/B 航点切换。
+/// walker FUN_6f036fb0（时钟头 lane＝mgr+0x14/+0x68 族2 walker〔事实W#2 表/
+/// 事实AG ABI〕；WS15 勘正候选 0x6f036f10 属 comp 队列 lane，与此域读法相抵
+/// ＝登记未裁，详 `e0250.md` 消费注记九）×簇逐帧更新 FUN_6f1188a0×下单
+/// FUN_6f03d3e0×位置读穿 FUN_6f03d790（GetUnitX/Y 核）；瞄点默认＝下单目标，
+/// 装有路径网格时按 [`motion_pathfind`] C24 A/B 航点切换。
 /// 宿主面=`world_entry::WorldEntryChain`，挂接=[`motion_wire`]。
 pub mod motion_walk;
 

@@ -52,6 +52,14 @@ use super::softfloat::{soft_add, soft_sub};
 pub use super::motion_walk_step::{arrive_check, fold_angle, WalkProvider, WalkRecord};
 
 // ===== 时钟（FUN_6f036fb0 walker；时钟头 mgr+0x14） =====
+//
+// 双 lane 注记（WSIM-W2 勘正对账，2026-12-11）：时钟头 lane=mgr+0x14/+0x68
+// （族2/Relation，walker=FUN_6f036fb0——E-0250 事实W#2 表＋事实AG ABI；
+// provider 锚帧同步 FUN_6f10d7e0 读此 lane 钟 +0x40/+0x44）；comp 队列
+// lane=mgr+0xbc/+0x110（族3/Behavior，walker=0x6f036f10、fire=FUN_6f037140
+// ——WS12 复钉/WS15）。单位行走链时钟=时钟头 lane（C18 再锚定
+// FUN_6f10bf30→FUN_6f10d7e0 读时钟头）——WS15 对本域注记的 0x6f036f10 勘正
+// 候选与事实W#2/AG 相抵＝登记未裁（e0250.md 消费注记九）。
 
 /// 重同步间隔 `DAT_6fbb8268`（初始化器 thunk `Float(300)`；执行台静态 cell
 /// 真值 `43960000`）。

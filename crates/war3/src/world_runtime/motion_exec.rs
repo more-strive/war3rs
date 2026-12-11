@@ -31,7 +31,9 @@
 //! e4f0(1,0,0) 起）×位置双域 [`MotionProvider`]（现行位=锚/帧外插读
 //! FUN_6f1095f0+对解 FUN_6f03ebf0+仿射写 FUN_6f10cb20）×重臂
 //! [`MotionQueue::re_arm`]（FUN_6f11dfc0）×到期推进 [`MotionQueue::walk`]
-//! （FUN_6f036fb0 walker）。软浮点全族=[`super::softfloat`]。
+//! （FUN_6f036f10 walker——comp 队列=族3〔事实W#1〕，WS12 复钉/WS15 勘正；
+//! [`MotionQueue`] 实现转录基=增补三 6f036fb0 lane 模板，机制 52 条同构）。
+//! 软浮点全族=[`super::softfloat`]。
 //!
 //! **cell 供给（增补四 C1）**：七个 BSS 运行期 cell 各恰一处写站＝静态初始化
 //! 器 thunk（[`super::motion_values`]），[`MotionCells::default`]＝

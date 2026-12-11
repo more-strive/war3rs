@@ -55,7 +55,8 @@ impl UnitCommandRuntime {
         Some(snapped)
     }
 
-    // ── 驱动（FUN_6f02eef0 到期批处理+FUN_6f036fb0 walker+延迟体） ──
+    // ── 驱动（FUN_6f02eef0 到期批处理+FUN_6f036f10 walker〔comp 队列=族3，
+    // WS12 复钉/WS15 勘正〕+延迟体） ──
 
     /// 一次驱动（AsyncIdle 到期批处理门开时调用；t=秒域帧增量）。
     ///
@@ -64,7 +65,7 @@ impl UnitCommandRuntime {
     /// 单队列承载注记〔E-0284 G11 负观察定谳：OR×6+BTS×6 十二形全库
     /// 零命中=无独立置位站，单队列承载维持〕。增补四 C7：默认 comp 队列在
     /// 引擎里由 GameTick 门体驱动、不切量子——缺省 `quantum=299.0` 使快环
-    /// 零轮，与该位形等价）→walker 弹出到期（FUN_6f036fb0）→派发门分类
+    /// 零轮，与该位形等价）→walker 弹出到期（FUN_6f036f10）→派发门分类
     /// （FUN_6f037140）→vt+0x48 目标体→延迟体（FUN_6f6b2480：计数递减→
     /// 终局/再施加，见 `motion_exec::deferred_step`——读订单点→地图域钳制→
     /// 再施加→尾发射 FUN_6f039010(0xd019c,id)）→到达脱离判定（吸附+

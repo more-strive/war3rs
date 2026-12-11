@@ -131,6 +131,11 @@ impl MotionQueue {
     /// walker 推进（FUN_6f036fb0 全式 + FUN_6f0351a0 弹环 + FUN_6f035010
     /// 时同步；this=queue、ECX=时间指针）。
     ///
+    /// **lane 身份注记（WSIM-W2 勘正对账，2026-12-11）**：comp 队列=族3
+    /// （事实W#1 选队位）→引擎 walker=0x6f036f10、弹环 0x6f035150、时同步
+    /// 0x6f034fd0（WS12 复钉/WS15 勘正）；本实现转录基=增补三 6f036fb0 lane
+    /// 模板（三族 52 条逐字节同构，WS12 机械对拍）——机制承载不区分 lane。
+    ///
     /// 暂停门→零动作；`now=soft_add(last,t)`；`next_due>now`→`last=now`
     /// 零派发；否则到期臂：`carry=soft_sub(now,next_due)`、
     /// `|carry−zero|<2.13e-6`（CMOVA 正向式）→carry=零元、`last=next_due`、

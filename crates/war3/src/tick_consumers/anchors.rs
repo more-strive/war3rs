@@ -239,6 +239,13 @@ pub const TIMER_FOUR_STEPS: [(u32, u32); 4] = [
 ];
 
 /// 四族族对（收割体, 重基体；事实G 登记＋TIMER-EV2/EV3/EV4 体级定谳）。
+///
+/// **行序=TIMER-EV4 摘要「步进核」行序（walker 地址升序
+/// `6f036e70/6f036f10/6f036fb0/6f037050`＝族1/族3/族2/族4）**：行1=族3
+/// （0x6f035150/0x6f034fd0）、行2=族2（0x6f0351a0/0x6f035010）——WSIM-EV4
+/// WS12 复钉（f2 弹环/重臂=0351a0/035010、f3=035150/034fd0，52 条同构机械
+/// 对拍）。产品族序映射见 [`world_sim_sub::async_idle::WS12_LANE_BODIES`]
+/// 与 [`world_sim_sub::rebuild_flush::REBUILD_FLUSH_PASSES`]（测试锁 join）。
 #[allow(dead_code)] // 锚表=文档面
 pub const TIMER_FAMILY_PAIRS: [(u32, u32); 4] = [
     (0x6f035100, 0x6f034f90),
