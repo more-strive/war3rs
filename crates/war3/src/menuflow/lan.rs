@@ -2254,6 +2254,25 @@ mod tests {
         assert_eq!(m.rt.mgr.current, Some(11));
         click_test_control(&mut m, 11, "StartGameButton");
         assert_eq!(m.rt.mgr.current, Some(1));
+        // 世界交接（第二生产调用点，2026-12-11 补承）：StartGame 臂同 Skirmish Play
+        // 形登记 `play_handoff`（E-0323 C5 世界交接＋E-0229 面2⑧ 启动体尾世界启动面；
+        // 载图验收窗沿留「LAN StartGame 臂记录不验收」闭合）——请求=大厅地图＋门位
+        // 0x200＋创房高级选项旗标随行；菜单相位终止→组合根 `from_play_request` 进
+        // 世界相位（游戏界面）。
+        let handoff = m
+            .play_handoff
+            .as_ref()
+            .expect("LAN StartGame 应登记世界交接");
+        assert!(
+            handoff.request.gate_bit(),
+            "请求 +0xc 门位（E-0229 面2⑤ 档内路径探测形）"
+        );
+        let handoff_map = handoff.request.map_path.to_string_lossy().to_string();
+        assert!(
+            !handoff_map.is_empty()
+                && (handoff_map.ends_with(".w3m") || handoff_map.ends_with(".w3x")),
+            "交接路径=大厅选中地图（新对局域；非存档路径）：{handoff_map}"
+        );
     }
 
     #[test]

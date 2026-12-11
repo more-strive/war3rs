@@ -2641,6 +2641,37 @@ impl MenuRuntime {
                             chat.game_speed
                         );
                     }
+                    // 世界交接＝第二生产调用点（Skirmish Play 臂同形：E-0229 面2⑧
+                    // 启动体尾=世界启动面的产品承载＋E-0338 G3 执行链全景；载图验收
+                    // 窗沿留「LAN StartGame 臂记录不验收」本刀补承）。handoff 在案=
+                    // 菜单相位终止（window/headless 出口门）→组合根 game_client 消费
+                    // `from_play_request` 进世界相位。仅新对局域（LMCreate 创房源
+                    // `return_screen=8`）交接；LMLoad 读档源（`return_screen=10`）走
+                    // 读档局装载链 `FUN_6f2d8880` 族〔未建模，屏 1 通用切入臂注记〕，
+                    // 不交接不终止（登记不越证）。
+                    if let Some(map_path) = self
+                        .lan_chatroom
+                        .as_ref()
+                        .filter(|c| c.return_screen != 10)
+                        .and_then(|c| c.map_path.clone())
+                    {
+                        let adv_flags = self
+                            .lan_chatroom
+                            .as_ref()
+                            .map(|c| c.adv_flags)
+                            .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS);
+                        self.play_handoff = Some(super::PlayHandoff {
+                            request: crate::game_session::PlayRequest {
+                                map_path: map_path.clone().into(),
+                                flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                            },
+                            adv_flags,
+                        });
+                        println!(
+                            "PLAY-REQUEST-REGISTERED source=lan-chatroom-start map={map_path} flags={:#x} gate_bit=true (E-0323 C5 世界交接＋E-0229 面2⑧)",
+                            crate::game_session::PLAY_REQUEST_GATE_BIT
+                        );
+                    }
                     if multi {
                         self.lan_net.host_start_game();
                     }
