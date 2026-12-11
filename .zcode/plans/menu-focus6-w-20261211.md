@@ -46,7 +46,7 @@
 2. `crates/war3/src/render/frameui.rs`（CRLF 守恒 350→358 行）：`pub mod visgate_e0325;`＋`pub use`＋**工程选型 1 改写**（「位极性未在档」→ 事实㊵ 定谳：位0 自隐藏／位1 父隐藏继承／`&3!=0`＝隐藏／与守卫现值等价＝零行为；`&0x20` 沿 E-0059 原档照录）。
 3. `crates/war3/src/menuflow/tabnav.rs`（纯 LF 266→490 行）：档头增补十一三面再消费段；域A/域B 位名常量 6 个；`BUTTON_TEXTURE_STATE_NAMES`／`BUTTON_STATE_REGISTRATION_ORDER`／`CHECKBOX_TEXTURE_STATE_ROWS`／`button_state_name`；`ChainLink`＋`AnchoredChainModel`（`new`/`push_tail`/`walk`/`len`/`head_link`/`end_link`）；`button_state_index` **外态四象限勘正**＋位名常量改写＋接线评估档；`auto_unfocus_on_disable` 位名精化（参数 `enabled_now`→`eligible_now`，语义正名，调用面全位置实参零波及）。
 4. `crates/war3/src/menuflow/runtime.rs`（CRLF 守恒 5539→5543 行，**零行为**）：`focus_frame` 字段／`defocus_all`／`accept_ring_target` 三处文档按位名定谳精化（bit1＝激活·持焦显示位；bit0＝焦点资格位；槽66 四态名集已定谳而索引通道未建）。
-5. **新** `crates/war3/tests/menu_focusvis_e0325.rs`（420 行，纯 LF）：5 测（T1 摘要字节/sha256/129 PASS/§A–F 节题/A11·A5·B1·C15·TBL 钉值/事实㊵–㊺ 标题/勘正① 原文/勘正② 原文；T2 守卫⇔可见族全枚举＋极性＋attach/setter/重写/短路/ctor 窗；T3 哨兵链空链形/首插 head 写/尾插序＝走查序/12 屏逐屏声明序对合/屏 11 三帧序；T4 外态四象限＋V1'/V3'?／V4' 勘正向量＋名集＋注册序＋CheckBox 域分离＋`0x68` 不入按钮集；T5 位名常量值＋自动失焦门＋索引值域收敛全枚举）。
+5. **新** `crates/war3/tests/menu_focusvis_e0325.rs`（420 行，纯 LF）：5 测（T1 摘要字节/sha256/129 PASS/§A–F 节题/A11·A5·B1·C15·TBL 钉值/事实㊵–㊺ 标题/勘正① 原文/勘正② 原文；T2 守卫⇔可见族全枚举＋极性＋attach/setter/重写/短路/ctor 窗；T3 哨兵链空链形/首插 head 写/尾插序＝走查序/12 屏逐屏声明序对合/屏 11 三帧序；T4 外态四象限＋V1'/V3'/V4' 勘正向量＋名集＋注册序＋CheckBox 域分离＋`0x68` 不入按钮集；T5 位名常量值＋自动失焦门＋索引值域收敛全枚举）。
 6. `crates/war3/tests/menu_tabring_e0325.rs`（纯 LF，套件锚更新）：T4 外态向量 **V1/V3/V4 期望按定谳改写**（0x67→0x66 三支）＋T4 注释读法勘正＋档头 R189 勘正注记。
 
 ## 定向套件实际输出（全量未跑〔多窗口令 2026-12-05〕）
