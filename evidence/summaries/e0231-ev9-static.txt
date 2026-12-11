@@ -1,0 +1,188 @@
+[PASS] S0 ws16t subject 唯一且=Game.dll — out-20261211224031-ws16t-ev9a-arms-x8h5.json
+[PASS] S0 ws16u subject 唯一且=Game.dll — out-20261211224036-ws16u-ev9b-inner-tjhe.json
+[PASS] S0 ws16v subject 唯一且=Game.dll — out-20261211224040-ws16v-ev9c-handle-xstn-kine.json
+[PASS] S0 ws16w subject 唯一且=Game.dll — out-20261211224622-ws16w-ev9d-asm-face-i7tz.json
+[PASS] S0 ws16s(in-lib) subject 唯一且=Game.dll — out-20261211132553-ws16s-ev8d-provhosts-ja5q.json
+
+## raw 四件 sha256 钉值
+PIN ws16t cd3228c42b679e77f0d60a0c099abbc20f8d01daa308e740af01c68869bc6de8 out-20261211224031-ws16t-ev9a-arms-x8h5.json
+PIN ws16u 37ef2cb491978f66c019eed530917f839ddb739ca0ed4a7551b68b70f6b9a89d out-20261211224036-ws16u-ev9b-inner-tjhe.json
+PIN ws16v 12e2be6ef10c08b47d829630f2ee8a20c7bf05f626d3fb30ab09a4d4887f9dd4 out-20261211224040-ws16v-ev9c-handle-xstn-kine.json
+PIN ws16w 1db9a59b894e0fa3aa68360e9da17a9bcc00e36a93dc98d516916593116cfe31 out-20261211224622-ws16w-ev9d-asm-face-i7tz.json
+PIN ws16s(in-lib) 7181c7cadc7efa7a0a53075cc6f154aeb4abf913c6da5b686cd5896425a379cf out-20261211132553-ws16s-ev8d-provhosts-ja5q.json
+
+## B1 臂内 getter 三体（6f10d4a0/6f10e1d0/6f10e1c0）
+[PASS] B1 0x6f10d4a0 asm 全等 MOV [ECX+0x40];RET — ['0x6f10d4a0: MOV EAX, dword ptr [ECX + 0x40]', '0x6f10d4a3: RET']
+[PASS] B1 0x6f10d4a0 体 4B — len=4 end=0x6f10d4a3
+[PASS] B1 0x6f10e1d0 asm 全等 MOV [ECX+0x40];RET — ['0x6f10e1d0: MOV EAX, dword ptr [ECX + 0x40]', '0x6f10e1d3: RET']
+[PASS] B1 0x6f10e1d0 体 4B — len=4 end=0x6f10e1d3
+[PASS] B1 0x6f10e1c0 asm 全等 MOV [ECX+0x40];RET — ['0x6f10e1c0: MOV EAX, dword ptr [ECX + 0x40]', '0x6f10e1c3: RET']
+[PASS] B1 0x6f10e1c0 体 4B — len=4 end=0x6f10e1c3
+[PASS] B1 getter 伪码 return [ECX+0x40]
+[PASS] B1 三体同形异址＝独立体三实例（E-0250 软减族同款判读）
+
+## B2 FUN_6f10d5d0（132B [0x6f10d5d0,0x6f10d653]）
+[PASS] B2 体界 132B — {'start': '0x6f10d5d0', 'end': '0x6f10d653'}
+[PASS] B2 值变化门 CMP [param_1],[this+0x78] 站 0x6f10d5e6
+[PASS] B2 报头 +0='orp^'(0x5e70726f) 站 0x6f10d5eb
+[PASS] B2 报头 +4='glf`'(0x60666c67)
+[PASS] B2 报头 +8='clf`'(0x60666c63)
+[PASS] B2 报+0xc=this(ECX)/报+0x10=param_1(旧值) 站对
+[PASS] B2 报尾双 −1（+0x24/+0x28）站对 0x6f10d609/0x6f10d610
+[PASS] B2 报中段 16B 零写 MOVDQU 站 0x6f10d617
+[PASS] B2 直投支 target->vt+0x20 站 0x6f10d628（param_2 非零门 0x6f10d61c/1e）
+[PASS] B2 走查支 CALL FUN_6f10d800 站 0x6f10d63f
+[PASS] B2 RET 0x8（两栈参）
+[PASS] B2 栈 cookie DAT_6fb6a774 站 0x6f10d5d6（E-0169 join）
+[PASS] B2 callers 恰4=[6f039900,6f039940,6f10d240,6f10d670] — ['0x6f039900', '0x6f039940', '0x6f10d240', '0x6f10d670']
+[PASS] B2 在库 join E-0255 记 6f039900 写原语调 6f10d5d0(旧,0)
+
+## B3 FUN_6f10e2c0（98B [0x6f10e2c0,0x6f10e321]）
+[PASS] B3 体界 98B
+[PASS] B3 头部收敛提交 CALL FUN_6f10ea90 站 0x6f10e2c8（新面）
+[PASS] B3 旧值读 [EDI+0x78]→[EBP-0x4] 站对 0x6f10e2cd/0x6f10e2d8
+[PASS] B3 软加核 CALL 0x6f0529d0 站 0x6f10e2de（ECX=&param 槽,EDX=&[+0x78]）
+[PASS] B3 夹取 COMISS 对＋CMOVA 站 0x6f10e2f7/0x6f10e2fa/0x6f10e305
+[PASS] B3 写回 [this+0x78]=钳值 站 0x6f10e30c
+[PASS] B3 float 差报 CALL FUN_6f10e820(&现值,&旧值,0) 站 0x6f10e315
+[PASS] B3 RET 0x4
+[PASS] B3 callers 恰3=[6f03afb0,6f03b0f0,6f10db90]
+[PASS] B3 在库 join E-0240 写终端/E-0248 float setter/E-0308 写回
+
+## B4 FUN_6f10e9e0（175B [0x6f10e9e0,0x6f10ea8e]）
+[PASS] B4 体界 175B
+[PASS] B4 域门 COMISS 对（下界/上界）站 0x6f10e9f8/0x6f10ea02→0x6f10ea74
+[PASS] B4 出域支 *param_1=[0x6fbb81d0] 站 0x6f10ea74
+[PASS] B4 live 读链 FUN_6f10d790 站 0x6f10ea0b（E-0323 ⑸ 读链中间站）
+[PASS] B4 软乘 CALL 0x6f0527e0 站 0x6f10ea17（EDX=&[+0x7c] rate）
+[PASS] B4 软加 CALL 0x6f0529d0 站 0x6f10ea23（EDX=&[+0x78] 当前值）
+[PASS] B4 夹取 CMOVA 站 0x6f10ea40＋钳值覆写 [EBP+0xc] 站 0x6f10ea48
+[PASS] B4 软减 CALL 0x6f0528b0 站 0x6f10ea55（EDX=param_2 原值指针；双栈推 &[+0x7c]/&[EBP+0xc]＝操作数序候选登记）
+[PASS] B4 尾规格化 FUN_6f052af0 站 0x6f10ea5f＋出参 *param_1 站 0x6f10ea6c
+[PASS] B4 RET 0x8
+[PASS] B4 callers 恰1=[6f10e380]（距离监视私有）
+
+## B5 FUN_6f10af00（116B）/6f10ace0（118B）/6f10ade0（118B）
+[PASS] B5 0x6f10af00 体界
+[PASS] B5 0x6f10ace0 体界
+[PASS] B5 0x6f10ade0 体界
+[PASS] B5 af00 报头 'ler^'²（0x5e72656c×2）站对 0x6f10af22/0x6f10af29
+[PASS] B5 af00 报+8=param_1 站 0x6f10af16／报+0x14=param_2 站 0x6f10af1c
+[PASS] B5 af00 报+0xc/+0x10 双零 站对 0x6f10af30/0x6f10af37
+[PASS] B5 af00 自投 this->vt+0x20 无空门 站 0x6f10af1f/0x6f10af61
+[PASS] B5 af00 RET 0x8
+[PASS] B5 ace0 报+0xc=this(ECX) 站 0x6f10acf9（E-0247 +0xc 读法勘正候选锚）
+[PASS] B5 ace0 报+0x10=0 站 0x6f10ad13
+[PASS] B5 ace0 报+0x18=param_3 站 0x6f10ad02/0x6f10ad1a
+[PASS] B5 ace0 臂2 目标 [this+0x30] 站 0x6f10acfc＋空门 0x6f10ad39/3b
+[PASS] B5 ace0 目标->vt+0x20 站 0x6f10ad43＋RET 0xc
+[PASS] B5 ade0 报+0x10=1 站 0x6f10ae13（1/0 位＝报+0x10）
+[PASS] B5 ade0 臂1 目标 [this+0x40] 站 0x6f10adfc＋空门＋直投＋RET 0xc
+[PASS] B5 af00 callers=[6f10ac50,6f10ad60,6f10ae60]
+[PASS] B5 ace0 callers=[6f10a8d0,6f10ac50,6f10ad60,6f10ae60,6f10af80]
+[PASS] B5 ade0 callers=[6f10a920,6f10ac50,6f10ad60,6f10ae60,6f10afe0]
+[PASS] B5 在库 join E-0247 挂接原语 a920/a8d0＋差报 'ler^'×2＋crossnotify [watcher+0x40] 直投
+[PASS] B5 在库 join 刷新扇出 ad60（WS28 ④）为三臂共有 caller
+
+## C 内层两件（6f041e30/6f041d60）＋漏报站对
+[PASS] C1 6f041e30 体界 178B [..,0x6f041ee1]
+[PASS] C1 6f041e30 callees 恰[0x6f041d60]／callers 恰[0x6f041940]
+[PASS] C1 6f041e30 token param_1 + 0x54
+[PASS] C1 6f041e30 token param_1 + 0x58
+[PASS] C1 6f041e30 token param_1 + 0x5c
+[PASS] C1 6f041e30 token param_1 + 0x60
+[PASS] C1 6f041e30 token param_1 + 0xb4
+[PASS] C1 6f041e30 token in_ECX + 0x20
+[PASS] C1 6f041e30 token + 0x38) = uVar1
+[PASS] C1 6f041e30 token param_1 + 0x3c
+[PASS] C1 视窗夹取四槽 [域+0x54..0x60]＝E-0267b FUN_6f0fa0c0 同四槽
+[PASS] C1 世代戳写穿 [[in_ECX+0x20]+0x38]=gen＝E-0267 §4 [entry+0x38] 同域
+[PASS] C1 世代计数器 [域+0xb4]＝E-0267b mgr+0xb4 双代标同源
+[PASS] C2 6f041d60 体界 200B [..,0x6f041e27]
+[PASS] C2 6f041d60 callees 恰[0x6f041a60,0x6f041af0]／callers 恰[0x6f041e30]
+[PASS] C2 6f041d60 token param_1 + 0x28
+[PASS] C2 6f041d60 token 0xffffff
+[PASS] C2 6f041d60 token param_1 + 0x78
+[PASS] C2 6f041d60 token 0x2000000
+[PASS] C2 6f041d60 token 0x1000000
+[PASS] C2 6f041d60 token local_8 + 0x44
+[PASS] C2 6f041d60 token iVar1 + 0x40) >> 0x1c & 1
+[PASS] C2 6f041d60 token iVar1 + 0x38
+[PASS] C2 6f041d60 token FUN_6f041af0(&local_10,1)
+[PASS] C2 槽头表 [域+0x28]＋链基 [域+0x78] stride8＝E-0267 §5 同布局
+[PASS] C2 旗域 0x1000000 enter/0x2000000 墓碑＝E-0267 §4 同旗域
+[PASS] C2 可通知旗位 ([条目+0x40]>>0x1c)&1＝0x10000000 E-0267 §4 门
+[PASS] C3 FUN_6f041a60 关注掩码合成体（nibble 移位＋0x10000000/0x4000000/0x1000000/0x10000<<n 合成）
+[PASS] C3 FUN_6f041af0 stride8 追加表原语（FUN_6f1a7430 扩容＋容器 {+0xc,+0x14,+0x18,+0x1c}＋尾 FUN_6f041f40）
+
+## D 孤儿关系（6f043670 vs 在库 6f036490）
+[PASS] D1 6f043670 体界 127B [..,0x6f0436ee]
+[PASS] D1 6f043670 callees 恰[0x6f032650,0x6f04d150]
+[PASS] D1 6f043670 callers 恰5=[6f042fc0,6f0430d0,6f043260,6f0432c0,6f043b70]
+[PASS] D1 0x6f043b70=CAgentTimer vt+0x0c OnExpire（e0330 G2 在档 join）
+[PASS] D1 0x6f0430d0=StartCore／0x6f043260 排余段（e0330 G2 join）
+[PASS] D1 6f043670 token in_ECX + 0x38
+[PASS] D1 6f043670 token in_ECX + 0x3c
+[PASS] D1 6f043670 token s___AV__CSiRequest_VCAgentTimer__K_6fb7a8e0
+[PASS] D1 6f043670 token 0xfffffffe
+[PASS] D1 6f043670 token FUN_6f032650
+[PASS] D1 6f043670 token 0x20000
+[PASS] D1 6f043670 token puVar2[2] = *param_4
+[PASS] D1 6f043670 token puVar2[4] = in_ECX
+[PASS] D1 6f043670 token puVar2[7] = param_1
+[PASS] D2 在库 6f036490 体 43B（R240 WS28 缺口2 收口复钉） — len=43
+[PASS] D2 在库 6f036490 callers=[]（孤儿形复钉） — []
+[PASS] D2 在库 6f036490 token param_1 + 4) = *param_2
+[PASS] D2 在库 6f036490 token 0xfffeffff
+[PASS] D2 在库 6f036490 token 0x20000
+[PASS] D2 在库 6f036490 token FUN_6f032650
+[PASS] D3 关系定谳＝同族（族1 堆 0x20000 旗形＋sift-up 0x6f032650 共享）首入包装（6f043670，5 生产方活站）vs 显式 due 重插变体（6f036490，零引用孤儿形＝遗留构建变体候选第三实例）
+
+## E 句柄域内原语对（6f1ae160/6f1ae240）＋扩容填充原语
+[PASS] E1 6f1ae160 体界 86B [..,0x6f1ae1b5]
+[PASS] E1 6f1ae160 callers 恰[0x6f1ae1c0]
+[PASS] E1 6f1ae160 token param_2 + 0x1c
+[PASS] E1 6f1ae160 token FUN_6f1080b0
+[PASS] E1 6f1ae160 token 0xfffffffe
+[PASS] E1 6f1ae160 token param_5 * 8 + 4) = param_1
+[PASS] E1 6f1ae160 token *param_4 + 1
+[PASS] E1 6f1ae160 token return param_5
+[PASS] E2 6f1ae240 体界 103B [..,0x6f1ae2a6]
+[PASS] E2 6f1ae240 callers 恒[0x6f1ae1c0]
+[PASS] E2 6f1ae240 token *param_3
+[PASS] E2 6f1ae240 token == -1
+[PASS] E2 6f1ae240 token param_2 + 0x1c
+[PASS] E2 6f1ae240 token 0xfffffffe
+[PASS] E2 6f1ae240 token FUN_6f1080b0(&local_c,1)
+[PASS] E2 6f1ae240 token *param_3 = *piVar1
+[PASS] E2 6f1ae240 token piVar1[1] = param_1
+[PASS] E2 6f1ae240 token *piVar1 = -2
+[PASS] E2 6f1ae240 token return iVar2
+[PASS] E3 FUN_6f1080b0 stride8 扩容填充原语（FUN_6f1a7430＋尾 FUN_6f1092a0）
+[PASS] E4 R240 在档 join：内原语对 callers 恰分配原语私有（对合）
+
+## F 交叉站 FUN_6f11eb30（363B）＋0x6f11f280 命中即引
+[PASS] F1 6f11eb30 体界 363B [..,0x6f11ec9a]
+[PASS] F1 6f11eb30 callers=[]＝纯虚槽进入形（E-0323 期刊化族定位在档→非孤儿）
+[PASS] F2 头部锚同步 CALL 0x6f10b7c0 站 0x6f11eb41
+[PASS] F3 九槽链式软加 [prov+0xc0..0xe0] stride4（头链 9 连 6f0527b0 EDX 依次 +0xc0..+0xe0＋尾段 2 连＝全函数 11 连）
+[PASS] F4 drain 循环＝FUN_6f1a78c0 逐项站 0x6f11ebe2＋FUN_6f11ee80 追加至 [prov+0x9c] 行为数组头容器（EBX=[ESI+0x9c] 站 0x6f11ebd5）
+[PASS] F5 选桶 FUN_6f108da0（ECX=[0x6fbc5fb0] mgr 单例，EBX=prov）站 0x6f11ec00/0x6f11ec07
+[PASS] F6 重排队 FUN_6f10aa60 站 0x6f11ec6a＋周期旗 OR [EAX+0x10],1 门站 0x6f11ec6f/0x6f11ec75
+[PASS] F7 [prov+0xbc] 写站 0x6f11ec79／零支清零站 0x6f11ec8a
+[PASS] F8 RET 0x4
+[PASS] F9 FUN_6f11ee80 stride4 追加表原语（×4 扩容＋内联填充环）
+[PASS] F10 FUN_6f1a78c0＝句柄解析项迭代器（6f04d4f0×2＋FUN_6f037350）
+[PASS] F11 FUN_6f10b7c0＝[prov+0x94]/[+0x98] 双请求槽第二写站（6f1a78c0×2＋7 连 6f0527b0＋FUN_6f10d700）
+[PASS] F12 FUN_6f10ea90＝live 值收敛提交体（软乘 6f0527e0＋软加 6f0529d0＋钳 [+0x80,+0x84]→[+0x78]→尾调 FUN_6f10d7e0）＝E-0323 ⑹ 提交面 join
+[PASS] F13 0x6f11f280＝E-0323 ⑹ 属性动画推进体在档命中即引零重证
+[PASS] F14 e0250 L743 provider 行为数组头 [prov+0x9c..0xb8] 登记站 join（6f11f280＋6f11b1c0）
+[PASS] F15 WS24 prov 道 9 站含 0x6f11eb30/0x6f11f280（+0xbc 槽域变体）
+
+## G 命名面：三键 LE 串形机械转写＋域界
+[PASS] G1 0x5e72656c LE='ler^'／0x5e736967 LE='gis^'／0x5e626567 LE='geb^'（WS28 'rel^''sig^''beg^' 记法勘正候选＝dword 值序误读）
+[PASS] G2 e0310 摘要在档注释同形：'ler^'/'gis^' tag 注释（独立来源互证）
+[PASS] G3 E-0247 36B 差报 tag 'ler^'×2 与本窗三臂报头同四cc（域 join）
+[PASS] G4 '^'(0x5e) 尾键族＝桩表域（WS22）而非 E-0267 §4 白名单（0x637026xx/0x60 系 15 键）——域界标注：三键语义名归 E-0267 §4 域不越界
+
+TOTAL pass=159 fail=0
