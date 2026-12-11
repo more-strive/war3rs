@@ -586,13 +586,52 @@ mod tests {
 
         // 两次分派在同一批。最终控件值为 1，停乐仍须可见。
         m.switch_with_audio(3, "audio-category-test-options-batch");
-        let events = m.rt.log.len();
+        let mark = m.batch_mark();
         let since = calls(&m).len();
         assert!(m.rt.options_control_edit(6, OptionsControlValue::One(0)));
         assert!(m.rt.options_control_edit(6, OptionsControlValue::One(1)));
-        m.pump_batch(Some(3), events);
+        m.pump_batch(Some(3), mark);
         assert_eq!(calls(&m)[since..], [BackendCall::Stop(StopScope::AllMusic)]);
         assert!(m.director.master_alt_gate);
+    }
+
+    #[test]
+    fn options_click_after_action_log_growth_switches_without_cross_log_slice() {
+        // 2026-12-11 用户实录回归（普通启动常开默认暴露）：选项屏 Cancel
+        // （case 0x4）点击 panic——pump_batch 曾以 rt.log（ActionEvent）水位
+        // 切 mgr.log（ScreenEvent），两本日志独立计数，鼠标一动即越界
+        // （实录 range start 526 > len 385／658 > 375）。水位对修复后：
+        // ActionEvent 计数远超 ScreenEvent 时点击照常切屏、零越界。
+        if !corpus_ready() {
+            println!("SKIP options_click_cross_log: corpus missing ({CORPUS})");
+            return;
+        }
+        let cfg = MenuConfig {
+            datadir: Some(CORPUS.to_owned()),
+            prefs_store: PrefsStoreKind::Memory,
+            ..MenuConfig::default()
+        };
+        let mut m = assemble::assemble(&cfg).expect("菜单装配");
+        to_main_menu(&mut m);
+        m.switch_with_audio(3, "options-cross-log-test");
+        assert_eq!(m.rt.mgr.current, Some(3));
+        // 垫高 ActionEvent 流（UiRefreshed=惰性变体，泵路径零匹配）——复现
+        // 「交互期 ActionEvent 水位远超 ScreenEvent」实录形态。
+        for _ in 0..600 {
+            m.rt.log.push(crate::glue::evtrt::ActionEvent::UiRefreshed);
+        }
+        assert!(
+            m.rt.log.len() > m.rt.mgr.log.len(),
+            "前置：ActionEvent 水位已超 ScreenEvent（修复前此态点击即 panic）"
+        );
+        let mark = m.batch_mark();
+        m.rt.dispatch_case(3, 0x4, 0);
+        m.pump_batch(Some(3), mark);
+        assert_eq!(
+            m.rt.mgr.current,
+            Some(2),
+            "Options Cancel→DelayedWrite(3,2)→switch 2（delayed-options-0x180，实录 SCREEN-SWITCHED from=3 to=2）"
+        );
     }
 
     /// boot 直达 MM（第 50 轮 A4 消费）——装配即屏 2，键面零介入。
@@ -2807,9 +2846,9 @@ mod tests {
         // 2. 进 Skirmish(5)，派发 case 10 (MapInfoButton → AdvancedOptionsPanel)
         let _ = m.rt.mgr.set_screen(5, 0);
         m.refresh();
-        let since = m.rt.log.len();
+        let mark = m.batch_mark();
         let _ = m.rt.dispatch_case(5, 10, 8);
-        m.pump_batch(Some(5), since);
+        m.pump_batch(Some(5), mark);
         assert_eq!(
             m.map_list.as_ref().unwrap().panel_mode,
             crate::glue::teamsetup::SkirmishPanelMode::AdvancedOptions
@@ -2826,9 +2865,9 @@ mod tests {
         );
 
         // 3. 派发 case 9 (AdvancedOptionsButton → MapInfoPanel) 切回
-        let since2 = m.rt.log.len();
+        let mark2 = m.batch_mark();
         let _ = m.rt.dispatch_case(5, 9, 8);
-        m.pump_batch(Some(5), since2);
+        m.pump_batch(Some(5), mark2);
         assert_eq!(
             m.map_list.as_ref().unwrap().panel_mode,
             crate::glue::teamsetup::SkirmishPanelMode::MapInfo

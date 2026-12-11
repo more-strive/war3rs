@@ -1186,7 +1186,7 @@ impl MenuRuntime {
         let Some(cur) = self.rt.mgr.current else {
             return;
         };
-        let since = self.rt.log.len();
+        let mark = self.batch_mark();
         match face {
             KeyFace::Tab => {
                 // FDF 域 Tab 环臂先行（MENU-FOCUS5-W R184 环模型升级＝增补十事实
@@ -1223,7 +1223,7 @@ impl MenuRuntime {
                     }
                 } else if cur == 11 {
                     self.rt.dispatch_case(11, 1, 0);
-                    self.pump_batch(Some(cur), since);
+                    self.pump_batch(Some(cur), mark);
                     return;
                 }
                 // MainMenu 槽21 分流输入 None（realm 态/栈尾值=宿主态，E-0121③
@@ -1238,7 +1238,7 @@ impl MenuRuntime {
                 println!("UNROUTED-KEY face=unrouted screen={cur} (E-0102 口径：不在库键不造)");
             }
         }
-        self.pump_batch(Some(cur), since);
+        self.pump_batch(Some(cur), mark);
     }
 
     /// 激活批后置：扩屏 case 路由（E-0123/E-0125/E-0126 退场语义消费——
@@ -1853,9 +1853,9 @@ impl MenuRuntime {
             .file_list_for_screen(screen)
             .map(|ml| ml.ok_case)
             .unwrap_or(0);
-        let since = self.rt.log.len();
+        let mark = self.batch_mark();
         self.rt.dispatch_case(screen, ok_case, 8);
-        self.pump_batch(Some(screen), since);
+        self.pump_batch(Some(screen), mark);
         self.refresh();
     }
 
@@ -1870,7 +1870,22 @@ impl MenuRuntime {
     ///   （进程退出承载见 menuflow 档头工程声明）；
     /// - `PrefWritten`（Options OK 写集，E-0121④）→ 写集落盘边沿
     ///   （E-0032/E-0036 save 面，后端=MenuPrefsStore）。
-    pub(super) fn pump_batch(&mut self, batch_cur: Option<u8>, since: usize) {
+    /// 批尾泵批前水位对单一源：`(ActionEvent 流 rt.log 长度, ScreenEvent 流
+    /// mgr.log 长度)`。所有 `pump_batch` 调用方在 dispatch 前经此取对——两本
+    /// 日志独立计数、长度互不蕴含，禁止单水位跨日志复用（2026-12-11 选项屏
+    /// 点击越界 panic 实录：range start 526 > len 385）。
+    pub(super) fn batch_mark(&self) -> (usize, usize) {
+        (self.rt.log.len(), self.rt.mgr.log.len())
+    }
+
+    pub(super) fn pump_batch(&mut self, batch_cur: Option<u8>, mark: (usize, usize)) {
+        // 双水位解构：`since`=ActionEvent 流（rt.log）批前水位，沿既有批内
+        // 边沿语义；`mgr_since`=ScreenEvent 流（mgr.log）批前水位——下方
+        // LoadEntryRequested 消费块专用（mgr.log 从不截短，只是 ActionEvent
+        // 增长更快；修复前拿 rt.log 水位切 mgr.log，选项屏任一
+        // DelayedWrite 按钮点击即 range-start 越界 panic，2026-12-11 实录
+        // 526>385／658>375）。
+        let (since, mgr_since) = mark;
         // 定时器到期回投先行（仅派发 deadline <= 当前墙钟的条目）。
         let now_secs = self.rt.timer_clock_secs;
         let timer_since = self.rt.log.len();
@@ -1992,7 +2007,7 @@ impl MenuRuntime {
         //    FUN_6f1c5bb0 世界启动面的产品承载；通道段折并=
         //    `game_session::LoadSession::from_play_request`——一次 Play 恰
         //    一次装载请求）。
-        if self.rt.mgr.log[since..]
+        if self.rt.mgr.log[mgr_since..]
             .iter()
             .any(|e| matches!(e, ScreenEvent::Ext(ExtEvent::LoadEntryRequested { .. })))
         {
