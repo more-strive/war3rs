@@ -523,46 +523,15 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
     fn emit_overlays(&mut self, w: &WidgetRenderOverlay<'_>, clip: PxRect) {
         if let Some(popup) = &w.open_popup {
             if let Some(dst) = intersect_px(clip, popup.menu_px) {
-                let bg_idx = match popup.backdrop_tex.as_deref() {
-                    Some(p) if !p.is_empty() => self.texture_index(p, UI_TEXTURE_FLAGS_BASE),
-                    _ => self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE),
-                };
-                let bg_color = if popup.backdrop_tex.is_some() {
-                    [1.0; 4]
-                } else {
-                    [0.08, 0.08, 0.12, 0.94]
-                };
-                self.out.quads.push(DrawQuad {
-                    dst,
-                    uv: [0.0, 0.0, 1.0, 1.0],
-                    uv_corners: None,
-                    texture: bg_idx,
-                    color: bg_color,
-                    frame_alpha: 1.0,
-                    z: None,
-                });
-                if let Some(edge) = popup.edge_tex.as_deref().filter(|s| !s.is_empty()) {
-                    let sx = popup.corner_px.max(4.0);
-                    let scale = self.solver.scale;
-                    let ratio_y = if scale.x > 0.0 {
-                        scale.y / scale.x
-                    } else {
-                        1.0
-                    };
-                    let sy = (popup.corner_px * ratio_y).max(4.0);
-                    for spec in backdrop_border_pieces_xy(popup.menu_px, sx, sy, true, false) {
-                        if let Some(edst) = intersect_px(clip, spec.dst) {
-                            let idx = self.texture_index(edge, ui_texture_flags(true));
-                            self.out.quads.push(DrawQuad {
-                                dst: edst,
-                                uv: spec.uv,
-                                uv_corners: spec.uv_corners,
-                                texture: idx,
-                                color: [1.0; 4],
-                                frame_alpha: 1.0,
-                                z: None,
-                            });
-                        }
+                // 展开菜单背板＝CMenu `ControlBackdrop` 绑定面帧（E-0315 事实④
+                // 模板链；几何＝宿主帧矩形，E-0223④⑥）——走查侧
+                // [`Self::emit_backdrop`] 单源发射（背景片 Tile/Insets/调制＋
+                // 边框九宫，E-0223 2026-12-01 勘误增补语义；面节点按名解析＝
+                // 同名模板实例共享同一继承面）。旧「整贴拉伸／无面实心深色」
+                // 工程承载废止（2026-12-11 用户报障对版窗）。
+                if let Some(name) = popup.backdrop_frame.as_deref() {
+                    if let Some(node) = self.solver.node_of_name(name) {
+                        self.emit_backdrop(node, popup.menu_px, dst, 1.0, false);
                     }
                 }
                 if let Some(hi) = popup

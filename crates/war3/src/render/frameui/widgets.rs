@@ -45,12 +45,15 @@ pub struct OpenPopupOverlay {
     pub item_px: Vec<[f32; 4]>,
     /// 当前鼠标悬停或高亮项索引。
     pub hover_index: Option<usize>,
-    /// 菜单背板贴图路径（来自 `CMenu` 节点的 `ControlBackdrop` 或标准模板）。
-    pub backdrop_tex: Option<String>,
-    /// 菜单边框贴图路径。
-    pub edge_tex: Option<String>,
-    /// 边框角尺寸（像素）。
-    pub corner_px: f32,
+    /// 展开菜单背板面＝`CMenu` 节点 `ControlBackdrop` 指向的**子 BACKDROP 帧名**
+    /// （E-0315 事实④ 模板链：`StandardPopupMenuMenuTemplate.ControlBackdrop`＝
+    /// `StandardPopupMenuMenuBackdropTemplate` INHERITS
+    /// `StandardBorderedButtonBackdropTemplate`——平铺背景＋八向角旗＋边文件，
+    /// E-0223②③④ 九宫发射定谳；走查侧经 [`BackdropFace::of`] 单源消费）。
+    /// 旧「MENU 节点直读 Backdrop*／整贴拉伸／实心深色」工程承载废止
+    /// （2026-12-11 用户报障对版窗：面属性在 ControlBackdrop 子帧上，旧读法
+    /// 恒缺席）。`None`＝宿主无 `ControlBackdrop`（原版=无背景面，不画）。
+    pub backdrop_frame: Option<String>,
     /// 高亮子件活动色（ARGB `A<<24|R<<16|G<<8|B`——悬停 `[+0x240]`／非悬停
     /// `[+0x244]` 色选，E-0334 增补 C 节；**0＝语料恒值 ⇒ 悬停 quad 不画**，
     /// C11 改接）。纯核＝[`super::listbox_highlight_e0334b`]。

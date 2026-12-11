@@ -58,6 +58,15 @@ impl<'a> LayoutSolver<'a> {
             .map(|&id| self.tree.node(id).expect("节点在树"))
     }
 
+    /// FDF 名直查定义树节点（同名取最后声明——[`Self::node_of_frame`] 的
+    /// 名字直查形）。展开菜单浮层背板面（E-0315 事实④ `ControlBackdrop`
+    /// 绑定面）按名解析用。
+    pub(super) fn node_of_name(&self, name: &str) -> Option<&'a Node> {
+        self.node_of
+            .get(name)
+            .map(|&id| self.tree.node(id).expect("节点在树"))
+    }
+
     /// 帧矩形（memo；环内再入 → `None`=哨兵失败）。
     pub(super) fn rect_of_frame(&mut self, frame: FrameId) -> Option<LayoutRect> {
         if let Some(cached) = self.solved.get(&frame) {

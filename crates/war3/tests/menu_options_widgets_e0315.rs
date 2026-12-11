@@ -745,3 +745,213 @@ fn t6_options_widgets_end_to_end_interaction_and_scrim() {
     );
     assert_eq!(ow.popup_selected("ResolutionMenu"), Some(0));
 }
+#[test]
+fn t7_popup_menu_backdrop_face_resolution_and_emission() {
+    // E-0315 契约 C4 背板面收口（2026-12-11 用户报障对版窗）：
+    // 展开菜单背景＝CMenu 节点 `ControlBackdrop` 指向的**子 BACKDROP 帧**
+    // （语料链：StandardPopupMenuMenuTemplate.ControlBackdrop＝
+    // StandardPopupMenuMenuBackdropTemplate INHERITS
+    // StandardBorderedButtonBackdropTemplate）——走查侧 `emit_backdrop`
+    // 单源发射（E-0223②③④：背景片 Tile/Insets/调制＋边框九宫
+    // CornerSize 0.016 分轴厚度/EdgeFile repeat）。旧「MENU 节点直读
+    // Backdrop*」＝属性在子帧上恒缺席 ⇒ 整贴拉伸/实心深色错面废止。
+    let Some((_defs, mut arena, tree, root)) = load_options_screen_corpus() else {
+        return;
+    };
+    let mut prefs = RuntimePreferences::new();
+    let resolve_str = |k: &str| k.to_string();
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
+    ow.sync_panel_visibility(&mut arena, 1); // Video 页
+
+    // 语料锚（真语料树节点直读；模板属性经 INHERITS 展开在实例节点上）。
+    let face_name = "StandardPopupMenuMenuBackdropTemplate";
+    let face = tree
+        .nodes()
+        .iter()
+        .find(|n| n.name.as_deref() == Some(face_name))
+        .expect("语料含 StandardPopupMenuMenuBackdropTemplate");
+    let prop_str = |n: &war3::fdf::tree::Node, k: &str| {
+        n.properties
+            .iter()
+            .rev()
+            .find(|p| p.name == k)
+            .and_then(|p| p.values.first())
+            .and_then(|v| match v {
+                war3::fdf::Value::Str(s) => Some(s.clone()),
+                _ => None,
+            })
+    };
+    let prop_f32 = |n: &war3::fdf::tree::Node, k: &str| {
+        n.properties
+            .iter()
+            .rev()
+            .find(|p| p.name == k)
+            .and_then(|p| p.values.first())
+            .and_then(|v| match v {
+                war3::fdf::Value::Num(s) => s.parse::<f32>().ok(),
+                _ => None,
+            })
+    };
+    let bg = prop_str(face, "BackdropBackground").expect("BackdropBackground");
+    assert!(
+        bg.ends_with("GlueScreen-Button1-BackdropBackground.blp"),
+        "平铺背景贴图 {bg:?}"
+    );
+    let edge = prop_str(face, "BackdropEdgeFile").expect("BackdropEdgeFile");
+    assert!(
+        edge.ends_with("GlueScreen-Button1-BorderedBackdropBorder.blp"),
+        "九宫边贴图 {edge:?}"
+    );
+    assert_eq!(
+        prop_f32(face, "BackdropCornerSize"),
+        Some(0.016),
+        "角尺寸（边厚，E-0223 勘误增补）"
+    );
+    assert_eq!(
+        prop_f32(face, "BackdropBackgroundSize"),
+        Some(0.032),
+        "背景平铺 UV 基准（E-0223 勘误增补）"
+    );
+    let insets = face
+        .properties
+        .iter()
+        .rev()
+        .find(|p| p.name == "BackdropBackgroundInsets")
+        .expect("BackdropBackgroundInsets");
+    assert_eq!(insets.values.len(), 4);
+    for v in &insets.values {
+        match v {
+            war3::fdf::Value::Num(s) => {
+                assert_eq!(s.parse::<f32>().ok(), Some(0.004), "内缩 0.004x4")
+            }
+            _ => panic!("Insets 值形"),
+        }
+    }
+    assert!(
+        face.properties
+            .iter()
+            .any(|p| p.name == "BackdropTileBackground"),
+        "背景平铺旗"
+    );
+    let flags = prop_str(face, "BackdropCornerFlags").expect("CornerFlags");
+    assert_eq!(flags, "UL|UR|BL|BR|T|L|B|R", "八向角旗全启用");
+
+    // MENU 实例节点：ControlBackdrop＝面帧名；自身无 BackdropBackground
+    // （旧错读回归钉——从 MENU 节点直读恒缺席）。
+    let menu = tree
+        .nodes()
+        .iter()
+        .find(|n| n.name.as_deref() == Some("ResolutionPopupMenuMenu"))
+        .expect("ResolutionPopupMenuMenu");
+    assert_eq!(
+        prop_str(menu, "ControlBackdrop").as_deref(),
+        Some(face_name),
+        "ControlBackdrop 指向背板面帧（E-0315 事实④）"
+    );
+    assert!(
+        prop_str(menu, "BackdropBackground").is_none(),
+        "MENU 节点无 BackdropBackground（旧读法恒缺席＝实心深色错面根因）"
+    );
+
+    // 展开 ResolutionMenu → 叠层携带背板面帧名。
+    let res_fid = arena.find_child("ResolutionMenu").unwrap();
+    {
+        let (_, _, _, pm) = ow.popups.get_mut(&res_fid).expect("popup state");
+        assert!(!pm.items.is_empty(), "分辨率菜单已装填（headless fixture）");
+        pm.open_menu(0.1775);
+    }
+    ow.open_popup = Some(res_fid);
+    let ov = ow.build_render_overlay(&arena, &tree, root, host_rect(), UI_SCALE);
+    let popup = ov.open_popup.as_ref().expect("展开叠层在场");
+    assert_eq!(
+        popup.backdrop_frame.as_deref(),
+        Some(face_name),
+        "叠层携带 ControlBackdrop 面帧名"
+    );
+    let menu_px = popup.menu_px;
+
+    // 走查发射：背景片（四向内缩 4px＋平铺 UV）＋边框九宫 8 片；旧实心深色
+    // 整贴面废止。
+    let dl = walk_screen_with_widgets(
+        &arena,
+        &tree,
+        root,
+        host_rect(),
+        UI_SCALE,
+        |n| backdrop_background(n).map(str::to_owned),
+        &[],
+        None,
+        Some(&ov),
+    );
+    let idx_of = |suffix: &str| -> Vec<u32> {
+        dl.textures
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.ends_with(suffix))
+            .map(|(i, _)| i as u32)
+            .collect()
+    };
+    let bg_idxs = idx_of("GlueScreen-Button1-BackdropBackground.blp");
+    let edge_idxs = idx_of("GlueScreen-Button1-BorderedBackdropBorder.blp");
+    assert!(!bg_idxs.is_empty(), "背景贴图入清单");
+    assert!(!edge_idxs.is_empty(), "边贴图入清单");
+    // 背景片按几何归属：同一背景贴图也挂在可见下拉按钮的 StandardButtonBackdrop
+    // 绑定面上（语料同 BackdropBackground，仅边文件不同；菜单矩形与按钮背板盒
+    // 重叠）——菜单背板的背景片＝帧矩形四向内缩 0.004 的唯一一片。
+    let inset = |v: f32| v * UI_SCALE;
+    let approx = |x: f32, y: f32| (x - y).abs() < 1e-3;
+    let want = [
+        menu_px[0] + inset(0.004),
+        menu_px[1] + inset(0.004),
+        menu_px[2] - inset(0.004),
+        menu_px[3] - inset(0.004),
+    ];
+    let bg_quads: Vec<_> = dl
+        .quads
+        .iter()
+        .filter(|q| {
+            bg_idxs.contains(&q.texture)
+                && approx(q.dst[0], want[0])
+                && approx(q.dst[1], want[1])
+                && approx(q.dst[2], want[2])
+                && approx(q.dst[3], want[3])
+        })
+        .collect();
+    assert_eq!(
+        bg_quads.len(),
+        1,
+        "菜单矩形四向内缩 0.004 的背景片恰 1（E-0223 Insets 面）"
+    );
+    let b = bg_quads[0];
+    assert!(
+        b.uv[2] > 1.0 && b.uv[3] > 1.0,
+        "背景 UV＝平铺倍数（{:.2}x{:.2}，Tile 模）",
+        b.uv[2],
+        b.uv[3]
+    );
+    let edge_quads = dl
+        .quads
+        .iter()
+        .filter(|q| edge_idxs.contains(&q.texture))
+        .filter(|q| {
+            q.dst[0] >= menu_px[0] - 1.0
+                && q.dst[1] >= menu_px[1] - 1.0
+                && q.dst[2] <= menu_px[2] + 1.0
+                && q.dst[3] <= menu_px[3] + 1.0
+        })
+        .count();
+    assert_eq!(
+        edge_quads, 8,
+        "菜单矩形内边框九宫八片全启用（CornerFlags 八向）"
+    );
+    let solid_white_idx = dl
+        .textures
+        .iter()
+        .position(|t| t == SOLID_WHITE_TEX_KEY)
+        .map_or(u32::MAX, |i| i as u32);
+    let solid = dl
+        .quads
+        .iter()
+        .any(|q| q.texture == solid_white_idx && q.dst == menu_px);
+    assert!(!solid, "旧「无面实心深色整贴」工程承载废止");
+}

@@ -627,18 +627,23 @@ impl OptionsWidgetsState {
                             [x0 + border_px_x, iy0, x0 + mw - border_px_x, iy0 + ih_px]
                         })
                         .collect();
-                    let (backdrop_tex, edge_tex, corner_px) = node_by_name
+                    // 展开菜单背板面＝CMenu 节点 `ControlBackdrop` 指向的**子
+                    // BACKDROP 帧名**（E-0315 事实④ 模板链：
+                    // `StandardPopupMenuMenuTemplate.ControlBackdrop`＝
+                    // `StandardPopupMenuMenuBackdropTemplate` INHERITS
+                    // `StandardBorderedButtonBackdropTemplate`——平铺背景
+                    // `GlueScreen-Button1-BackdropBackground.blp`＋八向角旗
+                    // `CornerSize 0.016`/`BackgroundSize 0.032`/`Insets 0.004×4`＋
+                    // `EdgeFile` 九宫边；E-0223②③④ 九宫发射定谳，走查侧
+                    // `emit_backdrop` 单源消费）。旧「从 MENU 节点直读
+                    // `Backdrop*`」＝属性在 ControlBackdrop 子帧上恒缺席 ⇒
+                    // 实心深色错面（2026-12-11 用户报障对版窗废止）。
+                    let backdrop_frame = node_by_name
                         .get(pname.as_str())
                         .and_then(|n| popup_menu_frame_name(n))
                         .and_then(|mn| node_by_name.get(mn))
-                        .map(|mn| {
-                            let bg = node_str_prop(mn, "BackdropBackground").map(str::to_string);
-                            let ed = node_str_prop(mn, "BackdropEdgeFile").map(str::to_string);
-                            let cs = node_f32_prop(mn, "BackdropCornerSize").unwrap_or(0.012)
-                                * ui_scale.x;
-                            (bg, ed, cs)
-                        })
-                        .unwrap_or((None, None, 10.0));
+                        .and_then(|menu_node| node_str_prop(menu_node, "ControlBackdrop"))
+                        .map(str::to_string);
                     self.last_open_popup_rect = Some((menu_px, item_px.clone()));
                     // C11 改接（2026-12-06 M-TEXT-3；被改旧行为注记）：悬停 quad
                     // 色通道＝高亮子件活动色——悬停 `[+0x240]`／非悬停 `[+0x244]`
@@ -661,9 +666,7 @@ impl OptionsWidgetsState {
                         menu_px,
                         item_px,
                         hover_index: pm.hover_index,
-                        backdrop_tex,
-                        edge_tex,
-                        corner_px,
+                        backdrop_frame,
                         highlight_child_color,
                         texts: pm.items.clone(),
                         item_font_height: pm.item_font_height,
