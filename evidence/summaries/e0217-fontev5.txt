@@ -1,0 +1,288 @@
+[PASS] Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+### 面① FUN_6f0d8090 cell 分配全算法（沿留①销案）
+[PASS] FUN_6f0d8090 体界 [0x6f0d8090, 0x6f0d832c) len=668
+[PASS] W = [arg1+0x30]（记录宽，斜体+2 源） @0x6f0d809d = 8b7f30
+[PASS] 入口守门 cmp [mgr], W（mgr+0=剩余宽） @0x6f0d80a3 = 393e
+[PASS] jae（剩余宽 ≥ W 才续） @0x6f0d80a5 = 730a
+[PASS] X = [mgr+0xc]（当前插入锚 cell） @0x6f0d80b2 = 8b5e0c
+[PASS] X ≤ 0 → 0x6f0d8285 空表首 cell 路 @0x6f0d80b7 = 0f8ec8010000
+[PASS] call 0x6f0d9040（X 左侧间隙） @0x6f0d80c7 = e8740f0000
+[PASS] [mgr] = eax（重算剩余宽） @0x6f0d80cc = 8906
+[PASS] 9040 < W → 0x6f0d81c0 双分配路 @0x6f0d80d0 = 0f82ea000000
+[PASS] 主路 Storm alloc 0x40（GxuFontUtil.cpp@0x880） @0x6f0d80e4 = e83f850400
+[PASS] cell ctor 0x6f0d4500 @0x6f0d80ef = e80cc4ffff
+[PASS] 主路插入 [newcell+0] = X.f0（f0=next） @0x6f0d8144 = 890f
+[PASS] X.f0.f4 = newcell（f4=prev） @0x6f0d814f = 894104
+[PASS] X.f0 槽 = newcell（X 与 X.f0 之间插头） @0x6f0d8152 = 893c1a
+[PASS] cell+0x38 = X.f34−1（x右=锚左沿−1） @0x6f0d815e = 894338
+[PASS] cell+0x34 = X.f34−W（x左＝锚左沿左移 W＝左向填） @0x6f0d8165 = 894334
+[PASS] cell+0x3c = [arg1]＝记录指针 @0x6f0d816b = 89433c
+[PASS] call 0x6f0d9060（UV 象限） @0x6f0d816e = e8ed0e0000
+[PASS] cell+0x28 = 1（就绪旗标） @0x6f0d8173 = c7432801000000
+[PASS] 尾段 mgr+0 = 9040([mgr+0xc]) @0x6f0d8181 = e8ba0e0000
+[PASS] 尾段 max 环 call 0x6f0d9020 @0x6f0d8195 = e8860e0000
+[PASS] 尾段链步进 next = [mgr4+cur+4]（prev 向） @0x6f0d81ae = 8b7804
+[PASS] 双分配路空锚 = mgr+8（嵌入哨兵） @0x6f0d81cd = 8d7804
+[PASS] 双分配路步进 = [X+4]（pair-0 prev） @0x6f0d81d0 = 8b7f04
+[PASS] 双分配路 call 0x6f0d9020（链隙） @0x6f0d81dc = e83f0e0000
+[PASS] 双分配路扩展 alloc 行号 0x8a5 @0x6f0d81f6 = 68a5080000
+[PASS] 双分配路 dc880(ecx=mgr+4)（{基,头} 双字容器） @0x6f0d8222 = 8d4e04
+[PASS] call 0x6f0dc880（扩展 cell 插入，mode 1＝锚后） @0x6f0d8225 = e856460000
+[PASS] 扩展 cell+0x34 = X.f38+1（右扩 x左） @0x6f0d8235 = 894734
+[PASS] 扩展 cell+0x38 = X.f38+W（右扩 x右＝跨度 [X.f38+1, X.f38+W]） @0x6f0d823f = 894738
+[PASS] 扩展 cell call 9060 @0x6f0d8248 = e8130e0000
+[PASS] [ebp-0xc]=1（扩展完成旗，仅扩一次） @0x6f0d8254 = c745f401000000
+[PASS] 空表路 Storm alloc 行号 0x86e @0x6f0d8287 = 686e080000
+[PASS] 空表路 [newcell+0] = [mgr+8]（头插） @0x6f0d82ec = 890a
+[PASS] 空表路 [newcell+4] = 旧头.f4 @0x6f0d82f4 = 894204
+[PASS] 空表路 旧头.f4 = newcell @0x6f0d82fa = 897904
+[PASS] [mgr+8] = newcell（头锚换新） @0x6f0d82ff = 895608
+[PASS] 空表路 mgr[0] −= W（剩余宽扣减） @0x6f0d8302 = 2906
+[PASS] 空表路 cell+0x38 = W−1 @0x6f0d8305 = 894738
+[PASS] 空表路 cell+0x34 = 0（首 cell 跨度 [0, W−1]） @0x6f0d830b = c7473400000000
+[PASS] 空表路 call 9060 @0x6f0d8315 = e8460d0000
+[PASS] 空表路 cell+0x28 = 1 @0x6f0d831b = c7472801000000
+[PASS] cell ctor 0x6f0d4500 体界 len=101
+[PASS] ctor cell+0x2c = −1 @0x6f0d4541 = c7412cffffffff
+[PASS] ctor cell+0x30 = −1（槽号初值，d6820/dd110 复写） @0x6f0d4548 = c74130ffffffff
+[PASS] ctor cell+0x34 = −1 @0x6f0d454f = c74134ffffffff
+[PASS] ctor cell+0x38 = 0 @0x6f0d4556 = c7413800000000
+[PASS] ctor cell+0x3c = 0 @0x6f0d455d = c7413c00000000
+[PASS] d6820 font = [this+0xc] @0x6f0d6837 = 8b430c
+[PASS] d6820 mgr 数组基 = [this+0x1c] @0x6f0d683a = 8b4b1c
+[PASS] d6820 push [font+0x1b0]（8090 arg3＝行宽） @0x6f0d683f = ffb0b0010000
+[PASS] d6820 → 8090（arg2=esi=mgr 序） @0x6f0d6849 = e842180000
+[PASS] d6820 mgr 步进 0x10 @0x6f0d6853 = 83c710
+[PASS] d6820 成功写 cell+0x30 = mgr 序号 @0x6f0d686d = 897030
+① 定谳：mgr={+0 剩余宽,+4 链基,+8 头锚,+0xc 当前插入锚}；cell 三路跨度＝左向 [X.f34−W,X.f34−1]／
+     右扩 [X.f38+1,X.f38+W]／首 [0,W−1]；slot(0x20)={+0 旗,+0xc font,+0x10 槽号,+0x18 mgr 数,+0x1c mgr 数组}
+
+### 面①附 d9060 UV 象限全式
+[PASS] edx = arg1×arg2（积） @0x6f0d90cd = 0fafd1
+[PASS] eax = 积 + arg2 ＝ (arg1+1)·arg2（V 底＝积+a2 的 lea 形） @0x6f0d9100 = 8d040a
+[PASS] W = [record+0x30]（u 跨宽源） @0x6f0d90d9 = 8b4330
+[PASS] k = [0x6f95be14] = 1/256（f32 0x3b800000） @0x6f0d90dc = f30f100d14be956f
+[PASS] [0x6f95be14] 位形 = 0x3b800000 (0.00390625=1/256)
+[PASS] [0x6fb665a4] 位形 = 0x3b000000 (0.001953125=1/512)
+[PASS] 惰性初始化门 cmp [0x6fbbd3a0], 0 @0x6f0d9066 = 833da0d3bb6f00
+[PASS] init 路 call 0x6f0e2da0（设备带落点面） @0x6f0d9082 = e8199d0000
+[PASS] 缓存 [0x6fbbd39c] = e2da0 面 dword[1] @0x6f0d90a8 = 89359cd3bb6f
+[PASS] esi==0 → Q1 += 1/512 @0x6f0d913a = f30f581da465b66f
+[PASS] esi==0 → Q3 −= 1/512 @0x6f0d9142 = f30f5c15a465b66f
+[PASS] movdqu [record+0x48] ← Q0..Q3（16B 四 f32） @0x6f0d9163 = f30f7f4348
+[PASS] record+0x58 = 1（纹理就绪） @0x6f0d916e = c7405801000000
+[PASS] 9060 emu 向量 (a1=2,a2=32,x左=10,W=20,esi==0) Q 位形 = [0x3e800000, 0x3d280000, 0x3ec00000, 0x3dec0000]
+①附 定谳：Q={a1·a2, x左, (a1+1)·a2, W+x左}×(1/256)，esi==0 时 Q1/Q3 ±1/512；V 跨=[mgr·行宽,(mgr+1)·行宽]，
+     U 跨=[x左,W+x左]——行宽 arg2=[font+0x1b0]，256=图集宽（da7b0 行数=0x100/[font+0x1b0] 互证）
+
+### 面② FUN_6f0dd460 行记录体布局（沿留②销案）
+[PASS] FUN_6f0dd460 体界 [0x6f0dd460, 0x6f0dd4e4) len=132
+[PASS] 池空闲块头 esi = [0x6fb66588] @0x6f0dd461 = 8b358865b66f
+[PASS] esi ≤ 0（编码空锚）→ Storm alloc 路 @0x6f0dd469 = 7e33
+[PASS] [esi]==0 → 原样返回（快路守卫） @0x6f0dd46f = 7429
+[PASS] detach 惯用语 [计算址] = next @0x6f0dd483 = 8911
+[PASS] next.f4 = 本节点.f4 @0x6f0dd48a = 894a04
+[PASS] 本节点.f0 = 0 @0x6f0dd48d = c70600000000
+[PASS] 本节点.f4 = 0 @0x6f0dd493 = c7460400000000
+[PASS] Storm alloc 0x18（行记录体大小） @0x6f0dd4aa = 6a18
+[PASS] 行号 0x9f7 (=2551) @0x6f0dd4a0 = 68f7090000
+[PASS] tag = 0x6f95d6c4 @0x6f0dd4a5 = 68c4d6956f
+[PASS] 0x6f95d6c4 串 = 'GxuFontUtil.cpp'
+[PASS] call 0x6f120628（Storm 池分配） @0x6f0dd4ac = e877310400
+[PASS] 零初值 dword[0]（记录＝0x18B 六 dword 全零） @0x6f0dd4b5 = c70000000000
+[PASS] 零初值 dword[1]（记录＝0x18B 六 dword 全零） @0x6f0dd4bb = c7400400000000
+[PASS] 零初值 dword[2]（记录＝0x18B 六 dword 全零） @0x6f0dd4c2 = c7400800000000
+[PASS] 零初值 dword[3]（记录＝0x18B 六 dword 全零） @0x6f0dd4c9 = c7400c00000000
+[PASS] 零初值 dword[4]（记录＝0x18B 六 dword 全零） @0x6f0dd4d0 = c7401000000000
+[PASS] 零初值 dword[5]（记录＝0x18B 六 dword 全零） @0x6f0dd4d7 = c7401400000000
+[PASS] CRT 初始化器 eax = 0x6fb66584（池锚） @0x6f0031c0 = b88465b66f
+[PASS] not eax＝空态编码 ~锚 @0x6f0031c5 = f7d0
+[PASS] [0x6fb66588] = ~0x6fb66584（唯一 .text 写站；运行期头更新在 Storm 侧） @0x6f0031cc = a38865b66f
+[PASS] 同族对照 d94f0(CGxString) 头 = [0x6fb66594]（同一 Storm 池惯用语族） @0x6f0d94f1 = 8b359465b66f
+[PASS] FUN_6f0dd4f0 体界 len=77
+[PASS] count = [容器+8]＝ctx+0x50 @0x6f0dd4f1 = 8b7108
+[PASS] 粒度 = [容器+0x10]＝ctx+0x58 @0x6f0dd4fd = 8b4f0c
+[PASS] 粒度取整 div @0x6f0dd512 = f7f1
+[PASS] 基址 = [容器+0xc]＝ctx+0x54 @0x6f0dd527 = 8b4708
+[PASS] 槽 = 基 + count×4（指针数组，步长 4） @0x6f0dd52a = 8d3488
+[PASS] count++ 增量站 [edi+4] @0x6f0dd530 = 894704
+[PASS] call 0x6f0dd460（行记录获取） @0x6f0dd533 = e828ffffff
+[PASS] [槽] = 记录指针 @0x6f0dd539 = 8906
+[PASS] da870 edi = dd4f0 返回＝行记录 @0x6f0da8b9 = 8bf8
+[PASS] da870 call 0x6f0df830(record, d96a0(font))（记录容器初始化） @0x6f0da8c6 = e8654f0000
+[PASS] da870 读记录+0x10（base） @0x6f0da8d8 = 8b5f10
+[PASS] da870 读记录+0xc（count） @0x6f0da8e0 = 39570c
+[PASS] da870 [元素数组槽] = [ctx+0x2c]（用户指针登记） @0x6f0da96f = 8901
+② 定谳：行记录＝0x18B 六 dword 零初值；获取＝Storm 池快路（[0x6fb66588] 空态=~0x6fb66584 编码锚，
+     detach 惯用语与 CGxString d94f0 同族）或 Storm alloc 0x18；记录兼行容器 {+0xc count, +0x10 base}
+     （da870 消费站＋df830 初始化）；dd4f0 压指针入 ctx+0x48 容器（步长 4、粒度取整增长）
+
+### 面③ FUN_6f0e2a50 双出参语义全式（沿留③销案）
+[PASS] FUN_6f0e2a50 体界 [0x6f0e2a50, 0x6f0e2aba) len=106
+[PASS] 早退守卫 cmp rows_shown, H @0x6f0e2a62 = 3bde
+[PASS] jbe（rows>H 走零返回） @0x6f0e2a64 = 7604
+[PASS] slot = [font+0x54] @0x6f0e2a6a = 8b4154
+[PASS] t = [slot+0x68]＝bitmap_top @0x6f0e2a70 = 8b4868
+[PASS] t ≤ asc → 常规支（A=asc−t） @0x6f0e2a75 = 7e08
+[PASS] 上溢支 edi = t−asc（B） @0x6f0e2a7b = 2bfa
+[PASS] 常规支 eax = asc−t（A） @0x6f0e2a81 = 2bc1
+[PASS] sbb（ecx=−(A>0)） @0x6f0e2a89 = 1bc9
+[PASS] and → ecx = max(A,0) @0x6f0e2a8d = 23c8
+[PASS] rem = H−rows_shown @0x6f0e2a8b = 2bd3
+[PASS] rem ≥ A → 常规存；else 下钳 @0x6f0e2a94 = 7314
+[PASS] 下钳 *outB = rem−A（=(H−A)−rows_shown） @0x6f0e2a9a = 8930
+[PASS] 下钳 *outA = rem @0x6f0e2aa2 = 8910
+[PASS] 常规 *outB = B @0x6f0e2aaa = 8938
+[PASS] 常规 *outA = A @0x6f0e2ab2 = 8908
+[PASS] ret 0x10（arg1=outA, edx=outB 寄存器参） @0x6f0e2ab7 = c21000
+③ 全式（含早退守卫，e0150 勘误三支补第四支）：rows>H → (A,B)=(0,0)；t>asc → (0,t−asc)；
+     t≤asc → rem=H−rows ≥ A ? (asc−t, 0) : (rem, rem−A)；不变量 A−B=asc−bitmap_top（早退支破坏）
+[PASS] a50 emu (H=64,asc=50,rows=20,t=10) = ((40, 0),)
+[PASS] a50 emu (H=64,asc=50,rows=20,t=60) = ((0, 10),)
+[PASS] a50 emu (H=50,asc=50,rows=30,t=10) = ((20, -20),)
+[PASS] a50 emu (H=50,asc=40,rows=100,t=10) = ((0, 0),)
+[PASS] a50 emu (H=20,asc=10,rows=8,t=-5) = ((12, -3),)
+[PASS] a50 不变量 A−B=asc−t 三向量成立（早退支 (0,0) 破坏不变量）
+[PASS] e2b10 H = arg2（→[ebp-0xc]，9360 侧源=[font+0xa4] 派生面） @0x6f0e2b1e = 8955f4
+[PASS] rows_shown = min(H, bitmap.rows)（cmovb） @0x6f0e2b87 = 0f42d1
+[PASS] 9360 push [font+0x1b4]（ascender 整域，e2b10 arg2 源） @0x6f0d93c6 = ffb7b4010000
+[PASS] a50 门① test rows_shown @0x6f0e2c58 = 85d2
+[PASS] a50 门② test ebx @0x6f0e2c5c = 85db
+[PASS] a50 门③ test ecx @0x6f0e2c60 = 85c9
+[PASS] a50 门④ cmp [ebp-8], 0（≠0 跳过） @0x6f0e2c64 = 3945f8
+[PASS] outB = &[ebp+0x10]（edx 寄存器参） @0x6f0e2c75 = 8d5510
+[PASS] outA = &[ebp+8] @0x6f0e2c70 = 8d4508
+[PASS] e2b10 → a50 @0x6f0e2c7a = e8d1fdffff
+[PASS] out+0x1c = B（跳过路 eax=0） @0x6f0e2c82 = 89471c
+[PASS] out+0x20 = A @0x6f0e2c88 = 894720
+[PASS] rec+0x40 = out+0x1c = B @0x6f0d944d = 894640
+[PASS] rec+0x44 = out+0x20 = A @0x6f0d945d = 894644
+③ 接线：e2b10 四门（rows_shown/ebx/ecx≠0 且 [ebp-8]==0）→out+0x1c=B→rec+0x40、out+0x20=A→rec+0x44；
+     H=e2b10 arg2、asc=[font+0x1b4]、rows_shown=min(H,rows)（cmovb@2b87）
+
+### 面④ FUN_6f0d9020/9040 计数读面（沿留④销案＋前提勘误）
+[PASS] FUN_6f0d9020 体界 len=24
+[PASS] 9020 n = [cell+0x1c]（链对三 prev） @0x6f0d9020 = 8b411c
+[PASS] n ≤ 0 → 缺省支 @0x6f0d9025 = 7e08
+[PASS] [n].f34 @0x6f0d9027 = 8b4034
+[PASS] − [cell+0x38] @0x6f0d902a = 2b4138
+[PASS] −1 @0x6f0d902d = 48
+[PASS] 缺省 eax = 0xff（255＝行宽−1） @0x6f0d902f = b8ff000000
+[PASS] 0xff − f38 @0x6f0d9034 = 2b4138
+[PASS] FUN_6f0d9040 体界 len=20
+[PASS] 9040 P = [cell+0x18]（链对二 next） @0x6f0d9040 = 8b4118
+[PASS] Q = [P] @0x6f0d9043 = 8b00
+[PASS] edx = [Q+4] @0x6f0d9045 = 8b5004
+[PASS] eax = cell.f34 @0x6f0d9048 = 8b4134
+[PASS] edx ≤ 0 → 返回 f34 原值 @0x6f0d904d = 7e04
+[PASS] − [edx].f38 @0x6f0d904f = 2b4238
+[PASS] FUN_6f0d9020 E8 caller 全谱 = ['0x6f0d8195', '0x6f0d81dc', '0x6f0d8ad2', '0x6f0d8d52']
+[PASS] FUN_6f0d9040 E8 caller 全谱 = ['0x6f0d80c7', '0x6f0d8181', '0x6f0d8c1d', '0x6f0d8d3a']
+[PASS] d8a80 detach 对四 [+0x20,+0x24] @0x6f0d8afe = 8b4b24
+[PASS] d8a80 detach 对三 [+0x18,+0x1c] @0x6f0d8b2a = 8b7318
+[PASS] d8a80 detach 对二 [+0xc,+0x10] @0x6f0d8b5d = 8b730c
+[PASS] d8a80 detach 对一 [+4,+8] @0x6f0d8b90 = 8b7304
+[PASS] da7b0 mgr 初值 [mgr] = 0x100（行宽 256） @0x6f0da7e6 = c74401f000010000
+④ 定谳：9020/9040 this＝cell（0x40B 节点）非 font——FONT-EV4「[font+0x18] 链」前提勘误；
+     9020＝[cell+0x1c]>0 ? [f1c].f34−f38−1 : 0xff−f38；9040＝[[cell+0x18]][+4]>0 ? f34−[edx].f38−1 : f34；
+     0xff−f38 与 mgr 初值 0x100、UV 比例 1/256 三锚互证＝行宽 256；caller 全谱＝8090×2+d8a80×2
+
+### 面⑤ 8090 带内槽池驱逐全序（沿留⑤销案）
+[PASS] victim 选 eax = [font+0x98]（LRU 哨兵锚） @0x6f0dd2c4 = 8b8398000000
+[PASS] eax = [eax]（头.f0） @0x6f0dd2ca = 8b00
+[PASS] ecx = [eax+4]（victim＝头.f0.f4＝最老 cell 环形验证读） @0x6f0dd2cc = 8b4804
+[PASS] ≤0 跳过（空池守卫） @0x6f0dd2d1 = 7e6a
+[PASS] victim 槽号 = [victim+0x2c] @0x6f0dd2d3 = 8b412c
+[PASS] slot 容器基 = font+0x1c8 @0x6f0dd2d6 = 8d93c8010000
+[PASS] 槽号 ×0x20（槽步长 0x20） @0x6f0dd2df = c1e005
+[PASS] mgr 序 = [victim+0x30] @0x6f0dd2e7 = 8b4130
+[PASS] mgr 序 ×0x10（mgr 步长 0x10） @0x6f0dd2f2 = c1e604
+[PASS] mgr = [slot+0x1c] + 序×0x10 @0x6f0dd2f5 = 03721c
+[PASS] ① call 0x6f0d8a80(mgr, &victim)（摘挂+级联释放） @0x6f0dd2fe = e87db7ffff
+[PASS] ② push victim 槽号 @0x6f0dd303 = ff75f8
+[PASS] ② call 0x6f0ded50(font, 槽号)（失效标记遍历） @0x6f0dd308 = e8431a0000
+[PASS] ③ push [font+0x1b0]（行宽） @0x6f0dd30d = ffb3b0010000
+[PASS] ③ push 记录 @0x6f0dd319 = 57
+[PASS] ③ call 0x6f0d8090(mgr, 记录, mgr 序, 行宽)（换新 cell） @0x6f0dd31a = e871adffff
+[PASS] 新 cell+0x2c = victim 槽号（继承） @0x6f0dd32c = 89462c
+[PASS] 新 cell+0x30 = mgr 序（继承） @0x6f0dd332 = 895e30
+[PASS] slot.f0 = 1（可用旗） @0x6f0dd335 = c70001000000
+[PASS] 8 槽步进 ×0x20 @0x6f0dd2b6 = 83c020
+[PASS] 槽上界 8 @0x6f0dd2bc = 83fb08
+[PASS] FUN_6f0d8a80 体界 [0x6f0d8a80, 0x6f0d8d7b) len=763
+[PASS] 记录 = [victim+0x3c] @0x6f0d8a90 = 8b423c
+[PASS] W = [record+0x30]（驱逐宽度目标） @0x6f0d8a93 = 8b7030
+[PASS] 相一段① call 9020（邻隙） @0x6f0d8ad2 = e849050000
+[PASS] 累计 += 9020+1 @0x6f0d8ae2 = 8d5001
+[PASS] 下 victim = [cur+0x1c]（链对三 prev＝级联链） @0x6f0d8ae5 = 8b461c
+[PASS] cmovle 下 victim = 0 @0x6f0d8af4 = 0f4ec1
+[PASS] Storm free 0x6f1205ce（TD 0x6fb7df74） @0x6f0d8bcd = e8fc790400
+[PASS] 相二段 [mgr+8].f0.f4（头链） @0x6f0d8bf0 = 8b4708
+[PASS] 相二段 call 9040 @0x6f0d8c1d = e81e040000
+[PASS] 尾段 mgr+0 = 9040([mgr+0xc]) @0x6f0d8d3a = e801030000
+[PASS] 尾段 max 环 call 9020 @0x6f0d8d52 = e8c9020000
+[PASS] FUN_6f0ded50 体界 [0x6f0ded50, 0x6f0ded86) len=54
+[PASS] ded50 链头 = [font+0x10]（id） @0x6f0ded57 = 8b7710
+[PASS] 逐节点 call 0x6f0e0ac0(node, 槽号) @0x6f0ded65 = e8561d0000
+[PASS] 链基 = [font+0x8]（base+id 编码） @0x6f0ded6e = 8b4708
+[PASS] next = [节点+4] @0x6f0ded78 = 8b7004
+[PASS] FUN_6f0e0ac0 体界 len=34
+[PASS] eax = 1 << 槽号 @0x6f0e0acd = d3e0
+[PASS] test [node+0x7c], 位 @0x6f0e0acf = 85427c
+[PASS] 命中 → [node+0x80] = 1（失效标记） @0x6f0e0ad4 = c7828000000001000000
+⑤ 定谳（dd110 站序）：victim＝[[font+0x98].f0].f4（环形哨兵 LRU 最老 cell）→d8a80(mgr,&victim)
+     （记录宽 W=[record+0x30]，宽度累计≥W 级联释放、四链对 detach、Storm free TD 0x6fb7df74，
+     尾段 mgr+0 重算）→ded50(font,槽号)（[font+0x8] 基/[font+0x10] 头 id 链遍历，e0ac0 位测标记）
+     →8090(mgr,记录,mgr序,行宽)；新 cell 继承 +0x2c 槽号/+0x30 mgr 序，slot.f0=1。
+     附 cache#3 链定谳＝da3b0 桶初始化 {f0=4, f4=&self, f8=~&self}：头=[slot+8]、键=node+0（char）、
+     next=[node+8]、空态=~锚 负值终止（dd110 walk@dd142/148＋dbb90 插入@dbc0b-19＋ce30 walk 对合）
+[PASS] da3b0 cache#3 mask 初值 = 3（4 桶） @0x6f0da3c1 = c7462403000000
+[PASS] 桶槽 f0 = 4 @0x6f0da3e5 = c70604000000
+[PASS] 桶槽 f4 = &self（自锚） @0x6f0da3eb = 8900
+[PASS] not eax @0x6f0da3ed = f7d0
+[PASS] 桶槽 f8 = ~&self（负值＝空态） @0x6f0da3ef = 894608
+[PASS] dd110 桶链头 = [slot+8] @0x6f0dd137 = 8b548808
+[PASS] 键比较 cmp [node+0], char @0x6f0dd142 = 391a
+[PASS] next = [slot.f0 + node + 4]＝[node+8] @0x6f0dd148 = 8b541004
+[PASS] dbb90 头 = [slot+4] @0x6f0dbc0b = 8b4b04
+[PASS] dbb90 [node+0] = 旧头 @0x6f0dbc0e = 890a
+[PASS] dbb90 旧头.f4 = node（id） @0x6f0dbc16 = 897904
+[PASS] dbb90 [slot+4] = node（已解析址） @0x6f0dbc19 = 895304
+[PASS] dbb90 容器头 = [ctr+8] @0x6f0dbc59 = 8b4e08
+[PASS] dbb90 [ctr+8] = base+node @0x6f0dbc68 = 895608
+[PASS] dc880 基 = [ctr+0]（base+id 编码正身） @0x6f0dc88f = 8b17
+[PASS] dc880 节点址 = 基 + id @0x6f0dc891 = 03d3
+[PASS] FUN_6f0dc880 体界 len=170
+[PASS] LRU 尾插 [cell_lru] = &font+0x98（环形哨兵） @0x6f0dd3f8 = 890b
+[PASS] LRU 尾插 [font+0x98].f4 = 新 cell @0x6f0dd42f = 897204
+     TSExplicitList＝base+id 编码定谳（[ctr+0]=基、存值=id、dc880 惯用语正身）；LRU＝环形哨兵尾插。
+
+### 面⑥ slot+0x20 究属 horiBearingX 或 horiBearingY（沿留⑥销案＝horiBearingX）
+[PASS] FT 位图路装载核宿主 = 0x6f7d5270（尾段站族见下）
+[PASS] ecx = movsx 字节[ebp-0xaa]（horiBearingX 源） @0x6f7d532e = 0fbe8d56ffffff
+[PASS] edx = movsx 字节[ebp-0xa9]（horiBearingY 源） @0x6f7d5335 = 0fbe9557ffffff
+[PASS] esi = movsx 字节[ebp-0xa7]（vertBearingX 源） @0x6f7d5353 = 0fbeb559ffffff
+[PASS] [ebp-0xa4] = movsx 字节[ebp-0xa6]（vertBearingY 源） @0x6f7d5385 = 0fbe855affffff
+[PASS] shl 6（字单位→26.6）@宽前 @0x6f7d5346 = c1e006
+[PASS] [slot+0x18] = 宽<<6 @0x6f7d5349 = 894718
+[PASS] [slot+0x1c] = 高<<6 @0x6f7d535d = 89471c
+[PASS] [slot+0x20] ← ecx（horiBearingX） @0x6f7d5365 = 894720
+[PASS] [slot+0x24] ← edx（horiBearingY） @0x6f7d536d = 894724
+[PASS] [slot+0x28] = horiAdvance<<6 @0x6f7d537a = 894728
+[PASS] [slot+0x2c] ← esi<<6（vertBearingX） @0x6f7d5382 = 89472c
+[PASS] [slot+0x30] ← [ebp-0xa6]<<6（vertBearingY） @0x6f7d5395 = 894730
+[PASS] [slot+0x34] = vertAdvance<<6 @0x6f7d53a2 = 894734
+[PASS] format = 'bits'（0x62697473）@slot+0x48 @0x6f7d53a5 = c7474873746962
+[PASS] 布局旗 test bl, 0x10 @0x6f7d53ac = f6c310
+[PASS] 位置旗支 [slot+0x64] ← esi（vertBearingX 源） @0x6f7d53b7 = 897764
+[PASS] 位置旗支 [slot+0x68] ← [ebp-0xa4]（vertBearingY 源） @0x6f7d53ba = 894768
+[PASS] 位清支 [slot+0x64] ← ecx（≡[slot+0x20] 源） @0x6f7d53d2 = 894f64
+[PASS] 位清支 [slot+0x68] ← edx（≡[slot+0x24] 源） @0x6f7d53d7 = 895768
+⑥ 定谳：slot+0x20＝horiBearingX、slot+0x24＝horiBearingY。
+     铁证＝装载核尾段同源共写：位清支 bitmap_left(0x64)←ecx≡[slot+0x20] 源、bitmap_top(0x68)←edx
+     ≡[slot+0x24] 源（FT 公开语义 bitmap_top≡轴承 Y 圆整）；位置旗支改用 vert 源（esi/[ebp-0xa4]）；
+     metrics 八域写序 {宽,高,horiBX,horiBY,horiA,vertBX,vertBY,vertA}=0x18..0x34 字节完备；
+     format='bits'@0x48。殃及面＝rec+0x38=[slot+0x20]/64＝horiBearingX/64（e2b10 2c23/2c33 既有站）。
+
+### 校验计数
+断言 246 项：PASS 246 / FAIL 0
