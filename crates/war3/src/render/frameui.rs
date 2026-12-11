@@ -46,8 +46,14 @@
 //!   本刀只定接口+[`NoGlyphs`] 空实现）。
 //!
 //! **工程选型（原版未证处，不冒充原版行为，均登记 e0216.md 消费注记）**：
-//! 1. 守卫极性：`&3/&0x20` 任一位置位 → 跳过该帧整棵子树（构造零值=绘制，
-//!    与 cframe 构造清零面一致；位极性未在档）。
+//! 1. 守卫极性（**2026-12-11 定谳，MENU-FOCUS6-W R189**）：`&3/&0x20` 任一位置位
+//!    → 跳过该帧整棵子树。`&3` 两位语义＝E-0325 增补十一事实㊵ 定谳：位0＝
+//!    自隐藏位（slot52 隐 `or eax,1`／slot53 显 `and eax,~1`）、位1＝父隐藏
+//!    继承位（attach 规则 `child.bit1=((parent.&3!=0))*2`，另两写方＝显式 setter
+//!    `FUN_6f09d3a0`＋子链重写器 `FUN_6f099610`）⇒ `&3 != 0`＝本帧隐藏（自隐藏
+//!    ∨父隐藏继承），**与本层守卫现值等价＝零行为改动**（位级模型与逐位断言＝
+//!    [`visgate_e0325`]）；E-0059「位0 可见」极性勘正候选采纳（位0 置＝隐藏）。
+//!    `&0x20`（位5 已绘制）极性沿 E-0059 原档，本层照录不另释。构造零值＝绘制。
 //! 2. 槽47 内衬/裁剪：以矩形相交实现（帧边界∩当前裁剪），未证细节沿留。
 //! 3. c0..c3 → 像素轴：c1=左/c3=右、c2=上/c0=下（E-0143 推导符号
 //!    c3=c1+w、c2=c0+h ⇒ Y 向上），像素换算 `py = 宿主高 − c`（渲染轴
@@ -90,6 +96,7 @@ pub mod glyph_real_e0334b;
 pub mod listbox_highlight_e0334b;
 pub mod popup_items;
 pub mod text;
+pub mod visgate_e0325;
 pub mod widgets;
 
 pub use backend::*;
@@ -101,6 +108,7 @@ pub use glyph_real_e0334b::*;
 pub use listbox_highlight_e0334b::*;
 pub use popup_items::*;
 pub use text::*;
+pub use visgate_e0325::*;
 pub use widgets::*;
 
 // ─────────────────────────

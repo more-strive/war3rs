@@ -318,7 +318,10 @@ pub(crate) struct MenuRuntime {
     /// 高亮支）。
     pub pressed_frame: Option<(u8, crate::fdf::cframe::FrameId)>,
     /// 按钮焦点槽（E-0325 增补十事实㊳ 按钮焦点面承载域＝域A `+0x1d4` bit1
-    /// 承载；屏号＋帧名——环键＝声明边表裸名单源）。编辑框聚焦域仍由各编辑
+    /// 承载；**位名按增补十一事实㊷ 定谳精化**：bit1＝**激活·持焦显示位**
+    /// 〔slot43 接受路 `push 2` 置／slot44 `push 2` 清〕，bit0＝**焦点资格位**
+    /// 〔E-0074 三线，清＝禁用＝slot66 内态 `0x65`〕——两线并存，本槽只承载
+    /// 激活显示面；屏号＋帧名——环键＝声明边表裸名单源）。编辑框聚焦域仍由各编辑
     /// 框结构 `focused` 位承载（+0xb0 位域单源）；`current_focus_frame` 双域
     /// 解析＝全局单焦点槽 `DAT_6fbb9d98` 对合承载（同屏至多一承载位：移交面
     /// `defocus_all`＋接受面互斥清位）。可见效应＝槽66 纹理状态索引（0x64
@@ -1027,8 +1030,8 @@ impl MenuRuntime {
     }
 
     /// 全焦点承载清位（编辑框聚焦域＋按钮焦点槽；E-0061 `FUN_6f09cca0` 旧
-    /// `+0xb0` 失焦面＋增补十事实㊳ 槽44 `FUN_6f0befa0`＝清域A bit1＋同通知
-    /// 对合＝产品失焦面单点）。
+    /// `+0xb0` 失焦面＋增补十事实㊳ 槽44 `FUN_6f0befa0`＝清域A bit1（激活·持焦
+    /// 显示位，事实㊷ 位名定谳）＋同通知对合＝产品失焦面单点）。
     fn defocus_all(&mut self, cur: u8) {
         match cur {
             3 => {
@@ -1060,8 +1063,9 @@ impl MenuRuntime {
 
     /// 环目标接受（E-0325 增补十事实㊳ 槽43 试接接受对合）：编辑框目标＝聚焦
     /// 写（`set_focused(true)`＝域A|=2 编辑框承载）；按钮目标＝按钮焦点槽
-    /// [`Self::focus_frame`] 写入（域A|=2 承载；可见效应＝槽66 状态重选＝沿留3
-    /// 纹理槽位名不接线）。返回是否编辑框目标。屏 8 声明环无编辑框入边
+    /// [`Self::focus_frame`] 写入（域A bit1（激活·持焦显示位）|=2 承载；可见
+    /// 效应＝槽66 状态重选＝四态名集已定谳〔`tabnav::BUTTON_TEXTURE_STATE_NAMES`〕
+    /// 而纹理槽位名沿留⇒索引通道未建不接线）。返回是否编辑框目标。屏 8 声明环无编辑框入边
     /// （五帧开链）＝臂形完备性保留（语料钉，`menu_tabring_e0325`）。
     fn accept_ring_target(&mut self, cur: u8, target: &str) -> bool {
         match (cur, target) {

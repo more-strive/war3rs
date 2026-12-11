@@ -13,6 +13,11 @@
 //!   本实现输出）；纯核向量＝摘要 §B/§D 行机械摘取＋位形手算。
 //! - 零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 REA job；语料缺失
 //!   ＝skip-with-reason。
+//! - **R189（MENU-FOCUS6-W）勘正**：本套件 T4 外态向量 V1/V4 期望值随 E-0325
+//!   增补十一事实㊷ 定谳改写（`0x67` 恰为「bit2 置∧bit9 清」单象限；bit2 清⇒
+//!   `0x66`）——增补十事实㊳「bit2 置∨bit9 清→0x67」读法为勘正候选，产品核
+//!   `tabnav::button_state_index` 同刀勘正；新位级/名集/哨兵形断言归
+//!   `menu_focusvis_e0325`（R189 新套件）。
 
 use std::path::Path;
 
@@ -405,13 +410,17 @@ fn t3_walk_declared_ring_vectors() {
 
 #[test]
 fn t4_button_state_index_and_auto_unfocus_vectors() {
-    // 外态 D8：bit2 置∨bit9 清→0x67；bit2∧bit9→0x66。内态 D9：bit0 清→0x65；
-    // bit0∧bit1∧bit4∧域B bit0→0x64；余支未钉＝None。
-    // V1 焦点组合：a=0x17（bit0|1|2|4）b=0x201（bit9|bit0）＝(0x67, 0x64)。
+    // 外态（**MENU-FOCUS6-W R189 按 E-0325 增补十一事实㊷ 定谳勘正**）：`0x67`
+    // 恰为「bit2 置 ∧ bit9 清」单象限，其余三相（含 bit2 清×bit9 清）皆 `0x66`
+    // ——增补十旧读法「bit2 置∨bit9 清→0x67」为勘正候选，V1/V3/V4 期望随定谳改写
+    // （红转绿记录见套件 `menu_focusvis_e0325` T4 与任务档）。内态 D9 不变：
+    // bit0 清→0x65；bit0∧bit1∧bit4∧域B bit0→0x64；余支未钉＝None。
+    // V1 焦点组合：a=0x17（bit0|1|2|4）b=0x201（bit9|bit0）＝(0x66, 0x64)
+    // （bit2 与 bit9 同置⇒装配链位回落 Up）。
     assert_eq!(
         button_state_index(0x17, 0x201),
-        (0x67, Some(0x64)),
-        "V1 焦点组合（bit2 置→外态 0x67；焦点组合→内态 0x64）"
+        (0x66, Some(0x64)),
+        "V1 焦点组合（bit2∧bit9⇒外态 0x66；焦点组合⇒内态 0x64）"
     );
     // V2 内 0x66 形：a=0x13（bit0|1|4，bit2 清）b=0x200（bit9 置，bit0 清）
     // ＝(0x66, None)（内态余支未钉）。
@@ -420,17 +429,19 @@ fn t4_button_state_index_and_auto_unfocus_vectors() {
         (0x66, None),
         "V2 外态 0x66（bit2 清∧bit9 置）；内态余支未钉"
     );
-    // V3 禁用：a=0x4（bit2 置，bit0 清）b=0x200＝(0x67, 0x65)。
+    // V3 禁用：a=0x4（bit2 置，bit0 清）b=0x200（bit9 置）＝(0x66, 0x65)
+    // 〔R189 勘正：bit2 与 bit9 同置⇒外态回落 Up 0x66〕；禁用内态 0x65。
     assert_eq!(
         button_state_index(0x4, 0x200),
-        (0x67, Some(0x65)),
-        "V3 禁用（bit0 清→内态 0x65）"
+        (0x66, Some(0x65)),
+        "V3 禁用（bit2∧bit9⇒外态 0x66；bit0 清→内态 0x65）"
     );
-    // V4 域B bit9 清直通：a=0x0 b=0x0＝(0x67, 0x65)（bit9 清→外态 0x67）。
+    // V4 域B 零态：a=0x0 b=0x0＝(0x66, 0x65)（bit2 清⇒外态 0x66〔R189 勘正：
+    // 旧「bit9 清→0x67」读法作废〕；bit0 清⇒内态 0x65）。
     assert_eq!(
         button_state_index(0x0, 0x0),
-        (0x67, Some(0x65)),
-        "V4 域B bit9 清→外态 0x67；禁用→内态 0x65"
+        (0x66, Some(0x65)),
+        "V4 bit2 清⇒外态 0x66；禁用⇒内态 0x65"
     );
     // V5 非焦点组合：a=0x1（bit0 置，bit1/bit4 清）b=0x200＝(0x66, None)。
     assert_eq!(

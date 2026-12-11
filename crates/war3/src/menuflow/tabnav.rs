@@ -1,5 +1,10 @@
 //! FDF 域 Tab 环模型＋按钮焦点面（MENU-FOCUS5-W R184 消费刀；E-0325 增补十
-//! 事实㉟–㊴＋沿留带 全量可落码面消费；MENU-TABNAV-W R179 基座升级）。
+//! 事实㉟–㊴＋沿留带 全量可落码面消费；MENU-TABNAV-W R179 基座升级；
+//! **MENU-FOCUS6-W R189＝E-0325 增补十一事实㊵㊶㊷ 三面再消费**：域A/域B 位名
+//! 定谳（[`DOMAIN_A_FOCUS_ELIGIBLE_BIT`] 等）、slot66 四态名集＋注册体序
+//! （[`BUTTON_TEXTURE_STATE_NAMES`]／[`BUTTON_STATE_REGISTRATION_ORDER`]）、
+//! 外态读法勘正（[`button_state_index`] 四象限）＋双端容器哨兵模型
+//! （[`AnchoredChainModel`]））。
 //!
 //! # 证据契约
 //!
@@ -65,6 +70,30 @@
 //!   Shift 判定所否——聚焦编辑框 Shift+Tab 在原版走同一条 0x203 臂＝同移交；
 //!   `!r.ctrl && !r.alt` 两支＝两域互斥门工程声明维持登记〔跨域关系未取证域，
 //!   R178 先例〕）；E-0094 win32 域 Shift=backward 转录面＝另一域不混用维持。
+//! - **增补十一三面再消费**（R189）：
+//!   ① `slot66` 外态读法勘正（事实㊷ 定谳）＝**`0x67`(Down) 恰为「域A bit2 置
+//!      ∧域B bit9 清」单象限**；`bit2` 清时无论 `bit9` 何态皆落 `0x66`(Up)——
+//!      增补十事实㊳「bit2 置∨bit9 清⇒0x67」为**读法勘正候选**，本刀按定谳采纳
+//!      （`menu_tabring_e0325` T4 向量 V1/V4 红转绿，见该套件注记）。
+//!   ② `0x64..0x67` 名集定谳＝**{0x64 Hilighted, 0x65 Disabled, 0x66 Up, 0x67
+//!      Down}**（表 `0x6f95cbc0` `{Hilighted→0x64, Disabled→0x65}` 消费方
+//!      `FUN_6f0bf210`＋表 `0x6f95b2f0` `{Up→0x66, Down→0x67}` 消费方
+//!      `FUN_6f0aad60` 按钮四态注册体）；第三表 `0x6f95b848`
+//!      `{Checked→0x66, Unchecked→0x67, Depressed→0x68}` 消费方 `FUN_6f0ac630`
+//!      ＝**CheckBox 域同索引空间按类分配**（[`CHECKBOX_TEXTURE_STATE_ROWS`]
+//!      单列，不与按钮名集混表）。
+//!   ③ 位名定谳（事实㊷）＝域A bit0 **焦点资格位**（E-0074 三线：ctor 缺省置／
+//!      slot43 前门／vt+0xf0 自动失焦门；清＝禁用＝内态 `0x65`）＋bit1
+//!      **激活·持焦显示位**（slot43 接受路 `push 2`→置／slot44 `push 2`→清）
+//!      ＋bit2 按下位＋bit4 高亮·悬停位；域B bit9 **装配链位**（`0x200`）＋
+//!      域B 位0 名沿留（`0x64` 三门之一）。增补十「焦点位（bit1）」措辞＝
+//!      精化（资格＝bit0／激活显示＝bit1 两线并存）。
+//!   ④ 双端容器哨兵形（事实㊶）＝[`AnchoredChainModel`]：栈上三 dword 头
+//!      `{+0=0, +4=自指锚, +8=~自指锚}`＋尾插 splice＋消费首端 `[arg3+8]` 步进
+//!      `node+4`、`jle`（负 ~锚）终止。产品承载＝[`TAB_RING_EDGES`] 声明序
+//!      （＝apply 注册记录尾插序）——链序对合由 `menu_focusvis_e0325` 逐屏
+//!      全表机械钉死（**零行为改动**：链/序号域是注册记录容器形，产品以声明
+//!      序表等价承载，不建运行期链）。
 //!
 //! # 机械/语义转录说明
 //!
@@ -173,6 +202,180 @@ pub const TAB_FOCUS_PUSH_HOSTS: &[(u8, &str)] = &[
     (8, "LocalMultiplayerJoin"),
 ];
 
+// ─────────────────────────
+// 域A（+0x1d4）／域B（+0x1cc）位名（E-0325 增补十一事实㊷ 定谳）
+// ─────────────────────────
+
+/// 域A 位0＝**焦点资格位**（E-0074 三线：ctor 缺省置 1／slot43 前门／
+/// vt+0xf0 自动失焦门；`FUN_6f0be360(this,1)` 读法）。清位＝禁用＝slot66 内态
+/// `0x65`（事实㊷ 字节坐实）。
+pub const DOMAIN_A_FOCUS_ELIGIBLE_BIT: u32 = 1 << 0;
+/// 域A 位1＝**激活·持焦显示位**（slot43 接受路 `push 2`→`FUN_6f0be2d0` 置／
+/// slot44 `FUN_6f0befa0` `push 2`→`FUN_6f0bf2f0` 清；E-0169 fact③ 对合）。
+pub const DOMAIN_A_ACTIVE_FOCUS_BIT: u32 = 1 << 1;
+/// 域A 位2＝按下位（`0x6f0aadd0` 外态门；E-0169 既档）。
+pub const DOMAIN_A_PRESSED_BIT: u32 = 1 << 2;
+/// 域A 位4＝高亮·悬停位（`0x64` 三门之一；E-0169 既档／E-0275⑤ 悬停域）。
+pub const DOMAIN_A_HILIGHT_BIT: u32 = 1 << 4;
+/// 域B 位0（`0x1cc`）：名沿留（事实㊷ `0x64` 三门之一，只钉门位不钉业务名）。
+pub const DOMAIN_B_LOW_BIT: u32 = 1 << 0;
+/// 域B 位9＝**装配链位**（`0x200`；E-0169 既档；slot66 行为＝置位时按下态
+/// 回落 `0x66`）。
+pub const DOMAIN_B_ASSEMBLY_BIT: u32 = 1 << 9;
+
+/// `0x64..0x67` 按钮纹理状态名集（E-0325 增补十一事实㊷ 定谳）＝
+/// `{0x64 Hilighted, 0x65 Disabled, 0x66 Up, 0x67 Down}`（表 `0x6f95cbc0`
+/// `{Hilighted→0x64, Disabled→0x65}` 消费方 `FUN_6f0bf210`＋表 `0x6f95b2f0`
+/// `{Up→0x66, Down→0x67}` 消费方 `FUN_6f0aad60`）。**纹理槽位名沿留**：产品
+/// 按钮纹理态族无索引通道（承载面登记见 [`button_state_index`] 档）。
+pub const BUTTON_TEXTURE_STATE_NAMES: &[(u8, &str)] = &[
+    (0x64, "Hilighted"),
+    (0x65, "Disabled"),
+    (0x66, "Up"),
+    (0x67, "Down"),
+];
+
+/// 按钮四态注册体序（`FUN_6f0aad60`＝先 `FUN_6f0bf210(arg)` 走
+/// `{Hilighted, Disabled}`（`0x6f95cbc0`）→ 直走 `{Up, Down}`（`0x6f95b2f0`）；
+/// 两条 `{名指针, 值}` 对逐条 `FUN_6f18e490` intern）。**注册序＝本表序**，
+/// 名→值映射与 [`BUTTON_TEXTURE_STATE_NAMES`] 同源。
+pub const BUTTON_STATE_REGISTRATION_ORDER: [&str; 4] = ["Hilighted", "Disabled", "Up", "Down"];
+
+/// CheckBox 域纹理状态行（表 `0x6f95b848` `{Checked→0x66, Unchecked→0x67,
+/// Depressed→0x68}`，消费方 `FUN_6f0ac630`；事实㊷ 定谳）。**同索引空间按类
+/// 分配**：`0x68` 只在本域出现，不入按钮名集（[`BUTTON_TEXTURE_STATE_NAMES`]）。
+pub const CHECKBOX_TEXTURE_STATE_ROWS: &[(&str, u8)] =
+    &[("Checked", 0x66), ("Unchecked", 0x67), ("Depressed", 0x68)];
+
+/// 双端链链接端点（容器锚／负锚哨兵／记录节点）。
+///
+/// 编码来源＝事实㊶：容器＝栈上三 dword 头 `{+0=0, +4=自指锚(&+4),
+/// +8=~自指锚}`；`+4` 为尾端指针（空链＝锚自身）、`+8` 为消费首端；记录
+/// `{+0 prev, +4 next}`；末记录 `next = ~锚`（负值编码）＝消费步进 `jle`
+/// 终止（E-0163「空态=~锚 负值终止」同族）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChainLink {
+    /// 容器自指锚（`+4=&+4` 初值；空链旧端）。
+    Anchor,
+    /// 负锚哨兵（`+8=~&+4`；`~anchor` 负值）。
+    NegAnchor,
+    /// 记录节点（0 起索引）。
+    Node(u32),
+}
+
+/// 锚头自哨兵双端链模型（E-0325 增补十一事实㊶ 定谳机械转录；`FUN_6f0909c0`
+/// 容器头初始化＋apply 插入段 `[0x6f092b60,0x6f092bd6]`＋`FUN_6f091430` 消费
+/// 首端形）。
+///
+/// **承载对合**：产品不建运行期链（[`TAB_RING_EDGES`] 声明序表承载）——本模型
+/// 的用途＝把「尾插序＝声明序」这件事机械钉死：按声明序 `push_tail` 后
+/// [`Self::walk`] 必须逐元复现声明序（`menu_focusvis_e0325` 逐屏全表对合），
+/// 首插语义（旧端＝锚自身 ⇒ `[锚+4]=[arg3+8]=head` 写）与负锚终止亦在案。
+/// RTTI 实名锚＝`.?AUSHORTCUTREGNODE@@`／`TSExplicitList`／
+/// `TSHashTable<USHORTCUTREGNODE>`（事实㊶ 正面证实）。
+#[derive(Debug, Clone)]
+pub struct AnchoredChainModel {
+    /// 逐记录 `(prev=+0, next=+4)`。
+    nodes: Vec<(ChainLink, ChainLink)>,
+    names: Vec<String>,
+    /// 容器 `+8`＝消费首端（初值负锚）。
+    head: ChainLink,
+    /// 容器 `+4`＝尾端（初值自指锚）。
+    end: ChainLink,
+}
+
+impl AnchoredChainModel {
+    /// 空链态＝容器头 `{+0=0, +4=自指锚, +8=~自指锚}`。
+    pub fn new() -> Self {
+        Self {
+            nodes: Vec::new(),
+            names: Vec::new(),
+            head: ChainLink::NegAnchor,
+            end: ChainLink::Anchor,
+        }
+    }
+
+    /// 容器 `+4`（尾端）现值。
+    pub fn end_link(&self) -> ChainLink {
+        self.end
+    }
+
+    /// 容器 `+8`（消费首端）现值。
+    pub fn head_link(&self) -> ChainLink {
+        self.head
+    }
+
+    pub fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.nodes.is_empty()
+    }
+
+    /// 尾插一条记录（apply 插入段逐条转录）：`node.prev=[arg3+4]`（尾端）／
+    /// `node.next=[旧端+4]`（旧端＝锚自身时即容器 `+8`＝首端）／`[旧端+4]=new`
+    /// （经锚写＝首插 `head` 写）／尾写 `[arg3+4]=new`。返回新记录索引。
+    pub fn push_tail(&mut self, name: &str) -> u32 {
+        let idx = self.nodes.len() as u32;
+        // node+0 = [arg3+4]（当前尾端）；node+4 = [旧端+4]。
+        let next_of_end = match self.end {
+            ChainLink::Anchor => self.head,
+            ChainLink::Node(j) => self.nodes[j as usize].1,
+            ChainLink::NegAnchor => ChainLink::NegAnchor,
+        };
+        self.nodes.push((self.end, next_of_end));
+        // [旧端+4] = new：旧端＝锚 ⇒ 写容器 +8（首插 head）；否则改前驱 next。
+        match self.end {
+            ChainLink::Anchor => self.head = ChainLink::Node(idx),
+            ChainLink::Node(j) => self.nodes[j as usize].1 = ChainLink::Node(idx),
+            ChainLink::NegAnchor => {}
+        }
+        // [arg3+4] = new（尾端写）。
+        self.end = ChainLink::Node(idx);
+        self.names.push(name.to_string());
+        idx
+    }
+
+    /// 消费走查（`FUN_6f091430` 首端＋步进形）：首端 `[arg3+8]` 起，逐记录
+    /// `node+4` 步进，`jle`（负 ~锚）终止。返回序＝记录名序。
+    pub fn walk(&self) -> Vec<&str> {
+        let mut out = Vec::new();
+        let mut cur = self.head;
+        // 防御帽＝记录数（模型无环；超帽即异常面，按终止处理）。
+        for _ in 0..=self.nodes.len() {
+            match cur {
+                ChainLink::Node(j) => {
+                    out.push(self.names[j as usize].as_str());
+                    let next = self.nodes[j as usize].1;
+                    // `jle` 终止：下一端点非正（负锚）即停。
+                    if next == ChainLink::NegAnchor {
+                        return out;
+                    }
+                    cur = next;
+                }
+                // 空链（首端＝负锚）或异常端点＝终止。
+                ChainLink::Anchor | ChainLink::NegAnchor => return out,
+            }
+        }
+        out
+    }
+}
+
+impl Default for AnchoredChainModel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 状态索引→按钮名（[`BUTTON_TEXTURE_STATE_NAMES`] 单源查表）。
+pub fn button_state_name(index: u8) -> Option<&'static str> {
+    BUTTON_TEXTURE_STATE_NAMES
+        .iter()
+        .find(|(i, _)| *i == index)
+        .map(|(_, n)| *n)
+}
+
 /// Tab 臂移交查表（编辑框出发行视图；R179 原样承载域）。
 ///
 /// 未命中＝`None`（屏不在表域／聚焦帧无 Next 声明）——调用方按原样登记，
@@ -207,7 +410,8 @@ pub fn ring_is_member(screen: u8, name: &str) -> bool {
 /// 条件「回起点」对合）：从 `start` 沿声明出边走查，返回走查序（首元=start）
 /// 与闭合旗——`closed=true`＝下一出边回到 start（声明全环）；`false`＝开链端
 /// （无出边＝默认环边沿留域）或防御截断（64 步帽＝语料异常面）。测试钉消费
-/// （屏 11 三帧全环／屏 4 十二帧全环／屏 8 五帧开链／屏 12 双环段）。
+/// （屏 11 三帧全环／屏 4 十一帧全环〔R184 勘正：11 对闭链＝11 帧〕／屏 8 五帧
+/// 开链／屏 12 双环段）。
 pub fn walk_declared_ring(screen: u8, start: &'static str) -> (Vec<&'static str>, bool) {
     let mut out = vec![start];
     let mut cur = start;
@@ -228,22 +432,36 @@ pub fn walk_declared_ring(screen: u8, start: &'static str) -> (Vec<&'static str>
 }
 
 /// CButtonFrame 纹理状态索引选择器纯核（事实㊳ slot66 `FUN_6f0aadd0`
-/// `[0x6f0aadd0,0x6f0aae81)` 机械转录；位语义名＝沿留3 不越证）：
-/// - **外态**：域A bit2 置∨域B bit9 清→`0x67`；bit2∧bit9→`0x66`（D8 全支）。
-/// - **内态**：域A bit0 清→`0x65`（禁用）；bit0 置∧bit1∧bit4∧域B bit0→
-///   `0x64`（焦点组合）；余支→`None`（摘要只钉两支＝余支索引未登记不猜）。
+/// `[0x6f0aadd0,0x6f0aae81)` 机械转录；**外态读法按增补十一事实㊷ 定谳勘正**，
+/// 位名按事实㊷ 定名，纹理槽位名沿留）：
+/// - **外态**（[ebp-8]，`count=1` 时唯一取样）：`0x67`(Down) **恰为**
+///   域A bit2 置 ∧ 域B bit9 清 单象限；其余三相（bit2 清×任意 bit9／bit2 置
+///   ∧bit9 置）皆 `0x66`(Up)。站序＝`be360(4)`→`test esi` `je 0x6f0aae17`
+///   （默认 `0x66`）／`bit2` 置→`0x67`（`0x6f0aae0c`）→`bit9` 置则回落
+///   `0x66`。**增补十「bit2 置∨bit9 清⇒0x67」为读法勘正候选**（`bit2` 清×
+///   `bit9` 清象限实为 `0x66`——`menu_tabring_e0325` T4 V1/V4 红转绿）。
+/// - **内态**（[ebp-4]，`count=2` 时并入取样数组）：域A bit0 清→`0x65`
+///   （Disabled，`0x6f0aae2f`）；bit0 置∧bit1∧bit4∧域B 位0→`0x64`
+///   （Hilighted 焦点组合，`0x6f0aae5f`）；余支→`None`（摘要只钉两支＝余支
+///   索引未登记不猜）。
 ///
-/// 取样形＝`FUN_6f186590(ebx,&[ebp-8],1|2,0)`（双态并取）＝产品零消费面
-/// （0x64..0x67 纹理槽位名＝沿留3；产品按钮纹理态族无索引通道＝登记不接线）。
+/// 名集＝[`BUTTON_TEXTURE_STATE_NAMES`]（`{Hilighted, Disabled, Up, Down}`），
+/// 注册体序＝[`BUTTON_STATE_REGISTRATION_ORDER`]。取样形＝
+/// `FUN_6f186590(ebx,&[ebp-8],1|2,0)`（双态并取）＝产品零消费面（**接线评估**：
+/// 产品按钮纹理态承载＝两态名绑定族 `ControlBackdrop`／`ControlDisabledBackdrop`
+/// （`render::frameui::control_state_backdrop`，按禁用集选态）＋CheckBox 勾选
+/// 高亮子件；**四态索引通道未建**（纹理槽位名沿留）⇒ 登记不接线，接线入口＝
+/// 按钮纹理态族建索引通道后消费本核）。
 pub fn button_state_index(domain_a: u32, domain_b: u32) -> (u8, Option<u8>) {
-    let outer = if (domain_a >> 2) & 1 == 1 || (domain_b >> 9) & 1 == 0 {
-        0x67
-    } else {
-        0x66
-    };
-    let inner = if domain_a & 1 == 0 {
+    let pressed = domain_a & DOMAIN_A_PRESSED_BIT != 0;
+    let assembled = domain_b & DOMAIN_B_ASSEMBLY_BIT != 0;
+    let outer = if pressed && !assembled { 0x67 } else { 0x66 };
+    let inner = if domain_a & DOMAIN_A_FOCUS_ELIGIBLE_BIT == 0 {
         Some(0x65)
-    } else if (domain_a >> 1) & 1 == 1 && (domain_a >> 4) & 1 == 1 && domain_b & 1 == 1 {
+    } else if domain_a & DOMAIN_A_ACTIVE_FOCUS_BIT != 0
+        && domain_a & DOMAIN_A_HILIGHT_BIT != 0
+        && domain_b & DOMAIN_B_LOW_BIT != 0
+    {
         Some(0x64)
     } else {
         None
@@ -253,14 +471,20 @@ pub fn button_state_index(domain_a: u32, domain_b: u32) -> (u8, Option<u8>) {
 
 /// 自动失焦门纯核（事实㊳ vt+0xf0 基体 `FUN_6f0befd0` 站 `0x6f0beff4` 机械
 /// 转录）：arg bit0 变 ∧ 全局单焦点槽 `[0x6fbb9d98]==this` ∧
-/// `FUN_6f0be360(this,1)==0`（使能位现值清＝`+0x1d4` bit0 屏蔽 1 测试零；
-/// 位语义名＝沿留，业务读法「聚焦按钮使能位变化且现值禁用→失焦」为
-/// D9 内态 0x65 禁用同位对合推定）→`FUN_6f09cca0(0,0,0)`。产品零接线面
-/// （按钮无活使能状态机＝登记；接线入口＝使能态写方到位后消费）。
+/// `FUN_6f0be360(this,1)==0`→`FUN_6f09cca0(0,0,0)`。
+///
+/// **位名按增补十一事实㊷ 定谳精化**：第三门读的 `+0x1d4` bit0＝
+/// [`DOMAIN_A_FOCUS_ELIGIBLE_BIT`]（**焦点资格位**，非「使能位」别名；E-0074
+/// 三线：ctor 缺省置 1／slot43 前门／本门）——资格清＝禁用＝slot66 内态
+/// `0x65`（`FUN_6f0be360(this,1)` 读法同位对合），业务读法「聚焦帧资格位变化
+/// 且现值为清（不可聚焦）→自动失焦」成立；域A bit1（激活显示位）不在本门。
+///
+/// 产品零接线面（按钮无活资格/禁用状态机＝登记；接线入口＝聚焦帧资格位写方
+/// 到位后消费）。
 pub fn auto_unfocus_on_disable(
     bit0_changed: bool,
     is_global_focus_slot: bool,
-    enabled_now: bool,
+    eligible_now: bool,
 ) -> bool {
-    bit0_changed && is_global_focus_slot && !enabled_now
+    bit0_changed && is_global_focus_slot && !eligible_now
 }
