@@ -1,0 +1,7 @@
+{
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f100400", "length": 512}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f047290"}},
+  {"tool": "xrefs", "args": {"address": "0x6f047290"}}
+ ]
+}

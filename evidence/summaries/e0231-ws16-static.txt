@@ -1,0 +1,17 @@
+WSIM-EV5 probe_e0231ws16_static — E-0231 WS16-WS20 / E-0267 增补 c (2026-12-11)
+target Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S0 raw out-20261211023638-ws16-a-rect-origin-cf0n.json sha256=0ebc95194b38260ce1cebbb987d2ffa4cdf334b257190501e711febe95d62d9d bytes=329709
+S0 raw out-20261211023822-ws16-b-flushcallers-iiso.json sha256=827b8b28b910cfa1305ec278ebbc2dc6c3d209ddbb718e5618133cda78415eab bytes=59713
+S0 raw out-20261211023823-ws16-c-lgachain-7ksg.json sha256=c58c2e10c74612f32bd96411c522004638c3f857bf0dcf1d4c76b1c7bca8777d bytes=209696
+S0 skip error-response call out-20261211023823-ws16-c-lgachain-7ksg.json/procedure_callers
+S0 raw out-20261211023933-ws16-d-rearm-zc2g.json sha256=1ea6ba87e1e1244a7e4a269007b832fd1a3d46ddfaf8ea9c2ba75b2d13c86944 bytes=112032
+S0 raw out-20261211025516-ws16-e-followup-3xzz.json sha256=9efdaf062bcbb36fb3fd724fd5538939ea53d0825a35dec64b048131b256f227 bytes=54617
+S0 raw out-20261211025609-ws16-f-unktag-sx4b.json sha256=6ee20a4c727da6ca463477fb73c01397f0bab734d2855c030ffcd572ca7a09fe bytes=33098
+S0 raw out-20261211030338-ws16-g-ispoint-952o.json sha256=46f691681633230dc03eb26346dc20ce43f874d32bbde5730d9d5bc3df52f7a7 bytes=10828
+S1 mechanical vectors=38
+S1 chain anchors: E-0327 C7.4 [0,64]x[0,32]->3x2; E-0250G Booty Bay 0/768/384/767/383
+S2 flush-host census: 6f02e180=AGILE_DATA dtor(full,0,0) <- 6f02ec70(vt deleting dtor); 6f030ac0=incr shell(1,ECX) <- 6f1c1f20 session-orchestration
+S3 lga-chain census: 6f037350 dual-table resolver; 6f108280=[obj+0x238] getter x5; 6f0f96d0 wrapper |=0x10000000 x2; 6f0f9680 CSiRequest fill+pool x2; 6f047290 slot-rebuild x2; 6f02ec70 scalar-deleting dtor (vt only)
+S4 stub window [0x6f100400,0x6f100600): 21 key-pair setter stubs (int3-separated); 0x6f1004c0 = ('b  >','jrp>')
+S5 re-arm family 6f034f90/6f034fd0/6f035010/6f035050: 30-instruction isomorphic; sole call = FUN_6f0528b0 (soft_sub) at matching site; data[1..count) due -= [heap+0x48]
+TOTAL pass=214 fail=0
