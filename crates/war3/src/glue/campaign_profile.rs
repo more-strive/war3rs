@@ -14,7 +14,8 @@ use std::io;
 use std::path::Path;
 
 use crate::glue::campaign::{
-    profile_campaign_section, CampaignCatalog, CampaignProgress, CustomCampaignProgressEntry,
+    campaign_button_key, campaign_version_section, profile_campaign_section, CampaignCatalog,
+    CampaignProgress, CustomCampaignProgressEntry,
 };
 
 /// 玩家战役进度与难度档案文件名（`0x6f9701a8`）。
@@ -309,6 +310,221 @@ impl CampaignProfileIni {
 pub enum ProfileWriteError {
     NeedDiskSpace(&'static str),
     Io(io::Error),
+}
+
+// ===== 自定义战役档案节对象与按钮可见性落盘键空间 =====
+// （E-0323 增补 CAM-EV2 ⑴–⑸，2026-12-11 battle R229；证据锚见各条目。）
+
+/// `FUN_6f18ac30` 值解析（ProfileInternal 键值链 `FUN_6f18aff0`→`FUN_6f1897b0`
+/// →`FUN_6f18ac30`）——Button 键空间可达支＝`strtol` base 0：跳过前导 ASCII
+/// 空白、可选 `+/-`，`0x`/`0X` 前缀十六进制、`0` 前缀八进制、其余十进制，
+/// 无有效数字返 0。另一支（首字节 `0x27` 单引号 → 四字符打包）打包字节序
+/// 未钉（CAM-EV2 ⑷ 站级形状）→ `None` 结构化拒绝，不猜。
+///
+/// 溢出承载：按钮值域 0/1 不触及溢出；`wrapping` 累积（C `strtol` 饱和语义
+/// 差异沿留注记——`Button%02d` 键空间写侧恒 `"%d"` 十进制单值）。
+pub fn parse_profile_value(raw: &str) -> Option<i32> {
+    let s = raw.trim_start();
+    if s.starts_with('\'') {
+        // 四字符打包支：打包字节序未钉（CAM-EV2 ⑷），结构化拒绝。
+        return None;
+    }
+    let (neg, rest) = if let Some(r) = s.strip_prefix('-') {
+        (true, r)
+    } else if let Some(r) = s.strip_prefix('+') {
+        (false, r)
+    } else {
+        (false, s)
+    };
+    let (radix, digits) = if rest.len() >= 2 && (rest.starts_with("0x") || rest.starts_with("0X")) {
+        (16u32, &rest[2..])
+    } else if rest.len() >= 2 && rest.starts_with('0') {
+        (8u32, &rest[1..])
+    } else {
+        (10u32, rest)
+    };
+    // strtol 扫描谓词按 radix：十六进制接受 0-9a-fA-F（`strtol` base 16
+    // 语义），十/八进制仅 ASCII 数字；radix 外数字＝前缀终止。
+    let is_dig = |c: char| match radix {
+        16 => c.is_ascii_hexdigit(),
+        _ => c.is_ascii_digit(),
+    };
+    let end = digits.find(|c| !is_dig(c)).unwrap_or(digits.len());
+    if end == 0 {
+        return Some(0);
+    }
+    let mut acc: i64 = 0;
+    for c in digits[..end].chars() {
+        let d = c.to_digit(radix).unwrap_or(0) as i64;
+        acc = acc.wrapping_mul(radix as i64).wrapping_add(d);
+    }
+    Some(if neg {
+        (-(acc as i64)) as i32
+    } else {
+        acc as i32
+    })
+}
+
+/// `FUN_6f200170` 节对象内存模型（`Ordinal_401(0xd0)` 分配域，CAM-EV2 ⑵）。
+///
+/// 内存侧＝`DAT_6fbe44bc` CampaignProfiles 存储（`"%s_%s"` 哈希键→本对象）；
+/// 磁盘侧＝每自定义战役独立 `.w3p`（CAM-EV2 ⑸）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CampaignProfileSection {
+    /// `+0x100`：内存存储键拷贝（`"%s_%s"`——**内存哈希键，非 INI 节名**，
+    /// CAM-EV2 ⑸ 勘正；构造＝[`crate::glue::campaign::custom_campaign_progress_key`]）。
+    pub memory_key: String,
+    /// `+0xc8`：战役版本号（`FUN_6f200170` 初值 −1；回填写方未钉＝CAM-EV2
+    /// ⑹ 沿留㊀——显式置位承载）。
+    pub version: i32,
+    /// `+0xcc`：PROFILE 文档（`FUN_6f18ae80`；落盘节名 [`campaign_version_section`]/
+    /// 键 [`campaign_button_key`]）。
+    pub doc: CampaignProfileIni,
+}
+
+impl CampaignProfileSection {
+    /// `FUN_6f200170` 新建初值形：版本 −1、空文档。
+    pub fn new(memory_key: impl Into<String>) -> Self {
+        Self {
+            memory_key: memory_key.into(),
+            version: -1,
+            doc: CampaignProfileIni::new(),
+        }
+    }
+
+    /// `FUN_6f214d40` 读核：节名 `"Version%06d"`（`+0xc8` 版本）→文档查键
+    /// `"Button%02d"`→值解析（strtol base 0）→bool 化（`FUN_6f214440`
+    /// neg/sbb/neg＝`≠0`）。键缺失＝无引号值可解析→`false`。
+    pub fn button_visible(&self, btn_idx: u32) -> bool {
+        let sec = campaign_version_section(self.version);
+        let key = campaign_button_key(btn_idx);
+        match self.doc.get_string(&sec, &key) {
+            Some(v) => parse_profile_value(v).is_some_and(|n| n != 0),
+            None => false,
+        }
+    }
+
+    /// `FUN_6f229b60`→`FUN_6f229ae0`→`FUN_6f22b620` 写核：同节名同键写
+    /// `"%d"` 格式化值（`FUN_6f18b2d0` →`FUN_6f189b20` KEYVALUE 写）。
+    pub fn set_button_visible(&mut self, btn_idx: u32, visible: bool) {
+        let sec = campaign_version_section(self.version);
+        let key = campaign_button_key(btn_idx);
+        self.doc
+            .set_string(&sec, &key, (visible as i32).to_string());
+    }
+}
+
+/// `DAT_6fbe44bc` CampaignProfiles 内存存储单例模型（`FUN_6f214220` 惰建：
+/// `Ordinal_401(0x3c,"new")` 分配＋`FUN_6f201b60` 初始化；callers 全表恰 37
+/// 站全落战役域——`evidence/summaries/e0323-cam-ev2-static.txt` [E8 普查]）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CampaignProfilesStore {
+    sections: BTreeMap<String, CampaignProfileSection>,
+}
+
+impl CampaignProfilesStore {
+    /// `FUN_6f20e230(stem_buf, 0)`：内存键查/建节对象（哈希键→节对象；
+    /// 新建＝`FUN_6f200170` 初值形：版本 −1、`+0x100` 键名拷贝）。
+    pub fn ensure_section(&mut self, memory_key: &str) -> &mut CampaignProfileSection {
+        self.sections
+            .entry(memory_key.to_string())
+            .or_insert_with(|| CampaignProfileSection::new(memory_key))
+    }
+
+    /// 节对象只读查面（引擎哈希查形；缺失返 `None`）。
+    pub fn section(&self, memory_key: &str) -> Option<&CampaignProfileSection> {
+        self.sections.get(memory_key)
+    }
+}
+
+/// 战役上下文与存储（native 门序承载，CAM-EV2 ⑴⑵）。
+///
+/// `GetCustomCampaignButtonVisible`（`0x6f1e1ea0`）＝门 [`Self::get_button_visible`]；
+/// `SetCustomCampaignButtonVisible`（`0x6f1f4920`）＝门 [`Self::set_button_visible`]；
+/// 门体 `FUN_6f1fb9a0`＝`FUN_6f770780()`（`[FUN_6f770f50()+4]≠0`，
+/// `FUN_6f770f50`＝`mov eax,0x6fbee150` 全局单例基）→路径取文件名主干
+/// （`FUN_6f154050`）→存储单例惰建（`FUN_6f214220`）→节对象取建
+/// （`FUN_6f20e230`，内存键 `"%s_%s"`）。无战役上下文：Get 返 `false`（返 0）、
+/// Set 静默 no-op（E-0323 C5 口径）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CampaignContext {
+    /// `[0x6fbee150]+4` 战役上下文旗（写方未钉——显式置位承载）。
+    pub context_flag: bool,
+    /// `DAT_6fbe44bc` 存储单例（门内才走）。
+    pub profiles: CampaignProfilesStore,
+    /// 档案名分量（内存键第一参 `FUN_6f215540`；显式供给）。
+    pub profile_name: String,
+    /// 主干第二分量（`FUN_6f154010()`——CAM-EV2 ⑹ 沿留㊁：体级未逐字展开，
+    /// 按 E-0329 `w3n_stem` 建模语义对合承载；显式供给）。
+    pub w3n_stem_name: String,
+    /// 档案目录（`FUN_6f214990` 路径第一分量；显式供给）。
+    pub profile_dir: String,
+}
+
+impl CampaignContext {
+    /// 内存键 `"%s_%s"`（`Ordinal_578` 同形，CAM-EV2 ⑵）。
+    pub fn memory_key(&self) -> String {
+        format!("{}_{}", self.profile_name, self.w3n_stem_name)
+    }
+
+    /// `GetCustomCampaignButtonVisible`（`0x6f1e1ea0`→门 TEST/JNZ→
+    /// `FUN_6f214490` 读核）：无上下文返 `false`。
+    pub fn get_button_visible(&mut self, btn_idx: u32) -> bool {
+        if !self.context_flag {
+            return false;
+        }
+        let key = self.memory_key();
+        self.profiles.ensure_section(&key).button_visible(btn_idx)
+    }
+
+    /// `SetCustomCampaignButtonVisible`（`0x6f1f4920`→门 TEST/JZ→
+    /// `FUN_6f229b60` 写核）：无上下文静默 no-op。
+    pub fn set_button_visible(&mut self, btn_idx: u32, visible: bool) {
+        if !self.context_flag {
+            return;
+        }
+        let key = self.memory_key();
+        self.profiles
+            .ensure_section(&key)
+            .set_button_visible(btn_idx, visible);
+    }
+
+    /// `FUN_6f229530` 落盘门链模型（调用前置＝上下文开——门外静默使本函数
+    /// 引擎侧不可达，模型不重复判门）：
+    /// ①版本戳 `FUN_6f22ee10`＝节对象 PROFILE 文档写 `[Mojo]` `Jojo`＝当前
+    ///   版本值（读侧 `FUN_6f20af20`——⑹ 沿留㊁体级未逐字展开，显式供给）；
+    /// ②磁盘空间门 `FUN_6f156870`（GetDiskFreeSpaceExA；估算＝序列化字节
+    ///   数，`check_disk_space` 先例）不足返 [`PROFILE_NEEDDISKSPACE_KEY`]
+    ///   （弹窗面 `FUN_6f29e8f0` 不在 headless 承载）；
+    /// ③路径建 `FUN_6f214990`＝`<档案目录>\<w3n 主干>.w3p`；
+    /// ④序列化落盘（`thunk_FUN_6f189c80`，`"wt"` 纯文本同 `Campaigns.w3p` 格式）。
+    ///
+    /// 返回 `(落盘路径, 字节数)`。
+    pub fn save_active_section(
+        &mut self,
+        current_version: i32,
+        available_bytes: u64,
+    ) -> Result<(String, usize), ProfileWriteError> {
+        let key = self.memory_key();
+        let path = format!(
+            "{}\\{}{}",
+            self.profile_dir,
+            self.w3n_stem_name,
+            crate::glue::campaign::CUSTOM_CAMPAIGN_PROFILE_EXT
+        );
+        let sec = self.profiles.ensure_section(&key);
+        sec.doc.set_string(
+            crate::glue::campaign::CAMPAIGN_PROFILE_STAMP_SECTION,
+            crate::glue::campaign::CAMPAIGN_PROFILE_STAMP_KEY,
+            current_version.to_string(),
+        );
+        let text = sec.doc.serialize_text();
+        if (available_bytes as usize) < text.len() {
+            return Err(ProfileWriteError::NeedDiskSpace(PROFILE_NEEDDISKSPACE_KEY));
+        }
+        std::fs::write(&path, text.as_bytes()).map_err(ProfileWriteError::Io)?;
+        Ok((path, text.len()))
+    }
 }
 
 #[cfg(test)]

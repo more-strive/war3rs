@@ -636,8 +636,66 @@ pub fn w3n_stem(path: &str) -> &str {
 }
 
 /// `FUN_6f20e230` 构造自定义战役 64 位进度归属键：`"%s_%s"`（`profile_name + "_" + w3n_stem`，E-0329②）。
+///
+/// **CAM-EV2 ⑸ 定性勘正（2026-12-11，battle R229）**：`"%s_%s"`（`0x6f9701e0`）是
+/// `DAT_6fbe44bc` CampaignProfiles **内存存储键**（哈希键→节对象，E-0329② 原文
+/// 「查/建哈希表项」同源；CAM-EV2 ⑵ 细化为 `Ordinal_401(0xd0)` 节对象
+/// `{+0x100 键名拷贝、+0xcc PROFILE 文档、+0xc8 版本 −1}`），**不是 `.w3p` INI
+/// 节名**——自定义战役按钮的原版落盘走每自定义战役独立
+/// `<档案目录>\<w3n 主干>.w3p`（节 `Version%06d`/键 `Button%02d`/版本戳
+/// `[Mojo][Jojo]`，见 [`campaign_button_key`] 族）。键第二分量引擎侧为
+/// `FUN_6f154010()`（CAM-EV2 沿留㊁：体级未逐字展开，E-0329 按 `w3n_stem`
+/// 建模语义对合不受影响）。
 pub fn custom_campaign_progress_key(profile_name: &str, w3n_path: &str) -> String {
     format!("{}_{}", profile_name, w3n_stem(w3n_path))
+}
+
+// ===== 自定义战役按钮落盘键空间（E-0323 增补 CAM-EV2 ⑶–⑸，2026-12-11 R229）=====
+
+/// `FUN_6f22f780` 键名前缀（`0x6f96fcc8`；格式 `"%s%02d"` @`0x6f9701e8`，
+/// 经 thunk `0x6f1205d4` → Storm.dll!#578 有界 vsprintf → MSVCR120!_vsnprintf）。
+pub const CAMPAIGN_BUTTON_KEY_PREFIX: &str = "Button";
+
+/// `FUN_6f229760` 节名前缀（`0x6f96fcb8`；格式 `"%s%06d"` @`0x6f9701f0`，
+/// 参＝节对象 `+0xc8` 战役版本号，`FUN_6f200170` 构造初值 −1）。
+pub const CAMPAIGN_VERSION_SECTION_PREFIX: &str = "Version";
+
+/// `FUN_6f22ee10` 版本戳节名（`0x6f96fcb0`；键 [`CAMPAIGN_PROFILE_STAMP_KEY`]
+/// ＝当前版本值，读侧 `FUN_6f20af20`）。
+pub const CAMPAIGN_PROFILE_STAMP_SECTION: &str = "Mojo";
+
+/// `FUN_6f22ee10` 版本戳键名（`0x6f96fcc0`）。
+pub const CAMPAIGN_PROFILE_STAMP_KEY: &str = "Jojo";
+
+/// `FUN_6f214990` 独立档案扩展名（`0x6f9700f4`；路径拼 `"%s\%s"` @`0x6f962da4`
+/// ＋剥扩展名＋接本串）。
+pub const CUSTOM_CAMPAIGN_PROFILE_EXT: &str = ".w3p";
+
+/// `FUN_6f22f780(btn_idx)`：`"Button%02d"` 键名构造——按钮索引二位零填充；
+/// `≥100` 时 `%02d` 为最小宽度，三位自然溢出（emu 真字节：0/1/7/42/99/100 →
+/// `Button00/01/07/42/99/100`，`evidence/summaries/e0323-cam-ev2-emu.txt` V1）。
+pub fn campaign_button_key(btn_idx: u32) -> String {
+    format!("{}{:02}", CAMPAIGN_BUTTON_KEY_PREFIX, btn_idx)
+}
+
+/// `FUN_6f229760(version)`：`"Version%06d"` 节名构造——版本号六位零填充
+/// （`%06d` 最小宽度语义；非负版本如 `0` → `"Version000000"`）。负版本
+/// （初值 −1 形）按 Storm!578 = `_vsnprintf` 规范 0-flag 语义承载：符号前置、
+/// 零填充于符号后（探针无执行台向量，规范语义承载体）。
+pub fn campaign_version_section(version: i32) -> String {
+    format!("{}{:06}", CAMPAIGN_VERSION_SECTION_PREFIX, version)
+}
+
+/// `FUN_6f214990(profile_dir, w3n_path)`：独立自定义战役档案路径
+/// `"<档案目录>\<w3n 主干>.w3p"`（CAM-EV2 ⑸：每自定义战役 × 每档案一文件，
+/// 与 `Save\Profile%d\Campaigns.w3p` 玩家档案〈E-0329 Q1〉互为独立键空间）。
+pub fn custom_campaign_profile_path(profile_dir: &str, w3n_path: &str) -> String {
+    format!(
+        "{}\\{}{}",
+        profile_dir,
+        w3n_stem(w3n_path),
+        CUSTOM_CAMPAIGN_PROFILE_EXT
+    )
 }
 
 /// 单个自定义战役（`.w3n`）的 64 位进度与版本/难度条目（`FUN_6f20e230`/`FUN_6f229da0`/`FUN_6f22b4a0`，E-0329②）。
