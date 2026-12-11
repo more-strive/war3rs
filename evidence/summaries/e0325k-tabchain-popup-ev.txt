@@ -1,0 +1,86 @@
+# e0325k-tabchain-popup-ev.txt -- MENU-EV15 Tab 键 FDF 域触发链＋屏 3 下拉点击焦点面＋改派路查得帧身份（E-0325 增补九）
+  # 生成：evidence/parsers/probe_e0325k_tabchain_popup_ev.py（确定性输出，零时间戳；纯 Game.dll 零 MPQ 档）
+  [PASS] Game.dll sha256 基线 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 映像基址 | 0x6f000000
+
+## A. TabFocusNext def 域存储 disp（handler 0x6f074130 跳表分派）
+  [PASS] A1 handler 头＋分派基＝lea eax,[esi-0x151]（token 基 0x151） | [('lea', 'eax, [esi - 0x151]'), ('cmp', 'eax, 0x8a')]
+  [PASS] A2 范围检查 cmp eax,0x8a＋字节表 0x6f0741f0
+  [PASS] A3 跳表 0x6f0741d8（eax*4）
+  [PASS] A4 跳表六项＝5c80 臂/72a10 臂/72b70 臂/5ea0 臂/5ee0 臂/默认汇合 | ['0x6f07417d', '0x6f07419e', '0x6f0741b1', '0x6f074193', '0x6f074188', '0x6f0741bc']
+  [PASS] A5 jmp[0] 臂＝call 0x6f075c80（CursorSprite）
+  [PASS] A6 ★jmp[3] 臂＝call 0x6f075ea0（TabFocusNext） | [('push', 'ecx'), ('mov', 'ecx, dword ptr [ebp + 0xc]'), ('call', '0x6f075ea0')]
+  [PASS] A7 ★token→臂映射＝CursorSprite 0x151→0、FrameStyle 0x17e→1、LayerStyle 0x18d→2、TabFocusNext 0x1d6→3、ToolTip 0x1db→4
+  [PASS] A8 其余 token→idx5＝默认汇合（非零项恰 5＋0x151 零项） | idx5=134
+  [PASS] A9 STRSET 0x6f075c80＝空串守卫→add ecx,0x5c→尾调 RCString::assign FUN_6f051310（出口 0x6f075c9b） | CursorSprite
+  [PASS] A9 STRSET 0x6f075ea0＝空串守卫→add ecx,0xa8→尾调 RCString::assign FUN_6f051310（出口 0x6f075ebe） | TabFocusNext
+  [PASS] A9 STRSET 0x6f075ee0＝空串守卫→add ecx,0x68→尾调 RCString::assign FUN_6f051310（出口 0x6f075efb） | ToolTip
+  [PASS] A10 对照＝TabFocusCurrent/Default 旗写站 0x6f075c70/0x6f075ca0（增补八既档复验）
+
+## B. TabFocusNext 运行期消费站＝frame-apply 尾段注册记录
+  [PASS] B1 apply 头 def+0xb4→FUN_6f0998e0（增补八 D2e 复验，站 0x6f092aa9）
+  [PASS] B2 TabFocusCurrent 臂＝cca0(帧,1,0,0)（增补八 D2f 复验）
+  [PASS] B3 ★TabFocusNext 消费入口＝lea ecx,[def+0xa8]→FUN_6f0516f0 读串（0x6f092b39） | [('lea', 'ecx, [esi + 0xa8]'), ('call', '0x6f0516f0')]
+  [PASS] B4 空串门＝空串常量 0x6f950d90＋je 0x6f092c2c 跳过注册段
+  [PASS] B5 注册节点＝Storm alloc 0x14（tag 0x6fb7c984）
+  [PASS] B6 自身帧名＝[帧+0x1c] 经 FUN_6f0516f0（E-0083 帧名域，站 0x6f092bd6）
+  [PASS] B7 ★节点+8＝TabFocusNext 目标名（池 tag 0x23b；0x6f092bf5 二读 def+0xa8）
+  [PASS] B8 ★节点+0xc＝自身帧名拷贝（池 tag 0x23c）
+  [PASS] B9 ★节点+0x10＝(def+0x4c≠0?[ebp+0xc]:0)
+  [PASS] B10 push 0x23b 全 .text 恰 1 站 | ['0x6f092bdb']
+  [PASS] B11 push 0x23c 恰 7 站（本站＋屏带 4＋对局带 2＝同池异域） | ['0x6f092c03', '0x6f2a3004', '0x6f2a3511', '0x6f2a3591', '0x6f2a3ba1', '0x6f396b06', '0x6f3c0998']
+  [PASS] B12 def 构造清零站 0x6f039e1f（host 0x6f039d40）
+  [PASS] B13 导出体 FUN_6f06efe0 两 lea 读站（FDF 文本回写非行为，增补八既档） | ['0x6f06f10e', '0x6f06f125', '0x6f06f82b', '0x6f070418']
+
+## C. Tab 键运行期触发链（主臂 0x203 分支→FUN_6f09bdb0→cca0）
+  [PASS] C1 ★主臂 0x203 分支＝cmp [事件+0x10],0x203（站 0x6f09b661；K3h 站址复验）
+  [PASS] C2 ★0x203 支＝模态窗查询 FUN_6f0576f0(0)→push eax→call FUN_6f09bdb0（0x6f09b674）
+  [PASS] C3 FUN_6f09bdb0 callers 恰 2＝0x6f09b674（主臂 0x203 支）＋0x6f09b737（0x6f09b717 臂体同形 0x203 支＝模态查询(0)→push eax→call；增补七既档 0x6f09b6b6/e5/717 三臂域） | ['0x6f09b674', '0x6f09b737']
+  [PASS] C3b 第二 caller 语境同形＝cmp [事件+0x10],0x203→模态(0)→push eax→call FUN_6f09bdb0
+  [PASS] C4 Tab 臂头＝esi=[9d98] 焦点；零→0x6f09be03 环首走查支（增补八 A6a 复验）
+  [PASS] C5 ★[ebp+8] 分流 FUN_6f099d50/9cb0＝无参 thiscall（ecx=焦点，零 push）
+  [PASS] C6 查得→cca0(查得,1,[ebp+8],0)（0x6f09bddf；增补八 A6c 复验）
+  [PASS] C7 查得零→cca0(焦点,0,0,0) 清焦（0x6f09bdf4）
+  [PASS] C8 焦点零支＝FUN_6f099a70→cca0(查得,1,0,0)（0x6f09be14）
+  [PASS] C9 ★Tab 臂体内零查名 FUN_6f09ef40/零串读 FUN_6f0516f0＝环遍历纯链步进、串解析不在即时路 | {}
+  [PASS] C10 编辑框槽21＝键码 [事件+0x10] 三域分流（<0x200 VK 域/==0x200 臂 0x6f0af8b9/>0x200 臂 0x6f0af8df） | [('cmp', 'edi, 0x200'), ('ja', '0x6f0af8df'), ('je', '0x6f0af8b9'), ('lea', 'eax, [edi - 2]')]
+  [PASS] C11 >0x200 引擎键码域＝idx=键码−0x201（0x201..0x20b）→字节表 0x6f0afa08→跳表 0x6f0af9f4
+  [PASS] C12 >0x200 跳表五臂＝0x6f0af946/910/92e/8f8/963 | ['0x6f0af946', '0x6f0af910', '0x6f0af92e', '0x6f0af8f8', '0x6f0af963']
+  [PASS] C13 ★键码→臂映射＝0x201→0(946)/0x202→1(910)/★0x203(Tab)→4(963 尾段)/0x204→2/0x205→4/0x206→2/0x207→4/0x208→4/0x209→1/0x20a→3/0x20b→3 | [0, 1, 4, 2, 4, 2, 4, 4, 1, 3, 3]
+  [PASS] C14 ★Tab 臂＝0x6f0af963 尾段＝xor eax,eax; ret 4（返 0 不处理）
+  [PASS] C15 编辑框槽21 头＝域A(1) 门 FUN_6f0be360（增补七 K14b 既档复验）
+
+## D. 屏 3 下拉展开态菜单项点击焦点面（PopupMenu 槽3/槽14 八体）
+  [PASS] D1 槽3 事件分流首站＝cmp [事件+8],0x40090066 | [('cmp', 'eax, 0x40090066'), ('ja', '0x6f0b3d9d')]
+  [PASS] D2 ★0x40090065 选中臂门＝内嵌 CMenu [esi+0x1ec] (+0xb0)&3==0（展开态）
+  [PASS] D3 选中臂＝GetHoverIndex 0x6f0b3240×2（−1 早退门）→SelectIndex 0x6f0b36e0（0x6f09b3cd1） | [('mov', 'ecx, dword ptr [esi + 0x1ec]'), ('call', '0x6f0b3240'), ('cmp', 'eax, -1'), ('je', '0x6f0b3ced'), ('mov', 'ecx, dword ptr [esi + 0x1ec]'), ('call', '0x6f0b3240')]
+  [PASS] D4 选中臂尾＝CloseMenu→基类槽3 0x6f09b470(事件) 交付
+  [PASS] D5 ★基类槽3＝[this+0x20] 父件 vt+0xc 尾跳＝向上转发（非焦点站）
+  [PASS] D6 ★0x40090064 标题臂＝门 ==0→CloseMenu／非零（收起态）→OpenMenu 0x6f0b4020
+  [PASS] D7 ★「激活路」真位＝0x6f0b3dcf：槽7(1) call [vt+0x1c]＋FUN_6f09c6f0（宿主＝0x40090064 展开支＋0x4009006a 支；e0108 摘要句精化）
+  [PASS] D8 ★FUN_6f09c6f0＝mov [0x6fbb9d7c],ecx; ret＝路由捕获单写（9d7c 域非焦点，E-0244 既档）
+  [PASS] D9 OpenMenu＝GetWidth（[内嵌+0xb4]→vt+0x18）→[menu+0x20c]=宽→[menu vt+0xd4] 槽53 显（零焦点站；E-0177 极性）
+  [PASS] D10 CloseMenu 尾＝[menu vt+0xd0] 槽52 隐＋[vt+0x1c](0)＋尾跳 FUN_6f09dd80 捕获清除（零焦点站）
+  [PASS] D11 ★槽14＝双重门＋标题/箭头两子件 [esi+0x1e4]/[esi+0x1e8]
+  [PASS] D12 槽14＝GetHoverIndex→SelectIndex→尾 CloseMenu ret 1（命中即吃）
+  [PASS] D13 ★焦点站普查＝八体内 FUN_6f09cca0/9d50/9cb0/FUN_6f09c9f0/[0x6fbb9d98] 零命中⇒展开态菜单项点击/选中/收起零焦点写 | {'slot3': ([], []), 'base3': ([], []), 'slot14': ([], []), 'hover': ([], []), 'select': ([], []), 'close': ([], []), 'open': ([], []), 'capset': ([], [])}
+  [PASS] D14 CloseMenu 虚调清单零槽43/44（vt+0xac/0xb0）＝零试接零失焦 | [('0x6f0b4001', 'dword ptr [eax + 0xd0]'), ('0x6f0b400d', 'dword ptr [eax + 0x1c]')]
+
+## E. 改派路查得帧身份（9cb0/9d50 链循环＋槽43 全体）
+  [PASS] E1 ★9cb0 游标起步＝[entry+4]（+4 域直读视图；≤0→第二段）
+  [PASS] E2 9cb0 循环体＝帧=[游标+8]→谓词 (+0xb0)&3==0 首中即返（增补八 A4a 复验）
+  [PASS] E3 9cb0 步进＝n=[B+n+4]（B=[edx+8] 槽基；≤0→第二段）
+  [PASS] E4 ★9cb0 第二段＝n=[edx+0x10] 绕回端；终止 cmp n,esi 回起点退（增补八 A4c/d 复验）
+  [PASS] E5 ★9d50 链视图＝+0 域三重解引用（[[B+esi]]→+4）≠9cb0 直读＝两索引视图
+  [PASS] E6 9d50 步进＝[[B+n]]→+4（解引链）
+  [PASS] E7 ★9a70 环首走查＝从 [edx+0x10] 端起同循环（增补八 A7a 复验）
+  [PASS] E8 ★槽43 门序＝域A(1)→域B(0x80)→接受路 FUN_6f0be2d0(this,2)（K6d 复验）
+  [PASS] E9 ★槽43 改派路＝[ebp+8] 分流 9d50/9cb0（无参 thiscall ecx=候选）
+  [PASS] E10 ★槽43 查得→cca0(查得,1,[ebp+8],[ebp+0xc])（0x6f0bef26）→自拒 ret 0（ret 8 双栈参）
+  [PASS] E11 槽43 体内零查名零串读＝改派路亦纯链步进
+  定谳（面一）：TabFocusNext def 域存储 disp＝def+0xa8（RCString 槽；STRSET 0x6f075ea0=add ecx,0xa8 尾调 FUN_6f051310；token 跳表 0x6f0741d8[3] 臂 0x6f074193；同 handler 族=CursorSprite def+0x5c/ToolTip def+0x68）。运行期消费＝frame-apply 尾段注册记录（FUN_6f092a90@0x6f092b39：0x14B 节点{+8=TabFocusNext 目标名 tag 0x23b, +0xc=自身帧名 [帧+0x1c] tag 0x23c, +0x10=def+0x4c≠0?arg3:0}→挂 [ebp+0x10] 链＝延迟解析形）。Tab 键触发链闭合＝VK_TAB→键码门 0x203（K11g）→主臂 0x203 分支（0x6f09b661）→模态窗查询(0)→FUN_6f09bdb0（Tab 臂焦点步进体，callers 恰 2＝主臂 0x6f09b674＋0x6f09b717 臂体同形 0x203 支 0x6f09b737）→焦点环步进（9d50/9cb0/9a70）→FUN_6f09cca0；编辑框支＝槽21 0x6f0af7b0 对键码 0x203 走尾段 ret 0（不处理）→落主臂；即时路零串读（C9）＝串解析不在 Tab 即时路。勘正候选＝E-0244/E-0335/e0325i K3h「0x203 双击（体 FUN_6f09bdb0）」措辞——0x203=Tab 键码⇒FUN_6f09bdb0＝Tab 臂（归属窗裁）。
+  定谳（面二）：CGluePopupMenuWar3 槽3 全臂零焦点站（D13 八体普查零命中）——展开态菜单项点击/选中/收起零焦点写（9d98 焦点槽不动）；「激活路」槽7(1)＋FUN_6f09c6f0＝路由捕获（9d7c 单写）非焦点域；基类槽3＝父件转发；展开/收起＝OpenMenu 槽53 显/CloseMenu 槽52 隐＋FUN_6f09dd80 捕获清除。R177 移交「CMenu 槽3 链 FUN_6f09c6f0 焦点效应」定谳＝零焦点效应；产品承载＝展开态点击零焦点写＋捕获/激活通知非焦点域对合。
+  定谳（面三）：查得帧＝焦点环链上从起点沿链步进的第一个 (+0xb0)&3==0 帧（Tab 序号环序；9cb0=+4 域直读视图/9d50=+0 域三重解引用视图/9a70=[edx+0x10] 绕回端起；绕环一周回起点即弃 ret 0），非 TabFocusNext 串边即时解析。槽43 改派路查得→cca0(查得,1,[ebp+8],[ebp+0xc])；屏 3 Slider 场景（点击→槽43 试接→域B bit7→改派路→查得帧→cca0）＝产品「编辑框失焦方向一致」的焦点落点＝环上下一可激活帧。+0xb0&3 读方站全域 test 读形；低两位位级写方＝多域同偏移（菜单帧域写方=渲染/装配域 0x6f099210/0x6f09d3d0 系；位级归属沿留）。
+  沿留：TabFocusNext 注册记录链（arg4）的消费者与「名串→环边/TABFOCUSNODE」运行期解析站（屏带/装配带域）；+0xb0 低两位位级写方归属；0x23c 同池屏带/对局带 6 站域归属。
+
+-- SUMMARY PASS=68 FAIL=0 SKIP=0
