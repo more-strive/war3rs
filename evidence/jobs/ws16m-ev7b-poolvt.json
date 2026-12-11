@@ -1,0 +1,10 @@
+{
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f960008", "length": 32}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0f8930"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f03f9c0", "0x6f0413e0"]}},
+  {"tool": "read_bytes", "args": {"address": "0x6f1020ec", "length": 40}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f03f9c0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f0413e0"}}
+]
+}

@@ -1,0 +1,105 @@
+# WSIM-EV7 静态复核摘要（对局台账 R237；e0231 WS25 池内层闭环）
+# 输入=evidence/raw/{out-20261211111221-ws16l-ev7a-poolinner-ynkq.json,out-20261211111342-ws16m-ev7b-poolvt-3q7e.json,out-20261211111436-ws16n-ev7c-vt0c-return-0tr2.json,out-20261211111521-ws16o-ev7d-tailtarget-afbz.json}
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+==== S0 raw 身份（subject.sha256 == Game.dll 基准） ====
+[PASS] S0.ws16l.subject_sha256 — 8 calls
+[PASS] S0.ws16l.evidence_ids — ev_5292ba59f569d3aaf77b4…
+[PASS] S0.ws16m.subject_sha256 — 6 calls
+[PASS] S0.ws16m.evidence_ids — ev_4caf7d11d7fb217516247…
+[PASS] S0.ws16n.subject_sha256 — 6 calls
+[PASS] S0.ws16n.evidence_ids — ev_b08f115185aa6f706eb8e…
+[PASS] S0.ws16o.subject_sha256 — 5 calls
+[PASS] S0.ws16o.evidence_ids — ev_1728aa22de1779d81b8df…
+==== S1 FUN_6f0f8930＝CPmRegion@NIpse 构造体（WS21「挂链」记法勘正） ====
+[PASS] S1.bodies_resolved — 2/2 ok
+[PASS] S1.6f0f8930.pc:vftable
+[PASS] S1.6f0f8930.pc:sentinel+0x14
+[PASS] S1.6f0f8930.pc:sentinel+0x18
+[PASS] S1.6f0f8930.pc:flag+0x34
+[PASS] S1.6f0f8930.asm:0x6f0f895c: MOV dword ptr [ECX], 0
+[PASS] S1.6f0f8930.asm:0x6f0f894e: MOV dword ptr [ECX + 0
+[PASS] S1.6f0f8930.asm:0x6f0f8955: MOV dword ptr [ECX + 0
+[PASS] S1.6f0f8930.asm:0x6f0f897e: MOV dword ptr [ECX + 0
+[PASS] S1.6f0f8930.asm:0x6f0f8985: RET
+[PASS] S1.6f0f8930.store_count — 12 stores（含 vt 存储）
+[PASS] S1.6f0f8930.eax_ecx
+==== S2 FUN_6f108190＝[ECX+0x234] getter＋callers 11 站（查询域） ====
+[PASS] S2.6f108190.asm:load
+[PASS] S2.6f108190.asm:ret
+[PASS] S2.6f108190.callers_11 — 11 sites
+==== S3 FUN_6f0f8610 池取原语 callers/xrefs（WS21 对合） ====
+[PASS] S3.6f0f8610.callers — ['0x6f0f9680', '0x6f102000']
+[PASS] S3.6f0f8610.xrefs — ['0x6f0f968e', '0x6f10210c']
+==== S4 CPmRegion vftable@0x6f960008 八槽＋COL@0x6fa70ccc ====
+[PASS] S4.vt.bytes_hex
+[PASS] S4.vt.complete
+[PASS] S4.vt.slots — 0x6f0faaa0 0x6f0f9eb0 0x6f0f8f20 0x6f0f90e0 0x6f0f9210 0x6f03a750 0x6f03a830 0x6f03a970
+[PASS] S4.vt.slot0c — vt+0x0c=0x6f0f90e0
+[PASS] S4.col.bytes
+[PASS] S4.col.value — COL=0x6fa70ccc
+==== S5 FUN_6f0f8930 callers＝{借出新建支, 池取简形兄弟体} ====
+[PASS] S5.6f0f8930.callers — ['0x6f0f8fe0', '0x6f0fa2d0']
+==== S6 读方族代表双体＝Agile 空间查询域（创建支＋量化支） ====
+[PASS] S6.reps_resolved — 2/2 ok
+[PASS] S6.6f03f9c0.pc:local_14 = DAT_6fbc5fb0;
+[PASS] S6.6f03f9c0.pc:FUN_6f0528b0(DAT_6fbb82bc + 0x
+[PASS] S6.6f03f9c0.pc:FUN_6f0528b0(DAT_6fbb82bc + 0x
+[PASS] S6.6f03f9c0.pc:s__PAVAgileAgentQuery___6fb7a8
+[PASS] S6.6f03f9c0.pc:+ 0xfd000000
+[PASS] S6.6f03f9c0.pc:FUN_6f0529d0(&param_1);
+[PASS] S6.6f0413e0.pc:div32_x4 — 4 gates
+[PASS] S6.6f0413e0.pc:FUN_6f052f30()
+[PASS] S6.6f0413e0.pc:FUN_6f0528b0(DAT_6fbb82bc + 0x
+[PASS] S6.6f0413e0.pc:FUN_6f0528b0(DAT_6fbb82bc + 0x
+==== S7 工厂臂字节级解码（CMP 键对→PUSH EDX 臂→CALL 0x6f0f8610） ====
+[PASS] S7.factory.bytes_hex
+[PASS] S7.factory.complete
+[PASS] S7.factory.cmp_amp — CMP EAX,0x5e706d61 @0x6f1020f6
+[PASS] S7.factory.jne1 — JNE @0x6f1020fb
+[PASS] S7.factory.cmp_rmp — CMP [ECX+4],0x5e706d72 @0x6f1020fd
+[PASS] S7.factory.jne2 — JNE @0x6f102104
+[PASS] S7.factory.push_edx_arm — PUSH EDX（臂值）@0x6f102106
+[PASS] S7.factory.mov_edx_ctx — MOV EDX,ECX（上下文=描述对象）
+[PASS] S7.factory.lea_out — LEA ECX,[EBP-4]（出参槽）
+[PASS] S7.factory.call_opcode — CALL rel32 @0x6f10210c
+[PASS] S7.factory.call_target — rel32=-39681 → 0x6f0f8610
+==== S8 FUN_6f0f90e0（CPmRegion vt+0x0c）＝纯尾跳 thunk→FUN_6f1a76f0 ====
+[PASS] S8.6f0f90e0.asm:0x6f0f90e0: PUSH EBP
+[PASS] S8.6f0f90e0.asm:0x6f0f90e1: MOV EBP, ESP
+[PASS] S8.6f0f90e0.asm:0x6f0f90e3: POP EBP
+[PASS] S8.6f0f90e0.asm:0x6f0f90e4: JMP 0x6f1a76f0
+==== S9 FUN_6f0fa2d0＝池取简形兄弟体（零引用孤儿：callers/xrefs 皆空） ====
+[PASS] S9.6f0fa2d0.asm:0x6f0fa2d7: MOV EDI, dword ptr
+[PASS] S9.6f0fa2d0.asm:0x6f0fa2de: PUSH -0x2
+[PASS] S9.6f0fa2d0.asm:0x6f0fa2e0: PUSH 0x6fb7e7f0
+[PASS] S9.6f0fa2d0.asm:0x6f0fa2e8: CALL 0x6f04d150
+[PASS] S9.6f0fa2d0.asm:0x6f0fa2f6: CALL 0x6f0f8930
+[PASS] S9.6f0fa2d0.asm:0x6f0fa2fb: INC dword ptr [ESI
+[PASS] S9.6f0fa2d0.asm:0x6f0fa304: RET 0x4
+[PASS] S9.6f0fa2d0.rtti_name — s___AVCPmRegion_NIpse___6fb7e7f0 分配标签在钉
+[PASS] S9.6f0fa2d0.callers_empty — []
+[PASS] S9.6f0fa2d0.xrefs_empty — []
+==== S10 FUN_6f1a76f0＝句柄绑定体（描述符 +0x24/+0x28 请求键闭环） ====
+[PASS] S10.body_resolved
+[PASS] S10.pc:req_key+0x24
+[PASS] S10.pc:req_key+0x28
+[PASS] S10.pc:ordinal_+ 0x50
+[PASS] S10.pc:ordinal_+ 0x54
+[PASS] S10.asm:0x6f1a7701: CMP EAX, -0x1
+[PASS] S10.asm:0x6f1a770c: CMP EAX, -0x2
+[PASS] S10.asm:0x6f1a7711: PUSH -0x1
+[PASS] S10.asm:0x6f1a7713: PUSH 0x1
+[PASS] S10.asm:0x6f1a7716: CALL 0x6f1ae1c0
+[PASS] S10.asm:0x6f1a772f: CALL 0x6f1ae1c0
+[PASS] S10.asm:0x6f1a7753: CALL 0x6f1ae1c0
+[PASS] S10.asm:0x6f1a7740: MOV dword ptr [ESI +
+[PASS] S10.asm:0x6f1a7765: MOV ECX, dword ptr [
+[PASS] S10.asm:0x6f1a7777: MOV ECX, dword ptr [
+[PASS] S10.asm:htable 0x6f1a7706: MOV ECX, d
+[PASS] S10.asm:htable 0x6f1a7748: MOV ECX, d
+[PASS] S10.asm:htable 0x6f1a775b: MOV EDX, d
+[PASS] S10.asm:alloc_calls — 3 calls
+[PASS] S10.asm:ret4_count — 4 rets
+[PASS] S10.callers_12 — 12 sites
+[PASS] S10.callers_incl_thunk — 池臂 thunk 在册
+==== 总计 90 PASS / 0 FAIL ====
