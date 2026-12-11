@@ -34,6 +34,19 @@
 //!   ＝单位挂接端点供给）；E13z resolver 16 宿主域归类＝八族×(安装槽 vt+0x9c＋NULL 槽
 //!   vt+0xa0) 全表定名；E13ac 宽度域读站五站逐站定性（缺省门/首行基/第二行/+支/−支）；
 //!   `e0313s-splatstrip-ev6-static.txt` 229/229，sha256 `4cf92ee7…34f7`）。
+//! ＋E13ad/E13ae/E13af/E13aj 消费注记（SPLAT-STRIP-EV7 §A–§C/§G，第 70 轮 W7 纯消费窗）：
+//!   E13ad 共享前驱体＋安装体全形〔[`FN_INSTALL_SLOT_SHARED_PRED`]＝按记录 id 的**索引色
+//!   衰减/夹取更新体**（93B；slot38 语义定谳）＋安装协议三参 (ecx=记录索引, edx=回调体/
+//!   NULL, 栈=父对象 this)→getter→[`FN_ASSEMBLE_INDEXED`] {+0x88,+0x84} 双域〕；
+//!   E13ae CAgentBaseAbs+0x54 字段定性＝**引用计数对象指针**（setter [`FN_CA_UNIT_PTR_SETTER`]
+//!   `inc [obj+4]` 后写；构造清零 [`ST_CA_CTOR_ZERO_54`]；写入口 vt+0x30 slot12 thunk；
+//!   唯一读方＝vt+0x20 slot8 13 键白名单转发器 `call [vt+0x18]` 槽6；同偏移异类 bit1 旗
+//!   setter 隔离＝泛型偏移不可跨类统一）；E13af 快路后半段三体站序（[`FN_CB_ENDPOINT_HELPER_A`]
+//!   200B 十站＋[`FN_CB_TIMEBASE_BODY`] 160B +0x234 xor 0x80000000 符号位＋三变换体
+//!   [`FN_CB_XFORM1_BODY`]/[`FN_CB_XFORM2_BODY`]/[`FN_CB_ATTACH_BODY`］＋运行期未证四点
+//!   UNPROVEN 声明）；E13aj 型签记法勘正＝4CC **'u3w+'**（EV6 'u3sw+' 五字符记法笔误，
+//!   [`TAG_UNIT_TYPE_SIGNATURE`] LE `75 33 77 2b`）；`e0313t-splatstrip-ev7-static.txt`
+//!   211/211，sha256 `14e13b11…0a55bb`）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -423,7 +436,8 @@ pub const STRIP_CALLBACK_BODY_BOUNDS: [StripCallbackBodyBound; 3] = [
 pub const ST_CB_AGENT_TO_UNIT: u32 = 0x6f04_4164;
 /// 单位有效性门 `FUN_6f667a80`（87B [0x6f667a80,0x6f667ad7)）：edi==0→0／双表解析／
 /// `cmp [eax+0xc],'lga+'` 类标签门／`cmp [ecx+0x20],0` 门／`call [edi vt+0x1c]`（unit
-/// slot7）→`FUN_6f667470`（`mov eax,0x2b773375; ret`＝**'u3sw+'** 型签）比对／
+/// slot7）→`FUN_6f667470`（`mov eax,0x2b773375; ret`＝**'u3w+'** 型签〔E13aj/EV7 §G
+/// 记法勘正＝4CC，非 'u3sw+' 五字符〕）比对／
 /// `test [edi+0x5c],0x100` cmovne 0→**返 edi＝CUnit**（[unit+0x5c]&0x100 旗门＝E-0250
 /// 行37 0xd0004 门同域）。
 pub const FN_CB_UNIT_VALIDITY_GATE: u32 = 0x6f66_7a80;
@@ -431,9 +445,22 @@ pub const FN_CB_UNIT_VALIDITY_GATE: u32 = 0x6f66_7a80;
 /// `'aga+'`＝0x2b616761（CAgentBaseAbs 第二标签）。
 pub const TAG_CLASS_AGENT_BASE: u32 = 0x2b61_676c;
 pub const TAG_CLASS_AGENT_BASE_ALT: u32 = 0x2b61_6761;
-/// 型签 dword `'u3sw+'`＝0x2b773375（unit slot7 getter 恒返；全 .text 恰三站＝
-/// {0x6f667470/0x6f66adb0 双 getter＋0x6f67693d}）。
+/// 型签 4CC **'u3w+'**＝0x2b773375（unit slot7 getter 恒返；全 .text 恰三站＝
+/// {0x6f667470/0x66adb0 双 getter＋0x6f67693d}）。
+/// **E13aj/EV7 §G 记法勘正**：EV6 §B 记法 `'u3sw+'`（五字符）＝**笔误（多插 s）**——
+/// 全文件 `'u3w+'` 字节串恰 3 处、`'u3sw+'` **零处**；imm32 机械解码
+/// 0x2b773375→LE `75 33 77 2b`＝`b"u3w+"`（4 字节，第 3 字符 `w` 无 `s`）；
+/// 与 `'lga+'`(0x2b61676c)/`'aga+'`(0x2b616761) 同族 4CC 记法一致。
+/// CUnit 槽7 型签的类名字义不在此推断（E-0250 在档口径不变）。
 pub const TAG_UNIT_TYPE_SIGNATURE: u32 = 0x2b77_3375;
+/// 型签 4CC LE 字节序（`TAG_UNIT_TYPE_SIGNATURE.to_le_bytes()`）＝`b"u3w+"`。
+pub const TAG_UNIT_TYPE_SIGNATURE_BYTES: [u8; 4] = [0x75, 0x33, 0x77, 0x2b];
+/// 同族 4CC LE 字节序：`'lga+'`／`'aga+'`（机械换字对拍锚）。
+pub const TAG_CLASS_AGENT_BASE_BYTES: [u8; 4] = [0x6c, 0x67, 0x61, 0x2b];
+pub const TAG_CLASS_AGENT_BASE_ALT_BYTES: [u8; 4] = [0x61, 0x67, 0x61, 0x2b];
+/// 型签 imm32 全文件三站（EV7 §7.1 双通道普查：`'u3w+'` 3 处全 .text／`'u3sw+'` 0 处；
+/// 同族普查计数＝`'lga+'` 881 站／`'aga+'` 19 站）。
+pub const U3W4_IMM_STATIONS: [u32; 3] = [0x6f66_7471, 0x6f66_adb1, 0x6f67_693d];
 /// 型签 getter 双件（`mov eax,0x2b773375; ret`）：0x6f667470（有效性门内比对）／
 /// 0x6f66adb0（CUnit vt+0x1c＝slot7 目标体）。
 pub const FN_UNIT_TYPE_SIGNATURE_GETTER: u32 = 0x6f66_7470;
@@ -462,7 +489,7 @@ pub const CUNIT_VT_SLOT_SPECTRUM: [UnitVtSlotRow; 7] = [
     UnitVtSlotRow {
         slot: 0x1c,
         target: 0x6f66_adb0,
-        role: "slot7＝'u3sw+' 型签 getter（[TAG_UNIT_TYPE_SIGNATURE]）",
+        role: "slot7＝'u3w+' 型签 getter（[TAG_UNIT_TYPE_SIGNATURE]；E13aj 4CC 记法勘正）",
     },
     UnitVtSlotRow {
         slot: 0x7c,
@@ -512,13 +539,221 @@ pub const ST_CA_TOR_VFTABLE_WRITE: u32 = 0x6f03_a1cb;
 pub const ST_CA_TOR_TAG_AGENT: u32 = 0x6f03_a1e7;
 pub const ST_CA_TOR_TAG_AGENT_ALT: u32 = 0x6f03_a1ee;
 pub const ST_CA_TOR2_TAG_WRITE: u32 = 0x6f03_a383;
+/// `+0x54` 字段定性（**E13ae/EV7 §B**）：**引用计数对象指针（不是裸句柄）**——
+/// setter [`FN_CA_UNIT_PTR_SETTER`] 对非零实参先 `inc [eax+4]`（TRefCnt 引用计数递增）
+/// 再写 `[ecx+0x54]`；零则直存 0。写入口＝**vt+0x30 slot12 thunk**（[`FN_CA_SLOT12_THUNK_JMP`]
+/// E9 尾跳→[`FN_CA_SLOT12_THUNK_BODY`] 21B）；唯一读方＝**vt+0x20 slot8 标签白名单
+/// 转发器** [`FN_CA_SLOT8_FORWARDER`]（150B，13 键比较树命中→读 +0x54→`call [vt+0x18]`
+/// 槽6 转发＝E-0267 §4 在档面复核）。**跨类勿统一**：`+0x54` 是泛型偏移——同偏移异类
+/// `FUN_6f046410`／`FUN_6f046430`＝另一位域的 bit1 低位旗 setter（or/and 2），属另一类族，
+/// 不可按 +0x54 统一语义。槽6 接收方类名（E-0267 记 CTriggerRegion）＝跨档归属沿留
+/// （EV7 §H2，不重证）。
 pub const CA_FIELD_UNIT_PTR: u32 = 0x54;
+// E13ae 引用计数指针 setter 族逐站（SPLAT-STRIP-EV7 §2 摘要钉值机械引用）。
+/// +0x54 setter `FUN_6f03aa50`（24B [0x6f03aa50,0x6f03aa68)）：test a1→非零走
+/// `inc [eax+4]` 引用计数递增→写 `[ecx+0x54]`；零则直存 0→`ret 4`。
+pub const FN_CA_UNIT_PTR_SETTER: u32 = 0x6f03_aa50;
+/// `test eax,eax` 站 `0x6f03aa56`（[85c0]）。
+pub const ST_CA_UNIT_PTR_TEST: u32 = 0x6f03_aa56;
+/// 引用计数递增站 `0x6f03aa61`（[ff4004] `inc [eax+4]`＝TRefCnt +1）。
+pub const ST_CA_UNIT_PTR_INC_REFCNT: u32 = 0x6f03_aa61;
+/// 零直存站 `0x6f03aa5a`（[894154] `mov [ecx+0x54],eax`＝eax=0 支）。
+pub const ST_CA_UNIT_PTR_ZERO_WRITE: u32 = 0x6f03_aa5a;
+/// 非零写站 `0x6f03aa64`（[894154] 同码＝inc 后写）。
+pub const ST_CA_UNIT_PTR_SET: u32 = 0x6f03_aa64;
+/// 基构造清零站 `0x6f039d91`（`c7465400000000` `mov [esi+0x54],0`∈基构造 FUN_6f039d40）。
+pub const ST_CA_CTOR_ZERO_54: u32 = 0x6f03_9d91;
+/// 基构造 `FUN_6f039d40`（CAgentBaseAbs 构造域；CRlAgent 基 vftable 0x6f952834）。
+pub const FN_CA_BASE_CTOR: u32 = 0x6f03_9d40;
+/// 基 CRlAgent vftable（EV7 §2.1 活档直读；CAgentBaseAbs 6 层继承链首层）。
+pub const VT_CRLAGENT_BASE: u32 = 0x6f95_2834;
+/// vt+0x30（slot12）槽位＝写入口。槽值 `0x6f03a8b0`＝E9 尾跳 trampoline
+/// （[e9dbfaffff]→0x6f03a390）。
+pub const CA_SLOT12_OFFSET: u32 = 0x30;
+pub const FN_CA_SLOT12_THUNK_JMP: u32 = 0x6f03_a8b0;
+/// 槽12 thunk 体 `FUN_6f03a390`（21B）：`mov ecx,[esi+0x10]`（标签域）→
+/// `call FUN_6f02f1e0`（经 TLS 管理器 +0x70 对象 vt 首槽解析）→push eax→
+/// `call FUN_6f03aa50`（setter）→ret。
+pub const FN_CA_SLOT12_THUNK_BODY: u32 = 0x6f03_a390;
+/// 标签域读站 `0x6f03a393`（[8b4e10]）。
+pub const ST_CA_SLOT12_TAG_READ: u32 = 0x6f03_a393;
+/// 解析调用站 `0x6f03a396`（[e8454effff] rel32 −0xb1bb→FUN_6f02f1e0）。
+pub const ST_CA_SLOT12_LOOKUP: u32 = 0x6f03_a396;
+/// setter 调用站 `0x6f03a39e`（[e8ad060000] rel32 +0x6ad→FUN_6f03aa50）。
+pub const ST_CA_SLOT12_SETTER_CALL: u32 = 0x6f03_a39e;
+/// vt+0x20（slot8）槽位＝唯一读方。转发器体 `FUN_6f03a3b0`（150B）。
+pub const CA_SLOT8_OFFSET: u32 = 0x20;
+pub const FN_CA_SLOT8_FORWARDER: u32 = 0x6f03_a3b0;
+/// 记录键读站 `0x6f03a3b7`（[8b5608] `mov edx,[esi+8]`）。
+pub const ST_CA_F8_KEY_READ: u32 = 0x6f03_a3b7;
+/// +0x54 读站 `0x6f03a433`（[8b4954] `mov ecx,[ecx+0x54]`）。
+pub const ST_CA_F8_PTR_READ: u32 = 0x6f03_a433;
+/// 槽6 转发站 `0x6f03a43e`（[ff5018] `call [eax+0x18]`＝vt+0x18 slot6）。
+pub const ST_CA_F8_FORWARD_CALL: u32 = 0x6f03_a43e;
+/// 槽6 转发槽偏移（vt+0x18；E-0267 §4 槽6 路由体 0x6f042c20 在档）。
+pub const CA_SLOT6_FORWARD_OFFSET: u32 = 0x18;
+/// +0x54 写方 E8 全谱恰 4 站（EV7 §2.6）：三站同族引用计数指针写站（写各自对象
+/// +0x54）＋[`ST_CA_SLOT12_SETTER_CALL`]（本域槽12 thunk）。
+pub const CA_UNIT_PTR_E8_WRITERS: [u32; 4] = [0x6f02_f02c, 0x6f02_f142, 0x6f03_081e, 0x6f03_a39e];
+/// 同偏移异类隔离登记（防误并）：`FUN_6f046410` 直式／`FUN_6f046430` 经双表解析式
+/// ＝`or [x+0x54],2`／`and [x+0x54],~2` bit1 低位旗 setter，属另一类族——泛型偏移
+/// 不可跨类统一语义。
+pub const FN_FLAG54_OR2_DIRECT: u32 = 0x6f04_6410;
+pub const FN_FLAG54_OR2_TABLE: u32 = 0x6f04_6430;
+pub const ST_FLAG54_OR: u32 = 0x6f04_6419;
+pub const ST_FLAG54_AND: u32 = 0x6f04_6421;
+pub const ST_FLAG54_OR2_TABLED: u32 = 0x6f04_6446;
+pub const ST_FLAG54_AND2_TABLED: u32 = 0x6f04_644e;
 /// body1 端点派发槽（`mov edx,[edi]; call [edx+0x7c]`(ecx=ctx, 栈 src/&start/dst/&end)
 /// ＝ctx 多态端点计算派发站 0x6f6b7376）与插值快路体 [`FN_CB_ENDPOINT_HELPER_A`]
 /// （200B，单位插值渲染位置快路：全局时查→[0x6fbb81d4/0x6fbb81d8]→[unit vt+0xb8]
 /// 位置提供者→[provider vt+0x1c]→变换链→12B 出参）。
 pub const CB_CTX_ENDPOINT_DISPATCH_SLOT: u32 = 0x7c;
 pub const ST_CB_CTX_ENDPOINT_DISPATCH: u32 = 0x6f6b_7376;
+
+// ── E13af 快路后半段变换链（SPLAT-STRIP-EV7 §3 站序表＋运行期未证四点；登记面，
+//    产品 transform＝显式 resolver 注入口径非引擎复刻不变；三变换体数值仅静态转录） ──
+
+/// 快路体 `FUN_6f66edb0`（200B [0x6f66edb0,0x6f66ee78)）**静态已证站序十站**
+/// （EV7 §3.1 逐 pin）：time→g1→b8（slot46 位置提供者）→prov（slot7 型签）→
+/// xform→bind→attach→软加 z/y/x 三站→12B 出参＝单位插值渲染位置。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CbFastPathStation {
+    /// 站址。
+    pub station: u32,
+    /// 字节钉（摘要 §3.1 `[pin]` 原值）。
+    pub bytes: &'static str,
+    /// 站语义。
+    pub role: &'static str,
+}
+
+/// 快路十站序（`time` 调 [`FN_CB_TIMEBASE_BODY`]；`xform`→[`FN_CB_XFORM1_BODY`]／
+/// `bind`→[`FN_CB_XFORM2_BODY`]／`attach`→[`FN_CB_ATTACH_BODY`]；三次软加＝
+/// [`FN_CB_SOFTADD`] 逐轴 z/y/x）。
+pub const CB_FASTPATH_STATIONS: [CbFastPathStation; 10] = [
+    CbFastPathStation {
+        station: 0x6f66_edbf,
+        bytes: "e84cffffff",
+        role: "call FUN_6f66ed10（时间/朝向基，rel32 −0xb4）",
+    },
+    CbFastPathStation {
+        station: 0x6f66_edc4,
+        bytes: "a1d481bb6f",
+        role: "装本地向量 [0x6fbb81d4]（三全局捏合之一；静态 None＝未初始化尾部）",
+    },
+    CbFastPathStation {
+        station: 0x6f66_eddb,
+        bytes: "ff90b8000000",
+        role: "call [ctx vt+0xb8]＝CUnit slot46 位置提供者",
+    },
+    CbFastPathStation {
+        station: 0x6f66_ede9,
+        bytes: "ff521c",
+        role: "call [provider vt+0x1c]＝slot7 型签",
+    },
+    CbFastPathStation {
+        station: 0x6f66_edf8,
+        bytes: "e8f3382100",
+        role: "call FUN_6f8826f0（第一变换体，rel32 +0x2138f3）",
+    },
+    CbFastPathStation {
+        station: 0x6f66_ee07,
+        bytes: "e82407e7ff",
+        role: "call FUN_6f4df530（第二变换体＝矩阵合成，rel32 −0x18f8dc）",
+    },
+    CbFastPathStation {
+        station: 0x6f66_ee27,
+        bytes: "e8b4adffff",
+        role: "call FUN_6f669be0（附着点体，rel32 −0x524c）",
+    },
+    CbFastPathStation {
+        station: 0x6f66_ee38,
+        bytes: "e8933b9eff",
+        role: "软加 z（FUN_6f0529d0，rel32 −0x61c46d）",
+    },
+    CbFastPathStation {
+        station: 0x6f66_ee49,
+        bytes: "e8823b9eff",
+        role: "软加 y",
+    },
+    CbFastPathStation {
+        station: 0x6f66_ee59,
+        bytes: "e8723b9eff",
+        role: "软加 x",
+    },
+];
+/// 时间/朝向基体 `FUN_6f66ed10`（160B [0x6f66ed10,0x6f66edb0)）：读 `[ctx+0x230]/
+/// +0x234/+0x238/+0x23c` 四 dword（其中 **+0x234 经 `xor 0x80000000` 符号位翻转**
+/// 后作第二分量）→ FUN_6f61be20/FUN_6f46f440（朝向/帧选择链）→ 三 float 写出参。
+pub const FN_CB_TIMEBASE_BODY: u32 = 0x6f66_ed10;
+/// 四域读站（EV7 §3.2 逐 pin）。
+pub const ST_CB_TQ_230: u32 = 0x6f66_ed20;
+pub const ST_CB_TQ_234: u32 = 0x6f66_ed26;
+pub const ST_CB_TQ_238: u32 = 0x6f66_ed38;
+pub const ST_CB_TQ_23C: u32 = 0x6f66_ed43;
+/// 符号位翻转站 `0x6f66ed2c`（[3500000080] `xor eax,0x80000000`）。
+pub const ST_CB_TQ_XOR_SIGN: u32 = 0x6f66_ed2c;
+/// 时间基体朝向/帧选择链两 callee（业务名＝EV7 §H4 沿留，登记不越证）。
+pub const FN_CB_TIMEBASE_CALL_A: u32 = 0x6f61_be20;
+pub const FN_CB_TIMEBASE_CALL_B: u32 = 0x6f46_f440;
+/// 快路三全局捏合址（EV7 §3.7：`.data` 未初始化尾部＝**静态 None**；全 .text 零条
+/// 直接写指令＝初值只可能来自装载器/bootstrap 或 .data 初值映射＝运行期沿留）。
+pub const ADDR_CB_FASTPATH_G1: u32 = 0x6fbb_81d4;
+pub const ADDR_CB_FASTPATH_G2: u32 = 0x6fbb_81d8;
+/// 第一变换体 `FUN_6f8826f0`（分支站 `cmp [ebp+0xc],0`；第 3 栈参==0 时）：
+/// `call 0x6f773db0`（向量取负）→`call FUN_6f054150`（四元数旋转）→FUN_6f0527e0
+/// 五连（矩阵列装配）→出 3×3 旋转阵。
+pub const FN_CB_XFORM1_BODY: u32 = 0x6f88_26f0;
+pub const ST_CB_XF1_BRANCH: u32 = 0x6f88_26f9;
+pub const ST_CB_XF1_JNE: u32 = 0x6f88_2719;
+pub const FN_CB_XFORM1_NEGATE: u32 = 0x6f77_3db0;
+pub const ST_CB_XF1_NEG_CALL: u32 = 0x6f88_271e;
+pub const FN_CB_XFORM1_QUAT: u32 = 0x6f05_4150;
+pub const ST_CB_XF1_QUAT_CALL: u32 = 0x6f88_2732;
+/// 第二变换体 `FUN_6f4df530`（矩阵合成）：依次读 0x20/0x14/0x08/0x1c/0x10/0x04/
+/// 0x18/0x0c 八域→逐对 [`FN_CB_MATRIX_COL_ASSEMBLE`]→[`FN_CB_SOFTADD`] 两两软加→
+/// 8×3 阵装配（旋转×平移复合）。
+pub const FN_CB_XFORM2_BODY: u32 = 0x6f4d_f530;
+pub const ST_CB_BD_ROW1: u32 = 0x6f4d_f599;
+pub const ST_CB_BD_ROW2: u32 = 0x6f4d_f5c8;
+/// 矩阵列装配原语 `FUN_6f0527e0`（逐对装配；EV7 §3.3/§3.4 站序 callee）。
+pub const FN_CB_MATRIX_COL_ASSEMBLE: u32 = 0x6f05_27e0;
+/// 软加原语 `FUN_6f0529d0`（快路三站＋第二变换体两两软加共用）。
+pub const FN_CB_SOFTADD: u32 = 0x6f05_29d0;
+/// 附着点体 `FUN_6f669be0`（186B [..,0x6f669c9a)）：`call [ctx vt+0xb8]`→
+/// [`FN_CB_ENDPOINT_HELPER_B`]（附着点默认体）→三 float 写 [esi..+8]→若第三参非零：
+/// `call [ctx vt+0xe4]`（slot57 速度）→`fstp [esi+8]`（x87 出参存 z）→
+/// `test [ctx+0x20],0x1000`→三轴软加世界偏移常量。
+pub const FN_CB_ATTACH_BODY: u32 = 0x6f66_9be0;
+pub const ST_CB_AT_B8: u32 = 0x6f66_9bf1;
+pub const ST_CB_AT_DEFAULT_CALL: u32 = 0x6f66_9bf9;
+/// 速度域读站 `0x6f669c33`（[8b80e4000000] `mov eax,[eax+0xe4]`＝CUnit slot57）。
+pub const ST_CB_AT_SPEED_READ: u32 = 0x6f66_9c33;
+pub const ST_CB_AT_SPEED_CALL: u32 = 0x6f66_9c48;
+/// x87 z 出参站 `0x6f669c4a`（[d95e08] `fstp [esi+8]`）。
+pub const ST_CB_AT_FSTP_Z: u32 = 0x6f66_9c4a;
+/// 世界偏移旗门站 `0x6f669c4d`（[f7472000100000] `test [ecx+0x20],0x1000`）。
+pub const ST_CB_AT_FLAG_TEST: u32 = 0x6f66_9c4d;
+/// 世界偏移常量三址（EV7 §3.5 三轴软加 0x6f0529d0 实参域）。
+pub const ADDR_CB_WORLD_OFFSET_XYZ: (u32, u32, u32) = (0x6fbe_c4c0, 0x6fbe_c4c4, 0x6fbe_c4c8);
+/// 附着点默认体 `FUN_6f03b720`（40B）：清 [esi+0..8]→call FUN_6f03d790（位置提供者
+/// 链）→ret 4（＝[`FN_CB_ENDPOINT_HELPER_B`] 同体，EV7 §3.6 复核）。
+pub const FN_CB_ATTACH_DEFAULT_BODY: u32 = 0x6f03_b720;
+pub const ST_CB_AP_ZERO: u32 = 0x6f03_b728;
+pub const ST_CB_AP_CALL: u32 = 0x6f03_b73c;
+
+/// **E13af 运行期未证边界四点（UNPROVEN 显式声明，不越证）**（EV7 §3.7）：
+/// ① [`ADDR_CB_FASTPATH_G1`]/[`ADDR_CB_FASTPATH_G2`] 静态初值不可读（`.data` 虚拟
+/// 大小 0xa163c > 原始 0x5f000，两址落未初始化尾部）；② 全 .text 对两全局**零条直接
+/// 写指令**；③ [`FN_UNIT_POSITION_PROVIDER`] `lea eax,[ecx+0x164]` 返回成员地址，
+/// 运行期取值未证；④ 三变换体（[`FN_CB_XFORM1_BODY`]/[`FN_CB_XFORM2_BODY`]/
+/// [`FN_CB_ATTACH_BODY`]）的数值正确性仅静态转录，运行期行为未证。
+pub const CB_FASTPATH_UNPROVEN_NOTES: [&str; 4] = [
+    "[0x6fbb81d4]/[0x6fbb81d8] 静态初值不可读（.data 未初始化尾部＝运行期装载/零初始化值）",
+    "全 .text 对两全局零条直接写指令（初值只可能来自装载器/bootstrap 或 .data 初值映射）",
+    "FUN_6f668da0（槽46 位置提供者）lea eax,[ecx+0x164] 返回成员地址，运行期取值未证",
+    "四元数/矩阵三体（6f8826f0/6f4df530/6f669be0）数值正确性仅静态转录，运行期行为未证",
+];
 
 /// resolver 站 edx 源行（EV5 §5.2：16 站 mov edx,imm32／xor edx,edx 字节钉对合）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -700,12 +935,143 @@ pub const RESOLVER_HOST_FAMILIES: [ResolverHostFamily; 8] = [
         col: 0x6fac_a490,
     },
 ];
-/// 安装协议（EV6 §C）：`FUN_6f76f5a0`(ecx=目标句柄 `[this+off]`, edx=回调体/NULL,
-/// 栈=父对象 this＝ctx)；off∈{0x78,0xb4,0xa0}＝父对象目标句柄域（`cmp −1` 缺省门）；
-/// 壳零 E8 caller＝**壳本身是父类 vt 槽体**（不是调用面）。
+/// 安装协议（EV6 §C 壳视角＋**E13ad/EV7 §1.3 安装体定谳**）：宿主壳 `mov ecx,[this+off]`
+/// →`cmp −1` 缺省门→`call FUN_6f76f5a0`；安装体实参协议＝**(ecx=记录索引, edx=回调体/
+/// NULL, 栈=父对象 this)**（栈参机械推导：push 序 [父this]→[edx]→[ecx]→callee 视角
+/// [ebp+8]=最后 push 的 ecx＝记录索引、[ebp+0xc]=edx＝回调、[ebp+0x10]=父 this＝ctx，
+/// 与 [`FN_ASSEMBLE_INDEXED`] `mov esi,[ebp+0x10]` 转录对合）；off∈{0x78,0xb4,0xa0}＝
+/// 父对象目标句柄域；壳零 E8 caller＝**壳本身是父类 vt 槽体**（不是调用面）；
+/// 装配体写 {+0x88=ctx,+0x84=callback} 双域。
 pub const PANEL_INSTALL_OFFSETS: [u32; 3] = [0x78, 0xb4, 0xa0];
-/// 八表 body 槽共享前驱 `0x6f6b2b50`（撤销/基座函数推定；体未转录＝EV6 §G1 沿留）。
+/// 八表 body 槽共享前驱 `0x6f6b2b50`（**E13ad/EV7 §A slot38 语义定谳＝按记录 id 的
+/// 索引色衰减/夹取更新体**，93B 实体 [0x6f6b2b50,0x6f6b2bad)＝八族 vt+0x98 slot38）；
+/// EV6 §G1「体未转录/撤销基座推定」销案。载体形态＝纯 vtable 槽体（E8/E9 直接调用
+/// **零站**；dword 引用恰 9 站全 .rdata＝CRope@@ 基表 0x6f9b618c+0x98＋八族主表 +0x98，
+/// 见 [`SHARED_PRED_DWORD_REFS`]；逐站见 [`SHARED_PRED_STATIONS`]）。
 pub const FN_INSTALL_SLOT_SHARED_PRED: u32 = 0x6f6b_2b50;
+
+// ── E13ad 共享前驱体＋安装体全形（SPLAT-STRIP-EV7 §A 摘要钉值机械引用；登记面） ──
+
+/// 共享前驱体逐站行（EV7 §1.1 逐 pin；体尾 0x6f6b2bac `c3`，0x6f6b2bad..af int3 填充）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SharedPredStation {
+    /// 站址。
+    pub station: u32,
+    /// 字节钉（摘要 §1.1 `[pin]` 原值）。
+    pub bytes: &'static str,
+    /// 站语义。
+    pub role: &'static str,
+}
+
+/// 共享前驱体（slot38）逐站：取 id→−1 门→settle→取字节量→负差夹零→sister 壳回写。
+pub const SHARED_PRED_STATIONS: [SharedPredStation; 11] = [
+    SharedPredStation {
+        station: 0x6f6b_2b5a,
+        bytes: "ff9088000000",
+        role: "call [vt+0x88]＝slot34 取记录 id",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b62,
+        bytes: "83ffff",
+        role: "cmp edi,-1 缺省门（id 无效直接出）",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b67,
+        bytes: "8d55fc",
+        role: "lea edx,[ebp-4]（局部槽出参）",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b6a,
+        bytes: "c745fc00000000",
+        role: "mov [ebp-4],0（出参预置）",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b73,
+        bytes: "e868b30b00",
+        role: "call FUN_6f76dee0（settle 站，rel32 +0xbb368）",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b7c,
+        bytes: "8b8094000000",
+        role: "mov eax,[vt+0x94]＝slot37",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b82,
+        bytes: "ffd0",
+        role: "call eax（取字节量）",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b8b,
+        bytes: "2bc8",
+        role: "sub ecx,eax（现值字节−slot37 返量）",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b92,
+        bytes: "0f48c8",
+        role: "cmovs ecx,eax＝负差夹零",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2b95,
+        bytes: "884dff",
+        role: "mov [ebp-1],cl（夹取后字节）",
+    },
+    SharedPredStation {
+        station: 0x6f6b_2ba2,
+        bytes: "e8d9c90b00",
+        role: "call FUN_6f76f580（sister 壳回写，rel32 +0xbc9d9）",
+    },
+];
+/// 共享前驱体 settle 体 `FUN_6f76dee0`（记录取色链；实参 (id, &localslot)）。
+pub const FN_SHARED_PRED_SETTLE: u32 = 0x6f76_dee0;
+/// 共享前驱体 dword 引用九站全 .rdata（EV7 §1.2：E8/E9 直接调用零站＝纯槽体；
+/// 首站＝CRope@@ 基表 0x6f9b618c+0x98，余八站＝八族主表 +0x98）。
+pub const SHARED_PRED_DWORD_REFS: [u32; 9] = [
+    0x6f9b_6224,
+    0x6f9c_9260,
+    0x6f9e_3424,
+    0x6fa2_03c0,
+    0x6fa3_0ef0,
+    0x6fa3_c0cc,
+    0x6fa3_f168,
+    0x6fa3_f250,
+    0x6fa5_0a44,
+];
+/// CRope@@ 基 vtable（共享前驱体 dword 引用首站所指；0x6f9b6224=基表+0x98）。
+pub const VT_CROPE_BASE: u32 = 0x6f9b_618c;
+/// 安装体 `FUN_6f76f5a0`（24B [0x6f76f5a0,0x6f76f5b8)，ret 4）**全调用形**：
+/// `push [ebp+8]`（父 this→第三栈参）→`push edx`（回调体/NULL）→`push ecx`（记录索引）
+/// →`call [`[`FN_LIGHTNING_MGR_GETTER`]`]`（TLS 单例管理器 getter）→`mov ecx,eax`→
+/// `call [`[`FN_ASSEMBLE_INDEXED`]`]`（索引式装配体）→`ret 4`。
+/// **实参协议＝(ecx=记录索引, edx=回调体/NULL, 栈=父对象 this)**（EV7 §1.3 定谳；
+/// EV6 §C 壳视角「ecx=目标句柄 [this+off]」为宿主壳层读法，两读法对合＝字段值即
+/// 记录索引）。
+pub const FN_INSTALL_SLOT_BODY: u32 = 0x6f76_f5a0;
+/// 安装体逐站（EV7 §1.3 逐 pin）。
+pub const ST_INSTALL_BODY_PUSH_CTX: u32 = 0x6f76_f5a3;
+pub const ST_INSTALL_BODY_PUSH_EDX: u32 = 0x6f76_f5a6;
+pub const ST_INSTALL_BODY_PUSH_ECX: u32 = 0x6f76_f5a7;
+pub const ST_INSTALL_BODY_GETTER_CALL: u32 = 0x6f76_f5a8;
+pub const ST_INSTALL_BODY_MOVECX: u32 = 0x6f76_f5ad;
+pub const ST_INSTALL_BODY_ASM_CALL: u32 = 0x6f76_f5af;
+pub const ST_INSTALL_BODY_RET: u32 = 0x6f76_f5b5;
+/// TLS 单例常量体 `FUN_6f770f50`（6B `mov eax,0x6fbee150; ret`）＋单例址。
+pub const FN_TLS_SINGLETON_CONST: u32 = 0x6f77_0f50;
+pub const ADDR_TLS_MANAGER_SINGLETON: u32 = 0x6fbee_150;
+/// 管理器惰建 ctor `FUN_6f879fa0`（逐 dword 清零 [ecx+0x00..+0x2c]＝12 dword；
+/// 分配 0x30 站 0x6f120628、'new' 标签 0x6f952094）。
+pub const FN_MANAGER_LAZY_CTOR: u32 = 0x6f87_9fa0;
+/// 索引式装配体 `FUN_6f87b200`（36B，ret 0xc＝3 栈参）逐站（EV7 §1.5）：
+/// `mov esi,[ebp+0x10]`（ctx＝父 this）→`mov eax,[ecx+eax*4]`（索引取记录，基址
+/// [ecx+8]→表）→**`mov [eax+0x88],esi`**（回调 ctx）＋**`mov [eax+0x84],edx`**
+/// （回调体）→`ret 0xc`。装配体双域句＝{+0x88=ctx,+0x84=callback}（与条带提交体
+/// 分派站读域对合＝`render::lightning_strip` `ST_CTX_LOAD`/`ST_CALLBACK_LOAD`）。
+pub const ST_ASM200_CTX_LOAD: u32 = 0x6f87_b20d;
+/// 索引式 Color setter `FUN_6f87b1e0`（22B，ret 8）写站 `0x6f87b1ef`
+/// （`mov [ecx+0x38],eax`＝记录 +0x38 色域写＝[`FN_COLOR_SETTER_INDEXED`] 复核）。
+pub const ST_COLOR_SETTER_INDEXED_WRITE: u32 = 0x6f87_b1ef;
+/// sister 壳 `FUN_6f76f580` E8 全谱恰 2 站（EV7 §1.6）：0x6f1f5e76（他域）＋
+/// **0x6f6b2ba2＝共享前驱体末站**（本域；壳体 [0x6f76f580,0x6f76f59c) 28B）。
+pub const SISTER_SHELL_E8_CALLERS: [u32; 2] = [0x6f1f_5e76, 0x6f6b_2ba2];
 
 /// resolver 16 宿主域表（EV5 §6.1；E8 caller 全 0＝安装面非调用面；域锚＝
 /// [`RESOLVER_HOST_DAMAGE_DOMAIN`] 内 3×push [`ADDR_WIDGET_DAMAGE_DATA_NAME`]；
@@ -1012,7 +1378,10 @@ pub struct LightningRecord {
     /// 跟随两 CUnit 的插值渲染位置；产品本域＝显式 resolver 注入口径非引擎复刻）。
     pub strip_callback: u32,
     /// `+0x88` 条带提交回调 ctx（分派站 `0x6f87aa1d call esi` 时 ecx=ctx；
-    /// 装配体 FUN_6f87b200 站 `0x6f87b213`／FUN_6f87b230 站 `0x6f87b241` 写面）。
+    /// 装配体 FUN_6f87b200 站 `0x6f87b213`／FUN_6f87b230 站 `0x6f87b241` 写面；
+    /// **E13ad/EV7 §1.5 双域句**＝索引式装配体写 {`+0x88`=ctx＝父对象 this（安装体
+    /// 第三栈参）,`+0x84`=callback＝安装体 edx 参}，索引取自安装体 ecx 参（记录索引，
+    /// 按 [mgr+8] 表取记录）＝[`FN_INSTALL_SLOT_BODY`] 三参协议落点）。
     pub strip_callback_ctx: u32,
 }
 
