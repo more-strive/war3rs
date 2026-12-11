@@ -29,8 +29,7 @@ use std::path::Path;
 /// 存档局门位（S5 门 `[ecx+0xa0]&0x200`，站 0x6f283016/0x6f28301c；与
 /// [`crate::game_session::loadchain::LOAD_EXEC_SAVED_GAME_BIT`] 单源对合——
 /// 编译期同值，漂移即编译红）。
-pub const SAVED_GAME_GATE_BIT: u32 =
-    crate::game_session::loadchain::LOAD_EXEC_SAVED_GAME_BIT;
+pub const SAVED_GAME_GATE_BIT: u32 = crate::game_session::loadchain::LOAD_EXEC_SAVED_GAME_BIT;
 
 /// S5 存档局支安装记录（`FUN_6f282fc0` 置位支成功路径写序投影；headless）。
 ///

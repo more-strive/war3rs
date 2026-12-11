@@ -17,7 +17,9 @@
 //! 引擎态⇄wire 面的映射（捕获/恢复）在 [`crate::world_state`]——本文件不
 //! import 引擎模型，保持 wire 纯度。
 
-use super::{crc32, ChunkHeader, ChunkStream, ReadSession, SaveArchiveRead, SaveReadError, WriteSession};
+use super::{
+    crc32, ChunkHeader, ChunkStream, ReadSession, SaveArchiveRead, SaveReadError, WriteSession,
+};
 
 // ---------------------------------------------------------------------------
 // 写读原语 VA 锚（E-0210 事实①〔读原语定案〕+ 新事实⑤〔写原语面补全〕；

@@ -30,7 +30,7 @@ use war3::game_session::{
     Transition, PLAY_REQUEST_GATE_BIT,
 };
 use war3::glue::loadingpump::GAME_TYPE_FLAGS_SAVED_GAME;
-use war3::save::{SavegameContent, MapSessionFace, SlotRecordFace, TimerDomainFace};
+use war3::save::{MapSessionFace, SavegameContent, SlotRecordFace, TimerDomainFace};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const SUMMARY_REL: &str = "evidence/summaries/e0338ev4-lmload-ev.txt";
@@ -72,9 +72,15 @@ fn t1_evidence_identity_and_savedgame_branch_pins() {
         &sb,
         "[PASS] S5.gate-[ebx+0xa0]+test-0x200  mov@0x6f283016 test@0x6f28301c",
     );
-    assert_line(&sb, "[PASS] S5.call-存档会话 getter  存档会话 getter=0x6f2821f0");
+    assert_line(
+        &sb,
+        "[PASS] S5.call-存档会话 getter  存档会话 getter=0x6f2821f0",
+    );
     assert_line(&sb, "[PASS] S5.call-路径安装  路径安装=0x6f051310");
-    assert_line(&sb, "[PASS] S5.call-地图路径 getter  地图路径 getter=0x6f1c62b0");
+    assert_line(
+        &sb,
+        "[PASS] S5.call-地图路径 getter  地图路径 getter=0x6f1c62b0",
+    );
     assert_line(&sb, "[PASS] S5.call-存档名安装  存档名安装=0x6f1bfba0");
     assert_line(&sb, "[PASS] S5.gate-0x430  [存档会话+0x430] 比对站在体");
     assert_line(&sb, "[PASS] S5.gate-0x400  +0x400 门站×4");
@@ -125,7 +131,9 @@ fn test_content(embedded_map_path: &str) -> SavegameContent {
 #[test]
 fn t2_save_read_and_setup_install_projection() {
     let content = test_content("Maps\\(2)BootyBay.w3m");
-    let file = war3::save::write_savegame(&content).archive_bytes().to_vec();
+    let file = war3::save::write_savegame(&content)
+        .archive_bytes()
+        .to_vec();
     // 自动长度探测读面（stored 形对合；E-0119 未决⑤ 显式 None→错误）。
     let (_archive, back) = war3::save::read_savegame_auto_len(&file).expect("自产存档读面");
     assert_eq!(
@@ -169,10 +177,15 @@ struct TempSave {
 
 impl TempSave {
     fn create(seq: u32) -> Option<Self> {
-        let corpus = Path::new(ROOT).join("testdata").join("WarcraftIIIFrozenThrone");
+        let corpus = Path::new(ROOT)
+            .join("testdata")
+            .join("WarcraftIIIFrozenThrone");
         let src = corpus.join("war3.mpq");
         if !src.is_file() {
-            println!("SKIP savedgame route: corpus missing ({})", corpus.display());
+            println!(
+                "SKIP savedgame route: corpus missing ({})",
+                corpus.display()
+            );
             return None;
         }
         let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
@@ -189,7 +202,9 @@ impl TempSave {
         std::fs::write(&map_abs, &blob).expect("临时容器写盘");
         let save_abs = save_dir.join("lan_save.w3z");
         let content = test_content(&map_abs.display().to_string());
-        let file = war3::save::write_savegame(&content).archive_bytes().to_vec();
+        let file = war3::save::write_savegame(&content)
+            .archive_bytes()
+            .to_vec();
         std::fs::write(&save_abs, &file).expect("临时存档写盘");
         Some(Self {
             root,
@@ -237,9 +252,7 @@ fn t3_saved_game_route_reaches_world_phase() {
         "装载来源=菜单 Play 门位置位形（+0xc 域不变）"
     );
     // S5 安装记录＋存档内容面（GameSession::saved_game）。
-    let face = session
-        .saved_game()
-        .expect("存档局路由应落读档局会话面");
+    let face = session.saved_game().expect("存档局路由应落读档局会话面");
     assert!(face.install.save_name_present);
     assert_eq!(
         face.install.save_name_installed,
@@ -263,10 +276,12 @@ fn t3_saved_game_route_reaches_world_phase() {
         "Transition::SaveRead（存档局路由前置面）"
     );
     assert!(
-        session
-            .transitions()
-            .iter()
-            .any(|t| matches!(t, Transition::SavedGameInstall { save_name_present: true })),
+        session.transitions().iter().any(|t| matches!(
+            t,
+            Transition::SavedGameInstall {
+                save_name_present: true
+            }
+        )),
         "Transition::SavedGameInstall（S5 安装记录落位）"
     );
     // 链输入切换面：会话地图面＝嵌入地图（启动体开档链两态共用，S3 注记核）。
@@ -278,7 +293,9 @@ fn t3_saved_game_route_reaches_world_phase() {
     // 世界相位：WaitWorld（headless 自主推进上限）。
     assert_eq!(session.phase(), war3::glue::ingame::Phase::WaitWorld);
     assert!(
-        session.phase_history().contains(&war3::glue::ingame::Phase::WaitWorld),
+        session
+            .phase_history()
+            .contains(&war3::glue::ingame::Phase::WaitWorld),
         "相位史含世界相位"
     );
 
@@ -382,7 +399,10 @@ fn t4_saved_game_route_explicit_failures() {
     {
         StartOutcome::Failed(f) => {
             assert_eq!(f.stage, LoadStage::ReadSave, "失败阶段=存档读面");
-            assert!(matches!(f.error, SessionError::SaveRead(_)), "SaveRead 显式");
+            assert!(
+                matches!(f.error, SessionError::SaveRead(_)),
+                "SaveRead 显式"
+            );
         }
         other => panic!("坏档应显式失败，得 {other:?}"),
     }
@@ -394,7 +414,9 @@ fn t4_saved_game_route_explicit_failures() {
     let ghost_map = maps_dir.join("(2)Ghost.w3m");
     let content = test_content(&ghost_map.display().to_string());
     let save_abs = root.join("ghost_ref.w3z");
-    let file = war3::save::write_savegame(&content).archive_bytes().to_vec();
+    let file = war3::save::write_savegame(&content)
+        .archive_bytes()
+        .to_vec();
     std::fs::write(&save_abs, &file).expect("存档写盘");
     match LoadSession::from_play_request(
         PlayRequest {

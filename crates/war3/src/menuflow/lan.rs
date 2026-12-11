@@ -2139,7 +2139,10 @@ mod tests {
         // 读档源世界交接（E-0338 增补 LMLOAD-EV S6 定谳：原版 `FUN_6f2dc570`
         // create/load **不分叉**，零装载请求填充／零会话生成／零通知——装载链经
         // 会话通道后继；LMLOAD-W R190 据此放宽 R185 的产品门 `return_screen != 10`）。
-        // 读档局装载全链（`.w3z`→世界相位）未建模＝`lmload_e0338` 档头登记不造。
+        // 读档局装载全链产品承载＝LMLOAD-SAVEDGAME-W（R191）：交接载荷携
+        // `game_type_flags`（+0xa0 域）＝S3 读档源 `0x200` 字面，世界相位
+        // `LoadSession` 按装载执行体存档局支路由；带门 bit9 命中不建玩家带
+        // （EV2 事实⑫）。
         let handoff = m
             .play_handoff
             .as_ref()
@@ -2148,8 +2151,37 @@ mod tests {
             handoff.request.gate_bit(),
             "请求 +0xc 门位（0x200 字面同值异域）"
         );
+        assert_eq!(
+            handoff.request.game_type_flags,
+            crate::game_session::savedgame::SAVED_GAME_GATE_BIT,
+            "读档源交接 game_type_flags=S3 0x200 字面（存档局路由触发位）"
+        );
         let path = handoff.request.map_path.to_string_lossy().to_string();
         assert!(path.ends_with(".w3z"), "交接路径＝屏 10 选中存档：{path}");
+        // 带门：读档源进入装载屏时 `enter_loading_screen(0x200)` 带门拒建玩家带
+        // 且不注册就绪观察者（E-0287 EV2 事实⑫）；pending 已被屏 1 切入钩消费。
+        let loading = m.loading.as_ref().expect("读档源装载屏运行态应在位");
+        assert!(
+            loading.band.is_none(),
+            "读档源带门拒建玩家带（bit9 存档局位）"
+        );
+        assert!(
+            !loading.ready_observer_armed,
+            "读档源不注册就绪观察者（同门）"
+        );
+        assert!(
+            loading
+                .log
+                .iter()
+                .any(|e| matches!(
+                    e,
+                    crate::glue::loadingpump::LoadingEvent::BandGateSavedGameSkipped {
+                        game_type_flags: 0x200
+                    }
+                )),
+            "带门结构化拒绝事件在案（0x200）"
+        );
+        assert_eq!(m.loading_gate_pending, 0, "pending 已被屏 1 切入钩消费");
     }
 
     #[test]

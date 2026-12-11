@@ -37,5 +37,7 @@
 - `cargo test -p war3 --test loadchain_e0338`：**10/10 绿**（同域回归；V9 字面补 game_type_flags:0 机械改动）。
 - `cargo test -p war3 --lib savedgame`：**2/2 绿**（模块单测：门位单源三面对合／S5 在场支投影）。
 - `cargo check -p war3 --lib`／`--bins`：EXIT=0 绿（唯一 warning=prmaps_patrol.rs `erefs` 既有面，非本刀）。
-- **未跑（额度截停，如实登记）**：lib `menuflow::lan` e2e（读档源/创房源交接旗标与带门 e2e 断言未落）、`menu_lmload_e0338` 复跑、全量。收班窗/验收窗补跑口径：`(11,0)` 臂 game_type_flags 与带门 pending 的 e2e 断言归 lib 侧补测。
+- **补跑（额度恢复后第二班）**：`cargo test -p war3 --lib menuflow::` **134/134 绿**（含 e2e_t8 增补三断言：读档源交接 `game_type_flags==SAVED_GAME_GATE_BIT`／装载屏带门拒建玩家带＋不注册就绪观察者＋`BandGateSavedGameSkipped{0x200}` 事件在案／`loading_gate_pending` 已被屏 1 切入钩消费）；`menu_lmload_savedgame_e0338` 5/5、`menu_lmload_e0338` 8/8、`loadchain_e0338` 10/10、`menu_lan_e0325` 5/5、`menu_lan_ingame_e0325` 5/5 全绿；`cargo check -p war3 --lib --bins` EXIT=0。
+- **fmt 收口**：本刀三件（`game_session/savedgame.rs`、`save/content.rs`、`tests/menu_lmload_savedgame_e0338.rs`）被 fmt 窗注明不干净归本窗——已 `cargo fmt -p war3` 归一，`--check` 0 diff。
+- **仍未跑**：全量（多窗口令 2026-12-05 口径）。
 - 修正记录：套件初版两处 `session.game_type_flags()` 断言超域（GameSession 无该 getter——game_type_flags 在 LoadSession 层消费后不透出），删断言改由 saved_game 面在场性证明路由命中，复跑绿。
