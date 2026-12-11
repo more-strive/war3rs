@@ -954,9 +954,15 @@ impl OptionsWidgetsState {
             // 焦点舞步对合（MENU-FOCUS2-W；E-0244④ 槽14 基座门＋E-0325 增补六事实㉓）：
             // CSlider ctor 拇指＋滑条自身各 `push 0x80`（站 `0x6f0aaf41/0x6f0aaf86`＝
             // 域B bit7 置位站普查三类之一）⇒ 槽14 基座门（`0x6f0bec20`）→焦点舞步
-            // `FUN_6f09cca0`→槽43 试接 `0x6f0beed0` 域B bit7 阻断→改派路（环侧表
-            // 走查查得帧移交，E-0325 增补八①；查得帧身份沿留）→旧焦点（编辑框）
-            // 槽44 失焦＝`FUN_6f0b0260(0)` 光标隐。产品窄承载＝编辑框失焦。
+            // `FUN_6f09cca0`→槽43 试接 `0x6f0beed0` 域B bit7 阻断→改派路＝环走查
+            // 查得帧→`FUN_6f09cca0(查得,1,…)` 移交／查不得→ret 0 自拒＝零焦点写
+            // （E-0325 增补九事实㉞＝查得帧＝焦点环链上从起点沿链步进的第一个
+            // `(+0xb0)&3==0` 帧〔Tab 序号环序〕，非串边即时解析；屏 3 串环全按钮
+            // ＝查得支落点域为按钮＝产品无按钮焦点面⇒可见面等价于编辑框失焦，
+            // 查不得支＝编辑框保持——两支之界＝TABFOCUSNODE 环成员资格与逐帧
+            // 低位态〔增补九沿留2/4 运行期展布沿留，MENU-FOCUS4-W R181 登记〕）
+            // →旧焦点（编辑框）槽44 失焦＝`FUN_6f0b0260(0)` 光标隐。产品窄承载
+            // ＝编辑框失焦（按查得支对合承载）。
             blur_focused_editbox(&mut self.editboxes, &mut self.focused_editbox);
             return Some(vec![OptionsWidgetEffect::PrefEdited {
                 pref_id: *pref_id,

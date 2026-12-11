@@ -28,8 +28,9 @@
 //!   *(child+8) 先序递归）；0x40040065→目标 9d88→`[vt+0x10]`（slot4 fire）。
 //!   ESC 族主臂（0x40060064）＝当前对象查找 FUN_6f099b70（9d7c＞9d98＞
 //!   9d94＞9d88 嵌套同形）→槽50 查询 `[vt+0xc8]` 命中→`[vt+0x54]`（slot21）；
-//!   槽49 `[vt+0xc4]`/模态 FUN_6f0576f0/接管者 FUN_6f09bd80/0x203 双击
-//!   FUN_6f09bdb0→尾=键码查找 FUN_6f099b30(e+0x10)→`[vt+0x54]`；65 臂→
+//!   槽49 `[vt+0xc4]`/模态 FUN_6f0576f0/接管者 FUN_6f09bd80/0x203 Tab 臂
+//!   FUN_6f09bdb0〔焦点步进体＝E-0325 增补九勘正候选①，旧「双击」标签勘正〕→
+//!   尾=键码查找 FUN_6f099b30(e+0x10)→`[vt+0x54]`；65 臂→
 //!   `[vt+0x58]`、66→`[vt+0x5c]`、67→`[vt+0x50]`、68→`[vt+0x60]`。
 //!
 //! # 边界（未证不实现）
@@ -348,8 +349,8 @@ pub fn resolve_key_target(t: &KeyTargets) -> Option<u32> {
     t.g94.or(t.g88)
 }
 
-/// ESC 族主臂（0x40060064）形状输入（虚查询/模态/接管者/双击/键码注册
-/// 全为显式读数承载——宿主域不冒充）。
+/// ESC 族主臂（0x40060064）形状输入（虚查询/模态/接管者/0x203 Tab 臂/键码
+/// 注册全为显式读数承载——宿主域不冒充）。
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EscArmInputs {
     /// 当前对象（FUN_6f099b70 读数）。
@@ -360,8 +361,9 @@ pub struct EscArmInputs {
     pub slot49_hit: bool,
     /// 模态窗查询（FUN_6f0576f0()≠0）。
     pub modal_open: bool,
-    /// 0x203 双击体命中（FUN_6f09bdb0≠0）。
-    pub double_click_hit: bool,
+    /// 0x203（Tab 键码，E-0325 增补九勘正候选①）Tab 臂焦点步进体命中
+    /// （FUN_6f09bdb0≠0；旧「双击」标签勘正）。
+    pub tab_arm_hit: bool,
     /// 接管者检查命中（FUN_6f09bd80≠0）。
     pub takeover_hit: bool,
     /// 键码注册对象（FUN_6f099b30(e+0x10) 读数）。
@@ -375,8 +377,8 @@ pub enum EscArmOutcome {
     Slot21 { target: u32 },
     /// 模态空∧接管者检查命中（FUN_6f09bd80）→吞（return）。
     TakeoverHandled,
-    /// 0x203 双击体命中→吞（return）。
-    DoubleClickHandled,
+    /// 0x203 Tab 臂焦点步进体命中→吞（return）。
+    TabArmHandled,
     /// 尾=键码查找命中→`[vt+0x54]`（slot21）。
     Slot21Registered { target: u32 },
     /// 各查空＝零效果。
@@ -384,7 +386,7 @@ pub enum EscArmOutcome {
 }
 
 /// ESC 族主臂（0x40060064 臂 raw 控制流：门 &1→当前对象→槽50→槽49→
-/// L633 模态/键值 2 短路→接管者检查→L661 双击→键码查找→slot21）。
+/// L633 模态/键值 2 短路→接管者检查→L661 0x203 Tab 臂→键码查找→slot21）。
 pub fn route_esc_main(ev: &InputEventSnapshot, gates: u32, inp: &EscArmInputs) -> EscArmOutcome {
     if gates & GATE_KEYS == 0 {
         return EscArmOutcome::Noop {
@@ -411,10 +413,10 @@ pub fn route_esc_main(ev: &InputEventSnapshot, gates: u32, inp: &EscArmInputs) -
     esc_tail(ev, inp)
 }
 
-/// L661 尾段（0x203 双击→键码查找→slot21）。
+/// L661 尾段（0x203 Tab 臂→键码查找→slot21）。
 fn esc_tail(ev: &InputEventSnapshot, inp: &EscArmInputs) -> EscArmOutcome {
-    if ev.key_code() == 0x203 && inp.double_click_hit {
-        return EscArmOutcome::DoubleClickHandled;
+    if ev.key_code() == 0x203 && inp.tab_arm_hit {
+        return EscArmOutcome::TabArmHandled;
     }
     match inp.registered {
         Some(t) => EscArmOutcome::Slot21Registered { target: t },
@@ -444,7 +446,8 @@ pub enum KeyDispatch {
 pub struct EscSubInputs {
     pub target: Option<u32>,
     pub registered: Option<u32>,
-    pub double_click_hit: bool,
+    /// 0x203 Tab 臂焦点步进体命中读数（E-0325 增补九勘正候选①）。
+    pub tab_arm_hit: bool,
 }
 
 /// 键族分档（`gates`=[0x6fb662e8] 读数）。
@@ -474,10 +477,10 @@ pub fn route_key(
                     reason: "65 臂门 &1 关",
                 };
             }
-            // 65 臂：0x203 双击短路→键码查找→[vt+0x58]。
-            if ev.key_code() == 0x203 && esc.double_click_hit {
+            // 65 臂：0x203 Tab 臂短路→键码查找→[vt+0x58]。
+            if ev.key_code() == 0x203 && esc.tab_arm_hit {
                 return KeyDispatch::Noted {
-                    reason: "65 臂双击体命中吞",
+                    reason: "65 臂 Tab 臂命中吞",
                 };
             }
             match esc.registered {
@@ -550,7 +553,7 @@ fn route_esc_main_full(
         slot50_hit: false,
         slot49_hit: false,
         modal_open: false,
-        double_click_hit: esc.double_click_hit,
+        tab_arm_hit: esc.tab_arm_hit,
         takeover_hit: false,
         registered: esc.registered,
     };
@@ -710,7 +713,7 @@ mod tests {
         let esc = EscSubInputs {
             target: None,
             registered: Some(11),
-            double_click_hit: false,
+            tab_arm_hit: false,
         };
         assert_eq!(
             route_key(&ev(key_codes::K64, 0, 0, 0), 0, &kt, &esc),
@@ -754,7 +757,7 @@ mod tests {
         ));
     }
 
-    /// ESC 主臂控制流（raw 逐句：槽50→槽49→L633 短路→接管者→双击→键码）。
+    /// ESC 主臂控制流（raw 逐句：槽50→槽49→L633 短路→接管者→0x203 Tab 臂→键码）。
     #[test]
     fn esc_main_control_flow() {
         let mut e = ev(key_codes::ESC_MAIN, 0, 0, 0);
@@ -778,7 +781,7 @@ mod tests {
             route_esc_main(&e, GATE_KEYS, &inp2),
             EscArmOutcome::Slot21Registered { target: 8 }
         );
-        // 键值==2 短路（L633）→尾段键码（0x203 之外无双击臂）。
+        // 键值==2 短路（L633）→尾段键码（0x203=Tab 键码臂；E-0325 增补九勘正候选①）。
         let e2 = {
             let mut e = ev(key_codes::ESC_MAIN, 2, 0, 0);
             e.body[3] = 2;
@@ -786,7 +789,7 @@ mod tests {
         };
         let inp3 = EscArmInputs {
             target: None,
-            double_click_hit: true,
+            tab_arm_hit: true,
             registered: Some(8),
             ..Default::default()
         };
@@ -794,7 +797,7 @@ mod tests {
             route_esc_main(&e2, GATE_KEYS, &inp3),
             EscArmOutcome::Slot21Registered { target: 8 }
         );
-        // 0x203 双击命中吞。
+        // 0x203 Tab 臂命中吞。
         let e3 = {
             let mut e = ev(key_codes::ESC_MAIN, 0, 0, 0);
             e.body[3] = 0x203;
@@ -802,7 +805,7 @@ mod tests {
         };
         assert_eq!(
             route_esc_main(&e3, GATE_KEYS, &inp3),
-            EscArmOutcome::DoubleClickHandled
+            EscArmOutcome::TabArmHandled
         );
         // 接管者检查可达域＝当前对象在∧槽50/49 双未中∧模态空∧命中→吞
         //（raw：对象空时 L633 模态空即短路 L661，接管者检查不达）。
@@ -811,7 +814,7 @@ mod tests {
             slot50_hit: false,
             slot49_hit: false,
             modal_open: false,
-            double_click_hit: false,
+            tab_arm_hit: false,
             takeover_hit: true,
             registered: Some(8),
         };

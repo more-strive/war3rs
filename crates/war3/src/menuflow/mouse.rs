@@ -36,6 +36,8 @@ mod focus3_tests;
 #[cfg(test)]
 mod focus4_tests;
 #[cfg(test)]
+mod focus4b_tests;
+#[cfg(test)]
 mod scrollbar_input_tests;
 
 // ─────────────────────────
@@ -45,7 +47,11 @@ mod scrollbar_input_tests;
 /// 鼠标键喂入（掩码域：1=左/2=中/4=右/8=X1/0x10=X2——`mouse_button_gate`
 /// 单一源产出，本面不重译）。路由后做光标显隐对齐（E-0315 C5 光标面：屏 11 焦点
 /// 变化集中在 `ChatEditBox` 命中接受支——E-0244④＋增补七事实㉓ 舞步承载，文本区/
-/// 滚动条钮按下＝改派支不清焦，CHATFOCUS-W R174 勘正；屏 3/4 按下焦点面＝本窗
+/// 滚动条钮按下＝改派路（查得→`FUN_6f09cca0(查得,…)` 移交／查不得→ret 0 自拒＝
+/// 零焦点写；E-0325 增补九事实㉞＝查得帧＝焦点环链上从起点沿链步进的第一个
+/// `(+0xb0)&3==0` 帧〔Tab 序号环序〕，查得与否＝TABFOCUSNODE 环展布沿留〔沿留
+/// 2/4〕）产品承载＝不清焦〔按查不得臂对合保留，MENU-FOCUS4-W R181 机制精化〕，
+/// CHATFOCUS-W R174 勘正；屏 3/4 按下焦点面＝本窗
 /// MENU-FOCUS2-W R177 消费（空白处零焦点写＋`consume_click` 注册控件命中支承载，
 /// E-0325 增补六事实㉓ 域B bit7 置位站普查恰三类＝屏类无关静态链）；屏 8 按下
 /// 焦点面＝MENU-FOCUS3-W R178 同形推广（`LanJoinState::handle_mouse_press_xy`

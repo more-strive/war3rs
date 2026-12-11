@@ -1140,10 +1140,19 @@ impl LanChatroomState {
         // （`0x6f0bec20`）→焦点移交 `FUN_6f09cca0`→候选槽43 试接（`vt+0xac`）。
         // ChatEditBox 域B bit7 清⇒接受支（域A|=2；`set_focused(true)` 同时承载槽14
         // 覆写 `0x6f0afa70` 的弹层显隐 `FUN_6f0b0260(1)`＝光标帧显＋闪烁相位重启）；
-        // ChatTextArea 域B bit7 置位（slot55 站 `0x6f2bcea5-b0`）⇒改派路自拒＝**点击
-        // 文本区不清焦**（改派目标＝`FUN_6f099d50/9cb0` 的 +0x3c FRAMENODE 聚合域走
-        // 查，查得身份沿留移交取证窗；`FUN_6f09cca0` 清焦站仅 `arg1==0`／`arg3==候选`
-        // 两支，点击路径不属）；inc/dec（ctor `push 0x80` 站族）同改派；屏根/背景
+        // ChatTextArea 域B bit7 置位（slot55 站 `0x6f2bcea5-b0`）⇒改派路＝环走查
+        // 查得帧→`FUN_6f09cca0(查得,1,…)` 移交〔查得支＝旧焦点失焦〕／查不得→
+        // ret 0 自拒〔零焦点写〕——查得帧＝焦点环链上从起点沿链步进的第一个
+        // `(+0xb0)&3==0` 帧（Tab 序号环序；E-0325 增补九事实㉞＝R177 沿留定谳，
+        // 非 TabFocusNext 串边即时解析；环走查容器＝环侧表
+        // `TSHashTable<USHORTCUTREGNODE>`、+0x3c=环侧表 id 分量〔增补八事实㉖★
+        // 勘正＝FRAMENODE 聚合域为另一结构〕；`FUN_6f09cca0` 显式清焦站仅
+        // `arg1==0`／`arg3==候选` 两支、改派路 `cca0(查得,1,…)` 不属，移焦失焦
+        // 走移交面）。**产品「点击文本区不清焦」承载＝按查不得臂对合保留**
+        // （ChatTextArea 非串边域成员＝`focus4b_tests` T11 语料钉；查得臂落点身份
+        // ＝TABFOCUSNODE 环成员资格与逐帧 `+0xb0` 低位态〔增补九沿留2/4 运行期
+        // 展布沿留，MENU-FOCUS4-W R181 未决登记〕）；inc/dec（ctor `push 0x80`
+        // 站族）同改派；屏根/背景
         // （CSimpleFrame 槽14 `0x6f0b9b50` 无舞步／CScreenFrame thunk 族尾跳 fire，
         // E-0244）不变焦点。⇒ 焦点只在命中 ChatEditBox 时写 true，其余分支不写焦点
         // （勘正 R171 读数 `focused=false` 根因＝无条件 `set_focused(hit)` 残留；

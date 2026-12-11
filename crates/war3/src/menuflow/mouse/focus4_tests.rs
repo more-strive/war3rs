@@ -36,7 +36,7 @@ use crate::menuflow::{MenuConfig, PrefsStoreKind};
 use crate::mpq::{crypt::CryptTable, Archive};
 use std::path::{Path, PathBuf};
 
-const CORPUS: &str = concat!(
+pub(super) const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
@@ -45,7 +45,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const SUMMARY_REFOCUS_REL: &str = "evidence/summaries/e0325j-refocus-defocus-ev.txt";
 const SUMMARY_REFOCUS_LEN: usize = 18_490;
 
-fn repo_root() -> PathBuf {
+pub(super) fn repo_root() -> PathBuf {
     Path::new(ROOT).to_path_buf()
 }
 
@@ -88,14 +88,14 @@ fn read_fdf_text(mpq: &str, fdf_path: &str) -> Option<String> {
     Some(String::from_utf8(raw).expect("FDF UTF-8"))
 }
 
-fn parse_fdf(mpq: &str, fdf_path: &str) -> Option<Document> {
+pub(super) fn parse_fdf(mpq: &str, fdf_path: &str) -> Option<Document> {
     let text = read_fdf_text(mpq, fdf_path)?;
     Some(crate::fdf::parse(&text).unwrap_or_else(|e| panic!("parse {fdf_path}: {e:?}")))
 }
 
 /// TabFocusNext/Push 语料收集：(宿主帧路径, 目标帧名) 对＋Push 宿主路径
 /// （裸 FDF 机械解析；模板宿主以 `[tpl:…]` 后缀标注——R178 先例形状）。
-fn tabfocus_pairs(doc: &Document) -> (Vec<(String, String)>, Vec<String>) {
+pub(super) fn tabfocus_pairs(doc: &Document) -> (Vec<(String, String)>, Vec<String>) {
     fn walk(
         block: &Block,
         stack: &mut Vec<String>,
