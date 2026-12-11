@@ -1,0 +1,6 @@
+{
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f100600", "length": 1024}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0528b0", "0x6f0529d0"]}}
+ ]
+}
