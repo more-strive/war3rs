@@ -1,0 +1,331 @@
+# e0325m-focusres-ev -- MENU-EV17 六沿留清账（E-0325 增补十一取证人；零桥 capstone；纯 Game.dll）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== 0. 基准门（哈希＋段面）
+  [PASS] G1 Game.dll sha256 全钉 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] G2 image base 0x6f000000 | 0x6f000000
+  [PASS] G3 .text 原始段界 | 00001000/0094d000
+  [PASS] G4 e0325l 摘要 LF 归一 sha256 复核 | e5e3c1b5fe22bdea439efe9f8c84e1a63f7e69f7df226e46802a257725441480
+
+## A. ①+0xb0 低两位位级语义名（沿留1 定谳）
+  [PASS] A1 写站恰 16 复现（EV16 事实㊲ 站集全等） | ['0x6f0971b9', '0x6f09912d', '0x6f0995e8', '0x6f099637', '0x6f0998e0', '0x6f099900', '0x6f09a330', '0x6f09b991', '0x6f09bb16', '0x6f09d331', '0x6f09d3b1', '0x6f09d460', '0x6f0a1ff2', '0x6f0a202f', '0x6f0a21c2', '0x6f0a222c']
+  [PASS] A2 16 站指令形逐站全等（mov/or/and/xor 形）
+  [PASS] A3 d2b0 attach 规则源＝父 +0xb0&3 测（0x6f09d30d） | [('test', 'byte ptr [ecx + 0xb0], 3')]
+  [PASS] A4 d2b0 bit1 计算＝((父&3==0)?0:1)*2 xor-trick（0x6f09d31f 起） | [('xor', 'eax, eax'), ('test', 'edx, edx'), ('sete', 'al'), ('add', 'eax, eax'), ('xor', 'eax, dword ptr [esi + 0xb0]'), ('and', 'eax, 2')]
+  [PASS] A5 xor 站 0x6f09d331＝d2b0 尾写（child.bit1=(parent.&3!=0)*2）
+  [PASS] A6 FUN_6f09d3a0＝bit1 显式 setter（thiscall arg*2 xor-trick，ret 4）＝xor 站 0x6f09d3b1 宿主
+  [PASS] A7 slot52=0x6f09a320（隐）＝test bit1 位1 门→or eax,1→写＋test al,2 子链门 | [('push', 'edi'), ('mov', 'edi, ecx'), ('mov', 'eax, dword ptr [edi + 0xb0]'), ('test', 'al, 1'), ('jne', '0x6f09a367'), ('or', 'eax, 1'), ('mov', 'dword ptr [edi + 0xb0], eax'), ('test', 'al, 2')]
+  [PASS] A8 slot53=0x6f09d450（显）＝bit0 已清短路→and eax,~1→写＋test al,2 子链门 | [('push', 'edi'), ('mov', 'edi, ecx'), ('mov', 'eax, dword ptr [edi + 0xb0]'), ('test', 'al, 1'), ('je', '0x6f09d494'), ('and', 'eax, 0xfffffffe'), ('mov', 'dword ptr [edi + 0xb0], eax'), ('test', 'al, 2')]
+  [PASS] A9 slot52 vtable 槽位＝52（vt+0xd0）≥3 表 | [('0x6f95a5c0', 52), ('0x6f95a760', 52), ('0x6f95a9d4', 52), ('0x6f95aae4', 52), ('0x6f95ac3c', 52), ('0x6f95add4', 52), ('0x6f95af28', 52), ('0x6f95b71c', 52), ('0x6f95c768', 52), ('0x6f95d1d4', 52), ('0x6f95d2e4', 52), ('0x6f977160', 52), ('0x6f9773b8', 52), ('0x6f979194', 52), ('0x6f9792ac', 52), ('0x6f979b94', 52), ('0x6f979e74', 52), ('0x6f97c3f8', 52), ('0x6f97c574', 52), ('0x6f97cb30', 52), ('0x6f97cca0', 52), ('0x6f97d028', 52), ('0x6f97d1a0', 52), ('0x6f97d30c', 52), ('0x6f97d8a4', 52), ('0x6f97dc60', 52), ('0x6f97df10', 52), ('0x6f97e080', 52), ('0x6f97e340', 52), ('0x6f97fc00', 52), ('0x6f97fd84', 52), ('0x6f9800bc', 52), ('0x6f98023c', 52), ('0x6f9805d8', 52), ('0x6f9809e4', 52), ('0x6f9812a0', 52), ('0x6f981418', 52), ('0x6f981ad8', 52), ('0x6f981f84', 52), ('0x6f9820f4', 52), ('0x6f982ca0', 52), ('0x6f982f7c', 52), ('0x6f983414', 52), ('0x6f983570', 52), ('0x6f9836d0', 52), ('0x6f9837e0', 52), ('0x6f983948', 52), ('0x6f983a60', 52), ('0x6f983b78', 52), ('0x6f983c90', 52), ('0x6f983df4', 52), ('0x6f983f58', 52), ('0x6f9840d4', 52), ('0x6f98423c', 52), ('0x6f9843a4', 52), ('0x6f98450c', 52), ('0x6f984674', 52), ('0x6f9847e0', 52), ('0x6f98494c', 52), ('0x6f984aac', 52), ('0x6f98c3ec', 52), ('0x6f98dcd0', 52), ('0x6f98ed3c', 52), ('0x6f98ee4c', 52), ('0x6f98f864', 52), ('0x6f98fa34', 52), ('0x6f98fcbc', 52), ('0x6f98fea0', 52), ('0x6f9901c8', 52), ('0x6f9902d8', 52), ('0x6f9903e8', 52), ('0x6f990500', 52), ('0x6f990c08', 52), ('0x6f99244c', 52), ('0x6f99293c', 52), ('0x6f9936ac', 52), ('0x6f994034', 52), ('0x6f994204', 52), ('0x6f994314', 52), ('0x6f994510', 52), ('0x6f9947d4', 52), ('0x6f994a90', 52), ('0x6f994f0c', 52), ('0x6f99532c', 52), ('0x6f9955b0', 52)]
+  [PASS] A10 slot53 vtable 槽位＝53（vt+0xd4）≥3 表（E-0177 槽52=隐/槽53=显 极性锚） | [('0x6f95a5c0', 53), ('0x6f95a760', 53), ('0x6f95a9d4', 53), ('0x6f95aae4', 53), ('0x6f95ac3c', 53), ('0x6f95add4', 53), ('0x6f95af28', 53), ('0x6f95b71c', 53), ('0x6f95c768', 53), ('0x6f95d1d4', 53), ('0x6f95d2e4', 53), ('0x6f977160', 53), ('0x6f9773b8', 53), ('0x6f979194', 53), ('0x6f9792ac', 53), ('0x6f979b94', 53), ('0x6f979e74', 53), ('0x6f97c3f8', 53), ('0x6f97c574', 53), ('0x6f97cb30', 53), ('0x6f97cca0', 53), ('0x6f97d028', 53), ('0x6f97d1a0', 53), ('0x6f97d30c', 53), ('0x6f97d8a4', 53), ('0x6f97dc60', 53), ('0x6f97df10', 53), ('0x6f97e080', 53), ('0x6f97e340', 53), ('0x6f97fc00', 53), ('0x6f97fd84', 53), ('0x6f9800bc', 53), ('0x6f98023c', 53), ('0x6f9805d8', 53), ('0x6f9809e4', 53), ('0x6f9812a0', 53), ('0x6f981418', 53), ('0x6f981ad8', 53), ('0x6f981f84', 53), ('0x6f9820f4', 53), ('0x6f982ca0', 53), ('0x6f982f7c', 53), ('0x6f983414', 53), ('0x6f983570', 53), ('0x6f9836d0', 53), ('0x6f9837e0', 53), ('0x6f983948', 53), ('0x6f983a60', 53), ('0x6f983b78', 53), ('0x6f983c90', 53), ('0x6f983df4', 53), ('0x6f983f58', 53), ('0x6f9840d4', 53), ('0x6f98423c', 53), ('0x6f9843a4', 53), ('0x6f98450c', 53), ('0x6f984674', 53), ('0x6f9847e0', 53), ('0x6f98494c', 53), ('0x6f984aac', 53), ('0x6f98c3ec', 53), ('0x6f98dcd0', 53), ('0x6f98ed3c', 53), ('0x6f98ee4c', 53), ('0x6f98f864', 53), ('0x6f98fa34', 53), ('0x6f98fcbc', 53), ('0x6f98fea0', 53), ('0x6f9901c8', 53), ('0x6f9902d8', 53), ('0x6f9903e8', 53), ('0x6f990500', 53), ('0x6f990c08', 53), ('0x6f99244c', 53), ('0x6f99293c', 53), ('0x6f9936ac', 53), ('0x6f994034', 53), ('0x6f994204', 53), ('0x6f994314', 53), ('0x6f994510', 53), ('0x6f9947d4', 53), ('0x6f994a90', 53), ('0x6f994f0c', 53), ('0x6f99532c', 53), ('0x6f9955b0', 53)]
+  [PASS] A11 FUN_6f09aa40＝可见族查询（(+0xb0&3)==0→1 else 0）
+  [PASS] A12 slot52/53 子链趟＝逐子 call 6f09aa40(self)→bool 取反→FUN_6f099610(child,arg) | [('mov', 'ecx, dword ptr [esi + 0xc]'), ('neg', 'eax'), ('sbb', 'eax, eax'), ('inc', 'eax'), ('push', 'eax'), ('call', '0x6f099610'), ('mov', 'esi, dword ptr [esi + 8]')]
+  [PASS] A13 FUN_6f099610＝bit1 重写器（0x6f099617 起）：edx=旧&3 门＋arg*2 | [('mov', 'ecx, dword ptr [esi + 0xb0]'), ('test', 'cl, 3'), ('jne', '0x6f099629'), ('mov', 'edx, 1'), ('jmp', '0x6f09962b'), ('xor', 'edx, edx'), ('mov', 'eax, dword ptr [ebp + 8]'), ('add', 'eax, eax')]
+  [PASS] A14 6f099610 写＝child.bit1=arg*2（xor-trick 保其余位）＋test al,3 状态变门→递归
+  [PASS] A15 CLayer ctor 初始化（0x6f0971ae 起）＝清 bit0/1/4/5＋力置 bit2/3(0xC)→写 0x6f0971b9
+  [PASS] A16 ctor 尾调 d2b0(child,父=edx,1,1)＝父 &3 继承走 A3-A5 规则（E-0021 对合）
+  [PASS] A17 bit4(0x10) 键盘焦点上下位＝清 3 站（拆除/卸载族）＋置 2 站（装上下文族） | clr=['0x6f09912d', '0x6f099900', '0x6f09b991'] set=['0x6f0998e0', '0x6f09bb16']
+  [PASS] A18 bit3(8) 几何脏＝slot47 内衬矩形 or 站 0x6f0a1ff2（E-0059 对合）
+  [PASS] A19 xor 站恰 3＝d2b0 attach 规则/d3a0 setter/slot46 位2 边界有效（0x6f0a21c2） | ['0x6f09d331', '0x6f09d3b1', '0x6f0a21c2']
+  [PASS] A20 slot46 位2（0x4 边界/相交有效）＝xor+mov 形站（EV16「xor 值变形」定名）
+  [PASS] A21 &3 可见族门读站锚（aa40/d2b0/0x6f0ab274〔E-0169 增补②〕/0x6f0bef43∈slot43 宿主带） | ['0x6f09717e', '0x6f09941e', '0x6f099710', '0x6f099a95', '0x6f099d03', '0x6f099d27', '0x6f099da3', '0x6f099dd7', '0x6f09aa40', '0x6f09d30d', '0x6f0ab274', '0x6f0afc5b', '0x6f0b3c93', '0x6f0b3cf3', '0x6f0b3d57', '0x6f0b3dc6', '0x6f0b3e89', '0x6f0b3eca', '0x6f0b4261', '0x6f0b5c56', '0x6f0b61a7', '0x6f0b6236', '0x6f0b626f', '0x6f0bec5b', '0x6f0bef43', '0x6f0c1876', '0x6f0c1a1f', '0x6f1e7d0a', '0x6f28db8e', '0x6f28e55d', '0x6f28e5cb', '0x6f28e609', '0x6f28e719', '0x6f28e78d', '0x6f28e7d2', '0x6f28e899', '0x6f28ea5e', '0x6f28eaad', '0x6f2914a9', '0x6f291b1a', '0x6f292329', '0x6f292359', '0x6f2923c6', '0x6f29658c', '0x6f296f99', '0x6f297a79', '0x6f297b0d', '0x6f297f2c', '0x6f298476', '0x6f2984b1', '0x6f29875c', '0x6f29b7eb', '0x6f29b8bd', '0x6f29e6c5', '0x6f29e705', '0x6f29e926', '0x6f29ea1e', '0x6f29f98d', '0x6f29fabc', '0x6f2a0314', '0x6f2a18df', '0x6f2c256d', '0x6f2c25dd', '0x6f2c3d2a', '0x6f2c3e7a', '0x6f2c3ed4', '0x6f2c3f0a', '0x6f2c3f2e', '0x6f2c9f65', '0x6f2caaa5', '0x6f2cf7dc', '0x6f2d633e', '0x6f2d74da', '0x6f2d75d1', '0x6f2d797c', '0x6f2d7aaa', '0x6f2da061', '0x6f2dad28', '0x6f2e1d60', '0x6f2e8990', '0x6f2ec983', '0x6f2ec998', '0x6f350a9a', '0x6f38bf4a', '0x6f38dc82', '0x6f38e57a', '0x6f390fa9', '0x6f390fd7', '0x6f39bd56', '0x6f3a31ba', '0x6f3a45f2', '0x6f3ae0e5', '0x6f77d9c0', '0x6f77e2d2', '0x6f77e3cc', '0x6f7c065d', '0x6f7c098d', '0x6f7c0f50']
+  read census 全 .text +0xb0 test/cmp 站 133（mask3 站 98）＝摘要表
+  [PASS] A22 读站普查＝133 test/cmp（mask3 恰 98）（多域同偏移坐实） | 133/98
+  READ_TABLE_BEG
+  RD 6f09717e test byte ptr [edx + 0xb0], 3 host=0x6f097050
+  RD 6f09911b test byte ptr [esi + 0xb0], 0x10 host=0x6f098f50
+  RD 6f09941e test byte ptr [edi + 0xb0], 3 host=0x6f099210
+  RD 6f099710 test byte ptr [edi + 0xb0], 3 host=0x6f0996e0
+  RD 6f099a95 test byte ptr [eax + 0xb0], 3 host=0x6f099a50
+  RD 6f099d03 test byte ptr [eax + 0xb0], 3 host=0x6f099ba0
+  RD 6f099d27 test byte ptr [eax + 0xb0], 3 host=0x6f099ba0
+  RD 6f099da3 test byte ptr [eax + 0xb0], 3 host=0x6f099ba0
+  RD 6f099dd7 test byte ptr [eax + 0xb0], 3 host=0x6f099ba0
+  RD 6f09aa40 test byte ptr [ecx + 0xb0], 3 host=0x6f09a9f0
+  RD 6f09b976 test byte ptr [esi + 0xb0], 0x10 host=0x6f09b8e0
+  RD 6f09d30d test byte ptr [ecx + 0xb0], 3 host=0x6f09d2b0
+  RD 6f0ab274 test byte ptr [ecx + 0xb0], 3 host=0x6f0ab260
+  RD 6f0afc5b test byte ptr [ecx + 0xb0], 3 host=0x6f0afbe0
+  RD 6f0b3c93 test byte ptr [ecx + 0xb0], 3 host=0x6f0b3c40
+  RD 6f0b3cf3 test byte ptr [eax + 0xb0], 3 host=0x6f0b3c40
+  RD 6f0b3d57 test byte ptr [eax + 0xb0], 3 host=0x6f0b3c40
+  RD 6f0b3dc6 test byte ptr [eax + 0xb0], 3 host=0x6f0b3c40
+  RD 6f0b3e89 test byte ptr [eax + 0xb0], 3 host=0x6f0b3e60
+  RD 6f0b3eca test byte ptr [ecx + 0xb0], 3 host=0x6f0b3e60
+  RD 6f0b4261 test byte ptr [ecx + 0xb0], 3 host=0x6f0b41a0
+  RD 6f0b5c56 test byte ptr [eax + 0xb0], 3 host=0x6f0b5c10
+  RD 6f0b61a7 test byte ptr [ecx + 0xb0], 3 host=0x6f0b6180
+  RD 6f0b6236 test byte ptr [ecx + 0xb0], 3 host=0x6f0b6180
+  RD 6f0b626f test byte ptr [ecx + 0xb0], 3 host=0x6f0b6180
+  RD 6f0bec5b test byte ptr [esi + 0xb0], 3 host=0x6f0bec20
+  RD 6f0bef43 test byte ptr [esi + 0xb0], 3 host=0x6f0beed0
+  RD 6f0c1876 test byte ptr [ecx + 0xb0], 3 host=0x6f0c1840
+  RD 6f0c1a1f test byte ptr [ecx + 0xb0], 3 host=0x6f0c19c0
+  RD 6f1e7d0a test byte ptr [eax + 0xb0], 3 host=0x6f1e7cf0
+  RD 6f2841ac cmp dword ptr [edi + 0xb0], 0 host=0x6f284140
+  RD 6f28db8e test byte ptr [eax + 0xb0], 3 host=0x6f28db50
+  RD 6f28e55d test byte ptr [ecx + 0xb0], 3 host=0x6f28e290
+  RD 6f28e5cb test byte ptr [ecx + 0xb0], 3 host=0x6f28e290
+  RD 6f28e609 test byte ptr [ecx + 0xb0], 3 host=0x6f28e290
+  RD 6f28e719 test byte ptr [ecx + 0xb0], 3 host=0x6f28e690
+  RD 6f28e78d test byte ptr [ecx + 0xb0], 3 host=0x6f28e690
+  RD 6f28e7d2 test byte ptr [ecx + 0xb0], 3 host=0x6f28e690
+  RD 6f28e899 test byte ptr [ecx + 0xb0], 3 host=0x6f28e690
+  RD 6f28ea5e test byte ptr [ecx + 0xb0], 3 host=0x6f28e9f0
+  RD 6f28eaad test byte ptr [ecx + 0xb0], 3 host=0x6f28e9f0
+  RD 6f2914a9 test byte ptr [eax + 0xb0], 3 host=0x6f291470
+  RD 6f291b1a test byte ptr [eax + 0xb0], 3 host=0x6f291a90
+  RD 6f292329 test byte ptr [eax + 0xb0], 3 host=0x6f2922d0
+  RD 6f292359 test byte ptr [eax + 0xb0], 3 host=0x6f2922d0
+  RD 6f2923c6 test byte ptr [eax + 0xb0], 3 host=0x6f292370
+  RD 6f29658c test byte ptr [ecx + 0xb0], 3 host=0x6f296580
+  RD 6f296f99 test byte ptr [ecx + 0xb0], 3 host=0x6f296f90
+  RD 6f297a79 test byte ptr [esi + 0xb0], 3 host=0x6f297a70
+  RD 6f297b0d test byte ptr [ecx + 0xb0], 3 host=0x6f297b00
+  RD 6f297f2c test byte ptr [ecx + 0xb0], 3 host=0x6f297f20
+  RD 6f298476 test byte ptr [ecx + 0xb0], 3 host=0x6f2983e0
+  RD 6f2984b1 test byte ptr [eax + 0xb0], 3 host=0x6f2983e0
+  RD 6f29875c test byte ptr [eax + 0xb0], 3 host=0x6f298700
+  RD 6f29b7eb test byte ptr [ecx + 0xb0], 3 host=0x6f29b6b0
+  RD 6f29b8bd test byte ptr [ecx + 0xb0], 3 host=0x6f29b6b0
+  RD 6f29e6c5 test byte ptr [ecx + 0xb0], 3 host=0x6f29e650
+  RD 6f29e705 test byte ptr [ecx + 0xb0], 3 host=0x6f29e650
+  RD 6f29e926 test byte ptr [eax + 0xb0], 3 host=0x6f29e8f0
+  RD 6f29ea1e test byte ptr [eax + 0xb0], 3 host=0x6f29e8f0
+  RD 6f29f98d test byte ptr [esi + 0xb0], 3 host=0x6f29f940
+  RD 6f29fabc test byte ptr [eax + 0xb0], 3 host=0x6f29f940
+  RD 6f2a0314 test byte ptr [eax + 0xb0], 3 host=0x6f2a01c0
+  RD 6f2a18df test byte ptr [edi + 0xb0], 3 host=0x6f2a17b0
+  RD 6f2c256d test byte ptr [ecx + 0xb0], 3 host=0x6f2c22c0
+  RD 6f2c25dd test byte ptr [ecx + 0xb0], 3 host=0x6f2c22c0
+  RD 6f2c3d2a test byte ptr [eax + 0xb0], 3 host=0x6f2c3cf0
+  RD 6f2c3e7a test byte ptr [eax + 0xb0], 3 host=0x6f2c3da0
+  RD 6f2c3ed4 test byte ptr [eax + 0xb0], 3 host=0x6f2c3ec0
+  RD 6f2c3f0a test byte ptr [edx + 0xb0], 3 host=0x6f2c3ec0
+  RD 6f2c3f2e test byte ptr [eax + 0xb0], 3 host=0x6f2c3ec0
+  RD 6f2c9f65 test byte ptr [eax + 0xb0], 3 host=0x6f2c9f20
+  RD 6f2caaa5 test byte ptr [eax + 0xb0], 3 host=0x6f2caa60
+  RD 6f2cf7dc test byte ptr [eax + 0xb0], 3 host=0x6f2cf640
+  RD 6f2d633e test byte ptr [eax + 0xb0], 3 host=0x6f2d62a0
+  RD 6f2d74da test byte ptr [eax + 0xb0], 3 host=0x6f2d74b0
+  RD 6f2d75d1 test byte ptr [eax + 0xb0], 3 host=0x6f2d75b0
+  RD 6f2d797c test byte ptr [eax + 0xb0], 3 host=0x6f2d7970
+  RD 6f2d7aaa test byte ptr [esi + 0xb0], 3 host=0x6f2d7aa0
+  RD 6f2da061 test byte ptr [eax + 0xb0], 3 host=0x6f2d9fd0
+  RD 6f2dad28 test byte ptr [eax + 0xb0], 3 host=0x6f2dab40
+  RD 6f2e1d60 test byte ptr [eax + 0xb0], 3 host=0x6f2e1d50
+  RD 6f2e8990 test byte ptr [ecx + 0xb0], 3 host=0x6f2e8970
+  RD 6f2ec983 test byte ptr [eax + 0xb0], 3 host=0x6f2ec950
+  RD 6f2ec998 test byte ptr [eax + 0xb0], 3 host=0x6f2ec950
+  RD 6f350a9a test byte ptr [eax + 0xb0], 3 host=0x6f350900
+  RD 6f38bf4a test byte ptr [ecx + 0xb0], 3 host=0x6f38bf00
+  RD 6f38dc82 test byte ptr [ecx + 0xb0], 3 host=0x6f38dbf0
+  RD 6f38e57a test byte ptr [eax + 0xb0], 3 host=0x6f38e570
+  RD 6f390fa9 test byte ptr [eax + 0xb0], 3 host=0x6f390f90
+  RD 6f390fd7 test byte ptr [eax + 0xb0], 3 host=0x6f390f90
+  RD 6f39bd56 test byte ptr [esi + 0xb0], 3 host=0x6f39bd40
+  RD 6f3a31ba test byte ptr [edi + 0xb0], 3 host=0x6f3a30d0
+  RD 6f3a45f2 test byte ptr [edi + 0xb0], 3 host=0x6f3a45a0
+  RD 6f3ae0e5 test byte ptr [eax + 0xb0], 3 host=0x6f3ae090
+  RD 6f3fb5e4 cmp dword ptr [esi + 0xb0], 0 host=0x6f3fb580
+  RD 6f40c9f3 cmp dword ptr [ecx + 0xb0], 0 host=0x6f40c9d0
+  RD 6f40ca87 cmp dword ptr [ebx + 0xb0], 0 host=0x6f40ca50
+  RD 6f40ce2a cmp dword ptr [ebx + 0xb0], 0 host=0x6f40ce00
+  RD 6f40cfe3 cmp dword ptr [ecx + 0xb0], 0 host=0x6f40cfc0
+  RD 6f40d2a0 cmp edi, dword ptr [ebx + 0xb0] host=0x6f40d250
+  RD 6f413408 cmp dword ptr [esi + 0xb0], 0 host=0x6f4132c0
+  RD 6f4139cc cmp esi, dword ptr [ebx + 0xb0] host=0x6f413920
+  RD 6f4a8dd5 cmp dword ptr [ebx + 0xb0], edi host=0x6f4a8d80
+  RD 6f4ca1ec cmp dword ptr [eax + 0xb0], 0 host=0x6f4ca150
+  RD 6f4eb717 cmp dword ptr [ebx + 0xb0], 0 host=0x6f4eb670
+  RD 6f502e63 cmp dword ptr [eax + 0xb0], 0 host=0x6f502d90
+  RD 6f547573 cmp dword ptr [ecx + 0xb0], 0 host=0x6f547550
+  RD 6f57e00e cmp dword ptr [esi + 0xb0], 0 host=0x6f57dfc0
+  RD 6f5b3961 cmp dword ptr [esi + 0xb0], 0 host=0x6f5b3940
+  RD 6f628bad cmp dword ptr [esi + 0xb0], 0 host=0x6f628b80
+  RD 6f628c6a cmp dword ptr [eax + 0xb0], 0 host=0x6f628c40
+  RD 6f6ee0b5 cmp dword ptr [esi + 0xb0], 0 host=0x6f6ee080
+  RD 6f6ee0de cmp dword ptr [esi + 0xb0], 0 host=0x6f6ee080
+  RD 6f6fc8c6 cmp eax, dword ptr [ecx + 0xb0] host=0x6f6fc8c0
+  RD 6f7276d3 cmp dword ptr [esi + 0xb0], 0 host=0x6f727660
+  RD 6f74e175 cmp dword ptr [ebx + 0xb0], 0 host=0x6f74e120
+  RD 6f75cfb9 cmp dword ptr [esi + 0xb0], eax host=0x6f75cfb0
+  RD 6f77d9c0 cmp byte ptr [edx + 0xb0], 3 host=0x6f77d560
+  RD 6f77e2d2 cmp byte ptr [ecx + 0xb0], 3 host=0x6f77e290
+  RD 6f77e3cc cmp byte ptr [edi + 0xb0], 3 host=0x6f77e3c0
+  RD 6f77e46c cmp byte ptr [edi + 0xb0], 0 host=0x6f77e3c0
+  RD 6f7c065d test byte ptr [edi + 0xb0], 3 host=0x6f7c0610
+  RD 6f7c098d test byte ptr [edi + 0xb0], 3 host=0x6f7c0920
+  RD 6f7c0f50 test byte ptr [eax + 0xb0], 3 host=0x6f7c0f10
+  RD 6f7d4bcc test byte ptr [eax + 0xb0], 8 host=0x6f7d4bc0
+  RD 6f7fbb53 cmp dword ptr [esi + 0xb0], 0 host=0x6f7fbb20
+  RD 6f7fbb75 cmp dword ptr [esi + 0xb0], 0 host=0x6f7fbb20
+  RD 6f847ace cmp eax, dword ptr [edi + 0xb0] host=0x6f847880
+  RD 6f8512c9 cmp dword ptr [edi + 0xb0], 0x10 host=0x6f851290
+  RD 6f86e8d9 cmp dword ptr [esi + 0xb0], 0x10 host=0x6f86e8d0
+  RD 6f87d0e7 cmp ebx, dword ptr [edi + 0xb0] host=0x6f87ce90
+  RD 6f87d0ef cmp ebx, dword ptr [edi + 0xb0] host=0x6f87ce90
+  READ_TABLE_END
+
+## B. ②双端容器端点哨兵形态（沿留2 定谳）
+  [PASS] B1 容器栈头初始化（FUN_6f0909c0 站 0x6f0909ff-1b）＝{+0=0,+4=&自,+8=~&自} | [('lea', 'eax, [ebp - 0x14]'), ('mov', 'dword ptr [ebp - 0x18], 0'), ('mov', 'dword ptr [ebp - 0x14], eax'), ('not', 'eax'), ('mov', 'dword ptr [ebp - 0x10], eax'), ('lea', 'eax, [ebp - 0x18]'), ('mov', 'dword ptr [ebp - 4], 0')]
+  [PASS] B2 arg4=容器（lea eax,[ebp-0x18]→push）→FUN_6f090750（0x6f090a27，callers 恰 5 首站）
+  [PASS] B3 apply 注册记录 alloc＝(size=0x14, name='.?AUTABCHAINNODE@@', -2, 8) | [('push', '8'), ('push', '-2'), ('push', '0x6fb7c984'), ('push', '0x14'), ('call', '0x6f120628')]
+  [PASS] B4 alloc 名串=' .?AUTABCHAINNODE@@'
+  [PASS] B5 新记录 {+0=0,+4=0}（0x6f092b6d/75）＋成功路 edx=new | [('mov', 'dword ptr [ebx], 0'), ('mov', 'edx, ebx'), ('mov', 'dword ptr [ebx + 4], 0'), ('jmp', '0x6f092b86')]
+  [PASS] B6 分配失败支 edx=&[arg3+4]（0x6f092b7e-83）＝复用容器锚作链头 | [('mov', 'edx, dword ptr [ebp + 0x10]'), ('xor', 'ebx, ebx'), ('add', 'edx, 4')]
+  [PASS] B7 双端 splice＝node+0=[arg3+4]／node+4=[旧端+4]／[旧端+4]=new（0x6f092bbc-d3 前段） | [('mov', 'eax, dword ptr [ebp + 0x10]'), ('mov', 'ecx, dword ptr [eax + 4]'), ('mov', 'dword ptr [edx], ecx'), ('mov', 'eax, dword ptr [ecx + 4]'), ('mov', 'dword ptr [edx + 4], eax'), ('mov', 'eax, dword ptr [ebp + 0x10]'), ('mov', 'dword ptr [ecx + 4], ebx')]
+  [PASS] B8 [arg3+4]=new 尾写（0x6f092bd3）＋[旧端+4]=new 经锚＝首插 [arg3+8]=head
+  [PASS] B9 消费首端=[ecx+8]（0x6f091431）＋遍历终止 jle（负 ~锚 编码终止）
+  [PASS] B10 RTTI 实名在档＝.?AUSHORTCUTREGNODE@@（VA 0x6fb7cb48）＋TSExplicitList/TSHashTable 模板名（SHORTCUTREG×3／TSHashTable×163）＝沿留2 TSHashTable<USHORTCUTREGNODE> 标签正面证实
+  哨兵定谳：容器=栈上三 dword 头 {+0=0, +4=自指锚(&+4), +8=~自指锚}（B1 站序）；插入=锚头自哨兵双端链（旧端=[arg3+4]，首插旧端=锚自身→[锚+4]=[arg3+8]=head 写（B7-B8 [ecx+4]=ebx 落锚槽）；续插旧端=尾记录）；消费首端=[arg3+8]（B9）步进 node+4 终止 jle（负值=~锚）。E-0163「空态=~锚 负值终止」同族编码。
+
+## C. ③slot66 状态索引位语义名＋0x64..0x67 纹理槽位名（沿留3 定谳）
+  [PASS] C1 slot43=0x6f0beed0 前段＝域A bit0 门→域B 0x80 门→接受路 push 2→be2d0（置 bit1） | [('push', 'ebp'), ('mov', 'ebp, esp'), ('push', 'esi'), ('push', '1'), ('mov', 'esi, ecx'), ('call', '0x6f0be360'), ('test', 'eax, eax'), ('je', '0x6f0bef04'), ('push', '0x80'), ('mov', 'ecx, esi'), ('call', '0x6f0be380'), ('test', 'eax, eax'), ('jne', '0x6f0bef04'), ('push', '2'), ('mov', 'ecx, esi'), ('call', '0x6f0be2d0')]
+  [PASS] C2 slot43 接受路返 1 ret 8（vt+0xac 试接）
+  [PASS] C3 slot43 改派路＝[ebp+8] 分流 9d50/9cb0→查得 cca0(查得,1,[ebp+8],[ebp+0xc]) | [('cmp', 'dword ptr [ebp + 8], 0'), ('mov', 'ecx, esi'), ('je', '0x6f0bef13'), ('call', '0x6f099d50'), ('jmp', '0x6f0bef18'), ('call', '0x6f099cb0'), ('test', 'eax, eax'), ('je', '0x6f0bef2b'), ('push', 'dword ptr [ebp + 0xc]')]
+  [PASS] C4 slot44=0x6f0befa0（失焦）＝push 2→bf2f0（清 bit1）→ret
+  [PASS] C5 域A setter be2d0＝(cur|sticky|p) 只-OR＋变化尾跳 [vt+0xf0]（E-0169 形字节坐实） | [('push', 'ebp'), ('mov', 'ebp, esp'), ('mov', 'eax, dword ptr [ecx + 0x1d4]'), ('mov', 'edx, dword ptr [ecx + 0x1d8]'), ('or', 'edx, eax'), ('or', 'edx, dword ptr [ebp + 8]'), ('mov', 'dword ptr [ecx + 0x1d4], edx'), ('xor', 'edx, eax'), ('je', '0x6f0be2fa'), ('mov', 'eax, dword ptr [ecx]')]
+  [PASS] C6 域A 清除器 bf2f0＝(~p&cur)|sticky（E-0169 形字节坐实） | [('push', 'ebp'), ('mov', 'ebp, esp'), ('mov', 'edx, dword ptr [ebp + 8]'), ('mov', 'eax, dword ptr [ecx + 0x1d4]'), ('not', 'edx'), ('and', 'edx, eax'), ('or', 'edx, dword ptr [ecx + 0x1d8]'), ('mov', 'dword ptr [ecx + 0x1d4], edx')]
+  [PASS] C7 cca0 头＝守卫 [0x6fbb9d9c] 门→旧焦点 [0x6fbb9d98] 读取 | [('push', 'ebp'), ('mov', 'ebp, esp'), ('cmp', 'dword ptr [0x6fbb9d9c], 0'), ('push', 'esi'), ('mov', 'esi, ecx'), ('jne', '0x6f09ccfc'), ('mov', 'ecx, dword ptr [0x6fbb9d98]'), ('test', 'ecx, ecx'), ('je', '0x6f09ccc1')]
+  [PASS] C8 cca0 移交＝旧→vt+0xb0(slot44)／候选→vt+0xac(slot43)／全局槽置 esi|0（E-0061 对合）
+  [PASS] C9 vt+0xf0 基体 befd0＝delta bit0 门∧全局焦点==this∧be360(1)==0 三门 | [('push', 'ebp'), ('mov', 'ebp, esp'), ('test', 'byte ptr [ebp + 8], 1'), ('push', 'esi'), ('mov', 'esi, ecx'), ('je', '0x6f0beff9'), ('cmp', 'dword ptr [0x6fbb9d98], esi'), ('jne', '0x6f0beff9'), ('push', '1'), ('call', '0x6f0be360')]
+  [PASS] C10 befd0 尾＝cca0(0,0,0) auto-defocus（0x6f0beff4）＋be4f0 0x40090068 fire＋slot66 尾跳
+  [PASS] C11 slot66=0x6f0aadd0 前段＝基槽66 可见性传播→取样源 6f0a3300→零跳过
+  [PASS] C12 外态双测＝be360(4) 域A bit2→esi／be380(0x200) 域B bit9→eax | [('push', '4'), ('mov', 'ecx, edi'), ('call', '0x6f0be360'), ('push', '0x200'), ('mov', 'ecx, edi'), ('mov', 'esi, eax'), ('call', '0x6f0be380'), ('test', 'esi, esi'), ('je', '0x6f0aae17'), ('mov', 'dword ptr [ebp - 8], 0x67')]
+  [PASS] C13 外态分支＝bit2 清→0x66（默认站 0x6f0aae17）／bit2 置∧bit9 清→0x67（0x6f0aae0c）／bit2∧bit9→0x66＝EV16 外态读法勘正候选（bit2 清非 0x67）
+  [PASS] C14 内态＝be360(1) 清→0x65(Disabled)／bit1(2) 门 | [('mov', 'esi, 1'), ('mov', 'ecx, edi'), ('push', 'esi'), ('call', '0x6f0be360'), ('test', 'eax, eax'), ('jne', '0x6f0aae38'), ('mov', 'dword ptr [ebp - 4], 0x65'), ('jmp', '0x6f0aae66'), ('push', '2'), ('mov', 'ecx, edi'), ('call', '0x6f0be360'), ('test', 'eax, eax')]
+  [PASS] C15 0x64(Hilighted)＝bit1∧bit4(0x10)∧域B bit0 三门全过→count=2
+  [PASS] C16 取样＝FUN_6f186590(ebx=6f0a3300 源, edx=&[ebp-8] id 数组, 栈=(count 1|2, 0))（E-0233 请求形）
+  TBL 6f95b2f0 rows=[('Up', 102), ('Down', 103)] consumer=0x6f0aad60
+  TBL 6f95b848 rows=[('Checked', 102), ('Unchecked', 103), ('Depressed', 104)] consumer=0x6f0ac630
+  TBL 6f95cbc0 rows=[('Hilighted', 100), ('Disabled', 101)] consumer=0x6f0bf210
+  [PASS] C17 状态名表三张（{Up,66}/{Down,67}·{Checked,Unchecked,Depressed}·{Hilighted,Disabled}）＋消费方（aad60/ac630/bf210）全等
+  [PASS] C18 按钮四态注册体 FUN_6f0aad60＝先 bf210({Hilighted,Disabled})→直走 {Up,Down} 表 | [('push', 'ebp'), ('mov', 'ebp, esp'), ('push', 'esi'), ('push', 'edi'), ('mov', 'edi, dword ptr [ebp + 8]'), ('push', 'edi'), ('call', '0x6f0bf210'), ('mov', 'eax, dword ptr [0x6f95b2f0]')]
+  [PASS] C19 注册体走查＝{名指针,值} 对逐条 FUN_6f18e490 intern（E-0163 登记体）
+  [PASS] C20 slot66=0x6f0aadd0∈CButtonFrame vt 0x6f95b318 槽66（E-0333 对合；其余表 ['0x6f975d40', '0x6f9922fc']）
+  [PASS] C21 slot60=0x6f0befd0∈0x6f95b318/0x6f95b050（vt+0xf0 分派在档 +0x6f95b884 第三表） | [('0x6f95b050', 60), ('0x6f95b318', 60), ('0x6f95b884', 60), ('0x6f95b9dc', 60), ('0x6f95bb40', 60), ('0x6f95c0b4', 60), ('0x6f95c204', 60), ('0x6f95c4ac', 60), ('0x6f95c610', 60), ('0x6f95cbf4', 60), ('0x6f975d40', 60), ('0x6f977a44', 60), ('0x6f979fbc', 60), ('0x6f97a160', 60), ('0x6f97a9e8', 60), ('0x6f97ad44', 60), ('0x6f97da70', 60), ('0x6f9922fc', 60)]
+  [PASS] C22 vt 槽锚 slot43=6f0beed0 三表同值（0x6f95b050/b318/b468） | [('0x6f95b050', 43), ('0x6f95b318', 43), ('0x6f95b468', 43), ('0x6f95b5c8', 43), ('0x6f95b884', 43), ('0x6f95b9dc', 43), ('0x6f95bb40', 43), ('0x6f95be24', 43), ('0x6f95bf60', 43), ('0x6f95c0b4', 43), ('0x6f95c204', 43), ('0x6f95c358', 43), ('0x6f95c4ac', 43), ('0x6f95c610', 43), ('0x6f95cbf4', 43), ('0x6f975d40', 43), ('0x6f975e7c', 43), ('0x6f975fb8', 43), ('0x6f976240', 43), ('0x6f976550', 43), ('0x6f976854', 43), ('0x6f976b58', 43), ('0x6f976e5c', 43), ('0x6f977a44', 43), ('0x6f977bf4', 43), ('0x6f9784ac', 43), ('0x6f9788ec', 43), ('0x6f978de8', 43), ('0x6f979a44', 43), ('0x6f979fbc', 43), ('0x6f97a160', 43), ('0x6f97a29c', 43), ('0x6f97a9e8', 43), ('0x6f97ab28', 43), ('0x6f97ad44', 43), ('0x6f97ae80', 43), ('0x6f97d754', 43), ('0x6f97da70', 43), ('0x6f97ddd4', 43), ('0x6f9922fc', 43), ('0x6f9927ec', 43), ('0x6f9930ac', 43), ('0x6f9933b0', 43), ('0x6f995034', 43)]
+  [PASS] C22 vt 槽锚 slot44=6f0befa0 三表同值（0x6f95b050/b318/b468） | [('0x6f95b050', 44), ('0x6f95b318', 44), ('0x6f95b468', 44), ('0x6f95b5c8', 44), ('0x6f95b884', 44), ('0x6f95b9dc', 44), ('0x6f95bb40', 44), ('0x6f95be24', 44), ('0x6f95bf60', 44), ('0x6f95c0b4', 44), ('0x6f95c204', 44), ('0x6f95c358', 44), ('0x6f95c4ac', 44), ('0x6f95c610', 44), ('0x6f95cbf4', 44), ('0x6f975d40', 44), ('0x6f975e7c', 44), ('0x6f975fb8', 44), ('0x6f976240', 44), ('0x6f976550', 44), ('0x6f976854', 44), ('0x6f976b58', 44), ('0x6f976e5c', 44), ('0x6f977a44', 44), ('0x6f977bf4', 44), ('0x6f9784ac', 44), ('0x6f9788ec', 44), ('0x6f978de8', 44), ('0x6f979a44', 44), ('0x6f979fbc', 44), ('0x6f97a160', 44), ('0x6f97a29c', 44), ('0x6f97a9e8', 44), ('0x6f97ab28', 44), ('0x6f97ad44', 44), ('0x6f97ae80', 44), ('0x6f97d754', 44), ('0x6f97da70', 44), ('0x6f97ddd4', 44), ('0x6f9922fc', 44), ('0x6f9927ec', 44), ('0x6f9930ac', 44), ('0x6f9933b0', 44), ('0x6f995034', 44)]
+  [PASS] C22 vt 槽锚 slot61=6f0bf010 三表同值（0x6f95b050/b318/b468） | [('0x6f95b050', 61), ('0x6f95b318', 61), ('0x6f95b468', 61), ('0x6f95b5c8', 61), ('0x6f95b884', 61), ('0x6f95b9dc', 61), ('0x6f95bb40', 61), ('0x6f95bcbc', 61), ('0x6f95be24', 61), ('0x6f95bf60', 61), ('0x6f95c0b4', 61), ('0x6f95c204', 61), ('0x6f95c358', 61), ('0x6f95c4ac', 61), ('0x6f95c610', 61), ('0x6f95cbf4', 61), ('0x6f975d40', 61), ('0x6f975e7c', 61), ('0x6f975fb8', 61), ('0x6f9760f4', 61), ('0x6f976240', 61), ('0x6f976390', 61), ('0x6f976550', 61), ('0x6f9766a0', 61), ('0x6f976854', 61), ('0x6f9769a4', 61), ('0x6f976b58', 61), ('0x6f976ca8', 61), ('0x6f976e5c', 61), ('0x6f976fac', 61), ('0x6f977278', 61), ('0x6f977a44', 61), ('0x6f977bf4', 61), ('0x6f977d44', 61), ('0x6f9784ac', 61), ('0x6f9785fc', 61), ('0x6f9788ec', 61), ('0x6f978a3c', 61), ('0x6f978de8', 61), ('0x6f978f38', 61), ('0x6f97989c', 61), ('0x6f979a44', 61), ('0x6f979fbc', 61), ('0x6f97a160', 61), ('0x6f97a29c', 61), ('0x6f97a9e8', 61), ('0x6f97ab28', 61), ('0x6f97ad44', 61), ('0x6f97ae80', 61), ('0x6f97afd0', 61), ('0x6f97d544', 61), ('0x6f97d754', 61), ('0x6f97da70', 61), ('0x6f97ddd4', 61), ('0x6f97e1f4', 61), ('0x6f98fb7c', 61), ('0x6f9922fc', 61), ('0x6f992644', 61), ('0x6f9927ec', 61), ('0x6f9930ac', 61), ('0x6f9931fc', 61), ('0x6f9933b0', 61), ('0x6f993500', 61), ('0x6f995034', 61), ('0x6f995184', 61)]
+  [PASS] C22 vt 槽锚 slot65=6f0be850 三表同值（0x6f95b050/b318/b468） | [('0x6f95b050', 65), ('0x6f95b318', 65), ('0x6f95b468', 65), ('0x6f95b5c8', 65), ('0x6f95b884', 65), ('0x6f95b9dc', 65), ('0x6f95bb40', 65), ('0x6f95bcbc', 65), ('0x6f95be24', 65), ('0x6f95bf60', 65), ('0x6f95c0b4', 65), ('0x6f95c204', 65), ('0x6f95c358', 65), ('0x6f95c4ac', 65), ('0x6f95c610', 65), ('0x6f95cbf4', 65), ('0x6f975d40', 65), ('0x6f975e7c', 65), ('0x6f975fb8', 65), ('0x6f9760f4', 65), ('0x6f976240', 65), ('0x6f976390', 65), ('0x6f976550', 65), ('0x6f9766a0', 65), ('0x6f976854', 65), ('0x6f9769a4', 65), ('0x6f976b58', 65), ('0x6f976ca8', 65), ('0x6f976e5c', 65), ('0x6f976fac', 65), ('0x6f977278', 65), ('0x6f977a44', 65), ('0x6f977bf4', 65), ('0x6f977d44', 65), ('0x6f9784ac', 65), ('0x6f9785fc', 65), ('0x6f9788ec', 65), ('0x6f978a3c', 65), ('0x6f978de8', 65), ('0x6f978f38', 65), ('0x6f97989c', 65), ('0x6f979a44', 65), ('0x6f979fbc', 65), ('0x6f97a160', 65), ('0x6f97a29c', 65), ('0x6f97a9e8', 65), ('0x6f97ab28', 65), ('0x6f97ad44', 65), ('0x6f97ae80', 65), ('0x6f97afd0', 65), ('0x6f97d544', 65), ('0x6f97d754', 65), ('0x6f97da70', 65), ('0x6f97ddd4', 65), ('0x6f97e1f4', 65), ('0x6f98fb7c', 65), ('0x6f9922fc', 65), ('0x6f992644', 65), ('0x6f9927ec', 65), ('0x6f9930ac', 65), ('0x6f9931fc', 65), ('0x6f9933b0', 65), ('0x6f993500', 65), ('0x6f995034', 65), ('0x6f995184', 65)]
+  [PASS] C22 vt 槽锚 slot67=6f0a95f0 三表同值（0x6f95b050/b318/b468） | [('0x6f95b050', 67), ('0x6f95b318', 67), ('0x6f95b468', 67), ('0x6f95b5c8', 67), ('0x6f95b884', 67), ('0x6f95b9dc', 67), ('0x6f95bb40', 67), ('0x6f95bcbc', 67), ('0x6f95be24', 67), ('0x6f95bf60', 67), ('0x6f95c0b4', 67), ('0x6f95c204', 67), ('0x6f95c358', 67), ('0x6f95c4ac', 67), ('0x6f95c610', 67), ('0x6f95cbf4', 67), ('0x6f975d40', 67), ('0x6f975e7c', 67), ('0x6f975fb8', 67), ('0x6f9760f4', 67), ('0x6f976240', 67), ('0x6f976390', 67), ('0x6f976550', 67), ('0x6f9766a0', 67), ('0x6f976854', 67), ('0x6f9769a4', 67), ('0x6f976b58', 67), ('0x6f976ca8', 67), ('0x6f976e5c', 67), ('0x6f976fac', 67), ('0x6f977278', 67), ('0x6f977a44', 67), ('0x6f977bf4', 67), ('0x6f977d44', 67), ('0x6f9784ac', 67), ('0x6f9785fc', 67), ('0x6f9788ec', 67), ('0x6f978a3c', 67), ('0x6f978de8', 67), ('0x6f978f38', 67), ('0x6f97989c', 67), ('0x6f979a44', 67), ('0x6f979fbc', 67), ('0x6f97a160', 67), ('0x6f97a29c', 67), ('0x6f97a9e8', 67), ('0x6f97ab28', 67), ('0x6f97ad44', 67), ('0x6f97ae80', 67), ('0x6f97afd0', 67), ('0x6f97d544', 67), ('0x6f97d754', 67), ('0x6f97da70', 67), ('0x6f97ddd4', 67), ('0x6f97e1f4', 67), ('0x6f98fb7c', 67), ('0x6f9922fc', 67), ('0x6f992644', 67), ('0x6f9927ec', 67), ('0x6f9930ac', 67), ('0x6f9931fc', 67), ('0x6f9933b0', 67), ('0x6f993500', 67), ('0x6f995034', 67), ('0x6f995184', 67)]
+
+## D. ④屏带 d040 其余宿主逐屏 slot55 名（沿留4 定谳）
+  [PASS] D1 d040 callers 恰 35／恰 12 宿主（EV16 事实㊱ 计数复现） | sites=35 hosts=12
+  [PASS] D2 解析站体站 0x6f091478∈宿主 0x6f0913d0（55 8B EC 序言＝FUN_6f091430 体内入口勘正候选）
+  [PASS] D3 EV16 站址宿主对合 6f2b8519→0x6f2b7560
+  [PASS] D3 EV16 站址宿主对合 6f2b852a→0x6f2b7560
+  [PASS] D3 EV16 站址宿主对合 6f2b853b→0x6f2b7560
+  [PASS] D3 EV16 站址宿主对合 6f2b914f→0x6f2b8690
+  [PASS] D3 EV16 站址宿主对合 6f2b9160→0x6f2b8690
+  [PASS] D3 EV16 站址宿主对合 6f2b9647→0x6f2b92c0
+  [PASS] D3 EV16 站址宿主对合 6f2b9658→0x6f2b92c0
+  [PASS] D3 EV16 站址宿主对合 6f2b983a→0x6f2b92c0
+  [PASS] D3 EV16 站址宿主对合 6f2b984b→0x6f2b92c0
+  [PASS] D3 EV16 站址宿主对合 6f2bba8a→0x6f2bb770
+  [PASS] D3 EV16 站址宿主对合 6f2bba9b→0x6f2bb770
+  [PASS] D3 EV16 站址宿主对合 6f2bcd26→0x6f2bc760
+  [PASS] D3 EV16 站址宿主对合 6f2bcd37→0x6f2bc760
+  [PASS] D3 EV16 站址宿主对合 6f2bd404→0x6f2bcd60
+  [PASS] D3 EV16 站址宿主对合 6f2bd415→0x6f2bcd60
+  [PASS] D3 EV16 站址宿主对合 6f2bdd26→0x6f2bda00
+  [PASS] D3 EV16 站址宿主对合 6f2bdd37→0x6f2bda00
+  [PASS] D3 EV16 站址宿主对合 6f2be08b→0x6f2bdd90
+  [PASS] D3 EV16 站址宿主对合 6f2be09c→0x6f2bdd90
+  [PASS] D3 EV16 站址宿主对合 6f2be23d→0x6f2bdd90
+  [PASS] D3 EV16 站址宿主对合 6f2be24e→0x6f2bdd90
+  [PASS] D3 EV16 站址宿主对合 6f2bfbfb→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2bfc0c→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2bfc1d→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2bfc2e→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2bfc3f→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2bff77→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2bff88→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2c0153→0x6f2bf6c0
+  [PASS] D3 EV16 站址宿主对合 6f2c0164→0x6f2bf6c0
+  [PASS] D4 勘正候选实证＝EV16「LMCreate 窻」站 0x6f2bdd26/37 宿主=CLoadingPlayerSlot(0x6f2bda00)／「LMLoad 窻」站 0x6f2be23d/24e 宿主=CLocalMultiplayerJoin(0x6f2bdd90)（0x6f2bda90/0x6f2be0e0 零 d040 站）
+  [PASS] D5 6f2b7560＝CBattleNetChatPanel slot55（vt 6f97e340）d040 站 3 | rtti=.?AVCBattleNetChatPanel@@
+  [PASS] D5 6f2b8690＝CBattleNetClanInviteDialog slot55（vt 6f97dc60）d040 站 2 | rtti=.?AVCBattleNetClanInviteDialog@@
+  [PASS] D5 6f2b92c0＝CBattleNetCustomJoinPanel slot55（vt 6f98023c）d040 站 4 | rtti=.?AVCBattleNetCustomJoinPanel@@
+  [PASS] D5 6f2bb770＝CBattleNetStandardPanel slot55（vt 6f981ad8）d040 站 2 | rtti=.?AVCBattleNetStandardPanel@@
+  [PASS] D5 6f2bc760＝CCampaignMenu slot55（vt 6f982ca0）d040 站 2 | rtti=.?AVCCampaignMenu@@
+  [PASS] D5 6f2bda00＝CLoadingPlayerSlot slot55（vt 6f983570）d040 站 2 | rtti=.?AVCLoadingPlayerSlot@@
+  [PASS] D5 6f2bf6c0＝CSinglePlayerMenu slot55（vt 6f983df4）d040 站 9 | rtti=.?AVCSinglePlayerMenu@@
+  [PASS] D6 LAN 锚复验＝CGameChatroom slot55 0x6f2bcd60（站 0x6f2bd404/415，E-0243/EV16 对合）
+  [PASS] D7 LMCreate slot55 0x6f2bda90 vtable RTTI 对合＋零 d040 站（EV16 宿主归属勘正候选 B 面）
+  [PASS] D8 LMJoin slot55 持 4 站（0x6f2be08b/09c/23d/24e）＝EV16「LMJoin 2＋LMLoad 2」并宿主
+  [PASS] D9 helper 宿主 0x6f2e60d0＝3 站共享环构建器，唯一 caller 0x6f2d7e70＝CBattleNetCustomFilterDialog slot25（vt 0x6f9800bc）
+  [PASS] D10 helper 宿主 0x6f38cd80＝1 站，链 0x6f38cfa0→0x6f226580→0x6f1f2089/b4/69 三站（零 vtable＝helper 链登记面）
+  ④定谳：12 宿主域＝解析站 0x6f0913d0（体内入口 0x6f091430）＋7 vtable slot55 宿主（CBattleNetChatPanel 3/CBattleNetClanInviteDialog 2/CBattleNetCustomJoinPanel 4/CBattleNetStandardPanel 2/CCampaignMenu〔屏7〕2/CLoadingPlayerSlot 2/CSinglePlayerMenu 9）＋CGameChatroom 2＋CLocalMultiplayerJoin 4＋两 helper（0x6f2e60d0 3／0x6f38cd80 1）＝35。BN 族四类＋单机/装载/屏7＝屏带对合；helper 链身份＝登记面（类名不可静态定谳）。
+
+## E. ⑤FUN_6f09ae00/6f09c130/6f09d7d0/6f095cb0 四体（沿留5 定谳）
+  [PASS] E1 四体界（≥3 CC 终止）＝170/56/121/1334 字节 | {'0x6f09ae00': '0x6f09aeaa', '0x6f09c130': '0x6f09c168', '0x6f09d7d0': '0x6f09d849', '0x6f095cb0': '0x6f0961e6'}
+  [PASS] E2 FUN_6f09c130 头＝mask [esi+0x24]（-1 未初始化门）＋key [ebp+8] | [('push', 'ebp'), ('mov', 'ebp, esp'), ('push', 'esi'), ('mov', 'esi, ecx'), ('mov', 'eax, dword ptr [esi + 0x24]'), ('cmp', 'eax, -1'), ('je', '0x6f09c161'), ('mov', 'edx, dword ptr [ebp + 8]')]
+  [PASS] E3 c130 查找＝桶基 [esi+0x1c]＋stride 12（key&mask×12）＋[桶+8] 链走 cmp key（E-0061 id 数组双索引查找侧）
+  [PASS] E4 c130 唯一 caller＝0x6f09c799∈FUN_6f09c760（快捷键注册支）
+  [PASS] E5 FUN_6f09d7d0＝双段清空器（{+4,+8} 门控 unlink＋零化→{+0xc} 段同形）ret 4 | [('push', 'ebp'), ('mov', 'ebp, esp'), ('push', 'esi'), ('mov', 'esi, dword ptr [ebp + 8]'), ('cmp', 'dword ptr [esi + 8], 0')]
+  [PASS] E6 d7d0 callers 恰 2＝0x6f09c7a5∈c760＋0x6f09de34∈FUN_6f09de10（注销体）
+  [PASS] E7 FUN_6f09ae00＝多结构摘除原语（key 选择 [edi]+ebx／edi+4→哈希算术 unlink→零化） | [('push', 'ebp'), ('mov', 'ebp, esp'), ('push', 'ebx'), ('mov', 'ebx, dword ptr [ebp + 8]'), ('push', 'esi'), ('push', 'edi')]
+  [PASS] E8 ae00 第二段＝[ebp+0xc] 计数门→第二结构 unlink（d040 支3 双表摘除）
+  [PASS] E9 ae00 callers 恰 2＝d040 支3 双站（0x6f09d1e8/0x6f09d209；EV16「环插入助手」标签→摘除原语精化候选）
+  [PASS] E10 FUN_6f095cb0＝帧创建助手（1334B；0x6f095d4d call 0x6f090750 站＝090750 第四 caller 复验）
+  [PASS] E11 95cb0 call inventory 含池分配 0x6f120628＋RCString 0x6f0516f0（帧创建机制面） | 40
+  CALLS_95CB0_BEG
+  CL 6f095d09 -> 0x6f0907f0
+  CL 6f095d4d -> 0x6f090750
+  CL 6f095d65 -> 0x6f120628
+  CL 6f095d7c -> 0x6f0c1730
+  CL 6f095d8b -> 0x6f090440
+  CL 6f095d93 -> 0x6f092950
+  CL 6f095e49 -> 0x6f120628
+  CL 6f095e6d -> 0x6f0bfb10
+  CL 6f095e82 -> 0x6f0516f0
+  CL 6f095e99 -> 0x6f0516f0
+  CL 6f095eb1 -> 0x6f0c0010
+  CL 6f095eb9 -> 0x6f0516f0
+  CL 6f095ee0 -> 0x6f0516f0
+  CL 6f095efd -> dword ptr [0x6fbb9ca8]
+  CL 6f095f1a -> 0x6f0c0b40
+  CL 6f095f29 -> 0x6f0c1100
+  CL 6f095f31 -> 0x6f0516f0
+  CL 6f095f47 -> 0x6f0516f0
+  CL 6f095f56 -> 0x6f096ac0
+  CL 6f095f5e -> 0x6f0c1020
+  CL 6f095f69 -> 0x6f0bfa30
+  CL 6f095f97 -> 0x6f0bffc0
+  CL 6f095fa6 -> 0x6f0c0c20
+  CL 6f095fb5 -> 0x6f0c1400
+  CL 6f095fd4 -> 0x6f0c0d00
+  CL 6f095ff2 -> 0x6f0bd960
+  CL 6f096010 -> 0x6f0bd7c0
+  CL 6f096059 -> 0x6f0516f0
+  CL 6f09607a -> 0x6f094fb0
+  CL 6f09608b -> 0x6f0516f0
+  CL 6f0960ac -> 0x6f1205d4
+  CL 6f0960bf -> 0x6f18cb00
+  CL 6f0960ee -> 0x6f0bd8a0
+  CL 6f096138 -> 0x6f0bd8a0
+  CL 6f096152 -> 0x6f771125
+  CL 6f096180 -> 0x6f0516f0
+  CL 6f096194 -> 0x6f0b93a0
+  CL 6f09619b -> 0x6f094de0
+  CL 6f0961a4 -> dword ptr [ebp - 4]
+  CL 6f0961e0 -> 0x6f0b9f60
+  CALLS_95CB0_END
+
+## F. ⑥push 0x23c 对局带 2 站同族推定核实（沿留6 定谳）
+  [PASS] F1 push 0x23c 恰 7 站（E-0325 事实㉝ 计数复现） | ['0x6f092c03', '0x6f2a3004', '0x6f2a3511', '0x6f2a3591', '0x6f2a3ba1', '0x6f396b06', '0x6f3c0998']
+  [PASS] F2 屏带样例（0x6f2a3004∈FUN_6f2a2fd0）＝alloc(0x23c, 名, 0xae, 0) | [('push', '0'), ('push', '0xae'), ('push', '0x6f97d438'), ('push', '0x23c'), ('call', '0x6f120628'), ('mov', 'dword ptr [ebp - 0x10], eax'), ('mov', 'dword ptr [ebp - 0x14], eax')]
+  [PASS] F3 屏带名串＝CListBoxWar3.h 全路径
+  [PASS] F4 屏带 ctor 调用＝FUN_6f288a90（0x6f2a3026）＝CListBoxWar3（E-0169 对合）
+  [PASS] F5 CListBoxWar3 vtable 0x6f976390 RTTI 锚
+  [PASS] F6 对局带站1（0x6f396b06∈FUN_6f396aa0）＝alloc(0x23c, 名, 0x272) | [('push', '0x272'), ('push', '0x6f992a48'), ('push', '0x23c'), ('mov', 'dword ptr [edi + 0x170], eax'), ('call', '0x6f120628'), ('mov', 'dword ptr [ebp + 8], eax'), ('mov', 'dword ptr [ebp - 0x10], eax')]
+  [PASS] F7 站1 名串＝UI/CLeaderBoard.cpp
+  [PASS] F8 站1 ctor＝FUN_6f381fc0（0x6f396b2f）＝CLeaderBoard 域
+  [PASS] F9 对局带站2（0x6f3c0998∈FUN_6f3c08a0）＝alloc(0x23c, 名, 0x3b3) | [('push', '0x3b3'), ('push', '0x6f995438'), ('push', '0x23c'), ('call', '0x6f120628'), ('mov', 'dword ptr [ebp + 8], eax'), ('mov', 'dword ptr [ebp - 0x10], eax')]
+  [PASS] F10 站2 名串＝CMultiBoard.cpp
+  [PASS] F11 站2 ctor＝FUN_6f3bf420（0x6f3c09bb）＝CMultiBoard 域
+  ⑥定谳：7 站全 alloc(size=0x23c=572B, __FILE__ 名, 第三参, 旗)＝同池同尺寸；屏带 ctor=FUN_6f288a90（CListBoxWar3），对局带 ctor=FUN_6f381fc0（CLeaderBoard）/FUN_6f3bf420（CMultiBoard）异族⇒EV16「对局带 2 站同族推定」证伪；EV16「0xae 字节」＝alloc 第三参（非对象尺寸）勘正候选。第三参屏带 0xae／对局带 0x272/0x3b3＝对象族分配参数差异（语义沿留）。
+
+-- SUMMARY PASS=129 FAIL=0 SKIP=0
