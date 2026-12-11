@@ -27,6 +27,13 @@
 //!   显式 resolver 注入口径非引擎复刻不变）＋[`RESOLVER_HOST_TABLE`] 16 宿主域表
 //!   （域锚 [`ADDR_WIDGET_DAMAGE_DATA_NAME`]＝widget 伤害数据域）；零 REA job＝
 //!   全部定谳面字节级可证；`e0313r-splatstrip-ev5-static.txt` 121/121）。
+//! ＋E13x–E13ac 消费注记（SPLAT-STRIP-EV6 §A–§F，第 68 轮 W6 纯消费窗）：E13x [dev+0x5c]
+//!   读方链定谳〔写站双件＋滚动体快照窗＋索引 getter＋E8 三 caller 索引谱 {1,7,7}＝FPS
+//!   显示链＋索引 2 零业务读方负结论；载体＝`render::lightning_strip`〕；E13y 回调属主类
+//!   RTTI＝取点接口类 **CUnit**／中间解析类 **CAgentBaseAbs**／安装父类八族（回执族业务名
+//!   ＝单位挂接端点供给）；E13z resolver 16 宿主域归类＝八族×(安装槽 vt+0x9c＋NULL 槽
+//!   vt+0xa0) 全表定名；E13ac 宽度域读站五站逐站定性（缺省门/首行基/第二行/+支/−支）；
+//!   `e0313s-splatstrip-ev6-static.txt` 229/229，sha256 `4cf92ee7…34f7`）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -191,13 +198,62 @@ pub const ST_WIDTH_WRITE_DEAD_BODY: u32 = 0x6f87_b398;
 /// 记录域 Width 读站恰 5（EV5 §3.3 全带普查）：0x6f87a312∈创建体回读／ad58/ade0/
 /// ae61/aebe∈条带体半宽基消费（EV3 §D 对合）＝无独立 Width getter 体＋JASS native
 /// 表零 Width 入口（e0313 行 25）＋SLK Width 列存在（行 72）。
+/// **E13ac/EV6 §F 逐站定性**见 [`WIDTH_READ_STATION_ROLES`]（本数组＝其 `station` 列
+/// 单源派生，不复制第二份地址）。
 pub const WIDTH_READ_STATIONS: [u32; 5] = [
-    0x6f87_a312,
-    0x6f87_ad58,
-    0x6f87_ade0,
-    0x6f87_ae61,
-    0x6f87_aebe,
+    WIDTH_READ_STATION_ROLES[0].station,
+    WIDTH_READ_STATION_ROLES[1].station,
+    WIDTH_READ_STATION_ROLES[2].station,
+    WIDTH_READ_STATION_ROLES[3].station,
+    WIDTH_READ_STATION_ROLES[4].station,
 ];
+
+/// 宽度域读站行（EV6 §F 五站逐站定性；`bytes`＝e0313s 摘要 §6 pin 原值）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WidthReadStationRole {
+    /// 读站。
+    pub station: u32,
+    /// 字节钉（摘要 §6 `[pin]` 原值）。
+    pub bytes: &'static str,
+    /// 站定性（EV6 §F 逐站语义）。
+    pub role: &'static str,
+}
+
+/// 宽度域读站五站定性＝**quad 两行 × ±支四枚半宽消费全谱**＋创建期缺省门：
+/// a312＝缺省宽度门读／ad58＝首行半宽基／ade0＝第二行负向半宽／ae61＝+支顶点／
+/// aebe＝−支顶点（读侧；写出侧站表＝`render::lightning_strip::TAIL_STATION_ROLES`）。
+pub const WIDTH_READ_STATION_ROLES: [WidthReadStationRole; 5] = [
+    WidthReadStationRole {
+        station: 0x6f87_a312,
+        bytes: "8b461c",
+        role: "创建体 FUN_6f87a1f0＝**缺省宽度门读**：mov eax,[esi+0x1c]→test（0x6f87a318）→jne（0x6f87a31a）→0 走缺省支 0x6f87a31c（push edi; lea ecx,[esi+0x10]…＝按记录几何自算缺省宽）≠0 用预置宽（SLK 写站 a3ad 在后）＝SLK 宽度缺省语义字节级定谳",
+    },
+    WidthReadStationRole {
+        station: 0x6f87_ad58,
+        bytes: "f30f10471c",
+        role: "条带体 sqrt 归一化段（EV3 §D 窗 [acb1,ada8) 内）＝**首行半宽基**：退化支/正常支汇合点 movss xmm0,[edi+0x1c]→xmm1/2/3（法线分量）×w→首行三轴加项（ada8..addb 消费）",
+    },
+    WidthReadStationRole {
+        station: 0x6f87_ade0,
+        bytes: "f30f10471c",
+        role: "**第二顶点行负向半宽**：法线×w→[esp+0xc]/[esp+0x1c]/xmm4 三处减项→×0.5f→写 [eax+ecx+0xc/0x10/0x14]",
+    },
+    WidthReadStationRole {
+        station: 0x6f87_ae61,
+        bytes: "f30f10471c",
+        role: "**+支顶点**：折叠点+法线×w→×0.5f→12B 顶点写 [vc+edx−0xc..0)（movq 站 aeaa／z 站 aeba）",
+    },
+    WidthReadStationRole {
+        station: 0x6f87_aebe,
+        bytes: "f30f10471c",
+        role: "**−支顶点**：折叠点−法线×w→×0.5f→12B 顶点写 [vc+edx..+0xc)（movq 站 af04／z 站 af13）",
+    },
+];
+/// 缺省宽度门三站字节钉（[`WIDTH_READ_STATION_ROLES`] 行 1）：test 0x6f87a318／
+/// jne 0x6f87a31a／缺省自算支 0x6f87a31c。
+pub const ST_WIDTH_DEFAULT_GATE_TEST: u32 = 0x6f87_a318;
+pub const ST_WIDTH_DEFAULT_GATE_JNE: u32 = 0x6f87_a31a;
+pub const ST_WIDTH_DEFAULT_BRANCH: u32 = 0x6f87_a31c;
 
 /// setter/getter 家族 wiring 行（EV5 §3.2：[0x6f87b130,0x6f87b3ad) 邻域逐函数
 /// E8/dword 双通道普查）。
@@ -323,6 +379,147 @@ pub const FN_CB_ENDPOINT_HELPER_B: u32 = 0x6f03_b720;
 /// 原样写回）。
 pub const STRIP_CALLBACK_TARGET_NULL: u32 = 0;
 
+// ── E13y 回调属主类 RTTI 三件（SPLAT-STRIP-EV6 §B；EV5 §G2 销案＝登记面，产品
+//    transform 仍＝显式 resolver 注入口径非引擎复刻不变） ──
+
+/// 回调体全长界行（EV6 §2.1：`ret 4`＋int3 界钉）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StripCallbackBodyBound {
+    /// 体入口。
+    pub begin: u32,
+    /// 体界（ret 后 int3 起点）。
+    pub end: u32,
+    /// 体字节数。
+    pub len: u32,
+    /// 体语义（EV6 §B 定谳句）。
+    pub role: &'static str,
+}
+
+/// 三体全长体界（[`FN_STRIP_CALLBACK_MAIN`] 565B／[`FN_STRIP_CALLBACK_B`] 378B／
+/// [`FN_STRIP_CALLBACK_C`] 343B）。
+pub const STRIP_CALLBACK_BODY_BOUNDS: [StripCallbackBodyBound; 3] = [
+    StripCallbackBodyBound {
+        begin: 0x6f6b_7310,
+        end: 0x6f6b_7545,
+        len: 565,
+        role: "body1＝主目标（两 handle 对→双端点 CUnit 链→ctx vt+0x7c 多态端点计算派发；bit0 [ctx+0x20] 支走 FUN_6f66edb0 快路）",
+    },
+    StripCallbackBodyBound {
+        begin: 0x6f624_6f0,
+        end: 0x6f624_86a,
+        len: 378,
+        role: "body2＝插值快路优先变体（校验过→快路 12B 拷贝；未过/未挂→CUnit 链）",
+    },
+    StripCallbackBodyBound {
+        begin: 0x6f624_870,
+        end: 0x6f624_9c7,
+        len: 343,
+        role: "body3＝无校验直走变体（test esi/edi→CUnit 链）",
+    },
+];
+/// 句柄→agent→**CUnit 指针取链**站 `0x6f044164`（`8b4054` mov eax,[eax+0x54]∈
+/// [`FN_CB_HANDLE_RESOLVE`] 27B 体；前序 `FUN_6f037350`(id=[ctx],type=[ctx+4]) 双表解析
+/// ＋`cmp [eax+0x20],0` 释放门）⇒回调取点对象链＝ctx 句柄对→agent→CUnit。
+pub const ST_CB_AGENT_TO_UNIT: u32 = 0x6f04_4164;
+/// 单位有效性门 `FUN_6f667a80`（87B [0x6f667a80,0x6f667ad7)）：edi==0→0／双表解析／
+/// `cmp [eax+0xc],'lga+'` 类标签门／`cmp [ecx+0x20],0` 门／`call [edi vt+0x1c]`（unit
+/// slot7）→`FUN_6f667470`（`mov eax,0x2b773375; ret`＝**'u3sw+'** 型签）比对／
+/// `test [edi+0x5c],0x100` cmovne 0→**返 edi＝CUnit**（[unit+0x5c]&0x100 旗门＝E-0250
+/// 行37 0xd0004 门同域）。
+pub const FN_CB_UNIT_VALIDITY_GATE: u32 = 0x6f66_7a80;
+/// 类标签 dword：`'lga+'`＝0x2b61676c（[`FN_CB_UNIT_VALIDITY_GATE`] 比对站 0x6f667a98）／
+/// `'aga+'`＝0x2b616761（CAgentBaseAbs 第二标签）。
+pub const TAG_CLASS_AGENT_BASE: u32 = 0x2b61_676c;
+pub const TAG_CLASS_AGENT_BASE_ALT: u32 = 0x2b61_6761;
+/// 型签 dword `'u3sw+'`＝0x2b773375（unit slot7 getter 恒返；全 .text 恰三站＝
+/// {0x6f667470/0x6f66adb0 双 getter＋0x6f67693d}）。
+pub const TAG_UNIT_TYPE_SIGNATURE: u32 = 0x2b77_3375;
+/// 型签 getter 双件（`mov eax,0x2b773375; ret`）：0x6f667470（有效性门内比对）／
+/// 0x6f66adb0（CUnit vt+0x1c＝slot7 目标体）。
+pub const FN_UNIT_TYPE_SIGNATURE_GETTER: u32 = 0x6f66_7470;
+pub const ST_UNIT_FLAG_GATE: u32 = 0x6f66_7ac0;
+
+/// 取点接口类 RTTI＝**CUnit**（`.?AVCUnit@@`）：vftable／COL／TD 三锚（E-0240 在档
+/// 互证零重证；E-0256 单位体）。
+pub const RTTI_CUNIT_VFTABLE: u32 = 0x6fa4_a704;
+pub const RTTI_CUNIT_COL: u32 = 0x6fac_2c58;
+pub const RTTI_CUNIT_TD: u32 = 0x6fba_dc1c;
+
+/// CUnit vt 槽谱行（EV6 §2.6 活档直读七槽；业务名逐槽 E-0250 行 37/45/312/840 对合）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnitVtSlotRow {
+    /// vt 槽偏移。
+    pub slot: u32,
+    /// 槽目标体。
+    pub target: u32,
+    /// 槽语义。
+    pub role: &'static str,
+}
+
+/// CUnit vftable [`RTTI_CUNIT_VFTABLE`] 槽谱（回调族消费四槽：vt+0xb8 位置提供者＝
+/// 端点供给核心槽、vt+0xe4 速度、vt+0x118 混合、vt+0x1c 型签）。
+pub const CUNIT_VT_SLOT_SPECTRUM: [UnitVtSlotRow; 7] = [
+    UnitVtSlotRow {
+        slot: 0x1c,
+        target: 0x6f66_adb0,
+        role: "slot7＝'u3sw+' 型签 getter（[TAG_UNIT_TYPE_SIGNATURE]）",
+    },
+    UnitVtSlotRow {
+        slot: 0x7c,
+        target: 0x6f6a_0f60,
+        role: "slot31（域体；回调族不消费）",
+    },
+    UnitVtSlotRow {
+        slot: 0xa0,
+        target: 0x6f67_a8c0,
+        role: "slot40＝取当前 id（E-0250 行37 对合）",
+    },
+    UnitVtSlotRow {
+        slot: 0xa8,
+        target: 0x6f47_1940,
+        role: "slot42＝终局槽域（E-0250 终局槽同区）",
+    },
+    UnitVtSlotRow {
+        slot: 0xb8,
+        target: 0x6f66_8da0,
+        role: "slot46＝**位置提供者**（`lea eax,[ecx+0x164]`＝内联成员提供者；E-0250 行840 逐字对合/E-0253 互证）",
+    },
+    UnitVtSlotRow {
+        slot: 0xe4,
+        target: 0x6f65_0050,
+        role: "slot57＝速度 getter（x87 出参；E-0250 行312 同槽）",
+    },
+    UnitVtSlotRow {
+        slot: 0x118,
+        target: 0x6f66_b120,
+        role: "slot70＝混合（E-0250 行312 同槽）",
+    },
+];
+/// 位置提供者体 `0x6f668da0`（`lea eax,[ecx+0x164]; ret`＝CUnit 内联成员提供者；
+/// [`CUNIT_VT_SLOT_SPECTRUM`] slot 0xb8 行）＋其 out 结构 vt+0x1c 链（插值快路径）。
+pub const FN_UNIT_POSITION_PROVIDER: u32 = 0x6f66_8da0;
+pub const UNIT_POSITION_MEMBER_OFF: u32 = 0x164;
+/// 中间解析类 RTTI＝**CAgentBaseAbs**（`.?AVCAgentBaseAbs@@`）：vftable／COL 两锚＋
+/// 池标签串 [`ADDR_CA_AGENT_BASE_RTTI_NAME`]（＝同名 RTTI 串，池 FUN_6f04d150 标签）。
+pub const RTTI_CAGENTBASEABS_VFTABLE: u32 = 0x6f95_288c;
+pub const RTTI_CAGENTBASEABS_COL: u32 = 0x6fa6_c50c;
+pub const ADDR_CA_AGENT_BASE_RTTI_NAME: u32 = 0x6fb7_a624;
+/// 构造站三钉：vftable 写 0x6f03a1cb（`mov [ebx],0x6f95288c`）／双标签写
+/// 0x6f03a1e7（`[+0xc]='lga+'`）／0x6f03a1ee（`[+0x10]='aga+'`）；第二构造通道
+/// `0x6f03a383`（`mov [ecx+0xc],'lga+'`）＋`[+4]=id`／`[+8]=arg2`／`[+0x54]`＝CUnit
+/// 指针域（写方族沿留）。
+pub const ST_CA_TOR_VFTABLE_WRITE: u32 = 0x6f03_a1cb;
+pub const ST_CA_TOR_TAG_AGENT: u32 = 0x6f03_a1e7;
+pub const ST_CA_TOR_TAG_AGENT_ALT: u32 = 0x6f03_a1ee;
+pub const ST_CA_TOR2_TAG_WRITE: u32 = 0x6f03_a383;
+pub const CA_FIELD_UNIT_PTR: u32 = 0x54;
+/// body1 端点派发槽（`mov edx,[edi]; call [edx+0x7c]`(ecx=ctx, 栈 src/&start/dst/&end)
+/// ＝ctx 多态端点计算派发站 0x6f6b7376）与插值快路体 [`FN_CB_ENDPOINT_HELPER_A`]
+/// （200B，单位插值渲染位置快路：全局时查→[0x6fbb81d4/0x6fbb81d8]→[unit vt+0xb8]
+/// 位置提供者→[provider vt+0x1c]→变换链→12B 出参）。
+pub const CB_CTX_ENDPOINT_DISPATCH_SLOT: u32 = 0x7c;
+pub const ST_CB_CTX_ENDPOINT_DISPATCH: u32 = 0x6f6b_7376;
+
 /// resolver 站 edx 源行（EV5 §5.2：16 站 mov edx,imm32／xor edx,edx 字节钉对合）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StripCallbackTargetRow {
@@ -404,7 +601,7 @@ pub const STRIP_CALLBACK_TARGET_STATIONS: [StripCallbackTargetRow; 16] = [
 ];
 
 /// resolver 安装宿主行（EV5 §6.1：宿主界/E8 caller=0/串锚机械面；两级表＝安装宿主
-/// ＋含宿主）。
+/// ＋含宿主。**E13z/EV6 §C**＝`family` 列补定名）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResolverHostRow {
     /// 安装宿主入口。
@@ -413,90 +610,203 @@ pub struct ResolverHostRow {
     pub station: u32,
     /// 含宿主界注记（零串锚宿主＝域归类登记不越证，上游归属归对象域取证窗）。
     pub note: &'static str,
+    /// **安装父类 RTTI 族名**（EV6 §C 全表定名；＝[`RESOLVER_HOST_FAMILIES`] 行 `rtti`）。
+    pub family: &'static str,
 }
 
+/// 安装父类族行（EV6 §C 八族 RTTI 全定名：`.rdata` dword 反扫十六站恰八对相邻双槽
+/// body@vt+0x9c／NULL@vt+0xa0，回走 vtable 基→COL→TD 得族名）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResolverHostFamily {
+    /// 族 RTTI 名。
+    pub rtti: &'static str,
+    /// body 安装壳（也是父类 vt+0x9c 槽体）。
+    pub body_shell: u32,
+    /// NULL 安装壳（父类 vt+0xa0 槽体）。
+    pub null_shell: u32,
+    /// body 槽址（vt+0x9c）。
+    pub body_slot: u32,
+    /// NULL 槽址（vt+0xa0）。
+    pub null_slot: u32,
+    /// COL 地址。
+    pub col: u32,
+}
+
+/// 八族族表（全为弹道/特效闪电族＝CMissile 族域 E-0250 行715 在档；槽偏移
+/// +0x9c/+0xa0 八表全对合＝共享基类安装/撤销槽对）。
+pub const RESOLVER_HOST_FAMILIES: [ResolverHostFamily; 8] = [
+    ResolverHostFamily {
+        rtti: "CEffectChainLightning",
+        body_shell: 0x6f4cb_340,
+        null_shell: 0x6f4d_2880,
+        body_slot: 0x6f9c_9264,
+        null_slot: 0x6f9c_9268,
+        col: 0x6fa9_80b4,
+    },
+    ResolverHostFamily {
+        rtti: "CMissileSpiritLink",
+        body_shell: 0x6f503_c30,
+        null_shell: 0x6f508_e20,
+        body_slot: 0x6f9e_3428,
+        null_slot: 0x6f9e_342c,
+        col: 0x6faa_04e4,
+    },
+    ResolverHostFamily {
+        rtti: "CMissileDrain",
+        body_shell: 0x6f5d_6ac0,
+        null_shell: 0x6f5d_c220,
+        body_slot: 0x6fa2_03c4,
+        null_slot: 0x6fa2_03c8,
+        col: 0x6fab_4d50,
+    },
+    ResolverHostFamily {
+        rtti: "CMissileForkedLightning",
+        body_shell: 0x6f5d_6ae0,
+        null_shell: 0x6f5d_c240,
+        body_slot: 0x6fa3_0ef4,
+        null_slot: 0x6fa3_0ef8,
+        col: 0x6fab_a108,
+    },
+    ResolverHostFamily {
+        rtti: "CMissileLightningAttack",
+        body_shell: 0x6f629_a90,
+        null_shell: 0x6f62f_510,
+        body_slot: 0x6fa3_c0d0,
+        null_slot: 0x6fa3_c0d4,
+        col: 0x6fab_da24,
+    },
+    ResolverHostFamily {
+        rtti: "CMissileManaBurn",
+        body_shell: 0x6f629_ab0,
+        null_shell: 0x6f62f_530,
+        body_slot: 0x6fa3_f16c,
+        null_slot: 0x6fa3_f170,
+        col: 0x6fab_e844,
+    },
+    ResolverHostFamily {
+        rtti: "CMissileManaFlare",
+        body_shell: 0x6f629_ad0,
+        null_shell: 0x6f62f_550,
+        body_slot: 0x6fa3_f254,
+        null_slot: 0x6fa3_f258,
+        col: 0x6fab_e948,
+    },
+    ResolverHostFamily {
+        rtti: "CRopeBase",
+        body_shell: 0x6f6b_8460,
+        null_shell: 0x6f6b_9a50,
+        body_slot: 0x6fa5_0a48,
+        null_slot: 0x6fa5_0a4c,
+        col: 0x6fac_a490,
+    },
+];
+/// 安装协议（EV6 §C）：`FUN_6f76f5a0`(ecx=目标句柄 `[this+off]`, edx=回调体/NULL,
+/// 栈=父对象 this＝ctx)；off∈{0x78,0xb4,0xa0}＝父对象目标句柄域（`cmp −1` 缺省门）；
+/// 壳零 E8 caller＝**壳本身是父类 vt 槽体**（不是调用面）。
+pub const PANEL_INSTALL_OFFSETS: [u32; 3] = [0x78, 0xb4, 0xa0];
+/// 八表 body 槽共享前驱 `0x6f6b2b50`（撤销/基座函数推定；体未转录＝EV6 §G1 沿留）。
+pub const FN_INSTALL_SLOT_SHARED_PRED: u32 = 0x6f6b_2b50;
+
 /// resolver 16 宿主域表（EV5 §6.1；E8 caller 全 0＝安装面非调用面；域锚＝
-/// [`RESOLVER_HOST_DAMAGE_DOMAIN`] 内 3×push [`ADDR_WIDGET_DAMAGE_DATA_NAME`]）。
+/// [`RESOLVER_HOST_DAMAGE_DOMAIN`] 内 3×push [`ADDR_WIDGET_DAMAGE_DATA_NAME`]；
+/// **EV6 §C 归类定谳**＝16 宿主全落八族＝弹道/特效闪电族全表，EV5「域归类登记不越证」
+/// 销案）。
 pub const RESOLVER_HOST_TABLE: [ResolverHostRow; 16] = [
     ResolverHostRow {
         host: 0x6f4cb_340,
         station: 0x6f4cb_350,
         note: "22B 小壳；串锚=[]",
+        family: "CEffectChainLightning",
     },
     ResolverHostRow {
         host: 0x6f4d_2880,
         station: 0x6f4d_288c,
         note: "含宿主 0x6f4d2740..864 292B；串锚=[]",
+        family: "CEffectChainLightning",
     },
     ResolverHostRow {
         host: 0x6f503_c30,
         station: 0x6f503_c40,
         note: "22B 小壳；串锚=[]",
+        family: "CMissileSpiritLink",
     },
     ResolverHostRow {
         host: 0x6f508_e20,
         station: 0x6f508_e2c,
         note: "含宿主 0x6f508540..b7d 1597B；串锚=[]",
+        family: "CMissileSpiritLink",
     },
     ResolverHostRow {
         host: 0x6f5d_6ac0,
         station: 0x6f5d_6ad3,
         note: "25B 小壳；串锚=[]",
+        family: "CMissileDrain",
     },
     ResolverHostRow {
         host: 0x6f5d_6ae0,
         station: 0x6f5d_6af0,
         note: "22B 小壳；串锚=[]",
+        family: "CMissileForkedLightning",
     },
     ResolverHostRow {
         host: 0x6f5d_c220,
         station: 0x6f5d_c22f,
         note: "含宿主 0x6f5dc110..1e5 213B；串锚=[]",
+        family: "CMissileDrain",
     },
     ResolverHostRow {
         host: 0x6f5d_c240,
         station: 0x6f5d_c24c,
         note: "同域双安装宿主（含宿主同 0x6f5dc110..1e5）；串锚=[]",
+        family: "CMissileForkedLightning",
     },
     ResolverHostRow {
         host: 0x6f629_a90,
         station: 0x6f629_aa0,
         note: "含宿主 0x6f628c40..ce3 163B；串锚=[]",
+        family: "CMissileLightningAttack",
     },
     ResolverHostRow {
         host: 0x6f629_ab0,
         station: 0x6f629_ac0,
         note: "同域三连安装宿主之一；串锚=[]",
+        family: "CMissileManaBurn",
     },
     ResolverHostRow {
         host: 0x6f629_ad0,
         station: 0x6f629_ae3,
         note: "同域三连安装宿主之一；串锚=[]",
+        family: "CMissileManaFlare",
     },
     ResolverHostRow {
         host: 0x6f62f_510,
         station: 0x6f62f_51c,
         note: "三小壳之一 18B；串锚=[]",
+        family: "CMissileLightningAttack",
     },
     ResolverHostRow {
         host: 0x6f62f_530,
         station: 0x6f62f_53c,
         note: "三小壳之一 18B；串锚=[]",
+        family: "CMissileManaBurn",
     },
     ResolverHostRow {
         host: 0x6f62f_550,
         station: 0x6f62f_55f,
         note: "三小壳之一 18B；串锚=[]",
+        family: "CMissileManaFlare",
     },
     ResolverHostRow {
         host: 0x6f6b_8460,
         station: 0x6f6b_8470,
         note: "widget 伤害数据域（含宿主 [RESOLVER_HOST_DAMAGE_DOMAIN] 183B＝3×push 0x6fbb1e7c）",
+        family: "CRopeBase",
     },
     ResolverHostRow {
         host: 0x6f6b_9a50,
         station: 0x6f6b_9a5c,
         note: "含宿主 0x6f6b9940..a62 290B；串锚=[]",
+        family: "CRopeBase",
     },
 ];
 /// `.?AUWidgetDamageData@@` 型名串 `0x6fbb1e7c`（活档直读＝resolver 宿主域锚）。
@@ -652,7 +962,8 @@ pub struct LightningRecord {
     /// 零 +0x1c 写站＝移线不动宽度＋JASS native 表零 Width 写入口（e0313 行 25 对合）
     /// ＋记录级 setter [`FN_WIDTH_SETTER_DEAD`]＝零引用死站〔EV5 §3 成因定谳＝
     /// 未接线 API 残留：四通道零引用＋家族 wiring 图 [`WIDTH_SETTER_FAMILY_WIRING`]
-    /// 十件同块零接线＝系统性残留面；读站全为直接域消费 [`WIDTH_READ_STATIONS`]〕）。
+    /// 十件同块零接线＝系统性残留面；读站全为直接域消费 [`WIDTH_READ_STATIONS`]
+    /// 〔**E13ac 五站逐站定性** [`WIDTH_READ_STATION_ROLES`]＝缺省门/首行基/第二行/+支/−支〕〕）。
     pub width: f32,
     /// `+0x38` **LightningColor**（E13k／EV3 §F 域名定谳）：ARGB 打包 dword，
     /// A=最高字节 `+0x3b`（packing `A<<24|R<<16|G<<8|B`＝`cvttss2si(c×255)&0xff`
@@ -694,8 +1005,11 @@ pub struct LightningRecord {
     /// **E13v/EV5 §5 目标集定谳**＝引擎唯一目标集 [`STRIP_CALLBACK_TARGET_STATIONS`]
     /// 16 站 {0x6f6b7310×6/NULL×8/0x6f6246f0×1/0x6f624870×1}＝**对象挂接端点供给
     /// 回调族**（签名 (ecx=ctx,edx=&start 12B 出参,栈=&end 12B 出参)；NULL＝无变换
-    /// 直通；虚槽属主类与业务名＝对象域沿留；产品本域＝显式 resolver 注入口径非
-    /// 引擎复刻）。
+    /// 直通；**E13y/EV6 §B 属主类定谳**＝取点接口类 **CUnit**（[`RTTI_CUNIT_VFTABLE`]
+    /// 槽 46 位置提供者＝端点供给核心）＋中间解析类 **CAgentBaseAbs**
+    /// （[`RTTI_CAGENTBASEABS_VFTABLE`] 'lga+'/'aga+' 双标签）＋安装父类八族
+    /// （[`RESOLVER_HOST_FAMILIES`]）⇒业务名＝**单位挂接端点供给回调族**＝两端点逐帧
+    /// 跟随两 CUnit 的插值渲染位置；产品本域＝显式 resolver 注入口径非引擎复刻）。
     pub strip_callback: u32,
     /// `+0x88` 条带提交回调 ctx（分派站 `0x6f87aa1d call esi` 时 ecx=ctx；
     /// 装配体 FUN_6f87b200 站 `0x6f87b213`／FUN_6f87b230 站 `0x6f87b241` 写面）。

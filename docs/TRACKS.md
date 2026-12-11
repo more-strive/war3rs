@@ -52,7 +52,7 @@
 |---|---|---|---|---|
 | 菜单还原对拍台账 | `menu-parity-ledger.md` | R171（2026-12-10）：PKG-W 出包窗第十三班（自 HEAD `27964732` 重出 menu_preview 包发布主仓 dist＝新包 `8c3bf39d…` 10,813,952 B；R161–R169 菜单码九刀＋装载真链/FDF 对账/字体线随包；新旧包同机驱动读数并跑＝首帧/屏 9 逐位同、下拉展开产物级复验、装载真链行显形） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
 | 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R216（2026-12-10）：FHRES-W 纯消费注记窗（E-0313 增补 FHRES-EV 四契约消费＝E9c 病态输入/E12b 六 RNG 槽归属/E13b 条带提交体/E10b 44B 差报载荷；纯注释零行为改动） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
-| 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第66轮（2026-12-11）：SPLAT-STRIP-W5 纯消费写码窗（E-0313 E13r–E13w 消费＝基 vt 五槽业务命名表 DEVICE_VT_SLOT_RESOLVE＋35b0→5bc0 栈参通路＋死站家族 wiring 图＋深度栈/弹回体闭环 DEPTH 系＋回调目标集 16 站＋叶体接线表，套件 render_splat_strip_e0313 32/32） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
+| 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第68轮（2026-12-11）：SPLAT-STRIP-W6 纯消费写码窗（E-0313 E13x–E13ac 消费＝[dev+0x5c] 读方链登记面＋回调属主类 CUnit/CAgentBaseAbs＋resolver 八族表＋slot13 体界 154B/hWnd 写站锚＋slot5 尾段十二站表＋读站五站定性，套件 render_splat_strip_e0313 32→38/38） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
 | 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 16（2026-12-10）：AUDIO-W4 纯消费写码窗（E-0279 增补⑯②×⑪ 消费＝SplatKeys 注册表+SplatData 列映射勘正+SPL/FPT 臂音频切片落码，新套件 audio_splatkeys_e0279 10/10） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
 资产纵深窗记录（非逐轮台账）：`w38-asset-partlight-20261119.md`、`w40-asset-depth-driver-20261120.md`（TR-ASSET 前沿依据）。
 

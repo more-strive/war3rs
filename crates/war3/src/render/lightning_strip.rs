@@ -92,18 +92,40 @@
 //!   接线表＋b041 平移列站参（M=&slot5/v=&[esp+0x3c]）；〔E13t/E13v〕载体＝
 //!   `fx_env::lightning`（死站成因定谳＋家族 wiring 图 13 行＋回调目标集 16 站＋
 //!   resolver 宿主域表＋WidgetDamageData 域锚）。
-//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV5 §G 余额：
-//!   - [dev+0x5c] 累计值业务读方（E13s 基类计数体登记面；消费方沿留＝EV5 §G1）；
-//!   - 回调三体虚槽属主类与业务名（对象域；E13v 止于同构语义面＋vt 槽号记录
-//!     ＝EV5 §G2）；
-//!   - resolver 其余宿主域归类（零串锚宿主；带域+caller 数机械面已录＝EV5 §G3）；
+//!   EV6 消费（第 68 轮 W6；零 REA job 摘要 229/229，sha256 `4cf92ee7…34f7`）：〔E13x〕
+//!   [dev+0x5c] 累计值**读方链定谳**＝写站双件（5bc6 基体 slot26＋5bff 第二累加体
+//!   slot31＝[`FN_DRAW_SUBMIT_SECOND_ACC`]）＋计数块族（helper [`FN_TICK_NORM_HELPER`]
+//!   ＋双表 {1,2,1,3}/{0,0,1,0}＋slot27 存值器 [`FN_TICK_PAIR_STORE`]＋slot28 增量累加
+//!   [`FN_TICK_DELTA_ACCUM`]）＋滚动体 [`FN_FRAME_STAT_ROLL`] 快照窗八槽
+//!   [`FRAME_STAT_SNAPSHOT_WINDOW`]＋帧调度体 [`FN_FRAME_SCHEDULER_BODY`] 头段（帧计数
+//!   /世纪秒钟 `trunc(t×100+0.005f)`/几何量 ×1.3f）＋索引 getter
+//!   [`FN_FRAME_STAT_GETTER`]＋公开 thunk [`FN_FRAME_STAT_GETTER_THUNK`]＋E8 三 caller
+//!   索引谱 {1,7,7}〔[`FRAME_STAT_GETTER_CALLERS`]：索引 1＝帧计数巡检节流器／索引 7
+//!   ＝FPS 显示格式化链 `" FPS: %-4.1f"`@[`ADDR_FPS_FORMAT_STRING`]〕＋**索引 2 零业务
+//!   读方负结论＝累计值生命周期单帧**（[`FRAME_STAT_SNAPSHOT_INDEX_DRAW_SUBMIT`]）；
+//!   〔E13aa〕slot13 GL 体界勘正＝[`GL_SLOT13_BODY_BEGIN`, [`GL_SLOT13_BODY_END`) 154B
+//!   实体（EV5「157B」记法含尾填充＝勘正候选归 EV5 归属窗）＋主窗创建体 hWnd 写站
+//!   [`ST_DEVICE_HWND_WRITE`] 新锚；〔E13ab〕slot5 尾段 [`STRIP_TAIL_BEGIN`,
+//!   [`STRIP_TAIL_END`) 转录＝第二顶点行/±支双 12B 顶点写/游标 +0x18/段循环回边/出口
+//!   装载（站表 [`TAIL_STATION_ROLES`]，不接线登记面）；〔E13y/E13z/E13ac〕载体＝
+//!   `fx_env::lightning`（回调属主类 CUnit/CAgentBaseAbs＋resolver 八族 RTTI＋读站
+//!   五站定性）。
+//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV6 §G 余额：
 //!   - 设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）
 //!     ＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）；
-//!   - slot5 顶点装配 0x6f87ada8 以远（体尾段 ae7b..af13 加/减两支逐指令）＝EV3
-//!     §G7 原样（叶体 4+1 数值向量面已由 EV5 §7 清账落码）；
-//!   - GL slot13 体 0x6f0e7440 剩余段（4dd 以远零碎；命名面已闭合＝MapWindowPoints
-//!     锚足证＝EV5 §G5）；
-//!   - 驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面归驱动窗＝EV5 §F 原样）＋
+//!   - 设备带帧统计/帧调度/索引 getter 面（E13x 读方链已定谳＝**登记面，产品不建模**
+//!     ＝EV6 §G7：累计值单帧生命周期、引擎内部累计无静态消费者）；
+//!   - 条带体尾段站面（E13ab 已转录＝站表登记不接线：折叠点/法线载体
+//!     `[esp+0x30..0x44]` 上游装配链未逐指令，顶点数学面由 E13f/E13i 承载）；
+//!   - 回调属主类其余面（FUN_6f6b2b50 八表共享前驱体／FUN_6f76f5a0 安装体真身／
+//!     CAgentBaseAbs+0x54 CUnit 指针写方族）＝EV6 §G1–G3 沿留（对象域）；
+//!   - FUN_6f66edb0 快路后半段变换链（FUN_6f8826f0/FUN_6f4df530/FUN_6f669be0）＝
+//!     EV6 §G4 沿留；
+//!   - 八族父类 vtable 其余槽（CMissile 族 52 槽域＝E-0250 行715）＝EV6 §G5
+//!     对象域沿留；
+//!   - 巡检节流器 FUN_6f138ff0/[0x6fbda4c8] 业务语义名＝EV6 §G6 登记不越证
+//!     （静态面已全录）；
+//!   - 驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面归驱动窗＝EV6 §G9 原样）＋
 //!     GL 提交面汇合点（条带体直呼闭包 GL 零命中＝归设备带 E-0254 `FUN_6f0f0f30`
 //!     GL_MODELVIEW 面；恒等装卸→基 A/B 槽写站 ctx+0x13c/0x16c→ctx+0xbe0=1 脏旗链
 //!     对合在档不越证）。
@@ -1255,7 +1277,8 @@ pub const STRIP_SQRT_STATION: u32 = 0x6f87_ad13;
 /// `ff2524e4946f` re-pin）。
 pub const SQRT_IAT_SLOT: u32 = 0x6f94_e424;
 /// sqrt 语境转录窗口（EV3 §D [0x6f87acb1, 0x6f87ada8)；ada8 以远＝体尾段
-/// ae7b..af13 加/减两支沿留）。
+/// **[`STRIP_TAIL_BEGIN`, [`STRIP_TAIL_END`) 已由 E13ab/EV6 §E 转录闭合**
+/// （[`TAIL_STATION_ROLES`] 十二站表），不再是缺席面）。
 pub const SQRT_CONTEXT_BEGIN: u32 = 0x6f87_acb1;
 pub const SQRT_CONTEXT_END: u32 = 0x6f87_ada8;
 /// 0.001f 守卫常量 `[0x6f956678]`（位型 `6f12833a`＝LE 0x3A83126F；jbe＝CF|ZF
@@ -1280,7 +1303,8 @@ pub const REC_WIDTH_OFF: u32 = 0x1c;
 /// 域精确 sqrt**（非 f32 sqrtss 路）→ comiss 守卫 `0.001f`（`jbe`＝CF|ZF：≤ 或无序
 /// →退化支，NaN len 保持原始 dx,−dy 且 z=0）→ 归一化 `inv=1.0f/len`＋
 /// `z = inv×0.0f`＝**XY 单位垂直向量 z 恒 0** → ×[rec+0x1c] 宽度＝**条带 quad 半宽
-/// 基**（体尾段 0x6f87ae7b..af13 沿法线加/减双顶点偏移＝ada8 以远沿留不建模；
+/// 基**（体尾段沿法线加/减双顶点偏移＝[`TAIL_STATION_ROLES`] 站表承载〔E13ab/EV6 §E
+/// 转录定谳：第二顶点行/±支双 12B 顶点写/游标 +0x18/段循环回边/出口装载〕；
 /// 0.5f=[0x6f950d88] 对配常量在档）。返回 `(半宽基 [f32;3], len)`。
 pub fn strip_quad_half_width(start: &[f32; 2], end: &[f32; 2], width: f32) -> ([f32; 3], f32) {
     let dx = end[0] - start[0]; // 0x6f87acc7 subss
@@ -1300,6 +1324,105 @@ pub fn strip_quad_half_width(start: &[f32; 2], end: &[f32; 2], width: f32) -> ([
     let half = [nx * width, ny * width, nz * width]; // 0x6f87ad58..ad75 ×[rec+0x1c]
     (half, len)
 }
+
+// ── E13ab slot5 尾段 [0x6f87ada8,0x6f87af3f) 转录（SPLAT-STRIP-EV6 §E；EV3 第 61 轮
+//    缺席登记面「0x6f87ada8 以远」闭合＝站表面**不接线登记**，顶点数学面由
+//    E13f/E13i 承载；折叠点/法线载体 [esp+0x30..0x44] 上游装配链未逐指令＝沿留） ──
+
+/// 尾段窗起 `0x6f87ada8`（EV3 §D sqrt 语境窗 [acb1,ada8) 之后＝首行消费段起点：
+/// xmm0/xmm1/xmm2（法线分量）×w→逐分量 `add` 首行加项 [eax]/[eax+4]/[eax+8]）。
+/// **记法勘正候选**：摘要 §5／详情档 §E 记法「245B」与端点差 af3f−ada8＝0x197(407B)
+/// 不符（以字节端点为界，登记不越证）。
+pub const STRIP_TAIL_BEGIN: u32 = 0x6f87_ada8;
+/// 尾段窗止 `0x6f87af3f`（＝出口装载 `push 0x6fbf174c` 站；其后 af44/af8f 叶体调用
+/// 段∈[`LEAF_CALL_WIRING`]）。
+pub const STRIP_TAIL_END: u32 = 0x6f87_af3f;
+/// 段循环回边目标 `0x6f87ac94`（回边站 [`ST_TAIL_LOOP_BACK_GATE`] `jb` 目标）。
+pub const ST_TAIL_LOOP_BACK_TARGET: u32 = 0x6f87_ac94;
+/// 迭代游标步长 `+0x18`＝24B＝2 顶点（站 [`ST_TAIL_CURSOR_ADVANCE`] `8344241018`）。
+pub const TAIL_CURSOR_STRIDE: u32 = 0x18;
+
+/// 尾段站行（EV6 §E 逐站字节钉＋语义；`bytes`＝摘要 §5 pin 原值）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TailStationRole {
+    /// 站址。
+    pub station: u32,
+    /// 字节钉（摘要 §5 `[pin]` 原值）。
+    pub bytes: &'static str,
+    /// 站语义（EV6 §E 转录句）。
+    pub role: &'static str,
+}
+
+/// 尾段十二站（首行消费段→第二顶点行→±支双顶点写→游标→循环门→出口装载）：
+/// 每迭代两 12B 顶点（[vc+edx−0xc, vc+edx+0xc)，vc＝`[edi+0x60]` 顶点阵）＝quad 两行
+/// ×±支四枚半宽消费全谱的写出侧（读侧五站见 `fx_env::lightning`
+/// `WIDTH_READ_STATION_ROLES`）。
+pub const TAIL_STATION_ROLES: [TailStationRole; 12] = [
+    TailStationRole {
+        station: 0x6f87_ade0,
+        bytes: "f30f10471c",
+        role: "第二顶点行宽度读 movss xmm0,[edi+0x1c]→法线分量×w→[esp+0xc]/[esp+0x1c]/xmm4 减项→×0.5f→逐分量写 [eax+ecx+0xc/0x10/0x14]（站 ae2c/ae3e/ae51）",
+    },
+    TailStationRole {
+        station: 0x6f87_ae61,
+        bytes: "f30f10471c",
+        role: "+支顶点宽度读→xmm4=[esp+0x30]+n·w 三轴→×0.5f→unpcklps（站 0x6f87aea7）",
+    },
+    TailStationRole {
+        station: 0x6f87_aeaa,
+        bytes: "660fd66411f4",
+        role: "+支 12B 顶点写 movq [ecx+edx−0xc]（x,y 打包）",
+    },
+    TailStationRole {
+        station: 0x6f87_aeba,
+        bytes: "894411fc",
+        role: "+支顶点 z 写 mov [ecx+edx−4]",
+    },
+    TailStationRole {
+        station: 0x6f87_aebe,
+        bytes: "f30f10471c",
+        role: "−支顶点宽度读→[esp+0x30/34/38] 减项→×0.5f",
+    },
+    TailStationRole {
+        station: 0x6f87_aed2,
+        bytes: "8344241018",
+        role: "游标推进 add [esp+0x10],0x18（每迭代 24B＝2 顶点）",
+    },
+    TailStationRole {
+        station: 0x6f87_af04,
+        bytes: "660fd61411",
+        role: "−支 12B 顶点写 movq [ecx+edx]（x,y 打包）",
+    },
+    TailStationRole {
+        station: 0x6f87_af13,
+        bytes: "89441108",
+        role: "−支顶点 z 写 mov [ecx+edx+8]",
+    },
+    TailStationRole {
+        station: 0x6f87_af2f,
+        bytes: "0f825ffdffff",
+        role: "段循环门 cmp esi,[esp+0x2c]→jb 0x6f87ac94（回边站）",
+    },
+    TailStationRole {
+        station: 0x6f87_af35,
+        bytes: "8b5754",
+        role: "出口装载 edx=[edi+0x54]（生成点基）",
+    },
+    TailStationRole {
+        station: 0x6f87_af3c,
+        bytes: "8b7760",
+        role: "出口装载 esi=[edi+0x60]（顶点阵）",
+    },
+    TailStationRole {
+        station: 0x6f87_af3f,
+        bytes: "684c17bf6f",
+        role: "叶体 M 实参 push 0x6fbf174c（＝slot3，[LEAF_M_PUSH_STATIONS] 第 3 站）",
+    },
+];
+/// 折叠点游标拷贝段 `af17..af27`（`[esp+0x30..0x44]→[esp+0x3c..0x48]`＝下一迭代起点
+/// 推进）与首行暂存换位站（adb3/adc7/add8 movaps 法线分量换位）。
+pub const ST_TAIL_FOLD_CURSOR_COPY: u32 = 0x6f87_af17;
+pub const ST_TAIL_FOLD_CURSOR_COPY_END: u32 = 0x6f87_af27;
 
 // ── E13j 状态带 callee op 谱（SPLAT-STRIP-EV3 §E；GL 面归设备带 E-0254 不接线） ──
 
@@ -1432,7 +1555,11 @@ pub const ST_WRAPPER_COUNTER_INC: u32 = 0x6f0e_35b6;
 pub const ST_WRAPPER_RET_2C: u32 = 0x6f0e_3637;
 /// 基类绘制提交计数体 `FUN_6f0e5bc0`（13B [0x6f0e5bc0,0x6f0e5bcd)：`mov eax,[ebp+8]`
 /// →[`ST_BASE_BODY_COUNTER_ADD`]→[`ST_BASE_BODY_RET_34`]＝只消费首栈参累加
-/// [dev+0x5c]＝**绘制提交量累计**（业务读方沿留＝EV5 §G1），其余 12 参原样上抛）。
+/// [dev+0x5c]＝**绘制提交量累计**（**E13x/EV6 §A 读方链定谳**＝写站全设备带恰两件
+/// {本站 0x6f0e5bc6＋[`ST_BASE_BODY_SECOND_ACC_ADD`]}，读方＝滚动体快照窗索引 2
+/// [`FRAME_STAT_SNAPSHOT_INDEX_DRAW_SUBMIT`] 且 **E8 全 .text 零业务读方**⇒累计值
+/// 生命周期＝单帧、引擎内部累计无静态消费者；产品设备带不建模＝登记面），其余 12 参
+/// 原样上抛）。
 pub const FN_DRAW_SUBMIT_BASE_BODY: u32 = 0x6f0e_5bc0;
 /// 基类体累加站 `0x6f0e5bc6`（`01415c` add [ecx+0x5c],eax；[dev+0x5c]＝设备域累计域）。
 pub const ST_BASE_BODY_COUNTER_ADD: u32 = 0x6f0e_5bc6;
@@ -1502,6 +1629,178 @@ pub fn draw_submit_arg_zero_norm(args: &mut [u32; 11]) {
         }
     }
 }
+
+// ── E13x [dev+0x5c] 累计值读方链（SPLAT-STRIP-EV6 §A；零 REA job＝字节级定谳；
+//    设备带帧统计/调度/索引 getter 面＝**登记面，产品不建模**＝EV6 §G7） ──
+
+/// 第二累加写站 `0x6f0e5bff`（`01465c` add [esi+0x5c],eax∈`FUN_6f0e5bf0`；全设备带
+/// [0x6f0e2db0,0x6f0f2000) disp-0x5c 写站数恰 2＝{0x6f0e5bc6 基体, 本站}）。
+pub const ST_BASE_BODY_SECOND_ACC_ADD: u32 = 0x6f0e_5bff;
+/// 第二累加体 `FUN_6f0e5bf0`（36B [0x6f0e5bf0,0x6f0e5c14)＝**slot31（vt+0x7c）基表
+/// 目标**，[`VT_CGXDEVICE_BASE`]+0x7c 活档直读）：`add [dev+0x5c],a1`→call
+/// [`FN_TICK_NORM_HELPER`]→`add [dev+0x60],ret`→`inc [dev+0x64]`→`ret 0x14`（5 栈参）；
+/// E8 caller 恰 2＝双后端绘制提交体内（0x6f0eed1c D3d／0x6f0f192d GL）。
+pub const FN_DRAW_SUBMIT_SECOND_ACC: u32 = 0x6f0e_5bf0;
+/// 计数换算 helper `FUN_6f0e5b70`（39B [0x6f0e5b70,0x6f0e5b97)）＝`a2/tbl1[a1]−tbl2[a1]`
+/// ＝tick→归一单位换算（除数表项 ==1 跳除）；E8 全谱 5 站＝{0x6f0e5ba9, 0x6f0e5c02,
+/// 0x6f0ee9b9, 0x6f0eea16, 0x6f0eee6a}＝双后端绘制提交体内成对调用。
+pub const FN_TICK_NORM_HELPER: u32 = 0x6f0e_5b70;
+/// 除数表 `[0x6fb665e8]` 静态初值 {1,2,1,3}（项 ==1 跳过除法）。
+pub const ADDR_TICK_DIVISOR_TABLE: u32 = 0x6fb6_65e8;
+pub const TICK_DIVISOR_TABLE: [u32; 4] = [1, 2, 1, 3];
+/// 基表 `[0x6fb66600]` 静态初值 {0,0,1,0}（helper 减法项）。
+pub const ADDR_TICK_BASE_TABLE: u32 = 0x6fb6_6600;
+pub const TICK_BASE_TABLE: [u32; 4] = [0, 0, 1, 0];
+/// slot27（vt+0x6c）存值器 `FUN_6f0e5bd0`（19B）＝`[dev+0x74]=a1; [dev+0x78]=a2`
+/// （原始 tick 对）；E8 恰 2 站（0x6f0eec63／0x6f0f18e6）。
+pub const FN_TICK_PAIR_STORE: u32 = 0x6f0e_5bd0;
+/// slot28（vt+0x70）增量累加体 `FUN_6f0e5ba0`（22B [0x6f0e5ba0,0x6f0e5bb6)）＝
+/// `push [dev+0x78]; push [dev+0x74]; call helper; add [dev+0x60]; inc [dev+0x64]`；
+/// E8 恰 2 站（0x6f0ee9f4／0x6f0f1753）＝「存 tick 对→算增量累加→计数」成对。
+pub const FN_TICK_DELTA_ACCUM: u32 = 0x6f0e_5ba0;
+/// 存值器 tick 对双域 `[dev+0x74]`／`[dev+0x78]`。
+pub const DEVICE_FIELD_TICK_PAIR_A: u32 = 0x74;
+pub const DEVICE_FIELD_TICK_PAIR_B: u32 = 0x78;
+/// 帧统计滚动体 `FUN_6f0e5b40`（42B [0x6f0e5b40,0x6f0e5b6a)；E-0174「帧统计滚动体」在档名）
+/// ＝8×`[dev+0x54+i*4]→[dev+0x34+i*4]` 拷贝＋源清零＋`[dev+0x58]←[dev+0x38]`（帧计数
+/// 跨滚动保持，故索引 1 去重门跨帧有效）；唯一 caller＝[`ST_FRAME_STAT_ROLL_CALL`]。
+pub const FN_FRAME_STAT_ROLL: u32 = 0x6f0e_5b40;
+pub const ST_FRAME_STAT_ROLL_CALL: u32 = 0x6f0e_66da;
+
+/// 快照窗槽行（EV6 §1.5：滚动体源窗 `[dev+0x54+i*4]`→快照窗 `[dev+0x34+i*4]`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FrameStatSnapshotSlot {
+    /// 快照窗偏移（索引 getter 索引＝(offset−0x34)/4）。
+    pub offset: u32,
+    /// 槽语义（EV6 §1.5 快照窗映射原句）。
+    pub role: &'static str,
+}
+
+/// 快照窗八槽映射（[`FN_FRAME_STAT_GETTER`]＝`mov eax,[ecx+eax*4+0x34]; ret 4`，
+/// 索引 0..7 逐槽）。
+pub const FRAME_STAT_SNAPSHOT_WINDOW: [FrameStatSnapshotSlot; 8] = [
+    FrameStatSnapshotSlot {
+        offset: 0x34,
+        role: "帧时刻 A",
+    },
+    FrameStatSnapshotSlot {
+        offset: 0x38,
+        role: "帧计数（滚动体 [+0x58]←[+0x38] 跨滚动保持）",
+    },
+    FrameStatSnapshotSlot {
+        offset: 0x3c,
+        role: "绘制提交量（[dev+0x5c] 滚出）＝索引 2、零业务读方（负结论）",
+    },
+    FrameStatSnapshotSlot {
+        offset: 0x40,
+        role: "增量累计（[dev+0x60]）",
+    },
+    FrameStatSnapshotSlot {
+        offset: 0x44,
+        role: "调用次数（[dev+0x64]）",
+    },
+    FrameStatSnapshotSlot {
+        offset: 0x48,
+        role: "几何量（帧调度体 ×1.3f 后 [dev+0x68]，站 0x6f0e6659）",
+    },
+    FrameStatSnapshotSlot {
+        offset: 0x4c,
+        role: "时间增量（[dev+0x6c] 滚出）",
+    },
+    FrameStatSnapshotSlot {
+        offset: 0x50,
+        role: "世纪秒钟（trunc(t×100+0.005) 滚出）＝索引 7 消费方 FPS 链",
+    },
+];
+/// 索引 2＝快照窗 `+0x3c`（绘制提交量）：**全 .text 零业务读方**（getter E8 全谱恰 3 站
+/// 且索引谱 {1,7,7}；设备带 disp-0x5c 恰两累加站；滚动体每帧清零活窗）⇒[dev+0x5c]
+/// 累计值生命周期＝单帧、引擎内部累计但无静态消费者（EV6 §1.11 负结论）。
+pub const FRAME_STAT_SNAPSHOT_INDEX_DRAW_SUBMIT: u8 = 2;
+/// 帧调度体 `FUN_6f0e65a0`（328B [0x6f0e65a0,0x6f0e66e8)；基表 slot17，E-0106 在档）
+/// 头段新转录站七枚（[`FRAME_SCHEDULER_STATIONS`]）＋滚动体收尾
+/// [`ST_FRAME_STAT_ROLL_CALL`]。
+pub const FN_FRAME_SCHEDULER_BODY: u32 = 0x6f0e_65a0;
+/// 帧调度体头段站（EV6 §1.6 逐站字节钉 ff4658/894654/894670/c7466800000000/
+/// 014668/8b4668/894668）。
+pub const ST_FRAME_SCHED_FRAME_COUNT_INC: u32 = 0x6f0e_65a9;
+pub const ST_FRAME_SCHED_TIME_TRUNC: u32 = 0x6f0e_65d3;
+pub const ST_FRAME_SCHED_CENTISEC: u32 = 0x6f0e_65e9;
+pub const ST_FRAME_SCHED_GEOM_RESET: u32 = 0x6f0e_65ec;
+pub const ST_FRAME_SCHED_GEOM_ACC: u32 = 0x6f0e_6622;
+pub const ST_FRAME_SCHED_GEOM_READBACK: u32 = 0x6f0e_6629;
+pub const ST_FRAME_SCHED_GEOM_WRITEBACK: u32 = 0x6f0e_6659;
+/// 时间查询体 `FUN_6f0e6da0`（128 项环 [0x6fb66650] 8B 项／环头 [0x6fb66648]／0x7f 掩码
+/// ／差值累加器 [0x6fb66a50/0x6fb66a54/0x6fb66a60]；帧调度体头段调用）。
+pub const FN_FRAME_TIME_QUERY: u32 = 0x6f0e_6da0;
+pub const ADDR_FRAME_TIME_RING_HEAD: u32 = 0x6fb6_6648;
+pub const ADDR_FRAME_TIME_RING_ITEMS: u32 = 0x6fb6_6650;
+/// 几何量系数 `1.3f`@`[0x6f95d804]`（(double)(unsigned) 修正表→×1.3f→trunc 回写）与
+/// 世纪秒圆整加项 `0.005f`@`[0x6f95be18]`（`t×100.0f+0.005f`）。
+pub const ADDR_F32_1_3: u32 = 0x6f95_d804;
+pub const ADDR_F32_0_005: u32 = 0x6f95_be18;
+/// 索引 getter `FUN_6f0e5b30`（14B [0x6f0e5b30,0x6f0e5b3e)）＝
+/// `mov eax,[ecx+eax*4+0x34]; ret 4`（快照窗索引 0..7）。
+pub const FN_FRAME_STAT_GETTER: u32 = 0x6f0e_5b30;
+/// 公开 thunk `FUN_6f0e3510`（13B，单例带）＝`push ecx; mov ecx,[0x6fbc5420]; call
+/// 5b30; ret`（[`ADDR_DEVICE_SINGLETON`]）；call 站 [`ST_GETTER_THUNK_CALL`]。
+pub const FN_FRAME_STAT_GETTER_THUNK: u32 = 0x6f0e_3510;
+pub const ST_GETTER_THUNK_CALL: u32 = 0x6f0e_3517;
+
+/// getter caller 行（EV6 §1.8：E8 全谱恰 3 站＋索引谱 {1,7,7}）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FrameStatGetterCaller {
+    /// E8 调用站。
+    pub station: u32,
+    /// 索引实参（`mov ecx,imm` 站址在 station−5 区，逐站字节钉 b901000000 等）。
+    pub index: u8,
+    /// 消费方业务名。
+    pub note: &'static str,
+}
+
+/// E8 全谱恰 3 caller（索引谱 {1,7,7}）：索引 1＝帧计数**巡检节流器**（[0x6fbda4cc]
+/// 上帧比对同帧去重→[0x6fbda4c8] 累加→≥0x3a98(15000) 门→FUN_6f0e2df0 单例→vt+0x38
+/// slot14 恢复门→FUN_6f0e2e90 重启路径，E-0056 在档真身）；索引 7＝**FPS 显示格式化链**
+/// 两站（世纪秒÷100.0f）。
+pub const FRAME_STAT_GETTER_CALLERS: [FrameStatGetterCaller; 3] = [
+    FrameStatGetterCaller {
+        station: 0x6f13_9001,
+        index: 1,
+        note: "索引 1＝帧计数（FUN_6f138ff0：同帧去重门 0x6f139006＋累加＋15000 巡检门 0x6f139023→重启链）",
+    },
+    FrameStatGetterCaller {
+        station: 0x6f34_24b9,
+        index: 7,
+        note: "索引 7＝世纪秒钟→(double) 修正表→÷100.0f→sqrt 链（CRT thunk 0x6f771f7a）",
+    },
+    FrameStatGetterCaller {
+        station: 0x6f3b_0c0d,
+        index: 7,
+        note: "索引 7＝世纪秒钟→÷100.0f→FUN_6f1205d4 格式化（容量 0x40）→[obj+0x148] 文本＝FPS 显示",
+    },
+];
+/// 巡检节流器域锚（索引 1 消费方）：上帧帧计数 `[0x6fbda4cc]`／累加 `[0x6fbda4c8]`／
+/// 门阈值 0x3a98＝15000（0x6f139023）／同帧去重比对站 0x6f139006。
+pub const ADDR_PATROL_LAST_FRAME_COUNT: u32 = 0x6fbd_a4cc;
+pub const ADDR_PATROL_FRAME_COUNT_ACC: u32 = 0x6fbd_a4c8;
+pub const ST_PATROL_FRAME_DEDUP_CMP: u32 = 0x6f13_9006;
+pub const ST_PATROL_GATE_15000: u32 = 0x6f13_9023;
+pub const PATROL_GATE_THRESHOLD: u32 = 0x3a98;
+/// 世纪秒÷100.0f 除数常量 `[0x6f9517b8]`（索引 7 两站共同前序）。
+pub const ADDR_F32_100_0: u32 = 0x6f95_17b8;
+/// FPS 文本格式化体 `FUN_6f1205d4`（容量 0x40；结果写入 `[obj+0x148]`）。
+pub const FN_FPS_FORMAT: u32 = 0x6f12_05d4;
+pub const FPS_FORMAT_CAPACITY: u32 = 0x40;
+pub const FPS_TEXT_FIELD_OFF: u32 = 0x148;
+/// 格式串 `" FPS: %-4.1f"`@`[0x6f994008]`（同簇 `"mem (MB): %5.2f/"`@`[0x6f994018]`）。
+pub const ADDR_FPS_FORMAT_STRING: u32 = 0x6f99_4008;
+pub const ADDR_MEM_FORMAT_STRING: u32 = 0x6f99_4018;
+/// FPS 节流门 `[0x6fbe6e4c]`：写站 0x6f3b0c02（10s＝0x2710）／250ms（0xfa）分支
+/// 0x6f3b0c32。
+pub const ADDR_FPS_THROTTLE_GATE: u32 = 0x6fbe_6e4c;
+pub const ST_FPS_THROTTLE_WRITE: u32 = 0x6f3b_0c02;
+pub const ST_FPS_THROTTLE_BRANCH_250MS: u32 = 0x6f3b_0c32;
+pub const FPS_THROTTLE_LONG_MS: u32 = 0x2710;
+pub const FPS_THROTTLE_SHORT_MS: u32 = 0xfa;
 
 /// 设备单例 vt 槽谱（EV3 §E 派发偏移全集＝(槽偏移, wrapper)；0x50 基 A 装载／
 /// 0x54 基 B 装载／0x5c 槽带装载＝[`DEVICE_VT_SLOTS`] 四槽谱对合，0x58 蒙皮 setter
@@ -1631,8 +1930,31 @@ pub const PURECALL_SLOTS: [u32; 5] = [0x04, 0x24, 0x30, 0x34, 0x38];
 
 /// 设备域窗口句柄偏移双域（EV5 §1.2）：GL **+0x578**＝GetDC 实参域（hWnd）／
 /// D3d **+0x574**＝MapWindowPoints 源窗口（E-0226 在档同址）＝两后端同槽异域。
+/// **E13aa/EV6 §D 写方新锚**＝主窗创建体内 `mov [edi+0x578],eax`（站
+/// [`ST_DEVICE_HWND_WRITE`]），读域＝slot9 getter（[`DEVICE_VT_SLOT_RESOLVE`] 行 2）＋
+/// GetDC 链体 push（[`ST_GETDC_ARG_PUSH`]）。
 pub const DEVICE_FIELD_HWND_GL: u32 = 0x578;
 pub const DEVICE_FIELD_HWND_D3D: u32 = 0x574;
+
+// ── E13aa slot13 GL 体界勘正＋主窗创建体新锚（SPLAT-STRIP-EV6 §D；EV5 §G5 销案） ──
+
+/// slot13 GL 体 `FUN_6f0e7440` **实体界**＝[0x6f0e7440,0x6f0e74da)＝**154 B**（`ret 4`
+/// 站 [`ST_GL_SLOT13_RET4`]＋0x6f0e74da..df int3×6 填充）；EV5 §A「[440,4dd) 157B」记法
+/// 含尾填充＝**勘正候选归 EV5 归属窗**（e0313s 摘要 §1 slot13 行同步；本窗按端点落码，
+/// 不改证据档字节；W44 修正表「读法以字节为准」先例）。EV5 §G5「4dd 以远零碎」销案＝
+/// 体界内无剩余段。
+pub const GL_SLOT13_BODY_BEGIN: u32 = 0x6f0e_7440;
+pub const GL_SLOT13_BODY_END: u32 = 0x6f0e_74da;
+pub const GL_SLOT13_BODY_LEN: u32 = 154;
+pub const ST_GL_SLOT13_RET4: u32 = 0x6f0e_74d7;
+/// 主窗创建体 `0x6f0e74e0` 起（序言 `55 8b ec 53`）：`call FUN_6f0e7d10`（E-0011 主窗
+/// 创建）→`mov [0x6fbc546c],1`→`mov [edi+0x578],eax`（hWnd 写方新锚）→非零门→
+/// [dev+0x94] 装载段。
+pub const FN_MAIN_WINDOW_CREATE_BODY: u32 = 0x6f0e_74e0;
+pub const ST_MAIN_WINDOW_CREATE_CALL: u32 = 0x6f0e_750d;
+pub const ST_MAIN_WINDOW_FLAG_SET: u32 = 0x6f0e_7501;
+pub const ADDR_MAIN_WINDOW_FLAG: u32 = 0x6fbc_546c;
+pub const ST_DEVICE_HWND_WRITE: u32 = 0x6f0e_7512;
 /// GL GetDC 链体 `FUN_6f0e78b0`（设备初始化域；E-0254 事实B 宿主）关键站两钉：
 /// `0x6f0e78b3` `ffb678050000` push [esi+0x578]（GetDC 实参域=hWnd）／`0x6f0e78b9`
 /// `ff1520e8946f` call [0x6f94e820]＝USER32!GetDC（IAT 直读→[esi+0x57c]=HDC＝
@@ -1707,7 +2029,7 @@ pub const DEVICE_VT_SLOT_RESOLVE: [DeviceVtSlotResolve; 5] = [
         d3d: 0x6f0e_cce0,
         gl: 0x6f0e_7440,
         name: "GetClientScreenOrigin（客户区屏幕坐标 getter）",
-        note: "GL 157B＝cvttss2si(+0xbf0/+0xbec)→MapWindowPoints（[ST_MAPWINDOWPOINTS_CALL] IAT）→cvtdq2ps 回浮点出参/D3d MapWindowPoints(this+0x574,NULL)（E-0226）＝逐语义对偶",
+        note: "GL 154B 实体 [GL_SLOT13_BODY_BEGIN,GL_SLOT13_BODY_END)＝cvttss2si(+0xbf0/+0xbec)→MapWindowPoints（[ST_MAPWINDOWPOINTS_CALL] IAT）→cvtdq2ps 回浮点出参（EV6 §D 体界勘正＝EV5「157B」含尾填充）/D3d MapWindowPoints(this+0x574,NULL)（E-0226）＝逐语义对偶",
     },
     DeviceVtSlotResolve {
         slot: 0x38,
@@ -1963,11 +2285,11 @@ pub const DEVICE_FIELD_TEX_STAGE: u32 = 0x228;
 /// 显式缺席登记面（E13c–E13w 消费后余额＝EV5 §G 沿留；
 /// 本模块零建模零猜测的边界清单）。
 pub const ABSENT_FACES: [&str; 7] = [
-    "[dev+0x5c] 累计值业务读方＝E13s 基类绘制提交计数体登记面（消费方沿留＝EV5 §G1）",
-    "回调三体虚槽属主类与业务名＝对象域（E13v 止于同构语义面＋vt 槽号记录＝EV5 §G2；产品 transform＝显式 resolver 注入口径非引擎复刻不变）",
-    "resolver 其余宿主域归类＝零串锚宿主（带域+caller 数机械面已录 E13v＝EV5 §G3；上游归属归对象域取证窗）",
     "设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）",
-    "slot5 顶点装配 0x6f87ada8 以远（体尾段 ae7b..af13 加/减两支逐指令）＝EV3 §G7 原样（叶体 4+1 数值向量面已由 EV5 §7 清账落码）",
-    "GL slot13 体 0x6f0e7440 剩余段（4dd 以远零碎；命名面已闭合＝MapWindowPoints 锚足证＝EV5 §G5）",
-    "驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面）＝bin/game_client 零触碰沿留＝EV5 §F 原样；GL 提交面汇合点＝设备带 E-0254 不越证",
+    "设备带帧统计/帧调度/索引 getter 面＝E13x 读方链已定谳（登记面，产品不建模＝EV6 §G7：索引 2 全 .text 零业务读方、[dev+0x5c] 生命周期单帧）",
+    "条带体尾段 [0x6f87ada8,0x6f87af3f) 站面＝E13ab 已转录（TAIL_STATION_ROLES 表登记不接线：折叠点/法线载体 [esp+0x30..0x44] 上游装配链未逐指令）",
+    "回调属主类其余面＝FUN_6f6b2b50 八表共享前驱体／FUN_6f76f5a0 安装体真身／CAgentBaseAbs+0x54 CUnit 指针写方族（EV6 §G1–G3，对象域沿留）",
+    "FUN_6f66edb0 快路后半段变换链（FUN_6f8826f0/FUN_6f4df530/FUN_6f669be0 逐体）＝EV6 §G4 沿留",
+    "八族父类 vtable 其余槽（CMissile 族 52 槽域＝E-0250 行715）＝EV6 §G5 对象域沿留",
+    "驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面）＝bin/game_client 零触碰沿留＝EV6 §G9 原样；巡检节流器业务语义名＝§G6 登记不越证；GL 提交面汇合点＝设备带 E-0254 不越证",
 ];
