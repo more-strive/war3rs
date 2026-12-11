@@ -17,23 +17,28 @@
 //!   `F3 0F 11 8F C4 01 00 00`；ppem 写站＝`FUN_6f7c3d30` FT_Request_Size 形）。
 //!   `+0x1c0`＝请求原值存储（floor 门只进 `+0xa4` 计算前的 xmm0——E 节末行）。
 //! - **字形条目生成站 `FUN_6f0d9360`**（站 0x6f0d9424/0x6f0d9453）：
-//!   `+0x28`＝取整宽 int、`+0x30`＝同值（`+0x1b8` 位 1→+2）、`+0x34`＝原宽
-//!   f32；出参由 `FUN_6f0e2b10`（FT 装载＋位图行取）填写——FT slot 内部
-//!   换算体沿留（增补班未决 2）。
+//!   `+0x28`＝取整宽 int（`FT_Bitmap.width`）、`+0x30`＝同值（`+0x1b8` bit0
+//!   →+2；mask 0x1，站 0x6f0d942a——FONT-EV4 站钉勘正旧「位 1」标签）、
+//!   `+0x34`＝**advance f32**（`(float)(int)[slot+0x40]×1/64` 26.6 整型转
+//!   像素；slot 标准尾序 slot+0x40=advance.x／0x44=advance.y／0x48=format／
+//!   0x4c=bitmap——FONT-EV4 三重锚定谳，勘正旧「原宽 f32」标签；见
+//!   e0334.md FONT-EV4 裁决登记节）。
 //! - **kern 原始单位＝字体单位**（未决⑤闭）：对步进缺项路 0x6f0d775a
 //!   `call FUN_6f7c1ac0(mode=2)`＝驱动级 get_kerning 原始值（mode 2 在
 //!   `FUN_6f7c2630` 缩放与 `(x+0x20)&~0x3F` 舍入〔mode 0 形〕之前直返）；
 //!   kern 门＝face[+8]&0x40；引擎 `cmovs` 只取负值后 ×`+0x1c4`（sc）换算
 //!   像素——e0334 合成 (kern −64, sc 1/64)＝−1px 与此一致。
-//! - **三元组语义**＝`(取整宽, 原宽)＝GLYPHBITMAPDATA +0x28/+0x34（像素）`、
+//! - **三元组语义**＝`(取整宽, advance)＝GLYPHBITMAPDATA +0x28/+0x34（像素）`
+//!   ——C12 读法按 FONT-EV4 勘正，旧「(取整宽, 原宽)」标签作废；
 //!   `kern＝驱动级原始值（字体单位）×[CGxFont+0x1c4]`。
 //!
 //! 产品栅格通道供给现状（[`crate::font::raster`]，只读盘点）：`GlyphEntry`
-//! `.width`＝FT slot bitmap.width＝`+0x28` **同源**（`FUN_6f0e2b10` 位图行取
-//! 字段面）；**原宽 `+0x34`**（`FUN_6f0e2b10` 出参 [ebp-0x1c] 的 FT 换算体
-//! 未证）与 **kern 原始值**（`FUN_6f7c1ac0` 驱动级分派）产品通道不产出——
-//! 适配器取**显式输入**供给，不猜值、不冒充真字体度量；所需输入/输出接线点
-//! 登记见消费注记（e0334.md 消费注记二）。
+//! `.width`＝FT slot bitmap.width＝`+0x28` **同源**；**advance `+0x34`**
+//! （换算式 FONT-EV4 已闭＝`(float)(int)[slot+0x40]×1/64`，产品栅格通道不
+//! 产出 slot advance 面）与 **kern 原始值**（`FUN_6f7c1ac0` 驱动级分派）
+//! 产品通道不产出——适配器取**显式输入**供给，不猜值、不冒充真字体度量；
+//! 所需输入/输出接线点登记见消费注记（e0334.md 消费注记二＋FONT-EV4 裁决
+//! 登记节）。
 
 use super::fit_e0334::{scale_s, GlyphTable};
 
@@ -107,22 +112,25 @@ pub fn metric_chain_e0334b(inp: &MetricChainInput) -> MetricChain {
 }
 
 /// 字形条目生成站（`FUN_6f0d9360` 存储站 0x6f0d9424/0x6f0d9453 转录）：
-/// 返回 `(+0x28 取整宽, +0x30, +0x34 原宽 f32)`——`+0x30`＝`+0x28` 同值、
-/// `+0x1b8` 位 1 → +2（增补 D 节；位图组 `+0x3c/+0x40/+0x44` 出参面不入核
-/// ——`FUN_6f0e2b10` FT 装载沿留）。静态字节面证据、无独立执行台向量。
-pub fn glyph_entry_store_e0334b(rounded_w: i32, raw_w: f32, flags: u32) -> (i32, i32, f32) {
-    let w30 = if flags & 0x2 != 0 {
+/// 返回 `(+0x28 取整宽, +0x30, +0x34 advance f32)`——`+0x30`＝`+0x28` 同值、
+/// `+0x1b8` bit0（mask 0x1，站 0x6f0d942a）→ +2（FONT-EV4 站钉勘正：旧
+/// 「位 1」mask 0x2 读法作废；位图组 `+0x3c/+0x40/+0x44` 出参面不入核
+/// ——`FUN_6f0e2b10` 出参图谱 FONT-EV4 已闭）。静态字节面证据、无独立
+/// 执行台向量。
+pub fn glyph_entry_store_e0334b(rounded_w: i32, advance: f32, flags: u32) -> (i32, i32, f32) {
+    let w30 = if flags & 0x1 != 0 {
         rounded_w + 2
     } else {
         rounded_w
     };
-    (rounded_w, w30, raw_w)
+    (rounded_w, w30, advance)
 }
 
 /// 真字体三元组适配器（C12；[`GlyphTable`] 的真字体面）。
 ///
 /// 契约对位（[`super::fit_e0334`] 消费序）：
-/// - `entry` → GLYPHBITMAPDATA 条目 `(取整宽 +0x28, 原宽 +0x34)`（像素）；
+/// - `entry` → GLYPHBITMAPDATA 条目 `(取整宽 +0x28, advance +0x34)`（像素；
+///   f32 半语义＝advance.x，FONT-EV4 勘正旧「原宽」标签）；
 ///   `None`＝无条目或位图数据指针 0（不计宽、不计数、不成为前字——e0334
 ///   F9 `ZAZ` 支同判）；
 /// - `kern` → 驱动级 get_kerning **原始值（字体单位；mode 2）**——**只取负**
@@ -131,8 +139,9 @@ pub fn glyph_entry_store_e0334b(rounded_w: i32, raw_w: f32, flags: u32) -> (i32,
 ///
 /// 供给现状（登记，不猜值）：取整宽可由产品栅格通道同源供给
 /// （`crate::font::raster::GlyphEntry::width`＝FT slot bitmap.width＝`+0x28`
-/// 源）；原宽与 kern 原始值须显式输入（FT 换算体/驱动级分派未证——
-/// e0334 增补班未决 2/FT slot 内部换算沿留）。
+/// 源）；advance 与 kern 原始值须显式输入（advance 换算式 FONT-EV4 已闭＝
+/// `(float)(int)[slot+0x40]×1/64`，产品栅格通道不产出 slot advance 面；
+/// 驱动级 kern 分派 `FUN_6f7c1ac0` 通道同理不产出）。
 pub struct RealGlyphTable<'a> {
     /// GLYPHBITMAPDATA 条目供给（像素域；`None`＝无条目）。
     pub entries: &'a dyn Fn(u32) -> Option<(u32, f32)>,

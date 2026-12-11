@@ -101,7 +101,7 @@ fn prev_codepoint_start(bytes: &[u8], pos: usize) -> usize {
 /// - `advance(ch)`：单码点渲染宽（UI 域；原版由 `FUN_6f17fa90(font, …)` 的字形宽累加给出。
 ///   **E-0334 事实⑦ C8 已闭内环**（`0x6f0db5c0` 适配环逐式＝
 ///   [`crate::render::frameui::fit_e0334`]，预算式/首超停/used_w 位级在案）——本函数
-///   「累加 ≤ max_w」口径为外层承载近似，接线点＝`(取整宽, 原宽, kern)` 三元组适配器
+///   「累加 ≤ max_w」口径为外层承载近似，接线点＝`(取整宽, advance, kern)` 三元组适配器
 ///   （产品 GlyphProvider 只出单 advance，三元组接缝待真字体适配窗；此处不猜））。
 ///
 /// 写序：

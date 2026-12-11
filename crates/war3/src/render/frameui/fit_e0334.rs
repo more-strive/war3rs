@@ -9,7 +9,7 @@
 //! - 格式化 [`format_tokens`]＝`FUN_6f0cf4f0`（`(旗标&0x600)==0` 直通；否则色/复位
 //!   token 在位 `0x200` 丢弃并计状态、行断 token 恒丢弃〔位 `0x400` 计状态〕）；
 //! - 对步进 [`pair_step`]＝`FUN_6f0d76d0`＝`ceil(W(prev)+min(kern,0)×sc)+bonus`
-//!   （非 CJK `W`＝min(原宽, 取整宽)——E-0224 事实③⑤ 被 e0334 勘误候选 2 精化，
+//!   （非 CJK `W`＝min(advance, 取整宽)——E-0224 事实③⑤ 被 e0334 勘误候选 2 精化，
 //!   **以本模块为准**；偏置表＝[`crate::font::markup::KERN_PAIR_TABLE_E0234`] 单源）；
 //! - 等宽步进 [`nonprop_step`]＝`FUN_6f0d7870`（引擎位 0x10；h＝`+0x1b0`）；
 //! - 适配环 [`fit_loop`]＝`FUN_6f0db5c0` →（count, used_w, 已消费字节）；
@@ -35,7 +35,8 @@
 
 /// 字形度量源（引擎 `CGxFont+0x38` 字形位图表＋kern 查表的承载形）。
 pub trait GlyphTable {
-    /// 字形条目（`GLYPHBITMAPDATA`）：`Some((取整宽 u32〔+0x28〕, 原宽 f32〔+0x34〕))`；
+    /// 字形条目（`GLYPHBITMAPDATA`）：`Some((取整宽 u32〔+0x28〕, advance f32〔+0x34〕))`
+    /// ——f32 半语义＝advance.x（FONT-EV4 定谳，勘正旧「原宽」标签）；
     /// `None`＝无条目（或位图数据指针 0——e0334 F9 `ZAZ` 向量支：不计宽、不计数、
     /// 不成为前字）。
     fn entry(&self, ch: u32) -> Option<(u32, f32)>;
@@ -420,7 +421,8 @@ pub fn format_tokens(data: &[u8], flags: u32) -> Option<(Vec<u8>, u32)> {
 
 /// `FUN_6f0d76d0(字体,(prev,cur))`＝`ceil(W(prev)＋min(kern,0)×sc)＋bonus(prev,cur)`。
 ///
-/// `W(p)`＝CJK→原宽；非 CJK→min(原宽, 取整宽)（e0334 勘误候选 2 精化 E-0224③⑤）；
+/// `W(p)`＝CJK→advance；非 CJK→min(advance, 取整宽)（e0334 勘误候选 2 精化
+/// E-0224③⑤；条目 f32 半语义＝advance.x，FONT-EV4 勘正旧「原宽」标签）；
 /// `prev` 无条目→`W=0`；`prev==0`（无前字）→0（调用方门，与引擎 `prev≠0` 门同形）。
 pub fn pair_step(t: &dyn GlyphTable, cjk: bool, sc: f32, prev: u32, cur: u32) -> f32 {
     if prev == 0 {
@@ -443,7 +445,8 @@ pub fn pair_step(t: &dyn GlyphTable, cjk: bool, sc: f32, prev: u32, cur: u32) ->
 }
 
 /// `FUN_6f0d7870(字体,(prev,cur))` 等宽步进（引擎位 0x10）：任一字形无条目→0；
-/// `h`＝`+0x1b0`；`a=trunc(wf(prev)×sc)≥h→h`；否则 `e=h−a` 取偶、`edi=h−e/2`；
+/// `wf`＝条目 f32＝advance.x（FONT-EV4 勘正旧「原宽」标签）；`h`＝`+0x1b0`；
+/// `a=trunc(wf(prev)×sc)≥h→h`；否则 `e=h−a` 取偶、`edi=h−e/2`；
 /// `b=trunc(wf(cur)×sc)≥h→edi`；否则 `r=h−b`：偶→`r/2＋edi`、奇→`(r−1)/2＋edi`。
 pub fn nonprop_step(t: &dyn GlyphTable, sc: f32, px_1b0: f32, prev: u32, cur: u32) -> f32 {
     let (Some((_, wfp)), Some((_, wfc))) = (t.entry(prev), t.entry(cur)) else {

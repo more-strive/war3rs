@@ -731,13 +731,26 @@ fn t4_metric_chain_e1_e4() {
 #[test]
 fn t4_glyph_entry_store_transcription() {
     // 生成站存储转录（FUN_6f0d9360 站 0x6f0d9424/53——静态字节面证据，无独立
-    // 执行台向量；+0x28=取整宽、+0x30=同值（+0x1b8 位 1→+2）、+0x34=原宽 f32）。
+    // 执行台向量；+0x28=取整宽、+0x30=同值（+0x1b8 bit0→+2）、+0x34=advance
+    // f32——FONT-EV4 站钉定谳勘正旧「位 1/原宽」标签，见 e0334.md 裁决登记节）。
     let (w28, w30, w34) =
         war3::render::frameui::glyph_real_e0334b::glyph_entry_store_e0334b(7, 6.2, 0);
     assert_eq!((w28, w30, w34), (7, 7, 6.2));
     let (w28, w30, w34) =
+        war3::render::frameui::glyph_real_e0334b::glyph_entry_store_e0334b(7, 6.2, 0x1);
+    assert_eq!(
+        (w28, w30, w34),
+        (7, 9, 6.2),
+        "bit0（mask 0x1）→ +0x30=+0x28+2"
+    );
+    // 勘正负钉：旧「位 1」mask 0x2 不再触发 +2（FONT-EV4 站 0x6f0d942a mask 0x1）。
+    let (w28, w30, w34) =
         war3::render::frameui::glyph_real_e0334b::glyph_entry_store_e0334b(7, 6.2, 0x2);
-    assert_eq!((w28, w30, w34), (7, 9, 6.2), "位 1 → +0x30=+0x28+2");
+    assert_eq!(
+        (w28, w30, w34),
+        (7, 7, 6.2),
+        "mask 0x2 不触发（勘正回归钉）"
+    );
 }
 
 // ─────────────────────────
@@ -823,7 +836,7 @@ fn t5_real_glyph_adapter_f7_regression() {
         (q, syn::A),
     ];
     assert_eq!(values.len(), 9, "F7 9 值（got 摘要机械分段）");
-    // 适配器面：合成表/kern 经 RealGlyphTable（取整宽/原宽显式供给、kern 返
+    // 适配器面：合成表/kern 经 RealGlyphTable（取整宽/advance 显式供给、kern 返
     // 字体单位原值——取负门与 ×sc 在 pair_step 内施加）→ pair_step 全 9 对。
     let table = RealGlyphTable {
         entries: &synthetic_entry,

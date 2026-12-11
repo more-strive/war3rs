@@ -695,7 +695,7 @@ fn t5_pair_and_nonprop_f7_f8() {
         let g = pair_step(&syn, false, syn.sc, *p, *c);
         assert_eq!(g.to_bits(), want.to_bits(), "F7 ({p},{c})");
     }
-    // F7 CJK：W＝原宽不取小（输入＝探针 ((A,B),(B,C),(A,V))）。
+    // F7 CJK：W＝advance 不取小（输入＝探针 ((A,B),(B,C),(A,V))）。
     let cline = summary_lines(&s, "F7 CJK 位")[0];
     let cgot = bracket_list(&cline, "got=[").expect("F7 CJK got");
     let cgot = float_list(cgot);
