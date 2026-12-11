@@ -3990,3 +3990,785 @@ fn k6_cell_bounds_plus_one_i32max_ruling() {
         "E-0269 FUN_6f052f30 asm 全录在档"
     );
 }
+
+// ── L 节：WSIM-EV8（R239）WS26/WS27 定谳＋WSIM-EV8B（R240）增量消费＋(l) 队
+//    内容注册面→执行域接线验收（WSIM-W6 纯消费写码窗 R241，2026-12-11；权威
+//    面=e0231.md 增补 WS26/WS27＋增补 R240；摘要=e0231-ev8-static.txt 56/56
+//    ＋e0231-ev8b-static.txt 82/82 双跑同哈希；raw 四件 ws16p/q/r/s sha256
+//    钉值——asm 逐站 token、列表型 callers 全解、read_bytes 独立小端解码、
+//    search_bytes 负普查；期望不经产品代码。任务③对账：四件 ws16p–s job＝
+//    并行取证窗 WSIM-EV8B R240 作业，其登记面与本窗开工 raw 对读逐面双跑
+//    互证＝零重复登记、零卷入其件；新件 request_queue.rs＝R240 判定升级
+//    「机制层静态闭合可达」的机制层闭合项落码，命名面/tick 路钩接不承载；
+//    零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读） ──
+
+use war3::script_runtime::tick_exec::va as tick_exec_va;
+use war3::script_runtime::trigger_events::va as trigger_va;
+use war3::world_runtime::world_sim_sub::async_idle::{
+    FN_POP_CORE, FN_REARM_F3, FN_SIFT_UP_F2, FN_SIFT_UP_F3,
+};
+use war3::world_runtime::world_sim_sub::dispatch48::{
+    CBH_PO_BEHAVIOR_SLOT18, CBH_PO_PROJECTILE_SLOT18, VFT_CBH_PO_PROJECTILE,
+};
+use war3::world_runtime::world_sim_sub::region_pool_inner;
+use war3::world_runtime::world_sim_sub::region_pool_inner::{
+    FN_HANDLE_ALLOC_AUTO, FN_HANDLE_ALLOC_PROBE, FN_QUERY_DISPATCH_INNER,
+    FN_QUERY_FAMILY_TAIL_GATE, FN_QUERY_SOFTMUL, HANDLE_ALLOC_CALLERS,
+    HANDLE_ALLOC_NEG_CAST_STATIONS, HANDLE_ALLOC_NEG_TABLE_SLOTS, HANDLE_ALLOC_POS_TABLE_SLOTS,
+    HANDLE_REREGISTER_CALLERS, HANDLE_REREGISTER_SIZE, HANDLE_REREGISTER_STATIONS,
+    QUERY_CELL_BOUNDS_CALLER_COUNT, QUERY_FAMILY_TEN, QUERY_SOFTMUL_CROSS_STATIONS,
+    QUERY_SOFTMUL_SIZE,
+};
+use war3::world_runtime::world_sim_sub::request_queue;
+use war3::world_runtime::world_sim_sub::request_queue::{
+    dequeue_pool_free_tail, fire_gate_decision, prov_far_due, FireGateOutcome, QueuePoolView,
+    CBH_PO_PROJECTILE_VT0C_CROSS, COMP_ENQUEUE_ZERO_CELL, COMP_ENQUEUE_ZERO_CELL_CALLERS,
+    COMP_MIRROR_SIBLING, COMP_MIRROR_SIBLING_CALLERS, COMP_SIFT_UP, COMP_SIFT_UP_CALLERS,
+    CSI_REQUEST_NODE_HEADER_BYTES, CSI_REQUEST_POOL_ALLOC_CTX_SLOT,
+    CSI_REQUEST_POOL_FREE_HEAD_SLOT, CSI_REQUEST_POOL_INUSE_COUNT_SLOT, CSI_REQUEST_SLOT_DUE,
+    CSI_REQUEST_SLOT_FLAGS, CSI_REQUEST_SLOT_OBJECT, CSI_REQUEST_SLOT_QUEUE, ENTRY_FLAG_IN_HEAP,
+    ENTRY_FLAG_PERIODIC, ENTRY_FLAG_SUPPRESS, F1_DISPATCH_JOIN, F1_FIRE_JOIN, F3_COMP_SLOT18_JOIN,
+    F4_DISPATCH_JOIN, FIRE_GATE_FAMILIES, FIRE_GATE_WORD_GATE_OFFSET, FN_INSERT_WRAPPER_F1_ORPHAN,
+    FN_INSERT_WRAPPER_F2, FN_INSERT_WRAPPER_F3, FN_PROV_ENQUEUE, FN_PROV_ENQUEUE_SELECT,
+    FN_PROV_INSERT_PRIMITIVE, HANDLE_BIT31_IMM_FORM_PATTERNS, INSERT_FLAGS_CLEAR_MASK,
+    INSERT_FLAGS_SET, INSERT_WRAPPER_F1_ORPHAN_SIZE, MOTION_MANAGER, PROV_ENQUEUE_EPS_CELL,
+    PROV_FAR_DUE_THRESHOLD_CELL, PROV_INSERT_CALLERS, PROV_OBJECT_SLOT_FILL_STATIONS,
+    PROV_OLD_ENTRY_SLOT, PROV_PERIOD_FLAG_SLOT, PROV_POOL_TAG, PROV_PRODUCER_FORMS,
+    PROV_STATIC_LANE_FAR_OFFSETS,
+};
+
+const SHA_SUMMARY_EV8: &str = "a917803311b270b29f17c7da21bbcd275cf7e10eacae10593e9ce80fd36a5012";
+const SHA_PROBE_EV8: &str = "b51ac4723758347ef2961ea521327c6a11bdff1ada8292531075259e55ac0966";
+const SHA_SUMMARY_EV8B: &str = "d6b6ae0623e77549a712f63457d74b72ab828d5fac02fda7734a9d10987a5e97";
+const SHA_PROBE_EV8B: &str = "394440ed971cd40c514f4500f334acfa7deca6b730ffa5de4ca9623bcd8c0f5e";
+const SUMMARY_PATH_EV8: &str = "evidence/summaries/e0231-ev8-static.txt";
+const SUMMARY_PATH_EV8B: &str = "evidence/summaries/e0231-ev8b-static.txt";
+const RAW_P: &str = "evidence/raw/out-20261211131253-ws16p-ev8a-handledomain-7xfa.json";
+const RAW_Q: &str = "evidence/raw/out-20261211131258-ws16q-ev8b-lqueue-reg-lp1i.json";
+const RAW_R: &str = "evidence/raw/out-20261211131655-ws16r-ev8c-regface-id-axqx.json";
+const RAW_S: &str = "evidence/raw/out-20261211132553-ws16s-ev8d-provhosts-ja5q.json";
+/// WSIM-EV8B raw 四件 LF 归一 sha256（P 句柄域双体／Q (l) 队注册面／R 注册面
+/// id＋三生产方／S 六生产方＋0x6f036490）——本窗开工独立复算＝EV8B 探针 §I
+/// PIN 行双跑互证（e0231.md 行文「ws16s 2d107720」＝其窗手抄笔误，以探针
+/// PIN 行 7181c7ca 为准——勘误候选归其窗）。
+const SHA_RAW_P: &str = "b0f348162c55ec89c9b17c5ed063bd61c3d8d6c321b4500a85183dd984df83aa";
+const SHA_RAW_Q: &str = "fc911637c7e81c827bb63481007cff9ee4b9e69933d8818fbc362ec9e9f91214";
+const SHA_RAW_R: &str = "ae6f7de3dbd82a2782e4a5ab7ae74139201bd35da24904f8961add0527b67d79";
+const SHA_RAW_S: &str = "7181c7cadc7efa7a0a53075cc6f154aeb4abf913c6da5b686cd5896425a379cf";
+
+fn ev8_raw(path: &str, sha: &str) -> String {
+    let bytes = read_evidence(path);
+    assert_eq!(sha256_lf_hex(&bytes), sha, "WSIM-EV8B raw 钉值 {path}");
+    String::from_utf8(bytes).unwrap()
+}
+
+/// L0：两摘要＋两探针＋四 raw 钉值全链（EV8 56/56／EV8B 82/82 双跑同哈希；
+/// raw 钉值＝本窗独立复算与 EV8B 探针 §I PIN 行对合——双窗双跑互证）。
+#[test]
+fn l0_ev8_ev8b_summary_probe_raw_pins() {
+    let bytes = read_evidence(SUMMARY_PATH_EV8);
+    assert_eq!(sha256_lf_hex(&bytes), SHA_SUMMARY_EV8, "EV8 摘要钉值");
+    let bytes = read_evidence(SUMMARY_PATH_EV8B);
+    assert_eq!(sha256_lf_hex(&bytes), SHA_SUMMARY_EV8B, "EV8B 摘要钉值");
+    let bytes = read_evidence("evidence/parsers/probe_e0231ev8_static.py");
+    assert_eq!(sha256_lf_hex(&bytes), SHA_PROBE_EV8, "EV8 探针钉值");
+    let bytes = read_evidence("evidence/parsers/probe_e0231ev8b_static.py");
+    assert_eq!(sha256_lf_hex(&bytes), SHA_PROBE_EV8B, "EV8B 探针钉值");
+    for (path, sha) in [
+        (RAW_P, SHA_RAW_P),
+        (RAW_Q, SHA_RAW_Q),
+        (RAW_R, SHA_RAW_R),
+        (RAW_S, SHA_RAW_S),
+    ] {
+        ev8_raw(path, sha);
+    }
+    // 摘要自检计数行（56/56 与 82/82——摘要文本 token 机械核）。
+    let ev8 = String::from_utf8(read_evidence(SUMMARY_PATH_EV8)).unwrap();
+    assert!(ev8.contains("56"), "EV8 摘要 56 自检计数 token");
+    let ev8b = String::from_utf8(read_evidence(SUMMARY_PATH_EV8B)).unwrap();
+    assert!(ev8b.contains("82"), "EV8B 摘要 82 自检计数 token");
+}
+
+/// L1：WS26ⓐ 定谳——FUN_6f0fa2d0 三出口全递增 [池+0x18]＝池取请求总次数
+/// （不分成败）。raw ws16n（EV7 在库件，K 节钉值复用）asm 逐站：失败支
+/// `0x6f0fa2f4: JZ 0x6f0fa30c`／共用尾 `0x6f0fa30c: INC [ESI+0x18]`／新建支
+/// `0x6f0fa2fb: INC`＝三出口对合；产品注记 token 落档。
+#[test]
+fn l1_ws26a_fail_branch_counts_all_exits() {
+    assert_eq!(
+        POOL_TAKE_SIMPLE_FAIL_TEST_STATIONS,
+        [0x6f0f_a2ef, 0x6f0f_a2f2, 0x6f0f_a2f4],
+        "失败支三站 LEA/TEST/JZ"
+    );
+    assert_eq!(
+        POOL_TAKE_SIMPLE_COUNT_STATIONS,
+        [0x6f0f_a2fb, 0x6f0f_a30c],
+        "计数站对：新建支／共用尾"
+    );
+    let json = ev8_raw(
+        "evidence/raw/out-20261211111436-ws16n-ev7c-vt0c-return-0tr2.json",
+        SHA_RAW_N,
+    );
+    let asm = raw_asm_lines(&json, "0x6f0fa2d0: PUSH EBP");
+    let joined = asm.join("\n");
+    for tok in [
+        "0x6f0fa2f4: JZ 0x6f0fa30c",
+        "0x6f0fa2fb: INC dword ptr [ESI + 0x18]",
+        "0x6f0fa30c: INC dword ptr [ESI + 0x18]",
+        "0x6f0fa307: MOV EAX, dword ptr [EDI]",
+        "0x6f0fa304: RET 0x4",
+        "0x6f0fa315: RET 0x4",
+    ] {
+        assert!(
+            joined.contains(tok),
+            "ws16n FUN_6f0fa2d0 asm 缺 token：{tok}"
+        );
+    }
+    let src = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/region_pool_inner.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "三条出口（新建成功",
+        "freelist 弹出 fall-through／分配失败支站",
+        "池取请求总次数（不分成败）",
+        "非「成功借出计数」",
+    ] {
+        assert!(
+            src.contains(tok),
+            "region_pool_inner WS26ⓐ 定谳落注缺 token：{tok}"
+        );
+    }
+}
+
+/// L2：WS26ⓑ 定谳＋R240 体级勘正——FUN_6f1a79b0＝序号补配体（54B；按
+/// [obj+0x14] 句柄符号位选 DAT_6fbe40a8+0x54/+0x50 计数器后置递增写
+/// [obj+0x18]；站表八站 raw asm 逐行对拍；单站 0x6f1a7720 双进站调用语义；
+/// callers 恰一＝绑定体私有；「序号计数器分配非表再登记」注释级落注）。
+#[test]
+fn l2_ws26b_reregister_seq_alloc_body() {
+    assert_eq!(FN_HANDLE_REREGISTER, 0x6f1a_79b0);
+    assert_eq!(HANDLE_REREGISTER_SIZE, 54, "体长 54B");
+    assert_eq!(HANDLE_REREGISTER_CALL_STATION, 0x6f1a_7720, "单调用站");
+    assert_eq!(HANDLE_REREGISTER_CALLERS, [FN_HANDLE_BIND], "callers 恰一");
+    assert_eq!(
+        HANDLE_REREGISTER_STATIONS,
+        [
+            0x6f1a_79b3,
+            0x6f1a_79ba,
+            0x6f1a_79c3,
+            0x6f1a_79c9,
+            0x6f1a_79cd,
+            0x6f1a_79d8,
+            0x6f1a_79db,
+            0x6f1a_79e1
+        ],
+        "序号补配体八站"
+    );
+    let json = ev8_raw(RAW_P, SHA_RAW_P);
+    let asm = raw_asm_lines(&json, "0x6f1a79b0: PUSH EDI");
+    let joined = asm.join("\n");
+    for tok in [
+        "0x6f1a79b3: TEST dword ptr [EDI + 0x14], 0x80000000",
+        "0x6f1a79ba: JZ 0x6f1a79d2",
+        "0x6f1a79c3: MOV EDX, dword ptr [ESI + 0x54]",
+        "0x6f1a79c9: MOV dword ptr [ESI + 0x54], EAX",
+        "0x6f1a79cd: MOV dword ptr [EDI + 0x18], EDX",
+        "0x6f1a79d8: MOV ECX, dword ptr [EDX + 0x50]",
+        "0x6f1a79db: LEA EAX, [ECX + 0x1]",
+        "0x6f1a79de: MOV dword ptr [EDX + 0x50], EAX",
+        "0x6f1a79e1: MOV dword ptr [EDI + 0x18], ECX",
+    ] {
+        assert!(
+            joined.contains(tok),
+            "ws16p FUN_6f1a79b0 asm 缺 token：{tok}"
+        );
+    }
+    // callers 列表（raw 列表序 [4]=0x6f1a79b0）。
+    let lists = raw_string_lists(&json);
+    assert_eq!(
+        lists[0],
+        vec!["0x6f1a76f0"],
+        "FUN_6f1a79b0 callers 恰绑定体"
+    );
+    // 注释级裁决落注（R240 路由「归消费窗注释级」＝R241 本窗落定）。
+    let src = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/region_pool_inner.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "序号计数器分配非表再登记",
+        "归消费窗注释级＝R241 本注落定",
+        "常量名锚定调用点语义（复登记），体级读法以本注为准",
+    ] {
+        assert!(
+            src.contains(tok),
+            "region_pool_inner WS26ⓑ 勘正落注缺 token：{tok}"
+        );
+    }
+    // 计数器槽双消费者注记（句柄表单例 +0x50/+0x54）。
+    assert_eq!(HANDLE_TABLE_POS_COUNTER_SLOT, 0x50);
+    assert_eq!(HANDLE_TABLE_NEG_COUNTER_SLOT, 0x54);
+    assert!(
+        src.contains("**第二消费者**＝序号补配体"),
+        "计数器槽双消费者注记缺位"
+    );
+}
+
+/// L3：R240 FUN_6f1ae1c0 体级——句柄分配原语两域表（正 {+0x40,+0x48}／负
+/// {+0x20,+0x44,+0x4c}；key=−1 自动 arg2 选域；负域剥位 AND 0x7fffffff／
+/// 返回 OR 0x80000000 铸位站 0x6f1ae1e9/0x6f1ae222；内原语 0x6f1ae160 查占/
+/// 0x6f1ae240 自动分配；RET 0xc×4；callers 恰绑定体）。−2 键支＝负域自动
+/// 句柄与 WS24 描述符律对合。
+#[test]
+fn l3_handle_alloc_two_domain_tables() {
+    assert_eq!(FN_HANDLE_ALLOC, 0x6f1a_e1c0);
+    assert_eq!(HANDLE_ALLOC_POS_TABLE_SLOTS, [0x40, 0x48], "正域表槽对");
+    assert_eq!(
+        HANDLE_ALLOC_NEG_TABLE_SLOTS,
+        [0x20, 0x44, 0x4c],
+        "负域表槽三元"
+    );
+    assert_eq!(
+        HANDLE_ALLOC_NEG_CAST_STATIONS,
+        [0x6f1a_e1e9, 0x6f1a_e222],
+        "负域返回铸位站对"
+    );
+    assert_eq!(FN_HANDLE_ALLOC_PROBE, 0x6f1a_e160, "查占内原语");
+    assert_eq!(FN_HANDLE_ALLOC_AUTO, 0x6f1a_e240, "自动分配内原语");
+    assert_eq!(HANDLE_ALLOC_CALLERS, [FN_HANDLE_BIND], "callers 恰绑定体");
+    assert_eq!(
+        HANDLE_ALLOC_CALL_STATIONS,
+        [0x6f1a_7716, 0x6f1a_772f, 0x6f1a_7753],
+        "绑定体三调用站"
+    );
+    let json = ev8_raw(RAW_P, SHA_RAW_P);
+    let asm = raw_asm_lines(&json, "0x6f1ae1c0: PUSH EBP");
+    let joined = asm.join("\n");
+    for tok in [
+        "0x6f1ae1c6: CMP EAX, -0x1",
+        "0x6f1ae1cf: AND EAX, 0x7fffffff",
+        "0x6f1ae1e4: CALL 0x6f1ae160",
+        "0x6f1ae1e9: OR EAX, 0x80000000",
+        "0x6f1ae1ff: CALL 0x6f1ae160",
+        "0x6f1ae208: CMP dword ptr [EBP + 0xc], 0x0",
+        "0x6f1ae21d: CALL 0x6f1ae240",
+        "0x6f1ae222: OR EAX, 0x80000000",
+        "0x6f1ae237: CALL 0x6f1ae240",
+    ] {
+        assert!(
+            joined.contains(tok),
+            "ws16p FUN_6f1ae1c0 asm 缺 token：{tok}"
+        );
+    }
+    assert_eq!(
+        joined.matches("RET 0xc").count(),
+        4,
+        "RET 0xc 恰四站（四支各一）"
+    );
+    let lists = raw_string_lists(&json);
+    assert_eq!(
+        lists[1],
+        vec!["0x6f1a76f0"],
+        "FUN_6f1ae1c0 callers 恰绑定体"
+    );
+}
+
+/// L4：WS26ⓒ 定谳＋R240 普查收口——FUN_6f041860＝四分量逐元素软乘原语
+/// （120B；callers 恰 16＝读方族十函数 10/10＋prov/comp 六站＝汇聚原语非
+/// 分发站）；FUN_6f041c60 全族直调（callers 恰 19）；FUN_6f041940＝族私有
+/// 尾站（callers 恰＝十函数本身；rect 合法门→FUN_6f041e30 下发）。
+#[test]
+fn l4_ws26c_softmul_and_convergence_census() {
+    assert_eq!(FN_QUERY_SOFTMUL, 0x6f04_1860);
+    assert_eq!(QUERY_SOFTMUL_SIZE, 120, "软乘原语 120B");
+    assert_eq!(
+        QUERY_CELL_BOUNDS_CALLER_COUNT, 19,
+        "格域换算原语 callers 恰 19"
+    );
+    assert_eq!(FN_QUERY_FAMILY_TAIL_GATE, 0x6f04_1940, "族私有尾站");
+    assert_eq!(FN_QUERY_DISPATCH_INNER, 0x6f04_1e30, "尾站下发内层");
+    let family10 = QUERY_MGR_GETTER_CALLERS
+        .iter()
+        .take(10)
+        .copied()
+        .collect::<Vec<u32>>();
+    assert_eq!(
+        QUERY_FAMILY_TEN,
+        family10.as_slice(),
+        "十函数族=getter callers 前 10"
+    );
+    let json = ev8_raw(RAW_P, SHA_RAW_P);
+    let lists = raw_string_lists(&json);
+    // callers 列表序 [6]=0x6f041860（16 站）／[7]=0x6f041940（10 站）。
+    let mut softmul_expected = family10.clone();
+    softmul_expected.extend_from_slice(&QUERY_SOFTMUL_CROSS_STATIONS);
+    let softmul_raw: Vec<String> = lists[2].iter().map(|s| s.to_lowercase()).collect();
+    let softmul_expect: Vec<String> = softmul_expected.iter().map(|x| format!("{x:#x}")).collect();
+    assert_eq!(
+        softmul_raw, softmul_expect,
+        "FUN_6f041860 callers 恰 16（族 10＋旁站 6）"
+    );
+    let tail_raw: Vec<String> = lists[3].iter().map(|s| s.to_lowercase()).collect();
+    let tail_expect: Vec<String> = QUERY_FAMILY_TEN.iter().map(|x| format!("{x:#x}")).collect();
+    assert_eq!(tail_raw, tail_expect, "FUN_6f041940 callers 恰＝十函数族");
+    // 尾站体：rect 合法门→FUN_6f041e30 下发（伪码 token）。
+    assert!(
+        json.contains("FUN_6f041e30(iVar2,piVar3)"),
+        "尾站下发站伪码 token"
+    );
+    // 软乘原语 asm：RET 0x4／四站 CALL 0x6f0527e0。
+    let asm = raw_asm_lines(&json, "0x6f041860: PUSH EBP");
+    let joined = asm.join("\n");
+    assert_eq!(joined.matches("CALL 0x6f0527e0").count(), 4, "四站软乘");
+    assert!(joined.contains("0x6f0418d5: RET 0x4"), "RET 0x4 出参形");
+}
+
+/// L5：三族 fire 门站表 join——族号=WS10/WS12 全景同序；fire 门=WS3_FIRE_CHAIN
+/// fire 列（族1=tick_exec va FN_FAMILY1_FIRE 同址）＋弹环=WS12_LANE_BODIES
+/// 弹环列＋族2/3 pop core/重插臂/sift-up=async_idle 同址 join＋族1 vt 槽3/
+/// 族2/3 vt 槽18＋族1 执行域=CTriggerWar3 分发站 join＋族4 直调 join。
+#[test]
+fn l5_fire_gate_families_single_source_joins() {
+    let fire = WS3_FIRE_CHAIN;
+    let lanes = WS12_LANE_BODIES;
+    for i in 0..3usize {
+        assert_eq!(
+            FIRE_GATE_FAMILIES[i].fire_gate, fire[i].2,
+            "fire 门列 join（族{i}）"
+        );
+        assert_eq!(
+            FIRE_GATE_FAMILIES[i].pop_loop, lanes[i].2,
+            "弹环列 join（族{i}(l)）"
+        );
+    }
+    assert_eq!(FIRE_GATE_FAMILIES[0].fire_gate, 0x6f03_70f0);
+    assert_eq!(FIRE_GATE_FAMILIES[0].vt_dispatch_offset, 0x0c, "族1=vt 槽3");
+    assert_eq!(FIRE_GATE_FAMILIES[0].pop_core, 0x6f03_1fc0);
+    assert_eq!(FIRE_GATE_FAMILIES[0].reinsert_arm, 0x6f03_6450);
+    assert_eq!(FIRE_GATE_FAMILIES[0].sift_up_core, 0x6f03_2650);
+    assert_eq!(FIRE_GATE_FAMILIES[1].fire_gate, 0x6f03_7190);
+    assert_eq!(
+        FIRE_GATE_FAMILIES[1].vt_dispatch_offset, 0x48,
+        "族2=vt 槽18"
+    );
+    assert_eq!(
+        FIRE_GATE_FAMILIES[1].pop_core, FN_POP_CORE,
+        "族2 pop core=async_idle 同址"
+    );
+    assert_eq!(
+        FIRE_GATE_FAMILIES[1].reinsert_arm, FN_REARM_F2,
+        "族2 重插臂 join"
+    );
+    assert_eq!(
+        FIRE_GATE_FAMILIES[1].sift_up_core, FN_SIFT_UP_F2,
+        "族2 sift-up join"
+    );
+    assert_eq!(FIRE_GATE_FAMILIES[2].fire_gate, 0x6f03_7140);
+    assert_eq!(
+        FIRE_GATE_FAMILIES[2].pop_core, 0x6f03_20d0,
+        "族3 pop core（ws16q callees）"
+    );
+    assert_eq!(
+        FIRE_GATE_FAMILIES[2].reinsert_arm, FN_REARM_F3,
+        "族3 重插臂 join"
+    );
+    assert_eq!(
+        FIRE_GATE_FAMILIES[2].sift_up_core, FN_SIFT_UP_F3,
+        "族3 sift-up join"
+    );
+    // ws16q 弹环 callees 双联：各=本族 pop core＋本族 fire 门（callers 封闭
+    // 对偶面——raw 列表序 [5..7]=callees 0x6f035100/0x6f0351a0/0x6f035150）。
+    let json = ev8_raw(RAW_Q, SHA_RAW_Q);
+    let lists = raw_string_lists(&json);
+    for i in 0..3usize {
+        let expect = [
+            format!("{:#x}", FIRE_GATE_FAMILIES[i].pop_core),
+            format!("{:#x}", FIRE_GATE_FAMILIES[i].fire_gate),
+        ];
+        assert_eq!(lists[5 + i], expect, "弹环{i} callees 双联");
+    }
+    // 执行域 join（族1 分发站／族4 直调）。
+    assert_eq!(
+        F1_FIRE_JOIN,
+        tick_exec_va::FN_FAMILY1_FIRE,
+        "族1 fire join tick_exec"
+    );
+    assert_eq!(
+        F1_DISPATCH_JOIN,
+        trigger_va::FN_DISPATCH_STATION,
+        "族1 分发站 join"
+    );
+    assert_eq!(F1_DISPATCH_JOIN, 0x6f27_b0b0, "CTriggerWar3 分发站");
+    assert_eq!(
+        F4_DISPATCH_JOIN,
+        prmaps_patrol::FN_FAMILY4_DISPATCHER,
+        "族4 直调 join"
+    );
+    assert_eq!(F4_DISPATCH_JOIN, 0x6f0f_a680);
+}
+
+/// L6：fire 门三旗决策行为核（FUN_6f037140 asm 逐位机械转录）——前门撤旗
+/// （bit16）→不派发即出队；派发后周期（bit0）→复门撤旗重读（派发回调可置
+/// 旗）；全过→重插臂。四结局全可达＋全输入面行为表。
+#[test]
+fn l6_fire_gate_decision_truth_table() {
+    // 前门：撤旗已置＝不派发直接出队（MOVZX word[+0x12];NOT;TEST AL,1;JZ）。
+    assert_eq!(
+        fire_gate_decision(ENTRY_FLAG_SUPPRESS, ENTRY_FLAG_SUPPRESS),
+        FireGateOutcome::SuppressedDequeue
+    );
+    // 派发后非周期＝出队（TEST AL,1;JZ）。
+    assert_eq!(fire_gate_decision(0, 0), FireGateOutcome::DispatchedDequeue);
+    // 派发回调置撤旗（周期位仍置）＝复门失败出队（SHR 0x10;NOT;TEST AL,1;JZ
+    // ——引擎先判周期、后判撤旗；周期位已清时走周期臂）。
+    assert_eq!(
+        fire_gate_decision(0, ENTRY_FLAG_SUPPRESS),
+        FireGateOutcome::DispatchedDequeue,
+        "周期位清＝周期臂先败"
+    );
+    assert_eq!(
+        fire_gate_decision(0, ENTRY_FLAG_PERIODIC | ENTRY_FLAG_SUPPRESS),
+        FireGateOutcome::DispatchedCallbackSuppressedDequeue,
+        "周期置＋回调置撤旗＝复门败"
+    );
+    // 周期 ∧ 未撤旗＝重插臂回注。
+    assert_eq!(
+        fire_gate_decision(0, ENTRY_FLAG_PERIODIC),
+        FireGateOutcome::DispatchedRearm
+    );
+    assert_eq!(
+        fire_gate_decision(0, ENTRY_FLAG_PERIODIC | ENTRY_FLAG_IN_HEAP),
+        FireGateOutcome::DispatchedRearm,
+        "bit17 在堆旗不参与门判"
+    );
+    // 高位噪声不越判（bit1..15/bit17..31 任意置位不影响三旗）。
+    let noise = 0x7ffeu32 | 0xfffc_0000;
+    assert_eq!(
+        fire_gate_decision(
+            noise & !ENTRY_FLAG_SUPPRESS,
+            (noise & !ENTRY_FLAG_SUPPRESS) | ENTRY_FLAG_PERIODIC
+        ),
+        FireGateOutcome::DispatchedRearm
+    );
+    // 位形 join：word[+0x12] bit0 ＝ flags bit16（算术恒等——asm 两读同指）。
+    assert_eq!(FIRE_GATE_WORD_GATE_OFFSET, 0x12);
+    assert_eq!(0x12, 0x10 + 2);
+    assert_eq!(
+        ((1u32 << 16) >> 16) as u16,
+        1,
+        "flags bit16 → word[+0x12] bit0（旗 dword 高半算术）"
+    );
+}
+
+/// L7：出队=池 free 回插尾段行为核（asm 四站 LEA ECX,[ESI-0x4]→MOV [ECX],旧头
+/// →DEC [EDX+0x3c]→MOV [EDX+0x38],ECX 机械转录）：节点基=条目−4／旧头存入
+/// 节点／头换节点／在用计数 −1（u32 回绕域同引擎 DEC）。
+#[test]
+fn l7_pool_free_tail_transcription() {
+    let r = dequeue_pool_free_tail(
+        QueuePoolView {
+            free_head: 0x0f00,
+            inuse_count: 3,
+        },
+        0x1000,
+    );
+    assert_eq!(r.node_addr, 0x0ffc, "节点基=条目−4");
+    assert_eq!(r.stored_old_head, 0x0f00, "旧头存入节点");
+    assert_eq!(r.new_free_head, 0x0ffc, "头换节点");
+    assert_eq!(r.new_inuse_count, 2, "在用计数 −1");
+    // 零计数回绕域＝引擎 DEC 形（产品转录同 u32 wrapping）。
+    let r0 = dequeue_pool_free_tail(
+        QueuePoolView {
+            free_head: 0,
+            inuse_count: 0,
+        },
+        0x8000_0004,
+    );
+    assert_eq!(r0.node_addr, 0x8000_0000);
+    assert_eq!(r0.new_inuse_count, u32::MAX);
+    assert_eq!(CSI_REQUEST_NODE_HEADER_BYTES, 4);
+    assert_eq!(
+        CSI_REQUEST_NODE_HEADER_BYTES,
+        region_pool_inner::POOL_OBJECT_OFFSET_IN_NODE,
+        "节点头域 4B=E-0115 join（池取原语返回=分配基+4 对合）"
+    );
+    assert_eq!(CSI_REQUEST_POOL_FREE_HEAD_SLOT, 0x38);
+    assert_eq!(CSI_REQUEST_POOL_INUSE_COUNT_SLOT, 0x3c);
+    assert_eq!(CSI_REQUEST_POOL_ALLOC_CTX_SLOT, 0x24);
+}
+
+/// L8：首入堆包装旗形＋族1 孤儿孪生体（R240 缺口2 收口）——旗形
+/// `(flags&0xfffeffff)|0x20000` 机械核；FUN_6f036490 43B／callers=[]＝零直接
+/// 引用站（ws16s raw callers 空列表＋info 43B）／伪码 due 键写+旗形+sift-up
+/// 三 token；与 FUN_6f0fa2d0 孤儿判据同款。
+#[test]
+fn l8_insert_wrapper_flags_and_f1_orphan() {
+    assert_eq!(FN_INSERT_WRAPPER_F2, 0x6f03_6570);
+    assert_eq!(FN_INSERT_WRAPPER_F3, 0x6f03_6500);
+    assert_eq!(FN_INSERT_WRAPPER_F1_ORPHAN, 0x6f03_6490);
+    assert_eq!(INSERT_WRAPPER_F1_ORPHAN_SIZE, 43);
+    // 旗形机械核（位 16 清/bit 17 置）。
+    assert_eq!(INSERT_FLAGS_CLEAR_MASK, 0xfffe_ffff);
+    assert_eq!(INSERT_FLAGS_SET, 0x2_0000);
+    assert_eq!(INSERT_FLAGS_SET, ENTRY_FLAG_IN_HEAP, "入堆旗 join");
+    for (flags, want) in [
+        (0x1_0000u32, 0x2_0000),
+        (0x0, 0x2_0000),
+        (0x3_0001, 0x2_0001),
+        (0x2_0001, 0x2_0001),
+    ] {
+        assert_eq!(
+            (flags & INSERT_FLAGS_CLEAR_MASK) | INSERT_FLAGS_SET,
+            want,
+            "旗形核 flags={flags:#x}"
+        );
+    }
+    let json = ev8_raw(RAW_S, SHA_RAW_S);
+    // callers=[]＝零直接引用站（ws16s 唯一列表型 normalized_result＝callers
+    // 0x6f036490，空表＝孤儿形）。
+    let lists = raw_string_lists(&json);
+    assert_eq!(lists.len(), 1, "ws16s 唯一列表型 callers");
+    assert!(lists[0].is_empty(), "FUN_6f036490 callers 空＝孤儿形");
+    // info 43B（体域 [0x6f036490,0x6f0364ba)）。
+    assert!(
+        json.contains("\"total_bytes\": 43"),
+        "ws16s FUN_6f036490 info 43B"
+    );
+    // 伪码三 token：due 键写／旗形／族1 sift-up。
+    for tok in ["FUN_6f032650(param_1)", "0xfffeffff", "0x20000"] {
+        assert!(json.contains(tok), "ws16s FUN_6f036490 伪码缺 token：{tok}");
+    }
+}
+
+/// L9：prov 排队体九生产方注册形表（R240 缺口1 收口）——表 body 集=ws16q
+/// callers(0x6f109e40) 恰九全列表（序对合）；阈值分裂门 IEEE ≤ 形（等号→远
+/// 域）；mgr 静道偏移对 =0x6fbc5fb0+0x1c/+0x24 算术对合。
+#[test]
+fn l9_prov_producer_forms_and_threshold() {
+    let json = ev8_raw(RAW_Q, SHA_RAW_Q);
+    let lists = raw_string_lists(&json);
+    let enqueue_callers: Vec<String> = lists[0].iter().map(|s| s.to_lowercase()).collect();
+    let form_bodies: Vec<String> = PROV_PRODUCER_FORMS
+        .iter()
+        .map(|f| format!("{:#x}", f.body))
+        .collect();
+    assert_eq!(
+        enqueue_callers, form_bodies,
+        "九生产方=callers 恰九全列表逐位"
+    );
+    assert_eq!(FN_PROV_ENQUEUE, 0x6f10_9e40);
+    // 阈值分裂门：DAT_6fb59478 <= *param_1（等号→远域；NaN 域沿留不入向量）。
+    assert_eq!(PROV_FAR_DUE_THRESHOLD_CELL, 0x6fb5_9478);
+    assert!(prov_far_due(1.0, 0.5), "远 due");
+    assert!(prov_far_due(0.5, 0.5), "等号→远域（<= 形）");
+    assert!(!prov_far_due(0.4, 0.5), "近 due");
+    // mgr 静道算术对合。
+    assert_eq!(MOTION_MANAGER, motion_dispatch::MOTION_MANAGER);
+    assert_eq!(MOTION_MANAGER, 0x6fbc_5fb0);
+    assert_eq!(PROV_STATIC_LANE_FAR_OFFSETS, [0x1c, 0x24]);
+    assert_eq!(0x6fbc_5fb0 + 0x1c, 0x6fbc_5fcc, "近道远支静道 1 算术");
+    assert_eq!(0x6fbc_5fb0 + 0x24, 0x6fbc_5fd4, "近道远支静道 2 算术");
+    // 表内形抽查（三枚代表：阈值孪生/内嵌道/钳值）。
+    assert_eq!(
+        PROV_PRODUCER_FORMS[3].form,
+        request_queue::ProvLaneForm::ThresholdSplit {
+            far_static_lane: 0x6fbc_5fcc
+        },
+        "FUN_6f10c440 阈值分裂·远支静道 1"
+    );
+    assert_eq!(
+        PROV_PRODUCER_FORMS[8].form,
+        request_queue::ProvLaneForm::ThresholdSplit {
+            far_static_lane: 0x6fbc_5fd4
+        },
+        "FUN_6f10e450 阈值分裂·远支静道 2"
+    );
+    assert_eq!(
+        PROV_PRODUCER_FORMS[2].form,
+        request_queue::ProvLaneForm::EmbeddedLane(0x44),
+        "FUN_6f10ad60 自道"
+    );
+    assert_eq!(
+        PROV_PRODUCER_FORMS[7].form,
+        request_queue::ProvLaneForm::ClampedLocal,
+        "FUN_6f10e380 钳值"
+    );
+    assert_eq!(
+        PROV_PRODUCER_FORMS[1].form,
+        request_queue::ProvLaneForm::CallerParam,
+        "FUN_6f045040 包装 API 直转"
+    );
+    // ws16r/ws16s 键值 token（'beg^'/'rel^'/'sig^'——语义名归沿留，位钉在册）。
+    let r_json = ev8_raw(RAW_R, SHA_RAW_R);
+    assert!(r_json.contains("0x5e626567"), "ws16r 'beg^' 键值 token");
+    assert!(r_json.contains("0x200000"), "ws16r 刷新扇出 0x200000 窗");
+    let s_json = ev8_raw(RAW_S, SHA_RAW_S);
+    assert!(s_json.contains("0x5e72656c"), "ws16s 'rel^' 键值 token");
+    assert!(s_json.contains("0x5e736967"), "ws16s 'sig^' 键值 token");
+}
+
+/// L10：条目/池槽布局 join（E-0250 事实W 单源零复制）＋prov 排队体/插入
+/// 原语站面（R239 定谳）。
+#[test]
+fn l10_entry_layout_and_prov_stations() {
+    assert_eq!(CSI_REQUEST_SLOT_DUE, motion_dispatch::ENTRY_OFF_DUE);
+    assert_eq!(CSI_REQUEST_SLOT_DUE, 0x04);
+    assert_eq!(CSI_REQUEST_SLOT_QUEUE, motion_dispatch::ENTRY_OFF_QUEUE);
+    assert_eq!(CSI_REQUEST_SLOT_QUEUE, 0x0c);
+    assert_eq!(CSI_REQUEST_SLOT_FLAGS, motion_dispatch::ENTRY_OFF_FLAGS);
+    assert_eq!(CSI_REQUEST_SLOT_FLAGS, 0x10);
+    assert_eq!(CSI_REQUEST_SLOT_OBJECT, motion_dispatch::ENTRY_OFF_COMP);
+    assert_eq!(CSI_REQUEST_SLOT_OBJECT, 0x18);
+    assert_eq!(ENTRY_FLAG_PERIODIC, motion_dispatch::ENTRY_FLAG_PERIODIC);
+    assert_eq!(ENTRY_FLAG_SUPPRESS, motion_dispatch::ENTRY_FLAG_SUPPRESS);
+    assert_eq!(ENTRY_FLAG_IN_HEAP, motion_dispatch::ENTRY_FLAG_IN_HEAP);
+    // prov 排队体/插入原语站面。
+    assert_eq!(FN_PROV_ENQUEUE_SELECT, 0x6f10_8da0, "选域体");
+    assert_eq!(PROV_ENQUEUE_EPS_CELL, 0x6fb5_9394, "eps 钳 cell");
+    assert_eq!(PROV_PERIOD_FLAG_SLOT, 0x4e, "prov 宿主周期旗槽");
+    assert_eq!(PROV_OLD_ENTRY_SLOT, 0x1c, "prov 宿主旧条目槽");
+    assert_eq!(FN_PROV_INSERT_PRIMITIVE, 0x6f10_aa60, "插入原语");
+    assert_eq!(PROV_POOL_TAG, 0x6fb7_f040, "CSiRequest<CPrRelation> 池标签");
+    assert_eq!(
+        PROV_OBJECT_SLOT_FILL_STATIONS,
+        [0x6f10_aaa7, 0x6f10_aaaa],
+        "对象指针槽装填站对"
+    );
+}
+
+/// L11：comp 普查与 vt+0x0c 三源互证——prov 插入原语 callers 恰 6 全列表／
+/// comp 零元写站 callers 恰 1／镜像兄弟体恰 2／入堆核恰 4（ws16q 列表序
+/// [1..4]）；族3 槽18 两类 join；CBhPoProjectile vt+0x0c=0x6f11f730 三源互证
+/// （raw bytes 小端独立解码＝dispatch48 VFT+0xc 槽址＝motion_dispatch
+/// COMP_VT_0C_RESET）。
+#[test]
+fn l11_comp_census_lists_and_vt0c_decode() {
+    let json = ev8_raw(RAW_Q, SHA_RAW_Q);
+    let lists = raw_string_lists(&json);
+    assert_eq!(COMP_ENQUEUE_ZERO_CELL, 0x6f11_df40);
+    assert_eq!(
+        lists[1],
+        COMP_ENQUEUE_ZERO_CELL_CALLERS
+            .iter()
+            .map(|x| format!("{x:#x}"))
+            .collect::<Vec<_>>(),
+        "FUN_6f11df40 callers 恰 1"
+    );
+    assert_eq!(
+        lists[2],
+        COMP_MIRROR_SIBLING_CALLERS
+            .iter()
+            .map(|x| format!("{x:#x}"))
+            .collect::<Vec<_>>(),
+        "FUN_6f11dfc0 callers 恰 2"
+    );
+    assert_eq!(
+        lists[3],
+        PROV_INSERT_CALLERS
+            .iter()
+            .map(|x| format!("{x:#x}"))
+            .collect::<Vec<_>>(),
+        "prov 插入原语 callers 恰 6 全列表"
+    );
+    assert_eq!(
+        lists[4],
+        COMP_SIFT_UP_CALLERS
+            .iter()
+            .map(|x| format!("{x:#x}"))
+            .collect::<Vec<_>>(),
+        "comp 入堆核 callers 恰 4"
+    );
+    // 族3 槽18 两类 join（dispatch48 单源）。
+    assert_eq!(F3_COMP_SLOT18_JOIN, motion_dispatch::FN_VT48_TARGET);
+    assert_eq!(
+        F3_COMP_SLOT18_JOIN, CBH_PO_PROJECTILE_SLOT18,
+        "CBhPoProjectile slot18=真体"
+    );
+    assert_eq!(
+        CBH_PO_BEHAVIOR_SLOT18, 0x6f10_2770,
+        "CBhPoBehavior slot18=ret 4 空桩"
+    );
+    // vt+0x0c 三源互证：raw read_bytes 小端独立解码＝VFT+0xc 槽址值＝单源值。
+    let r_json = ev8_raw(RAW_R, SHA_RAW_R);
+    let bytes = raw_bytes_hex(&r_json, "0x6f960b04");
+    let decoded = u32::from_le_bytes(bytes.try_into().expect("4B"));
+    assert_eq!(decoded, 0x6f11_f730, "read_bytes 30f7116f 小端解码");
+    assert_eq!(VFT_CBH_PO_PROJECTILE + 0x0c, 0x6f96_0b04, "槽址=VFT+0xc");
+    assert_eq!(
+        CBH_PO_PROJECTILE_VT0C_CROSS,
+        motion_dispatch::COMP_VT_0C_RESET
+    );
+    assert_eq!(CBH_PO_PROJECTILE_VT0C_CROSS, decoded, "三源同值");
+    assert_eq!(COMP_SIFT_UP, 0x6f11_e410);
+    assert_eq!(COMP_MIRROR_SIBLING, 0x6f11_dfc0);
+}
+
+/// L12：句柄域 bit31 立即形写方双形全域零普查（R240 §G；ws16q 七 OR 形＋
+/// ws16r 七 MOV 形＝14 pattern 零命中）——登记面负结果：铸位源=句柄分配
+/// 原语 OR 铸位＋ctor −1 哨兵（判读候选＝句柄域符号位）。
+#[test]
+fn l12_bit31_imm_form_zero_census() {
+    assert_eq!(HANDLE_BIT31_IMM_FORM_PATTERNS, 14);
+    let q = ev8_raw(RAW_Q, SHA_RAW_Q);
+    let r = ev8_raw(RAW_R, SHA_RAW_R);
+    // 每件 raw 恰七笔 search_bytes 且全零命中。
+    assert_eq!(q.matches("\"matches\": []").count(), 7, "ws16q 七笔零命中");
+    assert_eq!(r.matches("\"matches\": []").count(), 7, "ws16r 七笔零命中");
+    for pat in [
+        "81 88 14 00 00 00 00 00 00 80",
+        "81 8f 14 00 00 00 00 00 00 80",
+    ] {
+        assert!(q.contains(pat), "ws16q OR 形 pattern 在钉：{pat}");
+    }
+    for pat in [
+        "c7 80 14 00 00 00 00 00 00 80",
+        "c7 87 14 00 00 00 00 00 00 80",
+    ] {
+        assert!(r.contains(pat), "ws16r MOV 形 pattern 在钉：{pat}");
+    }
+    // 铸位源在档（L3 已对拍 OR 站）＋负普查登记注记。
+    let src = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
+    ))
+    .unwrap();
+    assert!(
+        src.contains("句柄域 bit31 立即形写方双形全域零命中"),
+        "bit31 负普查登记注记缺位"
+    );
+}
+
+/// L13：模块档红线——request_queue.rs 判定升级消费边界（机制层闭合项承载/
+/// 命名面·tick 路钩接不承载）＋region_pool_inner.rs 定谳注记升级（R239 WS26
+/// 候选块→定谳＋R240 增量）落注 token。
+#[test]
+fn l13_module_doc_redlines() {
+    let rq = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "机制层静态闭合可达",
+        "命名面非机制面，不阻塞消费写码窗落码",
+        "E-0250 事实W 单源 const join，零",
+        "tick 路钩接（`tick_consumers` 域外",
+        "孤儿形",
+    ] {
+        assert!(rq.contains(tok), "request_queue 档红线缺 token：{tok}");
+    }
+    let rpi = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/region_pool_inner.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "raw 对读补记候选→定谳（R239 WS26 三条裁决＋R240 增量；本窗 R241 消费落注）",
+        "汇聚原语非分发站",
+        "全族直调、非",
+        "R240 起沿留细一级",
+    ] {
+        assert!(
+            rpi.contains(tok),
+            "region_pool_inner 定谳注记缺 token：{tok}"
+        );
+    }
+}

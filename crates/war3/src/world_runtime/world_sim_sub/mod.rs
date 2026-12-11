@@ -34,7 +34,12 @@
 //! - [`region_pool_inner`]：WS25（WSIM-EV7 R237）区域条目池内层闭环消费——
 //!   CPmRegion@NIpse 池对象构造体（「挂链」记法勘正）＋池取简形孤儿体＋
 //!   分配器在档 join＋[CIpse+0x234] getter 读方族＋CPmRegion vftable 八槽／
-//!   vt+0x0c thunk／句柄绑定体（描述符请求键消费语义闭环）＋工厂臂字节级。
+//!   vt+0x0c thunk／句柄绑定体（描述符请求键消费语义闭环）＋工厂臂字节级；
+//!   R239 WS26 三候选定谳＋R240 体级勘正（R241 消费落注）。
+//! - [`request_queue`]：WS27（WSIM-EV8 R239）＋EV8B（R240）(l) 队内容注册面
+//!   →执行域接线消费——三族 fire 门站表＋三旗决策/池 free 尾段行为核＋prov
+//!   九生产方注册形表＋排队体/插入原语/池模板站面＋孤儿体登记（条目布局=
+//!   motion_dispatch E-0250 单源 join）。
 //!
 //! WS3（族映射勘误终局＋四族全链表＋七队列×走查宿主全景）落在
 //! [`crate::tick_consumers`]（`WS3_FIRE_CHAIN`/`WS6_*`/`WS10_QUEUE_WALK_HOSTS`）
@@ -62,4 +67,5 @@ pub mod prmaps_patrol;
 pub mod rebuild_flush;
 pub mod region_pool;
 pub mod region_pool_inner;
+pub mod request_queue;
 pub mod subscription;
