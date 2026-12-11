@@ -1,0 +1,358 @@
+========================================================================
+E-0313 增补（SPLAT-STRIP-EV7）静态取证摘要 — 世界渲染线 w44 第69轮
+探针 probe_e0313t_splatstrip_ev7_static.py（零桥 capstone＋活档直读）
+========================================================================
+
+§0 目标身份
+    Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+    expected        = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  OK
+
+§1 面1 共享前驱体 FUN_6f6b2b50（八族 vt+0x98 slot38）＋安装体 FUN_6f76f5a0 全调用形
+  §1.1 FUN_6f6b2b50 体界与逐站
+    f1.st_vt88: 0x6f6b2b5a [ff9088000000] OK
+    f1.st_cmpm1: 0x6f6b2b62 [83ffff] OK
+    f1.st_lea: 0x6f6b2b67 [8d55fc] OK
+    f1.st_zero: 0x6f6b2b6a [c745fc00000000] OK
+    f1.st_settle: 0x6f6b2b73 [e868b30b00] OK
+    f1.st_vt94: 0x6f6b2b7c [8b8094000000] OK
+    f1.st_call94: 0x6f6b2b82 [ffd0] OK
+    f1.st_byte: 0x6f6b2b8b [2bc8] OK
+    f1.st_cmovs: 0x6f6b2b92 [0f48c8] OK
+    f1.st_storeb: 0x6f6b2b95 [884dff] OK
+    f1.st_sister: 0x6f6b2ba2 [e8d9c90b00] OK
+    体界 [0x6f6b2b50,0x6f6b2bad)＝93B（尾 c3 后 int3 填充）
+    语义：esi=this → call [this->vft+0x88]（槽34 取记录 id）→ cmp −1 门→ edi=id
+    → FUN_6f76dee0(id,&[ebp-4])＝记录取色链（settle）→ call [this->vft+0x94]（槽37 取字节量）
+    → movzx 双取 → sub ecx,eax → cmovs 0（负差夹零）→ 存 [ebp-1] → 整数+字节推栈
+    → FUN_6f76f580（sister 壳＝索引色 setter 路径）
+  §1.2 E8/dword 双通道引用普查
+    E8/E9 直接调用零站 ⇒ 该体只经 vtable 槽位间址调用（槽体形态，非独立 API）
+    dword 引用恰 9 站全在 .rdata：
+      .rdata 0x6f9b6224
+      .rdata 0x6f9c9260
+      .rdata 0x6f9e3424
+      .rdata 0x6fa203c0
+      .rdata 0x6fa30ef0
+      .rdata 0x6fa3c0cc
+      .rdata 0x6fa3f168
+      .rdata 0x6fa3f250
+      .rdata 0x6fa50a44
+    ⇒ 载体＝八个族 vtable 的 +0x98（slot38）＋ CRope@@ 基表 0x6f9b618c+0x98
+  §1.3 FUN_6f76f5a0 安装体（24B）逐站
+    f1.inst_push_ctx: 0x6f76f5a3 [ff7508] OK
+    f1.inst_push_edx: 0x6f76f5a6 [52] OK
+    f1.inst_push_ecx: 0x6f76f5a7 [51] OK
+    f1.inst_getter: 0x6f76f5a8 [e8b371ffff] OK
+    f1.inst_movecx: 0x6f76f5ad [8bc8] OK
+    f1.inst_asm: 0x6f76f5af [e84cbc1000] OK
+    f1.inst_ret: 0x6f76f5b5 [c20400] OK
+    形＝push [ebp+8]（父 this→第三栈参）; push edx（回调）; push ecx（记录索引）
+    ; call getter（TLS 单例管理器）; mov ecx,eax ; call FUN_6f87b200 ; ret 4
+    ⇒ 实参 = (ecx=记录索引, edx=回调体/NULL, 栈=父对象 this)
+  §1.4 管理器 getter FUN_6f766760（TLS 惰建）
+    TLS 单例常量体 FUN_6f770f50 = `mov eax,0x6fbee150; ret`（6B）
+    管理器布局：ctor FUN_6f879fa0 逐 dword 清零 [ecx+0x00..+0x2c]（12 个 dword）
+  §1.5 索引式装配体 FUN_6f87b200（36B，ret 0xc）
+    f1.asm_rec: 0x6f87b20d [8b7510] OK
+    f1.asm_slot1: 0x6f87b213 [89b088000000] OK
+    f1.asm_slot2: 0x6f87b219 [899084000000] OK
+    f1.asm_ret: 0x6f87b221 [c20c00] OK
+    = [ctx->表[index]] → [rec+0x88]=ctx（父 this）；[rec+0x84]=callback；ret 0xc
+    （索引基址 = [ecx+8]→表；[表+index*4]→记录）
+  §1.6 sister 壳 FUN_6f76f580（28B）
+    f1.sis_call: 0x6f76f58c [e8cf71ffff] OK
+    f1.sis_asm: 0x6f76f593 [e848bc1000] OK
+    f1.sis_ret: 0x6f76f599 [c20400] OK
+    = [ebp+8] 压栈→call getter→call FUN_6f87b1e0（索引式 Color setter, [rec+0x38]）→ret 4
+    E8 caller＝{0x6f1f5e76, 0x6f6b2ba2}（后者＝本窗 §1.1 共享前驱体）
+
+§2 面2 CAgentBaseAbs+0x54 写方族（写方与业务对象类型）
+  §2.1 构造链清零写
+    f2.ctor54: 0x6f039d91 [c7465400000000] OK
+    CAgentBaseAbs vftable 0x6f95288c／基 CRlAgent vftable 0x6f952834
+    基构造 FUN_6f039d40 站 0x6f039d91 `mov [esi+0x54],0`（构造期清空）
+  §2.2 引用计数指针 setter FUN_6f03aa50（24B）
+    f2.test: 0x6f03aa56 [85c0] OK
+    f2.inc: 0x6f03aa61 [ff4004] OK
+    f2.zero: 0x6f03aa5a [894154] OK
+    f2.set: 0x6f03aa64 [894154] OK
+    f2.ret: 0x6f03aa5e [c20400] OK
+    = test a1 → 非零走 inc [eax+4]（TRefCnt 引用计数）→ 存 [ecx+0x54]；零则直存 0
+    ⇒ +0x54 是**引用计数对象指针**，不是裸句柄（写前先加引用）
+  §2.3 槽12 thunk 体 FUN_6f03a390（21B）
+    f2.thunk_tag: 0x6f03a393 [8b4e10] OK
+    f2.thunk_lookup: 0x6f03a396 [e8454effff] OK
+    f2.thunk_call: 0x6f03a39e [e8ad060000] OK
+    f2.thunk_ret: 0x6f03a3a4 [c3] OK
+    f2.slot12_jmp: 0x6f03a8b0 [e9dbfaffff] OK
+    vt+0x30（slot12）= 0x6f03a8b0 → jmp 0x6f03a390：取 [this+0x10] 标签串→FUN_6f02f1e0
+    （TLS 管理器 +0x70 对象的 vt 首槽）→返回对象→FUN_6f03aa50 写入 +0x54
+  §2.4 唯一+0x54 读取方＝槽8 标签转发器 FUN_6f03a3b0（150B）
+    f2.f8_tag: 0x6f03a3b7 [8b5608] OK
+    f2.f8_fwd: 0x6f03a433 [8b4954] OK
+    f2.f8_fwd2: 0x6f03a43e [ff5018] OK
+    槽8：4CC 键白名单（0x6370266{1,5,6,7,8,9,f}／0x6070{656f,6965,726c}／
+    0x6066{636c,6c6b}／0x706a7e65）命中→mov ecx,[ecx+0x54]→非零→call [vt+0x18]（槽6）转发
+    ⇒ [CAgentBaseAbs+0x54]=转发目标对象（业务类型＝槽6 被调方所属类；E-0267 §4 记 CTriggerRegion）
+  §2.5 同偏移（+0x54）异读写的其他类（不在本域，登记防误并）
+    f2.rb_or: 0x6f046419 [83495402] OK
+    f2.rb_and: 0x6f046421 [836154fd] OK
+    f2.rb2_lookup: 0x6f046439 [e8120fffff] OK
+    f2.rb2_or: 0x6f046446 [834a5402] OK
+    f2.rb2_and: 0x6f04644e [836254fd] OK
+    低两位 bit1 旗 setter（FUN_6f046410 直式／FUN_6f046430 经双表解析式）＝另一类族同名偏移
+    ＝**泛型偏移，不可按 +0x54 统一语义**（本档只裁 CAgentBaseAbs 族）
+  §2.6 写方全谱（E8 直接调用）
+    FUN_6f03aa50 callers = [('0x6f02f02c', 'E8'), ('0x6f02f142', 'E8'), ('0x6f03081e', 'E8'), ('0x6f03a39e', 'E8')]
+    0x6f03a39e＝槽12 thunk（本域）；其余三站（0x6f02f02c/0x6f02f142/0x6f03081e）
+    ＝同族引用计数指针写站在其他装配体，写的是各自对象的 +0x54（非 CAgentBaseAbs 独有）
+
+§3 面3 FUN_6f66edb0 快路后半段变换链（三体逐站，区分已证静态链与运行期未证）
+  §3.1 FUN_6f66edb0 200B 站序（已证静态链）
+    f3.time: 0x6f66edbf [e84cffffff] OK
+    f3.g1: 0x6f66edc4 [a1d481bb6f] OK
+    f3.b8: 0x6f66eddb [ff90b8000000] OK
+    f3.prov: 0x6f66ede9 [ff521c] OK
+    f3.xform: 0x6f66edf8 [e8f3382100] OK
+    f3.bind: 0x6f66ee07 [e82407e7ff] OK
+    f3.attach: 0x6f66ee27 [e8b4adffff] OK
+    f3.add3: 0x6f66ee38 [e8933b9eff] OK
+    f3.add2: 0x6f66ee49 [e8823b9eff] OK
+    f3.add1: 0x6f66ee59 [e8723b9eff] OK
+    站序 = FUN_6f66ed10(ctx,&local_vec) → [0x6fbb81d4]×2＋[0x6fbb81d8] 装本地向量
+    → call [ctx vt+0xb8]（CUnit 位置提供者）→ call [provider vt+0x1c]（slot7 型签）
+    → FUN_6f8826f0 → FUN_6f4df530 → FUN_6f669be0 → 三次软加 FUN_6f0529d0
+    → 12B 出参 = 单位插值渲染位置（x/y/z 逐轴相加）
+  §3.2 FUN_6f66ed10 时间/朝向基（160B）
+    f3.tq230: 0x6f66ed20 [8b8330020000] OK
+    f3.tq234: 0x6f66ed26 [8b9334020000] OK
+    f3.tq238: 0x6f66ed38 [8b8338020000] OK
+    f3.tq23c: 0x6f66ed43 [8bb33c020000] OK
+    f3.tqxor: 0x6f66ed2c [3500000080] OK
+    = [ctx+0x230..0x23c] 四 dword → 其中 +0x234 经 xor 0x80000000（符号位翻转）后作第二分量
+    → FUN_6f61be20 / FUN_6f46f440（朝向/帧选择链）→ 三 float 写 [ebp-0x18..]
+  §3.3 FUN_6f8826f0（第一变换体）分支站
+    f3.xf_branch: 0x6f8826f9 [837d0c00] OK
+    f3.xf_neg: 0x6f882719 [7508] OK
+    f3.xf_crt: 0x6f88271e [e88d16efff] OK
+    f3.xf_q: 0x6f882732 [e8191a7dff] OK
+    形 = 入参 vec3 →（第3栈参==0 时）FUN_6f773db0 取负 → FUN_6f054150 四元数旋转
+    → FUN_6f0527e0 五连（矩阵列装配）→ 出 3×3 旋转阵
+  §3.4 FUN_6f4df530（第二变换体＝矩阵合成）
+    f3.bd_e0: 0x6f4df599 [e84232b7ff] OK
+    f3.bd_e1: 0x6f4df5c8 [e80334b7ff] OK
+    形 = 读 0x20/0x14/0x08/0x1c/0x10/0x04/0x18/0x0c 八域 → 逐对 FUN_6f0527e0
+    → FUN_6f0529d0 两两软加 → 8×3 阵装配（旋转×平移复合）
+  §3.5 FUN_6f669be0（附着点体，186B）
+    f3.at_b8: 0x6f669bf1 [ff90b8000000] OK
+    f3.at_b720: 0x6f669bf9 [e8221b9dff] OK
+    f3.at_e4: 0x6f669c33 [8b80e4000000] OK
+    f3.at_e4call: 0x6f669c48 [ffd0] OK
+    f3.at_fstp: 0x6f669c4a [d95e08] OK
+    f3.at_flag: 0x6f669c4d [f7472000100000] OK
+    形 = call [ctx vt+0xb8] → FUN_6f03b720（附着点默认体）→ 三 float 写 [esi..+8]
+    → 若第三参非零：call [ctx vt+0xe4]（slot57 速度）→ fstp [esi+8]（z 用 x87 存）
+    → test [ctx+0x20],0x1000 → 三轴软加 0x6fbec4c0/c4/c8（世界偏移常量）
+  §3.6 FUN_6f03b720 附着点默认体（40B）
+    f3.ap_zero: 0x6f03b728 [c7460800000000] OK
+    f3.ap_call: 0x6f03b73c [e84f200000] OK
+    = 清 [esi+0..8]→call FUN_6f03d790（位置提供者链）→ret 4
+  §3.7 运行期未证边界（本档显式声明）
+    ① [0x6fbb81d4]/[0x6fbb81d8] 静态初值不可读（.data 虚拟大小 0xa163c > 原始 0x5f000，
+       两地址落在未初始化尾部＝**运行期装载/零初始化值**，静态读零值不可证）；
+    ② 全 .text 对两全局**零条直接写指令**（初值只可能来自装载器/bootstrap 或 .data 初值映射）；
+    ③ FUN_6f668da0（槽46 位置提供者）内联 `lea eax,[ecx+0x164]` 返回成员地址，运行期取值未证；
+    ④ 四元数/矩阵三体（6f8826f0/6f4df530/6f669be0）的数值正确性仅静态转录，运行期行为未证。
+    [0x6fbb81d4] static read = None(未初始化尾部)
+    [0x6fbb81d8] static read = None(未初始化尾部)
+
+§4 面4 八族 vtable 其余槽（主表 42 槽实测界；禁凭类名推断业务语义）
+  §4.1 八族主表基址与体界（首槽＝slot0 目标，末槽＝+0xa4 撤消壳）
+    CEffectChainLightning: base=0x6f9c91c8 slots=42 last=+0xa4 COL=0x6fa980b4
+    CMissileSpiritLink: base=0x6f9e338c slots=42 last=+0xa4 COL=0x6faa04e4
+    CMissileDrain: base=0x6fa20328 slots=43 last=+0xa8 COL=0x6fab4d50
+    CMissileForkedLightning: base=0x6fa30e58 slots=42 last=+0xa4 COL=0x6faba108
+    CMissileLightningAttack: base=0x6fa3c034 slots=42 last=+0xa4 COL=0x6fabda24
+    CMissileManaBurn: base=0x6fa3f0d0 slots=42 last=+0xa4 COL=0x6fabe844
+    CMissileManaFlare: base=0x6fa3f1b8 slots=42 last=+0xa4 COL=0x6fabe948
+    CRopeBase: base=0x6fa509ac slots=42 last=+0xa4 COL=0x6faca490
+    ⇒ 主表体界：**7 表恰 42 槽（+0x00..+0xA4）**；CMissileDrain **43 槽**（+0xa8 为真槽 0x6f5b6340）
+      表尾紧随的 dword 因族而异：辅表 COL 头／ASCII 字符串数据（CAbility…）／或多出的一槽
+    ⇒ 八族主表实测**42 槽**（+0x00..+0xA4）；+0xa8 起首 dword 是**辅表 COL 头**而非槽
+  §4.2 共享槽谱（八表同值，24 槽）
+    共享 24 槽（八表同值）：
+      +0x00 slot 0 = 0x6f0218c0
+      +0x08 slot 2 = 0x6f056af0
+      +0x10 slot 4 = 0x6f0562e0
+      +0x14 slot 5 = 0x6f056300
+      +0x18 slot 6 = 0x6f038eb0
+      +0x20 slot 8 = 0x6f0385c0
+      +0x24 slot 9 = 0x6f021750
+      +0x2c slot11 = 0x6f038bb0
+      +0x30 slot12 = 0x6f038ba0
+      +0x40 slot16 = 0x6f021bc0
+      +0x50 slot20 = 0x6f039300
+      +0x54 slot21 = 0x6f038da0
+      +0x5c slot23 = 0x6f0385d0
+      +0x60 slot24 = 0x6f021a90
+      +0x64 slot25 = 0x6f0219d0
+      +0x68 slot26 = 0x6f021760
+      +0x6c slot27 = 0x6f021740
+      +0x70 slot28 = 0x6f0217e0
+      +0x74 slot29 = 0x6f0217c0
+      +0x78 slot30 = 0x6f6b6510
+      +0x7c slot31 = 0x6f6b78b0
+      +0x80 slot32 = 0x6f4a88c0
+      +0x94 slot37 = 0x6f4af600
+      +0x98 slot38 = 0x6f6b2b50
+  §4.3 slot38＝共享前驱体（本窗面1 落点；八表同值 0x6f6b2b50）
+    f4.slot38_cecl: 0x6f9c9260 [502b6b6f] OK
+    f4.slot39_cecl: 0x6f9c9264 [40b34c6f] OK
+    f4.slot40_cecl: 0x6f9c9268 [80284d6f] OK
+    f4.slot41_cecl: 0x6f9c926c [90d94b6f] OK
+    +0x98(slot38)=0x6f6b2b50 共享前驱／+0x9c(slot39)=安装 body 壳／+0xa0(slot40)=NULL 壳
+    +0xa4(slot41)=各族撤消副产品体（八表异值，b35e1/4cb360/5d6ac0 等）
+  §4.4 主表差异槽（各族异值；只登记目标地址，不推断业务名）
+    差异槽 18 个：['0x4', '0xc', '0x1c', '0x28', '0x34', '0x38', '0x3c', '0x44', '0x48', '0x4c', '0x58', '0x84', '0x88', '0x8c', '0x90', '0x9c', '0xa0', '0xa4']
+      +0x04 slot 1: CEffectCha=0x6f499b40 / Drain=0x6f5a7a60 / ForkedLigh=0x6f5a7c40 / LightningA=0x6f603680 / ManaBurn=0x6f603720 / ManaFlare=0x6f6037d0 / SpiritLink=0x6f4e2590 / CRopeBase=0x6f6af070
+      +0x0c slot 3: CEffectCha=0x6f4c6220 / Drain=0x6f5d2790 / ForkedLigh=0x6f5d2860 / LightningA=0x6f6259b0 / ManaBurn=0x6f6259f0 / ManaFlare=0x6f625a40 / SpiritLink=0x6f5005d0 / CRopeBase=0x6f6b7860
+      +0x1c slot 7: CEffectCha=0x6f4bc010 / Drain=0x6f5c9700 / ForkedLigh=0x6f5c9740 / LightningA=0x6f61e400 / ManaBurn=0x6f61e410 / ManaFlare=0x6f61e420 / SpiritLink=0x6f4f9f20 / CRopeBase=0x6f6b4bd0
+      +0x28 slot10: CEffectCha=0x6f49ecb0 / Drain=0x6f5ab240 / ForkedLigh=0x6f49ee90 / LightningA=0x6f6072e0 / ManaBurn=0x6f607300 / ManaFlare=0x6f607320 / SpiritLink=0x6f49ee90 / CRopeBase=0x6f6aff30
+      +0x34 slot13: CEffectCha=0x6f4ab060 / Drain=0x6f5b6670 / ForkedLigh=0x6f5b66c0 / LightningA=0x6f610b40 / ManaBurn=0x6f610b60 / ManaFlare=0x6f610b90 / SpiritLink=0x6f4ed090 / CRopeBase=0x6f6b3500
+      +0x38 slot14: CEffectCha=0x6f4cd610 / Drain=0x6f5d87a0 / ForkedLigh=0x6f5d87e0 / LightningA=0x6f62b470 / ManaBurn=0x6f62b490 / ManaFlare=0x6f62b4d0 / SpiritLink=0x6f505360 / CRopeBase=0x6f6b8820
+      +0x3c slot15: CEffectCha=0x6f4c1430 / Drain=0x6f5cede0 / ForkedLigh=0x6f5cee30 / LightningA=0x6f622000 / ManaBurn=0x6f622030 / ManaFlare=0x6f622070 / SpiritLink=0x6f4fd4d0 / CRopeBase=0x6f6b6c40
+      +0x44 slot17: CEffectCha=0x6f4a3480 / Drain=0x6f5ae030 / ForkedLigh=0x6f4a3a30 / LightningA=0x6f609c20 / ManaBurn=0x6f609c50 / ManaFlare=0x6f609ca0 / SpiritLink=0x6f4a3a30 / CRopeBase=0x6f6b0f00
+      +0x48 slot18: CEffectCha=0x6f4cf510 / Drain=0x6f5d9fb0 / ForkedLigh=0x6f4d00c0 / LightningA=0x6f62c540 / ManaBurn=0x6f62c580 / ManaFlare=0x6f62c6d0 / SpiritLink=0x6f4d00c0 / CRopeBase=0x6f6b8950
+      +0x4c slot19: CEffectCha=0x6f4c3b50 / Drain=0x6f5d0fd0 / ForkedLigh=0x6f4c4b80 / LightningA=0x6f623710 / ManaBurn=0x6f623780 / ManaFlare=0x6f623960 / SpiritLink=0x6f4c4b80 / CRopeBase=0x6f6b6e00
+      +0x58 slot22: CEffectCha=0x6f4b9980 / Drain=0x6f5c7300 / ForkedLigh=0x6f5c7340 / LightningA=0x6f61c730 / ManaBurn=0x6f61c740 / ManaFlare=0x6f61c750 / SpiritLink=0x6f4f87a0 / CRopeBase=0x6f6b4950
+      +0x84 slot33: CEffectCha=0x6f4a8bc0 / Drain=0x6f5b3b30 / ForkedLigh=0x6f5b3e10 / LightningA=0x6f60eb30 / ManaBurn=0x6f60ec60 / ManaFlare=0x6f60eec0 / SpiritLink=0x6f4a8f90 / CRopeBase=0x6f6b2b40
+      +0x88 slot34: CEffectCha=0x6f49f060 / Drain=0x6f5ab300 / ForkedLigh=0x6f5ab310 / LightningA=0x6f607380 / ManaBurn=0x6f607390 / ManaFlare=0x6f6073a0 / SpiritLink=0x6f4e4c50 / CRopeBase=0x6f6aff50
+      +0x8c slot35: CEffectCha=0x6f4bf040 / Drain=0x6f4bf080 / ForkedLigh=0x6f4bf080 / LightningA=0x6f4bf080 / ManaBurn=0x6f4bf080 / ManaFlare=0x6f4bf080 / SpiritLink=0x6f4bf080 / CRopeBase=0x6f4bf080
+      +0x90 slot36: CEffectCha=0x6f4af620 / Drain=0x6f5bc700 / ForkedLigh=0x6f4af620 / LightningA=0x6f4af620 / ManaBurn=0x6f4af620 / ManaFlare=0x6f4af620 / SpiritLink=0x6f4af620 / CRopeBase=0x6f6b3630
+      +0x9c slot39: CEffectCha=0x6f4cb340 / Drain=0x6f5d6ac0 / ForkedLigh=0x6f5d6ae0 / LightningA=0x6f629a90 / ManaBurn=0x6f629ab0 / ManaFlare=0x6f629ad0 / SpiritLink=0x6f503c30 / CRopeBase=0x6f6b8460
+      +0xa0 slot40: CEffectCha=0x6f4d2880 / Drain=0x6f5dc220 / ForkedLigh=0x6f5dc240 / LightningA=0x6f62f510 / ManaBurn=0x6f62f530 / ManaFlare=0x6f62f550 / SpiritLink=0x6f508e20 / CRopeBase=0x6f6b9a50
+      +0xa4 slot41: CEffectCha=0x6f4bd990 / Drain=0x6f5cbc40 / ForkedLigh=0x6f5cbec0 / LightningA=0x6f620150 / ManaBurn=0x6f620340 / ManaFlare=0x6f620420 / SpiritLink=0x6f4fb430 / CRopeBase=0x6f6b6630
+  §4.5 表尾 dword（+0xa6 后视各族数据布局；不是统一「辅表 COL 头」）
+    CEffectChainLightning: +0xa8 = 0x6fa98220 COL头 '.?AV?$InstanceGenerator@VCMissileChainLightning@@@@'
+    CMissileSpiritLink: +0xa8 = 0x6faa0650 COL头 '.?AV?$InstanceGenerator@VCBuffSpiritLink@@@@'
+    CMissileDrain: +0xac = 0x6fab4ebc COL头 '.?AV?$InstanceGenerator@VCBuffDrainBonus@@@@'
+    CMissileForkedLightning: +0xa8 = 0x69624143 ASCII串数据 None
+    CMissileLightningAttack: +0xa8 = 0x69624143 ASCII串数据 None
+    CMissileManaBurn: +0xa8 = 0x69624143 ASCII串数据 None
+    CMissileManaFlare: +0xa8 = 0x6fabeb24 COL头 '.?AV?$InstanceGenerator@VCBuffManaFlareAoe@@@@'
+    CRopeBase: +0xa8 = 0x706f5243 其他 None
+    ⇒ 主表体界之后的数据因族而异（COL 头／字符串字面区／多一槽），**不可统一按「辅表」读**；
+      本文只登记各族表尾首个 dword，不把其内容计入八族主表槽数
+  §4.6 CUnit/CAgentBaseAbs 参照（E-0240/E-0250 在档，不重证）
+    CUnit vftable 0x6fa4a704（8 层继承链：CUnit→CSelectable→CWidget→CWar3Image→
+    CAgentWar3→CAgent→CObserver→TRefCnt）；CAgentBaseAbs 6 层（→CRlAgent@NIpse→
+    CPrRelation@NIpse→CPresenceTagged@NTempest→CPresence@NTempest→CLinkedNode）
+    八族继承链（本窗新读）：各族→CRope→CAgentWar3→CAgent→CObserver→TRefCnt
+
+§5 面5 GL slot13 体界 154B＋0x6f0e74e0 归属（＝GL vt slot3，非相邻孤立体）
+  §5.1 GL 设备 vtable 前 16 槽实测
+    GL vtable 0x6f95d960：slot3=+0x0c=0x6f0e74e0；slot13=+0x34=0x6f0e7440
+    D3d 0x6f95d87c slot3=0x6f0ebf70；基表 0x6f95d738 slot3=0x6f0e4f10
+  §5.2 slot13 体 154B 逐段
+    f5.entry: 0x6f0e7440 [558bec] OK
+    f5.cvtt1: 0x6f0e7450 [f30f2c81f00b0000] OK
+    f5.cvtt2: 0x6f0e746f [f30f2c81ec0b0000] OK
+    f5.lea: 0x6f0e747a [8d45ec] OK
+    f5.push_hwnd: 0x6f0e7480 [ffb178050000] OK
+    f5.mwp: 0x6f0e7486 [ff1530e8946f] OK
+    f5.store: 0x6f0e74ca [f30f7f06] OK
+    f5.purecall: 0x6f0e74cf [e8519c6800] OK
+    f5.ret: 0x6f0e74d7 [c20400] OK
+    [0x6f0e7440,0x6f0e74da) = 154B 实体；74da..74df = int3×6 填充
+    体＝cvttss2si [dev+0xbf0]/[dev+0xbec]（客户区非客户区偏移）→ MapWindowPoints(0,hWnd,…,2)
+    → cvtdq2ps 四值 → movdqu 出参 → CRT 助手 0x6f771125 → ret 4
+  §5.3 0x6f0e74e0 归属：GL vtable slot3 体（377B，非 slot13 邻居）
+    f5.next_prolog: 0x6f0e74e0 [558bec53] OK
+    f5.next_base3: 0x6f0e74f7 [e814daffff] OK
+    f5.next_flag: 0x6f0e7501 [c7056c54bc6f01000000] OK
+    f5.next_win: 0x6f0e750d [e8fe070000] OK
+    f5.next_hwnd: 0x6f0e7512 [898778050000] OK
+    f5.next_test: 0x6f0e7518 [85c0] OK
+    f5.next_ret: 0x6f0e75d5 [c21400] OK
+    f5.next_fall: 0x6f0e75ee [c21400] OK
+    dword 引用（目标, 段, 引用站）：[('0x6f0e7440', '.rdata', '0x6f95d994'), ('0x6f0e74e0', '.rdata', '0x6f95d96c')]
+    ⇒ 0x6f0e7440 唯一引用＝0x6f95d994（GL vt slot13）；
+      0x6f0e74e0 唯一引用＝0x6f95d96c（GL vt slot3）——**两者互不相邻**
+    体形（377B，站点 0x6f0e74e0..0x6f0e75f0）：先调 base slot3（0x6f0e4f10 复制矩形到 +0x94/+0xa4）
+    → [0x6fbc546c]=1 → call FUN_6f0e7d10 主窗创建 → **[dev+0x578]=eax（HWND 写站 0x6f0e7512）**
+    → test eax 非零门 → [dev+0x94] 装载支 → 0x6f0e78b0（GetDC 链）→ 七字段初始化
+    （+0xac/+0xb0/+0xb4/+0xb8/+0xbc/+0xc0）→ [0x6fbc5450]=arg → [0x6fbc546c]=0 → ret 0x14
+    失败路（0x6f0e75d8）：call [vt+0x10]（slot4）→ [0x6fbc546c]=0 → 返 0
+    ⇒ EV6 §D「0x6f0e74e0 起＝下一函数主窗创建体」记法**勘正**：它是 GL 设备 vtable slot3 体，
+      与 slot13 无相邻语义关系；HWND 写站 0x6f0e7512 仍在体内，锚有效。
+  §5.4 D3d 对偶（slot3=0x6f0ebf70，同构 HWND 写站）
+    f5.d3d_hwnd: 0x6f0ebfc8 [898378050000] OK
+    D3d slot3 = 0x6f0ebf70：call base slot3 → FUN_6f0ec800/[dev+0x574]=eax → FUN_6f0ec240
+    → **[dev+0x578]=arg（站 0x6f0ebfc8）** → ret 0x14＝与 GL 同语义对偶（E-0226 在档域）
+
+§6 面6 slot5 尾段长度记法（端点差 407B vs EV6 记法 245B 二次机械校验）
+  §6.1 端点与逐指令覆盖
+    f6.first: 0x6f87ada8 [0f59c3] OK
+    f6.last: 0x6f87af3c [8b7760] OK
+    f6.exit_after: 0x6f87af3f [684c17bf6f] OK
+    f6.loopback: 0x6f87af2f [0f825ffdffff] OK
+    f6.cursor: 0x6f87aed2 [8344241018] OK
+    f6.half: 0x6f87ae08 [f30f1015880d956f] OK
+    f6.plus1: 0x6f87aeaa [660fd66411f4] OK
+    f6.plus2: 0x6f87aeba [894411fc] OK
+    f6.minus1: 0x6f87af04 [660fd61411] OK
+    f6.minus2: 0x6f87af13 [89441108] OK
+    窗 [0x6f87ada8,0x6f87af3f)：90 条指令，逐条累加 407B = 端点差 407B
+    （无 int3 填充、无空洞：末条 0x6f87af3c `8b7760` 3B 恰止于 0x6f87af3f）
+  §6.2 记法裁定
+    EV6 §E 记法「245B」≠ 端点差 407B（0x197）
+    245 的机械核对：窗内无任何 245B 对齐子段；ADA8+245=0x6f87ae9d 与 AF3F−245=0x6f87ae4a
+    均落在指令中段（非站界）⇒ 245 不是窗内子段长度，也不是任一端的对齐落点。
+    校正口径：**以端点为界**（[0x6f87ada8,0x6f87af3f)＝407B，脚注以本档 §6 为准）
+  §6.3 三段结构（真体，非填充/非相邻体）
+    ① 0x6f87ada8..0x6f87addc：首行 +=法线×w（三轴 addss 写 [eax]/[+4]/[+8]）
+    ② 0x6f87ade0..0x6f87ae5c：第二行 −=法线×w×0.5（写 [eax+ecx+0xc/0x10/0x14]）
+    ③ 0x6f87ae61..0x6f87af28：±支双 12B 顶点写（movq+mov 各两站）＋游标 +0x18 ＋折叠点拷贝
+    ④ 0x6f87af2b..0x6f87af3c:循环门 jb 0x6f87ac94 ＋出口装载 edx=[edi+0x54]／esi=[edi+0x60]
+    ×0.5f 常量 [0x6f950d88] = 0.5
+    0x6f87af3f 起的 `push 0x6fbf174c` 是**下一段（叶体调用段）首站**，不属于本段
+
+§7 面7 'u3sw+' vs 'u3w+' 型签记法（全二进制串/立即数双通道普查）
+  §7.1 全文件串普查
+    'u3w+': 3 处 → ['0x6f667471', '0x6f66adb1', '0x6f67693d']
+    'u3sw+': 0 处 → []
+    'lga+': 881 处 → ['0x6f02f2e1', '0x6f031541', '0x6f032c46', '0x6f037824', '0x6f037c2f', '0x6f03812e', '0x6f0385e4', '0x6f038af6', '0x6f038b3a', '0x6f038c04']
+    'aga+': 19 处 → ['0x6f021c86', '0x6f02fbf2', '0x6f02fc3c', '0x6f0300d0', '0x6f030109', '0x6f030112', '0x6f038ad1', '0x6f038b91', '0x6f03a1f1', '0x6f03a38a']
+    ⇒ 全文件**零处** 'u3sw+' 五字符串；'u3w+' 三处（均 .text 立即数）
+  §7.2 立即数站（双 getter 体逐字节）
+    f7.u3w_a: 0x6f667471 [7533772b] OK
+    f7.u3w_b: 0x6f66adb1 [7533772b] OK
+    imm32 0x2b773375 全站 = ['0x6f667471', '0x6f66adb1', '0x6f67693d']
+    FUN_6f667470 / FUN_6f66adb0 = `mov eax,0x2b773375; ret`（4 字节立即数）
+  §7.3 长度/类型机械裁定
+    0x2b773375 → LE 字节 7533772b = b'u3w+'（4 字节）
+    文档记法 'u3sw+' 长 5；立即数实为 'u3w+' 长 4（第 3 字符 w，非 s）
+    ⇒ 型签常量＝**4 字节 4CC**（'u3w+'），不是 5 字符串；
+      'u3sw+' 记法属**笔误**（多插 s），载体为 imm32 dword，与 'lga+'/'aga+' 同族 4CC 记法一致。
+      业务语义：本条仅登记 dword 值与比对站，不推断 CUnit 槽7 型签的类名字义（E-0250 在档口径不变）。
+  §7.4 同族四字符对照
+    'lga+' = 0x2b61676c（881 站）／'aga+' = 0x2b616761（19 站）
+
+== 汇总 ==
+  EV6 §G 沿留七项清账：
+    ①FUN_6f6b2b50＝八族 vt+0x98 slot38 共享前驱体（93B 实体；E8 零站＋dword 九站全 .rdata；
+      语义＝[vt+0x88] 取 id→−1 门→[vt+0x94] 取字节量→差值夹零→sister 壳写色）
+    ②FUN_6f76f5a0 安装体 24B 全形（父 this/回调/索引 三参→getter→FUN_6f87b200 {+0x88,+0x84}）
+    ③CAgentBaseAbs+0x54＝引用计数对象指针（FUN_6f03aa50 inc [obj+4] 后写）；
+      构造清零 0x6f039d91；唯一读方＝槽8 标签转发器（call [vt+0x18]）；
+      槽12 thunk（0x6f03a8b0→0x6f03a390）为写入口；同偏移异类 bit1 旗 setter 已隔离登记
+    ④FUN_6f66edb0 快路后半段三体全站序（6f66ed10 基线→6f8826f0 旋转→6f4df530 合成→
+      6f669be0 附着→三软加）；运行期未证四点显式声明
+    ⑤八族主表：7 表恰 42 槽（+0x00..+0xA4）＋CMissileDrain 43 槽（+0xa8 真槽）；
+      24 共享槽＋18 差异槽；表尾 dword 因族而异（COL 头／字符串区／多槽），不统一读
+    ⑥GL slot13 体 154B 定谳；0x6f0e74e0＝**GL vtable slot3 体**（377B，唯一 dword 引用＝vt+0x0c），
+      非 slot13 相邻函数；HWND 写站 0x6f0e7512 锚有效；D3d slot3 同构对偶
+    ⑦slot5 尾段端点差 407B（90 指令全覆盖零空洞）；EV6「245B」记法笔误，以端点为界
+    ⑧'u3sw+' 五字符记法笔误；实为 4CC imm32 'u3w+'（0x2b773375，三站）
+
+PASS 211/211
