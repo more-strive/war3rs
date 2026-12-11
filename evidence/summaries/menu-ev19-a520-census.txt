@@ -1,0 +1,15 @@
+# menu-ev19-a520-census -- MENU-EV19 第二站余量定谳（FUN_6f29a520 全 caller 普查；零桥 byte-scan；Game.dll）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] G0 Game.dll sha256 对基线 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] C1 FUN_6f29a520 E8 恰 3 站 | ['0x6f296ce0', '0x6f2bd223', '0x6f2c32d4']
+  [PASS] C2 FUN_6f29a520 E9 零站 | 0 站
+  [PASS] C3 dword 引用零（rdata/data＋全节含 .text 立即数形） | rdata/data=[] all=[]
+  [PASS] C4 站1＝8B 薄壳真函数（call 行创建; ret 4）＋邻体 FUN_6f296cc0 独立（双写+尾跳 6f0bea90） | body=[0x6f296ce0,0x6f296ce8)
+  [PASS] C5 站2∈FUN_6f2bcd60 屏11 尾步序（0bd6b0→行创建→2e1400→清挂起旗） | host body=[0x6f2bcd60,0x6f2bd28a)
+  [PASS] C6 站3∈FUN_6f2c3160（extent 662B＝E-0338 G3 全等；委托注册站相邻 11B；同 [ebx+0x2e4] this） | stations 0x6f2c32c9/0x6f2c32d4
+  [PASS] C7 FUN_6f29a860 E8 恰 2 站＋槽55 薄壳 13B（call 委托; mov eax,1; ret 8） | E8=['0x6f2910c0', '0x6f2c32c9'] E9=0
+  [PASS] C8 体界表 int3 复核＋屏5 装载体 [0x6f2bfcd0,0x6f2bffc6) 零站负观察 | bodies={'0x6f2910c0': '0x6f2910cd', '0x6f296bb0': '0x6f296cbe', '0x6f296cc0': '0x6f296cdd', '0x6f296ce0': '0x6f296ce8', '0x6f2bcd60': '0x6f2bd28a', '0x6f2bfcd0': '0x6f2bffc6', '0x6f2c3160': '0x6f2c33f6'}
+  [PASS] C9 站宿主归属＝库内三面对合（E-0273 case0/E-0331 屏11/E-0338 G3 Play） | attribution exact
+
+-- SUMMARY PASS=10 FAIL=0 SKIP=0
+  定谳：FUN_6f29a520 全 caller 普查＝E8 恰 3 站/E9 零/dword 零（无 vtable 槽/无 imm 数据形）＝三站全谱；委托注册 FUN_6f29a860 E8 恰 2 站＝仅屏装载（槽55 薄壳 0x6f2910c0）与 Play 时刻（FUN_6f2c3160）两入口；屏 5 Skirmish 装载体 FUN_6f2bfcd0 域内零行创建站零委托注册站⇒屏 5 浏览期不发生 TeamSetup 行创建/委托注册，行创建全谱＝屏11 进入装载序直调＋Skirmish Play 时刻＋TeamSetup 槽3 case0 事件重建三处（R195 消费注记二沿留普查闭合＝缺口判负）。
