@@ -1,0 +1,271 @@
+{
+ "name": "e0313u-splatstrip-ev8-b",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f4ecd80",
+     "0x6f4ed090",
+     "0x6f4f3a00",
+     "0x6f4f40a0",
+     "0x6f4f6f10",
+     "0x6f4f87a0",
+     "0x6f4f9f20",
+     "0x6f4fb430",
+     "0x6f4fd4d0",
+     "0x6f5005d0",
+     "0x6f503c30",
+     "0x6f505360",
+     "0x6f508e20",
+     "0x6f59dce0",
+     "0x6f5a7a60",
+     "0x6f5a7c40",
+     "0x6f5ab240",
+     "0x6f5ab300",
+     "0x6f5ab310",
+     "0x6f5ae030",
+     "0x6f5af480",
+     "0x6f5af7a0",
+     "0x6f5afa60",
+     "0x6f5afae0",
+     "0x6f5b3b30",
+     "0x6f5b3e10",
+     "0x6f5b58c0",
+     "0x6f5b5d70",
+     "0x6f5b6190",
+     "0x6f5b6250",
+     "0x6f5b6340",
+     "0x6f5b6670",
+     "0x6f5b66c0",
+     "0x6f5bc700",
+     "0x6f5bf4c0",
+     "0x6f5c0010",
+     "0x6f5c0920"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4ecd80"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4ed090"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4f3a00"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4f40a0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4f6f10"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4f87a0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4f9f20"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4fb430"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f4fd4d0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5005d0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f503c30"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f505360"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f508e20"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f59dce0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5a7a60"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5a7c40"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5ab240"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5ab300"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5ab310"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5ae030"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5af480"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5af7a0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5afa60"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5afae0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b3b30"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b3e10"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b58c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b5d70"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b6190"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b6250"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b6340"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b6670"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5b66c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5bc700"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5bf4c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5c0010"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f5c0920"
+   }
+  }
+ ]
+}

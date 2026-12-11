@@ -1,0 +1,89 @@
+{
+ "name": "e0313u-splatstrip-ev8-g",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f662d60",
+     "0x6f662e20",
+     "0x6f6ae330",
+     "0x6f6b1660",
+     "0x6f6b34e0",
+     "0x6f6b49e0",
+     "0x6f6b4a50",
+     "0x6f6b6bf0",
+     "0x6f6b7830",
+     "0x6f6b8480",
+     "0x6f6b87e0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f662d60"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f662e20"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6ae330"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b1660"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b34e0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b49e0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b4a50"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b6bf0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b7830"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b8480"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f6b87e0"
+   }
+  }
+ ]
+}

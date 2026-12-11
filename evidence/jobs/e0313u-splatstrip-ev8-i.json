@@ -1,0 +1,23 @@
+{
+ "name": "e0313u-splatstrip-ev8-i",
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0e74e0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0e7440"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0ebf70"
+   }
+  }
+ ]
+}

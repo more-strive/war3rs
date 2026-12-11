@@ -1,0 +1,24 @@
+{
+ "name": "e0313u-splatstrip-ev8-j",
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbb81d4"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbb81d8"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f66edc4",
+    "length": 24
+   }
+  }
+ ]
+}
