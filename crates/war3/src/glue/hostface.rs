@@ -70,10 +70,13 @@ pub mod targets {
     /// 槽34 父预取 helper `FUN_6f0985b0`；槽35 父预取 helper `FUN_6f09c880`。
     pub const SLOT34_PARENT_PREP: u32 = 0x6F09_85B0;
     pub const SLOT35_PARENT_PREP: u32 = 0x6F09_C880;
-    /// 上冒目标：父 vt+0xD4（槽53）/ vt+0xD0（槽52）——可见位对
-    /// （== `evtchain::targets::SLOT53_HIDE_VT/SLOT52_SHOW_VT`，E-0059 命名）。
-    pub const SLOT52_SHOW_VT: usize = 0xD0;
-    pub const SLOT53_HIDE_VT: usize = 0xD4;
+    /// 上冒目标：父 vt+0xD4（槽53 显示）/ vt+0xD0（槽52 隐藏）——可见位对
+    /// （== `evtchain::targets::SLOT53_SHOW_VT/SLOT52_HIDE_VT`；**极性正名**
+    /// 2026-12-11 MENU-FOCUS8-W：E-0177＋E-0325 增补十一事实㊵ 定谳〔E-0059
+    /// 极性勘正候选采纳〕，旧名 `SLOT53_HIDE_VT`／`SLOT52_SHOW_VT`＝E-0059 旧极性
+    /// 误名；值不变）。
+    pub const SLOT52_HIDE_VT: usize = 0xD0;
+    pub const SLOT53_SHOW_VT: usize = 0xD4;
     /// 三 helper 共用渲染状态机 `FUN_6f0ca010`/`FUN_6f0ca0f0`。
     pub const RENDER_STATE_A: u32 = 0x6F0C_A010;
     pub const RENDER_STATE_B: u32 = 0x6F0C_A0F0;
@@ -231,8 +234,8 @@ impl BubbleRoute {
     /// 尾跳目标 vt 偏移（父可见位对 52/53）。
     pub fn target_vt(self) -> usize {
         match self {
-            BubbleRoute::Slot34 => targets::SLOT53_HIDE_VT,
-            BubbleRoute::Slot35 => targets::SLOT52_SHOW_VT,
+            BubbleRoute::Slot34 => targets::SLOT53_SHOW_VT,
+            BubbleRoute::Slot35 => targets::SLOT52_HIDE_VT,
         }
     }
 

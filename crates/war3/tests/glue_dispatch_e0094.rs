@@ -123,12 +123,12 @@ fn anchors_cross_module_identity() {
     // 上冒目标 = 父槽 52/53（E-0059 命名族；hostface 同锚）。
     assert_eq!(PARENT_VISIBILITY_PAIR, (52, 53));
     assert_eq!(
-        hostface::targets::SLOT52_SHOW_VT,
-        war3::glue::evtchain::targets::SLOT52_SHOW_VT
+        hostface::targets::SLOT52_HIDE_VT,
+        war3::glue::evtchain::targets::SLOT52_HIDE_VT
     );
     assert_eq!(
-        hostface::targets::SLOT53_HIDE_VT,
-        war3::glue::evtchain::targets::SLOT53_HIDE_VT
+        hostface::targets::SLOT53_SHOW_VT,
+        war3::glue::evtchain::targets::SLOT53_SHOW_VT
     );
 }
 

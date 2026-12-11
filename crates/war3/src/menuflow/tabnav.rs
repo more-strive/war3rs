@@ -94,6 +94,19 @@
 //!      （＝apply 注册记录尾插序）——链序对合由 `menu_focusvis_e0325` 逐屏
 //!      全表机械钉死（**零行为改动**：链/序号域是注册记录容器形，产品以声明
 //!      序表等价承载，不建运行期链）。
+//! - **增补十二⑥闭环再消费**（MENU-FOCUS8-W R196；E-0325 增补十二事实㊿）：
+//!   域B bit9 的**位来源闭合**＝FDF `ControlStyle` 声明经
+//!   `glue::ctrlrt::style::parse_control_style`（解析向 `FUN_6f0804b0`：名表
+//!   `0x6f959b28` 11 项 `{名,旗标位,类位号}` 命中 OR 入 def 旗标字 `+0x18c`）→
+//!   `glue::ctrlrt::style::transfer_style_bits`（装配步 `FUN_6f093e40`：
+//!   `+0x18c` 的 `0x200`/`0x400` 条件置/清域B bit9/bit10）→本核
+//!   [`button_state_index`] ⇒ **域B bit9＝按钮类域的 ControlStyle AUTODOWN**
+//!   （类位 3）；位常量 [`DOMAIN_B_ASSEMBLY_BIT`] 改自
+//!   `glue::ctrlrt::domain_b::ASSEMBLY_BIT9` 单源派生。全链入口
+//!   [`button_state_from_style`]（声明串＋域A/域B 现值 → 外态/内态索引）。
+//!   **语料钉值**（`menu_focus8_e0325` 生效链普查）：ControlStyle 值域恰三种子
+//!   （旗标 `0x1`／`0x41`／`0x51`）、零 AUTODOWN/ATLEASTONE 声明 ⇒ 装配步对
+//!   语料恒清位 ⇒ 按下外态恒 `0x67` Down。
 //!
 //! # 机械/语义转录说明
 //!
@@ -101,6 +114,9 @@
 //! `menu_tabring_e0325` 套件逐屏全表↔语料机械对合；每屏裸名零冲突＝表键
 //! 单源有效面）；[`EDITBOX_TAB_NEXT`] 三行＝本表编辑框出发行视图（R179 表
 //! 保留，套件钉子集对合）。期望值绝不取自本实现输出（套件侧语料即证据源）。
+
+use crate::glue::ctrlrt::style::{parse_control_style, transfer_style_bits};
+use crate::glue::ctrlrt::DomainState;
 
 /// menuflow 屏域「编辑框出发」TabFocusNext 行（语料机械解析钉值；
 /// E1 attribution：SinglePlayerMenu.fdf x11／LocalMultiplayerJoin.fdf x4／
@@ -220,8 +236,11 @@ pub const DOMAIN_A_HILIGHT_BIT: u32 = 1 << 4;
 /// 域B 位0（`0x1cc`）：名沿留（事实㊷ `0x64` 三门之一，只钉门位不钉业务名）。
 pub const DOMAIN_B_LOW_BIT: u32 = 1 << 0;
 /// 域B 位9＝**装配链位**（`0x200`；E-0169 既档；slot66 行为＝置位时按下态
-/// 回落 `0x66`）。
-pub const DOMAIN_B_ASSEMBLY_BIT: u32 = 1 << 9;
+/// 回落 `0x66`）。**位来源**（E-0325 增补十二事实㊿ 定谳）＝FDF `ControlStyle`
+/// 旗标字 `+0x18c` 的 `0x200` 经装配步 `FUN_6f093e40` 置/清——按钮类域名
+/// **AUTODOWN**（名表 `0x6f959b28` 类位 3；同位异名 SHIFTDESELECT@15／
+/// EXCLUSIVE@14 按帧类域分流）；单源＝`glue::ctrlrt::domain_b::ASSEMBLY_BIT9`。
+pub const DOMAIN_B_ASSEMBLY_BIT: u32 = crate::glue::ctrlrt::domain_b::ASSEMBLY_BIT9;
 
 /// `0x64..0x67` 按钮纹理状态名集（E-0325 增补十一事实㊷ 定谳）＝
 /// `{0x64 Hilighted, 0x65 Disabled, 0x66 Up, 0x67 Down}`（表 `0x6f95cbc0`
@@ -451,7 +470,9 @@ pub fn walk_declared_ring(screen: u8, start: &'static str) -> (Vec<&'static str>
 /// 产品按钮纹理态承载＝两态名绑定族 `ControlBackdrop`／`ControlDisabledBackdrop`
 /// （`render::frameui::control_state_backdrop`，按禁用集选态）＋CheckBox 勾选
 /// 高亮子件；**四态索引通道未建**（纹理槽位名沿留）⇒ 登记不接线，接线入口＝
-/// 按钮纹理态族建索引通道后消费本核）。
+/// 按钮纹理态族建索引通道后消费本核。域B bit9 位来源已由
+/// [`button_state_from_style`] 闭合（R196）；四态索引通道仍未建 ⇒ 本核零
+/// 运行期消费方维持。
 pub fn button_state_index(domain_a: u32, domain_b: u32) -> (u8, Option<u8>) {
     let pressed = domain_a & DOMAIN_A_PRESSED_BIT != 0;
     let assembled = domain_b & DOMAIN_B_ASSEMBLY_BIT != 0;
@@ -467,6 +488,33 @@ pub fn button_state_index(domain_a: u32, domain_b: u32) -> (u8, Option<u8>) {
         None
     };
     (outer, inner)
+}
+
+/// ⑥闭环中段（E-0325 增补十二事实㊿）：`ControlStyle` 声明串 → 域B 现值。
+/// 解析向（`parse_control_style`）→装配步（`transfer_style_bits` 对 bit9/bit10
+/// **置或清**，粘滞域取零），其余域B 位原样保留。
+pub fn assemble_domain_b_from_style(control_style: &str, domain_b: u32) -> u32 {
+    let mut state = DomainState {
+        b_cur: domain_b,
+        ..DomainState::default()
+    };
+    transfer_style_bits(parse_control_style(control_style), &mut state);
+    state.b_cur
+}
+
+/// ⑥全链闭环入口（E-0325 增补十二事实㊿）：FDF `ControlStyle` 声明串＋域A/域B
+/// 现值 → 槽66 外态/内态索引（＝[`button_state_index`]）。语料全域零 AUTODOWN
+/// 声明 ⇒ 域B bit9 恒清 ⇒ 按下外态恒 `0x67`；声明含 AUTODOWN 时按下回落
+/// `0x66`。
+pub fn button_state_from_style(
+    domain_a: u32,
+    domain_b: u32,
+    control_style: &str,
+) -> (u8, Option<u8>) {
+    button_state_index(
+        domain_a,
+        assemble_domain_b_from_style(control_style, domain_b),
+    )
 }
 
 /// 自动失焦门纯核（事实㊳ vt+0xf0 基体 `FUN_6f0befd0` 站 `0x6f0beff4` 机械
