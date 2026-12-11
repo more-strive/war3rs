@@ -253,8 +253,9 @@ impl PrMapsPatrol {
             let mut unlinked = false;
             let mut stale_hold = false;
             if tag == TAG_ENTITY {
-                // 0x6f0fa822 eax=[esi+0x38]（实体代数）。
-                let &(egen, erefs) = ents
+                // 0x6f0fa822 eax=[esi+0x38]（实体代数；本站只读代数，引用数
+                // [esi+0x3c] 后置站各自重取）。
+                let &(egen, _) = ents
                     .table
                     .get(&extra)
                     .ok_or(PatrolError::UnknownEntity(extra))?;

@@ -70,9 +70,9 @@ fn menuflow_custom_campaign_ok_enters_screen7_and_cancel_forks() {
         cc.set_scan(Box::new(|_| Ok(Vec::new())));
         cc.load_from_root();
     }
-    let since = m.rt.log.len();
+    let mark = m.batch_mark();
     m.rt.dispatch_case(6, 0, 1);
-    m.pump_batch(Some(6), since);
+    m.pump_batch(Some(6), mark);
     assert_eq!(m.rt.mgr.current, Some(6));
     assert_eq!(
         m.campaign_rt.as_ref().and_then(|c| c.last_error_key),
@@ -123,9 +123,9 @@ fn menuflow_custom_campaign_ok_enters_screen7_and_cancel_forks() {
         let _ = cc.browser.select_row(0, &mut m.rt.prefs);
         cc.on_selection_changed(100);
     }
-    let since2 = m.rt.log.len();
+    let mark2 = m.batch_mark();
     m.rt.dispatch_case(6, 0, 1);
-    m.pump_batch(Some(6), since2);
+    m.pump_batch(Some(6), mark2);
     assert_eq!(m.rt.mgr.current, Some(7));
     assert_eq!(
         m.rt.mgr.custom_campaign_sentinel,

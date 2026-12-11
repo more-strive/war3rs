@@ -80,7 +80,7 @@ pub(super) fn consume_click(
     press: (i32, i32),
     release: (i32, i32),
 ) {
-    let since = m.rt.log.len();
+    let mark = m.batch_mark();
     let Some(cur) = m.rt.mgr.current else {
         return;
     };
@@ -237,7 +237,7 @@ pub(super) fn consume_click(
             );
         }
     }
-    m.pump_batch(Some(cur), since);
+    m.pump_batch(Some(cur), mark);
 }
 
 /// 槽55 已注册控件候选（Fixed 行 Some(event) 准入——`apply_page_mouse_click`

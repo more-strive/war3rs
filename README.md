@@ -40,6 +40,6 @@
 
 现有程序入口为 `game_client`（菜单与地图/世界装配）、`war3_game`（无头帧驱动）及 `menu_preview`（主菜单预览，需 `render` + `fontraster`）。这些入口仍处开发与验证阶段。
 
-`package` 在 P4 成品验收前明确拒绝出包；`package-milestone` 仅生成 `dist/game-client/` 下的跨相位客户端（`game_client.exe`，特性 `render fontraster win32`，菜单相位→装载→世界入口）与自述清单，范围为“跨相位客户端·非成品”（2026-12-11 由主菜单预览 `menu_preview` 改挂；`menu_preview.exe` 仍可直接 `cargo build` 取用），首次生成后需再次运行核对产物哈希。客户端缺省窗口模式运行（鼠标操作已接线页面），`--headless --frames <n>` 可无头短跑冒烟。
+`package` 在 P4 成品验收前明确拒绝出包；`package-milestone` 仅生成 `dist/game-client/` 下的跨相位客户端（`game_client.exe`，特性 `render fontraster win32`，菜单相位→装载→世界入口）与自述清单，范围为“跨相位客户端·非成品”（2026-12-11 由主菜单预览 `menu_preview` 改挂；`menu_preview.exe` 仍可直接 `cargo build` 取用），首次生成后需再次运行核对产物哈希。客户端缺省窗口模式运行且常开——无帧数/时长预算，直到手动关闭（2026-12-11 用户令；`--frames`/`--ms` 缺省即无限制，`0` 同义）；`--headless` 须配 `--frames <n>`/`--ms <n>` 或输入脚本 `close` 才会终止，可无头短跑冒烟。
 
 成品与预览包均不分发原版二进制或资产；运行依赖符合基准身份的原版安装资源。开发语料位于本机 `testdata/`，不入库、不随包分发，身份与资源覆盖规则见 [证据索引](docs/EVIDENCE.md)和 [立项资产策略](docs/PROJECT.md)。

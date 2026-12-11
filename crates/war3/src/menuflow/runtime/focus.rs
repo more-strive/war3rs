@@ -190,7 +190,7 @@ impl MenuRuntime {
         let Some(cur) = self.rt.mgr.current else {
             return;
         };
-        let since = self.rt.log.len();
+        let mark = self.batch_mark();
         match face {
             KeyFace::Tab => {
                 // FDF 域 Tab 环臂先行（MENU-FOCUS5-W R184 环模型升级＝增补十事实
@@ -227,7 +227,7 @@ impl MenuRuntime {
                     }
                 } else if cur == 11 {
                     self.rt.dispatch_case(11, 1, 0);
-                    self.pump_batch(Some(cur), since);
+                    self.pump_batch(Some(cur), mark);
                     return;
                 }
                 // MainMenu 槽21 分流输入 None（realm 态/栈尾值=宿主态，E-0121③
@@ -242,7 +242,7 @@ impl MenuRuntime {
                 println!("UNROUTED-KEY face=unrouted screen={cur} (E-0102 口径：不在库键不造)");
             }
         }
-        self.pump_batch(Some(cur), since);
+        self.pump_batch(Some(cur), mark);
     }
 
     /// 激活批后置：扩屏 case 路由（E-0123/E-0125/E-0126 退场语义消费——

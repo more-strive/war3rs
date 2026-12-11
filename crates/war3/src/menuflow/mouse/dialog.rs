@@ -153,7 +153,7 @@ pub(crate) fn popup_key_close(m: &mut MenuRuntime, engine_key: u32) -> bool {
 /// 透传 `[+0x180]`/`[+0x184]`/通用 0——键路见 `runtime::feed_face` 弹窗分支）。
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn close_war3_dialog(m: &mut MenuRuntime, payload: u32, flag: u32) {
-    let since = m.rt.log.len();
+    let mark = m.batch_mark();
     let (replay, callback) = m.rt.mgr.close_war3_dialog(payload, flag);
     match (replay, callback) {
         (Some(ev), Some(screen)) => {
@@ -170,14 +170,14 @@ pub(crate) fn close_war3_dialog(m: &mut MenuRuntime, payload: u32, flag: u32) {
             );
             // 回投内产生的延迟写边沿走批尾泵（consume_click 同形；batch 屏=
             // callback 屏，pump 内部以回投后 current 为准）。
-            m.pump_batch(Some(screen), since);
+            m.pump_batch(Some(screen), mark);
         }
         (replay, callback) => {
             let kind = replay.as_ref().map_or(0, |e| e.kind);
             println!(
                 "DIALOG-CLOSED kind={kind} payload={payload:#x} replayed=false callback={callback:?} (无 callback 或 flag=0——零业务事件，如实)"
             );
-            let _ = since;
+            let _ = mark;
         }
     }
     m.refresh();

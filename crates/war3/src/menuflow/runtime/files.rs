@@ -184,9 +184,9 @@ impl MenuRuntime {
             .file_list_for_screen(screen)
             .map(|ml| ml.ok_case)
             .unwrap_or(0);
-        let since = self.rt.log.len();
+        let mark = self.batch_mark();
         self.rt.dispatch_case(screen, ok_case, 8);
-        self.pump_batch(Some(screen), since);
+        self.pump_batch(Some(screen), mark);
         self.refresh();
     }
 }

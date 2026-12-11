@@ -29,8 +29,11 @@ Options:
   --headless         headless mode: fixed-frame run, no window/surface
                      (menu phase: scripted key feed only, no GPU);
                      map phase present = one offscreen WARP render at the end
-  --frames <n>       frame budget (default 120; 0 = unlimited)
-  --ms <n>           run-time budget in milliseconds (default 10000;
+  --frames <n>       frame budget (default unlimited — plain launch stays
+                     open until closed, 2026-12-11; 0 = unlimited).
+                     Headless runs must pass --frames/--ms or an
+                     input-script close token, else they never terminate
+  --ms <n>           run-time budget in milliseconds (default unlimited;
                      0 = unlimited)
   --slots <n>        world slot count (default 0 = session player count;
                      table length unproven = caller-supplied, E-0231 fact F)
@@ -116,8 +119,11 @@ impl Default for Args {
             map: None,
             datadir: None,
             headless: false,
-            max_frames: Some(120),
-            max_ms: Some(10_000),
+            // 普通启动常开：缺省无帧数/时长预算（用户令 2026-12-11「跑就是
+            // 一直开着」；与 menu_preview 交互入口同口径）。headless 自动跑
+            // 必须显式给 --frames/--ms 或脚本 close 终止（见 USAGE）。
+            max_frames: None,
+            max_ms: None,
             slots: 0,
             local_slot: 1,
             rate_tier: 0,
@@ -378,6 +384,21 @@ mod tests {
         // `--map` 缺席=菜单相位（合法，2026-11-16 菜单相位）；不再 usage 错。
         let a = parse_args_from(vec!["--headless".to_string()]).expect("菜单相位缺省参数");
         assert!(a.map.is_none() && a.headless);
+        // 普通启动常开：空参数=无帧数/时长预算（用户令 2026-12-11）；
+        // 显式 `--frames 0`/`--ms 0` 同义无限制。
+        let a = parse_args_from(vec![]).expect("普通启动空参数");
+        assert!(a.map.is_none() && !a.headless);
+        assert_eq!(a.max_frames, None);
+        assert_eq!(a.max_ms, None);
+        let a = parse_args_from(vec![
+            "--frames".to_string(),
+            "0".to_string(),
+            "--ms".to_string(),
+            "0".to_string(),
+        ])
+        .expect("显式无限制");
+        assert_eq!(a.max_frames, None);
+        assert_eq!(a.max_ms, None);
         let a = parse_args_from(vec![
             "--map".to_string(),
             "m.w3m".to_string(),
