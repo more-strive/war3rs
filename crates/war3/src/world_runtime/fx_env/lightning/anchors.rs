@@ -521,7 +521,8 @@ pub const CB_FASTPATH_STATIONS: [CbFastPathStation; 10] = [
     CbFastPathStation {
         station: 0x6f66_edc4,
         bytes: "a1d481bb6f",
-        role: "装本地向量 [0x6fbb81d4]（三全局捏合之一；静态 None＝未初始化尾部）",
+        role:
+            "装本地向量 [0x6fbb81d4]（三全局捏合之一；初值 0.0f＝PE 零填充·全 .text 只读〔E13aq〕）",
     },
     CbFastPathStation {
         station: 0x6f66_eddb,

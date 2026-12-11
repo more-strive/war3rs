@@ -17,8 +17,10 @@ pub const ST_CB_TQ_XOR_SIGN: u32 = 0x6f66_ed2c;
 /// 时间基体朝向/帧选择链两 callee（业务名＝EV7 §H4 沿留，登记不越证）。
 pub const FN_CB_TIMEBASE_CALL_A: u32 = 0x6f61_be20;
 pub const FN_CB_TIMEBASE_CALL_B: u32 = 0x6f46_f440;
-/// 快路三全局捏合址（EV7 §3.7：`.data` 未初始化尾部＝**静态 None**；全 .text 零条
-/// 直接写指令＝初值只可能来自装载器/bootstrap 或 .data 初值映射＝运行期沿留）。
+/// 快路三全局捏合址（EV7 §3.7 发现面＋**E13aq/EV8 §9 收窄定谳**：`.data` 虚拟大小
+/// 0xa163c > 原始 0x5f000、原始数据止于 VA 0x6fbb8000，两址落其后＝PE 节语义装载
+/// 零填充⇒**静态初值＝0x00000000（float 0.0f），非运行期未知量**；全 .text 只读
+/// 三通道〔Ghidra xrefs 写 0＋字节级直接写/RMW 指令型 0＋寄存器回写 0〕）。
 pub const ADDR_CB_FASTPATH_G1: u32 = 0x6fbb_81d4;
 pub const ADDR_CB_FASTPATH_G2: u32 = 0x6fbb_81d8;
 /// 第一变换体 `FUN_6f8826f0`（分支站 `cmp [ebp+0xc],0`；第 3 栈参==0 时）：
@@ -63,15 +65,16 @@ pub const FN_CB_ATTACH_DEFAULT_BODY: u32 = 0x6f03_b720;
 pub const ST_CB_AP_ZERO: u32 = 0x6f03_b728;
 pub const ST_CB_AP_CALL: u32 = 0x6f03_b73c;
 
-/// **E13af 运行期未证边界四点（UNPROVEN 显式声明，不越证）**（EV7 §3.7）：
-/// ① [`ADDR_CB_FASTPATH_G1`]/[`ADDR_CB_FASTPATH_G2`] 静态初值不可读（`.data` 虚拟
-/// 大小 0xa163c > 原始 0x5f000，两址落未初始化尾部）；② 全 .text 对两全局**零条直接
-/// 写指令**；③ [`FN_UNIT_POSITION_PROVIDER`] `lea eax,[ecx+0x164]` 返回成员地址，
-/// 运行期取值未证；④ 三变换体（[`FN_CB_XFORM1_BODY`]/[`FN_CB_XFORM2_BODY`]/
-/// [`FN_CB_ATTACH_BODY`]）的数值正确性仅静态转录，运行期行为未证。
+/// **E13af 运行期未证边界四点（UNPROVEN 显式声明，不越证）**（EV7 §3.7 发现面＋
+/// **E13aq/EV8 §9 对 ①②收窄定谳**）：① [`ADDR_CB_FASTPATH_G1`]/[`ADDR_CB_FASTPATH_G2`]
+/// **装载初值＝0.0f**（PE 零填充，静态可证——原「静态初值不可读」读法收窄）；
+/// ② 全 .text **只读三通道定谳**（原「零条直接写」单通道升级为三通道闭）；③
+/// [`FN_UNIT_POSITION_PROVIDER`] `lea eax,[ecx+0x164]` 返回成员地址，运行期取值
+/// 未证；④ 三变换体（[`FN_CB_XFORM1_BODY`]/[`FN_CB_XFORM2_BODY`]/[`FN_CB_ATTACH_BODY`]）
+/// 的数值正确性仅静态转录，运行期行为未证。
 pub const CB_FASTPATH_UNPROVEN_NOTES: [&str; 4] = [
-    "[0x6fbb81d4]/[0x6fbb81d8] 静态初值不可读（.data 未初始化尾部＝运行期装载/零初始化值）",
-    "全 .text 对两全局零条直接写指令（初值只可能来自装载器/bootstrap 或 .data 初值映射）",
+    "[0x6fbb81d4]/[0x6fbb81d8] 装载初值＝0.0f（.data 原始数据止于 VA 0x6fbb8000，两址落零填充域＝PE 节语义静态可证，E13aq/EV8 §9 收窄）",
+    "全 .text 只读三通道定谳（Ghidra xrefs 写 0＝3653/442 站＋字节级直接写/RMW 指令型 0＋寄存器回写 0；写判定按操作数位置法，capstone5 fstp/movq 目的操作数误报只读勘正）；取址传参后被调方是否回写＝沿留",
     "FUN_6f668da0（槽46 位置提供者）lea eax,[ecx+0x164] 返回成员地址，运行期取值未证",
     "四元数/矩阵三体（6f8826f0/6f4df530/6f669be0）数值正确性仅静态转录，运行期行为未证",
 ];

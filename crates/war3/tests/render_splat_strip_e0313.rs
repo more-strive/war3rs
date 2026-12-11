@@ -128,14 +128,16 @@ use war3::render::lightning_strip::{
 };
 // EV7（E13ag/E13ah/E13ai）消费锚
 use war3::render::lightning_strip::{
-    ADDR_GL_SLOT13_ENTRY, ADDR_GL_VT_SLOT3_ENTRY, CM_DRAIN_EXTRA_SLOT_TARGET,
+    ADDR_GL_SLOT13_ENTRY, ADDR_GL_VT_SLOT3_ENTRY, CM_DRAIN_EXTRA_SLOT_TARGET, FAMILY_S7_TYPE_ID,
     FAMILY_VT_SHARED_SLOTS, FAMILY_VT_SLOT38_SHARED_PRED, FAMILY_VT_TABLE_ROWS,
     FAMILY_VT_TAIL_FIRST_DWORD, FAMILY_VT_VARYING_SLOT_OFFSETS, FN_BASE_VT_SLOT3_BODY,
-    FN_D3D_VT_SLOT3_BODY, GL_SLOT3_BODY_BEGIN, GL_SLOT3_BODY_END, GL_VT_SLOT3_TARGET,
-    STRIP_TAIL_INSN_COUNT, STRIP_TAIL_LEN_BYTES, ST_D3D_SLOT3_HWND_WRITE, ST_GL_SLOT3_BASE_CALL,
-    ST_GL_SLOT3_FAILPATH_RET, ST_GL_SLOT3_RET, ST_TAIL_EXIT_LOAD_60, ST_TAIL_HALF_CONST_LOAD,
-    ST_TAIL_LOOP_GATE, ST_TAIL_MINUS_MOV, ST_TAIL_MINUS_MOVQ, ST_TAIL_PLUS_MOV, ST_TAIL_PLUS_MOVQ,
+    FN_D3D_VT_SLOT3_BODY, GL_SLOT3_BODY_BEGIN, GL_SLOT3_BODY_END, GL_SLOT3_BODY_LEN,
+    GL_VT_SLOT3_TARGET, STRIP_TAIL_INSN_COUNT, STRIP_TAIL_LEN_BYTES, ST_D3D_SLOT3_HWND_WRITE,
+    ST_GL_SLOT3_BASE_CALL, ST_GL_SLOT3_FAILPATH_RET, ST_GL_SLOT3_RET, ST_TAIL_EXIT_LOAD_60,
+    ST_TAIL_HALF_CONST_LOAD, ST_TAIL_LOOP_GATE, ST_TAIL_MINUS_MOV, ST_TAIL_MINUS_MOVQ,
+    ST_TAIL_PLUS_MOV, ST_TAIL_PLUS_MOVQ,
 };
+// EV8（E13an/E13ao/E13ap/E13aq）消费锚
 use war3::world_runtime::fx_env::lightning::{
     LightningDataRow, LightningManager, ADDR_CLIGHTNING_ROW_TABLE, ADDR_DOUBLE_CORRECTION_TABLE,
     ADDR_F32_2_0, ADDR_MIX_CONST_BUF_025, ADDR_MIX_CONST_REC_075, ADDR_NOISE_CONTAINER,
@@ -150,6 +152,9 @@ use war3::world_runtime::fx_env::lightning::{
     ST_SHELL_WIDTH_LOAD, ST_STRIP_COLOR_ALPHA_BYTE, ST_STRIP_COLOR_FULL, ST_WIDTH_LOAD_CREATE,
     ST_WIDTH_WRITE_CREATE, ST_WIDTH_WRITE_DEAD_BODY, WIDTH_READ_STATIONS,
     WIDTH_SETTER_FAMILY_WIRING,
+};
+use war3::world_runtime::fx_env::lightning::{
+    FAMILY_LIFECYCLE_NOTES, FAMILY_MIRROR_NOTES, FAMILY_OBJECT_DOMAIN_NOTES,
 };
 // EV6（E13y/E13z/E13ac）消费锚
 use war3::world_runtime::fx_env::lightning::{
@@ -255,6 +260,7 @@ const SUM_Q: &str = "evidence/summaries/e0313q-splatstrip-ev4-static.txt";
 const SUM_R: &str = "evidence/summaries/e0313r-splatstrip-ev5-static.txt";
 const SUM_S: &str = "evidence/summaries/e0313s-splatstrip-ev6-static.txt";
 const SUM_T: &str = "evidence/summaries/e0313t-splatstrip-ev7-static.txt";
+const SUM_U: &str = "evidence/summaries/e0313u-splatstrip-ev8-static.txt";
 const DOC_E0313: &str = "docs/evidence/e0313.md";
 
 // ── §0 摘要身份与检查计数 ──
@@ -1341,20 +1347,22 @@ fn absent_faces_declared() {
         "回调属主类其余面（FUN_6f6b2b50 八表共享前驱体／FUN_6f76f5a0 安装体真身／",
         "FUN_6f66edb0 快路后半段变换链（FUN_6f8826f0/FUN_6f4df530/FUN_6f669be0 逐体）＝EV6 §G4 沿留",
         "八族父类 vtable 其余槽（CMissile 族 52 槽域＝E-0250 行715）＝EV6 §G5 对象域沿留",
+        // EV8 §H1/H5 清账（E13ak–E13ao 落码销案＝129 体逐体＋表尾真身全转录）
+        "八族主表 18 差异槽槽体内部＋表尾异质数据完整解读＝EV7 §H1/H5 沿留",
     ] {
         assert!(
             ABSENT_FACES.iter().all(|f| !f.contains(resolved)),
             "已定谳面「{resolved}」仍在缺席声明中"
         );
     }
-    // EV7 §H 沿留余额关键 token 在产品声明中逐项可查
+    // EV8 §I 沿留余额关键 token 在产品声明中逐项可查
     let keys = [
         "vt 其余槽目标体内部",
         "帧统计/帧调度/索引 getter",
         "条带体尾段",
         "槽6 接收方类名",
         "运行期未证四点",
-        "18 差异槽槽体内部",
+        "业务名",
         "驱动宿主运行期接线",
     ];
     for k in keys {
@@ -4828,7 +4836,7 @@ fn callback_transform_chain_e13af() {
     // 时间基 callee 两件（朝向/帧选择＝业务名沿留登记）
     assert_eq!(FN_CB_TIMEBASE_CALL_A, 0x6f61_be20, "朝向/帧选择 A");
     assert_eq!(FN_CB_TIMEBASE_CALL_B, 0x6f46_f440, "朝向/帧选择 B");
-    // 三全局捏合址（静态 None＝未初始化尾部）
+    // 三全局捏合址（E13aq 收窄定谳＝初值 0.0f·全 .text 只读三通道）
     assert_eq!(ADDR_CB_FASTPATH_G1, 0x6fbb_81d4);
     assert_eq!(ADDR_CB_FASTPATH_G2, 0x6fbb_81d8);
     let g1 = line_with(&s, "[0x6fbb81d4] static read = None");
@@ -4904,19 +4912,20 @@ fn callback_transform_chain_e13af() {
         "附着点默认体＝FN_CB_ENDPOINT_HELPER_B 同体"
     );
     assert_eq!(ST_CB_AP_ZERO, 0x6f03_b728, "默认体清零站");
-    // UNPROVEN 四点（产品声明与摘要 §3.7 逐条；摘要 ① 句折行＝独立 token 断言）
+    // UNPROVEN 四点（产品声明与摘要 §3.7 逐条；①②已由 E13aq/EV8 §9 收窄——摘要句为
+    // EV7 历史钉不变，产品声明按收窄后口径断言）
     assert_eq!(CB_FASTPATH_UNPROVEN_NOTES.len(), 4, "UNPROVEN 四点");
     assert!(
         s.contains("[0x6fbb81d4]/[0x6fbb81d8] 静态初值不可读"),
-        "UNPROVEN①摘要句（前段）"
+        "UNPROVEN①摘要句（前段，EV7 历史钉）"
     );
     assert!(
         s.contains("运行期装载/零初始化值") && s.contains("静态读零值不可证"),
-        "UNPROVEN①摘要句（后段）"
+        "UNPROVEN①摘要句（后段，EV7 历史钉）"
     );
     for (i, key) in [
-        "静态初值不可读",
-        "零条直接写指令",
+        "装载初值＝0.0f",
+        "只读三通道定谳",
         "运行期取值未证",
         "数值正确性仅静态转录",
     ]
@@ -4925,7 +4934,7 @@ fn callback_transform_chain_e13af() {
     {
         assert!(
             CB_FASTPATH_UNPROVEN_NOTES[i].contains(key),
-            "UNPROVEN[{i}] 缺「{key}」"
+            "UNPROVEN[{i}] 缺「{key}」（E13aq 收窄后口径）"
         );
     }
     // 产品常量与摘要落点对合（xform/bind/attach 体入口）
@@ -5159,7 +5168,10 @@ fn family_vt_table_bounds_e13ag() {
     let rope_bytes = 0x706f_5243u32.to_le_bytes();
     assert_eq!(&rope_bytes, b"CRop", "CRopeBase 表尾='CRop…'");
     // 52 槽勘正句（详情档 §D；摘要 §4.1 无此句＝以详情档为准）
-    assert!(s.contains("⇒ 八族主表实测**42 槽**（+0x00..+0xA4）"), "42 槽实测界句");
+    assert!(
+        s.contains("⇒ 八族主表实测**42 槽**（+0x00..+0xA4）"),
+        "42 槽实测界句"
+    );
     assert!(
         s.contains(
             "表尾紧随的 dword 因族而异：辅表 COL 头／ASCII 字符串数据（CAbility…）／或多出的一槽"
@@ -5222,14 +5234,16 @@ fn gl_slot3_body_attribution_e13ah() {
         "slot3 引用行: {refs}"
     );
     assert!(s.contains("**两者互不相邻**"), "非相邻句");
-    // 体界端点差机械推导（377B 记法疑点＝不断言为长度钉；任务记录登记）
+    // 体界端点差机械推导（E13ar/EV8 §10.4 记法裁定勘正＝273B：EV7「377B」探针手写
+    // 销案＋「端点差 272B」含端 range.end 误当开区间差 1，同 slot13「157B」先例）
     assert_eq!(GL_SLOT3_BODY_BEGIN, 0x6f0e_74e0);
-    assert_eq!(GL_SLOT3_BODY_END, 0x6f0e_75f0);
+    assert_eq!(GL_SLOT3_BODY_END, 0x6f0e_75f1);
     assert_eq!(
         GL_SLOT3_BODY_END - GL_SLOT3_BODY_BEGIN,
-        0x110,
-        "端点差 0x110（272B）"
+        0x111,
+        "端点差 0x111（273B＝E13ar 勘正落码）"
     );
+    assert_eq!(GL_SLOT3_BODY_LEN, 273, "GL slot3 体长常量＝273B");
     // 逐站 pin＝摘要 §5.3
     for (pin, bytes) in [
         ("f5.next_prolog: 0x6f0e74e0 ", "[558bec53]"),
@@ -5427,4 +5441,739 @@ fn strip_tail_length_correction_e13ai() {
         "详情档 245 反证句"
     );
     assert!(doc.contains("**校正＝以端点为界，407B**"), "详情档校正句");
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// EV8 消费节（SPLAT-STRIP-W9，2026-12-11，世界渲染 w44 第 73 轮＝E13ak–E13ar）
+// 权威面＝docs/evidence/e0313.md 增补（SPLAT-STRIP-EV8）§A–§J；验收向量＝
+// evidence/summaries/e0313u-splatstrip-ev8-static.txt（255/255，双跑同哈希）。
+// 钉值机械引用摘要/详情档原文；消费窗零 REA job。
+// ════════════════════════════════════════════════════════════════════════
+
+// ── EV8 §0 摘要身份与检查计数 ──
+
+#[test]
+fn ev8_summary_identity_and_pass_counts() {
+    let u = load_summary_lf(SUM_U);
+    assert_eq!(
+        summary_sha256_lf(SUM_U),
+        "61baba953a3bb5f7ce184c0eeecc6137553cc1c6b9ead97cc958f7a7280952e8",
+        "e0313u 摘要 sha256（LF 归一）＝登记双跑同哈希"
+    );
+    assert!(u.contains("PASS 255/255"), "e0313u 检查计数");
+    // EV8 摘要身份为「sha256 行＋expected 对照行」双行式（同 EV6/EV7 同构）
+    let u_id = line_with(&u, "Game.dll sha256 = e04d");
+    assert_eq!(
+        u_id.trim(),
+        "Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a",
+        "e0313u 目标身份 sha256 行: {u_id}"
+    );
+    let u_exp = line_with(&u, "expected        = e04d");
+    assert!(u_exp.ends_with("OK"), "e0313u expected 对照行: {u_exp}");
+    // §1 对账定谳锚＝EV7 七节已清账＋「377B」三处＝本窗 §10 裁定对象
+    assert!(
+        u.contains("EV7 摘要内「377B」字面量出现 3 处"),
+        "§1 377B 裁定对象句"
+    );
+}
+
+// ── E13ak 表界完整解读（§2：COL 锚定／IG 表／表尾真身／WSIM 槽号换算） ──
+
+#[test]
+fn ev8_e13ak_family_table_bounds_and_tail_truth() {
+    let u = load_summary_lf(SUM_U);
+    // 八族逐行：主表/COL/槽数行在档；产品行 base/slots/last_off/col 全等
+    let exp = [
+        (
+            "CEffectChainLightning",
+            0x6f9c_91c8u32,
+            42u32,
+            0xa4u32,
+            0x6fa9_80b4u32,
+        ),
+        ("CMissileSpiritLink", 0x6f9e_338c, 42, 0xa4, 0x6faa_04e4),
+        ("CMissileDrain", 0x6fa2_0328, 43, 0xa8, 0x6fab_4d50),
+        (
+            "CMissileForkedLightning",
+            0x6fa3_0e58,
+            42,
+            0xa4,
+            0x6fab_a108,
+        ),
+        (
+            "CMissileLightningAttack",
+            0x6fa3_c034,
+            42,
+            0xa4,
+            0x6fab_da24,
+        ),
+        ("CMissileManaBurn", 0x6fa3_f0d0, 42, 0xa4, 0x6fab_e844),
+        ("CMissileManaFlare", 0x6fa3_f1b8, 42, 0xa4, 0x6fab_e948),
+        ("CRopeBase", 0x6fa5_09ac, 42, 0xa4, 0x6fac_a490),
+    ];
+    assert_eq!(FAMILY_VT_TABLE_ROWS.len(), 8);
+    for (i, (fam, base, slots, last_off, col)) in exp.iter().enumerate() {
+        let row = &FAMILY_VT_TABLE_ROWS[i];
+        assert_eq!(row.family, *fam, "family 行 {i}");
+        assert_eq!(
+            (row.base, row.slots, row.last_off, row.col),
+            (*base, *slots, *last_off, *col),
+            "{fam} 行四钉"
+        );
+        // 槽数机械推导＝(末槽偏移÷4)+1
+        assert_eq!((row.last_off / 4) + 1, row.slots, "{fam} 槽数推导");
+        let l = line_with(
+            &u,
+            &format!("{fam}: COL={col:#x} 主表={base:#x} 槽数={slots}"),
+        );
+        assert!(l.contains("（+0x00"), "{fam} §2.2 行: {l}");
+        // E13ak IG 表句：表头 IG 表＝主表基址−0x10，逐族断言（机械推导）
+        let ig = base - 0x10;
+        let igl = line_with(&u, &format!("表头 IG 表 {ig:#x}〔"));
+        assert!(
+            igl.contains(&format!("InstanceGenerator@V{fam}")),
+            "{fam} 表头 IG 表行: {igl}"
+        );
+        // E13ak 表尾真身：尾 dword 读址＝base+slots×4（42→+0xa8／Drain 43→+0xac）
+        let tail = FAMILY_VT_TAIL_FIRST_DWORD
+            .iter()
+            .find(|t| t.family == *fam)
+            .unwrap_or_else(|| panic!("tail 行缺 {fam}"));
+        assert_eq!(tail.addr, base + slots * 4, "{fam} 表尾读址推导");
+    }
+    // 表尾真身句（§2.3）：不是辅表，是 .rdata 相邻排布＝字符串块→邻类 IG 表→邻类主表
+    assert!(
+        u.contains("⇒ 表尾不是「辅表」，是 .rdata 的相邻排布：〔可选 C 字符串字面量块〕→〔下一类的 InstanceGenerator 三槽表〕"),
+        "表尾真身句"
+    );
+    assert!(
+        u.contains("其中 \"C<族名>\" 串正是该族 slot22 类型名 getter 的返回字面量（§5.5）"),
+        "串块↔slot22 对合句"
+    );
+    // WSIM 槽号 −4 换算句（八行机械核对）
+    let wsim = line_with(&u, "跨档槽号换算注记");
+    assert!(
+        wsim.contains("e0231-wsimsub-ev-static 普查行以 InstanceGenerator 三槽表基址记 vft"),
+        "WSIM 换算句前段: {wsim}"
+    );
+    assert!(
+        u.contains("实读落在本档主表 +0x34/+0x38/+0x3c＝slot13/14/15（槽号偏 +4）"),
+        "WSIM 换算句后段"
+    );
+    // ManaBurn 表尾 IG 表与 ManaFlare 表头 IG 表同址互证（§8.1：实 15 张）
+    let mb_tail_ig = line_with(&u, "表尾IG CMissileManaFlare");
+    let mf_head_ig = line_with(&u, "表头 IG 表 0x6fa3f1a8〔");
+    assert!(
+        mb_tail_ig.contains("0x6fa3f1a8") && mf_head_ig.contains("0x6fa3f1a8"),
+        "同址互证 ManaBurn尾={mb_tail_ig} / ManaFlare头={mf_head_ig}"
+    );
+}
+
+// ── E13al CRope 基表 41 槽＋覆写矩阵分解 129=122+7（§3） ──
+
+#[test]
+fn ev8_e13al_rope_base_and_matrix_decomposition() {
+    let u = load_summary_lf(SUM_U);
+    // 基表句
+    let base_l = line_with(
+        &u,
+        "CRope vftable 0x6f9b618c（COL 0x6fa92608）＝.?AVCRope@@，41 槽（+0x00..+0xa0）",
+    );
+    assert!(base_l.contains(".?AVCRope@@"), "CRope 基表行: {base_l}");
+    assert!(
+        u.contains("⇒ 八族各 42 槽＝CRope 41 槽＋新增 slot41（+0xa4）；CMissileDrain 另多 slot42（+0xa8）。"),
+        "基表推导句"
+    );
+    // 覆写矩阵分解句：129＝122 族覆写体＋7 CRope 基值体；多族共用覆写体组 0；族格 123
+    let decomp = line_with(&u, "多族共用同一覆写体的组 0 个");
+    assert!(
+        decomp.contains("＝122 个族覆写体（每体恰属一族）"),
+        "分解句前段: {decomp}"
+    );
+    assert!(
+        u.contains("＋7 个 CRope 基值体；连同 Drain 新增 s42，八族覆写/新增族格共 123"),
+        "分解句后段（123 族格）"
+    );
+    assert!(
+        u.contains("⇒ 差异槽内「继承 CRope 基值」的族格 22 个"),
+        "继承族格 22 句"
+    );
+    // 24 共享槽全部＝CRope 基值（纯继承）＝共享体地址 24 个
+    assert_eq!(FAMILY_VT_SHARED_SLOTS.len(), 24, "共享槽 24");
+    assert_eq!(FAMILY_VT_VARYING_SLOT_OFFSETS.len(), 18, "差异槽 18");
+    assert!(
+        u.contains("⇒ 全八族同值的槽 24 个（EV7「24 共享槽」），其中 = CRope 基值者 24 槽；共享体地址 24 个"),
+        "共享槽全基值句"
+    );
+    // 逐族继承/覆写计数行（8 行）＋算术和＝槽数闭包
+    let counts = [
+        ("CEffectChainLightning", 25, 17, 42),
+        ("CMissileSpiritLink", 31, 11, 42),
+        ("CMissileDrain", 25, 18, 43),
+        ("CMissileForkedLightning", 30, 12, 42),
+        ("CMissileLightningAttack", 26, 16, 42),
+        ("CMissileManaBurn", 26, 16, 42),
+        ("CMissileManaFlare", 26, 16, 42),
+        ("CRopeBase", 25, 17, 42),
+    ];
+    for (fam, inh, ovr, slots) in counts {
+        let l = line_with(
+            &u,
+            &format!("{fam}: 继承 CRope 基值 {inh} 槽／覆写或新增 {ovr} 槽"),
+        );
+        assert!(!l.is_empty(), "{fam} 计数行");
+        assert_eq!(inh + ovr, slots, "{fam} 继承+覆写＝槽数闭包");
+    }
+    // 7 个 CRope 基值体落点抽查（s10 SpiritLink/ForkedLightning 同址继承；s35 七族；s36 六族）
+    let s10 = line_with(&u, "s10 +0x28 基值=0x6f49ee90");
+    assert!(
+        s10.contains("CRope基值:SpiritLink/ForkedLightning"),
+        "s10 继承对: {s10}"
+    );
+    let s35 = line_with(&u, "s35 +0x8c 基值=0x6f4bf080");
+    assert!(s35.contains("CRope基值:SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase"), "s35 七族继承: {s35}");
+    let s36 = line_with(&u, "s36 +0x90 基值=0x6f4af620");
+    assert!(
+        s36.contains("CRope基值:E·ChainLightning/SpiritLink/ForkedLightning/LightningAttack/ManaBurn/ManaFlare；0x6f5bc700:Drain；0x6f6b3630:CRopeBase"),
+        "s36 六族继承: {s36}"
+    );
+}
+
+// ── E13am 42 槽语义总表常量面＋s7 4CC 表＋s34/s36 句（§4–§5；登记面不接线） ──
+
+#[test]
+fn ev8_e13am_s7_type_id_and_constants() {
+    let u = load_summary_lf(SUM_U);
+    let doc = load_summary_lf(DOC_E0313);
+    // s7 类型 ID 表：产品 9 行↔摘要 §5.1 逐行（body/imm 双钉）
+    assert_eq!(FAMILY_S7_TYPE_ID.len(), 9, "s7 表 9 行（八族＋CRope 基类）");
+    for row in &FAMILY_S7_TYPE_ID {
+        let l = line_with(&u, &format!("{:#x} imm={:#x}", row.body, row.imm));
+        assert!(
+            l.contains("LE「"),
+            "s7 行 {} body={:#x}: {l}",
+            row.family,
+            row.body
+        );
+    }
+    // 4CC 钉值抽查：ChainLightning 'lcOX'（LE）／CRope 基类 'oR-B'
+    let cl = line_with(&u, "0x6f4bc010 imm=0x584f636c");
+    assert!(
+        cl.contains("LE「lcOX」 BE「XOcl」"),
+        "ChainLightning 4CC: {cl}"
+    );
+    let rope = line_with(&u, "0x6f6b4bc0 imm=0x422d526f");
+    assert!(
+        rope.contains("LE「oR-B」 BE「B-Ro」"),
+        "CRope 基类 4CC: {rope}"
+    );
+    assert!(
+        u.contains("参照：CAgent s7 返 0x2b616761（'aga+'，E-0178 §H2）；CUnit s7 返 'u3w+'（EV7 §G）——同槽同为类型 ID。"),
+        "参照句（同槽同类）"
+    );
+    // s34 记录索引字段偏移句：六族 +0x78／Drain +0xb4／ManaFlare +0xa0；基值恒 −1
+    let drain = line_with(&u, "CMissileDrain              0x6f5ab300 字段=[this+0xb4]");
+    assert!(!drain.is_empty(), "Drain s34 行");
+    let mf = line_with(&u, "CMissileManaFlare          0x6f6073a0 字段=[this+0xa0]");
+    assert!(!mf.is_empty(), "ManaFlare s34 行");
+    let six = line_with(&u, "CEffectChainLightning      0x6f49f060 字段=[this+0x78]");
+    assert!(!six.is_empty(), "+0x78 六族行");
+    let neg = line_with(
+        &u,
+        "CRope（基类）                0x6f49f070 `or eax,-1; ret`（恒返 −1）",
+    );
+    assert!(!neg.is_empty(), "CRope 基值恒 −1 行");
+    assert!(
+        doc.contains("**s34 记录索引字段 getter 偏移因族而异**：六族 +0x78、**Drain +0xb4、ManaFlare +0xa0**"),
+        "详情档 s34 勘正句"
+    );
+    // s36 周期覆写句：0.1f 六族／Drain 0.0f／CRopeBase bit1 二选一
+    assert!(
+        u.contains("DAT_6fb593bc（.data 原始数据内）＝0x3dcccccd＝0.10000000149011612f；DAT_6fbb81d4＝0.0f（§9）"),
+        "s36 常量源句"
+    );
+    let s36d = line_with(
+        &u,
+        "CMissileDrain              0x6f5bc700 18B 常量源=['0x6fbb81d4']",
+    );
+    assert!(!s36d.is_empty(), "Drain s36 0.0f 行");
+    let s36b = line_with(&u, "CRopeBase                  0x6f6b3630 39B 常量源=['0x6fb593bc', '0x6fbb81d4']（[this+0x20] bit1 选 0.1f，否则 0.0f）");
+    assert!(!s36b.is_empty(), "CRopeBase s36 bit1 二选一行");
+    // s35 期望值与 s37 步长机械形
+    assert!(
+        u.contains("期望值 FUN_6f4b8930＝`mov eax,0x414f636c; ret` LE「lcOA」 BE「AOcl」"),
+        "s35 期望值 0x414f636c"
+    );
+    assert!(
+        u.contains("⇒ s35≠0 ? 0xc(12) : 0x19(25)"),
+        "s37 步长 12/25 机械形"
+    );
+    // s10 数值 getter N 谱（业务名未证＝EV8 §I.4 沿留）
+    let s10n = line_with(&u, "CMissileManaFlare          0x6f607320 N=15（覆写）");
+    assert!(!s10n.is_empty(), "s10 ManaFlare N=15 行");
+    assert!(
+        u.contains("CMissileSpiritLink         0x6f49ee90 N=10（继承 CRope）"),
+        "s10 继承行"
+    );
+}
+
+// ── E13an 生命周期闭环（§6：启动→注册→分派→取消→结束） ──
+
+#[test]
+fn ev8_e13an_lifecycle_closure() {
+    let u = load_summary_lf(SUM_U);
+    // 分派 s3：族分派码逐行（3 行抽查）＋基处理形
+    assert!(
+        u.contains("CEffectChainLightning      0x6f4c6220 79B 码=['0xd01d2', '0xd01d3'] 虚调=['0x5c', '0x84'] 族被调=['0x6f4cb6a0']"),
+        "s3 ChainLightning 行"
+    );
+    assert!(
+        u.contains("CMissileDrain              0x6f5d2790 130B 码=['0xd01a4', '0xd01c3', '0xd01d2', '0xd01d3'] 虚调=['0xa8', '0x84', '0x5c'] 族被调=['0x6f5dbf40', '0x6f5d6b10']"),
+        "s3 Drain switch 行"
+    );
+    assert!(
+        u.contains("形：`code==0xd01d2 → this->s33()`；`code==0xd01d3 → X() 后 this->s23()`；其余 → CRope 基处理 FUN_6f6b7830"),
+        "s3 分派形句"
+    );
+    assert!(
+        u.contains(
+            "跳转表 0x6f5d2814（0xd01a4→FUN_6f5dbf40／0xd01c3→s42／0xd01d2→s33／0xd01d3→X＋s23）"
+        ),
+        "Drain 跳转表四路句"
+    );
+    // 基启动 s30 全形＋周期事件 0xd01a3
+    assert!(
+        u.contains("基启动 FUN_6f6b6510 279B：[this+0x20]=0→解析两对象句柄对（FUN_6f037350＋'lga+' 门→obj+0x14/+0x18）"),
+        "基启动句前段"
+    );
+    assert!(
+        u.contains("→this->s36(首参)（周期覆写）→`0.0f < 首参` 则 FUN_6f043700(首参,0xd01a3,this,1,0) 注册周期事件 0xd01a3"),
+        "基启动句后段（0xd01a3 注册）"
+    );
+    // 取消 s13：注销计数＝注册数对偶
+    assert!(
+        u.contains("s13 注销计数＝事件注册数的对偶（SpiritLink／ForkedLightning／LightningAttack 各 1；ChainLightning／CRopeBase／"),
+        "注销计数句前段"
+    );
+    assert!(
+        u.contains("ManaBurn 各 2；Drain 3＋FUN_6f044150"),
+        "注销计数句后段"
+    );
+    // 结束 X 全同构句
+    assert!(
+        u.contains("⇒ X＝结束体：卸装回调（s40）→移除闪电记录（FUN_6f76f000＝取管理器→FUN_6f87a930）→记录索引复位 −1。"),
+        "X 结束体句"
+    );
+    // s42 重订阅体
+    assert!(
+        u.contains("0x6f5b6340 59B：注销→以 [this+0xd0] 为周期注册 0xd01c3（重订阅体）"),
+        "s42 重订阅行"
+    );
+    // 产品注记块：五句生命周期（E13an 落码面）
+    assert_eq!(FAMILY_LIFECYCLE_NOTES.len(), 5, "生命周期五句");
+    for key in [
+        "启动 s41",
+        "基启动 s30＝FUN_6f6b6510 279B",
+        "分派 s3",
+        "取消 s13",
+        "结束 X",
+    ] {
+        assert!(
+            FAMILY_LIFECYCLE_NOTES.iter().any(|n| n.contains(key)),
+            "生命周期注记缺「{key}」"
+        );
+    }
+}
+
+// ── E13al（后半）s39/s40 宿主归属＝16 站 edx 源表闭合（§6.3×EV5 §5.2 对合） ──
+
+#[test]
+fn ev8_e13al_resolver_host_s39_s40_closure() {
+    let u = load_summary_lf(SUM_U);
+    // 宿主归属句（§6.3）
+    line_with(
+        &u,
+        "⇒ EV6「回调目标 16 站 edx 源表 {0x6f6b7310×6／NULL×8／0x6f6246f0／0x6f624870}」的宿主＝八族 ×（s39 族回调体，s40 NULL）；",
+    );
+    assert!(
+        u.contains(
+            "实参协议 (ecx=记录索引, edx=回调体/NULL, 栈=父 this) 与 EV7 §A 安装体三参协议逐字对合"
+        ),
+        "安装体三参协议对合句"
+    );
+    // §6.3 s39 spot 行（族回调体 edx 源）
+    assert!(
+        u.contains("CMissileLightningAttack    s39 0x6f629a90 22B：`[ecx + 0x78]≠−1 → push this；edx=0x6f6246f0；ecx=记录索引；call FUN_6f76f5a0`"),
+        "s39 LightningAttack 专有 edx 行"
+    );
+    assert!(
+        u.contains("CMissileManaFlare          s39 0x6f629ad0 25B：`[ecx + 0xa0]≠−1 → push this；edx=0x6f624870；ecx=记录索引；call FUN_6f76f5a0`"),
+        "s39 ManaFlare 专有 edx 行"
+    );
+    // 产品对合：16 站安装站＝八族 s39（非 NULL 目标 8 行）＋s40（NULL 8 行），
+    // s39 站址与 §6.3 host 行 +0x10 机械推导闭
+    let s39 = [
+        (0x6f4cb_350u32, 0x6f6b_7310u32),
+        (0x6f503_c40, 0x6f6b_7310),
+        (0x6f5d_6ad3, 0x6f6b_7310),
+        (0x6f5d_6af0, 0x6f6b_7310),
+        (0x6f629_aa0, 0x6f624_6f0),
+        (0x6f629_ac0, 0x6f6b_7310),
+        (0x6f629_ae3, 0x6f624_870),
+        (0x6f6b_8470, 0x6f6b_7310),
+    ];
+    let s40 = [
+        0x6f4d_288cu32,
+        0x6f508_e2c,
+        0x6f5d_c22f,
+        0x6f5d_c24c,
+        0x6f62f_51c,
+        0x6f62f_53c,
+        0x6f62f_55f,
+        0x6f6b_9a5c,
+    ];
+    let rows = &STRIP_CALLBACK_TARGET_STATIONS;
+    assert_eq!(rows.len(), 16, "16 站全表");
+    for (st, tgt) in s39 {
+        let r = rows
+            .iter()
+            .find(|r| r.station == st)
+            .unwrap_or_else(|| panic!("s39 站 {st:#x} 缺"));
+        assert_eq!(r.target, tgt, "s39 站 {st:#x} edx 源");
+    }
+    for st in s40 {
+        let r = rows
+            .iter()
+            .find(|r| r.station == st)
+            .unwrap_or_else(|| panic!("s40 站 {st:#x} 缺"));
+        assert_eq!(
+            r.target, STRIP_CALLBACK_TARGET_NULL,
+            "s40 站 {st:#x} edx=NULL"
+        );
+    }
+    // RESOLVER_HOST_TABLE host 行＝§6.3 s39/s40 体址逐行对合（16 行）
+    assert_eq!(RESOLVER_HOST_TABLE.len(), 16, "宿主表 16 行");
+    for host_addr in [
+        0x6f4cb_340u32,
+        0x6f4d_2880,
+        0x6f503_c30,
+        0x6f508_e20,
+        0x6f5d_6ac0,
+        0x6f5d_6ae0,
+        0x6f5d_c220,
+        0x6f5d_c240,
+        0x6f629_a90,
+        0x6f629_ab0,
+        0x6f629_ad0,
+        0x6f62f_510,
+        0x6f62f_530,
+        0x6f62f_550,
+        0x6f6b_8460,
+        0x6f6b_9a50,
+    ] {
+        assert!(
+            RESOLVER_HOST_TABLE.iter().any(|r| r.host == host_addr),
+            "宿主 {host_addr:#x} 在表"
+        );
+    }
+}
+
+// ── E13ao 镜像对与转储（§7：s14/15 布局／s17 组成／s18/19 序列化镜像） ──
+
+#[test]
+fn ev8_e13ao_mirror_pairs_and_dump() {
+    let u = load_summary_lf(SUM_U);
+    // s14/15 spot 行（双子对象／三子对象／专有偏移）
+    assert!(
+        u.contains("CEffectChainLightning      s14 0x6f4cd610 48B 子对象 ['+0x7c', '+0x90'] vt+0x20 ｜ s15 0x6f4c1430 55B 子对象 ['+0x7c', '+0x90'] vt+0x24 → [this+0x78]=−1"),
+        "s14/15 ChainLightning 行"
+    );
+    assert!(
+        u.contains("CMissileDrain              s14 0x6f5d87a0 64B 子对象 ['+0x78', '+0x8c', '+0xa0'] vt+0x20 ｜ s15 0x6f5cede0 74B 子对象 ['+0x78', '+0x8c', '+0xa0'] vt+0x24 → [this+0xb4]=−1"),
+        "s14/15 Drain 三子对象行"
+    );
+    assert!(
+        u.contains("CMissileManaBurn           s14 0x6f62b490 54B 子对象 ['+0x84', '+0x98'] vt+0x20 ｜ s15 0x6f622030 61B 子对象 ['+0x84', '+0x98'] vt+0x24 → [this+0x78]=−1"),
+        "s14/15 ManaBurn 行"
+    );
+    // 布局句（步长 0x14）＋s15 末站复位＝与 X 同站语义
+    assert!(
+        u.contains("⇒ 内嵌子对象布局（s14/15 转发目标，步长 0x14）"),
+        "布局句"
+    );
+    assert!(
+        u.contains("s15 末站把 s34 的记录索引字段（§5.3）复位 −1——与 X 结束体同站语义。"),
+        "s15 末站复位句"
+    );
+    // s17 转储组成（IRRIIFFFII 基序＋族插桩抽查）
+    assert!(
+        u.contains("CRope 基转储 FUN_6f4a3a30 106B：IRRIIFFFII"),
+        "s17 基序行"
+    );
+    assert!(
+        u.contains("CMissileManaBurn           s17 0x6f609c50 67B：BRFII"),
+        "s17 ManaBurn 行"
+    );
+    assert!(
+        u.contains("CMissileManaFlare          s17 0x6f609ca0 82B：BRIIIF"),
+        "s17 ManaFlare 行"
+    );
+    assert!(
+        u.contains("FUN_6f043ff0（RefMini 转储器，本窗 raw f）：FUN_6f1a7bf0(p,\"[RefMini]\")"),
+        "RefMini 转储器行"
+    );
+    // s18/19 序列化镜像：版本门形＋基体继承行＋门字段抽查
+    assert!(
+        u.contains("版本门形：`DAT_6fbe4374＝{版本 6000, −1, 字段指针}`"),
+        "版本门形句"
+    );
+    assert!(
+        u.contains("SpiritLink／ForkedLightning 的 s18/s19＝CRope 基体本身（继承，字段集为 CRope 层 14 域）"),
+        "基体继承行"
+    );
+    let cl18 = line_with(
+        &u,
+        "无条件字段 ['0xa4', '0xa8', '0xac', '0xb0', '0xb4', '0xb8']／门字段 ['0xbc', '0xc0']",
+    );
+    assert!(
+        cl18.contains("s18 0x6f4cf510 352B"),
+        "ChainLightning s18 门字段行: {cl18}"
+    );
+    let mb18 = line_with(
+        &u,
+        "门字段 ['0x7c', '0x80']（写 dword 4／写 4B 1／写 float 1）",
+    );
+    assert!(
+        mb18.contains("s18 0x6f62c580 329B"),
+        "ManaBurn s18 门字段行: {mb18}"
+    );
+    // 产品注记块：四句镜像对（E13ao 落码面）
+    assert_eq!(FAMILY_MIRROR_NOTES.len(), 4, "镜像对四句");
+    for key in [
+        "s14 挂接／s15 卸离镜像",
+        "s17 调试转储组成",
+        "s18 写出／s19 读入存档序列化镜像",
+        "版本门形",
+    ] {
+        assert!(
+            FAMILY_MIRROR_NOTES.iter().any(|n| n.contains(key)),
+            "镜像注记缺「{key}」"
+        );
+    }
+}
+
+// ── E13ap 对象域（§8：IG 三槽语义／构造链／字段初值表） ──
+
+#[test]
+fn ev8_e13ap_object_domain() {
+    let u = load_summary_lf(SUM_U);
+    // IG 三槽语义句＋15 张同址事实
+    assert!(
+        u.contains("s0＝创建实例〔取分配器→按 RTTI 名分配（FUN_6f04d150，CDataAllocator::Allocate"),
+        "IG s0 语义句"
+    );
+    assert!(
+        u.contains("ManaBurn 表尾 IG 表与 ManaFlare 表头 IG 表同址，实 15 张）"),
+        "IG 15 张句"
+    );
+    // 八族构造链：A 形/B 形 spot 行＋ctor 地址表
+    assert!(
+        u.contains("CEffectChainLightning      IG.s0 0x6f4b3260 形A：取值体 0x6f4ba550→分配器静态实例 0x6fbe82fc → FUN_6f04d150 分配 → ctor 0x6f48d740；ctor 内调 CRope 构造 FUN_6f48e4f0×1"),
+        "A 形 ChainLightning 行"
+    );
+    assert!(
+        u.contains("CMissileSpiritLink         IG.s0 0x6f4f40a0 形B：取值体 0x6f4f8f90→分配器静态实例 0x6fbe8f0c → 创建包装体 0x6f4f6f10"),
+        "B 形 SpiritLink 行"
+    );
+    // 分配器静态实例表 8 址全在档
+    for a in [
+        0x6fbe82fcu32,
+        0x6fbe8f0c,
+        0x6fbeab44,
+        0x6fbeb3b8,
+        0x6fbeb9f0,
+        0x6fbebb74,
+        0x6fbebb8c,
+        0x6fbed2d4,
+    ] {
+        assert!(
+            u.contains(&format!("分配器静态实例 {a:#x}")),
+            "分配器实例 {a:#x}"
+        );
+    }
+    // A/B 形机械句（§8.2 形注）
+    assert!(
+        u.contains("A 形（6 族）＝SEH 框〔取值体→`push −2; push 类 RTTI 名; push 0; lea ecx,[eax+4]; call FUN_6f04d150`"),
+        "A 形机械句"
+    );
+    assert!(
+        u.contains("B 形（SpiritLink／ForkedLightning）＝16B 短体〔`push 0; call 取值体; lea ecx,[eax+4]; call 创建包装体`→`ret`〕"),
+        "B 形机械句"
+    );
+    // CRope 构造体 283B 字段初值表 spot 站
+    assert!(
+        u.contains("CRope 构造体 FUN_6f48e4f0 [0x6f48e4f0,0x6f48e60b) 283B："),
+        "CRope ctor 界行"
+    );
+    assert!(
+        u.contains("+0x044 = vftable:.?AVFloatMini@@ (0x6f96fd80)"),
+        "FloatMini vftable 站"
+    );
+    assert!(
+        u.contains("+0x048 = mem:floatzero(0x6fbb81d4) (0x6fbb81d4)"),
+        "FloatMini 值域初值站（DAT_6fbb81d4＝0.0f）"
+    );
+    assert!(
+        u.contains("+0x064 = vftable:.?AVCAgentTimer@@ (0x6f95254c)"),
+        "CAgentTimer 站"
+    );
+    // 记录索引字段不在构造站内（写方＝s41）
+    assert!(
+        u.contains(
+            "记录索引字段（§5.3）不在任何构造体初始化站内（写方＝启动体 s41，§6.4 已断言）。"
+        ),
+        "记录索引字段写方句"
+    );
+    // 产品注记块：四句对象域（E13ap 落码面）
+    assert_eq!(FAMILY_OBJECT_DOMAIN_NOTES.len(), 4, "对象域四句");
+    for key in [
+        "InstanceGenerator<F> 三槽表语义",
+        "八族构造链",
+        "CRope 构造体 FUN_6f48e4f0 283B",
+        "记录索引字段不在任何构造体初始化站内",
+    ] {
+        assert!(
+            FAMILY_OBJECT_DOMAIN_NOTES.iter().any(|n| n.contains(key)),
+            "对象域注记缺「{key}」"
+        );
+    }
+}
+
+// ── E13aq 零浮点常量三通道只读定谳（§9；EV7 §H3 收窄） ──
+
+#[test]
+fn ev8_e13aq_zero_float_constants_readonly() {
+    let u = load_summary_lf(SUM_U);
+    // 静态初值可证句（PE 零填充）
+    assert!(
+        u.contains(".data 虚拟大小 0xa163c > 原始 0x5f000：原始数据覆盖 VA [0x6fb59000, 0x6fbb8000)；两址 0x6fbb81d4／0x6fbb81d8"),
+        ".data 尺寸句"
+    );
+    assert!(
+        u.contains("静态初值＝0x00000000（float 0.0f）——静态可证，非运行期未知量。"),
+        "初值定谳句"
+    );
+    // 三通道：Ghidra xrefs 写 0（两址行）＋字节级写型全零＋前向数据流 0
+    let g1 = line_with(
+        &u,
+        "0x6fbb81d4：Ghidra xrefs 3653 站 ⇒ 值读 2063／比较基 562／取址 961／其他 0／**写 0**",
+    );
+    assert!(g1.contains("间址写 0"), "G1 xrefs 行: {g1}");
+    let g2 = line_with(
+        &u,
+        "0x6fbb81d8：Ghidra xrefs 442 站 ⇒ 值读 144／比较基 27／取址 245／其他 0／**写 0**",
+    );
+    assert!(g2.contains("间址写 0"), "G2 xrefs 行: {g2}");
+    assert!(
+        u.contains("⇒ 两址在全 .text 只读：作 `comiss/ucomiss xmm0,[addr]` 比较基、`mov/movss` 值装载、`push offset` 作 float* 实参；"),
+        "只读三通道收口句"
+    );
+    assert!(
+        u.contains("用法三类：CRope 构造 FloatMini 初值（+0x48/+0x50/+0x58）、"),
+        "用法三类句"
+    );
+    // 写判定勘正句（capstone5 fstp/movq 误报只读＝详情档 §G 载体）
+    let doc = load_summary_lf(DOC_E0313);
+    assert!(
+        doc.contains("写判定按操作数位置法（capstone 5 对 fstp/movq 目的操作数误报只读——本窗实测勘正，不取访问标志）"),
+        "写判定勘正句（详情档 §G）"
+    );
+    // 产品注记收窄面（E13aq 落码）：①装载初值 0.0f＋②只读三通道定谳
+    assert_eq!(CB_FASTPATH_UNPROVEN_NOTES.len(), 4);
+    assert!(
+        CB_FASTPATH_UNPROVEN_NOTES[0].contains("装载初值＝0.0f")
+            && CB_FASTPATH_UNPROVEN_NOTES[0].contains("PE 节语义静态可证"),
+        "UNPROVEN① 收窄句"
+    );
+    assert!(
+        CB_FASTPATH_UNPROVEN_NOTES[1].contains("只读三通道定谳")
+            && CB_FASTPATH_UNPROVEN_NOTES[1].contains("capstone5"),
+        "UNPROVEN② 收窄句"
+    );
+    assert_eq!(ADDR_CB_FASTPATH_G1, 0x6fbb_81d4);
+    assert_eq!(ADDR_CB_FASTPATH_G2, 0x6fbb_81d8);
+}
+
+// ── E13ar GL slot3 体 273B 记法裁定（§10.4；本窗唯一产品常量改动） ──
+
+#[test]
+fn ev8_e13ar_gl_slot3_body_end_correction() {
+    let u = load_summary_lf(SUM_U);
+    let doc = load_summary_lf(DOC_E0313);
+    // 摘要 §10.4 裁定行（三方一致）
+    assert!(
+        u.contains("GL vt slot3 体 [0x6f0e74e0,0x6f0e75f1)＝273B（0x111）／68 条指令；"),
+        "slot3 体 273B 裁定行"
+    );
+    assert!(
+        u.contains("ret 站 ['0x6f0e75d5:ret 0x14', '0x6f0e75ee:ret 0x14']（末站 3B 止于 0x6f0e75f1），后随 int3×15；Ghidra range [0x6f0e74e0, 0x6f0e75f0]（含端）total_bytes=273。"),
+        "ret 站/含端 range 行"
+    );
+    assert!(
+        u.contains("裁定＝273B：①摘要 §5.3「377B」系探针 note() 手写字面量"),
+        "377B 销案句"
+    );
+    assert!(
+        u.contains("②EV7 详情档 §E 端点记法「[0x6f0e74e0, 0x6f0e75f0)」及「端点差 0x110＝272B」差 1——把 Ghidra 含端 range.end 当开区间；"),
+        "272B 差 1 成因句"
+    );
+    assert!(
+        u.contains("③W7 产品常量 GL_SLOT3_BODY_BEGIN/END 与 W8 审计句沿用 272B ⇒ 勘正候选（归写码窗：END 0x6f0e75f0→0x6f0e75f1，长度 272→273）。"),
+        "勘正候选句（W7/W8 沿用 272B）"
+    );
+    assert!(
+        u.contains(
+            "参照：D3d slot3 体 0x6f0ebf70 Ghidra total_bytes=122（含端 range.end 0x6f0ebfe9）。"
+        ),
+        "D3d 参照行"
+    );
+    assert!(
+        u.contains(
+            "同源先例：slot13 的「157B」同类（Ghidra 含端 0x6f0e74d9 → 端点 0x6f0e74da＝154B）。"
+        ),
+        "slot13 同源先例句"
+    );
+    // 详情档 §H 裁定与 §J 契约行（唯一产品常量改动候选）
+    assert!(
+        doc.contains("**勘正候选归写码窗（END 0x6f0e75f0→0x6f0e75f1，长度 272→273）**"),
+        "详情档 §H 勘正候选句"
+    );
+    assert!(
+        doc.contains("本窗唯一产品常量改动候选"),
+        "详情档 §J E13ar 行"
+    );
+    // 产品落码：END 0x6f0e75f1／LEN 273（E13ar 勘正）
+    assert_eq!(GL_SLOT3_BODY_BEGIN, 0x6f0e_74e0);
+    assert_eq!(GL_SLOT3_BODY_END, 0x6f0e_75f1);
+    assert_eq!(GL_SLOT3_BODY_LEN, 273);
+    assert_eq!(
+        GL_SLOT3_BODY_END - GL_SLOT3_BODY_BEGIN,
+        0x111,
+        "273B＝0x111"
+    );
+    assert_eq!(
+        GL_SLOT3_BODY_LEN,
+        GL_SLOT3_BODY_END - GL_SLOT3_BODY_BEGIN,
+        "LEN＝端点差"
+    );
+    // 站锚仍在体界内（ret 两站＋HWND 写站）
+    assert!(ST_GL_SLOT3_RET < GL_SLOT3_BODY_END, "ret 站∈体界");
+    assert!(
+        ST_GL_SLOT3_FAILPATH_RET < GL_SLOT3_BODY_END,
+        "失败路 ret∈体界"
+    );
+    assert!(
+        ST_DEVICE_HWND_WRITE >= GL_SLOT3_BODY_BEGIN && ST_DEVICE_HWND_WRITE < GL_SLOT3_BODY_END,
+        "HWND 写站∈slot3 体界（E13ah 锚不受影响）"
+    );
 }

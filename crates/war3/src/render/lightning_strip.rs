@@ -124,7 +124,20 @@
 //!   （[`STRIP_TAIL_LEN_BYTES`]＝0xaf3f−0xada8＝0x197；90 指令逐条累加恰等＝零填充
 //!   零空洞；EV6「245B」记法不成立＝两落点均指令中段）＋三段结构站钉；
 //!   〔E13ad〕slot38 登记面载体＝`fx_env::lightning`（共享前驱体/安装体/装配双域）。
-//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV7 §H 余额：
+//!   EV8 消费（第 73 轮 W9；零 REA job 摘要 255/255，sha256 `61baba95…0952e8`）：〔E13ak〕
+//!   八族表界完整解读＝表头 IG 表句（主表基址−0x10 紧邻 `InstanceGenerator<F>` 三槽表）
+//!   ＋表尾真身句（〔可选字符串块〕→〔邻类 IG 三槽表〕→〔邻类主表〕，EV7「不统一读」
+//!   结构解释）＋WSIM 槽号 −4 换算句（e0231 普查行 vft=IG 表基址↔本档主表 slot13/14/15）
+//!   ＝[`FAMILY_VT_TAIL_FIRST_DWORD`]/[`FAMILY_VT_TABLE_ROWS`] 注记升级；〔E13al〕
+//!   CRope 基表 0x6f9b618c 41 槽＋覆写矩阵分解 129=122+7＝同上注记升级；〔E13am〕
+//!   s7 类型 ID 4CC 表 [`FAMILY_S7_TYPE_ID`]＋s34 记录索引字段偏移句（六族 +0x78/
+//!   Drain +0xb4/ManaFlare +0xa0）＋s36 周期常量句（0.1f 六族/0.0f Drain/CRopeBase
+//!   bit1 二选一）——登记面不接线；〔E13ar〕**GL vt slot3 体 273B 记法裁定**＝
+//!   [`GL_SLOT3_BODY_END`] 勘正 0x6f0e75f0→0x6f0e75f1＋[`GL_SLOT3_BODY_LEN`]=273
+//!   （EV7「377B」探针手写销案＋「端点差 272B」含端 range.end 误当开区间差 1，
+//!   同 slot13「157B」先例）；〔E13an/E13ao/E13ap/E13aq〕载体＝`fx_env::lightning`
+//!   （生命周期闭环/镜像对/对象域注记＋零浮点常量收窄）。
+//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV8 §I 余额：
 //!   - 设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）
 //!     ＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）；
 //!   - 设备带帧统计/帧调度/索引 getter 面（E13x 读方链已定谳＝**登记面，产品不建模**
@@ -136,9 +149,9 @@
 //!     归属沿留＝EV7 §H2）；
 //!   - FUN_6f66edb0 快路后半段变换链＝**EV7 §C 静态站序清账**（载体 `fx_env::lightning`
 //!     E13af 落码；余＝运行期未证四点＋朝向语义/+0x230..0x23c 四域业务名＝EV7 §H3/H4）；
-//!   - 八族主表 18 差异槽槽体内部＋表尾异质数据完整解读＝EV7 §H1/H5 沿留
-//!     （42/43 槽实测界已落 E13ag＝[`FAMILY_VT_TABLE_ROWS`]；EV6 §G5「52 槽域」口径
-//!     销案＝E-0250 行715 口径已被实测推翻，52 槽属 CMissileBounce）；
+//!   - 八族 42 槽业务名余额（s10 数值 getter／s35 关联对象／s36 周期覆写＝形状已
+//!     登记 E13am，业务名未证＝EV8 §I.4）＋槽体/三体数值对拍＝运行期面（EV8 §I.5；
+//!     EV7 §H1/H5 已由 EV8 清账＝129 体逐体＋表尾真身全转录〔E13ak–E13ao 登记面〕）；
 //!   - 巡检节流器 FUN_6f138ff0/[0x6fbda4c8] 业务语义名＝EV6 §G6 登记不越证
 //!     （静态面已全录）；
 //!   - 驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面归驱动窗＝EV7 §H6 原样）＋
@@ -1989,24 +2002,30 @@ pub const ST_GL_SLOT13_RET4: u32 = 0x6f0e_74d7;
 /// 引用＝[`ADDR_GL_VT_SLOT3_ENTRY`] 0x6f95d96c＝GL vtable [`VT_CGXDEVICE_OPENGL`]
 /// +0x0c＝**slot3**（与 slot13 vt+0x34 在表内相隔 10 槽——**非相邻函数关系**；
 /// EV6 §D「0x6f0e74e0 起＝下一函数主窗创建体」记法只对「是主窗创建体」一半，漏了
-/// 「它是 GL vt slot3 槽体」这层）。体界 [0x6f0e74e0, 0x6f0e75f0)（`ret 0x14`
-/// [`ST_GL_SLOT3_RET`] 0x6f0e75d5＋失败路 ret 0x14 0x6f0e75ee）：先 `call` 基表
-/// slot3 [`FN_BASE_VT_SLOT3_BODY`] 0x6f0e4f10（矩形复制到 +0x94/+0xa4）→
+/// 「它是 GL vt slot3 槽体」这层）。体界 [0x6f0e74e0, 0x6f0e75f1)＝**273B（0x111）**
+/// （E13ar/EV8 §10.4 记法裁定＝三方一致：Ghidra range 含端 [0x6f0e74e0,0x6f0e75f0]
+/// total_bytes=273＋零桥线性覆盖 273B；EV7 摘要 §5.3「377B」系探针手写字面量销案，
+/// EV7 详情档「端点差 0x110＝272B」系把含端 range.end 误当开区间差 1，同 slot13
+/// 「157B」先例）（`ret 0x14` [`ST_GL_SLOT3_RET`] 0x6f0e75d5＋失败路 ret 0x14
+/// 0x6f0e75ee，末站 3B 止于 0x6f0e75f1，后随 int3×15）：先 `call` 基表 slot3
+/// [`FN_BASE_VT_SLOT3_BODY`] 0x6f0e4f10（矩形复制到 +0x94/+0xa4）→
 /// `mov [0x6fbc546c],1`→`call FUN_6f0e7d10`（主窗创建，[`ST_MAIN_WINDOW_CREATE_CALL`]）
 /// →**`mov [edi+0x578],eax`（[`ST_DEVICE_HWND_WRITE`]＝hWnd 域写站，锚不受影响
 /// 仍有效）**→test eax 非零门→[dev+0x94] 装载支→GetDC 链→七字段初始化→
 /// `[0x6fbc5450]=arg`→`[0x6fbc546c]=0`→`ret 0x14`；失败路 `call [vt+0x10]`（slot4）。
-/// 注：摘要 §5.3 标题「377B」与端点差 0x110（272B）不符＝记法疑点（任务记录登记
-/// 归 EV7 归属窗；产品按端点落码，同「读法以字节为准」先例）。
 pub const FN_MAIN_WINDOW_CREATE_BODY: u32 = 0x6f0e_74e0;
 /// GL vt slot3 归属锚：dword 引用站 0x6f95d96c（＝GL vtable+0x0c）与体界。
 pub const GL_VT_SLOT3_TARGET: u32 = 0x6f0e_74e0;
 pub const ADDR_GL_VT_SLOT3_ENTRY: u32 = 0x6f95_d96c;
 /// slot13 dword 引用站 0x6f95d994（＝GL vtable+0x34；slot3/slot13 相隔 13−3=10 槽）。
 pub const ADDR_GL_SLOT13_ENTRY: u32 = 0x6f95_d994;
-/// GL vt slot3 体界（E13ah 端点式；尾 0x6f0e75f0）。
+/// GL vt slot3 体界（E13ah 端点式；**E13ar 勘正＝尾端 0x6f0e75f1、长度 273B**——
+/// 旧值 0x6f0e75f0/272B 系 Ghidra 含端 range.end 误当开区间差 1）。
 pub const GL_SLOT3_BODY_BEGIN: u32 = 0x6f0e_74e0;
-pub const GL_SLOT3_BODY_END: u32 = 0x6f0e_75f0;
+pub const GL_SLOT3_BODY_END: u32 = 0x6f0e_75f1;
+/// GL vt slot3 体长＝273B（E13ar；D3d slot3 体 0x6f0ebf70 Ghidra total_bytes=122
+/// 同口径参照）。
+pub const GL_SLOT3_BODY_LEN: u32 = 273;
 /// 基表 slot3 体 `FUN_6f0e4f10`（GL slot3 首调＝矩形复制到 +0x94/+0xa4）。
 pub const FN_BASE_VT_SLOT3_BODY: u32 = 0x6f0e_4f10;
 pub const ST_GL_SLOT3_BASE_CALL: u32 = 0x6f0e_74f7;
@@ -2373,6 +2392,16 @@ pub struct FamilyVtTableRow {
 /// **槽数勘正句：42 槽非 52**——E-0250 行715「52 槽族口径」对本族**不成立**
 /// （52 槽属 CMissileBounce 0x6f9ebe4c，E-0250 行469 已勘正），本表以实测端点为准。
 /// 槽数机械推导＝(末槽偏移÷4)+1：(0xa4/4)+1=42、(0xa8/4)+1=43。
+///
+/// **〔E13al/EV8 §3〕CRope 基表句**：CRope vftable `0x6f9b618c`（COL 0x6fa92608，
+/// 链 CRope→CAgentWar3→CAgent→CObserver→TRefCnt）＝**41 槽**（+0x00..+0xa0）⇒
+/// 八族各 42 槽＝CRope 41 槽继承/覆写＋**新增 slot41（+0xa4）＝族启动体**；Drain
+/// 另多 slot42（+0xa8）。**〔E13al/EV8 §3.2〕覆写矩阵分解句**：EV7「24 共享＋
+/// 18 差异 129 体」细化＝24 共享槽全部＝CRope 基值（纯继承）；18 差异槽 129 体＝
+/// **122 个族覆写体（每体恰属一族）＋7 个 CRope 基值体**（s10 SpiritLink/ForkedLightning、
+/// s17 s18 s19 SpiritLink/ForkedLightning、s33 SpiritLink、s35 除 ChainLightning 外
+/// 七族、s36 除 Drain/CRopeBase 外六族——**多族同址全为继承，多族共用同一覆写体的
+/// 组 0 个**）；连同 Drain 新增 s42，覆写/新增族格共 **123**。
 pub const FAMILY_VT_TABLE_ROWS: [FamilyVtTableRow; 8] = [
     FamilyVtTableRow {
         family: "CEffectChainLightning",
@@ -2600,6 +2629,19 @@ pub struct FamilyVtTailDword {
 /// 八族表尾首 dword（EV7 §4.5 逐行；addr＝基址+表尾偏移机械推导，value＝摘要
 /// §4.5 钉值）：COL 头三族／ASCII 串三族／其他一族／Drain 的表尾在 +0xac（多一槽
 /// 后移）。
+///
+/// **〔E13ak/EV8 §2.3 表尾真身句〕**：EV7「表尾首 dword＝COL 头/ASCII 串/多一槽，
+/// 不统一读」由此得完整结构解释——表尾不是「辅表」，是 .rdata 的相邻排布＝
+/// 〔可选 C 字符串字面量块（零结尾＋NUL 对齐填充）〕→〔邻类 `InstanceGenerator`
+/// 三槽表〕→〔邻类主表〕。逐族：ChainLightning 无串块（尾 IG=CMissileChainLightning
+/// ＋主表 50 槽）；SpiritLink 无串块（CBuffSpiritLink＋216 槽）；Drain 无串块
+/// （CBuffDrainBonus＋215 槽）；ForkedLightning 串 `"CAbilityForkedLightning"／
+/// "CMissileForkedLightning"`（CBuffFrostArmor＋215）；LightningAttack 5 串
+/// （CAbilityLocustSwarm＋267）；ManaBurn 3 串含格式串 `"-%d"`（尾 IG=CMissileManaFlare
+/// ＋主表 42——与 ManaFlare 表头 IG 表同址互证）；ManaFlare 无串块（CBuffManaFlareAoe
+/// ＋215）；CRopeBase `"CRope"／"CRopeBase"`（CDelayedAreaDamage＋30）。其中
+/// `"C<族名>"` 串正是该族 slot22 类型名 getter 的返回字面量（[`FAMILY_S7_TYPE_ID`]
+/// 邻域语义面）；邻类主表＝邻类范围，只登记不解读。
 pub const FAMILY_VT_TAIL_FIRST_DWORD: [FamilyVtTailDword; 8] = [
     FamilyVtTailDword {
         family: "CEffectChainLightning",
@@ -2651,7 +2693,92 @@ pub const FAMILY_VT_TAIL_FIRST_DWORD: [FamilyVtTailDword; 8] = [
     },
 ];
 
-/// 显式缺席登记面（E13c–E13w＋E13ad–E13aj 消费后余额＝EV7 §H 沿留；
+// ── E13ak IG 表句＋WSIM 槽号换算句／E13am 类型 ID 表＋记录索引与周期常量句
+//    （SPLAT-STRIP-EV8 §2.2/§2.3/§5；登记面不接线） ──
+
+/// **〔E13ak/EV8 §2.2 表头 IG 表句〕**：八族主表基址−0x10 处紧邻一张
+/// `InstanceGenerator<F>` 三槽表（COL＝`.?AV?$InstanceGenerator@V<族名>@@@@`），
+/// 三槽占 `[igv, igv+0xc)`，其后即主表 COL 指针位；八族 IG 类名逐族断言全对
+/// （摘要 §2.2）。逐族表头 IG 表基址＝主表 base−0x10：0x6f9c91b8／0x6f9e337c／
+/// 0x6fa20318／0x6fa30e48／0x6fa3c024／0x6fa3f0c0／0x6fa3f1a8／0x6fa5099c
+/// （机械推导式＝[`FAMILY_VT_TABLE_ROWS`] base−0x10，八行全数成立）。
+/// **〔E13ak/EV8 §2.3 WSIM 槽号换算句〕**：`e0231-wsimsub-ev-static` 普查行以
+/// IG 三槽表基址记 `vft=`，其 s17/s18/s19（+0x44/+0x48/+0x4c）实读落在本档主表
+/// +0x34/+0x38/+0x3c＝slot13/14/15（**槽号偏 +4**）；八行机械核对成立（e0231 已自注
+/// 「generator 小表跨界读」，两档以本换算互指）。
+///
+/// **〔E13am/EV8 §5.1 s7 类型 ID 表〕**（`mov eax,imm; ret` 6B；字串按 LE/BE 并列
+/// 登记，不解释类名字义〔E-0250 口径〕）：八族＋CRope 基类共 9 行；参照同槽同类＝
+/// CAgent `'aga+'`（E-0178）/CUnit `'u3w+'`（EV7）。
+/// **〔E13am/EV8 §5.3 s34 记录索引字段偏移句〕**：getter 体 `mov eax,[ecx+disp]; ret`
+/// 字段偏移因族而异——六族 +0x78、**Drain +0xb4、ManaFlare +0xa0**（勘正 EV7 §A
+/// 「s34 取记录 id」的统一偏移读法）；CRope 基值 0x6f49f070＝`or eax,-1; ret` 恒返 −1。
+/// **〔E13am/EV8 §5.4 s36 周期覆写句〕**：出参写 DAT_6fb593bc（0x3dcccccd＝0.1f）
+/// 六族／Drain 写 DAT_6fbb81d4（0.0f，[`CB_FASTPATH_UNPROVEN_NOTES`] 同址只读定谳）／
+/// CRopeBase 0x6f6b3630 39B 按 [this+0x20] bit1 二选一。s37 衰减步长＝s35()≠0?12:25
+/// （0xfffffff3+0x19 机械形，§5.6）。s10 数值 getter N＝{ChainLightning 14/SpiritLink
+/// 10/Drain 14/ForkedLightning 10/LightningAttack 11/ManaBurn 14/ManaFlare 15/
+/// CRopeBase 11}（业务名未证＝EV8 §I.4 沿留）。**登记面不接线**＝产品不建模族对象。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FamilyS7TypeIdRow {
+    /// 族名（CRope＝基类行）。
+    pub family: &'static str,
+    /// s7 getter 体地址（`mov eax,imm32; ret` 6B）。
+    pub body: u32,
+    /// 返回 imm32（4CC；LE/BE 字串并列见摘要 §5.1）。
+    pub imm: u32,
+}
+
+/// s7 类型 ID getter 八族 4CC 表（EV8 §5.1 逐行钉值；登记面不接线）。
+pub const FAMILY_S7_TYPE_ID: [FamilyS7TypeIdRow; 9] = [
+    FamilyS7TypeIdRow {
+        family: "CEffectChainLightning",
+        body: 0x6f4b_c010,
+        imm: 0x584f_636c,
+    },
+    FamilyS7TypeIdRow {
+        family: "CMissileSpiritLink",
+        body: 0x6f4f_9f20,
+        imm: 0x4d73_706c,
+    },
+    FamilyS7TypeIdRow {
+        family: "CMissileDrain",
+        body: 0x6f5c_9700,
+        imm: 0x4d4e_6472,
+    },
+    FamilyS7TypeIdRow {
+        family: "CMissileForkedLightning",
+        body: 0x6f5c_9740,
+        imm: 0x4d4e_666c,
+    },
+    FamilyS7TypeIdRow {
+        family: "CMissileLightningAttack",
+        body: 0x6f61_e400,
+        imm: 0x4d6c_6974,
+    },
+    FamilyS7TypeIdRow {
+        family: "CMissileManaBurn",
+        body: 0x6f61_e410,
+        imm: 0x4d45_6d62,
+    },
+    FamilyS7TypeIdRow {
+        family: "CMissileManaFlare",
+        body: 0x6f61_e420,
+        imm: 0x4d6d_666c,
+    },
+    FamilyS7TypeIdRow {
+        family: "CRopeBase",
+        body: 0x6f6b_4bd0,
+        imm: 0x4d4e_6664,
+    },
+    FamilyS7TypeIdRow {
+        family: "CRope（基类）",
+        body: 0x6f6b_4bc0,
+        imm: 0x422d_526f,
+    },
+];
+
+/// 显式缺席登记面（E13c–E13w＋E13ad–E13aj＋E13ak–E13ar 消费后余额＝EV8 §I 沿留；
 /// 本模块零建模零猜测的边界清单）。
 pub const ABSENT_FACES: [&str; 7] = [
     "设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）",
@@ -2659,6 +2786,6 @@ pub const ABSENT_FACES: [&str; 7] = [
     "条带体尾段 [0x6f87ada8,0x6f87af3f) 站面＝E13ab 已转录＋E13ai 407B 端点定谳（TAIL_STATION_ROLES 表登记不接线：折叠点/法线载体 [esp+0x30..0x44] 上游装配链未逐指令）",
     "CAgentBaseAbs+0x54 槽6 接收方类名（E-0267 记 CTriggerRegion）＝跨档归属沿留＝EV7 §H2（字段定性已定谳＝引用计数对象指针〔E13ae 落码，载体 fx_env::lightning〕；slot38 共享前驱体/安装体真身＝EV7 §A 清账）",
     "FUN_6f66edb0 运行期未证四点＋FUN_6f66ed10 朝向语义/+0x230..0x23c 四域业务名＝EV7 §H3/H4 沿留（静态站序已落 E13af＝EV7 §C 清账，载体 fx_env::lightning）",
-    "八族主表 18 差异槽槽体内部＋表尾异质数据完整解读＝EV7 §H1/H5 沿留（42/43 槽实测界已落 E13ag＝FAMILY_VT_TABLE_ROWS；EV6 §G5「52 槽域」口径销案＝52 槽属 CMissileBounce）",
+    "八族 42 槽业务名余额（s10 数值 getter／s35 关联对象／s36 周期覆写＝形状已登记 E13am，业务名未证＝EV8 §I.4）＋槽体/三体数值对拍＝运行期面（EV8 §I.5）；EV7 §H1/H5 已由 EV8 清账＝129 体逐体＋表尾真身全转录（E13ak–E13ao 登记面）",
     "驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面）＝bin/game_client 零触碰沿留＝EV7 §H6 原样；巡检节流器业务语义名＝§G6 登记不越证；设备带登记面＝EV7 §H7（EV6 §A 口径维持）；GL 提交面汇合点＝设备带 E-0254 不越证",
 ];

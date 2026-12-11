@@ -47,6 +47,17 @@
 //!   UNPROVEN 声明）；E13aj 型签记法勘正＝4CC **'u3w+'**（EV6 'u3sw+' 五字符记法笔误，
 //!   [`TAG_UNIT_TYPE_SIGNATURE`] LE `75 33 77 2b`）；`e0313t-splatstrip-ev7-static.txt`
 //!   211/211，sha256 `14e13b11…0a55bb`）。
+//! ＋E13an/E13ao/E13ap/E13aq 消费注记（SPLAT-STRIP-EV8 §6–§9，第 73 轮 W9 纯消费窗；
+//!   `lightning_strip.rs` 另载 E13ak/E13al/E13am/E13ar）：E13an 回调族生命周期闭环
+//!   五句〔启动 s41→注册族码 0xd01d2/0xd01d3→分派 s3→取消 s13→结束 X〕＝
+//!   [`resolver::FAMILY_LIFECYCLE_NOTES`]；E13ao 镜像对四句〔s14/15 内嵌子对象布局／
+//!   s17 转储组成 IRRIIFFFII／s18/19 存档序列化镜像／版本门 6000〕＝
+//!   [`resolver::FAMILY_MIRROR_NOTES`]；E13ap 对象域四句〔IG 三槽语义／八族构造链
+//!   A/B 形＋ctor·分配器静态实例表／CRope 构造体 283B 字段初值〕＝
+//!   [`resolver::FAMILY_OBJECT_DOMAIN_NOTES`]；E13aq 零浮点常量收窄＝DAT_6fbb81d4/
+//!   81d8 **装载初值 0.0f（PE 零填充）·全 .text 只读三通道**（[`CB_FASTPATH_UNPROVEN_NOTES`]
+//!   ①②改写＋快路站 role 同步）；`e0313u-splatstrip-ev8-static.txt` 255/255，sha256
+//!   `61baba95…0952e8`）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
