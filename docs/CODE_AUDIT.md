@@ -64,6 +64,12 @@
 - `glue`：`w3gs.rs` 1848 → 295；`evtrt.rs` 1521 → 374（`EventRuntime` 的 impl 按方法族分四个文件承载）；`teamsetup.rs`、`pageface.rs` 的单测外移。
 - `render`：`terrain_geoset.rs` 1758 → 390、`terrain_cliff_band.rs` 1605 → 441、`terrain_overlay.rs` 1152 → 118、`frameui.rs` 1136 → 321、`atlas.rs` 1127 → 444。
 - crate 根：`world_entry.rs` 2111 → 611（`WorldEntryChain` 的 impl 分四个文件，16 字段的 `ChainHostBridge` 随其构造点 `frame` 走）、`entity_store.rs` 1412 → 654、`replay.rs` 1420 → 388、`camstate.rs` 1339 → 247、`game_hud.rs` 1254 → 646、`hudframes/slot3_events.rs` 1150 → 543、`runtime_host.rs` 1115 → 445、`tick_runtime.rs` 1016 → 842。
+
+第三轮（2026-12-11，纯搬家零取证零行为）：自 2026-12-04 后各功能窗又把 `crates/war3/src` 推回 40 个 >1000 行文件。本轮按同配方拆 29 个，三笔提交（`82ec621a` 批 1 menuflow 线 11 文件、`4e18558b` 批 2–5 十六文件、`c14f99c8` 补刀批 `menuflow/lan.rs`+`fx_env/lightning.rs`）；合计 43341+40753 行拆至入口 11715 行，新增 112 个子文件，非测试子文件最长 1356（`menuflow/runtime/refresh.rs`＝单函数正身）。拆分后 `crates/war3/src` >1000 行仅余下节沿留正身与测试外移件。[第三轮拆分记录](../.zcode/plans/split-w-20261211.md)
+
+- 批 1（`82ec621a`，menuflow）：`menuflow.rs` 2847→472（2375 行内联测试外移）；`runtime.rs` 5596→581（`MenuRuntime` impl 按 11 方法族分文件；`refresh` 1341 行单函数整段随迁见沿留节；`walk` 自由函数族成文件）；`window.rs` 2053→357、`lan_net.rs` 2554→341（Host/HostSession/ClientSession 三 impl）、`assemble.rs` 1627→1055（四域＋主装配序单函数留根）、`mouse.rs` 1159→474（hover/click/dialog）、`maplist.rs` 1243→186（五方法族）、`campaign.rs` 1181→561、`options_widgets.rs` 1459→288（四方法族）、`lan/subscreen.rs` 1492→655、`lan/teamsetup_ui.rs` 1354→596（layout/press/popup/composite）。`lan.rs` 拆分期间他窗在途，后于补刀批拆（3154→119，四域＋测试外移）。可见性平移先例：`pub(super)`（原=menuflow 域）下沉一层改 `pub(in crate::menuflow)`；trait impl 的 `fn default` 不参与私有提升。
+- 批 2–5（`4e18558b`）：`render/particle2.rs` 1948→205（六域，GPU 通道含 WGSL 原始字符串整段随迁）；`render/splat_pass.rs` 1024→106；`player_trig_geom/blight_core.rs` 2263→247（按 BLIGHT-W2..W5 四证据窗）；`item/shop.rs` 1493→830、`item/inventory.rs` 1067→677（单测外移）；`misc_ui_flow/flow_save.rs` 1299→261（五域，两个常量内联 mod 随 borrow 整段迁）；`fx_env/daynight.rs` 1125→584；`save/content.rs` 1066→117（四域，`prim_va` 单源留根）；`script_runtime/item_natives.rs` 1676→340（core/dispatch，`try_call_item` 巨型 match 整段随迁）；`doodad_audio_natives.rs` 1066→274（两个巨型分派 match 各自成文件）；`tick_exec/native/nested.rs` 1078→651、`native/units.rs` 1026→178（`call_units` 巨型 match 整段，保 `pub(in crate::script_runtime::tick_exec::native)`＝原 `pub(super)` 等价域）；`tick_consumers/mod.rs` 1058→590（`domain.rs`＝TimerDomain impl；`#[path]` 双编译根零新 crate 依赖）；`game_hud/frame_slot14.rs` 1218→309；`game_hud/resources/tooltip_frame.rs` 1089→610；`glue/teamsetup.rs` 1074→541（三域）；`glue/textarea.rs` 1047→378。7 个自包含子文件按 unused 警告摘除 `use super::*`。
+- 补刀批（menuflow/lan.rs 3154→119＝join/create/chatroom/common＋测试外移 1403；`fx_env/lightning.rs` 1899→137＝anchors/callbacks/resolver/data/manager 五域；`LightningDataTable` 结构随其 impl 走 data.rs）。
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
@@ -73,7 +79,14 @@
 - **bin/menu_preview.rs 1602（沿留·边界登记）**：bin 工程胶水；`preview_pack_e0216` 黑盒消费 CLI 输出，拆 `bin/menu_preview/` 目录模块须保逐字节等价——收益/风险比低；后续新增职责应先入子目录不再续 append（若拆，tests/preview_runtime_e0008_e0094.rs 复刻装配序的注释需同步）。
 - **500-999 带**：A/W 类 32 文件维持（单一证据表/单链刀/收益低者）；仅 pump.rs 与 devchain.rs 两个 B 类已拆（刀 18/19）。
 
-- **第二轮沿留（2026-12-04 下午）**：`script_runtime/stream_vm.rs` 1454 行=单个 755 行 `dispatch_loop` 函数＋222 行证据文档头，按函数不可拆；`menuflow/runtime.rs` 3400、`menuflow/lan_net.rs` 2549、`menuflow.rs` 2261、`menuflow/window.rs` 1553、`menuflow/assemble.rs` 1478、`menuflow/lan.rs` 1422、`render/particle2.rs` 1709、`script_runtime/item_natives.rs` 1594、`world_runtime/item/shop.rs` 1493、`world_runtime/item/inventory.rs` 1067 归属在途窗口文件面（菜单线／RNG-SWAP／ITEM2），本轮不越面，留待归属窗口按同法拆分。
+- **第二轮沿留（2026-12-04 下午）**：`script_runtime/stream_vm.rs` 1454 行=单个 755 行 `dispatch_loop` 函数＋222 行证据文档头，按函数不可拆；`menuflow/runtime.rs` 3400、`menuflow/lan_net.rs` 2549、`menuflow.rs` 2261、`menuflow/window.rs` 1553、`menuflow/assemble.rs` 1478、`menuflow/lan.rs` 1422、`render/particle2.rs` 1709、`script_runtime/item_natives.rs` 1594、`world_runtime/item/shop.rs` 1493、`world_runtime/item/inventory.rs` 1067 归属在途窗口文件面（菜单线／RNG-SWAP／ITEM2），本轮不越面，留待归属窗口按同法拆分。——上述十项已由第三轮（2026-12-11）全部拆毕，本条沿留清单销案。
+
+- **第三轮沿留（2026-12-11 拆分后现势，>1000 行 src 全清单）**：
+  - 既有结构正身（不动）：`jass/native_table.rs` 3186（NATIVE_TABLE 单表）、`framedef/attr_dispatch.rs` 1274（ATTR_ENTRIES 单表）、`framedef/layers.rs` 1025（三层一体施加链）、`objdata.rs` 1095（`#[path]` 双编译契约）、`hudframes/slot3.rs` 1080（E-0209 槽3 域一体）、`script_runtime/stream_vm.rs` 1612（`dispatch_loop` 单函数不可拆）。
+  - 本轮新增判（证据/数据表或组合根性质，与「证据登记表例外」同条款）：`render/lightning_strip.rs` 2664（272 条 const 表主导，行为核约 230 行，单一 E-0313 条带证据族）、`world_runtime/player_trig_geom/blight_core/ev6_contracts.rs` 1253（单 E-ID 契约窗表主导，121 const+5 行为函数）、`glue/cases/score_station.rs` 1555（E-0294 证据站表，cases 域子模块正身）、`bin/game_client/main.rs` 1176（组合根＋579 行 `real_main` 单函数，纯搬家不可拆；`script_bootstrap`/`session_hud` 被 tests `#[path]` 双编译，拆分不得动这两个路径）、`world_entry.rs` 1020（已成 10 子模块的类型+薄 impl，行为 <60 行）。
+  - 单函数正身：`menuflow/runtime/refresh.rs` 1356＝单个 1341 行 `refresh` 函数＋15 行壳（同 `stream_vm.rs` `dispatch_loop` 口径，按函数不可拆）；`menuflow/assemble.rs` 1055＝单个 893 行 `assemble_with_display_modes` 主装配序函数＋四域子模块根（同口径）。
+  - 测试外移件（回归表豁免）：`menuflow/tests.rs` 2375、`menuflow/lan/tests.rs` 1403、`menuflow/runtime/tests.rs` 595（<1000 不列）。
+  - 拆分期间他窗在途跳过件：无余留（`menuflow/lan.rs`、`save/content.rs`、`fx_env/lightning.rs` 均已在其归属窗收口后由补刀批拆毕）。
 ## 组织约定补遗（本班固化）
 
 - 目录模块根文件布局：`//!` doc → `use` 组 → 「子模块」注记块（`pub mod` 声明+`pub use` 再导出）→ 域内容；内联 mod 提升位点的原段位声明保留（历史段注可考）。

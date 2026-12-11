@@ -122,6 +122,20 @@ pub fn world_to_region_cell(x: f32, y: f32, map_min_x: f32, map_min_y: f32) -> (
 
 /// `RegionAddRect` / `RegionClearRect` 格范围（`0x6f041cbd`/`0x6f041cca`，C7.4/C7.5）：
 /// 返回半开区间 `(col0, row0, col1, row1)`，其中 `col1 = qx(max_x) + 1`、`row1 = qy(max_y) + 1`。
+///
+/// **max+1 站 i32::MAX 格界裁决**（E-0231 WSIM-EV7 R237 审计注记→对局台账
+/// R238 WSIM-W5 消费窗注释级裁决，不改行为）：引擎两站 `LEA ECX,[EDI+1]`/
+/// `INC ECX` 为 32 位回绕加（操作数 `0x7FFFFFFF`→`0x80000000`），产品为
+/// `saturating_add(1)`（钳于 `i32::MAX`）——两形仅在该操作数处分歧。消费窗
+/// 机械复核（套件 `battle_wsimsub_e0231` K 节 k6）：**该操作数位级不可达**
+/// ——上游 `trunc_from_bits`＝`FUN_6f052f30` 移位形（E-0269 asm 全录：24 位
+/// 尾数按 `0x96−exp` SHR/SHL＋符号 XOR/SUB）的像集不含 `0x7FFFFFFF`（移位≥1
+/// 支输出恒为 2^移位 倍数；移位=0 支 |m|<2^24；2^31 以下正侧最大输出＝
+/// `0x7FFFFF80`）⇒ 本路径全体 f32 输入上 `saturating_add(1)` ≡
+/// `wrapping_add(1)`，钳制臂＝死臂。故维持现状、零行为改动；R237 注记「实图
+/// 不可达域」收窄为「位级不可达」（勘正候选归取证窗）。沿留维持＝`|v|≥2^31`
+/// 溢出档 `FUN_6f052f30` 引擎行为向量未取证（R237 沿留，E-0250 软取整域）
+/// ——与 +1 站分歧无交集。
 pub fn region_rect_cell_bounds(
     r: RectRecord,
     map_min_x: f32,

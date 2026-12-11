@@ -1,0 +1,87 @@
+# e0325n-focusxref-ev -- MENU-EV18 六沿留清账（E-0325 增补十二取证人；零桥 capstone；Game.dll+Storm.dll）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+
+== 0. 基准门（双件哈希＋段面＋前档摘要锚）
+  [PASS] G1 Game.dll sha256 全钉 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] G2 Game.dll image base 0x6f000000 | 0x6f000000
+  [PASS] G3 .text 原始段界 | 00001000/0094d000
+  [PASS] G4 Storm.dll sha256 全钉（新增分析件） | f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+  [PASS] G5 e0325m 摘要 LF 归一 sha256 复核 | 8b23db2f7726997bec99fa66f333df6fa7a21167ebd4daf72919ea73e4a90e54
+
+## A. ①slot52/53/d3a0/6f099610 直接 caller 全谱（E8+E9 双码＋全节 dword＋非对齐 imm）
+  [PASS] A1 slot52 直接 E8 恰 1 站 | ['0x6f2888aa']
+  [PASS] A2 slot52 E9 尾跳恰 1 站（∈6f0a3430 覆写体） | ['0x6f0a345f']
+  [PASS] A3 slot52 .rdata 引用恰 85 全落槽52（虚分派主导） | 85/[52]
+  [PASS] A4 slot53 直接 E8＝0
+  [PASS] A5 slot53 E9 尾跳恰 1 站（∈6f0a3ba0 覆写体） | ['0x6f0a3bd2']
+  [PASS] A6 slot53 .rdata 引用恰 85 全落槽53 | 85/[53]
+  [PASS] A7 FUN_6f09d3a0＝零消费站（E8/E9/dword/非对齐 imm 全零）＝死体登记面
+  [PASS] A8 FUN_6f099610 直接 E8 恰 3（自递归+slot52 体内+slot53 体内） | ['0x6f099684', '0x6f09a352', '0x6f09d487']
+  [PASS] A9 FUN_6f099610＝纯内部帮助体（E9/dword/imm 全零）
+  [PASS] A10 站 0x6f09a352∈slot52 体 [0x6f09a320,0x6f09a369) | [('call', '0x6f099610')]
+  [PASS] A11 站 0x6f09d487∈slot53 体 [0x6f09d450,0x6f09d496) | [('call', '0x6f099610')]
+  [PASS] A12 slot52 覆写 FUN_6f0a3430＝逐渲染记录 6f185450(edx=0)+尾跳基类（零 E8 caller） | extent 0x6f0a3464
+  [PASS] A12b 覆写体记录 edx 站 6f0a344c | [('xor', 'edx, edx')]
+  [PASS] A12 slot53 覆写 FUN_6f0a3ba0＝逐渲染记录 6f185450(edx=1)+尾跳基类（零 E8 caller） | extent 0x6f0a3bd7
+  [PASS] A12b 覆写体记录 edx 站 6f0a3bbc | [('mov', 'edx, 1')]
+  [PASS] A13 slot52 唯一直接 caller 宿主 FUN_6f288840＝284B（SEH；6 直调含 slot52/alloc） | extent 0x6f28895c
+  [PASS] A14 FUN_6f288840 唯一 caller＝0x6f29f4cc∈FUN_6f29f460
+  [PASS] A15 两宿主 alloc＝(0x1dc/0x17c, 同 tag, 0x28/0x4c, 0) | (476, 1872200480, 40, 0) / (380, 1872200480, 76, 0)
+  [PASS] A16 tag 串＝CGlueToolTipWar3.cpp 全路径（两宿主 alloc-tag 单元归 CGlueToolTipWar3） | 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CGlueToolTipWar3.cpp'
+  [PASS] A17 FUN_6f29f460＝242B（全局查询→alloc→6f288840→SetText→+0xe4→slot53 显） | extent 0x6f29f552 calls ['0x6f2c0920', '0x6f120628', '0x6f288840', 'dword ptr [eax]', '0x6f0aa130', 'dword ptr [eax + 0xe4]', 'dword ptr [eax + 0xd4]']
+
+## B. ②alloc 第三/四参 Storm 侧签名语义（FUN_6f120628→Storm!#401）
+  [PASS] B1 FF25 导入桩 7 件 disp32=IAT 槽（E-0053 fact⑧ 同形） | 6f120628→6f94e678 6f1205ce→6f94e5c8 6f1205d4→6f94e5c4 6f120688→6f94e6b8 6f12068e→6f94e6bc 6f12070c→6f94e70c 6f12063a→6f94e684
+  [PASS] B2 导入表 7 槽全=Storm.dll 按序号导入（#578/#403/#401/#507/#504/#508/#503） | 6f94e678=#401 6f94e5c8=#403 6f94e5c4=#578 6f94e6b8=#507 6f94e6bc=#504 6f94e70c=#508 6f94e684=#503
+  [PASS] B3 Storm 导出目录＝ord_base 101/nfuncs 814 | Storm.dll/101/814
+  [PASS] B4 Storm!#401 VA=0x1502b830 | 0x1502b830
+  [PASS] B5 #401 体尾 ret 0x10（体域 [0x1502b830,0x1502b911)） | 1502b90e ret 0x10
+  [PASS] B6 #401 体站钉（(tag,line) 哈希→&0xff 桶→桶记录 24B@0x15055770→桶临界区→子分配 (size,p4) push 对→0x1502b3b0） | 11 pins
+  [PASS] B7 子分配 0x1502b3b0＝size([ebp+0xc])≤0x7fffffff 门＋flags([ebp+8]) bit26/0x04000000·bit27/0x08000000 分支测试 | 7 pins
+  [PASS] B8 Game.dll 全域 #401 站普查＝2615（E8）；反向连续 4-push 可解码 873／欠形 1742 | 2615/873/1742
+  [PASS] B9 第四参解码域恰 {0:753, 8:120}＝旗标（非尺寸非行号） | {0: 753, 8: 120}
+  [PASS] B10 第三参负哨兵 123 站＝{-2:107, -1:16}（无行号双哨兵；E-0313 −1 同证） | {-2: 107, -1: 16}
+  [PASS] B11 第三参非负域 9..8692＝源行号域（E-0334 line=0x21/E-0338 0x1e1/E-0165 0x1ad 同读法） | 9..8692
+
+## C. ③FUN_6f095cb0 真体逐句＋EV17「1334B」合并界勘正（四函数连并重切）
+  [PASS] C1 FUN_6f095cb0 真体尾＝ret 4 @0x6f095dea（排他界 0x6f095ded；体域 317B） | 0x6f095ded [('ret', '4')]
+  [PASS] C2 6f095ded-f0＝恰 3×int3 后接下一函数 push ebp（3-CC 间隙＜extent_of 4-CC 阈＝合并根因） | cccccc55
+  [PASS] C3 EV17 ㊹ extent=0x6f0961e6 复现＝318+877+80+54 四函数连并界（勘正候选成立） | 0x6f0961e6 (1334 B)
+  [PASS] C4 四函数界＝95df0 877B(ret 8)/96160 79B(ret 4)/961b0 54B(ret) | 0x6f09615d/0x6f0961af/0x6f0961e6
+  [PASS] C5 FUN_6f095cb0 真体逐句钉＝条件子帧实例化步进（[edx+0x44] 链计数→[esi+8]==0 门→def[+0x48]&0x8000000→6f0907f0→def[+0x48]&2→锚头三 dword 容器（事实㊶ 同形）→6f090750(ecx=edi,edx=[edi+0x68],(0,0,容器))→alloc(0x128,'0x6f95a540' tag,0xde,0)→6f0c1730→容器清理 6f090440/6f092950→链摘除 splice→ret 4） | 17 pins
+  [PASS] C6 FUN_6f095df0＝0xc4B 简单帧属性施加器（alloc(0xc4,同 tag,0x698,0)→ctor 6f0bfb10(…,1,2,0)→def 名域 +0x18/+0x28/+0x40 经 6f0516f0（空串默认 0x6f950d90）→[0x6fbb9ca8] 函数指针门（[eax+0x54]∧全局）→属性链 6f0c0010/0c0b40/0c1100/096ac0+0c1020(E-0255 CSimpleRender 面)/0bfa30/0bffc0/0c0c20/0c1400/0c0d00/0bd960/0bd7c0/094fb0→Storm!#578(0x6f1205d4)→0x18cb00→0bd8a0(SetPoint)→CRT cookie→ret 8） | 27 pins
+  [PASS] C7 FUN_6f096160＝apply 型处理器派发（[esi+0x2c]→[0x6f95a4b8+idx*4]→6f094de0→[ebp-4] 间接）；FUN_6f0961b0＝+0x60..+0x6c 四浮点→6f0b9f60 | 4 pins
+  [PASS] C8 EV17 inventory 40 站按真体重切＝6(FN1)+28(FN2)+3(FN3)+1(FN4) 直调＋2 间接（0x6f095efd=[0x6fbb9ca8]／0x6f0961a4=[ebp-4]） | 6/28/3/1+2
+  [PASS] C9 逐目标定性表（机械 extent 全非零；库名交叉：6f120628=Storm!#401/6f1205d4=Storm!#578/6f0516f0=RCString 系(E-0054)/6f771125=CRT cookie(E-0127)/6f090750=帧实例化(EV10 事实㉟)/6f0c1020=CSimpleRender 面(E-0255)/6f0bd8a0=SetPoint(e0334)） | 6f0516f0:14 6f090440:122 6f090750:159 6f0907f0:131 6f092950:63 6f094de0:31 6f094fb0:62 6f096ac0:42 6f0b93a0:108 6f0b9f60:59 6f0bd7c0:26 6f0bd8a0:42 6f0bd960:26 6f0bfa30:42 6f0bfb10:183 6f0bffc0:200 6f0c0010:120 6f0c0b40:214 6f0c0c20:83 6f0c0d00:139 6f0c1020:209 6f0c1100:102 6f0c1400:83 6f0c1730:127 6f1205d4:212 6f120628:128 6f18cb00:16 6f771125:367
+
+## D. ④BN 四类 slot55 逐屏 [esi/edi+off] 字段边表（成对形逐站解码）
+  [PASS] D CBattleNetChatPanel（vt 6f97e340／slot55 体 6f2b7560）＝3 边 0x2e4→0x2ec→0x2ec→0x348→0x348→0x34c | push dword ptr [esi + 0x2ec] | ecx=0x2e4 ; push dword ptr [esi + 0x348] | ecx=0x2ec ; push dword ptr [esi + 0x34c] | ecx=0x348
+  [PASS] D CBattleNetClanInviteDialog（vt 6f97dc60／slot55 体 6f2b8690）＝2 边 0x1e4→0x1f8→0x1f8→0x214 | push dword ptr [esi + 0x1f8] | ecx=0x1e4 ; push dword ptr [esi + 0x214] | ecx=0x1f8
+  [PASS] D CBattleNetCustomJoinPanel（vt 6f98023c／slot55 体 6f2b92c0）＝4 边 0x240→0x208→0x208→0x204→0x1e0→0x1e4→0x1e4→0x1f0 | push dword ptr [edi + 0x208] | ecx=0x240 ; push dword ptr [edi + 0x204] | ecx=0x208 ; push dword ptr [esi + 0x1e4] | ecx=0x1e0 ; push dword ptr [esi + 0x1f0] | ecx=0x1e4
+  [PASS] D CBattleNetStandardPanel（vt 6f981ad8／slot55 体 6f2bb770）＝2 边 0x250→0x240→0x240→0x24c | push dword ptr [edi + 0x240] | ecx=0x250 ; push dword ptr [edi + 0x24c] | ecx=0x240
+  ④定谳：BN 族四类字段边表全解（寄存器 esi/edi 双形）；C++ 成员名不可静态恢复＝offset 表即机械面；CCampaignMenu/CLoadingPlayerSlot/CSinglePlayerMenu/LMJoin/Chatroom 五域 EV17 既档。
+
+## E. ⑤0x6f975d40/0x6f9922fc slot66 vtable RTTI 类身份与覆盖面
+  [PASS] E vt 6f975d40 RTTI＝CGlueButtonWar3 | .?AVCGlueButtonWar3@@
+  [PASS] E vt 6f975d40 slot66=0x6f0aadd0（与 CButtonFrame 同值） | 0x6f0aadd0
+  [PASS] E vt 6f975d40 对 0x6f95b318 覆写槽集＝7 槽 | [(1, '0x6f28ab60'), (10, '0x6f297d80'), (34, '0x6f297190'), (35, '0x6f2973c0'), (59, '0x6f296000'), (68, '0x6fa7e960'), (71, '0x6f28a304')]
+  [PASS] E vt 6f9922fc RTTI＝CPortraitButton | .?AVCPortraitButton@@
+  [PASS] E vt 6f9922fc slot66=0x6f0aadd0（与 CButtonFrame 同值） | 0x6f0aadd0
+  [PASS] E vt 6f9922fc 对 0x6f95b318 覆写槽集＝10 槽 | [(1, '0x6f38add0'), (3, '0x6f3a0420'), (11, '0x6f3a4900'), (12, '0x6f3a4020'), (27, '0x6f3a2bb0'), (46, '0x6f3a2c80'), (68, '0x6f3bd260'), (69, '0x6f3b9170'), (70, '0x6f3b9970'), (71, '0x6f3be560')]
+  [PASS] E 两表焦点/通知槽 {43,44,60,61,65,67} 与 CButtonFrame 全同值（EV17 C22 对合维持） | [43, 44, 60, 61, 65, 67]
+
+## F. ⑥域B bit9↔+0x18c 位级映射闭环（名表→解析→装配→slot66）
+  [PASS] F1 名表 0x6f959b28＝11 项×0xC {名串,旗标位,类位号} 全钉（AUTODOWN→0x200@类位3／HIGHLIGHT→0x100@15／SHIFTDESELECT→0x200@15／EXCLUSIVE→0x200@14／ATLEASTONE→0x400@14）
+  [PASS] F2 分隔串钉＝解析集 " |"@0x6f956d8c／序列化连接 "|"@0x6f956d90（" | "@0x6f956d94 邻位）
+  [PASS] F3 解析向 FUN_6f0804b0 全体钉＝Storm!#504 token 拷贝（0x6f12068e）→#508 逐名比对（0x6f12070c）→命中 or 旗标位（[esi+表+4]）→11 项×0xC 走查（esi<0x84）→ret 4（E-0255 ControlStyle 0x146→def+0x18c 对合） | 10 pins
+  [PASS] F4 两克隆体 0x6f080400/0x6f080550＝163B 差异恰 10 字节＝四处 call rel32 尾字节（0x41f/0x44a/0x466/0x498）＝编译器克隆 | diff offs [32, 33, 34, 35, 75, 76, 109, 110, 153, 154]
+  [PASS] F5 6f0804b0 E8 caller 恰 3＝两克隆＋0x6f080c55∈0x6f080c30（attr 派发宿主）；两克隆零 caller（表派发）
+  [PASS] F6 序列化向 FUN_6f080600＝(ecx=flags, edx=kind, buf, cap)：flags∧entry.flag→kind∧(1<<entry.类位) 双门→Storm!#503 串接（"|" 连接，多项加连接符）→ret 8 | 9 pins
+  [PASS] F7 序列化器消费链＝6f080dfe∈6f080dd0←6f08025b∈6f080250（唯一链）
+  [PASS] F8 装配步 FUN_6f093e40 全体钉＝ecx 宿主（+0x18c 旗标/+0x194 名数组/+0x19c 计数）edx=域B 承载：[ebx+0x18c]&0x200→置 be300／清 bf320（ecx=edi）；&0x400 同形；子件遍历（6f0516f0→6f09ef40 intern→6f0b16b0）→ret 0xc | 14 pins
+  [PASS] F9 唯一引用＝PTR_LAB 0x6f95a4a0+0x38 槽14（apply 型处理器派发表＝EV10 事实㉟ 同表；零 E8/E9） | [('.rdata', 1872078040)]
+  [PASS] F10 FUN_6f095170＝bit10 包装（arg?0x400:0x400→be300/bf320 尾跳）＝零引用未接线体（登记面） | 5 pins
+  ⑥闭环定谳：FDF ControlStyle 名（E-0255 0x146 处理器→def+0x18c）→装配步 FUN_6f093e40 test [+0x18c]&0x200→域B(+0x1cc) bit9 置(be300)/清(bf320)→CButtonFrame 槽66 外态（EV17 事实㊷）＝按下(bit2)∧~bit9→0x67 Down／其余→0x66 Up ⇒ 域B bit9=ControlStyle AUTODOWN（类位3），按下回落 0x66 位级闭环；同位异类名（SHIFTDESELECT@15/EXCLUSIVE@14）与 bit10=ATLEASTONE@14 按 (1<<类位)∧kind 分流——位义随帧类域分流定谳。
+
+-- SUMMARY PASS=66 FAIL=0 SKIP=0
