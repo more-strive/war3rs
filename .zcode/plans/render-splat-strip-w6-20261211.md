@@ -70,3 +70,11 @@
 6. 巡检节流器业务语义名（登记不越证）。
 7. 设备带帧统计/调度/索引 getter＋尾段站面（登记面，产品不建模）。
 8. 驱动宿主运行期接线（wf vt 槽 12 op0x14 归驱动窗）。
+
+## 收尾与提交
+
+- **提交**：`66135ded`（窗口临时 index 提交，基 `218ceacb`，8 件＝lightning_strip.rs／fx_env/lightning.rs／render_splat_strip_e0313.rs／e0313.md／TRACKS.md／tr-render.md／台账／本记录）。
+- **并发事件（如实记）**：本窗对 `docs/EVIDENCE.md` E-0313 行的手术内容已随他窗提交 `218ceacb` 一并入基（他窗「发布脏盘面」式全盘 add；内容正是本窗版本、零差异），故该件不在本窗 diff 内、不重复提交；提交前 `git status` 已核该件无改动、`window_stage commit --dry-run` 报 files=8。他窗在途件零触碰零卷入。
+- **文件域**：九件＝源码两件＋套件一件＋证据档一件＋共享索引两件（EVIDENCE.md 已入基／TRACKS.md 本次）＋轨道档一件＋台账＋任务记录；零 `evidence/`（raw/summaries/parsers）触碰、零 dist/.local 入仓、零 worktree。
+- **沿留移交**：EV6 §G 八项原样（见上）＋本窗新登记法疑点一件（`'u3sw+'` vs `'u3w+'`）归 EV6／§B 归属窗。
+- 全量未跑（多窗口令 2026-12-05）。
