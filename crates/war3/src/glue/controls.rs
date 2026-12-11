@@ -65,7 +65,12 @@ pub mod event_key {
 /// 行为横切锚函数/全局 VA（E-0108 §5）。
 pub mod behavior {
     /// 槽34 按下起 tooltip（全库唯一直接构造 CGlueToolTipWar3 的函数，ctor 调用点
-    /// 0x6f29f4cc 唯一 xref；内部体未决⑥）。
+    /// 0x6f29f4cc 唯一 xref；内部体未决⑥）。**体内骨架**（E-0325 增补十二事实㊻
+    /// A13–A17，2026-12-11 MENU-FOCUS8-W 补注）：242B＝alloc(0x17c, tag
+    /// `CGlueToolTipWar3.cpp`, 行 0x4c, 0)→全局查询 `FUN_6f2c0920`→tooltip 创建体
+    /// `FUN_6f288840`（alloc 0x1dc→ctor→**slot52 隐藏**→双锚点/`FUN_6f0a62a0`；其
+    /// 唯一 caller＝本体）→SetText `FUN_6f0aa130`→虚调 `[vt+0xe4]`→**slot53 显示**
+    /// `[vt+0xd4]`；函数级业务名与 tooltip 重建/刷新语境＝增补十二沿留1。
     pub const TOOLTIP_START: u32 = 0x6f29_f460;
     /// 槽35 抬起撤 tooltip。
     pub const TOOLTIP_STOP: u32 = 0x6f29_2290;
@@ -198,7 +203,13 @@ pub struct ControlContract {
     pub size: Option<u32>,
     /// 父类归族。
     pub parent: ControlParent,
-    /// 覆写槽集（对正确父表；E-0108 事实③全表）。
+    /// 覆写槽集（对正确父表；E-0108 事实③全表）。**比较基精化**（E-0325 增补
+    /// 十二事实㊾⑤ 对账，2026-12-11 MENU-FOCUS8-W 活档核）：Button/TextButton/
+    /// CheckBox 三行的集＝对 **CControl 基表** `0x6f95cbf4`（68 槽域内）的差分，
+    /// 含基类级槽（Button 行 `{1,3,10,34,35,59,62,63,66}`＝CButtonFrame 级
+    /// `{3,62,63,66}`∪胶合级 `{1,10,34,35,59}`）；对各自父类表
+    /// （CButtonFrame `0x6f95b318` 等）的差分＝胶合级子集——CGlueButtonWar3 对
+    /// CButtonFrame 恰 `{1,10,34,35,59}`（`menu_focus8_e0325` 活档钉）。
     pub overrides: &'static [u32],
     /// 本类构造函数 VA。
     pub ctor_va: u32,
