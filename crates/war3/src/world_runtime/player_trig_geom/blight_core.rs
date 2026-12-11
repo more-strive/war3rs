@@ -1933,6 +1933,13 @@ pub const HANDLE_BIT31_MASK: u32 = 0x8000_0000;
 /// 修订表索引掩码（`and ecx,0x7fffffff` 站 0x6f037395／0x6f03737a）。
 pub const HANDLE_REV_INDEX_MASK: u32 = 0x7fff_ffff;
 /// 体界（体=[0x6f037350,0x6f0373be) 47 条、末 `cmove eax,ecx; ret`）。
+///
+/// WS18/R232 全形对合（e0231.md 增补 WS18，2026-12-11 WSIM-W3 现值核对）：
+/// 双表 {+0xc,+0x1c}/{+0x2c,+0x3c}＋负句柄 bit31 清后索引＋stride8 {哨兵,对象}
+/// ＋哨兵 −2/越界返 0＋门 `[obj+0x18]==EDX`——与本节 C-B25 转录**逐项一致
+/// 零改动**；'lga+' 解析链六体登记面=`player_trig_geom::geom_region::
+/// LgaResolveChainStations`（本表=体级转录单源，彼表=链路登记面，const join
+/// 测试锁 battle_wsimsub_e0231 I 节）。
 pub const HANDLE_RESOLVE_BODY: (u32, u32) = (0x6f03_7350, 0x6f03_73be);
 /// 体条数（G2.a）。
 pub const HANDLE_RESOLVE_INSNS: usize = 47;

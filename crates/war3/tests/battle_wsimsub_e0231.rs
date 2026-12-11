@@ -1899,3 +1899,426 @@ fn h6_ws15_correction_source_redlines() {
     let q = read("crates/war3/src/world_runtime/motion_exec/queue.rs");
     assert!(q.contains("0x6f034fd0"), "模板 lane 身份注记在档");
 }
+
+// ── I 节：WSIM-EV5（R232）WS16–WS20 消费验收（WSIM-W3 纯消费写码窗
+//    R233，2026-12-11；权威面=e0231.md 增补 WS16–WS20＋e0267.md 增补 c＋
+//    e0250.md 对账注记；摘要=evidence/summaries/e0231-ws16-static.txt
+//    214/214；预期值机械解析摘要/探针向量表——期望不经产品代码；零 REA
+//    job、零 War3.exe 启动/attach、零运行期探针、零视觉判读） ──
+
+use war3::world_runtime::motion_cluster::flush_div32;
+use war3::world_runtime::motion_convert::grow_exp5;
+use war3::world_runtime::motion_exec::clamp_bits;
+use war3::world_runtime::player_trig_geom::blight_core::{
+    HANDLE_RESOLVE_BODY, HANDLE_TABLE_SINGLETON,
+};
+use war3::world_runtime::player_trig_geom::geom_region::{
+    region_rect_cell_bounds, world_to_region_cell, LgaResolveChainStations,
+};
+use war3::world_runtime::region_detect::{obj_flags, FN_DETECT_STATION};
+use war3::world_runtime::world_sim_sub::dispatch48::{
+    BEHAVIOR_DESC_KEY_SLOTS, BEHAVIOR_DESC_STUB_COUNT, BEHAVIOR_DESC_STUB_SIZE,
+    BEHAVIOR_DESC_STUB_TABLE_WINDOW, STUB_0X6F1004C0_ADDR, STUB_0X6F1004C0_BYTES,
+    TAG_KEY_PRIMARY_0X6F1004C0, TAG_KEY_SECONDARY_0X6F1004C0,
+};
+use war3::world_runtime::world_sim_sub::rebuild_flush::{
+    AGILE_DATA_DTOR_RTTI_RELEASES, FN_AGILE_DATA_DTOR, FN_INCREMENTAL_FLUSH_SHELL,
+    FN_SCALAR_DELETING_DTOR, FN_SESSION_ORCHESTRATION_HOST, REBUILD_PARAM_FULL,
+    REBUILD_PARAM_INCREMENTAL,
+};
+
+const SHA_SUMMARY_WS16: &str = "7f9477df0ee2aab3c020e893dc83a800ecb47e3091a9f84b4b4e22d116a39229";
+const SHA_PROBE_WS16: &str = "124aa7d408d48a6a7c2475e07daf0056ffbe7fab298adb15a5ebe889056be988";
+const SUMMARY_PATH_WS16: &str = "evidence/summaries/e0231-ws16-static.txt";
+
+fn ws16_text() -> String {
+    let bytes = read_evidence(SUMMARY_PATH_WS16);
+    assert_eq!(sha256_lf_hex(&bytes), SHA_SUMMARY_WS16, "WS16 摘要钉值");
+    String::from_utf8(bytes).unwrap()
+}
+
+/// I0：WS16 摘要/探针双钉值＋权威 token（机械解析面——摘要 17 行逐 token
+/// 直引＋e0231.md WS16–WS20 节题）。
+#[test]
+fn i0_wsim_ev5_summary_pins_and_tokens() {
+    assert_eq!(
+        sha256_lf_hex(&read_evidence("evidence/parsers/probe_e0231ws16_static.py")),
+        SHA_PROBE_WS16,
+        "探针钉值"
+    );
+    let text = ws16_text();
+    for tok in [
+        "WSIM-EV5 probe_e0231ws16_static — E-0231 WS16-WS20 / E-0267 增补 c (2026-12-11)",
+        "target Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a",
+        "S1 mechanical vectors=38",
+        "S1 chain anchors: E-0327 C7.4 [0,64]x[0,32]->3x2; E-0250G Booty Bay 0/768/384/767/383",
+        "S2 flush-host census: 6f02e180=AGILE_DATA dtor(full,0,0) <- 6f02ec70(vt deleting dtor); 6f030ac0=incr shell(1,ECX) <- 6f1c1f20 session-orchestration",
+        "S3 lga-chain census: 6f037350 dual-table resolver; 6f108280=[obj+0x238] getter x5; 6f0f96d0 wrapper |=0x10000000 x2; 6f0f9680 CSiRequest fill+pool x2; 6f047290 slot-rebuild x2; 6f02ec70 scalar-deleting dtor (vt only)",
+        "S4 stub window [0x6f100400,0x6f100600): 21 key-pair setter stubs (int3-separated); 0x6f1004c0 = ('b  >','jrp>')",
+        "S5 re-arm family 6f034f90/6f034fd0/6f035010/6f035050: 30-instruction isomorphic; sole call = FUN_6f0528b0 (soft_sub) at matching site; data[1..count) due -= [heap+0x48]",
+        "TOTAL pass=214 fail=0",
+    ] {
+        assert!(text.contains(tok), "WS16 摘要缺 token：{tok}");
+    }
+    let md = String::from_utf8(read_evidence("docs/evidence/e0231.md")).unwrap();
+    for tok in [
+        "### WS16／FUN_6f042b10 rect→格域链 asm 级定谳——「clamp 公式组」正名＝除 32 位门（沿留①闭合）",
+        "### WS17／重建冲刷双宿主定谳（沿留②闭合）",
+        "### WS18／'lga+' 对象解析链六体转录（沿留③闭合）",
+        "### WS19／comp 池 tag 键对消费面定谳（沿留④闭合；普查主体 E-0250G 命中即引）",
+        "### WS20／重臂族四体字节级同构（沿留⑤闭合；TIMER-EV3 ④ 软减语义在档引）",
+        "指数减 5 位型（Inf→0x7d000000/0xfd000000 有限大、NaN 0x7fc00000→0x7d400000）＝引擎真实退化形",
+        "mgr+0x6c/0x70 基准 cell 语义定谳**＝**地图矩形左下角世界坐标（格域换算基）",
+        "resolve_containing_procedure(0x6f1004c0)=not_in_procedure",
+        "ISOMORPHIC_ALL=True",
+    ] {
+        assert!(md.contains(tok), "e0231 详情档缺 token：{tok}");
+    }
+}
+
+/// I1：WS16 div32 位门 38 向量＋6 链锚机械对拍——产品单源 [`flush_div32`]
+/// 位型（期望值=测试内独立 f32 除法/位钉，不经产品代码）＋双承载
+/// （E-0284 G1 [`clamp_bits`]）位型恒等 join＋逆门 [`grow_exp5`] ×32 位型；
+/// 链锚经产品量化面（[`region_rect_cell_bounds`]/[`world_to_region_cell`]）。
+///
+/// 向量表机械转录自探针 `probe_e0231ws16_static.py` S1（20 valid＋6 zero
+/// ＋±0/boundary/±Inf/NaN 5＋mul32 6+1＝38）；±Inf/NaN=指数减 5 位型＝
+/// 引擎真实退化形（Inf→0x7d000000/−Inf→0xfd000000/NaN→0x7d400000 位钉），
+/// **不得当浮点除法建模**；bits<0x03000000 保守归零域（含 ±0/denormal/
+/// exp<6）；0x03000000 边界=精确 2^−126。
+#[test]
+fn i1_ws16_div32_gate_vectors_and_chain_anchors() {
+    // 门==f32 除 32 位型（正/负 normal 全域——20 向量）。
+    const VALID: [f32; 20] = [
+        1.0, 2.0, 32.0, 640.0, 0.03125, 24576.0, 12288.0, 12345.678, 1e30, 8388608.0, 50331648.0,
+        1e-30, 5.8e-37, -1.0, -32.0, -12544.0, -6400.0, -12032.0, -5888.0, -1e30,
+    ];
+    for f in VALID {
+        let expect = (f / 32.0).to_bits();
+        assert_eq!(
+            flush_div32(f.to_bits()),
+            expect,
+            "S1.gate==div32 {f}（期望 bits({f}/32)）"
+        );
+        // 双承载位型恒等（E-0284 G1 clamp_bits=FUN_6f773bf0 直录；WS16
+        // inline 站=第三副本——三副本同位型、有意不合并各注其址）。
+        assert_eq!(clamp_bits(f).to_bits(), expect, "S1 clamp_bits 同位型 {f}");
+    }
+    // 下溢归零域（bits<0x03000000：±0/denormal/exp<6 小 normal）→0（6 向量）。
+    const UNDERFLOW: [f32; 6] = [
+        0.0,
+        1e-40,
+        1e-38,
+        f32::from_bits(0x0100_0000),
+        f32::from_bits(0x0280_0000),
+        f32::from_bits(0x02ff_ffff),
+    ];
+    for f in UNDERFLOW {
+        assert_eq!(
+            flush_div32(f.to_bits()),
+            0,
+            "S1.gate==0 {f} bits={:08x}",
+            f.to_bits()
+        );
+    }
+    // ±0／0x03000000 边界／±Inf/NaN 引擎退化形位钉（5 锚）。
+    assert_eq!(flush_div32(0x0000_0000), 0, "S1.gate +0");
+    assert_eq!(flush_div32(0x8000_0000), 0, "S1.gate -0");
+    assert_eq!(
+        flush_div32(0x0300_0000),
+        (f32::from_bits(0x0300_0000) / 32.0).to_bits(),
+        "S1.gate boundary 0x03000000=2^−121（÷32=2^−126 精确）"
+    );
+    assert_eq!(
+        flush_div32(0x7f80_0000),
+        0x7d00_0000,
+        "S1.gate +Inf→0x7d000000"
+    );
+    assert_eq!(
+        flush_div32(0xff80_0000),
+        0xfd00_0000,
+        "S1.gate -Inf→0xfd000000"
+    );
+    assert_eq!(
+        flush_div32(0x7fc0_0000),
+        0x7d40_0000,
+        "S1.gate NaN→0x7d400000"
+    );
+    // 逆门（FUN_6f03d790/E-0314）：exp≠0 位型 +0x02800000==×32（6+1 向量；
+    // 零/denormal 不缩放）。
+    const MUL32: [f32; 6] = [1.0, 32.0, -12544.0, 24576.0, 0.03125, 1e30];
+    for f in MUL32 {
+        let v = f.to_bits();
+        let expect = (f * 32.0).to_bits();
+        assert_eq!(grow_exp5(v), expect, "S1.mul32 {f}");
+    }
+    assert_eq!(grow_exp5(0), 0, "S1.mul32 zero 不缩放");
+    // 链锚 6 件经产品量化面（E-0327 C7.4 3×2＋E-0250G Booty Bay
+    // 0/768/384/767/383——edge−origin 操作数序由锚值反证）。
+    let rect = RectRecord {
+        min_x: 0.0,
+        min_y: 0.0,
+        max_x: 64.0,
+        max_y: 32.0,
+        destroy_requested: false,
+    };
+    assert_eq!(
+        region_rect_cell_bounds(rect, 0.0, 0.0),
+        (0, 0, 3, 2),
+        "S1.chain C7.4 [0,64]x[0,32]→3x2（max+1 闭区间）"
+    );
+    let (ox, oy) = (-12544.0f32, -6400.0f32);
+    let qx = |x: f32| world_to_region_cell(x, 0.0, ox, oy).0;
+    let qy = |y: f32| world_to_region_cell(0.0, y, ox, oy).1;
+    assert_eq!(qx(-12544.0), 0, "S1.chain bb.xmin");
+    assert_eq!(qx(12032.0), 768, "S1.chain bb.xmax");
+    assert_eq!(qy(-6400.0), 0, "S1.chain bb.ymin");
+    assert_eq!(qy(5888.0), 384, "S1.chain bb.ymax");
+    assert_eq!(qx(12000.0), 767, "S1.chain bb.xclamp");
+    assert_eq!(qy(5856.0), 383, "S1.chain bb.yclamp");
+    // WS16 正名产品落注红线（geom_region 模块档+站常量）。
+    let src = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/player_trig_geom/geom_region.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "浮点位域除 32（指数减 5）",
+        "地图矩形左下角世界坐标",
+        "引擎真实退化形，不得当浮点除法建模",
+        "ST_DIV32_GATE_BLOCK",
+        "ORIGIN_SLOT_X",
+    ] {
+        assert!(src.contains(tok), "geom_region WS16 落注缺 token：{tok}");
+    }
+}
+
+/// I2：WS17 重建冲刷双宿主分派语义（站值钉＋RTTI 释放名＋param 分派
+/// 常量＋宿主 census 对合——摘要 S2 行直引在 I0）。
+#[test]
+fn i2_ws17_flush_host_stations() {
+    assert_eq!(
+        FN_AGILE_DATA_DTOR, 0x6f02_e180,
+        "AGILE_DATA 析构体（全量支宿主）"
+    );
+    assert_eq!(
+        FN_SCALAR_DELETING_DTOR, 0x6f02_ec70,
+        "标量删除析构器（vt 槽虚调零直接站）"
+    );
+    assert_eq!(
+        FN_INCREMENTAL_FLUSH_SHELL, 0x6f03_0ac0,
+        "增量冲刷壳（增量支宿主）"
+    );
+    assert_eq!(
+        FN_SESSION_ORCHESTRATION_HOST, 0x6f1c_1f20,
+        "会话编排体＝增量壳唯一 caller"
+    );
+    assert_eq!(REBUILD_PARAM_FULL, 0, "param_1=0＝全量支（析构路径）");
+    assert_eq!(
+        REBUILD_PARAM_INCREMENTAL, 1,
+        "param_1=1＝增量支（会话编排拆除路径）"
+    );
+    assert_eq!(
+        AGILE_DATA_DTOR_RTTI_RELEASES,
+        ["s___PAVAgileAgentQuery___6fb7a8c0", "s___E_6fb7a8b4"],
+        "析构体两数组 Ordinal_403 RTTI 名（WS13 重注册支对偶面）"
+    );
+    // 宿主调用形=WS13/WS17 两支分派直接印证（摘要 S2 token 在 I0；此处钉
+    // callers 事实对）：dtor.callers=[0x6f02ec70]、shell.callers=[0x6f1c1f20]、
+    // deleting-dtor.callers=[]（vt 槽虚调）。
+    assert_eq!(
+        REBUILD_FLUSH_CALLERS[0], FN_AGILE_DATA_DTOR,
+        "callers[0]=析构体"
+    );
+    assert_eq!(
+        REBUILD_FLUSH_CALLERS[2], FN_INCREMENTAL_FLUSH_SHELL,
+        "callers[2]=增量壳"
+    );
+    // 源码红线：rebuild_flush 模块档含 WS17 双宿主段＋param 分派语义补全。
+    let src = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/rebuild_flush.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "WS17（WSIM-EV5 R232）双宿主定谳",
+        "param_1 分派语义补全",
+        "AGILE_DATA vt 槽虚调进入",
+    ] {
+        assert!(src.contains(tok), "rebuild_flush WS17 落注缺 token：{tok}");
+    }
+}
+
+/// I3：WS18 'lga+' 解析链六体登记面——站值钉＋三向 const join（blight_core
+/// C-B25 体级转录单源零复制／region_detect 可通知旗同域／跨格检测站同址）
+/// ＋getter 五站＋槽重排 flag 律。
+#[test]
+fn i3_ws18_lga_chain_stations_and_joins() {
+    // 解析器同体 join（blight_core C-B25=体级转录单源；geom_region=链路登记面）。
+    assert_eq!(
+        LgaResolveChainStations::FN_HANDLE_RESOLVE,
+        0x6f03_7350,
+        "双表句柄解析器"
+    );
+    assert_eq!(
+        HANDLE_RESOLVE_BODY.0,
+        LgaResolveChainStations::FN_HANDLE_RESOLVE,
+        "C-B25 体界 join"
+    );
+    assert_eq!(
+        LgaResolveChainStations::HANDLE_TABLE_SINGLETON,
+        HANDLE_TABLE_SINGLETON,
+        "句柄表单例 DAT_6fbe40a8 同址 join"
+    );
+    // [obj+0x238] getter＋callers 恰五站（序=摘要 S3 行）。
+    assert_eq!(LgaResolveChainStations::FN_SPACE_MGR_GETTER, 0x6f10_8280);
+    assert_eq!(
+        LgaResolveChainStations::GETTER_CALLERS,
+        [
+            0x6f02_f680,
+            0x6f04_2790,
+            0x6f04_7290,
+            0x6f10_b490,
+            0x6f11_c150
+        ],
+        "getter callers 五站"
+    );
+    // 跨格检测站同址 join（E-0267 §4）＋slot24 写站 join（E-0267b 七站表）。
+    assert_eq!(
+        FN_DETECT_STATION,
+        LgaResolveChainStations::GETTER_CALLERS[4],
+        "检测站同址"
+    );
+    assert_eq!(
+        RegionWriteChainStations::FN_SLOT24_HANDLE_WRITE,
+        LgaResolveChainStations::GETTER_CALLERS[1],
+        "slot24 写站同址"
+    );
+    // 可通知旗闭环：获取侧置位↔释放侧检清；旗位=region_detect::obj_flags::
+    // NOTIFIABLE 同域（产品级 const join）。
+    assert_eq!(LgaResolveChainStations::FN_NOTIFY_ACQUIRE, 0x6f0f_96d0);
+    assert_eq!(LgaResolveChainStations::NOTIFY_FLAG, 0x1000_0000);
+    assert_eq!(
+        obj_flags::NOTIFIABLE,
+        LgaResolveChainStations::NOTIFY_FLAG,
+        "NOTIFIABLE 同旗域 join"
+    );
+    // CSiRequest 模板装填（rect −1 哨兵×4/mgr/+lga 对象槽）＋槽重排体。
+    assert_eq!(LgaResolveChainStations::FN_CSI_REQUEST_FILL, 0x6f0f_9680);
+    assert_eq!(LgaResolveChainStations::CSI_REQUEST_RECT_SENTINEL, -1);
+    assert_eq!(
+        (
+            LgaResolveChainStations::CSI_REQUEST_SLOT_RECT,
+            LgaResolveChainStations::CSI_REQUEST_SLOT_MGR,
+            LgaResolveChainStations::CSI_REQUEST_SLOT_LGA_OBJ,
+        ),
+        (0x1c, 0x2c, 0x30),
+        "CSiRequest 槽律（+0x2c=空间 mgr＝WS16 EBX 读站来源）"
+    );
+    assert_eq!(LgaResolveChainStations::FN_SLOT_REBUILD, 0x6f04_7290);
+    assert_eq!(
+        LgaResolveChainStations::SLOT_REBUILD_CALLERS,
+        [0x6f04_6870, 0x6f63_60d0],
+        "槽重排体 callers 两站"
+    );
+    assert_eq!(
+        LgaResolveChainStations::SLOT_REBUILD_ENTRY_FLAG_SLOT,
+        0x34,
+        "[条目+0x34]=(mask&0xffffff)|高字节|0x1000000 槽位"
+    );
+    assert_eq!(
+        RegionWriteChainStations::CELL_FLAG_ENTER,
+        0x100_0000,
+        "enter 位族旗同域（槽重排尾段律）"
+    );
+}
+
+/// I4：WS19 行为描述键对 setter 桩表登记面——桩字节逐位（两 `mov [ecx+K],
+/// imm32`＋ret）＋键对 dword 解码恒等＋('b  >','jrp>') 字面解码＋登记位
+/// 非函数（摘要 S4 行直引在 I0）。
+#[test]
+fn i4_ws19_behavior_desc_stub_table() {
+    assert_eq!(STUB_0X6F1004C0_ADDR, 0x6f10_04c0, "桩址（非函数）");
+    assert_eq!(
+        BEHAVIOR_DESC_STUB_TABLE_WINDOW,
+        (0x6f10_0400, 0x6f10_0600),
+        "桩表窗 [0x6f100400,0x6f100600)"
+    );
+    assert_eq!(BEHAVIOR_DESC_STUB_COUNT, 21, "窗内 int3 分隔微桩 21 枚");
+    assert_eq!(BEHAVIOR_DESC_STUB_SIZE, 15, "微桩体长 15B");
+    // 桩字节＝`c7410c imm32 / c74110 imm32 / c3`（ECX=描述记录）。
+    assert_eq!(STUB_0X6F1004C0_BYTES[0], 0xc7, "mov r/m32 opcode");
+    assert_eq!(STUB_0X6F1004C0_BYTES[1], 0x41, "modrm=ECX 基址");
+    assert_eq!(
+        STUB_0X6F1004C0_BYTES[2], BEHAVIOR_DESC_KEY_SLOTS[0] as u8,
+        "主键槽 +0xc"
+    );
+    assert_eq!(STUB_0X6F1004C0_BYTES[7], 0xc7, "第二 mov opcode");
+    assert_eq!(STUB_0X6F1004C0_BYTES[8], 0x41, "modrm=ECX 基址");
+    assert_eq!(
+        STUB_0X6F1004C0_BYTES[9], BEHAVIOR_DESC_KEY_SLOTS[1] as u8,
+        "伴键槽 +0x10"
+    );
+    assert_eq!(STUB_0X6F1004C0_BYTES[14], 0xc3, "ret");
+    // 键对 dword LE 解码恒等（主键=池分配节点特征字同值；伴键=E-0267 §4
+    // 标签白名单同族键域）。
+    let primary = u32::from_le_bytes(STUB_0X6F1004C0_BYTES[3..7].try_into().unwrap());
+    let secondary = u32::from_le_bytes(STUB_0X6F1004C0_BYTES[10..14].try_into().unwrap());
+    assert_eq!(
+        primary, TAG_KEY_PRIMARY_0X6F1004C0,
+        "主键 0x3e202062('b  >')"
+    );
+    assert_eq!(
+        secondary, TAG_KEY_SECONDARY_0X6F1004C0,
+        "伴键 0x3e70726a('jrp>')"
+    );
+    assert_eq!(primary, 0x3e20_2062);
+    assert_eq!(secondary, 0x3e70_726a);
+    assert_eq!(
+        std::str::from_utf8(&STUB_0X6F1004C0_BYTES[3..7]).unwrap(),
+        "b  >",
+        "主键字面（摘要 S4 ('b  >','jrp>')）"
+    );
+    assert_eq!(
+        std::str::from_utf8(&STUB_0X6F1004C0_BYTES[10..14]).unwrap(),
+        "jrp>",
+        "伴键字面"
+    );
+}
+
+/// I5：WS20 重臂族四体同构登记＋TIMER-EV4 旁证锚——四族重臂列=WS20 族表
+/// 恰四体（含族4=0x6f035050）＋三 (l) 队重臂列子集 join＋纪元平移语义
+/// 注记红线（值源同槽 [堆+0x48]——g8 位钉）。
+#[test]
+fn i5_ws20_rearm_family_isomorphic() {
+    let ws20_family: [u32; 4] = [0x6f03_4f90, 0x6f03_4fd0, 0x6f03_5010, 0x6f03_5050];
+    // 四族族对重臂列（行序=族1/族3/族2/族4）恰=WS20 四体集合。
+    let rearm_col: Vec<u32> = TIMER_FAMILY_PAIRS.iter().map(|p| p.1).collect();
+    let mut sorted = rearm_col.clone();
+    sorted.sort_unstable();
+    let mut expect = ws20_family;
+    expect.sort_unstable();
+    assert_eq!(
+        sorted, expect,
+        "重臂列四体=WS20 族表（ISOMORPHIC_ALL 四族推广）"
+    );
+    // 三 (l) 队重臂列=WS20 子集（族1(l)/族2(l)/族3(l)——h1 行 join 已锁行
+    // 序，此处锁集合归属＋族4 重臂=0x6f035050 在档）。
+    for lane in 0..3usize {
+        assert!(
+            ws20_family.contains(&WS12_LANE_BODIES[lane].3),
+            "lane{lane} 重臂∈WS20 四体"
+        );
+    }
+    assert_eq!(TIMER_FAMILY_PAIRS[3].1, 0x6f03_5050, "族4 重臂=0x6f035050");
+    // 旁证锚注记红线：anchors.rs 含 WS20 同构/纪元平移语义落注。
+    let src =
+        String::from_utf8(read_evidence("crates/war3/src/tick_consumers/anchors.rs")).unwrap();
+    for tok in [
+        "WS20（WSIM-EV5 R232）重臂列四体字节级同构定谳",
+        "ISOMORPHIC_ALL=True",
+        "唯一 call 同指 FUN_6f0528b0（软减）同位点",
+        "旧绝对域 due 整体减值源（300.0f）平移进新纪元域",
+        "旁证锚升级",
+    ] {
+        assert!(src.contains(tok), "anchors WS20 落注缺 token：{tok}");
+    }
+}

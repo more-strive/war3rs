@@ -20,6 +20,9 @@
 //! 缺席面（不落码）：`CBhPoBehavior` slot18 体已由 WS8 定谳为 `ret 4` 空桩
 //! （无行为可落）；其 comp 创建链＝间接/惰建面（WS8 零直接站＋零指针字）＝
 //! 沿留（`CBhPoBehavior` comp 惰建包装器面）。
+//!
+//! WS19（WSIM-EV5 R232）补节：comp 池 tag 键对 setter 桩表登记面
+//! （0x6f1004c0＝桩表成员非函数——见文件尾 `BEHAVIOR_DESC_*` 常量组）。
 
 /// 全镜像 COL 佐证 vtable 总数（摘要 L12「.rdata RTTI 佐证 vtable 计：3680」）。
 pub const COL_VTABLE_TOTAL: u32 = 3680;
@@ -85,3 +88,37 @@ pub fn lineage_implementers() -> [(u32, u32); 2] {
         (VFT_CBH_PO_PROJECTILE, CBH_PO_PROJECTILE_SLOT18),
     ]
 }
+
+// ── WS19：comp 池 tag 键对消费面——行为描述键对 setter 桩表登记面
+//    （E-0231 增补（WSIM-EV5 R232）§WS19；R233 WSIM-W3 消费落档；纯登记
+//    零行为——键对=行为类型主键+伴生标签键，产品无描述记录载体＝不建模，
+//    与 [`super::subscription::PRODUCT_RETENTION_FACES`] ④ CBhPoBehavior
+//    comp 惰建包装器取舍同域）。
+
+/// 行为描述键对 setter 桩表窗（[0x6f100400,0x6f100600)——int3 分隔）。
+pub const BEHAVIOR_DESC_STUB_TABLE_WINDOW: (u32, u32) = (0x6f10_0400, 0x6f10_0600);
+/// 窗内微桩数（21 枚，int3 分隔）。
+pub const BEHAVIOR_DESC_STUB_COUNT: usize = 21;
+/// 微桩体长（15B＝`c7 41 0c imm32 / c7 41 10 imm32 / c3`；ECX=描述记录，
+/// +0xc/+0x10=键对槽）。
+pub const BEHAVIOR_DESC_STUB_SIZE: usize = 15;
+/// 桩 0x6f1004c0 完整字节（`c7410c 6220203e c74110 6a72703e c3`——键对
+/// =('b  >'=0x3e202062, 'jrp>'=0x3e70726a)；**桩表成员＝非函数**
+/// （resolve_containing_procedure=not_in_procedure；job 层佐证=
+/// procedure_callers invalid_request））。
+pub const STUB_0X6F1004C0_BYTES: [u8; 15] = [
+    0xc7, 0x41, 0x0c, 0x62, 0x20, 0x20, 0x3e, 0xc7, 0x41, 0x10, 0x6a, 0x72, 0x70, 0x3e, 0xc3,
+];
+/// 桩 0x6f1004c0 主键 dword（comp 池节点特征字同值——写站
+/// FUN_6f0fd450 池分配/读站 FUN_6f102000 行为工厂分派臂→FUN_6f0fb380，
+/// E-0250G L9502–9518 普查 3+3 站；非执行节零出现）。
+pub const TAG_KEY_PRIMARY_0X6F1004C0: u32 = 0x3e20_2062;
+/// 桩 0x6f1004c0 伴键 dword（=E-0267 §4 标签白名单同族键域成员；
+/// 同表伴键 0x6066636c/0x606c6b6c/0x6070696c 等同域）。
+pub const TAG_KEY_SECONDARY_0X6F1004C0: u32 = 0x3e70_726a;
+/// 桩 0x6f1004c0 表内址（非函数——E-0250G census「fn=0x6f1004c0」勘正候选
+/// ＝该站应记「桩 0x6f1004c0」；已由 WSIM-EV5 R232 核转 e0250.md 对账注记
+/// 登记，归 E-0250G 域窗裁决）。
+pub const STUB_0X6F1004C0_ADDR: u32 = 0x6f10_04c0;
+/// 桩表键对槽（描述记录 +0xc=主键／+0x10=伴键）。
+pub const BEHAVIOR_DESC_KEY_SLOTS: [u32; 2] = [0xc, 0x10];

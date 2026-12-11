@@ -246,6 +246,17 @@ pub const TIMER_FOUR_STEPS: [(u32, u32); 4] = [
 /// WS12 复钉（f2 弹环/重臂=0351a0/035010、f3=035150/034fd0，52 条同构机械
 /// 对拍）。产品族序映射见 [`world_sim_sub::async_idle::WS12_LANE_BODIES`]
 /// 与 [`world_sim_sub::rebuild_flush::REBUILD_FLUSH_PASSES`]（测试锁 join）。
+///
+/// **WS20（WSIM-EV5 R232）重臂列四体字节级同构定谳**：`0x6f034f90`（族1）
+/// /`0x6f034fd0`（族3）/`0x6f035010`（族2）/`0x6f035050`（族4）capstone
+/// 30 条指令流（含 ret）逐条相等 ISOMORPHIC_ALL=True（体内跳转归一、call
+/// 保留解析目标），**唯一 call 同指 FUN_6f0528b0（软减）同位点**；体形四体
+/// 全同＝count=[堆+0x20]>1 门→遍历 data[1..count)（[堆+0x10] 表 stride4）→
+/// `node.due@[节点+4]←soft_sub(due,[堆+0x48] 值源)`→尾 [堆+0x44]++（TIMER-EV3
+/// EM2 位级 12.5→2.5/100→101 在档；data[0] 遗留槽零读零写）。**语义＝纪元
+/// 跨后旧绝对域 due 整体减值源（300.0f）平移进新纪元域**——TIMER-EV4 G1/
+/// R226 `EPOCH_WRAP_PERIOD` 供给修正的旁证锚升级（值源=[堆+0x48] 与步进核
+/// 值源同槽：g8 位钉 join；重臂族按同值源平移＝四族重基同源旁证）。
 #[allow(dead_code)] // 锚表=文档面
 pub const TIMER_FAMILY_PAIRS: [(u32, u32); 4] = [
     (0x6f035100, 0x6f034f90),

@@ -1,11 +1,32 @@
 //! E-0327 契约 P4：组/点/矩形/区域/荒地几何与空间核（对拍 C1–C8）。
 //! E-0267 增补 b（WSIM-EV4 R230）注册侧 rect→空间写链七站锚与写链审计面
 //! 消费（对局台账 R231 WSIM-W2 纯消费写码窗；详见 [`REGION_WRITE_CHAIN`]）。
+//! E-0231 增补（WSIM-EV5 R232）WS16 正名＋WS18 'lga+' 解析链消费（对局台账
+//! R233 WSIM-W3 纯消费写码窗 2026-12-11）：
+//!
+//! - **WS16 正名**：FUN_6f042b10「clamp 公式组」＝**浮点位域除 32（指数减 5）
+//!   ＋下溢归零门**（非数值钳制；inline 站 [0x6f042b3c,0x6f042b4e]，E-0327
+//!   C7.4 分支形对合、本链无分支形）——产品单源 [`flush_div32`]（同位型；
+//!   [`crate::world_runtime::motion_exec::clamp_bits`] 为 E-0284 G1
+//!   FUN_6f773bf0 转录的第二承载，引擎多副本各注其址、有意不合并）；
+//!   **±Inf/NaN＝指数减 5 位型（Inf→0x7d000000/NaN 0x7fc00000→0x7d400000）
+//!   ＝引擎真实退化形，不得当浮点除法建模**；bits<0x03000000 保守归零域
+//!   （摘要 e0231-ws16-static.txt S1 38 向量＋6 链锚机械对拍）；
+//! - **mgr+0x6c/0x70 语义定谳**＝**地图矩形左下角世界坐标（格域换算基）**
+//!   （E-0250G Z1/§2.5/§2.6 命中即引：UAGILE_DATA 四角 Booty Bay
+//!   −12544/−6400/12032/5888；写方恰两处 FUN_6f02f680 六站直写逃逸 0）——
+//!   region 格域=(世界−左下角)/32；产品承载=[`crate::world_runtime::
+//!   motion_mapdomain`] 原点域同源；
+//! - **WS18 'lga+' 解析链六体**＝[`LgaResolveChainStations`]（双表句柄解析器
+//!   全形＋[obj+0x238] getter 五站＋可通知旗获取侧置位↔释放侧检清闭环＋
+//!   CSiRequest 模板装填＋区域槽重排体——登记面，产品格效果承载不变）。
 //!
 //! - `Rect` 中心：`soft_mul(soft_add(min, max), 0.5f)`；
 //! - `SetRect` / `SetRectFromLoc` / `RectFromLoc`：先经 `TerrainDomain::clamp_xy` 钳位至
 //!   `[min, max - 32.0f]` 再 `min/max` 折叠；`MoveRectTo` / `MoveRectToLoc`：**不钳位**；
-//! - `Region`（4CC `'+rag'`）：格坐标量化 `trunc(floor(flush_div32(soft_sub(v, origin))))`；
+//! - `Region`（4CC `'+rag'`）：格坐标量化 `trunc(floor(flush_div32(soft_sub(v, origin))))`
+//!   （WS16 正名后位型＝div32 门＋floor/trunc——FUN_6f042830 容器体与
+//!   FUN_6f042b10 写核同款）；
 //!   `RegionAddRect` / `RegionClearRect` 对 `maxX` 与 `maxY` 各加 `+1`（闭区间包含右/上边界所在格
 //!   ——E-0267b FUN_6f041c60「右/下边 +1＝max+1 闭区间」转录对合）；
 //! - `SetBlightRect`：4 边按 `±64.0f + soft_fmod(128.0f)` 128 格对齐，写寻路位 `0x20`（U3 边界留存）。
@@ -80,7 +101,9 @@ pub fn move_rect_to(r: RectRecord, new_x: f32, new_y: f32) -> RectRecord {
     }
 }
 
-/// `Region` 单轴格量化（`0x6f042840`）：`trunc(floor(flush_div32(soft_sub(v, origin))))`。
+/// `Region` 单轴格量化（FUN_6f042830 容器体／FUN_6f042b10 写核同款；
+/// WS16 正名＝div32 位门 inline 站 [0x6f042b3c,0x6f042b4e]）：
+/// `trunc(floor(flush_div32(soft_sub(v, origin))))`。
 #[inline]
 fn quantize_region_axis(v: f32, origin: f32) -> i32 {
     let rel = soft_sub(v, origin);
@@ -141,9 +164,11 @@ pub fn align_blight_rect(r: RectRecord) -> [f32; 4] {
 /// → [`FN_REGION_HANDLE_RESOLVE`]（region 句柄→ECX）
 /// → [`FN_RECT_HANDLE_RESOLVE`]（rect 句柄→对象；拷 `[rect+0x24..0x30]` 四 float）
 /// → [`FN_SPACE_WRITE_CORE`]（ECX=region：读 `[region+0x20]` 空间句柄＋
-///   mgr=`DAT_6fbb82bc` +0x6c/+0x70 基准 cell 四读＋clamp 公式组
-///   〔`0xfd000000`/`0xfd800000` 常量；**原式登记未逐位展开＝沿留**，
-///   mgr+0x6c/0x70 基准 cell 语义未钉——手抄公式须机械对拍纪律适用，不转录〕）
+///   mgr=`DAT_6fbb82bc` +0x6c/+0x70 基准 cell 四读＋div32 位门×4
+///   〔WS16 正名＝浮点位域除 32（指数减 5）＋下溢归零门，站窗
+///   [`ST_DIV32_GATE_BLOCK`]；mgr+0x6c/0x70 语义定谳＝**地图矩形左下角
+///   世界坐标（格域换算基）**，E-0250G Z1/§2.5/§2.6；±Inf/NaN=指数减 5
+///   位型＝引擎退化形〕）
 /// → [`FN_WORLD_TO_CELL_BOUNDS`]（世界→格域四读＋右/下边 +1＝max+1 闭区间，
 ///   E-0327 C7.4/C7.5 对合——产品 [`region_rect_cell_bounds`] 已承载）
 /// → [`FN_SPACE_GRID_FILL`]（视窗钳制 `[mgr+0x54/0x58/0x5c/0x60]`——产品
@@ -155,10 +180,13 @@ pub fn align_blight_rect(r: RectRecord) -> [f32; 4] {
 /// `FUN_6f037350()` 'lga+' 对象解析（`[obj+0xc]==0x2b61676c` 门）→
 /// `FUN_6f108280()`→`FUN_6f0f96d0('lga+' 对象,0)`→**`[region+0x20]=句柄`**；
 /// 工厂 `FUN_6f0426b0` `puVar2[8]=0`（+0x20 工厂 0 初值坐实）。
-/// FUN_6f0f96d0/FUN_6f108280 体未开＝沿留。
+/// FUN_6f0f96d0/FUN_6f108280 体已开（WS18/R232）＝[`LgaResolveChainStations`]。
 ///
 /// 释放镜像：slot13 析构 `FUN_6f0425c0`（句柄非零→`FUN_6f0fa240`＋清零）→
-/// `FUN_6f0fa240`＝`[条目+0x40]&0x10000000` 清才格清除
+/// `FUN_6f0fa240`＝`[条目+0x40]&0x10000000` 清才格清除——**WS18 闭环**：
+/// 该旗获取侧由 `FUN_6f0f96d0` `|=0x10000000` 置位（挂接旗）、释放侧检清
+/// （清=格清除照走、未置=跳过通知面同源 `crate::world_runtime::region_detect::
+/// obj_flags::NOTIFIABLE`）
 /// （`FUN_6f0fa0c0(条目+0x1c rect, 条目, 0)`）→`FUN_6f1ae2b0` 摘链→
 /// +0x38/+0x18/+0x14=−1→`FUN_6f0fa210` 复检。网格「句柄」=条目对象本体
 /// （CSiRequest\<CProximityMap\> 池 `FUN_6f0fa290`：+0x14 空闲链/RTTI 名分配/
@@ -179,9 +207,29 @@ impl RegionWriteChainStations {
     pub const FN_REGION_HANDLE_RESOLVE: u32 = 0x6f1d_12d0;
     /// rect 句柄解析（FUN_6f1d0790→对象）。
     pub const FN_RECT_HANDLE_RESOLVE: u32 = 0x6f1d_0790;
-    /// 空间写核（FUN_6f042b10：[region+0x20] 句柄读＋mgr+0x6c/0x70 基准 cell
-    /// ＋clamp 公式组〔原式沿留〕）。
+    /// 空间写核（FUN_6f042b10 ret 0x8：`[0x6fbb82bc]` mgr 指针槽装载
+    /// 〔0x6f042b16〕→四边 soft_sub 减 [mgr+0x6c/0x70]→div32 位门×4→
+    /// FUN_6f041c60→flag NEG/SBB/AND 0x1000000（0x6f042bfa..c01）→
+    /// FUN_6f0fa0c0——WS16 全形定谳）。
     pub const FN_SPACE_WRITE_CORE: u32 = 0x6f04_2b10;
+    /// div32 位门 inline 站窗起点（[0x6f042b3c,0x6f042b4e]：LEA ECX,
+    /// [EAX+0xfd000000]/XOR ECX,EAX/ADD EAX,0xfd800000/SAR ECX,0x1f/
+    /// NOT ECX/AND ECX,EAX——WS16 正名＝浮点位域除 32（指数减 5）＋下溢
+    /// 归零门，非数值钳制；产品单源承载=[`flush_div32`] 同位型）。
+    pub const ST_DIV32_GATE_BLOCK: u32 = 0x6f04_2b3c;
+    /// 四边软减站（FUN_6f0528b0：ecx=&dst、edx=&rect 边、栈=&mgr 域——
+    /// TIMER-EV3 EM1 ABI 在档；WS20 重臂族唯一 call 同指本站）。
+    pub const FN_EDGE_SOFT_SUB: u32 = 0x6f05_28b0;
+    /// Agile 单例指针槽 `DAT_6fbb82bc`（WS16 mgr 指针槽装载站 0x6f042b16
+    /// 读体；E-0250G Agile 单例）。
+    pub const MGR_SINGLETON_SLOT: u32 = 0x6fbb_82bc;
+    /// mgr+0x6c＝地图矩形左下角世界坐标 Xmin（WS16 语义定谳＝格域换算基；
+    /// E-0250G Z1：+0x6c=Xmin/+0x70=Ymin/+0x74/0x78=右上角；写方恰两处
+    /// FUN_6f02f680 六站直写逃逸 0——装载序 6c,70,6c,70 站
+    /// 0x6f042b20/55/83/b0）。
+    pub const ORIGIN_SLOT_X: u32 = 0x6c;
+    /// mgr+0x70＝地图矩形左下角世界坐标 Ymin（同上定谳）。
+    pub const ORIGIN_SLOT_Y: u32 = 0x70;
     /// 世界→格域出参 16B 区间（FUN_6f041c60；右/下边+1 闭区间）。
     pub const FN_WORLD_TO_CELL_BOUNDS: u32 = 0x6f04_1c60;
     /// 空间格网逐格填充（FUN_6f0fa0c0：视窗钳制 [mgr+0x54..0x60]＋双循环）。
@@ -204,12 +252,101 @@ impl RegionWriteChainStations {
     pub const FN_SPACE_RELEASE: u32 = 0x6f0f_a240;
     /// 逐格 enter 位旗（add 趟第三参；clear 趟=0）。
     pub const CELL_FLAG_ENTER: u32 = 0x100_0000;
-    /// clamp 公式组常量（原式登记未逐位展开＝沿留，不转录公式）。
+    /// div32 位门常量一（WS16 正名：`v+0xfd000000`＝借位探针（6<<23，与 v
+    /// 同号翻转者＝bits<0x03000000 下溢归零域）——原「clamp 公式组」沿留
+    /// 2026-12-11 WSIM-W3 按 R232 定谳正名落注）。
     pub const CLAMP_CONST_A: u32 = 0xfd00_0000;
-    /// clamp 公式组常量二（原式登记未逐位展开＝沿留）。
+    /// div32 位门常量二（WS16 正名：`v+0xfd800000`＝指数域减 5＝÷32 位型；
+    /// ±Inf/NaN 走此位型＝引擎真实退化形，不得当浮点除法建模）。
     pub const CLAMP_CONST_B: u32 = 0xfd80_0000;
     /// 'lga+' 会话对象魔数（`[obj+0xc]==0x2b61676c` 门）。
     pub const FOURCC_LGA: u32 = 0x2b61_676c;
+}
+
+/// E-0231 增补（WSIM-EV5 R232）§WS18：'lga+' 对象解析链六体登记面
+/// （消费窗 R233 WSIM-W3 纯登记零行为——产品区域格效果=既有 BTreeSet 契约
+/// 面不变；句柄表/CSiRequest/条目对象=引擎容器域不建模，与
+/// [`RegionWriteChainStations`] 的 CProximityMap 条目取舍一致）。
+///
+/// 权威面＝`docs/evidence/e0231.md`「增补（WSIM-EV5·R232）」§WS18＋
+/// `docs/evidence/e0267.md` 增补 c；摘要 `evidence/summaries/
+/// e0231-ws16-static.txt` S3（sha256 `7f9477df…9229`，214/214）。
+///
+/// - **句柄解析器 FUN_6f037350 全形**：句柄域 `DAT_6fbe40a8` {+0x0c 正表,
+///   +0x1c 正容量}/{+0x2c 负表,+0x3c 负容量}（负句柄 bit31 清后索引），
+///   stride 8 {哨兵,对象}——首 dword==−2＝空哨兵返 0；越界返 0；对象=
+///   `[表+4+idx*8]`；**门 `[obj+0x18]==EDX`（类型校验字）** 才返对象否则 0。
+///   **体级转录单源=blight_core C-B25**（G2 已档 47 条——同体零复制，
+///   const join `HANDLE_RESOLVE_BODY` 测试锁）；WS13 CreateRegion 链的
+///   `[obj+0xc]=='lga+'` 门=解析成功后的调用侧再验；
+/// - **[obj+0x238] getter FUN_6f108280**（4B `mov eax,[ecx+0x238]; ret`）：
+///   callers 恰五站=[`GETTER_CALLERS`]——含 Agile 地图矩形唯一写方
+///   0x6f02f680（E-0250G §2.5 写方读 [obj+0x238] 新边）与跨格检测站
+///   0x6f11c150（E-0267 §4，[`crate::world_runtime::region_detect::
+///   FN_DETECT_STATION`] 同址）；
+/// - **可通知旗闭环**：获取侧 `FUN_6f0f96d0`（=FUN_6f0f9680 包装＋
+///   `[entry+0x40]|=0x10000000` 置位；callers=[0x6f042790 slot24 写站,
+///   0x6f047290 槽重排体]）↔ 释放侧 `FUN_6f0fa240` 检清（同旗域
+///   region_detect::obj_flags::NOTIFIABLE——产品级 const join 测试锁）；
+/// - **CSiRequest 模板装填 FUN_6f0f9680**：池取 FUN_6f0f8610(1)→模板
+///   {+0x1c..+0x28=−1 rect 哨兵×4（E-0267「条目 rect this+0x1c」对合）,
+///   +0x2c=空间 mgr（WS16 FUN_6f042b10 EBX 读站来源坐实）,+0x30='lga+'
+///   对象,+0x34..+0x40=0}；callers=[FUN_6f0f96d0,FUN_6f10b490]；
+/// - **区域槽重排体 FUN_6f047290**（callers=[0x6f046870,0x6f6360d0]）：
+///   'lga+' 门→旧槽全走查非零 FUN_6f0fa240 释放镜像→扩容 FUN_6f046aa0
+///   （对齐）+FUN_6f046f10→逐槽空/越界 FUN_6f0f96d0(lga,0) 重取→
+///   `[条目+0x34]=(mask&0xffffff)|([条目+0x34]&0xff000000)|0x1000000`
+///   （24 位掩码+enter 位族旗）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LgaResolveChainStations;
+
+impl LgaResolveChainStations {
+    /// 双表句柄解析器（FUN_6f037350；体=[0x6f037350,0x6f0373be)——
+    /// **转录单源=blight_core C-B25** `HANDLE_RESOLVE_BODY`，零复制）。
+    pub const FN_HANDLE_RESOLVE: u32 = 0x6f03_7350;
+    /// 句柄表单例 `DAT_6fbe40a8`（{+0xc 正表,+0x1c 正容量}/{+0x2c 负表,
+    /// +0x3c 负容量}——blight_core `HANDLE_TABLE_SINGLETON` 同址）。
+    pub const HANDLE_TABLE_SINGLETON: u32 = 0x6fbe_40a8;
+    /// `[ECX+0x238]` getter（FUN_6f108280，4B）。
+    pub const FN_SPACE_MGR_GETTER: u32 = 0x6f10_8280;
+    /// getter callers 恰五站（WS18；序=摘要行）：Agile 地图矩形写方／
+    /// slot24 句柄写站／区域槽重排体／代理 init（双条目 +0x94/+0x98）／
+    /// 跨格检测站（E-0267 §4）。
+    pub const GETTER_CALLERS: [u32; 5] = [
+        0x6f02_f680,
+        0x6f04_2790,
+        0x6f04_7290,
+        0x6f10_b490,
+        0x6f11_c150,
+    ];
+    /// 可通知旗获取侧置位壳（FUN_6f0f96d0＝FUN_6f0f9680 包装＋
+    /// `[entry+0x40]|=0x10000000`；callers=[0x6f042790,0x6f047290]）。
+    pub const FN_NOTIFY_ACQUIRE: u32 = 0x6f0f_96d0;
+    /// 可通知旗位（`[entry+0x40]` bit28；获取侧置位↔释放侧
+    /// [`RegionWriteChainStations::FN_SPACE_RELEASE`] 检清闭环；
+    /// 同旗域=`crate::world_runtime::region_detect::obj_flags::NOTIFIABLE`）。
+    pub const NOTIFY_FLAG: u32 = 0x1000_0000;
+    /// CSiRequest 模板装填（FUN_6f0f9680；+池取 FUN_6f0f8610(1)）。
+    pub const FN_CSI_REQUEST_FILL: u32 = 0x6f0f_9680;
+    /// CSiRequest 池取站（FUN_6f0f8610(1)；体未开＝沿留）。
+    pub const FN_CSI_REQUEST_POOL: u32 = 0x6f0f_8610;
+    /// CSiRequest rect 哨兵值（+0x1c/+0x20/+0x24/+0x28 四槽=−1）。
+    pub const CSI_REQUEST_RECT_SENTINEL: i32 = -1;
+    /// CSiRequest rect 哨兵槽区间（+0x1c..+0x28）与 mgr/对象槽
+    /// （+0x2c=空间 mgr、+0x30='lga+' 对象、+0x34..+0x40=0）。
+    pub const CSI_REQUEST_SLOT_RECT: u32 = 0x1c;
+    pub const CSI_REQUEST_SLOT_MGR: u32 = 0x2c;
+    pub const CSI_REQUEST_SLOT_LGA_OBJ: u32 = 0x30;
+    /// 区域槽重排体（FUN_6f047290）。
+    pub const FN_SLOT_REBUILD: u32 = 0x6f04_7290;
+    /// 槽重排体 callers 恰两站（体未开＝沿留）。
+    pub const SLOT_REBUILD_CALLERS: [u32; 2] = [0x6f04_6870, 0x6f63_60d0];
+    /// 槽重排尾段格旗律：`[条目+0x34]=(mask&0xffffff)|高字节|0x1000000`
+    /// （24 位掩码+enter 位族旗＝[`RegionWriteChainStations::CELL_FLAG_ENTER`]）。
+    pub const SLOT_REBUILD_ENTRY_FLAG_SLOT: u32 = 0x34;
+    /// 扩容对（FUN_6f046aa0 对齐／FUN_6f046f10——体未开＝沿留登记站）。
+    pub const FN_SLOT_GROW_ALIGN: u32 = 0x6f04_6aa0;
+    pub const FN_SLOT_GROW_COPY: u32 = 0x6f04_6f10;
 }
 
 /// 注册侧 rect→空间写链审计记录（E-0267b 七站消费面：`RegionAddRect`/
