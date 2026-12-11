@@ -1,0 +1,45 @@
+{
+ "name": "wsimev8-lanes-registry-b",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f109e40"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f108de0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f11df40"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f1064c0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f032700"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f0327b0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f10aa60"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f11e410"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f0364c0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f036530"}
+  }
+ ]
+}

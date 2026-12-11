@@ -1,0 +1,55 @@
+{
+ "name": "wsimev8-lanes-fire-a",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f037190", "0x6f0370f0", "0x6f041860"]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f037190"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f0370f0"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f037140"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f041860"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f037190"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f0370f0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f037140"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f041860"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f037190"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f0370f0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f041860"}
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "name": "wsimev8-lanes-provobj2-e",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f10aa60"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f11e410"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f032650"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f036450"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f032650"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f10aa60"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f032650"}
+  }
+ ]
+}

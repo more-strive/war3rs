@@ -1,0 +1,74 @@
+WSIM-EV8 静态复核摘要（对局台账 R239；WS26 (l) 队注册面→执行域接线扩面＋WS25 三候选裁决）
+target Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== A. WS25 三条 raw 对读候选裁决（EV7 raw 复核）
+[PASS] A1 失败支 JZ 落共用尾 — 'JZ 0x6f0fa30c'
+[PASS] A2 共用尾 INC [池+0x18] — 'INC dword ptr [ESI + 0x18]'
+[PASS] A3 成功支独立 INC — 'INC dword ptr [ESI + 0x18]'
+[PASS] A4 freelist 支落共用尾（0x309 fall-through） — 弹出支与失败支共用 0x6f0fa30c 尾
+[PASS] A5 分配哨兵位型（LEA ECX,[EDI+4] 后 TEST/JZ） — EDI=-4 哨兵 → LEA 归零 → JZ 共用尾
+[PASS] A6 双出口 RET 0x4
+[PASS] B1 复登记单站 0x6f1a7720 — 'CALL 0x6f1a79b0'
+[PASS] B2 实值键支回跳同站（0x773d JZ 0x771e） — 'JZ 0x6f1a771e'
+[PASS] B3 −2 键支顺序直落复登记 — −2 支直落 0x771e→0x7720；≠−2 走实值支 0x772b
+[PASS] B4 序号≠−1 支跳过复登记（0x773f 起独立尾） — 序号槽直写＋不复登记＝第三出口
+[PASS] C1 batch_decompile 双体成功 — items=2
+[PASS] C2 0x6f03f9c0 汇聚对＋格区间写窗 — FUN_6f041860→FUN_6f041c60→[q+0x24..+0x30]
+[PASS] C2 0x6f0413e0 汇聚对＋格区间写窗 — FUN_6f041860→FUN_6f041c60→[q+0x24..+0x30]
+
+== B. fire 三门 asm 体级（job a）
+[PASS] D1 族1 门虚槽 vt+0x0c（vt 槽3） — 'CALL dword ptr [EAX + 0xc]'
+[PASS] D2 族2 门虚槽 vt+0x48（vt 槽18） — 'CALL dword ptr [EAX + 0x48]'
+[PASS] D3 族3 门虚槽 vt+0x48 — 'CALL dword ptr [EAX + 0x48]'
+[PASS] D4 对象槽 [entry+0x18]（三门同槽）
+[PASS] D5 栈参=条目（PUSH ESI 三门同形）
+[PASS] D6 三旗续订门逐位（+0x12 低半取反判/+0x10 bit0/+0x12 高半取反判） — bit0([+0x10])=周期旗（e0250 事实W 布局对合）；两取反旗语义名沿留
+[PASS] D7 出队支在用计数 [队列+0x3c]--（三门同槽）
+[PASS] D8 free 链头 [队列+0x38]／节点基=entry-4 — 4B 空闲链头域＝E-0115/W25 分配基+0x4 对合
+[PASS] D9 三门重插臂各指本族
+[PASS] D10 三门 68B 等长 — 0x6f0370f0/0x6f037190 均 68B；族3 同形（asm 行数=68B 面）
+[PASS] D11 fire 门域封闭（各恰 1 caller=本族弹环） — [["0x6f035100"], ["0x6f0351a0"], ["0x6f035150"]]
+[PASS] E1 FUN_6f041860 四站软乘 0x6f0527e0 — CALL 站数=4
+[PASS] E2 FUN_6f041860 ABI（RET 0x4；ECX=出参/EDX=a[]/栈=b[]） — 四分量逐元素软乘原语（R65 0x6f0527e0 软乘在档 join）
+[PASS] E3 FUN_6f041860 体 120B [0x6f041860,0x6f0418d7) — [{"start": "0x6f041860", "end": "0x6f0418d7"}]
+[PASS] E4 FUN_6f041860 callers 恰 16＝读方族 10/10 全汇聚＋域 6 — 读方族全域逐体面外收窄＝汇聚原语在册（WS25 十函数族精确 join）
+
+== C. (l) 队堆级注册面普查（job b）
+[PASS] F1 族3 sift-up 0x6f032700 callers 恰 3 — ["0x6f0364c0", "0x6f036500", "0x6f11e410"]
+[PASS] F2 族2 sift-up 0x6f0327b0 callers 恰 3 — ["0x6f036530", "0x6f036570", "0x6f10aa60"]
+[PASS] F3 prov 插入原语 callers 恰 6 — ["0x6f109e40", "0x6f10a380", "0x6f10a3f0", "0x6f10a830", "0x6f11eb30", "0x6f11f280"]
+[PASS] F4 comp 插入原语 callers 恰 4 — ["0x6f11df40", "0x6f11dfc0", "0x6f11e140", "0x6f11e1d0"]
+[PASS] F5 prov 排队体 callers 恰 9（两站跨界 0x6f04xxxx） — ["0x6f044dc0", "0x6f045040", "0x6f10ad60", "0x6f10c440", "0x6f10c5b0", "0x6f10d240", "0x6f10db90", "0x6f10e380", "0x6f10e450"]
+[PASS] F6 comp 排队体唯一 caller=0x6f1203a0（执行域回注） — ["0x6f1203a0"]
+[PASS] F7 选域/选队合成臂双零直接站 — 虚调/尾跳进站
+[PASS] F8 重插臂 fire 门独占回注 — [["0x6f037140"], ["0x6f037190"]]
+
+== D. 首入堆包装与回注体（job c）
+[PASS] G1 族3 首入堆包装旗形＋sift-up — 写 due 键＋bit16 清 17 置＋FUN_6f032700
+[PASS] G2 族2 首入堆包装旗形＋sift-up
+[PASS] G3 首入堆包装双零直接站
+[PASS] H1 到期回注体条件＋'e~jp' 键独立解码 — 小端独立解码 65 7e 6a 70 → 0x706a7e65（='e~jp'）
+[PASS] H2 FUN_6f11df40 实参=零元 cell DAT_6fbb81d4 — 零元 due 重排＝e0250 事实W FUN_6f1203a0 读法对合
+[PASS] H3 到期回注体唯一 caller=FUN_6f11f9d0（C6 prestep） — ["0x6f11f9d0"]
+[PASS] I1 prov 排队体四要素 — 撤旧旗＋选域＋插入原语＋[prov+0x1c] 写新条目
+[PASS] I2 prov 排队体续订旗置位站 — [prov+0x4e] bit0 → [entry+0x10] bit0=周期旗（fire 门 D6 第一旗对接）
+[PASS] I3 prov 排队体序号计数与 eps 钳 — [域+0x50]++ ＋ DAT_6fb59394 eps（WS24 同锚）
+
+== E. prov 对象候选排除（job d）
+[PASS] J1 CSiDispatch<CProximityMap> s18=dump 体排除 — 容器 dump 格式串直证＝非执行域到期体
+[PASS] J2 CSiDispatch vftable 0x6f960f84 xrefs 恰 2 — ["0x6f1034ff", "0x6f105669"]
+[PASS] J3 族1 重插臂形（旗形＋0x6f032650 入堆） — 族1 sift-up=0x6f032650 新钉
+
+== F. prov 插入原语 asm＋族1 堆核（job e）
+[PASS] K1 prov 池标签=CSiRequest<CPrRelation>（0x6fb7f040） — 'PUSH 0x6fb7f040'
+[PASS] K2 prov 池 free 链/计数槽（+0x38/+0x3c）
+[PASS] K3 分配器上下文 [prov+0x24]
+[PASS] K4 [entry+0x18]=调用方栈0 实参 — 对象指针槽装填站
+[PASS] K5 旗装填 0x20000＋入堆核=族2 sift-up
+[PASS] K6 RET 0x14（5 栈参 thiscall）
+[PASS] K7 族1 sift-up 0x6f032650 callers 恰 3 — ["0x6f036450", "0x6f036490", "0x6f043670"]
+[PASS] K8 体长（0x6f10aa60=127B／0x6f032650=161B） — [127, 161]
+
+== 汇总
+PASS=56 FAIL=0
+RESULT=OK
