@@ -1,0 +1,131 @@
+========================================================================
+LMLOAD-EV 读档局装载链（E-0338 增补；菜单台账 R188）
+========================================================================
+[PASS] G0.game-sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G0.raw-e0338e-sha256  b744d05876571329c1b6eee94914fe26be70567cd4c0d4478d8a5a8293b1fa94
+
+── S1 FUN_6f2d8880 族四址克隆（0xF0 步进；唯一分叉＝尾通知送达码）──
+[PASS] S1.stride-0xF0  0x6f2d8790 -> 0x6f2d8880 -> 0x6f2d8970 -> 0x6f2d8a60
+[PASS] S1.FUN_6f2d8790.insn-count  81 条 ret@[20, 29, 80]
+[PASS] S1.FUN_6f2d8880.insn-count  81 条 ret@[20, 29, 80]
+[PASS] S1.FUN_6f2d8970.insn-count  81 条 ret@[20, 29, 80]
+[PASS] S1.FUN_6f2d8a60.insn-count  81 条 ret@[20, 29, 80]
+[PASS] S1.FUN_6f2d8880.normalized-1diff  diffs=[69] [edx, 3 vs edx, 0x14 fork=True]
+[PASS] S1.FUN_6f2d8970.normalized-1diff  diffs=[69] [edx, 3 vs edx, 0xd fork=True]
+[PASS] S1.FUN_6f2d8a60.normalized-1diff  diffs=[69] [edx, 3 vs edx, 4 fork=True]
+[PASS] S1.FUN_6f2d8790.fork-imm  @0x6f2d884a mov edx,3 期望 3(LoadSaved 屏 14 case0)
+[PASS] S1.FUN_6f2d8880.fork-imm  @0x6f2d893a mov edx,20 期望 20(Credits/MM case5·测试图 case6)
+[PASS] S1.FUN_6f2d8970.fork-imm  @0x6f2d8a2a mov edx,13 期望 13(Skirmish Play(case11))
+[PASS] S1.FUN_6f2d8a60.fork-imm  @0x6f2d8b1a mov edx,4 期望 4(ViewReplay 屏 13 case0)
+[PASS] S1.FUN_6f2d8790.tail  eda0×1 e610×1 xor=True ret24=True
+[PASS] S1.FUN_6f2d8880.tail  eda0×1 e610×1 xor=True ret24=True
+[PASS] S1.FUN_6f2d8970.tail  eda0×1 e610×1 xor=True ret24=True
+[PASS] S1.FUN_6f2d8a60.tail  eda0×1 e610×1 xor=True ret24=True
+[PASS] S1.callee-sets-equal  n=8
+
+── S2 续臂孪生对（LS case3 / VR case4 / Skirmish 0xd）──
+[PASS] S2.twin-LS-vs-VR-skeleton  202 vs 202 条
+[PASS] S2.twin-LS-vs-Skirmish-skeleton  202 vs 202 条
+[PASS] S2.arm-edx-const-4station  LS 站常量×4=['edx, 4', 'edx, 4', 'edx, 4', 'edx, 4']（VR=5 Skirmish=0xe＝FUN_6f283320 edx 实参）
+[PASS] S2.arm-call-CSaveGame 构造  CSaveGame 构造=0x6f1bb0f0 in 12 calls
+[PASS] S2.arm-call-联机 GameSetup 注册  联机 GameSetup 注册=0x6f22fb40 in 12 calls
+[PASS] S2.arm-call-会话装配面  会话装配面=0x6f283320 in 12 calls
+[PASS] S2.arm-call-注销  注销=0x6f30fa20 in 12 calls
+[PASS] S2.arm-call-收尾  收尾=0x6f1bd940 in 12 calls
+
+── S3 LAN 读档局入口＝LMLoad case0 FUN_6f2cd2e0（直调 FUN_6f283320 flags=0x200）──
+[PASS] S3.call-选中名 getter  选中名 getter=0x6f29bf10
+[PASS] S3.call-音频踢发  音频踢发=0x6f7c0f10
+[PASS] S3.call-音频对  音频对=0x6f7c0c20
+[PASS] S3.call-存档装载准备(洞登记)  存档装载准备(洞登记)=0x6f2c5980
+[PASS] S3.call-偏好 0x41 读  偏好 0x41 读=0x6f023e60
+[PASS] S3.call-会话装配面直调  会话装配面直调=0x6f283320
+[PASS] S3.call-通知注册  通知注册=0x6f30eda0
+[PASS] S3.call-尾  尾=0x6f771125
+[PASS] S3.flags-0x200-literal  FUN_6f283320 call@0x6f2cd3df 实参块含 push 0x200
+[PASS] S3.field-0x168  存档会话对象=[edi+0x168] 读站在体
+[PASS] S3.gate-0x400  […+0x400] 在场门站×2
+[PASS] S3.fail-vt+0x12c  败支 vt+0x12c（槽75 IdReg）间接调用站在体
+[PASS] S3.double-register  FUN_6f30eda0×2
+
+── S4 LMLoad case3 FUN_6f2d4120＝DAT_6fb69028=0xa 来源 ──
+[PASS] S4.dat6fb69028=0xa  站@0x6f2d41dc
+[PASS] S4.call-注销原语  注销原语=0x6f30fa20
+[PASS] S4.call-会话退出  会话退出=0x6f30ecd0
+[PASS] S4.call-延迟切屏  延迟切屏=0x6f2e4410
+[PASS] S4.call-取串  取串=0x6f090b00
+[PASS] S4.call-音频 tag  音频 tag=0x6f7c0e00
+[PASS] S4.call-弹窗  弹窗=0x6f29e8f0
+[PASS] S4.key-40090073-dereg  键 0x40090073 注销×2（push 0/1）
+[PASS] S4.fa20-slots-0-1  注销 push 序=['0', '1']
+[PASS] S4.e4410-0xb
+
+── S5 会话装载执行体 FUN_6f282fc0：存档局支/常规图支分叉 ──
+[PASS] S5.gate-[ebx+0xa0]+test-0x200  mov@0x6f283016 test@0x6f28301c
+[PASS] S5.call-前置原语  前置原语=0x6f1c1cb0
+[PASS] S5.call-取栈  取栈=0x6f30f600
+[PASS] S5.call-存档会话 getter  存档会话 getter=0x6f2821f0
+[PASS] S5.call-路径安装  路径安装=0x6f051310
+[PASS] S5.call-速度字节  速度字节=0x6f212450
+[PASS] S5.call-地图路径 getter  地图路径 getter=0x6f1c62b0
+[PASS] S5.call-存档名安装  存档名安装=0x6f1bfba0
+[PASS] S5.call-媒体门  媒体门=0x6f76ecd0
+[PASS] S5.call-装载核  装载核=0x6f1c60a0
+[PASS] S5.call-尾  尾=0x6f771125
+[PASS] S5.gate-0x430  [存档会话+0x430] 比对站在体
+[PASS] S5.gate-0x400  +0x400 门站×4
+[PASS] S5.names-movdqu-0x348  movdqu×4 名拷贝自 [esi+0x348]（32B=+0x348..+0x364 八 dword）
+[PASS] S5.to-obj-0x48  [obj+0x48]=[setup+0x3e4]
+[PASS] S5.to-obj-0x38  [obj+0x38]=[setup+0x37c]
+[PASS] S5.speed-0x4000000  0x4000000 分类站在体
+[PASS] S5.speed-0x1000000  0x1000000 分类站在体
+[PASS] S5.speed-0x8000000  0x8000000 分类站在体
+
+── S6 GameChatroom StartGame 臂 FUN_6f2dc570（零填充零会话生成）──
+[PASS] S6.call-网络槽门  网络槽门=0x6f30e890
+[PASS] S6.call-TeamSetup getter  TeamSetup getter=0x6f2821e0
+[PASS] S6.call-记录组 getter  记录组 getter=0x6f287280
+[PASS] S6.call-门域 getter  门域 getter=0x6f2820b0
+[PASS] S6.call-取串  取串=0x6f090b00
+[PASS] S6.call-弹窗  弹窗=0x6f29e8f0
+[PASS] S6.call-+0x610 latch 通知  +0x610 latch 通知=0x6f30d5c0
+[PASS] S6.call-TeamSetup+0x34=0  TeamSetup+0x34=0=0x6f286d40
+[PASS] S6.call-TeamSetup+0x38=0  TeamSetup+0x38=0=0x6f286d60
+[PASS] S6.call-尾  尾=0x6f771125
+[PASS] S6.walk-stride-9  9 字节步长走查站在体
+[PASS] S6.byte-slots-2-4  占用字节 [+2]==2／队伍字节 [+4] 读站在体
+[PASS] S6.no-f283320  本臂零会话装配零填充族调用
+[PASS] S6.no-eda0-e610  本臂零通知零会话生成
+[PASS] S6.vt+0x10c-hide  隐面板虚调站在体
+
+── S7 小体五件＋退房第一跳＋网络槽门＋存档名安装 ──
+[PASS] S7.6f2821f0=mov-eax-[6fbe5358];ret  a15853be6fc3
+[PASS] S7.6f287280=lea-eax-[ecx+0x18];ret  8d4118c3
+[PASS] S7.6f2820b0=mov-eax-[ecx+0xc];ret  8b410cc3
+[PASS] S7.6f286d40-store-0x34  mov [ecx+0x34],eax 在头 12B
+[PASS] S7.6f286d60-store-0x38  mov [ecx+0x38],eax 在头 12B
+[PASS] S7.6f30d5c0-latch  +0x610 latch 比对（ecx=槽）
+[PASS] S7.6f30d5c0-tail-je-6f83fa30  尾跳 0x6f83fa30（provider-0xe 转发族头 mov ecx,0xe；Ghidra 伪码名 FUN_6f84ed30=归属伪影登记）
+[PASS] S7.6f30e890-none-magic  NONE 魔数哨兵站在体
+[PASS] S7.6f30e890-stride-0x304  玩家记录 stride 0x304
+[PASS] S7.6f30e890-278-28c  槽域 {+0x278 门,+0x28c 值}
+[PASS] S7.6f1bfba0-gate-0x400  存档名在场门 cmp [ecx+0x400],0
+[PASS] S7.6f1bfba0-0x424  lea eax,[ecx+0x424] 摘要域站在体
+[PASS] S7.6f1bfba0-calls  FUN_6f0512e0/6f051310/6f050d00 三站在体 ['0x6f050a40', '0x6f050d00', '0x6f0512e0', '0x6f051310']
+[PASS] S7.6f050d00-thunk-6f0516f0  jmp 0x6f0516f0（thunk 闭合 Ghidra 伪码名 thunk_FUN_6f0516f0）
+[PASS] S7.6f2e4220-leave-flag-clear  离场旗 &= 0xfffffffe（83 25 短形）站在体
+[PASS] S7.6f2e4220-efa10-7d-dereg  FUN_6f2efa10（7d 注销面）站在体
+[PASS] S7.6f2e4220-fa20×2-c20  拆 timer×2+FUN_6f7c0c20 布防站在体
+
+── S8 callers 全表（raw e0338e 九组）──
+[PASS] S8.callers-0x6f2cd2e0  ['0x6f2d22f0']
+[PASS] S8.callers-0x6f2d4120  ['0x6f2d22f0']
+[PASS] S8.callers-0x6f2cbe60  ['0x6f2cc4b0']
+[PASS] S8.callers-0x6f30d5c0  ['0x6f2dc570']
+[PASS] S8.callers-0x6f286d40  ['0x6f2dc570']
+[PASS] S8.callers-0x6f286d60  ['0x6f28c6e0', '0x6f2dc570']
+[PASS] S8.callers-0x6f2821f0  ['0x6f282fc0', '0x6f283540', '0x6f2848d0', '0x6f2856d0', '0x6f2998f0', '0x6f2d4740', '0x6f2d63f0', '0x6f2d68b0']
+[PASS] S8.callers-0x6f1bfba0  ['0x6f1c5bb0', '0x6f282fc0', '0x6f2dbb90', '0x6f392990']
+[PASS] S8.callers-0x6f2e4220  ['0x6f2c8c90']
+
+断言 110/110 PASS
