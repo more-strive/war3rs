@@ -148,6 +148,9 @@ mod events;
 mod journal;
 mod native;
 mod records;
+/// 区域检测结果→enter/leave 事件→trigger 执行域接线（E-0267 消费；
+/// REGION-EVENT-W 接线刀）。
+mod region_wire;
 mod runtime;
 mod state;
 
@@ -182,6 +185,9 @@ pub use records::{
     FILTER_HANDLE_BASE, FORCE_HANDLE_BASE, GROUP_HANDLE_BASE, HEVENT_HANDLE_BASE,
     LOCATION_HANDLE_BASE, PLAYER_HANDLE_BASE, RECT_HANDLE_BASE, SOUND_HANDLE_BASE,
     TIMERDIALOG_HANDLE_BASE, TIMER_HANDLE_BASE, UNIT_HANDLE_BASE,
+};
+pub use region_wire::{
+    RegionCellReport, RegionWireDelivery, RegionWireGates, RegionWireReport, RegionWireSkip,
 };
 pub use runtime::{
     family_dispatch_lane, FamilyDispatchLane, FamilyDispatchShape, FireExecRecord, TickExecDomain,

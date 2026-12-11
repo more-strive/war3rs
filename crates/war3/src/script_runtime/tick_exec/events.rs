@@ -317,8 +317,9 @@ impl TickExecDomain {
     /// （`registered_for_region`——他 region 行拒）→filter 门（带 filter 行
     /// 过 `filter_eval(handle)`——评价面=调用方供给，filterfunc VM 调用
     /// 接线=下一刀）→零目标短路→`RegionFireCore`+ctx 事件源槽（进/出
-    /// 单位=GetTriggerUnit 族底座）→`Self::fire_trigger` 逐触发器→
-    /// Fired+eval_passed 弹动作→窗口收口清。
+    /// 单位=GetTriggerUnit 族底座）+槽 4 窗（`[evtReg+0x34]=region`＝
+    /// `GetTriggeringRegion` 读回源）→`Self::fire_trigger` 逐触发器→
+    /// Fired+eval_passed 弹动作→窗口收口清（槽 4 还原）。
     pub fn emit_region_event(
         &mut self,
         program: &CompiledProgram<'_>,
@@ -377,6 +378,20 @@ impl TickExecDomain {
         let saved_slot3 = self.core.ctx_slot3;
         self.core.ctx_slot3 = CtxSlot3::Undetermined;
         self.core.ctx_event_source = Some(unit);
+        // 槽 6（事件码）窗口：`GetTriggerEventId` 与全部事件码门控读回源（与死亡/
+        // 物品/交互族同形；此前区域臂缺此压窗＝`GetTriggeringRegion` 等门控读 0）。
+        let saved_key = self.core.ctx_event_key;
+        self.core.ctx_event_key = Some(key);
+        // 槽 4（evtReg）窗口：region 事件注册节点 `[evtReg+0x34]=region`
+        // （E-0267 §6 注册面）＝`GetTriggeringRegion`（`0x6f1e5e50`，门
+        // `0x80205/0x80206` 读 `[evtReg+0x34]`；E-0327 B9.1）的读回源。
+        let (saved_region, saved_reg_present) = {
+            let ctx = &mut self.core.player_trig_geom.triggers.event_ctx;
+            let saved = (ctx.triggering_region, ctx.event_reg_present);
+            ctx.triggering_region = region;
+            ctx.event_reg_present = true;
+            saved
+        };
         let mut dispatched = Vec::new();
         let mut action_runs = Vec::new();
         for trigger in after_filter {
@@ -388,6 +403,12 @@ impl TickExecDomain {
         }
         self.core.ctx_slot3 = saved_slot3;
         self.core.ctx_event_source = None;
+        self.core.ctx_event_key = saved_key;
+        {
+            let ctx = &mut self.core.player_trig_geom.triggers.event_ctx;
+            ctx.triggering_region = saved_region;
+            ctx.event_reg_present = saved_reg_present;
+        }
         RegionEmissionReport {
             key,
             region,

@@ -16,9 +16,18 @@
 //!   显式输入（挂接由调用方）；位图（mgr+0x98）=空查加速面不承载语义，
 //!   模型=槽链遍历等价；引用计数 [obj+0x3c]=调用方管理；
 //! - CAgentBaseAbs 族具体子类身份未决⑥→宿主=显式 id；[host+0x54] 持有
-//!   形态未逐→转发目标=显式绑定输入；
+//!   形态未逐→转发目标=显式绑定输入（[`ProximityMap::bind_region`]）；
 //! - 记录栈 8 满拒后的流向未逐句→模型=检测中止（保守面，报告承载）；
 //! - enter 事件无动态 ctor 不对称（未决④）→事件单例=值记录非对象族。
+//!
+//! **派发接收方与 region 绑定（2026-12-11 REGION-EVENT-W 接线刀）**：引擎每条
+//! 记录由当轮条目宿主的虚调送出——`[entry+0x30]宿主->vt+0x20(槽8)(&record)`
+//! （§4 leave/enter 两道的调用形），record 本体只有 `{orp^,ucp`,tag,comp}` 四
+//! dword，**接收方在调用点 ECX**。故 [`DetectRecord::host`]=记录携带的调用点
+//! 接收方（非记录字段），region 目标=该宿主 `[+0x54]`（[`ProximityMap`] 对象
+//! 域绑定，未决⑥显式输入）；记录→事件的接线=script_runtime
+//! `tick_exec::region_wire`（[`crate::script_runtime::tick_exec::TickExecDomain::
+//! wire_region_detect`]）。
 
 // ===== 常量锚（e0267.md §2/§3/§4） =====
 
@@ -102,6 +111,9 @@ pub struct ProximityMap {
     enter_marks: std::collections::BTreeSet<u32>,
     /// 记录栈（FUN_6f109680/6c0 push/pop；mgr+0x210 数组）。
     record_stack: Vec<u32>,
+    /// 条目宿主 `[+0x54]` 目标对象（对象域；region 域成员=CTriggerRegion，
+    /// e0267 §4；持有形态=未决⑥→显式绑定，见 [`Self::bind_region`]）。
+    host_targets: std::collections::BTreeMap<u32, i32>,
     cells: std::collections::BTreeMap<(i32, i32), Vec<ProximityCellEntry>>,
 }
 
@@ -142,6 +154,28 @@ impl ProximityMap {
                     e.detached = true;
                 }
             }
+        }
+    }
+
+    /// 宿主 `[+0x54]` 目标绑定（region 域成员；持有形态=E-0267 未决⑥→显式
+    /// 输入）。`region=0`＝空句柄面（[`Self::host_region`] 读作未绑定——同
+    /// 注册侧 region=0 缺席即返，e0267 §6）。
+    pub fn bind_region(&mut self, host: u32, region: i32) {
+        self.host_targets.insert(host, region);
+    }
+
+    /// 解绑（条目释放镜像 `FUN_6f0fa240` 的产品面——[entry+0x40] 旗清之外
+    /// 的宿主级绑定清除；绑定本身=显式输入，动态写方未逐）。
+    pub fn unbind_region(&mut self, host: u32) {
+        self.host_targets.remove(&host);
+    }
+
+    /// 宿主 `[+0x54]` 目标读数（None=空/未绑定→白名单命中也不转发，
+    /// 即 4CC 转发体的 `[this+0x54]` 目标面）。
+    pub fn host_region(&self, host: u32) -> Option<i32> {
+        match self.host_targets.get(&host).copied() {
+            Some(r) if r != 0 => Some(r),
+            _ => None,
         }
     }
 
@@ -198,6 +232,9 @@ pub struct DetectRecord {
     pub tag: u32,
     /// record+0xc 位置组件 id。
     pub comp: u32,
+    /// **派发接收方**＝当轮条目宿主 `[entry+0x30]`（`->vt+0x20` 槽8 调用点
+    /// ECX；**非 record 字段**——record 本体仅四 dword，接收方在调用点）。
+    pub host: u32,
 }
 
 /// 一轮检测产出（leave/enter 双道 relay 记录集）。
@@ -307,21 +344,23 @@ pub fn detect_cell_change(
             new_list.push(e.host);
         }
     }
-    // 双道：¬detached∧host≠0 门（遍历承载 entry≠0；去重者剔除后产记录）。
-    let rec = |tag: u32| DetectRecord {
+    // 双道：¬detached∧host≠0 门（遍历承载 entry≠0；去重者剔除后产记录——
+    // 记录携带调用点接收方=该条目的宿主，e0267 §4 `[entry+0x30]->vt+0x20`）。
+    let rec = |tag: u32, host: u32| DetectRecord {
         head_orp: RECORD_ORP,
         head_ucp: RECORD_UCP,
         tag,
         comp: comp_id,
+        host,
     };
     for host in &old_list {
         if mgr.stamp_of(*host) == gen_new {
             continue; // 新 pass 两清。
         }
-        report.leave.push(rec(TAG_LEAVE));
+        report.leave.push(rec(TAG_LEAVE, *host));
     }
-    for _host in &new_list {
-        report.enter.push(rec(TAG_ENTER));
+    for host in &new_list {
+        report.enter.push(rec(TAG_ENTER, *host));
     }
     mgr.record_stack_pop();
     comp.cell = Some(new_cell);
@@ -511,12 +550,36 @@ mod tests {
     }
 
     #[test]
+    fn records_carry_call_site_host_and_region_binding() {
+        // 记录携带调用点接收方（条目宿主）；宿主 [+0x54] 绑定=对象域显式输入。
+        let mut mgr = ProximityMap::new();
+        mgr.attach((0, 0), 51, obj_flags::NOTIFIABLE);
+        mgr.attach((1, 0), 52, obj_flags::NOTIFIABLE);
+        mgr.bind_region(51, 0x2F50_0001);
+        mgr.bind_region(52, 0x2F50_0002);
+        let mut c = comp(1, Some((0, 0)));
+        let r = detect_cell_change(&mut mgr, &mut c, 9, (1, 0));
+        assert_eq!(r.leave.len(), 1);
+        assert_eq!(r.leave[0].host, 51, "leave 记录接收方=旧格条目宿主");
+        assert_eq!(r.enter.len(), 1);
+        assert_eq!(r.enter[0].host, 52, "enter 记录接收方=新格条目宿主");
+        assert_eq!(mgr.host_region(51), Some(0x2F50_0001));
+        assert_eq!(mgr.host_region(52), Some(0x2F50_0002));
+        // region=0＝空句柄面→未绑定；解绑同效。
+        mgr.bind_region(51, 0);
+        assert_eq!(mgr.host_region(51), None, "region=0 空目标");
+        mgr.unbind_region(52);
+        assert_eq!(mgr.host_region(52), None, "解绑");
+    }
+
+    #[test]
     fn relay_whitelist_and_route_dispatch() {
         let r_enter = DetectRecord {
             head_orp: RECORD_ORP,
             head_ucp: RECORD_UCP,
             tag: TAG_ENTER,
             comp: 9,
+            host: 0x21,
         };
         assert_eq!(
             tag_filter_relay(&r_enter, true),
