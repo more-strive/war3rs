@@ -47,6 +47,11 @@
 //!    （[`GlyphProvider::cell_baseline`]——`FUN_6f0e2a50`/`FUN_6f0e2b10`/
 //!    `FUN_6f0e1200` 在库定谳；旧「基线=行格底」为 E-0224①「首行基线=−行高」
 //!    的轴位误读，全屏文字因此低 2px〔dfst〕/3px〔FRIZQT〕）。
+//!    **整段文字原点位移**（E-0339 契约 C1，2026-12-11）：FDF `FontJustificationOffset
+//!    x y`→`rt+0x208/+0x20c`→槽66 建块原点＝帧原点＋对×帧尺度；重建侧＝对齐锚
+//!    矩形整体平移（[`justification_anchor_rect_e0339`]），宽高/折行预算/帧矩形
+//!    不变。引擎语义与属性名一致（E-0275 ⑥「名效倒挂」自 E-0339 作废：阴影拷贝
+//!    位移对＝`FontShadowOffset`→`rt+0x210/+0x214`）。
 //!    `+0x74/+0x78` 设备带归一消费面（FUN_6f0e2da0 带）仍未逐体＝沿留。
 //! 4. **GLYPHBITMAPDATA +0x40＝纵向整格平移**（`FUN_6f0e2a50` 出参 B，发射体加到
 //!    四角 **y**——E-0224 事实③「加到四角 x＝右承载修正」勘误）：槽矩形按 FT
@@ -64,10 +69,12 @@
 //!   [`crate::font::chain::set_font_plan`]）；本模块的字体选择面按 E-0236①
 //!   后果链消费（[`TextFontSelection`] 计数，见 [`ScreenTextEmit`]）。
 //! - **阴影面沿留（E-0234① 消费刀登记）**：门=FontShadowColor 声明在场
-//!   （原版门=槽66 `FUN_6f0a9490(4)` 位，位 4 写方推断级；语料色/偏移恒
-//!   成对无反例）；影色 alpha 恒基色（dc380 CONCAT13——声明 A 值不进此路，
-//!   `+0x33=min(影,基)` 钳链消费端未见）；ctor 影偏 float 对 ±1/64 缺省的
-//!   消费面未证（语料无「有色无偏移」反例——缺省零位移承载）；x/y 比率
+//!   （原版门=槽66 `FUN_6f0a9490(4)` 位；**位 4 写方已证**＝APPLY `&0x90` 支
+//!   `FUN_6f0a9390`〔影色 0x10 或 `FontShadowOffset` 0x80 任一声明即置，E-0339
+//!   事实②〕；语料色/偏移恒成对无反例）；影色 alpha 恒基色（dc380 CONCAT13——
+//!   声明 A 值不进此路，`+0x33=min(影,基)` 钳链消费端未见）；影偏对取定义侧
+//!   `FontShadowOffset` 槽 def+0x1d8/+0x1dc（E-0339；未声明时＝定义侧记录缺省，
+//!   产品零位移承载）；x/y 比率
 //!   分轴（原版 800/600）由布局选型 6 单 ui_scale 承载（语料 0.001/−0.001
 //!   两读法同值）。
 
@@ -82,9 +89,10 @@ use crate::font::raster::{GlyphAtlas, GlyphCache};
 use crate::font::textblock::{ctx_line_height, line_height_source};
 use crate::render::frameui::widgets::{RuntimeText, RuntimeTextMap, TextSizeFn};
 use crate::render::frameui::{
-    font_pixel_height_e0224, glyph_cache_key, node_frame_type, shadow_offset_e0234_xy,
-    shadow_quads_e0234, text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider,
-    MarkupVAlign, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+    font_pixel_height_e0224, glyph_cache_key, justification_anchor_rect_e0339,
+    justification_offset_e0339, node_frame_type, shadow_offset_e0234_xy, shadow_quads_e0234,
+    text_markup_quads_e0224_anchored, DrawQuad, GlyphEmitSlot, GlyphProvider, MarkupVAlign,
+    SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// 折行预算的工程容差（像素）。文本帧矩形＝真测自适应尺寸（E-0315 事实①：

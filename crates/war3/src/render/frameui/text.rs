@@ -380,6 +380,49 @@ pub fn text_anchor_e0224(
     [anchor_x, first_baseline]
 }
 
+/// 整段文字原点位移对（E-0339 事实①②③／契约 C1，2026-12-11 用户报障定因窗）。
+///
+/// FDF `FontJustificationOffset x y`（token 0x172 → 定义侧 def+0x1e0/+0x1e4、掩码 8
+/// → APPLY `FUN_6f092fd0` `&8` 支 → `FUN_6f0a9fe0(帧, x, y)` 写 rt+0x208＝x／
+/// rt+0x20c＝y）＝**整段文字原点位移对**：槽66 `FUN_6f0aa2d0` 建文字块时
+/// `origin.x＝[rt+0x208]×[帧+0x114 尺度]＋帧左沿`、`origin.y＝[rt+0x20c]×尺度＋
+/// 帧底沿`（站 0x6f0aa3c2..0x6f0aa417）。同名取末次声明；缺省 (0,0)；值域＝
+/// FDF UI 域 y-up 相对单位。**引擎语义与属性名一致**——E-0275 事实⑥／E-0224 ②
+/// 勘误二「名效倒挂」自 E-0339 起作废（阴影拷贝位移对＝`FontShadowOffset`）。
+pub fn justification_offset_e0339(node: &Node) -> [f32; 2] {
+    let num = |v: Option<&crate::fdf::Value>| -> Option<f32> {
+        match v {
+            Some(crate::fdf::Value::Num(s)) => s.parse::<f32>().ok(),
+            _ => None,
+        }
+    };
+    node.properties
+        .iter()
+        .rev()
+        .find(|p| p.name == "FontJustificationOffset")
+        .and_then(|p| Some([num(p.values.first())?, num(p.values.get(1))?]))
+        .unwrap_or([0.0, 0.0])
+}
+
+/// 位移后的对齐锚矩形（像素系 `[l,t,r,b]`，顶行在上；E-0339 契约 C1 重建侧）：整体
+/// 平移 `[+x·sx, −y·sy, +x·sx, −y·sy]`（FDF y-up → 屏幕 y-down 翻号）；宽高不变
+/// ——位移只进文字块原点，不进帧矩形与折行预算（自适应宽高体 `FUN_6f0a9b80`／
+/// `FUN_6f0a9770` 零位移读站，E-0339 B6）。帧尺度恒 1.0（产品不建模，E-0339 未决 2）。
+pub fn justification_anchor_rect_e0339(
+    frame_rect_px: [f32; 4],
+    just_offset: [f32; 2],
+    ui_scale: crate::fdf::layout::UiScale,
+) -> [f32; 4] {
+    let dx = just_offset[0] * ui_scale.x;
+    let dy = just_offset[1] * ui_scale.y;
+    [
+        frame_rect_px[0] + dx,
+        frame_rect_px[1] - dy,
+        frame_rect_px[2] + dx,
+        frame_rect_px[3] - dy,
+    ]
+}
+
 /// 字号像素链（追加段，2026-11-15 字体度量刀：E-0224 事实② CGxFont 度量
 /// 初始化 FUN_6f0e1200 体的重建侧等价形；2026-11-16 E-0236 消费刀迁至
 /// [`crate::font::metrics::pixel_height_e0236`]——本函数保留为渲染侧入口名，
@@ -535,7 +578,9 @@ pub fn text_markup_quads_e0224_anchored(
 // ─────────────────────────
 
 /// 影偏相对值→像素位移（E-0234① 消费链：FDF `FontShadowOffset` 两 float〔
-/// 相对单位〕→CTextFrame rt+0x208/+0x20c→影 setter 链→TEXTBLOCK ctx+0x34/
+/// 相对单位〕→CTextFrame rt+0x210/+0x214〔E-0339 事实①② 勘正：token 0x174→
+/// def+0x1d8/+0x1dc→APPLY `&0x90`→`FUN_6f0a9390`；旧注「rt+0x208/+0x20c」系
+/// E-0275 ⑥「名效倒挂」错案〕→影 setter 链→TEXTBLOCK ctx+0x34/
 /// +0x38→`FUN_6f0d6650` dst 拷贝 `+(int)FUN_6f0d0380(x)/+(int)FUN_6f0d0310(y)`
 /// ——0310/0380 **无上下文模式**=`值×DAT_6fbbd354/358 后 FUN_6f0d0430(x)=
 /// 符号×0.5 半元舍入取整`（E-0224① 双模原语；DAT_6fbbd354/358=设备/相对

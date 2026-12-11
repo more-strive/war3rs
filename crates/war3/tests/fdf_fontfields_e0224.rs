@@ -138,7 +138,8 @@ fn apply_sequence_order_and_gates() {
         ["FontHeight"]
     );
 
-    // 影色支共门 0x90：影色与 JustOffset 同行触发（E-0224② 单支两写）。
+    // 影色支共门 0x90：影色与 FontShadowOffset 同行触发（E-0224② 单支两写；
+    // 属性名归属 E-0339 勘正——该支位移对＝token 0x174，非 FontJustificationOffset）。
     let shadow = TextDefWrite {
         mask: 0x10,
         ..TextDefWrite::default()
@@ -148,8 +149,23 @@ fn apply_sequence_order_and_gates() {
             .iter()
             .map(|r| r.attr)
             .collect::<Vec<_>>(),
-        ["FontShadowColor", "FontJustificationOffset"],
+        ["FontShadowColor", "FontShadowOffset"],
         "0x90 门共支"
+    );
+
+    // 原点位移支单独触发（掩码 8＝FontJustificationOffset，E-0339 事实①②）：
+    // 序位在 FontFlags 之后、JustH 之前。
+    let justoff = TextDefWrite {
+        mask: 0x8,
+        ..TextDefWrite::default()
+    };
+    assert_eq!(
+        text_apply_sequence(justoff)
+            .iter()
+            .map(|r| r.attr)
+            .collect::<Vec<_>>(),
+        ["FontJustificationOffset"],
+        "&8 支＝FontJustificationOffset"
     );
 
     // 非掩码三行：各自非零门。
@@ -230,4 +246,56 @@ fn field_statuses_all_closed_after_e0275() {
     }
     // FrameFont 属 FRAME 型、走 SetFont 链而非 APPLY——不得混入本表。
     assert!(text_font_field("FrameFont").is_none());
+}
+
+/// E-0339 勘正（2026-12-11）：两浮点对属性的 token↔写站↔def 槽↔APPLY 门↔运行侧
+/// 落点逐值钉（`FUN_6f081e90` 分派字节＋apply 两支＋两 setter 真字节；旧
+/// 「名效倒挂」两行对调系 E-0275 ⑥ 错案）。
+#[test]
+fn offset_pair_rows_follow_e0339_name_semantics() {
+    let just = text_font_field("FontJustificationOffset").expect("FontJustificationOffset 行");
+    assert_eq!(
+        (just.token, just.setter_va, just.mask_bit),
+        (0x172, 0x6f08_2060, 8)
+    );
+    assert_eq!(just.def_off, &[0x1e0, 0x1e4]);
+    assert_eq!(just.gate, ApplyGate::Mask(8));
+    assert_eq!(just.rt_off, &[0x208, 0x20c], "整段文本原点位移对");
+
+    let shadow = text_font_field("FontShadowOffset").expect("FontShadowOffset 行");
+    assert_eq!(
+        (shadow.token, shadow.setter_va, shadow.mask_bit),
+        (0x174, 0x6f08_20b0, 0x80)
+    );
+    assert_eq!(shadow.def_off, &[0x1d8, 0x1dc]);
+    assert_eq!(shadow.gate, ApplyGate::Mask(0x90), "与影色共支");
+    assert_eq!(shadow.rt_off, &[0x210, 0x214], "阴影拷贝位移对");
+
+    let color = text_font_field("FontShadowColor").expect("FontShadowColor 行");
+    assert_eq!(
+        (color.token, color.mask_bit, color.gate),
+        (0x173, 0x10, ApplyGate::Mask(0x90))
+    );
+    assert_eq!(color.rt_off, &[0x200]);
+
+    // 运行侧字段常量随归属勘正（font::statecolor）。
+    assert_eq!(war3::font::statecolor::RT_JUSTOFF_OFFS, [0x208, 0x20c]);
+    assert_eq!(
+        war3::font::statecolor::RT_SHADOW_OFFSET_OFFS,
+        [0x210, 0x214]
+    );
+    assert_eq!(war3::font::statecolor::SET_ORIGIN_OFFSET_FN, 0x6f0a_9fe0);
+    assert_eq!(war3::font::statecolor::SET_SHADOW_COPY_FN, 0x6f0a_9390);
+
+    // 位掩码 setter 表两行的属性名随 VA（0x6f082060＝token 0x172 写站）。
+    for (va, name) in [
+        (0x6f08_2060, "FontJustificationOffset"),
+        (0x6f08_20b0, "FontShadowOffset"),
+    ] {
+        let s = MASK_SETTERS
+            .iter()
+            .find(|s| s.face == "TextFrame" && s.va == va)
+            .unwrap_or_else(|| panic!("setter {va:#x}"));
+        assert!(s.attr.starts_with(name), "{va:#x} attr={}", s.attr);
+    }
 }

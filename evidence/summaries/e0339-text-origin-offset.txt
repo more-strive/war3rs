@@ -1,0 +1,105 @@
+# 下拉标题文字原点位移链定谳摘要（FontJustificationOffset／FontShadowOffset 名效勘正；E-0339，2026-12-11）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  结论：FontJustificationOffset(0x172)→def+0x1e0/+0x1e4（掩码 8）→APPLY &8→FUN_6f0a9fe0→rt+0x208/+0x20c→槽66 原点＝帧原点＋对×帧尺度（整段文字位移）；FontShadowOffset(0x174)→def+0x1d8/+0x1dc（掩码 0x80）→APPLY &0x90→FUN_6f0a9390→rt+0x210/+0x214→槽66 尾阴影拷贝位移。引擎语义与属性名一致；E-0275 事实⑥／E-0224② 勘误二「名效倒挂」系两 token 定义侧写站认反，自本档起作废。
+
+## A. 目标身份＋关键字字典 token↔名（E-0079 布局复引：列值＝token+1）
+  [PASS] Game.dll sha256 对基线 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 映像基址 0x6f000000
+  [PASS] 字典：token 0x170 ↔ FontJustificationH | got='FontJustificationH'
+  [PASS] 字典：token 0x171 ↔ FontJustificationV | got='FontJustificationV'
+  [PASS] 字典：token 0x172 ↔ FontJustificationOffset | got='FontJustificationOffset'
+  [PASS] 字典：token 0x173 ↔ FontShadowColor | got='FontShadowColor'
+  [PASS] 字典：token 0x174 ↔ FontShadowOffset | got='FontShadowOffset'
+
+## B. 静态逐句钉（capstone 线性反汇编，Game.dll 真字节）
+
+### B1. 属性处理器 FUN_6f081e90：token 分派（两浮点读＋逗号后按 token 调写站）
+  [PASS] ①`sub edi,0x172; je A; sub edi,2; jne 返回 1 不写`——仅 token 0x172／0x174 两支落盘
+  [PASS] ②token 0x174 支：{首值,次值} 入栈＋ECX＝def → call FUN_6f0820b0
+  [PASS] ③token 0x172 支：(首值,次值) 两栈参＋ECX＝def → call FUN_6f082060
+  [PASS] ④首值 RD_FLOAT→[ebp-4]
+  [PASS] ⑤次值 RD_FLOAT→[ebp+8]；EXPECT 0x2c（逗号）
+
+### B2. 两定义侧写站＋影色写站
+  [PASS] FUN_6f082060（token 0x172 的写站）：def+0x1e0＝首值、def+0x1e4＝次值、掩码 |= 8
+  [PASS] FUN_6f0820b0（token 0x174 的写站）：def+0x1d8＝首值、def+0x1dc＝次值、掩码 |= 0x80
+  [PASS] FUN_6f082090（token 0x173 FontShadowColor）：def+0x1c8..+0x1d4 四 float、掩码 |= 0x10
+  [PASS] FUN_6f081e90 体内对两写站各恰 1 调用（无第三分派） | calls=['0x6f0820b0', '0x6f082060']
+
+### B3. TEXT apply FUN_6f092fd0：两支的门、取数槽与 setter
+  [PASS] 常量 0x6f956ab0＝255.0f（色分量×255 截断打包） | 255.0
+  [PASS] ①`test 掩码, 0x90`（影色 0x10｜token 0x174 位 0x80 共支）
+  [PASS] ②色分量取数序：ebx←def+0x1d4、edx←+0x1d0、ecx←+0x1cc、eax←+0x1c8（各×255 截断）
+  [PASS] ③打包＝[+0x1c8]<<24│[+0x1cc]<<16│[+0x1d0]<<8│[+0x1d4]（定义侧序 A,R,G,B）
+  [PASS] ④`FUN_6f0a9390(帧, 影色, &def+0x1d8)`——位移对取 def+0x1d8（token 0x174 的槽）
+  [PASS] ⑤`test 掩码, 8`→`FUN_6f0a9fe0(帧, def+0x1e0, def+0x1e4)`——位移对取 def+0x1e0（token 0x172 的槽）
+  [PASS] apply 体内 def+0x1d8／+0x1e0／+0x1e4 取数站各恰 1（无第二消费点） | 1d8=['0x6f093054'] 1e0=['0x6f0930ce'] 1e4=['0x6f0930bb']
+
+### B4. 两运行侧 setter
+  [PASS] FUN_6f0a9fe0(帧, x, y)：rt+0x208＝x、rt+0x20c＝y、脏 0x22c／0x230 置 1
+  [PASS] FUN_6f0a9390(帧, 影色, &对)：rt+0x200＝影色、rt+0x210＝对[0]、rt+0x214＝对[1]、旗位 4 置、布局入失效环、脏 0x23c
+
+### B5. 槽66 FUN_6f0aa2d0：原点式（rt+0x208／+0x20c）与阴影尾（rt+0x210）
+  [PASS] ①origin.y＝[rt+0x20c]×[帧+0x114 尺度]＋[帧+0xf8]（＝布局 c0 底沿）；origin.x＝[rt+0x208]×尺度＋[帧+0xfc]（＝c1 左沿）→ 对落 [ebp-0x14]{x,y}；h＝c2−c0→[ebp-8]；帧 alpha 字节 +0xac 入色
+  [PASS] ②`FUN_6f17f6e0(柄, 显示串, &色, &origin, 字高, w, h, 旗, 间距)`——origin 即①的原点对
+  [PASS] ③尾：旗位 4 门→`FUN_6f17f660(块, EDX=&rt+0x210, 栈=影色)`——阴影拷贝位移对取 rt+0x210
+  [PASS] 槽66 体内 rt+0x208／+0x20c 操作数站各恰 1（原点式 movss 读）；rt+0x210 仅 `lea` 取址 1 站（阴影尾，无直读）；rt+0x214 零站 | 208=['0x6f0aa3d2'] 20c=['0x6f0aa3ca'] 210=['0x6f0aa49b']
+
+### B6. 自适应宽高体零读站（位移对不进帧矩形）
+  [PASS] FUN_6f0a9b80（CTextFrame 自适应宽提供者）体内零 rt+0x208/0x20c/0x210/0x214 操作数 | hits=[]
+  [PASS] FUN_6f0a9770（CTextFrame 自适应高提供者）体内零 rt+0x208/0x20c/0x210/0x214 操作数 | hits=[]
+
+### B7. CPopupMenu ctor FUN_6f0b37d0：标题按钮填满＋内建文字帧 JustV 置位（无 JustH／原点位移写调）
+  [PASS] ①`SetAllPoints(标题按钮布局, 自身布局, 1)`（edi＝[esi+0xb4]）
+  [PASS] ②`FUN_6f0b2470(标题按钮)` 取内建文字帧→`FUN_6f0aa2b0(内帧, 1)`＝JustV MIDDLE
+  [PASS] ctor 体内：JustV setter 恰 1 调；JustH setter／原点位移 setter／阴影 setter 零调用 | justV=1
+  [PASS] ③创建体 FUN_6f0b2230(this,edx,栈1)：Storm 分配 0x1f8（CTextButtonFrame 对象）
+  [PASS] ④`FUN_6f0b2010(新帧, edi=this〔CPopupMenu〕, esi=edx, 栈参)`＝CTextButtonFrame ctor（父＝CPopupMenu）
+
+## C. 执行台：真属性处理器 FUN_6f081e90→定义侧记录→真 TEXT apply FUN_6f092fd0→运行侧字段
+  [PASS] 真处理器 token 0x172（FontJustificationOffset 0.01 0.0）→ def+0x1e0＝0.01、+0x1e4＝0.0、+0x1d8/+0x1dc 不动、掩码＝8；逗号消费 1 次 | vals=[0.0, 0.0, 0.009999999776482582, 0.0] mask=0x8 consumed=[44]
+  [PASS] 真处理器 token 0x174（FontShadowOffset 0.002 -0.002）→ def+0x1d8＝0.002、+0x1dc＝-0.002、+0x1e0/+0x1e4 不动、掩码＝0x80 | vals=[0.0020000000949949026, -0.0020000000949949026, 0.0, 0.0] mask=0x80
+  [PASS] 对照：token 0x173 喂同两浮点→两支皆不入，返回 1 且零写（分派仅 0x172／0x174） | vals=[0.0, 0.0, 0.0, 0.0] mask=0x0
+  [PASS] CTextFrame ctor 初态：rt+0x208/+0x20c＝0、rt+0x210/+0x214＝(+0.015,-0.015)、影色 0xff000000、旗位 4 未置 | 208/20c=0.0/0.0
+  [PASS] 真 apply（仅 FontJustificationOffset 0.01 0.0）→ rt+0x208＝0.01、rt+0x20c＝0.0、脏 0x22c/0x230＝1；rt+0x210/+0x214、影色、旗位 4 全不动 | got={'o208': 0.009999999776482582, 'o20c': 0.0, 'o210': 0.014999999664723873, 'o214': -0.014999999664723873, 'c200': 4278190080, 'd22c': 1, 'd230': 1, 'bit4': 0, 'jh': 0, 'jv': 0}
+  [PASS] 同上：JustH/JustV 不被位移支触碰（0/0）
+  [PASS] 真 apply（FontShadowColor A=0.9＋FontShadowOffset 0.002 -0.002）→ rt+0x210/+0x214＝(0.002,-0.002)、影色 0xE5000000、旗位 4 置；rt+0x208/+0x20c 不动 | 208/20c=0.0/0.0 210/214=0.0020000000949949026/-0.0020000000949949026 c=e5000000 bit4=1 d22c=1
+  [PASS] 同帧两支叠加：rt+0x208＝0.01（原点）与 rt+0x210＝0.002（阴影）并存互不覆写 | got={'o208': 0.009999999776482582, 'o20c': 0.0, 'o210': 0.0020000000949949026, 'o214': -0.0020000000949949026, 'c200': 3841982464, 'd22c': 1, 'd230': 1, 'bit4': 1, 'jh': 0, 'jv': 0}
+
+## D. 执行台：真 CPopupMenu ctor 标题链→真槽66→文字块创建原点实参（下拉标题文字落点）
+  [PASS] 真 ctor：标题按钮父＝CPopupMenu、内建文字帧父＝标题按钮；SetWidth/SetHeight/SetPoint 真 setter＋拉取求值后三者矩形相等（两级 SetAllPoints）；帧尺度 1.0 | rect=[-0.22500000894069672, 0.13750000298023224, -0.20000000298023224, 0.3149999976158142]
+  [PASS] 内建文字帧 ctor 终态：JustV＝1（MIDDLE，E-0334⑧）、JustH＝0（LEFT）、rt+0x208/+0x20c＝0
+  [PASS] 真 SetText FUN_6f0aa130(内帧,"AB")：显示指针 +0x1ec＝串
+  [PASS] 基线（无位移声明）：槽66 传文字块创建的原点＝(帧左沿 c1, 帧底沿 c0)＝(0.13750000298023224, -0.22500000894069672)；w/h＝帧宽高；无阴影拷贝调用 | got=(0.13750000298023224, -0.22500000894069672)
+  [PASS] FontJustificationOffset 0.01 0.0（StandardPopupMenuTitleTemplate）→ 原点＝(左沿＋0.01, 底沿)：(0.14750000834465027, -0.22500000894069672) | got=(0.14750000834465027, -0.22500000894069672) want=(0.14750000834465027, -0.22500000894069672)
+  [PASS] FontJustificationOffset 0.015 0.0（CampaignPopupMenuTitleTemplate）→ 原点 x＝左沿＋0.015 | got=(0.1525000035762787, -0.22500000894069672) want=(0.1525000035762787, -0.22500000894069672)
+  [PASS] 位移后 w/h 实参仍＝帧宽高（位移只进原点，不进尺寸；与 B6 自适应体零读站一致）
+  [PASS] FontJustificationOffset 0.0 -0.002（EscMenuButtonTextTemplate 形）→ 原点 y＝底沿−0.002（x 不动）：(0.13750000298023224, -0.22700001299381256) | got=(0.13750000298023224, -0.22700001299381256) want=(0.13750000298023224, -0.22700001299381256)
+  [PASS] FontJustificationOffset 0.01 0.001（QuestDialog 形）→ 原点＝(左沿＋0.01, 底沿＋0.001) | got=(0.14750000834465027, -0.2240000069141388) want=(0.14750000834465027, -0.2240000069141388)
+  [PASS] 叠加 FontShadowOffset 0.002 -0.002＋影色：文字块原点不动（仍为上一例）；尾段阴影拷贝调用 EDX＝内帧+0x210、对＝(0.002,-0.002)、影色 0xE5000000 | shadow=[('0x10008410', (0.0020000000949949026, -0.0020000000949949026), 'e5000000')]
+  [PASS] 同上：旗位 4 置（阴影开）——未声明影色／影偏的下拉标题此位不置 ⇒ 无阴影拷贝
+  [PASS] 帧尺度 2.0（真 FUN_6f0bd7e0 写 +0x114）＋FontJustificationOffset 0.01 0.0 → 原点 x＝左沿＋0.01×2.0：(0.1574999988079071, -0.22500000894069672) | got=(0.1574999988079071, -0.22500000894069672) want=(0.1574999988079071, -0.22500000894069672)
+  [PASS] 同上：帧尺度读数 2.0、矩形不随尺度变 [-0.22500000894069672, 0.13750000298023224, -0.20000000298023224, 0.3149999976158142]
+  [PASS] 第二帧 FontJustificationOffset 0.015 0.0 → 原点 x＝左沿＋0.015×2.0＝(0.16750000417232513, -0.22500000894069672) | got=(0.16750000417232513, -0.22500000894069672) want=(0.16750000417232513, -0.22500000894069672)
+  参考视口 800×600（UI 域 0.8×0.6 ⇒ x/y 各 1000px／UI 单位）：Standard/EscMenu/BattleNet 下拉标题文字左内缩＝0.01×1000＝10.0px、Campaign＝0.015×1000＝15.0px；EscMenuButtonTextTemplate 纵向＝−0.002×1000＝−2px（y-up，屏幕系下移 2px）。
+  执行台替身：Storm 导入族＋节点池 thunk（R.boot 既有）；绑定趟 FUN_6f08cff0／基座 apply FUN_6f092c50／串模板解析 FUN_6f096ac0／槽66 尾通知 FUN_6f0bf4f0／事件注册原语四件以替身代行；RD_FLOAT FUN_6f07f8b0 为 `fld [slot]` 桩喂值、EXPECT FUN_6f07f860 为记录替身；文字块创建 FUN_6f17f6e0 与阴影拷贝 FUN_6f17f660 为记录实参替身（两体内部＝E-0224/E-0234/E-0325f 既档）。处理器／两写站／apply／两 setter／旗位测试／CPopupMenu ctor／CTextButtonFrame ctor／槽66／setter·施锚·拉取求值全部真字节。
+
+## E. FDF 语料（有效源 War3Patch.mpq ＞ War3xLocal.mpq；E-0130 基线）
+  [PASS] War3Patch.mpq sha256 对 E-0130 基线 | 873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+  [PASS] War3xLocal.mpq sha256 对 E-0130 基线 | 973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+  [PASS] 两档全 FDF 有效源合计 88 件（War3Patch 60＋War3xLocal 37−同名覆盖 9） | n=88
+  [PASS] UI/FrameDef/Glue/StandardTemplates.fdf sha256 对既档锚（War3xLocal.mpq） | 42243B
+  [PASS] UI/FrameDef/UI/EscMenuTemplates.fdf sha256 对既档锚（War3Patch.mpq） | 16134B
+  [PASS] UI/FrameDef/Glue/OptionsMenu.fdf sha256 对既档锚（War3Patch.mpq） | 27371B
+  [PASS] War3xLocal.mpq StandardPopupMenuTitleTemplate：按钮 ButtonText→StandardPopupMenuTitleTextTemplate；子 TEXT 仅 FontJustificationOffset 0.01 0.0＋FontFlags（无影偏/影色/JustH/JustV 属性） | just=['0.01', '0.0'] absent=True
+  [PASS] War3xLocal.mpq CampaignPopupMenuTitleTemplate：按钮 ButtonText→CampaignPopupMenuTitleTextTemplate；子 TEXT 仅 FontJustificationOffset 0.015 0.0＋FontFlags（无影偏/影色/JustH/JustV 属性） | just=['0.015', '0.0'] absent=True
+  [PASS] War3Patch.mpq EscMenuPopupMenuTitleTemplate：按钮 ButtonText→EscMenuPopupMenuTitleTextTemplate；子 TEXT 仅 FontJustificationOffset 0.01 0.0＋FontFlags（无影偏/影色/JustH/JustV 属性） | just=['0.01', '0.0'] absent=True
+  [PASS] War3Patch.mpq BattleNetPopupMenuTitleTemplate：按钮 ButtonText→BattleNetPopupMenuTitleTextTemplate；子 TEXT 仅 FontJustificationOffset 0.01 0.0＋FontFlags（无影偏/影色/JustH/JustV 属性） | just=['0.01', '0.0'] absent=True
+  [PASS] StandardPopupMenuTemplate：PopupButtonInset＝0.01（箭头右内缩，与标题文字左内缩同值） | got=['0.01']
+  [PASS] CampaignPopupMenuTemplate：PopupButtonInset＝0.015（箭头右内缩，与标题文字左内缩同值） | got=['0.015']
+  [PASS] OptionsMenu.fdf：OptionsPopupMenuTemplate.PopupTitleFrame＝PopupMenuTitle；PopupMenuTitle INHERITS WITHCHILDREN StandardPopupMenuTitleTemplate 且块体为空（标题文字属性无本地覆盖）
+  [PASS] Options 屏 11 个下拉实例全部 INHERITS WITHCHILDREN OptionsPopupMenuTemplate（无本地 PopupTitleFrame 覆写）⇒ 标题文字生效属性＝FontJustificationOffset 0.01 0.0 | n=11
+  [PASS] 有效源全 FDF 普查：FontJustificationOffset 11 处／FontShadowOffset 36 处 | just=11 shadow=36
+  四下拉标题模板 FontJustificationOffset：StandardPopupMenuTitleTemplate 0.01 0.0；CampaignPopupMenuTitleTemplate 0.015 0.0；EscMenuPopupMenuTitleTemplate 0.01 0.0；BattleNetPopupMenuTitleTemplate 0.01 0.0；另 7 处＝EscMenuButtonTextTemplate 0.0 -0.002／BattleNet·ButtonBarTextTemplate 0.0 -0.001×2／BattleNetStatusBox 0.0 0.0×2／QuestDialog 0.01 0.001×2。
+
+-- SUMMARY PASS=73 FAIL=0 SKIP=0

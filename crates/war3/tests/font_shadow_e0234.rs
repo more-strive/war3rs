@@ -5,9 +5,10 @@
 //!   （entry+0x1c 门——影 `6f0e35b0` 先发、主 pass 后发）；**影色=单色全
 //!   条目共享**=`CONCAT13(ctx+0x2f 基 alpha 字节, ctx+0x30 影 RGB)`——
 //!   alpha 恒基色、`|c` 逐顶点色不进影拷贝。
-//! - **E-0224 事实②**（字段域）：FontShadowColor 0x173 颜色文法/
-//!   FontShadowOffset 0x174 [EXPECT,RD_FLOAT,MASK_SET2×2]→def+0x1e0/+0x1e4
-//!   →APPLY &8→rt+0x208/+0x20c。
+//! - **E-0224 事实②**（字段域；**归属 E-0339 勘正**）：FontShadowColor 0x173 颜色文法/
+//!   FontShadowOffset 0x174 [EXPECT,RD_FLOAT,MASK_SET2×2]→def+0x1d8/+0x1dc→APPLY
+//!   &0x90→FUN_6f0a9390→rt+0x210/+0x214（旧注「def+0x1e0/+0x1e4→&8→rt+0x208/
+//!   +0x20c」系 E-0275 ⑥「名效倒挂」错案；影偏换算与发射行为不变）。
 //! - **E-0224 事实①**（0310/0380 双模原语）：无上下文模式=`值×DAT_6fbbd354/
 //!   358 后 FUN_6f0d0430(x)=符号×0.5 半元舍入取整`——Δpx=round-half-away
 //!   （offset×比率）。

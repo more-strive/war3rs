@@ -389,9 +389,9 @@ pub const BLOCK_FONT_CASES: &[(u32, Grammar)] = &[
     (0x16C, Grammar::Color),    // FontColor → +0x4c
     (0x170, Grammar::JustH),    // JustH → +0x5c
     (0x171, Grammar::JustV),    // JustV → +0x60
-    (0x172, Grammar::Floats2),  // JustOffset → +0x64/+0x68
+    (0x172, Grammar::Floats2),  // JustOffset → def+0x1e0/+0x1e4（token 0x172 支，E-0339 勘正）
     (0x173, Grammar::Color),    // ShadowColor → +0x50
-    (0x174, Grammar::Floats2),  // ShadowOffset → +0x54/+0x58
+    (0x174, Grammar::Floats2),  // ShadowOffset → def+0x1d8/+0x1dc（token 0x174 支，E-0339 勘正）
     (0x180, Grammar::Float),    // Height → +0x70
     (0x1B8, Grammar::SetPoint), // SetPoint 五值
     (0x1D8, Grammar::Str),      // Text（缺名「no text specified!」）

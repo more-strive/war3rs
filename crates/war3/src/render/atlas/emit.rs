@@ -131,6 +131,10 @@ pub(super) fn emit_frame(
                     }
                     let face = provider.face_view(cjk);
                     let px = layout_to_px(&rect, &host);
+                    // 对齐锚矩形（E-0339 C1）：帧矩形整体平移 FontJustificationOffset
+                    // （x·sx 右移、y·sy 上移＝屏幕系 −）；宽高/折行预算仍取帧矩形。
+                    let anchor_px =
+                        justification_anchor_rect_e0339(px, params.just_offset, ui_scale);
                     // 折行预算＝帧宽＋工程容差（容差只进预算，不进帧矩形——
                     // 见 [`TEXT_WRAP_SLACK_PX`]）。
                     let max_width = (px[2] - px[0]).max(0.0) + TEXT_WRAP_SLACK_PX;
@@ -145,7 +149,7 @@ pub(super) fn emit_frame(
                         params.align_v,
                         max_width,
                         color,
-                        px,
+                        anchor_px,
                         params.frame_height,
                         y_scale,
                         params.char_spacing,
@@ -204,14 +208,18 @@ pub(super) struct TextParams {
     /// FontDisabledColor（E-0275④ &0x100 支=旗标 0x80 置位源）。
     disabled: Option<[f32; 4]>,
     pub(super) char_spacing: f32,
+    /// 整段文字原点位移对（E-0339 契约 C1：FDF `FontJustificationOffset x y` →
+    /// `rt+0x208/+0x20c` → 槽66 文字块原点＝帧原点＋对×帧尺度；缺省 (0,0)）。
+    pub(super) just_offset: [f32; 2],
     /// 阴影面（E-0234① 消费刀）：`Some`=`FontShadowColor` 声明在场（门=
-    /// 槽66 `FUN_6f0a9490(4)` 位——位 4 写方=影色 APPLY 推断级；**语料实证**
-    /// 主菜单按钮/RealmSelect 文本全带=color+offset 成对声明，无色无影无
-    /// 反例）；`rgb`=影色 RGB（**alpha 恒基色**=FUN_6f0dc380 `CONCAT13(ctx+
-    /// 0x2f, ctx+0x30)`——声明 A 值〔语料 0.9〕不进此路，6f0e06d0/6f0dfcd0
-    /// 的 `+0x33=min(影,基)` 钳链消费端未见=登记沿留）；`offset`=FDF 相对
-    /// 两 float（缺省 None 内 (0,0)——ctor float 对 ±1/64 缺省的消费面
-    /// 未证，语料无反例）。
+    /// 槽66 `FUN_6f0a9490(4)` 位——位 4 写方已证＝APPLY `&0x90` 支
+    /// `FUN_6f0a9390`〔影色 0x10 或 `FontShadowOffset` 0x80 任一声明即置，
+    /// E-0339 事实②〕；**语料实证**主菜单按钮/RealmSelect 文本全带=color+offset
+    /// 成对声明，无色无影无反例）；`rgb`=影色 RGB（**alpha 恒基色**=FUN_6f0dc380
+    /// `CONCAT13(ctx+0x2f, ctx+0x30)`——声明 A 值〔语料 0.9〕不进此路，
+    /// 6f0e06d0/6f0dfcd0 的 `+0x33=min(影,基)` 钳链消费端未见=登记沿留）；
+    /// `offset`=FDF `FontShadowOffset` 相对两 float→`rt+0x210/+0x214`（E-0339
+    /// 事实①②；缺省 (0,0)＝APPLY 支未声明时对取定义侧记录缺省值）。
     shadow: Option<ShadowFace>,
 }
 
@@ -406,6 +414,9 @@ pub(super) fn text_params_for(
     let char_spacing = last_prop(node, "FontCharSpacing")
         .and_then(prop_f32)
         .unwrap_or(0.0);
+    // 整段文字原点位移（E-0339 C1：FontJustificationOffset → rt+0x208/+0x20c →
+    // 槽66 origin＝帧原点＋对×帧尺度；位移只进文字块原点，不进帧矩形/折行预算）。
+    let just_offset = justification_offset_e0339(node);
     // 阴影面（E-0234①）：FontShadowColor 0x173 颜色文法 R G B A（RGB 消费，
     // alpha 恒基色——见 TextParams.shadow 注记）+ FontShadowOffset 0x174 两
     // float（MASK_SET2×2=E-0224② def+0x1e0/+0x1e4 对）。缺 offset=零位移
@@ -457,6 +468,7 @@ pub(super) fn text_params_for(
         highlight: rgba4("FontHighlightColor"),
         disabled: rgba4("FontDisabledColor"),
         char_spacing,
+        just_offset,
         shadow,
     })
 }

@@ -1,7 +1,9 @@
 //! M-TEXT-W 菜单线文字面收尾验收套件（菜单台账第 106 轮，2026-12-05）。
 //!
-//! 三件同族文字面（证据：E-0315 事实①④⑤／契约 C1 C4 C5＋消费注记二、E-0275②⑥、E-0224②、
-//! E-0236②、E-0234①）：
+//! 三件同族文字面（证据：E-0315 事实①④⑤／契约 C1 C4 C5＋消费注记二、E-0275②、E-0224②、
+//! E-0236②、E-0234①；**E-0339 契约 C3**〔2026-12-11：标题文字原点位移＝
+//! `FontJustificationOffset 0.01 0.0`→帧左沿＋10px@800×600；E-0275 ⑥「名效倒挂」
+//! 作废〕）：
 //! - **①** Options 下拉框标题文字＝运行期文本覆写出字：`CPopupMenu` 选中项文本经
 //!   `SetText(FUN_6f0b2470(标题按钮), 项文本)` 回写标题**文字子帧**（E-0315 事实④）；垂直对齐
 //!   MIDDLE＝`CPopupMenu` ctor `0x6f0b38c0..0x6f0b38cf` 对该帧调 `FUN_6f0aa2b0(1)`（`rt+0x21c`
@@ -338,7 +340,11 @@ fn t1_popup_title_runtime_text_map_targets_title_text_children_only() {
 
     // E6（E-0337 增补 R141 §③ 换接）：ChatSupportMenu 缺省语料＝空表（零选中
     // 零标题＝原版死面）→ 标题覆写 10 条（旧存根形 11 条撤除）。
-    assert_eq!(ov.runtime_text.len(), 10, "10 下拉框标题文字覆写（ChatSupportMenu 空表零标题·E6）");
+    assert_eq!(
+        ov.runtime_text.len(),
+        10,
+        "10 下拉框标题文字覆写（ChatSupportMenu 空表零标题·E6）"
+    );
     for (key, rt) in &ov.runtime_text {
         let body = arena.body(*key);
         assert_eq!(body.fdf_kind.as_deref(), Some("TEXT"), "覆写落标题文字子帧");
@@ -581,7 +587,12 @@ mod gated {
                 "{name}: 接线前标题帧零出字"
             );
             let got = inside(&emit.quads, r);
-            let exp = expect_title_quads(&p, title, r, MarkupVAlign::Middle);
+            // E-0339 契约 C3（2026-12-11 勘正）：标题文字子帧带
+            // `FontJustificationOffset 0.01 0.0` ⇒ 文字块原点＝帧左沿＋0.01×帧尺度
+            // （参考 800×600＝10px）——期望向量的锚矩形随之右移；旧期望（未平移）
+            // 系「名效倒挂」错案下漏消费该属性。
+            let shifted = [r[0] + 10.0, r[1], r[2] + 10.0, r[3]];
+            let exp = expect_title_quads(&p, title, shifted, MarkupVAlign::Middle);
             assert!(!exp.is_empty(), "{name}: 期望向量非空");
             assert_eq!(got.len(), exp.len(), "{name}: 标题字形 quad 数");
             for (i, e) in got.iter().zip(&exp) {
@@ -607,7 +618,8 @@ mod gated {
         assert_eq!(ow.popup_title("ModelDetailMenu"), Some("HIGH"));
         let r2 = rect_of(&arena, &rects2, "ModelDetailMenu");
         let got2 = inside(&emit2.quads, r2);
-        let exp2 = expect_title_quads(&p, "HIGH", r2, MarkupVAlign::Middle);
+        let shifted2 = [r2[0] + 10.0, r2[1], r2[2] + 10.0, r2[3]];
+        let exp2 = expect_title_quads(&p, "HIGH", shifted2, MarkupVAlign::Middle);
         assert_eq!(got2.len(), exp2.len());
         for (i, e) in got2.iter().zip(&exp2) {
             assert_eq!(emit2.quads[*i].dst, e.dst);

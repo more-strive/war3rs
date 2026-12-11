@@ -172,7 +172,7 @@ pub struct MaskSetter {
 ///
 /// 三套主面值域锚：Backdrop `+0x84/+0x88/+0x8c&+0x94/+0x9c`；TextFrame
 /// `+0x194`(FontHeight)`+0x198..1a4/+0x1a8..1b4/+0x1b8..1c4/+0x1c8..1d4`
-/// (三组颜色四元组+一组)`+0x1d8/1dc`(JustOffset)`+0x1e0/1e4`(ShadowOffset)
+/// (三组颜色四元组+一组)`+0x1d8/1dc`(ShadowOffset)`+0x1e0/1e4`(JustOffset；两对属性名归属 E-0339 勘正)
 /// `+0x1e8`(串 intern)`+0x1f4`+0x1f8`(FontFlags)；EditBox `+0x194..+0x1d8`。
 pub const MASK_SETTERS: &[MaskSetter] = &[
     // ── Backdrop 面（FRAME +0x50；Alpha/Width/Height/FrameFont） ──
@@ -284,7 +284,7 @@ pub const MASK_SETTERS: &[MaskSetter] = &[
         bit: 8,
         bit_conditional: false,
         value_offs: &[0x1e0, 0x1e4],
-        attr: "FontShadowOffset（t6 0x6f081e90）",
+        attr: "FontJustificationOffset（t6 0x6f081e90 的 token 0x172 支；E-0339 勘正）",
     },
     MaskSetter {
         va: 0x6f08_2090,
@@ -302,7 +302,7 @@ pub const MASK_SETTERS: &[MaskSetter] = &[
         bit: 0x80,
         bit_conditional: false,
         value_offs: &[0x1d8, 0x1dc],
-        attr: "FontJustificationOffset（t6 0x6f081e90）",
+        attr: "FontShadowOffset（t6 0x6f081e90 的 token 0x174 支；E-0339 勘正）",
     },
     MaskSetter {
         va: 0x6f08_20e0,

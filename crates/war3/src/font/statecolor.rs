@@ -47,11 +47,18 @@ pub const RT_HIGHLIGHT_OFF: u32 = 0x1f8;
 pub const RT_DISABLED_OFF: u32 = 0x1fc;
 /// 影色（`&0x90` 支）运行侧落点 `rt+0x200`。
 pub const RT_SHADOW_COLOR_OFF: u32 = 0x200;
-/// 影偏 float 对（整段文本原点位移——名效倒挂，事实⑥）`rt+0x208/+0x20c`。
-pub const RT_SHADOW_OFFSET_OFFS: [u32; 2] = [0x208, 0x20c];
-/// JustificationOffset float 对（阴影拷贝位移——名效倒挂，事实⑥）
-/// `rt+0x210/+0x214`。
-pub const RT_JUSTOFF_OFFS: [u32; 2] = [0x210, 0x214];
+/// `FontShadowOffset` float 对（阴影拷贝位移；`FUN_6f0a9390` 写——E-0339 事实②，
+/// 旧「整段文本原点位移／名效倒挂」读法作废）`rt+0x210/+0x214`。
+pub const RT_SHADOW_OFFSET_OFFS: [u32; 2] = [0x210, 0x214];
+/// `FontJustificationOffset` float 对（整段文本原点位移；`FUN_6f0a9fe0` 写
+/// x→+0x208、y→+0x20c，槽66 origin＝帧原点＋对×帧尺度——E-0339 事实②③，
+/// 旧「阴影拷贝位移／名效倒挂」读法作废）`rt+0x208/+0x20c`。
+pub const RT_JUSTOFF_OFFS: [u32; 2] = [0x208, 0x20c];
+/// 原点位移 setter（`FUN_6f0a9fe0(帧, x, y)`：`ret 8`；写对＋脏 `+0x22c/+0x230`）。
+pub const SET_ORIGIN_OFFSET_FN: u32 = 0x6f0a_9fe0;
+/// 阴影对 setter（`FUN_6f0a9390(帧, 影色, &对)`：`ret 8`；写影色/对＋旗位 4
+/// （`FUN_6f0a93e0(帧,4)`）＋布局入失效环＋脏 `+0x23c`）。
+pub const SET_SHADOW_COPY_FN: u32 = 0x6f0a_9390;
 
 /// 主色 setter（`FUN_6f0aa210(&ARGB)`：变值才写+脏 `+0x23c`，**无域B 位**）。
 pub const SET_COLOR_FN: u32 = 0x6f0a_a210;

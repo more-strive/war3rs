@@ -17,9 +17,11 @@
 //! | `rt_off` | 运行侧 CTextFrame 落点 | E-0224② setter 全集 |
 //! | `status` | 写入链闭合度（未闭合=Pending，不冒充） | 见各行 |
 //!
-//! **APPLY 序**（E-0224② 逐段 + **E-0275④ 勘误一补 `&2` 主色支**）：基座
-//! `FUN_6f092c50` → 影色支（`&0x90`）→ 字距（`+0x1f0≠0`）→ Text（`+0x1e8`）→
-//! FontFlags（`+0x1ec`）→ 影偏（`&8`）→ JustH（`&0x20`）→ JustV（`&0x40`）→
+//! **APPLY 序**（E-0224② 逐段 + **E-0275④ 勘误一补 `&2` 主色支**；属性名归属
+//! **E-0339 勘正**）：基座 `FUN_6f092c50` → 影色支（`&0x90`＝影色 0x10｜
+//! `FontShadowOffset` 0x80 共支）→ 字距（`+0x1f0≠0`）→ Text（`+0x1e8`）→
+//! FontFlags（`+0x1ec`）→ **原点位移（`&8`＝`FontJustificationOffset`）**→ JustH
+//! （`&0x20`）→ JustV（`&0x40`）→
 //! **FontColor（`&2`，E-0224② 漏读、E-0275④ 补）**→ 高亮色（`&4`）→
 //! 禁用色（`&0x100`）→ 字号（`&1`，`FUN_6f09cea0` 变值才写 `+0x34` 并
 //! `vt+0x80` 通知）。四色支 ARGB 打包＝四 float×255 `&0xff` 后
@@ -147,29 +149,29 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
         gate: ApplyGate::Mask(0x90),
         rt_off: &[0x200],
         status: FieldStatus::Closed,
-        note: "APPLY 门 0x90=影色 0x10|JustOffset 0x80 共支（支内写影色+影偏 float 对）；影 alpha=min(影A,基色A)（E-0275⑥）",
+        note: "APPLY 门 0x90=影色 0x10|FontShadowOffset 0x80 共支（支内写影色+阴影拷贝位移对）；影 alpha=min(影A,基色A)（E-0275⑥；属性名归属 E-0339 勘正）",
     },
     TextFontField {
         attr: "FontShadowOffset",
         token: 0x174,
-        def_off: &[0x1e0, 0x1e4],
-        setter_va: 0x6f08_2060,
-        mask_bit: 8,
-        gate: ApplyGate::Mask(8),
-        rt_off: &[0x208, 0x20c],
-        status: FieldStatus::Closed,
-        note: "两 float＝**整段文本原点位移对**（槽66 origin=对×帧尺度+帧原点，MOVSS 读；E-0275⑥ 名效倒挂——非阴影拷贝偏移）",
-    },
-    TextFontField {
-        attr: "FontJustificationOffset",
-        token: 0x172,
         def_off: &[0x1d8, 0x1dc],
         setter_va: 0x6f08_20b0,
         mask_bit: 0x80,
         gate: ApplyGate::Mask(0x90),
         rt_off: &[0x210, 0x214],
         status: FieldStatus::Closed,
-        note: "与影色共 APPLY 支；**阴影拷贝位移对**（ctor ±1/64；槽66 尾 FUN_6f17f660(影色,EDX=&+0x210)→逐顶点 (int) 截断——E-0275⑥ 名效倒挂收口）",
+        note: "与影色共 APPLY 支（&0x90→FUN_6f0a9390(帧,影色,&def+0x1d8)）；**阴影拷贝位移对**（槽66 尾 FUN_6f17f660(块,EDX=&rt+0x210,影色)→逐顶点 (int) 截断——E-0339 事实①②③；旧「整段文本原点位移／名效倒挂」注记作废）",
+    },
+    TextFontField {
+        attr: "FontJustificationOffset",
+        token: 0x172,
+        def_off: &[0x1e0, 0x1e4],
+        setter_va: 0x6f08_2060,
+        mask_bit: 8,
+        gate: ApplyGate::Mask(8),
+        rt_off: &[0x208, 0x20c],
+        status: FieldStatus::Closed,
+        note: "APPLY &8→FUN_6f0a9fe0(帧,def+0x1e0,def+0x1e4) 写 rt+0x208/+0x20c＋脏 0x22c/0x230；两 float＝**整段文本原点位移对**（槽66 origin＝帧原点＋对×帧尺度，x←+0x208、y←+0x20c——E-0339 事实①②③；旧「阴影拷贝位移／名效倒挂」注记作废）",
     },
     TextFontField {
         attr: "FontCharSpacing",
@@ -229,18 +231,20 @@ pub const TEXT_FONT_FIELDS: &[TextFontField] = &[
 ];
 
 /// APPLY 执行序（E-0224② 逐段门序 + **E-0275④ 勘误一补 `&2` 主色支**；共支
-/// 两行按「影色支」首现排）。
+/// 两行按「影色支」首现排；**E-0339 勘正**：`&0x90` 支的位移对属性＝
+/// `FontShadowOffset`（token 0x174）、`&8` 支＝`FontJustificationOffset`（token
+/// 0x172）——旧序表两名对调系 E-0275 ⑥「名效倒挂」错案）。
 ///
 /// **12 项全表覆盖**：`FontColor` 位在 JustV 之后、高亮色之前（体序掩码段
 /// `…&0x40 → &2 → &4 → &0x100 → &1`，e0275a 伪码单调递增互证）——E-0224②
 /// 「rt+0x1f4 的 APPLY 写方未见专条」销案。
 pub const TEXT_APPLY_ORDER: [&str; 12] = [
     "FontShadowColor",
-    "FontJustificationOffset",
+    "FontShadowOffset",
     "FontCharSpacing",
     "Text",
     "FontFlags",
-    "FontShadowOffset",
+    "FontJustificationOffset",
     "FontJustificationH",
     "FontJustificationV",
     "FontColor",
