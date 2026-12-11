@@ -26,6 +26,11 @@
 //!   52 条同构；量子推进量/门读数=显式供给面）；
 //! - [`rebuild_flush`]：WS13 重建冲刷执行域 `FUN_6f035f30`——五趟对冲刷
 //!   （族2/族3 主队+伴队位旗清→壳→弹环）＋族1 两队堆级释放＋Ipse mgr 销毁。
+//! - [`region_pool`]：WS21（WSIM-EV6 R234）区域条目池与槽容器族六体消费——
+//!   池取原语 FUN_6f0f8610（CIpse mgr+0x5d8 池/CPmRegion@NIpse/默认特征字
+//!   'amp^'/'rmp^' 工厂双键对臂闭环）＋扩容对（[1,64] po2 地板＋CPmRegion*
+//!   槽表）＋容器初始化体＋CWidget 位置/区域宿主（WS16 位门第二实例）＋
+//!   CPoPos vt+0x0c 复位体（请求描述符 bit31 域＋双请求面）。
 //!
 //! WS3（族映射勘误终局＋四族全链表＋七队列×走查宿主全景）落在
 //! [`crate::tick_consumers`]（`WS3_FIRE_CHAIN`/`WS6_*`/`WS10_QUEUE_WALK_HOSTS`）
@@ -51,4 +56,5 @@ pub mod async_idle;
 pub mod dispatch48;
 pub mod prmaps_patrol;
 pub mod rebuild_flush;
+pub mod region_pool;
 pub mod subscription;

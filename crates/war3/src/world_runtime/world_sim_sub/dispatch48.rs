@@ -122,3 +122,61 @@ pub const TAG_KEY_SECONDARY_0X6F1004C0: u32 = 0x3e70_726a;
 pub const STUB_0X6F1004C0_ADDR: u32 = 0x6f10_04c0;
 /// 桩表键对槽（描述记录 +0xc=主键／+0x10=伴键）。
 pub const BEHAVIOR_DESC_KEY_SLOTS: [u32; 2] = [0xc, 0x10];
+
+// ── WS22（WSIM-EV6 R234）：桩表续表收口——全域 [0x6f100400,0x6f100630)
+//    24 枚键对桩＋表后邻接域定谳（纯登记零行为；窗一 WS19 常量维持） ──
+
+/// 桩表全域窗（WS22 收口：窗一 [0x6f100400,0x6f100600) 21 枚＋续窗三枚＝
+/// **[0x6f100400,0x6f100630) 共 24 枚键对桩**——续表无第五枚）。
+pub const BEHAVIOR_DESC_STUB_TABLE_WINDOW_FULL: (u32, u32) = (0x6f10_0400, 0x6f10_0630);
+/// 桩表全域桩数（21＋3＝24）。
+pub const BEHAVIOR_DESC_STUB_COUNT_FULL: usize = 24;
+/// 续窗三枚同键双写桩地址序（0x6f100600/0x6f100610/0x6f100620——15B 同款
+/// c7410c/c74110/c3；**k1==k2 同键双写形为新形态**，窗一 21 枚全异键对）。
+pub const STUB_SAME_KEY_ADDRS: [u32; 3] = [0x6f10_0600, 0x6f10_0610, 0x6f10_0620];
+/// 桩 0x6f100600 键对＝('amp^','amp^')（0x5e706d61²——池默认特征字主键
+/// 同值，[`super::region_pool::DEFAULT_FEATURE_PRIMARY`] 同 dword）。
+pub const STUB_0X6F100600_KEYS: (u32, u32) = (0x5e70_6d61, 0x5e70_6d61);
+/// 桩 0x6f100610 键对＝('nga^','nga^')（0x5e61676e²）。
+pub const STUB_0X6F100610_KEYS: (u32, u32) = (0x5e61_676e, 0x5e61_676e);
+/// 桩 0x6f100620 键对＝('fda^','fda^')（0x5e616466²）。
+pub const STUB_0X6F100620_KEYS: (u32, u32) = (0x5e61_6466, 0x5e61_6466);
+/// 续表三键 '^'(0x5e) 尾主键族（E-0267 §4 标签伴键 0x60 '`' 尾族零新增
+/// join）；'amp^' 在 FUN_6f102000 分派双臂在档（单键臂→0x6f0fb740/双键对臂
+/// →池取 0x6f0f8610）；**'nga^'/'fda^' 无分派臂＝纯描述桩**（普查面差异）。
+pub const STUB_SAME_KEY_TAG_TAIL: u8 = 0x5e;
+/// 表后填充行窗 [0x6f100630,0x6f100670)＝4×16B `c20400cc+12cc` 填充
+/// （`c2 04 00`＝ret 4 编码但 ABI 与键对桩 c3 尾不合——**形态未定名，
+/// 登记不造**）。
+pub const STUB_TABLE_PAD_WINDOW: (u32, u32) = (0x6f10_0630, 0x6f10_0670);
+/// 表后填充行字节钉（16B `c2 04 00 cc`＋12×`cc`）。
+pub const STUB_TABLE_PAD_ROW: [u8; 16] = [
+    0xc2, 0x04, 0x00, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc,
+];
+/// 表后 unlink 成员函数族窗起点（0x6f100670——**CPoPos 系 vtable 槽函数区**，
+/// 在库锚 0x6f100970=CPoPos vt+0x04/0x6f1009f0=CPoPosCl vt+0x04，e0250g
+/// L5220-5221；桩表面至此收口）。
+pub const UNLINK_FAMILY_WINDOW_START: u32 = 0x6f10_0670;
+/// unlink 族全体数（0x40 步进×14：0x6f100670..0x6f1009b0）。
+pub const UNLINK_FAMILY_COUNT: usize = 14;
+/// unlink 族步进（0x40）。
+pub const UNLINK_FAMILY_STRIDE: u32 = 0x40;
+/// unlink 族体头字节钉（`56 57 8b f1 e8`＝push esi/push edi/mov esi,ecx/
+/// call rel32——仅 e8 目标互异）。
+pub const UNLINK_BODY_HEAD: [u8; 5] = [0x56, 0x57, 0x8b, 0xf1, 0xe8];
+/// unlink 族体尾字节钉（`8b 47 14 89 01 ff 4f 18 89 4f 14 5f 5e c3`＝
+/// [esi+0x4] 节点/[esi+0x8] prev、容器头 [esi-4]、计数 [obj+0x14]→[容器头
+/// 域]、[obj+0x18]--——**侵入式链表 erase 体**；体长 62B＝探针断言
+/// tail@[at+0x30,at+0x3E)；摘要描述行「63B」＝探针消息串残留勘误候选，
+/// 详情档/探针断言 62B 为准）。
+pub const UNLINK_BODY_TAIL: [u8; 14] = [
+    0x8b, 0x47, 0x14, 0x89, 0x01, 0xff, 0x4f, 0x18, 0x89, 0x4f, 0x14, 0x5f, 0x5e, 0xc3,
+];
+/// unlink 族体长（62B——见 [`UNLINK_BODY_TAIL`] 注记）。
+pub const UNLINK_BODY_SIZE: usize = 62;
+/// unlink 族首体址（0x6f100670）。
+pub const UNLINK_BODY_FIRST: u32 = 0x6f10_0670;
+/// unlink 族末体址（0x6f1009b0——第 14 体）。
+pub const UNLINK_BODY_LAST: u32 = 0x6f10_09b0;
+/// 第 15 体截窗头（0x6f1009f0——e0250g CPoPosCl vt+0x04 在库锚同址）。
+pub const UNLINK_PARTIAL_HEAD: u32 = 0x6f10_09f0;

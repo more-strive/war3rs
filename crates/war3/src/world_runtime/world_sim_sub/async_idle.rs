@@ -52,9 +52,14 @@ pub const FN_ASYNC_IDLE_PUMP: u32 = 0x6f02_eef0;
 pub const ASYNC_IDLE_EPOCH_CLOCK_CELL: u32 = 0x6fbb_82d4;
 /// `DAT_6fbb81d4`＝+0.0f cell（尾段门基准；同 walker ε 冲零域读值）。
 pub const CELL_POS_ZERO_6FBB81D4: u32 = 0x6fbb_81d4;
-/// 纪元钟读回/推进站 `FUN_6f0528b0`（体未开＝供给位沿留）。
+/// 纪元钟读回/推进站 `FUN_6f0528b0`——**WS23（WSIM-EV6 R234）体级闭合**＝
+/// 全局软减体（非泵私有推进体）：同算法族两独立体之一（[`FN_QUEUE_SOFT_ADD`]
+/// 为另一体；非字面共享体）＋「泵量子推进站」＝其 TIMER 域角色名（census 站
+/// [`SOFTSUB_PUMP_STATION`] 在册；R231 沿留「FUN_6f0528b0 体」闭合）。
+/// 体级形态与零捷径不对称见文件尾 WS23 节（[`SOFTSUB_CENSUS_STATIONS`]）。
 pub const FN_EPOCH_READBACK: u32 = 0x6f05_28b0;
-/// walker 软加原语 `FUN_6f0529d0`（cand=soft_add(钟,dt)）。
+/// walker 软加原语 `FUN_6f0529d0`（cand=soft_add(钟,dt)——WS23 体级＝
+/// 软减同算法族第二独立体）。
 pub const FN_QUEUE_SOFT_ADD: u32 = 0x6f05_29d0;
 /// walker 冲零容差 cell `DAT_6fb59470`（`0x3556bf95`≈8e-7；增补四事实U 同值）。
 pub const WALKER_TOL_CELL: u32 = 0x6fb5_9470;
@@ -65,6 +70,7 @@ pub const PUMP_GATE_OFFSET: u32 = 0x3c;
 pub const FN_POP_CORE: u32 = 0x6f03_21e0;
 /// 重插臂：族3 `FUN_6f0364c0`／族2 `FUN_6f036530`（due'=soft_add(t')→flags=
 /// (~0x10000)|0x20000→sift-up 族3=0x6f032700/族2=0x6f0327b0——事实W 逐项对合）。
+/// WS23 取舍对齐：值源 `[队+0x48]` 直钉不放＝[`REARM_SRC_048_DIRECT_PIN_NOT_RELEASED`]
 pub const FN_REARM_F3: u32 = 0x6f03_64c0;
 pub const FN_REARM_F2: u32 = 0x6f03_6530;
 pub const FN_SIFT_UP_F3: u32 = 0x6f03_2700;
@@ -197,3 +203,37 @@ impl AsyncIdlePump {
         report
     }
 }
+
+// ── WS23（WSIM-EV6 R234）：软减双体级＋callers 全普查＋沿留取舍
+//    （登记面零行为——体级定谳消费；产品 soft_addsub 单源承载合法维持，
+//    softfloat 头注勘误候选见节尾注记） ──
+
+/// 软减 callers 全普查站数（**1358 站**，0x6f02e6de..0x6f8abae0 零逐站登记
+/// ——全局软原语定谳；摘要 S3.softsub_census_1358）。
+pub const SOFTSUB_CENSUS_STATIONS: u32 = 1358;
+/// 普查站址域（min/max——摘要 S3 机械钉）。
+pub const SOFTSUB_CENSUS_MIN: u32 = 0x6f02_e6de;
+pub const SOFTSUB_CENSUS_MAX: u32 = 0x6f8a_bae0;
+/// 泵/GameTick 域普查站（0x6f02ef61 在册＝「泵量子推进站」TIMER 域角色名
+/// 坐实——TIMER-EV3 在档；WS23 定谳行）。
+pub const SOFTSUB_PUMP_STATION: u32 = 0x6f02_ef61;
+/// 软减零捷径·sub a 零域臂（`a 零域→−b 直取`：0−0=−0 位型 0x80000000
+/// ＝TIMER-EV3 emu 在档对合；add 臂对称＝a 零域→b/b 零域→a——**零捷径
+/// 不对称**＝引擎退化域体级坐实）。
+pub const SOFTSUB_ZERO_SHORTCUT_SUB_ZERO_BITS: u32 = 0x8000_0000;
+/// div32 位门普遍内联形普查标记（`add eax,0xfd800000` 首页 100 站未穷尽
+/// ——WS16 位门非孤立实例；产品 flush_div32/clamp_bits/E-0327 分支形同族
+/// 认知升级：产品三承载各注其址有意不合并的口径不变，全域逐站普查=面外
+/// 登记不投）。
+pub const DIV32_INLINE_FAMILY_PAGE1: u32 = 100;
+/// WS23 沿留取舍（R231 移交）：伴队值源 `[队+0x48]=300.0f` 直钉**不放**——
+/// 值/ABI 三方同构在档（lane +0x48=300.0f/DAT_6fbb8268=300/TIMER-EV4 G1）；
+/// 写站归 CIpse 构造域（0x6f105930=CIpse 析构体在库、构造域未开）＝登记
+/// 沿留。产品侧供给面（[`AsyncIdlePumpInput::lane_src_048`] 显式输入）维持。
+pub const REARM_SRC_048_DIRECT_PIN_NOT_RELEASED: &str = "[lane+0x48]=300.0f direct-pin withheld; writer belongs to CIpse ctor domain (6f105930=dtor in-arch, ctor unopened)";
+//
+// **WS23 勘误候选登记（注释级，归后续触及窗）**：`crate::math::softfloat`
+// 头注「add/sub 共核（sub=b 翻号后同构）」读法按 WS23 定谳落注为
+// 「**算法同构、体分立**」（引擎侧 FUN_6f0528b0/FUN_6f0529d0 为两独立体，
+// 非字面共享体；零捷径不对称 sub/add 臂互异）——产品单源建模合法维持，
+// 本窗文件域不含 math/＝只登记不改（对局台账 R236）。

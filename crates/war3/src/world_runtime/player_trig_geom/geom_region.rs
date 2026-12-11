@@ -328,7 +328,10 @@ impl LgaResolveChainStations {
     pub const NOTIFY_FLAG: u32 = 0x1000_0000;
     /// CSiRequest 模板装填（FUN_6f0f9680；+池取 FUN_6f0f8610(1)）。
     pub const FN_CSI_REQUEST_FILL: u32 = 0x6f0f_9680;
-    /// CSiRequest 池取站（FUN_6f0f8610(1)；体未开＝沿留）。
+    /// CSiRequest 池取站（FUN_6f0f8610(1)——**WS21/R234 体已开**＝区域条目
+    /// 池取原语（池=CIpse mgr+0x5d8、CPmRegion@NIpse、默认特征字
+    /// 'amp^'/'rmp^'）；登记面正文=`crate::world_runtime::world_sim_sub::
+    /// region_pool`）。
     pub const FN_CSI_REQUEST_POOL: u32 = 0x6f0f_8610;
     /// CSiRequest rect 哨兵值（+0x1c/+0x20/+0x24/+0x28 四槽=−1）。
     pub const CSI_REQUEST_RECT_SENTINEL: i32 = -1;
@@ -344,7 +347,9 @@ impl LgaResolveChainStations {
     /// 槽重排尾段格旗律：`[条目+0x34]=(mask&0xffffff)|高字节|0x1000000`
     /// （24 位掩码+enter 位族旗＝[`RegionWriteChainStations::CELL_FLAG_ENTER`]）。
     pub const SLOT_REBUILD_ENTRY_FLAG_SLOT: u32 = 0x34;
-    /// 扩容对（FUN_6f046aa0 对齐／FUN_6f046f10——体未开＝沿留登记站）。
+    /// 扩容对（FUN_6f046aa0 对齐／FUN_6f046f10——**WS21/R234 体已开**：
+    /// [1,64] 钳 po2 地板＋CPmRegion\* 槽数组重分配；建模/登记正文=
+    /// `crate::world_runtime::world_sim_sub::region_pool`）。
     pub const FN_SLOT_GROW_ALIGN: u32 = 0x6f04_6aa0;
     pub const FN_SLOT_GROW_COPY: u32 = 0x6f04_6f10;
 }
@@ -670,5 +675,103 @@ impl GeomRegionStore {
             }
         }
         rec
+    }
+}
+
+/// E-0231 增补（WSIM-EV6 R234）§WS24：④链 readers 全景——prov lane 域与
+/// comp 队列域「同位形异对象」readers 级封闭（消费窗 R236 WSIM-W4 纯登记
+/// 零行为；选域原语/快照/排队/撤销/重建=引擎容器域不建模，与
+/// [`LgaResolveChainStations`] 条目对象取舍一致）。
+///
+/// 权威面＝`docs/evidence/e0231.md`「增补（WSIM-EV6·R234）」§WS24＋
+/// e0250e-bodies-asm（prov 域选域体 9 条在档）；摘要 `evidence/summaries/
+/// e0231-ev6-static.txt` S4（sha256 `592402b7…df31d`，205/205）。
+///
+/// - **同位形坐实（体级第三重）**：prov 域选域 `FUN_6f108da0`（`test
+///   [arg+0x14],0x80000000`→`lea eax,[ecx+0x14]`/`[ecx+0x68]`，ECX=mgr）↔
+///   comp 域选队 `FUN_6f1064a0`（`in_ECX+0xbc`/bit31→`in_ECX+0x110`）——
+///   同 test 位形、同 ECX=mgr 基址、偏移域异（**0x14/0x68 时钟头 vs
+///   0xbc/0x110 请求队列**）；位形家族另承载＝camstate tween_registry
+///   桶位（`test [attr+0x14],0x80000000`）——各域各注其址有意不合并；
+/// - **readers 全景域封闭**：prov 恰 9 站∩comp 恰 8 站=∅——「同位形异对象」
+///   域分界 readers 级闭合（R232 消费注记十收口）；
+/// - 队槽 const join：prov lane 域=族2 主/伴队（+0x14/+0x68）、comp 队列域=
+///   族3 主/伴队（+0xbc/+0x110）＝`crate::world_runtime::world_sim_sub::
+///   rebuild_flush::REBUILD_FLUSH_PASSES` 槽位行（族2/族3 两趟对）同域；
+/// - lane 写站＝WS12 walker 体在档（[lane+0x40] walker last）——readers 侧
+///   零新增写站；bit31（[prov+0x14]/[comp+0x14]）自身写方＝e0250e 在档残余
+///   维持未取（RMW 全域狩猎=面外登记）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProvCompReaderDomains;
+
+impl ProvCompReaderDomains {
+    /// prov lane 域选域原语（FUN_6f108da0——e0250e 9 条在档）。
+    pub const FN_PROV_LANE_SELECTOR: u32 = 0x6f10_8da0;
+    /// prov lane 域读者恰 9 站（摘要 S4.callers_6f108da0_9 逐站序）。
+    pub const PROV_LANE_READERS: [u32; 9] = [
+        0x6f10_8de0, // 选域+FUN_6f1095f0 合成插入臂
+        0x6f10_8e10, // 选域+合成（在档）
+        0x6f10_8e40, // 快照出参（唯一 caller=FN_ANCHOR_SYNC 在档坐实）
+        0x6f10_9e40, // 排队体（旧条目 |=0x10000→钳 eps→[lane+0x50]++→soft_add→插入→[prov+0x1c]）
+        0x6f10_9ef0, // 撤销体（旗 0x40000→FUN_6f10afe0／0x20000→FUN_6f10af80）
+        0x6f10_a480, // 重建体（FUN_6f10a4f0×2＋FUN_6f10a3f0×2→[prov+0x1c]/[+0x20]）
+        0x6f10_a830, // 第二槽排队体（[prov+0x20]==0 门→同构插入→[prov+0x20]）
+        0x6f11_eb30, // +0xbc 槽域变体（FUN_6f11ee80 批量→清→重建单条目）
+        0x6f11_f280, // +0xbc 槽域排队体（旧条目 +0x12 字节&1 门＋due 门）
+    ];
+    /// comp 队列域选队原语（FUN_6f1064a0——WS24 本窗体级＝同位形第三重）。
+    pub const FN_COMP_QUEUE_SELECTOR: u32 = 0x6f10_64a0;
+    /// comp 队列域读者恰 8 站（摘要 S4.callers_6f1064a0_8 逐站序）。
+    pub const COMP_QUEUE_READERS: [u32; 8] = [
+        0x6f10_64c0, // 选队+FUN_6f109560 合成插入臂（↔prov 0x6f108de0 同构）
+        0x6f10_64f0, // 快照喂入 [q+0x40]/[q+0x44]→FUN_6f109560
+        0x6f10_6520, // 快照出参（callers=[FUN_6f11fba0,FUN_6f120130] 在档一致零重证）
+        0x6f11_df40, // 排队体（插入原语 FUN_6f11e410↔prov FUN_6f10aa60 同构）
+        0x6f11_e260, // 重建体（FUN_6f11e1d0×2↔prov 0x6f10a480 同构）
+        0x6f11_dfc0, // 在档
+        0x6f11_fba0, // 在档
+        0x6f12_0130, // 在档
+    ];
+    /// 快照喂入槽对（comp 域 [q+0x40]/[q+0x44]——prov 域镜像出参同形）。
+    pub const COMP_SNAPSHOT_FEED_SLOTS: [u32; 2] = [0x40, 0x44];
+    /// 插入原语对（prov=FUN_6f10aa60／comp=FUN_6f11e410——同构对）。
+    pub const INSERT_PRIMITIVES: (u32, u32) = (0x6f10_aa60, 0x6f11_e410);
+    /// 撤销旗（条目+0x10 `|=0x10000`——两侧一致）。
+    pub const UNDO_FLAG: u32 = 0x1_0000;
+    /// 钳 eps cell（排队体 `DAT_6fb59394`——两域同 cell）。
+    pub const QUEUE_EPS_CELL: u32 = 0x6fb5_9394;
+    /// 锚同步宿主（FUN_6f10d7e0——callers 恰三＝e0250 L481 调用站
+    /// 0x6f10cbbd/0x6f10d6b0/0x6f10eae7 的宿主函数定谳；E-0250 C10 仿射写尾
+    /// 同址域，motion_exec 在档）。
+    pub const FN_ANCHOR_SYNC: u32 = 0x6f10_d7e0;
+    /// 锚同步宿主 callers 恰三（摘要 S4.callers_6f10d7e0_3）。
+    pub const ANCHOR_SYNC_CALLERS: [u32; 3] = [0x6f10_cb20, 0x6f10_d6a0, 0x6f10_ea90];
+    /// prov+0x88 解引用装载的锚同步前置（FUN_6f10d6a0＝三 caller 之一；
+    /// 登记面正文=`crate::world_runtime::world_sim_sub::region_pool::
+    /// FN_PROXY_ANCHOR_SYNC`）。
+    pub const ANCHOR_SYNC_PROXY_RESET_CALLER: u32 = 0x6f10_d6a0;
+    /// 第五镜像=出参形面（comp 快照出参 0x6f106520；prov 侧快照面
+    /// 0x6f108e40/0x6f108e10 同形——证据按「形」登记未钉逐站伙伴＝不造）。
+    pub const SNAPSHOT_OUTPARAM_FACE: (u32, u32) = (0x6f10_6520, 0x6f10_8e40);
+
+    /// 四对显式镜像（逐对同构——WS24 定谳行地址序；第五对=出参形面
+    /// [`SNAPSHOT_OUTPARAM_FACE`]）。返回 (prov 站, comp 站)。
+    #[must_use]
+    pub fn mirror_pairs() -> [(u32, u32); 4] {
+        [
+            (0x6f10_8de0, 0x6f10_64c0), // 选域+合成插入臂
+            (0x6f10_8e40, 0x6f10_64f0), // 快照出参↔快照喂入（定谳行配对）
+            (0x6f10_9e40, 0x6f11_df40), // 排队体
+            (0x6f10_a480, 0x6f11_e260), // 重建体
+        ]
+    }
+
+    /// 域封闭谓词（prov readers ∩ comp readers＝∅——WS24 定谳；测试按
+    /// [`PROV_LANE_READERS`]×[`COMP_QUEUE_READERS`] 机械复数）。
+    #[must_use]
+    pub fn domains_disjoint() -> bool {
+        Self::PROV_LANE_READERS
+            .iter()
+            .all(|p| !Self::COMP_QUEUE_READERS.contains(p))
     }
 }
