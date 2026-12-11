@@ -1,0 +1,177 @@
+========================================================================
+E-0313 增补（SPLAT-STRIP-EV6）静态取证摘要 — 世界渲染线 w44 第67轮
+探针 probe_e0313s_splatstrip_ev6_static.py（零桥 capstone＋活档直读）
+========================================================================
+
+§0 目标身份
+    Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+    expected        = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  OK
+
+§1 面① [dev+0x5c] 写站双件＋计数块族＋滚动体＋帧调度体＋索引 getter＋三 caller
+  §1.1 写站双件（全设备带 disp-0x5c 恰此两站）
+    f1.acc_base_5bc6: 0x6f0e5bc6 [01415c] OK
+    f1.acc_2nd_5bff: 0x6f0e5bff [01465c] OK
+    设备带 [0x6f0e2db0,0x6f0f2000) disp-0x5c 站数 = 2（恰 5bc6/5bff 两站）
+  §1.2 FUN_6f0e5bf0 第二累加体全形（slot31 vt+0x7c 基表目标）
+    体形 = a1→add [esi+0x5c]→call FUN_6f0e5b70→add [esi+0x60]→inc [esi+0x64]→ret 0x14（5 栈参）
+    基表 slot31 (+0x7c) = 0x6f0e5bf0（=FUN_6f0e5bf0）
+  §1.3 helper FUN_6f0e5b70 ＋双表
+    tbl1[0x6fb665e8] = (1, 2, 1, 3)（==1 跳除）；tbl2[0x6fb66600] = (0, 0, 1, 0)
+  §1.4 slot27/28 体（存值器＋增量累加）
+    FUN_6f0e5ba0 = push [esi+0x78]; push [esi+0x74]; call 5b70; add [esi+0x60]; inc [esi+0x64]
+  §1.5 滚动体 FUN_6f0e5b40（E-0174「帧统计滚动体」在档名）
+    形 = 8×[+0x54+i*4]→[+0x34+i*4] 拷贝＋源清零＋[+0x58]←[+0x38]（帧计数跨滚动保持）
+    快照窗映射：+0x34=帧时刻A/+0x38=帧计数/+0x3c=绘制提交量(=+0x5c 滚出)/+0x40=增量/+0x44=次数/+0x48=几何量/+0x4c=+0x6c 滚出/+0x50=世纪秒
+    唯一 caller = 0x6f0e66da ∈ 帧调度体 FUN_6f0e65a0
+  §1.6 帧调度体 FUN_6f0e65a0 头段（基表 slot17，E-0106 在档）
+    f1.0x6f0e65a9: 0x6f0e65a9 [ff4658] OK
+    f1.0x6f0e65d3: 0x6f0e65d3 [894654] OK
+    f1.0x6f0e65e9: 0x6f0e65e9 [894670] OK
+    f1.0x6f0e65ec: 0x6f0e65ec [c7466800000000] OK
+    f1.0x6f0e6622: 0x6f0e6622 [014668] OK
+    f1.0x6f0e6629: 0x6f0e6629 [8b4668] OK
+    f1.0x6f0e6659: 0x6f0e6659 [894668] OK
+    常量 [0x6f95d804] = 1.2999999523162842（几何量系数）；[0x6f95be18] = 0.004999999888241291（世纪秒圆整加项）
+    头段语义 = inc [dev+0x58]（帧计数）→FUN_6f0e6da0 时间查询→[dev+0x54]=trunc(t+0.5f)→
+    [dev+0x70]=trunc(t×100.0+0.005)（世纪秒钟）→[dev+0x68]=0→走查 [dev+0x540/0x544] 列表
+    逐项 ([obj+0x1c]==0?1:2)×[obj+0x18]×[obj+0x14] 累加 [dev+0x68]→(double)(unsigned) 修正表
+    [0x6f9517c0]→×1.3f→trunc 0x6f7712e0→[dev+0x68] 回写→vt+0xac 逐项→滚动体收尾
+  §1.7 索引 getter FUN_6f0e5b30 ＋公开 thunk FUN_6f0e3510
+    FUN_6f0e5b30 = mov eax,[ecx+eax*4+0x34]; ret 4（快照窗索引 0..7）
+    thunk = push ecx; mov ecx,[0x6fbc5420]; call FUN_6f0e5b30; ret
+  §1.8 E8 全谱恰 3 caller＋索引谱 {1,7,7}
+    E8 callers = ['0x6f139001', '0x6f3424b9', '0x6f3b0c0d']
+    索引谱 = 0x6f138ffc→1（FUN_6f138ff0 帧计数）／0x6f3424b4→7／0x6f3b0c08→7（世纪秒钟）
+  §1.9 索引 7 读方业务名＝FPS 显示链
+    格式串 [0x6f994008] = ' FPS: %-4.1f'（0x6f994018 = "mem (MB): %5.2f/" 同簇）
+    0x6f3424b9 站 = 索引7→(double)修正表→÷100.0f [0x6f9517b8]→sqrt 链 [0x6f771f7a]
+    0x6f3b0c0d 站 = 索引7→÷100.0f→0x6f1205d4 格式化（0x40 容量）→[obj+0x148] 文本
+    节流门 = [0x6fbe6e4c] 10s（0x2710）写入站 0x6f3b0c02＋250ms（0xfa）分支 0x6f3b0c32
+  §1.10 索引 1 读方 FUN_6f138ff0（帧推进去重门＋15000 巡检门）
+    f1.idx1_mov: 0x6f138ffc [b901000000] OK
+    f1.idx1_cmp: 0x6f139006 [3b05cca4bd6f] OK
+    FUN_6f138ff0 = 0x6fbda4cc 上帧帧计数比对（同帧去重）→0x6fbda4c8 累加→≥0x3a98(15000)
+    →FUN_6f0e2df0（单例→vt+0x38 slot14 恢复门→FUN_6f0e2e90 重启路径，E-0056 在档真身）
+  §1.11 负结论：索引 2（绘制提交量快照 +0x3c）全 .text 零业务读方
+    依据 = getter E8 全谱恰 3 站且索引谱 {1,7,7}；设备带 disp-0x5c 恰两累加站；
+    滚动体每帧清零活窗 ⇒ [dev+0x5c] 累计值生命周期＝单帧、无静态消费者（登记面）
+
+§2 面② 回调三体全长＋关键站钉＋RTTI 定名
+  §2.1 三体体界
+    body1 [0x6f6b7310,0x6f6b7545) 565B／body2 [0x6f6246f0,0x6f62486a) 378B／body3 [0x6f624870,0x6f6249c7) 343B
+  §2.2 关键站钉（EV5 §E 站址复钉）
+    f2.body1_vt7c: 0x6f6b7376 [ff527c] OK
+    f2.body2_vtb8: 0x6f62475d [ff90b8000000] OK
+    f2.body3_vtb8: 0x6f6248ba [ff92b8000000] OK
+    f2.body3_e4: 0x6f6248e8 [8b80e4000000] OK
+    f2.body1_e4: 0x6f6b73d8 [8b80e4000000] OK
+    f2.body1_v118: 0x6f6b741b [ff9018010000] OK
+    f2.body2_softadd: 0x6f624857 [e874e1a2ff] OK
+  §2.3 FUN_6f044150 27B＝句柄对→双表解析→[obj+0x54]
+    = mov edx,[ecx+4](type); mov ecx,[ecx](id); call FUN_6f037350; test; cmp [eax+0x20],0;
+    mov eax,[eax+0x54]; ret（[agent+0x54]＝CUnit 指针取链；WSIM-EV5 双表解析器复用）
+  §2.4 FUN_6f667a80 87B 校验体
+    'lga+' LE dword = 0x2b61676c；'u3sw+' LE dword = 0x2b773375（getter 0x6f667470/0x6f66adb0 双件）
+  §2.5 FUN_6f66edb0 200B 插值快路
+  §2.6 取点接口类 RTTI＝CUnit（E-0240 在档 vtable 互证）
+    vftable 0x6fa4a704／COL 0x6fac2c58／TD .?AVCUnit@@；槽谱：
+      +0x1c（slot 7）= 0x6f66adb0
+      +0x7c（slot 31）= 0x6f6a0f60
+      +0xa0（slot 40）= 0x6f67a8c0
+      +0xa8（slot 42）= 0x6f471940
+      +0xb8（slot 46）= 0x6f668da0
+      +0xe4（slot 57）= 0x6f650050
+      +0x118（slot 70）= 0x6f66b120
+    槽46 体 = lea eax,[ecx+0x164]（E-0250 行840 在档逐字对合＝位置提供者内联成员）
+  §2.7 中间解析类 RTTI＝CAgentBaseAbs（'lga+'/'aga+' 双标签）
+    f2.ctor_vft: 0x6f03a1cb [c7038c28956f] OK
+    f2.ctor_tag1: 0x6f03a1e7 [c7400c6c67612b] OK
+    f2.ctor_tag2: 0x6f03a1ee [c740106167612b] OK
+    vftable 0x6f95288c／COL 0x6fa6c50c／TD .?AVCAgentBaseAbs@@／池标签串 [0x6fb7a624] 同名
+    构造站 0x6f03a1cb mov [ebx],vftable→[+4]=id／[+8]=arg2／[+0xc]='lga+'／[+0x10]='aga+'(0x2b616761)
+  §2.8 body1 语义结构＝ctx->vt+0x7c 派发＋双端点 CUnit 链
+    = 两句柄对解析→FUN_6f667a80 校验→edx=[edi]→call [edx+0x7c](ctx,src,&start,dst,&end)
+    →bit0 [ctx+0x20] 支 FUN_6f66edb0 快路／否则 CUnit 链（vt+0xb8→0x6f03b720→vt+0xe4→[ebx+8]→vt+0x118→软加）
+
+§3 面③ 16 宿主＝八族×(安装槽+0x9c＋NULL 槽+0xa0) RTTI 定名
+    安装协议 = FUN_6f76f5a0(ecx=目标句柄 [this+off], edx=回调体/NULL, 栈=父对象 this)
+    八族 RTTI 定名表：
+      .?AVCEffectChainLightning@@
+        安装壳 0x6f4cb340 → body1 ＠vt+0x6f9c91c8（slot 0x6f9c9264）
+        安装壳 0x6f4d2880 → NULL ＠vt+0x6f9c91c8（slot 0x6f9c9268）
+      .?AVCMissileDrain@@
+        安装壳 0x6f5d6ac0 → body1 ＠vt+0x6fa20328（slot 0x6fa203c4）
+        安装壳 0x6f5dc220 → NULL ＠vt+0x6fa20328（slot 0x6fa203c8）
+      .?AVCMissileForkedLightning@@
+        安装壳 0x6f5d6ae0 → body1 ＠vt+0x6fa30e58（slot 0x6fa30ef4）
+        安装壳 0x6f5dc240 → NULL ＠vt+0x6fa30e58（slot 0x6fa30ef8）
+      .?AVCMissileLightningAttack@@
+        安装壳 0x6f629a90 → body2 ＠vt+0x6fa3c034（slot 0x6fa3c0d0）
+        安装壳 0x6f62f510 → NULL ＠vt+0x6fa3c034（slot 0x6fa3c0d4）
+      .?AVCMissileManaBurn@@
+        安装壳 0x6f629ab0 → body1 ＠vt+0x6fa3f0d0（slot 0x6fa3f16c）
+        安装壳 0x6f62f530 → NULL ＠vt+0x6fa3f0d0（slot 0x6fa3f170）
+      .?AVCMissileManaFlare@@
+        安装壳 0x6f629ad0 → body3 ＠vt+0x6fa3f1b8（slot 0x6fa3f254）
+        安装壳 0x6f62f550 → NULL ＠vt+0x6fa3f1b8（slot 0x6fa3f258）
+      .?AVCMissileSpiritLink@@
+        安装壳 0x6f503c30 → body1 ＠vt+0x6f9e338c（slot 0x6f9e3428）
+        安装壳 0x6f508e20 → NULL ＠vt+0x6f9e338c（slot 0x6f9e342c）
+      .?AVCRopeBase@@
+        安装壳 0x6f6b8460 → body1 ＠vt+0x6fa509ac（slot 0x6fa50a48）
+        安装壳 0x6f6b9a50 → NULL ＠vt+0x6fa509ac（slot 0x6fa50a4c）
+    共享前驱 0x6f6b2b50（八表 body 槽前一槽同值）＝撤销/基座函数（登记面）
+
+§4 面④ GL slot13 体界＝[0x6f0e7440,0x6f0e74da)（EV5「[440,4dd)」含 4B int3 填充＝勘正候选）
+    f4.ret13: 0x6f0e74d7 [c20400] OK
+    f4.wincall: 0x6f0e750d [e8fe070000] OK
+    f4.hwnd_write: 0x6f0e7512 [898778050000] OK
+    f4.winflag: 0x6f0e7501 [c7056c54bc6f01000000] OK
+    体界 [0x6f0e7440,0x6f0e74da)＝154B 实体；74da..df＝int3×6 填充
+    0x6f0e74e0 起＝主窗创建体：call FUN_6f0e7d10（E-0011 主窗创建，站 0x6f0e750d）→
+    mov [edi+0x578],eax（站 0x6f0e7512＝slot9 hWnd 域写方新锚）＋mov [0x6fbc546c],1（0x6f0e7501）
+
+§5 面⑤ 条带体尾段转录（STRIP_BODY [0x6f87a9d0,0x6f87b0fa)，本窗窗 [0x6f87ada8,0x6f87af3f) 245B）
+    f5.0x6f87ade0: 0x6f87ade0 [f30f10471c] OK
+    f5.0x6f87ae61: 0x6f87ae61 [f30f10471c] OK
+    f5.0x6f87aebe: 0x6f87aebe [f30f10471c] OK
+    f5.0x6f87aeaa: 0x6f87aeaa [660fd66411f4] OK
+    f5.0x6f87aeba: 0x6f87aeba [894411fc] OK
+    f5.0x6f87af04: 0x6f87af04 [660fd61411] OK
+    f5.0x6f87af13: 0x6f87af13 [89441108] OK
+    f5.0x6f87aed2: 0x6f87aed2 [8344241018] OK
+    f5.0x6f87af2f: 0x6f87af2f [0f825ffdffff] OK
+    f5.0x6f87af35: 0x6f87af35 [8b5754] OK
+    f5.0x6f87af3c: 0x6f87af3c [8b7760] OK
+    f5.0x6f87af3f: 0x6f87af3f [684c17bf6f] OK
+    段循环尾段语义：每迭代两 12B 顶点写 [vc+edx-0xc..0)+[vc+edx..+0xc)（vc=[edi+0x60] 顶点阵）
+    ＝+支（pos+normal×w×0.5，movq 站 0x6f87aeaa/aeba）＋−支（pos−normal×w×0.5，0x6f87af04/af13）
+    ×0.5f=[0x6f950d88]＝0.5；游标 [esp+0x10]+=0x18（站 0x6f87aed2）；循环门 cmp esi,[esp+0x2c] jb 0x6f87ac94
+    出口：edx=[edi+0x54]（生成点基）／esi=[edi+0x60]／push 0x6fbf174c（0x6f87af3f/af49 双 push）→af44/af8f 叶体
+    af4e..af6b：叶体返回值双写 [esi+0xc..0x14]＋[ecx..+8]（EV5 §E 接线表对合）
+    af6e..af8b：折线末点游标（ecx×6−3 dword 步进 lea edx,[eax+ecx*4]）→af8f 末点叶体调用
+
+§6 面⑥ 读站五站（EV5 §C 全谱复证＋逐站定性）
+    f6.a312: 0x6f87a312 [8b461c] OK
+    f6.a312_test: 0x6f87a318 [85c0] OK
+    f6.a312_jne: 0x6f87a31a [750c] OK
+    a312 ∈ 创建体 FUN_6f87a1f0＝缺省宽度门：mov eax,[esi+0x1c]（写站 a3ad 在后）→
+    test→0 走缺省支（0x6f87a31c push edi; lea ecx,[esi+0x10]…）≠0 用预置宽
+    f6.ad58: 0x6f87ad58 [f30f10471c] OK
+    ad58 ∈ EV3 §D 窗 [acb1,ada8)＝归一化法线分量 ×[rec+0x1c]＝半宽基（第一顶点行消费）
+    ade0/ae61/aebe ∈ 本窗 §5（第二顶点行负向／+支／−支，逐站字节钉见 §5）
+    五站定性汇总：a312=缺省门读／ad58=首行半宽基／ade0=第二行负向半宽／ae61=+支顶点／aebe=−支顶点
+
+== 汇总 ==
+  EV5 §G 余额＋W5 缺席登记面 → 本窗：
+    ①[dev+0x5c] 业务读方链闭合＝写站双件＋滚动体＋索引 getter＋三 caller 索引谱 {1,7,7}
+      ＋FPS 显示格式串＋索引 2 零业务读方负结论（§1）
+    ②回调三体虚槽属主类 RTTI 定谳＝取点接口 CUnit／中间解析 CAgentBaseAbs／父类八族
+      （CEffectChainLightning·CMissileSpiritLink·CMissileDrain·CMissileForkedLightning·
+      CMissileLightningAttack·CMissileManaBurn·CMissileManaFlare·CRopeBase）（§2/§3）
+    ③resolver 16 宿主域归类＝八族×(安装槽+0x9c＋NULL 槽+0xa0) 全表定名（§3）
+    ④GL slot13 体界勘正候选＝[440,74da) 实体＋74e0 主窗创建体（[dev+0x578] HWND 写站新锚）（§4）
+    ⑤slot5 尾段 [ada8,af3f) 转录＝±支双顶点写入＋游标 +0x18＋出口装载（§5）
+    ⑥读站五站逐站定性＝a312 缺省门/ad58 首行基/ade0 第二行负向/ae61 +支/aebe −支（§6）
+
+PASS 229/229
