@@ -30,8 +30,9 @@ use crate::glue::teamsetup::TEAMSETUP_HEADER_COLOR_ARGB;
 use crate::glue::teamsetup::{
     format_download_progress, format_team_label, handicap_menu_index, handicap_of_option,
     name_menu_decode, name_menu_encode, race_code_of_option, race_menu_index,
-    slot_controls_visible, team_color_texture_path, SlotRecord9B, HANDICAP_MENU_LABELS,
-    NAME_MENU_KEYS, RACE_MENU_KEYS, TEAMCOLOR_MENU_FALLBACK_WIDTH_UI, TEAMCOLOR_MENU_HEIGHT_PAD_UI,
+    slot_controls_visible, team_color_texture_path, teamcolor_menu_height_ui, SlotRecord9B,
+    HANDICAP_MENU_LABELS, NAME_MENU_KEYS, RACE_MENU_KEYS, TEAMCOLOR_MENU_FALLBACK_WIDTH_UI,
+    TEAMCOLOR_MENU_ITEM_GAP_UI, TEAMCOLOR_MENU_ITEM_HEIGHT_UI, TEAMCOLOR_MENU_PAD_208_UI,
     TEAMSETUP_HEADER_HEIGHT_PAD_UI, TEAMSETUP_ROW_HEIGHT_UI, TEAMSETUP_Y_START_CUSTOM_UI,
     TEAMSETUP_Y_START_STANDARD_UI, TEAM_OBSERVER_SENTINEL,
 };
@@ -72,10 +73,11 @@ const POPUP_EDGE_TEX: &str = "UI\\Widgets\\Glues\\GlueScreen-Button1-BorderedBac
 
 /// `ChatroomHeaders` 字号（UI 域；`UI\MiscUI.txt` 常规聊天室标题档）。
 const CHATROOM_HEADER_FONT_HEIGHT_UI: f32 = 0.011;
-/// 下拉菜单单行高度（UI 域）。
-const POPUP_ITEM_HEIGHT_UI: f32 = 0.020;
-/// 下拉菜单上下内边距（UI 域）。
-const POPUP_PAD_UI: f32 = 0.006;
+/// 下拉菜单条目横向内缩（UI 域）。**工程值＝UNPROVEN**：`CTeamColorMenu` 槽55 四内缩域中
+/// `+0x204/+0x20c` 的消费站（是否即列表条目左右内缩）未取证——纵向几何已按证据换接
+/// （[`teamcolor_menu_height_ui`]），本值只管横向、不随证据外推；4px 下限为工程可点选性
+/// 护栏（非证据）。
+const POPUP_PAD_X_UI: f32 = 0.006;
 
 /// `TeamSetup` / `PlayerSlot` 本地化字符串表（装配期自 `GlobalStrings.fdf` 解析）。
 #[derive(Debug, Clone)]

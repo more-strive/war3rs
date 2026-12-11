@@ -481,6 +481,58 @@ pub const TEAMCOLOR_MENU_FALLBACK_WIDTH_UI: f32 = 0.08;
 /// `FUN_6f29eac0` `TeamColorMenu` 总高尾部补值（`0x6f97b454 = 0.0025f`；E-0321 增补 Q3-S1）。
 pub const TEAMCOLOR_MENU_HEIGHT_PAD_UI: f32 = 0.0025;
 
+// ─────────────────────────
+// E-0287 事实②（屏 21 `CTeamColorMenu` 槽55＝`FUN_6f290fb0`）浮点域 × E-0321 增补 Q3
+// （`FUN_6f29eac0` 高度式）——SP-STATION-W 消费（菜单台账 R195，2026-12-11）
+// ─────────────────────────
+
+/// 屏 21 `CTeamColorMenu` 槽55 装载体（`FUN_6f290fb0`；E-0287 事实①②——vtable
+/// `0x6f97989c` 槽55；尾段通道注册 `FUN_6f0bf290(5,this,1)`＝E-0102 [21]
+/// `direct(5, TeamColorList)` 同体）。
+pub const FN_TEAMCOLOR_MENU_SLOT55: u32 = 0x6f29_0fb0;
+
+/// `CTeamColorMenu` 槽55 浮点域写站表（E-0287 事实②；行＝`(对象偏移, 位型)`，表序＝raw
+/// `e0287c` 伪码赋值序）：`+0x230` 条目高／`+0x234` 条目间距／`+0x200`·`+0x204`·`+0x20c`·
+/// `+0x208` 四内缩域／`+0x210`·`+0x214` 两旗标（`FUN_6f29eac0` 每次弹出尾段重写为 1）。
+///
+/// **基类对照**（E-0169 事实⑦）：`CListBoxWar3` ctor `FUN_6f288a90` 缺省 `+0x230=0.02f`、
+/// `+0x200..+0x20c=0.013125f`——本表是派生类槽55 覆写后的终值，高度式读的是终值。
+pub const TEAMCOLOR_MENU_SLOT55_FLOAT_WRITES: [(u32, u32); 8] = [
+    (0x230, 0x3c54_fdf4),
+    (0x234, 0x0000_0000),
+    (0x200, 0x3c03_126f),
+    (0x204, 0x3c03_126f),
+    (0x20c, 0x3c03_126f),
+    (0x208, 0x3c03_126f),
+    (0x210, 0x0000_0001),
+    (0x214, 0x0000_0001),
+];
+
+/// `CTeamColorMenu` 条目高（`[+0x230]`；位型 `0x3c54fdf4`＝f32 0.013）。E-0287 事实② 浮点标签
+/// 「0.0128f」与位型不符（0.0128＝`0x3c51b717`）——位型为权威，标签＝勘误候选。
+pub const TEAMCOLOR_MENU_ITEM_HEIGHT_UI: f32 = f32::from_bits(0x3c54_fdf4);
+/// `CTeamColorMenu` 条目间距（`[+0x234]`）。
+pub const TEAMCOLOR_MENU_ITEM_GAP_UI: f32 = f32::from_bits(0x0000_0000);
+/// 高度式首项内缩域（`[+0x208]`；位型 `0x3c03126f`＝f32 0.008）。E-0321 增补 Q3 记作 `pad_top`；
+/// 四内缩域同值，上/下归属为形状级命名、数值无差。
+pub const TEAMCOLOR_MENU_PAD_208_UI: f32 = f32::from_bits(0x3c03_126f);
+/// 高度式次项内缩域（`[+0x200]`；Q3 记作 `pad_bot`）。
+pub const TEAMCOLOR_MENU_PAD_200_UI: f32 = f32::from_bits(0x3c03_126f);
+
+/// `CTeamColorMenu` 弹窗总高（UI 域；`FUN_6f29eac0` 高度式，raw
+/// `ev-p1-mousehit-i-bases` 伪码逐项：`local_4c = [this+0x208] + [this+0x200] +
+/// [this+0x230]·n + [this+0x234]·n + 0.0025`，随经 `FUN_6f0bd7c0` 写高）。`items`＝条目数
+/// （`param_3` 队数＋`param_5` 观战项）。f32 左结合顺序求值；原版 x87 中间精度未建模
+/// ＝末位级 UNPROVEN（像素面无差）。
+pub fn teamcolor_menu_height_ui(items: u32) -> f32 {
+    let n = items as f32;
+    TEAMCOLOR_MENU_PAD_208_UI
+        + TEAMCOLOR_MENU_PAD_200_UI
+        + TEAMCOLOR_MENU_ITEM_HEIGHT_UI * n
+        + TEAMCOLOR_MENU_ITEM_GAP_UI * n
+        + TEAMCOLOR_MENU_HEIGHT_PAD_UI
+}
+
 /// `FUN_6f28d2e0(menu_idx)` 正向解码：`0..=4` 或 `-1`（人类）→ `(slot_status, is_computer, ai_difficulty)`
 /// （E-0321 增补 Q1-E1，6/6 真字节对拍）。
 pub const fn name_menu_decode(idx: i32) -> (u8, u8, u8) {

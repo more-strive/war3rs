@@ -61,12 +61,18 @@ pub(super) fn build_popup(
     } else {
         labels.len()
     };
-    let item_h = (POPUP_ITEM_HEIGHT_UI * ui_scale.y).max(16.0);
-    let pad_x = (POPUP_PAD_UI * ui_scale.x).max(4.0);
-    let pad_y = (POPUP_PAD_UI * ui_scale.y).max(4.0);
-    let extra_h = TEAMCOLOR_MENU_HEIGHT_PAD_UI * ui_scale.y;
+    // 纵向几何＝`CTeamColorMenu` 槽55 浮点域终值（E-0287 事实②×E-0321 增补 Q3 高度式；
+    // SP-STATION-W R195 换接）：条目高 `[+0x230]`=0.013、间距 `[+0x234]`=0、上内缩
+    // `[+0x208]`=0.008。旧承载 0.020/0.006 为工程值——0.020 是 `CListBoxWar3` **基类**
+    // ctor 缺省行高（E-0169⑦）非派生类覆写，且 `.max(16.0)` 下限会把 13px 顶回 16px
+    // ＝已移除。UI 域→像素＝乘 `ui_scale.y`（高度式单源在 glue，不在像素域重算）。
+    let item_h = TEAMCOLOR_MENU_ITEM_HEIGHT_UI * ui_scale.y;
+    let item_gap = TEAMCOLOR_MENU_ITEM_GAP_UI * ui_scale.y;
+    // 横向内缩＝工程值（`+0x204/+0x20c` 消费站未取证，见 `POPUP_PAD_X_UI` 注记）。
+    let pad_x = (POPUP_PAD_X_UI * ui_scale.x).max(4.0);
+    let pad_top = TEAMCOLOR_MENU_PAD_208_UI * ui_scale.y;
     let menu_w = (btn_px[2] - btn_px[0]).max(TEAMCOLOR_MENU_FALLBACK_WIDTH_UI * ui_scale.x);
-    let menu_h = pad_y * 2.0 + (n as f32) * item_h + extra_h;
+    let menu_h = teamcolor_menu_height_ui(n as u32) * ui_scale.y;
 
     // `FUN_6f29eac0` 上下翻向门：按钮底沿下方容得下则向下展开，否则向上翻折。
     let y0 = if btn_px[3] + menu_h <= host_h_px {
@@ -77,7 +83,7 @@ pub(super) fn build_popup(
     let menu_px = [btn_px[0], y0, btn_px[0] + menu_w, y0 + menu_h];
     let mut item_pxs = Vec::with_capacity(n);
     for i in 0..n {
-        let iy0 = y0 + pad_y + (i as f32) * item_h;
+        let iy0 = y0 + pad_top + i as f32 * (item_h + item_gap);
         item_pxs.push([menu_px[0] + pad_x, iy0, menu_px[2] - pad_x, iy0 + item_h]);
     }
 
