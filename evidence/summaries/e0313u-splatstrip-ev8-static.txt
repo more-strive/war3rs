@@ -1,0 +1,877 @@
+========================================================================
+E-0313 增补（SPLAT-STRIP-EV8）静态取证摘要 — 世界渲染线 w44 第72轮
+探针 probe_e0313u_splatstrip_ev8_static.py（零桥 capstone＋活档直读＋REA 共享桥 raw 复读）
+========================================================================
+
+§0 目标身份
+    Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+    expected        = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a  OK
+    REA raw 10 件 sha256 全对合（job a–h＝体级反编译＋Ghidra 体界；job i＝GL slot3/slot13/D3d slot3 体界；
+      job j＝零浮点常量 xrefs＋快路站字节）
+    反编译条目 266／procedure_info 269
+
+§1 对账定谳锚（任务书①②③④＋⑥a/b/c＝EV7 已清账，零重复取证）
+    EV7 摘要 e0313t-splatstrip-ev7-static.txt sha256=14e13b117317afa7…0a55bb（PASS 211/211）＝在档身份锚
+    ①FUN_6f6b2b50＋②FUN_6f76f5a0（EV7 §A）／③CAgentBaseAbs+0x54（§B）／④FUN_6f66edb0（§C）
+    ／⑥a slot13 154B（§E）／⑥b slot5 尾段 407B（§F）／⑥c 4CC 'u3w+'（§G）＝EV7 七节 A–G 全清，
+    W7（e60efc39）落码、W8（b556794b）对账——本窗按任务书「已被清账的项降级登记」条款零重复取证。
+    EV7 摘要内「377B」字面量出现 3 处（§5.3 标题、体形句与汇总⑥）＝本窗 §10 裁定对象。
+
+§2 八族表界完整解读（COL 锚定主表基址／表头 InstanceGenerator 三槽表／表尾）
+  §2.1 RTTI 结构口径（本窗定谳，机械可复核）
+    COL＝{sig=0, offset, cdOffset, pTypeDescriptor, pClassDescriptor, pSelf}；本二进制 pSelf 恒 0（非自身 VA）。
+    CHD＝{sig, attributes, numBaseClasses, pBaseClassArray(指针)}；BCD＝{TD, numContainedBases, mdisp, pdisp, vdisp,
+    attributes}（6 dword；attributes&0x40 时第 7 dword＝pClassDescriptor）。单一非虚继承链上 BCD 形＝
+    {mdisp=0, pdisp=−1, vdisp=0, attributes=0x40, pClassDescriptor 可映射}（逐族逐基断言）。
+  §2.2 逐族结构（主表＝COL 指针后首槽起；表头 IG 表＝主表基址−0x10 的三槽表）
+    CEffectChainLightning: COL=0x6fa980b4 主表=0x6f9c91c8 槽数=42（+0x00..+0xa4）
+      继承链 .?AVCEffectChainLightning@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6f9c91b8〔COL 0x6fa98110＝.?AV?$InstanceGenerator@VCEffectChainLightning@@@@〕槽 → 0x6f4b3260 / 0x6f4aa7e0 / 0x6f4a5270；三槽占 [0x6f9c91b8,0x6f9c91c4)，其后即主表 COL 指针位 0x6f9c91c4
+      表尾自 0x6f9c9270：字符串块 （无）（NUL 对齐填充 0 B）
+        vftable COL=0x6fa98220 .?AV?$InstanceGenerator@VCMissileChainLightning@@@@ 基址=0x6f9c9274 槽数=3 首槽=0x6f4b35f0
+        vftable COL=0x6fa981b8 .?AVCMissileChainLightning@@ 基址=0x6f9c9284 槽数=50（连续码指针计数） 首槽=0x6f0218c0
+    CMissileSpiritLink: COL=0x6faa04e4 主表=0x6f9e338c 槽数=42（+0x00..+0xa4）
+      继承链 .?AVCMissileSpiritLink@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6f9e337c〔COL 0x6faa0540＝.?AV?$InstanceGenerator@VCMissileSpiritLink@@@@〕槽 → 0x6f4f40a0 / 0x6f4ecd80 / 0x6f4e8fa0；三槽占 [0x6f9e337c,0x6f9e3388)，其后即主表 COL 指针位 0x6f9e3388
+      表尾自 0x6f9e3434：字符串块 （无）（NUL 对齐填充 0 B）
+        vftable COL=0x6faa0650 .?AV?$InstanceGenerator@VCBuffSpiritLink@@@@ 基址=0x6f9e3438 槽数=3 首槽=0x6f4f3a00
+        vftable COL=0x6faa05e8 .?AVCBuffSpiritLink@@ 基址=0x6f9e3448 槽数=216（连续码指针计数） 首槽=0x6f0218c0
+    CMissileDrain: COL=0x6fab4d50 主表=0x6fa20328 槽数=43（+0x00..+0xa8）
+      继承链 .?AVCMissileDrain@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6fa20318〔COL 0x6fab4dac＝.?AV?$InstanceGenerator@VCMissileDrain@@@@〕槽 → 0x6f5c0920 / 0x6f5b6190 / 0x6f5afa60；三槽占 [0x6fa20318,0x6fa20324)，其后即主表 COL 指针位 0x6fa20324
+      表尾自 0x6fa203d4：字符串块 （无）（NUL 对齐填充 0 B）
+        vftable COL=0x6fab4ebc .?AV?$InstanceGenerator@VCBuffDrainBonus@@@@ 基址=0x6fa203d8 槽数=3 首槽=0x6f5bf4c0
+        vftable COL=0x6fab4e54 .?AVCBuffDrainBonus@@ 基址=0x6fa203e8 槽数=215（连续码指针计数） 首槽=0x6f0218c0
+    CMissileForkedLightning: COL=0x6faba108 主表=0x6fa30e58 槽数=42（+0x00..+0xa4）
+      继承链 .?AVCMissileForkedLightning@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6fa30e48〔COL 0x6faba164＝.?AV?$InstanceGenerator@VCMissileForkedLightning@@@@〕槽 → 0x6f5c0a90 / 0x6f5b6250 / 0x6f5afae0；三槽占 [0x6fa30e48,0x6fa30e54)，其后即主表 COL 指针位 0x6fa30e54
+      表尾自 0x6fa30f00：字符串块 0x6fa30f00 "CAbilityForkedLightning"／0x6fa30f18 "CMissileForkedLightning"（NUL 对齐填充 0 B）
+        vftable COL=0x6faba274 .?AV?$InstanceGenerator@VCBuffFrostArmor@@@@ 基址=0x6fa30f34 槽数=3 首槽=0x6f5c0010
+        vftable COL=0x6faba20c .?AVCBuffFrostArmor@@ 基址=0x6fa30f44 槽数=215（连续码指针计数） 首槽=0x6f0218c0
+    CMissileLightningAttack: COL=0x6fabda24 主表=0x6fa3c034 槽数=42（+0x00..+0xa4）
+      继承链 .?AVCMissileLightningAttack@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6fa3c024〔COL 0x6fabda80＝.?AV?$InstanceGenerator@VCMissileLightningAttack@@@@〕槽 → 0x6f617920 / 0x6f6103b0 / 0x6f60b150；三槽占 [0x6fa3c024,0x6fa3c030)，其后即主表 COL 指针位 0x6fa3c030
+      表尾自 0x6fa3c0dc：字符串块 0x6fa3c0dc "CAbilityLightningAttack"／0x6fa3c0f4 "CMissileLightningAttack"／0x6fa3c10c "CBuffLightningShieldAoe"／0x6fa3c124 "CBuffLightningShield"／0x6fa3c13c "CAbilityLightningShield"（NUL 对齐填充 3 B）
+        vftable COL=0x6fabdb9c .?AV?$InstanceGenerator@VCAbilityLocustSwarm@@@@ 基址=0x6fa3c158 槽数=3 首槽=0x6f615c70
+        vftable COL=0x6fabdb28 .?AVCAbilityLocustSwarm@@ 基址=0x6fa3c168 槽数=267（连续码指针计数） 首槽=0x6f0218c0
+    CMissileManaBurn: COL=0x6fabe844 主表=0x6fa3f0d0 槽数=42（+0x00..+0xa4）
+      继承链 .?AVCMissileManaBurn@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6fa3f0c0〔COL 0x6fabe8a0＝.?AV?$InstanceGenerator@VCMissileManaBurn@@@@〕槽 → 0x6f617990 / 0x6f6103e0 / 0x6f60b170；三槽占 [0x6fa3f0c0,0x6fa3f0cc)，其后即主表 COL 指针位 0x6fa3f0cc
+      表尾自 0x6fa3f178：字符串块 0x6fa3f178 "CAbilityManaBurn"／0x6fa3f18c "CMissileManaBurn"／0x6fa3f1a0 "-%d"（NUL 对齐填充 6 B）
+        vftable COL=0x6fabe9a4 .?AV?$InstanceGenerator@VCMissileManaFlare@@@@ 基址=0x6fa3f1a8 槽数=3 首槽=0x6f617a00
+        vftable COL=0x6fabe948 .?AVCMissileManaFlare@@ 基址=0x6fa3f1b8 槽数=42（连续码指针计数） 首槽=0x6f0218c0
+    CMissileManaFlare: COL=0x6fabe948 主表=0x6fa3f1b8 槽数=42（+0x00..+0xa4）
+      继承链 .?AVCMissileManaFlare@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6fa3f1a8〔COL 0x6fabe9a4＝.?AV?$InstanceGenerator@VCMissileManaFlare@@@@〕槽 → 0x6f617a00 / 0x6f610410 / 0x6f60b190；三槽占 [0x6fa3f1a8,0x6fa3f1b4)，其后即主表 COL 指针位 0x6fa3f1b4
+      表尾自 0x6fa3f260：字符串块 （无）（NUL 对齐填充 0 B）
+        vftable COL=0x6fabeb24 .?AV?$InstanceGenerator@VCBuffManaFlareAoe@@@@ 基址=0x6fa3f264 槽数=3 首槽=0x6f617070
+        vftable COL=0x6fabeab8 .?AVCBuffManaFlareAoe@@ 基址=0x6fa3f274 槽数=215（连续码指针计数） 首槽=0x6f0218c0
+    CRopeBase: COL=0x6faca490 主表=0x6fa509ac 槽数=42（+0x00..+0xa4）
+      继承链 .?AVCRopeBase@@ → .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@（numContainedBases 5..0，mdisp 全 0）
+      表头 IG 表 0x6fa5099c〔COL 0x6faca4ec＝.?AV?$InstanceGenerator@VCRopeBase@@@@〕槽 → 0x6f6b3e00 / 0x6f6b3220 / 0x6f6b1260；三槽占 [0x6fa5099c,0x6fa509a8)，其后即主表 COL 指针位 0x6fa509a8
+      表尾自 0x6fa50a54：字符串块 0x6fa50a54 "CRope"／0x6fa50a5c "CRopeBase"（NUL 对齐填充 4 B）
+        vftable COL=0x6faca5ec .?AV?$InstanceGenerator@VCDelayedAreaDamage@@@@ 基址=0x6fa50a6c 槽数=3 首槽=0x6f6b3af0
+        vftable COL=0x6faca594 .?AVCDelayedAreaDamage@@ 基址=0x6fa50a7c 槽数=30（连续码指针计数） 首槽=0x6f0218c0
+  §2.3 表尾形态分类与「ASCII 字符串区」真身
+    ⇒ 表尾不是「辅表」，是 .rdata 的相邻排布：〔可选 C 字符串字面量块〕→〔下一类的 InstanceGenerator 三槽表〕
+      →〔下一类主表〕。八族表尾 IG 表均恰 3 槽；下一类主表的连续码指针计数见上（邻类，非本族范围，只登记不解读）。
+      字符串块＝零结尾 ASCII 字面量＋NUL 对齐填充（4 族有：Forked 2 串／LightningAttack 5 串／ManaBurn 3 串含格式串
+      "-%d"／CRopeBase 2 串）；其中 "C<族名>" 串正是该族 slot22 类型名 getter 的返回字面量（§5.5）。
+    ⇒ 跨档槽号换算注记：e0231-wsimsub-ev-static 普查行以 InstanceGenerator 三槽表基址记 vft，
+      其 s17/s18/s19（+0x44/+0x48/+0x4c）实读落在本档主表 +0x34/+0x38/+0x3c＝slot13/14/15（槽号偏 +4）；
+      机械核对 8 行（八族全数）成立；e0231 已自注「generator 小表跨界读」，两档以本换算互指。
+
+§3 CRope 基表与八族覆写矩阵
+    CRope vftable 0x6f9b618c（COL 0x6fa92608）＝.?AVCRope@@，41 槽（+0x00..+0xa0）
+      链 .?AVCRope@@ → .?AVCAgentWar3@@ → .?AVCAgent@@ → .?AVCObserver@@ → .?AVTRefCnt@@
+    ⇒ 八族各 42 槽＝CRope 41 槽＋新增 slot41（+0xa4）；CMissileDrain 另多 slot42（+0xa8）。
+      s0  +0x00 0x6f0218c0
+      s1  +0x04 0x6f49aa40
+      s2  +0x08 0x6f056af0
+      s3  +0x0c 0x6f6b7830
+      s4  +0x10 0x6f0562e0
+      s5  +0x14 0x6f056300
+      s6  +0x18 0x6f038eb0
+      s7  +0x1c 0x6f6b4bc0
+      s8  +0x20 0x6f0385c0
+      s9  +0x24 0x6f021750
+      s10 +0x28 0x6f49ee90
+      s11 +0x2c 0x6f038bb0
+      s12 +0x30 0x6f038ba0
+      s13 +0x34 0x6f6b34e0
+      s14 +0x38 0x6f6b87e0
+      s15 +0x3c 0x6f6b6bf0
+      s16 +0x40 0x6f021bc0
+      s17 +0x44 0x6f4a3a30
+      s18 +0x48 0x6f4d00c0
+      s19 +0x4c 0x6f4c4b80
+      s20 +0x50 0x6f039300
+      s21 +0x54 0x6f038da0
+      s22 +0x58 0x6f6b4940
+      s23 +0x5c 0x6f0385d0
+      s24 +0x60 0x6f021a90
+      s25 +0x64 0x6f0219d0
+      s26 +0x68 0x6f021760
+      s27 +0x6c 0x6f021740
+      s28 +0x70 0x6f0217e0
+      s29 +0x74 0x6f0217c0
+      s30 +0x78 0x6f6b6510
+      s31 +0x7c 0x6f6b78b0
+      s32 +0x80 0x6f4a88c0
+      s33 +0x84 0x6f4a8f90
+      s34 +0x88 0x6f49f070
+      s35 +0x8c 0x6f4bf080
+      s36 +0x90 0x6f4af620
+      s37 +0x94 0x6f4af600
+      s38 +0x98 0x6f6b2b50
+      s39 +0x9c 0x6f4cb360
+      s40 +0xa0 0x6f4d28a0
+  §3.1 覆写矩阵（逐槽：族值 vs CRope 基值）
+      s0  +0x00 基值=0x6f0218c0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s1  +0x04 基值=0x6f49aa40 ⇒ 0x6f499b40:E·ChainLightning；0x6f4e2590:SpiritLink；0x6f5a7a60:Drain；0x6f5a7c40:ForkedLightning；0x6f603680:LightningAttack；0x6f603720:ManaBurn；0x6f6037d0:ManaFlare；0x6f6af070:CRopeBase
+      s2  +0x08 基值=0x6f056af0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s3  +0x0c 基值=0x6f6b7830 ⇒ 0x6f4c6220:E·ChainLightning；0x6f5005d0:SpiritLink；0x6f5d2790:Drain；0x6f5d2860:ForkedLightning；0x6f6259b0:LightningAttack；0x6f6259f0:ManaBurn；0x6f625a40:ManaFlare；0x6f6b7860:CRopeBase
+      s4  +0x10 基值=0x6f0562e0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s5  +0x14 基值=0x6f056300 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s6  +0x18 基值=0x6f038eb0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s7  +0x1c 基值=0x6f6b4bc0 ⇒ 0x6f4bc010:E·ChainLightning；0x6f4f9f20:SpiritLink；0x6f5c9700:Drain；0x6f5c9740:ForkedLightning；0x6f61e400:LightningAttack；0x6f61e410:ManaBurn；0x6f61e420:ManaFlare；0x6f6b4bd0:CRopeBase
+      s8  +0x20 基值=0x6f0385c0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s9  +0x24 基值=0x6f021750 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s10 +0x28 基值=0x6f49ee90 ⇒ 0x6f49ecb0:E·ChainLightning；CRope基值:SpiritLink/ForkedLightning；0x6f5ab240:Drain；0x6f6072e0:LightningAttack；0x6f607300:ManaBurn；0x6f607320:ManaFlare；0x6f6aff30:CRopeBase
+      s11 +0x2c 基值=0x6f038bb0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s12 +0x30 基值=0x6f038ba0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s13 +0x34 基值=0x6f6b34e0 ⇒ 0x6f4ab060:E·ChainLightning；0x6f4ed090:SpiritLink；0x6f5b6670:Drain；0x6f5b66c0:ForkedLightning；0x6f610b40:LightningAttack；0x6f610b60:ManaBurn；0x6f610b90:ManaFlare；0x6f6b3500:CRopeBase
+      s14 +0x38 基值=0x6f6b87e0 ⇒ 0x6f4cd610:E·ChainLightning；0x6f505360:SpiritLink；0x6f5d87a0:Drain；0x6f5d87e0:ForkedLightning；0x6f62b470:LightningAttack；0x6f62b490:ManaBurn；0x6f62b4d0:ManaFlare；0x6f6b8820:CRopeBase
+      s15 +0x3c 基值=0x6f6b6bf0 ⇒ 0x6f4c1430:E·ChainLightning；0x6f4fd4d0:SpiritLink；0x6f5cede0:Drain；0x6f5cee30:ForkedLightning；0x6f622000:LightningAttack；0x6f622030:ManaBurn；0x6f622070:ManaFlare；0x6f6b6c40:CRopeBase
+      s16 +0x40 基值=0x6f021bc0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s17 +0x44 基值=0x6f4a3a30 ⇒ 0x6f4a3480:E·ChainLightning；CRope基值:SpiritLink/ForkedLightning；0x6f5ae030:Drain；0x6f609c20:LightningAttack；0x6f609c50:ManaBurn；0x6f609ca0:ManaFlare；0x6f6b0f00:CRopeBase
+      s18 +0x48 基值=0x6f4d00c0 ⇒ 0x6f4cf510:E·ChainLightning；CRope基值:SpiritLink/ForkedLightning；0x6f5d9fb0:Drain；0x6f62c540:LightningAttack；0x6f62c580:ManaBurn；0x6f62c6d0:ManaFlare；0x6f6b8950:CRopeBase
+      s19 +0x4c 基值=0x6f4c4b80 ⇒ 0x6f4c3b50:E·ChainLightning；CRope基值:SpiritLink/ForkedLightning；0x6f5d0fd0:Drain；0x6f623710:LightningAttack；0x6f623780:ManaBurn；0x6f623960:ManaFlare；0x6f6b6e00:CRopeBase
+      s20 +0x50 基值=0x6f039300 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s21 +0x54 基值=0x6f038da0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s22 +0x58 基值=0x6f6b4940 ⇒ 0x6f4b9980:E·ChainLightning；0x6f4f87a0:SpiritLink；0x6f5c7300:Drain；0x6f5c7340:ForkedLightning；0x6f61c730:LightningAttack；0x6f61c740:ManaBurn；0x6f61c750:ManaFlare；0x6f6b4950:CRopeBase
+      s23 +0x5c 基值=0x6f0385d0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s24 +0x60 基值=0x6f021a90 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s25 +0x64 基值=0x6f0219d0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s26 +0x68 基值=0x6f021760 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s27 +0x6c 基值=0x6f021740 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s28 +0x70 基值=0x6f0217e0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s29 +0x74 基值=0x6f0217c0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s30 +0x78 基值=0x6f6b6510 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s31 +0x7c 基值=0x6f6b78b0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s32 +0x80 基值=0x6f4a88c0 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s33 +0x84 基值=0x6f4a8f90 ⇒ 0x6f4a8bc0:E·ChainLightning；CRope基值:SpiritLink；0x6f5b3b30:Drain；0x6f5b3e10:ForkedLightning；0x6f60eb30:LightningAttack；0x6f60ec60:ManaBurn；0x6f60eec0:ManaFlare；0x6f6b2b40:CRopeBase
+      s34 +0x88 基值=0x6f49f070 ⇒ 0x6f49f060:E·ChainLightning；0x6f4e4c50:SpiritLink；0x6f5ab300:Drain；0x6f5ab310:ForkedLightning；0x6f607380:LightningAttack；0x6f607390:ManaBurn；0x6f6073a0:ManaFlare；0x6f6aff50:CRopeBase
+      s35 +0x8c 基值=0x6f4bf080 ⇒ 0x6f4bf040:E·ChainLightning；CRope基值:SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s36 +0x90 基值=0x6f4af620 ⇒ CRope基值:E·ChainLightning/SpiritLink/ForkedLightning/LightningAttack/ManaBurn/ManaFlare；0x6f5bc700:Drain；0x6f6b3630:CRopeBase
+      s37 +0x94 基值=0x6f4af600 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s38 +0x98 基值=0x6f6b2b50 ⇒ CRope基值:E·ChainLightning/SpiritLink/Drain/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase
+      s39 +0x9c 基值=0x6f4cb360 ⇒ 0x6f4cb340:E·ChainLightning；0x6f503c30:SpiritLink；0x6f5d6ac0:Drain；0x6f5d6ae0:ForkedLightning；0x6f629a90:LightningAttack；0x6f629ab0:ManaBurn；0x6f629ad0:ManaFlare；0x6f6b8460:CRopeBase
+      s40 +0xa0 基值=0x6f4d28a0 ⇒ 0x6f4d2880:E·ChainLightning；0x6f508e20:SpiritLink；0x6f5dc220:Drain；0x6f5dc240:ForkedLightning；0x6f62f510:LightningAttack；0x6f62f530:ManaBurn；0x6f62f550:ManaFlare；0x6f6b9a50:CRopeBase
+      s41 +0xa4 基值=—（新增槽） ⇒ 0x6f4bd990:E·ChainLightning；0x6f4fb430:SpiritLink；0x6f5cbc40:Drain；0x6f5cbec0:ForkedLightning；0x6f620150:LightningAttack；0x6f620340:ManaBurn；0x6f620420:ManaFlare；0x6f6b6630:CRopeBase
+      s42 +0xa8 基值=— ⇒ —:E·ChainLightning/SpiritLink/ForkedLightning/LightningAttack/ManaBurn/ManaFlare/CRopeBase；0x6f5b6340:Drain
+      CEffectChainLightning: 继承 CRope 基值 25 槽／覆写或新增 17 槽
+      CMissileSpiritLink: 继承 CRope 基值 31 槽／覆写或新增 11 槽
+      CMissileDrain: 继承 CRope 基值 25 槽／覆写或新增 18 槽
+      CMissileForkedLightning: 继承 CRope 基值 30 槽／覆写或新增 12 槽
+      CMissileLightningAttack: 继承 CRope 基值 26 槽／覆写或新增 16 槽
+      CMissileManaBurn: 继承 CRope 基值 26 槽／覆写或新增 16 槽
+      CMissileManaFlare: 继承 CRope 基值 26 槽／覆写或新增 16 槽
+      CRopeBase: 继承 CRope 基值 25 槽／覆写或新增 17 槽
+  §3.2 「18 差异槽」按继承/覆写分解
+      +0x04 s1: 八族全覆写；覆写体 8 个
+      +0x0c s3: 八族全覆写；覆写体 8 个
+      +0x1c s7: 八族全覆写；覆写体 8 个
+      +0x28 s10: 继承 CRope 基值 0x6f49ee90＝CMissileSpiritLink/CMissileForkedLightning；覆写体 6 个
+      +0x34 s13: 八族全覆写；覆写体 8 个
+      +0x38 s14: 八族全覆写；覆写体 8 个
+      +0x3c s15: 八族全覆写；覆写体 8 个
+      +0x44 s17: 继承 CRope 基值 0x6f4a3a30＝CMissileSpiritLink/CMissileForkedLightning；覆写体 6 个
+      +0x48 s18: 继承 CRope 基值 0x6f4d00c0＝CMissileSpiritLink/CMissileForkedLightning；覆写体 6 个
+      +0x4c s19: 继承 CRope 基值 0x6f4c4b80＝CMissileSpiritLink/CMissileForkedLightning；覆写体 6 个
+      +0x58 s22: 八族全覆写；覆写体 8 个
+      +0x84 s33: 继承 CRope 基值 0x6f4a8f90＝CMissileSpiritLink；覆写体 7 个
+      +0x88 s34: 八族全覆写；覆写体 8 个
+      +0x8c s35: 继承 CRope 基值 0x6f4bf080＝CMissileSpiritLink/CMissileDrain/CMissileForkedLightning/CMissileLightningAttack/CMissileManaBurn/CMissileManaFlare/CRopeBase；覆写体 1 个
+      +0x90 s36: 继承 CRope 基值 0x6f4af620＝CEffectChainLightning/CMissileSpiritLink/CMissileForkedLightning/CMissileLightningAttack/CMissileManaBurn/CMissileManaFlare；覆写体 2 个
+      +0x9c s39: 八族全覆写；覆写体 8 个
+      +0xa0 s40: 八族全覆写；覆写体 8 个
+      +0xa4 s41: 八族全覆写；覆写体 8 个
+    ⇒ 差异槽内「继承 CRope 基值」的族格 22 个（SpiritLink／ForkedLightning 在 s10/17/18/19、SpiritLink 在 s33、
+      七族在 s35、六族在 s36 的同址＝继承 CRope 基值）；多族共用同一覆写体的组 0 个 ⇒ EV7「18 差异槽 129 体」＝122 个族覆写体（每体恰属一族）
+      ＋7 个 CRope 基值体；连同 Drain 新增 s42，八族覆写/新增族格共 123。
+    ⇒ 全八族同值的槽 24 个（EV7「24 共享槽」），其中 = CRope 基值者 24 槽；共享体地址 24 个
+
+§4 槽体全表（零桥体界 vs Ghidra 体界双通道对拍＋调用摘要）
+    双通道体界：REA procedure_info 269 体中单段体 267 个与零桥 func_range 逐体相等（起点/长度全等）；
+      Ghidra 多段体 2 例＝0x6f0390d0（零桥 286B／Ghidra 2 段 total 279B）、0x6f056af0（零桥 18B／Ghidra 2 段 total 354B）＝E-0178 域基类体（job h 助手），非本族槽体。
+    反编译 status=ok 266/266；槽体地址 154 个中 152 个本窗反编译，
+      余 2 个在库不重证：s6 FUN_6f038eb0（E-0178 §H2 JASS 方法分发器）／s38 FUN_6f6b2b50（EV7 §A 已转录 93B）。
+    Ghidra range.end 为含端（＝起始＋total−1）：当开区间用即少 1——见 §10.4。
+  §4.1 42 槽语义总表（定名依据＝体内调用目标×库内在档角色，或 E-0178 §H2 同槽基类定名；未证者标「业务名未证」）
+      s0  +0x00  析构链（E-0178 §H2 s0）
+      s1  +0x04  标量删除析构（E-0178 §H2 s1 形；族覆写＝CRope 链析构族→CObserver 析构 FUN_6f055de0→flag&1 则 Ordinal_403）
+      s2  +0x08  观察者桶注册/注销（E-0178 §H2 s2，CObserver 系通用）
+      s3  +0x0c  事件处理体（被 fire 经 node 虚调槽3 调用，E-0178 §H2 s5；CRope 基体 0x6f6b7830＝0xd01a3→slot38；族分派码 §6.1）
+      s4  +0x10  事件转发壳（E-0178 §H2 s4）
+      s5  +0x14  fire 公共入口（E-0178 §H2 s5）
+      s6  +0x18  JASS 方法分发器（E-0178 §H2 s6）
+      s7  +0x1c  类型 ID getter（E-0178 §H2 s7：CAgent 返 'aga+'；CRope／族覆写返回各自 4CC，§5.1）
+      s8  +0x20  空体（E-0178 §H2 s8）
+      s9  +0x24  转发壳（CRope 覆写 0x6f021750→CAgent s9 体 0x6f0384d0〔→虚调槽10〕）
+      s10 +0x28  数值 getter＝基体 FUN_6f0384f0（恒 0）＋族常量 N（§5.2；业务名未证）
+      s11 +0x2c  空体（E-0178 §H2 s11）
+      s12 +0x30  空体（E-0178 §H2 s12）
+      s13 +0x34  取消体：CRope 基取消 FUN_6f6b34e0（CAgent s13 体＋对 [+0x64] 定时器对象注销 FUN_6f0434f0〔E-0213〕）→注销×N→族结束体 X（§6.2）
+      s14 +0x38  挂接体：CRope 基挂接 FUN_6f6b87e0（FUN_6f0390d0＋订阅 0xd0000..0xd03ff 共 1024 码〔经 s20，实参 0x400〕＋[this+0x64] 子对象 vt+0x20）＋族内嵌子对象 vt+0x20（§7.1）
+      s15 +0x3c  卸离体：CRope 基卸离 FUN_6f6b6bf0（FUN_6f038c60＋注销同码域〔经 s21〕＋条件 [this+0x64] 子对象 vt+0x24）＋族 vt+0x24 并复位记录索引字段（§7.1）
+      s16 +0x40  空体（E-0178 §H2 s16）
+      s17 +0x44  调试转储体：CRope 基转储 FUN_6f4a3a30（IntMini／RefMini／FloatMini 走查序列）＋族扩展（§7.3）
+      s18 +0x48  存档序列化写出：CRope 基写出 FUN_6f4d00c0→族追加字段＋存档版本门字段（§7.2）
+      s19 +0x4c  存档序列化读入：CRope 基读入 FUN_6f4c4b80→族追加字段＋存档版本门字段（§7.2）
+      s20 +0x50  注册/注销带（E-0178 §H2 s20）
+      s21 +0x54  观察者链遍历广播（E-0178 §H2 s21）
+      s22 +0x58  类型名 getter（E-0178 §H2 s22 自证；CRope／族覆写返回各自类名字面量，§5.5）
+      s23 +0x5c  JASS 状态查询/重建（E-0178 §H2 s23）
+      s24 +0x60  [this+0x20] setter（本窗 job h）
+      s25 +0x64  恒返 −1
+      s26 +0x68  CAgentFieldMini 数组步进释放（Ordinal_403 携 RTTI 名）
+      s27 +0x6c  返回 第二参＋1
+      s28 +0x70  CAgentFieldMini 释放（Ordinal_403 携 RTTI 名）
+      s29 +0x74  空体 ret 0x10
+      s30 +0x78  CRope 基启动体 FUN_6f6b6510（§6.4）
+      s31 +0x7c  空体 ret 0x10
+      s32 +0x80  恒返 1
+      s33 +0x84  结算体：CRope 基实现 FUN_6f6b1660（伤害结算，§6.6）；SpiritLink 继承 CRope 空体，CRopeBase 覆写为空体 0x6f6b2b40，其余六族覆写为族结算体
+      s34 +0x88  记录索引字段 getter（CRope 基值恒返 −1；族字段偏移 §5.3）
+      s35 +0x8c  关联对象型签校验谓词（CRope 基值恒 0；ChainLightning 覆写，§5.6）
+      s36 +0x90  周期覆写体（出参浮点常量；CRope 基值 0.1f，§5.4）
+      s37 +0x94  衰减步长 getter＝s35()≠0 ? 0xc : 0x19（12／25）
+      s38 +0x98  事件 0xd01a3 处理体＝EV7 共享前驱体 FUN_6f6b2b50（周期更新：记录索引→FUN_6f76dee0→减 s37 步长夹零→FUN_6f76f580 回写）
+      s39 +0x9c  安装回调体：记录索引字段≠−1 → FUN_6f76f5a0(edx=this)（CRope 基值空体）
+      s40 +0xa0  卸装回调体：记录索引字段≠−1 → FUN_6f76f5a0(edx=0)（CRope 基值空体）
+      s41 +0xa4  族启动体（八族新增槽：调基启动 s30→建闪电记录→装回调 s39→注册族事件码，§6.4）
+      s42 +0xa8  CMissileDrain 专有：重订阅体（注销后以 [this+0xd0] 为周期再注册 0xd01c3）
+  §4.2 共享槽体（八族同值；CRope 基值＝直接继承）
+      s0  +0x00
+      0x6f0218c0   26B  12条 ret       CRope基值
+          call 间接 dword ptr [eax + 0x1c] | call 0x6f0219f0 | call 间接 dword ptr [eax + 4]
+      s2  +0x08
+      0x6f056af0   18B   7条 jmp 0x6f056b10 CRope基值
+          call 0x6f0565e0 | jmp 0x6f056b10
+      s4  +0x10
+      0x6f0562e0   19B   9条 ret 4     CRope基值
+          call 间接 dword ptr [edx + 0x14]
+      s5  +0x14
+      0x6f056300   56B  27条 ret 8     CRope基值
+          call 0x6f056340 | call 间接 dword ptr [eax]
+      s6  +0x18
+      0x6f038eb0  319B 113条 ret 8     CRope基值
+          call 0x6f037350 | call 0x6f10a810 | call 0x6f0388a0 | call 0x6f038770 | call 0x6f0387a0 | call 0x6f038740 | call 0x6f038660 | call 0x6f038980 | call 0x6f038640 | call 0x6f0389a0 | call 0x6f038620
+      s8  +0x20
+      0x6f0385c0    5B   2条 ret 4     CRope基值
+      s9  +0x24
+      0x6f021750    9B   4条 jmp 0x6f0384d0 CRope基值
+          jmp 0x6f0384d0
+      s11 +0x2c
+      0x6f038bb0    3B   1条 ret 8     CRope基值
+      s12 +0x30
+      0x6f038ba0    3B   1条 ret 4     CRope基值
+      s16 +0x40
+      0x6f021bc0    1B   1条 ret       CRope基值
+      s20 +0x50
+      0x6f039300  107B  31条 ret 0xc   CRope基值
+          call 0x6f055ce0 | call 0x6f056c60 | call 0x6f0391f0 | call 0x6f055e50
+      s21 +0x54
+      0x6f038da0  171B  64条 ret 0xc   CRope基值
+          call 0x6f04d4f0 | call 0x6f037be0 | call 0x6f04d4f0 | call 间接 dword ptr [eax + 8] | call 间接 dword ptr [eax]
+      s23 +0x5c
+      0x6f0385d0   36B  11条 ret       CRope基值
+          call 0x6f037350
+      s24 +0x60
+      0x6f021a90   13B   6条 ret 4     CRope基值
+      s25 +0x64
+      0x6f0219d0    4B   2条 ret       CRope基值
+      s26 +0x68
+      0x6f021760   45B  20条 ret 0x14  CRope基值
+          call 0x6f1205ce
+      s27 +0x6c
+      0x6f021740   11B   6条 ret 0xc   CRope基值
+      s28 +0x70
+      0x6f0217e0   29B  12条 ret 0x10  CRope基值
+          call 0x6f1205ce
+      s29 +0x74
+      0x6f0217c0    3B   1条 ret 8     CRope基值
+      s30 +0x78
+      0x6f6b6510  279B  96条 ret 8     CRope基值
+          call 0x6f037350 | jmp 0x6f6b6562 | call 0x6f037350 | jmp 0x6f6b65a4 | call 间接 dword ptr [edx] | call 间接 dword ptr [edx] | call 间接 dword ptr [edx] | call 间接 dword ptr [eax + 0x90] | call 0x6f043700
+      s31 +0x7c
+      0x6f6b78b0    3B   1条 ret 0x10  CRope基值
+      s32 +0x80
+      0x6f4a88c0    6B   2条 ret       CRope基值
+      s37 +0x94
+      0x6f4af600   19B   7条 ret       CRope基值
+          call 间接 dword ptr [eax + 0x8c]
+      s38 +0x98
+      0x6f6b2b50   93B  36条 ret       CRope基值（EV7 §A 已转录 93B）
+          call 间接 dword ptr [eax + 0x88] | call 0x6f76dee0 | call 间接 eax | call 0x6f76f580
+  §4.3 差异槽体（逐族；关系＝继承 CRope 基值／覆写）
+      s1 +0x04
+      0x6f499b40  162B  46条 ret 4     E·ChainLightning[+0x4]/覆写
+          call 0x6f042e10 | call 0x6f042e10 | call 0x6f042e10 | call 0x6f055de0 | call 0x6f055de0 | call 0x6f1205ce
+      0x6f4e2590  147B  43条 ret 4     M·SpiritLink[+0x4]/覆写
+          call 0x6f042e10 | call 0x6f042e10 | call 0x6f055de0 | call 0x6f055de0 | call 0x6f1205ce
+      0x6f5a7a60   43B  18条 ret 4     M·Drain[+0x4]/覆写
+          call 0x6f5a25d0 | call 0x6f1205ce
+      0x6f5a7c40  147B  43条 ret 4     M·ForkedLightning[+0x4]/覆写
+          call 0x6f042e10 | call 0x6f042e10 | call 0x6f055de0 | call 0x6f055de0 | call 0x6f1205ce
+      0x6f603680  147B  43条 ret 4     M·LightningAttack[+0x4]/覆写
+          call 0x6f042e10 | call 0x6f042e10 | call 0x6f055de0 | call 0x6f055de0 | call 0x6f1205ce
+      0x6f603720  165B  46条 ret 4     M·ManaBurn[+0x4]/覆写
+          call 0x6f042e10 | call 0x6f042e10 | call 0x6f042e10 | call 0x6f055de0 | call 0x6f055de0 | call 0x6f1205ce
+      0x6f6037d0  162B  46条 ret 4     M·ManaFlare[+0x4]/覆写
+          call 0x6f042e10 | call 0x6f042e10 | call 0x6f042e10 | call 0x6f055de0 | call 0x6f055de0 | call 0x6f1205ce
+      0x6f6af070  162B  46条 ret 4     CRopeBase[+0x4]/覆写
+          call 0x6f042e10 | call 0x6f042e10 | call 0x6f042e10 | call 0x6f055de0 | call 0x6f055de0 | call 0x6f1205ce
+      s3 +0x0c
+      0x6f4c6220   79B  32条 ret 4     E·ChainLightning[+0xc]/覆写
+          call 0x6f6b7830 | call 0x6f4cb6a0 | call 间接 dword ptr [eax + 0x5c] | call 间接 dword ptr [eax + 0x84]
+      0x6f5005d0   51B  20条 ret 4     M·SpiritLink[+0xc]/覆写
+          call 0x6f6b7830 | call 0x6f503e90 | call 间接 dword ptr [eax + 0x5c]
+      0x6f5d2790  130B  46条 ret 4     M·Drain[+0xc]/覆写
+          jmp 间接 dword ptr [eax*4 + 0x6f5d2814] | call 间接 dword ptr [eax + 0xa8] | call 间接 dword ptr [eax + 0x84] | call 0x6f5dbf40 | call 0x6f5d6b10 | call 间接 dword ptr [eax + 0x5c] | call 0x6f6b7830
+      0x6f5d2860   61B  25条 ret 4     M·ForkedLightning[+0xc]/覆写
+          call 0x6f6b7830 | call 0x6f5d6b40 | call 间接 dword ptr [eax + 0x5c]
+      0x6f6259b0   51B  20条 ret 4     M·LightningAttack[+0xc]/覆写
+          call 0x6f6b7830 | call 0x6f629e40 | call 间接 dword ptr [eax + 0x5c]
+      0x6f6259f0   79B  32条 ret 4     M·ManaBurn[+0xc]/覆写
+          call 0x6f6b7830 | call 0x6f629e70 | call 间接 dword ptr [eax + 0x5c] | call 间接 dword ptr [eax + 0x84]
+      0x6f625a40  101B  40条 ret 4     M·ManaFlare[+0xc]/覆写
+          call 0x6f6b7830 | call 0x6f629ea0 | call 间接 dword ptr [eax + 0x5c] | call 间接 dword ptr [eax + 0x84] | call 0x6f62d9f0
+      0x6f6b7860   79B  32条 ret 4     CRopeBase[+0xc]/覆写
+          call 0x6f6b7830 | call 0x6f6b8480 | call 间接 dword ptr [eax + 0x5c] | call 间接 dword ptr [eax + 0x84]
+      s7 +0x1c
+      0x6f4bc010    6B   2条 ret       E·ChainLightning[+0x1c]/覆写
+      0x6f4f9f20    6B   2条 ret       M·SpiritLink[+0x1c]/覆写
+      0x6f5c9700    6B   2条 ret       M·Drain[+0x1c]/覆写
+      0x6f5c9740    6B   2条 ret       M·ForkedLightning[+0x1c]/覆写
+      0x6f61e400    6B   2条 ret       M·LightningAttack[+0x1c]/覆写
+      0x6f61e410    6B   2条 ret       M·ManaBurn[+0x1c]/覆写
+      0x6f61e420    6B   2条 ret       M·ManaFlare[+0x1c]/覆写
+      0x6f6b4bd0    6B   2条 ret       CRopeBase[+0x1c]/覆写
+      s10 +0x28
+      0x6f49ecb0   18B   7条 ret 4     E·ChainLightning[+0x28]/覆写
+          call 0x6f0384f0
+      0x6f49ee90   18B   7条 ret 4     M·SpiritLink[+0x28]/M·ForkedLightning[+0x28]/继承
+          call 0x6f0384f0
+      0x6f5ab240   18B   7条 ret 4     M·Drain[+0x28]/覆写
+          call 0x6f0384f0
+      0x6f6072e0   18B   7条 ret 4     M·LightningAttack[+0x28]/覆写
+          call 0x6f0384f0
+      0x6f607300   18B   7条 ret 4     M·ManaBurn[+0x28]/覆写
+          call 0x6f0384f0
+      0x6f607320   18B   7条 ret 4     M·ManaFlare[+0x28]/覆写
+          call 0x6f0384f0
+      0x6f6aff30   18B   7条 ret 4     CRopeBase[+0x28]/覆写
+          call 0x6f0384f0
+      s13 +0x34
+      0x6f4ab060   35B  10条 jmp 0x6f4cb6a0 E·ChainLightning[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | call 0x6f0434f0 | jmp 0x6f4cb6a0
+      0x6f4ed090   24B   8条 jmp 0x6f503e90 M·SpiritLink[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | jmp 0x6f503e90
+      0x6f5b6670   79B  25条 ret       M·Drain[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | call 0x6f0434f0 | call 0x6f0434f0 | call 0x6f5d6b10 | call 0x6f044150 | call 0x6f6356a0
+      0x6f5b66c0   57B  21条 ret       M·ForkedLightning[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | call 0x6f5d6b40 | call 0x6f044150 | call 0x6f635580
+      0x6f610b40   24B   8条 jmp 0x6f629e40 M·LightningAttack[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | jmp 0x6f629e40
+      0x6f610b60   38B  10条 jmp 0x6f629e70 M·ManaBurn[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | call 0x6f0434f0 | jmp 0x6f629e70
+      0x6f610b90   68B  23条 ret       M·ManaFlare[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | call 0x6f0434f0 | call 0x6f629ea0 | call 0x6f044150 | call 0x6f6356a0
+      0x6f6b3500   35B  10条 jmp 0x6f6b8480 CRopeBase[+0x34]/覆写
+          call 0x6f6b34e0 | call 0x6f0434f0 | call 0x6f0434f0 | jmp 0x6f6b8480
+      s14 +0x38
+      0x6f4cd610   48B  20条 ret 4     E·ChainLightning[+0x38]/覆写
+          call 0x6f6b87e0 | call 间接 dword ptr [eax + 0x20] | call 间接 dword ptr [eax + 0x20]
+      0x6f505360   25B  11条 jmp dword ptr [eax + 0x20] M·SpiritLink[+0x38]/覆写
+          call 0x6f6b87e0 | jmp 间接 dword ptr [eax + 0x20]
+      0x6f5d87a0   64B  24条 ret 4     M·Drain[+0x38]/覆写
+          call 0x6f6b87e0 | call 间接 dword ptr [eax + 0x20] | call 间接 dword ptr [eax + 0x20] | call 间接 dword ptr [eax + 0x20]
+      0x6f5d87e0   25B  11条 jmp dword ptr [eax + 0x20] M·ForkedLightning[+0x38]/覆写
+          call 0x6f6b87e0 | jmp 间接 dword ptr [eax + 0x20]
+      0x6f62b470   25B  11条 jmp dword ptr [eax + 0x20] M·LightningAttack[+0x38]/覆写
+          call 0x6f6b87e0 | jmp 间接 dword ptr [eax + 0x20]
+      0x6f62b490   54B  20条 ret 4     M·ManaBurn[+0x38]/覆写
+          call 0x6f6b87e0 | call 间接 dword ptr [eax + 0x20] | call 间接 dword ptr [eax + 0x20]
+      0x6f62b4d0   48B  20条 ret 4     M·ManaFlare[+0x38]/覆写
+          call 0x6f6b87e0 | call 间接 dword ptr [eax + 0x20] | call 间接 dword ptr [eax + 0x20]
+      0x6f6b8820   48B  20条 ret 4     CRopeBase[+0x38]/覆写
+          call 0x6f6b87e0 | call 间接 dword ptr [eax + 0x20] | call 间接 dword ptr [eax + 0x20]
+      s15 +0x3c
+      0x6f4c1430   55B  21条 ret 4     E·ChainLightning[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24] | call 间接 dword ptr [eax + 0x24]
+      0x6f4fd4d0   38B  14条 ret 4     M·SpiritLink[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24]
+      0x6f5cede0   74B  25条 ret 4     M·Drain[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24] | call 间接 dword ptr [eax + 0x24] | call 间接 dword ptr [eax + 0x24]
+      0x6f5cee30   38B  14条 ret 4     M·ForkedLightning[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24]
+      0x6f622000   38B  14条 ret 4     M·LightningAttack[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24]
+      0x6f622030   61B  21条 ret 4     M·ManaBurn[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24] | call 间接 dword ptr [eax + 0x24]
+      0x6f622070   58B  21条 ret 4     M·ManaFlare[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24] | call 间接 dword ptr [eax + 0x24]
+      0x6f6b6c40   55B  21条 ret 4     CRopeBase[+0x3c]/覆写
+          call 0x6f6b6bf0 | call 间接 dword ptr [eax + 0x24] | call 间接 dword ptr [eax + 0x24]
+      s17 +0x44
+      0x6f4a3480   70B  24条 ret 4     E·ChainLightning[+0x44]/覆写
+          call 0x6f4a3a30 | call 0x6f043ff0 | call 0x6f043ff0 | call 0x6f039810 | call 0x6f039810
+      0x6f4a3a30  106B  40条 ret 4     M·SpiritLink[+0x44]/M·ForkedLightning[+0x44]/继承
+          call 0x6f039810 | call 0x6f043ff0 | call 0x6f043ff0 | call 0x6f039810 | call 0x6f039810 | call 0x6f03ac00 | call 0x6f03ac00 | call 0x6f03ac00 | call 0x6f039810 | call 0x6f039810
+      0x6f5ae030   70B  24条 ret 4     M·Drain[+0x44]/覆写
+          call 0x6f4a3a30 | call 0x6f043ff0 | call 0x6f039810 | call 0x6f039810 | call 0x6f03ac00
+      0x6f609c20   33B  12条 ret 4     M·LightningAttack[+0x44]/覆写
+          call 0x6f4a3a30 | call 0x6f043ff0
+      0x6f609c50   67B  24条 ret 4     M·ManaBurn[+0x44]/覆写
+          call 0x6f4a3a30 | call 0x6f043ff0 | call 0x6f03ac00 | call 0x6f039810 | call 0x6f039810
+      0x6f609ca0   82B  27条 ret 4     M·ManaFlare[+0x44]/覆写
+          call 0x6f4a3a30 | call 0x6f043ff0 | call 0x6f039810 | call 0x6f039810 | call 0x6f039810 | call 0x6f03ac00
+      0x6f6b0f00   33B  12条 ret 4     CRopeBase[+0x44]/覆写
+          call 0x6f4a3a30 | call 0x6f043ff0
+      s18 +0x48
+      0x6f4cf510  352B  98条 ret 4     E·ChainLightning[+0x48]/覆写
+          call 0x6f4d00c0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170 | call 0x6f120628 | jmp 0x6f4cf5a5 | call 0x6f2f20e0 | call 0x6f04e1d0 | call 0x6f120628 | jmp 0x6f4cf624 
+      0x6f4d00c0  174B  58条 ret 4     M·SpiritLink[+0x48]/M·ForkedLightning[+0x48]/继承
+          call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f0527d0 | call 0x6f0527d0 | call 0x6f0527d0 | call 0x6f04e1d
+      0x6f5d9fb0  106B  32条 ret 4     M·Drain[+0x48]/覆写
+          call 0x6f4d00c0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f0527d0
+      0x6f62c540   61B  21条 ret 4     M·LightningAttack[+0x48]/覆写
+          call 0x6f4d00c0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170
+      0x6f62c580  329B  94条 ret 4     M·ManaBurn[+0x48]/覆写
+          call 0x6f4d00c0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170 | call 0x6f0527d0 | call 0x6f120628 | jmp 0x6f62c601 | call 0x6f2f20e0 | call 0x6f04e1d0 | call 0x6f120628 | jmp 0x6f62c67d | call 0x6f2f20e0 | call 0x6f04e1d0
+      0x6f62c6d0  119B  35条 ret 4     M·ManaFlare[+0x48]/覆写
+          call 0x6f4d00c0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f0527d0
+      0x6f6b8950   61B  21条 ret 4     CRopeBase[+0x48]/覆写
+          call 0x6f4d00c0 | call 0x6f04e1d0 | call 0x6f04e1d0 | call 0x6f04e170
+      s19 +0x4c
+      0x6f4c3b50  532B 165条 ret 4     E·ChainLightning[+0x4c]/覆写
+          call 0x6f4c4b80 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0 | call 0x6f120628 | jmp 0x6f4c3c36 | call 0x6f2f20e0 | call 0x6f2f20e0 | call 0x6f04d4f0 | jmp 0x6f4c3ca8 
+      0x6f4c4b80  320B 109条 ret 4     M·SpiritLink[+0x4c]/M·ForkedLightning[+0x4c]/继承
+          call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f0527b0 | call 间接 dword ptr [eax] | call 0x6f0527b0 | call 间
+      0x6f5d0fd0  173B  54条 ret 4     M·Drain[+0x4c]/覆写
+          call 0x6f4c4b80 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f0527b0 | call 间接 dword ptr [eax]
+      0x6f623710  103B  33条 ret 4     M·LightningAttack[+0x4c]/覆写
+          call 0x6f4c4b80 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0
+      0x6f623780  480B 155条 ret 4     M·ManaBurn[+0x4c]/覆写
+          call 0x6f4c4b80 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0 | call 0x6f0527b0 | call 间接 dword ptr [eax] | call 0x6f120628 | jmp 0x6f623838 | call 0x6f2f20e0 | call 0x6f2f20e0 | call 0x6f04d4f0 | jmp 0x6f6238a7 | call 0x6
+      0x6f623960  193B  60条 ret 4     M·ManaFlare[+0x4c]/覆写
+          call 0x6f4c4b80 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f0527b0 | call 间接 dword ptr [eax]
+      0x6f6b6e00  103B  33条 ret 4     CRopeBase[+0x4c]/覆写
+          call 0x6f4c4b80 | call 0x6f04d4f0 | call 0x6f04d4f0 | call 0x6f04d4c0
+      s22 +0x58
+      0x6f4b9980    6B   2条 ret       E·ChainLightning[+0x58]/覆写
+      0x6f4f87a0    6B   2条 ret       M·SpiritLink[+0x58]/覆写
+      0x6f5c7300    6B   2条 ret       M·Drain[+0x58]/覆写
+      0x6f5c7340    6B   2条 ret       M·ForkedLightning[+0x58]/覆写
+      0x6f61c730    6B   2条 ret       M·LightningAttack[+0x58]/覆写
+      0x6f61c740    6B   2条 ret       M·ManaBurn[+0x58]/覆写
+      0x6f61c750    6B   2条 ret       M·ManaFlare[+0x58]/覆写
+      0x6f6b4950    6B   2条 ret       CRopeBase[+0x58]/覆写
+      s33 +0x84
+      0x6f4a8bc0  445B 163条 ret       E·ChainLightning[+0x84]/覆写
+          jmp 0x6f4a8c05 | call 0x6f044150 | call 0x6f634dd0 | call 间接 dword ptr [edx + 0x1c] | call 0x6f02fbf0 | jmp 0x6f4a8c57 | call 0x6f044150 | call 0x6f667470 | call 间接 dword ptr [edx + 0x1c] | call 0x6f02fbf0 | jmp 0x6f4a8cc2 | call 
+      0x6f4a8f90    1B   1条 ret       M·SpiritLink[+0x84]/继承
+      0x6f5b3b30  515B 176条 ret       M·Drain[+0x84]/覆写
+          jmp 0x6f5b3b58 | call 0x6f044150 | call 0x6f044150 | call 间接 dword ptr [edx + 0x11c] | jmp 0x6f5b3bab | call 0x6f044150 | call 0x6f46e2a0 | call 0x6f02a380 | call 0x6f02a4b0 | call 0x6f67c450 | call 0x6f02a380 | call 0x6f495ff0 | 
+      0x6f5b3e10   82B  36条 ret       M·ForkedLightning[+0x84]/覆写
+          jmp 0x6f5b3e30 | call 0x6f044150 | jmp 0x6f5b3e47 | call 0x6f044150 | call 0x6f6b1660
+      0x6f60eb30  296B 109条 ret       M·LightningAttack[+0x84]/覆写
+          jmp 0x6f60eb75 | call 0x6f044150 | call 0x6f634dd0 | call 间接 dword ptr [edx + 0x1c] | call 0x6f02fbf0 | jmp 0x6f60ebca | call 0x6f044150 | call 0x6f667470 | call 间接 dword ptr [edx + 0x1c] | call 0x6f02fbf0 | call 0x6f6b1660 | call
+      0x6f60ec60  604B 187条 ret       M·ManaBurn[+0x84]/覆写
+          jmp 0x6f60ec91 | call 0x6f044150 | call 0x6f044150 | call 间接 dword ptr [edx + 0x11c] | jmp 0x6f60ece5 | call 0x6f044150 | call 0x6f46e2a0 | jmp 0x6f60ed03 | call 0x6f03adf0 | jmp 0x6f60ed29 | call 0x6f67c940 | jmp 0x6f60ed52 | cal
+      0x6f60eec0  315B 106条 ret       M·ManaFlare[+0x84]/覆写
+          jmp 0x6f60eef0 | call 0x6f044150 | call 0x6f044150 | jmp 0x6f60ef3a | call 0x6f044150 | call 0x6f46e2a0 | call 0x6f3d4070 | call 间接 dword ptr [eax + 0xb8] | call 0x6f03b720 | call 0x6f6b19e0 | call 间接 dword ptr [eax + 0x11c] | cal
+      0x6f6b2b40    1B   1条 ret       CRopeBase[+0x84]/覆写
+      s34 +0x88
+      0x6f49f060    4B   2条 ret       E·ChainLightning[+0x88]/覆写
+      0x6f4e4c50    4B   2条 ret       M·SpiritLink[+0x88]/覆写
+      0x6f5ab300    7B   2条 ret       M·Drain[+0x88]/覆写
+      0x6f5ab310    4B   2条 ret       M·ForkedLightning[+0x88]/覆写
+      0x6f607380    4B   2条 ret       M·LightningAttack[+0x88]/覆写
+      0x6f607390    4B   2条 ret       M·ManaBurn[+0x88]/覆写
+      0x6f6073a0    7B   2条 ret       M·ManaFlare[+0x88]/覆写
+      0x6f6aff50    4B   2条 ret       CRopeBase[+0x88]/覆写
+      s35 +0x8c
+      0x6f4bf040   57B  22条 ret       E·ChainLightning[+0x8c]/覆写
+          call 0x6f044150 | call 间接 dword ptr [edx + 0x1c] | call 0x6f4b8930
+      0x6f4bf080    3B   2条 ret       M·SpiritLink[+0x8c]/M·Drain[+0x8c]/M·ForkedLightning[+0x8c]/M·LightningAttack[+0x8c]/M·ManaBurn[+0x8c]/M·ManaFlare[+0x8c]/CRopeBase[+0x8c]/继承
+      s36 +0x90
+      0x6f4af620   18B   7条 ret 4     E·ChainLightning[+0x90]/M·SpiritLink[+0x90]/M·ForkedLightning[+0x90]/M·LightningAttack[+0x90]/M·ManaBurn[+0x90]/M·ManaFlare[+0x90]/继承
+      0x6f5bc700   18B   7条 ret 4     M·Drain[+0x90]/覆写
+      0x6f6b3630   39B  15条 ret 4     CRopeBase[+0x90]/覆写
+      s39 +0x9c
+      0x6f4cb340   22B   8条 ret       E·ChainLightning[+0x9c]/覆写
+          call 0x6f76f5a0
+      0x6f503c30   22B   8条 ret       M·SpiritLink[+0x9c]/覆写
+          call 0x6f76f5a0
+      0x6f5d6ac0   25B   8条 ret       M·Drain[+0x9c]/覆写
+          call 0x6f76f5a0
+      0x6f5d6ae0   22B   8条 ret       M·ForkedLightning[+0x9c]/覆写
+          call 0x6f76f5a0
+      0x6f629a90   22B   8条 ret       M·LightningAttack[+0x9c]/覆写
+          call 0x6f76f5a0
+      0x6f629ab0   22B   8条 ret       M·ManaBurn[+0x9c]/覆写
+          call 0x6f76f5a0
+      0x6f629ad0   25B   8条 ret       M·ManaFlare[+0x9c]/覆写
+          call 0x6f76f5a0
+      0x6f6b8460   22B   8条 ret       CRopeBase[+0x9c]/覆写
+          call 0x6f76f5a0
+      s40 +0xa0
+      0x6f4d2880   18B   7条 ret       E·ChainLightning[+0xa0]/覆写
+          call 0x6f76f5a0
+      0x6f508e20   18B   7条 ret       M·SpiritLink[+0xa0]/覆写
+          call 0x6f76f5a0
+      0x6f5dc220   21B   7条 ret       M·Drain[+0xa0]/覆写
+          call 0x6f76f5a0
+      0x6f5dc240   18B   7条 ret       M·ForkedLightning[+0xa0]/覆写
+          call 0x6f76f5a0
+      0x6f62f510   18B   7条 ret       M·LightningAttack[+0xa0]/覆写
+          call 0x6f76f5a0
+      0x6f62f530   18B   7条 ret       M·ManaBurn[+0xa0]/覆写
+          call 0x6f76f5a0
+      0x6f62f550   21B   7条 ret       M·ManaFlare[+0xa0]/覆写
+          call 0x6f76f5a0
+      0x6f6b9a50   18B   7条 ret       CRopeBase[+0xa0]/覆写
+          call 0x6f76f5a0
+      s41 +0xa4
+      0x6f4bd990  446B 139条 ret 0x20  E·ChainLightning[+0xa4]/覆写
+          call 0x6f037350 | jmp 0x6f4bda13 | call 0x6f037350 | jmp 0x6f4bda68 | call 间接 dword ptr [eax + 0xec] | call 0x6f6b6510 | call 0x6f3ec510 | call 间接 dword ptr [eax + 0x9c] | call 0x6f667470 | call 间接 dword ptr [edx + 0x1c] | call 0x
+      0x6f4fb430  269B  97条 ret 0x14  M·SpiritLink[+0xa4]/覆写
+          call 0x6f3ec510 | call 0x6f6b6510 | call 间接 dword ptr [eax + 0x9c] | call 0x6f667470 | call 间接 dword ptr [edx + 0x1c] | call 0x6f02fbf0 | call 0x6f419c90 | call 间接 dword ptr [eax] | call 0x6f043700 | call 0x6f503e90 | call 间接 dwor
+      0x6f5cbc40  355B 103条 ret 0x24  M·Drain[+0xa4]/覆写
+          call 间接 dword ptr [eax] | call 0x6f037350 | jmp 0x6f5cbcc2 | call 0x6f6b6510 | call 0x6f6b7310 | call 0x6f3ec470 | call 间接 dword ptr [eax + 0x9c] | call 0x6f043700 | jmp 0x6f5cbd5d | call 间接 dword ptr [eax + 0xa8] | call 0x6f04370
+      0x6f5cbec0  184B  63条 ret 0xc   M·ForkedLightning[+0xa4]/覆写
+          call 0x6f6b6510 | call 0x6f3ec510 | jmp 0x6f5cbf35 | call 0x6f6320b0 | call 0x6f3ec710 | call 间接 dword ptr [eax + 0x9c] | call 0x6f043700 | call 0x6f635580 | call 间接 dword ptr [eax + 0x84]
+      0x6f620150  490B 156条 ret 0xc   M·LightningAttack[+0xa4]/覆写
+          call 0x6f6b6510 | call 0x6f667470 | call 间接 dword ptr [edx + 0x1c] | call 0x6f02fbf0 | call 0x6f66edb0 | jmp 0x6f62026d | call 间接 dword ptr [eax + 0xb8] | call 0x6f03b720 | call 间接 eax | call 间接 dword ptr [eax + 0xb8] | call 0x6f0
+      0x6f620340  220B  68条 ret 0x20  M·ManaBurn[+0xa4]/覆写
+          call 间接 dword ptr [eax] | call 0x6f037350 | jmp 0x6f6203b9 | call 0x6f6b6510 | call 0x6f3ec510 | call 间接 dword ptr [eax + 0x9c] | call 0x6f043700 | call 0x6f043700
+      0x6f620420  405B 120条 ret 0x28  M·ManaFlare[+0xa4]/覆写
+          call 间接 dword ptr [eax] | call 0x6f037350 | jmp 0x6f6204ab | call 0x6f6b6510 | call 0x6f044150 | call 0x6f6356a0 | call 0x6f624870 | call 0x6f3ec470 | call 间接 dword ptr [eax + 0x9c] | call 0x6f043700 | jmp 0x6f62056f | call 间接 dwo
+      0x6f6b6630  153B  51条 ret 0x14  CRopeBase[+0xa4]/覆写
+          call 0x6f6b6510 | call 0x6f3ec510 | call 间接 dword ptr [eax + 0x9c] | call 0x6f043700 | call 0x6f043700
+      s42 +0xa8（CMissileDrain 第 43 槽）
+      0x6f5b6340   59B  23条 ret       CMissileDrain
+          call 0x6f0434f0 | call 0x6f043700
+
+§5 常量类小体钉值
+  §5.1 s7 类型 ID getter（体＝`mov eax, imm32; ret` 6B；字串按 LE 字节序与 BE 字节序并列，不解释）
+      CEffectChainLightning      0x6f4bc010 imm=0x584f636c LE「lcOX」 BE「XOcl」
+      CMissileSpiritLink         0x6f4f9f20 imm=0x4d73706c LE「lpsM」 BE「Mspl」
+      CMissileDrain              0x6f5c9700 imm=0x4d4e6472 LE「rdNM」 BE「MNdr」
+      CMissileForkedLightning    0x6f5c9740 imm=0x4d4e666c LE「lfNM」 BE「MNfl」
+      CMissileLightningAttack    0x6f61e400 imm=0x4d6c6974 LE「tilM」 BE「Mlit」
+      CMissileManaBurn           0x6f61e410 imm=0x4d456d62 LE「bmEM」 BE「MEmb」
+      CMissileManaFlare          0x6f61e420 imm=0x4d6d666c LE「lfmM」 BE「Mmfl」
+      CRopeBase                  0x6f6b4bd0 imm=0x4d4e6664 LE「dfNM」 BE「MNfd」
+      CRope（基类）                0x6f6b4bc0 imm=0x422d526f LE「oR-B」 BE「B-Ro」
+      参照：CAgent s7 返 0x2b616761（'aga+'，E-0178 §H2）；CUnit s7 返 'u3w+'（EV7 §G）——同槽同为类型 ID。
+  §5.2 s10 数值 getter（体＝`push [ebp+8]; call FUN_6f0384f0; add eax, N; ret 4` 18B）
+      CEffectChainLightning      0x6f49ecb0 N=14（覆写）
+      CMissileSpiritLink         0x6f49ee90 N=10（继承 CRope）
+      CMissileDrain              0x6f5ab240 N=14（覆写）
+      CMissileForkedLightning    0x6f49ee90 N=10（继承 CRope）
+      CMissileLightningAttack    0x6f6072e0 N=11（覆写）
+      CMissileManaBurn           0x6f607300 N=14（覆写）
+      CMissileManaFlare          0x6f607320 N=15（覆写）
+      CRopeBase                  0x6f6aff30 N=11（覆写）
+  §5.3 s34 记录索引字段 getter（体＝`mov eax, [ecx+disp]; ret`；EV7 §A「s34 取记录 id」的字段偏移因族而异）
+      CEffectChainLightning      0x6f49f060 字段=[this+0x78]
+      CMissileSpiritLink         0x6f4e4c50 字段=[this+0x78]
+      CMissileDrain              0x6f5ab300 字段=[this+0xb4]
+      CMissileForkedLightning    0x6f5ab310 字段=[this+0x78]
+      CMissileLightningAttack    0x6f607380 字段=[this+0x78]
+      CMissileManaBurn           0x6f607390 字段=[this+0x78]
+      CMissileManaFlare          0x6f6073a0 字段=[this+0xa0]
+      CRopeBase                  0x6f6aff50 字段=[this+0x78]
+      CRope（基类）                0x6f49f070 `or eax,-1; ret`（恒返 −1）
+  §5.4 s36 周期覆写体（出参＝启动体首参槽；CRope 基值写 DAT_6fb593bc＝0.1f）
+    DAT_6fb593bc（.data 原始数据内）＝0x3dcccccd＝0.10000000149011612f；DAT_6fbb81d4＝0.0f（§9）
+      CEffectChainLightning      0x6f4af620 18B 常量源=['0x6fb593bc']
+      CMissileSpiritLink         0x6f4af620 18B 常量源=['0x6fb593bc']
+      CMissileDrain              0x6f5bc700 18B 常量源=['0x6fbb81d4']
+      CMissileForkedLightning    0x6f4af620 18B 常量源=['0x6fb593bc']
+      CMissileLightningAttack    0x6f4af620 18B 常量源=['0x6fb593bc']
+      CMissileManaBurn           0x6f4af620 18B 常量源=['0x6fb593bc']
+      CMissileManaFlare          0x6f4af620 18B 常量源=['0x6fb593bc']
+      CRopeBase                  0x6f6b3630 39B 常量源=['0x6fb593bc', '0x6fbb81d4']（[this+0x20] bit1 选 0.1f，否则 0.0f）
+  §5.5 s22 类型名 getter（体＝`mov eax, offset 串; ret` 6B）
+      CEffectChainLightning      0x6f4b9980 → 0x6f9c9390 "CEffectChainLightning"（.rdata 字面量）
+      CMissileSpiritLink         0x6f4f87a0 → 0x6f9e37bc "CMissileSpiritLink"（.rdata 字面量）
+      CMissileDrain              0x6f5c7300 → 0x6fa226d4 "CMissileDrain"（.rdata 字面量）
+      CMissileForkedLightning    0x6f5c7340 → 0x6fa30f18 "CMissileForkedLightning"（本族表尾字符串块）
+      CMissileLightningAttack    0x6f61c730 → 0x6fa3c0f4 "CMissileLightningAttack"（本族表尾字符串块）
+      CMissileManaBurn           0x6f61c740 → 0x6fa3f18c "CMissileManaBurn"（本族表尾字符串块）
+      CMissileManaFlare          0x6f61c750 → 0x6fa3fd88 "CMissileManaFlare"（.rdata 字面量）
+      CRopeBase                  0x6f6b4950 → 0x6fa50a5c "CRopeBase"（本族表尾字符串块）
+      CRope（基类）                0x6f6b4940 → 0x6fa50a54 "CRope"
+  §5.6 s35 型签校验谓词与 s37 衰减步长
+      ChainLightning s35 0x6f4bf040 57B：句柄对 [this+0xa4]&[this+0xa8]≠−1 → FUN_6f044150 解析对象 →
+        其 s7（vt+0x1c）≠ FUN_6f4b8930 期望值 则真；其余七族＝CRope 基值 0x6f4bf080 `xor eax,eax; ret` 恒 0
+      期望值 FUN_6f4b8930＝`mov eax,0x414f636c; ret` LE「lcOA」 BE「AOcl」
+      s37 0x6f4af600 19B：`call [eax+0x8c]`（s35）→ 非 0 则 eax=0xfffffff3 → `add eax, 0x19` ⇒ s35≠0 ? 0xc(12) : 0x19(25)
+
+§6 事件分派与生命周期（s3 分派／s13 取消／s41 启动／s42 重订阅／X 结束体）
+  §6.1 s3 事件处理体：分派码（反编译字面量）／虚调用槽序／直接被调方
+      CEffectChainLightning      0x6f4c6220 79B 码=['0xd01d2', '0xd01d3'] 虚调=['0x5c', '0x84'] 族被调=['0x6f4cb6a0']
+      CMissileSpiritLink         0x6f5005d0 51B 码=['0xd01d3'] 虚调=['0x5c'] 族被调=['0x6f503e90']
+      CMissileDrain              0x6f5d2790 130B 码=['0xd01a4', '0xd01c3', '0xd01d2', '0xd01d3'] 虚调=['0xa8', '0x84', '0x5c'] 族被调=['0x6f5dbf40', '0x6f5d6b10']
+      CMissileForkedLightning    0x6f5d2860 61B 码=['0xd01a0', '0xd01d3'] 虚调=['0x5c'] 族被调=['0x6f5d6b40']
+      CMissileLightningAttack    0x6f6259b0 51B 码=['0xd01d3'] 虚调=['0x5c'] 族被调=['0x6f629e40']
+      CMissileManaBurn           0x6f6259f0 79B 码=['0xd01d2', '0xd01d3'] 虚调=['0x5c', '0x84'] 族被调=['0x6f629e70']
+      CMissileManaFlare          0x6f625a40 101B 码=['0xd01a4', '0xd01d2', '0xd01d3'] 虚调=['0x5c', '0x84'] 族被调=['0x6f629ea0', '0x6f62d9f0']
+      CRopeBase                  0x6f6b7860 79B 码=['0xd01d2', '0xd01d3'] 虚调=['0x5c', '0x84'] 族被调=['0x6f6b8480']
+      形：`code==0xd01d2 → this->s33()`；`code==0xd01d3 → X() 后 this->s23()`；其余 → CRope 基处理 FUN_6f6b7830
+      （其内 `code==0xd01a3 → this->s38()`，返 1；否则返 0）。Drain 为 switch：基码 0xd01a4、界 0x2f、字节索引表 0x6f5d2828、
+      跳转表 0x6f5d2814（0xd01a4→FUN_6f5dbf40／0xd01c3→s42／0xd01d2→s33／0xd01d3→X＋s23）。
+      Drain 跳转表 5 目标 ['0x6f5d27dc', '0x6f5d27c8', '0x6f5d27b4', '0x6f5d27ed', '0x6f5d2805']（全落体内）
+  §6.2 s13 取消体与族结束体 X（X＝s3 与 s13 共有的族特定被调方）
+      CEffectChainLightning      s13 0x6f4ab060 35B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×2 → 尾跳 X X=0x6f4cb6a0
+      CMissileSpiritLink         s13 0x6f4ed090 24B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×1 → 尾跳 X X=0x6f503e90
+      CMissileDrain              s13 0x6f5b6670 79B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×3 → call X 后续族特定收尾 X=0x6f5d6b10
+      CMissileForkedLightning    s13 0x6f5b66c0 57B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×1 → call X 后续族特定收尾 X=0x6f5d6b40
+      CMissileLightningAttack    s13 0x6f610b40 24B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×1 → 尾跳 X X=0x6f629e40
+      CMissileManaBurn           s13 0x6f610b60 38B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×2 → 尾跳 X X=0x6f629e70
+      CMissileManaFlare          s13 0x6f610b90 68B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×2 → call X 后续族特定收尾 X=0x6f629ea0
+      CRopeBase                  s13 0x6f6b3500 35B：基取消 FUN_6f6b34e0 → 注销 FUN_6f0434f0×2 → 尾跳 X X=0x6f6b8480
+      s13 注销计数＝事件注册数的对偶（SpiritLink／ForkedLightning／LightningAttack 各 1；ChainLightning／CRopeBase／
+      ManaBurn 各 2；Drain 3＋FUN_6f044150／FUN_6f6356a0；ForkedLightning 1＋FUN_6f044150／FUN_6f635580；
+      ManaFlare 2＋FUN_6f044150／FUN_6f6356a0）。
+      X CEffectChainLightning      0x6f4cb6a0 34B 11条：`[this+0x78]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0x78]=−1`
+      X CMissileSpiritLink         0x6f503e90 34B 11条：`[this+0x78]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0x78]=−1`
+      X CMissileDrain              0x6f5d6b10 43B 11条：`[this+0xb4]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0xb4]=−1`
+      X CMissileForkedLightning    0x6f5d6b40 34B 11条：`[this+0x78]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0x78]=−1`
+      X CMissileLightningAttack    0x6f629e40 34B 11条：`[this+0x78]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0x78]=−1`
+      X CMissileManaBurn           0x6f629e70 34B 11条：`[this+0x78]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0x78]=−1`
+      X CMissileManaFlare          0x6f629ea0 43B 11条：`[this+0xa0]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0xa0]=−1`
+      X CRopeBase                  0x6f6b8480 34B 11条：`[this+0x78]≠−1 → this->s40() → FUN_6f76f000(ecx=记录索引) → [this+0x78]=−1`
+      ⇒ X＝结束体：卸装回调（s40）→移除闪电记录（FUN_6f76f000＝取管理器→FUN_6f87a930）→记录索引复位 −1。
+  §6.3 s39 安装回调体／s40 卸装回调体（八族全形；edx 源表＝EV6「16 站 edx 源表」的宿主归属）
+      CEffectChainLightning      s39 0x6f4cb340 22B：`[ecx + 0x78]≠−1 → push this；edx=0x6f6b7310；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f4d2880 18B：`[ecx + 0x78]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      CMissileSpiritLink         s39 0x6f503c30 22B：`[ecx + 0x78]≠−1 → push this；edx=0x6f6b7310；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f508e20 18B：`[ecx + 0x78]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      CMissileDrain              s39 0x6f5d6ac0 25B：`[ecx + 0xb4]≠−1 → push this；edx=0x6f6b7310；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f5dc220 21B：`[ecx + 0xb4]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      CMissileForkedLightning    s39 0x6f5d6ae0 22B：`[ecx + 0x78]≠−1 → push this；edx=0x6f6b7310；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f5dc240 18B：`[ecx + 0x78]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      CMissileLightningAttack    s39 0x6f629a90 22B：`[ecx + 0x78]≠−1 → push this；edx=0x6f6246f0；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f62f510 18B：`[ecx + 0x78]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      CMissileManaBurn           s39 0x6f629ab0 22B：`[ecx + 0x78]≠−1 → push this；edx=0x6f6b7310；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f62f530 18B：`[ecx + 0x78]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      CMissileManaFlare          s39 0x6f629ad0 25B：`[ecx + 0xa0]≠−1 → push this；edx=0x6f624870；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f62f550 21B：`[ecx + 0xa0]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      CRopeBase                  s39 0x6f6b8460 22B：`[ecx + 0x78]≠−1 → push this；edx=0x6f6b7310；ecx=记录索引；call FUN_6f76f5a0`
+                                 s40 0x6f6b9a50 18B：`[ecx + 0x78]≠−1 → push 0；xor edx,edx；ecx=记录索引；call FUN_6f76f5a0`
+      ⇒ EV6「回调目标 16 站 edx 源表 {0x6f6b7310×6／NULL×8／0x6f6246f0／0x6f624870}」的宿主＝八族 ×（s39 族回调体，s40 NULL）；
+        实参协议 (ecx=记录索引, edx=回调体/NULL, 栈=父 this) 与 EV7 §A 安装体三参协议逐字对合。
+  §6.4 s41 族启动体（参数形随族；公共骨架＝基启动→建闪电记录→装回调→注册族事件码）
+      CEffectChainLightning      0x6f4bd990 446B 栈参 32B 码=['0xd01d2', '0xd01d3'] 注册站=2 虚调=['0xec', '0x9c', '0x1c'] 建记录臂=0x6f3ec510
+      CMissileSpiritLink         0x6f4fb430 269B 栈参 20B 码=['0xd01d3'] 注册站=1 虚调=['0x9c', '0x1c', '0x5c'] 建记录臂=0x6f3ec510
+      CMissileDrain              0x6f5cbc40 355B 栈参 36B 码=['0xd01d2', '0xd01d3'] 注册站=2 虚调=['0x9c', '0xa8', '0x5c'] 建记录臂=0x6f3ec470
+      CMissileForkedLightning    0x6f5cbec0 184B 栈参 12B 码=['0xd01d3'] 注册站=1 虚调=['0x9c', '0x84'] 建记录臂=0x6f3ec710
+      CMissileLightningAttack    0x6f620150 490B 栈参 12B 码=['0xd01d3'] 注册站=1 虚调=['0x1c', '0xb8', '0xb8', '0x9c', '0x84'] 建记录臂=0x6f3ec470
+      CMissileManaBurn           0x6f620340 220B 栈参 32B 码=['0xd01d2', '0xd01d3'] 注册站=2 虚调=['0x9c'] 建记录臂=0x6f3ec510
+      CMissileManaFlare          0x6f620420 405B 栈参 40B 码=['0xd01d2', '0xd01d3'] 注册站=2 虚调=['0x9c', '0x84', '0x5c'] 建记录臂=0x6f3ec470
+      CRopeBase                  0x6f6b6630 153B 栈参 20B 码=['0xd01d2', '0xd01d3'] 注册站=2 虚调=['0x9c'] 建记录臂=0x6f3ec510
+      基启动 FUN_6f6b6510 279B：[this+0x20]=0→解析两对象句柄对（FUN_6f037350＋'lga+' 门→obj+0x14/+0x18）写 +0x24/+0x28 与
+        +0x30/+0x34→拷参 +0x3c/+0x40→三个 FloatMini（+0x44/+0x4c/+0x54）赋值→+0x5c/+0x60→旗 +0x20|=1（次参非零）
+        →this->s36(首参)（周期覆写）→`0.0f < 首参` 则 FUN_6f043700(首参,0xd01a3,this,1,0) 注册周期事件 0xd01a3
+      ⇒ 族启动：基启动→建闪电记录臂（FUN_6f3ec510／…c470／…c710→FUN_6f76d4b0〔AddLightningEx 层 FUN_6f764610，EV4〕）
+        返回索引写记录索引字段→≠−1 则 this->s39() 装回调→FUN_6f043700 注册族码（0xd01d2＝结算时刻、0xd01d3＝结束时刻）。
+  §6.5 s42（Drain 第 43 槽）0x6f5b6340 59B：注销→以 [this+0xd0] 为周期注册 0xd01c3（重订阅体）
+  §6.6 s33 结算体：CRope 基实现 FUN_6f6b1660 885B（出参 float*）＝解析源/目标对象（句柄对→FUN_6f044150）→无目标则
+        出参写 0.0f→目标 vt+0x11c 门→组伤害包 FUN_6f685690（E-0240/E-0257 在档＝WidgetDamageData 构造源）→目标 vt+0x120
+        施加／vt+0x128（实参取负）路；族覆写体规模见 §4.3 s33 行（ChainLightning 445B／Drain 515B／ManaBurn 604B／…）。
+        注：ForkedLightning 族体以 &DAT_6fbb81d8（0.0f 常量，§9）作缩放系数实参调基实现。
+
+§7 镜像对（s14/15 子对象转发、s18/19 存档序列化）与转储组成（s17）
+  §7.1 s14 挂接／s15 卸离镜像
+      基挂接 FUN_6f6b87e0 62B：FUN_6f0390d0 → 循环 0xd0000..<0xd0400（1024 码）`this->s20(p, code, 0x400)` → `[this+0x64]->vt+0x20`
+      基卸离 FUN_6f6b6bf0 76B：FUN_6f038c60 → 同码域 `this->s21(p, code, 0x400)` → `FUN_6f2f20e0()>0x177f` 时 `[this+0x64]->vt+0x24`
+      （FUN_6f2f20e0＝store 存档版本号〔E-0319〕）。
+      CEffectChainLightning      s14 0x6f4cd610 48B 子对象 ['+0x7c', '+0x90'] vt+0x20 ｜ s15 0x6f4c1430 55B 子对象 ['+0x7c', '+0x90'] vt+0x24 → [this+0x78]=−1
+      CMissileSpiritLink         s14 0x6f505360 25B 子对象 ['+0x7c'] vt+0x20 ｜ s15 0x6f4fd4d0 38B 子对象 ['+0x7c'] vt+0x24 → [this+0x78]=−1
+      CMissileDrain              s14 0x6f5d87a0 64B 子对象 ['+0x78', '+0x8c', '+0xa0'] vt+0x20 ｜ s15 0x6f5cede0 74B 子对象 ['+0x78', '+0x8c', '+0xa0'] vt+0x24 → [this+0xb4]=−1
+      CMissileForkedLightning    s14 0x6f5d87e0 25B 子对象 ['+0x7c'] vt+0x20 ｜ s15 0x6f5cee30 38B 子对象 ['+0x7c'] vt+0x24 → [this+0x78]=−1
+      CMissileLightningAttack    s14 0x6f62b470 25B 子对象 ['+0x7c'] vt+0x20 ｜ s15 0x6f622000 38B 子对象 ['+0x7c'] vt+0x24 → [this+0x78]=−1
+      CMissileManaBurn           s14 0x6f62b490 54B 子对象 ['+0x84', '+0x98'] vt+0x20 ｜ s15 0x6f622030 61B 子对象 ['+0x84', '+0x98'] vt+0x24 → [this+0x78]=−1
+      CMissileManaFlare          s14 0x6f62b4d0 48B 子对象 ['+0x78', '+0x8c'] vt+0x20 ｜ s15 0x6f622070 58B 子对象 ['+0x78', '+0x8c'] vt+0x24 → [this+0xa0]=−1
+      CRopeBase                  s14 0x6f6b8820 48B 子对象 ['+0x7c', '+0x90'] vt+0x20 ｜ s15 0x6f6b6c40 55B 子对象 ['+0x7c', '+0x90'] vt+0x24 → [this+0x78]=−1
+      ⇒ 内嵌子对象布局（s14/15 转发目标，步长 0x14）：CRope 层 +0x64 一枚；族层 ChainLightning／CRopeBase +0x7c、+0x90 两枚，
+        ManaBurn +0x84、+0x98，ManaFlare +0x78、+0x8c，Drain +0x78、+0x8c、+0xa0 三枚，SpiritLink／ForkedLightning／LightningAttack
+        仅 +0x7c 一枚（构造体 vftable 写站见 §8.3）；s15 末站把 s34 的记录索引字段（§5.3）复位 −1——与 X 结束体同站语义。
+  §7.2 s18 存档写出／s19 读入（写读原语对偶：FUN_6f04e1d0↔FUN_6f04d4f0〔E-0210〕、FUN_6f04e170↔FUN_6f04d4c0、FUN_6f0527d0↔FUN_6f0527b0）
+      字段集记法：无条件字段（s18 源读出〔`push [this+D]`／`mov REG,[this+D]`〕↔ s19 写目标〔`mov/movq [this+D]`，8 字节展开〕）；
+      版本门字段（s18 `lea` 取址 ↔ s19 `lea`／`add·sub` 指针算术取址）；FloatMini 在 s18 读出值域（对象址+4）、s19 以对象址
+      调 `vt[0]` 赋值——归一按构造体 FloatMini vftable 写站（§8.3）。下表逐族断言两集全等。
+      CEffectChainLightning      s18 0x6f4cf510 352B 无条件字段 ['0xa4', '0xa8', '0xac', '0xb0', '0xb4', '0xb8']／门字段 ['0xbc', '0xc0']（写 dword 6／写 4B 2／写 float 0）
+                                 s19 0x6f4c3b50 532B 写目标 ['0xa4', '0xa8', '0xac', '0xb0', '0xb4', '0xb8']／门字段 ['0xbc', '0xc0']（读 dword 8／读 4B 2／读 float 0）
+      CMissileSpiritLink         s18 0x6f4d00c0 174B 无条件字段 ['0x20', '0x24', '0x28', '0x2c', '0x30', '0x34', '0x38', '0x3c', '0x40', '0x48', '0x50', '0x58', '0x5c', '0x60']（写 dword 9／写 4B 2／写 float 3）
+                                 s19 0x6f4c4b80 320B 写目标 ['0x20', '0x24', '0x28', '0x2c', '0x30', '0x34', '0x38', '0x3c', '0x40', '0x5c', '0x60']／FloatMini 对象址 ['0x44', '0x4c', '0x54']（读 dword 9／读 4B 2／读 float 3）
+      CMissileDrain              s18 0x6f5d9fb0 106B 无条件字段 ['0xb8', '0xbc', '0xc0', '0xc4', '0xc8', '0xd0']（写 dword 4／写 4B 1／写 float 1）
+                                 s19 0x6f5d0fd0 173B 写目标 ['0xb8', '0xbc', '0xc0', '0xc4', '0xc8']／FloatMini 对象址 ['0xcc']（读 dword 4／读 4B 1／读 float 1）
+      CMissileForkedLightning    s18 0x6f4d00c0 174B 无条件字段 ['0x20', '0x24', '0x28', '0x2c', '0x30', '0x34', '0x38', '0x3c', '0x40', '0x48', '0x50', '0x58', '0x5c', '0x60']（写 dword 9／写 4B 2／写 float 3）
+                                 s19 0x6f4c4b80 320B 写目标 ['0x20', '0x24', '0x28', '0x2c', '0x30', '0x34', '0x38', '0x3c', '0x40', '0x5c', '0x60']／FloatMini 对象址 ['0x44', '0x4c', '0x54']（读 dword 9／读 4B 2／读 float 3）
+      CMissileLightningAttack    s18 0x6f62c540 61B 无条件字段 ['0x90', '0x94', '0x98']（写 dword 2／写 4B 1／写 float 0）
+                                 s19 0x6f623710 103B 写目标 ['0x90', '0x94', '0x98']（读 dword 2／读 4B 1／读 float 0）
+      CMissileManaBurn           s18 0x6f62c580 329B 无条件字段 ['0xac', '0xb0', '0xb4', '0xbc']／门字段 ['0x7c', '0x80']（写 dword 4／写 4B 1／写 float 1）
+                                 s19 0x6f623780 480B 写目标 ['0xac', '0xb0', '0xb4']／FloatMini 对象址 ['0xb8']／门字段 ['0x7c', '0x80']（读 dword 6／读 4B 1／读 float 1）
+      CMissileManaFlare          s18 0x6f62c6d0 119B 无条件字段 ['0xa4', '0xa8', '0xac', '0xb0', '0xb4', '0xb8', '0xc0']（写 dword 5／写 4B 1／写 float 1）
+                                 s19 0x6f623960 193B 写目标 ['0xa4', '0xa8', '0xac', '0xb0', '0xb4', '0xb8']／FloatMini 对象址 ['0xbc']（读 dword 5／读 4B 1／读 float 1）
+      CRopeBase                  s18 0x6f6b8950 61B 无条件字段 ['0xa4', '0xa8', '0xac']（写 dword 2／写 4B 1／写 float 0）
+                                 s19 0x6f6b6e00 103B 写目标 ['0xa4', '0xa8', '0xac']（读 dword 2／读 4B 1／读 float 0）
+      版本门形：`DAT_6fbe4374＝{版本 6000, −1, 字段指针}`（分配携 "…/CSaveGame.h" 行 0x9d），写出侧 `6000 <= FUN_6f2f20e0()`
+      才写字段；读入侧对称。SpiritLink／ForkedLightning 的 s18/s19＝CRope 基体本身（继承，字段集为 CRope 层 14 域）；
+      s19 存储目标里的 FloatMini 对象址（+0x44/+0x4c/+0x54）对应 s18 读出的值域（+0x48/+0x50/+0x58）。
+  §7.3 s17 调试转储组成（I＝IntMini FUN_6f039810／R＝RefMini FUN_6f043ff0／F＝FloatMini FUN_6f03ac00／B＝CRope 基转储）
+      CRope 基转储 FUN_6f4a3a30 106B：IRRIIFFFII
+      CEffectChainLightning      s17 0x6f4a3480 70B：BRRII
+      CMissileSpiritLink         s17 0x6f4a3a30 106B：IRRIIFFFII
+      CMissileDrain              s17 0x6f5ae030 70B：BRIIF
+      CMissileForkedLightning    s17 0x6f4a3a30 106B：IRRIIFFFII
+      CMissileLightningAttack    s17 0x6f609c20 33B：BR
+      CMissileManaBurn           s17 0x6f609c50 67B：BRFII
+      CMissileManaFlare          s17 0x6f609ca0 82B：BRIIIF
+      CRopeBase                  s17 0x6f6b0f00 33B：BR
+      FUN_6f043ff0（RefMini 转储器，本窗 raw f）：FUN_6f1a7bf0(p,"[RefMini]")；FUN_6f1a7bf0(p,"    t[%u] b[%u]",this[0],this[1])。
+
+§8 对象域（InstanceGenerator 三槽表语义／分配器静态实例／构造链／字段初值表）
+  §8.1 InstanceGenerator<F> 三槽表（表头 8＋表尾 8 计 16 行；ManaBurn 表尾 IG 表与 ManaFlare 表头 IG 表同址，实 15 张）
+      表头IG CEffectChainLightning    表=0x6f9c91b8 s0=0x6f4b3260(104B,A) s1=0x6f4aa7e0(39B) s2=0x6f4a5270(23B)
+      表尾IG CMissileChainLightning   表=0x6f9c9274 s0=0x6f4b35f0(110B,A) s1=0x6f4aa990(39B) s2=0x6f4a5390(23B)
+      表头IG CMissileSpiritLink       表=0x6f9e337c s0=0x6f4f40a0(16B,B) s1=0x6f4ecd80(39B) s2=0x6f4e8fa0(23B)
+      表尾IG CBuffSpiritLink          表=0x6f9e3438 s0=0x6f4f3a00(131B,A) s1=0x6f4ecab0(39B) s2=0x6f4e8dc0(23B)
+      表头IG CMissileDrain            表=0x6fa20318 s0=0x6f5c0920(104B,A) s1=0x6f5b6190(39B) s2=0x6f5afa60(23B)
+      表尾IG CBuffDrainBonus          表=0x6fa203d8 s0=0x6f5bf4c0(104B,A) s1=0x6f5b58c0(39B) s2=0x6f5af480(23B)
+      表头IG CMissileForkedLightning  表=0x6fa30e48 s0=0x6f5c0a90(16B,B) s1=0x6f5b6250(39B) s2=0x6f5afae0(23B)
+      表尾IG CBuffFrostArmor          表=0x6fa30f34 s0=0x6f5c0010(104B,A) s1=0x6f5b5d70(39B) s2=0x6f5af7a0(23B)
+      表头IG CMissileLightningAttack  表=0x6fa3c024 s0=0x6f617920(104B,A) s1=0x6f6103b0(39B) s2=0x6f60b150(23B)
+      表尾IG CAbilityLocustSwarm      表=0x6fa3c158 s0=0x6f615c70(104B,A) s1=0x6f60f600(39B) s2=0x6f60a830(23B)
+      表头IG CMissileManaBurn         表=0x6fa3f0c0 s0=0x6f617990(104B,A) s1=0x6f6103e0(39B) s2=0x6f60b170(23B)
+      表尾IG CMissileManaFlare        表=0x6fa3f1a8 s0=0x6f617a00(104B,A) s1=0x6f610410(39B) s2=0x6f60b190(23B)
+      表头IG CMissileManaFlare        表=0x6fa3f1a8 s0=0x6f617a00(104B,A) s1=0x6f610410(39B) s2=0x6f60b190(23B)
+      表尾IG CBuffManaFlareAoe        表=0x6fa3f264 s0=0x6f617070(104B,A) s1=0x6f60ffc0(39B) s2=0x6f60aeb0(23B)
+      表头IG CRopeBase                表=0x6fa5099c s0=0x6f6b3e00(104B,A) s1=0x6f6b3220(39B) s2=0x6f6b1260(23B)
+      表尾IG CDelayedAreaDamage       表=0x6fa50a6c s0=0x6f6b3af0(104B,A) s1=0x6f6b30d0(39B) s2=0x6f6b1180(23B)
+      三槽语义（16 行形一致）：s0＝创建实例〔取分配器→按 RTTI 名分配（FUN_6f04d150，CDataAllocator::Allocate
+        E-0017/E-0055）→构造〕；s1＝销毁实例〔`vt[1](0)` 析构→FUN_6f04d1f0 归还池 E-0017〕；
+        s2＝清空池〔携类 RTTI 名调 FUN_6f04d0f0 整池释放 E-0226〕。
+  §8.2 八族构造链（自表头 IG s0 机械提取）
+      CEffectChainLightning      IG.s0 0x6f4b3260 形A：取值体 0x6f4ba550→分配器静态实例 0x6fbe82fc → FUN_6f04d150 分配 → ctor 0x6f48d740；ctor 内调 CRope 构造 FUN_6f48e4f0×1
+      CMissileSpiritLink         IG.s0 0x6f4f40a0 形B：取值体 0x6f4f8f90→分配器静态实例 0x6fbe8f0c → 创建包装体 0x6f4f6f10〔分配→ctor 0x6f48e4f0＝CRope 构造体本身→内联字段初始化〕
+      CMissileDrain              IG.s0 0x6f5c0920 形A：取值体 0x6f5c7d40→分配器静态实例 0x6fbeab44 → FUN_6f04d150 分配 → ctor 0x6f59dce0；ctor 内调 CRope 构造 FUN_6f48e4f0×1
+      CMissileForkedLightning    IG.s0 0x6f5c0a90 形B：取值体 0x6f5c7d80→分配器静态实例 0x6fbeb3b8 → 创建包装体 0x6f5c4d30〔分配→ctor 0x6f48e4f0＝CRope 构造体本身→内联字段初始化〕
+      CMissileLightningAttack    IG.s0 0x6f617920 形A：取值体 0x6f61cf60→分配器静态实例 0x6fbeb9f0 → FUN_6f04d150 分配 → ctor 0x6f5fbca0；ctor 内调 CRope 构造 FUN_6f48e4f0×1
+      CMissileManaBurn           IG.s0 0x6f617990 形A：取值体 0x6f61cf70→分配器静态实例 0x6fbebb74 → FUN_6f04d150 分配 → ctor 0x6f5fbd40；ctor 内调 CRope 构造 FUN_6f48e4f0×1
+      CMissileManaFlare          IG.s0 0x6f617a00 形A：取值体 0x6f61cf80→分配器静态实例 0x6fbebb8c → FUN_6f04d150 分配 → ctor 0x6f5fbe40；ctor 内调 CRope 构造 FUN_6f48e4f0×1
+      CRopeBase                  IG.s0 0x6f6b3e00 形A：取值体 0x6f6b4a50→分配器静态实例 0x6fbed2d4 → FUN_6f04d150 分配 → ctor 0x6f6ae660；ctor 内调 CRope 构造 FUN_6f48e4f0×1
+      A 形（6 族）＝SEH 框〔取值体→`push −2; push 类 RTTI 名; push 0; lea ecx,[eax+4]; call FUN_6f04d150`→`test esi,esi; mov ecx,esi; call ctor`〕；
+      B 形（SpiritLink／ForkedLightning）＝16B 短体〔`push 0; call 取值体; lea ecx,[eax+4]; call 创建包装体`→`ret`〕，
+      包装体内分配携类 RTTI 名并 `ret 4`；其 ctor 调用即 CRope 构造体 FUN_6f48e4f0（族层无独立构造体调用，字段初始化内联于包装体）。
+  §8.3 字段初值表（立即数直写 `mov [reg+disp], imm32` 与经寄存器的全局装载写逐站；vftable 类名经 COL 解析；排除栈基址）
+      CRope 构造体 FUN_6f48e4f0 [0x6f48e4f0,0x6f48e60b) 283B：
+          +0x000 = vftable:.?AVCAgent@@ (0x6f950bd0)
+          +0x00c = sentinel-1 (0xffffffff)
+          +0x010 = sentinel-1 (0xffffffff)
+          +0x020 = zero (0x0)
+          +0x000 = vftable:.?AVCRope@@ (0x6f9b618c)
+          +0x02c = zero (0x0)
+          +0x028 = sentinel-1 (0xffffffff)
+          +0x024 = sentinel-1 (0xffffffff)
+          +0x02c = zero (0x0)
+          +0x038 = zero (0x0)
+          +0x034 = sentinel-1 (0xffffffff)
+          +0x030 = sentinel-1 (0xffffffff)
+          +0x038 = zero (0x0)
+          +0x03c = zero (0x0)
+          +0x040 = zero (0x0)
+          +0x044 = vftable:.?AVFloatMini@@ (0x6f96fd80)
+          +0x048 = mem:floatzero(0x6fbb81d4) (0x6fbb81d4)
+          +0x04c = vftable:.?AVFloatMini@@ (0x6f96fd80)
+          +0x050 = mem:floatzero(0x6fbb81d4) (0x6fbb81d4)
+          +0x054 = vftable:.?AVFloatMini@@ (0x6f96fd80)
+          +0x058 = mem:floatzero(0x6fbb81d4) (0x6fbb81d4)
+          +0x05c = zero (0x0)
+          +0x060 = zero (0x0)
+          +0x068 = zero (0x0)
+          +0x064 = vftable:.?AVCAgentTimer@@ (0x6f95254c)
+          +0x06c = zero (0x0)
+          +0x070 = zero (0x0)
+          +0x074 = zero (0x0)
+      CEffectChainLightning ctor 0x6f48d740 266B：vftable 写站 +0x0=CEffectChainLightning，+0x7c=CAgentTimer，+0x90=CAgentTimer；CAgentTimer 子对象 +0x7c，+0x90
+          +0x80=zero；+0x84=zero；+0x88=zero；+0x8c=zero；+0x94=zero；+0x98=zero；+0x9c=zero；+0xa0=zero；+0xac=zero；+0xa8=sentinel-1；+0xa4=sentinel-1；+0xac=zero；+0xb8=zero；+0xb4=sentinel-1；+0xb0=sentinel-1；+0xb8=zero；+0xbc=zero；+0xc0=zero
+      CMissileSpiritLink 创建包装体 0x6f4f6f10 152B：vftable 写站 +0x0=CMissileSpiritLink，+0x7c=CAgentTimer；CAgentTimer 子对象 +0x7c
+          +0x80=zero；+0x84=zero；+0x88=zero；+0x8c=zero
+      CMissileDrain ctor 0x6f59dce0 294B：vftable 写站 +0x0=CMissileDrain，+0x78=CAgentTimer，+0x8c=CAgentTimer，+0xa0=CAgentTimer，+0xcc=FloatMini；CAgentTimer 子对象 +0x78，+0x8c，+0xa0
+          +0x7c=zero；+0x80=zero；+0x84=zero；+0x88=zero；+0x90=zero；+0x94=zero；+0x98=zero；+0x9c=zero；+0xa4=zero；+0xa8=zero；+0xac=zero；+0xb0=zero；+0xb8=zero；+0xbc=zero；+0xc8=zero；+0xc4=sentinel-1；+0xc0=sentinel-1；+0xc8=zero；+0xd0=mem:floatzero(0x6fbb81d4)
+      CMissileForkedLightning 创建包装体 0x6f5c4d30 152B：vftable 写站 +0x0=CMissileForkedLightning，+0x7c=CAgentTimer；CAgentTimer 子对象 +0x7c
+          +0x80=zero；+0x84=zero；+0x88=zero；+0x8c=zero
+      CMissileLightningAttack ctor 0x6f5fbca0 156B：vftable 写站 +0x0=CMissileLightningAttack，+0x7c=CAgentTimer；CAgentTimer 子对象 +0x7c
+          +0x80=zero；+0x84=zero；+0x88=zero；+0x8c=zero；+0x98=zero；+0x94=sentinel-1；+0x90=sentinel-1；+0x98=zero
+      CMissileManaBurn ctor 0x6f5fbd40 247B：vftable 写站 +0x0=CMissileManaBurn，+0x84=CAgentTimer，+0x98=CAgentTimer，+0xb8=FloatMini；CAgentTimer 子对象 +0x84，+0x98
+          +0x7c=zero；+0x80=zero；+0x88=zero；+0x8c=zero；+0x90=zero；+0x94=zero；+0x9c=zero；+0xa0=zero；+0xa4=zero；+0xa8=zero；+0xb4=zero；+0xb0=sentinel-1；+0xac=sentinel-1；+0xb4=zero；+0xbc=mem:floatzero(0x6fbb81d4)
+      CMissileManaFlare ctor 0x6f5fbe40 254B：vftable 写站 +0x0=CMissileManaFlare，+0x78=CAgentTimer，+0x8c=CAgentTimer，+0xbc=FloatMini；CAgentTimer 子对象 +0x78，+0x8c
+          +0x7c=zero；+0x80=zero；+0x84=zero；+0x88=zero；+0x90=zero；+0x94=zero；+0x98=zero；+0x9c=zero；+0xa4=zero；+0xa8=zero；+0xb4=zero；+0xb0=sentinel-1；+0xac=sentinel-1；+0xb4=zero；+0xb8=zero；+0xc0=mem:floatzero(0x6fbb81d4)
+      CRopeBase ctor 0x6f6ae660 206B：vftable 写站 +0x0=CRopeBase，+0x7c=CAgentTimer，+0x90=CAgentTimer；CAgentTimer 子对象 +0x7c，+0x90
+          +0x80=zero；+0x84=zero；+0x88=zero；+0x8c=zero；+0x94=zero；+0x98=zero；+0x9c=zero；+0xa0=zero；+0xac=zero；+0xa8=sentinel-1；+0xa4=sentinel-1；+0xac=zero
+      ⇒ 对象布局（构造期可证部分）：+0x00 vftable；+0x0c/+0x10 与 +0x24/+0x28、+0x30/+0x34＝−1 哨兵句柄域（后者两对即启动体解析
+        所写的对象句柄对，§6.4）；+0x44/+0x4c/+0x54＝三个 FloatMini（值域 +0x48/+0x50/+0x58 初值 DAT_6fbb81d4＝0.0f）；
+        +0x64＝CAgentTimer；族层内嵌对象随族而异（ChainLightning／CRopeBase CAgentTimer +0x7c、+0x90；ManaBurn +0x84、+0x98
+        与 FloatMini +0xb8；ManaFlare +0x78、+0x8c 与 FloatMini +0xbc；Drain +0x78、+0x8c、+0xa0 与 FloatMini +0xcc；
+        SpiritLink／ForkedLightning／LightningAttack 仅 +0x7c）——与 §7.1 的 s14/15 转发目标逐族对合；
+        记录索引字段（§5.3）不在任何构造体初始化站内（写方＝启动体 s41，§6.4 已断言）。
+
+§9 零浮点常量 DAT_6fbb81d4／DAT_6fbb81d8（EV7 §H3「运行期初值与写方」收窄）
+    .data 虚拟大小 0xa163c > 原始 0x5f000：原始数据覆盖 VA [0x6fb59000, 0x6fbb8000)；两址 0x6fbb81d4／0x6fbb81d8
+      落在其后 ⇒ 按 PE 节语义装载时零填充，静态初值＝0x00000000（float 0.0f）——静态可证，非运行期未知量。
+    0x6fbb81d4：Ghidra xrefs 3653 站 ⇒ 值读 2063／比较基 562／取址 961／其他 0／**写 0**；传播引用站（引用挂在间址读/传址指令上）67＝间址读 41／地址压栈 25／地址存栈 1／**间址写 0**／其他 0
+      字节级（第二通道）：LE 字节在 .text 命中 3611 处；以该址为目标操作数的直接写/RMW 指令型全零（mov[abs],imm 0／mov[abs],eax 0／mov[abs],r 0／movss[abs] 0／81·83 RMW 组 0／ff inc·dec 组 0）
+      前向数据流：`mov REG, offset` 142 站，REG 被重写／被 call 破坏／函数结束前经 REG 回写 0 站
+    0x6fbb81d8：Ghidra xrefs 442 站 ⇒ 值读 144／比较基 27／取址 245／其他 0／**写 0**；传播引用站（引用挂在间址读/传址指令上）26＝间址读 21／地址压栈 5／地址存栈 0／**间址写 0**／其他 0
+      字节级（第二通道）：LE 字节在 .text 命中 418 处；以该址为目标操作数的直接写/RMW 指令型全零（mov[abs],imm 0／mov[abs],eax 0／mov[abs],r 0／movss[abs] 0／81·83 RMW 组 0／ff inc·dec 组 0）
+      前向数据流：`mov REG, offset` 58 站，REG 被重写／被 call 破坏／函数结束前经 REG 回写 0 站
+    ⇒ 两址在全 .text 只读：作 `comiss/ucomiss xmm0,[addr]` 比较基、`mov/movss` 值装载、`push offset` 作 float* 实参；
+      直接写 0（Ghidra 引用全操作数＋字节级直接写指令型双通道）、经寄存器回写 0。用法三类：CRope 构造 FloatMini 初值（+0x48/+0x50/+0x58）、
+      s36 周期常量（Drain／CRopeBase 分支）、基启动比较基 `0.0f < 首参` 与 FUN_6f6b1660 出参缺省值。
+      余项（沿留）：取址传参（压栈/作 this）后的被调方是否回写未逐 callee 核；按比较基/初值用法读作常量 0.0f。
+      EV7 快路 FUN_6f66edb0：0x6f66edc4 `mov eax,[0x6fbb81d4]`→存 [ebp-0x24]（0x6f66edcb）/[ebp-0x20]（0x6f66edce）；0x6f66edd1 `mov eax,[0x6fbb81d8]`→存 [ebp-0x1c]（0x6f66edd6）＝本地零向量 (0.0f,0.0f,0.0f)。
+
+§10 记法裁定（归属窗裁决；摘要与详情档旧句不改字节，以本节为准）
+  §10.1 GL slot13：体 [0x6f0e7440,0x6f0e74da)＝154B／41 条指令，后随 int3×6；Ghidra total_bytes=154（job i）三方一致。
+        裁定＝154B（EV5 记法「157B」不成立；EV6 §D／EV7 §E 定谳维持）。
+  §10.2 slot5 尾段：窗 [0x6f87ada8,0x6f87af3f) 线性覆盖 407B／90 条＝端点差 407B（EV7 §F 定谳维持；EV6「245B」不成立）。
+  §10.3 型签：imm32 0x2b773375→LE `u3w+`（4 字节 4CC）全文件 3 处；五字节串 'u3sw+' 全文件 0 处（EV7 §G 定谳维持：五字符记法＝笔误）。
+  §10.4 GL vt slot3 体 [0x6f0e74e0,0x6f0e75f1)＝273B（0x111）／68 条指令；
+        ret 站 ['0x6f0e75d5:ret 0x14', '0x6f0e75ee:ret 0x14']（末站 3B 止于 0x6f0e75f1），后随 int3×15；Ghidra range [0x6f0e74e0, 0x6f0e75f0]（含端）total_bytes=273。
+        裁定＝273B：①摘要 §5.3「377B」系探针 note() 手写字面量（探针从未机械计算该长度，无依据）；
+        ②EV7 详情档 §E 端点记法「[0x6f0e74e0, 0x6f0e75f0)」及「端点差 0x110＝272B」差 1——把 Ghidra 含端 range.end 当开区间；
+        ③W7 产品常量 GL_SLOT3_BODY_BEGIN/END 与 W8 审计句沿用 272B ⇒ 勘正候选（归写码窗：END 0x6f0e75f0→0x6f0e75f1，长度 272→273）。
+        参照：D3d slot3 体 0x6f0ebf70 Ghidra total_bytes=122（含端 range.end 0x6f0ebfe9）。
+        同源先例：slot13 的「157B」同类（Ghidra 含端 0x6f0e74d9 → 端点 0x6f0e74da＝154B）。
+
+== 汇总 ==
+  对账：任务书①②③④＋⑥a/b/c＝EV7（第69轮）已清，零重复取证；实体面＝EV7 §H1＋§H5。
+  表界：八族主表 COL 锚定 42 槽（Drain 43）；表头紧邻 InstanceGenerator<F> 三槽表（基址差 0x10）；表尾＝可选字符串块
+        ＋邻类 IG 三槽表＋邻类主表；跨档槽号换算＝WSIM 普查行槽号 −4。
+  基表：CRope 0x6f9b618c 41 槽；八族＝41 槽继承/覆写＋新增 s41 启动体；18 差异槽 129 体＝122 族覆写体＋7 CRope 基值体（多族同址全为继承）。
+  槽体：八族 42 槽全表闭合（共享 24＋差异 129＋Drain s42）；零桥体界＝Ghidra 体界全等；42 槽语义总表见 §4.1。
+  生命周期：s41 启动（基启动→建闪电记录→装回调 s39→注册 0xd01d2/0xd01d3）／s3 分派／s13 取消／X 结束／s15 卸离；
+        周期事件 0xd01a3→s38（EV7 共享前驱体＝周期更新）。
+  对象域：IG 三槽＝创建/销毁/清空池；八族 ctor 与分配器静态实例表；CRope 构造体字段初值表；FloatMini/CAgentTimer 内嵌。
+  零浮点：DAT_6fbb81d4/81d8 装载初值 0（PE 零填充），全 .text 只读（直接写 0）。
+  记法：slot13 154B／slot5 尾段 407B／4CC 'u3w+' 维持；GL slot3＝273B（377B 与 272B 均不成立，归写码窗勘正）。
+
+PASS 255/255

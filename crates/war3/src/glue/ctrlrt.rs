@@ -666,5 +666,13 @@ pub fn observer_detach(c: &mut Control) -> Vec<ObserverEvent> {
     ]
 }
 
+// ─────────────────────────
+// ControlStyle 名表→旗标字→域B 装配位全链追加段（E-0325 增补十二事实㊿；
+// MENU-FOCUS8-W R196 消费刀，2026-12-11）
+// ─────────────────────────
+
+/// ControlStyle 名表／解析向／序列化向／装配步纯核（E-0325 增补十二事实㊿；
+/// 域B bit9/bit10＝装配链位的写方体）。
+pub mod style;
 #[cfg(test)]
 mod tests;

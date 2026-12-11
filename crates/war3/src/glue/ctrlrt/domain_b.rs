@@ -9,6 +9,11 @@ pub const ROW_INSERT: u32 = 0x10;
 pub const LAYERED_ASSEMBLY: u32 = 0x20;
 /// bit7 模态/锁定位（133 站；焦点获取阻断门）。
 pub const MODAL_LOCK: u32 = 0x80;
-/// bit9/bit10 装配链位（FDF 旗标字 +0x18c 条件置/清）。
+/// bit9 装配链位（FDF 旗标字 +0x18c 的 0x200 条件置/清——装配步
+/// `FUN_6f093e40`＝[`super::style::transfer_style_bits`]）。**类域名**（E-0325
+/// 增补十二事实㊿ 定谳）：按钮类域＝ControlStyle AUTODOWN（名表类位 3；置位时
+/// 槽66 外态按下回落 `0x66` Up）；同位异名 SHIFTDESELECT@15／EXCLUSIVE@14 按帧
+/// 类域分流——位常量保持类中性名。
 pub const ASSEMBLY_BIT9: u32 = 0x200;
+/// bit10 装配链位（同形；类域名 ATLEASTONE@14）。
 pub const ASSEMBLY_BIT10: u32 = 0x400;

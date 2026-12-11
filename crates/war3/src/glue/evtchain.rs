@@ -126,8 +126,16 @@ pub mod targets {
     /// 槽65 子项获取（vt+0x104）。
     pub const SLOT65_CHILD_GETTER_VT: usize = 0x104;
     /// 父可见位对槽 52/53（vt+0xD0/0xD4；E-0094 上冒 34/35 同目标族）。
-    pub const SLOT52_SHOW_VT: usize = 0xD0;
-    pub const SLOT53_HIDE_VT: usize = 0xD4;
+    /// **极性**（E-0177＋E-0325 增补十一事实㊵〔E-0059 极性勘正候选采纳〕＋
+    /// 增补十二事实㊻ 消费谱）：槽52＝**隐藏**（`FUN_6f09a320` `or [this+0xb0],1`；
+    /// 唯一直接 caller＝tooltip 创建体 `FUN_6f288840` 站 `0x6f2888aa`）／
+    /// 槽53＝**显示**（`FUN_6f09d450` `and [this+0xb0],~1`；直接 E8＝0，E9 恰 1
+    /// ∈`FUN_6f0a3ba0`）——2026-12-11 MENU-FOCUS8-W 正名（旧名 `SLOT52_SHOW_VT`／
+    /// `SLOT53_HIDE_VT`＝E-0059 旧极性误名；值不变）。两槽直接 caller 谱＝
+    /// 增补十二事实㊻（slot52 E8 恰 1＋E9 恰 1／slot53 E8 0＋E9 恰 1；各恰 85
+    /// vtable 引用＝虚分派主导）。
+    pub const SLOT52_HIDE_VT: usize = 0xD0;
+    pub const SLOT53_SHOW_VT: usize = 0xD4;
     /// 槽54（vt+0xd8）：0x20 路卸载引用（实参 1）+ 计数回落自删。
     pub const SLOT54_UNLOAD_VT: usize = 0xD8;
     /// 0x20 路卸载引用字段对（this+0x1bc / this+0x1c0）。

@@ -62,8 +62,8 @@ fn anchors_cross_module_identity() {
     assert_eq!(t::SLOT9_FACE, GLUEMGR_SLOTS[9]);
     assert_eq!(t::SLOT14_BASE, GLUEMGR_SLOTS[14]);
     // 上冒目标 vt 偏移 == evtchain 槽52/53 锚（E-0059 命名族同目标）。
-    assert_eq!(t::SLOT52_SHOW_VT, evtchain::targets::SLOT52_SHOW_VT);
-    assert_eq!(t::SLOT53_HIDE_VT, evtchain::targets::SLOT53_HIDE_VT);
+    assert_eq!(t::SLOT52_HIDE_VT, evtchain::targets::SLOT52_HIDE_VT);
+    assert_eq!(t::SLOT53_SHOW_VT, evtchain::targets::SLOT53_SHOW_VT);
     // 槽19 命中 walker == pump::HWND_RESOLVER（E-0094 ⑤/E-0087 ①同体）。
     assert_eq!(
         t::SLOT19_HIT_TEST_WALKER,
@@ -181,8 +181,8 @@ fn broadcast_families_guard_and_walk() {
 /// 父预取 helper 各异。
 #[test]
 fn bubble_pair_targets() {
-    assert_eq!(BubbleRoute::Slot34.target_vt(), t::SLOT53_HIDE_VT);
-    assert_eq!(BubbleRoute::Slot35.target_vt(), t::SLOT52_SHOW_VT);
+    assert_eq!(BubbleRoute::Slot34.target_vt(), t::SLOT53_SHOW_VT);
+    assert_eq!(BubbleRoute::Slot35.target_vt(), t::SLOT52_HIDE_VT);
     assert_eq!(BubbleRoute::Slot34.parent_prep(), t::SLOT34_PARENT_PREP);
     assert_eq!(BubbleRoute::Slot35.parent_prep(), t::SLOT35_PARENT_PREP);
 }
