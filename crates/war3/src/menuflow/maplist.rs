@@ -35,8 +35,8 @@ use crate::glue::teamsetup::{AdvancedOptionsState, SkirmishPanelMode};
 use crate::glue::w3f::{parse_w3f_bytes, CampaignInfoDisplay, W3F_ARCHIVE_ENTRY};
 use crate::prefs::RuntimePreferences;
 use crate::render::frameui::{
-    layout_px_rects_with_widgets_xy, shadow_offset_e0234_xy, MapInfoIconOverlay,
-    MapListRowOverlay, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
+    layout_px_rects_with_widgets_xy, shadow_offset_e0234_xy, MapInfoIconOverlay, MapListRowOverlay,
+    WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
 };
 
 /// FS 扫描闭包形（`rel` 为 `\` 分隔相对根；返回 `(name, is_dir)` 列表）。

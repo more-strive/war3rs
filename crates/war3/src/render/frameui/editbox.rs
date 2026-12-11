@@ -243,8 +243,7 @@ pub fn editbox_caret_quads_scrolled_xy(
     y_scale: f32,
     provider: &dyn GlyphProvider,
 ) -> Vec<DrawQuad> {
-    let px_h =
-        crate::font::metrics::pixel_height_e0236(caret.font_height_ui * ui_scale.y, y_scale);
+    let px_h = crate::font::metrics::pixel_height_e0236(caret.font_height_ui * ui_scale.y, y_scale);
     let line_h = markup_line_height(px_h as f32, y_scale);
     let prefix_w = text_single_line_width_px(
         &caret.prefix,

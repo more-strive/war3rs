@@ -16,11 +16,11 @@
 //!   按契约注记维持显式边界（本模块返回媒体秒时长与 timer tag，不猜测同步步进泵的墙钟耦合）。
 
 use crate::glue::screenmgr::GlueMgr;
+use crate::model::MdlxModel;
 use crate::seqreq::{
     sequence_id_set, MediaSeqMeta, QueueEndOutcome, SequenceQueue, SpriteRng, SubmitOutcome,
     FLAG_ENQUEUE, FLAG_REPLACE,
 };
-use crate::model::MdlxModel;
 
 /// 层号定义（E-0306 事实㉒ E3 勘正：`+0x190 + layer * 4`）。
 pub const LAYER_BACKGROUND: u8 = 0;
