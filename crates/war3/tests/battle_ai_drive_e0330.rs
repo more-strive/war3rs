@@ -400,7 +400,11 @@ fn first_run_observes_exit_and_restores_context() {
     let map = map_prog(MAP_START_MELEE);
     host_run(&mut domain, &map);
 
-    let p = domain.core.ai().player_if(2).expect("StartMeleeAI 建 AI 玩家 2");
+    let p = domain
+        .core
+        .ai()
+        .player_if(2)
+        .expect("StartMeleeAI 建 AI 玩家 2");
     assert_eq!(p.script_name.as_deref(), Some("tiny.ai"));
     assert!(p.script_compiled && p.vm_instance != 0);
     let t = thread(&domain, 2, 0);
@@ -436,10 +440,7 @@ fn first_run_observes_exit_and_restores_context() {
             },
         }]
     );
-    assert!(
-        !domain.ai_drive.timers.is_armed(2, 0),
-        "返 1 不排定时"
-    );
+    assert!(!domain.ai_drive.timers.is_armed(2, 0), "返 1 不排定时");
 }
 
 #[test]
@@ -690,10 +691,7 @@ fn long_sleep_splits_into_chunks_then_remainder() {
     host_run(&mut domain, &map);
 
     let plan = *domain.ai_drive.timers.plan(2, 0).expect("首段挂单");
-    assert_eq!(
-        plan.segment, TIMER_CHUNK_SECONDS,
-        "首段=120.0s（T03）"
-    );
+    assert_eq!(plan.segment, TIMER_CHUNK_SECONDS, "首段=120.0s（T03）");
     assert_eq!(plan.remaining_chunks, 2, "250.5/120 → 2 整段（T03）");
     // 余量＝软 fmod 核（E-0330 增补三 §1–§2；R96 换核）：位型机械读自增补三摘要
     // `e0330-fmod-vectors.txt` V1 核钉。旧 U-AIC1 偏差钉 `0x41280000`
@@ -717,10 +715,7 @@ fn long_sleep_splits_into_chunks_then_remainder() {
     let plan = *domain.ai_drive.timers.plan(2, 0).expect("余量段挂单");
     assert_eq!(plan.remaining_chunks, 0);
     // 余量段步长＝`max(tail,1e-4f)`＝tail（增补三 §4.4；drive-emu T06 同记 `0x4128000c`）。
-    assert_eq!(
-        plan.segment.to_bits(),
-        e0330_fmod_vector_bits("250.5/120")
-    );
+    assert_eq!(plan.segment.to_bits(), e0330_fmod_vector_bits("250.5/120"));
     // deadline＝`soft_add(now, step)`（增补二 G2⑤）：截断式软加，240＋10.5000114→250.5。
     assert_eq!(plan.due, 250.5, "余量段到期时刻");
 
@@ -728,10 +723,7 @@ fn long_sleep_splits_into_chunks_then_remainder() {
     tick(&mut domain, &map, 250.5);
     let t = thread(&domain, 2, 0);
     assert_eq!(t.runs, 2, "末段到期才唤醒（T05/T06）");
-    assert_eq!(
-        domain.ai_drive.ai_global(2, "g").map(|c| c.value),
-        Some(1)
-    );
+    assert_eq!(domain.ai_drive.ai_global(2, "g").map(|c| c.value), Some(1));
     assert_eq!(domain.ai_drive.timers.rearmed, 2, "两次中间段重排");
     assert_eq!(domain.ai_drive.timers.fires, 1);
 }
@@ -741,9 +733,10 @@ fn long_sleep_splits_into_chunks_then_remainder() {
 #[test]
 fn integer_multiple_sleep_takes_micro_segment_before_wake() {
     let mut domain = TickExecDomain::new();
-    domain
-        .ai_drive
-        .set_source(Box::new(MemSource::new(&[("longsleep.ai", INTEGRAL_SLEEP_AI)])));
+    domain.ai_drive.set_source(Box::new(MemSource::new(&[(
+        "longsleep.ai",
+        INTEGRAL_SLEEP_AI,
+    )])));
     domain.set_ai_world_active(true);
     let map = map_prog(MAP_START_LONG_SLEEP);
     host_run(&mut domain, &map);
@@ -772,10 +765,7 @@ fn integer_multiple_sleep_takes_micro_segment_before_wake() {
     tick(&mut domain, &map, plan.due);
     let t = thread(&domain, 2, 0);
     assert_eq!(t.runs, 2, "微段到期才唤醒");
-    assert_eq!(
-        domain.ai_drive.ai_global(2, "g").map(|c| c.value),
-        Some(1)
-    );
+    assert_eq!(domain.ai_drive.ai_global(2, "g").map(|c| c.value), Some(1));
     assert_eq!(domain.ai_drive.timers.rearmed, 1, "整段到期一次重排");
     assert_eq!(domain.ai_drive.timers.fires, 1);
 }
@@ -811,10 +801,7 @@ fn thread_timer_gates_match_evidence() {
     );
     assert_eq!(thread(&domain, 2, 0).runs, 1, "暂停门阻断：线程不执行");
     let plan = domain.ai_drive.timers.plan(2, 0).expect("暂停重排挂单");
-    assert_eq!(
-        plan.segment, PAUSE_RETRY_SECONDS,
-        "重排 1.0s（0x6fbb81d8）"
-    );
+    assert_eq!(plan.segment, PAUSE_RETRY_SECONDS, "重排 1.0s（0x6fbb81d8）");
 
     // 正值同样阻断（`!= 0` 判定，含负值）。
     domain.core.ai_mut().player(2).pause_count = 2;
@@ -927,9 +914,15 @@ fn null_context_unguarded_native_fails_explicitly() {
     assert!(domain.core.try_call("Sleep", &[]).is_ok());
     assert!(domain.core.try_call("SetNewHeroes", &[]).is_ok());
     // 空守卫返 0（含 `TownWithMine` 返 0 而非 -1）。
-    let slot = domain.core.try_call("TownWithMine", &[]).expect("空守卫返 0");
+    let slot = domain
+        .core
+        .try_call("TownWithMine", &[])
+        .expect("空守卫返 0");
     assert_eq!(slot.value, 0);
-    let slot = domain.core.try_call("GetGoldOwned", &[]).expect("空守卫返 0");
+    let slot = domain
+        .core
+        .try_call("GetGoldOwned", &[])
+        .expect("空守卫返 0");
     assert_eq!(slot.value, 0);
 }
 
@@ -1049,10 +1042,9 @@ endfunction
 #[test]
 fn eval_hero_skill_no_thread_returns_zero() {
     let mut domain = TickExecDomain::new();
-    domain.ai_drive.set_source(Box::new(MemSource::new(&[(
-        "hero.ai",
-        HERO_AI,
-    )])));
+    domain
+        .ai_drive
+        .set_source(Box::new(MemSource::new(&[("hero.ai", HERO_AI)])));
     // 未走 host_run → 玩家槽未建 → `player_if(2)` 为 None。
     assert_eq!(domain.ai_drive.eval_hero_skill(&mut domain.core, 2), None);
 }
@@ -1061,10 +1053,9 @@ fn eval_hero_skill_no_thread_returns_zero() {
 #[test]
 fn eval_hero_skill_no_hero_code_returns_zero() {
     let mut domain = TickExecDomain::new();
-    domain.ai_drive.set_source(Box::new(MemSource::new(&[(
-        "hero.ai",
-        HERO_AI,
-    )])));
+    domain
+        .ai_drive
+        .set_source(Box::new(MemSource::new(&[("hero.ai", HERO_AI)])));
     let map = map_prog(MAP_START_HERO);
     host_run(&mut domain, &map);
     assert_eq!(
@@ -1085,10 +1076,9 @@ fn eval_hero_skill_no_hero_code_returns_zero() {
 #[test]
 fn eval_hero_skill_runs_temporary_vm_and_restores_context() {
     let mut domain = TickExecDomain::new();
-    domain.ai_drive.set_source(Box::new(MemSource::new(&[(
-        "hero.ai",
-        HERO_AI,
-    )])));
+    domain
+        .ai_drive
+        .set_source(Box::new(MemSource::new(&[("hero.ai", HERO_AI)])));
     let map = map_prog(MAP_START_HERO);
 
     // 取 `HeroLevels` 的入口字（JASS 函数引用值＝entry_word）。

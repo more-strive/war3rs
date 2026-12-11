@@ -69,19 +69,15 @@ pub struct ChannelNode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelEvent {
     /// 注册（新 (键,值) 节点头插）。
-    Registered {
-        key: u32,
-        value: u32,
-        payload: u32,
-    },
+    Registered { key: u32, value: u32, payload: u32 },
     /// 重注册（同 (键,值) 命中→原地更新 +0x18；`FUN_6f3119c0` else 支）。
-    Reregistered {
+    Reregistered { key: u32, value: u32, payload: u32 },
+    /// 通知派发（按桶环插入序逐节点；`invoked`=命中键的节点载荷序表）。
+    Dispatched {
         key: u32,
         value: u32,
-        payload: u32,
+        invoked: usize,
     },
-    /// 通知派发（按桶环插入序逐节点；`invoked`=命中键的节点载荷序表）。
-    Dispatched { key: u32, value: u32, invoked: usize },
     /// 通知无观察者（桶空/无同键节点——结构化负记录）。
     NotifyNoObserver { key: u32, value: u32 },
 }
@@ -115,12 +111,23 @@ impl SessionChannel {
         let bucket = &mut self.buckets[Self::bucket_of(key)];
         if let Some(node) = bucket.iter_mut().find(|n| n.key == key && n.value == value) {
             node.payload = payload;
-            self.log
-                .push(ChannelEvent::Reregistered { key, value, payload });
+            self.log.push(ChannelEvent::Reregistered {
+                key,
+                value,
+                payload,
+            });
             return;
         }
-        bucket.push(ChannelNode { key, value, payload });
-        self.log.push(ChannelEvent::Registered { key, value, payload });
+        bucket.push(ChannelNode {
+            key,
+            value,
+            payload,
+        });
+        self.log.push(ChannelEvent::Registered {
+            key,
+            value,
+            payload,
+        });
     }
 
     /// 通知（`FUN_6f30eda0`/`FUN_6f311ae0` 形）：按桶插入序收集同键节点的
@@ -212,7 +219,11 @@ mod tests {
         ch.register(0x4009_007e, 0x6f28_4f90, 0xb);
         ch.register(0x4009_007b, 0x6f2e_1bb0, 0xc);
         let hit = ch.notify(0x4009_007e, 0);
-        assert_eq!(hit, vec![0x6f28_48d0, 0x6f28_4f90], "环插入序=最旧在前；派发=值面");
+        assert_eq!(
+            hit,
+            vec![0x6f28_48d0, 0x6f28_4f90],
+            "环插入序=最旧在前；派发=值面"
+        );
         assert_eq!(ch.notify(0x4009_007f, 0), Vec::<u32>::new(), "空桶");
         assert!(matches!(
             ch.log().last(),

@@ -504,8 +504,14 @@ fn t7_c1_draw_subscreen_shifts_quads_to_screen_space() {
         .unwrap();
     let rr = SubScreenInstance::root_rect(c, HOST);
     let widgets = adaptive_overlay();
-    let list =
-        war3::menuflow::lan::subscreen::draw_subscreen(adv, rr, [c[0], c[1]], UI_SCALE, &widgets, None);
+    let list = war3::menuflow::lan::subscreen::draw_subscreen(
+        adv,
+        rr,
+        [c[0], c[1]],
+        UI_SCALE,
+        &widgets,
+        None,
+    );
     assert!(
         !list.quads.is_empty(),
         "AdvancedOptionsPane 子屏应发射背板 quad"
@@ -1289,7 +1295,11 @@ fn t14_c2_pane_sync_display_texts_and_minimap_overlay() {
         .unwrap_or_else(|| panic!("应有占位小地图叠层：{:?}", ov));
     let rects = {
         let inst = subs.get(MAP_INFO_PANE).unwrap();
-        inst.rects(SubScreenInstance::root_rect(c, HOST), UI_SCALE, &adaptive_overlay())
+        inst.rects(
+            SubScreenInstance::root_rect(c, HOST),
+            UI_SCALE,
+            &adaptive_overlay(),
+        )
     };
     let inst = subs.get(MAP_INFO_PANE).unwrap();
     let mm_rect = inst.rect_of(&rects, "MinimapImage").unwrap();

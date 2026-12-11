@@ -69,7 +69,7 @@ fn synthetic_w3i_v25() -> Vec<u8> {
     push_cstr(&mut b, "Blizzard"); // cstr_a6 author
     push_cstr(&mut b, "Classic 4-player melee map."); // cstr_107 desc
     push_cstr(&mut b, "2-4"); // cstr_75 suggested players
-    // 4 camera bounds (8 u32)
+                              // 4 camera bounds (8 u32)
     for _ in 0..8 {
         push_u32(&mut b, 0);
     }
@@ -134,9 +134,12 @@ fn t1_pref_id_bases_and_autoload_fallback() {
     assert_eq!(br.pref_id, 0x43);
 
     // E-0317 Q1-E2：偏好未命中 → 跳过 type=6/5，选中首条非目录项（row 2）并置滚动脏标
-    br.dir_entries.push(make_entry(ENTRY_TYPE_PARENT_DIR, "..", 0, -1, -1));
-    br.dir_entries.push(make_entry(ENTRY_TYPE_DIR, "SubDir", 0, -1, -1));
-    br.file_entries.push(make_entry(ENTRY_TYPE_MAP, "(4)LostTemple.w3x", 4, -1, -1));
+    br.dir_entries
+        .push(make_entry(ENTRY_TYPE_PARENT_DIR, "..", 0, -1, -1));
+    br.dir_entries
+        .push(make_entry(ENTRY_TYPE_DIR, "SubDir", 0, -1, -1));
+    br.file_entries
+        .push(make_entry(ENTRY_TYPE_MAP, "(4)LostTemple.w3x", 4, -1, -1));
     let mut prefs = RuntimePreferences::new(); // pref 0x43 为空 → 走回落
     let ok = br.autoload_or_fallback(&mut prefs, &|_| Ok(Vec::new()));
     assert!(ok);
@@ -149,9 +152,15 @@ fn t1_pref_id_bases_and_autoload_fallback() {
 fn t2_row_render_icons_colors_badge_and_avail_width() {
     // E-0317 Q4-S1：7 项行图标表逐项对拍
     assert_eq!(ROW_ICON_TABLE.len(), 7);
-    assert_eq!(row_icon_for_type(0), r"ui\widgets\glues\icon-file-melee.blp");
+    assert_eq!(
+        row_icon_for_type(0),
+        r"ui\widgets\glues\icon-file-melee.blp"
+    );
     assert_eq!(row_icon_for_type(1), r"ui\widgets\glues\icon-file-ums.blp");
-    assert_eq!(row_icon_for_type(2), r"ui\widgets\glues\icon-file-melee.blp");
+    assert_eq!(
+        row_icon_for_type(2),
+        r"ui\widgets\glues\icon-file-melee.blp"
+    );
     assert_eq!(row_icon_for_type(3), r"ui\widgets\glues\icon-file.blp");
     assert_eq!(row_icon_for_type(4), r"ui\widgets\glues\icon-file.blp");
     assert_eq!(row_icon_for_type(5), r"ui\widgets\glues\icon-folder.blp");
@@ -186,9 +195,18 @@ fn t2_row_render_icons_colors_badge_and_avail_width() {
     assert_eq!(row_base_text_color(&e1, true), COLOR_ROW_TEXT_NORMAL);
     assert_eq!(row_base_text_color(&e6, true), COLOR_ROW_TEXT_PARENT_DIR);
     assert_eq!(row_base_text_color(&ev, true), COLOR_ROW_TEXT_VER_MISMATCH);
-    assert_eq!(row_effective_text_color(&e0, true, true, true), COLOR_ROW_TEXT_FOCUSED_SEL);
-    assert_eq!(row_effective_text_color(&e0, true, false, true), COLOR_ROW_TEXT_NORMAL);
-    assert_eq!(row_effective_text_color(&e0, false, true, true), COLOR_ROW_TEXT_NORMAL);
+    assert_eq!(
+        row_effective_text_color(&e0, true, true, true),
+        COLOR_ROW_TEXT_FOCUSED_SEL
+    );
+    assert_eq!(
+        row_effective_text_color(&e0, true, false, true),
+        COLOR_ROW_TEXT_NORMAL
+    );
+    assert_eq!(
+        row_effective_text_color(&e0, false, true, true),
+        COLOR_ROW_TEXT_NORMAL
+    );
 }
 
 #[test]
@@ -197,9 +215,12 @@ fn t3_predicate_double_click_dir_up_and_row_hit_test() {
     let mut br = SkirmishMapBrowser::default();
     assert!(!br.has_valid_map_selection());
 
-    br.dir_entries.push(make_entry(ENTRY_TYPE_PARENT_DIR, "..", 0, -1, -1));
-    br.dir_entries.push(make_entry(ENTRY_TYPE_DIR, "FrozenThrone", 0, -1, -1));
-    br.file_entries.push(make_entry(ENTRY_TYPE_MAP, "(4)LostTemple.w3x", 4, -1, -1));
+    br.dir_entries
+        .push(make_entry(ENTRY_TYPE_PARENT_DIR, "..", 0, -1, -1));
+    br.dir_entries
+        .push(make_entry(ENTRY_TYPE_DIR, "FrozenThrone", 0, -1, -1));
+    br.file_entries
+        .push(make_entry(ENTRY_TYPE_MAP, "(4)LostTemple.w3x", 4, -1, -1));
 
     let mut prefs = RuntimePreferences::new();
     br.pref_id = 0x43;
@@ -249,10 +270,19 @@ fn t3_predicate_double_click_dir_up_and_row_hit_test() {
 #[test]
 fn t4_map_info_pane_debounce_clear_and_w3i_parse_fallback() {
     // E-0317 Q5-S1/S2：图标表核对
-    assert_eq!(MAX_PLAYERS_ICON_TABLE[0], r"ui\widgets\glues\icon-file-melee.blp");
-    assert_eq!(MAX_PLAYERS_ICON_TABLE[1], r"ui\widgets\glues\icon-file-ums.blp");
+    assert_eq!(
+        MAX_PLAYERS_ICON_TABLE[0],
+        r"ui\widgets\glues\icon-file-melee.blp"
+    );
+    assert_eq!(
+        MAX_PLAYERS_ICON_TABLE[1],
+        r"ui\widgets\glues\icon-file-ums.blp"
+    );
     assert_eq!(AUTH_ICON_TABLE.len(), 4);
-    assert_eq!(auth_icon_for_kind(1), Some(r"ui\widgets\glues\Icon-Map-Blizzard.blp"));
+    assert_eq!(
+        auth_icon_for_kind(1),
+        Some(r"ui\widgets\glues\Icon-Map-Blizzard.blp")
+    );
     assert_eq!(auth_icon_for_kind(2), None);
 
     // E-0317 Q5-E1..E3：200ms 防抖门（t=1200 抑，t=1201 触发）
@@ -268,9 +298,16 @@ fn t4_map_info_pane_debounce_clear_and_w3i_parse_fallback() {
         "[MapSizes]\nNumSizes=3\nSize00=4096,WESTRING_TINY\nSize01=9216,WESTRING_SMALL\nSize02=16384,WESTRING_MED\n\n[TileSets]\nL=WESTRING_TS_L\n",
         "[WorldEditStrings]\nWESTRING_MED=\"Medium\"\nWESTRING_TS_L=\"Lordaeron Summer\"\n",
     );
-    let loader = |p: &str| parse_map_info_from_w3i_bytes_with_table(p, Some(&w3i), Some(&table), None);
-    assert!(!pane.tick(1000 + MAPINFO_DEBOUNCE_MS, &loader), "t=1200 suppressed");
-    assert!(pane.tick(1000 + MAPINFO_DEBOUNCE_MS + 1, &loader), "t=1201 fires");
+    let loader =
+        |p: &str| parse_map_info_from_w3i_bytes_with_table(p, Some(&w3i), Some(&table), None);
+    assert!(
+        !pane.tick(1000 + MAPINFO_DEBOUNCE_MS, &loader),
+        "t=1200 suppressed"
+    );
+    assert!(
+        pane.tick(1000 + MAPINFO_DEBOUNCE_MS + 1, &loader),
+        "t=1201 fires"
+    );
     let disp = pane.display.as_ref().expect("display loaded");
     assert!(!disp.is_fallback);
     assert_eq!(disp.map_name, "Lost Temple");
@@ -331,7 +368,8 @@ fn read_mpq(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> Vec<u8> {
 }
 
 fn load_skirmish_screen_corpus() -> Option<(FrameArena, FrameTree, war3::fdf::cframe::FrameId)> {
-    let root_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let root_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
     if !root_dir.is_dir() {
         return None;
     }
@@ -437,7 +475,10 @@ fn t5_skirmish_e2e_click_select_descend_backspace_overlay_and_dblclick_play() {
         ml.handle_click(&arena, &tree, root, host, ui_scale, cx, cy_row1, 1000, &mut prefs),
         SkirmishMapClickOutcome::Consumed
     );
-    assert!(ml.tick_map_info(1000), "quiet-period first click loads immediately");
+    assert!(
+        ml.tick_map_info(1000),
+        "quiet-period first click loads immediately"
+    );
     assert_eq!(
         ml.selected_map_path(),
         Some(r"Maps\FrozenThrone\(4)LostTemple.w3x")
@@ -450,10 +491,23 @@ fn t5_skirmish_e2e_click_select_descend_backspace_overlay_and_dblclick_play() {
     // 200ms 内快速连点行 2（ScorchedEarth，t=1050 <= 1000+200）→ 防抖抑制至 t=1251
     let cy_row2_init = list_rect[1] + row_h * 2.5;
     assert_eq!(
-        ml.handle_click(&arena, &tree, root, host, ui_scale, cx, cy_row2_init, 1050, &mut prefs),
+        ml.handle_click(
+            &arena,
+            &tree,
+            root,
+            host,
+            ui_scale,
+            cx,
+            cy_row2_init,
+            1050,
+            &mut prefs
+        ),
         SkirmishMapClickOutcome::Consumed
     );
-    assert!(!ml.tick_map_info(1250), "rapid click within 200ms suppressed at 1050+200");
+    assert!(
+        !ml.tick_map_info(1250),
+        "rapid click within 200ms suppressed at 1050+200"
+    );
     assert!(ml.tick_map_info(1251), "fires at 1050+201");
     // 切回行 1 以验后续 overlay（距 1251 > 200ms → t=1500 立载）
     assert_eq!(

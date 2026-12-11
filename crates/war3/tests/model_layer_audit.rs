@@ -59,10 +59,7 @@ fn bg_layer_table_audit() {
     let mut replaceable_bound = 0usize;
     println!("=== TEXS 表（{} 项）===", model.textures.len());
     for (i, t) in model.textures.iter().enumerate() {
-        println!(
-            "  tex[{i}] replaceable={} path={}",
-            t.replaceable, t.path
-        );
+        println!("  tex[{i}] replaceable={} path={}", t.replaceable, t.path);
     }
     println!("=== 材质层表（{} 材质）===", model.materials.len());
     for (mi, m) in model.materials.iter().enumerate() {
@@ -81,15 +78,19 @@ fn bg_layer_table_audit() {
             );
         }
     }
-    println!("=== geoset 绑定（{} 非空 geoset → {} 部件）===", {
-        let mut n = 0;
-        for gs in &model.geosets {
-            if !gs.positions.is_empty() && !gs.indices.is_empty() {
-                n += 1;
+    println!(
+        "=== geoset 绑定（{} 非空 geoset → {} 部件）===",
+        {
+            let mut n = 0;
+            for gs in &model.geosets {
+                if !gs.positions.is_empty() && !gs.indices.is_empty() {
+                    n += 1;
+                }
             }
-        }
-        n
-    }, mesh.parts.len());
+            n
+        },
+        mesh.parts.len()
+    );
     let mut gi = 0usize;
     for gs in &model.geosets {
         if gs.positions.is_empty() || gs.indices.is_empty() {
@@ -184,9 +185,7 @@ fn bg_texture_content_brightness() {
         let n = m.width as usize * m.height as usize;
         let get = |i: usize| -> Option<(u8, u8, u8)> {
             match &m.pixels {
-                war3::blp::Pixels::Bgra(px) => {
-                    Some((px[i * 4 + 2], px[i * 4 + 1], px[i * 4]))
-                }
+                war3::blp::Pixels::Bgra(px) => Some((px[i * 4 + 2], px[i * 4 + 1], px[i * 4])),
                 war3::blp::Pixels::U16(fmt, px) => {
                     let v = u32::from(u16::from_le_bytes([px[i * 2], px[i * 2 + 1]]));
                     Some(match fmt {

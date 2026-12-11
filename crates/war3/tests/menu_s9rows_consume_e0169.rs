@@ -34,35 +34,35 @@
 
 use std::path::{Path, PathBuf};
 
-use war3::fdf::cframe::{FrameArena, FrameId, def_node_from_tree};
+use war3::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
 use war3::fdf::dfa::Dfa;
 use war3::fdf::layout::LayoutRect;
 use war3::fdf::tree::{Definitions, FrameTree, TreeCompiler};
 use war3::fdf::value::ValueFaces;
 use war3::glue::builders::builder;
 use war3::glue::mapinfo::layout_e0331::{
-    ANCHOR_TOPRIGHT, AUTH_STATUS_NO_ICON, MapInfoPaneLayout, TOP_ROW_ICON_GAP, top_row_writes,
+    top_row_writes, MapInfoPaneLayout, ANCHOR_TOPRIGHT, AUTH_STATUS_NO_ICON, TOP_ROW_ICON_GAP,
 };
 use war3::glue::mapinfo::{
-    AUTH_ICON_TABLE, AUTH_KIND_UNKNOWN_DEFAULT, COLOR_ROW_BADGE, COLOR_ROW_HIGHLIGHT_SECONDARY,
+    argb_to_rgba_f32, auth_icon_for_kind, map_desc_display_text, MapInfoDisplay, AUTH_ICON_TABLE,
+    AUTH_KIND_UNKNOWN_DEFAULT, COLOR_ROW_BADGE, COLOR_ROW_HIGHLIGHT_SECONDARY,
     COLOR_ROW_TEXT_SHADOW, COLOR_SEL_HIGHLIGHT_BG, MAP_DESC_LINE_CAP_BYTES, MAX_PLAYERS_ICON_TABLE,
-    MapInfoDisplay, ROW_BADGE_SHADOW_OFFSET_UI, ROW_ICON_TABLE, ROW_NAME_SHADOW_OFFSET_UI,
-    argb_to_rgba_f32, auth_icon_for_kind, map_desc_display_text,
+    ROW_BADGE_SHADOW_OFFSET_UI, ROW_ICON_TABLE, ROW_NAME_SHADOW_OFFSET_UI,
 };
 use war3::glue::maplist::{
-    LIST_BOX_INSET_UI, LIST_BOX_ROW_GAP_UI, MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI,
-    ROW_ITEM_ICON_OFFSET_UI, ROW_ITEM_ICON_SIZE_UI, ROW_ITEM_ICON_Y_OFFSET_UI,
-    ROW_ITEM_TEXT_GAP_UI, listbox_layout, listbox_row_icon_rect_px,
+    listbox_layout, listbox_row_icon_rect_px, LIST_BOX_INSET_UI, LIST_BOX_ROW_GAP_UI,
+    MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI, ROW_ITEM_ICON_OFFSET_UI, ROW_ITEM_ICON_SIZE_UI,
+    ROW_ITEM_ICON_Y_OFFSET_UI, ROW_ITEM_TEXT_GAP_UI,
 };
 use war3::glue::screenmgr::GlueMgr;
-use war3::loader::installroot::{Sha256, hex_lower, open_install_root_default};
+use war3::loader::installroot::{hex_lower, open_install_root_default, Sha256};
 use war3::menuflow::lan::mapinfo_pane::sync_map_info_pane;
 use war3::menuflow::lan::subscreen::{LanSubScreens, MAP_INFO_PANE, MAP_LIST_BOX};
 use war3::menuflow::maplist::SkirmishMapListState;
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
 use war3::pe::PeImage;
 use war3::render::frameui::{
-    WidgetRenderOverlay, layout_px_rects_with_widgets, shadow_offset_e0234,
+    layout_px_rects_with_widgets, shadow_offset_e0234, WidgetRenderOverlay,
 };
 
 const CORPUS: &str = concat!(

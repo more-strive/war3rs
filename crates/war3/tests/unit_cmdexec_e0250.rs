@@ -8,9 +8,7 @@
 //! 已证面；装载后的步进核＝弹道／驱动体的运动步进，不是单位行走的还原口径。
 use war3::netcmd::{decode_payload, WireValue};
 use war3::world_order::UnitOrder;
-use war3::world_runtime::motion_chain::{
-    MotionChainCells, MotionChainRow, UnitCommandRuntime,
-};
+use war3::world_runtime::motion_chain::{MotionChainCells, MotionChainRow, UnitCommandRuntime};
 use war3::world_runtime::motion_exec::MotionCells;
 use war3::world_runtime::unit_orders::*;
 

@@ -443,8 +443,7 @@ impl LoadingScreenRt {
     /// 未逐支钉（E-0124/E-0165 消费面）——本入口为显式输入驱动，调用方按
     /// 装载会话拆除时机调用；与 case2 完成体（`FUN_6f2cdba0`）是两站，不并。
     pub fn slot55_completion_notify(&mut self, payload: u32) {
-        self.log
-            .push(LoadingEvent::GameStartNotified { payload });
+        self.log.push(LoadingEvent::GameStartNotified { payload });
     }
 
     /// case1：预算消费（FUN_6f2d58b0）。`now`=FUN_6f154da0() 同域显式输入；

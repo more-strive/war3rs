@@ -236,7 +236,10 @@ fn corpus_marker_histogram_matches_probe() {
         assert_eq!(get(&h, &Slot::SingleUnit(0x02)), s2, "{name} 单块单元 zlib");
         assert_eq!(get(&h, &Slot::Stored), st, "{name} 原样存储");
         assert_eq!(get(&h, &Slot::Empty), em, "{name} 空档");
-        assert_eq!(h.chained, 0, "{name} 首扇区链式多法须为零（全扇区见 E-0237）");
+        assert_eq!(
+            h.chained, 0,
+            "{name} 首扇区链式多法须为零（全扇区见 E-0237）"
+        );
         assert_eq!(h.no_name, 0, "{name} 加密块须全部有名字可算密钥");
         t2 += m2;
         t8 += m8;

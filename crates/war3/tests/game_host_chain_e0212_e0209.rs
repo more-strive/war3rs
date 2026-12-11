@@ -696,4 +696,3 @@ fn hud_present_dual_path_bit_identity_dota() {
 // 0，世界驱动只剩 `world_tick_frame` 单泵；Live 纪律（逐帧
 // `session_phase==WaitWorld`）、拒绝面与收尾释放由 `runtime_assembly_e0231`
 // 覆盖。计划：`.zcode/plans/refactor-arch-20261207.md` R4。）
-

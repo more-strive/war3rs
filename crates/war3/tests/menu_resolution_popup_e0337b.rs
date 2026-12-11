@@ -204,7 +204,9 @@ fn r1_r2_valid_table_click_opens_and_pick_confirms() {
     else {
         return;
     };
-    let res_fid = arena.find_child("ResolutionMenu").expect("ResolutionMenu 帧");
+    let res_fid = arena
+        .find_child("ResolutionMenu")
+        .expect("ResolutionMenu 帧");
     // 源模式行数＝items 数（D2 全表投影）；缺省偏好 (800,600,16) 无四元组命中
     // （表内该行 bpp=32）→选中 0（D3 无近似回退）。
     let (_, _, _, res_pm) = ow
@@ -216,16 +218,30 @@ fn r1_r2_valid_table_click_opens_and_pick_confirms() {
     assert_eq!(ow.popup_selected("ResolutionMenu"), Some(0));
 
     // 点击前矩形（与产品点击路径同一求值面）。
-    let ov0 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
-    let rects0 =
-        layout_px_rects_with_widgets_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), &ov0);
+    let ov0 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let rects0 = layout_px_rects_with_widgets_xy(
+        &arena,
+        &tree,
+        root,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        &ov0,
+    );
     let pr = rect_of(&rects0, res_fid).expect("ResolutionMenu 控件矩形（Video 页可见）");
     let (cx, cy) = center(pr);
 
     // R1：控件矩形中心按下＝slot3 标题按钮→OpenMenu。
     let effects = ow
         .handle_mouse_press_xy(
-            &mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), cx, cy, 100.0,
+            &mut arena,
+            &tree,
+            root,
+            host_rect(),
+            UiScale::uniform(UI_SCALE),
+            cx,
+            cy,
+            100.0,
         )
         .expect("控件内按下被 options_widgets 消费");
     assert!(
@@ -233,11 +249,16 @@ fn r1_r2_valid_table_click_opens_and_pick_confirms() {
         "展开按下＝VisualOnly，实得 {effects:?}"
     );
     let (_, _, _, pm) = ow.popups.get(&res_fid).expect("state").clone();
-    assert!(pm.open, "R1：open_menu 置 open（items={} 非空）", pm.items.len());
+    assert!(
+        pm.open,
+        "R1：open_menu 置 open（items={} 非空）",
+        pm.items.len()
+    );
     assert_eq!(ow.open_popup, Some(res_fid), "R1：open_popup 置位");
 
     // 展开叠层在位（refresh 同款叠层构建——R142 读数可达面）。
-    let ov1 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let ov1 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
     let opened = ov1.open_popup.expect("R1：展开叠层在位");
     assert_eq!(opened.popup_frame, res_fid);
     assert_eq!(opened.item_px.len(), 7, "逐项矩形=7 行");
@@ -246,7 +267,14 @@ fn r1_r2_valid_table_click_opens_and_pick_confirms() {
     let (ix, iy) = center(opened.item_px[1]);
     let effects = ow
         .handle_mouse_press_xy(
-            &mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), ix, iy, 101.0,
+            &mut arena,
+            &tree,
+            root,
+            host_rect(),
+            UiScale::uniform(UI_SCALE),
+            ix,
+            iy,
+            101.0,
         )
         .expect("菜单项按下被消费");
     assert_eq!(
@@ -261,7 +289,14 @@ fn r1_r2_valid_table_click_opens_and_pick_confirms() {
 
     // 确认开态下任意按下＝模态拦截（Some(空)）。
     let effects = ow.handle_mouse_press_xy(
-        &mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), ix, iy, 102.0,
+        &mut arena,
+        &tree,
+        root,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        ix,
+        iy,
+        102.0,
     );
     assert!(effects.is_some(), "确认弹窗开＝模态拦截");
 }
@@ -276,21 +311,51 @@ fn r2b_pick_same_item_is_visual_only() {
         return;
     };
     let res_fid = arena.find_child("ResolutionMenu").expect("帧");
-    let ov0 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
-    let rects0 =
-        layout_px_rects_with_widgets_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), &ov0);
+    let ov0 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let rects0 = layout_px_rects_with_widgets_xy(
+        &arena,
+        &tree,
+        root,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        &ov0,
+    );
     let pr = rect_of(&rects0, res_fid).expect("控件矩形");
     let (cx, cy) = center(pr);
     let _ = ow
-        .handle_mouse_press_xy(&mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), cx, cy, 100.0)
+        .handle_mouse_press_xy(
+            &mut arena,
+            &tree,
+            root,
+            host_rect(),
+            UiScale::uniform(UI_SCALE),
+            cx,
+            cy,
+            100.0,
+        )
         .expect("展开");
-    let ov1 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let ov1 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
     let opened = ov1.open_popup.expect("展开叠层");
     let (ix, iy) = center(opened.item_px[0]); // 选中项 0
     let effects = ow
-        .handle_mouse_press_xy(&mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), ix, iy, 101.0)
+        .handle_mouse_press_xy(
+            &mut arena,
+            &tree,
+            root,
+            host_rect(),
+            UiScale::uniform(UI_SCALE),
+            ix,
+            iy,
+            101.0,
+        )
         .expect("同选点项被消费");
-    assert_eq!(effects, vec![OptionsWidgetEffect::VisualOnly], "选中未变＝无事件");
+    assert_eq!(
+        effects,
+        vec![OptionsWidgetEffect::VisualOnly],
+        "选中未变＝无事件"
+    );
     assert!(!ow.confirm.open, "确认弹窗不开");
     assert_eq!(ow.open_popup, None, "菜单已收起");
 }
@@ -309,23 +374,53 @@ fn r3_confirm_cancel_rolls_back_selection() {
     else {
         return;
     };
-    assert_eq!(ow.popup_selected("ResolutionMenu"), Some(3), "D3 四元组命中行 3");
+    assert_eq!(
+        ow.popup_selected("ResolutionMenu"),
+        Some(3),
+        "D3 四元组命中行 3"
+    );
     assert_eq!(ow.committed_mode, 3);
 
     let res_fid = arena.find_child("ResolutionMenu").expect("帧");
-    let ov0 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
-    let rects0 =
-        layout_px_rects_with_widgets_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), &ov0);
+    let ov0 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let rects0 = layout_px_rects_with_widgets_xy(
+        &arena,
+        &tree,
+        root,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        &ov0,
+    );
     let pr = rect_of(&rects0, res_fid).expect("控件矩形");
     let (cx, cy) = center(pr);
     let _ = ow
-        .handle_mouse_press_xy(&mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), cx, cy, 100.0)
+        .handle_mouse_press_xy(
+            &mut arena,
+            &tree,
+            root,
+            host_rect(),
+            UiScale::uniform(UI_SCALE),
+            cx,
+            cy,
+            100.0,
+        )
         .expect("展开");
-    let ov1 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let ov1 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
     let opened = ov1.open_popup.expect("展开叠层");
     let (ix, iy) = center(opened.item_px[1]); // 表行 1 ≠ 选中 3
     let effects = ow
-        .handle_mouse_press_xy(&mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), ix, iy, 101.0)
+        .handle_mouse_press_xy(
+            &mut arena,
+            &tree,
+            root,
+            host_rect(),
+            UiScale::uniform(UI_SCALE),
+            ix,
+            iy,
+            101.0,
+        )
         .expect("选项");
     assert_eq!(
         effects,
@@ -359,13 +454,29 @@ fn r4_empty_table_and_hidden_panel_contract() {
     let res_fid = arena.find_child("ResolutionMenu").expect("帧");
     let (_, _, _, pm) = ow.popups.get(&res_fid).expect("state").clone();
     assert!(pm.items.is_empty(), "空表装填＝零项");
-    let ov0 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
-    let rects0 =
-        layout_px_rects_with_widgets_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), &ov0);
+    let ov0 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let rects0 = layout_px_rects_with_widgets_xy(
+        &arena,
+        &tree,
+        root,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        &ov0,
+    );
     let pr = rect_of(&rects0, res_fid).expect("控件矩形仍解出");
     let (cx, cy) = center(pr);
     let effects = ow
-        .handle_mouse_press_xy(&mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), cx, cy, 100.0)
+        .handle_mouse_press_xy(
+            &mut arena,
+            &tree,
+            root,
+            host_rect(),
+            UiScale::uniform(UI_SCALE),
+            cx,
+            cy,
+            100.0,
+        )
         .expect("空表下控件命中仍被消费");
     assert!(matches!(effects[..], [OptionsWidgetEffect::VisualOnly]));
     assert_eq!(ow.open_popup, None, "空表：open_menu 门拒＝不展开");
@@ -378,7 +489,14 @@ fn r4_empty_table_and_hidden_panel_contract() {
         return;
     };
     let got = ow2.handle_mouse_press_xy(
-        &mut arena2, &tree2, root2, host_rect(), UiScale::uniform(UI_SCALE), cx, cy, 100.0,
+        &mut arena2,
+        &tree2,
+        root2,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        cx,
+        cy,
+        100.0,
     );
     assert!(got.is_none(), "全隐面板＝无矩形＝None（落常规路由域）");
 }
@@ -393,15 +511,29 @@ fn r5_outside_control_rect_falls_through() {
         return;
     };
     let res_fid = arena.find_child("ResolutionMenu").expect("帧");
-    let ov0 = ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
-    let rects0 =
-        layout_px_rects_with_widgets_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), &ov0);
+    let ov0 =
+        ow.build_render_overlay_xy(&arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE));
+    let rects0 = layout_px_rects_with_widgets_xy(
+        &arena,
+        &tree,
+        root,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        &ov0,
+    );
     let pr = rect_of(&rects0, res_fid).expect("控件矩形");
     // 控件右沿外一点（语料蓝底半宽 0.256−0.1775 的一半 ≈ 39px 处）。
     let probe_x = pr[2] + 20.0;
     let cy = (pr[1] + pr[3]) / 2.0;
     let got = ow.handle_mouse_press_xy(
-        &mut arena, &tree, root, host_rect(), UiScale::uniform(UI_SCALE), probe_x, cy, 100.0,
+        &mut arena,
+        &tree,
+        root,
+        host_rect(),
+        UiScale::uniform(UI_SCALE),
+        probe_x,
+        cy,
+        100.0,
     );
     assert!(got.is_none(), "控件矩形外＝None（落常规路由域）");
 }

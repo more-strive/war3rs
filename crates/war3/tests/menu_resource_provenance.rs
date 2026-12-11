@@ -193,12 +193,7 @@ fn menu_resource_provenance_and_override_order() {
     // ④ 字体（E-0096① 恒回退档 FRIZQT__；TTF 表头 magic 0x00010000/CFF 两形）。
     let font = fetch(&mut chain, "Fonts\\FRIZQT__.TTF");
     assert!(font.bytes.len() > 0x100, "字体非空");
-    let magic = u32::from_be_bytes([
-        font.bytes[0],
-        font.bytes[1],
-        font.bytes[2],
-        font.bytes[3],
-    ]);
+    let magic = u32::from_be_bytes([font.bytes[0], font.bytes[1], font.bytes[2], font.bytes[3]]);
     assert!(
         magic == 0x0001_0000 || magic == 0x4f54_544f,
         "TTF/OTTO 表头（magic={magic:#010x}）"

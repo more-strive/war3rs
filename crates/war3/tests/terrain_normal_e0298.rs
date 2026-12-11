@@ -21,10 +21,9 @@ use std::path::{Path, PathBuf};
 use war3::mapload::parse_w3e_terrain;
 use war3::render::terrain_normal::{
     corner_normal, full_z_at, loadtail_normal_pass, pack_origin, quantize_corner_axis,
-    CornerRecordLoad,
-    CONST_LAYER_ADDENDUM, CONST_QUANT_BIAS, CONST_QUANT_SCALE, CONST_STEP_128, CONST_XY_OFFSET,
-    CONST_Z_OFFSET, FN_CORNER_NORMAL, FN_FULLZ_THUNK, FN_HEIGHT_READ, FN_LOADTAIL_PASS,
-    FN_NEIGHBORHOOD,
+    CornerRecordLoad, CONST_LAYER_ADDENDUM, CONST_QUANT_BIAS, CONST_QUANT_SCALE, CONST_STEP_128,
+    CONST_XY_OFFSET, CONST_Z_OFFSET, FN_CORNER_NORMAL, FN_FULLZ_THUNK, FN_HEIGHT_READ,
+    FN_LOADTAIL_PASS, FN_NEIGHBORHOOD,
 };
 
 const CORPUS: &str = concat!(
@@ -149,7 +148,10 @@ fn decode_z_bit_arithmetic_anchor() {
     let mut rec = mk(0x2000);
     rec.byte10 = 0x21;
     let grid = [rec];
-    assert_eq!(full_z_at(&grid, 1, 0, 15), 0.0 + 1.0 * 128.0 + CONST_LAYER_ADDENDUM);
+    assert_eq!(
+        full_z_at(&grid, 1, 0, 15),
+        0.0 + 1.0 * 128.0 + CONST_LAYER_ADDENDUM
+    );
     rec.byte9 = b'H';
     assert_eq!(full_z_at(&[rec], 1, 0, 15), 128.0 + CONST_LAYER_ADDENDUM);
     rec.byte9 = b'R';

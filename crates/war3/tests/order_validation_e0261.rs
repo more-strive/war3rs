@@ -13,11 +13,11 @@
 
 use war3::world_runtime::formation_band::{
     group_member_order, Finalizer, GroupOrderContext, MemberOrderFields, MemberOrderOutcome,
-    PlacementOracle, PlacementQuery, TargetSource, UnitRef, ORDER_PATROL,
-    ORDER_SMART, PLACEMENT_RADIUS,
+    PlacementOracle, PlacementQuery, TargetSource, UnitRef, ORDER_PATROL, ORDER_SMART,
+    PLACEMENT_RADIUS,
 };
 use war3::world_runtime::order_validation::{
-    waypoint_truncate, WaypointChainComponent, WalkabilityProbe, DAT_QUERY_MODE_GLOBAL,
+    waypoint_truncate, WalkabilityProbe, WaypointChainComponent, DAT_QUERY_MODE_GLOBAL,
     DAT_STEP_LENGTH, FUN_LINE_SCAN, FUN_RING_FALLBACK, FUN_WAYPOINT_CHAIN_VALIDATE,
     FUN_WAYPOINT_TRUNCATE,
 };
@@ -83,7 +83,16 @@ fn formation_spread_pinned_targets_same_order_point() {
     // 员 1：q1 命中（自身现位对组长矩形无冲突）→保留原目标。
     let mut o1 = ScriptedOracle::script(&[true]);
     let m1 = member(101, [100.0, 100.0]);
-    let r1 = group_member_order(&m1, ORDER_PATROL, Some(9), Some(9), target.0, target.1, &ctx, &mut o1);
+    let r1 = group_member_order(
+        &m1,
+        ORDER_PATROL,
+        Some(9),
+        Some(9),
+        target.0,
+        target.1,
+        &ctx,
+        &mut o1,
+    );
     match r1 {
         MemberOrderOutcome::Dispatched {
             target,
@@ -106,7 +115,16 @@ fn formation_spread_pinned_targets_same_order_point() {
     // 员 2：q1 败→q2 命中→组长现位（this+0x58/60 直读形）。
     let mut o2 = ScriptedOracle::script(&[false, true]);
     let m2 = member(102, [110.0, 110.0]);
-    let r2 = group_member_order(&m2, ORDER_PATROL, Some(9), Some(9), target.0, target.1, &ctx, &mut o2);
+    let r2 = group_member_order(
+        &m2,
+        ORDER_PATROL,
+        Some(9),
+        Some(9),
+        target.0,
+        target.1,
+        &ctx,
+        &mut o2,
+    );
     match r2 {
         MemberOrderOutcome::Dispatched { target, source, .. } => {
             assert_eq!(target, [10.0, 20.0], "员2=组长现位");
@@ -118,7 +136,16 @@ fn formation_spread_pinned_targets_same_order_point() {
     // 员 3：q1/q2/q3 败→q4 焦点命中→焦点现位。
     let mut o3 = ScriptedOracle::script(&[false, false, false, true]);
     let m3 = member(103, [120.0, 120.0]);
-    let r3 = group_member_order(&m3, ORDER_PATROL, Some(9), Some(9), target.0, target.1, &ctx, &mut o3);
+    let r3 = group_member_order(
+        &m3,
+        ORDER_PATROL,
+        Some(9),
+        Some(9),
+        target.0,
+        target.1,
+        &ctx,
+        &mut o3,
+    );
     match r3 {
         MemberOrderOutcome::Dispatched { target, source, .. } => {
             assert_eq!(target, [700.0, 800.0], "员3=焦点现位");
@@ -130,7 +157,16 @@ fn formation_spread_pinned_targets_same_order_point() {
     // 员 4：四连全零+无席位→manager provider 读形。
     let mut o4 = ScriptedOracle::script(&[false, false, false, false]);
     let m4 = member(104, [130.0, 130.0]);
-    let r4 = group_member_order(&m4, ORDER_PATROL, Some(9), Some(9), target.0, target.1, &ctx, &mut o4);
+    let r4 = group_member_order(
+        &m4,
+        ORDER_PATROL,
+        Some(9),
+        Some(9),
+        target.0,
+        target.1,
+        &ctx,
+        &mut o4,
+    );
     match r4 {
         MemberOrderOutcome::Dispatched { target, source, .. } => {
             assert_eq!(target, [77.0, 88.0], "员4=provider 读形");
@@ -149,12 +185,7 @@ fn formation_spread_pinned_targets_same_order_point() {
         .collect::<Vec<_>>();
     assert_eq!(
         targets,
-        vec![
-            [300.0, 400.0],
-            [10.0, 20.0],
-            [700.0, 800.0],
-            [77.0, 88.0]
-        ]
+        vec![[300.0, 400.0], [10.0, 20.0], [700.0, 800.0], [77.0, 88.0]]
     );
 }
 
@@ -178,7 +209,10 @@ fn smart_member_is_unit_targeted_without_placement() {
         }
         _ => panic!("smart 支应终段派发"),
     }
-    assert!(o.queries.is_empty(), "smart 支零布点查询（门=0xd0012/0xd0014）");
+    assert!(
+        o.queries.is_empty(),
+        "smart 支零布点查询（门=0xd0012/0xd0014）"
+    );
 }
 
 /// ④下单航点截断行为：链 [wp0..wp2]、起点 (0,64)、(3,0) 阻挡格→验证降序
@@ -191,7 +225,10 @@ fn order_waypoint_truncation_behavior() {
     grid.cells[(0 * 6 + 3) as usize] = 0x0200_0000 | 0x00ff_ffff;
     let mut probe = WalkabilityProbe::new(&grid, 0x02);
     let to_cell = |x: f32, y: f32| {
-        Some((((x) * (1.0 / 128.0) + 0.5).round() as i64, ((y) * (1.0 / 128.0) + 0.5).round() as i64))
+        Some((
+            ((x) * (1.0 / 128.0) + 0.5).round() as i64,
+            ((y) * (1.0 / 128.0) + 0.5).round() as i64,
+        ))
     };
     let mut comp = WaypointChainComponent::new(
         vec![[128.0, 64.0], [256.0, 64.0], [512.0, 64.0]],
@@ -199,7 +236,15 @@ fn order_waypoint_truncation_behavior() {
         2.0,
     );
     assert_eq!(comp.segment_count, 3, "段数=数组长度（构造契约）");
-    let out = waypoint_truncate(&mut comp, &[0.0, 64.0], 512.0, 64.0, 1, &mut probe, &to_cell);
+    let out = waypoint_truncate(
+        &mut comp,
+        &[0.0, 64.0],
+        512.0,
+        64.0,
+        1,
+        &mut probe,
+        &to_cell,
+    );
     // 截断行为三钉：写回段号+输出航点+原目标被截断值取代。
     assert_eq!(comp.segment_count, 2, "截断写回 [comp+0x74]");
     assert_eq!(out, Some([512.0, 64.0]), "输出=航点[段号]（无 −8 偏移）");
@@ -211,8 +256,15 @@ fn order_waypoint_truncation_behavior() {
         [0.0, 0.0],
         2.0,
     );
-    let out_open =
-        waypoint_truncate(&mut comp_open, &[0.0, 64.0], 512.0, 64.0, 1, &mut probe_open, &to_cell);
+    let out_open = waypoint_truncate(
+        &mut comp_open,
+        &[0.0, 64.0],
+        512.0,
+        64.0,
+        1,
+        &mut probe_open,
+        &to_cell,
+    );
     assert_eq!(comp_open.segment_count, 0);
     assert_eq!(out_open, Some([128.0, 64.0]));
 }

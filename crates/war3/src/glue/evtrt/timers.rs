@@ -136,12 +136,6 @@ impl EventRuntime {
             return false;
         }
         let now = self.timer_clock_secs;
-        self.arm_case_timer(
-            4,
-            cases::SP_EXIT_CASE,
-            cases::SP_ARM_016_HANDLER,
-            dur,
-            now,
-        )
+        self.arm_case_timer(4, cases::SP_EXIT_CASE, cases::SP_ARM_016_HANDLER, dur, now)
     }
 }

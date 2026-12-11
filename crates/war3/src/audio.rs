@@ -294,7 +294,9 @@ pub mod strings {
 /// aborting"）；bit8 置=点击全零参直配；bit9 置=屏乐门开（且需独立锁存
 /// [`category::MUSIC_LATCH`]）。本模块只作旧名别名，掩码与初值单源在 [`category`]。
 pub mod master {
-    pub use super::category::{CLICK_DIRECT, MUSIC as SCREEN_MUSIC, SFX as SFX_ENABLED, WORD_INITIAL};
+    pub use super::category::{
+        CLICK_DIRECT, MUSIC as SCREEN_MUSIC, SFX as SFX_ENABLED, WORD_INITIAL,
+    };
 }
 
 /// 点击音标签权威表（2026-12-03 E-0279 增补 Q2；`FUN_6f33bc20` 直接 E8 调用

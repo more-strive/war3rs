@@ -30,7 +30,10 @@ fn extract_bg() -> Option<MdlxModel> {
     let crypt = CryptTable::new();
     let mut arch = Archive::open(&path).ok()?;
     let data = arch
-        .read_file(&crypt, b"UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx")
+        .read_file(
+            &crypt,
+            b"UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx",
+        )
         .ok()?;
     war3::model::parse(&data).ok()
 }
@@ -62,8 +65,11 @@ fn bg_cpu_coverage_audit() {
                 .geoset_of_vertex
                 .get(i)
                 .and_then(|&s| palette.get(s))
-                .and_then(|band| vmap.group_of_vertex.get(i).and_then(|&g| band.get(g as usize)))
-            {
+                .and_then(|band| {
+                    vmap.group_of_vertex
+                        .get(i)
+                        .and_then(|&g| band.get(g as usize))
+                }) {
                 Some(e) => war3::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
                 None => [v[0], v[1], v[2]],
             }
@@ -79,10 +85,7 @@ fn bg_cpu_coverage_audit() {
         let t = phase as f32 * period / 8.0;
         let (cam, _face) = SceneCamera::animated_from(cam_node, t);
         let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
-        println!(
-            "PHASE {phase} t={t:.0}ms eye={:?} at={:?}",
-            cam.eye, cam.at
-        );
+        println!("PHASE {phase} t={t:.0}ms eye={:?} at={:?}", cam.eye, cam.at);
         let _ = mvp;
     }
     let (cam, _face) = SceneCamera::animated_from(cam_node, 0.0);
@@ -129,14 +132,12 @@ fn bg_cpu_coverage_audit() {
                 ]
             });
             // 包围盒+边函数填充（步进 4px）。
-            let x0 = (scr.iter().map(|s| s[0]).fold(f32::MAX, f32::min).floor() as usize)
-                .min(W - 1);
-            let x1 = (scr.iter().map(|s| s[0]).fold(f32::MIN, f32::max).ceil() as usize)
-                .min(W - 1);
-            let y0 = (scr.iter().map(|s| s[1]).fold(f32::MAX, f32::min).floor() as usize)
-                .min(H - 1);
-            let y1 = (scr.iter().map(|s| s[1]).fold(f32::MIN, f32::max).ceil() as usize)
-                .min(H - 1);
+            let x0 =
+                (scr.iter().map(|s| s[0]).fold(f32::MAX, f32::min).floor() as usize).min(W - 1);
+            let x1 = (scr.iter().map(|s| s[0]).fold(f32::MIN, f32::max).ceil() as usize).min(W - 1);
+            let y0 =
+                (scr.iter().map(|s| s[1]).fold(f32::MAX, f32::min).floor() as usize).min(H - 1);
+            let y1 = (scr.iter().map(|s| s[1]).fold(f32::MIN, f32::max).ceil() as usize).min(H - 1);
             let area = (scr[1][0] - scr[0][0]) * (scr[2][1] - scr[0][1])
                 - (scr[2][0] - scr[0][0]) * (scr[1][1] - scr[0][1]);
             if area.abs() < 1e-9 {
@@ -200,12 +201,12 @@ fn bg_cpu_coverage_audit() {
         }
         println!("  y{}: {}", gy * 100, row.join(" "));
     }
-    let total_hit: usize = covered.chunks(8).map(|c| c.iter().filter(|&&b| b).count()).sum();
+    let total_hit: usize = covered
+        .chunks(8)
+        .map(|c| c.iter().filter(|&&b| b).count())
+        .sum();
     let total: usize = (W / 8) * (H / 8);
-    println!(
-        "COVERAGE overall={}% (8px 步进)",
-        total_hit * 100 / total
-    );
+    println!("COVERAGE overall={}% (8px 步进)", total_hit * 100 / total);
 
     // 机械锚：模型可解析+相机在档+前向三角非零（回归最小门）。
     assert!(front_tris > 0, "前向三角非零（相机域可解析）");
@@ -213,7 +214,9 @@ fn bg_cpu_coverage_audit() {
 
 #[test]
 fn bg_camera_track_dump() {
-    let Some(model) = extract_bg() else { return; };
+    let Some(model) = extract_bg() else {
+        return;
+    };
     let c = model.cameras.first().expect("CAMS");
     for (name, k) in [
         ("KCTR", &c.translation),
@@ -230,11 +233,17 @@ fn bg_camera_track_dump() {
                     t.global_seq_id
                 );
                 for f in t.frames.iter() {
-                    println!("  t={} values={:?} tangents={:?}", f.time, f.values, f.tangents);
+                    println!(
+                        "  t={} values={:?} tangents={:?}",
+                        f.time, f.values, f.tangents
+                    );
                 }
 
                 for probe in [0f32, 8000.0, 16666.0, 25000.0, 33332.0] {
-                    println!("  sample({probe}) = {:?}", war3::render::anima::sample_track(t, probe));
+                    println!(
+                        "  sample({probe}) = {:?}",
+                        war3::render::anima::sample_track(t, probe)
+                    );
                 }
             }
             None => println!("{name}: None"),
@@ -244,10 +253,16 @@ fn bg_camera_track_dump() {
 
 #[test]
 fn bg_part_screen_bbox() {
-    let Some(model) = extract_bg() else { return; };
+    let Some(model) = extract_bg() else {
+        return;
+    };
     let mesh = ModelMesh::build(&model);
     let skeleton = war3::render::anima::Skeleton::build(&model);
-    let nz = skeleton.pivots().iter().filter(|p| p.iter().any(|&c| c != 0.0)).count();
+    let nz = skeleton
+        .pivots()
+        .iter()
+        .filter(|p| p.iter().any(|&c| c != 0.0))
+        .count();
     println!("PIVOTS nonzero={nz}/{}", skeleton.node_count());
     let vmap = war3::render::anima::resolve_vertex_nodes(&model, &skeleton).expect("vmap");
     let period = skeleton.period_ms.max(1) as f32;
@@ -261,14 +276,19 @@ fn bg_part_screen_bbox() {
         .vertices
         .iter()
         .enumerate()
-        .map(|(i, v)| match vmap
-            .geoset_of_vertex
-            .get(i)
-            .and_then(|&s| palette.get(s))
-            .and_then(|band| vmap.group_of_vertex.get(i).and_then(|&g| band.get(g as usize)))
-        {
-            Some(e) => war3::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
-            None => [v[0], v[1], v[2]],
+        .map(|(i, v)| {
+            match vmap
+                .geoset_of_vertex
+                .get(i)
+                .and_then(|&s| palette.get(s))
+                .and_then(|band| {
+                    vmap.group_of_vertex
+                        .get(i)
+                        .and_then(|&g| band.get(g as usize))
+                }) {
+                Some(e) => war3::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
+                None => [v[0], v[1], v[2]],
+            }
         })
         .collect();
     let cam_node = model.cameras.first().unwrap();
@@ -291,9 +311,12 @@ fn bg_part_screen_bbox() {
                 vis += 1;
                 let sx = (q[0] / q[2] * 0.5 + 0.5) * 800.0;
                 let sy = (1.0 - (q[1] / q[2] * 0.5 + 0.5)) * 600.0;
-                x0 = x0.min(sx); x1 = x1.max(sx);
-                y0 = y0.min(sy); y1 = y1.max(sy);
-                zmin = zmin.min(q[2]); zmax = zmax.max(q[2]);
+                x0 = x0.min(sx);
+                x1 = x1.max(sx);
+                y0 = y0.min(sy);
+                y1 = y1.max(sy);
+                zmin = zmin.min(q[2]);
+                zmax = zmax.max(q[2]);
             }
         }
         let tex = part

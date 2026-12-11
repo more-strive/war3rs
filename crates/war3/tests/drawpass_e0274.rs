@@ -153,7 +153,10 @@ fn menu8_segment_and_draw_counts() {
         );
         for (gi, segs) in table.segments.iter().enumerate() {
             assert_eq!(segs.len(), 1, "{inner} geoset{gi} multi-segment=0");
-            assert_eq!(segs[0].mode, 3, "{inner} geoset{gi} PTYP=4→mode3（E-0285e 映射）");
+            assert_eq!(
+                segs[0].mode, 3,
+                "{inner} geoset{gi} PTYP=4→mode3（E-0285e 映射）"
+            );
             assert_eq!(
                 device_primitive(segs[0].mode),
                 4,

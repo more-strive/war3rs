@@ -388,8 +388,16 @@ fn real_template_face_and_no_emission() {
         .expect("真档模板节点在树");
     let face = BackdropFace::of(node);
     assert!(face.tile, "BackdropTileBackground 旗标");
-    assert_eq!(face.corner_size, Some(0.016), "E-0223 勘误：边框角尺 +0x1b8");
-    assert_eq!(face.background_size, Some(0.032), "E-0223 勘误：背景平铺尺 +0x1bc");
+    assert_eq!(
+        face.corner_size,
+        Some(0.016),
+        "E-0223 勘误：边框角尺 +0x1b8"
+    );
+    assert_eq!(
+        face.background_size,
+        Some(0.032),
+        "E-0223 勘误：背景平铺尺 +0x1bc"
+    );
     assert_eq!(face.background_insets, Some([0.004; 4]));
     assert_eq!(
         face.edge_file.as_deref(),
@@ -646,14 +654,14 @@ fn warp_button_backdrop_continuous_no_vertical_slicing() {
         return;
     };
     let instance = war3::render::headless_instance();
-    let Ok(adapter) = war3::render::pollster::block_on(instance.request_adapter(
-        &wgpu::RequestAdapterOptions {
+    let Ok(adapter) =
+        war3::render::pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::None,
             force_fallback_adapter: true,
             compatible_surface: None,
             apply_limit_buckets: false,
-        },
-    )) else {
+        }))
+    else {
         println!("skip-with-reason：无 WARP 适配体");
         return;
     };

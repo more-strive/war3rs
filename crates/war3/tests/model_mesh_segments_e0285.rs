@@ -161,10 +161,7 @@ fn menu8_mesh_index_counts_no_strip_expansion() {
             mesh.indices.len(),
             "{inner} 部件区间覆盖=索引总数"
         );
-        assert_eq!(
-            mesh.line_prim_segments, 0,
-            "{inner} 三角形族语料零线族段"
-        );
+        assert_eq!(mesh.line_prim_segments, 0, "{inner} 三角形族语料零线族段");
         // E-0303 事实㊲㊹（2026-11-28 M2 刀②连带二）：UV 集号读层 +0x28——旧锚「MainMenu3d
         // 1 处越界」是把该模型层 27 的纹理动画号（层 +0x24＝1）当成了 UV 集号；8 模型全 0。
         assert_eq!(
@@ -293,8 +290,11 @@ fn mesh_uv_with(layer: MaterialLayer, uv_sets: usize) -> ModelMesh {
     gs.primitive_types = vec![4];
     gs.primitive_counts = vec![3];
     for s in 0..uv_sets {
-        gs.uv_sets
-            .push(vec![[s as f32, 0.0], [s as f32 + 1.0, 0.0], [s as f32, 0.0]]);
+        gs.uv_sets.push(vec![
+            [s as f32, 0.0],
+            [s as f32 + 1.0, 0.0],
+            [s as f32, 0.0],
+        ]);
     }
     m.geosets.push(gs);
     m.materials.push(Material {
@@ -348,7 +348,11 @@ fn logo_model_structure_anchor() {
         "LOGO-BOUNDS min={mn:?} max={mx:?} tex_paths={:?} uv0={:?} seqs={:?}",
         mesh.texture_paths,
         mesh.vertices.first().map(|v| [v[3], v[4]]),
-        model.sequences.iter().map(|s| s.name.clone()).collect::<Vec<_>>()
+        model
+            .sequences
+            .iter()
+            .map(|s| s.name.clone())
+            .collect::<Vec<_>>()
     );
     assert_eq!(mesh.vertices.len(), 4, "Logo=4 顶点平面 quad");
     let gs = &model.geosets[0];
@@ -376,8 +380,7 @@ fn menu8_filter_mode_stripped_domain() {
         };
         ran += 1;
         let mesh = ModelMesh::build(&model);
-        let stripped: Vec<u32> =
-            mesh.parts.iter().map(|p| p.filter_mode & !1).collect();
+        let stripped: Vec<u32> = mesh.parts.iter().map(|p| p.filter_mode & !1).collect();
         assert!(
             stripped.iter().all(|&m| m <= 5),
             "{inner} 剥位域 ⊆ 设备六档 {{0..5}}"
@@ -512,7 +515,10 @@ fn corner_model_coord_domain() {
             "CORNER-BOUNDS {inner} min={mn:?} max={mx:?} cams={}",
             model.cameras.len()
         );
-        assert!(model.cameras.is_empty(), "{inner} 零相机（identity view 前提）");
+        assert!(
+            model.cameras.is_empty(),
+            "{inner} 零相机（identity view 前提）"
+        );
         // 正交域锚：x/y∈[0,1] 归一化屏幕域+z∈[497.9,498.6]⊂band 正交
         // z∈[0,500]（E-0216④ 层遍历 (rect,0,500)——模型 authored 在该域）。
         assert!(

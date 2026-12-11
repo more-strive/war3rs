@@ -825,7 +825,10 @@ fn ending_result_variant_button_layer() {
         Some(Variant::ContinueAndRestart),
         "变体态不随相位复位"
     );
-    assert_eq!(back_stats.quads, CINE_EXPECTED_QUADS, "隐藏 ⇒ 回 ctor 四帧基线");
+    assert_eq!(
+        back_stats.quads, CINE_EXPECTED_QUADS,
+        "隐藏 ⇒ 回 ctor 四帧基线"
+    );
     assert_eq!(back_list.quads.len(), CINE_EXPECTED_QUADS);
 
     println!(

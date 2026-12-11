@@ -60,12 +60,18 @@ fn game_dll() -> Option<Vec<u8>> {
         return None;
     }
     let data = std::fs::read(&p).expect("读取 Game.dll");
-    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希与登记不符");
+    assert_eq!(
+        hex(&sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
     Some(data)
 }
 
 fn va_bytes(pe: &PeImage, va: u32, len: usize) -> Vec<u8> {
-    let rva = pe.va_to_rva(va).unwrap_or_else(|| panic!("VA {va:#x} 不在映像"));
+    let rva = pe
+        .va_to_rva(va)
+        .unwrap_or_else(|| panic!("VA {va:#x} 不在映像"));
     pe.read(rva, len)
         .unwrap_or_else(|| panic!("VA {va:#x} 读 {len} 字节失败"))
         .to_vec()
@@ -117,15 +123,31 @@ fn byte_anchors_slot55_hide_and_slot3_show_hide() {
         "槽55 RealmSelect 隐藏站（0x6f2be601..0x6f2be627）"
     );
     assert_eq!(realm_va::SLOT55_HIDE_SITE, 0x6f2b_e601);
-    assert_eq!(realm_va::SLOT55_HIDE_SITE + 0x0d, 0x6f2b_e60e, "MOV ECX,[EBX+0x220]");
-    assert_eq!(realm_va::SLOT55_HIDE_SITE + 0x13, 0x6f2b_e614, "CALL FUN_6f09ca50");
-    assert_eq!(realm_va::SLOT55_HIDE_SITE + 0x20, 0x6f2b_e621, "CALL [EAX+0xd0]");
+    assert_eq!(
+        realm_va::SLOT55_HIDE_SITE + 0x0d,
+        0x6f2b_e60e,
+        "MOV ECX,[EBX+0x220]"
+    );
+    assert_eq!(
+        realm_va::SLOT55_HIDE_SITE + 0x13,
+        0x6f2b_e614,
+        "CALL FUN_6f09ca50"
+    );
+    assert_eq!(
+        realm_va::SLOT55_HIDE_SITE + 0x20,
+        0x6f2b_e621,
+        "CALL [EAX+0xd0]"
+    );
     // 同构对照：ControlLayer（+0x21c）。
     let layer = unhex(
         "6a 00 6a 00 8b 41 10 83 c8 02 09 41 0c 8b 8b 1c 02 00 00 e8 b2 e5 dd ff \
          8b 8b 1c 02 00 00 8b 01 ff 90 d0 00 00 00",
     );
-    assert_eq!(va_bytes(&pe, 0x6f2b_e486, layer.len()), layer, "槽55 ControlLayer 隐藏站");
+    assert_eq!(
+        va_bytes(&pe, 0x6f2b_e486, layer.len()),
+        layer,
+        "槽55 ControlLayer 隐藏站"
+    );
 
     // 跳转表：case → case 体首址。
     for (case, site) in [
@@ -148,7 +170,11 @@ fn byte_anchors_slot55_hide_and_slot3_show_hide() {
         "8d 8f b0 04 00 00 e8 ac 3f ff ff 6a 00 6a 00 c7 00 01 00 00 00 \
          8b 8f 20 02 00 00 e8 97 a5 dc ff 8b 8f 20 02 00 00 8b 01 ff 90 d4 00 00 00",
     );
-    assert_eq!(va_bytes(&pe, realm_va::CASE_SHOW_SITE, show.len()), show, "case 0xe 体");
+    assert_eq!(
+        va_bytes(&pe, realm_va::CASE_SHOW_SITE, show.len()),
+        show,
+        "case 0xe 体"
+    );
     assert_eq!(
         &show[show.len() - 6..],
         &[0xff, 0x90, 0xd4, 0x00, 0x00, 0x00],
@@ -161,7 +187,11 @@ fn byte_anchors_slot55_hide_and_slot3_show_hide() {
         "8b 87 b4 04 00 00 8d 8f b0 04 00 00 48 50 e8 c9 35 01 00 \
          8b 8f 20 02 00 00 8b 01 ff 90 d0 00 00 00 83 bf ac 04 00 00 00 0f 85 3e ff ff",
     );
-    assert_eq!(va_bytes(&pe, realm_va::CASE_HIDE_SITE, hide.len()), hide, "case 0xf 体");
+    assert_eq!(
+        va_bytes(&pe, realm_va::CASE_HIDE_SITE, hide.len()),
+        hide,
+        "case 0xf 体"
+    );
     assert_eq!(realm_va::HIDE_CALL_SITE, realm_va::CASE_HIDE_SITE + 0x1b);
     // 对照：case 0x17／0x18＝ControlLayer 隐／显。
     assert_eq!(
@@ -187,8 +217,14 @@ fn byte_anchors_slot55_hide_and_slot3_show_hide() {
 fn model_tables_and_polarity_single_source() {
     assert_eq!(realmselect::visibility_for_case(CASE_SHOW), Some(true));
     assert_eq!(realmselect::visibility_for_case(CASE_HIDE), Some(false));
-    for other in [0x00u32, 0x02, 0x10, 0x12, 0x13, 0x17, 0x18, 0x1a, 0x21, 0xff] {
-        assert_eq!(realmselect::visibility_for_case(other), None, "case {other:#x} 不触");
+    for other in [
+        0x00u32, 0x02, 0x10, 0x12, 0x13, 0x17, 0x18, 0x1a, 0x21, 0xff,
+    ] {
+        assert_eq!(
+            realmselect::visibility_for_case(other),
+            None,
+            "case {other:#x} 不触"
+        );
     }
     // 极性：case 0xe 站调槽53（显示）、槽55/case 0xf 站调槽52（隐藏）。
     assert_eq!(frame_vt::SHOW, 0xd4);
@@ -296,7 +332,12 @@ fn has<T: PartialEq>(v: &[T], x: &T) -> bool {
 }
 
 /// quad 身份（几何＋颜色＋纹理名；下标随纹理表增删前移故按名比）。
-fn same_quad(a: &war3::render::DrawQuad, ta: &[String], b: &war3::render::DrawQuad, tb: &[String]) -> bool {
+fn same_quad(
+    a: &war3::render::DrawQuad,
+    ta: &[String],
+    b: &war3::render::DrawQuad,
+    tb: &[String],
+) -> bool {
     a.dst == b.dst
         && a.uv == b.uv
         && a.color == b.color
@@ -319,11 +360,15 @@ fn quads_inside(list: &war3::render::DrawList, r: [f32; 4]) -> Vec<usize> {
 
 /// `big` 去掉 `small` 后余下的 quad（按同序匹配：small 必为 big 的子序列，
 /// 否则返回空——断言面据此判「恰去掉子树」）。
-fn removed_quads(big: &war3::render::DrawList, small: &war3::render::DrawList) -> Vec<war3::render::DrawQuad> {
+fn removed_quads(
+    big: &war3::render::DrawList,
+    small: &war3::render::DrawList,
+) -> Vec<war3::render::DrawQuad> {
     let mut removed = Vec::new();
     let mut si = 0usize;
     for q in &big.quads {
-        if si < small.quads.len() && same_quad(q, &big.textures, &small.quads[si], &small.textures) {
+        if si < small.quads.len() && same_quad(q, &big.textures, &small.quads[si], &small.textures)
+        {
             si += 1;
         } else {
             removed.push(q.clone());
@@ -352,12 +397,21 @@ fn real_corpus_slot55_hide_prunes_subtree_and_cases_toggle() {
         .find_child(REALM_SELECT_FRAME)
         .expect("MainMenu.fdf 实名 RealmSelect");
     let sub = subtree(arena, realm);
-    assert!(sub.len() >= 3, "RealmSelect 子树至少含列表容器与两钮：{}", sub.len());
-    let ok_button = arena.find_child("RealmSelectOKButton").expect("RealmSelectOKButton");
+    assert!(
+        sub.len() >= 3,
+        "RealmSelect 子树至少含列表容器与两钮：{}",
+        sub.len()
+    );
+    let ok_button = arena
+        .find_child("RealmSelectOKButton")
+        .expect("RealmSelectOKButton");
     let cancel_button = arena
         .find_child("RealmSelectCancelButton")
         .expect("RealmSelectCancelButton");
-    assert!(sub.contains(&ok_button) && sub.contains(&cancel_button), "两钮在 RealmSelect 子树内");
+    assert!(
+        sub.contains(&ok_button) && sub.contains(&cancel_button),
+        "两钮在 RealmSelect 子树内"
+    );
     assert_eq!(
         realmselect::subtree_size(arena),
         Ok(sub.len()),
@@ -391,7 +445,11 @@ fn real_corpus_slot55_hide_prunes_subtree_and_cases_toggle() {
 
     // 槽55 初始化隐藏。
     assert_eq!(realmselect::apply_slot55_init(&mut rt.mgr.arena), Ok(true));
-    assert_eq!(realmselect::apply_slot55_init(&mut rt.mgr.arena), Ok(false), "幂等");
+    assert_eq!(
+        realmselect::apply_slot55_init(&mut rt.mgr.arena),
+        Ok(false),
+        "幂等"
+    );
     assert_eq!(realmselect::is_hidden(&rt.mgr.arena), Ok(true));
     // 只置自身：后代低位不动。
     assert_eq!(rt.mgr.arena.body(realm).flags_c & LOW_BITS, LOW_BITS);
@@ -432,7 +490,10 @@ fn real_corpus_slot55_hide_prunes_subtree_and_cases_toggle() {
         assert!(
             sub.iter()
                 .any(|id| rects_vis.iter().any(|(rid, r)| rid == id
-                    && r[0] <= cx && cx <= r[2] && r[1] <= cy && cy <= r[3])),
+                    && r[0] <= cx
+                    && cx <= r[2]
+                    && r[1] <= cy
+                    && cy <= r[3])),
             "被去掉的 quad {q:?} 中心落在 RealmSelect 子树某帧矩形内"
         );
     }
@@ -463,9 +524,17 @@ fn real_corpus_slot55_hide_prunes_subtree_and_cases_toggle() {
             arg: 0x1a,
         }
     ));
-    assert_eq!(rects(&rt.mgr.arena, &tree, root), rects_vis, "显示后布局矩形表复原");
+    assert_eq!(
+        rects(&rt.mgr.arena, &tree, root),
+        rects_vis,
+        "显示后布局矩形表复原"
+    );
     rt.dispatch_case(2, 0x10, 0);
-    assert_eq!(realmselect::is_hidden(&rt.mgr.arena), Ok(false), "case 0x10 不触 RealmSelect");
+    assert_eq!(
+        realmselect::is_hidden(&rt.mgr.arena),
+        Ok(false),
+        "case 0x10 不触 RealmSelect"
+    );
     rt.dispatch_case(2, CASE_HIDE, 0);
     assert_eq!(realmselect::is_hidden(&rt.mgr.arena), Ok(true));
     assert!(has(
@@ -477,7 +546,11 @@ fn real_corpus_slot55_hide_prunes_subtree_and_cases_toggle() {
             site_va: realm_va::HIDE_CALL_SITE,
         }
     ));
-    assert_eq!(rects(&rt.mgr.arena, &tree, root), kept, "再隐藏后布局矩形表同前");
+    assert_eq!(
+        rects(&rt.mgr.arena, &tree, root),
+        kept,
+        "再隐藏后布局矩形表同前"
+    );
 }
 
 /// 帧缺席＝结构化拒绝（不静默不崩）：无屏运行时上初始化与 case 分发均不
@@ -489,8 +562,14 @@ fn missing_frame_is_structured_error() {
         realmselect::apply_slot55_init(&mut arena),
         Err(RealmSelectError::FrameMissing)
     );
-    assert_eq!(realmselect::is_hidden(&arena), Err(RealmSelectError::FrameMissing));
-    assert_eq!(realmselect::apply_case(&mut arena, CASE_SHOW), Err(RealmSelectError::FrameMissing));
+    assert_eq!(
+        realmselect::is_hidden(&arena),
+        Err(RealmSelectError::FrameMissing)
+    );
+    assert_eq!(
+        realmselect::apply_case(&mut arena, CASE_SHOW),
+        Err(RealmSelectError::FrameMissing)
+    );
     assert_eq!(
         realmselect::apply_case(&mut arena, 0x10),
         Ok(None),
@@ -509,7 +588,9 @@ fn missing_frame_is_structured_error() {
         }
     ));
     assert!(
-        !rt.log.iter().any(|e| matches!(e, ActionEvent::FrameVisibility { .. })),
+        !rt.log
+            .iter()
+            .any(|e| matches!(e, ActionEvent::FrameVisibility { .. })),
         "帧缺席不记显隐事件"
     );
 }

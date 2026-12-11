@@ -20,11 +20,11 @@
 //!   [`LoadSession`]（分类→存在门→容器链同链）——本模块只建模决策与字段
 //!   写记录，不重实现装载核；运行期通知次序显式输入驱动。
 
-use crate::glue::session_channel::{
-    BNET_MAGIC, CHANNEL_BUCKET_COUNT, KEY_PANEL_CB, KEY_READY_GATE, KEY_SESSION_72,
-    KEY_TWIN_A_REG, KEY_TWIN_B_REG,
-};
 use crate::glue::loadingpump::EVENT_KEY_GAME_START;
+use crate::glue::session_channel::{
+    BNET_MAGIC, CHANNEL_BUCKET_COUNT, KEY_PANEL_CB, KEY_READY_GATE, KEY_SESSION_72, KEY_TWIN_A_REG,
+    KEY_TWIN_B_REG,
+};
 
 // ─────────────────────────
 // G2：GameStart 键 `0x4009007e` 全表 10 站（字节级宿主归属；E-0338 G2 表）
@@ -62,15 +62,31 @@ pub struct GameStartStation {
 /// 全表（E-0338 G2；`search_bytes "7e 00 09 40"` 全 .text 10 站；E-0229⑥
 /// census 7e×9 为本表 setup 带 6 行的 mov ecx 形子集）。
 pub const GAME_START_KEY_STATIONS: [GameStartStation; 10] = [
-    GameStartStation { site: 0x6f28_4576, host: "FUN_6f284550", kind: GameStartStationKind::Send },
-    GameStartStation { site: 0x6f28_483c, host: "FUN_6f2847f0", kind: GameStartStationKind::Send },
+    GameStartStation {
+        site: 0x6f28_4576,
+        host: "FUN_6f284550",
+        kind: GameStartStationKind::Send,
+    },
+    GameStartStation {
+        site: 0x6f28_483c,
+        host: "FUN_6f2847f0",
+        kind: GameStartStationKind::Send,
+    },
     GameStartStation {
         site: 0x6f28_490e,
         host: "FUN_6f2848d0",
         kind: GameStartStationKind::InBodySelfSend,
     },
-    GameStartStation { site: 0x6f28_5011, host: "FUN_6f284f90", kind: GameStartStationKind::Send },
-    GameStartStation { site: 0x6f28_508b, host: "FUN_6f285080", kind: GameStartStationKind::Send },
+    GameStartStation {
+        site: 0x6f28_5011,
+        host: "FUN_6f284f90",
+        kind: GameStartStationKind::Send,
+    },
+    GameStartStation {
+        site: 0x6f28_508b,
+        host: "FUN_6f285080",
+        kind: GameStartStationKind::Send,
+    },
     GameStartStation {
         site: 0x6f28_59ae,
         host: "FUN_6f2856d0",
@@ -108,7 +124,12 @@ pub const GAME_START_KEY_STATIONS: [GameStartStation; 10] = [
 /// `&0x100→1`／`mode==5→SHA-1 布防序（FUN_6f1cccc0(1,0)+thunk+FUN_6f30f630）
 /// 且模式保持 5`（BNET 与否同形）／`BNET 魔数 'TENB'∧mode!=5→mode=4`／
 /// 其余保持。返回 `(归一模式, SHA-1 布防序是否执行)`。
-pub fn normalize_session_mode(gate: bool, setup_flags: u32, bnet_magic: u32, mode: u32) -> (u32, bool) {
+pub fn normalize_session_mode(
+    gate: bool,
+    setup_flags: u32,
+    bnet_magic: u32,
+    mode: u32,
+) -> (u32, bool) {
     if !gate {
         return (mode, false);
     }
@@ -296,7 +317,10 @@ pub fn metadata_preload(path: &str, record_count: u32) -> PlayMetadataPreload {
 /// 尾面板注册序（`FUN_6f2856d0` 尾段；键族=census 钉值）：键 79（twinA）→
 /// 键 7a（twin）→ 键 7e（启动体/twin 二选一）＋就绪门自注册（键 81，
 /// `FUN_6f2847f0`，E-0231 事实B）与 cb-B/C（键 78，`FUN_6f283430`）。
-pub fn register_session_panel(channel: &mut crate::glue::session_channel::SessionChannel, start_body: u32) {
+pub fn register_session_panel(
+    channel: &mut crate::glue::session_channel::SessionChannel,
+    start_body: u32,
+) {
     channel.register(KEY_TWIN_A_REG, 0x6f28_51a0, 0);
     channel.register(KEY_TWIN_B_REG, 0x6f28_5400, 0);
     channel.register(KEY_TWIN_A_REG, 0x6f28_5370, 0);
@@ -398,7 +422,10 @@ mod tests {
     #[test]
     fn slot55_tail_order() {
         assert_eq!(SLOT55_COMPLETION_TAIL.len(), 7);
-        assert_eq!(SLOT55_COMPLETION_TAIL[0], Slot55TailStep::ClearSessionGlobals);
+        assert_eq!(
+            SLOT55_COMPLETION_TAIL[0],
+            Slot55TailStep::ClearSessionGlobals
+        );
         assert_eq!(SLOT55_COMPLETION_TAIL[4], Slot55TailStep::Read610Payload);
         assert_eq!(SLOT55_COMPLETION_TAIL[6], Slot55TailStep::NotifyGameStart);
     }
@@ -407,7 +434,10 @@ mod tests {
     #[test]
     fn metadata_preload_fills() {
         let p = metadata_preload("Maps\\Bar.w3x", 3);
-        assert_eq!(p.load_core_args, ("Maps\\Bar.w3x".into(), 1, 0xffff_ffff, 0));
+        assert_eq!(
+            p.load_core_args,
+            ("Maps\\Bar.w3x".into(), 1, 0xffff_ffff, 0)
+        );
         assert_eq!(p.slot_fills, vec![(0, 8), (1, 8 + 0x6c), (2, 8 + 2 * 0x6c)]);
         assert_eq!(METADATA_RECORD_STRIDE, 0x6c);
         assert_eq!(TAG_FORCE_DATA, ".AUWEForceData");

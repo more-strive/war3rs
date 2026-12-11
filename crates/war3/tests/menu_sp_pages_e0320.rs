@@ -55,7 +55,8 @@ fn read_mpq(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> Vec<u8> {
 fn load_screen_corpus(
     screen_name: &str,
 ) -> Option<(FrameArena, FrameTree, war3::fdf::cframe::FrameId)> {
-    let root_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let root_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
     if !root_dir.is_dir() {
         return None;
     }
@@ -120,7 +121,10 @@ fn t1_mode_root_dir_and_init_mode_reset() {
 
     br.init_mode(FilterMode::Replay, None, false);
     assert_eq!(br.filter_mode, FilterMode::Replay);
-    assert_eq!(br.pref_id, PREF_ID_DOMAIN_MAX, "0x4f disables pref writeback");
+    assert_eq!(
+        br.pref_id, PREF_ID_DOMAIN_MAX,
+        "0x4f disables pref writeback"
+    );
     assert_eq!(br.current_dir, "Replay\\");
     assert!(br.sub_path.is_empty());
     assert_eq!(br.dir_depth, 0);
@@ -146,7 +150,10 @@ fn t2_load_mode_root_auto_select_gate_and_three_filters() {
     let mut br = SkirmishMapBrowser::default();
     br.init_mode(FilterMode::Campaign, None, false);
     assert!(br.load_mode_root(
-        &|_| Ok(vec![("OnlyOne.w3n".to_string(), false), ("skip.txt".to_string(), false)]),
+        &|_| Ok(vec![
+            ("OnlyOne.w3n".to_string(), false),
+            ("skip.txt".to_string(), false)
+        ]),
         true
     ));
     assert_eq!(br.file_entries.len(), 1);
@@ -261,10 +268,7 @@ fn t4_three_sp_file_list_screens_corpus_layout_click_and_overlay() {
         ml.set_scan(Box::new(move |rel: &str| {
             let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
             if norm == rp {
-                Ok(vec![
-                    ("SubFolder".to_string(), true),
-                    (fnm.clone(), false),
-                ])
+                Ok(vec![("SubFolder".to_string(), true), (fnm.clone(), false)])
             } else if norm == format!("{rp}/SubFolder") {
                 Ok(vec![(fnm.clone(), false)])
             } else {
@@ -273,7 +277,11 @@ fn t4_three_sp_file_list_screens_corpus_layout_click_and_overlay() {
         }));
         assert!(ml.load_from_root());
         assert_eq!(ml.browser.row_count(), 2, "{fdf_name}: dir + file");
-        assert_eq!(ml.browser.selected_row, Some(1), "{fdf_name}: count>1 auto-selects idx 1");
+        assert_eq!(
+            ml.browser.selected_row,
+            Some(1),
+            "{fdf_name}: count>1 auto-selects idx 1"
+        );
 
         // 真实 FDF 的 FileListFrame 矩形发现 + overlay 高亮与图标 quad 发射
         let list_rect = SkirmishMapListState::find_container_rect(

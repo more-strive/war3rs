@@ -41,7 +41,13 @@ struct Bounds {
     hi: [f32; 3],
 }
 
-fn skinned_bounds(model: &MdlxModel, gi: usize, offs: &[usize], world: &[[f32; 16]], vn: &war3::render::anima::VertexNodeMap) -> Bounds {
+fn skinned_bounds(
+    model: &MdlxModel,
+    gi: usize,
+    offs: &[usize],
+    world: &[[f32; 16]],
+    vn: &war3::render::anima::VertexNodeMap,
+) -> Bounds {
     let gs = &model.geosets[gi];
     let mut lo = [f32::INFINITY; 3];
     let mut hi = [f32::NEG_INFINITY; 3];
@@ -74,7 +80,9 @@ fn close(a: f32, b: f32, tol: f32) -> bool {
 
 #[test]
 fn top_right_panel_geometry_at_stand_tail() {
-    let Some(model) = load("War3Patch.mpq", RIGHT) else { return };
+    let Some(model) = load("War3Patch.mpq", RIGHT) else {
+        return;
+    };
     assert_eq!(model.geosets.len(), 57, "TopRight 几何集数（E-0306 事实②）");
     assert_eq!(model.bones.len(), 65);
     assert_eq!(model.pivots.len(), 69);
@@ -82,11 +90,23 @@ fn top_right_panel_geometry_at_stand_tail() {
 
     // ── F1 面板件绑定与绑定域（对账 E-0306 事实② 三个已登记值） ──
     let g1 = rest_bounds(&model, 1);
-    assert!(close(g1.lo[0], 0.785, 1e-3) && close(g1.hi[0], 0.800, 1e-3), "G[01] x");
-    assert!(close(g1.lo[1], 0.000, 1e-3) && close(g1.hi[1], 0.600, 1e-3), "G[01] y");
+    assert!(
+        close(g1.lo[0], 0.785, 1e-3) && close(g1.hi[0], 0.800, 1e-3),
+        "G[01] x"
+    );
+    assert!(
+        close(g1.lo[1], 0.000, 1e-3) && close(g1.hi[1], 0.600, 1e-3),
+        "G[01] y"
+    );
     let g2 = rest_bounds(&model, 2);
-    assert!(close(g2.lo[0], 0.557, 1e-3) && close(g2.hi[0], 0.957, 1e-3), "G[02] x（事实②）");
-    assert!(close(g2.lo[1], 0.772, 1e-3) && close(g2.hi[1], 1.097, 1e-3), "G[02] y（事实②）");
+    assert!(
+        close(g2.lo[0], 0.557, 1e-3) && close(g2.hi[0], 0.957, 1e-3),
+        "G[02] x（事实②）"
+    );
+    assert!(
+        close(g2.lo[1], 0.772, 1e-3) && close(g2.hi[1], 1.097, 1e-3),
+        "G[02] y（事实②）"
+    );
 
     // 面板族绑定骨名（G[02]–G[06]/G[08]）
     let bone_name = |id: u32| -> String {
@@ -99,10 +119,22 @@ fn top_right_panel_geometry_at_stand_tail() {
     };
     let mut panel_bones: Vec<Vec<String>> = Vec::new();
     for gi in [2usize, 3, 4, 5, 6, 8] {
-        panel_bones.push(model.geosets[gi].matrix_nodes.iter().map(|&b| bone_name(b)).collect());
+        panel_bones.push(
+            model.geosets[gi]
+                .matrix_nodes
+                .iter()
+                .map(|&b| bone_name(b))
+                .collect(),
+        );
     }
-    println!("PANEL-BONES G[02]={:?} G[03]={:?} G[04]={:?}", panel_bones[0], panel_bones[1], panel_bones[2]);
-    println!("PANEL-BONES G[05]={:?} G[06]={:?} G[08]={:?}", panel_bones[3], panel_bones[4], panel_bones[5]);
+    println!(
+        "PANEL-BONES G[02]={:?} G[03]={:?} G[04]={:?}",
+        panel_bones[0], panel_bones[1], panel_bones[2]
+    );
+    println!(
+        "PANEL-BONES G[05]={:?} G[06]={:?} G[08]={:?}",
+        panel_bones[3], panel_bones[4], panel_bones[5]
+    );
     assert_eq!(panel_bones[0], vec!["Plane02".to_string()]);
     assert_eq!(panel_bones[1], vec!["Plane02".to_string()]);
     assert_eq!(panel_bones[2], vec!["Plane02".to_string()]);
@@ -119,7 +151,10 @@ fn top_right_panel_geometry_at_stand_tail() {
     let tr = plane.node.translation.as_ref().expect("Plane02 KGTR");
     assert_eq!(tr.frames.len(), 41, "41 键");
     assert_eq!(tr.global_seq_id, 0xffff_ffff, "非全局序列轨");
-    assert!(plane.node.rotation.is_none() && plane.node.scale.is_none(), "只有平移轨");
+    assert!(
+        plane.node.rotation.is_none() && plane.node.scale.is_none(),
+        "只有平移轨"
+    );
     let at = |t: u32| -> [f32; 3] {
         // 线性插值（线型 0/1 同式；本轨只用于逐键断言，键值本身即读数）
         let f = &tr.frames;
@@ -132,7 +167,11 @@ fn top_right_panel_geometry_at_stand_tail() {
             }
             let (a, b) = (&w[0], &w[1]);
             let span = (b.time - a.time) as f32;
-            let u = if span == 0.0 { 0.0 } else { (t - a.time) as f32 / span };
+            let u = if span == 0.0 {
+                0.0
+            } else {
+                (t - a.time) as f32 / span
+            };
             return [
                 a.values[0] + (b.values[0] - a.values[0]) * u,
                 a.values[1] + (b.values[1] - a.values[1]) * u,
@@ -148,8 +187,14 @@ fn top_right_panel_geometry_at_stand_tail() {
     assert!(close(at(3667)[1], -0.594891, 1e-5), "Stand 起点");
     assert!(close(at(4667)[1], -0.594891, 1e-5), "Stand 钳尾");
     assert!(at(5500)[1].abs() < 1e-6, "5500=0（MainMenu Death 滑出）");
-    println!("PLANE02-KGTR keys={} t2500={:?} t3500={:?} t4667={:?} t5500={:?}",
-        tr.frames.len(), at(2500), at(3500), at(4667), at(5500));
+    println!(
+        "PLANE02-KGTR keys={} t2500={:?} t3500={:?} t4667={:?} t5500={:?}",
+        tr.frames.len(),
+        at(2500),
+        at(3500),
+        at(4667),
+        at(5500)
+    );
 
     // ── F3 逐件屏域（bind vs Stand 钳尾） ──
     let sk = Skeleton::build(&model);
@@ -174,7 +219,10 @@ fn top_right_panel_geometry_at_stand_tail() {
             wb.lo[1], wb.hi[1], wt.lo[1], wt.hi[1], wb.lo[0], wb.hi[0], wt.lo[0], wt.hi[0]
         );
         let _ = b;
-        assert!(close(wb.lo[1], b.lo[1], 1e-3), "t=0 无位移=绑定域（G[{gi}] y_lo）");
+        assert!(
+            close(wb.lo[1], b.lo[1], 1e-3),
+            "t=0 无位移=绑定域（G[{gi}] y_lo）"
+        );
     }
     // t=0（序列外，钳首键）＝绑定域；t=4667＝滑入后
     let g02_bind = skinned_bounds(&model, 2, &offs, &world_bind, &vn);
@@ -182,11 +230,20 @@ fn top_right_panel_geometry_at_stand_tail() {
     assert!(close(g02_bind.lo[1], 0.772, 1e-3), "G[02] 绑定 y_lo");
     assert!(close(g02_tail.lo[1], 0.177, 1e-3), "G[02] 钳尾 y_lo");
     assert!(close(g02_tail.hi[1], 0.502, 1e-3), "G[02] 钳尾 y_hi");
-    assert!(close(g02_tail.lo[0], 0.557, 1e-3) && close(g02_tail.hi[0], 0.957, 1e-3), "G[02] x 不随轨");
+    assert!(
+        close(g02_tail.lo[0], 0.557, 1e-3) && close(g02_tail.hi[0], 0.957, 1e-3),
+        "G[02] x 不随轨"
+    );
     let g04_tail = skinned_bounds(&model, 4, &offs, &world_tail, &vn);
-    assert!(close(g04_tail.lo[1], 0.167, 1e-3) && close(g04_tail.hi[1], 0.517, 1e-3), "G[04] 钳尾 y");
+    assert!(
+        close(g04_tail.lo[1], 0.167, 1e-3) && close(g04_tail.hi[1], 0.517, 1e-3),
+        "G[04] 钳尾 y"
+    );
     let g08_tail = skinned_bounds(&model, 8, &offs, &world_tail, &vn);
-    assert!(close(g08_tail.lo[1], 0.171, 1e-3) && close(g08_tail.hi[1], 0.206, 1e-3), "G[08] 钳尾 y");
+    assert!(
+        close(g08_tail.lo[1], 0.171, 1e-3) && close(g08_tail.hi[1], 0.206, 1e-3),
+        "G[08] 钳尾 y"
+    );
 
     // ── F4 屏矩形覆盖判定（UI 域 x∈[0,0.8]、y∈[0,0.6]） ──
     let clip = |b: &Bounds| -> (f32, f32, f32, f32) {
@@ -216,17 +273,28 @@ fn top_right_panel_geometry_at_stand_tail() {
     let gat = GeosetAlphaTable::build(&model, &parts);
     let vis = |seq: usize| -> Vec<usize> {
         (0..parts.len())
-            .filter(|&p| gat.byte_at(p, seq, 500, &[]).map(|b| b > 0).unwrap_or(false))
+            .filter(|&p| {
+                gat.byte_at(p, seq, 500, &[])
+                    .map(|b| b > 0)
+                    .unwrap_or(false)
+            })
             .collect()
     };
     let v5 = vis(5);
     println!("VISIBLE seq=5 n={} {:?}", v5.len(), v5);
     for gi in [2usize, 3, 4, 5, 6, 8] {
-        assert!(v5.contains(&gi), "G[{gi}] 在 Stand 媒体序号 5 的可见集内（E-0306 事实②）");
+        assert!(
+            v5.contains(&gi),
+            "G[{gi}] 在 Stand 媒体序号 5 的可见集内（E-0306 事实②）"
+        );
     }
     // 无 GEOA 记录＝恒可见（G[00]/G[01]；byte_at=None）
-    println!("BYTES G[00]={:?} G[01]={:?} G[02]={:?}",
-        gat.byte_at(0, 5, 500, &[]), gat.byte_at(1, 5, 500, &[]), gat.byte_at(2, 5, 500, &[]));
+    println!(
+        "BYTES G[00]={:?} G[01]={:?} G[02]={:?}",
+        gat.byte_at(0, 5, 500, &[]),
+        gat.byte_at(1, 5, 500, &[]),
+        gat.byte_at(2, 5, 500, &[])
+    );
 
     // ── 材质层（面板族的混合模式与纹理） ──
     for (gi, mat) in [(2usize, 2usize), (4, 4), (5, 5), (6, 6), (8, 8)] {
@@ -234,12 +302,22 @@ fn top_right_panel_geometry_at_stand_tail() {
         let l = &m.layers[0];
         println!(
             "MAT G[{gi:02}] mat={mat} filter={} shading={:x} tex={} alpha={} track={}",
-            l.filter_mode, l.shading_flags, l.texture_id, l.alpha_f32, l.alpha_track.is_some()
+            l.filter_mode,
+            l.shading_flags,
+            l.texture_id,
+            l.alpha_f32,
+            l.alpha_track.is_some()
         );
         assert_eq!(l.filter_mode, 2, "G[{gi}] filter=blend（2）");
-        assert!((l.alpha_f32 - 1.0).abs() < 1e-6 && l.alpha_track.is_none(), "静态全 alpha、无 KMTA");
+        assert!(
+            (l.alpha_f32 - 1.0).abs() < 1e-6 && l.alpha_track.is_none(),
+            "静态全 alpha、无 KMTA"
+        );
     }
     let t2 = &model.textures[2];
     println!("TEX[2] path={:?} flags={}", t2.path, t2.flags);
-    assert_eq!(t2.path.to_ascii_lowercase(), "ui\\glues\\spritelayers\\expansion\\gluescreen-panel-metalpieces-expansion.blp");
+    assert_eq!(
+        t2.path.to_ascii_lowercase(),
+        "ui\\glues\\spritelayers\\expansion\\gluescreen-panel-metalpieces-expansion.blp"
+    );
 }

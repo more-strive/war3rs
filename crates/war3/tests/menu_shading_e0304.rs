@@ -209,11 +209,27 @@ fn vertex_light_numerics() {
 fn fragment_composition_order() {
     let texel = [0.5, 0.5, 0.5, 1.0];
     // 受光层：灯项 40（超 1）× 趟色 0.5 ⇒ 钳到 1.0 再乘纹素 0.5 ⇒ 0.5（不是 40×0.5×0.5=10）。
-    let c = compose_fragment_e0304([40.0, 40.0, 40.0, 1.0], [0.5; 3], 1.0, false, true, None, texel);
+    let c = compose_fragment_e0304(
+        [40.0, 40.0, 40.0, 1.0],
+        [0.5; 3],
+        1.0,
+        false,
+        true,
+        None,
+        texel,
+    );
     assert!((c[0] - 0.5).abs() < 1e-6, "光照后先钳 [0,1] 再进纹理");
     assert_eq!(c[3], 1.0, "alpha 保持趟色 A");
     // 未饱和：灯 0.4 × 趟色 0.5 = 0.2 × 纹素 0.5 = 0.1。
-    let c = compose_fragment_e0304([0.4, 0.4, 0.4, 1.0], [0.5; 3], 1.0, false, true, None, texel);
+    let c = compose_fragment_e0304(
+        [0.4, 0.4, 0.4, 1.0],
+        [0.5; 3],
+        1.0,
+        false,
+        true,
+        None,
+        texel,
+    );
     assert!((c[0] - 0.1).abs() < 1e-6);
     // GL 1.2.1 §2.13.1：背光透明受光层 N·L=0 ⇒ RGB=0 但 alpha 仍为趟色 A（锁链/飞鸟不因背光被 alpha 测试丢弃）。
     let c = compose_fragment_e0304([0.0; 4], [1.0; 3], 1.0, false, true, None, texel);
@@ -825,8 +841,15 @@ fn menu_model_lit_transparent_geosets_survive_alpha_test() {
         let gs = &m.geosets[gs_idx];
         assert_eq!(gs.positions.len(), want_verts, "GEOS[{gs_idx}] 顶点数");
         let mat = &m.materials[gs.material_index() as usize];
-        assert_eq!(mat.layers[0].filter_mode, 1, "GEOS[{gs_idx}] 为 filter=1 透明层");
-        assert_eq!(mat.layers[0].shading_flags & 1, 0, "GEOS[{gs_idx}] 为受光层");
+        assert_eq!(
+            mat.layers[0].filter_mode, 1,
+            "GEOS[{gs_idx}] 为 filter=1 透明层"
+        );
+        assert_eq!(
+            mat.layers[0].shading_flags & 1,
+            0,
+            "GEOS[{gs_idx}] 为受光层"
+        );
         let survived = gs
             .positions
             .iter()

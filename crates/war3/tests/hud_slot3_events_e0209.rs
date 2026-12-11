@@ -81,8 +81,14 @@ fn bind_resolves_named_slot3_frames_only() {
 #[test]
 fn multiboard_fold_expand_drives_arena_visibility() {
     let mut rt = bound_runtime();
-    let backdrop = rt.slot3_events().frame(Slot3FrameSlot::MultiboardBackdrop).unwrap();
-    let list = rt.slot3_events().frame(Slot3FrameSlot::MultiboardList).unwrap();
+    let backdrop = rt
+        .slot3_events()
+        .frame(Slot3FrameSlot::MultiboardBackdrop)
+        .unwrap();
+    let list = rt
+        .slot3_events()
+        .frame(Slot3FrameSlot::MultiboardList)
+        .unwrap();
     assert_eq!(rt.arena().body(backdrop).flags_c & 1, 0);
     assert_eq!(rt.arena().body(list).flags_c & 1, 0);
 
@@ -91,7 +97,10 @@ fn multiboard_fold_expand_drives_arena_visibility() {
         0x1a_0387,
         &Slot3Payload::Multiboard { fourcc_gate: true },
     );
-    assert_eq!(out.actions()[0], Slot3Action::EmitReissue { evt: 0x1a_0388 });
+    assert_eq!(
+        out.actions()[0],
+        Slot3Action::EmitReissue { evt: 0x1a_0388 }
+    );
     assert!(out.actions().contains(&Slot3Action::FrameVisibility {
         frame: backdrop,
         shown: false
@@ -105,17 +114,17 @@ fn multiboard_fold_expand_drives_arena_visibility() {
     assert_eq!(rt.slot3_event_state().multiboard_collapsed, Some(true));
     // 宿主原始帧未绑：宿主位不写（不猜绑）。
     assert_eq!(rt.slot3_event_state().multiboard_host_clip, None);
-    assert!(out
-        .pending()
-        .iter()
-        .any(|p| p.contains("宿主帧未绑定")));
+    assert!(out.pending().iter().any(|p| p.contains("宿主帧未绑定")));
 
     let out = rt.dispatch_slot3(
         "Multiboard",
         0x1a_0388,
         &Slot3Payload::Multiboard { fourcc_gate: true },
     );
-    assert_eq!(out.actions()[0], Slot3Action::EmitReissue { evt: 0x1a_0387 });
+    assert_eq!(
+        out.actions()[0],
+        Slot3Action::EmitReissue { evt: 0x1a_0387 }
+    );
     assert_eq!(rt.arena().body(backdrop).flags_c & 1, 0, "展开=清位显");
     assert_eq!(rt.arena().body(list).flags_c & 1, 0);
     assert_eq!(rt.slot3_event_state().multiboard_collapsed, Some(false));
@@ -202,7 +211,10 @@ fn timer_raw_frame_binding_counts_down() {
 #[test]
 fn alliance_gate_and_gold_delta_on_real_frames() {
     let mut rt = bound_runtime();
-    let gold = rt.slot3_events().frame(Slot3FrameSlot::AllianceGold).unwrap();
+    let gold = rt
+        .slot3_events()
+        .frame(Slot3FrameSlot::AllianceGold)
+        .unwrap();
     rt.seed_slot3_alliance(100, 50, 7, 3);
 
     // 门未开：直返 0。

@@ -25,15 +25,13 @@ use std::sync::Arc;
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::netcmd::SendGateReadings;
 use war3::tick_runtime::{HudRefreshCause, WorldTickHost};
-use war3::worldclock::ClockEvent;
 use war3::world_entry::WorldEntryChain;
 use war3::world_order::UnitOrder;
-use war3::world_runtime::motion_chain::{
-    MotionChainCells, MotionChainRow, MotionDomainFace,
-};
+use war3::world_runtime::motion_chain::{MotionChainCells, MotionChainRow, MotionDomainFace};
 use war3::world_runtime::motion_exec::MotionCells;
 use war3::world_runtime::pathing::pathable_type_mask;
 use war3::world_runtime::unit_orders::{UnitOrderMasks, ORDER_MOVE, ORDER_STOP};
+use war3::worldclock::ClockEvent;
 use war3::worldstart::WorldStartHost;
 
 const CORPUS: &str = concat!(
@@ -225,9 +223,7 @@ fn formal_entry_steps_unit_input_across_real_map() {
 
     // 装配环回（0x1f 帧文法；pump_flag=true→本机槽 1 带=全通——E-0210
     // 刀G 槽位透传：单位操作族经本机槽带到达消费带）。
-    let record = chain
-        .flush_outbox(0x1f, 0x42, 0, true)
-        .expect("非空缓冲");
+    let record = chain.flush_outbox(0x1f, 0x42, 0, true).expect("非空缓冲");
     assert_eq!(record.frame, 0x1f);
 
     // 帧一：时钟泵信用→泵 fire→消费带收集→帧尾排空（接单+装载）。
@@ -276,17 +272,14 @@ fn formal_entry_steps_unit_input_across_real_map() {
     let p = chain.unit_position(unit).unwrap();
     assert!((p[0] - target[0]).abs() < 2.0, "到达落点={p:?}");
     assert_eq!(
-        chain
-            .unit_commands_mut()
-            .velocity(unit)
-            .unwrap(),
+        chain.unit_commands_mut().velocity(unit).unwrap(),
         [0.0, 0.0],
         "到达后 vel=0"
     );
-    assert!(chain.unit_commands_journal().iter().any(|r| matches!(
-        r,
-        MotionChainRow::ArrivalDetached { .. }
-    )));
+    assert!(chain
+        .unit_commands_journal()
+        .iter()
+        .any(|r| matches!(r, MotionChainRow::ArrivalDetached { .. })));
 
     // 停止面（第二单）：新目标中途 stop→复位站冻结。
     let unit2_target = [start[0] + 900.0, start[1] + 300.0];
@@ -304,14 +297,28 @@ fn formal_entry_steps_unit_input_across_real_map() {
     let before = chain.unit_position(unit).unwrap();
     assert!(before[0] > target[0], "第二单已前进：{before:?}");
     chain
-        .submit_unit_order(UnitOrder::Basic { a: 0, b: 0, c: 0, d: 0 }, &SendGateReadings::OPEN)
+        .submit_unit_order(
+            UnitOrder::Basic {
+                a: 0,
+                b: 0,
+                c: 0,
+                d: 0,
+            },
+            &SendGateReadings::OPEN,
+        )
         .ok(); // 0x10 占位（不消费）
-    // stop 经立即族通道（消费带=0x11 only——立即单走 JASS/native 面：
-    // 产品=直调接单面）。
+               // stop 经立即族通道（消费带=0x11 only——立即单走 JASS/native 面：
+               // 产品=直调接单面）。
     let out = chain
         .unit_commands_mut()
         .consume_immediate_command(ORDER_STOP, &[unit]);
-    assert_eq!(out, vec![(unit, war3::world_runtime::unit_orders::OrderIntake::Accepted)]);
+    assert_eq!(
+        out,
+        vec![(
+            unit,
+            war3::world_runtime::unit_orders::OrderIntake::Accepted
+        )]
+    );
     for i in 217..227 {
         chain.frame(&mut host, ts0 + i * dt_ms).ok();
     }
@@ -320,10 +327,13 @@ fn formal_entry_steps_unit_input_across_real_map() {
         Some(before),
         "stop 后冻结（复位站）"
     );
-    assert_eq!(chain.unit_commands_journal().iter().any(|r| matches!(
-        r,
-        MotionChainRow::ResetStation { .. }
-    )), true);
+    assert_eq!(
+        chain
+            .unit_commands_journal()
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::ResetStation { .. })),
+        true
+    );
 }
 
 // ===== V-M2/V-M3：域面（w3e 可走性+环回退修正+不可达） =====
@@ -341,7 +351,9 @@ fn domain_face_corrects_target_via_ring_fallback() {
     // x0+128c−64。阈链取 mode 1（d=0→2×2 块探针——探 (3,3) 含阻挡格）。
     let mut cells = vec![0x00ff_ffffu32; 36];
     cells[3 * 6 + 3] = 0xff00_0000;
-    let grid = Arc::new(war3::world_runtime::pathing::WalkabilityGrid::new(6, 6, cells));
+    let grid = Arc::new(war3::world_runtime::pathing::WalkabilityGrid::new(
+        6, 6, cells,
+    ));
     let face = MotionDomainFace {
         grid,
         origin: [x0, y0],
@@ -362,16 +374,27 @@ fn domain_face_corrects_target_via_ring_fallback() {
     let unit = 7101u32;
     // 起点=格 (0,0) 中心；目标=阻挡格 (3,3) 中心→环回退改写到邻块。
     let start = [x0 - 64.0, y0 - 64.0];
-    chain
-        .unit_commands_mut()
-        .attach_unit(unit, UnitOrderMasks::open(1, 1), 0, 100.0, start[0], start[1]);
+    chain.unit_commands_mut().attach_unit(
+        unit,
+        UnitOrderMasks::open(1, 1),
+        0,
+        100.0,
+        start[0],
+        start[1],
+    );
     let blocked_center = [x0 + 3.0 * 128.0 - 64.0, y0 + 3.0 * 128.0 - 64.0];
-    let out = chain
-        .unit_commands_mut()
-        .consume_point_command(ORDER_MOVE, blocked_center[0], blocked_center[1], &[unit]);
+    let out = chain.unit_commands_mut().consume_point_command(
+        ORDER_MOVE,
+        blocked_center[0],
+        blocked_center[1],
+        &[unit],
+    );
     assert_eq!(
         out,
-        vec![(unit, war3::world_runtime::unit_orders::OrderIntake::Accepted)]
+        vec![(
+            unit,
+            war3::world_runtime::unit_orders::OrderIntake::Accepted
+        )]
     );
     let journal = chain.unit_commands_ref().journal().to_vec();
     assert!(
@@ -425,7 +448,9 @@ fn domain_face_corrects_target_via_ring_fallback() {
         .consume_point_command(ORDER_MOVE, x0 + 192.0, y0 + 192.0, &[unit2]);
     let journal = chain.unit_commands_ref().journal();
     assert!(
-        journal.iter().any(|r| matches!(r, MotionChainRow::CantPath { .. })),
+        journal
+            .iter()
+            .any(|r| matches!(r, MotionChainRow::CantPath { .. })),
         "放弃站行"
     );
     assert_eq!(
@@ -450,7 +475,9 @@ fn formation_band_rewrites_member_targets() {
     // （E-0261 逐值序）：目标改写=组长现位（≠原目标）。
     let mut cells = vec![0x00ff_ffffu32; 64];
     cells[0] = 0xff00_0000;
-    let grid = Arc::new(war3::world_runtime::pathing::WalkabilityGrid::new(8, 8, cells));
+    let grid = Arc::new(war3::world_runtime::pathing::WalkabilityGrid::new(
+        8, 8, cells,
+    ));
     let face = MotionDomainFace {
         grid,
         origin: [x0, y0],
@@ -494,6 +521,9 @@ fn formation_band_rewrites_member_targets() {
         .count();
     assert!(corrected >= 1, "布点改写行（manager 位）：{journal:?}");
     for u in [7201u32, 7202u32] {
-        assert!(chain.unit_commands_ref().velocity(u).is_some(), "员 {u} 已装载");
+        assert!(
+            chain.unit_commands_ref().velocity(u).is_some(),
+            "员 {u} 已装载"
+        );
     }
 }

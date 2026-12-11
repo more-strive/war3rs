@@ -465,11 +465,7 @@ endfunction
         report.kind_gate_open && report.evaluated && report.eval_passed,
         "{report:?}"
     );
-    assert_eq!(
-        fired.action_runs.len(),
-        1,
-        "动作环真跑（条件不再结构化停）"
-    );
+    assert_eq!(fired.action_runs.len(), 1, "动作环真跑（条件不再结构化停）");
     let hits = match chain.script_run_named("read_hits", false) {
         Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
         _ => panic!(),

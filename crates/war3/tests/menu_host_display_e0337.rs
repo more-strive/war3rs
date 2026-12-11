@@ -18,8 +18,8 @@ use war3::glue::widgets::DisplayModeEntry;
 use war3::loader::installroot::open_install_root_default;
 use war3::menuflow::host_display::finalize_mode_table;
 use war3::menuflow::options_widgets::{
-    resolution_menu_item_font_height, OptionsWidgetsState, PROVIDER_MENU_ITEMS,
-    DEFAULT_DISPLAY_MODES,
+    resolution_menu_item_font_height, OptionsWidgetsState, DEFAULT_DISPLAY_MODES,
+    PROVIDER_MENU_ITEMS,
 };
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
 use war3::prefs::RuntimePreferences;
@@ -39,8 +39,8 @@ fn mode(w: u32, h: u32, bpp: u32, freq: u32) -> ModeRecord {
 fn t1_finalize_mode_table_gate_dedupe_and_order() {
     // 门（FUN_6f0e7b00）：bpp∉{16,32} 与宽<640 被拒。
     let rows = [
-        mode(512, 384, 32, 60),  // 宽 <640 → 拒
-        mode(800, 600, 8, 60),   // bpp 8 → 拒
+        mode(512, 384, 32, 60), // 宽 <640 → 拒
+        mode(800, 600, 8, 60),  // bpp 8 → 拒
         mode(800, 600, 16, 60),
         mode(800, 600, 16, 85),  // 同键撞：|85−75|=10 < |60−75|=15 → 整行替换
         mode(800, 600, 16, 75),  // |75−75|=0 → 再替换
@@ -67,22 +67,10 @@ fn t1_finalize_mode_table_gate_dedupe_and_order() {
 #[test]
 fn t2_resolution_menu_font_height_mapping() {
     // FUN_6f299570：同组行数 >0x16(22) → 0x3c03126f；否则 0x3c343958（位型直铸）。
-    assert_eq!(
-        resolution_menu_item_font_height(0).to_bits(),
-        0x3c34_3958
-    );
-    assert_eq!(
-        resolution_menu_item_font_height(22).to_bits(),
-        0x3c34_3958
-    );
-    assert_eq!(
-        resolution_menu_item_font_height(23).to_bits(),
-        0x3c03_126f
-    );
-    assert_eq!(
-        resolution_menu_item_font_height(100).to_bits(),
-        0x3c03_126f
-    );
+    assert_eq!(resolution_menu_item_font_height(0).to_bits(), 0x3c34_3958);
+    assert_eq!(resolution_menu_item_font_height(22).to_bits(), 0x3c34_3958);
+    assert_eq!(resolution_menu_item_font_height(23).to_bits(), 0x3c03_126f);
+    assert_eq!(resolution_menu_item_font_height(100).to_bits(), 0x3c03_126f);
 }
 
 fn corpus_parts() -> Option<(
@@ -91,8 +79,8 @@ fn corpus_parts() -> Option<(
     war3::fdf::tree::FrameTree,
     war3::fdf::cframe::FrameId,
 )> {
-    let root_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let root_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
     if !root_dir.is_dir() {
         return None;
     }
@@ -104,7 +92,9 @@ fn corpus_parts() -> Option<(
     fn read_mpq(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> Vec<u8> {
         let OpenedFile::ArchiveHit {
             filerec: Some(fid), ..
-        } = chain.open_file(name.as_bytes(), 0, gamedir).expect("open_file")
+        } = chain
+            .open_file(name.as_bytes(), 0, gamedir)
+            .expect("open_file")
         else {
             panic!("missing archive file {name}");
         };
@@ -112,19 +102,17 @@ fn corpus_parts() -> Option<(
         let mut buf = vec![0u8; size];
         let mut done = 0;
         while done < size {
-            let n = chain.read_file_rec(fid, done as u64, &mut buf[done..]).unwrap();
+            let n = chain
+                .read_file_rec(fid, done as u64, &mut buf[done..])
+                .unwrap();
             assert!(n > 0);
             done += n;
         }
         buf
     }
 
-    let toc = String::from_utf8_lossy(&read_mpq(
-        &mut chain,
-        gamedir,
-        "UI\\FrameDef\\FrameDef.toc",
-    ))
-    .into_owned();
+    let toc = String::from_utf8_lossy(&read_mpq(&mut chain, gamedir, "UI\\FrameDef\\FrameDef.toc"))
+        .into_owned();
     let paths: Vec<String> = toc.split_whitespace().map(str::to_owned).collect();
     // OptionsMenu 模板依赖（E-0315 消费套件同式）：三模板库先于表载入。
     let paths_with_extras = {
@@ -187,11 +175,20 @@ fn t3_assemble_dynamic_popup_sources_and_selection_init() {
     prefs.write_int(3, 0);
     let host = synthetic_23_host_modes();
     assert_eq!(host.len(), 23); // 门拒行不入表
-    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, Some(host.clone()));
+    let mut ow = OptionsWidgetsState::assemble(
+        &mut arena,
+        &tree,
+        &mut prefs,
+        &resolve_str,
+        Some(host.clone()),
+    );
 
     // D2：ResolutionMenu=宿主全表项名，行数 >0x16 → 紧凑字号位型。
     assert_eq!(ow.popup_selected("ResolutionMenu"), Some(15)); // (700,525,32)=表序 15
-    assert_eq!(ow.popup_title("ResolutionMenu").as_deref(), Some("700x525x32"));
+    assert_eq!(
+        ow.popup_title("ResolutionMenu").as_deref(),
+        Some("700x525x32")
+    );
     let (_, _, _, res_st) = ow
         .popups
         .values()
@@ -225,7 +222,8 @@ fn t3_assemble_dynamic_popup_sources_and_selection_init() {
     prefs2.write_int(1, 519);
     prefs2.write_int(2, 32);
     prefs2.write_int(3, 1);
-    let mut ow2 = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs2, &resolve_str, Some(host));
+    let mut ow2 =
+        OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs2, &resolve_str, Some(host));
     assert_eq!(ow2.popup_selected("ResolutionMenu"), Some(0));
     assert_eq!(ow2.committed_mode, 0);
 }
@@ -244,8 +242,7 @@ fn t4_assemble_headless_fallback_default_modes() {
             .to_string()
     };
     let mut prefs = RuntimePreferences::new();
-    let mut ow =
-        OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     let (_, _, _, res_st) = ow
         .popups
         .values()

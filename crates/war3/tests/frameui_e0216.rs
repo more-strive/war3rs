@@ -225,7 +225,11 @@ fn guard_and_flip_gates() {
         .iter()
         .find(|q| (q.dst[0] - 165.6).abs() < 0.01)
         .expect("OK quad（x0=165.6 全列表唯一=OK Backdrop）");
-    assert_eq!(ok_quad.uv, [0.0, 1.0, 1.0, 0.0], "Mirrored+翻转门 1.0−u/1.0−v 复合形");
+    assert_eq!(
+        ok_quad.uv,
+        [0.0, 1.0, 1.0, 0.0],
+        "Mirrored+翻转门 1.0−u/1.0−v 复合形"
+    );
 }
 
 /// 翻转变换/字形键/GlyphProvider 空实现/z 锚常量（证据向量）。
@@ -573,10 +577,7 @@ fn bn_gate_disabled_backdrop_face_swap() {
         "常态面=options-up（语料 RealmButtonBackdropTemplate）"
     );
     assert!(
-        !normal
-            .textures
-            .iter()
-            .any(|t| t.contains("disabled")),
+        !normal.textures.iter().any(|t| t.contains("disabled")),
         "常态无禁用组"
     );
     // 禁用：disabled 组入表；Realm 独占的 up/Border 组退场（换绑=纹理差量）。

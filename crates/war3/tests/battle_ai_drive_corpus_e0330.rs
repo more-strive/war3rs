@@ -435,11 +435,7 @@ fn corpus_real_ai_sleep_suspends_then_resumes_from_saved_pc() {
     assert_eq!(runs2, 2, "定时事件触发第二次运行");
     assert_eq!(resumes2, 1, "自保存位置续跑");
     assert_eq!(init2, init1, "续跑不重跑 `<init>`（R04）");
-    assert_ne!(
-        code2,
-        Some(war3::jass::EXIT_ERROR),
-        "续跑未落结构化失败"
-    );
+    assert_ne!(code2, Some(war3::jass::EXIT_ERROR), "续跑未落结构化失败");
     eprintln!("human.ai resume: code={code2:?} pc={pc2:?} init_runs={init2}");
     if let (Some(a), Some(b)) = (Some(pc1), pc2) {
         assert_ne!(a, b, "自保存 pc 推进到新停点（非从函数头重跑）");

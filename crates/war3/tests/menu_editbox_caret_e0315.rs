@@ -17,25 +17,25 @@ mod common;
 use std::path::Path;
 
 use common::sha256;
-use war3::fdf::cframe::{FrameArena, FrameId, def_node_from_tree};
+use war3::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
 use war3::fdf::dfa::Dfa;
-use war3::fdf::layout::{ANCHOR_SLOT_COUNT, AnchorBinding, LayoutRect, SlotQuadEval};
+use war3::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
 use war3::fdf::tree::{Definitions, FrameTree, TreeCompiler};
 use war3::fdf::value::ValueFaces;
 use war3::glue::screenmgr::GlueMgr;
 use war3::glue::widgets::{
-    EDITBOX_CARET_BLINK_PERIOD_SECS, EDITBOX_PREFIX_MEASURE_FLAGS, EDITBOX_TEXT_FONT_FLAGS,
-    EDITBOX_TEXT_FONT_HEIGHT_UI, EditBoxState,
+    EditBoxState, EDITBOX_CARET_BLINK_PERIOD_SECS, EDITBOX_PREFIX_MEASURE_FLAGS,
+    EDITBOX_TEXT_FONT_FLAGS, EDITBOX_TEXT_FONT_HEIGHT_UI,
 };
 use war3::menuflow::lan::{LanChatroomState, LanJoinState};
 use war3::menuflow::options_widgets::OptionsWidgetsState;
-use war3::mpq::{Archive, crypt::CryptTable};
+use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
 use war3::prefs::RuntimePreferences;
 use war3::render::frameui::{
-    DrawQuad, EditBoxCaretOverlay, GlyphEmitSlot, GlyphProvider, WidgetRenderOverlay,
     caret_frame_rect_px, editbox_caret_quads, editbox_cursor_color, layout_px_rects_with_widgets,
-    text_single_line_width_px,
+    text_single_line_width_px, DrawQuad, EditBoxCaretOverlay, GlyphEmitSlot, GlyphProvider,
+    WidgetRenderOverlay,
 };
 
 const CORPUS: &str = concat!(
@@ -910,9 +910,9 @@ mod gated {
     use std::cell::RefCell;
 
     use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
-    use war3::mpq::{Archive, crypt::CryptTable};
+    use war3::mpq::{crypt::CryptTable, Archive};
+    use war3::render::frameui::{text_markup_quads_e0224_anchored, MarkupVAlign};
     use war3::render::AtlasGlyphProvider;
-    use war3::render::frameui::{MarkupVAlign, text_markup_quads_e0224_anchored};
 
     /// (MPQ 内路径, 字节数, sha256)——`menu_text_emission_e0315` 同锚。
     type FontRow = (&'static str, usize, &'static str);
@@ -1023,7 +1023,7 @@ mod gated {
             );
         }
         let run_end = pen; // 正文行尾笔位
-        // 槽 66 测宽＝同一推进源：前缀单行宽＝行尾笔位−容器左沿。
+                           // 槽 66 测宽＝同一推进源：前缀单行宽＝行尾笔位−容器左沿。
         let prefix_w = text_single_line_width_px(
             &caret.prefix,
             px_h as u16,

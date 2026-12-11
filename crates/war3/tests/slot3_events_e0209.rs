@@ -7,8 +7,8 @@
 
 use war3::fdf::cframe::{FrameArena, FrameId};
 use war3::hudframes::{
-    AllianceResource, Slot3Action, Slot3EventRuntime, Slot3FrameSlot, Slot3Outcome, Slot3Payload,
-    Slot3StateBit, Slot3GlobalSlot, TimerValueSource, CHAT_HISTORY_VFTABLE, LOG_VFTABLE,
+    AllianceResource, Slot3Action, Slot3EventRuntime, Slot3FrameSlot, Slot3GlobalSlot,
+    Slot3Outcome, Slot3Payload, Slot3StateBit, TimerValueSource, CHAT_HISTORY_VFTABLE, LOG_VFTABLE,
     PREV2_CALL_RESULT, PREV_CALL_RESULT,
 };
 
@@ -89,7 +89,14 @@ fn alliance_gate_open_close_sequence() {
         value: 1,
     });
     assert_eq!(out.actions(), expect.as_slice());
-    assert!(matches!(out, Slot3Outcome::Handled { handler: 0x6f39_ed80, ret: 1, .. }));
+    assert!(matches!(
+        out,
+        Slot3Outcome::Handled {
+            handler: 0x6f39_ed80,
+            ret: 1,
+            ..
+        }
+    ));
     assert!(rt.state().alliance.gate);
     assert!(!out.pending().is_empty(), "全局读/绘制体应记 pending");
 
@@ -299,10 +306,7 @@ fn chat_radio_selection_and_menu_tail() {
                 index: 1,
                 on: false
             },
-            Slot3Action::Predicate {
-                index: 2,
-                on: true
-            },
+            Slot3Action::Predicate { index: 2, on: true },
             Slot3Action::ChatIndex { index: 2 },
             Slot3Action::Predicate {
                 index: 3,
@@ -315,13 +319,7 @@ fn chat_radio_selection_and_menu_tail() {
     assert_eq!(rt.state().chat_predicates, [false, false, true, false]);
 
     // 未命中任何单选帧：谓词全清，选中下标保持（伪码仅命中时写 +0x1a0）。
-    let out = rt.dispatch(
-        "ChatDialog",
-        1,
-        &Slot3Payload::FrameTarget {
-            frame: menu,
-        },
-    );
+    let out = rt.dispatch("ChatDialog", 1, &Slot3Payload::FrameTarget { frame: menu });
     assert_eq!(rt.state().chat_predicates, [false; 4]);
     assert_eq!(rt.state().chat_selected, Some(2));
     assert!(!out
@@ -580,10 +578,7 @@ fn multiboard_rebuild_gate() {
     );
     assert_eq!(
         out.actions(),
-        &[
-            call(0x6f3c_0140, [0; 5], 0),
-            call(0x6f77_1125, [0; 5], 0)
-        ]
+        &[call(0x6f3c_0140, [0; 5], 0), call(0x6f77_1125, [0; 5], 0)]
     );
     assert!(!out.pending().is_empty());
 
@@ -608,7 +603,11 @@ fn quest_open_close_mirror_and_frames() {
     rt.bind(Slot3FrameSlot::QuestFrameA, a);
     rt.bind(Slot3FrameSlot::QuestFrameB, b);
 
-    let out = rt.dispatch("QuestDialog", 0x1a_00ca, &Slot3Payload::Quest { found: true });
+    let out = rt.dispatch(
+        "QuestDialog",
+        0x1a_00ca,
+        &Slot3Payload::Quest { found: true },
+    );
     assert_eq!(
         out.actions(),
         &[
@@ -619,12 +618,28 @@ fn quest_open_close_mirror_and_frames() {
             vt(b, 0x12c, None),
         ]
     );
-    assert!(matches!(out, Slot3Outcome::Handled { handler: 0x6f3a_4a40, .. }));
+    assert!(matches!(
+        out,
+        Slot3Outcome::Handled {
+            handler: 0x6f3a_4a40,
+            ..
+        }
+    ));
     assert!(out.pending().iter().any(|p| p.contains("+0x4c")));
 
-    let out = rt.dispatch("QuestDialog", 0x1a_00c9, &Slot3Payload::Quest { found: false });
+    let out = rt.dispatch(
+        "QuestDialog",
+        0x1a_00c9,
+        &Slot3Payload::Quest { found: false },
+    );
     assert_eq!(out.actions()[2], Slot3Action::QuestMirrorArg { arg: 1 });
-    assert!(matches!(out, Slot3Outcome::Handled { handler: 0x6f3a_5230, .. }));
+    assert!(matches!(
+        out,
+        Slot3Outcome::Handled {
+            handler: 0x6f3a_5230,
+            ..
+        }
+    ));
     assert!(!out.pending().iter().any(|p| p.contains("+0x4c")));
 }
 
@@ -640,7 +655,11 @@ fn quest_item_click_and_key_codes() {
         ]
     );
 
-    let out = rt.dispatch("QuestDialog", 0x4006_0064, &Slot3Payload::Key { code: 0x200 });
+    let out = rt.dispatch(
+        "QuestDialog",
+        0x4006_0064,
+        &Slot3Payload::Key { code: 0x200 },
+    );
     assert_eq!(
         out.actions(),
         &[
@@ -649,7 +668,11 @@ fn quest_item_click_and_key_codes() {
             call(0x6f35_6e50, [0; 5], 0),
         ]
     );
-    let out = rt.dispatch("QuestDialog", 0x4006_0064, &Slot3Payload::Key { code: 0x201 });
+    let out = rt.dispatch(
+        "QuestDialog",
+        0x4006_0064,
+        &Slot3Payload::Key { code: 0x201 },
+    );
     assert_eq!(
         out.actions(),
         &[
@@ -658,7 +681,11 @@ fn quest_item_click_and_key_codes() {
             Slot3Action::VtDispatch { vt: 0x10 },
         ]
     );
-    let out = rt.dispatch("QuestDialog", 0x4006_0064, &Slot3Payload::Key { code: 0x55 });
+    let out = rt.dispatch(
+        "QuestDialog",
+        0x4006_0064,
+        &Slot3Payload::Key { code: 0x55 },
+    );
     assert!(matches!(out, Slot3Outcome::NoHandler { ret: 0, .. }));
 }
 
@@ -673,7 +700,11 @@ fn script_item_range_gate_and_delegation() {
     let mut rt = Slot3EventRuntime::new();
     rt.bind(Slot3FrameSlot::ScriptFrame, script_frame);
 
-    let out = rt.dispatch("ScriptDialog", 0xf_0103 + 5, &Slot3Payload::Script { fourcc_gate: true });
+    let out = rt.dispatch(
+        "ScriptDialog",
+        0xf_0103 + 5,
+        &Slot3Payload::Script { fourcc_gate: true },
+    );
     assert_eq!(
         out.actions(),
         &[
@@ -684,10 +715,20 @@ fn script_item_range_gate_and_delegation() {
         ]
     );
     assert_eq!(rt.state().script_item_index, Some(5));
-    assert!(matches!(out, Slot3Outcome::Handled { handler: 0x6f39_efe0, .. }));
+    assert!(matches!(
+        out,
+        Slot3Outcome::Handled {
+            handler: 0x6f39_efe0,
+            ..
+        }
+    ));
 
     // 四码不中：不写项下标，其余序不变。
-    let out = rt.dispatch("ScriptDialog", 0xf_0103 + 6, &Slot3Payload::Script { fourcc_gate: false });
+    let out = rt.dispatch(
+        "ScriptDialog",
+        0xf_0103 + 6,
+        &Slot3Payload::Script { fourcc_gate: false },
+    );
     assert!(!out
         .actions()
         .iter()
@@ -695,12 +736,23 @@ fn script_item_range_gate_and_delegation() {
     assert_eq!(rt.state().script_item_index, Some(5));
 
     // 区间外：转基类分发器。
-    let out = rt.dispatch("ScriptDialog", 0xf_0103 + 0xc, &Slot3Payload::Script { fourcc_gate: true });
+    let out = rt.dispatch(
+        "ScriptDialog",
+        0xf_0103 + 0xc,
+        &Slot3Payload::Script { fourcc_gate: true },
+    );
     assert!(matches!(
         out,
-        Slot3Outcome::Delegated { to: 0x6f0a_c020, .. }
+        Slot3Outcome::Delegated {
+            to: 0x6f0a_c020,
+            ..
+        }
     ));
-    let out = rt.dispatch("ScriptDialog", 0xf_0103 - 1, &Slot3Payload::Script { fourcc_gate: true });
+    let out = rt.dispatch(
+        "ScriptDialog",
+        0xf_0103 - 1,
+        &Slot3Payload::Script { fourcc_gate: true },
+    );
     assert!(matches!(out, Slot3Outcome::Delegated { .. }));
 }
 

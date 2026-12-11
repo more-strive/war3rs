@@ -471,12 +471,19 @@ fn lost_temple_world_read_face_after_sound_environment_arm() {
     }
     assert_face_matches_records(&mut chain);
     let snap = chain.world_state();
-    assert_eq!(snap.script_units.units.len(), 121, "CreateAllUnits 109+起始 12");
+    assert_eq!(
+        snap.script_units.units.len(),
+        121,
+        "CreateAllUnits 109+起始 12"
+    );
     assert_eq!(snap.script_units.ledger, 121);
     // 首行钉值：'ngol' 金矿（被动 15）——doo 序首。
     let first = &snap.script_units.units[0];
     assert_eq!(first.obj_id, *b"ngol");
-    assert_eq!((first.owner, first.x, first.y, first.face), (15, -7360.0, 7296.0, 270.0));
+    assert_eq!(
+        (first.owner, first.x, first.y, first.face),
+        (15, -7360.0, 7296.0, 270.0)
+    );
     drop(chain);
     let _ = std::fs::remove_file(&tmp);
 }

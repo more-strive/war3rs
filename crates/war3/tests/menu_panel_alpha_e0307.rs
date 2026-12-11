@@ -41,7 +41,9 @@ fn load() -> Option<MdlxModel> {
         return None;
     };
     let crypt = CryptTable::new();
-    let bytes = arc.read_file(&crypt, RIGHT.as_bytes()).expect("读 TopRightPanel-Expansion.mdx");
+    let bytes = arc
+        .read_file(&crypt, RIGHT.as_bytes())
+        .expect("读 TopRightPanel-Expansion.mdx");
     Some(war3::model::parse(&bytes).expect("MDX 解析"))
 }
 
@@ -61,21 +63,47 @@ fn panel_alpha_init_lock() {
     println!("INIT zero n={} {:?}", zero.len(), zero);
     println!("INIT 255  n={} {:?}", full.len(), full);
     println!("INIT None n={} {:?}", none.len(), none);
-    assert_eq!(zero.len(), 46, "初值 0 的部件数（SEQS[0]=Death 的不可见件；另有 6 件无记录）");
-    assert_eq!(full, vec![0, 20, 21, 22, 23], "初值 255 的部件（Death 可见件）");
-    assert_eq!(none, vec![1, 9, 10, 11, 12, 13], "无 GEOA 记录（恒可见 ⇒ 初值按 255 计）");
+    assert_eq!(
+        zero.len(),
+        46,
+        "初值 0 的部件数（SEQS[0]=Death 的不可见件；另有 6 件无记录）"
+    );
+    assert_eq!(
+        full,
+        vec![0, 20, 21, 22, 23],
+        "初值 255 的部件（Death 可见件）"
+    );
+    assert_eq!(
+        none,
+        vec![1, 9, 10, 11, 12, 13],
+        "无 GEOA 记录（恒可见 ⇒ 初值按 255 计）"
+    );
     for gi in [2usize, 3, 4, 5, 6, 8] {
-        assert!(zero.contains(&gi), "面板族 G[{gi:02}] 初值 0（Death 集内不可见）");
+        assert!(
+            zero.contains(&gi),
+            "面板族 G[{gi:02}] 初值 0（Death 集内不可见）"
+        );
     }
 
     // ── F4b 稳态应有字节：Stand 记录集含面板族 ⇒ 语义上应可见 ──
     let rec5: Vec<usize> = (0..n)
-        .filter(|&i| gat.byte_at(i, SEQ_STAND, T_STAND_MS, &[]).map(|b| b > 0).unwrap_or(false))
+        .filter(|&i| {
+            gat.byte_at(i, SEQ_STAND, T_STAND_MS, &[])
+                .map(|b| b > 0)
+                .unwrap_or(false)
+        })
         .collect();
     println!("STAND rec5 n={} {:?}", rec5.len(), rec5);
-    assert_eq!(rec5, vec![0, 2, 3, 4, 5, 6, 8, 20, 21, 22, 23], "Stand（序号 5）记录字节 >0 的部件集");
+    assert_eq!(
+        rec5,
+        vec![0, 2, 3, 4, 5, 6, 8, 20, 21, 22, 23],
+        "Stand（序号 5）记录字节 >0 的部件集"
+    );
     for gi in [2usize, 3, 4, 5, 6, 8] {
-        assert!(rec5.contains(&gi), "面板族 G[{gi:02}] 在 Stand 记录集内（字节 255）");
+        assert!(
+            rec5.contains(&gi),
+            "面板族 G[{gi:02}] 在 Stand 记录集内（字节 255）"
+        );
     }
 
     // ── F4c 渲染门放行：可见度门与片元 alpha 门是两条独立判据 ──
@@ -89,22 +117,30 @@ fn panel_alpha_init_lock() {
     // ── F4d 丢弃阈值：档 2 的 alpha ref＝4/255，仅 alpha≈0 会被丢弃（纹理 alpha 0.47–0.73 远高于它）──
     let ref2 = alpha_test_ref_e0234(2).expect("档 2 在六档域内");
     println!("ALPHA-REF mode2 = {ref2:.6} (4/255)");
-    assert!((ref2 - 4.0 / 255.0).abs() < 1e-6, "档 2 alpha ref＝4/255（E-0234 事实 n1）");
+    assert!(
+        (ref2 - 4.0 / 255.0).abs() < 1e-6,
+        "档 2 alpha ref＝4/255（E-0234 事实 n1）"
+    );
     assert!(ref2 < 0.1, "阈值远低于面板纹理实测 alpha（0.47–0.73）");
 
     // ── F4e 乘积为零：帧 alpha＝layer*geoa/(255*255)，初值 0 ⇒ 片元 alpha 恒 0 ⇒ discard ──
-    let frame_alpha = |layer: u8, g: Option<u8>| {
-        f32::from(layer) * f32::from(g.unwrap_or(255)) / (255.0 * 255.0)
-    };
+    let frame_alpha =
+        |layer: u8, g: Option<u8>| f32::from(layer) * f32::from(g.unwrap_or(255)) / (255.0 * 255.0);
     for gi in [2usize, 4, 8] {
         let l = mesh.parts[gi].menu_material.layer_alpha;
         let a0 = frame_alpha(l, init(gi));
-        println!("FRAME-ALPHA G[{gi:02}] layer={l} init_byte={:?} -> {a0:.6}", init(gi));
+        println!(
+            "FRAME-ALPHA G[{gi:02}] layer={l} init_byte={:?} -> {a0:.6}",
+            init(gi)
+        );
         assert_eq!(a0, 0.0, "G[{gi:02}] 构造期帧 alpha＝0（丢弃）");
     }
     // 对照：Death 可见件的初值非 0 ⇒ 片元 survives（这解释「右缘竖条与右下角饰仍在，只缺面板」）
     let a_rail = frame_alpha(mesh.parts[1].menu_material.layer_alpha, init(1));
-    println!("FRAME-ALPHA G[01] layer={} init_byte={:?} -> {a_rail:.6}",
-        mesh.parts[1].menu_material.layer_alpha, init(1));
+    println!(
+        "FRAME-ALPHA G[01] layer={} init_byte={:?} -> {a_rail:.6}",
+        mesh.parts[1].menu_material.layer_alpha,
+        init(1)
+    );
     assert_eq!(a_rail, 1.0, "G[01]（无记录 ⇒ 255）帧 alpha＝1.0（可见）");
 }

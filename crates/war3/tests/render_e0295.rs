@@ -5,9 +5,8 @@
 //! 期望值全部手算（坑则：断言期望先手算）。
 
 use war3::render::{
-    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ndc_z_unit_range,
-    ortho_e0233, perspective, perspective_e0295, SceneCamera,
-    LAYER_DEFAULT_HOST_RECT_E0295,
+    bg_camera_mvp_e0295, look_at_d3d_z_up, look_at_z_up, mat_mul, ndc_z_unit_range, ortho_e0233,
+    perspective, perspective_e0295, SceneCamera, LAYER_DEFAULT_HOST_RECT_E0295,
 };
 
 /// 事实②：缺省宿主矩形=归一化全域（read_bytes 64B 直证，位级）。
@@ -186,8 +185,16 @@ fn ndc_z_unit_range_near_far_anchors() {
     let m = perspective_e0295(1.04656, 800.0 / 600.0, n, f);
     // 未适配：视深 n → z/w=−1、f → +1（GL 域）。
     let zw = |m: &[f32; 16], z: f32| (m[10] * z + m[14]) / (m[11] * z);
-    assert!((zw(&m, n) + 1.0).abs() < 1e-4, "未适配 near z/w={}", zw(&m, n));
-    assert!((zw(&m, f) - 1.0).abs() < 1e-4, "未适配 far z/w={}", zw(&m, f));
+    assert!(
+        (zw(&m, n) + 1.0).abs() < 1e-4,
+        "未适配 near z/w={}",
+        zw(&m, n)
+    );
+    assert!(
+        (zw(&m, f) - 1.0).abs() < 1e-4,
+        "未适配 far z/w={}",
+        zw(&m, f)
+    );
     // 未适配形在 wgpu [0,1] 裁剪体下的等效近平面。
     let eff = 2.0 * f * n / (n + f);
     assert!((eff - 659.0).abs() < 0.5, "等效近裁剪={eff}");
@@ -312,5 +319,9 @@ fn bg_camera_aspect_axis_e0295w51() {
     let m = perspective_e0295(1.047, 800.0 / 600.0, 100.0, 70000.0);
     let t32 = (1.047f32 * 0.5 / ((800.0f32 / 600.0) * (800.0f32 / 600.0) + 1.0).sqrt()).tan();
     assert!((m[5] - 1.0 / t32).abs() < 1e-4, "m[5]={}", m[5]);
-    assert!((m[0] - m[5] / (800.0 / 600.0)).abs() < 1e-4, "m[0]={}", m[0]);
+    assert!(
+        (m[0] - m[5] / (800.0 / 600.0)).abs() < 1e-4,
+        "m[0]={}",
+        m[0]
+    );
 }

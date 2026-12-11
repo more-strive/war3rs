@@ -143,4 +143,3 @@ fn bn_gate_predicate() {
     assert!(!bn_gate_disabled(1, &exp), "计数!=2 → 门 0");
     assert!(!bn_gate_disabled(2, &gid), "第二记录=gid 值 → 门 0");
 }
-

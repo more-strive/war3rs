@@ -504,7 +504,9 @@ mod tests {
             let entry = ENTRY_DATA[id];
             assert!(store.write_int(&entry.registry_key(), entry.name, 0));
         }
-        rt.prefs.load_from_registry(&mut store, Selector::All).unwrap();
+        rt.prefs
+            .load_from_registry(&mut store, Selector::All)
+            .unwrap();
         let mut director = crate::audio::AudioDirector {
             backend: crate::audio::RecordingBackend::new(),
             resolver: |name: &str| (name == "Music_V1").then(|| "music.mp3".to_owned()),
@@ -512,7 +514,10 @@ mod tests {
             master_alt_gate: true,
             listener: [0.0; 3],
             cutoff_cap: 0.0,
-            loop_frame: crate::audio::LoopFrameState { flag: false, handle: 0 },
+            loop_frame: crate::audio::LoopFrameState {
+                flag: false,
+                handle: 0,
+            },
             ui_volume: None,
             music_load_failed: false,
             session_present: false,
@@ -525,7 +530,10 @@ mod tests {
             director.enter_screen(Some("Music"), None, 1, 0, 0),
             ScreenMusicOutcome::Gated
         );
-        assert_eq!(director.backend.calls, [BackendCall::Stop(StopScope::AllMusic)]);
+        assert_eq!(
+            director.backend.calls,
+            [BackendCall::Stop(StopScope::AllMusic)]
+        );
         assert!(director.play_click_sound("Click", false).is_none());
     }
 
@@ -549,9 +557,7 @@ mod tests {
             };
             backend.calls.clone()
         };
-        let played_stream = |call: &BackendCall| {
-            matches!(call, BackendCall::Play(req, _) if req.channel == PlayChannel::Stream)
-        };
+        let played_stream = |call: &BackendCall| matches!(call, BackendCall::Play(req, _) if req.channel == PlayChannel::Stream);
         assert_eq!(m.director.master_flags, 0xffffffff);
         assert!(calls(&m).iter().any(played_stream));
 
@@ -566,7 +572,10 @@ mod tests {
         let MenuPrefsStore::Memory(store) = &m.prefs_store else {
             panic!("memory store");
         };
-        assert_eq!(store.int(&crate::prefs::ENTRY_DATA[0x1a].registry_key(), "music"), None);
+        assert_eq!(
+            store.int(&crate::prefs::ENTRY_DATA[0x1a].registry_key(), "music"),
+            None
+        );
 
         let since = calls(&m).len();
         assert!(m.edit_option_control(6, OptionsControlValue::One(1)));
@@ -594,13 +603,7 @@ mod tests {
     /// 注册控件矩形中心（布局求值单一源；与 MOUSE-CANDIDATES 行同源）。
     fn control_center(m: &MenuRuntime, screen: u8, name: &str) -> (f32, f32) {
         let slot = m.slots[screen as usize].as_ref().expect("屏槽在场");
-        let rects = layout_px_rects(
-            &m.rt.mgr.arena,
-            &slot.tree,
-            slot.root,
-            m.host,
-            m.ui_scale(),
-        );
+        let rects = layout_px_rects(&m.rt.mgr.arena, &slot.tree, slot.root, m.host, m.ui_scale());
         // 按名直查布局矩形（与鼠标候选域同一查法——find_child 会先命中
         // 模板声明帧〔EscMenuTemplates 的 OKButton 等〕，非屏实例帧）。
         let r = rects
@@ -624,10 +627,16 @@ mod tests {
         let mut m = assemble_menu();
         to_main_menu(&mut m);
         let (x0, y0) = control_center(&m, 2, "SinglePlayerButton");
-        assert!((x0 - 800.0).abs() < 200.0, "缺省 800 宽下按钮在右列域（得 {x0}）");
+        assert!(
+            (x0 - 800.0).abs() < 200.0,
+            "缺省 800 宽下按钮在右列域（得 {x0}）"
+        );
         // 拉伸到 1600×1200（等比 2×）。
         m.resize_host(1600, 1200);
-        assert!((m.ui_scale() - 2000.0).abs() < f32::EPSILON, "定标随宽=2000");
+        assert!(
+            (m.ui_scale() - 2000.0).abs() < f32::EPSILON,
+            "定标随宽=2000"
+        );
         let (x1, y1) = control_center(&m, 2, "SinglePlayerButton");
         assert!(
             (x1 - x0 * 2.0).abs() < 1.0 && (y1 - y0 * 2.0).abs() < 1.0,
@@ -638,7 +647,10 @@ mod tests {
         // 缩回 800×600 恢复原位（幂等往返）。
         m.resize_host(800, 600);
         let (x2, y2) = control_center(&m, 2, "SinglePlayerButton");
-        assert!((x2 - x0).abs() < 1.0 && (y2 - y0).abs() < 1.0, "缩回复位（{x2},{y2}）");
+        assert!(
+            (x2 - x0).abs() < 1.0 && (y2 - y0).abs() < 1.0,
+            "缩回复位（{x2},{y2}）"
+        );
     }
 
     fn dispatched(m: &MenuRuntime, screen: u8, case: u32) -> bool {
@@ -1416,8 +1428,8 @@ mod tests {
 
         let mut m = assemble_menu();
         let crypt = CryptTable::new();
-        let mut arc = Archive::open(&std::path::Path::new(CORPUS).join("War3x.mpq"))
-            .expect("open War3x.mpq");
+        let mut arc =
+            Archive::open(&std::path::Path::new(CORPUS).join("War3x.mpq")).expect("open War3x.mpq");
         let tl_bytes = arc
             .read_file(
                 &crypt,
@@ -1752,19 +1764,23 @@ mod tests {
         );
         // ① 装载请求登记（E-0338 类型化链：记录入 load_request＋GameStart
         // 观察者布防；EV2 事实⑬ 后 `+0x1d0` 只收就绪槽号口径不变）。
-        assert!(m
-            .loading_request_chain(crate::glue::loadingpump::LoadRequestRecord {
+        assert!(
+            m.loading_request_chain(crate::glue::loadingpump::LoadRequestRecord {
                 map_path: "Maps\\Test.w3x".into(),
                 flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
                 adv_flags: 0,
-            }));
+            })
+        );
         let rt = m.loading.as_ref().unwrap();
         assert_eq!(
             rt.load_request.as_ref().map(|r| r.map_path.as_str()),
             Some("Maps\\Test.w3x"),
             "装载请求记录在案"
         );
-        assert!(rt.game_start_observer_armed, "GameStart 观察者布防（E-0338 G2）");
+        assert!(
+            rt.game_start_observer_armed,
+            "GameStart 观察者布防（E-0338 G2）"
+        );
         // ② 装载中且余量>0 → 等待支（不完成）。
         m.loading.as_mut().unwrap().loading_active = true;
         m.loading.as_mut().unwrap().last_time = 0.0;
@@ -2052,8 +2068,7 @@ mod tests {
         let loading = m.loading.as_ref().expect("CLoading 懒建");
         let req = loading.load_request.as_ref().expect("装载请求记录在案");
         assert_eq!(
-            req.map_path,
-            map_rel,
+            req.map_path, map_rel,
             "装载请求记录 = 选中项路径（E-0338 类型化链）"
         );
         assert_eq!(
@@ -2391,7 +2406,10 @@ mod tests {
             crate::game_session::PLAY_REQUEST_GATE_BIT,
             "请求 +0xc=param_3 门位（E-0229 面2⑤；档内路径探测形）"
         );
-        assert!(rt.game_start_observer_armed, "GameStart 观察者布防（E-0338 G2）");
+        assert!(
+            rt.game_start_observer_armed,
+            "GameStart 观察者布防（E-0338 G2）"
+        );
         let pos_of = |want: &LoadingEvent| {
             rt.log
                 .iter()
@@ -2699,13 +2717,12 @@ mod tests {
                 m.feed_skirmish_key(0x202),
                 "Backspace dir_up on screen {scr}"
             );
-            assert!(
-                m.file_list_for_screen(scr)
-                    .unwrap()
-                    .browser
-                    .sub_path
-                    .is_empty()
-            );
+            assert!(m
+                .file_list_for_screen(scr)
+                .unwrap()
+                .browser
+                .sub_path
+                .is_empty());
 
             // 双击文件行 1 → 派发 case 0 (OK)
             let before = m.rt.log.len();

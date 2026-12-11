@@ -1424,9 +1424,7 @@ fn c2_corpus_units() {
             let n = idsets
                 .iter()
                 .zip(&base)
-                .filter(|(sets, b)| {
-                    war3::seqreq::match_candidates(sets, &[p, q], false) != b[k]
-                })
+                .filter(|(sets, b)| war3::seqreq::match_candidates(sets, &[p, q], false) != b[k])
                 .count();
             if n > 0 {
                 pairs.push((word_of(p).to_string(), word_of(q).to_string(), n as i64));

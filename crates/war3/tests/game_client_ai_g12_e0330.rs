@@ -1143,8 +1143,7 @@ fn measure_one(
     let ai_source = ChainAiScriptUnitSource::new(store);
     let mut chain = WorldEntryChain::new(open_session(&map_tmp), NonZeroUsize::new(2).unwrap(), 1);
     let _ = std::fs::remove_file(&map_tmp);
-    install_and_boot_config_with_ai(&mut chain, unit, Box::new(ai_source))
-        .expect("config 应完成");
+    install_and_boot_config_with_ai(&mut chain, unit, Box::new(ai_source)).expect("config 应完成");
     {
         let exec = chain.script_exec_mut().expect("车道在场");
         let mh = exec.core.map_host_mut();
@@ -1162,7 +1161,9 @@ fn measure_one(
     // 未注册时 `handler_for` 恒 None，`dispatch_event` 的 GameTick 下游链
     // （`timer_tap`→`script_game_tick`）整条不执行，族 1 时间轴冻结在 0）。
     chain.register_tick_handlers();
-    chain.begin_world(&mut host, true, 0, 0).expect("begin_world");
+    chain
+        .begin_world(&mut host, true, 0, 0)
+        .expect("begin_world");
     run_main_at_world_start(&mut chain).expect("车道在场");
 
     let mut tick_host = PlainTickHost {
@@ -1174,7 +1175,9 @@ fn measure_one(
     // STATE_PLAYING`，`TickRuntime::drive` 记 `GateClosed` 且不派发 GameTick
     // ——族 1 时间轴不推进，AI 线程睡眠定时永不到期。
     let desc = [0u32; war3::netsession::DESCRIPTOR_DWORDS];
-    let opened = chain.net_join(&mut tick_host, 0, 1, true, &desc, 1, 7).is_ok()
+    let opened = chain
+        .net_join(&mut tick_host, 0, 1, true, &desc, 1, 7)
+        .is_ok()
         && chain.net_event_state3(&mut tick_host, 0, 1).is_ok()
         && chain.net_event_playing(&mut tick_host, 0, 1).is_ok();
     assert!(opened, "开跑站链（{tag}）");
@@ -1246,8 +1249,14 @@ fn two_maps_two_frame_tiers_ai_thread_frontier() {
     // 两图：Booty Bay（人族电脑槽 1）与 Lost Temple（兽族槽 1／人族槽 2）。
     let booty = measure_one("war3.mpq", "(2)BootyBay.w3m", "bootybay", &[(1, 1)], frames)
         .expect("Booty Bay 跑线");
-    let lt = measure_one("War3x.mpq", "(4)LostTemple.w3m", "losttemple", &[(1, 2), (2, 1)], frames)
-        .expect("Lost Temple 跑线");
+    let lt = measure_one(
+        "War3x.mpq",
+        "(4)LostTemple.w3m",
+        "losttemple",
+        &[(1, 2), (2, 1)],
+        frames,
+    )
+    .expect("Lost Temple 跑线");
     assert!(!booty.is_empty(), "Booty Bay 电脑玩家 AI 线程应在册");
     assert!(!lt.is_empty(), "Lost Temple 电脑玩家 AI 线程应在册");
     for r in booty.iter().chain(lt.iter()) {

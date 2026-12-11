@@ -28,7 +28,10 @@ fn extract_bg() -> Option<MdlxModel> {
     let crypt = CryptTable::new();
     let mut arch = Archive::open(&path).ok()?;
     let data = arch
-        .read_file(&crypt, b"UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx")
+        .read_file(
+            &crypt,
+            b"UI\\Glues\\MainMenu\\MainMenu3D_exp\\MainMenu3D_exp.mdx",
+        )
         .ok()?;
     war3::model::parse(&data).ok()
 }
@@ -90,24 +93,25 @@ fn bg_hole_attribution() {
         let palette: Vec<Vec<war3::render::anima::PaletteEntry>> = vmap
             .palette_members
             .iter()
-            .map(|b| {
-                war3::render::anima::build_palette_band_pivoted(b, &world, skeleton.pivots())
-            })
+            .map(|b| war3::render::anima::build_palette_band_pivoted(b, &world, skeleton.pivots()))
             .collect();
         let skinned: Vec<[f32; 3]> = mesh
             .vertices
             .iter()
             .enumerate()
-            .map(|(i, v)| match vmap
-                .geoset_of_vertex
-                .get(i)
-                .and_then(|&s| palette.get(s))
-                .and_then(|band| vmap.group_of_vertex.get(i).and_then(|&g| band.get(g as usize)))
-            {
-                Some(e) => {
-                    war3::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]])
+            .map(|(i, v)| {
+                match vmap
+                    .geoset_of_vertex
+                    .get(i)
+                    .and_then(|&s| palette.get(s))
+                    .and_then(|band| {
+                        vmap.group_of_vertex
+                            .get(i)
+                            .and_then(|&g| band.get(g as usize))
+                    }) {
+                    Some(e) => war3::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
+                    None => [v[0], v[1], v[2]],
                 }
-                None => [v[0], v[1], v[2]],
             })
             .collect();
 
@@ -146,15 +150,17 @@ fn bg_hole_attribution() {
                 let x0 = ((scr.iter().map(|s| s[0]).fold(f32::MAX, f32::min).floor() as isize)
                     .max(0) as usize)
                     .min(W - 1);
-                let x1 = ((scr.iter().map(|s| s[0]).fold(f32::MIN, f32::max).ceil() as isize)
-                    .max(0) as usize)
-                    .min(W - 1);
+                let x1 =
+                    ((scr.iter().map(|s| s[0]).fold(f32::MIN, f32::max).ceil() as isize).max(0)
+                        as usize)
+                        .min(W - 1);
                 let y0 = ((scr.iter().map(|s| s[1]).fold(f32::MAX, f32::min).floor() as isize)
                     .max(0) as usize)
                     .min(H - 1);
-                let y1 = ((scr.iter().map(|s| s[1]).fold(f32::MIN, f32::max).ceil() as isize)
-                    .max(0) as usize)
-                    .min(H - 1);
+                let y1 =
+                    ((scr.iter().map(|s| s[1]).fold(f32::MIN, f32::max).ceil() as isize).max(0)
+                        as usize)
+                        .min(H - 1);
                 let area = (scr[1][0] - scr[0][0]) * (scr[2][1] - scr[0][1])
                     - (scr[2][0] - scr[0][0]) * (scr[1][1] - scr[0][1]);
                 if area.abs() < 1e-9 {
@@ -221,8 +227,21 @@ fn bg_hole_attribution() {
             .iter()
             .filter(|v| v.iter().any(|c| c.is_nan()))
             .count();
-        let nd: usize = nondome.chunks(W).enumerate().flat_map(|(y, row)| row.iter().enumerate().filter(move |(x, &b)| b && (x % 8 == 0) && (y % 8 == 0))).count();
-        let tops: Vec<String> = top_part_hits.iter().enumerate().filter(|(_, &h)| h > 0).map(|(i, h)| format!("p{i}:{h}")).collect();
+        let nd: usize = nondome
+            .chunks(W)
+            .enumerate()
+            .flat_map(|(y, row)| {
+                row.iter()
+                    .enumerate()
+                    .filter(move |(x, &b)| b && (x % 8 == 0) && (y % 8 == 0))
+            })
+            .count();
+        let tops: Vec<String> = top_part_hits
+            .iter()
+            .enumerate()
+            .filter(|(_, &h)| h > 0)
+            .map(|(i, h)| format!("p{i}:{h}"))
+            .collect();
         println!("=== phase {phase:.0}ms dome_px4={dome_hit} nan={nan_verts} nondome_px8={nd} top-cover-parts=[{tops:?}] ===");
         for gy in 0..6 {
             let mut row: Vec<String> = Vec::new();
@@ -263,53 +282,52 @@ fn bg_part15_dense_phase_sweep() {
     let (cam, _) = SceneCamera::animated_from(cam_node, 0.0);
     let mvp = bg_camera_mvp_e0295(&cam, 800.0 / 600.0);
     for part_idx in [15usize, 16, 17] {
-    let part = &mesh.parts[part_idx];
-    let (lo, hi) = part.index_range;
-    let mut step_ms = 0.0;
-    while step_ms < period {
-        let world = skeleton.evaluate(step_ms);
-        let palette: Vec<Vec<war3::render::anima::PaletteEntry>> = vmap
-            .palette_members
-            .iter()
-            .map(|b| {
-                war3::render::anima::build_palette_band_pivoted(b, &world, skeleton.pivots())
-            })
-            .collect();
-        let (mut y0m, mut y1m, mut x0m, mut x1m) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
-        let mut vis = 0usize;
-        for &vi in &mesh.indices[lo as usize..hi as usize] {
-            let v = mesh.vertices[vi as usize];
-            let p = match vmap
-                .geoset_of_vertex
-                .get(vi as usize)
-                .and_then(|&gsx| palette.get(gsx))
-                .and_then(|band| {
-                    vmap.group_of_vertex.get(vi as usize).and_then(|&g| band.get(g as usize))
+        let part = &mesh.parts[part_idx];
+        let (lo, hi) = part.index_range;
+        let mut step_ms = 0.0;
+        while step_ms < period {
+            let world = skeleton.evaluate(step_ms);
+            let palette: Vec<Vec<war3::render::anima::PaletteEntry>> = vmap
+                .palette_members
+                .iter()
+                .map(|b| {
+                    war3::render::anima::build_palette_band_pivoted(b, &world, skeleton.pivots())
                 })
-            {
-                Some(e) => {
-                    war3::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]])
+                .collect();
+            let (mut y0m, mut y1m, mut x0m, mut x1m) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+            let mut vis = 0usize;
+            for &vi in &mesh.indices[lo as usize..hi as usize] {
+                let v = mesh.vertices[vi as usize];
+                let p = match vmap
+                    .geoset_of_vertex
+                    .get(vi as usize)
+                    .and_then(|&gsx| palette.get(gsx))
+                    .and_then(|band| {
+                        vmap.group_of_vertex
+                            .get(vi as usize)
+                            .and_then(|&g| band.get(g as usize))
+                    }) {
+                    Some(e) => war3::render::anima::palette_transform_vertex(e, [v[0], v[1], v[2]]),
+                    None => [v[0], v[1], v[2]],
+                };
+                let w = mvp[3] * p[0] + mvp[7] * p[1] + mvp[11] * p[2] + mvp[15];
+                if w > 1.0 {
+                    vis += 1;
+                    let sx = (mvp[0] * p[0] + mvp[4] * p[1] + mvp[8] * p[2] + mvp[12]) / w;
+                    let sy = (mvp[1] * p[0] + mvp[5] * p[1] + mvp[9] * p[2] + mvp[13]) / w;
+                    let px = (sx * 0.5 + 0.5) * 800.0;
+                    let py = (1.0 - (sy * 0.5 + 0.5)) * 600.0;
+                    y0m = y0m.min(py);
+                    y1m = y1m.max(py);
+                    x0m = x0m.min(px);
+                    x1m = x1m.max(px);
                 }
-                None => [v[0], v[1], v[2]],
-            };
-            let w = mvp[3] * p[0] + mvp[7] * p[1] + mvp[11] * p[2] + mvp[15];
-            if w > 1.0 {
-                vis += 1;
-                let sx = (mvp[0] * p[0] + mvp[4] * p[1] + mvp[8] * p[2] + mvp[12]) / w;
-                let sy = (mvp[1] * p[0] + mvp[5] * p[1] + mvp[9] * p[2] + mvp[13]) / w;
-                let px = (sx * 0.5 + 0.5) * 800.0;
-                let py = (1.0 - (sy * 0.5 + 0.5)) * 600.0;
-                y0m = y0m.min(py);
-                y1m = y1m.max(py);
-                x0m = x0m.min(px);
-                x1m = x1m.max(px);
             }
-        }
-        println!(
+            println!(
             "p{part_idx} t={step_ms:.0}ms vis={vis}/{} bbox=[{x0m:.0},{y0m:.0}..{x1m:.0},{y1m:.0}]",
             hi - lo
         );
-        step_ms += 1000.0;
+            step_ms += 1000.0;
         }
     }
 }
@@ -346,14 +364,16 @@ fn corner_pivot_displacement_audit() {
                 .geoset_of_vertex
                 .get(i)
                 .and_then(|&s| vmap.palette_members.get(s))
-                .and_then(|band| vmap.group_of_vertex.get(i).and_then(|&g| band.get(g as usize)))
-            {
+                .and_then(|band| {
+                    vmap.group_of_vertex
+                        .get(i)
+                        .and_then(|&g| band.get(g as usize))
+                }) {
                 Some(group) => {
                     let plain = war3::render::anima::palette_entry_for_group(group, &world);
                     let piv = skeleton.pivots();
-                    let comp = war3::render::anima::palette_entry_for_group_pivoted(
-                        group, &world, piv,
-                    );
+                    let comp =
+                        war3::render::anima::palette_entry_for_group_pivoted(group, &world, piv);
                     let a = war3::render::anima::palette_transform_vertex(&plain, base);
                     let b = war3::render::anima::palette_transform_vertex(&comp, base);
                     let d = (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2);
@@ -381,7 +401,11 @@ fn bg_global_sequence_audit() {
     let Some(model) = extract_bg() else {
         return;
     };
-    println!("GLBS={:?} ({} 项)", model.global_sequences, model.global_sequences.len());
+    println!(
+        "GLBS={:?} ({} 项)",
+        model.global_sequences,
+        model.global_sequences.len()
+    );
     println!("SEQS:");
     for s in &model.sequences {
         println!(

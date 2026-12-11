@@ -687,14 +687,19 @@ fn natural_entry_without_session_injection_stops_at_slot_state_gap() {
     let tmp = melee_path(MELEE_MAPS[0].0, MELEE_MAPS[0].1, "booty_natural");
     let (mut chain, main_outcome) = melee_chain_after_main_with(&tmp, "booty_natural", false);
     match main_outcome {
-        Ok(vm) => assert_eq!(vm.code, 1, "main 完成（停点面=StartingUnits 槽门不命中，非错误）"),
+        Ok(vm) => assert_eq!(
+            vm.code, 1,
+            "main 完成（停点面=StartingUnits 槽门不命中，非错误）"
+        ),
         other => panic!("自然入口 main 应完成：{other:?}"),
     }
     let core = &chain.script_exec_mut().expect("车道在场").core;
     // 59=war3map.j CreateAllUnits 全量；12 起始单位缺席（双槽 EMPTY）。
     assert_eq!(core.world_unit_count(), 59, "自然面=CreateAllUnits 59");
     assert_eq!(core.world_store().len(), 59);
-    let slots: Vec<i32> = (0..2).map(|s| core.map_host().slot_states.get(&s).copied().unwrap_or(0)).collect();
+    let slots: Vec<i32> = (0..2)
+        .map(|s| core.map_host().slot_states.get(&s).copied().unwrap_or(0))
+        .collect();
     assert_eq!(slots, vec![0, 0], "slot state 未供给（EMPTY）");
     assert_eq!(
         core.map_host().races.get(&0).copied().unwrap_or(0),

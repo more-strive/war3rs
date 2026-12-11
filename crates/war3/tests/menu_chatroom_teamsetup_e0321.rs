@@ -16,17 +16,14 @@ use war3::fdf::dfa::Dfa;
 use war3::fdf::layout::LayoutRect;
 use war3::fdf::tree::Definitions;
 use war3::fdf::value::ValueFaces;
-use war3::glue::mapinfo::{
-    parse_map_info_from_w3i_and_wts, parse_map_lobby_meta, MapLobbyMeta,
-};
+use war3::glue::mapinfo::{parse_map_info_from_w3i_and_wts, parse_map_lobby_meta, MapLobbyMeta};
 use war3::glue::teamsetup::{
     name_menu_decode, name_menu_encode, slot_controls_visible, team_color_texture_path,
     SlotRecord9B, NAME_MENU_KEYS, TEAMSETUP_ROW_HEIGHT_UI, TEAMSETUP_Y_START_STANDARD_UI,
     TEAM_OBSERVER_SENTINEL,
 };
 use war3::glue::w3gs::{
-    CHAT_FLAG_COLOR_CHANGE, CHAT_FLAG_HANDICAP_CHANGE, CHAT_FLAG_RACE_CHANGE,
-    CHAT_FLAG_TEAM_CHANGE,
+    CHAT_FLAG_COLOR_CHANGE, CHAT_FLAG_HANDICAP_CHANGE, CHAT_FLAG_RACE_CHANGE, CHAT_FLAG_TEAM_CHANGE,
 };
 use war3::loader::installroot::open_install_root_default;
 use war3::mapload::wts::WtsTable;
@@ -163,7 +160,7 @@ fn build_synthetic_w3i(
     push_cstr(&mut b, ""); // sound env
     b.push(0); // light env
     b.extend_from_slice(&[0u8; 4]); // water tint
-    // players
+                                    // players
     b.extend_from_slice(&(players.len() as u32).to_le_bytes());
     for &(pnum, ptype, prace, pname) in players {
         b.extend_from_slice(&pnum.to_le_bytes());
@@ -254,7 +251,8 @@ fn t3_w3i_plus_wts_expands_map_info_and_custom_forces() {
             (0x01, (1 << 6) | (1 << 7), "TRIGSTR_50003"),
         ],
     );
-    let disp = parse_map_info_from_w3i_and_wts("Maps\\DotA.w3x", Some(&w3i), Some(&wts), None, None);
+    let disp =
+        parse_map_info_from_w3i_and_wts("Maps\\DotA.w3x", Some(&w3i), Some(&wts), None, None);
     assert_eq!(disp.map_name, "DotA v6.83d");
     assert_eq!(disp.suggested_players, "5v5");
     assert_eq!(disp.map_desc, "5v5");
@@ -483,7 +481,15 @@ fn t6_real_corpus_playerslot_controls_popups_permissions_and_minimap() {
             matches!(mm, MinimapImageSource::Decoded(_)),
             "真实地图 {bootymap} 应解码出归档小地图真图，实得 {mm:?}"
         );
-        chat.open_hosted("%s's Game", "玩家测试", Some(bootymap.to_string()), None, 0x648, 1, 8);
+        chat.open_hosted(
+            "%s's Game",
+            "玩家测试",
+            Some(bootymap.to_string()),
+            None,
+            0x648,
+            1,
+            8,
+        );
         chat.set_lobby_meta_and_minimap(meta, mm, true);
     } else {
         chat.open_hosted("%s's Game", "玩家测试", None, None, 0x648, 1, 8);
@@ -503,7 +509,9 @@ fn t6_real_corpus_playerslot_controls_popups_permissions_and_minimap() {
     );
     let ts_px = rects
         .iter()
-        .find_map(|&(fid, r)| (arena.body(fid).fdf_name.as_deref() == Some("TeamSetupContainer")).then_some(r))
+        .find_map(|&(fid, r)| {
+            (arena.body(fid).fdf_name.as_deref() == Some("TeamSetupContainer")).then_some(r)
+        })
         .expect("GameChatroom 应含 TeamSetupContainer");
     let layout = compute_teamsetup_layout(
         ts_px,
@@ -535,7 +543,10 @@ fn t6_real_corpus_playerslot_controls_popups_permissions_and_minimap() {
     let ix = (item3[0] + item3[2]) * 0.5;
     let iy = (item3[1] + item3[3]) * 0.5;
     assert!(chat.handle_mouse_move(ix, iy));
-    assert_eq!(chat.teamsetup_ui.active_popup.as_ref().unwrap().hover_idx, Some(3));
+    assert_eq!(
+        chat.teamsetup_ui.active_popup.as_ref().unwrap().hover_idx,
+        Some(3)
+    );
 
     // 点击选中 Computer Normal
     let (handled2, mut_kind2) =
@@ -579,7 +590,9 @@ fn t6_real_corpus_playerslot_controls_popups_permissions_and_minimap() {
     let ctrl_center = |name: &str| -> (f32, f32) {
         let r = p_rects
             .iter()
-            .find_map(|&(fid, r)| (p_arena.body(fid).fdf_name.as_deref() == Some(name)).then_some(r))
+            .find_map(|&(fid, r)| {
+                (p_arena.body(fid).fdf_name.as_deref() == Some(name)).then_some(r)
+            })
             .unwrap_or_else(|| {
                 let got: Vec<_> = p_rects
                     .iter()
@@ -588,7 +601,14 @@ fn t6_real_corpus_playerslot_controls_popups_permissions_and_minimap() {
                 let nodes: Vec<_> = tmpl
                     .nodes()
                     .iter()
-                    .map(|n| (n.name.clone(), n.layout.width, n.layout.height, n.layout.points.clone()))
+                    .map(|n| {
+                        (
+                            n.name.clone(),
+                            n.layout.width,
+                            n.layout.height,
+                            n.layout.points.clone(),
+                        )
+                    })
                     .collect();
                 panic!("PlayerSlot 应含 {name}; p_rects={got:?}; nodes={nodes:?}")
             });
@@ -596,10 +616,30 @@ fn t6_real_corpus_playerslot_controls_popups_permissions_and_minimap() {
     };
 
     for (ctrl_name, exp_kind, exp_flag, pick_idx) in [
-        ("RaceMenu", SlotPopupKind::Race, CHAT_FLAG_RACE_CHANGE, 1usize),
-        ("TeamButton", SlotPopupKind::Team, CHAT_FLAG_TEAM_CHANGE, 0usize),
-        ("ColorButton", SlotPopupKind::Color, CHAT_FLAG_COLOR_CHANGE, 3usize),
-        ("HandicapMenu", SlotPopupKind::Handicap, CHAT_FLAG_HANDICAP_CHANGE, 2usize),
+        (
+            "RaceMenu",
+            SlotPopupKind::Race,
+            CHAT_FLAG_RACE_CHANGE,
+            1usize,
+        ),
+        (
+            "TeamButton",
+            SlotPopupKind::Team,
+            CHAT_FLAG_TEAM_CHANGE,
+            0usize,
+        ),
+        (
+            "ColorButton",
+            SlotPopupKind::Color,
+            CHAT_FLAG_COLOR_CHANGE,
+            3usize,
+        ),
+        (
+            "HandicapMenu",
+            SlotPopupKind::Handicap,
+            CHAT_FLAG_HANDICAP_CHANGE,
+            2usize,
+        ),
     ] {
         let (cx, cy) = ctrl_center(ctrl_name);
         let (h, _) = chat.handle_mouse_press_ex(&arena, &tree, root_fid, HOST, UI_SCALE, cx, cy);
@@ -622,7 +662,9 @@ fn t6_real_corpus_playerslot_controls_popups_permissions_and_minimap() {
         );
         match m {
             Some(SlotMutation::ClientRequest { flag, .. }) => assert_eq!(flag, exp_flag),
-            other => panic!("客机修改 {ctrl_name} 应产出 ClientRequest(flag={exp_flag:#x})，实得 {other:?}"),
+            other => panic!(
+                "客机修改 {ctrl_name} 应产出 ClientRequest(flag={exp_flag:#x})，实得 {other:?}"
+            ),
         }
     }
     assert_eq!(chat.slots[1].color, 3);

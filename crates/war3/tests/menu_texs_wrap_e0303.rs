@@ -195,9 +195,18 @@ fn warp_top_left_panel_geos6_clamp_eliminates_black_line() {
     let raw = read_mpq_chain(&mut arcs, &crypt, TOP_LEFT);
     let model = war3::model::parse(&raw).expect("TopLeftPanel-Expansion.mdx");
     let mesh = ModelMesh::build_menu(&model);
-    assert_eq!(mesh.parts[4].texture_wrap, 0, "GEOS[4] TEXS[1] Rail flags=0");
-    assert_eq!(mesh.parts[5].texture_wrap, 3, "GEOS[5] TEXS[2] Rail flags=3");
-    assert_eq!(mesh.parts[6].texture_wrap, 0, "GEOS[6] TEXS[3] GearRail flags=0");
+    assert_eq!(
+        mesh.parts[4].texture_wrap, 0,
+        "GEOS[4] TEXS[1] Rail flags=0"
+    );
+    assert_eq!(
+        mesh.parts[5].texture_wrap, 3,
+        "GEOS[5] TEXS[2] Rail flags=3"
+    );
+    assert_eq!(
+        mesh.parts[6].texture_wrap, 0,
+        "GEOS[6] TEXS[3] GearRail flags=0"
+    );
 
     let textures: Vec<TexturePayload> = mesh
         .texture_paths

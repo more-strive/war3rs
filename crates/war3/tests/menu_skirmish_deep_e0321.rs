@@ -34,7 +34,10 @@ use war3::pe::PeImage;
 use war3::prefs::RuntimePreferences;
 use war3::render::frameui::walk_screen_with_widgets;
 
-const CORPUS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../testdata/WarcraftIIIFrozenThrone");
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
 
 fn open_corpus_chain() -> Option<(ArchiveChain, std::path::PathBuf)> {
     let root_dir = Path::new(CORPUS);
@@ -130,7 +133,10 @@ fn t1_advanced_options_state_flags_and_panel_switch() {
     assert_eq!(ADV_OPT_PAIRS.len(), 7);
     assert_eq!(ADV_OPT_PAIRS[0], ("LockTeamsLabel", "LockTeamsCheckBox"));
     assert_eq!(ADV_OPT_PAIRS[5], ("ObserversLabel", "ObserversMenu"));
-    assert_eq!(ADV_OPT_PAIRS[6], ("MapVisibilityLabel", "MapVisibilityMenu"));
+    assert_eq!(
+        ADV_OPT_PAIRS[6],
+        ("MapVisibilityLabel", "MapVisibilityMenu")
+    );
     assert_eq!(ADV_OPT_DEFAULT_FLAGS, 0x0648);
 
     let mut sk = AdvancedOptionsState::for_skirmish();
@@ -141,7 +147,10 @@ fn t1_advanced_options_state_flags_and_panel_switch() {
     assert!(!sk.random_hero);
     assert_eq!(sk.observers_menu, 0);
     assert_eq!(sk.map_visibility_menu, 0);
-    assert!(!sk.pair_enabled[3], "Skirmish disables RandomRaces (pair 3)");
+    assert!(
+        !sk.pair_enabled[3],
+        "Skirmish disables RandomRaces (pair 3)"
+    );
     assert!(!sk.pair_enabled[5], "Skirmish disables Observers (pair 5)");
     assert!(sk.pair_enabled[0] && sk.pair_enabled[6]);
     assert!(!sk.set_pair_enabled(7, false), "idx=7 out of bounds");
@@ -222,8 +231,14 @@ fn t2_slot_record_9b_refined_setters_and_observer_popup() {
     assert_eq!(format_download_progress(100), "");
 
     // E-0321 Q2-E4: Team setter (FUN_6f29d1c0)
-    assert_eq!(format_team_label(0, 4, "TEAM", false).as_deref(), Some("TEAM 1"));
-    assert_eq!(format_team_label(3, 4, "TEAM", false).as_deref(), Some("TEAM 4"));
+    assert_eq!(
+        format_team_label(0, 4, "TEAM", false).as_deref(),
+        Some("TEAM 1")
+    );
+    assert_eq!(
+        format_team_label(3, 4, "TEAM", false).as_deref(),
+        Some("TEAM 4")
+    );
     assert_eq!(format_team_label(4, 4, "TEAM", false), None);
     assert_eq!(
         format_team_label(TEAM_OBSERVER_SENTINEL, 4, "TEAM", false).as_deref(),
@@ -299,8 +314,14 @@ fn t3_real_corpus_worldedit_data_and_strings_lookup() {
     let small = table.lookup_map_size(96, 96);
     let med = table.lookup_map_size(128, 128);
     let huge = table.lookup_map_size(1024, 1024);
-    assert!(!small.is_empty() && !small.starts_with("WESTRING_"), "small={small}");
-    assert!(!med.is_empty() && !med.starts_with("WESTRING_"), "med={med}");
+    assert!(
+        !small.is_empty() && !small.starts_with("WESTRING_"),
+        "small={small}"
+    );
+    assert!(
+        !med.is_empty() && !med.starts_with("WESTRING_"),
+        "med={med}"
+    );
     assert_eq!(huge, table.unknown_label, "overflow -> WESTRING_UNKNOWN");
 
     for &code in b"LAFWNCYVOKJIZGDXB" {
@@ -394,13 +415,17 @@ fn t4_minimap_preview_priority_and_skirmish_overlay_quad() {
     })
     .expect("Definitions::load");
     let compiler = defs.compiler().expect("compiler");
-    let tree: FrameTree = compiler.build("Skirmish", &dfa, &faces).expect("Skirmish FDF");
+    let tree: FrameTree = compiler
+        .build("Skirmish", &dfa, &faces)
+        .expect("Skirmish FDF");
     let mut arena = FrameArena::new();
     let root_id = arena.build_from_defs(&def_node_from_tree(&tree, tree.root()));
     arena.register_child_name("Skirmish", root_id);
 
     let mut ml = SkirmishMapListState::new(&gamedir);
-    ml.set_scan(Box::new(|_| Ok(vec![("(2)EchoIsles.w3x".to_string(), false)])));
+    ml.set_scan(Box::new(|_| {
+        Ok(vec![("(2)EchoIsles.w3x".to_string(), false)])
+    }));
     // 设置 MAP_HIDE_MINIMAP 旗标使 MinimapImage 必落占位贴图
     let w3i_hidden = synthetic_w3i_v25_with_flags(MAP_FLAG_HIDE_MINIMAP | 0x4);
     ml.set_w3i_loader(Box::new(move |_| Some(w3i_hidden.clone())));

@@ -363,7 +363,10 @@ fn exit_settlement_routes_through_world_data() {
     assert!(d.first_apply);
     assert!(!rt.result_dialog_visible());
     let (base_list, base_stats) = rt.first_frame();
-    assert_eq!(base_stats.quads, 18, "ctor 四帧基线（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18）");
+    assert_eq!(
+        base_stats.quads, 18,
+        "ctor 四帧基线（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18）"
+    );
 
     // 真实离场链：原子三段（E-0177 GOM→SetScreen(0xc)→E-0126 收尾）。
     match chain.session_mut().submit(SessionCommand::ExitToMenu) {

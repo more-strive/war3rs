@@ -73,11 +73,7 @@ pub fn dispatch(
         "Sleep" => {
             let secs = real_arg(args, 0);
             let s = current_ai_slot(core);
-            let idx = core
-                .ai
-                .player_if(s)
-                .map(|p| p.cur_thread_idx)
-                .unwrap_or(-1);
+            let idx = core.ai.player_if(s).map(|p| p.cur_thread_idx).unwrap_or(-1);
             if let Ok(idx) = usize::try_from(idx) {
                 if core.ai.player(s).threads.thread(idx).is_some() {
                     // ① 挂起旗（先）。

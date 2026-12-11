@@ -1060,7 +1060,10 @@ pub const fn slot_controls_visible(show_all: bool, name_idx: i32) -> (bool, bool
 
 /// `FUN_6f3266a0` / `UI\war3skins.txt [Default] TeamColor` 队色贴图路径（`color ∈ 0..16`；E-0264③）。
 pub fn team_color_texture_path(color: u8) -> String {
-    format!("ReplaceableTextures\\TeamColor\\TeamColor{:02}.blp", color % 16)
+    format!(
+        "ReplaceableTextures\\TeamColor\\TeamColor{:02}.blp",
+        color % 16
+    )
 }
 
 /// 屏 21 槽3 转发体＋TeamSetup/PlayerSlot 槽3 跳表锚表（E-0273 增补 MENU-EV3；

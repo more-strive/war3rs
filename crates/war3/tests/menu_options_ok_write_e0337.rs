@@ -35,8 +35,8 @@ fn corpus_parts() -> Option<(
     war3::fdf::tree::FrameTree,
     war3::fdf::cframe::FrameId,
 )> {
-    let root_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let root_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
     if !root_dir.is_dir() {
         return None;
     }
@@ -48,7 +48,9 @@ fn corpus_parts() -> Option<(
     fn read_mpq(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> Vec<u8> {
         let OpenedFile::ArchiveHit {
             filerec: Some(fid), ..
-        } = chain.open_file(name.as_bytes(), 0, gamedir).expect("open_file")
+        } = chain
+            .open_file(name.as_bytes(), 0, gamedir)
+            .expect("open_file")
         else {
             panic!("missing archive file {name}");
         };
@@ -56,19 +58,17 @@ fn corpus_parts() -> Option<(
         let mut buf = vec![0u8; size];
         let mut done = 0;
         while done < size {
-            let n = chain.read_file_rec(fid, done as u64, &mut buf[done..]).unwrap();
+            let n = chain
+                .read_file_rec(fid, done as u64, &mut buf[done..])
+                .unwrap();
             assert!(n > 0);
             done += n;
         }
         buf
     }
 
-    let toc = String::from_utf8_lossy(&read_mpq(
-        &mut chain,
-        gamedir,
-        "UI\\FrameDef\\FrameDef.toc",
-    ))
-    .into_owned();
+    let toc = String::from_utf8_lossy(&read_mpq(&mut chain, gamedir, "UI\\FrameDef\\FrameDef.toc"))
+        .into_owned();
     let paths: Vec<String> = toc.split_whitespace().map(str::to_owned).collect();
     let mut paths: Vec<String> = paths;
     for extra in [
@@ -117,8 +117,7 @@ fn s1_confirm_commits_index_only_zero_pref_write() {
     prefs.write_int(2, 32);
     prefs.write_int(3, 0);
     prefs.write_int(4, 60);
-    let mut ow =
-        OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     assert_eq!(ow.committed_mode, 0);
 
     // 点选第 3 项（1600x1200）→ 确认弹窗开。
@@ -130,9 +129,13 @@ fn s1_confirm_commits_index_only_zero_pref_write() {
         .expect("ResolutionMenu state");
     let effects = ow.apply_popup_pick(res_fid, 3, 100.0);
     assert!(
-        effects
-            .iter()
-            .any(|e| matches!(e, war3::menuflow::options_widgets::OptionsWidgetEffect::ResolutionConfirmOpened { previous_mode: 0, pending_mode: 3 })),
+        effects.iter().any(|e| matches!(
+            e,
+            war3::menuflow::options_widgets::OptionsWidgetEffect::ResolutionConfirmOpened {
+                previous_mode: 0,
+                pending_mode: 3
+            }
+        )),
         "确认弹窗开（prev=0 pending=3）"
     );
     // E2：确认前偏好保持原值（弹窗期零写）。
@@ -144,9 +147,7 @@ fn s1_confirm_commits_index_only_zero_pref_write() {
     assert_eq!(
         out,
         war3::menuflow::options_widgets::OptionsWidgetEffect::ConfirmResolved(
-            ConfirmOutcome::Confirmed {
-                committed_mode: 3
-            }
+            ConfirmOutcome::Confirmed { committed_mode: 3 }
         )
     );
     // E1：committed_mode＝所点项索引＝表行索引（恒等投影）。
@@ -170,7 +171,9 @@ fn s2_options_ok_resolution_fivewrite_and_broadcast() {
     rt.ok_values.insert(0x1a, 1);
     rt.options_ok();
     let has = |id: u32, v: i32| {
-        rt.log.iter().any(|e| matches!(e, ActionEvent::PrefWritten { id: i, value } if *i == id && *value == v))
+        rt.log.iter().any(
+            |e| matches!(e, ActionEvent::PrefWritten { id: i, value } if *i == id && *value == v),
+        )
     };
     assert!(has(0, 1600), "id0=w 五连写");
     assert!(has(1, 1200), "id1=h 五连写");
@@ -222,7 +225,10 @@ fn s3_chat_support_menu_live_read() {
     // 纯核：带键 {0,2}，1 缺 → 查无跳过（FUN_6f2a1fb0 返 0 全跳形）。
     misc.chat_font_count = 3;
     misc.chat_font_display_names = vec![(0, "甲".to_string()), (2, "丙".to_string())];
-    assert_eq!(chat_support_menu_items(&misc), vec!["甲".to_string(), "丙".to_string()]);
+    assert_eq!(
+        chat_support_menu_items(&misc),
+        vec!["甲".to_string(), "丙".to_string()]
+    );
     // 纯核：计数 0 → 空。
     misc.chat_font_count = 0;
     assert!(chat_support_menu_items(&misc).is_empty());
@@ -244,8 +250,7 @@ fn s3_chat_support_menu_live_read() {
     };
     // 装配面：缺省 misc_ui → 空表（存根撤除）；open_menu 空表 no-op＝原版死面。
     let mut prefs = RuntimePreferences::new();
-    let mut ow =
-        OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     ow.refill_chat_support_menu(&MiscUiConfig::default());
     assert_eq!(ow.popup_selected("ChatSupportMenu"), None);
     assert_eq!(ow.popup_title("ChatSupportMenu").as_deref(), Some(""));
@@ -262,11 +267,14 @@ fn s3_chat_support_menu_live_read() {
 
     // 装配面：带键语料 → 装填＋偏好选择重同步（0x4e=1 → 选中第 2 项）。
     let mut prefs2 = RuntimePreferences::new();
-    let mut ow2 =
-        OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs2, &resolve_str, None);
+    let mut ow2 = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs2, &resolve_str, None);
     let mut misc2 = MiscUiConfig::default();
     misc2.chat_font_count = 3;
-    misc2.chat_font_display_names = vec![(0, "甲".to_string()), (1, "乙".to_string()), (2, "丙".to_string())];
+    misc2.chat_font_display_names = vec![
+        (0, "甲".to_string()),
+        (1, "乙".to_string()),
+        (2, "丙".to_string()),
+    ];
     ow2.refill_chat_support_menu(&misc2);
     prefs2.write_int(0x4e, 1);
     ow2.sync_from_prefs(&mut prefs2);
@@ -289,8 +297,7 @@ fn s4_resolution_ok_row_projection() {
             .to_string()
     };
     let mut prefs = RuntimePreferences::new();
-    let mut ow =
-        OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
+    let mut ow = OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs, &resolve_str, None);
     // headless 兜底表 committed_mode=0 → [800,600,32,0,60]。
     assert_eq!(ow.resolution_ok_row(), Some([800, 600, 32, 0, 60]));
     ow.committed_mode = 4;
@@ -306,8 +313,13 @@ fn s4_resolution_ok_row_projection() {
     );
     // 空表（宿主枚举空集兜底形）→ None（无行可写）。
     let mut prefs3 = RuntimePreferences::new();
-    let ow3 =
-        OptionsWidgetsState::assemble(&mut arena, &tree, &mut prefs3, &resolve_str, Some(Vec::new()));
+    let ow3 = OptionsWidgetsState::assemble(
+        &mut arena,
+        &tree,
+        &mut prefs3,
+        &resolve_str,
+        Some(Vec::new()),
+    );
     assert_eq!(ow3.committed_mode, 0);
     assert_eq!(ow3.resolution_ok_row(), None);
 }

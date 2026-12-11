@@ -196,7 +196,10 @@ fn hud_first_frame_offscreen_render() {
             "CinematicPanel"
         ]
     );
-    assert_eq!(stats.quads, 18, "CinematicPanel 18 quads（E-0223 2026-12-01 CornerSize 勘误）");
+    assert_eq!(
+        stats.quads, 18,
+        "CinematicPanel 18 quads（E-0223 2026-12-01 CornerSize 勘误）"
+    );
     assert!(
         stats.missing_textures.is_empty(),
         "缺失：{:?}",
@@ -305,7 +308,10 @@ fn ending_unlocked_offscreen_render() {
         Some(&"GameResultDialog"),
         "Ending 动态发射成员在列"
     );
-    assert_eq!(stats.quads, 27, "解锁钉值：18+GameResultBackdrop 9（E-0223 2026-12-01 CornerSize 勘误）");
+    assert_eq!(
+        stats.quads, 27,
+        "解锁钉值：18+GameResultBackdrop 9（E-0223 2026-12-01 CornerSize 勘误）"
+    );
     assert_eq!(list.textures.len(), 4, "纹理表零新增（共用皮肤键）");
     assert!(stats.missing_textures.is_empty());
 

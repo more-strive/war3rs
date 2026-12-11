@@ -137,15 +137,16 @@ fn create_trigger_ctor_kinds_are_and_family() {
         .expect("句柄")
         .value;
     let source = domain.core.host.kind_source();
-    assert_eq!(source, war3::world_runtime::boolexpr::TriggerKindSource::MODEL_ANCHOR);
+    assert_eq!(
+        source,
+        war3::world_runtime::boolexpr::TriggerKindSource::MODEL_ANCHOR
+    );
     assert!(
         war3::world_runtime::boolexpr::and_mode(source.fold_kind),
         "折算 AND 族（零条件＝真）"
     );
     match domain.core.host.object(t) {
-        Some(war3::script_runtime::trigger_host::TrigObj::Trigger {
-            gate_kind_064, ..
-        }) => {
+        Some(war3::script_runtime::trigger_host::TrigObj::Trigger { gate_kind_064, .. }) => {
             assert_ne!(*gate_kind_064, 0, "fire 门初值≠0");
             assert_eq!(i32::from(*gate_kind_064), source.gate_initial);
         }

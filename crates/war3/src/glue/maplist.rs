@@ -163,10 +163,7 @@ pub fn listbox_row_text_origin_px(icon_px: [f32; 4], ui_scale: f32) -> f32 {
 }
 
 /// 分轴定标版 [`listbox_row_text_origin_px`]（横向间距乘 `scale.x`）。
-pub fn listbox_row_text_origin_px_xy(
-    icon_px: [f32; 4],
-    scale: crate::fdf::layout::UiScale,
-) -> f32 {
+pub fn listbox_row_text_origin_px_xy(icon_px: [f32; 4], scale: crate::fdf::layout::UiScale) -> f32 {
     icon_px[2] + ROW_ITEM_TEXT_GAP_UI * scale.x
 }
 
