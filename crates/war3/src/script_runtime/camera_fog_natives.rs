@@ -78,6 +78,7 @@ fn text_arg(
         Some(s) if s.kind == slot_kind::STRING => core
             .literal_text(s.value)
             .map(str::to_string)
+            .or_else(|| core.strings.get(s.value).map(str::to_string))
             .ok_or_else(|| unsupported(name, STR_UNREACHABLE)),
         Some(_) => Ok(String::new()),
     }

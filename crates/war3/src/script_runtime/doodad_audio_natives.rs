@@ -15,7 +15,6 @@ use crate::world_runtime::doodad_audio::{
 };
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
-const STR_RESULT: &str = "JASS 返回串未命中字面量串表（运行期串池 intern 通道未达桥）";
 
 #[inline]
 fn int_arg(args: &[Slot], idx: usize) -> i32 {
@@ -102,20 +101,29 @@ fn text_arg(
     }
     core.literal_text(slot.value)
         .map(ToString::to_string)
+        .or_else(|| core.strings.get(slot.value).map(str::to_string))
         .ok_or_else(|| unsupported(name, STR_UNREACHABLE))
 }
 
-/// 返回串按既有口径 intern 回字面量串表；空串返 `(STRING, 0)`。
-fn string_result(core: &TickExecCore, name: &str, text: &str) -> Result<Slot, NativeUnsupported> {
+/// 返回串（E-0211 增补R 内容寻址，2026-12-11 闭沿留）：同内容字面量→其
+/// id；未命中入 core 串堆；空串返 `(STRING, 0)`。
+fn string_result(
+    core: &mut TickExecCore,
+    name: &str,
+    text: &str,
+) -> Result<Slot, NativeUnsupported> {
+    let _ = name;
     if text.is_empty() {
         return Ok(string_null_slot());
     }
-    core.literal_string_id(text)
-        .map(|id| Slot {
-            kind: slot_kind::STRING,
-            value: id as i32,
-        })
-        .ok_or_else(|| unsupported(name, STR_RESULT))
+    let value = match core.literal_string_id(text) {
+        Some(id) => id as i32,
+        None => core.strings.intern(text),
+    };
+    Ok(Slot {
+        kind: slot_kind::STRING,
+        value,
+    })
 }
 
 /// `tick_exec.rs` 既有 `CreateMIDISound` 的同步镜像钩子（Q3-C7：`loop=1, is3D=0, own_def=false`）。

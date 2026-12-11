@@ -42,7 +42,7 @@ use crate::jass::{EXIT_FUNC_NOT_FOUND, EXIT_OP_LIMIT, EXIT_SUSPEND, EXIT_SYNC_WA
 use crate::script_runtime::ai_natives::entry::{self, ThreadTimerAction};
 use crate::script_runtime::boot::{self, CompiledProgram};
 use crate::script_runtime::stream_vm::{
-    SpawnedThreadExit, StringHeap, VarCell, VmError, VmResumeState, VmSession,
+    SpawnedThreadExit, VarCell, VmError, VmResumeState, VmSession,
 };
 use crate::script_runtime::tick_exec::TickExecCore;
 
@@ -204,15 +204,15 @@ pub struct DriveReport {
     pub wakes: u32,
 }
 
-/// 每玩家独立 VM（`[CAiPlayer+0x24c]` 实例的产品面：编译产物＋会话全局表/串堆）。
+/// 每玩家独立 VM（`[CAiPlayer+0x24c]` 实例的产品面：编译产物＋会话全局表；
+/// 运行期串堆=core 域〔E-0211 增补R，2026-12-11 迁〕——跨 VM 共享同 id 域）。
 struct AiScriptVm {
     unit: AiCompiledUnit,
     loaded: LoadedStream,
     globals: BTreeMap<String, VarCell>,
-    strings: StringHeap,
 }
 
-/// 运行期串堆无 `Debug`（`stream_vm.rs` 不在本窗文件面）——审计面只透出其余三件。
+/// 审计面只透出三件。
 impl fmt::Debug for AiScriptVm {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("AiScriptVm")
@@ -361,7 +361,6 @@ impl AiThreadDrive {
             unit,
             loaded,
             mut globals,
-            mut strings,
         } = vm;
         let window = Self::enter_window(core, slot, idx, &unit.symbol_names);
         let program = CompiledProgram {
@@ -371,7 +370,6 @@ impl AiThreadDrive {
         };
         let mut session = VmSession {
             globals: std::mem::take(&mut globals),
-            strings: std::mem::take(&mut strings),
             bridge: Some(&mut *core),
         };
         // 首跑＝无保存位置；`run_init` 只对 `main` 首跑置真（R01/R02）。
@@ -422,9 +420,7 @@ impl AiThreadDrive {
                 0,
             )
         };
-        let VmSession {
-            globals, strings, ..
-        } = session;
+        let VmSession { globals, .. } = session;
         Self::leave_window(core, window);
         self.vms.insert(
             slot,
@@ -432,7 +428,6 @@ impl AiThreadDrive {
                 unit,
                 loaded,
                 globals,
-                strings,
             })),
         );
         // 落账：返回码＋保存位置＋计数。
@@ -656,7 +651,6 @@ impl AiThreadDrive {
                     unit,
                     loaded,
                     globals: BTreeMap::new(),
-                    strings: StringHeap::new(),
                 };
                 self.vms.insert(slot, Attachment::Vm(Box::new(vm)));
                 true
@@ -765,7 +759,6 @@ impl AiThreadDrive {
             unit,
             loaded,
             mut globals,
-            mut strings,
         } = vm;
         let saved_slot = core.ai().current_slot;
         let saved_hero = core.ai().player_if(slot).and_then(|p| p.cur_hero);
@@ -781,7 +774,6 @@ impl AiThreadDrive {
         let ret = {
             let mut session = VmSession {
                 globals: std::mem::take(&mut globals),
-                strings: std::mem::take(&mut strings),
                 bridge: Some(&mut *core),
             };
             let mut vm = crate::script_runtime::stream_vm::StreamVm::new(
@@ -794,13 +786,8 @@ impl AiThreadDrive {
             // `FUN_6f7e2fa0(&ret, 300000)`：永不 `<init>`、首跑双帧。
             vm.push_call_frame();
             let out = vm.run(AI_OP_LIMIT);
-            let VmSession {
-                globals: g,
-                strings: s,
-                ..
-            } = session;
+            let VmSession { globals: g, .. } = session;
             globals = g;
-            strings = s;
             out.ok().and_then(|e| e.return_value)
         };
         // 销临时 VM→`SetCurrentHero(0)`→复原 `[0x6fbf1854]`。
@@ -813,7 +800,6 @@ impl AiThreadDrive {
                 unit,
                 loaded,
                 globals,
-                strings,
             })),
         );
         ret

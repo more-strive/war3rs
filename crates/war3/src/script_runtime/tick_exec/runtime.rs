@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::script_runtime::boot::{CompiledProgram, BOOT_OP_LIMIT};
-use crate::script_runtime::stream_vm::{StreamVm, StringHeap, VarCell, VmError, VmSession};
+use crate::script_runtime::stream_vm::{StreamVm, VarCell, VmError, VmSession};
 use crate::script_runtime::trigger_events::{DispatchOutcome, KEY_TIMER_EVENT};
 use crate::tick_consumers::{ExpiredTimerRegistration, FireReport, TimerDomain, EPOCH_WRAP_PERIOD};
 use crate::world_runtime::world_sim_sub::prmaps_patrol::DispatchReport;
@@ -118,13 +118,13 @@ pub struct TickExecReport {
     pub fires: Vec<FireExecRecord>,
 }
 
-/// GameTick 执行域（core=桥+四域状态；globals/strings=跨泵持久的 VM 会话域
-/// ——Instance +0x285c 全局表/运行期串堆同位）。
+/// GameTick 执行域（core=桥+四域状态＋运行期串堆〔E-0211 增补R，2026-12-11
+/// 迁入——引擎进程级单例同形〕；globals=跨泵持久的 VM 会话域——Instance
+/// +0x285c 全局表同位）。
 pub struct TickExecDomain {
     /// 桥+四域状态（fire 期间被会话借用）。
     pub core: TickExecCore,
     pub(super) globals: BTreeMap<String, VarCell>,
-    pub(super) strings: StringHeap,
     /// AI 线程驱动（E-0330 Q2.3 直跑部分；调用点＝[`Self::run_named_full`] 尾与
     /// [`Self::on_game_tick`] 尾）。
     pub ai_drive: crate::world_runtime::ai::drive::AiThreadDrive,
@@ -141,7 +141,6 @@ impl TickExecDomain {
         TickExecDomain {
             core: TickExecCore::new(),
             globals: BTreeMap::new(),
-            strings: StringHeap::new(),
             ai_drive: crate::world_runtime::ai::drive::AiThreadDrive::new(),
         }
     }
@@ -182,12 +181,12 @@ impl TickExecDomain {
 
     /// 串 id→文本（增补V 消费面）：字面量域=编译器 symref 侧表（intern 表
     /// =字面量串表同体——增补R；[`StreamVm`] 私有 `string_text` 同形公共化，
-    /// symtab 由调用方〔编译产物〕供给）；运行期域=会话串堆。引擎侧
-    /// SetMapName 存 FUN_6f1fba20 解析后节点（TRIGSTR→wts 表）——解析链
+    /// symtab 由调用方〔编译产物〕供给）；运行期域=core 串堆（2026-12-11 迁）。
+    /// 引擎侧 SetMapName 存 FUN_6f1fba20 解析后节点（TRIGSTR→wts 表）——解析链
     /// 归 mapload 窗，本面=产品消费侧文本解析。
     pub fn string_text(&self, symtab: &[String], id: i32) -> Option<String> {
         if id >= crate::script_runtime::stream_vm::RUNTIME_STRING_BASE {
-            self.strings.get(id).map(str::to_string)
+            self.core.strings.get(id).map(str::to_string)
         } else {
             symtab.get(id as usize).cloned()
         }
@@ -217,7 +216,6 @@ impl TickExecDomain {
         self.core.set_literal_strings(program.symbol_names);
         let mut session = VmSession {
             globals: std::mem::take(&mut self.globals),
-            strings: std::mem::take(&mut self.strings),
             bridge: Some(&mut self.core),
         };
         let out = crate::script_runtime::boot::run_named_in(
@@ -227,11 +225,8 @@ impl TickExecDomain {
             op_limit,
             &mut session,
         );
-        let VmSession {
-            globals, strings, ..
-        } = session;
+        let VmSession { globals, .. } = session;
         self.globals = globals;
-        self.strings = strings;
         // 宿主运行落档（journal——刀16）。
         let (ran, outcome) = match &out {
             crate::script_runtime::boot::RunOutcome::Ran { result, .. } => {
@@ -318,7 +313,6 @@ impl TickExecDomain {
         {
             let mut td = std::mem::take(&mut self.core.timer_domain);
             let mut g = std::mem::take(&mut self.globals);
-            let mut s = std::mem::take(&mut self.strings);
             let mut a = std::mem::take(&mut self.ai_drive);
             let mut exec = |tdm: &mut TimerDomain, fire: &FireReport| {
                 // 活核换入（self.core → live；占位核回填 self）。
@@ -340,7 +334,6 @@ impl TickExecDomain {
                 let mut domain = TickExecDomain {
                     core: live,
                     globals: std::mem::take(&mut g),
-                    strings: std::mem::take(&mut s),
                     ai_drive: std::mem::take(&mut a),
                 };
                 // 族1 fire 执行（分发站→点火→动作环→JASS 帧栈；handler 内
@@ -349,7 +342,6 @@ impl TickExecDomain {
                 let TickExecDomain {
                     mut core,
                     globals: g2,
-                    strings: s2,
                     ai_drive: a2,
                 } = domain;
                 core.timer_domain.families[0].now_040 = prev_now;
@@ -357,7 +349,6 @@ impl TickExecDomain {
                 *tdm = std::mem::replace(&mut core.timer_domain, TimerDomain::default());
                 self.core = core;
                 g = g2;
-                s = s2;
                 a = a2;
                 fires.push(rec);
             };
@@ -366,7 +357,6 @@ impl TickExecDomain {
             // 活域/会话域归位（收割中重排节点已入 td；家族钟尾值=步进核尾写）。
             self.core.timer_domain = td;
             self.globals = g;
-            self.strings = s;
             self.ai_drive = a;
         }
         // ── 族2/3/4（Relation main/Behavior main/PrMaps Optimizer——WS3 勘误
@@ -625,19 +615,13 @@ impl TickExecDomain {
     }
 
     /// 单条进入字执行（帧栈面：压运行边界帧+独立 op 预算=FUN_6f7f1a20 调用
-    /// 局部计数同形；会话域〔全局表/串堆〕跨泵持久——take/restore 借用分域）。
+    /// 局部计数同形；全局表跨泵持久——take/restore 借用分域；串堆=core 域）。
     fn run_entry(
         &mut self,
         program: &CompiledProgram<'_>,
         entry: u32,
     ) -> Result<crate::script_runtime::stream_vm::VmExit, VmError> {
-        run_core_entry(
-            &mut self.core,
-            &mut self.globals,
-            &mut self.strings,
-            program,
-            entry,
-        )
+        run_core_entry(&mut self.core, &mut self.globals, program, entry)
     }
 
     /// ForGroup 计划排空（E-0269 §5 消费：跳板 FUN_6f2123d0 逐成员等位
@@ -739,7 +723,6 @@ impl TickExecDomain {
 pub(super) fn run_core_entry(
     core: &mut TickExecCore,
     globals: &mut BTreeMap<String, VarCell>,
-    strings: &mut StringHeap,
     program: &CompiledProgram<'_>,
     entry: u32,
 ) -> Result<crate::script_runtime::stream_vm::VmExit, VmError> {
@@ -747,7 +730,6 @@ pub(super) fn run_core_entry(
     core.set_literal_strings(program.symbol_names);
     let mut session = VmSession {
         globals: std::mem::take(globals),
-        strings: std::mem::take(strings),
         bridge: Some(core),
     };
     let result = {
@@ -758,10 +740,8 @@ pub(super) fn run_core_entry(
     };
     let VmSession {
         globals: session_globals,
-        strings: session_strings,
         ..
     } = session;
     *globals = session_globals;
-    *strings = session_strings;
     result
 }

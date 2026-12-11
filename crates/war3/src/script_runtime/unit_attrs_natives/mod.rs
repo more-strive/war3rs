@@ -16,7 +16,6 @@ use crate::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 use crate::world_runtime::unit_attrs::{movement, state};
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
-const STR_RESULT: &str = "native 返回串不在字面量串表（运行期串堆不达桥，无法 intern）";
 pub(super) const EVENT_FIELD_UNMAPPED: &str =
     "19 名事件取值具体事件对象字段偏移未展开（E-0318 未决⑦）";
 pub(super) const FOG_DOMAIN_PENDING: &str =
@@ -114,22 +113,28 @@ pub(super) fn text_arg(
         Some(s) if s.kind == slot_kind::STRING => core
             .literal_text(s.value)
             .map(str::to_string)
+            .or_else(|| core.strings.get(s.value).map(str::to_string))
             .ok_or_else(|| unsupported(name, STR_UNREACHABLE)),
         Some(_) => Ok(String::new()),
     }
 }
 
+/// 返回串（E-0211 增补R 内容寻址，2026-12-11 闭沿留）：同内容字面量→其
+/// id；未命中入 core 串堆。
 pub(super) fn string_result(
-    core: &TickExecCore,
+    core: &mut TickExecCore,
     name: &str,
     text: &str,
 ) -> Result<Slot, NativeUnsupported> {
-    core.literal_string_id(text)
-        .map(|id| Slot {
-            kind: slot_kind::STRING,
-            value: id as i32,
-        })
-        .ok_or_else(|| unsupported(name, STR_RESULT))
+    let _ = name;
+    let value = match core.literal_string_id(text) {
+        Some(id) => id as i32,
+        None => core.strings.intern(text),
+    };
+    Ok(Slot {
+        kind: slot_kind::STRING,
+        value,
+    })
 }
 
 pub(super) fn player_slot(handle: i32) -> Option<i32> {

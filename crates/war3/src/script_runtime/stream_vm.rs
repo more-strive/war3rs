@@ -21,7 +21,8 @@
 //! [`VmError::UnsupportedOp`]（0x17
 //! ；real +−×＝IEEE 软浮点同标准语义、real 除＝近似倒数表位保留、real
 //! 相等＝容差 0.001f、串相等＝intern id 同构——增补N；**串拼接 0x20＝
-//! 字面量域优先+会话串堆 intern（RCString 族）——增补R**；数组读写 0x10/0x12
+//! 字面量域优先+core 串堆 intern（RCString 族——堆宿主=TickExecCore，
+//! 2026-12-11 迁）——增补R**；数组读写 0x10/0x12
 //! ＝惰性存储+容量界读+**0x12 串数组写监视回调B（E-0242，经
 //! [`NativeBridge::on_string_array_write`]）**——增补O；0x08/0x16 增补L、
 //! 0x0f 增补M——见上）。
@@ -359,6 +360,14 @@ pub trait NativeBridge {
     fn info(&self, name: &str) -> Option<(u8, u8)>;
     /// 调用（args=自参数栈弹出的 argc 个值）；返回值（含型）→槽 0。
     fn call(&mut self, name: &str, args: &[Slot]) -> Slot;
+    /// 运行期串堆 intern（E-0211 增补R；2026-12-11 堆迁 core 后的桥面）：
+    /// native 返回串与 VM 拼接产物（0x20 臂）共用——堆宿主=`TickExecCore`
+    /// （引擎=进程级 CStringManager 单例 `DAT_6fbb8748` 共享同形）。字面量
+    /// 同内容同 id 由调用侧先查字面量域保证，本面只管堆域。
+    fn intern_string(&mut self, text: &str) -> i32;
+    /// 运行期串 id→内容（仅 `id>=RUNTIME_STRING_BASE` 堆域；字面量域经
+    /// symref 侧表解析——两域分立同 E-0211 增补R 口径）。
+    fn runtime_string_text(&self, id: i32) -> Option<String>;
     /// 结构化失败通道（默认=委派 `call` 恒成功——既有桥零改兼容）：
     /// 域内已实现面的证据边界（P② 等）与未转录 native（fn_va 在档）经
     /// 此返回 [`NativeUnsupported`]，VM 0x15 转 [`VmError::NativeUnsupported`]
@@ -439,14 +448,12 @@ pub enum NestedOutcome {
     Ran(Result<VmExit, VmError>),
 }
 
-/// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥+
-/// 运行期串堆（E-0211 增补R）。
+/// 跨函数执行会话：全局变量表（Instance +0x285c 同位）+native 桥
+/// （运行期串堆=core 域，经桥 [`NativeBridge::intern_string`]／
+/// [`NativeBridge::runtime_string_text`] 达——E-0211 增补R，2026-12-11 迁）。
 pub struct VmSession<'h> {
     pub globals: BTreeMap<String, VarCell>,
     pub bridge: Option<&'h mut dyn NativeBridge>,
-    /// 运行期拼接串堆（引擎=进程级 CStringManager 单例 DAT_6fbb8748
-    /// 共享——会话级承载同形）。
-    pub strings: StringHeap,
 }
 
 impl<'h> VmSession<'h> {
@@ -454,7 +461,6 @@ impl<'h> VmSession<'h> {
         VmSession {
             globals: BTreeMap::new(),
             bridge: None,
-            strings: StringHeap::new(),
         }
     }
 
@@ -462,7 +468,6 @@ impl<'h> VmSession<'h> {
         VmSession {
             globals: BTreeMap::new(),
             bridge: Some(bridge),
-            strings: StringHeap::new(),
         }
     }
 }
@@ -479,8 +484,10 @@ impl<'h> VmSession<'h> {
 /// 内容**同 id**——产品=内容寻址：字面量 id 域（编译器 symref 下标）
 /// 优先，新内容入本堆取 `RUNTIME_STRING_BASE` 起 id；等价臂 id 比较语义
 /// 自洽（intern 去重）。refcount 生命周期（6f0512e0/6f050a40/6f0515a0）
-/// 对 VM 可观察语义无涉——会话存续期不回收（注记）。
-#[derive(Default)]
+/// 对 VM 可观察语义无涉——存续期不回收（注记）。**宿主=TickExecCore**
+/// （2026-12-11 迁入：引擎=进程级 CStringManager 单例 `DAT_6fbb8748`
+/// 跨会话共享同形；native 返回串〔`out_string`〕与拼接臂同堆同 id 域）。
+#[derive(Default, Debug)]
 pub struct StringHeap {
     entries: Vec<String>,
     index: std::collections::HashMap<String, i32>,
@@ -641,12 +648,13 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
     }
 
     /// 串槽 id→内容（E-0211 增补R）：字面量域=symref 侧表、运行期域=
-    /// 会话串堆（id≥RUNTIME_STRING_BASE）。
+    /// core 串堆（id≥RUNTIME_STRING_BASE，经桥只读面）。
     fn string_text(&self, id: i32) -> Option<String> {
         if id >= RUNTIME_STRING_BASE {
             self.session
                 .as_ref()
-                .and_then(|s| s.strings.get(id).map(str::to_string))
+                .and_then(|s| s.bridge.as_ref().map(|b| &**b))
+                .and_then(|b| b.runtime_string_text(id))
         } else {
             self.name_of(id as u32).map(str::to_string)
         }
@@ -925,9 +933,10 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         // 增补R：拼接驱动 FUN_6f050d30（lhs 空→copy rhs/rhs
                         // 空→保 lhs——""+x=x 幂等）→FUN_6f051130 栈缓冲拼接
                         // →intern（6f0510b0 查建对）。**intern 表=字面量串表
-                        // 同体**⇒ 产物先查字面量域（同串同 id），新内容入
-                        // 会话串堆取 RUNTIME_STRING_BASE 起 id；引擎 4100B
-                        // 栈缓冲上限=UB 域不复制（注记）。无会话=结构化拒。
+                        // 同体**⇒ 产物先查字面量域（同串同 id），新内容经桥
+                        // 入 core 串堆取 RUNTIME_STRING_BASE 起 id（2026-12-11
+                        // 堆迁 core——native 返回串同堆同 id 域）；引擎 4100B
+                        // 栈缓冲上限=UB 域不复制（注记）。无会话桥=结构化拒。
                         let b_text = self.string_text(vb);
                         let c_text = self.string_text(vc);
                         let (Some(b_text), Some(c_text)) = (b_text, c_text) else {
@@ -944,14 +953,16 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         let id = match literal {
                             Some(id) => id,
                             None => {
-                                let Some(session) = self.session.as_mut() else {
+                                let Some(bridge) =
+                                    self.session.as_mut().and_then(|s| s.bridge.as_deref_mut())
+                                else {
                                     return Err(unsupported(
                                         i.op,
                                         0x6f05_0d30,
                                         "串拼接臂（无执行会话）",
                                     ));
                                 };
-                                session.strings.intern(&combined)
+                                bridge.intern_string(&combined)
                             }
                         };
                         self.slots[a] = Slot {

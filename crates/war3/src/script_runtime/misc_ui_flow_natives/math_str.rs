@@ -2,7 +2,7 @@
 //! 名表；纯函数体＝[`crate::world_runtime::misc_ui_flow::math_str`]）。
 //!
 //! 产串五名（`I2S`/`R2S`/`R2SW`/`SubString`/`StringCase`）：VM 串模型＝字面量表 id，
-//! 产出串不在表内即结构化拒（`STR_OUT_UNREACHABLE`）——**不静默返 null 串**。
+//! 返回串=E-0211 增补R 内容寻址（字面量同内容同 id，未命中入 core 串堆——2026-12-11 闭沿留）。
 
 use super::{bool_arg, int_arg, int_slot, null_slot, out_string, real_arg, real_slot, text_arg};
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
