@@ -72,27 +72,41 @@
 //!   （E8×2/E9×2）＋apply 站双后端通道语义表（GL ch0-3/D3d ch0-4；条带通道 1/2
 //!   ＝A<<24/全色 ARGB 施加面对合）＋设备域字段偏移表＋入队侧 re-pin；〔E13m/E13q〕
 //!   宽度域 SLK 链＋噪声填充方＝`fx_env::lightning` 注记与锚常量。
-//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV4 §F 沿留余额：
-//!   - 回调 esi 目标实现体（resolver 变换业务真身，EV2 §E 体未 dump 沿留）＋resolver
-//!     16 宿主业务域——产品 transform＝显式 resolver 注入（**非引擎复刻**）；token 置位
-//!     而产品无变换体＝登记缺席（不写回、不清脏、不猜变换）（EV4 §F5 原样）；
-//!   - 设备带 vt 其余槽目标体内部（0x50/0x54/0x5c/0x60/0x6c/0x70/0x74；EV4 §C 已转录
-//!     apply 0x04/0x64/0x68/0x78/0x98 五槽＝[`DEVICE_VT_SLOT_BODIES`]）＋基类纯虚槽族
-//!     之外基类槽业务命名＝GL 面归设备带 E-0254 沿留（EV4 §F1）；
-//!   - slot 0x68 wrapper 35b0(ret 0x2c)→5bc0(ret 0x34) 栈参通路逐字节（槽体已录，
-//!     契约推导不越证＝EV4 §F2）；
-//!   - slot5 顶点装配 0x6f87ada8 以远（体尾段 ae7b..af13 加/减两支逐指令）＋叶体
-//!     4+1 调用点数值向量面＝EV3 §G7 原样沿留（调用点指向已命名，位型/数值按需；
-//!     EV4 §F5）；
-//!   - FUN_6f87b390 Width setter 死站成因（未接线 API 残留 vs 表间接——E8/E9/dword
-//!     三通道零引用负结论在案＝EV4 §F3 沿留不建模；载体＝`fx_env::lightning`
-//!     `FN_WIDTH_SETTER_DEAD` 注记常量）；
-//!   - dev+0x18 代际戳递增方与值队列 [dev+0x04] 消费方（入队侧已录＝EV4 §D，消费侧
-//!     未逐＝EV4 §F4 沿留）；
-//!   - EV3 §G 余项 1/2（回调 esi/resolver 16 宿主）＋驱动宿主运行期接线（wf 走查体
-//!     vt 槽 12 op0x14 面归驱动窗）＋GL 提交面汇合点（条带体直呼闭包 GL 零命中＝归
-//!     设备带 E-0254 `FUN_6f0f0f30` GL_MODELVIEW 面；恒等装卸→基 A/B 槽写站
-//!     ctx+0x13c/0x16c→ctx+0xbe0=1 脏旗链对合在档不越证）。
+//!   EV5 消费（第 66 轮 W5；零 REA job 摘要 121/121）：〔E13r〕基 vt 纯虚槽族业务
+//!   命名表＝[`DEVICE_VT_SLOT_RESOLVE`] 五槽 resolve 双后端对偶（slot1 apply／slot9
+//!   GetWindowHandle＝hWnd getter GL+0x578/D3d+0x574／slot12 GetRenderTargetRect＝
+//!   GL+0xbe4/D3d+0x720／slot13 GetClientScreenOrigin＝GL cvttss2si→MapWindowPoints／
+//!   slot14 CheckDeviceSurface＝GL 视口面积>1.0f 布尔/D3d 协同级+Reset 链）＋GetDC/
+//!   MapWindowPoints/comiss 站钉＋RTTI 型名串三件锚；〔E13s〕35b0(ret 0x2c)→5bc0
+//!   (ret 0x34) 栈参通路＝[`DRAW_SUBMIT_CALL_ARGS`] 11 栈参＋[`DRAW_SUBMIT_ZERO_NORM_PAIRS`]
+//!   零归一五对（cmove 转录 [`draw_submit_arg_zero_norm`]）＋[`DRAW_SUBMIT_CALLEE_MAP`]
+//!   13 栈参映射（入口 ecx/edx 上抛首两参；a11′=[ebp+0x38]＝机械推导勘正候选）＋
+//!   基类体 [`FN_DRAW_SUBMIT_BASE_BODY`] 13B 计数体（add [dev+0x5c]＝绘制提交量
+//!   累计）＋双后端 call-5bc0 头站两钉；〔E13u〕dev+0x18＝**深度栈计数**定谳（EV4
+//!   「代际戳」读法勘正＝常量改 DEPTH 系）＋压栈体 [`FN_CONTAINER_PUSHBACK_BODY`]/
+//!   弹回体 [`FN_STATE_POP_BODY`]＝值队列消费方（逆序回放至栈顶标记→通道缓存值/
+//!   深度回写＋脏位复置＋通道再入队→冲刷再施加＝状态弹回复原闭环）站钉全录＋
+//!   caller 全谱 9/8 站＋容器布局补域表（granularity/深度栈三域）＋54bb/54bf 站
+//!   归属勘正（通道缓存表条目写；值队列条目深度写入＝0x6f0e54c8）；〔E13w〕叶体
+//!   4+1 数值向量面＝[`LEAF_M_PUSH_STATIONS`] 恰 4 站＋[`LEAF_CALL_WIRING`] 四站
+//!   接线表＋b041 平移列站参（M=&slot5/v=&[esp+0x3c]）；〔E13t/E13v〕载体＝
+//!   `fx_env::lightning`（死站成因定谳＋家族 wiring 图 13 行＋回调目标集 16 站＋
+//!   resolver 宿主域表＋WidgetDamageData 域锚）。
+//! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV5 §G 余额：
+//!   - [dev+0x5c] 累计值业务读方（E13s 基类计数体登记面；消费方沿留＝EV5 §G1）；
+//!   - 回调三体虚槽属主类与业务名（对象域；E13v 止于同构语义面＋vt 槽号记录
+//!     ＝EV5 §G2）；
+//!   - resolver 其余宿主域归类（零串锚宿主；带域+caller 数机械面已录＝EV5 §G3）；
+//!   - 设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）
+//!     ＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）；
+//!   - slot5 顶点装配 0x6f87ada8 以远（体尾段 ae7b..af13 加/减两支逐指令）＝EV3
+//!     §G7 原样（叶体 4+1 数值向量面已由 EV5 §7 清账落码）；
+//!   - GL slot13 体 0x6f0e7440 剩余段（4dd 以远零碎；命名面已闭合＝MapWindowPoints
+//!     锚足证＝EV5 §G5）；
+//!   - 驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面归驱动窗＝EV5 §F 原样）＋
+//!     GL 提交面汇合点（条带体直呼闭包 GL 零命中＝归设备带 E-0254 `FUN_6f0f0f30`
+//!     GL_MODELVIEW 面；恒等装卸→基 A/B 槽写站 ctx+0x13c/0x16c→ctx+0xbe0=1 脏旗链
+//!     对合在档不越证）。
 //!
 //! 驱动宿主（wf 走查体 vt 槽 12 面）＝运行期接线沿留，本模块零 bin/game_client 触碰。
 
@@ -181,6 +195,11 @@ pub const ST_GATE_READ: u32 = GATE_READ_STATION;
 /// 分派协议出参缓冲（E13e §B）：edx=&[esp+0x3c]＝start 出参（x,y@0x3c..0x44＋z@0x44）、
 /// 栈参=&[esp+0x30]＝end 出参（x,y@0x30..0x38＋z@0x38）。
 pub const OUT_BUF_OFFSETS: (u32, u32, u32, u32) = (0x3c, 0x44, 0x30, 0x38);
+/// `lea edx,[esp+0x3c]`（EV5 §5.1 分派协议 re-pin：start 端点出参缓冲指针装入 edx）。
+pub const ST_CALLBACK_START_BUF_LEA: u32 = 0x6f87_a9ee;
+/// `push eax`（EV5 §5.1 re-pin：`0x6f87aa16`＝push &[esp+0x30] end 端点出参栈参，
+/// 前序 lea eax 装载）。
+pub const ST_CALLBACK_END_BUF_PUSH: u32 = 0x6f87_aa16;
 
 // 装配体钉（e0313m §2.5b）。
 /// 索引式装配体 `FUN_6f87b200`（ret 0xc；头钉 `558bec8b4908`）。
@@ -1308,22 +1327,181 @@ pub const DEVICE_MATRIX_BAND_STRIDE: u32 = 0x40;
 pub const DEVICE_CHANNEL_CACHE_OFF: u32 = 0x52c;
 pub const FN_CHANNEL_CACHE_SET: u32 = 0x6f0e_6530;
 /// 脏标记＋延迟待提交队列体 `FUN_6f0e53e0`（EV4 §4.2 re-pin：体 [0x6f0e53e0,
-/// 0x6f0e54e2) 258B＝脏位门→通道 push→脏位置 1→代际门→值队列 20B push→条目
-/// 代际←[dev+0x18]；每帧冲刷体＝[`FN_PENDING_FLUSH_BODY`] EV4 §D 已转录）。
+/// 0x6f0e54e2) 258B＝脏位门→通道 push→脏位置 1→同深度去重门→值队列 20B push→
+/// 条目 +0x10 入队深度←[dev+0x18]（站 [`ST_ENQUEUE_VALQUEUE_DEPTH_WRITE`]＝EV5 §D
+/// 站归属勘正）；每帧冲刷体＝[`FN_PENDING_FLUSH_BODY`] EV4 §D 已转录）。
 pub const FN_DIRTY_PENDING_ENQUEUE: u32 = 0x6f0e_53e0;
-/// 状态弹回遍历体 `FUN_6f0e6250`（373B：[edi+0x18] 栈深逆序、20B/条目、条目 +0x10
-/// 门＋movq 值回写＝通道缓存弹回复原；FUN_6f0e36c0 尾跳目标）。
+/// 状态弹回遍历体 `FUN_6f0e6250`（373B [0x6f0e6250,0x6f0e63c5)；FUN_6f0e36c0 尾跳
+/// 目标；**E13u/EV5 §4.1 定谳＝值队列消费方**）：[dev+0x18] 深度读出
+/// [`ST_DEPTH_POP_DEPTH_READ`]→栈顶标记 [`ST_DEPTH_POP_TOP_READ`]（＝保存的值队列
+/// 计数）→值队列 [dev+0x0c] **逆序回放至标记**（20B 条目 {+0 通道,+4 12B 保存值,
+/// +0x10 入队深度}；条目 +0x10 门≠0 跳过）→通道缓存 [dev+0x52c+ch×0x14] 值/深度
+/// 回写（movq+mov，[`ST_DEPTH_POP_CACHE_WRITEBACK`]）＋脏位复置 [entry+0x10]=1
+/// （[`ST_DEPTH_POP_DIRTY_RESET`]）＋通道再入队（[dev+0x24] 通道队列 push，
+/// granularity [dev+0x30] 对齐 [`ST_DEPTH_POP_GRAIN_ALIGN`]）→后续冲刷
+/// [`FN_PENDING_FLUSH_BODY`] 再施加＝**状态弹回复原闭环**（EV3 §E「b0cf 弹回复原」
+/// 真身）；深度出界尾段＝容器增容 4c00/5c60 后 [dev+0x18]←esi＝深度递减站
+/// [`ST_DEPTH_POP_DEC`]。
 pub const FN_STATE_POP_BODY: u32 = 0x6f0e_6250;
-/// 设备域容器尾插体 `FUN_6f0e63d0`（FUN_6f0e36d0 尾跳目标；[ecx+8]→[ecx+0x14]
-/// 容器，4c00/5c60 增容）。
+/// 设备域容器尾插体 `FUN_6f0e63d0`（77B [0x6f0e63d0,0x6f0e641d)；FUN_6f0e36d0 尾跳
+/// 目标；**E13u＝深度压栈体（递增方）**）：`ebx=[ecx+8]`＝[dev+0x8] 值队列计数＝
+/// 压入标记（[`ST_DEPTH_PUSH_MARK_LOAD`]）→深度栈容器 [dev+0x14]{+0x14 cap,
+/// +0x18 count,+0x1c array} 尾插（4c00/5c60 增容）→[dev+0x18]++＝递增站
+/// [`ST_DEPTH_PUSH_INC`]；caller 全谱见 [`DEPTH_PUSH_WRAPPER_CALLERS`]/
+/// [`DEPTH_POP_WRAPPER_CALLERS`]＝dev+0x18 单调 push/pop 往返（状态括号面）。
 pub const FN_CONTAINER_PUSHBACK_BODY: u32 = 0x6f0e_63d0;
-/// 条带绘制提交 wrapper 形 `FUN_6f0e35b0`（138B：栈参 5 项零归一 cmove 后 vt+0x68
-/// 派发，11 栈参 ret 0x2c；调用形 b0b5＝ecx=[rec+0x5c]、edx=[rec+0x60] 顶点缓冲、
-/// 栈 {0xc,0…0,[rec+0x6c],8,0,0,0}）。
+/// 深度栈压栈 wrapper `FUN_6f0e36d0`（E9 尾跳→[`FN_CONTAINER_PUSHBACK_BODY`]，
+/// 36d6 `e9f52c00`）。
+pub const FN_DEPTH_PUSH_WRAPPER: u32 = 0x6f0e_36d0;
+/// 状态弹回 wrapper `FUN_6f0e36c0`（E9 尾跳→[`FN_STATE_POP_BODY`]，36c6 `e9852b00`）。
+pub const FN_DEPTH_POP_WRAPPER: u32 = 0x6f0e_36c0;
+/// 压栈体标记装载站 `0x6f0e63d1`（`8b5908` ebx=[ecx+8]＝[dev+0x8] 值队列计数＝压入
+/// 标记）。
+pub const ST_DEPTH_PUSH_MARK_LOAD: u32 = 0x6f0e_63d1;
+/// 深度栈计数递增站 `0x6f0e6415`（`894604` mov [esi+4],eax＝[dev+0x18]++）。
+pub const ST_DEPTH_PUSH_INC: u32 = 0x6f0e_6415;
+/// 弹回体深度读出站 `0x6f0e625e`（`8b5718` mov edx,[edi+0x18]）。
+pub const ST_DEPTH_POP_DEPTH_READ: u32 = 0x6f0e_625e;
+/// 弹回体栈顶标记读站 `0x6f0e6264`（`8b5c90fc` mov ebx,[array+edx*4-4]＝保存的值
+/// 队列计数标记）。
+pub const ST_DEPTH_POP_TOP_READ: u32 = 0x6f0e_6264;
+/// 弹回体值队列 array 装载站 `0x6f0e6281`（`8b5f0c` mov ebx,[edi+0xc]＝逆序回放基）。
+pub const ST_DEPTH_POP_VALQUEUE_BASE: u32 = 0x6f0e_6281;
+/// 弹回体通道队列 granularity 对齐站 `0x6f0e62ad`（`8b4f30` mov ecx,[edi+0x30]）。
+pub const ST_DEPTH_POP_GRAIN_ALIGN: u32 = 0x6f0e_62ad;
+/// 弹回体脏位复置站 `0x6f0e6317`（`c7411001000000` mov dword [ecx+0x10],1＝通道缓存
+/// 条目脏位置 1）。
+pub const ST_DEPTH_POP_DIRTY_RESET: u32 = 0x6f0e_6317;
+/// 弹回体通道缓存值/深度回写站 `0x6f0e6324`（`660fd601` movq [ecx],xmm0＝12B 值域
+/// 头；后随 [ebx+0xc]→[ecx+8]/[ebx+0x10]→[ecx+0xc]）。
+pub const ST_DEPTH_POP_CACHE_WRITEBACK: u32 = 0x6f0e_6324;
+/// 弹回体深度递减站 `0x6f0e63bb`（`897718` mov [edi+0x18],esi＝[dev+0x18]−−）。
+pub const ST_DEPTH_POP_DEC: u32 = 0x6f0e_63bb;
+/// 弹回体尾段深度栈容器 lea 站 `0x6f0e6396`（`8d4f14` lea ecx,[edi+0x14]＝出界增容
+/// 支容器基；EV5 §4.2 pin 表）。
+pub const ST_DEPTH_STACK_CONTAINER_LEA: u32 = 0x6f0e_6396;
+/// 压栈 wrapper caller 全谱恰 9 站（EV5 §4.3＝走查带 0x6f13axxx×5＋0x6f19bxxx×2
+/// ＋0x6f2d7d93＋条带体 b052＝状态括号面压入侧）。
+pub const DEPTH_PUSH_WRAPPER_CALLERS: [u32; 9] = [
+    0x6f13_a212,
+    0x6f13_a288,
+    0x6f13_a63d,
+    0x6f13_a843,
+    0x6f13_a89a,
+    0x6f19_bcbf,
+    0x6f19_bce9,
+    0x6f2d_7d93,
+    0x6f87_b052,
+];
+/// 弹回 wrapper caller 全谱恰 8 站（EV5 §4.3＝走查带×5＋0x6f19bd2e＋0x6f2d7e22＋
+/// 条带体 b0cf＝状态括号面弹出侧）。
+pub const DEPTH_POP_WRAPPER_CALLERS: [u32; 8] = [
+    0x6f13_a34c,
+    0x6f13_a373,
+    0x6f13_a6c3,
+    0x6f13_a8e8,
+    0x6f13_a8ff,
+    0x6f19_bd2e,
+    0x6f2d_7e22,
+    0x6f87_b0cf,
+];
+/// 条带绘制提交 wrapper 形 `FUN_6f0e35b0`（138B [0x6f0e35b0,0x6f0e363a)：序言锁存
+/// edx→[ebp-4]/ecx→[ebp-8]→`inc [0x6fbc543c]`＝[`ST_WRAPPER_COUNTER_INC`]→**零归一
+/// 五对** cmove（[`DRAW_SUBMIT_ZERO_NORM_PAIRS`]，转录 [`draw_submit_arg_zero_norm`]）
+/// →`mov edi,[0x6fbc5420]` 单例→13 重推→[`ST_DISPATCH_VT68`] `call [ebx+0x68]`
+/// →`ret 0x2c`＝[`ST_WRAPPER_RET_2C`] 11 栈参清栈；**E13s/EV5 §B 栈参通路定谳**＝
+/// wrapper 把 fastcall (ecx,edx) 上抛为 callee 首两栈参＋11 栈参平移（
+/// [`DRAW_SUBMIT_CALLEE_MAP`]），基体计数、派生体消费全参；调用形 b0b5＝ecx=[esi+0x5c]、
+/// edx=[esi+0x60] 顶点缓冲、栈 [`DRAW_SUBMIT_CALL_ARGS`]）。
 pub const FN_DRAW_SUBMIT_WRAPPER: u32 = 0x6f0e_35b0;
 /// vt+0x6c/0x70/0x74 三连序 wrapper `FUN_6f0e3520`（25B：push [ebp+8]→call
 /// FUN_6f0e3550→FUN_6f0e3540→FUN_6f0e3640；调用形 b0c5 ecx=4）。
 pub const FN_TRIPLE_OP_WRAPPER: u32 = 0x6f0e_3520;
+
+// ── E13s 35b0(ret 0x2c)→5bc0(ret 0x34) 栈参通路逐字节（SPLAT-STRIP-EV5 §B；
+//    登记面注记，产品设备带不建模） ──
+
+/// 条带体绘制提交调用站 `0x6f87b0b5`（`e8f68486ff` call [`FN_DRAW_SUBMIT_WRAPPER`]；
+/// 前序＝b093 call vt+0x60 wrapper→b098 `mov edx,[esi+0x60]`→b09b `mov ecx,[esi+0x5c]`
+/// →11 push 序 b09e..b0b3＝[`STRIP_BODY_STATIONS`] seq 对合）。
+pub const ST_DRAW_CALL_SITE: u32 = 0x6f87_b0b5;
+/// wrapper 提交计数器自增站 `0x6f0e35b6`（`ff053c54bc6f` inc [0x6fbc543c]＝
+/// [`ADDR_SUBMIT_COUNTER_A`]；对合自减方 FUN_6f0e3670＝EV3 双计数器谱）。
+pub const ST_WRAPPER_COUNTER_INC: u32 = 0x6f0e_35b6;
+/// wrapper 清栈尾站 `0x6f0e3637`（`c22c00` ret 0x2c＝11 栈参）。
+pub const ST_WRAPPER_RET_2C: u32 = 0x6f0e_3637;
+/// 基类绘制提交计数体 `FUN_6f0e5bc0`（13B [0x6f0e5bc0,0x6f0e5bcd)：`mov eax,[ebp+8]`
+/// →[`ST_BASE_BODY_COUNTER_ADD`]→[`ST_BASE_BODY_RET_34`]＝只消费首栈参累加
+/// [dev+0x5c]＝**绘制提交量累计**（业务读方沿留＝EV5 §G1），其余 12 参原样上抛）。
+pub const FN_DRAW_SUBMIT_BASE_BODY: u32 = 0x6f0e_5bc0;
+/// 基类体累加站 `0x6f0e5bc6`（`01415c` add [ecx+0x5c],eax；[dev+0x5c]＝设备域累计域）。
+pub const ST_BASE_BODY_COUNTER_ADD: u32 = 0x6f0e_5bc6;
+/// 基类体清栈尾站 `0x6f0e5bca`（`c23400` ret 0x34＝13 栈参＝fastcall 两参上抛＋
+/// 11 栈参平移）。
+pub const ST_BASE_BODY_RET_34: u32 = 0x6f0e_5bca;
+/// D3d 覆写体先调基站 `0x6f0eeab0`（`e80b71ffff` call 0x6f0e5bc0；∈FUN_6f0eea50
+/// SEH 帧＋13 参重推后；后随实参镜像 DAT_6fbc5ea0..＝EV4 §3.4 对合）。
+pub const ST_D3D_CALL_BASE_BODY: u32 = 0x6f0e_eab0;
+/// GL 覆写体先调基站 `0x6f0f17d1`（`e8ea43ffff` call 0x6f0e5bc0；∈FUN_6f0f17a0；
+/// 后随增容门 [dev+0xb88]<arg0→FUN_6f0d3620×2＝EV4 §3.4 对合）。
+pub const ST_GL_CALL_BASE_BODY: u32 = 0x6f0f_17d1;
+
+/// 条带体调用点 11 栈参表（EV5 §2.1；callee/wrapper 入口侧视角 [ebp+0x08..0x30]
+/// ＝a1..a11，低址→高址＝push 逆序；push 执行序 b09e..b0b3 逆读）。
+pub const DRAW_SUBMIT_CALL_ARGS: [(u32, &'static str); 11] = [
+    (0x08, "0xc"),
+    (0x0c, "0"),
+    (0x10, "0"),
+    (0x14, "0"),
+    (0x18, "0"),
+    (0x1c, "0"),
+    (0x20, "0"),
+    (0x24, "[esi+0x6c]"),
+    (0x28, "8"),
+    (0x2c, "0"),
+    (0x30, "0"),
+];
+/// wrapper 零归一五对（EV5 §2.2 cmove 字节钉转录：guard==0 ⇒ 值←0；站对＝
+/// 35c4/35c8・35ce/35da・35dd/35eb・35f6/35f8・3600/3602）。
+pub const DRAW_SUBMIT_ZERO_NORM_PAIRS: [(u32, u32); 5] = [
+    (0x0c, 0x10), // a2==0 ⇒ a3←0
+    (0x14, 0x18), // a4==0 ⇒ a5←0
+    (0x1c, 0x20), // a6==0 ⇒ a7←0
+    (0x24, 0x28), // a8==0 ⇒ a9←0（esi 载体）
+    (0x2c, 0x30), // a10==0 ⇒ a11←0（ecx 载体）
+];
+/// callee 13 栈参映射（EV5 §2.3）：入口 ecx=[esi+0x5c]→callee [ebp+0x8]／入口
+/// edx=[esi+0x60]→[ebp+0xc]／a1..a11 平移。**a11′=[ebp+0x38] 端点勘正候选**＝摘要/
+/// 详情档端点写「a11′→[ebp+0x34]」，机械推导双约束（13 push 执行序 cdecl 末 push
+/// ＝最低址＋ret 0x34=52B=13 dword 清栈）定 a11′=[ebp+0x38]（归 EV5 归属窗；
+/// 「读法以字节为准」W44 修正表先例）。
+pub const DRAW_SUBMIT_CALLEE_MAP: [(u32, &'static str); 13] = [
+    (0x08, "入口 ecx=[esi+0x5c]"),
+    (0x0c, "入口 edx=[esi+0x60]"),
+    (0x10, "a1=0xc"),
+    (0x14, "a2"),
+    (0x18, "a3′"),
+    (0x1c, "a4"),
+    (0x20, "a5′"),
+    (0x24, "a6"),
+    (0x28, "a7′"),
+    (0x2c, "a8"),
+    (0x30, "a9′"),
+    (0x34, "a10"),
+    (0x38, "a11′"),
+];
+/// wrapper 零归一五对转录（EV5 §2.2 cmove 语义）：guard（a2/a4/a6/a8/a10）==0 ⇒
+/// 对应值（a3/a5/a7/a9/a11）←0，a1 恒透传。设备域登记面转录（产品不接线＝wrapper
+/// 属设备带 vt+0x68 派发域，[`draw_submit_arg_zero_norm`] 仅作位型对拍载体）。
+pub fn draw_submit_arg_zero_norm(args: &mut [u32; 11]) {
+    for &(guard, value) in &DRAW_SUBMIT_ZERO_NORM_PAIRS {
+        let g = ((guard - 0x8) / 4) as usize;
+        let v = ((value - 0x8) / 4) as usize;
+        if args[g] == 0 {
+            args[v] = 0;
+        }
+    }
+}
 
 /// 设备单例 vt 槽谱（EV3 §E 派发偏移全集＝(槽偏移, wrapper)；0x50 基 A 装载／
 /// 0x54 基 B 装载／0x5c 槽带装载＝[`DEVICE_VT_SLOTS`] 四槽谱对合，0x58 蒙皮 setter
@@ -1366,6 +1544,60 @@ pub const TAIL_OP_SEQUENCE: [(u32, &'static str); 10] = [
     ),
 ];
 
+// ── E13w 叶体 4+1 数值向量面（SPLAT-STRIP-EV5 §7；调用点操作数接线表，不接线＝
+//    EV3 §G 原口径「运行期数值＝消费窗按需」维持） ──
+
+/// `push 0x6fbf174c`（m=&slot3）站恰 4（EV5 §7.1 字节 `684c17bf6f` 条带体内普查＝
+/// 4 调 4 推 1:1 对合，callee ret 4 消费；slot3＝[`SLOT3_ADDR`]）。
+pub const LEAF_M_PUSH_STATIONS: [u32; 4] = [0x6f87_abdd, 0x6f87_ac9b, 0x6f87_af3f, 0x6f87_af49];
+/// [`matrix_point_xform`]（FUN_6f1aa530）调用站恰 4（EV5 §7.2 call 钉 e8×4）＝
+/// [`LEAF_M_PUSH_STATIONS`] 1:1 对合。
+pub const LEAF_XFORM_CALL_STATIONS: [u32; 4] = [0x6f87_ac67, 0x6f87_acad, 0x6f87_af44, 0x6f87_af8f];
+/// 生成点域装载站 `0x6f87ac64`（`8b5754` mov edx,[edi+0x54]＝v=rec+0x54 生成点，
+/// 站 ac67 前序）。
+pub const ST_LEAF_GENPT_LOAD: u32 = 0x6f87_ac64;
+/// [`translate_column_accum`]（FUN_6f1ab2d0）调用站 `0x6f87b041`（`e88a0293ff`；
+/// EV4 §B v 载体勘正精化对合＝纹理平移列累加）。
+pub const ST_LEAF_TRANSLATE_CALL: u32 = 0x6f87_b041;
+/// 平移列 M 装载站 `0x6f87afef`（`b9ac17bf6f` mov ecx,0x6fbf17ac＝&slot5＝
+/// [`SLOT5_ADDR`]；v=edx=&[esp+0x3c]＝start 出参缓冲载体）。
+pub const ST_LEAF_TRANSLATE_M_SLOT5: u32 = 0x6f87_afef;
+
+/// 叶体调用点接线行（EV5 §7.2：m=slot3 恒；v 源/出参目的地逐站）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LeafCallWiring {
+    /// call 站。
+    pub station: u32,
+    /// v 实参源（edx 载体）。
+    pub v_source: &'static str,
+    /// 出参/写回目的地（ecx 载体/ret 消费面）。
+    pub out_dest: &'static str,
+}
+
+/// 四站接线表（EV5 §7.2＝EV3 §G 命名面之上补出参/写回目的地；站序＝条带体出现序）。
+pub const LEAF_CALL_WIRING: [LeafCallWiring; 4] = [
+    LeafCallWiring {
+        station: 0x6f87_ac67,
+        v_source: "edx=[edi+0x54]（rec+0x54 生成点）",
+        out_dest: "ret 12B→movq+mov 写 [esp+0x3c..0x44]＝start 端点出参缓冲（OUT_BUF 0x3c/0x44 对合）",
+    },
+    LeafCallWiring {
+        station: 0x6f87_acad,
+        v_source: "edx=[edi+0x54]+i×12（折线点，ac9b 前 sal/shr 索引）",
+        out_dest: "ecx=&[esp+0x34]→与 [esp+0x3c] start 差分＝段向量（acb2..accb 面）",
+    },
+    LeafCallWiring {
+        station: 0x6f87_af44,
+        v_source: "edx=[edi+0x54]",
+        out_dest: "ecx=&[esp+0x54]→ret 双写 [esi+0xc..0x14]（esi=[edi+0x60]＝rec+0x60 域，af52/af5a）＋[rec+0x60..0x6b]（af60/af6b）",
+    },
+    LeafCallWiring {
+        station: 0x6f87_af8f,
+        v_source: "edx=[eax+0x54]+i×12（折线点，af85/af88）",
+        out_dest: "ecx=&[esp+0x58]→折线点列回写 [esi+edi*4-0xc..-4]（af9c/afa5）",
+    },
+];
+
 // ── E13o 设备 vt 三表 resolve＋槽体表（SPLAT-STRIP-EV4 §C）／E13p 冲刷链登记面
 //    （§D）（GL 命名面归设备带 E-0254 不越证；产品设备带不建模＝登记面注记） ──
 
@@ -1392,6 +1624,100 @@ pub const ST_DEVICE_CTOR_GL_CALL: u32 = 0x6f0e_2fb6;
 /// 解析在档；EV4 §3.1：vt+0x04/0x24/0x30/0x34/0x38 全族）。
 pub const PURECALL_THUNK: u32 = 0x6f77_1134;
 pub const PURECALL_SLOTS: [u32; 5] = [0x04, 0x24, 0x30, 0x34, 0x38];
+
+// ── E13r 基 vt 纯虚槽族业务命名＝五槽 resolve 双后端对偶（SPLAT-STRIP-EV5 §1；
+//    语义命名非符号名；GL 对偶与 slot9 两域＝EV5 新证，D3d 三槽名 E-0226 在档引用；
+//    GL 命名面归设备带 E-0254 不越证＝本表为命名/目标体登记面） ──
+
+/// 设备域窗口句柄偏移双域（EV5 §1.2）：GL **+0x578**＝GetDC 实参域（hWnd）／
+/// D3d **+0x574**＝MapWindowPoints 源窗口（E-0226 在档同址）＝两后端同槽异域。
+pub const DEVICE_FIELD_HWND_GL: u32 = 0x578;
+pub const DEVICE_FIELD_HWND_D3D: u32 = 0x574;
+/// GL GetDC 链体 `FUN_6f0e78b0`（设备初始化域；E-0254 事实B 宿主）关键站两钉：
+/// `0x6f0e78b3` `ffb678050000` push [esi+0x578]（GetDC 实参域=hWnd）／`0x6f0e78b9`
+/// `ff1520e8946f` call [0x6f94e820]＝USER32!GetDC（IAT 直读→[esi+0x57c]=HDC＝
+/// E-0106 ⑩ gamma 链同域对合）。
+pub const FN_GETDC_CHAIN_BODY: u32 = 0x6f0e_78b0;
+pub const ST_GETDC_ARG_PUSH: u32 = 0x6f0e_78b3;
+pub const ST_GETDC_CALL: u32 = 0x6f0e_78b9;
+/// slot13 GL 体 MapWindowPoints 调用站 `0x6f0e7486`（`ff1530e8946f` call
+/// [0x6f94e830]＝USER32!MapWindowPoints IAT 直读；前序 cvttss2si(+0xbf0/+0xbec)
+/// 浮点截断）。
+pub const ST_MAPWINDOWPOINTS_CALL: u32 = 0x6f0e_7486;
+/// slot14 GL 体面积门两钉：`0x6f0f0a56` `0f2f0d8c0d956f` comiss xmm1,[0x6f950d8c]
+/// ＝1.0f（=[`ADDR_F32_1_0`]）／`0x6f0f0a5d` `0f97c0` seta al（布尔）；体头钉
+/// `0x6f0f0a30` movss xmm1,[ecx+0xbf0]＝(h−y)·(w−x)>1.0f 面积门（E-0300 在档）。
+pub const ST_SURFACE_GATE_COMISS: u32 = 0x6f0f_0a56;
+pub const ST_SURFACE_GATE_SETA: u32 = 0x6f0f_0a5d;
+/// RTTI 型名串三件（EV5 §1.4 活档直读）：基 TD 0x6fb7e454 name@+8＝`.?AVCGxDevice@@`
+/// （E-0106 锚对合）／D3d `.?AVCGxDeviceD3d@@` 命中 0x6fb7e48c／GL
+/// `.?AVCGxDeviceOpenGl@@`（**小写 l**＝池名标签 0x6f95da14 同形）命中 0x6fb7e4a8。
+pub const ADDR_RTTI_TD_BASE: u32 = 0x6fb7_e454;
+pub const ADDR_RTTI_NAME_D3D: u32 = 0x6fb7_e48c;
+pub const ADDR_RTTI_NAME_GL: u32 = 0x6fb7_e4a8;
+
+/// 基 vt 纯虚槽族 resolve 行（EV5 §1.1；slot N＝vt+N·4 序号约定＝slot1/9/12/13/14）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeviceVtSlotResolve {
+    /// vt 槽偏移。
+    pub slot: u32,
+    /// CGxDevice 基表目标体（全族＝[`PURECALL_THUNK`]）。
+    pub base: u32,
+    /// CGxDeviceD3d 表目标体。
+    pub d3d: u32,
+    /// CGxDeviceOpenGL 表目标体。
+    pub gl: u32,
+    /// 语义名（EV5 §1 命名定谳；语义命名非符号名）。
+    pub name: &'static str,
+    /// 双后端对偶域注记。
+    pub note: &'static str,
+}
+
+/// 基 vt 纯虚槽族五槽业务命名表（EV5 §1：基表全 [`PURECALL_THUNK`] _purecall 强制
+/// 后端实现，D3d/GL 派生目标体 resolve＝零 E8 caller 纯虚派发域；slot12/13 GL 体界
+/// 29B/157B/61B＝摘要转录；slot9 双体 7B＝`mov eax,[ecx+±hWnd 域]; ret`）。
+pub const DEVICE_VT_SLOT_RESOLVE: [DeviceVtSlotResolve; 5] = [
+    DeviceVtSlotResolve {
+        slot: 0x04,
+        base: PURECALL_THUNK,
+        d3d: 0x6f0e_f170,
+        gl: 0x6f0e_a310,
+        name: "apply（通道施加）",
+        note: "＝[DEVICE_VT_SLOT_BODIES] 首行 apply 站（E13p 通道语义表承载）",
+    },
+    DeviceVtSlotResolve {
+        slot: 0x24,
+        base: PURECALL_THUNK,
+        d3d: 0x6f0e_c230,
+        gl: 0x6f0e_78a0,
+        name: "GetWindowHandle（hWnd getter）",
+        note: "GL 体 mov eax,[ecx+0x578]（[DEVICE_FIELD_HWND_GL]=GetDC 实参域，[ST_GETDC_ARG_PUSH]/[ST_GETDC_CALL] 域锚）/D3d mov eax,[ecx+0x574]（[DEVICE_FIELD_HWND_D3D]=MapWindowPoints 源窗口，E-0226）；双体 7B",
+    },
+    DeviceVtSlotResolve {
+        slot: 0x30,
+        base: PURECALL_THUNK,
+        d3d: 0x6f0e_cc50,
+        gl: 0x6f0f_0a70,
+        name: "GetRenderTargetRect（渲染目标矩形 getter）",
+        note: "GL 29B＝movdqu [ecx+0xbe4]→[out] 4 dword（视口矩形域 dev+0xbe4..0xbf3）ret 4/D3d this+0x720..0x72c 直拷（E-0226）＝两域异址同语义",
+    },
+    DeviceVtSlotResolve {
+        slot: 0x34,
+        base: PURECALL_THUNK,
+        d3d: 0x6f0e_cce0,
+        gl: 0x6f0e_7440,
+        name: "GetClientScreenOrigin（客户区屏幕坐标 getter）",
+        note: "GL 157B＝cvttss2si(+0xbf0/+0xbec)→MapWindowPoints（[ST_MAPWINDOWPOINTS_CALL] IAT）→cvtdq2ps 回浮点出参/D3d MapWindowPoints(this+0x574,NULL)（E-0226）＝逐语义对偶",
+    },
+    DeviceVtSlotResolve {
+        slot: 0x38,
+        base: PURECALL_THUNK,
+        d3d: 0x6f0e_cb40,
+        gl: 0x6f0f_0a30,
+        name: "CheckDeviceSurface（设备面有效/恢复门）",
+        note: "GL 61B＝(h−y)·(w−x)>1.0f comiss+seta 布尔（[ST_SURFACE_GATE_COMISS]/[ST_SURFACE_GATE_SETA]，E-0300 视口面积门）/D3d TestCooperativeLevel+GetClientRect 最小化门+Reset 链（E-0226/E-0175）＝两后端同答「设备面当前可用否/恢复」",
+    },
+];
 /// wrapper 派发站字节 re-pin（EV4 §3.3）：FUN_6f0e34b0 `call [eax+0x98]`＝
 /// [`ST_DISPATCH_VT98`]（b082 站）／FUN_6f0e38d0 `call [eax+0x64]`＝
 /// [`ST_DISPATCH_VT64`]（b08c 站）／FUN_6f0e35b0 `call [ebx+0x68]`＝
@@ -1480,19 +1806,38 @@ pub const ST_CACHE_EQ_SKIP_GATE: u32 = 0x6f0e_6547;
 pub const ST_ENQUEUE_DIRTY_GATE: u32 = 0x6f0e_53f8;
 /// 脏位置 1 站 `0x6f0e544b`。
 pub const ST_ENQUEUE_DIRTY_SET: u32 = 0x6f0e_544b;
-/// 代际门站 `0x6f0e5458`（`cmp [entry+0xc],[dev+0x18]`＝同代不重复）。
-pub const ST_ENQUEUE_GENERATION_GATE: u32 = 0x6f0e_5458;
-/// 值队列 20B 条目 push 站 `0x6f0e54bb`（movdqu＝条目前 16B）。
+/// 同深度去重门站 `0x6f0e5458`（`3b4118` cmp eax,[dev+0x18]＝同深度不重复入队；
+/// **E13u/EV5 §D 读法勘正**＝EV4「代际门」→同深度去重门（dev+0x18＝深度栈计数，
+/// 无代际循环递增；勘正候选归 EV4 归属窗，产品按 EV5 定谳采纳））。
+pub const ST_ENQUEUE_DEPTH_DEDUP_GATE: u32 = 0x6f0e_5458;
+/// 通道缓存表条目写站 `0x6f0e54bb`（movdqu 16B；**EV5 §D 勘正候选②采纳**＝
+/// EV4 §4.2「值队列条目 push」→54bb/54bf 实为**通道缓存表条目写**（movdqu 16B＋
+/// dword＝[`ST_ENQUEUE_CACHE_ENTRY_WRITE`]）；勘正候选归 EV4 归属窗，产品按 EV5
+/// 定谳采纳）。
 pub const ST_ENQUEUE_VALUE_PUSH: u32 = 0x6f0e_54bb;
-/// 条目 +0x10 代际写入站 `0x6f0e54bf`（←[dev+0x18]）。
-pub const ST_ENQUEUE_GENERATION_WRITE: u32 = 0x6f0e_54bf;
-/// 设备域字段偏移表（EV4 §4.1）：+0x04/+0x08/+0x0c＝值队列 {cap,count,array}（20B
-/// 条目 {12B 值,+0xc 代际,+0x10 脏位}）；+0x18＝代际戳；+0x24/+0x28/+0x2c＝通道队列
-/// {cap,count,array}；+0x52c＝缓存表基（20B/通道条目）；+0x538＝committed 表基
-/// （12B/通道）。
+/// 通道缓存表条目 dword 写站 `0x6f0e54bf`（同上勘正＝通道缓存表域非值队列条目）。
+pub const ST_ENQUEUE_CACHE_ENTRY_WRITE: u32 = 0x6f0e_54bf;
+/// 值队列条目 +0x10 入队深度写入站 `0x6f0e54c8`（`89430c` mov [ebx+0xc],eax；ebx＝
+/// 条目+4 视角，eax=[dev+0x18]@`0x6f0e54c5` `8b4018`＝EV5 §D 站归属定谳，EV4 §D
+/// 「54c8 entry 代际←[dev+0x18]」地址正确读法精化）。
+pub const ST_ENQUEUE_VALQUEUE_DEPTH_WRITE: u32 = 0x6f0e_54c8;
+/// 入队深度读出站 `0x6f0e54c5`（`8b4018` mov eax,[dev+0x18]＝深度栈计数读出）。
+pub const ST_ENQUEUE_DEPTH_READ: u32 = 0x6f0e_54c5;
+/// 设备域容器布局定谳表（EV4 §4.1 基础上 EV5 §4.4 补域）：**+0x04 值队列**
+/// {+0x04 cap,+0x08 count,+0x0c array,+0x10 granularity}（20B 条目 {+0 通道,
+/// +4 12B 值,+0x10 入队深度}）；**+0x14 深度栈**{+0x14 cap,+0x18 count,+0x1c array}
+/// （4B 条目＝值队列计数标记）；**+0x24 通道队列**{+0x24 cap,+0x28 count,+0x2c
+/// array,+0x30 granularity}（4B 条目＝通道号）；**+0x52c 通道缓存表**（20B/通道
+/// {12B 值,+0xc 深度,+0x10 脏位}）；**+0x538 committed 表**（12B/通道）。
 pub const DEVICE_FIELD_VAL_QUEUE: u32 = 0x04;
-pub const DEVICE_FIELD_GENERATION: u32 = 0x18;
+pub const DEVICE_FIELD_VAL_QUEUE_GRAIN: u32 = 0x10;
+pub const DEVICE_FIELD_DEPTH_CAP: u32 = 0x14;
+/// 深度栈计数（**EV5 §D 定谳＝深度栈计数**，渲染态保存栈深度 push++/pop−− 单调
+/// 往返；EV4「代际戳」读法勘正候选归 EV4 归属窗，产品按 EV5 定谳采纳）。
+pub const DEVICE_FIELD_DEPTH_COUNT: u32 = 0x18;
+pub const DEVICE_FIELD_DEPTH_ARRAY: u32 = 0x1c;
 pub const DEVICE_FIELD_CH_QUEUE: u32 = 0x24;
+pub const DEVICE_FIELD_CH_QUEUE_GRAIN: u32 = 0x30;
 pub const DEVICE_FIELD_CACHE_TABLE: u32 = 0x52c;
 pub const DEVICE_FIELD_COMMITTED_TABLE: u32 = 0x538;
 
@@ -1615,14 +1960,14 @@ pub const DEVICE_FIELD_UV_SNAPSHOT: u32 = 0x508;
 pub const DEVICE_FIELD_UV_CHANGED: u32 = 0x520;
 pub const DEVICE_FIELD_TEX_STAGE: u32 = 0x228;
 
-/// 显式缺席登记面（E13c–E13q 消费后余额＝EV4 §F 沿留；
+/// 显式缺席登记面（E13c–E13w 消费后余额＝EV5 §G 沿留；
 /// 本模块零建模零猜测的边界清单）。
 pub const ABSENT_FACES: [&str; 7] = [
-    "回调 esi 目标实现体（resolver 变换业务真身，EV2 §E 体未 dump）＋resolver 16 宿主业务域＝resolver 显式注入口径非引擎复刻",
-    "设备带 vt 其余槽目标体内部（0x50/0x54/0x5c/0x60/0x6c/0x70/0x74；EV4 已转录 apply 0x04/0x64/0x68/0x78/0x98 五槽）＋基类纯虚槽族外基类槽业务命名＝GL 面归设备带 E-0254 沿留",
-    "slot 0x68 wrapper 35b0(ret 0x2c)→5bc0(ret 0x34) 栈参通路逐字节＝EV4 §F2 契约推导不越证",
-    "slot5 顶点装配 0x6f87ada8 以远（体尾段 ae7b..af13 加/减两支逐指令）＋叶体 4+1 调用点数值向量面＝EV3 §G7 原样",
-    "FUN_6f87b390 Width setter 死站成因（E8/E9/dword 三通道零引用在案；未接线残留 vs 表间接）＝EV4 §F3 沿留不建模",
-    "dev+0x18 代际戳递增方与值队列 [dev+0x04] 消费方（入队侧已录、消费侧未逐）＝EV4 §F4 沿留",
-    "驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面）＝bin/game_client 零触碰沿留；GL 提交面汇合点＝设备带 E-0254 不越证",
+    "[dev+0x5c] 累计值业务读方＝E13s 基类绘制提交计数体登记面（消费方沿留＝EV5 §G1）",
+    "回调三体虚槽属主类与业务名＝对象域（E13v 止于同构语义面＋vt 槽号记录＝EV5 §G2；产品 transform＝显式 resolver 注入口径非引擎复刻不变）",
+    "resolver 其余宿主域归类＝零串锚宿主（带域+caller 数机械面已录 E13v＝EV5 §G3；上游归属归对象域取证窗）",
+    "设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）",
+    "slot5 顶点装配 0x6f87ada8 以远（体尾段 ae7b..af13 加/减两支逐指令）＝EV3 §G7 原样（叶体 4+1 数值向量面已由 EV5 §7 清账落码）",
+    "GL slot13 体 0x6f0e7440 剩余段（4dd 以远零碎；命名面已闭合＝MapWindowPoints 锚足证＝EV5 §G5）",
+    "驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面）＝bin/game_client 零触碰沿留＝EV5 §F 原样；GL 提交面汇合点＝设备带 E-0254 不越证",
 ];

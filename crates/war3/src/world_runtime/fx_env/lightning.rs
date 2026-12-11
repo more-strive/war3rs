@@ -17,6 +17,16 @@
 //!   setter＝E8/E9/dword 三通道零引用死站〕＋噪声填充体 FUN_6f87a410 逐指令定谳
 //!   〔折线点列重填＋RNG 实例 0x6fbf16a0 闪电域 BSS 状态体新锚＋(double)(unsigned)
 //!   修正表 {0.0,2^32}〕；`e0313q-splatstrip-ev4-static.txt`）。
+//! ＋E13t/E13v 注记升级（SPLAT-STRIP-EV5 §3/§5/§6：FUN_6f87b390 死站**成因定谳＝
+//!   未接线 API 残留**〔四通道零引用复证＝E8/E9＋0F8x 长条件跳转补通道＋全六段
+//!   dword 绝对；家族 wiring 图 [`WIDTH_SETTER_FAMILY_WIRING`] 13 行＝活体三件
+//!   b1e0/b200/b310＋死体十件全零接线＝系统性残留面〕＋回调 esi 目标实现体＝
+//!   [`STRIP_CALLBACK_TARGET_STATIONS`] 16 站唯一目标集 {0x6f6b7310×6/NULL×8/
+//!   0x6f6246f0×1/0x6f624870×1}＝**对象挂接端点供给回调族**（签名 (ecx=ctx,
+//!   edx=&start 12B 出参,栈=&end 12B 出参)；NULL＝无变换直通；产品 transform＝
+//!   显式 resolver 注入口径非引擎复刻不变）＋[`RESOLVER_HOST_TABLE`] 16 宿主域表
+//!   （域锚 [`ADDR_WIDGET_DAMAGE_DATA_NAME`]＝widget 伤害数据域）；零 REA job＝
+//!   全部定谳面字节级可证；`e0313r-splatstrip-ev5-static.txt` 121/121）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -161,10 +171,339 @@ pub const FN_WIDTH_SHELL: u32 = 0x6f76_d450;
 /// 壳内 Width 读站 `0x6f76d477`（`movss xmm0,[ebp+0xc]`）。
 pub const ST_SHELL_WIDTH_LOAD: u32 = 0x6f76_d477;
 /// 记录级 Width setter `FUN_6f87b390`（29B [0x6f87b390,0x6f87b3ad)：`movss
-/// [ecx+0x1c],xmm0` ret 4 无置脏；**E8+E9 全图零 caller＋全六段 dword 绝对引用零
-/// 命中＝死站**〔对合 AvgSegLen setter FUN_6f87b1b0 自带置脏站 0x6f87b1bd〕＝EV4
-/// §F3 沿留不建模（成因未逐）；产品无对应方法＝宽度创建期定死）。
+/// [ecx+0x1c],xmm0` ret 4 无置脏；**四通道零引用死站**＝E8/E9 rel32＋0F8x 长条件
+/// 跳转补通道＋全六段 dword 绝对引用全零（EV5 §3.1 复证，EV4 三通道负结论维持）；
+/// **成因定谳＝未接线 API 残留**（EV5 §3.4：(a) 非内联＝内联需 caller，四通道零
+/// 引用且运行期宽度唯一写站＝创建体 [`ST_WIDTH_WRITE_CREATE`]；(b) 非替换＝读站
+/// 全为直接域消费无独立读函数（[`WIDTH_READ_STATIONS`]）；(c) 编译器完整产出记录级
+/// setter（movss+ret 4 无置脏——对合 AvgSegLen setter FUN_6f87b1b0 自带置脏站
+/// 0x6f87b1bd）但布线层（柄壳族 0x6f76f5xx/虚表/native 表）零入口＝选择性接线
+/// 残留面；(d) 版本对比单基线不可测＝登记不越证）；家族 wiring 图见
+/// [`WIDTH_SETTER_FAMILY_WIRING`]；产品无对应方法＝宽度创建期定死）。
 pub const FN_WIDTH_SETTER_DEAD: u32 = 0x6f87_b390;
+
+// ── E13t 死站家族 wiring 图＋宽度域读写面（SPLAT-STRIP-EV5 §3；登记面，产品零建模） ──
+
+/// 死站体内 Width 写指令站 `0x6f87b398`（`f30f1141 1c` movss [ecx+0x1c],xmm0＝
+/// [rec+0x1c] 写站恰 2 之第二站；第一站＝创建体 [`ST_WIDTH_WRITE_CREATE`]＝运行期
+/// 唯一活写站）。
+pub const ST_WIDTH_WRITE_DEAD_BODY: u32 = 0x6f87_b398;
+/// 记录域 Width 读站恰 5（EV5 §3.3 全带普查）：0x6f87a312∈创建体回读／ad58/ade0/
+/// ae61/aebe∈条带体半宽基消费（EV3 §D 对合）＝无独立 Width getter 体＋JASS native
+/// 表零 Width 入口（e0313 行 25）＋SLK Width 列存在（行 72）。
+pub const WIDTH_READ_STATIONS: [u32; 5] = [
+    0x6f87_a312,
+    0x6f87_ad58,
+    0x6f87_ade0,
+    0x6f87_ae61,
+    0x6f87_aebe,
+];
+
+/// setter/getter 家族 wiring 行（EV5 §3.2：[0x6f87b130,0x6f87b3ad) 邻域逐函数
+/// E8/dword 双通道普查）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WidthSetterFamilyRow {
+    /// 家族函数入口。
+    pub addr: u32,
+    /// true＝活体（E8 恰 1）；false＝死体（E8 零＋dword 零）。
+    pub alive: bool,
+    /// 活体唯一 E8 caller 站（死体＝0）。
+    pub caller: u32,
+    /// 业务注记。
+    pub note: &'static str,
+}
+
+/// 家族 wiring 图 13 行（EV5 §3.2）：活体三件＝b1e0（索引式 Color setter 核←sister
+/// 壳 FUN_6f76f580）／b200（索引式回调装配体←resolver 壳 FUN_6f76f5a0）／b310
+/// （157B←创建体站 0x6f87a3f4）；死体十件（b130/b180/b1b0〔AvgSegLen setter〕/
+/// b1d0〔记录级 Color setter〕/b230/b250/b290/b2b0/b2d0/b390）全部 E8 零＋dword
+/// 零＝整块未接线＝**系统性残留面**（布线层只接索引式两件＋创建体一件；b390 非孤立
+/// 死站＝同块残留）。
+pub const WIDTH_SETTER_FAMILY_WIRING: [WidthSetterFamilyRow; 13] = [
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b130,
+        alive: false,
+        caller: 0,
+        note: "死体（E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b180,
+        alive: false,
+        caller: 0,
+        note: "死体（E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b1b0,
+        alive: false,
+        caller: 0,
+        note: "死体＝AvgSegLen setter（自带置脏站 0x6f87b1bd；E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b1d0,
+        alive: false,
+        caller: 0,
+        note: "死体＝记录级 Color setter（E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b1e0,
+        alive: true,
+        caller: 0x6f76_f593,
+        note: "活体＝索引式 Color setter 核←sister 壳 FUN_6f76f580（SetLightningColor 族）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b200,
+        alive: true,
+        caller: 0x6f76_f5af,
+        note: "活体＝索引式回调装配体←resolver 壳 FUN_6f76f5a0",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b230,
+        alive: false,
+        caller: 0,
+        note: "死体＝记录级装配体（E8=0 dword=0；E13b 已录 0 E8 直呼＝表/虚候选）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b250,
+        alive: false,
+        caller: 0,
+        note: "死体（E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b290,
+        alive: false,
+        caller: 0,
+        note: "死体（E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b2b0,
+        alive: false,
+        caller: 0,
+        note: "死体（E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b2d0,
+        alive: false,
+        caller: 0,
+        note: "死体（E8=0 dword=0）",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b310,
+        alive: true,
+        caller: 0x6f87_a3f4,
+        note: "活体＝157B←创建体站 0x6f87a3f4",
+    },
+    WidthSetterFamilyRow {
+        addr: 0x6f87_b390,
+        alive: false,
+        caller: 0,
+        note: "死体＝Width setter 本体（[FN_WIDTH_SETTER_DEAD]；四通道零）",
+    },
+];
+
+// ── E13v 回调 esi 目标实现体＋resolver 16 宿主域（SPLAT-STRIP-EV5 §5/§6；登记面，
+//    产品 transform＝显式 resolver 注入口径非引擎复刻不变） ──
+
+/// 回调体 1（主目标）`0x6f6b7310`（对象挂接端点供给回调族；取点虚调用 vt+0x7c@
+/// 0x6f6b7376 `ff527c`；取点读源 [`FN_CB_ENDPOINT_HELPER_A`]@0x6f6b738e）。
+pub const FN_STRIP_CALLBACK_MAIN: u32 = 0x6f6b_7310;
+/// 回调体 2 `0x6f6246f0`（同构；取点虚调用 vt+0xb8@0x6f62475d `ff90b8000000`；
+/// 取点读源 A@0x6f62473f／B [`FN_CB_ENDPOINT_HELPER_B`]@0x6f624765）。
+pub const FN_STRIP_CALLBACK_B: u32 = 0x6f624_6f0;
+/// 回调体 3 `0x6f624870`（同构；取点虚调用 vt+0xb8@0x6f6248ba＋+0xe4 域@
+/// 0x6f6248e8 `8b80e4000000`）。
+pub const FN_STRIP_CALLBACK_C: u32 = 0x6f624_870;
+/// 句柄→记录解析体 `FUN_6f044150`（三体同构：ctx 句柄对 [ctx+0x24]∧[0x28]／
+/// [0x30]∧[0x34]（−1=缺省）→解析→对象虚调用取点）。
+pub const FN_CB_HANDLE_RESOLVE: u32 = 0x6f04_4150;
+/// 取点读源助手 A `FUN_6f66edb0`（体1@0x6f6b738e／体2@0x6f62473f 路径）。
+pub const FN_CB_ENDPOINT_HELPER_A: u32 = 0x6f66_edb0;
+/// 取点读源助手 B `FUN_6f03b720`（体2@0x6f624765／体3@0x6f6248c2 路径）。
+pub const FN_CB_ENDPOINT_HELPER_B: u32 = 0x6f03_b720;
+/// 回调目标 NULL 哨兵（resolver 站 `xor edx,edx`＝无变换直通；出参预置记录现值
+/// 原样写回）。
+pub const STRIP_CALLBACK_TARGET_NULL: u32 = 0;
+
+/// resolver 站 edx 源行（EV5 §5.2：16 站 mov edx,imm32／xor edx,edx 字节钉对合）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StripCallbackTargetRow {
+    /// resolver 安装站（mov/xor 后继站址）。
+    pub station: u32,
+    /// edx 源＝回调目标体（0＝NULL 直通）。
+    pub target: u32,
+}
+
+/// 16 站回调目标表（EV5 §5.2；目标集计数＝[`FN_STRIP_CALLBACK_MAIN`]×6／
+/// [`STRIP_CALLBACK_TARGET_NULL`]×8／[`FN_STRIP_CALLBACK_B`]×1／
+/// [`FN_STRIP_CALLBACK_C`]×1 合计 16＝回调唯一目标集；签名 (ecx=ctx 对象,
+/// edx=&start 12B 出参,栈=&end 12B 出参)＝逐帧对象位置供给变换）。
+pub const STRIP_CALLBACK_TARGET_STATIONS: [StripCallbackTargetRow; 16] = [
+    StripCallbackTargetRow {
+        station: 0x6f4cb_350,
+        target: 0x6f6b_7310,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f4d_288c,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f503_c40,
+        target: 0x6f6b_7310,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f508_e2c,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f5d_6ad3,
+        target: 0x6f6b_7310,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f5d_6af0,
+        target: 0x6f6b_7310,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f5d_c22f,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f5d_c24c,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f629_aa0,
+        target: 0x6f624_6f0,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f629_ac0,
+        target: 0x6f6b_7310,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f629_ae3,
+        target: 0x6f624_870,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f62f_51c,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f62f_53c,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f62f_55f,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f6b_8470,
+        target: 0x6f6b_7310,
+    },
+    StripCallbackTargetRow {
+        station: 0x6f6b_9a5c,
+        target: STRIP_CALLBACK_TARGET_NULL,
+    },
+];
+
+/// resolver 安装宿主行（EV5 §6.1：宿主界/E8 caller=0/串锚机械面；两级表＝安装宿主
+/// ＋含宿主）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResolverHostRow {
+    /// 安装宿主入口。
+    pub host: u32,
+    /// 宿主内安装站（＝[`STRIP_CALLBACK_TARGET_STATIONS`] 对应行）。
+    pub station: u32,
+    /// 含宿主界注记（零串锚宿主＝域归类登记不越证，上游归属归对象域取证窗）。
+    pub note: &'static str,
+}
+
+/// resolver 16 宿主域表（EV5 §6.1；E8 caller 全 0＝安装面非调用面；域锚＝
+/// [`RESOLVER_HOST_DAMAGE_DOMAIN`] 内 3×push [`ADDR_WIDGET_DAMAGE_DATA_NAME`]）。
+pub const RESOLVER_HOST_TABLE: [ResolverHostRow; 16] = [
+    ResolverHostRow {
+        host: 0x6f4cb_340,
+        station: 0x6f4cb_350,
+        note: "22B 小壳；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f4d_2880,
+        station: 0x6f4d_288c,
+        note: "含宿主 0x6f4d2740..864 292B；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f503_c30,
+        station: 0x6f503_c40,
+        note: "22B 小壳；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f508_e20,
+        station: 0x6f508_e2c,
+        note: "含宿主 0x6f508540..b7d 1597B；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f5d_6ac0,
+        station: 0x6f5d_6ad3,
+        note: "25B 小壳；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f5d_6ae0,
+        station: 0x6f5d_6af0,
+        note: "22B 小壳；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f5d_c220,
+        station: 0x6f5d_c22f,
+        note: "含宿主 0x6f5dc110..1e5 213B；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f5d_c240,
+        station: 0x6f5d_c24c,
+        note: "同域双安装宿主（含宿主同 0x6f5dc110..1e5）；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f629_a90,
+        station: 0x6f629_aa0,
+        note: "含宿主 0x6f628c40..ce3 163B；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f629_ab0,
+        station: 0x6f629_ac0,
+        note: "同域三连安装宿主之一；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f629_ad0,
+        station: 0x6f629_ae3,
+        note: "同域三连安装宿主之一；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f62f_510,
+        station: 0x6f62f_51c,
+        note: "三小壳之一 18B；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f62f_530,
+        station: 0x6f62f_53c,
+        note: "三小壳之一 18B；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f62f_550,
+        station: 0x6f62f_55f,
+        note: "三小壳之一 18B；串锚=[]",
+    },
+    ResolverHostRow {
+        host: 0x6f6b_8460,
+        station: 0x6f6b_8470,
+        note: "widget 伤害数据域（含宿主 [RESOLVER_HOST_DAMAGE_DOMAIN] 183B＝3×push 0x6fbb1e7c）",
+    },
+    ResolverHostRow {
+        host: 0x6f6b_9a50,
+        station: 0x6f6b_9a5c,
+        note: "含宿主 0x6f6b9940..a62 290B；串锚=[]",
+    },
+];
+/// `.?AUWidgetDamageData@@` 型名串 `0x6fbb1e7c`（活档直读＝resolver 宿主域锚）。
+pub const ADDR_WIDGET_DAMAGE_DATA_NAME: u32 = 0x6fbb_1e7c;
+/// widget 伤害数据域含宿主 `0x6f6b81c0`（[0x6f6b81c0..277) 183B；内含安装宿主
+/// [`RESOLVER_HOST_TABLE`] 0x6f6b8460 行）。
+pub const RESOLVER_HOST_DAMAGE_DOMAIN: u32 = 0x6f6b_81c0;
 
 // ── E13q 噪声填充体逐指令锚（SPLAT-STRIP-EV4 §E；注记面，行为零改动） ──
 
@@ -311,7 +650,9 @@ pub struct LightningRecord {
     /// 栈参平移→创建体写站 [`ST_WIDTH_WRITE_CREATE`]（装载站 [`ST_WIDTH_LOAD_CREATE`]，
     /// 无伴随置脏站＝此前已置脏）；**创建期定死**＝MoveLightning 族（FUN_6f87a7f0）
     /// 零 +0x1c 写站＝移线不动宽度＋JASS native 表零 Width 写入口（e0313 行 25 对合）
-    /// ＋记录级 setter [`FN_WIDTH_SETTER_DEAD`]＝零引用死站〔EV4 §F3 沿留〕）。
+    /// ＋记录级 setter [`FN_WIDTH_SETTER_DEAD`]＝零引用死站〔EV5 §3 成因定谳＝
+    /// 未接线 API 残留：四通道零引用＋家族 wiring 图 [`WIDTH_SETTER_FAMILY_WIRING`]
+    /// 十件同块零接线＝系统性残留面；读站全为直接域消费 [`WIDTH_READ_STATIONS`]〕）。
     pub width: f32,
     /// `+0x38` **LightningColor**（E13k／EV3 §F 域名定谳）：ARGB 打包 dword，
     /// A=最高字节 `+0x3b`（packing `A<<24|R<<16|G<<8|B`＝`cvttss2si(c×255)&0xff`
@@ -349,7 +690,12 @@ pub struct LightningRecord {
     pub strip_slot80: u32,
     /// `+0x84` 条带提交回调函数指针（ctor 站 `0x6f879f87` 零初始化；`0`=空→提交体
     /// `0x6f87a9e9 je 0x6f87aa49` 跳过分派直达全局门；装配体写面＝[`Self::install_strip_callback_pair`]
-    /// ／[`LightningManager::install_strip_callback_indexed`]，E13b／e0313m §2.5b）。
+    /// ／[`LightningManager::install_strip_callback_indexed`]，E13b／e0313m §2.5b；
+    /// **E13v/EV5 §5 目标集定谳**＝引擎唯一目标集 [`STRIP_CALLBACK_TARGET_STATIONS`]
+    /// 16 站 {0x6f6b7310×6/NULL×8/0x6f6246f0×1/0x6f624870×1}＝**对象挂接端点供给
+    /// 回调族**（签名 (ecx=ctx,edx=&start 12B 出参,栈=&end 12B 出参)；NULL＝无变换
+    /// 直通；虚槽属主类与业务名＝对象域沿留；产品本域＝显式 resolver 注入口径非
+    /// 引擎复刻）。
     pub strip_callback: u32,
     /// `+0x88` 条带提交回调 ctx（分派站 `0x6f87aa1d call esi` 时 ecx=ctx；
     /// 装配体 FUN_6f87b200 站 `0x6f87b213`／FUN_6f87b230 站 `0x6f87b241` 写面）。
