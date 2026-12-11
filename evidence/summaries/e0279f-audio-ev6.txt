@@ -1,0 +1,35 @@
+②乙 增补（AUDIO-EV6 定谳）：FUN_6f3208a0 两登记站回调宿主＝控制台命令族；重建体 FUN_6f339df0 内
+  FUN_6f179ce0 注册站恰 11（全 .text 恰 16＝11 SM 族＋邻接 5 站宿主 {0x6f35d2d0/0x6f707f00/
+  0x6f736200/0x6f743aa0×2} 非本族）——勘正：e0279d 摘要 L13「9 站」与详情档增补⑯①「回调 10 个」
+  两读法皆不完备（真值 11；e0279d_static 探针 sm-band 清单 10 件漏 0x6f320990，其谓词对 11 件全成立）；
+  拆除体 FUN_6f33d380 注销站同 11、注销序＝注册序。
+配对表（真字节机械抽取；ecx=名串指针互异 11 值、edx=旗、栈参 (X,0,回调,0,0)）：
+  0x6f33a05a SMReload(0x6f989c3c)          edx=0 X=0        → 0x6f320970
+  0x6f33a079 ps(0x6f989c48)                edx=1 X=&8(0x6f989c24) → 0x6f320920
+  0x6f33a098 ptm(0x6f989c4c)               edx=1 X=&8       → 0x6f320950
+  0x6f33a0b7 SMLoadCustomSLK(0x6f989c50)   edx=1 X=&8       → 0x6f320900
+  0x6f33a0d0 SMUnloadCustomSLK(0x6f989c60) edx=0 X=0        → 0x6f320980
+  0x6f33a0ef SMEnable(0x6f989c74)          edx=1 X=&3(0x6f989c28) → 0x6f3208c0
+  0x6f33a10e SMDisable(0x6f989c80)         edx=1 X=&3       → 0x6f3208a0
+  0x6f33a12d ChannelVolume(0x6f989c8c)     edx=2 X=&3(0x6f989c2c) → 0x6f320880
+  0x6f33a14c SMEnvironment(0x6f989c9c)     edx=1 X=&8       → 0x6f3208e0
+  0x6f33a16b SMVerbose(0x6f989cac)         edx=1 X=&3       → 0x6f320990
+  0x6f33a18a SM3DVolumeScale(0x6f989cb8)   edx=1 X=&4(0x6f989c38) → 0x6f320860
+勘正：详情档增补⑯① 名单四记法无站对应＝{ChannelVolumes/SMReloadCustomSLK/SMAmbience/『ChannelVolume(
+  0x6f3208a0)』}（0x6f3208a0＝SMDisable，②乙原判维持；真名单另有 ps/ptm/SMLoadCustomSLK/SMVerbose/
+  SM3DVolumeScale 五件未被旧名单覆盖）；X=dword 常量槽 {0x6f989c24=8, 0x6f989c28=3, 0x6f989c2c=3,
+  0x6f989c30=4, 0x6f989c34=3, 0x6f989c38=4}（语义未定谳＝沿留）；名带邻接 0x6f989cc8='MusicToggle'（界外）。
+处理体全量逐指令（11 体叶级；调用面）：SM3DVolumeScale→FUN_6f145160（增补⑬ 距离因子钳写体）；
+  ChannelVolume(ecx=通道,[ebp+0xc]=float)→FUN_6f33ccd0；SMDisable(位序 shl→清位 FUN_6f3399d0)＝
+  e0279d 既有钉维持；SMEnable(位序 shl→置位 FUN_6f339a60，站 0x6f3208d1)＝AUDIO-W5R 移交件闭合
+  （宿主＝FUN_6f3208c0）；SMEnvironment(串非空门)→FUN_6f33afa0；SMLoadCustomSLK(ecx)→FUN_6f33a6d0；
+  ps→FUN_6f144e30（大栈参构造 [esp]=0x3f800000=1.0f＋push 0x7f…）；ptm(ecx)→FUN_6f33bb90；
+  SMReload→FUN_6f33c300（3 指令体）；SMUnloadCustomSLK→FUN_6f33d9d0（3 指令体）；SMVerbose＝
+  [ebp+8] 非零门→[0x6fb69490]=[0x6fbe5a4c]→FUN_6f179f20(ecx=0x6f989aa8)→虚槽 call [ecx+0xc]
+  (push 'Sound Manager is now in VERBOSE mode'@0x6f989aa8,1,eax)＝报告打印形。
+callee 语义面（FUN_6f33ccd0/6f33afa0/6f33a6d0/6f144e30/6f33bb90/6f33c300/6f33d9d0/6f179f20）＝沿留他面；
+  FUN_6f3399d0/FUN_6f339a60（增补⑮ 写站两体）/FUN_6f145160（增补⑬）在档零重证。
+适用范围：静态字节（零桥 capstone 真字节；分发面 E-0328/注册注销体 e0279d 既有钉维持）；
+  控制台运行期输入输出行为归 TR-HARNESS。
+
+自检 52/52 PASS
