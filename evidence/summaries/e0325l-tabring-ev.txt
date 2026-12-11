@@ -1,0 +1,71 @@
+# e0325l-tabring-ev.txt -- MENU-EV16 Tab 环构建全链＋注册记录解析站＋按钮焦点面＋Shift 销案核（E-0325 增补十）
+  # 生成：evidence/parsers/probe_e0325l_tabring_ev.py（确定性输出，零时间戳；纯 Game.dll 零 MPQ 档）
+  [PASS] Game.dll sha256 基线 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] 映像基址 | 0x6f000000
+
+## A. TabFocusNext 注册记录链运行期解析站（FUN_6f091430＋宿主 FUN_6f090750）
+  [PASS] A1 ★解析站体界 [0x6f091430,0x6f091487)＋头＝esi=[ecx+8] 首端门（jle 即退） | [('push', 'esi'), ('mov', 'esi, dword ptr [ecx + 8]'), ('test', 'esi, esi'), ('jle', '0x6f091485')]
+  [PASS] A2 记录门1＝[n+8] 目标名指针非零（je 0x6f09147d 跳过）
+  [PASS] A3 记录门2..4＝目标名/自身名首字节非零＋[n+0xc] 自身名指针非零（空名/缺名记录跳过）
+  [PASS] A4 ★双查名＝FUN_6f09ef40×2（edx=[n+0x10] scope 透传；1=目标名→edi / 2=自身名→eax）
+  [PASS] A5 ★双非空→FUN_6f09d040(目标帧 edi, 自身帧 eax)（0x6f091478）＝环边挂接＋环重排
+  [PASS] A6 步进＝esi=[n+4]（jg 续＝id 链正向遍历）
+  [PASS] A7 ★宿主 FUN_6f090750（实例化尾 [0x6f090750,0x6f0907ef)）＝esi=[ebp+0x14]=arg4→mov ecx,esi 传解析站（0x6f0907b6）
+  [PASS] A8 ★090750 callers 恰 5＝0x6f0909c0 子屏递归工厂（E-0013 工厂链在档）/0x6f094510 DIALOG apply×2（hudbd 表项 20）/0x6f0957b0 FRAME apply 子帧实例化趟/FUN_6f095cb0 | {'0x6f090a27': '0x6f0909c0', '0x6f094561': '0x6f094510', '0x6f094586': '0x6f094510', '0x6f0957e1': '0x6f0957b0', '0x6f095d4d': '0x6f095cb0'}
+  [PASS] A9 ★090750 尾序＝FUN_6f095a50(走查器 arg3=[ebp+0x14])→FUN_6f091430→[eax+0xdc] 槽55→slot54([eax+0xd8]) push 1 显（slot55 返 0 支）
+  [PASS] A10 apply 侧尾插＝新记录 {+0=0, +4=0}（edx=记录；分配失败支 edx=&[arg3+4]）（增补九 B5-B9 复验基点）
+  [PASS] A11 ★apply 链形＝[arg3+4] 端槽 splice（新记录+0=[arg3+4] 旧端值/[arg3+4]=新记录/[旧端+4]=新记录）＝arg3 端槽写站 0x6f092bd3；消费首端=[arg4+8]（A1）＝双端指针容器{arg+4 一端, arg+8 首端, node+0 prev/+4 next}（arg3==arg4 同对象＝A12/A13 plumb）
+  [PASS] A12 ★走查器 FUN_6f095a50 尾派发＝arg3([ebp+0x10]) 原样透传型处理器（PTR_LAB 0x6f95a4a0）
+  [PASS] A13 ★plumb 对合＝090750 esi=[ebp+0x14]→push esi（095a50 arg3→apply arg3）与 mov ecx,esi（1430 ecx）同源＝同对象 O（apply 尾插端 [O+4]／消费首端 [O+8]＝同链双端）
+
+## B. 环边插入原语（FUN_6f09d040 三支＋FUN_6f09c8c0 重排＋槽55 成对形）
+  [PASS] B1 FUN_6f09d040 体界 [0x6f09d040,0x6f09d2a8)（int3 收尾）
+  [PASS] B2 门＝[0x6fb66344]>0/desc=[[0x6fb66340]][0]/S2=desc[+4] cmovle（增补八 A2 同构）＋edi=this+0x3c/ebx=arg+0x3c（arg 零容错存 [ebp+8]）
+  [PASS] B3 支1/2＝splice 尾 call FUN_6f09c8c0（0x6f09d15b/0x6f09d1d0）＝未入环/半入环两支全重排
+  [PASS] B4 支3a＝B 未入环→FUN_6f09ae00(edi,1,ebx)→c8c0（0x6f09d1ef）
+  [PASS] B5 ★支3b 序门＝[B+0xc] vs [A+0xc]（Tab 序号域比较，0x6f09d1fd）：B 序<A 序→FUN_6f09ae00(A,2,B)→c8c0
+  [PASS] B6 支3c＝B 序≥A 序→FUN_6f09b330 后继环走查插入（0x6f09d21e/0x6f09d28a 两查）→c8c0（0x6f09d29a）
+  [PASS] B7 ★FUN_6f09c8c0 重排＝node+0xc＝1,2,3…（[esi+8] 头起→步进 [B+n+4] jg；E-0061 机制面逐指令坐实）
+  [PASS] B8 ★槽55 尾成对形样例（0x6f2b8519/852a/853b）＝push [esi+off]; mov ecx,[esi+prev]; call d040 链式接力＝ecx=前帧/arg=后帧 逐边建环
+  [PASS] B9 ★d040 callers 恰 35＝0x6f091478（解析站体内）＋34 站屏带/对局带成对链（在档 slot55 锚区间归类＝LMCreate 0x6f2bda90 窻 2/Chatroom 0x6f2bcd60 窻 2/LMJoin 0x6f2bdd90 窻 2/LMLoad 0x6f2be0e0 窻 2＝四 LAN 屏 slot55 尾逐边建环） | 35
+  [PASS] B10 FUN_6f09b330 环侧表查找＝[ecx]+arg→+4 cmovle→0（增补八 A8e 复验；arg 零支 lea [ecx+4]）
+
+## C. TABFOCUSNODE 成员写入站全谱＋+0xb0 写站普查（环构建时机五路）
+  [PASS] C1 ★FUN_6f09a670（通用哈希插入原语）callers 恰 4（增补七既档站址复验） | ['0x6f09a4fd', '0x6f09c00f', '0x6f09c28f', '0x6f09c7b4']
+  [PASS] C2 ★四站宿主＝FUN_6f09a4f0 wrapper [0x6f09a4f0,0x6f09a50a)／FUN_6f09bf80 槽26 体／FUN_6f09c170 槽25 体（E-0055 extent 2547B）／FUN_6f09c760〔增补八勘正②复验〕
+  [PASS] C3 FUN_6f09a4f0 wrapper E8 callers 零＝vtable/间接候选（登记面，非行为站）
+  [PASS] C4 ★FUN_6f098890＝TABFOCUSNODE free（池 tag 0x6fb7ccc0 站 0x6f0988ce→Storm free 0x6f1205ce；体界 [0x6f098890,0x6f0988de)；E-0061 逐指令坐实）
+  [PASS] C5 8890 callers 恰 2＝0x6f09bfa0∈FUN_6f09bf80（槽26 拆除重建）＋0x6f09c272∈FUN_6f09c170（槽25 装上下文） | ['0x6f09bfa0', '0x6f09c272']
+  [PASS] C6 ★FUN_6f09c170 callers 恰 2＝0x6f0998eb∈FUN_6f0998e0 尾（TabFocusPush 通道，E-0055）＋0x6f09bb11∈FUN_6f09bb60（按下 helper，增补七 K15c） | ['0x6f0998eb', '0x6f09bb11']
+  [PASS] C7 ★槽25 装上下文序列＝FUN_6f098890（清 TABFOCUSNODE 链，ecx=edx）→FUN_6f09a670 循环（ecx=[ebx+0x14] 容器）→FUN_6f09a5a0(0)（释放＝增补八勘正①语义）→FUN_6f09c8c0（ecx=[ebx+8] 重排）→读 [0x6fbb9d98]→FUN_6f09cca0 清焦（0x6f09c2bf）
+  [PASS] C8 ★环首搬移 FUN_6f09cd80 尾＝[esi+4]=this+0x3c→FUN_6f09c8c0（ecx=ebx=[S2+8] 头槽）（0x6f09ce1c）＝搬移后全环重排；FUN_6f09bf80 头＝FUN_6f098890（0x6f09bfa0）拆除重建
+  [PASS] C9 FUN_6f09cd80 callers 恰 3 复验（增补八 D2h：apply TabFocusDefault 臂＋屏带 2） | ['0x6f092b1e', '0x6f2bfbea', '0x6f38ced0']
+  [PASS] C10 FUN_6f09c760（快捷键注册支）序＝FUN_6f09de10 注销→[esi+0x64]=edi→FUN_6f09a670（ecx=ebx=容器+0x14 表，arg=this+0x4c, edi）（增补八 D5b/勘正②复验）
+  [PASS] C11 ★帧带 [0x6f090000,0x6f0b0000) +0xb0 写站恰 16（capstone 全带线性）＝0x6f0971b9(∈FUN_6f097050)/0x6f09912d(拆除体 and 0xffffffef 在档站复验)/0x6f0995e8(槽9 渲染域 bit5 RMW)/0x6f099637(∈FUN_6f099610)/0x6f0998e0(or 0x10)/0x6f099900(and 0xffffffef ∈FUN_6f0996e0)/0x6f09a330(∈FUN_6f09a080)/0x6f09b991(and ∈FUN_6f09b960 拆除助手)/0x6f09bb16(or 0x10 ∈FUN_6f09bb60)/0x6f09d331+0x6f09d3b1(xor ∈FUN_6f09d2b0/6f09d3a0)/0x6f09d460(mov RMW＝FUN_6f09d450 bit0 清级联)/0x6f0a1ff2(or 8 ∈FUN_6f0a1f80)/0x6f0a202f(mov)/0x6f0a21c2+0x6f0a222c(xor/mov ∈FUN_6f0a20f0) | [('0x6f0971b9', 'mov'), ('0x6f09912d', 'and'), ('0x6f0995e8', 'mov'), ('0x6f099637', 'mov'), ('0x6f0998e0', 'or'), ('0x6f099900', 'and'), ('0x6f09a330', 'mov'), ('0x6f09b991', 'and'), ('0x6f09bb16', 'or'), ('0x6f09d331', 'xor'), ('0x6f09d3b1', 'xor'), ('0x6f09d460', 'mov'), ('0x6f0a1ff2', 'or'), ('0x6f0a202f', 'mov'), ('0x6f0a21c2', 'xor'), ('0x6f0a222c', 'mov')]
+  [PASS] C12 ★位1（0x2）帧带专写站零＝imm 形写方仅 {or 0x10 bit4×2, or 8 bit3, and 0xffffffef bit4 清×3}；低两位写方仅 0x6f09d460（bit0 清 RMW）＋xor 值变形＋mov 全覆写＝位级归属沿留（R180 沿留2 收窄） | ['0x8', '0x10', '0xffffffef']
+  [PASS] C13 全 .text +0xb0 写站 249（帧带 16＋带外 233）＝多域同偏移坐实（增补九沿留2 普查化） | 249/233
+
+## D. 按钮焦点态通知链与状态索引（CButtonFrame 焦点面）
+  [PASS] D1 ★域A setter FUN_6f0be2d0＝只-OR 合并 +0x1d4（通知屏蔽域 +0x1d8 or 入）＋值变化尾跳 [vt+0xf0]（edx=变化位）（E-0061 通知槽逐指令坐实）
+  [PASS] D2 ★清位镜像 FUN_6f0bf2f0＝not/and +0x1d4＋值变化尾跳 [vt+0xf0]；FUN_6f0bf320＝域B (+0x1cc) 镜像→[vt+0xf4]
+  [PASS] D3 ★槽44 FUN_6f0befa0＝push 2→FUN_6f0bf2f0（清域A bit1）→ret＝defocus＝清位＋通知
+  [PASS] D4 ★四类 vt+0xac/vt+0xb0/vt+0xf4 同值（0x6f0beed0/0x6f0befa0/0x6f0bf010）＋vt+0xf0 分派 {CButtonFrame/CTextArea=0x6f0befd0, CSlider=0x6f0ab310, CScrollBar=0x6f0abb70}＝槽43/44 基座同源（R177 普查对合）＋域通知分派表 | {'CButtonFrame': ['0x6f0beed0', '0x6f0befa0', '0x6f0befd0', '0x6f0bf010', '0x6f0aadd0'], 'CSlider': ['0x6f0beed0', '0x6f0befa0', '0x6f0ab310', '0x6f0bf010', '0x6f0ab550'], 'CScrollBar': ['0x6f0beed0', '0x6f0befa0', '0x6f0abb70', '0x6f0bf010', '0x6f0ab550'], 'CTextArea': ['0x6f0beed0', '0x6f0befa0', '0x6f0befd0', '0x6f0bf010', '0x6f0b6860']}
+  [PASS] D5 ★vt+0xf0 基体 FUN_6f0befd0＝arg bit0 变 ∧ [0x6fbb9d98]==this ∧ FUN_6f0be360(this,1)==0→FUN_6f09cca0(0,0,0) 自动失焦（0x6f0beff4）＋恒 FUN_6f0be4f0＋slot66 [vt+0x108]
+  [PASS] D6 ★FUN_6f0be4f0＝0x40090068 事件 fire＝FUN_6f0566d0 查询→[0x6fb664c4] 事件门→[vt+0x10] 槽4 广播 0x6fb664bc＝域A 变化的状态通知站
+  [PASS] D7 slot66 体界 [0x6f0aadd0,0x6f0aae81)＋头＝FUN_6f0bf4f0＋FUN_6f0a3300（取样源，零→跳过）
+  [PASS] D8 ★slot66 外态＝域A bit2（be360,4）∧域B bit9（be380,0x200）：bit2 置∨bit9 清→[ebp-8]=0x67；bit2∧bit9→0x66
+  [PASS] D9 ★slot66 内态＝域A bit0 清→0x65（禁用）；bit0 置∧焦点 bit1（be360,2）∧bit4（be360,0x10）∧域B bit0（be380,1）→0x64；取样 FUN_6f186590(ebx,&[ebp-8],1|2,0)＝焦点位可见效应＝状态索引组合域（位语义名沿留不越证）
+  [PASS] D10 CButtonFrame vt+0x108（槽66）＝FUN_6f0aadd0（vt+0xf0 通知尾恒达＝焦点变化→状态索引重选→纹理取样） | 0x6f0aadd0
+
+## E. Shift 反向遍历（FDF 域）销案核
+  [PASS] E1 ★主臂带 [0x6f09b5f0,0x6f09b760) call 恰 19（直接目标全列＝getter/模态查询/接管者/Tab 臂/键码查找/vtable 虚调）＝零 FUN_6f14d8b0（win32 域修饰键探针 E-0068④）零 IAT 间接调用 | [('0x6f09b5fa', '0x6f099b70'), ('0x6f09b609', 'dword ptr [edx + 0xc8]'), ('0x6f09b618', 'dword ptr [eax + 0x54]'), ('0x6f09b629', 'dword ptr [eax + 0xc4]'), ('0x6f09b638', '0x6f0576f0'), ('0x6f09b64c', '0x6f0576f0'), ('0x6f09b658', '0x6f09bd80'), ('0x6f09b66c', '0x6f0576f0'), ('0x6f09b674', '0x6f09bdb0'), ('0x6f09b682', '0x6f099b30'), ('0x6f09b690', 'dword ptr [edx + 0x54]'), ('0x6f09b6c3', '0x6f099b70'), ('0x6f09b6d5', 'dword ptr [edx + 0x50]'), ('0x6f09b6f5', '0x6f099b30'), ('0x6f09b707', 'dword ptr [edx + 0x5c]'), ('0x6f09b72f', '0x6f0576f0'), ('0x6f09b737', '0x6f09bdb0'), ('0x6f09b749', '0x6f099b30'), ('0x6f09b75b', 'dword ptr [edx + 0x58]')]
+  [PASS] E2 ★Tab 臂/9d50/9cb0/9a70 四体零修饰键探针（FUN_6f14d8b0 零命中）＝FDF 帧域 Tab 链无 Shift 判定站 | {}
+  [PASS] E3 ★FDF 焦点属性 token 派发恰 5 臂（臂头 0x6f073f12/0x6f073f21/0x6f073f30/0x6f073f3f/0x6f073f4e＝mov eax,[ebp+0xc] 前奏；写站臂头+3＝mov [eax+0x80/0xb4/0xa0/0xa4/0x54],1＝SetAllPoints/Push/Default/Current/DecorateFileNames，增补八 D1 复验）＝属性域无 Shift/反向 token（E-0069 全集零 Shift 属性在档） | [True, True, True, True, True]
+  [PASS] E4 ★环步进无方向参＝9d50/9cb0 调用站零 push thiscall 复验（增补九 C5 既档）＝步进唯 +4 正向（事实㉞既档）
+  定谳（面五）：FDF 帧域 Tab 链无 Shift 判定站（E1/E2 零命中）＋属性域无反向 token（E3）＋环步进无方向参（E4）＋键码门既档（增补七 K11g：修饰键 VK 0x10/0x11/0x12→键码 0/1/2，Tab 恒 0x203 无修饰位）⇒ Shift+Tab ≡ Tab（FDF 帧域）＝反向遍历静态无支持＝R179「不造」对合维持＝销案。E-0094 win32 域 Shift=backward（sibling_walk FUN_6f14d190 倒退选小，E-0094 写码收口在档）＝两域不混用维持。
+  定谳（面一）：TabFocusNext 注册记录链消费者＝FUN_6f091430（解析站 [0x6f091430,0x6f091487)；唯一 caller 宿主＝FUN_6f090750 实例化尾 0x6f0907b6，callers 恰 5＝子屏递归工厂 0x6f0909c0/DIALOG apply 0x6f094510×2/FRAME apply 子帧趟 0x6f0957b0/FUN_6f095cb0）：逐记录四门（双名指针与首字节非零）→FUN_6f09ef40 双查名（edx=[n+0x10] scope 透传）→双非空→FUN_6f09d040(目标帧, 自身帧)＝环边挂接；空名/查名失败记录跳过（环边不建）。链形＝apply arg3 端槽尾插（0x6f092bd3）→消费首端 [arg+8]（0x6f091431）＝双端指针容器（arg3==arg4 同对象 plumb 在案）；node {+0 prev/+4 next/+8 目标名/+0xc 自身名/+0x10 scope}。时机＝帧实例化尾（090750：走查器→解析→槽55→slot54 显），非屏进入期。
+  定谳（面二）：环边原语 FUN_6f09d040(A,B)＝A→B Tab 边插入三支（未入环 splice/半入环 splice/双入环序门：B 未入环 ae00(1)/[B+0xc]<[A+0xc] ae00(2)/B 序≥A 序 b330 后继走查插入）＋FUN_6f09c8c0 全环重排 node+0xc=1,2,3…；slot55 尾成对链式（ecx=前帧/arg=后帧）逐边建环＝d040 callers 恰 35（解析站 1＋屏带/对局带 34，四 LAN 屏 slot55 窻各 2 在档锚归类）。环构建时机五路＝slot55 尾步（B8/B9）/apply 注册记录实例化尾解析（A）/TabFocusPush 装上下文（c170＝8890 清+a670 环+re+重排+清焦）/槽26 拆除重建（bf80）/快捷键注册支（c760）。
+  定谳（面三）：成员写入站全谱＝a670 4 站（a4f0 wrapper〔E8 零＝登记面〕/bf80/c170/c760）＋8890 free 2 站＋d040 35 站＋cd80 3 站；+0xb0 帧带写站恰 16（位1 专写站零＝位级归属沿留；全 .text 249＝带外 233 多域同偏移坐实）。按钮焦点面（R179 登记不造面补证）＝槽43 接受（域A|=2）→vt+0xf0 基体 befd0（自动失焦门＋be4f0 0x40090068 fire＋slot66）→槽44 失焦（bf2f0 清位＋同通知）；CButtonFrame 槽66 0x6f0aadd0＝纹理状态索引选择器（外态 0x66/0x67=域A bit2∧域B bit9；内态 0x65 禁用/0x64=焦点 bit1∧bit4∧域B bit0）＝焦点可见效应在状态索引组合域（位语义名沿留）。
+  定谳（面五）：Shift 反向遍历（FDF 域）销案＝主臂带 19 站/Tab 臂/三走查体零修饰键探针＋属性 token 恰 5 臂无 Shift＋步进无方向参；E-0094 win32 域 Shift=backward 两域不混用维持（R179 不造对合成立）。沿留移交＝+0xb0 低两位位级语义名（写站全谱已普查）；端点哨兵形态（双端容器空链形）；slot66 状态索引位语义名（bit2/bit4/域B bit9/bit0）；屏带 d040 其余 8 宿主逐屏 slot55 名（0x6f2b7560/0x6f2b8690/0x6f2b92c0/0x6f2bb770/0x6f2bc760/0x6f2bda00/0x6f2bf6c0/0x6f2e60d0/0x6f38cd80 域）；FUN_6f09ae00/6f09c130/6f09d7d0 体（环插入助手）；FUN_6f095cb0 体（090750 第四 caller）。
+
+-- SUMMARY PASS=52 FAIL=0 SKIP=0
