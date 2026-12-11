@@ -390,6 +390,12 @@ pub(crate) struct MenuRuntime {
     /// `LoadEntryRequested` 消费块写入，菜单相位终止时移交世界相位。
     /// E-0229 面2⑤⑧；交接形=menuflow [`super::PlayHandoff`]）。
     pub play_handoff: Option<super::PlayHandoff>,
+    /// 屏 1 切入带门 pending 输入（game_type_flags 域，E-0287 EV2 事实⑫）：
+    /// `(11,0)` 臂栅前登记（读档源=`0x200` 存档局位字面／创房源=`1`——E-0338
+    /// 增补 LMLOAD-EV S3 双形 flags；LMLOAD-SAVEDGAME-W），屏 1 切入钩
+    /// `mem::take` 消费进 [`Self::enter_loading_screen`]；其余切入缺省 0
+    /// ＝bit9 清（Skirmish 9 参形全值 UNPROVEN，带门证据承载）。
+    pub loading_gate_pending: u32,
     /// 本地化 `"GAMENAME"` 局名模板（E-0325 C3/C4）。
     pub lan_gamename_template: String,
     /// 本地化局域网校验报错串表（E-0325 C2/C3/C4）。
@@ -483,11 +489,15 @@ impl MenuRuntime {
                     self.refresh();
                 }
                 if target == 1 {
-                    // 屏 1 通用切入；game_type_flags=带门输入（bit9 存档局位，
-                    // EV2 事实⑫）。现行全部可达切入（Skirmish Play E-0321 C1／
-                    // LAN StartGame E-0323 C5）均为新对局域——读档局装载链
-                    // （`FUN_6f2d8880` 族）未建模，旗显式传 0＝新对局域承载。
-                    self.enter_loading_screen(0);
+                    // 屏 1 通用切入；带门输入=game_type_flags bit9（存档局位，
+                    // EV2 事实⑫）。输入源=`(11,0)` 臂栅前登记（读档源=0x200
+                    // 字面／创房源=1——E-0338 LMLOAD-EV S3 双形 flags，
+                    // LMLOAD-SAVEDGAME-W 接线）；缺省（take 后）0＝新对局域
+                    // （Skirmish Play E-0321 C1——9 参形全值 UNPROVEN，bit9 清
+                    // ＝带门证据承载）。原版对应面＝启动体 `FUN_6f2848d0` 内
+                    // `FUN_6f2e6520=SetScreen(1)` 两态同体同入口（S3 注记核）。
+                    let gate = std::mem::take(&mut self.loading_gate_pending);
+                    self.enter_loading_screen(gate);
                 }
                 // E-0323 C2/C3/C5：切入局域网四屏时同步偏好、面板可见性与输入框焦点。
                 if target == 8 {
@@ -2015,6 +2025,10 @@ impl MenuRuntime {
                         request: crate::game_session::PlayRequest {
                             map_path: map_path.clone().into(),
                             flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                            // Skirmish 9 参形全值 UNPROVEN（E-0126 未决⑥沿留）
+                            // ——产品传 0＝bit9 清（带门证据：常规局建玩家带，
+                            // E-0287 EV2 事实⑫）；装载执行体存档局门不命中。
+                            game_type_flags: 0,
                         },
                         adv_flags,
                     });
@@ -2731,6 +2745,25 @@ impl MenuRuntime {
                 // ── 屏 11 GameChatroom：StartGame(0)→Loading / Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
                 (11, 0) => {
                     let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
+                    // 带门输入＋交接 game_type_flags 同源一次计算（E-0338 增补
+                    // LMLOAD-EV S3 双形表）：读档源 `return_screen==10` →
+                    // `0x200` 字面＝存档局位（带门拒建＋世界相位存档局路由，
+                    // LMLOAD-SAVEDGAME-W）；创房源 `8` → `1`
+                    // ＝`LAN_HOST_ENTRY_FORMS[0].flags`。栅前登记，屏 1 切入钩
+                    // `mem::take` 消费。
+                    let handoff_return_screen = self
+                        .lan_chatroom
+                        .as_ref()
+                        .map(|c| c.return_screen)
+                        .unwrap_or(8);
+                    let game_type_flags = if handoff_return_screen
+                        == super::lmload_e0338::LM_LOAD_RETURN_SCREEN_VALUE
+                    {
+                        super::lmload_e0338::LM_LOAD_FLAGS_LITERAL
+                    } else {
+                        super::lmload_e0338::LAN_HOST_ENTRY_FORMS[0].flags
+                    };
+                    self.loading_gate_pending = game_type_flags;
                     self.switch_with_audio(1, "lan-chatroom-start");
                     switched = true;
                     if self.loading.is_some() {
@@ -2765,14 +2798,11 @@ impl MenuRuntime {
                     // `DAT_6fb69028=0xa`）与新对局源 `8` 同臂同交接。R185 的
                     // `return_screen != 10` 排除属产品工程声明而非原版形（勘正候选①：LAN
                     // 读档局装载链入口＝屏 10 case0 `FUN_6f2cd2e0` 直调
-                    // `FUN_6f283320(flags=0x200)`，**不经** `FUN_6f2d8880` 族）。读档局装载
-                    // 全链（`.w3z`→世界相位）未建模＝`menuflow::lmload_e0338` 档头登记不造；
-                    // 交接后世界相位对存档路径按地图装载链分流（classify→w3i）显式失败。
-                    let handoff_return_screen = self
-                        .lan_chatroom
-                        .as_ref()
-                        .map(|c| c.return_screen)
-                        .unwrap_or(8);
+                    // `FUN_6f283320(flags=0x200)`，**不经** `FUN_6f2d8880` 族）。
+                    // 读档源交接载荷携**存档局位**（`game_type_flags=0x200` 字面，臂顶
+                    // 同源计算）——世界相位装载入口按装载执行体存档局支路由
+                    // （`FUN_6f282fc0` 门 `[ecx+0xa0]&0x200`；LMLOAD-SAVEDGAME-W：
+                    // CSaveGame 读面→S5 安装记录→嵌入地图链→世界相位）。
                     if let Some(map_path) = self
                         .lan_chatroom
                         .as_ref()
@@ -2788,6 +2818,7 @@ impl MenuRuntime {
                             request: crate::game_session::PlayRequest {
                                 map_path: map_path.clone().into(),
                                 flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                                game_type_flags,
                             },
                             adv_flags,
                         });

@@ -425,6 +425,9 @@ fn formal_entry_play_handover_to_world_chain_corpus() {
         war3::game_session::PlayRequest {
             map_path: map_abs.clone(),
             flags: war3::game_session::PLAY_REQUEST_GATE_BIT,
+            // Skirmish 形＝bit9 清（带门证据；9 参形全值 UNPROVEN——
+            // LMLOAD-SAVEDGAME-W 值域注记）。
+            game_type_flags: 0,
         },
         war3::game_session::LoadPolicy::default(),
     )

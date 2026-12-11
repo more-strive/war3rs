@@ -11,7 +11,7 @@
 //!     拷贝 6×u32 版本/构建号字段至 `this+0x2f8..+0x30c`。
 
 use crate::replay::{self, next_load_group};
-use crate::save::{self, ChunkHeader};
+use crate::save::{self, stored_zlib_uncompressed_len, ChunkHeader};
 
 /// `ViewReplay` 屏 13 选中 `.w3g` 提取的元数据（对应 `FUN_6f2dc0a0` 读出的地图路径与玩家数）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -206,42 +206,10 @@ pub fn extract_w3g_metadata(bytes: &[u8]) -> Option<ReplayListMetadata> {
 
 /// 从 RFC1950 stored 块流（`save::zlib_store_stream` 写出形）预扫描精确展开长度，
 /// 供调用 `save::read_savegame(bytes, expected_len)` 时无需预先知道明文长度。
-fn stored_zlib_uncompressed_len(payload: &[u8]) -> Option<usize> {
-    if payload.len() < 6 {
-        return None;
-    }
-    let cmf = payload[0];
-    let flg = payload[1];
-    if (cmf & 0x0f) != 8 || (((cmf as u16) << 8 | flg as u16) % 31) != 0 || (flg & 0x20) != 0 {
-        return None;
-    }
-    let mut pos = 2usize;
-    let mut total = 0usize;
-    loop {
-        let hdr = *payload.get(pos)?;
-        pos += 1;
-        let bfinal = (hdr & 1) != 0;
-        let btype = (hdr >> 1) & 0x3;
-        if btype != 0 {
-            return None;
-        }
-        let len = u16::from_le_bytes(payload.get(pos..pos + 2)?.try_into().ok()?) as usize;
-        let nlen = u16::from_le_bytes(payload.get(pos + 2..pos + 4)?.try_into().ok()?);
-        if (len as u16) != !nlen {
-            return None;
-        }
-        pos += 4;
-        if pos.checked_add(len)? > payload.len() {
-            return None;
-        }
-        pos += len;
-        total = total.checked_add(len)?;
-        if bfinal {
-            break;
-        }
-    }
-    (pos + 4 <= payload.len()).then_some(total)
-}
+///
+/// 单源：探测本体已迁 `save::content::stored_zlib_uncompressed_len`
+/// （LMLOAD-SAVEDGAME-W 2026-12-11——读档局装载链共用同一探测），本处直接引用
+/// 该单源件。
 
 /// 已知展开长度时解析 `.w3z` 原始字节流提取 `LoadSaved` 所需元数据（复用 `crate::save::read_savegame`）。
 ///

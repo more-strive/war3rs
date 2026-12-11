@@ -134,6 +134,7 @@ impl GameHost {
             PlayRequest {
                 map_path,
                 flags: PLAY_REQUEST_GATE_BIT,
+                game_type_flags: 0,
             },
             policy,
         )

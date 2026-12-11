@@ -802,6 +802,7 @@ pub(super) fn assemble_with_display_modes(
         chat_scrollbar_pump_prev_secs: None,
         frame_caret_visible: false,
         play_handoff: None,
+        loading_gate_pending: 0,
         host,
         viewport: crate::glue::mousehit::Viewport {
             x0: 0.0,

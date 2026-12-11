@@ -37,6 +37,10 @@ impl Default for LoadPolicy {
 pub enum LoadStage {
     /// 定位（锚②启动体门：路径空 ∨ 档不存在 → 失败块）。
     Locate,
+    /// 读档局 CSaveGame 读面（存档局路由前置面，LMLOAD-SAVEDGAME-W；
+    /// 读原语域=E-0329③ `FUN_6f2dbb90` 同域——`FUN_6f2c5980` 体未取=洞登记，
+    /// 产品不冒充其体内序）。
+    ReadSave,
     /// 容器尾缀门 + HM3W/嵌套 MPQ 开档（FUN_6f702cd0 尾缀判定 + 弃装无部分残留锚③）。
     Open,
     /// war3map.w3i 读取与版本门（FUN_6f708620 ver≤25）。
@@ -69,6 +73,10 @@ pub enum SessionError {
     MissingFile(&'static str),
     /// 格式校验失败（w3i 版本门 / w3e 魔法与版本门）。
     Format(&'static str, MapFmtError),
+    /// 存档读面失败（读档局路由前置面，LMLOAD-SAVEDGAME-W：容器层/内容层/
+    /// 长度探测错误显式承载——真 deflate 档自描述长度域未证＝E-0119 未决⑤，
+    /// 真版 `.w3z` 不猜不静默）。
+    SaveRead(String),
 }
 
 impl SessionError {
@@ -82,6 +90,7 @@ impl SessionError {
             SessionError::ContainerOpen(e) => format!("容器开档失败（锚③弃装）：{e}"),
             SessionError::MissingFile(n) => format!("必需基础文件缺档：{n}"),
             SessionError::Format(n, e) => format!("格式校验失败 {n}：{e}"),
+            SessionError::SaveRead(e) => format!("存档读面失败（CSaveGame 读域）：{e}"),
         }
     }
 }
@@ -105,6 +114,12 @@ pub enum Transition {
     /// war3map.doo 放置记录档读取（在档才记；缺档=DooOutcome::Absent 结构化
     /// 缺席，引擎失败面未证不猜——解析结局在 [`GameSession::doo`]）。
     DooRead { len: usize, count: u32 },
+    /// 读档局 CSaveGame 读面成功（存档局路由前置面，LMLOAD-SAVEDGAME-W；
+    /// 槽面数＋嵌入地图路径〔`FUN_6f1c62b0` getter 域〕投影）。
+    SaveRead { slots: usize, map_path: String },
+    /// S5 存档局支安装记录落位（在场门/存档名安装/路径安装/名拷贝——值在
+    /// [`GameSession::saved_game`] `install`；UNPROVEN 域见 savedgame 档头）。
+    SavedGameInstall { save_name_present: bool },
     /// 相位机推进到新相位（glue::ingame 时序模型）。
     Phase(Phase),
     /// 会话创建（玩家数=w3i 段玩家项数）。
@@ -236,10 +251,22 @@ const _: () = assert!(
 ///   打包器 `FUN_6f2c1510` 产物，落 `+0x10`）分立——两域同名「旗标」不同源。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayRequest {
-    /// 地图路径（分流/存在门/容器链的链输入）。
+    /// 地图路径（分流/存在门/容器链的链输入；读档源=存档路径，路由前置面
+    /// 消费后链输入切换为存档嵌入地图路径——LMLOAD-SAVEDGAME-W）。
     pub map_path: PathBuf,
     /// `param_3` 原值（位 0x200=装载门位，见 [`PLAY_REQUEST_GATE_BIT`]）。
     pub flags: u32,
+    /// 会话装配 game-type flags（`[setup+0xa0]` 域；字段名=E-0331 Q10b 在档）。
+    ///
+    /// 值域（E-0338 增补 LMLOAD-EV S3 双形表）：LAN 读档源直调形=**0x200 字面**
+    /// （`menuflow::lmload_e0338::LM_LOAD_FLAGS_LITERAL`＝存档局位）；LAN 创房
+    /// 源=**1**（`LAN_HOST_ENTRY_FORMS[0].flags`）；Skirmish 9 参形全值 UNPROVEN
+    /// （E-0126 未决⑥沿留）——产品传 0＝bit9 清（带门证据：常规局建玩家带
+    /// ——E-0287 EV2 事实⑫ `stat+0xa0` bit9==0 才建带），只承载 bit9 事实不
+    /// 冒充全值。装载执行体消费=bit9（`[ecx+0xa0]&0x200` 存档局门，E-0338
+    /// G3-2）；与 `flags`（`+0xc` 装载门位）**同值 0x200 异域**（E-0338 验收
+    /// 注记口径维持）。
+    pub game_type_flags: u32,
 }
 
 impl PlayRequest {
@@ -265,6 +292,9 @@ pub struct LoadSession {
     map_path: PathBuf,
     policy: LoadPolicy,
     origin: LoadOrigin,
+    /// 会话装配 game-type flags（`[setup+0xa0]` 域；bit9=存档局门——
+    /// `savedgame::SAVED_GAME_GATE_BIT` 单源，E-0338 G3-2）。
+    game_type_flags: u32,
 }
 
 /// 启动结果：四态显式（成功/分流拒绝/未支持支/失败）。
@@ -294,6 +324,7 @@ impl LoadSession {
             map_path: map_path.into(),
             policy,
             origin: LoadOrigin::LoadFile,
+            game_type_flags: 0,
         }
     }
 
@@ -319,6 +350,7 @@ impl LoadSession {
             map_path: req.map_path,
             policy,
             origin: LoadOrigin::MenuPlay { gate_bit },
+            game_type_flags: req.game_type_flags,
         }
     }
 
@@ -328,6 +360,13 @@ impl LoadSession {
 
     pub fn map_path(&self) -> &Path {
         &self.map_path
+    }
+
+    /// 会话装配 game-type flags（`[setup+0xa0]` 域；bit9=存档局门位——
+    /// 读档源 0x200 字面／LAN 创房源 1／常规局 bit9 清，见
+    /// [`PlayRequest::game_type_flags`] 值域注记）。
+    pub fn game_type_flags(&self) -> u32 {
+        self.game_type_flags
     }
 
     /// 装载来源（刀②：-loadfile 与菜单 Play 两源可辨）。
@@ -344,6 +383,7 @@ impl LoadSession {
             map_path,
             policy,
             origin,
+            game_type_flags,
         } = self;
         let mut tr: Vec<Transition> = Vec::new();
         // 刀②前置：装载门位清位支=安装根路径源（FUN_6f2d8970 门 else 支
@@ -355,6 +395,72 @@ impl LoadSession {
                 what: "菜单 Play 安装根路径源支（FUN_6f76ed90 探测面；headless 无\
                        安装根——E-0212 锚①/E-0229 ⑤ 同形）",
             };
+        }
+        // 存档局路由前置面（装载执行体 `FUN_6f282fc0` 存档局支：门
+        // `[ecx+0xa0]&0x200`——E-0338 G3-2＋LMLOAD-EV S5；LMLOAD-SAVEDGAME-W
+        // 2026-12-11）。置位支=不调装载核的常规图输入面：链输入切换为存档
+        // 嵌入地图路径（`FUN_6f1c62b0` getter 域＝S5 `FUN_6f051310(getter)`
+        // 安装面的产品承载），启动体开档链两态共用（LMLOAD-EV S3 屏 1 通用
+        // 切入臂注记核）。S5 安装记录值域与 UNPROVEN 边界见
+        // [`savedgame`] 档头（`+0x3e4/+0x379/+0x37c/+0x430` 值域未决③不造）。
+        let mut map_path = map_path;
+        let mut saved_face: Option<savedgame::SavedGameSessionFace> = None;
+        if game_type_flags & savedgame::SAVED_GAME_GATE_BIT != 0 {
+            // 存在门（锚②同门——启动体两态共用路径门；输入=交接存档路径）。
+            if !map_path.exists() {
+                return StartOutcome::Failed(LoadFailure {
+                    stage: LoadStage::Locate,
+                    error: SessionError::MapNotFound(map_path.clone()),
+                    transitions: tr,
+                });
+            }
+            // CSaveGame 读面（E-0329③ `FUN_6f2dbb90` 同原语域——CSaveGame 构造
+            // →`FUN_6f22fb40(path)` 读；`FUN_6f2c5980` 体未取＝洞登记，产品不
+            // 冒充其体内序。真 deflate 档/内容层错误显式失败不猜——E-0119
+            // 未决⑤，真版 `.w3z` 不静默）。
+            let bytes = match std::fs::read(&map_path) {
+                Ok(b) => b,
+                Err(e) => {
+                    return StartOutcome::Failed(LoadFailure {
+                        stage: LoadStage::ReadSave,
+                        error: SessionError::SaveRead(format!("存档读取失败：{e}")),
+                        transitions: tr,
+                    });
+                }
+            };
+            let content = match crate::save::read_savegame_auto_len(&bytes) {
+                Ok((_archive, c)) => c,
+                Err(e) => {
+                    return StartOutcome::Failed(LoadFailure {
+                        stage: LoadStage::ReadSave,
+                        // SavegameError 无 Display（save 域错误面既有形态）——
+                        // Debug 面承载（失败原因可读性由 reason 前缀补）。
+                        error: SessionError::SaveRead(format!("{e:?}")),
+                        transitions: tr,
+                    });
+                }
+            };
+            let embedded = savedgame::embedded_map_path(&content);
+            if embedded.is_empty() {
+                return StartOutcome::Failed(LoadFailure {
+                    stage: LoadStage::ReadSave,
+                    error: SessionError::SaveRead(
+                        "存档缺嵌入地图路径（HM3W 容器名域空——FUN_6f1c62b0 getter 域）".into(),
+                    ),
+                    transitions: tr,
+                });
+            }
+            let install = savedgame::setup_install(&map_path, &content);
+            tr.push(Transition::SaveRead {
+                slots: content.slots.len(),
+                map_path: embedded.clone(),
+            });
+            tr.push(Transition::SavedGameInstall {
+                save_name_present: install.save_name_present,
+            });
+            // 链输入切换（S5 `FUN_6f051310(getter)` 安装面产品承载）。
+            map_path = PathBuf::from(embedded);
+            saved_face = Some(savedgame::SavedGameSessionFace { install, content });
         }
         // 路径字节口径：classify/尾缀门只做空与尾缀比较，lossy 不影响判定。
         let path_bytes = map_path.to_string_lossy().into_owned().into_bytes();
@@ -607,6 +713,7 @@ impl LoadSession {
             transitions: tr,
             phase_history,
             origin,
+            saved_game: saved_face,
             exit_state: None,
             live_entry: None,
             recorder: None,

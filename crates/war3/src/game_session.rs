@@ -59,12 +59,14 @@ pub mod load;
 pub mod loadchain;
 pub mod objdata_model;
 pub mod replay_hook;
+pub mod savedgame;
 
 pub use command::*;
 pub use load::*;
 pub use objdata_model::*;
-// loadchain/replay_hook：结构层模型与 impl 方法面，走 `game_session::loadchain::`
-// 全路径消费（再导出与 load 域名单冲突风险不做通配）。
+// loadchain/replay_hook/savedgame：结构层模型与 impl 方法面，走
+// `game_session::loadchain::`／`game_session::savedgame::` 全路径消费
+// （再导出与 load 域名单冲突风险不做通配）。
 
 /// headless 游戏会话：数据面元数据 + 相位机 + 退出态。
 ///
@@ -89,6 +91,10 @@ pub struct GameSession {
     pub(crate) transitions: Vec<Transition>,
     pub(crate) phase_history: Vec<Phase>,
     pub(crate) origin: LoadOrigin,
+    /// 读档局会话面（E-0338 LMLOAD-EV S5 产品承载，LMLOAD-SAVEDGAME-W；
+    /// `None`=常规局——存档局路由未命中。内容面携带不派生行为，
+    /// 状态应用=world_state 域沿留）。
+    pub(crate) saved_game: Option<savedgame::SavedGameSessionFace>,
     pub(crate) exit_state: Option<ExitState>,
     /// Live 进入登记（None=未注入；经 [`GameSession::advance_to_live`]）。
     pub(crate) live_entry: Option<crate::live_state::LiveEntryRecord>,
@@ -172,6 +178,13 @@ impl GameSession {
     /// 相位机引用（探针采样回放/高级消费面）。
     pub fn lifecycle(&self) -> &Lifecycle {
         &self.lifecycle
+    }
+
+    /// 读档局会话面（E-0338 LMLOAD-EV S5 产品承载，LMLOAD-SAVEDGAME-W；
+    /// `None`=常规局）。安装记录与存档内容 wire 面经
+    /// `game_session::savedgame::` 域读——状态应用=world_state 域沿留。
+    pub fn saved_game(&self) -> Option<&savedgame::SavedGameSessionFace> {
+        self.saved_game.as_ref()
     }
 
     /// 装载期状态转换全录（含失败前置段——失败路径见 [`LoadFailure::transitions`]）。
