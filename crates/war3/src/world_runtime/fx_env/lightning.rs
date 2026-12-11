@@ -10,6 +10,13 @@
 //!   定谳〔A=最高字节 +0x3b；生命周期 10 站收口〕＋全局噪声向量容器勘正＝惰初始化
 //!   一次性析构登记〔EV2「每帧体清」读法勘正〕＋混合环 buf＝[0x6fbf16b0] 容器数据
 //!   指针精确化；`e0313p-splatstrip-ev3-static.txt`）。
+//! ＋E13m/E13q 注记升级（SPLAT-STRIP-EV4 §A/§E：[rec+0x1c] Width＝SLK 域定谳
+//!   〔LightningData.slk Width 列→CLightningInfo row+0x24→AddLightningEx 层
+//!   FUN_6f764610 压栈→创建壳 FUN_6f76d450 栈参平移→创建体写站 0x6f87a3ad；
+//!   **创建期定死**＝MoveLightning 族零写站＋JASS native 表零入口＋FUN_6f87b390
+//!   setter＝E8/E9/dword 三通道零引用死站〕＋噪声填充体 FUN_6f87a410 逐指令定谳
+//!   〔折线点列重填＋RNG 实例 0x6fbf16a0 闪电域 BSS 状态体新锚＋(double)(unsigned)
+//!   修正表 {0.0,2^32}〕；`e0313q-splatstrip-ev4-static.txt`）。
 //!
 //! 关键证据锚：
 //! - `Splats\LightningData.slk`（`War3x.mpq`，14 列×15 行；读器 `FUN_6f766cb0` 查 13 列，未读 `version`）；
@@ -74,7 +81,7 @@
 use std::collections::BTreeMap;
 
 use crate::script_runtime::jass_rng::TableRng;
-use crate::slk::{SlkError, parse_slk};
+use crate::slk::{parse_slk, SlkError};
 use crate::world_runtime::softfloat::{int_to_f32, soft_div};
 
 use super::{
@@ -124,6 +131,61 @@ pub const ADDR_MIX_CONST_BUF_025: u32 = 0x6f95_17a0;
 /// 写回 [rec+0x54] 生成点向量）。
 pub const MIX_RING_BEGIN: u32 = 0x6f87_b5d0;
 pub const MIX_RING_END: u32 = 0x6f87_b640;
+
+// ── E13m 宽度域 SLK 装填链＋死站登记（SPLAT-STRIP-EV4 §A；注记面，产品零建模） ──
+
+/// 创建体 Width 写站 `0x6f87a3ad`（`movss [eax+0x1c],xmm0`，源＝栈参 [ebp+0x14]；
+/// 闪电带 [0x6f879ed0,0x6f87b640) 线性普查 movss 写 [reg+0x1c] 恰 2＝{a3ad,b398}
+/// 〔解码 1982 指令无早停〕，无伴随置脏站＝此前已置脏〔A/B/AvgSegLen 写后三脏站
+/// a365/a389/a3a0〕）。
+pub const ST_WIDTH_WRITE_CREATE: u32 = 0x6f87_a3ad;
+/// 创建装填体 Width 装载站 `0x6f87a39b`（`movss xmm0,[ebp+0x14]`；装填段站序
+/// AvgSegLen+0x18(a396)→Width+0x1c(a3ad)→color+0x38(a3c0)→NoiseScale+0x3c(a3c9)
+/// →TexCoordScale+0x40(a3d9)→Duration+0x44(a3e9)）。
+pub const ST_WIDTH_LOAD_CREATE: u32 = 0x6f87_a39b;
+/// AddLightningEx 层 `FUN_6f764610`（[0x6f764610,0x6f7646cd)：row 按名查找
+/// FUN_6f76a310(ecx=[`ADDR_CLIGHTNING_ROW_TABLE`])／兜底 FUN_6f762860／row+0x54
+/// 有效门（无效返 −1）；压栈序 Duration(465f)→TexCoordScale(676)→NoiseScale(681)
+/// →Width(693)→AvgSegLen(69e)＋color [row+0x28]@668）。
+pub const FN_ADD_LIGHTNING_EX_LAYER: u32 = 0x6f76_4610;
+/// 层内 Width 压栈站 `0x6f764693`（`movss ← [row+0x24]`＝SLK 列源；压壳站 0x6f764698；
+/// caller 全谱恰 1＝0x6f7646a8 call 创建壳）。
+pub const ST_ROW_WIDTH_LOAD: u32 = 0x6f76_4693;
+/// CLightningInfo 行注册表 `0x6fbee030`（层内查找 ecx 基；行 13 列装载方
+/// FUN_6f766cb0＝Width 第 6 列，e0313 行 72 在档）。
+pub const ADDR_CLIGHTNING_ROW_TABLE: u32 = 0x6fbee_030;
+/// 创建壳 `FUN_6f76d450`（[0x6f76d450,0x6f76d4cd) 栈参 1:1 平移 ret 0x1c；Width 读站
+/// [`ST_SHELL_WIDTH_LOAD`] `[ebp+0xc]`／存站 `0x6f76d47c` `[esp+4]`＝创建体
+/// [ebp+0x14]）。
+pub const FN_WIDTH_SHELL: u32 = 0x6f76_d450;
+/// 壳内 Width 读站 `0x6f76d477`（`movss xmm0,[ebp+0xc]`）。
+pub const ST_SHELL_WIDTH_LOAD: u32 = 0x6f76_d477;
+/// 记录级 Width setter `FUN_6f87b390`（29B [0x6f87b390,0x6f87b3ad)：`movss
+/// [ecx+0x1c],xmm0` ret 4 无置脏；**E8+E9 全图零 caller＋全六段 dword 绝对引用零
+/// 命中＝死站**〔对合 AvgSegLen setter FUN_6f87b1b0 自带置脏站 0x6f87b1bd〕＝EV4
+/// §F3 沿留不建模（成因未逐）；产品无对应方法＝宽度创建期定死）。
+pub const FN_WIDTH_SETTER_DEAD: u32 = 0x6f87_b390;
+
+// ── E13q 噪声填充体逐指令锚（SPLAT-STRIP-EV4 §E；注记面，行为零改动） ──
+
+/// 闪电域 BSS RNG 状态体 `0x6fbf16a0`（EV4 §E 新锚：填充体三轴抖动 [`FN_NOISE_RNG_NEXT`]
+/// 三调共用 ecx=0x6fbf16a0；＝E12 六槽归属定谳的闪电专用槽同址）。
+pub const ADDR_SEGMENT_RNG_SLOT: u32 = 0x6fbf_16a0;
+/// RNG 步进体 `FUN_6f199400`（填充体调用普查恰 3＝三轴各一）。
+pub const FN_NOISE_RNG_NEXT: u32 = 0x6f19_9400;
+/// (double)(unsigned) 修正表 `0x6f9517c0`（双精度二元 {0.0@+0, 2^32@+8}；`shr
+/// ecx,0x1f` 逻辑移@0x6f87a4ad＋`addsd [ecx*8+表]`@0x6f87a4b5/0x6f87a60e＝无符号
+/// 惯用法；Ghidra 伪码 `[-(i>>31)]` 显示形 vs 字节逻辑移正向索引＝修正表读法以
+/// 字节为准〔EV4 §F6 勘正候选〕）。
+pub const ADDR_DOUBLE_CORRECTION_TABLE: u32 = 0x6f95_17c0;
+/// 2.0f 常量 `[0x6f95ad98]`（段数式 +2.0f 站 0x6f87a485＋抖动对称轴 2.0f−x 双用）。
+pub const ADDR_F32_2_0: u32 = 0x6f95_ad98;
+/// 容器 resize 体 `FUN_6f0d3620`（填充体调用恰 1＝resize(点数)＝trunc(len/ASL+2)+1；
+/// 条带面同族引用＝EV4 §3.4 GL 绘制提交增容门）。
+pub const FN_NOISE_RESIZE: u32 = 0x6f0d_3620;
+/// 截断助手 `FUN_6f7712e0`（FONT-W2 在档；填充体段数截断站 0x6f87a48d 调用恰 1；
+/// inf/NaN 支返 EAX=0＝E9c 病态面在档）。
+pub const FN_TRUNC_HELPER: u32 = 0x6f77_12e0;
 
 /// `CLightningInfo`（`vt = 0x6fa5a6ec`）单行记录。
 #[derive(Debug, Clone, PartialEq)]
@@ -244,7 +306,12 @@ pub struct LightningRecord {
     /// `0x6f87b1bd`＝域偏移补钉，E13g 增补 §E 在档对合）。
     pub avg_seg_len: f32,
     /// `+0x1c` Width（条带 quad 半宽基乘数＝E13i sqrt 归一化法线 ×[rec+0x1c]；
-    /// 写方谱外＝EV3 §G6 沿留）。
+    /// **E13m/EV4 §A SLK 域定谳**＝LightningData.slk Width 列→CLightningInfo
+    /// row+0x24→AddLightningEx 层压栈 [`ST_ROW_WIDTH_LOAD`]→创建壳 [`FN_WIDTH_SHELL`]
+    /// 栈参平移→创建体写站 [`ST_WIDTH_WRITE_CREATE`]（装载站 [`ST_WIDTH_LOAD_CREATE`]，
+    /// 无伴随置脏站＝此前已置脏）；**创建期定死**＝MoveLightning 族（FUN_6f87a7f0）
+    /// 零 +0x1c 写站＝移线不动宽度＋JASS native 表零 Width 写入口（e0313 行 25 对合）
+    /// ＋记录级 setter [`FN_WIDTH_SETTER_DEAD`]＝零引用死站〔EV4 §F3 沿留〕）。
     pub width: f32,
     /// `+0x38` **LightningColor**（E13k／EV3 §F 域名定谳）：ARGB 打包 dword，
     /// A=最高字节 `+0x3b`（packing `A<<24|R<<16|G<<8|B`＝`cvttss2si(c×255)&0xff`
@@ -313,7 +380,15 @@ pub struct LightningManager {
     /// 进程级析构登记（释放器 [`FN_NOISE_ATEXIT_RELEASER`]＝Storm 型化释放
     /// `FUN_6f1205ce(ptr, '.?AVC3Vector@NTempest@@'@0x6fb7df54, −2, 0)`，E-0328 族
     /// 对合）＋容器三 dword 首用清零——EV2「每帧体清」读法勘正。填充方＝生成核
-    /// `FUN_6f87a410` 每记录二次写入；混合环（[`MIX_RING_BEGIN`..`MIX_RING_END`]）
+    /// `FUN_6f87a410` 每记录二次写入；**EV4 §E 填充体逐指令定谳（E13q）**＝折线点列
+    /// 重填：A=[rec+0..0x8]／B=[rec+0xc..0x14] 端点→len=sqrt（cvtps2pd→CRT sqrt→
+    /// f64 域精确）→段数 n=[`FN_TRUNC_HELPER`] 截断→(double)(unsigned) 修正表
+    /// [`ADDR_DOUBLE_CORRECTION_TABLE`] {0.0@+0, 2^32@+8}→resize [`FN_NOISE_RESIZE`]
+    /// (点数=n+1)→点0←A/点n←B（各 12B）→内点 i=1..n−1：p=A+d×(i×inv)（f64 乘→
+    /// cvtpd2ps→f32）＋三轴抖动（RNG [`ADDR_SEGMENT_RNG_SLOT`] 经
+    /// [`FN_NOISE_RNG_NEXT`]：u&0x7fffff|0x3f800000∈[1,2)，u<0→2.0f−x／u≥0→x−2.0f
+    /// ⇒ (−1,1) 对称）×amp（NoiseScale×len）加点（调用普查＝sqrt/trunc/resize 恰 1、
+    /// RNG 恰 3）；混合环（[`MIX_RING_BEGIN`..`MIX_RING_END`]）
     /// ＝rec 点×0.75f（[`ADDR_MIX_CONST_REC_075`]）＋**[0x6fbf16b0] 容器数据指针
     /// buf**×0.25f（[`ADDR_MIX_CONST_BUF_025`]）——e0313 行 198 精确化，12B/段步进。
     /// 产品 `Vec` 首用即分配＝引擎内存管理机制无观察差）。
@@ -624,6 +699,14 @@ impl LightningManager {
     /// **产品保护面（显式口径，非引擎复刻）**：截断后 `n<2` 返 `None` 不产几何、不加断言、
     /// 不写猜测分支——引擎三类病态**全部无守卫走向崩溃域、无 `None` 等价物**；本条只升注释，
     /// 行为面（点数公式／RNG 步进／`n<2` 分支）零改动。
+    ///
+    /// **EV4 §E 逐指令对合（E13q）**：体 [0x6f87a410,0x6f87a6bd) 685B 全转录＝折线点列
+    /// 重填——段数截断站 0x6f87a48d（[`FN_TRUNC_HELPER`]）→(double)(unsigned) 修正表
+    /// [`ADDR_DOUBLE_CORRECTION_TABLE`]（`shr ecx,0x1f`@0x6f87a4ad 逻辑移＋
+    /// `addsd [ecx*8+表]`@0x6f87a4b5/0x6f87a60e；C 类 n≥2 域值恒等＝产品 `as f32`
+    /// 转换无观察差，负域＝E9c 守卫面不达）→resize（[`FN_NOISE_RESIZE`]，点数）→
+    /// 端点装填/内点 lerp/三轴抖动（RNG [`ADDR_SEGMENT_RNG_SLOT`]）逐式＝上文契约
+    /// 文字承载，行为零改动。
     pub fn geometry_core(rec: &LightningRecord, rng: &mut TableRng) -> Option<Vec<[f32; 3]>> {
         let d = [
             rec.end[0] - rec.start[0],
