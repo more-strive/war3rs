@@ -474,6 +474,10 @@ fn real_main() -> i32 {
                     root.join(&handoff.request.map_path)
                 };
                 let map = resolved.display().to_string();
+                // Resolve the install-relative menu request once at the phase
+                // boundary before handing it to the world loader.
+                let mut handoff = handoff;
+                handoff.request.map_path = resolved;
                 println!(
                     "MENU-PLAY-HANDOFF map={map} flags={:#x} adv_flags={:#x} origin=menu-play (启动体尾 FUN_6f1c5bb0 世界启动面；请求路径按安装根解析=组合根承载，E-0229 面2⑧+E-0048 路径域)",
                     handoff.request.flags, handoff.adv_flags
@@ -526,7 +530,15 @@ fn real_main() -> i32 {
     let from_menu_play = play_handoff.is_some();
     let session = match match play_handoff {
         Some(handoff) => {
-            LoadSession::from_play_request(handoff.request, LoadPolicy::default()).run()
+            // DotA and other protected maps may omit map-local war3map.j and
+            // war3map.w3e. The menu handoff loader only needs the map metadata
+            // gate here. Script bootstrap and world data handle their own
+            // optional resource paths after the session is established.
+            const MENU_PLAY_BASE_FILES: &[&str] = &["war3map.w3i"];
+            let policy = LoadPolicy {
+                base_files: MENU_PLAY_BASE_FILES,
+            };
+            LoadSession::from_play_request(handoff.request, policy).run()
         }
         None => LoadSession::new(&map, LoadPolicy::default()).run(),
     } {
