@@ -1,0 +1,13 @@
+E-0267b WSIM-EV4 static summary (probe_e0267b_region_static.py)
+game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raws=out-20261211005845-c-region-5pgj.json,out-20261211011757-e-region-native-483t.json,out-20261211011916-f-region-create-v7t4.json,out-20261211012200-h-slot24-nx7u.json
+checks=53 fails=0
+
+RegionAddRect 0x6f1f2a00 / RegionClearRect 0x6f1f2ab0 native: FUN_6f1d12d0(region handle)->ecx, FUN_6f1d0790(rect handle)->obj, copy [rect+0x24..0x30] four floats, FUN_6f042b10(&RECT,1/0)
+FUN_6f042b10 (ecx=region): uVar1=[region+0x20]; mgr=DAT_6fbb82bc +0x6c/+0x70 base cells x4 reads; clamp formula constants 0xfd000000/0xfd800000 (literal formula registered); FUN_6f041c60(local_30,&local_20); FUN_6f0fa0c0(local_30,uVar1,-(p2!=0)&0x1000000)
+FUN_6f041c60: world->tile four reads (FUN_6f053a90/FUN_6f052f30 pair x4), right/bottom edge +1 = max+1 closed interval (E-0327 C7 transcription)
+FUN_6f0fa0c0: viewport clamp [mgr+0x54/0x58/0x5c/0x60]; double loop per-cell FUN_6f0fa140(col,row,handle,flag 0x1000000=enter bit)
+handle write station: CreateRegion 0x6f1de660 -> FUN_6f1012b0(1) spawn -> vt+0x1c virtual -> vt+0x60(slot24)=FUN_6f042790: FUN_6f037350() 'lga+' object resolve ([obj+0xc]==0x2b61676c gate) -> FUN_6f108280() -> FUN_6f0f96d0(lga+obj,0) -> [region+0x20]=handle; factory FUN_6f0426b0 puVar2[8]=0 init
+release mirror: slot13 dtor FUN_6f0425c0 (handle!=0 -> FUN_6f0fa240 + zero) -> FUN_6f0fa240: gate [entry+0x40]&0x10000000 clear -> FUN_6f0fa0c0(entry+0x1c rect, entry, 0); FUN_6f1ae2b0 unlink; +0x38/+0x18/+0x14=-1; FUN_6f0fa210 recheck
+grid entry = CSiRequest<CProximityMap> pool FUN_6f0fa290 (free-list +0x14 / RTTI alloc / pop reuse) — same template as CBhPoProjectile comp pool FUN_6f0fd450
+CTriggerRegion vtable 0x6f952a00 slot24 read_bytes 0x6f952a60 = 9027046f -> FUN_6f042790
