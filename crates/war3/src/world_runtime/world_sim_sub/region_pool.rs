@@ -1,6 +1,10 @@
 //! 区域条目池与槽容器族（E-0231 增补（WSIM-EV6 R234）§WS21 六体转录消费＋
 //! §WS24 请求面挂接对合；对局台账 R236 WSIM-W4 纯消费写码窗 2026-12-11——
 //! 零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读）。
+//! §WS25 池内层闭环消费（WSIM-EV7 R237；对局台账 R238 WSIM-W5）——池内层
+//! 登记面正文＝[`super::region_pool_inner`]（构造体正名／池取简形孤儿体／
+//! 分配器在档 join／[CIpse+0x234] getter 读方族／CPmRegion vftable 八槽·
+//! vt+0x0c thunk·句柄绑定体／工厂臂字节级）；本件两常量随之正名（零行为）。
 //!
 //! 权威面＝`docs/evidence/e0231.md`「增补（WSIM-EV6·R234）」§WS21/§WS24；
 //! 期望值源＝`evidence/summaries/e0231-ev6-static.txt`（sha256 `592402b7…df31d`，
@@ -25,8 +29,9 @@
 //! geom_region::LgaResolveChainStations::FN_SLOT_REBUILD`] 同址（WS18 链
 //! 域）；区域查询入口 FUN_6f02f3f0＝E-0267 域空间枚举器（render
 //! splat_host/doodad_audio 两消费域在档；本域=第二查询面入口登记）；
-//! 池分配原语 FUN_6f04d150＝全库池标签分配原语（objdata/assetreg/render
-//! window observer 等同族，tag −2 形）；WS19 comp 节点池键族
+//! 池分配原语 FUN_6f04d150＝CDataAllocator::Allocate（WS25 在档 join：
+//! E-0017／E-0055／E-0115／E-0133 早档命中即引；全库池标签分配原语同族，
+//! tag −2 形）；WS19 comp 节点池键族
 //! ('b  >'/'jrp>')＝[`super::dispatch48`] 同表——**两池键族分立不混同**
 //! （WS21 定谳行）。
 
@@ -57,16 +62,17 @@ pub const IPSE_MGR_SINGLETON: u32 = 0x6fbc_5fb0;
 /// 池槽偏移（CIpse mgr+0x5d8）。
 pub const POOL_SLOT_OFFSET: u32 = 0x5d8;
 /// 池弹出体（FUN_6f0f8fe0：freelist `[池+0x14]` 弹出；空则
-/// [`FN_POOL_ALLOC_NEW`] 新建→[`FN_POOL_LINK`] 挂链）。
+/// [`FN_POOL_ALLOC_NEW`] 新建→`super::region_pool_inner::FN_POOL_OBJECT_CTOR`
+/// 构造——WS25 正名：R236 旧记「挂链」系 caller 侧误读）。
 pub const FN_POOL_POP: u32 = 0x6f0f_8fe0;
-/// 池新建（FUN_6f04d150(0, s___AVCPmRegion_NIpse___6fb7e7f0, 0xfffffffe)）——
-/// 池标签分配原语（objdata/assetreg/render window observer 同族；tag −2 形）。
+/// 池新建（FUN_6f04d150(0, s___AVCPmRegion_NIpse___6fb7e7f0, 0xfffffffe)）＝
+/// CDataAllocator::Allocate（WS25 在档 join：E-0017／E-0055／E-0115／E-0133
+/// 早档命中即引——R232/R236 沿留「分配器体未开」实为查库缺口非证据空洞；
+/// 全库池标签分配原语同族，tag −2 形）。
 pub const FN_POOL_ALLOC_NEW: u32 = 0x6f04_d150;
 /// 池新建 RTTI 名串 token（CPmRegion@NIpse——池对象类定谳＝'lga+' 区域条目
 /// 对象类，与 FUN_6f046f10 槽表元素 RTTI 同类域）。
 pub const POOL_OBJECT_RTTI: &str = "s___AVCPmRegion_NIpse___6fb7e7f0";
-/// 池挂链体（FUN_6f0f8930；体未开＝沿留登记站）。
-pub const FN_POOL_LINK: u32 = 0x6f0f_8930;
 /// 池 freelist 槽（[池+0x14] 弹出头）。
 pub const POOL_FREELIST_SLOT: u32 = 0x14;
 /// 借出计数槽（[池+0x18]++）。
@@ -83,8 +89,11 @@ pub const POOL_OBJECT_ZERO_SLOTS: [u32; 2] = [0x8, 0xc];
 pub const POOL_OBJECT_FEATURE_SLOTS: [u32; 2] = [0x10, 0x14];
 /// E-0250G 工厂双键对臂站（FUN_6f102000 `('amp^','rmp^')` 臂 call
 /// [`FN_REGION_POOL_TAKE`]＝**池默认键对与工厂键对同族闭环**；WS21 命中即引
-/// e0250g L5201 在档零重证）。
-pub const FACTORY_DUAL_KEY_SITE: u32 = 0x6f102_10c;
+/// e0250g L5201 在档零重证）。**WS25 字节级补钉**（站表＝
+/// `super::region_pool_inner` 工厂臂节）：`CMP EAX,'amp^'`→`CMP [ECX+4],
+/// 'rmp^'`→`PUSH EDX`（臂值）→`MOV EDX,ECX`（上下文＝描述对象）→`LEA ECX,
+/// [EBP-4]`（出参槽）→`CALL` rel32 −39681＝本站。
+pub const FACTORY_DUAL_KEY_SITE: u32 = super::region_pool_inner::FACTORY_CALL_STATION;
 
 // ── WS21·扩容对与容器初始化（FUN_6f046aa0/6f046f10/6f046870） ──
 
@@ -208,7 +217,10 @@ pub const FN_REGION_QUERY_ENTRY: u32 = 0x6f02_f3f0;
 /// （8 dword 零块＋[+0x20]=0＋**[+0x24]=bit31?0xfffffffe:0xffffffff**
 /// （TEST [prov+0x14] bit31→CMOVNZ）＋[+0x28]=0xffffffff）→双请求面
 /// （详见 [`PROXY_RESET_REQUEST_SLOTS`]）→ret 4。
-/// **请求描述符=引擎容器域不建模**（维持 R231 取舍）。
+/// **请求描述符=引擎容器域不建模**（维持 R231 取舍）；WS25 语义闭环：描述符
+/// +0x24/+0x28 请求键的消费体＝句柄绑定体 FUN_6f1a76f0（池臂 vt+0x0c
+/// thunk 进站；bit31 置→键 −2 复登记支／清→键 −1 新句柄支——登记正文＝
+/// `super::region_pool_inner`）。
 pub const FN_PROXY_POS_RESET: u32 = 0x6f10_b490;
 /// 锚同步前置体（FUN_6f10d6a0——[`FN_ANCHOR_SYNC`]（0x6f10d7e0）三 caller
 /// 之一，WS24 定谳；E-0250 C10 仿射写尾同址域）。
@@ -216,9 +228,11 @@ pub const FN_PROXY_ANCHOR_SYNC: u32 = 0x6f10_d6a0;
 /// [prov+0x88] 解引用装载站对（`[[FUN_6f10bcc0(prov)]]`；站
 /// 0x6f10b4ce/0x6f10b4dd）。
 pub const PROXY_RESET_PROV88_STATIONS: [u32; 2] = [0x6f10_b4ce, 0x6f10_b4dd];
-/// 请求管理器解析体（FUN_6f108190；复位体内 `ECX=DAT_6fbc5fb0` 调——体未开
-/// ＝沿留登记站）。
-pub const FN_REQUEST_MGR_RESOLVE: u32 = 0x6f10_8190;
+/// 复位体内第一请求面空间槽取数站（`FUN_6f108190`＝`[CIpse+0x234]` getter
+/// ——体级登记正文＝`super::region_pool_inner::FN_MGR_SLOT234_GETTER`；R236
+/// 旧常量名 `FN_REQUEST_MGR_RESOLVE`「请求管理器解析体·体未开」于 R238
+/// 正名）。
+pub const PROXY_RESET_MGR234_GETTER: u32 = super::region_pool_inner::FN_MGR_SLOT234_GETTER;
 /// 请求描述符 bit31 选择站对（TEST [prov+0x14] bit31→CMOVNZ：
 /// **[desc+0x24]=bit31?0xfffffffe:0xffffffff**；站 0x6f10b4f7/0x6f10b504）。
 pub const PROXY_DESC_BIT31_STATIONS: [u32; 2] = [0x6f10_b4f7, 0x6f10_b504];
@@ -230,10 +244,12 @@ pub const PROXY_DESC_SLOT_28: u32 = 0x28;
 /// 描述符 slot +0x24 两支值（bit31 置=0xfffffffe／清=0xffffffff）。
 pub const PROXY_DESC_BIT31_SET: u32 = 0xffff_fffe;
 pub const PROXY_DESC_BIT31_CLEAR: u32 = 0xffff_ffff;
-/// 双请求面槽对（请求1=[prov+0x94] 站 0x6f10b535 经 FUN_6f0f9680；请求2=
+/// 双请求面槽对（请求1=[prov+0x94] 站 0x6f10b535 经
+/// [`PROXY_RESET_MGR234_GETTER`]＝[CIpse+0x234]→FUN_6f0f9680；请求2=
 /// [prov+0x98] 站 0x6f10b551 经 [`LgaResolveChainStations::FN_SPACE_MGR_GETTER`]
 /// =[CIpse+0x238]→FUN_6f0f9680——mgr=DAT_6fbc5fb0 CIpse 域，与 WS16 域
-/// （DAT_6fbb82bc Agile 原点槽）分立两管理器域再证）。
+/// （DAT_6fbb82bc Agile 原点槽）分立两管理器域再证；两 getter 相邻槽对
+/// +0x234/+0x238＝WS25）。
 pub const PROXY_RESET_REQUEST_SLOTS: [u32; 2] = [0x94, 0x98];
 pub const PROXY_RESET_REQUEST_STATIONS: [u32; 2] = [0x6f10_b535, 0x6f10_b551];
 /// 仅第二条目 enter 位族旗（`[条目+0x34]|=0x1000000`；站 0x6f10b55a——const

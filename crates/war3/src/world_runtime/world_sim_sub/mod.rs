@@ -30,7 +30,11 @@
 //!   池取原语 FUN_6f0f8610（CIpse mgr+0x5d8 池/CPmRegion@NIpse/默认特征字
 //!   'amp^'/'rmp^' 工厂双键对臂闭环）＋扩容对（[1,64] po2 地板＋CPmRegion*
 //!   槽表）＋容器初始化体＋CWidget 位置/区域宿主（WS16 位门第二实例）＋
-//!   CPoPos vt+0x0c 复位体（请求描述符 bit31 域＋双请求面）。
+//!   CPoPos vt+0x0c 复位体（请求描述符 bit31 域＋双请求面）；
+//! - [`region_pool_inner`]：WS25（WSIM-EV7 R237）区域条目池内层闭环消费——
+//!   CPmRegion@NIpse 池对象构造体（「挂链」记法勘正）＋池取简形孤儿体＋
+//!   分配器在档 join＋[CIpse+0x234] getter 读方族＋CPmRegion vftable 八槽／
+//!   vt+0x0c thunk／句柄绑定体（描述符请求键消费语义闭环）＋工厂臂字节级。
 //!
 //! WS3（族映射勘误终局＋四族全链表＋七队列×走查宿主全景）落在
 //! [`crate::tick_consumers`]（`WS3_FIRE_CHAIN`/`WS6_*`/`WS10_QUEUE_WALK_HOSTS`）
@@ -57,4 +61,5 @@ pub mod dispatch48;
 pub mod prmaps_patrol;
 pub mod rebuild_flush;
 pub mod region_pool;
+pub mod region_pool_inner;
 pub mod subscription;
