@@ -98,9 +98,9 @@ pub(in crate::menuflow) fn walk_and_load_with_widgets(
     } else {
         Vec::new()
     };
+    let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
+    let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
     let mut list = {
-        let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
-        let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
         crate::render::walk_screen_with_widgets_xy(
             arena,
             tree,
@@ -300,6 +300,29 @@ pub(in crate::menuflow) fn walk_and_load_with_widgets(
             );
             slot.list.quads.extend(txt_quads);
         }
+        // 展开中 `CPopupMenu` 置顶层背板＋悬停 quad（2026-12-11 用户报障「下拉菜单
+        // 没有把下面的选项盖住」修复）：两段式承载（quad 走查先、字形发射后）下，
+        // 置顶菜单背板必须在屏文字/光标/编辑框主文字**之后**、菜单项文字**之前**
+        // 补序发射——旧随走查段 emit_overlays 先发＝被盖行标题文字穿透背板
+        // （用户截图弹层项上的中文字叠影实案；QUAD 序实证 before=背板 #143–150、
+        // 穿透字形 #174）。层序：屏文字 → 光标/编辑框主文字 → **菜单背板** →
+        // 菜单项文字（下一站）。
+        if let Some(w) = widgets {
+            if w.open_popup.is_some() {
+                crate::render::emit_open_popup_overlay_after_text_xy(
+                    arena,
+                    tree,
+                    root,
+                    host,
+                    ui_scale,
+                    |n| backdrop_background(n).map(str::to_owned),
+                    &disabled_frames,
+                    skin_cb,
+                    w,
+                    &mut slot.list,
+                );
+            }
+        }
         // 展开态 `CMenu` 逐项文字（E-0334 事实④ P-A：`CListBoxItem` 项帧即文字帧
         // ——`JustH LEFT`/`JustV MIDDLE`、rest 白、悬停项＝`+0x1f8` 高亮通道
         // （P-C）、字号＝`+0x208`（`ResolutionMenu` 恒覆写，E-0337 事实①）。
@@ -385,10 +408,50 @@ pub(in crate::menuflow) fn walk_and_load_with_widgets(
     #[cfg(not(feature = "fontraster"))]
     {
         let _ = font;
+        // 置顶层菜单背板后置站（门关＝项文字站缺席，此处补同站发射——
+        // 背板与走查段同层，行为同旧 emit_overlays popup 臂）。
+        if let Some(w) = widgets {
+            if w.open_popup.is_some() {
+                crate::render::emit_open_popup_overlay_after_text_xy(
+                    arena,
+                    tree,
+                    root,
+                    host,
+                    ui_scale,
+                    |n| backdrop_background(n).map(str::to_owned),
+                    &disabled_frames,
+                    skin_cb,
+                    w,
+                    &mut slot.list,
+                );
+            }
+        }
         if verbose {
             println!(
                 "TEXT-EMIT-SKIPPED screen={screen} reason=fontraster-feature-off (结构化降级，不静默)"
             );
+        }
+    }
+    // 门角（fontraster 开而 font 缺席＝零文字退化配置）：字形站全跳 ⇒ 上述
+    // 「项文字之前」站不可达，背板仍须发射（等价旧 emit_overlays popup 臂的
+    // 无条件性；无字形在场＝层序约束自然满足）。
+    #[cfg(feature = "fontraster")]
+    if font.is_none() {
+        if let Some(w) = widgets {
+            if w.open_popup.is_some() {
+                crate::render::emit_open_popup_overlay_after_text_xy(
+                    arena,
+                    tree,
+                    root,
+                    host,
+                    ui_scale,
+                    |n| backdrop_background(n).map(str::to_owned),
+                    &disabled_frames,
+                    skin_cb,
+                    w,
+                    &mut slot.list,
+                );
+            }
         }
     }
     degraded

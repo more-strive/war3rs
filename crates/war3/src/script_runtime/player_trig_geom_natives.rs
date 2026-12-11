@@ -128,6 +128,7 @@ fn text_arg(
         let s = core
             .literal_text(slot.value)
             .map(str::to_string)
+            .or_else(|| core.strings.get(slot.value).map(str::to_string))
             .ok_or_else(|| unsupported(name, STR_UNREACHABLE))?;
         Ok((s, slot.value))
     } else {

@@ -144,6 +144,73 @@ pub fn walk_screen_with_widgets_xy(
     out
 }
 
+/// 展开中 `CPopupMenu` 置顶层浮层的**后置发射**（背板＋悬停 quad）。契约＝
+/// 菜单背板画在一切屏内文字**之后**：`walk_screen_with_widgets*` 不再发射
+/// popup 臂（两段式承载下走查先于屏文字发射段，先发＝被盖行标题文字穿透
+/// 背板，2026-12-11 用户报障修复）；消费侧在屏文字发射段之后调用本站，再接
+/// `popup_items::popup_item_text_quads_xy` 项文字——发射序：屏文字 → 光标/
+/// 编辑框主文字 → **菜单背板** → 菜单项文字。几何＝`WidgetRenderOverlay`
+/// 携出的 `menu_px`/`item_px`（`OptionsWidgetsState::build_render_overlay*`
+/// 同一求值源）；面节点按名解析（fresh solver 仅作名查，无布局求值）。
+#[allow(clippy::too_many_arguments)]
+pub fn emit_open_popup_overlay_after_text_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: UiScale,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+    widgets: &WidgetRenderOverlay<'_>,
+    out: &mut DrawList,
+) {
+    let Some(popup) = widgets.open_popup.as_ref() else {
+        return;
+    };
+    let mut solver = LayoutSolver::new_xy(arena, tree, ui_scale);
+    solver.solved.insert(root, Some(host_rect));
+    let clip = layout_to_px(&host_rect, &host_rect); // 全屏裁剪
+    let mut walker = FrameWalker {
+        solver: &mut solver,
+        host: host_rect,
+        texture_of: &texture_of,
+        out,
+        disabled,
+        skin_lookup,
+        widgets: Some(widgets),
+    };
+    walker.emit_open_popup(popup, clip);
+}
+
+/// 单尺度版 [`emit_open_popup_overlay_after_text_xy`]。
+#[allow(clippy::too_many_arguments)]
+pub fn emit_open_popup_overlay_after_text(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: f32,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+    widgets: &WidgetRenderOverlay<'_>,
+    out: &mut DrawList,
+) {
+    emit_open_popup_overlay_after_text_xy(
+        arena,
+        tree,
+        root,
+        host_rect,
+        UiScale::uniform(ui_scale),
+        texture_of,
+        disabled,
+        skin_lookup,
+        widgets,
+        out,
+    )
+}
+
 /// [`layout_px_rects`] 叠加 E-0315 表单控件与自适应文本布局（`CTextFrame::sub[6/7]`＋
 /// `SliderThumbButtonFrame`＋`PopupTitleFrame`/`PopupArrowFrame`）。
 pub fn layout_px_rects_with_widgets(
@@ -517,54 +584,65 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
         });
     }
 
-    /// 发射主帧树之上的表单控件浮层（E-0315 C4/C5：展开下拉菜单、确认暗幕）。
-    /// `CEditBox` 光标不在此发射——它是光标帧的 `'|'` 字形（`EditBoxCaretOverlay`），
-    /// 由文字发射站出字（[`super::editbox::editbox_caret_quads`]）。
-    fn emit_overlays(&mut self, w: &WidgetRenderOverlay<'_>, clip: PxRect) {
-        if let Some(popup) = &w.open_popup {
-            if let Some(dst) = intersect_px(clip, popup.menu_px) {
-                // 展开菜单背板＝CMenu `ControlBackdrop` 绑定面帧（E-0315 事实④
-                // 模板链；几何＝宿主帧矩形，E-0223④⑥）——走查侧
-                // [`Self::emit_backdrop`] 单源发射（背景片 Tile/Insets/调制＋
-                // 边框九宫，E-0223 2026-12-01 勘误增补语义；面节点按名解析＝
-                // 同名模板实例共享同一继承面）。旧「整贴拉伸／无面实心深色」
-                // 工程承载废止（2026-12-11 用户报障对版窗）。
-                if let Some(name) = popup.backdrop_frame.as_deref() {
-                    if let Some(node) = self.solver.node_of_name(name) {
-                        self.emit_backdrop(node, popup.menu_px, dst, 1.0, false);
-                    }
+    /// 展开中 `CPopupMenu` 置顶层背板＋悬停 quad（几何/面节点解析＝E-0315 事实④
+    /// `CMenu` 模板链＋E-0223②③④ [`Self::emit_backdrop`] 单源；旧 emit_overlays
+    /// popup 臂原样外移）。发射时点＝屏文字发射段**之后**（见
+    /// [`emit_open_popup_overlay_after_text_xy`]）——置顶菜单背板盖住一切屏内
+    /// 文字，仅菜单项文字（[`super::popup_items::popup_item_text_quads_xy`]）
+    /// 在其上。旧「随 emit_overlays 先于屏文字发射」＝两段式承载（quad 走查先、
+    /// 字形发射后）下被盖行的标题文字穿透背板（2026-12-11 用户报障「下拉菜单
+    /// 没有把下面的选项盖住」修复；QUAD 实证：背板 #143–150、穿透字形 #174）。
+    fn emit_open_popup(&mut self, popup: &OpenPopupOverlay, clip: PxRect) {
+        if let Some(dst) = intersect_px(clip, popup.menu_px) {
+            // 展开菜单背板＝CMenu `ControlBackdrop` 绑定面帧（E-0315 事实④
+            // 模板链；几何＝宿主帧矩形，E-0223④⑥）——走查侧
+            // [`Self::emit_backdrop`] 单源发射（背景片 Tile/Insets/调制＋
+            // 边框九宫，E-0223 2026-12-01 勘误增补语义；面节点按名解析＝
+            // 同名模板实例共享同一继承面）。旧「整贴拉伸／无面实心深色」
+            // 工程承载废止（2026-12-11 用户报障对版窗）。
+            if let Some(name) = popup.backdrop_frame.as_deref() {
+                if let Some(node) = self.solver.node_of_name(name) {
+                    self.emit_backdrop(node, popup.menu_px, dst, 1.0, false);
                 }
-                if let Some(hi) = popup
-                    .hover_index
-                    .and_then(|i| popup.item_px.get(i).copied())
-                {
-                    // C11 改接（2026-12-06 M-TEXT-3；被改旧行为注记）：悬停高亮
-                    // quad＝高亮子件色通道（项 +0x240/+0x244 色选→子件 +0x28c，
-                    // E-0334 增补 C 节绘制站；色＝ARGB 打包）。语料菜单两色恒 0
-                    // （第二 ctor 清零站 0x6f0ac8b7/c1、apply[15] 无语料定义色块）
-                    // ⇒ 子件色 0 时不得画工程承载色（增补契约 C11）——旧 +0x204
-                    // 展包 quad 承载废止；可见高亮仍走 +0x1f8 文字色通道（C5 既有
-                    // statecolor 承载不变）。
-                    if popup.highlight_child_color != 0 {
-                        if let Some(hdst) = intersect_px(clip, hi) {
-                            let widx =
-                                self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
-                            self.out.quads.push(DrawQuad {
-                                dst: hdst,
-                                uv: [0.0, 0.0, 1.0, 1.0],
-                                uv_corners: None,
-                                texture: widx,
-                                color: crate::render::frameui::listbox_highlight_e0334b::unpack_argb_e0334b(
-                                    popup.highlight_child_color,
-                                ),
-                                frame_alpha: 1.0,
-                                z: None,
-                            });
-                        }
+            }
+            if let Some(hi) = popup
+                .hover_index
+                .and_then(|i| popup.item_px.get(i).copied())
+            {
+                // C11 改接（2026-12-06 M-TEXT-3；被改旧行为注记）：悬停高亮
+                // quad＝高亮子件色通道（项 +0x240/+0x244 色选→子件 +0x28c，
+                // E-0334 增补 C 节绘制站；色＝ARGB 打包）。语料菜单两色恒 0
+                // （第二 ctor 清零站 0x6f0ac8b7/c1、apply[15] 无语料定义色块）
+                // ⇒ 子件色 0 时不得画工程承载色（增补契约 C11）——旧 +0x204
+                // 展包 quad 承载废止；可见高亮仍走 +0x1f8 文字色通道（C5 既有
+                // statecolor 承载不变）。
+                if popup.highlight_child_color != 0 {
+                    if let Some(hdst) = intersect_px(clip, hi) {
+                        let widx =
+                            self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                        self.out.quads.push(DrawQuad {
+                            dst: hdst,
+                            uv: [0.0, 0.0, 1.0, 1.0],
+                            uv_corners: None,
+                            texture: widx,
+                            color: crate::render::frameui::listbox_highlight_e0334b::unpack_argb_e0334b(
+                                popup.highlight_child_color,
+                            ),
+                            frame_alpha: 1.0,
+                            z: None,
+                        });
                     }
                 }
             }
         }
+    }
+
+    /// 发射主帧树之上的表单控件浮层（E-0315 C4/C5：确认暗幕）。
+    /// 展开中 `CPopupMenu` 背板**不在本站**（置顶层后置站发射，见
+    /// [`Self::emit_open_popup`]／[`emit_open_popup_overlay_after_text_xy`]）。
+    /// `CEditBox` 光标不在此发射——它是光标帧的 `'|'` 字形（`EditBoxCaretOverlay`），
+    /// 由文字发射站出字（[`super::editbox::editbox_caret_quads`]）。
+    fn emit_overlays(&mut self, w: &WidgetRenderOverlay<'_>, clip: PxRect) {
         // E-0317 C2：Skirmish MapListBox 可见行（选中底框 0x990000ff＋行图标 BLP）。
         for row in &w.map_list_rows {
             if row.selected {

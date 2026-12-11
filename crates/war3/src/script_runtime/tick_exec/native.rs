@@ -130,6 +130,14 @@ impl NativeBridge for TickExecCore {
         jass::native(name).map(|e| (sig_argc(e.sig) as u8, sig_ret(e.sig)))
     }
 
+    fn intern_string(&mut self, text: &str) -> i32 {
+        self.strings.intern(text)
+    }
+
+    fn runtime_string_text(&self, id: i32) -> Option<String> {
+        self.strings.get(id).map(str::to_string)
+    }
+
     fn try_call(&mut self, name: &str, args: &[Slot]) -> Result<Slot, NativeUnsupported> {
         // 物品域已证 native（E-0309 I1–I6＋增补一消费；2026-12-02 I2-W）。
         if let Some(res) = crate::script_runtime::item_natives::try_call_item(self, name, args) {

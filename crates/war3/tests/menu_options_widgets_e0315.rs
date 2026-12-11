@@ -27,8 +27,8 @@ use war3::menuflow::options_widgets::{OptionsWidgetEffect, OptionsWidgetsState};
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
 use war3::prefs::RuntimePreferences;
 use war3::render::frameui::{
-    backdrop_background, layout_px_rects_with_widgets, walk_screen_with_widgets,
-    SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
+    backdrop_background, emit_open_popup_overlay_after_text, layout_px_rects_with_widgets,
+    walk_screen_with_widgets, SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
 };
 
 const HOST_W: f32 = 800.0;
@@ -870,9 +870,12 @@ fn t7_popup_menu_backdrop_face_resolution_and_emission() {
     );
     let menu_px = popup.menu_px;
 
-    // 走查发射：背景片（四向内缩 4px＋平铺 UV）＋边框九宫 8 片；旧实心深色
-    // 整贴面废止。
-    let dl = walk_screen_with_widgets(
+    // 走查发射＋后置站：展开菜单背板不再随走查段发射（置顶层后置站契约——
+    // 背板必须画在屏文字发射段之后，2026-12-11 用户报障「下拉菜单没有把下面
+    // 的选项盖住」修复），消费形＝walk 后调 `emit_open_popup_overlay_after_text`
+    // 续接同一 DrawList（测试无文字发射段，续接后位置等价旧臂）。背景片
+    // （四向内缩 4px＋平铺 UV）＋边框九宫 8 片；旧实心深色整贴面废止。
+    let mut dl = walk_screen_with_widgets(
         &arena,
         &tree,
         root,
@@ -882,6 +885,18 @@ fn t7_popup_menu_backdrop_face_resolution_and_emission() {
         &[],
         None,
         Some(&ov),
+    );
+    emit_open_popup_overlay_after_text(
+        &arena,
+        &tree,
+        root,
+        host_rect(),
+        UI_SCALE,
+        |n| backdrop_background(n).map(str::to_owned),
+        &[],
+        None,
+        &ov,
+        &mut dl,
     );
     let idx_of = |suffix: &str| -> Vec<u32> {
         dl.textures

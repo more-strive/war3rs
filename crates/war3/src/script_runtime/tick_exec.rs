@@ -403,9 +403,14 @@ pub struct TickExecCore {
     /// 第二族关系（config+0x178/+0x17c stride 0xc——FUN_6f3272e0 计数/
     /// FUN_6f327320 取项；显式供给面）。
     typed_second_family: BTreeMap<i32, Vec<i32>>,
-    /// 字面量串表快照（编译产物 symtab——桥内串 id 解析面；运行期串堆
-    /// =会话域不达桥，运行期拼串名解析沿留注记）。
+    /// 字面量串表快照（编译产物 symtab——桥内串 id 解析面）。
     literal_strings: Vec<String>,
+    /// 运行期串堆（E-0211 增补R）。原=VmSession 会话级承载；2026-12-11 迁
+    /// core＝引擎进程级 CStringManager 单例 `DAT_6fbb8748` 共享同形——闭
+    /// 「运行期串堆不达桥」沿留：native 返回串（`out_string`）与 VM 拼接
+    /// 产物（0x20 臂）经同一堆内容寻址 intern（字面量同内容同 id 由调用
+    /// 侧先查字面量域保证）。
+    pub strings: crate::script_runtime::stream_vm::StringHeap,
     next_dialog_handle: i32,
     next_button_handle: i32,
     next_seq: u32,
@@ -437,6 +442,12 @@ pub struct TickExecCore {
     /// E-0269 增补段 asm；IntMini 运行期挂接=未决①同族→产品=显式输入
     /// 缺省 false〔非观察者〕）。
     player_observers: BTreeMap<i32, bool>,
+    /// 玩家名串 id 域（`[player+0x24]` RCString——E-0327 A5 写侧
+    /// `SetPlayerName 0x6f1f6240→0x6f051310(player+0x24, name)` 钉位；
+    /// 读侧=`GetPlayerName 0x6f1e3d40` 同字段〔链尾调体未逐 e0269 补记八
+    /// ——读写对同域承载〕。产品=槽→串 id 原样〔与 map_host `name_id` 同型〕；
+    /// 缺席=null 串 id 0〔引擎会话初始化名字链未证，未决项登记任务记录〕）。
+    pub(crate) player_names: BTreeMap<i32, i32>,
     /// 触发器事件 journal（刀16——执行链逐边落档，seq 单调）。
     journal: Vec<TriggerJournalEntry>,
     /// 会话宿主单例产品面（增补V——config 体面写域）。
@@ -729,6 +740,7 @@ impl TickExecCore {
             typed_children: BTreeMap::new(),
             typed_second_family: BTreeMap::new(),
             literal_strings: Vec::new(),
+            strings: crate::script_runtime::stream_vm::StringHeap::new(),
             next_dialog_handle: 1,
             next_button_handle: 1,
             next_seq: 0,
@@ -741,6 +753,7 @@ impl TickExecCore {
             ctx_slot11: None,
             rng: crate::script_runtime::jass_rng::JassRng::default(),
             player_observers: BTreeMap::new(),
+            player_names: BTreeMap::new(),
             journal: Vec::new(),
             map_host: MapHostState::default(),
             camera_margins: CameraMarginsPrefs::default(),

@@ -45,7 +45,6 @@ pub const MULTIBOARD_HANDLE_BASE: i32 = 0xE500_0000_u32 as i32;
 pub const MULTIBOARD_ITEM_HANDLE_BASE: i32 = 0xE600_0000_u32 as i32;
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
-const STR_RESULT: &str = "native 返回串不在字面量串表（运行期串堆不达桥，无法 intern）";
 const TEAM_COLOR: &str =
     "玩家队色全局表源未接线（FUN_6f3266a0 已入档＝[0x6fbe6194]+slot*4；该玩家槽未经 set_player_team_color 供给）";
 
@@ -185,19 +184,28 @@ fn text_arg(
         Some(s) if s.kind == slot_kind::STRING => core
             .literal_text(s.value)
             .map(str::to_string)
+            .or_else(|| core.strings.get(s.value).map(str::to_string))
             .ok_or_else(|| unsupported(name, STR_UNREACHABLE)),
         Some(_) => Ok(String::new()),
     }
 }
 
-/// native 返回串：同内容字面量→其 id；否则结构化拒。
-fn string_result(core: &TickExecCore, name: &str, text: &str) -> Result<Slot, NativeUnsupported> {
-    core.literal_string_id(text)
-        .map(|id| Slot {
-            kind: slot_kind::STRING,
-            value: id as i32,
-        })
-        .ok_or_else(|| unsupported(name, STR_RESULT))
+/// native 返回串（E-0211 增补R 内容寻址，2026-12-11 闭沿留）：同内容字面量
+/// →其 id；未命中入 core 串堆。
+fn string_result(
+    core: &mut TickExecCore,
+    name: &str,
+    text: &str,
+) -> Result<Slot, NativeUnsupported> {
+    let _ = name;
+    let value = match core.literal_string_id(text) {
+        Some(id) => id as i32,
+        None => core.strings.intern(text),
+    };
+    Ok(Slot {
+        kind: slot_kind::STRING,
+        value,
+    })
 }
 
 /// 分发 75 个 native：`Ok(None)`＝非本域名（交外层继续分派）。

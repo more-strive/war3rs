@@ -42,11 +42,8 @@ use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 
-/// 串实参为运行期串堆 id——会话域不达桥。
+/// 串实参双域均不达（字面量 symtab＋core 串堆）。
 pub(crate) const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
-/// 产出串不在字面量表——VM 串模型限。
-pub(crate) const STR_OUT_UNREACHABLE: &str =
-    "运行期串堆不达桥：产出串不在字面量表（VM 串模型限——平台沿留）";
 /// 宿主无存档盘面——返回值不可判。
 pub(crate) const NO_SAVE_DISK: &str = "宿主无存档盘面：返回值不可判（交界事件已登记 save_io）";
 
@@ -140,7 +137,8 @@ pub(crate) fn local_slot(core: &TickExecCore) -> i32 {
     core.map_host.local_slot.unwrap_or(0)
 }
 
-/// 串实参文本（字面量域可解析；运行期串堆不达桥→结构化拒）。
+/// 串实参文本（双域解析：字面量域＝symtab 快照、运行期域＝core 串堆
+/// 〔E-0211 增补R，2026-12-11 迁 core 后桥内可达〕；两域均不达→结构化拒）。
 /// 返 `(文本, 串 id)`；null/缺参＝`("", 0)`。
 pub(crate) fn text_arg(
     core: &TickExecCore,
@@ -158,6 +156,7 @@ pub(crate) fn text_arg(
         let s = core
             .literal_text(slot.value)
             .map(str::to_string)
+            .or_else(|| core.strings.get(slot.value).map(str::to_string))
             .ok_or_else(|| unsupported(name, STR_UNREACHABLE))?;
         Ok((s, slot.value))
     } else {
@@ -165,11 +164,12 @@ pub(crate) fn text_arg(
     }
 }
 
-/// 返回串（空串→null 串 id 0；非空须在字面量表——不在即结构化拒，**不静默
-/// 返 null**）。
+/// 返回串（E-0211 增补R 内容寻址：空串→null 串 id 0；非空先查字面量域
+/// 〔同串同 id〕，未命中入 core 串堆取 `RUNTIME_STRING_BASE` 起 id——
+/// 2026-12-11 闭「运行期串堆不达桥」沿留，native 返回串与拼接产物同堆）。
 pub(crate) fn out_string(
-    core: &TickExecCore,
-    name: &str,
+    core: &mut TickExecCore,
+    _name: &str,
     text: &str,
 ) -> Result<Slot, NativeUnsupported> {
     if text.is_empty() {
@@ -177,7 +177,7 @@ pub(crate) fn out_string(
     }
     match core.literal_string_id(text) {
         Some(id) => Ok(string_slot(id as i32)),
-        None => Err(unsupported(name, STR_OUT_UNREACHABLE)),
+        None => Ok(string_slot(core.strings.intern(text))),
     }
 }
 

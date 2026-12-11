@@ -6,7 +6,7 @@ use crate::script_runtime::tick_exec::FireStation;
 use crate::script_runtime::trigger_events::{self, DispatchOutcome, EvalInput};
 
 use super::super::{TriggerJournalOp, PLAYER_HANDLE_BASE};
-use super::{handle_arg, handle_slot, null_slot, player_slot_of, unsupported, TickExecCore};
+use super::{handle_arg, handle_slot, null_slot, player_slot_of, TickExecCore};
 
 /// `RemovePlayer` 臂内 fire 站（VM 在场——条件叶经续体通道同步调码，E-0211 增补Z
 /// U1）：收尾＝容器 +0x270=2（6f24bee0 主支末步——在全部目标的 fire 之后）。
@@ -54,19 +54,34 @@ impl TickExecCore {
 
             // GetPlayerName 0x6f1e3d40（E-0269 补记八 字节 48B）：player
             // 解析门（FUN_6f1d03d0）→null→**返 0**（EAX 残留直证）；命中
-            // →串 getter 链尾调（6f1ea930/6f1ea4x 体未逐）=结构化拒。
-            "GetPlayerName" => {
-                if player_slot_of(handle_arg(args, 0)).is_none() {
-                    return Some(Ok(Slot {
-                        kind: slot_kind::INTEGER,
-                        value: 0,
-                    }));
+            // →串 getter 链尾调（6f1ea930/6f1ea4x 体未逐）。名字域＝
+            // `[player+0x24]` RCString（E-0327 A5 写侧 SetPlayerName
+            // 0x6f1f6240→0x6f051310(player+0x24, name) 钉位）——产品=同字段
+            // 读写对：读 [`Self::player_names`]；缺席=null 串 id 0（引擎会话
+            // 初始化名字链未证——未决项，任务记录登记）。
+            "GetPlayerName" => match player_slot_of(handle_arg(args, 0)) {
+                None => Ok(Slot {
+                    kind: slot_kind::INTEGER,
+                    value: 0,
+                }),
+                Some(slot) => {
+                    let id = self.player_names.get(&slot).copied().unwrap_or(0);
+                    Ok(Slot {
+                        kind: slot_kind::STRING,
+                        value: id,
+                    })
                 }
-                Err(unsupported(
-                    name,
-                    "串 getter 链尾调体未逐（player 对象名字域——e0269 补记八）",
-                    0x6f1e_3d40,
-                ))
+            },
+
+            // SetPlayerName 0x6f1f6240（E-0327 A5）：0x6f051310(player+0x24,
+            // name)＝RCString 赋 `[player+0x24]`——产品=槽→实参串 id 原样
+            // （与 map_host `name_id` 同型先例；native 无返回值）。
+            "SetPlayerName" => {
+                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
+                    let id = args.get(1).map(|s| s.value).unwrap_or(0);
+                    self.player_names.insert(slot, id);
+                }
+                Ok(null_slot())
             }
 
             // FUN_6f1f1e70：`mov ecx,[host]; push index; call FUN_6f1c3330`

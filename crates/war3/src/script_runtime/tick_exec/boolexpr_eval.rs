@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 
 use crate::script_runtime::boot::CompiledProgram;
-use crate::script_runtime::stream_vm::{StringHeap, VarCell, VmError, VmExit};
+use crate::script_runtime::stream_vm::{VarCell, VmError, VmExit};
 use crate::script_runtime::trigger_events::{self, DispatchOutcome, EvalInput};
 use crate::script_runtime::trigger_host::{HostAccess, TriggerHost};
 use crate::world_runtime::boolexpr::{
@@ -23,12 +23,11 @@ use super::{TickExecCore, TickExecDomain, TriggerJournalOp};
 /// 动作环逐条执行记录（进入字→退出）。
 type ActionRuns = Vec<(u32, Result<VmExit, VmError>)>;
 
-/// 域层触发器 realm：`core`＝桥（宿主对象域＋ctx 槽）、`globals`/`strings`＝跨泵
-/// 持久的 VM 会话域、`program`＝当前脚本单元。
+/// 域层触发器 realm：`core`＝桥（宿主对象域＋ctx 槽＋运行期串堆〔core 域，
+/// 2026-12-11 迁〕）、`globals`＝跨泵持久的 VM 会话域、`program`＝当前脚本单元。
 pub(crate) struct CoreRealm<'a> {
     pub(crate) core: &'a mut TickExecCore,
     pub(crate) globals: &'a mut BTreeMap<String, VarCell>,
-    pub(crate) strings: &'a mut StringHeap,
     pub(crate) program: &'a CompiledProgram<'a>,
     pub(crate) trigger: i32,
 }
@@ -76,7 +75,7 @@ impl ExprRealm for CoreRealm<'_> {
         {
             return Ok(LeafOutcome::Unreachable);
         }
-        let outcome = run_core_entry(self.core, self.globals, self.strings, self.program, code);
+        let outcome = run_core_entry(self.core, self.globals, self.program, code);
         self.core.journal_push(TriggerJournalOp::ConditionRun {
             trigger: self.trigger,
             entry: code,
@@ -162,7 +161,6 @@ impl TickExecDomain {
             let mut realm = CoreRealm {
                 core: &mut self.core,
                 globals: &mut self.globals,
-                strings: &mut self.strings,
                 program,
                 trigger,
             };

@@ -37,7 +37,6 @@ use crate::world_runtime::cache_hashtable::{
 use crate::world_runtime::fx_env::effect::EffectDestroyAction;
 
 const STR_UNREACHABLE: &str = "JASS 串实参为运行期串堆 id（会话域不达桥——文本不可取）";
-const STR_RESULT: &str = "native 返回串不在字面量串表（运行期串堆不达桥，无法 intern）";
 const SAVE_GAME_CACHE_GAP: &str = "写档核 FUN_6f2293b0 过门链后段（第三门 FUN_6f214220 起）＋容器映射域未展开（E-0319 增补 Q8B-EV2 §④ 站级全形＝三门 e9a0/e910/6f214220→五门→路径拼→0x400/0x800000 门→FUN_6f2f2a50(…,0x1b,0x17ab)→头写→dtor；前两门已转录＝在局/非单机 abort 静默 false；容器压缩/AsyncFile＝E-0092/E-0214 沿留）";
 const RELOAD_CACHES_GAP: &str = "重载核 FUN_6f226c50=FUN_6f21a330(1) 深体未展开（E-0319 增补 Q8B-EV2 §④ 站级全形＝同三门→OR 链→头读→param_1 臂→0x1182 版本门两支；容器压缩/AsyncFile＝E-0080/E-0092 映射域沿留）";
 
@@ -113,8 +112,8 @@ fn unsupported(name: &str, what: &'static str) -> NativeUnsupported {
     }
 }
 
-/// `S` 实参取文本：字面量域→symtab 文本；运行期串 id／越界 id 不达桥→结构化拒；
-/// null 串（非串型槽）＝空串。
+/// `S` 实参取文本：双域（字面量 symtab＋core 串堆〔E-0211 增补R，2026-12-11
+/// 迁 core 后桥内可达〕）；两域不达→结构化拒；null 串（非串型槽）＝空串。
 fn text_arg(
     core: &TickExecCore,
     name: &str,
@@ -126,19 +125,28 @@ fn text_arg(
         Some(s) if s.kind == slot_kind::STRING => core
             .literal_text(s.value)
             .map(str::to_string)
+            .or_else(|| core.strings.get(s.value).map(str::to_string))
             .ok_or_else(|| unsupported(name, STR_UNREACHABLE)),
         Some(_) => Ok(String::new()),
     }
 }
 
-/// native 返回串：同内容字面量→其 id；否则结构化拒。
-fn string_result(core: &TickExecCore, name: &str, text: &str) -> Result<Slot, NativeUnsupported> {
-    core.literal_string_id(text)
-        .map(|id| Slot {
-            kind: slot_kind::STRING,
-            value: id as i32,
-        })
-        .ok_or_else(|| unsupported(name, STR_RESULT))
+/// native 返回串（E-0211 增补R 内容寻址）：同内容字面量→其 id；未命中入
+/// core 串堆取 `RUNTIME_STRING_BASE` 起 id（2026-12-11 闭「返回串不达桥」沿留）。
+fn string_result(
+    core: &mut TickExecCore,
+    name: &str,
+    text: &str,
+) -> Result<Slot, NativeUnsupported> {
+    let _ = name;
+    let value = match core.literal_string_id(text) {
+        Some(id) => id as i32,
+        None => core.strings.intern(text),
+    };
+    Ok(Slot {
+        kind: slot_kind::STRING,
+        value,
+    })
 }
 
 fn player_slot(handle: i32) -> Option<i32> {
@@ -348,7 +356,7 @@ fn stored_slot(kind: StoredKind, value: Option<StoredValue<'_>>) -> Option<Slot>
 
 /// `Load{Boolean,Integer,Real,Str}`：hashtable null／无存量 → 缺省。
 fn ht_load_scalar(
-    core: &TickExecCore,
+    core: &mut TickExecCore,
     name: &str,
     args: &[Slot],
 ) -> Result<Slot, NativeUnsupported> {
@@ -361,8 +369,13 @@ fn ht_load_scalar(
         .cache_hashtable()
         .hashtable(table)
         .and_then(|ht| ht.load_scalar(kind, parent, child));
-    if let Some(ScalarValue::Str(s)) = value {
-        return string_result(core, name, s);
+    // 先取离 core 借用的 owned 文本，再走 string_result（其需 &mut core intern）。
+    let stored_text = match value {
+        Some(ScalarValue::Str(s)) => Some(s.to_string()),
+        _ => None,
+    };
+    if let Some(s) = stored_text {
+        return string_result(core, name, &s);
     }
     Ok(scalar_slot(kind, value).unwrap_or_else(|| scalar_default_slot(kind)))
 }
@@ -566,7 +579,7 @@ fn gc_store_unit(
 }
 
 /// `GetStored*`：null gamecache／无存量 → 缺省。
-fn gc_get(core: &TickExecCore, name: &str, args: &[Slot]) -> Result<Slot, NativeUnsupported> {
+fn gc_get(core: &mut TickExecCore, name: &str, args: &[Slot]) -> Result<Slot, NativeUnsupported> {
     let kind = stored_kind(name);
     let Some(cache) = gamecache_of(core, args) else {
         return Ok(stored_default_slot(kind));
@@ -577,8 +590,13 @@ fn gc_get(core: &TickExecCore, name: &str, args: &[Slot]) -> Result<Slot, Native
         .cache_hashtable()
         .gamecache(cache)
         .and_then(|gc| gc.get(kind, &mission, &key));
-    if let Some(StoredValue::Str(s)) = value {
-        return string_result(core, name, s);
+    // 先取离 core 借用的 owned 文本，再走 string_result（其需 &mut core intern）。
+    let stored_text = match value {
+        Some(StoredValue::Str(s)) => Some(s.to_string()),
+        _ => None,
+    };
+    if let Some(s) = stored_text {
+        return string_result(core, name, &s);
     }
     Ok(stored_slot(kind, value).unwrap_or_else(|| stored_default_slot(kind)))
 }
