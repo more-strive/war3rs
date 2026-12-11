@@ -2170,18 +2170,315 @@ mod tests {
             "读档源不注册就绪观察者（同门）"
         );
         assert!(
-            loading
-                .log
-                .iter()
-                .any(|e| matches!(
+            loading.log.iter().any(|e| matches!(
+                e,
+                crate::glue::loadingpump::LoadingEvent::BandGateSavedGameSkipped {
+                    game_type_flags: 0x200
+                }
+            )),
+            "带门结构化拒绝事件在案（0x200）"
+        );
+        assert_eq!(m.loading_gate_pending, 0, "pending 已被屏 1 切入钩消费");
+    }
+
+    /// E-0338 存档读取交接验收（验收窗 2026-12-11）：屏 10 LMLoad case0→屏 11
+    /// StartGame(k=0) 交接→组合根路径解析→`LoadSession` 存档局路由→WaitWorld→
+    /// `WorldEntryChain::begin_world`=WorldInitialized。全程真实输入链（点击→
+    /// 槽3 case→臂），不直调 helper 绕入口；组合根解析＝game_client main.rs
+    /// `root.join(request.map_path)` 同序（安装根解析域文档化承载）。
+    #[test]
+    fn e2e_t9_lmload_savedgame_formal_entry_reaches_world_initialized() {
+        if !test_corpus_ready() {
+            return;
+        }
+        use std::num::NonZeroUsize;
+        use std::path::Path;
+        use std::sync::atomic::{AtomicU32, Ordering};
+
+        static SEQ: AtomicU32 = AtomicU32::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        // 合成台（TEMP 子目录落盘——rust 进程写 TEMP 根 code 5 机器级护栏）：
+        // 嵌入地图=真语料 BootyBay 提取；自产 .w3z 的 map_name=嵌入地图绝对路径
+        // （读面单源 `savedgame::embedded_map_path` 域，链输入按存在门消费）。
+        let corpus = Path::new(TEST_CORPUS);
+        let mut archive =
+            crate::mpq::Archive::open(&corpus.join("war3.mpq")).expect("war3.mpq 打开");
+        let crypt = crate::mpq::CryptTable::new();
+        let blob = archive
+            .read_file(&crypt, b"(2)BootyBay.w3m")
+            .expect("BootyBay 提取");
+        let root = std::env::temp_dir().join(format!("lmload_savedgame_formal_{seq}"));
+        let maps_dir = root.join("Maps");
+        let save_dir = root.join("Save").join("Default");
+        std::fs::create_dir_all(&maps_dir).expect("临时 Maps 目录建");
+        std::fs::create_dir_all(&save_dir).expect("临时 Save 目录建");
+        let map_abs = maps_dir.join("(2)BootyBay.w3m");
+        std::fs::write(&map_abs, &blob).expect("临时容器写盘");
+        let content = crate::save::SavegameContent {
+            map: crate::save::MapSessionFace {
+                map_name: map_abs.display().to_string().into_bytes(),
+                w3i_version: 25,
+                declared_player_slots: 2,
+                session_paused: false,
+            },
+            slots: vec![Default::default(), Default::default()],
+            timers: crate::save::TimerDomainFace {
+                families: vec![Default::default(); 4],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let save_bytes = crate::save::write_savegame(&content)
+            .archive_bytes()
+            .to_vec();
+        let save_abs = save_dir.join("lan_save_b.w3z");
+        std::fs::write(&save_abs, &save_bytes).expect("临时存档写盘");
+        struct Cleanup(std::path::PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(root.clone());
+
+        // 正式菜单输入链。
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        for ch in "Jaina".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        click_test_control(&mut m, 8, "LoadButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+        {
+            let lml = m.lm_load_list.as_mut().unwrap();
+            lml.set_scan(Box::new(|_| {
+                Ok(vec![
+                    ("lan_save_a.w3z".to_string(), false),
+                    ("lan_save_b.w3z".to_string(), false),
+                ])
+            }));
+            lml.loaded = false;
+        }
+        m.refresh();
+        assert_eq!(
+            m.lm_load_list.as_ref().unwrap().browser.selected_row,
+            Some(1),
+            "入场懒装载 count>1 自动选下标 1（E-0320 C2）"
+        );
+        click_test_control(&mut m, 10, "OKButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 10);
+        assert!(
+            m.play_handoff.is_none(),
+            "屏 10 OK 只创房进大厅（交接只在 StartGame 臂）"
+        );
+
+        click_test_control(&mut m, 11, "StartGameButton");
+        assert_eq!(m.rt.mgr.current, Some(1));
+        // 交接载荷：game_type_flags=0x200 字面（S3 读档源）＋gate_bit=true（+0xc 域）。
+        let mut handoff = m
+            .play_handoff
+            .take()
+            .expect("读档源 StartGame 应登记世界交接");
+        assert!(handoff.request.gate_bit());
+        assert_eq!(
+            handoff.request.game_type_flags,
+            crate::game_session::savedgame::SAVED_GAME_GATE_BIT,
+            "读档源交接 game_type_flags=0x200 字面"
+        );
+        assert!(
+            handoff.request.map_path.to_string_lossy().ends_with(".w3z"),
+            "交接路径=屏 10 选中存档：{}",
+            handoff.request.map_path.display()
+        );
+        // 已证实的会话注册和装载泵：load_request 登记（flags=0x200）＋GameStart
+        // 观察者布防＋带门结构化拒绝（EV2 事实⑫）。
+        {
+            let loading = m.loading.as_ref().expect("读档源装载屏运行态");
+            let req = loading.load_request.as_ref().expect("装载请求记录登记");
+            assert_eq!(req.flags, crate::game_session::PLAY_REQUEST_GATE_BIT);
+            assert!(
+                req.map_path.ends_with(".w3z"),
+                "泵请求路径=.w3z：{}",
+                req.map_path
+            );
+            assert!(loading.game_start_observer_armed, "GameStart 观察者布防");
+            assert!(loading.log.iter().any(|e| matches!(
+                e,
+                crate::glue::loadingpump::LoadingEvent::LoadRequestRegistered
+            )));
+            assert!(loading.log.iter().any(|e| matches!(
+                e,
+                crate::glue::loadingpump::LoadingEvent::GameStartObserverArmed
+            )));
+            assert!(
+                loading.log.iter().any(|e| matches!(
                     e,
                     crate::glue::loadingpump::LoadingEvent::BandGateSavedGameSkipped {
                         game_type_flags: 0x200
                     }
                 )),
-            "带门结构化拒绝事件在案（0x200）"
+                "带门 bit9 存档局位拒绝事件（EV2 事实⑫）"
+            );
+        }
+        // 组合根路径解析（game_client main.rs 同序：相对路径按安装根接绝对）。
+        handoff.request.map_path = root.join(&handoff.request.map_path);
+        assert_eq!(
+            handoff.request.map_path, save_abs,
+            "组合根解析后=临时档真身"
         );
-        assert_eq!(m.loading_gate_pending, 0, "pending 已被屏 1 切入钩消费");
+        // 会话装载入口：存档局路由（bit9 门→CSaveGame 读面→S5 安装记录→
+        // 嵌入地图链）→ WaitWorld。
+        let session = match crate::game_session::LoadSession::from_play_request(
+            handoff.request,
+            crate::game_session::LoadPolicy {
+                base_files: &["war3map.w3i"],
+            },
+        )
+        .run()
+        {
+            crate::game_session::StartOutcome::Started(s) => s,
+            other => panic!("读档源请求应入会话，得 {other:?}"),
+        };
+        assert_eq!(
+            session.origin(),
+            crate::game_session::LoadOrigin::MenuPlay { gate_bit: true }
+        );
+        let face = session.saved_game().expect("存档局路由应落读档局会话面");
+        assert_eq!(
+            face.install.save_name_installed,
+            save_abs.display().to_string(),
+            "FUN_6f1bfba0 在场支安装值=交接存档路径"
+        );
+        assert_eq!(
+            face.install.map_path_installed,
+            map_abs.display().to_string(),
+            "FUN_6f051310(FUN_6f1c62b0()) getter 二次安装域"
+        );
+        assert_eq!(face.content.slots.len(), 2, "存档内容 wire 面随行");
+        assert!(session.transitions().iter().any(|t| matches!(
+            t,
+            crate::game_session::Transition::SaveRead { slots: 2, .. }
+        )));
+        assert!(session.transitions().iter().any(|t| matches!(
+            t,
+            crate::game_session::Transition::SavedGameInstall {
+                save_name_present: true
+            }
+        )));
+        assert_eq!(session.phase(), crate::glue::ingame::Phase::WaitWorld);
+        assert_eq!(
+            session.hud_snapshot().map_name,
+            "Booty Bay",
+            "嵌入地图链产物"
+        );
+
+        // 世界相位终门（E-0231 事实B 接缝；integration t3 同法）。
+        struct GateOpenHost;
+        impl crate::worldstart::WorldStartHost for GateOpenHost {
+            fn world_init(&mut self) -> bool {
+                true
+            }
+            fn gate_flag(&mut self) -> bool {
+                true
+            }
+            fn session_switch_reset(&mut self) -> bool {
+                true
+            }
+            fn gate_0x104(&mut self) -> bool {
+                true
+            }
+            fn mapset_ready(&mut self) -> bool {
+                true
+            }
+            fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
+                true
+            }
+            fn rate_idx_param(&mut self) -> u32 {
+                0
+            }
+            fn probe_0210a0(&mut self) -> bool {
+                true
+            }
+            fn cgameui_present(&mut self) -> bool {
+                true
+            }
+            fn in_game_mode(&mut self) -> bool {
+                true
+            }
+            fn has_pending_result(&mut self) -> bool {
+                false
+            }
+        }
+        let mut chain =
+            crate::world_entry::WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
+        let mut host = GateOpenHost;
+        chain
+            .begin_world(&mut host, true, 0, 0)
+            .expect("读档局会话世界启动编排过终门");
+        assert_eq!(
+            chain.chain_phase(),
+            crate::world_entry::ChainPhase::WorldInitialized,
+            "世界相位终门已过（.w3z 交接推进到世界相位）"
+        );
+    }
+
+    /// E-0338 存档读取交接验收（验收窗 2026-12-11）：`(return_screen=10)` 下
+    /// kind=1（Cancel 臂）与 kind=0（StartGame 臂）路径不混淆——Cancel 回屏 10
+    /// 零交接零 pending 零装载屏（哨兵 0x11，E-0325 C5）；同态重入后 StartGame
+    /// 照常交接 0x200（S3 读档源字面）。
+    #[test]
+    fn e2e_t10_lmload_kind0_start_and_kind1_cancel_do_not_cross() {
+        if !test_corpus_ready() {
+            return;
+        }
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        for ch in "Jaina".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        click_test_control(&mut m, 8, "LoadButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+        {
+            let lml = m.lm_load_list.as_mut().unwrap();
+            lml.set_scan(Box::new(|_| {
+                Ok(vec![
+                    ("lan_save_a.w3z".to_string(), false),
+                    ("lan_save_b.w3z".to_string(), false),
+                ])
+            }));
+            lml.loaded = false;
+        }
+        m.refresh();
+        // kind=1：Cancel 臂回屏 10，零交接零 pending 零装载屏。
+        click_test_control(&mut m, 10, "OKButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        click_test_control(&mut m, 11, "CancelButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+        assert!(m.play_handoff.is_none(), "kind=1 退房零交接");
+        assert_eq!(m.loading_gate_pending, 0, "kind=1 退房零带门 pending");
+        assert!(m.loading.is_none(), "kind=1 退房未进装载屏");
+        assert_eq!(
+            m.lan_chatroom.as_ref().unwrap().return_screen,
+            0x11,
+            "退房消费后哨兵（E-0325 C5）"
+        );
+        // 同态重入：OK→11（ret=10）→StartGame（kind=0）→交接 0x200（不混淆）。
+        click_test_control(&mut m, 10, "OKButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 10);
+        click_test_control(&mut m, 11, "StartGameButton");
+        assert_eq!(m.rt.mgr.current, Some(1));
+        let handoff = m.play_handoff.take().expect("重入后 StartGame 应交接");
+        assert_eq!(
+            handoff.request.game_type_flags,
+            crate::game_session::savedgame::SAVED_GAME_GATE_BIT,
+            "kind=0 交接=存档局位（与 kind=1 退房路径分立）"
+        );
+        assert!(
+            handoff.request.map_path.to_string_lossy().ends_with(".w3z"),
+            "kind=0 交接路径仍=.w3z 选中存档"
+        );
     }
 
     #[test]

@@ -438,7 +438,112 @@ fn t4_saved_game_route_explicit_failures() {
         }
         other => panic!("嵌入地图缺席应显式失败，得 {other:?}"),
     }
+
+    // (d) 空存档（0 字节）→ ChunkStream at_end 空载荷 → stored 长度探测
+    //     None → ReadSave/SaveRead 显式（不静默）。
+    let empty = root.join("empty.w3z");
+    std::fs::write(&empty, b"").expect("空存档写盘");
+    match LoadSession::from_play_request(
+        PlayRequest {
+            map_path: empty,
+            flags: PLAY_REQUEST_GATE_BIT,
+            game_type_flags: SAVED_GAME_GATE_BIT,
+        },
+        LoadPolicy::default(),
+    )
+    .run()
+    {
+        StartOutcome::Failed(f) => {
+            assert_eq!(f.stage, LoadStage::ReadSave, "空存档阶段=存档读面");
+            assert!(
+                matches!(f.error, SessionError::SaveRead(_)),
+                "空存档显式 SaveRead（stored-zlib 长度探测失败承载）"
+            );
+        }
+        other => panic!("空存档应显式失败，得 {other:?}"),
+    }
+
+    // (e) 嵌入地图名为空（名称域失配面：HM3W 容器名域空）→ ReadSave/SaveRead
+    //     显式（`FUN_6f1c62b0` getter 域空名不受控装载）。名称不匹配的
+    //     模型层受控面＝`world_state::restore_savegame` MapMismatch
+    //     （save_restore_p2::restore_gates_reject_structured 已盖）——
+    //     本链路只承载读面空名显式失败，不评 S5 `[+0x430]` 失配门
+    //     （值域 UNPROVEN 未决③，登记不造）。
+    let anon = root.join("anon.w3z");
+    let anon_content = test_content("");
+    let anon_bytes = war3::save::write_savegame(&anon_content)
+        .archive_bytes()
+        .to_vec();
+    std::fs::write(&anon, &anon_bytes).expect("空名存档写盘");
+    match LoadSession::from_play_request(
+        PlayRequest {
+            map_path: anon,
+            flags: PLAY_REQUEST_GATE_BIT,
+            game_type_flags: SAVED_GAME_GATE_BIT,
+        },
+        LoadPolicy::default(),
+    )
+    .run()
+    {
+        StartOutcome::Failed(f) => {
+            assert_eq!(f.stage, LoadStage::ReadSave, "空嵌入名阶段=存档读面");
+            match &f.error {
+                SessionError::SaveRead(msg) => {
+                    assert!(
+                        msg.contains("嵌入地图路径"),
+                        "空名显式错误应指嵌入地图路径域：{msg}"
+                    );
+                }
+                other => panic!("空嵌入名应 SaveRead，得 {other:?}"),
+            }
+        }
+        other => panic!("空嵌入名应显式失败，得 {other:?}"),
+    }
     let _ = std::fs::remove_dir_all(&root);
+}
+
+// ─────────────────────────
+// T6：CSaveGame 读面单源对合（sp_meta 列表面 vs LoadSession 会话路由面同一读面）
+// ─────────────────────────
+
+/// 单一来源验收（任务事实 4）：同一 `.w3z` 字节流，`LoadSaved` 列表面
+/// （`sp_meta::extract_w3z_metadata`，E-0329③）与存档局路由读面
+/// （`save::read_savegame_auto_len`，LMLOAD-SAVEDGAME-W）共用
+/// `save::stored_zlib_uncompressed_len` 单源探测——两消费面产物逐值一致。
+#[test]
+fn t6_save_read_single_source_sp_meta_and_session_route() {
+    let content = test_content("Maps\\(2)BootyBay.w3m");
+    let file = war3::save::write_savegame(&content)
+        .archive_bytes()
+        .to_vec();
+    // 列表面（LoadSaved 屏 14 case2 同域；sp_meta 同一探测原语）。
+    let meta = war3::glue::sp_meta::extract_w3z_metadata(&file).expect("sp_meta 列表读面");
+    assert_eq!(
+        meta.map_path, "Maps\\(2)BootyBay.w3m",
+        "sp_meta map_path=content.map.map_name（E-0329③ 同源）"
+    );
+    assert!(
+        meta.summary.contains("slots=2"),
+        "列表摘要槽计数=2：{}",
+        meta.summary
+    );
+    // 会话路由面（同一字节流，读面单源）。
+    let (_archive, back) = war3::save::read_savegame_auto_len(&file).expect("会话路由读面");
+    assert_eq!(back.slots.len(), 2, "会话路由槽面");
+    assert_eq!(
+        war3::game_session::savedgame::embedded_map_path(&back),
+        meta.map_path,
+        "两消费面同一读面产物（stored 探测+decode 单源）"
+    );
+    assert_eq!(
+        meta.version_words[0], content.map.w3i_version,
+        "版本字随读面（6×u32 版本字段首字）"
+    );
+    assert_eq!(
+        meta.version_words[2] as usize,
+        back.slots.len(),
+        "槽计数字随读面"
+    );
 }
 
 // ─────────────────────────
