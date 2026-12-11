@@ -1,0 +1,694 @@
+断言: 163/163 PASS
+
+  [PASS] A00 Game.dll e04d1716
+  [PASS] A01 War3.exe 487622df
+  [PASS] B00 BASE/6f0775a0
+  [PASS] B01 FRAME/6f077620
+  [PASS] B02 CONTROL/6f0776a0
+  [PASS] B03 BUTTON/6f077720
+  [PASS] B04 SPRITE/6f076820
+  [PASS] B05 MESSAGE/6f077830
+  [PASS] B06 TEXT/6f0777b0
+  [PASS] B07 BACKDROP/6f0768a0
+  [PASS] B08 TEXTBUTTON/6f076920
+  [PASS] B09 CHECKBOX/6f0769a0
+  [PASS] B10 EDITBOX/6f076a20
+  [PASS] B11 SLIDER/6f076aa0
+  [PASS] B12 SCROLL/6f076b20
+  [PASS] B13 SCROLLBAR/6f076ba0
+  [PASS] B14 RADIOGROUP/6f076c20
+  [PASS] B15 LISTBOXITEM/6f076ca0
+  [PASS] B16 LISTBOX/6f076da0
+  [PASS] B17 STATUSBAR/6f076d20
+  [PASS] B18 HIGHLIGHT/6f076e20
+  [PASS] B19 MODEL/6f076ea0
+  [PASS] B20 DIALOG/6f076f20
+  [PASS] B21 MENU/6f076fa0
+  [PASS] B22 POPUPMENU/6f077020
+  [PASS] B23 CHATDISPLAY/6f0770a0
+  [PASS] B24 TEXTAREA/6f077120
+  [PASS] B25 LISTBUTTON/6f0771a0
+  [PASS] B26 SIMPLETOP/6f077220
+  [PASS] B27 SIMPLEFRAME/6f0772a0
+  [PASS] B28 SIMPLEGRID/6f077320
+  [PASS] B29 SIMPLEBUTTON/6f0773a0
+  [PASS] B30 SIMPLECHECKBOX/6f077420
+  [PASS] B31 SIMPLESTATUSBAR/6f0774a0
+  [PASS] B32 SIMPLEMESSAGEFRAME/6f077520
+  [PASS] B-33name 33/33 名
+  [PASS] B-33fac 33/33 工厂
+  [PASS] C00 lit=0 == row 0
+  [PASS] C01 lit=1 == row 1
+  [PASS] C02 lit=2 == row 2
+  [PASS] C03 lit=3 == row 3
+  [PASS] C04 lit=4 == row 4
+  [PASS] C05 lit=5 == row 5
+  [PASS] C06 lit=6 == row 6
+  [PASS] C07 lit=7 == row 7
+  [PASS] C08 lit=8 == row 8
+  [PASS] C09 lit=9 == row 9
+  [PASS] C10 lit=10 == row 10
+  [PASS] C11 lit=11 == row 11
+  [PASS] C12 lit=12 == row 12
+  [PASS] C13 lit=13 == row 13
+  [PASS] C14 lit=14 == row 14
+  [PASS] C15 lit=15 == row 15
+  [PASS] C16 lit=16 == row 16
+  [PASS] C17 lit=17 == row 17
+  [PASS] C18 lit=18 == row 18
+  [PASS] C19 lit=19 == row 19
+  [PASS] C20 lit=20 == row 20
+  [PASS] C21 lit=21 == row 21
+  [PASS] C22 lit=22 == row 22
+  [PASS] C23 lit=23 == row 23
+  [PASS] C24 lit=24 == row 24
+  [PASS] C25 lit=25 == row 25
+  [PASS] C26 lit=26 == row 26
+  [PASS] C27 lit=27 == row 27
+  [PASS] C28 lit=28 == row 28
+  [PASS] C29 lit=29 == row 29
+  [PASS] C30 lit=30 == row 30
+  [PASS] C31 lit=31 == row 31
+  [PASS] C32 lit=32 == row 32
+  [PASS] C-33 33/33 字面=行号
+  [PASS] C-base-arg mov eax,[ebp+8] in BASE ctor
+  [PASS] C-base-store mov [edi+0x2c],eax in BASE ctor
+  [PASS] D00 6f092a80
+  [PASS] D01 6f092a90
+  [PASS] D02 6f092c50
+  [PASS] D03 6f092e60
+  [PASS] D04 6f092e70
+  [PASS] D05 6f092f70
+  [PASS] D06 6f092fd0
+  [PASS] D07 6f0932b0
+  [PASS] D08 6f093690
+  [PASS] D09 6f093730
+  [PASS] D10 6f0937d0
+  [PASS] D11 6f093a60
+  [PASS] D12 6f093c10
+  [PASS] D13 6f093ca0
+  [PASS] D14 6f093e40
+  [PASS] D15 6f093ef0
+  [PASS] D16 6f094010
+  [PASS] D17 6f094110
+  [PASS] D18 6f094210
+  [PASS] D19 6f0943d0
+  [PASS] D20 6f094510
+  [PASS] D21 6f0945a0
+  [PASS] D22 6f0946d0
+  [PASS] D23 6f0947a0
+  [PASS] D24 6f094840
+  [PASS] D25 6f094920
+  [PASS] D26 6f094960
+  [PASS] D27 00000000
+  [PASS] D28 00000000
+  [PASS] D29 00000000
+  [PASS] D30 00000000
+  [PASS] D31 00000000
+  [PASS] D32 00000000
+  [PASS] D33 6f0949b0
+  [PASS] D34 6f094a00
+  [PASS] D35 6f094a80
+  [PASS] D36 6f094b50
+  [PASS] D37 6f094ba0
+  [PASS] D38 6f094be0
+  [PASS] D-holes [27..32] 恒空
+  [PASS] D-tail-arith 0x6f95a524=+0x84
+  [PASS] D-ref-count 唯一引用=走查器
+  [PASS] D-ref-walker 站 0x6f095a63
+  [PASS] D-ref-tail-zero 续段基址零引用
+  [PASS] D-walker-bytes mov [esi+0x2c]→[eax*4+表]
+  [PASS] D-in-6f0949b0 入边全在组内
+  [PASS] D-in-6f094a00 入边全在组内
+  [PASS] D-in-6f094a80 入边全在组内
+  [PASS] D-in-6f094b50 入边全在组内
+  [PASS] D-in-6f094ba0 入边全在组内
+  [PASS] D-in-6f094be0 入边全在组内
+  [PASS] D-only-6f0949b0 仅本表槽 33
+  [PASS] D-only-6f094a00 仅本表槽 34
+  [PASS] D-only-6f094a80 仅本表槽 35
+  [PASS] D-only-6f094b50 仅本表槽 36
+  [PASS] D-only-6f094ba0 仅本表槽 37
+  [PASS] D-only-6f094be0 仅本表槽 38
+  [PASS] E-total 写站 772
+  [PASS] E-no-338 可比值无 33..38（立即数+常量装载全覆盖）
+  [PASS] E-transfer 传递/无源 311 站逐址列摘要
+  [PASS] F-42 42 站
+  [PASS] F-band-frame 帧带低半 6
+  [PASS] F-band-frame2 帧带高半 3
+  [PASS] F-band-glue glue 带 29
+  [PASS] F-band-ingame 对局内带 4
+  [PASS] G-unique 恰 1 站 0x6f0b66cd
+  [PASS] G-host-span 站落宿主体域
+  [PASS] G-callee-6f0999d0 体内直调
+  [PASS] G-callee-6f0999b0 体内直调
+  [PASS] G-callee-6f17fc20 体内直调
+  [PASS] G-callee-6f0ceea0 体内直调
+  [PASS] G-callee-6f120634 体内直调
+  [PASS] G-callee-6f12063a 体内直调
+  [PASS] G-head 宿主头 55 8b ec
+  [PASS] H00 FIXEDSIZE=0x8
+  [PASS] H01 PASSWORDFIELD=0x100
+  [PASS] H02 FIXEDCOLOR=0x10
+  [PASS] H03 NONPROPORTIONAL=0x20
+  [PASS] H04 HIGHLIGHTONMOUSEOVER=0x200
+  [PASS] H05 NOWRAP=0x1
+  [PASS] H06 IGNORECOLORCODES=0x1000
+  [PASS] H07 IGNORENEWLINES=0x2000
+  [PASS] H-no80 八名表无 0x80
+  [PASS] H-test80 TEST byte [reg+0x70],0x80
+  [PASS] H-imm80-zero 立即数 0x80 零站
+  [PASS] H-reg70-one 字形带寄存器形唯一站=E-0220 原锚
+  [PASS] I-id01 索引读取
+  [PASS] I-id20 索引读取
+  [PASS] I-id27 索引读取
+  [PASS] I-id33 索引读取
+
+== A 身份与工具 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+capstone 5...0...7 / python 3.13.14
+
+== B 主表 0x6f956ee8 33 行 {名指针, 工厂}（E-0030/E-0225 序复读） ==
+  [ 0] name=6f957d38 BASE               factory=6f0775a0
+  [ 1] name=6f957d40 FRAME              factory=6f077620
+  [ 2] name=6f957d48 CONTROL            factory=6f0776a0
+  [ 3] name=6f951868 BUTTON             factory=6f077720
+  [ 4] name=6f957d50 SPRITE             factory=6f076820
+  [ 5] name=6f957d58 MESSAGE            factory=6f077830
+  [ 6] name=6f9518f4 TEXT               factory=6f0777b0
+  [ 7] name=6f957d60 BACKDROP           factory=6f0768a0
+  [ 8] name=6f951880 TEXTBUTTON         factory=6f076920
+  [ 9] name=6f95189c CHECKBOX           factory=6f0769a0
+  [10] name=6f9518d0 EDITBOX            factory=6f076a20
+  [11] name=6f957d6c SLIDER             factory=6f076aa0
+  [12] name=6f956ba8 SCROLL             factory=6f076b20
+  [13] name=6f957d74 SCROLLBAR          factory=6f076ba0
+  [14] name=6f957d80 RADIOGROUP         factory=6f076c20
+  [15] name=6f957d8c LISTBOXITEM        factory=6f076ca0
+  [16] name=6f957d98 LISTBOX            factory=6f076da0
+  [17] name=6f957da0 STATUSBAR          factory=6f076d20
+  [18] name=6f957dac HIGHLIGHT          factory=6f076e20
+  [19] name=6f957db8 MODEL              factory=6f076ea0
+  [20] name=6f957dc0 DIALOG             factory=6f076f20
+  [21] name=6f957dc8 MENU               factory=6f076fa0
+  [22] name=6f9518b8 POPUPMENU          factory=6f077020
+  [23] name=6f957dd0 CHATDISPLAY        factory=6f0770a0
+  [24] name=6f957ddc TEXTAREA           factory=6f077120
+  [25] name=6f957de8 LISTBUTTON         factory=6f0771a0
+  [26] name=6f957df4 SIMPLETOP          factory=6f077220
+  [27] name=6f957e00 SIMPLEFRAME        factory=6f0772a0
+  [28] name=6f957e0c SIMPLEGRID         factory=6f077320
+  [29] name=6f957e18 SIMPLEBUTTON       factory=6f0773a0
+  [30] name=6f957e28 SIMPLECHECKBOX     factory=6f077420
+  [31] name=6f957e38 SIMPLESTATUSBAR    factory=6f0774a0
+  [32] name=6f957e48 SIMPLEMESSAGEFRAME factory=6f077520
+
+== C 33 工厂 push 字面 = 行号（构造实参=注册槽 id；E-0225 事实①原形） ==
+  [ 0] BASE               factory=6f0775a0 ctor=6f06f570 lit=0 @6f0775e9
+  [ 1] FRAME              factory=6f077620 ctor=6f06f750 lit=1 @6f07766c
+  [ 2] CONTROL            factory=6f0776a0 ctor=6f07fe00 lit=2 @6f0776ec
+  [ 3] BUTTON             factory=6f077720 ctor=6f07fe00 lit=3 @6f07776f
+  [ 4] SPRITE             factory=6f076820 ctor=6f080e50 lit=4 @6f07686c
+  [ 5] MESSAGE            factory=6f077830 ctor=6f081200 lit=5 @6f07787c
+  [ 6] TEXT               factory=6f0777b0 ctor=6f081530 lit=6 @6f0777fc
+  [ 7] BACKDROP           factory=6f0768a0 ctor=6f082490 lit=7 @6f0768ec
+  [ 8] TEXTBUTTON         factory=6f076920 ctor=6f083ed0 lit=8 @6f07696c
+  [ 9] CHECKBOX           factory=6f0769a0 ctor=6f084340 lit=9 @6f0769ec
+  [10] EDITBOX            factory=6f076a20 ctor=6f0848f0 lit=10 @6f076a6c
+  [11] SLIDER             factory=6f076aa0 ctor=6f085530 lit=11 @6f076aec
+  [12] SCROLL             factory=6f076b20 ctor=6f085e10 lit=12 @6f076b6c
+  [13] SCROLLBAR          factory=6f076ba0 ctor=6f086110 lit=13 @6f076bec
+  [14] RADIOGROUP         factory=6f076c20 ctor=6f086930 lit=14 @6f076c6c
+  [15] LISTBOXITEM        factory=6f076ca0 ctor=6f087ee0 lit=15 @6f076cec
+  [16] LISTBOX            factory=6f076da0 ctor=6f088380 lit=16 @6f076dec
+  [17] STATUSBAR          factory=6f076d20 ctor=6f089ff0 lit=17 @6f076d6c
+  [18] HIGHLIGHT          factory=6f076e20 ctor=6f08a540 lit=18 @6f076e6c
+  [19] MODEL              factory=6f076ea0 ctor=6f08af40 lit=19 @6f076eec
+  [20] DIALOG             factory=6f076f20 ctor=6f08b1a0 lit=20 @6f076f6c
+  [21] MENU               factory=6f076fa0 ctor=6f08b7d0 lit=21 @6f076fec
+  [22] POPUPMENU          factory=6f077020 ctor=6f08c150 lit=22 @6f07706c
+  [23] CHATDISPLAY        factory=6f0770a0 ctor=6f08c810 lit=23 @6f0770ec
+  [24] TEXTAREA           factory=6f077120 ctor=6f08ce40 lit=24 @6f07716c
+  [25] LISTBUTTON         factory=6f0771a0 ctor=6f08d420 lit=25 @6f0771ec
+  [26] SIMPLETOP          factory=6f077220 ctor=6f08d5a0 lit=26 @6f07726c
+  [27] SIMPLEFRAME        factory=6f0772a0 ctor=6f06fbf0 lit=27 @6f0772ec
+  [28] SIMPLEGRID         factory=6f077320 ctor=6f08d630 lit=28 @6f07736c
+  [29] SIMPLEBUTTON       factory=6f0773a0 ctor=6f08d7e0 lit=29 @6f0773ec
+  [30] SIMPLECHECKBOX     factory=6f077420 ctor=6f08ddb0 lit=30 @6f07746c
+  [31] SIMPLESTATUSBAR    factory=6f0774a0 ctor=6f08df70 lit=31 @6f0774ec
+  [32] SIMPLEMESSAGEFRAME factory=6f077520 ctor=6f08e0d0 lit=32 @6f07756c
+  BASE ctor 0x6f06f570 体内 `8b 45 08` + `89 47 2c` 在档（param_1 → +0x2c）
+
+== D 装配分发表 0x6f95a4a0 39 槽 + 0x6f95a524 续段定谳 ==
+  [ 0] 6f092a80 
+  [ 1] 6f092a90 
+  [ 2] 6f092c50 
+  [ 3] 6f092e60 
+  [ 4] 6f092e70 
+  [ 5] 6f092f70 
+  [ 6] 6f092fd0 
+  [ 7] 6f0932b0 
+  [ 8] 6f093690 
+  [ 9] 6f093730 
+  [10] 6f0937d0 
+  [11] 6f093a60 
+  [12] 6f093c10 
+  [13] 6f093ca0 
+  [14] 6f093e40 
+  [15] 6f093ef0 
+  [16] 6f094010 
+  [17] 6f094110 
+  [18] 6f094210 
+  [19] 6f0943d0 
+  [20] 6f094510 
+  [21] 6f0945a0 
+  [22] 6f0946d0 
+  [23] 6f0947a0 
+  [24] 6f094840 
+  [25] 6f094920 
+  [26] 6f094960 
+  [27] 00000000 空洞
+  [28] 00000000 空洞
+  [29] 00000000 空洞
+  [30] 00000000 空洞
+  [31] 00000000 空洞
+  [32] 00000000 空洞
+  [33] 6f0949b0 续段（E-0225 未决③ id 空间）
+  [34] 6f094a00 续段（E-0225 未决③ id 空间）
+  [35] 6f094a80 续段（E-0225 未决③ id 空间）
+  [36] 6f094b50 续段（E-0225 未决③ id 空间）
+  [37] 6f094ba0 续段（E-0225 未决③ id 空间）
+  [38] 6f094be0 续段（E-0225 未决③ id 空间）
+  基址引用 0x6f95a4a0：1 站 ['6f095a63']
+  基址引用 0x6f95a524：0 站
+  走查器字节 @0x6f095a60: 8b462c8b0485a0a4956f
+  E8 入边 6f0949b0 <- ['6f094a0c', '6f094a8e', '6f094bac', '6f094bfd']
+  E8 入边 6f094a00 <- 无
+  E8 入边 6f094a80 <- ['6f094b5c']
+  E8 入边 6f094b50 <- 无
+  E8 入边 6f094ba0 <- 无
+  E8 入边 6f094be0 <- 无
+  数据引用 6f0949b0 -> 1 处 ['off=959924']
+  数据引用 6f094a00 -> 1 处 ['off=959928']
+  数据引用 6f094a80 -> 1 处 ['off=95992c']
+  数据引用 6f094b50 -> 1 处 ['off=959930']
+  数据引用 6f094ba0 -> 1 处 ['off=959934']
+  数据引用 6f094be0 -> 1 处 ['off=959938']
+
+== E +0x2c dword 写站全 .text 普查（SIMPLE 运行时 id 33..38 常量源） ==
+  写站总数 772；可比值分布（升序前 20）：[('0x0', 319), ('0x1', 24), ('0x2', 9), ('0x3', 3), ('0x4', 1), ('0x20', 2), ('0x7f', 1), ('0xff', 2), ('0x10000', 1), ('0x35f035de', 1), ('0x3c23d70a', 1), ('0x3dcccccd', 1), ('0x3f800000', 6), ('0x3fa3faf7', 10), ('0x6f95211c', 1), ('0x6f95254c', 2), ('0x6f965d88', 1), ('0x6f96fd80', 8), ('0x6f9881fc', 1), ('0x6fa639f4', 2)]
+  传递类写站 258；窗内无写方（跨调用/边界）53
+    transfer 6f0585de (mov, band=other)
+    transfer 6f0587d9 (mov, band=other)
+    transfer 6f06079a (mov, band=other)
+    transfer 6f0608df (mov, band=other)
+    transfer 6f06d505 (mov, band=other)
+    transfer 6f06d6c7 (inc, band=other)
+    transfer 6f06d790 (inc, band=other)
+    transfer 6f06e903 (inc, band=other)
+    transfer 6f06f5fc (mov, band=other)
+    transfer 6f06f9f5 (mov, band=other)
+    transfer 6f0709a8 (mov, band=other)
+    transfer 6f070a14 (mov, band=other)
+    transfer 6f070c06 (mov, band=other)
+    transfer 6f070e27 (mov, band=other)
+    transfer 6f070f39 (mov, band=other)
+    transfer 6f071434 (mov, band=other)
+    transfer 6f071ccf (mov, band=other)
+    transfer 6f071e10 (mov, band=other)
+    transfer 6f074a4f (mov, band=other)
+    transfer 6f07529d (mov, band=other)
+    transfer 6f075957 (mov, band=other)
+    transfer 6f07a596 (mov, band=other)
+    transfer 6f0951ba (mov, band=other)
+    transfer 6f0992b1 (test, band=other)
+    transfer 6f0995d6 (mov, band=other)
+    transfer 6f0bc863 (or, band=frame2)
+    transfer 6f0bc9e3 (or, band=frame2)
+    transfer 6f0bca63 (or, band=frame2)
+    transfer 6f0bcf13 (or, band=frame2)
+    transfer 6f0bd6f3 (or, band=frame2)
+    transfer 6f0bdac3 (or, band=frame2)
+    transfer 6f0be0d7 (mov, band=frame2)
+    transfer 6f0d24df (mov, band=other)
+    transfer 6f0d2709 (mov, band=other)
+    transfer 6f0d9441 (mov, band=other)
+    transfer 6f0da6d2 (mov, band=other)
+    transfer 6f0dd32c (mov, band=other)
+    transfer 6f0dfce0 (cmp, band=other)
+    transfer 6f0e4aae (mov, band=other)
+    transfer 6f0ee7bf (mov, band=other)
+    transfer 6f0fadde (mov, band=other)
+    transfer 6f113db0 (mov, band=other)
+    transfer 6f115304 (mov, band=other)
+    transfer 6f1153e8 (mov, band=other)
+    transfer 6f129a09 (mov, band=other)
+    transfer 6f129b7e (mov, band=other)
+    transfer 6f12a71b (lea, band=other)
+    transfer 6f13860c (mov, band=other)
+    transfer 6f139502 (mov, band=other)
+    transfer 6f13b336 (mov, band=other)
+    transfer 6f13b4da (mov, band=other)
+    transfer 6f14094c (mov, band=other)
+    transfer 6f1410d8 (mov, band=other)
+    transfer 6f144f63 (sub, band=other)
+    transfer 6f1507d9 (mov, band=other)
+    transfer 6f15252a (mov, band=other)
+    transfer 6f162e06 (push, band=other)
+    transfer 6f179e39 (push, band=other)
+    transfer 6f19b6ae (mov, band=other)
+    transfer 6f19c407 (mov, band=other)
+    transfer 6f19c593 (mov, band=other)
+    transfer 6f19cf3b (mov, band=other)
+    transfer 6f19d2e9 (mov, band=other)
+    transfer 6f19ea59 (mov, band=other)
+    transfer 6f1adf37 (mov, band=other)
+    transfer 6f1b7443 (sub, band=other)
+    transfer 6f1b7eff (sub, band=other)
+    transfer 6f1b837b (sub, band=other)
+    transfer 6f1c6296 (mov, band=other)
+    transfer 6f1cd631 (mov, band=other)
+    transfer 6f201046 (not, band=other)
+    transfer 6f206730 (mov, band=other)
+    transfer 6f2067dd (mov, band=other)
+    transfer 6f21a61b (mov, band=other)
+    transfer 6f21a6e8 (mov, band=other)
+    transfer 6f21a7a5 (mov, band=other)
+    transfer 6f21fb27 (mov, band=other)
+    transfer 6f227bbf (mov, band=other)
+    transfer 6f232596 (lea, band=other)
+    transfer 6f232f9d (lea, band=other)
+    transfer 6f24a051 (mov, band=other)
+    transfer 6f24d3ef (mov, band=other)
+    transfer 6f25e1f3 (mov, band=other)
+    transfer 6f25f1ce (mov, band=other)
+    transfer 6f25f7a2 (mov, band=other)
+    transfer 6f25f82d (mov, band=other)
+    transfer 6f26186f (mov, band=other)
+    transfer 6f2618e6 (mov, band=other)
+    transfer 6f2618f6 (mov, band=other)
+    transfer 6f277676 (not, band=other)
+    transfer 6f287226 (mov, band=glue)
+    transfer 6f2a92c2 (mov, band=glue)
+    transfer 6f2cfb43 (cmp, band=glue)
+    transfer 6f2e4f0f (test, band=glue)
+    transfer 6f2f2723 (mov, band=other)
+    transfer 6f2f2d0f (mov, band=other)
+    transfer 6f3189b2 (mov, band=other)
+    transfer 6f31d03b (mov, band=other)
+    transfer 6f31d174 (mov, band=other)
+    transfer 6f32a4c8 (shl, band=other)
+    transfer 6f33ae27 (mov, band=other)
+    transfer 6f33d155 (cmp, band=other)
+    transfer 6f33d1be (cmp, band=other)
+    transfer 6f36f6eb (mov, band=other)
+    transfer 6f36f9a0 (mov, band=other)
+    transfer 6f36fd37 (mov, band=other)
+    transfer 6f378c1f (mov, band=ingame)
+    transfer 6f378c6d (mov, band=ingame)
+    transfer 6f378e9d (mov, band=ingame)
+    transfer 6f37aadc (mov, band=ingame)
+    transfer 6f37bc07 (mov, band=ingame)
+    transfer 6f37c78f (mov, band=ingame)
+    transfer 6f391906 (mov, band=ingame)
+    transfer 6f3b3aac (mov, band=ingame)
+    transfer 6f3c06ca (mov, band=other)
+    transfer 6f3c1f66 (mov, band=other)
+    transfer 6f3c20e0 (mov, band=other)
+    transfer 6f4022b7 (mov, band=other)
+    transfer 6f404561 (mov, band=other)
+    transfer 6f47f5a8 (mov, band=other)
+    transfer 6f49dac6 (mov, band=other)
+    transfer 6f4c23b7 (mov, band=other)
+    transfer 6f4c3fe4 (mov, band=other)
+    transfer 6f4c4be4 (mov, band=other)
+    transfer 6f50da0d (mov, band=other)
+    transfer 6f53e0ac (mov, band=other)
+    transfer 6f54197c (mov, band=other)
+    transfer 6f54b796 (mov, band=other)
+    transfer 6f5d1526 (mov, band=other)
+    transfer 6f5f3279 (mov, band=other)
+    transfer 6f61f34e (xor, band=other)
+    transfer 6f62879d (xor, band=other)
+    transfer 6f633bfd (mov, band=other)
+    transfer 6f638f3a (mov, band=other)
+    transfer 6f65202d (mov, band=other)
+    transfer 6f65d103 (mov, band=other)
+    transfer 6f65dd99 (movzx, band=other)
+    transfer 6f65ef06 (mov, band=other)
+    transfer 6f65f026 (mov, band=other)
+    transfer 6f65f146 (mov, band=other)
+    transfer 6f6601d6 (mov, band=other)
+    transfer 6f6602f6 (mov, band=other)
+    transfer 6f660416 (mov, band=other)
+    transfer 6f661258 (mov, band=other)
+    transfer 6f670553 (mov, band=other)
+    transfer 6f670961 (mov, band=other)
+    transfer 6f670bc3 (mov, band=other)
+    transfer 6f670f71 (mov, band=other)
+    transfer 6f671171 (mov, band=other)
+    transfer 6f671211 (mov, band=other)
+    transfer 6f67a74f (mov, band=other)
+    transfer 6f67ae7f (mov, band=other)
+    transfer 6f67aecf (mov, band=other)
+    transfer 6f67b23f (mov, band=other)
+    transfer 6f67b43f (mov, band=other)
+    transfer 6f67b4f9 (movzx, band=other)
+    transfer 6f67b58f (mov, band=other)
+    transfer 6f67bc46 (mov, band=other)
+    transfer 6f67bf96 (mov, band=other)
+    transfer 6f67c1bf (mov, band=other)
+    transfer 6f67c2f6 (mov, band=other)
+    transfer 6f682300 (mov, band=other)
+    transfer 6f68a18c (mov, band=other)
+    transfer 6f691f22 (mov, band=other)
+    transfer 6f6946b3 (mov, band=other)
+    transfer 6f69c193 (mov, band=other)
+    transfer 6f69e88c (mov, band=other)
+    transfer 6f6ad190 (mov, band=other)
+    transfer 6f6b58c9 (mov, band=other)
+    transfer 6f6b8a7f (mov, band=other)
+    transfer 6f6e9b3e (mov, band=other)
+    transfer 6f70d283 (mov, band=other)
+    transfer 6f70d401 (mov, band=other)
+    transfer 6f70d542 (mov, band=other)
+    transfer 6f70d79f (mov, band=other)
+    transfer 6f70dd62 (mov, band=other)
+    transfer 6f710bc3 (mov, band=other)
+    transfer 6f717705 (sub, band=other)
+    transfer 6f71b1c3 (sub, band=other)
+    transfer 6f71b464 (inc, band=other)
+    transfer 6f71c344 (sub, band=other)
+    transfer 6f71dca7 (lea, band=other)
+    transfer 6f721f74 (mov, band=other)
+    transfer 6f729141 (movzx, band=other)
+    transfer 6f72c8f4 (mov, band=other)
+    transfer 6f72ddec (cvttss2si, band=other)
+    transfer 6f72deeb (add, band=other)
+    transfer 6f7614f2 (mov, band=other)
+    transfer 6f761581 (mov, band=other)
+    transfer 6f7615d2 (mov, band=other)
+    transfer 6f766884 (test, band=other)
+    transfer 6f76fd53 (mov, band=other)
+    transfer 6f77e283 (mov, band=other)
+    transfer 6f77ea58 (mov, band=other)
+    transfer 6f77fed3 (mov, band=other)
+    transfer 6f7b9e0a (mov, band=other)
+    transfer 6f7c61fc (test, band=other)
+    transfer 6f7c6958 (mov, band=other)
+    transfer 6f7c6e0f (add, band=other)
+    transfer 6f7ccd27 (mov, band=other)
+    transfer 6f7cd6c5 (add, band=other)
+    transfer 6f7ce0dc (add, band=other)
+    transfer 6f7ce6f7 (add, band=other)
+    transfer 6f7ce725 (add, band=other)
+    transfer 6f7ce90a (mov, band=other)
+    transfer 6f7ceb75 (sar, band=other)
+    transfer 6f7d48b8 (sar, band=other)
+    transfer 6f7d4915 (mov, band=other)
+    transfer 6f7d5382 (shl, band=other)
+    transfer 6f7d5cf2 (and, band=other)
+    transfer 6f7f3628 (test, band=other)
+    transfer 6f7f3986 (mov, band=other)
+    transfer 6f7f3d86 (mov, band=other)
+    transfer 6f7f4366 (mov, band=other)
+    transfer 6f7f468b (mov, band=other)
+    transfer 6f7f4705 (mov, band=other)
+    transfer 6f7f4a72 (mov, band=other)
+    transfer 6f7f4faa (mov, band=other)
+    transfer 6f7f87e4 (mov, band=other)
+    transfer 6f7f8a86 (mov, band=other)
+    transfer 6f7f8af6 (mov, band=other)
+    transfer 6f7fa4ee (dec, band=other)
+    transfer 6f7ff6e2 (mov, band=other)
+    transfer 6f7ff77b (mov, band=other)
+    transfer 6f7ff827 (mov, band=other)
+    transfer 6f7ff97c (mov, band=other)
+    transfer 6f7ffcfc (mov, band=other)
+    transfer 6f80760f (mov, band=other)
+    transfer 6f81ede5 (mov, band=other)
+    transfer 6f81ef03 (inc, band=other)
+    transfer 6f81f007 (inc, band=other)
+    transfer 6f81f0d0 (inc, band=other)
+    transfer 6f820fe1 (mov, band=other)
+    transfer 6f829e31 (mov, band=other)
+    transfer 6f8624fd (mov, band=other)
+    transfer 6f876455 (mov, band=other)
+    transfer 6f8768ab (mov, band=other)
+    transfer 6f877657 (mov, band=other)
+    transfer 6f877d9a (mov, band=other)
+    transfer 6f877f56 (mov, band=other)
+    transfer 6f878d40 (mov, band=other)
+    transfer 6f87ac82 (lea, band=other)
+    transfer 6f87bb8b (mov, band=other)
+    transfer 6f87bf59 (mov, band=other)
+    transfer 6f87c3e9 (mov, band=other)
+    transfer 6f87cd1d (mov, band=other)
+    transfer 6f87db9a (mov, band=other)
+    transfer 6f87f696 (or, band=other)
+    transfer 6f87fd53 (rol, band=other)
+    transfer 6f88015a (rol, band=other)
+    transfer 6f8804d0 (rol, band=other)
+    transfer 6f886db2 (lea, band=other)
+    transfer 6f88a03b (add, band=other)
+    transfer 6f88c9f7 (mov, band=other)
+    transfer 6f891065 (mov, band=other)
+    transfer 6f89860a (mov, band=other)
+    transfer 6f89cc4d (mov, band=other)
+    transfer 6f8a32ae (mov, band=other)
+    nosrc    6f039c8e (band=other)
+    nosrc    6f04a98a (band=other)
+    nosrc    6f079faa (band=other)
+    nosrc    6f09642e (band=other)
+    nosrc    6f09cd38 (band=other)
+    nosrc    6f0dd3c5 (band=other)
+    nosrc    6f0f96a1 (band=other)
+    nosrc    6f0f9774 (band=other)
+    nosrc    6f14eb1c (band=other)
+    nosrc    6f175a2e (band=other)
+    nosrc    6f175ad0 (band=other)
+    nosrc    6f1985b1 (band=other)
+    nosrc    6f19900e (band=other)
+    nosrc    6f19c438 (band=other)
+    nosrc    6f1d9f45 (band=other)
+    nosrc    6f230448 (band=other)
+    nosrc    6f230a4a (band=other)
+    nosrc    6f2c7d24 (band=glue)
+    nosrc    6f329b9a (band=other)
+    nosrc    6f32a6ca (band=other)
+    nosrc    6f32f781 (band=other)
+    nosrc    6f338498 (band=other)
+    nosrc    6f365c26 (band=other)
+    nosrc    6f365d29 (band=other)
+    nosrc    6f365e35 (band=other)
+    nosrc    6f3918a3 (band=ingame)
+    nosrc    6f47653c (band=other)
+    nosrc    6f64f3eb (band=other)
+    nosrc    6f6bd196 (band=other)
+    nosrc    6f7040ac (band=other)
+    nosrc    6f71c036 (band=other)
+    nosrc    6f7220dd (band=other)
+    nosrc    6f7291dc (band=other)
+    nosrc    6f766d62 (band=other)
+    nosrc    6f766e72 (band=other)
+    nosrc    6f767042 (band=other)
+    nosrc    6f7726c8 (band=other)
+    nosrc    6f7856af (band=other)
+    nosrc    6f7859d1 (band=other)
+    nosrc    6f7c8190 (band=other)
+    nosrc    6f7ca7ee (band=other)
+    nosrc    6f7cd61a (band=other)
+    nosrc    6f7cd6d9 (band=other)
+    nosrc    6f7d47a8 (band=other)
+    nosrc    6f7d4e34 (band=other)
+    nosrc    6f7d5532 (band=other)
+    nosrc    6f7d71fe (band=other)
+    nosrc    6f7d9096 (band=other)
+    nosrc    6f7ebca7 (band=other)
+    nosrc    6f7f364c (band=other)
+    nosrc    6f7f4922 (band=other)
+    nosrc    6f80056b (band=other)
+    nosrc    6f876881 (band=other)
+
+== F FUN_6f0a9560 E8 站全普查（E-0168 事实⑤ / E-0188 事实②） ==
+  站数 42；带分布 {'frame': 6, 'frame2': 3, 'glue': 29, 'ingame': 4}
+    6f0aa943 frame
+    6f0ae3ff frame
+    6f0ae43a frame
+    6f0ae588 frame
+    6f0ae5e0 frame
+    6f0ae6a7 frame
+    6f0b209e frame2
+    6f0b4f24 frame2
+    6f0b5eb5 frame2
+    6f288964 glue
+    6f292828 glue
+    6f292d69 glue
+    6f292ef2 glue
+    6f292fce glue
+    6f2930c7 glue
+    6f29353a glue
+    6f2935f8 glue
+    6f2936e7 glue
+    6f293a4c glue
+    6f293b31 glue
+    6f293f44 glue
+    6f29418d glue
+    6f294454 glue
+    6f29452f glue
+    6f294ace glue
+    6f294ba9 glue
+    6f294cc7 glue
+    6f299b40 glue
+    6f2a8d2f glue
+    6f2be4e0 glue
+    6f2c4410 glue
+    6f2ddefe glue
+    6f2e6995 glue
+    6f2e6bf9 glue
+    6f2e6e45 glue
+    6f2e7cbe glue
+    6f2e7d26 glue
+    6f2e9d6e glue
+    6f37f47a ingame
+    6f39cc5f ingame
+    6f39cd74 ingame
+    6f3bf5fd ingame
+  宿主级 38 见 E-0188 事实②（Ghidra 边界；本件只钉站集合与带分布）
+
+== G FUN_6f0cef10 唯一 caller 与宿主 FUN_6f0b6520 调用形 ==
+  E8 站 ['6f0b66cd']
+  宿主体 E8 目标（升序去重）：['6f082da0', '6f0838b0', '6f0999b0', '6f0999d0', '6f0ceea0', '6f0cef10', '6f1205ce', '6f120634', '6f12063a', '6f120688', '6f1206e2', '6f17fc20', '6f771125']
+
+== H FontFlags 八名表与 +0x70 位 0x80 写面复核（E-0111③ / E-0220） ==
+  [0] FIXEDSIZE              name=6f959cd8 bit=0x8
+  [1] PASSWORDFIELD          name=6f959ce4 bit=0x100
+  [2] FIXEDCOLOR             name=6f959cf4 bit=0x10
+  [3] NONPROPORTIONAL        name=6f959d00 bit=0x20
+  [4] HIGHLIGHTONMOUSEOVER   name=6f959c04 bit=0x200
+  [5] NOWRAP                 name=6f959764 bit=0x1
+  [6] IGNORECOLORCODES       name=6f959d10 bit=0x1000
+  [7] IGNORENEWLINES         name=6f959d24 bit=0x2000
+  [reg+0x70] 立即数 0x80 写站 0；寄存器形写站（全镜像）114 站，字形带内 ['6f0da6ca']
+
+== I 执行台小向量：走查器索引读取（2 指令 × 4 向量） ==
+  提交余量门槛：≥10GB PASS（读数属机器状态，不入摘要）
+  id= 1 -> eax=6f092a90（期望 6f092a90）
+  id=20 -> eax=6f094510（期望 6f094510）
+  id=27 -> eax=00000000（期望 00000000）
+  id=33 -> eax=6f0949b0（期望 6f0949b0）
+
+== J 与产品 fdf::registry / fdf::instantiate 落码面差距（只登记） ==
+  已落码：ASSEMBLY_DISPATCH_TABLE_VALUES[39]/ASSEMBLY_WALKER/ENTRY_OFF=0x2c
+    /runtime_id_of_registration/WRAPPER_TABLE[39]（registry/factory_targets.rs）。
+  差距 1：装配表逐槽『型名』未落（值表有槽无名字段）——本件 B/C/D 给出索引
+    同一性链：0..26 = 主表行号型名；27..32 空洞=SIMPLE 六型无专属装填体。
+  差距 2：[33..38] 六段阶梯体（CSimple* 装填体：0x6f0949b0 基段，其余逐级
+    叠调）语义未建模；入口 id 33..38 的 +0x2c 静态写方为零（本件 E 节）——
+    runtime_id_of_registration 维持『表几何强推断』，不得升级为已证。
+  差距 3：SIMPLE 族 FDF 型（27..32）装配空洞未在 instantiate 侧显式登记
+    （承载=各型包装自建；写码窗按需补登记面，不改行为）。
+  差距 4：|c 末色探针宿主=CTextArea 行串成串体（E-0325 事实⑦面），不属 fdf
+    域；产品消费方为 game_hud/menuflow 文本面，fdf 侧无需建模。
+
