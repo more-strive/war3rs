@@ -1,0 +1,99 @@
+# WSIM-EV8B 静态复核摘要（对局台账 R240；e0231 WS28＝R239 缺口收口＋读方族汇聚收口＋句柄域体级）
+# 输入=evidence/raw/{out-20261211131253-ws16p-ev8a-handledomain-7xfa.json,out-20261211131258-ws16q-ev8b-lqueue-reg-lp1i.json,out-20261211131655-ws16r-ev8c-regface-id-axqx.json,out-20261211132553-ws16s-ev8d-provhosts-ja5q.json}＋在库 {ws16n,ws16o(R237),c-region(R230)}
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+== §A raw 身份与基准哈希 ==
+[PASS] A1 ws16p subject.sha256=Game.dll 基准
+[PASS] A1 ws16q subject.sha256=Game.dll 基准
+[PASS] A1 ws16r subject.sha256=Game.dll 基准
+[PASS] A1 ws16s subject.sha256=Game.dll 基准
+[PASS] A1 ws16n(库) subject.sha256=Game.dll 基准
+[PASS] A1 ws16o(库) subject.sha256=Game.dll 基准
+[PASS] A1 c-region(库) subject.sha256=Game.dll 基准
+== §B 候选 a＝FUN_6f0fa2d0 失败支共用尾 INC（本窗独立复核；R239 WS26ⓐ 同结论） ==
+[PASS] B1 失败判位 TEST ECX,ECX@0x6f0fa2f2／JZ 落共用尾 0x6f0fa30c
+[PASS] B2 构造成功支 INC 内联@0x6f0fa2fb（不落共用尾）
+[PASS] B3 freelist 支 0x6f0fa307/0x6f0fa309 落共用尾
+[PASS] B4 共用尾 INC@0x6f0fa30c＋尾返 LEA EAX,[EDI+0x4]（失败=−4+4=0）
+[PASS] B5 RET 0x4 恰二／INC 恰二（三出口全递增）
+[PASS] B6 −4+4 位级归零（uint32 环绕）
+== §C 候选 b＝单站双进站（站级同 R239）＋体级＝序号补配体（本窗增量勘正） ==
+[PASS] C1 绑定体内 CALL 0x6f1a79b0 恰一站（0x6f1a7720）
+[PASS] C2 实值键支序号未指定回跳 0x6f1a773d JZ 0x6f1a771e
+[PASS] C3 −2 键支直落／绑定体 CALL 0x6f1ae1c0 恰三站
+[PASS] C4 实值∧序号≠−1 第三出口（0x6f1a7740 直写序号槽跳过站）
+[PASS] C5 体级＝句柄符号位选臂 TEST [EDI+0x14],0x80000000（0x6f1a79b3）
+[PASS] C6 负支 [表+0x54]／正支 [表+0x50] 后置递增写 [EDI+0x18]=旧值
+[PASS] C7 体界 54B（procedure_info total_bytes）
+[PASS] C8 key=−1 自动臂门（CMP EAX,-0x1）＋arg2 域选（JZ 0x6f1ae22b）
+[PASS] C9 负域实值 key 剥位 AND 0x7fffffff／返回 OR 0x80000000 恰二站
+[PASS] C10 内原语对 0x6f1ae160×2（查/占）＋0x6f1ae240×2（自动分配）
+[PASS] C11 对象内嵌两域表：正 {+0x40,+0x48}／负 {+0x20,+0x44,+0x4c}
+[PASS] C12 尾 RET 0xc 恰四
+[PASS] C13 callers(0x6f1a79b0)=恰[绑定体]（单站 callers 级）
+[PASS] C14 callers(0x6f1ae1c0)=恰[绑定体]（分配原语绑定体私有）
+== §D 候选 c＝读方族汇聚普查收口（本窗增量＝6f041c60 19 站复钉＋族私有尾站） ==
+[PASS] D1 callers(FUN_6f041c60)=恰19（R230 c-region 复钉）
+[PASS] D2 前 10 恰＝读方族全函（逐位对合）＝全族直调非 6f041860 中转
+[PASS] D3 callers(FUN_6f041860)=恰16＝族全函+6 域体（R239 E4 双跑同数）
+[PASS] D4 callers(FUN_6f041940)=恰族全函＝族私有尾站（caller 集＝族定义）
+[PASS] D5 6f041860 四分量软乘（CALL 0x6f0527e0 恰四／RET 0x4／120B）
+[PASS] D6 6f041940＝查询下发守门（x0≤x1∧y0≤y1→FUN_6f041e30）
+[PASS] D7 守门双容器形：[entry+0x24] 直格域／[iVar1+0x1c] 间接格域＋[+0x34] 域存
+[PASS] D8 查询尾站 callees=恰[0x6f041d60]
+[PASS] D9 代表体管线序 getter→[qm+0x68]×4→6f041860→6f041c60→写 [entry+0x24..0x30]
+== §E (l) fire 链＝弹环 callees×3（R239 fire-callers 封闭的反方向互证） ==
+[PASS] E1 族1 弹环 callees=[0x6f031fc0 堆核,0x6f0370f0 fire]
+[PASS] E2 族2 弹环 callees=[0x6f0321e0,0x6f037190]
+[PASS] E3 族3 弹环 callees=[0x6f0320d0,0x6f037140]（WS12 对合）
+[PASS] E4 族3 fire：撤销门 bit16（MOVZX word[+0x12]/NOT/TEST/JZ）
+[PASS] E5 派发站 vt+0x48@0x6f037153／周期门 bit0＋重插门 SHR 0x10
+[PASS] E6 周期重插臂 0x6f0364c0／free 歧 [queue+0x3c]−−/[queue+0x38] 头插
+[PASS] E7 族1 fire 槽 vt+0x0c＋重插 0x6f036450／族2 vt+0x48＋0x6f036530
+[PASS] E8 三 fire 体同构 free 尾（[+0x38]/[+0x3c] 三连）
+== §F 注册面 callers 全景＋宿主三体定性（R239 缺口1 前三站） ==
+[PASS] F1 callers(FUN_6f109e40)=恰9（R239 F5 双跑同表）
+[PASS] F2 callers(0x6f11df40)=恰[0x6f1203a0]／0x6f11dfc0=[0x6f11fba0,0x6f120130]
+[PASS] F3 callers(插入原语 0x6f10aa60)=恰6／0x6f11e410=恰4
+[PASS] F4 0x6f044dc0＝'agl' 句柄解析＋订阅底座→(静道 &DAT_6fb593bc,0)
+[PASS] F5 0x6f045040＝单行包装 API（(param_1,0) 直转调）
+[PASS] F6 0x6f10ad60＝刷新扇出（0x200000 窗＋bit19 自道 obj+0x44＋'beg^' 三键臂）
+[PASS] F7 callers(绑定体)=恰12（WS25 记法复钉）
+[PASS] F8 12 站含 CPmRegion thunk 0x6f0f90e0＋prov 带 0x6f109f60＋comp 带 0x6f11e080
+[PASS] F9 CBhPoProjectile vt+0x0c=0x6f11f730（30f7116f 独立解码；复位域）
+== §G bit31 立即形写方双形全域零命中（R230 沿留收窄） ==
+[PASS] G10 OR-imm32 81 88 14 00 00 00 00 00 00 80 零命中
+[PASS] G11 OR-imm32 81 89 14 00 00 00 00 00 00 80 零命中
+[PASS] G12 OR-imm32 81 8a 14 00 00 00 00 00 00 80 零命中
+[PASS] G13 OR-imm32 81 8b 14 00 00 00 00 00 00 80 零命中
+[PASS] G14 OR-imm32 81 8d 14 00 00 00 00 00 00 80 零命中
+[PASS] G15 OR-imm32 81 8e 14 00 00 00 00 00 00 80 零命中
+[PASS] G16 OR-imm32 81 8f 14 00 00 00 00 00 00 80 零命中
+[PASS] G20 MOV-imm32 c7 80 14 00 00 00 00 00 00 80 零命中
+[PASS] G21 MOV-imm32 c7 81 14 00 00 00 00 00 00 80 零命中
+[PASS] G22 MOV-imm32 c7 82 14 00 00 00 00 00 00 80 零命中
+[PASS] G23 MOV-imm32 c7 83 14 00 00 00 00 00 00 80 零命中
+[PASS] G24 MOV-imm32 c7 85 14 00 00 00 00 00 00 80 零命中
+[PASS] G25 MOV-imm32 c7 86 14 00 00 00 00 00 00 80 零命中
+[PASS] G26 MOV-imm32 c7 87 14 00 00 00 00 00 00 80 零命中
+[PASS] G30 .text 全段扫过（9752576B）
+== §H R239 缺口1/缺口2 收口（九生产方余六体＋0x6f036490 孤儿） ==
+[PASS] H1 阈值分裂孪生对 0x6f10c440/0x6f10e450 同构（DAT_6fb59478 门）
+[PASS] H2 远 due 支转投 mgr 内嵌静态道 &DAT_6fbc5fcc／&DAT_6fbc5fd4
+[PASS] H3 两支旧条目周期旗置/清站（[旧+0x10] |1／&0xfffffffe）
+[PASS] H4 近 due 支按调用方 due 重排 (param_1,0) 双站
+[PASS] H5 写 due 重排 0x6f10c5b0＝[obj+0x44]=*param_1→(obj+0x44,0)
+[PASS] H6 'rel^' 键对臂 0x6f10d240＝'beg^'→(obj+0x58,0)＋'sig^'→位合并 [域+0x78]
+[PASS] H7 孪生 0x6f10db90＝'beg^'→(obj+0x54,0)＋'sig^'→6f10e1c0/6f10e2c0
+[PASS] H8 双臂计数清零→撤销体 FUN_6f109ef0（[obj+0x60]/[obj+0x5c] −−）
+[PASS] H9 距离监视 0x6f10e380＝撤旧→|soft_sub([obj+0x7c],零元)|≥DAT_6fb59470 门
+[PASS] H10 钳 DAT_6fbb81e4→(钳值,0) 重排＋符号门 [obj+0x54]∈{0,1}
+[PASS] H11 0x6f036490＝显式 due 孪生体（[p+4]=*param_2＋旗形＋族1 sift-up）
+[PASS] H12 callers(0x6f036490)=[]＝零直接引用站（孤儿形，FUN_6f0fa2d0 同款）
+[PASS] H13 0x6f036490 体长（procedure_info）>0 且 <300B
+== §I raw 文件 sha256 钉值 ==
+[PIN ] I ws16p out-20261211131253-ws16p-ev8a-handledomain-7xfa.json sha256=b0f348162c55ec89c9b17c5ed063bd61c3d8d6c321b4500a85183dd984df83aa
+[PIN ] I ws16q out-20261211131258-ws16q-ev8b-lqueue-reg-lp1i.json sha256=fc911637c7e81c827bb63481007cff9ee4b9e69933d8818fbc362ec9e9f91214
+[PIN ] I ws16r out-20261211131655-ws16r-ev8c-regface-id-axqx.json sha256=ae6f7de3dbd82a2782e4a5ab7ae74139201bd35da24904f8961add0527b67d79
+[PIN ] I ws16s out-20261211132553-ws16s-ev8d-provhosts-ja5q.json sha256=7181c7cadc7efa7a0a53075cc6f154aeb4abf913c6da5b686cd5896425a379cf
+[PASS] I1 四 raw 可读且 subject 域一致 — 见 PIN 行
+==== 总计 82 PASS / 0 FAIL ====
