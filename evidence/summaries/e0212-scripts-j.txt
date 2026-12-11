@@ -1,0 +1,54 @@
+E-0212 DotA 第三脚本名位探针（probe_e0212_scripts_j.py v1，零桥）
+目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+语料：testdata/DotA v6.83d.w3x（磁盘）；嵌套 MPQ 偏移=0x200（E-0212 事实C）
+提取落点：仓外临时目录（资产不入库）
+
+=== custom-DotA683d ===
+  源 DotA v6.83d.w3x sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c size=8230219
+  嵌套 MPQ 头: hash_slots=2048 block_entries=1298 sector=0x1000000
+  war3map.w3e            -> hash slot=1901 block#1142 offset=0x7297c7 disk=28776 real=116568 flags=0x80010200 sha256=bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7
+  war3map.w3i            -> hash slot=1487 block#1143 offset=0x73082f disk=274 real=639 flags=0x80010200 sha256=91613c2a26945ee795a080e4ea3504869d352498ef5c972e2200fe97e6d0b60d
+  war3map.w3u            -> 未命中（hash 表无此名）
+  war3map.w3t            -> 未命中（hash 表无此名）
+  war3map.w3b            -> hash slot=109 block#1140 offset=0x729392 disk=603 real=1466 flags=0x80010200 sha256=0147dba18af1a706008fc5db8b8064b66cc706f82a85c069347eca32842b3410
+  war3map.w3h            -> 未命中（hash 表无此名）
+  war3map.w3d            -> hash slot=531 block#1141 offset=0x7295ed disk=474 real=1806 flags=0x80010200 sha256=06418c63899abf34f71485e0b304ecc291b627fa29aaa2b6b84c5135b3c625ff
+  war3map.w3a            -> hash slot=1593 block#1139 offset=0x71e3b6 disk=45020 real=1031633 flags=0x80010200 sha256=7795e7e64ea51a1bac05fceeff61a1584dedc089ab309194f7795b99ddf75a1e
+  war3map.w3q            -> 未命中（hash 表无此名）
+  war3map.doo            -> hash slot=1066 block#412 offset=0x2e1733 disk=71992 real=218340 flags=0x80010200 sha256=d197d00644add4cb7256d372fd9d1ab691c3eacd21a99f2648f235d45e568712
+  war3map.wpm            -> hash slot=21 block#1246 offset=0x79385c disk=5241 real=262160 flags=0x80010200 sha256=5d0fd514dc2f4a54bb9a19d0bbc99d90c3564307a9992a961634cbbab03ed319
+  war3map.shd            -> hash slot=459 block#1046 offset=0x6caf71 disk=7769 real=262144 flags=0x80010200 sha256=f64e61abe427a717e9fc09b0b871da026ef2b926d03746530a6d490170083dd4
+  war3map.j              -> 未命中（hash 表无此名）
+  war3map.wtg            -> 未命中（hash 表无此名）
+  war3map.wct            -> 未命中（hash 表无此名）
+  war3map.wts            -> hash slot=1245 block#1257 offset=0x79fcc9 disk=1932 real=3763 flags=0x80010200 sha256=3d3420c6f8febaa5135c5bdda02c8736937a81df204a99cb91d5c8e33983b156
+  war3map.imp            -> 未命中（hash 表无此名）
+  war3mapMap.blp         -> hash slot=624 block#1034 offset=0x6bf112 disk=9592 real=10650 flags=0x80010200 sha256=aef8ab6857093e44119653715e37b94e06df682cb6726bc1470b1876fdeb52f8
+  war3mapMap.tga         -> 未命中（hash 表无此名）
+  war3mapPreview.blp     -> 未命中（hash 表无此名）
+  war3mapPreview.tga     -> hash slot=1132 block#1032 offset=0x69418b disk=171618 real=196652 flags=0x80010200 sha256=be9ffa905a0f5a86f75e44b0affd7357c4d6e7b1cfbe5c5b76ed8202bb6c8912
+  war3map.txt            -> 未命中（hash 表无此名）
+  war3map.doos           -> 未命中（hash 表无此名）
+  war3mapExtra.txt       -> 未命中（hash 表无此名）
+  scripts\war3map.j      -> hash slot=230 block#808 offset=0x518540 disk=442604 real=3169637 flags=0x80010200 sha256=2419cc4a7ebff0ef833acea42179bc78cce71c97e1087d7b5d9b6aeb364d9933
+  scripts\war3map.w3i    -> 未命中（hash 表无此名）
+  scripts\war3map.w3e    -> 未命中（hash 表无此名）
+  按名可读命中=12/27（顶名 24＋回落名 3）
+  顶名 war3map.j 在档=False；scripts\war3map.j 在档=True
+
+=== scripts\war3map.j 内容机械计数 ===
+  字节长=3169637 sha256=2419cc4a7ebff0ef833acea42179bc78cce71c97e1087d7b5d9b6aeb364d9933
+  UTF-8 有效=True
+  非 ASCII 字节数=42
+  CRLF 数=98425 裸 LF 数=0
+  行数（按 LF 切分）=98426
+  首行摘录='globals\r'
+  `constant function` 声明数=80 首见行=29645
+  vJass 构造命中数（library/scope/struct/method）=0
+  挂死锚：第 9884 行∈函数 ZE1（行 8507..10137，1630 行）数组元素赋值 `set a[i]=…` 条数=1232
+
+=== 全图数组元素赋值密度 Top3（函数名, 起始行, 条数） ===
+  main, 91235, 3445
+  ZE1, 8507, 1232
+  CHO, 14830, 402
+E-0212 scripts-j 探针完成: 行数=53 sha256=52ec131f2eb6b8f98270172456b0369af0e41fb97c4026300cd72c1c8c1ef4a4

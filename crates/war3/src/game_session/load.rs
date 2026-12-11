@@ -603,18 +603,26 @@ impl LoadSession {
         // 8. war3map.j（策略必需时；字节喂 JASS 最小运行时——E-0211 消费刀③
         //    接线：from_map_script_bytes 字节级入口〔读取+扫描+native 三态〕；
         //    完整 VM 面 Unsupported——未决②④⑤⑦）。
+        //    读面=引擎第三脚本读面同序（E-0211 增补J3 `FUN_6f1f0910`＝先按名
+        //    直查、后 `scripts\` 前缀回落，与 `boot::load_with_scripts_fallback`
+        //    同一顺序）：保护图把脚本放在 `scripts\war3map.j`——DotA v6.83d 语料
+        //    顶名 hash 零命中、`scripts\` 名 3,169,637B 在档。顶名在档的普通图
+        //    行为不变（首查即中）。
         let mut script = None;
         let mut script_runtime = crate::script_runtime::ScriptRuntime::empty();
         if policy.base_files.contains(&"war3map.j") {
             let raw = match map.read(b"war3map.j") {
                 Ok(b) => b,
-                Err(_) => {
-                    return StartOutcome::Failed(LoadFailure {
-                        stage: LoadStage::ReadScript,
-                        error: SessionError::MissingFile("war3map.j"),
-                        transitions: tr,
-                    });
-                }
+                Err(_) => match map.read(b"scripts\\war3map.j") {
+                    Ok(b) => b,
+                    Err(_) => {
+                        return StartOutcome::Failed(LoadFailure {
+                            stage: LoadStage::ReadScript,
+                            error: SessionError::MissingFile("war3map.j"),
+                            transitions: tr,
+                        });
+                    }
+                },
             };
             script_runtime = crate::script_runtime::ScriptRuntime::adopt(
                 crate::script_runtime::ScriptRuntime::from_map_script_bytes(&raw),

@@ -531,8 +531,22 @@ impl<'a> Parser<'a> {
         let r = self.reg_cursor;
         self.reg_used[r as usize] = true;
         let mut next = r.wrapping_add(1);
+        let mut scanned = 0u32;
         while self.reg_used[next as usize] {
             next = next.wrapping_add(1);
+            scanned += 1;
+            if scanned >= 256 {
+                // 256 位图全占：引擎侧耗尽面未取证（真实语料单函数活临时数远
+                // 低于 256；DotA v6.83d 挂死=数组写弹回寄存器泄漏，已修）。不
+                // 空转——按界外构造结构化拒绝（所在函数回滚，不静默补默认）。
+                self.note_unsupported(
+                    self.line(),
+                    "寄存器位图耗尽",
+                    FN_INT,
+                    format!("reg={r}（FUN_6f7e99f0 形 256 位全占；引擎耗尽面未取证）"),
+                );
+                break;
+            }
         }
         self.reg_cursor = next;
         r
@@ -737,6 +751,14 @@ pub fn compile_unit(
                 p.type_decls += 1;
             }
             Some(Tok::Kw("constant", _)) if matches!(p.peek2(), Some(Tok::Kw("native", _))) => {
+                p.pos += 1;
+            }
+            // `constant function`：修饰符前缀，与上支 `constant native` 同形跳过
+            // ——恒常性=编译期纯度检查，函数发射体与普通定义同形。引擎侧 LR
+            // 规则锚未单独取（产品面语法）；语料锚=DotA v6.83d
+            // `scripts\war3map.j` 80 处（首见第 29645 行，此前顶层落 `other`
+            // =确定性 Parse 拒）。
+            Some(Tok::Kw("constant", _)) if matches!(p.peek2(), Some(Tok::Kw("function", _))) => {
                 p.pos += 1;
             }
             Some(Tok::Kw("native", _)) => {

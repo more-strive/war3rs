@@ -169,6 +169,13 @@ impl Parser<'_> {
                                 if vr != 0 {
                                     self.free(vr);
                                 }
+                                // 索引弹回寄存器=本语句私有临时（`0x14` 弹出→
+                                // `0x12` 的 a 操作数），写出后即死——随语句释放。
+                                // 不释则单函数内每条 `set a[i]=…` 漏 1 位，256 位图
+                                // 耗尽后 [`Parser::alloc`] 游标环不终止（DotA
+                                // v6.83d `scripts\war3map.j` 单函数数千条数组赋值
+                                // 实测挂死）。
+                                self.free(new);
                                 ok = !self.consume_binary_tail(true);
                             }
                             Ok(Place::Slot0) => {
@@ -176,6 +183,7 @@ impl Parser<'_> {
                                 self.emit(OP_POP_ARG, new, 0, 0, 0);
                                 let sym = self.symref(&name);
                                 self.emit(OP_ARRAY_WRITE, new, 0, 0, sym);
+                                self.free(new);
                                 ok = !self.consume_binary_tail(true);
                             }
                             Err(()) => {

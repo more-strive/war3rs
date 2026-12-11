@@ -204,6 +204,33 @@ fn jass_gate_from_source(
     }
 }
 
+/// 世界启动期**生效**的 JASS 会话门（FUN_6f7e3200 返 0 面的宿主读数）。
+///
+/// 站序依据（E-0211 增补J3 §5）：三文件单元编译＋config@装载核
+/// （FUN_6f1e99f0，调用点 0x6f1c61fb）**先于**世界启动编排 FUN_6f1c5bb0 的
+/// 第 11 段 JASS VM 会话建立——故门的有效输入是「装载核脚本车道是否装成」，
+/// [`jass_gate_from_source`] 的会话 war3map.j 字节快照只是同一事实的先读
+/// 诊断面。两源分离的场景：菜单 Play 最小装载策略（base_files=
+/// ["war3map.w3i"]）不读 war3map.j，会话快照恒空，而脚本由 bootstrap 的
+/// `scripts\` 回落链供给（DotA v6.83d 语料：`war3map.j` 顶名 hash 零命中、
+/// `scripts\war3map.j` 在档）。诊断注入位一票关门。
+fn jass_gate_effective(
+    session_gate: (bool, &'static str),
+    lane_installed: bool,
+    injected_closed: bool,
+) -> (bool, &'static str) {
+    if injected_closed {
+        return (false, "injected-closed");
+    }
+    if session_gate.0 {
+        return session_gate;
+    }
+    if lane_installed {
+        return (true, "lane-installed");
+    }
+    session_gate
+}
+
 // ---------------------------------------------------------------------------
 // 脚本引导·装载核期（script_bootstrap 接缝；2026-11-17 断口消除刀）
 // ---------------------------------------------------------------------------
@@ -790,15 +817,15 @@ fn real_main() -> i32 {
     };
     let slots = NonZeroUsize::new(slots_arg).expect("slots>=1");
     let jass_source = session.script_runtime().source().cloned();
-    let (jass_ok, jass_state) = jass_gate_from_source(jass_source.as_ref(), args.jass_gate_closed);
+    let session_gate = jass_gate_from_source(jass_source.as_ref(), args.jass_gate_closed);
     println!(
-        "JASS-GATE state={jass_state} ok={jass_ok} slots={slots} local_slot={}",
-        args.local_slot
+        "JASS-GATE state={} ok={} slots={slots} local_slot={}",
+        session_gate.1, session_gate.0, args.local_slot
     );
     let mut driver = FrameDriver::new(
         WorldEntryChain::new(session, slots, args.local_slot),
         ClientHost {
-            jass_gate: jass_ok,
+            jass_gate: session_gate.0,
             rate_tier: args.rate_tier,
             credit_grants: args.credit,
             game_ticks_pumped: 0,
@@ -875,6 +902,22 @@ fn real_main() -> i32 {
     };
     let ai_audits = bootstrap_outputs.ai_audits;
     let hero_misc = bootstrap_outputs.hero_misc;
+
+    // 3.6 JASS 会话门生效值（E-0211 J3 站序：装载核三文件单元＋config 先于世界
+    //     启动编排第 11 段 FUN_6f7e3200——门的有效输入=脚本车道装成；上方
+    //     JASS-GATE 行=会话 war3map.j 字节快照的先读诊断面。菜单 Play 最小装载
+    //     策略下两源分离：快照 no-source 而车道已由 bootstrap 的 scripts\ 回落
+    //     链装成）。诊断注入位一票关门；与快照不一致时显式落行，不静默改门。
+    let lane_installed = driver.chain().script_lane_installed();
+    let (jass_ok, jass_state) =
+        jass_gate_effective(session_gate, lane_installed, args.jass_gate_closed);
+    driver.host_mut().jass_gate = jass_ok;
+    if (jass_ok, jass_state) != session_gate {
+        println!(
+            "JASS-GATE-EFFECTIVE state={jass_state} ok={jass_ok} lane={lane_installed} session={} (FUN_6f7e3200 gate follows load-core script lane; E-0211 J3 station order)",
+            session_gate.1
+        );
+    }
 
     // 4. 世界启动编排（E-0231 事实A 十三段；JassSession 短路=JASS 失败面）。
     match driver.act(|chain, host| chain.begin_world(host, true, 0, 0)) {
@@ -1059,6 +1102,43 @@ mod tests {
         // 诊断注入位一票关门。
         assert_eq!(
             jass_gate_from_source(Some(&scanned), true),
+            (false, "injected-closed")
+        );
+    }
+
+    #[test]
+    fn jass_gate_effective_follows_lane_then_session() {
+        // 会话快照开（--map 默认政策读 war3map.j）→沿快照，与车道读数无关。
+        assert_eq!(
+            jass_gate_effective((true, "scanned"), true, false),
+            (true, "scanned")
+        );
+        assert_eq!(
+            jass_gate_effective((true, "scanned"), false, false),
+            (true, "scanned")
+        );
+        // 快照空（菜单 Play 最小装载策略不读 war3map.j）而车道已由 bootstrap
+        // 装成→生效门开：FUN_6f7e3200 站序在装载核脚本单元之后（E-0211 J3）。
+        assert_eq!(
+            jass_gate_effective((false, "no-source"), true, false),
+            (true, "lane-installed")
+        );
+        // 两源皆无→沿快照（不假开门）。
+        assert_eq!(
+            jass_gate_effective((false, "no-source"), false, false),
+            (false, "no-source")
+        );
+        assert_eq!(
+            jass_gate_effective((false, "not-utf8"), false, false),
+            (false, "not-utf8")
+        );
+        // 诊断注入位一票关门（快照开/车道在场亦关）。
+        assert_eq!(
+            jass_gate_effective((true, "scanned"), true, true),
+            (false, "injected-closed")
+        );
+        assert_eq!(
+            jass_gate_effective((false, "no-source"), true, true),
             (false, "injected-closed")
         );
     }

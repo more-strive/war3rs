@@ -3,6 +3,8 @@
 
 #![allow(dead_code)]
 
+mod common;
+
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
@@ -23,6 +25,14 @@ const CORPUS: &str = concat!(
 );
 
 // ===== 1) 词法面：关键字表/引擎 token 码锚（零桥 DFA dump 对合） =====
+
+/// 临时台＝TEMP 子目录（rust 进程写 TEMP 根 code 5 机器级护栏——项目记忆；
+/// 子目录由本进程自建，pid 标签防并行互踩）。
+fn temp_subdir() -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("war3rs-e0211k-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("建 TEMP 子目录");
+    dir
+}
 
 #[test]
 fn keyword_table_engine_token_codes() {
@@ -1399,6 +1409,79 @@ endfunction
     i += 2; // a[reg2]=reg1（a=索引 b=值——NodeSet 体对合）
 }
 
+/// 数组元素赋值的弹回寄存器随语句释放（2026-12-11 DotA 挂死回归）。
+///
+/// `0x14` 弹回索引的寄存器是本语句私有临时（写出后即死）；此前不释放→单函数
+/// 每条 `set a[i]=…` 漏 1 位，256 位图耗尽后 `Parser::alloc` 游标环不终止
+/// （进程无输出空转——DotA v6.83d `scripts\war3map.j` 第 9884 行起单函数数千条
+/// 数组赋值实测）。回归面=有界时间内编译完成＋每条赋值恰一条 `0x12`＋零界外
+/// （溢出保护若触发会落「寄存器位图耗尽」界外记录→本断言红而非挂死）。
+#[test]
+fn dense_array_writes_release_pop_register() {
+    let mut src = String::from("function f takes nothing returns nothing\nlocal integer array a\n");
+    for k in 0..600 {
+        src.push_str(&format!("set a[{k}] = {k}\n"));
+    }
+    src.push_str("endfunction\n");
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: &src,
+        }],
+        &opts,
+    )
+    .expect("稠密数组赋值应编译");
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, vec!["f"], "唯一函数不得被回滚");
+    let writes = out.words.chunks(2).filter(|c| c[0] >> 24 == 0x12).count();
+    assert_eq!(writes, 600, "每条数组赋值恰一条 0x12");
+}
+
+/// `constant function` 修饰符前缀（与 `constant native` 同形跳过——引擎侧 LR
+/// 规则锚未单独取＝产品面语法；语料锚=DotA v6.83d `scripts\war3map.j` 80 处，
+/// 首见第 29645 行）。此前顶层落 `other`＝确定性 Parse 拒（整单元不可编译）。
+#[test]
+fn constant_function_modifier_compiles_and_runs() {
+    let src = "constant function seven takes nothing returns integer
+return 7
+endfunction
+function f takes nothing returns integer
+local integer x = 0
+set x = seven()
+return x
+endfunction
+";
+    let opts = CompileOptions {
+        is_native: &|_| false,
+    };
+    let out = compile_unit(
+        &[SourceFile {
+            name: "t.j",
+            text: src,
+        }],
+        &opts,
+    )
+    .expect("constant function 应编译");
+    assert!(out.unsupported.is_empty(), "{:?}", out.unsupported);
+    let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, vec!["seven", "f"]);
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut session = VmSession::new();
+    let outcome = run_named_in(&program, "f", false, BOOT_OP_LIMIT, &mut session);
+    let ran = match outcome {
+        boot::RunOutcome::Ran { result, .. } => result,
+        other => panic!("预期 Ran：{other:?}"),
+    };
+    let exit = ran.expect("vm err");
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(7), "constant function 调用返回");
+}
+
 // ===== 6) 词法负例 =====
 
 #[test]
@@ -1431,7 +1514,7 @@ impl CorpusStore {
         let w3m = arch
             .read_file(&crypt, b"(2)BootyBay.w3m")
             .expect("war3.mpq 缺 (2)BootyBay.w3m");
-        let tmp = std::env::temp_dir().join(format!("e0211k_bootybay_{tag}.w3m"));
+        let tmp = temp_subdir().join(format!("e0211k_bootybay_{tag}.w3m"));
         std::fs::write(&tmp, &w3m).expect("临时盘写地图失败");
         let map = MapArchive::open(&tmp).expect("HM3W 开档失败");
         (
@@ -2376,8 +2459,7 @@ fn corpus_effective_melee_real_constants_and_events() {
     for (tag, arch_name, inner) in maps {
         let mut arch = Archive::open(&root.join(arch_name)).expect("开地图所在 MPQ");
         let w3m = arch.read_file(&crypt, inner.as_bytes()).expect("提取地图");
-        let tmp =
-            std::env::temp_dir().join(format!("e0211_real_lit_{tag}_{}.w3m", std::process::id()));
+        let tmp = temp_subdir().join(format!("e0211_real_lit_{tag}_{}.w3m", std::process::id()));
         std::fs::write(&tmp, &w3m).expect("写临时地图");
 
         let store = EffectiveStore::open(root, &tmp);
@@ -2537,4 +2619,115 @@ fn corpus_effective_melee_real_constants_and_events() {
         "有效覆盖份语料检查失败：\n{}",
         failures.join("\n")
     );
+}
+
+// ===== 8) 真实语料链（DotA v6.83d 保护图：scripts\war3map.j 回落＋constant function） =====
+
+/// DotA 语料身份门（容器哈希登记集与 `tests/mapload_e0212.rs` 同源：取证
+/// f7bbaad8…／重打包 326d7ea8… 双身份，嵌套内容逐字节全同）。
+const DOTA_SHA256: [&str; 2] = [
+    "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
+    "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495",
+];
+
+/// DotA 第三脚本字节长（`scripts\war3map.j`；E-0212 消费注记·scripts\ 回落）。
+const DOTA_SCRIPT_BYTES: usize = 3_169_637;
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+/// 生效覆盖序 store（地图档链首＋War3Patch.mpq 生效份——E-0044/E-0130；
+/// `boot::load_with_scripts_fallback` 的 `scripts\` 回落在两档间同一序）。
+struct DotaStore {
+    patch: RefCell<Archive>,
+    crypt: CryptTable,
+    map: RefCell<MapArchive>,
+}
+
+impl FileStore for DotaStore {
+    fn read(&self, name: &str) -> Option<Vec<u8>> {
+        if let Ok(bytes) = self.map.borrow_mut().read(name.as_bytes()) {
+            return Some(bytes);
+        }
+        self.patch
+            .borrow_mut()
+            .read_file(&self.crypt, name.as_bytes())
+            .ok()
+    }
+}
+
+/// DotA v6.83d 三文件单元（2026-12-11）：顶名 `war3map.j` hash 零命中、
+/// `scripts\war3map.j` 在档（UTF-8/CRLF）——经 `boot::load_with_scripts_fallback`
+/// 的 `scripts\` 回落装载（引擎第三脚本读面 FUN_6f1f0910 同序）。此前两处停点
+/// 已闭：①单函数数千条数组赋值泄漏弹回寄存器→`Parser::alloc` 游标环挂死；
+/// ②`constant function` 顶层 Parse 拒。钉值＝本语料确定性锚（身份 f7bbaad8…）。
+#[test]
+fn corpus_dota_scripts_fallback_unit_compiles() {
+    let path = Path::new(CORPUS).join("../DotA v6.83d.w3x");
+    if !path.is_file() {
+        eprintln!("SKIP_ENV 缺基准语料 DotA v6.83d.w3x：{}", path.display());
+        return;
+    }
+    let blob = std::fs::read(&path).expect("读 DotA 语料");
+    let got = hex(&common::sha256(&blob));
+    assert!(
+        DOTA_SHA256.contains(&got.as_str()),
+        "DotA 语料身份漂移：{got}（新身份须先登记，tests/mapload_e0212.rs 同集）"
+    );
+    let tmp = temp_subdir().join("e0211k_dota_unit.w3x");
+    std::fs::write(&tmp, &blob).expect("临时盘写地图");
+    let map = MapArchive::open(&tmp).expect("DotA HM3W 开档");
+    let _ = std::fs::remove_file(&tmp);
+    assert!(
+        !map.contains(b"war3map.j"),
+        "顶名 war3map.j 不在 hash 表（E-0212 在档性矩阵 ○）"
+    );
+    assert!(
+        map.contains(b"scripts\\war3map.j"),
+        "scripts\\war3map.j 在 hash 表（E-0212 消费注记·scripts\\ 回落）"
+    );
+    let patch = Archive::open(&Path::new(CORPUS).join("War3Patch.mpq")).expect("War3Patch.mpq");
+    let store = DotaStore {
+        patch: RefCell::new(patch),
+        crypt: CryptTable::new(),
+        map: RefCell::new(map),
+    };
+    let unit =
+        boot::load_script_unit(&store, "war3map.j").expect("DotA 三文件单元（scripts\\ 回落）");
+    assert_eq!(unit.third_name, "war3map.j");
+    assert_eq!(
+        unit.third.len(),
+        DOTA_SCRIPT_BYTES,
+        "scripts\\war3map.j 字节长"
+    );
+    assert_eq!(
+        unit.common_j.len(),
+        166_690,
+        "common.j 生效源=War3Patch（E-0130 胜者）"
+    );
+    assert_eq!(
+        unit.blizzard_j.len(),
+        451_847,
+        "blizzard.j 生效源=War3Patch（E-0130 胜者）"
+    );
+
+    let out = compile_corpus(&unit);
+    let names: Vec<&str> = out.functions.iter().map(|f| f.name.as_str()).collect();
+    for must in ["main", "config", "InvisibilityUnitId"] {
+        assert!(
+            names.contains(&must),
+            "函数表缺 {must}（constant function 首见第 29645 行）"
+        );
+    }
+    // 编译面钉值（2026-12-11 实测；语料身份 f7bbaad8…）。
+    assert_eq!(out.words.len(), 1_266_408, "指令字数");
+    assert_eq!(out.functions.len(), 5_666, "函数数（含 <init>）");
+    assert_eq!(out.unsupported.len(), 1_002, "界外记录数");
+    assert_eq!(out.native_decls, 1_160, "native 声明数");
+    assert_eq!(out.type_decls, 91, "type 声明数");
 }

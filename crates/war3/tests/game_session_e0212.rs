@@ -4,17 +4,22 @@
 //! - E-0212（mapload 数据面+装载序静态链；Booty Bay/DotA 六图锚值与
 //!   `tests/mapload_e0212.rs` 同源钉定：w3i v18/flags 0x1c14/玩家 declared 2/
 //!   TRIGSTR_000、w3e v11/'L'/193×97、双校验 rotate 0xcbecd758/present 3、
-//!   DotA 无 war3map.j+present 6/w3e 'C'/129×129/玩家 declared 10；
+//!   DotA 顶名 war3map.j 零命中+present 6/w3e 'C'/129×129/玩家 declared 10
+//!   〔2026-12-11 勘正：DotA 脚本实为 `scripts\war3map.j` 在档 3,169,637B，经
+//!   引擎第三脚本读面 FUN_6f1f0910 的 `scripts\` 回落装载〕；
 //!   players items 长度 2/10 为本窗新增钉值）；
 //! - E-0228（分流三支静态转录+地图支运行期坐实、锚②存在门+锚③弃装；
-//!   DotA 无 j 与真机装载失败面的相关性不下断言——政策面放宽走通只证明数据面可装）；
+//!   DotA 脚本名位与真机装载失败面的相关性不下断言——政策面放宽走通只证明数据面可装）；
 //! - E-0008/E-0193/E-0206/E-0177/E-0126（经 glue::ingame 相位机：装载屏→
 //!   CGameUI 构造期→无屏哨兵→GOM 离场链→结算屏→主菜单）。
 //!
 //! 四类必测路径：成功（Booty Bay 全链）/ 缺图（存在门）/ 缺 war3map.j
-//! （DotA 默认政策）/ 格式错误（非 HM3W、HM3W 无嵌套 MPQ、非地图尾缀三类）。
-//! 附加：分流拒绝、战役支 Unsupported、放宽政策 DotA 起会话、退出链与
-//! HUD 快照、未决项清单。
+//! （合成无脚本图：顶名与 `scripts\` 回落名均不在档）/ 格式错误（非 HM3W、
+//! HM3W 无嵌套 MPQ、非地图尾缀三类）。
+//! 附加：分流拒绝、战役支 Unsupported、放宽政策 DotA 起会话、DotA 默认政策经
+//! `scripts\` 回落装载、退出链与 HUD 快照、未决项清单。
+
+mod common;
 
 use std::path::{Path, PathBuf};
 
@@ -23,7 +28,8 @@ use war3::game_session::{
     SessionError, StartOutcome, Transition,
 };
 use war3::glue::ingame::Phase;
-use war3::mpq::{Archive, CryptTable};
+use war3::mapload::MapArchive;
+use war3::mpq::{Archive, CryptTable, TableKey};
 
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -41,7 +47,7 @@ fn booty_path(tag: &str) -> PathBuf {
         .read_file(&crypt, b"(2)BootyBay.w3m")
         .expect("BootyBay 提取失败");
     // 临时名带测试标签：cargo 默认并行线程下多测试共用同名临时文件会互删互写。
-    let tmp = std::env::temp_dir().join(format!("game_session_e0212_booty_{tag}.w3m"));
+    let tmp = temp_subdir().join(format!("game_session_e0212_booty_{tag}.w3m"));
     std::fs::write(&tmp, &blob).expect("临时容器写盘");
     tmp
 }
@@ -51,6 +57,137 @@ fn dota_path() -> PathBuf {
     let p = Path::new(CORPUS).join("../DotA v6.83d.w3x");
     assert!(p.exists(), "缺基准语料 DotA v6.83d.w3x");
     p
+}
+
+// ===== 合成无脚本地图（缺 war3map.j 负例承载；2026-12-11 勘正） =====
+//
+// 2026-12-11 前以 DotA 为「缺 j」样本——DotA 实为 `scripts\war3map.j` 在档
+// （见 `dota_default_policy_loads_script_via_scripts_fallback`）；真缺脚本负例
+// 改由合成 HM3W+MPQ 承载：外层头=真 Booty Bay 前 0x200 字节（名/flags/玩家
+// 槽计数同真），嵌套 MPQ 内仅放 w3i/w3e 两成员、零脚本成员。
+
+/// 扇区档移位 15（0x200<<15=16MB）：单成员恒单扇区。
+const SYNTH_SECTOR_SHIFT: u16 = 15;
+
+fn put_u32(buf: &mut [u8], off: usize, v: u32) {
+    buf[off..off + 4].copy_from_slice(&v.to_le_bytes());
+}
+
+/// 测试侧加密器（battle_hero_misc_e0308 同款：ch 用明文推进——Storm 写侧
+/// 口径，decrypt(encrypt(p))==p）。
+struct Encryptor([u32; 0x500]);
+
+impl Encryptor {
+    fn new() -> Self {
+        let mut table = [0u32; 0x500];
+        let mut v: u32 = 0x100001;
+        let next = |v: &mut u32| -> u32 {
+            *v = v.wrapping_mul(125).wrapping_add(3) % 0x2aaaab;
+            *v
+        };
+        for i in 0..0x100 {
+            for row in 0..5 {
+                let hi = next(&mut v);
+                let lo = next(&mut v);
+                table[row * 0x100 + i] = (hi << 16) | (lo & 0xffff);
+            }
+        }
+        Self(table)
+    }
+
+    fn encrypt(&self, data: &mut [u8], key: u32) {
+        let mut ch: u32 = 0xeeee_eeee;
+        let mut key = key;
+        for dword in data.chunks_exact_mut(4) {
+            ch = ch.wrapping_add(self.0[0x400 + (key & 0xff) as usize]);
+            let plain = u32::from_le_bytes(dword.try_into().unwrap());
+            let cipher = plain ^ ch.wrapping_add(key);
+            dword.copy_from_slice(&cipher.to_le_bytes());
+            ch = ch.wrapping_mul(33).wrapping_add(3).wrapping_add(plain);
+            key = (key >> 11) | (!key).wrapping_shl(21).wrapping_add(0x1111_1111);
+        }
+    }
+}
+
+/// 多成员合成 MPQ（成员＝(名, 内容)；未压缩单扇区：盘上=偏移表(2 dword)+载荷）。
+fn synth_mpq(files: &[(&[u8], &[u8])]) -> Vec<u8> {
+    const HEADER_LEN: usize = 32;
+    const HASH_SIZE: usize = 8; // 2 的幂；成员数 < HASH_SIZE
+    const HASH_POS: usize = HEADER_LEN;
+    const BLOCK_POS: usize = HASH_POS + HASH_SIZE * 16;
+    const DATA_POS: usize = BLOCK_POS + 16 * 8;
+    assert!(files.len() < HASH_SIZE, "合成成员数超 hash 表");
+
+    let crypt = CryptTable::new();
+    let enc = Encryptor::new();
+    let mut disk_blobs: Vec<Vec<u8>> = Vec::new();
+    let mut blocks = vec![0u8; 16 * files.len()];
+    let mut cursor = DATA_POS;
+    for (i, (_, payload)) in files.iter().enumerate() {
+        let mut disk = vec![0u8; 8 + payload.len()];
+        put_u32(&mut disk, 0, 8);
+        put_u32(&mut disk, 4, (8 + payload.len()) as u32);
+        disk[8..].copy_from_slice(payload);
+        put_u32(&mut blocks, i * 16, cursor as u32);
+        put_u32(&mut blocks, i * 16 + 4, disk.len() as u32);
+        put_u32(&mut blocks, i * 16 + 8, payload.len() as u32);
+        put_u32(&mut blocks, i * 16 + 12, 0x8000_0000 | 0x0000_0200);
+        cursor += disk.len();
+        disk_blobs.push(disk);
+    }
+    let mut out = vec![0u8; cursor];
+    out[0..4].copy_from_slice(&war3::mpq::MAGIC);
+    put_u32(&mut out, 4, HEADER_LEN as u32);
+    put_u32(&mut out, 8, cursor as u32);
+    out[12..14].copy_from_slice(&0u16.to_le_bytes()); // format_version
+    out[14..16].copy_from_slice(&SYNTH_SECTOR_SHIFT.to_le_bytes());
+    put_u32(&mut out, 16, HASH_POS as u32);
+    put_u32(&mut out, 20, BLOCK_POS as u32);
+    put_u32(&mut out, 24, HASH_SIZE as u32);
+    put_u32(&mut out, 28, files.len() as u32);
+
+    let mut hash = vec![0xffu8; HASH_SIZE * 16];
+    for (i, (name, _)) in files.iter().enumerate() {
+        let mut slot = (crypt.hash_string(name, 0) as usize) & (HASH_SIZE - 1);
+        loop {
+            let bi = u32::from_le_bytes(hash[slot * 16 + 12..slot * 16 + 16].try_into().unwrap());
+            if bi == 0xffff_ffff {
+                break;
+            }
+            slot = (slot + 1) & (HASH_SIZE - 1);
+        }
+        put_u32(&mut hash, slot * 16, crypt.hash_string(name, 1));
+        put_u32(&mut hash, slot * 16 + 4, crypt.hash_string(name, 2));
+        put_u32(&mut hash, slot * 16 + 12, i as u32);
+    }
+    enc.encrypt(&mut hash, crypt.table_key(TableKey::Hash));
+    out[HASH_POS..HASH_POS + hash.len()].copy_from_slice(&hash);
+    enc.encrypt(&mut blocks, crypt.table_key(TableKey::Block));
+    out[BLOCK_POS..BLOCK_POS + blocks.len()].copy_from_slice(&blocks);
+    let mut off = DATA_POS;
+    for disk in &disk_blobs {
+        out[off..off + disk.len()].copy_from_slice(disk);
+        off += disk.len();
+    }
+    out
+}
+
+/// 合成无脚本地图：真 Booty Bay 外层头（前 0x200）＋仅 w3i/w3e 两成员的嵌套 MPQ。
+fn synth_scriptless_map(tag: &str) -> PathBuf {
+    let booty = booty_path(tag);
+    let blob = std::fs::read(&booty).expect("读 Booty Bay 容器");
+    let mut src = MapArchive::open(&booty).expect("Booty Bay 开档");
+    let w3i = src.read(b"war3map.w3i").expect("w3i 读取");
+    let w3e = src.read(b"war3map.w3e").expect("w3e 读取");
+    let _ = std::fs::remove_file(&booty);
+    let mut out = blob[..0x200].to_vec();
+    out.extend_from_slice(&synth_mpq(&[
+        (b"war3map.w3i", &w3i),
+        (b"war3map.w3e", &w3e),
+    ]));
+    let path = temp_subdir().join(format!("game_session_e0212_scriptless_{tag}.w3m"));
+    std::fs::write(&path, &out).expect("合成地图写盘");
+    path
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -74,11 +211,23 @@ fn shape(trs: &[Transition]) -> Vec<&'static str> {
             Transition::DooRead { .. } => "DooRead",
             Transition::Phase(_) => "Phase",
             Transition::SessionCreated { .. } => "SessionCreated",
+            // 读档局两转换（LMLOAD-SAVEDGAME-W 落库后的穷尽补臂——本套件不触
+            // 读档支，仅保形状签名函数可编译）。
+            Transition::SaveRead { .. } => "SaveRead",
+            Transition::SavedGameInstall { .. } => "SavedGameInstall",
         })
         .collect()
 }
 
 /// 路径①成功：Booty Bay 全链（定位→开档→w3i→双校验→w3e→j→建会话）。
+/// 临时台＝TEMP 子目录（rust 进程写 TEMP 根 code 5 机器级护栏——项目记忆；
+/// 子目录由本进程自建，pid 标签防并行互踩）。
+fn temp_subdir() -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("war3rs-e0212-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("建 TEMP 子目录");
+    dir
+}
+
 #[test]
 fn success_path_booty_bay() {
     let tmp = booty_path("ok");
@@ -190,7 +339,7 @@ fn success_path_booty_bay() {
 /// 路径②缺图：存在门（锚②）失败，止于 Dispatched，无部分会话。
 #[test]
 fn missing_map_reports_locate_failure() {
-    let missing = std::env::temp_dir().join("game_session_e0212_missing.w3m");
+    let missing = temp_subdir().join("game_session_e0212_missing.w3m");
     let _ = std::fs::remove_file(&missing);
     let out = game_session::LoadSession::new(&missing, LoadPolicy::default()).run();
     match out {
@@ -208,11 +357,18 @@ fn missing_map_reports_locate_failure() {
     }
 }
 
-/// 路径③缺 war3map.j：DotA（六图无 j 唯一样本）默认政策失败；
-/// 失败点在 ReadScript（w3i/双校验/w3e 已过——与本链模型序一致，锚位见 LoadStage 注记）。
+/// 路径③缺 war3map.j：顶名与 `scripts\war3map.j` 回落名**均**不在档→默认政策
+/// 失败于 ReadScript（w3i/双校验/w3e 已过——与本链模型序一致，锚位见 LoadStage
+/// 注记）。样本=合成无脚本图（真 Booty Bay w3i/w3e 字节＋零脚本成员）。
+///
+/// 2026-12-11 勘正：此前以 DotA 为「缺 j」样本——DotA 实为 `scripts\war3map.j`
+/// 在档（引擎第三脚本读面 FUN_6f1f0910＝先按名直查、后 `scripts\` 前缀回落），
+/// 默认政策现可装载（见 `dota_default_policy_loads_script_via_scripts_fallback`）。
 #[test]
 fn missing_script_fails_at_read_script_stage() {
-    let out = game_session::LoadSession::new(dota_path(), LoadPolicy::default()).run();
+    let tmp = synth_scriptless_map("missing");
+    let out = game_session::LoadSession::new(&tmp, LoadPolicy::default()).run();
+    let _ = std::fs::remove_file(&tmp);
     match out {
         StartOutcome::Failed(f) => {
             assert_eq!(f.stage, LoadStage::ReadScript);
@@ -229,14 +385,59 @@ fn missing_script_fails_at_read_script_stage() {
                 ],
                 "j 前各步已完成并留痕"
             );
-            // 双校验 present=6（刀7 DotA 锚）。
-            let ck = f.transitions.iter().find_map(|t| match t {
-                Transition::Checksums { present, .. } => Some(*present),
-                _ => None,
-            });
-            assert_eq!(ck, Some(6));
         }
-        other => panic!("DotA 默认政策应失败于缺 j，得 {other:?}"),
+        other => panic!("无脚本图默认政策应失败于缺 j，得 {other:?}"),
+    }
+}
+
+/// DotA 默认政策装载（2026-12-11 勘正·E-0212 消费注记）：顶名 `war3map.j`
+/// hash 零命中、`scripts\war3map.j` 在档 3,169,637B——引擎第三脚本读面同序
+/// 回落（FUN_6f1f0910）后起会话；脚本字节面与最小运行时扫描面随之成立
+/// （此前因只查顶名而落 ReadScript 失败）。语料身份门=容器哈希登记集
+/// （`tests/mapload_e0212.rs` 同集）。
+#[test]
+fn dota_default_policy_loads_script_via_scripts_fallback() {
+    let path = dota_path();
+    let blob = std::fs::read(&path).expect("读 DotA 语料");
+    let got = hex(&common::sha256(&blob));
+    const DOTA_SHA256: [&str; 2] = [
+        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
+        "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495",
+    ];
+    assert!(
+        DOTA_SHA256.contains(&got.as_str()),
+        "DotA 语料身份漂移：{got}（新身份须先登记，tests/mapload_e0212.rs 同集）"
+    );
+    let mut session = match game_session::LoadSession::new(&path, LoadPolicy::default()).run() {
+        StartOutcome::Started(s) => s,
+        other => panic!("DotA 默认政策应经 scripts\\ 回落装载，得 {other:?}"),
+    };
+    let script = session.script().expect("war3map.j 在档（scripts\\ 回落）");
+    assert_eq!(script.len, 3_169_637, "scripts\\war3map.j 字节长");
+    let report = session
+        .script_runtime()
+        .scan_report()
+        .expect("UTF-8 可扫（DotA 脚本=ASCII 主体+42 个非 ASCII 字节，UTF-8 有效）");
+    assert_eq!(report.source_bytes, 3_169_637);
+    // 转换记录：w3i→（双校验）→w3e→war3map.j（模型序不变；第三脚本读面多一级
+    // 回落不新增转换种类）。
+    let names: Vec<&str> = session
+        .transitions()
+        .iter()
+        .filter_map(|t| match t {
+            Transition::BaseFileRead { name, .. } => Some(*name),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(names, vec!["war3map.w3i", "war3map.w3e", "war3map.j"]);
+    // 会话单次调用：Scanned 摘要（非 NoScript·Absent——脚本字节面在档）。
+    {
+        use war3::script_runtime::{ScanSummary, SessionOutcome};
+        let rec = session.invoke_script_once();
+        let SessionOutcome::Scanned(sum @ ScanSummary { .. }) = rec.outcome else {
+            panic!("DotA 脚本面应得 Scanned 摘要，得 {:?}", rec.outcome);
+        };
+        assert_eq!(sum.source_bytes, 3_169_637);
     }
 }
 
@@ -244,7 +445,7 @@ fn missing_script_fails_at_read_script_stage() {
 #[test]
 fn format_error_paths() {
     // (a) 存在但非 HM3W 容器。
-    let garbage = std::env::temp_dir().join("game_session_e0212_garbage.w3m");
+    let garbage = temp_subdir().join("game_session_e0212_garbage.w3m");
     std::fs::write(&garbage, b"JUNKjunkJUNKjunk".repeat(64)).expect("写盘");
     let out = game_session::LoadSession::new(&garbage, LoadPolicy::default()).run();
     match out {
@@ -257,7 +458,7 @@ fn format_error_paths() {
     }
 
     // (b) HM3W 头成立但 0x200 处无嵌套 MPQ 头（锚③弃装）。
-    let hollow = std::env::temp_dir().join("game_session_e0212_hollow.w3m");
+    let hollow = temp_subdir().join("game_session_e0212_hollow.w3m");
     let mut buf = vec![0u8; 0x400];
     buf[..4].copy_from_slice(b"HM3W");
     buf[8..18].copy_from_slice(b"HollowMap!");
@@ -278,7 +479,7 @@ fn format_error_paths() {
     }
 
     // (c) 存在但非地图尾缀（FUN_6f702cd0 皆不中=弃装）。
-    let txt = std::env::temp_dir().join("game_session_e0212_notes.txt");
+    let txt = temp_subdir().join("game_session_e0212_notes.txt");
     std::fs::write(&txt, b"not a map").expect("写盘");
     let out = game_session::LoadSession::new(&txt, LoadPolicy::default()).run();
     match out {
@@ -314,7 +515,7 @@ fn branch_rejections_and_campaign_unsupported() {
         }
     ));
     // 战役支：本链序=存在门先于尾缀门（锚②序依据），故给一个存在的 .w3n。
-    let w3n = std::env::temp_dir().join("game_session_e0212_camp.w3n");
+    let w3n = temp_subdir().join("game_session_e0212_camp.w3n");
     std::fs::write(&w3n, b"campaign stub").expect("写盘");
     let out = game_session::LoadSession::new(&w3n, LoadPolicy::default()).run();
     match out {
