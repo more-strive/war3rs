@@ -390,7 +390,7 @@ impl UnitAnim {
     ) -> DeathTransitionOutcome {
         let mut delivered = Vec::new();
         let mut calls = Vec::new();
-        let mut skip = None;
+        let skip: Option<DeathTransitionSkip>;
         // 守卫 A：0xc00 已衰／已散 ⇒ 跳过。
         if *flags_5c & DEATH_TRANSITION_SKIP_MASK_0XC00 != 0 {
             skip = Some(DeathTransitionSkip::DecayMask0xc00);

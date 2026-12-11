@@ -38,9 +38,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::jass::stream::{load_stream, LoadedStream, MAIN_FUNC_NAME};
-use crate::jass::{
-    EXIT_COMPLETED, EXIT_FUNC_NOT_FOUND, EXIT_OP_LIMIT, EXIT_SUSPEND, EXIT_SYNC_WAIT,
-};
+use crate::jass::{EXIT_FUNC_NOT_FOUND, EXIT_OP_LIMIT, EXIT_SUSPEND, EXIT_SYNC_WAIT};
 use crate::script_runtime::ai_natives::entry::{self, ThreadTimerAction};
 use crate::script_runtime::boot::{self, CompiledProgram};
 use crate::script_runtime::stream_vm::{

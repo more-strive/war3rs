@@ -23,10 +23,6 @@ pub(super) struct LayoutSolver<'a> {
 }
 
 impl<'a> LayoutSolver<'a> {
-    pub(super) fn new(arena: &'a FrameArena, tree: &'a FrameTree, scale: f32) -> Self {
-        Self::new_xy(arena, tree, UiScale::uniform(scale))
-    }
-
     pub(super) fn new_xy(arena: &'a FrameArena, tree: &'a FrameTree, scale: UiScale) -> Self {
         let mut node_of = HashMap::new();
         for node in tree.nodes() {

@@ -401,10 +401,6 @@ struct TextLayoutMirror<'a> {
 }
 
 impl<'a> TextLayoutMirror<'a> {
-    fn new(arena: &'a FrameArena, tree: &'a FrameTree, scale: f32) -> Self {
-        Self::new_xy(arena, tree, UiScale::uniform(scale))
-    }
-
     fn new_xy(arena: &'a FrameArena, tree: &'a FrameTree, scale: UiScale) -> Self {
         let mut node_of = std::collections::HashMap::new();
         for node in tree.nodes() {

@@ -294,8 +294,7 @@ pub fn parse_w3e_terrain_legacy(
     if head.version >= W3E_VERSION_MAX {
         return Err(W3eLegacyError::NotLegacyVersion { got: head.version });
     }
-    let stride = legacy_tile_stride(head.version)
-        .expect("引擎版本门 [3,11] 内且 <0xb ⇒ [3,10] 步长表必有值");
+    legacy_tile_stride(head.version).expect("引擎版本门 [3,11] 内且 <0xb ⇒ [3,10] 步长表必有值");
     let base = head.tiles_offset;
     let mut c = FmtCursor::new(&buf[base..]);
     let total = head.width as usize * head.height as usize;

@@ -26,6 +26,7 @@ pub mod flags;
 pub mod tactical;
 
 /// `S` 实参为运行期串堆 id（会话域不达桥——AI 脚本路径/调试文本不可取）。
+#[allow(dead_code)] // AI 串实参臂落地时消费（同族 unsupported 串形）
 pub(crate) const STR_UNREACHABLE: &str = "AI 串实参为运行期串堆 id（.ai 路径/调试文本不达桥）";
 
 #[inline]
@@ -88,6 +89,7 @@ pub(crate) fn int_slot(v: i32) -> Slot {
 }
 
 #[inline]
+#[allow(dead_code)] // REAL 槽构造待 AI native 实参族消费（同形 cache_hashtable_natives 在用）
 pub(crate) fn real_slot(v: f32) -> Slot {
     Slot {
         kind: slot_kind::REAL,

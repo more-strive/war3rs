@@ -761,7 +761,7 @@ impl Frame3d {
         // queue 序）；③单 pass 逐渲染器发射（跨渲染器深度交互）。
         // 每实体 PRE2 宿主（E-0326 增补二）先从层里取出——pass 内模型几何之后
         // 同深度缓冲发射（C4），借用不绑 pass 生命周期。
-        let mut world_particles = frame.world_models.as_mut().and_then(|w| w.particles.take());
+        let world_particles = frame.world_models.as_mut().and_then(|w| w.particles.take());
         if let Some(wm) = frame.world_models.as_mut() {
             if let Some(t) = wm.anim_ms {
                 for r in wm.renderers.iter_mut() {

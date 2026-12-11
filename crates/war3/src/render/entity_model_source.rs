@@ -106,7 +106,12 @@ fn variant_gate(numvar: Option<u32>, variant: u32) -> Result<(), VariantReject> 
 
 enum VariantReject {
     Random,
-    OutOfRange { variant: u32, cap: u32 },
+    OutOfRange {
+        variant: u32,
+        /// 越域上限随拒因携带（诊断锚，面板串未消费——变体随机面 E-0229 事实E-2）。
+        #[allow(dead_code)]
+        cap: u32,
+    },
 }
 
 // ===== 造物（destructable）族 =====

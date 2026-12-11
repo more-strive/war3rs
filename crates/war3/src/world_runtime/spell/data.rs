@@ -300,6 +300,8 @@ impl<'d, 'a> AbilityRow<'d, 'a> {
 /// `Units\AbilityMetaData.slk` 行视图（748 行；仅列名/行键寻址，字段映射未证面保留原格）。
 #[derive(Debug)]
 pub struct AbilityMetaDataSlk<'a> {
+    /// 字段映射未证面保留原格（列名/行键寻址外的取值归未来消费）。
+    #[allow(dead_code)]
     doc: SlkDoc<'a>,
     columns: Vec<&'a str>,
     row_ids: Vec<&'a str>,
