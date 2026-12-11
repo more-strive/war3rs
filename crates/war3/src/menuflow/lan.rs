@@ -2101,6 +2101,58 @@ mod tests {
     }
 
     #[test]
+    fn e2e_t8_lmload_source_start_game_hands_off() {
+        if !test_corpus_ready() {
+            return;
+        }
+        let mut m = assemble_lan_test_menu();
+        click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+        for ch in "Jaina".chars() {
+            assert!(m.feed_lan_char(ch));
+        }
+        click_test_control(&mut m, 8, "LoadButton");
+        assert_eq!(m.rt.mgr.current, Some(10));
+        {
+            let lml = m.lm_load_list.as_mut().unwrap();
+            lml.set_scan(Box::new(|_| {
+                Ok(vec![
+                    ("lan_save_a.w3z".to_string(), false),
+                    ("lan_save_b.w3z".to_string(), false),
+                ])
+            }));
+            lml.loaded = false;
+        }
+        m.refresh();
+        // 入场懒装载 `count>1` 自动选下标 1（`load_mode_root(…, true)`；E-0320 C2 同 e2e_t4）。
+        assert_eq!(
+            m.lm_load_list.as_ref().unwrap().browser.selected_row,
+            Some(1)
+        );
+        click_test_control(&mut m, 10, "OKButton");
+        assert_eq!(m.rt.mgr.current, Some(11));
+        assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 10);
+        // 交接只在 StartGame 臂登记（屏 10 OK 只创房进大厅）。
+        assert!(m.play_handoff.is_none());
+
+        click_test_control(&mut m, 11, "StartGameButton");
+        assert_eq!(m.rt.mgr.current, Some(1));
+        // 读档源世界交接（E-0338 增补 LMLOAD-EV S6 定谳：原版 `FUN_6f2dc570`
+        // create/load **不分叉**，零装载请求填充／零会话生成／零通知——装载链经
+        // 会话通道后继；LMLOAD-W R190 据此放宽 R185 的产品门 `return_screen != 10`）。
+        // 读档局装载全链（`.w3z`→世界相位）未建模＝`lmload_e0338` 档头登记不造。
+        let handoff = m
+            .play_handoff
+            .as_ref()
+            .expect("读档源 StartGame 应登记世界交接");
+        assert!(
+            handoff.request.gate_bit(),
+            "请求 +0xc 门位（0x200 字面同值异域）"
+        );
+        let path = handoff.request.map_path.to_string_lossy().to_string();
+        assert!(path.ends_with(".w3z"), "交接路径＝屏 10 选中存档：{path}");
+    }
+
+    #[test]
     fn e2e_t5_chatroom_chat_echo_start_and_escape() {
         if !test_corpus_ready() {
             return;

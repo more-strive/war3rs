@@ -79,6 +79,9 @@ pub mod minimap;
 pub mod lan;
 // E-0325 增补一消费刀（2026-12-03）：局域网真 UDP 6112 广播找房与 TCP 建房/加入/大厅多玩家同步传输宿主。
 pub mod lan_net;
+// LMLOAD-W 消费刀（2026-12-11 R190）：E-0338 增补 LMLOAD-EV 登记面——四址填充克隆族／
+// 续臂三体／LAN 读档局入口直调形／StartGame 臂收口（零行为；唯一生产消费＝屏 11 交接门）。
+pub mod lmload_e0338;
 // M17 接线沿 E-0316 C5：maplist 声明置于 mouse 前（字母序 maplist<mouse）。
 pub mod mouse;
 // E-0315 消费刀（2026-12-02 M15）：Options 屏（屏 3）三面板与全部表单控件全链运行态。

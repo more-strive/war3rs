@@ -2670,6 +2670,16 @@ impl MenuRuntime {
                     }
                 }
                 // ── 屏 10 LMLoad：OK(0)→Chatroom(11, ret=10) / Cancel(1)→LMJoin(8)（E-0323④）──
+                // 原版形（E-0338 增补 LMLOAD-EV S3；LMLOAD-W R190 登记面）：屏 10 case0
+                // `FUN_6f2cd2e0`（唯一 caller=`0x6f2d22f0`）＝屏 9 Play 主路 `FUN_6f2cd000`
+                // 的**孪生直调形**——选中名→音频对→存档装载准备 `FUN_6f2c5980`（新洞，
+                // body 未取）→偏好 `0x41` 局名→存档会话对象 `[edi+0x168]`→`[+0x400]` 在场门×2
+                // →直调 `FUN_6f283320(选中名, [会话+0x3e4], 0xc, 0x200 字面, …)`（call 站
+                // `0x6f2cd3df`）；两形差 flags（`1` vs `0x200`）与会话字段源。产品承载＝
+                // `open_hosted(ret=10)`＋会话通道；存档会话对象字段域
+                // （`+0x3e4`/`+0x379`/`+0x37c`/`+0x404`/`+0x400`）与存档名安装
+                // `FUN_6f1bfba0` 无产品承载＝`lmload_e0338`
+                // 档头登记不造。
                 (10, 0) => {
                     let (save_path, map_display) = self
                         .lm_load_list
@@ -2745,17 +2755,28 @@ impl MenuRuntime {
                         );
                     }
                     // 世界交接＝第二生产调用点（Skirmish Play 臂同形：E-0229 面2⑧
-                    // 启动体尾=世界启动面的产品承载＋E-0338 G3 执行链全景；载图验收
-                    // 窗沿留「LAN StartGame 臂记录不验收」本刀补承）。handoff 在案=
-                    // 菜单相位终止（window/headless 出口门）→组合根 game_client 消费
-                    // `from_play_request` 进世界相位。仅新对局域（LMCreate 创房源
-                    // `return_screen=8`）交接；LMLoad 读档源（`return_screen=10`）走
-                    // 读档局装载链 `FUN_6f2d8880` 族〔未建模，屏 1 通用切入臂注记〕，
-                    // 不交接不终止（登记不越证）。
+                    // 启动体尾=世界启动面的产品承载＋E-0338 G3 执行链全景）。handoff
+                    // 在案=菜单相位终止（window/headless 出口门）→组合根 game_client
+                    // 消费 `from_play_request` 进世界相位。
+                    //
+                    // **两源同交接**（E-0338 增补 LMLOAD-EV S6 定谳；LMLOAD-W R190）：原版
+                    // `FUN_6f2dc570` 本臂 create/load **不分叉**（零装载请求填充／零会话生成／
+                    // 零通知），装载链经会话通道后继——故读档源 `return_screen=10`（S4
+                    // `DAT_6fb69028=0xa`）与新对局源 `8` 同臂同交接。R185 的
+                    // `return_screen != 10` 排除属产品工程声明而非原版形（勘正候选①：LAN
+                    // 读档局装载链入口＝屏 10 case0 `FUN_6f2cd2e0` 直调
+                    // `FUN_6f283320(flags=0x200)`，**不经** `FUN_6f2d8880` 族）。读档局装载
+                    // 全链（`.w3z`→世界相位）未建模＝`menuflow::lmload_e0338` 档头登记不造；
+                    // 交接后世界相位对存档路径按地图装载链分流（classify→w3i）显式失败。
+                    let handoff_return_screen = self
+                        .lan_chatroom
+                        .as_ref()
+                        .map(|c| c.return_screen)
+                        .unwrap_or(8);
                     if let Some(map_path) = self
                         .lan_chatroom
                         .as_ref()
-                        .filter(|c| c.return_screen != 10)
+                        .filter(|c| super::lmload_e0338::start_handoff_allowed(c.return_screen))
                         .and_then(|c| c.map_path.clone())
                     {
                         let adv_flags = self
@@ -2771,7 +2792,8 @@ impl MenuRuntime {
                             adv_flags,
                         });
                         println!(
-                            "PLAY-REQUEST-REGISTERED source=lan-chatroom-start map={map_path} flags={:#x} gate_bit=true (E-0323 C5 世界交接＋E-0229 面2⑧)",
+                            "PLAY-REQUEST-REGISTERED source={} map={map_path} flags={:#x} gate_bit=true (E-0323 C5 世界交接＋E-0229 面2⑧＋E-0338 LMLOAD-EV S6 两源同交接)",
+                            super::lmload_e0338::start_handoff_source(handoff_return_screen),
                             crate::game_session::PLAY_REQUEST_GATE_BIT
                         );
                     }
