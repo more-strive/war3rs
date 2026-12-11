@@ -16,13 +16,16 @@
 //! - TabFocusNext 串通道消费＝语料机械对合（原始文件解析＝证据源，期望值绝不取
 //!   自本实现输出；E1 普查计数 attribution 钉）：menuflow 屏域 12 档 FDF 经库内
 //!   `fdf::parse` 机械解析 Next 帧名对（50 对）与 Push 声明宿主（5 处屏根）。
-//! - 产品 Tab 臂接线＝FDF 域环导航语义落 menuflow 编辑框焦点面（[`tabnav`]
-//!   `EDITBOX_TAB_NEXT` 表＋`MenuRuntime::tab_handover_editbox`，R178 对合承载
-//!   同形）：Tab 按下→当前聚焦编辑框按 Next 声明移交（旧失焦；三行目标帧全为
-//!   按钮＝零新焦点写＝R178 屏 9/10 一致承载先例）；「按钮→编辑框」环回边出发
-//!   帧＝按钮＝产品无按钮焦点面＝不可承载域；Shift 反向遍历＝FDF 域无在档证据
-//!   ＝不造（E-0102 口径）；TabFocusPush 运行期切换时序＝增补七沿留4/5 域沿留
-//!   （声明面＋上下文语义注记，零行为改动）。
+//! - 产品 Tab 臂接线＝FDF 域环导航语义落 menuflow 焦点面（[`tabnav`]
+//!   `EDITBOX_TAB_NEXT` 表视图，R178 对合承载同形；**环模型升级＝MENU-FOCUS5-W
+//!   R184**：`TAB_RING_EDGES` 声明环全表＋`MenuRuntime::tab_ring_step` 环步进
+//!   ＝增补十事实㉟㊱ 消费——编辑框/按钮焦点槽在环＝声明出边移交（目标编辑框
+//!   ＝聚焦写＝环回边承载；目标按钮＝按钮焦点槽接受＝域A|=2 承载）；环外帧/
+//!   开链端＝自拒零焦点写（事实㉞ 查不得臂对合；默认环回边＝沿留4 不造）；
+//!   Shift 反向遍历＝事实㊴ 销案＝Shift+Tab≡Tab（门移除 Shift 位）；ctrl/alt
+//!   ＝两域互斥门工程声明维持；TabFocusPush 运行期切换时序＝增补七沿留4/5 域
+//!   沿留（声明面＋上下文语义注记，零行为改动）。行为全环走查/Shift/dance
+//!   accept 面＝`focus5_tests`（R184）。
 //! - 零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 REA job；真 MPQ 语料
 //!   装配驱动产品缝；语料缺失＝skip-with-reason。
 
@@ -49,7 +52,7 @@ pub(super) fn repo_root() -> PathBuf {
     Path::new(ROOT).to_path_buf()
 }
 
-fn setup_screen(screen: u8) -> Option<MenuRuntime> {
+pub(super) fn setup_screen(screen: u8) -> Option<MenuRuntime> {
     if !Path::new(CORPUS).join("War3.mpq").is_file() {
         println!("SKIP_ENV missing install corpus");
         return None;
@@ -441,12 +444,12 @@ fn t2_menuflow_domain_census_and_e1_reconciliation() {
 }
 
 // ─────────────────────────
-// T3：关键环形状钉（屏 4 十二帧环＋屏 2 五链＋屏 12 SaveReplay 环段）
+// T3：关键环形状钉（屏 4 十一帧环〔11 对闭链＝11 帧，R184 对账勘正〕＋屏 2 五链＋屏 12 SaveReplay 环段）
 // ─────────────────────────
 
 #[test]
 fn t3_key_ring_shapes_pinned() {
-    // 屏 4 SinglePlayerMenu：11 对＝十二帧大环（编辑框→按钮链→回环到编辑框）。
+    // 屏 4 SinglePlayerMenu：11 对＝十一帧声明全环（编辑框→按钮链→回环到编辑框；11 对闭链＝11 帧，R184 对账勘正）。
     let Some(doc) = parse_fdf("War3xLocal.mpq", "UI\\FrameDef\\Glue\\SinglePlayerMenu.fdf") else {
         println!("SKIP_ENV missing War3xLocal.mpq");
         return;
@@ -468,7 +471,7 @@ fn t3_key_ring_shapes_pinned() {
             "SinglePlayerMenu/MainPanel/ProfileButtonBackdrop/ProfileButton".to_string(),
             "NewProfileEditBox".to_string()
         ),
-        "屏 4 环回边 ProfileButton→NewProfileEditBox（出发帧＝按钮＝产品不可承载域，登记）"
+        "屏 4 环回边 ProfileButton→NewProfileEditBox（声明边＝R184 环回边承载面；focus5_tests T13 全环走查钉）"
     );
     // 屏 2 MainMenu：5 对全按钮链。
     let Some(doc) = parse_fdf("War3xLocal.mpq", "UI\\FrameDef\\Glue\\MainMenu.fdf") else {
@@ -629,7 +632,7 @@ fn t5_screen8_tab_hands_over_from_player_name_editbox() {
         );
     }
     // Tab 臂＝FDF 环移交（E-0061 FUN_6f09cca0 旧焦点失焦面；目标 LoadButton＝
-    // 按钮＝产品零焦点写域）。
+    // 按钮焦点槽接受＝域A|=2 承载，R184）。
     menu.feed_face(KeyFace::Tab, &InputReadings::default());
     {
         let lj = menu.lan_join.as_ref().unwrap();
@@ -639,6 +642,11 @@ fn t5_screen8_tab_hands_over_from_player_name_editbox() {
         );
         assert_eq!(lj.player_name.text, "ab", "移交＝文本保持");
     }
+    assert_eq!(
+        menu.focus_frame.as_ref().map(|(s, n)| (*s, n.as_str())),
+        Some((8, "LoadButton")),
+        "移交＝槽43 接受 LoadButton（按钮焦点槽）"
+    );
     assert_eq!(menu.rt.mgr.current, Some(8), "移交＝屏不切");
     // 失焦后键入封闭（焦点门）。
     assert!(
@@ -648,7 +656,8 @@ fn t5_screen8_tab_hands_over_from_player_name_editbox() {
 }
 
 // ─────────────────────────
-// T6：屏 11 Tab 移交＋二次 Tab 零焦点写（环回边＝按钮态不可承载域）
+// T6：屏 11 Tab 移交＋二次 Tab 按钮→按钮声明环步进（R184；全环三步走查＝
+// focus5_tests T13）
 // ─────────────────────────
 
 #[test]
@@ -660,19 +669,20 @@ fn t6_screen11_tab_handover_then_second_tab_zero_focus_write() {
         menu.lan_chatroom.as_ref().unwrap().chat_input.focused,
         "屏 11 入屏初始焦点就位（R178 Default 帧 ChatEditBox 承载）"
     );
-    // 首次 Tab：ChatEditBox→"StartGameButton"（按钮）＝失焦。
+    // 首次 Tab：ChatEditBox→"StartGameButton"（按钮焦点槽接受＝域A|=2 承载，
+    // R184 环步进）＝编辑框失焦。
     menu.feed_face(KeyFace::Tab, &InputReadings::default());
     assert!(
         !menu.lan_chatroom.as_ref().unwrap().chat_input.focused,
         "Tab 移交→ChatEditBox 失焦"
     );
     assert_eq!(menu.rt.mgr.current, Some(11), "移交＝屏不切");
-    // 二次 Tab：编辑框未聚焦＝FDF 环臂不承接（环上按钮态步进＝产品无按钮焦点
-    // 面＝不可承载域，登记）→落 E-0094 域既有转录面（编辑框焦点面零变化）。
+    // 二次 Tab：按钮槽 StartGameButton→CancelButton（按钮→按钮声明环步进，
+    // R184）＝编辑框焦点面零变化（非回边）。
     menu.feed_face(KeyFace::Tab, &InputReadings::default());
     assert!(
         !menu.lan_chatroom.as_ref().unwrap().chat_input.focused,
-        "二次 Tab＝零焦点写（环回边 CancelButton→ChatEditBox 出发帧＝按钮＝不可承载）"
+        "二次 Tab＝按钮槽步进 CancelButton（编辑框保持失焦；声明边＝StartGameButton→CancelButton）"
     );
     // 失焦后键入封闭。
     assert!(
@@ -682,12 +692,13 @@ fn t6_screen11_tab_handover_then_second_tab_zero_focus_write() {
 }
 
 // ─────────────────────────
-// T7：屏 4 Tab 移交＋Shift+Tab 不承接（FDF 域反向＝无在档证据不造）
+// T7：屏 4 Tab 移交＋Shift+Tab ≡ Tab（事实㊴ 销案对合＝门移除 Shift 位；
+// R184 升级＝原「Shift+Tab 不承接」承载勘正换面）
 // ─────────────────────────
 
 #[cfg(feature = "fontraster")]
 #[test]
-fn t7_screen4_tab_handover_and_shift_tab_not_routed() {
+fn t7_screen4_tab_handover_and_shift_tab_same_arm() {
     let Some(mut menu) = setup_screen(4) else {
         return;
     };
@@ -711,8 +722,8 @@ fn t7_screen4_tab_handover_and_shift_tab_not_routed() {
         menu.sp_profile.as_ref().unwrap().edit.focused,
         "编辑框命中＝槽14 覆写接受支获焦"
     );
-    // Shift+Tab：修饰键按下＝FDF 环臂不承接（Shift 反向遍历＝FDF 域无在档证据
-    // ＝不造，E-0102 口径）⇒焦点保持。
+    // Shift+Tab：FDF 域 Tab 臂无 Shift 判定（增补十事实㊴ 销案＝主臂带零修饰
+    // 键探针＋键码 0x203 无修饰位）⇒同臂同移交（按钮焦点槽接受）。
     menu.feed_face(
         KeyFace::Tab,
         &InputReadings {
@@ -721,14 +732,21 @@ fn t7_screen4_tab_handover_and_shift_tab_not_routed() {
         },
     );
     assert!(
-        menu.sp_profile.as_ref().unwrap().edit.focused,
-        "Shift+Tab＝不承接⇒焦点保持（反向遍历不造）"
-    );
-    // 正向 Tab：NewProfileEditBox→"AddProfileButton"（按钮）＝失焦。
-    menu.feed_face(KeyFace::Tab, &InputReadings::default());
-    assert!(
         !menu.sp_profile.as_ref().unwrap().edit.focused,
-        "Tab 移交→NewProfileEditBox 失焦（屏 4 表行）"
+        "Shift+Tab＝同臂移交→NewProfileEditBox 失焦（事实㊴ Shift+Tab≡Tab）"
+    );
+    assert_eq!(
+        menu.focus_frame.as_ref().map(|(s, n)| (*s, n.as_str())),
+        Some((4, "AddProfileButton")),
+        "Shift+Tab＝槽43 接受 AddProfileButton（按钮焦点槽）"
+    );
+    // 正向 Tab 续走：AddProfileButton→"DeleteProfileButton"（按钮→按钮声明环
+    // 步进，R184）。
+    menu.feed_face(KeyFace::Tab, &InputReadings::default());
+    assert_eq!(
+        menu.focus_frame.as_ref().map(|(s, n)| (*s, n.as_str())),
+        Some((4, "DeleteProfileButton")),
+        "Tab 续走＝AddProfileButton→DeleteProfileButton（声明环边）"
     );
     assert_eq!(menu.rt.mgr.current, Some(4), "移交＝屏不切");
 }
@@ -763,6 +781,10 @@ fn t8_screen3_gameport_editbox_tab_keeps_focus() {
     menu.feed_face(KeyFace::Tab, &InputReadings::default());
     assert!(
         menu.options_widgets.as_ref().unwrap().focused_editbox.is_some(),
-        "屏 3 聚焦编辑框＋Tab＝焦点保持（OptionsMenu 环全按钮＝GamePortEditBox 无 Next 声明＝表无行＝不承接）"
+        "屏 3 聚焦编辑框＋Tab＝焦点保持（OptionsMenu 环全按钮＝GamePortEditBox 无声明出边＝环外帧查不得臂自拒＝零焦点写，事实㉞ 对合；R184 自拒不落 E-0094 步进）"
+    );
+    assert!(
+        menu.focus_frame.is_none(),
+        "屏 3 Tab＝环外帧自拒＝按钮焦点槽零写"
     );
 }

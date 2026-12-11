@@ -832,6 +832,7 @@ pub(super) fn assemble_with_display_modes(
         logo: None,
         hover_frame: None,
         pressed_frame: None,
+        focus_frame: None,
         exit_requested: false,
         bn_buttons_disabled: menu_bn_gate,
         prefs_store,
