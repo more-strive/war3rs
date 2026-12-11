@@ -18,6 +18,9 @@
 //!      清/置位字终值、差集从动、bit9 双态 `FUN_6f339290` ecx=0/1）、`t8`（bc20/b670/b890）。
 //!    - 播放侧门序：`docs/evidence/e0129.md` 事实③（bit3 门→bit8 直配）、
 //!      事实④（bit9 门 ∧ `0x6fb6949c`）、事实⑦（通道类位门）。
+//!    - 世界启动静音带两体（增补⑯①甲：`FUN_6f1c7fe0` 入口保存体 `FUN_6f1bb270`／
+//!      出口恢复体 `FUN_6f1bd9e0`）：`evidence/parsers/e0279d_static.py`
+//!      `s1_silence_band`（`1a:*`）；行为面见 [`silence_band`]。
 //! ③ 机械转录：`FUN_6f3399d0` 清位 `word &= ~mask`、`FUN_6f339a60` 置位 `word |= mask`，
 //!    两体均先算差集 `old ^ new`，零差集早退；非零才写回并触发联动体（清臂三连
 //!    `FUN_6f329770`/`FUN_6f3262c0`/`FUN_6f144700`，置臂 `edx=1`＋`FUN_6f329770`）。
@@ -27,6 +30,9 @@
 //!    执行台位集区间断言；bit3 清时是否掐断正在播的样本、bit9 置是否就地重播当前曲
 //!    均无证据（产品只做门与锁存，见 `AudioDirector::apply_category_pref` 文档）；
 //!    真实设备输出归 TR-HARNESS。
+
+/// 世界启动静音带（增补⑯①甲：入口保存体／出口恢复体的位字级行为面）。
+pub mod silence_band;
 
 /// 文件镜像初值＝全类别开（`e0279c_static_a` `c:file-init-all-on`：`.data` 偏移
 /// `0x104A4` 有文件后备；勘正旧「初值 0x7f」读法＝
@@ -38,7 +44,8 @@ pub const POSITIONAL: u32 = 0x1;
 /// bit1 `environmental`（偏好 0x19）。
 pub const ENVIRONMENTAL: u32 = 0x2;
 /// bit3 `sfx`——**音效总门（置=开、清=禁）**；世界启动编排在入口清位＝世界全程
-/// 静音、出口回写还原（E-0279 增补⑯①），播放核头部门同此位（E-0129 事实⑤）。
+/// 静音、出口回写还原（E-0279 增补⑯①；行为面见 [`silence_band`]），播放核头部门
+/// 同此位（E-0129 事实⑤）。
 pub const SFX: u32 = 0x8;
 /// bit4 `movement`（偏好 0x1f）。
 pub const MOVEMENT: u32 = 0x10;
@@ -241,7 +248,9 @@ mod tests {
     #[test]
     fn initial_word_is_all_open_and_pref_bits_subset() {
         assert_eq!(WORD_INITIAL, 0xFFFF_FFFF);
-        assert_eq!(PREF_MASK_UNION, 0x62b);
+        // 七键并集＝1|2|8|0x10|0x20|0x200|0x400（增补⑮常量掩码集，movement=0x10 在内）。
+        // 旧钉 0x62b 漏 0x10 自 24bd6035 起即红，AUDIO-W5R 对账核转窗 2026-12-11 勘正。
+        assert_eq!(PREF_MASK_UNION, 0x63b);
         // 三位恒开位不在七键并集内。
         assert_eq!(
             PREF_MASK_UNION & (RESERVED_6 | RESERVED_7 | CLICK_DIRECT),
