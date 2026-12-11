@@ -18,7 +18,7 @@
 
 多窗口并行开发共享同一工作树：每窗只提交自己完成且已验证的改动，禁止跨窗口提交；提交走 `python -I scripts/window_stage.py commit`（临时 index），提交后以 `git show --stat` 核对清单，纪律见 [docs/COLLABORATION.md](docs/COLLABORATION.md)。
 
-日常入口为测试、编译、成品打包；另有主菜单里程碑预览打包。Windows 用 PowerShell、macOS/Linux 用 shell（两者命令行为对应）：
+日常入口为测试、编译、成品打包；另有里程碑预览打包（2026-12-11 起产物＝跨相位客户端 `game_client`）。Windows 用 PowerShell、macOS/Linux 用 shell（两者命令行为对应）：
 
 ```powershell
 ./war3rs.ps1 test
@@ -40,6 +40,6 @@
 
 现有程序入口为 `game_client`（菜单与地图/世界装配）、`war3_game`（无头帧驱动）及 `menu_preview`（主菜单预览，需 `render` + `fontraster`）。这些入口仍处开发与验证阶段。
 
-`package` 在 P4 成品验收前明确拒绝出包；`package-milestone` 仅生成 `dist/menu-preview/` 下的菜单流程预览程序（`menu_preview.exe`，特性 `render fontraster win32`）与自述清单，范围为“主菜单预览·非成品”，首次生成后需再次运行核对产物哈希。预览程序缺省不限运行预算（窗口交互直到关闭），鼠标可直接操作主菜单/设置等已接线页面。
+`package` 在 P4 成品验收前明确拒绝出包；`package-milestone` 仅生成 `dist/game-client/` 下的跨相位客户端（`game_client.exe`，特性 `render fontraster win32`，菜单相位→装载→世界入口）与自述清单，范围为“跨相位客户端·非成品”（2026-12-11 由主菜单预览 `menu_preview` 改挂；`menu_preview.exe` 仍可直接 `cargo build` 取用），首次生成后需再次运行核对产物哈希。客户端缺省窗口模式运行（鼠标操作已接线页面），`--headless --frames <n>` 可无头短跑冒烟。
 
 成品与预览包均不分发原版二进制或资产；运行依赖符合基准身份的原版安装资源。开发语料位于本机 `testdata/`，不入库、不随包分发，身份与资源覆盖规则见 [证据索引](docs/EVIDENCE.md)和 [立项资产策略](docs/PROJECT.md)。

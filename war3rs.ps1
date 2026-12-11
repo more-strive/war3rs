@@ -44,11 +44,14 @@ try {
             throw '尚无经 REA 与资源解析重新验收的独立游戏入口，不能生成游戏成品包。见 docs/PROJECT.md P4。'
         }
         'package-milestone' {
-            # 主菜单预览包（PROJECT「里程碑打包」条款 2026-11-12 定案；实现
-            # docs/P4_PACK_RESEARCH.md §7 设计）：产物=重建程序+自述清单，
-            # 范围=主菜单预览·非成品。成败一律由 $LASTEXITCODE 判定（E-0028 纪律，
+            # 里程碑预览包＝跨相位客户端 game_client（2026-12-11 用户令：由主菜单
+            # 预览 menu_preview 改挂，出包配方先例 .zcode/plans/pack-gameclient-20261211.md；
+            # PROJECT「里程碑打包」条款 2026-11-12 定案；实现 docs/P4_PACK_RESEARCH.md
+            # §7 设计）：产物=重建程序+自述清单，范围=跨相位客户端·非成品。
+            # 使用说明.txt 属逐包手写叙事，本命令不触碰。
+            # 成败一律由 $LASTEXITCODE 判定（E-0028 纪律，
             # 不吞错、不改退出码、不跳过任何失败）。
-            Invoke-Cargo @('build', '--release', '-p', 'war3', '--features', 'render fontraster win32', '--bin', 'menu_preview')
+            Invoke-Cargo @('build', '--release', '-p', 'war3', '--features', 'render fontraster win32', '--bin', 'game_client')
             if ($LASTEXITCODE -ne 0) { Write-Error "package-milestone: cargo build failed (exit=$LASTEXITCODE)"; exit $LASTEXITCODE }
             # 产物路径随 cargo 实际 target 目录解析（2026-11-25 修）：`.cargo/config.toml`
             # 钉 target-dir 之后，写死 target\release 会拷到旧产物并报假 REPRO match
@@ -65,7 +68,7 @@ try {
             if ($metaExit -ne 0 -or -not "$meta") { Write-Error "package-milestone: cargo metadata failed (exit=$metaExit)"; exit 125 }
             $targetDir = ($meta -join '') | ConvertFrom-Json | Select-Object -ExpandProperty target_directory
             if (-not "$targetDir") { Write-Error 'package-milestone: target_directory unresolved'; exit 125 }
-            $exe = Join-Path $targetDir 'release\menu_preview.exe'
+            $exe = Join-Path $targetDir 'release\game_client.exe'
             if (-not (Test-Path -LiteralPath $exe)) { Write-Error "package-milestone: artifact missing: $exe"; exit 1 }
             $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
             if (-not $hash) { Write-Error 'package-milestone: hash computation failed'; exit 1 }
@@ -92,9 +95,9 @@ try {
             # sha256 只在 source-commit 与当前提交相同时才是本提交的基准；异
             # 提交=当前提交自己的首跑基准。候选校验通过前不触碰已发布产物
             # （先校验、后发布；失配时上一跑产物+清单字节保持可核对）。
-            $dist = Join-Path $PSScriptRoot 'dist\menu-preview'
+            $dist = Join-Path $PSScriptRoot 'dist\game-client'
             $manifest = Join-Path $dist 'manifest.txt'
-            $publishedExe = Join-Path $dist 'menu_preview.exe'
+            $publishedExe = Join-Path $dist 'game_client.exe'
             $prevHash = $null
             $prevCommit = $null
             if (Test-Path -LiteralPath $manifest -PathType Leaf) {
@@ -113,9 +116,9 @@ try {
             # 回读校验。任一步失败都回滚到旧产物并响红，绝不留下「新候选+旧清单」
             # 的伪成功产物。
             $token = [guid]::NewGuid().ToString('N')
-            $stageExe = Join-Path $dist ("menu_preview.exe.stage." + $token)
+            $stageExe = Join-Path $dist ("game_client.exe.stage." + $token)
             $stageManifest = Join-Path $dist ("manifest.txt.stage." + $token)
-            $bakExe = Join-Path $dist ("menu_preview.exe.bak." + $token)
+            $bakExe = Join-Path $dist ("game_client.exe.bak." + $token)
             $bakManifest = Join-Path $dist ("manifest.txt.bak." + $token)
             function Remove-PackFile([string]$Path) {
                 # 只删普通文件：目录不是本事务的产物，交给其创建方处理。
@@ -139,9 +142,9 @@ try {
                 $stageHash = (Get-FileHash -LiteralPath $stageExe -Algorithm SHA256).Hash.ToLowerInvariant()
                 if ($stageHash -ne $hash) { throw "staged candidate hash mismatch: $stageHash != $hash" }
                 $lines = @(
-                    'name=war3rs-menu-preview'
-                    'scope=主菜单预览·非成品（P4 成品走 package 入口）'
-                    'artifact=menu_preview.exe'
+                    'name=war3rs-game-client'
+                    'scope=跨相位客户端（菜单相位→装载→世界入口）·非成品（P4 成品走 package 入口）'
+                    'artifact=game_client.exe'
                     "sha256=$hash"
                     'build-profile=release'
                     'features=render, fontraster, win32'

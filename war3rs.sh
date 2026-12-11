@@ -3,8 +3,10 @@
 #   test              → cargo test --workspace
 #   build             → cargo build --workspace --release
 #   package           → 拒绝出包（与 ps1 同理由：无经重新验收的独立游戏入口，见 docs/PROJECT.md P4）
-#   package-milestone → 主菜单预览包（PROJECT「里程碑打包」条款 2026-11-12 定案；
-#                       实现 docs/P4_PACK_RESEARCH.md §7 设计，与 ps1 行为一一对应：
+#   package-milestone → 里程碑预览包＝跨相位客户端 game_client（2026-12-11 用户令
+#                       由主菜单预览 menu_preview 改挂；PROJECT「里程碑打包」条款
+#                       2026-11-12 定案；实现 docs/P4_PACK_RESEARCH.md §7 设计，
+#                       与 ps1 行为一一对应：
 #                       release 构建→产物 SHA-256→黑名单断言→自述清单→双跑可复现对比）
 # 脚本职责仅限：切到仓库根、检查 cargo 在 PATH、原样转发 cargo 退出码。
 
@@ -24,7 +26,7 @@ case "${1:-}" in
         exit 1
         ;;
     package-milestone)
-        cargo build --release -p war3 --features "render fontraster win32" --bin menu_preview
+        cargo build --release -p war3 --features "render fontraster win32" --bin game_client
         rc=$?
         if [ "$rc" -ne 0 ]; then
             echo "package-milestone: cargo build failed (exit=$rc)" >&2
@@ -42,11 +44,11 @@ case "${1:-}" in
             exit 125
         fi
         exe=''
-        for cand in "$td/release/menu_preview.exe" "$td/release/menu_preview"; do
+        for cand in "$td/release/game_client.exe" "$td/release/game_client"; do
             if [ -f "$cand" ]; then exe="$cand"; break; fi
         done
         if [ -z "$exe" ]; then
-            echo "package-milestone: artifact missing ($td/release/menu_preview[.exe])" >&2
+            echo "package-milestone: artifact missing ($td/release/game_client[.exe])" >&2
             exit 1
         fi
         if command -v sha256sum >/dev/null 2>&1; then
@@ -88,9 +90,9 @@ case "${1:-}" in
         # 自述清单（§7③）+可复现双跑对比（§7④）：双跑口径=同源码提交、同构建
         # 条件连续两跑（P4_PACK_RESEARCH §7④/消费注记1）；异提交=当前提交自己的
         # 首跑基准。候选校验通过前不触碰已发布产物，失配时旧产物+清单字节保持可核对。
-        manifest_dir=dist/menu-preview
+        manifest_dir=dist/game-client
         manifest_file="$manifest_dir/manifest.txt"
-        published_exe="$manifest_dir/menu_preview.exe"
+        published_exe="$manifest_dir/game_client.exe"
         prev=''
         prev_commit=''
         if [ -f "$manifest_file" ]; then
@@ -107,9 +109,9 @@ case "${1:-}" in
         # 发布事务：先落暂存候选并核对暂存哈希，再备份旧产物，最后两步移动并回读
         # 校验。任一步失败都回滚到旧产物并响红，绝不留下「新候选+旧清单」伪成功产物。
         token="$$-$(date +%s 2>/dev/null || echo 0)"
-        stage_exe="$manifest_dir/menu_preview.exe.stage.$token"
+        stage_exe="$manifest_dir/game_client.exe.stage.$token"
         stage_manifest="$manifest_dir/manifest.txt.stage.$token"
-        bak_exe="$manifest_dir/menu_preview.exe.bak.$token"
+        bak_exe="$manifest_dir/game_client.exe.bak.$token"
         bak_manifest="$manifest_dir/manifest.txt.bak.$token"
         cleanup_pack() {
             rm -f "$stage_exe" "$stage_manifest" "$bak_exe" "$bak_manifest"
@@ -128,7 +130,7 @@ case "${1:-}" in
         cp "$exe" "$stage_exe" || fail_pack "staging artifact copy failed"
         stage_hash=$(hash_file "$stage_exe")
         [ "$stage_hash" = "$hash" ] || fail_pack "staged candidate hash mismatch: $stage_hash != $hash"
-        printf 'name=war3rs-menu-preview\nscope=主菜单预览·非成品（P4 成品走 package 入口）\nartifact=menu_preview.exe\nsha256=%s\nbuild-profile=release\nfeatures=render, fontraster\nsource-commit=%s\n' \
+        printf 'name=war3rs-game-client\nscope=跨相位客户端（菜单相位→装载→世界入口）·非成品（P4 成品走 package 入口）\nartifact=game_client.exe\nsha256=%s\nbuild-profile=release\nfeatures=render, fontraster, win32\nsource-commit=%s\n' \
             "$hash" "$commit" > "$stage_manifest" || fail_pack "staging manifest write failed"
         if [ -f "$published_exe" ]; then cp "$published_exe" "$bak_exe" || fail_pack "artifact backup failed"; fi
         if [ -f "$manifest_file" ]; then cp "$manifest_file" "$bak_manifest" || fail_pack "manifest backup failed"; fi
