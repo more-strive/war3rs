@@ -1,0 +1,56 @@
+== MENU-EV30 E-0341 增补 EV10 残面探针（零桥 capstone＋PE 直读＋raw join）==
+
+[PASS] S0.subject  Game.dll sha256=e04d1716603c075e…
+
+== §1 E8+E9 双码普查（raw 形＝ev9 先例）==
+[PASS] S1.6f850b20  kind 0x12 wrapper（REA 空） raw=0 sites=[] kind=[]
+[PASS] S1.6f850550  kind 0x14 wrapper（REA 空） raw=0 sites=[] kind=[]
+[PASS] S1.6f850a90  kind 0x21 wrapper（REA 空） raw=0 sites=[] kind=[]
+[PASS] S1.6f850a70  kind 0x27 wrapper（REA={6f85a560}） raw=1 sites=['0x6f85a71e'] kind=['e8']
+[PASS] S1.6f85a1b0  cb1 宿主（REA 空＝fn 指针注册） raw=0 sites=[] kind=[]
+[PASS] S1.6f8640b0  wire ACK 0x27 发送体（REA 空） raw=0 sites=[] kind=[]
+
+== §2 imm32 普查（fn 指针注册面；.text 验证形＋全文件原样形）==
+[PASS] S2.6f8640b0  wire ACK 0x27 发送体 .text=0 全文件额外=1；off=0xa66d1c
+[PASS] S2.6f85a1b0  cb1 宿主 .text imm32 站=3 [('0x6f85a794', 'push'), ('0x6f85ce4d', 'push'), ('0x6f8754aa', 'mov')]；全文件额外=0
+[PASS] S2.6f863640  cb2 宿主 .text imm32 站=3 [('0x6f85a5fc', 'mov'), ('0x6f85b4f9', 'push'), ('0x6f85d079', 'push')]；全文件额外=0
+[PASS] S2.6f864be0  第三通道宿主 .text imm32 站=1 [('0x6f85c438', 'mov')]；全文件额外=0
+[PASS] S2.6f86f220  NetRouter 宿主 .text imm32 站=3 [('0x6f870a20', 'push'), ('0x6f875186', 'mov'), ('0x6f8754b3', 'mov')]；全文件额外=0
+
+== §3 FUN_6f85e700 esi 传值源（f 项）==
+[PASS] S3.station-in-body  站 0x6f85e9a6 ∈ FUN_6f85e700 线性体（218 条，窗末 0x6f85ea23）
+[PASS] S3.station-shape  站形=call 0x6f850280；站前最近 push=push esi @0x6f85e9a5
+[PASS] S3.esi-def  esi 最近定义=mov esi, eax @0x6f85e98e
+
+== §4 cb1 parser 槽形逐槽对位（c 项）==
+[PASS] S4.frame-slots  帧槽形=push ebp; mov ebp, esp; push -1; push 0x6f93d958; mov eax, dword ptr fs:[0]; push eax; sub esp, 0x18; push ebx; mov eax, dword ptr [0x6fb6a774]; xor eax, ebp; push eax; lea eax, [ebp - 0xc]; mov dword ptr fs:[0], eax; mo
+[PASS] S4.compare-slots  compare 形=mov eax, dword ptr [ebp - 0x10]; xor ebx, ebx; cmp eax, dword ptr [ebp - 0x14]; mov dword ptr [ebp - 4], 0xffffffff; set
+[PASS] S4.36a0-callers  6f8536a0 E8 站=2 ['0x6f85ec0b', '0x6f86046e']
+[PASS] S4.site-ec0b-args  站 0x6f85ec0b 站前窗=mov edx, dword ptr [ebp + 0x10]; lea eax, [ebp - 0x20]; push eax; call 0x6f8536a0; test eax, eax; je 0x6f85ebee
+
+== §5 0x6f850df0 站窗字节复核（g 项）==
+[PASS] S5.push-order  站窗=movzx eax, word ptr [ebp - 0x41c]; push dword ptr [ebp - 0x438]; movzx esi, word ptr [ebp - 0x41c]; push dword ptr [ebp - 0x444]; lea edx, [ecx*8]; sub edx, ecx; mov ecx, dword ptr [ebp - 0x448]; add edx, eax; xor eax, eax; shr edx, 3; cmp bl, 0xc; push esi; s
+[PASS] S5.esi-slot  movzx esi 源=esi, word ptr [ebp - 0x41c]
+[PASS] S5.u16-reads  帧流双 u16 读站=lea edx, [ebp - 0x41c]; mov dword ptr [ebp - 4], 0; lea ecx, [ebp - 0x434]; call 0x6f866590; mov eax, dword ptr [ebp - 0…
+[PASS] S5.crc-gate  crc32 门窗=mov dword ptr [ebp - 0x438], esi; add eax, dword ptr [ebp - 0x450]; mov edx, esi; mov ecx, eax; mov dword ptr [ebp - 0x444], eax; call 0x6f841200; cmp word ptr [ebp - 0x418], ax
+[PASS] S5.gettick-store  GetTickCount 经 FUN_6f154d30 @0x6f862a4b→[-0x418]（伪码 local_41c＝字节 [-0x418] 槽名漂移）=mov dword ptr [ebp - 0x43c], 2; call 0x6f154d30; mov dword ptr [ebp - 0x418], eax; jmp 0x6f862a60
+
+== §6 FUN_6f85a560 kind 0x27 站窗（b 项）==
+[PASS] S6.k27-window  站 @0x6f85a71e 窗=adc al, ch; inc esi; xchg esi, eax; add byte ptr [eax], al; mov ecx, edi; call 0x6f863940; mov edx, dword ptr [ebp - 0x44]; mov ecx, edi; call 0x6f85bf40; mov ecx, dword ptr [ebp - 0x4c]; call 0x6f850a70
+
+== §7 raw join（ev30-a/ev29-a 伪码机械串检）==
+[PASS] S7.63640-cb2disp  6f863640 挂泵回调=FUN_6f860ff0（cb2 分派器）
+[PASS] S7.4be0-3rd-disp  6f864be0 挂泵回调=FUN_6f8616d0；case2=FUN_6f861720 退场清理
+[PASS] S7.f220-router  6f86f220=NetRouter.cpp 宿主；挂泵回调=FUN_6f871f70；case2=FUN_6f8742b0
+[PASS] S7.a1b0-cb1disp  6f85a1b0（raw 内点键 0x6f85a21e）case1 挂泵回调=FUN_6f85e440（EV9 E9-⑤ join 维持）
+[PASS] S7.bc80-dlarm  6f85bc80=下载记录开档臂（查重→0x2b 事件→开档/分配→0x2d(子码1)→[+0x240]=1）
+[PASS] S7.dc30-lookup  6f85dc30=[ECX+0x34] 链查找（命中写存在旗/未命中写 -1）
+[PASS] S7.e2e0-clearbit  6f85e2e0=全局会话链查 [ECX+0x40] 命中清 [ECX+0x5c] bit0
+[PASS] S7.ack-frame  6f8640b0=ACK 帧构造（0xf7/0x27 u8 写＋u32 size＋会话链 state>6 门）
+
+== §8 ev30-b callers 普查对合 ==
+[PASS] S8.k27-census  kind 0x27 callers=['0x6f85a560']
+[PASS] S8.k2a-census  kind 0x2a callers=['0x6f85b740', '0x6f8628a0']（6f8628a0 与伪码 FUN_6f850a10 站 join）
+[PASS] S8.zero-callers  REA 零 caller wrapper=['0x6f850b20', '0x6f850550', '0x6f850a90']（§1 双码普查对合）
+
+== 汇总：36/36 PASS ==
