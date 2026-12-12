@@ -50,6 +50,10 @@ pub(super) struct GeosetFaceCpu {
     /// 顶视正交验证面视图（原点=四段序矩阵的显式声明域——帧相机=结构化拒，
     /// 见 frame3d `TerrainLayer::Geoset` 文档）。
     view: GeosetRasterView,
+    /// 地面 z 采样器（CAM-RIDE 2026-12-12：九点核采样站 FUN_6f76fab0 的
+    /// 产品承接=角网格双线性插值显式声明域；世界链相机经 `set_camera_ground_z`
+    /// 供给——tick target z=Σw·h/Σw，e0323 增补节 ⑤）。
+    pub(super) ground_z: std::sync::Arc<war3::world_runtime::camera_fog::GroundZFn>,
 }
 
 /// Geoset CPU 面装配（w3e→角网格→构建体→纹理）。
@@ -128,6 +132,7 @@ pub(super) fn build_geoset_cpu(
     })
     .map_err(|e| format!("geoset build: {e}"))?;
     let rebuild_corners = grid.tile_byte.iter().filter(|b| **b >> 4 != 14).count();
+    let ground_z = ground_z_sampler(&grid);
     Ok(GeosetFaceCpu {
         rebuild_refs: refs.len(),
         rebuild_corners,
@@ -137,6 +142,52 @@ pub(super) fn build_geoset_cpu(
         },
         geoset,
         payloads,
+        ground_z,
+    })
+}
+
+/// 地面 z 双线性采样器（CAM-RIDE：九点核采样站 `FUN_6f76fab0` 的产品承接
+/// ——引擎实现=x87 采样器全局 `ECX=[0x6fa53908]`；本面=角网格双线性插值
+/// 显式声明域。网格均匀步=`corner_grid_from_w3e` 原点 128 对齐断言；域外=
+/// 边缘钳制〔引擎采样器域外行为不在档=沿留，钳制为声明形〕；退化网格
+/// （<2 角）=首角常值）。
+fn ground_z_sampler(
+    grid: &war3::render::terrain_geoset::CornerGrid,
+) -> std::sync::Arc<war3::world_runtime::camera_fog::GroundZFn> {
+    let cols = grid.cols as usize;
+    let rows = grid.rows as usize;
+    let x0 = grid.position[0][0];
+    let y0 = grid.position[0][1];
+    let step_x = if cols > 1 {
+        grid.position[1][0] - grid.position[0][0]
+    } else {
+        128.0
+    };
+    let step_y = if rows > 1 {
+        grid.position[cols][1] - grid.position[0][1]
+    } else {
+        128.0
+    };
+    let z: Vec<f32> = grid.position.iter().map(|p| p[2]).collect();
+    let z0 = z.first().copied().unwrap_or(0.0);
+    std::sync::Arc::new(move |px: f32, py: f32| -> f32 {
+        if cols < 2 || rows < 2 {
+            return z0;
+        }
+        let fx = ((px - x0) / step_x).clamp(0.0, (cols - 1) as f32);
+        let fy = ((py - y0) / step_y).clamp(0.0, (rows - 1) as f32);
+        let ix = (fx.floor() as usize).min(cols - 2);
+        let iy = (fy.floor() as usize).min(rows - 2);
+        let tx = fx - ix as f32;
+        let ty = fy - iy as f32;
+        let z00 = z[iy * cols + ix];
+        let z10 = z[iy * cols + ix + 1];
+        let z01 = z[(iy + 1) * cols + ix];
+        let z11 = z[(iy + 1) * cols + ix + 1];
+        z00 * (1.0 - tx) * (1.0 - ty)
+            + z10 * tx * (1.0 - ty)
+            + z01 * (1.0 - tx) * ty
+            + z11 * tx * ty
     })
 }
 

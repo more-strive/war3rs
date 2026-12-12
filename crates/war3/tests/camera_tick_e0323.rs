@@ -206,3 +206,53 @@ fn unseeded_gens_and_no_boundary_keep_baseline_untouched() {
     // mode=0 无 rotate：tick 面=target 域值面。
     assert_eq!(cam.tick_target_position(), cam.target_position());
 }
+
+#[test]
+fn ground_z_nine_point_flat_plane_lifts_target() {
+    // CAM-RIDE：九点核 out.z=Σw·h/Σw（e0323 增补节 ⑤）——均权九点平面
+    // z=1024 ⇒ target z=1024；眼 z 随 target 球坐标同步传播。
+    let mut cam = CameraState::new();
+    let plane: std::sync::Arc<war3::world_runtime::camera_fog::GroundZFn> =
+        std::sync::Arc::new(|_x: f32, _y: f32| 1024.0_f32);
+    cam.ground_z = Some(war3::world_runtime::camera_fog::GroundZSampler(plane));
+    let t = cam.tick_target_position();
+    assert_eq!(t, [0.0, 0.0, 1024.0]);
+    // eye z=tgt.z+zoff−dist·sin(aoa)（C1 公式形）——基面抬升同步传播。
+    let e = cam.render_eye_position();
+    let expect = 1024.0 - cam.fields[0] * cam.fields[2].sin();
+    assert!((e[2] - expect).abs() < 1e-3, "eye z {} != {}", e[2], expect);
+}
+
+#[test]
+fn ground_z_center_weight_only_samples_target_point() {
+    // 中心权重形：非中心权=0 ⇒ 只采 (x,y) 本点（九点序中心=下标 4）。
+    let mut cam = CameraState::new();
+    cam.ground_weights = [0.0; 9];
+    cam.ground_weights[4] = 1.0;
+    let slope: std::sync::Arc<war3::world_runtime::camera_fog::GroundZFn> =
+        std::sync::Arc::new(|x: f32, y: f32| 100.0 * x + 10.0 * y);
+    cam.ground_z = Some(war3::world_runtime::camera_fog::GroundZSampler(slope));
+    cam.target_pos = [64.0, 32.0, 0.0];
+    let t = cam.tick_target_position();
+    assert_eq!(t, [64.0, 32.0, 100.0 * 64.0 + 10.0 * 32.0]);
+}
+
+#[test]
+fn ground_z_zero_weight_band_keeps_state_z() {
+    // 全零权带=wsum 0 保护（不除零）：z 维持状态机值。
+    let mut cam = CameraState::new();
+    cam.ground_weights = [0.0; 9];
+    let plane: std::sync::Arc<war3::world_runtime::camera_fog::GroundZFn> =
+        std::sync::Arc::new(|_x: f32, _y: f32| 1024.0_f32);
+    cam.ground_z = Some(war3::world_runtime::camera_fog::GroundZSampler(plane));
+    cam.target_pos = [8.0, 9.0, 5.0];
+    assert_eq!(cam.tick_target_position(), [8.0, 9.0, 5.0]);
+}
+
+#[test]
+fn ground_z_sampler_absent_keeps_state_z() {
+    // 采样器缺席（headless 既有契约）：z 不变。
+    let mut cam = CameraState::new();
+    cam.target_pos = [1.0, 2.0, 3.0];
+    assert_eq!(cam.tick_target_position(), [1.0, 2.0, 3.0]);
+}

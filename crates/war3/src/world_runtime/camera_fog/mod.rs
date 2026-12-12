@@ -15,7 +15,7 @@ pub mod fog_map;
 pub mod fog_modifier;
 pub mod noise;
 
-pub use camera::CameraState;
+pub use camera::{CameraState, GroundZFn, GroundZSampler, GROUND_SAMPLE_OFFSETS};
 pub use camera_record::{camera_record_eye, camera_record_up};
 pub use camera_setup::CameraSetup;
 pub use fog_map::{FogOfWarGrid, TerrainFogState};

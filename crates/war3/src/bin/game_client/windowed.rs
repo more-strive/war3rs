@@ -430,6 +430,13 @@ impl ClientApp {
             None => 0.0,
         };
         self.last_step_ts = Some(ts_ms);
+        // 相机地面 z 采样器接线（CAM-RIDE 2026-12-12：九点核 FUN_6f341a70
+        // 尾段 out.z=Σw·h/Σw 消费——e0323 增补节 ⑤；地形面在场=每次幂等
+        // 赋值同 Arc。车道缺席=set_camera_ground_z false 如实）。
+        if let Some(f) = self.geoset_face.as_ref() {
+            let g = f.ground_z.clone();
+            self.driver.chain_mut().set_camera_ground_z(g);
+        }
         self.driver.chain_mut().camera_step_dt(step_dt);
         let cam_frame = self
             .driver
@@ -490,35 +497,15 @@ impl ClientApp {
         // 检拒失配故重建先行；None=装配失败降级支。世界模型面=实体驱动
         // 多实例〔E-0249 面① 消费〕，绘制清单逐帧刷新）。
         let view_format = view.texture().format();
-        // 覆盖层 GPU（E-0298 消费刀②——纯色路径显示叠层；Geoset 主路径在
-        // 其上叠加=E-0268 四段序 ①→③）。
-        // CAM-STAY 2026-12-12 呈现门控：全桶 PureColor=诊断验证面计划
-        // （引擎类实参=未决② 沿留；「纯色路径显示」自证）——纯色路径显示
-        // 不入对局呈现（opaque 叠画把地形全盖黑＝R269 根因定谳）；TileSlot
-        // 真纹理档在场时随其接入。
-        if let Some(o) = self.overlay_face.as_ref() {
-            let diagnostic_plan = o.plan.is_pure_color_diagnostic();
-            let rebuild = !diagnostic_plan
-                && !self
-                    .overlay_gpu
-                    .as_ref()
-                    .is_some_and(|(f, _)| *f == view_format);
-            if rebuild {
-                self.overlay_gpu = Some((
-                    view_format,
-                    TerrainOverlayGpu::new(
-                        &gfx.device,
-                        &gfx.queue,
-                        &o.mesh,
-                        view_format,
-                        &o.plan,
-                        &[],
-                        0x4e,
-                    )
-                    .expect("覆盖层管线构建（mesh/plan 已过装配校验）"),
-                ));
-            }
-        }
+        // 覆盖层呈现门控（R269 根因消费；CAM-CONSOLE-GATE R270 门控勘正＝
+        // CAM-RIDE 2026-12-12）：原判「全桶 PureColor 才不构建」对混合计划
+        // 失效——DotA wpm 四桶含 TileSlot 而纹理载荷=&[] 装载态 ⇒ 判据假 ⇒
+        // 诊断纯色黑覆仍入 pass1 叠掉地形（drive7 DEBUG-PASS1 overlay=true
+        // ＋矩阵无响应条纹帧实证）。真呈现档=TileSlot 纹理载荷供给（E-0298
+        // 未决② 沿留）；本装载域=诊断路径不入对局呈现 ⇒ overlay_gpu 恒不
+        // 构建（overlay_face 诊断面保留）。Geoset 主路径单层承载（E-0268
+        // 四段序 ①；叠层随真纹理档接入）。
+        let _ = self.overlay_face.as_ref();
         if let Some(f) = self.geoset_face.as_ref() {
             let rebuild = !self
                 .geoset_gpu

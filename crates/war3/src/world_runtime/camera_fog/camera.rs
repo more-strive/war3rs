@@ -3,9 +3,11 @@
 //! CAM-TICK 2026-12-12 消费扩展（CAM-EV3 ①③④⑤＋CAM-EV ⑻–⑽）：噪声发生
 //! 器走值态实例化与逐帧推进、渲染读面（rotate 合成→边界钳制→噪声偏移，
 //! 基线每帧重导出非累积）、`SetCameraRotateMode` 按 CAM-EV3 ③ 定谳重构
-//! （rate/duration/角清零/双偏移捕获）。沿留：eye 侧旋转合成应用站、
-//! ⑿ RNG 词流、边界仿射两段与九点地形 z 采样（结构在档、系数/权重/格步
-//! =显式输入）、钳层差异（原版=提交站施加，本域=读面施加）。
+//! （rate/duration/角清零/双偏移捕获）。CAM-RIDE 2026-12-12：九点地形 z
+//! 采样接线（e0323 增补节 ⑤ out.z=Σw·h/Σw——采样器/权重/格步=显式输入域，
+//! 地形面经 chain setter 供给）。沿留：eye 侧旋转合成应用站、⑿ RNG 词流、
+//! 边界仿射两段、九点权重带运行期值、钳层差异（原版=提交站施加，本域=
+//! 读面施加）。
 
 use super::noise::NoiseGenerator;
 
@@ -131,6 +133,34 @@ pub struct CameraBoundary {
     pub y_max: f32,
 }
 
+/// 地面 z 采样器形（九点核采样站 `FUN_6f76fab0` 的产品承接签名：世界
+/// (x,y)→地面高度；采样点序/权重/格步=显式输入域）。
+pub type GroundZFn = dyn Fn(f32, f32) -> f32 + Send + Sync;
+
+/// 采样器载体（Debug/Clone 承载形——`Arc<dyn Fn>` 无 Debug；显示形=无状态
+/// 载体注记，不泄露采样器内部）。
+#[derive(Clone)]
+pub struct GroundZSampler(pub std::sync::Arc<GroundZFn>);
+impl std::fmt::Debug for GroundZSampler {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GroundZSampler(<fn>)")
+    }
+}
+
+/// 九点核 (dx,dy) 偏移序（e0323 增补节 ⑤ 钉：除 3=魔数 0xaaaaaaab+shr 1
+/// 的循环展开序）。
+pub const GROUND_SAMPLE_OFFSETS: [(f32, f32); 9] = [
+    (1.0, 1.0),
+    (0.0, 1.0),
+    (-1.0, 1.0),
+    (1.0, 0.0),
+    (0.0, 0.0),
+    (-1.0, 0.0),
+    (1.0, -1.0),
+    (0.0, -1.0),
+    (-1.0, -1.0),
+];
+
 /// 旋转模式参数（`SetCameraRotateMode`，mode = 2；CAM-EV3 ③ 定谳重构：
 /// JASS arg3=角速率 rad/s（+0x4ac 补间推进源）、arg4=duration 且 arg4>0
 /// 才建补间；调用时角载体清 0（`FUN_6f045720(0.0f)`）、捕获双偏移
@@ -184,6 +214,19 @@ pub struct CameraState {
     pub source_noise_gens: [NoiseGenerator; 2],
     /// 边界钳制域（CAM-EV3 ⑤；显式输入，`None`=不钳）。
     pub boundary: Option<CameraBoundary>,
+    /// 地面 z 采样器（CAM-RIDE 2026-12-12：FUN_6f341a70 九点核的采样器站
+    /// `FUN_6f76fab0`〔ECX=[0x6fa53908] 全局、x87 st0 返高〕结构在档——
+    /// e0323 增补节 ⑤；实现=产品地形角网格显式供给，引擎全局采样器当前值
+    /// =运行期事实沿留）。`None`=不采样（target z 维持状态机值——headless
+    /// 既有契约保持）。
+    pub ground_z: Option<GroundZSampler>,
+    /// 九点格步（采样点=clamp 后 xy+offset·格步；引擎 `[0x6fa5390c]` 全局
+    /// 运行期值，产品声明输入=128.0〔terrain cell 步——SCENE-TERRAIN 面
+    /// 同值〕）。
+    pub ground_step: f32,
+    /// 九点权重带（`[cam+0x570..+0x590]` 9×f32 stride4——e0323 ⑤ 钉结构；
+    /// 运行期值未证=沿留，产品声明输入=均权 1/9）。序=九点核 (dx,dy) 序。
+    pub ground_weights: [f32; 9],
     /// `+0x5bc` 平滑因子（钳 `[0.0, 10.0]`）。
     pub smoothing_factor: f32,
     /// 旋转模式参数。
@@ -225,6 +268,9 @@ impl CameraState {
             target_noise_gens: [NoiseGenerator::ZERO; 2],
             source_noise_gens: [NoiseGenerator::ZERO; 2],
             boundary: None,
+            ground_z: None,
+            ground_step: 128.0,
+            ground_weights: [1.0 / 9.0; 9],
             smoothing_factor: 0.0,
             rotate_mode: None,
             eye_slot7_override: None,
@@ -558,10 +604,14 @@ impl CameraState {
         }
     }
 
-    /// tick target（rotate mode 2 合成→边界钳制；噪声前的基线——CAM-EV
-    /// ⑾ 列主序合成 R5/R6＋CAM-EV3 ⑤ 四界钳制；钳层=读面施加，原版=提交
-    /// 站〔0x6f3421ee/FUN_6f37c520〕施加，层差异=沿留）。`eye_offset` 的
-    /// Tick eye 侧合成应用站未逐句＝沿留，本面不合成 eye 轨道。
+    /// tick target（rotate mode 2 合成→边界钳制→九点地面 z 采样；噪声前
+    /// 的基线——CAM-EV ⑾ 列主序合成 R5/R6＋CAM-EV3 ⑤ 四界钳制；钳层=读面
+    /// 施加，原版=提交站〔0x6f3421ee/FUN_6f37c520〕施加，层差异=沿留）。
+    /// CAM-RIDE 2026-12-12：尾段补九点核 out.z=Σw·h/Σw（e0323 增补节 ⑤
+    /// 体级定谳——Tick caller @0x6f3421ee 消费；提交臂写回位逐句未展开=
+    /// 沿留，本面按契约行「九点采样 z（权重带值=显式输入）」承接）。零权
+    /// 重全带=wsum 0 保护（不除零，z 维持原值）。`eye_offset` 的 Tick eye
+    /// 侧合成应用站未逐句＝沿留，本面不合成 eye 轨道。
     pub fn tick_target_position(&self) -> [f32; 3] {
         let mut t = self.target_position();
         if self.mode == 2 {
@@ -577,6 +627,20 @@ impl CameraState {
         if let Some(b) = self.boundary {
             t[0] = t[0].clamp(b.x_min, b.x_max);
             t[1] = t[1].clamp(b.y_min, b.y_max);
+        }
+        if let Some(g) = &self.ground_z {
+            let mut acc = 0.0_f32;
+            let mut wsum = 0.0_f32;
+            for (i, &(dx, dy)) in GROUND_SAMPLE_OFFSETS.iter().enumerate() {
+                let w = self.ground_weights[i];
+                if w != 0.0 {
+                    acc += w * (g.0)(t[0] + dx * self.ground_step, t[1] + dy * self.ground_step);
+                    wsum += w;
+                }
+            }
+            if wsum != 0.0 {
+                t[2] = acc / wsum;
+            }
         }
         t
     }

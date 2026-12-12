@@ -868,6 +868,24 @@ impl WorldEntryChain {
             .map(|lane| &lane.domain.core.camera_fog().camera)
     }
 
+    /// 对局相机地面 z 采样器接线（CAM-RIDE 刀 2026-12-12：九点核
+    /// `FUN_6f341a70` 尾段 out.z=Σw·h/Σw 的采样器站 FUN_6f76fab0 结构在档
+    /// ——e0323 增补节 ⑤；实现=产品地形面显式供给，引擎全局采样器当前值
+    /// =运行期事实沿留）。车道缺席=如实 false（headless 既有契约保持）。
+    pub fn set_camera_ground_z(
+        &mut self,
+        f: std::sync::Arc<crate::world_runtime::camera_fog::GroundZFn>,
+    ) -> bool {
+        match self.script.as_mut() {
+            Some(lane) => {
+                lane.domain.core.camera_fog_mut().camera.ground_z =
+                    Some(crate::world_runtime::camera_fog::camera::GroundZSampler(f));
+                true
+            }
+            None => false,
+        }
+    }
+
     /// 对局相机 tick（CAM-TWEEN 刀 2026-12-12 补间推进＋CAM-TICK 刀
     /// 2026-12-12 扩展＝CAM-EV3 ①③④ 接线）：`dt_sec` 显式供给——原版
     /// 推进体 `FUN_6f11f280` 的 delta 精确帧位=沿留㊀（本域=显式输入非
