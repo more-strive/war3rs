@@ -275,6 +275,8 @@ pub(super) struct ClientApp {
     last_emission: Option<String>,
     /// 上帧 CAMERA-GAME 行（变化才打印——域值投影面抑制口径，CAM-W）。
     last_camera_line: Option<String>,
+    /// 上帧入口时间戳（补间推进 dt 供给；None=首帧零推进，CAM-TWEEN）。
+    last_step_ts: Option<i32>,
 }
 
 impl ClientApp {
@@ -332,6 +334,7 @@ impl ClientApp {
             last_wiring: None,
             last_emission: None,
             last_camera_line: None,
+            last_step_ts: None,
         }
     }
 
@@ -419,6 +422,15 @@ impl ClientApp {
             let s = gfx.window.inner_size();
             (s.width as f32, s.height as f32)
         };
+        // 对局相机补间推进（CAM-TWEEN）：显式帧 dt 供给（本帧入口 ts−上帧
+        // ts；原版推进体 delta 精确帧位=沿留㊀——显式输入非引擎语义断言，
+        // 与 --timer-clock 同纪律）。车道缺席=零推进（camera_step_dt false）。
+        let step_dt = match self.last_step_ts {
+            Some(prev) => ((ts_ms - prev).max(0) as f32) / 1000.0,
+            None => 0.0,
+        };
+        self.last_step_ts = Some(ts_ms);
+        self.driver.chain_mut().camera_step_dt(step_dt);
         let cam_frame = self
             .driver
             .chain()

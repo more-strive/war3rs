@@ -868,6 +868,20 @@ impl WorldEntryChain {
             .map(|lane| &lane.domain.core.camera_fog().camera)
     }
 
+    /// 对局相机补间推进（CAM-TWEEN 刀 2026-12-12；CAM-EV ⑹ 推进与终止
+    /// 消费面）：`dt_sec` 显式供给——原版推进体 `FUN_6f11f280` 的 delta
+    /// 精确帧位=沿留㊀（本域=显式输入非引擎语义断言）。车道缺席=零推进
+    /// （返回 false 如实）。
+    pub fn camera_step_dt(&mut self, dt_sec: f32) -> bool {
+        match self.script.as_mut() {
+            Some(lane) => {
+                lane.domain.core.camera_fog_mut().camera.step_tweens(dt_sec);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// 脚本单位实体在活性集内的存在性（句柄↔锚比对——tick_exec 既有读面
     /// 零新访问器；removed 旗行=活性集口径，E-0253 注记二）。
     fn script_unit_active(&self, id: crate::world_entities::EntityId) -> bool {

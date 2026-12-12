@@ -270,7 +270,8 @@ fn c2_camera_a1_a2_a3_a4_a6_true_byte_vectors() {
         vec![CameraFieldTween {
             field: 0,
             duration: 2.0,
-            rate: 250.0
+            rate: 250.0,
+            elapsed: 0.0
         }]
     );
 
@@ -294,7 +295,8 @@ fn c2_camera_a1_a2_a3_a4_a6_true_byte_vectors() {
         vec![CameraFieldTween {
             field: 0,
             duration: -1.0,
-            rate: 200.0
+            rate: 200.0,
+            elapsed: 0.0
         }]
     );
 
@@ -327,7 +329,8 @@ fn c2_camera_a1_a2_a3_a4_a6_true_byte_vectors() {
         vec![CameraFieldTween {
             field: 1,
             duration: 2.5,
-            rate: 200.0
+            rate: 200.0,
+            elapsed: 0.0
         }]
     );
 

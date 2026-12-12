@@ -86,12 +86,18 @@ pub struct CameraNoiseState {
     pub vel_scaled: [f32; 4],
 }
 
-/// 字段补间记录（`FUN_6f341600(field, dur, rate)`，A4.4–A4.6 / A4.9）。
+/// 字段补间记录（`FUN_6f341600(field, dur, rate)`，A4.4–A4.6 / A4.9；
+/// CAM-EV ⑴ 定谳：rate=Δ/dur 真字节除法、dur 原值透传无 abs 无钳、
+/// 负时长 ⇒ rate 反号=反向步进语义非立即结束）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CameraFieldTween {
     pub field: u32,
     pub duration: f32,
     pub rate: f32,
+    /// 已推进秒数（`step_tweens` 累计；到达判定 `elapsed >= |duration|`——
+    /// CAM-TWEEN 2026-12-12 消费面。原版 live 键=帧计数（⑷ 槽 +0x44），
+    /// delta 的精确帧位=沿留㊀——本域=显式 dt 输入非引擎语义断言）。
+    pub elapsed: f32,
 }
 
 /// Pan 调用记录（A5.6 / Pan 族）。
@@ -248,7 +254,45 @@ impl CameraState {
                 field,
                 duration: dur,
                 rate,
+                elapsed: 0.0,
             });
+        }
+    }
+
+    /// 补间推进体（CAM-TWEEN 2026-12-12 消费面；CAM-EV ⑹ 推进与终止）：
+    /// 逐活跃补间累计 `elapsed += dt` 并 `fields[field] += rate·dt`（每次
+    /// 调用一次 f32 舍入——原版推进体 `FUN_6f11f280` entry+0x40 软加 delta
+    /// 同形；delta 的精确帧位=沿留㊀，本域=显式 dt 输入）；角字段写侧严格
+    /// 回卷 `[0,2π)`（A3.3），全部字段钳位（`clamp_camera_field`——原版钳
+    /// 位=读侧 [+0x80]/[+0x84] 施加，本域=推进后施加，钳层差异=沿留）。
+    /// 到达（`elapsed >= |duration|`）＝保持当前累计值＋移除补间（原版终止
+    /// =复位体+提交体对，live 快照回写——精确帧位=沿留㊀）。幂等性：同
+    /// dt 重复推进同增量。`dt<=0`/NaN 零推进（防倒流）。
+    ///
+    /// FLT_MAX 哨兵（CAM-EV ⑶：`|dur|<2e-7 → duration=FLT_MAX`）在本门
+    /// **不可达**（`set_field`/`adjust_field` 立即门 `|dur|<0.001` 先行截
+    /// 断，能进补间的 dur≥0.001>2e-7）——哨兵入口=不经立即门的直建通道
+    /// （滚轮 `FUN_6f341600`，ADR-0018），未消费=沿留。
+    pub fn step_tweens(&mut self, dt_sec: f32) {
+        if !(dt_sec > 0.0) {
+            return;
+        }
+        let mut done = Vec::new();
+        for tw in self.active_tweens.iter_mut() {
+            tw.elapsed += dt_sec;
+            let v = self.fields[tw.field as usize] + tw.rate * dt_sec;
+            let v = clamp_camera_field(tw.field, v);
+            self.fields[tw.field as usize] = if is_angle_field(tw.field) {
+                wrap_angle_0_2pi(v)
+            } else {
+                v
+            };
+            if tw.elapsed >= tw.duration.abs() {
+                done.push(tw.field);
+            }
+        }
+        if !done.is_empty() {
+            self.active_tweens.retain(|tw| !done.contains(&tw.field));
         }
     }
 
@@ -276,6 +320,7 @@ impl CameraState {
                 field,
                 duration: dur,
                 rate,
+                elapsed: 0.0,
             });
         }
     }

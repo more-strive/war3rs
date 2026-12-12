@@ -141,6 +141,9 @@ pub(super) fn run_headless(
         }
         let input = input_host.frame(ts_of(frame_i, 25), gate, SendGateReadings::OPEN, None);
         frame_i += 1;
+        // 对局相机补间推进（CAM-TWEEN）：固定步长 25ms（入口算术序列同源；
+        // delta 帧位沿留㊀=显式供给声明）。
+        driver.chain_mut().camera_step_dt(0.025);
         // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略，窗口化支
         // ClientApp::frame 同形）。
         if args.timer_clock {
