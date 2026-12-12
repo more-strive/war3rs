@@ -618,8 +618,7 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 // statecolor 承载不变）。
                 if popup.highlight_child_color != 0 {
                     if let Some(hdst) = intersect_px(clip, hi) {
-                        let widx =
-                            self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                        let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
                         self.out.quads.push(DrawQuad {
                             dst: hdst,
                             uv: [0.0, 0.0, 1.0, 1.0],

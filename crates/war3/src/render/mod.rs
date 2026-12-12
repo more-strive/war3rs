@@ -279,8 +279,8 @@ pub use frame_splat::{
 pub use frameui::{
     assemble_quad_geometry, assemble_quad_geometry_into, backdrop_background,
     backdrop_border_pieces, control_backdrop, edge_file_band, emit_open_popup_overlay_after_text,
-    emit_open_popup_overlay_after_text_xy, flip_uv_gate, glyph_advance_e0224,
-    glyph_cache_key, glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,
+    emit_open_popup_overlay_after_text_xy, flip_uv_gate, glyph_advance_e0224, glyph_cache_key,
+    glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,
     layout_px_rect_with_content, layout_px_rect_with_content_xy, layout_px_rects,
     layout_px_rects_with_widgets, layout_px_rects_with_widgets_xy, layout_px_rects_xy,
     modulated_white_color, run_texture_indices, run_texture_indices_into, split_file_band,
