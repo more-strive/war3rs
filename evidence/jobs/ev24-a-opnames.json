@@ -1,0 +1,32 @@
+{
+  "name": "ev24-a-opnames",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": [
+      "0x6f871bc0", "0x6f872f70", "0x6f872ae0", "0x6f873a20", "0x6f8738d0",
+      "0x6f872e50", "0x6f872e60", "0x6f871960", "0x6f873b20", "0x6f871a40",
+      "0x6f871b50", "0x6f871b80", "0x6f871a30", "0x6f871ba0", "0x6f871b30",
+      "0x6f8719d0", "0x6f871950", "0x6f873790", "0x6f8738b0", "0x6f8738c0"
+    ]}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871bc0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f872f70"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f872ae0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f873a20"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f8738d0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f872e50"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f872e60"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871960"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f873b20"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871a40"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871b50"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871b80"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871a30"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871ba0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871b30"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f8719d0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f871950"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f873790"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f8738b0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f8738c0"}}
+  ]
+}

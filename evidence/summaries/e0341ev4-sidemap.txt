@@ -1,0 +1,113 @@
+== G0 raw subject 哈希钉（6 份）
+[PASS] G0.a-subject  out-20261212090252-ev24-a-opnames-oa1c.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.b-subject  out-20261212090256-ev24-b-refresh-body-4ww7.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.c-subject  out-20261212090259-ev24-c-sessfields-ujoi.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.d-subject  out-20261212090723-ev24-d-followups-4zdd.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.e-subject  out-20261212091134-ev24-e-clientcb-l1d6.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.f-subject  out-20261212091240-ev24-f-bodies-x8we.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+
+== S1 锚(g) Router_cb 跳表 0x6f8722b0 48 槽机械重解（EV3 事实⑪ 对合）
+[PASS] S1.table-48  48 槽：默认 13＋实臂 35 全对合（桩 9B＋E8 解码）
+[PASS] S1.default-arm-body  默认臂体 5F 8B C1 5E 5D C2（EV3 事实⑪ 静默返 1）
+  桩样例 op 0x1d: tramp 6f871fc2 → E8→6f871bc0；默认臂 6f8722a8
+
+== S2 锚(g) 本窗新域 sender join（raw 伪码文本机械摘地址 → 体域 E8 扫描）
+[PASS] S2.6f871bc0->6f875540  0x1d 建房提交→延迟定时器安装 FUN_6f875540；raw 伪码含名=True，体域 [0x6f871bc0,0x6f871f6d) E8 命中=True
+[PASS] S2.6f872f70->6f86add0  0x1e REQJOIN→0x06 PLAYERINFO relay FUN_6f86add0；raw 伪码含名=True，体域 [0x6f872f70,0x6f8734b2) E8 命中=True
+[PASS] S2.6f872ae0->6f869750  0x22 值提交→H→C 0x1C 发送 FUN_6f869750；raw 伪码含名=True，体域 [0x6f872ae0,0x6f872bd7) E8 命中=True
+[PASS] S2.6f8738d0->6f869b10  0x25 域块提交→H→C 0x09 SLOTINFO 发送 FUN_6f869b10；raw 伪码含名=True，体域 [0x6f8738d0,0x6f873a1d) E8 命中=True
+[PASS] S2.6f871960->6f868aa0  0x2c 限频门→H→C 0x17 发送 FUN_6f868aa0；raw 伪码含名=True，体域 [0x6f871960,0x6f8719c9) E8 命中=True
+[PASS] S2.frame-6f855f30-op20  H→C 0x20 文件信息发送体（slot13 收 [rec+0x3c] 后推送）；体域含 PUSH 0x20＋24B 窗内 E8→FUN_6f04dfa0=True
+[PASS] S2.frame-6f869750-op1c  H→C 0x1C 发送体（0x22 处理器广播）；体域含 PUSH 0x1c＋24B 窗内 E8→FUN_6f04dfa0=True
+[PASS] S2.frame-6f868aa0-op17  H→C 0x17 发送体（0x2c 处理器触发）；体域含 PUSH 0x17＋24B 窗内 E8→FUN_6f04dfa0=True
+[PASS] S2.frame-6f869b10-op09  H→C 0x09 SLOTINFO 发送体（e0325 增补一同名同址 0x6f866e50 body）；体域含 PUSH 0x9＋24B 窗内 E8→FUN_6f04dfa0=True
+
+== S3 锚(i) FUN_6f292270＝slot52 隐＋单例清＋观察者清扫（12B 体）
+[PASS] S3.body16-raw-vs-bin  raw read_bytes=568bf18b06ff90d00000008bcee86ebb ＝二进制 568bf18b06ff90d00000008bcee86ebb
+[PASS] S3.slot52-disp  call [eax+0xd0]＝slot52（vt+0xD0 隐，E-0325 事实㊻/E-0059 极性正名 join）
+[PASS] S3.tail-targets  raw asm CALL/JMP 目标 (6f09ddf0,6f09dd80) ＝二进制解码 (0x6f09ddf0,0x6f09dd80)（FUN_6f09ddf0 单例清／FUN_6f09dd80 清扫环）
+[PASS] S3.six-sites  六站 E8 解码均→0x6f292270
+[PASS] S3.caller-join-4v6  REA caller 4 函数 {FUN_6f28e9f0,FUN_6f297930,FUN_6f297a70,FUN_6f29e650} ↔ 字节 6 站闭合（体界 raw 对拍）
+
+== S4 锚(j) 普查对拍＋state EDX 谱＋Client_cb2 全表＋CNetClient vt 槽
+[PASS] S4.census[C7 ?? 44 02 00 00]  4 站＝raw 4 站全对拍
+[PASS] S4.census[89 ?? 44 02 00 00]  0 站＝raw 0 站全对拍
+[PASS] S4.census[C6 ?? 44 02 00 00]  4 站＝raw 4 站全对拍
+[PASS] S4.census[88 ?? 44 02 00 00]  3 站＝raw 3 站全对拍
+[PASS] S4.census[83 ?? 44 02 00 00]  11 站＝raw 11 站全对拍
+[PASS] S4.census[C7 ?? 30 01 00 00]  9 站＝raw 9 站全对拍
+[PASS] S4.census[89 ?? 30 01 00 00]  3 站＝raw 3 站全对拍
+[PASS] S4.state130-single-writer  [sess+0x130] reg 写带内恰 3 站 {0x6f83af48,0x6f83b510,0x6f85c62d}，末者∈FUN_6f85c620
+  ── state EDX 逐 caller 机械解码（mov edx,imm → call 0x6f85c620）
+    FUN_6f859b10 [0x6f859b10,0x6f859b54) → []
+    FUN_6f859e60 [0x6f859e60,0x6f859eb8) → []
+    FUN_6f85a9b0 [0x6f85a9b0,0x6f85b1ba) → []
+    FUN_6f85b2e0 [0x6f85b2e0,0x6f85b517) → [(1871033520, 1)]
+    FUN_6f85b740 [0x6f85b740,0x6f85b8e9) → [(1871034577, None)]
+    FUN_6f85bfc0 [0x6f85bfc0,0x6f85c14d) → []
+    FUN_6f85cde0 [0x6f85cde0,0x6f85d095) → [(1871040556, 1)]
+    FUN_6f85f790 [0x6f85f790,0x6f85f962) → [(1871051028, 4)]
+    FUN_6f85ff70 [0x6f85ff70,0x6f860023) → [(1871052760, 5)]
+    FUN_6f860100 [0x6f860100,0x6f8601b5) → [(1871053189, 6)]
+    FUN_6f860360 [0x6f860360,0x6f860440) → [(1871053856, 10)]
+    FUN_6f860500 [0x6f860500,0x6f8605ec) → [(1871054202, 3)]
+    FUN_6f860610 [0x6f860610,0x6f860802) → [(1871054742, 4)]
+    FUN_6f860e50 [0x6f860e50,0x6f860fe8) → [(1871056791, 2)]
+    FUN_6f861920 [0x6f861920,0x6f861c2e) → [(1871059870, 8)]
+    FUN_6f862510 [0x6f862510,0x6f862566) → []
+    FUN_6f864630 [0x6f864630,0x6f86497f) → [(1871071324, 1)]
+    FUN_6f864ae0 [0x6f864ae0,0x6f864b5d) → [(1871072047, 9)]
+    FUN_6f8654f0 [0x6f8654f0,0x6f865541) → [(1871074576, 7)]
+[PASS] S4.state-edx-pairs  12 caller 写值全对拍
+  state 枚举（写站机械谱，语义角色名为衍生命名）＝1 会话建立×3builder／2 供图发送期(FUN_6f860e50)／3 退出处理(FUN_6f860500)／4 入房装载(cb2 0x02·0x04 收包)／5 倒计时中(0x0A)／6 装载完成(0x0B)／7 全员就绪(FUN_6f8654f0 lag 归零＋e0325 全员 0x08)／8 lag 屏(FUN_6f861920)／9 lag 解算后(FUN_6f864ae0)／10(FUN_6f860360＝cb2 0x18 收包后态)；读门 <3/<5/<6/[4,6)/==8/==9/==10；0(拆除回落 EDX 寄存器传参)写站沿留
+[PASS] S4.cb2-pins  15 对全对拍（0x0c/0x48＝e0325 回合收 thunk 0x6f861800/6f861820 join）
+[PASS] S4.cb2-realcount  Client_cb2 实包 37＝e0325「37 包」对合
+  ── Client_cb2 op→handler 全表（机械解码）
+    op 0x01 → 0x6f8609e0
+    op 0x02 → 0x6f85f790
+    op 0x03 → 0x6f85f780
+    op 0x04 → 0x6f860610
+    op 0x05 → 0x6f860500
+    op 0x06 → 0x6f860a80
+    op 0x07 → 0x6f860d50
+    op 0x08 → 0x6f860d70
+    op 0x09 → 0x6f860030
+    op 0x0a → 0x6f85ff70
+    op 0x0b → 0x6f860100
+    op 0x0c → 0x6f861800
+    op 0x0d → 0x6f861c30
+    op 0x0e → 0x6f861ce0
+    op 0x0f → 0x6f860820
+    op 0x10 → 0x6f861920
+    op 0x11 → 0x6f861840
+    op 0x13 → 0x6f85ff30
+    op 0x14 → 0x6f8601c0
+    op 0x16 → 0x6f860450
+    op 0x17 → 0x6f85e250
+    op 0x18 → 0x6f860360
+    op 0x19 → 0x6f8602e0
+    op 0x1a → 0x6f861520
+    op 0x1b → 0x6f860810
+    op 0x1c → 0x6f85fec0
+    op 0x3d → 0x6f85f970
+    op 0x3e → 0x6f85fd70
+    op 0x3f → 0x6f85fc50
+    op 0x40 → 0x6f85fb50
+    op 0x43 → 0x6f85e700
+    op 0x44 → 0x6f85ea30
+    op 0x45 → 0x6f85eaf0
+    op 0x47 → 0x6f860840
+    op 0x48 → 0x6f861820
+    op 0x50 → 0x6f8616b0
+    op 0x51 → 0x6f862060
+[PASS] S4.vt-known  slot12/19/23/24/25/26 六锚对合；新钉 slot11=0x6f85b2e0 slot17=0x6f864630 slot18=0x6f8644e0 slot22=0x6f864a50 slot20=0x6f8643f0 slot21=0x6f85a400
+[PASS] S4.vt-embedded-cols  27 dword 跨内嵌副表 COL vt[6]=0x6facf724 vt[8]=0x6facf61c（槽号偏移混记勘正候选，归 EV2⑦ 域）
+
+== S5 锚(h) 分配器 0x6f120628＝Storm!#401（PE 导入表机械解析，E-0053 事实⑧ join 复钉）
+[PASS] S5.thunk-6f120628-#401  FF 25 disp32→IAT ['Storm.dll!#401']（#401）＝对合
+[PASS] S5.thunk-6f1205ce-#403  FF 25 disp32→IAT ['Storm.dll!#403']（#403）＝对合
+[PASS] S5.thunk-6f12062e-#405  FF 25 disp32→IAT ['Storm.dll!#405']（#405）＝对合
+[PASS] S5.thunk-6f1205ec-#263  FF 25 disp32→IAT ['Storm.dll!#263']（#263）＝对合
+[PASS] S5.thunk-6f120688-#507  FF 25 disp32→IAT ['Storm.dll!#507']（#507）＝对合
+
+== 汇总：40/40 PASS ==

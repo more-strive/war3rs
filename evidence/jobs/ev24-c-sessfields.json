@@ -1,0 +1,16 @@
+{
+  "name": "ev24-c-sessfields",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f855f30", "0x6f85c620"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f855f30"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f85c620"}},
+    {"tool": "search_bytes", "args": {"pattern": "C7 ?? 44 02 00 00", "start": "0x6f830000", "end": "0x6f890000", "limit": 100}},
+    {"tool": "search_bytes", "args": {"pattern": "89 ?? 44 02 00 00", "start": "0x6f830000", "end": "0x6f890000", "limit": 100}},
+    {"tool": "search_bytes", "args": {"pattern": "C6 ?? 44 02 00 00", "start": "0x6f830000", "end": "0x6f890000", "limit": 100}},
+    {"tool": "search_bytes", "args": {"pattern": "88 ?? 44 02 00 00", "start": "0x6f830000", "end": "0x6f890000", "limit": 100}},
+    {"tool": "search_bytes", "args": {"pattern": "83 ?? 44 02 00 00", "start": "0x6f830000", "end": "0x6f890000", "limit": 100}},
+    {"tool": "search_bytes", "args": {"pattern": "C7 ?? 30 01 00 00", "start": "0x6f830000", "end": "0x6f890000", "limit": 100}},
+    {"tool": "search_bytes", "args": {"pattern": "89 ?? 30 01 00 00", "start": "0x6f830000", "end": "0x6f890000", "limit": 100}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "ev24-b-refresh-body",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f292270"]}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f292270"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f292270"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f297930"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f297ae2"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f29e6d7"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f29e717"}}
+  ]
+}
