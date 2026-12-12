@@ -50,10 +50,10 @@
 
 | 台账 | 文件 | 末节 | 覆盖轨道 | 一行现状 |
 |---|---|---|---|---|
-| 菜单还原对拍台账 | `menu-parity-ledger.md` | R197（2026-12-11）：ERRATA-W 登记面清窗（R196 MENU-FOCUS8-W 勘正候选三件裁定落档＝e0325 勘误裁定一＋e0108 勘误节；evidence_index_format 在库红修复转绿；EVIDENCE 索引欠行补登归收班窗） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
-| 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R242（2026-12-12）：WSIM-EV9 对局线纯取证窗（R241 沿留移交面六项全谱体级清账＝臂内九件/内层两件/孤儿关系/交叉站/句柄原语对/命名面域界；e0231.md 增补 WS29；索引 token 归收班窗） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
+| 菜单还原对拍台账 | `menu-parity-ledger.md` | R200（2026-12-12）：PREFS-BAND-W 装载屏玩家槽带生产接线写码窗（消费 E-0287 增补 E 事实⑳㉑㉒＝行名分派壳建模＋fill_band 近战路门臂生产接线 BandFilled＋SLOT_SETUP_REBUILD 三链承载注记；新套件 slot55_band_chain_e0287e 7/7；继承红两件移交归属窗；R199 MENU-EV20 增补 E 取证随注） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md |
+| 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R245（2026-12-12）：WSIM-W8 对局线纯消费写码窗（R244 WSIM-EV10 WS30 增补面定谳消费全谱落码＝双微体/三臂旁站/ThresholdLis 域四体/软减除 ABI emu 定谳/表尾站对孪生/掩码全形转录对拍；消费期勘误注记二四件） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
 | 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第73轮（2026-12-11）：SPLAT-STRIP-W9 纯消费写码窗（EV8 契约增量 E13ak–E13ar 全量消费＝八族四钉/IG 表推导/表尾读址闭合/生命周期五句/零浮点收窄；GL_SLOT3_BODY_END 勘正 0x6f0e75f0→0x6f0e75f1＝273B；render_splat_strip_e0313 55/55） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
-| 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 19（2026-12-11）：AUDIO-W5R 对账核转＋缺席面③条件落码窗（①②已被轮 18 AUDIO-W5 消费＝零重复落码；世界启动静音带落码＝E-0279 增补⑯①甲，新套件 audio_category_e0279b 7/7） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
+| 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 21（2026-12-12）：AUDIO-W6 SM 控制台命令族纯消费写码窗（轮 20 AUDIO-EV6 增补⑱ 三面消费落码＝sm_console 配对表 11 对＋注销同序＋X 槽单源＋名集合注入形；新套件 audio_sm_console_e0279 6/6） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
 资产纵深窗记录（非逐轮台账）：`w38-asset-partlight-20261119.md`、`w40-asset-depth-driver-20261120.md`（TR-ASSET 前沿依据）。
 
 ## 待核清单
