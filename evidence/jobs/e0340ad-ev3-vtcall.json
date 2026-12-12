@@ -1,0 +1,9 @@
+{"name": "e0340ad-ev3-vtcall", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f68a5f0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f68a5f0"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa4ae5c", "length": 72}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa9f270", "length": 20}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa9f000", "length": 2048}},
+  {"tool": "search_bytes", "args": {"pattern": "ff ?? ec 03 00 00", "limit": 1000}}
+]}

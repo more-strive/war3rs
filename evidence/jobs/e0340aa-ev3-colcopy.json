@@ -1,0 +1,13 @@
+{"name": "e0340aa-ev3-colcopy", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f68f870"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f680d40"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f6786e0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f652be0"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa4ad60"}},
+  {"tool": "search_bytes", "args": {"pattern": "8b ?? 80 03 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "89 ?? 80 03 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "8d ?? 80 03 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "c7 ?? 80 03 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "20 2c 2d 5f 09 00", "limit": 100}}
+]}

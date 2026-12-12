@@ -1,0 +1,12 @@
+{"name": "e0340z-ev3-5slot", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "search_bytes", "args": {"pattern": "8b ?? 48 02 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "8b ?? 4c 02 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "8b ?? 50 02 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "8b ?? 54 02 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "8b ?? 58 02 00 00", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "6d 65 6c 65", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "61 72 6d 6f", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "61 72 74 69", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "72 61 6e 67", "limit": 1000}},
+  {"tool": "search_bytes", "args": {"pattern": "63 61 73 74", "limit": 1000}}
+]}

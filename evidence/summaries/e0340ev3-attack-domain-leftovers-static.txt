@@ -1,0 +1,83 @@
+raw[x] out-20261212042827-e0340x-ev3-morph-6ydd.json sha256_prefix_ok=True
+[PASS] R0 raw[x] sha256 前缀一致  out-20261212042827-e0340x-ev3-morph-6ydd.json
+raw[y] out-20261212042827-e0340y-ev3-getters-3qsd.json sha256_prefix_ok=True
+[PASS] R0 raw[y] sha256 前缀一致  out-20261212042827-e0340y-ev3-getters-3qsd.json
+raw[z] out-20261212044038-e0340z-ev3-5slot-atnw.json sha256_prefix_ok=True
+[PASS] R0 raw[z] sha256 前缀一致  out-20261212044038-e0340z-ev3-5slot-atnw.json
+raw[aa] out-20261212044535-e0340aa-ev3-colcopy-y0m2.json sha256_prefix_ok=True
+[PASS] R0 raw[aa] sha256 前缀一致  out-20261212044535-e0340aa-ev3-colcopy-y0m2.json
+raw[ab] out-20261212045059-e0340ab-ev3-colpin-jztw.json sha256_prefix_ok=True
+[PASS] R0 raw[ab] sha256 前缀一致  out-20261212045059-e0340ab-ev3-colpin-jztw.json
+raw[ac] out-20261212045529-e0340ac-ev3-close-rjlh.json sha256_prefix_ok=True
+[PASS] R0 raw[ac] sha256 前缀一致  out-20261212045529-e0340ac-ev3-close-rjlh.json
+raw[ad] out-20261212045951-e0340ad-ev3-vtcall-7f7f.json sha256_prefix_ok=True
+[PASS] R0 raw[ad] sha256 前缀一致  out-20261212045951-e0340ad-ev3-vtcall-7f7f.json
+raw[ae] out-20261212050656-e0340ae-ev3-rwindows-dcbl.json sha256_prefix_ok=True
+[PASS] R0 raw[ae] sha256 前缀一致  out-20261212050656-e0340ae-ev3-rwindows-dcbl.json
+raw[af] out-20261212051005-e0340af-ev3-slotgetters-qdwn.json sha256_prefix_ok=True
+[PASS] R0 raw[af] sha256 前缀一致  out-20261212051005-e0340af-ev3-slotgetters-qdwn.json
+raw[ag] out-20261212051022-e0340ag-ev3-nullresolve-wiv7.json sha256_prefix_ok=True
+[PASS] R0 raw[ag] sha256 前缀一致  out-20261212051022-e0340ag-ev3-nullresolve-wiv7.json
+== S1 ① morph callers 11 体（job x）＋代表站 6f4e2c00 在库 ==
+[PASS] S1a job x 11 caller 体全 ok（addresses 恰任务表）  实得 ['0x6f4ac3b0', '0x6f5276f0', '0x6f57f7e0', '0x6f585c90', '0x6f589c70', '0x6f589eb0', '0x6f58a070', '0x6f606560', '0x6f624090', '0x6f624a20', '0x6f62e960']
+[PASS] S1b 11 caller 各含 FUN_6f653220 调用行且 flagword 形符合期望
+[PASS] S1c 0x6f624090/0x6f62e960＝FUN_6f46f440('AInv' 快表重查) 宿主（≥6/≥4 次）  8/6
+[PASS] S1d 代表站 FUN_6f4e2c00 伪码在库（e0340s）含门形 0xdc/0xd8 与 0x100 门
+== S2 ② FUN_6f65aea0 getter 族 68 体（job y） ==
+[PASS] S2a job y 恰 68 体全 ok
+[PASS] S2b 哈希查表形计数＝62（68−非查表 6）  实得 62
+[PASS] S2c 6f680d40→node+0x21c／6f6786e0→node+0x220（morph float 源）  0x21c/0x220
+[PASS] S2d 非查表形恰 6（6f051310/6f0527e0/6f3247b0/6f32ff90/6f32ffc0/6f64d530）  见 detail
+== S3 ③ 记录五 token 槽 +0x248..+0x258 读方普查 ==
+[PASS] S3a job z 读形 8b 命中恰 524 站（48/4c/50/54/58 disp32）
+[PASS] S3b fourCC 值（mele/armo/arti/rang/cast）.text 零命中（全 .rdata 串）  总数 {'6d 65 6c 65': 3, '61 72 6d 6f': 6, '61 72 74 69': 61, '72 61 6e 67': 10, '63 61 73 74': 14}
+[PASS] S3c 524 站 capstone 双阶解码全 TRUE_READ（读形无 FP8 巧合）  实得 524
+[PASS] S3d provider null 站恰 22 且 resolve 全 not_in_procedure（数据带/孤儿岛候选）  null=22
+[PASS] S3e 代码内真读站 502／宿主 221  站 502/宿主 221
+[PASS] S3f 五槽读 getter 族哈希查表形＝5/7（6f666cd0=薄委托 6f323570、6f667900=直接复合门异形）  5/7
+[PASS] S3g FUN_6f667900＝直接复合门 ([+0x254]&[+0x250])==0xffffffff→0
+[PASS] S3h getter callers 汇合（0x6f3b71a0 消费 6f6760d0/6f64cb40/6f6716b0 三 getter）  {"0x6f666cd0": ["0x6f391bc0"], "0x6f6760d0": ["0x6f3b71a0"], "0x6f667900": ["0x6f3d7dc0", "0x6f3d7e50", "0x6f3d7ee0", "0x6f526530", "0x6f57dac0"], "0x6f652b80": ["0x6f3aa8e0"], "0x6f64cae0": ["0x6f3b6
+== S4 ④ Balance +0x380 复合型别词串列名 join ==
+[PASS] S4a FUN_6f699500＝LEA [ECX+0x380]→CALL 6f68f870（+0x380 装载包裹；job ab）
+[PASS] S4b FUN_6f68a5f0＝LEA [ECX+0x1ac]→CALL 6f68f870（+0x1AC 同 resolver 双拷；job ad）
+[PASS] S4c 装载体 asm：CALL 6f699500@0x6f64f2aa（ECX=EDI）∧CALL 6f666c10@0x6f64f2bf（ECX=EAX←6f68a5f0）＝同 row ref 双遍
+[PASS] S4d 装载体 asm：两遍 Ordinal_504 分隔串 push 0x6f9b7c08（0x6f64f66b/0x6f64fa53）
+[PASS] S4e 4 字节分隔串 0x6fa4ad60 xrefs＝3 站（6f65adc0/6f666c10/6f68bc10）  ['0x6f65ade7', '0x6f666c4c', '0x6f68bc37']
+[PASS] S4f 5 字节分隔串 0x6f9b7c08（' ,-_	' 含下划线）xrefs＝18 站
+[PASS] S4g 0x6fa4ad60 实际字节＝20 2c 2d 09（' ,-\t' 4 字节无下划线）
+[PASS] S4h 分隔双串分立定谳（12 词位/targType/blighted 遍用 4 字节；五槽遍用 5 字节）  机制锚=S4d/S4e/S4f
+[PASS] S4i SLK join 摘要在档且 sha256=c93c1489dbc3fcae15ca3318750af9e00008450577c5a75e0c4afcbac168961f  c93c1489dbc3fcae15ca3318750af9e00008450577c5a75e0c4afcbac168961f
+[PASS] S4j SLK 摘要 token "'Mechanical,neutral' x31"
+[PASS] S4j SLK 摘要 token "'_' x507"
+[PASS] S4j SLK 摘要 token '多 token cell（sep4 口径 ≥2 词）=63'
+[PASS] S4j SLK 摘要 token "C3d UnitBalance X7='type' 列零 B 词"
+[PASS] S4k blighted 词表六词（blighted/unbuildable/unflyable/unwalkable/unamph/unfloat）  [b'blighted', b'unbuildable', b'unflyable', b'unwalkable', b'unamph', b'unfloat']
+== S5 ⑤ 0x2f8/0x2fc float 相等门选回调 ==
+[PASS] S5a 门站 asm：0x6f6541ce MOVSS XMM0,[EBX+0x2f8]／0x6f6541db UCOMISS [EBX+0x2fc]
+[PASS] S5b 分支：JNP 0x6f654207＝相等臂 PUSH 0x6f64c6a0；直落 PUSH 0x6f64c780
+[PASS] S5c CUnit 写站：0x6f65351d/0x6f65352a MOVSS [EBX+0x2f8/0x2fc]←[EBP-0x2c]/[EBP-0x28]
+[PASS] S5d struct 基址：LEA EAX,[EBP+0xfffffe50]→CALL 6f65aea0（struct=EBP-0x1B0；-0x2c/-0x28＝struct+0x184/+0x188）
+[PASS] S5e 回调体阈值：6f64c6a0 含 0.15/1.0；6f64c780 含 0.01/1.0；均含 vt+0x8c 状态回调
+[PASS] S5f 6f64c780 复比门：与 in_ECX[0xbf]/[0xbe]（+0x2fc/+0x2f8）二次比较
+[PASS] S5g 伪码门形：if((float)in_ECX[0xbe]==(float)in_ECX[0xbf])→6f64c6a0/6f64c780（e0340g 在库）
+[PASS] S5h 装载体 record+0x21C/+0x220 填充源＝FUN_6f699710/FUN_6f6979e0（UI row local_74）
+[PASS] S5i UI 包裹体：6f699710→[ECX+0x47c]／6f6979e0→[ECX+0x488] 同调 6f68f350
+[PASS] S5j node getter 键形：MOV [EBP-4],ECX→LEA ECX,[EBP-4]→CALL 6f17a710（对象 id 键）
+== S6 ⑥ FUN_6f4e69f0 虚槽定位＝CAbilitySoulTrap slot 251（RTTI 双通道） ==
+[PASS] S6a FUN_6f4e69f0 xrefs 恰 1 站＝0x6f9dfb50（.rdata）  ['0x6f9dfb50']
+[PASS] S6b slot 值＝0x6f4e69f0；表基回走＝0x6f9df764；slot 号=251；基-4=COL 0x6fa9f270  slot_v=0x6f4e69f0 base=0x6f9df764
+[PASS] S6c 表尾名串＝'CAbilitySoulTrap'  CAbilitySoulTrap
+[PASS] S6d COL 0x6fa9f270：sig=0／TD=0x6fb98640
+[PASS] S6e TD+8 类名＝'.?AVCAbilitySoulTrap@@'（RTTI 与表尾名串互证）  .?AVCAbilitySoulTrap@@
+[PASS] S6f vt+0x3EC 虚分派站普查＝45 站（ff ?? ec 03 00 00）  45
+[PASS] S6g 归一体白名单形在库（{0,0x96,0xa2,0xa9,0xaa,0x36}→0x73；e0340t）
+== S7 ⑦ E-0247 勘误注记二受影响行收口复核（只读核验零触碰） ==
+[PASS] S7a e0247.md 勘误注记二三段式在档（条目/依据/生效范围）
+[PASS] S7b attack_chain.rs FN_BOUNTY_READ 注释级勘误候选交叉注已消化
+[PASS] S7c death.rs bounty_gold 字段注已消化
+[PASS] S7d death.rs BountyAwarded op 注已消化（P+0x80/CPlayerWar3+0x248 峰值 join）
+== S8 'standon' 词形位级复验＋杂项（在库 e0340w raw） ==
+[PASS] S8a 0x6fa4ad50='standon' NUL 尾（位级）  b'standon'
+[PASS] S8b 表A 12 词全在 e0340w/e0340v 字节覆盖（giant/summoned/mechanical/peon/sapper/townhall/ancient/neutral/standon/tauren＋undead/ward 异址）
+[PASS] S8c standon 词形＝小写 7 字节（非 'stand_on'/'standon ' 变体）
+[PASS] S8d SLK 语料 'standon' x3 小写形入 type 列（S4 摘要 token）

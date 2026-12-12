@@ -1,0 +1,12 @@
+{"name": "e0340ab-ev3-colpin", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f699500"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f699710"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f6979e0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f690d20"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6995b0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f65adc0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f9b7c08"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f65ade7"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f68bc37"}}
+]}

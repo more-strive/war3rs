@@ -1,0 +1,295 @@
+archive War3Patch.mpq prio=8 sha256=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f
+archive War3xLocal.mpq prio=3 sha256=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e
+archive War3x.mpq prio=1 sha256=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+archive war3.mpq prio=0 sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+listfile War3Patch.mpq: 在档 Units\Unit*.slk 命中 32 件
+listfile War3xLocal.mpq: 在档 Units\Unit*.slk 命中 0 件
+listfile War3x.mpq: 在档 Units\Unit*.slk 命中 34 件
+listfile war3.mpq: 在档 Units\Unit*.slk 命中 10 件
+-- effective 胜出档读取（链序首解出者） --
+  Custom_V0\Units\DestructableData.slk winner=War3Patch.mpq 110239B sha256=d3591edb68b80546e33ef2b0cfb73fdfead7a2391b5f438138189b7b64f96005 rows=130 cols=57
+  Custom_V0\Units\ItemData.slk winner=War3Patch.mpq 108053B sha256=641755eba4770f23dd35cfc9c05042927aed66d8579dfdabcff79aa6375a2050 rows=227 cols=35（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V0\Units\NotUsed_UnitData.slk winner=War3x.mpq 157155B sha256=8b4610d5b9a85e182a33166a4cb9bc755456f25d56f02e78604c5f8b51e8171d rows=466 cols=27
+  Custom_V0\Units\NotUsed_UnitUI.slk winner=War3x.mpq 260955B sha256=5be1d3e1d0e8d26284444b22b17494b143e0f4a22242fcc661c3e01cb0491ee6 rows=466 cols=44
+  Custom_V0\Units\UnitAbilities.slk winner=War3Patch.mpq 43649B sha256=b8093bf7b681533fecdb79bc3b8873abcb4d7572b6220a5728c02af1f99ec4ee rows=470 cols=7（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V0\Units\UnitBalance.slk winner=War3Patch.mpq 345241B sha256=a05b888afe23ea18c330ef8e07727328ec5b56555c005c0031d0e92a45f0676d rows=469 cols=60（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V0\Units\UnitWeapons.slk winner=War3Patch.mpq 452376B sha256=3b3dd57d0fec3ab3fc3ababc22cd978d6229a574ff16401fee05315d4e4a4611 rows=469 cols=77（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V0\Units\UpgradeData.slk winner=War3x.mpq 23990B sha256=362bb1ee6466891c59a816fbaaa1027deaaa49ee7164df5d9204bd4a56e77c4e rows=59 cols=33
+  Custom_V1\Units\ItemData.slk winner=War3Patch.mpq 130865B sha256=1236c79b8af61d97975e957897a5e5220764c448a1051dfb57b8e2fbc8afb5d7 rows=274 cols=35（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V1\Units\UnitAbilities.slk winner=War3Patch.mpq 79214B sha256=f91bdddff4f0cecb0862a765a4c0285253313bc25417e0bfd5a7263f5607e5fa rows=837 cols=7（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V1\Units\UnitBalance.slk winner=War3Patch.mpq 616688B sha256=8764d722b90601e3e1884413bedad392c4c7ef664a948fcab7526bd8254556f0 rows=837 cols=60（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V1\Units\UnitWeapons.slk winner=War3Patch.mpq 813551B sha256=2db21f2b7d9dd395934be7e89d1d6c27ec38bb99b964ebbb5cf36761867bc1d5 rows=838 cols=77（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Custom_V1\Units\UpgradeData.slk winner=War3Patch.mpq 36366B sha256=4b12cdbe2215b671cdad88b10dfe084584ce3de5ff702585bcf1f4a2a6faacd6 rows=90 cols=33（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Melee_V0\Units\DestructableData.slk winner=War3Patch.mpq 110239B sha256=d3591edb68b80546e33ef2b0cfb73fdfead7a2391b5f438138189b7b64f96005 rows=130 cols=57
+  Melee_V0\Units\ItemData.slk winner=War3Patch.mpq 108045B sha256=f7dc38e79e8d2db09ccd325c2fb72e9de2fcca2a5887f001d78a5c685c443c57 rows=227 cols=35（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Melee_V0\Units\NotUsed_UnitData.slk winner=War3x.mpq 157155B sha256=1626be8a30249103d6abbec1e95d3a856fef81d5c7a07cef43304c2fdda13b90 rows=466 cols=27
+  Melee_V0\Units\NotUsed_unitUI.slk winner=War3x.mpq 260965B sha256=2f8ee71045b36b656c62fe064ebd7c27e00d368e1a2f4079d5792d8ead9d7b5d rows=466 cols=44
+  Melee_V0\Units\UnitAbilities.slk winner=War3Patch.mpq 43564B sha256=a960f128fe9026e22f843f6a241be844a9e53d588770e21ef6ed29e524eec9d8 rows=469 cols=7（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Melee_V0\Units\UnitBalance.slk winner=War3Patch.mpq 345341B sha256=9e793e3c0a121c2d8a9fdad1232da93ac537468077ef5ee4ed162ae2e12b4dce rows=469 cols=60（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Melee_V0\Units\UnitWeapons.slk winner=War3Patch.mpq 453107B sha256=abbdb542521c389080b7a0398402eef5b0341dec2b6c010d84f358037b6fb3c8 rows=469 cols=77（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Melee_V0\Units\UpgradeData.slk winner=War3x.mpq 24001B sha256=85e4b860188ccc3394572f20dea218ad7b7a2de736efc62c763dd58603253af0 rows=59 cols=33
+  Units\AbilityBuffData.slk winner=War3Patch.mpq 30734B sha256=0eb61c1468b346769fd5d5d4bbe03852d70f0814bb9acbe974254437c54bedea rows=238 cols=9
+  Units\AbilityBuffMetaData.slk winner=War3Patch.mpq 5638B sha256=6c2f12a13048dd4940dc1f12f61d0e73412ad66b047381a97b27af3e485a3764 rows=28 cols=18
+  Units\AbilityData.slk winner=War3Patch.mpq 828693B sha256=ddc360800784f808219bbc2518b16b0f12413082aada2755cc00944adcc31cec rows=804 cols=95（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\AbilityMetaData.slk winner=War3Patch.mpq 216026B sha256=42249bc577463896a9b1fece959c6bd5f815eb42c4899b8c899620b547a5b3f6 rows=749 cols=26（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Units\DestructableData.slk winner=War3Patch.mpq 209563B sha256=f84e8717a58d8c38a69f84c6a95517966e5baf78e075f02c5c4bd38e42344e3b rows=248 cols=57（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\DestructableMetaData.slk winner=War3Patch.mpq 11617B sha256=2a2b107f8d1e2ce444cdddd3b5e2dcbdc5417747ce09eacf609de8f982c46942 rows=53 cols=18（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Units\ItemData.slk winner=War3Patch.mpq 130848B sha256=ceb4bf6cfdc4ae1fdb4957027ffc00dc72cd8bdba7c9acc3a6742b1e86c0f481 rows=274 cols=35（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\MiscMetaData.slk winner=War3Patch.mpq 46551B sha256=9e6cc2a7ad0a1dc8db7c7c54a8fdb50834ea9593c048b094c4f3a7ad68a0c8f6 rows=224 cols=19（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Units\UnitAbilities.slk winner=War3Patch.mpq 79235B sha256=156052e0f5c7d8b69c2e299a8d975d94bffd64731b65fbac194a712a706e9410 rows=837 cols=7（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\UnitBalance.slk winner=War3Patch.mpq 616820B sha256=ab1a8cfbebcb2abe68535b170117730726249c5fafef15c13695400d4b0a3327 rows=837 cols=60（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\UnitData.slk winner=War3Patch.mpq 309954B sha256=34a0c8083f146b5d3e25d92a19a8822151d4b26dfe9c1c325a6229466d1b04d6 rows=837 cols=31（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\UnitMetaData.slk winner=War3Patch.mpq 66482B sha256=4794cd724d1769cacab9a80c925d4df17a6514477d92815d5549d8e56b9a66a5 rows=268 cols=23（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\unitUI.slk winner=War3Patch.mpq 527986B sha256=29587555b7467e07098d241b73fc0d0d2c2ed847ddad909aac9dc979a72d374d rows=837 cols=51（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\UnitWeapons.slk winner=War3Patch.mpq 813530B sha256=03c9cbc02d703cf5f8b5b1ed4da789ffcf733aff44f8e2f70b7937e4de613b33 rows=838 cols=77（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\UpgradeData.slk winner=War3Patch.mpq 36366B sha256=ede42e9f642db364ddd932c9279ee03d366bd176d1dea1da1d003678d5523bbf rows=90 cols=33（低优在档=['War3Patch.mpq', 'War3x.mpq', 'war3.mpq']）
+  Units\UpgradeEffectMetaData.slk winner=War3Patch.mpq 9011B sha256=ebabdebac615ca78711b903e8bbf013d0480217ef128a12cb45bba30002b1d3a rows=56 cols=21（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+  Units\UpgradeMetaData.slk winner=War3Patch.mpq 9408B sha256=a3c28ea692d1ea7967ed0b835fc8b9fd345c1554ba4b9b30365da3432861a850 rows=38 cols=22（低优在档=['War3Patch.mpq', 'War3x.mpq']）
+-- 逐列整词扫描（词=split 后完整 token；A=12 词位表/B=分类器表） --
+-- 命中列汇总（按命中词数降序；同列双口径并录） --
+  Custom_V0\Units\NotUsed_UnitData.slk X7 列名='type' 词命中=20（A 词=10 B 词=0）
+    样例: A/ancient/sep4@Y80='Ancient'; A/ancient/sep5@Y80='Ancient'; A/mechanical/sep4@Y7='Mechanical'; A/mechanical/sep5@Y7='Mechanical'; A/neutral/sep4@Y325='Mechanical,neutral'; A/neutral/sep5@Y325='Mechanical,neutral'; A/peon/sep4@Y13='Peon'; A/peon/sep5@Y13='Peon'
+  Custom_V1\Units\UnitBalance.slk X4 列名='comment(s)' 词命中=20（A 词=9 B 词=1）
+    样例: A/ancient/sep4@Y124='Ancient of Wonders'; A/ancient/sep5@Y124='Ancient of Wonders'; A/giant/sep4@Y115='Mountain Giant'; A/giant/sep5@Y115='Mountain Giant'; A/neutral/sep4@Y187='neutral pit lord'; A/neutral/sep5@Y187='neutral pit lord'; A/peon/sep4@Y66='Peon'; A/peon/sep5@Y66='Peon'
+  Custom_V1\Units\UnitBalance.slk X7 列名='type' 词命中=20（A 词=10 B 词=0）
+    样例: A/ancient/sep4@Y120='Ancient'; A/ancient/sep5@Y120='Ancient'; A/mechanical/sep4@Y6='Mechanical'; A/mechanical/sep5@Y6='Mechanical'; A/neutral/sep4@Y171='Mechanical,neutral'; A/neutral/sep5@Y171='Mechanical,neutral'; A/peon/sep4@Y18='Peon'; A/peon/sep5@Y18='Peon'
+  Custom_V1\Units\UnitWeapons.slk X4 列名='comment(s)' 词命中=20（A 词=9 B 词=1）
+    样例: A/ancient/sep4@Y117='Ancient of Wonders'; A/ancient/sep5@Y117='Ancient of Wonders'; A/giant/sep4@Y108='Mountain Giant'; A/giant/sep5@Y108='Mountain Giant'; A/neutral/sep4@Y387='Neutral Pit Lord'; A/neutral/sep5@Y387='Neutral Pit Lord'; A/peon/sep4@Y59='Peon'; A/peon/sep5@Y59='Peon'
+  Melee_V0\Units\NotUsed_UnitData.slk X7 列名='type' 词命中=20（A 词=10 B 词=0）
+    样例: A/ancient/sep4@Y80='Ancient'; A/ancient/sep5@Y80='Ancient'; A/mechanical/sep4@Y7='Mechanical'; A/mechanical/sep5@Y7='Mechanical'; A/neutral/sep4@Y325='Mechanical,neutral'; A/neutral/sep5@Y325='Mechanical,neutral'; A/peon/sep4@Y13='Peon'; A/peon/sep5@Y13='Peon'
+  Units\UnitBalance.slk X4 列名='comment(s)' 词命中=20（A 词=9 B 词=1）
+    样例: A/ancient/sep4@Y124='Ancient of Wonders'; A/ancient/sep5@Y124='Ancient of Wonders'; A/giant/sep4@Y115='Mountain Giant'; A/giant/sep5@Y115='Mountain Giant'; A/neutral/sep4@Y187='neutral pit lord'; A/neutral/sep5@Y187='neutral pit lord'; A/peon/sep4@Y66='Peon'; A/peon/sep5@Y66='Peon'
+  Units\UnitBalance.slk X7 列名='type' 词命中=20（A 词=10 B 词=0）
+    样例: A/ancient/sep4@Y120='Ancient'; A/ancient/sep5@Y120='Ancient'; A/mechanical/sep4@Y6='Mechanical'; A/mechanical/sep5@Y6='Mechanical'; A/neutral/sep4@Y171='Mechanical,neutral'; A/neutral/sep5@Y171='Mechanical,neutral'; A/peon/sep4@Y18='Peon'; A/peon/sep5@Y18='Peon'
+  Units\UnitData.slk X3 列名='comment(s)' 词命中=20（A 词=9 B 词=1）
+    样例: A/ancient/sep4@Y124='Ancient of Wonders'; A/ancient/sep5@Y124='Ancient of Wonders'; A/giant/sep4@Y115='Mountain Giant'; A/giant/sep5@Y115='Mountain Giant'; A/neutral/sep4@Y187='neutral pit lord'; A/neutral/sep5@Y187='neutral pit lord'; A/peon/sep4@Y66='Peon'; A/peon/sep5@Y66='Peon'
+  Units\UnitWeapons.slk X4 列名='comment(s)' 词命中=20（A 词=9 B 词=1）
+    样例: A/ancient/sep4@Y117='Ancient of Wonders'; A/ancient/sep5@Y117='Ancient of Wonders'; A/giant/sep4@Y108='Mountain Giant'; A/giant/sep5@Y108='Mountain Giant'; A/neutral/sep4@Y387='Neutral Pit Lord'; A/neutral/sep5@Y387='Neutral Pit Lord'; A/peon/sep4@Y59='Peon'; A/peon/sep5@Y59='Peon'
+  Custom_V0\Units\UnitBalance.slk X7 列名='type' 词命中=18（A 词=9 B 词=0）
+    样例: A/ancient/sep4@Y80='Ancient'; A/ancient/sep5@Y80='Ancient'; A/mechanical/sep4@Y7='Mechanical'; A/mechanical/sep5@Y7='Mechanical'; A/neutral/sep4@Y328='Mechanical,neutral'; A/neutral/sep5@Y328='Mechanical,neutral'; A/peon/sep4@Y13='Peon'; A/peon/sep5@Y13='Peon'
+  Custom_V1\Units\UnitAbilities.slk X3 列名='comment(s)' 词命中=18（A 词=8 B 词=1）
+    样例: A/ancient/sep4@Y117='Ancient of Wonders'; A/ancient/sep5@Y117='Ancient of Wonders'; A/giant/sep4@Y108='Mountain Giant'; A/giant/sep5@Y108='Mountain Giant'; A/peon/sep4@Y59='Peon'; A/peon/sep5@Y59='Peon'; A/summoned/sep4@Y352='makrura prawn summoned'; A/summoned/sep5@Y352='makrura prawn summoned'
+  Melee_V0\Units\UnitBalance.slk X7 列名='type' 词命中=18（A 词=9 B 词=0）
+    样例: A/ancient/sep4@Y80='Ancient'; A/ancient/sep5@Y80='Ancient'; A/mechanical/sep4@Y7='Mechanical'; A/mechanical/sep5@Y7='Mechanical'; A/neutral/sep4@Y328='Mechanical,neutral'; A/neutral/sep5@Y328='Mechanical,neutral'; A/peon/sep4@Y13='Peon'; A/peon/sep5@Y13='Peon'
+  Units\UnitAbilities.slk X3 列名='comment(s)' 词命中=18（A 词=8 B 词=1）
+    样例: A/ancient/sep4@Y117='Ancient of Wonders'; A/ancient/sep5@Y117='Ancient of Wonders'; A/giant/sep4@Y108='Mountain Giant'; A/giant/sep5@Y108='Mountain Giant'; A/peon/sep4@Y59='Peon'; A/peon/sep5@Y59='Peon'; A/summoned/sep4@Y352='makrura prawn summoned'; A/summoned/sep5@Y352='makrura prawn summoned'
+  Custom_V0\Units\NotUsed_UnitData.slk X3 列名='comment(s)' 词命中=12（A 词=6 B 词=0）
+    样例: A/ancient/sep4@Y91='Ancient Protector'; A/ancient/sep5@Y91='Ancient Protector'; A/giant/sep4@Y240='giant spider'; A/giant/sep5@Y240='giant spider'; A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'
+  Custom_V0\Units\UnitBalance.slk X4 列名='comment(s)' 词命中=12（A 词=6 B 词=0）
+    样例: A/ancient/sep4@Y91='Ancient Protector'; A/ancient/sep5@Y91='Ancient Protector'; A/giant/sep4@Y241='giant spider'; A/giant/sep5@Y241='giant spider'; A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'
+  Melee_V0\Units\NotUsed_UnitData.slk X3 列名='comment(s)' 词命中=12（A 词=6 B 词=0）
+    样例: A/ancient/sep4@Y91='Ancient Protector'; A/ancient/sep5@Y91='Ancient Protector'; A/giant/sep4@Y238='giant spider'; A/giant/sep5@Y238='giant spider'; A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'
+  Melee_V0\Units\UnitBalance.slk X4 列名='comment(s)' 词命中=12（A 词=6 B 词=0）
+    样例: A/ancient/sep4@Y91='Ancient Protector'; A/ancient/sep5@Y91='Ancient Protector'; A/giant/sep4@Y241='giant spider'; A/giant/sep5@Y241='giant spider'; A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'
+  Melee_V0\Units\UnitWeapons.slk X4 列名='comment(s)' 词命中=12（A 词=6 B 词=0）
+    样例: A/ancient/sep4@Y91='Ancient Protector'; A/ancient/sep5@Y91='Ancient Protector'; A/giant/sep4@Y239='giant spider'; A/giant/sep5@Y239='giant spider'; A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'
+  Custom_V0\Units\UnitAbilities.slk X3 列名='comment(s)' 词命中=10（A 词=5 B 词=0）
+    样例: A/ancient/sep4@Y92='Ancient Protector'; A/ancient/sep5@Y92='Ancient Protector'; A/giant/sep4@Y240='giant spider'; A/giant/sep5@Y240='giant spider'; A/peon/sep4@Y44='Peon'; A/peon/sep5@Y44='Peon'; A/tauren/sep4@Y50='Tauren'; A/tauren/sep5@Y50='Tauren'
+  Custom_V0\Units\UnitWeapons.slk X4 列名='comment(s)' 词命中=10（A 词=5 B 词=0）
+    样例: A/ancient/sep4@Y91='Ancient Protector'; A/ancient/sep5@Y91='Ancient Protector'; A/giant/sep4@Y239='giant spider'; A/giant/sep5@Y239='giant spider'; A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'
+  Custom_V0\Units\UpgradeData.slk X2 列名='comments' 词命中=10（A 词=2 B 词=3）
+    样例: A/tauren/sep4@Y23='orc tauren smash'; A/tauren/sep5@Y23='orc tauren smash'; A/undead/sep4@Y31='undead unholy strength'; A/undead/sep5@Y31='undead unholy strength'; B/armor/sep4@Y5='human armor'; B/armor/sep5@Y5='human armor'; B/melee/sep4@Y2='human melee attack'; B/melee/sep5@Y2='human melee attack'
+  Custom_V1\Units\ItemData.slk X2 列名='comment' 词命中=10（A 词=4 B 词=1）
+    样例: A/ancient/sep4@Y34='Ancient Janggo of Endurance'; A/ancient/sep5@Y34='Ancient Janggo of Endurance'; A/giant/sep4@Y32='Belt of Giant Strength +6'; A/giant/sep5@Y32='Belt of Giant Strength +6'; A/mechanical/sep4@Y120='Mechanical Critter'; A/mechanical/sep5@Y120='Mechanical Critter'; A/undead/sep4@Y169='Undead flag'; A/undead/sep5@Y169='Undead flag'
+  Custom_V1\Units\UpgradeData.slk X2 列名='comments' 词命中=10（A 词=2 B 词=3）
+    样例: A/tauren/sep4@Y29='orc tauren smash'; A/tauren/sep5@Y29='orc tauren smash'; A/undead/sep4@Y43='undead unholy strength'; A/undead/sep5@Y43='undead unholy strength'; B/armor/sep4@Y5='human armor'; B/armor/sep5@Y5='human armor'; B/melee/sep4@Y2='human melee attack'; B/melee/sep5@Y2='human melee attack'
+  Melee_V0\Units\UnitAbilities.slk X3 列名='comment(s)' 词命中=10（A 词=5 B 词=0）
+    样例: A/ancient/sep4@Y91='Ancient Protector'; A/ancient/sep5@Y91='Ancient Protector'; A/giant/sep4@Y239='giant spider'; A/giant/sep5@Y239='giant spider'; A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'
+  Melee_V0\Units\UpgradeData.slk X2 列名='comments' 词命中=10（A 词=2 B 词=3）
+    样例: A/tauren/sep4@Y23='orc tauren smash'; A/tauren/sep5@Y23='orc tauren smash'; A/undead/sep4@Y31='undead unholy strength'; A/undead/sep5@Y31='undead unholy strength'; B/armor/sep4@Y5='human armor'; B/armor/sep5@Y5='human armor'; B/melee/sep4@Y2='human melee attack'; B/melee/sep5@Y2='human melee attack'
+  Units\AbilityData.slk X3 列名='comments' 词命中=10（A 词=3 B 词=2）
+    样例: A/neutral/sep4@Y409='Neutral Building'; A/neutral/sep5@Y409='Neutral Building'; A/undead/sep4@Y374='Inventory(2 slot unit) Undead'; A/undead/sep5@Y374='Inventory(2 slot unit) Undead'; A/ward/sep4@Y81='Shadow Hunter - Serpent Ward'; A/ward/sep5@Y81='Shadow Hunter - Serpent Ward'; B/armor/sep4@Y48='Lich - Frost Armor'; B/armor/sep5@Y48='Lich - Frost Armor'
+  Units\ItemData.slk X2 列名='comment' 词命中=10（A 词=4 B 词=1）
+    样例: A/ancient/sep4@Y31='Ancient Janggo of Endurance'; A/ancient/sep5@Y31='Ancient Janggo of Endurance'; A/giant/sep4@Y45='Belt of Giant Strength +6'; A/giant/sep5@Y45='Belt of Giant Strength +6'; A/mechanical/sep4@Y122='Mechanical Critter'; A/mechanical/sep5@Y122='Mechanical Critter'; A/undead/sep4@Y177='Undead flag'; A/undead/sep5@Y177='Undead flag'
+  Units\UpgradeData.slk X2 列名='comments' 词命中=10（A 词=2 B 词=3）
+    样例: A/tauren/sep4@Y29='orc tauren smash'; A/tauren/sep5@Y29='orc tauren smash'; A/undead/sep4@Y43='undead unholy strength'; A/undead/sep5@Y43='undead unholy strength'; B/armor/sep4@Y5='human armor'; B/armor/sep5@Y5='human armor'; B/melee/sep4@Y2='human melee attack'; B/melee/sep5@Y2='human melee attack'
+  Custom_V0\Units\ItemData.slk X2 列名='comment' 词命中=8（A 词=4 B 词=0）
+    样例: A/ancient/sep4@Y34='Ancient Janggo of Endurance'; A/ancient/sep5@Y34='Ancient Janggo of Endurance'; A/giant/sep4@Y32='Belt of Giant Strength +6'; A/giant/sep5@Y32='Belt of Giant Strength +6'; A/mechanical/sep4@Y120='Mechanical Critter'; A/mechanical/sep5@Y120='Mechanical Critter'; A/undead/sep4@Y169='Undead flag'; A/undead/sep5@Y169='Undead flag'
+  Custom_V0\Units\UpgradeData.slk X3 列名='class' 词命中=8（A 词=0 B 词=4）
+    样例: B/armor/sep4@Y5='armor'; B/armor/sep5@Y5='armor'; B/caster/sep4@Y10='caster'; B/caster/sep5@Y10='caster'; B/melee/sep4@Y2='melee'; B/melee/sep5@Y2='melee'; B/ranged/sep4@Y3='ranged'; B/ranged/sep5@Y3='ranged'
+  Custom_V1\Units\UpgradeData.slk X3 列名='class' 词命中=8（A 词=0 B 词=4）
+    样例: B/armor/sep4@Y5='armor'; B/armor/sep5@Y5='armor'; B/caster/sep4@Y10='caster'; B/caster/sep5@Y10='caster'; B/melee/sep4@Y2='melee'; B/melee/sep5@Y2='melee'; B/ranged/sep4@Y3='ranged'; B/ranged/sep5@Y3='ranged'
+  Melee_V0\Units\ItemData.slk X2 列名='comment' 词命中=8（A 词=4 B 词=0）
+    样例: A/ancient/sep4@Y34='Ancient Janggo of Endurance'; A/ancient/sep5@Y34='Ancient Janggo of Endurance'; A/giant/sep4@Y32='Belt of Giant Strength +6'; A/giant/sep5@Y32='Belt of Giant Strength +6'; A/mechanical/sep4@Y120='Mechanical Critter'; A/mechanical/sep5@Y120='Mechanical Critter'; A/undead/sep4@Y169='Undead flag'; A/undead/sep5@Y169='Undead flag'
+  Melee_V0\Units\UpgradeData.slk X3 列名='class' 词命中=8（A 词=0 B 词=4）
+    样例: B/armor/sep4@Y5='armor'; B/armor/sep5@Y5='armor'; B/caster/sep4@Y10='caster'; B/caster/sep5@Y10='caster'; B/melee/sep4@Y2='melee'; B/melee/sep5@Y2='melee'; B/ranged/sep4@Y3='ranged'; B/ranged/sep5@Y3='ranged'
+  Units\AbilityData.slk X15 列名='targs1' 词命中=8（A 词=4 B 词=0）
+    样例: A/ancient/sep4@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/ancient/sep5@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/mechanical/sep4@Y459='mechanical,friend,nonancient,ground,air,structure,bridge,ali'; A/mechanical/sep5@Y459='mechanical,friend,nonancient,ground,air,structure,bridge,ali'; A/neutral/sep4@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/neutral/sep5@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/ward/sep4@Y47='air,ground,structure,ward'; A/ward/sep5@Y47='air,ground,structure,ward'
+  Units\UpgradeData.slk X3 列名='class' 词命中=8（A 词=0 B 词=4）
+    样例: B/armor/sep4@Y5='armor'; B/armor/sep5@Y5='armor'; B/caster/sep4@Y10='caster'; B/caster/sep5@Y10='caster'; B/melee/sep4@Y2='melee'; B/melee/sep5@Y2='melee'; B/ranged/sep4@Y3='ranged'; B/ranged/sep5@Y3='ranged'
+  Custom_V0\Units\NotUsed_UnitUI.slk X5 列名='unitSound' 词命中=6（A 词=3 B 词=0）
+    样例: A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'; A/townhall/sep4@Y31='TownHall'; A/townhall/sep5@Y31='TownHall'
+  Custom_V0\Units\NotUsed_UnitUI.slk X7 列名='name' 词命中=6（A 词=3 B 词=0）
+    样例: A/peon/sep4@Y43='peon'; A/peon/sep5@Y43='peon'; A/tauren/sep4@Y49='tauren'; A/tauren/sep5@Y49='tauren'; A/townhall/sep4@Y31='townhall'; A/townhall/sep5@Y31='townhall'
+  Melee_V0\Units\NotUsed_unitUI.slk X5 列名='unitSound' 词命中=6（A 词=3 B 词=0）
+    样例: A/peon/sep4@Y43='Peon'; A/peon/sep5@Y43='Peon'; A/tauren/sep4@Y49='Tauren'; A/tauren/sep5@Y49='Tauren'; A/townhall/sep4@Y31='TownHall'; A/townhall/sep5@Y31='TownHall'
+  Melee_V0\Units\NotUsed_unitUI.slk X7 列名='name' 词命中=6（A 词=3 B 词=0）
+    样例: A/peon/sep4@Y43='peon'; A/peon/sep5@Y43='peon'; A/tauren/sep4@Y49='tauren'; A/tauren/sep5@Y49='tauren'; A/townhall/sep4@Y31='townhall'; A/townhall/sep5@Y31='townhall'
+  Units\AbilityData.slk X35 列名='targs2' 词命中=6（A 词=3 B 词=0）
+    样例: A/ancient/sep4@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/ancient/sep5@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/neutral/sep4@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/neutral/sep5@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/ward/sep4@Y47='air,ground,structure,ward'; A/ward/sep5@Y47='air,ground,structure,ward'
+  Units\AbilityData.slk X55 列名='targs3' 词命中=6（A 词=3 B 词=0）
+    样例: A/ancient/sep4@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/ancient/sep5@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/neutral/sep4@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/neutral/sep5@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/ward/sep4@Y47='air,ground,structure,ward'; A/ward/sep5@Y47='air,ground,structure,ward'
+  Units\AbilityData.slk X75 列名='targs4' 词命中=6（A 词=3 B 词=0）
+    样例: A/ancient/sep4@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/ancient/sep5@Y117='air,ground,nonhero,structure,ancient,nonancient'; A/neutral/sep4@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/neutral/sep5@Y4='ground,structure,vuln,invu,player,neutral,ally'; A/ward/sep4@Y47='air,ground,structure,ward'; A/ward/sep5@Y47='air,ground,structure,ward'
+  Units\unitUI.slk X5 列名='unitSound' 词命中=6（A 词=3 B 词=0）
+    样例: A/peon/sep4@Y59='Peon'; A/peon/sep5@Y59='Peon'; A/tauren/sep4@Y71='Tauren'; A/tauren/sep5@Y71='Tauren'; A/townhall/sep4@Y42='TownHall'; A/townhall/sep5@Y42='TownHall'
+  Units\unitUI.slk X7 列名='name' 词命中=6（A 词=3 B 词=0）
+    样例: A/peon/sep4@Y59='peon'; A/peon/sep5@Y59='peon'; A/tauren/sep4@Y71='tauren'; A/tauren/sep5@Y71='tauren'; A/townhall/sep4@Y42='townhall'; A/townhall/sep5@Y42='townhall'
+  Custom_V1\Units\UnitWeapons.slk X40 列名='splashTargs1' 词命中=4（A 词=2 B 词=0）
+    样例: A/neutral/sep4@Y7='ground,structure,debris,tree,wall,enemy,neutral'; A/neutral/sep5@Y7='ground,structure,debris,tree,wall,enemy,neutral'; A/ward/sep4@Y688='ground,structure,debris,item,ward,enemy'; A/ward/sep5@Y688='ground,structure,debris,item,ward,enemy'
+  Units\UnitWeapons.slk X40 列名='splashTargs1' 词命中=4（A 词=2 B 词=0）
+    样例: A/neutral/sep4@Y7='ground,structure,debris,tree,wall,enemy,neutral'; A/neutral/sep5@Y7='ground,structure,debris,tree,wall,enemy,neutral'; A/ward/sep4@Y688='ground,structure,debris,item,ward,enemy'; A/ward/sep5@Y688='ground,structure,debris,item,ward,enemy'
+  Custom_V0\Units\ItemData.slk X1 列名='itemID' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y37='ward'; A/ward/sep5@Y37='ward'
+  Custom_V0\Units\NotUsed_UnitData.slk X4 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y92='undead'; A/undead/sep5@Y92='undead'
+  Custom_V0\Units\NotUsed_UnitData.slk X20 列名='targType' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y38='ward'; A/ward/sep5@Y38='ward'
+  Custom_V0\Units\NotUsed_UnitData.slk X25 列名='buffType' 词命中=2（A 词=1 B 词=0）
+    样例: A/townhall/sep4@Y24='townhall'; A/townhall/sep5@Y24='townhall'
+  Custom_V0\Units\UnitWeapons.slk X17 列名='targs1' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y2='ground,structure,debris,air,item,ward'; A/ward/sep5@Y2='ground,structure,debris,air,item,ward'
+  Custom_V0\Units\UnitWeapons.slk X23 列名='weapTp1' 词命中=2（A 词=0 B 词=1）
+    样例: B/artillery/sep4@Y11='artillery'; B/artillery/sep5@Y11='artillery'
+  Custom_V0\Units\UnitWeapons.slk X43 列名='splashTargs1' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y78='ground,structure,debris,item,ward,enemy'; A/ward/sep5@Y78='ground,structure,debris,item,ward,enemy'
+  Custom_V0\Units\UnitWeapons.slk X49 列名='targs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y7='ground,structure,debris,item,ward'; A/ward/sep5@Y7='ground,structure,debris,item,ward'
+  Custom_V0\Units\UnitWeapons.slk X72 列名='splashTargs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/neutral/sep4@Y91='ground,structure,debris,wall,enemy,neutral'; A/neutral/sep5@Y91='ground,structure,debris,wall,enemy,neutral'
+  Custom_V0\Units\UpgradeData.slk X4 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y31='undead'; A/undead/sep5@Y31='undead'
+  Custom_V1\Units\ItemData.slk X1 列名='itemID' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y37='ward'; A/ward/sep5@Y37='ward'
+  Custom_V1\Units\UnitWeapons.slk X17 列名='targs1' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y2='ground,structure,debris,air,item,ward'; A/ward/sep5@Y2='ground,structure,debris,air,item,ward'
+  Custom_V1\Units\UnitWeapons.slk X23 列名='weapTp1' 词命中=2（A 词=0 B 词=1）
+    样例: B/artillery/sep4@Y7='artillery'; B/artillery/sep5@Y7='artillery'
+  Custom_V1\Units\UnitWeapons.slk X49 列名='targs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y2='ground,structure,debris,air,item,ward'; A/ward/sep5@Y2='ground,structure,debris,air,item,ward'
+  Custom_V1\Units\UnitWeapons.slk X72 列名='splashTargs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/neutral/sep4@Y126='ground,structure,debris,wall,enemy,neutral'; A/neutral/sep5@Y126='ground,structure,debris,wall,enemy,neutral'
+  Custom_V1\Units\UpgradeData.slk X4 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y43='undead'; A/undead/sep5@Y43='undead'
+  Melee_V0\Units\ItemData.slk X1 列名='itemID' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y37='ward'; A/ward/sep5@Y37='ward'
+  Melee_V0\Units\NotUsed_UnitData.slk X4 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y92='undead'; A/undead/sep5@Y92='undead'
+  Melee_V0\Units\NotUsed_UnitData.slk X20 列名='targType' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y38='ward'; A/ward/sep5@Y38='ward'
+  Melee_V0\Units\NotUsed_UnitData.slk X24 列名='buffType' 词命中=2（A 词=1 B 词=0）
+    样例: A/townhall/sep4@Y24='townhall'; A/townhall/sep5@Y24='townhall'
+  Melee_V0\Units\UnitWeapons.slk X17 列名='targs1' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y2='ground,structure,debris,air,item,ward'; A/ward/sep5@Y2='ground,structure,debris,air,item,ward'
+  Melee_V0\Units\UnitWeapons.slk X23 列名='weapTp1' 词命中=2（A 词=0 B 词=1）
+    样例: B/artillery/sep4@Y11='artillery'; B/artillery/sep5@Y11='artillery'
+  Melee_V0\Units\UnitWeapons.slk X43 列名='splashTargs1' 词命中=2（A 词=1 B 词=0）
+    样例: A/neutral/sep4@Y64='ground,structure,debris,air,enemy,neutral'; A/neutral/sep5@Y64='ground,structure,debris,air,enemy,neutral'
+  Melee_V0\Units\UnitWeapons.slk X49 列名='targs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y7='ground,structure,debris,item,ward'; A/ward/sep5@Y7='ground,structure,debris,item,ward'
+  Melee_V0\Units\UnitWeapons.slk X55 列名='weapTp2' 词命中=2（A 词=0 B 词=1）
+    样例: B/artillery/sep4@Y68='artillery'; B/artillery/sep5@Y68='artillery'
+  Melee_V0\Units\UnitWeapons.slk X72 列名='splashTargs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/neutral/sep4@Y91='ground,structure,debris,wall,enemy,neutral'; A/neutral/sep5@Y91='ground,structure,debris,wall,enemy,neutral'
+  Melee_V0\Units\UpgradeData.slk X4 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y31='undead'; A/undead/sep5@Y31='undead'
+  Units\AbilityBuffData.slk X3 列名='comments' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y73='Ward'; A/ward/sep5@Y73='Ward'
+  Units\AbilityBuffData.slk X8 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y102='undead'; A/undead/sep5@Y102='undead'
+  Units\AbilityData.slk X9 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y18='undead'; A/undead/sep5@Y18='undead'
+  Units\DestructableMetaData.slk X2 列名='field' 词命中=2（A 词=0 B 词=1）
+    样例: B/armor/sep4@Y19='armor'; B/armor/sep5@Y19='armor'
+  Units\ItemData.slk X1 列名='itemID' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y34='ward'; A/ward/sep5@Y34='ward'
+  Units\UnitData.slk X4 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y134='undead'; A/undead/sep5@Y134='undead'
+  Units\UnitData.slk X19 列名='targType' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y56='ward'; A/ward/sep5@Y56='ward'
+  Units\UnitData.slk X23 列名='buffType' 词命中=2（A 词=1 B 词=0）
+    样例: A/townhall/sep4@Y37='townhall'; A/townhall/sep5@Y37='townhall'
+  Units\UnitMetaData.slk X2 列名='field' 词命中=2（A 词=0 B 词=1）
+    样例: B/armor/sep4@Y3='armor'; B/armor/sep5@Y3='armor'
+  Units\UnitWeapons.slk X17 列名='targs1' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y2='ground,structure,debris,air,item,ward'; A/ward/sep5@Y2='ground,structure,debris,air,item,ward'
+  Units\UnitWeapons.slk X23 列名='weapTp1' 词命中=2（A 词=0 B 词=1）
+    样例: B/artillery/sep4@Y7='artillery'; B/artillery/sep5@Y7='artillery'
+  Units\UnitWeapons.slk X49 列名='targs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/ward/sep4@Y2='ground,structure,debris,air,item,ward'; A/ward/sep5@Y2='ground,structure,debris,air,item,ward'
+  Units\UnitWeapons.slk X72 列名='splashTargs2' 词命中=2（A 词=1 B 词=0）
+    样例: A/neutral/sep4@Y126='ground,structure,debris,wall,enemy,neutral'; A/neutral/sep5@Y126='ground,structure,debris,wall,enemy,neutral'
+  Units\UpgradeData.slk X4 列名='race' 词命中=2（A 词=1 B 词=0）
+    样例: A/undead/sep4@Y43='undead'; A/undead/sep5@Y43='undead'
+  Units\UpgradeEffectMetaData.slk X3 列名='comment' 词命中=2（A 词=0 B 词=1）
+    样例: B/armor/sep4@Y54='Armor Type'; B/armor/sep5@Y54='Armor Type'
+  Units\unitUI.slk X8 列名='unitClass' 词命中=2（A 词=1 B 词=0）
+    样例: A/giant/sep4@Y428='giant'; A/giant/sep5@Y428='giant'
+-- Units\UnitBalance.slk 'type' 列值全普查 --
+  全列值行数=836 相异值=18
+    '_' x507
+    'Mechanical' x165
+    'undead' x66
+    'Mechanical,neutral' x31
+    'undead,Mechanical' x12
+    'Ward' x10
+    'Peon' x8
+    'TownHall,Mechanical' x8
+    'Ancient' x7
+    'TownHall,Ancient' x6
+    'Tauren' x4
+    'TownHall,undead,Mechanical' x3
+    'standon' x3
+    'Sapper' x2
+    'Peon,undead' x1
+    'standon,ward' x1
+    'Mechanical,neutral,standon' x1
+    'mechanical' x1
+  多 token cell（sep4 口径 ≥2 词）=63: [(37, 'TownHall,Mechanical'), (42, 'TownHall,Mechanical'), (45, 'TownHall,Mechanical'), (87, 'TownHall,Mechanical'), (88, 'TownHall,Mechanical'), (91, 'TownHall,Mechanical')]
+-- Units\unitUI.slk float 列候选普查（≥50% 值可解析 float） --
+  X4 列名='fileVerFlags' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X6 列名='tilesetSpecific' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X9 列名='special' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X10 列名='campaign' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X11 列名='inEditor' float 比=1.00 样例=[b'1', b'1', b'1', b'1']
+  X12 列名='hiddenInEditor' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X13 列名='hostilePal' float 比=0.60 样例=[b'-', b'-', b'-', b'-']
+  X14 列名='dropItems' float 比=1.00 样例=[b'1', b'1', b'1', b'1']
+  X16 列名='useClickHelper' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X17 列名='hideHeroBar' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X18 列名='hideHeroMinimap' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X19 列名='hideHeroDeathMsg' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X20 列名='hideOnMinimap' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X21 列名='blend' float 比=1.00 样例=[b'0.15', b'0.15', b'0.15', b'0.15']
+  X22 列名='scale' float 比=1.00 样例=[b'1.5', b'1.5', b'1.25', b'1.25']
+  X23 列名='scaleBull' float 比=1.00 样例=[b'1', b'1', b'1', b'1']
+  X24 列名='maxPitch' float 比=1.00 样例=[b'45', b'10', b'10', b'10']
+  X25 列名='maxRoll' float 比=1.00 样例=[b'10', b'10', b'10', b'10']
+  X27 列名='elevRad' float 比=1.00 样例=[b'30', b'30', b'50', b'30']
+  X28 列名='fogRad' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X29 列名='walk' float 比=1.00 样例=[b'260', b'250', b'250', b'250']
+  X30 列名='run' float 比=1.00 样例=[b'260', b'250', b'250', b'250']
+  X31 列名='selZ' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X34 列名='teamColor' float 比=1.00 样例=[b'-1', b'-1', b'-1', b'-1']
+  X35 列名='customTeamColor' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X37 列名='modelScale' float 比=1.00 样例=[b'1', b'1', b'1', b'1']
+  X38 列名='red' float 比=1.00 样例=[b'255', b'255', b'255', b'255']
+  X39 列名='green' float 比=1.00 样例=[b'255', b'255', b'255', b'255']
+  X40 列名='blue' float 比=1.00 样例=[b'255', b'255', b'255', b'255']
+  X44 列名='shadowW' float 比=1.00 样例=[b'190', b'170', b'150', b'170']
+  X45 列名='shadowH' float 比=1.00 样例=[b'190', b'170', b'150', b'170']
+  X46 列名='shadowX' float 比=1.00 样例=[b'75', b'65', b'60', b'65']
+  X47 列名='shadowY' float 比=1.00 样例=[b'75', b'65', b'60', b'65']
+  X48 列名='shadowOnWater' float 比=1.00 样例=[b'1', b'1', b'1', b'1']
+  X49 列名='selCircOnWater' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X50 列名='occH' float 比=1.00 样例=[b'0', b'0', b'0', b'0']
+  X51 列名='InBeta' float 比=1.00 样例=[b'1', b'1', b'1', b'1']
+[PASS] C0 四档开启（War3Patch/War3xLocal/War3x/war3）
+[PASS] C1 Units\Unit*.slk effective 解码 ≥3 件  实得 38
+[PASS] C2 表头行解析非空（Y1 列名 ≥5 列，每个有效档）  custom_v0\units\destructabledata.slk:57; custom_v0\units\itemdata.slk:35; custom_v0\units\notused_unitdata.slk:27; custom_v0\units\notused_unitui.slk:44; custom_v0\units\unitabilities.slk:7; custom_v0\units\unitbalance.slk:60; custom_v0\units\unitweapons.slk:77; custom_v0\units\upgradedata.slk:33; custom_v1\units\itemdata.slk:35; custom_v1\units\unitabilities.slk:7; custom_v1\units\unitbalance.slk:60; custom_v1\units\unitweapons.slk:77; custom_v1\units\upgradedata.slk:33; melee_v0\units\destructabledata.slk:57; melee_v0\units\itemdata.slk:35; melee_v0\units\notused_unitdata.slk:27; melee_v0\units\notused_unitui.slk:44; melee_v0\units\unitabilities.slk:7; melee_v0\units\unitbalance.slk:60; melee_v0\units\unitweapons.slk:77; melee_v0\units\upgradedata.slk:33; units\abilitybuffdata.slk:9; units\abilitybuffmetadata.slk:18; units\abilitydata.slk:95; units\abilitymetadata.slk:26; units\destructabledata.slk:57; units\destructablemetadata.slk:18; units\itemdata.slk:35; units\miscmetadata.slk:19; units\unitabilities.slk:7; units\unitbalance.slk:60; units\unitdata.slk:31; units\unitmetadata.slk:23; units\unitui.slk:51; units\unitweapons.slk:77; units\upgradedata.slk:33; units\upgradeeffectmetadata.slk:21; units\upgrademetadata.slk:22
+[PASS] C3a UnitBalance X7='type' 列＝12 词位表词载体（≥6 A 词）  实得 ['ancient', 'mechanical', 'neutral', 'peon', 'sapper', 'standon', 'tauren', 'townhall', 'undead', 'ward']
+[PASS] C3b UpgradeData X3='class' 列＝分类器词载体（armor/melee/ranged/caster）  实得 ['armor', 'caster', 'melee', 'ranged']
+[PASS] C3c UnitWeapons X23='weapTp1' 列＝artillery 载体  实得 ['artillery']
+[PASS] C3d UnitBalance X7='type' 列零 B 词（标准语料下五槽全零候选；comment(s) 列 B 词=注释噪声）  type 列 B 词=[]
+[PASS] C4 UnitBalance type 列多 token cell 普查完成（计数并录，不作断言值）  multi=63
+[PASS] C5 命中词形＝整词一致（token 精确等值）
