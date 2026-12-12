@@ -6,12 +6,17 @@
 use std::collections::BTreeMap;
 
 pub mod camera;
+/// 场景相机记录 eye/up 源域公式纯函数核（CAM-FINISH-W 2026-12-12；E-0323
+/// 增补 CAM-EV3 ②＋E-0295 事实⑲——`from_state` up=ẑ 维持不变〔CAM-EV3
+/// 落码契约④〕，本核＝记录路径显式输入建模面，零行为接线）。
+pub mod camera_record;
 pub mod camera_setup;
 pub mod fog_map;
 pub mod fog_modifier;
 pub mod noise;
 
 pub use camera::CameraState;
+pub use camera_record::{camera_record_eye, camera_record_up};
 pub use camera_setup::CameraSetup;
 pub use fog_map::{FogOfWarGrid, TerrainFogState};
 pub use fog_modifier::FogModifier;
