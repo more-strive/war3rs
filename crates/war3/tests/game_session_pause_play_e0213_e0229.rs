@@ -19,7 +19,15 @@
 //! - 通道接收端派发环（E-0229 未决4）未证不实现——显式 Pending 在册。
 //!
 //! 语料门：war3.mpq（Booty Bay 真档链）缺失即 panic（基准必在）；DotA
-//! v6.83d.w3x（缺 war3map.j 负例）缺失走 skip-with-reason 门，不充绿。
+//! v6.83d.w3x（缺 war3map.j 负例）缺失走 skip-with-reason 门，不充绿；
+//! 语料重打包后脚本可读到（顶名或 scripts\ 回落臂）时前提失效同样
+//! skip-with-reason（2026-12-12 语料漂移门）。
+//!
+//! 基线同步（2026-12-12 PAUSE-PLAY-FIX-W）：218ceacb（R191）`PlayRequest` 增
+//! `game_type_flags`（`[setup+0xa0]` 域；E-0338 S3 双形表：LAN 读档源直调形
+//! =0x200 字面／LAN 创房源=1／Skirmish 9 参形全值 UNPROVEN 产品传 0）后，
+//! 本套件全部构造点按 Skirmish 臂产品形补 `game_type_flags: 0`（bit9 清＝
+//! 带门证据）——存档局路由前置不命中，各 Play 场景原意零漂移。
 
 use std::path::{Path, PathBuf};
 
@@ -30,6 +38,7 @@ use war3::game_session::{
 use war3::glue::cases;
 use war3::glue::ingame::{Phase, Sample, Step, PAUSE_EMIT, RESUME_EMIT};
 use war3::mapload::loadchain_flow::{self, Branch};
+use war3::mapload::MapArchive;
 use war3::mpq::{Archive, CryptTable};
 
 const CORPUS: &str = concat!(
@@ -189,6 +198,8 @@ fn play_request_booty_bay_positive() {
     let req = PlayRequest {
         map_path: tmp.clone(),
         flags: game_session::PLAY_REQUEST_GATE_BIT,
+        // Skirmish 臂形（E-0338 S3 值域：bit9 清＝带门证据；全值 UNPROVEN 不冒充）。
+        game_type_flags: 0,
     };
     let loader = game_session::LoadSession::from_play_request(req, LoadPolicy::default());
     assert_eq!(loader.origin(), LoadOrigin::MenuPlay { gate_bit: true });
@@ -237,24 +248,29 @@ fn play_request_gate_bit_cross_module_anchor() {
 
     // 位真值（旗标打包位与门位并存时按位判）。注：组位 0x600=0x400|0x200
     // 本身含门位，清位例须取不含 0x200 的打包位（0x400/0x40）。
+    // game_type_flags 与 gate_bit 判定无涉，取 Skirmish 形 0（基线同步 218ceacb）。
     assert!(PlayRequest {
         map_path: PathBuf::new(),
         flags: 0x200,
+        game_type_flags: 0,
     }
     .gate_bit());
     assert!(PlayRequest {
         map_path: PathBuf::new(),
         flags: 0x400 | 0x200, // FUN_6f2c1510 组位与门位并存
+        game_type_flags: 0,
     }
     .gate_bit());
     assert!(!PlayRequest {
         map_path: PathBuf::new(),
         flags: 0x400,
+        game_type_flags: 0,
     }
     .gate_bit());
     assert!(!PlayRequest {
         map_path: PathBuf::new(),
         flags: 0x40, // FUN_6f2c1510 五连读组位之一
+        game_type_flags: 0,
     }
     .gate_bit());
 
@@ -277,6 +293,8 @@ fn play_request_gate_bit_cross_module_anchor() {
 
 /// 刀②负例：分流拒绝（Replay/Idle）/存在门失败/门位清位=安装根路径源支
 /// Unsupported（headless 无安装根，显式未实现非错误）。
+/// 各构造 `game_type_flags=0`（Skirmish 形 bit9 清，E-0338 S3）＝存档局路由
+/// 前置不命中，与字段引入前（218ceacb 之前）行为等价。
 #[test]
 fn play_request_negative_branches() {
     let policy = LoadPolicy::default();
@@ -286,6 +304,7 @@ fn play_request_negative_branches() {
         PlayRequest {
             map_path: "X:/no/such/replay.w3g".into(),
             flags: 0x200,
+            game_type_flags: 0,
         },
         policy.clone(),
     )
@@ -302,6 +321,7 @@ fn play_request_negative_branches() {
         PlayRequest {
             map_path: "".into(),
             flags: 0x200,
+            game_type_flags: 0,
         },
         policy.clone(),
     )
@@ -320,6 +340,7 @@ fn play_request_negative_branches() {
         PlayRequest {
             map_path: missing.clone(),
             flags: 0x200,
+            game_type_flags: 0,
         },
         policy.clone(),
     )
@@ -338,6 +359,7 @@ fn play_request_negative_branches() {
         PlayRequest {
             map_path: missing,
             flags: 0x400,
+            game_type_flags: 0,
         },
         policy,
     )
@@ -355,7 +377,9 @@ fn play_request_negative_branches() {
 }
 
 /// 刀②负例（语料门）：DotA 缺 war3map.j——缺基准语料时 skip-with-reason，
-/// 不充绿。
+/// 不充绿；语料漂移门（2026-12-12）：重打包语料脚本可读到（顶名或
+/// scripts\ 回落臂，run() 第 8 站同序双臂）时前提同样失效走
+/// skip-with-reason（断言只在前提成立时生效，不充绿不误红）。
 #[test]
 fn play_request_dota_missing_script_skip_door() {
     let p = Path::new(CORPUS).join("../DotA v6.83d.w3x");
@@ -363,10 +387,26 @@ fn play_request_dota_missing_script_skip_door() {
         println!("skip-with-reason：缺基准语料 DotA v6.83d.w3x（Play 请求缺 j 负例不适用）");
         return;
     }
+    // 前提＝链路可读到脚本，与 run() 第 8 站同序双臂探测（顶名直查→
+    // `scripts\` 前缀回落，load.rs 读面注记锚 E-0211 增补J3 FUN_6f1f0910
+    // 同形；MapArchive=HM3W 容器形，load.rs:507 装载链同源；裸 Archive::open
+    // 不识 .w3x 0x200 地图头）。重打包 DotA 语料顶名 hash 零命中、
+    // scripts\war3map.j 3,169,637B 在档（load.rs 注记实录）——任一臂可读即
+    // 缺 j 负例前提失效，skip-with-reason；两臂皆空读（=链路
+    // Failed(ReadScript, MissingFile) 前提成立）时负例断言照常生效。可读取
+    // 口径用 read 非 contains（MapArchive::contains doc：条目存在≠可读取）。
+    let premise = MapArchive::open(&p)
+        .ok()
+        .map(|mut map| map.read(b"war3map.j").is_ok() || map.read(b"scripts\\war3map.j").is_ok());
+    if premise == Some(true) {
+        println!("skip-with-reason：语料 DotA v6.83d.w3x 现可读到脚本（顶名或 scripts\\ 回落臂在档，重打包后缺 j 负例前提失效）");
+        return;
+    }
     let out = game_session::LoadSession::from_play_request(
         PlayRequest {
             map_path: p,
             flags: 0x200,
+            game_type_flags: 0,
         },
         LoadPolicy::default(),
     )
