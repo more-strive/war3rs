@@ -21,7 +21,9 @@ pub enum RdStep {
     DamageEvent80234 { value: f32 },
     /// 对象级监听通知意图（vt+0x170；capped=min(value, life@notify 时)）。
     ObjectListenerNotify { capped: f32 },
-    /// 写终端落账（含 36B 差报 wire 像+抑制门/监听计数审计）。
+    /// 写终端落账（含差报 wire 像+抑制门/监听计数审计；「36B」记法勘正＝
+    /// 报体满写窗 0x2C〔`docs/evidence/e0247.md` 勘误注记一(a)〕，
+    /// wire 像＝E-0240 §⑤ 登记 9 dword 面）。
     LifeWritten {
         outcome: LifeWriteOutcome,
         report: FloatDiffReport,

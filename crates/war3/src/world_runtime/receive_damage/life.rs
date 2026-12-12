@@ -84,8 +84,11 @@ pub fn life_set(stat: &mut LifeStat, value: f32) -> LifeWriteOutcome {
     }
 }
 
-/// 36B float 差报（E-0240 §⑤+E-0247 §4 同值布局）：
-/// `{tag×3, new, 0, 0, old, 0, 0, −1, −1}`。
+/// float 差报 wire 像（E-0240 §⑤+E-0247 §4 同值布局）：
+/// `{tag×3, new, 0, 0, old, 0, 0, −1, −1}`＝E-0240 §⑤ 登记 9 dword 面；
+/// 「36B」记法勘正＝报体满写窗 0x2C〔+0..+0x28 共 11 dword，
+/// `docs/evidence/e0247.md` 勘误注记一(a)〕；9 dword 像对满写窗的逐 dword
+/// 对齐未核＝沿留（消费归后续窗）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FloatDiffReport {
     pub new: f32,
@@ -96,7 +99,8 @@ impl FloatDiffReport {
     /// float 族 tag×3（0x5e70726f/0x6072656c/0x60726c64）。
     pub const TAG: [u32; 3] = [0x5e70_726f, 0x6072_656c, 0x6072_6c64];
 
-    /// 9 dword 全量（36B wire 像）。
+    /// 9 dword 全量 wire 像（E-0240 §⑤ 登记面；满写窗勘正 0x2C，见
+    /// [`FloatDiffReport`] 注记）。
     pub fn dwords(&self) -> [u32; 9] {
         [
             Self::TAG[0],

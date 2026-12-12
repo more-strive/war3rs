@@ -45,7 +45,7 @@
 //!   FUN_6f10e2c0 全伪码：软加→夹取 `[+0x80,+0x84]`（`min≤v` 才保留 v 否则取
 //!   min 带；`max≤v ∧ v≠max` 才夹 max——**v==max 原值保留、NaN 取 min 带**）→
 //!   写 `[+0x78]`→FUN_6f10e820（总门 `[prop+0x4f]&1==0`）→FUN_6f10d800
-//!   `[prop+0x64]` 链逐监听 `vt+0x20(36B 差报)`；FUN_6f652e30 Heal=读旧→软加→
+//!   `[prop+0x64]` 链逐监听 `vt+0x20(差报，报体满写窗 0x2C)`；FUN_6f652e30 Heal=读旧→软加→
 //!   setter→CEvent 0xd01e6（FUN_6f6337a0）→读新→软减=实际；FUN_6f67b310
 //!   SetLife=max(v,0.0)→setter（NaN→0.0）；FUN_6f65e010（0x80234 在册门
 //!   FUN_6f0566d0+归因对+发射）；FUN_6f64cc20（掩码对门+vt+0x170 逐监听）；
@@ -59,8 +59,10 @@
 //!   [`crate::entity_store::death_gate_e0247`] 四参门（旧值/新值/armed/阻死；
 //!   同证据单一源；`script_runtime::trigger_events::death_gate` 同证据，测试互证）。
 //! - **E-0248**（`docs/evidence/e0248.md`）——FUN_6f03afb0=通用 float 属性
-//!   setter（槽域解析→读旧→软浮点→夹取→写终端）；差报 36B 布局与 tag 与
-//!   E-0247 §4 同值。
+//!   setter（槽域解析→读旧→软浮点→夹取→写终端）；差报布局与 tag 与
+//!   E-0247 §4 同值（「36B」记法勘正＝报体满写窗 0x2C〔+0..+0x28 共 11 dword〕，
+//!   见 `docs/evidence/e0247.md` 勘误注记一(a)；E-0240 §⑤ 登记 9 dword 像见
+//!   [`FloatDiffReport`]）。
 //! - **E-0211 增补N**（`evidence/summaries/e0211n-binops.txt` §2，注册消费口径）：
 //!   软浮点加/减/乘 FUN_6f0529d0/28b0/27e0=IEEE-754 binary32 标准语义=
 //!   **宿主 f32**；**real 除 FUN_6f052af0=位同（含 ±0/相等）→恰 1.0f；否则
