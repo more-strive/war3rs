@@ -50,10 +50,10 @@
 
 | 台账 | 文件 | 末节 | 覆盖轨道 | 一行现状 |
 |---|---|---|---|---|
-| 菜单还原对拍台账 | `menu-parity-ledger.md` | R202（2026-12-12）：DOTA-START-W 用户报障定因修复窗（发布包 afedef6d 离屏机械复现＝世界相位二次建 winit EventLoop⇒RecreationAttempt⇒退出码 5＋装载帧泵库内零生产调用点⇒装载屏只提交 1 帧；修复＝MenuWindowPhase 托管菜单相位＋LoadingHold 停留泵（E-0271④ case1/case2＋+0x1ec 写站）＋game_client 单事件循环相位壳 phase.rs＋world_build.rs::launch_world；未实跑、新增单测未执行；倒计时 UI 面证据空洞登记待取证；R201 MENU-EV21 随注） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-prefs.md |
+| 菜单还原对拍台账 | `menu-parity-ledger.md` | R203（2026-12-12）：MENU-EV22 对局开始倒计时 UI 面纯取证窗（tr-glue 待取证⑨＝R202 登记空洞清账；E-0341 新档＝Router 倒计时对全形（0x0A/0x0B 同体背靠背网络层瞬时过场）＋旗 0x100000 持图/地图校验标记＋+0x16c 截止看门狗 5000ms＋CTeamSetup 屏 11 1s tick 显示链（TIMER_COUNTDOWN 文案＋ChatroomTimerTick 播音＋取消钮负观察）＋TimerDialog native 体级收口（e0253 未决⑫）＝九未决在档；零 crates 触碰；R202 DOTA-START-W 随注） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-prefs.md |
 | 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R251（2026-12-12）：WSIM-W10 对局线纯消费写码窗（消费 E-0340EV2 R250 增补二定谳面＝①位串域定名落 unit_attrs（12 词位表＋targType 掩码＋五 token 槽头注）＋②morph_chain_va 六锚＋③峰值链落 economy（+0x248 供给峰值未承载 W2′／+0x24c 占用峰值升级）＋④unit_lifecycle_va 五锚 A2 宿主翻正＋0xa9/0xaa 负观察闭合＋赏金 label 勘误候选交叉注（e0247.md 勘误注记二）；纯消费零 REA job 零行为改动；R250 E-0340EV2 随注） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
 | 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第73轮（2026-12-11）：SPLAT-STRIP-W9 纯消费写码窗（EV8 契约增量 E13ak–E13ar 全量消费＝八族四钉/IG 表推导/表尾读址闭合/生命周期五句/零浮点收窄；GL_SLOT3_BODY_END 勘正 0x6f0e75f0→0x6f0e75f1＝273B；render_splat_strip_e0313 55/55） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
-| 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 26（2026-12-12）：AUDIO-EV9 纯取证窗（splatkeys 同名重复向量族登记＝消费注记六 甲「未入档」清账＋乙 验收向量＝V6–V10 入档（同名 GetOrCreate 必建新节点／扩容点续调第 7 次＝全程第 9 次 GetOrAdd 两计数并录／写侧无就地覆写／查询三态／同名异串哈希碰撞对双门 miss）＋甲面三通道机械闭合＋tr-audio 待取证行② 闭合＋可写刀① 门解锁；e0279.md 增补㉑①-③；轮 25 AUDIO-W10 随注） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
+| 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 27（2026-12-12）：AUDIO-W11 同名重复向量族消费窗（可写刀① 门解锁首刀＝splatkeys get_or_create 删同名命中早退段（零查找支＝无条件 GetOrAdd 承载）＋query 名门双门落码（哈希∧Ordinal_509＝V10 同名异串碰撞拒）＋套件增补㉑ 节 V6–V10 五测 15→20（预期值机械摘自 EV9 摘要 L17–21）；零 REA job 零新 E-ID；轮 26 AUDIO-EV9 随注） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
 资产纵深窗记录（非逐轮台账）：`w38-asset-partlight-20261119.md`、`w40-asset-depth-driver-20261120.md`（TR-ASSET 前沿依据）。
 
 ## 待核清单
