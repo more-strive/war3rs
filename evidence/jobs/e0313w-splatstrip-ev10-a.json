@@ -1,0 +1,36 @@
+{
+ "name": "e0313w-splatstrip-ev10-a",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f4214d0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f435a90"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f44b210"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f459cf0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f4c6e10"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f4214d0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f435a90"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f44b210"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f459cf0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f4c6e10"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f4ca680"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f5d6060"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f455c75"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0eb7c5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0eb859"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0eb983"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0f0489"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0f04c2"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0f051b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7c70c8"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7d17b5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7d78be"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7d7a52"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7d7b36"}},
+  {"tool": "batch_decompile", "args": {"addresses": [
+   "0x6f0528b0", "0x6f67e640", "0x6f674f80", "0x6f418ee0", "0x6f46e090",
+   "0x6f5e3a30", "0x6f4195c0", "0x6f03afb0", "0x6f6749f0", "0x6f0529d0",
+   "0x6f685690", "0x6f678540", "0x6f8ad6e0", "0x6f404e60", "0x6f662780",
+   "0x6f6b1500", "0x6f0467f0", "0x6f038ae0", "0x6f6773f0", "0x6f4007b0",
+   "0x6f697130", "0x6f3f6920", "0x6f67c310", "0x6f50cfa0"
+  ]}}
+ ]
+}

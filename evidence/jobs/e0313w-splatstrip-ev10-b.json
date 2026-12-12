@@ -1,0 +1,9 @@
+{
+ "name": "e0313w-splatstrip-ev10-b",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7c7437"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7d4d17"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f816cd6"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f88a09b"}}
+ ]
+}

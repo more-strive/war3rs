@@ -1,0 +1,129 @@
+== G0 身份
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] G0.1 Game.dll 基线哈希
+[PASS] G0.2 War3.exe 基线哈希
+
+== G1 s35 A 组 5 站 esi/edi 消费面（字节级窗）
+  站 0x6f421540 ∈ 0x6f4214d0 期望值寄存器=edi
+    6f421540 call 0x6f4b8930
+    6f421545 mov edx, dword ptr [ebx]
+    6f421547 mov ecx, ebx
+    6f421549 mov edi, eax
+    6f42154b call dword ptr [edx + 0x1c]
+    6f42154e mov edx, edi
+    6f421550 mov ecx, eax
+    6f421552 call 0x6f02fbf0
+    6f421557 test eax, eax
+[PASS] G1 0x6f4214d0@0x6f421540 同构窗 call 6f4b8930→mov edi,eax→slot7→mov edx,edi; mov ecx,eax→call 6f02fbf0
+    窗内 edi 的 cmp/test 类读站＝0（门比较零＝消费站唯一为 edx 实参装载）
+  站 0x6f435acf ∈ 0x6f435a90 期望值寄存器=esi
+    6f435acf call 0x6f4b8930
+    6f435ad4 mov edx, dword ptr [ebx]
+    6f435ad6 mov ecx, ebx
+    6f435ad8 mov esi, eax
+    6f435ada call dword ptr [edx + 0x1c]
+    6f435add mov edx, esi
+    6f435adf mov ecx, eax
+    6f435ae1 call 0x6f02fbf0
+    6f435ae6 test eax, eax
+[PASS] G1 0x6f435a90@0x6f435acf 同构窗 call 6f4b8930→mov esi,eax→slot7→mov edx,esi; mov ecx,eax→call 6f02fbf0
+    窗内 esi 的 cmp/test 类读站＝0（门比较零＝消费站唯一为 edx 实参装载）
+  站 0x6f44b21f ∈ 0x6f44b210 期望值寄存器=esi
+    6f44b21f call 0x6f4b8930
+    6f44b224 mov edx, dword ptr [edi]
+    6f44b226 mov ecx, edi
+    6f44b228 mov esi, eax
+    6f44b22a call dword ptr [edx + 0x1c]
+    6f44b22d mov edx, esi
+    6f44b22f mov ecx, eax
+    6f44b231 call 0x6f02fbf0
+    6f44b236 test eax, eax
+[PASS] G1 0x6f44b210@0x6f44b21f 同构窗 call 6f4b8930→mov esi,eax→slot7→mov edx,esi; mov ecx,eax→call 6f02fbf0
+    窗内 esi 的 cmp/test 类读站＝0（门比较零＝消费站唯一为 edx 实参装载）
+  站 0x6f459d4a ∈ 0x6f459cf0 期望值寄存器=esi
+    6f459d4a call 0x6f4b8930
+    6f459d4f mov edx, dword ptr [edi]
+    6f459d51 mov ecx, edi
+    6f459d53 mov esi, eax
+    6f459d55 call dword ptr [edx + 0x1c]
+    6f459d58 mov edx, esi
+    6f459d5a mov ecx, eax
+    6f459d5c call 0x6f02fbf0
+    6f459d61 test eax, eax
+[PASS] G1 0x6f459cf0@0x6f459d4a 同构窗 call 6f4b8930→mov esi,eax→slot7→mov edx,esi; mov ecx,eax→call 6f02fbf0
+    窗内 esi 的 cmp/test 类读站＝0（门比较零＝消费站唯一为 edx 实参装载）
+  站 0x6f4c6e72 ∈ 0x6f4c6e10 期望值寄存器=esi
+    6f4c6e72 call 0x6f4b8930
+    6f4c6e77 mov edx, dword ptr [edi]
+    6f4c6e79 mov ecx, edi
+    6f4c6e7b mov esi, eax
+    6f4c6e7d call dword ptr [edx + 0x1c]
+    6f4c6e80 mov edx, esi
+    6f4c6e82 mov ecx, eax
+    6f4c6e84 call 0x6f02fbf0
+    6f4c6e89 mov ecx, dword ptr [ebp - 0x40]
+[PASS] G1 0x6f4c6e10@0x6f4c6e72 同构窗 call 6f4b8930→mov esi,eax→slot7→mov edx,esi; mov ecx,eax→call 6f02fbf0
+    窗内 esi 的 cmp/test 类读站＝0（门比较零＝消费站唯一为 edx 实参装载）
+
+== G2 五宿主＋C 组宿主归属（COL 锚＋caller 普查）
+  0x6f4c6e10 rdata 命中→治理虚表: [('0x6f9c91b0', '0x6f9c8d74', 271, '.?AVCAbilityChainLightning@@'), ('0x6fa33644', '0x6fa33208', 271, '.?AVCAbilityHealingWave@@')]
+[PASS] G2.1 0x6f4c6e10＝CAbilityChainLightning 虚表 slot271
+[PASS] G2.2 0x6f4c6e10＝CAbilityHealingWave 虚表 slot271（两表同槽同体＝基类共享）
+  Ghidra callers（本窗 job raw）: 0x6f4214d0→['0x6f454eb0']；0x6f435a90→[]；0x6f44b210→[]；0x6f459cf0→[]；0x6f4c6e10→[]；0x6f4ca680→['0x6f4692b0']；0x6f5d6060→['0x6f4692b0']
+[PASS] G2.3 0x6f4214d0 唯一 caller＝FUN_6f454eb0；C 组两宿主唯一 caller＝0x6f4692b0 初始化带
+  零引用普查 0x6f435a90: E8=0 E9=0 imm=0 rdata虚表=0
+  零引用普查 0x6f44b210: E8=0 E9=0 imm=0 rdata虚表=0
+  零引用普查 0x6f459cf0: E8=0 E9=0 imm=0 rdata虚表=0
+[PASS] G2.4 三助手 0x6f435a90/6f44b210/6f459cf0 静态全通道零引用（E8/E9/imm/rdata＝0；Ghidra callers=[]）
+
+== G3 'msAA' 0x4141736d ／ 'whOA' 0x414f6877 锚复核
+  'msAA' imm 站 3: [('0x6f3f8301', 'mov'), ('0x6f3fd101', 'mov'), ('0x6f40dc0d', 'mov')]
+  'whOA' imm 站 3: [('0x6f5c60a1', 'mov'), ('0x6f5c9261', 'mov'), ('0x6f5d606d', 'mov')]
+[PASS] G3.1 'msAA' imm 恰 3 站（6f3f8301 getter／6f3fd101 自由 getter／6f40dc0d mov ecx 注册）
+[PASS] G3.2 'whOA' imm 恰 3 站（6f5c60a1／6f5c9261 getter×2／6f5d606d mov ecx 注册）
+  FUN_6f3f8300 体首 6B＝b86d734141c3＝mov eax,0x4141736d; ret
+[PASS] G3.3 FUN_6f3f8300＝6B getter `b8 6d 73 41 41 c3`，E8 callers 恰 131（EV9 数字复现）
+  0x6f5c9260 治理虚表: [('0x6fa33224', '0x6fa33208', 7, '.?AVCAbilityHealingWave@@')]
+[PASS] G3.4 'whOA' 类身份定谳＝CAbilityHealingWave（getter 0x6f5c9260＝其虚表 slot7）
+[PASS] G3.5 0x6f5c60a0＝自由 getter 拷贝（无虚表成员；E8 callers 恰 8∈0x6f427/43a/44d/45e 能力体域）
+  0x6f5c60a0 E8 站: ['0x6f427687', '0x6f427696', '0x6f4276c0', '0x6f43a48f', '0x6f44de5f', '0x6f45ef85', '0x6f45ef94', '0x6f45efca']
+  0x6f4ca68c 窗: 6f4ca68c mov ecx, 0x414f636c | 6f4ca691 call 0x6f0308c0 | 6f4ca696 ret 
+  0x6f5d6065 窗: 6f5d6065 call 0x6f4b8930 | 6f5d606a mov edx, eax | 6f5d606c mov ecx, 0x414f6877 | 6f5d6071 call 0x6f0308c0 | 6f5d6076 ret 
+[PASS] G3.6 C 组注册站窗：6f4ca68c＝mov ecx,'lcOA'→call FUN_6f0308c0→ret；6f5d6065＝call FUN_6f4b8930→mov edx,eax→mov ecx,'whOA'→call FUN_6f0308c0→ret
+[PASS] G3.7 E-0310 在库 join：'AAsm'/0x4141736d（CAbilitySimpleSpell typeId）与 0x6f3f8300（IsDerivedFrom 面）在档；'whOA' 库内零命中
+
+== G4 s10 两步派发通道（mov r,[x+0x28]→call r）全库扫描
+  两步派发候选 15 站: [('0x6f0eb7c5', '0x6f0eb7cd'), ('0x6f0eb859', '0x6f0eb85d'), ('0x6f0eb983', '0x6f0eb98b'), ('0x6f0f0489', '0x6f0f048c'), ('0x6f0f04c2', '0x6f0f04c5'), ('0x6f0f051b', '0x6f0f051e'), ('0x6f7c70c8', '0x6f7c70cf'), ('0x6f7c7437', '0x6f7c7444'), ('0x6f7d17b5', '0x6f7d17b8'), ('0x6f7d4d17', '0x6f7d4d24'), ('0x6f7d78be', '0x6f7d78c1'), ('0x6f7d7a52', '0x6f7d7a57'), ('0x6f7d7b36', '0x6f7d7b3d'), ('0x6f816cd6', '0x6f816cf0'), ('0x6f88a09b', '0x6f88a0c5')]
+[PASS] G4.1 候选恰 15 站且站址集钉死（规则＝扫至首个 call/jmp/ret，目的寄存器重定义即死）
+  容器（job raw resolve）: {"0x6f455c75": "0x6f454eb0", "0x6f0eb7c5": "0x6f0eb600", "0x6f0eb859": "0x6f0eb600", "0x6f0eb983": "0x6f0eb600", "0x6f0f0489": "0x6f0f02b0", "0x6f0f04c2": "0x6f0f02b0", "0x6f0f051b": "0x6f0f02b0", "0x6f7c70c8": "0x6f7c7010", "0x6f7d17b5": "0x6f7d1740", "0x6f7d78be": "0x6f7d7780", "0x6f7d7a52": "0x6f7d7960", "0x6f7d7b36": "0x6f7d7af0", "0x6f7c7437": null, "0x6f7d4d17": null, "0x6f816cd6": null, "0x6f88a09b": "0x6f88a060"}
+  容器站点分布: {'0x6f0eb600': 3, '0x6f0f02b0': 3, '0x6f7c7010': 1, 'not_in_procedure': 3, '0x6f7d1740': 1, '0x6f7d7780': 1, '0x6f7d7960': 1, '0x6f7d7af0': 1, '0x6f88a060': 1}
+[PASS] G4.2 容器＝{GL slot0 体 6f0eb600×3, D3d slot0 体 6f0f02b0×3, 0x6f7c/7d 域五体×1, AI 域 6f88a060×1, not_in_procedure×3}（job raw resolve 钉）
+  6f0eb600 虚表: [('0x6f95d960', '.?AVCGxDeviceOpenGl@@')]；6f0f02b0 虚表: [('0x6f95d87c', '.?AVCGxDeviceD3d@@')]
+[PASS] G4.3 GL/D3d 容器＝CGxDeviceOpenGl/CGxDeviceD3d 虚表 slot0（0x6f95d960/0x6f95d87c＝EV4 在档设备表）
+[PASS] G4.4 零站∈CRope 八族域（容器全在 GL/D3d 设备域与 0x6f7c/7d timer-event 邻域；0x6f49..0x6f6c 零命中）
+
+== G5 DAT_6fbb81d4/81d8 直压站被调方回写抽核（§H3 残余）
+EV8 job j raw sha256=a74febeef08cf554ee40ad6be8963567f8915f82ea0b24a339f000a0806cc008
+[PASS] G5.1 Ghidra xrefs 站 operand-hit 复现＝3586/416（EV8 §9 值读+比较基+取址总量对合）
+[PASS] G5.2 直压站→修正参槽（仅 push 计数）配对＝105 对/631 站；窗未解 352 站
+  直压站 983；配对 105 对覆盖 631 站；窗未解 352
+[PASS] G5.3 本窗 job raw 24 体伪码在档  missing=[]
+[PASS] G5.4 抽核 24 体目标参写通＝0（23 体零写＋FUN_6f6773f0 param_1＝`*param_1 == DAT_6fbb81d4` 门保护早退体）
+  抽核覆盖 462/631 站（73%）；其余＝沿留边界（长尾 callee＋窗未解站）
+  门保护句：FUN_6f6773f0(param_1)——`*param_1 == DAT_6fbb81d4`→FUN_6f66e050+return＝常量指针站早退，尾段引用释放块不可达
+
+== G6 s35 体 0x6f4bf040 记法裁定（EV8 归属窗）
+  实测：20 条指令，指令字节 54B＝[0x6f4bf040, 0x6f4bf076)，ret＝ret (size 1)，ret 站 0x6f4bf075
+  ret 后首字节＝33（非 int3＝体间无 cc 填充，紧邻下一体）
+[PASS] G6.1 s35 实测＝20 条／54B／ret c3 单字节 @0x6f4bf075
+[PASS] G6.2 EV8 摘要原句「0x6f4bf040   57B  22条」在档（裁定对象真实存在；本窗裁定 54B/20 条为准，EV8 原句不动）
+
+== G7 REA raw 身份钉
+[PASS] G7.1 本窗 job raw sha256
+[PASS] G7.2 EV9 raw sha256（五宿主伪码来源）
+EV8 job j raw sha256=a74febeef08cf554ee40ad6be8963567f8915f82ea0b24a339f000a0806cc008
+本窗补 job b raw sha256=11bbacbf03a656db89069fdf9a966e3df315049807c38d3cafc696368e44cc96（11bbacbf03a656db89069fdf9a966e3df315049807c38d3cafc696368e44cc96）
+[PASS] G7.3 本窗 job 定义在档
+
+== 汇总：31/31 PASS，0 FAIL
