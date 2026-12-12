@@ -1,0 +1,72 @@
+MENU-EV22 对局开始倒计时 UI 面（R203）零桥字节探针
+A. Game.dll size=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS  A1 Game.dll sha256 == e04d1716…0c3a  [e04d1716603c075e]
+PASS  A2 六节映像（.text/.rdata/.data/_RDATA/.rsrc/.reloc）  [.text@0x00001000 .rdata@0x0094e000 .data@0x00b59000 _RDATA@0x00bfb000 .rsrc@0x00bfc000 .reloc@0x00bfd000]
+
+B. 倒计时相关字符串普查（VA→C 直读）
+PASS  B 0x6f983110 == 'TIMER_COUNTDOWN'  [TIMER_COUNTDOWN]
+PASS  B 0x6f983120 == 'ChatroomTimerTick'  [ChatroomTimerTick]
+PASS  B 0x6f98753c == 'CNetEventGameStart'  [CNetEventGameStart]
+PASS  B 0x6f97fb18 == 'ScheduledGameReadyButton'  [ScheduledGameReadyButton]
+PASS  B 0x6f994480 == 'SuspendTimerText'  [SuspendTimerText]
+PASS  B 0x6f984eec == 'LOADING_WAITING_FOR_PLAYERS'  [LOADING_WAITING_FOR_PLAYERS]
+
+C. 倒计时 tick 体 FUN_6f2dd3d0（0x6f2dd3d0..0x6f2dd50d）字节锚
+PASS  C 0x6f2dd3e3 movss xmm1,[0x6f9654d8]（6.0f 总长）  [f30f100dd854966f]
+PASS  C 0x6f2dd3ee movss xmm0,[esi+0x1bc]（计数域）  [f30f1086bc010000]
+PASS  C 0x6f2dd3f6 addss xmm0,[0x6f950d8c]（1.0f 步进）  [f30f58058c0d956f]
+PASS  C 0x6f2dd402 movss [esi+0x1bc],xmm0  [f30f1186bc010000]
+PASS  C 0x6f2dd418 jc 0x6f2dd434（剩余>0 tick 支）  [721a]
+PASS  C 0x6f2dd41a lea ecx,[esi+0x1c0]（持有定时器域）  [8d8ec0010000]
+PASS  C 0x6f2dd434 comiss xmm1,[0x6f95fe7c]（3.0f 相等站）  [0f2e0d7cfe956f]
+PASS  C 0x6f2dd46a comiss xmm1,[0x6f95ad98]（2.0f 相等站）  [0f2e0d98ad956f]
+PASS  C 0x6f2dd496 mov ecx,0x6f983110（TIMER_COUNTDOWN 名串）  [b91031986f]
+PASS  C 0x6f2dd4a8 addss xmm0,[0x6f950d88]（0.5f 取整偏置）  [f30f5805880d956f]
+PASS  C 0x6f2dd4c8 mov ecx,[esi+0x1fc]（CTextArea 成员）  [8b8efc010000]
+PASS  C 0x6f2dd4dd mov ecx,0x6f983120（ChatroomTimerTick 音名）  [b92031986f]
+PASS  C 0x6f2dd4ed lea ecx,[esi+0x1c0]（重臂定时器域）  [8d8ec0010000]
+PASS  C 0x6f2dd4f3 mov dword[esp],0x3f800000（1.0f 间隔）  [c704240000803f]
+PASS  C call 0x6f2dd420 -> 0x6f7c0420 call FUN_6f7c0420（定时器释放守卫）  [0x6f7c0420]
+PASS  C call 0x6f2dd49b -> 0x6f090b00 call FUN_6f090b00（按名取串 E-0246）  [0x6f090b00]
+PASS  C call 0x6f2dd4b0 -> 0x6f7712e0 call FUN_6f7712e0（float→int 截断 E-0100）  [0x6f7712e0]
+PASS  C call 0x6f2dd4c3 -> 0x6f1205d4 call FUN_6f1205d4（Storm!578 snprintf 族）  [0x6f1205d4]
+PASS  C call 0x6f2dd4d8 -> 0x6f0b5a40 call FUN_6f0b5a40（CTextArea 追加）  [0x6f0b5a40]
+PASS  C call 0x6f2dd4e2 -> 0x6f33bc20 call FUN_6f33bc20（按名播放音效）  [0x6f33bc20]
+PASS  C call 0x6f2dd4fa -> 0x6f7c0480 call FUN_6f7c0480（CEventTimer 重臂）  [0x6f7c0480]
+PASS  C 0x6f2dd462 call [eax+0x10c]（+0x218 对象）  [ff900c010000]
+
+D. 常量族（f32 直读）
+PASS  D [0x6f9654d8] == 6.0f  [6.0]
+PASS  D [0x6f95fe7c] == 3.0f  [3.0]
+PASS  D [0x6f95ad98] == 2.0f  [2.0]
+PASS  D [0x6f950d88] == 0.5f  [0.5]
+PASS  D [0x6f950d8c] == 1.0f  [1.0]
+
+E. 分派器 0x6f2d1b70 注册表锚（CTeamSetup.h 邻接观察者接口表）
+PASS  E [0x6f982f88] == 0x6f2d1b70  [701b2d6f]
+PASS  E 0x6f982f60 尾串 …\glue\CTeamSetup.h\0  [b'ce\\glue\\CTeamSetup.h\x00']
+PASS  E [0x6f982f78] 首槽 == 0x6fa812b0  [0x6fa812b0]
+
+F. 0x100000 置旗站普查（or dword ptr [ebx+0x80],0x00100000 全映像）
+PASS  F or [ebx+0x80],0x100000 恰 2 站  [['0x6f85c3d8', '0x6f85cf0a']]
+PASS  F 其余 ModRM or-[reg+0x80],0x100000 形全零  [total=0]
+
+G. 网络域 +0x16c 截止域普查（band 0x6f84c000..0x6f880000，disp32 6c 01 00 00）
+PASS  G +0x16c 域恰 5 站（读对 FUN_6f85a9b0×2＋写 6f8649c0/清 6f864b80/Router 6f872820）  [['0x6f85aa6e', '0x6f85aa8b', '0x6f8649d7', '0x6f864b82', '0x6f872889']]
+
+H. MPQ 语料面（TIMER_COUNTDOWN 文案键／ChatroomTimerTick 音名）
+PASS  H war3.mpq GlobalStrings.fdf sha256 前缀  [2b586ca9b8c2f940]
+PASS  H war3.mpq TIMER_COUNTDOWN 行 sha256 前缀（含尾 CR）  [60c339205033990c]
+PASS  H war3.mpq TIMER_COUNTDOWN 行文本  [TIMER_COUNTDOWN                 "|Cffff0000游戏开始于|R%d|Cffff0000秒后...",]
+PASS  H war3.mpq UISounds.slk ChatroomTimerTick 声名在场  [x1]
+PASS  H war3.mpq 行邻接 BattleNetTick.wav + Sound\Interface\
+PASS  H war3 UISounds.slk sha256 前缀  [b3b374272aff06b2]
+NOTE  H War3x.mpq 无 UI\FrameDef\GlobalStrings.fdf
+PASS  H War3xLocal.mpq GlobalStrings.fdf sha256 前缀  [02fe06be5ef5ea5f]
+PASS  H War3xLocal.mpq TIMER_COUNTDOWN 行 sha256 前缀（含尾 CR）  [c4cdd75391e799c1]
+PASS  H War3xLocal.mpq TIMER_COUNTDOWN 行文本  [TIMER_COUNTDOWN                 "|Cffff0000游戏将在|R%d|Cffff0000秒后开始…",]
+PASS  H War3Patch.mpq GlobalStrings.fdf sha256 前缀  [8f15e34c8b05a915]
+PASS  H War3Patch.mpq TIMER_COUNTDOWN 行 sha256 前缀（含尾 CR）  [c4cdd75391e799c1]
+PASS  H War3Patch.mpq TIMER_COUNTDOWN 行文本  [TIMER_COUNTDOWN                 "|Cffff0000游戏将在|R%d|Cffff0000秒后开始…",]
+
+合计 PASS=53 FAIL=0 SKIP=0
