@@ -4,7 +4,9 @@
 //! AUDIO-W11 同名重复向量族消费窗、AUDIO-W12 折叠定谳/Name 唯一性消费窗（均
 //! 2026-12-12，注记级零行为）、AUDIO-W13 折叠对齐落码窗（2026-12-12＝引擎真值哈希
 //! Storm!590 normalize 前置＋名门 fold 两面 gate 落码，消费注记十四）、AUDIO-W14
-//! count 面注记对齐窗（2026-12-12，注记级零行为，消费注记十五）。
+//! count 面注记对齐窗（2026-12-12，注记级零行为，消费注记十五）、AUDIO-W15 缺省
+//! 支面注记消费窗（2026-12-12，注记级零行为＝负缓存承载注记＋Water 标签递归作名
+//! 面未承载登记，消费注记十六）。
 //!
 //! ① 定位：SPL/FPT 事件臂（`FUN_6f7646d0`）以贴花名查询注册表取 `CSplatKeys` 节点，
 //!    经 ext2（Sound 侧）判读送解析器 `FUN_6f33b210` 查 AnimLookups 标签——水面足迹
@@ -49,7 +51,10 @@
 //!    （[`GET_OR_CREATE_CALL_GET_OR_ADD_SITE`]@0x6f7697ac，入口到调用站零条件转移＝
 //!    **零查找支**：每次必探测、必建新节点头插——增补㉑①，勘正旧「同名命中早退」）；
 //!    写方缺省支＝四域 0＋
-//!    ext1="SUCK"/ext2="NULL" 注册在查询名下；ext 双 5 字符（`Ordinal_501(..,5)`＋
+//!    ext1="SUCK"/ext2="NULL" 注册在查询名下（**缺省节点 intern 名＝被查名**＝增补
+//!    ㉔① ⑥intern 尾；注册后查询双门恒命中＋`+0x3c`=0 不就绪＝**负缓存**〔增补
+//!    ㉔②：arm 命中后不再重解析、同名词重复 arm 不增殖节点；承载注记见
+//!    [`SplatKeysRegistry::write_default`]〕）；ext 双 5 字符（`Ordinal_501(..,5)`＋
 //!    装载拼装体 `strncpy cap 5`）；ext2 判读＝首 4 字节 dword 与 `'NULL'` 比较
 //!    （`cmp [esi+0x35],'NULL'`）。扩容重分布＝`FUN_6f765b80`（增补⑰② thiscall
 //!    `[esp+8]`=新桶数）：loop1 逐旧桶弹头（bucket.+8 锚槽自推进＝头出序）→栈上
@@ -88,8 +93,10 @@
 //!      [`strnicmp_fold_eq`]（长度相等∧逐字节 ASCII 折叠等）恰为该等值域承载＝
 //!      零行为对齐；截停类跨长度查询交叉面（insert 1024 查询 1023）＝增补㉓② X4
 //!      已闭（位置 1023 NUL 截停拒＝双门链终裁一致）。沿留（不补猜）：非 ASCII
-//!      折叠域未证不猜（语料名全 ASCII）；写方缺省支（SUCK/NULL 节点）同名交互
-//!      未取证；引擎执行级归 TR-HARNESS。
+//!      折叠域未证不猜（语料名全 ASCII）；~~写方缺省支（SUCK/NULL 节点）同名交互
+//!      未取证~~＝**增补㉔ 已闭（AUDIO-EV13）＋AUDIO-W15 注记对齐**（负缓存承载
+//!      注记＝[`SplatKeysRegistry::write_default`]；Water 标签递归作名面＝臂尾
+//!      二查**未承载登记**见 [`splat_audio_label`]）；引擎执行级归 TR-HARNESS。
 //!    - **四 dword 域语义未定谳**（E-0293 未决3：interval 对/ARGB 对字段名）——
 //!      [`SplatKeysRegistry::write_loaded`] 以显式入参承载，装载侧真实取值归
 //!      内容文件解析（未领）。
@@ -707,7 +714,14 @@ impl SplatKeysRegistry {
     }
 
     /// 写方缺省支（`FUN_6f762ef0` miss：四域 0＋记录 0＋ext1="SUCK"/ext2="NULL"
-    /// 注册在查询名下；T3 `t3:default-node`）。
+    /// 注册在查询名下；T3 `t3:default-node`）。**负缓存承载**（增补㉔②/D1，
+    /// AUDIO-W15 注记对齐零行为）：缺省节点 intern 名＝被查名（增补㉔① ⑥intern
+    /// 尾＝#507 strdup 支恒走＝本实现 [`Self::get_or_create`] `name.to_string()`
+    /// 同形）→注册后 [`Self::query`] 双门恒命中、`record`=0 不就绪＝负缓存可观测
+    /// 面（二问不再重解析）；臂流面「命中跳解析＝同名词重复 arm 不增殖节点」系臂
+    /// 接线域＝产品未接线归 game_client 接线窗。缺省节点按被查名各一枚非单例（D3）
+    /// ＋哈希门先行不干扰既有节点命中（D4）＝本实现查询双门同形承载；语料可达面＝
+    /// Water="NULL"×2（FWR0/FWR1）可达／SUCK 不可达（增补㉔③）。
     pub fn write_default(&mut self, name: &str) -> usize {
         let idx = self.get_or_create(name);
         if let Some(node) = self.nodes.get_mut(idx) {
@@ -816,7 +830,8 @@ pub enum SplatAudioOutcome<'a> {
     /// 注册表查询 miss（惰建早退/异名/同名异串哈希碰撞〔双门拒，增补㉑① V10〕；
     /// `FUN_6f76a410` 返 0）。
     NoNode,
-    /// 节点未就绪（`+0x3c==0`→臂返 0；缺省支节点即此形）。
+    /// 节点未就绪（`+0x3c==0`→臂返 0；缺省支节点即此形＝负缓存可观测出口〔注册后
+    /// 二问恒命中即此返＝增补㉔② D1，AUDIO-W15 注记〕）。
     NodeNotReady,
     /// 音频扩展缺席（ext2 首 4 字节=="NULL"→零调用解析器）。
     SoundExtNull,
@@ -827,6 +842,14 @@ pub enum SplatAudioOutcome<'a> {
 }
 
 /// SPL/FPT 臂音频切片（`FUN_6f7646d0` 尾消费面：查询→就绪门→"NULL" 门→首字门→查表）。
+///
+/// **Water 标签递归作名面＝未承载登记**（增补㉔②，AUDIO-W15 注记级零行为）：引擎
+/// 臂尾就绪后另有臂支旗门（`[ebp-0x44]`，行级触发条件＝E-0134④ 域沿留定性）→
+/// ext1 空检→**查询#2＝Water 标签（ext1）作名**→parser#2→`+0x3c` 门#2→几何→
+/// "NULL" 门→送达（ext2 从不作名查询；缺省 ext 字面值可经标签递归成为注册名＝
+/// D5/D6——语料可达面 Water="NULL"×2 FWR0/FWR1、SUCK 不可达＝增补㉔③）。本实现
+/// 止于首查节点 ext2 判读（二查承接需臂支旗显式输入＋递归查询域；行级触发条件
+/// 不在档不造）＝登记零承载零行为；臂流接线归 game_client 接线窗。
 ///
 /// 入参：注册表、AnimLookups 表、事件族、**已裁贴花名**（分派器产物）、显式类别位字
 /// （`DAT_6fb694a4`）、FPT 使能门态。**三门分立**：解析器首字门复用
