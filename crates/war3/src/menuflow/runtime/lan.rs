@@ -716,8 +716,9 @@ impl MenuRuntime {
                     // alloc thunk 五锚复钉；EV5/EV6 定谳面消费收口〔MENU-W15 R214〕
                     // ＝〔EV5 ⑥〕cb2 op 分派器 `FUN_6f860ff0`：0x06=PLAYERINFO 装载
                     // （0xE0 NetPlayer rec 双 sockaddr＋0x24B StartPlayer_NetClient_Net
-                    // 记录插 [sess+0x124]）、0x0e=对局中 slot 位掩码同步族
-                    // （FUN_6f861ce0·state>6 门 [sess+0x130]≥7·[+0x12c]>>1 容量门）、
+                    // 记录插 [sess+0x124]）、0x0e=对局中 slot 位掩码同步族（工程名
+                    // PLAYERLIST 非二进制名〔EV7 事实㊱〕·FUN_6f861ce0·state>6 门
+                    // [sess+0x130]≥7·[+0x12c]>>1 容量门）、
                     // 0x14→FUN_6f8601c0 触发链；0x21 臂→FUN_6f86ac00＝leave-notify
                     // H→C op 0x1b 发送体；〔EV5 ⑦/EV6 (e)(f)〕DAT_6fbf1608＝Game
                     // 模板/清单链只读（全 .text 恰 1 读站）、DAT_6fbf1640＝Router
@@ -731,7 +732,34 @@ impl MenuRuntime {
                     // 三读者＝旗门下上行发送体 op 0x24（单 u32）/0x25（u16+定长
                     // blob）/0x1f（零载荷空体）＋H→C 0x1C=单 u32（u32 原语
                     // 0x6f04e1d0）、0x17=零载荷空体；〔EV5 ⑤〕EV2 ⑦「27 槽主表」
-                    // 勘正＝0x6fa678b4 表基错位＋跨三段连读混记、真槽号=dword 序−9）
+                    // 勘正＝0x6fa678b4 表基错位＋跨三段连读混记、真槽号=dword 序−9）；
+                    // 〔EV7 定谳面消费收口〔MENU-W16 R216〕〕0x0e=PLAYERLIST 发送
+                    // 面＝wrap FUN_6f86c1a0（vtable 形零直调）＋第二发送形
+                    // FUN_6f8501f0（provider 域 5 caller）＋栈缓存发送体
+                    // FUN_6f86b760←Router 广播助手 FUN_6f870250（0x6f874xxx 三站
+                    // 触发语境沿留）；载荷形 {u32, u8 count, bytes[count],
+                    // sockaddr 16B}＝块写 FUN_6f867120；域勘正＝leave 编排骨
+                    // FUN_6f85ed10＝cb1 op 0x15（EV6 事实㉚「cb2 侧」措辞勘正；
+                    // cb2 分派器 case 表无 0x15＝唯一入路＝cb1 分派器 FUN_6f85e440
+                    // 13 case switch 新登记〔ev4 Client_cb1 跳表 14 槽对合〕）＋
+                    // 身份/sockaddr 仿函数比对 rebind FUN_6f85efb0＝cb1 op 0x37；
+                    // 观察者退场臂 FUN_6f85e620；拆除尾段两通知体＝事件 kind 0x17
+                    // 通知构造体 FUN_6f8509a0（唯一上行站 0x6f8622a6）＋全员装载
+                    // 检查体 FUN_6f859e60（bit0 walk→分片传输门开 FUN_6f850780(1)
+                    // ＋state 7 尾跳）；[client+0x288] 下载记录链 kind 谱＝
+                    // 0=MAPCHECK 初始/1=可调度/2=上传态·+0x244=供者 slot/3=分片
+                    // 接收中/4=下载态·+0x244=来源 slot/5=完成＋记录布局（+8 key=
+                    // file_idx…+0x240 kind/+0x244 对端 slot/+0x248 已发 offset）＋
+                    // 离场 walk 重置 {2,3,4}→1→C→H 0x42 MAPSIZE 重发（FUN_6f855670；
+                    // FUN_6f85bec0 0x100000 持图标记清门）；截止窗延展原语
+                    // FUN_6f845120 定谳＝[slot]+=interval＋15s/45s 双门＋param_1==0
+                    // 回滚/param_1!=0 超时旗 *param_2=1（T10 (d) 500 门调用形 join；
+                    // callers 7）；Router ctx 基 0x6fbf160c 定谳成立＝初始化站
+                    // FUN_6f018f20＋访问器 thunk FUN_6f86fb40（b8+c3；REA xrefs 14
+                    // ↔零桥 15 delta 恰 1＝访问器＝xrefs 假阴性实例）＋锁
+                    // 0x6fbf162c=ctx+0x20；(p)(q) 运行期面维持登记；勘误裁定三/四
+                    // 落档引用（{0.0,2^32} 无符号修正表〔shr 31 选表项〕/0x1b=
+                    // 6A imm8 形；T9/T10 已按实值钉零对齐项））
                     // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
