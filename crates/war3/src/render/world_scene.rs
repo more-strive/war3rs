@@ -268,14 +268,17 @@ impl WorldScene {
         let (domain, model) = match definition {
             DooDefinitionRef::FamilyBand(crate::world_entities::DooFamily::Destructable) => {
                 let path = destructable.resolve(&inst.obj_id, variant, life);
-                self.classify_destructable(path, read)
+                // 树纹理键穿线（CAM-TILEWH2 修复契约·R288）：texID/texFile 档案行
+                // →键/路径对（键 32/34 部件装载期补全）。
+                let tree_tex = destructable.tree_replaceable(&inst.obj_id);
+                self.classify_destructable(path, tree_tex, read)
             }
             DooDefinitionRef::FamilyBand(crate::world_entities::DooFamily::Doodad) => {
                 // E-0281 事实C：装饰=FUN_6f6cf930 数字形（无生命域分支）。
                 self.audit.doodad_domain += 1;
                 match doodad.resolve(&inst.obj_id, variant) {
                     DoodadModelPath::Resolved { mpq_path, .. } => {
-                        let idx = self.ensure_model(mpq_path, read);
+                        let idx = self.ensure_model(mpq_path, None, read);
                         (InstanceDomain::DooDoodad, Some(idx))
                     }
                     DoodadModelPath::RandomVariant { .. } => {
@@ -314,18 +317,19 @@ impl WorldScene {
     fn classify_destructable(
         &mut self,
         path: DestructableModelPath,
+        tree_tex: Option<(u32, String)>,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> (InstanceDomain, Option<usize>) {
         match path {
             DestructableModelPath::Alive { mpq_path, .. } => {
-                let idx = self.ensure_model(mpq_path, read);
+                let idx = self.ensure_model(mpq_path, tree_tex, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::Dead { mpq_path, .. } => {
                 // E-0281：死态=D 后缀（lightweight）/同形（非 lightweight）
                 // ——与活态同一装载面（可绑定）。
                 self.audit.dead_state += 1;
-                let idx = self.ensure_model(mpq_path, read);
+                let idx = self.ensure_model(mpq_path, tree_tex, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::RandomVariant { .. } => {
@@ -349,13 +353,23 @@ impl WorldScene {
     fn ensure_model(
         &mut self,
         mpq_path: String,
+        tree_tex: Option<(u32, String)>,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> usize {
         if let Some(&idx) = self.model_index.get(&mpq_path) {
             return idx;
         }
         let idx = self.models.len();
-        let face = ModelFace::from_reader(|p: &str| read(p), &mpq_path);
+        let face = match &tree_tex {
+            // 树纹理键补全（R288 契约：texID/texFile 档案行解析→装载期占位键补全
+            // ＝引擎注册施加链的装载域等价承载）。
+            Some((k, path)) => ModelFace::from_reader_with_replaceables(
+                |p: &str| read(p),
+                &mpq_path,
+                &[(*k, path.clone())],
+            ),
+            None => ModelFace::from_reader(|p: &str| read(p), &mpq_path),
+        };
         let (face, load_error) = match face {
             Ok(f) => (Some(f), None),
             Err(e) => {
@@ -465,7 +479,7 @@ impl WorldScene {
     ) -> Option<usize> {
         match self.unit_models.get(obj_id) {
             Some(UnitModelPath::Resolved { mpq_path, .. }) => {
-                Some(self.ensure_model(mpq_path.clone(), read))
+                Some(self.ensure_model(mpq_path.clone(), None, read))
             }
             Some(UnitModelPath::FileVerFlagsVariant { .. })
             | Some(UnitModelPath::EmptyFile)

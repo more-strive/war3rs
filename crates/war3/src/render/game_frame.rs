@@ -58,6 +58,23 @@ fn white_pad_payload() -> TexturePayload {
     }
 }
 
+/// TEXS 占位键补全（CAM-TILEWH2 契约纯函数）：`replaceable` 匹配 `repl` 键且
+/// `path` 空的项补路径并置 `replaceable=0`（后续 mesh/装载按常规路径登记）；
+/// 匹配外项零改动。纯装载域等价承载声明（引擎=运行期注册施写）。
+fn complete_replaceables(model: &mut crate::model::MdlxModel, repl: &[(u32, String)]) {
+    if repl.is_empty() {
+        return;
+    }
+    for tex in &mut model.textures {
+        if tex.path.is_empty() {
+            if let Some((_, path)) = repl.iter().find(|(k, _)| *k == tex.replaceable) {
+                tex.path = path.clone();
+                tex.replaceable = 0;
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 地形层（真实地图 w3e → 网格）
 // ---------------------------------------------------------------------------
@@ -204,11 +221,35 @@ pub struct ModelFace {
 impl ModelFace {
     /// 从读取闭包装配已证模型。
     pub fn from_reader(
-        mut read: impl FnMut(&str) -> io::Result<Vec<u8>>,
+        read: impl FnMut(&str) -> io::Result<Vec<u8>>,
         path: &str,
     ) -> Result<Self, ModelFaceError> {
+        Self::from_reader_impl(read, path, &[])
+    }
+
+    /// replaceable 键补全形（CAM-TILEWH2 修复契约落码·R289）：`repl`＝
+    /// 「replaceable 键→已装载纹理路径」表（调用方按可破坏物档案行
+    /// texID/texFile 解析——R288 键 32/34 契约）。解析产物内 TEXS 占位项
+    /// （replaceable 匹配键且 path 空）按表补路径并置 replaceable=0＝
+    /// **引擎注册施加链（注册表→键匹配写站）的装载域等价承载**（引擎＝
+    /// 运行期按键施写，本域＝装载期补全；原值保留面＝沿留）。匹配外的
+    /// 解析字节零改动。
+    pub fn from_reader_with_replaceables(
+        read: impl FnMut(&str) -> io::Result<Vec<u8>>,
+        path: &str,
+        repl: &[(u32, String)],
+    ) -> Result<Self, ModelFaceError> {
+        Self::from_reader_impl(read, path, repl)
+    }
+
+    fn from_reader_impl(
+        mut read: impl FnMut(&str) -> io::Result<Vec<u8>>,
+        path: &str,
+        repl: &[(u32, String)],
+    ) -> Result<Self, ModelFaceError> {
         let bytes = read(path).map_err(ModelFaceError::Read)?;
-        let model = parse_mdlx(&bytes).map_err(ModelFaceError::Parse)?;
+        let mut model = parse_mdlx(&bytes).map_err(ModelFaceError::Parse)?;
+        complete_replaceables(&mut model, repl);
         let mesh = ModelMesh::build(&model);
         // 纹理载荷（下标对齐；失败=软记录+白垫）。
         let mut textures = Vec::with_capacity(mesh.texture_paths.len());

@@ -35,6 +35,10 @@ use crate::objdb::StdBand;
 
 /// file 列列名（三族共享串 0x6f98091c="file"——单位 e0/造物 e2/装饰 e2）。
 pub const FILE_COLUMN: &[u8] = b"file";
+/// texFile 列（R288 定谳：键 32/34 纹理文件干名源——无扩展名＋Blight 拼接面）。
+pub const TEXFILE_COLUMN: &[u8] = b"texFile";
+/// texID 列（replaceable 键：ATtr=32/NTtw=34 等树键源）。
+pub const TEXID_COLUMN: &[u8] = b"texID";
 
 /// numVar 列列名（造物 e6/装饰 e9——变体计数属性 vt+0x18 直索引同名列）。
 pub const NUMVAR_COLUMN: &[u8] = b"numVar";
@@ -192,6 +196,25 @@ impl<'a> DestructableModelTable<'a> {
     /// numVar（变体计数）。
     pub fn num_var(&self, obj_id: &[u8; 4]) -> Option<u32> {
         numvar_of(self.band, obj_id)
+    }
+
+    /// 树纹理解析（R288 契约：键 32/34 部件的纹理路径源）＝texID＋texFile 干名
+    /// 拼 `.blp`（texFile 尾 .tga 行回退＝原样用）。缺列/空=None。
+    pub fn tree_replaceable(&self, obj_id: &[u8; 4]) -> Option<(u32, String)> {
+        let tex_id = cell_str(self.band, obj_id, TEXID_COLUMN)?
+            .parse::<u32>()
+            .ok()?;
+        let tex_file = cell_str(self.band, obj_id, TEXFILE_COLUMN)?;
+        let path = if tex_file
+            .rsplit('.')
+            .next()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("tga"))
+        {
+            tex_file
+        } else {
+            format!("{}.blp", tex_file)
+        };
+        Some((tex_id, path))
     }
 
     /// 解析（E-0281 事实C 运行期契约=FUN_6f753820→FUN_6f6cf840 直译）。
