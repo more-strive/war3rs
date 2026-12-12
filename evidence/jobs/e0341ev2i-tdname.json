@@ -1,0 +1,10 @@
+{
+  "name": "e0341ev2i-tdname",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbb710c", "length": 48}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f78a400"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78a400"}}
+  ]
+}

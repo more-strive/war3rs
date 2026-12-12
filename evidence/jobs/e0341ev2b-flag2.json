@@ -1,0 +1,16 @@
+{
+  "name": "e0341ev2b-flag2",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f85cde0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f85cde0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f85cde0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f85c360"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f85c360"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f860e50"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f85ff70"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f860100"}},
+    {"tool": "search_bytes", "args": {"pattern": "09 ?? 80 00 00 00", "limit": 300}}
+  ]
+}

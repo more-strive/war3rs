@@ -1,0 +1,25 @@
+{
+  "name": "e0341ev2f-followups",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fb8a4e8", "length": 64}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa812c4", "length": 48}},
+    {"tool": "xrefs", "args": {"address": "0x6f982f88"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f8582a0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f857f60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f85b8f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f85b8f0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f85b8f0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f983280", "length": 40}},
+    {"tool": "read_bytes", "args": {"address": "0x6f979814", "length": 40}},
+    {"tool": "read_bytes", "args": {"address": "0x6f983290", "length": 40}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2c3700"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2d3950"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2ab4a0"}},
+    {"tool": "search_bytes", "args": {"pattern": "c7 ?? e4 00 00 00 ?? ?? ?? ??", "limit": 200}},
+    {"tool": "address_name", "args": {"address": "0x6f94e430"}},
+    {"tool": "address_name", "args": {"address": "0x6f94e1d8"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f0aa210"}}
+  ]
+}

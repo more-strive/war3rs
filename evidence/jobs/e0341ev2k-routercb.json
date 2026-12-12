@@ -1,0 +1,8 @@
+{
+  "name": "e0341ev2k-routercb",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f871f70", "length": 384}}
+  ]
+}
