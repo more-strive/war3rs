@@ -1,0 +1,103 @@
+== G0 身份
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] G0.1 Game.dll 基线哈希
+[PASS] G0.2 War3.exe 基线哈希
+
+== G1 阶段 1 复现：EV8 job j xrefs 站 operand-hit＋直压站配对（站址保留）
+[PASS] G1.0 EV8 job j raw sha256
+[PASS] G1.1 operand-hit 复现＝3586/416（EV8 §9/EV10 G5.1/EV11 G1.1 对合）
+[PASS] G1.2 直压站配对复现＝105 对/631 站；窗未解 352 站（EV10 G5.2/EV11 复现）
+
+== G2 §H3 长尾余量＝1 站对 27 推导（JOB24＋≥2 站 callee 双排除）
+[PASS] G2.1 singles＝27 个 1 站对（callee∉JOB24 且∉≥2 站集；EV11 G4.4 余量口径）
+  长尾域 callee 64 个（≥2 站 37 个）；singles 27 对/27 站
+  27 对清单（callee／配对槽／站台／常量）：
+    0x6f03b0b0 param_1 station=0x6f268770 const=DAT_6fbb81d4
+    0x6f03baf0 param_2 station=0x6f63b51d const=DAT_6fbb81d8
+    0x6f03be10 param_1 station=0x6f634072 const=DAT_6fbb81d4
+    0x6f052f30 param_2 station=0x6f6b67f4 const=DAT_6fbb81d8
+    0x6f108da0 param_4 station=0x6f10a76b const=DAT_6fbb81d4
+    0x6f11c570 param_1 station=0x6f118d4b const=DAT_6fbb81d4
+    0x6f11df40 param_1 station=0x6f1203ab const=DAT_6fbb81d4
+    0x6f11ff20 param_3 station=0x6f1201cc const=DAT_6fbb81d4
+    0x6f25c6f0 param_4 station=0x6f25c318 const=DAT_6fbb81d4
+    0x6f2676d0 param_2 station=0x6f26b571 const=DAT_6fbb81d4
+    0x6f3244a0 param_1 station=0x6f5b8628 const=DAT_6fbb81d4
+    0x6f3f6a50 param_3 station=0x6f4fc992 const=DAT_6fbb81d4
+    0x6f3f79d0 param_9 station=0x6f5b73d1 const=DAT_6fbb81d8
+    0x6f47ae90 param_2 station=0x6f5f3846 const=DAT_6fbb81d8
+    0x6f47b1a0 param_3 station=0x6f47703d const=DAT_6fbb81d8
+    0x6f4f77c0 param_2 station=0x6f5f2883 const=DAT_6fbb81d8
+    0x6f4fb3e0 param_2 station=0x6f4eaf51 const=DAT_6fbb81d4
+    0x6f5126f0 param_2 station=0x6f512f86 const=DAT_6fbb81d4
+    0x6f514580 param_3 station=0x6f5d54ca const=DAT_6fbb81d4
+    0x6f52f120 param_9 station=0x6f5b7be4 const=DAT_6fbb81d4
+    0x6f546f20 param_2 station=0x6f525391 const=DAT_6fbb81d4
+    0x6f5a9a60 param_4 station=0x6f5dbae4 const=DAT_6fbb81d4
+    0x6f6053c0 param_3 station=0x6f62d6a6 const=DAT_6fbb81d4
+    0x6f605d80 param_4 station=0x6f62d7d4 const=DAT_6fbb81d4
+    0x6f660a90 param_1 station=0x6f5ad035 const=DAT_6fbb81d8
+    0x6f66a080 param_2 station=0x6f53e5c6 const=DAT_6fbb81d4
+    0x6f6748e0 param_6 station=0x6f5e09d8 const=DAT_6fbb81d4
+
+== G3 27 体伪码来源（查库先行＝在档复用 7；本窗 job＝batch_decompile 20＋resolve 20）
+[PASS] G3.1 本窗 job raw sha256
+[PASS] G3.2 本窗 job 定义在档
+  在档复用 0x6f03baf0 ← out-20261117090049-e0261-b5-bf8c.json（sha OK；伪码 2989 B）
+[PASS] G3.3 在档复用 0x6f03baf0（sha256＋伪码非空）
+  在档复用 0x6f052f30 ← out-20261117121248-r3b-region-g-close-onm3.json（sha OK；伪码 482 B）
+[PASS] G3.3 在档复用 0x6f052f30（sha256＋伪码非空）
+  在档复用 0x6f108da0 ← out-20261117015249-mov-b2-xvdn.json（sha OK；伪码 208 B）
+[PASS] G3.3 在档复用 0x6f108da0（sha256＋伪码非空）
+  在档复用 0x6f11df40 ← out-20261211041724-ws16k-ev6d-panorama-gkbx.json（sha OK；伪码 678 B）
+[PASS] G3.3 在档复用 0x6f11df40（sha256＋伪码非空）
+  在档复用 0x6f11ff20 ← out-20261117015726-mov-f-csem.json（sha OK；伪码 1445 B）
+[PASS] G3.3 在档复用 0x6f11ff20（sha256＋伪码非空）
+  在档复用 0x6f25c6f0 ← out-20261116141247-parallel-ev-statesource-20261116-a-subscribe-cm1h.json（sha OK；伪码 1274 B）
+[PASS] G3.3 在档复用 0x6f25c6f0（sha256＋伪码非空）
+  在档复用 0x6f2676d0 ← out-20261116164539-ev-p2-gamestate-b-containers-lfcj.json（sha OK；伪码 101 B）
+[PASS] G3.3 在档复用 0x6f2676d0（sha256＋伪码非空）
+[PASS] G3.4 本窗 job 20 体伪码全在档＋resolve 20 站全自容器
+  本窗 job batch_decompile 20 体（零 isError/零空体）＋resolve 20 站＝容器全自指（真函数入口）
+
+== G4 §H3 1 站对逐体写通核＝regex 三形带 (?!=)（EV10/EV11 既定口径）
+[PASS] G4.1 27 对配对槽写通＝0（regex 三形 \*param_N= / *(param_N…)= / param_N[…]= 带 (?!=) 逐对零命中）
+  配对槽写通命中 0 对；DAT 值读形引用计数：0x6f11c570:4, 0x6f11ff20:4, 0x6f47ae90:1, 0x6f4f77c0:1, 0x6f5126f0:3, 0x6f514580:2, 0x6f52f120:2, 0x6f546f20:1, 0x6f6053c0:1, 0x6f66a080:1（0 值体＝该参数槽零 DAT 引用）
+
+== G5 广义交叉核＝逐站窗口实参表解码（防配对槽漂移）；体内全参写形按实参形态分类
+[PASS] G5.1 逐站窗口解码＝27 站 callee 对合＋dat_param＝配对槽全等（配对公式站级验证）
+[PASS] G5.2 DAT 指针参写通＝0（体内全参扫描；真写通零命中＝§H3 定谳独立通道）
+  值传播命中 5 处（常量值写往非 DAT 指针参＝调用方缓冲出参，非常量写回）：
+    0x6f03baf0（对 param_2）param_1 写形×1 ← 站台实参形态 reg=eax
+    0x6f47ae90（对 param_2）param_1 写形×1 ← 站台实参形态 reg=eax
+    0x6f4f77c0（对 param_2）param_1 写形×2 ← 站台实参形态 reg=eax
+    0x6f546f20（对 param_2）param_1 写形×1 ← 站台实参形态 reg=eax
+    0x6f66a080（对 param_2）param_1 写形×1 ← 站台实参形态 reg=eax
+[PASS] G5.3 值传播命中全为 reg=eax 形（lea 装载调用方局部缓冲后 push＝出参缓冲，非 &DAT）
+  站台窗口样例（值传播五体，DAT push 在先）：
+    0x6f63b51d→0x6f03baf0: push imm32=0x6fbb81d8→param_2 | push reg=eax→param_1 | call 0x6f03baf0
+    0x6f5f3846→0x6f47ae90: push imm32=0x6fbb81d8→param_2 | push reg=eax→param_1 | call 0x6f47ae90
+    0x6f5f2883→0x6f4f77c0: push imm32=0x6fbb81d8→param_2 | push reg=eax→param_1 | call 0x6f4f77c0
+    0x6f525391→0x6f546f20: push imm32=0x6fbb81d4→param_2 | push reg=eax→param_1 | call 0x6f546f20
+    0x6f53e5c6→0x6f66a080: push imm32=0x6fbb81d4→param_2 | push reg=eax→param_1 | call 0x6f66a080
+
+== G6 门族第三枚＝0x6f6053c0 分支门比较读形（EV11 G4.5 门族扩员续）
+[PASS] G6.1 0x6f6053c0 体含 `*param_3 == DAT_6fbb81d4` 分支门（两支 FUN_6f61bc20 / FUN_6f61bc30(0,0,1,1)→FUN_6f46f440）
+  门形＝`if (*param_3 == DAT_6fbb81d4)` 两分支派发（真支 FUN_6f61bc20／假支 FUN_6f61bc30(0,0,1,1)→FUN_6f46f440→vt+0x358/+0x324/+0x354）＝读形非写通；同 FUN_6f6773f0/0x6f64bfb0 门保护族、0x6f209f40 分支门形。
+
+== G7 ④⑤ 维持核（登记面；现读为准）
+  助手 0x6f435a90 rdata 虚表锚 0（维持零锚）
+  助手 0x6f44b210 rdata 虚表锚 0（维持零锚）
+  助手 0x6f459cf0 rdata 虚表锚 0（维持零锚）
+[PASS] G7.1 三助手 0x6f435a90/6f44b210/6f459cf0 rdata 虚表零锚维持（④运行期触达面归能力域窗只登记）
+[PASS] G7.2 E-0267 未决⑥现读维持（§H2＝CAgentBaseAbs+0x54 槽6 接收方类名跨档裁决归 E-0267 域窗）
+[PASS] G7.3 s10 N 量纲运行期面维持（EV9 §B 值域谱句现读在档＝§I.5 对拍观察归他机）
+[PASS] G7.4 CEventTimerEvent 域归属句现读在档（EV11 §C 五体 slot390/5276/5791/5799/5815；后续消费归事件域窗）
+[PASS] G7.5 'whOA'＝CAbilityHealingWave 归能力域窗句现读维持（EV10 §B 在档）
+
+== G8 §H3 直压站面覆盖推进
+[PASS] G8.1 覆盖推进＝462（EV10 抽核 24 体）＋142（EV11 长尾 37 体）＋27（本窗 1 站对 27 体）＝631/631 站（100%）＝§H3 直压站面静态全闭
+  对账：105 对＝JOB24 对（462 站）＋长尾 ≥2 站 49 对（142 站）＋1 站对 27 对（27 站）
+
+== 汇总：27/27 PASS，0 FAIL
