@@ -1,0 +1,72 @@
+== G0 raw subject 哈希钉（3 份）
+[PASS] G0.a-subject  out-20261212133326-ev26-a-bodies-tevk.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.b-subject  out-20261212134222-ev26-b-followups-xfy3.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.c-subject  out-20261212134443-ev26-c-tableload-fpla.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+
+== S1 锚(a) 0x24/0x25/0x1f 三载荷体字段级
+[PASS] S1.op24-bytes  0x6f866c80[14]=56 ff 32 8b f1 e8 46 75 7e ff 8b c6 5e c3
+[PASS] S1.op24-semantics  单 u32 载荷：push [edx]→E8→0x6f04e1d0（u32 原语，e0325 增补一 join；0x1C 体 0x6f866e20 同原语 EV5 事实24 join）
+[PASS] S1.op25-semantics  u16+定长 blob 载荷：movzx word [esi]→call 0x6f04e050（u16 原语新钉）→再读 len→lea eax,[esi+2]→call 0x6f04ea40（blob 原语新钉，ecx=this）
+[PASS] S1.op1f-empty  0x6f866a70[4]=8b c1 c3 cc＝零载荷空体（0x17 体 0x6f866cf0 同形 EV5 事实24 join）
+[PASS] S1.rea-extents  REA procedure_info lens={'0x6f861ce0': 894, '0x6f85a560': 470, '0x6f85bf40': 124, '0x6f863940': 77, '0x6f866c80': 14, '0x6f866c50': 35, '0x6f866a70': 3, '0x6f154d30': 6, '0x6f154e00': 108, '0x6f154da0': 54}
+
+== S2 锚(b) FUN_6f861ce0 全形锚（cb2 op 0xe 臂→触发链 FUN_6f862510）
+[PASS] S2.prologue  prologue 16B=55 8b ec 6a ff 68 7b ea 93 6f 64 a1 00 00 00 00（55 8b ec/6a ff/68 0x6f93ea7b/fs:[0] SEH）
+[PASS] S2.rea-extent  REA length=894（extent [0x6f861ce0,0x6f861ce0+0x37e)）
+[PASS] S2.gate-state>6  state>6 门站存在：0x6f861da7 cmp dword ptr [edi + 0x130], 7（cmp 7＋jle＝state>6 同义形；EV5 事实22 「6 < [sess+0x130]」join）
+[PASS] S2.walk-session-table  DAT_6fbf146c 会话表 walk 站：0x6f861d79 mov edi, dword ptr [0x6fbf146c]
+[PASS] S2.call-trigger  E8→FUN_6f862510 触发链站：0x6f861ff2（EV5 事实22 callers join）
+[PASS] S2.caller-site  E8 @0x6f861165→0x6f861ce0（REA RCP：0x6f861165∈FUN_6f860ff0）
+[PASS] S2.rcp-6f860ff0  RCP 0x6f861165→FUN_6f860ff0（cb2 分派器）
+[PASS] S2.cb2-case0xe  FUN_6f860ff0 伪码 case 0xe→FUN_6f861ce0（raw b；b 体=cb2 op 分派器 switch 臂表）
+
+== S3 锚(c) FUN_6f85a560 玩家离房拆除体全形锚
+[PASS] S3.rea-extent  REA length=470（extent [0x6f85a560,0x6f85a736)）
+[PASS] S3.gate  @0x6f85a592 cmp edx,[edi+0x148]（rec!=host-rec 才拆）
+[PASS] S3.tref-remove  @0x6f85a5b6 mov ecx,0x6fbf1470→call 0x6f862f20（push rec；＝TRefInstanceIdTable 摘除方法，EV5 事实21 join）
+[PASS] S3.repoint-260-free-out-274-80  重指@0x6f85a5cc·word [sess+0x260]清@0x6f85a632·Storm!#403 free(1站,E8 解码 0x6f1205ce E-0302 join)·out=[*param_3]=0x6f860ff0@0x6f85a62c·[sess+0x274]=ebx@0x6f85a6af·[rec+0x80]|=0x10000@0x6f85a6c5
+[PASS] S3.tail-five  尾 E8 五连=0x6f8562b0, 0x6f863d50, 0x6f863940, 0x6f85bf40, 0x6f850a70（(d) 两体在列）
+[PASS] S3.ret-0xc  尾 4B=5d c2 0c 00＝ret 0xc
+
+== S4 锚(d) FUN_6f85bf40/FUN_6f863940 全形＋caller E8 站
+[PASS] S4.rea-extents  REA lens={bf40:124,3940:77}
+[PASS] S4.bf40-kind-gate  kind 门 cmp eax,2/3/4 三站（[node+0x240]∈{2,3,4}）
+[PASS] S4.bf40-join-e0340  @0x6f85bfa2 mov dword [esi+0x248],0（e0340 写站普查行 join）
+[PASS] S4.bf40-reset-bec0  命中臂：[node+0x240]=1·[node+0x244]字节清·[node+0x248]清→call 0x6f85bec0；walk next=[esi+4]
+[PASS] S4.3940-form  [ebp-8]=2·edx=0x1f4(500)·ecx=[rec+0x50]→call 0x6f845120（节流门）→word [rec+0x48]→ecx=[rec+0x3c]→call 0x6f855130（host slot-mask 上行）
+[PASS] S4.caller-e8  0x6f85a70c→0x6f863940==0x6f863940:True 0x6f85c075→0x6f863940==0x6f863940:True 0x6f85e6ad→0x6f863940==0x6f863940:True 0x6f85f28b→0x6f863940==0x6f863940:True 0x6f85a716→0x6f85bf40==0x6f85bf40:True 0x6f85c07e→0x6f85bf40==0x6f85bf40:True 0x6f8622b8→0x6f85bf40==0x6f85bf40:True
+[PASS] S4.rea-callers  REA callers={'0x6f85a560': ['0x6f85bfc0', '0x6f85ed10'], '0x6f85bf40': ['0x6f85a560', '0x6f85bfc0', '0x6f8620e0'], '0x6f863940': ['0x6f85a560', '0x6f85bfc0', '0x6f85e620', '0x6f85efb0'], '0x6f861ce0': ['0x6f860ff0']}
+
+== S5 锚(e)(f) 模板链/活动局表头普查裁定
+[PASS] S5.1608-census  0x6fbf1608 恰 1 站：0x6f871c3d mov ebx, dword ptr [0x6fbf1608]（全读零写）
+[PASS] S5.1640-census  0x6fbf1640 恰 18 站全 mov 读形（8B05/A1；walk 惯用形 next@+8/id@+0xc）零写零 lea；站集与 EV5 18 站对合
+[PASS] S5.slot-0x1d-stub  分派表 0x6f8722b0 slot0(op 0x1d) 臂桩 0x6f871fc2：9B 前导+E8→0x6f871bc0
+[PASS] S5.slot-0x21-stub  slot4(op 0x21 LEAVEGAME) 臂桩 0x6f872072：同 9B 前导+E8→0x6f8734c0
+[PASS] S5.jmp-table-slot4  跳表 [0x6f8722b0+0x10]=0x6f872072（op-0x1d 槽序机械解码）
+[PASS] S5.21-handler-notify  FUN_6f86ac00 发送段：push 0xf7@0x6f86ac96→call 0x6f04dfa0@0x6f86aca8·push 0x1b@0x6f86acad→call 0x6f04dfa0@0x6f86acb5（imm32 68 形；EV5 6A 形并例）·push 0→call 0x6f04e050（u16 原语 join S1）＝leave-notify H→C op 0x1b 发送体（raw c 伪码 join）
+[PASS] S5.ctor-e8-zero  E8 rel32 直调普查 0x6f857bb0 全 .text 零命中×0（REA callers 空×1＝双通道闭）
+[PASS] S5.ctx-candidate-report  ctx 基候选 0x6fbf160c 算术观察（+0x20=锁 0x6fbf162c·+0x34=0x6fbf1640 对合；候选登记非定谳）imm32 计数：0x6fbf160c:15 0x6fbf1624:0 0x6fbf1628:0 0x6fbf1638:2 0x6fbf163c:0
+
+== S6 锚(g) 0x6fa678d0 装配双站＋布局算术
+[PASS] S6.init-station  @0x6f018ed4 10B=c7 05 70 14 bf 6f d0 78 a6 6f＝mov dword [0x6fbf1470],0x6fa678d0（FUN_6f018e60 全局静态初始化体内）
+[PASS] S6.ctor-station  @0x6f857c20 6B=c7 07 d0 78 a6 6f＝mov dword [edi],0x6fa678d0（FUN_6f857bb0 实例 ctor 尾）
+[PASS] S6.layout-arithmetic  全局布局：容器1 0x6fbf1494=+0x24、容器2 0x6fbf14f4=+0x84
+[PASS] S6.init-form  FUN_6f018e60 形：FUN_6f157040(ecx=0x6fbf1474)·FUN_6f771ab4×2(push {0xc,8,ctor,dtor}·容器 {0x6fbf1494,0x6fbf14f4})·尾 push 0x6f94da40+call FUN_6f77121f（atexit 族）
+[PASS] S6.ctor-form  FUN_6f857bb0 形：lea esi,[edi+4]→FUN_6f157040(ecx=esi)·容器 lea {esi+0x20,esi+0x80}→FUN_6f771ab4×2＝与全局 {0x6fbf1474,+0x24,+0x84} 布局全同（esi+0x20=this+0x24↔0x6fbf1494）
+[PASS] S6.rea-xrefs  REA xrefs 0x6fa678d0=['0x6f018ed4', '0x6f857c20']（与 imm32 普查双站对合）
+[PASS] S6.ctor-callers-empty  REA procedure_callers FUN_6f857bb0=[]（空＝零直调；装配面=全局静态初始化+间接实例化）
+[PASS] S6.lock-ctx-arithmetic  锁对象 0x6fbf162c−ctx 候选基 0x6fbf160c==0x20（锁=ctx+0x20 内嵌成员对合观察）
+
+== S7 锚(h) 0x6f154d30/6f154e00/6f154da0 三兄弟体谱收口
+[PASS] S7.thunk  0x6f154d30 6B=ff 25 d8 e1 94 6f＝jmp dword ptr [0x6f94e1d8]＝KERNEL32!GetTickCount IAT thunk（非缓存体；EV5「GetTickCount 毫秒缓存源」措辞勘正候选＝thunk 直连）
+[PASS] S7.154e00-form  FUN_6f154e00 108B：call [0x6f94e1d8]→mov ecx,0x6fbdabf8×2（cache 对象常量两站）→FUN_6f152c40（cache 读）→high==0∨tick−cached≥0x1f4(500ms)→call [0x6f94e430](Ghidra 名 _time64)→FUN_6f152a80（cache 写）＝500ms 节流 epoch 秒源
+[PASS] S7.154da0-form  FUN_6f154da0 54B：cvtdq2pd→addsd [0x6f9517c0+eax*8]（{0.0,1.0} 舍入表）→cvtpd2ps→mulss
+[PASS] S7.001f-constant  [0x6f956678] float 机械值=0.0010000000474974513==0.001f（ms→float 秒）
+
+== S8 raw 面：RCP 九站归宿＋read_bytes 三窗 join
+[PASS] S8.rcp-table  RCP 九站归宿全表 9/9 对合
+[PASS] S8.rb-cache-zero  read_bytes 0x6fbdabf8=16×00（epoch cache 静态零＝运行期填充）
+[PASS] S8.rb-double-table  read_bytes 0x6f9517c0={0.0,1.0} 双精度舍入表（尾 8B=00…f0 41＝1.0）
+[PASS] S8.rb-001f  read_bytes 0x6f956678 前 4B=6f12833a＝0.001f LE
+
+TOTAL 53/53 PASS

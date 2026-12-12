@@ -1,0 +1,36 @@
+{
+ "name": "ev26-c-tableload",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f018e60",
+     "0x6f86ac00",
+     "0x6f870ae0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f857bb0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f86ac00" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f870ae0" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f857bb0" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f018e60" }
+  }
+ ]
+}
