@@ -19,16 +19,17 @@ pub mod category;
 mod director;
 mod pool;
 mod pooled_playback;
+pub mod sm_console;
 
 pub use backend::{
     AudioBackend, BackendCall, NullBackend, PlayChannel, PlayRequest, RecordingBackend, StopScope,
 };
 pub use director::{
-    distance_cutoff, select_variant, select_variant_core, ui_volume_route, AudioDirector,
-    LoopFrameState, NameResolver, ScreenMusicOutcome, UiVolumeEntry, UiVolumeRoute, VariantMode,
+    AudioDirector, LoopFrameState, NameResolver, ScreenMusicOutcome, UiVolumeEntry, UiVolumeRoute,
+    VariantMode, distance_cutoff, select_variant, select_variant_core, ui_volume_route,
 };
 pub use pool::{
-    fnv1a_64, parse_wav, AudioPool, AudioPoolError, PooledSound, SoundKind, SoundSource, WavFormat,
+    AudioPool, AudioPoolError, PooledSound, SoundKind, SoundSource, WavFormat, fnv1a_64, parse_wav,
 };
 pub use pooled_playback::{
     PageMusicPlay, PooledPlay, PooledSummary, SoundFamily, TransitionReport,

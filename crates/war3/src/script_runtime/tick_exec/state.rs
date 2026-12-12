@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 use crate::world_runtime::world_sim_sub::prmaps_patrol::PatrolError;
 
 use super::{
-    AgentPtrPair, CtxSlot3, DialogButtonRecord, FireTarget, GroupRecord, LocationRecord,
-    TechTreeRecord, TickExecCore, TimedTextRecord, TriggerJournalEntry, TriggerJournalOp,
-    UnitPositionSource, UnitRecord, DIALOG_BUTTON_HANDLE_BASE,
+    AgentPtrPair, CtxSlot3, DIALOG_BUTTON_HANDLE_BASE, DialogButtonRecord, FireTarget, GroupRecord,
+    LocationRecord, TechTreeRecord, TickExecCore, TimedTextRecord, TriggerJournalEntry,
+    TriggerJournalOp, UnitPositionSource, UnitRecord,
 };
 
 impl TickExecCore {
@@ -500,9 +500,19 @@ impl TickExecCore {
     }
 
     /// 作弊命令已知集合注入（`Cheat 0x6fbe3c8c` 静态命令表的产品面；表内容未逐条
-    /// 转录，缺省空＝全未命中——不猜表内容）。
+    /// 转录，缺省空＝全未命中——不猜表内容）。首个消费者＝SM 控制台命令族 11 名
+    /// （`audio::sm_console::register_console_commands`＝重建体 `FUN_6f339df0`
+    /// 注册原语 `FUN_6f179ce0` 11 站的名集合注入形，E-0279 增补⑱）。
     pub fn register_cheat_command(&mut self, cmd: &str) {
         self.cheat_commands.insert(cmd.to_string());
+    }
+
+    /// 作弊命令已知集合移除（注销原语 `FUN_6f179e60` 的产品面——拆除体
+    /// `FUN_6f33d380` 11 站 `0x6f33d3b6..d41a` 同序注销，E-0279 增补⑱①；SM 族
+    /// 承载＝`audio::sm_console::unregister_console_commands`）。原语自身语义
+    /// （未注册名注销行为）未取证＝登记沿留，本面只承载集合移除。
+    pub fn unregister_cheat_command(&mut self, cmd: &str) {
+        self.cheat_commands.remove(cmd);
     }
 
     /// `PreloadGen` GetTickCount 注入钟（`0x6f154d30` thunk 的产品显式输入面——
