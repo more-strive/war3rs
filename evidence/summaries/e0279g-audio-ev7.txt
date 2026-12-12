@@ -1,0 +1,184 @@
+== E-0279g AUDIO-EV7 摘要（SM 注册/注销原语＋callee 语义面八体＋X 槽四通道定谳）
+== 探针 evidence/parsers/probe_e0279g_audio_ev7.py  自检 351/351 PASS
+== raw 五件 sha256 锚：
+   20261212005658-audio-ev7a-regunreg-prims-0lpp.json  bae7d1ebe2e9218fc67f10fce3b145deda5fe079d6219fd459f19715e3fa5d3a
+   20261212005704-audio-ev7b-sm-callees-71ut.json  033450ed3bda67503dcd3d97d66651ff22844b7e6f9bb41bf558e3d224237f73
+   20261212005709-audio-ev7c-xslots-pyif.json  b7c4b86d7fe2bbdfb5bbed861c8f92bb8d6a0fe99086c59507b381fd36723b0e
+   20261212010203-audio-ev7d-dispatch-chain-r0e1.json  5f9c4802821b31ee2f9d0b79109b6c0f63c555cc073cb376eb307b49a3570bdf
+   20261212010659-audio-ev7e-abi-closure-ua6q.json  530bd8b33bc120a88f2981a185a524020a545276bf351ede0bf85c48a437ff92
+== 数据源：REA 共享热桥 Ghidra 12.1.4，Game.dll e04d1716…0c3a（哈希门由 raw subject 断言）；
+   零桥无 War3.exe 启动/attach/运行期探针/视觉判读；job 五件 evidence/jobs/audio-ev7a..ev7e-*.json。
+
+§A 注册/注销原语三体（体级；体界 Ghidra complete-inclusive-ranges）
+  A1 注册原语 FUN_6f179ce0 体界 [0x6f179ce0,0x6f179d14) 53B 1blk；callers 恰 6＝
+     {0x6f339df0 重建体, 0x6f35d2d0, 0x6f707f00, 0x6f736280, 0x6f743aa0, 0x6f743ae0}
+     （勘正候选：e0279f 摘要邻接宿主第三件记 0x6f736200，REA 直查＝0x6f736280）；callees={0x6f179d50, 0x6f819136}。
+     体（逐指令）：序言 PUSH EBP/ESI/EDI → PUSH [EBP+0x18] → MOV EDI,ECX(名串) → MOV ESI,EDX(旗)
+       → PUSH [EBP+0x14] → PUSH [EBP+0x10] → PUSH [EBP+0xc] → PUSH [EBP+8]（5 栈参倒序重压）
+       → PUSH 0;0;0 → PUSH EDI（名串第 9 压）→ CALL 0x6f819136＝STORM.DLL::Ordinal_580 thunk
+       → PUSH EDX;PUSH EAX（thunk 返回哈希二元组）→ MOV EDX,ESI;MOV ECX,EDI → CALL FUN_6f179d50
+       → POP EDI/ESI/EBP → RET 0x14。
+  A2 STORM.DLL::Ordinal_580＝0x6f819136 6B 导入 thunk「JMP dword ptr [0x6f94e630]」
+       （thunk_target EXTERNAL:0xc1；Ghidra 体级 evidence ev7e）。四参 stdcall 哈希（分发体调用形
+       (名串,0,0,0)→EAX:EDX 64 位返回、注册原语 9 压参借其 stdcall 清参弹出前 4（名串+3 零）残 5 转
+       传——与分发体 0x6f179291..0x6f17929a 压 4 参 CALL 同形互证）。
+  A3 注册键＝Storm!#580(名串,0,0,0) 哈希高^低（EAX^EDX）——非时间戳；与分发体查表键同源（同函数同形）。
+  A4 写表体 FUN_6f179d50 体界 [0x6f179d50,0x6f179e52) 259B 10blk；callers={0x6f179ce0, 0x6f179d20}
+     （0x6f179d20 邻接包装体未 dump＝沿留）；callees={0x6f120628, 0x6f177160, 0x6f178730, 0x6f771a66}。
+     thiscall ECX=名串, EDX=旗；栈参（低→高）＝[哈希低, 哈希高, X 槽址, 0, 回调, 0, 0]；RET 0x1c。
+     节点装填全谱（GetOrAdd FUN_6f178730(ECX=0x6fbe3c8c TSHashTable, 键=哈希高^低, 0, 0) 返回节点 EDI）：
+       +0x00 ＝ 键（param_2^param_1 ＝ 哈希高^低）
+       +0x18 / +0x30 ＝ 哈希低（param_1）；+0x1c / +0x34 ＝ 哈希高（param_2）
+       +0x20 ＝ 旗 edx；+0x38 ＝ 名串指针（in_ECX）
+       +0x24 ＝ param_3=X 槽址内容拷贝（Ordinal_401(旗*4,"CONSOLE.CPP",0x49e,0) 分配＋
+                memcpy(块, X 槽址, 旗*4)＝**X 槽内容值快照**（旗=1 拷 4B、=2 拷 8B、=0 拷 0B）
+       +0x28 ＝ param_4 拷贝（Ordinal_401(旗*4,..,0x4a6,..)；SM 站传 0→跳过＝NULL）
+       +0x2c ＝ param_6 拷贝（Ordinal_401(旗*4,..,0x4ae,..)；SM 站传 0→跳过＝NULL）
+       +0x3c ＝ param_7（NULL 或 *p=='\0' → "General"@0x6f964414；SM 站第 5 参恒 0→恒 "General"）
+       +0x40 ＝ param_5 ＝ **回调指针**
+     尾 FUN_6f177160(ECX=名串, EDX="General"/param_7, 栈=[哈希低,哈希高])＝第二表 intern（见 E3）。
+  A5 注销原语 FUN_6f179e60 体界 [0x6f179e60,0x6f179ec3) 100B 8blk；callers 恰 23＝
+     {0x6f33d380 拆除体, 0x6f35e0c0..0x6f35e300 十九件, 0x6f7078a0, 0x6f73ec20, 0x6f743e50}
+     （0x6f35e0c0..0x6f35e300＝0x6f35exxx 族十九体邻接站宿主）；callees={0x6f179980, 0x6f17a2a0}。
+     体（thiscall ECX=注销匹配值；遍历链头 DAT_6fbe3c98、next=[节点+DAT_6fbe3c90 基+4]）：
+       while (ESI=[0x6fbe3c98]) > 0：CMP [ESI+0x40], EBX(=ECX)——**匹配键=[节点+0x40]==ECX＝回调指针**；
+       命中→FUN_6f179980(ECX=[节点+0x3c] 标签, 栈=[[节点+0x30],[节点+0x34]]=哈希二元组)
+         →EDI=[ESI+0x40 之外的下一节点]（[0x6fbe3c90] 基链）→FUN_6f17a2a0(ECX=0x6fbe3c8c, 栈=[节点])
+         →虚调 [主表对象 *DAT_6fbe3c8c+0](节点)＝节点释放→ESI=EDI 继续遍历（**摘除全部匹配节点**）；
+       未命中→链推进；链尾（<=0）返。**未注册注销＝零命中零操作静默返（无告警无副作用）**。
+  A6 重复注册/未注册注销行为定谳：
+     ① 重复注册同名＝同键（Storm!#580 确定性哈希）→FUN_6f178730 GetOrAdd 命中旧节点→写表体
+       全域覆写（+0x24 重新 Ordinal_401 分配拷贝——旧拷贝块无可见 free＝引擎侧泄漏面，静态不可证＝沿留）。
+     ② 重复注册同回调不同名＝不同键→多节点共存；注销一次按回调匹配全摘（A5 循环）。
+     ③ 未注册注销＝A5 零命中零操作静默返。
+     ④ 名集合承载面（AUDIO-W6 登记「不可区分」）升级材料：节点 +0x38 存名串指针＋+0x24 存 X 值快照＋
+       +0x3c 标签＋+0x40 回调——**同回调不同名可区分**（+0x38/+0x24 相异）；产品名集合承载（tick_exec
+       register/unregister_cheat_command）对「同回调双名」不可区分＝差异面如实保留（消费窗按需升级）。
+
+§B 注册站字节链（ev7d read_bytes 双带 96B×2，hex 钉值全谱）
+  B1 带 0x6f33a050 96B（SMReload/ps/ptm/SMLoadCustomSLK 四站）：006a0033d2b93c9c986fe881fce3ff6a006a00682009326f6a0068249c986fba01000000b9489c986fe862fce3ff6a006a00685009326f6a0068249c986fba01000000b94c9c986fe843fce3ff6a006a00680009326f6a0068249c986fba0100
+  B2 带 0x6f33a130 96B（ChannelVolume 尾/SMEnvironment/SMVerbose/SM3DVolumeScale 三站）：
+     e3ff6a006a0068e008326f6a0068249c986fba01000000b99c9c986fe88ffbe3ff6a006a00689009326f6a0068289c986fba01000000b9ac9c986fe870fbe3ff6a006a00686008326f6a0068389c986fba01000000b9b89c986fe851fbe3ff51
+  B3 机械解码（与 e0279f 配对表全对合，零矛盾）：站址→(名串址, 旗, X 槽, 回调)
+     0x6f33a05a SMReload           名=0x6f989c3c 旗=0 X=0 回调=0x6f320970
+     0x6f33a079 ps                 名=0x6f989c48 旗=1 X=0x6f989c24 回调=0x6f320920
+     0x6f33a098 ptm                名=0x6f989c4c 旗=1 X=0x6f989c24 回调=0x6f320950
+     0x6f33a0b7 SMLoadCustomSLK    名=0x6f989c50 旗=1 X=0x6f989c24 回调=0x6f320900
+     0x6f33a0d0 SMUnloadCustomSLK  名=0x6f989c60 旗=0 X=0 回调=0x6f320980
+     0x6f33a0ef SMEnable           名=0x6f989c74 旗=1 X=0x6f989c28 回调=0x6f3208c0
+     0x6f33a10e SMDisable          名=0x6f989c80 旗=1 X=0x6f989c28 回调=0x6f3208a0
+     0x6f33a12d ChannelVolume      名=0x6f989c8c 旗=2 X=0x6f989c2c 回调=0x6f320880
+     0x6f33a14c SMEnvironment      名=0x6f989c9c 旗=1 X=0x6f989c24 回调=0x6f3208e0
+     0x6f33a16b SMVerbose          名=0x6f989cac 旗=1 X=0x6f989c28 回调=0x6f320990
+     0x6f33a18a SM3DVolumeScale    名=0x6f989cb8 旗=1 X=0x6f989c38 回调=0x6f320860
+  B4 压参序（字节机械解码，ps 站例）：PUSH 0(PUSH 0;PUSH 回调;PUSH 0;PUSH X 槽)→MOV EDX,1→
+     MOV ECX,名串→CALL——cdecl 五参 (X, 0, 回调, 0, 0)＝e0279f「栈参 (X,0,回调,0,0)」确认。
+
+§C X dword 常量槽四通道定谳（增补⑱②「语义未定谳」收口）
+  C1 槽值域（ev7c read_bytes 0x6f989c24 40B）：{0x6f989c24=8, 0x6f989c28=3, 0x6f989c2c=3,
+     0x6f989c30=4, 0x6f989c34=3, 0x6f989c38=4}；0x6f989c20=0（字面 0 槽 SMReload/SMUnloadCustomSLK
+     用）；0x6f989c3c 起名带 'SMReload\0\0\0\0''ps\0\0'（对合 e0279f 配对表名串址）。
+  C2 xrefs 全普查（ev7c）：0x6f989c24→4 站{ps 0x6f33a06a, ptm 0x6f33a089, SMLoadCustomSLK
+     0x6f33a0a8, SMEnvironment 0x6f33a13d}；0x6f989c28→3 站{SMEnable 0x6f33a0e0, SMDisable
+     0x6f33a0ff, SMVerbose 0x6f33a15c}；0x6f989c2c→1 站{ChannelVolume 0x6f33a11e}；0x6f989c38→
+     1 站{SM3DVolumeScale 0x6f33a17b}；**0x6f989c30/0x6f989c34→零引用**。全部引用站∈重建体注册带
+     （push imm32 操作数位），读侧零站——**X 槽只被注册站按址传**。
+  C3 承载通道（写表体 A4）：X 槽址→param_3→+0x24＝**X 槽内容值快拷贝**（Ordinal_401(旗*4) 分配＋
+     memcpy(X 槽址, 旗*4B)——旗=1 快照 4B=dword 值本身）。
+  C4 消费通道（分发体 ev7e FUN_6f179230 体级）：查表节点→FUN_6f78a8c0(节点+0x20 旗, +0x24, +0x28,
+     +0x2c, &参数串出参区, &local_ac, &local_b4)＝**参数解析体以 (+0x20 旗, +0x24/28/2c 三拷贝域)
+     为说明解析命令参数**→FUN_6f1772e0(节点, 产物1, 产物2)→memcpy 产物到栈→CALL [节点+0x40]。
+  C5 定谳＝**X 槽＝注册时按址快照的 dword 值源，内容（8/3/4）经节点 +0x24 进分发参数解析消费面**；
+     FUN_6f78a8c0 未 dump＝快照值 8/3/4 的业务语义（参数缺省/容量/通道号候选）**不定谳＝沿留**
+     （机械承载四通道闭合：注册站字节/写表体装填/分发消费/xrefs 全普查——增补⑱②「语义未定谳」
+     升级为「机械面定谳＋值语义沿留」。0x6f989c30/34＝非 X 槽消费面（数据带残留值）。）
+
+§D 分发链四体（ev7d/ev7e；E-0328 在档分发描述的体级 dump 补齐）
+  D1 分发主入口 FUN_6f179230 体界 [0x6f179230,0x6f1793ac) 381B 12blk（E-0328 Cheat native 落点）：
+     ECX=输入串→Ordinal_508?(ECX=串, 0x6f9643f4, 0x7fffffff)（0x6f12070c）空且 DAT_6fbe3b88
+     非 0→ESI=0x6fbe3b88（**'=' 复用缓存**）→Ordinal_504(&ESI, token[32], 0x20, " ,;()\"\t", 0)
+     分词首 token（0x20 容量；五分隔符集＝E-0283 增补④ 在档对合）→Storm!#580(token,0,0,0)→
+     FUN_6f1793b0(哈希高^低, &哈希二元组出参)＝**主表 0x6fbe3c8c 查询**（ECX=0x6fbe3c8c）→
+     miss→Ordinal_578(local_a8,0x80,"Invalid command %s.",token) 返 0；hit→
+     FUN_6f78a8c0([节点+0x20],[节点+0x24],[节点+0x28],[节点+0x2c],&local_ac,&local_b8,&local_b4)
+     →非 0→FUN_6f1772e0(节点, local_ac, local_b4)→Ordinal_403(local_ac,"CONSOLE.CPP",0x2fc,0)
+     ＋local_b4 非 0 Ordinal_403(..,0x2fd,..)（产物块释放）→Ordinal_501(&DAT_6fbe3b88, 输入串, 0x100)
+     （**'=' 复用缓存回写 0x100 cap**）→返 1。
+  D2 分发尾段 FUN_6f1772e0 体界 [0x6f1772e0,0x6f177334) 85B：param_1=节点→EAX=[节点+0x40]（回调）
+     存 [EBP-0xc]；栈 cookie（DAT_6fb6a774^EBP）；[EBP-0x8]=1→CALL 0x6f7720d0/0x6f7720e6
+     （alloca/chkstk 注入形）→MOV EAX,ESP（记录栈基）→PUSH param_3→PUSH param_2→PUSH EAX→
+     CALL FUN_6f178cb0→CALL [EBP-0xc]（**调 [节点+0x40]＝回调**）→LEA ESP,[EBP-0xc] 恢复→
+     cookie 校验 CALL 0x6f771125→RET。作用域锚 0x6f177310/0x6f17731e/0x6f177324（SEH 形）。
+  D3 FUN_6f178cb0 体界 [0x6f178cb0,0x6f178cc8) 25B＝memcpy 3 参 wrapper（CALL 0x6f771a66；
+     返 dst）——**分发参数装填＝把解析产物 memcpy 到调用栈**，回调取参＝栈上拷贝区（cdecl 变参形）。
+  D4 第二表 intern 写方 FUN_6f177160 体界 [0x6f177160,0x6f1771b3) 84B 6blk：in_ECX=名串, in_EDX=
+     标签（"General"/param_7），栈=[哈希低,哈希高]；标签空→整跳过；FUN_6f179410(ECX=0x6fbe3cb4,
+     EDX=标签) 查第二表→miss→Ordinal_509?(标签) strdup（0x6f120694）→FUN_6f1787d0(ECX=0x6fbe3cb4,
+     [拷贝串,0,0])＝第二表 GetOrAdd→节点 [+0]=拷贝串、[+0x14]=标签→FUN_6f1771c0(ECX=节点, EDX=名串,
+     栈=[哈希低,哈希高])。第二表内层键形/节点域＝**沿留**（0x6f179410/0x6f1794a0/0x6f1771c0 未 dump）。
+  D5 主表 GetOrAdd FUN_6f178730 体界 [0x6f178730,0x6f1787cb) 156B 13blk：掩码 [ECX+0x24]==-1→
+     FUN_6f178090 惰建；vt+4 虚调（桶基 [ECX+0x1c]+idx*0xc, param_2, param_3）＝查/建；未命中→
+     空闲链 [ESI+8] 取 cell（双链摘除形）→MRU 链插头 [ESI+8]；RET 0xc 清 3 参。
+  D6 摘除原语 FUN_6f17a2a0 体界 [0x6f17a2a0,0x6f17a318) 121B 12blk＝侵入式双链摘除（param=节点）：
+     [节点+8]!=0 门→桶链对 [+4]/[+8] 互挂修复清零→MRU 链对 [+0xc]/[+0x10] 互挂修复清零；RET 0x4。
+     （节点域 +4/+8=桶链、+0xc/+0x10=MRU 链——与 E-0279 增补⑰③ MRU cell +0x14/+0x18 系不同表布局。）
+  D7 第二表清理 FUN_6f179980 体界 [0x6f179980,0x6f1799d1) 82B 3blk（ECX=标签, 栈=[哈希低,哈希高]）：
+     FUN_6f179410(ECX=0x6fbe3cb4) 查→非 0→FUN_6f1794a0(哈希高^低, &局部二元组)→FUN_6f17a320(柄)
+     →虚调 [第二表节点 vt+0](柄)。0x6f179410/0x6f1794a0/0x6f17a320 未 dump＝沿留。
+
+§E SM callee 语义面（增补⑱③ 沿留八体收口；六体本窗 dump＋两件在档零重证）
+  E1 SMReload callee FUN_6f33c300 体界 11B 1blk＝`MOV ECX,[0x6fb69490]; JMP FUN_6f32fb20`——
+     SMReload＝SM 对象 [0x6fb69490] 上的 SoundInfo 七表重装载尾跳（FUN_6f32fb20＝增补⑬ 在档）。
+     callers=[]（尾跳注册形，Ghidra E8 callers 空）。
+  E2 ptm callee FUN_6f33bb90 体界 [0x6f33bb90,0x6f33bc15) 134B 10blk＝**环境音源替换体**：
+     ECX=新对象, EDX=次对象；ECX==0→ret 0；旧 [0x6fbe5b60]!=0→FUN_6f33d940(旧,EDX=1)＋
+     FUN_6f33a300(旧)＋[0x6fbe5b60]=0（销旧）；master 门 [0x6fb694a4]&8→
+     FUN_6f339670(ECX=新, EDX=0, 栈=(0,0x7f,10,0x21,&DAT_6f950d90))→[0x6fbe5b60]=柄；柄!=0→
+     FUN_6f33ba00(柄,EDX=0)→iVar1；iVar1!=0∧次对象!=0→FUN_6f33d2a0(次对象)；FUN_6f339be0()
+     →返 iVar1。callers={0x6f1f1e30, 0x6f1f1e50, 0x6f320950(ptm 处理体)}。
+     0x6f339670＝装载（E-0151 在档播放链件）；0x6f950d90＝偏好表 0x6f950dd0 邻域（增补⑮）。
+  E3 SMLoadCustomSLK callee FUN_6f33a6d0 体界 27B＝`ESI=EDX; if ESI==0: ESI=[0x6fb69490]；
+     FUN_6f32f420(EDX=名); JMP FUN_6f18cab0(ECX=名)`——SLK 路径参数空则 SM 对象兜底；
+     FUN_6f32f420/FUN_6f18cab0 未 dump＝沿留。callers={0x6f320900} 唯一。
+  E4 SMUnloadCustomSLK callee FUN_6f33d9d0 体界 13B＝`PUSH 0; MOV ECX,0x6fbe5fe4; CALL FUN_6f32b530`
+     ——固定对象 0x6fbe5fe4 的 FUN_6f32b530(0)（未 dump＝沿留）。Ghidra E8 callers={0x6f1c1f20} 唯一；
+     处理体 0x6f320980 的引用形（尾跳/JMP）未计入 callers＝如实登记。
+  E5 SMVerbose callee FUN_6f179f20 体界 [0x6f179f20,0x6f179f20) **1B＝纯 RET 空体**；callers 恰 4＝
+     {0x6f320990(SMVerbose 处理体), 0x6f707c00, 0x6f70a6c0, 0x6f743210}——处理体调它＝零操作；
+     VERBOSE 报告实际经处理体的虚槽 call [ecx+0xc] 完成（e0279f 在档）。
+  E6 ChannelVolume callee FUN_6f33ccd0 体界 23B＝`MOVSS XMM0,[EBP+8]; PUSH ECX(通道);
+     MOVSS [ESP],XMM0; CALL FUN_6f1451b0; RET 4`——float 栈参转传 thiscall。callers={0x6f320880}。
+     **补体 FUN_6f1451b0** 体界 [0x6f1451b0,0x6f14522f) 128B 12blk＝通道音量设置体：
+     EDX=ECX(通道)；CMP EDX,[0x6fbda534](通道上限) JC 过 else ret 0；float 钳位 [0,1.0]
+     （1.0f@0x6f950d8c）→通道状态块 [[0x6fbda538]+通道*0x14+0xc]=v（**块步进 0x14、+0xc=音量槽**）；
+     门 [0x6fb66f20]&4 ∧ [0x6fb66f30]!=0→重应用旗 1 else 0→FUN_6f174610(ECX=1<<通道, EDX=旗)
+     ＝通道掩码重应用；ret 1。SM ChannelVolume 链全闭合：处理体 0x6f320880→6f33ccd0→6f1451b0。
+  E7 SMEnvironment callee FUN_6f33afa0 体界 [0x6f33afa0,0x6f33b041) 162B 7blk＝**环境音源定时施加体**
+     （E-0269⑦「声音环境深体」沿留闭合）：ECX=ESI=环境名串；DAT_6fbe61bc!=0→Ordinal_501
+     (&DAT_6fbe5948, ESI, 0x104)（名缓冲 0x104 cap）；GetTickCount(0x6f154d30)→EDI；
+     到时门 EDI>[0x6fbe61c0]+[0x6fb69488]→**施加支** FUN_6f332c00(ECX=0x6fbe601c)→非 0→
+     FUN_6f31f1b0(ECX=EAX)；[0x6fbe61c0]=EDI；ret。未到时→再 Ordinal_501(&DAT_6fbe5948,ESI,0x104)→
+     [0x6fb69488]ms→double（±0.5 符号修正表 [EAX*8+0x6f9517c0]）→÷1000.0f（0x6f95668c）→
+     FUN_6f057d50(栈 float)→[0x6fbe61bc]=返值；ret。状态域组＝{0x6fbe61bc 间隔秒缓存, 0x6fbe61c0
+     上次触发 tick, 0x6fb69488 间隔 ms 配置, 0x6fbe5948 名缓冲, 0x6fbe601c 施加查询对象}。
+     callers={0x6f0280e0, 0x6f1f15b0(NewSoundEnvironment, E-0269 在档), 0x6f3208e0(SMEnvironment
+     处理体)}。FUN_6f057d50/FUN_6f332c00/FUN_6f31f1b0 未 dump＝沿留。
+  E8 在档零重证两件：ps callee FUN_6f144e30＝E-0129 事实⑤（HSOUND 引擎核 2585B 体级在档，处理体
+     大栈参构造 [esp]=0x3f800000=1.0f＋push 0x7f＝提交形对合）；SM3DVolumeScale callee FUN_6f145160
+     ＝增补⑬（距离因子钳写体：负→0、>1→1.0f 钳写 0x6fb66f28）。
+
+§F 适用范围与未决
+  F1 适用范围：静态体级（REA Ghidra 12.1.4 normalized_result 伪码/汇编/info/调用面机械转录）＋
+     真字节 hex 钉值（read_bytes 双带×96B＋X 槽 40B＋前槽 8B）。控制台运行期输入输出行为、
+     Storm.dll!#580 哈希函数体（EXTERNAL:0xc1）、mss32 边界归 TR-HARNESS/Storm 域。
+  F2 未决（沿留移交）：
+     ① X 快照值 8/3/4 的业务语义＝FUN_6f78a8c0（参数解析体）未 dump（本窗零 dump——增补⑱③ 沿留形）；
+     ② FUN_6f179d20（写表体第二 caller 邻接包装体）体未 dump；
+     ③ 第二表 0x6fbe3cb4 内层（FUN_6f179410/0x6f1794a0/0x6f1771c0/0x6f17a320 键形与节点域）未 dump；
+     ④ E2/E3/E4/E7 四 callee 的下游（FUN_6f33d940/6f33a300/6f339670/6f33ba00/6f33d2a0/6f339be0/
+        6f32f420/6f18cab0/6f32b530/6f332c00/6f31f1b0/6f057d50）未 dump＝按需深潜面；
+     ⑤ FUN_6f178090（主表惰建）/FUN_6f178cd0（保桶）未 dump（E-0279 增补⑰ 模型面同构对合）；
+     ⑥ 重复注册 +0x24 旧拷贝块释放面＝静态不可证（Ordinal_401 分配、无可见 free）＝沿留；
+     ⑦ e0279f 邻接宿主第三件 0x6f736200 vs REA 直查 0x6f736280＝勘正候选（登记开放）。
+
+自检 351/351 PASS
