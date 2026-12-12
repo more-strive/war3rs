@@ -1,0 +1,144 @@
+[PASS] S0 ws16w subject 唯一且=Game.dll — out-20261211224622-ws16w-ev9d-asm-face-i7tz.json
+[PASS] S0 rawK subject 唯一且=Game.dll — out-20261116142108-parallel-ev-damage-20261116_k-deathgate-lor3.json
+
+## 输入钉值（sha256，信息行）
+PIN ws16w 1db9a59b894e0fa3aa68360e9da17a9bcc00e36a93dc98d516916593116cfe31 out-20261211224622-ws16w-ev9d-asm-face-i7tz.json
+PIN rawK 2fd55005eb0ad85c8c3930666a636eb91fb1ba58cf8c5059d5ec6a5ee8e9b5d1 out-20261116142108-parallel-ev-damage-20261116_k-deathgate-lor3.json
+PIN emu_sum 60835e0c2acad85ff6bc33003ceb3e6ed4c81128e617bc8498c2f08c04a67d44 evidence/summaries/e0313m-fhres-ev-emu.txt
+PIN emu_py 950694c18fdb1ed6f8efe05724a26735b32aa024eaf1585415176db29c2ac596 evidence/parsers/probe_e0313m_fhres_ev_emu.py
+PIN uc_py 09b83d26278b95d6c171d5501c55a18bd5b43c4005ca35a5dc2bd211d5ab988f evidence/parsers/uc_emu32.py
+PIN master b69ea4027db29d637044354ec739e3c7e3c3dcd7aa9f27c0dd2e956e0d3eb5a5 evidence/summaries/parallel-ev-damage-20261116_master.txt
+PIN life.rs 441b8ee5c4397cdcf0138bcc378b73fb87e8fec77e340792b2eb85227a01d8ed crates/war3/src/world_runtime/receive_damage/life.rs
+
+## S2 ws16w 满写窗槽表（af00/ace0/ade0/d5d0 机械解码）
+[PASS] S2 af00 满写窗 11 槽全覆盖
+[PASS] S2 af00 基址 LEA [EBP-0x30] 站 — ('0x6f10af13', 'LEA EDX, [EBP + -0x30]')
+[PASS] S2 af00 cookie [EBP-0x4] 站在窗外 — []
+SLOT af00 +0=1584555372@0x6f10af22 | +4=1584555372@0x6f10af29 | +8=param_1@0x6f10af16 | +c=0@0x6f10af30 | +10=0@0x6f10af37 | +14=param_2@0x6f10af1c | +18=0@0x6f10af3e | +1c=0@0x6f10af45 | +20=0@0x6f10af4c | +24=4294967295@0x6f10af5a | +28=4294967295@0x6f10af53
+[PASS] S2 ace0 满写窗 11 槽全覆盖
+[PASS] S2 ace0 基址 LEA [EBP-0x30] 站 — ('0x6f10ad3f', 'LEA EDX, [EBP + -0x30]')
+[PASS] S2 ace0 cookie [EBP-0x4] 站在窗外 — []
+SLOT ace0 +0=1584555372@0x6f10ad05 | +4=1584555372@0x6f10ad0c | +8=param_1@0x6f10acf3 | +c=ECX@0x6f10acf9 | +10=0@0x6f10ad13 | +14=param_2@0x6f10acff | +18=param_3@0x6f10ad1a | +1c=0@0x6f10ad1d | +20=0@0x6f10ad24 | +24=4294967295@0x6f10ad32 | +28=4294967295@0x6f10ad2b
+[PASS] S2 ade0 满写窗 11 槽全覆盖
+[PASS] S2 ade0 基址 LEA [EBP-0x30] 站 — ('0x6f10ae3f', 'LEA EDX, [EBP + -0x30]')
+[PASS] S2 ade0 cookie [EBP-0x4] 站在窗外 — []
+SLOT ade0 +0=1584555372@0x6f10ae05 | +4=1584555372@0x6f10ae0c | +8=param_1@0x6f10adf3 | +c=ECX@0x6f10adf9 | +10=1@0x6f10ae13 | +14=param_2@0x6f10adff | +18=param_3@0x6f10ae1a | +1c=0@0x6f10ae1d | +20=0@0x6f10ae24 | +24=4294967295@0x6f10ae32 | +28=4294967295@0x6f10ae2b
+[PASS] S2 d5d0 满写窗 11 槽全覆盖
+[PASS] S2 d5d0 基址 LEA [EBP-0x30] 站 — ('0x6f10d63b', 'LEA EAX, [EBP + -0x30]')
+[PASS] S2 d5d0 cookie [EBP-0x4] 站在窗外 — []
+SLOT d5d0 +0=1584427631@0x6f10d5eb | +4=1617325159@0x6f10d5f5 | +8=1617325155@0x6f10d5fc | +c=ECX@0x6f10d603 | +10=param_1@0x6f10d606 | +14=XMM0@MOVDQU@0x6f10d617 | +18=XMM0@MOVDQU@0x6f10d617 | +1c=XMM0@MOVDQU@0x6f10d617 | +20=XMM0@MOVDQU@0x6f10d617 | +24=4294967295@0x6f10d610 | +28=4294967295@0x6f10d609
+[PASS] S2 d5d0 值变化门 CMP arg1,[ECX+0x78] 站 0x6f10d5e6（arg1=写前值⇒旧）
+[PASS] S2 d5d0 报头 orp^/glf`/clf` 三站
+[PASS] S2 d5d0 报+0xc=ECX(this)/+0x10=EAX(arg1 旧) 站对 0x6f10d603/06
+[PASS] S2 d5d0 尾 −1 双站（+0x24@d610／+0x28@d609）＋MOVDQU 零 ×4 站 0x6f10d617
+[PASS] S2 d5d0 直投 vt+0x20 0x6f10d628／走查 CALL 6f10d800 0x6f10d63f
+[PASS] S2 af00 报头 ler^² 双站（0x5e72656c×2）
+[PASS] S2 af00 报+8=P1(EAX←[ebp+8])／+0x14=P2(EAX←[ebp+0xc])
+[PASS] S2 af00 报+0xc/+0x10 双零（自投无归属/位）站 0x6f10af30/37
+[PASS] S2 af00 尾 −1 双站（+0x24/+0x28）
+[PASS] S2 ace0 报头 ler^² 双站（0x5e72656c×2）
+[PASS] S2 ace0 报+8=P1(EAX←[ebp+8])／+0x14=P2(EAX←[ebp+0xc])
+[PASS] S2 ace0 报+0xc=ECX(this)／+0x10=0（位）
+[PASS] S2 ace0 臂目标站 0x6f10acfc=MOV ECX, dword ptr [ECX + 0x30]＋直投 vt+0x20 0x6f10ad43＋RET 0xc 0x6f10ad53
+[PASS] S2 ace0 报+0x18=P3(EAX←[ebp+0x10])
+[PASS] S2 ace0 尾 −1 双站（+0x24/+0x28）
+[PASS] S2 ade0 报头 ler^² 双站（0x5e72656c×2）
+[PASS] S2 ade0 报+8=P1(EAX←[ebp+8])／+0x14=P2(EAX←[ebp+0xc])
+[PASS] S2 ade0 报+0xc=ECX(this)／+0x10=1（位）
+[PASS] S2 ade0 臂目标站 0x6f10adfc=MOV ECX, dword ptr [ECX + 0x40]＋直投 vt+0x20 0x6f10ae43＋RET 0xc 0x6f10ae53
+[PASS] S2 ade0 报+0x18=P3(EAX←[ebp+0x10])
+[PASS] S2 ade0 尾 −1 双站（+0x24/+0x28）
+
+## S1 e2c0→e820 活值路径实参接线（ws16w item4 站级）＋e820 位级（emu L1）
+[PASS] S1 e2c0 0x6f10e2c6=MOV EDI, ECX（this=EDI） — MOV EDI, ECX
+[PASS] S1 e2c0 0x6f10e2cd=MOV EAX, dword ptr [EDI + 0x78]（旧值读） — MOV EAX, dword ptr [EDI + 0x78]
+[PASS] S1 e2c0 0x6f10e2d8=MOV dword ptr [EBP + -0x4], EAX（旧值存 [EBP-0x4]） — MOV dword ptr [EBP + -0x4], EAX
+[PASS] S1 e2c0 0x6f10e2d0=LEA ESI, [EDI + 0x78]（ESI=&域值槽） — LEA ESI, [EDI + 0x78]
+[PASS] S1 e2c0 0x6f10e30c=MOV dword ptr [ESI], EAX（域值槽=钳后新值） — MOV dword ptr [ESI], EAX
+[PASS] S1 e2c0 0x6f10e30a=MOV ECX, EDI（e820 ECX=域对象） — MOV ECX, EDI
+[PASS] S1 e2c0 0x6f10e30e=LEA EAX, [EBP + -0x4]（EAX=&旧值槽） — LEA EAX, [EBP + -0x4]
+[PASS] S1 e2c0 0x6f10e311=PUSH 0x0（第3参 监听者=0） — PUSH 0x0
+[PASS] S1 e2c0 0x6f10e313=PUSH EAX（第2参 &旧值槽） — PUSH EAX
+[PASS] S1 e2c0 0x6f10e314=PUSH ESI（第1参 &域值槽(新)） — PUSH ESI
+[PASS] S1 e2c0 0x6f10e315=CALL 0x6f10e820（差报发布） — CALL 0x6f10e820
+JOIN e2c0 推栈序 {0x0,&旧槽,&新域} ⇒ e820 [ebp+8]=&新值域／[ebp+0xc]=&旧值槽／[ebp+0x10]=0（活值路径）
+[PASS] S1 emu L1 44B 载荷行在档
+[PASS] S1 emu 载荷 44B/11 dword
+[PASS] S1 emu 报头 orp^/ler`/dlr` 逐位
+[PASS] S1 emu 域指针@+0xc／尾 −1×2／中段 0×3
+[PASS] S1 R217 行 旧/新 hex 在载荷中定位＝槽4/槽5（harness 接线序） — old@4 new@5
+[PASS] S1 harness args=(pold,pnew,0)（[ebp+8]=&旧 1.5f）在档
+[PASS] S1 uc_emu32 reversed(args) 推栈约定（args[0]→[ebp+8]）在档
+JOIN harness args=(pold,pnew,0)＋载荷 old@槽4/new@槽5 ⇒ e820 存储行为＝*第1参→+0x10／*第2参→+0x14（接线无关）；活值路径两参对调 ⇒ 活满写窗语义＝新@+0x10／旧@+0x14（与 R217 勘误行旧/新命名相反）
+[PASS] S1b rawK e820 体在档
+[PASS] S1b 伪码 cookie 赋值恰一站（local_8＝DAT_6fb6a774 ^ 栈锚）
+[PASS] S1b e820 伪码赋值序十站逐条 — [('local_34', '0x5e70726f'), ('local_30', '0x6072656c'), ('local_2c', '0x60726c64'), ('local_24', '*param_1'), ('local_1c', '0'), ('local_18', '0'), ('local_20', '*param_2'), ('local_14', '0'), ('local_c', '0xffffffff'), ('local_10', '0xffffffff')]
+[PASS] S1b 伪码 local_28（标签槽+0xc）无声明＝写站缺席（R217 ①域指针槽缺失）
+[PASS] S1b 伪码 cookie DAT_6fb6a774＋直投 vt+0x20(&local_34)＋走查 d800(&local_34)
+JOIN 伪码赋值呈现序 {tags,新,0,0,旧,0,−1,−1}＝§⑤ 文面枚举来源（R217 ②槽位漂移伪影机械复现）；标签槽基址 local_34 系 Ghidra 标签漂移，真基址 EBP-0x30（R217 已登记）
+
+## S3 登记面（E-0240 §⑤ 9 dword 像）机械解析
+[PASS] S3 life.rs TAG 常量三元＝emu 报头逐位 — [1584427631, 1618109804, 1618111588]
+[PASS] S3 life.rs dwords() 恰 9 项且类别序 {T0,T1,T2,NEW,0,0,OLD,−1,−1} — [('tag', 1584427631), ('tag', 1618109804), ('tag', 1618111588), ('sem', 'NEW'), ('const', 0), ('const', 0), ('sem', 'OLD'), ('const', 4294967295), ('const', 4294967295)]
+[PASS] S3 主摘要 §⑤ 枚举句在档（行 148）
+[PASS] S3 §⑤ 枚举串恰 9 项（首项「12B tag 原样」＝tag×3）⇒ 槽计 3+8＝11 ≠「36B」标签（9 dword）＝登记自相矛盾机械成立 — items=9
+[PASS] S3 §⑤ 文面线性化 11 槽 {T0,T1,T2,NEW,0,0,OLD,0,0,−1,−1} — [('sem', 'NEW'), ('const', 0), ('const', 0), ('sem', 'OLD'), ('const', 0), ('const', 0), ('const', 4294967295), ('const', 4294967295)]
+[PASS] S3 e0240.md 事实面「36B 差报分发」原句在档（登记面锚）
+
+## S4 逐 dword 对拍（像 vs 基准；tag 槽按位值、语义槽按类别）
+[PASS] S4 e820 双基准构造：harness 形（R217 行）old@+0x10/new@+0x14；活值形（e2c0 join）new@+0x10/old@+0x14
+T1[harness] +0x0 像=orp^/0x5e70726f 基准=orp^/0x5e70726f =
+T1[harness] +0x4 像=ler`/0x6072656c 基准=ler`/0x6072656c =
+T1[harness] +0x8 像=dlr`/0x60726c64 基准=dlr`/0x60726c64 =
+T1[harness] +0xc 像=NEW 基准=PTR ≠
+T1[harness] +0x10 像=0 基准=OLD ≠
+T1[harness] +0x14 像=0 基准=NEW ≠
+T1[harness] +0x18 像=OLD 基准=0 ≠
+T1[harness] +0x1c 像=−1 基准=0 ≠
+T1[harness] +0x20 像=−1 基准=0 ≠
+[PASS] S4 T1 像9 vs e820-harness(R217形)：tag 前缀 3/3 全等＋6 槽差＋尾 2 槽像缺
+T1[活值] +0x0 像=orp^/0x5e70726f 基准=orp^/0x5e70726f =
+T1[活值] +0x4 像=ler`/0x6072656c 基准=ler`/0x6072656c =
+T1[活值] +0x8 像=dlr`/0x60726c64 基准=dlr`/0x60726c64 =
+T1[活值] +0xc 像=NEW 基准=PTR ≠
+T1[活值] +0x10 像=0 基准=NEW ≠
+T1[活值] +0x14 像=0 基准=OLD ≠
+T1[活值] +0x18 像=OLD 基准=0 ≠
+T1[活值] +0x1c 像=−1 基准=0 ≠
+T1[活值] +0x20 像=−1 基准=0 ≠
+[PASS] S4 T1 像9 vs e820-活值(e2c0 join 形)：tag 前缀 3/3 全等＋6 槽差＋尾 2 槽像缺
+[PASS] S4 T2 像11text vs e820-harness：7/11 槽全等（tags+0×2+−1×2）＋4 槽差（+0xc/+0x10/+0x14/+0x18）
+T3 像9 vs d5d0：+0x0 orp^/0x5e70726f vs orp^/0x5e70726f =；+0x4 ler`/0x6072656c vs glf`/0x60666c67 ≠；+0x8 dlr`/0x60726c64 vs clf`/0x60666c63 ≠；+0xc NEW vs THIS ≠；+0x10 0 vs OLD ≠；+0x14 0 vs 0 =；+0x18 OLD vs 0 ≠；+0x1c −1 vs 0 ≠；+0x20 −1 vs 0 ≠
+[PASS] S4 T3 像9 vs d5d0 恰 2/9 槽全等（+0 或p^／+0x14 零）
+T4 像9 vs af00：1/9 槽全等（+0x10=0）
+T4 像9 vs ace0：1/9 槽全等（+0x10=0）
+T4 像9 vs ade0：0/9 槽全等（）
+[PASS] S4 T4 像9 vs 臂族全等数 af00=1/ace0=1/ade0=0（异面挂接直投族）
+[PASS] S4 T5 af00 与 e820 共形：0x2C/11 槽＋尾 −1@+0x24/+0x28＋+0x1c/+0x20=0
+[PASS] S4 T5 ace0 与 e820 共形：0x2C/11 槽＋尾 −1@+0x24/+0x28＋+0x1c/+0x20=0
+[PASS] S4 T5 ade0 与 e820 共形：0x2C/11 槽＋尾 −1@+0x24/+0x28＋+0x1c/+0x20=0
+[PASS] S4 T5 d5d0 与 e820 共形：0x2C/11 槽＋尾 −1@+0x24/+0x28＋+0x1c/+0x20=0
+[PASS] S4 T5 e820/d5d0 +0 同值 orp^ 而 +4/+8 异值（ler`/dlr` vs glf`/clf`）
+[PASS] S4 T5 臂族 +0/+4='ler^'² ≠ e820 +0/+4（orp^/ler`）
+
+## S5 勘误对合与裁定材料（命中即引，零重证）
+[PASS] S5 e0240.md 勘误登记（R217）token「44B（11 dword）」
+[PASS] S5 e0240.md 勘误登记（R217）token「0x6f10e859」
+[PASS] S5 e0240.md 勘误登记（R217）token「域指针」
+[PASS] S5 e0240.md 勘误登记（R217）token「旧/新槽位漂移」
+[PASS] S5 e0240.md 勘误登记（R217）token「消费面以 44B 为准」
+[PASS] S5 e0247.md 勘误注记一（R243）token「满写窗＝**0x2C（+0..+0x28 共 11 dword）**」
+[PASS] S5 e0247.md 勘误注记一（R243）token「报 +0xc=this 指针」
+[PASS] S5 e0247.md 勘误注记一（R243）token「1/0 位＝报 +0x10」
+[PASS] S5 e0247.md 勘误注记一（R243）token「E-0240 §⑤ 登记 9 dword 像保留为登记面」
+[PASS] S5 ev9 摘要 G3 行（'ler^'×2 域 join）在档
+[PASS] S5 e0313.md L317 活链句「FUN_6f10e820(域,&基,0)」在档（&基=第2栈参侧证）
+
+## 对拍定谳
+1. 「36B/9 dword」量纲＝登记转录标签，与自身枚举（11 项）矛盾；机械载体＝0x2C/44B/11 dword（R217 已勘误；本探针四体＋emu 逐位复读确认，零矛盾）。
+2. 像9（life.rs dwords()）vs e820 满写窗＝形变：tag 前缀 3/3 全等＋值域 4 槽漂移（new@+0xc→真 +0x10、old@+0x18→真 +0x14、域指针槽缺失）＋尾 −1 对位移 −8B（+0x1c/+0x20→真 +0x24/+0x28）＋长度 36B→44B。
+3. R217 勘误行「*[ebp+8] 旧值 bits、*[ebp+0xc] 新值 bits」＝emu harness 接线序（args=(pold,pnew,0)）相对读法；活值路径 e2c0 站级推栈序交付 (新,旧) ⇒ 活满写窗语义＝新@+0x10／旧@+0x14（勘误候选，归 E-0240 勘误登记二）。槽位布局事实（域指针@+0xc／双值槽 +0x10/+0x14／0×3／−1×2）不受影响。
+4. 像9 vs d5d0＝异构整数孪生（无新值槽、旧@+0x10、+0xc=this；恰 2/9 槽巧合全等）；vs 臂族（af00/ace0/ade0）＝异面（挂接直投族 tag 块 8B 'ler^'²＋归属/位槽；值参语义未命名＝沿留）。0x2C 窗＝三形一载体（同尾 −1 对、同 +0x1c/+0x20 零、同 +0xc 指针类槽），非单一布局。
+5. §⑤ 登记面勘误已在档（R217＋R243 勘误注记一）；本窗对拍闭 ERRATA-BATTLE-W 沿留②；life.rs/tests 消化归其域窗（本窗仅 tests 注释两行，life.rs 零触碰）。
+
+TOTAL pass=87 fail=0

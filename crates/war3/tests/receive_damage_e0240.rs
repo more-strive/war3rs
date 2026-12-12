@@ -6,7 +6,10 @@
 //!   与 `jass_compiler_e0211` 既有钉值跨套件互证；
 //! - 死亡跨越 K-1 带下沿 0.4f（位型 0x3ECC_CCCD）+半宽 0.005f=DAT_6fb593e0
 //!   （E-0247 增补三勘误；原 0.1f 为增益监听者 0xd01e6 臂）；
-//! - 差报 36B tag/new/old/−1 布局=E-0247 §4+E-0248 写侧链登记值；
+//! - 差报满写窗勘正=0x2C/11 dword（tag×3/域指针@+0xc/值@+0x10·+0x14/0×3/−1×2；
+//!   「36B/9 dword」旧记法勘误=e0240.md 勘误登记（R217）+勘误登记二+e0247.md
+//!   勘误注记一(a)）；下方 dwords() 断言=9 dword 登记面像（E-0240 §⑤，
+//!   逐 dword 对拍=evidence/summaries/e0247w-diffimg-parity.txt）；
 //! - Ethereal 乱序槽映射=班I 伪码逐行（cfg0→槽1…cfg5→槽0）；
 //! - 门序/夹取/封顶形态=班H FUN_6f67dc40 伪码逐步（h-slots 登记档）；
 //! - 两级 getter 优先序+缺省 0.0=班J FUN_6f02a4b0 伪码。
@@ -851,7 +854,8 @@ fn diff_report_layout_and_journal_order() {
     let i_cev = pos(&|s| matches!(s, RdStep::CEvent01e6));
     let i_death = pos(&|s| matches!(s, RdStep::DeathCrossing { .. }));
     assert!(i_evt < i_wr && i_wr < i_cev && i_cev < i_death);
-    // 36B wire 像（E-0247 §4 tag/布局）。
+    // 差报 wire 像：满写窗勘正 0x2C/11 dword（R217+勘误登记二）；下方数组=
+    // 9 dword 登记面像（「36B」旧记法见 e0247.md 勘误注记一(a)）。
     let report = out
         .journal
         .iter()
