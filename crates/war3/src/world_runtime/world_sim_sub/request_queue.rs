@@ -64,7 +64,8 @@
 //! ＋e0250.md 勘误注记 ≈8e-7）。沿留余项＝6f4c0c90 [EDI+0xf0] 内嵌组件与
 //! [EDI+0x30] owner 回退子对象类、6f3c4e30 括号记录 handler 对象类（39
 //! caller 构造面未走）、流 reader/store 类 RTTI 名、取消旗写方普查 12 体
-//! 未逐、6f11e850 内层、6f045060 上游 callers（R248 沿留移交，登记见各注）。
+//! （已逐体闭账＝WSIM-EV13 ⑦〔R256〕R257 落注，见 [`PROV_CANCEL_FLAG_CENSUS`]
+//! 注）、6f11e850 内层、6f045060 上游 callers（登记见各注）。
 
 use crate::world_runtime::motion_dispatch;
 
@@ -857,6 +858,18 @@ pub const THRESHOLD_LIS_MGR_THRESHOLD_CELL: u32 = 0x6fbc_5fd8;
 
 // ── WS30 CAgentTimer 调度上壳对（AI 域 insert-wrapper 族上游；R244 取证、
 //    R245 消费落注；纯登记面） ──
+//
+// ── WSIM-EV13 ③（R256）CAgentTimer 0.03f 周期键驱动链交叉注（R257 落注；
+//    权威面=e0250.md 增补十③；产品承载注=motion_walk.rs 帧泵链序节；纯
+//    登记面） ──
+
+/// CAgentTimer 周期键 0x8026a（CGameState+0x294 内嵌实例；vftable 写站
+/// 0x6f262c8f；slot2=ScheduleImpl 0x6f042fc0/slot3=fire 0x6f043ad0；订阅/
+/// 注销对 FUN_6f26de60→FUN_6f043700(+0x294,&DAT_6fbb82c4,0x8026a,·,1,0)／
+/// FUN_6f0434f0＝[`FN_PROV_CANCEL_PRIMITIVE`] 同族 cancel join）。事件分派
+/// case 0x8026a 臂 FUN_6f26b620 首跑行走链泵＝产品 motion_due_batch 等价性
+/// 判定锚（详注单源=motion_walk.rs，本档不复制）。
+pub const GAME_STATE_TIMER_KEY_8026A: u32 = 0x8026a;
 
 /// CTimerWar3 vt+0x08 ScheduleImpl（0x6f042fc0；**在档命中即引零重证**＝
 /// E-0310「+0x40 游戏时队列/+0x44 实时队列/max(dur,1e-4f)/expire=queue.now+
@@ -1272,10 +1285,12 @@ pub const PROV_CANCEL_THIN_UNLINK: u32 = 0x6f11_f541;
 /// L1708 在档 join〕/0x6f109efa 撤销体/0x6f109fb0/0x6f109fc5/0x6f11df4f/
 /// 0x6f11dfcf/0x6f11e047/0x6f11e067/0x6f11f2c9〔6f11f280＝L1708「+0x12
 /// 字节&1 门」同旗读方〕/0x6f11f53a）＋81 49 形 4 站（0x6f043a79/
-/// 0x6f0fb179/0x6f10abb9/0x6f11e4b9）。**沿留**：18 站中 12 体未逐体
-/// （6f043b70/6f043a70/6f0f9220/6f109f90/6f11df40/6f11dfc0/6f11e040/
-/// 6f11e060/6f11f280/6f0fb170/6f10abb0/6f11e4b0——站级在册；6f109e40/
-/// 6f109ef0 在档 L1708 join；6f11f280 内 OR 0x10000 站语义＝E-0323 ⑹ 域）。
+/// 0x6f0fb179/0x6f10abb9/0x6f11e4b9）。**12 体逐句已闭（WSIM-EV13 ⑦
+/// 〔R256〕；R257 落注）**＝布尔 setter 孪生×4／槽清取消×3／重排取消×4
+/// 〔含 FUN_6f043b70 周期重臂体 2 站〕／复合停走 FUN_6f109f90；余 4 站＝
+/// 在档体 {FUN_6f0434f0（[`FN_PROV_CANCEL_PRIMITIVE`]）／FUN_6f109e40·
+/// FUN_6f109ef0（R248 L1708 join）／FUN_6f11f510（CPoPosBh vt+0x48）}＝
+/// 普查 18 站全归因（FUN_6f11f280 内 OR 0x10000 站语义＝E-0323 ⑹ 域维持）。
 pub const PROV_CANCEL_FLAG_CENSUS: [u32; 18] = [
     0x6f04_3500,
     0x6f04_3bf2,

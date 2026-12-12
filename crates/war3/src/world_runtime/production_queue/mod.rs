@@ -485,14 +485,29 @@ pub const VT32C_BUILDQUEUE_RET: i32 = 0;
 /// E-0256 增补九对合（WSIM-W11 消费对齐）：值语义静态到顶——imm32
 /// `0x2100001` 五形（B8/3D/81F8/05/2D）全域零命中＝无比较消费方；
 /// callers(FUN_6f41bd40)=[]、桩 0x6f39c950 xrefs=[]；xrefs={0x6f9a9910
-/// 槽唯一}＝零运行期写方（vtable 镜像常量）；解锁=泵上游返值消费链逐体
-/// 或运行期观测（沿留）。勘误候选二（对增补五「0x6f39c954 唯一真站」）：
-/// `FF ?? 2C 03 00 00` 全带 51 站甄别＝真 call [reg+0x32c] 站 42＋伪影 9
-/// （push/inc/mov 字节族；本桩站 0x6f39c954 属 not_in_proc 标注、桩体在档
-/// 不变）。事件锚：FUN_6f406410（0xd01c1→vt+0x32c(param) 返值透传）/
-/// FUN_6f406900（0xd0166→返值丢弃）——Queue 恒返非零×Research「0=放行/
-/// 0xdd/8/9=错误码」并存，返值消费在泵上游。槽字面地址 0x6f9a9910=槽数据
-/// 位置非 vt 基址（vt 基=0x6f9a95e4——增补九勘误候选一记法对齐）。
+/// 槽唯一}＝零运行期写方（vtable 镜像常量）。勘误候选二（对增补五
+/// 「0x6f39c954 唯一真站」）：`FF ?? 2C 03 00 00` 全带 51 站甄别＝真
+/// call [reg+0x32c] 站 42＋伪影 9（push/inc/mov 字节族；本桩站 0x6f39c954
+/// 属 not_in_proc 标注、桩体在档不变）。事件锚：FUN_6f406410（0xd01c1→
+/// vt+0x32c(param) 返值透传）/FUN_6f406900（0xd0166→返值丢弃）——Queue
+/// 恒返非零×Research「0=放行/0xdd/8/9=错误码」并存，返值消费在泵上游。
+/// 槽字面地址 0x6f9a9910=槽数据位置非 vt 基址（vt 基=0x6f9a95e4——增补九
+/// 勘误候选一记法对齐）。
+///
+/// **解锁项已闭（E-0256 增补十〔WSIM-EV13 R256〕；R257 落注）**：全 .text
+/// 真 `call [reg+0x32c]` 站 census=45（capstone 甄别；带内 42＋带外 3=
+/// 0x6f89ff66/0x6f8a0521/0x6f8a1726）；消费形四类（call 后 EAX 首用）＝Z
+/// 零/非零门 28／P 透传 5／D 丢弃 4／V 值用 8；类面五槽直读（Queue=
+/// FUN_6f41bd40 恒 0x2100001〔唯一引用 0x6f9a9910〕/BuildQueue=FUN_6f4002d0
+/// 恒 0/Research=FUN_6f3dcb10 0/0xdd/8/9/BaseSell vt 0x6f9ab180 +0x32c=
+/// FUN_6f41c9e0 槽定时器到期派发返 1/HarvestBase vt 0x6f99d580 +0x32c=
+/// FUN_6f41adc0〔thunk FUN_6f3e7dd0〕）；事件锚两体补全（子类 slot3 覆写
+/// FUN_6f407cd0/FUN_6f407f90＝id<0xc||id==0xd01c1→透传基类/FUN_6f588540=
+/// default→FUN_6f406900；Agile fire 体 FUN_6f0370f0 不读 observer 返值＝
+/// 事件链级返值死值）；代表宿主 FUN_6f3a9d20（命令卡训练键使能；同构
+/// FUN_6f3ad030：`vt[0x32c](0)!=0→错` 三态键写 [+0x138]/[+0x130]/[+0x134]）
+/// ＝Queue 恒返 0x2100001≠0 恒走「拒」支静态到顶维持；0x2100001 业务名
+/// 静态到顶维持（语义未证如实承载）。
 pub const VT32C_QUEUE_RET: i32 = 0x0210_0001;
 
 /// Research vt+0x32c 队首推进前置校验（FUN_6f3dcb10 体序直录）：

@@ -47,6 +47,32 @@
 //!   增补三＋勘误注记一＋消费注记二＋
 //!   `evidence/summaries/e0340ev3-attack-domain-leftovers-static.txt`（sha256
 //!   5d1aed59…ccbb）＋`e0340ev3-slk-column-join.txt`（sha256 c93c1489…961f）。
+//!
+//! E-0340EV 增补四消费（WSIM-W12/R257，2026-12-12；纯注记/登记面零行为改动）：
+//! ⑤ 绑定总表 FUN_6f693130 全形定谳（asm raw n 1451 行；bsev13 系 raw d/n）：
+//!   CALL FUN_6f689500 站数=161（134 规则对＋武器段循环 27；首绑定反转形
+//!   +0x38=unitID）；绑定原语 FUN_6f689500(row,cell,name)＝cell+0 名串
+//!   FUN_6f17bdf0/cell+4 列键（ctx=FUN_6f68ec90）；单例=CUnitCustomData
+//!   （ctor FUN_6f682ae0，PDB "…/unit/../Data.h":0x74）；resolver 链
+//!   FUN_6f68ec90→FUN_6f6995b0→父行递归→tagged 缺省（FUN_6f17c1a0/
+//!   FUN_6f17bf30）。定谳列名机械提取 134 对（九钉＋）：+0x38 unitID/+0x44
+//!   race/+0x98 formation/+0xd4 targType/+0x1ac type/+0x1b8 goldcost/
+//!   +0x374 Primary/+0x380 upgrades/+0x3d4 preventPlace/+0x3e0 requirePlace/
+//!   +0x3f8 collision/+0x47c walk/+0x488 run/+0x494 armor/+0x8cc unitAbilID/
+//!   +0x8e4 abilList。
+//! **勘误升格（①②旧记法对齐）**：+0x380＝**'upgrades' 列**（非「复合型别
+//!   词串」——列名串定谳）；'type'=+0x1ac（12 词位遍输入）；**+0x1AC/+0x380
+//!   非同列值双拷**（同一行引用两不同列）；五 token 槽 switch 站序 {1→rec
+//!   +0x24c/2→+0x254/3→+0x248/4→+0x250/5→+0x258}＝五槽循环直证维持（装载体
+//!   FUN_6f64e810 五槽输入列定谳＝'upgrades' 列值）。增补三⑤⑥闭账＝两
+//!   float 列名 **walk/run**（④「unitUI 侧业务列名 resolver 深链未决」收窄）、
+//!   两 Balance 列 **preventPlace/requirePlace**。morph flagword 位表
+//!   （FUN_6f652c80 体级；沿留③ 位语义收账）：0x1 型A/0x2 型B/0x20 子旗透传/
+//!   0x40 跳过型态迁移/0x100 计食物占用/0x400 计食物使用/0x1000 跳过食物
+//!   记账；morph 两大体逐句（FUN_6f653220 全形/FUN_6f652c80 食物链余项）
+//!   沿留 R257。沿留⑤ FUN_6f667900 结构闭＝`[+0x254]&[+0x250]==0xffffffff→0`
+//!   else 尾调 FUN_6f044150（业务名维持未证）。证据＝`docs/evidence/e0340.md`
+//!   增补四＋`evidence/summaries/bsev13-20261212.txt`（sha256 ff24f7b4…614ed）。
 
 use std::collections::BTreeMap;
 

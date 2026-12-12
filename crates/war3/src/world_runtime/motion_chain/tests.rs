@@ -120,7 +120,7 @@ fn straight_line_frame_positions_and_arrival() {
 
 #[test]
 fn stop_halts_via_reset_station() {
-    // V-M5：中途 0xd0005→恒受理+复位站→位置冻结。
+    // V-M5：中途 0xd0004〔注册表 stop——WSIM-EV13 勘正〕→死亡门活臂受理+复位站→位置冻结。
     let mut rt = UnitCommandRuntime::new();
     rt.set_cells(cells(1.0, 0.05));
     rt.attach_unit(1, UnitOrderMasks::open(1, 1), 0, 100.0, 0.0, 0.0);

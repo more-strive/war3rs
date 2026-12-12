@@ -41,7 +41,7 @@ fn runtime(speed: f32) -> UnitCommandRuntime {
 
 #[test]
 fn move_then_stop_or_hold_halts_or_records() {
-    // stop：move 后 0xd0005→复位站停走（位置冻结）。
+    // stop：move 后 0xd0004〔注册表 stop——WSIM-EV13 勘正〕→死亡门活臂+复位站停走（位置冻结）。
     let mut rt = runtime(100.0);
     assert_eq!(
         rt.consume_point_command(ORDER_MOVE, 1000.0, 0.0, &[1]),
@@ -62,7 +62,7 @@ fn move_then_stop_or_hold_halts_or_records() {
     assert_eq!(rt.position(1), Some(before), "stop 后冻结");
     assert_eq!(rt.velocity(1), Some([0.0, 0.0]));
 
-    // hold：0xd0016→立即集受理（写记录）+停走（G3 行为带未档——复位站
+    // hold：0xd0019〔注册表 holdposition——WSIM-EV13 勘误升格〕→立即集受理（写记录）+停走（G3 行为带未档——复位站
     // 承载；记录点残留=引擎写方未证不代清）。
     let mut rt = runtime(100.0);
     rt.consume_point_command(ORDER_MOVE, 1000.0, 0.0, &[1]);

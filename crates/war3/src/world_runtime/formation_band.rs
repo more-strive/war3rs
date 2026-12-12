@@ -10,7 +10,8 @@
 //! - 退出门：`[员+0x20]` 字节位 0（dword idx 8）旗→退；当前单 `[员+0x24]`
 //!   ==0xd004b→退；
 //! - **布点链门**：`param_3 == this ∧ 订单id∈{0xd0012, 0xd0014}
-//!   ∧ ([员+0x5c]&0x20000000==0 ∨ [员+0x200]>0)`——smart（0xd000f）支
+//!   ∧ ([员+0x5c]&0x20000000==0 ∨ [员+0x200]>0)`＝{move,AImove}（注册表
+//!   定谳〔WSIM-EV13 R256〕；值集 asm 不变）——attack（0xd000f）支
 //!   **不入布点链**（`FUN_6f8a8ad0` 两支实投：0xd0014+组长=this+
 //!   目标=&DAT_6fbb81d4 占位对；0xd000f+对点击单位=有目标单，点参=D4 占位）；
 //! - **四连查目标改写链**（任一站命中即定）：
@@ -50,8 +51,12 @@
 //! 未逐句=有解性由 [`PlacementOracle`] 显式供给；`FUN_6f67e640`（投单）/
 //! `FUN_6f662bf0`/`FUN_6f675d60`（收尾）/`FUN_6f6690e0`（当前单目标查询）/
 //! `FUN_6f89b4c0`/`FUN_6f8a7200`/`FUN_6f5ea240` 内部未逐句=锚登记，值/对象
-//! 由调用方供给。沿留：N3 collision 槽 +0x3f8 运行期读方、N4 formation 字段
-//! +0x98 消费体（布点旗 `FUN_6f668680` 来源链候选）、N9 UI 下单带钳制 15 站。
+//! 由调用方供给。N3/N4/N9 沿留已闭账（E-0261 清账注记三〔WSIM-EV13 R256〕；
+//! R257 落注）：N3 九读站三写站全他域＝零 record+0x3f8 'collision' 槽消费
+//! 〔7 函数 8 站+1 not_in_proc——原「6 宿主」计数勘正在档〕；N4 两候选站
+//! 甄别＝FUN_6f65acc0（vt+0x18 声效/槽位注册族）/FUN_6f686030（CDestructable-
+//! Database dtor）——零 'formation' 值消费；N9 15 站＝UI 五订单宿主×3 钳制
+//! 臂＋UI 分派注册带 0xa0010..0xa001e 收口（E-0262 沿留①挂接面收口）。
 //!
 //! 模型承载位：`DAT_6fbb81d4`（点第三域缺省；BSS N8）=显式供给；员/组长/
 //! 锚/焦点矩形与 owner 域（+0x164/+0x44/+0x34）=宿主句柄键（模型不作几何）。
@@ -89,7 +94,10 @@ pub const FN_SEAT_QUERY: u32 = 0x6f5e_a240;
 /// 跳表映射体——ECX 0..0x3f→字节表 0x6f6686c0〔64B 值域 0..4；表值
 /// 1/2/3→旗 6/4/2，0/4→旗 0〕→跳表 0x6f6686ac 四项；零 record+0x98 读形，
 /// 旧「formation 字段 +0x98 消费候选」注记就此勘正）。值=宿主域供给维持；
-/// +0x98 带内 dword 读候选两站 {FUN_6f65acc0, FUN_6f686030} 留锚＝沿留。
+/// +0x98 带内两候选站甄别已闭（E-0261 清账注记三〔WSIM-EV13 R256〕；R257
+/// 落注）＝FUN_6f65acc0（CUnit 类子对象 [in_ECX+0x98]→vt+0x18 声效/槽位
+/// 注册族）/FUN_6f686030（CDestructableDatabase dtor 释放 36 绑定 cell 名串）
+/// ——不同记录类、零 'formation' 值消费＝N4 全闭。
 pub const FN_FORMATION_FLAG: u32 = 0x6f66_8680;
 /// 位置读槽 vt+0xb8（槽 46；E-0250 事实B 同源）+展开体。
 pub const VT_POSITION_READ_SLOT: u32 = 0xb8;
@@ -98,15 +106,22 @@ pub const FN_POSITION_EXPAND: u32 = 0x6f03_b720;
 pub const PLACEMENT_RADIUS: i32 = 5000;
 /// 搜索壳半径下限（`FUN_6f03c3b0`：`param_2==0→0x80`）。
 pub const PLACEMENT_RADIUS_FLOOR: u32 = 0x80;
-/// 订单 id：move（布点链成员）。
+/// 订单 id：move（布点链成员；注册表定谳 move=0xd0012——E-0250 事实K 沿留⑬
+/// 收口〔WSIM-EV13 R256〕）。
 pub const ORDER_MOVE: u32 = 0xd0012;
-/// 订单 id：patrol（布点链成员；组右击 patrol 支实投）。
-pub const ORDER_PATROL: u32 = 0xd0014;
-/// 订单 id：smart（组右击 smart 支实投=有目标单，不入布点链）。
-pub const ORDER_SMART: u32 = 0xd000f;
+/// 订单 id：AImove（**注册表定谳 0xd0014=AImove 非 patrol**——同上收口勘误
+/// 升格：原注「0xd0014=patrol」两行倒置勘正；布点链门值集 {0xd0012,0xd0014}
+/// asm 直证不变＝{move,AImove}；组右击 `FUN_6f8a8ad0` 对成员实投 0xd0014＝
+/// AI/内置移动再投形。patrol=0xd0016 见 [`super::unit_orders::ORDER_PATROL`]）。
+pub const ORDER_AI_MOVE: u32 = 0xd0014;
+/// 订单 id：attack（**注册表定谳 attack=0xd000f**——同上收口；组右击对单位
+/// 支实投=有目标单〔对点击单位〕，不入布点链；旧「smart=0xd000f」标注勘正
+/// ——smart=0xd0003 见 [`super::unit_orders::ORDER_SMART`]）。
+pub const ORDER_ATTACK: u32 = 0xd000f;
 /// 当前单退出门值。
 pub const ORDER_CURRENT_EXIT: u32 = 0xd004b;
-/// 终段分支当前单值 {0xd0003, 0xd0011}。
+/// 终段分支当前单值 {0xd0003, 0xd0011}（注册表定谳＝smart/attackonce——
+/// WSIM-EV13 R256）。
 pub const FINAL_BRANCH_CURRENT_A: u32 = 0xd0003;
 pub const FINAL_BRANCH_CURRENT_B: u32 = 0xd0011;
 /// 员门位：`[员+0x5c]&0x20000000`（位在且 `[员+0x200]≤0`→布点链不入）。
@@ -261,7 +276,7 @@ pub enum MemberOrderOutcome {
         target: [f32; 2],
         /// 目标来源（布点链站别；门败=OriginalTarget 原目标）。
         source: TargetSource,
-        /// 投单 arg2（布点链清 0=None；smart 支=对目标单位 id）。
+        /// 投单 arg2（布点链清 0=None；attack 支=对目标单位 id）。
         target_unit: Option<u32>,
         /// 收尾形。
         finalizer: Finalizer,
@@ -301,7 +316,7 @@ pub struct MemberOrderFields {
 /// 组逐员下单（`FUN_6f8ad6e0(员, 订单id, 组长参, x, y)` 模型）。
 ///
 /// 逐值序见模块档。`leader_arg`==this（`ctx` 身份键=调用方约定：两 None=
-/// 同体）时布点链运行；smart 支不入链。`this_key`/`leader_arg` 用 `Option`
+/// 同体）时布点链运行；attack 支不入链。`this_key`/`leader_arg` 用 `Option`
 /// 键承载（Some=id；None=None 值参）。
 pub fn group_member_order(
     member: &MemberOrderFields,
@@ -323,9 +338,9 @@ pub fn group_member_order(
     let mut target = [x, y];
     let mut source = TargetSource::OriginalTarget;
     let mut arg2 = leader_arg;
-    // 布点链门：组长参==this ∧ move/patrol ∧ 员门。
+    // 布点链门：组长参==this ∧ move/AImove ∧ 员门。
     let gate_pass = leader_arg == this_key
-        && (order_id == ORDER_MOVE || order_id == ORDER_PATROL)
+        && (order_id == ORDER_MOVE || order_id == ORDER_AI_MOVE)
         && ((member.gate_5c & MEMBER_GATE_BIT == 0) || member.field_200 > 0);
     if gate_pass {
         let member_ref = &member.unit;
@@ -518,7 +533,7 @@ mod tests {
         // 旗退。
         let mut m = member(1, [100.0, 100.0]);
         m.flags_20 = 0x1;
-        let out = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 5.0, 6.0, &c, &mut o);
+        let out = group_member_order(&m, ORDER_AI_MOVE, Some(9), Some(9), 5.0, 6.0, &c, &mut o);
         assert_eq!(
             out,
             MemberOrderOutcome::NotIssued(NotIssuedReason::MemberFlagExit)
@@ -526,7 +541,7 @@ mod tests {
         // 当前单 0xd004b 退。
         let mut m2 = member(2, [100.0, 100.0]);
         m2.current_order = ORDER_CURRENT_EXIT;
-        let out2 = group_member_order(&m2, ORDER_PATROL, Some(9), Some(9), 5.0, 6.0, &c, &mut o);
+        let out2 = group_member_order(&m2, ORDER_AI_MOVE, Some(9), Some(9), 5.0, 6.0, &c, &mut o);
         assert_eq!(
             out2,
             MemberOrderOutcome::NotIssued(NotIssuedReason::CurrentOrderExit)
@@ -535,12 +550,13 @@ mod tests {
     }
 
     #[test]
-    fn smart_order_skips_placement_chain() {
-        // 0xd000f 不入布点链（门=0xd0012/0xd0014）→终段原目标+arg2=组长参。
+    fn attack_order_skips_placement_chain() {
+        // 0xd000f（attack——注册表定谳〔EV13〕，旧 smart 标注勘正）不入布点链
+        // （门=0xd0012/0xd0014）→终段原目标+arg2=组长参。
         let mut o = ScriptedOracle::default();
         let c = ctx([10.0, 20.0]);
         let m = member(3, [100.0, 100.0]);
-        let out = group_member_order(&m, ORDER_SMART, Some(42), Some(9), 0.0, 0.0, &c, &mut o);
+        let out = group_member_order(&m, ORDER_ATTACK, Some(42), Some(9), 0.0, 0.0, &c, &mut o);
         match out {
             MemberOrderOutcome::Dispatched {
                 target,
@@ -551,13 +567,13 @@ mod tests {
             } => {
                 assert_eq!(target, [0.0, 0.0], "原目标实参（&D4 占位值）");
                 assert_eq!(source, TargetSource::OriginalTarget);
-                assert_eq!(target_unit, Some(42), "smart 支=对目标单位");
+                assert_eq!(target_unit, Some(42), "attack 支=对目标单位（0xd000f）");
                 assert_eq!(finalizer, Finalizer::FinalizeA);
                 assert!(!dedup_suppressed);
             }
-            _ => panic!("smart 支应走终段派发"),
+            _ => panic!("attack 支应走终段派发"),
         }
-        assert!(o.queries.is_empty(), "smart 支零布点查询");
+        assert!(o.queries.is_empty(), "attack 支零布点查询");
     }
 
     #[test]
@@ -566,7 +582,16 @@ mod tests {
         let mut o = ScriptedOracle::script(&[true]);
         let c = ctx([10.0, 20.0]);
         let m = member(4, [100.0, 100.0]);
-        let out = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 300.0, 400.0, &c, &mut o);
+        let out = group_member_order(
+            &m,
+            ORDER_AI_MOVE,
+            Some(9),
+            Some(9),
+            300.0,
+            400.0,
+            &c,
+            &mut o,
+        );
         match out {
             MemberOrderOutcome::Dispatched {
                 target,
@@ -616,7 +641,7 @@ mod tests {
         let m = member(6, [100.0, 100.0]);
         // 焦点支：q1/q2/q3 败 → q4 命中。
         let mut o = ScriptedOracle::script(&[false, false, false, true]);
-        let out = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 0.0, 0.0, &c, &mut o);
+        let out = group_member_order(&m, ORDER_AI_MOVE, Some(9), Some(9), 0.0, 0.0, &c, &mut o);
         match out {
             MemberOrderOutcome::Dispatched { target, source, .. } => {
                 assert_eq!(target, [700.0, 800.0], "焦点现位");
@@ -626,7 +651,7 @@ mod tests {
         }
         // 锚命中支：q3=true。
         let mut o2 = ScriptedOracle::script(&[false, false, true]);
-        let out2 = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 0.0, 0.0, &c, &mut o2);
+        let out2 = group_member_order(&m, ORDER_AI_MOVE, Some(9), Some(9), 0.0, 0.0, &c, &mut o2);
         match out2 {
             MemberOrderOutcome::Dispatched { target, source, .. } => {
                 assert_eq!(target, [500.0, 600.0], "锚现位");
@@ -681,9 +706,18 @@ mod tests {
         let mut o = ScriptedOracle::script(&[true]); // q1 命中=原目标 (300,400)
         let c = ctx([10.0, 20.0]);
         let mut m = member(8, [100.0, 100.0]);
-        m.current_order = ORDER_PATROL;
+        m.current_order = ORDER_AI_MOVE;
         m.stored_point = [300.0, 400.0];
-        let out = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 300.0, 400.0, &c, &mut o);
+        let out = group_member_order(
+            &m,
+            ORDER_AI_MOVE,
+            Some(9),
+            Some(9),
+            300.0,
+            400.0,
+            &c,
+            &mut o,
+        );
         match out {
             MemberOrderOutcome::Dispatched {
                 finalizer,
@@ -697,7 +731,16 @@ mod tests {
         }
         // 存量点异→FinalizeA 投单。
         m.stored_point = [1.0, 2.0];
-        let out2 = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 300.0, 400.0, &c, &mut o);
+        let out2 = group_member_order(
+            &m,
+            ORDER_AI_MOVE,
+            Some(9),
+            Some(9),
+            300.0,
+            400.0,
+            &c,
+            &mut o,
+        );
         match out2 {
             MemberOrderOutcome::Dispatched {
                 finalizer,
@@ -711,7 +754,16 @@ mod tests {
         }
         // field_194==3 支→FinalizeB。
         m.field_194 = 3;
-        let out3 = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 300.0, 400.0, &c, &mut o);
+        let out3 = group_member_order(
+            &m,
+            ORDER_AI_MOVE,
+            Some(9),
+            Some(9),
+            300.0,
+            400.0,
+            &c,
+            &mut o,
+        );
         match out3 {
             MemberOrderOutcome::Dispatched { finalizer, .. } => {
                 assert_eq!(finalizer, Finalizer::FinalizeB);
@@ -728,7 +780,16 @@ mod tests {
         let mut m = member(9, [100.0, 100.0]);
         m.gate_5c = MEMBER_GATE_BIT;
         m.field_200 = 0;
-        let out = group_member_order(&m, ORDER_PATROL, Some(9), Some(9), 300.0, 400.0, &c, &mut o);
+        let out = group_member_order(
+            &m,
+            ORDER_AI_MOVE,
+            Some(9),
+            Some(9),
+            300.0,
+            400.0,
+            &c,
+            &mut o,
+        );
         match out {
             MemberOrderOutcome::Dispatched {
                 target,
@@ -744,7 +805,7 @@ mod tests {
         // 组长参≠this→链不入。
         let out2 = group_member_order(
             &m,
-            ORDER_PATROL,
+            ORDER_AI_MOVE,
             Some(42),
             Some(9),
             300.0,

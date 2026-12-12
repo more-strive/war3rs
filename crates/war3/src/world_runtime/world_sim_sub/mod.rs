@@ -63,7 +63,11 @@
 //!   句柄槽同步体／CAgentTimerExtended vt slot9 装载体／栈临时析构体／vt
 //!   slot9 新钉）＋类属（InstanceGenerator<CBuffCripple> vt+0x4c 双钉／非
 //!   槽方法共享版本括号分派帮助体）＋取消旗写读闭环（写方两变体＋普查 18
-//!   站——两旗三测勘正）＋双旗装载体＋朝向查询体＋阈值双源定谳；WS31⑤/
+//!   站——两旗三测勘正；12 体逐句已闭＝WSIM-EV13 ⑦〔R256〕R257 落注，见
+//!   [`request_queue::PROV_CANCEL_FLAG_CENSUS`] 注）＋
+//!   双旗装载体＋朝向查询体＋阈值双源定谳＋WSIM-EV13 ③ CAgentTimer 0.03f
+//!   周期键 0x8026a 交叉注（[`request_queue::GAME_STATE_TIMER_KEY_8026A`]）；
+//!   WS31⑤/
 //!   WS32① 落 region_pool_inner（六汇聚旁站体＋调用链新站＋grow 助体）。
 //!
 //! WS3（族映射勘误终局＋四族全链表＋七队列×走查宿主全景）落在

@@ -19,6 +19,17 @@
 //!
 //! 建筑放置把网格刷入 `[pf+0x1c]` 的写站在库外（未转录），本模块只承载足迹对象本体
 //! 与吸附；RLE/色映射/灰度路径按 [`crate::tga`] 结构化拒绝（不猜）。
+//!
+//! 足迹刷写目标网格定谳（E-0250 增补十②〔WSIM-EV13 R256〕；R257 落注）＝
+//! `NIpse::CProximityMap`（ctor `FUN_6f0f89e0`：+0x28 cell 表/+0x3c 宽/+0x40 高/
+//! +0x54..0x60 格界/+0x6c 内嵌 8B 数组对象/+0x98 脏位图/+0xac free head/
+//! +0xb0 free count/+0xb4 代戳/+0xb8 agent 句柄）；插入站三体 `FUN_6f0fa140`
+//! （197B，RET 0x10；tag==0 才置脏位）/`FUN_6f0f9a40`（145B 硬编 tag=1）/
+//! `FUN_6f0f9ff0`（204B tag=2 搜索缓存）；包装六体＋tag 产者 `FUN_6f046c80`/
+//! `FUN_6f046d80`＝`-(param!=0)&0x1000000`；勘误增补九②＝`FUN_6f0f4ca0` 零
+//! 引用尾跳桩/`FUN_6f0f4cb0`＝4B 元素通用 append/`FUN_6f1a7430`＝句柄缓冲
+//! (re)allocator〔站 0x6f1a74a6 别名写站〕。产品仍只承载足迹对象本体与吸附
+//! （刷写站转录不扩面＝登记面沿留）。
 
 pub use crate::tga::{decode, TgaError, TgaImage};
 

@@ -225,8 +225,9 @@ impl UnitCommandRuntime {
         (unit, outcome)
     }
 
-    /// 立即单命令消费（FUN_6f2163f0→FUN_6f680540；stop 恒受理不入队→
-    /// 复位站 6f11da90 停走——行为带触发链 G3 未档，机制体已转录承载）。
+    /// 立即单命令消费（FUN_6f2163f0→FUN_6f680540；stop〔0xd0004——注册表
+    /// 定谳 WSIM-EV13 R256〕死亡门活臂受理不入队→复位站 6f11da90 停走——
+    /// 行为带触发链 G3 未档，机制体已转录承载）。
     pub fn consume_immediate_command(
         &mut self,
         order_id: u32,
@@ -241,10 +242,11 @@ impl UnitCommandRuntime {
             if outcome == OrderIntake::Accepted
                 && matches!(order_id, ORDER_STOP | super::super::unit_orders::ORDER_HOLD)
             {
-                // stop（恒受理不入队）与 hold（立即集写记录）的停走触发同属
-                // 行为带 6f651920（G3 未档）——机制体=复位站 6f11da90 同一
-                // 承载（不位移）；hold 记录域保持（点残留=引擎写方未证，
-                // 不代清）。
+                // stop（0xd0004 死亡门活臂受理不入队）与 hold（0xd0019 立即
+                // 集写记录——id 定谳＝E-0250 事实K 注册表收口〔WSIM-EV13
+                // R256〕）的停走触发同属行为带 6f651920（G3 未档）——机制体
+                // =复位站 6f11da90 同一承载（不位移）；hold 记录域保持（点
+                // 残留=引擎写方未证，不代清）。
                 self.reset_station(unit);
             }
             self.journal.push(MotionChainRow::Intake {

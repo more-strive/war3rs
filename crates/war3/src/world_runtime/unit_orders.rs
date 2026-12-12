@@ -44,15 +44,39 @@ pub const SNAP_EPSILON: f32 = 9.77e-4;
 
 /// 订单 id：未/尾（记录 +0x24 0xffffffff；事实A）。
 pub const ORDER_NONE: u32 = 0xffff_ffff;
-/// 订单 id：move（点集成员；名↔id 对合注记=社区值+名表锚，赋值规则=沿留⑬）。
+/// 订单 id：move（点集成员；赋值规则已闭＝E-0250 事实K 沿留⑬收口〔WSIM-EV13
+/// R256〕：注册表 FUN_6f46a570 348 对机械提取 move=0xd0012 维持）。
 pub const ORDER_MOVE: u32 = 0xd0012;
-/// 订单 id：stop（`FUN_6f680540` 前置门恒受理不入队；asm 直证+名表注记沿留⑬）。
-pub const ORDER_STOP: u32 = 0xd0005;
-/// 订单 id：holdposition（立即插队接受集成员；同上注记）。
-pub const ORDER_HOLD: u32 = 0xd0016;
-/// 订单 id：stop 邻位（asm 直证 {0xd0004,0xd0005} 前置门对；0xd0004=死亡门
-/// 支；名↔id 注记张力【0xd0004=stop 社区值 vs asm 0xd0005 恒受理】如实并档）。
-pub const ORDER_STOP_NEIGHBOR: u32 = 0xd0004;
+/// 订单 id：stop（**注册表定谳 stop=0xd0004**——E-0250 事实K 沿留⑬收口
+/// 〔WSIM-EV13 R256〕：注册体 FUN_6f46a570 348 对机械提取＋E-0310 同表互证
+/// ＋[`crate::world_runtime::spell::orders`]「停单 0xd0004」在档同形；
+/// `FUN_6f680540` 0xd0004＝死亡门支〔`[u+0x5c]&0x100` 在→0xdd，活单位受理
+/// 不入队〕。旧注「stop=0xd0005 恒受理」名↔id 张力就此裁定＝勘正成立）。
+pub const ORDER_STOP: u32 = 0xd0004;
+/// 订单 id：内置恒受理单（0xd0005；**注册表未名**〔0xd0005..0xd000b 未名
+/// 清单——同上收口〕；`FUN_6f680540` 前置门恒受理不入队＝asm 直证；非
+/// stop——旧「stop=0xd0005」标注勘正为内置支）。
+pub const ORDER_BUILTIN_ACCEPT: u32 = 0xd0005;
+/// 订单 id：holdposition（**注册表定谳 holdposition=0xd0019**——同上收口
+/// 勘误升格：原注「0xd0016=holdposition/0xd0014=patrol」两行倒置勘正；
+/// 立即插队接受集成员〔vt+0x304=FUN_6f5de320 asm；0xd0019∉点集∈立即集——
+/// V10 位形与 holdposition 语义对合〕）。
+pub const ORDER_HOLD: u32 = 0xd0019;
+/// 订单 id：patrol（**注册表定谳 patrol=0xd0016**——同上勘误；点单插队
+/// 接受集成员〔vt+0x300 asm〕；布点链门值集 {0xd0012,0xd0014} 不含 patrol
+/// ＝asm 直证形不变——0xd0014=AImove 见
+/// [`super::formation_band::ORDER_AI_MOVE`]）。
+pub const ORDER_PATROL: u32 = 0xd0016;
+/// 订单 id：smart（**注册表定谳 smart=0xd0003**——同上收口；点单插队/owner
+/// 支集成员；终段 B 支当前单值之一）。
+pub const ORDER_SMART: u32 = 0xd0003;
+/// 订单 id：attack（**注册表定谳 attack=0xd000f**——同上收口；点集成员∉
+/// 立即集＝asm 直证；对单位右击实投形——formation_band 旧「smart=0xd000f」
+/// 标注就此勘正）。
+pub const ORDER_ATTACK: u32 = 0xd000f;
+/// 订单 id：attackonce（**注册表定谳 0xd0011**——同上收口；终段 B 支当前单
+/// 值之一）。
+pub const ORDER_ATTACK_ONCE: u32 = 0xd0011;
 
 /// 点单插队接受集（vt+0x300=FUN_6f5de360；事实J/V10）。
 pub const POINT_INSERT_SET: &[u32] = &[
@@ -141,21 +165,22 @@ pub fn push_point_order(
     OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED)
 }
 
-/// 立即单推入（`FUN_6f680540` 模型；事实A/K 前置门+事实J 插队集）。
+/// 立即单推入（`FUN_6f680540` 模型；事实A/K 前置门+事实J 插队集；id 定谳
+/// ＝E-0250 事实K 注册表收口〔WSIM-EV13 R256〕——stop=0xd0004/内置=0xd0005）。
 ///
-/// 前置门：0xd0005=**恒受理不入队**（队列/记录零触碰）；0xd0004=死亡门
-/// `[u+0x5c]&0x100`（位在→0xdd）；其余→vt+0x264 基推入（id∉集→0xdd；
-/// owner 支集成员=Unclosed）。返回 `(结局, 是否触及记录)`——stop 恒受理
-/// 且不写记录（队列零触碰=asm 直证）。
+/// 前置门：0xd0005=**内置恒受理不入队**（队列/记录零触碰）；0xd0004=stop
+/// 死亡门 `[u+0x5c]&0x100`（位在→0xdd，活单位受理不入队）；其余→vt+0x264
+/// 基推入（id∉集→0xdd；owner 支集成员=Unclosed）。返回 `(结局, 是否触及
+/// 记录)`——stop 活单位受理且不写记录（队列零触碰=asm 直证）。
 pub fn push_immediate_order(
     death_flags_5c: u32,
     record: &mut CUnitOrderRecord,
     order_id: u32,
 ) -> (OrderIntake, bool) {
-    if order_id == ORDER_STOP {
+    if order_id == ORDER_BUILTIN_ACCEPT {
         return (OrderIntake::Accepted, false);
     }
-    if order_id == ORDER_STOP_NEIGHBOR {
+    if order_id == ORDER_STOP {
         if death_flags_5c & 0x100 != 0 {
             return (OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED), false);
         }
@@ -215,9 +240,40 @@ mod tests {
         assert!(IMMEDIATE_INSERT_SET.contains(&0xd0019));
         assert!(POINT_INSERT_SET.contains(&0xd000f));
         assert!(!IMMEDIATE_INSERT_SET.contains(&0xd000f));
-        // stop/hold 基本族位形。
-        assert!(POINT_INSERT_SET.contains(&ORDER_HOLD));
+        // 注册表定谳位形（E-0250 事实K 沿留⑬收口〔WSIM-EV13 R256〕）：
+        // holdposition=0xd0019∈立即集∧∉点集；patrol=0xd0016∈点集∧∈立即集。
+        assert!(!POINT_INSERT_SET.contains(&ORDER_HOLD));
         assert!(IMMEDIATE_INSERT_SET.contains(&ORDER_HOLD));
+        assert!(POINT_INSERT_SET.contains(&ORDER_PATROL));
+        assert!(IMMEDIATE_INSERT_SET.contains(&ORDER_PATROL));
+    }
+
+    #[test]
+    fn order_registry_names_e0250k_ev13() {
+        // E-0250 事实K 沿留⑬收口（WSIM-EV13 R256）：注册表 FUN_6f46a570 348 对
+        // 机械提取九钉（勘误 patrol/holdposition/AImove 三行升格）。
+        assert_eq!(ORDER_SMART, 0xd0003);
+        assert_eq!(
+            ORDER_STOP, 0xd0004,
+            "注册表 stop=0xd0004（旧 0xd0005 张力裁定）"
+        );
+        assert_eq!(ORDER_BUILTIN_ACCEPT, 0xd0005, "注册表 0xd0005 未名内置支");
+        assert_eq!(ORDER_MOVE, 0xd0012);
+        assert_eq!(
+            super::super::formation_band::ORDER_AI_MOVE,
+            0xd0014,
+            "0xd0014=AImove 非 patrol"
+        );
+        assert_eq!(
+            ORDER_PATROL, 0xd0016,
+            "注册表 patrol=0xd0016（两行倒置勘正）"
+        );
+        assert_eq!(
+            ORDER_HOLD, 0xd0019,
+            "注册表 holdposition=0xd0019（两行倒置勘正）"
+        );
+        assert_eq!(ORDER_ATTACK, 0xd000f);
+        assert_eq!(ORDER_ATTACK_ONCE, 0xd0011);
     }
 
     #[test]
@@ -253,22 +309,28 @@ mod tests {
     #[test]
     fn stop_and_hold_intake_paths() {
         let mut rec = CUnitOrderRecord::default();
-        // hold=0xd0016：立即集受理（写 current_id；点面不写=登记级缺席）。
+        // hold=0xd0019（注册表 holdposition——EV13 勘误升格）：立即集受理
+        // （写 current_id；点面不写=登记级缺席）。
         let (o, touched) = push_immediate_order(0, &mut rec, ORDER_HOLD);
         assert_eq!(o, OrderIntake::Accepted);
         assert!(touched);
         assert_eq!(rec.current_id, ORDER_HOLD);
         assert_eq!(rec.point, None);
-        // stop=0xd0005：恒受理不入队（记录零触碰）。
+        // stop=0xd0004：死亡门活臂受理不入队（记录零触碰）。
         let mut rec2 = CUnitOrderRecord::default();
         let (o, touched) = push_immediate_order(0, &mut rec2, ORDER_STOP);
         assert_eq!(o, OrderIntake::Accepted);
         assert!(!touched, "队列零触碰");
         assert_eq!(rec2.current_id, ORDER_NONE);
-        // 0xd0004 死亡门：旗在→0xdd。
+        // stop 死亡门：旗在→0xdd。
         let mut rec3 = CUnitOrderRecord::default();
-        let (o, _) = push_immediate_order(0x100, &mut rec3, ORDER_STOP_NEIGHBOR);
+        let (o, _) = push_immediate_order(0x100, &mut rec3, ORDER_STOP);
         assert_eq!(o, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED));
+        // 内置 0xd0005：恒受理不入队（注册表未名——EV13）。
+        let mut rec4 = CUnitOrderRecord::default();
+        let (o, _) = push_immediate_order(0, &mut rec4, ORDER_BUILTIN_ACCEPT);
+        assert_eq!(o, OrderIntake::Accepted);
+        assert_eq!(rec4.current_id, ORDER_NONE);
         // 未知 id→0xdd。
         let (o, _) = push_immediate_order(0, &mut rec, 0xd888);
         assert_eq!(o, OrderIntake::Rejected(ORDER_REJECT_UNRECOGNIZED));

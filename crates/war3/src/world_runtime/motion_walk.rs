@@ -42,7 +42,26 @@
 //!   [+0x53c] 半帧计数 2 回绕→[+0x51c] 链 FUN_6f11ca40；**体内零批门**
 //!   （[CGameUI+0x258]/[DAT+0x3c] 缺席，批门不在 FUN_6f1071d0/6f030850/6f26b620
 //!   三层内）——产品 `pump_due_batches`（FUN_6f02eef0 泵形）每帧一发的等价性
-//!   判定锚上移真帧泵层（解锁=FUN_6f26b620 callers 上溯＝沿留登记不取证）。
+//!   判定锚上移真帧泵层。
+//! - **批门解锁项已闭（E-0250 增补十③〔WSIM-EV13 R256〕；R257 落注）**：
+//!   FUN_6f26b620←唯一 caller FUN_6f26b550＝CGameState vt 0x6f974908 slot3
+//!   事件分派器 case 0x8026a 臂（分派表 0x6f26b5f0[16]＋跳表 0x6f26b5d4[6]；
+//!   键族 {0x80262/0x80263/0x80267/0x80269/0x8026a/0x80271}）；0x8026a=
+//!   CGameState+0x294 内嵌 CAgentTimer 周期键（vftable 写站 0x6f262c8f；
+//!   slot2=ScheduleImpl 0x6f042fc0/slot3=fire 0x6f043ad0；订阅/注销对
+//!   FUN_6f26de60→FUN_6f043700(+0x294,&DAT_6fbb82c4,0x8026a,·,1,0)／
+//!   FUN_6f0434f0）；周期＝DAT_6fbb82c4=0.03f（CRT thunk 0x6f001e00 ←"0.03"
+//!   字面＝唯一写方；.data 静态初值≠0.03f＝装填前值两态分立）；fire 链
+//!   FUN_6f035100 收割→FUN_6f0370f0（observer vt[3] 返值忽略，周期且未离队
+//!   FUN_6f036450 重臂）→slot3 造事件 {+8=key,+0x10=timer}；姊妹 0x80269=
+//!   CGameState+0x280 周期 0.4f（软除装填；FUN_6f26b600 gate [this+0x290]&2
+//!   反门→FUN_6f26de20(1)）；启停宿主 FUN_6f1c7fe0（双启）/FUN_6f1c1f20
+//!   （`[this+0x3e0]=0`＋停双键）。E-0231 join＝行走链泵在 GameTick 驱动的
+//!   Timer Dispatch 收割内 0.03s 游戏时节奏运行＝产品每帧一发等价性判定锚
+//!   成立（批门在真帧泵层不存在＝每收割批全量推进）。跨域勘误候选三件归
+//!   E-0213/E-0254 归属窗裁定（(a) DAT_6fbb82c4=0.03f 周期常量非「事件/
+//!   平移槽」、(b) FUN_6f26de20=0x80269(+0x280) 非 0x8026a、(c) 0x8026a=
+//!   CAgentTimer 键非「平移 tick 事件」）。
 
 use std::collections::BTreeMap;
 use std::rc::Rc;

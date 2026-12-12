@@ -6,6 +6,14 @@ use super::*;
 ///
 /// 按 `FUN_6f0f4520` 压入序：`waypoints_a` 逆序存储（`A[0]`＝终格/终点，
 /// `A[len-1]`＝起格/起点），推进时 `index_a` 从靠近起点端向 `0`（终点）递减。
+///
+/// N1 已闭（E-0261 清账注记三〔WSIM-EV13 R256〕；R257 落注）：引擎侧数组 A
+/// data 指针写站＝别名形——句柄缓冲 (re)allocator `FUN_6f1a7430`@0x6f1a74a6
+/// （ECX=&数组对象；capacity 调整＋句柄池 `FUN_6f1a7410`→`FUN_6f1a73f0`；
+/// 免费路径句柄=-1；带内 disp8 `89 4? 40` 直写零命中负观察）；0xC 步数组
+/// reserve/append 通用体 `FUN_6f114670`（callers 39 含运动带直呼）。同偏移
+/// 跨对象警记：`FUN_6f11d0b0` `[this+0x40]=unit`（移单请求对象）等各归其类
+/// 非 CLrPath。产品 `Vec` 承载不涉引擎缓冲管理＝零行为面。
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaypointPath {
     /// `[C+0x34]` 航点数组 A（`[C+0x40]` 步 8，`[C+0x50]` 计数）。

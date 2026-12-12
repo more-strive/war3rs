@@ -13,7 +13,7 @@
 
 use war3::world_runtime::formation_band::{
     group_member_order, Finalizer, GroupOrderContext, MemberOrderFields, MemberOrderOutcome,
-    PlacementOracle, PlacementQuery, TargetSource, UnitRef, ORDER_PATROL, ORDER_SMART,
+    PlacementOracle, PlacementQuery, TargetSource, UnitRef, ORDER_AI_MOVE, ORDER_ATTACK,
     PLACEMENT_RADIUS,
 };
 use war3::world_runtime::order_validation::{
@@ -72,7 +72,7 @@ fn group_ctx() -> GroupOrderContext {
     }
 }
 
-/// ④散开钉值：四单位同目标 (300,400) 移动（patrol=0xd0014 布点链成员），
+/// ④散开钉值：四单位同目标 (300,400) 移动（AImove=0xd0014 布点链成员——注册表定谳〔WSIM-EV13 R256〕，原 patrol=0xd0014 勘正），
 /// 逐员布点四连查脚本结局→各自订单目标=改写链钉值（布点查询机械非偏移表，
 /// E-0261 ③定谳）。
 #[test]
@@ -85,7 +85,7 @@ fn formation_spread_pinned_targets_same_order_point() {
     let m1 = member(101, [100.0, 100.0]);
     let r1 = group_member_order(
         &m1,
-        ORDER_PATROL,
+        ORDER_AI_MOVE,
         Some(9),
         Some(9),
         target.0,
@@ -117,7 +117,7 @@ fn formation_spread_pinned_targets_same_order_point() {
     let m2 = member(102, [110.0, 110.0]);
     let r2 = group_member_order(
         &m2,
-        ORDER_PATROL,
+        ORDER_AI_MOVE,
         Some(9),
         Some(9),
         target.0,
@@ -138,7 +138,7 @@ fn formation_spread_pinned_targets_same_order_point() {
     let m3 = member(103, [120.0, 120.0]);
     let r3 = group_member_order(
         &m3,
-        ORDER_PATROL,
+        ORDER_AI_MOVE,
         Some(9),
         Some(9),
         target.0,
@@ -159,7 +159,7 @@ fn formation_spread_pinned_targets_same_order_point() {
     let m4 = member(104, [130.0, 130.0]);
     let r4 = group_member_order(
         &m4,
-        ORDER_PATROL,
+        ORDER_AI_MOVE,
         Some(9),
         Some(9),
         target.0,
@@ -195,7 +195,7 @@ fn smart_member_is_unit_targeted_without_placement() {
     let ctx = group_ctx();
     let mut o = ScriptedOracle::script(&[]);
     let m = member(105, [100.0, 100.0]);
-    let r = group_member_order(&m, ORDER_SMART, Some(42), Some(9), 0.0, 0.0, &ctx, &mut o);
+    let r = group_member_order(&m, ORDER_ATTACK, Some(42), Some(9), 0.0, 0.0, &ctx, &mut o);
     match r {
         MemberOrderOutcome::Dispatched {
             target,
