@@ -492,11 +492,17 @@ impl ClientApp {
         let view_format = view.texture().format();
         // 覆盖层 GPU（E-0298 消费刀②——纯色路径显示叠层；Geoset 主路径在
         // 其上叠加=E-0268 四段序 ①→③）。
+        // CAM-STAY 2026-12-12 呈现门控：全桶 PureColor=诊断验证面计划
+        // （引擎类实参=未决② 沿留；「纯色路径显示」自证）——纯色路径显示
+        // 不入对局呈现（opaque 叠画把地形全盖黑＝R269 根因定谳）；TileSlot
+        // 真纹理档在场时随其接入。
         if let Some(o) = self.overlay_face.as_ref() {
-            let rebuild = !self
-                .overlay_gpu
-                .as_ref()
-                .is_some_and(|(f, _)| *f == view_format);
+            let diagnostic_plan = o.plan.is_pure_color_diagnostic();
+            let rebuild = !diagnostic_plan
+                && !self
+                    .overlay_gpu
+                    .as_ref()
+                    .is_some_and(|(f, _)| *f == view_format);
             if rebuild {
                 self.overlay_gpu = Some((
                     view_format,

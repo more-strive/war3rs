@@ -48,6 +48,14 @@ impl OverlayTexturePlan {
         Self { buckets }
     }
 
+    /// 全桶=纯色占位（诊断验证面计划；引擎类实参=未决②——真纹理档未证
+    /// 即纯色路径显示，CAM-STAY 2026-12-12 呈现门控的消费判据）。
+    pub fn is_pure_color_diagnostic(&self) -> bool {
+        self.buckets
+            .iter()
+            .all(|b| matches!(b, Some(OverlayBucketTexture::PureColor { .. })))
+    }
+
     /// 全空计划（差分测试用）。
     pub fn empty() -> Self {
         Self {
