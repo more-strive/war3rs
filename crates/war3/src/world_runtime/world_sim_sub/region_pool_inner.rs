@@ -8,7 +8,10 @@
 //! （候选 b 体级勘正／候选 c 普查收口）＋「增补（WSIM-EV9·R242）」§WS29 ②⑤
 //! （内层两件体级＋句柄域内原语对体级——R243 WSIM-W7 消费落注）＋「增补
 //! （WSIM-EV10·R244）」§WS30 ⑩⑪（表尾站对字节全等孪生＋前保留区扩容原语
-//! 体级＋掩码合成全形——R245 WSIM-W8 消费落注）；期望值源＝
+//! 体级＋掩码合成全形——R245 WSIM-W8 消费落注）＋「增补（WSIM-EV11·R246）」
+//! §WS31 ③⑤（grow 助体四体＋prov/comp 六汇聚旁站体体级）＋「增补
+//! （WSIM-EV12·R248）」§WS32 ①（六旁站调用链新站十件体级——R249 WSIM-W9
+//! 消费落注）；期望值源＝
 //! `evidence/summaries/e0231-ev7-static.txt`（sha256 `29646bd8…d457a`，90/90）＋
 //! `evidence/summaries/e0231-ev8-static.txt`（sha256 `a9178033…a5012`，56/56）＋
 //! `evidence/summaries/e0231-ev8b-static.txt`（sha256 `d6b6ae06…5e97`，82/82）＋
@@ -16,7 +19,8 @@
 //! 四份双跑同哈希）；探针 `evidence/parsers/probe_e0231ev7_static.py`／
 //! `probe_e0231ev8_static.py`／`probe_e0231ev8b_static.py`／
 //! `probe_e0231ev9_static.py`＋`evidence/parsers/probe_e0231ev10_static.py`
-//! （129/129）；raw 八件
+//! （129/129）＋`probe_e0231ev11_static.py`（134/134）＋
+//! `probe_e0231ev12_static.py`（64/64）；raw 八件
 //! `evidence/raw/out-20261211111221-ws16l-ev7a-poolinner-ynkq.json`／
 //! `out-20261211111342-ws16m-ev7b-poolvt-3q7e.json`／
 //! `out-20261211111436-ws16n-ev7c-vt0c-return-0tr2.json`／
@@ -28,7 +32,15 @@
 //! `out-20261211224031-ws16t-ev9a-arms-x8h5.json`／
 //! `out-20261211224036-ws16u-ev9b-inner-tjhe.json`／
 //! `out-20261211224040-ws16v-ev9c-handle-xstn-kine.json`／
-//! `out-20261211224622-ws16w-ev9d-asm-face-i7tz.json`＋R244 五件
+//! `out-20261211224622-ws16w-ev9d-asm-face-i7tz.json`＋R246 五件
+//! `out-20261212005044-ws18a-ev11a-provbodies-sz8j.json`／
+//! `out-20261212005102-ws18b-ev11b-schedbodies-4vw7.json`／
+//! `out-20261212005108-ws18c-ev11c-growhelpers-3kzy.json`／
+//! `out-20261212005453-ws18d-ev11d-tailjoin-qr2a.json`／
+//! `out-20261212005714-ws18e-ev11e-aggsides-ec5t.json`＋R248 三件
+//! `out-20261212013431-ws19a-ev12a-sidebodies-dloy.json`／
+//! `out-20261212013436-ws19b-ev12b-callers-vtable-flags-0wqp.json`／
+//! `out-20261212013849-ws19c-ev12c-dualwrite-caller-gq4n.json`＋R244 五件
 //! `out-20261211234644-ws17a-ev10a-stations-sjk0.json`／
 //! `out-20261211234644-ws17b-ev10b-timerface-s0ax.json`／
 //! `out-20261211235612-ws17c-ev10c-xrefs-tails-y3ru.json`／
@@ -89,8 +101,14 @@
 //!   5 向量对拍），语义名不取〕；~~表拷贝尾站对 `FUN_6f041f40`/`FUN_6f1092a0`
 //!   体未逐；`FUN_6f1a7430`（表扩容原语）在档面未核~~——**WS30 ⑩（R244）
 //!   体级收口＝R245 落注**（见 [`FN_STRIDE8_FILL_QUERY`]/[`FN_TABLE_GROW_PRIMITIVE`]）；
-//!   R244 沿留新面＝`FUN_6f1a7410`/`6f1a73f0`/`6f1a75c0`（6f1a7430 EH 头/
-//!   清零回调三助体）体未逐；
+//!   ~~R244 沿留新面＝`FUN_6f1a7410`/`6f1a73f0`/`6f1a75c0`（6f1a7430 EH 头/
+//!   清零回调三助体）体未逐~~——**WS31 ③（R246）体级收口＝R249 落注**（见
+//!   [`FN_GROW_EH_FRAME_HELPER`]/[`FN_GROW_EH_TYPE_HELPER`]/[`TABLE_GROW_ZERO_FILL_FN`] 注）；
+//!   ~~`QUERY_SOFTMUL_CROSS_STATIONS` 六旁站体未逐~~——**WS31 ⑤（R246）六体
+//!   体级＋WS32 ①（R248）调用链新站体级＝R249 落注**（见「WS31 ⑤ 六汇聚
+//!   旁站体＋WS32 ① 调用链」节）；R248 新登记沿留＝6f053a90 软浮点换算对
+//!   伴站调用形、6f0fa0c0/6f1b6dd0 内部（E-0267 §4 域界沿守——只登记调用
+//!   形）、6f045060 上游 callers、dff0 条件提交体（R246 原样）；
 //! - 两池类属对合未取证：CPmRegion@NIpse 池（`FUN_6f0f8fe0`，标签
 //!   `0x6fb7e7f0`）与 E-0267 条目池 `FUN_6f0fa290`（标签
 //!   `s___AV__CSiRequest_VCProximityMap__6fb7e7b4`）同形相异标签——不并称。
@@ -281,7 +299,9 @@ pub const FN_QUERY_SOFTMUL: u32 = 0x6f04_1860;
 /// 软乘原语体长（120B）。
 pub const QUERY_SOFTMUL_SIZE: u32 = 120;
 /// 软乘原语 prov/comp 旁站六（0x6f108780/0x6f1096d0/0x6f109bc0/0x6f10bfc0/
-/// 0x6f10cc20/0x6f11d0b0；体未逐＝沿留——FUN_6f041860 消费面面外，R240）。
+/// 0x6f10cc20/0x6f11d0b0；**六体体级收口＝WS31 ⑤〔R246；R249 落注〕，其
+/// 调用链新站体级＝WS32 ①〔R248〕——见下节**；FUN_6f041860 消费面面外
+/// 判读维持）。
 pub const QUERY_SOFTMUL_CROSS_STATIONS: [u32; 6] = [
     0x6f10_8780,
     0x6f10_96d0,
@@ -290,6 +310,258 @@ pub const QUERY_SOFTMUL_CROSS_STATIONS: [u32; 6] = [
     0x6f10_cc20,
     0x6f11_d0b0,
 ];
+
+// ── WS31 ⑤ 六汇聚旁站体＋WS32 ① 调用链新站＋WS31 ③ grow 助体（WSIM-EV11
+//    R246／WSIM-EV12 R248 取证；WSIM-W9 R249 消费落注；纯登记面——E-0267
+//    §4 域界沿守：6f0fa0c0/6f1b6dd0 内部不展开，只登记调用形） ──
+//
+// 权威面＝`docs/evidence/e0231.md` 增补（WSIM-EV11·R246）§WS31 ③⑤＋增补
+// （WSIM-EV12·R248）§WS32 ①；期望值源＝raw `evidence/raw/
+// out-20261212005714-ws18e-ev11e-aggsides-ec5t.json`（六旁站体 asm）＋
+// `out-20261212013431-ws19a-ev12a-sidebodies-dloy.json`（调用链新站十件
+// asm）＋`out-20261212005108-ws18c-ev11c-growhelpers-3kzy.json`（grow 助体）
+// sha256 直钉；探针 `evidence/parsers/probe_e0231ev11_static.py`／
+// `probe_e0231ev12_static.py`。六体共享骨架＝seed→6f041860 四分量软乘汇聚
+// →6f041c60 floor/trunc 格区间＝R239 WS26ⓒ「汇聚原语非分发站」判读体级
+// 坐实；读方族十函数（6f03f9c0..6f0413e0 连号段）与六旁站分立两面确认
+// （WS31 ⑤）。
+
+/// 格域标记写体（FUN_6f108780；WS31 ⑤ 体级；216B；provider 参数形 RET 0xc、
+/// `[ebp+0x10]→[+0x68]` 直 seed；raw ws18e asm）：`6f053b90` **int→float
+/// 换算/浮点指数标度打包** ×4 rect 四角（站族 `0x6f1087a4..0x6f1087cb`——
+/// E-0211 L456 体真相＋L1169 测试向量三源 join＝WS31 ⑤「float→int」方向
+/// 勘正＝`e0231.md` 勘误注记三 (a)）→[`FN_QUERY_SOFTMUL`] 汇聚（站
+/// `0x6f1087f1`）→[`FN_GRID_WINDOW_REMARK`] 格窗重标（站
+/// [`GRID_MARK_WRITER_REMARK`]）→双循环 `[域+0x28]` 基＋stride8
+/// `LEA [ECX+EAX*8]`（站 `0x6f108834`）→`[cell+6]=CL` 写（站
+/// [`GRID_MARK_WRITER_CELL6`])。
+pub const FN_GRID_MARK_WRITER: u32 = 0x6f10_8780;
+/// 格域标记写体体长（216B）。
+pub const GRID_MARK_WRITER_SIZE: u32 = 216;
+/// 格窗重标调用站（`CALL 0x6f1081d0`）。
+pub const GRID_MARK_WRITER_REMARK: u32 = 0x6f10_8803;
+/// 格 cell 通道字节写站（`MOV dword ptr [ECX + 0x6], ...` 域）。
+pub const GRID_MARK_WRITER_CELL6: u32 = 0x6f10_883e;
+
+/// 标记清零＋四通道静态表体（FUN_6f1096d0；WS31 ⑤ 体级；343B；provider
+/// 参数形；raw ws18e asm）：`[cell+7]=0`（站 `0x6f1097a2`）→
+/// [`FN_FOURNEIGH_KEY_PROBE`] ×4（**固定表** [`GRID_FOURCHANNEL_FIXED_TABLE`]
+/// ＋偏移 [`GRID_FOURCHANNEL_OFFSETS`] 0/2/4/6，站族
+/// `0x6f1097b5..0x6f1097ef`）。
+pub const FN_MARK_CLEAR_FOURCHANNEL: u32 = 0x6f10_96d0;
+/// 标记清零＋四通道静态表体体长（343B）。
+pub const MARK_CLEAR_FOURCHANNEL_SIZE: u32 = 343;
+/// 格 cell 尾字节清零站（`MOV byte ptr [ECX + 0x7], 0x0` 域）。
+pub const MARK_CLEAR_CELL7: u32 = 0x6f10_97a2;
+
+/// 同骨架参数化体（FUN_6f109bc0；WS31 ⑤ 体级；325B；provider 参数形；raw
+/// ws18e asm）：[`FN_FOURNEIGH_CELL_PROBE`] ×4（更新源=param_2，偏移同
+/// 0/2/4/6，站族 `0x6f109c9f..0x6f109cd1`）。
+pub const FN_PARAM_FOURCHANNEL: u32 = 0x6f10_9bc0;
+/// 参数化四通道体体长（325B）。
+pub const PARAM_FOURCHANNEL_SIZE: u32 = 325;
+
+/// prov 请求域装载体（FUN_6f10bfc0；WS31 ⑤ 体级；314B；RET 0x8；[+0x94]
+/// 链形 seed 链 `[self+0x94]→[+0x2c]→[+0x68]`；raw ws18e asm）：
+/// `[self+0x40]=param`/`[self+0x44]=[ESI+0x94]`（站 `0x6f10bfd0`/
+/// `0x6f10bfdc`）→`6f10d790` live 读＋`6f03ebf0` **参数化现位求值器
+/// pos(v)={base+vel·v}**（站 `0x6f10bfe3`/`0x6f10bfef`——E-0314 L74 坐标链
+/// emu 36 对象×5 域逐位＋E-0250 L235 事实B＋e0231 L1626 逆变换三源 join，
+/// 公式面体级在档）→软加×2/软减×2（`6f0529d0`/`6f0528b0`）→
+/// [`FN_QUERY_SOFTMUL`]（站 `0x6f10c084`）→旧域释放
+/// [`FN_ENTRY_RANGE_REMOVE`]→[`QUERY_CELL_BOUNDS_FN_JOIN`] 格区间（站
+/// `0x6f10c0b7`）→`MOVDQU [self+0x24]` 16B 窗＋`[self+0x34]=域值`（站
+/// `0x6f10c0d3`/`0x6f10c0ee`）＝WS21 描述符 {+0x24,+0x28} 同款窗写域。
+pub const FN_PROV_REQUEST_DOMAIN_FILLER: u32 = 0x6f10_bfc0;
+/// prov 请求域装载体体长（314B）。
+pub const PROV_REQUEST_DOMAIN_FILLER_SIZE: u32 = 314;
+
+/// prov 域差汇聚派发体（FUN_6f10cc20；WS31 ⑤ 体级；183B；RET 0x8；同
+/// [+0x94] 链形 seed 链；raw ws18e asm）：[`FN_QUERY_SOFTMUL`]（站
+/// `0x6f10ccaa`）＋[`QUERY_CELL_BOUNDS_FN_JOIN`]（站 `0x6f10ccba`）→尾
+/// `CALL 0x6f0faed0`（站 [`PROV_DIFF_AGG_RESWEEP`]＝
+/// [`FN_DOMAIN_VIEWPORT_RESWEEP`] 视窗矩形变更扫）。
+pub const FN_PROV_DIFF_AGG_DISPATCH: u32 = 0x6f10_cc20;
+/// prov 域差汇聚派发体体长（183B）。
+pub const PROV_DIFF_AGG_DISPATCH_SIZE: u32 = 183;
+/// 视窗矩形变更扫调用站（`CALL 0x6f0faed0`）。
+pub const PROV_DIFF_AGG_RESWEEP: u32 = 0x6f10_ccc9;
+
+/// comp 形孪生（FUN_6f11d0b0；WS31 ⑤ 体级；318B；RET 0x10；[+0x94] 链形；
+/// raw ws18e asm）：[`FN_PROV_REQUEST_DOMAIN_FILLER`] 同构＋附加域
+/// `+0x50=word [ebp+0x10]`/`+0x52=byte [ebp+0x14]`（站 `0x6f11d0f9`/
+/// `0x6f11d100`）。
+pub const FN_COMP_TWIN_FILLER: u32 = 0x6f11_d0b0;
+/// comp 形孪生体长（318B）。
+pub const COMP_TWIN_FILLER_SIZE: u32 = 318;
+
+/// **格窗重标体**（FUN_6f1081d0；WS32 ① 体级；122B `[0x6f1081d0,0x6f108249)`；
+/// RET 0x8；raw ws19a asm）：`(dest, rect4f)`——4×（`6f053a90(&src[i])`→
+/// `6f052f30()`）软浮点换算（站族 [`GRID_WINDOW_REMARK_SOFTPAIRS`]；
+/// 6f052f30＝E-0269「乘+指数取整」在档，6f053a90＝软浮点换算对伴站调用形
+/// 沿留——R248 沿留移交）→写 `{[dest+0]=v(rect+0), [dest+4]=v(rect+4),
+/// [dest+8]=v(rect+8)+1, [dest+0xc]=v(rect+0xc)+1}`＝**cell 窗 max 边 +1
+/// 闭区间化**（写站族 [`GRID_WINDOW_REMARK_WRITES`]）。
+pub const FN_GRID_WINDOW_REMARK: u32 = 0x6f10_81d0;
+/// 格窗重标体体长（122B）。
+pub const GRID_WINDOW_REMARK_SIZE: u32 = 122;
+/// 软浮点换算对站族（4× `CALL 0x6f053a90`＋`CALL 0x6f052f30` 序对）。
+pub const GRID_WINDOW_REMARK_SOFTPAIRS: [u32; 8] = [
+    0x6f10_81e2,
+    0x6f10_81e9,
+    0x6f10_81f7,
+    0x6f10_81fe,
+    0x6f10_820b,
+    0x6f10_8212,
+    0x6f10_821e,
+    0x6f10_8225,
+];
+/// 四槽写站族（[dest+0]/+4/+8/+0xc 序；+8/+0xc＝max 边 INC+1）。
+pub const GRID_WINDOW_REMARK_WRITES: [u32; 4] =
+    [0x6f10_823c, 0x6f10_8237, 0x6f10_8231, 0x6f10_8240];
+
+/// **四邻键探测＋通道双位旗写·键容器变体**（FUN_6f109830；WS32 ① 体级；
+/// 212B `[0x6f109830,0x6f109903)`；RET 0x14；raw ws19a asm）：
+/// `(ECX=容器宿主([+0x24c] 键容器), dest, cell, CL∈{0,2,4,6}, p14, p18)`——
+/// `6f0f5b30` 四邻探 `{x,y}/{x+1,y}/{x+1,y+1}/{x,y+1}`（命中≠0；站族
+/// [`FOURNEIGH_KEY_PROBE_CALLS`]）；全命中（败数 0）→不写；部分败→
+/// `[dest+4]`＝`(~(0xC0000000>>CL)&旧)|0x80000000>>CL`；全败→
+/// `|0x40000000>>CL`＝**[dest+4] 四通道双位域
+/// bits(31,30)/(29,28)/(27,26)/(25,24)×CL 0/2/4/6＝WS31 ⑤固定表偏移
+/// 0/2/4/6 的写方体级**（尾写站族 [`FOURNEIGH_KEY_PROBE_TAIL`]）。
+pub const FN_FOURNEIGH_KEY_PROBE: u32 = 0x6f10_9830;
+/// 四邻键探测·键容器变体体长（212B）。
+pub const FOURNEIGH_KEY_PROBE_SIZE: u32 = 212;
+/// 四邻探调用站族（`CALL 0x6f0f5b30` ×4）。
+pub const FOURNEIGH_KEY_PROBE_CALLS: [u32; 4] =
+    [0x6f10_9857, 0x6f10_9881, 0x6f10_98a3, 0x6f10_98c5];
+/// 尾写站族（MOV EDX,0xc0000000/SHR EDX,CL/NOT/CMP ESI,4/MOV
+/// EAX,0x80000000/AND [dest+4]/SHR EAX,CL/OR/MOV [dest+4] 序）。
+pub const FOURNEIGH_KEY_PROBE_TAIL: [u32; 9] = [
+    0x6f10_98d6,
+    0x6f10_98db,
+    0x6f10_98e5,
+    0x6f10_98e2,
+    0x6f10_98ec,
+    0x6f10_98f1,
+    0x6f10_98f4,
+    0x6f10_98f6,
+    0x6f10_98f8,
+];
+/// 全败旗值（0x40000000>>CL）。
+pub const GRID_FOURCHANNEL_ALLFAIL: u32 = 0x4000_0000;
+/// 部分败旗值（0x80000000>>CL）。
+pub const GRID_FOURCHANNEL_FULL: u32 = 0x8000_0000;
+/// 双位域掩码（0xC0000000>>CL 先 NOT 后 AND）。
+pub const GRID_FOURCHANNEL_MASK: u32 = 0xC000_0000;
+/// WS31 ⑤ 四通道静态表（0x6fb66dd8/ddc/de0/de4）。
+pub const GRID_FOURCHANNEL_FIXED_TABLE: [u32; 4] =
+    [0x6fb6_6dd8, 0x6fb6_6ddc, 0x6fb6_6de0, 0x6fb6_6de4];
+/// 四通道 dword 偏移（0/2/4/6＝WS31 ⑤ 固定表偏移序）。
+pub const GRID_FOURCHANNEL_OFFSETS: [u32; 4] = [0, 2, 4, 6];
+
+/// **同尾写·格域直查变体**（FUN_6f109910；WS32 ① 体级；402B
+/// `[0x6f109910,0x6f109aa1)`；RET 0x14；raw ws19a asm）：`(ECX=域对象
+/// {+0x28 cell 基,+0x3c W,+0x40 H}, dest, CL, x, y)`——越界门 `[+0x3c]`/
+/// `[+0x40]`（站 `0x6f109921`/`0x6f10992c` JNC）→cell=`[+0x28]+(W·y+x)·8`
+/// 直查（站 `0x6f109930` IMUL/`0x6f109939` LEA）；越界/空 cell→计败；
+/// `([cell+4]<<CL)&0xC0000000==0x80000000`→强返 0x80000000；
+/// `==0x40000000`→计败；`[cell+6]≠0`→强返；四角同探→计数 1..3→写
+/// [`GRID_FOURCHANNEL_FULL`]`>>CL`／4→写 [`GRID_FOURCHANNEL_ALLFAIL`]`>>CL`／
+/// 0→不写，返值=同款位形——**830/910 对＝「格域四通道更新对」体级坐实
+/// （尾写同款、探测源分立：键容器查询 vs cell 数组直查）**。
+pub const FN_FOURNEIGH_CELL_PROBE: u32 = 0x6f10_9910;
+/// 四邻探测·格域直查变体体长（402B）。
+pub const FOURNEIGH_CELL_PROBE_SIZE: u32 = 402;
+
+/// **条目数组区间移除体**（FUN_6f035c60；WS32 ① 体级；92B
+/// `[0x6f035c60,0x6f035cbb)`；RET 0x8；raw ws19a asm）：`(this={+0xc 元素基
+/// stride8,+0x1c 计数}, start, count)`——越界返 0（`CMP start,[+0x1c]`＋
+/// JC，站 [`ENTRY_RANGE_REMOVE_OOB`]）；count 钳制（`LEA
+/// EAX,[start+count]` vs 计数 JBE，站 [`ENTRY_RANGE_REMOVE_CLAMP`]）→尾段
+/// `memmove`（IAT `[0x6f94e46c]`，站 [`ENTRY_RANGE_REMOVE_MEMMOVE`]）前移
+/// ×8→`[+0x1c]−=count`（站 [`ENTRY_RANGE_REMOVE_SHRINK`]）→返 1＝WS31 ⑤
+/// 「旧域释放」体级（6f10bfc0 域值更替消费）。
+pub const FN_ENTRY_RANGE_REMOVE: u32 = 0x6f03_5c60;
+/// 条目数组区间移除体体长（92B）。
+pub const ENTRY_RANGE_REMOVE_SIZE: u32 = 92;
+/// 越界判别跳站（`JC 0x6f035c79` 快路返 0；比较站 `CMP EDI, EDX` 在
+/// `0x6f035c6d`）。
+pub const ENTRY_RANGE_REMOVE_OOB: u32 = 0x6f03_5c6f;
+/// count 钳制跳站（`JBE 0x6f035c88`；比较站 `CMP EAX, EDX` 在
+/// `0x6f035c80`）。
+pub const ENTRY_RANGE_REMOVE_CLAMP: u32 = 0x6f03_5c82;
+/// memmove IAT 调用站（`CALL dword ptr [0x6f94e46c]`）。
+pub const ENTRY_RANGE_REMOVE_MEMMOVE: u32 = 0x6f03_5ca4;
+/// 计数收缩站（`SUB dword ptr [EBX + 0x1c], ESI`）。
+pub const ENTRY_RANGE_REMOVE_SHRINK: u32 = 0x6f03_5cad;
+/// memmove IAT 槽址（`[0x6f94e46c]`）。
+pub const ENTRY_RANGE_REMOVE_IAT: u32 = 0x6f94_e46c;
+
+/// **域视窗矩形变更扫**（FUN_6f0faed0；WS32 ① 体级；342B
+/// `[0x6f0faed0,0x6f0fb025)`；RET 0x4；raw ws19a asm）：`(this=域 mgr,
+/// new rect4)`——新旧 4 dword 全等→直返；并集（min/max 对）无效→
+/// `6f0fa0c0(this,&old,0)`＋`6f0fa0c0(this,&new,0x1000000)` 直呼；有效→
+/// `6f1b6dd0` 差分×2（旧侧/新侧 vs 并集，各≤4 子矩形；E-0267 L124「矩形
+/// 差分至多 4 子矩形」在档）→逐子矩形 `6f0fa0c0(this,rect,flag)`（旧旗 0
+/// ／新旗 0x1000000，站族 `0x6f0faff0`/`0x6f0faffc`）→尾 `MOVDQU
+/// [this+0x1c]=new` 16B（站族 [`DOMAIN_VIEWPORT_RESWEEP_TAIL`]）。
+/// **域界沿守（E-0267 §4）**：6f0fa0c0/6f1b6dd0 内部不展开（R248 任务⑤），
+/// 本登记只落调用形；视窗四槽 [域+0x1c..] 16B 窗＝E-0267b 同布局命中。
+pub const FN_DOMAIN_VIEWPORT_RESWEEP: u32 = 0x6f0f_aed0;
+/// 域视窗矩形变更扫体长（342B）。
+pub const DOMAIN_VIEWPORT_RESWEEP_SIZE: u32 = 342;
+/// 新旗值（0x1000000＝新侧重扫旗；旧旗=0）。
+pub const DOMAIN_VIEWPORT_NEW_FLAG: u32 = 0x100_0000;
+/// 尾 16B 窗写站族（`MOVDQU XMM0,[EBX]`/`MOVDQU [EAX],XMM0`）。
+pub const DOMAIN_VIEWPORT_RESWEEP_TAIL: [u32; 2] = [0x6f0f_b00b, 0x6f0f_b00f];
+
+/// grow 助体·元素步长 getter（FUN_6f1a7410；WS31 ③ 体级；6B
+/// `MOV EAX,0x174;RET`＝元素步长 372B；raw ws18c asm；ws17e 6f1a7430 体
+/// 调用序机械对合——`CALL 6f1a7410` 站对 [`GROW_EH_FRAME_HELPER_CALLS`]＝
+/// 栈上 {前保留 elems(8/0), 步长 0x174, 型常量} 装填链）＝WS30 ⑥「三助体」
+/// 体级闭合（R244 沿留销账）。
+pub const FN_GROW_EH_FRAME_HELPER: u32 = 0x6f1a_7410;
+/// 元素步长常量（0x174＝372B）。
+pub const GROW_EH_FRAME_ELEM_STRIDE: u32 = 0x174;
+/// 帧助体调用站对（6f1a7430 体内）。
+pub const GROW_EH_FRAME_HELPER_CALLS: [u32; 2] = [0x6f1a_7450, 0x6f1a_7481];
+
+/// grow 助体·型常量 getter（FUN_6f1a73f0；WS31 ③ 体级；6B
+/// `MOV EAX,0x6f964dfc;RET`＝.rdata 型常量槽值（RTTI/COL 族）；站对
+/// [`GROW_EH_TYPE_HELPER_CALLS`]）。
+pub const FN_GROW_EH_TYPE_HELPER: u32 = 0x6f1a_73f0;
+/// 型常量槽值（0x6f964dfc）。
+pub const GROW_EH_TYPE_CONST: u32 = 0x6f96_4dfc;
+/// 型助体调用站对（6f1a7430 体内）。
+pub const GROW_EH_TYPE_HELPER_CALLS: [u32; 2] = [0x6f1a_7458, 0x6f1a_7489];
+
+/// 通用 memset 体（FUN_6f1a74d0；WS31 ③ 体级；123B `[0x6f1a74d0,
+/// 0x6f1a754c)`；RET 0x4；raw ws18c asm）：`NEG EDX/AND 0x3` 头对齐（站
+/// `0x6f1a74e0`/`0x6f1a74e5`）→头字节展开→4×byte 展宽 `OR EDX,EAX` 链
+/// （站 `0x6f1a751a`/`0x6f1a7525`）→`CALL 0x6f1a7550` dword 循环内层（站
+/// [`GENERIC_MEMSET_INNER_CALL`]＝[`FN_MEMSET_DWORD_INNER`]）→尾字节展开
+/// →RET 0x4。
+pub const FN_GENERIC_MEMSET: u32 = 0x6f1a_74d0;
+/// 通用 memset 体体长（123B）。
+pub const GENERIC_MEMSET_SIZE: u32 = 123;
+/// 内层 dword 循环调用站（`CALL 0x6f1a7550`）。
+pub const GENERIC_MEMSET_INNER_CALL: u32 = 0x6f1a_7529;
+
+/// **memset 内层 dword 循环**（FUN_6f1a7550；WS32 ① 体级；72B
+/// `[0x6f1a7550,0x6f1a7597)`；RET 0x4；raw ws19a asm）：`(ECX=dest,
+/// EDX=fill, bytes=栈)`——`SHR EDI,0x2` dword 数（站
+/// [`MEMSET_DWORD_INNER_SHR`]）→`ESI=dwords/4` 16B 组（站 `0x6f1a755d`）→
+/// 16B×4 展开（站族 [`MEMSET_DWORD_INNER_LOOP`] 循环头）→1..3 余数展开
+/// （站 `0x6f1a758a`/`0x6f1a758d`/`0x6f1a7590`）＝WS31 ③ 6f1a74d0 内层
+/// 对合闭合。
+pub const FN_MEMSET_DWORD_INNER: u32 = 0x6f1a_7550;
+/// memset 内层 dword 循环体长（72B）。
+pub const MEMSET_DWORD_INNER_SIZE: u32 = 72;
+/// dword 数移位站（`SHR EDI, 0x2`）。
+pub const MEMSET_DWORD_INNER_SHR: u32 = 0x6f1a_7558;
+/// 16B 组循环头（`MOV dword ptr [ECX], EDX`）。
+pub const MEMSET_DWORD_INNER_LOOP: u32 = 0x6f1a_7570;
 /// 读方族私有尾站（FUN_6f041940；**R240**）——rect 合法门
 /// `x0≤x1 ∧ y0≤y1`→[`FN_QUERY_DISPATCH_INNER`]`(域,rect)` 下发；callers 恰
 /// [`QUERY_FAMILY_TEN`] 本身（caller 集即族定义）；callees 恰
@@ -435,7 +707,8 @@ pub const STRIDE8_FILL_HEX_59: &str = "558bec8b45088b5510538bd903d0578b7b1c3bd70
 /// `[+0x10]=param_1`/`[+0xc]=柄+保留`/`[+0x8]=新总量`（站 `0x6f1a74a3`/
 /// `0x6f1a74a6`/`0x6f1a74ac`）；param_2==0→[`TABLE_GROW_ZERO_FILL_FN`]
 /// `(ECX=数据基,DL=0,新容量)` 清零回调（站 `0x6f1a74be`）；RET 0x8（站
-/// `0x6f1a74cb`）；EH 头 [`TABLE_GROW_EH_HELPERS`]（体未逐沿留）；
+/// `0x6f1a74cb`）；EH 头 [`TABLE_GROW_EH_HELPERS`]（WS31 ③ 体级闭合＝
+/// 6B 常量 getter 对）；
 /// **Ghidra「Ordinal_401/403/405」实指 0x6f120628/0x6f1205ce/0x6f12062e**
 /// （0x6f120628＝E-0235 节点族「分配」在档 join；三支语义按支位对合——
 /// Ghidra 序数名销案）；在档 callee 命中三源对合＝E-0211「FUN_6f1a7430
@@ -454,9 +727,17 @@ pub const TABLE_GROW_RESIZE_FN: u32 = 0x6f120_62e;
 pub const TABLE_GROW_ALLOC_FN: u32 = 0x6f120_628;
 /// 扩容三支·释放（Ghidra Ordinal_403 实指；零尺寸支＋柄=−1）。
 pub const TABLE_GROW_FREE_FN: u32 = 0x6f120_5ce;
-/// 清零回调（param_2==0 支；ECX=数据基、DL=0、栈=新容量）。
+/// 清零回调（param_2==0 支；ECX=数据基、DL=0、栈=新容量）。**WS31 ③ 体级
+/// 〔R246；R249 落注〕＝memset 小数快路壳**（81B `[0x6f1a75c0,0x6f1a7611)`；
+/// raw ws18c asm）：`CMP EAX,0x10` 门（站 `0x6f1a75c6`）→<16→跳表
+/// `JMP [EAX*4+0x6f1a7614]`（站 `0x6f1a75d1`）→1..15 展开字节→≥16→arg
+/// 重装尾跳 `JMP 0x6f1a74d0`（站 `0x6f1a760c`＝[`FN_GENERIC_MEMSET`]）；
+/// 调用站 `XOR DL,DL`＋`CALL 6f1a75c0`（`0x6f1a74bc`/`0x6f1a74be`）＝填零
+/// 实参。
 pub const TABLE_GROW_ZERO_FILL_FN: u32 = 0x6f1a_75c0;
-/// EH 头对（帧助手 8B／异常头；体未逐 R244 沿留）。
+/// EH 头对（帧助手 8B／异常头）＝[`FN_GROW_EH_FRAME_HELPER`]/[`FN_GROW_EH_TYPE_HELPER`]
+/// （**WS31 ③ 体级收口〔R246；R249 落注〕**＝6B 常量 getter 对：元素步长
+/// 0x174=372B／.rdata 型常量 0x6f964dfc——6f1a7430 体调用序机械对合）。
 pub const TABLE_GROW_EH_HELPERS: [u32; 2] = [0x6f1a_7410, 0x6f1a_73f0];
 /// 读方族十函数（getter callers 前 10＝复位体 `0x6f10b490` 除外；摘要 S2
 /// 序——与 [`QUERY_MGR_GETTER_CALLERS`] 前 10 逐位对合，两 const 各自钉面：

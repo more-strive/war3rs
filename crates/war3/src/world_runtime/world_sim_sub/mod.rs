@@ -44,7 +44,8 @@
 //!   Ordinal 销案）＋掩码合成全形 emu 5 向量（转录
 //!   `query_interest_mask`）。
 //! - [`request_queue`]：WS27（WSIM-EV8 R239）＋EV8B（R240）(l) 队内容注册面
-//!   →执行域接线消费——三族 fire 门站表＋三旗决策/池 free 尾段行为核＋prov
+//!   →执行域接线消费——三族 fire 门站表＋续订门决策（两旗三测——R248 勘误
+//!   注记三 (b)）＋池 free 尾段行为核＋prov
 //!   九生产方注册形表＋排队体/插入原语/池模板站面＋孤儿体登记（条目布局=
 //!   motion_dispatch E-0250 单源 join）；WS29（WSIM-EV9 R242，R243 消费
 //!   落注）臂内九件体级登记面（getter 三体字节全等／整数差报发射体／float
@@ -56,7 +57,14 @@
 //!   链对私有）＋ThresholdLis 域四体（dc00 在档即引／dff0 收敛候选提交体
 //!   ／'sil^' 发射体＝CPoReThresholdLis join／阈值谓词）＋软减/除 ABI emu
 //!   定谳（量化语义 `*out=(v−clamp(base+rate·live))/rate`）＋CAgentTimer
-//!   调度上壳对。
+//!   调度上壳对；WS31/WS32（WSIM-EV11 R246／WSIM-EV12 R248，R249 WSIM-W9
+//!   消费落注）prov 域四体（dff0 双上游 dir/L 写变体＋CPoPosBh vt+0x48 薄
+//!   宿主＋CRlProperty::LoadFieldsFromStream＋装载头段）＋调度域（'agl' 门
+//!   句柄槽同步体／CAgentTimerExtended vt slot9 装载体／栈临时析构体／vt
+//!   slot9 新钉）＋类属（InstanceGenerator<CBuffCripple> vt+0x4c 双钉／非
+//!   槽方法共享版本括号分派帮助体）＋取消旗写读闭环（写方两变体＋普查 18
+//!   站——两旗三测勘正）＋双旗装载体＋朝向查询体＋阈值双源定谳；WS31⑤/
+//!   WS32① 落 region_pool_inner（六汇聚旁站体＋调用链新站＋grow 助体）。
 //!
 //! WS3（族映射勘误终局＋四族全链表＋七队列×走查宿主全景）落在
 //! [`crate::tick_consumers`]（`WS3_FIRE_CHAIN`/`WS6_*`/`WS10_QUEUE_WALK_HOSTS`）
