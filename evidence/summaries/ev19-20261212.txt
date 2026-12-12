@@ -1,0 +1,68 @@
+WSIM-EV19 对局线沿留续取证窗 R274 静态探针摘要（2026-12-12）
+probe PASS=64 FAIL=0
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+PASS R0 raw a 在库 | out-20261212135930-ev19-a-refresh-bodies-zslq.json
+PASS R0 raw b 在库 | out-20261212135935-ev19-b-getter-bodies-aot9.json
+PASS R0 raw c 在库 | out-20261212135939-ev19-c-fivetables-4ke0.json
+PASS R0 raw d 在库 | out-20261212140150-ev19-d-slotresolve-dvfc.json
+PASS R0 raw e 在库 | out-20261212140154-ev19-e-hostbodies-1odm.json
+PASS R0 五 raw 零 isError
+PASS R1 Game.dll 基线哈希 | e04d1716603c075e
+PASS S1a 6f34f3a0 134B/6 块
+PASS S1b 单例槽读站
+PASS S1c 分配站四参+ctor 直连
+PASS S1d 销毁支 CMOVNZ+单例写站
+PASS S1e callers 424 站/27 带 | 424/27
+PASS S1f 带分布钉值
+PASS S1g 6f355060 30B/3 块
+PASS S1h 施加体两站
+PASS S1i 施加体 callers 恰 1=0x6f359920 | ['0x6f359920']
+PASS S1j PE 串钉 CGameUI.cpp | b'CGameUI.cpp\x00'
+PASS S2a 6f17d6b0 139B/11 块
+PASS S2b 空门/哈希/串等三站
+PASS S2c 节点两域站
+PASS S2d 查体 callers 9 站全 0x6f17 族 | ['0x6f17bd00', '0x6f17bd90', '0x6f17bdf0', '0x6f17be80', '0x6f17c400', '0x6f17c420', '0x6f17d140', '0x6f17d250', '0x6f17d740']
+PASS S2e 6f17ab70 142B/1 块
+PASS S2f 描述符行/挂接/mask 三站
+PASS S2g PE 名池三域钉
+PASS S2h HDATABASE 描述符行三 dword | 0x6f17b6c0 0x6f17cd70 0x6f0e1cf0
+PASS S2i 初始化体 callers 7 站全 0x6f17 族 | ['0x6f17bc80', '0x6f17bd00', '0x6f17bdf0', '0x6f17d0c0', '0x6f17d140', '0x6f17d1d0', '0x6f17d250']
+PASS S3 IG<SharedVisionData> COL/TD/站/槽 双通道 | 3槽 pTD=0x6fbae61c
+PASS S3 CSharedVisionData COL/TD/站/槽 双通道 | 31槽 pTD=0x6fbadc4c
+PASS S3 IG<CUnitRefList> COL/TD/站/槽 双通道 | 3槽 pTD=0x6fbae68c
+PASS S3 TSHashTable<UnitDataNode> COL/TD/站/槽 双通道 | 4槽 pTD=0x6fbae6f4
+PASS S3 TAllocatorHashTable<UnitDataNode,256> COL/TD/站/槽 双通道 | 4槽 pTD=0x6fbae730
+PASS S3x CSVD 边界机械钉 第31dword=串首 | 0x696e5543
+PASS S3y CSVD 边界 PE 同钉 | 0x696e5543
+PASS S3z 43/43 resolve 零未决零 thunk | 43/43/43
+PASS S4 FUN_6f2c8810 101B/1 块
+PASS S4 FUN_6f2c8880 566B/22 块
+PASS S4 FUN_6f2c8e90 463B/16 块
+PASS S4 FUN_6f2c9100 95B/5 块
+PASS S4 FUN_6f2ca410 190B/8 块
+PASS S4 FUN_6f2cf640 383B/23 块
+PASS S4 FUN_6f2dc8f0 155B/6 块
+PASS S4 FUN_6f2dd750 147B/4 块
+PASS S4 FUN_6f2de020 512B/19 块
+PASS S4 FUN_6f2de550 152B/8 块
+PASS S4 FUN_6f2de5f0 347B/18 块
+PASS S4 FUN_6f2c8810 关键站 2 钉
+PASS S4 FUN_6f2c8880 关键站 4 钉
+PASS S4 FUN_6f2c8e90 关键站 2 钉
+PASS S4 FUN_6f2c9100 关键站 2 钉
+PASS S4 FUN_6f2ca410 关键站 3 钉
+PASS S4 FUN_6f2cf640 关键站 4 钉
+PASS S4 FUN_6f2dc8f0 关键站 2 钉
+PASS S4 FUN_6f2dd750 关键站 3 钉
+PASS S4 FUN_6f2de020 关键站 5 钉
+PASS S4 FUN_6f2de550 关键站 3 钉
+PASS S4 FUN_6f2de5f0 关键站 3 钉
+PASS S5a 空串锚 0x6f950d90 首字节 NUL
+PASS S5b NETERROR 三键
+PASS S5c BNET 键
+PASS S5d float 立即两钉 | 2.1406736373901367/2.1406803131103516
+PASS S6a e0340 增补十标题在档
+PASS S6b e0250 增补十六标题在档
+PASS S6c tr-battle R274 前沿行在档
+PASS S6d 台账 R274 节在档

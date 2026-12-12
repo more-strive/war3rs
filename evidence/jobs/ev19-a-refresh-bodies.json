@@ -1,0 +1,53 @@
+{
+ "name": "ev19-a-refresh-bodies",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f34f3a0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f34f3a0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f34f3a0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f355060"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f355060"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f355060"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f34f3a0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f355060"
+   }
+  }
+ ]
+}
