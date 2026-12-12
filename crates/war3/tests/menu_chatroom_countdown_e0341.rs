@@ -1,15 +1,20 @@
-//! E-0341 屏 11 对局开始倒计时承载公开契约与真语料验收套件（COUNTDOWN-W R204，
+//! E-0341 屏 11 对局开始倒计时承载公开契约与真语料验收套件（COUNTDOWN-W R205，
 //! 2026-12-12；与 `menuflow::lan::tests::e2e_t11` 运行期链互补——本件＝公开
-//! 转录面＋字节锚＋语料锚，零 REA job）。
+//! 转录面＋字节锚＋语料锚，零 REA job。MENU-W12 R207 消费 E-0341 增补 EV2：
+//! 注记对齐＋T6 EV2 字节锚）。
 //!
-//! 权威面＝`docs/evidence/e0341.md` 事实③④；验收向量＝
+//! 权威面＝`docs/evidence/e0341.md` 事实③④＋增补 EV2 事实⑥–⑩；验收向量＝
 //! `evidence/summaries/menu-ev22-countdown-face.txt`（53/53 PASS 双跑同哈希
 //! `0ac8e21fe4c8a656…`，C 节 tick 体字节锚＋D 节常量族＋E 节注册表锚＋H 节
-//! MPQ 语料面逐行摘抄）；模型来源＝`evidence/parsers/probe_menu_ev22_countdown_face.py`。
+//! MPQ 语料面逐行摘抄）＋`evidence/summaries/e0341ev2-countdown-followups.txt`
+//! （92/92 PASS 双跑同哈希 `14cc8034…`）；模型来源＝
+//! `evidence/parsers/probe_menu_ev22_countdown_face.py`、
+//! `evidence/parsers/probe_e0341ev2_countdown_followups.py`。
 //! 钉值机械引用／模型逐句转录；期望值机械摘自摘要，不取自本实现输出。
 //!
-//! UNPROVEN 边界（E-0341 未决④⑤⑥⑧＝登记不承载，见 countdown 档头）：
-//! tag3 保险/case3 超时族、`[+0x218]`/`[+0x1f8]` 对象面、倒计时专用取消站。
+//! 登记面边界（E-0341 增补 EV2 后未决④⑤⑥⑧全闭＝定谳、产品仍登记不承载，
+//! 见 countdown 档头）：tag3 保险/case3 超时族、at3/at2 附加面、取消＝退房族
+//! 即清倒计时（无专用取消帧维持）。
 
 mod common;
 
@@ -17,8 +22,9 @@ use std::path::Path;
 
 use common::sha256;
 use war3::glue::cases::{
-    game_chatroom_case, COUNTDOWN_DISPATCH_SLOT4_REF, COUNTDOWN_OBSERVER_TABLE_HEAD,
-    DISPATCH_GAME_CHATROOM, FN_COUNTDOWN_ARM, FN_COUNTDOWN_TICK, FN_COUNTDOWN_TIMEOUT,
+    game_chatroom_case, CCHATROOM_MAIN_VT, CCHATROOM_NAME_FIELD_BINDINGS, CCHATROOM_VT_COL_PTR,
+    COUNTDOWN_EV22_REF_CANDIDATE, DISPATCH_GAME_CHATROOM, FN_COUNTDOWN_ARM, FN_COUNTDOWN_TICK,
+    FN_COUNTDOWN_TIMEOUT,
 };
 use war3::menuflow::lan::countdown::{
     format_countdown_line, ChatroomCountdownState, CountdownTickOutcome, COUNTDOWN_BROADCAST_AT,
@@ -123,21 +129,35 @@ fn t1_tick_body_byte_anchors_and_constant_family() {
     );
 }
 
-/// T2 注册表锚＋case 表 join（摘要 E 节＋glue 单源）：分派器 VA、观察者接口表
-/// slot4 数据引用与首槽 VA、case2/6/3 三行 handler=倒计时三体（本窗勘正后形）。
+/// T2 注册表锚＋case 表 join（摘要 E 节＋EV2 事实⑥勘正＋glue 单源）：分派器
+/// VA、COL 指针/主虚表/EV22 伪影候选三锚、三名串三绑定、case2/6/3 三行
+/// handler=倒计时三体（勘正后形）。
 #[test]
 fn t2_dispatch_table_anchors_and_case_join() {
     assert_eq!(
         DISPATCH_GAME_CHATROOM, 0x6f2d_1b70,
-        "分派器 VA（E-0341 事实④）"
+        "分派器 VA（E-0341 事实④；EV2 事实⑥＝CGameChatroom 主表 slot3）"
     );
     assert_eq!(
-        COUNTDOWN_DISPATCH_SLOT4_REF, 0x6f98_2f88,
-        "注册数据引用（表 slot4）"
+        COUNTDOWN_EV22_REF_CANDIDATE, 0x6f98_2f88,
+        "EV22 普查伪影候选 VA（EV2 事实⑥：.text 0 站＝非注册引用，留锚勘正）"
     );
     assert_eq!(
-        COUNTDOWN_OBSERVER_TABLE_HEAD, 0x6f98_2f78,
-        "观察者接口表首槽（=0x6fa812b0，摘要 E 节）"
+        CCHATROOM_VT_COL_PTR, 0x6f98_2f78,
+        "COL 指针（=0x6fa812b0＝COL；EV22「表首槽」读法勘正＝EV2 事实⑥）"
+    );
+    assert_eq!(
+        CCHATROOM_MAIN_VT, 0x6f98_2f7c,
+        "CGameChatroom 主虚表（EV2 事实⑥ RTTI 定谳）"
+    );
+    assert_eq!(
+        CCHATROOM_NAME_FIELD_BINDINGS,
+        [
+            ("StartGameButton", 0x214),
+            ("CancelButton", 0x218),
+            ("StartGameBackdrop", 0x210)
+        ],
+        "slot55 三名串三绑定（EV2 事实⑨ 字节钉：班中勘误＝+0x218 文件字节定谳 CancelButton）"
     );
     let c2 = game_chatroom_case(0x02).expect("case2 行");
     assert_eq!(c2.handler_va, FN_COUNTDOWN_TICK, "case2=倒计时 tick 体");
@@ -152,7 +172,7 @@ fn t2_dispatch_table_anchors_and_case_join() {
     assert_eq!(FN_COUNTDOWN_ARM, 0x6f2d_3950, "武装体 VA（E-0341 事实③）");
     assert_eq!(
         FN_COUNTDOWN_TIMEOUT, 0x6f2d_59c0,
-        "超时支 VA（体未逐＝未决④）"
+        "超时支 VA（体级闭＝尾虚派发〔EV2 事实⑦〕）"
     );
     assert_eq!(TIMER_COUNTDOWN_KEY, "TIMER_COUNTDOWN");
     assert_eq!(TIMER_TICK_SOUND, "ChatroomTimerTick");
@@ -256,4 +276,149 @@ fn t5_format_countdown_line() {
         "首 %d 换 5"
     );
     assert_eq!(format_countdown_line("", 1), "", "miss=空行");
+}
+
+/// T6 EV2 增补面字节锚（MENU-W12 R207 消费 E-0341 增补 EV2 事实⑥⑦⑨⑩；期望值
+/// 机械摘自 e0341.md EV2 节＋摘要 `e0341ev2-countdown-followups.txt`，rel32/
+/// disp32 一律机械解码不手抄字节）：①COL/TD/主虚表三锚、②NetPlayer 表身份
+/// 与 slot19 双表排歧、④三名串三绑定、⑥退房双拆站与双持有域、⑩band 伪站
+/// 销案。③秒源差（IAT 运行期面）与⑤广播域位语义＝注记面不设锚。
+#[test]
+fn t6_e0341ev2_addendum_byte_anchors() {
+    let dll_path = Path::new(CORPUS).join("Game.dll");
+    let raw = std::fs::read(&dll_path).expect("read Game.dll");
+    assert_eq!(
+        hex(&sha256(&raw)),
+        GAME_DLL_SHA256,
+        "基准哈希（E-0341 档头）"
+    );
+    let pe = PeImage::parse(&raw).expect("parse Game.dll");
+    let read_at = |va: u32, n: usize| -> Vec<u8> {
+        let rva = pe
+            .va_to_rva(va)
+            .unwrap_or_else(|| panic!("VA {va:#x} below image base"));
+        pe.read(rva, n)
+            .unwrap_or_else(|| panic!("RVA {rva:#x} unmapped"))
+            .to_vec()
+    };
+    let dword_at = |va: u32| -> u32 {
+        let b = read_at(va, 4);
+        u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+    };
+    let cstr_at = |va: u32, max: usize| -> String {
+        let b = read_at(va, max);
+        let end = b.iter().position(|&c| c == 0).unwrap_or(max);
+        String::from_utf8_lossy(&b[..end]).into_owned()
+    };
+    // ── ①（EV2 事实⑥）：0x6f982f78＝COL 指针（COL 0x6fa812b0 {sig/offset/
+    // cdOffset=0, pTD=0x6fb8a4e0, pCHD=0x6fa812c4}→TD 名 .?AVCGameChatroom@@）；
+    // 主虚表 0x6f982f7c slot0=0x6f031fb0 shim。
+    assert_eq!(
+        dword_at(CCHATROOM_VT_COL_PTR),
+        0x6fa8_12b0,
+        "0x6f982f78 dword＝COL VA（EV22「表首槽」读法勘正）"
+    );
+    let col = read_at(0x6fa8_12b0, 20);
+    assert!(
+        col[0..12].iter().all(|&b| b == 0),
+        "COL sig/offset/cdOffset=0"
+    );
+    assert_eq!(
+        u32::from_le_bytes([col[12], col[13], col[14], col[15]]),
+        0x6fb8_a4e0,
+        "COL pTD"
+    );
+    assert_eq!(
+        u32::from_le_bytes([col[16], col[17], col[18], col[19]]),
+        0x6fa8_12c4,
+        "COL pCHD"
+    );
+    assert_eq!(
+        cstr_at(0x6fb8_a4e8, 24),
+        ".?AVCGameChatroom@@",
+        "TD 名（RTTI 定谳＝屏 11 屏类）"
+    );
+    assert_eq!(
+        dword_at(CCHATROOM_MAIN_VT),
+        0x6f03_1fb0,
+        "主虚表 slot0＝shim（EV2 事实⑥ 28 槽直读）"
+    );
+    // ── ②（EV2 事实⑦）：Net::NetPlayer 主表 0x6fa67830 slot19@0x6fa6787c=
+    // 0x6f859fb0（vt+0x4c 归属）；COL 0x6facf3a8 {offset=0, pTD=0x6fbb7104}→
+    // TD 名 .?AUNetPlayer@Net@@；CNetClient 主表 0x6fa678b4 slot19@0x6fa67900=
+    // 0x6f85b8f0（排歧钉）。
+    assert_eq!(
+        dword_at(0x6fa6_787c),
+        0x6f85_9fb0,
+        "NetPlayer slot19（vt+0x4c＝FUN_6f859fb0 队列逐节点派发）"
+    );
+    assert_eq!(dword_at(0x6fac_f3a8 + 4), 0, "NetPlayer COL offset=0");
+    assert_eq!(dword_at(0x6fac_f3a8 + 12), 0x6fbb_7104, "NetPlayer COL pTD");
+    assert_eq!(
+        cstr_at(0x6fbb_710c, 28),
+        ".?AUNetPlayer@Net@@",
+        "NetPlayer TD 名（0xE0 连接记录类定谳）"
+    );
+    assert_eq!(
+        dword_at(0x6fa6_7900),
+        0x6f85_b8f0,
+        "CNetClient slot19 排歧钉（主表 0x6fa678b4+0x4c）"
+    );
+    // ── ④（EV2 事实⑨）：slot55 三名串（班中勘误＝+0x218 文件字节定谳
+    // CancelButton，非 StartGameBackdrop）。
+    assert_eq!(cstr_at(0x6f98_3280, 24), "StartGameButton");
+    assert_eq!(cstr_at(0x6f97_9814, 20), "CancelButton");
+    assert_eq!(cstr_at(0x6f98_3290, 24), "StartGameBackdrop");
+    // ── ⑥（EV2 事实⑨）：退房第一跳 FUN_6f2e4220 内双拆站＝两处 E8 机械解码
+    // 目标均＝FUN_6f7c0420；臂侧双持有域＝lea ecx,[esi+disp32] 的 disp32 解码
+    // ＝0x1c0/0x1dc（tag2@0x6f2d3973/tag3@0x6f2d399a 前导）。
+    let call_target = |station: u32| -> u32 {
+        let b = read_at(station, 5);
+        assert_eq!(b[0], 0xE8, "站 {station:#x} 首 byte＝E8 call");
+        let rel = u32::from_le_bytes([b[1], b[2], b[3], b[4]]);
+        station.wrapping_add(5).wrapping_add(rel)
+    };
+    assert_eq!(
+        call_target(0x6f2e_4242),
+        0x6f7c_0420,
+        "退房双拆站 1（FUN_6f7c0420 [+0x1c0]）"
+    );
+    assert_eq!(
+        call_target(0x6f2e_424d),
+        0x6f7c_0420,
+        "退房双拆站 2（FUN_6f7c0420 [+0x1dc]）"
+    );
+    // 臂侧双持有域（EV2 事实⑨ case6 臂 FUN_6f2d3950：tag2 1.0f@0x6f2d396f→
+    // FUN_6f7c0480@0x6f2d3973、tag3 6.0f@0x6f2d3996→FUN_6f7c0480@0x6f2d399a；
+    // lea ecx,[esi+disp32] 在 call 前窗内机械回搜解码）。
+    assert_eq!(
+        dword_at(0x6f2d_396f),
+        1.0f32.to_bits(),
+        "tag2 1.0f imm32（c7 04 24 尾四字节）"
+    );
+    assert_eq!(dword_at(0x6f2d_3996), 6.0f32.to_bits(), "tag3 6.0f imm32");
+    let lea_disp_before = |station: u32| -> u32 {
+        let win = read_at(station.wrapping_sub(20), 20);
+        let pos = win
+            .windows(2)
+            .rposition(|w| w[0] == 0x8D && w[1] == 0x8E)
+            .expect("lea ecx,[esi+disp32] 前导在 call 前 20B 窗内");
+        u32::from_le_bytes([win[pos + 2], win[pos + 3], win[pos + 4], win[pos + 5]])
+    };
+    assert_eq!(lea_disp_before(0x6f2d_3973), 0x1c0, "tag2 持有域 disp32");
+    assert_eq!(lea_disp_before(0x6f2d_399a), 0x1dc, "tag3 持有域 disp32");
+    // ── ⑩（EV2 事实⑩）：band 第 5 站销案＝0x6f872887 处 6 byte＝JZ rel32
+    // （rel32==0x16c、target==0x6f8729f9＝跳转位移恰值非域访问）。
+    let jz = read_at(0x6f87_2887, 6);
+    assert_eq!(&jz[0..2], &[0x0F, 0x84], "0x6f872887＝JZ rel32 形");
+    assert_eq!(
+        u32::from_le_bytes([jz[2], jz[3], jz[4], jz[5]]),
+        0x16c,
+        "rel32 位移恰 0x16c＝band 普查伪站根因"
+    );
+    assert_eq!(
+        0x6f87_2887u32.wrapping_add(6).wrapping_add(0x16c),
+        0x6f87_29f9,
+        "JZ 目标＝0x6f8729f9（EV2 事实⑩ 勘正算式）"
+    );
 }

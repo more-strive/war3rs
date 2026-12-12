@@ -1,5 +1,6 @@
 //! menuflow·屏 11 对局开始倒计时承载（`menuflow::lan::countdown`；COUNTDOWN-W
-//! 2026-12-12，菜单台账 R204，消费 E-0341）。
+//! 2026-12-12，菜单台账 R205，消费 E-0341；注记对齐＝MENU-W12 R207 消费
+//! E-0341 增补 EV2）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
@@ -16,12 +17,16 @@
 //!   E-0100）→`FUN_6f0b5a40([this+0x1fc], buf)` CTextArea 追加→
 //!   `FUN_6f33bc20("ChatroomTimerTick")`（ecx=0x6f983120）播 tick 音→
 //!   `FUN_6f7c0480(1.0f, 2, this, 0)` 自重臂（0x6f2dd4ed/0x6f2dd4f3 站）。
-//! - **武装（case6）`FUN_6f2d3950`**：`FUN_6f28d4d0(0)`（`[this+0x190]=0`＋
-//!   `FUN_6f28eb00(0x1d,0)` 按 `[this+0x16c]` 计数对成员列表广播）→
-//!   `FUN_6f7c0480(1.0f, tag=2, this, 0)` 一次性自重臂定时器→`FUN_6f30e890()`
-//!   非 0 再 `FUN_6f7c0480(6.0f, tag=3, this, 0)` 保险定时器。唯一 caller＝
-//!   分派器 `0x6f2d1b70` case6（观察者接口表 `0x6f982f88` slot4；
-//!   `0x6f982f78` 首槽，CTeamSetup.h 路径串邻接——E-0341 事实④）。
+//! - **武装（case6）`FUN_6f2d3950`**：臂头 `FUN_6f28d4d0(0)` ECX=`[屏+0x1f8]`
+//!   屏内嵌面板实例传参（`[面板+0x190]=0`＋`FUN_6f28eb00(0x1d,0)` 按
+//!   `[面板+0x16c]` 计数对成员列表广播——E-0341 增补 EV2 事实⑨）→
+//!   `FUN_6f7c0480(1.0f, tag=2, this, 0)` 一次性自重臂定时器（持有域
+//!   `[屏+0x1c0]`）→`FUN_6f30e890()` 非 0 才布防
+//!   `FUN_6f7c0480(6.0f, tag=3, this, 0)` 保险定时器（持有域 `[屏+0x1dc]`）。
+//!   唯一 caller＝分派器 `0x6f2d1b70` case6（**勘正＝E-0341 增补 EV2 事实⑥**：
+//!   `0x6f982f78`＝COL 指针〔非表首槽〕、**`0x6f982f7c`＝CGameChatroom 主虚表**、
+//!   分派器＝主表 slot3——EV22「观察者接口表 slot4」读法不成立；
+//!   `0x6f982f88`＝EV22 普查伪影候选〔.text 0 站〕）。
 //! - **文案键**：`TIMER_COUNTDOWN`∈`UI\FrameDef\GlobalStrings.fdf`
 //!   （War3Patch/War3xLocal 行同 sha256 `c4cdd753…`＝
 //!   `|Cffff0000游戏将在|R%d|Cffff0000秒后开始…`；war3.mpq 旧行
@@ -30,16 +35,26 @@
 //!   （File=`BattleNetTick.wav`、Dir=`Sound\Interface\`、Vol=80；播音站
 //!   0x6f2d_d4e2∈FUN_6f2dd3d0＝[`crate::audio::click_stations`] 既有单源行）。
 //!
-//! 显式未决/UNPROVEN 边界（E-0341 未决④⑤⑥⑧，登记不承载）：
-//! - **case3 超时支** `FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150` 体未逐（未决④）
-//!   ⇒ tag3 6.0f 保险定时器与超时退出族不承载；产品交接下游挂 tick 完成支，
-//!   原版 chatroom→装载触发站归未决④ 域（工程承载声明，不冒充原版站）；
+//! 显式登记面边界（E-0341 增补 EV2 后未决④⑤⑥⑧全闭——面已定谳、产品仍登记
+//! 不承载；MENU-W12 R207 注记对齐）：
+//! - **case3 超时支** `FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150`＝体级闭
+//!   （EV2 事实⑦：`FUN_6f852150`＝3 指令尾虚派发 `[provider+0x2b4]` 组件
+//!   vt 槽13）⇒ tag3 6.0f 保险定时器与超时退出族仍不承载；产品交接下游挂
+//!   tick 完成支，原版 chatroom→装载触发站＝case3 域（工程承载声明，不冒充
+//!   原版站）；
 //! - **remaining==3 事件面** `FUN_6f0b0170(4,this,0)`＋`FUN_6f09dd80()`＋
-//!   `(**[+0x218]+0x10c)(0)`——`[+0x218]` 对象身份未逐（未决⑤）＝只登记；
-//! - **remaining==2 广播面** `FUN_6f28eae0/6f28c6a0` on `[+0x1f8]`——广播域
-//!   成员未逐（未决⑧）＝只登记；
-//! - **取消钮**＝显示面负观察（无独立取消帧；slot55 既有 CancelButton(1)=
-//!   退房族 case1，未决⑥）＝本承载不造取消钮；退房臂清防见 runtime/lan。
+//!   `(**[+0x218]+0x10c)(0)`＝`[+0x218]`＝**CancelButton**（EV2 事实⑨ slot55
+//!   字节钉）、`vt+0x10c`＝slot67 焦点位传播器（E-0169⑤/E-0122 勘误③）＝
+//!   清焦点位——登记不承载；
+//! - **remaining==2 广播面** `FUN_6f28eae0(−1)/6f28c6a0` on `[+0x1f8]` 屏内嵌
+//!   面板（tick 内两站 `0x6f2dd477/84` 面板传参）＝广播域全谱定谳（EV2 事实⑨：
+//!   `FUN_6f28eb00(mask,val)` 按 `[面板+0x16c]` 计数逐成员 `[面板+0x170][i]`，
+//!   位语义 e0321 {1=Name,2=Race,4=Team,8=Color,0x10=Handicap}；0x1d＝
+//!   Name|Team|Color|Handicap 缺 Race）——登记不承载；
+//! - **取消钮**＝显示面负观察维持（无专用取消帧；EV2 事实⑨ 未决⑥定谳＝退房
+//!   族即清倒计时：退房第一跳 `FUN_6f2e4220` 双拆 `FUN_6f7c0420([+0x1c0]/[+0x1dc])`
+//!   ＋nd-dtor `FUN_6f2ab4a0` 双析构销毁兜底；tick 体零取消分支＝无中途取消
+//!   语义）＝本承载不造取消钮；退房臂清防见 runtime/lan。
 //!
 //! 浮点＝CONVENTIONS §1 单源：`math::softfloat::{soft_add,soft_sub}`、截断＝
 //! `math::cvtt::cvttss2si_i32`（非有限→i32::MIN；E-0100 FUN_6f7712e0 形）。
@@ -84,9 +99,10 @@ pub enum PendingChatroomStart {
 pub struct CountdownTickOutcome {
     /// 显示秒＝trunc(remaining+0.5f)（Ordinal_578 `%d` 实参）。
     pub remaining_rounded: i32,
-    /// remaining==3.0f 事件站在案（vt+0x10c on `[+0x218]`＝未决⑤，登记面）。
+    /// remaining==3.0f 事件站在案（`vt+0x10c` on `[+0x218]`＝CancelButton 清
+    /// 焦点位〔EV2 事实⑨〕，登记面）。
     pub at_three: bool,
-    /// remaining==2.0f 广播站在案（`[+0x1f8]` 域＝未决⑧，登记面）。
+    /// remaining==2.0f 广播站在案（`[+0x1f8]` 屏内嵌面板〔EV2 事实⑨〕，登记面）。
     pub at_two: bool,
     /// remaining≤0 完成支在案（`FUN_6f7c0420([this+0x1c0])` 持有释放；链终止）。
     pub completed: bool,
@@ -105,8 +121,9 @@ pub struct ChatroomCountdownState {
 
 impl ChatroomCountdownState {
     /// case6 武装（`FUN_6f2d3950` 的承载态半边；tag2 布防由调用方在
-    /// CaseTimer 域执行）。`FUN_6f28d4d0(0)` 广播面与 tag3 条件臂＝登记面
-    /// （未决⑧/未决④），调用方结构化行承载。
+    /// CaseTimer 域执行）。`FUN_6f28d4d0(0)` 广播面（ECX=`[屏+0x1f8]` 面板，
+    /// EV2 事实⑨）与 tag3 条件臂（`[+0x168]` 门→持有域 `[屏+0x1dc]`）＝登记
+    /// 面（EV2 事实⑦⑨ 定谳、产品不承载），调用方结构化行承载。
     pub fn arm(&mut self) {
         self.armed = true;
         self.counter = 0.0;

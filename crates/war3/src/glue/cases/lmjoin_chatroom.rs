@@ -23,23 +23,44 @@ pub const TEAMSETUP_GLOBAL_VA: u32 = 0x6fbe_4fe0;
 /// Cancel case3 携参 2）。
 pub const FN_LOAD_PREPARE_LM: u32 = 0x6f2e_4350;
 
-/// 倒计时武装体（case6）`FUN_6f2d3950`（E-0341 事实③：`FUN_6f28d4d0(0)` 广播＋
-/// `FUN_6f7c0480(1.0f,tag=2,this,0)` 自重臂＋`FUN_6f30e890()` 非 0 再 arm
-/// tag3 6.0f 保险；唯一 caller＝分派器 case6；COUNTDOWN-W R204 消费）。
+/// 倒计时武装体（case6）`FUN_6f2d3950`（E-0341 事实③＋增补 EV2 事实⑨：
+/// 臂头 `FUN_6f28d4d0(0)` ECX=`[屏+0x1f8]` 屏内嵌面板实例＝`[面板+0x190]=0`＋
+/// `FUN_6f28eb00(0x1d,0)` 广播；tag2 1.0f→`[屏+0x1c0]` 自重臂；`FUN_6f30e890()`
+/// 非 0 才布防 tag3 6.0f→`[屏+0x1dc]` 保险；唯一 caller＝分派器 case6；
+/// COUNTDOWN-W R205 消费）。
 pub const FN_COUNTDOWN_ARM: u32 = 0x6f2d_3950;
-/// 倒计时 tick 体（case2）`FUN_6f2dd3d0`（E-0341 事实③：+0x1bc 计数、
-/// remaining=6.0f−counter、TIMER_COUNTDOWN 取串→CTextArea +0x1fc 追加→
-/// ChatroomTimerTick 播音→1.0f 自重臂；0x6f2dd3d0..0x6f2dd50d）。
+/// 倒计时 tick 体（case2）`FUN_6f2dd3d0`（E-0341 事实③＋增补 EV2 事实⑨：
+/// +0x1bc 计数、remaining=6.0f−counter、TIMER_COUNTDOWN 取串→CTextArea
+/// +0x1fc 追加→ChatroomTimerTick 播音→1.0f 自重臂；at3＝`vt+0x10c(0)` on
+/// `[+0x218]`、at2＝广播面 on `[+0x1f8]`（两站 `0x6f2dd477/84` 面板传参）；
+/// 0x6f2dd3d0..0x6f2dd50d）。
 pub const FN_COUNTDOWN_TICK: u32 = 0x6f2d_d3d0;
 /// 倒计时超时支（case3）`FUN_6f2d59c0`→`FUN_6f30f960`（+0x610 域门→
-/// `FUN_6f852150` 会话退出族；体未逐＝E-0341 未决④，登记不承载）。
+/// `FUN_6f852150`；体级闭＝3 指令尾虚派发 `[provider+0x2b4]` 组件 vt 槽13
+/// 〔E-0341 增补 EV2 事实⑦〕；产品登记不承载）。
 pub const FN_COUNTDOWN_TIMEOUT: u32 = 0x6f2d_59c0;
-/// 观察者接口表数据引用站 `0x6f982f88`（分派器注册槽＝表 slot4；E-0341
-/// 事实④：表首槽 `0x6f982f78`、`0x6f982f60` 尾 `…ce\glue\CTeamSetup.h\0`
-/// 邻接——接口类名与对象链＝未决③）。
-pub const COUNTDOWN_DISPATCH_SLOT4_REF: u32 = 0x6f98_2f88;
-/// 观察者接口表首槽 `0x6f982f78`（=0x6fa812b0；E-0341 摘要 E 节）。
-pub const COUNTDOWN_OBSERVER_TABLE_HEAD: u32 = 0x6f98_2f78;
+/// EV22 普查伪影候选 VA `0x6f982f88`（E-0341 增补 EV2 事实⑥勘正：EV22
+/// 「分派器注册数据引用＝观察者接口表 slot4」读法不成立——`.text` 字节普查
+/// 0 站、REA xrefs 亦空；本常量留 VA 锚与勘正档，非注册引用）。
+pub const COUNTDOWN_EV22_REF_CANDIDATE: u32 = 0x6f98_2f88;
+/// CGameChatroom 主虚表 COL 指针 `0x6f982f78`（=0x6fa812b0＝COL，offset=0→
+/// TD `.?AVCGameChatroom@@`；EV22「表首槽」读法勘正＝E-0341 增补 EV2 事实⑥）。
+pub const CCHATROOM_VT_COL_PTR: u32 = 0x6f98_2f78;
+/// CGameChatroom 主虚表 `0x6f982f7c`（EV2 事实⑥ RTTI 定谳：分派器
+/// `0x6f2d1b70`＝主表 slot3；28 槽直读 slot0=0x6f031fb0 shim、slot21=ESC、
+/// slot27=0x6f2d7160——e0338 S3 屏族六槽形全同）。
+pub const CCHATROOM_MAIN_VT: u32 = 0x6f98_2f7c;
+/// 屏 11 slot55 三名串三绑定（E-0341 增补 EV2 事实⑨：`FUN_6f2c3700` 按名查
+/// ＋`FUN_6f0bf020(evt,frame,1)` 注册——StartGameButton evt0/CancelButton
+/// evt1＝e0325 注册对；字段存站 `0x6f2bcffd/0x6f2bd00a/0x6f2bd010`；名串
+/// VA `0x6f983280/0x6f979814/0x6f983290`。班中勘误记档＝ev2f 解析曾按 raw
+/// 索引误标 +0x218="StartGameBackdrop"，零桥探针以文件字节定谳＝
+/// CancelButton（e0325「CancelButton(1)」对齐））。
+pub const CCHATROOM_NAME_FIELD_BINDINGS: [(&str, u32); 3] = [
+    ("StartGameButton", 0x214),
+    ("CancelButton", 0x218),
+    ("StartGameBackdrop", 0x210),
+];
 /// Join 开档读列表被调 `FUN_6f291ca0`（case2 体 FUN_6f2d63f0 内；
 /// +FUN_6f2816b0/2821f0/283400/287160）。
 pub const FN_JOIN_OPEN_LIST: u32 = 0x6f29_1ca0;
@@ -152,26 +173,26 @@ pub const GAME_CHATROOM_CASES: [CaseEntry; 19] = [
         "StartGameButton",
         FN_START_GAME_CHAT,
         Confidence::Definite,
-        "Start=开始游戏（1475B：FUN_6f2820b0/2821e0/286d40/286d60/287280 队伍对象族+FUN_6f30d5c0/e890 网络）",
+        "Start=开始游戏（1475B：FUN_6f2820b0/2821e0/286d40/286d60/287280 队伍对象族+FUN_6f30d5c0/e890 网络；合法支 vt+0x10c(0) on [+0x214]=StartGameButton＝清焦点位〔EV2 事实⑨〕）",
     ),
     fdf(
         0x01,
         "CancelButton",
         0x6f2c_8c90,
         Confidence::Definite,
-        "Cancel（86B：FUN_6f2e4220+FUN_6f30d770）",
+        "Cancel（86B：FUN_6f2e4220+FUN_6f30d770；退房第一跳 FUN_6f2e4220 双拆 [+0x1c0]/[+0x1dc] 双倒计时定时器＝退房即清倒计时〔EV2 事实⑨；e0338 S6 链字节落位〕）",
     ),
     nonfdf(
         0x02,
         FN_COUNTDOWN_TICK,
         Confidence::Definite,
-        "倒计时 tick 体（E-0341 事实③ 勘正：+0x1bc 计数/remaining=6−counter/TIMER_COUNTDOWN→CTextArea +0x1fc 追加+ChatroomTimerTick 播音+1.0f 自重臂；旧读「确认族弹窗」作废）",
+        "倒计时 tick 体（E-0341 事实③ 勘正：+0x1bc 计数/remaining=6−counter/TIMER_COUNTDOWN→CTextArea +0x1fc 追加+ChatroomTimerTick 播音+1.0f 自重臂；at3=vt+0x10c(0) on [+0x218]=CancelButton 清焦点位、at2=广播面 on [+0x1f8] 面板〔EV2 事实⑨〕；旧读「确认族弹窗」作废）",
     ),
     nonfdf(
         0x03,
         FN_COUNTDOWN_TIMEOUT,
         Confidence::Definite,
-        "倒计时超时支（E-0341 事实③ 勘正：FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150 会话退出族，+0x610 域门；体未逐=未决④；旧读「注销族」作废）",
+        "倒计时超时支（E-0341 事实③ 勘正：FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150，+0x610 域门；FUN_6f852150 体级闭＝尾虚派发 [provider+0x2b4] vt 槽13〔EV2 事实⑦〕；旧读「注销族」作废）",
     ),
     nonfdf(
         0x04,
@@ -189,7 +210,7 @@ pub const GAME_CHATROOM_CASES: [CaseEntry; 19] = [
         0x06,
         FN_COUNTDOWN_ARM,
         Confidence::Definite,
-        "倒计时武装（E-0341 事实③ 勘正：FUN_6f28d4d0(0)+1.0f tag2 自重臂+FUN_6f30e890() 非 0 再 6.0f tag3 保险；旧读「聊天/网络」作废）",
+        "倒计时武装（E-0341 事实③ 勘正：FUN_6f28d4d0(0) ECX=[屏+0x1f8] 面板+1.0f tag2 自重臂→[+0x1c0]+FUN_6f30e890() 非 0 才布防 6.0f tag3 保险→[+0x1dc]〔EV2 事实⑨〕；旧读「聊天/网络」作废）",
     ),
     nonfdf(
         0x07,

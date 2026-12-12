@@ -136,7 +136,7 @@ pub(super) fn click_test_control(
     );
 }
 
-/// 倒计时链驱动（COUNTDOWN-W R204，E-0341 事实③）：StartGame 武装后按 0.5s
+/// 倒计时链驱动（COUNTDOWN-W R205，E-0341 事实③）：StartGame 武装后按 0.5s
 /// 步进泵 `(11, tag=2)` 墙钟定时器直至完成支切屏（装载屏在案）。返回泵出步数
 /// （0.5s×12 步＝6s 全链；上限 24 步防死环）。
 pub(super) fn drive_countdown_to_loading(m: &mut crate::menuflow::runtime::MenuRuntime) -> usize {
@@ -414,7 +414,7 @@ fn e2e_t8_lmload_source_start_game_hands_off() {
     assert!(m.play_handoff.is_none());
 
     click_test_control(&mut m, 11, "StartGameButton");
-    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
     assert_eq!(
         m.rt.mgr.current,
@@ -564,7 +564,7 @@ fn e2e_t9_lmload_savedgame_formal_entry_reaches_world_initialized() {
     );
 
     click_test_control(&mut m, 11, "StartGameButton");
-    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
     assert_eq!(
         m.rt.mgr.current,
@@ -770,7 +770,7 @@ fn e2e_t10_lmload_kind0_start_and_kind1_cancel_do_not_cross() {
     assert_eq!(m.rt.mgr.current, Some(11));
     assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 10);
     click_test_control(&mut m, 11, "StartGameButton");
-    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
     assert_eq!(
         m.rt.mgr.current,
@@ -795,7 +795,7 @@ fn e2e_t10_lmload_kind0_start_and_kind1_cancel_do_not_cross() {
     );
 }
 
-/// COUNTDOWN-W R204（E-0341 事实③④ 消费）：StartGame 武装→屏 11 保持→tick 链
+/// COUNTDOWN-W R205（E-0341 事实③④ 消费）：StartGame 武装→屏 11 保持→tick 链
 /// 5..1 逐秒追加 `ChatTextArea`（TIMER_COUNTDOWN 语料形）＋tag2 到期事件带→
 /// 完成支切屏 1＋交接在案；武装中退房＝清防面（零交接零 pending＋tag2 拆防＋
 /// 承载态回 ctor 形）。
@@ -880,7 +880,7 @@ fn e2e_t11_chatroom_countdown_arm_tick_complete_and_cancel_disarm() {
             .count();
     assert_eq!(expired, 6, "tag2 到期恰 6 次（E-0341 事实③ 链长）");
 
-    // ── 乙段：武装中退房＝清防面（原版拆除站未逐＝未决④⑥——产品工程清防）──
+    // ── 乙段：武装中退房＝清防面（原版拆除站＝退房 FUN_6f2e4220 双拆 [+0x1c0]/[+0x1dc]〔EV2 事实⑨〕——产品单布防 tag2 故工程清防只拆 tag2）──
     let mut m2 = assemble_lan_test_menu();
     click_test_control(&mut m2, 2, "LocalAreaNetworkButton");
     for ch in "Jaina".chars() {
@@ -1066,7 +1066,7 @@ fn e2e_t5_chatroom_chat_echo_start_and_escape() {
     click_test_control(&mut m, 9, "PlayButton");
     assert_eq!(m.rt.mgr.current, Some(11));
     click_test_control(&mut m, 11, "StartGameButton");
-    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
     assert_eq!(
         m.rt.mgr.current,

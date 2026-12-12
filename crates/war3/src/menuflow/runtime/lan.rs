@@ -328,7 +328,7 @@ impl MenuRuntime {
                     switched = true;
                 }
                 // ── 屏 11 GameChatroom：StartGame(0)→倒计时武装（E-0341 事实③④，
-                // COUNTDOWN-W R204）/ Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
+                // COUNTDOWN-W R205）/ Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
                 (11, 0) => {
                     let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
                     // 交接 game_type_flags 同源一次计算（E-0338 增补 LMLOAD-EV S3
@@ -351,12 +351,16 @@ impl MenuRuntime {
                     };
                     // 倒计时武装（E-0341 事实③④ case6 `FUN_6f2d3950` 到达面——产品
                     // (11,0) 臂＝StartGame 链产品承载点）：
-                    // ① `FUN_6f28d4d0(0)` 广播面（`[+0x190]=0`＋`FUN_6f28eb00(0x1d,0)`
-                    //    成员广播）＝登记不承载（广播域成员＝未决⑧）；
+                    // ① `FUN_6f28d4d0(0)` 广播面（ECX=`[屏+0x1f8]` 屏内嵌面板＝
+                    //    `[面板+0x190]=0`＋`FUN_6f28eb00(0x1d,0)` 逐成员位掩码显隐
+                    //    〔EV2 事实⑨：0x1d=Name|Team|Color|Handicap 缺 Race〕）＝
+                    //    登记不承载；
                     // ② tag2 1.0f 一次性定时器＝CaseTimer `(11, tag=2)` 布防（tick 链
-                    //    唯一承载面；E-0170「tag 即 case 号」——到期派发 case2 臂）；
-                    // ③ tag3 6.0f 保险定时器（`FUN_6f30e890()` 条件臂）与 case3 超时
-                    //    支（`FUN_6f852150` 会话退出族）＝登记不承载（未决④）。
+                    //    唯一承载面；E-0170「tag 即 case 号」——到期派发 case2 臂；
+                    //    原版持有域 `[屏+0x1c0]`）；
+                    // ③ tag3 6.0f 保险定时器（`FUN_6f30e890()` 非 0 才布防，持有域
+                    //    `[屏+0x1dc]`〔EV2 事实⑨〕）与 case3 超时支（`FUN_6f852150`
+                    //    ＝尾虚派发〔EV2 事实⑦〕）＝登记不承载。
                     if let Some(chat) = self.lan_chatroom.as_mut() {
                         chat.countdown.arm();
                     }
@@ -369,7 +373,7 @@ impl MenuRuntime {
                         now,
                     );
                     println!(
-                        "COUNTDOWN-ARM screen=11 multi={multi} site={:#x} tag2=1.0f now={now:.3} (E-0341 事实③④ case6 武装＝StartGame 链；FUN_6f28d4d0 广播/tag3 保险/case3 超时＝未决⑧④ 登记不承载)",
+                        "COUNTDOWN-ARM screen=11 multi={multi} site={:#x} tag2=1.0f now={now:.3} (E-0341 事实③④ case6 武装＝StartGame 链；广播域/tag3 保险〔EV2 事实⑨〕/case3 超时〔EV2 事实⑦〕＝定谳登记不承载)",
                         crate::glue::cases::FN_COUNTDOWN_ARM
                     );
                     // 多人：网络层开局通知即时（E-0341 事实① 倒计时对 0x0A/0x0B＝
@@ -407,7 +411,7 @@ impl MenuRuntime {
                             0.0,
                             now,
                         );
-                        println!("COUNTDOWN-TICK-SKIPPED reason=not-armed (退房清防后迟到到期＝拆防登记；工程清防面，原版拆除站未逐＝未决④⑥)");
+                        println!("COUNTDOWN-TICK-SKIPPED reason=not-armed (退房清防后迟到到期＝拆防登记；工程清防面，原版拆除站＝退房 FUN_6f2e4220 双拆 [+0x1c0]/[+0x1dc]〔EV2 事实⑨〕——产品单布防 tag2 故清防只拆 tag2)");
                         continue;
                     }
                     let (outcome, fmt) = {
@@ -444,12 +448,12 @@ impl MenuRuntime {
                         "COUNTDOWN-TICK secs={} sound={played:?} now={now:.3} (E-0341 事实③：FUN_6f090b00→Ordinal_578 %d→FUN_6f0b5a40 +0x1fc 追加→FUN_6f33bc20 播音→FUN_6f7c0480(1.0f,2) 自重臂)",
                         outcome.remaining_rounded
                     );
-                    // remaining==3 / ==2 附加面＝登记不承载（未决⑤/⑧）。
+                    // remaining==3 / ==2 附加面＝登记不承载（EV2 事实⑨ 定谳对齐）。
                     if outcome.at_three {
-                        println!("COUNTDOWN-EVENT-AT-3 (FUN_6f0b0170(4,this,0)+FUN_6f09dd80 清扫+vt+0x10c(0) on +0x218；对象身份＝未决⑤ 登记不承载)");
+                        println!("COUNTDOWN-EVENT-AT-3 (FUN_6f0b0170(4,this,0)+FUN_6f09dd80 清扫+vt+0x10c(0) on +0x218=CancelButton 清焦点位〔slot67 传播器；EV2 事实⑨〕＝登记不承载)");
                     }
                     if outcome.at_two {
-                        println!("COUNTDOWN-BROADCAST-AT-2 (FUN_6f28eae0(0)/FUN_6f28c6a0(0) on +0x1f8；广播域成员＝未决⑧ 登记不承载)");
+                        println!("COUNTDOWN-BROADCAST-AT-2 (FUN_6f28eae0(0)/FUN_6f28c6a0(0) on +0x1f8 屏内嵌面板；广播域全谱〔EV2 事实⑨ 位语义 e0321〕＝登记不承载)");
                     }
                     self.rt.arm_case_timer(
                         11,
@@ -463,9 +467,10 @@ impl MenuRuntime {
                 }
                 (11, 1 | 4) => {
                     let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
-                    // 倒计时清防（退房族；原版拆除站未逐＝未决④⑥——产品工程清防：
-                    // tag2 迟到到期被 armed 门挡＝杂散面；pending 下游一并撤销，
-                    // 承载态回 ctor 形）。
+                    // 倒计时清防（退房族；原版拆除站＝退房第一跳 FUN_6f2e4220 双拆
+                    // `[+0x1c0]/[+0x1dc]`＋nd-dtor 双析构兜底〔EV2 事实⑨〕——产品
+                    // 单布防 tag2 故工程清防只拆 tag2：tag2 迟到到期被 armed 门挡＝
+                    // 杂散面；pending 下游一并撤销，承载态回 ctor 形）。
                     if self.pending_chatroom_start.take().is_some()
                         || self
                             .lan_chatroom
@@ -481,7 +486,7 @@ impl MenuRuntime {
                             now,
                         );
                         println!(
-                            "COUNTDOWN-DISARM screen=11 reason=leave-chatroom case={case:#x} (退房族；原版拆除站未逐＝未决④⑥——产品工程清防)"
+                            "COUNTDOWN-DISARM screen=11 reason=leave-chatroom case={case:#x} (退房族；原版拆除站＝FUN_6f2e4220 双拆 [+0x1c0]/[+0x1dc]〔EV2 事实⑨〕——产品单布防 tag2 故工程清防只拆 tag2)"
                         );
                     }
                     if let Some(chat) = self.lan_chatroom.as_mut() {
@@ -509,9 +514,9 @@ impl MenuRuntime {
 
     /// 倒计时完成支交接下游（原 `(11,0)` 臂栅前登记段整体移挂——E-0341 事实④
     /// host 呈现路径＝倒计时面在屏 11 期间逐秒追加＋播音后再进装载；COUNTDOWN-W
-    /// R204 补承 EV22 R203 登记的「相位壳跳过屏 11 tick 面」）。原版 chatroom→
-    /// 装载触发站＝case3/`FUN_6f852150` 体未逐＝未决④——本挂载为产品工程承载
-    /// 声明，不冒充原版站。返回是否发生切屏。
+    /// R205 补承 EV22 R203 登记的「相位壳跳过屏 11 tick 面」）。原版 chatroom→
+    /// 装载触发站＝case3/`FUN_6f852150`（体级闭＝尾虚派发〔EV2 事实⑦〕）——
+    /// 本挂载为产品工程承载声明，不冒充原版站。返回是否发生切屏。
     pub(super) fn finish_chatroom_start(&mut self) -> bool {
         let Some(pending) = self.pending_chatroom_start.take() else {
             return false;
@@ -690,9 +695,10 @@ impl MenuRuntime {
                 }
                 super::super::lan_net::LanNetEvent::GameStarting => {
                     // 客机同链（E-0341 事实④：全员收 0x0A→case6 武装→屏 11 倒计时
-                    // tick 面——COUNTDOWN-W R204 前为即切屏 1＝跳 tick 面）。网络层
-                    // 0x0A/0x0B 对到达即武装（事实① 瞬时过场）；切屏 1 挂完成支。
-                    // tag3 保险/case3 超时＝未决④ 登记不承载。
+                    // tick 面——COUNTDOWN-W R205 前为即切屏 1＝跳 tick 面）。网络层
+                    // 0x0A/0x0B 对到达即武装（事实① 瞬时过场；EV2 事实⑦ state 链
+                    // 0/1→2→3→6＝[router+0xe4] 写方带全钉）；切屏 1 挂完成支。
+                    // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
                         if let Some(chat) = self.lan_chatroom.as_mut() {
                             chat.countdown.arm();
