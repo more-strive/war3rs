@@ -192,10 +192,10 @@ fn hud_first_frame_offscreen_render() {
     let (base_list, base_stats) = rt.first_frame();
     assert_eq!(base_stats.ctor_hidden, vec!["CinematicPanel"]);
     assert_eq!(
-        base_stats.quads, 0,
-        "首帧零 quad（CinematicPanel ctor 隐藏）"
+        base_stats.quads, 12,
+        "首帧 quad（CAM-CONSOLE 控制台基线 12；CinematicPanel ctor 隐藏）"
     );
-    assert!(base_list.textures.is_empty(), "首帧纹理表空（零发射）");
+    assert_eq!(base_list.textures.len(), 7, "首帧纹理表=控制台 7 键");
     rt.apply_cinematic_visibility(true);
     let (list, stats) = rt.first_frame();
     assert_eq!(
@@ -208,16 +208,16 @@ fn hud_first_frame_offscreen_render() {
         ]
     );
     assert_eq!(
-        stats.quads, 18,
-        "CinematicPanel 18 quads（E-0223 2026-12-01 CornerSize 勘误；显式显示态）"
+        stats.quads, 30,
+        "控制台 12+CinematicPanel 18 quads（E-0223 2026-12-01 CornerSize 勘误；显式显示态；CAM-CONSOLE 勘正）"
     );
     assert!(
         stats.missing_textures.is_empty(),
         "缺失：{:?}",
         stats.missing_textures
     );
-    assert_eq!(stats.skins_resolved.len(), 4);
-    assert_eq!(list.textures.len(), 4, "解析重映射后 4 真实路径");
+    assert_eq!(stats.skins_resolved.len(), 11, "控制台 7 键+面板 4 键");
+    assert_eq!(list.textures.len(), 11, "解析重映射后 11 真实路径");
     // 逐纹理链首中读取+解码上传。
     let mut textures = Vec::new();
     for path in &list.textures {
@@ -320,13 +320,13 @@ fn ending_unlocked_offscreen_render() {
         "Ending 动态发射成员在列"
     );
     assert_eq!(
-        stats.quads, 9,
-        "解锁钉值：基线 0+GameResultBackdrop 9（E-0223 2026-12-01 CornerSize 勘误；2026-12-12 CinematicPanel ctor 隐藏勘正）"
+        stats.quads, 21,
+        "解锁钉值：控制台基线 12+GameResultBackdrop 9（E-0223 2026-12-01 CornerSize 勘误；2026-12-12 ctor 隐藏＋CAM-CONSOLE 勘正）"
     );
     assert_eq!(
         list.textures.len(),
-        2,
-        "Ending 纹理表=GameResultBackdrop 两皮肤键"
+        9,
+        "Ending 纹理表=控制台 7 键+GameResultBackdrop 两皮肤键（CAM-CONSOLE 勘正）"
     );
     assert!(stats.missing_textures.is_empty());
 
@@ -386,7 +386,7 @@ fn ending_unlocked_offscreen_render() {
     // 差面，像素级为结构断言非钉值）。
     rt.apply_result_variant(3).expect("变体 3");
     let (v3_list, v3_stats) = rt.first_frame();
-    assert_eq!(v3_stats.quads, 9);
+    assert_eq!(v3_stats.quads, 21);
     let cov_v3 = coverage_of(&v3_list);
     assert!(
         cov_v3 < cov_fdf,

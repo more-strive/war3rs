@@ -464,6 +464,7 @@ fn e4_e7_all_8_non_online_screens_and_continuation_gate() {
     mgr.set_ready();
     let empty_def = war3::fdf::cframe::DefNode {
         fdf_kind: Some("FRAME".into()),
+        tree_id: None,
         name: None,
         children: Vec::new(),
     };

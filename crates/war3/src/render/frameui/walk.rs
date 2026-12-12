@@ -334,6 +334,15 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
     /// **名缺 `.` 补 `.blp`**（E-0223⑤ `FUN_6f0c11e0` 名字完成端锚——
     /// HTEXTURE 注册查建的前置面；含点路径原样，引擎完成面仅无点形态）。
     fn texture_index(&mut self, path: &str, flags: u8) -> u32 {
+        self.texture_index_mode(path, flags, 0)
+    }
+
+    /// 纹理去重入表（模式形；CAM-CONSOLE 2026-12-12：CSimpleTexture 面按
+    /// `AlphaMode` 名落 [`DrawList::texture_modes`]〔E-0085：DISABLE=0/
+    /// ALPHAKEY=1/BLEND=2/ADD=3〕——`texture_modes` 与 textures/flags 同下标
+    /// 对齐，既有调用=显式 0（缺省不透明，语义不变）；首见写入，后见不覆
+    /// 〔同贴图异模式共用=未证面，登记沿留〕）。
+    fn texture_index_mode(&mut self, path: &str, flags: u8, mode: u8) -> u32 {
         let completed;
         let path =
             if path.contains('.') || path.starts_with("builtin://") || path.starts_with("atlas://")
@@ -348,9 +357,40 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
             None => {
                 self.out.textures.push(path.to_owned());
                 self.out.texture_flags.push(flags);
+                self.out.texture_modes.push(mode);
                 (self.out.textures.len() - 1) as u32
             }
         }
+    }
+
+    /// CSimpleTexture 面发射（CAM-CONSOLE 2026-12-12；`fdf_kind=="Texture"`
+    /// 元素帧专用——E-0333 (e) 沿留清单「Texture 语句（CSimpleTexture 族）」
+    /// 解封＋CAM-EV3 ⑦ 语料定谳＝帧定义声明侧。几何=本帧矩形∩裁剪；UV=
+    /// `TexCoord` 四值窗（缺席=全矩形）；色=E-0223② 调制形（宿主 alpha×自
+    /// alpha，rgb 无字面=白）；AlphaMode 缺席=DISABLE 0）。
+    fn emit_texture_face(&mut self, node: &Node, frame: PxRect, inset: PxRect, alpha: f32) {
+        let Some(raw_path) = super::texture_face_file(node) else {
+            return;
+        };
+        let Some(path) = self.decorate_path(node, raw_path) else {
+            return;
+        };
+        let Some(dst) = intersect_px(inset, frame) else {
+            return;
+        };
+        let mode = super::texture_face_alpha_mode(node);
+        let index = self.texture_index_mode(&path, 0x11, mode);
+        let uv = super::texture_face_texcoord(node).unwrap_or([0.0, 0.0, 1.0, 1.0]);
+        let color = modulated_white_color(alpha, 1.0, None);
+        self.out.quads.push(DrawQuad {
+            dst,
+            uv,
+            uv_corners: None,
+            texture: index,
+            color,
+            frame_alpha: alpha,
+            z: None,
+        });
     }
 
     /// 背景片+边框九宫发射（槽11 段共用面）：`node`＝属性承载帧（owner
@@ -509,7 +549,14 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
             // +背景片——绑定面随宿主绘制段发射）。
             if let Some(frame) = bounds.map(|r| layout_to_px(&r, &self.host)) {
                 if let Some(node) = self.solver.node_of_frame(id) {
-                    self.emit_backdrop(node, frame, inset, alpha, flip);
+                    // CSimpleTexture 语句面（CAM-CONSOLE 2026-12-12：Texture
+                    // 元素帧专用——与本路互斥：resolver 已并 File 读，背板路
+                    // 对 Texture 帧跳过防双发）。
+                    if arena.body(id).fdf_kind.as_deref() == Some("Texture") {
+                        self.emit_texture_face(node, frame, inset, alpha);
+                    } else {
+                        self.emit_backdrop(node, frame, inset, alpha, flip);
+                    }
                 }
                 if let Some(face_node) = self.control_backdrop_face_node(id) {
                     self.emit_backdrop(face_node, frame, inset, alpha, flip);

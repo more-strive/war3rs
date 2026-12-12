@@ -150,17 +150,20 @@ fn product_bind_hidden_show_hide_cycle() {
     );
     assert!(!rt.cinematic_panel_visible(), "隐藏位在身（flags_c 位0）");
     assert_eq!(
-        base_stats.quads, 0,
-        "首帧零 quad（面板九宫不发射——WORLD-BLANK 定因）"
+        base_stats.quads, 12,
+        "首帧 quad（CAM-CONSOLE 控制台基线 12；面板九宫不发射——WORLD-BLANK 定因照旧）"
     );
-    assert!(base_list.textures.is_empty(), "零发射即零纹理");
+    assert_eq!(base_list.textures.len(), 7, "首帧纹理=控制台 7 键");
     // 显式显示输入面（产品路径零调用点——触发源未取证；结构验收）。
     rt.apply_cinematic_visibility(true);
     let (shown_list, shown_stats) = rt.first_frame();
     assert!(rt.cinematic_panel_visible());
-    assert_eq!(shown_stats.quads, 18, "2×9 九宫（E-0223 CornerSize 勘误）");
-    assert_eq!(shown_list.quads.len(), 18);
-    assert_eq!(shown_list.textures.len(), 4, "四裸名皮肤键解析重映射");
+    assert_eq!(
+        shown_stats.quads, 30,
+        "控制台基线 12+2×9 九宫（E-0223 CornerSize 勘误；CAM-CONSOLE 勘正）"
+    );
+    assert_eq!(shown_list.quads.len(), 30);
+    assert_eq!(shown_list.textures.len(), 11, "控制台 7 键+四裸名皮肤键");
     // 显式隐藏 ⇒ 逐位回基线。
     rt.apply_cinematic_visibility(false);
     let (back_list, back_stats) = rt.first_frame();

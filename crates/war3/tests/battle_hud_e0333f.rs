@@ -60,9 +60,10 @@ const EV5_STATIC_SUMMARY_SHA: &str =
 const UI_SCALE: f32 = 800.0;
 const Y_SCALE: f32 = 1.0;
 /// ctor 四帧基线 quad 钉值（2026-12-12 WORLD-BLANK 定因窗勘正：CinematicPanel
-/// ctor 期即 vt+0xd0 隐藏〔0x6f34b3f0，CGAMEUI_CTOR_HIDE〕，其余三帧零 Backdrop
-/// 纹理面 ⇒ 基线 0；显式显示态 18 归 game_hud_e0209::CINE_EXPECTED_QUADS）。
-const BASELINE_QUADS: usize = 0;
+/// ctor 期即 vt+0xd0 隐藏〔0x6f34b3f0，CGAMEUI_CTOR_HIDE〕；CAM-CONSOLE
+/// 基线勘正：控制台 Texture 面 9＋资源条图标 3＝12（Texture 语句面=帧定义
+/// 声明侧 emission 接线）；显式显示态 18 归 game_hud_e0209::CINE_EXPECTED_QUADS）。
+const BASELINE_QUADS: usize = 12;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()

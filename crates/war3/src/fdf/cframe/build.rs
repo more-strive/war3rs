@@ -14,6 +14,9 @@ pub struct DefNode {
     pub fdf_kind: Option<String>,
     pub name: Option<String>,
     pub children: Vec<DefNode>,
+    /// 定义树节点 id（保留节点回填；CAM-CONSOLE 2026-12-12：匿名元素帧的
+    /// 属性直通道——装载时落 [`FrameBody::def_node`]）。
+    pub tree_id: Option<super::super::tree::NodeId>,
 }
 
 /// [`FrameTree`] 节点 → 投影（Layer 折叠；Frame/Element 保留原名原类型）。
@@ -29,6 +32,7 @@ pub fn def_node_from_tree(tree: &FrameTree, id: super::super::tree::NodeId) -> D
         fdf_kind: keep.then_some(kind).flatten(),
         name,
         children: Vec::new(),
+        tree_id: keep.then_some(id),
     };
     for &child in &node.children {
         let sub = def_node_from_tree(tree, child);
@@ -60,6 +64,7 @@ impl FrameArena {
             root.name.as_deref(),
         );
         self.slot_mut(id).fdf_kind = Some(kind);
+        self.slot_mut(id).def_node = root.tree_id;
         if let Some(name) = &root.name {
             self.register_child_name(name, id);
         }
@@ -102,6 +107,7 @@ impl FrameArena {
             node.name.as_deref(),
         );
         self.slot_mut(id).fdf_kind = Some(kind);
+        self.slot_mut(id).def_node = node.tree_id;
         if let Some(name) = &node.name {
             self.register_child_name(name, id);
         }

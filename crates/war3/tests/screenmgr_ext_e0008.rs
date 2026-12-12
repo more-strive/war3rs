@@ -151,12 +151,14 @@ fn corpus() -> Option<(TreeCompiler, Dfa, ValueFaces, Definitions)> {
 /// 合成定义树（帧名+类型对；类型按 E-0108 派生表路由域）。
 fn defs(frames: &[(&str, &str)]) -> DefNode {
     DefNode {
-        fdf_kind: None, // 屏根由工厂建；子树挂屏根
+        fdf_kind: None,
+        tree_id: None, // 屏根由工厂建；子树挂屏根
         name: None,
         children: frames
             .iter()
             .map(|(n, k)| DefNode {
                 fdf_kind: Some((*k).to_string()),
+                tree_id: None,
                 name: Some((*n).to_string()),
                 children: vec![],
             })
@@ -1052,6 +1054,7 @@ fn screen_root_names_registered_all_supported() {
     // 逐屏构建（空子树——本测只断言根名登记面；子树对拍=既有各测）。
     let empty = DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![],
     };

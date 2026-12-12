@@ -90,6 +90,7 @@ fn key_entry(vk: u32, kind: KeyKind) -> war3::input_ring::RingEntry {
 fn text_btn(name: &str) -> DefNode {
     DefNode {
         fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+        tree_id: None,
         name: Some(name.to_string()),
         children: vec![],
     }
@@ -98,6 +99,7 @@ fn text_btn(name: &str) -> DefNode {
 fn mm_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![
             text_btn("SinglePlayerButton"),
@@ -363,6 +365,7 @@ fn escape_vk_routes_through_key_gate_to_slot21() {
         3,
         &DefNode {
             fdf_kind: None,
+            tree_id: None,
             name: None,
             children: vec![
                 text_btn("GameplayButton"),

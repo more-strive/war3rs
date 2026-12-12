@@ -5,11 +5,13 @@ use crate::fdf::cframe::DefNode;
 fn main_menu_defs() -> DefNode {
     let frame = |name: &str, kind: &str| DefNode {
         fdf_kind: Some(kind.to_string()),
+        tree_id: None,
         name: Some(name.to_string()),
         children: vec![],
     };
     DefNode {
-        fdf_kind: None, // 屏根由工厂建；此处子树挂屏根
+        fdf_kind: None,
+        tree_id: None, // 屏根由工厂建；此处子树挂屏根
         name: None,
         children: vec![
             frame("WarCraftIIILogo", "SPRITE"),
@@ -32,11 +34,13 @@ fn main_menu_defs() -> DefNode {
 fn options_defs() -> DefNode {
     let frame = |name: &str, kind: &str| DefNode {
         fdf_kind: Some(kind.to_string()),
+        tree_id: None,
         name: Some(name.to_string()),
         children: vec![],
     };
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![
             frame("GameplayButton", "GLUETEXTBUTTON"),
@@ -52,6 +56,7 @@ fn options_defs() -> DefNode {
 fn single_player_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: [
             "CancelButton",
@@ -67,6 +72,7 @@ fn single_player_defs() -> DefNode {
         .iter()
         .map(|n| DefNode {
             fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+            tree_id: None,
             name: Some((*n).to_string()),
             children: vec![],
         })

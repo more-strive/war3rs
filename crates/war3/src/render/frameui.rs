@@ -156,6 +156,65 @@ pub fn backdrop_background(node: &Node) -> Option<&str> {
         })
 }
 
+/// CSimpleTexture 面属性三读器（CAM-CONSOLE 2026-12-12；E-0333 (e) 沿留
+/// 清单「Texture 语句（CSimpleTexture 族）」解封＋CAM-EV3 ⑦ 语料定谳：
+/// ConsoleUI/ResourceBar/UpperButtonBar 三档 16 个 File 站＝帧定义声明侧，
+/// DecorateFileNames 裸名链消费）。
+///
+/// - `File`（语料形 `File "ConsoleTexture01"`）——Texture 元素节点才有效。
+pub fn texture_face_file(node: &Node) -> Option<&str> {
+    if !matches!(
+        node.kind,
+        crate::fdf::tree::NodeKind::Element(crate::fdf::ElementKind::Texture)
+    ) {
+        return None;
+    }
+    node.properties
+        .iter()
+        .find(|p| p.name == "File")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.as_str()),
+            _ => None,
+        })
+}
+
+/// `TexCoord u0,v0,u1,v1` UV 窗（语料形 `TexCoord 0, 1, 0, 0.125`；缺席=
+/// 全矩形）。四值序=u0,v0,u1,v1（DrawQuad::uv 同形）。
+pub fn texture_face_texcoord(node: &Node) -> Option<[f32; 4]> {
+    let p = node.properties.iter().find(|p| p.name == "TexCoord")?;
+    if p.values.len() != 4 {
+        return None;
+    }
+    let mut uv = [0.0f32; 4];
+    for (i, v) in p.values.iter().enumerate() {
+        uv[i] = crate::fdf::value::value_float(v)? as f32;
+    }
+    Some(uv)
+}
+
+/// `AlphaMode` 名 → 混合模式字节（E-0085 锚：`DISABLE`=0/`ALPHAKEY`=1/
+/// `BLEND`=2/`ADD`=3〔DAT_6f958078 第 4 名〕；缺席=DISABLE 0——CSimpleTexture
+/// 缺省不透明，E-0223⑤ 消费面语义）。控制台语料：ConsoleUI 九面=ALPHAKEY、
+/// UpperButtonBar Highlight=ADD、余=缺席。
+pub fn texture_face_alpha_mode(node: &Node) -> u8 {
+    node.properties
+        .iter()
+        .find(|p| p.name == "AlphaMode")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => match s.as_str() {
+                "DISABLE" => Some(0),
+                "ALPHAKEY" => Some(1),
+                "BLEND" => Some(2),
+                "ADD" => Some(3),
+                _ => None,
+            },
+            _ => None,
+        })
+        .unwrap_or(0)
+}
+
 /// `ControlBackdrop` 绑定名读取（CONTROL 族五连之一，E-0069 事实③
 /// 0x145-0x14a；语料形 `ControlBackdrop "ButtonBackdropTemplate"`——
 /// 按钮常态背景面帧名引用）。值取首个字符串字面。

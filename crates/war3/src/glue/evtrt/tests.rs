@@ -10,11 +10,13 @@ fn boot_menu_chain() -> EventRuntime {
 fn mm_defs() -> DefNode {
     let frame = |name: &str, kind: &str| DefNode {
         fdf_kind: Some(kind.to_string()),
+        tree_id: None,
         name: Some(name.to_string()),
         children: vec![],
     };
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: [
             ("SinglePlayerButton", "GLUETEXTBUTTON"),
@@ -30,11 +32,13 @@ fn mm_defs() -> DefNode {
 fn options_defs() -> DefNode {
     let frame = |name: &str, kind: &str| DefNode {
         fdf_kind: Some(kind.to_string()),
+        tree_id: None,
         name: Some(name.to_string()),
         children: vec![],
     };
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: [
             ("GameplayButton", "GLUETEXTBUTTON"),
@@ -100,10 +104,12 @@ fn click_to_screen_switch_full_chain() {
     rt.register_screen(2, FrameId(mm)).unwrap();
     let sp_defs = DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: (0..1)
             .map(|_| DefNode {
                 fdf_kind: Some("GLUETEXTBUTTON".into()),
+                tree_id: None,
                 name: Some("SkirmishButton".into()),
                 children: vec![],
             })
@@ -414,11 +420,13 @@ fn extended_cases_note_carries_table_semantics() {
 fn sp_defs() -> DefNode {
     let frame = |name: &str| DefNode {
         fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+        tree_id: None,
         name: Some(name.to_string()),
         children: vec![],
     };
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![frame("ViewReplayButton"), frame("CancelButton")],
     }
@@ -427,9 +435,11 @@ fn sp_defs() -> DefNode {
 fn vr_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![DefNode {
             fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+            tree_id: None,
             name: Some("CancelButton".to_string()),
             children: vec![],
         }],
@@ -439,9 +449,11 @@ fn vr_defs() -> DefNode {
 fn lm_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![DefNode {
             fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+            tree_id: None,
             name: Some("CancelButton".to_string()),
             children: vec![],
         }],

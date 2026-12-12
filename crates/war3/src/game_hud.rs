@@ -582,9 +582,14 @@ fn wire_shown(wire: ButtonWire, vis: gameover::Visibility) -> bool {
     }
 }
 
-/// 纹理解析器（walk_screen 统一实参：定义节点 → BackdropBackground 裸名）。
+/// 纹理解析器（walk_screen 统一实参：定义节点 → BackdropBackground 裸名／
+/// CSimpleTexture 面裸名〔CAM-CONSOLE 2026-12-12：File 三读器接入——
+/// ConsoleUI/ResourceBar/UpperButtonBar Texture 语句面，CAM-EV3 ⑦ 语料定谳；
+/// 裸名→war3skins 解析仍走既有重映射层〕）。
 fn bg_resolver(node: &crate::fdf::tree::Node) -> Option<String> {
-    crate::render::backdrop_background(node).map(str::to_owned)
+    crate::render::backdrop_background(node)
+        .or_else(|| crate::render::frameui::texture_face_file(node))
+        .map(str::to_owned)
 }
 
 /// 子 DrawList px 坐标系回平移（walk px 基=传入 host 参数——对话框矩形发射

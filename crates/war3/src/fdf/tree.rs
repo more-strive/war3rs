@@ -221,6 +221,20 @@ pub struct LayoutInputs {
     pub set_all_points: bool,
     /// 原始声明序；同锚冲突的最终求值不在本层裁决。
     pub points: Vec<SetPointNode>,
+    /// `Anchor A,x,y` 单点语句（CAM-CONSOLE 2026-12-12；E-0009 文法
+    /// Frame/Layer/Texture 域）＝同槽父锚：from=to=A、relative=父帧
+    /// （`FUN_6f0bd8a0` 六参原语形对合〔CAM-EV3 窗零桥体转录〕；FDF loader
+    /// 侧调用站未逐句＝登记推断面）。声明序；同槽后写者胜与 points 同序。
+    pub anchor_points: Vec<AnchorPointNode>,
+}
+
+/// Anchor 单点语句解析值（`Anchor 锚, x, y` 三值文法）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnchorPointNode {
+    /// 锚槽（锚点表 0..8；token 不在表 → 声明丢弃，SetPoint 同口径）。
+    pub slot: usize,
+    pub x: f64,
+    pub y: f64,
 }
 
 /// 定义节点身份（每棵树内稳定，工程存储策略，不是原版内存地址）。
@@ -446,6 +460,26 @@ impl Builder<'_> {
                     }
                     "SetPoint" => {
                         parse_setpoint(self.dfa, self.faces, values).map(|p| layout.points.push(p))
+                    }
+                    "Anchor" => {
+                        // Anchor 单点语句（CAM-CONSOLE 2026-12-12；E-0009 文法
+                        // `Anchor ID NUM NUM`）＝同槽父锚声明：from=to=槽、
+                        // relative=父帧（bd8a0 原语形对合）。三值文法、锚 token
+                        // 经 faces 槽表（SetPoint anchor_of 同法）；形不符/
+                        // 锚不在表＝原样留 properties 不建布局点（宽松承载，
+                        // 非 SetPoint 的硬错口径——语料面 16 站全 3 值形）。
+                        if values.len() == 3 {
+                            let slot = match classify(self.dfa, &values[0]) {
+                                Some(ValKind::Token(tok)) => self.faces.anchor_slot(tok),
+                                _ => None,
+                            };
+                            if let (Some(slot), Some(x), Some(y)) =
+                                (slot, value_float(&values[1]), value_float(&values[2]))
+                            {
+                                layout.anchor_points.push(AnchorPointNode { slot, x, y });
+                            }
+                        }
+                        Ok(())
                     }
                     "SetAllPoints" if values.is_empty() => {
                         layout.set_all_points = true;

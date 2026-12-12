@@ -224,6 +224,7 @@ mod tests {
     fn node(kind: &str, name: &str) -> DefNode {
         DefNode {
             fdf_kind: Some(kind.into()),
+            tree_id: None,
             name: Some(name.into()),
             children: Vec::new(),
         }
@@ -243,6 +244,7 @@ mod tests {
         ];
         let defs = DefNode {
             fdf_kind: Some("DIALOG".into()),
+            tree_id: None,
             name: Some("DialogWar3".into()),
             children: names.iter().map(|&(k, n)| node(k, n)).collect(),
         };
@@ -310,6 +312,7 @@ mod tests {
     fn synth_assemble_missing_child() {
         let defs = DefNode {
             fdf_kind: Some("DIALOG".into()),
+            tree_id: None,
             name: Some("DialogWar3".into()),
             children: vec![node("TEXT", "DialogText")],
         };

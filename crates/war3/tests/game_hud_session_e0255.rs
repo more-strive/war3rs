@@ -56,13 +56,17 @@ const DOTA: &str = concat!(
 
 /// ctor 四帧基线 quad 钉值（2026-12-12 WORLD-BLANK 定因窗勘正：四帧中
 /// CinematicPanel ctor 期即 vt+0xd0 隐藏〔0x6f34b3f0，E-0193 事实B+CGAMEUI_CTOR_HIDE〕
-/// 其余三帧零 Backdrop 纹理面 ⇒ 基线 0；显式显示态=CINE_SHOWN_QUADS 18）。
-const BASELINE_QUADS: usize = 0;
+/// 其余三帧零 Backdrop 纹理面 ⇒ 基线 12（CAM-CONSOLE 勘正）；
+/// 显式显示态=CINE_SHOWN_QUADS 30）。
+/// ctor 隐藏基线（CAM-CONSOLE 2026-12-12 勘正：控制台 Texture 面 9＋资源条
+/// 图标 3＝12；CinematicPanel ctor 隐藏照旧）。
+const BASELINE_QUADS: usize = 12;
 /// 显式显示输入下的 CinematicPanel 发射钉值（E-0223 2026-12-01 CornerSize 勘误：2×9；
 /// 触发源〔过场模式族〕未取证=产品零调用点，套件以显式显示驱动结构验收）。
-const CINE_SHOWN_QUADS: usize = 18;
+const CINE_SHOWN_QUADS: usize = 30;
 /// Ending 态 quad 钉值（基线 0+GameResultBackdrop 9=1 背景+8 边框片）。
-const ENDING_QUADS: usize = 9;
+/// Ending 增量钉值（CAM-CONSOLE 勘正：基线 12+背板 9）。
+const ENDING_QUADS: usize = 21;
 
 fn real_session() -> war3::game_session::GameSession {
     let path = Path::new(DOTA);

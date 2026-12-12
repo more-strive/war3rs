@@ -46,6 +46,7 @@ fn live_game_dll() -> Vec<u8> {
 fn empty_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![],
     }

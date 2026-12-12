@@ -242,18 +242,22 @@ fn find_child_pure_query() {
 fn build_from_defs_two_layer_attach() {
     let defs = DefNode {
         fdf_kind: Some("FRAME".into()),
+        tree_id: None,
         name: Some("MainMenuFrame".into()),
         children: vec![
             DefNode {
                 fdf_kind: Some("SPRITE".into()),
+                tree_id: None,
                 name: Some("WarCraftIIILogo".into()),
                 children: vec![],
             },
             DefNode {
-                fdf_kind: None, // Layer 折叠
+                fdf_kind: None,
+                tree_id: None, // Layer 折叠
                 name: Some("ControlLayer".into()),
                 children: vec![DefNode {
                     fdf_kind: Some("GLUETEXTBUTTON".into()),
+                    tree_id: None,
                     name: Some("OptionsButton".into()),
                     children: vec![],
                 }],

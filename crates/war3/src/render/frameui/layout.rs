@@ -52,10 +52,16 @@ impl<'a> LayoutSolver<'a> {
     }
 
     pub(super) fn node_of_frame(&self, frame: FrameId) -> Option<&'a Node> {
-        let name = self.arena.body(frame).fdf_name.as_deref()?;
-        self.node_of
-            .get(name)
-            .map(|&id| self.tree.node(id).expect("节点在树"))
+        if let Some(name) = self.arena.body(frame).fdf_name.as_deref() {
+            if let Some(&id) = self.node_of.get(name) {
+                return self.tree.node(id);
+            }
+        }
+        // 匿名元素帧回退（CAM-CONSOLE 2026-12-12：Texture 语句面等无名帧——
+        // `FrameBody::def_node` 定义节点直通道；名字查不可达时按装载链回填
+        // 的树 id 解析）。
+        let dn = self.arena.body(frame).def_node?;
+        self.tree.node(dn)
     }
 
     /// FDF 名直查定义树节点（同名取最后声明——[`Self::node_of_frame`] 的
@@ -121,6 +127,26 @@ impl<'a> LayoutSolver<'a> {
                     offset: [p.x as f32, p.y as f32],
                     relative,
                 });
+            }
+        }
+        // Anchor 单点语句（CAM-CONSOLE 2026-12-12；`Anchor A,x,y`＝E-0009 文法
+        // Frame/Layer/Texture 域，树构建期已解析入 `inputs.anchor_points`）＝
+        // 同槽父锚：from=to=A、relative=父帧（`FUN_6f0bd8a0` 六参原语形对合
+        // 〔CAM-EV3 窗零桥体转录：[this+8+slot×4] 槽表、显式 relative 帧+to
+        // 锚+offset+脏旗〕；FDF loader 侧调用站未逐句＝登记推断面）。声明序
+        // 施加（SetPoint 先录、Anchor 后录）；父矩形不可达=丢弃（哨兵同族）。
+        if !inputs.anchor_points.is_empty() {
+            if let Some(parent_rect) = self.arena.parent(frame).and_then(|p| self.rect_of_frame(p))
+            {
+                for ap in &inputs.anchor_points {
+                    if ap.slot < ANCHOR_SLOT_COUNT {
+                        slots[ap.slot] = Some(AnchorBinding {
+                            anchor: ap.slot as u32,
+                            offset: [ap.x as f32, ap.y as f32],
+                            relative: Some(parent_rect),
+                        });
+                    }
+                }
             }
         }
         // C3/C4（E-0315 事实③④）：父控件隐式锚点注入

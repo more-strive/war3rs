@@ -180,6 +180,10 @@ pub struct FrameBody {
     /// FDF 类型串（Frame 类型/元素类名；工厂按类型路由——`GLUE*` 经派生表
     /// 兜底归控件族，E-0030/E-0053 事实⑥；`None` = 纯代码建帧）。
     pub fdf_kind: Option<String>,
+    /// 定义树节点 id（`def_node_from_tree`/`build_child` 装载链回填；
+    /// CAM-CONSOLE 2026-12-12：匿名元素帧〔Texture 语句面等无名帧〕的
+    /// 布局/属性解析路径——`fdf_name` 名查不可达时的定义节点直通道）。
+    pub def_node: Option<super::tree::NodeId>,
 }
 
 impl FrameBody {
@@ -360,6 +364,7 @@ impl FrameArena {
                 sibling_heads: true, // 0x52/0x55 自指双链头构造形态
                 fdf_name: fdf_name.map(str::to_owned),
                 fdf_kind: None,
+                def_node: None,
             }),
         });
         // CFrame ctor（0x6f0a0b80）：双 vftable + 0x47-0x59 清零（模型字段

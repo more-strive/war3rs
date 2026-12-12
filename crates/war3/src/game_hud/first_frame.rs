@@ -119,15 +119,28 @@ impl HudRuntime {
                     }
                     if let crate::assetreg::ResolveOutcome::Hit(value) = outcome {
                         for variant in crate::assetflow::AssetFlow::split_variants(&value) {
+                            // 值侧名字完成（CAM-CONSOLE 2026-12-12；E-0223⑤
+                            // `FUN_6f0c11e0` 名缺 '.' 补 '.blp' 端锚——皮肤值
+                            // 也是注册名：war3skins Console 族值无扩展名〔语料
+                            // `UI\Console\Human\HumanUITile01` 形〕，EscMenu 族
+                            // 值自带 .blp——完成名检索前置）。
                             let mut vhit = false;
-                            for (_source, arc) in self.archives.iter_mut() {
-                                if arc.read_file(&self.crypt, variant.as_bytes()).is_ok() {
-                                    vhit = true;
+                            for cand in [variant, &format!("{variant}.blp")] {
+                                if variant.contains('.') && cand != variant {
+                                    continue;
+                                }
+                                for (_source, arc) in self.archives.iter_mut() {
+                                    if arc.read_file(&self.crypt, cand.as_bytes()).is_ok() {
+                                        vhit = true;
+                                        break;
+                                    }
+                                }
+                                if vhit {
+                                    skins_resolved.push((path.clone(), cand.to_string()));
                                     break;
                                 }
                             }
                             if vhit {
-                                skins_resolved.push((path.clone(), variant.to_string()));
                                 hit = true;
                                 break;
                             }

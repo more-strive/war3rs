@@ -85,6 +85,7 @@ impl Live {
 fn text_btn(name: &str) -> DefNode {
     DefNode {
         fdf_kind: Some("GLUETEXTBUTTON".to_string()),
+        tree_id: None,
         name: Some(name.to_string()),
         children: vec![],
     }
@@ -93,6 +94,7 @@ fn text_btn(name: &str) -> DefNode {
 fn mm_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![
             text_btn("SinglePlayerButton"),
@@ -105,6 +107,7 @@ fn mm_defs() -> DefNode {
 fn opts_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![
             text_btn("GameplayButton"),
@@ -768,6 +771,7 @@ fn esc_main_menu_routes() {
 fn sp_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![
             text_btn("CampaignButton"),

@@ -240,12 +240,14 @@ fn loading_arena_with(skip: &[&str]) -> FrameArena {
     let mut arena = FrameArena::new();
     let defs = DefNode {
         fdf_kind: Some("FRAME".into()),
+        tree_id: None,
         name: Some("Loading".into()),
         children: names_kinds
             .iter()
             .filter(|(n, _)| !skip.contains(n))
             .map(|(n, k)| DefNode {
                 fdf_kind: Some((*k).into()),
+                tree_id: None,
                 name: Some((*n).to_string()),
                 children: vec![],
             })

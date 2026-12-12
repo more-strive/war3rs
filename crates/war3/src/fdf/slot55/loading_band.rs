@@ -652,6 +652,7 @@ pub fn binding_station_def() -> DefNode {
         fdf_kind: Some(kind.to_string()),
         name: field_name(offset).map(str::to_string),
         children: Vec::new(),
+        tree_id: None,
     };
     DefNode {
         fdf_kind: Some("FRAME".to_string()),
@@ -666,8 +667,10 @@ pub fn binding_station_def() -> DefNode {
                     leaf(FIELD_NAME, "TEXT"),
                     leaf(FIELD_RACE, "TEXT"),
                 ],
+                tree_id: None,
             },
         ],
+        tree_id: None,
     }
 }
 

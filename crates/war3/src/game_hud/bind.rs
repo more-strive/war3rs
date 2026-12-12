@@ -132,6 +132,7 @@ impl HudRuntime {
                 fdf_kind: None,
                 name: None,
                 children: vec![def_root],
+                tree_id: None,
             };
             let ids = arena.attach_defs(hud_root, &wrapper);
             let frame = *ids.last().expect("attach_defs 至少建一帧");

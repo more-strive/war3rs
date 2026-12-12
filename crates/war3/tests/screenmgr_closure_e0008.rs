@@ -27,6 +27,7 @@ use war3::glue::vtables;
 fn empty_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
+        tree_id: None,
         name: None,
         children: vec![],
     }

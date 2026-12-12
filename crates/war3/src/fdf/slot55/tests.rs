@@ -22,11 +22,13 @@ fn arena_with_buttons() -> (FrameArena, Vec<FrameId>) {
     ];
     let root = a.build_from_defs(&super::super::cframe::DefNode {
         fdf_kind: Some("FRAME".into()),
+        tree_id: None,
         name: Some("MainMenuFrame".into()),
         children: names
             .iter()
             .map(|n| super::super::cframe::DefNode {
                 fdf_kind: Some("GLUETEXTBUTTON".into()),
+                tree_id: None,
                 name: Some((*n).to_string()),
                 children: vec![],
             })
