@@ -1,9 +1,10 @@
 //! 贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 装载＋SPL/FPT 臂音频切片
 //! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293① × 增补㉑ × 增补㉒ × E-0221 增补
-//! AUDIO-EV11；AUDIO-W4 消费窗、AUDIO-W5 扩容重分布升级窗（均 2026-12-10）、
+//! AUDIO-EV11 × 增补㉓；AUDIO-W4 消费窗、AUDIO-W5 扩容重分布升级窗（均 2026-12-10）、
 //! AUDIO-W11 同名重复向量族消费窗、AUDIO-W12 折叠定谳/Name 唯一性消费窗（均
 //! 2026-12-12，注记级零行为）、AUDIO-W13 折叠对齐落码窗（2026-12-12＝引擎真值哈希
-//! Storm!590 normalize 前置＋名门 fold 两面 gate 落码，消费注记十四）。
+//! Storm!590 normalize 前置＋名门 fold 两面 gate 落码，消费注记十四）、AUDIO-W14
+//! count 面注记对齐窗（2026-12-12，注记级零行为，消费注记十五）。
 //!
 //! ① 定位：SPL/FPT 事件臂（`FUN_6f7646d0`）以贴花名查询注册表取 `CSplatKeys` 节点，
 //!    经 ext2（Sound 侧）判读送解析器 `FUN_6f33b210` 查 AnimLookups 标签——水面足迹
@@ -34,7 +35,9 @@
 //!    `fnv(名)`」系桩环境管路面事实〔哈希函数为模型参数〕，非引擎真值；AUDIO-W13
 //!    起产品行为零引用，仅替身钉值/差面对照锚）。查询/插入哈希先行站＝`Ordinal_590`
 //!    （0x6f76a428/0x6f76979c）；名门＝`Ordinal_509`→MSVCR120!_strnicmp 大小写折叠
-//!    （不折叠斜杠，E-0058；AUDIO-W13 落码 [`strnicmp_fold_eq`]）；
+//!    （不折叠斜杠，E-0058；AUDIO-W13 落码 [`strnicmp_fold_eq`]；名门第三参 count＝
+//!    `0x7fffffff` 常量仅装载〔增补㉓①②：实参装配段 0x6f76a445..a44e＝段内零长度
+//!    计算指令，上限恒不可达＝比较边界由 NUL 截停决定〕）；
 //!    查询＝惰建早退→`哈希 & 掩码`→桶链扫描**双门**＝节点 `+8` 哈希相等
 //!    （[`QUERY_HASH_GATE_SITE`]@0x6f76a442）∧名串 `Ordinal_509` 相等
 //!    （[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；增补㉑①/V10 定谳——勘正旧读
@@ -77,13 +80,16 @@
 //!      启动~~＝**AUDIO-W13 已落码（消费注记十四）**：哈希门 normalize 前置
 //!      （[`storm590_hash`]，E-0221 增补① 位精确转录）＋名门 fold（
 //!      [`strnicmp_fold_eq`]）两面同改（W5）达成＝**引擎读法承载**（W1/W2 大小写
-//!      直对命中；真值向量族＝验收向量）。沿留（不补猜）：名门第三参 count 取值
-//!      未转录（查询体 0x6f76a445..a44e 站段 EV9 QUERY_PINS 未钉）——本实现全串
-//!      折叠等值承载〔`strnicmp(s1,s2,count)` 于 count≥双长域内与全串折叠等值零
-//!      分歧；在档全部向量与真实语料（≤8 字符纯大写数字）不触及差异面〕；非 ASCII
-//!      字节形未证不猜（语料名全 ASCII）；截停类跨长度查询交叉面（insert 1024 查
-//!      询 1023）依赖 count 语义未证；写方缺省支（SUCK/NULL 节点）同名交互未取证；
-//!      引擎执行级归 TR-HARNESS。
+//!      直对命中；真值向量族＝验收向量）。~~名门第三参 count 取值未转录~~＝
+//!      **增补㉓①② 已闭（AUDIO-W14 注记对齐）**：count＝`0x7fffffff`（INT32_MAX）
+//!      恒常量**仅装载**（实参装配段 0x6f76a445..a44e＝段内零长度计算指令＝不派生
+//!      自串长、不停退）＞normalize 封顶域 0x400＝上限恒不可达＝比较边界由 NUL
+//!      截停决定——**等值域＝双串折叠全等（含长度相等）＝字节级定谳**；本实现
+//!      [`strnicmp_fold_eq`]（长度相等∧逐字节 ASCII 折叠等）恰为该等值域承载＝
+//!      零行为对齐；截停类跨长度查询交叉面（insert 1024 查询 1023）＝增补㉓② X4
+//!      已闭（位置 1023 NUL 截停拒＝双门链终裁一致）。沿留（不补猜）：非 ASCII
+//!      折叠域未证不猜（语料名全 ASCII）；写方缺省支（SUCK/NULL 节点）同名交互
+//!      未取证；引擎执行级归 TR-HARNESS。
 //!    - **四 dword 域语义未定谳**（E-0293 未决3：interval 对/ARGB 对字段名）——
 //!      [`SplatKeysRegistry::write_loaded`] 以显式入参承载，装载侧真实取值归
 //!      内容文件解析（未领）。
@@ -193,10 +199,12 @@ pub const GET_OR_CREATE_CALL_ORDINAL590_SITE: u32 = 0x6f76_979c;
 pub const GET_OR_CREATE_CALL_GET_OR_ADD_SITE: u32 = 0x6f76_97ac;
 /// 查询哈希门站（`cmp [节点+8],哈希`@`0x6f76a442`；增补㉑①/V10 双门第一验证）。
 pub const QUERY_HASH_GATE_SITE: u32 = 0x6f76_a442;
-/// 查询名门站（`Ordinal_509(节点+0x1c,名)` 调用@`0x6f76a44f/452`；双门第二验证——
-/// 同名异串哈希碰撞拒；**增补㉒① 折叠定谳**＝`Ordinal_509`→MSVCR120!_strnicmp
-/// 大小写不敏感折叠〔E-0058〕；产品按精确字节等值＝注册读法，折叠行为对齐待哈希门
-/// normalize 前置两面同改＝W5/增补㉒③）。
+/// 查询名门站（`Ordinal_509(节点+0x1c,名,0x7fffffff)` 调用@`0x6f76a44f/452`；双门
+/// 第二验证——同名异串哈希碰撞拒；**增补㉒① 折叠定谳**＝`Ordinal_509`→MSVCR120!
+/// _strnicmp 大小写不敏感折叠〔E-0058〕；**AUDIO-W13 已两面落码＝引擎读法承载**
+/// （消费注记十四）；名门第三参 count＝`0x7fffffff` 常量仅装载（实参装配段
+/// 0x6f76a445..a44e＝增补㉓①②，上限恒不可达＝NUL 截停定界＝全串折叠等值字节级
+/// 定谳））。
 pub const QUERY_NAME_GATE_SITE: u32 = 0x6f76_a44f;
 
 // ===== Storm!590 引擎真值哈希链站址（E-0221 增补 AUDIO-EV11①③；AUDIO-W13 落码） =====
@@ -384,10 +392,13 @@ pub fn storm590_hash(name: &str) -> u32 {
 }
 
 /// 名门折叠等值（`Ordinal_509`→MSVCR120!_strnicmp；AUDIO-W13 落码）：**ASCII 大小
-/// 写不敏感、斜杠敏感**（'/'≠'\'＝W3 名门拒面）。全串折叠等值承载——名门第三参
-/// count 取值未转录（查询体 0x6f76a445..a44e 站段未钉，EV9 QUERY_PINS 跳站）＝未决
-/// 〔`strnicmp(s1,s2,count)` 于 count≥双长域内与全串折叠等值零分歧；在档全部向量
-/// 与真实语料（≤8 字符）不触及差异面〕；非 ASCII 折叠域未证不猜（语料全 ASCII）。
+/// 写不敏感、斜杠敏感**（'/'≠'\'＝W3 名门拒面）。全串折叠等值承载＝**增补㉓② 字节级
+/// 定谳（AUDIO-W14 注记对齐）**：名门第三参 count＝`0x7fffffff` 常量仅装载（实参装
+/// 配段 0x6f76a445..a44e＝`push 0x7fffffff`，段内零长度计算指令＝不派生自串长、不停
+/// 退）＞normalize 封顶域 0x400＝上限恒不可达＝比较边界由 NUL 截停决定——等值域＝
+/// 双串折叠全等（含长度相等）；本实现（长度相等∧逐字节折叠等）即该等值域承载；截停
+/// 类跨长度查询（insert 1024 查询 1023）＝X4 NUL 截停拒面已闭＝双门链终裁一致。非
+/// ASCII 折叠域未证不猜（语料全 ASCII）。
 fn strnicmp_fold_eq(node_name: &str, query_name: &str) -> bool {
     let a = node_name.as_bytes();
     let b = query_name.as_bytes();
