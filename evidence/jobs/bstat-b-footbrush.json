@@ -1,0 +1,41 @@
+{
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f970be8",
+    "length": 48
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f211780"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f211780"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f661d60"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f661d60"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f200b00"
+   }
+  }
+ ]
+}

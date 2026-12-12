@@ -1,0 +1,49 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f211780"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f03be10"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0f5100"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "69 ?? 00 03 00 00",
+    "start": "0x6f0f0000",
+    "end": "0x6f120000",
+    "limit": 250
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "69 ?? 00 03 00 00",
+    "start": "0x6f200000",
+    "end": "0x6f220000",
+    "limit": 250
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "B8 00 03 00 00",
+    "start": "0x6f0f0000",
+    "end": "0x6f120000",
+    "limit": 250
+   }
+  }
+ ]
+}

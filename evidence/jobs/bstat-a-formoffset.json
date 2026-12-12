@@ -1,0 +1,58 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f11a030"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f11a030"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f11a030"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f11a030"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f11a0e0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f11a0e0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f11a0e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f11a0e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f117f00"
+   }
+  }
+ ]
+}

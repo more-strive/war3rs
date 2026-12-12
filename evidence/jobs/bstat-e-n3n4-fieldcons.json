@@ -1,0 +1,100 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f668680"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f668680"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f668680"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f10cc20"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f10cc20"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f10cce0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f10cce0"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "8B ?? F8 03 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "89 ?? F8 03 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "F3 0F 10 ?? F8 03 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "F3 0F 11 ?? F8 03 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "8B ?? 98 00 00 00",
+    "start": "0x6f650000",
+    "end": "0x6f690000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "84 24 98 00 00 00",
+    "start": "0x6f650000",
+    "end": "0x6f690000",
+    "limit": 200
+   }
+  }
+ ]
+}

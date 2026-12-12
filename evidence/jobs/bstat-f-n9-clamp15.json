@@ -1,0 +1,28 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f773630"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773630"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f7732d0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7732d0"
+   }
+  }
+ ]
+}

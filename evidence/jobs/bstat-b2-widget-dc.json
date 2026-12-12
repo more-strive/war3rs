@@ -1,0 +1,36 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f633ec0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f633ec0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f633ec0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb81d4",
+    "length": 4
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb81d8",
+    "length": 4
+   }
+  }
+ ]
+}

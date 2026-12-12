@@ -1,0 +1,63 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f406410"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f406410"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f406900"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f406900"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f1c2480",
+    "length": 80
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f653890",
+    "length": 96
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f66eb90",
+    "length": 96
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f7afa10",
+    "length": 80
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f525430",
+    "length": 48
+   }
+  }
+ ]
+}

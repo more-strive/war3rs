@@ -1,0 +1,68 @@
+{
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f41bd40"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f4002d0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f3dcb10"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9a9910",
+    "length": 8
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9aa094",
+    "length": 8
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9aa41c",
+    "length": 8
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9a95e4",
+    "length": 8
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "FF ?? 2C 03 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 100
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "FF 94 24 2C 03 00 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 100
+   }
+  }
+ ]
+}

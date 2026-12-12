@@ -1,0 +1,34 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f3048c0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f3048c0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f3048c0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f3048c0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f3048c0"
+   }
+  }
+ ]
+}

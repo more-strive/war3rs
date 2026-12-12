@@ -1,0 +1,17 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f3098d0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f30a900",
+    "length": 192
+   }
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "calls": [
+  {
+   "tool": "read_function_instructions",
+   "args": {
+    "procedure": "FUN_6f115480"
+   }
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0f4fb0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f0f4cb0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f0f4cb0"
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "C6 4? 03 01",
+    "start": "0x6f0f0000",
+    "end": "0x6f120000",
+    "limit": 60
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "C6 8? 03 01",
+    "start": "0x6f0f0000",
+    "end": "0x6f120000",
+    "limit": 60
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "C6 83 03",
+    "start": "0x6f0f0000",
+    "end": "0x6f120000",
+    "limit": 30
+   }
+  }
+ ]
+}

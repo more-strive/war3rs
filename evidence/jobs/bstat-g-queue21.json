@@ -1,0 +1,92 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f41bd40"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f41bd40"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f41bd40"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f3ff8a0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f3ff8a0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f39c950"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9a9c30",
+    "length": 32
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "B8 01 00 21 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "3D 01 00 21 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "81 F8 01 00 21 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "05 01 00 21 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "2D 01 00 21 00",
+    "start": "0x6f001000",
+    "end": "0x6f890000",
+    "limit": 200
+   }
+  }
+ ]
+}
