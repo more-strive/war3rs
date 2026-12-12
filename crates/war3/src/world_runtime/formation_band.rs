@@ -85,7 +85,11 @@ pub const FN_SELECTION_ANCHOR: u32 = 0x6f89_b4c0;
 pub const FN_SELECTION_FOCUS: u32 = 0x6f8a_7200;
 /// 席位查询。
 pub const FN_SEAT_QUERY: u32 = 0x6f5e_a240;
-/// 编队旗查询（formation 字段 +0x98 消费候选=沿留 N4）。
+/// 编队旗查询（E-0261 N4 翻正·WSIM-W11 对齐：FUN_6f668680＝序码→布点旗
+/// 跳表映射体——ECX 0..0x3f→字节表 0x6f6686c0〔64B 值域 0..4；表值
+/// 1/2/3→旗 6/4/2，0/4→旗 0〕→跳表 0x6f6686ac 四项；零 record+0x98 读形，
+/// 旧「formation 字段 +0x98 消费候选」注记就此勘正）。值=宿主域供给维持；
+/// +0x98 带内 dword 读候选两站 {FUN_6f65acc0, FUN_6f686030} 留锚＝沿留。
 pub const FN_FORMATION_FLAG: u32 = 0x6f66_8680;
 /// 位置读槽 vt+0xb8（槽 46；E-0250 事实B 同源）+展开体。
 pub const VT_POSITION_READ_SLOT: u32 = 0xb8;

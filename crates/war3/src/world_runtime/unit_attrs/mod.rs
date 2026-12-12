@@ -22,6 +22,31 @@
 //!   正证据域 {ctor 2＋存档流 2＋morph 1}。证据＝`docs/evidence/e0340.md` 增补二
 //!   ＋`evidence/summaries/e0340ev2-attack-domain-close-static.txt`（sha256
 //!   64cbb5bf…34f97）。
+//!
+//! E-0340EV3 增补三消费（WSIM-W11，2026-12-12；纯注记/登记面零行为改动）：
+//! ① 分隔串两串分立勘误（12 词位/targType/blighted 遍＝`0x6fa4ad60" ,-\t"`；
+//!   五槽/abilList 遍＝`0x6f9b7c08" ,-_\t"` 含下划线——增补二①「分隔符
+//!   0x6fa4ad60」对五槽遍不成立；e0340.md 勘误注记一）。
+//! ② 五槽读方普查（记录五 token 槽 +0x248..+0x258）：读形 `8b ?? 48/4c/50/54/58
+//!   02 00 00` 524 唯一站全 TRUE_READ＋221 宿主（同偏移跨对象域沿守——不把
+//!   502 站宿主直当五槽消费者，W5 契约面）；fourCC 五值 .text 零命中＝无立即数
+//!   比较消费者；五 getter 族 {FUN_6f6760d0(+0x250)/FUN_6f652b80(+0x258)/
+//!   FUN_6f64cae0(+0x24c)/FUN_6f64cb40(+0x254)/FUN_6f6716b0(+0x248)}＝哈希查表
+//!   形＋FUN_6f667900 复合门（`([+0x254]&[+0x250])==0xffffffff→0`）＝五槽
+//!   消费面定谳。
+//! ③ getter 族 68 体定性＝objdb 哈希查表包装体族（FUN_6f17a710 键哈希→
+//!   `DAT_6fbec48c+(DAT_6fbec494&hash)*0xc` 桶走查→node[0]==hash∧node[5]==id
+//!   双键；62 哈希形＋6 非查表；25 体 node 偏移映射 node[N]=record+4N——
+//!   morph struct 填充 +0x184←FUN_6f680d40(node+0x21C)/+0x188←FUN_6f6786e0
+//!   (node+0x220)）。
+//! ④ morph 链精名沿留维持：CUnit+0x2f8/0x2fc＝morph 步⑦ selection/动画域
+//!   回调对（UCOMISS 相等门→FUN_6f64c6a0〔0.15/1.0 阈值臂〕/不等臂
+//!   FUN_6f64c780〔0.01/1.0＋二次比较臂〕经 FUN_6f18edb0 包装）；源链
+//!   node+0x21C/+0x220→struct+0x184/+0x188→写站 0x6f65351d/0x6f65352a；
+//!   unitUI 侧业务列名 resolver 深链未决＝沿留。证据＝`docs/evidence/e0340.md`
+//!   增补三＋勘误注记一＋消费注记二＋
+//!   `evidence/summaries/e0340ev3-attack-domain-leftovers-static.txt`（sha256
+//!   5d1aed59…ccbb）＋`e0340ev3-slk-column-join.txt`（sha256 c93c1489…961f）。
 
 use std::collections::BTreeMap;
 

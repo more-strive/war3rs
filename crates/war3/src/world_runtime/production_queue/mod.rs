@@ -481,6 +481,18 @@ pub const FN_VT32C_THUNK: u32 = 0x6f39_c950;
 pub const VT32C_BUILDQUEUE_RET: i32 = 0;
 /// Queue vt+0x32c 槽值（FUN_6f41bd40=恒 0x2100001——常量返回，
 /// 语义未证如实承载）。
+///
+/// E-0256 增补九对合（WSIM-W11 消费对齐）：值语义静态到顶——imm32
+/// `0x2100001` 五形（B8/3D/81F8/05/2D）全域零命中＝无比较消费方；
+/// callers(FUN_6f41bd40)=[]、桩 0x6f39c950 xrefs=[]；xrefs={0x6f9a9910
+/// 槽唯一}＝零运行期写方（vtable 镜像常量）；解锁=泵上游返值消费链逐体
+/// 或运行期观测（沿留）。勘误候选二（对增补五「0x6f39c954 唯一真站」）：
+/// `FF ?? 2C 03 00 00` 全带 51 站甄别＝真 call [reg+0x32c] 站 42＋伪影 9
+/// （push/inc/mov 字节族；本桩站 0x6f39c954 属 not_in_proc 标注、桩体在档
+/// 不变）。事件锚：FUN_6f406410（0xd01c1→vt+0x32c(param) 返值透传）/
+/// FUN_6f406900（0xd0166→返值丢弃）——Queue 恒返非零×Research「0=放行/
+/// 0xdd/8/9=错误码」并存，返值消费在泵上游。槽字面地址 0x6f9a9910=槽数据
+/// 位置非 vt 基址（vt 基=0x6f9a95e4——增补九勘误候选一记法对齐）。
 pub const VT32C_QUEUE_RET: i32 = 0x0210_0001;
 
 /// Research vt+0x32c 队首推进前置校验（FUN_6f3dcb10 体序直录）：

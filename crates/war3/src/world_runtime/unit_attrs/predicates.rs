@@ -27,6 +27,9 @@ pub const TYPE_MASK_TABLE_6F966448: [(i32, u32); 9] = [
 /// E-0309 `[unit+0x248]&0x200`＝ward 店拒／E-0257 fact E bit3·5·7＝
 /// mechanical·sapper·ancient；上方 `TYPE_MASK_TABLE_6F966448` 为其可变型别
 /// 子集（E-0318 ⑤）。本表＝登记面常量（装载/写方宿主未接线＝沿留）。
+/// 分隔串两串分立（E-0340EV3 增补三④勘误注记一）：本遍（12 词位）与
+/// targType/blighted 遍＝`0x6fa4ad60` `" ,-\t"`（4 字节）；五槽/abilList
+/// 遍＝`0x6f9b7c08` `" ,-_\t"`（5 字节含下划线——`'_'` 占位跳过门对应）。
 pub const CLASS_WORD_BIT_TABLE_6FB69E98: [(&str, u32); 12] = [
     ("giant", 0x0001),
     ("undead", 0x0002),
