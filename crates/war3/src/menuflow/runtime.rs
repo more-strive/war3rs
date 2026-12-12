@@ -401,7 +401,9 @@ pub(crate) struct MenuRuntime {
     /// tick 完成支（case2 remaining≤0）经 [`Self::finish_chatroom_start`]
     /// 消费进装载链/切屏；退房族清防撤销。原版 chatroom→装载触发站＝case3/
     /// `FUN_6f852150`〔体级闭＝尾虚派发→Net::NetClient 薄对象 slot13——EV2
-    /// 事实⑦/EV3 事实⑫〕——完成支挂载为产品工程承载声明。
+    /// 事实⑦/EV3 事实⑫；EV4 事实⑰⑳：slot13 走查门 `[sess+0x130]∈[4,6)`
+    /// （4=入房装载/5=倒计时中/6=装载完成衍生命名）∧`[+0x244]` 远端会话旗
+    /// ≠0→推 H→C 0x20〕——完成支挂载为产品工程承载声明。
     pub pending_chatroom_start: Option<crate::menuflow::lan::countdown::PendingChatroomStart>,
     /// 本地化 `"GAMENAME"` 局名模板（E-0325 C3/C4）。
     pub lan_gamename_template: String,

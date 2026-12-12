@@ -195,7 +195,7 @@ pub const GAME_CHATROOM_CASES: [CaseEntry; 19] = [
         0x03,
         FN_COUNTDOWN_TIMEOUT,
         Confidence::Definite,
-        "倒计时超时支（E-0341 事实③ 勘正：FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150，+0x610 域门；FUN_6f852150 体级闭＝尾虚派发 [provider+0x2b4]=Net::NetClient vt 槽13〔EV2 事实⑦/EV3 事实⑫〕；旧读「注销族」作废）",
+        "倒计时超时支（E-0341 事实③ 勘正：FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150，+0x610 域门；FUN_6f852150 体级闭＝尾虚派发 [provider+0x2b4]=Net::NetClient vt 槽13〔EV2 事实⑦/EV3 事实⑫；EV4 事实⑰⑳：slot13 走查门 [sess+0x130]∈[4,6)＝4 入房装载/5 倒计时中/6 装载完成（衍生命名）∧[+0x244] 远端会话旗≠0→推 H→C 0x20〕；旧读「注销族」作废）",
     ),
     nonfdf(
         0x04,

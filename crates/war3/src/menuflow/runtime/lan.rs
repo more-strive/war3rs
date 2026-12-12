@@ -361,7 +361,9 @@ impl MenuRuntime {
                     // ③ tag3 6.0f 保险定时器（`FUN_6f30e890()` 非 0 才布防，持有域
                     //    `[屏+0x1dc]`〔EV2 事实⑨〕）与 case3 超时支（`FUN_6f852150`
                     //    ＝尾虚派发→Net::NetClient 薄对象 slot13〔EV2 事实⑦/EV3
-                    //    事实⑫〕）＝登记不承载。
+                    //    事实⑫；EV4 事实⑰⑳：slot13 走查门 `[sess+0x130]∈[4,6)`
+                    //    （4=入房装载/5=倒计时中/6=装载完成衍生命名）∧`[+0x244]`
+                    //    远端会话旗≠0→推 H→C 0x20〕）＝登记不承载。
                     if let Some(chat) = self.lan_chatroom.as_mut() {
                         chat.countdown.arm();
                     }
@@ -705,7 +707,13 @@ impl MenuRuntime {
                     // 对 handler `FUN_6f872da0`→`FUN_6f8755a0`＝写 3＋0x0B、
                     // EnterPlaying＝6——Router_cb `0x6f871f70` ma 形 48 槽 op
                     // `0x1d..0x4c`、默认臂静默返 1；NetPlayer slot4＝分配包装旧读
-                    // 作废〔EV3 事实⑬〕）；切屏 1 挂完成支。
+                    // 作废〔EV3 事实⑬〕；EV4 事实⑰⑱：op 索引升级 35 槽 op→handler
+                    // →语义全表（0x1d 建房提交/0x1e REQJOIN/0x21 LEAVEGAME/0x22→
+                    // 广播 H→C 0x1C/0x25→逐他玩家 0x09 SLOTINFO/0x2b 装载完成类
+                    // 报告/0x2c 限频门→广播 0x17/0x2d 下载槽推进/0x46 PONG 等 20 条
+                    // 新域归属；勘正＝EV3「11 条有域归属」漏计 0x21 实为 12、
+                    // 「其余 24 条」实数 20；分配器 0x6f120628＝Storm.dll!#401
+                    // alloc thunk 五锚复钉）＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
                         if let Some(chat) = self.lan_chatroom.as_mut() {

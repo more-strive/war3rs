@@ -2,18 +2,21 @@
 //! 2026-12-12；与 `menuflow::lan::tests::e2e_t11` 运行期链互补——本件＝公开
 //! 转录面＋字节锚＋语料锚，零 REA job。MENU-W12 R207 消费 E-0341 增补 EV2：
 //! 注记对齐＋T6 EV2 字节锚。MENU-W13 R209 消费增补 EV3：T7 EV3 六锚定谳
-//! 机械锚）。
+//! 机械锚。MENU-W14 R211 消费增补 EV4：T8 EV4 定谳面机械锚）。
 //!
 //! 权威面＝`docs/evidence/e0341.md` 事实③④＋增补 EV2 事实⑥–⑩＋增补 EV3
-//! 事实⑪–⑯；验收向量＝
+//! 事实⑪–⑯＋增补 EV4 事实⑰–⑳；验收向量＝
 //! `evidence/summaries/menu-ev22-countdown-face.txt`（53/53 PASS 双跑同哈希
 //! `0ac8e21fe4c8a656…`，C 节 tick 体字节锚＋D 节常量族＋E 节注册表锚＋H 节
 //! MPQ 语料面逐行摘抄）＋`evidence/summaries/e0341ev2-countdown-followups.txt`
 //! （92/92 PASS 双跑同哈希 `14cc8034…`）＋`evidence/summaries/e0341ev3-six-anchors.txt`
-//! （81/81 PASS 双跑同哈希 `053d4cf5…`）；模型来源＝
+//! （81/81 PASS 双跑同哈希 `053d4cf5…`）＋`evidence/summaries/e0341ev4-sidemap.txt`
+//! （40/40 PASS 双跑同哈希 `12295d2eb020b903d9edea7b305c6841b2828380a66fc6d9ee70a83571fa6a45`）；
+//! 模型来源＝
 //! `evidence/parsers/probe_menu_ev22_countdown_face.py`、
 //! `evidence/parsers/probe_e0341ev2_countdown_followups.py`、
-//! `evidence/parsers/probe_e0341ev3_six_anchors.py`。
+//! `evidence/parsers/probe_e0341ev3_six_anchors.py`、
+//! `evidence/parsers/probe_e0341ev4_sidemap.py`。
 //! 钉值机械引用／模型逐句转录；期望值机械摘自摘要，不取自本实现输出。
 //!
 //! 登记面边界（E-0341 增补 EV2 后未决④⑤⑥⑧全闭＝定谳、产品仍登记不承载，
@@ -713,4 +716,409 @@ fn t7_e0341ev3_six_anchor_verdicts() {
         0x6f30_d5c0,
         "S6 站 E8 解码＝FUN_6f30d5c0（同臂原样保留）"
     );
+}
+
+/// T8 EV4 定谳面机械锚（MENU-W14 R211 消费 E-0341 增补 EV4 事实⑰–⑳；期望值
+/// 机械摘自 e0341.md EV4 节＋摘要 `e0341ev4-sidemap.txt`（40/40 PASS 双跑同
+/// 哈希 `12295d2e…6a45`），rel32/E8/E9/disp32/imm 一律机械解码不手抄；字节窗
+/// 线性扫描近似＝摘要侧为 capstone 指令级对拍，语义同源）：
+/// (a) Router_cb 跳表 `0x6f8722b0` 48 槽全重解＝35 实臂（9B 前导＋E8 解码逐槽
+/// 对合 EV3 事实⑪）＋13 默认臂（tramp＝0x6f8722a8）＋默认臂体 6B＝EV4 事实⑰
+/// 计数勘正（「11 条→12」「其余 24 条→20」）的机械基座；(b) H→C 发送体族四体
+/// `6A <op>`＋E8→`FUN_6f04dfa0` 256B 窗机械扫描；(i) `FUN_6f292270` 体 26B＝
+/// slot52（vt+0xD0 隐）＋E8/E9 双目标机械解码＋六站 E8→本体征（伴生对象
+/// `[slot+0x1c4]` 隐匿清扫＝「面板刷新」旧名勘正；体尾实形 `E8…8B CE 5E E9…`
+/// 与摘要 S3 对合）；(j) `[sess+0x130]` reg 形单写站 6B（实字节 `89 BE…`
+/// ＝档文 `89 91` ModRM 转录勘正候选，VA/disp32/语义不变）＋`[sess+0x244]`
+/// C7 imm 四站（disp32/imm 机械核）＋state 5/6 写方窗内 `BA imm→call
+/// FUN_6f85c620` 机械扫描＋Client_cb2 38 槽跳表＋byte 索引表（op−1，缺省槽
+/// 0x25）机械走链全表 37 包＋CNetClient vt 六新钉/slot19 排歧/跨内嵌副表
+/// COL；(h) Storm 分配器五锚＝PE 导入表 OriginalFirstThunk 序数→FirstThunk
+/// IAT 槽 VA 机械走链（E-0053 事实⑧ join 复钉）。
+#[test]
+fn t8_e0341ev4_sidemap_verdicts() {
+    let dll_path = Path::new(CORPUS).join("Game.dll");
+    let raw = std::fs::read(&dll_path).expect("read Game.dll");
+    assert_eq!(
+        hex(&sha256(&raw)),
+        GAME_DLL_SHA256,
+        "基准哈希（E-0341 档头）"
+    );
+    let pe = PeImage::parse(&raw).expect("parse Game.dll");
+    let read_at = |va: u32, n: usize| -> Vec<u8> {
+        let rva = pe
+            .va_to_rva(va)
+            .unwrap_or_else(|| panic!("VA {va:#x} below image base"));
+        pe.read(rva, n)
+            .unwrap_or_else(|| panic!("RVA {rva:#x} unmapped"))
+            .to_vec()
+    };
+    let dword_at = |va: u32| -> u32 {
+        let b = read_at(va, 4);
+        u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+    };
+    let base = 0x6f87_22b0u32.wrapping_sub(pe.va_to_rva(0x6f87_22b0).expect("image base derive"));
+
+    // ── (a)（EV4 事实⑰＝EV3 事实⑪ 对合）：跳表 48 槽全重解。
+    const DEFAULT_OPS: [u32; 13] = [
+        0x2f, 0x30, 0x31, 0x32, 0x33, 0x3d, 0x3e, 0x3f, 0x40, 0x47, 0x48, 0x49, 0x4a,
+    ];
+    #[rustfmt::skip]
+    const HANDLERS: [(u32, u32); 35] = [
+        (0x1d, 0x6f871bc0), (0x1e, 0x6f872f70), (0x1f, 0x6f872cc0), (0x20, 0x6f872da0),
+        (0x21, 0x6f8734c0), (0x22, 0x6f872ae0), (0x23, 0x6f8737f0), (0x24, 0x6f873a20),
+        (0x25, 0x6f8738d0), (0x26, 0x6f873d20), (0x27, 0x6f873f70), (0x28, 0x6f873510),
+        (0x29, 0x6f872be0), (0x2a, 0x6f872e50), (0x2b, 0x6f872e60), (0x2c, 0x6f871960),
+        (0x2d, 0x6f873b20), (0x2e, 0x6f872d80), (0x34, 0x6f871a40), (0x35, 0x6f871b50),
+        (0x36, 0x6f871b80), (0x37, 0x6f871a30), (0x38, 0x6f871ba0), (0x39, 0x6f871b30),
+        (0x3a, 0x6f872d90), (0x3b, 0x6f8719d0), (0x3c, 0x6f871950), (0x41, 0x6f872600),
+        (0x42, 0x6f872820), (0x43, 0x6f872370), (0x44, 0x6f872530), (0x45, 0x6f872a10),
+        (0x46, 0x6f873790), (0x4b, 0x6f8738b0), (0x4c, 0x6f8738c0),
+    ];
+    let table = read_at(0x6f872_2b0, 48 * 4);
+    let mut real = 0usize;
+    let mut defaults = 0usize;
+    for i in 0..48usize {
+        let op = 0x1d + i as u32;
+        let tramp = u32::from_le_bytes([
+            table[i * 4],
+            table[i * 4 + 1],
+            table[i * 4 + 2],
+            table[i * 4 + 3],
+        ]);
+        if DEFAULT_OPS.contains(&op) {
+            defaults += 1;
+            assert_eq!(
+                tramp, 0x6f872_2a8,
+                "默认槽 op {op:#x}→0x6f8722a8（静默返 1 臂）"
+            );
+        } else {
+            real += 1;
+            let pro = read_at(tramp, 14);
+            assert_eq!(
+                &pro[0..9],
+                &[0xFF, 0x75, 0x14, 0x8B, 0xCF, 0xFF, 0x75, 0x10, 0x56],
+                "臂桩统一 9B 前导 @{tramp:#x}（op {op:#x}）"
+            );
+            assert_eq!(pro[9], 0xE8, "臂桩 E8 @{tramp:#x}（op {op:#x}）");
+            let handler = tramp
+                .wrapping_add(14)
+                .wrapping_add(u32::from_le_bytes([pro[10], pro[11], pro[12], pro[13]]));
+            let want = HANDLERS
+                .iter()
+                .find(|(o, _)| *o == op)
+                .unwrap_or_else(|| panic!("op {op:#x} 不在 EV3 事实⑪ 全表"));
+            assert_eq!(
+                handler, want.1,
+                "op {op:#x} handler（EV4 事实⑰ 重解＝EV3 事实⑪ 逐槽对合）"
+            );
+        }
+    }
+    assert_eq!(
+        real, 35,
+        "实 handler 35 槽（EV4 事实⑰；域归属勘正 12/20 的机械基座）"
+    );
+    assert_eq!(defaults, 13, "默认臂 13 槽（EV3 事实⑪）");
+    assert_eq!(
+        read_at(0x6f872_2a8, 6),
+        [0x5F, 0x8B, 0xC1, 0x5E, 0x5D, 0xC2],
+        "默认臂体 6B＝未知 op 静默返 1"
+    );
+
+    // ── (b)（EV4 事实⑰ H→C 发送体族）：`6A <op>`＋窗内 E8→FUN_6f04dfa0。
+    let senders: [(u32, u32, &str); 4] = [
+        (
+            0x6f86_9b10,
+            0x09,
+            "0x09 SLOTINFO（e0325 增补一 0x6f866e50 同名同址）",
+        ),
+        (0x6f86_9750, 0x1c, "0x1C（0x22 值提交广播；0x6f866e20）"),
+        (0x6f86_8aa0, 0x17, "0x17（0x2c 限频门触发；0x6f866cf0）"),
+        (
+            0x6f85_5f30,
+            0x20,
+            "0x20 文件信息帧（slot13 推送链发送半边；0x6f866b40）",
+        ),
+    ];
+    for (start, op, why) in senders {
+        let win = read_at(start, 0x100);
+        assert!(
+            win.windows(2)
+                .any(|w| w[0] == 0x6A && u32::from(w[1]) == op),
+            "发送体 @{start:#x} 含 push {op:#x}（6A imm8）：{why}"
+        );
+        let hit = win.windows(5).enumerate().any(|(i, w)| {
+            w[0] == 0xE8
+                && start
+                    .wrapping_add(i as u32)
+                    .wrapping_add(5)
+                    .wrapping_add(u32::from_le_bytes([w[1], w[2], w[3], w[4]]))
+                    == 0x6f04_dfa0
+        });
+        assert!(
+            hit,
+            "发送体 @{start:#x} 256B 窗含 E8→FUN_6f04dfa0（帧下发）：{why}"
+        );
+    }
+
+    // ── (i)（EV4 事实⑲）：FUN_6f292270 体 26B＝slot52 隐＋单例清＋清扫环。
+    let body = read_at(0x6f29_2270, 26);
+    assert_eq!(
+        &body[0..13],
+        &[0x56, 0x8B, 0xF1, 0x8B, 0x06, 0xFF, 0x90, 0xD0, 0x00, 0x00, 0x00, 0x8B, 0xCE],
+        "体前段＝mov esi,ecx/mov eax,[esi]/call [eax+0xd0]（slot52＝vt+0xD0 隐）/mov ecx,esi"
+    );
+    assert_eq!(body[13], 0xE8, "E8 call 形");
+    let call_target = 0x6f29_2270u32
+        .wrapping_add(18)
+        .wrapping_add(u32::from_le_bytes([body[14], body[15], body[16], body[17]]));
+    assert_eq!(
+        call_target, 0x6f09_ddf0,
+        "E8→FUN_6f09ddf0＝全局 0x6fbb9d80 单例清"
+    );
+    assert_eq!(&body[18..20], &[0x8B, 0xCE], "mov ecx,esi（体尾实形）");
+    assert_eq!(body[20], 0x5E, "pop esi");
+    assert_eq!(body[21], 0xE9, "尾跳形");
+    let jmp_target = 0x6f29_2270u32
+        .wrapping_add(26)
+        .wrapping_add(u32::from_le_bytes([body[22], body[23], body[24], body[25]]));
+    assert_eq!(
+        jmp_target, 0x6f09_dd80,
+        "E9→FUN_6f09dd80＝观察者/挂接清扫环"
+    );
+    let sites: [(u32, u32, u32); 6] = [
+        (0x6f28_ea70, 0x6f28_e9f0, 0x6f28_eadc),
+        (0x6f28_eabf, 0x6f28_e9f0, 0x6f28_eadc),
+        (0x6f29_7930, 0x6f29_7930, 0x6f29_793c),
+        (0x6f29_7ae2, 0x6f29_7a70, 0x6f29_7af2),
+        (0x6f29_e6d7, 0x6f29_e650, 0x6f29_e746),
+        (0x6f29_e717, 0x6f29_e650, 0x6f29_e746),
+    ];
+    for (st, lo, hi) in sites {
+        let w = read_at(st, 5);
+        assert_eq!(w[0], 0xE8, "六站 E8 形 @{st:#x}");
+        let t = st
+            .wrapping_add(5)
+            .wrapping_add(u32::from_le_bytes([w[1], w[2], w[3], w[4]]));
+        assert_eq!(t, 0x6f29_2270, "六站 E8 解码→0x6f292270 @{st:#x}");
+        assert!(
+            lo <= st && st < hi,
+            "站 @{st:#x}∈宿主体 [{lo:#x},{hi:#x})（REA 4 函数↔字节 6 站 join）"
+        );
+    }
+
+    // ── (j)（EV4 事实⑳）：[sess+0x130] 单写站＋[+0x244] 四站＋state 5/6 写方。
+    // 档文记 `89 91 30 01 00 00`（mov [ecx+0x130],edx）；实字节＝`89 BE`（mov
+    // [esi+0x130],edx）＝ModRM 转录勘正候选（VA/disp32/单写语义不变）。
+    assert_eq!(
+        read_at(0x6f85_c62d, 6),
+        [0x89, 0xBE, 0x30, 0x01, 0x00, 0x00],
+        "[sess+0x130] reg 形单写站＝mov [esi+0x130],edx（FUN_6f85c620 体；勘正候选 BE）"
+    );
+    let flag_stations: [(u32, u32); 4] = [
+        (0x6f85_b48b, 1), // FUN_6f85b2e0（vt11 join-accept 建会话）
+        (0x6f85_bfe5, 1), // FUN_6f85bfc0 翻转体（自支）
+        (0x6f85_c08c, 0), // FUN_6f85bfc0 翻转体（他支）
+        (0x6f86_4831, 1), // FUN_6f864630（vt17 客机侧加入建会话）
+    ];
+    for (st, imm) in flag_stations {
+        let b = read_at(st, 10);
+        assert_eq!(b[0], 0xC7, "C7 imm 形 @{st:#x}（[sess+0x244] 远端会话旗）");
+        assert_eq!(
+            &b[2..6],
+            &[0x44, 0x02, 0x00, 0x00],
+            "disp32＝0x244 @{st:#x}"
+        );
+        assert_eq!(
+            u32::from_le_bytes([b[6], b[7], b[8], b[9]]),
+            imm,
+            "imm＝{imm} @{st:#x}（vt11/vt17 写 1、vt12 缺省 0、翻转体 1/0）"
+        );
+    }
+    let state_writers: [(u32, u32, u32, &str); 2] = [
+        (0x6f85_ff70, 0x6f86_0023, 5, "收 0x0A＝倒计时中"),
+        (0x6f86_0100, 0x6f86_01b5, 6, "收 0x0B＝装载完成"),
+    ];
+    for (lo, hi, state, why) in state_writers {
+        let win = read_at(lo, (hi - lo) as usize);
+        let movs: Vec<usize> = (0..win.len().saturating_sub(5))
+            .filter(|&i| {
+                win[i] == 0xBA
+                    && u32::from_le_bytes([win[i + 1], win[i + 2], win[i + 3], win[i + 4]]) == state
+            })
+            .collect();
+        let calls: Vec<usize> =
+            (0..win.len().saturating_sub(5))
+                .filter(|&i| {
+                    win[i] == 0xE8
+                        && lo.wrapping_add(i as u32).wrapping_add(5).wrapping_add(
+                            u32::from_le_bytes([win[i + 1], win[i + 2], win[i + 3], win[i + 4]]),
+                        ) == 0x6f85_c620
+                })
+                .collect();
+        assert_eq!(
+            movs.len(),
+            1,
+            "mov edx,{state} 恰一站 @{lo:#x}（{why}；EV4 事实⑳ 写值机谱）"
+        );
+        assert_eq!(calls.len(), 1, "call FUN_6f85c620 恰一站 @{lo:#x}（{why}）");
+        assert!(movs[0] < calls[0], "写值先于状态机调用 @{lo:#x}（{why}）");
+    }
+
+    // ── (j) Client_cb2：38 槽跳表＋byte 索引表（op−1，缺省槽 0x25）机械走链。
+    let jumps2: Vec<u32> = (0..38u32).map(|i| dword_at(0x6f86_1370 + 4 * i)).collect();
+    let idx2 = read_at(0x6f86_1408, 0x51);
+    let tramp_handler = |tramp: u32| -> Option<u32> {
+        let w = read_at(tramp, 0x20);
+        for i in 0..w.len().saturating_sub(5) {
+            if w[i] == 0xE8 || w[i] == 0xE9 {
+                let rel = u32::from_le_bytes([w[i + 1], w[i + 2], w[i + 3], w[i + 4]]);
+                return Some(tramp.wrapping_add(i as u32 + 5).wrapping_add(rel));
+            }
+        }
+        None
+    };
+    #[rustfmt::skip]
+    const CB2: [(u32, u32); 37] = [
+        (0x01, 0x6f8609e0), (0x02, 0x6f85f790), (0x03, 0x6f85f780), (0x04, 0x6f860610),
+        (0x05, 0x6f860500), (0x06, 0x6f860a80), (0x07, 0x6f860d50), (0x08, 0x6f860d70),
+        (0x09, 0x6f860030), (0x0a, 0x6f85ff70), (0x0b, 0x6f860100), (0x0c, 0x6f861800),
+        (0x0d, 0x6f861c30), (0x0e, 0x6f861ce0), (0x0f, 0x6f860820), (0x10, 0x6f861920),
+        (0x11, 0x6f861840), (0x13, 0x6f85ff30), (0x14, 0x6f8601c0), (0x16, 0x6f860450),
+        (0x17, 0x6f85e250), (0x18, 0x6f860360), (0x19, 0x6f8602e0), (0x1a, 0x6f861520),
+        (0x1b, 0x6f860810), (0x1c, 0x6f85fec0), (0x3d, 0x6f85f970), (0x3e, 0x6f85fd70),
+        (0x3f, 0x6f85fc50), (0x40, 0x6f85fb50), (0x43, 0x6f85e700), (0x44, 0x6f85ea30),
+        (0x45, 0x6f85eaf0), (0x47, 0x6f860840), (0x48, 0x6f861820), (0x50, 0x6f8616b0),
+        (0x51, 0x6f862060),
+    ];
+    assert_eq!(
+        CB2.len(),
+        37,
+        "Client_cb2 实包 37＝e0325 对合（EV4 班中 33 截断误读已机械撤回）"
+    );
+    for (op, want) in CB2 {
+        let ix = idx2[(op - 1) as usize] as usize;
+        assert!(ix < 38, "op {op:#x} 索引 {ix} 越界（实包应在带内）");
+        assert_eq!(
+            tramp_handler(jumps2[ix]),
+            Some(want),
+            "cb2 op {op:#x}→handler（EV4 事实⑳ 机械解）"
+        );
+    }
+    // 缺席包（0x12/0x15 等）＝索引表缺省槽 0x25（37）→跳表尾槽＝非转发桩。
+    assert_eq!(
+        idx2[0x11] as usize, 37,
+        "cb2 op 0x12→缺省槽 0x25（byte 索引缺省）"
+    );
+    assert_eq!(
+        idx2[0x14] as usize, 37,
+        "cb2 op 0x15→缺省槽 0x25（byte 索引缺省）"
+    );
+    assert_eq!(
+        tramp_handler(jumps2[37]),
+        None,
+        "缺省槽 tramp 0x6f861367＝无直接 call/jmp（缺席包不转发）"
+    );
+    let nreal = (1u32..0x52)
+        .filter(|&op| tramp_handler(jumps2[idx2[(op - 1) as usize] as usize]).is_some())
+        .count();
+    assert_eq!(
+        nreal, 37,
+        "cb2 索引带内实转发恰 37 包（EV4 S4.cb2-realcount 对合）"
+    );
+
+    // ── (j) CNetClient vt：六新钉＋slot19 排歧＋跨内嵌副表 COL（勘正候选物证）。
+    const CNETCLIENT_VT: u32 = 0x6fa6_78b4;
+    #[rustfmt::skip]
+    const VT: [(u32, u32); 8] = [
+        (11, 0x6f85b2e0), (12, 0x6f85cde0), (17, 0x6f864630), (18, 0x6f8644e0),
+        (19, 0x6f85b8f0), (20, 0x6f8643f0), (21, 0x6f85a400), (22, 0x6f864a50),
+    ];
+    for (slot, want) in VT {
+        assert_eq!(
+            dword_at(CNETCLIENT_VT + 4 * slot),
+            want,
+            "CNetClient dword 序 {slot}（EV4 事实⑳ 新钉/EV2 ⑦ 在档锚）"
+        );
+    }
+    assert_eq!(
+        dword_at(CNETCLIENT_VT + 4 * 6),
+        0x6fac_f724,
+        "dword 序 6＝跨内嵌副表 COL（EV2 ⑦「27 槽主表」槽号偏移混记勘正候选物证）"
+    );
+    assert_eq!(
+        dword_at(CNETCLIENT_VT + 4 * 8),
+        0x6fac_f61c,
+        "dword 序 8＝跨内嵌副表 COL（同上；VA 事实不变）"
+    );
+
+    // ── (h)（EV4 事实⑱）：Storm 分配器五锚＝导入表机械走链（E-0053 事实⑧ join）。
+    // 头区不经 PeImage::read（仅映射节数据）——导入目录 RVA 直读文件字节。
+    let e_lfanew = u32::from_le_bytes([raw[0x3c], raw[0x3d], raw[0x3e], raw[0x3f]]);
+    let dd_off = (e_lfanew + 24 + 96 + 8) as usize;
+    let dd = &raw[dd_off..dd_off + 8];
+    let import_rva = u32::from_le_bytes([dd[0], dd[1], dd[2], dd[3]]);
+    assert_ne!(import_rva, 0, "Game.dll 有导入目录");
+    let mut storm_oft = 0u32;
+    let mut storm_ft = 0u32;
+    let mut di = 0u32;
+    while di < 96 {
+        let d = read_at(base + import_rva + di * 20, 20);
+        if d.len() < 20 {
+            break;
+        }
+        let oft = u32::from_le_bytes([d[0], d[1], d[2], d[3]]);
+        let name_rva = u32::from_le_bytes([d[12], d[13], d[14], d[15]]);
+        let ft = u32::from_le_bytes([d[16], d[17], d[18], d[19]]);
+        if oft == 0 && name_rva == 0 && ft == 0 {
+            break;
+        }
+        let nb = read_at(base + name_rva, 16);
+        let end = nb.iter().position(|&c| c == 0).unwrap_or(16);
+        let name = String::from_utf8_lossy(&nb[..end]).to_lowercase();
+        if name.contains("storm") {
+            storm_oft = oft;
+            storm_ft = ft;
+        }
+        di += 1;
+    }
+    assert_ne!(storm_oft, 0, "Storm.dll 导入描述符在场");
+    let mut i = 0u32;
+    let mut storm_ords: Vec<(u32, u32)> = Vec::new();
+    loop {
+        let e = dword_at(base + storm_oft + 4 * i);
+        if e == 0 {
+            break;
+        }
+        let ord = if e & 0x8000_0000 != 0 {
+            e & 0xffff
+        } else {
+            let h = read_at(base + e, 2);
+            u32::from(h[0]) | (u32::from(h[1]) << 8)
+        };
+        storm_ords.push((ord, base.wrapping_add(storm_ft).wrapping_add(4 * i)));
+        i += 1;
+        assert!(i < 4096, "Storm IAT 走查越界");
+    }
+    let iat_slot = |ord: u32| -> u32 {
+        storm_ords
+            .iter()
+            .find(|(o, _)| *o == ord)
+            .map(|(_, sva)| *sva)
+            .unwrap_or_else(|| panic!("Storm.dll!#{ord} 不在导入表"))
+    };
+    #[rustfmt::skip]
+    const STORM_THUNKS: [(u32, u32); 5] = [
+        (0x6f120628, 401), (0x6f1205ce, 403), (0x6f12062e, 405),
+        (0x6f1205ec, 263), (0x6f120688, 507),
+    ];
+    for (stub, ord) in STORM_THUNKS {
+        let b = read_at(stub, 6);
+        assert_eq!(&b[0..2], &[0xFF, 0x25], "FF 25 形 @{stub:#x}");
+        assert_eq!(
+            u32::from_le_bytes([b[2], b[3], b[4], b[5]]),
+            iat_slot(ord),
+            "disp32→Storm.dll!#{ord} IAT 槽 VA（机械导入表走链，E-0053 事实⑧ join 复钉）"
+        );
+    }
 }
