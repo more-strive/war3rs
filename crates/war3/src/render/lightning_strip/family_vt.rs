@@ -436,6 +436,35 @@ pub const FAMILY_VT_TAIL_FIRST_DWORD: [FamilyVtTailDword; 8] = [
 /// `mov eax,[esi+0x28]; test eax,eax; je +8; …; jmp eax` 尾跳派发形）＋0x6f816cd6
 /// 同族前缀变体＝Ghidra not_in_procedure 函数边界盲区登记。**域后续消费归事件域窗＝
 /// 产品不建模（登记面）**。
+/// **〔EV12 §A §H3 长尾余量 27 个 1 站对逐体写通核＝0＝覆盖 631/631（100%）静态全闭〕**：
+/// singles 推导＝EV11 G4.4 余量口径现读复现（105 对−JOB24 对 462 站−长尾 ≥2 站 49 对
+/// 142 站/37 体＝**27 个 1 站对/27 站**；callee∉JOB24 且∉≥2 站集）；27 体伪码全在档（在档
+/// 复用 7＋本窗 job batch_decompile 20＋resolve 20 站全自容器＝真函数入口）；写通核
+/// regex 三形带 `(?!=)` 负向断言逐对零命中（27/27；11 体配对槽零引用＝unused arg 平凡
+/// 零写通、16 体有引用全为读形比较/装载/转发）；覆盖推进 462（EV10 抽核 24 体）＋142
+/// （EV11 长尾 37 体）＋27（本窗 1 站对 27 体）＝**631/631 站（100%）＝§H3 直压站面
+/// 静态全闭**（EV11「95%＋27 个 1 站对沿留」余量句销案；残余＝运行期对拍面 §I.5 归他机）。
+/// **〔EV12 §B 广义站台实参交叉核＝DAT 指针参零写通（配对槽漂移封死）〕**：逐站窗口
+/// 实参表解码（capstone，DAT push 起至首 call）＝27 站 callee 全对合＋dat_param＝配对槽
+/// 27/27 全等（修正参槽公式 npush+1 站级验证＝EV10 G5.2 配对面独立复核）；体内全参
+/// 写形扫描＝真写通（写向 DAT 指针参）0；写形命中仅 5 体 6 处全为 param_1 写向调用方
+/// 局部缓冲（站台实参形态 reg=eax＝`lea eax,[ebp±x]` 装载后 push＝出参缓冲收常量值
+/// 非常量写回＝**值传播**；0x6f03baf0/0x6f47ae90/0x6f4f77c0×2/0x6f546f20/0x6f66a080；
+/// 样例站台窗 `push 0x6fbb81d8→param_2 | lea eax,[ebp-4]; push eax→param_1 | call`）；
+/// 0x6f11ff20 param_5/param_6 `= DAT_6fbb81d4` 同值传播类（param_5/6＝窗外先行栈参＝
+/// 调用方缓冲出参；配对槽 param_3＝&DAT 零写通）；读形用法面＝0x6f11c570
+/// `DAT_6fbb81d4 < *pfVar1` 比较＋局部装载×2／0x6f11ff20 `DAT < *param_2`／0x6f5126f0
+/// `DAT < *param_2`＋两站 `(&DAT_6fbb81d4,1)` 虚调转传／0x6f514580 `DAT < *param_3`×2／
+/// 0x6f52f120 `*param_9 != DAT` 比较＋`FUN_6f685690(&DAT_6fbb81d4,…)` 转传＝常量在
+/// 1 站对体内全为比较/装载/转传读形；**转递面沿留登记**＝0x6f66a080 param_2 转递
+/// FUN_6f67f7e0（体不在档；EV10/EV11 单层口径同界，转递面归域窗按需）。
+/// **〔EV12 §C 门族第三枚＝0x6f6053c0 分支门比较读形（EV11 G4.5 门族扩员续）〕**：
+/// `if (*param_3 == DAT_6fbb81d4)` 两分支派发＝真支 FUN_6f61bc20()／假支
+/// FUN_6f61bc30(0,0,1,1)→两支汇合 FUN_6f46f440(uVar1,0,0,1,1)→非空 vt+0x358() 早退／
+/// 空 FUN_6f5f3be0()/FUN_6f5f3ca0() vt+0x324()→尾 vt+0x354()＋FUN_6f46e090＝分支门
+/// 比较读形（比较参 param_3 即配对槽＝门参与站参同参；同 0x6f209f40 形）；门族累计
+/// ＝FUN_6f6773f0（param_1）／0x6f64bfb0（param_1）／0x6f209f40（param_6）／
+/// **0x6f6053c0（param_3，本窗）**四枚。
 /// **登记面不接线**＝产品不建模族对象。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FamilyS7TypeIdRow {
