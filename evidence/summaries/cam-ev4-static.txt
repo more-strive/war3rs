@@ -1,0 +1,158 @@
+CAM-EV4 静态探针（2026-12-12，battle 台账 R267） Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+  [PASS] game.dll sha256  — e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] T1 band entries walked  — entries=267
+  [PASS] T1 +0x4bc 写站恰一=FUN_6f345c80 尾(0x6f345e45)  — ['0x6f345e45']
+  [PASS] T1 +0x4bc 读站=FUN_6f344d80(0x6f344da1)  — ['0x6f344da1']
+  [PASS] T1 +0x4c 写站=ctor 清零(0x6f33fe82)+FUN_6f345e70 arg5(0x6f345ee8)  — ['0x6f33fe82', '0x6f345ee8']
+  [PASS] T1 +0x4c 门读站=FUN_6f341f10(0x6f341f22)  — ['0x6f341f22']
+  [PASS] T1 +0x468 imm 写站=ctor vt(0x6f340501)+dtor TRefCnt(0x6f3409dd)  — ['0x6f340501', '0x6f3409dd']
+  [PASS] T1 +0x468 lea 站含 FUN_6f341f10 尾(0x6f341fe5)+快照(0x6f341a2e)+缺省(0x6f342ced)  — ['0x6f341a2e', '0x6f341fe5', '0x6f342ced']
+  [PASS] T1 +0x4ac imm 写站=ctor vt(0x6f3405a1)+dtor(0x6f3409d3)  — ['0x6f3405a1', '0x6f3409d3']
+  [PASS] T1 +0x4ac lea 站=rotate 核心(0x6f345cd9)+缺省(0x6f342d22)+复位(0x6f343578)+朝向(0x6f344d96)+tick 合成(0x6f342d22 附近由 T7 覆盖 0x6f3420ac)  — ['0x6f341a4e', '0x6f342d22', '0x6f343578', '0x6f344d96', '0x6f345cd9', '0x6f345da6', '0x6f345dbc', '0x6f345dde']
+  [PASS] T1 +0x4c0 写站=ctor 清零(0x6f3405ab)+核心清/挂(0x6f345d85/0x6f345e13)  — ['0x6f3405ab', '0x6f345d85', '0x6f345e13']
+  [PASS] T1 权重带 ctor 站 0x6f340767(+0x570=1.0f)  — ['0x6f340767']
+  [PASS] T1 权重带尾 +0x0x58c ← [0x6fa53914] movss 对
+  [PASS] T1 权重带尾 +0x0x584 ← [0x6fa53914] movss 对
+  [PASS] T1 权重带尾 +0x0x574 ← [0x6fa53914] movss 对
+  [PASS] T1 权重带尾 +0x0x57c ← [0x6fa53914] movss 对
+  [PASS] T1 权重带尾 +0x0x590 ← [0x6fa53910] movss 对
+  [PASS] T1 权重带尾 +0x0x578 ← [0x6fa53910] movss 对
+  [PASS] T1 权重带尾 +0x0x588 ← [0x6fa53910] movss 对
+  [PASS] T1 权重带尾 +0x0x570 ← [0x6fa53910] movss 对
+  [PASS] T1 权重带尾 +0x0x580 ← [0x6fa53918] movss 对
+  [PASS] T1 FUN_6f343460 1.0f/0 前奏 imm
+  [PASS] T2 FUN_6f343150 读 HCAMERA [ecx+0x34] slot=7  — mov ecx, dword ptr [ecx + 0x34]
+  [PASS] T2 FUN_6f3431c0 读 HCAMERA [ecx+0x34] slot=8  — mov ecx, dword ptr [ecx + 0x34]
+  [PASS] T2 FUN_6f342890 读 HCAMERA [ecx+0x34] slot=8  — mov ecx, dword ptr [ecx + 0x34]
+  [PASS] T3 0x6f341a70 锚 + 0x528]
+  [PASS] T3 0x6f341a70 锚 + 0x52c]
+  [PASS] T3 0x6f341a70 锚 + 0x534]
+  [PASS] T3 0x6f341a70 锚 + 0x538]
+  [PASS] T3 0x6f341a70 锚 + 0x540]
+  [PASS] T3 0x6f341a70 锚 + 0x544]
+  [PASS] T3 0x6f341a70 锚 + 0x4d0]
+  [PASS] T3 0x6f341a70 锚 + 0x4d8]
+  [PASS] T3 0x6f341a70 锚 + 0x4cc]
+  [PASS] T3 0x6f341a70 锚 + 0x4d4]
+  [PASS] T3 0x6f341a70 锚 + 0x54c]
+  [PASS] T3 0x6f341a70 锚 + 0x550]
+  [PASS] T3 0x6f341a70 锚 + 0x558]
+  [PASS] T3 0x6f341a70 锚 + 0x55c]
+  [PASS] T3 0x6f341a70 锚 + 0x564]
+  [PASS] T3 0x6f341a70 锚 + 0x568]
+  [PASS] T3 0x6f341a70 锚 0x6fa5390c
+  [PASS] T3 0x6f341a70 锚 0x6f76fab0
+  [PASS] T3 0x6f341a70 锚 0x6fa53908
+  [PASS] T3 0x6f341a70 锚 lea ebx, [ecx + 0x570]
+  [PASS] T3 0x6f341a70 锚 0xaaaaaaab
+  [PASS] T3 0x6f341a70 锚 mulss xmm0, dword ptr [0x6fa5390c]
+  [PASS] T3 0x6f341a70 锚 cmp edi, 9
+  [PASS] T3 0x6f341a70 锚 divss xmm0, xmm5
+  [PASS] T3 0x6f341a70 锚 fmul
+  [PASS] T3 0x6f341a70 锚 add ebx, 4
+  [PASS] T3 0x6f341a70 锚 movss dword ptr [esi + 8], xmm0
+  [PASS] T3 0x6f341a70 锚 addss xmm0, dword ptr [esi]
+  [PASS] T3 0x6f341a70 锚 addss xmm0, dword ptr [esi + 4]
+  [PASS] T3 0x6f341a70 ret 8
+  [PASS] T3 ×z 臂 + 0x530] 零字节引用（z≡0 编译消去）
+  [PASS] T3 ×z 臂 + 0x53c] 零字节引用（z≡0 编译消去）
+  [PASS] T3 ×z 臂 + 0x548] 零字节引用（z≡0 编译消去）
+  [PASS] T4 [0x6fa53908]=2 落 .rdata  — 2/.rdata
+  [PASS] T4 [0x6fa5390c]=500.0f 落 .rdata  — 500.0/.rdata
+  [PASS] T4 [0x6fa53910]=2.0f（权重角）  — 2.0
+  [PASS] T4 [0x6fa53914]=3.0f（权重边）  — 3.0
+  [PASS] T4 [0x6fa53918]=2.0f（权重中心）  — 2.0
+  [PASS] T4 wrap 2π [0x6fb5945c]  — 6.2831854820251465
+  [PASS] T4 wrap 1/(2π) [0x6fb59440]  — 0.15915493667125702
+  [PASS] T4 平滑域 [0x6fb69704]=1000.0f 静态预置  — 1000.0
+  [PASS] T5 词表 64 dword 头  — 9927148e 08c7aafd 1f3ee6d5 da55bbf6 6a4aa075 ff9…
+  [PASS] T5 FUN_6f199400 mov edx, dword ptr [eax + 4]
+  [PASS] T5 FUN_6f199400 movzx edi, dl
+  [PASS] T5 FUN_6f199400 shr edx, 0x10
+  [PASS] T5 FUN_6f199400 shr esi, 8
+  [PASS] T5 FUN_6f199400 shr ecx, 0x18
+  [PASS] T5 FUN_6f199400 sub edx, 0xc
+  [PASS] T5 FUN_6f199400 add edx, 0xd4
+  [PASS] T5 FUN_6f199400 sub ecx, 4
+  [PASS] T5 FUN_6f199400 add ecx, 0xbc
+  [PASS] T5 FUN_6f199400 sub esi, 0x18
+  [PASS] T5 FUN_6f199400 add esi, 0xec
+  [PASS] T5 FUN_6f199400 sub edi, 0x1c
+  [PASS] T5 FUN_6f199400 add edi, 0xf4
+  [PASS] T5 FUN_6f199400 rol ebx, 1
+  [PASS] T5 FUN_6f199400 rol dword ptr [ebp - 4], 2
+  [PASS] T5 FUN_6f199400 rol eax, 3
+  [PASS] T5 FUN_6f199400 + 0x6f964e48]
+  [PASS] T5 FUN_6f1ae7e0 0x22b63cbf
+  [PASS] T5 FUN_6f1ae7e0 0x4325c53f
+  [PASS] T5 FUN_6f1ae7e0 0x3521cfb3
+  [PASS] T5 FUN_6f1ae7e0 0xae4c415d
+  [PASS] T5 FUN_6f1ae7e0 imul eax, edx, 0x3b
+  [PASS] T5 FUN_6f1ae7e0 imul eax, edx, 0x3d
+  [PASS] T5 FUN_6f1ae7e0 imul eax, eax, 0x35
+  [PASS] T5 FUN_6f1ae7e0 shl esi, 0xa
+  [PASS] T5 FUN_6f1ae7e0 shl ecx, 2
+  [PASS] T5 FUN_6f1ae7e0 shl ecx, 0x12
+  [PASS] T5 FUN_6f1ae7e0 shl eax, 0x1a
+  [PASS] T5 FUN_6f1ae7e0 shl eax, 4
+  [PASS] T5 FUN_6f1ae7e0 mov dword ptr [ebx], edi
+  [PASS] T5 FUN_6f1ae7e0 mov dword ptr [ebx + 4], esi
+  [PASS] T6 FUN_6f346850 站0 (mov edx, 8 / push 0x6f342020)
+  [PASS] T6 FUN_6f346850 站1 (xor edx, edx / push 0x6f02f430)
+  [PASS] T6 FUN_6f346850 站2 (mov edx, 1 / push 0x6f02f430)
+  [PASS] T6 FUN_6f346850 站3 (mov edx, 3 / push 0x6f02f430)
+  [PASS] T6 FUN_6f346850 站4 (mov edx, 2 / push 0x6f341ea0)
+  [PASS] T6 FUN_6f346850 站5 (mov edx, 4 / push 0x6f02f430)
+  [PASS] T6 FUN_6f346850 站6 (mov edx, 5 / push 0x6f02f430)
+  [PASS] T6 FUN_6f346850 站7 (mov edx, 6 / push 0x6f344d80)
+  [PASS] T6 FUN_6f346850 站8 (mov edx, 7 / push 0x6f341f10)
+  [PASS] T6 FUN_6f346850 容器=[cam+0x40] 全站  — 1095
+  [PASS] T6 FUN_6f346850 mode2 换臂门
+  [PASS] T6 FUN_6f346730 清 [cam+0x40] slot8(slot edx=8)
+  [PASS] T6 FUN_6f346730 清站含 edx=7 与 edx=6
+  [PASS] T6 FUN_6f346730 [cam+0x5c] slot1←FUN_6f341d10
+  [PASS] T6 FUN_6f346730 [cam+0x5c] slot4←FUN_6f341c70 (eb80)
+  [PASS] T6 FUN_6f346130 提交壳=[cam+0x3c] slot0 FUN_6f18ec20  — push ebp | mov ebp, esp | mov ecx, dword ptr [ecx + 0x3c] | xor edx, edx | push 0 | push dword ptr [ebp + 8] | call 0x6f
+  [PASS] T6 FUN_6f342db0 HCAMERA slot7/8 清站
+  [PASS] T7 FUN_6f342020 调 0x6f03b720
+  [PASS] T7 FUN_6f342020 调 0x6f666d50
+  [PASS] T7 FUN_6f342020 调 0x6f045740
+  [PASS] T7 FUN_6f342020 调 0x6f1a93f0
+  [PASS] T7 FUN_6f342020 调 0x6f341a70
+  [PASS] T7 FUN_6f342020 调 0x6f03adf0
+  [PASS] T7 FUN_6f342020 调 0x6f03b630
+  [PASS] T7 FUN_6f342020 调 0x6f8811e0
+  [PASS] T7 FUN_6f342020 调 0x6f346130
+  [PASS] T7 rotate 合成读 +0x4ac (lea ecx,[edi+0x4ac]→FUN_6f045740)
+  [PASS] T7 rotate 合成中心/偏移读 0x488/0x494 族
+  [PASS] T7 边界钳站 0x6f3421ee (call 0x6f341a70)
+  [PASS] T7 param 盖戳 [ecx+0x5a0]
+  [PASS] T7 锁定偏移仅跟随支 +0x50..+0x58
+  [PASS] T7 噪声门 [edi+0x1e4]/vertOnly 0x1e8/θ 0x244/mag 0x2dc/z=min
+  [PASS] T7 平滑尾守卫+模板 movss init (0x6fbe634c 门→[0x6fb69704] 族)
+  [PASS] T7 平滑模板值 0x6f951eb4..ec4 = 1000.0/0.8/0.15/10.0/1.5  — 1000.0 0.800000011920929 0.15000000596046448 10.0 1.5
+  [PASS] T8 vtable 0x6f952910 成员  — 6f031fb0 6f03abc0 6f043e10 6f043d80 6f043e40 6f043e60
+  [PASS] T8 vtable 0x6f98b2cc 成员  — 6f031fb0 6f340f40 6f043e10 6f043d80 6f043e40 6f043e60 6f0457d0
+  [PASS] T8 vtable 0x6f98b2ec 成员  — 6f031fb0 6f340fa0 6f043e10 6f043d80 6f043e40 6f043e60 6f03f380
+  [PASS] T8 vtable 0x6f95214c 成员  — 6f031fb0 6f02eea0 6fa6b534 6f02ede0
+  [PASS] T9 FUN_6f03af40 分配标签 FloatProp.cpp:0x77 0x10 字节  — str='FloatProp.cpp'
+  [PASS] T9 FUN_6f03af40 FloatModifier::vftable 安装 0x6f952910
+  [PASS] T9 HCAMERA 容器 ctor 0x170  — str='HCAMERA'
+  [PASS] T9 HLISTENER 容器 ctor 0x70  — str='HLISTENER'
+  [PASS] T10 FUN_6f11f280 到期门 comiss [entry+4] jae 提前返回
+  [PASS] T10 FUN_6f11f280 脏旗/最小步/计数/观察者
+  [PASS] T10 FUN_6f109f60 复位三写 (+0x44=0.0f/+0x48=-1/+0x4c=0)
+  [PASS] T10 FUN_6f346ff0 +0x4c0 句柄释放尾站(代际 entry+0x18==handle[3]→vt+8→清 0)
+  [PASS] T11 FUN_6f13f240 世界相机计数/数组 [ebx+0x4548]/[ebx+0x454c]
+  [PASS] T11 FUN_6f13f240 stride 0x35 dwords (lea edi,[edi+0xd4])
+  [PASS] T11 FUN_6f77c2f0 相机步进 0xdc→FUN_6f77c560
+  [PASS] T11 FUN_6f77c560 轨迹采样 0x6f77a940/0x6f77d3d0 + slot7/8 写站
+  [PASS] T11 FUN_6f77c560 slot7 站 0x6f77c626 / slot8 站 0x6f77c6ad (mov edx,7/8)
+  [PASS] T12 native 0x6f1e1930 链→0x6f343150
+  [PASS] T12 native 0x6f1e1ae0 链→0x6f3431c0
+
+T5 词表 0x6f964e48 前 64 dword：
+  9927148e 08c7aafd 1f3ee6d5 da55bbf6 6a4aa075 ff97bde8 9fbc9bde 46a18a81 63e30b6e 5d6c7a76 ca69d388 25b947c3 3fa2ab83 ba7c41a6 0195ace5 c109cf7e 717062d9 0205db8d 54ef8724 3037d4c6 7bcb1bd0 ecd8e4b8 dcadce49 c494a913 0dae398f 0edd5218 85f5fa78 6dafd258 3b53b2a4 be50a551 11f42dfc f1169848 663ddf86 2f2e445e 176b0736 b64c298b e75f89e2 e121a7cd ed65c94d 239ceefe 04b77d33 402a9a9e f35b10b3 921c7782 571e4e20 8c067222 fb732c67 bf0ac259 0cf95c79 68121a28 42193474 f884c0b1 9d15f038 6f3af260 91eb90b4 61357f1d 5603325a 932bc5a3 434b0f80 3ce0a8f7 2664d196 4fcc45d7 b5e9b0c8 ea31d600
+
+[Summary] PASS=151 FAIL=0
