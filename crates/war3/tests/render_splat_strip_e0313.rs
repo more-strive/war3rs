@@ -4,17 +4,21 @@
 //! `fx_env::lightning`＋E13n/E13o/E13p 落 `render/lightning_strip`〕
 //! ×SPLAT-STRIP-EV5 §A–§H〔E13t/E13v 落 `fx_env::lightning`＋E13r/E13s/E13u/E13w
 //! 落 `render/lightning_strip`〕×SPLAT-STRIP-EV7 §A–§G〔E13ad/E13ae/E13af/E13aj 落
-//! `fx_env::lightning`＋E13ag/E13ah/E13ai 落 `render/lightning_strip`〕）**条带提交
-//! 侧消费**验收套件（2026-12-10 SPLAT-STRIP-W 世界渲染线纯消费写码窗台账 w44 第 58 轮
-//! ＋SPLAT-STRIP-W2 第 60 轮＋SPLAT-STRIP-W3 第 62 轮＋SPLAT-STRIP-W4 第 64 轮增补
-//! ＋SPLAT-STRIP-W5 第 66 轮增补＋SPLAT-STRIP-W7 第 70 轮增补；零 REA job、零 War3.exe
-//! 启动/attach、零运行期探针、零视觉判读）。
+//! `fx_env::lightning`＋E13ag/E13ah/E13ai 落 `render/lightning_strip`〕
+//! ×SPLAT-STRIP-EV8 §A–§J〔E13ak–E13ar 落 `render/lightning_strip`＋
+//! `fx_env::lightning`〕×SPLAT-STRIP-EV9 §A–§F〔E13as–E13av 落 `render/lightning_strip`
+//! 注记级对齐〕）**条带提交侧消费**验收套件（2026-12-10 SPLAT-STRIP-W 世界渲染线纯消费
+//! 写码窗台账 w44 第 58 轮＋SPLAT-STRIP-W2 第 60 轮＋SPLAT-STRIP-W3 第 62 轮
+//! ＋SPLAT-STRIP-W4 第 64 轮增补＋SPLAT-STRIP-W5 第 66 轮增补＋SPLAT-STRIP-W7 第 70 轮
+//! 增补＋SPLAT-STRIP-W9 第 73 轮增补＋SPLAT-STRIP-W12 第 75 轮增补；零 REA job、零
+//! War3.exe 启动/attach、零运行期探针、零视觉判读）。
 //!
 //! 权威面：`docs/evidence/e0313.md` 增补（FHRES-EV）§B＋增补（FHSTRIP-EV）§B
 //! ＋增补（SPLAT-STRIP-EV2）§A–§H＋增补（SPLAT-STRIP-EV3）§A–§H＋增补
 //! （SPLAT-STRIP-EV4）§A–§G＋增补（SPLAT-STRIP-EV5）§A–§H＋增补（SPLAT-STRIP-EV7）
-//! §A–§G＋契约增量表 E13c–E13w＋E13ad–E13aj 行＋E-0295 事实⑭/㉑（恒等行常量＋基 A/B
-//! wrapper 身份与四站恒等实参）。
+//! §A–§G＋增补（SPLAT-STRIP-EV8）§A–§J＋增补（SPLAT-STRIP-EV9）§A–§F＋契约增量表
+//! E13c–E13w＋E13ad–E13aj 行＋E13ak–E13ar 行＋E13as–E13av 行＋E-0295 事实⑭/㉑（恒等行
+//! 常量＋基 A/B wrapper 身份与四站恒等实参）。
 //! 验收向量：
 //! `evidence/summaries/e0313n-fhstrip-ev-static.txt`（71/71，sha256 `8b13b2c8…79a4d`）
 //! ＋`evidence/summaries/e0313m-fhres-ev-static.txt`（102/102，sha256 `ff48de48…9480`）
@@ -23,11 +27,14 @@
 //! （70/70，sha256 `a1ad9e20…28e9a`）＋`evidence/summaries/e0313q-splatstrip-ev4-static.txt`
 //! （108/108，sha256 `f2927562…b279`）＋`evidence/summaries/e0313r-splatstrip-ev5-static.txt`
 //! （121/121，sha256 `cd8649bc…57ddf`）＋`evidence/summaries/e0313t-splatstrip-ev7-static.txt`
-//! （211/211，sha256 `14e13b11…0a55bb`）。模型来源＝探针
+//! （211/211，sha256 `14e13b11…0a55bb`）＋`evidence/summaries/e0313u-splatstrip-ev8-static.txt`
+//! （255/255，sha256 `61baba95…0952e8`）＋`evidence/summaries/e0313v-splatstrip-ev9-static.txt`
+//! （37/37，sha256 `60c8c09a…dd00b`）。模型来源＝探针
 //! `evidence/parsers/probe_e0313n_fhstrip_ev_static.py`＋`probe_e0313m_fhres_ev_static.py`
 //! ＋`probe_e0313o_splatstrip_ev2_static.py`＋`probe_e0313p_splatstrip_ev3_static.py`
 //! ＋`probe_e0313q_splatstrip_ev4_static.py`＋`probe_e0313r_splatstrip_ev5_static.py`
-//! ＋`probe_e0313t_splatstrip_ev7_static.py`；
+//! ＋`probe_e0313t_splatstrip_ev7_static.py`＋`probe_e0313u_splatstrip_ev8_static.py`
+//! ＋`probe_e0313v_splatstrip_ev9_static.py`；
 //! 钉值机械引用／站序谱表机械转录；E13f/E13i/E13n/E13q 数学向量＝体转录逐指令序
 //! 独立推演（python f32 每步舍入预推，期望值不取自本实现输出）；E13s callee 槽映射
 //! 与零归一真值表＝python push 序×cdecl 机械预推（a11′=[ebp+0x38] 端点勘正候选
@@ -261,6 +268,7 @@ const SUM_R: &str = "evidence/summaries/e0313r-splatstrip-ev5-static.txt";
 const SUM_S: &str = "evidence/summaries/e0313s-splatstrip-ev6-static.txt";
 const SUM_T: &str = "evidence/summaries/e0313t-splatstrip-ev7-static.txt";
 const SUM_U: &str = "evidence/summaries/e0313u-splatstrip-ev8-static.txt";
+const SUM_V: &str = "evidence/summaries/e0313v-splatstrip-ev9-static.txt";
 const DOC_E0313: &str = "docs/evidence/e0313.md";
 
 // ── §0 摘要身份与检查计数 ──
@@ -1349,6 +1357,8 @@ fn absent_faces_declared() {
         "八族父类 vtable 其余槽（CMissile 族 52 槽域＝E-0250 行715）＝EV6 §G5 对象域沿留",
         // EV8 §H1/H5 清账（E13ak–E13ao 落码销案＝129 体逐体＋表尾真身全转录）
         "八族主表 18 差异槽槽体内部＋表尾异质数据完整解读＝EV7 §H1/H5 沿留",
+        // EV9 §I.4 清账（E13as–E13av 消费销案＝s35/s36 业务名定谳＋s10 负结论）
+        "业务名未证＝EV8 §I.4",
     ] {
         assert!(
             ABSENT_FACES.iter().all(|f| !f.contains(resolved)),
@@ -5708,12 +5718,148 @@ fn ev8_e13am_s7_type_id_and_constants() {
         u.contains("⇒ s35≠0 ? 0xc(12) : 0x19(25)"),
         "s37 步长 12/25 机械形"
     );
-    // s10 数值 getter N 谱（业务名未证＝EV8 §I.4 沿留）
+    // s10 数值 getter N 谱（EV8 §I.4 历史钉；业务名负结论定谳＝EV9 §B）
     let s10n = line_with(&u, "CMissileManaFlare          0x6f607320 N=15（覆写）");
     assert!(!s10n.is_empty(), "s10 ManaFlare N=15 行");
     assert!(
         u.contains("CMissileSpiritLink         0x6f49ee90 N=10（继承 CRope）"),
         "s10 继承行"
+    );
+}
+
+// ── E13as–E13av 三业务名定谳＋SLK 负结论消费（EV9 §A–§F；注记级对齐零行为面） ──
+
+#[test]
+fn ev9_e13as_e13av_business_names() {
+    let v = load_summary_lf(SUM_V);
+    let doc = load_summary_lf(DOC_E0313);
+    // 摘要身份：LF 归一 sha256＝登记双跑同哈希；检查计数；目标基线身份行
+    assert_eq!(
+        summary_sha256_lf(SUM_V),
+        "60c8c09a1ce5fb2901a2ed83cfe6a18261f4aafcc1e09a0a6d7a4f3edc6dd00b",
+        "e0313v 摘要 sha256（LF 归一）＝登记双跑同哈希"
+    );
+    // 本摘要无「PASS n/n」总行（EV9 记法）＝逐条 [PASS] 计数 37 且零 [FAIL]
+    assert_eq!(v.matches("[PASS]").count(), 37, "e0313v 检查计数 37 条");
+    assert!(!v.contains("[FAIL]"), "e0313v 零失败条目");
+    assert!(
+        v.contains("[PASS] G0.1 Game.dll 基线哈希 e04d1716…0c3a")
+            && v.contains("[PASS] G0.2 War3.exe 基线哈希 487622df…5e0f2"),
+        "e0313v 目标基线身份行"
+    );
+    // E13as：s35 归属定谳链逐锚（§G1–G3）
+    assert!(
+        v.contains("[PASS] G1.1 imm 站恰 3（0x6f4b8930／0x6f4bbaf0／0x6f4ca68c）"),
+        "s35 imm 三站"
+    );
+    assert!(
+        v.contains("[PASS] G1.4 COL=0x6fa97f98 TD=0x6fb93a48")
+            && v.contains("[PASS] G1.5 TD 名＝.?AVCAbilityChainLightning@@"),
+        "s35 COL/TD 双钉"
+    );
+    assert!(
+        v.contains("[PASS] G1.6 槽偏＝+0x1c（slot7，与 s35 体虚调槽对合）")
+            && v.contains("[PASS] G1.7 0x6f4bbaf0 .rdata dword 引用恰 1（0x6f9c8d90）"),
+        "s35 slot7 偏移与唯一表引用"
+    );
+    assert!(
+        v.contains(
+            "[PASS] G2.1 ret 站＝0x6f4bf075（体尾指令字节 0x36=54B，EV8『57B』记法差＝含端/填充记法差异候选归 EV8 归属窗）"
+        ),
+        "s35 体尾 54B 实测行"
+    );
+    assert!(
+        v.contains("[PASS] G3.1 直接调用恰 11 站  实得 11")
+            && v.contains("[PASS] G3.3 B 组（s35 站）cmp esi,eax 真比较唯一"),
+        "s35 期望值函数 11 站与 B 组唯一比较"
+    );
+    // E13as：详情档 s35 业务名句＋s37 步长分支语义句
+    assert!(
+        doc.contains("### A. ①s35 期望值定谳＝CAbilityChainLightning 类型 ID")
+            && doc.contains("**s35 业务名＝「关联对象型签校验谓词」**"),
+        "详情档 s35 节与业务名句"
+    );
+    assert!(
+        doc.contains("「关联对象非 CAbilityChainLightning 型时步长 12，否则 25」"),
+        "详情档 s37 步长分支语义句"
+    );
+    // E13at：s10 负结论（§G4–G5）＋详情档负结论句与值域谱
+    assert!(
+        v.contains(
+            "[PASS] G4.1 六族覆写体＋CRope 基值体形＝push [ebp+8]; call 基; add eax,N; ret 4，N 谱 {14,14,11,14,15,11,10}"
+        ) && v.contains(
+            "[PASS] G4.5 CAgent 基体体形＝33 C0 C2 04 00（xor eax,eax; ret 4，恒 0，E-0178 槽10 空体对合）"
+        ),
+        "s10 族谱形与 CAgent 基体恒 0"
+    );
+    assert!(
+        v.contains("[PASS] G5.1 站总数＝47  实得 47")
+            && v.contains("已知体集合）内 [reg+0x28] 站＝0  命中 []")
+            && v.contains("[PASS] G5.4 八枚 s10 体零 E8/E9 外部直接调用  实得 []"),
+        "s10 读方普查三通道全负"
+    );
+    assert!(
+        v.contains("[PASS] G5.3 slot9 转发壳 0x6f0384d0 结构站（0x6f0384d8 call [eax+0x28]→xor eax,eax 丢返回值）"),
+        "s10 slot9 转发壳丢返回值站"
+    );
+    assert!(
+        doc.contains("**s10 业务名静态不可证＝负结论定谳**")
+            && doc.contains("值域谱 {0（CAgent 基）,10（CRope 基）,11,14,15}"),
+        "详情档 s10 负结论句与值域谱"
+    );
+    // E13au：s36 周期常量与注册/分派闭环（§G6–G7）＋详情档业务名句
+    assert!(
+        v.contains(
+            "[PASS] G6.1 DAT_6fb593bc 原始值＝0x3dcccccd（0.10000000149011612f）  0x3dcccccd"
+        ) && v.contains("[PASS] G6.2 写形六类指令普查＝0 站（编译期常量定谳，SLK 非载体）")
+            && v.contains("[PASS] G6.3 读形站＝17  实得 17"),
+        "s36 周期常量写形 0 站定谳"
+    );
+    assert!(
+        v.contains(
+            "[PASS] G7.1 全 .text 恰 2 站＝s30 基启动注册站（0x6f6b6611∈FUN_6f6b6510）＋基分派站（0x6f6b7839∈FUN_6f6b7830）  实得 ['0x6f6b6611', '0x6f6b7839']"
+        ) && v.contains("G7.2 s30 尾段协议锚（call [vt+0x90](&param_1) 出参→comiss 对 0.0f→lea ecx,[esi+0x64] CAgentTimer 子对象 this→call FUN_6f043700）"),
+        "s30 注册/分派闭环与协议锚"
+    );
+    assert!(
+        doc.contains("**s36 业务名＝「0xd01a3 周期事件间隔供给体」**"),
+        "详情档 s36 业务名句"
+    );
+    // E13av：SLK 语料对照负结论（§G8）＋详情档互证句＋契约表四行
+    assert!(
+        v.contains("[PASS] G8.2 列数与关键词零命中（Units\\UnitBalance.slk）")
+            && v.contains("[PASS] G8.2 列数与关键词零命中（Units\\UpgradeData.slk）"),
+        "SLK 两表关键词列零命中"
+    );
+    assert!(
+        v.contains("[PASS] G8.3 全库 SLK（listfile 面）列名关键词零命中  实得 []")
+            && v.contains("[PASS] G8.4 'lcOA'/'msAA' 单元格值零命中（类型 ID 非语料面）  实得 []"),
+        "SLK 全库列名与 4CC 单元格零命中"
+    );
+    assert!(
+        doc.contains("**编译期常量、SLK 语料非载体**——与 C 节写形 0 站互证闭合"),
+        "详情档 SLK 互证句"
+    );
+    for row in [
+        "| **E13as** | s35 期望值定谳 |",
+        "| **E13at** | s10 负结论＋值域谱 |",
+        "| **E13au** | s36 周期语义 |",
+        "| **E13av** | SLK 对照负结论 |",
+    ] {
+        assert!(doc.contains(row), "契约表行: {row}");
+    }
+    // 产品缺席面正名后余额（E13as–E13av 消费；旧余额句销案由 absent_faces_declared 承载）
+    assert!(
+        ABSENT_FACES
+            .iter()
+            .any(|f| f.contains("s10 业务名静态不可证＝EV9 §B 负结论定谳")),
+        "ABSENT_FACES s10 负结论句"
+    );
+    assert!(
+        ABSENT_FACES
+            .iter()
+            .any(|f| f.contains("s35 A 组 5 站 esi/edi 语义弱证比较消费面沿留")),
+        "ABSENT_FACES s35 A 组沿留句"
     );
 }
 

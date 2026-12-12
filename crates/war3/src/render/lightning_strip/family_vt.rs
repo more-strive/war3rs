@@ -350,10 +350,35 @@ pub const FAMILY_VT_TAIL_FIRST_DWORD: [FamilyVtTailDword; 8] = [
 /// 「s34 取记录 id」的统一偏移读法）；CRope 基值 0x6f49f070＝`or eax,-1; ret` 恒返 −1。
 /// **〔E13am/EV8 §5.4 s36 周期覆写句〕**：出参写 DAT_6fb593bc（0x3dcccccd＝0.1f）
 /// 六族／Drain 写 DAT_6fbb81d4（0.0f，[`CB_FASTPATH_UNPROVEN_NOTES`] 同址只读定谳）／
-/// CRopeBase 0x6f6b3630 39B 按 [this+0x20] bit1 二选一。s37 衰减步长＝s35()≠0?12:25
-/// （0xfffffff3+0x19 机械形，§5.6）。s10 数值 getter N＝{ChainLightning 14/SpiritLink
-/// 10/Drain 14/ForkedLightning 10/LightningAttack 11/ManaBurn 14/ManaFlare 15/
-/// CRopeBase 11}（业务名未证＝EV8 §I.4 沿留）。**登记面不接线**＝产品不建模族对象。
+/// CRopeBase 0x6f6b3630 39B 按 [this+0x20] bit1 二选一。**〔E13au/EV9 §C s36 业务名
+/// 定谳〕＝「0xd01a3 周期事件间隔供给体」**：0.1f 写形六类指令普查 0 站＝编译期常量
+/// （SLK 语料非载体〔E13av〕）；s30 基启动尾段注册闭环＝`call [vt+0x90]`
+/// （s36(&param_1) 出参＝启动参数块首 dword）→comiss 0.0f 门→注册 this＝[+0x64]
+/// CAgentTimer 子对象（FUN_6f043700 首参＝周期块址，E-0213 先例同形）；0xd01a3 全
+/// .text 恰 2 站＝注册 0x6f6b6611／基分派 0x6f6b7839→s38 闭环；Drain 0.0f＝不注册
+/// 周期事件（周期更新走 s42 以 [this+0xd0] 重订阅 0xd01c3 独立周期源）；CRopeBase
+/// bit1＝「缺省周期衰减启用旗」。
+/// **〔E13as/EV9 §A s35 业务名定谳〕＝「关联对象型签校验谓词」**：期望值＝
+/// CAbilityChainLightning 类型 ID 0x414f636c（LE 'lcOA'）；期望值函数 0x6f4b8930／
+/// 虚表体 0x6f4bbaf0 双钉（后者唯一 .rdata dword 引用 0x6f9c8d90→表基 0x6f9c8d74→
+/// COL 0x6fa97f98→TD `.?AVCAbilityChainLightning@@`；slot7 偏移 +0x1c 与 s35 体
+/// 虚调槽 `call [edx+0x1c]` 对合）；句柄对 [+0xa4]/[+0xa8] 解析对象 s7≠
+/// CAbilityChainLightning ID 则真，其余七族＝CRope 基值恒 0。s37 衰减步长＝
+/// s35()≠0?12:25（0xfffffff3+0x19 机械形，§5.6）＝**关联对象非 CAbilityChainLightning
+/// 型时步长 12，否则 25**。
+/// **〔E13at/EV9 §B s10 负结论定谳〕**：s10＝CAgent 系槽10 恒值 getter 族，N 谱
+/// {ChainLightning 14/SpiritLink 10〔继承 CRope 基〕/Drain 14/ForkedLightning 10
+/// 〔继承 CRope 基〕/LightningAttack 11/ManaBurn 14/ManaFlare 15/CRopeBase 11}；值域
+/// 谱 {0（CAgent 基）,10（CRope 基）,11,14,15}；读方三通道全负（[reg+0x28] 全 .text
+/// 47 站零命中生命周期 53 体＋47 站逐站甄别＝slot9 转发壳丢返回值与 CStatBar/
+/// CHeroLevelBar/CUnitTip UI 条族＋八体零外部 E8/E9＋返回值静态零消费）＝**业务名
+/// 静态不可证，不落猜测名**沿留运行期面（EV9 §I.5 对拍观察）。
+/// **〔E13av/EV9 §D SLK 语料对照负结论；登记面注记产品不建模〕**：三字段（s10 N 谱／
+/// s36 周期 0.1f／s35 期望值 4CC）编译期常量、SLK 非载体（UnitBalance 60 列/
+/// UpgradeData 33 列/全库 63 SLK 列名零命中；'lcOA'/'msAA' 单元格零命中；列名扫描
+/// 方法＝E-0340EV3 Balance 'type' 列 join 配方借注〔18 相异值普查×12 词位表
+/// 10-11/12 命中＝五槽承载自定义 type 词 fourCC 匹配面〕，借注仅指认零落码）。
+/// **登记面不接线**＝产品不建模族对象。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FamilyS7TypeIdRow {
     /// 族名（CRope＝基类行）。
