@@ -3299,3 +3299,39 @@
 - **④裁决（tr-prefs 下一刀方向）**：「Skirmish 槽带初值来源」余面四体（`FUN_6f29d270`／`FUN_6f2c3160` 逐句／`FUN_6f22fb40` 4962B／`FUN_6f282b40`）＝唯一真取证缺口（E-0287 消费注记二未决 5／消费注记三未决 4 解锁前置＝`fill_band` 零生产调用点）→归菜单线取证窗（中优）；E-0161 六项低优维持；弹窗面沿留三件（E-0287 消费注记三未决 1–3）低优；QR 下游观看链＝MM 域取证窗；其余沿留归向不变。
 - **探针**：`evidence/parsers/probe_menu_ev19_a520_census.py`（复用 e0325e PE/Dis＋e0325n rel_callers＋e0325m data_refs＋e0325j host_of＋e0325l int3_end 五单源）→ `evidence/summaries/menu-ev19-a520-census.txt`（**10/10 PASS**，双跑同哈希 sha256 `0df680d7a24d1550bfa19aff9d2729614d2d7f5a3c29a0a61f1400e0cac1bdc4`，2118 B）；班中自检红 0（钉值先经 `.local/menu-ev19/` 两轮发现脚本取得真值后落钉，正式探针一次全绿）。
 - **账目**：e0277.md 增补事实⑧⑨＋消费终核注记（纯 LF 追加）＋e0287.md 消费终核注记（纯 LF 追加）＋tr-prefs.md 前沿行（1:1 替换，盘面纯 CRLF 检出形）＋本节＋任务记录 `.zcode/plans/menu-ev19-20261212.md`（新件纯 LF）＋探针/摘要两新件。EVIDENCE.md/TRACKS.md 不在文件域（索引 token 归收班窗，R186/R189 先例）；`evidence_index_format` 未跑＝索引表未动；全量未跑（多窗口令 2026-12-05；纯取证窗零产品码改动＝零套件触面）。他窗在途件（WSIM-W7 域 world_sim_sub/**·e0231.md·e0247.md·battle 台账·tr-battle.md／WSIM-EV10 域 evidence ws16 系·e0250.md／EVIDENCE-INDEX-W2 域 docs/EVIDENCE.md·docs/TRACKS.md／AUDIO-EV6 域 e0279.md·audio 台账·tr-audio.md）零触碰零卷入。
+
+## R199（2026-12-12）MENU-EV20 Skirmish 槽带初值来源取证窗（tr-prefs 纯取证窗；基线哈希动前 sha256sum 实跑一致 War3.exe `487622df…5e0f2`／Game.dll `e04d1716…0c3a`；开工台账末节实读 R198＝顺延实取 R199；开工 HEAD 1023bbee）
+
+- **①四体逐句/普查/写链闭合（E-0287 增补 E 事实⑳㉑㉒）**：查库先行＝四体中三体＋`FUN_6f2eb0a0` 全在库
+  零重证（6f2c3160 全伪码 2657 raw e0338a／6f282b40 全伪码 3381 raw e109c／6f22fb40 全伪码 4962 raw
+  e76a／6f2eb0a0 全伪码 4365 raw e0165a）；唯一空洞 6f29d270→REA job menu-ev20a＋menu-ev20b（19 宿主体界
+  ＋Play 面全汇编）。
+  - 事实⑳＝`FUN_6f29d270` 体级翻面（42B）：界检查逐槽 SetText 分派壳（[+0x17c] 计数门→[+0x180] 8B 步长表
+    entry[i]+4→`FUN_6f0aa130`＝CTextFrame::SetText E-0166）；direct caller 恰 1 站 0x6f2c3399∈Play 面＝
+    「WEPlayerData 0x6c 步长→9B 槽记录」前置读法勘正（归 e0287 消费注记三未决 4／注记二未决 5）。
+  - 事实㉑＝`FUN_6f2eb0a0`（fill_band 对应体）四通道全谱＝E8 恰 1 站 0x6f2bd92b∈`FUN_6f2bd430` CLoading
+    ctor 近战路门臂（1448B＝E-0124 勘误② 同数）/E9 零/dword 零＝「fill_band 零生产调用点」成因定性＝
+    **产品编排接线缺口**（非死代码/条件编译/间接形）。
+  - 事实㉒＝Play 面（662B＝E-0338 G3 全等）成功支序逐站字节定谳＋out1/out2 域归属（out2[2]=AUWEForceData
+    表 0x6c 步长→逐槽 `FUN_6f29d270(i, rec+8+i*0x6c)`→SetText 行 i←记录+8 串；out1[2]=AUWEPlayerData 表；
+    循环 ECX＝[[ebp-0x39a8]+0x2e4]＝[this+0x2e4]，prologue 存 this 非出参域写）＋Ordinal_403 双 RTTI 标签
+    释放字节；`FUN_6f282b40`＝9B 槽带记录重建体（三站全谱：Play (GS,0,1,0)＝0 槽复位＋fire/-loadfile
+    `[ecx+0x264]`/下载初始化 gate；逐槽 {+3 team/+4/+5 色→6f286d70/+6/+8, +3==1→+8=2}/尾段缺省
+    {0xff00,0x1600c0c,100}）；`FUN_6f22fb40`＝存档面 7B/8B→9B 归一（E-0109 对合）＋E8 恰 17 站/16 宿主
+    （FUN_6f1c9bf0 双站）＋dword 恰 1＝0x6f965c9c＝CSaveGame vt 槽15 承载（E-0076 对合；REA callers 16＝
+    byte-scan 宿主集全等）。
+- **②成因定谳**：见事实㉑——产品 `fdf::slot55::loading_band_fill::fill_band` 生产接线解锁＝CLoading ctor
+  近战路门臂建模（形状＝唯一生产站门臂）；E-0287 消费注记二未决 5／消费注记三未决 4 四体取证前置全清。
+- **③沿留移交**：CGameState 槽对象域（team/race/handicap）写方＝会话/联机面体（不在四体内）；GS 单例
+  +0x17c/+0x180 行文本帧表构造方未逐句；`FUN_6f2d8500`（E-0338 沿留）原样。
+- **验证**：零桥探针 `evidence/parsers/probe_menu_ev20_slotband_census.py`（复用 e0325e/n/m/l 四单源＋全节
+  dword 扫＋REA menu-ev20b 体界钉值）**9/9 PASS**，--write/--check 双跑同哈希 sha256
+  `bcf71e474147bb1a37c9366fbfe1b94eebed823e18be9a40b1d1c230db6a9f28`；班中自检红 4 全为钉值/脚本笔误修正后绿；
+  零 crates/ 触碰、零 War3.exe 启动/attach、零运行期探针、零视觉判读；全量未跑（多窗口令 2026-12-05）。
+- **账目**：e0287.md 增补 E（LF 追加 598→659 行）＋e0277.md 增补三（LF 追加 387→394 行）＋tr-prefs.md
+  前沿行 1:1 替换（CRLF 11 守恒 bare 0）＋本节（LF 追加）＋任务记录 `.zcode/plans/menu-ev20-20261212.md`
+  （新件 LF）＋evidence/jobs 两新件＋evidence/raw 两新件＋evidence/parsers 探针＋evidence/summaries 摘要。
+  EVIDENCE.md/TRACKS.md 不在文件域（索引 token 归收班窗，R186/R189 先例）；evidence_index_format 未跑＝
+  索引表未动。他窗在途件（WSIM-W7 域 world_sim_sub/**·e0231.md·e0247.md·battle 台账·tr-battle.md／
+  WSIM-EV10 域 evidence ws17 系／AUDIO-EV6 域 e0279 系·audio 台账·tr-audio.md／EVIDENCE-INDEX-W2 域
+  docs/EVIDENCE.md·docs/TRACKS.md）零触碰零卷入。
