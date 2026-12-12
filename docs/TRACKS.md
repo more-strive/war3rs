@@ -42,7 +42,7 @@
 | TR-SAVE 存档线 | P2 | 读侧+写侧落盘+写会话级整合落码 | 无在做刀 | 无外部阻塞（P2 主链未到） |
 | TR-NET 客户端联网表面 | P3 | netsetup/bnet 静态面落码；逐消息映射=P3 | 无在做刀 | 后置：用户令 2026-11-14 联网不用考虑；服务端最后考虑 |
 | TR-HARNESS 动态验收 | 横切 | harness 首版+真机接线+节奏钳制+K2 断言接线落码，K2 关口闭合；菜单像素面：用户 2026-11-28 目测回执「现在很好了」，D1·D3–D5 沿第 39 轮绿 | 菜单像素面验收口径（用户裁决）；E-0206 运行期武装触发观测（静态问已闭，12-07 对账） | REPRO 实质不可复现/首帧 dump 非确定/补充门是否入闸=三项待用户裁决；K2 帧面重采归他机 |
-| TR-BATTLE 对局链 | P2 | 对局 HUD/命令/JASS/地图/镜头/录像/运动/输入/生产/AI 各域批量取证+落码持续推进；轮流水 2026-12-10 迁 docs/tracks/tr-battle.md（迁入时最新=R216 FHRES-W 消费注记十六，E-0313） | 前沿与下一入口见 docs/tracks/tr-battle.md（前沿行已按台账 R251 重写＝WSIM-W10，12-12） | 见轨道档 |
+| TR-BATTLE 对局链 | P2 | 对局 HUD/命令/JASS/地图/镜头/录像/运动/输入/生产/AI 各域批量取证+落码持续推进；轮流水 2026-12-10 迁 docs/tracks/tr-battle.md（迁入时最新=R216 FHRES-W 消费注记十六，E-0313） | 前沿与下一入口见 docs/tracks/tr-battle.md（前沿行已按台账 R258 重写＝WSIM-EV14 对账增量窗，12-12） | 见轨道档 |
 
 ## 台账末节索引
 
@@ -50,9 +50,9 @@
 
 | 台账 | 文件 | 末节 | 覆盖轨道 | 一行现状 |
 |---|---|---|---|---|
-| 菜单还原对拍台账 | `menu-parity-ledger.md` | R203（2026-12-12）：MENU-EV22 对局开始倒计时 UI 面纯取证窗（tr-glue 待取证⑨＝R202 登记空洞清账；E-0341 新档＝Router 倒计时对全形（0x0A/0x0B 同体背靠背网络层瞬时过场）＋旗 0x100000 持图/地图校验标记＋+0x16c 截止看门狗 5000ms＋CTeamSetup 屏 11 1s tick 显示链（TIMER_COUNTDOWN 文案＋ChatroomTimerTick 播音＋取消钮负观察）＋TimerDialog native 体级收口（e0253 未决⑫）＝九未决在档；零 crates 触碰；R202 DOTA-START-W 随注） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-prefs.md |
-| 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R251（2026-12-12）：WSIM-W10 对局线纯消费写码窗（消费 E-0340EV2 R250 增补二定谳面＝①位串域定名落 unit_attrs（12 词位表＋targType 掩码＋五 token 槽头注）＋②morph_chain_va 六锚＋③峰值链落 economy（+0x248 供给峰值未承载 W2′／+0x24c 占用峰值升级）＋④unit_lifecycle_va 五锚 A2 宿主翻正＋0xa9/0xaa 负观察闭合＋赏金 label 勘误候选交叉注（e0247.md 勘误注记二）；纯消费零 REA job 零行为改动；R250 E-0340EV2 随注） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
-| 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第73轮（2026-12-11）：SPLAT-STRIP-W9 纯消费写码窗（EV8 契约增量 E13ak–E13ar 全量消费＝八族四钉/IG 表推导/表尾读址闭合/生命周期五句/零浮点收窄；GL_SLOT3_BODY_END 勘正 0x6f0e75f0→0x6f0e75f1＝273B；render_splat_strip_e0313 55/55） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
+| 菜单还原对拍台账 | `menu-parity-ledger.md` | R210（2026-12-12）：MENU-EV24 E-0341EV4 倒计时面 EV3 新沿留四锚续取证窗（EV3 沿留 (g)–(j) 四锚全闭＝Router_cb 0x6f871f70 35 槽 op→handler 语义全表＋分配器 0x6f120628＝Storm!#401 join＋FUN_6f292270 伴生清扫体＝第二 per-control 显隐体＋[sess+0x130] state 机全写谱与 +0x244 远端会话旗；零 crates 触碰；R209 MENU-W13 随注） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-prefs.md |
+| 对局玩法纵深驱动窗台账 | `battle-parity-ledger.md` | R260（2026-12-12）：WSIM-W13 WSIM-EV14 增量五面消费刀（登记面注记升级＝布点簇体入库解「体不在库」＋帧泵 case 全表臂体与 278B/683B 长度钉＋级联上壳三体落 VT32C_QUEUE_RET 注＋CPlayerWar3 工厂对落 economy 计数器双源节＋N3/N4/N9 join 对齐＋u10 六站复验纯登记；隔离树定向 147/147 零红；班中撞号错开注记＝任务书预取 R259、CAM-TWEEN 先落库＝顺延实取 R260；R259 CAM-TWEEN 随注） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
+| 世界场景渲染纵深驱动窗台账 | `worldrender-parity-ledger.md` | w44 第75轮（2026-12-12）：SPLAT-STRIP-W12 纯消费写码窗（EV9 契约增量 E13as–E13av 消费＝s35 正名「关联对象型签校验谓词」（期望值 CAbilityChainLightning 类型 ID 0x414f636c 'lcOA'）＋s10 负结论对齐＋落点勘正 lightning_strip 模块；套件 55→56；第74轮 EV9 随注） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
 | 音频与资产装载驱动窗台账 | `audio-asset-ledger.md` | 轮 27（2026-12-12）：AUDIO-W11 同名重复向量族消费窗（可写刀① 门解锁首刀＝splatkeys get_or_create 删同名命中早退段（零查找支＝无条件 GetOrAdd 承载）＋query 名门双门落码（哈希∧Ordinal_509＝V10 同名异串碰撞拒）＋套件增补㉑ 节 V6–V10 五测 15→20（预期值机械摘自 EV9 摘要 L17–21）；零 REA job 零新 E-ID；轮 26 AUDIO-EV9 随注） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
 资产纵深窗记录（非逐轮台账）：`w38-asset-partlight-20261119.md`、`w40-asset-depth-driver-20261120.md`（TR-ASSET 前沿依据）。
 
