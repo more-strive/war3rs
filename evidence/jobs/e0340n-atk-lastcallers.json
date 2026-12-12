@@ -1,0 +1,1 @@
+{"name": "e0340n-atk-lastcallers", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [{"tool": "procedure_callers", "args": {"procedure": "0x6f67c110"}}, {"tool": "procedure_callers", "args": {"procedure": "0x6f66f310"}}, {"tool": "procedure_callers", "args": {"procedure": "0x6f64e810"}}]}

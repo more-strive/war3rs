@@ -1,0 +1,215 @@
+E-0340 攻击域 [unit+0x248]/[+0x24c] 写站 152 站全表噪声甄别（E-0257 增补六沿留②③续刀）
+零桥静态探针 probe_e0340.py；raw=e0257r 在库件＋e0340a..n 十四件；双通道归函互证；Capstone 站级解码。
+
+## §1 站表盘点
+四 pattern 计数：89 ?? 48=39 / 89 ?? 4c=31 / c7 ?? 48=47 / c7 ?? 4c=35 = 152 唯一址（每址恰一 pattern）。
+归函：152=135 resolve 复钉＋12 在档已知（增补六 fact E）＋5 孤儿站（原 raw procedure:null 双通道一致）。
+85 唯一宿主函数＋5 FP8 宿主＋2 孤儿块。
+
+## §2 分类计数（八类）
+A1 已定谳 CUnit（在档互证）=2；A2 CUnit 域强候选=13；A3 候选中（不定偏 CUnit）=1；D1p player 峰值域（正证据）=10；D1o 他结构正证据=51；D2 域归属判读=65；FP8 编码巧合（非 +0x248 写）=5；孤儿死码岛=5。
+
+## §3 勘正（对 E-0257 增补六 fact E「CUnit 核区精选 12 站」）
+12 站宿主级 resolve 中 5 站体级翻为 CPlayerWar3+0x248 峰值字段（单调 max 形：
+FUN_6f662900 计数＋FUN_6f039860 stat 读＋FUN_6f039900 stat 写＋if(旧<新)写 +0x248）：
+0x6f677fb3(FUN_6f677ef0 增臂)/0x6f67b727(FUN_6f67b5b0)/0x6f652d66(FUN_6f652c80 减臂)/
+0x6f656e82(FUN_6f656da0 死亡处理器减臂：[+0x64]&0x800 门)/0x6f65a4f0(FUN_6f65a140 增臂)。
+CUnit 侧留 7 站=0x6f64f6fa/f70a(6f64e810)+0x6f66ca48/ce7c(6f66c930 初始化器)+
+0x6f66fa64/fa78(6f66f310)+0x6f67c125(6f67c110 条件 setter)。
+
+## §4 CUnit 位串域真站全表（A1/A2/A3）
+  0x6f643a63 [A2] 0x6f643580 | c7 ?? 48 02 00 00 | mov dword ptr [esi + 0x248], 0
+  0x6f643a6d [A2] 0x6f643580 | c7 ?? 4c 02 00 00 | mov dword ptr [esi + 0x24c], 0
+  0x6f64f276 [A2] 0x6f64e810 | c7 ?? 4c 02 00 00 | mov dword ptr [ebx + 0x24c], 0
+  0x6f64f28a [A2] 0x6f64e810 | c7 ?? 48 02 00 00 | mov dword ptr [ebx + 0x248], 0
+  0x6f64f6fa [A2] ORPHAN | 89 ?? 4c 02 00 00 | mov dword ptr [ebx + 0x24c], eax
+  0x6f64f70a [A2] ORPHAN | 89 ?? 48 02 00 00 | mov dword ptr [ebx + 0x248], eax
+  0x6f653517 [A3] 0x6f653220 | 89 ?? 48 02 00 00 | mov dword ptr [ebx + 0x248], eax
+  0x6f66ca48 [A1] ORPHAN | 89 ?? 48 02 00 00 | mov dword ptr [ebx + 0x248], eax
+  0x6f66ce7c [A1] ORPHAN | 89 ?? 4c 02 00 00 | mov dword ptr [ebx + 0x24c], eax
+  0x6f66fa64 [A2] ORPHAN | 89 ?? 48 02 00 00 | mov dword ptr [ebx + 0x248], eax
+  0x6f66fa78 [A2] ORPHAN | 89 ?? 4c 02 00 00 | mov dword ptr [ebx + 0x24c], eax
+  0x6f67c125 [A2] ORPHAN | 89 ?? 4c 02 00 00 | mov dword ptr [esi + 0x24c], eax
+  0x6f683053 [A2] 0x6f682b00 | c7 ?? 48 02 00 00 | mov dword ptr [ecx + 0x248], 0
+  0x6f68305d [A2] 0x6f682b00 | c7 ?? 4c 02 00 00 | mov dword ptr [ecx + 0x24c], 0
+  0x6f6844a7 [A2] 0x6f682b00 | c7 ?? 48 02 00 00 | mov dword ptr [ecx + 0x248], 0
+  0x6f6844b1 [A2] 0x6f682b00 | c7 ?? 4c 02 00 00 | mov dword ptr [ecx + 0x24c], 0
+
+## §5 D1 正证据站全表（player 峰值＋他结构）
+  0x6f104745 [D1o] 0x6f103d60 | mov dword ptr [edi + 0x248], 0
+  0x6f10474f [D1o] 0x6f103d60 | mov dword ptr [edi + 0x24c], 0
+  0x6f105999 [D1o] 0x6f105930 | add byte ptr [ecx + 0x24cbb], cl
+  0x6f107dd5 [D1o] 0x6f107dc0 | mov dword ptr [esi + 0x24c], 0
+  0x6f10895c [D1o] 0x6f1088d0 | mov dword ptr [ebx + 0x24c], eax
+  0x6f13fdb0 [D1o] 0x6f13fb50 | mov dword ptr [edx + 0x248], 0
+  0x6f13fdc4 [D1o] 0x6f13fb50 | mov dword ptr [edx + 0x24c], 0
+  0x6f262c20 [D1o] 0x6f262a60 | mov dword ptr [edi + 0x248], 0
+  0x6f262c2a [D1o] 0x6f262a60 | mov dword ptr [edi + 0x24c], 0x80268
+  0x6f269882 [D1o] 0x6f269860 | mov dword ptr [esi + 0x24c], 0x80268
+  0x6f319189 [D1o] 0x6f318d90 | mov dword ptr [ecx + 0x248], 0
+  0x6f319193 [D1o] 0x6f318d90 | mov dword ptr [ecx + 0x24c], 0
+  0x6f3bbcfc [D1o] 0x6f3bb8c0 | dec dword ptr [ecx + 0x24887]
+  0x6f3bbd4a [D1o] 0x6f3bb8c0 | mov dword ptr [edi + 0x24c], eax
+  0x6f3d8567 [D1o] 0x6f3d8530 | mov dword ptr [ebx + 0x248], eax
+  0x6f40a9c9 [D1p] 0x6f40a980 | mov dword ptr [ebx + 0x248], eax
+  0x6f474d72 [D1o] 0x6f4747f0 | mov dword ptr [esi + 0x248], 0x6f96fd80
+  0x6f474d81 [D1o] 0x6f4747f0 | mov dword ptr [esi + 0x24c], eax
+  0x6f48aa47 [D1o] 0x6f48a960 | mov dword ptr [esi + 0x248], 0
+  0x6f48aa51 [D1o] 0x6f48a960 | mov dword ptr [esi + 0x24c], 0xa
+  0x6f526631 [D1p] 0x6f526530 | mov dword ptr [eax + 0x248], ecx
+  0x6f526b97 [D1p] 0x6f526a70 | mov dword ptr [esi + 0x248], eax
+  0x6f56fd0e [D1o] 0x6f56fcb0 | mov dword ptr [esi + 0x248], 0
+  0x6f582308 [D1o] 0x6f582020 | mov dword ptr [esi + 0x24c], edx
+  0x6f652d66 [D1p] None | mov dword ptr [edi + 0x248], eax
+  0x6f652dff [D1p] 0x6f652c80 | mov dword ptr [eax + 0x248], ecx
+  0x6f656e82 [D1p] None | mov dword ptr [edi + 0x248], eax
+  0x6f65a4f0 [D1p] None | mov dword ptr [eax + 0x248], ecx
+  0x6f677fb3 [D1p] None | mov dword ptr [eax + 0x248], ecx
+  0x6f67b727 [D1p] None | mov dword ptr [edi + 0x248], eax
+  0x6f67b7ae [D1p] 0x6f67b5b0 | mov dword ptr [eax + 0x248], ecx
+  0x6f6c0c62 [D1o] 0x6f6c0b50 | mov dword ptr [edi + 0x248], 0
+  0x6f6c0c72 [D1o] 0x6f6c0b50 | mov dword ptr [edi + 0x24c], 0
+  0x6f6dc573 [D1o] 0x6f6dc500 | mov dword ptr [ecx + 0x248], 0
+  0x6f6dc57d [D1o] 0x6f6dc500 | mov dword ptr [ecx + 0x24c], 0
+  0x6f70c237 [D1o] 0x6f70be00 | mov dword ptr [ebx + 0x248], 0
+  0x6f70c241 [D1o] 0x6f70be00 | mov dword ptr [ebx + 0x24c], 0
+  0x6f7fd9a3 [D1o] 0x6f7fd540 | mov dword ptr [esi + 0x248], 0
+  0x6f7fd9ad [D1o] 0x6f7fd540 | mov dword ptr [esi + 0x24c], 0
+  0x6f80370f [D1o] 0x6f803700 | mov dword ptr [esi + 0x24c], eax
+  0x6f80374e [D1o] 0x6f803700 | mov dword ptr [esi + 0x248], 0
+  0x6f8046e8 [D1o] 0x6f804570 | mov dword ptr [esi + 0x24c], ecx
+  0x6f80473d [D1o] 0x6f804570 | mov dword ptr [esi + 0x248], 0
+  0x6f8048e2 [D1o] 0x6f804570 | mov dword ptr [esi + 0x248], eax
+  0x6f8048eb [D1o] 0x6f804570 | mov dword ptr [esi + 0x24c], eax
+  0x6f804de2 [D1o] 0x6f804bd0 | mov dword ptr [esi + 0x248], edi
+  0x6f804e31 [D1o] 0x6f804bd0 | mov dword ptr [esi + 0x24c], ecx
+  0x6f804e57 [D1o] 0x6f804bd0 | mov dword ptr [esi + 0x24c], eax
+  0x6f85b7a9 [D1o] 0x6f85b740 | mov word ptr [esi + 0x248], ax
+  0x6f85be9a [D1o] 0x6f85bdb0 | mov dword ptr [ebx + 0x248], 0
+  0x6f85bfa2 [D1o] 0x6f85bf40 | mov dword ptr [esi + 0x248], 0
+  0x6f85cffc [D1o] 0x6f85cde0 | mov word ptr [edx + 0x248], ax
+  0x6f85d263 [D1o] 0x6f85d0a0 | mov word ptr [esi + 0x248], ax
+  0x6f85d2b3 [D1o] 0x6f85d0a0 | mov dword ptr [esi + 0x24c], eax
+  0x6f85d34b [D1o] 0x6f85d0a0 | mov dword ptr [esi + 0x24c], 0
+  0x6f85eb9a [D1o] 0x6f85eaf0 | mov dword ptr [edi + 0x248], 0
+  0x6f85fe7c [D1o] 0x6f85fd70 | mov dword ptr [ebx + 0x248], eax
+  0x6f89ca5c [D1o] 0x6f89ca20 | mov dword ptr [esi + 0x248], 0
+  0x6f89ca66 [D1o] 0x6f89ca20 | mov dword ptr [esi + 0x24c], 0
+  0x6f8a0bb0 [D1o] 0x6f8a0b00 | mov dword ptr [edi + 0x248], eax
+  0x6f8a0bc1 [D1o] 0x6f8a0b00 | dec dword ptr [ecx + 0x24c87]
+
+## §6 FP8 编码巧合站（c7 /0 disp8 形，字节列巧合非 +0x248 写）
+  0x6f2007ff 0x6f200780 | mov dword ptr [edx + 0x48], 2
+  0x6f73eb0f 0x6f73eb00 | mov dword ptr [edx + 0x4c], 2
+  0x6f73ecee 0x6f73ec80 | mov dword ptr [esi + 0x4c], 2
+  0x6f7ccd47 0x6f7ccc60 | mov dword ptr [edx + 0x48], 2
+  0x6f82b36f 0x6f82b2f0 | mov dword ptr [ecx + 0x48], 2
+
+## §7 孤儿站（Ghidra 未归函；chunk1/chunk2 死码岛＝遗留构建变体候选，R244 双微体判读同形）
+  chunk1 0x6f29f620/62a：int3 填充后 [ecx+0x24c]=0/[ecx+0x248]=0 → add ecx,0x250 →
+    jmp 0x6f7c0420（通用释放助体，E8/E9 入站 72 站跨 0x6f28..0x6f7c 屏/会话域）＝子结构
+    ≤0x250 析构链残片；chunk2 0x6f6c0cea/cf4：[ecx+0x248..0x254] 四 dword 清零+ret。
+  chunk1/chunk2 双扫：E8/E9 rel32 全 .text=0 入引用＋绝对 dword 全映像=0。
+  island3 0x6f3580a1：活岛（menu 域）——xor edx/xor ecx → call 0x6f34f3a0 → test/je →
+    push 1/mov ecx,eax → [eax+0x248]=0 → call 0x6f34e720 → mov eax,1/ret；
+    入站=FUN_6f3532c0 体内 mov ecx,0x6f358090 回调指针装载恰 1 处（E8/E9=0）。
+
+## §8 0xa9/0xaa 命名面（E-0257 沿留③）
+在档 join：E-0309 报错码体 0x6f3dcee0(ecx=ability; [unit]) ret 4 的命令错误码族
+0xdd/0x52/0x8d/0xa2/0xaa/0x72/0x13/0xd9/0x8c（e0309.md 事实二第 4 条）＝0xa9/0xaa 同族
+引擎命令错误码空间；同族 caller 体 FUN_6f4a15f0 返回 0xcf（另一失败臂）佐证同命名空间。
+增补六 fact D 判读候选维持并升格登记：0xa9=p1 空/[p1+0x20]&1/类型非 'item'；
+0xaa=AInv 找不到或 item 不在栏。与商店链 0xaa 谓词（[unit+0x20]&1 分支）同测试形。
+UNPROVEN：两码到玩家可见文案串的映射（错误文案消费表未取证＝沿留）。
+
+## §9 判定表（宿主级证据注记）
+  0x6f0ac870 [D2]
+  0x6f0ac980 [D2]
+  0x6f0acb40 [D2]
+  0x6f0ad240 [D2]
+  0x6f0ae110 [D2]
+  0x6f0ae290 [D2]
+  0x6f0af490 [D2]
+  0x6f0afac0 [D2]
+  0x6f0b0260 [D2]
+  0x6f0b0fc0 [D2]
+  0x6f103d60 [D1o]
+  0x6f105930 [D1o]
+  0x6f107dc0 [D1o]
+  0x6f1088d0 [D1o]
+  0x6f13fb50 [D1o]
+  0x6f2387b0 [D2]
+  0x6f23dac0 [D2]
+  0x6f249400 [D2]
+  0x6f262a60 [D1o]
+  0x6f269860 [D1o]
+  0x6f288ca0 [D2]
+  0x6f289140 [D2]
+  0x6f28eb60 [D2]
+  0x6f28f170 [D2]
+  0x6f28f6b0 [D2]
+  0x6f2902c0 [D2]
+  0x6f29d380 [D2]
+  0x6f29d420 [D2]
+  0x6f29d4b0 [D2]
+  0x6f2a5f30 [D2]
+  0x6f2a7e20 [D2]
+  0x6f2a8440 [D2]
+  0x6f2b9d60 [D2]
+  0x6f2baa70 [D2]
+  0x6f2bb770 [D2]
+  0x6f2be270 [D2]
+  0x6f2bed30 [D2]
+  0x6f2c9f20 [D2]
+  0x6f2ca410 [D2]
+  0x6f2ca4d0 [D2]
+  0x6f2caa60 [D2]
+  0x6f318d90 [D1o]
+  0x6f349fa0 [D2]
+  0x6f34bd40 [D2]
+  0x6f353280 [D2]
+  0x6f3532c0 [D2]
+  0x6f35efb0 [D2]
+  0x6f367a90 [D2]
+  0x6f36d5c0 [D2]
+  0x6f3bb8c0 [D1o]
+  0x6f3d8530 [D1o]
+  0x6f40a980 [D1p]
+  0x6f4747f0 [D1o]
+  0x6f48a960 [D1o]
+  0x6f526530 [D1p]
+  0x6f526a70 [D1p]
+  0x6f56fcb0 [D1o]
+  0x6f582020 [D1o]
+  0x6f643580 [A2]
+  0x6f64e810 [A2]
+  0x6f652c80 [D1p]
+  0x6f653220 [A3]
+  0x6f656da0 [D1p]
+  0x6f65a140 [D1p]
+  0x6f66c930 [A1]
+  0x6f66f310 [A2]
+  0x6f677ef0 [D1p]
+  0x6f67b5b0 [D1p]
+  0x6f67c110 [A2]
+  0x6f682b00 [A2]
+  0x6f6c0b50 [D1o]
+  0x6f6dc500 [D1o]
+  0x6f70be00 [D1o]
+  0x6f7fd540 [D1o]
+  0x6f803700 [D1o]
+  0x6f804570 [D1o]
+  0x6f804bd0 [D1o]
+  0x6f85b740 [D1o]
+  0x6f85bdb0 [D1o]
+  0x6f85bf40 [D1o]
+  0x6f85cde0 [D1o]
+  0x6f85d0a0 [D1o]
+  0x6f85eaf0 [D1o]
+  0x6f85fd70 [D1o]
+  0x6f89ca20 [D1o]
+  0x6f8a0b00 [D1o]
+
+适用范围：静态语义（零桥 Capstone＋PE 字节扫描＋Ghidra 伪码/归属）；不含运行期验证。
+沿留：A3 基对象未逐句；D2 域归属判读层（未逐句深读）；0xa9/0xaa 文案映射；
+A2 四宿主（6f64e810/6f66f310/6f643580/6f682b00）写站语义名（零 init/setter 语境推定）待逐句。
