@@ -1,6 +1,7 @@
 //! 贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 装载＋SPL/FPT 臂音频切片
-//! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293① × 增补㉑；AUDIO-W4 消费窗、AUDIO-W5
-//! 扩容重分布升级窗（均 2026-12-10）、AUDIO-W11 同名重复向量族消费窗（2026-12-12））。
+//! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293① × 增补㉑ × 增补㉒；AUDIO-W4 消费窗、
+//! AUDIO-W5 扩容重分布升级窗（均 2026-12-10）、AUDIO-W11 同名重复向量族消费窗、
+//! AUDIO-W12 折叠定谳/Name 唯一性消费窗（均 2026-12-12，注记级零行为））。
 //!
 //! ① 定位：SPL/FPT 事件臂（`FUN_6f7646d0`）以贴花名查询注册表取 `CSplatKeys` 节点，
 //!    经 ext2（Sound 侧）判读送解析器 `FUN_6f33b210` 查 AnimLookups 标签——水面足迹
@@ -11,18 +12,27 @@
 //!    T1–T4）＋增补⑰（扩容重分布体 `FUN_6f765b80` dump＋触发定谳＋模型向量 v1–v5）
 //!    ＋增补㉑（同名重复向量族 V6–V10＋甲面三通道机械闭合＝零查找支/查询双门定谳；
 //!    `evidence/summaries/e0279i-audio-ev9.txt` 自检 60/60，sha256 `711be98e…`，
-//!    验收向量＝摘要 L17–21）＋增补⑪（臂音频门/缺省节点）＋`evidence/summaries/e0279d-audio-ev4.txt`
+//!    验收向量＝摘要 L17–21）＋增补㉒（Ordinal_509 折叠定谳＋SplatData Name 唯一性
+//!    闭＝折叠向量族 W1–W5；`evidence/summaries/e0279j-audio-ev10.txt` 自检 47/47，
+//!    sha256 `9e0f1fec…`；消费注记十三/勘误注记二＝AUDIO-W12 承载）＋增补⑪（臂音频
+//!    门/缺省节点）＋`evidence/summaries/e0279d-audio-ev4.txt`
 //!    （135/135，sha256 `f129e03f…`）＋`evidence/summaries/e0279e-audio-ev5.txt`
 //!    （51/51，sha256 `0d527aaa…`；v1–v5 验收向量＝摘要 L11–15）与
 //!    `evidence/summaries/e0279c-audio-ev3.txt`（174/174，`f429af34…`）＋
 //!    `docs/evidence/e0293.md` 事实①（节点域归属/RTTI/缺省节点）。真档：
 //!    `Splats\SplatData.slk`（War3x.mpq）。
-//! ③ 机械转录：哈希＝FNV 32 位（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`，基
-//!    `0x811c9dc5`、每字节**先异或后乘** `0x01000193`——`fnv1` 为项目内名，实式
-//!    `(h^byte)×0x01000193` 与 bench fnv 同式，勿改行为，增补⑰⑥）；查询＝惰建早退→
-//!    `哈希 & 掩码`→桶链扫描**双门**＝节点 `+8` 哈希相等（[`QUERY_HASH_GATE_SITE`]
-//!    @0x6f76a442）∧名串 `Ordinal_509` 相等（[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；
-//!    增补㉑①/V10 定谳——勘正旧读「仅哈希」）；`GetOrAdd`＝
+//! ③ 机械转录：哈希＝FNV 32 位（**bench #590 替身＝勘误注记二**——执行台 T2/T3/T4
+//!    核「节点 `+8`＝`fnv(名)`」系桩环境管路面事实（增补㉒①：执行台 #590 桩在档标注
+//!    「fnv 替身」），非引擎真值转录；引擎真哈希＝Storm!#590 normalize（0x3ff 截停＋
+//!    a-z→大写＋'/'→'\\'）＋Jenkins 族核 `0x1503ba80`（esi=0x9e3779b9，E-0221 事实④；
+//!    位精确转录归 E-0221 域窗沿留）。产品 fnv1＝模型/注册读法承载（基 `0x811c9dc5`、
+//!    每字节**先异或后乘** `0x01000193`＝`(h^byte)×0x01000193`，勿改行为，增补⑰⑥））；
+//!    查询＝惰建早退→`哈希 & 掩码`→桶链扫描**双门**＝节点 `+8` 哈希相等
+//!    （[`QUERY_HASH_GATE_SITE`]@0x6f76a442）∧名串 `Ordinal_509` 相等
+//!    （[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；增补㉑①/V10 定谳——勘正旧读
+//!    「仅哈希」；**增补㉒① 折叠定谳**＝名门 `Ordinal_509`→MSVCR120!_strnicmp
+//!    大小写不敏感折叠＋哈希门 normalize 亦折叠，产品按精确等值＝注册读法，见④）；
+//!    `GetOrAdd`＝
 //!    惰建（4 桶/掩码 3）→保桶探测（触发→重算 idx）→头插桶链；`GetOrCreate`＝哈希
 //!    先行（[`GET_OR_CREATE_CALL_ORDINAL590_SITE`]@0x6f76979c）→**无条件** GetOrAdd
 //!    （[`GET_OR_CREATE_CALL_GET_OR_ADD_SITE`]@0x6f7697ac，入口到调用站零条件转移＝
@@ -52,8 +62,16 @@
 //!      路径粒度细节；真机运行期面归 TR-HARNESS。
 //!    - ~~HASHKEY_STRI 比较策略未证~~＝**增补㉑①/V10 已闭**：查询双门＝哈希∧
 //!      `Ordinal_509` 名串（0x6f76a442/44f/452 字节钉；V10 同名异串碰撞对双门 miss
-//!      向量）。沿留：`Ordinal_509` 折叠与否 SplatKeys 域未单独验证（本族向量全同形
-//!      大小写不触及——e0279i 摘要 L28）；产品名门按精确字节等值承载。
+//!      向量）。~~Ordinal_509 折叠与否未单独验证~~＝**增补㉒① 已闭（折叠定谳）**：
+//!      名门＝`Ordinal_509`→thunk 0x6f120682→IAT 0x6f94e6b4→Storm!#509→
+//!      MSVCR120!_strnicmp（IAT 槽 0x150412c0）**大小写不敏感折叠**（E-0058 终裁
+//!      复验）；哈希门亦折叠（Storm!#590 normalize＋核，见③）。产品名门按精确字节
+//!      等值＝**注册读法承载**（引擎读法 norm+fold＝W1/W2 区分向量：插入 "N0000"
+//!      查询 "n0000" 引擎命中/产品 miss）。折叠行为对齐＝哈希门 normalize 前置＋
+//!      名门 fold **两面同改**（W5：仅修名门不足），两面齐备前不启动（增补㉒③；
+//!      AUDIO-W12 裁定落注＝消费注记十三）——哈希门真值依赖 Storm!590 位精确转录
+//!      （E-0221 域窗沿留）＋域窗另刀裁定。沿留：写方缺省支（SUCK/NULL 节点）同名
+//!      交互未取证；引擎执行级归 TR-HARNESS。
 //!    - **四 dword 域语义未定谳**（E-0293 未决3：interval 对/ARGB 对字段名）——
 //!      [`SplatKeysRegistry::write_loaded`] 以显式入参承载，装载侧真实取值归
 //!      内容文件解析（未领）。
@@ -163,7 +181,9 @@ pub const GET_OR_CREATE_CALL_GET_OR_ADD_SITE: u32 = 0x6f76_97ac;
 /// 查询哈希门站（`cmp [节点+8],哈希`@`0x6f76a442`；增补㉑①/V10 双门第一验证）。
 pub const QUERY_HASH_GATE_SITE: u32 = 0x6f76_a442;
 /// 查询名门站（`Ordinal_509(节点+0x1c,名)` 调用@`0x6f76a44f/452`；双门第二验证——
-/// 同名异串哈希碰撞拒；折叠与否未单独验证＝沿留）。
+/// 同名异串哈希碰撞拒；**增补㉒① 折叠定谳**＝`Ordinal_509`→MSVCR120!_strnicmp
+/// 大小写不敏感折叠〔E-0058〕；产品按精确字节等值＝注册读法，折叠行为对齐待哈希门
+/// normalize 前置两面同改＝W5/增补㉒③）。
 pub const QUERY_NAME_GATE_SITE: u32 = 0x6f76_a44f;
 
 // ===== SPL/FPT 臂（增补⑪） =====
@@ -219,7 +239,12 @@ pub const SPLAT_DATA_HDR_SOUND_COL: usize = 30;
 /// FNV 32 位哈希（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`；基 `0x811c9dc5`、
 /// 每字节**先异或后乘** `0x01000193`）。`fnv1`＝**项目内名**（增补⑰⑥：实式为
 /// `(h^byte)×0x01000193`＝FNV-1a 形，与 bench fnv 同式——勿改行为只可改名注）。
-/// 语料名全 ASCII——非 ASCII 字节形未证不猜。
+/// **勘误注记二（增补㉒① 候选→AUDIO-W12 域窗裁定）**：本函数＝执行台 bench
+/// **#590 替身**（桩面在档标注「fnv 替身」），**非引擎真值转录**——引擎真哈希＝
+/// Storm!#590 normalize＋Jenkins 族核 `0x1503ba80`（E-0221 事实④，位精确转录归其
+/// 域窗）；T2/T3/T4「节点+8=fnv」钉值＝桩环境管路面事实（哈希函数为模型参数），
+/// V6–V10/W1–W5 模型向量在替身参数下结构保真、miss 结论两读法不变（W4）。语料名
+/// 全 ASCII——非 ASCII 字节形未证不猜。
 pub fn fnv1(name: &str) -> u32 {
     let mut h = 0x811c_9dc5u32;
     for &b in name.as_bytes() {
@@ -439,7 +464,10 @@ impl SplatKeysRegistry {
     /// 哈希相等（[`QUERY_HASH_GATE_SITE`]@0x6f76a442）∧名串 `Ordinal_509` 相等
     /// （[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；增补㉑①/V10）→命中返链头最新
     /// （头插序首个双门过节点）／链尽 `None`。AUDIO-W11 名门落码（勘正旧「仅哈希」
-    /// 假命中面＝V10 区分验收；折叠与否未单独验证＝精确字节等值承载）。
+    /// 假命中面＝V10 区分验收）。**增补㉒① 折叠定谳**：引擎名门＝strnicmp 大小写
+    /// 折叠（哈希门 normalize 亦折叠）——本实现精确字节等值＝**注册读法承载**
+    /// （W1/W2 区分向量：插入 "N0000" 查询 "n0000" 引擎命中/产品 miss；真实语料
+    /// 触发面＝零，增补㉒②）；折叠行为对齐两面 gate 见头④/消费注记十三。
     pub fn query(&self, name: &str) -> Option<&SplatKeysNode> {
         if self.lazy {
             return None;
@@ -463,7 +491,11 @@ impl SplatKeysRegistry {
     /// FUN_6f7682d0` 入口到调用站零条件转移；raw 面 CMP 全谱恰掩码门一条、工厂体内
     /// 零比较指令）＝每次必探测、必建新节点头插——同名重复＝链上多节点共存、查询取
     /// 链头最新、旧节点滞留链上查询不可达（V6–V8；AUDIO-W11 删旧「同名命中早退」段
-    /// ＝消费注记六 甲 勘正落地）。
+    /// ＝消费注记六 甲 勘正落地）。**删早退段真实语料安全性＝增补㉒② 确认**：
+    /// SplatData.slk 141 行 Name 列 exact/upper-fold/normalize-fold 三读法全零重复＋
+    /// 纯大写数字字符集（折叠读法亦无别名）＝**真实语料同名可达性＝零**——装载期
+    /// 141 行 write_loaded 恰建 141 节点、零同名链，V6–V8 同名向量系模型区分面
+    /// 非语料触发面。
     fn get_or_create(&mut self, name: &str) -> usize {
         let hash = fnv1(name);
         self.ensure_buckets();
