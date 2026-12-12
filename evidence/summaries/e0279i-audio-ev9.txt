@@ -1,0 +1,28 @@
+身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（sha256sum 开窗实跑一致）；基准 War3.exe 487622df…
+raw 连续性：out-20261210132710-e0279e-grow-body-svg6.json sha256=46c6b6d7eb05dd81e3a1539c8e0cda9cd131d4ddf658cf2b3ec32c7c7d5a0716（e0279e 摘要同值）evidence_id 前 12=ev_658f6712b,ev_67b195822,ev_8d7cbdc1f,ev_297013d3c,ev_90e36166d,ev_4c2b520e8
+raw 连续性：out-20261210133449-e0279e-grow-body-b-pl0o.json sha256=e573ffc0b33efe5aaabb2630065f5250c0de0b6f16c319cbf183a0c0b4a492a1（e0279e 摘要同值）evidence_id 前 12=ev_2fa56e075,ev_b0097670e,ev_73f42f626,ev_95b108796,ev_99cf1d0bb,ev_8caa39936,ev_114845b91,ev_3fc1cc82c
+raw 连续性：out-20261210133658-e0279e-grow-body-c-t8ag.json sha256=cdc007a82c059354474ac6ffdd7326d25c056081df7989d7044ef0019f411754（e0279e 摘要同值）evidence_id 前 12=ev_0e75995ea,ev_8258116fc,ev_be790da8a,ev_4895c14e6,ev_a635c24ea
+同一二进制连续性：EV5 扩容体三段（329+99+57=485B）＋五伴从体（保桶 138B/cell 清空 67B/resize 245B/容量扩 320B/工厂 176B）sha256 全数重钉同值＝本窗字节面与 e0279e 同一目标。
+GetOrCreate FUN_6f769790（thiscall ECX=宿主, 栈=[名,param_2,param_3] ret 0xc；e0279d_static 2b:getorcreate-body 同组重钉）：0x6f769799 push 名→0x6f76979c CALL Ordinal_590（哈希先行）→0x6f7697ac CALL FUN_6f7682d0＝**无条件 GetOrAdd**（入口到调用站零条件转移）→0x6f7697b3 [节点+8]:=哈希→intern 支（+0x1c 异指针才 Ordinal_403 释放旧＋Ordinal_507 strdup 新；stpl.h 0xad7/0xad8）——**零查找支＝同名重复必建新节点**的调用序字节面。
+GetOrAdd FUN_6f769790→FUN_6f7682d0 直调面（本窗新钉）：E8 全库直调站恰 3＝{0x6f76336b, 0x6f76973f, 0x6f7697ac∈FUN_6f769790}；FUN_6f7682d0 体直调 callee 恰 {FUN_6f767470 惰建, FUN_6f7690b0 保桶}、零尾跳——工厂＝vt+4 间接虚槽（0x6f768310 call dword ptr [edx+4]）＝查/建不分（CSplatKeys 工厂体内零比较，见 s2:t8ag-factory）＝**GetOrAdd 每调必建新节点头插、零哈希比对支**。
+查询 FUN_6f76a410（thiscall ECX=宿主, 栈=[名] ret 4；e0279d_static 2b:query-body 同组重钉）：mask==-1 早退（0x6f76a416 cmp/0x6f76a420 ret）→Ordinal_590 哈希（0x6f76a428）→桶头 （0x6f76a43a [桶基+idx*0xc+8]）→**双门＝节点+8==哈希（0x6f76a442 cmp）∧Ordinal_509(节点+0x1c,名)（0x6f76a44f/0x6f76a452）**→走查（0x6f76a469）→命中返节点／链尽返 0；E8 调用站恰 2 全在 SPL/FPT 臂 FUN_6f7646d0（e0279d 同值）。
+raw 对拍（pl0o results[4]＝FUN_6f7682d0 装配 ev_95b108796…，64 行）：CALL 全谱恰 {0x6f7682de→0x6f767470 惰建, 0x6f7682ee→0x6f7690b0 保桶}＋间接 0x6f768310 CALL dword ptr [EDX+0x4]＝工厂；CMP 全谱恰 0x6f7682d8 掩码门一条；TEST 四条全为寄存器空判；Ordinal_509/590/507 thunk 零出现——**raw 侧零哈希比对支＝甲面第二通道闭合**（capstone 钉组行级对拍同过）。
+raw 对拍（pl0o results[5]＝FUN_6f7690b0 保桶体装配，53 行）：CALL 恰 0x6f769129→FUN_6f765b80；CMP 三站＝{0x1fff 封顶门, 衰减 3 门, 缓存 >13 门〔cmp 0xd 于 [EDX+0x10]〕}＝EV5 触发面同值（0x6f7690fa ja→0x6f769118 扩容站）。
+raw 对拍（t8ag results[2]＝FUN_6f767db0 工厂装配 ev_be790da8…，76 行）：**零 CMP 指令**（TEST 全为分配/链空判）＝体内零比较面；CALL 恰 {0x6f120628 Ordinal_401 分配, 0x6f75f8b0 ctor}；头插五 store 站（0x6f767e29 新.f4←旧首柄/0x6f767e3a·55 旧首.f0←新 cell/0x6f767e3c·57 bucket.+8←新柄）＝EV5 插入序双形态同值。
+v1 封顶梯（复现 e0279e L11）：mask 序列 [3,7,…,8191]＝11 次 grow（grow_log=[8,…,8192]）；mask=0x1fff 后探测恒不扩容。
+v2 T4 实况重放（复现 e0279e L12）：ZZZZ（&3=1）＋N0000（&3=1）同桶共链 walk=[N0000,ZZZZ]、cache=1、mask 恒 3——与在档 bench 断言逐值对合。
+v3 扩容分布（复现 e0279e L13）：续插第 7 名〔ext 下标 6〕N0031 触发（探时链长 8）；grow 后 mask 3→7＝共链拆分 ZZZZ→桶 5、N0000→桶 1；扩容后桶分布 {1:[N0035,N0022,N0013,N0008,N0000], 5:[N0031,N0026,N0017,N0004,ZZZZ]}＝保序搬运逐名对合。
+v4 阈值（复现 e0279e L14）：探前链长 13→cache 13 不越；14→14>13 扩容。
+v5 衰减算术（复现 e0279e L15，空桶探针）：0/1/3→0；4→1；5→2；13→10；14→11。模型正确性门＝v1–v5 全量复现同值后，以下 V6–V10 为本窗新增同名重复向量族。
+V6 甲·同名重复注册（v2 态续调 GetOrCreate("N0000"））：节点 3（序号 3/2/1）／cache 2／mask 3 零扩容／桶 1 链 [N0000#3, N0000#2, ZZZZ#1]（头插＝新节点在链头）——与消费注记六 甲登记的轮 19 模型预期逐值对合；query("N0000") 返回链头最新节点 #3、query("ZZZZ") 返回 #1。
+V7 甲·同名连调扩容点（v2 态续调 GetOrCreate("ZZZZ")×10）：逐调用表 (续调次 k, 探时链长, 探前 cache, 探后 cache, mask)＝[(1,2,1,2,3),(2,3,2,3,3),(3,4,3,4,3),(4,5,4,6,3),(5,6,6,9,3),(6,7,9,13,3),(7,8,13,0,7),(8,8,0,8,7),(9,9,8,0,15),(10,10,0,10,15)]——**首次扩容＝续调第 7 次＝T4 重放全程第 9 次 GetOrAdd**（探时链长 8、衰减 13→10、走查至 14>13 断、grow(8) mask 3→7）；扩容后桶 5=[z7,z6,z5,z4,z3,z2,z1,ZZZZ#1]（ZZZZ&7=5）、桶 1=[N0000#2]（N0000&7=1）、节点 9；续调第 9 次再扩容（mask 7→15）＝梯形继续。**计数基对合＝轮 19 散文「同名 ZZZZ 连调首次扩容于第 9 次」按全程 GetOrAdd 序（ZZZZ 第 1 插、N0000 第 2 插、续调 3..9）读法成立；按续调序则为第 7 次——本向量两种计数并录。**
+V8 覆写态·写侧同名（write("W0000",recA) 后 write("W0000",recB)）：节点 2 共存（写方每次 GetOrCreate 必建新节点＝无就地覆写）；query("W0000") 返回最新节点 #2（记录 recB＝查询时最新记录胜）；链 [ #2(recB), #1(recA) ]——旧节点 #1 携旧记录 recA 滞留链上（查询不可达）。产品侧 get_or_create 同名命中早退＋就地覆写＝单节点（消费注记六 甲 可区分面）——本向量即其区分验收。
+V9 查询态（FUN_6f76a410 语义）：惰建前（mask==-1）查询早退返 0；同名多节点命中取链头最新（M0001×2→#2）；异名命中各返己节点（M0002→#3）；缺席名 miss 返 0。
+V10 乙·同名异串哈希碰撞查询（碰撞对确定性搜索：种子 0x0279 xorshift32、8 字符名逐字符抽取、扫描第 32132 名首现）＝('u3ti12v2', 'kgnaubwe', fnv=1764961533=0x69332cfd)（异串同哈希、&3=1 同桶）；插入 u3ti12v2 后 query("kgnaubwe")：哈希门过（节点+8==哈希）∧名门拒（Ordinal_509 比对非 0）→链尽 miss 返 0＝**引擎双门拒绝同名异串**；query("u3ti12v2") 返回该节点。产品侧 query 仅比哈希＝对同向量返回 u3ti12v2 节点（假命中，消费注记六 乙）——本向量即其区分验收。
+
+自检 60/60 PASS；静态=True 模型=True raw对拍=True
+结论：
+  ① 甲面机械闭合（GetOrCreate 同名重复＝必建新节点）：字节面＝FUN_6f769790 哈希先行→0x6f7697ac 无条件 CALL FUN_6f7682d0（入口到调用站零条件转移）→[节点+8]:=哈希→intern；raw 面＝FUN_6f7682d0 装配 CALL 全谱恰 {惰建,保桶}＋间接工厂、CMP 全谱恰掩码门一条、Ordinal_509/590/507 零出现；工厂 FUN_6f767db0 装配零 CMP 指令、CALL 恰 {Ordinal_401, ctor}、头插五 store 站——三通道（capstone/raw/模型）与消费注记六 甲 读法逐项对合零矛盾。
+  ② 同名重复向量族 V6–V10 入档（本窗交付＝下一写码窗验收向量）：V6＝v2 态续调同名 GetOrCreate 节点 3/cache 2/链 [N0000,N0000,ZZZZ]（轮 19 模型预期逐值对合）；V7＝同名连调首次扩容＝续调第 7 次＝全程第 9 次 GetOrAdd（轮 19 散文「第 9 次」计数基＝全程 GetOrAdd 序对合成立，两种计数并录）；V8＝写侧同名无就地覆写（最新记录胜、旧节点滞留）；V9＝查询三态（惰建前早退/同名取最新/缺席 miss）；V10＝同名异串哈希碰撞对 ('u3ti12v2','kgnaubwe',1764961533) 引擎双门 miss（产品仅比哈希＝假命中对偶）。
+  ③ 消费面（下一写码窗＝可写刀① 门解锁）：产品 soundinfo/splatkeys.rs get_or_create 删同名命中早退段（或另立「按名取节点」产品侧 API 注明非引擎语义）＋套件补同名重复用例（V6–V10 即验收向量：预期值机械摘自本摘要，不取自实现输出）；query 名串双门（乙）同批消费可选。
+适用范围：静态字节（capstone 真字节＋在档 raw 双通道）＋纯 Python 忠实转录模型（v1–v5 全量复现同值＝正确性门）；同名重复引擎执行级（unicorn/真机）归 TR-HARNESS。沿留＝Ordinal_509 折叠与否 SplatKeys 域未单独验证（本族向量全同形大小写不触及）；SplatData.slk 141 行 Name 列唯一性未逐行核验（真实语料同名可达性未定谳，不影响模型向量）；写方缺省支（SUCK/NULL 节点）与同名交互未取证。零 REA job、零 War3.exe 启动/attach、零运行期探针、零执行台、零视觉判读。
