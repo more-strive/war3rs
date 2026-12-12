@@ -22,20 +22,20 @@ mod compiler;
 
 use std::collections::BTreeMap;
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
+use compiler::{CompileOptions, SourceFile, compile_unit};
 use war3::jass::stream::load_stream;
-use war3::jass::{native, slot_kind, EXIT_COMPLETED};
-use war3::script_runtime::boot::{self, CompiledProgram, RunOutcome, BOOT_OP_LIMIT};
+use war3::jass::{EXIT_COMPLETED, native, slot_kind};
+use war3::script_runtime::boot::{self, BOOT_OP_LIMIT, CompiledProgram, RunOutcome};
 use war3::script_runtime::stream_vm::{
-    NativeBridge, Slot, StreamVm, StringHeap, VarCell, VmError, VmExit, VmSession,
-    RUNTIME_STRING_BASE,
+    NativeBridge, RUNTIME_STRING_BASE, Slot, StreamVm, StringHeap, VarCell, VmError, VmExit,
+    VmSession,
 };
 use war3::script_runtime::tick_exec::{is_convert_identity, sig_argc, sig_ret};
 use war3::script_runtime::trigger_events::DispatchOutcome;
 use war3::script_runtime::trigger_host::TriggerHost;
 use war3::script_runtime::variable_events::{
-    compare, notify_string_write, VariableDispatchRecord, VariableEventRegistry,
-    VariableEventReject, EPS_EQUAL, EPS_NOT_EQUAL, LIMITOP_KEY_BASE,
+    EPS_EQUAL, EPS_NOT_EQUAL, LIMITOP_KEY_BASE, VariableDispatchRecord, VariableEventRegistry,
+    VariableEventReject, compare, notify_string_write,
 };
 
 fn compile(src: &str) -> compiler::CompileOutput {
@@ -82,13 +82,16 @@ fn assemble<'a>(out: &'a compiler::CompileOutput) -> Assembled<'a> {
 struct VarEventBridge {
     host: TriggerHost,
     registry: VariableEventRegistry,
-    /// symtab 副本（varName 字面量域串解——FUN_6f0516f0 产品面；运行期
-    /// 串堆域桥不可见=U-VE-3）。
+    /// symtab 副本（varName 字面量域串解——FUN_6f0516f0 产品面；varName
+    /// 不承运行期串域=U-VE-3）。
     symbols: Vec<String>,
     /// 逐次写监视调用档（text, replaced_out）——前后序对账面。
     watch_log: Vec<(String, bool)>,
     /// 二段分发结果档（比较过门才入——对账面）。
     records: Vec<VariableDispatchRecord>,
+    /// 运行期串堆（12dc7972 堆迁 core 后宿主=桥——TickExecCore 产品实现
+    /// 同形；VM 拼接 0x20 臂经 intern_string 入堆，TestCtx 卸独立持有）。
+    strings: StringHeap,
 }
 
 impl VarEventBridge {
@@ -99,6 +102,7 @@ impl VarEventBridge {
             symbols: symbols.to_vec(),
             watch_log: Vec::new(),
             records: Vec::new(),
+            strings: StringHeap::new(),
         }
     }
 }
@@ -150,6 +154,17 @@ impl NativeBridge for VarEventBridge {
         Slot { kind: 0, value: 0 }
     }
 
+    /// 运行期串堆 intern/读两必选法（12dc7972 桥面扩形——TickExecCore
+    /// 产品实现同形：intern 内容寻址取 RUNTIME_STRING_BASE 起 id，
+    /// 字面量域由调用侧先查保证）。
+    fn intern_string(&mut self, text: &str) -> i32 {
+        self.strings.intern(text)
+    }
+
+    fn runtime_string_text(&self, id: i32) -> Option<String> {
+        self.strings.get(id).map(str::to_string)
+    }
+
     /// 串数组写监视（E-0242 回调B 产品面）：记录+真通知（名查→比较→
     /// 二段 0x80202→分发站）。
     fn on_string_array_write(&mut self, text: &str, replaced_out: bool) {
@@ -159,11 +174,11 @@ impl NativeBridge for VarEventBridge {
     }
 }
 
-/// 会话宿主（take/restore 分域——TickExecDomain::run_named_full 同形）。
+/// 会话宿主（globals take/restore 分域——TickExecDomain::run_named_full
+/// 同形；串堆随桥，12dc7972 后 VmSession 无 strings 字段）。
 struct TestCtx {
     bridge: VarEventBridge,
     globals: BTreeMap<String, VarCell>,
-    strings: StringHeap,
 }
 
 impl TestCtx {
@@ -171,7 +186,6 @@ impl TestCtx {
         TestCtx {
             bridge: VarEventBridge::new(symbols),
             globals: BTreeMap::new(),
-            strings: StringHeap::new(),
         }
     }
 
@@ -180,15 +194,11 @@ impl TestCtx {
     fn run_fn(&mut self, program: &CompiledProgram<'_>, name: &str) -> VmExit {
         let mut session = VmSession {
             globals: std::mem::take(&mut self.globals),
-            strings: std::mem::take(&mut self.strings),
             bridge: Some(&mut self.bridge),
         };
         let out = boot::run_named_in(program, name, false, BOOT_OP_LIMIT, &mut session);
-        let VmSession {
-            globals, strings, ..
-        } = session;
+        let VmSession { globals, .. } = session;
         self.globals = globals;
-        self.strings = strings;
         match out {
             RunOutcome::Ran { result, .. } => result.expect("vm err"),
             other => panic!("{other:?}"),
@@ -199,7 +209,6 @@ impl TestCtx {
     fn run_entry(&mut self, program: &CompiledProgram<'_>, entry: u32) -> Result<VmExit, VmError> {
         let mut session = VmSession {
             globals: std::mem::take(&mut self.globals),
-            strings: std::mem::take(&mut self.strings),
             bridge: Some(&mut self.bridge),
         };
         let mut vm = StreamVm::new(program.words, program.loaded, entry as usize)
@@ -207,11 +216,8 @@ impl TestCtx {
             .with_session(&mut session);
         let r = vm.run(BOOT_OP_LIMIT);
         drop(vm);
-        let VmSession {
-            globals, strings, ..
-        } = session;
+        let VmSession { globals, .. } = session;
         self.globals = globals;
-        self.strings = strings;
         r
     }
 }
@@ -383,7 +389,7 @@ endfunction
 #[test]
 fn compare_core_six_keys_and_epsilon_boundaries() {
     let lt = LIMITOP_KEY_BASE; // 0x80101
-                               // LESS_THAN（≤∧≠）。
+    // LESS_THAN（≤∧≠）。
     assert!(compare(lt, 0.0, 0.5));
     assert!(!compare(lt, 0.5, 0.5));
     assert!(!compare(lt, 1.0, 0.5));

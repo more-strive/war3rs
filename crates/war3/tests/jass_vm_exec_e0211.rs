@@ -20,16 +20,16 @@ mod compiler;
 #[path = "../src/script_runtime/vm_exec.rs"]
 mod vm_exec;
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
+use compiler::{CompileOptions, SourceFile, compile_unit};
 use vm_exec::{
-    slot_kind, CameraMarginsPrefs, MapMusicState, RunOutcome, RunReport, StartLocationRecord,
-    VarCell, VmError, VmExecDomain, VmProgram, BOOT_OP_LIMIT, EXIT_COMPLETED, EXIT_ERROR,
-    EXIT_FUNC_NOT_FOUND, GROUP_HANDLE_BASE, PLAYER_HANDLE_BASE, RUNTIME_STRING_BASE,
-    WHAT_NOT_IN_SURFACE, WHAT_UNIT_REDLINE, WHAT_WORLD_FRAME,
+    BOOT_OP_LIMIT, CameraMarginsPrefs, EXIT_COMPLETED, EXIT_ERROR, EXIT_FUNC_NOT_FOUND,
+    GROUP_HANDLE_BASE, MapMusicState, PLAYER_HANDLE_BASE, RUNTIME_STRING_BASE, RunOutcome,
+    RunReport, StartLocationRecord, VarCell, VmError, VmExecDomain, VmProgram, WHAT_NOT_IN_SURFACE,
+    WHAT_UNIT_REDLINE, WHAT_WORLD_FRAME, slot_kind,
 };
 use war3::jass::stream::load_stream;
 use war3::script_runtime::boot::{self, CompiledProgram};
-use war3::script_runtime::stream_vm::VmSession;
+use war3::script_runtime::stream_vm::{NativeBridge, Slot, StringHeap, VmSession};
 
 fn compile(src: &str) -> compiler::CompileOutput {
     let opts = CompileOptions {
@@ -435,6 +435,32 @@ endfunction
 
 // ===== 7) 对拍锁：与 lib stream_vm 同程序逐字段一致（防双转录漂移） =====
 
+/// lib 侧最小堆桥（12dc7972 串堆迁 core 后的对拍承载——产品 TickExecCore
+/// 同形：堆 intern/读两法经桥。拼接 0x20 臂无桥=结构化拒「串拼接臂（无
+/// 执行会话）」，故 parity lib 会话须带桥；程序零 native 面，info 空）。
+#[derive(Default)]
+struct HeapBridge {
+    strings: StringHeap,
+}
+
+impl NativeBridge for HeapBridge {
+    fn info(&self, _name: &str) -> Option<(u8, u8)> {
+        None
+    }
+
+    fn call(&mut self, _name: &str, _args: &[Slot]) -> Slot {
+        Slot { kind: 0, value: 0 }
+    }
+
+    fn intern_string(&mut self, text: &str) -> i32 {
+        self.strings.intern(text)
+    }
+
+    fn runtime_string_text(&self, id: i32) -> Option<String> {
+        self.strings.get(id).map(str::to_string)
+    }
+}
+
 #[test]
 fn parity_with_lib_stream_vm() {
     let src = "\
@@ -467,9 +493,11 @@ endfunction
     run_fn(&mut domain, &program, "spin");
     let r_acc = run_fn(&mut domain, &program, "read_acc");
     let r_div = run_fn(&mut domain, &program, "divp");
-    // lib stream_vm 侧（同程序+无桥会话——程序零 native 面）。
+    // lib stream_vm 侧（同程序+最小堆桥会话——程序零 native 面；
+    // 12dc7972 后串堆=桥域，拼接臂无桥即结构化拒）。
     let lp = asm.lib_program();
-    let mut session = VmSession::new();
+    let mut bridge = HeapBridge::default();
+    let mut session = VmSession::with_bridge(&mut bridge);
     let mut ran =
         |name: &str| match boot::run_named_in(&lp, name, false, BOOT_OP_LIMIT, &mut session) {
             boot::RunOutcome::Ran { result, .. } => result.expect("lib vm err"),
@@ -502,11 +530,11 @@ endfunction
             "{name}"
         );
     }
+    // 运行期串堆对拍（12dc7972 后堆随桥——lib 侧经 HeapBridge 读）。
+    let label_id = session.globals["label"].value;
+    drop(session);
     assert_eq!(
         domain.string_text(&out.symbol_names, domain.global("label").unwrap().value),
-        session
-            .strings
-            .get(session.globals["label"].value)
-            .map(str::to_string)
+        bridge.strings.get(label_id).map(str::to_string)
     );
 }
