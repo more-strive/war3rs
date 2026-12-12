@@ -1,0 +1,8 @@
+{
+ "name": "ev27-d-strays",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85bf15" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f861bb1" } }
+ ]
+}

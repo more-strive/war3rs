@@ -1,0 +1,21 @@
+{
+ "name": "ev27-b-followups",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f85e440",
+     "0x6f850fb0",
+     "0x6f855670"
+    ]
+   }
+  },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f85e440" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f85c2b0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f86b80d" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f84735f" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f86fb41" } }
+ ]
+}

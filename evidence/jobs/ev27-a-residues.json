@@ -1,0 +1,46 @@
+{
+ "name": "ev27-a-residues",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f845120",
+     "0x6f8509a0",
+     "0x6f853ee0",
+     "0x6f861c30",
+     "0x6f85bec0"
+    ]
+   }
+  },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f85ed10" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f85e620" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f85efb0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f8620e0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f845120" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f8509a0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f853ee0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f861c30" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f85efb0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f845120" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f8509a0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f8581ae" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85bc3b" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85c2b0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85babe" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85bd86" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85be89" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85e8b0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85e9b6" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85eb87" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85fad1" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85fd43" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85fe66" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f018f42" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f86ed00" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f86f3ba" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f86acad", "length": 8 } },
+  { "tool": "xrefs", "args": { "address": "0x6fbf160c" } }
+ ]
+}

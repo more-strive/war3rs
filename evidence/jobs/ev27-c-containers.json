@@ -1,0 +1,8 @@
+{
+ "name": "ev27-c-containers",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f8707cc" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f85ba3b" } }
+ ]
+}
