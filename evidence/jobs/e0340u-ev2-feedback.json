@@ -1,0 +1,8 @@
+{"name": "e0340u-ev2-feedback", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f41d400"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3e1080"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f4e69f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f3e1080"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f41d400"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f666c10"}}
+]}

@@ -1,0 +1,59 @@
+E-0340EV2 攻击域写站续取证（E-0340 增补二，R249）：位串域定名＋morph 链＋峰值链＋0xa9/0xaa 消费链＋D2 命名类批注
+零桥静态探针 probe_e0340ev2.py；raw=e0340p..w 八件在库；全部断言机械取自 raw。
+
+## §1 CUnit 位串域定名（大勘正：E-0340 ④ A2 收窄）
+  CUnit+0x248 = 单位分类位和（12 词位表 0x6fb69e98：giant0x1/undead0x2/summoned0x4/mechanical0x8/
+    peon0x10/sapper0x20/townhall0x40/ancient0x80/neutral0x100/ward0x200/standon0x400/tauren0x800）；
+    morph 拷贝源 record+0x1c8（FUN_6f652be0）；E-0309 &0x200=ward 店拒、E-0257 bit3/5/7=mechanical/sapper/ancient 对合。
+  CUnit+0x24c = targType&0x1e（目标类型位；morph 拷贝源 record+0x1b4=FUN_6f65b440；FUN_6f67c110 条件 setter）。
+  Balance 记录 +0x380 串＝复合型别词串（分隔 ' ,-\t'）：一遍 12 词位 OR→+0x1c8；一遍五类词 fourCC→
+    记录五槽 {c1 armor→+0x24c, c2 artillery→+0x254, c3 melee→+0x248, c4 ranged→+0x250, c5 caster→+0x258}
+    ＋token 表 +0x238/+0x23c（分类器表A 0x6fb6a278：{_,-→0, armor1, artillery2, melee3, ranged4, caster5}）。
+  A1/A2 宿主定谳：6f643580=CUnit ctor（[0x92]/[0x93]=0＋[0x94/95]=−1）；6f66c930=CUnit 初始化器（A1 原样）；
+    6f64e810=objdb 单位类型记录装载体（SLK 四源门＋targType＋分词双遍）；6f682b00=CUnitDatabase ctor（勘正 A2→命名类）；
+    6f66f310=CUnit 存档流装载体（CSaveGame.h；+0x248/+0x24c 流读；stat keys 0x80234..0x80258=0x400；版本门 0x1784）。
+
+## §2 A3 FUN_6f653220＝CUnit 类型替换（morph/Chaos）实现体（定谳）
+  门：param_1==[CUnit+0x30] 直退；序：读旧 byte[+0x248]{0x10→6f67ff30,0x40→6f680380}→FUN_6f652c80(旧类型用量)
+    →FUN_6f65aea0 新类型数据→栈结构→逐域拷贝（+0x248←struct+0x5c；+0x24c←FUN_6f67c110(struct+0x78)）
+    →AUAbilReplaceInfo 能力替换清单＋'AInv' 快表重查→hero 型门（fourCC 高字节∈['A','Z'] 0x1a 窗）
+    →选择/声音/HUD 刷新→FUN_6f1c3330([单例+0x28])→[P+0x34] 门→新 byte[+0x248]&0x40→6f680380(0)。
+  callers 12 站全 ability/order 域（0x6f4a/0x6f4e/0x6f52/0x6f57/0x6f58/0x6f60/0x6f62）；
+    0x2f8/0x2fc 两 float＝struct 拷贝+相等门选回调（精名沿留）。
+
+## §3 D1p 峰值链定谳（业务名升级）
+  stat 读核 FUN_6f039860(ECX=&格)＝6f037350([ECX+8],[ECX+0xc]) 解析→[resolved+0x78]（E-0247/0248 在档）。
+  +0x248 臂（5 宿主）：ECX=P+0x80＝供给格（E-0333 ② join）；delta=FUN_6f662900=记录[0x18]（供给量）；
+    峰值=[P+0x248]=max(峰值,stat)——CPlayerWar3+0x248＝食物供给历史峰值。
+  +0x24c 臂：FUN_6f23dac0(ECX=P,delta)＝LEA ECX,[P+0x90]（食物占用格，E-0333 ① join）→stat±delta→
+    [P+0x24c]=max——CPlayerWar3+0x24c＝食物占用历史峰值；delta=FUN_6f662960=记录[0x17]（占用成本）。
+  计数器双源＝objdb 记录相邻双字 [0x17]/[0x18]；E-0247「单位赏金」label 勘误候选（实为 food made/cost）。
+  CPlayerWar3 ctor 6f2387b0 零 init +0x220..+0x258；FUN_6f23dac0 callers 12 含 0x6f1f 资源域两站。
+
+## §4 0xa9/0xaa 消费链（文案映射＝负观察）
+  生产：0x6f3dcee0 族＋FUN_6f3e1080（item 可用性检查，AInv→FindAbility→在栏链＝E-0257 fact D 对合）。
+  消费三 caller：FUN_6f3d80b0＝前置门静默 abort；FUN_6f419eb0＝错误→FUN_6f41d400（选择槽遍历剔除，非文案）；
+    FUN_6f3dfda0（薄壳族）。归一体 FUN_6f4e69f0＝白名单 {0,0x96,0xa2,0xa9,0xaa,0x36} 直通其余→0x73，
+    零 E8 caller（虚槽/未挂接沿留）。'Not enough' 全档零命中——码→文案静态表未取得（UNPROVEN 沿留）。
+
+## §5 D2 41 宿主全批正证据域注记（命名类直名）
+  0x6f0a/0b：CListBoxItem ctor/dtor（+0x24c 引用计数对象槽）/双击防抖（GetTickCount→+0x248，<300ms）/两 setter；
+    CEditBox ctor＋消息处理（+0x248=(float+0x240>0) 布尔）。
+  0x6f23/24：CPlayerWar3 ctor（+0x220..+0x258 零 init）；FUN_6f23dac0＝食物占用峰值更新体；存档流装载体（FUN_6f04d4f0）。
+  0x6f28-2c：CMapPreferenceBox ctor（[0x92]/[0x93]=1 缺省）；CTimerTextFrame ctor；计时器 setter/复位
+    （+0x240 旗/+0x24c 剩余 float/+0x248；FUN_6f7c0420/0480）；流读装载带×6（FUN_6f09ef40）＋失败全释放
+    （FUN_6f7c0920×8-9）；CBattleNetChatPanel/CMainMenu/CScoreScreen ctor 零 init；屏构建（PlayGameButton/
+    CancelButton；CTextFrame 引用计数槽）；版本/信息显示（Ordinal_501）；渲染清理对（+0x248 句柄/+0x24c 使能）。
+  0x6f34-36：CGameUI ctor/dtor（[0x92]/[0x93] 引用计数对象槽）；6f353280/6f3532c0＝释放+FUN_6f057d50(4.0f)
+    分配配对＝定时器句柄槽（island3 语境补全：+0x248=定时器句柄）；CWorldFrameWar3 ctor；旗清/布尔 setter。
+
+## §6 0x80268 join（在档 e0242）
+  E-0340 ⑦ D1o 宿主 6f262a60=CGameState ctor、6f269860=VM 串数组写回调B（E-0242 事实1/事实3 在档）：
+    +0x244 内嵌 CGameVarChangedEvent（vt 0x6F974718 RTTI）；[域+0x24c]=0x80268 键（ctor 预置/回调命中写）、
+    [域+0x254]=值；桶分发 FUN_6f056340(0x80268,evt)。D1o 定名闭合（零新取证，纯 join）。
+
+## 验证：84/84 PASS（双跑同哈希）
+适用范围：静态语义（零桥 raw 复验＋Ghidra 伪码/asm）；不含运行期验证。
+沿留：记录五 token 槽（+0x248..+0x258 fourCC）消费方；Balance +0x380 列名（SLK 头名）；
+  0x2f8/0x2fc 精名；6f4e69f0 虚槽定位与 0x73 消费方；'standon' 词形位级复验；
+  0xa9/0xaa→文案静态表（负观察后无新线索）；D2 宿主级对象实例命名（批注为域级）。

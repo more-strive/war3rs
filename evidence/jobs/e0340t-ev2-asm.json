@@ -1,0 +1,15 @@
+{"name": "e0340t-ev2-asm", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f656da0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f67b5b0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f65a140"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f677ef0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f652c80"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f4e69f0"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f962b8c", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6f98a67c", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa4d5fc", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa4e57c", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa504d8", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa504e0", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa504e8", "length": 16}}
+]}

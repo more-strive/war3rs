@@ -1,0 +1,7 @@
+{"name": "e0340v-ev2-clstable", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6fb69e98", "length": 96}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa4ad60", "length": 16}},
+  {"tool": "xrefs", "args": {"address": "0x6f4e69f0"}},
+  {"tool": "search_strings", "args": {"pattern": "Not enough"}},
+  {"tool": "search_strings", "args": {"pattern": "Unable"}}
+]}

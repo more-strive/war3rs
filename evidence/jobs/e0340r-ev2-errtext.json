@@ -1,0 +1,11 @@
+{"name": "e0340r-ev2-errtext", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f3dcee0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1b9690"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1b9690"}},
+  {"tool": "search_bytes", "args": {"pattern": "3d a9 00 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "3d aa 00 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "3d dd 00 00 00"}},
+  {"tool": "search_bytes", "args": {"pattern": "3c a9"}},
+  {"tool": "search_bytes", "args": {"pattern": "3c aa"}},
+  {"tool": "search_strings", "args": {"pattern": "Invalid command"}}
+]}

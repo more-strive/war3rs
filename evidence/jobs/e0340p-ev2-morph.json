@@ -1,0 +1,13 @@
+{"name": "e0340p-ev2-morph", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f653220"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f65aea0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6aaa50"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6ad740"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f04f160"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f699500"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f668e40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f67ff30"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f680380"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f653220"}}
+]}

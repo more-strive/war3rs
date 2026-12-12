@@ -1,0 +1,13 @@
+{"name": "e0340q-ev2-peak", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f039860"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f039900"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f039940"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f662900"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f662960"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f23de10"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f23dac0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f23dac0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f662900"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f662960"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f039860"}}
+]}
