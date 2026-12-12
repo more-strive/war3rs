@@ -1,6 +1,7 @@
-//! E-0279 增补⑯②×增补⑰×增补⑪ 消费刀（AUDIO-W4 2026-12-10＋AUDIO-W5 扩容重分布
-//! 升级同日）：贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 列映射
-//! 勘正＋SPL/FPT 臂音频切片＋扩容重分布/衰减缓存触发建模向量 v1–v5。
+//! E-0279 增补⑯②×增补⑰×增补⑪×增补㉑ 消费刀（AUDIO-W4 2026-12-10＋AUDIO-W5 扩容
+//! 重分布升级同日＋AUDIO-W11 同名重复向量族消费 2026-12-12）：贴花名注册表
+//! （`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 列映射勘正＋SPL/FPT 臂音频切片
+//! ＋扩容重分布/衰减缓存触发建模向量 v1–v5＋同名重复向量族 V6–V10。
 //!
 //! 证据面：
 //! - 注册表宿主/节点/列映射勘正/缺省支/执行台① T1–T4：`e0279.md` 增补⑯②；
@@ -9,6 +10,10 @@
 //! - 扩容重分布体 `FUN_6f765b80` 语义定谳＋触发定谳＋勘正候选＋模型向量 v1–v5：
 //!   `e0279.md` 增补⑰；摘要 `evidence/summaries/e0279e-audio-ev5.txt`（自检 51/51，
 //!   sha256 `0d527aaa…`；**验收向量＝摘要 L11–15，预期值机械摘自摘要不取自实现输出**）。
+//! - 同名重复向量族 V6–V10＋甲面三通道机械闭合＝零查找支/查询双门定谳：`e0279.md`
+//!   增补㉑；摘要 `evidence/summaries/e0279i-audio-ev9.txt`（自检 60/60，sha256
+//!   `711be98e…`；**验收向量＝摘要 L17–21，预期值机械摘自摘要不取自实现输出**；
+//!   AUDIO-W11 消费＝get_or_create 删同名命中早退段＋query 名门落码）。
 //! - SPL/FPT 臂音频门与执行台②向量：`e0279.md` 增补⑪；摘要
 //!   `evidence/summaries/e0279c-audio-ev3.txt`（自检 174/174，`f429af34…`）。
 //! - 节点域归属与缺省节点：`e0293.md` 事实①（RTTI 定谳、四 dword＝文件解析、
@@ -35,13 +40,14 @@ use war3::soundinfo::splatkeys::{
     SplatEventKind, SplatKeysRegistry, DEFAULT_SOUND_EXT, DEFAULT_WATER_EXT, FN_ARM, FN_ASSEMBLER,
     FN_CAPACITY_GROW, FN_CELL_CLEAR, FN_COLUMN_MAPPER, FN_DB_OPEN, FN_FPT_GATE, FN_GET_OR_ADD,
     FN_GET_OR_CREATE, FN_GROW, FN_LAZY_BUCKETS, FN_LAZY_HOST, FN_NODE_FACTORY, FN_QUERY,
-    FN_RESERVE, FN_RESIZE, FN_RESOLVER, FN_UBER_COLUMN_MAPPER, FN_WRITER, GROW_CACHE_THRESHOLD,
+    FN_RESERVE, FN_RESIZE, FN_RESOLVER, FN_UBER_COLUMN_MAPPER, FN_WRITER,
+    GET_OR_CREATE_CALL_GET_OR_ADD_SITE, GET_OR_CREATE_CALL_ORDINAL590_SITE, GROW_CACHE_THRESHOLD,
     GROW_NEW_BUCKETS, MASK_CAP, NODE_EXT1_OFFSET, NODE_EXT2_OFFSET, NODE_FIELDS_OFFSET,
-    NODE_HASH_OFFSET, NODE_NAME_OFFSET, NODE_RECORD_OFFSET, PROBE_CACHE_DECAY, RECORD_SOUND_SLOT,
-    RECORD_WATER_SLOT, REGISTRY_HOST, RESERVE_CAP_GATE, RESERVE_DECAY_STATION,
-    RESERVE_GROW_CALL_SITE, RESERVE_THRESHOLD_STATION, SPLAT_DATA_ARCHIVE,
-    SPLAT_DATA_HDR_SOUND_COL, SPLAT_DATA_HDR_WATER_COL, SPLAT_DATA_PATH, SPLAT_DATA_ROWS,
-    SPLAT_DATA_SHA256,
+    NODE_HASH_OFFSET, NODE_NAME_OFFSET, NODE_RECORD_OFFSET, PROBE_CACHE_DECAY,
+    QUERY_HASH_GATE_SITE, QUERY_NAME_GATE_SITE, RECORD_SOUND_SLOT, RECORD_WATER_SLOT,
+    REGISTRY_HOST, RESERVE_CAP_GATE, RESERVE_DECAY_STATION, RESERVE_GROW_CALL_SITE,
+    RESERVE_THRESHOLD_STATION, SPLAT_DATA_ARCHIVE, SPLAT_DATA_HDR_SOUND_COL,
+    SPLAT_DATA_HDR_WATER_COL, SPLAT_DATA_PATH, SPLAT_DATA_ROWS, SPLAT_DATA_SHA256,
 };
 use war3::soundinfo::{SoundInfoTable, ANIM_SOUNDS_PATH, ANIM_SOUNDS_SHA256};
 use war3::world_runtime::fx_env::image_splat::{
@@ -193,6 +199,23 @@ fn layout_and_column_mapping_pins() {
     assert_eq!(
         RESERVE_THRESHOLD_STATION, 0x6f76_90fa,
         "累积阈站 cmp 0xd/ja"
+    );
+    // 同名重复定谳站址（增补㉑①：e0279i 摘要 L6/L8）
+    assert_eq!(
+        GET_OR_CREATE_CALL_ORDINAL590_SITE, 0x6f76_979c,
+        "GetOrCreate CALL Ordinal_590@0x6f76979c（哈希先行）"
+    );
+    assert_eq!(
+        GET_OR_CREATE_CALL_GET_OR_ADD_SITE, 0x6f76_97ac,
+        "GetOrCreate 无条件 CALL FUN_6f7682d0@0x6f7697ac（零查找支）"
+    );
+    assert_eq!(
+        QUERY_HASH_GATE_SITE, 0x6f76_a442,
+        "查询哈希门 cmp@0x6f76a442"
+    );
+    assert_eq!(
+        QUERY_NAME_GATE_SITE, 0x6f76_a44f,
+        "查询名门 Ordinal_509 call@0x6f76a44f/452"
     );
 }
 
@@ -516,6 +539,197 @@ fn ev5_v5_decay_table() {
     reg.write_default("ZZZZ"); // 惰建 4 桶；ZZZZ→桶 1
     assert!(!reg.reserve_probe(0), "空桶探针不触发");
     assert_eq!(reg.probe_cache(), 0, "空桶探针 cache 不动");
+}
+
+// ===== 增补㉑ 同名重复向量族 V6–V10（AUDIO-W11 消费） =====
+//
+// 预期值全部机械摘自 `evidence/summaries/e0279i-audio-ev9.txt` L17–21（探针自检
+// 60/60；--write 双跑＋复写三跑同 sha256 `711be98e…`；详情档 `e0279.md` 增补㉑②），
+// 不取自实现输出；v2 态基座＝ev5_v2 同式（write_default ZZZZ→N0000）；产品承载＝
+// get_or_create 零查找支（每次必探测必建新节点头插）＋query 双门（哈希∧名串）。
+
+/// v2 态基座（摘要 L17 前置：ZZZZ#1→N0000#2＝total 2·mask 3·cache 1·桶 1 链
+/// [N0000, ZZZZ]）。
+fn v2_state() -> SplatKeysRegistry {
+    let mut reg = SplatKeysRegistry::new();
+    reg.write_default("ZZZZ");
+    reg.write_default("N0000");
+    assert_eq!(reg.node_count(), 2, "v2 基座 total 2");
+    assert_eq!(reg.mask(), Some(3), "v2 基座 mask 3");
+    assert_eq!(reg.probe_cache(), 1, "v2 基座 cache 1");
+    assert_eq!(reg.bucket_chain(1), ["N0000", "ZZZZ"], "v2 基座链序");
+    reg
+}
+
+/// V6 甲·同名重复注册（摘要 L17）：v2 态续调 `GetOrCreate("N0000")`——节点 3／
+/// cache 2／mask 3 零扩容／桶 1 链 **[N0000#3, N0000#2, ZZZZ#1]**（头插＝新节点在
+/// 链头）；query("N0000")＝链头最新 #3、query("ZZZZ")＝#1。轮 19 模型预期（消费注记六
+/// 甲）逐值对合。
+#[test]
+fn ev9_v6_same_name_get_or_create() {
+    let mut reg = v2_state();
+    reg.write_default("N0000");
+    assert_eq!(reg.node_count(), 3, "V6 节点 3（序号 3/2/1）");
+    assert_eq!(reg.probe_cache(), 2, "V6 cache 2（探 2 节点链）");
+    assert_eq!(reg.mask(), Some(3), "V6 mask 3 零扩容");
+    assert_eq!(reg.grow_requests(), 0, "V6 零扩容");
+    assert_eq!(
+        reg.bucket_chain(1),
+        ["N0000", "N0000", "ZZZZ"],
+        "V6 桶 1 链 [N0000#3, N0000#2, ZZZZ#1]（头插＝新节点在链头）"
+    );
+    // 查询取链头最新
+    let latest = reg.query("N0000").expect("V6 query(N0000) 命中");
+    assert_eq!(reg.node(2), Some(latest), "V6 query(N0000)＝链头最新 #3");
+    assert_eq!(reg.node(0), reg.query("ZZZZ"), "V6 query(ZZZZ)＝#1");
+}
+
+/// V7 甲·同名连调扩容点（摘要 L18）：v2 态续调 `GetOrCreate("ZZZZ")`×10，逐调用表
+/// (续调次, 探时链长, 探前 cache, 探后 cache, mask) 十行全断；首次扩容＝**续调第 7 次
+/// ＝全程第 9 次 GetOrAdd**（探时链长 8、衰减 13→10、走查至 14>13 断、grow(8) mask
+/// 3→7）；扩容后桶 5 链 8 节点（z7..z1+ZZZZ#1 全同名）／桶 1=[N0000#2]／节点 9；
+/// 续调第 9 次再扩容（mask 7→15）。计数基并录：消费注记六 甲 散文「第 9 次」＝全程
+/// GetOrAdd 序；验收以摘要 L18 逐调用表为准。
+#[test]
+fn ev9_v7_same_name_grow_ladder() {
+    // (续调次 k, 探时链长, 探前 cache, 探后 cache, mask)——摘要 L18 十行原样。
+    let table: [(usize, usize, u32, u32, u32); 10] = [
+        (1, 2, 1, 2, 3),
+        (2, 3, 2, 3, 3),
+        (3, 4, 3, 4, 3),
+        (4, 5, 4, 6, 3),
+        (5, 6, 6, 9, 3),
+        (6, 7, 9, 13, 3),
+        (7, 8, 13, 0, 7),
+        (8, 8, 0, 8, 7),
+        (9, 9, 8, 0, 15),
+        (10, 10, 0, 10, 15),
+    ];
+    let mut reg = v2_state();
+    let mut grow_ks: Vec<usize> = Vec::new();
+    for &(k, probe_len, cache_before, cache_after, mask_after) in &table {
+        let mask = reg.mask().expect("v2 后已惰建");
+        let bucket = (fnv1("ZZZZ") & mask) as usize;
+        let len_before = reg.bucket_chain(bucket).len();
+        let cache0 = reg.probe_cache();
+        let mask0 = mask;
+        reg.write_default("ZZZZ");
+        assert_eq!(len_before, probe_len, "V7 行 {k} 探时链长");
+        assert_eq!(cache0, cache_before, "V7 行 {k} 探前 cache");
+        assert_eq!(reg.probe_cache(), cache_after, "V7 行 {k} 探后 cache");
+        assert_eq!(reg.mask(), Some(mask_after), "V7 行 {k} mask");
+        if mask0 != mask_after {
+            grow_ks.push(k);
+        }
+        if k == 7 {
+            // 首次扩容后形态（摘要 L18）：全程 GetOrAdd 序＝ZZZZ#1(1)＋N0000(2)＋
+            // 续调 z1..z7(3..9) ⇒ 续调第 7 次触发＝全程第 9 次 GetOrAdd。
+            assert_eq!(reg.node_count(), 9, "V7 首次扩容后节点 9");
+            assert_eq!(
+                reg.bucket_chain(1),
+                ["N0000"],
+                "V7 扩容后桶 1=[N0000#2]（N0000&7=1）"
+            );
+            assert_eq!(fnv1("ZZZZ") & 7, 5, "V7 ZZZZ&7=5");
+            assert_eq!(
+                reg.bucket_chain(5).len(),
+                8,
+                "V7 扩容后桶 5 链 8 节点（z7..z1+ZZZZ#1）"
+            );
+            assert!(
+                reg.bucket_chain(5).iter().all(|n| *n == "ZZZZ"),
+                "V7 扩容后桶 5 全同名 ZZZZ"
+            );
+        }
+    }
+    assert_eq!(
+        grow_ks,
+        [7, 9],
+        "V7 首次扩容＝续调第 7 次；续调第 9 次再扩容"
+    );
+    assert_eq!(
+        reg.grow_log(),
+        &[8, 16],
+        "V7 grow(8) mask 3→7＋再扩容 grow(16) mask 7→15（mask×2+2）"
+    );
+    assert_eq!(reg.node_count(), 12, "V7 终态节点 12（基座 2＋续调 10）");
+}
+
+/// V8 覆写态·写侧同名（摘要 L19）：write("W0000",recA) 后 write("W0000",recB)——
+/// 节点 2 共存（写方每次经 GetOrCreate 必建新节点＝无就地覆写）；query("W0000") 返回
+/// 最新节点 #2（recB 查询时胜）；旧节点 #1 携旧记录 recA 滞留链上（查询不可达）——
+/// 旧产品「同名命中早退＋就地覆写＝单节点」的区分验收向量。
+#[test]
+fn ev9_v8_write_side_no_inplace_overwrite() {
+    let mut reg = SplatKeysRegistry::new();
+    let i1 = reg.write_loaded("W0000", [1, 1, 1, 1], 0xA, "WAT1", "AWBS");
+    let i2 = reg.write_loaded("W0000", [2, 2, 2, 2], 0xB, "WAT2", "AWST");
+    assert_ne!(i1, i2, "V8 两次写＝两个节点（零查找支）");
+    assert_eq!(reg.node_count(), 2, "V8 节点 2 共存");
+    let latest = reg.query("W0000").expect("V8 query 命中");
+    assert_eq!(
+        reg.node(i2),
+        Some(latest),
+        "V8 query＝最新节点 #2（查询时胜）"
+    );
+    assert_eq!(latest.fields, [2, 2, 2, 2], "V8 recB 四 dword");
+    assert_eq!(latest.record, 0xB, "V8 recB 记录");
+    assert_eq!(
+        (latest.ext1.as_str(), latest.ext2.as_str()),
+        ("WAT2", "AWST"),
+        "V8 recB 双 ext"
+    );
+    // 旧节点滞留链上（查询不可达）：链 2 节点共存、旧节点携 recA 原值
+    let stale = reg.node(i1).expect("V8 旧节点滞留");
+    assert_eq!(stale.record, 0xA, "V8 旧记录 recA 滞留");
+    assert_eq!(stale.fields, [1, 1, 1, 1], "V8 recA 四 dword 原值");
+    let b = (fnv1("W0000") & 3) as usize;
+    assert_eq!(
+        reg.bucket_chain(b).len(),
+        2,
+        "V8 同桶链 2 节点（[#2, #1] 头插序）"
+    );
+}
+
+/// V9 查询态三面（摘要 L20）：惰建前（mask==-1）查询早退返 0（0x6f76a416/420 字节钉）；
+/// 同名多节点命中取链头最新（M0001×2→#2）；异名各返己节点（M0002→#3）；缺席名 miss
+/// 返 0。
+#[test]
+fn ev9_v9_query_three_states() {
+    let mut reg = SplatKeysRegistry::new();
+    assert_eq!(reg.mask(), None, "V9 mask==-1 惰建态");
+    assert!(reg.query("M0001").is_none(), "V9 惰建前早退返 0");
+    let i1 = reg.write_default("M0001");
+    let i2 = reg.write_default("M0001");
+    let i3 = reg.write_default("M0002");
+    assert_eq!((i1, i2, i3), (0, 1, 2), "V9 节点序号 #1/#2/#3");
+    let hit = reg.query("M0001").expect("V9 同名命中");
+    assert_eq!(reg.node(i2), Some(hit), "V9 同名多节点命中取链头最新 #2");
+    let m2 = reg.query("M0002").expect("V9 异名命中");
+    assert_eq!(reg.node(i3), Some(m2), "V9 异名各返己节点 #3");
+    assert!(reg.query("MMMM").is_none(), "V9 缺席名 miss 返 0");
+}
+
+/// V10 乙·同名异串哈希碰撞查询（摘要 L21）：碰撞对 ('u3ti12v2', 'kgnaubwe',
+/// fnv=1764961533=0x69332cfd；异串同哈希、&3=1 同桶）。插入 u3ti12v2 后
+/// query("kgnaubwe")＝哈希门过（0x6f76a442）∧名门拒（Ordinal_509 比对非 0，
+/// 0x6f76a44f/452）→链尽 miss 返 None＝**引擎双门拒绝同名异串**；query("u3ti12v2")
+/// 命中该节点——旧产品 query 仅比哈希＝同向量假命中 u3ti12v2 节点（消费注记六 乙
+/// 区分验收；AUDIO-W11 双门落码后与引擎对齐）。
+#[test]
+fn ev9_v10_collision_double_gate() {
+    assert_eq!(fnv1("u3ti12v2"), 1764961533, "V10 fnv(u3ti12v2)=0x69332cfd");
+    assert_eq!(fnv1("kgnaubwe"), 0x6933_2cfd, "V10 fnv(kgnaubwe) 同哈希");
+    assert_eq!(fnv1("u3ti12v2") & 3, 1, "V10 同桶 &3=1");
+    assert_eq!(fnv1("kgnaubwe") & 3, 1, "V10 同桶 &3=1");
+    let mut reg = SplatKeysRegistry::new();
+    let idx = reg.write_default("u3ti12v2");
+    assert!(
+        reg.query("kgnaubwe").is_none(),
+        "V10 引擎双门拒（哈希门过∧名门拒）＝链尽 miss 返 0"
+    );
+    let hit = reg.query("u3ti12v2").expect("V10 query(u3ti12v2) 命中");
+    assert_eq!(reg.node(idx), Some(hit), "V10 命中该节点");
 }
 
 // ===== 真档语料（SplatData 勘正互证） =====

@@ -1,6 +1,6 @@
 //! 贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 装载＋SPL/FPT 臂音频切片
-//! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293①；AUDIO-W4 消费窗、AUDIO-W5 扩容
-//! 重分布升级窗，均 2026-12-10）。
+//! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293① × 增补㉑；AUDIO-W4 消费窗、AUDIO-W5
+//! 扩容重分布升级窗（均 2026-12-10）、AUDIO-W11 同名重复向量族消费窗（2026-12-12））。
 //!
 //! ① 定位：SPL/FPT 事件臂（`FUN_6f7646d0`）以贴花名查询注册表取 `CSplatKeys` 节点，
 //!    经 ext2（Sound 侧）判读送解析器 `FUN_6f33b210` 查 AnimLookups 标签——水面足迹
@@ -9,7 +9,9 @@
 //!    装载模型不点火）。
 //! ② 证据锚：`docs/evidence/e0279.md` 增补⑯②（宿主/节点/列映射勘正/缺省支/执行台①
 //!    T1–T4）＋增补⑰（扩容重分布体 `FUN_6f765b80` dump＋触发定谳＋模型向量 v1–v5）
-//!    ＋增补⑪（臂音频门/缺省节点）＋`evidence/summaries/e0279d-audio-ev4.txt`
+//!    ＋增补㉑（同名重复向量族 V6–V10＋甲面三通道机械闭合＝零查找支/查询双门定谳；
+//!    `evidence/summaries/e0279i-audio-ev9.txt` 自检 60/60，sha256 `711be98e…`，
+//!    验收向量＝摘要 L17–21）＋增补⑪（臂音频门/缺省节点）＋`evidence/summaries/e0279d-audio-ev4.txt`
 //!    （135/135，sha256 `f129e03f…`）＋`evidence/summaries/e0279e-audio-ev5.txt`
 //!    （51/51，sha256 `0d527aaa…`；v1–v5 验收向量＝摘要 L11–15）与
 //!    `evidence/summaries/e0279c-audio-ev3.txt`（174/174，`f429af34…`）＋
@@ -18,8 +20,14 @@
 //! ③ 机械转录：哈希＝FNV 32 位（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`，基
 //!    `0x811c9dc5`、每字节**先异或后乘** `0x01000193`——`fnv1` 为项目内名，实式
 //!    `(h^byte)×0x01000193` 与 bench fnv 同式，勿改行为，增补⑰⑥）；查询＝惰建早退→
-//!    `哈希 & 掩码`→桶链扫描首个哈希相等节点（同构家族判读，见 ④）；`GetOrAdd`＝
-//!    惰建（4 桶/掩码 3）→保桶探测（触发→重算 idx）→头插桶链；写方缺省支＝四域 0＋
+//!    `哈希 & 掩码`→桶链扫描**双门**＝节点 `+8` 哈希相等（[`QUERY_HASH_GATE_SITE`]
+//!    @0x6f76a442）∧名串 `Ordinal_509` 相等（[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；
+//!    增补㉑①/V10 定谳——勘正旧读「仅哈希」）；`GetOrAdd`＝
+//!    惰建（4 桶/掩码 3）→保桶探测（触发→重算 idx）→头插桶链；`GetOrCreate`＝哈希
+//!    先行（[`GET_OR_CREATE_CALL_ORDINAL590_SITE`]@0x6f76979c）→**无条件** GetOrAdd
+//!    （[`GET_OR_CREATE_CALL_GET_OR_ADD_SITE`]@0x6f7697ac，入口到调用站零条件转移＝
+//!    **零查找支**：每次必探测、必建新节点头插——增补㉑①，勘正旧「同名命中早退」）；
+//!    写方缺省支＝四域 0＋
 //!    ext1="SUCK"/ext2="NULL" 注册在查询名下；ext 双 5 字符（`Ordinal_501(..,5)`＋
 //!    装载拼装体 `strncpy cap 5`）；ext2 判读＝首 4 字节 dword 与 `'NULL'` 比较
 //!    （`cmp [esi+0x35],'NULL'`）。扩容重分布＝`FUN_6f765b80`（增补⑰② thiscall
@@ -42,8 +50,10 @@
 //!      0x6f765d34..0x6f 排水环入口未定谳（静态零外部入站）；`FUN_6f767470` 惰建
 //!      规范站（live 桶 bucket.+0==0xc 前置写入体）未 dump；`FUN_6f76ade0` shrink
 //!      路径粒度细节；真机运行期面归 TR-HARNESS。
-//!    - **HASHKEY_STRI 比较策略未证**：查询按哈希相等即命中（同构家族 AnimLookups
-//!      `FUN_6f3329f0` 同形）；是否再比名字串无向量（T4 异名全异哈希，不可区分）。
+//!    - ~~HASHKEY_STRI 比较策略未证~~＝**增补㉑①/V10 已闭**：查询双门＝哈希∧
+//!      `Ordinal_509` 名串（0x6f76a442/44f/452 字节钉；V10 同名异串碰撞对双门 miss
+//!      向量）。沿留：`Ordinal_509` 折叠与否 SplatKeys 域未单独验证（本族向量全同形
+//!      大小写不触及——e0279i 摘要 L28）；产品名门按精确字节等值承载。
 //!    - **四 dword 域语义未定谳**（E-0293 未决3：interval 对/ARGB 对字段名）——
 //!      [`SplatKeysRegistry::write_loaded`] 以显式入参承载，装载侧真实取值归
 //!      内容文件解析（未领）。
@@ -141,6 +151,20 @@ pub const UBERSPLATDATA_DBNAME_VA: u32 = 0x6fa5_2eac;
 pub const FN_STATIC_CTOR: u32 = 0x6f01_8070;
 /// CRT 动态初始化器（构造双通道其二）`0x6f94d090`。
 pub const FN_CRT_CTOR: u32 = 0x6f94_d090;
+
+// ===== 同名重复定谳站址（增补㉑①；AUDIO-W11 消费） =====
+
+/// GetOrCreate 哈希先行站（`CALL Ordinal_590`@`0x6f76979c`；增补㉑①）。
+pub const GET_OR_CREATE_CALL_ORDINAL590_SITE: u32 = 0x6f76_979c;
+/// GetOrCreate 无条件 GetOrAdd 调用站（`CALL FUN_6f7682d0`@`0x6f7697ac`；入口到站
+/// 零条件转移＝**零查找支**——同名重复必建新节点；增补㉑①。`FUN_6f7682d0` E8 全库
+/// 直调站恰 3 之一，余 {0x6f76336b, 0x6f76973f}）。
+pub const GET_OR_CREATE_CALL_GET_OR_ADD_SITE: u32 = 0x6f76_97ac;
+/// 查询哈希门站（`cmp [节点+8],哈希`@`0x6f76a442`；增补㉑①/V10 双门第一验证）。
+pub const QUERY_HASH_GATE_SITE: u32 = 0x6f76_a442;
+/// 查询名门站（`Ordinal_509(节点+0x1c,名)` 调用@`0x6f76a44f/452`；双门第二验证——
+/// 同名异串哈希碰撞拒；折叠与否未单独验证＝沿留）。
+pub const QUERY_NAME_GATE_SITE: u32 = 0x6f76_a44f;
 
 // ===== SPL/FPT 臂（增补⑪） =====
 
@@ -411,7 +435,11 @@ impl SplatKeysRegistry {
         }
     }
 
-    /// 查询（`FUN_6f76a410`：惰建早退 `None`→`哈希 & 掩码`→链扫首个哈希相等节点）。
+    /// 查询（`FUN_6f76a410`：惰建早退 `None`→`哈希 & 掩码`→链扫**双门**＝节点 `+8`
+    /// 哈希相等（[`QUERY_HASH_GATE_SITE`]@0x6f76a442）∧名串 `Ordinal_509` 相等
+    /// （[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；增补㉑①/V10）→命中返链头最新
+    /// （头插序首个双门过节点）／链尽 `None`。AUDIO-W11 名门落码（勘正旧「仅哈希」
+    /// 假命中面＝V10 区分验收；折叠与否未单独验证＝精确字节等值承载）。
     pub fn query(&self, name: &str) -> Option<&SplatKeysNode> {
         if self.lazy {
             return None;
@@ -421,24 +449,23 @@ impl SplatKeysRegistry {
         chain
             .iter()
             .copied()
-            .find(|&i| self.nodes[i as usize].hash == hash)
+            .find(|&i| {
+                let node = &self.nodes[i as usize];
+                // 双门（0x6f76a442 哈希门 ∧ 0x6f76a44f 名门 Ordinal_509）。
+                node.hash == hash && node.name == name
+            })
             .map(|i| &self.nodes[i as usize])
     }
 
-    /// GetOrCreate（`FUN_6f769790` 哈希+intern＋`FUN_6f7682d0` GetOrAdd：
-    /// 惰建→保桶探测（触发→重算 idx）→节点工厂→头插桶链）。
+    /// GetOrCreate（`FUN_6f769790` 哈希先行＋**无条件** `FUN_6f7682d0` GetOrAdd：
+    /// 惰建→保桶探测（触发→重算 idx）→节点工厂→头插桶链）。**零查找支**（增补㉑①：
+    /// 0x6f769799 push 名→0x6f76979c `CALL Ordinal_590`→0x6f7697ac `CALL
+    /// FUN_6f7682d0` 入口到调用站零条件转移；raw 面 CMP 全谱恰掩码门一条、工厂体内
+    /// 零比较指令）＝每次必探测、必建新节点头插——同名重复＝链上多节点共存、查询取
+    /// 链头最新、旧节点滞留链上查询不可达（V6–V8；AUDIO-W11 删旧「同名命中早退」段
+    /// ＝消费注记六 甲 勘正落地）。
     fn get_or_create(&mut self, name: &str) -> usize {
         let hash = fnv1(name);
-        if !self.lazy {
-            let chain = &self.chains[(hash as usize) & (self.chains.len() - 1)];
-            if let Some(i) = chain
-                .iter()
-                .copied()
-                .find(|&i| self.nodes[i as usize].hash == hash)
-            {
-                return i as usize;
-            }
-        }
         self.ensure_buckets();
         let mut bucket = (hash as usize) & (self.chains.len() - 1);
         // 保桶探测（调用站 0x6f769129）：返 1→GetOrAdd 重算 idx（增补⑰③）。
@@ -469,7 +496,8 @@ impl SplatKeysRegistry {
     }
 
     /// 写方成功段参数面（`FUN_6f762ef0`：GetOrCreate 建节点＋四 dword＋双 ext＋记录；
-    /// 四 dword 的装载侧真实取值＝内容文件解析（E-0293 未决3 未领），显式入参承载）。
+    /// 同名重复＝新节点共存、无就地覆写——旧节点携旧记录滞留链上查询不可达，增补㉑①
+    /// V8；四 dword 的装载侧真实取值＝内容文件解析（E-0293 未决3 未领），显式入参承载）。
     pub fn write_loaded(
         &mut self,
         name: &str,
@@ -595,7 +623,8 @@ pub enum SplatAudioOutcome<'a> {
     Label(&'a str),
     /// FPT 使能门关（`FUN_6f76e7d0`；执行台「门关→零送达」）。
     FptGateClosed,
-    /// 注册表查询 miss（惰建早退/异名；`FUN_6f76a410` 返 0）。
+    /// 注册表查询 miss（惰建早退/异名/同名异串哈希碰撞〔双门拒，增补㉑① V10〕；
+    /// `FUN_6f76a410` 返 0）。
     NoNode,
     /// 节点未就绪（`+0x3c==0`→臂返 0；缺省支节点即此形）。
     NodeNotReady,
