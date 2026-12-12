@@ -1,0 +1,137 @@
+WSIM-EV20 static probe (136 PASS / 0 FAIL)
+PASS S0 raw a calls=45 isError=0 | calls=45 isError=0
+PASS S0 raw b calls=33 isError=0 | calls=33 isError=0
+PASS S1 info join 6f17bc80 entry+len
+PASS S1 info join 6f17bd00 entry+len
+PASS S1 info join 6f17bd90 entry+len
+PASS S1 info join 6f17be80 entry+len
+PASS S1 info join 6f17c400 entry+len
+PASS S1 info join 6f17c420 entry+len
+PASS S1 info join 6f17d0c0 entry+len
+PASS S1 info join 6f17d140 entry+len
+PASS S1 info join 6f17d1d0 entry+len
+PASS S1 info join 6f17d250 entry+len
+PASS S1 info join 6f17d740 entry+len
+PASS S1 info join 6f2a8440 entry+len
+PASS S1 info join 6f2ab850 entry+len
+PASS S1 info join 6f2b4d50 entry+len
+PASS S1 info join 6f2b52a0 entry+len
+PASS S1 info join 6f2c8120 entry+len
+PASS S1 info join 6f2ca4d0 entry+len
+PASS S1 info join 6f2dabd0 entry+len
+PASS S1 info join 6f2e4d50 entry+len
+PASS S1 info join 6f2e67f0 entry+len
+PASS S1 info join 6f2e7ed0 entry+len
+PASS S1 info join 6f2e8470 entry+len
+PASS S1 info join 6f2ebf00 entry+len
+PASS S1 info join 6f2efb20 entry+len
+PASS S1 info join 6f2f01e0 entry+len
+PASS S1 info join 6f2f1000 entry+len
+PASS S2 6f17bc80 intern+ctor+hook | intern pool=0x6f964538
+PASS S2 6f17d0c0 intern+ctor+hook | intern pool=0x6f964538
+PASS S2 6f17d1d0 intern+ctor+hook | intern pool=0x6f96452c
+PASS S2 6f17d140 GetOrCreate chain | query+ctor+hook
+PASS S2 6f17d250 GetOrCreate chain | query+ctor+hook
+PASS S2 bd00 GetOrCreate EDX form
+PASS S3 6f17bd90 query 0x38 EDX
+PASS S3 6f17be80 query 0x10 EDX
+PASS S3 6f17c400 query 0x38 stack
+PASS S3 6f17c420 query 0x10 stack
+PASS S4 d740 JMP 6f17d6b0
+PASS S5 PE prologue 6f17bc80
+PASS S5 PE prologue 6f17bd00
+PASS S5 PE prologue 6f17bd90
+PASS S5 PE prologue 6f17be80
+PASS S5 PE prologue 6f17c400
+PASS S5 PE prologue 6f17c420
+PASS S5 PE prologue 6f17d0c0
+PASS S5 PE prologue 6f17d140
+PASS S5 PE prologue 6f17d1d0
+PASS S5 PE prologue 6f17d250
+PASS S5 PE prologue 6f17d740
+PASS S5 PE prologue 6f2a8440
+PASS S5 PE prologue 6f2ab850
+PASS S5 PE prologue 6f2b4d50
+PASS S5 PE prologue 6f2b52a0
+PASS S5 PE prologue 6f2c8120
+PASS S5 PE prologue 6f2ca4d0
+PASS S5 PE prologue 6f2dabd0
+PASS S5 PE prologue 6f2e4d50
+PASS S5 PE prologue 6f2e67f0
+PASS S5 PE prologue 6f2e7ed0
+PASS S5 PE prologue 6f2e8470
+PASS S5 PE prologue 6f2ebf00
+PASS S5 PE prologue 6f2efb20
+PASS S5 PE prologue 6f2f01e0
+PASS S5 PE prologue 6f2f1000
+PASS S6 6f2e67f0 CScoreScreen.cpp 3 alloc rows
+PASS S6 6f2e67f0 default hero BLP
+PASS S6 6f2e67f0 scale triples
+PASS S6 6f2e67f0 station record [5..10] six writes
+PASS S6 e0294 candidate-2 registered [0x6f2e67f0]
+PASS S7 6f2efb20 pin 0x3dee147b
+PASS S7 6f2efb20 pin 0x3e4ccccd
+PASS S7 6f2efb20 pin 0x3e3ae148
+PASS S7 6f2efb20 pin 0x3e28f5c3
+PASS S7 6f2efb20 pin 0x3e5eb852
+PASS S7 6f2efb20 pin 0x3e70a3d7
+PASS S7 6f2efb20 ScoreScreenPlayer%%s
+PASS S7 6f2efb20 station[0xb] color gate DAT pair
+PASS S7 e0294 join station+0x2c gate
+PASS S8 6f2b4d50 MULSS [0x6f956ab0]
+PASS S8 6f2b4d50 ADDSS [0x6f961898]
+PASS S8 PE const 0x6f956ab0=255.0f | 255.0
+PASS S8 PE const 0x6f961898=512.0f | 512.0
+PASS S8 6f2b4d50 >>14 &0xff chain
+PASS S9 6f2c8120 realm-path format
+PASS S9 6f2c8120 BNET_CONNECT_INIT
+PASS S9 6f2c8120 flag OR 1
+PASS S9 PE str '%s.WAR3.battle.net;%s' | 0x9849a4
+PASS S10 6f2e4d50 victory fmt
+PASS S10 6f2e4d50 DAT_6fb592f0 join
+PASS S10 e0020 join DAT_6fb592f0 ROC/TFT
+PASS S10 6f2e4d50 slot +0x254
+PASS S11 6f2e8470 mode src 0x21c
+PASS S11 6f2e8470 mode src 0x238
+PASS S11 6f2e8470 mode src 0x260
+PASS S11 6f2e8470 mode src 0x24c
+PASS S11 6f2e8470 mode src 0x28c
+PASS S11 6f2e8470 mode src 0x274
+PASS S11 6f2e8470 mode src 0x280
+PASS S11 6f2e8470 current-mode cache 0x2a0
+PASS S11 6f2e8470 scroll-top FUN_6f0b64b0
+PASS S11 e0325 join callers
+PASS S12 6f2ca4d0 flags 0x24c/0x250
+PASS S12 6f2ca4d0 three primitives
+PASS S12 6f2ca4d0 opt relay FUN_6f2e9a90
+PASS S13 6f2ab850 CMainMenu vftable pair
+PASS S13 6f2ab850 0x128 gateway object free
+PASS S13 6f2ab850 CANCEL_EVENT string
+PASS S13 e0162 join slot1 shell
+PASS S14 6f2a8440 double vftable
+PASS S14 6f2a8440 station band 0x510
+PASS S14 6f2a8440 grow primitives
+PASS S14 e0166 raw join ctor raw
+PASS S15 6f2e7ed0 tab fmt strings
+PASS S15 6f2e7ed0 tournament col replace
+PASS S15 6f2e7ed0 tail dispatch four
+PASS S15 e0126 fact9 join
+PASS S16 6f2ebf00 station gates
+PASS S16 6f2ebf00 param gate
+PASS S17 6f2dabd0 vt+0x14c(+0x4c0,1)
+PASS S17 6f2dabd0 tail FUN_6f2ec560(0)
+PASS S17 e0273 join case0x13
+PASS S18 6f2b52a0 gold/white pair
+PASS S18 6f2b52a0 station fetcher FUN_6f2c1740
+PASS S18 6f2b52a0 text primitives
+PASS S18 e0275 join install-ring
+PASS S19 6f2f01e0 selector FUN_6f2f0bf0(0xe)
+PASS S19 6f2f01e0 case1 relay FUN_6f2e1be0(6
+PASS S19 6f2f1000 query vt+0x148
+PASS S19 6f2f1000 relay FUN_6f29d730
+PASS S19 6f2f1000 0x104 offset
+PASS S20 zero-coverage new closure 6f2b4d50 | docs grep 0 hits at claim time
+PASS S20 zero-coverage new closure 6f2e4d50 | docs grep 0 hits at claim time
+PASS S20 zero-coverage new closure 6f2f01e0 | docs grep 0 hits at claim time
+PASS S20 zero-coverage new closure 6f2f1000 | docs grep 0 hits at claim time
+PASS S21 Game.dll sha256 pinned | e04d1716603c075e
