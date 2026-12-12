@@ -575,6 +575,7 @@ fn real_main() -> i32 {
 
 #[cfg(test)]
 mod tests {
+    use super::cli::USAGE;
     use super::*;
 
     #[test]
