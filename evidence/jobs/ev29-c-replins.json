@@ -1,0 +1,9 @@
+{
+ "name": "ev29-c-replins",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "xrefs", "args": { "address": "0x6fbed120" } },
+  { "tool": "xrefs", "args": { "address": "0x6fbed128" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f6a2000" } }
+ ]
+}

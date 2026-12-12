@@ -1,0 +1,10 @@
+{
+ "name": "ev29-b-replreg",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f17a710" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f6a6940" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f6a2260" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6a6940", "0x6f6a2260"] } }
+ ]
+}
