@@ -197,6 +197,23 @@ pub(super) fn launch_world(
                 t.mesh.vertices.len(),
                 t.mesh.indices.len(),
             );
+            // 原点诊断（CAM-STAY 2026-12-12：tail10 语义 UNPROVEN〔w3e.rs 注册〕
+            // ——f32 位形与地图世界矩形数值化在案，供相机 target 对域）。
+            if let Some((a, b)) = t.data.tail10 {
+                let (ox, oy) = (f32::from_bits(a), f32::from_bits(b));
+                let cell = 128.0_f32;
+                let (w, h) = (
+                    (t.data.width as f32 - 1.0) * cell,
+                    (t.data.height as f32 - 1.0) * cell,
+                );
+                println!(
+                    "SCENE-TERRAIN-ORIGIN bits=({a:#x},{b:#x}) f32=({ox},{oy}) world-rect=x[{ox:.0}..{:.0}] y[{oy:.0}..{:.0}] (corner+w/h)",
+                    ox + w,
+                    oy + h
+                );
+            } else {
+                println!("SCENE-TERRAIN-ORIGIN absent (v<=10)");
+            }
             Some(t)
         }
         Err(e) => {
