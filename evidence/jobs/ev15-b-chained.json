@@ -1,0 +1,20 @@
+{
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f9716f4"}},
+  {"tool": "xrefs", "args": {"address": "FUN_6f246760"}},
+  {"tool": "xrefs", "args": {"address": "FUN_6f247b90"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0038d5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0038e5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f11ac1a"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f11ac2a"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f11b180"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f11b180"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f11b180"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f6cbb20"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f526530"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f1f29a0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f1f2a50"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f633340"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f635410"}}
+ ]
+}

@@ -1,0 +1,124 @@
+WSIM-EV15 对局线沿留续取证窗 R261 静态探针摘要
+target Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+jobs: ev15-a/b/c/d/e (5 job 65 调用) + 零桥 PE 直读 + 在库 join
+PASS=103 FAIL=0
+== R0 raw sha256 ==
+R0 a out-20261212100640-ev15-a-core-lnr9.json sha256=8eff0df3f8a391165e3c638a24c32869ae583e57dd40f4040825a6e21c30e5e6
+R0 b out-20261212100815-ev15-b-chained-69s5.json sha256=bab888d507d093ff8555d0bb5559c4daf4a047081aec6f9836a1e24f808fe4d8
+R0 c out-20261212100924-ev15-c-dtor-ufnt.json sha256=4fb40f61662e345c8e301146c0e746d09693635dda8bc5de1076551e6025cc23
+R0 d out-20261212101012-ev15-d-dtor2-rirl.json sha256=baec91ed8267299528a6ed0a1f7ef8cd4c5f0305b60aa184c1cf1d9ee9079984
+R0 e out-20261212101043-ev15-e-hosts-yfcj.json sha256=97a5662863b4e3c77b49f67e402fbea638a21dc2484824957f6edc00fb675174
+R0 wsimev14d out-20261212084908-wsimev14-d-fpinsert-9yf5.json sha256=0948d22cf950d4b4c93fa8c2df23f6d3c3c7acacff9b870763f1f74a58dbd4e1
+R0 bsev13i out-20261212072734-bsev13-i-fp-insert-callers-oyj6.json sha256=cd391079e7e086dec0da8f892fa89afd000d52d8a0347a56e660691ad0d41aa2
+R0 bsev13j out-20261212073439-bsev13-j-fp-tag-callers-jqgg.json sha256=207b7be0e2aaee5aa3d1750d0c5248bc87be728e5a6977e213a6f9aa66440ac2
+R0 bstatb10 out-20261212050720-bstat-b10-append-callers-gn5s.json sha256=544655b0b1eea2e6c881ee1acbd9a92259bd72fd917bb40b886dc9fbbf718d79
+PASS R0 dll digest
+== S1 ev15-a core ==
+PASS S1a factory6210 callers empty | []
+PASS S1b factory7b90 callers empty | []
+PASS S1c 6f0f4830 callers=={6f0f5230} | ['0x6f0f5230']
+PASS S1d FUN_6f1126f0 info 134B/6blk | 134
+PASS S1e FUN_6f1126f0 callers==['0x6f11b180'] | ['0x6f11b180']
+PASS S1d FUN_6f1139e0 info 99B/7blk | 99
+PASS S1e FUN_6f1139e0 callers==['0x6f1123b0'] | ['0x6f1123b0']
+PASS S1f resolve 0x6f3aa8e0 entry FUN_6f3aa8e0 | 'FUN_6f3aa8e0'
+PASS S1f resolve 0x6f3b6b70 entry FUN_6f3b6b70 | 'FUN_6f3b6b70'
+PASS S1f resolve 0x6f3d7dc0 entry FUN_6f3d7dc0 | 'FUN_6f3d7dc0'
+PASS S1f resolve 0x6f3d7e50 entry FUN_6f3d7e50 | 'FUN_6f3d7e50'
+PASS S1f resolve 0x6f3d7ee0 entry FUN_6f3d7ee0 | 'FUN_6f3d7ee0'
+PASS S1f resolve 0x6f526530 entry FUN_6f526530 | 'FUN_6f526530'
+PASS S1f resolve 0x6f57dac0 entry FUN_6f57dac0 | 'FUN_6f57dac0'
+PASS S1g 6f68ca80 72B/1blk
+PASS S1h 6f68ca80 body delegate 6f6cbb20/ret out5[1]
+PASS S1i xrefs 0x6fbc6724==['0x6f0038d5', '0x6f116dda', '0x6f116de8', '0x6f11ac1f', '0x6f11ac2a'] | ['0x6f0038d5', '0x6f116dda', '0x6f116de8', '0x6f11ac1f', '0x6f11ac2a']
+PASS S1i xrefs 0x6fbc6730==['0x6f0038e5', '0x6f116dce', '0x6f116de8', '0x6f11ac1a', '0x6f11ac2a'] | ['0x6f0038e5', '0x6f116dce', '0x6f116de8', '0x6f11ac1a', '0x6f11ac2a']
+PASS S1j read_bytes 0x6fbc6704 96B all-zero | '00000000000000000000000000000000000000000000000000000000000
+PASS S1k 6f044150 callers prefix11+6f247c10 member | ['0x6f1df560', '0x6f1df710', '0x6f1e2a90']
+PASS S1l 6f667900 callers==gate5 | ['0x6f3d7dc0', '0x6f3d7e50', '0x6f3d7ee0', '0x6f526530', '0x6f57dac0']
+PASS S1m resolve 0x6f1f29a0==FUN_6f1f29a0
+PASS S1m resolve 0x6f1f2a50==FUN_6f1f2a50
+PASS S1m resolve 0x6f633340==FUN_6f633340
+PASS S1m resolve 0x6f635410==FUN_6f635410
+PASS S1m resolve 0x6f042b10==FUN_6f042b10
+PASS S1m resolve 0x6f0fa240==FUN_6f0fa240
+PASS S1m resolve 0x6f0f9930==FUN_6f0f9930
+PASS S1m resolve 0x6f0f9760==FUN_6f0f9760
+== S2 ev15-b chained ==
+PASS S2a xrefs CPlayerWar3 vt=={ctor6f238811,6f23a7fb} | ['0x6f238811', '0x6f23a7fb']
+PASS S2b xrefs by symbol name rejected (err)
+PASS S2c resolve 0x6f0038d5 found=False None | got=False None
+PASS S2c resolve 0x6f0038e5 found=False None | got=False None
+PASS S2c resolve 0x6f11ac1a found=True FUN_6f11ac10 | got=True FUN_6f11ac10
+PASS S2c resolve 0x6f11ac2a found=True FUN_6f11ac10 | got=True FUN_6f11ac10
+PASS S2c resolve 0x6f11b180 found=True FUN_6f11b180 | got=True FUN_6f11b180
+PASS S2d 6f11b180 55B/1blk
+PASS S2e 6f11b180 callers=={6f03bad0} | ['0x6f03bad0']
+PASS S2f 6f6cbb20 1121B/51blk
+PASS S2g 6f526530 body morph-reset tokens | []
+PASS S2h FUN_6f1f29a0 32B/3blk
+PASS S2h FUN_6f1f2a50 32B/3blk
+PASS S2h FUN_6f633340 50B/3blk
+PASS S2h FUN_6f635410 50B/3blk
+== S3 ev15-c dtor round ==
+PASS S3a 6f11ac10 34B/1blk
+PASS S3b 6f11ac10 anchor-pair getter bit0x20
+PASS S3c 6f03bad0 22B/1blk
+PASS S3d 6f03bad0 callers==9-set | ['0x6f41a090', '0x6f41a3a0', '0x6f41b140', '0x6f4d1fc0', '0x6f52f980', '0x6f5917b0', '0x6f591970', '0x6f591af0', '0x6f66eb20']
+PASS S3e 6f11b180 asm 6f10d790/6f03ebf0/6f1126f0([ESI+0xa8])
+PASS S3f xrefs 6f246760=={0x6f9716e4} | ['0x6f9716e4']
+PASS S3g xrefs 6f247b90 empty | []
+PASS S3h pseudo by interior addr rejected
+== S4 ev15-d pool closure ==
+PASS S4a dtor container FUN_6f23a7d0 | 'FUN_6f23a7d0'
+PASS S4b 6f241b90 39B/1blk
+PASS S4c 6f241b90 destroy factory body (vt+4/6f248680/6f04d1f0)
+PASS S4d 6f23f6b0 23B/1blk
+PASS S4e 6f23f6b0 prewarm factory body
+PASS S4f read_bytes 0x6fa7818c hex pin
+PASS S4g 6f67b290 92B/5blk
+== S5 ev15-e host vtables ==
+PASS S5a dtor 596B/53blk
+PASS S5b xrefs 0x6f3d7dc0==['0x6f99a014'] | ['0x6f99a014']
+PASS S5b xrefs 0x6f3d7e50==['0x6f999908'] | ['0x6f999908']
+PASS S5b xrefs 0x6f3d7ee0==['0x6f999c90'] | ['0x6f999c90']
+PASS S5b xrefs 0x6f57dac0==['0x6f9b588c', '0x6f9c77b8', '0x6f9f81ac', '0x6fa1bdd0', '0x6fa4117c'] | ['0x6f9b588c', '0x6f9c77b8', '0x6f9f81ac', '0x6fa1bdd0', '0x6fa4117c']
+PASS S5b xrefs 0x6f3aa8e0==['0x6f991664'] | ['0x6f991664']
+PASS S5b xrefs 0x6f3b6b70==['0x6f9913ac'] | ['0x6f9913ac']
+PASS S5c xrefs 6f67b290==15-set | ['0x6f3d7e41', '0x6f3d7ed1', '0x6f3d7f61', '0x6f49ae42', '0x6f4d25d8', '0x6f4e29
+== S6 PE direct-read pins ==
+PASS S6a ctor head 72B pin (REA read_bytes 对拍)
+PASS S6b ctor second c7 07 imm==CPlayerWar3 vt 0x6f9716f4 | 0x6f9716f4
+PASS S6c CAgent vt imm==0x6f950bd0 (ctor head +61)
+PASS S6d thunk band mov edx/ecx pattern (6718/671c/6724/6730/672c) | ba5415966fb91867bc6fe931030500ccba5815966fb91c67bc6fe9210305
+PASS S6e thunk3 jmp target==0x6f053bf0 (atof 装填体) | 0x50311
+PASS S6f constpool 0x6f961554==4.0 | b'4.0\x000'
+PASS S6f constpool 0x6f961558==0.95 | b'0.95\x00'
+PASS S6f constpool 0x6f961568==5.5 | b'5.5\x002'
+PASS S6f constpool 0x6f961570==2.5 | b'2.5\x000'
+PASS S6g descriptor PDB string IntegerListener.h | b'le\\IntegerListener.h'
+PASS S6h descriptor slots {6fa7818c,6f246760,6f241b90,6f23f6b0}
+PASS S6i COL@0x6f9716f0==0x6fa780e0 -> TD 0x6fb84d10
+PASS S6j TD+8 name .?AVCPlayerWar3@@ | b'.?AVCPlayerWar3@@\x00\x00\x00'
+PASS S6k vtable chase 0x6f99a014==CBuffAuraBlightRegen slot158 | vt=0x6f999d9c name=.?AVCBuffAuraBlightRegen@@ idx=158
+PASS S6k vtable chase 0x6f999908==CBuffAuraRegenLife slot158 | vt=0x6f999690 name=.?AVCBuffAuraRegenLife@@ idx=158
+PASS S6k vtable chase 0x6f999c90==CBuffAuraRegenMana slot158 | vt=0x6f999a18 name=.?AVCBuffAuraRegenMana@@ idx=158
+PASS S6k vtable chase 0x6f9b588c==CAbilityCargoHold slot195 | vt=0x6f9b5580 name=.?AVCAbilityCargoHold@@ idx=195
+PASS S6k vtable chase 0x6f9c77b8==CAbilityBunker slot195 | vt=0x6f9c74ac name=.?AVCAbilityBunker@@ idx=195
+PASS S6k vtable chase 0x6f991664==CInfoPanelUnitDetail slot27 | vt=0x6f9915f8 name=.?AVCInfoPanelUnitDetail@@ idx=27
+PASS S6k vtable chase 0x6f9913ac==CInfoPanelIconArmor slot27 | vt=0x6f991340 name=.?AVCInfoPanelIconArmor@@ idx=27
+== S7 in-repo joins ==
+PASS S7a bsev13-i callers FUN_6f0fa140==['0x6f042680', '0x6f042a50', '0x6f046c80', '0x6f046d80', '0x6f0fa0c0'] | ['0x6f042680', '0x6f042a50', '0x6f046c80', '0x6f046d80', '0x6f0fa0c0']
+PASS S7a bsev13-i callers FUN_6f0f9a40==['0x6f0f9810', '0x6f0f9ae0'] | ['0x6f0f9810', '0x6f0f9ae0']
+PASS S7a bsev13-i callers FUN_6f0f9ff0==['0x6f0f4250'] | ['0x6f0f4250']
+PASS S7a bsev13-i callers FUN_6f0fa540==['0x6f0f9a40', '0x6f0f9ff0', '0x6f0fa140', '0x6f0fa530'] | ['0x6f0f9a40', '0x6f0f9ff0', '0x6f0fa140', '0x6f0fa530']
+PASS S7b bsev13-j callers FUN_6f042680==[] | []
+PASS S7b bsev13-j callers FUN_6f042a50==['0x6f1f29a0', '0x6f1f2a50'] | ['0x6f1f29a0', '0x6f1f2a50']
+PASS S7b bsev13-j callers FUN_6f046c80==['0x6f633340', '0x6f635410'] | ['0x6f633340', '0x6f635410']
+PASS S7b bsev13-j callers FUN_6f046d80==[] | []
+PASS S7b bsev13-j callers FUN_6f0fa0c0==['0x6f042b10', '0x6f0fa240', '0x6f0faed0'] | ['0x6f042b10', '0x6f0fa240', '0x6f0faed0']
+PASS S7b bsev13-j callers FUN_6f0f9810==['0x6f0f9930'] | ['0x6f0f9930']
+PASS S7b bsev13-j callers FUN_6f0f9ae0==['0x6f0f9760'] | ['0x6f0f9760']
+PASS S7c wsimev14-d callers 6f112a60=={6f1126f0,6f1139e0} | ['0x6f1126f0', '0x6f1139e0']
+PASS S7d bstat-b10 callers 6f0f4cb0=={6f0f4830,6f0f4ca0,6f0f5230} | ['0x6f0f4830', '0x6f0f4ca0', '0x6f0f5230']
+PASS S7e e0193 CGameUI ctor FUN_6f349fa0 in-repo anchor
+PASS S7f e0209 slot27=6f3b71a0 anchor

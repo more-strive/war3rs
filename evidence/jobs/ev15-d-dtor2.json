@@ -1,0 +1,11 @@
+{
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f23a7fb"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f241b90"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f23f6b0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f241b90"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f23f6b0"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fa7818c", "length": 16}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f67b290"}}
+ ]
+}
