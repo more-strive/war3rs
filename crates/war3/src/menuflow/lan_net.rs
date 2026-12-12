@@ -49,7 +49,10 @@ pub enum LanIngameEvent {
         turn: u16,
         records: Vec<TurnActionRecord>,
     },
-    /// Host 回合 ACK 到齐归并（C10；合并帧发送体未决①，仅到齐事件）。
+    /// Host 回合 ACK 到齐归并（C10；合并帧发送体 e0325 未决① 已由 E-0341
+    /// 增补 EV9 事实E9-④ 全闭＝发送体 `FUN_6f86b760`，wire 帧
+    /// `{u8 0xf7}{u8 op 0x0e}{u32 回填}{块载荷}`〔与 cb2 接收侧 0x0e
+    /// PLAYERLIST 双语境并存〕；产品仅到齐事件）。
     TurnMerged {
         turn: u64,
         records: Vec<TurnActionRecord>,

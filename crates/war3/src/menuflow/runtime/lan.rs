@@ -795,6 +795,57 @@ impl MenuRuntime {
                     // [reg+4] 编码；box discipline 两槽对合沿留〔E8-⑤〕）＋
                     // 节点析构 FUN_6f85bb90（kind≠5∧已收<总长→FUN_6f850280(
                     // 0x37,…) 未完成清理登记））
+                    // 〔EV9 定谳面消费收口〔MENU-W18 R220〕〕勘误裁定六两面
+                    // （EV8 原文不回改本节为准＝五壳普查址 +8 漂移勘正→真入口
+                    // −8 {0x6f84c380/460/540/620/700＝55 8b ec 函数序}＋
+                    // 0x6f850df0 带外非带内 >0x6f84df80）＝〔E9-①〕壳族带
+                    // 44 壳 kind 全谱＝全部单 wrapper（0x6f850xxx 薄壳族
+                    // FUN_6f8501f0..6f8510d0；kind 站前 push imm 机械提取
+                    // 44/44＝{0x1..0x1c,0x20..0x2f} 两两不重＋0x1d 无壳站；
+                    // wrapper 变体面＝6f8505b0 thiscall／6f850650 ECX=EDX
+                    // 透传／mini 三壳；kind 语义名已知七枚 {0xe,0xf,0x2b,
+                    // 0x17,0x22,0x23,0x2d}）＝〔E9-②〕0x6f850df0＝带外动态
+                    // kind 变体（deliver (param_1!=0)+0x1e∈{0x1e,0x1f}＝
+                    // caller FUN_6f8628a0 站 0x6f862cce param_1=(op==0x0C)
+                    // 旗；载荷原语 6f04e050/6f04ea40 直写＝无共享打包器之因）
+                    // ＋0x6f83f8e0 归属＝record 构造原语〔E-0219/E-0319 引证
+                    // 不扩面〕＝〔E9-③〕链 box discipline 定谳＝哨兵节点
+                    // 本体＝box+4（client+0x284＝EV8「前插锚」正名）＋
+                    // [client+0x288]＝哨兵.next＝walk 头（EV8「尾槽」正名
+                    // 头槽）＋mode1=头插/mode2=尾插＋ctor 双站 arg1=2（站
+                    // 0x6f85ba3b/0x6f85fa5c 站前序 push 2）＝下载记录链两臂
+                    // 全尾插＝〔E9-④〕FUN_6f86b760 全形＝体头 EDX→edi（8b fa
+                    // @0x6f86b78e）/ECX→ebx（8b d9 @0x6f86b790）＋帧
+                    // {u8 0xf7（68 f7 00 00 00 @0x6f86b7f6）}{u8 op 0x0e}
+                    // {u32 占位→FUN_6f04ecb0 回填}{块载荷}＋发送站
+                    // FUN_6f1648e0 @0x6f86b875＝e0325 未决① 全闭（合并帧
+                    // wire op=0x0e；与 cb2 接收侧 0x0e〔PLAYERLIST〕双语境
+                    // 并存登记不裁合）＋0x6f8707cc 站装载四钉（lea eax,
+                    // [ebx*8]→mov esi,[ebp+eax-0x100]＝组代表→lea edx,
+                    // [ebp-0x84]＝组栈载荷→mov ecx,[esi+0x3c]＝发送目标
+                    // 域＝EV8 失步面收口）＋sockaddr16 发送侧定谳＝源
+                    // struct +0x65 逐帧原样携带（接收侧零消费维持）＝
+                    // 〔E9-⑤〕FUN_6f85a21e＝内点→容器 FUN_6f85a1b0（539B
+                    // case{0..3}；case1 连接建立臂挂接 FUN_6f8455d0(...,
+                    // FUN_6f85e440,0)＝EV8 注册站宿主；else 支 Ordinal_578
+                    // IP 串）＋FUN_6f8455d0＝wire 帧流接收泵（帧头
+                    // {u8}{u8}{u16le} 门 [4,0xfff]＋4B 部分头暂存
+                    // [slot+0x20]＝逐帧回调分派；四宿主 {cb1,6f863640,
+                    // 6f864be0,6f86f220}）＝〔E9-⑥〕cb1 解析族七体全同形
+                    // 期望值谓词＋流读原语谱定谳（FUN_6f04d3b0=读u8/
+                    // FUN_6f04d4f0=读u32/FUN_6f04d420=读u16；thiscall
+                    // ECX=流对象 游标域 [obj+0x14]）＝〔E9-⑦〕FUN_6f850280
+                    // ＝RaiseEvent(0x2d,{子码,idx,path1[260],path2[260],
+                    // u32×5}) 薄壳（打包器 6f83ed90）＋0x37＝事件 0x2d 载荷
+                    // 首域子码非事件 kind（四站子码 {0x6f85bafe=1/
+                    // 0x6f85bbcb=0x37/0x6f85bd64=1/0x6f85e9a6=esi 寄存器
+                    // 字面未提取}）＝勘正候选六消费落注＝e0325 L155
+                    // 「0x6f850df0(len,is0x0C,tick) 发 0x27 ACK」措辞勘正
+                    // 指针（deliver 实为 {0x1e,0x1f}〔E9-②〕非 0x27；
+                    // 0x27 wire ACK 真发送体＝e0325 上行发送体 0x6f8640b0
+                    // 维持；kind 0x27 专用壳 0x6f84d260/wrapper
+                    // FUN_6f850a70 新登记；双路关系待验沿留；同裁注记指针
+                    // 落 e0325.md）
                     // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
