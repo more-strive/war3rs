@@ -51,6 +51,14 @@ pub struct LanChatroomState {
     /// `FUN_6f2a1f40` 解析＝[`Self::chat_font_path`]），字号分键
     /// `[FontHeights] ChatroomTextArea`。
     pub chat_area: TextAreaState,
+    /// 对局开始倒计时承载态（`+0x1bc` 计数域＋武装位；E-0341 事实③④ 消费——
+    /// COUNTDOWN-W R204；引擎定时器本体走 CaseTimer `(11, tag=2)` 域，见
+    /// [`crate::menuflow::lan::countdown`]）。
+    pub countdown: countdown::ChatroomCountdownState,
+    /// 倒计时本地化格式串（assemble 期 `TIMER_COUNTDOWN` 解析——E-0341 事实④
+    /// GlobalStrings.fdf 形 `|Cffff0000游戏将在|R%d|Cffff0000秒后开始…`；miss＝
+    /// 引擎 dest 清空面＝空串，结构化行承载）。
+    pub countdown_format: String,
     /// 屏 11 聊天 face 句柄表（`FUN_6f099ac0`→`FUN_6f17f870` 惰性名键注册表的
     /// `(face, 请求字号)` 键形；键的 `%d`／`%f` 实参映射未取证〔E-0096 未决②〕）。
     chat_face_handles: ChatFaceHandles,
@@ -92,6 +100,10 @@ impl Default for LanChatroomState {
             chat_font_path: WAR3SKINS_DFST_PATH.to_string(),
             chat_edit_height_ui: SCREEN11_CHAT_EDITBOX_HEIGHT_UI,
             chat_area: TextAreaState::new(),
+            countdown: countdown::ChatroomCountdownState::default(),
+            // 语料 miss＝空串（引擎 `FUN_6f090b00` dest 清空面；assemble 期
+            // `TIMER_COUNTDOWN` 解析覆写）。
+            countdown_format: String::new(),
             chat_face_handles: ChatFaceHandles::default(),
             multiplayer: false,
             my_pid: 0,
@@ -134,6 +146,8 @@ impl LanChatroomState {
         // 原版每次 `SetScreen(11)` 新建 `CGameChatroom`（`CTextArea` 回 ctor 态）；产品态跨入屏
         // 常驻，故入屏清历史（`FUN_6f0b5b10` 清空形），FDF 已施三槽与 MaxLines 保留。
         self.chat_area.reset_rows();
+        // 倒计时承载态同 ctor 形复位（E-0341 事实③ 计数域构造零基——COUNTDOWN-W R204）。
+        self.countdown.reset();
 
         // 构造初始槽位带：槽 0=本地房主（Occupied, Human/Random），槽 1..slot_count=Open。
         let slot_count = self
@@ -222,6 +236,8 @@ impl LanChatroomState {
         self.chat_editbox_pressed = false;
         // 入屏（客机加入）初始焦点＝同一 TabFocusDefault 环首承载（ctor 注记，MENU-FOCUS3-W）。
         self.chat_input.set_focused(true);
+        // 倒计时承载态同 ctor 形复位（E-0341 事实③；COUNTDOWN-W R204）。
+        self.countdown.reset();
         self.teamsetup_ui.close_popup();
         println!(
             "LAN-CLIENT-JOINED pid={my_pid} slots={} names={} (E-0325 增补一 C7 0x04 SLOTINFOJOIN)",

@@ -136,6 +136,21 @@ pub(super) fn click_test_control(
     );
 }
 
+/// 倒计时链驱动（COUNTDOWN-W R204，E-0341 事实③）：StartGame 武装后按 0.5s
+/// 步进泵 `(11, tag=2)` 墙钟定时器直至完成支切屏（装载屏在案）。返回泵出步数
+/// （0.5s×12 步＝6s 全链；上限 24 步防死环）。
+pub(super) fn drive_countdown_to_loading(m: &mut crate::menuflow::runtime::MenuRuntime) -> usize {
+    let mut t = m.rt.timer_clock_secs;
+    for steps in 1..=24 {
+        t += 0.5;
+        m.pump_case_timers(t);
+        if m.rt.mgr.current == Some(1) {
+            return steps;
+        }
+    }
+    panic!("倒计时链 24 步内未达完成支切屏（tag2 链断裂？）");
+}
+
 #[test]
 fn e2e_t1_main_menu_lan_entry_reaches_lmjoin_screen8() {
     if !test_corpus_ready() {
@@ -399,6 +414,18 @@ fn e2e_t8_lmload_source_start_game_hands_off() {
     assert!(m.play_handoff.is_none());
 
     click_test_control(&mut m, 11, "StartGameButton");
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
+    assert_eq!(
+        m.rt.mgr.current,
+        Some(11),
+        "StartGame 武装＝屏 11 保持（倒计时面在场）"
+    );
+    assert!(
+        m.play_handoff.is_none(),
+        "交接挂倒计时完成支（武装时零交接）"
+    );
+    drive_countdown_to_loading(&mut m);
     assert_eq!(m.rt.mgr.current, Some(1));
     // 读档源世界交接（E-0338 增补 LMLOAD-EV S6 定谳：原版 `FUN_6f2dc570`
     // create/load **不分叉**，零装载请求填充／零会话生成／零通知——装载链经
@@ -537,6 +564,18 @@ fn e2e_t9_lmload_savedgame_formal_entry_reaches_world_initialized() {
     );
 
     click_test_control(&mut m, 11, "StartGameButton");
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
+    assert_eq!(
+        m.rt.mgr.current,
+        Some(11),
+        "StartGame 武装＝屏 11 保持（倒计时面在场）"
+    );
+    assert!(
+        m.play_handoff.is_none(),
+        "交接挂倒计时完成支（武装时零交接）"
+    );
+    drive_countdown_to_loading(&mut m);
     assert_eq!(m.rt.mgr.current, Some(1));
     // 交接载荷：game_type_flags=0x200 字面（S3 读档源）＋gate_bit=true（+0xc 域）。
     let mut handoff = m
@@ -731,6 +770,18 @@ fn e2e_t10_lmload_kind0_start_and_kind1_cancel_do_not_cross() {
     assert_eq!(m.rt.mgr.current, Some(11));
     assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 10);
     click_test_control(&mut m, 11, "StartGameButton");
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
+    assert_eq!(
+        m.rt.mgr.current,
+        Some(11),
+        "StartGame 武装＝屏 11 保持（倒计时面在场）"
+    );
+    assert!(
+        m.play_handoff.is_none(),
+        "交接挂倒计时完成支（武装时零交接）"
+    );
+    drive_countdown_to_loading(&mut m);
     assert_eq!(m.rt.mgr.current, Some(1));
     let handoff = m.play_handoff.take().expect("重入后 StartGame 应交接");
     assert_eq!(
@@ -741,6 +792,125 @@ fn e2e_t10_lmload_kind0_start_and_kind1_cancel_do_not_cross() {
     assert!(
         handoff.request.map_path.to_string_lossy().ends_with(".w3z"),
         "kind=0 交接路径仍=.w3z 选中存档"
+    );
+}
+
+/// COUNTDOWN-W R204（E-0341 事实③④ 消费）：StartGame 武装→屏 11 保持→tick 链
+/// 5..1 逐秒追加 `ChatTextArea`（TIMER_COUNTDOWN 语料形）＋tag2 到期事件带→
+/// 完成支切屏 1＋交接在案；武装中退房＝清防面（零交接零 pending＋tag2 拆防＋
+/// 承载态回 ctor 形）。
+#[test]
+fn e2e_t11_chatroom_countdown_arm_tick_complete_and_cancel_disarm() {
+    if !test_corpus_ready() {
+        return;
+    }
+    // ── 甲段：完成支全链 ──
+    let mut m = assemble_lan_test_menu();
+    click_test_control(&mut m, 2, "LocalAreaNetworkButton");
+    for ch in "Jaina".chars() {
+        assert!(m.feed_lan_char(ch));
+    }
+    click_test_control(&mut m, 8, "CreateButton");
+    assert_eq!(m.rt.mgr.current, Some(9));
+    click_test_control(&mut m, 9, "PlayButton");
+    assert_eq!(m.rt.mgr.current, Some(11));
+    click_test_control(&mut m, 11, "StartGameButton");
+    assert_eq!(
+        m.rt.mgr.current,
+        Some(11),
+        "武装＝屏 11 保持（E-0341 事实④ case6 到达面）"
+    );
+    assert!(m.play_handoff.is_none(), "交接挂完成支（武装时零交接）");
+    assert!(
+        m.rt.case_timers
+            .iter()
+            .any(|t| t.screen == 11 && t.tag == 2),
+        "tag2 1.0f 布防在案（FUN_6f7c0480(1.0f,2,this,0) 形）"
+    );
+    assert!(
+        m.lan_chatroom.as_ref().unwrap().countdown.armed,
+        "承载态武装位在案"
+    );
+    let steps = drive_countdown_to_loading(&mut m);
+    assert_eq!(steps, 12, "0.5s 步进×12＝6.0f 全链（6 个 tag2 到期）");
+    assert_eq!(m.rt.mgr.current, Some(1), "完成支（remaining≤0）切屏 1");
+    let handoff = m.play_handoff.as_ref().expect("完成支交接在案");
+    assert!(
+        handoff.request.gate_bit(),
+        "请求 +0xc 门位随行（E-0229 面2⑤）"
+    );
+    assert!(
+        m.pending_chatroom_start.is_none(),
+        "完成支消费 pending（一次性）"
+    );
+    let chat = m.lan_chatroom.as_ref().unwrap();
+    assert!(
+        !chat.countdown.armed && chat.countdown.counter == 6.0,
+        "完成支：armed 置否＋计数域=6.0（FUN_6f7c0420 持有释放面）"
+    );
+    // tick 链显示面：末 5 行＝TIMER_COUNTDOWN 语料形（|R%d|C 五舍四三二一序）。
+    let history: Vec<String> = match chat.chat_area.cache_text() {
+        Some(cache) => cache.split('\n').map(str::to_string).collect(),
+        None => chat
+            .chat_lines_in_order()
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
+    };
+    assert!(history.len() >= 5, "至少 5 条倒计时行：{history:?}");
+    let tail = &history[history.len() - 5..];
+    for (i, expected) in [5, 4, 3, 2, 1].iter().enumerate() {
+        let needle = format!("|R{expected}|C");
+        assert!(
+            tail[i].contains(&needle),
+            "tick {i} 行应含 {needle}（语料形 |Cffff0000游戏将在|R%d|C…）：{:?}",
+            tail[i]
+        );
+    }
+    // tag2 事件带：TimerExpired(11,2) 恰 6 次＝5 显示 tick＋1 完成支 tick。
+    let expired =
+        m.rt.log
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    crate::glue::evtrt::ActionEvent::TimerExpired { screen: 11, tag: 2 }
+                )
+            })
+            .count();
+    assert_eq!(expired, 6, "tag2 到期恰 6 次（E-0341 事实③ 链长）");
+
+    // ── 乙段：武装中退房＝清防面（原版拆除站未逐＝未决④⑥——产品工程清防）──
+    let mut m2 = assemble_lan_test_menu();
+    click_test_control(&mut m2, 2, "LocalAreaNetworkButton");
+    for ch in "Jaina".chars() {
+        assert!(m2.feed_lan_char(ch));
+    }
+    click_test_control(&mut m2, 8, "CreateButton");
+    click_test_control(&mut m2, 9, "PlayButton");
+    click_test_control(&mut m2, 11, "StartGameButton");
+    assert!(
+        m2.lan_chatroom.as_ref().unwrap().countdown.armed,
+        "乙段前置＝武装在案"
+    );
+    click_test_control(&mut m2, 11, "CancelButton");
+    assert_eq!(m2.rt.mgr.current, Some(8), "退房族回屏 8（E-0325 C5）");
+    assert!(m2.play_handoff.is_none(), "退房零交接");
+    assert!(
+        m2.pending_chatroom_start.is_none(),
+        "退房撤销完成支 pending"
+    );
+    assert!(
+        !m2.rt
+            .case_timers
+            .iter()
+            .any(|t| t.screen == 11 && t.tag == 2),
+        "tag2 拆防（FUN_6f7c0420 拆柄形＝arm_case_timer delay≤0 支）"
+    );
+    assert_eq!(
+        m2.lan_chatroom.as_ref().unwrap().countdown,
+        crate::menuflow::lan::countdown::ChatroomCountdownState::default(),
+        "承载态回 ctor 形"
     );
 }
 
@@ -896,6 +1066,18 @@ fn e2e_t5_chatroom_chat_echo_start_and_escape() {
     click_test_control(&mut m, 9, "PlayButton");
     assert_eq!(m.rt.mgr.current, Some(11));
     click_test_control(&mut m, 11, "StartGameButton");
+    // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R204）：屏 11 保持
+    // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
+    assert_eq!(
+        m.rt.mgr.current,
+        Some(11),
+        "StartGame 武装＝屏 11 保持（倒计时面在场）"
+    );
+    assert!(
+        m.play_handoff.is_none(),
+        "交接挂倒计时完成支（武装时零交接）"
+    );
+    drive_countdown_to_loading(&mut m);
     assert_eq!(m.rt.mgr.current, Some(1));
     // 世界交接（第二生产调用点，2026-12-11 补承）：StartGame 臂同 Skirmish Play
     // 形登记 `play_handoff`（E-0323 C5 世界交接＋E-0229 面2⑧ 启动体尾世界启动面；

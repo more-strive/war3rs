@@ -1,0 +1,243 @@
+//! menuflow·屏 11 对局开始倒计时承载（`menuflow::lan::countdown`；COUNTDOWN-W
+//! 2026-12-12，菜单台账 R204，消费 E-0341）。
+//!
+//! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
+//! `evidence/summaries/menu-ev22-countdown-face.txt`）：
+//! - **tick 体 `FUN_6f2dd3d0`**（0x6f2dd3d0..0x6f2dd50d；摘要 C 节 53 钉）：
+//!   `[this+0x1bc] += 1.0f`（0x6f2dd3f6 addss `[0x6f950d8c]`=1.0f；计数域构造
+//!   零基起步）→`remaining = 6.0f − counter`（`[0x6f9654d8]`=6.0f）→
+//!   **0x6f2dd418 `jc 0x6f2dd434`（剩余>0＝tick 支）**；fall-through＝完成支
+//!   （剩余≤0：`FUN_6f7c0420([this+0x1c0])` 定时器持有释放→返）。tick 支：
+//!   remaining==3.0f（0x6f2dd434 comiss `[0x6f95fe7c]` 相等判）→事件面；
+//!   remaining==2.0f（0x6f2dd46a `[0x6f95ad98]`）→广播面；每 tick：
+//!   `FUN_6f090b00("TIMER_COUNTDOWN")`（ecx=0x6f983110）取本地化格式串→
+//!   `Ordinal_578(buf,0x40,fmt, FUN_6f7712e0(remaining+0.5f))`（0x6f2dd4a8
+//!   addss `[0x6f950d88]`=0.5f＝四舍五入秒；FUN_6f7712e0=float→int 截断
+//!   E-0100）→`FUN_6f0b5a40([this+0x1fc], buf)` CTextArea 追加→
+//!   `FUN_6f33bc20("ChatroomTimerTick")`（ecx=0x6f983120）播 tick 音→
+//!   `FUN_6f7c0480(1.0f, 2, this, 0)` 自重臂（0x6f2dd4ed/0x6f2dd4f3 站）。
+//! - **武装（case6）`FUN_6f2d3950`**：`FUN_6f28d4d0(0)`（`[this+0x190]=0`＋
+//!   `FUN_6f28eb00(0x1d,0)` 按 `[this+0x16c]` 计数对成员列表广播）→
+//!   `FUN_6f7c0480(1.0f, tag=2, this, 0)` 一次性自重臂定时器→`FUN_6f30e890()`
+//!   非 0 再 `FUN_6f7c0480(6.0f, tag=3, this, 0)` 保险定时器。唯一 caller＝
+//!   分派器 `0x6f2d1b70` case6（观察者接口表 `0x6f982f88` slot4；
+//!   `0x6f982f78` 首槽，CTeamSetup.h 路径串邻接——E-0341 事实④）。
+//! - **文案键**：`TIMER_COUNTDOWN`∈`UI\FrameDef\GlobalStrings.fdf`
+//!   （War3Patch/War3xLocal 行同 sha256 `c4cdd753…`＝
+//!   `|Cffff0000游戏将在|R%d|Cffff0000秒后开始…`；war3.mpq 旧行
+//!   `60c33920…`；E-0341 事实④ 探针 H 节）。
+//! - **tick 音**：`ChatroomTimerTick`∈`UI\SoundInfo\UISounds.slk` SoundName
+//!   （File=`BattleNetTick.wav`、Dir=`Sound\Interface\`、Vol=80；播音站
+//!   0x6f2d_d4e2∈FUN_6f2dd3d0＝[`crate::audio::click_stations`] 既有单源行）。
+//!
+//! 显式未决/UNPROVEN 边界（E-0341 未决④⑤⑥⑧，登记不承载）：
+//! - **case3 超时支** `FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150` 体未逐（未决④）
+//!   ⇒ tag3 6.0f 保险定时器与超时退出族不承载；产品交接下游挂 tick 完成支，
+//!   原版 chatroom→装载触发站归未决④ 域（工程承载声明，不冒充原版站）；
+//! - **remaining==3 事件面** `FUN_6f0b0170(4,this,0)`＋`FUN_6f09dd80()`＋
+//!   `(**[+0x218]+0x10c)(0)`——`[+0x218]` 对象身份未逐（未决⑤）＝只登记；
+//! - **remaining==2 广播面** `FUN_6f28eae0/6f28c6a0` on `[+0x1f8]`——广播域
+//!   成员未逐（未决⑧）＝只登记；
+//! - **取消钮**＝显示面负观察（无独立取消帧；slot55 既有 CancelButton(1)=
+//!   退房族 case1，未决⑥）＝本承载不造取消钮；退房臂清防见 runtime/lan。
+//!
+//! 浮点＝CONVENTIONS §1 单源：`math::softfloat::{soft_add,soft_sub}`、截断＝
+//! `math::cvtt::cvttss2si_i32`（非有限→i32::MIN；E-0100 FUN_6f7712e0 形）。
+
+use crate::math::cvtt::cvttss2si_i32;
+use crate::math::softfloat::{soft_add, soft_sub};
+
+/// 总长常量 6.0f（`[0x6f9654d8]` f32 直读，摘要 D 节）。
+pub const COUNTDOWN_TOTAL_SECS: f32 = 6.0;
+/// 步进 1.0f（`[0x6f950d8c]`；0x6f2dd3f6 addss）。
+pub const COUNTDOWN_STEP_SECS: f32 = 1.0;
+/// 取整偏置 0.5f（`[0x6f950d88]`；0x6f2dd4a8 addss＝四舍五入秒）。
+pub const COUNTDOWN_ROUND_BIAS: f32 = 0.5;
+/// 事件站 3.0f（`[0x6f95fe7c]`；0x6f2dd434 comiss 相等判）。
+pub const COUNTDOWN_EVENT_AT: f32 = 3.0;
+/// 广播站 2.0f（`[0x6f95ad98]`；0x6f2dd46a comiss 相等判）。
+pub const COUNTDOWN_BROADCAST_AT: f32 = 2.0;
+/// 文案键（`0x6f983110` 名串；GlobalStrings.fdf StringList）。
+pub const TIMER_COUNTDOWN_KEY: &str = "TIMER_COUNTDOWN";
+/// tick 音名（`0x6f983120` 名串；UISounds.slk→BattleNetTick.wav）。
+pub const TIMER_TICK_SOUND: &str = "ChatroomTimerTick";
+/// tick 案例号＝tag2（E-0170「tag 即 case 号」；`FUN_6f7c0480(1.0f,2,this,0)`）。
+pub const COUNTDOWN_TICK_CASE: u32 = 2;
+/// 武装案例号（分派器 case6＝`FUN_6f2d3950`）。
+pub const COUNTDOWN_ARM_CASE: u32 = 6;
+/// 超时案例号（case3＝`FUN_6f2d59c0`→`FUN_6f30f960`；体未逐＝未决④，不承载）。
+pub const COUNTDOWN_TIMEOUT_CASE: u32 = 3;
+
+/// 倒计时完成支的交接下游载荷（E-0341 事实④ host 呈现路径补承——产品工程
+/// 承载：原版 chatroom→装载触发站＝case3/`FUN_6f852150` 体未逐＝未决④）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PendingChatroomStart {
+    /// 房主（本地大厅/真网房主）：完成支走完整装载链＋世界交接（原 `(11,0)`
+    /// 臂下游整体移挂；`game_type_flags`＝E-0338 增补 LMLOAD-EV S3 双形值）。
+    Host { game_type_flags: u32 },
+    /// 客机（`GameStarting` 0x0A/0x0B 到达）：完成支走既有切屏 1 面。
+    Client,
+}
+
+/// 一次 tick 的读数（E-0341 事实③ 转录面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CountdownTickOutcome {
+    /// 显示秒＝trunc(remaining+0.5f)（Ordinal_578 `%d` 实参）。
+    pub remaining_rounded: i32,
+    /// remaining==3.0f 事件站在案（vt+0x10c on `[+0x218]`＝未决⑤，登记面）。
+    pub at_three: bool,
+    /// remaining==2.0f 广播站在案（`[+0x1f8]` 域＝未决⑧，登记面）。
+    pub at_two: bool,
+    /// remaining≤0 完成支在案（`FUN_6f7c0420([this+0x1c0])` 持有释放；链终止）。
+    pub completed: bool,
+}
+
+/// CTeamSetup 倒计时承载态（`+0x1bc` 计数域＋武装位）。引擎定时器本体走
+/// [`crate::glue::evtrt::EventRuntime`] CaseTimer `(screen=11, tag=2)` 域
+/// （布防/自重臂/拆防由 runtime/lan 消费），本态只持转录面两字段。
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ChatroomCountdownState {
+    /// case6 武装在案（完成支置否；退房/重入屏复位）。
+    pub armed: bool,
+    /// `+0x1bc` 计数域（f32；构造零基起步——摘要 C 节「构造零基」）。
+    pub counter: f32,
+}
+
+impl ChatroomCountdownState {
+    /// case6 武装（`FUN_6f2d3950` 的承载态半边；tag2 布防由调用方在
+    /// CaseTimer 域执行）。`FUN_6f28d4d0(0)` 广播面与 tag3 条件臂＝登记面
+    /// （未决⑧/未决④），调用方结构化行承载。
+    pub fn arm(&mut self) {
+        self.armed = true;
+        self.counter = 0.0;
+    }
+
+    /// case2 tick 一步（`FUN_6f2dd3d0` 转录；调用方＝分派器 case2 臂）。
+    pub fn tick(&mut self) -> CountdownTickOutcome {
+        // `[this+0x1bc] += 1.0f`（0x6f2dd3f6 addss [0x6f950d8c]）。
+        self.counter = soft_add(self.counter, COUNTDOWN_STEP_SECS);
+        // `remaining = 6.0f − counter`（movss xmm1,[0x6f9654d8] 后减）。
+        let remaining = soft_sub(COUNTDOWN_TOTAL_SECS, self.counter);
+        // 0x6f2dd418 `jc 0x6f2dd434`＝剩余>0 走 tick 支；fall-through＝完成支
+        // （≤0：`FUN_6f7c0420([this+0x1c0])` 持有释放→返，不自重臂）。
+        if remaining <= 0.0 {
+            self.armed = false;
+            return CountdownTickOutcome {
+                remaining_rounded: 0,
+                at_three: false,
+                at_two: false,
+                completed: true,
+            };
+        }
+        // 显示秒＝FUN_6f7712e0(remaining+0.5f)（0x6f2dd4a8 addss＋E-0100 截断；
+        // 0.5f 偏置＝四舍五入秒）。
+        let remaining_rounded = cvttss2si_i32(soft_add(remaining, COUNTDOWN_ROUND_BIAS));
+        // 相等判（comiss＋LAHF/TEST AH,0x44 形；值域精确、无 unordered 面）。
+        let at_three = remaining == COUNTDOWN_EVENT_AT;
+        let at_two = remaining == COUNTDOWN_BROADCAST_AT;
+        CountdownTickOutcome {
+            remaining_rounded,
+            at_three,
+            at_two,
+            completed: false,
+        }
+    }
+
+    /// 退房/重入屏复位（原版 `SetScreen(11)` 新建 `CGameChatroom`＝ctor 形
+    /// 零基——chatroom.rs open_hosted/enter_joined 注记；产品态跨入屏常驻故
+    /// 显式复位）。
+    pub fn reset(&mut self) {
+        self.armed = false;
+        self.counter = 0.0;
+    }
+}
+
+/// 倒计时行格式化（`Ordinal_578(buf,0x40,fmt,显示秒)` 形）：fmt 首个 `%d`
+/// 换显示秒（语料格式串恰一处 `%d`——E-0341 事实④ 行文本）。fmt miss＝引擎
+/// dest 清空面（`FUN_6f090b00` miss→清空；assemble 侧落空串并结构化行）＝空行。
+pub fn format_countdown_line(fmt: &str, secs: i32) -> String {
+    fmt.replacen("%d", &secs.to_string(), 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// tick 链全序（E-0341 事实③）：5→4→3→2→1 五显示 tick＋第 6 tick 完成支；
+    /// at_three 恰第 3 tick、at_two 恰第 4 tick；完成支后 armed 置否、不再
+    /// 自产显示。计数域构造零基（arm 后 counter=0）。
+    #[test]
+    fn tick_chain_displays_five_to_one_then_completes() {
+        let mut cd = ChatroomCountdownState::default();
+        assert!(!cd.armed, "缺省未武装");
+        cd.arm();
+        assert!(cd.armed && cd.counter == 0.0, "武装＝零基");
+        let mut rounds: Vec<CountdownTickOutcome> = Vec::new();
+        for _ in 0..6 {
+            rounds.push(cd.tick());
+        }
+        let rounded: Vec<i32> = rounds.iter().map(|r| r.remaining_rounded).collect();
+        assert_eq!(rounded, [5, 4, 3, 2, 1, 0], "显示秒=trunc(6−k+0.5)");
+        let at3 = rounds.iter().filter(|r| r.at_three).count();
+        let at2 = rounds.iter().filter(|r| r.at_two).count();
+        assert_eq!(at3, 1, "3.0f 事件站恰一 tick");
+        assert_eq!(at2, 1, "2.0f 广播站恰一 tick");
+        assert!(rounds[2].at_three && rounds[3].at_two, "站序=第3/第4 tick");
+        assert!(!rounds[..5].iter().any(|r| r.completed), "前五 tick 不完成");
+        assert!(rounds[5].completed, "第 6 tick remaining=0 完成支");
+        assert!(!cd.armed, "完成支置否（FUN_6f7c0420 持有释放面）");
+        assert_eq!(cd.counter, 6.0, "计数域=6.0（+0x1bc 终值）");
+    }
+
+    /// 完成支不再显示（第 6 tick `completed=true` 且后续 tick 空转不重显——
+    /// armed 置否后调用方不再泵；本断言锁「完成支返后无第 7 显示」的承载形）。
+    #[test]
+    fn completed_branch_releases_without_extra_display() {
+        let mut cd = ChatroomCountdownState::default();
+        cd.arm();
+        let mut last = None;
+        for _ in 0..8 {
+            let o = cd.tick();
+            if o.completed {
+                last = Some(o);
+                break;
+            }
+        }
+        let o = last.expect("8 步内必达完成支");
+        assert!(o.completed && !o.at_three && !o.at_two);
+        assert_eq!(o.remaining_rounded, 0, "完成支读数零（无显示）");
+    }
+
+    /// 未武装态 tick 语义＝转录面仍走（调用方 (11,2) 臂以 TimerArmed/armed
+    /// 门挡杂散派发；本态不自带门——直调面与引擎 case2 体一致：计数照加）。
+    #[test]
+    fn tick_is_pure_transcription_without_hidden_gate() {
+        let mut cd = ChatroomCountdownState::default();
+        let o = cd.tick();
+        assert_eq!(o.remaining_rounded, 5, "零基首 tick=5");
+        assert_eq!(cd.counter, 1.0);
+    }
+
+    /// 行格式化：语料形首 `%d` 换显示秒（E-0341 事实④ 行文本形）；miss 空串
+    /// ＝空行（引擎 dest 清空面）。
+    #[test]
+    fn format_line_replaces_first_percent_d() {
+        let corpus = "|Cffff0000游戏将在|R%d|Cffff0000秒后开始…";
+        assert_eq!(
+            format_countdown_line(corpus, 5),
+            "|Cffff0000游戏将在|R5|Cffff0000秒后开始…"
+        );
+        assert_eq!(format_countdown_line("", 3), "", "miss=空行");
+        assert_eq!(format_countdown_line("%d秒", 2), "2秒");
+    }
+
+    /// 复位（退房/重入屏 ctor 形）：armed/counter 双清。
+    #[test]
+    fn reset_restores_ctor_form() {
+        let mut cd = ChatroomCountdownState::default();
+        cd.arm();
+        cd.tick();
+        cd.reset();
+        assert_eq!(cd, ChatroomCountdownState::default(), "复位=ctor 形");
+    }
+}

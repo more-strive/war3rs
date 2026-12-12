@@ -14,6 +14,9 @@ use std::collections::BTreeMap;
 pub mod advopt_display;
 // E-0325 增补三消费刀（2026-12-09 MENU-CHAT-HIST-W）：屏 11 `ChatTextArea` 行框发射。
 pub mod chat_area;
+// E-0341 消费刀（2026-12-12 COUNTDOWN-W，台账 R204）：屏 11 对局开始倒计时承载
+// （case6 武装＋case2 tick 链 `FUN_6f2dd3d0` 转录面；TIMER_COUNTDOWN/ChatroomTimerTick 语料锚）。
+pub mod countdown;
 pub mod lmjoin_summary;
 pub mod mapinfo_pane;
 pub mod subscreen;

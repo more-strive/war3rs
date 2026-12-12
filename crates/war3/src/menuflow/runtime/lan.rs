@@ -327,15 +327,16 @@ impl MenuRuntime {
                     self.switch_with_audio(8, "lmload-cancel-6f2e4410");
                     switched = true;
                 }
-                // ── 屏 11 GameChatroom：StartGame(0)→Loading / Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
+                // ── 屏 11 GameChatroom：StartGame(0)→倒计时武装（E-0341 事实③④，
+                // COUNTDOWN-W R204）/ Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
                 (11, 0) => {
                     let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
-                    // 带门输入＋交接 game_type_flags 同源一次计算（E-0338 增补
-                    // LMLOAD-EV S3 双形表）：读档源 `return_screen==10` →
-                    // `0x200` 字面＝存档局位（带门拒建＋世界相位存档局路由，
-                    // LMLOAD-SAVEDGAME-W）；创房源 `8` → `1`
-                    // ＝`LAN_HOST_ENTRY_FORMS[0].flags`。栅前登记，屏 1 切入钩
-                    // `mem::take` 消费。
+                    // 交接 game_type_flags 同源一次计算（E-0338 增补 LMLOAD-EV S3
+                    // 双形表）：读档源 `return_screen==10` → `0x200` 字面＝存档局位
+                    // （带门拒建＋世界相位存档局路由，LMLOAD-SAVEDGAME-W）；创房源
+                    // `8` → `1`＝`LAN_HOST_ENTRY_FORMS[0].flags`。原栅前登记——
+                    // COUNTDOWN-W 起改挂倒计时完成支消费（见
+                    // [`Self::finish_chatroom_start`]）。
                     let handoff_return_screen = self
                         .lan_chatroom
                         .as_ref()
@@ -348,79 +349,144 @@ impl MenuRuntime {
                     } else {
                         super::super::lmload_e0338::LAN_HOST_ENTRY_FORMS[0].flags
                     };
-                    self.loading_gate_pending = game_type_flags;
-                    self.switch_with_audio(1, "lan-chatroom-start");
-                    switched = true;
-                    if self.loading.is_some() {
-                        let chat_ref = self.lan_chatroom.as_ref();
-                        self.loading_request_chain(crate::glue::loadingpump::LoadRequestRecord {
-                            map_path: chat_ref
-                                .and_then(|c| c.map_path.clone())
-                                .unwrap_or_default(),
-                            flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
-                            adv_flags: chat_ref
-                                .map(|c| c.adv_flags)
-                                .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS),
-                        });
+                    // 倒计时武装（E-0341 事实③④ case6 `FUN_6f2d3950` 到达面——产品
+                    // (11,0) 臂＝StartGame 链产品承载点）：
+                    // ① `FUN_6f28d4d0(0)` 广播面（`[+0x190]=0`＋`FUN_6f28eb00(0x1d,0)`
+                    //    成员广播）＝登记不承载（广播域成员＝未决⑧）；
+                    // ② tag2 1.0f 一次性定时器＝CaseTimer `(11, tag=2)` 布防（tick 链
+                    //    唯一承载面；E-0170「tag 即 case 号」——到期派发 case2 臂）；
+                    // ③ tag3 6.0f 保险定时器（`FUN_6f30e890()` 条件臂）与 case3 超时
+                    //    支（`FUN_6f852150` 会话退出族）＝登记不承载（未决④）。
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.countdown.arm();
                     }
-                    if let Some(chat) = self.lan_chatroom.as_ref() {
-                        println!(
-                            "LOAD-REQUEST source=lan-chatroom-start game={} map={} adv_flags={:#x} speed={} multi={multi} (E-0323 C5)",
-                            chat.game_name,
-                            chat.map_path.as_deref().unwrap_or("none-selected"),
-                            chat.adv_flags,
-                            chat.game_speed
-                        );
-                    }
-                    // 世界交接＝第二生产调用点（Skirmish Play 臂同形：E-0229 面2⑧
-                    // 启动体尾=世界启动面的产品承载＋E-0338 G3 执行链全景）。handoff
-                    // 在案=菜单相位终止（window/headless 出口门）→组合根 game_client
-                    // 消费 `from_play_request` 进世界相位。
-                    //
-                    // **两源同交接**（E-0338 增补 LMLOAD-EV S6 定谳；LMLOAD-W R190）：原版
-                    // `FUN_6f2dc570` 本臂 create/load **不分叉**（零装载请求填充／零会话生成／
-                    // 零通知），装载链经会话通道后继——故读档源 `return_screen=10`（S4
-                    // `DAT_6fb69028=0xa`）与新对局源 `8` 同臂同交接。R185 的
-                    // `return_screen != 10` 排除属产品工程声明而非原版形（勘正候选①：LAN
-                    // 读档局装载链入口＝屏 10 case0 `FUN_6f2cd2e0` 直调
-                    // `FUN_6f283320(flags=0x200)`，**不经** `FUN_6f2d8880` 族）。
-                    // 读档源交接载荷携**存档局位**（`game_type_flags=0x200` 字面，臂顶
-                    // 同源计算）——世界相位装载入口按装载执行体存档局支路由
-                    // （`FUN_6f282fc0` 门 `[ecx+0xa0]&0x200`；LMLOAD-SAVEDGAME-W：
-                    // CSaveGame 读面→S5 安装记录→嵌入地图链→世界相位）。
-                    if let Some(map_path) = self
-                        .lan_chatroom
-                        .as_ref()
-                        .filter(|c| {
-                            super::super::lmload_e0338::start_handoff_allowed(c.return_screen)
-                        })
-                        .and_then(|c| c.map_path.clone())
-                    {
-                        let adv_flags = self
-                            .lan_chatroom
-                            .as_ref()
-                            .map(|c| c.adv_flags)
-                            .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS);
-                        self.play_handoff = Some(super::super::PlayHandoff {
-                            request: crate::game_session::PlayRequest {
-                                map_path: map_path.clone().into(),
-                                flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
-                                game_type_flags,
-                            },
-                            adv_flags,
-                        });
-                        println!(
-                            "PLAY-REQUEST-REGISTERED source={} map={map_path} flags={:#x} gate_bit=true (E-0323 C5 世界交接＋E-0229 面2⑧＋E-0338 LMLOAD-EV S6 两源同交接)",
-                            super::super::lmload_e0338::start_handoff_source(handoff_return_screen),
-                            crate::game_session::PLAY_REQUEST_GATE_BIT
-                        );
-                    }
+                    let now = self.rt.timer_clock_secs;
+                    self.rt.arm_case_timer(
+                        11,
+                        super::super::lan::countdown::COUNTDOWN_TICK_CASE,
+                        crate::glue::cases::FN_COUNTDOWN_ARM,
+                        super::super::lan::countdown::COUNTDOWN_STEP_SECS,
+                        now,
+                    );
+                    println!(
+                        "COUNTDOWN-ARM screen=11 multi={multi} site={:#x} tag2=1.0f now={now:.3} (E-0341 事实③④ case6 武装＝StartGame 链；FUN_6f28d4d0 广播/tag3 保险/case3 超时＝未决⑧④ 登记不承载)",
+                        crate::glue::cases::FN_COUNTDOWN_ARM
+                    );
+                    // 多人：网络层开局通知即时（E-0341 事实① 倒计时对 0x0A/0x0B＝
+                    // 同体背靠背瞬时过场——网络面不等显示链）。
                     if multi {
                         self.lan_net.host_start_game();
                     }
+                    // 交接下游（栅前登记→屏 1 切换→装载请求链→世界交接）挂倒计时
+                    // 完成支消费（E-0341 事实④ host 呈现路径＝倒计时面在屏 11 期间
+                    // 逐秒追加＋播音后再进装载；EV22 R203 登记「相位壳跳过屏 11
+                    // tick 面」本窗补承。原版 chatroom→装载触发站＝case3/
+                    // `FUN_6f852150` 体未逐＝未决④——完成支挂载为产品工程承载
+                    // 声明，不冒充原版站）。
+                    self.pending_chatroom_start =
+                        Some(super::super::lan::countdown::PendingChatroomStart::Host {
+                            game_type_flags,
+                        });
+                }
+                (11, super::super::lan::countdown::COUNTDOWN_TICK_CASE) => {
+                    // 倒计时 tick（case2 `FUN_6f2dd3d0`；E-0341 事实③ 转录面——
+                    // +0x1bc 计数/remaining=6−counter/TIMER_COUNTDOWN→CTextArea
+                    // +0x1fc 追加→ChatroomTimerTick 播音→1.0f 自重臂）。
+                    let now = self.rt.timer_clock_secs;
+                    let armed = self
+                        .lan_chatroom
+                        .as_ref()
+                        .is_some_and(|c| c.countdown.armed);
+                    if !armed {
+                        // 杂散派发（退房清防后的迟到到期面）＝拆防登记零显示
+                        // （`FUN_6f7c0420` 拆柄形＝arm_case_timer delay≤0 支）。
+                        self.rt.arm_case_timer(
+                            11,
+                            super::super::lan::countdown::COUNTDOWN_TICK_CASE,
+                            crate::glue::cases::FN_COUNTDOWN_TICK,
+                            0.0,
+                            now,
+                        );
+                        println!("COUNTDOWN-TICK-SKIPPED reason=not-armed (退房清防后迟到到期＝拆防登记；工程清防面，原版拆除站未逐＝未决④⑥)");
+                        continue;
+                    }
+                    let (outcome, fmt) = {
+                        let chat = self.lan_chatroom.as_mut().expect("armed 已核");
+                        (chat.countdown.tick(), chat.countdown_format.clone())
+                    };
+                    if outcome.completed {
+                        // 完成支：`FUN_6f7c0420([this+0x1c0])` 定时器持有释放
+                        // （0x6f2dd41a lea +0x1c0 站；armed 已在 tick 内置否）→
+                        // 交接下游（原 (11,0) 臂栅前登记段整体移挂）。
+                        println!(
+                            "COUNTDOWN-DONE site={:#x} counter=6.0 now={now:.3} (E-0341 事实③ 完成支＝持有释放；交接下游挂载)",
+                            crate::glue::cases::FN_COUNTDOWN_TICK
+                        );
+                        if self.finish_chatroom_start() {
+                            switched = true;
+                        }
+                        continue;
+                    }
+                    // tick 面：TIMER_COUNTDOWN 格式化→ChatTextArea 追加
+                    // （`FUN_6f0b5a40` 形）→ChatroomTimerTick 播音（`FUN_6f33bc20`
+                    // 形——audio::click_stations 单源站 0x6f2d_d4e2）→自重臂。
+                    let line = super::super::lan::countdown::format_countdown_line(
+                        &fmt,
+                        outcome.remaining_rounded,
+                    );
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.chat_area.append(&line);
+                    }
+                    let played = self
+                        .director
+                        .play_click_sound(super::super::lan::countdown::TIMER_TICK_SOUND, false);
+                    println!(
+                        "COUNTDOWN-TICK secs={} sound={played:?} now={now:.3} (E-0341 事实③：FUN_6f090b00→Ordinal_578 %d→FUN_6f0b5a40 +0x1fc 追加→FUN_6f33bc20 播音→FUN_6f7c0480(1.0f,2) 自重臂)",
+                        outcome.remaining_rounded
+                    );
+                    // remaining==3 / ==2 附加面＝登记不承载（未决⑤/⑧）。
+                    if outcome.at_three {
+                        println!("COUNTDOWN-EVENT-AT-3 (FUN_6f0b0170(4,this,0)+FUN_6f09dd80 清扫+vt+0x10c(0) on +0x218；对象身份＝未决⑤ 登记不承载)");
+                    }
+                    if outcome.at_two {
+                        println!("COUNTDOWN-BROADCAST-AT-2 (FUN_6f28eae0(0)/FUN_6f28c6a0(0) on +0x1f8；广播域成员＝未决⑧ 登记不承载)");
+                    }
+                    self.rt.arm_case_timer(
+                        11,
+                        super::super::lan::countdown::COUNTDOWN_TICK_CASE,
+                        crate::glue::cases::FN_COUNTDOWN_TICK,
+                        super::super::lan::countdown::COUNTDOWN_STEP_SECS,
+                        now,
+                    );
+                    // 画面重走＝外层 [`MenuRuntime::pump_case_timers`] fired>0 门与
+                    // [`Self::pump_batch`] 尾站既有 refresh 单源，不在此重复。
                 }
                 (11, 1 | 4) => {
                     let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
+                    // 倒计时清防（退房族；原版拆除站未逐＝未决④⑥——产品工程清防：
+                    // tag2 迟到到期被 armed 门挡＝杂散面；pending 下游一并撤销，
+                    // 承载态回 ctor 形）。
+                    if self.pending_chatroom_start.take().is_some()
+                        || self
+                            .lan_chatroom
+                            .as_ref()
+                            .is_some_and(|c| c.countdown.armed)
+                    {
+                        let now = self.rt.timer_clock_secs;
+                        self.rt.arm_case_timer(
+                            11,
+                            super::super::lan::countdown::COUNTDOWN_TICK_CASE,
+                            crate::glue::cases::FN_COUNTDOWN_TICK,
+                            0.0,
+                            now,
+                        );
+                        println!(
+                            "COUNTDOWN-DISARM screen=11 reason=leave-chatroom case={case:#x} (退房族；原版拆除站未逐＝未决④⑥——产品工程清防)"
+                        );
+                    }
+                    if let Some(chat) = self.lan_chatroom.as_mut() {
+                        chat.countdown.reset();
+                    }
                     let target = self
                         .lan_chatroom
                         .as_mut()
@@ -439,6 +505,85 @@ impl MenuRuntime {
             }
         }
         switched
+    }
+
+    /// 倒计时完成支交接下游（原 `(11,0)` 臂栅前登记段整体移挂——E-0341 事实④
+    /// host 呈现路径＝倒计时面在屏 11 期间逐秒追加＋播音后再进装载；COUNTDOWN-W
+    /// R204 补承 EV22 R203 登记的「相位壳跳过屏 11 tick 面」）。原版 chatroom→
+    /// 装载触发站＝case3/`FUN_6f852150` 体未逐＝未决④——本挂载为产品工程承载
+    /// 声明，不冒充原版站。返回是否发生切屏。
+    pub(super) fn finish_chatroom_start(&mut self) -> bool {
+        let Some(pending) = self.pending_chatroom_start.take() else {
+            return false;
+        };
+        match pending {
+            super::super::lan::countdown::PendingChatroomStart::Host { game_type_flags } => {
+                self.loading_gate_pending = game_type_flags;
+                self.switch_with_audio(1, "lan-chatroom-start");
+                if self.loading.is_some() {
+                    let chat_ref = self.lan_chatroom.as_ref();
+                    self.loading_request_chain(crate::glue::loadingpump::LoadRequestRecord {
+                        map_path: chat_ref
+                            .and_then(|c| c.map_path.clone())
+                            .unwrap_or_default(),
+                        flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                        adv_flags: chat_ref
+                            .map(|c| c.adv_flags)
+                            .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS),
+                    });
+                }
+                if let Some(chat) = self.lan_chatroom.as_ref() {
+                    println!(
+                        "LOAD-REQUEST source=lan-chatroom-start game={} map={} adv_flags={:#x} speed={} (E-0323 C5；COUNTDOWN-W 完成支挂载)",
+                        chat.game_name,
+                        chat.map_path.as_deref().unwrap_or("none-selected"),
+                        chat.adv_flags,
+                        chat.game_speed
+                    );
+                }
+                // 世界交接＝第二生产调用点（Skirmish Play 臂同形：E-0229 面2⑧
+                // 启动体尾=世界启动面的产品承载＋E-0338 G3 执行链全景）。handoff
+                // 在案=菜单相位终止（window/headless 出口门）→组合根 game_client
+                // 消费 `from_play_request` 进世界相位。
+                //
+                // **两源同交接**（E-0338 增补 LMLOAD-EV S6 定谳；LMLOAD-W R190）：原版
+                // `FUN_6f2dc570` 本臂 create/load **不分叉**（零装载请求填充／零会话生成／
+                // 零通知），装载链经会话通道后继——故读档源 `return_screen=10`（S4
+                // `DAT_6fb69028=0xa`）与新对局源 `8` 同臂同交接。读档源交接载荷携
+                // **存档局位**（`game_type_flags=0x200` 字面）——世界相位装载入口按
+                // 装载执行体存档局支路由（`FUN_6f282fc0` 门 `[ecx+0xa0]&0x200`；
+                // LMLOAD-SAVEDGAME-W：CSaveGame 读面→S5 安装记录→嵌入地图链→世界相位）。
+                if let Some(map_path) = self
+                    .lan_chatroom
+                    .as_ref()
+                    .filter(|c| super::super::lmload_e0338::start_handoff_allowed(c.return_screen))
+                    .and_then(|c| c.map_path.clone())
+                {
+                    let adv_flags = self
+                        .lan_chatroom
+                        .as_ref()
+                        .map(|c| c.adv_flags)
+                        .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS);
+                    self.play_handoff = Some(super::super::PlayHandoff {
+                        request: crate::game_session::PlayRequest {
+                            map_path: map_path.clone().into(),
+                            flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
+                            game_type_flags,
+                        },
+                        adv_flags,
+                    });
+                    println!(
+                        "PLAY-REQUEST-REGISTERED source=lan-chatroom map={map_path} flags={:#x} gate_bit=true (E-0323 C5 世界交接＋E-0229 面2⑧＋E-0338 LMLOAD-EV S6 两源同交接；COUNTDOWN-W 完成支挂载)",
+                        crate::game_session::PLAY_REQUEST_GATE_BIT
+                    );
+                }
+                true
+            }
+            super::super::lan::countdown::PendingChatroomStart::Client => {
+                self.switch_with_audio(1, "lan-client-start-0x0b");
+                true
+            }
+        }
     }
 
     /// 局域网网络宿主每帧泵（E-0325 增补一 C7）：把 [`LanNetEvent`] 同步进四屏运行态。
@@ -544,8 +689,33 @@ impl MenuRuntime {
                     }
                 }
                 super::super::lan_net::LanNetEvent::GameStarting => {
-                    println!("LAN-GAME-STARTING (0x0A/0x0B countdown)");
-                    self.switch_with_audio(1, "lan-client-start-0x0b");
+                    // 客机同链（E-0341 事实④：全员收 0x0A→case6 武装→屏 11 倒计时
+                    // tick 面——COUNTDOWN-W R204 前为即切屏 1＝跳 tick 面）。网络层
+                    // 0x0A/0x0B 对到达即武装（事实① 瞬时过场）；切屏 1 挂完成支。
+                    // tag3 保险/case3 超时＝未决④ 登记不承载。
+                    if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
+                        if let Some(chat) = self.lan_chatroom.as_mut() {
+                            chat.countdown.arm();
+                        }
+                        let now = self.rt.timer_clock_secs;
+                        self.rt.arm_case_timer(
+                            11,
+                            super::super::lan::countdown::COUNTDOWN_TICK_CASE,
+                            crate::glue::cases::FN_COUNTDOWN_ARM,
+                            super::super::lan::countdown::COUNTDOWN_STEP_SECS,
+                            now,
+                        );
+                        self.pending_chatroom_start =
+                            Some(super::super::lan::countdown::PendingChatroomStart::Client);
+                        println!(
+                            "COUNTDOWN-ARM screen=11 client site={:#x} tag2=1.0f now={now:.3} (E-0341 事实④ 客机同链＝LAN-GAME-STARTING 0x0A/0x0B 到达)",
+                            crate::glue::cases::FN_COUNTDOWN_ARM
+                        );
+                    } else {
+                        // 非屏 11 语境（事件迟到/已离屏）：既有即切面保持。
+                        println!("LAN-GAME-STARTING (0x0A/0x0B countdown)");
+                        self.switch_with_audio(1, "lan-client-start-0x0b");
+                    }
                 }
                 super::super::lan_net::LanNetEvent::HostDisconnected => {
                     if let Some(chat) = self.lan_chatroom.as_mut() {

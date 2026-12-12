@@ -84,6 +84,17 @@ impl MenuRuntime {
         let timer_since = self.rt.log.len();
         let fired = self.rt.pump_case_timers(now_secs);
         self.sync_audio_category(timer_since);
+        // 屏 11 倒计时 tick 链（COUNTDOWN-W R204，E-0341 事实③）：`(11, tag=2)`
+        // 到期派发 case2 的消费臂在 [`Self::pump_lan_screens`]——帧循环（window.rs
+        // 主帧头站）/headless 脚本（menuflow.rs 25ms 帧）/测试驱动三条路都直接进
+        // 本泵（不经 [`Self::pump_batch`]），此处补跑 LAN 屏臂窗口；pump_batch 路
+        // 自带消费窗（EventRuntime 泵在其窗内），窗口序互斥零重复消费。
+        if self.rt.log[timer_since..]
+            .iter()
+            .any(|e| matches!(e, ActionEvent::TimerExpired { screen: 8..=11, .. }))
+        {
+            let _ = self.pump_lan_screens(timer_since);
+        }
         let mut switched_targets = Vec::new();
         for e in &self.rt.log[timer_since..] {
             match e {

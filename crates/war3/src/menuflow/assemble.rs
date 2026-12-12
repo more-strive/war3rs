@@ -526,6 +526,7 @@ pub(super) fn assemble_with_display_modes(
         misc_ui: crate::font::misc_ui::MiscUiConfig::default(),
         lan_gamename_template: "%s's Game".to_string(),
         lan_error_strings: HashMap::new(),
+        pending_chatroom_start: None,
     };
     // E-0323 C1：本机局域网菜单入口（FUN_6f840080('TCPN') == 1 本地初始化通道）默认就绪。
     menu.rt.lan_gate = crate::glue::lansession::LanGate::Attached;
@@ -746,6 +747,19 @@ pub(super) fn assemble_with_display_modes(
         // 三槽与 MaxLines（语料 `0.01/0.0015/0.0/128`；节点缺席＝保持 ctor 缺省）。
         if let Some(slot11) = menu.slots.get(11).and_then(|s| s.as_ref()) {
             lan_chatroom.apply_fdf_text_area(&menu.rt.mgr.arena, &slot11.tree, slot11.root);
+        }
+        // E-0341 事实④ 文案键（COUNTDOWN-W R204）：`TIMER_COUNTDOWN`∈
+        // GlobalStrings.fdf（War3Patch/War3xLocal 行同 sha256 `c4cdd753…`＝
+        // `|Cffff0000游戏将在|R%d|Cffff0000秒后开始…`）。miss＝引擎
+        // `FUN_6f090b00` dest 清空面＝空串（tick 出空行），不落键名。
+        lan_chatroom.countdown_format = compiler
+            .strings()
+            .ok()
+            .and_then(|sd| sd.resolve(super::lan::countdown::TIMER_COUNTDOWN_KEY).ok())
+            .map(str::to_owned)
+            .unwrap_or_default();
+        if lan_chatroom.countdown_format.is_empty() {
+            println!("COUNTDOWN-FORMAT-MISS key=TIMER_COUNTDOWN (GlobalStrings.fdf miss；引擎 dest 清空面＝空串)");
         }
         menu.lan_chatroom = Some(lan_chatroom);
         menu.lan_gamename_template = resolve_str("GAMENAME");

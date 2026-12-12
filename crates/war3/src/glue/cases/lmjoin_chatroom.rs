@@ -22,6 +22,24 @@ pub const TEAMSETUP_GLOBAL_VA: u32 = 0x6fbe_4fe0;
 /// LMJoin 装载准备体 `FUN_6f2e4350`（Create case0/Load case1 弹窗后携参、
 /// Cancel case3 携参 2）。
 pub const FN_LOAD_PREPARE_LM: u32 = 0x6f2e_4350;
+
+/// 倒计时武装体（case6）`FUN_6f2d3950`（E-0341 事实③：`FUN_6f28d4d0(0)` 广播＋
+/// `FUN_6f7c0480(1.0f,tag=2,this,0)` 自重臂＋`FUN_6f30e890()` 非 0 再 arm
+/// tag3 6.0f 保险；唯一 caller＝分派器 case6；COUNTDOWN-W R204 消费）。
+pub const FN_COUNTDOWN_ARM: u32 = 0x6f2d_3950;
+/// 倒计时 tick 体（case2）`FUN_6f2dd3d0`（E-0341 事实③：+0x1bc 计数、
+/// remaining=6.0f−counter、TIMER_COUNTDOWN 取串→CTextArea +0x1fc 追加→
+/// ChatroomTimerTick 播音→1.0f 自重臂；0x6f2dd3d0..0x6f2dd50d）。
+pub const FN_COUNTDOWN_TICK: u32 = 0x6f2d_d3d0;
+/// 倒计时超时支（case3）`FUN_6f2d59c0`→`FUN_6f30f960`（+0x610 域门→
+/// `FUN_6f852150` 会话退出族；体未逐＝E-0341 未决④，登记不承载）。
+pub const FN_COUNTDOWN_TIMEOUT: u32 = 0x6f2d_59c0;
+/// 观察者接口表数据引用站 `0x6f982f88`（分派器注册槽＝表 slot4；E-0341
+/// 事实④：表首槽 `0x6f982f78`、`0x6f982f60` 尾 `…ce\glue\CTeamSetup.h\0`
+/// 邻接——接口类名与对象链＝未决③）。
+pub const COUNTDOWN_DISPATCH_SLOT4_REF: u32 = 0x6f98_2f88;
+/// 观察者接口表首槽 `0x6f982f78`（=0x6fa812b0；E-0341 摘要 E 节）。
+pub const COUNTDOWN_OBSERVER_TABLE_HEAD: u32 = 0x6f98_2f78;
 /// Join 开档读列表被调 `FUN_6f291ca0`（case2 体 FUN_6f2d63f0 内；
 /// +FUN_6f2816b0/2821f0/283400/287160）。
 pub const FN_JOIN_OPEN_LIST: u32 = 0x6f29_1ca0;
@@ -145,15 +163,15 @@ pub const GAME_CHATROOM_CASES: [CaseEntry; 19] = [
     ),
     nonfdf(
         0x02,
-        0x6f2d_d3d0,
+        FN_COUNTDOWN_TICK,
         Confidence::Definite,
-        "确认族弹窗（860B）：弹窗+点击音 FUN_6f33bc20+FUN_6f7c0420/0480",
+        "倒计时 tick 体（E-0341 事实③ 勘正：+0x1bc 计数/remaining=6−counter/TIMER_COUNTDOWN→CTextArea +0x1fc 追加+ChatroomTimerTick 播音+1.0f 自重臂；旧读「确认族弹窗」作废）",
     ),
     nonfdf(
         0x03,
-        0x6f2d_59c0,
+        FN_COUNTDOWN_TIMEOUT,
         Confidence::Definite,
-        "注销族→FUN_6f30f960",
+        "倒计时超时支（E-0341 事实③ 勘正：FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150 会话退出族，+0x610 域门；体未逐=未决④；旧读「注销族」作废）",
     ),
     nonfdf(
         0x04,
@@ -169,9 +187,9 @@ pub const GAME_CHATROOM_CASES: [CaseEntry; 19] = [
     ),
     nonfdf(
         0x06,
-        0x6f2d_3950,
+        FN_COUNTDOWN_ARM,
         Confidence::Definite,
-        "聊天/网络：FUN_6f28d4d0+FUN_6f30e890",
+        "倒计时武装（E-0341 事实③ 勘正：FUN_6f28d4d0(0)+1.0f tag2 自重臂+FUN_6f30e890() 非 0 再 6.0f tag3 保险；旧读「聊天/网络」作废）",
     ),
     nonfdf(
         0x07,
