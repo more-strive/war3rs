@@ -5,12 +5,15 @@
 //!
 //! 权威面＝`docs/evidence/e0231.md`「增补（WSIM-EV7·R237）」§WS25＋「增补
 //! （WSIM-EV8·R239）」§WS26（三 raw 对读候选定谳）＋「增补（WSIM-EV8B·R240）」
-//! （候选 b 体级勘正／候选 c 普查收口）；期望值源＝
+//! （候选 b 体级勘正／候选 c 普查收口）＋「增补（WSIM-EV9·R242）」§WS29 ②⑤
+//! （内层两件体级＋句柄域内原语对体级——R243 WSIM-W7 消费落注）；期望值源＝
 //! `evidence/summaries/e0231-ev7-static.txt`（sha256 `29646bd8…d457a`，90/90）＋
 //! `evidence/summaries/e0231-ev8-static.txt`（sha256 `a9178033…a5012`，56/56）＋
-//! `evidence/summaries/e0231-ev8b-static.txt`（sha256 `d6b6ae06…5e97`，82/82，
-//! 三份双跑同哈希）；探针 `evidence/parsers/probe_e0231ev7_static.py`／
-//! `probe_e0231ev8_static.py`／`probe_e0231ev8b_static.py`；raw 四件
+//! `evidence/summaries/e0231-ev8b-static.txt`（sha256 `d6b6ae06…5e97`，82/82）＋
+//! `evidence/summaries/e0231-ev9-static.txt`（sha256 `d2f37fcf…25a5`，159/159，
+//! 四份双跑同哈希）；探针 `evidence/parsers/probe_e0231ev7_static.py`／
+//! `probe_e0231ev8_static.py`／`probe_e0231ev8b_static.py`／
+//! `probe_e0231ev9_static.py`；raw 八件
 //! `evidence/raw/out-20261211111221-ws16l-ev7a-poolinner-ynkq.json`／
 //! `out-20261211111342-ws16m-ev7b-poolvt-3q7e.json`／
 //! `out-20261211111436-ws16n-ev7c-vt0c-return-0tr2.json`／
@@ -18,7 +21,11 @@
 //! `out-20261211131253-ws16p-ev8a-handledomain-7xfa.json`／
 //! `out-20261211131258-ws16q-ev8b-lqueue-reg-lp1i.json`／
 //! `out-20261211131655-ws16r-ev8c-regface-id-axqx.json`／
-//! `out-20261211132553-ws16s-ev8d-provhosts-ja5q.json`（subject.sha256＝
+//! `out-20261211132553-ws16s-ev8d-provhosts-ja5q.json`＋R242 四件
+//! `out-20261211224031-ws16t-ev9a-arms-x8h5.json`／
+//! `out-20261211224036-ws16u-ev9b-inner-tjhe.json`／
+//! `out-20261211224040-ws16v-ev9c-handle-xstn-kine.json`／
+//! `out-20261211224622-ws16w-ev9d-asm-face-i7tz.json`（subject.sha256＝
 //! Game.dll `e04d1716…0c3a`）。
 //!
 //! # WS25 取舍（纯登记面——引擎容器域不建模，维持 R231/R233 取舍）
@@ -62,10 +69,16 @@
 //!
 //! # 未决/沿留（不越证）
 //!
-//! - `FUN_6f1ae160`/`FUN_6f1ae240`（句柄分配内原语对：查占/自动分配）体未逐
-//!   〔R240 起沿留细一级〕；`FUN_6f041e30`/`FUN_6f041d60`（查询下发内层两级）
-//!   体未逐〔R240〕；CPmRegion vt 余七槽体未逐；读方族十函数全域逐体＝面外；
+//! - ~~`FUN_6f1ae160`/`FUN_6f1ae240`（句柄分配内原语对：查占/自动分配）体未逐
+//!   〔R240 起沿留细一级〕~~／~~`FUN_6f041e30`/`FUN_6f041d60`（查询下发内层
+//!   两级）体未逐〔R240〕~~——**WS29 ②⑤（R242）体级收口＝R243 落注**（见
+//!   [`FN_HANDLE_ALLOC_PROBE`]/[`FN_HANDLE_ALLOC_AUTO`]/[`FN_QUERY_DISPATCH_INNER`]/[
+//!   `FN_QUERY_CELL_WALK`]）；CPmRegion vt 余七槽体未逐；读方族十函数全域逐体＝
+//!   面外；
 //! - `[CIpse+0x234]` 槽业务名未钉；池释放侧 freelist 回插体未逐；
+//! - `FUN_6f041a60` 掩码合成 `[请求+0x44]` 语义名与 `0x10000<<n` 键域归属
+//!   （E-0267 §4 邻域）沿留〔R242〕；表拷贝尾站对 `FUN_6f041f40`/`FUN_6f1092a0`
+//!   体未逐；`FUN_6f1a7430`（表扩容原语）在档面未核〔R242 沿留〕；
 //! - 两池类属对合未取证：CPmRegion@NIpse 池（`FUN_6f0f8fe0`，标签
 //!   `0x6fb7e7f0`）与 E-0267 条目池 `FUN_6f0fa290`（标签
 //!   `s___AV__CSiRequest_VCProximityMap__6fb7e7b4`）同形相异标签——不并称。
@@ -270,9 +283,68 @@ pub const QUERY_SOFTMUL_CROSS_STATIONS: [u32; 6] = [
 /// [`QUERY_FAMILY_TEN`] 本身（caller 集即族定义）；callees 恰
 /// [`FN_QUERY_DISPATCH_INNER`]。
 pub const FN_QUERY_FAMILY_TAIL_GATE: u32 = 0x6f04_1940;
-/// 尾站下发内层（FUN_6f041e30；体未逐＝沿留——callees 恰
-/// `FUN_6f041d60` 亦未逐）。
+/// 尾站下发内层＝**视窗夹取→合法 rect 门→世代戳递增→逐格下发体**
+/// （FUN_6f041e30；**WS29 ②体级收口〔R242；R243 落注〕**；178B
+/// `[0x6f041e30,0x6f041ee1)`）：四分量夹取 vs `[域+0x54/+0x58/+0x5c/+0x60]`
+/// （＝E-0267b `FUN_6f0fa0c0` 视窗四槽同布局命中）→严格合法门
+/// `min_x<max_x ∧ min_y<max_y`→`[域+0xb4]++` 世代戳（E-0267b `mgr+0xb4`
+/// 双代标同源）＋**写穿 `[[in_ECX+0x20]+0x38]=世代`**（＝E-0267 §4 检测站
+/// `[entry+0x38]` 哨兵/世代域）→双循环逐格
+/// [`FN_QUERY_CELL_WALK`]`(域, [域+0x3c]×row+col, 世代)`；callees 恰
+/// [`FN_QUERY_CELL_WALK`]/callers 恰 [`FN_QUERY_FAMILY_TAIL_GATE`]＝族链封闭。
 pub const FN_QUERY_DISPATCH_INNER: u32 = 0x6f04_1e30;
+/// 视窗夹取体长（178B；体域 `[0x6f041e30,0x6f041ee1)`）。
+pub const QUERY_DISPATCH_INNER_SIZE: u32 = 178;
+/// 视窗四槽（`[域+0x54..+0x60]` 步 4——E-0267b `FUN_6f0fa0c0` 同四槽）。
+pub const QUERY_VIEWPORT_SLOTS: [u32; 4] = [0x54, 0x58, 0x5c, 0x60];
+/// 世代计数器槽（`[域+0xb4]`——E-0267b `mgr+0xb4` 双代标同源）。
+pub const QUERY_GEN_COUNTER_SLOT: u32 = 0xb4;
+/// 逐格行步长槽（`[域+0x3c]`×row+col）。
+pub const QUERY_ROW_STRIDE_SLOT: u32 = 0x3c;
+
+/// **逐格链走查＋世代推进＋漏报检体**（FUN_6f041d60；**WS29 ②体级收口**；
+/// 200B `[0x6f041d60,0x6f041e27)`）：槽头表 `[域+`[`QUERY_SLOT_HEAD_TABLE_SLOT`]`]`
+/// +idx×4 `&0xffffff`（＝E-0267 §5 槽头表同布局；0xffffff=空即返）→
+/// `[域+0xb4]++`（逐格世代）→stride8 链走查 `[域+`[`QUERY_CHAIN_BASE_SLOT`]`]`
+/// （＝E-0267 §5 空闲链同布局）：**高字节旗 [`QUERY_FLAG_TOMBSTONE`]=墓碑
+/// 跳过／[`QUERY_FLAG_ENTER`]=enter 位**（E-0267 §4 同旗域）→条目 obj=
+/// `[链+4]`；世代门 `[条目+0x38]∉{本格世代,本代世代,−1}`→**enter 位支**：
+/// [`FN_QUERY_INTEREST_MASK`] 关注掩码合成 `& [请求+0x44] |
+/// ([条目+0x40]>>0x1c)&1`（可通知旗 bit28）==0→[`FN_QUERY_REPORT_APPEND`]`(&{条目,0},1)`
+/// 漏报上报→`[条目+0x38]`=世代；非 enter 支→`[条目+0x38]`=本格世代；
+/// callees 恰 [`FN_QUERY_INTEREST_MASK`,`FN_QUERY_REPORT_APPEND`]／callers 恰
+/// [`FN_QUERY_DISPATCH_INNER`]。
+pub const FN_QUERY_CELL_WALK: u32 = 0x6f04_1d60;
+/// 逐格走查体长（200B；体域 `[0x6f041d60,0x6f041e27)`）。
+pub const QUERY_CELL_WALK_SIZE: u32 = 200;
+/// 槽头表槽（`[域+0x28]`＋idx×4 `&0xffffff`＝E-0267 §5 同布局）。
+pub const QUERY_SLOT_HEAD_TABLE_SLOT: u32 = 0x28;
+/// stride8 链基槽（`[域+0x78]`＝E-0267 §5 空闲链同布局）。
+pub const QUERY_CHAIN_BASE_SLOT: u32 = 0x78;
+/// 墓碑旗（链节点高字节旗 0x2000000＝跳过；E-0267 §4 同旗域）。
+pub const QUERY_FLAG_TOMBSTONE: u32 = 0x200_0000;
+/// enter 位（链节点高字节旗 0x1000000＝enter 道；E-0267 §4 同旗域）。
+pub const QUERY_FLAG_ENTER: u32 = 0x100_0000;
+/// 槽头表空值掩码（`&0xffffff`＝0xffffff 即空返）。
+pub const QUERY_SLOT_HEAD_EMPTY_MASK: u32 = 0x00ff_ffff;
+
+/// **关注掩码合成体**（FUN_6f041a60；WS29 新登记）：`[in_ECX+0x3f]` nibble→
+/// `0x10000<<n`＋bit17→低 nibble 移位＋`[+0x34]`bit26/bit25→`0x10000000`/
+/// `0x4000000` 取反合成＋bit7→`0x1000000` 取反（逐格走查 enter 位支的
+/// 关注掩码源；`[请求+0x44]` 语义名与键域归属＝E-0267 §4 邻域沿留）。
+pub const FN_QUERY_INTEREST_MASK: u32 = 0x6f04_1a60;
+/// 关注掩码合成常量四（nibble 移位基／高旗取反三形）。
+pub const QUERY_INTEREST_MASK_CONSTS: [u32; 4] = [0x1_0000, 0x1000_0000, 0x400_0000, 0x100_0000];
+
+/// **stride8 追加表原语**（FUN_6f041af0；WS29 新登记；逐格走查漏报上报
+/// 尾站）：容器 `{+0xc,+0x14,+0x18,+0x1c}`；`FUN_6f1a7430` 扩容；尾
+/// `FUN_6f041f40` 拷贝（表拷贝尾站对之一——与句柄表
+/// [`FN_HANDLE_TABLE_GROW`] 尾 `FUN_6f1092a0` 同形族）。
+pub const FN_QUERY_REPORT_APPEND: u32 = 0x6f04_1af0;
+/// 追加表原语容器槽四（ stride8 表布局）。
+pub const QUERY_REPORT_APPEND_CONTAINER_SLOTS: [u32; 4] = [0xc, 0x14, 0x18, 0x1c];
+/// 表扩容原语（FUN_6f1a7430；在档面未核＝沿留）。
+pub const FN_TABLE_GROW_PRIMITIVE: u32 = 0x6f1a_7430;
 /// 读方族十函数（getter callers 前 10＝复位体 `0x6f10b490` 除外；摘要 S2
 /// 序——与 [`QUERY_MGR_GETTER_CALLERS`] 前 10 逐位对合，两 const 各自钉面：
 /// 族定义／getter callers 全表）。
@@ -368,10 +440,31 @@ pub const HANDLE_ALLOC_POS_TABLE_SLOTS: [u32; 2] = [0x40, 0x48];
 pub const HANDLE_ALLOC_NEG_TABLE_SLOTS: [u32; 3] = [0x20, 0x44, 0x4c];
 /// 负域返回铸位站对（`OR EAX,0x80000000`：实值负 key 支／−1 键负域自动支）。
 pub const HANDLE_ALLOC_NEG_CAST_STATIONS: [u32; 2] = [0x6f1a_e1e9, 0x6f1a_e222];
-/// 句柄分配内原语·查占（FUN_6f1ae160；体未逐＝沿留）。
+/// 句柄分配内原语·查占＝**指定 key 占位写原语**（FUN_6f1ae160；**WS29 ⑩
+/// 体级收口〔R242；R243 落注〕**；86B `[0x6f1ae160,0x6f1ae1b5)`；callers 恰
+/// [`FN_HANDLE_ALLOC`] 私有）：容量门 `[域+0x1c]≤key`→
+/// [`FN_HANDLE_TABLE_GROW`]`(&{−1,0}, key−容量+1)` 扩容→
+/// **`[数据+key×8]=0xfffffffe` 哨兵占位／`[+4]=param_1` 对象**→计数++→
+/// 返 key。
 pub const FN_HANDLE_ALLOC_PROBE: u32 = 0x6f1a_e160;
-/// 句柄分配内原语·自动分配（FUN_6f1ae240；体未逐＝沿留）。
+/// 指定 key 占位写原语体长（86B）。
+pub const HANDLE_ALLOC_PROBE_SIZE: u32 = 86;
+/// 占位哨兵值（`0xfffffffe`＝−2 哨兵形）。
+pub const HANDLE_ALLOC_PROBE_SENTINEL: u32 = 0xffff_fffe;
+/// 句柄分配内原语·自动分配＝**空闲链游标自动分配原语**（FUN_6f1ae240；
+/// **WS29 ⑩体级收口**；103B `[0x6f1ae240,0x6f1ae2a6)`；callers 恒
+/// [`FN_HANDLE_ALLOC`] 私有＝R240 对合）：游标 `*param_3==−1`→
+/// [`FN_HANDLE_TABLE_GROW`]`(&{−2,0},1)` 尾扩 1 槽→返旧容量（=新槽号）；
+/// 否则游标槽 `[数据+游标×8]`：**游标推进 `*param_3=*slot`（空闲链 next）／
+/// `slot[1]=param_1` 对象／`slot[0]=−2` 占位**→计数++→返游标。
 pub const FN_HANDLE_ALLOC_AUTO: u32 = 0x6f1a_e240;
+/// 空闲链游标自动分配原语体长（103B）。
+pub const HANDLE_ALLOC_AUTO_SIZE: u32 = 103;
+/// **句柄表 stride8 扩容填充原语**（FUN_6f1080b0；WS29 新登记）：容器
+/// `{+0xc,+0x14,+0x18,+0x1c}`；[`FN_TABLE_GROW_PRIMITIVE`] 扩容；尾
+/// `FUN_6f1092a0` 拷贝——与 [`FN_QUERY_REPORT_APPEND`] 尾 `FUN_6f041f40`
+/// 同形族（表拷贝尾站对，本体沿留）。
+pub const FN_HANDLE_TABLE_GROW: u32 = 0x6f10_80b0;
 /// 句柄分配原语 callers 恰一＝[`FN_HANDLE_BIND`] 私有（R240 ws16p [5]）。
 pub const HANDLE_ALLOC_CALLERS: [u32; 1] = [FN_HANDLE_BIND];
 /// 句柄分配调用站恰三（−2 键支／实值键支／零描述符·−1 键支）。
