@@ -1,0 +1,927 @@
+{
+ "name": "ev16-c-tdchase-hosts",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6faa71b0",
+    "length": 20
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fabf1f4",
+    "length": 20
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f6cb3b0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f6d4d20"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f6dd650"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f6cabe0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4df74",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4e214",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4e068",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4e49c",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4e34c",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4d56c",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4daf8",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4dbe0",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa51850",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4da6c",
+    "length": 48
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f68ca1e"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f68ca67"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f68caba"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f691de3"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f691e47"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f691eab"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f691f0f"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f691f73"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f691fd7"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69203b"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69209f"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692103"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692167"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6921cb"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69222f"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692293"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6922f7"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69235e"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6923c8"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692432"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69249c"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692506"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692570"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6925da"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692644"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6926ae"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692718"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692782"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6927ec"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692856"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6928c0"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69292a"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692994"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6929fe"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692a68"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692ad2"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692b3c"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692ba6"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692c10"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f692c7a"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694574"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6945d8"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69463c"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6946a0"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694704"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694768"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6947cc"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694830"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694894"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6948f8"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f69495c"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6949c0"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694a24"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694a88"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694aef"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694b8f"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694c3d"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694cdd"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f694d7d"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6c4fe4"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6cb71f"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95b8e8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95b8f8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95b91c",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95b9ac",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95b9c4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f975d20",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f975d30",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f975d54",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f975de4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f975dfc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f976ea4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f976eb4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f976ed8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f976f68",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f976f80",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f978f88",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f97ab98",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f97de20",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f97de30",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f97de54",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f97dee4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f97defc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9806c0",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9816e4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9817b4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98389c",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98396c",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98af88",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98c018",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98c058",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98d8fc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98d910",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98d958",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98f7a8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98f7b8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98f7dc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98f86c",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f98f884",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9928e0",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9ad9f4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9ad9f8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9adcbc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9b51b8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9b51bc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9c4054",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9c4c34",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9c70e4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9c70e8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9eae30",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9eae38",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9f7ad8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9f7adc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa1b6fc",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa1b700",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa40aa8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa40aac",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa43bec",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa43f68",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4a418",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4a424",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa508d8",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa6a1a4",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa6a1b0",
+    "length": 1024
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa6a1c4",
+    "length": 1024
+   }
+  }
+ ]
+}

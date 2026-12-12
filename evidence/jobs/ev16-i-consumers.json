@@ -1,0 +1,12 @@
+{"name":"ev16-i-consumers","calls":[
+ {"tool":"procedure_pseudo_code","args":{"procedure":"FUN_6f68c9f0"}},
+ {"tool":"procedure_info","args":{"procedure":"FUN_6f68c9f0"}},
+ {"tool":"procedure_pseudo_code","args":{"procedure":"FUN_6f68ca30"}},
+ {"tool":"procedure_info","args":{"procedure":"FUN_6f68ca30"}},
+ {"tool":"procedure_pseudo_code","args":{"procedure":"FUN_6f6c4ea0"}},
+ {"tool":"procedure_info","args":{"procedure":"FUN_6f6c4ea0"}},
+ {"tool":"procedure_pseudo_code","args":{"procedure":"FUN_6f6cb680"}},
+ {"tool":"procedure_info","args":{"procedure":"FUN_6f6cb680"}},
+ {"tool":"procedure_info","args":{"procedure":"FUN_6f691d60"}},
+ {"tool":"procedure_info","args":{"procedure":"FUN_6f6944f0"}}
+]}

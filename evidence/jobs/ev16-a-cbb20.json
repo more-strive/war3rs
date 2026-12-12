@@ -1,0 +1,63 @@
+{
+ "name": "ev16-a-cbb20",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:\\code\\GameCode\\war3rs\testdata\\WarcraftIIIFrozenThrone\\Game.dll"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "FUN_6f6cbb20"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f6cbb20"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f6cbb20"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "FUN_6f6cbb20"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9f7f00",
+    "length": 896
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa1ba00",
+    "length": 896
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa4ed00",
+    "length": 896
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fa41000",
+    "length": 512
+   }
+  }
+ ]
+}

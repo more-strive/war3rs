@@ -1,0 +1,257 @@
+WSIM-EV16 对局线沿留续取证窗 R266 静态探针摘要
+target Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+jobs: ev16-a/b/c/d/e/f/g/h/i (9 job，零桥 join：e0340x/t/g/z + wsimev14-j + ev15-b)
+PASS=253 FAIL=0
+PASS R0 raw[a] sha256 | e48a8ca34d11c0fa
+PASS R0 raw[b] sha256 | 458c0e80ae5dd771
+PASS R0 raw[c] sha256 | 3fcf68744e099c47
+PASS R0 raw[d] sha256 | cdc2937ef47c0bdc
+PASS R0 raw[e] sha256 | 935249a5372a319b
+PASS R0 raw[f] sha256 | 6dfaf701d7ac1d6f
+PASS R0 raw[g] sha256 | 6f93afa7b28c635b
+PASS R0 raw[h] sha256 | 020bd4c2cf8b348b
+PASS R0 raw[i] sha256 | 9343643991f61e31
+PASS R0 raw[libe0340x] sha256 | 170247a764b17c6b
+PASS R0 raw[libe0340t] sha256 | 2f719d64ed51a04a
+PASS R0 raw[libe0340g] sha256 | d02aeaa0d08e8450
+PASS R0 raw[libe0340z] sha256 | 21a1951d8cc68296
+PASS R0 raw[libwsimev14j] sha256 | d49b123dd316dbe0
+PASS R0 raw[libev15b] sha256 | bab888d507d093ff
+PASS S1a 6f6cbb20 xrefs==61 | 61
+PASS S1b 6f6cbb20 61站归7宿主计数 | {'FUN_6f68c9f0': 1, 'FUN_6f68ca30': 1, 'FUN_6f68ca80': 1, 'FUN_6f691d60': 37, 'FUN_6f6944f0': 19, 'FUN_6f6c4ea0': 1, 'FUN_6f6cb680': 1}
+PASS S1c FUN_6f68ca80 0x6f68caba 在案
+PASS S1d FUN_6f68c9f0 57B/3blk
+PASS S1e 6f68c9f0 形=if([ctx+8]) FUN_6f68b600+vt+4 → FUN_6f6cbb20(p1,[ctx+4],uVar1,p3,uVar2)
+PASS S1f FUN_6f68ca30 69B/1blk
+PASS S1g 6f68ca30 形=FUN_6f6cbb20(p1,p2,0,&out5,0);return out5[1]
+PASS S1h FUN_6f691d60 4354B/31blk
+PASS S1i FUN_6f6944f0 2234B/9blk
+PASS S1j FUN_6f6c4ea0 402B/17blk
+PASS S1k FUN_6f6cb680 255B/12blk
+PASS S1l FUN_6f6caed0 141B/5blk
+PASS S1m caed0 特判 state+4==0x6d61786c→Ordinal_501(Requirescount)
+PASS S1n caed0 显示名=vt+0x14(state+4,0,buf,0x400)+数组后缀 Ordinal_578/503
+PASS S1o cae10 canonical=显示名+维数后缀(state+0xc,上限4)
+PASS S1p e8110 缓存键 %c_%s_%d_%d P/D(0x50/0x44)门ctx
+PASS S1q de850 桶查表 [ctx+0x24]mask+[ctx+0x1c]桶+node{0,5}Ordinal_509
+PASS S1r FUN_6f6cb3b0 120B/5blk
+PASS S1r FUN_6f6d4d20 156B/13blk
+PASS S1r FUN_6f6dd650 10B/1blk
+PASS S1r FUN_6f6cabe0 77B/3blk
+PASS S1s 0x6f98acf8=name(NUL 对齐)+specialArtCount 同簇
+PASS S1t 前缀表12项首项0 | 0x0 0x6fa4df74 0x6fa4e214 0x6fa4e068 0x6fa4e49c 0x6fa4e34c 0x6fa4d56c 0x6fa4daf8 0x6fa4daf8 0x6fa4dbe0 0x6fa51850 0x6fa4da6c
+PASS S1u 前缀表 dup(7)=dup(8)=0x6fa4daf8(alias)
+PASS S1v 前缀表地址集 | ['0x6fa4d56c', '0x6fa4da6c', '0x6fa4daf8', '0x6fa4dbe0', '0x6fa4df74', '0x6fa4e068', '0x6fa4e214', '0x6fa4e34c', '0x6fa4e49c', '0x6fa51850']
+PASS S1w 前缀串=ID类列名族 | ['itemID', 'upgradeid', 'alias', 'DestructableID', 'unitID', 'unitBalanceID', 'unitUIID', 'unitWeapID', 'unitAbilID', 'DoodID']
+PASS S1x 帧架 MOV EAX,0x1040
+PASS S1y 缓存表 LEA EAX,[EDI+0x1cc]
+PASS S1z 缓存命中 out+4←node+0x18
+PASS S1A 缓存命中 RET 0x14
+PASS S1B name特判 PUSH 0x6f98acf8
+PASS S1C vt+0x30
+PASS S1D 前缀环界 CMP ESI,0x6fa50e48
+PASS S1E vt+0x2c
+PASS S1F vt+0x44
+PASS S1G 跳表基 0x6f6cbf84
+PASS S1H vt+0x34
+PASS S1I vt+0x38
+PASS S1J caed0调用
+PASS S1K cae10调用
+PASS S1L 节点桶 FUN_6f6d4d20
+PASS S1M Ordinal_590=0x6f120694
+PASS S1N Ordinal_509=0x6f120682
+PASS S1O Ordinal_506=0x6f1206e2
+PASS S1P stpl.h 0xad7/0xad8
+PASS S1Q cookie FUN_6f771125
+PASS S1R 跳表 0..10 = {1..5→0,6→1,7→4,8→5,9→2,10→3,11→6} | 0x6f6cbcb6 0x6f6cbcb6 0x6f6cbcb6 0x6f6cbcb6 0x6f6cbcb6 0x6f6cbcba 0x6f6cbcc1 0x6f6cbcc8 0x6f6cbccf 0x6f6cbcd6 0x6f6cbcdd
+PASS S2a FUN_6f57dac0 xrefs 恰5槽 | ['0x6f9b588c', '0x6f9c77b8', '0x6f9f81ac', '0x6fa1bdd0', '0x6fa4117c']
+PASS S2b FUN_6f57dac0 info 在案
+PASS S2c 0x6f95bcbc COL 0x6fa6f4b0 sig0/off0x0 | 0x6fb7d37c
+PASS S2c 0x6f9760f4 COL 0x6fa7ea70 sig0/off0x0 | 0x6fb89304
+PASS S2c 0x6f977278 COL 0x6fa7f2dc sig0/off0x0 | 0x6fb895e0
+PASS S2c 0x6f9792ac COL 0x6fa7f9d4 sig0/off0x0 | 0x6fb897ec
+PASS S2c 0x6f97ae80 COL 0x6fa7ff64 sig0/off0x0 | 0x6fb89978
+PASS S2c 0x6f97e1f4 COL 0x6fa809a4 sig0/off0x0 | 0x6fb8a1b4
+PASS S2c 0x6f9809e4 COL 0x6fa80f8c sig0/off0x0 | 0x6fb8a3d8
+PASS S2c 0x6f981ad8 COL 0x6fa810e4 sig0/off0x0 | 0x6fb8a44c
+PASS S2c 0x6f983c90 COL 0x6fa81640 sig0/off0x0 | 0x6fb8a5e8
+PASS S2c 0x6f98b37c COL 0x6fa86630 sig0/off0x0 | 0x6fb8d4b4
+PASS S2c 0x6f98c3ec COL 0x6fa8672c sig0/off0x0 | 0x6fb8d614
+PASS S2c 0x6f98dcd0 COL 0x6fa86bd8 sig0/off0x0 | 0x6fb8da98
+PASS S2c 0x6f992cd4 COL 0x6fa87970 sig0/off0x124 | 0x6fb8e234
+PASS S2c 0x6f98fb7c COL 0x6fa8846c sig0/off0x0 | 0x6fb8e5e4
+PASS S2c 0x6f9addbc COL 0x6fa90770 sig0/off0x0 | 0x6fb92804
+PASS S2c 0x6f9b5580 COL 0x6fa92410 sig0/off0x0 | 0x6fb92df4
+PASS S2c 0x6f9c441c COL 0x6fa96a34 sig0/off0x0 | 0x6fb93738
+PASS S2c 0x6f9c4ffc COL 0x6fa96e7c sig0/off0x0 | 0x6fb937bc
+PASS S2c 0x6f9c74ac COL 0x6fa978f4 sig0/off0x0 | 0x6fb93958
+PASS S2c 0x6f9eaef0 COL 0x6faa317c sig0/off0x0 | 0x6fb9c2d0
+PASS S2c 0x6f9f7ea0 COL 0x6faa71b0 sig0/off0x0 | 0x6fb9cabc
+PASS S2c 0x6fa1bac4 COL 0x6fab3628 sig0/off0x0 | 0x6fba4d0c
+PASS S2c 0x6fa40e70 COL 0x6fabf1f4 sig0/off0x0 | 0x6fbaa0fc
+PASS S2c 0x6fa43c88 COL 0x6fac001c sig0/off0x0 | 0x6fbaa2b0
+PASS S2c 0x6fa44004 COL 0x6fac0134 sig0/off0x0 | 0x6fbaa2d0
+PASS S2c 0x6fa4a704 COL 0x6fac2c58 sig0/off0x0 | 0x6fbadc1c
+PASS S2c 0x6fa50c78 COL 0x6facaa3c sig0/off0x0 | 0x6fbb2768
+PASS S2c 0x6fa6a57c COL 0x6fad012c sig0/off0x0 | 0x6fbb7c38
+PASS S2d 0x6f95bcbc TD名 | .?AVCEditBox@@
+PASS S2d 0x6f9760f4 TD名 | .?AVCGlueEditBoxWar3@@
+PASS S2d 0x6f977278 TD名 | .?AVCSlashChatBox@@
+PASS S2d 0x6f9792ac TD名 | .?AVCOptionsMenu@@
+PASS S2d 0x6f97ae80 TD名 | .?AVCBattleNetProfileListBoxItem@@
+PASS S2d 0x6f97e1f4 TD名 | .?AVCBattleNetChatEditBox@@
+PASS S2d 0x6f9809e4 TD名 | .?AVCBattleNetMain@@
+PASS S2d 0x6f981ad8 TD名 | .?AVCBattleNetStandardPanel@@
+PASS S2d 0x6f983c90 TD名 | .?AVCMainMenu@@
+PASS S2d 0x6f98b37c TD名 | .?AVCCameraWar3@@
+PASS S2d 0x6f98c3ec TD名 | .?AVCGameUI@@
+PASS S2d 0x6f98dcd0 TD名 | .?AVCWorldFrameWar3@@
+PASS S2d 0x6f98fb7c TD名 | .?AVCChatEditBox@@
+PASS S2d 0x6f992cd4 TD名 | .?AVCPeonBar@@
+PASS S2d 0x6f9addbc TD名 | .?AVCAbilityAttack@@
+PASS S2d 0x6f9b5580 TD名 | .?AVCAbilityCargoHold@@
+PASS S2d 0x6f9c441c TD名 | .?AVCEffectBlizzard@@
+PASS S2d 0x6f9c4ffc TD名 | .?AVCEffectRainOfFire@@
+PASS S2d 0x6f9c74ac TD名 | .?AVCAbilityBunker@@
+PASS S2d 0x6f9eaef0 TD名 | .?AVCAbilityNightElfBuild@@
+PASS S2d 0x6f9f7ea0 TD名 | .?AVCAbilityEntangleCargo@@
+PASS S2d 0x6fa1bac4 TD名 | .?AVCAbilityDevourCargo@@
+PASS S2d 0x6fa40e70 TD名 | .?AVCAbilityMeatCargo@@
+PASS S2d 0x6fa43c88 TD名 | .?AVCBuffMirrorImage@@
+PASS S2d 0x6fa44004 TD名 | .?AVCBuffItemIllusion@@
+PASS S2d 0x6fa4a704 TD名 | .?AVCUnit@@
+PASS S2d 0x6fa50c78 TD名 | .?AVCGhostImage@@
+PASS S2d 0x6fa6a57c TD名 | .?AVCCompAI@@
+PASS S2e slot 0x6f9b588c = 0x6f9b5580+0x30c(slot195)
+PASS S2e slot 0x6f9c77b8 = 0x6f9c74ac+0x30c(slot195)
+PASS S2e slot 0x6f9f81ac = 0x6f9f7ea0+0x30c(slot195)
+PASS S2e slot 0x6fa1bdd0 = 0x6fa1bac4+0x30c(slot195)
+PASS S2e slot 0x6fa4117c = 0x6fa40e70+0x30c(slot195)
+PASS S2f 0x6f9f81ac=CAbilityEntangleCargo slot195
+PASS S2g 0x6fa1bdd0=CAbilityDevourCargo slot195
+PASS S2h 0x6fa4117c=CAbilityMeatCargo slot195
+PASS S2i R261② 维持 0x6f9b5580=CAbilityCargoHold
+PASS S2j R261② 维持 0x6f9c74ac=CAbilityBunker
+PASS S2i2 CUnit 主表=0x6fa4a704（off0）
+PASS S2j2 CBuffItemIllusion 主表=0x6fa44004
+PASS S2k CAbilityAttack(0x6f9addbc)+0x30C=FUN_6f478ce0 | 0x6f478ce0
+PASS S2l 0x6f9addbc TD=CAbilityAttack
+PASS S2m 0x6f9c4ffc TD=CEffectRainOfFire
+PASS S2n 表1尾名串块 CAbilityEntangle 族5串 | ['CAbilityEntangle', 'CAbilityEntangledGoldMine', 'CAbilityEntangleCargo', 'CAbilityEntangle::RegisterButtons', 'CAbilityEntangle::SetTooltip']
+PASS S2o 死码候选 0x6f1e7810 imm32 全档 0 命中
+PASS S2o 死码候选 0x6f0ae110 imm32 全档 0 命中
+PASS S2o 死码候选 0x6f6c3440 imm32 全档 0 命中
+PASS S2o 死码候选 0x6f6c4d60 imm32 全档 0 命中
+PASS S2o 死码候选 0x6f0b02e0 imm32 全档 0 命中
+PASS S2o 死码候选 0x6f355730 imm32 全档 0 命中
+PASS S3a 五 pattern 站数 111/94/118/103/98 | [111, 94, 118, 103, 98]
+PASS S3b 总站 524/唯一宿主 221/null 22
+PASS S3c vtable 进入宿主 34 | 34
+PASS S3d 纯直调 181/空引用 6（221 宿主域；0x6f6cbb20 非普查宿主已剔除） | 181/6
+PASS S3e 空6={6f1e7810,6f0ae110,6f6c3440,6f6c4d60,6f0b02e0,6f355730} | ['FUN_6f0ae110', 'FUN_6f0b02e0', 'FUN_6f1e7810', 'FUN_6f355730', 'FUN_6f6c3440', 'FUN_6f6c4d60']
+PASS S3f 64 槽窗读全数在案
+PASS S3g 64 槽 59 窗内归基+5 兄弟表推定=64 | 64
+PASS S3h 6f6693e0 槽位批注含 .?AVCUnit@@@+0x114 | [('.?AVCUnit@@', 276)]
+PASS S3h 6f67dc40 槽位批注含 .?AVCUnit@@@+0x120 | [('.?AVCUnit@@', 288)]
+PASS S3h 6f61fbe0 槽位批注含 .?AVCBuffItemIllusion@@@+0x364 | [('.?AVCBuffItemIllusion@@', 868), ('.?AVCBuffMirrorImage@@', 868)]
+PASS S3h 6f526530 槽位批注含 .?AVCAbilityNightElfBuild@@@+0x348 | [('.?AVCAbilityNightElfBuild@@', 840)]
+PASS S3h 6f526a70 槽位批注含 .?AVCAbilityNightElfBuild@@@+0x340 | [('.?AVCAbilityNightElfBuild@@', 832)]
+PASS S3h 6f6bd110 槽位批注含 .?AVCCompAI@@@+0x60 | [('.?AVCGhostImage@@', 96)]
+PASS S3h 6f47e630 槽位批注含 .?AVCAbilityAttack@@@+0x38 | [('.?AVCAbilityAttack@@', 56)]
+PASS S3h 6f47c130 槽位批注含 .?AVCAbilityAttack@@@+0x3c | [('.?AVCAbilityAttack@@', 60)]
+PASS S3h 6f478ce0 槽位批注含 .?AVCAbilityAttack@@@+0x300 | [('.?AVCAbilityAttack@@', 768)]
+PASS S3h 6f4cd3a0 槽位批注含 .?AVCAbilityBunker@@+CEffectRainOfFire@+0x38 | [('.?AVCEffectBlizzard@@', 56), ('.?AVCEffectRainOfFire@@', 56)]
+PASS S3i 6f0af490 共享五表@+0x60 | [('.?AVCBattleNetChatEditBox@@', 96), ('.?AVCChatEditBox@@', 96), ('.?AVCEditBox@@', 96), ('.?AVCGlueEditBoxWar3@@', 96), ('.?AVCSlashChatBox@@', 96)]
+PASS S3i 6f0afac0 共享五表@+0x3c | [('.?AVCBattleNetChatEditBox@@', 60), ('.?AVCChatEditBox@@', 60), ('.?AVCEditBox@@', 60), ('.?AVCGlueEditBoxWar3@@', 60), ('.?AVCSlashChatBox@@', 60)]
+PASS S3i 6f0afbe0 共享五表@+0x2c | [('.?AVCBattleNetChatEditBox@@', 44), ('.?AVCChatEditBox@@', 44), ('.?AVCEditBox@@', 44), ('.?AVCGlueEditBoxWar3@@', 44), ('.?AVCSlashChatBox@@', 44)]
+PASS S3i 6f0afc90 共享五表@+0xf0 | [('.?AVCBattleNetChatEditBox@@', 240), ('.?AVCChatEditBox@@', 240), ('.?AVCEditBox@@', 240), ('.?AVCGlueEditBoxWar3@@', 240), ('.?AVCSlashChatBox@@', 240)]
+PASS S3i 6f0b0a70 共享五表@+0x108 | [('.?AVCBattleNetChatEditBox@@', 264), ('.?AVCChatEditBox@@', 264), ('.?AVCEditBox@@', 264), ('.?AVCGlueEditBoxWar3@@', 264), ('.?AVCSlashChatBox@@', 264)]
+PASS S3j 类宿主站 84/直调未定 418/null 22 | 84
+PASS S4a 652c80 帧 SUB ESP,0x10
+PASS S4b 全局单例 [0x6fbe4238]
+PASS S4c vt+0xec
+PASS S4d player=FUN_6f1c3330
+PASS S4e 0x40 跳过型态迁移
+PASS S4f state 0x8→FUN_6f23e630+清0x9
+PASS S4g 清 0xfffffff6
+PASS S4h state 0x10→FUN_6f249350+清0x12
+PASS S4i 清 0xffffffed
+PASS S4j 0x1 型A FUN_6f24d520(旧CUnit,flag&0x20)
+PASS S4k 置 0x9
+PASS S4l 0x2 型B FUN_6f23ddd0
+PASS S4m 置 0x12
+PASS S4n 0x1000 跳过食物记账 JNZ
+PASS S4o 供给格 SUB EDI,-0x80
+PASS S4p FUN_6f039860 读核
+PASS S4q FUN_6f039900 写核
+PASS S4r 峰值 [P+0x248] max 写
+PASS S4s FUN_6f662900 计使用 delta
+PASS S4t FUN_6f662960 计占用 delta
+PASS S4u FUN_6f23dac0 占用格更新
+PASS S4v 尾 state=(state&~clear)|set
+PASS S4w RET 0xc
+PASS S4x 652c80 体界 0x6f652c80..0x6f652e1f
+PASS S4y 653220 门 param_1==in_ECX[0xc] 直退
+PASS S4z SEH 异常保护
+PASS S4A 记录装载体 FUN_6f65aea0
+PASS S4B 旧型 0x10→FUN_6f67ff30(1)
+PASS S4C 旧型 0x40→FUN_6f680380(1)
+PASS S4D 供给调整 FUN_6f652c80(p2,[CUnit+0x30],p1)
+PASS S4E hero 门 high byte −0x41<0x1a
+PASS S4F hero 臂 FUN_6f50b930+FUN_6f26c800
+PASS S4G CUnit+0x248←struct
+PASS S4H CUnit+0x2f8/0x2fc←struct
+PASS S4I targType 条件 setter
+PASS S4J 攻击类型 getter FUN_6f668e40 switch
+PASS S4K case0xb 臂 FUN_6f63e700
+PASS S4L vt+0x84 装载+FUN_6f46dd80
+PASS S4M AUAbilReplaceInfo 释放 tag
+PASS S4N 0x2f8/0x2fc 相等门选 FUN_6f64c6a0
+PASS S4O 不等臂 FUN_6f64c780
+PASS S4P 尾随 FUN_6f677d50
+PASS S4Q 屏计数门 FUN_6f76e3d0>=6000
+PASS S4R 玩家峰值域 [P+0x34]≠0→FUN_6f274330(1)
+PASS S4S FUN_6f66e5f0→FUN_6f67ff30(0)
+PASS S4T 新型 0x40→FUN_6f680380(0)
+PASS S4U FUN_6f652840→FUN_6f4e3a00
+PASS S4V FUN_6f666d50(&local_1c8,1)
+PASS S4W FUN_6f66b7b0+FUN_6f64c1e0(1,0)+FUN_6f67a100(0xffffffff)
+PASS S4X 两大体在库 batch_decompile | 7804/7116
+PASS S4Y 6f624090 FUN_6f46f440 ×8 | 8
+PASS S4Z 6f62e960 FUN_6f46f440 ×6 | 6
+PASS S4a2 6f624090 调 FUN_6f653220(.,0x1022,…) ×1
+PASS S4b2 6f62e960 调 FUN_6f653220(.,0x1022,…) ×1
+PASS S4c2 两体调第三变体 FUN_6f652c40
+PASS S4d2 6f62e960 独有 FUN_6f044150+FUN_6f62cac0+FUN_6f669be0+FUN_6f5de9c0
+PASS S4e2 两体零循环（do/while=0）
+PASS S4f2 共享骨架 FUN_6f61ba80/6f61bd40/6f4b8810/6f4b8c50/6f4b8990/6f4b8cf0/6f4b8910
+PASS S4g2 6f624090 独有 FUN_6f5c5e20/6f4be7e0/6f4b8910+FUN_6f03adf0
+PASS S4h2 6f58a070 代表站 FUN_6f653220(uVar3,0x1040,…) 旗 0x1040
+PASS S5a FUN_6f118e20 414B/14blk
+PASS S5b 6f118e20 伪码在库 | 2344
+PASS S5c 门 [ECX+0x80]&0x200==0 否则返0
+PASS S5d 计数 [ECX+0x38]
+PASS S5e 表基 [ECX+0x28]+0x14 stride 0x2c
+PASS S5f FUN_6f10d790 位矢取
+PASS S5g 分量链 6f0527e0/6f0529d0/6f0528b0
+PASS S5h 0x200000 门 [entry+0xa8]+0x88
+PASS S5i 双最值索引 local_18/0x10 与 local_1c/0xc
+PASS S5j 返偏好事者 uVar6 优先
+PASS S5k FUN_6f117a40 709B/20blk
+PASS S5l 6f117a40 伪码在库 | 3485
+PASS S5m FUN_6f115a50 前置
+PASS S5n [ECX+0x70]^0x80000000
+PASS S5o 逐体分量 afStack_78[2i]/[2i+1]
+PASS S5p FUN_6f11a720(local_ac)
+PASS S5q 逆序遍历
+PASS S5r [entry+0x28]&0x10000 门
+PASS S5s 优先 nibble ([entry+0x14]+0xd8>>0xc)&0xf
+PASS S5t local_ad=0x10 初值
+PASS S5u 0x200000 置位站
+PASS S5v cookie FUN_6f771125 尾
+PASS S6a e0340 增补三⑥ 三轮零线索在档（0xa9/0xaa 维持 UNPROVEN 前提）
+PASS S6b blighted 词表在档（增补三④）
+PASS S6c 增补五 preventPlace/requirePlace 列闭在档
+PASS S6d E-0257 fact E 勘正候选锚（FUN_6f6693e0）在 e0340 增补七中登记
+PASS S6e R261 六增补沿留移交锚在档
+PASS S6f e0250 增补十一 EV14 入库体锚在档

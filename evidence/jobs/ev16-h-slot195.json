@@ -1,0 +1,87 @@
+{
+ "name": "ev16-h-slot195",
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f57dac0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "FUN_6f57dac0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9b5880",
+    "length": 32
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9c77b0",
+    "length": 32
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9ae0b0",
+    "length": 64
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f9c52f8",
+    "length": 48
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "10781e6f",
+    "limit": 1000
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "10e10a6f",
+    "limit": 1000
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "40346c6f",
+    "limit": 1000
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "604d6c6f",
+    "limit": 1000
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "e0020b6f",
+    "limit": 1000
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "3057356f",
+    "limit": 1000
+   }
+  }
+ ]
+}

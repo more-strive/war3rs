@@ -1,0 +1,12 @@
+{
+ "name": "ev16-e-colptr5",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95bcb8",
+    "length": 24
+   }
+  }
+ ]
+}
