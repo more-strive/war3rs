@@ -205,6 +205,60 @@
 //!   FUN_6f6693e0/+0x120=FUN_6f67dc40；首槽 +0x0=FUN_6f0218c0 与
 //!   CDetectedData 本体/BII 共享头同实现＝0x6f02-05 原语带共享族三表复证；
 //!   逐槽业务名批注仍归消费窗按需（resolve 名面已落档）。
+//!
+//! E-0340EV 增补十消费（WSIM-W18/R275，2026-12-12；纯登记面注记零行为改动）：
+//! ⑮ **同区五表本体表槽普查展开**（⑫「同区五表 TD join 面登记不展开＝
+//!   本体表槽普查归消费窗按需」收账＝增补八③「登记不展开」面展开；单源＝
+//!   e0340.md 增补十③；PE 直读＋REA read_bytes 双通道零分歧；raw ev19-c/d
+//!   在库）：IG<SharedVisionData> COL 0x6fac302c（COL 指针站 0x6fa4a968）
+//!   vtable 基 0x6fa4a96c **3 槽** {0x6f663330,0x6f65b770,0x6f656090}；
+//!   CSharedVisionData COL 0x6fac2fd4（pTD 0x6fbadc4c）vtable 基 0x6fa4a97c
+//!   **30 槽 [0x6fa4a97c,0x6fa4a9f4)**＝**CSVD 槽数勘正 41→30**（类名串池
+//!   "CUnit\0CDetectedData\0CSharedVisionData\0" [0x6fa4a9f4,0x6fa4aa20)
+//!   11 dword 误计；REA 124B 读第 31 dword=0x696e5543（'CUni' 串首）双通道
+//!   钉）；IG<CUnitRefList> COL 0x6fac30d4（站 0x6fa4aa20）vtable 基
+//!   0x6fa4aa24 **3 槽** {0x6f664210,0x6f65bdd0,0x6f6564d0}＝其后
+//!   0x6fa4aa30 直接类名串池（"CUnitRefList/ForgeDataTrack/RevealRadius/…"
+//!   ＝增补八④ +0x364 槽负证引用区 join）——**表间边界可为类名串池非
+//!   COL 站**（⑫「IG/T 对邻接布局 COL 指针作头基-4 交替」邻表对内成立、
+//!   跨表串池间隙失效＝extent 机械钉逐 dword 判 text/串读法精化）；
+//!   TSHashTable<UnitDataNode> COL 0x6fac32c4（站 0x6fa4ae20）vtable 基
+//!   0x6fa4ae24 **4 槽** {0x6f66dcc0,0x6f66ddc0,0x6f649a50,0x6f65c230}；
+//!   TAllocatorHashTable<UnitDataNode,256> COL 0x6fac330c（站 0x6fa4ae34）
+//!   vtable 基 0x6fa4ae38 **4 槽** {0x6f66dca0,0x6f66dce0,0x6f649950,
+//!   0x6f65c230}（尾槽与 TSHashTable 共用）＝**45 槽（3+30+3+4+4）全
+//!   text，43 唯一地址 resolve 43/43 零未决零 thunk**；观察＝CSVD 30 槽
+//!   含 BII/CUnit 共享 14 原语槽全族＋0x6f02 带延展六枚 {0x6f021bb0,
+//!   0x6f021790,0x6f021bc0,0x6f021cf0,0x6f021b30,0x6f0219d0}＝共享族三表
+//!   复证扩员；两 IG 三槽 {IG<SVD>,IG<CURL>} 与 EV15 D2 池柄
+//!   create/destroy/prewarm 三槽形同构（0x6f65/0x66 UI 宿主带）；
+//!   TSHT/TALLOCHT 双表 4 槽逐位配对＝哈希表/分配器两模板槽逐位配对
+//!   实现；同区顺带 **IG<CUnit> 3 槽** [0x6fa4a6f4,0x6fa4a700) COL
+//!   0x6fac2e2c＝CUnit 主表前邻 IG 表（增补八④ 邻带 join 扩员）。逐槽
+//!   业务名批注＝沿留维持（resolve 名面在档 ev19-d，消费按需）。
+//! ⑯ **五槽直调 181 宿主续批＝0x6f2c/0x6f2d 两邻带 11 宿主体级**（⑬
+//!   「余 177 宿主沿留按带铺」第二铺；单源＝e0340.md 增补十④）：域面
+//!   精化＝0x6f2c/0x6f2d 带＝**BNET/NETERROR 帐户错误键 UI＋BNET_STD
+//!   文案键域**（串锚坐实：0x6f980cd0 "NETERROR_NEWPASSWORDMISM…"/
+//!   0x6f980cf0 "NETERROR_NEWUSERNAMEPASS…"/0x6f980d10
+//!   "NETERROR_NEWPASSWORDTOOS…" 三键＋0x6f981cc4
+//!   "BNET_STD_UPDATEFAILED"/0x6f981cfc "BNET_STD_MAP_LIST_DESC_VETO"/
+//!   0x6f981d18 "…_VETO_ONE"）＝增补八⑧「能力/世界 UI 26（0x6f2a-2f）」
+//!   归类的 body 级精化。0x6f2c 六宿主＝{FUN_6f2c8810（101B 四串槽清空
+//!   支，空串锚 0x6f950d90×4）/FUN_6f2c8880（566B 帐户错误键选择体：
+//!   串比较族两步+strlen<3 门三分支键+空门缺省臂 0x6f980bc4）/
+//!   FUN_6f2c8e90（463B 状态文案分派表体：[this+0x2a0]==3 门+byte 索引
+//!   跳转表 27 案）/FUN_6f2c9100（95B 主/代串落位体）/FUN_6f2ca410
+//!   （190B 双列清支）/FUN_6f2cf640（383B 十一对槽→FUN_6f09cca0 刷新
+//!   通知分派，未命中落尾返 1）}；0x6f2d 五宿主＝{FUN_6f2dc8f0（155B
+//!   网格域刷新链→尾调 6f2de020）/FUN_6f2dd750（147B 计数到期支：
+//!   DEC==0→6f2de5f0，未到期 BNET_STD_UPDATEFAILED 文案链）/FUN_6f2de020
+//!   （512B 选择索引换挡体：VETO 文案支+宽串转换 0x6f1205d4）/
+//!   FUN_6f2de550（152B 枚举回灌循环体）/FUN_6f2de5f0（347B 串→byte 域
+//!   批量装载体→尾调 6f2dc8f0）}＝带内尾调链 {6f2dc8f0→6f2de020／
+//!   6f2dd750→6f2de5f0→6f2dc8f0}＋0x6f2c07c0/[+0x3c8] 网格域对象五体
+//!   共指＝0x6f2c/0x6f2d 带内聚形态（增补八⑧「内聚宿主」body 级复证）。
+//!   余量 166 宿主按带铺继续。
 
 use std::collections::BTreeMap;
 
@@ -483,8 +537,23 @@ pub mod morph_chain_va {
     /// 实参全零）→`TEST EAX/EAX; JZ→POP/RET`（空门）→`PUSH ESI;
     /// MOV ECX,EAX; CALL FUN_6f355060`（施加刷新，this 作栈参）→
     /// `POP ESI; RET`；callers 恰一站 0x6f512c00（真身直调面）vs thunk 70
-    /// 站＝直调站与 thunk 站两通道分立；FUN_6f34f3a0（取目标）/
-    /// FUN_6f355060（施加体）体级未开＝沿留按需（增补九① 单源）。
+    /// 站＝直调站与 thunk 站两通道分立。
+    /// E-0340EV 增补十① 收账（增补九①「FUN_6f34f3a0（取目标）/
+    /// FUN_6f355060（施加体）体级未开＝沿留按需」闭合；raw ev19-a/b
+    /// 在库）＝**刷新臂链全链体级闭** {thunk 6f676600→真身 6f359920→
+    /// 取目标 6f34f3a0＋施加 6f355060→尾调 6f355050}：FUN_6f34f3a0＝
+    /// **CGameUI 单例访问器**（134B/6 块 SEH；thiscall ECX=构造使能旗/
+    /// EDX=销毁旗；`MOV EAX,[0x6fbe6350]` CGameUI 单例槽＝E-0193 事实③
+    /// 落位钉 join；无实例且 ECX≠0→分配 0x454B（0x6f120628，
+    /// "CGameUI.cpp":0x1aaf PE 钉）→CGameUI ctor 0x6f349fa0 直连＝
+    /// R258 闭账注再坐实；尾段 `TEST ESI,ESI; CMOVNZ`＝EDX≠0→单例清
+    /// 0 销毁支/EDX==0→存当前实例；刷新臂调用形 `XOR EDX,EDX;
+    /// XOR ECX,ECX`＝(0,0) 纯获取支坐实；callers 424 站/27 带＝屏世界
+    /// 帧带（0x6f34-3a）＋脚本配置带（0x6f1c-25）双主消费＝全局访问器
+    /// 形态）；FUN_6f355060＝**施加体**（30B/3 块：`PUSH [EBP+8]`（宿主
+    /// 栈参）→`MOV ESI,ECX`（this=CGameUI）→`CALL 0x6f350c90`→TEST/JZ
+    /// 空门→非零 `CALL 0x6f355050`（施加尾调）→`RET 0x4`；callers 恰
+    /// 1 站＝0x6f359920 刷新臂真身独占＝「施加体」定谳收窄）。
     pub const REFRESH_ARM_BODY_6F359920: u32 = 0x6f35_9920;
 }
 

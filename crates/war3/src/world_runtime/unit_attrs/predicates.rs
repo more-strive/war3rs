@@ -91,6 +91,15 @@ pub const TARGTYPE_LOAD_MASK_0X1E: u32 = 0x1e;
 /// 交集 ≥14 槽）；邻接面 IG 3＋本体 30／IG 3＋本体 32 全槽普查见
 /// [`super`] 增补九消费节⑫。逐槽业务名批注仍归消费窗按需（resolve 名面
 /// 已落档）。详单源＝`docs/evidence/e0340.md` 增补九③⑤。
+///
+/// E-0340EV 增补十消费（WSIM-W18/R275；登记面对齐）：同区五表本体表槽
+/// 普查展开（IG<SharedVisionData> 3＋CSharedVisionData 30〔槽数勘正
+/// 41→30＝类名串池误计双通道钉〕＋IG<CUnitRefList> 3＋
+/// TSHashTable<UnitDataNode> 4＋TAllocatorHashTable<UnitDataNode,256> 4
+/// ＝45 槽全 text/43 唯一 resolve 零未决零 thunk；表间边界可为类名串池
+/// 非 COL 站＝extent 逐 dword 判读精化）见 [`super`] 增补十消费节⑮；
+/// 逐槽业务名批注仍归消费窗按需。详单源＝`docs/evidence/e0340.md`
+/// 增补十③。
 pub const CUNIT_VTABLE_BASE_6FA4A704: u32 = 0x6fa4_a704;
 
 /// 按 `0x6f966448` 与字节门查询 `type_id` 对应的 `[+0x248]` 掩码（非法/越界/11/12/13 返回 `None`）。

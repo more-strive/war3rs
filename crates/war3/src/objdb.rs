@@ -127,6 +127,43 @@
 //!   0x6f17bdf0」机制互证（EDX=名串即缓存键）。本面列寻址仍以 MetaData
 //!   `field` 列名直寻承载，柄缓存域不复制＝消费面。证据＝
 //!   `docs/evidence/e0340.md` 增补九②。
+//!
+//! E-0340EV 增补十消费（WSIM-W18/R275，2026-12-12；纯登记面注记零行为改动）：
+//! **④ getter 柄链两体收账**（增补九②「FUN_6f17d6b0（柄缓存查）与
+//!   FUN_6f17ab70（柄初始化）体级按需」收账；raw ev19-a/b 在库；上段③
+//!   五步链「查缓存→未命中 intern('HDBFIELD') 初始化→挂接」的查缓存/
+//!   初始化两步体级闭合）：
+//! - **FUN_6f17d6b0 ＝ 柄域哈希桶缓存查体**（139B/11 块
+//!   [0x6f17d6b0,0x6f17d739)，无 SEH；thiscall ECX=柄容器 this，栈参=键名
+//!   串，RET 0x4）：空门 `[this+0x24]==-1→XOR EAX/RET 0x4`（mask=-1＝
+//!   未初始化空标记＝初始化体 arg2=PUSH -1 位级对合）→`PUSH 键串; CALL
+//!   0x6f120694`（串哈希原语，0x6f120 Storm 原语族邻域）→`EBX&[this+0x24]`
+//!   桶选，桶表=[this+0x1c]，**12B 步进条目**链头=[桶表+3*桶*4+0x8]；链
+//!   走查环＝`[node+0x8]==hash` ∧（`[node+0x1c]==键串` ∨ `CALL
+//!   0x6f12070c(节点名,键串,0x7fffffff)==0` 串等 fallback）→返节点；next
+//!   ＝+4 字节尺度；链尽返 0。callers 恰 9 站 {0x6f17bd00,0x6f17bd90,
+//!   0x6f17bdf0,0x6f17be80,0x6f17c400,0x6f17c420,0x6f17d140,0x6f17d250,
+//!   0x6f17d740}＝全 0x6f17 构造族内聚（零外族消费）。桶链缓存三段形
+//!   （空门/哈希桶选/双键比对）与列缓存层 FUN_6f6de850（上段增补七①）
+//!   同族互证；节点布局分立（列缓存 {+0 hash,+5 名} vs 柄域 {+8 hash,
+//!   +0x1c 名}）＝两域对象分立不合并不复制。
+//! - **FUN_6f17ab70 ＝ HDATABASE 域节点初始化体**（142B/1 块
+//!   [0x6f17ab70,0x6f17abfc)，SEH handler 0x6f8baf93＋cookie 0x6fb6a774；
+//!   thiscall ECX=节点，栈参 (arg1=柄容器,arg2=mask 初值)，RET 0x8）：
+//!   六域清零 {+0x4,+0xc,+0x10,+0x14,+0x18,+0x1c}→`MOV [this],0x6f9644c0`
+//!   （静态描述符行指针；PE 直读钉＝行 0x6f9644c0={0x6f17b6c0,0x6f17cd70,
+//!   0x6f0e1cf0}＋名串 "HDATABASE"@+0xc，邻行 0x6f9644b0 同族四 dword 形）→
+//!   `MOV ECX,arg1; CALL 0x6f04f1c0`（挂接原语，EDX="HDATABASE"）→
+//!   `[this+0x20]=EAX`→`[this+0x24]=arg2`（EV18② 调用形 PUSH -1＝空
+//!   标记）。callers 恰 7 站 {0x6f17bc80,0x6f17bd00,0x6f17bdf0,
+//!   0x6f17d0c0,0x6f17d140,0x6f17d1d0,0x6f17d250}＝同族内聚。
+//! - **域名池三域钉**（PE 直读）：0x6f9644cc "HDATABASE"/0x6f96452c
+//!   "HDBFIELD"（EV18② intern 名 join）/0x6f964538 "HDBENTRY"＝**12B
+//!   间距名池**＝getter 柄族三域名 {HDATABASE,HDBFIELD,HDBENTRY}；
+//!   **初始化体按 HDATABASE 行打描述符、按域名分域挂接两段分立**＝
+//!   EV18② 6f17bdf0「HDBFIELD 域节点构造」机制闭环。本面列寻址仍以
+//!   MetaData `field` 列名直寻承载，柄缓存域不复制＝消费面分界维持。
+//!   证据＝`docs/evidence/e0340.md` 增补十②。
 
 use std::collections::HashMap;
 use std::path::Path;
