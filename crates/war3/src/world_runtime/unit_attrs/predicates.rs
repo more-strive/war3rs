@@ -52,6 +52,24 @@ pub const CLASS_WORD_BIT_TABLE_6FB69E98: [(&str, u32); 12] = [
 /// 实例面未承载＝登记不取证（W1'：记录五 token 槽不并入 CUnit 建模）。
 pub const TARGTYPE_LOAD_MASK_0X1E: u32 = 0x1e;
 
+/// E-0340EV 增补七消费（WSIM-W15/R269；登记面对齐）：**CUnit 主表 0x6fa4a704
+/// 新钉**＝+0x114=FUN_6f6693e0（E-0257 fact E「CUnit vt+0x114 读 [+0x24c]」
+/// 维持＋表基坐实）/+0x120=FUN_6f67dc40 新钉。五槽 502 站 vtable 进入层全批
+/// （增补三②选批收账）＝221 宿主 xrefs 分型 {纯 vtable 进入 34／纯直调 181／
+/// 空引用 6}；28 基 COL/TD 全链（基−4→COL 指针→COL 体 sig0→TD+8 名；27 主表
+/// offset=0＋CPeonBar 0x6f992cd4 次表 offset=0x124）。宿主批注要点：五输入框
+/// 类共享族（CEditBox/CGlueEditBoxWar3/CSlashChatBox/CBattleNetChatEditBox/
+/// CChatEditBox 五表同宿主同槽）＝+0x248..258 读属输入框族对象域；
+/// CBuffItemIllusion 0x6fa44004 +0x364=FUN_6f61fbe0；CAbilityNightElfBuild
+/// +0x340/0x348=FUN_6f526a70/6f526530（增补六③ morph 复位臂对类承载收窄）；
+/// CAbilityAttack +0x38/0x3c/0x300=FUN_6f47e630/6f47c130/6f478ce0；
+/// CAbilityBunker+CEffectRainOfFire 共享 +0x38=FUN_6f4cd3a0；CCompAI +0x60=
+/// FUN_6f6bd110；CCameraWar3/CGameUI/CWorldFrameWar3/CChatEditBox/CPeonBar/
+/// CMainMenu 等 UI/屏类各槽在档；6 空引用死码候选 {0x6f1e7810,0x6f0ae110,
+/// 0x6f6c3440,0x6f6c4d60,0x6f0b02e0,0x6f355730}＝xrefs+imm32 双扫全零。
+/// 181 直调宿主类/域注记＝沿留。详单源＝`docs/evidence/e0340.md` 增补七②。
+pub const CUNIT_VTABLE_BASE_6FA4A704: u32 = 0x6fa4_a704;
+
 /// 按 `0x6f966448` 与字节门查询 `type_id` 对应的 `[+0x248]` 掩码（非法/越界/11/12/13 返回 `None`）。
 pub fn resolve_mutable_unit_type_mask(type_id: i32) -> Option<u32> {
     if !(9..=20).contains(&type_id) {

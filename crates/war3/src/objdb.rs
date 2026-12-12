@@ -30,6 +30,48 @@
 //!   TRIGSTR→wts 串表施加（工厂尾 FUN_6f6d7e70→FUN_6f6c94b0/FUN_6c31f0）
 //!   沿留——串值查询透出原始值。
 //! - 条目 type 2 读体未开（e0229 增补五沿留）：[`QueryError::Code2Value`]。
+//!
+//! E-0340EV 增补七消费（WSIM-W15/R269，2026-12-12；纯登记面注记零行为改动）：
+//! **① FUN_6f6cbb20 ＝ Storm 列名→列描述符查找原语全形**（1121B/51 块，asm
+//!   逐句；raw ev16-a 在库）——引擎按**显示名/canonical 名**找列（本面以
+//!   MetaData `field` 列名直寻承载，显示名折算层不复制＝消费面）：
+//! - **帧与签名**：`FUN_6f6cbb20(this=ctx, param_1=列名, param_2=组提示,
+//!   param_3=子表id, param_4=out5, param_5=序号上限)` RET 0x14（5 栈参）；
+//!   帧 0x1040（4×1024B 局部缓冲）；cookie 对 0x6fb6a774/FUN_6f771125。
+//! - **键构造**：FUN_6f6e8110（49B）＝`sprintf(buf,0x400,"%c_%s_%d_%d",
+//!   ctx!=0?'P'(0x50):'D'(0x44), param_2, param_3, …)`＝缓存键串形（%c=P/D
+//!   门 this 非零）。
+//! - **缓存层**：FUN_6f6de850（114B）＝`if([ctx+0x24]==-1)return 0`→
+//!   `Ordinal_590(键)`哈希→`[ctx+0x1c]+8+(hash&[ctx+0x24])*0xc` 桶链走查→
+//!   `node[0]==hash ∧ Ordinal_509(node[5],键,0x7fffffff)==0` 双键→返 node；
+//!   命中写 out5 {+4←node+0x18 表柄, +8←node+0x20 计数, +0xc←node+0x1c 序号}。
+//! - **miss 路（param_2==0 门）**：`"name"` 特判 0x6f98acf8（Ordinal_509
+//!   全等）→ctx vt+0x30()；否则前缀表环 `0x6fa50e18..0x6fa50e48` 12 项 ID 类
+//!   列名族 {NULL, unitID@0x6fa4df74, unitUIID@0x6fa4e214, unitBalanceID@
+//!   0x6fa4e068, unitAbilID@0x6fa4e49c, unitWeapID@0x6fa4e34c, itemID@
+//!   0x6fa4d56c, alias@0x6fa4daf8, alias(重复), DestructableID@0x6fa4dbe0,
+//!   DoodID@0x6fa51850, upgradeid@0x6fa4da6c} 命中→ctx vt+0x2c()。
+//! - **全表扫描路三体**：FUN_6f6dd650()（10B 表数）×FUN_6f6cabe0(i)（77B
+//!   表柄）×FUN_6f6cb3b0(柄)（120B 表型 id）→**跳表 0x6f6cbf84[型−1] 组映射
+//!   {1..5→0, 6→1, 7→4, 8→5, 9→2, 10→3, 11→6, 其余→−1}**（jt 字节钉）→
+//!   组==param_2 才入列；`param_3!=0` 门 ctx vt+0x44(柄,param_2,param_3)
+//!   子表过滤。
+//! - **列降序环**：上限 `EDX=max(param_5, ctx vt+0x38(柄))`；逐列
+//!   FUN_6f6caed0（141B）＝显示名 getter（特判 `state+4==0x6d61786c`('lxam')
+//!   →Ordinal_501(buf,"Requirescount")；否则 ctx vt+0x14(列柄,0,buf,0x400)＋
+//!   `state+8` 数组下标后缀 Ordinal_578/503）；显示名==param_1 才建缓存节点；
+//!   FUN_6f6cae10（183B）＝canonical 名＝显示名＋维数后缀（`state+0xc` 维数、
+//!   >4 钳 4、fmt 0x6f952fb0/0x6f986298）；**canonical==param_1 才出环带结果**
+//!   {out+4=表柄, out+8=vt+0x34 计数, out+0xc=序号}；显示名失配即断环。
+//! - **缓存节点布局**＝FUN_6f6d4d20(hash,0,0) 桶节点 {+0:hash, +0x14:
+//!   Ordinal_507 键串（Storm stpl.h 0xad7/0xad8 调试串）, +0x18:表柄,
+//!   +0x1c:序号, +0x20:计数}；尾建原键节点同五字段并写 out5。
+//! - **callers 全表（增补六①「绑定表（仅 FUN_6f68ca80 一 caller）」记法勘正
+//!   落注）＝xrefs 61 站归 7 宿主**：FUN_6f68c9f0（57B `[ctx+8]` 门）／
+//!   FUN_6f68ca30（69B 动态提示孪生壳）／FUN_6f68ca80（72B 在档壳）／
+//!   **FUN_6f691d60（4354B/31 块；37 站＝第二大绑定表建造体）**／
+//!   **FUN_6f6944f0（2234B/9 块；19 站＝绑定总表 FUN_6f693130 毗邻后续建造
+//!   体）**／FUN_6f6c4ea0（402B 组 4 升级域查名）／FUN_6f6cb680（255B）。
 
 use std::collections::HashMap;
 use std::path::Path;

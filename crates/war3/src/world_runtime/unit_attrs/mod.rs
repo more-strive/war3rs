@@ -73,6 +73,45 @@
 //!   沿留 R257。沿留⑤ FUN_6f667900 结构闭＝`[+0x254]&[+0x250]==0xffffffff→0`
 //!   else 尾调 FUN_6f044150（业务名维持未证）。证据＝`docs/evidence/e0340.md`
 //!   增补四＋`evidence/summaries/bsev13-20261212.txt`（sha256 ff24f7b4…614ed）。
+//!
+//! E-0340EV 增补七消费（WSIM-W15/R269，2026-12-12；纯登记面注记零行为改动）：
+//! ⑥ **五槽 502 站 vtable 进入层全批**（增补三②「221 宿主不直当五槽消费者」
+//!   契约面的类承载层收账；详单源＝e0340.md 增补七②＋[`predicates::
+//!   CUNIT_VTABLE_BASE_6FA4A704`] 注）：221 宿主 xrefs 分型 {纯 vtable 进入
+//!   34／纯直调 181／空引用 6}；64 槽址窗回走＝59 窗内归基＋5 槽（0x6f95bc??
+//!   带）兄弟表槽偏移一致反推基 0x6f95bcbc；28 基 COL/TD 全链（基−4→COL 指针
+//!   →COL 体 {sig=0,offset,cdOffset,pTD,pCHD}→TD+8 名；27 主表 offset=0＋
+//!   CPeonBar 0x6f992cd4 次表 offset=0x124）。34 宿主/84 站类名全批：五输入框
+//!   类共享虚方法族（CEditBox/CGlueEditBoxWar3/CSlashChatBox/
+//!   CBattleNetChatEditBox/CChatEditBox 五表同宿主同槽 {0x6f0afbe0@+0x2c/
+//!   0x6f0afac0@+0x3c/0x6f0af490@+0x60/0x6f0afc90@+0xf0/0x6f0b0a70@+0x108}）
+//!   ＝+0x248..258 读属输入框族对象域；CUnit 主表 0x6fa4a704 新钉（+0x114=
+//!   FUN_6f6693e0＝E-0257 fact E 维持+表基坐实/+0x120=FUN_6f67dc40 新钉）；
+//!   CBuffItemIllusion +0x364=FUN_6f61fbe0；CAbilityNightElfBuild +0x340/0x348
+//!   =FUN_6f526a70/6f526530（增补六③ morph 复位臂对的类承载面收窄＝
+//!   NightElfBuild 表）；CAbilityAttack +0x38/0x3c/0x300=FUN_6f47e630/
+//!   6f47c130/6f478ce0；CAbilityBunker+CEffectRainOfFire 共享 +0x38=
+//!   FUN_6f4cd3a0；CCompAI +0x60=FUN_6f6bd110（E-0257 增补七发射编排虚槽承载
+//!   面＝AI 侧可经 CCompAI vt+0x60 进入）；CCameraWar3/CGameUI/CWorldFrameWar3/
+//!   CChatEditBox/CPeonBar/CMainMenu 等 UI/屏类各槽在档（增补七② 28 类名表）。
+//!   6 空引用死码候选 {0x6f1e7810,0x6f0ae110,0x6f6c3440,0x6f6c4d60,0x6f0b02e0,
+//!   0x6f355730}＝xrefs+imm32 双扫全零（e0340 孤儿判读同形）。181 直调宿主
+//!   类/域注记＝沿留（band+callers 层逐宿主）。
+//! ⑦ **FUN_6f57dac0 slot195 五 cargo 族定谳**（增补六②余量收账）：xrefs 恰
+//!   5 槽 {0x6f9b588c,0x6f9c77b8,0x6f9f81ac,0x6fa1bdd0,0x6fa4117c}＝
+//!   CAbilityCargoHold(0x6f9b5580)/CAbilityBunker(0x6f9c74ac)/
+//!   CAbilityEntangleCargo(0x6f9f7ea0)/CAbilityDevourCargo(0x6fa1bac4)/
+//!   CAbilityMeatCargo(0x6fa40e70) 五主表各 +0x30C(slot195)＝**cargo 系能力
+//!   共享虚槽**（R261② 两已知类名维持＋三新类补全）；Entangle 表尾邻接名串块
+//!   （0x6f9f81dc）三通道互证 {CAbilityEntangle, CAbilityEntangledGoldMine,
+//!   CAbilityEntangleCargo, CAbilityEntangle::RegisterButtons,
+//!   CAbilityEntangle::SetTooltip}＋邻接模板机制表 InstanceGenerator<CBuffHeal>/
+//!   InstanceGenerator<CAbilityMeatDrop>/TInstanceAllocator<CAbilityFireBolt>；
+//!   CAbilityAttack 表 +0x30C=FUN_6f478ce0（非 FUN_6f57dac0＝负对照）。五槽
+//!   getter 消费域闭＝7 宿主全具名（增补三③五体＋R261②④＋本窗③ cargo 族）
+//!   ＝{CInfoPanelUnitDetail/CInfoPanelIconArmor/CInfoPanelIconDamage（vt
+//!   slot27 HUD 面板）+CBuffAura 系三族+CAbility 系 morph 复位臂+五 cargo 族
+//!   slot195}。
 
 use std::collections::BTreeMap;
 
@@ -233,9 +272,71 @@ pub mod morph_chain_va {
     /// 0x1a 窗；hero 臂 FUN_6f50b930/FUN_6f26c800）→⑦选择/声音/HUD 刷新→
     /// ⑧FUN_6f1c3330([单例+0x28])→[P+0x34]≠0→FUN_6f274330(1)→⑨新
     /// byte[+0x248]&0x40→FUN_6f680380(0)。
+    /// E-0340EV 增补七 ④ 全形精化（伪码 763 行在库 e0340g＋asm 在库 e0340x；
+    /// 增补二②九步序→全形）：SEH 保护体（ExceptionList/handler 0x6f927c37/
+    /// FUN_6f050a40 尾）；门 `param_1==in_ECX[0xc]`（CUnit+0x30 类型 fourCC）
+    /// 直退；`DAT_6fbe4238` 单例；FUN_6f65aea0(local_1b4) 记录装载失败即退；
+    /// 现行玩家名门（FUN_6f3247b0/thunk_FUN_6f0516f0/Ordinal_509）→
+    /// FUN_6f051310(0) 释放臂；vt+0x98()+FUN_6f64c1e0(0,0)+FUN_6f677000([CUnit
+    /// +0x30])+FUN_6f6ad4e0 预刷新；[0x81..0x84] 模型/缩放槽三虚调用换装+
+    /// in_ECX[0x7f]←local_148；hero 门 `([CUnit+0x30]>>0x18)−0x41<0x1a`∧
+    /// param_4→FUN_6f03b030(&DAT_6fbb81d4)/FUN_6f03ae60+FUN_6f652fa0 臂；
+    /// struct→CUnit 拷贝带 {+0x8a←local_12c, FUN_6f667780→+0x8b, +0x8c..0x8e,
+    /// FUN_6f6679b0→+0x8f, FUN_6f64d430, +0x37 vt 调, +0x39, **+0x92←
+    /// 分类位和（CUnit+0x248）, +0xbe/+0xbf←两 float（CUnit+0x2f8/0x2fc）**}；
+    /// FUN_6f6714d0→vt[0x34]+FUN_6f66eec0→vt[0x2b]+FUN_6f67c110（targType
+    /// 条件 setter＝+0x24c）；[CUnit+0x5c] 旗字位操作 {0x1000/0x200/
+    /// 0x20000000/0x10000/0x80000/0x100 按局部旗}+FUN_6f186f80(hero?)；
+    /// vt+0x164/0x160/0x15c 链；FUN_6f32df80 选区门→+0x17&=~0x10000+
+    /// vt+0x14c(0,1)+vt+0x148(1,1,1)；**AUAbilReplaceInfo 块**＝'AInv' 快表
+    /// 重查（FUN_6f53b560/FUN_6f46f440）空则 attack-type getter FUN_6f668e40
+    /// switch 六臂 {1→FUN_6f63e490, 2→FUN_6f63ea40, 3→FUN_6f63ed80,
+    /// 4→FUN_6f63e8a0, 0xb→FUN_6f63e700, 默认→FUN_6f63e7d0}→vt+0x84+
+    /// FUN_6f46dd80；选区两轮（FUN_6f326790/6f325f80/6f3267d0/6f325fc0＋
+    /// FUN_6f6ace60 门）→FUN_6f63eb10/6f63ee50 vt+0x84 或 FUN_6f471160；
+    /// FUN_6f57b700/FUN_6f46f440；FUN_6f63e630 vt+0x308/FUN_6f5e1740(float 门)/
+    /// FUN_6f47f380 安装或 FUN_6f471160；两行 0x2c 步长栈表转装（aiStack_11c→
+    /// local_2c4 2×0x68）→FUN_6f63e2f0 vt+0x308 或 FUN_6f47f380；
+    /// FUN_6f50b1d0/FUN_6f46f440+vt+0x1c+FUN_6f02fbf0 引用计数臂；hero 臂
+    /// FUN_6f50b930(in_ECX,&local_214)+FUN_6f26c800+FUN_6f50e1f0；**屏计数门
+    /// FUN_6f76e3d0()≥6000 跳 hero 视觉**；param_8==0 臂＝快表安装
+    /// （FUN_6f53b6f0/FUN_6f46f440→FUN_6f696330→FUN_6f4280e0 vt+0x80(&local_1cc)
+    /// +FUN_6f685f70）/else 臂＝AUAbilReplaceInfo 数组构建 {local_1e0[0xd] 项+
+    /// FUN_6f53b6f0 项+FUN_6f3f8250 项→FUN_6f50c690 扩容→FUN_6f509e60(
+    /// &local_1cc)+FUN_6f6777d0(&local_1cc,local_3c)+Ordinal_403(free, tag
+    /// `s___AUAbilReplaceInfo___6fb9b81c`)}；FUN_6f3d9270；FUN_6f4f7900/
+    /// FUN_6f46f440→FUN_6f652840 门→FUN_6f4e3a00；FUN_6f6aa8e0；
+    /// `FUN_6f668e40()==10 ∧ [CUnit+0x58]==0xf`→+0x17|=0x80000；FUN_6f03eac0
+    /// 门→[CUnit+0x20]|=0x1000；FUN_6f666d50(&local_1c8,1)（R254 布点刷新
+    /// join）；**0x2f8/0x2fc 尾门**＝local_14c==DAT_6fbb81d4→FUN_6f669ca0+
+    /// FUN_6f18ec20+vt+0x1b8+FUN_6f18eb60／else FUN_6f18ecb0(FUN_6f67f540)+
+    /// FUN_6f18eb80(LAB_6f67f510)＋**UCOMISS 相等臂 FUN_6f18edb0(FUN_6f64c6a0)/
+    /// 不等臂 FUN_6f18edb0(FUN_6f64c780)+FUN_6f677d50**（增补三⑤ asm 锚复核）；
+    /// [CUnit+0x5c]&0x100==0→FUN_6f66b7b0+FUN_6f64c1e0(1,0)+FUN_6f67a100(
+    /// 0xffffffff)+FUN_6f378570+`FUN_6f1c3330(*(u16*)(DAT_6fbe4238+0x28))`→
+    /// [P+0x34]≠0→FUN_6f274330(1)（步⑧ 复核）；FUN_6f66e5f0≠0→FUN_6f67ff30(0)；
+    /// 新型 [CUnit+0x248]&0x40→FUN_6f680380(0)（步⑨ 复核）。
     pub const MORPH_TYPE_REPLACE_CORE: u32 = 0x6f65_3220;
-    /// `FUN_6f652c80(param_2, [CUnit+0x30], param_1)` ＝ 旧类型 supply 调整
-    /// （D1p 减臂——峰值链 join 见 `crate::world_runtime::economy` 档头）。
+    /// `FUN_6f652c80(flag, 新类型id, 旧CUnit)` ＝ 旧类型 supply 调整（D1p）——
+    /// 峰值链 join 见 `crate::world_runtime::economy` 档头。
+    /// E-0340EV 增补七 ④ 全形精化（asm 在库 e0340t 逐句；增补四位表字节级复核
+    /// 全成立）：`ESI=[0x6fbe4238]` 全局单例→`this->vt+0xec()`→**`FUN_6f1c3330(
+    /// ECX=单例, 栈=EAX)` 两参形**（增补四「FUN_6f1c3330(this->vt[0xec]())」
+    /// 单参记法精化＝单例上下文在 ECX）→EDI=player。参形＝(flag=[EBP+8],
+    /// 新类型id=[EBP+0xc]＝653220 之 [CUnit+0x30], 旧 CUnit=[EBP+0x10])；RET 0xc。
+    /// 八臂位序（asm 钉）：0x40 跳过型态迁移（JNZ 越过①–④）；①state&0x8→
+    /// FUN_6f23e630(player,新id,0)+state&=~0x9；②state&0x10→FUN_6f249350(新id)
+    /// +&=~0x12；③flag&0x1→FUN_6f24d520(旧CUnit,flag&0x20)+|=0x9；④flag&0x2→
+    /// FUN_6f23ddd0(旧CUnit,flag&0x20)+|=0x12；flag&0x1000→整段食物记账跳过；
+    /// ⑤state&0x800（撤销计使用）→`FUN_6f662900(`**新类型id**`)` NEG→P+0x80
+    /// 格 stat−→FUN_6f039900→**[P+0x248] 峰值 max 复核**＋pend|=0xc00；
+    /// ⑥flag&0x100（计占用）→`FUN_6f662960(`**旧CUnit**`)`→FUN_6f23dac0(
+    /// player,+)＋pend|=0x300；⑦state&0x200（撤销计占用）→FUN_6f662960(新id)
+    /// NEG→FUN_6f23dac0(player,−)；⑧flag&0x400（计使用）→`FUN_6f662900(
+    /// `**旧CUnit**`)`→P+0x80 格 stat+→FUN_6f039900→[P+0x248] max＋pend|=0xc00；
+    /// 尾 `state=(state&~清)|置`。**四食物支源分立＝撤销臂取新类型 id、计账臂
+    /// 取旧 CUnit（对称记账）**；减/增两臂均带 [P+0x248] 峰值 max 复核（economy
+    /// 档头「减臂同形」字节级复核成立）。
     pub const MORPH_OLD_TYPE_SUPPLY_ADJUST: u32 = 0x6f65_2c80;
     /// `FUN_6f65aea0` ＝ 记录 getter 族装载体（in_EDX=slot→FUN_6f1c3330；
     /// →栈结构；struct+0x5c＝分类位和源／struct+0x78＝targType&0x1e 源）。
@@ -248,6 +349,26 @@ pub mod morph_chain_va {
     /// `FUN_6f4e2c00` ＝ callers 12 站代表站（订单体；`[this+0xdc]&[+0xd8]` 门
     /// ∧`[unit+0x5c]&0x100==0`→`FUN_6f653220([this+0xe4],0,1,1,1,1,1,0,0,0)`）。
     pub const MORPH_CALLER_REPRESENTATIVE: u32 = 0x6f4e_2c00;
+    /// E-0340EV 增补七 ⑤ 两大体结构面（morph 大体＝ability/order 域 0x6f60/
+    /// 0x62 宿主直线展开体；单源＝e0340.md 增补七④；asm 逐句＝沿留移交）：
+    /// `FUN_6f624090`（7804B 伪码）＝FUN_6f46f440（'AInv' 快查）**×8 直线展开
+    /// 零循环**＋`FUN_6f653220(0x1022,…)` ×1＋FUN_6f652c40（第三供给变体）×1
+    /// ＋FUN_6f0434f0（取消旗写方）join；`FUN_6f62e960`（7116B 伪码）＝×6＋
+    /// `FUN_6f653220(0x1022,…)` ×1＋FUN_6f652c40 ×1＋**FUN_6f044150（五槽缺省
+    /// 复合门尾调体）** join＋独有 {FUN_6f62cac0, FUN_6f669be0, FUN_6f5de9c0}；
+    /// 两体共享骨架七体 {FUN_6f61ba80, FUN_6f61bd40, FUN_6f4b8810,
+    /// FUN_6f4b8c50, FUN_6f4b8990, FUN_6f4b8cf0}＋FUN_6f6a1200/6f6a0ad0+
+    /// FUN_6f186f20/186d00/186fc0＋记录 getter 族 {FUN_6f67cf50,674370,673490,
+    /// 662d00}+FUN_6f64c1e0/67a100；FUN_6f58a070 代表站旗 0x1040 形＝
+    /// `[ability+0x20]|=0x200→[unit+0x5c]&=0xfbffffff→[ability+0x20]&0x100 门→
+    /// FUN_6f653220([unit+0xa8],0x1040,1,1,1,1,1,1,this,1)`。
+    pub const MORPH_LARGE_BODY_6F624090: u32 = 0x6f62_4090;
+    /// `FUN_6f62e960` ＝ morph 大体第二宿主（结构面见
+    /// [`MORPH_LARGE_BODY_6F624090`] 档注；FUN_6f044150 尾调的 6f62e960 语境
+    /// 精名＝沿留移交）。
+    pub const MORPH_LARGE_BODY_6F62E960: u32 = 0x6f62_e960;
+    /// `FUN_6f652c40` ＝ 第三供给变体（两大体各 ×1 join；体级逐句＝沿留移交）。
+    pub const MORPH_THIRD_SUPPLY_VARIANT: u32 = 0x6f65_2c40;
 }
 
 /// E-0318 Q2..Q6 五大显式分桶（21 + 14 + 36 + 41 + 28 = 140）。
