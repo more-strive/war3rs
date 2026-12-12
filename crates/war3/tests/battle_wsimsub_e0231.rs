@@ -5204,9 +5204,12 @@ fn m2_float_setter_quantizer_and_live_commit() {
     assert_eq!(amap["0x6f10ea54"], "PUSH EAX", "双栈推 &[EBP+0xc]");
     assert_eq!(
         amap["0x6f10ea55"], "CALL 0x6f0528b0",
-        "软减（操作数序候选）"
+        "软减（栈参链接形 R244 emu 定谳）"
     );
-    assert_eq!(amap["0x6f10ea5f"], "CALL 0x6f052af0", "尾规格化");
+    assert_eq!(
+        amap["0x6f10ea5f"], "CALL 0x6f052af0",
+        "尾除法原语（WS30 ⑧ 勘正）"
+    );
     assert_eq!(amap["0x6f10ea6c"], "MOV dword ptr [EAX], ECX", "出参");
     assert_eq!(amap["0x6f10ea71"], "RET 0x8");
     assert_eq!(FN_PROV_QUANTIZER, 0x6f10_e9e0);
@@ -5562,7 +5565,7 @@ fn m6_module_doc_redlines_and_errata() {
         "WS29 ⑧ 孤儿关系定谳",
         "WS29 ⑨ 交叉站定谳",
         "同族第三实例",
-        "操作数序候选登记，机械对拍前不定谳",
+        "量化体语义定谳（WS30 ⑧",
     ] {
         assert!(rq.contains(tok), "request_queue WS29 红线缺 token：{tok}");
     }
@@ -5627,4 +5630,930 @@ fn m6_module_doc_redlines_and_errata() {
             .any(|l| !(l.contains("记法勘正") || l.contains("LE 值序读法")));
         assert!(!bad, "旧三键记法作主读法残留：{old}");
     }
+}
+
+// ── N 节：WSIM-EV10（R244）WS30 增补面消费验收（WSIM-W8 纯消费写码窗 R245，
+//    2026-12-12；权威面=e0231.md 增补 WS30＋消费注记七＋勘误注记二；摘要=
+//    e0231-ev10-static.txt 129/129 双跑同哈希；raw 五件 ws17a–e sha256 钉值
+//    ＋在库 ws16w 复用（e9e0 尾链推序钉值源）＋emu 探针 23/23（C 组掩码 5
+//    向量真字节直跑期望值源，机械解析不经产品代码）；站级 asm 机械解码（双
+//    微体／三臂旁站双体／ThresholdLis 域／尾链推序／表尾站对字节全等／扩容
+//    原语／掩码合成）；列表型 callers/xrefs 全解；勘误注记 token。任务⑤
+//    沿留面（0x6f10e5b0/0x6f10e660/0x6f11f510/0x6f037be0/0x6f043590·
+//    0x6f3c4e30·0x6f4c0c90/6f1a7410·6f1a73f0·6f1a75c0/mgr+0x28 阈值槽语义
+//    名/三选择支业务语义名/6f11eb30 param_1/FUN_6f10d700）＝登记不取证零
+//    落码。零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读） ──
+
+use war3::world_runtime::world_sim_sub::region_pool_inner::{
+    query_interest_mask, FN_STRIDE8_FILL_HANDLE, FN_STRIDE8_FILL_QUERY, QUERY_INTEREST_MASK_SIZE,
+    STRIDE8_FILL_HEX_59, STRIDE8_FILL_SIZE, TABLE_GROW_ALLOC_FN, TABLE_GROW_CALLER_COUNT,
+    TABLE_GROW_CONTAINER_SLOTS, TABLE_GROW_EH_HELPERS, TABLE_GROW_FREE_FN, TABLE_GROW_RESIZE_FN,
+    TABLE_GROW_SIZE, TABLE_GROW_ZERO_FILL_FN,
+};
+use war3::world_runtime::world_sim_sub::request_queue::{
+    CAGENT_TIMER_CLOCK_SEL_SHELL_CALLERS, CAGENT_TIMER_CLOCK_SEL_SHELL_CALLS,
+    CAGENT_TIMER_CLOCK_SLOTS, CAGENT_TIMER_SCHEDULE_SHELL_INSERT,
+    CAGENT_TIMER_SCHEDULE_SHELL_PERIODIC, CAGENT_TIMER_SCHEDULE_SHELL_SIZE,
+    FN_CAGENT_TIMER_CLOCK_SEL_SHELL, FN_CAGENT_TIMER_SCHEDULE_SHELL, FN_CTIMER_WAR3_SCHEDULE_IMPL,
+    FN_FLOAT_LISTENER_ON_CHANGE, FN_PROV_ARMSIDE_DNE_DISPATCH, FN_PROV_ARMSIDE_GIS_DISPATCH,
+    FN_PROV_INT_WRITE_TWIN_DIRECT, FN_PROV_INT_XOR_FLIP, FN_SOFT_DIV, FN_SOFT_SUB,
+    FN_THRESHOLD_LIS_EMITTER, FN_THRESHOLD_LIS_LIVE_COMMIT, FN_THRESHOLD_LIS_PREDICATE,
+    PROV_ARMSIDE_DNE_ARM_CALLS, PROV_ARMSIDE_DNE_ARM_FLAG_BYTES, PROV_ARMSIDE_DNE_BIT_CLEAR,
+    PROV_ARMSIDE_DNE_BIT_SET, PROV_ARMSIDE_DNE_ENTRY_SITES, PROV_ARMSIDE_DNE_SIZE,
+    PROV_ARMSIDE_DNE_TAG, PROV_ARMSIDE_GIS_ARM_CALLS, PROV_ARMSIDE_GIS_ARM_FLAG_GATES,
+    PROV_ARMSIDE_GIS_BIT_CLEAR, PROV_ARMSIDE_GIS_BIT_SET, PROV_ARMSIDE_GIS_SIZE,
+    PROV_ARMSIDE_GIS_TAG, PROV_INT_WRITE_TWIN_DIRECT_SIZE, PROV_INT_WRITE_TWIN_EMIT,
+    PROV_INT_WRITE_TWIN_OLD_READ, PROV_INT_WRITE_TWIN_WRITE, PROV_INT_XOR_FLIP_EMIT,
+    PROV_INT_XOR_FLIP_SIZE, PROV_INT_XOR_FLIP_XOR, PROV_QUANTIZER_TAIL_CHAIN,
+    SOFT_DIV_EQUAL_FAST_STATION, THRESHOLD_LIS_EMITTER_CALLERS, THRESHOLD_LIS_EMITTER_OOB,
+    THRESHOLD_LIS_EMITTER_PREDICATE_CALL, THRESHOLD_LIS_EMITTER_SIZE,
+    THRESHOLD_LIS_EMITTER_TAG_HEAD, THRESHOLD_LIS_EMITTER_TAG_PAIR, THRESHOLD_LIS_EMITTER_UNDO,
+    THRESHOLD_LIS_LIVE_COMMIT_CALLERS, THRESHOLD_LIS_LIVE_COMMIT_FLAG_GATE,
+    THRESHOLD_LIS_LIVE_COMMIT_GETTER, THRESHOLD_LIS_LIVE_COMMIT_SIZE,
+    THRESHOLD_LIS_LIVE_COMMIT_TAIL, THRESHOLD_LIS_MGR_THRESHOLD_CELL, THRESHOLD_LIS_PREDICATE_SIZE,
+    THRESHOLD_LIS_PRED_ABS, THRESHOLD_LIS_PRED_COMISS, THRESHOLD_LIS_PRED_SOFTSUB,
+};
+
+const SHA_SUMMARY_EV10: &str = "b2bcdaa31add4e3a05c7e99211ffa1efb1dec030f6b452bc9f7310cd581f23a4";
+const SHA_PROBE_EV10: &str = "3fc8df0f90bb666d737932d345447bc15fda47a89085bfa5481e549967b6e511";
+const SHA_PROBE_EMU_EV10: &str = "6d077c09724a461d7de913be397354127d7fe475385a088d6f4c40b3e381ec6d";
+const SUMMARY_PATH_EV10: &str = "evidence/summaries/e0231-ev10-static.txt";
+const RAW_A10: &str = "evidence/raw/out-20261211234644-ws17a-ev10a-stations-sjk0.json";
+const RAW_B10: &str = "evidence/raw/out-20261211234644-ws17b-ev10b-timerface-s0ax.json";
+const RAW_C10: &str = "evidence/raw/out-20261211235612-ws17c-ev10c-xrefs-tails-y3ru.json";
+const RAW_D10: &str = "evidence/raw/out-20261211235725-ws17d-ev10d-tailasm-fctg.json";
+const RAW_E10: &str = "evidence/raw/out-20261212000034-ws17e-ev10e-growasm-c0pn.json";
+/// WSIM-EV10 raw 五件 sha256（摘要 §0 PIN 行对合；ws16w 复用 M 节
+/// [`SHA_RAW_W`]）。
+const SHA_RAW_A10: &str = "1c0ca3ccba2bf3733edd243d380a8f30db51ebca1a41345e447c12f8678a33e1";
+const SHA_RAW_B10: &str = "f971075ec294e4c4f29fb2082150e4e99b9c18e19523aba7f3f8706adeff3a03";
+const SHA_RAW_C10: &str = "67c187736ead718da19299406246bb2b19b7355eef3ec98304bc9f4c8386b048";
+const SHA_RAW_D10: &str = "d186166aa58cc7509df651d749dc28a232d07c9b945f3fefb40bfbd61ff9d0a0";
+const SHA_RAW_E10: &str = "d9ef57552e246732e428daec52f2678e3ff604b179d5362cd39d19b25f757826";
+
+fn ev10_raw(path: &str, sha: &str) -> String {
+    let bytes = read_evidence(path);
+    assert_eq!(sha256_lf_hex(&bytes), sha, "WSIM-EV10 raw 钉值 {path}");
+    String::from_utf8(bytes).unwrap()
+}
+
+fn summary_ev10_text() -> String {
+    String::from_utf8(read_evidence(SUMMARY_PATH_EV10)).unwrap()
+}
+
+/// asm 有序表 → 站址查找表。
+fn asm_lookup(asm: Vec<(String, String)>) -> std::collections::HashMap<String, String> {
+    asm.into_iter().collect()
+}
+
+/// N0：EV10 摘要/双探针/raw 五件钉值全链（摘要 129/129；PIN 行对合含在库
+/// ws16w 复用件）。
+#[test]
+fn n0_ev10_summary_probe_raw_pins() {
+    assert_eq!(
+        sha256_lf_hex(&read_evidence(SUMMARY_PATH_EV10)),
+        SHA_SUMMARY_EV10,
+        "EV10 摘要钉值"
+    );
+    assert_eq!(
+        sha256_lf_hex(&read_evidence("evidence/parsers/probe_e0231ev10_static.py")),
+        SHA_PROBE_EV10,
+        "EV10 静态探针钉值"
+    );
+    assert_eq!(
+        sha256_lf_hex(&read_evidence("evidence/parsers/probe_e0231ev10_emu.py")),
+        SHA_PROBE_EMU_EV10,
+        "EV10 emu 探针钉值"
+    );
+    for (path, sha) in [
+        (RAW_A10, SHA_RAW_A10),
+        (RAW_B10, SHA_RAW_B10),
+        (RAW_C10, SHA_RAW_C10),
+        (RAW_D10, SHA_RAW_D10),
+        (RAW_E10, SHA_RAW_E10),
+    ] {
+        let bytes = read_evidence(path);
+        assert_eq!(sha256_lf_hex(&bytes), sha, "EV10 raw 钉值 {path}");
+    }
+    let summary = summary_ev10_text();
+    for (tag, sha) in [
+        ("ws17a", SHA_RAW_A10),
+        ("ws17b", SHA_RAW_B10),
+        ("ws17c", SHA_RAW_C10),
+        ("ws17d", SHA_RAW_D10),
+        ("ws17e", SHA_RAW_E10),
+        ("ws16w(in-lib R242)", SHA_RAW_W),
+    ] {
+        let pin = format!("PIN {tag} {sha} ");
+        assert!(summary.contains(&pin), "摘要 PIN 行缺：{tag}");
+    }
+    assert!(summary.contains("PASS=129 FAIL=0"), "摘要总数行");
+}
+
+/// N1：双微体（WS30 ①）——站级 asm 机械解码（直写形/XOR 翻转形）＋零引用
+/// 三验（callers/xrefs/零桥摘要行）＋产品常量 join＋发射体 callers 全表。
+#[test]
+fn n1_int_write_twin_and_xor_flip() {
+    let a = ev10_raw(RAW_A10, SHA_RAW_A10);
+    // 9940 直写形（ws17a asm#0）。
+    let amap = asm_lookup(ev9_asm_map(&a, 0));
+    assert_eq!(
+        amap["0x6f039943"], "MOV EDX, dword ptr [ECX + 0x78]",
+        "旧值读"
+    );
+    assert_eq!(
+        amap["0x6f039946"], "MOV EAX, dword ptr [EBP + 0x8]",
+        "栈参新值"
+    );
+    assert_eq!(
+        amap["0x6f03994c"], "MOV dword ptr [ECX + 0x78], EAX",
+        "直写"
+    );
+    assert_eq!(amap["0x6f03994f"], "CALL 0x6f10d5d0", "整数差报发射体 join");
+    assert_eq!(amap["0x6f039955"], "RET 0x4");
+    // d670 XOR 翻转形（ws17a asm#1）。
+    let amap = asm_lookup(ev9_asm_map(&a, 1));
+    assert_eq!(
+        amap["0x6f10d679"], "XOR dword ptr [ECX + 0x78], EAX",
+        "XOR 翻转站"
+    );
+    assert_eq!(amap["0x6f10d67f"], "CALL 0x6f10d5d0");
+    assert_eq!(amap["0x6f10d685"], "RET 0x4");
+    // callers（ws17a 列表型五件序＝9940/d670/ac50/ae60/dff0）。
+    let lists_a = raw_string_lists(&a);
+    assert_eq!(lists_a.len(), 5, "ws17a 列表型恰五");
+    assert_eq!(lists_a[0], Vec::<String>::new(), "6f039940 callers=[]");
+    assert_eq!(lists_a[1], Vec::<String>::new(), "6f10d670 callers=[]");
+    assert_eq!(lists_a[2], ["0x6f11f510"], "ac50 callers 恰 1（直调宿主）");
+    assert_eq!(
+        lists_a[3],
+        ["0x6f10af80", "0x6f10afe0"],
+        "ae60 callers 恰 e0278 摘链对"
+    );
+    assert_eq!(
+        lists_a[4],
+        ["0x6f10e5b0", "0x6f10e660"],
+        "dff0 callers 恰 2"
+    );
+    // xrefs（ws17c 列表型序＝9940/d670/df50/43530）。
+    let c = ev10_raw(RAW_C10, SHA_RAW_C10);
+    let lists_c = raw_string_lists(&c);
+    assert_eq!(lists_c.len(), 4, "ws17c 列表型恰四");
+    assert_eq!(lists_c[0], Vec::<String>::new(), "9940 REA xrefs=[]");
+    assert_eq!(lists_c[1], Vec::<String>::new(), "d670 REA xrefs=[]");
+    assert_eq!(
+        lists_c[2],
+        ["0x6f10dc00", "0x6f10dff0"],
+        "df50 callers 恰 FloatListener+dff0"
+    );
+    assert_eq!(
+        lists_c[3],
+        ["0x6f043590", "0x6f3c4e30", "0x6f4c0c90"],
+        "43530 callers 恰 3"
+    );
+    // 零引用判读（零桥双扫描＝摘要行）。
+    let s = summary_ev10_text();
+    assert!(s.contains("0x6f039940 callers=[]（零直调）"));
+    assert!(s.contains("0x6f10d670 callers=[]（零直调）"));
+    assert!(s.contains("零桥 E8/E9 站=0"));
+    assert!(s.contains("零桥 dword 指针字=0（非 vtable 槽值）"));
+    // 产品常量 join。
+    assert_eq!(FN_PROV_INT_WRITE_TWIN_DIRECT, 0x6f03_9940);
+    assert_eq!(PROV_INT_WRITE_TWIN_DIRECT_SIZE, 24);
+    assert_eq!(PROV_INT_WRITE_TWIN_OLD_READ, 0x6f03_9943);
+    assert_eq!(PROV_INT_WRITE_TWIN_WRITE, 0x6f03_994c);
+    assert_eq!(PROV_INT_WRITE_TWIN_EMIT, 0x6f03_994f);
+    assert_eq!(FN_PROV_INT_XOR_FLIP, 0x6f10_d670);
+    assert_eq!(PROV_INT_XOR_FLIP_SIZE, 24);
+    assert_eq!(PROV_INT_XOR_FLIP_XOR, 0x6f10_d679);
+    assert_eq!(PROV_INT_XOR_FLIP_EMIT, 0x6f10_d67f);
+    assert_eq!(
+        PROV_INT_EMITTER_CALLERS,
+        [0x6f03_9900, 0x6f03_9940, 0x6f10_d240, 0x6f10_d670],
+        "发射体 callers 全表（两原语在内）"
+    );
+}
+
+/// N2：三臂旁站双体（WS30 ②）——ac50 'gis^'／ae60 'dne^' 站级 asm 机械解码
+/// ＋ws17e xrefs（ac50=22 广泛虚槽／ae60=2 体内站对）＋产品常量 join。
+#[test]
+fn n2_armside_gis_dne_dispatchers() {
+    let a = ev10_raw(RAW_A10, SHA_RAW_A10);
+    // ac50（ws17a asm#2）。
+    let amap = asm_lookup(ev9_asm_map(&a, 2));
+    assert_eq!(
+        amap["0x6f10ac5a"], "CMP EDI, dword ptr [ESI + 0x20]",
+        "当前项门"
+    );
+    assert_eq!(
+        amap["0x6f10ac63"], "CALL dword ptr [EAX + 0x10]",
+        "同项支虚调即返"
+    );
+    assert_eq!(
+        amap["0x6f10ac6c"], "OR dword ptr [ESI + 0x4c], 0x800000",
+        "置 bit23"
+    );
+    assert_eq!(
+        amap["0x6f10ac73"], "TEST dword ptr [ESI + 0x4c], 0x400",
+        "旗门 bit10"
+    );
+    assert_eq!(amap["0x6f10ac81"], "PUSH 0x5e736967", "'gis^' 报头");
+    assert_eq!(amap["0x6f10ac86"], "CALL 0x6f10af00", "自投臂");
+    assert_eq!(
+        amap["0x6f10ac8b"], "TEST dword ptr [ESI + 0x4c], 0x100",
+        "旗门 bit8"
+    );
+    assert_eq!(amap["0x6f10ac9e"], "CALL 0x6f10ace0", "臂2");
+    assert_eq!(
+        amap["0x6f10aca3"], "TEST dword ptr [ESI + 0x4c], 0x200",
+        "旗门 bit9"
+    );
+    assert_eq!(amap["0x6f10acb6"], "CALL 0x6f10ade0", "臂1");
+    assert_eq!(
+        amap["0x6f10acc3"], "TEST byte ptr [EAX + 0x10], 0x1",
+        "撤销门 entry bit0"
+    );
+    assert_eq!(amap["0x6f10accb"], "CALL 0x6f109ef0", "撤销");
+    assert_eq!(
+        amap["0x6f10acd0"], "AND dword ptr [ESI + 0x4c], 0xff7fffff",
+        "清 bit23"
+    );
+    assert_eq!(amap["0x6f10acda"], "RET 0x4");
+    // ae60（ws17a asm#3）。
+    let amap = asm_lookup(ev9_asm_map(&a, 3));
+    assert_eq!(
+        amap["0x6f10ae63"], "CMP dword ptr [ESI + 0x30], 0x0",
+        "双目标空门 1"
+    );
+    assert_eq!(
+        amap["0x6f10ae69"], "CMP dword ptr [ESI + 0x40], 0x0",
+        "双目标空门 2"
+    );
+    assert_eq!(
+        amap["0x6f10ae6f"], "MOV EAX, dword ptr [ESI + 0x4c]",
+        "旗 dword 装载"
+    );
+    assert_eq!(amap["0x6f10ae72"], "SHR EAX, 0x16", "bit22 移位");
+    assert_eq!(amap["0x6f10ae75"], "NOT EAX", "反相门");
+    assert_eq!(
+        amap["0x6f10ae7b"], "OR dword ptr [ESI + 0x4c], 0x400000",
+        "置 bit22"
+    );
+    assert_eq!(
+        amap["0x6f10ae82"], "TEST byte ptr [ESI + 0x4c], 0x20",
+        "旗门 bit5"
+    );
+    assert_eq!(amap["0x6f10ae8c"], "PUSH 0x5e656e64", "'dne^' 报头");
+    assert_eq!(amap["0x6f10ae91"], "CALL 0x6f10ade0", "臂1");
+    assert_eq!(
+        amap["0x6f10ae96"], "TEST byte ptr [ESI + 0x4c], 0x10",
+        "旗门 bit4"
+    );
+    assert_eq!(amap["0x6f10aea7"], "CALL 0x6f10ace0", "臂2");
+    assert_eq!(
+        amap["0x6f10aeac"], "TEST byte ptr [ESI + 0x4c], 0x40",
+        "旗门 bit6"
+    );
+    assert_eq!(amap["0x6f10aebb"], "CALL 0x6f10af00", "自投");
+    assert_eq!(
+        amap["0x6f10aec0"], "TEST dword ptr [ESI + 0x4c], 0x100000",
+        "bit20 撤销门"
+    );
+    assert_eq!(amap["0x6f10aecb"], "CALL 0x6f109ef0");
+    assert_eq!(
+        amap["0x6f10aed0"], "AND dword ptr [ESI + 0x4c], 0xffbfffff",
+        "清 bit22"
+    );
+    assert_eq!(amap["0x6f10aed8"], "RET", "无栈参返回");
+    // xrefs（ws17e）：ac50=22（首站＝唯一直调宿主体内站）／ae60=2。
+    let e = ev10_raw(RAW_E10, SHA_RAW_E10);
+    let lists_e = raw_string_lists(&e);
+    assert_eq!(lists_e.len(), 2, "ws17e 列表型恰二");
+    assert_eq!(lists_e[0].len(), 22, "ac50 xrefs 恰 22（1 直调+21 槽值）");
+    assert_eq!(lists_e[0][0], "0x6f11f52b", "首站＝唯一直调");
+    assert_eq!(lists_e[1].len(), 2, "ae60 xrefs 恰 2");
+    assert_eq!(
+        lists_e[1],
+        ["0x6f10afc7", "0x6f10b027"],
+        "ae60 xrefs＝体内 call 站对"
+    );
+    // '^' 尾键族第四键 le4 机械转写。
+    assert_eq!(le4(PROV_ARMSIDE_GIS_TAG), "gis^");
+    assert_eq!(le4(PROV_ARMSIDE_DNE_TAG), "dne^");
+    // 产品常量 join。
+    assert_eq!(FN_PROV_ARMSIDE_GIS_DISPATCH, 0x6f10_ac50);
+    assert_eq!(PROV_ARMSIDE_GIS_SIZE, 141);
+    assert_eq!(PROV_ARMSIDE_GIS_BIT_SET, 0x80_0000);
+    assert_eq!(PROV_ARMSIDE_GIS_BIT_CLEAR, 0xff7f_ffff);
+    assert_eq!(PROV_ARMSIDE_GIS_ARM_FLAG_GATES, [0x400, 0x100, 0x200]);
+    assert_eq!(
+        PROV_ARMSIDE_GIS_ARM_CALLS,
+        [0x6f10_af00, 0x6f10_ace0, 0x6f10_ade0]
+    );
+    assert_eq!(FN_PROV_ARMSIDE_DNE_DISPATCH, 0x6f10_ae60);
+    assert_eq!(PROV_ARMSIDE_DNE_SIZE, 121);
+    assert_eq!(PROV_ARMSIDE_DNE_BIT_SET, 0x40_0000);
+    assert_eq!(PROV_ARMSIDE_DNE_BIT_CLEAR, 0xffbf_ffff);
+    assert_eq!(PROV_ARMSIDE_DNE_ARM_FLAG_BYTES, [0x20, 0x10, 0x40]);
+    assert_eq!(
+        PROV_ARMSIDE_DNE_ARM_CALLS,
+        [0x6f10_ade0, 0x6f10_ace0, 0x6f10_af00]
+    );
+    assert_eq!(PROV_ARMSIDE_DNE_ENTRY_SITES, [0x6f10_af80, 0x6f10_afe0]);
+    assert_eq!(
+        PROV_LER_DISPATCH_SHARED_CALLERS,
+        [0x6f10_ac50, 0x6f10_ae60],
+        "三臂共有旁站对＝两分发体"
+    );
+    // E-0278 摘链 join 在档（'dne^' 进入形宿主面）＋ThresholdLis 域名 join
+    // 在档（N3 用）。
+    let e0278 = String::from_utf8(read_evidence("docs/evidence/e0278.md")).unwrap();
+    assert!(
+        e0278.contains("先 `0x6f10af80` 摘 list1"),
+        "e0278 摘链站在档"
+    );
+    assert!(e0278.contains("CPoReThresholdLis"), "ThresholdLis 域名在档");
+    assert!(e0278.contains("0x6f960724"), "ThresholdLis 代理类址在档");
+}
+
+/// N3：ThresholdLis 域（WS30 ③）——dff0 头三站链／df50 报体满写窗 0x2C
+/// 站级解码（尾三 dword 值＝WS30 ⑥ 记法勘正 (d)）＋e9a0 谓词单推形＋产品
+/// 常量 join。
+#[test]
+fn n3_threshold_lis_domain() {
+    let a = ev10_raw(RAW_A10, SHA_RAW_A10);
+    // dff0（ws17a asm#4）：头三站同算法形第四实例。
+    let amap = asm_lookup(ev9_asm_map(&a, 4));
+    assert_eq!(
+        amap["0x6f10dffa"], "CALL 0x6f10e1d0",
+        "TARGET getter（WS29 ① 三体之一）"
+    );
+    assert_eq!(
+        amap["0x6f10e005"], "TEST byte ptr [ESI + 0x4f], 0x1",
+        "旗门 [target+0x4f] bit0"
+    );
+    assert_eq!(amap["0x6f10e011"], "CALL 0x6f10d790", "live 读");
+    assert_eq!(amap["0x6f10e017"], "LEA EDX, [ESI + 0x7c]", "rate 槽");
+    assert_eq!(amap["0x6f10e01d"], "CALL 0x6f0527e0", "软乘");
+    assert_eq!(amap["0x6f10e023"], "LEA EDX, [ESI + 0x78]", "base 槽");
+    assert_eq!(amap["0x6f10e029"], "CALL 0x6f0529d0", "软加");
+    assert_eq!(amap["0x6f10e05e"], "CALL 0x6f10df50", "尾投 'sil^' 发射体");
+    assert_eq!(amap["0x6f10e06b"], "CALL 0x6f109ef0", "撤销支");
+    // df50（ws17c asm#0）：报体满写窗站级解码。
+    let c = ev10_raw(RAW_C10, SHA_RAW_C10);
+    let asm = ev9_asm_map(&c, 0);
+    let amap = asm_lookup(asm.clone());
+    assert_eq!(
+        amap["0x6f10dfb5"], "LEA EDX, [EBP + -0x30]",
+        "报基址（直投参）"
+    );
+    assert_eq!(
+        amap["0x6f10df7d"], "MOV dword ptr [EBP + -0x30], 0x5e6c6973",
+        "+0x00='sil^'"
+    );
+    assert_eq!(
+        amap["0x6f10df84"], "MOV dword ptr [EBP + -0x2c], 0x6072746c",
+        "+0x04='ltr`'"
+    );
+    assert_eq!(
+        amap["0x6f10df8b"], "MOV dword ptr [EBP + -0x28], 0x6072746c",
+        "+0x08='ltr`'"
+    );
+    assert_eq!(
+        amap["0x6f10df92"], "MOV dword ptr [EBP + -0x24], ESI",
+        "+0x0c=this"
+    );
+    assert!(
+        asm.iter()
+            .any(|(a, t)| a == "0x6f10dfaa" && t.starts_with("MOVDQU xmmword ptr [EBP + -0x20]")),
+        "MOVDQU 16B 零窗 +0x10..+0x1f"
+    );
+    // 尾三 dword 值（站级；WS30 ⑥「0x28 窗／+0x20/+0x24=−1」记法勘正 (d)
+    // 依据——raw 实读 +0x20=0／+0x24=−1／+0x28=−1，满写窗 0x2C）。
+    assert_eq!(
+        amap["0x6f10df95"], "MOV dword ptr [EBP + -0x10], 0x0",
+        "+0x20=0"
+    );
+    assert_eq!(
+        amap["0x6f10dfa3"], "MOV dword ptr [EBP + -0xc], 0xffffffff",
+        "+0x24=−1"
+    );
+    assert_eq!(
+        amap["0x6f10df9c"], "MOV dword ptr [EBP + -0x8], 0xffffffff",
+        "+0x28=−1"
+    );
+    // 满写窗端距机械复数：dword 写域 {−0x30..−0x8}＋MOVDQU 覆盖段——extent
+    // ＝(0x30−0x8)+4＝0x2C＝整数差报同构窗。
+    let disps = report_write_disps(&asm);
+    assert_eq!(
+        disps,
+        vec![0x8, 0xc, 0x10, 0x24, 0x28, 0x2c, 0x30],
+        "df50 dword 写位移集（cookie −0x4 面外）"
+    );
+    let extent = disps[disps.len() - 1] - disps[0] + 4;
+    assert_eq!(
+        extent, PROV_REPORT_WINDOW_BYTES,
+        "满写窗 0x2C（整数差报同构）"
+    );
+    // 判定/撤销/出界/直投/返回。
+    assert_eq!(amap["0x6f10df67"], "CALL 0x6f10e9a0", "阈值判定");
+    assert_eq!(amap["0x6f10df72"], "CALL 0x6f109ef0", "撤销（返 1 支）");
+    assert_eq!(
+        amap["0x6f10dfcd"], "CALL 0x6f10e380",
+        "出界支距离监视（R240 在档）"
+    );
+    assert_eq!(
+        amap["0x6f10dfb9"], "CALL dword ptr [EAX + 0x20]",
+        "直投 vt+0x20"
+    );
+    assert_eq!(amap["0x6f10dfca"], "RET 0x4");
+    // e9a0（ws17d asm#1）：soft_sub 标准三参形单推＋mgr 阈值槽。
+    let d = ev10_raw(RAW_D10, SHA_RAW_D10);
+    let amap = asm_lookup(ev9_asm_map(&d, 1));
+    assert_eq!(
+        amap["0x6f10e9a3"], "MOV EDX, dword ptr [EBP + 0x8]",
+        "param_1（值指针）透传"
+    );
+    assert_eq!(amap["0x6f10e9a6"], "LEA EAX, [ECX + 0x50]", "零元槽");
+    assert_eq!(amap["0x6f10e9aa"], "LEA ECX, [EBP + 0x8]", "dst=自参槽复用");
+    assert_eq!(
+        amap["0x6f10e9ad"], "CALL 0x6f0528b0",
+        "soft_sub 标准三参形（单推）"
+    );
+    assert_eq!(
+        amap["0x6f10e9b2"], "MOVSS XMM0, dword ptr [0x6fbc5fd8]",
+        "mgr+0x28 阈值槽装载"
+    );
+    assert_eq!(amap["0x6f10e9bc"], "AND EAX, 0x7fffffff", "abs 位");
+    assert_eq!(
+        amap["0x6f10e9c6"], "COMISS XMM0, dword ptr [EBP + 0x8]",
+        "阈值 vs |value−零元|"
+    );
+    assert_eq!(amap["0x6f10e9ca"], "SETA AL");
+    assert_eq!(amap["0x6f10e9ce"], "RET 0x4");
+    // 产品常量 join。
+    assert_eq!(FN_FLOAT_LISTENER_ON_CHANGE, 0x6f10_dc00);
+    assert_eq!(FN_THRESHOLD_LIS_LIVE_COMMIT, 0x6f10_dff0);
+    assert_eq!(THRESHOLD_LIS_LIVE_COMMIT_SIZE, 134);
+    assert_eq!(
+        THRESHOLD_LIS_LIVE_COMMIT_CALLERS,
+        [0x6f10_e5b0, 0x6f10_e660]
+    );
+    assert_eq!(THRESHOLD_LIS_LIVE_COMMIT_GETTER, 0x6f10_dffa);
+    assert_eq!(THRESHOLD_LIS_LIVE_COMMIT_FLAG_GATE, 0x6f10_e005);
+    assert_eq!(THRESHOLD_LIS_LIVE_COMMIT_TAIL, 0x6f10_e05e);
+    assert_eq!(FN_THRESHOLD_LIS_EMITTER, 0x6f10_df50);
+    assert_eq!(THRESHOLD_LIS_EMITTER_SIZE, 147);
+    assert_eq!(
+        THRESHOLD_LIS_EMITTER_CALLERS,
+        [0x6f10_dc00, 0x6f10_dff0],
+        "FloatListener 域与 dff0 收敛域共享发射体"
+    );
+    assert_eq!(le4(THRESHOLD_LIS_EMITTER_TAG_HEAD), "sil^");
+    assert_eq!(le4(THRESHOLD_LIS_EMITTER_TAG_PAIR), "ltr`");
+    assert_eq!(THRESHOLD_LIS_EMITTER_PREDICATE_CALL, 0x6f10_df67);
+    assert_eq!(THRESHOLD_LIS_EMITTER_UNDO, 0x6f10_df72);
+    assert_eq!(THRESHOLD_LIS_EMITTER_OOB, 0x6f10_dfcd);
+    assert_eq!(FN_THRESHOLD_LIS_PREDICATE, 0x6f10_e9a0);
+    assert_eq!(THRESHOLD_LIS_PREDICATE_SIZE, 49);
+    assert_eq!(THRESHOLD_LIS_PRED_SOFTSUB, 0x6f10_e9ad);
+    assert_eq!(THRESHOLD_LIS_PRED_ABS, 0x6f10_e9bc);
+    assert_eq!(THRESHOLD_LIS_PRED_COMISS, 0x6f10_e9c6);
+    assert_eq!(THRESHOLD_LIS_MGR_THRESHOLD_CELL, 0x6fbc_5fd8);
+    // 摘要 join 行（CPoReThresholdLis／R240 距离监视）。
+    let s = summary_ev10_text();
+    assert!(s.contains("'sil^'/'ltr`' 标签对在档 join（E-0278 → CPoReThresholdLis）"));
+    assert!(s.contains("df50 出界支 CALL 0x6f10e380（R240 距离监视在档）"));
+    // E-0247 FloatListener 同域互证（dc00 在档即引）。
+    let e0247 = String::from_utf8(read_evidence("docs/evidence/e0247.md")).unwrap();
+    assert!(e0247.contains("FloatListener_OnChange"), "dc00 在档锚");
+}
+
+/// N4：软减/除 ABI emu 定谳（WS30 ⑧）——sub/div 站级 asm（ws17b）＋e9e0
+/// 尾链推序机械复数（在库 ws16w）＋量化语义/勘正 token＋emu 探针 B 组窗。
+#[test]
+fn n4_soft_sub_div_abi_and_quantizer_tail_chain() {
+    let b = ev10_raw(RAW_B10, SHA_RAW_B10);
+    // sub（ws17b asm#2）：ABI (ECX=&dst, EDX=&minuend, 栈arg1=&subtrahend)。
+    let amap = asm_lookup(ev9_asm_map(&b, 2));
+    assert_eq!(
+        amap["0x6f0528b4"], "MOV EAX, dword ptr [EBP + 0x8]",
+        "arg1=&subtrahend"
+    );
+    assert_eq!(
+        amap["0x6f0528b7"], "MOV EDX, dword ptr [EDX]",
+        "*minuend 读入"
+    );
+    assert_eq!(amap["0x6f0528bd"], "MOV ESI, ECX", "dst=ECX");
+    assert_eq!(
+        amap["0x6f0528c4"], "XOR EAX, 0x80000000",
+        "b 取负号位对阶（E-0250 L301）"
+    );
+    assert_eq!(amap["0x6f052999"], "MOV EAX, ESI", "返 &dst");
+    assert_eq!(amap["0x6f0529b1"], "RET 0x4", "只清 1 参");
+    // div（ws17b asm#3）：ABI (ECX=&dst, EDX=&num, 栈arg1=&den)。
+    let amap = asm_lookup(ev9_asm_map(&b, 3));
+    assert_eq!(amap["0x6f052af5"], "MOV EDI, EDX", "分子指针");
+    assert_eq!(amap["0x6f052af7"], "MOV ESI, ECX", "dst");
+    assert_eq!(
+        amap["0x6f052af9"], "MOV EDX, dword ptr [EBP + 0x8]",
+        "分母指针"
+    );
+    assert_eq!(amap["0x6f052afe"], "CMP EAX, dword ptr [EDX]", "相等比较");
+    assert_eq!(amap["0x6f052b00"], "JZ 0x6f052b1c", "相等快路分支");
+    assert_eq!(amap["0x6f052b05"], "CALL 0x6f053ff0", "rcp");
+    assert_eq!(amap["0x6f052b0f"], "CALL 0x6f0527e0", "软乘");
+    assert_eq!(
+        amap["0x6f052b1d"], "MOV dword ptr [ESI], 0x3f800000",
+        "相等→1.0f 快路（E-0254 对合）"
+    );
+    assert_eq!(amap["0x6f052b27"], "RET 0x4");
+    // 产品 join。
+    assert_eq!(FN_SOFT_SUB, 0x6f05_28b0);
+    assert_eq!(FN_SOFT_DIV, 0x6f05_2af0);
+    assert_eq!(SOFT_DIV_EQUAL_FAST_STATION, 0x6f05_2b1d);
+    // e9e0 尾链推序（在库 ws16w 复用 M 节钉值源）：先推 rate→后推 clamp→
+    // CALL sub→EDX=&sub 结果→LEA ECX=&div dst→CALL div（残栈=&rate）。
+    let w = ev9_raw(RAW_W, SHA_RAW_W);
+    let asm = ev9_asm_map(&w, 5);
+    let pos = |addr: &str| -> usize {
+        asm.iter()
+            .position(|(a, _)| a == addr)
+            .unwrap_or_else(|| panic!("站址在钉：{addr}"))
+    };
+    let (p_rate, p_clamp, p_sub, p_div_dst, p_div) = (
+        pos("0x6f10ea50"),
+        pos("0x6f10ea54"),
+        pos("0x6f10ea55"),
+        pos("0x6f10ea5c"),
+        pos("0x6f10ea5f"),
+    );
+    assert!(
+        p_rate < p_clamp && p_clamp < p_sub,
+        "先推 &[+0x7c](rate)→后推 [EBP+0xc](clamp)→CALL sub"
+    );
+    assert!(
+        p_sub < p_div_dst && p_div_dst < p_div,
+        "sub RET 0x4 消费后推参→div（残先推参恰成分母）"
+    );
+    let amap = asm_lookup(asm);
+    assert_eq!(
+        amap["0x6f10ea5a"], "MOV EDX, EAX",
+        "EDX=&sub 结果（div 分子）"
+    );
+    assert_eq!(amap["0x6f10ea5c"], "LEA ECX, [EBP + -0x14]", "div dst 槽");
+    assert_eq!(amap["0x6f10ea45"], "LEA ECX, [EBP + -0x10]", "sub dst 槽");
+    // 切片窗＝emu B 组 emu_start 端点。
+    let (w0, w1) = PROV_QUANTIZER_TAIL_CHAIN;
+    assert_eq!(w0, parse_hex_station("0x6f10ea45"));
+    assert_eq!(w1, parse_hex_station("0x6f10ea64"));
+    // emu 探针 B 组（期望值源；窗端点＋链式公式 token）。
+    let emu = String::from_utf8(read_evidence("evidence/parsers/probe_e0231ev10_emu.py")).unwrap();
+    assert!(
+        emu.contains("mu.emu_start(0x6F10EA45, 0, 0, 100000)"),
+        "B 组起点"
+    );
+    assert!(emu.contains("*out = (v − clamp) / rate"), "链式公式 token");
+    // 量化语义定谳＋勘正 token（产品注）。
+    let rq = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
+    ))
+    .unwrap();
+    assert!(
+        rq.contains("*out=(v−clamp(base+rate·live))/rate"),
+        "量化体语义定谳 token"
+    );
+    assert!(rq.contains("栈参链接形非四参 ABI"), "R244 定谳 token");
+    assert!(rq.contains("除法原语（E-0254"), "6f052af0 勘正 token");
+    // WS29 ⑤旧不定谳面已销案（产品注零残留）。
+    assert!(
+        !rq.contains("机械对拍前不定谳"),
+        "旧「操作数序候选不定谳」残留"
+    );
+}
+
+/// N5：表尾站对＋扩容原语（WS30 ⑩）——59B 字节全等孪生（read_bytes 双件
+/// 机械对拍）＋callers 恰一／39＋grow asm 三支站级＋Ghidra Ordinal 销案。
+#[test]
+fn n5_stride8_fill_twins_and_table_grow() {
+    let b = ev10_raw(RAW_B10, SHA_RAW_B10);
+    // read_bytes 双件前 59B hex 全等＋产品钉值（摘要 S6 同串）。
+    let h1 = raw_bytes_hex(&b, "0x6f041f40");
+    let h2 = raw_bytes_hex(&b, "0x6f1092a0");
+    let hex = |bytes: &[u8]| -> String { bytes.iter().map(|x| format!("{x:02x}")).collect() };
+    assert!(h1.len() >= 59 && h2.len() >= 59, "read_bytes 足 59B");
+    assert_eq!(hex(&h1[..59]), hex(&h2[..59]), "孪生前 59B 字节全等");
+    assert_eq!(hex(&h1[..59]), STRIDE8_FILL_HEX_59, "产品 hex 钉值");
+    assert!(STRIDE8_FILL_HEX_59.ends_with("c20c00"), "RET 0xc 尾");
+    let s = summary_ev10_text();
+    assert!(s.contains("双体 read_bytes 前 59B hex 全等（含 RET 0xc 尾 c20c00）"));
+    assert!(s.contains("循环源不推进＝重复填充语义（E-0235「重复填 n 份」join）"));
+    // callers（ws17b 列表型序＝32c0/1f40/92a0/1a7430/1a60）。
+    let lists_b = raw_string_lists(&b);
+    assert_eq!(lists_b.len(), 5, "ws17b 列表型恰五");
+    assert_eq!(lists_b[0], ["0x6f043530"], "32c0 callers 恒 clock_sel 上壳");
+    assert_eq!(lists_b[1], ["0x6f041af0"], "1f40 callers 恰追加表私有");
+    assert_eq!(lists_b[2], ["0x6f1080b0"], "92a0 callers 恰句柄表扩容私有");
+    assert_eq!(lists_b[3].len() as u32, 39, "1a7430 callers 恰 39");
+    assert_eq!(lists_b[4], ["0x6f041d60"], "1a60 callers 恰逐格走查私有");
+    // grow asm（ws17e asm#0）：三支＋回写＋清零回调＋RET 0x8。
+    let e = ev10_raw(RAW_E10, SHA_RAW_E10);
+    let amap = asm_lookup(ev9_asm_map(&e, 0));
+    assert_eq!(
+        amap["0x6f1a743a"], "MOV EAX, dword ptr [ESI + 0x10]",
+        "容量元数装载"
+    );
+    assert_eq!(
+        amap["0x6f1a743d"], "CMP EBX, EAX",
+        "尺寸门 param_1 vs [+0x10]"
+    );
+    assert_eq!(
+        amap["0x6f1a7445"], "SUB EDI, EAX",
+        "前保留区=[+0x8]−[+0x10]"
+    );
+    assert_eq!(amap["0x6f1a744c"], "JZ 0x6f1a747f", "零尺寸支");
+    assert_eq!(amap["0x6f1a7450"], "CALL 0x6f1a7410", "EH 帧助手(8)");
+    assert_eq!(amap["0x6f1a7458"], "CALL 0x6f1a73f0", "EH 头");
+    assert_eq!(
+        amap["0x6f1a745d"], "CMP dword ptr [ESI + 0x4], -0x1",
+        "首分配门柄=−1"
+    );
+    assert_eq!(amap["0x6f1a746b"], "CALL 0x6f12062e", "重分配支");
+    assert_eq!(amap["0x6f1a7475"], "CALL 0x6f120628", "首分配支");
+    assert_eq!(amap["0x6f1a7492"], "CALL 0x6f1205ce", "零尺寸支释放");
+    assert_eq!(
+        amap["0x6f1a7497"], "MOV dword ptr [ESI + 0x4], 0xffffffff",
+        "零尺寸支柄=−1"
+    );
+    assert_eq!(
+        amap["0x6f1a74a3"], "MOV dword ptr [ESI + 0x10], EBX",
+        "回写容量"
+    );
+    assert_eq!(
+        amap["0x6f1a74a6"], "MOV dword ptr [ESI + 0xc], EAX",
+        "回写数据基=柄+保留"
+    );
+    assert_eq!(
+        amap["0x6f1a74ac"], "MOV dword ptr [ESI + 0x8], EAX",
+        "回写总元数"
+    );
+    assert_eq!(amap["0x6f1a74bc"], "XOR DL, DL", "清零回调 DL=0");
+    assert_eq!(amap["0x6f1a74be"], "CALL 0x6f1a75c0", "清零回调");
+    assert_eq!(amap["0x6f1a74cb"], "RET 0x8");
+    // 产品 join。
+    assert_eq!(FN_STRIDE8_FILL_QUERY, 0x6f04_1f40);
+    assert_eq!(FN_STRIDE8_FILL_HANDLE, 0x6f10_92a0);
+    assert_eq!(STRIDE8_FILL_SIZE, 59);
+    assert_eq!(FN_TABLE_GROW_PRIMITIVE, 0x6f1a_7430);
+    assert_eq!(TABLE_GROW_SIZE, 158);
+    assert_eq!(TABLE_GROW_CALLER_COUNT, 39);
+    assert_eq!(TABLE_GROW_CONTAINER_SLOTS, [0x4, 0x8, 0xc, 0x10]);
+    assert_eq!(TABLE_GROW_RESIZE_FN, 0x6f120_62e);
+    assert_eq!(TABLE_GROW_ALLOC_FN, 0x6f120_628);
+    assert_eq!(TABLE_GROW_FREE_FN, 0x6f120_5ce);
+    assert_eq!(TABLE_GROW_ZERO_FILL_FN, 0x6f1a_75c0);
+    assert_eq!(TABLE_GROW_EH_HELPERS, [0x6f1a_7410, 0x6f1a_73f0]);
+    // E-0235 join 在档（重复填 n 份＋6f1a7430 重分配）＋Ghidra 序数销案
+    // token（e0231 WS30）。
+    let e0235 = String::from_utf8(read_evidence("docs/evidence/e0235.md")).unwrap();
+    assert!(e0235.contains("重复填 n 份"), "E-0235 语义 join");
+    assert!(e0235.contains("6f1a7430(cap+扩)*4"), "E-0235 扩容 join");
+    assert!(
+        s.contains("6f1a7430 三支 6f12062e(重分配)/6f120628(分配)/6f1205ce(释放)"),
+        "摘要三支行"
+    );
+}
+
+/// N6：掩码合成全形（WS30 ⑪）——1a60 站级 asm＋转录 fn 对拍 emu C 组 5 向
+/// 量（机械解析自 emu 探针 VECT2，不经产品代码）＋E-0267 §4 旗域 join。
+#[test]
+fn n6_interest_mask_full_form_vectors() {
+    let b = ev10_raw(RAW_B10, SHA_RAW_B10);
+    // 1a60（ws17b asm#1）站级。
+    let amap = asm_lookup(ev9_asm_map(&b, 1));
+    assert_eq!(
+        amap["0x6f041a69"], "MOVZX EDX, byte ptr [EAX + 0x3f]",
+        "选择器字节"
+    );
+    assert_eq!(amap["0x6f041a6d"], "MOV EBX, 0x10000", "键域基");
+    assert_eq!(
+        amap["0x6f041a72"], "MOV ESI, dword ptr [EAX + 0x34]",
+        "旗域读"
+    );
+    assert_eq!(amap["0x6f041a7a"], "AND ECX, 0x7", "高 nib&7");
+    assert_eq!(amap["0x6f041a80"], "SHL EBX, CL", "键域移位");
+    assert_eq!(amap["0x6f041a89"], "SHR EDI, 0x11", "bit17 位选");
+    assert_eq!(amap["0x6f041a91"], "AND EDI, 0x1");
+    assert_eq!(amap["0x6f041a9a"], "SHR ECX, 0x1a", "bit26");
+    assert_eq!(amap["0x6f041aa0"], "SHR ESI, 0x19", "bit25");
+    assert_eq!(amap["0x6f041ab4"], "SHR EAX, 0x7", "byte bit7");
+    assert_eq!(amap["0x6f041ad0"], "RET", "无栈参返回");
+    // emu C 组 VECT2 机械解析（(b3f, d34, want) 三元组行）。
+    let emu = String::from_utf8(read_evidence("evidence/parsers/probe_e0231ev10_emu.py")).unwrap();
+    let mut vecs: Vec<(u8, u32, u32)> = Vec::new();
+    for line in emu.lines() {
+        // 先剥行尾注释（VECT2 行带 `# 全零…` 等尾注）。
+        let code = line.split('#').next().unwrap_or("").trim();
+        let code = code.strip_suffix(',').unwrap_or(code).trim();
+        let Some(inner) = code.strip_prefix('(').and_then(|s| s.strip_suffix(')')) else {
+            continue;
+        };
+        let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+        if parts.len() != 3 {
+            continue;
+        }
+        let (Ok(b3f), Ok(d34), Ok(want)) = (
+            u8::from_str_radix(parts[0].trim_start_matches("0x"), 16),
+            u32::from_str_radix(parts[1].trim_start_matches("0x"), 16),
+            u32::from_str_radix(parts[2].trim_start_matches("0x"), 16),
+        ) else {
+            continue;
+        };
+        // VECT2 形判别：b3f 两 hex 位＋d34/want 八 hex 位（B 组浮点向量不
+        // 入此形）。
+        if parts[0].len() == 4 && parts[1].len() == 10 && parts[2].len() == 10 {
+            vecs.push((b3f, d34, want));
+        }
+    }
+    assert_eq!(vecs.len(), 5, "emu C 组向量恰五");
+    for (b3f, d34, want) in vecs {
+        assert_eq!(
+            query_interest_mask(b3f, d34),
+            want,
+            "掩码向量 b3f={b3f:#04x} d34={d34:#010x}"
+        );
+    }
+    // 产品常量 join。
+    assert_eq!(FN_QUERY_INTEREST_MASK, 0x6f04_1a60);
+    assert_eq!(QUERY_INTEREST_MASK_SIZE, 113);
+    assert_eq!(
+        QUERY_INTEREST_MASK_CONSTS,
+        [0x1_0000, 0x1000_0000, 0x400_0000, 0x100_0000]
+    );
+    // E-0267 §4 旗域 join（可通知/墓碑/enter 同旗域）。
+    let e0267 = String::from_utf8(read_evidence("docs/evidence/e0267.md")).unwrap();
+    assert!(e0267.contains("可通知旗"), "E-0267 可通知旗域");
+    assert!(e0267.contains("墓碑"), "E-0267 墓碑域");
+    assert!(e0267.contains("enter 位"), "E-0267 enter 位");
+    assert!(e0267.contains("NOTIFIABLE"), "E-0267 NOTIFIABLE");
+    // 摘要选择支行。
+    let s = summary_ev10_text();
+    assert!(s.contains("bit26/bit25 二选一支（SHR 0x1a/0x19 AND 1＋SUB 2＋SHL 0x1c/0x1a）"));
+    assert!(s.contains("byte bit7 二选一支（SHR 0x7 AND 1＋SUB 2＋SHL 0x18）"));
+    // 语义名不取（域界沿留 token）。
+    let rpi = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/region_pool_inner.rs",
+    ))
+    .unwrap();
+    assert!(rpi.contains("语义名不取"), "域界标注沿留 token");
+}
+
+/// N7：CAgentTimer 调度上壳对（WS30 ⑨）＋模块档红线＋勘误注记二＋台账/
+/// 轨道行 token。
+#[test]
+fn n7_cagent_timer_shells_and_redlines() {
+    let b = ev10_raw(RAW_B10, SHA_RAW_B10);
+    // 32c0（ws17b asm#0）：堆首入包装上壳站级。
+    let amap = asm_lookup(ev9_asm_map(&b, 0));
+    assert_eq!(amap["0x6f0432d0"], "CALL 0x6f04d4f0", "首读原语");
+    assert_eq!(amap["0x6f0432e0"], "CALL 0x6f0527b0", "读档写穿链 1");
+    assert_eq!(amap["0x6f0432ea"], "CALL 0x6f0527b0", "读档写穿链 2");
+    assert_eq!(amap["0x6f0432f5"], "CALL 0x6f04d4f0");
+    assert_eq!(amap["0x6f043300"], "CALL 0x6f04d4f0");
+    assert_eq!(amap["0x6f04330b"], "CALL 0x6f04d4f0");
+    assert_eq!(
+        amap["0x6f043328"], "CALL 0x6f043670",
+        "AI 域堆首入（R242 join）"
+    );
+    assert_eq!(
+        amap["0x6f043333"], "OR dword ptr [EAX + 0x10], 0x1",
+        "周期旗"
+    );
+    assert_eq!(amap["0x6f04333f"], "XOR EAX, EAX", "零门返 0");
+    assert_eq!(amap["0x6f043346"], "RET 0x4");
+    // 43530（ws17d asm#0）：clock_sel 分派上壳站级。
+    let d = ev10_raw(RAW_D10, SHA_RAW_D10);
+    let amap = asm_lookup(ev9_asm_map(&d, 0));
+    assert_eq!(
+        amap["0x6f043534"], "MOV EBX, dword ptr [0x6fbb82bc]",
+        "mgr 单例"
+    );
+    assert_eq!(amap["0x6f043541"], "LEA EDX, [EDI + 0x8]", "前置 &[this+8]");
+    assert_eq!(amap["0x6f043544"], "CALL 0x6f037be0", "前置站（沿留）");
+    assert_eq!(amap["0x6f04354f"], "PUSH ESI", "&[this+0x10] 读参");
+    assert_eq!(amap["0x6f043550"], "CALL 0x6f04d4f0", "读 [this+0x10]");
+    assert_eq!(amap["0x6f043555"], "TEST byte ptr [ESI], 0x4", "bit2 门");
+    assert_eq!(
+        amap["0x6f04355a"], "MOV EDX, dword ptr [EBX + 0x44]",
+        "实时队列槽"
+    );
+    assert_eq!(
+        amap["0x6f043570"], "MOV EDX, dword ptr [EBX + 0x40]",
+        "游戏时队列槽"
+    );
+    assert_eq!(amap["0x6f043561"], "CALL 0x6f0432c0", "分派支 1");
+    assert_eq!(amap["0x6f043577"], "CALL 0x6f0432c0", "分派支 2");
+    assert_eq!(
+        amap["0x6f043566"], "MOV dword ptr [EDI + 0xc], EAX",
+        "[this+0xc]=条目"
+    );
+    assert_eq!(amap["0x6f043583"], "RET 0x4");
+    // 产品 join。
+    assert_eq!(FN_CTIMER_WAR3_SCHEDULE_IMPL, 0x6f04_2fc0);
+    assert_eq!(FN_CAGENT_TIMER_SCHEDULE_SHELL, 0x6f04_32c0);
+    assert_eq!(CAGENT_TIMER_SCHEDULE_SHELL_SIZE, 137);
+    assert_eq!(CAGENT_TIMER_SCHEDULE_SHELL_INSERT, 0x6f04_3328);
+    assert_eq!(CAGENT_TIMER_SCHEDULE_SHELL_PERIODIC, 0x6f04_3333);
+    assert_eq!(FN_CAGENT_TIMER_CLOCK_SEL_SHELL, 0x6f04_3530);
+    assert_eq!(CAGENT_TIMER_CLOCK_SEL_SHELL_CALLERS.len(), 3);
+    assert_eq!(
+        CAGENT_TIMER_CLOCK_SEL_SHELL_CALLERS,
+        [0x6f04_3590, 0x6f3c_4e30, 0x6f4c_0c90]
+    );
+    assert_eq!(CAGENT_TIMER_CLOCK_SLOTS, [0x44, 0x40]);
+    assert_eq!(
+        CAGENT_TIMER_CLOCK_SEL_SHELL_CALLS,
+        [0x6f04_3561, 0x6f04_3577]
+    );
+    // 摘要 join 行（E-0310/timerev3/e0330）。
+    let s = summary_ev10_text();
+    assert!(s.contains("E-0310 CTimerWar3 vt+0x08 ScheduleImpl"));
+    assert!(
+        s.contains("clock_sel 分派 [mgr+0x44]／[mgr+0x40]"),
+        "E-0310 同槽摘要行"
+    );
+    assert!(s.contains("timerev3 J2"));
+    assert!(s.contains("e0330 G2"));
+    // 模块档红线（WS30 全节 token）。
+    let rq = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "WS30 双微体＋三臂旁站双体",
+        "零引用站＝遗留构建变体候选",
+        "已解析对象直写省解析",
+        "WS30 ②体级收口",
+        "'^'(0x5e) 尾键族第四键新面",
+        "NIpse::CPoReThresholdLis（0x6f960724）",
+        "头三站同算法形第四实例",
+        "标准三参形单推",
+        "两体各持双阈值源",
+        "R244 emu 机械定谳",
+        "除法原语（E-0254",
+        "WS30 CAgentTimer 调度上壳对",
+        "E-0310 同 mgr 槽对合",
+        "R244 沿留新面",
+        "读档写穿",
+    ] {
+        assert!(rq.contains(tok), "request_queue WS30 红线缺 token：{tok}");
+    }
+    let rpi = String::from_utf8(read_evidence(
+        "crates/war3/src/world_runtime/world_sim_sub/region_pool_inner.rs",
+    ))
+    .unwrap();
+    for tok in [
+        "WS30 ⑩体级收口",
+        "stride8 重复填充原语",
+        "前 59B hex 118 字符全等",
+        "fill 非 copy",
+        "E-0235「重复填 n 份」语义 join",
+        "两尺寸域前保留区扩容原语",
+        "Ghidra「Ordinal_401/403/405」实指",
+        "WS30 ⑪全形",
+        "emu 直跑真字节 5 向量",
+        "可通知旗 0x10000000",
+        "enter 位 0x1000000",
+        "bit17 选通单 bit",
+    ] {
+        assert!(
+            rpi.contains(tok),
+            "region_pool_inner WS30 红线缺 token：{tok}"
+        );
+    }
+    // 旧读法残留检查（勘正面）。
+    assert!(
+        !rpi.contains("表拷贝尾站对，本体沿留"),
+        "旧「表拷贝尾站对本体沿留」残留"
+    );
+    assert!(!rpi.contains("在档面未核＝沿留"), "旧「扩容原语未核」残留");
+    // e0231 消费注记七＋勘误注记二＋台账 R245＋轨道前沿行。
+    let e0231 = String::from_utf8(read_evidence("docs/evidence/e0231.md")).unwrap();
+    for tok in [
+        "消费注记七（2026-12-12 WSIM-W8 对局线纯消费写码窗 R245",
+        "勘误注记二（2026-12-12 WSIM-W8 R245",
+        "6f052af0＝除法原语非「规格化」",
+        "6f0527b0＝读档写穿原语非「链式软加」",
+        "重复填充原语非「拷贝」",
+        "报体满写窗实为 0x2C",
+    ] {
+        assert!(e0231.contains(tok), "e0231 消费/勘误注记缺 token：{tok}");
+    }
+    let ledger = String::from_utf8(read_evidence(".zcode/plans/battle-parity-ledger.md")).unwrap();
+    assert!(
+        ledger.contains("## R245（2026-12-12 WSIM-W8 对局线纯消费写码窗"),
+        "台账 R245 节"
+    );
+    let tr = String::from_utf8(read_evidence("docs/tracks/tr-battle.md")).unwrap();
+    assert!(tr.contains("R245"), "tr-battle 前沿行 R245");
 }

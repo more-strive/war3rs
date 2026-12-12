@@ -6,14 +6,17 @@
 //! 权威面＝`docs/evidence/e0231.md`「增补（WSIM-EV7·R237）」§WS25＋「增补
 //! （WSIM-EV8·R239）」§WS26（三 raw 对读候选定谳）＋「增补（WSIM-EV8B·R240）」
 //! （候选 b 体级勘正／候选 c 普查收口）＋「增补（WSIM-EV9·R242）」§WS29 ②⑤
-//! （内层两件体级＋句柄域内原语对体级——R243 WSIM-W7 消费落注）；期望值源＝
+//! （内层两件体级＋句柄域内原语对体级——R243 WSIM-W7 消费落注）＋「增补
+//! （WSIM-EV10·R244）」§WS30 ⑩⑪（表尾站对字节全等孪生＋前保留区扩容原语
+//! 体级＋掩码合成全形——R245 WSIM-W8 消费落注）；期望值源＝
 //! `evidence/summaries/e0231-ev7-static.txt`（sha256 `29646bd8…d457a`，90/90）＋
 //! `evidence/summaries/e0231-ev8-static.txt`（sha256 `a9178033…a5012`，56/56）＋
 //! `evidence/summaries/e0231-ev8b-static.txt`（sha256 `d6b6ae06…5e97`，82/82）＋
 //! `evidence/summaries/e0231-ev9-static.txt`（sha256 `d2f37fcf…25a5`，159/159，
 //! 四份双跑同哈希）；探针 `evidence/parsers/probe_e0231ev7_static.py`／
 //! `probe_e0231ev8_static.py`／`probe_e0231ev8b_static.py`／
-//! `probe_e0231ev9_static.py`；raw 八件
+//! `probe_e0231ev9_static.py`＋`evidence/parsers/probe_e0231ev10_static.py`
+//! （129/129）；raw 八件
 //! `evidence/raw/out-20261211111221-ws16l-ev7a-poolinner-ynkq.json`／
 //! `out-20261211111342-ws16m-ev7b-poolvt-3q7e.json`／
 //! `out-20261211111436-ws16n-ev7c-vt0c-return-0tr2.json`／
@@ -25,7 +28,12 @@
 //! `out-20261211224031-ws16t-ev9a-arms-x8h5.json`／
 //! `out-20261211224036-ws16u-ev9b-inner-tjhe.json`／
 //! `out-20261211224040-ws16v-ev9c-handle-xstn-kine.json`／
-//! `out-20261211224622-ws16w-ev9d-asm-face-i7tz.json`（subject.sha256＝
+//! `out-20261211224622-ws16w-ev9d-asm-face-i7tz.json`＋R244 五件
+//! `out-20261211234644-ws17a-ev10a-stations-sjk0.json`／
+//! `out-20261211234644-ws17b-ev10b-timerface-s0ax.json`／
+//! `out-20261211235612-ws17c-ev10c-xrefs-tails-y3ru.json`／
+//! `out-20261211235725-ws17d-ev10d-tailasm-fctg.json`／
+//! `out-20261212000034-ws17e-ev10e-growasm-c0pn.json`（subject.sha256＝
 //! Game.dll `e04d1716…0c3a`）。
 //!
 //! # WS25 取舍（纯登记面——引擎容器域不建模，维持 R231/R233 取舍）
@@ -77,8 +85,12 @@
 //!   面外；
 //! - `[CIpse+0x234]` 槽业务名未钉；池释放侧 freelist 回插体未逐；
 //! - `FUN_6f041a60` 掩码合成 `[请求+0x44]` 语义名与 `0x10000<<n` 键域归属
-//!   （E-0267 §4 邻域）沿留〔R242〕；表拷贝尾站对 `FUN_6f041f40`/`FUN_6f1092a0`
-//!   体未逐；`FUN_6f1a7430`（表扩容原语）在档面未核〔R242 沿留〕；
+//!   （E-0267 §4 邻域）沿留〔R242/R245——全形机械式已落注（WS30 ⑪，emu
+//!   5 向量对拍），语义名不取〕；~~表拷贝尾站对 `FUN_6f041f40`/`FUN_6f1092a0`
+//!   体未逐；`FUN_6f1a7430`（表扩容原语）在档面未核~~——**WS30 ⑩（R244）
+//!   体级收口＝R245 落注**（见 [`FN_STRIDE8_FILL_QUERY`]/[`FN_TABLE_GROW_PRIMITIVE`]）；
+//!   R244 沿留新面＝`FUN_6f1a7410`/`6f1a73f0`/`6f1a75c0`（6f1a7430 EH 头/
+//!   清零回调三助体）体未逐；
 //! - 两池类属对合未取证：CPmRegion@NIpse 池（`FUN_6f0f8fe0`，标签
 //!   `0x6fb7e7f0`）与 E-0267 条目池 `FUN_6f0fa290`（标签
 //!   `s___AV__CSiRequest_VCProximityMap__6fb7e7b4`）同形相异标签——不并称。
@@ -328,23 +340,124 @@ pub const QUERY_FLAG_ENTER: u32 = 0x100_0000;
 /// 槽头表空值掩码（`&0xffffff`＝0xffffff 即空返）。
 pub const QUERY_SLOT_HEAD_EMPTY_MASK: u32 = 0x00ff_ffff;
 
-/// **关注掩码合成体**（FUN_6f041a60；WS29 新登记）：`[in_ECX+0x3f]` nibble→
-/// `0x10000<<n`＋bit17→低 nibble 移位＋`[+0x34]`bit26/bit25→`0x10000000`/
-/// `0x4000000` 取反合成＋bit7→`0x1000000` 取反（逐格走查 enter 位支的
-/// 关注掩码源；`[请求+0x44]` 语义名与键域归属＝E-0267 §4 邻域沿留）。
+/// **关注掩码合成体**（FUN_6f041a60；113B `[0x6f041a60,0x6f041ad0)`；callers
+/// 恰 [`FN_QUERY_CELL_WALK`] 私有；**WS30 ⑪全形〔R244 emu 直跑真字节 5 向量
+/// 机械验证；R245 落注〕**）：`掩码 = (0x10000 << (byte[this+0x3f] 高nib&7))
+/// 〔键域项〕｜((高nib==1)<<低nib)〔bit17 选通单 bit〕｜(bit26[+0x34]?
+/// 0x10000000:0x20000000)｜(bit25[+0x34]?0x4000000:0x8000000)｜(bit7[+0x3f]?
+/// 0x1000000:0x2000000)`——**三个二选一位选择支方向 emu 定谳**：bit26==1→
+/// **可通知旗 0x10000000**（E-0267 §4 NOTIFIABLE 同旗域）／0→bit29；
+/// bit25==1→bit26（0x4000000）／0→bit27；byte bit7==1→**enter 位
+/// 0x1000000**／0→墓碑域 0x2000000；`0x10000<<n`＝bit16..23 低旗域 nibble
+/// 键域项（高nib==1 时 `(0x10000<<高nib)>>17&1` 补亮低 nib 单 bit＝bit17 项
+/// 机械形）；转录＝[`query_interest_mask`]。**域界标注（E-0267 §4 邻域不越
+/// 界）**：[请求+0x44] 被测域、byte[+0x3f] 选择器域、[+0x34] 旗 dword
+/// （WS18「[条目+0x34]=(mask&0xffffff)|高字节|0x1000000」槽律在档）与三
+/// 选择支业务语义名归属 E-0267 §4 请求/条目域——语义名不取（沿留）。
 pub const FN_QUERY_INTEREST_MASK: u32 = 0x6f04_1a60;
+/// 关注掩码合成体长（113B）。
+pub const QUERY_INTEREST_MASK_SIZE: u32 = 113;
 /// 关注掩码合成常量四（nibble 移位基／高旗取反三形）。
 pub const QUERY_INTEREST_MASK_CONSTS: [u32; 4] = [0x1_0000, 0x1000_0000, 0x400_0000, 0x100_0000];
 
+/// 关注掩码合成机械转录（asm 逐站 1:1；输入＝`[请求+0x3f]` 选择器字节／
+/// `[请求+0x34]` 旗 dword）。emu 直跑 5 向量对拍在 `battle_wsimsub_e0231`
+/// N 节——期望值源 emu 探针 `probe_e0231ev10_emu.py` C 组 VECT2（真字节
+/// 直跑），不经本函数。
+pub fn query_interest_mask(selector_byte: u8, flags_dword: u32) -> u32 {
+    let hi = ((selector_byte >> 4) & 7) as u32;
+    let lo = (selector_byte & 0xf) as u32;
+    let key_field = 0x1_0000u32 << hi;
+    let mut mask = key_field;
+    // bit17 项：高 nib==1 时 (0x10000<<hi)>>17 位亮，补亮低 nib 单 bit。
+    if (key_field >> 17) & 1 != 0 {
+        mask |= 1u32 << lo;
+    }
+    // bit26 二选一：1→可通知旗 0x10000000／0→bit29（asm (2−bit)<<28）。
+    mask |= if (flags_dword >> 26) & 1 != 0 {
+        0x1000_0000
+    } else {
+        0x2000_0000
+    };
+    // bit25 二选一：1→0x4000000／0→bit27。
+    mask |= if (flags_dword >> 25) & 1 != 0 {
+        0x0400_0000
+    } else {
+        0x0800_0000
+    };
+    // byte bit7 二选一：1→enter 位 0x1000000／0→墓碑域 0x2000000。
+    mask |= if (selector_byte >> 7) & 1 != 0 {
+        0x0100_0000
+    } else {
+        0x0200_0000
+    };
+    mask
+}
+
 /// **stride8 追加表原语**（FUN_6f041af0；WS29 新登记；逐格走查漏报上报
-/// 尾站）：容器 `{+0xc,+0x14,+0x18,+0x1c}`；`FUN_6f1a7430` 扩容；尾
-/// `FUN_6f041f40` 拷贝（表拷贝尾站对之一——与句柄表
-/// [`FN_HANDLE_TABLE_GROW`] 尾 `FUN_6f1092a0` 同形族）。
+/// 尾站）：容器 `{+0xc,+0x14,+0x18,+0x1c}`；[`FN_TABLE_GROW_PRIMITIVE`] 扩容；
+/// 尾 [`FN_STRIDE8_FILL_QUERY`] 重复填充（**WS30 ⑩体级〔R244；R245 落注〕**
+/// ＝59B 字节全等孪生对查询域实例；WS29 ⑦「尾拷贝」记法勘正成立＝
+/// `e0231.md` 勘误注记二 (b)）。
 pub const FN_QUERY_REPORT_APPEND: u32 = 0x6f04_1af0;
 /// 追加表原语容器槽四（ stride8 表布局）。
 pub const QUERY_REPORT_APPEND_CONTAINER_SLOTS: [u32; 4] = [0xc, 0x14, 0x18, 0x1c];
-/// 表扩容原语（FUN_6f1a7430；在档面未核＝沿留）。
+
+/// **stride8 重复填充原语·查询域实例**（FUN_6f041f40；**WS30 ⑩体级收口
+/// 〔R244；R245 落注〕**；59B；callers 恰 [`FN_QUERY_REPORT_APPEND`] 私有＝
+/// R242 对合）：`(ECX=this{+0xc 数据基,+0x1c 容量}, start_idx, src_ptr,
+/// count)→把 *src_ptr/*[src_ptr+4] 双 dword 重复填入 [data+idx×8]/[+4] 槽
+/// idx∈[start, min(start+count, 容量))`（循环内源不推进＝**fill 非 copy**；
+/// CMOVB `0f42fa` 容量钳＋JAE `731a` 空域门；`RET 0xc` 尾 `c20c00`＝三栈参；
+/// **E-0235「重复填 n 份」语义 join**＝WS29 ⑦「尾拷贝」记法勘正成立）。
+pub const FN_STRIDE8_FILL_QUERY: u32 = 0x6f04_1f40;
+/// **stride8 重复填充原语·句柄域实例**（FUN_6f1092a0；与
+/// [`FN_STRIDE8_FILL_QUERY`] **前 59B hex 118 字符全等**〔含 `RET 0xc` 尾
+/// `c20c00`——raw ws17b read_bytes 双件对读，机械对拍在
+/// `battle_wsimsub_e0231` N 节〕＝**两独立实例非同体**（同源异址孪生；
+/// callers 恰 [`FN_HANDLE_TABLE_GROW`] 私有＝R242 对合））。
+pub const FN_STRIDE8_FILL_HANDLE: u32 = 0x6f10_92a0;
+/// 孪生对体长（59B；双体同）。
+pub const STRIDE8_FILL_SIZE: u32 = 59;
+/// 孪生对前 59B hex（118 字符；摘要 S6 钉值＝raw ws17b read_bytes 对读；
+/// 测试对拍面不入产品逻辑）。
+pub const STRIDE8_FILL_HEX_59: &str = "558bec8b45088b5510538bd903d0578b7b1c3bd70f42fa3bc7731a568b750c908b530c8b0e890cc28b4e04894cc204403bc772ec5e5f5b5dc20c00";
+
+/// **两尺寸域前保留区扩容原语**（FUN_6f1a7430；**WS30 ⑩体级核验〔R244；
+/// R245 落注〕**；158B `[0x6f1a7430,0x6f1a74cd)`；callers 恰 39＝
+/// [`TABLE_GROW_CALLER_COUNT`]）：`(ECX=容器{+4 块柄,+8 总元数,+0xc 数据基,
+/// +0x10 容量元数}, param_1 新容量, param_2)`——param_1≠[+0x10] 尺寸门（站
+/// `0x6f1a743d`）→`EDI=[+0x8]−[+0x10]`（**前保留区**，站 `0x6f1a7445`）→
+/// 零尺寸支（`EDI+param_1==0` 站 `0x6f1a744c`）：[`TABLE_GROW_FREE_FN`] 释放＋
+/// 柄=−1（站 `0x6f1a7492`/`0x6f1a7497`）／[+4]==−1 首分配支：
+/// [`TABLE_GROW_ALLOC_FN`]（站 `0x6f1a7475`）／重分配支：
+/// [`TABLE_GROW_RESIZE_FN`](柄,新总量,头)（站 `0x6f1a746b`）→回写三槽
+/// `[+0x10]=param_1`/`[+0xc]=柄+保留`/`[+0x8]=新总量`（站 `0x6f1a74a3`/
+/// `0x6f1a74a6`/`0x6f1a74ac`）；param_2==0→[`TABLE_GROW_ZERO_FILL_FN`]
+/// `(ECX=数据基,DL=0,新容量)` 清零回调（站 `0x6f1a74be`）；RET 0x8（站
+/// `0x6f1a74cb`）；EH 头 [`TABLE_GROW_EH_HELPERS`]（体未逐沿留）；
+/// **Ghidra「Ordinal_401/403/405」实指 0x6f120628/0x6f1205ce/0x6f12062e**
+/// （0x6f120628＝E-0235 节点族「分配」在档 join；三支语义按支位对合——
+/// Ghidra 序数名销案）；在档 callee 命中三源对合＝E-0211「FUN_6f1a7430
+/// 重分配」／E-0235「6f1a7430(cap+扩)*4 重分配」／E-0278「CDynTable
+/// push_back 扩容走」。
 pub const FN_TABLE_GROW_PRIMITIVE: u32 = 0x6f1a_7430;
+/// 扩容原语体长（158B）。
+pub const TABLE_GROW_SIZE: u32 = 158;
+/// 扩容原语容器槽四（块柄/总元数/数据基/容量元数）。
+pub const TABLE_GROW_CONTAINER_SLOTS: [u32; 4] = [0x4, 0x8, 0xc, 0x10];
+/// 扩容原语 callers 恰 39（R244 ws17b 计数）。
+pub const TABLE_GROW_CALLER_COUNT: u32 = 39;
+/// 扩容三支·重分配（Ghidra Ordinal_405 实指；柄,新总量,头）。
+pub const TABLE_GROW_RESIZE_FN: u32 = 0x6f120_62e;
+/// 扩容三支·首分配（Ghidra Ordinal_401 实指＝E-0235 节点族「分配」join）。
+pub const TABLE_GROW_ALLOC_FN: u32 = 0x6f120_628;
+/// 扩容三支·释放（Ghidra Ordinal_403 实指；零尺寸支＋柄=−1）。
+pub const TABLE_GROW_FREE_FN: u32 = 0x6f120_5ce;
+/// 清零回调（param_2==0 支；ECX=数据基、DL=0、栈=新容量）。
+pub const TABLE_GROW_ZERO_FILL_FN: u32 = 0x6f1a_75c0;
+/// EH 头对（帧助手 8B／异常头；体未逐 R244 沿留）。
+pub const TABLE_GROW_EH_HELPERS: [u32; 2] = [0x6f1a_7410, 0x6f1a_73f0];
 /// 读方族十函数（getter callers 前 10＝复位体 `0x6f10b490` 除外；摘要 S2
 /// 序——与 [`QUERY_MGR_GETTER_CALLERS`] 前 10 逐位对合，两 const 各自钉面：
 /// 族定义／getter callers 全表）。
@@ -462,8 +575,9 @@ pub const FN_HANDLE_ALLOC_AUTO: u32 = 0x6f1a_e240;
 pub const HANDLE_ALLOC_AUTO_SIZE: u32 = 103;
 /// **句柄表 stride8 扩容填充原语**（FUN_6f1080b0；WS29 新登记）：容器
 /// `{+0xc,+0x14,+0x18,+0x1c}`；[`FN_TABLE_GROW_PRIMITIVE`] 扩容；尾
-/// `FUN_6f1092a0` 拷贝——与 [`FN_QUERY_REPORT_APPEND`] 尾 `FUN_6f041f40`
-/// 同形族（表拷贝尾站对，本体沿留）。
+/// [`FN_STRIDE8_FILL_HANDLE`] 重复填充（**WS30 ⑩体级**＝与
+/// [`FN_QUERY_REPORT_APPEND`] 尾 [`FN_STRIDE8_FILL_QUERY`] 59B 字节全等
+/// 孪生对句柄域实例）。
 pub const FN_HANDLE_TABLE_GROW: u32 = 0x6f10_80b0;
 /// 句柄分配原语 callers 恰一＝[`FN_HANDLE_BIND`] 私有（R240 ws16p [5]）。
 pub const HANDLE_ALLOC_CALLERS: [u32; 1] = [FN_HANDLE_BIND];

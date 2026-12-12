@@ -1,8 +1,10 @@
 //! (l) 队内容注册面→执行域接线（E-0231 增补（WSIM-EV8 R239）§WS27＋增补
 //! （WSIM-EV8B R240）增量消费；对局台账 R241 WSIM-W6 纯消费写码窗
 //! 2026-12-11；R243 WSIM-W7 纯消费写码窗 2026-12-12 增补 WS29（WSIM-EV9
-//! R242）臂内九件体级登记面——零 REA job、零新 E-ID、零 War3.exe 启动/
-//! attach、零运行期探针、零视觉判读）。
+//! R242）臂内九件体级登记面；R245 WSIM-W8 纯消费写码窗 2026-12-12 增补
+//! WS30（WSIM-EV10 R244）双微体＋三臂旁站双体＋ThresholdLis 域＋软减/除
+//! ABI emu 定谳＋CAgentTimer 调度上壳对——零 REA job、零新 E-ID、零
+//! War3.exe 启动/attach、零运行期探针、零视觉判读）。
 //!
 //! # 证据契约
 //!
@@ -30,10 +32,15 @@
 //!
 //! 不承载（沿留）：静态道/键语义名（命名面——R240 判定明示不阻塞；三键
 //! LE 值序读法勘正见 [`PROV_PRODUCER_FORMS`] 注）；`FUN_6f11eb30` param_1
-//! 对象身份／int 写原语孪生 `0x6f039940` 与 d6xx 新站 `FUN_6f10d670` 体／
-//! 三臂共有旁站对 `0x6f10ac50`/`0x6f10ae60` 体／`FUN_6f10dc00`/`FUN_6f10dff0`
-//! （R242 沿留新面＝登记不取证归下一取证窗）；AI 域 `0x6f043670`（WS29 ⑧
-//! 已定谳同族孪生关系，见 [`FN_INSERT_WRAPPER_F1_ORPHAN`] 注，本体仍沿留）；
+//! 对象身份／`FUN_6f10d700`（b7c0 头站）〔R244 沿留原样〕；AI 域
+//! `0x6f043670`（WS29 ⑧ 已定谳同族孪生关系，见 [`FN_INSERT_WRAPPER_F1_ORPHAN`]
+//! 注，本体仍沿留）；R244 沿留新面（体未逐＝登记不取证归下一取证窗）＝
+//! `0x6f10e5b0`/`0x6f10e660`（dff0 双上游）／`0x6f11f510`（ac50 唯一直调
+//! 宿主）／`0x6f037be0`（6f043530 前置站）／`0x6f043590`/`0x6f3c4e30`/
+//! `0x6f4c0c90`（6f043530 三上游）／`FUN_6f04d4c0`/`6f04d4f0` 出参读原语族
+//! 〔WS29 沿留原样——WS30 ⑨ 链内调用形复钉〕／mgr+0x28 阈值槽语义名与
+//! DAT_6fb59470 双阈值源关系（E-0250/E-0247 域）＋三选择支业务语义名与
+//! [请求+0x44] 键域归属（E-0267 §4 域界沿留）；
 //! tick 路钩接（`tick_consumers` 域外＝既有 `tick_exec`/`world_events` 接线
 //! 位，本刀文件域不含）；运行期生产方（供给面显式——同
 //! [`super::async_idle`] 口径）。
@@ -264,8 +271,11 @@ pub const PROV_OBJECT_SLOT_FILL_STATIONS: [u32; 2] = [0x6f10_aaa7, 0x6f10_aaaa];
 /// +0xbc 槽域重排队体体级新（363B `[0x6f11eb30,0x6f11ec9a)`；callers=[]＝
 /// **纯虚槽进入形——E-0323「期刊化族」定位在档→非孤儿判定**〔与
 /// [`FN_INSERT_WRAPPER_F1_ORPHAN`] 遗留候选区分〕；头部 FUN_6f10b7c0 锚同步
-/// ＝[prov+0x94]/[+0x98] 双请求槽第二写站→九槽链式软加 [prov+0xc0..0xe0]
-/// stride4→drain→[prov+0x9c] provider 行为数组头容器〔e0250 L743 join〕→
+/// ＝[prov+0x94]/[+0x98] 双请求槽第二写站→九槽链〔callee `FUN_6f0527b0`
+/// **非软加**＝E-0250 L663「读档写穿」在档——WS29 ⑨「九槽链式软加」记法
+/// 勘正成立＝`e0231.md` 勘误注记二 (c)；链语义重读归取证窗沿留〕
+/// [prov+0xc0..0xe0] stride4→drain→[prov+0x9c] provider 行为数组头容器
+/// 〔e0250 L743 join〕→
 /// 选桶→FUN_6f10aa60 重排队→周期旗 `[条目+0x10]|=1` 门→**[prov+0xbc]=条目**
 /// ＝WS24「+0xbc 槽域变体」写站坐实；param_1 对象身份沿留）。
 pub const PROV_INSERT_CALLERS: [u32; 6] = [
@@ -423,8 +433,9 @@ pub const PROV_INT_EMITTER_WALK_STATION: u32 = 0x6f10_d63f;
 /// E-0247 增补二「36B 差报」记法勘正＝`e0247.md` 勘误注记一 (a)）。
 pub const PROV_REPORT_WINDOW_BYTES: u32 = 0x2c;
 /// 发射体 callers 恰 4（AGILE int 写原语 0x6f039900＝E-0255 在档＋int 写
-/// 原语孪生新站 0x6f039940＋'ler^' 键对臂 0x6f10d240＋d6xx 新站
-/// 0x6f10d670——后两体与孪生新站体级沿留）。
+/// 原语孪生 [`FN_PROV_INT_WRITE_TWIN_DIRECT`]＋'ler^' 键对臂 0x6f10d240＋
+/// XOR 翻转原语 [`FN_PROV_INT_XOR_FLIP`]——两原语体 WS30 ①体级〔R244；R245
+/// 落注〕＝零引用站遗留构建变体候选）。
 pub const PROV_INT_EMITTER_CALLERS: [u32; 4] = [0x6f03_9900, 0x6f03_9940, 0x6f10_d240, 0x6f10_d670];
 
 /// float 写终端体级（FUN_6f10e2c0；98B `[0x6f10e2c0,0x6f10e321)`；E-0240
@@ -467,10 +478,12 @@ pub const PROV_LIVE_COMMIT_TAIL: u32 = 0x6f10_d7e0;
 /// [`PROV_QUANTIZER_DOMAIN_STATIONS`]→JC 出域；**NaN 入参 CF=1→出域支**）
 /// `*param_1=[`[`PROV_QUANTIZER_OUT_OF_BAND_CELL`]`]`（BSS 槽＝e0250 L328
 /// 零镜像留界同款）→主支＝`FUN_6f10d790` live 读→软乘→软加→CMOVA 钳→
-/// 钳值覆写 `[EBP+0xc]`→软减 `FUN_6f0528b0`（站
-/// [`PROV_QUANTIZER_SOFTSUB_STATION`]，EDX=param_2 原值指针；栈参双推
-/// `&[+0x7c]`/`&[EBP+0xc]`＝**操作数序候选登记，机械对拍前不定谳**——
-/// R242 沿留）→尾 `FUN_6f052af0` 规格化→`*param_1` 出参；RET 0x8。
+/// 钳值覆写 `[EBP+0xc]`→软减 [`FN_SOFT_SUB`]（站
+/// [`PROV_QUANTIZER_SOFTSUB_STATION`]，EDX=param_2 原值指针；栈参双推＝
+/// **两连三参调用共享双推的栈参链接形非四参 ABI——R244 emu 机械定谳，
+/// 见 [`PROV_QUANTIZER_TAIL_CHAIN`] 注**）→尾 [`FN_SOFT_DIV`]→`*param_1`
+/// 出参；RET 0x8。**量化体语义定谳（WS30 ⑧；R244 emu 23/23；WS29 ⑤销案）
+/// ＝`*out=(v−clamp(base+rate·live))/rate`**。
 pub const FN_PROV_QUANTIZER: u32 = 0x6f10_e9e0;
 /// 量化体体长（175B）。
 pub const PROV_QUANTIZER_SIZE: u32 = 175;
@@ -480,10 +493,39 @@ pub const PROV_QUANTIZER_DOMAIN_STATIONS: [u32; 2] = [0x6f10_e9f8, 0x6f10_ea02];
 pub const PROV_QUANTIZER_OUT_OF_BAND_STATION: u32 = 0x6f10_ea74;
 /// 出域支 BSS 槽（e0250 L328 零镜像留界同款）。
 pub const PROV_QUANTIZER_OUT_OF_BAND_CELL: u32 = 0x6fbb_81d0;
-/// 软减调用站（FUN_6f0528b0；EDX=param_2 原值指针＋双栈推＝操作数序候选）。
+/// 软减调用站（站址＝[`PROV_QUANTIZER_SOFTSUB_STATION`] 0x6f10ea55；EDX=
+/// param_2 原值指针；双栈推序＝先推 `&[+0x7c]`(rate)→后推 `[EBP+0xc]`
+/// (clamp)→CALL——残栈链接形，R244 emu 定谳）。
 pub const PROV_QUANTIZER_SOFTSUB_STATION: u32 = 0x6f10_ea55;
 /// 量化体 callers 恰 1（距离监视私有）。
 pub const PROV_QUANTIZER_CALLERS: [u32; 1] = [0x6f10_e380];
+
+/// 量化体尾链真字节切片窗（`[start, end)`＝0x6f10ea45..0x6f10ea64；emu B 组
+/// 全真字节执行 5 向量位级全过——ws16w asm 推序钉值＋emu 探针
+/// `probe_e0231ev10_emu.py` B 组）：`PUSH &[EDI+0x7c]`(rate)→`PUSH
+/// [EBP+0xc]`(clamp)→`CALL` [`FN_SOFT_SUB`]→sub `RET 0x4` 只清 1 参消费
+/// 后推参→**残先推参 `&[+0x7c]` 恰成 div 栈arg1**→`CALL` [`FN_SOFT_DIV`]；
+/// 双 RET 0x4 栈平衡机械实证。
+pub const PROV_QUANTIZER_TAIL_CHAIN: (u32, u32) = (0x6f10_ea45, 0x6f10_ea64);
+
+/// 软减原语（FUN_6f0528b0；**WS30 ⑧ emu 机械定谳〔R244；R245 落注〕**＝
+/// ABI `(ECX=&dst, EDX=&minuend, 栈arg1=&subtrahend)→*dst=*a−*b`：b 取负
+/// 号位 `XOR EAX,0x80000000` 对阶（站 `0x6f0528c4`＝E-0250 L301 对合）→
+/// 尾 `MOV [ESI],EAX`＋返 &dst（`MOV EAX,ESI`）＋`RET 0x4` 只清 1 参——
+/// emu A1 双推形 arg1=后推位／A1b 单推形与 E-0267 在档 ABI 一致；E-0267／
+/// E-0253／E-0310 三源在档机械复核一致；编译器软浮点原语族成员（E-0254
+/// 勘正在档）。
+pub const FN_SOFT_SUB: u32 = 0x6f05_28b0;
+/// 除法原语（FUN_6f052af0；**WS30 ⑧ emu 机械定谳**＝ABI `(ECX=&dst,
+/// EDX=&numerator, 栈arg1=&denominator)→*dst=*a/*b`：`EDI=EDX`(分子)／
+/// `ESI=ECX`(dst)／`EDX=[EBP+0x8]`(分母)→相等比较 JZ 快路 [`SOFT_DIV_EQUAL_FAST_STATION`]
+/// `MOV [ESI],0x3f800000`（1.0f）／一般支 rcp `CALL 0x6f053ff0`（ECX=&分母）
+/// ＋软乘 `CALL 0x6f0527e0`（EDX=分子）→`RET 0x4`；emu A2/A2b 机械复核）＝
+/// **除法原语（E-0254「除 af0〔相等→1.0f 快路〕」在档对合）——WS29 ⑤
+/// 「FUN_6f052af0 规格化」记法勘正成立＝`e0231.md` 勘误注记二 (a)**。
+pub const FN_SOFT_DIV: u32 = 0x6f05_2af0;
+/// 除法相等快路站（`MOV dword ptr [ESI], 0x3f800000`）。
+pub const SOFT_DIV_EQUAL_FAST_STATION: u32 = 0x6f05_2b1d;
 
 /// 'ler^'² 差报三分投体级（WS29 ⑥；E-0247/crossnotify 命中对合；三体报头
 /// 同形 +0/+4='ler^'(0x5e72656c)×2——**LE 值序读法，WS28 ⑥⑦ 'rel^' 记法
@@ -533,8 +575,276 @@ pub const PROV_LER_DISPATCH_ARM1_CALLERS: [u32; 5] = [
     0x6f10_ae60,
     0x6f10_afe0,
 ];
-/// 三臂共有 caller 双站（新旁站对；体未逐＝R242 沿留归下一取证窗）。
+/// 三臂共有 caller 双站（旁站对；**WS30 ②体级收口〔R244；R245 落注〕**＝
+/// [`FN_PROV_ARMSIDE_GIS_DISPATCH`]（'gis^' 三臂通知分发体，21 vtable 槽
+/// 广泛虚槽非孤儿）＋[`FN_PROV_ARMSIDE_DNE_DISPATCH`]（'dne^' 三臂通知
+/// 分发体，e0278 摘链对私有））。
 pub const PROV_LER_DISPATCH_SHARED_CALLERS: [u32; 2] = [0x6f10_ac50, 0x6f10_ae60];
+
+// ── WS30 双微体＋三臂旁站双体（WSIM-EV10 R244 取证；WSIM-W8 R245 消费
+//    落注；纯登记面——engine 域不建模） ──
+//
+// 权威面＝`docs/evidence/e0231.md` 增补（WSIM-EV10·R244）§WS30 ①②③⑧⑨；
+// 期望值源＝`evidence/summaries/e0231-ev10-static.txt`（sha256
+// `b2bcdaa3…f23a4`，129/129 双跑同哈希）＋raw 五件
+// `evidence/raw/out-20261211234644-ws17a-ev10a-stations-sjk0.json`／
+// `…-ws17b-ev10b-timerface-s0ax.json`／`…-ws17c-ev10c-xrefs-tails-y3ru.json`／
+// `…-ws17d-ev10d-tailasm-fctg.json`／`…-ws17e-ev10e-growasm-c0pn.json`＋
+// 在库 R242 ws16w（e9e0 尾链推序钉值源）；探针
+// `evidence/parsers/probe_e0231ev10_static.py`（129/129）＋
+// `probe_e0231ev10_emu.py`（23/23，共享台 uc_emu32.py 在仓件）。
+
+/// int 写原语孪生·直写形（0x6f039940；24B `[0x6f039940,0x6f039957)`；
+/// E-0255 L159 AGILE int 写原语 0x6f039900 对合）：`MOV EDX,[ECX+0x78]`
+/// 旧值（站 [`PROV_INT_WRITE_TWIN_OLD_READ`]）→`MOV EAX,[EBP+0x8]` 栈参
+/// 新值→`MOV [ECX+0x78],EAX` 直写（站 [`PROV_INT_WRITE_TWIN_WRITE`]）→
+/// `CALL 0x6f10d5d0`（站 [`PROV_INT_WRITE_TWIN_EMIT`]＝整数差报
+/// [`FN_PROV_INT_EMITTER`] join）→RET 0x4；**孪生定性＝0x6f039900 同形异径**
+/// （6f039900＝容器经 FUN_6f037350 句柄解析后写 [resolved+0x78]，本体＝
+/// 已解析对象直写省解析）；**零引用站＝遗留构建变体候选**（callers=[]＋
+/// REA xrefs=[]＋零桥 E8/E9 站=0＋dword 指针字=0＝非 vtable 槽值——
+/// `region_pool_inner::POOL_TAKE_SIMPLE`/[`FN_INSERT_WRAPPER_F1_ORPHAN`]
+/// 零引用判读同款；与 6f11eb30 纯虚槽进入形区分＝后者有 E-0323 期刊化族
+/// 宿主定位，本体无在档宿主面）。
+pub const FN_PROV_INT_WRITE_TWIN_DIRECT: u32 = 0x6f03_9940;
+/// 孪生直写形体长（24B）。
+pub const PROV_INT_WRITE_TWIN_DIRECT_SIZE: u32 = 24;
+/// 孪生直写形旧值读站（`MOV EDX, dword ptr [ECX + 0x78]`）。
+pub const PROV_INT_WRITE_TWIN_OLD_READ: u32 = 0x6f03_9943;
+/// 孪生直写形直写站（`MOV dword ptr [ECX + 0x78], EAX`）。
+pub const PROV_INT_WRITE_TWIN_WRITE: u32 = 0x6f03_994c;
+/// 孪生直写形差报调用站（`CALL 0x6f10d5d0`）。
+pub const PROV_INT_WRITE_TWIN_EMIT: u32 = 0x6f03_994f;
+
+/// [obj+0x78] XOR 翻转原语（0x6f10d670；24B `[0x6f10d670,0x6f10d687)`）：
+/// 旧值读（站 `0x6f10d673`）→`MOV EAX,[EBP+0x8]` 栈参→`XOR [ECX+0x78],EAX`
+/// 翻转（站 [`PROV_INT_XOR_FLIP_XOR`]）→`CALL 0x6f10d5d0`（站
+/// [`PROV_INT_XOR_FLIP_EMIT`]）→RET 0x4；callers=[]＋xrefs=[]＋零桥双扫描=0
+/// ＝零引用站同款判读（遗留构建变体候选）。
+pub const FN_PROV_INT_XOR_FLIP: u32 = 0x6f10_d670;
+/// XOR 翻转原语体长（24B）。
+pub const PROV_INT_XOR_FLIP_SIZE: u32 = 24;
+/// XOR 翻转站（`XOR dword ptr [ECX + 0x78], EAX`）。
+pub const PROV_INT_XOR_FLIP_XOR: u32 = 0x6f10_d679;
+/// XOR 翻转原语差报调用站。
+pub const PROV_INT_XOR_FLIP_EMIT: u32 = 0x6f10_d67f;
+
+/// 'gis^' 三臂通知分发体（0x6f10ac50；141B `[0x6f10ac50,0x6f10acdc)`；三臂
+/// [`FN_PROV_LER_DISPATCH_SELF`]/[`FN_PROV_LER_DISPATCH_ARM2`]/[
+/// `FN_PROV_LER_DISPATCH_ARM1`] 旁站宿主）：当前项门 `CMP EDI,[ESI+0x20]`
+/// （站 [`PROV_ARMSIDE_GIS_CUR_GATE`]；EDI=param_1）→同项支 `CALL [EAX+0x10]`
+/// 虚调即返（站 `0x6f10ac63`）→置 bit23 `OR [ESI+0x4c],0x800000`（站
+/// [`PROV_ARMSIDE_GIS_BIT_SET_STATION`]）→旗门三臂（bit10 `TEST 0x400` 站
+/// `0x6f10ac73`→自投 `PROV_ARMSIDE_GIS_ARM_CALLS[0]`；bit8 `0x100` 站
+/// `0x6f10ac8b`→臂2 [1]；bit9 `0x200` 站 `0x6f10aca3`→臂1 [2]；三臂投
+/// 'gis^'×`[param_1+0x1c]`）→撤销门（param_1==[this+0x1c] ∧ `[entry+0x10]`
+/// bit0==0→`CALL 0x6f109ef0`，站 `0x6f10accb`）→清 bit23 `AND 0xff7fffff`
+/// （站 [`PROV_ARMSIDE_GIS_BIT_CLEAR_STATION`]）→RET 0x4；**进入形＝1 直调
+/// 站（0x6f11f510 体内 0x6f11f52b）＋21 个 .rdata vtable 槽值＝22 xrefs＝
+/// 广泛虚槽非孤儿**（E-0250e 在档七槽全中＋十五新槽；宿主体未逐沿留）。
+pub const FN_PROV_ARMSIDE_GIS_DISPATCH: u32 = 0x6f10_ac50;
+/// 'gis^' 分发体体长（141B）。
+pub const PROV_ARMSIDE_GIS_SIZE: u32 = 141;
+/// 报头键（'gis^'＝0x5e736967；LE 值序读法——E-0278 在档同键）。
+pub const PROV_ARMSIDE_GIS_TAG: u32 = 0x5e73_6967;
+/// 旗 dword 槽（`[this+0x4c]`——bit23 置位/清除与 bit10/8/9 旗门同槽）。
+pub const PROV_ARMSIDE_GIS_FLAG_SLOT: u32 = 0x4c;
+/// 置位旗（bit23＝0x800000）。
+pub const PROV_ARMSIDE_GIS_BIT_SET: u32 = 0x80_0000;
+/// 清除掩码（`AND 0xff7fffff`）。
+pub const PROV_ARMSIDE_GIS_BIT_CLEAR: u32 = 0xff7f_ffff;
+/// 三臂旗门掩码（bit10/bit8/bit9＝自投/臂2/臂1 序）。
+pub const PROV_ARMSIDE_GIS_ARM_FLAG_GATES: [u32; 3] = [0x400, 0x100, 0x200];
+/// 三臂调用站（自投 af00／臂2 ace0／臂1 ade0 序）。
+pub const PROV_ARMSIDE_GIS_ARM_CALLS: [u32; 3] = [0x6f10_af00, 0x6f10_ace0, 0x6f10_ade0];
+/// 当前项门站（`CMP EDI, dword ptr [ESI + 0x20]`）。
+pub const PROV_ARMSIDE_GIS_CUR_GATE: u32 = 0x6f10_ac5a;
+/// 置 bit23 站。
+pub const PROV_ARMSIDE_GIS_BIT_SET_STATION: u32 = 0x6f10_ac6c;
+/// 清 bit23 站（`AND dword ptr [ESI + 0x4c], 0xff7fffff`）。
+pub const PROV_ARMSIDE_GIS_BIT_CLEAR_STATION: u32 = 0x6f10_acd0;
+/// 撤销门调用站（`CALL 0x6f109ef0`）。
+pub const PROV_ARMSIDE_GIS_UNDO_STATION: u32 = 0x6f10_accb;
+/// 通知值槽（`[param_1+0x1c]`——三臂投值源）。
+pub const PROV_ARMSIDE_GIS_VALUE_SLOT: u32 = 0x1c;
+
+/// 'dne^' 三臂通知分发体（0x6f10ae60；121B `[0x6f10ae60,0x6f10aed8)`；无参
+/// thiscall）：双目标空门 `[this+0x30]`（站 `0x6f10ae63`）∨`[this+0x40]`
+/// （站 `0x6f10ae69`）→bit22 反相门（`SHR 0x16`＋`NOT`＋`TEST AL,1`，站
+/// `0x6f10ae72`/`0x6f10ae75`/`0x6f10ae77`）→置 bit22 `OR 0x400000`（站
+/// `0x6f10ae7b`）→旗门三臂（byte 域）：bit5 `TEST byte [ESI+0x4c],0x20`
+/// （站 `0x6f10ae82`）→臂1 `CALL 0x6f10ade0('dne^',0,0)`（站
+/// `PROV_ARMSIDE_DNE_ARM_CALLS[0]`=0x6f10ae91）／bit4 `0x10`（站
+/// `0x6f10ae96`）→臂2 `CALL 0x6f10ace0`（站 [1]=0x6f10aea7）／bit6 `0x40`
+/// （站 `0x6f10aeac`）→自投 `CALL 0x6f10af00('dne^',0)`（站 [2]=0x6f10aebb）
+/// →bit20 撤销门（站 `0x6f10aec0`→`CALL 0x6f109ef0` 站 `0x6f10aecb`）→清
+/// bit22 `AND 0xffbfffff`（站 `0x6f10aed0`）→RET（无栈参）；**进入形＝
+/// e0278 摘链对私有**（callers=REA xrefs 恰 `PROV_ARMSIDE_DNE_ENTRY_SITES` 全表
+/// ，体内 call 站 0x6f10afc7/0x6f10b027；E-0278「先 0x6f10af80 摘 list1」
+/// 在档 join）；**'dne^'(0x5e656e64)＝'^'(0x5e) 尾键族第四键新面**
+/// （le4 机械转写；E-0267 §4 域界同标注）。
+pub const FN_PROV_ARMSIDE_DNE_DISPATCH: u32 = 0x6f10_ae60;
+/// 'dne^' 分发体体长（121B）。
+pub const PROV_ARMSIDE_DNE_SIZE: u32 = 121;
+/// 报头键（'dne^'＝0x5e656e64；LE 值序读法——'^' 尾键族第四键新面）。
+pub const PROV_ARMSIDE_DNE_TAG: u32 = 0x5e65_6e64;
+/// 置位旗（bit22＝0x400000）。
+pub const PROV_ARMSIDE_DNE_BIT_SET: u32 = 0x40_0000;
+/// 清除掩码（`AND 0xffbfffff`）。
+pub const PROV_ARMSIDE_DNE_BIT_CLEAR: u32 = 0xffbf_ffff;
+/// 三臂旗门 byte 掩码（bit5/bit4/bit6＝臂1/臂2/自投序）。
+pub const PROV_ARMSIDE_DNE_ARM_FLAG_BYTES: [u8; 3] = [0x20, 0x10, 0x40];
+/// 三臂调用站（臂1 ade0／臂2 ace0／自投 af00 序——旗门 bit5/4/6 序）。
+pub const PROV_ARMSIDE_DNE_ARM_CALLS: [u32; 3] = [0x6f10_ade0, 0x6f10_ace0, 0x6f10_af00];
+/// bit20 撤销门旗（0x100000）。
+pub const PROV_ARMSIDE_DNE_UNDO_FLAG: u32 = 0x10_0000;
+/// 进入站对（e0278 摘链对私有＝REA xrefs 全表；体内 call 站
+/// 0x6f10afc7/0x6f10b027）。
+pub const PROV_ARMSIDE_DNE_ENTRY_SITES: [u32; 2] = [0x6f10_af80, 0x6f10_afe0];
+
+// ── WS30 ThresholdLis 域（FloatListener 域＋收敛候选提交体＋'sil^' 差报
+//    发射体＋阈值谓词；R244 取证、R245 消费落注；纯登记面） ──
+
+/// FloatListener_OnChange（0x6f10dc00；**在档命中即引零重证**＝E-0247 事实
+/// 三端到端在档＋e0310 摘要 172B 全体 sha256 `d71afea3…7458`；'sil^' 发射
+/// 体 callers 之一）。本体面归 E-0247 域不建模。
+pub const FN_FLOAT_LISTENER_ON_CHANGE: u32 = 0x6f10_dc00;
+
+/// ThresholdLis 收敛候选提交体（FUN_6f10dff0；134B `[0x6f10dff0,0x6f10e075)`；
+/// callers 恰 [`THRESHOLD_LIS_LIVE_COMMIT_CALLERS`]＝体未逐沿留）：头站
+/// TARGET getter `CALL 0x6f10e1d0`（站 [`THRESHOLD_LIS_LIVE_COMMIT_GETTER`]＝
+/// [`PROV_TARGET_GETTER_TRIPLE`] 三体之一）→空门 `TEST ESI,ESI`＋旗门
+/// `TEST byte [ESI+0x4f],0x1`（站 [`THRESHOLD_LIS_LIVE_COMMIT_FLAG_GATE`]）→
+/// 撤销支 `CALL 0x6f109ef0`（站 `0x6f10e06b`）→live 读 `CALL 0x6f10d790`
+/// （站 `0x6f10e011`＝E-0323 ⑸ 读链 join）→软乘 `CALL 0x6f0527e0`（站
+/// `0x6f10e01d`；rate `[target+0x7c]`）→软加 `CALL 0x6f0529d0`（站
+/// `0x6f10e029`；base `[target+0x78]`）→钳 `[+0x80,+0x84]`→尾投
+/// `CALL 0x6f10df50`（站 [`THRESHOLD_LIS_LIVE_COMMIT_TAIL`]；ECX=this、
+/// 栈=&钳值）＝**头三站同算法形第四实例**（[`FN_PROV_LIVE_COMMIT`] ea90／
+/// [`FN_PROV_QUANTIZER`] e9e0 同族；[`FN_PROV_FLOAT_SETTER`] 头部收敛提交
+/// 前置同域）。
+pub const FN_THRESHOLD_LIS_LIVE_COMMIT: u32 = 0x6f10_dff0;
+/// 收敛候选提交体体长（134B）。
+pub const THRESHOLD_LIS_LIVE_COMMIT_SIZE: u32 = 134;
+/// 收敛候选提交体 callers 恰 2（双新上游站＝体未逐 R244 沿留）。
+pub const THRESHOLD_LIS_LIVE_COMMIT_CALLERS: [u32; 2] = [0x6f10_e5b0, 0x6f10_e660];
+/// TARGET getter 调用站（`CALL 0x6f10e1d0`）。
+pub const THRESHOLD_LIS_LIVE_COMMIT_GETTER: u32 = 0x6f10_dffa;
+/// 旗门站（`TEST byte ptr [ESI + 0x4f], 0x1`——`[target+0x4f]` bit0）。
+pub const THRESHOLD_LIS_LIVE_COMMIT_FLAG_GATE: u32 = 0x6f10_e005;
+/// 尾投站（`CALL 0x6f10df50`）。
+pub const THRESHOLD_LIS_LIVE_COMMIT_TAIL: u32 = 0x6f10_e05e;
+
+/// 'sil^' 差报条件发射体（FUN_6f10df50；147B `[0x6f10df50,0x6f10dfe2)`；
+/// callers=[`FN_FLOAT_LISTENER_ON_CHANGE`, `FN_THRESHOLD_LIS_LIVE_COMMIT`]
+/// ＝**FloatListener 域与 dff0 收敛域共享发射体**）：栈 cookie DAT_6fb6a774
+/// （站 `0x6f10df56`＝E-0169 join 同 [`FN_PROV_INT_EMITTER`]）→阈值判定
+/// `CALL 0x6f10e9a0`（站 [`THRESHOLD_LIS_EMITTER_PREDICATE_CALL`]）→返 0→
+/// **出界支距离监视 `CALL 0x6f10e380`**（站 [`THRESHOLD_LIS_EMITTER_OOB`]＝
+/// R240 在档零重证）→返 1→撤销 `CALL 0x6f109ef0`（站
+/// [`THRESHOLD_LIS_EMITTER_UNDO`]）＋报体满写窗 [`PROV_REPORT_WINDOW_BYTES`]
+/// （0x2C＝+0x00..+0x28 十一 dword——raw ws17c 站级机械解码：+0x00=
+/// 'sil^'(0x5e6c6973)／+0x04/+0x08='ltr`'(0x6072746c)×2〔le4 机械转写〕／
+/// +0x0c=this(ESI)／+0x10..+0x1f=0（MOVDQU 16B 站 `0x6f10dfaa`）／+0x20=0
+/// （站 `0x6f10df95`）／+0x24=−1（站 `0x6f10dfa3`）／+0x28=−1（站
+/// `0x6f10df9c`）＝整数差报同构 0x2C 报体；**WS30 ⑥「报体满写窗 0x28／
+/// +0x20/+0x24=−1」记法勘正候选＝`e0231.md` 勘误注记二 (d)**——本窗消费期
+/// 对拍发现）→[this+0x30] 空门（站 `0x6f10dfaf`）→`[目标]->vt+0x20(&报)`
+/// 直投（站 [`THRESHOLD_LIS_EMITTER_DIRECT`]）→RET 0x4；'sil^'/'ltr`' 标签
+/// 对＝E-0278 L1360 在档→**NIpse::CPoReThresholdLis（0x6f960724）＝
+/// ThresholdLis（阈值监听）provider 域 join**（'`'(0x60) 尾族＝E-0267 §4
+/// 同域；E-0247 FloatListener 命名同域互证）。
+pub const FN_THRESHOLD_LIS_EMITTER: u32 = 0x6f10_df50;
+/// 'sil^' 发射体体长（147B）。
+pub const THRESHOLD_LIS_EMITTER_SIZE: u32 = 147;
+/// 'sil^' 发射体 callers 恰 2（dc00 在档＋dff0 新收口）。
+pub const THRESHOLD_LIS_EMITTER_CALLERS: [u32; 2] = [0x6f10_dc00, 0x6f10_dff0];
+/// 报头键（'sil^'＝0x5e6c6973；LE 值序读法）。
+pub const THRESHOLD_LIS_EMITTER_TAG_HEAD: u32 = 0x5e6c_6973;
+/// 报键对（'ltr`'＝0x6072746c ×2——报+0x04/+0x08）。
+pub const THRESHOLD_LIS_EMITTER_TAG_PAIR: u32 = 0x6072_746c;
+/// 阈值判定调用站（`CALL 0x6f10e9a0`）。
+pub const THRESHOLD_LIS_EMITTER_PREDICATE_CALL: u32 = 0x6f10_df67;
+/// 撤销调用站（阈值返 1 支）。
+pub const THRESHOLD_LIS_EMITTER_UNDO: u32 = 0x6f10_df72;
+/// 出界支距离监视调用站（阈值返 0 支）。
+pub const THRESHOLD_LIS_EMITTER_OOB: u32 = 0x6f10_dfcd;
+/// 直投站（`CALL dword ptr [EAX + 0x20]`）。
+pub const THRESHOLD_LIS_EMITTER_DIRECT: u32 = 0x6f10_dfb9;
+
+/// 阈值谓词（FUN_6f10e9a0；49B `[0x6f10e9a0,0x6f10e9d0)`）：soft_sub
+/// [`FN_SOFT_SUB`] **标准三参形单推**（站 [`THRESHOLD_LIS_PRED_SOFTSUB`]；
+/// ECX=`&[EBP+0x8]` 自参槽复用=dst、EDX=param_1 值指针、栈=`&[this+0x50]`
+/// 零元——与量化体尾链双推形对照＝单/双推两形并存实证）→abs 位
+/// `AND EAX,0x7fffffff`（站 [`THRESHOLD_LIS_PRED_ABS`]）→`COMISS`（站
+/// [`THRESHOLD_LIS_PRED_COMISS`]；XMM0=[`THRESHOLD_LIS_MGR_THRESHOLD_CELL`]
+/// 装载站 `0x6f10e9b2`）vs |value−零元|→`SETA AL`（站 `0x6f10e9ca`）→
+/// RET 0x4；mgr+0x28 槽与 R240 距离监视面 DAT_6fb59470 常量并存＝
+/// **两体各持双阈值源**（语义名归 E-0250/E-0247 域沿留）。
+pub const FN_THRESHOLD_LIS_PREDICATE: u32 = 0x6f10_e9a0;
+/// 阈值谓词体长（49B）。
+pub const THRESHOLD_LIS_PREDICATE_SIZE: u32 = 49;
+/// 软减调用站（`CALL 0x6f0528b0`）。
+pub const THRESHOLD_LIS_PRED_SOFTSUB: u32 = 0x6f10_e9ad;
+/// abs 位站（`AND EAX, 0x7fffffff`）。
+pub const THRESHOLD_LIS_PRED_ABS: u32 = 0x6f10_e9bc;
+/// COMISS 站（mgr 阈值槽 vs |value−零元|）。
+pub const THRESHOLD_LIS_PRED_COMISS: u32 = 0x6f10_e9c6;
+/// mgr 静态基（`[0x6fbc5fb0]`＝WS30 ⑦ 读法；地址与 tick_consumers
+/// `TIMER_FAMILY_ARRAY_SLOT_E0231` 同址——身份 join 观察，语义名沿留）。
+pub const THRESHOLD_LIS_MGR_BASE: u32 = 0x6fbc_5fb0;
+/// mgr 阈值槽（`[0x6fbc5fd8]`＝mgr 基+0x28 槽）。
+pub const THRESHOLD_LIS_MGR_THRESHOLD_CELL: u32 = 0x6fbc_5fd8;
+
+// ── WS30 CAgentTimer 调度上壳对（AI 域 insert-wrapper 族上游；R244 取证、
+//    R245 消费落注；纯登记面） ──
+
+/// CTimerWar3 vt+0x08 ScheduleImpl（0x6f042fc0；**在档命中即引零重证**＝
+/// E-0310「+0x40 游戏时队列/+0x44 实时队列/max(dur,1e-4f)/expire=queue.now+
+/// dur」＋timerev3 J2「订阅 clock-sel 变体」eps 钳宿主；R242 callers join
+/// 与 E-0310「插入 CTimerNode」对合）。本体面归 E-0310 域不建模。
+pub const FN_CTIMER_WAR3_SCHEDULE_IMPL: u32 = 0x6f04_2fc0;
+
+/// CAgentTimer 堆首入包装上壳（0x6f0432c0；137B `[0x6f0432c0,0x6f043348)`；
+/// callers 恒 [`FN_CAGENT_TIMER_CLOCK_SEL_SHELL`] 私有＝[`FN_INSERT_WRAPPER_F1_ORPHAN`]
+/// 注 6f043670 五 callers 之一收口）：`CALL 0x6f04d4f0` 首读（站
+/// `0x6f0432d0`）→零门返 0（XOR EAX,EAX，站 `0x6f04333f`）→`CALL
+/// 0x6f0527b0` 链 2 站（站 `0x6f0432e0`/`0x6f0432ea`）＋`CALL 0x6f04d4f0`
+/// 链 3 站（站 `0x6f0432f5`/`0x6f043300`/`0x6f04330b`）喂值→5 参栈装填
+/// （[EBP+8]=param_1／&[EBP-0x14]=param_2／[EBP-0x10] 按值=param_3／
+/// &[EBP-0xc]=param_4／[EBP-0x8]=param_5）→AI 域堆首入 `CALL 0x6f043670`
+/// （站 [`CAGENT_TIMER_SCHEDULE_SHELL_INSERT`]；ECX=EDX 入＝队——R242 堆首
+/// 入包装体 join）→条目非零且 [EBP-0x18]≠0→周期旗 `OR [EAX+0x10],0x1`
+/// （站 [`CAGENT_TIMER_SCHEDULE_SHELL_PERIODIC`]＝[`ENTRY_FLAG_PERIODIC`]
+/// join）→RET 0x4；与 6f043670 条目装填槽律 {+0x18=param_1/+0x1c=*param_2/
+/// +8=param_3/+4=due=*param_4/+0x14=param_5} 逐槽对合。
+pub const FN_CAGENT_TIMER_SCHEDULE_SHELL: u32 = 0x6f04_32c0;
+/// 堆首入包装上壳体长（137B）。
+pub const CAGENT_TIMER_SCHEDULE_SHELL_SIZE: u32 = 137;
+/// AI 域堆首入调用站（`CALL 0x6f043670`）。
+pub const CAGENT_TIMER_SCHEDULE_SHELL_INSERT: u32 = 0x6f04_3328;
+/// 周期旗置位站（`OR dword ptr [EAX + 0x10], 0x1`）。
+pub const CAGENT_TIMER_SCHEDULE_SHELL_PERIODIC: u32 = 0x6f04_3333;
+
+/// CAgentTimer clock_sel 分派上壳（0x6f043530；86B `[0x6f043530,0x6f043585)`；
+/// callers 恰 [`CAGENT_TIMER_CLOCK_SEL_SHELL_CALLERS`] 三上游＝体未逐沿留）：
+/// mgr=`[0x6fbb82bc]`（站 `0x6f043534`＝EvtSched 子系统单例，E-0231 在档
+/// disp32 普查面）→前置 `CALL 0x6f037be0(param_1,&[this+8])`（站
+/// `0x6f043544`；体未逐沿留）→`CALL 0x6f04d4f0` 读 [this+0x10]（站
+/// `0x6f043550`）→bit2 门 `TEST byte [ESI],0x4`（站 `0x6f043555`）分派
+/// EDX=[mgr+0x44]（实时，站 `0x6f04355a`）/ [mgr+0x40]（游戏时，站
+/// `0x6f043570`）＝**E-0310 同 mgr 槽对合**→[`FN_CAGENT_TIMER_SCHEDULE_SHELL`]
+/// `(ECX=param_1, EDX=队, 栈arg=this)`（站 [`CAGENT_TIMER_CLOCK_SEL_SHELL_CALLS`]
+/// 两支）→`[this+0xc]=条目`（站 `0x6f043566`/`0x6f04357c`）→RET 0x4。
+pub const FN_CAGENT_TIMER_CLOCK_SEL_SHELL: u32 = 0x6f04_3530;
+/// clock_sel 分派上壳体长（86B）。
+pub const CAGENT_TIMER_CLOCK_SEL_SHELL_SIZE: u32 = 86;
+/// clock_sel 分派上壳 callers 恰 3（体未逐 R244 沿留）。
+pub const CAGENT_TIMER_CLOCK_SEL_SHELL_CALLERS: [u32; 3] = [0x6f04_3590, 0x6f3c_4e30, 0x6f4c_0c90];
+/// clock_sel 双队槽（mgr+0x44=实时／mgr+0x40=游戏时；E-0310 同槽对合）。
+pub const CAGENT_TIMER_CLOCK_SLOTS: [u32; 2] = [0x44, 0x40];
+/// 分派两支调用站（bit2 置/清序）。
+pub const CAGENT_TIMER_CLOCK_SEL_SHELL_CALLS: [u32; 2] = [0x6f04_3561, 0x6f04_3577];
 
 // ── 执行域链 join（R239 在档闭合三族；本模块零复制单源） ──
 
