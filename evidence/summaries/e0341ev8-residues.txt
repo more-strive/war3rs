@@ -1,0 +1,188 @@
+== MENU-EV28（E-0341 增补 EV8）探针：EV7 沿留 (a)-(h) 八件 ==
+game sha256 = e04d1716603c075e…
+[PASS] S0.game-sha  Game.dll digest 钉
+[PASS] S0.raw-subject-a  out-20261212164349-ev28-a-n8mo.json 22 个 structuredContent subject sha256 钉
+[PASS] S0.raw-subject-b  out-20261212164638-ev28-b-k0xz.json 3 个 structuredContent subject sha256 钉
+[PASS] S0.raw-subject-c  out-20261212165145-ev28-c-i251.json 2 个 structuredContent subject sha256 钉
+[PASS] S0.raw-subject-ev27a  out-20261212154514-ev27-a-residues-jsmk.json 29 个 structuredContent subject sha256 钉
+[PASS] S0.raw-subject-ev27b  out-20261212155131-ev27-b-followups-pm84.json 6 个 structuredContent subject sha256 钉
+
+== §1 (a) 分派壳族（acquire 6f84f9f0 + deliver 6f850ab0 双普查）==
+[PASS] S1.shell-band  壳族带 45 容器（deliver 普查）＝acquire 46 容器 − {0x6f83f8e0 单 acquire 面}；带区间 [0x6f84b9e0, 0x6f84df80]
+[PASS] S1.shell-in-family-6f84b9e0  壳 6f84b9e0 ∈ 壳族带
+[PASS] S1.shell-in-family-6f84bac0  壳 6f84bac0 ∈ 壳族带
+[PASS] S1.shell-in-family-6f84bf20  壳 6f84bf20 ∈ 壳族带
+[PASS] S1.shell-in-family-6f84cee0  壳 6f84cee0 ∈ 壳族带
+[PASS] S1.shell-in-family-6f84dea0  壳 6f84dea0 ∈ 壳族带
+[PASS] S1.shell-in-family-6f84df80  壳 6f84df80 ∈ 壳族带
+[PASS] S1.packer-6f84cee0  壳 6f84cee0 打包器 = 6f83f090
+[PASS] S1.packer-6f84dea0  壳 6f84dea0 打包器 = 6f83f350
+[PASS] S1.packer-6f84df80  壳 6f84df80 打包器 = 6f83f380
+[PASS] S1.packer-6f84b9e0  壳 6f84b9e0 打包器 = 6f83ed40
+壳族打包器映射（零桥 disasm，45 壳）：
+  shell 0x6f84b9e0 -> packer 0x6f83ed40
+  shell 0x6f84bac0 -> packer 0x6f83ed60
+  shell 0x6f84bba0 -> packer 0x6f83ed70
+  shell 0x6f84bc80 -> packer 0x6f83ed80
+  shell 0x6f84bd60 -> packer 0x6f83ed90
+  shell 0x6f84be40 -> packer 0x6f83ede0
+  shell 0x6f84bf20 -> packer 0x6f83ee00
+  shell 0x6f84c000 -> packer 0x6f83ee40
+  shell 0x6f84c0e0 -> packer 0x6f83ee60
+  shell 0x6f84c1c0 -> packer 0x6f83ee70
+  shell 0x6f84c2a0 -> packer 0x6f83eeb0
+  shell 0x6f84c388 -> packer 0x6f83eee0
+  shell 0x6f84c468 -> packer 0x6f83ef20
+  shell 0x6f84c548 -> packer 0x6f83ef60
+  shell 0x6f84c628 -> packer 0x6f83ef70
+  shell 0x6f84c708 -> packer 0x6f83ef80
+  shell 0x6f84c7e0 -> packer 0x6f83ef90
+  shell 0x6f84c8c0 -> packer 0x6f83efa0
+  shell 0x6f84c9a0 -> packer 0x6f83efd0
+  shell 0x6f84ca80 -> packer 0x6f83efe0
+  shell 0x6f84cb60 -> packer 0x6f83f010
+  shell 0x6f84cc40 -> packer 0x6f83f020
+  shell 0x6f84cd20 -> packer 0x6f83f050
+  shell 0x6f84ce00 -> packer 0x6f83f060
+  shell 0x6f84cee0 -> packer 0x6f83f090
+  shell 0x6f84cfc0 -> packer 0x6f83f0d0
+  shell 0x6f84d0a0 -> packer 0x6f83f100
+  shell 0x6f84d180 -> packer 0x6f83f110
+  shell 0x6f84d260 -> packer 0x6f83f120
+  shell 0x6f84d340 -> packer 0x6f83f130
+  shell 0x6f84d420 -> packer 0x6f83f140
+  shell 0x6f84d500 -> packer 0x6f83f150
+  shell 0x6f84d5e0 -> packer 0x6f83f170
+  shell 0x6f84d6c0 -> packer 0x6f83f1b0
+  shell 0x6f84d7a0 -> packer 0x6f83f1f0
+  shell 0x6f84d880 -> packer 0x6f83f200
+  shell 0x6f84d960 -> packer 0x6f83f210
+  shell 0x6f84da40 -> packer 0x6f83f220
+  shell 0x6f84db20 -> packer 0x6f83f260
+  shell 0x6f84dc00 -> packer 0x6f83f280
+  shell 0x6f84dce0 -> packer 0x6f83f300
+  shell 0x6f84ddc0 -> packer 0x6f83f310
+  shell 0x6f84dea0 -> packer 0x6f83f350
+  shell 0x6f84df80 -> packer 0x6f83f380
+  shell 0x6f850df0 -> packer None
+0x6f83f8e0 面：acquire 有站 deliver 零站（非壳族；登记不扩面）
+
+== §2 (b) op 0x0d 链体级：6f861c30→6f850fb0→6f84dea0(0x22,{u8,bytes}) ==
+[PASS] S2.61c30-join  FUN_6f861c30 伪码 ev27-a join：FUN_6f853e30 解析→game id 门→walk 匹配→FUN_6f850fb0(blob,count)
+[PASS] S2.parser-e30-reader  FUN_6f853e30 读体 = FUN_6f8665d0（162B ev27-a info join）
+[PASS] S2.parser-ee0-reader  FUN_6f853ee0 读体 = FUN_6f8665e0（兄弟读体成对）
+[PASS] S2.6f84dea0-dual  REA callers = {6f850fb0} ↔ E8 全 .text 1 站容器 = {6f850fb0} 双通道闭
+[PASS] S2.6a22-pin  FUN_6f850fb0：push 0x22 + E8→6f84dea0（载荷 &{u8 count, bytes[count]}＝伪码 local_6c/local_6b[99] 栈邻接）
+
+== §3 (c) FUN_6f870250 ACK 归并体＝Router_cb 0x27 臂语境 ==
+[PASS] S3.70250-extent  extent 4 段 [0x6f870250,0x6f870865) ev28-a info raw join
+[PASS] S3.70250-dual  REA callers {6f873f70,6f8742b0} ↔ E8 3 站 RCP 归容器同集双通道闭（站 0x6f874197,0x6f87436d,0x6f87437b；体非连续 chunk 域＝锚点容器法不适用，RCP 为准）
+[PASS] S3.rcp-stations  RCP：0x6f874197∈FUN_6f873f70（Router_cb 0x27 臂＝e0325 L157 join）·0x6f87436d/37b∈FUN_6f8742b0（离开清扫臂）
+[PASS] S3.3f70-parse  FUN_6f873f70 全 span 字节级：解析族 FUN_6f866610（count∈[2,0x61] 门）+ 头插即队头触发 FUN_6f870250（体级 ev28-b join；体非连续＝span 扫描）
+[PASS] S3.42b0-callers  FUN_6f8742b0 callers = 下载调度族 {6f86ec40,6f86f220} + 观察者退场尾体 6f875510（EV7 事实㊳ 6f85e620 尾调 join）
+[PASS] S3.70250-6f86ef80  归并尾调 FUN_6f86ef80（2000ms 定时，e0325 L157 join）站级钉
+[PASS] S3.b760-station  E8→FUN_6f86b760 @0x6f8707cc（EV7 事实㊱ join；合并帧发送字节钉 e88fafffff）
+
+== §4 (d)(e) FUN_6f85de40 ctor + FUN_6f85d7b0 链原语 ==
+[PASS] S4.de40-extent  extent 95B ev28-a info join
+[PASS] S4.tag-bytes  0x6fbb7328 = RTTI 类型描述符名 .?AUFileInfo@NetClient@Net@@（Ordinal_401 池标签＝RTTI 实名；PE 直读）
+[PASS] S4.de40-ord401  ctor alloc call = Ordinal_401 thunk 0x6f120628（Storm.dll!#401）；size := arg2+0x24c（add eax,0x24c @0x6f85de58 字节钉）
+[PASS] S4.de40-callsite-6f85b8f0  vt slot19 调用站 ['0x6f85ba3b']＋lea ecx,[reg+0x280] 字节钉（box=this+0x280；0x24c 尺寸常量在 ctor 体 add eax,0x24c @0x6f85de58）
+[PASS] S4.de40-callsite-6f85f970  cb2 0x3d 调用站 ['0x6f85fa5c']＋lea ecx,[reg+0x280] 字节钉（box=this+0x280；0x24c 尺寸常量在 ctor 体 add eax,0x24c @0x6f85de58）
+[PASS] S4.d7b0-dual  链原语 FUN_6f85d7b0 REA callers {6f85de40} ↔ E8 1 站容器同集双通道闭（入链唯一入路=ctor 内尾）
+[PASS] S4.bb90-tag  FUN_6f85bb90（walk 逐节点处理器）＝析构：Ordinal_403(0x6fbb7328 RTTI 名) imm32 钉＋哨兵 unlink
+[PASS] S4.bc30-extent  FUN_6f85bc30 extent 70B ev28-a info join
+[PASS] S4.bc30-walk  walk 体 E8→FUN_6f85bb90（[this+0x288] 起点负值终结 walk；raw 已转录 mov eax,[edi+0x288] @0x6f85bc3b）
+[PASS] S4.kind-writes  kind 写站复钉：0x6f85babe c7 disp 0x240 := 1（vt slot19 本机持有）·0x6f85fad1 := 0（cb2 0x3d MAPCHECK 初始）〔EV7 事实㊵ join〕
+
+== §5 (f) FUN_6f853ee0 162B 全转录＋caller 站窗口 ==
+  6f853ee0: push                     ebp
+  6f853ee1: mov                      ebp, esp
+  6f853ee3: push                     -1
+  6f853ee5: push                     0x6f93db98
+  6f853eea: mov                      eax, dword ptr fs:[0]
+  6f853ef0: push                     eax
+  6f853ef1: sub                      esp, 0x18
+  6f853ef4: push                     ebx
+  6f853ef5: mov                      eax, dword ptr [0x6fb6a774]
+  6f853efa: xor                      eax, ebp
+  6f853efc: push                     eax
+  6f853efd: lea                      eax, [ebp - 0xc]
+  6f853f00: mov                      dword ptr fs:[0], eax
+  6f853f06: mov                      dword ptr [ebp - 0x24], 0x6f95211c
+  6f853f0d: mov                      dword ptr [ebp - 0x20], ecx
+  6f853f10: mov                      dword ptr [ebp - 0x1c], 0
+  6f853f17: mov                      dword ptr [ebp - 0x18], 0xffffffff
+  6f853f1e: mov                      dword ptr [ebp - 0x14], edx
+  6f853f21: mov                      dword ptr [ebp - 0x10], 0
+  6f853f28: mov                      edx, dword ptr [ebp + 8]
+  6f853f2b: lea                      ecx, [ebp - 0x24]
+  6f853f2e: mov                      dword ptr [ebp - 4], 0
+  6f853f35: call                     0x6f8665e0
+  6f853f3a: mov                      eax, dword ptr [ebp - 0x10]
+  6f853f3d: xor                      ebx, ebx
+  6f853f3f: cmp                      eax, dword ptr [ebp - 0x14]
+  6f853f42: mov                      dword ptr [ebp - 4], 0xffffffff
+  6f853f49: sete                     bl
+  6f853f4c: mov                      dword ptr [ebp - 0x24], 0x6f95211c
+  6f853f53: cmp                      dword ptr [ebp - 0x18], -1
+  6f853f57: je                       0x6f853f6e
+  6f853f59: lea                      eax, [ebp - 0x18]
+  6f853f5c: push                     eax
+  6f853f5d: lea                      eax, [ebp - 0x1c]
+  6f853f60: push                     eax
+  6f853f61: lea                      eax, [ebp - 0x20]
+  6f853f64: push                     eax
+  6f853f65: lea                      ecx, [ebp - 0x24]
+  6f853f68: call                     dword ptr [0x6f952120]
+  6f853f6e: mov                      eax, ebx
+  6f853f70: mov                      ecx, dword ptr [ebp - 0xc]
+  6f853f73: mov                      dword ptr fs:[0], ecx
+  6f853f7a: pop                      ecx
+  6f853f7b: pop                      ebx
+  6f853f7c: mov                      esp, ebp
+  6f853f7e: pop                      ebp
+  6f853f7f: ret                      4
+  6f853f82: int3                     
+  6f853f83: int3                     
+  6f853f84: int3                     
+  6f853f85: int3                     
+  6f853f86: int3                     
+  6f853f87: int3                     
+  6f853f88: int3                     
+  6f853f89: int3                     
+  6f853f8a: int3                     
+  6f853f8b: int3                     
+  6f853f8c: int3                     
+  6f853f8d: int3                     
+  6f853f8e: int3                     
+  6f853f8f: int3                     
+[PASS] S5.vtable-pin  栈帧流对象 vtable 0x6f95211c imm 钉＋间接调用 1 站（拷出面）转录
+间接调用站：6f853f68:call dword ptr [0x6f952120]
+[PASS] S5.ee0-callers  FUN_6f853ee0 E8 全 .text 1 站容器 = {FUN_6f861ce0}（唯一读方）
+FUN_6f861ce0 调用站前窗：6f861d2e:mov dword ptr [ebp - 0x1b], 0 ; 6f861d35:mov dword ptr [ebp - 0x17], 0 ; 6f861d3c:mov edx, dword ptr [ebp + 0x10] ; 6f861d3f:lea eax, [ebp - 0x84] ; 6f861d45:push eax ; 6f861d46:mov dword ptr [ebp - 4], 0
+[PASS] S5.61000-0x23  FUN_6f851000：push 0x23 + E8→6f84df80（pid 清单<2 支＝事件 0x23 抬升）
+
+== §6 (g) cb1 分派器 FUN_6f85e440 名表域 ==
+[PASS] S6.case-table  cb1 13 case 全表 ev27-b raw join（伪码正则机械对拍）
+[PASS] S6.e440-nodirect  零直调双通道闭：E8 全 .text 0 站 ↔ REA callers 空＝跳表/函数指针入路（ev4 Client_cb1 跳表 0x6f85e594 join）
+FUN_6f85e440 imm32 站（函数指针面，1 站）：
+  0x6f85a2d3: push 0x6f85e440 (container 0x6f85a21e)
+[PASS] S6.relay-6f856d30  中继骨：push 0xf7 + push 0x46 + 长度回填 FUN_6f04ecb0（H→C 0x46 wrap 发送壳）
+[PASS] S6.relay-6f854a30  中继骨：push 0xf7 + push 0x36 + 长度回填 FUN_6f04ecb0（H→C 0x36 wrap 发送壳）
+[PASS] S6.relay-6f854f70  中继骨：push 0xf7 + push 0x2c + 长度回填 FUN_6f04ecb0（H→C 0x2c wrap 发送壳）
+[PASS] S6.49c0-deadline  FUN_6f8649c0：call GetTickCount thunk 0x6f154d30（KERNEL32.dll!GetTickCount）+ cmove 1 + [ecx+0x16c] := now+edx 截止戳设定（+0x170 截止族兄弟 EV2③ join）
+[PASS] S6.handoff-tags  HandoffReady RTTI 实名两枚 PE 直读（0x6fbb739c=.?AUPlayer@HandoffReady@NetClient@Net@@＝链条目实名；0x6fbb72fc=.?AUHandoffReady@NetClient@Net@@＝节点实名）
+[PASS] S6.handoff-join  FUN_6f862340（按 pid 尾换位摘除 0x38B 条目）＋FUN_6f85b610（节点释放）伪码 ev28-b join
+
+== §7 (h) FUN_6f8501f0＝RaiseEvent(0xe,{u32,u16}) 非 wire 发送（域勘正） ==
+[PASS] S7.01f0-form  FUN_6f8501f0：{u32,u16} 栈打包→push &载荷→push 0xe→E8→6f84b9e0（EV7 事实㊱ join；shell(event_id,payload) 形 raw 钉；打包器 6f83ed40={u32,u16} §1 join）
+[PASS] S7.72d0-case6  FUN_6f8472d0 case 6（state 清理臂）→ FUN_6f8501f0(2,0) 站窗：6f847359:push 0 ; 6f84735b:push 2 ; 6f84735d:mov ecx, esi
+[PASS] S7.8250-0x29  FUN_6f848250：reason 0x29 双支（state6→RaiseEvent(0xe,{0x29,0})／state7→FUN_6f850220(0x29)）
+[PASS] S7.join-arm-6f848be0  join 臂：E8→6f8501f0（失败支 {fail_code,0}）+ sockaddr16 存站 disp 0x7b4（6f8491f0＝movdqu SSE 16B）+ name len 0x7c4 + name 0x7c5
+[PASS] S7.join-arm-6f8491f0  join 臂：E8→6f8501f0（失败支 {fail_code,0}）+ sockaddr16 存站 disp 0x7b4（6f8491f0＝movdqu SSE 16B）+ name len 0x7c4 + name 0x7c5
+[PASS] S7.0220-0xf  FUN_6f850220＝RaiseEvent(0xf,&arg) 薄壳（ev28-c raw join）
+[PASS] S7.03c0-0x2b  FUN_6f8503c0＝RaiseEvent(0x2b,{flag,idx,path[260],size}) 薄壳（Ordinal_501 0x104 拷贝 ev28-c join）
+抬升家族＝壳族带 45 容器（§1 普查），kind 字面已知六枚 {0xe·0xf·0x17·0x22·0x23·0x2b}；39 壳 kind 待 caller 面扩查（登记不扩面）
+
+== 汇总：57/57 PASS ==

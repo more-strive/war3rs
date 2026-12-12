@@ -1,0 +1,8 @@
+{
+ "name": "ev28-c-tails",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f83f380", "0x6f850220", "0x6f8503c0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f85d7b0"}}
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "name": "ev28-a-residues",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f84cee0", "0x6f84dea0", "0x6f870250", "0x6f85de40", "0x6f85bc30",
+    "0x6f84b9e0", "0x6f853e30", "0x6f851000", "0x6f8472d0",
+    "0x6f85f730", "0x6f85f570", "0x6f85ebd0", "0x6f85f2d0",
+    "0x6f85f420", "0x6f85f4d0", "0x6f85f690", "0x6f85f2f0"
+  ]}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f84cee0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f84dea0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f870250"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f85de40"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f85bc30"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f84b9e0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f853e30"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f84cee0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f84dea0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f870250"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f85de40"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f85bc30"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f84b9e0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f85e440"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f874197"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f87436d"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f87437b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f848032"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f848298"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f848c70"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84927a"}}
+ ]
+}
