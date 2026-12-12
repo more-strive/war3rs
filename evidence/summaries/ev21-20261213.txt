@@ -1,0 +1,63 @@
+WSIM-EV21 static probe (62 PASS / 0 FAIL)
+PASS S0 raw calls=54 zero-isError | calls=54 order_ok=True
+PASS S0 parsed 18 fns x3 tools | fns=18
+PASS S1 extent FUN_6f1072b0 len=1148 span=1148
+PASS S1 extent FUN_6f107730 len=7 span=7
+PASS S1 extent FUN_6f107740 len=7 span=7
+PASS S1 extent FUN_6f107dc0 len=153 span=156
+PASS S1 extent FUN_6f107f80 len=28 span=28
+PASS S1 extent FUN_6f108290 len=31 span=31
+PASS S1 extent FUN_6f1086b0 len=160 span=160
+PASS S1 extent FUN_6f108750 len=48 span=48
+PASS S1 extent FUN_6f108ea0 len=186 span=186
+PASS S1 extent FUN_6f1092e0 len=22 span=22
+PASS S1 extent FUN_6f1093d0 len=22 span=22
+PASS S1 extent FUN_6f109490 len=15 span=15
+PASS S1 extent FUN_6f1094a0 len=97 span=97
+PASS S1 extent FUN_6f109ab0 len=192 span=192
+PASS S1 extent FUN_6f109b70 len=72 span=72
+PASS S1 extent FUN_6f109d20 len=15 span=15
+PASS S1 extent FUN_6f109d30 len=88 span=88
+PASS S1 extent FUN_6f124d40 len=249 span=249
+PASS S1 6f107dc0 non-contiguous 2 ranges
+PASS S2 asm FUN_6f1072b0 18 anchors | miss=
+PASS S2 asm FUN_6f107730 2 anchors | miss=
+PASS S2 asm FUN_6f107740 2 anchors | miss=
+PASS S2 asm FUN_6f107dc0 8 anchors | miss=
+PASS S2 asm FUN_6f107f80 5 anchors | miss=
+PASS S2 asm FUN_6f108290 5 anchors | miss=
+PASS S2 asm FUN_6f1086b0 9 anchors | miss=
+PASS S2 asm FUN_6f108750 5 anchors | miss=
+PASS S2 asm FUN_6f108ea0 10 anchors | miss=
+PASS S2 asm FUN_6f1092e0 3 anchors | miss=
+PASS S2 asm FUN_6f1093d0 3 anchors | miss=
+PASS S2 asm FUN_6f109490 2 anchors | miss=
+PASS S2 asm FUN_6f1094a0 7 anchors | miss=
+PASS S2 asm FUN_6f109ab0 9 anchors | miss=
+PASS S2 asm FUN_6f109b70 5 anchors | miss=
+PASS S2 asm FUN_6f109d20 2 anchors | miss=
+PASS S2 asm FUN_6f109d30 6 anchors | miss=
+PASS S2 asm FUN_6f124d40 7 anchors | miss=
+PASS S3 TD @0x6fb7f744 = .?AUMDLALPHAKEYFRAME@@ | .?AUMDLALPHAKEYFRAME@@
+PASS S3 TD @0x6fb7f810 = .?AUMDLTRANSKEYFRAME@@ | .?AUMDLTRANSKEYFRAME@@
+PASS S3 TD @0x6fb7f830 = .?AUMDLROTKEYFRAME@@ | .?AUMDLROTKEYFRAME@@
+PASS S3 TD @0x6fb7f850 = .?AUMDLSCALEKEYFRAME@@ | .?AUMDLSCALEKEYFRAME@@
+PASS S3 TD @0x6fb7f8f0 = .?AUMDLFLOATPROPKEYFRAME@@ | .?AUMDLFLOATPROPKEYFRAME@@
+PASS S3 blob 0x6f961260 = ('amb^')^2,0,0 | 616d625e616d625e0000000000000000
+PASS S3 fourCC 'amp^' = 0x5e706d61
+PASS S3 fourCC 'amb^' = 0x5e626d61
+PASS S3 static dword @0x6fbc5fb8 | 1028078905
+PASS S3 static dword @0x6fbc5fbc | 1515520
+PASS S3 static dword @0x6fbc5fc0 | 168
+PASS S3 static dword @0x6fbc5fc4 | 812068938
+PASS S3 static dword @0x6fbc5fc8 | 832319759
+PASS S3 static dword @0x6fbc5fcc | 848900537
+PASS S3 static 16B @0x6fbb81d8 | 3ff581f16236083d000000005003d93f
+PASS S3 tail jump 0x6f109490 -> 0x6f1112c0 | 0x6f1112c0
+PASS S3 tail jump 0x6f109d20 -> 0x6f111950 | 0x6f111950
+PASS S3 6f1072b0 body-end RET 0x8 | c20800
+PASS S3 6f107dc0 body-end RET | c3
+PASS S4 census {0x6f10:18,0x6f12:1} | {'0x6f10': 18, '0x6f12': 1}
+PASS S4 hosts total 19 | 19
+PASS S4 6f109830 reference-closed (e0231 ws19a, no job call) | in-doc pin e0231.md:1953
+PASS S5 Game.dll sha256 pinned | e04d1716603c075e
