@@ -1,8 +1,9 @@
 //! menuflow·屏 11 对局开始倒计时承载（`menuflow::lan::countdown`；COUNTDOWN-W
 //! 2026-12-12，菜单台账 R205，消费 E-0341；注记对齐＝MENU-W12 R207 消费
 //! E-0341 增补 EV2／MENU-W13 R209 消费增补 EV3／MENU-W14 R211 消费增补 EV4／
-//! MENU-W15 R214 消费增补 EV5/EV6／MENU-W16 R216 消费增补 EV7＝登记面注记
-//! 归 runtime/lan.rs GameStarting 客机臂注记块，本档零新增域）。
+//! MENU-W15 R214 消费增补 EV5/EV6／MENU-W16 R216 消费增补 EV7／MENU-W17
+//! R218 消费增补 EV8＝登记面注记归 runtime/lan.rs GameStarting 客机臂注记
+//! 块，本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：

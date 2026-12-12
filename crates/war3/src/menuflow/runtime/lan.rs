@@ -734,11 +734,22 @@ impl MenuRuntime {
                     // 0x6f04e1d0）、0x17=零载荷空体；〔EV5 ⑤〕EV2 ⑦「27 槽主表」
                     // 勘正＝0x6fa678b4 表基错位＋跨三段连读混记、真槽号=dword 序−9）；
                     // 〔EV7 定谳面消费收口〔MENU-W16 R216〕〕0x0e=PLAYERLIST 发送
-                    // 面＝wrap FUN_6f86c1a0（vtable 形零直调）＋第二发送形
-                    // FUN_6f8501f0（provider 域 5 caller）＋栈缓存发送体
-                    // FUN_6f86b760←Router 广播助手 FUN_6f870250（0x6f874xxx 三站
-                    // 触发语境沿留）；载荷形 {u32, u8 count, bytes[count],
-                    // sockaddr 16B}＝块写 FUN_6f867120；域勘正＝leave 编排骨
+                    // 面＝wrap FUN_6f86c1a0（vtable 形零直调）＋FUN_6f8501f0＝
+                    // RaiseEvent(0xe,{u32,u16}) EngineNet 事件抬升形非 wire 发送
+                    // 〔EV8 事实E8-⑧＋勘误裁定五落档＝「第二发送形」措辞勘正，
+                    // event_id 0xe 与 W3GS wire op 0x0e 异名空间偶合同值；
+                    // provider 域 5 caller＝join/断开状态机五容器；壳形 raw 钉
+                    // push 0xe @0x6f850207→E8→0x6f84b9e0 @0x6f850209〕＋栈缓存
+                    // 发送体 FUN_6f86b760←Router 广播助手 FUN_6f870250＝ACK 归并
+                    // 体〔EV8 事实E8-③ 触发语境定谳＝Router_cb op 0x27 臂
+                    // FUN_6f873f70（pending 链头插＋预算门）＋离开清扫臂
+                    // FUN_6f8742b0（callers＝下载调度族 {FUN_6f86ec40,
+                    // FUN_6f86f220}＋观察者退场尾体 FUN_6f875510）〕；载荷形
+                    // {u32, u8 count, bytes[count],
+                    // sockaddr 16B}＝块写 FUN_6f867120＋sockaddr16 接收侧零消费
+                    // 定谳〔EV8 事实E8-⑥〕＝FUN_6f861ce0 读入即弃 handler 全程
+                    // 零读取（「host 地址候选」接收侧不可证；发送侧源 struct
+                    // +0x65 载荷语义沿留）；域勘正＝leave 编排骨
                     // FUN_6f85ed10＝cb1 op 0x15（EV6 事实㉚「cb2 侧」措辞勘正；
                     // cb2 分派器 case 表无 0x15＝唯一入路＝cb1 分派器 FUN_6f85e440
                     // 13 case switch 新登记〔ev4 Client_cb1 跳表 14 槽对合〕）＋
@@ -759,7 +770,31 @@ impl MenuRuntime {
                     // ↔零桥 15 delta 恰 1＝访问器＝xrefs 假阴性实例）＋锁
                     // 0x6fbf162c=ctx+0x20；(p)(q) 运行期面维持登记；勘误裁定三/四
                     // 落档引用（{0.0,2^32} 无符号修正表〔shr 31 选表项〕/0x1b=
-                    // 6A imm8 形；T9/T10 已按实值钉零对齐项））
+                    // 6A imm8 形；T9/T10 已按实值钉零对齐项）；〔EV8 定谳面消费
+                    // 收口〔MENU-W17 R218〕〕勘误裁定五成立（见上 0x0e 行）＝
+                    // 分派壳族 45 壳带 [0x6f84b9e0,0x6f84df80]＝壳(event_id,
+                    // payload) 形〔E8-①：event_id caller push、payload 指针第二
+                    // 参；acquire FUN_6f84f9f0 46 站↔deliver FUN_6f850ab0 45 站
+                    // delta 恰 1；kind 字面已知六枚 {0xe,0xf,0x17,0x22,0x23,
+                    // 0x2b}，余 39 壳沿留〕＋cb2 op 0x0d 链＝FUN_6f861c30→
+                    // FUN_6f850fb0 {u8 count,bytes[count]}→事件 0x22 byte-list
+                    // blob 通知（壳 FUN_6f84dea0 双通道闭〔E8-②〕）＝cb1 13 case
+                    // 全表＋0x43/0x44/0x45=cb1/cb2 双表共用处理器＋语义名九枚
+                    // 〔E8-⑦：0x01=H→C 0x46 中继骨/0x07=HandoffReady 链 pid 摘除
+                    // /0x16=HandoffReady 条目文件信息装填/0x34=聊天通道/0x35=
+                    // 玩家地址对更新/0x36=句柄匹配清/0x38=观察者字节写/0x39=
+                    // 供者槽清＋截止重装〕＋cb1 注册站＝0x6f85a2d3 push
+                    // 0x6f85e440∈FUN_6f85a21e 经 FUN_6f8455d0 挂接原语注册（零
+                    // 直调双通道；体级沿留）＝下载记录 ctor FUN_6f85de40 全形
+                    // （alloc 0x24c＝记录尺寸〔add eax,0x24c @0x6f85de58〕＋
+                    // RTTI 实名 FileInfo::NetClient::Net〔池标签 0x6fbb7328〕＋
+                    // 清零双 260B 路径串终止子）＋双 caller 臂（FUN_6f85b8f0 vt
+                    // slot19 本机已有图 kind:=1／FUN_6f85f970 cb2 0x3d MAPCHECK
+                    // 远端登记 kind:=0）＋入链站定谳 FUN_6f85d7b0＝ctor 内尾唯一
+                    // 入路（EV7「[x+0x288] 零写站之谜」解＝插站经 box 指针
+                    // [reg+4] 编码；box discipline 两槽对合沿留〔E8-⑤〕）＋
+                    // 节点析构 FUN_6f85bb90（kind≠5∧已收<总长→FUN_6f850280(
+                    // 0x37,…) 未完成清理登记））
                     // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
