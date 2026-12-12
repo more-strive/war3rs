@@ -858,6 +858,16 @@ impl WorldEntryChain {
         )
     }
 
+    /// 对局相机状态读面（CAM-W 刀 2026-12-12）：脚本车道在场＝执行域
+    /// `CameraState`（E-0323 C1/C5 承载——域值/球坐标 eye/target 的单一
+    /// 数据源）；`None`＝车道缺席（渲染侧保持既有承载，不猜缺省）。
+    /// 纯读——补间到期回写未接线（CAM-EV 消费移交面），本面直读当前值。
+    pub fn camera_state(&self) -> Option<&crate::world_runtime::camera_fog::CameraState> {
+        self.script
+            .as_ref()
+            .map(|lane| &lane.domain.core.camera_fog().camera)
+    }
+
     /// 脚本单位实体在活性集内的存在性（句柄↔锚比对——tick_exec 既有读面
     /// 零新访问器；removed 旗行=活性集口径，E-0253 注记二）。
     fn script_unit_active(&self, id: crate::world_entities::EntityId) -> bool {

@@ -24,6 +24,7 @@ use war3::world_state::ScriptUnitsFace;
 use super::cli::Args;
 use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
+use super::game_camera;
 use super::terrain::{build_geoset_gpu, GeosetFaceCpu, SplatStripFace};
 use super::{EXIT_GPU, HOST_H, HOST_W};
 
@@ -216,6 +217,34 @@ pub(super) fn run_headless(
                 )
                 .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
             });
+            // 对局相机域接线（CAM-W 2026-12-12）：域值当前值投影→呈现相机
+            // （E-0323 C1/C5 球坐标 eye/target×E-0254 WRES-EV FUN_6f0d31d0/
+            // FUN_6f0d2ad0 转录单一源=game_camera::from_state；离屏目标
+            // 800×600）。up=ẑ 承载与补间/边界沿留=game_camera 模块文档；
+            // 车道缺席（None）＝保持装载面相机，不猜缺省。地形层矩阵逐帧
+            // 重写（构造期=顶视正交验证面）；末帧一次（确定性口径）。
+            let cam_frame = driver
+                .chain()
+                .camera_state()
+                .map(|c| game_camera::from_state(c, HOST_W as f32, HOST_H as f32));
+            if let Some(cf) = cam_frame.as_ref() {
+                if let Some(ground) = geoset_gpu.as_ref() {
+                    ground.write_view_proj(&gfx.queue, &cf.view_proj);
+                }
+                println!(
+                    "CAMERA-GAME attached=1 fov={:.6} near={:.3} far={:.3} eye=({:.3},{:.3},{:.3}) target=({:.3},{:.3},{:.3}) aspect={:.4}",
+                    cf.scene.fov,
+                    cf.scene.near,
+                    cf.scene.far,
+                    cf.scene.eye[0],
+                    cf.scene.eye[1],
+                    cf.scene.eye[2],
+                    cf.scene.at[0],
+                    cf.scene.at[1],
+                    cf.scene.at[2],
+                    HOST_W as f32 / HOST_H as f32,
+                );
+            }
             let terrain = match (&geoset_gpu, &overlay_gpu) {
                 // 地面游程带主路径（w42 第②轮 W3 入口；诊断编码退役——
                 // 无 geoset 不回落诊断管线）。headless 面=非元组 Option。
@@ -262,6 +291,11 @@ pub(super) fn run_headless(
                     &g.renderers,
                 );
                 // 粒子视空间网格上传（步进之后、绘制 pass 之前）。
+                // 对局相机覆盖（CAM-W）：模型层 view_proj/粒子相机对=域值
+                // 投影同源矩阵（upload 消费视图半，须在覆盖之后）。
+                if let Some(cf) = cam_frame.as_ref() {
+                    g.override_camera(cf.view_proj, cf.view, cf.proj);
+                }
                 g.upload_particles();
             }
             // 单位动画链呈现步（E-0332 消费注记二）：末帧一次——各实例挂接（建精灵）＋取用边界

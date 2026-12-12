@@ -108,6 +108,7 @@ use self::world_build::{launch_world, WorldLaunch};
 mod cli;
 mod client_host;
 mod frame_run;
+mod game_camera;
 mod headless;
 mod phase;
 mod script_bootstrap;

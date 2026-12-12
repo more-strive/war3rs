@@ -29,6 +29,7 @@ use winit::window::{Fullscreen, Window, WindowAttributes};
 use super::cli::Args;
 use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
+use super::game_camera;
 use super::session_hud::{self, HudSessionLink, ResourceProjection};
 use super::terrain::{build_geoset_gpu, GeosetFaceCpu, SplatStripFace};
 use super::world_build::WorldLaunch;
@@ -272,6 +273,8 @@ pub(super) struct ClientApp {
     last_wiring: Option<String>,
     /// 上帧 HUD-EMISSION 行（变化才打印——同 wiring 抑制口径）。
     last_emission: Option<String>,
+    /// 上帧 CAMERA-GAME 行（变化才打印——域值投影面抑制口径，CAM-W）。
+    last_camera_line: Option<String>,
 }
 
 impl ClientApp {
@@ -328,6 +331,7 @@ impl ClientApp {
             link: HudSessionLink::new(args.local_slot),
             last_wiring: None,
             last_emission: None,
+            last_camera_line: None,
         }
     }
 
@@ -406,6 +410,39 @@ impl ClientApp {
         let Some(gfx) = self.gfx.as_mut() else {
             return;
         };
+        // 对局相机域读面（CAM-W 2026-12-12）：域值当前值投影→呈现相机
+        // （E-0323 C1/C5 球坐标 eye/target×E-0254 WRES-EV FUN_6f0d31d0/
+        // FUN_6f0d2ad0 转录单一源=game_camera::from_state；aspect=实际
+        // 视口宽/高，E-0295 事实⑮）。up=ẑ 承载与补间/边界沿留=模块文档
+        // 声明；车道缺席（None）＝保持装载面相机，不猜缺省。
+        let (size_w, size_h) = {
+            let s = gfx.window.inner_size();
+            (s.width as f32, s.height as f32)
+        };
+        let cam_frame = self
+            .driver
+            .chain()
+            .camera_state()
+            .map(|c| game_camera::from_state(c, size_w, size_h));
+        if let Some(cf) = cam_frame.as_ref() {
+            let line = format!(
+                "CAMERA-GAME attached=1 fov={:.6} near={:.3} far={:.3} eye=({:.3},{:.3},{:.3}) target=({:.3},{:.3},{:.3}) aspect={:.4}",
+                cf.scene.fov,
+                cf.scene.near,
+                cf.scene.far,
+                cf.scene.eye[0],
+                cf.scene.eye[1],
+                cf.scene.eye[2],
+                cf.scene.at[0],
+                cf.scene.at[1],
+                cf.scene.at[2],
+                size_w / size_h,
+            );
+            if self.last_camera_line.as_deref() != Some(line.as_str()) {
+                println!("{line}");
+                self.last_camera_line = Some(line);
+            }
+        }
         // GPU 纹理维护（CPU 缓存 epoch 对齐→全量重传；跨帧 bind 缓存经
         // Frame3d::set_hud_texture_epoch 失效）。
         let epoch = self.cache.epoch;
@@ -521,6 +558,12 @@ impl ClientApp {
                     &g.renderers,
                 );
                 // 粒子视空间网格上传（步进之后、绘制 pass 之前）。
+                // 对局相机覆盖（CAM-W）：模型层 view_proj/粒子相机对=域值
+                // 投影同源矩阵（读面在 gfx 取后——cam_frame 在场时覆盖；
+                // upload 消费视图半，须在覆盖之后）。
+                if let Some(cf) = cam_frame.as_ref() {
+                    g.override_camera(cf.view_proj, cf.view, cf.proj);
+                }
                 g.upload_particles();
                 // 单位动画链呈现步（E-0332 消费注记二）：tick 后取用边界事件载荷、逐实例推进
                 // （now＝本帧入口时间戳，显式输入）、姿态顶点缓冲重写——与场景差分同一脚本单位面快照。
@@ -550,6 +593,12 @@ impl ClientApp {
             (None, Some((_, o))) => TerrainLayer::Overlay(o),
             (None, None) => TerrainLayer::None,
         };
+        // 地形层同矩阵（CAM-W）：Geoset 顶点=世界坐标，层矩阵=构造期顶视
+        // 正交验证面（GeosetRasterView）——对局相机在场时逐帧重写为同源
+        // view_proj（queue 序：write_buffer 先于同帧提交的 draw 读）。
+        if let (Some(cf), Some((_, ground))) = (cam_frame.as_ref(), self.geoset_gpu.as_ref()) {
+            ground.write_view_proj(&gfx.queue, &cf.view_proj);
+        }
         // 逐实例姿态引用（与绘制清单平行同序；E-0332 消费注记二）——无姿态件＝空表 ⇒ 既有入口。
         let poses: Vec<Option<PoseRef>> = match (
             self.unit_pose.as_ref(),

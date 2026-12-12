@@ -848,6 +848,23 @@ impl WorldModelsGpu {
     pub fn renderer_of_model(&self, model: usize) -> Option<usize> {
         self.scene_model_map.get(model).copied().flatten()
     }
+
+    /// 对局相机域覆盖（CAM-W 刀 2026-12-12，帧级显式输入）：替换视图投影与
+    /// 粒子相机对。合成单一源＝调用方（E-0323 C1/C5 域值球坐标 eye/target
+    /// ×E-0254 WRES-EV `FUN_6f0d31d0` 透视/`FUN_6f0d2ad0` 基——`game_client::
+    /// game_camera::from_state`）；未覆盖时保持装载面相机（CAMS[0]/fallback
+    /// ——上方承载声明）。幂等（同矩阵重复覆盖同值）。三矩阵须同源一次
+    /// 合成（`view`=基半、`proj`=NDC 适配后投影半、`view_proj`=合成），
+    /// 不得自攒（粒子两矩阵不得合成——构造面注记同源）。
+    pub fn override_camera(
+        &mut self,
+        view_proj: crate::render::model3d::Mat4,
+        view: crate::render::model3d::Mat4,
+        proj: crate::render::model3d::Mat4,
+    ) {
+        self.view_proj = view_proj;
+        self.particles_camera = Some((view, proj));
+    }
 }
 
 /// 构建便捷面（None=无可绘制面〔零装载模型/零实例〕）。
