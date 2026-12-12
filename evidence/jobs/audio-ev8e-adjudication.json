@@ -1,0 +1,10 @@
+{
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f179ce0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f736200"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f736280"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbe3c8c"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbe3c98"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fbe3c88", "length": 16}}
+ ]
+}

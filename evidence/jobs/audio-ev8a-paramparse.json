@@ -1,0 +1,11 @@
+{
+ "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "0x6f78a8c0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78a8c0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f78a8c0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f78a8c0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f78a8c0"}},
+  {"tool": "procedure_references", "args": {"procedure": "0x6f78a8c0", "direction": "incoming"}},
+  {"tool": "procedure_references", "args": {"procedure": "0x6f78a8c0", "direction": "outgoing"}}
+ ]
+}
