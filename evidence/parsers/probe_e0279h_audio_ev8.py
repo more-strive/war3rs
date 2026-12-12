@@ -669,6 +669,7 @@ def main():
     verify_strings()
     globals()["TOTAL"] = len(CHECKS)
     globals()["OK"] = sum(1 for _n, good in CHECKS if good)
+    build_summary()  # AUDIO-REG-FIX-W 2026-12-12：补 main() 缺失的 build_summary() 调用（旧缺致 --write 落盘 1B 空标记）
 
 
 if __name__ == "__main__":

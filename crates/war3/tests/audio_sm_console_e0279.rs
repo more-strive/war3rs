@@ -43,14 +43,15 @@ const EV6_PROBE: &str = concat!(
     "/../../evidence/parsers/probe_e0279f_audio_ev6.py"
 );
 
-/// EV8 确定性摘要（登记形态＝1B 标记〔单 LF〕——探针 main 未调 build_summary，
-/// 正文面由 e0279.md 增补⑳①-⑤ 承载；消费注记九登记观察）。
+/// EV8 确定性摘要（AUDIO-REG-FIX-W 2026-12-12 补写定稿＝探针 main() 已补
+/// build_summary() 调用；勘误注记一＝旧 1B 标记 sha 作废、新 sha 接替）。
 const EV8_SUMMARY: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../evidence/summaries/e0279h-audio-ev8.txt"
 );
-/// EV8 摘要 sha256＝1B 标记登记形态（sha256 单 LF＝注册双跑同哈希）。
-const EV8_SUMMARY_SHA256: &str = "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b";
+/// EV8 摘要 sha256＝补写定稿（--write/--check 双跑同哈希复验；旧 1B 标记
+/// sha256("\n")＝01ba4719…546b 作废随勘误注记一）。
+const EV8_SUMMARY_SHA256: &str = "7cc8b959f9a197dc172aad179f268d4779dff6d67849c1322ab3e4729563d03c";
 /// EV8 探针（机械源：RAW_SHA 九件＋BODIES/CALLERS/CALLEES/asm 钉表）。
 const EV8_PROBE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -397,10 +398,10 @@ fn call_faces_pin_body_callees() {
 
 // ════════════ 增补⑳ 证据锚复读（AUDIO-EV8＝X 语义解锁＋勘误裁定定谳）════════════
 
-/// EV8 摘要件＝登记形态 1B 标记（单 LF；sha256("\n")＝注册双跑哈希）——探针
-/// main() 未调 build_summary()＝正文面由 e0279.md 增补⑳①-⑤ 承载（消费注记九
-/// 登记观察，sha 锁不改）；本测钉其注册哈希作存续门＋增补⑳ 定谳锚串直接复读
-/// 详情档＋探针 RAW_SHA 九件代表钉。
+/// EV8 摘要件＝AUDIO-REG-FIX-W 2026-12-12 补写定稿（探针 main() 已补
+/// build_summary() 调用；--write 双跑同哈希复验；消费注记九 1B 标记观察经
+/// 勘误注记一收口＝旧 sha 作废新 sha 接替）；本测钉定稿哈希作存续门＋增补⑳
+/// 定谳锚串直接复读详情档＋探针 RAW_SHA 九件代表钉。
 #[test]
 fn ev8_amendment_anchors_restate_x_semantics() {
     let Some(summary) = read_lf(EV8_SUMMARY) else {
@@ -409,7 +410,7 @@ fn ev8_amendment_anchors_restate_x_semantics() {
     assert_eq!(
         sha256_hex(summary.as_bytes()),
         EV8_SUMMARY_SHA256,
-        "e0279h 摘要 sha256 钉（1B 标记登记形态＝消费注记九观察）"
+        "e0279h 摘要 sha256 钉（补写定稿＝勘误注记一接替）"
     );
     let Some(detail) = read_lf(E0279_DETAIL) else {
         return;
