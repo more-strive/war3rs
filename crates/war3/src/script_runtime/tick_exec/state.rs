@@ -503,14 +503,33 @@ impl TickExecCore {
     /// 转录，缺省空＝全未命中——不猜表内容）。首个消费者＝SM 控制台命令族 11 名
     /// （`audio::sm_console::register_console_commands`＝重建体 `FUN_6f339df0`
     /// 注册原语 `FUN_6f179ce0` 11 站的名集合注入形，E-0279 增补⑱）。
+    ///
+    /// **原语语义（E-0279 增补⑲① 定谳，2026-12-12 AUDIO-EV7 体级）**：注册链
+    /// ＝`FUN_6f179ce0`（53B，9 压参经 STORM.DLL `Ordinal_580` thunk 取哈希二元组
+    /// →`FUN_6f179d50` 写表体 259B）→ **主表 `0x6fbe3c8c` GetOrAdd**
+    /// （`FUN_6f178730`）；**注册键＝`Storm!#580(名串,0,0,0)` 64 位哈希高^低**
+    /// （确定性哈希，非时间戳）⇒ **同名重复注册＝同键命中旧节点＝写表体全域覆写**
+    /// （`+0x24` X 槽快拷贝重新分配）；同回调不同名＝不同键→多节点共存
+    /// （增补⑲①「重复注册行为定谳」）。产品集合语义（同名＝在册一次）与该形
+    /// 一致，无差异面。
     pub fn register_cheat_command(&mut self, cmd: &str) {
         self.cheat_commands.insert(cmd.to_string());
     }
 
     /// 作弊命令已知集合移除（注销原语 `FUN_6f179e60` 的产品面——拆除体
     /// `FUN_6f33d380` 11 站 `0x6f33d3b6..d41a` 同序注销，E-0279 增补⑱①；SM 族
-    /// 承载＝`audio::sm_console::unregister_console_commands`）。原语自身语义
-    /// （未注册名注销行为）未取证＝登记沿留，本面只承载集合移除。
+    /// 承载＝`audio::sm_console::unregister_console_commands`）。
+    ///
+    /// **原语自身语义（E-0279 增补⑲① 定谳，2026-12-12 AUDIO-EV7 体级；本注
+    /// 取代旧「未取证＝沿留」句）**：`FUN_6f179e60`（100B）遍历主表链头
+    /// `DAT_6fbe3c98`（next=`[节点+DAT_6fbe3c90 基+4]`），**匹配键＝
+    /// `[节点+0x40]==ECX`＝回调指针（非名串）**；命中→第二表清理
+    /// `FUN_6f179980`→主表双链摘除 `FUN_6f17a2a0`→虚调 `[主表对象 *0x6fbe3c8c+0]`
+    /// 释放节点→续遍历（**摘除全部匹配节点**）；**未注册注销＝零命中零操作
+    /// 静默返（无告警无副作用）** ⇒ 注销幂等，产品 `BTreeSet::remove` 同语义。
+    /// 差异面（如实保留，不抹平）：引擎匹配键＝回调指针域（同回调双名在引擎
+    /// 侧一次注销全摘）、产品承载＝名串集合（同回调双名不可区分）——增补⑲①
+    /// 「名集合承载不可区分面」在档。
     pub fn unregister_cheat_command(&mut self, cmd: &str) {
         self.cheat_commands.remove(cmd);
     }

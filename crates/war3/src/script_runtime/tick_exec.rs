@@ -147,6 +147,9 @@ mod boolexpr_eval;
 mod events;
 mod journal;
 mod native;
+/// WSIM 池域 (l) 伴队 → tick 域执行位接线（E-0231 §WS10/WS12/WS3 消费；
+/// TICK-HOOK-W 接线窗）。
+mod pool_fire;
 mod records;
 /// 区域检测结果→enter/leave 事件→trigger 执行域接线（E-0267 消费；
 /// REGION-EVENT-W 接线刀）。
@@ -176,6 +179,11 @@ pub use native::units::{
     OwnerChangeEvent, OwnerTransferRecord,
 };
 pub use native::{is_convert_identity, sig_argc, sig_ret, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO};
+pub use pool_fire::{
+    pool_lane_exec, PoolFireExec, PoolFireRecord, PoolFireTickReport, PoolLaneExec,
+    ASYNC_IDLE_L_QUEUE_ROWS, FAMILY_PAIR_ROW, POOL_FAMILY1_L_TARGET_DOMAIN_UNWIRED,
+    POOL_FIRE_ORDER_NOTE, POOL_LANE_FAMILY,
+};
 pub use records::{
     AgentPtrPair, CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord,
     FireTarget, ForceRecord, ForforcePlan, ForgroupMemberRun, ForgroupPlan, GroupRecord,
@@ -272,6 +280,14 @@ pub struct TickExecCore {
     pub registry: TriggerEventRegistry,
     /// 定时器管理器域四族（E-0231 事实J——族1=JASS 面）。
     pub timer_domain: TimerDomain,
+    /// WSIM 池域三 (l) 伴队泵（E-0231 §WS12 泵 `FUN_6f02eef0` 产品承载＝
+    /// `world_sim_sub::async_idle::AsyncIdlePump`：族1(l)=`mgr+0x44`／
+    /// 族2(l)=`+0x68`／族3(l)=`+0x110` 三队堆态＋纪元钟；族4 无 (l) 伴队）。
+    /// **tick 侧执行位接线＝[`TickExecDomain::on_async_idle_pump`]**
+    /// （TICK-HOOK-W 窗：触发点＝AsyncIdle handler 链，与主队
+    /// [`Self::timer_domain`] 的 GameTick 泵分立——两个时钟事件各持一域，
+    /// 本域不跨驱）。泵步供给（门/暂停/值源/量子推进量/dt）全显式。
+    pub async_idle_pump: crate::world_runtime::world_sim_sub::async_idle::AsyncIdlePump,
     /// 族4 PrMaps Optimizer 巡检域（GAME-TICK-W R226 接线：族4 fire 体
     /// `FUN_6f0371e0` **直调**分发器 `FUN_6f0fa680` 的执行域实例＝
     /// `world_runtime::world_sim_sub::prmaps_patrol` 转录核；WS8 全形＝
@@ -709,6 +725,8 @@ impl TickExecCore {
             host: TriggerHost::new(),
             registry: TriggerEventRegistry::new(),
             timer_domain: TimerDomain::default(),
+            async_idle_pump:
+                crate::world_runtime::world_sim_sub::async_idle::AsyncIdlePump::default(),
             prmaps_patrol: PrMapsPatrol::default(),
             prmaps_entities: PatrolEntities::default(),
             expired_timer_registration: None,

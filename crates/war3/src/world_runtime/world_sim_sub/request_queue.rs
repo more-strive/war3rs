@@ -38,9 +38,17 @@
 //! LE 值序读法勘正见 [`PROV_PRODUCER_FORMS`] 注）；AI 域
 //! `0x6f043670`（WS29 ⑧ 已定谳同族孪生关系，见 [`FN_INSERT_WRAPPER_F1_ORPHAN`]
 //! 注，本体仍沿留）；三选择支业务语义名与 [请求+0x44] 键域归属（E-0267 §4
-//! 域界沿留）；tick 路钩接（`tick_consumers` 域外＝既有 `tick_exec`/
-//! `world_events` 接线位，本刀文件域不含）；运行期生产方（供给面显式——同
-//! [`super::async_idle`] 口径）。
+//! 域界沿留）；运行期生产方（供给面显式——同 [`super::async_idle`] 口径）。
+//!
+//! **tick 路钩接已收口（TICK-HOOK-W 窗，2026-12-12；台账轮号归台账窗）**：本表
+//! 「执行域 join」三项的接线位已全部在档——族1＝分发站
+//! （`tick_exec::TickExecDomain` 族1 执行面）、族3＝`vt+0x48` 委托单源
+//! `world_runtime::motion_dispatch`、族4＝直调 `prmaps_patrol`；主队四族派发
+//! 执行位＝GAME-TICK-W R228（`family_dispatch_lane`），**(l) 伴队 fire 执行位
+//! ＝新 `script_runtime::tick_exec::pool_fire`**（`pool_lane_exec` lane→族
+//! 执行位 join＋`on_async_idle_pump` 泵入口；族1(l) 派发目标域＝每队订阅映射
+//! 未建＝零派发沿留）。旧读「tick 路钩接（`tick_consumers` 域外＝本刀文件域
+//! 不含）」至此作废，本文件仍零行为面。
 //!
 //! **R244 沿留新面已闭账（WS31〔R246〕＋WS32〔R248〕定谳；R249 落注，详下文
 //! WS31/WS32 登记面节）**＝`0x6f10e5b0`/`0x6f10e660`（dff0 双上游，体级
