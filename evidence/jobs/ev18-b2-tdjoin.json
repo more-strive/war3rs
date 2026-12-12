@@ -1,0 +1,10 @@
+{
+  "name": "ev18-b2-tdjoin",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6fbadc00", "length": 512}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbae600", "length": 768}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac74c4", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac751c", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac2f2c", "length": 32}}
+  ]
+}

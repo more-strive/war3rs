@@ -1,0 +1,9 @@
+{
+  "name": "ev18-a3-6f359920body",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f359920"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f359920"}},
+    {"tool": "procedure_info", "args": {"procedure": "FUN_6f359920"}},
+    {"tool": "procedure_callers", "args": {"procedure": "FUN_6f359920"}}
+  ]
+}

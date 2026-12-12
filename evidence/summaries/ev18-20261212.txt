@@ -1,0 +1,47 @@
+PASS R0 Game.dll sha256
+PASS R0 raw a 在库 | out-20261212131332-ev18-a-refresh-2m38.json
+PASS R0 raw a2 在库 | out-20261212131351-ev18-a2-6f676600probe-o4r2.json
+PASS R0 raw a3 在库 | out-20261212131410-ev18-a3-6f359920body-pn3w.json
+PASS R0 raw b1 在库 | out-20261212131334-ev18-b1-genvt-skru.json
+PASS R0 raw b2 在库 | out-20261212131502-ev18-b2-tdjoin-l2mo.json
+PASS R0 raw b3 在库 | out-20261212131547-ev18-b3-genresolve-9hop.json
+PASS R0 raw c 在库 | out-20261212131619-ev18-c-hostbodies-k83w.json
+PASS R0 raw libev17c 在库 | out-20261212122802-ev17-c-cunitvt-8u28.json
+PASS R0 raw libev17e1 在库 | out-20261212123122-ev17-e1-curesolve-0cit.json
+PASS R0 ev18-a 恰 4 isError 且全 FUN_6f676600 | [('procedure_assembly', 'FUN_6f676600'), ('procedure_pseudo_code', 'FUN_6f676600'), ('procedure_info', 'FUN_6f676600'), ('procedure_callers', 'FUN_6f676600')]
+PASS R0 其余 8 raw 零 isError
+PASS S1a 6f676600 resolve found thunk
+PASS S1b thunk 体 5B [0x6f676600,0x6f676604)
+PASS S1c thunk 字节 e9 rel32 目标 0x6f359920
+PASS S1d thunk 引用层 70 站（thunk 面新钉；652c40 体级 xrefs 39/callers 37＝增补八③既有面） | 70
+PASS S2a 6f359920 26B/3 块/[0x6f359920,0x6f359939)
+PASS S2b 刷新臂两步薄壳 asm 序列 | 6f359920:PUSH ESI | 6f359921:MOV ESI, ECX | 6f359923:XOR EDX, EDX | 6f359925:XOR ECX, ECX | 6f359927:CALL 0x6f34f3a0 | 6
+PASS S2c 真身直调恰一站 0x6f512c00 | ['0x6f512c00']
+PASS S3a 6f17bdf0 137B/6 块/[0x6f17bdf0,0x6f17be78)
+PASS S3b SEH/cookie/查缓存/intern/初始化/挂接 asm 站序 | 6f17bdf0:PUSH EBP | 6f17bdf1:MOV EBP, ESP | 6f17bdf3:PUSH -0x1 | 6f17bdf5:PUSH 0x6f8bb251 | 6f17bdfa:MOV EAX, FS:[0x0] | 6f17be00:PUSH EAX | 6f17be01:SUB ESP, 0x8 | 6f17be04:PUSH ESI | 6f17be05:MOV EA
+PASS S3c 伪码含 intern 域名 HDBFIELD
+PASS S3d callers 21 站含两绑定表宿主 | 21
+PASS S4a CDetectedData 本体 COL pTD 0x6fbadc30 名 '.?AVCDetectedData@@' | 0x6fbadc30 b'.?AVCDetectedData@@'
+PASS S4b CDetectedData 本体 30 槽全 resolve 零未决
+PASS S4c IG<CDetectedData> pTD 0x6fbae5b4（R270 档面对合） | 0x6fbae5b4
+PASS S4d IG<CDetectedData> 3 槽钉值全 resolve
+PASS S4e IG<CUpgradeEffect> pTD 0x6fbb0bd8 名 IG 模板
+PASS S4f IG<CUpgradeEffect> 3 槽钉值 {68d240,bfc0,b180} 全 resolve
+PASS S4g CUpgradeEffect 本体 COL pTD 0x6fbb03a0 名 '.?AVCUpgradeEffect@@'
+PASS S4h CUpgradeEffect 本体 32 槽全 resolve 零未决
+PASS S4i 68 槽去重 48 地址全 resolve | 48
+PASS S4j 同区五表 TD join {IG<SharedVisionData>,CSharedVisionData,IG<CUnitRefList>,TSHashTable,TAllocatorHashTable} | b'.?AV?$InstanceGenerator@VCSharedVisionData@@@@' b'.?AVCSharedVisionData@@' b'.?AV?$InstanceGenerator@VCUnitRefList@@@@' b'.?AV?$TSHashTable@UUnitDataNode@@VHA' b'.?AV?$TAllocatorHashTable@UUnitDataNode@'
+PASS S5a 6f60d860 694B/39 块
+PASS S5b 6f60d860 采集链站序 {61e5a0 门/GameState+0x28 对比/3589e0(0x49)/61be20(1,0,1,1)/46f440} | 6f60d860:PUSH EBP | 6f60d861:MOV EBP, ESP | 6f60d863:SUB ESP, 0xc | 6f60d866:PUSH EBX | 6f60d867:MOV EBX, EDX | 6f60d869:MOV EDX, dword ptr [EBP + 0x8] | 6f60d86c:PUSH ESI | 6f60d86d:MOV ESI, ECX | 6f
+PASS S5c 6f6c0b50 362B/1 块 MOVDQU 快照拷贝 | 362
+PASS S5d 6f6d82c0 1603B/60 块 0x25c 步长大循环 | 1603
+PASS S5e 6f6df3d0 141B/12 块 0x25c 步长双串域释放 | 141
+PASS S6a ev17-e1 122 resolve calls＝118 唯一键零 notfound | calls=122 keys=118 nf=0
+PASS S6b CUnit 118 槽全 resolve 名面 join 零未决 | 118
+PASS S6c +0x114=FUN_6f6693e0/+0x120=FUN_6f67dc40 钉值维持 | 0x6f6693e0/0x6f67dc40
+PASS S6d CUnit 118 槽与 CDetectedData 本体同实现交集面 | 17 槽 ['0x0', '0x8', '0x10', '0x14', '0x18', '0x28', '0x2c', '0x30', '0x48', '0x4c', '0x50', '0x54', '0x60', '0x68', '0x6c', '0x70', '0x74']
+PASS S7a e0250 消费注记十六「项旗业务名静态不可取维持」在档
+PASS S7b e0340 0xa9/0xaa 文案映射负观察在档（增补二④）
+PASS S7c e0278 blighted 支面在档
+PASS S7d 台账 R263 CAM-EV3 移交清单（沿留㊀–㊅）在档
+PASS S7e 台账末节现读 R271（沿留移交 R272 起）

@@ -1,0 +1,13 @@
+{
+  "name": "ev18-b1-genvt",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6fac2ed4", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac302c", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac2fd4", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac30d4", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac32c4", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fac330c", "length": 32}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa4e5c0", "length": 640}},
+    {"tool": "read_bytes", "args": {"address": "0x6fbae5a0", "length": 128}}
+  ]
+}

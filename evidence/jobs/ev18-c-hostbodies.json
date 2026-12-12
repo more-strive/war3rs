@@ -1,0 +1,17 @@
+{
+  "name": "ev18-c-hostbodies",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f60d860"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f60d860"}},
+    {"tool": "procedure_info", "args": {"procedure": "FUN_6f60d860"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f6c0b50"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f6c0b50"}},
+    {"tool": "procedure_info", "args": {"procedure": "FUN_6f6c0b50"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f6d82c0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f6d82c0"}},
+    {"tool": "procedure_info", "args": {"procedure": "FUN_6f6d82c0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f6df3d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f6df3d0"}},
+    {"tool": "procedure_info", "args": {"procedure": "FUN_6f6df3d0"}}
+  ]
+}

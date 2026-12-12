@@ -1,0 +1,8 @@
+{
+  "name": "ev18-a2-6f676600probe",
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f676600"}},
+    {"tool": "xrefs", "args": {"address": "0x6f676600"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f676600", "length": 256}}
+  ]
+}
