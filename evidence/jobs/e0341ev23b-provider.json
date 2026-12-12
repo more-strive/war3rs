@@ -1,0 +1,12 @@
+{
+  "name": "e0341ev23b-provider",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f852150"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f840e80"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f840e80"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa67820", "length": 96}},
+    {"tool": "search_bytes", "args": {"pattern": "89 ?? b4 02 00 00", "limit": 60, "start": "0x6f010000", "end": "0x6f8a0000"}},
+    {"tool": "search_bytes", "args": {"pattern": "8b ?? b4 02 00 00", "limit": 60, "start": "0x6f010000", "end": "0x6f8a0000"}}
+  ]
+}

@@ -3548,3 +3548,54 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - **未决/沿留移交**＝本窗新六锚：(a) Router_cb 0x6f871f70 内 switch 的 W3GS op 索引（872cc0/872da0 两 handler op 号＝数据面命名）(b) [provider+0x2b4] 组件静态身份 (c) NetPlayer slot4 业务语义名 (d) FUN_6f7c0920 语义名 (e) FUN_6f28e9f0 slot67 per-control 语义（E-0169/E-0122 域）(f) e0338 S6「隐 AdvancedOptions」勘正候选裁定（归 e0338 归属窗）；COUNTDOWN-W R205 沿留（UISounds Volume 映射等）原样接转；他窗在途件零触碰零卷入
 
 ## R207（2026-12-12）MENU-W12 E-0341EV2 增补面消费对齐窗（tr-glue 纯消费写码窗；消费 23dc68a1＝E-0341 增补 EV2 事实⑥–⑩到倒计时/屏 11 承载注记；零新 REA job 零新 E-ID 零行为改动）——基准哈希动前 sha256sum 实跑一致 War3.exe `487622df…5e0f2`／Game.dll `e04d1716…0c3a`；开工台账末节实读 R206＝任务书快照一致零转窗顺延实取 R207；开工 HEAD 23dc68a1 哨兵 clean；五面落注全对齐＝①接口表勘正（0x6f982f7c=CGameChatroom 主虚表、分派器 0x6f2d1b70=主表 slot3）＝常量正名 COUNTDOWN_DISPATCH_SLOT4_REF→COUNTDOWN_EV22_REF_CANDIDATE（0x6f982f88=EV22 普查伪影候选留锚勘正）＋COUNTDOWN_OBSERVER_TABLE_HEAD→CCHATROOM_VT_COL_PTR（0x6f982f78=COL 指针非表首槽）＋新增 CCHATROOM_MAIN_VT＋countdown.rs 档头勘正＝COUNTDOWN-W R205 承载形零改；②Net::NetPlayer 落注＝vt+0x4c slot19/0xe4 写方带 8 站（前序=2=FUN_6f872cc0 开局请求 handler）/state 链 0/1→2→3→6/旗两级 0xE0 rec↔0x290 会话入 GameStarting 客机臂注记＝产品无网络栈承载纯注记；③秒源差定谳落档＝_time64 墙钟 epoch 秒 vs GetTickCount×0.001f 单调机龄秒、[router+0xf8] 开局墙钟秒跨机同步承载＝产品倒计时承载零时钟源零对齐项；④三名串三绑定 CCHATROOM_NAME_FIELD_BINDINGS（+0x214=StartGameButton/+0x218=CancelButton/+0x210=StartGameBackdrop 字节定谳）＋取消站定谳＝无专用帧维持（退房 FUN_6f2e4220 双拆 [+0x1c0]/[+0x1dc]＋nd-dtor 双析构兜底、tick 体零取消分支）＝产品取消路径零造维持、退房臂 (11,1|4) 清防注记改「原版双拆、产品单布防 tag2 故清防只拆 tag2」（「拆除站未逐=未决④⑥」旧读作废）＋e0338 S6「隐 AdvancedOptions」勘正候选只登记归其窗；⑤广播域全谱（FUN_6f28d4d0(0) ECX=[屏+0x1f8] 面板→FUN_6f28eb00 逐成员位掩码显隐、e0321 位语义、0x1d 缺 Race）＋FUN_6f852150 尾虚派发（事实⑦）＋band 伪站销案（0x6f872889=JZ rel32 位移恰 0x16c）入 COUNTDOWN-ARM/EVENT-AT-3/BROADCAST-AT-2 三结构化行与 case2/3/6 行勘正＝新套件 T6 t6_e0341ev2_addendum_byte_anchors（Game.dll 直读机械锚：COL/TD 名 .?AVCGameChatroom@@/主表 slot0/NetPlayer 双表排歧〔slot19=0x6f859fb0＋TD 名 .?AUNetPlayer@Net@@＋CNetClient slot19=0x6f85b8f0〕/三名串/退房双拆 E8 解码=0x6f7c0420×2/双持有域 disp32=0x1c0·0x1dc＋imm32 1.0f@0x6f2d396f·6.0f@0x6f2d3996/JZ rel32=0x16c→0x6f8729f9；③秒源差 IAT 运行期面与⑤位语义=注记面不设锚）＝验证（定向；全量未跑〔多窗口令 2026-12-05〕）＝cargo check -p war3 --lib EXIT=0＋lib menuflow:: 148/148＋glue:: 222/222＋menu_chatroom_countdown_e0341 6/6（T1–T5 零回归＋T6 新测；T6 班中一笔 lea 前导探针假设错〔lea 在 call 前 13B 非 6B、中间隔 mov dword [esp],imm32〕＝实字节转储后改 20B 窗机械回搜 8D 8E 后全绿＝手抄须机械对拍再证）＋同域四套件零回归（menu_lan_e0325 8/menu_lan_ingame_e0325 5/menu_lmload_e0338 5/menu_lmload_savedgame_e0338 6）＋rustfmt 触及件 --check 幂等＋行尾守恒（五触及件纯 LF 保持＋git diff --numstat 零异常删除）＝账目＝crates/war3/src/menuflow/lan/countdown.rs（档头注记对齐）＋crates/war3/src/menuflow/runtime/lan.rs（四结构化行＋注记）＋crates/war3/src/menuflow/lan/tests.rs（注释 R204→R205 台账号勘正＋未决引用更新）＋crates/war3/src/glue/cases/lmjoin_chatroom.rs（常量改名/新增＋case 行勘正）＋crates/war3/tests/menu_chatroom_countdown_e0341.rs（T2 对齐＋T6 新增）＋docs/evidence/e0341.md（消费注记二）＋docs/tracks/tr-glue.md（前沿行前置＋待取证⑨消费行）＋.zcode/plans/menu-parity-ledger.md（R207 节）＋.zcode/plans/menu-w12-20261212.md（任务记录新件）；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 unicorn/执行台＝未决/沿留＝EV2 新沿留六锚（(a) Router_cb W3GS op 索引 (b) [provider+0x2b4] 组件身份 (c) NetPlayer slot4 语义名 (d) FUN_6f7c0920 语义名 (e) FUN_6f28e9f0 slot67 per-control (f) e0338 S6 勘正候选裁定）原样接转＋产品侧沿留维持（UISounds Volume 映射/原版 chatroom→装载触发站=case3 域工程承载声明/tag3 保险与 case3 超时不承载）＝他窗在途件（render walk·mod/tick_exec state/world_runtime×4/battle 台账/pkg-fix·plan-sess 未跟踪件）零触碰零卷入
+
+## R208（2026-12-12）MENU-EV23 倒计时面 EV2 新沿留六锚取证窗（E-0341EV3；tr-glue 菜单线纯取证窗，零 crates/ 触碰；本机禁启动 War3.exe／禁 attach／禁视觉判读全程遵守）——基准哈希动前 sha256sum 实跑一致 War3.exe `487622df…5e0f2`／Game.dll `e04d1716…0c3a`；开工台账末节实读 R207＝任务书快照一致零转窗顺延实取 R208；开工 HEAD fe2ab9f4 哨兵 clean；查库先行六锚逐件（E-0325 事实⑦⑧＋增补二／e0338 S3·S6／E-0209 s3／E-0169⑤＋E-0122 勘误③／E-0333／E-0321／E-0101①／E-0102②／E-0271 增补／E-0017／E-0059 命中即引零重证）
+
+- **①REA 与探针**：共享热桥 10 job 54 调用零 isError（`e0341ev23a`..`e0341ev23j`，raw 全入库）；零桥探针
+  `evidence/parsers/probe_e0341ev3_six_anchors.py`（sha256 `7e73903e0a07a416ec84d9d595b74a244d7c262b58105dde923387e026668200`）
+  → `evidence/summaries/e0341ev3-six-anchors.txt`（sha256 `053d4cf5362f388051a3ffba1de415b8c9f5893daeefa381617c5d3ff2678427`）
+  **81/81 PASS**、`--write`/`--check` 双跑逐字节同哈希；班中实录＝首跑 35/71（36 处自身期望串/切片窗笔误）＋补加 10 项
+  机械锚后 71/81＋再修 10 处点错位（JA rel32 起算点／臂桩 9B 前导／ja 终点差一／base-ctor 漏尾 C3／walk 切片差一／
+  teardown 站址差 3／tag imm 站址差 4／slot67 前导实为 3B `57 8B 01`／门切片差一／S6 rel 偏移差一）后全绿——手抄须机械对拍再证。
+- **②(a) op 索引全表（0x6f871f70）**：`8B 45 0C`＋`B9 01 00 00 00`＋`movzx/add -0x1d/cmp 0x2f/ja 0x6f8722a8`→
+  `jmp [eax*4+0x6f8722b0]`；跳表**48 槽（op 0x1d–0x4c）**、默认臂 13 槽（`0x2f–0x33/0x3d–0x40/0x47–0x4a`，体
+  `5F 8B C1 5E 5D C2`＝pop edi/mov eax,ecx/pop esi/pop ebp/ret＝返 ECX＝1）、实 handler **35 槽**（e0325 增补二
+  「Router_cb 35 包」对合）；臂桩统一 14B（`push [ebp+0x14]`/`mov ecx,edi`/`push [ebp+0x10]`/`push esi`/`call`）；
+  全表入 e0341 事实⑪（`0x1f→0x6f872cc0` 开局请求／`0x20→0x6f872da0` 倒计时对／`0x2e`·`0x3a` 空桩／`0x41–0x45`
+  分片族／`0x4b`·`0x4c`→`0x6f8738b0`·`0x6f8738c0`）。
+- **③(b) [provider+0x2b4]＝Net::NetClient 薄对象**：`FUN_6f852150` 三指令 `jmp [eax+0x34]`（vt 槽13）→`0x6f864a50`
+  （互斥 `0x6fbf1458` walk `0x6fbf146c`、`[sess+0x130]∈[4,6)∧[+0x244]!=0`→`[sess+0x148]`→`[rec+0x3c]`→`0x6f855f30`）；
+  组件 vtable `0x6fa678d8`／COL `0x6facf61c`／TD `.?AUNetClient@Net@@`／18 槽（槽18 位置即 `"NetClient.cpp"` 串）；
+  基构 `FUN_6f858290` 只写 vtable＋`[ecx+4]`；生产站 `FUN_6f845970` @`0x6f845a1e`（NetProviderLOOP.cpp:8）／
+  `FUN_6f84a360` @`0x6f84a449`（NetProviderLTCP.cpp:8）＝`push 0/size/tag/8`→`call 0x6f120628`→基构→`mov [esi+0x2b4],eax`，
+  两极尾另有 teardown 置零（`C7 86 B4 02 00 00 …`）；单例装配 `FUN_6f840080` 魔数 `'BNET'/'LOOP'/'TCPN'`→ctor
+  `{0x6f847440/0x6f845d60/0x6f84ab40}`→`call [eax+0x4]`。
+- **④(c) NetPlayer slot4 非业务槽**＝`0x6f78a3c0`＝CDataRecycler.cpp:0x7a 分配包装（`B8 7A 00 00 00`＋默认 tag
+  `0x6fa5d100`＋`call 0x6f120628`＋`*param_2=param_1`＋`retn 0x10`），**E8 caller 零＝纯表槽**；业务派发在
+  slot19→`0x6f78a400`（EV2 事实⑦ 在档）；表簇九位 COL/vtable 交错逐名复位（首批按单表 27 槽直读的误读销案）——
+  **旧读「slot4 业务语义名待定」作废**。
+- **⑤(d) FUN_6f7c0920＝CControlSet 集加挂**：Ordinal tag `CControlSet.cpp`:0x17／size 0x14→节点 0x14B 四域
+  （`[0]/[1]` 双链域清零、`[+8]=FUN_6f0be360(ctrl,1)`、`[+0xc]` 可见门 `(ctrl+0xb0)&3`、`[+0x10]`＝控件）＋
+  `INC [ctrl+4]`＋双链插 `[screen+4]` 链头（`[edx+4]=eax/[ecx+4]=esi/[ebx+4]=edx`）；caller＝**REA 46 函数 ↔ 字节面
+  174 E8 站**括区机械 join（每函数≥1 站、零落空）——旧记「E8 caller 45 站」＝函数数/站数混记，本窗勘误定谳。
+- **⑥(e) FUN_6f28e9f0 slot67 per-control**：五处 `call [eax+0x10c]`（前导 `mov ecx,[esi+off]`＋`push edi`＋
+  `mov eax,[ecx]`；off＝`{+0x1a0,+0x1a4,+0x1a8,+0x1b4,+0x1c0}`）＋五掩码门 `F6 C3 1/2/4/8/0x10`＋两组显隐对
+  （`[+0x1ac]`/`[+0x1bc]` 各 EDI≠0→`vt+0xd4` 显、＝0→`vt+0xd0` 隐）＋两刷新门 `CALL 0x6f292270`
+  （`[+0x23c]==0/==1` ∧ `[+0x1c4]!=0` ∧ `[+0xb0]&3==0`）；slot67 基体 `FUN_6f0a95f0` 35B＝双分支立即数恒 1、
+  param≠0→`0x6f0be2d0(1)` 置位／param=0→`0x6f0bf2f0(1)` 清位（E-0169⑤／E-0122 勘误③ 对合）；EV2 事实⑨ 广播域
+  （`FUN_6f28eb00` 按 `[面板+0x16c]` 逐成员调本函数）即其上游。
+- **⑦(f) e0338 S6 勘正裁定**：S6「合法支 `call [vt+0x10c](0)` 隐 AdvancedOptions 面板」**勘正为 StartGameButton
+  焦点位清**——站 `0x6f2dc6b4` 33B＝`mov esi,[ebp-0x218]`／`push 0`／`mov ecx,[esi+0x214]`／`call [eax+0x10c]`；
+  受众 `[this+0x214]`＝StartGameButton（名串 `0x6f983280` 字节钉），`vt+0x10c`＝slot67 焦点位传播器，实参 0＝清焦点位；
+  站内 33B **零 AdvancedOptions 物证**；同臂 `FUN_6f30d5c0`／`FUN_6f286d40(0)`／`FUN_6f286d60(0)` 原样保留——归
+  e0338 档落「S6 勘正注记（R208）」＋句内勘正括注，e0341 事实⑯ 同记。
+- **⑧未决/沿留**：EV2 六锚 `(a)–(f)` **全闭**；新沿留低优四件＝(g) 其余 24 条 op 的 W3GS 包名逐条映射（现 11 条有域归属）
+  (h) 分配器 `0x6f120628` 序数名（四参 tag/line/size 形已钉，序数面未逐）(i) `0x6f292270` 体级未逐（仅门字节＋6 站 caller）
+  (j) `[sess+0x130]` state 枚举名与 `[+0x244]` 标志域语义名（`0x6f855f30` 收 `[rec+0x3c]` 体未逐）。
+- **⑨账目与验证**：`docs/evidence/e0341.md`（增补 EV3 事实⑪–⑯，纯 LF 156→227 行）＋`docs/evidence/e0338.md`
+  （S6 句内勘正括注＋档末「S6 勘正注记（R208）」，纯 LF 900→919 行）＋本台账 R208＋`docs/tracks/tr-glue.md` 前沿行前置＋
+  任务记录 `.zcode/plans/menu-ev23-20261212.md`＋`evidence/jobs` 十件＋`evidence/raw` 十件＋`evidence/parsers` 探针一件＋
+  `evidence/summaries` 摘要一件；`crates/` **零触碰**；EVIDENCE.md/TRACKS.md 索引 token 归收班窗（不在本窗文件域）；
+  验证＝探针 81/81 双跑同哈希＋纯取证零 crates 故 cargo check/test 不适用（**全量未跑**，多窗口令 2026-12-05）＋
+  行尾守恒（四档纯 LF）＋他窗在途件（WSIM-EV13 `bsev13` 系 jobs/raw、render walk·mod、tick_exec state、world_runtime×4、
+  battle 台账）零触碰零卷入。

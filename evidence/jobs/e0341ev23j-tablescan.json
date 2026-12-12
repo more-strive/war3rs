@@ -1,0 +1,9 @@
+{
+  "name": "e0341ev23j-tablescan",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "search_bytes", "args": {"pattern": "b09f856f", "limit": 40, "start": "0x6fa00000", "end": "0x6fc00000"}},
+    {"tool": "search_bytes", "args": {"pattern": "c0a3786f", "limit": 40, "start": "0x6fa00000", "end": "0x6fc00000"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa67830", "length": 24}}
+  ]
+}

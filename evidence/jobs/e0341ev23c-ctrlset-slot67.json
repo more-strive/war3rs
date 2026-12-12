@@ -1,0 +1,12 @@
+{
+  "name": "e0341ev23c-ctrlset-slot67",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f7c0920"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7c0920"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f7c0920"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f28e9f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f0a95f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2dc570"}}
+  ]
+}

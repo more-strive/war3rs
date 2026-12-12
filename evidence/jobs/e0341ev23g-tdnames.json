@@ -1,0 +1,8 @@
+{
+  "name": "e0341ev23g-tdnames",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6fbb70c0", "length": 1040}},
+    {"tool": "read_bytes", "args": {"address": "0x6facf770", "length": 64}}
+  ]
+}

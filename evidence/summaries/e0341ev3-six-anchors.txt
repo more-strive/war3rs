@@ -1,0 +1,170 @@
+== E-0341EV3 倒计时面 EV2 新六锚取证探针 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G0.game-dll-sha  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  raw out-20261212071131-e0341ev23a-routerop-bdax.json  sha256 5cec117d643fbf7fd46ea530dd661d67728ff287c2fc0c9ab5b3d889c77d3843  subject_bad=0
+  raw out-20261212071213-e0341ev23b-provider-8vlb.json  sha256 a34316f5293fa2e217de047008277e4a53c6f89a69b52fb643141a61d6d302aa  subject_bad=0
+  raw out-20261212071250-e0341ev23c-ctrlset-slot67-xb2s.json  sha256 05aab9b1ab3905c6ef87d8eeeefcd90a732d7234e9ad261a19e1c479b7c3dd32  subject_bad=0
+  raw out-20261212071335-e0341ev23d-provslot4-aor8.json  sha256 2d9c1d9ac38f84e13ee72d06c6334e92e3251ae20de67a2050f3f8029ece1d54  subject_bad=0
+  raw out-20261212071510-e0341ev23e-tables-czql.json  sha256 68b1988782393b13632a39b96ba136f4e7cc14651efc58692587e381f2ec8098  subject_bad=0
+  raw out-20261212071718-e0341ev23f-cols-dffl.json  sha256 a2bd76c3b54f233798ee97c3ae7c5b6b32705b0228831fc2311ecd996eb92f0b  subject_bad=0
+  raw out-20261212071738-e0341ev23g-tdnames-imzp.json  sha256 fffa294f2cf34684c7323aac218be462bdbed58d471239e5b009287b52387d01  subject_bad=0
+  raw out-20261212071836-e0341ev23h-playerctor-42br.json  sha256 583c3c6f8385c54bf6b2ba256402a7d1a062adef371608557b004e740d4d67b0  subject_bad=0
+  raw out-20261212072121-e0341ev23i-netslots-5jok.json  sha256 8391c51ce54d018eaa9293de8848696e736dd5b64e51f81554606a67e36c2531  subject_bad=0
+  raw out-20261212072236-e0341ev23j-tablescan-i8gx.json  sha256 faca8c35dabe509a79a322855d9d73e67c77655ce9028cc449b500fd34e3df0f  subject_bad=0
+[PASS] G0.raw-subjects  10 份本窗 raw subject 全=基准
+
+== S1 锚(a) FUN_6f871f70 op 索引（48 槽 op 0x1d..0x4c）==
+[PASS] S1.dispatch-form  8B 45 0C B9 01 00 00 00 MOV EAX,[EBP+0xc]（op 字节）＋ MOV ECX,1（默认返回值预置）
+[PASS] S1.ma-form  0F B6 C0 83 C0 E3 83 F8 2F 0F 87 movzx eax,al / add eax,-0x1d / cmp eax,0x2f / ja（ma 形：非平表，索引门先出界）
+[PASS] S1.ja-to-default  JA → 0x6f8722a8（＝默认臂，出界即跳过跳表）
+[PASS] S1.jump-table-op  FF 24 85 B0 22 87 6F JMP [EAX*4+0x6f8722b0]
+[PASS] S1.default-arm-count  ['0x2f', '0x30', '0x31', '0x32', '0x33', '0x3d', '0x3e', '0x3f', '0x40', '0x47', '0x48', '0x49', '0x4a']
+[PASS] S1.handler-count  35 实 handler（与 e0325 增补二「Router_cb 35 包」对合）
+[PASS] S1.default-arm-body  5F 8B C1 5E 5D C2 POP EDI / MOV EAX,ECX / POP ESI / POP EBP / RET（ECX＝1 默认返回值）
+  ── op 索引全表（op: 臂桩 → handler）
+  op 0x1d: 0x6f871fc2 → 0x6f871bc0
+  op 0x1e: 0x6f871fd8 → 0x6f872f70
+  op 0x1f: 0x6f872046 → 0x6f872cc0
+  op 0x20: 0x6f87205c → 0x6f872da0
+  op 0x21: 0x6f872072 → 0x6f8734c0
+  op 0x22: 0x6f872088 → 0x6f872ae0
+  op 0x23: 0x6f87209e → 0x6f8737f0
+  op 0x24: 0x6f87201a → 0x6f873a20
+  op 0x25: 0x6f872030 → 0x6f8738d0
+  op 0x26: 0x6f8720b4 → 0x6f873d20
+  op 0x27: 0x6f8720ca → 0x6f873f70
+  op 0x28: 0x6f8720e0 → 0x6f873510
+  op 0x29: 0x6f8720f6 → 0x6f872be0
+  op 0x2a: 0x6f87210c → 0x6f872e50
+  op 0x2b: 0x6f872122 → 0x6f872e60
+  op 0x2c: 0x6f872138 → 0x6f871960
+  op 0x2d: 0x6f87214e → 0x6f873b20
+  op 0x2e: 0x6f87217a → 0x6f872d80
+  op 0x2f: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x30: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x31: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x32: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x33: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x34: 0x6f87222a → 0x6f871a40
+  op 0x35: 0x6f872240 → 0x6f871b50
+  op 0x36: 0x6f872256 → 0x6f871b80
+  op 0x37: 0x6f87226c → 0x6f871a30
+  op 0x38: 0x6f872282 → 0x6f871ba0
+  op 0x39: 0x6f872298 → 0x6f871b30
+  op 0x3a: 0x6f872164 → 0x6f872d90
+  op 0x3b: 0x6f872190 → 0x6f8719d0
+  op 0x3c: 0x6f8721a6 → 0x6f871950
+  op 0x3d: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x3e: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x3f: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x40: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x41: 0x6f8721bc → 0x6f872600
+  op 0x42: 0x6f8721d2 → 0x6f872820
+  op 0x43: 0x6f8721e8 → 0x6f872370
+  op 0x44: 0x6f8721fe → 0x6f872530
+  op 0x45: 0x6f872214 → 0x6f872a10
+  op 0x46: 0x6f871fac → 0x6f873790
+  op 0x47: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x48: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x49: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x4a: 默认臂 0x6f8722a8（返 1，无 handler）
+  op 0x4b: 0x6f871fee → 0x6f8738b0
+  op 0x4c: 0x6f872004 → 0x6f8738c0
+[PASS] S1.all-stub-form  48 槽桩形/默认臂全覆盖
+[PASS] S1.op-1f  0x1f → 0x6f872cc0（期望 0x6f872cc0）
+[PASS] S1.op-20  0x20 → 0x6f872da0（期望 0x6f872da0）
+[PASS] S1.op-23  0x23 → 0x6f8737f0（期望 0x6f8737f0）
+[PASS] S1.op-26  0x26 → 0x6f873d20（期望 0x6f873d20）
+[PASS] S1.op-27  0x27 → 0x6f873f70（期望 0x6f873f70）
+[PASS] S1.op-28  0x28 → 0x6f873510（期望 0x6f873510）
+[PASS] S1.op-29  0x29 → 0x6f872be0（期望 0x6f872be0）
+[PASS] S1.op-2e  0x2e → 0x6f872d80（期望 0x6f872d80）
+[PASS] S1.op-3a  0x3a → 0x6f872d90（期望 0x6f872d90）
+[PASS] S1.op-41  0x41 → 0x6f872600（期望 0x6f872600）
+[PASS] S1.op-42  0x42 → 0x6f872820（期望 0x6f872820）
+[PASS] S1.op-43  0x43 → 0x6f872370（期望 0x6f872370）
+[PASS] S1.op-44  0x44 → 0x6f872530（期望 0x6f872530）
+[PASS] S1.op-45  0x45 → 0x6f872a10（期望 0x6f872a10）
+[PASS] S1.op-46  0x46 → 0x6f873790（期望 0x6f873790）
+[PASS] S1.band-stub-pair  0x2e/0x3a＝mov eax,1 空桩（e0325 事实⑧ join）
+
+== S2 锚(b) [provider+0x2b4]＝Net::NetClient 薄对象（尾虚派发 vt 槽13）==
+[PASS] S2.dispatch-3ins  8B 89 B4 02 00 00 8B 01 FF 60 34 mov ecx,[ecx+0x2b4] / mov eax,[ecx] / jmp [eax+0x34]（槽13）
+[PASS] S2.getter-e-chain  B9 0E 00 00 00 E8 26 E1 80 FF 85 C0 74 07 8B C8 E9 MOV ECX,0xe（provider 单例 0xe）/ CALL 单例 getter / TEST-JZ / MOV ECX,EAX / JMP
+[PASS] S2.getter-call-a  E8 26 E1 80 FF CALL 0x6f04efb0（单例 getter，e0338 S6.1）
+[PASS] S2.getter-tail-jmp  E9 BB 12 01 00 JMP 0x6f852150（尾虚派发）
+[PASS] S2.component-base-ctor  C7 01 D8 78 A6 6F 8B C1 C7 41 04 00 00 00 00 C3 MOV [ECX],0x6fa678d8 / MOV EAX,ECX / MOV [ECX+4],0 / RET
+[PASS] S2.col-ptr  vtable-4 COL＝0x6facf61c
+[PASS] S2.td-name  .?AUNetClient@Net@@
+[PASS] S2.vtable-18-slots  18 槽全 .text＋槽 18 起即 "NetClient.cpp" tag 串（NetClient.cpp）
+[PASS] S2.slot13  vt+0x34 slot13＝0x6f864a50（FUN_6f864a50）
+[PASS] S2.slot13-body-head  55 8B EC 51 56 8B 71 04 85 F6 74 70 头＋MOV ECX,0x6fbf1458（会话表互斥）＋MOV ECX,[0x6fbf146c]（walk 链头）
+[PASS] S2.slot13-walk-gates  8B 81 30 01 00 00 83 F8 04 7C 26 83 F8 06 7D 21 83 B9 44 02 00 00 00 74 18 8B 89 48 01 00 00 [sess+0x130] state∈[4,6) ∧ [sess+0x244]!=0 → [sess+0x148]
+[PASS] S2.ctor-NetProviderLOOP  PUSH 0/0x9c/"NetProviderLOOP.cpp"/8 → Ordinal_401 0x6f120628 → 基构 0x6f858290 → MOV [ESI+0x2b4],EAX @0x6f845a1e
+[PASS] S2.ctor-teardown-NetProviderLOOP  0x6f845a38 C7 86 B4 02 00 00 00 00 00 00（清 [esi+0x2b4]，组件槽有置有清）
+[PASS] S2.ctor-NetProviderLTCP  PUSH 0/0xd8/"NetProviderLTCP.cpp"/8 → Ordinal_401 0x6f120628 → 基构 0x6f858290 → MOV [ESI+0x2b4],EAX @0x6f84a449
+[PASS] S2.ctor-teardown-NetProviderLTCP  0x6f84a463 C7 86 B4 02 00 00 00 00 00 00（清 [esi+0x2b4]，组件槽有置有清）
+[PASS] S2.ctor-file-tags  两 ctor 的 Ordinal_401 文件 tag 原文
+[PASS] S2.singleton-magic  81 FE 54 45 4E 42 74 2C 81 FE 50 4F 4F 4C 74 16 81 FE 4E 50 43 54 CMP ESI,'BNET'(0x424e4554)/'LOOP'(0x4c4f4f50)/'TCPN'(0x5443504e)（FUN_6f840080 单例 0xe 装配三支）
+[PASS] S2.singleton-registry-calls  三支均先 CALL 0x6f0572e0（单例注册器）再按魔数分派 ctor
+[PASS] S2.singleton-magic-ctors  魔数分支 ctor：TCPN→0x6f84ab40 / LOOP→0x6f845d60 / BNET→0x6f847440
+
+== S3 锚(c) NetPlayer（0xE0 rec）slot4＝vt+0x10 字节身份 ==
+[PASS] S3.ctor-vt  C7 01 30 78 A6 6F MOV [ECX],0x6fa67830（FUN_6f8582a0）
+[PASS] S3.col-ptr  vtable-4 COL＝0x6facf3a8（EV2 事实⑦同值）
+[PASS] S3.td-name  .?AUNetPlayer@Net@@
+[PASS] S3.slot0-dtor  slot0＝0x6f859980（scalar deleting dtor）
+[PASS] S3.slot4  slot4（vt+0x10）＝0x6f78a3c0
+[PASS] S3.slot19  slot19（vt+0x4c）＝0x6f859fb0
+[PASS] S3.flush-thunk  E9 4B 04 F3 FF JMP 0x6f78a400
+[PASS] S3.call-site  FF 50 4C CALL [EAX+0x4c]（FUN_6f8755a0）
+[PASS] S3.wrapper-tag  55 8B EC 8B 4D 10 B8 7A 00 00 00 56 8B 75 08 85 C9 6A 00 0F 45 45 14 50 B8 00 D1 A5 6F 0F 45 C1 50 56 E8 41 62 99 FF 8B 4D 0C 85 C9 74 02 89 31 5E 5D C2 10 00 CDataRecycler 分配包装（line 0x7a／默认 tag 0x6fa5d100／*param_2=param_1／retn 0x10）
+[PASS] S3.wrapper-default-tag  CDataRecycler.cpp
+[PASS] S3.wrapper-no-e8-callers  E8 caller 零＝纯表槽（0x6fa67840/68/80/6fa67a24/aab0...）
+[PASS] S3.flush-slot-unique  .data 段内 0x6f859fb0 表项全段恰 1 处（＝0x6fa6787c）
+  ── 表簇 COL 交错（vtable 区 0x6fa6781c..0x6fa6788c）
+  表位 0x6fa6781c → 0x6facf4d4  .?AV?$TInstanceId@UNetPlayer@Net@@@@
+  表位 0x6fa67824 → 0x6facf4c0  .?AV?$TRefInstanceId@UNetPlayer@Net@@@@
+  表位 0x6fa6782c → 0x6facf3a8  .?AUNetPlayer@Net@@
+  表位 0x6fa67834 → 0x6facf35c  .?AV?$TExtraInstanceRecycler@USyncEvent@Net@@@@
+  表位 0x6fa6784c → 0x6facf580  .?AV?$TInstanceId@UGame@NetClient@Net@@@@
+  表位 0x6fa67854 → 0x6facf710  .?AV?$TSingletonInstanceId@UGame@NetClient@Net@@$00@@
+  表位 0x6fa6785c → 0x6facf4e8  .?AV?$TInstanceRecycler@UClientTurn@Net@@@@
+  表位 0x6fa67874 → 0x6facf534  .?AV?$TInstanceRecycler@UClientTurnsSync@Net@@@@
+  表位 0x6fa6788c → 0x6facf664  .?AUGame@NetClient@Net@@
+[PASS] S3.cluster-col-names  九表位 TD 名逐一对合（COL／vtable 交错簇）
+[PASS] S3.cluster-ctor-3838  C7 06 38 78 A6 6F MOV [ESI],0x6fa67838（TExtraInstanceRecycler<SyncEvent> 表基）
+[PASS] S3.cluster-ctor-7878  C7 06 78 78 A6 6F MOV [ESI],0x6fa67878（TInstanceRecycler<ClientTurnsSync> 表基）
+
+== S4 锚(d) FUN_6f7c0920＝CControlSet 集加挂（语义名定谳）==
+[PASS] S4.ordinal-args  6A 00 6A 17 68 E8 D8 A5 6F 6A 14 push 0 / push 0x17 / push "CControlSet.cpp" / push 0x14 → Ordinal_401 0x6f120628
+[PASS] S4.tag-string  CControlSet.cpp
+[PASS] S4.node-fields  节点 [0]=0 / [1]=0（0x14B 双链域清零）
+[PASS] S4.label-field  CALL 0x6f0be360(ctrl,1) → MOV [ESI+8],EAX（节点 [2]＝可见门取值）
+[PASS] S4.visible-gate  F6 87 B0 00 00 00 03 TEST byte [EDI+0xb0],0x3 → [ESI+0xc]=1（可见门≠0 时取 1）
+[PASS] S4.refcount  INC dword [EDI+4]（控件引用计数++）
+[PASS] S4.list-insert  8B 41 04 89 42 04 89 71 04 89 53 04 [EDX+4]=EAX / [ECX+4]=ESI / [EBX+4]=EDX（插 screen+4 双向控件集链头）
+[PASS] S4.callers-join  REA caller 函数 46 ↔ 字节面 E8 站 174；括区全非空且无落空站（注册助手族 0x6f2922d0/0x6f2c35xx..3940 ＋ 屏槽55 族 0x6f2b75xx..0x6f2bfcd0）
+
+== S5 锚(e) FUN_6f28e9f0 slot67 per-control（五槽67＋两组显隐对＋两门）==
+[PASS] S5.slot67-five  ['0x6f28ea0c', '0x6f28ea20', '0x6f28ea34', '0x6f28ea83', '0x6f28ead2']
+[PASS] S5.slot67-offsets  ['0x1a0', '0x1a4', '0x1a8', '0x1b4', '0x1c0']（前导 MOV ECX,[ESI+off] ＋ PUSH EDI ＋ MOV EAX,[ECX]；e0321 位语义 1/2/4/8/0x10）
+[PASS] S5.vis-pairs-two  [('d4', '0x6f28ea46'), ('d4', '0x6f28ea95'), ('d0', '0x6f28ea4e'), ('d0', '0x6f28ea9d')]（+0x1ac/+0x1bc 两组：EDI≠0 走 vt+0xd4 显／否则 vt+0xd0 隐）
+[PASS] S5.vis-pair-receivers  两组显隐对分别挂 [esi+0x1ac] / [esi+0x1bc]（mov ecx,[esi+off] 立即数）
+[PASS] S5.refresh-two-gates  体窗两站 ['0x6f28ea70', '0x6f28eabf']（[+0x23c]==0 / ==1 且 [+0xb0]&3==0 且 [+0x1c4]!=0）；全 .text 共 6 站 ['0x6f28ea70', '0x6f28eabf', '0x6f297930', '0x6f297ae2', '0x6f29e6d7', '0x6f29e717']
+[PASS] S5.mask-tests  TEST BL,1/2/4/8/0x10 五掩码门（0x1d＝Name|Team|Color|Handicap 缺 Race）
+[PASS] S5.slot67-base-branch  55 8B EC 83 7D 08 00 74 0D C7 45 08 01 00 00 00 5D E9 CA 4C 01 00 C7 45 08 01 00 00 00 5D E9 DD 5C 01 00 双分支立即数恒 1（bit0 置/清，尾跳分至 FUN_6f0be2d0 / FUN_6f0bf2f0）
+[PASS] S5.slot67-tail-targets  param≠0→FUN_6f0be2d0(1) 置位 / param=0→FUN_6f0bf2f0(1) 清位
+
+== S6 锚(f) e0338 S6「隐 AdvancedOptions 面板」勘正：→ StartGameButton 清焦点位 ==
+[PASS] S6.legal-branch-station  8B B5 E8 FD FF FF 6A 00 8B 8E 14 02 00 00 8B 01 FF 90 0C 01 00 00 8B 8E 68 01 00 00 E8 EB 0E 03 00 MOV ESI,[EBP-0x218] / PUSH 0 / MOV ECX,[ESI+0x214] / MOV EAX,[ECX] / CALL [EAX+0x10c] / MOV ECX,[ESI+0x168] / CALL 0x6f30d5c0
+[PASS] S6.arm-tail  PUSH 0 + CALL 0x6f286d40 / PUSH 0 + CALL 0x6f286d60（同一 [EBP-0x214] 受体，e0338 S6 原文两支保留）
+[PASS] S6.slot214-name  StartGameButton（＋0x214 绑定名串，EV2 事实⑨ 字节钉）
+[PASS] S6.no-advancedoptions  站内零 AdvancedOptions 语义物证（旧读法物证缺失）
+  ── 非法阵容三支取串（弹窗臂，与本勘正不冲突）
+  串 0x6f9830d8: "NEED_MORE_THAN_ONE"
+  串 0x6f9830ec: "NEED_AT_LEAST_TWO"
+  串 0x6f983100: "NEED_MORE_TEAMS"
+[PASS] S6.illegal-strings  三支串非空
+
+== 汇总：81/81 PASS ==

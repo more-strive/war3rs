@@ -1,0 +1,9 @@
+{
+  "name": "e0341ev23a-routerop",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f871f70"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f871f70"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f8722b0", "length": 320}}
+  ]
+}

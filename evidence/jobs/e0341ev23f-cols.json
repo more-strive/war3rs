@@ -1,0 +1,10 @@
+{
+  "name": "e0341ev23f-cols",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6facf350", "length": 80}},
+    {"tool": "read_bytes", "args": {"address": "0x6facf4b0", "length": 160}},
+    {"tool": "read_bytes", "args": {"address": "0x6facf600", "length": 320}},
+    {"tool": "search_symbols", "args": {"query": "NetPlayer"}}
+  ]
+}

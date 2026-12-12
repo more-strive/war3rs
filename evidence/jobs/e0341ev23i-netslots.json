@@ -1,0 +1,11 @@
+{
+  "name": "e0341ev23i-netslots",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f864a50"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f859530"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f859f90"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f859650"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f864a50"}}
+  ]
+}

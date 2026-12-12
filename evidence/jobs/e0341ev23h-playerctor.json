@@ -1,0 +1,11 @@
+{
+  "name": "e0341ev23h-playerctor",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f8582a0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f859980"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f859fb0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f8755a0"}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa67800", "length": 32}}
+  ]
+}
