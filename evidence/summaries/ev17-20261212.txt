@@ -1,0 +1,83 @@
+PASS R0 Game.dll sha256
+PASS R0 raw a 在库 | out-20261212122752-ev17-a-bindtab-modf.json
+PASS R0 raw b 在库 | out-20261212122758-ev17-b-652c40-dp87.json
+PASS R0 raw c 在库 | out-20261212122802-ev17-c-cunitvt-8u28.json
+PASS R0 raw d 在库 | out-20261212122802-ev17-d-11720-yb0p.json
+PASS R0 raw e1 在库 | out-20261212123122-ev17-e1-curesolve-0cit.json
+PASS R0 raw e2 在库 | out-20261212123122-ev17-e2-biiresolve-yzq8.json
+PASS R0 raw f 在库 | out-20261212123010-ev17-f-names-djvw.json
+PASS R0 raw g 在库 | out-20261212123159-ev17-g-chd-01bc.json
+PASS R0 raw h 在库 | out-20261212123218-ev17-h-bases-ypsp.json
+PASS R0 raw i 在库 | out-20261212123248-ev17-i-bcd-1vu1.json
+PASS R0 raw j 在库 | out-20261212123313-ev17-j-tdnames-oyjm.json
+PASS R0 raw libev16b 在库 | out-20261212110121-ev16-b-colt-hosts-36go.json
+PASS R0 raw libe0340z 在库 | out-20261212044038-e0340z-ev3-5slot-atnw.json
+PASS R0 raw libwsimev14b 在库 | out-20261212084859-wsimev14-b-667900def-ky3v.json
+PASS R0 全 14 raw 零 isError
+PASS S1a 五 pattern 站 524/宿主 221 | 524/221
+PASS S1b 分型 vt34/直调181/空6（EV16 复演） | 34/181/6
+PASS S1c 直调 181 宿主 48 带 census 钉值 | bands=48
+PASS S1d 大宿主 FUN_6f34da20 入引用站数（callers 层） 60 | 60
+PASS S1d2 FUN_6f34da20 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f807cf0 入引用站数（callers 层） 32 | 32
+PASS S1d2 FUN_6f807cf0 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f65a140 入引用站数（callers 层） 31 | 31
+PASS S1d2 FUN_6f65a140 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f107730 入引用站数（callers 层） 23 | 23
+PASS S1d2 FUN_6f107730 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f356ac0 入引用站数（callers 层） 28 | 28
+PASS S1d2 FUN_6f356ac0 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f363020 入引用站数（callers 层） 21 | 21
+PASS S1d2 FUN_6f363020 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f652c80 入引用站数（callers 层） 3 | 3
+PASS S1d2 FUN_6f652c80 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f667900 入引用站数（callers 层） 5 | 5
+PASS S1d2 FUN_6f667900 ∈ 直调 181
+PASS S1d 大宿主 FUN_6f23dac0 入引用站数（callers 层） 15 | 15
+PASS S1d2 FUN_6f23dac0 ∈ 直调 181
+PASS S1e FUN_6f107730 跨域服务 caller 带跨度 6 | ['0x6f00', '0x6f10', '0x6f30', '0x6f40', '0x6f60', '0x6f80']
+PASS S2a 名串 53 全数解码吻合 | 53
+PASS S2b FUN_6f691d60 37 站 | 37
+PASS S2c B1 组提示 0x2（PUSH 序 cap=0/sub=0/grp=2） | pushes=['0x0','0x0','0x2',name]
+PASS S2d B1 柄偏移 0x10+8i 单调 | [16, 24, 32, 40, 48]
+PASS S2e B1 首列 DestructableID 尾列 Name
+PASS S2f FUN_6f6944f0 19 站（15 直线+4 环）
+PASS S2g B2 直线 15 首列 upgradeid
+PASS S2h B2 尾环 4 站同名 0x6f986290（%s%d 环） | ['0x6f986290', '0x6f986290', '0x6f986290', '0x6f986290']
+PASS S2i FUN_6f691d60 唯一引用=0x6fa4e5d0 | ['0x6fa4e5d0']
+PASS S2j FUN_6f6944f0 唯一引用=0x6fa4e608 | ['0x6fa4e608']
+PASS S2k 建造体表A COL=0x6fac7424 槽={25cd0,21f90,691d60} | 6fac7424/6f025cd0,6f021f90,6f691d60
+PASS S2l 建造体表B COL=0x6fac7474 槽={25cd0,21f90,6944f0}
+PASS S2m 第三邻表 COL=0x6fac751c 槽={68d240,68bfc0,68b180}
+PASS S2n 建造体类 TD 定谳 | .?AVCDestructableDatabase@@/.?AVCUpgradeDatabase@@/.?AV?$InstanceGenerator@VCUpgradeEffect@
+INFO S2 B1 名称序列(DestructableID..Name)=DestructableID,dir,file,targType,armor,HP,lightweight,fatLOS,numVar,maxPitch,maxRoll,radius,fogRadius,fogVis,pathTex,pathTexDeath,deathSnd,shadow,texID,texFile,occH,flyH,walkable,cliffHeight,fixedRot,goldRep,lumberRep,buildTime,repairTime,colorR,colorG,colorB,version,selectable,selcircsize,portraitmodel,Name
+INFO S2 B2 名称序列(upgradeid..global+effect1..4)=upgradeid,race,class,flag,maxlevel,used,inherit,goldbase,goldmod,lumberbase,lumbermod,timebase,timemod,version,global+effect{1..4}
+PASS S3a CUnit COL=0x6fac2c58 | 6fac2c58
+PASS S3b CUnit 主表 118 槽/472B extent@0x1dc | 118/0x1dc
+PASS S3c 邻表 COL ptr=0x6fac2f2c（extent 机械钉） | 6fac2f2c
+PASS S3d 钉值 +0x114=6f6693e0/+0x120=6f67dc40 维持
+PASS S3e CUnit+0x364 槽不存在（字节=字符串 'adius'+3 NUL） | 6164697573000000
+PASS S3f CUnit 118 槽全 resolve | 118
+PASS S3g CUnit CHD numBases=8 baseArray=0x6fac2c7c | 8/6fac2c7c
+PASS S3h CUnit 自身 BCD pTD=0x6fbadc1c(.?AVCUnit@@) | 6fbadc1c
+PASS S3i CUnit 8 基梯全名 | ['.?AVCUnit@@', '.?AVCSelectable@@', '.?AVCWidget@@', '.?AVCWar3Image@@', '.?AVCAgentWar3@@', '.?AVCAgent@@', '.?AVCObserver@@', '.?AVTRefCnt@@']
+PASS S3j BII COL=0x6fac0134/218 槽/+0x364=6f61fbe0 | 6fac0134/218
+PASS S3k BII CHD numBases=12 | 12
+PASS S3l BII 12 基梯全名 | ['.?AVCBuffItemIllusion@@', '.?AVCBuffMirrorImage@@', '.?AVCBuffTimedLife@@', '.?AVCBuffProgressBar@@', '.?AVCBuff@@', '.?AVCBonusBase@@', '.?AVCAbility@@', '.?AVCUnitRefList@@', '.?AVCAgentWar3@@', '.?AVCAgent@@', '.?AVCObserver@@', '.?AVTRefCnt@@']
+PASS S3m 共享尾 4 BCD 地址恒等（CAgentWar3..TRefCnt） | ['0x6fa6b0dc', '0x6fa6b008', '0x6fa6b024', '0x6fa6afb8']
+PASS S3n 共享头 118 槽同实现恰 14（偏移集钉） | [0, 8, 16, 20, 24, 44, 48, 80, 84, 96, 104, 108, 112, 116]
+PASS S3o BII 218 槽全 resolve | 218
+PASS S4a FUN_6f652c40 56B/1 块 | 56/1
+PASS S4b 体六站钉值（dc 载体/e0 载体/29d0/vt+0/676600/RET 4） | 0x6f652c50=MOV ESI, dword ptr [EBX + 0xdc]; 0x6f652c56=LEA EDX, [EBX + 0xe0]; 0x6f652c5c=CALL 0x6f0529d0; 0x6f652c68=CALL dword ptr [ESI]; 0x6f652c6c=CALL 0x6f676600; 0x6f652c75=RET 0x4
+PASS S4c xrefs 39/callers 37 | 39/37
+INFO S4 652c40 callers 64KB 带: 0x6f49,0x6f4a,0x6f4b,0x6f4c,0x6f4d,0x6f50,0x6f52,0x6f53,0x6f54,0x6f56,0x6f57,0x6f58,0x6f5a,0x6f5d,0x6f60,0x6f61,0x6f62,0x6f69
+PASS S5a FUN_6f118e20 local_8 asm 复核 14 站钉值（缺口感闭） | 0x6f118e44=XOR EDX, EDX; 0x6f118e46=MOV EAX, [0x6fb59478]; 0x6f118e55=MOV dword ptr [EBP + -0x8], EDX; 0x6f118e52=MOV dword ptr [EBP + -0xc], EBX; 0x6f118f45=MOV EAX, dword ptr [EBX + 0xa8]; 0x6f118f4b=TEST dword ptr [EAX + 0x88], 0x200000; 0x6f118f5c=COMISS XMM0, dword ptr [EBP + -0x4]; 0x6f118f6b=MOV dword ptr [EBP + -0xc], EBX; 0x6f118f6e=MOV dword ptr [EBP + -0x14], EAX; 0x6f118f78=COMISS XMM0, dword ptr [EBP + -0x4]; 0x6f118f87=MOV dword ptr [EBP + -0x8], EDX; 0x6f118f8a=MOV dword ptr [EBP + -0x18], EAX; 0x6f118fb4=CMP EBX, -0x1; 0x6f118fb7=CMOVNZ EDX, EBX
+PASS S5b FUN_6f11a720 182B/13 块 | 182/13
+PASS S5c FUN_6f11a720 排序体 13 站钉值（count≤1 早退/步进 8·4/COMISS/换位环） | 0x6f11a723=MOV EDX, dword ptr [EBP + 0x8]; 0x6f11a72a=MOV EDI, dword ptr [EDX]; 0x6f11a72c=CMP EDI, 0x1; 0x6f11a72f=JBE 0x6f11a7cf; 0x6f11a743=SUB EAX, 0x8; 0x6f11a746=SUB ECX, 0x4; 0x6f11a749=DEC EDI; 0x6f11a76b=COMISS XMM0, dword ptr [ESI]; 0x6f11a76e=JBE 0x6f11a777; 0x6f11a77d=JZ 0x6f11a7be; 0x6f11a7c4=CMP EDI, 0x1; 0x6f11a7c7=JA 0x6f11a743; 0x6f11a7d3=RET 0x4
+PASS S5d 并行三数组换位站 4 钉（idx[i_end]←idx[argmax]/dist/aux 同步交换） | 0x6f11a794=MOV dword ptr [ECX], EDX; 0x6f11a7b2=MOV dword ptr [EDX + EBX*0x4 + 0x4], ESI; 0x6f11a7b6=MOV dword ptr [EDX + EBX*0x8 + 0x34], ECX; 0x6f11a7ba=MOV dword ptr [EDX + EBX*0x8 + 0x38], EAX
+INFO S5 项旗业务名（0x10000/0x200000/nibble12..15）＝静态不可取维持（零新证据声明）
+PASS S6a FUN_6f044150 27B/4 块 | 27/4
+PASS S6b 体六站钉值（6f037350 解析/+0x20 空门/+0x54 取值） | 0x6f044150=MOV EDX, dword ptr [ECX + 0x4]; 0x6f044153=MOV ECX, dword ptr [ECX]; 0x6f044155=CALL 0x6f037350; 0x6f04415e=CMP dword ptr [EAX + 0x20], 0x0; 0x6f044164=MOV EAX, dword ptr [EAX + 0x54]; 0x6f04416a=RET
+PASS S6c callers 全档（在库 join） | 1034
+PASS S6d FUN_6f62e960 语境 join（在库 callers 含 0x6f62e960）
+TOTAL PASS=78 FAIL=0

@@ -1,0 +1,47 @@
+{
+ "name": "ev17-h-bases",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac2c7c",
+    "length": 32
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac0158",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac2f50",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbbb940",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbbb9b8",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbbbd80",
+    "length": 48
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "ev17-a-bindtab",
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f691d60"}},
+    {"tool": "procedure_info", "args": {"procedure": "FUN_6f691d60"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f6944f0"}},
+    {"tool": "procedure_info", "args": {"procedure": "FUN_6f6944f0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f691d60"}},
+    {"tool": "xrefs", "args": {"address": "0x6f6944f0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f691d60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f6944f0"}}
+  ]
+}

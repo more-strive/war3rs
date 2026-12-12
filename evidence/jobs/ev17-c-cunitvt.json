@@ -1,0 +1,9 @@
+{
+  "name": "ev17-c-cunitvt",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6fa4a700", "length": 2048}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa44000", "length": 1024}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa44368", "length": 8}},
+    {"tool": "read_bytes", "args": {"address": "0x6fa4aa68", "length": 8}}
+  ]
+}

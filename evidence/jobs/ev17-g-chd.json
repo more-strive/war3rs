@@ -1,0 +1,68 @@
+{
+ "name": "ev17-g-chd",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbadc1c",
+    "length": 64
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbae5b4",
+    "length": 64
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbaa2d0",
+    "length": 64
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac2c6c",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac2f40",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac0148",
+    "length": 16
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac7424",
+    "length": 24
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac7474",
+    "length": 24
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fac751c",
+    "length": 24
+   }
+  }
+ ]
+}
