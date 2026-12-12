@@ -1,0 +1,26 @@
+{
+ "name": "ev25-c-tables",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f866e20", "length": 64 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f866cf0", "length": 64 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6fbf15c0", "length": 192 }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fbf1608" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fbf1640" }
+  }
+ ]
+}

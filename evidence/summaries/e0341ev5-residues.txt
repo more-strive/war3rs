@@ -1,0 +1,73 @@
+== G0 raw subject 哈希钉（4 份）
+[PASS] G0.a-subject  out-20261212130435-ev25-a-bodies-v3k3.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.b-subject  out-20261212130440-ev25-b-vtable-u6uu.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.c-subject  out-20261212130440-ev25-c-tables-80ld.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+[PASS] G0.d-subject  out-20261212130840-ev25-d-followups-dris.json subject=['e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a']
+
+== S1 勘误裁定：@0x6f85c62d 实字节（EV4 事实20 档文 89 91 勘正候选）
+[PASS] S1.rea-bytes  REA read_bytes @0x6f85c62d=89 be 30 01 00 00
+[PASS] S1.zbridge-bytes  零桥 PE 直读 @0x6f85c62d=89 be 30 01 00 00
+[PASS] S1.decode  capstone=mov dword ptr [esi + 0x130], edi（ModRM=BE＝mov [esi+0x130],edi；档文 89 91＝mov [ecx+0x130],edx＝基址与源 reg 双字段转录误）
+[PASS] S1.fullo-form  前置 13B（push ebx/esi·mov esi,ecx·push edi·mov edi,edx·mov ebx,[esi+0x130]）=53568bf1578bfa8b9e30010000
+
+== S2 锚(k) FUN_6f85b740 尾段 state 终值与特支段
+[PASS] S2.tail-call-state0  xor edx, edx; mov ecx, esi; call 0x6f85c620＝state 终值 0 机械钉（EV4 沿留值闭）
+[PASS] S2.state9-10-branch  mov eax, dword ptr [esi + 0x130]; cmp eax, 9; je 0x6f85b873; cmp eax, 0xa; jne 0x6f85b87a; mov ecx, ebx; call 0x6f850a30; mov ecx, esi（==9∨==10→CALL 0x6f850a30＝provider 事件 0x28 特支）
+[PASS] S2.word248-clear  capstone=mov word ptr [esi + 0x248], ax（e0340 [esi+0x248] 写站同体 join）
+[PASS] S2.gate148  capstone=cmp dword ptr [esi + 0x148], 0（[sess+0x148] rec 在场总门）
+
+== S3 锚(n) H→C 0x1C/0x17 发送体载荷字段级
+[PASS] S3.body-1c-bytes  0x6f866e20[16]=56 ff 32 8b f1 e8 a6 73 7e ff 8b c6 5e c3 cc cc
+[PASS] S3.body-1c-semantics  单 u32 载荷：push [edx]→call 0x6f04e1d0（u32 序列化原语，e0325 增补一 join）
+[PASS] S3.body-17-bytes  0x6f866cf0[4]=8b c1 c3 cc（零载荷空体 mov eax,ecx;ret＋cc 填充）
+[PASS] S3.twin-1c30  0x6f866e30[16]=56 ff 32 8b f1 e8 96 73 7e ff 8b c6 5e c3 cc cc（同形孪生体登记）
+
+== S4 锚(m) vt18/20/21 三读者零直调普查＋尾调发送体
+[PASS] S4.nodirect-vt18  vt18 0x6f8644e0 全 .text E8 rel32 直调普查=0（配 REA callers 空＝纯虚表槽双通道）
+[PASS] S4.head-vt18  vt18 头=push ebp mov ebp, esp push esi＋key=[this+4] 读站（prologue 形各异）
+[PASS] S4.nodirect-vt20  vt20 0x6f8643f0 全 .text E8 rel32 直调普查=0（配 REA callers 空＝纯虚表槽双通道）
+[PASS] S4.head-vt20  vt20 头=push ebp mov ebp, esp sub esp, 0x88＋key=[this+4] 读站（prologue 形各异）
+[PASS] S4.nodirect-vt21  vt21 0x6f85a400 全 .text E8 rel32 直调普查=0（配 REA callers 空＝纯虚表槽双通道）
+[PASS] S4.head-vt21  vt21 头=push ebp mov ebp, esp push ecx＋key=[this+4] 读站（prologue 形各异）
+[PASS] S4.vt18-tail  vt18 尾调 0x6f856b70；walk 门段=['cmp dword ptr [ecx + 0xc], esi', 'cmp dword ptr [ecx + 0x244], 0']
+[PASS] S4.vt20-tails  vt20 双尾调 0x6f1bdec0+0x6f8569b0
+[PASS] S4.vt21-tail  vt21 尾调 0x6f855bb0
+[PASS] S4.sender-vt18-send  0x6f856b70 帧头站@体+0x96(push 0xf7 imm32)+op 站@体+0xad(push 0x24 imm8＝op<0x80 走 6A 形，EV4 班中同坑；两站间=FUN_6f04dfa0 帧头 call)＋尾 FUN_6f1648e0 下发（伪码 join）
+[PASS] S4.sender-vt20-send  0x6f8569b0 帧头站@体+0x96(push 0xf7 imm32)+op 站@体+0xad(push 0x25 imm8＝op<0x80 走 6A 形，EV4 班中同坑；两站间=FUN_6f04dfa0 帧头 call)＋尾 FUN_6f1648e0 下发（伪码 join）
+[PASS] S4.sender-vt21-send  0x6f855bb0 帧头站@体+0x96(push 0xf7 imm32)+op 站@体+0xad(push 0x1f imm8＝op<0x80 走 6A 形，EV4 班中同坑；两站间=FUN_6f04dfa0 帧头 call)＋尾 FUN_6f1648e0 下发（伪码 join）
+
+== S5 锚(l) +0x244 翻转体与延迟装载体
+[PASS] S5.flip-head  0x6f85bfc0[32]=558bec51538a5d0856578bf98bf28975fc8b87480100003898b40000000f85a9（cmp byte [eax+0xb4],bl＝rec slot 门）
+[PASS] S5.self-write-1  自支写站@0x6f85bfe5=mov dword ptr [edi + 0x244], 1
+[PASS] S5.other-write-0  他支写站@0x6f85c08c=mov dword ptr [edi + 0x244], 0
+[PASS] S5.deadline-body  FUN_6f864980＝[sess+0x170]=GetTickCount 缓存毫秒源(0x6f154d30)+in_EDX（==0→1），cmove eax,ecx 形（EV2 ③ +0x170 截止族 join；0xbb8/0x2710 两档＝翻转体 he 支实参）
+[PASS] S5.singlefly  FUN_6f852110 体=568bf183beb802000000740b6a57e8ffe48cff33c05ec36a0033d2e8b0e80100c786b802000001000000b8010000005e（push esi·mov esi,ecx＋cmp dword [esi+0x2b8],0 单飞门，伪码 join）
+[PASS] S5.62510-e8-sites  FUN_6f862510 E8 rel32 直调站=['0x6f8602ae', '0x6f861ff2']（配 REA callers ['0x6f8601c0','0x6f861ce0'] 双通道）
+
+== S6 锚(o) 0x6fa678b4 段三表布局与 COL/TD 走链
+[PASS] S6.col61c  COL 0x6facf61c={'sig': 0, 'offset': 0, 'cdOffset': 0, 'pTD': 1874555972, 'pCHD': 1873606192}（offset==0＝完整对象 offset0 主表定位器）
+[PASS] S6.col724  COL 0x6facf724={'sig': 0, 'offset': 0, 'cdOffset': 0, 'pTD': 1874556064, 'pCHD': 1873606456}（offset==0 同形＝独立对象主表，非同对象副表）
+[PASS] S6.td-netclient  TD(0x6fbb7444) 名='.?AUNetClient@Net@@'（EV3 事实12 join）
+[PASS] S6.td-second  TD(0x6fbb74a0) 名='.?AV?$TRefInstanceIdTable@UNetPlayer@Net@@$07@@'（0x6fa678d0 单槽表对象类）
+[PASS] S6.comp-slot13  [0x6fa6790c]=0x6f864a50＝组件表 0x6fa678d8+0x34 slot13（EV3 事实12 钉）
+[PASS] S6.slot-remap  dword 序号↔组件表槽号换算对合：dword12=slot3 dword19=slot10 dword23=slot14 dword24=slot15 dword25=slot16 dword26=slot17（EV2 ⑦/EV4 事实20 在档 slot 号≥9 者按 dword 序混记坐实）
+[PASS] S6.seg6  0x6fa678b4..0x6fa678c8 六 dword=0x6f859523, 0x6f8655a0, 0x6f865570, 0x6f865550, 0x6f865770, 0x6f865790（前表尾段六 dword＋0x6f859523 奇地址＝非 vtable 基）
+[PASS] S6.session-base  0x6fa67840 窗[29]=0x6f8597a0（0x6fa67858 会话表基锚 EV2 事实⑧ join＝值域 .text 函数 VA；前段 0x6fa678a0..0x6fa678b4 五 dword=0x6f8854xx/0x6f8856xx 簇）
+
+== S7 锚(q) DAT_6fbf1608/0x6fbf1640 对象域归属
+[PASS] S7.census-1608  0x6fbf1608 全 .text imm32 站=1 ['0x6f871c3f']（disp32 站=0x6f871c3f＝REA xrefs 指令起 0x6f871c3d+2 对拍）
+[PASS] S7.census-1640  0x6fbf1640 全 .text imm32 站=18（REA xrefs 18 站对拍）
+[PASS] S7.census-162c  0x6fbf162c 全 .text imm32 站=49（表互斥锁对象，Router 域 40+ 站密布）
+[PASS] S7.a1-station  0x6f86e6f9∈FUN_6f86e6d9=mov esi, dword ptr [0x6fbf1640]（A1 形读站＝walk 起点）
+[PASS] S7.lock-pair  前置锁对@0x6f86e604=mov ecx, 0x6fbf162c; call 0x6f157840（0x6fbf162c→CALL 0x6f157840 互斥 lock，会话表 0x6fbf1458 同原语 join）
+[PASS] S7.1d-station  0x6f871c3d=8b1d0816bf6f（FUN_6f871bc0 链头读站）
+[PASS] S7.ctor-vtable  ctor 首窗=push ebp; mov ebp, esp; push -1; push 0x6f93f9b0; mov eax, dword ptr fs:[0]; Game::vftable=0x6fa67a04（PDB 名 Net::NetRouter::Game::vftable＝0x200 对象类身份）
+[PASS] S7.game-td  Game vtable 0x6fa67a04 前置 COL=[0x6fa67a00]=0x6facfad4→pTD 名='.?AUGame@NetRouter@Net@@'
+[PASS] S7.textra-init  ctor [+0x1d0]=TExtraInstanceRecycler<Net::SyncEvent>::vftable 写站 ['0x6f86c7d8:dword ptr [edi + 0x1d0], 0x6fa67838']
+
+== S8 FUN_6f85c620 全形对拍
+[PASS] S8.write200  [sess+0x200] 写站@0x6f85c65d=mov dword ptr [esi + 0x200], eax
+[PASS] S8.gates  旧>新 泵门（cmp ebx,edi/jle）＋旧<7∧新>=7 [0x200] 门（cmp ebx,7/jge）＋CALL 0x6f154d30
+[PASS] S8.tail  尾 4B=5f 5e 5b c3（pop edi/pop esi/pop ebx/ret）
+
+== 汇总 54/54 PASS

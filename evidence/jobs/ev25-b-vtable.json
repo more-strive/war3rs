@@ -1,0 +1,18 @@
+{
+ "name": "ev25-b-vtable",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6fa678a0", "length": 256 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6facf61c", "length": 20 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6facf724", "length": 20 }
+  }
+ ]
+}
