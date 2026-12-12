@@ -71,6 +71,9 @@ pub mod cornerseq;
 // E-0337 消费刀（2026-12-09 OPTIONS-POPUPS-W）：宿主显示模式枚举与模式表收敛
 // （GDI 路径 0 转录；谓词/择优复用 devchain::backend 单源）。
 pub mod host_display;
+// DOTA-START-W 消费刀（2026-12-12 R202）：装载屏停留泵——Play 交接在案后、装载屏
+// 在屏期间的每帧驱动（E-0271④ case1/case2＋E-0287 增补二 事实⑮；`+0x1ec` 写站）。
+pub mod loading_hold;
 pub mod maplist;
 // E-0321③ / E-0329④ 消费刀（2026-12-08 R126）：屏 9 `MinimapImage` 归档真图解码＋`.mmp`
 // 图标叠栅＋`WorldEditArt` 五键 16×16 BGRA 图标缓存装载体。
@@ -104,6 +107,10 @@ use crate::glue::evtrt;
 use crate::prefs::RegistryStore;
 
 use runtime::{InputReadings, MenuRuntime};
+
+/// 在窗菜单相位·托管形（DOTA-START-W 2026-12-12，菜单台账 R202；事件循环由
+/// 组合根持有——经 [`assemble_window_phase`] 构造）。
+pub use window::MenuWindowPhase;
 
 /// 宿主分辨率（E-0005 默认分辨率：host 800×600）。
 pub(crate) const HOST_W: u32 = 800;
@@ -235,6 +242,19 @@ pub fn run_with_play_handoff(
             }
         }
         Err(code) => MenuExit::Code(code),
+    }
+}
+
+/// 在窗菜单相位·**托管入口**（DOTA-START-W 2026-12-12，菜单台账 R202）：返回
+/// 可被外部组合根事件循环驱动的 [`window::MenuWindowPhase`]，**本函数不建
+/// winit 事件循环**——winit 0.30 每进程仅允许一个 `EventLoop`，菜单相位与
+/// 世界相位须共用组合根持有的同一循环（[`run_with_play_handoff`] 的在窗支
+/// 自建自用循环，仅适用于不接世界相位的入口）。装配失败＝结构化退出码。
+pub fn assemble_window_phase(cfg: &MenuConfig) -> Result<window::MenuWindowPhase, i32> {
+    let started = std::time::Instant::now();
+    match assemble::assemble(cfg) {
+        Ok(menu) => Ok(window::MenuWindowPhase::new(menu, cfg, started)),
+        Err(code) => Err(code),
     }
 }
 

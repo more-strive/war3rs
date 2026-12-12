@@ -1,0 +1,617 @@
+//! game_client 世界相位装配（`launch_world`；DOTA-START-W 2026-12-12，菜单台账
+//! R202）。本文件＝`main.rs` 的 `real_main` 世界段**机械搬出**（函数体零改动，
+//! 仅失败出口由「进程返回码」改 `Err(码)`、窗口模式选择器实参加 `hosted_window`
+//! 等价位）——把装配与「在哪个事件循环上跑」解耦：无头／`--map` 直进窗口／
+//! 经菜单托管的窗口相位三条入口共用同一装配序。
+//!
+//! 装配序与证据锚不变（原 `real_main` 0b–5 段注记原样随体）：输入脚本→窗口
+//! 模式选择（E-0139/E-0142）→安装根前检→`LoadSession`（菜单 Play 交接=
+//! `from_play_request`）→HUD 绑定（E-0209）→场景 CPU 面→`WorldEntryChain`＋
+//! `FrameDriver`→脚本引导（E-0211 J3／E-0330 G12）→JASS 门→世界启动（E-0231
+//! 事实A）→英雄常量→`main`@世界启动期→开跑站链（`--open-gate` 显式注入）。
+//!
+//! `hosted_window`（窗口模式一致性的工程承载，非新行为面）：经在窗菜单相位交接
+//! 时为真——菜单窗口相位＝进程已选窗口化（E-0012/E-0139：窗口/全屏启动时一次
+//! 选定，菜单与对局同窗同模式），等价 `-window` 开关对选择器生效；`--fullscreen`
+//! 显式请求仍走选择器全屏支（选择器单源不动）。`WINDOW-MODE` 行输出面不变。
+
+use std::collections::BTreeMap;
+use std::num::NonZeroUsize;
+use std::path::{Path, PathBuf};
+
+use war3::assetflow::AssetFlow;
+use war3::devchain::backend::{fullscreen_select, ModePrefs};
+use war3::entity_store::DooFamilyBands;
+use war3::frame_driver::FrameDriver;
+use war3::game_hud::{HudAssetContext, HudRuntime};
+use war3::game_input::source::NormalizedInput;
+use war3::game_session::{LoadPolicy, LoadSession, StartOutcome};
+use war3::glue::evtrt::ActivateGate;
+use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::objdb::{EffectChain, UnitObjDb};
+use war3::prefs::RuntimePreferences;
+use war3::render::entity_model_source::{DestructableModelTable, DoodadModelTable, UnitModelTable};
+use war3::render::game_frame::TerrainFace;
+use war3::render::read_display_truth;
+use war3::render::terrain_mesh::TileLayout;
+use war3::render::terrain_overlay::OverlayFace;
+use war3::render::world_scene::WorldScene;
+use war3::world_entry::{EntryStartError, WorldEntryChain};
+use war3::worldstart::WorldStartFailure;
+
+use super::cli::{parse_input_script, Args, USAGE};
+use super::client_host::ClientHost;
+use super::terrain::{
+    build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu, build_splat_strip_face,
+    GeosetFaceCpu, SplatStripFace,
+};
+use super::{
+    activate_gate, install_root_missing, jass_gate_effective, jass_gate_from_source,
+    mode_prefs_from_truth, script_bootstrap, script_bootstrap_stage, EXIT_INSTALL_ROOT, EXIT_JASS,
+    EXIT_MAP, EXIT_SCRIPT, EXIT_USAGE, EXIT_WORLD, GFX_FULLSCREEN_BASE_DEFAULT, HOST_H, HOST_W,
+};
+
+/// 世界相位启动产物（`launch_world` 成功形；帧循环入口的全部入参）。
+pub(super) struct WorldLaunch {
+    pub(super) driver: FrameDriver<ClientHost>,
+    pub(super) hud: HudRuntime,
+    pub(super) geoset_face: Option<GeosetFaceCpu>,
+    pub(super) overlay_face: Option<OverlayFace>,
+    pub(super) splat_face: Option<SplatStripFace>,
+    pub(super) world_scene: Option<WorldScene>,
+    pub(super) gate: ActivateGate,
+    /// 全屏模式匹配五值（`Some`＝E-0139 选择器命中全屏；`None`＝窗口化支）。
+    pub(super) mode_prefs: Option<ModePrefs>,
+    /// 帧循环输入脚本（`--input-script` 解析产物）。
+    pub(super) input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
+}
+
+/// 世界相位装配（原 `real_main` 0b–5 段）。`root`＝安装根（菜单 Play 交接的
+/// 路径解析承载位）；`map`＝已解析的地图路径（交接体绝对路径或 `--map` 值）。
+/// 失败＝结构化退出码（`Err`；结构化行已打印）。
+pub(super) fn launch_world(
+    args: &Args,
+    root: &Path,
+    map: &str,
+    play_handoff: Option<war3::menuflow::PlayHandoff>,
+    hosted_window: bool,
+) -> Result<WorldLaunch, i32> {
+    let args = args;
+    let root: PathBuf = root.to_path_buf();
+    let map = map.to_string();
+    let play_handoff = play_handoff;
+    // 0b. 输入脚本 fail-fast 解析（坏 token=用法错，不进装载）。
+    let input_schedule = match args.input_script.as_deref().map(parse_input_script) {
+        None => None,
+        Some(Ok(s)) => Some(s),
+        Some(Err(why)) => {
+            eprintln!("ARG-ERROR: --input-script {why}\n\n{USAGE}");
+            return Err(EXIT_USAGE);
+        }
+    };
+
+    // 0c. 窗口模式选择（E-0139：基值="Gfx Fullscreen" 默认 1+开关 7/8
+    //     翻转；活注册表读数沿留=E-0036 hive/根前缀未证 → 基值=证据默认）。
+    let mut prefs_store = RuntimePreferences::new();
+    let truth = read_display_truth(&mut prefs_store);
+    let fullscreen = fullscreen_select(
+        GFX_FULLSCREEN_BASE_DEFAULT,
+        args.sw_fullscreen,
+        args.sw_window || hosted_window,
+    );
+    let mode_prefs = fullscreen.then(|| mode_prefs_from_truth(&truth));
+    println!(
+        "WINDOW-MODE fullscreen={} base=gfx-fullscreen-default-1 sw-fullscreen={} sw-window={} res={}x{} (E-0139 selector; live registry read gated)",
+        fullscreen, args.sw_fullscreen, args.sw_window, truth.res_width, truth.res_height
+    );
+    let gate = activate_gate(args.activate_gate_open);
+
+    // 1. 安装根前检（目录+Game.dll+四 MPQ；名表单一源=ARCHIVE_OPEN_TABLE；
+    //    root=相位分派处已解——菜单 Play 交接解析与此前检同源）。
+    if let Some(missing) = install_root_missing(&root) {
+        println!(
+            "INSTALL-ROOT-ERROR root={} missing={missing}",
+            root.display()
+        );
+        return Err(EXIT_INSTALL_ROOT);
+    }
+    println!("INSTALL-ROOT root={}", root.display());
+
+    // 2. 装载（LoadSession 单一源；HUD 绑定=GameHost 内部同一接口，E-0209）。
+    //    菜单 Play 交接=from_play_request（origin=MenuPlay，E-0229 面2⑧ 接缝
+    //    ——classify→存在门→容器链同链；-loadfile 形=new 保持不变）。
+    let from_menu_play = play_handoff.is_some();
+    let session = match match play_handoff {
+        Some(handoff) => {
+            // DotA and other protected maps may omit map-local war3map.j and
+            // war3map.w3e. The menu handoff loader only needs the map metadata
+            // gate here. Script bootstrap and world data handle their own
+            // optional resource paths after the session is established.
+            const MENU_PLAY_BASE_FILES: &[&str] = &["war3map.w3i"];
+            let policy = LoadPolicy {
+                base_files: MENU_PLAY_BASE_FILES,
+            };
+            LoadSession::from_play_request(handoff.request, policy).run()
+        }
+        None => LoadSession::new(&map, LoadPolicy::default()).run(),
+    } {
+        StartOutcome::Started(s) => s,
+        StartOutcome::Failed(f) => {
+            println!(
+                "LOAD-FAILED stage={:?} reason={} transitions={}",
+                f.stage,
+                f.error.reason(),
+                f.transitions.len()
+            );
+            return Err(EXIT_MAP);
+        }
+        StartOutcome::Unsupported { what } => {
+            println!("LOAD-UNSUPPORTED what={what}");
+            return Err(EXIT_MAP);
+        }
+        StartOutcome::BranchRejected { branch } => {
+            println!("LOAD-BRANCH-REJECTED branch={branch:?}");
+            return Err(EXIT_MAP);
+        }
+    };
+    let map_name = session.hud_snapshot().map_name.clone();
+    let players = session.hud_snapshot().player_count;
+    let origin_label = if from_menu_play {
+        "menu-play"
+    } else {
+        "loadfile"
+    };
+    println!("SESSION-STARTED map={map_name} players={players} origin={origin_label}");
+    let mut hud = match HudRuntime::bind(
+        &session,
+        HudAssetContext::new(&root).with_resolution(HOST_W, HOST_H),
+    ) {
+        Ok(h) => h,
+        Err(e) => {
+            // 语料级失败（Game.dll/编译器不可用）→安装根语料面。
+            println!("HUD-BIND-FAILED error={e}");
+            return Err(EXIT_INSTALL_ROOT);
+        }
+    };
+    println!(
+        "HUD-BOUND frames={} arena={} fdf_missing={}",
+        hud.report().frames_bound,
+        hud.report().arena_frames,
+        hud.report().fdf_missing.len()
+    );
+
+    // 2.5 场景 CPU 面（真实地图首帧：地形层+已证模型层；2026-11-16 渲染链窗，
+    //     render::game_frame 消费——E-0212 刀15×E-0235）。结构化行+显式降级
+    //     （装配失败=HUD-only 帧契约合法缺席，工程承载非原版行为声明）；
+    //     缺省模型=显式声明已证语料档（PROVEN_MODEL_MPQ_PATH，E-0235 锚二）
+    //     ——非真实对局实体驱动（U-ER-1 未证沿留，不冒充对局内容）。
+    let terrain_face = match TerrainFace::from_map_file(Path::new(&map), TileLayout::RowMajor) {
+        Ok(t) => {
+            println!(
+                "SCENE-TERRAIN version={} tileset={} w={} h={} tiles={} verts={} indices={}",
+                t.data.version,
+                t.data.tileset_letter as char,
+                t.data.width,
+                t.data.height,
+                t.data.tile_count(),
+                t.mesh.vertices.len(),
+                t.mesh.indices.len(),
+            );
+            Some(t)
+        }
+        Err(e) => {
+            println!("SCENE-TERRAIN-FAILED reason={e} fallback=HUD-only");
+            None
+        }
+    };
+    // 2.5b 覆盖层 CPU 面（E-0298 消费刀②：wpm 装载字节源——对局地形呈现
+    //     覆盖层优先；None=无 wpm/维度缺席→诊断地形回退，结构化行显式
+    //     降级非静默）。
+    let overlay_face = match OverlayFace::from_map_file(Path::new(&map)) {
+        Some(o) => {
+            println!(
+                "SCENE-OVERLAY subgrid={}x{} buckets={} indices={}",
+                o.subgrid.width,
+                o.subgrid.height,
+                o.mesh
+                    .tile_buckets
+                    .iter()
+                    .filter(|&&b| (b as usize) < war3::render::terrain_overlay::OVERLAY_BUCKET_COUNT)
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len(),
+                o.mesh.index_count(),
+            );
+            Some(o)
+        }
+        None => {
+            println!("SCENE-OVERLAY-ABSENT reason=no-wpm-or-dims fallback=diagnostic-terrain");
+            None
+        }
+    };
+    // 2.5c 地面游程带 CPU 面（w42 第②轮 W3 入口；E-0300 增补三 J/增补四
+    //     契约+第①轮逐角坐标真值链；w44② 契约 2 高 nibble 重建落地）。声明
+    //     输入（注册表口径）：特殊格=∅/变体旗=载荷宽>高/P=64/tile 表=双路径。
+    //     纹理=Terrain.slk dir/file→BLP（E-0252 ①链，覆盖序级联）；纹理不
+    //     完整=结构化失败（不白垫）。诊断编码退役：geoset 缺席/失败不回落
+    //     诊断管线（SCENE-GEOSET-UNRESOLVED 显式行）。
+    let geoset_face = {
+        let mut flow = match AssetFlow::open(
+            &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+                .iter()
+                .map(|n| root.join(n))
+                .collect::<Vec<_>>(),
+        ) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=asset-flow error={e}");
+                None
+            }
+        };
+        let terrain_ref = terrain_face.as_ref();
+        match (terrain_ref, flow.as_mut()) {
+            (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
+                Ok(f) => {
+                    println!(
+                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special0,flagsW>H,p64,letter-path,cap15",
+                        f.geoset.blocks.len(),
+                        f.geoset.slots.len(),
+                        f.geoset.emissions.len(),
+                        f.geoset.cell_cols,
+                        f.geoset.cell_rows,
+                        f.geoset.p,
+                        f.rebuild_refs,
+                        f.rebuild_corners,
+                    );
+                    Some(f)
+                }
+                Err(e) => {
+                    println!("SCENE-GEOSET-UNRESOLVED reason={e}");
+                    None
+                }
+            },
+            (None, _) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=no-terrain-face");
+                None
+            }
+            (_, None) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=no-asset-flow");
+                None
+            }
+        }
+    };
+    // 2.5d cliff 过渡/水面斜坡模型装载链＋装配审计（w44④；E-0300 增补二 H/五 R·S/
+    //     六 Q/七 T×E-0235 对账消费）：只到「请求名＋池内解析产物＋模型对象侧契约」；
+    //     放置·变换·吸附·发射序自 w44⑥ 起由 2.5e（SCENE-CLIFFBAND 行）承载。
+    {
+        let mut flow = match AssetFlow::open(
+            &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+                .iter()
+                .map(|n| root.join(n))
+                .collect::<Vec<_>>(),
+        ) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                eprintln!("cliff model asset-flow open failed: {e}");
+                None
+            }
+        };
+        let outcome = match (terrain_face.as_ref(), flow.as_mut()) {
+            (Some(t), Some(flow)) => {
+                build_cliff_model_audit(t, &mut |p| flow.read_asset(p)).map(|a| a.line())
+            }
+            (None, _) => Err("no-terrain-face".to_string()),
+            (_, None) => Err("no-asset-flow".to_string()),
+        };
+        match outcome {
+            Ok(line) => println!("SCENE-CLIFFMODEL {line}"),
+            Err(reason) => println!("SCENE-CLIFFMODEL-UNRESOLVED reason={reason}"),
+        }
+    }
+    // 2.5e cliff 带（H/L 码路）／字母码路带的放置·变换·吸附·发射序审计（w44⑥；E-0300
+    //     增补八 E 节 1–8；w44⑧ 增补九 F 节扩列）：条目→放置→变换→吸附→类型纹理→设备调用
+    //     边界上的发射序＋裙边／重放置上传段／线框路三审计值与掩码贴图块数。不入呈现——
+    //     注册表沿留项＝ShadowProjection 的呈现（投影 pass／回退绘制的设备状态未取证）。
+    {
+        let mut flow = match AssetFlow::open(
+            &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+                .iter()
+                .map(|n| root.join(n))
+                .collect::<Vec<_>>(),
+        ) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                eprintln!("cliff band asset-flow open failed: {e}");
+                None
+            }
+        };
+        let outcome = match (terrain_face.as_ref(), flow.as_mut()) {
+            (Some(t), Some(flow)) => build_cliff_band_audit(t, &mut |p| flow.read_asset(p)),
+            (None, _) => Err("no-terrain-face".to_string()),
+            (_, None) => Err("no-asset-flow".to_string()),
+        };
+        match outcome {
+            Ok(line) => println!("SCENE-CLIFFBAND {line}"),
+            Err(reason) => println!("SCENE-CLIFFBAND-UNRESOLVED reason={reason}"),
+        }
+    }
+    // 2.5f splat 条带桥面（E-0300 增补十六 §D/§E 消费·SPLAT-W5b）：w3e→角记录→
+    //     渲染网格（角高=FUN_6f727a80(rec,7)、x_min/y_min=w3e 头两 f32）；SCENE-
+    //     SPLATGRID 行=真档机械锚（与增补十六 §E 四图锚同式对拍面）。结构化失败
+    //     行显式降级（条带池照常装配=空网格域）。
+    let splat_face = match terrain_face.as_ref() {
+        Some(t) => match build_splat_strip_face(t) {
+            Ok(f) => {
+                println!("SCENE-SPLATGRID {}", f.anchor_line);
+                Some(f)
+            }
+            Err(e) => {
+                println!("SCENE-SPLATGRID-UNRESOLVED reason={e}");
+                None
+            }
+        },
+        None => {
+            println!("SCENE-SPLATGRID-UNRESOLVED reason=no-terrain-face");
+            None
+        }
+    };
+    // 2.6 场景实体面输入（E-0249 面① 消费·2026-11-18 场景实体驱动链刀）：
+    //     对象库+族带=prelude 定义域输入（结构化失败=场景缺席降级 HUD-only，
+    //     既有降级口径；固定示例模型 PROVEN_MODEL_MPQ_PATH 承载就此退役——
+    //     评估 A 面「场景非世界实体驱动」替代项撤除）。
+    let scene_domains = match EffectChain::open(&root) {
+        Ok(mut chain) => match (
+            UnitObjDb::load(&mut chain),
+            DooFamilyBands::load(&mut chain),
+        ) {
+            (Ok(db), Ok(families)) => Some((db, families)),
+            _ => {
+                println!("SCENE-ENTITIES-FAILED stage=domains fallback=HUD-only");
+                None
+            }
+        },
+        Err(e) => {
+            println!("SCENE-ENTITIES-FAILED stage=chain reason={e} fallback=HUD-only");
+            None
+        }
+    };
+
+    // 3. 世界入口链+帧驱动器（采纳已装载会话；槽数=显式输入，未决⑧语境）。
+    let slots_arg = if args.slots == 0 {
+        players.max(1)
+    } else {
+        args.slots
+    };
+    let slots = NonZeroUsize::new(slots_arg).expect("slots>=1");
+    let jass_source = session.script_runtime().source().cloned();
+    let session_gate = jass_gate_from_source(jass_source.as_ref(), args.jass_gate_closed);
+    println!(
+        "JASS-GATE state={} ok={} slots={slots} local_slot={}",
+        session_gate.1, session_gate.0, args.local_slot
+    );
+    let mut driver = FrameDriver::new(
+        WorldEntryChain::new(session, slots, args.local_slot),
+        ClientHost {
+            jass_gate: session_gate.0,
+            rate_tier: args.rate_tier,
+            credit_grants: args.credit,
+            game_ticks_pumped: 0,
+            hud_refreshes: 0,
+            timer_clock: args.timer_clock,
+            now_sec: 0.0,
+        },
+    );
+
+    // 3.0 世界前置快照+场景实体物化（E-0249 面①×E-0229×E-0253 消费）：
+    //     doo 放置面两段门→destructable 变体拼名→唯一模型装载（读档=HUD
+    //     同一生效链）。模型装载失败=审计软记录（不白垫不冒充）；脚本单位
+    //     面=帧循环内差分更新（run_* 路径）。
+    let world_scene = scene_domains.and_then(|(db, families)| {
+        let prelude = driver.chain_mut().assemble_prelude(&db, &families);
+        let table = DestructableModelTable::from_band(families.destructable_band());
+        let doodad_table = DoodadModelTable::from_band(families.doodad_band());
+        // 单位模型源=UnitObjDb UnitUI 带（E-0281 e0"file"）；地形 z=装配期
+        // terrain_face 结构层物化（v≥11 原点双 float——E-0249 面②）。
+        let unit_table = db.unitui_band().map(UnitModelTable::from_band);
+        let terrain_z = terrain_face
+            .as_ref()
+            .and_then(|t| war3::render::world_scene::TerrainZModel::from_terrain_data(&t.data));
+        let scene = match (unit_table, terrain_z) {
+            (Some(units), z) => WorldScene::from_prelude(
+                prelude,
+                &table,
+                &doodad_table,
+                &units,
+                z,
+                |p| hud.read_texture_bytes(p),
+            ),
+            // UnitUI 带缺席=单位域装载失败（场景降级=HUD-only 契约同源）。
+            (None, _) => {
+                println!("SCENE-ENTITIES-FAILED stage=unitui fallback=HUD-only");
+                return None;
+            }
+        };
+        let stats = scene.stats();
+        let audit = scene.audit();
+        println!(
+            "SCENE-ENTITIES placed={} instances={} models={}/{} drawable={} doodad={} mapobj={} script_units={} dead={} rand={} oob={} loadfail={} camera={}",
+            audit.doo_placed,
+            stats.instances,
+            stats.models_loaded,
+            stats.model_keys,
+            stats.drawable,
+            audit.doodad_domain,
+            audit.map_object_domain,
+            audit.script_unit_domain,
+            audit.dead_state,
+            audit.random_variant,
+            audit.variant_out_of_range,
+            audit.model_load_failed,
+            if scene.scene_camera().is_some_and(|(_, c)| c) {
+                "CAMS0"
+            } else if scene.scene_camera().is_some() {
+                "fallback"
+            } else {
+                "none"
+            },
+        );
+        Some(scene)
+    });
+
+    // 3.5 脚本引导·装载核期（2026-11-17 断口消除刀；2026-12-04 E-0330 G12；
+    //     2026-12-09 HEROMISC-W 供给文本随站读取）：有效覆盖序三文件单元→编译→
+    //     车道安装→AI 供给器安装→config（E-0211 J3：FUN_6f1e99f0 config 站=
+    //     装载核调用点 0x6f1c61fb——先于世界启动编排）。失败/非完成=结构化失败
+    //     （EXIT_SCRIPT），不进世界启动。
+    let bootstrap_outputs = match script_bootstrap_stage(&mut driver, &root, &map) {
+        Ok(outputs) => outputs,
+        Err(code) => return Err(code),
+    };
+    let ai_audits = bootstrap_outputs.ai_audits;
+    let hero_misc = bootstrap_outputs.hero_misc;
+
+    // 3.6 JASS 会话门生效值（E-0211 J3 站序：装载核三文件单元＋config 先于世界
+    //     启动编排第 11 段 FUN_6f7e3200——门的有效输入=脚本车道装成；上方
+    //     JASS-GATE 行=会话 war3map.j 字节快照的先读诊断面。菜单 Play 最小装载
+    //     策略下两源分离：快照 no-source 而车道已由 bootstrap 的 scripts\ 回落
+    //     链装成）。诊断注入位一票关门；与快照不一致时显式落行，不静默改门。
+    let lane_installed = driver.chain().script_lane_installed();
+    let (jass_ok, jass_state) =
+        jass_gate_effective(session_gate, lane_installed, args.jass_gate_closed);
+    driver.host_mut().jass_gate = jass_ok;
+    if (jass_ok, jass_state) != session_gate {
+        println!(
+            "JASS-GATE-EFFECTIVE state={jass_state} ok={jass_ok} lane={lane_installed} session={} (FUN_6f7e3200 gate follows load-core script lane; E-0211 J3 station order)",
+            session_gate.1
+        );
+    }
+
+    // 4. 世界启动编排（E-0231 事实A 十三段；JassSession 短路=JASS 失败面）。
+    match driver.act(|chain, host| chain.begin_world(host, true, 0, 0)) {
+        Ok(()) => println!("WORLD-STARTED rate_tier={}", args.rate_tier),
+        Err(EntryStartError::Failed(WorldStartFailure::JassSession)) => {
+            println!(
+                "JASS-FAILED stage=begin_world detail=FUN_6f7e3200-return-0 gate={jass_state}"
+            );
+            return Err(EXIT_JASS);
+        }
+        Err(e) => {
+            println!("WORLD-ENTRY-FAILED kind={e:?}");
+            return Err(EXIT_WORLD);
+        }
+    }
+
+    // 4.2 英雄常量供给安装（世界启动挂载站，HEROMISC-W 2026-12-09）：挂载链
+    //     FUN_6f68b6d0→FUN_6f02a5a0（开生效安装档→FUN_6f022420 域填充=
+    //     war3mapMisc.txt→FUN_6f02adb0 XP 表构建，E-0337-EV2 ②＋E-0308 Q2）
+    //     ∈[begin_world, main] 已证窗口（E-0229 doo 覆盖序节）；常量与 XP 表
+    //     由同一份输入生成并一起安装（TickExecCore::install_hero_misc——既有
+    //     DomainTables 原位保留）。
+    let constants = war3::world_runtime::hero::xp::MiscGameHeroConstants::parse_misc_text(
+        hero_misc.base.as_deref().unwrap_or(""),
+        hero_misc.map_override.as_deref(),
+    );
+    match driver.act(|chain, _| chain.install_hero_misc_constants(constants)) {
+        Some(tables) => println!(
+            "HERO-MISC installed base={} override={} max_hero_level={} max_unit_level={} need[0]={} grant_hero[0]={} grant_normal[0]={} (world-start mount station, [begin_world, main] proven window)",
+            hero_misc.base_source.unwrap_or("default"),
+            if hero_misc.map_override.is_some() {
+                "present"
+            } else {
+                "absent"
+            },
+            tables.max_hero_level,
+            tables.max_unit_level,
+            tables.need_hero_xp.first().copied().unwrap_or(0),
+            tables.grant_hero_xp.first().copied().unwrap_or(0),
+            tables.grant_normal_xp.first().copied().unwrap_or(0),
+        ),
+        None => {
+            println!("HERO-MISC-LANE-MISSING (world-start mount requires script lane)");
+            return Err(EXIT_SCRIPT);
+        }
+    }
+
+    // 4.5 main@世界启动期（E-0211 J3：FUN_6f1ef710 唯一 caller=FUN_6f1c7fe0
+    //     世界启动编排本体，e0063 调用点 0x28505b——begin_world 成功后、开跑
+    //     站/帧循环前）。非完成=结构化受阻（不假开局：不开跑站、不进帧循环、
+    //     退出码 8）。完成码==1（引擎 EAX==1 判定同源）。
+    let main_outcome = driver
+        .act(|chain, _| script_bootstrap::run_main_at_world_start(chain))
+        .expect("装载核期引导成功后车道必在场");
+    match main_outcome {
+        script_bootstrap::MainOutcome::Completed { .. } => {
+            println!("SCRIPT-MAIN ok code=1 (world-start station)");
+            for a in ai_audits.snapshot() {
+                println!(
+                    "SCRIPT-AI-UNIT script={} common={}:{} common_ai={}:{} third={}:{} words={} symbols={} notes={}",
+                    a.requested_script,
+                    a.common_j.source,
+                    a.common_j.bytes,
+                    a.common_ai.source,
+                    a.common_ai.bytes,
+                    a.script.source,
+                    a.script.bytes,
+                    a.words,
+                    a.symbols,
+                    a.unsupported,
+                );
+            }
+            if let Some(exec) = driver.chain_mut().script_exec_mut() {
+                let ai_notes = exec.ai_drive.notes().len();
+                let ai_started = exec
+                    .core
+                    .ai()
+                    .players
+                    .values()
+                    .filter(|p| p.script_compiled)
+                    .count();
+                if ai_started > 0 || ai_notes > 0 {
+                    println!("SCRIPT-AI-DRIVE players={ai_started} notes={ai_notes}");
+                }
+            }
+        }
+        script_bootstrap::MainOutcome::Blocked { detail } => {
+            println!("SCRIPT-MAIN-BLOCKED detail={detail} (no fake start; gate/frames skipped)");
+            return Err(EXIT_SCRIPT);
+        }
+    }
+
+    // 5. 开跑站链（--open-gate 显式注入：F3 三站 NONE→JOINED→STATE_3→PLAYING；
+    //    触发源未证=E-0231 新沿留——war3_game 同纪律）+ 缓冲种子。
+    if args.open_gate {
+        let desc = [0u32; DESCRIPTOR_DWORDS];
+        let ok = driver.act(|chain, host| {
+            chain
+                .net_join(host, 0, 1, true, &desc, 1, 7)
+                .is_ok_and(|_| {
+                    chain
+                        .net_event_state3(host, 0, 1)
+                        .is_ok_and(|_| chain.net_event_playing(host, 0, 1).is_ok())
+                })
+        });
+        if !ok {
+            println!("GATE-FAILED station=f3-chain");
+            return Err(EXIT_WORLD);
+        }
+        driver.chain_mut().world_mut().session.records[0].cmd_buffer_0284 = args.buffer;
+        println!(
+            "GATE-OPENED state={}",
+            war3::netsession::state_name(driver.chain().world().session_gate_state())
+        );
+    } else {
+        println!(
+            "GATE-CLOSED reason=no-open-gate (trigger source unproven; explicit injection discipline)"
+        );
+    }
+    Ok(WorldLaunch {
+        driver,
+        hud,
+        geoset_face,
+        overlay_face,
+        splat_face,
+        world_scene,
+        gate,
+        mode_prefs,
+        input_schedule,
+    })
+}

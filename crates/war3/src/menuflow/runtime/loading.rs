@@ -162,6 +162,36 @@ impl MenuRuntime {
         true
     }
 
+    /// 预算定时器到期（case2 触发源＝到期 thunk `FUN_6f7c0560`：param≠0 重布防
+    /// `FUN_6f7c0500`→CKeyEvent{+8=tag,+0x10=delay}→完成体；EV2 事实⑮）＋
+    /// 增量事件结构化行。停留泵 [`crate::menuflow::loading_hold::LoadingHold`]
+    /// 每帧到期检查的生产调用点。
+    pub(in crate::menuflow) fn loading_budget_timer_expired(&mut self) {
+        use crate::glue::loadingpump::LoadingEvent;
+        let Some(rt) = self.loading.as_mut() else {
+            println!("LOADING-TIMER-EXPIRY-NONE reason=loading-rt-absent");
+            return;
+        };
+        let before = rt.log.len();
+        rt.budget_timer_expired();
+        for e in &rt.log[before..] {
+            match e {
+                LoadingEvent::TimerRearmed { tag, delay } => {
+                    println!("LOADING-TIMER-REARMED tag={tag} delay={delay} (FUN_6f7c0500 param≠0 重布防)")
+                }
+                LoadingEvent::KeyEventDelivered { tag, delay } => {
+                    println!(
+                        "LOADING-KEY-EVENT tag={tag} delay={delay} (CKeyEvent +8/+0x10→槽3 case2)"
+                    )
+                }
+                LoadingEvent::TimerDisarmed => println!("LOADING-TIMER-DISARMED"),
+                LoadingEvent::FullScaleSubmitted => println!("LOADING-FULLSCALE"),
+                LoadingEvent::Completed => println!("LOADING-COMPLETED (FUN_6f2cdba0 完成体)"),
+                _ => {}
+            }
+        }
+    }
+
     /// 装载完成体直达（槽3 case2 = `FUN_6f2cdba0`；E-0271④）。
     // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
     #[allow(dead_code)]

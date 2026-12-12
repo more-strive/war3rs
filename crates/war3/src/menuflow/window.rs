@@ -25,16 +25,21 @@ use winit::window::Window;
 // ── 子模块注记：在窗运行按职责分文件承载（2026-12-11 第三轮拆分班）——model（背景模型动画态 impl）、
 // particles（背景 PRE2 粒子偏好应用态）、frame（MenuApp 主帧方法，单函数整段）、keys（首帧回读落盘/键码映射/编辑框按键路由/IME 提交）、
 // handler（winit ApplicationHandler 事件臂）；GFX 适配壳、MenuApp 结构/构造/预算、在窗入口留根；
-// 对外路径经再导出零变更（route_editbox_press 保 pub(in crate::menuflow)） ──
+// 对外路径经再导出零变更（route_editbox_press 保 pub(in crate::menuflow)）。
+// phase（DOTA-START-W 2026-12-12，菜单台账 R202）＝托管菜单相位 MenuWindowPhase：事件循环由组合根持有
+// （winit 每进程仅一循环——经菜单交接进世界相位的在窗链路），事件臂原样转发 MenuApp，Play 交接在案＝
+// 装载屏停留不退出循环（frame_exit_decision）；run_windowed 自建循环的非托管形行为不变 ──
 mod frame;
 mod handler;
 mod keys;
 mod model;
 mod particles;
+mod phase;
 
 pub(in crate::menuflow) use keys::route_editbox_press;
 use keys::*;
 pub use particles::BackgroundParticlesPref;
+pub use phase::MenuWindowPhase;
 
 /// 背景三层（Background／TopLeft／TopRight 模型带）是否随当前屏绘制（E-0233 第 70 轮增补节事实⑤，2026-11-30 M4
 /// 消费）：原版三层帧的显隐只有两个写方——CGlueMgr 构造（无 `-loadfile` 即显示）与 ScoreScreen 退场族
@@ -223,11 +228,68 @@ struct MenuApp {
     /// 全非联机 8 屏三层角层序列编排器（E-0306 增补二 M12 消费刀：装载请求 {2} 旗 0＋
     /// 8 非联机核心屏入场/子面板/退场＋三层显隐＋接续门；渲染态重建不重置——序列面独立于 surface 生命周期）。
     corner_orch: Option<crate::menuflow::cornerseq::CornerSeqOrchestrator>,
+    /// 适配器标签（SUMMARY 行）。
     adapter_label: String,
+    /// **托管形**（DOTA-START-W 2026-12-12，菜单台账 R202）：事件循环由组合根
+    /// 持有（winit 0.30 每进程仅一 `EventLoop`——菜单相位与世界相位共用）。
+    /// 托管形下 Play 交接在案＝装载屏停留，不退出循环（见 [`frame_exit_decision`]）。
+    hosted: bool,
+    /// 交接在案（停留中）。`menu.play_handoff` 可被宿主取走，本位保持到
+    /// 相位切换——装载屏停留泵的驱动门。
+    handoff_hold: bool,
+    /// 世界装配完成读数（宿主置位）：case1 的会话装载查询输入＋交接放行门。
+    world_ready: bool,
+    /// 装载屏停留泵状态（[`crate::menuflow::loading_hold::LoadingHold`]）。
+    loading_hold: crate::menuflow::loading_hold::LoadingHold,
+    /// 上次停留泵读数（变化才打印——逐帧面抑制）。
+    last_hold_step: Option<crate::menuflow::loading_hold::LoadingHoldStep>,
+}
+
+/// 主帧尾退出判定（DOTA-START-W；E-0229 面2⑧ 启动体尾=世界启动面的交接门）。
+///
+/// - 非托管形（[`run_windowed`] 自建循环、不接世界相位）：行为与既有完全一致
+///   ——退出链/关窗/预算/交接在案任一即退出循环，由 [`run_windowed`] 返回
+///   [`super::MenuExit::Play`] 或退出码；
+/// - 托管形（[`MenuWindowPhase`]）：交接在案＝装载屏停留（E-0338 G3-4 内联
+///   泵门帧维持的产品承载），循环不退出，世界装配由宿主在停留期执行。停留期
+///   的 `--ms/--frames` 预算不终止菜单相位（诊断预算由世界窗口相位自其起点
+///   另行计时）——与既有「预算命中后仍交接进世界」的净效果一致。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum FrameExit {
+    /// 继续跑帧。
+    Continue,
+    /// 退出事件循环（退出链/关窗/预算；非托管形另含 Play 交接）。
+    Exit,
+    /// 托管形 Play 交接在案：装载屏停留。
+    Hold,
+}
+
+fn frame_exit_decision(
+    hosted: bool,
+    exit_requested: bool,
+    budget_hit: bool,
+    handoff: bool,
+) -> FrameExit {
+    if exit_requested {
+        return FrameExit::Exit;
+    }
+    if handoff {
+        return if hosted {
+            FrameExit::Hold
+        } else {
+            FrameExit::Exit
+        };
+    }
+    if budget_hit {
+        FrameExit::Exit
+    } else {
+        FrameExit::Continue
+    }
 }
 
 impl MenuApp {
-    fn new(menu: MenuRuntime, cfg: &MenuConfig) -> Self {
+    /// `hosted`＝托管形（见字段注记与 [`frame_exit_decision`]）。
+    fn new(menu: MenuRuntime, cfg: &MenuConfig, hosted: bool) -> Self {
         // 物理像素窗（E-0235 增补·定标面勘误①：LogicalSize 在缩放 DPI 下得
         // 1000×750 物理 surface 而内容按 800×600 像素空间不缩放绘制=L 形黑带；
         // 原版=DPI 无感知物理像素窗）。
@@ -275,6 +337,11 @@ impl MenuApp {
             corner3d: Vec::new(),
             corner_orch,
             adapter_label: "none".to_string(),
+            hosted,
+            handoff_hold: false,
+            world_ready: false,
+            loading_hold: crate::menuflow::loading_hold::LoadingHold::default(),
+            last_hold_step: None,
         }
     }
 
@@ -312,11 +379,30 @@ pub(super) fn run_windowed(
         }
     };
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = MenuApp::new(menu, cfg);
+    let mut app = MenuApp::new(menu, cfg, false);
     if event_loop.run_app(&mut app).is_err() {
         println!("GPU-FAILED stage=window kind=event-loop-run");
         return super::MenuExit::Code(super::EXIT_GPU);
     }
+    let phase_exited = app.exit_requested || app.menu.exit_requested;
+    print_window_summary(&mut app, started, phase_exited);
+    if app.error {
+        return super::MenuExit::Code(super::EXIT_GPU);
+    }
+    // Play 交接面（启动体尾=世界启动；E-0229 面2⑧）：请求在案→移交世界
+    // 相位（组合根 game_client 消费）。
+    if let Some(handoff) = app.menu.play_handoff.take() {
+        print_menu_exit_play(&handoff);
+        return super::MenuExit::Play(handoff);
+    }
+    println!("MENU-EXIT outcome=code");
+    super::MenuExit::Code(super::EXIT_OK)
+}
+
+/// 在窗菜单汇总行（[`run_windowed`] 与托管形 [`MenuWindowPhase`] 同一输出面：
+/// 音频调用序／`SCREENSET`／`MOUSE-TALLY`／`SUMMARY`）。`phase_exited`＝菜单
+/// 相位是否因终止条件结束（两形的 Play 交接均计入）。
+fn print_window_summary(app: &mut MenuApp, started: Instant, phase_exited: bool) {
     let adapter = app.adapter_label.clone();
     app.menu.print_audio_calls();
     println!(
@@ -332,25 +418,19 @@ pub(super) fn run_windowed(
         "SUMMARY presented={} elapsed_ms={} exited={} budget_hit={} adapter={}",
         app.presented,
         started.elapsed().as_millis(),
-        app.exit_requested || app.menu.exit_requested,
+        phase_exited,
         app.budget_hit(),
         adapter
     );
-    if app.error {
-        return super::MenuExit::Code(super::EXIT_GPU);
-    }
-    // Play 交接面（启动体尾=世界启动；E-0229 面2⑧）：请求在案→移交世界
-    // 相位（组合根 game_client 消费）。
-    if let Some(handoff) = app.menu.play_handoff.take() {
-        println!(
-            "MENU-EXIT outcome=play map={} flags={:#x}",
-            handoff.request.map_path.display(),
-            handoff.request.flags
-        );
-        return super::MenuExit::Play(handoff);
-    }
-    println!("MENU-EXIT outcome=code");
-    super::MenuExit::Code(super::EXIT_OK)
+}
+
+/// `MENU-EXIT outcome=play` 结构化行（交接面；两形同一输出）。
+fn print_menu_exit_play(handoff: &super::PlayHandoff) {
+    println!(
+        "MENU-EXIT outcome=play map={} flags={:#x}",
+        handoff.request.map_path.display(),
+        handoff.request.flags
+    );
 }
 
 #[cfg(test)]

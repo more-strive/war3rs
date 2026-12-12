@@ -697,17 +697,41 @@ impl MenuApp {
                 }
             }
         }
-        // Play 交接（E-0229 面2⑧ 启动体尾=世界启动面）：请求在案=菜单相位
-        // 终止条件（与退出链/预算同门）。
-        let exit_now = self.exit_requested
-            || self.menu.exit_requested
-            || self.menu.play_handoff.is_some()
-            || self.budget_hit();
-        if exit_now {
-            self.exit_requested = true;
-            el.exit();
-        } else {
-            redraw_window.request_redraw();
+        // Play 交接（E-0229 面2⑧ 启动体尾=世界启动面）：退出链/预算恒为终止
+        // 条件；交接在案＝非托管形的终止条件／托管形的装载屏停留（DOTA-START-W
+        // 2026-12-12，菜单台账 R202；E-0338 G3-4 内联泵门帧维持的产品承载）。
+        // 托管形下宿主取走交接载荷后 `handoff_hold` 位保持——停留持续到相位切换。
+        let exit_now = self.exit_requested || self.menu.exit_requested;
+        match frame_exit_decision(
+            self.hosted,
+            exit_now,
+            self.budget_hit(),
+            self.menu.play_handoff.is_some() || self.handoff_hold,
+        ) {
+            FrameExit::Exit => {
+                self.exit_requested = true;
+                el.exit();
+            }
+            FrameExit::Hold => {
+                self.handoff_hold = true;
+                // 装载屏停留泵（E-0271④ case1/case2＋E-0287 增补二 事实⑮；
+                // `now`＝墙钟秒，与 `+0x1ec` 同域）。世界装配由宿主在停留期
+                // 执行并置 `world_ready`——装配完成即放行交接，不加人为停留。
+                if self.menu.loading_hold_on_screen() {
+                    let step =
+                        self.loading_hold
+                            .pump(&mut self.menu, now_secs as f32, self.world_ready);
+                    if self.last_hold_step != Some(step) {
+                        self.last_hold_step = Some(step);
+                        let world_ready = self.world_ready;
+                        println!(
+                            "LOADING-HOLD step={step:?} world_ready={world_ready} now={now_secs:.3} (E-0271④／EV2 事实⑮；E-0338 G3-4 内联泵门)"
+                        );
+                    }
+                }
+                redraw_window.request_redraw();
+            }
+            FrameExit::Continue => redraw_window.request_redraw(),
         }
     }
 }

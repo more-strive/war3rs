@@ -3438,3 +3438,67 @@ R245）/2059a382/1eb2fcc2（BRIDGE-FIX 系）零冲突零卷入）
   帧指针来源＝pagebind 面）未逐句；`FUN_6f29a690` 内 `FUN_6f282960`（接收者=[GS+0x2c] 通道对象）可编辑性查询
   语义未逐句；`FUN_6f280690` 11603B 逐支（E-0266 未决②原样）；`FUN_6f2bfcd0` 四容器域 [+0x2e0/+0x2ec/+0x2f8]
   对象类属（另三工厂产物身份）未逐体；FUN_6f2e1400 装载后置序（E-0338 G3 语境）未逐句。
+
+## R202（2026-12-12）DOTA-START-W 用户报障定因修复窗——「点击 dota 的开始游戏，没有倒计时，倒计时结束没有出现
+游戏界面的 loading 页，也没有进入游戏」（tr-glue 菜单→世界交接链＋game_client 组合根；纯消费写码窗零 REA job
+零新 E-ID；本机发布包 `dist/game-client`〔源提交 afedef6d〕离屏驱动机械复现；零 War3.exe 启动/attach、零运行期
+探针、零视觉判读、零 unicorn；基准哈希动前 certutil 实跑一致 War3.exe `487622df…5e0f2`／Game.dll
+`e04d1716…0c3a`；开工台账末节实读 R201＝顺延实取 R202；开工 HEAD afedef6d，班中并行窗（WSIM-W9／
+AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗）零冲突零卷入；任务记录
+`.zcode/plans/menu-dota-start-20261212.md`）
+
+- **①复现与定因**：`.local/pkg-r171-20261210/drive_a.py` 配方对发布包走 主菜单→局域网→创建游戏→Play→大厅→
+  StartGameButton（`.local/dota-start-20261212/lan-a.log`）：按钮命中、切屏 1、交接登记均正常，随后
+  `GPU-FAILED stage=event-loop kind=RecreationAttempt`＝进程退出码 5。根因两条——(a) **世界相位二次建 winit
+  `EventLoop`**（`menuflow/window.rs:307` 菜单相位已建；`bin/game_client/windowed.rs:742` 世界相位再建；winit
+  0.30.13 每进程仅允许一个事件循环）＝纯工程缺陷：经菜单交接进世界的在窗链路在真机上此前从未跑通（R185／R190／
+  LMLOAD 的 e2e 均为 lib 内断言、不建窗）；(b) **装载屏零停留**：装载帧泵（`pump_loading_tick`／
+  `loading_complete`，E-0271④／E-0287 增补二 事实⑮ 模型）在库内零生产调用点，窗口层以 `play_handoff.is_some()`
+  为菜单相位终止条件⇒切屏 1 同帧即交接（`REFRESH-FRAME epoch=105 quads=23`＝装载屏只提交 1 帧）。
+  「倒计时」另查＝证据空洞（见⑤）。
+- **②修复（消费 E-0338 G2/G3-4＋E-0271④＋E-0287 增补二 事实⑫⑬⑮＋E-0238⑦＋E-0012/E-0139，全部在库）**：
+  库侧——`menuflow/loading_hold.rs`（新）`LoadingHold` 停留泵〔首帧 `+0x1ec` 写站（槽55 体首句）→case1 预算
+  消费一次（GameStart `0x4009007e` 到达形＝启动体 `FUN_6f2848d0` 体内自送站 `0x6f28490e`）→每帧 tag2 定时到期
+  检查→case2 完成体〕＋`runtime/loading.rs::loading_budget_timer_expired`；`window.rs` `MenuApp` 增托管形
+  （`hosted`／`handoff_hold`／`world_ready`）＋`FrameExit`／`frame_exit_decision`〔非托管形逐位等价于改前
+  `exit_now`；托管形交接在案＝装载屏停留不退出循环，停留期诊断预算不终止菜单相位〕；`window/frame.rs` 主帧尾
+  Hold 分支每帧驱动停留泵；`window/phase.rs`（新）`MenuWindowPhase` 托管菜单相位〔事件臂原样转发、交接取走、
+  放行门、窗口句柄交出、退出码输出面与 `run_windowed` 逐行等价〕；`menuflow.rs::assemble_window_phase`（不建
+  事件循环）。组合根——`world_build.rs`（新 622 行）`launch_world`＝原 `real_main` 0b–5 段按行号机械搬出（函数体
+  零手抄，仅三类机械改写：失败出口改 `Err(码)`、`Err(code) => return Err(code)`、窗口模式选择器实参
+  `args.sw_window || hosted_window`）；`phase.rs`（新）`PhaseApp`＝本进程唯一 `ApplicationHandler`〔菜单相位→
+  `about_to_wait` 取交接→同步世界装配→放行→复用菜单窗口切世界相位〕＋`run_windowed_menu`＝本进程唯一一次
+  `EventLoop::builder().build()`；`windowed.rs` `WindowSource{Create,Reuse}`＋`client_app`／`finish_windowed`／
+  `print_windowed_mode`／`window_gpu_failed` 抽出；`main.rs` 1176→672 行三入口分派（`--map` 直进／在窗菜单托管／
+  无头菜单），后两者以外的装配序、结构化行与退出码不变。**不加人为最短停留**（装载屏拆除条件静态未证＝
+  E-0238 未决⑤／E-0338 未决8）：世界装配完成即交接。在库 raw 直读一条（零新取证）：
+  `out-20261116070630-e0238b-progresswriter-e7h7.json` 的 `0x6f2bd430` 伪码——预算 `+0x1f0` **只在 `+0x1e4!=0`
+  （自定义装载屏）支内计算**（近战支不写＝ctor 清零），三段文本缓冲 2048／13007／97。
+- **③验证（如实）**：`cargo check -j 2 -p war3 --lib --bin game_client --features render`＝`exit=0` 零 warning
+  （改前基线同形零 warning）；rustfmt 十触及文件临时副本比对全 clean。**未做**：新增单测 5 个未执行且其
+  `cfg(test)` 目标未经 cargo 编译覆盖（班中自审改回一处自身错断言：满标度直投计数 0→1）；触及域回归套件未跑；
+  **修复后的「点开始游戏→进游戏」链路未实跑**（没有任何含本修复的 exe 在窗口上跑过）；全量未跑（多窗口令）。
+  运行期未验证风险点：(a) 同一窗口句柄上重建 wgpu surface 无先例（回退＝`take_window` 返 `None` 走自建窗口支）；
+  (b) `about_to_wait` 内同步世界装配阻塞事件循环（发布包复现读数 DotA 装载核 <1s）；(c) 停留时长＝产品世界装配
+  耗时（原版＝原版世界初始化耗时，更久）。
+- **④构建受阻与副作用（如实）**：release 构建（同发布包特性集）五次尝试均在 `freetype-sys` build script 重跑处
+  失败——`cl … error D8050 无法执行 c1.dll`／手工复现 `c1: fatal error C1083 … "_CL_xxxx": Permission denied`；
+  探针（`build_env_probe.py`）＝**同一** `build_script_build.exe` 在 `target\` 内原路径运行失败、拷到 `D:\Temp`
+  下运行完全成功，TEMP 位置无关⇒拦截按可执行文件路径生效（本机环境现象，与在册「target 内禁执行测试 exe」
+  同族，成因未定不归因）。**副作用**：首次失败尝试（经 `.local/split-w-20261211/msvc_cargo.cmd`，带
+  VCINSTALLDIR）使 cargo 把 release 构建链 freetype-sys→freetype→war3 四个指纹文件置 dirty（0 字节 10:49，
+  原因行 `the env variable VCINSTALLDIR changed`）——此前出包命中 12-03 缓存不触发 build script，**此后下一次
+  release 出包（同特性集）会重跑 freetype-sys build script，在当前机器状态下会失败**；debug 侧未受影响。恢复
+  路径＝出包同环境让该 build script 成功跑一次，或 `CARGO_TARGET_DIR` 指到 `target\` 之外冷编一次。**用户令
+  （2026-12-12）「不要重复打包占内存了」**——已停、探针临时目录已删、未出包（`dist/game-client` 仍为旧包）。
+- **⑤沿留移交（R202 起）**：**倒计时 UI 面＝证据空洞待取证**（在库仅网络层 E-0325 事实⑦：Router 倒计时对
+  `0x6f8755a0`、0x0A→状态 5／0x0B→状态 6；缺 Router 倒计时对分支结构、`[client+0x80]&0x100000` 旗语义与
+  `0x6f8649c0(5000ms)` 定时消费方、倒计时显示面〔所在屏／帧名／文本键／取消钮〕FDF/资源零证据、host 本机
+  client 呈现路径）；`+0x1e4` 生产输入（值源＝地图元数据装载屏路径非空，w3i `+0x44c` 语料锚 DotA 实读
+  `LoadingScreen.mdx`，引擎写方链 `FUN_6f76e060`→0x104 缓冲体级未逐）；预算文本源（三段装载文本取串链）与
+  近战支预算=0；装载屏呈现内容（复现读数 `quads=23 textures=3`：自定义装载屏背景／标题／正文／进度条值→
+  画面）；装载屏拆除条件与原版各站耗时（运行期，他机）；装载与世界装配串行化（原版＝内联泵门逐站重绘）；
+  实跑验收待构建通道恢复（驱动 `.local/dota-start-20261212/drive_dota.py`）；**勘误候选**（归 E-0338 归属窗）：
+  E-0338 G2 表把 `0x6f2bd9a3` 裁决「真发送」，与 E-0287 增补二 事实⑬／E-0271 事实①（`FUN_6f30eda0`＝观察者
+  注册 thin）读法冲突，本窗按「槽55 尾＝注册、GameStart 由启动体自送」接线。EVIDENCE.md／TRACKS.md 索引 token
+  归收班窗。

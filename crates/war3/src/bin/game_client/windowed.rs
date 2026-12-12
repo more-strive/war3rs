@@ -31,6 +31,7 @@ use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
 use super::session_hud::{self, HudSessionLink, ResourceProjection};
 use super::terrain::{build_geoset_gpu, GeosetFaceCpu, SplatStripFace};
+use super::world_build::WorldLaunch;
 use super::EXIT_GPU;
 use war3::render::splat_draw::SplatColorInputs;
 use war3::render::splat_host::TerrainSplatStrip;
@@ -199,10 +200,23 @@ fn apply_fullscreen(window: &Window, event_loop: &ActiveEventLoop, prefs: &ModeP
     }
 }
 
-struct ClientApp {
+/// 世界窗口来源（DOTA-START-W 2026-12-12，菜单台账 R202）。
+pub(super) enum WindowSource {
+    /// 自建窗口（`--map` 直进窗口模式＝独占事件循环支；CW_USEDEFAULT×4，
+    /// E-0012 窗口化支）。
+    Create(WindowAttributes),
+    /// 复用在窗菜单相位的窗口（经菜单托管交接：同一 winit 事件循环、同一
+    /// 窗口句柄——E-0012/E-0139 窗口/全屏启动时一次选定，菜单与对局同窗同
+    /// 模式；GFX 由本相位在新 `Instance` 上重建）。
+    Reuse(Arc<Window>),
+}
+
+/// 世界窗口应用（`--map` 直进窗口模式与经菜单托管的相位壳共用；`pub(super)`
+/// 供 `phase.rs` 作为世界相位承载）。
+pub(super) struct ClientApp {
     driver: FrameDriver<ClientHost>,
     hud: HudRuntime,
-    attrs: Option<WindowAttributes>,
+    window: Option<WindowSource>,
     gfx: Option<WindowGfx>,
     /// RenderFrame 组合器（`render::frame3d`；跨帧复用，格式变化原地换）。
     frame3d: Option<Frame3d>,
@@ -261,6 +275,7 @@ struct ClientApp {
 }
 
 impl ClientApp {
+    /// `window`＝世界窗口来源（自建／复用菜单窗口，见 [`WindowSource`]）。
     fn new(
         driver: FrameDriver<ClientHost>,
         hud: HudRuntime,
@@ -271,6 +286,7 @@ impl ClientApp {
         args: &Args,
         gate: ActivateGate,
         mode_prefs: Option<ModePrefs>,
+        window: WindowSource,
     ) -> Self {
         let mut tally = Tally::default();
         tally.exit_reason = "window-close";
@@ -281,7 +297,7 @@ impl ClientApp {
         ClientApp {
             driver,
             hud,
-            attrs: Some(Window::default_attributes().with_title(WINDOW_TITLE)),
+            window: Some(window),
             gfx: None,
             frame3d: None,
             cache: HudTextureCache::default(),
@@ -623,14 +639,26 @@ impl ApplicationHandler for ClientApp {
         if self.gfx.is_some() {
             return;
         }
-        let Some(attrs) = self.attrs.take() else {
+        let Some(source) = self.window.take() else {
             return;
         };
-        let window = match event_loop.create_window(attrs) {
-            Ok(w) => w,
-            Err(e) => {
-                self.fail(event_loop, format!("create_window: {e:?}"));
-                return;
+        // 窗口化支 CW_USEDEFAULT×4（E-0012）：偏好宽高不经窗口化支初始尺寸。
+        // 复用支（经菜单托管交接）：沿用菜单窗口句柄——位置/尺寸/离屏态不变。
+        let window: Arc<Window> = match source {
+            WindowSource::Create(attrs) => match event_loop.create_window(attrs) {
+                Ok(w) => Arc::new(w),
+                Err(e) => {
+                    self.fail(event_loop, format!("create_window: {e:?}"));
+                    return;
+                }
+            },
+            WindowSource::Reuse(reused) => {
+                println!(
+                    "WINDOW-REUSED w={} h={} (经在窗菜单相位交接：同一事件循环同一窗口，E-0012/E-0139 同窗同模式)",
+                    reused.inner_size().width,
+                    reused.inner_size().height
+                );
+                reused
             }
         };
         // 窗口化支 CW_USEDEFAULT×4（E-0012）：偏好宽高不经窗口化支初始尺寸。
@@ -639,7 +667,7 @@ impl ApplicationHandler for ClientApp {
         if let Some(prefs) = self.mode_prefs.clone() {
             apply_fullscreen(&window, event_loop, &prefs);
         }
-        match window_gfx(Arc::new(window)) {
+        match window_gfx(window) {
             Ok(gfx) => {
                 let size = gfx.window.inner_size();
                 let mut config = derive_surface_config(
@@ -722,32 +750,29 @@ impl ApplicationHandler for ClientApp {
     }
 }
 
-pub(super) fn run_windowed(
-    driver: FrameDriver<ClientHost>,
-    hud: HudRuntime,
-    geoset_face: Option<GeosetFaceCpu>,
-    overlay_face: Option<OverlayFace>,
-    splat_face: Option<SplatStripFace>,
-    world_scene: Option<WorldScene>,
-    args: &Args,
-    gate: ActivateGate,
-    mode_prefs: Option<ModePrefs>,
-    started: Instant,
-) -> i32 {
+/// 世界窗口 `MODE` 行（独占循环支与经菜单托管的相位支同一输出面）。
+pub(super) fn print_windowed_mode(args: &Args, mode_prefs: Option<&ModePrefs>) {
     println!(
         "MODE windowed=1 fullscreen={} activate-gate={} (winit event loop; wall timestamps generated at entry)",
         mode_prefs.is_some(),
         if args.activate_gate_open { "open" } else { "blocked" },
     );
-    let event_loop = match EventLoop::builder().build() {
-        Ok(el) => el,
-        Err(e) => {
-            println!("GPU-FAILED stage=event-loop kind={e:?}");
-            return EXIT_GPU;
-        }
-    };
-    event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = ClientApp::new(
+}
+
+/// 世界窗口应用构造（`--map` 直进窗口模式与经菜单托管的相位壳共用）。
+pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource) -> ClientApp {
+    let WorldLaunch {
+        driver,
+        hud,
+        geoset_face,
+        overlay_face,
+        splat_face,
+        world_scene,
+        gate,
+        mode_prefs,
+        input_schedule: _,
+    } = launch;
+    ClientApp::new(
         driver,
         hud,
         geoset_face,
@@ -757,14 +782,21 @@ pub(super) fn run_windowed(
         args,
         gate,
         mode_prefs,
-    );
-    if let Err(e) = event_loop.run_app(&mut app) {
-        println!("GPU-FAILED stage=run_app kind={e:?}");
-        return EXIT_GPU;
-    }
+        window,
+    )
+}
+
+/// 世界窗口 GPU 失败收尾（结构化行＋退出码 5；两条入口共用）。
+pub(super) fn window_gpu_failed(why: impl std::fmt::Display) -> i32 {
+    println!("GPU-FAILED stage=window kind={why}");
+    EXIT_GPU
+}
+
+/// 世界窗口退出码折算：GFX 失败位优先，否则走统一收尾（退出链＋
+/// `PLAYABILITY`＋`SUMMARY`）。事件循环退场后由各入口调用。
+pub(super) fn finish_windowed(app: &mut ClientApp, started: Instant) -> i32 {
     if let Some(why) = app.fail.take() {
-        println!("GPU-FAILED stage=window kind={why}");
-        return EXIT_GPU;
+        return window_gpu_failed(why);
     }
     let adapter = std::mem::take(&mut app.adapter_label);
     let tally = std::mem::take(&mut app.tally);
@@ -777,6 +809,31 @@ pub(super) fn run_windowed(
         started,
         app.local_slot,
     )
+}
+
+/// 窗口化对局（**独占事件循环支**＝`--map` 直进窗口模式：本进程不经在窗菜单
+/// 相位，事件循环在此唯一一次创建）。经菜单托管交接的在窗链路不走本函数
+/// ——见 `phase.rs`（DOTA-START-W 2026-12-12，菜单台账 R202）。
+pub(super) fn run_windowed(launch: WorldLaunch, args: &Args, started: Instant) -> i32 {
+    print_windowed_mode(args, launch.mode_prefs.as_ref());
+    let event_loop = match EventLoop::builder().build() {
+        Ok(el) => el,
+        Err(e) => {
+            println!("GPU-FAILED stage=event-loop kind={e:?}");
+            return EXIT_GPU;
+        }
+    };
+    event_loop.set_control_flow(ControlFlow::Poll);
+    let mut app = client_app(
+        launch,
+        args,
+        WindowSource::Create(Window::default_attributes().with_title(WINDOW_TITLE)),
+    );
+    if let Err(e) = event_loop.run_app(&mut app) {
+        println!("GPU-FAILED stage=run_app kind={e:?}");
+        return EXIT_GPU;
+    }
+    finish_windowed(&mut app, started)
 }
 
 #[cfg(test)]
