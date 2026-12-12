@@ -1,8 +1,11 @@
-//! E-0279 增补⑯②×增补⑰×增补⑪×增补㉑×增补㉒ 消费刀（AUDIO-W4 2026-12-10＋AUDIO-W5 扩容
-//! 重分布升级同日＋AUDIO-W11 同名重复向量族消费 2026-12-12＋AUDIO-W12 折叠定谳向量族
-//! W1–W5/SplatData Name 唯一性消费同日）：贴花名注册表（`TSHashTable<CSplatKeys>`）
-//! ＋`Splats\SplatData` 列映射勘正＋SPL/FPT 臂音频切片＋扩容重分布/衰减缓存触发建模
-//! 向量 v1–v5＋同名重复向量族 V6–V10＋折叠模型向量族 W1–W5＋Name 唯一性定谳面。
+//! E-0279 增补⑯②×增补⑰×增补⑪×增补㉑×增补㉒×E-0221 增补 消费刀（AUDIO-W4 2026-12-10＋
+//! AUDIO-W5 扩容重分布升级同日＋AUDIO-W11 同名重复向量族消费 2026-12-12＋AUDIO-W12
+//! 折叠定谳向量族 W1–W5/SplatData Name 唯一性消费同日＋**AUDIO-W13 折叠对齐落码
+//! 同日**＝Storm!590 引擎真值哈希 normalize 前置＋名门 fold 两面 gate 落码，e0279.md
+//! 消费注记十四）：贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 列
+//! 映射勘正＋SPL/FPT 臂音频切片＋扩容重分布/衰减缓存触发建模向量 v1–v5＋同名重复
+//! 向量族 V6–V10＋折叠向量族 W1–W5（对齐后＝引擎读法承载）＋Name 唯一性定谳面＋
+//! Storm!590 真值向量族机械锚。
 //!
 //! 证据面：
 //! - 注册表宿主/节点/列映射勘正/缺省支/执行台① T1–T4：`e0279.md` 增补⑯②；
@@ -17,8 +20,14 @@
 //!   AUDIO-W11 消费＝get_or_create 删同名命中早退段＋query 名门落码）。
 //! - 折叠定谳＋SplatData Name 唯一性＋折叠向量族 W1–W5：`e0279.md` 增补㉒＋消费注记
 //!   十三/勘误注记二；摘要 `evidence/summaries/e0279j-audio-ev10.txt`（自检 47/47，
-//!   sha256 `9e0f1fec…`；**W 族预期值＝摘要两读法并录面机械摘抄，不取自实现输出**；
-//!   fnv 常数系 bench #590 替身＝勘误注记二，模型结构保真）。
+//!   sha256 `9e0f1fec…`；fnv 常数系 bench #590 替身＝勘误注记二）。
+//! - **Storm!590 引擎真值哈希位精确转录＋真值向量族（AUDIO-W13 改钉验收向量）**：
+//!   `e0221.md` 增补 AUDIO-EV11①②③⑤（normalize 48 指令＋核 195 指令逐指令钉表＋
+//!   真字节解释器/寄存器级/公式级三模型 759 向量互证）；摘要
+//!   `evidence/summaries/audio-ev11-storm590.txt`（自检 91/91，sha256 `3ef01f14…`；
+//!   TRUE/REM 0..24 全臂/截断/替身差面向量＝探针 S5/S6 表机械摘抄，不取自实现输出）。
+//!   **勘误正名（消费注记十四）**：既有 fnv 替身模型钉值与引擎真值冲突者按真值向量
+//!   族改钉；桶梯/触发/衰减/保序等结构面（哈希函数无关）零改动。
 //! - SPL/FPT 臂音频门与执行台②向量：`e0279.md` 增补⑪；摘要
 //!   `evidence/summaries/e0279c-audio-ev3.txt`（自检 174/174，`f429af34…`）。
 //! - 节点域归属与缺省节点：`e0293.md` 事实①（RTTI 定谳、四 dword＝文件解析、
@@ -41,18 +50,21 @@ use std::path::Path;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::soundinfo::animlookups::{AnimLookups, ANIM_LOOKUPS_PATH, ANIM_LOOKUPS_SHA256};
 use war3::soundinfo::splatkeys::{
-    ext_cap5, fnv1, probe_cache_decay, splat_audio_label, SplatAudioOutcome, SplatDataTable,
-    SplatEventKind, SplatKeysRegistry, DEFAULT_SOUND_EXT, DEFAULT_WATER_EXT, FN_ARM, FN_ASSEMBLER,
-    FN_CAPACITY_GROW, FN_CELL_CLEAR, FN_COLUMN_MAPPER, FN_DB_OPEN, FN_FPT_GATE, FN_GET_OR_ADD,
-    FN_GET_OR_CREATE, FN_GROW, FN_LAZY_BUCKETS, FN_LAZY_HOST, FN_NODE_FACTORY, FN_QUERY,
-    FN_RESERVE, FN_RESIZE, FN_RESOLVER, FN_UBER_COLUMN_MAPPER, FN_WRITER,
-    GET_OR_CREATE_CALL_GET_OR_ADD_SITE, GET_OR_CREATE_CALL_ORDINAL590_SITE, GROW_CACHE_THRESHOLD,
-    GROW_NEW_BUCKETS, MASK_CAP, NODE_EXT1_OFFSET, NODE_EXT2_OFFSET, NODE_FIELDS_OFFSET,
-    NODE_HASH_OFFSET, NODE_NAME_OFFSET, NODE_RECORD_OFFSET, PROBE_CACHE_DECAY,
-    QUERY_HASH_GATE_SITE, QUERY_NAME_GATE_SITE, RECORD_SOUND_SLOT, RECORD_WATER_SLOT,
-    REGISTRY_HOST, RESERVE_CAP_GATE, RESERVE_DECAY_STATION, RESERVE_GROW_CALL_SITE,
-    RESERVE_THRESHOLD_STATION, SPLAT_DATA_ARCHIVE, SPLAT_DATA_HDR_SOUND_COL,
-    SPLAT_DATA_HDR_WATER_COL, SPLAT_DATA_PATH, SPLAT_DATA_ROWS, SPLAT_DATA_SHA256,
+    ext_cap5, fnv1, probe_cache_decay, splat_audio_label, storm590_hash, storm590_normalize,
+    SplatAudioOutcome, SplatDataTable, SplatEventKind, SplatKeysRegistry, DEFAULT_SOUND_EXT,
+    DEFAULT_WATER_EXT, FN_ARM, FN_ASSEMBLER, FN_CAPACITY_GROW, FN_CELL_CLEAR, FN_COLUMN_MAPPER,
+    FN_DB_OPEN, FN_FPT_GATE, FN_GET_OR_ADD, FN_GET_OR_CREATE, FN_GROW, FN_LAZY_BUCKETS,
+    FN_LAZY_HOST, FN_NODE_FACTORY, FN_QUERY, FN_RESERVE, FN_RESIZE, FN_RESOLVER,
+    FN_UBER_COLUMN_MAPPER, FN_WRITER, GET_OR_CREATE_CALL_GET_OR_ADD_SITE,
+    GET_OR_CREATE_CALL_ORDINAL590_SITE, GROW_CACHE_THRESHOLD, GROW_NEW_BUCKETS, MASK_CAP,
+    NODE_EXT1_OFFSET, NODE_EXT2_OFFSET, NODE_FIELDS_OFFSET, NODE_HASH_OFFSET, NODE_NAME_OFFSET,
+    NODE_RECORD_OFFSET, PROBE_CACHE_DECAY, QUERY_HASH_GATE_SITE, QUERY_NAME_GATE_SITE,
+    RECORD_SOUND_SLOT, RECORD_WATER_SLOT, REGISTRY_HOST, RESERVE_CAP_GATE, RESERVE_DECAY_STATION,
+    RESERVE_GROW_CALL_SITE, RESERVE_THRESHOLD_STATION, SPLAT_DATA_ARCHIVE,
+    SPLAT_DATA_HDR_SOUND_COL, SPLAT_DATA_HDR_WATER_COL, SPLAT_DATA_PATH, SPLAT_DATA_ROWS,
+    SPLAT_DATA_SHA256, STORM_CORE_GOLDEN, STORM_EXPORT_ORDINAL_BASE, STORM_HASH_CORE,
+    STORM_HASH_THUNK, STORM_NAME_THUNK, STORM_NORMALIZE_CAP, STORM_ORDINAL_509, STORM_ORDINAL_590,
+    STORM_STRNICMP_IAT,
 };
 use war3::soundinfo::{SoundInfoTable, ANIM_SOUNDS_PATH, ANIM_SOUNDS_SHA256};
 use war3::world_runtime::fx_env::image_splat::{
@@ -67,12 +79,25 @@ const CORPUS: &str = concat!(
 const UBER_SPLAT_DATA_PATH: &str = "Splats\\UberSplatData.slk";
 const UBER_SPLAT_DATA_SHA256: &str =
     "eb54ec7249ee68858f2ec1e991d7bc8f9d29ae0952d349ddc3e5d1af8d58b2fb";
-/// T4 同桶（mod 8）碰撞名组（机械推导：fnv1&7==1 的前 5 个 `N%04d` 名；桶 1）。
+/// fnv1 替身模型同桶（mod 8）名组（机械推导：fnv1&7==1 的前 5 个 `N%04d` 名；桶 1）。
 /// **勘正采纳**（增补⑰⑥）：e0279d 登记「T4 5 个 mod-8 碰撞名」勘正候选＝colliding_
 /// names(5,8) 实返 `['N0000']` 1 名（N0000..N0007 恰散满 mod-8 八桶，函数返回＝最长
 /// 桶列表截断，「5」为实参非返回）——本组 5 名为独立机械推导（fnv1&7==1），数值面
-/// 与 1 名实况自洽零冲突。
+/// 与 1 名实况自洽零冲突。**AUDIO-W13 起 T4 同桶组改由 [`storm590_hash`] 机械推导**
+/// （`storm_bucket_names`；真值哈希同桶面）＝本组仅替身钉值测引用（勘误注记二）。
 const COLLISION_NAMES: [&str; 5] = ["N0000", "N0008", "N0013", "N0022", "N0035"];
+
+/// 真值哈希同桶名族机械生成（[`bucket_members`] 同式；哈希＝[`storm590_hash`]＝
+/// E-0221 增补① 位精确转录，真值向量族锁死＝机械推导合法性底座）。
+fn storm_bucket_names(
+    prefix: &str,
+    width: usize,
+    mask: u32,
+    target: u32,
+    count: usize,
+) -> Vec<String> {
+    bucket_members(prefix, width, mask, target, count, None)
+}
 
 fn sha256_hex(bytes: &[u8]) -> String {
     let d = common::sha256(bytes);
@@ -224,30 +249,206 @@ fn layout_and_column_mapping_pins() {
     );
 }
 
-/// fnv1 钉值（`e0279d_bench.py` fnv 算法机械转录；T2/T3 断言 `节点+8==fnv(名)`；
-/// v6 钉 WSL0/ZZZZ/N0000 与 bench/产品同值——e0279e 摘要 L16）。**勘误注记二**
-/// （增补㉒① 候选→AUDIO-W12 域窗裁定）：「执行台哈希」＝bench **#590 替身**桩环境
-/// 核值——管路面钉值非引擎真值哈希（引擎真哈希＝Storm!590 normalize＋Jenkins 族核
-/// `0x1503ba80`，E-0221 事实④，位精确转录归其域窗；V6–V10/W1–W5 模型向量在替身
-/// 参数下结构保真、miss 结论两读法不变＝W4）。
+/// fnv1 替身钉值（`e0279d_bench.py` fnv 算法机械转录）。**勘误注记二**（增补㉒① 候选
+/// →AUDIO-W12 域窗裁定闭账）：「执行台哈希」＝bench **#590 替身**桩环境核值——管路
+/// 面钉值非引擎真值哈希。**AUDIO-W13 正名勘误落地**：函数名原 `fnv1_matches_
+/// execution_hash`「与执行哈希一致」读法随勘误作废——fnv1 与引擎执行哈希**不一致**
+/// （替身差面＝E-0221 增补②），产品注册表哈希已改 [`storm590_hash`]；本函数与钉值
+/// 存留为 bench 桩面模型锚（T2/T3/T4 桩面「+8=fnv」钉值的模型参数）。
 #[test]
-fn fnv1_matches_execution_hash() {
-    assert_eq!(fnv1("WSL0"), 0x130a_399b, "T2 节点 WSL0 +8");
-    assert_eq!(fnv1("ZZZZ"), 0xe6ea_c4a5, "T3 缺省节点 ZZZZ +8");
-    assert_eq!(fnv1("N0000"), 0x1735_d401, "v6:fnv-pins N0000 +8");
-    // T4 共链拆分桶位（e0279e 摘要 L13：&3 同桶 1；&7 拆桶 ZZZZ→5、N0000→1）
-    assert_eq!(fnv1("ZZZZ") & 3, 1, "ZZZZ&3 桶 1");
-    assert_eq!(fnv1("N0000") & 3, 1, "N0000&3 桶 1（同桶共链）");
-    assert_eq!(fnv1("ZZZZ") & 7, 5, "ZZZZ&7 桶 5（mask7 拆分）");
-    assert_eq!(fnv1("N0000") & 7, 1, "N0000&7 桶 1（mask7 拆分）");
-    // 惰建/保桶形（T4：碰撞名组全同桶）
+fn fnv1_bench_standin_pins_and_diff_face() {
+    assert_eq!(fnv1("WSL0"), 0x130a_399b, "T2 节点 WSL0 +8（替身模型钉）");
+    assert_eq!(
+        fnv1("ZZZZ"),
+        0xe6ea_c4a5,
+        "T3 缺省节点 ZZZZ +8（替身模型钉）"
+    );
+    assert_eq!(
+        fnv1("N0000"),
+        0x1735_d401,
+        "v6:fnv-pins N0000 +8（替身模型钉）"
+    );
+    // T4 共链拆分桶位（e0279e 摘要 L13 替身模型面：&3 同桶 1；&7 拆桶 ZZZZ→5、N0000→1）
+    assert_eq!(fnv1("ZZZZ") & 3, 1, "ZZZZ&3 桶 1（替身模型钉）");
+    assert_eq!(fnv1("N0000") & 3, 1, "N0000&3 桶 1（同桶共链，替身模型钉）");
+    assert_eq!(fnv1("ZZZZ") & 7, 5, "ZZZZ&7 桶 5（mask7 拆分，替身模型钉）");
+    assert_eq!(
+        fnv1("N0000") & 7,
+        1,
+        "N0000&7 桶 1（mask7 拆分，替身模型钉）"
+    );
+    // 惰建/保桶形（T4 替身模型：碰撞名组全同桶）
     let buckets: BTreeMap<u32, Vec<&str>> =
         COLLISION_NAMES.iter().fold(BTreeMap::new(), |mut m, n| {
             m.entry(fnv1(n) & 7).or_default().push(n);
             m
         });
-    assert_eq!(buckets.len(), 1, "碰撞名组单桶 mod 8");
+    assert_eq!(buckets.len(), 1, "碰撞名组单桶 mod 8（替身模型）");
     assert_eq!(*buckets.keys().next().unwrap(), 1, "桶 1（N0000 锚）");
+    // 替身差面（E-0221 增补② S6：引擎真值≠替身在档钉＝正名勘误的位级底座）
+    assert_ne!(
+        fnv1("N0000"),
+        storm590_hash("N0000"),
+        "替身差面：fnv1(N0000)=1735d401≠引擎 e0318022"
+    );
+    assert_ne!(
+        fnv1("ZZZZ"),
+        storm590_hash("ZZZZ"),
+        "替身差面：fnv1(ZZZZ)=e6eac4a5≠引擎 a5e3519a"
+    );
+    assert_ne!(
+        fnv1("WSL0"),
+        storm590_hash("WSL0"),
+        "替身差面：fnv1(WSL0)=130a399b≠引擎 c94bc0cf"
+    );
+}
+
+/// **Storm!590 引擎真值哈希链站址/导出钉**（E-0221 增补①③＝增补㉒① 同值复核；
+/// AUDIO-W13 落码的产品常量单源＝`soundinfo::splatkeys::STORM_*`）。
+#[test]
+fn storm590_chain_pins_ev11() {
+    assert_eq!(STORM_EXPORT_ORDINAL_BASE, 101, "导出序基 101（nfuncs=814）");
+    assert_eq!(
+        STORM_NAME_THUNK, 0x6f12_0682,
+        "名门 thunk（jmp [0x6f94e6b4]）"
+    );
+    assert_eq!(
+        STORM_HASH_THUNK, 0x6f12_0694,
+        "哈希 thunk（jmp [0x6f94e6c0]）"
+    );
+    assert_eq!(STORM_ORDINAL_509, 0x1503_a680, "Storm!#509 导出 VA");
+    assert_eq!(STORM_ORDINAL_590, 0x1503_aad0, "Storm!#590 导出 VA");
+    assert_eq!(STORM_STRNICMP_IAT, 0x1504_12c0, "strnicmp IAT 槽");
+    assert_eq!(STORM_HASH_CORE, 0x1503_ba80, "Jenkins 族核 0x1503ba80");
+    assert_eq!(STORM_NORMALIZE_CAP, 0x3ff, "normalize 1023 字符封顶界");
+    assert_eq!(STORM_CORE_GOLDEN, 0x9e37_79b9, "核车道初值 a=b");
+    // 查询/插入站＝同一 import join（增补㉒①：0x6f76a428/0x6f76979c）
+    assert_eq!(QUERY_HASH_GATE_SITE, 0x6f76_a442);
+    assert_eq!(QUERY_NAME_GATE_SITE, 0x6f76_a44f);
+    assert_eq!(
+        GET_OR_CREATE_CALL_ORDINAL590_SITE, 0x6f76_979c,
+        "GetOrCreate 哈希先行站"
+    );
+}
+
+/// **Storm!590 真值向量族（E-0221 增补②＝探针 S6 表；AUDIO-W13 改钉验收向量主锚）**：
+/// normalize 折叠后哈希＋&3 桶并录；大小写直对同值（W1/W2 底座）/斜杠折叠同值（W3
+/// 底座）/多块路径折叠同值/rem16 复现——全表机械摘自探针 TRUE_VECTORS，不取自实现
+/// 输出。
+#[test]
+fn storm590_truth_vector_family_ev11() {
+    // (名，期望哈希，&3)——E-0221 增补② 原表逐条。
+    let vectors: [(&str, u32, u32); 18] = [
+        ("N0000", 0xE031_8022, 2),
+        ("n0000", 0xE031_8022, 2),
+        ("ZZZZ", 0xA5E3_519A, 2),
+        ("WSL0", 0xC94B_C0CF, 3),
+        ("AB\\CD", 0xC5BD_B2EE, 2),
+        ("AB/CD", 0xC5BD_B2EE, 2),
+        ("U3TI12V2", 0x98AB_3A30, 0),
+        ("u3ti12v2", 0x98AB_3A30, 0),
+        ("KGNAUBWE", 0x0F8F_EFDE, 2),
+        ("kgnaubwe", 0x0F8F_EFDE, 2),
+        ("INIT", 0x34A7_203E, 2),
+        ("", 0xBD49_D10D, 1),
+        ("abcdefghijklmnop", 0x0B60_BAC8, 0),
+        ("ABCDEFGHIJKLMNOP", 0x0B60_BAC8, 0),
+        ("ab/cd/ef", 0xF90C_537C, 0),
+        ("ab\\cd\\ef", 0xF90C_537C, 0),
+        ("aBc/DeF\\gHi/0123456789xyz", 0x7AD7_A6C4, 0),
+        ("ABC/DEF\\GHI/0123456789XYZ", 0x7AD7_A6C4, 0),
+    ];
+    for (name, want, bucket) in vectors {
+        assert_eq!(
+            storm590_hash(name),
+            want,
+            "storm590({name:?}) 应={want:#x}（E-0221 ②）"
+        );
+        assert_eq!(
+            storm590_hash(name) & 3,
+            bucket,
+            "storm590({name:?}) &3={bucket}"
+        );
+    }
+}
+
+/// **Storm!590 rem 0..24 全臂＋0x3ff 截断＋首 NUL 截停（E-0221 增补①②＝探针 S5/S6；
+/// 本体变体钉位级面）**：rem 臂＝'A'+(i%26) 逐字节名族全臂（c 车移位 8/16/24 变体；
+/// rem12=`ABCDEFGHIJKL`=ea9c4f7a＝12 界）；截断类＝'m'*1023＝1024/2000 同值≠1022；
+/// NUL 截停＝`AB\0CD`≡`AB`（interp S5 性质钉同形）。
+#[test]
+fn storm590_rem_truncation_nul_ev11() {
+    // rem 类 0..24 全臂（E-0221 增补② REM 表逐条；'A'+(i%26)）
+    let rem: [(usize, u32); 25] = [
+        (0, 0xBD49_D10D),
+        (1, 0xA161_4B4D),
+        (2, 0xB0A9_479A),
+        (3, 0x3E36_495D),
+        (4, 0x1C31_FD95),
+        (5, 0xFD48_70C0),
+        (6, 0xE019_DD73),
+        (7, 0x2BB0_0418),
+        (8, 0x77FC_8C38),
+        (9, 0x9295_2498),
+        (10, 0xEBF3_00C1),
+        (11, 0x98AB_491F),
+        (12, 0xEA9C_4F7A),
+        (13, 0xC9A8_AD4D),
+        (14, 0xBDE3_8428),
+        (15, 0x3779_C16D),
+        (16, 0x0B60_BAC8),
+        (17, 0x3E3A_2F64),
+        (18, 0x1D96_220D),
+        (19, 0xEF0E_C20D),
+        (20, 0xB562_5799),
+        (21, 0xD5C8_11E6),
+        (22, 0x7403_9BC2),
+        (23, 0x28A2_0317),
+        (24, 0x22C4_5C3A),
+    ];
+    for (len, want) in rem {
+        let name: String = (0..len).map(|i| (b'A' + (i % 26) as u8) as char).collect();
+        assert_eq!(
+            storm590_hash(&name),
+            want,
+            "rem{len}（{name:?}）应={want:#x}"
+        );
+    }
+    // 截断类（0x3ff 封顶位级实证：1023/1024/2000 同值、1022 异值）
+    let m: String = std::iter::repeat('m').take(2000).collect();
+    assert_eq!(storm590_hash(&m[..1023]), 0x2492_016F, "'m'*1023（封顶界）");
+    assert_eq!(storm590_hash(&m[..1022]), 0x1897_D499, "'m'*1022（异值）");
+    assert_eq!(
+        storm590_hash(&m[..1024]),
+        0x2492_016F,
+        "'m'*1024（截停=1023）"
+    );
+    assert_eq!(storm590_hash(&m), 0x2492_016F, "'m'*2000（截停=1023）");
+    // normalize 单元面（E-0221 增补① 体语义）
+    assert_eq!(storm590_normalize("n0000"), b"N0000", "a-z→大写");
+    assert_eq!(storm590_normalize("ab/cd"), b"AB\\CD", "'/'→'\\'");
+    assert_eq!(
+        storm590_normalize("AB\0CD"),
+        b"AB",
+        "首 NUL 截停＝strlen 语义"
+    );
+    assert_eq!(
+        storm590_normalize(&m[..2000]),
+        vec![b'M'; 1023],
+        "0x3ff 截停（1023 字节封顶；m→M 折叠后）"
+    );
+    // NUL 截停哈希等值（探针 S5 性质钉同形：interp(AB\0CD)==A(AB)≠A(ABCD)）
+    assert_eq!(
+        storm590_hash("AB\0CD"),
+        storm590_hash("AB"),
+        "NUL 截停≡短名"
+    );
+    assert_eq!(storm590_hash("AB\0CD"), 0xB0A9_479A, "≡rem2（\"AB\"）");
+    assert_ne!(
+        storm590_hash("AB\0CD"),
+        storm590_hash("ABCD"),
+        "NUL 截停≠内嵌 NUL 全串（rem4=1C31FD95）"
+    );
 }
 
 // ===== 注册表行为面（执行台① T2–T4 断言形） =====
@@ -264,7 +465,12 @@ fn t2_lazy_init_get_or_add_roundtrip() {
     assert_eq!(reg.mask(), Some(3), "t2:lazy-grow 掩码 3");
     assert_eq!(reg.bucket_count(), 4, "惰建 4 桶");
     let node = reg.query("WSL0").expect("查询回环");
-    assert_eq!(node.hash, fnv1("WSL0"), "t2:getorcreate-node +8=fnv 哈希");
+    assert_eq!(
+        node.hash,
+        storm590_hash("WSL0"),
+        "t2:getorcreate-node +8=Storm!590 引擎真值哈希"
+    );
+    assert_eq!(node.hash, 0xC94B_C0CF, "WSL0 真值钉（E-0221 ②）");
     assert_eq!(node.name, "WSL0", "+0x1c intern 名");
     assert_eq!(node.fields, [1, 2, 3, 4], "写方四 dword 参数面");
     assert_eq!(node.record, 1);
@@ -287,27 +493,43 @@ fn t3_writer_default_branch() {
     assert_eq!(node.record, 0, "缺省节点记录 0（未就绪）");
     assert_eq!(node.ext1, DEFAULT_WATER_EXT, "ext1=SUCK");
     assert_eq!(node.ext2, DEFAULT_SOUND_EXT, "ext2=NULL");
-    assert_eq!(node.hash, fnv1("ZZZZ"), "t3 +8=fnv(ZZZZ)");
+    assert_eq!(
+        node.hash,
+        storm590_hash("ZZZZ"),
+        "t3 +8=Storm!590(ZZZZ) 引擎真值"
+    );
+    assert_eq!(node.hash, 0xA5E3_519A, "ZZZZ 真值钉（E-0221 ②）");
     assert_eq!(idx, 0);
     assert_eq!(reg.node_count(), 1);
 }
 
-/// T4 形：5 个 mod-8 碰撞名同桶共链——查询回环全命中＋桶链走查总数=节点数＋
+/// T4 形：5 个真值同桶（mod 8）名共链——查询回环全命中＋桶链走查总数=节点数＋
 /// 不触发扩容（衰减缓存累积器：5 次探测 cache 轨 0→1→2→3→4，恒 ≤13；勘正⑰③⑥：
 /// 「链深阈值 13」精化为衰减累积器语义——重分布建模后此形仍零扩容）。
+/// **AUDIO-W13 改钉**（勘误正名）：同桶名组由 [`storm590_hash`] 机械推导（旧
+/// COLLISION_NAMES＝fnv1 替身模型组，真值哈希下不同桶）——推导合法性底座＝真值
+/// 向量族锁死哈希函数（E-0221 增补①）。
 #[test]
 fn t4_collision_chain_no_grow() {
+    let target = storm590_hash("N0000") & 7;
+    let names = storm_bucket_names("N", 4, 7, target, 5);
+    assert_eq!(names.len(), 5, "真值同桶名族 5 名");
+    let buckets: BTreeMap<u32, Vec<&str>> = names.iter().fold(BTreeMap::new(), |mut m, n| {
+        m.entry(storm590_hash(n) & 7).or_default().push(n.as_str());
+        m
+    });
+    assert_eq!(buckets.len(), 1, "真值同桶名组单桶 mod 8");
     let mut reg = SplatKeysRegistry::new();
-    for name in COLLISION_NAMES {
+    for name in &names {
         reg.write_loaded(name, [0; 4], 1, name, name);
     }
     assert_eq!(reg.node_count(), 5, "t4:all-created 5 节点");
     assert_eq!(reg.mask(), Some(3), "t4:no-grow-yet 掩码保持 3");
     assert_eq!(reg.grow_requests(), 0, "衰减缓存累积未越阈（cache 4≤13）");
     assert_eq!(reg.probe_cache(), 4, "5 次同桶探测累积 cache=4");
-    for name in COLLISION_NAMES {
+    for name in &names {
         let node = reg.query(name).expect("t4:roundtrip-hit-all");
-        assert_eq!(node.hash, fnv1(name), "节点 {} +8=fnv", name);
+        assert_eq!(node.hash, storm590_hash(name), "节点 {name} +8=Storm!590");
     }
     let walk = reg.chain_walk();
     assert_eq!(
@@ -331,8 +553,10 @@ fn ext_cap5_truncation() {
 // `--write/--check` 三跑同 sha256 `0d527aaa…`；探针自检 51/51），不取自实现输出；
 // 向量输入构造式＝`evidence/parsers/probe_e0279e_audio_ev5.py` s4_model 逐句转录。
 
-/// 同桶名族机械生成（探针同式：升序 `N%04d`/`W%05d` 名、`fnv&mask==target`；
-/// `exclude`＝剔除指定哈希——v3 剔 `fnv(N0000)`）。
+/// 同桶名族机械生成（探针同式：升序 `N%04d`/`W%05d` 名、`storm590&mask==target`；
+/// `exclude`＝剔除指定哈希——v3 剔 `storm590(N0000)`＝同名剔除承载）。**AUDIO-W13
+/// 改钉**：哈希由 fnv1 改 [`storm590_hash`]（真值向量族锁死＝机械推导底座；桶梯/
+/// 触发/衰减结构面哈希函数无关零改动，桶位与名族随真值哈希再推导）。
 fn bucket_members(
     prefix: &str,
     width: usize,
@@ -345,7 +569,7 @@ fn bucket_members(
     let mut i = 0u32;
     while out.len() < count {
         let nm = format!("{}{:0width$}", prefix, i, width = width);
-        let h = fnv1(&nm);
+        let h = storm590_hash(&nm);
         if h & mask == target && exclude.map_or(true, |x| h != x) {
             out.push(nm);
         }
@@ -358,7 +582,7 @@ fn bucket_members(
 /// 11 次 grow（grow_log=[8,…,8192]）；mask=0x1fff 后探测恒不扩容（封顶门守卫）。
 #[test]
 fn ev5_v1_cap_ladder() {
-    let target = fnv1("W00000") & 0x1fff;
+    let target = storm590_hash("W00000") & 0x1fff;
     let pool = bucket_members("W", 5, 0x1fff, target, 400, None);
     assert_eq!(pool.len(), 400, "全同桶向量 400 名");
     let mut reg = SplatKeysRegistry::new();
@@ -383,7 +607,7 @@ fn ev5_v1_cap_ladder() {
     );
     assert_eq!(reg.grow_requests(), 11, "扩容次数=log 长度");
     // 封顶后探测恒不扩容（cmp 0x1fff/jb 守门；探针 v1:cap 同式直探末名桶）
-    let last_bucket = (fnv1(pool.last().expect("非空")) & MASK_CAP) as usize;
+    let last_bucket = (storm590_hash(pool.last().expect("非空")) & MASK_CAP) as usize;
     assert!(!reg.reserve_probe(last_bucket), "v1 封顶后探测恒不扩容");
 }
 
@@ -398,12 +622,20 @@ fn ev5_v2_t4_replay() {
     assert_eq!(reg.chain_walk().len(), 2, "v2:total total==len(names)+1==2");
     assert_eq!(reg.mask(), Some(3), "v2:no-grow-yet mask==3");
     assert_eq!(reg.probe_cache(), 1, "cache=1（探 1 节点链）");
-    assert_eq!(fnv1("ZZZZ") & 3, 1, "ZZZZ&3==1");
-    assert_eq!(fnv1("N0000") & 3, 1, "N0000&3==1（同桶共链）");
+    // AUDIO-W13 改钉（真值向量族 E-0221 ②）：ZZZZ&3=2、N0000&3=2——同桶共链保持
+    // （桶位 1→2；共链结构面＝摘要 L12 walk=[N0000,ZZZZ] 零改动）
+    assert_eq!(storm590_hash("ZZZZ"), 0xA5E3_519A, "ZZZZ 真值钉");
+    assert_eq!(storm590_hash("N0000"), 0xE031_8022, "N0000 真值钉");
+    assert_eq!(storm590_hash("ZZZZ") & 3, 2, "ZZZZ&3==2（真值）");
     assert_eq!(
-        reg.bucket_chain(1),
+        storm590_hash("N0000") & 3,
+        2,
+        "N0000&3==2（真值，同桶共链）"
+    );
+    assert_eq!(
+        reg.bucket_chain(2),
         ["N0000", "ZZZZ"],
-        "v2:cochain 头插序 walk=[N0000, ZZZZ]"
+        "v2:cochain 头插序 walk=[N0000, ZZZZ]（桶 2）"
     );
 }
 
@@ -417,12 +649,21 @@ fn ev5_v3_grow_split_order() {
     let mut ins_order: Vec<String> = vec!["ZZZZ".to_string(), "N0000".to_string()];
     reg.write_default("ZZZZ");
     reg.write_default("N0000");
-    let ext = bucket_members("N", 4, 3, 1, 8, Some(fnv1("N0000")));
+    // AUDIO-W13 改钉：目标桶＝真值 &3（ZZZZ/N0000 均 2，E-0221 ②）；剔名＝
+    // storm590(N0000) 同名剔除承载（旧 fnv 模型名族/触发名 N0031 作废，机械再推导）。
+    let ext = bucket_members(
+        "N",
+        4,
+        3,
+        storm590_hash("ZZZZ") & 3,
+        8,
+        Some(storm590_hash("N0000")),
+    );
     assert_eq!(ext.len(), 8, "v3 续插同桶名族 8 名");
     let mut trigger: Option<(usize, String, usize)> = None;
     for (k, nm) in ext.iter().enumerate() {
         let before = reg
-            .bucket_chain((fnv1(nm) & reg.mask().expect("已惰建")) as usize)
+            .bucket_chain((storm590_hash(nm) & reg.mask().expect("已惰建")) as usize)
             .len();
         let m0 = reg.mask();
         reg.write_default(nm);
@@ -432,41 +673,42 @@ fn ev5_v3_grow_split_order() {
         }
     }
     let (k, nm, before) = trigger.expect("v3:trigger 触发必现");
-    assert_eq!(k, 6, "v3 触发＝第 6 名（0 基 ext[6]，摘要 L13）");
-    assert_eq!(nm, "N0031", "v3 触发名");
+    assert_eq!(
+        k, 6,
+        "v3 触发＝0 基 ext[6]（结构面：探时链长 8、衰减 13→10＋8>13＝摘要 L13 同构）"
+    );
+    assert_eq!(nm, ext[6], "v3 触发名＝ext[6]（真值名族机械推导）");
     assert_eq!(before, 8, "v3 探时链长 8");
     assert_eq!(reg.mask(), Some(7), "grow 后 mask 3→7（8 桶）");
     assert_eq!(reg.grow_log(), &[8], "grow_log=[8]");
     assert_eq!(reg.node_count(), 10, "ZZZZ+N0000+8 ext");
-    // T4 共链拆分（摘要 L13）
-    assert_eq!(fnv1("ZZZZ") & 7, 5, "ZZZZ→桶 5");
-    assert_eq!(fnv1("N0000") & 7, 1, "N0000→桶 1");
-    // 扩容后桶分布逐名断言（摘要 L13）
-    assert_eq!(
-        reg.bucket_chain(1),
-        ["N0035", "N0022", "N0013", "N0008", "N0000"],
-        "桶 1 分布"
+    // 真值同桶面（勘误正名差异面）：storm ZZZZ&7=2 与 N0000&7=2 同桶——旧 fnv 模型
+    // 「拆桶 ZZZZ→5、N0000→1」面作废（勘误注记二替身参数面）。
+    assert_eq!(storm590_hash("ZZZZ") & 7, 2, "ZZZZ→桶 2（真值）");
+    assert_eq!(storm590_hash("N0000") & 7, 2, "N0000→桶 2（真值，同桶）");
+    let shared = (storm590_hash("ZZZZ") & 7) as usize;
+    let chain_shared = reg.bucket_chain(shared);
+    assert!(chain_shared.contains(&"ZZZZ"), "桶 {shared} 含 ZZZZ");
+    assert!(
+        chain_shared.contains(&"N0000"),
+        "桶 {shared} 含 N0000（真值同桶共链面）"
     );
-    assert_eq!(
-        reg.bucket_chain(5),
-        ["N0031", "N0026", "N0017", "N0004", "ZZZZ"],
-        "桶 5 分布"
-    );
-    for b in 0..8usize {
-        if b != 1 && b != 5 {
-            assert!(reg.bucket_chain(b).is_empty(), "桶 {b} 应空");
-        }
-    }
-    // 保序搬运关系（摘要 L13）：各桶链＝扩入序倒读按 fnv&7 过滤
+    // 保序搬运关系（摘要 L13 结构维持）：各桶链＝扩入序倒读按真值 &7 过滤
     let mut expect: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
     for nm in ins_order.iter().rev() {
         expect
-            .entry((fnv1(nm) & 7) as usize)
+            .entry((storm590_hash(nm) & 7) as usize)
             .or_default()
             .push(nm.as_str());
     }
     for (b, names) in &expect {
         assert_eq!(reg.bucket_chain(*b), *names, "v3:order-preserved 桶 {b}");
+    }
+    // 分布闭合：非期望桶全空
+    for b in 0..8usize {
+        if !expect.contains_key(&b) {
+            assert!(reg.bucket_chain(b).is_empty(), "桶 {b} 应空");
+        }
     }
 }
 
@@ -475,9 +717,9 @@ fn ev5_v3_grow_split_order() {
 /// 插入期缓存累积构造（E＝空桶 0 直探＝纯衰减步；与探针「手工构造」同语义）。
 #[test]
 fn ev5_v4_probe_threshold() {
-    let bnames = bucket_members("N", 4, 3, 1, 14, None);
+    let bnames = bucket_members("N", 4, 3, storm590_hash("N0000") & 3, 14, None);
     assert_eq!(bnames.len(), 14);
-    let b = (fnv1(&bnames[0]) & 3) as usize;
+    let b = (storm590_hash(&bnames[0]) & 3) as usize;
     let mut reg = SplatKeysRegistry::new();
     // 构造 13 节点桶（B＝插名；E＝reserve_probe(0) 空桶纯衰减；cache 轨机械核算）
     for nm in &bnames[0..8] {
@@ -545,7 +787,7 @@ fn ev5_v5_decay_table() {
     assert_eq!(probe_cache_decay(14), 11, "v5:decay 14→11");
     // 空链不触发（空桶探针行为面）
     let mut reg = SplatKeysRegistry::new();
-    reg.write_default("ZZZZ"); // 惰建 4 桶；ZZZZ→桶 1
+    reg.write_default("ZZZZ"); // 惰建 4 桶；ZZZZ→桶 2（真值 &3=2，AUDIO-W13 改钉）
     assert!(!reg.reserve_probe(0), "空桶探针不触发");
     assert_eq!(reg.probe_cache(), 0, "空桶探针 cache 不动");
 }
@@ -555,10 +797,13 @@ fn ev5_v5_decay_table() {
 // 预期值全部机械摘自 `evidence/summaries/e0279i-audio-ev9.txt` L17–21（探针自检
 // 60/60；--write 双跑＋复写三跑同 sha256 `711be98e…`；详情档 `e0279.md` 增补㉑②），
 // 不取自实现输出；v2 态基座＝ev5_v2 同式（write_default ZZZZ→N0000）；产品承载＝
-// get_or_create 零查找支（每次必探测必建新节点头插）＋query 双门（哈希∧名串）。
+// get_or_create 零查找支（每次必探测必建新节点头插）＋query 双门（哈希∧名串折叠）。
+// **AUDIO-W13 勘误正名**：摘要桶位/哈希值系 fnv1 替身参数面——结构面（链序/cache/
+// mask 梯）零改动维持；哈希相关值按真值向量族（E-0221 增补②）改钉，V7 梯表 8–10
+// 行随 mask7/15 同桶差异再推导（下详）。
 
-/// v2 态基座（摘要 L17 前置：ZZZZ#1→N0000#2＝total 2·mask 3·cache 1·桶 1 链
-/// [N0000, ZZZZ]）。
+/// v2 态基座（摘要 L17 前置：ZZZZ#1→N0000#2＝total 2·mask 3·cache 1·链
+/// [N0000, ZZZZ]；真值哈希下共桶 2——AUDIO-W13 桶位改钉）。
 fn v2_state() -> SplatKeysRegistry {
     let mut reg = SplatKeysRegistry::new();
     reg.write_default("ZZZZ");
@@ -566,7 +811,11 @@ fn v2_state() -> SplatKeysRegistry {
     assert_eq!(reg.node_count(), 2, "v2 基座 total 2");
     assert_eq!(reg.mask(), Some(3), "v2 基座 mask 3");
     assert_eq!(reg.probe_cache(), 1, "v2 基座 cache 1");
-    assert_eq!(reg.bucket_chain(1), ["N0000", "ZZZZ"], "v2 基座链序");
+    assert_eq!(
+        reg.bucket_chain(2),
+        ["N0000", "ZZZZ"],
+        "v2 基座链序（桶 2）"
+    );
     reg
 }
 
@@ -583,9 +832,9 @@ fn ev9_v6_same_name_get_or_create() {
     assert_eq!(reg.mask(), Some(3), "V6 mask 3 零扩容");
     assert_eq!(reg.grow_requests(), 0, "V6 零扩容");
     assert_eq!(
-        reg.bucket_chain(1),
+        reg.bucket_chain(2),
         ["N0000", "N0000", "ZZZZ"],
-        "V6 桶 1 链 [N0000#3, N0000#2, ZZZZ#1]（头插＝新节点在链头）"
+        "V6 桶 2 链 [N0000#3, N0000#2, ZZZZ#1]（头插＝新节点在链头；真值共桶 2）"
     );
     // 查询取链头最新
     let latest = reg.query("N0000").expect("V6 query(N0000) 命中");
@@ -601,7 +850,10 @@ fn ev9_v6_same_name_get_or_create() {
 /// GetOrAdd 序；验收以摘要 L18 逐调用表为准。
 #[test]
 fn ev9_v7_same_name_grow_ladder() {
-    // (续调次 k, 探时链长, 探前 cache, 探后 cache, mask)——摘要 L18 十行原样。
+    // (续调次 k, 探时链长, 探前 cache, 探后 cache, mask)。**AUDIO-W13 改钉**：
+    // 行 1–7＝摘要 L18 结构面同值（链长/缓存序列哈希函数无关）；行 8–10 真值哈希
+    // 再推导——mask7/15 下 storm ZZZZ&7=2 与 N0000&7=2 同桶（fnv 模型拆桶 5/1 面
+    // 作废）→扩容后 ZZZZ 桶含 N0000 节点→行 8 探长 9、行 9 探长 10（触发）。
     let table: [(usize, usize, u32, u32, u32); 10] = [
         (1, 2, 1, 2, 3),
         (2, 3, 2, 3, 3),
@@ -610,15 +862,15 @@ fn ev9_v7_same_name_grow_ladder() {
         (5, 6, 6, 9, 3),
         (6, 7, 9, 13, 3),
         (7, 8, 13, 0, 7),
-        (8, 8, 0, 8, 7),
-        (9, 9, 8, 0, 15),
+        (8, 9, 0, 9, 7),
+        (9, 10, 9, 0, 15),
         (10, 10, 0, 10, 15),
     ];
     let mut reg = v2_state();
     let mut grow_ks: Vec<usize> = Vec::new();
     for &(k, probe_len, cache_before, cache_after, mask_after) in &table {
         let mask = reg.mask().expect("v2 后已惰建");
-        let bucket = (fnv1("ZZZZ") & mask) as usize;
+        let bucket = (storm590_hash("ZZZZ") & mask) as usize;
         let len_before = reg.bucket_chain(bucket).len();
         let cache0 = reg.probe_cache();
         let mask0 = mask;
@@ -631,23 +883,16 @@ fn ev9_v7_same_name_grow_ladder() {
             grow_ks.push(k);
         }
         if k == 7 {
-            // 首次扩容后形态（摘要 L18）：全程 GetOrAdd 序＝ZZZZ#1(1)＋N0000(2)＋
-            // 续调 z1..z7(3..9) ⇒ 续调第 7 次触发＝全程第 9 次 GetOrAdd。
+            // 首次扩容后形态（全程 GetOrAdd 序＝ZZZZ#1(1)＋N0000(2)＋续调 z1..z7(3..9)
+            // ⇒ 续调第 7 次触发＝全程第 9 次 GetOrAdd；摘要 L18 计数基对合维持）。
+            // 真值同桶面：redistribute 后 ZZZZ 桶（&7=2）含 N0000#2＋z1..z7＋ZZZZ#1。
             assert_eq!(reg.node_count(), 9, "V7 首次扩容后节点 9");
+            assert_eq!(storm590_hash("ZZZZ") & 7, 2, "V7 ZZZZ&7=2（真值）");
+            assert_eq!(storm590_hash("N0000") & 7, 2, "V7 N0000&7=2（真值同桶）");
             assert_eq!(
-                reg.bucket_chain(1),
-                ["N0000"],
-                "V7 扩容后桶 1=[N0000#2]（N0000&7=1）"
-            );
-            assert_eq!(fnv1("ZZZZ") & 7, 5, "V7 ZZZZ&7=5");
-            assert_eq!(
-                reg.bucket_chain(5).len(),
-                8,
-                "V7 扩容后桶 5 链 8 节点（z7..z1+ZZZZ#1）"
-            );
-            assert!(
-                reg.bucket_chain(5).iter().all(|n| *n == "ZZZZ"),
-                "V7 扩容后桶 5 全同名 ZZZZ"
+                reg.bucket_chain(2),
+                ["ZZZZ", "ZZZZ", "ZZZZ", "ZZZZ", "ZZZZ", "ZZZZ", "ZZZZ", "N0000", "ZZZZ"],
+                "V7 扩容后桶 2 链 9（头插序＝[z7..z1, N0000#2, ZZZZ#1]）"
             );
         }
     }
@@ -662,6 +907,14 @@ fn ev9_v7_same_name_grow_ladder() {
         "V7 grow(8) mask 3→7＋再扩容 grow(16) mask 7→15（mask×2+2）"
     );
     assert_eq!(reg.node_count(), 12, "V7 终态节点 12（基座 2＋续调 10）");
+    // 终态分布（真值 &15：ZZZZ→桶 10、N0000→桶 2；勘误正名再推导）
+    assert_eq!(storm590_hash("ZZZZ") & 15, 10, "V7 终态 ZZZZ&15=10");
+    assert_eq!(reg.bucket_chain(2), ["N0000"], "V7 终态桶 2=[N0000#2]");
+    assert_eq!(reg.bucket_chain(10).len(), 11, "V7 终态桶 10 链 11");
+    assert!(
+        reg.bucket_chain(10).iter().all(|n| *n == "ZZZZ"),
+        "V7 终态桶 10 全同名 ZZZZ"
+    );
 }
 
 /// V8 覆写态·写侧同名（摘要 L19）：write("W0000",recA) 后 write("W0000",recB)——
@@ -692,7 +945,7 @@ fn ev9_v8_write_side_no_inplace_overwrite() {
     let stale = reg.node(i1).expect("V8 旧节点滞留");
     assert_eq!(stale.record, 0xA, "V8 旧记录 recA 滞留");
     assert_eq!(stale.fields, [1, 1, 1, 1], "V8 recA 四 dword 原值");
-    let b = (fnv1("W0000") & 3) as usize;
+    let b = (storm590_hash("W0000") & 3) as usize;
     assert_eq!(
         reg.bucket_chain(b).len(),
         2,
@@ -719,206 +972,179 @@ fn ev9_v9_query_three_states() {
     assert!(reg.query("MMMM").is_none(), "V9 缺席名 miss 返 0");
 }
 
-/// V10 乙·同名异串哈希碰撞查询（摘要 L21）：碰撞对 ('u3ti12v2', 'kgnaubwe',
-/// fnv=1764961533=0x69332cfd；异串同哈希、&3=1 同桶）。插入 u3ti12v2 后
-/// query("kgnaubwe")＝哈希门过（0x6f76a442）∧名门拒（Ordinal_509 比对非 0，
-/// 0x6f76a44f/452）→链尽 miss 返 None＝**引擎双门拒绝同名异串**；query("u3ti12v2")
-/// 命中该节点——旧产品 query 仅比哈希＝同向量假命中 u3ti12v2 节点（消费注记六 乙
-/// 区分验收；AUDIO-W11 双门落码后与引擎对齐）。
+/// V10 乙·同名异串对查询（摘要 L21 推导史＋勘误注记二/W4 引擎读法定谳）：原碰撞对
+/// ('u3ti12v2', 'kgnaubwe')系 **fnv1 替身参数面**（替身同哈希 0x69332cfd、&3=1 同桶
+/// ＝EV9 推导史）；**引擎真值读法＝异哈希**（storm `U3TI12V2`=0x98AB3A30 vs
+/// `KGNAUBWE`=0x0F8FEFDE，桶 0≠2）——插入 u3ti12v2 后 query("kgnaubwe")＝**哈希门
+/// 拒**（0x6f76a442，勘误注记二 读法收窄：注册读法旧措辞「哈希门过∧名门拒」作废）
+/// ＝链尽 miss 返 None；query("u3ti12v2") 命中该节点（W4：miss 结论对两读法稳健）。
 #[test]
 fn ev9_v10_collision_double_gate() {
-    assert_eq!(fnv1("u3ti12v2"), 1764961533, "V10 fnv(u3ti12v2)=0x69332cfd");
-    assert_eq!(fnv1("kgnaubwe"), 0x6933_2cfd, "V10 fnv(kgnaubwe) 同哈希");
-    assert_eq!(fnv1("u3ti12v2") & 3, 1, "V10 同桶 &3=1");
-    assert_eq!(fnv1("kgnaubwe") & 3, 1, "V10 同桶 &3=1");
+    // 替身推导史（EV9 摘要 L21 derivation face；非引擎读法＝勘误注记二）
+    assert_eq!(
+        fnv1("u3ti12v2"),
+        1764961533,
+        "替身模型：fnv(u3ti12v2)=0x69332cfd"
+    );
+    assert_eq!(
+        fnv1("kgnaubwe"),
+        fnv1("u3ti12v2"),
+        "替身模型：异串同哈希（推导史）"
+    );
+    // 引擎真值（E-0221 ②；W4 复核）＝异哈希异桶
+    assert_eq!(storm590_hash("u3ti12v2"), 0x98AB_3A30, "V10 真值 U3TI12V2");
+    assert_eq!(storm590_hash("kgnaubwe"), 0x0F8F_EFDE, "V10 真值 KGNAUBWE");
+    assert_ne!(
+        storm590_hash("u3ti12v2"),
+        storm590_hash("kgnaubwe"),
+        "V10 引擎真值异哈希＝哈希门拒底座"
+    );
+    assert_eq!(storm590_hash("u3ti12v2") & 3, 0, "V10 真值桶 0");
+    assert_eq!(storm590_hash("kgnaubwe") & 3, 2, "V10 真值桶 2（异桶）");
     let mut reg = SplatKeysRegistry::new();
     let idx = reg.write_default("u3ti12v2");
     assert!(
         reg.query("kgnaubwe").is_none(),
-        "V10 引擎双门拒（哈希门过∧名门拒）＝链尽 miss 返 0"
+        "V10 引擎读法＝哈希门拒（真值异哈希）＝miss 稳健（W4）"
     );
     let hit = reg.query("u3ti12v2").expect("V10 query(u3ti12v2) 命中");
     assert_eq!(reg.node(idx), Some(hit), "V10 命中该节点");
 }
 
-// ===== 增补㉒ 折叠定谳向量族 W1–W5＋SplatData Name 唯一性（AUDIO-W12 消费） =====
+// ===== 增补㉒ 折叠定谳向量族 W1–W5＋SplatData Name 唯一性（AUDIO-W12 消费→AUDIO-W13 落码） =====
 //
-// 预期值全部机械摘自 `evidence/summaries/e0279j-audio-ev10.txt`（探针自检 47/47；
-// --write 双跑＋复读三跑同 sha256 `9e0f1fec…c2d1`；详情档 `e0279.md` 增补㉒①②＋
-// 消费注记十三/勘误注记二），不取自实现输出。两读法并录（EV10 Sim 忠实转录参数化）：
-// **注册读法**＝raw fnv＋精确名门＝现行产品承载；**引擎读法**＝Storm!#590 normalize
-// 折叠哈希门＋strnicmp 折叠名门（E-0221/E-0058 链；fnv 常数系 bench #590 替身＝
-// 勘误注记二，模型结构保真）。产品断言面＝注册读法行为；引擎读法面＝哈希/折叠等值
-// 钉值断言（行为对齐两面 gate＝增补㉒③，E-0221 转录前不启动）。
+// W 族原始登记＝`e0279.md` 增补㉒①＋摘要 `evidence/summaries/e0279j-audio-ev10.txt`
+// （探针自检 47/47，sha256 `9e0f1fec…c2d1`）：两读法并录——注册读法（raw+exact）＝
+// AUDIO-W12 前产品承载；引擎读法（norm+fold）＝哈希门 Storm!#590 normalize＋名门
+// strnicmp 折叠。**AUDIO-W13 折叠对齐落码（e0279.md 消费注记十四；E-0221 增补① 真值
+// 转录为哈希底座）**：两面 gate 两面同改达成（W5）＝产品即引擎读法——W1–W5 断言面
+// 随对齐改写（原「产品 miss/引擎命中」区分面消解；哈希钉值全数取 E-0221 增补② 真值
+// 向量族，不取自实现输出；站址钉＝产品 `STORM_*` 常量单源）。
 
-/// Storm 折叠链站址/导出钉（增补㉒① 摘要①②；E-0058/E-0221/E-0275 在档同值）。
-const STORM_NAME_THUNK_SITE: u32 = 0x6f12_0682; // jmp [0x6f94e6b4]→Storm!#509
-const STORM_HASH_THUNK_SITE: u32 = 0x6f12_0694; // jmp [0x6f94e6c0]→Storm!#590
-const STORM_EXPORT_509: u32 = 0x1503_a680; // Storm!#509（strnicmp wrapper）
-const STORM_EXPORT_590: u32 = 0x1503_aad0; // Storm!#590（normalize＋哈希核）
-const STORM_STRNICMP_IAT: u32 = 0x1504_12c0; // MSVCR120!_strnicmp IAT 槽
-const STORM_HASH_CORE: u32 = 0x1503_ba80; // Jenkins 族核（esi=0x9e3779b9；位精确转录归 E-0221）
-
-/// Storm!590 normalize 忠实转录（EV10 摘要②：a-z→大写＋'/'→'\\'；0x3ff 截停短名
-/// 面不触及——本节测试名恒 <0x400 字节）。哈希门折叠读法＝`fnv1(norm(s))`（fnv
-/// 常数＝bench #590 替身，勘误注记二）。
-fn norm(s: &str) -> String {
-    let bytes: Vec<u8> = s
-        .bytes()
-        .map(|b| match b {
-            b'a'..=b'z' => b - 0x20,
-            b'/' => b'\\',
-            _ => b,
-        })
-        .collect();
-    String::from_utf8(bytes).expect("normalize 保 ASCII")
-}
-
-/// W1/W2 甲乙·大小写直对（摘要 W1/W2 两读法并录＝「引擎折叠 vs 产品精确」核心
-/// 区分验收向量）：插入 "N0000" 查询 "n0000"——**引擎读法＝命中 #1**（normalize
-/// 使哈希同值 0x1735d401＋strnicmp 折叠等值）；**注册读法（现行产品）＝miss**
-/// （fnv("n0000")=0x5b5ad9e1≠0x1735d401 哈希门拒；两哈希 &3 同桶 1＝同桶走查哈希
-/// 不等）。W2 反向对称（插入 "n0000" 查询 "N0000"）。真实语料触发面＝零（增补㉒②）。
+/// W1/W2 甲乙·大小写直对（增补㉒① W1/W2；AUDIO-W13 对齐后＝**命中**）：插入 "N0000"
+/// 查询 "n0000"（及反向对称）——哈希门 normalize 前置（大小写折叠，真值同值
+/// `e0318022`）∧名门 strnicmp 大小写折叠＝**命中**。旧「注册读法 miss」区分面随对
+/// 齐消解（消费注记十四）；真实语料触发面＝零（增补㉒②，行为对真实语料零差）。
 #[test]
 fn ev10_w1_w2_case_fold_distinction() {
-    // 折叠链节站址/导出钉（增补㉒①）
-    assert_eq!(STORM_NAME_THUNK_SITE, 0x6f12_0682, "名门 thunk 0x6f120682");
-    assert_eq!(STORM_HASH_THUNK_SITE, 0x6f12_0694, "哈希 thunk 0x6f120694");
-    assert_eq!(STORM_EXPORT_509, 0x1503_a680, "Storm!#509 导出 VA");
-    assert_eq!(STORM_EXPORT_590, 0x1503_aad0, "Storm!#590 导出 VA");
+    // 折叠链节站址/导出钉（产品常量单源＝STORM_*；增补㉒①/E-0221 增补③ 同值）
+    assert_eq!(STORM_NAME_THUNK, 0x6f12_0682, "名门 thunk 0x6f120682");
+    assert_eq!(STORM_HASH_THUNK, 0x6f12_0694, "哈希 thunk 0x6f120694");
+    assert_eq!(STORM_ORDINAL_509, 0x1503_a680, "Storm!#509 导出 VA");
+    assert_eq!(STORM_ORDINAL_590, 0x1503_aad0, "Storm!#590 导出 VA");
     assert_eq!(STORM_STRNICMP_IAT, 0x1504_12c0, "strnicmp IAT 槽");
     assert_eq!(STORM_HASH_CORE, 0x1503_ba80, "Jenkins 族核 0x1503ba80");
-    // fnv 新钉（摘要「模型正确性门甲」本窗新钉）
+    // 真值同值（E-0221 ②）：大小写折叠哈希门面
+    assert_eq!(storm590_hash("N0000"), 0xE031_8022, "W1 storm590(N0000)");
     assert_eq!(
-        fnv1("N0000"),
-        0x1735_d401,
-        "W1 fnv(N0000)（在档 v6 钉复现）"
+        storm590_hash("n0000"),
+        0xE031_8022,
+        "W1 storm590(n0000) 同值（normalize 前置）"
     );
-    assert_eq!(fnv1("n0000"), 0x5b5a_d9e1, "W1 fnv(n0000)（raw 异哈希）");
-    assert_eq!(fnv1("N0000") & 3, 1, "W1 N0000 &3 同桶 1");
-    assert_eq!(fnv1("n0000") & 3, 1, "W1 n0000 &3 同桶 1（走查哈希不等）");
-    // 引擎读法折叠面（normalize 模型转录＝哈希门同值过）
-    assert_eq!(norm("n0000"), "N0000", "normalize a-z→大写");
-    assert_eq!(
-        fnv1(&norm("n0000")),
-        0x1735_d401,
-        "W1 引擎读法哈希门同值（折叠过）"
-    );
-    // W1：插入 "N0000" 查询 "n0000"——产品（注册读法）miss
+    assert_eq!(storm590_hash("N0000") & 3, 2, "W1 &3 桶 2");
+    // W1：插入 "N0000" 查询 "n0000"＝命中（对齐后引擎读法承载）
     let mut reg = SplatKeysRegistry::new();
     reg.write_default("N0000");
-    assert_eq!(reg.bucket_chain(1), ["N0000"], "W1 插入链（桶 1）");
-    assert!(
-        reg.query("n0000").is_none(),
-        "W1 注册读法 miss（哈希门拒；引擎读法 norm+fold＝命中＝区分向量）"
-    );
-    assert!(
-        reg.query("N0000").is_some(),
-        "W1 同名自查询命中（两读法同）"
-    );
-    // W2 反向对称：插入 "n0000" 查询 "N0000"——产品 miss（fnv(N0000)≠节点哈希）
+    assert_eq!(reg.bucket_chain(2), ["N0000"], "W1 插入链（桶 2）");
+    let hit = reg
+        .query("n0000")
+        .expect("W1 大小写直对命中（哈希 normalize 前置∧名门 fold）");
+    assert_eq!(hit.name, "N0000", "W1 命中节点存 intern 原名");
+    assert!(reg.query("N0000").is_some(), "W1 同名自查询命中");
+    // W2 反向对称：插入 "n0000" 查询 "N0000"＝命中
     let mut reg2 = SplatKeysRegistry::new();
     reg2.write_default("n0000");
-    assert!(
-        reg2.query("N0000").is_none(),
-        "W2 注册读法 miss（0x1735d401≠节点哈希 0x5b5ad9e1；引擎读法＝命中）"
-    );
+    let hit2 = reg2.query("N0000").expect("W2 反向对称命中");
+    assert_eq!(hit2.name, "n0000", "W2 命中节点存 intern 原名");
     assert!(reg2.query("n0000").is_some(), "W2 同名自查询命中");
 }
 
-/// W3 丙·斜杠归一双门交互（摘要 W3，不可达向量）：插入 "AB/CD" 查询 "AB\\CD"——
-/// 引擎读法哈希门过（normalize 折叠 0x80bc1895 同值同桶）而**名门拒（strnicmp 折叠
-/// 大小写不折叠斜杠，'/'≠'\\'）＝miss**；注册读法＝miss（raw 异哈希异桶 0xa3ccc3d0
-/// &3=0／0x80bc1895&3=1）。双世界同 miss＝斜杠变体查询不可达；哈希门折叠域（大小写
-/// ＋斜杠）⊇名门折叠域（大小写）＝两门折叠域不同面。
+/// W3 丙·斜杠归一双门交互（增补㉒① W3；AUDIO-W13 对齐后哈希门**过**、名门**拒**）：
+/// 插入 "AB/CD" 查询 "AB\CD"——哈希门 normalize 折叠斜杠（真值同值 `c5bdb2ee`，
+/// E-0221 ② 斜杠折叠实证）而**名门拒（strnicmp 折叠大小写不折叠斜杠，'/'≠'\'）＝
+/// miss**；同名自查询命中。两门折叠域不同面＝哈希门（大小写＋斜杠）⊇名门（大小写）
+/// ——名门独立活跃面即本向量（W5 两面同改的名门侧证据）。
 #[test]
 fn ev10_w3_slash_variant_unreachable() {
-    assert_eq!(fnv1("AB/CD"), 0xa3cc_c3d0, "W3 fnv(AB/CD)");
-    assert_eq!(fnv1("AB/CD") & 3, 0, "W3 AB/CD &3 桶 0");
-    assert_eq!(fnv1("AB\\CD"), 0x80bc_1895, "W3 fnv(AB\\CD)");
-    assert_eq!(fnv1("AB\\CD") & 3, 1, "W3 AB\\CD &3 桶 1（注册读法异桶）");
+    assert_eq!(storm590_hash("AB/CD"), 0xC5BD_B2EE, "W3 storm590(AB/CD)");
     assert_eq!(
-        fnv1(&norm("AB/CD")),
-        0x80bc_1895,
-        "W3 引擎读法哈希门同值（normalize '/'→'\\' 折叠过）"
+        storm590_hash("AB\\CD"),
+        0xC5BD_B2EE,
+        "W3 storm590(AB\\CD) 同值（normalize '/'→'\\'）"
     );
+    assert_eq!(storm590_hash("AB/CD") & 3, 2, "W3 &3 桶 2");
     let mut reg = SplatKeysRegistry::new();
     reg.write_default("AB/CD");
     assert!(
         reg.query("AB\\CD").is_none(),
-        "W3 双世界 miss（注册：异桶哈希门拒；引擎：名门拒斜杠）"
+        "W3 名门拒斜杠（哈希门同值过∧名门拒）＝miss"
     );
-    assert!(reg.query("AB/CD").is_some(), "W3 同名自查询命中");
+    assert!(
+        reg.query("AB/CD").is_some(),
+        "W3 同名自查询命中（名门等值域内）"
+    );
 }
 
-/// W4 丁·V10 折叠读法复核（摘要 W4）：碰撞对双读法皆 miss——引擎读法＝**哈希门拒**
-/// （normalize 后 fnv("U3TI12V2")=0xb831a2bd≠fnv("KGNAUBWE")=0x3ced7bfd；&3 同桶 1
-/// 走查哈希不等）；注册读法＝哈希门过∧名门拒（V10 原样）。**勘误注记二**：V10 门链
-/// 「哈希门过∧名门拒」系注册读法措辞，引擎读法收窄为「哈希门拒」——miss 结论不变
-/// （sha 锁摘要零改）。
+/// W4 丁·V10 折叠读法复核（增补㉒① W4＋勘误注记二；AUDIO-W13 真值面）：碰撞对双
+/// 读法皆 miss——引擎真值＝**哈希门拒**（storm `U3TI12V2`=0x98AB3A30≠`KGNAUBWE`=
+/// 0x0F8FEFDE，E-0221 ②；旧「normalize 后 fnv 替身值」钉作废）；同名自查询双读法
+/// 皆命中。V10 门链读法收窄（「哈希门过∧名门拒」系注册读法措辞）＝勘误注记二。
 #[test]
 fn ev10_w4_v10_fold_reading_robust() {
-    assert_eq!(
-        fnv1("U3TI12V2"),
-        0xb831_a2bd,
-        "W4 fnv(U3TI12V2)（引擎读法）"
-    );
-    assert_eq!(
-        fnv1("KGNAUBWE"),
-        0x3ced_7bfd,
-        "W4 fnv(KGNAUBWE)（引擎读法）"
-    );
+    assert_eq!(storm590_hash("U3TI12V2"), 0x98AB_3A30, "W4 真值 U3TI12V2");
+    assert_eq!(storm590_hash("KGNAUBWE"), 0x0F8F_EFDE, "W4 真值 KGNAUBWE");
     assert_ne!(
-        fnv1(&norm("u3ti12v2")),
-        fnv1(&norm("kgnaubwe")),
-        "W4 引擎读法哈希门拒（normalize 后异哈希）"
+        storm590_hash("u3ti12v2"),
+        storm590_hash("kgnaubwe"),
+        "W4 引擎读法哈希门拒（真值异哈希）"
     );
-    assert_eq!(
-        fnv1(&norm("u3ti12v2")),
-        0xb831_a2bd,
-        "W4 normalize(u3ti12v2) 同值"
-    );
-    assert_eq!(
-        fnv1("u3ti12v2"),
-        1764961533,
-        "W4 注册读法 raw 同哈希（V10 钉 0x69332cfd）"
-    );
-    assert_eq!(fnv1("u3ti12v2"), fnv1("kgnaubwe"), "W4 注册读法哈希门过");
     let mut reg = SplatKeysRegistry::new();
     let idx = reg.write_default("u3ti12v2");
     assert!(
         reg.query("kgnaubwe").is_none(),
-        "W4 产品（注册读法）miss＝双读法 miss 维持（V10 对折叠读法稳健）"
+        "W4 引擎读法 miss（哈希门拒）＝双读法 miss 维持（稳健）"
     );
-    let hit = reg.query("u3ti12v2").expect("W4 同名自查询双读法皆命中");
+    let hit = reg.query("u3ti12v2").expect("W4 同名自查询命中");
     assert_eq!(reg.node(idx), Some(hit), "W4 命中该节点");
 }
 
-/// W5 戊·仅修名门不足（摘要 W5，消费依赖登记）：raw 哈希＋fold 名门假想读法查询
-/// "n0000" 仍 miss（哈希门先行拒 0x5b5ad9e1≠0x1735d401）——产品折叠查询对齐需
-/// **哈希门 normalize 前置＋名门 fold 两面同改**；哈希门真值依赖 Storm!590 位精确
-/// 转录（E-0221 域窗沿留）＝折叠对齐两面齐备前不启动（增补㉒③，AUDIO-W12 裁定
-/// 落注＝消费注记十三④）。
+/// W5 戊·两面同改对齐验收（增补㉒① W5「仅修名门不足」消费依赖＝AUDIO-W13 兑现）：
+/// 历史裁定＝raw 哈希门先行拒使仅修名门不足——对齐＝**哈希门 normalize 前置＋名门
+/// fold 两面同改**（本窗落码）。断言面＝两 face 机械分离：哈希 face（normalize 前
+/// 置使大小写变体同值）＋名门 face（W3 斜杠拒证明名门独立活跃且折叠域不含斜杠；
+/// W1 命中证明名门折叠域含大小写）。
 #[test]
 fn ev10_w5_name_gate_only_insufficient() {
-    assert_ne!(
-        fnv1("n0000"),
-        fnv1("N0000"),
-        "W5 raw 哈希异值＝哈希门先行拒（仅修名门不足）"
-    );
+    // 哈希 face：normalize 前置（大小写折叠在哈希门内闭合）
     assert_eq!(
-        fnv1(&norm("n0000")),
-        fnv1("N0000"),
-        "W5 normalize 前置后哈希门同值（对齐必需面）"
+        storm590_hash("n0000"),
+        storm590_hash("N0000"),
+        "W5 哈希 face：normalize 前置＝大小写变体同值"
     );
+    // 名门 face 之一（折叠域含大小写）：W1 命中形——同桶同哈希下大小写变体查询命中
+    let mut reg = SplatKeysRegistry::new();
+    reg.write_default("N0000");
+    assert!(
+        reg.query("n0000").is_some(),
+        "W5 名门 face：大小写折叠等值命中"
+    );
+    // 名门 face 之二（折叠域不含斜杠）：W3 形——同哈希下斜杠变体查询仍拒＝名门
+    // 独立活跃（若仅哈希门单门则会假命中＝旧「仅比哈希」面）
+    reg.write_default("AB/CD");
+    assert!(
+        reg.query("AB\\CD").is_none(),
+        "W5 名门 face：斜杠敏感＝双门缺一不可（W3 同构）"
+    );
+    assert!(reg.query("AB/CD").is_some(), "W5 同名自查询命中（基线）");
 }
 
 /// SplatData.slk Name 列唯一性定谳消费（摘要②；AUDIO-W12）：141 行 Name exact/
 /// upper-fold/normalize-fold 三读法重计数全零重复＋零空名＋字符普查＝纯大写+数字
 /// （`01234ABCDEFHIKLMNOPRSTUWX`，零小写零斜杠＝折叠读法与精确读法语料无差别面）
-/// ＋141 名 fnv 零重值——**真实语料同名（含折叠读法）可达性＝零**：get_or_create
-/// 零查找支（必建新节点）在真实语料装载恰 141 异名节点、链上零同名（桶共链系哈希
-/// 碰撞面非同名）＝早退段删除对真实语料零行为差（增补㉒②）。
+/// ＋141 名真值哈希零重值（旧「141 名 fnv 零重值」＝e0279j 替身面在档留档；AUDIO-W13
+/// 勘误正名＝行为相关唯一性面改 [`storm590_hash`]）——**真实语料同名（含折叠读法）
+/// 可达性＝零**：get_or_create 零查找支（必建新节点）在真实语料装载恰 141 异名节点、
+/// 链上零同名（桶共链系哈希碰撞面非同名）＝早退段删除对真实语料零行为差（增补㉒②）。
 #[test]
 fn splat_data_name_uniqueness_ev10() {
     let Some(table) = splat_data_table() else {
@@ -935,11 +1161,11 @@ fn splat_data_name_uniqueness_ev10() {
             "Name {n} 字符 ⊆ 普查集（纯大写+数字）"
         );
     }
-    // 三读法重计数全零重复＋141 名 fnv 零重值
+    // 三读法重计数全零重复＋141 名真值哈希零重值（AUDIO-W13 勘误正名）
     let mut exact: HashSet<&str> = HashSet::new();
     let mut upper: HashSet<String> = HashSet::new();
     let mut normed: HashSet<String> = HashSet::new();
-    let mut fnvs: HashSet<u32> = HashSet::new();
+    let mut hashes: HashSet<u32> = HashSet::new();
     for n in &names {
         assert!(exact.insert(n), "exact 重复：{n}");
         let up = n.to_ascii_uppercase();
@@ -948,7 +1174,7 @@ fn splat_data_name_uniqueness_ev10() {
             normed.insert(up.replace('/', "\\")),
             "normalize-fold 重复：{n}"
         );
-        assert!(fnvs.insert(fnv1(n)), "fnv 重值：{n}");
+        assert!(hashes.insert(storm590_hash(n)), "真值哈希重值：{n}");
     }
     // 装载安全性（零查找支在真实语料零同名节点＝早退段删除零行为差；链上零**同名**
     // ——桶共链系哈希碰撞面〔异名同桶〕非同名，唯一性定谳下 141 行恰 141 异名节点）

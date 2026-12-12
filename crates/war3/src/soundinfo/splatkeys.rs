@@ -1,7 +1,9 @@
 //! 贴花名注册表（`TSHashTable<CSplatKeys>`）＋`Splats\SplatData` 装载＋SPL/FPT 臂音频切片
-//! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293① × 增补㉑ × 增补㉒；AUDIO-W4 消费窗、
-//! AUDIO-W5 扩容重分布升级窗（均 2026-12-10）、AUDIO-W11 同名重复向量族消费窗、
-//! AUDIO-W12 折叠定谳/Name 唯一性消费窗（均 2026-12-12，注记级零行为））。
+//! （E-0279 增补⑯② × 增补⑰ × 增补⑪ × E-0293① × 增补㉑ × 增补㉒ × E-0221 增补
+//! AUDIO-EV11；AUDIO-W4 消费窗、AUDIO-W5 扩容重分布升级窗（均 2026-12-10）、
+//! AUDIO-W11 同名重复向量族消费窗、AUDIO-W12 折叠定谳/Name 唯一性消费窗（均
+//! 2026-12-12，注记级零行为）、AUDIO-W13 折叠对齐落码窗（2026-12-12＝引擎真值哈希
+//! Storm!590 normalize 前置＋名门 fold 两面 gate 落码，消费注记十四）。
 //!
 //! ① 定位：SPL/FPT 事件臂（`FUN_6f7646d0`）以贴花名查询注册表取 `CSplatKeys` 节点，
 //!    经 ext2（Sound 侧）判读送解析器 `FUN_6f33b210` 查 AnimLookups 标签——水面足迹
@@ -21,12 +23,18 @@
 //!    `evidence/summaries/e0279c-audio-ev3.txt`（174/174，`f429af34…`）＋
 //!    `docs/evidence/e0293.md` 事实①（节点域归属/RTTI/缺省节点）。真档：
 //!    `Splats\SplatData.slk`（War3x.mpq）。
-//! ③ 机械转录：哈希＝FNV 32 位（**bench #590 替身＝勘误注记二**——执行台 T2/T3/T4
-//!    核「节点 `+8`＝`fnv(名)`」系桩环境管路面事实（增补㉒①：执行台 #590 桩在档标注
-//!    「fnv 替身」），非引擎真值转录；引擎真哈希＝Storm!#590 normalize（0x3ff 截停＋
-//!    a-z→大写＋'/'→'\\'）＋Jenkins 族核 `0x1503ba80`（esi=0x9e3779b9，E-0221 事实④；
-//!    位精确转录归 E-0221 域窗沿留）。产品 fnv1＝模型/注册读法承载（基 `0x811c9dc5`、
-//!    每字节**先异或后乘** `0x01000193`＝`(h^byte)×0x01000193`，勿改行为，增补⑰⑥））；
+//! ③ 机械转录：哈希＝**Storm!590 引擎真值**（E-0221 增补 AUDIO-EV11 ① 位精确转录；
+//!    AUDIO-W13 起即注册表哈希＝[`storm590_hash`]）：normalize 前置（逐字节 a-z→大写
+//!    ＋'/'→'\'＋首 NUL 截停＝strlen 语义＋`cmp esi,0x3ff/jae` 1023 字符封顶）＋
+//!    Jenkins 族核 `0x1503ba80` 闭形（a=b=0x9e3779b9/c=c_init=0＝`push 0` 隐藏第三参；
+//!    12 字节块循环＋mix 九轮移位序 c>>13/a<<8/b>>13/c>>12/a<<16/b>>5/c>>3/a<<10/
+//!    b>>15 先减后异或＋c+=原长＋尾 rem∈0..11 跳转表〔rem9/10/11 c 车移位 8/16/24
+//!    ＝本体变体；rem0 无早退直落终混〕；返回 c 车＝edi；三模型 759 向量互证）。fnv1
+//!    ＝**执行台 bench #590 替身锚存留**（勘误注记二：T2/T3/T4 核「节点 `+8`＝
+//!    `fnv(名)`」系桩环境管路面事实〔哈希函数为模型参数〕，非引擎真值；AUDIO-W13
+//!    起产品行为零引用，仅替身钉值/差面对照锚）。查询/插入哈希先行站＝`Ordinal_590`
+//!    （0x6f76a428/0x6f76979c）；名门＝`Ordinal_509`→MSVCR120!_strnicmp 大小写折叠
+//!    （不折叠斜杠，E-0058；AUDIO-W13 落码 [`strnicmp_fold_eq`]）；
 //!    查询＝惰建早退→`哈希 & 掩码`→桶链扫描**双门**＝节点 `+8` 哈希相等
 //!    （[`QUERY_HASH_GATE_SITE`]@0x6f76a442）∧名串 `Ordinal_509` 相等
 //!    （[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；增补㉑①/V10 定谳——勘正旧读
@@ -65,13 +73,17 @@
 //!      向量）。~~Ordinal_509 折叠与否未单独验证~~＝**增补㉒① 已闭（折叠定谳）**：
 //!      名门＝`Ordinal_509`→thunk 0x6f120682→IAT 0x6f94e6b4→Storm!#509→
 //!      MSVCR120!_strnicmp（IAT 槽 0x150412c0）**大小写不敏感折叠**（E-0058 终裁
-//!      复验）；哈希门亦折叠（Storm!#590 normalize＋核，见③）。产品名门按精确字节
-//!      等值＝**注册读法承载**（引擎读法 norm+fold＝W1/W2 区分向量：插入 "N0000"
-//!      查询 "n0000" 引擎命中/产品 miss）。折叠行为对齐＝哈希门 normalize 前置＋
-//!      名门 fold **两面同改**（W5：仅修名门不足），两面齐备前不启动（增补㉒③；
-//!      AUDIO-W12 裁定落注＝消费注记十三）——哈希门真值依赖 Storm!590 位精确转录
-//!      （E-0221 域窗沿留）＋域窗另刀裁定。沿留：写方缺省支（SUCK/NULL 节点）同名
-//!      交互未取证；引擎执行级归 TR-HARNESS。
+//!      复验）；哈希门亦折叠（Storm!#590 normalize＋核，见③）。~~折叠行为对齐不
+//!      启动~~＝**AUDIO-W13 已落码（消费注记十四）**：哈希门 normalize 前置
+//!      （[`storm590_hash`]，E-0221 增补① 位精确转录）＋名门 fold（
+//!      [`strnicmp_fold_eq`]）两面同改（W5）达成＝**引擎读法承载**（W1/W2 大小写
+//!      直对命中；真值向量族＝验收向量）。沿留（不补猜）：名门第三参 count 取值
+//!      未转录（查询体 0x6f76a445..a44e 站段 EV9 QUERY_PINS 未钉）——本实现全串
+//!      折叠等值承载〔`strnicmp(s1,s2,count)` 于 count≥双长域内与全串折叠等值零
+//!      分歧；在档全部向量与真实语料（≤8 字符纯大写数字）不触及差异面〕；非 ASCII
+//!      字节形未证不猜（语料名全 ASCII）；截停类跨长度查询交叉面（insert 1024 查
+//!      询 1023）依赖 count 语义未证；写方缺省支（SUCK/NULL 节点）同名交互未取证；
+//!      引擎执行级归 TR-HARNESS。
 //!    - **四 dword 域语义未定谳**（E-0293 未决3：interval 对/ARGB 对字段名）——
 //!      [`SplatKeysRegistry::write_loaded`] 以显式入参承载，装载侧真实取值归
 //!      内容文件解析（未领）。
@@ -94,7 +106,8 @@ pub const REGISTRY_HOST: u32 = 0x6fbe_e0d4;
 pub const HOST_VTABLE: u32 = 0x6fa5_a8e0;
 /// 节点（`CSplatKeys`）虚表（RTTI `.?AUCSplatKeys@@`）。
 pub const NODE_VTABLE: u32 = 0x6fa5_a8d0;
-/// 节点哈希域偏移（`+8`；执行台核＝`fnv(名)`）。
+/// 节点哈希域偏移（`+8`；引擎真值＝Storm!590 [`storm590_hash`]，AUDIO-W13 起；旧
+/// 「执行台核＝`fnv(名)`」＝bench #590 替身桩面，勘误注记二）。
 pub const NODE_HASH_OFFSET: u32 = 0x8;
 /// 节点 intern 名偏移（`+0x1c`；Storm `#507`）。
 pub const NODE_NAME_OFFSET: u32 = 0x1c;
@@ -186,6 +199,27 @@ pub const QUERY_HASH_GATE_SITE: u32 = 0x6f76_a442;
 /// normalize 前置两面同改＝W5/增补㉒③）。
 pub const QUERY_NAME_GATE_SITE: u32 = 0x6f76_a44f;
 
+// ===== Storm!590 引擎真值哈希链站址（E-0221 增补 AUDIO-EV11①③；AUDIO-W13 落码） =====
+
+/// Storm.dll 导出序基（`ord_base=101`/`nfuncs=814`；E-0033/E-0058 同值）。
+pub const STORM_EXPORT_ORDINAL_BASE: u32 = 101;
+/// Game.dll 名门 thunk VA（`ff25b4e6946f`＝jmp [0x6f94e6b4]→Storm!#509；E-0275 同值）。
+pub const STORM_NAME_THUNK: u32 = 0x6f12_0682;
+/// Game.dll 哈希 thunk VA（`ff25c0e6946f`＝jmp [0x6f94e6c0]→Storm!#590；E-0221 事实④）。
+pub const STORM_HASH_THUNK: u32 = 0x6f12_0694;
+/// Storm!#590 导出 VA（normalize＋哈希核复合体；`#508→0x1503a640` 毗邻）。
+pub const STORM_ORDINAL_590: u32 = 0x1503_aad0;
+/// Storm!#509 导出 VA（名门包装：双非空断言→CALL [`STORM_STRNICMP_IAT`]→ret 0xc）。
+pub const STORM_ORDINAL_509: u32 = 0x1503_a680;
+/// 哈希核 VA（195 指令 `[0x1503ba80,0x1503bc76)`；导出面零引用·Storm!590 单站直调）。
+pub const STORM_HASH_CORE: u32 = 0x1503_ba80;
+/// MSVCR120!_strnicmp IAT 槽（Storm.dll；strncmp 毗邻槽 0x150412c4）。
+pub const STORM_STRNICMP_IAT: u32 = 0x1504_12c0;
+/// normalize 截停界（`cmp esi,0x3ff/jae`＝1023 字符封顶、buf[1023]=NUL、缓冲 0x400）。
+pub const STORM_NORMALIZE_CAP: usize = 0x3ff;
+/// 核车道初值（a=b=`0x9e3779b9`@0x1503ba97/ba9c；c=c_init=0＝`push 0`@0x1503ab2a）。
+pub const STORM_CORE_GOLDEN: u32 = 0x9e37_79b9;
+
 // ===== SPL/FPT 臂（增补⑪） =====
 
 /// SPL/FPT 臂 `FUN_6f7646d0`（ECX＝已裁贴花名，执行台直调形）。
@@ -236,21 +270,131 @@ pub const SPLAT_DATA_ROWS: usize = 141;
 pub const SPLAT_DATA_HDR_WATER_COL: usize = 29;
 pub const SPLAT_DATA_HDR_SOUND_COL: usize = 30;
 
-/// FNV 32 位哈希（执行台 T2/T3/T4 核：节点 `+8`＝`fnv(名)`；基 `0x811c9dc5`、
-/// 每字节**先异或后乘** `0x01000193`）。`fnv1`＝**项目内名**（增补⑰⑥：实式为
-/// `(h^byte)×0x01000193`＝FNV-1a 形，与 bench fnv 同式——勿改行为只可改名注）。
-/// **勘误注记二（增补㉒① 候选→AUDIO-W12 域窗裁定）**：本函数＝执行台 bench
-/// **#590 替身**（桩面在档标注「fnv 替身」），**非引擎真值转录**——引擎真哈希＝
-/// Storm!#590 normalize＋Jenkins 族核 `0x1503ba80`（E-0221 事实④，位精确转录归其
-/// 域窗）；T2/T3/T4「节点+8=fnv」钉值＝桩环境管路面事实（哈希函数为模型参数），
-/// V6–V10/W1–W5 模型向量在替身参数下结构保真、miss 结论两读法不变（W4）。语料名
-/// 全 ASCII——非 ASCII 字节形未证不猜。
+/// FNV 32 位哈希＝**执行台 bench #590 替身锚存留**（勘误注记二：非引擎真值）。
+/// 执行台 T2/T3/T4 核「节点 `+8`＝`fnv(名)`」系桩环境管路面事实（哈希函数为模型
+/// 参数；增补㉒① 桩面在档标注「fnv 替身」）。基 `0x811c9dc5`、每字节**先异或后乘**
+/// `0x01000193`＝`(h^byte)×0x01000193`（增补⑰⑥「`fnv1` 名＝项目内名」）。**AUDIO-W13
+/// 起注册表哈希＝[`storm590_hash`] 引擎真值，本函数产品行为零引用**——仅存留为
+/// 替身钉值/差面对照锚（T2/T3/T4 桩面钉值；引擎差面＝`fnv1("N0000")=0x1735d401`
+/// ≠引擎 `0xE0318022` 等，E-0221 增补②）。语料名全 ASCII——非 ASCII 字节形未证
+/// 不猜。
 pub fn fnv1(name: &str) -> u32 {
     let mut h = 0x811c_9dc5u32;
     for &b in name.as_bytes() {
         h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
     }
     h
+}
+
+/// Storm!590 normalize（E-0221 增补① 位精确转录，48 指令体语义）：逐字节 **a-z→大写**
+/// （`lea ecx,[eax-0x61]/cmp 0x19/ja→sub 0x20`）→**`'/'→'\'`**（`cmp 0x2f` cmove
+/// `0x5c`）→**首 NUL 截停**（`movzx/test/je`＝strlen 语义）→**[`STORM_NORMALIZE_CAP`]
+/// 截停**（`cmp esi,0x3ff/jae`＝1023 字符封顶、buf[1023]=NUL）。返回折叠后字节序列
+/// （`Vec<u8>`＝引擎按字节处理无 UTF-8 概念；1023 字节截断可切多字节字符，保真按
+/// 字节）。非 ASCII 字节原样通过（折叠只触及 ASCII 域＝单字节，UTF-8 形不破坏）。
+pub fn storm590_normalize(name: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(name.len().min(STORM_NORMALIZE_CAP));
+    for &b in name.as_bytes() {
+        if out.len() >= STORM_NORMALIZE_CAP || b == 0 {
+            break;
+        }
+        out.push(match b {
+            b'a'..=b'z' => b - 0x20,
+            b'/' => b'\\',
+            _ => b,
+        });
+    }
+    out
+}
+
+/// Jenkins 族核 mix 九轮（E-0221 增补① 闭形；`先减后异或`：`a-=c; a-=b; a^=c>>13`
+/// 序；移位序 `c>>13/a<<8/b>>13/c>>12/a<<16/b>>5/c>>3/a<<10/b>>15`＝lookup2 族原始
+/// 移位形〔非 rotate〕；全 wrapping＝u32 环绕）。
+fn storm590_mix(a: &mut u32, b: &mut u32, c: &mut u32) {
+    *a = (*a).wrapping_sub(*c).wrapping_sub(*b);
+    *a ^= *c >> 13;
+    *b = (*b).wrapping_sub(*c).wrapping_sub(*a);
+    *b ^= (*a) << 8;
+    *c = (*c).wrapping_sub(*a).wrapping_sub(*b);
+    *c ^= (*b) >> 13;
+    *a = (*a).wrapping_sub(*c).wrapping_sub(*b);
+    *a ^= *c >> 12;
+    *b = (*b).wrapping_sub(*c).wrapping_sub(*a);
+    *b ^= (*a) << 16;
+    *c = (*c).wrapping_sub(*a).wrapping_sub(*b);
+    *c ^= (*b) >> 5;
+    *a = (*a).wrapping_sub(*c).wrapping_sub(*b);
+    *a ^= *c >> 3;
+    *b = (*b).wrapping_sub(*c).wrapping_sub(*a);
+    *b ^= (*a) << 10;
+    *c = (*c).wrapping_sub(*a).wrapping_sub(*b);
+    *c ^= (*b) >> 15;
+}
+
+/// Storm!590 哈希核闭形（E-0221 增补① `[0x1503ba80,0x1503bc76)` 195 指令位精确转
+/// 录的公式级承载；三模型 759 向量互证）：入参＝normalize 折叠后字节。a=b=
+/// [`STORM_CORE_GOLDEN`]、c=c_init=0（导出路径 `push 0` 隐藏第三参恒 0）；len≥12
+/// 主路＝12 字节块循环（三 u32 车道字节级 `u32le`：k0→a/b/c 车）→**c+=原长**→
+/// 尾 rem∈0..11 字节车道（a 车移位 0/8/16/24·b 车同·**c 车移位 8/16/24＝本体变体
+/// 钉**，与 lookup2.c 经典 0/8/16 不同；rem=0 无早退直落终混）→终 mix（同九轮无
+/// k0 加）→返回 **c 车**（`mov eax,edi`）。
+fn storm590_core(n: &[u8]) -> u32 {
+    let length = n.len();
+    let mut a = STORM_CORE_GOLDEN;
+    let mut b = STORM_CORE_GOLDEN;
+    let mut c = 0u32; // c_init=0（push 0 @0x1503ab2a）
+    let mut p = 0usize;
+    let mut rem = length;
+    while rem >= 12 {
+        a = a.wrapping_add(u32::from_le_bytes(
+            n[p..p + 4].try_into().expect("12 字节块界内"),
+        ));
+        b = b.wrapping_add(u32::from_le_bytes(
+            n[p + 4..p + 8].try_into().expect("12 字节块界内"),
+        ));
+        c = c.wrapping_add(u32::from_le_bytes(
+            n[p + 8..p + 12].try_into().expect("12 字节块界内"),
+        ));
+        storm590_mix(&mut a, &mut b, &mut c);
+        p += 12;
+        rem -= 12;
+    }
+    c = c.wrapping_add(length as u32); // c+=原长 @0x1503bb9d（主慢两路同值）
+    for i in 0..rem {
+        let byte = u32::from(n[p + i]);
+        if i < 4 {
+            a = a.wrapping_add(byte << (8 * i as u32));
+        } else if i < 8 {
+            b = b.wrapping_add(byte << (8 * (i - 4) as u32));
+        } else {
+            // c 车尾字节移位 8/16/24＝本体变体（E-0221 增补① 跳转表臂 @0x1503bbae..bc0）。
+            c = c.wrapping_add(byte << (8 * (i - 8) as u32 + 8));
+        }
+    }
+    storm590_mix(&mut a, &mut b, &mut c);
+    c
+}
+
+/// Storm!590 引擎真值哈希（normalize 前置＋核；查询/插入双面同一函数：查询站
+/// `0x6f76a428`/插入站 `0x6f76979c` 均 `CALL Ordinal_590`＝[`STORM_ORDINAL_590`]）。
+/// 验收向量＝E-0221 增补② 真值向量族（套件 `audio_splatkeys_e0279` 机械锚：
+/// N0000→`e0318022`/空串→`bd49d10d`/rem 0..24 全臂/截断类 `'m'*1023=2492016f` 等）。
+pub fn storm590_hash(name: &str) -> u32 {
+    storm590_core(&storm590_normalize(name))
+}
+
+/// 名门折叠等值（`Ordinal_509`→MSVCR120!_strnicmp；AUDIO-W13 落码）：**ASCII 大小
+/// 写不敏感、斜杠敏感**（'/'≠'\'＝W3 名门拒面）。全串折叠等值承载——名门第三参
+/// count 取值未转录（查询体 0x6f76a445..a44e 站段未钉，EV9 QUERY_PINS 跳站）＝未决
+/// 〔`strnicmp(s1,s2,count)` 于 count≥双长域内与全串折叠等值零分歧；在档全部向量
+/// 与真实语料（≤8 字符）不触及差异面〕；非 ASCII 折叠域未证不猜（语料全 ASCII）。
+fn strnicmp_fold_eq(node_name: &str, query_name: &str) -> bool {
+    let a = node_name.as_bytes();
+    let b = query_name.as_bytes();
+    a.len() == b.len()
+        && a.iter()
+            .zip(b.iter())
+            .all(|(x, y)| x.to_ascii_lowercase() == y.to_ascii_lowercase())
 }
 
 /// 保桶衰减算术（`FUN_6f7690b0` `cmp 3/jbe`@[`RESERVE_DECAY_STATION`]，增补⑰③⑤）：
@@ -284,7 +428,8 @@ fn sound_ext_is_null(ext2: &str) -> bool {
 pub struct SplatKeysNode {
     /// `+0x1c` intern 名（Storm `#507`）。
     pub name: String,
-    /// `+8` 哈希（[`fnv1`]）。
+    /// `+8` 哈希（[`storm590_hash`]＝Storm!590 引擎真值，AUDIO-W13 起；节点存 intern
+    /// 原名＋normalize 前置哈希＝插入站 0x6f76979c→0x6f7697b3 [节点+8]:=哈希）。
     pub hash: u32,
     /// `+0x20..+0x2c` 四 dword（内容文件解析——**字段语义未定谳**，E-0293 未决3；
     /// 本模块以显式入参承载）。
@@ -460,27 +605,29 @@ impl SplatKeysRegistry {
         }
     }
 
-    /// 查询（`FUN_6f76a410`：惰建早退 `None`→`哈希 & 掩码`→链扫**双门**＝节点 `+8`
-    /// 哈希相等（[`QUERY_HASH_GATE_SITE`]@0x6f76a442）∧名串 `Ordinal_509` 相等
-    /// （[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452；增补㉑①/V10）→命中返链头最新
-    /// （头插序首个双门过节点）／链尽 `None`。AUDIO-W11 名门落码（勘正旧「仅哈希」
-    /// 假命中面＝V10 区分验收）。**增补㉒① 折叠定谳**：引擎名门＝strnicmp 大小写
-    /// 折叠（哈希门 normalize 亦折叠）——本实现精确字节等值＝**注册读法承载**
-    /// （W1/W2 区分向量：插入 "N0000" 查询 "n0000" 引擎命中/产品 miss；真实语料
-    /// 触发面＝零，增补㉒②）；折叠行为对齐两面 gate 见头④/消费注记十三。
+    /// 查询（`FUN_6f76a410`：惰建早退 `None`→`Ordinal_590` 哈希（0x6f76a428＝
+    /// [`storm590_hash`]）→`哈希 & 掩码`→链扫**双门**＝节点 `+8` 哈希相等
+    /// （[`QUERY_HASH_GATE_SITE`]@0x6f76a442）∧名串 `Ordinal_509` 折叠相等
+    /// （[`QUERY_NAME_GATE_SITE`]@0x6f76a44f/452＝[`strnicmp_fold_eq`]）→命中返链头
+    /// 最新（头插序首个双门过节点）／链尽 `None`。**AUDIO-W13 折叠对齐落码**（E-0221
+    /// 增补① 真值转录＋增补㉒① 折叠定谳两面 gate＝W5 两面同改；消费注记十四）＝
+    /// **引擎读法承载**：哈希门 normalize 前置（大小写+斜杠折叠）＋名门 strnicmp
+    /// 大小写折叠（斜杠敏感）。W1/W2 大小写直对＝命中（注册读法旧 miss 面消解）；
+    /// W3 斜杠变体＝哈希门过∧名门拒＝miss；真实语料（纯大写数字，增补㉒②）零折叠
+    /// 别名＝行为对真实语料零差。
     pub fn query(&self, name: &str) -> Option<&SplatKeysNode> {
         if self.lazy {
             return None;
         }
-        let hash = fnv1(name);
+        let hash = storm590_hash(name);
         let chain = &self.chains[(hash as usize) & (self.chains.len() - 1)];
         chain
             .iter()
             .copied()
             .find(|&i| {
                 let node = &self.nodes[i as usize];
-                // 双门（0x6f76a442 哈希门 ∧ 0x6f76a44f 名门 Ordinal_509）。
-                node.hash == hash && node.name == name
+                // 双门（0x6f76a442 哈希门 ∧ 0x6f76a44f 名门 Ordinal_509 折叠）。
+                node.hash == hash && strnicmp_fold_eq(&node.name, name)
             })
             .map(|i| &self.nodes[i as usize])
     }
@@ -497,7 +644,7 @@ impl SplatKeysRegistry {
     /// 141 行 write_loaded 恰建 141 节点、零同名链，V6–V8 同名向量系模型区分面
     /// 非语料触发面。
     fn get_or_create(&mut self, name: &str) -> usize {
-        let hash = fnv1(name);
+        let hash = storm590_hash(name);
         self.ensure_buckets();
         let mut bucket = (hash as usize) & (self.chains.len() - 1);
         // 保桶探测（调用站 0x6f769129）：返 1→GetOrAdd 重算 idx（增补⑰③）。
