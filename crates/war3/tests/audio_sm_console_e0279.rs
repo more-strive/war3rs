@@ -1,4 +1,6 @@
-//! E-0279 增补⑱ SM 控制台命令族消费（写码窗 AUDIO-W6，2026-12-12）。
+//! E-0279 增补⑱ SM 控制台命令族消费（写码窗 AUDIO-W6，2026-12-12）＋增补⑲ 消费
+//! 注记级对齐（消费窗 AUDIO-W7，2026-12-12：SMVerbose 空体正名/分发链体级/注册键
+//! 定谳/重复注册与未注册注销定谳/X 槽四通道——零行为改动）。
 //!
 //! 注册/注销/分发承载面（`war3::audio::sm_console`）：重建体 FUN_6f339df0 经
 //! 注册原语 FUN_6f179ce0 恰 11 站（0x6f33a05a..0x6f33a18a）＋拆除体 FUN_6f33d380
@@ -300,7 +302,7 @@ fn x_constant_slots_single_source() {
             (0x6f989c34, 3),
             (0x6f989c38, 4)
         ],
-        "X dword 常量槽六件（增补⑱②；语义未定谳＝沿留）"
+        "X dword 常量槽六件（增补⑱② 全谱；增补⑲② 定谳＝按址快照 dword 值源→+0x24→分发参数解析消费面，值语义沿留）"
     );
     for row in SM_CONSOLE_COMMANDS.iter() {
         match row.x_slot {
@@ -367,6 +369,11 @@ fn call_faces_pin_body_callees() {
         verbose.call_face.contains("[ecx+0xc]") && verbose.call_face.contains("报告打印形"),
         "SMVerbose 虚槽分发打印形注记"
     );
+    // 增补⑲④ 正名：callee 自身＝1B 纯 RET 空体（零操作），报告经处理体虚槽完成。
+    assert!(
+        verbose.call_face.contains("空体") && verbose.call_face.contains("零操作"),
+        "SMVerbose callee 空体正名（增补⑲④）"
+    );
 }
 
 // ════════════ 注册/注销/分发行为面（TickExecCore 名集合承载）════════════
@@ -422,7 +429,8 @@ fn register_face_dispatches_eleven_names_via_cheat_native() {
 }
 
 /// 注销面：11 名同序移除后全数未命中；再注册恢复命中（重建/拆除两体对称承载；
-/// 原语自身重复面语义沿留＝名集合层不可区分）。
+/// 原语自身定谳＝增补⑲①：未注册注销＝零命中零操作静默返幂等、注销匹配键＝回调
+/// 指针——产品名集合承载对同回调双名不可区分＝差异面如实保留）。
 #[test]
 fn unregister_face_removes_eleven_names_in_order() {
     let mut core = TickExecCore::new();
