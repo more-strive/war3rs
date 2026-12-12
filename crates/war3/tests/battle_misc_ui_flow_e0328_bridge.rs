@@ -9,7 +9,7 @@
 //! （荒地圆域，U-M12）只验「桥 ↔ 纯函数」自洽，不冒充证据。
 
 use war3::jass::slot_kind;
-use war3::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, Slot};
+use war3::script_runtime::stream_vm::{NativeBridge, NativeUnsupported, Slot, RUNTIME_STRING_BASE};
 use war3::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 use war3::world_runtime::misc_ui_flow::{
     flow_save::{self, SaveIoKind},
@@ -550,7 +550,10 @@ fn world_aux_bridge() {
     call(&mut core, "SuspendHeroXP", &[h(paladin), i(0)]);
     core.set_unit_flags_5c(paladin, 0x4000_0000);
     assert_eq!(iv(&mut core, "IsSuspendedXP", &[h(paladin)]), 1, "幻象→1");
-    // GetObjectName：null 入口→null 串；缺失回退 "Default string"；产串须在字面量表。
+    // GetObjectName：null 入口→null 串；缺失回退 "Default string"；产串＝字面量
+    // 域优先、未命中入 core 串堆（12dc7972 2026-12-11 串堆迁 core：stream_vm.rs
+    // RUNTIME_STRING_BASE=0x7000_0000 起内容寻址＋misc_ui_flow_natives/mod.rs
+    // out_string intern 臂——原「产出串不在字面量表」结构化拒面闭）。
     assert_eq!(call(&mut core, "GetObjectName", &[i(0)]).value, 0);
     assert_eq!(call(&mut core, "GetObjectName", &[i(0x1234)]).value, 3);
     core.unit_attrs_mut()
@@ -560,8 +563,12 @@ fn world_aux_bridge() {
     core.unit_attrs_mut()
         .id_to_string
         .insert(HPAL, "Paladin".into());
-    let e = err(&mut core, "GetObjectName", &[i(HPAL)]);
-    assert!(e.what.contains("产出串不在字面量表"), "不静默返 null");
+    let v = call(&mut core, "GetObjectName", &[i(HPAL)]).value;
+    assert_eq!(
+        v, RUNTIME_STRING_BASE,
+        "字面量未命中→堆首 id（内容寻址，不静默返 null）"
+    );
+    assert_eq!(core.strings.get(v), Some("Paladin"), "堆 id 可读回内容");
     // 荒地位（共享寻路格高字节 bit 0x20）：SetBlightPoint 单格写/清；IsPointBlighted。
     // 格下标＝产品近似 `blight_cell_of`（U-M12，非原版判式）——此处只验桥 ↔ 域存储一致。
     // BLIGHT-W2 R160 C-B3：SetBlightPoint 格量化=对齐形（FUN_6f472320 先
@@ -1414,9 +1421,12 @@ fn preload_cheat_and_campaign_bridge() {
 fn math_and_string_bridge() {
     use war3::world_runtime::misc_ui_flow::math_str;
     let mut core = TickExecCore::new();
-    // 产串五名：产出串不在字面量表→结构化拒（不静默 null）；在表→串 id。
-    let e = err(&mut core, "I2S", &[i(5)]);
-    assert!(e.what.contains("产出串不在字面量表"));
+    // 产串五名：字面量域优先、未命中入 core 串堆（12dc7972 2026-12-11 串堆迁
+    // core：RUNTIME_STRING_BASE 起内容寻址——原「产出串不在字面量表」结构化拒
+    // 面闭）；在表→串 id。
+    let v = call(&mut core, "I2S", &[i(5)]).value;
+    assert_eq!(v, RUNTIME_STRING_BASE, "空字面量表→堆首 id");
+    assert_eq!(core.strings.get(v), Some("5"), "堆 id 可读回内容");
     // 1=5 2=-3 3=1.500 4=12.5;99 5=bcd 6=ABC 7=abc 8=runme 9=cd 10=a 11=12.500
     literals(
         &mut core,
@@ -1518,7 +1528,7 @@ fn math_and_string_bridge() {
     );
 }
 
-// ===== 空参分类：141 Ok／7 ArmedReject／5 TableUnsupported =====
+// ===== 空参分类：148 Ok／5 ArmedReject／0 TableUnsupported =====
 
 #[test]
 fn empty_args_classification() {
@@ -1535,8 +1545,8 @@ fn empty_args_classification() {
         }
     }
     assert_eq!(
-        ok, 145,
-        "R94 后六族 153 名中 145 名空参 ArmedOk（12-07 消费窗：`PreloadGenStart` 未注入钟改 ArmedReject）"
+        ok, 148,
+        "R94 后六族 153 名中 148 名空参 ArmedOk（12-07 消费窗：`PreloadGenStart` 未注入钟改 ArmedReject；12dc7972 2026-12-11 串堆迁 core 后产串三名转 ArmedOk）"
     );
     let unsupported: Vec<&str> = rejects
         .iter()
@@ -1555,16 +1565,13 @@ fn empty_args_classification() {
     assert_eq!(
         reject,
         vec![
-            "I2S",
             "PreloadGenStart",
-            "R2S",
-            "R2SW",
             "RemoveSaveDirectory",
             "RenameSaveDirectory",
             "SaveGameExists",
             "VersionSupported"
         ],
-        "ArmedReject＝产串三名＋宿主无盘三名＋版本表未注入＋PreloadGen 注入钟未接线（12-07 消费窗）"
+        "ArmedReject＝宿主无盘三名＋版本表未注入＋PreloadGen 注入钟未接线（12-07 消费窗）；产串三名（I2S/R2S/R2SW）12dc7972 2026-12-11 串堆迁 core（misc_ui_flow_natives/math_str.rs 五名走 out_string intern 臂）后转 ArmedOk"
     );
 }
 
