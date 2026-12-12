@@ -23,6 +23,50 @@
 //!   - **放置链单位支**：[`PlacementDeferredEntry`]、[`PlacementDeferredRing`]、
 //!     [`placement_distance_predicate_b550`] 与显式 `Unsupported` 接口（搜索核
 //!     `FUN_6f0f6940` 与足迹 `[rec+0xcc]` 留待 C28..C32 消费窗）。
+//!
+//! # CIpse 管理器格域（E-0250 增补十八消费〔WSIM-W20/R283〕，2026-12-13；登记面注记零行为）
+//!
+//! CIpse 运动管理器（mgr=`[0x6fbc5fb0]` 单例）格对象域生命周期体级收账＝
+//! 增补八⑧ band「世界运行·布点/格域/行走」0x6f10 带 17 宿主的产品承载注；
+//! 单源＝`docs/evidence/e0250.md` 增补十八（增补六事实AG「管理器」段格族
+//! 调用面体级），本注零重复转录；raw ev21-a＋零桥 PE 直读双通道。
+//!
+//! - **格域构造/清域**：`FUN_6f1072b0`（1148B 格对象域全量重建体）首步
+//!   `FUN_6f107dc0`（153B 八槽全清体；+0x254/+0x258 回调槽不清＝重建越槽
+//!   存活）→'amp^' 记录两枚（同键双写形 e0231:1694 桩 join；建站目标
+//!   =[mgr+0x234]/[mgr+0x238]＝world_sim_sub/region_pool 域 [CIpse+0x234]
+//!   getter（FUN_6f108190）读的同一槽）＋'amb^' 头窗四枚（**'amb^'
+//!   0x5e626d61＝'^' fourCC 族新员全库零命中新钉**，0x6f961260 16B blob）→
+//!   格对象 [mgr+0x23c..+0x248] 四枚＋查询对 [mgr+0x24c/+0x250]→接线
+//!   [查询A+0x1c]=[mgr+0x238]（768×384 格＝本模块 [`PathGrid`] 同源格域）
+//!   ／[查询B+0x1c..+0x28]=四格对象（路径上下文；[`ctx::PlacementDeferredEntry`]
+//!   ctx_b_tag 经 `FUN_6f107730` 读访问器取的即此查询对象）。
+//! - **查询读访问器**：`FUN_6f107730`/`FUN_6f107740`（7B 对＝mgr+0x250/
+//!   +0x24c 读）＝EV17 callers 层 23 站「跨域服务」形态 body 级精化
+//!   （跨域消费经读访问器非直持对象；unit_attrs/mod.rs ⑧钉逐类归属精化）。
+//! - **回调槽域**：`FUN_6f1092e0`/`FUN_6f1093d0`（22B×2 swap-and-return
+//!   换装访问器）＋`FUN_6f107f80`/`FUN_6f108290`（28B/31B CALL EAX 空槽
+//!   跳过分发体＝player_trig_geom/blight_core ev6_contracts 入队核 join）。
+//! - **格域标记派发**：`FUN_6f108750`/`FUN_6f1086b0` 与 `FUN_6f109b70`/
+//!   `FUN_6f109ab0` float 前端对（`FUN_6f041c60` floor/trunc 格区间原语
+//!   join）→矩形钳位 [[查询A+0x1c]] 格对象界 {+0x54..+0x60} CMOV 四站＋
+//!   标写/清标派发（FUN_6f108780/FUN_6f1096d0/FUN_6f109bc0 e0231 在档
+//!   join；mgr+0x23c 三槽环）＝e0261 可视锁布点搜索（`FUN_6f03c3b0` 内
+//!   6f109ab0([+0x98]+0x1c,1/0)）机制面体级精化（壳面在
+//!   [`super::formation_band`]）。
+//! - **遍历登记**：`FUN_6f108ea0`（186B visitor 八槽走查三系分立）。
+//! - **Waygate 格换算**：`FUN_6f109490`/`FUN_6f109d20`（15B×2 栈架保持
+//!   尾跳 shim→{0x6f1112c0,0x6f111950} PE 直读复算钉）＋`FUN_6f1094a0`/
+//!   `FUN_6f109d30`（WaygateSet/GetDestination 格换算核＝消费构造体所写
+//!   +0x64/+0x68 系数槽＝格域构造-换算闭环；e0328:78/79 钉 join；
+//!   FUN_6f111a70 整格读+0.5f 格心对齐＝waypoint.rs FUN_6f0f4520 格心
+//!   +0.5 同形面）。
+//! - **沿留（登记）**：callee 十三体体级未开按需 {建站族 FUN_6f0fb740/
+//!   6f0fb350/6f0fb410/6f0fb3e0｜visitor 系 6f1a7930/6f0fa720/6f0f9d80/
+//!   6f10f870｜Waygate 系 6f1112c0/6f111950/6f1112f0/6f111a70｜FUN_6f053ff0}；
+//!   e0294 余项 FUN_6f2b7160 归其域窗；布点簇项旗业务名归 motion_cluster.rs
+//!   沿留维持；0xa9-0xaa/blighted/D2 活实例/R260 相机域 OnWheel＝他机/
+//!   域窗原样（R282 沿留清单顺延 R284 起）。
 
 use super::softfloat::{soft_add, soft_mul, soft_sqrt, soft_sub};
 
