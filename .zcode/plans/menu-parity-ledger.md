@@ -3335,3 +3335,57 @@
   索引表未动。他窗在途件（WSIM-W7 域 world_sim_sub/**·e0231.md·e0247.md·battle 台账·tr-battle.md／
   WSIM-EV10 域 evidence ws17 系／AUDIO-EV6 域 e0279 系·audio 台账·tr-audio.md／EVIDENCE-INDEX-W2 域
   docs/EVIDENCE.md·docs/TRACKS.md）零触碰零卷入。
+
+## R200（2026-12-12）PREFS-BAND-W 装载屏玩家槽带生产接线写码窗（tr-prefs 纯消费窗；消费 E-0287 增补 E
+事实⑳㉑㉒＝R199 四体取证；零 REA job、零新 E-ID、零 War3.exe 启动/attach、零运行期探针、零视觉判读、零
+unicorn；基准哈希动前 sha256sum 实跑一致 War3.exe `487622df…5e0f2`／Game.dll `e04d1716…0c3a`；开工台账
+末节实读 R199＝任务书快照一致零转窗＝顺延实取 R200；开工 HEAD 7b88e99f，班中他窗推进 6f2e3abc（WSIM-W8
+R245）/2059a382/1eb2fcc2（BRIDGE-FIX 系）零冲突零卷入）
+
+- **①行名分派壳建模（事实⑳消费）**：`crates/war3/src/game_session/loadchain.rs` 新 G3-EV20 段＝
+  `FN_ROW_NAME_DISPATCH=0x6f29d270`＋`GsRowNameBand` 接收者投影（+0x17c 计数/+0x180 表，8B 步长、条目
+  +4=CTextFrame）＋`set_row_text` 门序逐站转录（count!=0∧index<count 无符号 JNC、门拒静默零写）＋
+  `row_name_chain` 纯核＝Play 循环 0x6f2c3380..0x6f2c33a4 转录（文本源偏移单源 join
+  `metadata_preload::slot_fills`=+8+i*0x6c）；同段钉 `ROW_NAME_PLAY_STATION=0x6f2c3399`/`PANE_GS_PTR_OFF=
+  0x2e4`/RTTI 双标签 VA（out2=ForceData 0x6fb89068/out1=PlayerData 0x6fb8904c）＝out 域归属定谳随注；
+  `PlayMetadataPreload` doc 补 out1/out2 归属。「0x6c→9B 槽记录」勘正形随增补 E 维持（分派壳域与 9B
+  域分离承载）。
+- **②fill_band 生产接线（事实㉑消费＝R199 成因定性闭账）**：`crates/war3/src/glue/loadingpump.rs`
+  `LoadingScreenRt::attach_band_filled_gated`＝近战路门臂全序（`[stat+0xa0]` 显式输入→bit9 门
+  〔BAND_GATE_READ 0x6f2bd879-88f；门拒 BandGateSavedGameSkipped 结构化返 None〕→生产站 BAND_CTOR_CALL
+  0x6f2bd92b（站字节 e870d70200→0x6f2eb0a0 转移算术入套件钉）调 `fill_band`→就绪观察者注册
+  OBSERVER_REG_CALL 0x6f2bd940（填装后序）→`LoadingEvent::BandFilled{flag,titles,rows}`）；R149 门形
+  `attach_band_gated` 保留并存零改动。臂序站前 `call SetText` 实参域未逐句＝沿留不建模（doc 钉）。
+- **③三链承载注记（事实㉒消费）**：`crates/war3/src/glue/netglue.rs` 新重建链段＝`SLOT_SETUP_REBUILD=
+  0x6f282b40`＋带域 {+0x14/+0x1c/+0x20}＋注销 tag 串 `'.?AUSLOT_GAMESETUP_WAR3_0003_Net@@'`＋三站全谱
+  {0x6f281441 -loadfile/0x6f28186f 下载初始化/0x6f2c32be Play＝loadchain 侧 SLOT_SETUP_PLAY_STATION 对合}
+  ＋活跃支逐槽写方表（+3/+4/+5→6f286d70/+6/+8 五 VA）＋常量写 {+0..1=0xff00/+2=0/+7=1}＋条件写
+  （rec+3==1→+8=2）＋尾段缺省 9B {0xff00,0x1600c0c,100}（+6=0x60 vs `SLOT_GS_LIVE_DEFAULT` 存档面 +6=
+  0x20＝两面唯一异字节）＋存档面归一（0001@7B→9B/0002@8B→9B）doc join；显示面读源＝
+  `fdf/slot55/loading_targets.rs` `GS_SLOT_GETTER=0x6f1c3330`/`GS_SLOT_TABLE_OFF=0x58`＋`BAND_CTOR` doc
+  挂生产站接线注＋`loading_band_fill.rs` 模块头②增补 E 锚段。
+- **沿留移交（增补 E 沿留原样维持）**：GS 单例 +0x17c/+0x180 行文本帧表构造方未逐句（`GsRowNameBand`
+  表条目显式输入投影，不冒充构造方）；CGameState 槽对象域（team/race/handicap）写方＝会话/联机面；
+  `FUN_6f2d8500` 原样。
+- **验证（定向；全量未跑〔多窗口令 2026-12-05〕）**：新套件 `crates/war3/tests/
+  slot55_band_chain_e0287e.rs` **7/7**（摘要 sha256 `bcf71e47…f28` 对合＋C1–C7 钉值行＋分派壳门序/无符
+  号越界/行名串链 join＋门臂三锚/站字节转移算术/门谓词真值＋生产流门拒/生产形〔2 人 1 队旗 1 标题 1
+  「队伍1」〕/BandFilled＋9B 链全谱/两面唯一异字节/stride join＋显示面旗式输入驱动）；同域回归
+  loadchain_e0338 10/10、slot55_loading_e0165 11/11、slot55_loading_band_e0287b 23/23、
+  menu_lmload_savedgame_e0338 6/6、menu_misc_ev3_consume1 11/11、glue_netglue_e0109 5/5、
+  glue_netglue_cases_e0109_e0200 3/3、glue_cases_skirmish_e0229 16/16、glue_bnet_e0118 4/4＋lib
+  loadchain 23/netglue 8/loadingpump 7＋`cargo check -p war3 --lib` EXIT=0 零警；rustfmt 触及六件二跑收
+  敛幂等＋行尾守恒（新套件纯 LF；netglue/loading_targets 纯 CRLF 盘面 blob LF 守恒；loadchain/
+  loadingpump/loading_band_fill 纯 LF）。**继承红两件（非本窗域零触碰零卷入）**＝
+  game_session_pause_play_e0213_e0229 编译红（218ceacb R191 PlayRequest 增 `game_type_flags` 未同步该
+  套件＝移交欠账）＋mapload_e0212 8 红（`std::env::temp_dir()` 根写容器 code 5＝2026-12-10 环境护栏既
+  知，WSIM-W8 R245 同报非本刀引入）。
+- **班中自检红**：3 笔全自身笔误（Rust `~`→`!` 编译红／assert! 格式串 `{0xff00…}` 未转义／门谓词手抄
+  「先取反后移位」与场景「2 人 1 队旗值」两处手抄错经机械对拍当场抓获按证据改——手抄公式须对拍纪律第
+  五例），修正后全绿。
+- **账目**：`docs/evidence/e0287.md` 消费注记四（纯 LF 追加 659→705 行）＋本节（纯 LF 追加）＋
+  `docs/tracks/tr-prefs.md` 前沿行 1:1 替换（盘面纯 CRLF 12 行〔11 CRLF＋尾空〕守恒 bare 0）＋任务记录
+  `.zcode/plans/prefs-band-w-20261212.md`（新件纯 LF）＋新套件一件。EVIDENCE.md/TRACKS.md 不在文件域
+  （索引 token 归收班窗，R186/R189/R224/R242 先例）；`evidence_index_format` 未跑＝索引表未动。他窗在途
+  件（render walk/mod、tick_exec/state.rs、audio.rs、audio_sm_console_e0279.rs、tests/common/
+  native_ledger.rs、WSIM-EV11 ws18 系 evidence、plan-sess_30216a08）零触碰零卷入。

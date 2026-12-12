@@ -12,7 +12,17 @@ pub const CUSTOM_PRESENT_WRITER: u32 = 0x6f76_e060;
 /// 数组带构造体 `FUN_6f2eb0a0`（4365 字符伪码：玩家清点 FUN_6f1c8400×N
 /// （N=*(DAT_6fbe4238+0x9c)）+槽清点 FUN_6f1c3330(0..0xc)+观察者计数
 /// → FUN_6f090b00(0x20) → 旧数组释放（+0x1c4）→ 扩容 → 逐槽构造）。
+///
+/// **唯一生产站（E-0287 增补 E 事实㉑，R200 生产接线）**＝CLoading ctor
+/// 近战路门臂 0x6f2bd92b（`glue::loadingpump::{BAND_GATE_READ,
+/// BAND_CTOR_CALL, OBSERVER_REG_CALL}` 三锚；产品接线入口＝
+/// `glue::loadingpump::attach_band_filled_gated`）。
 pub const BAND_CTOR: u32 = 0x6f2e_b0a0;
+/// CGameState 槽记录 getter（装载屏槽带行初值显示面读源；E-0287 增补 E ③
+/// 链定谳）＝`[GS+0x58+i*4]`（i=槽号 0..0xc）。
+pub const GS_SLOT_GETTER: u32 = 0x6f1c_3330;
+/// CGameState 槽表基偏移（stride 4；getter 单参）。
+pub const GS_SLOT_TABLE_OFF: u32 = 0x58;
 /// 观察者计数 `FUN_6f039860`（raw e0165-a/摘要=0x6f039860，与 E-0196/
 /// E-0213 观察者族同址互证；e0165.md 正文「6f039660」为笔误——勘误候选）。
 pub const OBSERVER_COUNT: u32 = 0x6f03_9860;

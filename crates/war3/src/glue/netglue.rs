@@ -433,6 +433,53 @@ pub const SLOT_GS_LIVE_FIELDS: [(u8, &str, &str); 9] = [
 /// （E-0109 事实⑪：+1=0xff/+4=0x0c/+5=0x0c/+6=0x20/+7=0x01/+8=100 全对合）。
 pub const SLOT_GS_LIVE_DEFAULT: [u8; 9] = [0x00, 0xff, 0x00, 0x00, 0x0c, 0x0c, 0x20, 0x01, 100];
 
+// ---------------------------------------------------------------------------
+// 槽带记录重建链（FUN_6f282b40；E-0287 增补 E 事实㉒＝menu-ev20 普查 C4，
+// PREFS-BAND-W R200 消费承载；布局域单源＝[`SLOT_GS_LIVE_FIELDS`]）
+// ---------------------------------------------------------------------------
+// 存档面归一（`FUN_6f22fb40`＝CSaveGame vt 槽15，E-0076）：0001@7B→9B（尾标
+// 1/100）／0002@8B→9B（尾标 100）——stride 族=[`SLOT_GS_SAVE_V1_STRIDE`]/
+// [`SLOT_GS_SAVE_V2_STRIDE`]（版本门 0x11dc/6000）；17 站/16 宿主 E8 全谱＋
+// dword 恰 1＝0x6f965c9c vt 槽15 承载（C5）。
+
+/// 9B 槽带记录重建体 `FUN_6f282b40`（3381 字符伪码 raw e109c item0 在档；
+/// 旧带注销 `Ordinal_403(ptr,'.?AUSLOT_GAMESETUP_WAR3_0003_Net@@',-2,0)`）。
+pub const SLOT_SETUP_REBUILD: u32 = 0x6f28_2b40;
+/// 重建体带域（raw e109c 逐句）：计数/容量/表三偏移。
+pub const SLOT_SETUP_BAND_COUNT_OFF: u32 = 0x14;
+pub const SLOT_SETUP_BAND_CAP_OFF: u32 = 0x1c;
+pub const SLOT_SETUP_BAND_TABLE_OFF: u32 = 0x20;
+/// 旧带注销 RTTI tag 串（事实㉒ 重建体头段）。
+pub const SLOT_SETUP_RTTI_TAG: &str = ".?AUSLOT_GAMESETUP_WAR3_0003_Net@@";
+/// 生产站全谱（E8 恰 3 站＝C4；E9/dword 零）：`-loadfile` 尾段（体 295B＝
+/// E-0338 G3-1，`[ecx+0x264]` 真填面）／下载初始化 gate（体 402B＝E-0109）/
+/// Play 面 0 槽复位＋fire（`(GS,0,1,0)`＝game_session::loadchain
+/// [`crate::game_session::loadchain::SLOT_SETUP_PLAY_STATION`] 对合）。
+pub const SLOT_SETUP_REBUILD_STATIONS: [u32; 3] = [0x6f28_1441, 0x6f28_186f, 0x6f2c_32be];
+/// 活跃支逐槽字段写方（记录域偏移→写方 VA；偏移名＝[`SLOT_GS_LIVE_FIELDS`]；
+/// 事实㉒ raw e109c 逐站转录；+5 色 writer 内转 `FUN_6f286d70(色,i)`＝
+/// [`COLOR_LOOKUP_TABLE_ENTRIES`] 反查表维护体）。
+pub const SLOT_SETUP_FIELD_WRITERS: [(usize, u32); 5] = [
+    (3, 0x6f28_1ba0),
+    (4, 0x6f28_1cc0),
+    (5, 0x6f28_1b60),
+    (6, 0x6f28_1c70),
+    (8, 0x6f28_1c20),
+];
+/// 活跃支常量写：+0..+1 16 位 `0xff00`（LE = [`SLOT_SETUP_CONST_WRITES`]
+/// 前两字节）／+2 字节 0／+7 字节 1。
+pub const SLOT_SETUP_CONST_WRITES: [(usize, u8); 4] = [(0, 0x00), (1, 0xff), (2, 0x00), (7, 0x01)];
+/// 活跃支条件写门域：`rec+3==1`（status==1——值语义 UNPROVEN 只承载形）。
+pub const SLOT_SETUP_COND_GATE: (usize, u8) = (3, 1);
+/// 活跃支条件写：门过→`+8 ← 2`。
+pub const SLOT_SETUP_COND_WRITE_VALUE: (usize, u8) = (8, 2);
+/// 尾段（无活跃记录支）缺省记录＝dword {0x0000ff00, 0x01600c0c, 100} 的 9B
+/// LE 展开（+4=0x0c/+5=0x0c/**+6=0x60**/+7=0x01/+8=100；事实㉒）。重建面 vs
+/// 存档面缺省唯一异字节＝+6（本表 0x60 vs [`SLOT_GS_LIVE_DEFAULT`] 0x20＝
+/// 存档面 dword1 `0x1200c0c`）；语义名沿留不猜（+6=race_mask 域名按
+/// [`SLOT_GS_LIVE_FIELDS`]，值语义 UNPROVEN——事实㉒ 只钉两面字节差）。
+pub const SLOT_SETUP_TAIL_DEFAULT: [u8; 9] = [0x00, 0xff, 0x00, 0x00, 0x0c, 0x0c, 0x60, 0x01, 100];
+
 /// TGS 3B 记录空哨（+2=0x20；`{word=0, byte=0x20}` 重置初始化，FUN_6f282330）。
 pub const SLOT_TGS_EMPTY_SENTINEL: [u8; 3] = [0x00, 0x00, 0x20];
 

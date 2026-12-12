@@ -287,6 +287,11 @@ pub const TAG_PLAYER_DATA: &str = ".AUWEPlayerData";
 
 /// 元数据预载记录（Play→`FUN_6f2c3160`：装载核 flag=1 轻通过＋查询＋逐槽
 /// 填充＝CLoadingPlayerSlot 数据源；E-0064 游标族消费）。
+///
+/// 出参域归属（E-0287 增补 E 事实㉒ RTTI 双标签字节定谳）：`count` 读自
+/// out2[1]、记录表=out2[2]＝**AUWEForceData 表**（行名串源）；out1[2]=
+/// AUWEPlayerData 表（本链不消费，归属定谳沿注）。RTTI 标签 VA 见
+/// [`RTTI_TAG_FORCE_DATA_VA`]／[`RTTI_TAG_PLAYER_DATA_VA`]。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayMetadataPreload {
     /// 装载核轻通过实参（`(path, 1, 0xffffffff, 0)`——flag=1 元数据形）。
@@ -308,6 +313,95 @@ pub fn metadata_preload(path: &str, record_count: u32) -> PlayMetadataPreload {
         record_count,
         slot_fills,
     }
+}
+
+// ─────────────────────────
+// G3-EV20：行名串链（FUN_6f29d270 SetText 分派壳；E-0287 增补 E 事实⑳；
+// 写码窗 PREFS-BAND-W 2026-12-12）
+// ─────────────────────────
+
+/// 行名分派壳 `FUN_6f29d270`（体 [0x6f29d270,0x6f29d29a) 42B；menu-ev20a
+/// procedure_info/assembly 钉值）。
+///
+/// **读法勘正（增补 E 事实⑳）**：本壳与 9B 槽记录无关（e0287 消费注记三
+/// 未决 4／消费注记二未决 5 的「0x6c 步长→9B 槽记录」前置读法作废）——
+/// 9B 记录域＝`FUN_6f282b40`（`glue::netglue` 重建链段）。
+pub const FN_ROW_NAME_DISPATCH: u32 = 0x6f29_d270;
+/// 接收者行名带计数域（GS 单例 +0x17c；asm `MOV EAX,[ECX+0x17c]`）。
+pub const ROW_NAME_COUNT_OFF: u32 = 0x17c;
+/// 接收者行名带表域（GS 单例 +0x180；asm `MOV ECX,[ECX+0x180]`）。
+pub const ROW_NAME_TABLE_OFF: u32 = 0x180;
+/// 行名带条目步长（asm `EDX*0x8`）。
+pub const ROW_NAME_ENTRY_STRIDE: u32 = 8;
+/// 条目内文本帧对象槽（asm `[ECX+EDX*8+0x4]`→SetText thiscall 接收者）。
+pub const ROW_NAME_FRAME_IN_ENTRY: u32 = 4;
+/// 唯一生产站（Play 面 `FUN_6f2c3160` 逐槽循环体内；callers 恰 1 宿主＝
+/// menu-ev20a procedure_callers `["0x6f2c3160"]`，站字节裁决＝增补 E 事实⑳）。
+pub const ROW_NAME_PLAY_STATION: u32 = 0x6f2c_3399;
+/// Play 面循环体字节区间（C7 钉值 loop 0x6f2c3380..0x6f2c33a4；`INC ESI/
+/// ADD EDI,0x6c/CMP ESI,EBX/JC` 循环闭）。
+pub const ROW_NAME_PLAY_LOOP: (u32, u32) = (0x6f2c_3380, 0x6f2c_33a5);
+/// TeamSetup pane→GS 单例持域（asm `MOV ECX,[EAX+0x2e4]`，EAX=[EBP-0x39a8]
+/// ＝0x6f2c3194 prologue 存 this＝非出参域写；C7 对合）。
+pub const PANE_GS_PTR_OFF: u32 = 0x2e4;
+/// `FUN_6f76e060` 出参域归属 RTTI 标签（增补 E 事实㉒ 双标签释放字节裁决）：
+/// `'.?AUWEForceData@@'` 于 out2 域／`'.?AUWEPlayerData@@'` 于 out1 域——
+/// **out1[2]=PlayerData 表／out2[2]=ForceData 表**（行名串=ForceData 记录）。
+pub const RTTI_TAG_FORCE_DATA_VA: u32 = 0x6fb8_9068;
+/// out1 域 RTTI 标签 VA（`68 4c 90 b8 6f`）。
+pub const RTTI_TAG_PLAYER_DATA_VA: u32 = 0x6fb8_904c;
+/// 9B 槽带记录链 Play 站（`FUN_6f282b40(GS,0,1,0)`＝0 槽复位＋fire；C4 三站
+/// 全谱之三，另两站见 [`crate::glue::netglue::SLOT_SETUP_REBUILD_STATIONS`]）。
+pub const SLOT_SETUP_PLAY_STATION: u32 = 0x6f2c_32be;
+
+/// GS 行名带（`FUN_6f29d270` 接收者域投影：+0x17c 计数／+0x180 8B 步长表，
+/// 条目 +4=CTextFrame）。**表构造方未逐句＝沿留**（E-0287 增补 E 沿留移交
+/// 「GS 单例 +0x17c/+0x180 行文本帧表构造方」）——本投影只承载已建立面，
+/// 表条目以帧柄（`None`=空位）显式输入。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GsRowNameBand {
+    /// `[GS+0x17c]` 行计数。
+    pub count: u32,
+    /// `[GS+0x180]` 表条目 +4 帧柄带（长度==count 为建模完整态）。
+    pub frames: Vec<Option<u32>>,
+    /// 分派记录（`(index, text)` 站序 headless 投影＝SetText 实参序）。
+    pub dispatched: Vec<(u32, String)>,
+}
+
+impl GsRowNameBand {
+    /// `FUN_6f29d270(index, text)` 逐句：`count!=0 ∧ index<count`（asm
+    /// `TEST EAX,EAX; JZ`＋`CMP EDX,EAX; JNC`——**无符号比较**，index=
+    /// 0xFFFFFFFF 不回绕放行）→`entry=table+index*8+4`→
+    /// `SetText(entry, text)`（[`crate::glue::builders::TEXTFRAME_SET_TEXT`]
+    /// ＝E-0166 在档单源 join）。返回是否分派（门拒＝false 静默，原版体
+    /// 门拒支不写任何域）。
+    pub fn set_row_text(&mut self, index: u32, text: &str) -> bool {
+        if self.count == 0 || index >= self.count {
+            return false;
+        }
+        let frame = self.frames.get(index as usize).copied().flatten();
+        let _ = frame; // SetText thiscall 接收者（条目 +4）；帧写站面归 cframe 域
+        self.dispatched.push((index, text.to_string()));
+        true
+    }
+}
+
+/// 行名串链纯核（Play 面 0x6f2c3380..0x6f2c33a4 循环逐句转录）：`count`＝
+/// `FUN_6f76e060` 出参 out2[1]、表＝out2[2]（AUWEForceData 表 0x6c 步长，见
+/// [`METADATA_RECORD_STRIDE`]）→逐站 `FUN_6f29d270(i, rec_i+8)`。
+///
+/// `texts[i]`＝第 i 条 ForceData 记录 +8 串（读面产物显式输入；偏移族＝
+/// [`metadata_preload`] 的 [`PlayMetadataPreload::slot_fills`] 同单源）。
+/// 返回逐行分派序（门拒行不计——原版体门拒静默）。
+pub fn row_name_chain(band: &mut GsRowNameBand, texts: &[String]) -> Vec<(u32, String)> {
+    let mut out = Vec::new();
+    for (i, text) in texts.iter().enumerate() {
+        let i = i as u32;
+        if band.set_row_text(i, text) {
+            out.push((i, text.clone()));
+        }
+    }
+    out
 }
 
 // ─────────────────────────
@@ -452,5 +546,76 @@ mod tests {
         let hit = ch.notify(EVENT_KEY_GAME_START, 0);
         assert_eq!(hit, vec![0x6f28_48d0], "键 7e→启动体载荷");
         assert_eq!(ch.notify(KEY_READY_GATE, 0), vec![0x6f28_47f0]);
+    }
+
+    /// G3-EV20：行名分派壳钉值（42B 体界/域偏移/步长/条目内槽/唯一生产站/
+    /// 循环区间/pane→GS 持域/RTTI 双标签/9B Play 站；E-0287 增补 E 事实⑳㉒）。
+    #[test]
+    fn row_name_dispatch_pins() {
+        assert_eq!(FN_ROW_NAME_DISPATCH, 0x6f29_d270);
+        assert_eq!((ROW_NAME_COUNT_OFF, ROW_NAME_TABLE_OFF), (0x17c, 0x180));
+        assert_eq!((ROW_NAME_ENTRY_STRIDE, ROW_NAME_FRAME_IN_ENTRY), (8, 4));
+        assert_eq!(ROW_NAME_PLAY_STATION, 0x6f2c_3399);
+        assert_eq!(ROW_NAME_PLAY_LOOP, (0x6f2c_3380, 0x6f2c_33a5));
+        assert_eq!(PANE_GS_PTR_OFF, 0x2e4);
+        assert_eq!(
+            (RTTI_TAG_FORCE_DATA_VA, RTTI_TAG_PLAYER_DATA_VA),
+            (0x6fb8_9068, 0x6fb8_904c)
+        );
+        assert_eq!(SLOT_SETUP_PLAY_STATION, 0x6f2c_32be);
+        assert_eq!(
+            crate::glue::builders::TEXTFRAME_SET_TEXT,
+            0x6f0a_a130,
+            "SetText 单源 join（E-0166 在档）"
+        );
+    }
+
+    /// G3-EV20：分派壳门序（count==0 拒／无符号越界拒〔0xFFFFFFFF 不回绕〕/
+    /// 在界分派序＝SetText 站序投影）。
+    #[test]
+    fn row_name_dispatch_gate() {
+        let mut band = GsRowNameBand {
+            count: 0,
+            frames: vec![Some(0x11), Some(0x22)],
+            dispatched: Vec::new(),
+        };
+        assert!(!band.set_row_text(0, "a"), "count==0 门拒（TEST/JZ）");
+        band.count = 2;
+        assert!(
+            !band.set_row_text(2, "x"),
+            "index==count 越界拒（JNC 无符号）"
+        );
+        assert!(!band.set_row_text(u32::MAX, "x"), "无符号比较不回绕放行");
+        assert!(band.dispatched.is_empty(), "门拒支零写（原版体静默）");
+        assert!(band.set_row_text(0, "A"));
+        assert!(band.set_row_text(1, "B"));
+        assert_eq!(
+            band.dispatched,
+            vec![(0, "A".to_string()), (1, "B".to_string())],
+            "分派序＝SetText 站序"
+        );
+    }
+
+    /// G3-EV20：行名串链 join（slot_fills 偏移单源＋逐行分派序）。
+    #[test]
+    fn row_name_chain_joins_preload() {
+        let p = metadata_preload("Maps\\C.w3x", 3);
+        let mut band = GsRowNameBand {
+            count: 3,
+            frames: vec![Some(1), Some(2), None],
+            dispatched: Vec::new(),
+        };
+        let texts = [" forces".to_string(), " f2".to_string(), " f3".to_string()];
+        let out = row_name_chain(&mut band, &texts);
+        assert_eq!(out.len(), 3);
+        assert_eq!(out[2], (2, " f3".to_string()));
+        // 偏移单源：第 i 行文本源＝记录 +8+i*0x6c（slot_fills 同式）。
+        for (i, (idx, _)) in out.iter().enumerate() {
+            assert_eq!(*idx as usize, i);
+            assert_eq!(
+                p.slot_fills[i].1,
+                METADATA_FILL_HEAD_OFF + i as u32 * METADATA_RECORD_STRIDE
+            );
+        }
     }
 }

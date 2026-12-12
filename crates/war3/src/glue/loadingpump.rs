@@ -231,8 +231,16 @@ pub enum LoadingEvent {
     /// `register_session_panel` 对合）。
     GameStartObserverArmed,
     /// 槽55 完成尾通知 GameStart（`FUN_6f2bd430` 尾段 0x6f2bd9a3 字节裁决：
-    /// `mov ecx,0x4009007e; call FUN_6f30eda0`；载荷=+0x610 域显式输入）。
+    /// `mov [ebx+0x1f4],eax; mov ecx,0x4009007e; call FUN_6f30eda0`；载荷=+0x610 域显式输入）。
     GameStartNotified { payload: u32 },
+    /// 近战路门臂带填装（E-0287 增补 E 事实㉑生产站 [`BAND_CTOR_CALL`]
+    /// 0x6f2bd92b 挂接＝R200 生产接线：`fill_band` 产出记录；站序在观察者
+    /// 注册 0x6f2bd940 之前）。
+    BandFilled {
+        flag: bool,
+        titles: usize,
+        rows: usize,
+    },
 }
 
 /// `arm_wait` 一步激活链记录（FUN_6f2ed9d0 激活链序＝§L3 activate 行）。
@@ -361,6 +369,57 @@ impl LoadingScreenRt {
         self.attach_band(container);
         self.ready_observer_armed = true;
         true
+    }
+
+    /// 近战路门臂全序生产挂带（E-0287 增补 E 事实㉑＝R199「fill_band 零生产
+    /// 调用点」成因定性补承，R200 接线）：会话查询门（`FUN_6f283400(&stat)`
+    /// 成功形——`game_type_flags`＝`[stat+0xa0]` 显式输入承载）→
+    /// `edi=~(stat+0xa0>>9)&1`（[`BAND_GATE_READ`] 0x6f2bd879-88f）≠0→
+    /// **带构造填装站 [`BAND_CTOR_CALL`] 0x6f2bd92b**（站字节
+    /// `e8 70 d7 02 00`→`FUN_6f2eb0a0`＝[`crate::fdf::slot55::
+    /// loading_band_fill::fill_band`]）→就绪观察者注册
+    /// [`OBSERVER_REG_CALL`] 0x6f2bd940（**填装后序**——站序钉值）。门拒＝
+    /// 结构化拒绝（不建带/不填装/不注册），返回 `None`。
+    ///
+    /// 臂序形状注记（C2）：站前序 `call SetText`→`test edi,edi`→`jz +7`→
+    /// `mov ecx,ebx`→call——SetText 实参域未逐句＝沿留不建模。
+    ///
+    /// 与 [`Self::attach_band_gated`]（R149 门形）并存：本入口为生产接线形
+    /// （填装→注册序按站序；R149 形观察者随门即置位，保持不动）。
+    /// `arena`/`lobby`/`params`/`l10n`/`advance`＝[`fill_band`] 契约输入面。
+    #[allow(clippy::too_many_arguments)]
+    pub fn attach_band_filled_gated(
+        &mut self,
+        arena: &mut crate::fdf::cframe::FrameArena,
+        container: Option<crate::fdf::cframe::FrameId>,
+        lobby: &crate::fdf::slot55::loading_band_fill::BandLobby,
+        params: &crate::fdf::slot55::loading_band_fill::BandFillParams,
+        l10n: &dyn Fn(&str) -> Option<String>,
+        advance: &dyn Fn(char) -> f32,
+        game_type_flags: u32,
+    ) -> Option<crate::fdf::slot55::loading_band_fill::FillReport> {
+        // 门（EV2 事实⑫ bit9＝存档局位；与 ~(flags>>9)&1≠0 同谓词）。
+        if game_type_flags & GAME_TYPE_FLAGS_SAVED_GAME != 0 {
+            self.log
+                .push(LoadingEvent::BandGateSavedGameSkipped { game_type_flags });
+            return None;
+        }
+        self.attach_band(container);
+        // 生产站 0x6f2bd92b：带构造＋行填装（FUN_6f2eb0a0 全序）。
+        let report = {
+            let band = self.band.as_mut()?;
+            crate::fdf::slot55::loading_band_fill::fill_band(
+                arena, band, lobby, params, l10n, advance,
+            )
+        };
+        self.log.push(LoadingEvent::BandFilled {
+            flag: report.flag,
+            titles: report.titles.len(),
+            rows: report.rows.len(),
+        });
+        // 观察者注册 0x6f2bd940（填装后序——站序钉值）。
+        self.ready_observer_armed = true;
+        Some(report)
     }
 
     /// 槽3 case0：PlayerReady 事件观察者路（EV2 事实⑬ `FUN_6f2da460` 全序）。

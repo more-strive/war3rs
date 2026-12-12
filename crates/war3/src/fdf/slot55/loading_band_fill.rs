@@ -12,6 +12,14 @@
 //! ②证据锚：E-0287 增补二（`docs/evidence/e0287.md` 事实⑭⑰⑱）；摘要
 //! `evidence/summaries/e0287ev2-band-residues.txt` §5（标题发射体 y/acc/内缩/
 //! 旗位）、§7（S1–S8 七场景行序/标题序/键流/fmt 流/等级位/高亮/累计高）；
+//! 增补 E（2026-12-12 MENU-EV20，R199）＝本体的四通道普查定谳（事实㉑：
+//! E8 恰 1 站＝CLoading ctor 近战路门臂 [`super::loading_targets::BAND_CTOR`]
+//! 唯一生产站 0x6f2bd92b——产品接线＝`glue::loadingpump::
+//! attach_band_filled_gated` R200）＋装载屏槽带行初值显示面链（③链：读
+//! CGameState 槽表 [`super::loading_targets::GS_SLOT_GETTER`]＝`[GS+0x58+i*4]`
+//! ，槽记录域 +0x268∈{0,1}/+0x270/+0x278/+0x25c/+0x264 在档＝[`SlotRecord`]
+//! 字段注记源，行发射 `FUN_6f2ddcc0` 逐句已转录）；摘要
+//! `evidence/summaries/menu-ev20-slotband-census.txt`（9/9 PASS）；
 //! 单源复用＝[`crate::fdf::layout::extent`]（slot7 scale×factor，FUN_6f0bcdf0，
 //! E-0140②）、[`crate::fdf::layout::text_extent_e0315`]（CTextFrame 自适应高，
 //! E-0315①③）、[`super::loading_row_content`] 全族、[`super::loading_band`] 带侧。
