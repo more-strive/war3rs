@@ -508,6 +508,23 @@ pub const VT32C_BUILDQUEUE_RET: i32 = 0;
 /// FUN_6f3ad030：`vt[0x32c](0)!=0→错` 三态键写 [+0x138]/[+0x130]/[+0x134]）
 /// ＝Queue 恒返 0x2100001≠0 恒走「拒」支静态到顶维持；0x2100001 业务名
 /// 静态到顶维持（语义未证如实承载）。
+///
+/// **级联上壳三体已闭（E-0256 增补十一〔WSIM-EV14 R258〕；R259 落注）**：
+/// FUN_6f407cd0←恰一 caller FUN_6f406c70（`[p+8]==0x80261/0xd01a2` 臂返 1＋
+/// else 透传；vt 槽 0x6f9ac248 承载）；FUN_6f406ae0←恰一 caller FUN_6f406a00
+/// （xrefs 0x6f4068cc＋vt 槽 0x6f99dc3c）；FUN_6f4068b0（0xd0182/0xd0183/
+/// 0xd0191 臂＋else 透传 FUN_6f406a00；vt 槽 0x6f99df94 承载）＝链顶三层
+/// 「壳臂返 1＋缺省透传」形，返值级级原样上返至 InstanceGenerator 族 vt 槽
+/// ＝增补十消费形 P 透传类的宿主壳（Z/P/D/V 计数不变）。外层 vt COL→TD
+/// 双通道对合＝{0x6fa8ff50→TD 0x6fb9242c／0x6fa8bb08→TD 0x6fb90868}=
+/// '.?AV?$InstanceGenerator@VCAbilit…'（模板生成器联名）——增补十
+/// 「CAbilityBaseSell vt 0x6f9ab180 slot3/HarvestBase slot3」＝内层 +0x10
+/// 子对象 vt 命名，复合 vt 簇双身份站坐标两读法不冲突（0x6f9ab18c=外层
+/// +0x1c=内层 slot3）。体级补钉＝FUN_6f407cd0（12 组白名单扫描∧FUN_6f63bb40
+/// 门→退款 FUN_6f23db10/6f23db50→售卖距离门 FUN_6f5e35e0＋收物门
+/// FUN_6f651470）/FUN_6f407f90（FUN_6f66ec30 训练族门→FUN_6f650cb0 产出→
+/// FUN_6f65a140 落地 0x502→退款三连→FUN_6f46f440('Aneu')→FUN_6f3f9370
+/// GetBuyer），两体缺省臂＝基类原样透传。
 pub const VT32C_QUEUE_RET: i32 = 0x0210_0001;
 
 /// Research vt+0x32c 队首推进前置校验（FUN_6f3dcb10 体序直录）：

@@ -34,7 +34,12 @@
 //! 占用格〔E-0333 ① join〕；delta＝`FUN_6f662960`＝record[0x17]＝占用成本
 //! 〔FOOD_USED_TAIL〕；死亡 bit0x200 门 `FUN_6f23dac0(−FUN_6f662960())`）。
 //! 计数器双源＝objdb 记录相邻双字 [0x17]/[0x18]（record+0x5c/+0x60）；
-//! CPlayerWar3 ctor `FUN_6f2387b0`＝`[0x88..0x96]` 连续零 init（峰值域出生）；
+//! CPlayerWar3 ctor `FUN_6f2387b0`＝正体 1025B（CAgent→CPlayerWar3 二段 vt
+//! 初始化；"CPlayerWar3.cpp":0x3c；`[0x88..0x96]` 连续零 init＝峰值域出生）；
+//! 工厂对 `FUN_6f246760`/`FUN_6f247b90`＝`FUN_6f04d150(0|param,
+//! '.?AVCPlayerWar3@@'@0x6fb84d18,−2)` 池分配→ctor→返柄（E-0340 增补五
+//! 〔WSIM-EV14 R258〕；R259 落注）＝实例创建面静态可视（创建面/池身份/槽参
+//! 静态可证；活实例运行期槽位归属维持运行期事实）；
 //! `FUN_6f23dac0` callers 12 站（D1p 五宿主＋0x6f1f 资源域两站＋0x6f41/
 //! 0x6f4f/0x6f50/0x6f52 域五站）。**E-0247「FUN_6f662900＝单位赏金哈希表读」
 //! label 勘误候选**（asm 证实读方格＝P+0x80 供给格——delta 实为 food made；

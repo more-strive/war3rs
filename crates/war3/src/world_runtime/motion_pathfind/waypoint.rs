@@ -14,6 +14,16 @@ use super::*;
 /// reserve/append 通用体 `FUN_6f114670`（callers 39 含运动带直呼）。同偏移
 /// 跨对象警记：`FUN_6f11d0b0` `[this+0x40]=unit`（移单请求对象）等各归其类
 /// 非 CLrPath。产品 `Vec` 承载不涉引擎缓冲管理＝零行为面。
+///
+/// R258 独立 raw 复验 join（E-0250 增补十一〔WSIM-EV14〕；R259 落注）：`89 ?? 40`
+/// disp32 带 0x6f110000..0x6f120000 恰 4 站 complete＋SIB 八形零＝3 真写＋1 伪影
+/// （0x6f11b43a=`mov [0x6fbc6740],esi` 绝对 disp32 形）；三真写逐站对合——
+/// `FUN_6f113aa0` 站 0x6f113b4f＝CAgentTimer 槽阵读档体域定名维持（DAT_6fbc6004
+/// 走查 stride 0x70×16 槽＋FUN_6f04d4f0 流读×3＋FUN_6f1a78c0 注册对）、
+/// `FUN_6f11a120`＝64B 点对写/清体（`[K+0x40]←[p+0x14]/[K+0x44]←[p+0x18]`、
+/// p==0→双 −1、`[K+0x80]&=~0x1000`；caller 恰一 FUN_6f11a250）、`FUN_6f11d0b0`
+/// ＝移单请求对象读法维持——本节 N1 定谳（`FUN_6f1a7430`@0x6f1a74a6 别名写站）
+/// 零勘正。
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaypointPath {
     /// `[C+0x34]` 航点数组 A（`[C+0x40]` 步 8，`[C+0x50]` 计数）。
