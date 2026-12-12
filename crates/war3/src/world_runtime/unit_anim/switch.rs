@@ -64,6 +64,8 @@ pub const FN_SWITCH_REISSUE: u32 = 0x6f677_dd0;
 /// 走速查询覆写臂的因子体 `FUN_6f185a40`（语义未登记）。
 pub const FN_SPRITE_FACTOR: u32 = 0x6f18_5a40;
 /// 切换回调登记宿主三处：`FUN_6f653220`（订单体尾段）、CUnit vt+0x40＝`FUN_6f673c30`、vt+0x1ac＝`FUN_6f66c930`。
+/// （E-0340EV2 ②：`FUN_6f653220`＝CUnit 类型替换 morph/Chaos 实现体定谳——
+/// 本表宿主记法维持；登记面见 `unit_attrs::morph_chain_va`。）
 pub const SWITCH_HOSTS: [u32; 3] = [0x6f65_3220, 0x6f66_c930, 0x6f67_3c30];
 /// 宿主块登记的两击杀回调：(kind, 回调地址)。
 pub const HOST_KILL_CALLBACKS: [(u8, u32); 2] = [

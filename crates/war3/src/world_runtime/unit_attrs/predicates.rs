@@ -19,6 +19,36 @@ pub const TYPE_MASK_TABLE_6F966448: [(i32, u32); 9] = [
     (20, 0x0800),
 ];
 
+/// E-0340EV2 ①：CUnit `+0x248` ＝ **单位分类位和**——12 词位表 `0x6fb69e98`
+/// （{词,位} 8B×12，位序 0x1..0x800；词串体 e0340w read_bytes 逐址钉，表基
+/// Ghidra 直名 `PTR_s_giant_6fb69e98`）。装载链＝记录侧 FUN_6f666c10（12 项
+/// 循环位 OR，`'_','-'` 跳过门）→ record+0x1c8（record[0x72]）；morph/初始化器
+/// 经 FUN_6f65aea0 struct+0x5c 拷贝至 CUnit+0x248（站 0x6f653517）。join＝
+/// E-0309 `[unit+0x248]&0x200`＝ward 店拒／E-0257 fact E bit3·5·7＝
+/// mechanical·sapper·ancient；上方 `TYPE_MASK_TABLE_6F966448` 为其可变型别
+/// 子集（E-0318 ⑤）。本表＝登记面常量（装载/写方宿主未接线＝沿留）。
+pub const CLASS_WORD_BIT_TABLE_6FB69E98: [(&str, u32); 12] = [
+    ("giant", 0x0001),
+    ("undead", 0x0002),
+    ("summoned", 0x0004),
+    ("mechanical", 0x0008),
+    ("peon", 0x0010),
+    ("sapper", 0x0020),
+    ("townhall", 0x0040),
+    ("ancient", 0x0080),
+    ("neutral", 0x0100),
+    ("ward", 0x0200),
+    ("standon", 0x0400),
+    ("tauren", 0x0800),
+];
+
+/// E-0340EV2 ①：CUnit `+0x24c` ＝ **targType&0x1e**（目标类型位）——记录侧
+/// `FUN_6f68bc10` targType `& 0x1e`（非法位告警 `"Invalid targType flag(s)
+/// 0x%08X on unit '%s'."`）→ record+0x1b4（record[0x6d]）；morph 经
+/// struct+0x78→`FUN_6f67c110` 条件 setter（在档）写 CUnit+0x24c。+0x24c
+/// 实例面未承载＝登记不取证（W1'：记录五 token 槽不并入 CUnit 建模）。
+pub const TARGTYPE_LOAD_MASK_0X1E: u32 = 0x1e;
+
 /// 按 `0x6f966448` 与字节门查询 `type_id` 对应的 `[+0x248]` 掩码（非法/越界/11/12/13 返回 `None`）。
 pub fn resolve_mutable_unit_type_mask(type_id: i32) -> Option<u32> {
     if !(9..=20).contains(&type_id) {

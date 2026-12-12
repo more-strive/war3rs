@@ -87,6 +87,10 @@ pub mod chain_va {
     /// 订单队列移除体（unit+0x2b0 计数/+0x2b4 数组）。
     pub const FN_ORDER_QUEUE_REMOVE: u32 = 0x6f24_bec0;
     /// 赏金哈希表读体（DAT_6fbec48c/0xc 步长桶；运行期值=显式输入）。
+    /// **E-0340EV2 ③ label 勘误候选**：asm 证实 FUN_6f662900＝record[0x18]
+    /// 供给量读（读方格＝P+0x80 供给格——E-0333 ② join）——「赏金」语义
+    /// 不成立，候选登记归 E-0247 归属窗裁定（`docs/evidence/e0247.md`
+    /// 勘误注记二）；本行为面零改动。
     pub const FN_BOUNTY_READ: u32 = 0x6f66_2900;
     /// 整数 stat 当前值读体（[FUN_6f037350()+0x78]）。
     pub const FN_STAT_READ: u32 = 0x6f03_9860;

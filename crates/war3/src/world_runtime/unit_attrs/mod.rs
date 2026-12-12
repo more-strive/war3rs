@@ -5,6 +5,23 @@
 //! - `UNIT_ATTRS_NATIVES` 钉死 140 名有序表与入口 VA（sha1 对齐静态探针）；
 //! - `UnitAttrState` 持有 CUnit 扩展字段面、型别数据面、商店/单位池、事件泵与边界事件流；
 //! - `UnitKernelRecorder` 供 T01–T27 真字节向量逐调用序对拍。
+//!
+//! E-0340EV2 增补二消费（WSIM-W10，2026-12-12；纯注记/登记面零行为改动）：
+//! ① CUnit+0x248 ＝ **单位分类位和**（12 词位表 `0x6fb69e98`，
+//!   [`predicates::CLASS_WORD_BIT_TABLE_6FB69E98`]；记录侧 FUN_6f666c10 位 OR→
+//!   record+0x1c8＝record[0x72]，morph/初始化器经 FUN_6f65aea0 struct+0x5c 拷贝）；
+//!   CUnit+0x24c ＝ **targType&0x1e**（[`predicates::TARGTYPE_LOAD_MASK_0X1E`]；
+//!   记录侧 record+0x1b4＝record[0x6d]，morph 经 FUN_6f67c110 条件 setter）。
+//!   Balance 记录 +0x380 复合型别词串五 token 槽 {c1 armor→rec+0x24c,
+//!   c2 artillery→+0x254, c3 melee→+0x248, c4 ranged→+0x250, c5 caster→+0x258}
+//!   ＝记录侧（W1'：不并入 CUnit 建模，消费方沿留）。join＝E-0309
+//!   `[unit+0x248]&0x200` ward 店拒／E-0257 fact E bit3·5·7。
+//! ② FUN_6f653220 ＝ CUnit 类型替换（morph/Chaos）实现体定谳（[`morph_chain_va`]）。
+//! ④ A1/A2 宿主翻正（[`unit_lifecycle_va`]）——位串生产链＝出生零 init（ctor）→
+//!   记录拷贝（morph/初始化器）→存档读回（存档流）；A2「强候选 13 站」收窄为
+//!   正证据域 {ctor 2＋存档流 2＋morph 1}。证据＝`docs/evidence/e0340.md` 增补二
+//!   ＋`evidence/summaries/e0340ev2-attack-domain-close-static.txt`（sha256
+//!   64cbb5bf…34f97）。
 
 use std::collections::BTreeMap;
 
@@ -126,6 +143,60 @@ pub mod unit_attrs_va {
     pub const POOL_THRESHOLD: u32 = 0x6f88_06a0;
     pub const FOG_CELL: u32 = 0x6f1c_e680;
     pub const FOG_CORE: u32 = 0x6f1e_7e70;
+}
+
+/// E-0340EV2 ④：A1/A2 宿主翻正（CUnit/记录域生命周期四体定谳）。
+pub mod unit_lifecycle_va {
+    /// `FUN_6f643580` ＝ CUnit ctor（CSelectable::vftable→CUnit::vftable；
+    /// `[0x92]/[0x93]=0` 出生零 init＋`[0x94]/[0x95]=−1` 哨兵对）＝2 站。
+    pub const CUNIT_CTOR: u32 = 0x6f64_3580;
+    /// `FUN_6f64e810` ＝ objdb 单位类型记录装载体（SLK 四源门
+    /// {4=Balance,3=Weapons,2=Abilities,1=UI}；缺串 `"Unit '%s' missing from
+    /// SLKs: %s%s%s%s"`；targType&0x1e→record[0x6d]；+0x380 分词双遍）＝4 站
+    /// （**对象＝记录非 CUnit 实例——A2 翻正**）。
+    pub const OBJDB_UNIT_RECORD_LOADER: u32 = 0x6f64_e810;
+    /// `FUN_6f682b00` ＝ CUnitDatabase ctor（RTTI 直名；记录带 stride init
+    /// `[0x91]=−1` 哨兵）＝4 站记录带 init（A2 翻正）。
+    pub const CUNIT_DATABASE_CTOR: u32 = 0x6f68_2b00;
+    /// `FUN_6f66f310` ＝ CUnit 存档流装载体（`CSaveGame.h` 路径串×2；
+    /// +0x248/+0x24c 从存档流读入 `in_ECX[0x92]/[0x93]`；stat keys
+    /// 0x80234..0x80258 置 0x400＋版本门 0x1784 加载 0x80319..0x80328）＝2 站。
+    pub const CUNIT_SAVE_STREAM_LOADER: u32 = 0x6f66_f310;
+    /// `FUN_6f66c930` ＝ CUnit 初始化器（A1 原样记法维持；
+    /// R141/UANIM-EV4 §(六)）——位串写站＝记录拷贝侧。
+    pub const CUNIT_INITIALIZER: u32 = 0x6f66_c930;
+}
+
+/// E-0340EV2 ②：FUN_6f653220＝CUnit 类型替换（morph/Chaos）实现体定谳
+/// （callers 12 站全 ability/order 域 0x6f4a/0x6f4e/0x6f52/0x6f57/0x6f58/
+/// 0x6f60/0x6f62；代表站体级门见 [`morph_chain_va::MORPH_CALLER_REPRESENTATIVE`]）。
+pub mod morph_chain_va {
+    /// `FUN_6f653220` ＝ 类型替换实现体。门＝`param_1==[CUnit+0x30]` 直退
+    /// （in_ECX＝CUnit：`[8]`=+0x20 旗／`[0x17]`=+0x5c 旗字／`[0xc]`=+0x30
+    /// 类型 fourCC）。序＝①读旧 byte[+0x248]{bit0x10→FUN_6f67ff30(1)＝thunk
+    /// 6f35a250／bit0x40→FUN_6f680380(1)＝thunk 6f35a270}→②旧类型 supply
+    /// 调整→③记录 getter 族→栈结构→④逐域拷贝（+0x248←struct+0x5c；
+    /// +0x24c←FUN_6f67c110(struct+0x78)＝targType&0x1e；+0x2f8/0x2fc 两 float
+    /// ＝相等门选回调 FUN_6f64c6a0/6f64c780——精名沿留）→⑤AUAbilReplaceInfo
+    /// 能力替换清单＋'AInv' 快表重查→⑥hero 型门（fourCC 高字节∈['A','Z']
+    /// 0x1a 窗；hero 臂 FUN_6f50b930/FUN_6f26c800）→⑦选择/声音/HUD 刷新→
+    /// ⑧FUN_6f1c3330([单例+0x28])→[P+0x34]≠0→FUN_6f274330(1)→⑨新
+    /// byte[+0x248]&0x40→FUN_6f680380(0)。
+    pub const MORPH_TYPE_REPLACE_CORE: u32 = 0x6f65_3220;
+    /// `FUN_6f652c80(param_2, [CUnit+0x30], param_1)` ＝ 旧类型 supply 调整
+    /// （D1p 减臂——峰值链 join 见 `crate::world_runtime::economy` 档头）。
+    pub const MORPH_OLD_TYPE_SUPPLY_ADJUST: u32 = 0x6f65_2c80;
+    /// `FUN_6f65aea0` ＝ 记录 getter 族装载体（in_EDX=slot→FUN_6f1c3330；
+    /// →栈结构；struct+0x5c＝分类位和源／struct+0x78＝targType&0x1e 源）。
+    pub const MORPH_RECORD_STRUCT_LOADER: u32 = 0x6f65_aea0;
+    /// `FUN_6f67c110` ＝ +0x24c 条件 setter（在档；morph 拷贝站）。
+    pub const TARGTYPE_CONDITIONAL_SETTER: u32 = 0x6f67_c110;
+    /// `FUN_6f53b6f0` ＝ 'AInv' 快表常量体（morph ⑤ 重查站；
+    /// FindAbility 转发 FUN_6f46f440——`attack_gate_hosts` R33 转录同源）。
+    pub const AINV_QUICKTABLE_FOURCC: u32 = 0x6f53_b6f0;
+    /// `FUN_6f4e2c00` ＝ callers 12 站代表站（订单体；`[this+0xdc]&[+0xd8]` 门
+    /// ∧`[unit+0x5c]&0x100==0`→`FUN_6f653220([this+0xe4],0,1,1,1,1,1,0,0,0)`）。
+    pub const MORPH_CALLER_REPRESENTATIVE: u32 = 0x6f4e_2c00;
 }
 
 /// E-0318 Q2..Q6 五大显式分桶（21 + 14 + 36 + 41 + 28 = 140）。

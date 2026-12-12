@@ -16,6 +16,9 @@ pub struct DeathProcessInputs {
     /// unit+0x19 旗（0x800=赏金门/0x200=资源支门——E-0264 面⑤）。
     pub flags_0x19: u32,
     /// 赏金读值（FUN_6f662900 哈希表读——运行期值）。
+    /// **E-0340EV2 ③ label 勘误候选**：FUN_6f662900＝record[0x18] 供给量读
+    /// （读方格＝P+0x80 供给格）——「赏金」语义候选不成立，归 E-0247 归属窗
+    /// 裁定（e0247.md 勘误注记二）；字段承载与行为面零改动。
     pub bounty_gold: i32,
     /// 玩家资源 stat 当前值（FUN_6f039860 读面——显式供给）。
     pub bounty_stat_current: i32,
@@ -33,6 +36,9 @@ pub enum DeathProcessOp {
     /// ③赏金门关（+0x19&0x800 清）。
     BountyGateClosed,
     /// ③赏金支（读→当前→差值写；0x248 峰值=E-0264 面⑤注记）。
+    /// E-0340EV2 ③ join：写方 stat 格＝P+0x80 供给格、峰值＝
+    /// **CPlayerWar3+0x248 食物供给历史峰值**（delta 源 FUN_6f662900＝
+    /// record[0x18]；E-0333 ② 格 join）——「赏金」label 勘误候选见上。
     BountyAwarded {
         read: i32,
         current: i32,

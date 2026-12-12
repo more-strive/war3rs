@@ -566,6 +566,14 @@ pub struct AttackQueryReport {
 /// 空→0xaa；`6f52b590(记录, unit)`（容器是否含 item）==0→0xaa；≠0→主路。
 /// （R32 增补六 D.8 判读候选：0xaa=AInv 找不到或 item 不在栏；0xa9=p1 空/
 /// `[p1+0x20]&1`/类型非 'item'——0xa9/0xaa 码级语义未证，行为面维持 asm 转录。）
+/// （E-0340EV2 ④ 消费链负观察闭合：产出码∈白名单 {0,0x96,0xa2,0xa9,0xaa,0x36}
+/// 经归一体 FUN_6f4e69f0 直通、其余→0x73 兜底〔cmp eax,0xa9@0x6f4e6a0d/
+/// cmp eax,0xaa@0x6f4e6a14 同宿主；零 E8 caller＝虚槽进入/未挂接沿留〕；
+/// 三 caller 全静默消费＝FUN_6f3d80b0 前置门 abort／FUN_6f419eb0→
+/// FUN_6f41d400 选择槽遍历剔除〔非文案路〕／FUN_6f3dfda0 薄壳族；
+/// 'Not enough' 全档零命中＝码→文案静态表未取得〔UNPROVEN 沿留；可见反馈
+/// 候选＝命令卡闪烁/音效〕——判读标签维持注释级，行为面＝R30 asm 转录
+/// 不变〔W3〕。）
 /// 主路：`mask=FUN_6f691240(unit)`；单位类 → 门
 /// `(mask, 旗, p1=vt+0xec(), p2=unit, p3=param_1, p4=param_2)`，否则
 /// `(mask, 旗, -1, 0, param_1, param_2)`；门返值即返。

@@ -22,6 +22,25 @@
 //!   本刀勘正——E-0245 §6 ×10 四态={0xf,0x10}∪{1,2}，食物 4/5 不在其列，
 //!   GetPlayerState 读侧恒等互证）。峰值 +0x24c 只升不降。
 //!
+//! E-0340EV2 ③ 峰值链定谳（WSIM-W10 注记消费；业务名升级——W2' 契约）：
+//! stat 读核 `FUN_6f039860(ECX=&格)`＝`FUN_6f037350([格+8],[格+0xc])` 解析→
+//! `[resolved+0x78]`（E-0247/0248 在档）；写核 `FUN_6f039900(v)` 同径＋
+//! `FUN_6f10d5d0(旧,0)` 变更通知。**CPlayerWar3+0x248 ＝ 食物供给历史峰值**
+//! （+0x248 臂 5 宿主：ECX=P+0x80 供给格〔E-0333 ② join〕；delta＝
+//! `FUN_6f662900`＝record[0x18]＝供给量〔unit_attrs_va::FOOD_MADE_TAIL〕；
+//! 死亡 bit0x800 门 stat−=／落地·增臂 stat+=／转移 FUN_6f67b5b0 三臂
+//! −旧/+新；峰值 `[P+0x248]=max(峰值,stat)` 减臂同形）；**CPlayerWar3+0x24c
+//! ＝食物占用历史峰值**（`FUN_6f23dac0(ECX=P,delta)` asm `LEA ECX,[P+0x90]`×3＝
+//! 占用格〔E-0333 ① join〕；delta＝`FUN_6f662960`＝record[0x17]＝占用成本
+//! 〔FOOD_USED_TAIL〕；死亡 bit0x200 门 `FUN_6f23dac0(−FUN_6f662960())`）。
+//! 计数器双源＝objdb 记录相邻双字 [0x17]/[0x18]（record+0x5c/+0x60）；
+//! CPlayerWar3 ctor `FUN_6f2387b0`＝`[0x88..0x96]` 连续零 init（峰值域出生）；
+//! `FUN_6f23dac0` callers 12 站（D1p 五宿主＋0x6f1f 资源域两站＋0x6f41/
+//! 0x6f4f/0x6f50/0x6f52 域五站）。**E-0247「FUN_6f662900＝单位赏金哈希表读」
+//! label 勘误候选**（asm 证实读方格＝P+0x80 供给格——delta 实为 food made；
+//! 见 `docs/evidence/e0247.md` 勘误注记二）。供给峰值 +0x248 本账本未承载
+//! （供给格 +0x80 未建模＝登记不取证；承载刀须与 E-0333 资源链合读——W2'）。
+//!
 //! db90 全式（[`Economy::apply`]）：0 短路返 0 → report 支（费率格读
 //! →分位选择〔id+0xb>1→1，否则 10〕→`(费率/分位)×amount/100` 截断→track
 //! 统计 key id+0x10）→ share 支（12 槽位百分比表 state+0x1e4 两列→逐盟友
@@ -128,7 +147,8 @@ pub struct PlayerLedger {
     pub lumber: i64,
     /// 食物占用（+0x90，s5；RAW 显示域——`FUN_6f23dac0` 直写无缩放）。
     pub food_used: i32,
-    /// 食物峰值（+0x24c；`CMP/JBE skip` 只升不降）。
+    /// 食物占用历史峰值（+0x24c；`CMP/JBE skip` 只升不降——E-0340EV2 ③
+    /// 定名升级〔原「食物峰值」〕；delta 源＝`FUN_6f662960`＝record[0x17]）。
     pub food_peak: i32,
     /// 金累计采集（+0x170，s15；×10 域，写不钳）。
     pub gold_gathered: i64,
@@ -199,9 +219,10 @@ impl PlayerLedger {
         });
     }
 
-    /// 食物增减（`FUN_6f23dac0` 全式：RAW 域 `cell += delta`；峰值
-    /// `state+0x24c = max(峰值, 新值)`——JBE skip 只升不降；无钳）。
-    /// 返回新显示值。
+    /// 食物占用增减（`FUN_6f23dac0` 全式＝占用格提交体：RAW 域
+    /// `cell += delta`；峰值 `state+0x24c = max(峰值, 新值)`——JBE skip
+    /// 只升不降；无钳；delta 源＝`FUN_6f662960`＝record[0x17]＝占用成本
+    /// ——E-0340EV2 ③ join）。返回新 RAW 值。
     pub fn food_delta(&mut self, delta: i32) -> i32 {
         self.food_used += delta;
         if self.food_used > self.food_peak {
