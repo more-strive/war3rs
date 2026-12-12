@@ -7,12 +7,21 @@
 //!
 //! 面：(a) 键匹配替换纯核（材质表视图＋slot_set＋两形门＋MDLX 适配）；(b) 双槽替换
 //! 算子＋逐层有效纹理表＋站点表；(c) 灰阶回退改按队色输入（texture_slot 签名）；
-//! (d) 逐实例绑定（build_with_team／bind_with_team）。
+//! (d) 逐实例绑定（build_with_team／bind_with_team）；(e) R289 键 32/34 树纹理面机械锚（REPLKEY-FIX-W 第 82 轮
+//! 消费对账——R289 窗未加测试锚，本节补齐）。
 
+mod common;
+
+use common::sha256;
 use std::path::Path;
 
+use war3::model::parse as parse_mdlx;
 use war3::model::{Geoset, Material, MaterialLayer, MdlxModel, Texture};
+use war3::mpq::{Archive, CryptTable};
+use war3::objdb::StdBand;
+use war3::render::entity_model_source::DestructableModelTable;
 use war3::render::entity_render::{EntityRenderRegistry, ModelResource, PartTexture};
+use war3::render::game_frame::ModelFace;
 use war3::render::model3d::{ModelMesh, TeamColorMeshInput};
 use war3::render::team_colors::player_index as pi;
 use war3::render::team_colors::texture_slot as ts;
@@ -786,4 +795,204 @@ fn bind_with_team_missing_supply_reports_missing() {
         PartTexture::Missing { path } => assert_eq!(path, TEAM_COLOR_PATH, "队色路径缺失面"),
         other => panic!("预期 Missing，实得 {other:?}"),
     }
+}
+
+// ─────────────────────────
+// (e) R289 键 32/34 树纹理面机械锚（REPLKEY-FIX-W 消费对账窗·render 台账第 82 轮）
+// ─────────────────────────
+//
+// 权威面＝`docs/evidence/e0279.md` 增补㉕（CAM-REPLKEY-W R287）/增补㉖（WSIM-EV23
+// R288）；落码＝battle 台账 R289（CAM-TREEFIX-W `96322bef`：`entity_model_source::
+// tree_replaceable`＋`game_frame::complete_replaceables`/`from_reader_with_replaceables`
+// ＋`world_scene` 穿线）。本节＝其套件机械锚补齐（R289 窗未加测试锚）＋消费对账登记；
+// 期望值机械转录自 `evidence/parsers/probe_wsim_ev23_static.py` S7 anchors 与 R287
+// 摘要 G 组钉值（不手抄语料）。消费窗零 REA job。
+//
+// 对账发现移交（R290 候选，详见任务记录 `.zcode/plans/replkey-fix-w-20261213.md`）：
+// 共享模型×异树皮分键（ITtw/ATtr 同 file 异 texFile——S7 锚）/E-0252 后缀序单源
+// /'_' 头门——本节只锚 R289 已落码面，不锚候选偏差。
+
+/// 4CC 字面→`[u8; 4]`（S7 锚 id 转换面）。
+fn byte_id(id: &str) -> [u8; 4] {
+    let b = id.as_bytes();
+    assert_eq!(b.len(), 4, "4CC {id}");
+    [b[0], b[1], b[2], b[3]]
+}
+
+/// 字节 hex（common::sha256 `[u8; 32]` 钉值对拍面）。
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// S7 树行锚六枚（probe S7 anchors 表机械转录：ID/texID/texFile 干）。
+const S7_TREE_ANCHORS: [(&str, u32, &str); 6] = [
+    ("ATtr", 32, "ReplaceableTextures\\AshenvaleTree\\AshenTree"),
+    ("NTtw", 34, "ReplaceableTextures\\NorthrendTree\\NorthTree"),
+    (
+        "LTlt",
+        31,
+        "ReplaceableTextures\\LordaeronTree\\LordaeronSummerTree",
+    ),
+    ("BTtw", 33, "ReplaceableTextures\\BarrensTree\\BarrensTree"),
+    ("ITtw", 32, "ReplaceableTextures\\AshenvaleTree\\Ice_Tree"),
+    (
+        "OTtw",
+        37,
+        "ReplaceableTextures\\OutlandMushroomTree\\MushroomTree",
+    ),
+];
+
+/// 合成档案带（S7 anchors 直译＋texID `'-'` 无值行；SLK 列 X1=ID/X2=file/X3=texID/X4=texFile）。
+fn synth_tree_band() -> StdBand {
+    let mut src = String::from(
+        "ID;PWXL;N;E\r\nB;X4;Y8;D0\r\n\
+         C;X1;Y1;K\"DestructableID\"\r\nC;X2;Y1;K\"file\"\r\n\
+         C;X3;Y1;K\"texID\"\r\nC;X4;Y1;K\"texFile\"\r\n",
+    );
+    let mut y = 2u32;
+    for (id, tex_id, tex_file) in &S7_TREE_ANCHORS {
+        src.push_str(&format!(
+            "C;X1;Y{y};K\"{id}\"\r\nC;X2;Y{y};K\"Doodads\\Terrain\\T\"\r\n\
+             C;X3;Y{y};K{tex_id}\r\nC;X4;Y{y};K\"{tex_file}\"\r\n"
+        ));
+        y += 1;
+    }
+    // texID `'-'`（无值）行：解析 None 面（引擎记录构建体同门——列值非 0 才写 +0x5c）。
+    src.push_str(&format!(
+        "C;X1;Y{y};K\"NOVA\"\r\nC;X2;Y{y};K\"Doodads\\Terrain\\T\"\r\n\
+         C;X3;Y{y};K\"-\"\r\nC;X4;Y{y};K\"ReplaceableTextures\\X\\Y\"\r\n"
+    ));
+    src.push_str("E\r\n");
+    StdBand::load("Units\\DestructableData", 0, src.as_bytes()).expect("合成 SLK 解析")
+}
+
+/// S7 行锚六枚＋`'-'` 无值行＋行缺（R289 `tree_replaceable` 机械锚）。
+#[test]
+fn r289_tree_replaceable_row_anchors() {
+    let band = synth_tree_band();
+    let t = DestructableModelTable::from_band(&band);
+    for (id, tex_id, tex_file) in &S7_TREE_ANCHORS {
+        assert_eq!(
+            t.tree_replaceable(&byte_id(id)),
+            Some((*tex_id, format!("{tex_file}.blp"))),
+            "S7 锚 {id}（texID＋texFile 干+.blp 拼——R289 落码形）"
+        );
+    }
+    assert_eq!(
+        t.tree_replaceable(&byte_id("NOVA")),
+        None,
+        "texID '-' 无值行"
+    );
+    assert_eq!(t.tree_replaceable(b"AOob"), None, "行缺");
+}
+
+/// 真档链锚（SKIP_ENV 门）：War3Patch.mpq 胜出档钉值（增补㉖④）＋六锚 tree_replaceable。
+#[test]
+fn r289_destructable_slk_corpus_anchors() {
+    let corpus =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !corpus.join("War3Patch.mpq").is_file() {
+        eprintln!("SKIP_ENV: testdata 语料缺席（War3Patch.mpq）");
+        return;
+    }
+    let mut archive = Archive::open(&corpus.join("War3Patch.mpq")).expect("War3Patch.mpq 开档");
+    let slk = archive
+        .read_file(&CryptTable::new(), b"Units\\DestructableData.slk")
+        .expect("DestructableData.slk 抽取");
+    // 增补㉖④：胜出档 209563 B sha256 f84e8717…44e3b。
+    assert_eq!(slk.len(), 209_563, "DestructableData.slk 字节数（增补㉖④）");
+    assert_eq!(
+        hex(&sha256(&slk)),
+        "f84e8717a58d8c38a69f84c6a95517966e5baf78e075f02c5c4bd38e42344e3b",
+        "DestructableData.slk sha256（增补㉖④）"
+    );
+    let band = StdBand::load("Units\\DestructableData", 0, &slk).expect("SLK 解析");
+    let table = DestructableModelTable::from_band(&band);
+    for (id, tex_id, tex_file) in &S7_TREE_ANCHORS {
+        assert_eq!(
+            table.tree_replaceable(&byte_id(id)),
+            Some((*tex_id, format!("{tex_file}.blp"))),
+            "真档 S7 锚 {id}"
+        );
+    }
+}
+
+/// AshenTree2S.mdx 占位键面×修复前后链（增补㉕ 钉值＋R289 落码面；SKIP_ENV 门）。
+#[test]
+fn r289_ashen_tree_bark_load_chain() {
+    let corpus =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !corpus.join("war3.mpq").is_file() {
+        eprintln!("SKIP_ENV: testdata 语料缺席（war3.mpq）");
+        return;
+    }
+    let mut archive = Archive::open(&corpus.join("war3.mpq")).expect("war3.mpq 开档");
+    let crypt = CryptTable::new();
+    // G3 钉值：AshenTree.blp 87,864 B（树皮真纹理在档）。
+    let blp = archive
+        .read_file(&crypt, b"ReplaceableTextures\\AshenvaleTree\\AshenTree.blp")
+        .expect("AshenTree.blp 抽取");
+    assert_eq!(blp.len(), 87_864, "AshenTree.blp 字节数（R287 G3）");
+    let mdx = archive
+        .read_file(&crypt, b"Doodads\\Terrain\\AshenTree\\AshenTree2S.mdx")
+        .expect("AshenTree2S.mdx 抽取");
+    // 增补㉕：2,745 B sha256 b81a999d1853d9ed…（前缀位钉）。
+    assert_eq!(mdx.len(), 2_745, "AshenTree2S.mdx 字节数（增补㉕）");
+    assert!(
+        hex(&sha256(&mdx)).starts_with("b81a999d1853d9ed"),
+        "AshenTree2S.mdx sha256 前缀（增补㉕）"
+    );
+    let model = parse_mdlx(&mdx).expect("MDX 解析");
+    // 占位键面：TEXS 项 replaceable==32、path 空、flags 0（增补㉕ 占位键实值）。
+    assert!(
+        model
+            .textures
+            .iter()
+            .any(|t| t.replaceable == 32 && t.path.is_empty() && t.flags == 0),
+        "TEXS 占位键项在场"
+    );
+    const BARK: &str = "ReplaceableTextures\\AshenvaleTree\\AshenTree.blp";
+    let mut read = |p: &str| archive.read_file(&crypt, p.as_bytes());
+    // 修复前形态（R286 根因回归锚）：占位键无输入＝零槽零路径登记。
+    let before = ModelFace::from_reader(&mut read, "Doodads\\Terrain\\AshenTree\\AshenTree2S.mdx")
+        .expect("修复前解析");
+    assert!(
+        before.mesh.texture_paths.is_empty(),
+        "修复前：占位键无路径登记（白垫根因——R286 定谳）"
+    );
+    assert!(
+        before.mesh.parts.iter().all(|p| p.texture_slot.is_none()),
+        "修复前：占位键部件零槽"
+    );
+    // 修复后（R289 from_reader_with_replaceables）：占位项补路径置 0→槽命中→
+    // 载荷非 1×1 白垫（rgba len>4）＋读档失败面零。
+    let after = ModelFace::from_reader_with_replaceables(
+        &mut read,
+        "Doodads\\Terrain\\AshenTree\\AshenTree2S.mdx",
+        &[(32, BARK.to_string())],
+    )
+    .expect("修复后解析");
+    let slot = after
+        .mesh
+        .texture_paths
+        .iter()
+        .position(|p| p == BARK)
+        .expect("树皮路径入纹理表");
+    assert!(
+        after
+            .mesh
+            .parts
+            .iter()
+            .any(|p| p.texture_slot == Some(slot)),
+        "部件槽命中树皮（R289 补全面）"
+    );
+    assert!(
+        !after.tex_failed.iter().any(|p| p == BARK),
+        "树皮读档失败面零"
+    );
+    assert!(
+        after.textures[slot].rgba.len() > 4,
+        "槽载荷非 1×1 白垫（rgba {} B）",
+        after.textures[slot].rgba.len()
+    );
 }
