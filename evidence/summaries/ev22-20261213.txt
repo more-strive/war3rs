@@ -1,0 +1,35 @@
+# WSIM-EV22 静态探针摘要（2026-12-13）
+# raw: out-20261212180632-ev22-a-highband-jqrh.json + out-20261212180649-ev22-b-callees-82a7.json；Game.dll PE 直读双通道；32 函数 extent/head8 + asm 锚 + 常量/fourCC + census
+# PASS 31 FAIL 0
+
+PASS S0 raw-a calls=60 zero-isError | n=60 err=0
+PASS S0 raw-b calls=36 zero-isError | n=36 err=0
+PASS S0 parsed 20 hosts x3 tools
+PASS S0 parsed 12 callees x3 tools
+PASS S1 extent 32 fns (start/total/nseg)
+PASS S2 asm anchors
+PASS S3 head8 32 fns
+PASS S3 tail 0x6f1112c0 = c20800 | c20800
+PASS S3 tail 0x6f111950 = c20400 | c20400
+PASS S3 tail 0x6f1a7930 = c3 | c3
+PASS S3 shim 0x6f109490 E9 rel32 -> 0x6f1112c0 | 0x6f1112c0
+PASS S3 shim 0x6f109490 body[15] == 0xcc pad | cc
+PASS S3 shim 0x6f109d20 E9 rel32 -> 0x6f111950 | 0x6f111950
+PASS S3 shim 0x6f109d20 body[15] == 0xcc pad | cc
+PASS S3 dword @0x6fb593ec = 0x3f000000 | 0x3f000000
+PASS S3 dword @0x6fb59400 = 0x3f333333 | 0x3f333333
+PASS S3 dword @0x6fb59478 = 0x7f7fffff | 0x7f7fffff
+PASS S3 dword @0x6fbb828c = 0x3fd75f98 | 0x3fd75f98
+PASS S3 dword @0x6fbb81d4 = 0x3fa3faf7 | 0x3fa3faf7
+PASS S3 fourCC 0x41486d74 = 'tmHA' | tmHA
+PASS S3 fourCC 0x41497470 = 'ptIA' | ptIA
+PASS S3 fourCC 0x75676f6c = 'logu' | logu
+PASS S3 fourCC 0x2b61676c = 'lga+' | lga+
+PASS S3 string @0x6f960160 | "CProximityMap::DataSaveDriver: URT erro
+PASS S3 string @0x6f9601b0 | cproximitymap.cpp
+PASS S4 census 0x6f80 = 15 | 15
+PASS S4 census 0x6f85 = 2 | 2
+PASS S4 census 0x6f86 = 1 | 1
+PASS S4 census 0x6f89 = 2 | 2
+PASS S4 census 0x6f8a = 1 | 1
+PASS S4 highband total = 21 | 21
