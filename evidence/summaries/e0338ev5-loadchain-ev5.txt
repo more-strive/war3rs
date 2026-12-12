@@ -1,0 +1,56 @@
+========================================================================
+LOADCHAIN-EV5 装载会话执行链余项（E-0338 增补；菜单台账 R204）
+========================================================================
+[PASS] G0.game-sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G0.raw-e109c-sha256  6394b3ec0d9ef1bd1e4dee4795bf8bb661867daec9dca50133f04035fc65dae6
+
+── S1 FUN_6f281770 NetGlue 下载初始化核（G3-2 上游宿主）体级 ──
+[PASS] S1.extent-head  0x6f281770 55
+[PASS] S1.extent-tail-ret4  0x6f2818ff ret 4
+[PASS] S1.insn-count  105 条
+[PASS] S1.call-stations  [["0x6f2817b8", "0x6f287020"], ["0x6f2817da", "0x6f30f560"], ["0x6f2817e7", "0x6f30da70"], ["0x6f281800", "0x6f283400"], ["0x6f281813", "0x6f282fc0"], ["0x6f281826", "0x6f282140"], ["0x6f281836", "0x6f30e890"], ["0x6f281845", "0x6f282b20"], ["0x6f28186f", "0x6f282b40"], ["0x6f2818b6", "0x6f30db40"], ["0x6f2818bf", "0x6f30de80"], ["0x6f2818ca", "0x6f2800f0"], ["0x6f2818d1", "0x6f286a90"], ["0x6f2818e0", "0x6f30e9c0"], ["0x6f2818f7", "0x6f771125"]]
+[PASS] S1.indirect-fire-station  [["0x6f2818ae", "ff5010"]] [vt+0x10] 槽4 fire
+[PASS] S1.gate-topology  [["0x6f2817bf", "je", "0x6f2818d8"], ["0x6f2817ee", "je", "0x6f2818d8"], ["0x6f281807", "je", "0x6f2818d8"], ["0x6f28181a", "je", "0x6f2818d8"], ["0x6f28182d", "je", "0x6f2818d8"], ["0x6f28183d", "je", "0x6f2818e5"], ["0x6f28184c", "jne", "0x6f2818e5"]] 门1-5→0x6f2818d8 错误支／门6-7→0x6f2818e5 静默出
+[PASS] S1.error-arm-ecx7  ff772c33d28d4a07 ＝push[this+0x2c];xor edx;lea ecx,[edx+7]→FUN_6f30e9c0(7,0,[this+0x2c])
+[PASS] S1.flag-extract-282b40  [["0x6f281852", "mov", "ecx, dword ptr [ebp - 0x80]"], ["0x6f281855", "mov", "eax, ecx"], ["0x6f281857", "and", "ecx, 0x400010"], ["0x6f28185d", "shr", "eax, 0x12"], ["0x6f281860", "and", "eax, 1"], ["0x6f281863", "neg", "ecx"], ["0x6f281865", "push", "eax"], ["0x6f281866", "sbb", "ecx, ecx"], ["0x6f281868", "neg", "ecx"], ["0x6f28186a", "push", "0"], ["0x6f28186c", "push", "ecx"], ["0x6f28186d", "mov", "ecx, edi"], ["0x6f28186f", "call", "0x6f282b40"]] ＝rec+0x34→bool{bit4,18,22}/0/bit18
+[PASS] S1.fire-event-stack  [["0x6f281874", "mov", "dword ptr [ebp - 0x178], 0"], ["0x6f28187e", "mov", "dword ptr [ebp - 0x174], 0"], ["0x6f281888", "mov", "dword ptr [ebp - 0x170], 0"], ["0x6f281892", "mov", "dword ptr [ebp - 0x17c], 0x6f9754bc"], ["0x6f28189c", "mov", "eax, dword ptr [edi]"], ["0x6f28189e", "lea", "ecx, [ebp - 0x17c]"], ["0x6f2818a4", "push", "ecx"], ["0x6f2818a5", "mov", "ecx, edi"], ["0x6f2818a7", "mov", "dword ptr [ebp - 4], 0"], ["0x6f2818ae", "call", "dword ptr [eax + 0x10]"]] ＝事件{vt=0x6f9754bc,0,0,0}→[this vt+0x10] 槽4 fire（ecx=this）
+[PASS] S1.post-fire-chain  [["0x6f2818b1", "mov", "esi, dword ptr [edi + 0x2c]"], ["0x6f2818b4", "mov", "ecx, esi"], ["0x6f2818b6", "call", "0x6f30db40"], ["0x6f2818bb", "mov", "edx, esi"], ["0x6f2818bd", "mov", "cl, al"], ["0x6f2818bf", "call", "0x6f30de80"], ["0x6f2818c4", "movzx", "eax, al"], ["0x6f2818c7", "mov", "ecx, edi"], ["0x6f2818c9", "push", "eax"], ["0x6f2818ca", "call", "0x6f2800f0"], ["0x6f2818cf", "mov", "ecx, edi"], ["0x6f2818d1", "call", "0x6f286a90"], ["0x6f2818d6", "jmp", "0x6f2818e5"]]
+[PASS] S1.this-arg-form  [["0x6f28179d", "mov", "edi, ecx"], ["0x6f28179f", "mov", "ecx, dword ptr [ebp + 8]"], ["0x6f2817a2", "mov", "byte ptr [ebp - 0xb4], 0"]] ＝this=ECX 入口；栈参 [ebp+8]→FUN_6f287020 的 ECX
+[PASS] S1.caller-ecx-inherit  FUN_6f284140 站 0x6f284193 前零 call 零 ECX 写 ＝this=GS ECX 继承
+[PASS] S1.caller-window  [["0x6f28417a", "mov", "eax, dword ptr [esi + 0x14]"], ["0x6f28417d", "mov", "dword ptr [edi + 0xa4], eax"], ["0x6f284183", "cmp", "eax, 1"], ["0x6f284186", "jne", "0x6f284221"], ["0x6f28418c", "add", "esi, 0x120"], ["0x6f284192", "push", "esi"], ["0x6f284193", "call", "0x6f281770"]] ＝[GS+0xa4]=[evt+0x14] 写＋kind==1 门＋栈参=param_1+0x120
+[PASS] S1.census  E8=['0x6f284193'] E9=[] DW=[] ＝E8 恰 1 站∈FUN_6f284140（E-0109 GS 槽+0x2c 对合）
+[PASS] S1.raw109c.FUN_6f287020  OK
+[PASS] S1.raw109c.FUN_6f30da70  OK
+[PASS] S1.raw109c.FUN_6f283400  OK
+[PASS] S1.raw109c.FUN_6f282fc0  OK
+[PASS] S1.raw109c.FUN_6f282140  OK
+[PASS] S1.raw109c.FUN_6f30e890  OK
+[PASS] S1.raw109c.FUN_6f282b20  OK
+[PASS] S1.raw109c.FUN_6f282b40  OK
+[PASS] S1.raw109c.CNetGlueGameSetup::CEventChangeGameSetup::vftable  OK
+[PASS] S1.raw109c.FUN_6f30e9c0(in_ECX[0xb])  OK
+[PASS] S1.raw109c.FUN_6f771125  OK
+
+── S2 FUN_6f1c2a90 对局结束 UI 入口（E-0177 体全录 join＋字节钉）──
+[PASS] S2.extent  0x6f1c2a90..0x6f1c2c21 130 条
+[PASS] S2.census  E8=['0x6f2ee615'] E9=['0x6f1c2a7f'] DW=0 ＝双 caller 字节落位（E8∈FUN_6f2ee590＝E-0177 caller②；E9∈FUN_6f1c2a10 尾跳＝caller①）
+[PASS] S2.thunk-6f050d00-stations  ["0x6f1c2aad", "0x6f1c2ac1", "0x6f1c2ade"] ＝+0x2fc thunk 门三站（FUN_6f050d00=jmp FUN_6f0516f0）
+[PASS] S2.gate324-call-2330  [["0x6f1c2b0a", "cmp", "dword ptr [esi + 0x324], 0"], ["0x6f1c2b11", "jne", "0x6f1c2b2a"], ["0x6f1c2b13", "mov", "ecx, esi"], ["0x6f1c2b15", "call", "0x6f1c2330"], ["0x6f1c2b1a", "pop", "edi"], ["0x6f1c2b1b", "pop", "esi"], ["0x6f1c2b1c", "mov", "ecx, dword ptr [ebp - 4]"], ["0x6f1c2b1f", "xor", "ecx, ebp"], ["0x6f1c2b21", "call", "0x6f771125"], ["0x6f1c2b26", "mov", "esp, ebp"], ["0x6f1c2b28", "pop", "ebp"], ["0x6f1c2b29", "ret", ""]] ＝+0x324==0（未结束）→FUN_6f1c2330 直返（E-0177 读法字节钉）
+
+── S3 FUN_6f2c6d60 SS case0xd 退场/再战（E-0126 case-d 流 join＋全体汇编＋勘补）──
+[PASS] S3.extent  0x6f2c6d60..0x6f2c6dcc 29 条（push esi 入／尾 ret）
+[PASS] S3.census  E8=['0x6f2d2a28', '0x6f2d79a0'] E9=[] DW=0 ＝恰两站：0x6f2d2a28∈FUN_6f2d2950(DISPATCH_SCORE_SCREEN，E-0126 收口注记锚)／0x6f2d79a0∈FUN_6f2d7970(槽21 旁证，E-0126 事实⑨)
+[PASS] S3.head-seq  [["0x6f2c6d60", "push", "esi"], ["0x6f2c6d61", "mov", "esi, ecx"], ["0x6f2c6d63", "call", "0x6f30d630"], ["0x6f2c6d68", "push", "0"], ["0x6f2c6d6a", "lea", "ecx, [esi + 0x26c]"], ["0x6f2c6d70", "call", "0x6f7c0c20"]] ＋FUN_6f09dd80@0x6f2c6d77（E-0126 头序字节钉）
+[PASS] S3.gate-6fbe4238  8b0d3842be6f ＝mov ecx,[0x6fbe4238]；test;jne 0x6f2c6d96
+[PASS] S3.arm-eq0  [["0x6f2c6d87", "mov", "ecx, 1"], ["0x6f2c6d8c", "call", "0x6f33d270"], ["0x6f2c6d91", "jmp", "0x6f2e2790"]] ＝门==0 支 FUN_6f33d270(1)→尾跳 FUN_6f2e2790
+[PASS] S3.arm-ne0  [["0x6f2c6d96", "and", "dword ptr [0x6fb662e8], 0xfffffffe"], ["0x6f2c6d9d", "call", "0x6f1c2330"], ["0x6f2c6da2", "test", "eax, eax"], ["0x6f2c6da4", "je", "0x6f2c6dcc"], ["0x6f2c6da6", "or", "dword ptr [0x6fb662e8], 1"], ["0x6f2c6dad", "mov", "edx, 1"], ["0x6f2c6db2", "push", "0"], ["0x6f2c6db4", "push", "1"], ["0x6f2c6db6", "mov", "ecx, edx"], ["0x6f2c6db8", "call", "0x6f1c1cb0"], ["0x6f2c6dbd", "call", "0x6f2e2790"], ["0x6f2c6dc2", "mov", "ecx, 1"], ["0x6f2c6dc7", "jmp", "0x6f33d270"], ["0x6f2c6dcc", "ret", ""]] ＝旗&=~1→FUN_6f1c2330→返 0 裸 ret（E-0126 未录早退支＝勘补）→旗|=1→FUN_6f1c1cb0(ecx=1,{1,0})→FUN_6f2e2790→ecx=1 尾跳 FUN_6f33d270
+[PASS] S3.flag-and-bytes  8325e862b66ffe ＝and dword [0x6fb662e8],0xfffffffe（离场旗清 bit0）
+
+── S4 FUN_6f1c2330 开战提交（E-0231 事实B/C 在档）caller census ──
+[PASS] S4.census  E8=['0x6f1c2b15', '0x6f284863', '0x6f2c6d9d'] E9=[] ＝恰三 caller 字节落位 {FUN_6f1c2a90, FUN_6f2847f0(就绪门，E-0231 事实B), FUN_6f2c6d60}＝E-0338 G2 三 caller 面闭
+
+── S5 引证对拍（零重证；E-0141／MENU-EV21 join）──
+[PASS] S5.6f056e00-head16  55 8b ec 8b 49 08 85 c9 74 06 5d e9 10 00 00 00 ＝E-0141 指令级转录 join（je 0x6f056e10→pop ebp;ret 8 空表直返／非空 jmp 6e20 续段）
+[PASS] S5.6f2d8500-join  E8=0 E9=0 DW=[('.rdata', '0x6f9843d0')] ＝MENU-EV21 A13/A14/A19 join（CSkirmish 主虚表 0x6f9843a4+0x2c=槽11）
+
+TOTAL 41 checks, 0 FAIL
