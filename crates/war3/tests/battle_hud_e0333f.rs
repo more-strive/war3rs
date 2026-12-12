@@ -59,8 +59,10 @@ const EV5_STATIC_SUMMARY_SHA: &str =
     "aaecf7d7f5b4e4f952c9b7187a7da4e3b653a22a1e6feab3b7fdf515798a5500";
 const UI_SCALE: f32 = 800.0;
 const Y_SCALE: f32 = 1.0;
-/// ctor 四帧基线 quad 钉值（e0255/e0333e 同源）。
-const BASELINE_QUADS: usize = 18;
+/// ctor 四帧基线 quad 钉值（2026-12-12 WORLD-BLANK 定因窗勘正：CinematicPanel
+/// ctor 期即 vt+0xd0 隐藏〔0x6f34b3f0，CGAMEUI_CTOR_HIDE〕，其余三帧零 Backdrop
+/// 纹理面 ⇒ 基线 0；显式显示态 18 归 game_hud_e0209::CINE_EXPECTED_QUADS）。
+const BASELINE_QUADS: usize = 0;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -352,10 +354,15 @@ fn session_emission_live_full_chain() {
     assert_eq!(emi.cover_hit, Some(0), "命中盖序");
     assert!(emi.gaps.is_empty(), "缺席域段零 gaps");
 
-    // 活会话帧结构面不变（ctor 四帧 18 quads——发射记录不进 DrawList，
-    // GPU 接线归渲染线消费窗）。
+    // 活会话帧结构面不变（基线 0 quads：CinematicPanel ctor 隐藏——发射
+    // 记录不进 DrawList，GPU 接线归渲染线消费窗）。
     let (_list, stats) = rt.first_frame();
     assert_eq!(stats.quads, BASELINE_QUADS, "结构面不变");
+    assert_eq!(
+        stats.ctor_hidden,
+        vec!["CinematicPanel"],
+        "ctor 隐藏成员在表"
+    );
 }
 
 // ═══════════════════════════

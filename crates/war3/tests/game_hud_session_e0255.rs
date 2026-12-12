@@ -54,11 +54,15 @@ const DOTA: &str = concat!(
     "/../../testdata/DotA v6.83d.w3x"
 );
 
-/// ctor 四帧基线 quad 钉值（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18；
-/// 变更语料须复核——game_hud_e0209::CINE_EXPECTED_QUADS 同源）。
-const BASELINE_QUADS: usize = 18;
-/// Ending 态 quad 钉值（基线 18+GameResultBackdrop 9=1 背景+8 边框片）。
-const ENDING_QUADS: usize = 27;
+/// ctor 四帧基线 quad 钉值（2026-12-12 WORLD-BLANK 定因窗勘正：四帧中
+/// CinematicPanel ctor 期即 vt+0xd0 隐藏〔0x6f34b3f0，E-0193 事实B+CGAMEUI_CTOR_HIDE〕
+/// 其余三帧零 Backdrop 纹理面 ⇒ 基线 0；显式显示态=CINE_SHOWN_QUADS 18）。
+const BASELINE_QUADS: usize = 0;
+/// 显式显示输入下的 CinematicPanel 发射钉值（E-0223 2026-12-01 CornerSize 勘误：2×9；
+/// 触发源〔过场模式族〕未取证=产品零调用点，套件以显式显示驱动结构验收）。
+const CINE_SHOWN_QUADS: usize = 18;
+/// Ending 态 quad 钉值（基线 0+GameResultBackdrop 9=1 背景+8 边框片）。
+const ENDING_QUADS: usize = 9;
 
 fn real_session() -> war3::game_session::GameSession {
     let path = Path::new(DOTA);
@@ -105,11 +109,31 @@ fn wiring_normal_phase_readout_and_quads_positive() {
     assert_eq!(readout.observer, None, "观察槽＝本机槽 ⇒ 门不读");
     assert!(report.result_projection.is_none(), "未触发不投影");
 
-    // 结构性 quad 证明：ctor 四帧 DrawList 实产 14 quads（语料钉值）。
+    // 结构性 quad 面：基线=CinematicPanel ctor 隐藏 ⇒ 零 quad（ctor 隐藏成员
+    // 如实在表）；显式显示输入驱动 DrawList 实产（结构证明面——CinematicPanel
+    // 2×9 九宫，E-0223 CornerSize 勘误同源），再回隐藏态。
     let (list, stats) = rt.first_frame();
-    assert!(stats.quads > 0, "对局 HUD DrawList quad 计数>0（结构性）");
-    assert_eq!(stats.quads, BASELINE_QUADS, "ctor 四帧语料钉值");
+    assert_eq!(stats.quads, BASELINE_QUADS, "ctor 隐藏基线=零 quad");
+    assert_eq!(
+        stats.ctor_hidden,
+        vec!["CinematicPanel"],
+        "ctor 隐藏成员在表"
+    );
     assert_eq!(list.quads.len(), stats.quads);
+    rt.apply_cinematic_visibility(true);
+    let (shown_list, shown_stats) = rt.first_frame();
+    assert_eq!(shown_stats.quads, CINE_SHOWN_QUADS, "显式显示=2×9 九宫发射");
+    assert_eq!(shown_list.quads.len(), shown_stats.quads);
+    assert!(
+        shown_stats.missing_textures.is_empty(),
+        "面板裸名纹理经解析域（resolved={} missing={:?})",
+        shown_stats.skins_resolved.len(),
+        shown_stats.missing_textures
+    );
+    rt.apply_cinematic_visibility(false);
+    let (back_list, back_stats) = rt.first_frame();
+    assert_eq!(back_stats.quads, BASELINE_QUADS, "隐藏恢复基线");
+    assert_eq!(back_list, list, "隐藏恢复逐位同基线");
     // GRD 隐藏位在身（vt+0xd0 语义=置位0 隐）。
     let gr = rt
         .arena()
@@ -257,8 +281,11 @@ fn absent_domain_structural_none() {
     assert_eq!(report.result_projection, None);
     assert_eq!(report.domain_origin, None, "缺席投影无来源");
     let (_l, stats) = rt.first_frame();
-    assert!(stats.quads > 0, "结构 quad>0 独立于资源域");
-    assert_eq!(stats.quads, BASELINE_QUADS);
+    assert_eq!(
+        stats.quads, BASELINE_QUADS,
+        "结构 quad 面独立于资源域（ctor 隐藏基线）"
+    );
+    assert_eq!(stats.ctor_hidden, vec!["CinematicPanel"]);
     // 结构化行缺席面。
     let line = session_hud::wiring_line(&report);
     assert!(line.contains("readout[absent]"), "{line}");
@@ -284,7 +311,7 @@ fn domain_snapshot_sources_fallback_and_lane_label() {
     let report = link.apply(&mut rt, chain.session(), &proj);
     assert!(report.readout.is_none());
     let (_l, stats) = rt.first_frame();
-    assert!(stats.quads > 0);
+    assert_eq!(stats.quads, BASELINE_QUADS);
 
     // 车道源标签：空核拷出=ScriptLaneSnapshot（值表空→读数缺席如实）。
     let core = TickExecCore::new();

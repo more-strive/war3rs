@@ -98,7 +98,15 @@
 //!   直建帧 SimpleConsole 非 39 域；余名（35）中 **GameResultDialog 一名
 //!   已由动态层承载**（Ending 相位会话驱动发射，层 4；其余 34 名）发射
 //!   时机=原版惰建单站 `FUN_6f1c2a90` 驱动（对局启动编排面），归运行期/
-//!   会话编排刀。
+//!   会话编排刀。**CinematicPanel ctor 期隐藏（2026-12-12 WORLD-BLANK
+//!   定因窗，零新 REA job）**：CGameUI ctor 建帧站 0x6f34b3aa 之后随即对帧
+//!   对象虚调 `vt+0xd0`（槽52=隐藏，E-0177 极性定谳；站点 0x6f34b3f0，
+//!   权威表=[`crate::hudframes::CGAMEUI_CTOR_HIDE`]）——bind 期按
+//!   [`FIRST_FRAME_CTOR_HIDDEN`] 置隐藏位，首帧零 quad（此前无条件发射
+//!   两套过场黑边九宫 18 quad 盖满全屏＝用户报「进入游戏主界面什么内容
+//!   都没有显示出来」的 HUD 侧定因）；**显示触发源（过场模式族）未取证**
+//!   ＝只留显式输入面 [`HudRuntime::apply_cinematic_visibility`]，产品
+//!   路径零调用点、不自发展示。
 //! ② 运行期数值面——**资源数字已接（层 6，2026-11-17 E-0255 §3 消费刀）**：
 //!   gold/lumber 读数站模型面=[`resources::resource_readout`]（值源=玩家状态
 //!   域 ×10 编码值表 /10 读侧，W1-B 资源域对接=`script_runtime::tick_exec`
@@ -257,6 +265,13 @@ pub const FIRST_FRAME_EMISSION: &[&str] = &[
     "UpperButtonBarFrame",
     "CinematicPanel",
 ];
+
+/// 首帧发射集内的 **ctor 期初始隐藏成员**（CGameUI ctor 体序内直建后随即
+/// `vt+0xd0` 隐藏——权威表=[`crate::hudframes::CGAMEUI_CTOR_HIDE`]，本表=
+/// 该表 ∩ [`FIRST_FRAME_EMISSION`]，模块单测钉互证）。模型承载=bind 期置
+/// arena `flags_c` 位0（E-0177 极性：`vt+0xd0`=置位隐；槽9 守卫 `&3!=0`
+/// 跳过整棵子树——与层 4 结果屏隐藏位同一承载），首帧零 quad。
+pub const FIRST_FRAME_CTOR_HIDDEN: &[&str] = &["CinematicPanel"];
 
 /// 槽3 路由普查实参（evt=0）：**仅轨道分类输入**——SimpleFamily/GroupShared
 /// 两类结果与 evt 无关（刀E 路由闭合测试钉定）；Own 类 evt 相关臂不构成
@@ -451,6 +466,59 @@ impl HudRuntime {
     /// 会话驱动便捷入口（快照=对端契约 `GameSession::hud_snapshot`）。
     pub fn update(&mut self, session: &GameSession) {
         self.apply_snapshot(&session.hud_snapshot());
+    }
+
+    // ─────────────────────────
+    // ctor 期初始隐藏成员（CGameUI ctor 直建后随即 vt+0xd0；2026-12-12
+    // WORLD-BLANK 定因窗——权威表 hudframes::CGAMEUI_CTOR_HIDE）
+    // ─────────────────────────
+
+    /// ctor 期初始隐藏施加（bind 期一次）：[`FIRST_FRAME_CTOR_HIDDEN`] 成员
+    /// 根帧置 `flags_c` 位0（`vt+0xd0` 隐藏语义；槽9 守卫 `&3!=0` 跳过整棵
+    /// 子树）。幂等（置位）；成员绑定失败（报告已归因）跳过不猜补。
+    fn apply_ctor_hidden_visibility(&mut self) {
+        for &name in FIRST_FRAME_CTOR_HIDDEN {
+            if let Some(frame) = self
+                .bindings
+                .iter()
+                .find(|b| b.name == name)
+                .map(|b| b.frame)
+            {
+                self.arena.body_mut(frame).flags_c |= 1;
+            }
+        }
+    }
+
+    /// CinematicPanel 显示位读取（模型承载=根帧 `flags_c` 位0 取反；帧不在场=
+    /// false——绑定失败面由报告承载，不猜补）。ctor 初值＝隐藏
+    /// （[`FIRST_FRAME_CTOR_HIDDEN`]）。
+    pub fn cinematic_panel_visible(&self) -> bool {
+        self.binding("CinematicPanel")
+            .map(|b| self.arena.body(b.frame).flags_c & 1 == 0)
+            .unwrap_or(false)
+    }
+
+    /// CinematicPanel 显隐**显式输入面**（引擎原语：`shown`＝`vt+0xd4` 清位0
+    /// 显／否则 `vt+0xd0` 置位0 隐——E-0177 极性，与结果屏同一承载）。
+    ///
+    /// **触发源未取证**：原版显示面（过场模式族）的触发链不在库，本模型不
+    /// 自发展示；产品路径零调用点（首帧恒 ctor 隐藏态）。本入口供显式输入
+    /// 承载与结构验收（面板九宫/裸名皮肤解析面的发射结构钉值由套件以显式
+    /// 显示态驱动）——非运行期行为声明。幂等。
+    pub fn apply_cinematic_visibility(&mut self, shown: bool) {
+        if let Some(frame) = self
+            .bindings
+            .iter()
+            .find(|b| b.name == "CinematicPanel")
+            .map(|b| b.frame)
+        {
+            let flags = &mut self.arena.body_mut(frame).flags_c;
+            if shown {
+                *flags &= !1u32;
+            } else {
+                *flags |= 1;
+            }
+        }
     }
 
     // ─────────────────────────

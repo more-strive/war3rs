@@ -1,0 +1,115 @@
+HUD CinematicPanel ctor 期隐藏面（2026-12-12 WORLD-BLANK 定因窗）零桥字节探针
+A. Game.dll size=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS  A1 Game.dll sha256 == e04d1716…0c3a  [e04d1716603c075e]
+PASS  A2 节映像含 .text/.rdata  [.text@0x00001000 .rdata@0x0094e000 .data@0x00b59000 _RDATA@0x00bfb000 .rsrc@0x00bfc000 .reloc@0x00bfd000]
+PASS  A3 建帧站/隐藏站 ∈ ctor 体 [0x6f349fa0,0x6f34b788)  [build=0x6f34b3aa hide=0x6f34b3f0]
+
+B. 建帧站→隐藏站字节锚
+PASS  B1 [0x6f98b618] 名串 == 'CinematicPanel'  [CinematicPanel]
+PASS  B2 0x6f34b3a5 mov ecx,0x6f98b618  [b918b6986f]
+PASS  B3 0x6f34b3aa call 0x6f0909c0（按名建帧 FUN_6f0909c0）  [e81156d4ff]
+PASS  B4 0x6f34b3b4 mov [edi+0x400],eax（slot 0x100 dword 索引）  [898700040000]
+PASS  B5 0x6f34b3e8 mov ecx,[edi+0x400]; mov eax,[ecx]; call dword ptr [eax+0xd0]  [8b8f000400008b01ff90d0000000]
+
+C. 建帧站之后至隐藏站线性解码（无分支无门）
+PASS  C1 解码连续覆盖 [build+5, hide+6)  [17 条 0x6f34b3af..0x6f34b3f6]
+PASS  C2 段内零跳转/零返回（仅直 call）  [-]
+PASS  C3 段内恰三 call（SetPoint/FUN_6f09ca50/vt+0xd0）  [0x6f34b3d4 call 0x6f0bd8a0; 0x6f34b3e3 call 0x6f09ca50; 0x6f34b3f0 call dword ptr [eax + 0xd0]]
+      0x6f34b3af  6a01             push 1
+      0x6f34b3b1  83ec08           sub esp, 8
+      0x6f34b3b4  898700040000     mov dword ptr [edi + 0x400], eax
+      0x6f34b3ba  8d88b4000000     lea ecx, [eax + 0xb4]
+      0x6f34b3c0  c744240400000000 mov dword ptr [esp + 4], 0
+      0x6f34b3c8  c7042400000000   mov dword ptr [esp], 0
+      0x6f34b3cf  6a07             push 7
+      0x6f34b3d1  56               push esi
+      0x6f34b3d2  6a07             push 7
+      0x6f34b3d4  e8c724d7ff       call 0x6f0bd8a0
+      0x6f34b3d9  6a00             push 0
+      0x6f34b3db  6a00             push 0
+      0x6f34b3dd  8b8f00040000     mov ecx, dword ptr [edi + 0x400]
+      0x6f34b3e3  e86816d5ff       call 0x6f09ca50
+      0x6f34b3e8  8b8f00040000     mov ecx, dword ptr [edi + 0x400]
+      0x6f34b3ee  8b01             mov eax, dword ptr [ecx]
+      0x6f34b3f0  ff90d0000000     call dword ptr [eax + 0xd0]
+
+D. ctor 体全域 vt+0xd0/vt+0xd4 虚调普查（前导 ECX 来源）
+      线性解码覆盖 6120/6120 字节、1461 条
+      0x6f34b3f0 call [reg+0xd0]  前导: mov eax, dword ptr [ecx]
+      合计 vt+0xd0=1 vt+0xd4=0
+PASS  D1 隐藏站 0x6f34b3f0 在普查集恰一次  [1]
+      [edi+0x400] 读站: 0x6f34b3dd, 0x6f34b3e8
+PASS  D2 隐藏站前导读 [edi+0x400] 站在普查集  [0x6f34b3e8]
+
+E. MPQ 语料面：CinematicPanel.fdf 生效档
+      生效档 War3Patch.mpq bytes=3237 sha256[:16]=9b3340d55e0c0b4a
+      行数=101
+      | IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",
+      | Frame "FRAME" "CinematicPanel" {
+      | Frame "BACKDROP" "CinematicBottomBorder" {
+      | Width 0.8,
+      | Height 0.14,
+      | SetPoint BOTTOMRIGHT, "CinematicPanel", BOTTOMRIGHT, 0.0, 0.0,
+      | DecorateFileNames,
+      | BackdropTileBackground,
+      | BackdropBackground  "EscMenuBackground",
+      | BackdropCornerFlags "UL|UR|T",
+      | BackdropCornerSize  0.04,
+      | BackdropBackgroundSize  0.256,
+      | BackdropBackgroundInsets 0.0 0.01 0.0 0.0,
+      | BackdropEdgeFile  "CinematicBorder",
+      | BackdropBlendAll,
+      | }
+      | Frame "FRAME" "CinematicScenePanel" {
+      | Frame "BACKDROP" "CinematicPortraitBackground" {
+      | Width 0.116,
+      | Height 0.116,
+      | SetPoint BOTTOMLEFT, "CinematicPanel", BOTTOMLEFT, 0.014, 0.014,
+      | DecorateFileNames,
+      | BackdropBackground  "EscMenuBlankBackground",
+      | }
+      | Frame "SPRITE" "CinematicPortrait" {
+      | Width 0.116,
+      | Height 0.116,
+      | SetPoint BOTTOMLEFT, "CinematicPanel", BOTTOMLEFT, 0.014, 0.014,
+      | }
+      | Frame "BACKDROP" "CinematicPortraitCover" {
+      | Width 0.144,
+      | Height 0.144,
+      | SetPoint BOTTOMLEFT, "CinematicPanel", BOTTOMLEFT, 0.0, 0.0,
+      | DecorateFileNames,
+      | BackdropTileBackground,
+      | BackdropBackground  "EscMenuBlankBackground",
+      | BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+      | BackdropCornerSize  0.048,
+      | BackdropBackgroundSize  0.256,
+      | BackdropBackgroundInsets 0.01 0.01 0.01 0.01,
+      | BackdropEdgeFile  "EscMenuBorder",
+      | BackdropBlendAll,
+      | }
+      | Frame "TEXT" "CinematicSpeakerText" INHERITS "EscMenuTitleTextTemplate" {
+      | SetPoint TOPLEFT, "CinematicPortraitCover", TOPRIGHT, 0.015, -0.035,
+      | }
+      | Frame "TEXT" "CinematicDialogueText" INHERITS "EscMenuTitleTextTemplate" {
+      | Width 0.55,
+      | SetPoint TOPLEFT, "CinematicSpeakerText", BOTTOMLEFT, 0.0, -0.004,
+      | }
+      | }
+      | Frame "BACKDROP" "CinematicTopBorder" {
+      | Width 0.8,
+      | Height 0.0275,
+      | SetPoint TOPLEFT, "CinematicPanel", TOPLEFT, 0.0, 0.0,
+      | DecorateFileNames,
+      | BackdropTileBackground,
+      | BackdropBackground  "EscMenuBackground",
+      | BackdropCornerFlags "BL|BR|B",
+      | BackdropCornerSize  0.04,
+      | BackdropBackgroundSize  0.256,
+      | BackdropBackgroundInsets 0.0 0.0 0.01 0.0,
+      | BackdropEdgeFile  "CinematicBorder",
+      | BackdropBlendAll,
+      | }
+      | }
+PASS  E1 生效档结构行在档  [66 行]
+
+合计 PASS=14 FAIL=0 SKIP=0

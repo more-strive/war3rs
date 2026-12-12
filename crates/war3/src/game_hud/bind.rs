@@ -270,6 +270,9 @@ impl HudRuntime {
         // 绑定期显隐初值=按绑定快照相位求值（动态层·层 4 的同一规则；
         // 非 Ending 会话——如装载链尾 WaitWorld——结果屏隐藏位在身）。
         rt.apply_result_visibility();
+        // ctor 期初始隐藏成员（CGameUI ctor 直建后随即 vt+0xd0——
+        // FIRST_FRAME_CTOR_HIDDEN；与结果屏同一隐藏位承载，独立于相位）。
+        rt.apply_ctor_hidden_visibility();
         Ok(rt)
     }
 }

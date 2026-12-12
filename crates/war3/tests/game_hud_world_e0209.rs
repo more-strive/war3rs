@@ -363,9 +363,11 @@ fn exit_settlement_routes_through_world_data() {
     assert!(d.first_apply);
     assert!(!rt.result_dialog_visible());
     let (base_list, base_stats) = rt.first_frame();
+    // ctor 四帧基线（2026-12-12 WORLD-BLANK 定因窗：CinematicPanel ctor 期
+    // vt+0xd0 隐藏⇒零 quad）。
     assert_eq!(
-        base_stats.quads, 18,
-        "ctor 四帧基线（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18）"
+        base_stats.quads, 0,
+        "ctor 四帧基线（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18；ctor 隐藏后首帧零 quad）"
     );
 
     // 真实离场链：原子三段（E-0177 GOM→SetScreen(0xc)→E-0126 收尾）。
@@ -392,7 +394,10 @@ fn exit_settlement_routes_through_world_data() {
     assert!(rt.result_dialog_visible(), "Ending ⇒ 显示位在身（层 4）");
     let (end_list, end_stats) = rt.first_frame();
     assert_eq!(end_stats.emission.len(), 5, "ctor 四帧+动态成员");
-    assert_eq!(end_stats.quads, 27, "层 4 解锁钉值（18+背板 1+8 边框片）");
+    assert_eq!(
+        end_stats.quads, 9,
+        "层 4 解锁钉值（基线 0+背板 1+8 边框片）"
+    );
 
     // 结算变体（层 4b；结果码=显式外部输入——E-0177 未决③ 产生方未证）。
     // 码 0=ContinueOnly：高度 0.512×800=409.6，CornerSize=38.4 下与默认高同为全 9 片
@@ -400,7 +405,7 @@ fn exit_settlement_routes_through_world_data() {
     rt.apply_result_variant(0).expect("码 0 在定义域");
     let (var_list, var_stats) = rt.first_frame();
     assert!(var_stats.result_variant.is_some());
-    assert_eq!(var_stats.quads, 27, "ContinueOnly 全 9 片（18+9）");
+    assert_eq!(var_stats.quads, 9, "ContinueOnly 全 9 片（基线 0+9）");
     assert_ne!(var_list, end_list, "变体高度 0.512≠0.192 ⇒ dst 变");
 
     // 回落真实快照：隐藏恢复+发射回基线（DrawList 逐位同基线；stats 的

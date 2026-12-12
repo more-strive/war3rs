@@ -230,6 +230,47 @@ fn first_frame_structural() {
     for q in &list.quads {
         assert!((q.texture as usize) < list.textures.len());
     }
+    // ── ctor 期初始隐藏（2026-12-12 WORLD-BLANK 定因窗；零新 REA job）──
+    // CGameUI ctor 建帧站 0x6f34b3aa 之后随即对 CinematicPanel 虚调 vt+0xd0
+    // （隐藏，E-0177 极性；站点 0x6f34b3f0，权威表 hudframes::
+    // CGAMEUI_CTOR_HIDE）⇒ 首帧零 quad/零纹理；发射集成员表不变（走查照旧，
+    // 隐藏由槽9 守卫 `&3!=0` 跳过整棵子树承载）。
+    assert_eq!(
+        stats.ctor_hidden,
+        vec!["CinematicPanel"],
+        "ctor 期隐藏成员（FIRST_FRAME_CTOR_HIDDEN）"
+    );
+    assert!(
+        !rt.cinematic_panel_visible(),
+        "CinematicPanel ctor 隐藏位在身"
+    );
+    assert_eq!(
+        stats.quads, 0,
+        "ctor 四帧首帧零 quad（CinematicPanel 隐藏）"
+    );
+    assert!(list.textures.is_empty(), "首帧纹理表空（零发射）");
+    assert!(stats.skins_resolved.is_empty(), "零纹理即零裸名解析记录");
+    assert!(stats.missing_textures.is_empty());
+    let (list2, stats2) = rt.first_frame();
+    assert_eq!(list, list2, "隐藏态首帧可重复调用逐位同值");
+    assert_eq!(stats, stats2);
+    let base_line = stats.summary_line();
+    assert!(base_line.contains("quads=0"));
+    assert!(base_line.contains("ctor-hidden=CinematicPanel"));
+    assert!(base_line.contains("skins-resolved=0"));
+    // ── 显式显示输入面（引擎原语 vt+0xd4；产品路径零调用点——显示触发源
+    //    〔过场模式族〕未取证）：结构验收以显式显示态驱动 CinematicPanel
+    //    发射结构（E-0223 2026-12-01 CornerSize 勘误：2×9 九宫）与裸名皮肤
+    //    解析链（E-0183①）——下方裸名面断言即显式显示态。
+    rt.apply_cinematic_visibility(true);
+    assert!(rt.cinematic_panel_visible(), "显式显示=清 +0xb0 位0");
+    let (cine_list, cine_stats) = rt.first_frame();
+    assert_eq!(cine_stats.emission, stats.emission, "发射集成员表不变");
+    assert_eq!(cine_stats.phase, stats.phase);
+    assert!(cine_stats.ctor_hidden.is_empty(), "显示后出 ctor 隐藏表");
+    for q in &cine_list.quads {
+        assert!((q.texture as usize) < cine_list.textures.len());
+    }
     // 裸名纹理（EscMenu 族模板名，非文件路径）：DrawList 经 frameui 入表端
     // 补名（E-0223⑤：名缺 '.' 补 '.blp'）携带完成名 → 链四档直查不中→经
     // war3skins.txt 解析域回落（E-0183① 映射链，键空间=裸名——完成名 miss 后
@@ -238,12 +279,12 @@ fn first_frame_structural() {
     // E-0183 Border 族钉值吻合）——门关（skin=None）即全解析，缺失清单空；
     // 重映射键形=DrawList 完成名（'.blp'），值=皮肤路径不变。
     assert!(
-        stats.missing_textures.is_empty(),
+        cine_stats.missing_textures.is_empty(),
         "缺失纹理：{:?}",
-        stats.missing_textures
+        cine_stats.missing_textures
     );
     assert_eq!(
-        stats.skins_resolved,
+        cine_stats.skins_resolved,
         vec![
             (
                 "EscMenuBackground.blp".to_string(),
@@ -265,23 +306,23 @@ fn first_frame_structural() {
         "裸名→[Default] 节值（生效档语料钉值）"
     );
     // 解析重映射后：DrawList 纹理表=真实资产路径（渲染层直用），stats 同源。
-    let resolved_paths: Vec<String> = stats
+    let resolved_paths: Vec<String> = cine_stats
         .skins_resolved
         .iter()
         .map(|(_, v)| v.clone())
         .collect();
-    assert_eq!(list.textures, resolved_paths);
-    assert_eq!(stats.textures, list.textures);
+    assert_eq!(cine_list.textures, resolved_paths);
+    assert_eq!(cine_stats.textures, cine_list.textures);
     // 可重复调用（纯走查）：二次调用逐位同值。
-    let (list2, stats2) = rt.first_frame();
-    assert_eq!(list, list2);
-    assert_eq!(stats, stats2);
+    let (cine_list2, cine_stats2) = rt.first_frame();
+    assert_eq!(cine_list, cine_list2);
+    assert_eq!(cine_stats, cine_stats2);
     // 结构化单行含全部计数字段。
-    let line = stats.summary_line();
+    let line = cine_stats.summary_line();
     assert!(line.contains("ui-built=true"));
     assert!(line.contains("emission=ConsoleUI,ResourceBarFrame,UpperButtonBarFrame,CinematicPanel"));
     assert!(line.contains("frames=39/"));
-    assert!(line.contains(&format!("quads={}", stats.quads)));
+    assert!(line.contains(&format!("quads={}", cine_stats.quads)));
     // 布局轨消费计数（仲裁件② 裁定「消费」）：普查+生效域。
     assert!(line.contains("skins-resolved=4"));
     assert!(line.contains("slot3-routed=39"));
@@ -312,11 +353,17 @@ fn first_frame_structural() {
         cine_textured, CINE_BACKDROP_NODES,
         "CinematicPanel 树 Backdrop 面计数"
     );
-    assert_eq!(stats.quads, CINE_EXPECTED_QUADS);
-    assert_eq!(stats.textures.len(), CINE_EXPECTED_TEXTURES);
+    assert_eq!(cine_stats.quads, CINE_EXPECTED_QUADS);
+    assert_eq!(cine_stats.textures.len(), CINE_EXPECTED_TEXTURES);
+    // 可逆：显式隐藏输入（vt+0xd0）⇒ 回 ctor 隐藏态，DrawList 与基线逐位同值。
+    rt.apply_cinematic_visibility(false);
+    assert!(!rt.cinematic_panel_visible());
+    let (back_list, back_stats) = rt.first_frame();
+    assert_eq!(back_list, list, "隐藏恢复基线逐位同值");
+    assert_eq!(back_stats, stats);
     println!(
-        "PROBE {} textured-nodes={}/{}",
-        line, textured, cine_textured
+        "PROBE base={} shown={} textured-nodes={}/{}",
+        base_line, line, textured, cine_textured
     );
 }
 
@@ -447,6 +494,9 @@ fn first_frame_skins_domain_gate() {
     let (session, root) = bound_session();
     let ctx = HudAssetContext::new(&root).with_skin("Orc");
     let mut rt = HudRuntime::bind(&session, ctx).unwrap();
+    // CinematicPanel ctor 期隐藏（2026-12-12 WORLD-BLANK 定因窗）⇒ 裸名解析
+    // 域门的发射源改由显式显示输入驱动（vt+0xd4 语义；产品路径零调用点）。
+    rt.apply_cinematic_visibility(true);
     let (_list, stats) = rt.first_frame();
     assert!(stats.missing_textures.is_empty());
     let get = |n: &str| -> String {
@@ -503,7 +553,13 @@ fn ending_result_dialog_dynamic_emission() {
     assert_eq!(base_stats.phase, Some(Phase::WaitWorld));
     assert!(!base_stats.result_dialog_visible);
     assert_eq!(base_stats.emission.len(), 4);
-    assert_eq!(base_stats.quads, CINE_EXPECTED_QUADS, "基线=ctor 四帧");
+    // 基线=ctor 四帧（2026-12-12 WORLD-BLANK 定因窗：CinematicPanel ctor 期
+    // vt+0xd0 隐藏⇒首帧零 quad；Ending 动态成员 GameResultBackdrop 独占发射面）。
+    assert_eq!(
+        base_stats.quads, 0,
+        "基线=ctor 四帧（CinematicPanel ctor 隐藏）"
+    );
+    assert_eq!(base_stats.ctor_hidden, vec!["CinematicPanel"]);
     let gr = rt.binding("GameResultDialog").unwrap().frame;
     assert!(
         rt.arena().body(gr).flags_c & 1 == 1,
@@ -559,8 +615,8 @@ fn ending_result_dialog_dynamic_emission() {
     // GameResultBackdrop：BackdropCornerSize=0.048×800=38.4、BackgroundSize=0.128×800=102.4，
     // 对话框高 153.6>2×38.4 ⇒ 1 背景+8 边框片（UL/UR/BL/BR/L/R/T/B）全发射。
     assert_eq!(
-        end_stats.quads, 27,
-        "Ending=基线 18+GameResultBackdrop 9（1 背景+8 边框片）"
+        end_stats.quads, 9,
+        "Ending=基线 0+GameResultBackdrop 9（1 背景+8 边框片）"
     );
     let close = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01);
     let expected_dst: [[f32; 4]; 9] = [
@@ -576,14 +632,14 @@ fn ending_result_dialog_dynamic_emission() {
     ];
     for (i, want) in expected_dst.iter().enumerate() {
         assert!(
-            close(end_list.quads[18 + i].dst, *want),
+            close(end_list.quads[i].dst, *want),
             "背板片 {i} dst={:?} 期望 {want:?}",
-            end_list.quads[18 + i].dst
+            end_list.quads[i].dst
         );
     }
     // 背景片 uv=平铺倍数（W/102.4 × H/102.4；BackdropTileBackground
     // + BackgroundSize 0.128×800）。
-    let uv = end_list.quads[18].uv;
+    let uv = end_list.quads[0].uv;
     assert!(close(uv, [0.0, 0.0, 2.625, 1.5]), "背景片 uv={uv:?}");
     let gr_tree = rt
         .binding("GameResultDialog")
@@ -641,9 +697,22 @@ fn ending_result_dialog_dynamic_emission() {
         "缺失纹理：{:?}",
         end_stats.missing_textures
     );
-    // 纹理面：EscMenuBackground/EscMenuBorder 与 ctor 四帧背板共用皮肤键
-    // （CinematicPanel 同款）——纹理表零新增（4 不变）。
-    assert_eq!(end_list.textures, base_list.textures);
+    // 纹理面（2026-12-12 基线勘正后）：Ending 发射面独占 GameResultBackdrop
+    // 两皮肤键（E-0177 语料「GameResultBackdrop（EscMenuBackground/Border 贴图）」
+    // ＋E-0183 [Default] 节值；基线=CinematicPanel ctor 隐藏零纹理）——键序=
+    // GameResultBackdrop 属性序（BackdropBackground→BorderFile）。
+    assert!(
+        base_list.textures.is_empty(),
+        "基线零纹理（CinematicPanel 隐藏）"
+    );
+    assert_eq!(
+        end_list.textures,
+        vec![
+            "UI\\Widgets\\EscMenu\\Human\\human-options-menu-background.blp".to_string(),
+            "UI\\Widgets\\EscMenu\\Human\\human-options-menu-border.blp".to_string(),
+        ],
+        "Ending 纹理表=GameResultBackdrop 两皮肤键"
+    );
     // DrawList 内部自洽：纹理下标都在表内。
     for q in &end_list.quads {
         assert!((q.texture as usize) < end_list.textures.len());
@@ -763,13 +832,13 @@ fn ending_result_variant_button_layer() {
         "QuitOnly 矩形 H=0.112×800=89.6（cy=340 保持）：{:?}",
         rect.c
     );
-    // DrawList：CornerSize=38.4，矮框 H=89.6>2×38.4 ⇒ 全 9 片（18+9=27）。
+    // DrawList：CornerSize=38.4，矮框 H=89.6>2×38.4 ⇒ 全 9 片（基线 0+9；2026-12-12 CinematicPanel ctor 隐藏勘正）。
     let (v3_list, v3_stats) = rt.first_frame();
-    assert_eq!(v3_stats.quads, 27);
+    assert_eq!(v3_stats.quads, 9);
     assert!(
-        close4(v3_list.quads[18].dst, [273.6, 223.2, 526.4, 296.8]),
+        close4(v3_list.quads[0].dst, [273.6, 223.2, 526.4, 296.8]),
         "QuitOnly 背景片 dst={:?}",
-        v3_list.quads[18].dst
+        v3_list.quads[0].dst
     );
     assert_ne!(v3_list, base_list, "变体高度=几何差面（0.192→0.112）");
     assert_eq!(v3_stats.emission, base_stats.emission, "发射集成员表不变");
@@ -797,9 +866,9 @@ fn ending_result_variant_button_layer() {
     );
     let (v2_list, v2_stats) = rt.first_frame();
     assert!(
-        close4(v2_list.quads[18].dst, [273.6, -96.8, 526.4, 616.8]),
+        close4(v2_list.quads[0].dst, [273.6, -96.8, 526.4, 616.8]),
         "两者背景片 dst={:?}",
-        v2_list.quads[18].dst
+        v2_list.quads[0].dst
     );
     assert_eq!(v2_stats.result_variant, Some(Variant::ContinueAndRestart));
 
@@ -826,10 +895,10 @@ fn ending_result_variant_button_layer() {
         "变体态不随相位复位"
     );
     assert_eq!(
-        back_stats.quads, CINE_EXPECTED_QUADS,
-        "隐藏 ⇒ 回 ctor 四帧基线"
+        back_stats.quads, 0,
+        "隐藏 ⇒ 回 ctor 四帧基线（CinematicPanel ctor 隐藏=零 quad）"
     );
-    assert_eq!(back_list.quads.len(), CINE_EXPECTED_QUADS);
+    assert_eq!(back_list.quads.len(), 0);
 
     println!(
         "PROBE RESULT-VARIANT fdf-height=0.192 quit-only-height=0.112 both-height=0.912 quads {}->{} bg-dst-y0 191.2->223.2",

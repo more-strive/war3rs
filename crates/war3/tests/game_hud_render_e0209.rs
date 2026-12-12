@@ -186,6 +186,17 @@ fn hud_first_frame_offscreen_render() {
         other => panic!("DotA 会话链应 Started：{other:?}"),
     };
     let mut rt = HudRuntime::bind(&session, HudAssetContext::new(INSTALL)).expect("HUD 绑定");
+    // ctor 期初始隐藏（2026-12-12 WORLD-BLANK 定因窗）：CinematicPanel 建完即
+    // vt+0xd0 隐藏 ⇒ 首帧零 quad；显式显示输入后驱动面板发射结构（像素面验收
+    // 的被测发射=显式显示态；产品路径零调用点）。
+    let (base_list, base_stats) = rt.first_frame();
+    assert_eq!(base_stats.ctor_hidden, vec!["CinematicPanel"]);
+    assert_eq!(
+        base_stats.quads, 0,
+        "首帧零 quad（CinematicPanel ctor 隐藏）"
+    );
+    assert!(base_list.textures.is_empty(), "首帧纹理表空（零发射）");
+    rt.apply_cinematic_visibility(true);
     let (list, stats) = rt.first_frame();
     assert_eq!(
         stats.emission,
@@ -198,7 +209,7 @@ fn hud_first_frame_offscreen_render() {
     );
     assert_eq!(
         stats.quads, 18,
-        "CinematicPanel 18 quads（E-0223 2026-12-01 CornerSize 勘误）"
+        "CinematicPanel 18 quads（E-0223 2026-12-01 CornerSize 勘误；显式显示态）"
     );
     assert!(
         stats.missing_textures.is_empty(),
@@ -309,10 +320,14 @@ fn ending_unlocked_offscreen_render() {
         "Ending 动态发射成员在列"
     );
     assert_eq!(
-        stats.quads, 27,
-        "解锁钉值：18+GameResultBackdrop 9（E-0223 2026-12-01 CornerSize 勘误）"
+        stats.quads, 9,
+        "解锁钉值：基线 0+GameResultBackdrop 9（E-0223 2026-12-01 CornerSize 勘误；2026-12-12 CinematicPanel ctor 隐藏勘正）"
     );
-    assert_eq!(list.textures.len(), 4, "纹理表零新增（共用皮肤键）");
+    assert_eq!(
+        list.textures.len(),
+        2,
+        "Ending 纹理表=GameResultBackdrop 两皮肤键"
+    );
     assert!(stats.missing_textures.is_empty());
 
     // 逐纹理上传（与首帧测同链）。
@@ -357,7 +372,7 @@ fn ending_unlocked_offscreen_render() {
             .expect("direct");
         queue.submit(Some(encoder.finish()));
         let direct = read_target(&device, &queue, &target);
-        assert_eq!(direct, offscreen, "Ending 双路径逐位全等（21 quads）");
+        assert_eq!(direct, offscreen, "Ending 双路径逐位全等（9 quads）");
         direct.chunks(4).filter(|px| px[3] > 0).count()
     };
 
@@ -371,13 +386,15 @@ fn ending_unlocked_offscreen_render() {
     // 差面，像素级为结构断言非钉值）。
     rt.apply_result_variant(3).expect("变体 3");
     let (v3_list, v3_stats) = rt.first_frame();
-    assert_eq!(v3_stats.quads, 27);
+    assert_eq!(v3_stats.quads, 9);
     let cov_v3 = coverage_of(&v3_list);
     assert!(
         cov_v3 < cov_fdf,
         "QuitOnly 矮框覆盖 {cov_v3} 应小于 FDF 高覆盖 {cov_fdf}"
     );
     println!(
-        "HUD-ENDING-RENDER coverage-fdf={cov_fdf} coverage-quit-only={cov_v3} quads=27 textures=4"
+        "HUD-ENDING-RENDER coverage-fdf={cov_fdf} coverage-quit-only={cov_v3} quads={} textures={}",
+        v3_stats.quads,
+        list.textures.len()
     );
 }

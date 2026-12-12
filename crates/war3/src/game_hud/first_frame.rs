@@ -190,6 +190,16 @@ impl HudRuntime {
             layout_registered,
             layout_effective,
             result_dialog_visible: self.result_dialog_visible(),
+            ctor_hidden: FIRST_FRAME_CTOR_HIDDEN
+                .iter()
+                .copied()
+                .filter(|name| {
+                    self.bindings
+                        .iter()
+                        .find(|b| b.name == *name)
+                        .is_some_and(|b| self.arena.body(b.frame).flags_c & 1 == 1)
+                })
+                .collect(),
             result_variant: self.result_variant,
             result_code_cache: self.result_code_cache,
         };

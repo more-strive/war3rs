@@ -282,6 +282,42 @@ pub const CGAMEUI_CTOR_FRAMES: &[CtorFrameBuild] = &[
     },
 ];
 
+/// ctor 期直建帧的初始隐藏行（CGameUI ctor 体序内：建帧站之后随即对帧对象
+/// 虚调 `vt+0xd0`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CtorFrameHide {
+    /// this 槽索引（dword；帧对象指针存 `this+slot*4`——与 [`CtorFrameBuild::slot`]
+    /// 同一记法）。
+    pub slot: u16,
+    /// 帧名（∈ [`CGAMEUI_CTOR_FRAMES`]）。
+    pub name: &'static str,
+    /// `call dword ptr [eax+0xd0]` 站点（EAX=帧对象 vtable、ECX=帧对象）。
+    pub hide_site: u32,
+}
+
+/// ctor 期直建后**随即隐藏**的帧行（2026-12-12 WORLD-BLANK 定因窗登记；零新
+/// REA job——事实源=在库 raw `e0193a-cgameui-frames` 的 CGameUI ctor 伪码
+/// 〔FUN_6f349fa0：`in_ECX[0x100]=FUN_6f0909c0(…)` 后紧跟 `(*(*in_ECX[0x100]+0xd0))()`〕
+/// ＋Game.dll 字节直读机械锚）。
+///
+/// 字节链（Game.dll sha256 `e04d1716…0c3a` 直读；站点序无分支无门）：
+/// `0x6f34b3a5  B9 18 B6 98 6F        mov ecx,0x6f98b618`（名串 `CinematicPanel`）
+/// `0x6f34b3aa  E8 11 56 D4 FF        call 0x6f0909c0`（按名建帧）
+/// `0x6f34b3b4  89 87 00 04 00 00     mov [edi+0x400],eax`
+/// `0x6f34b3e8  8B 8F 00 04 00 00     mov ecx,[edi+0x400]`
+/// `0x6f34b3ee  8B 01                 mov eax,[ecx]`
+/// `0x6f34b3f0  FF 90 D0 00 00 00     call dword ptr [eax+0xd0]`
+///
+/// 极性＝E-0177 定谳 `vt+0xd0`（CFrame 槽52）＝隐藏（三行为证据；E-0167
+/// CEscMenu ctor「全 vt+0xd0=初始隐藏」同向先例）——即 CinematicPanel 在
+/// CGameUI ctor 期**建完即隐藏**，首帧不发射；其显示面（过场模式族触发）
+/// 未取证＝不建模不猜。
+pub const CGAMEUI_CTOR_HIDE: &[CtorFrameHide] = &[CtorFrameHide {
+    slot: 0x100,
+    name: "CinematicPanel",
+    hide_site: 0x6f34_b3f0,
+}];
+
 /// 两段注册站点（E-0193 增补事实A/G）：39 名表 20+19 两段装填 + 两哈希表
 /// 宿主 .data 相邻单例对。
 pub const REGISTRAR_A: (u32, u32, u32, u32) = (0x6f34_a2f5, 0x6fb6_9720, 0x6fbb_9d24, 0x6f09_0bd0);

@@ -132,6 +132,11 @@ pub struct FirstFrameStats {
     /// arena `flags_c` 位0 取反；动态层·层 4——快照 `phase==Ending` 求值，
     /// 幂等）。
     pub result_dialog_visible: bool,
+    /// ctor 期初始隐藏成员（[`FIRST_FRAME_CTOR_HIDDEN`]）中隐藏位在身者
+    /// （成员序；CGameUI ctor 直建后随即 `vt+0xd0`——显式显示输入施加后
+    /// 该成员出表）。隐藏位承载=`flags_c` 位0，与 [`Self::result_dialog_visible`]
+    /// 同域。
+    pub ctor_hidden: Vec<&'static str>,
     /// 结果码变体（动态层·层 4b；`None`=未施加——结果码=显式外部输入
     /// [`HudRuntime::apply_result_variant`]，快照无此字段）。
     pub result_variant: Option<crate::glue::gameover::Variant>,
@@ -143,8 +148,13 @@ pub struct FirstFrameStats {
 impl FirstFrameStats {
     /// 结构化单行（对齐 menu_preview TEXT-EMIT 行风格）。
     pub fn summary_line(&self) -> String {
+        let ctor_hidden = if self.ctor_hidden.is_empty() {
+            "-".to_string()
+        } else {
+            self.ctor_hidden.join(",")
+        };
         format!(
-            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{} result-dialog={} result-variant={:?} result-code={:?}",
+            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{} result-dialog={} ctor-hidden={} result-variant={:?} result-code={:?}",
             self.phase,
             self.ui_built,
             self.emission.join(","),
@@ -163,6 +173,7 @@ impl FirstFrameStats {
             self.layout_effective,
             self.layout_registered,
             self.result_dialog_visible,
+            ctor_hidden,
             self.result_variant,
             self.result_code_cache,
         )

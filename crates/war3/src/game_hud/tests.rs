@@ -35,6 +35,32 @@ fn emission_set_is_ctor_direct_four() {
 }
 
 #[test]
+fn ctor_hidden_set_matches_ctor_hide_table() {
+    // 互证钉（2026-12-12 WORLD-BLANK 定因窗）：FIRST_FRAME_CTOR_HIDDEN=
+    // CGAMEUI_CTOR_HIDE ∩ FIRST_FRAME_EMISSION（权威表=hudframes，
+    // 本表=交集投影）；行与 CGAMEUI_CTOR_FRAMES 的 slot/name join 一致，
+    // 隐藏站字节链取值见 hud_cinepanel_ctorhide_e0193_e0177 套件。
+    let inter: Vec<&str> = crate::hudframes::CGAMEUI_CTOR_HIDE
+        .iter()
+        .filter(|h| FIRST_FRAME_EMISSION.contains(&h.name))
+        .map(|h| h.name)
+        .collect();
+    assert_eq!(FIRST_FRAME_CTOR_HIDDEN, inter.as_slice());
+    for h in crate::hudframes::CGAMEUI_CTOR_HIDE {
+        let row = crate::hudframes::CGAMEUI_CTOR_FRAMES
+            .iter()
+            .find(|r| r.name == h.name)
+            .unwrap_or_else(|| panic!("{} ∈ CGAMEUI_CTOR_FRAMES", h.name));
+        assert_eq!(row.slot, h.slot, "{} slot join", h.name);
+        assert!(
+            matches!(row.kind, crate::hudframes::CtorFrameBuildKind::ByName(..)),
+            "{} 为按名建帧行",
+            h.name
+        );
+    }
+}
+
+#[test]
 fn slot3_census_matches_registry_groups() {
     // 普查计数 ↔ hudframes 类级独立复算（slot3_kind 直读，互证非复制）。
     let names: Vec<&'static str> = crate::hudframes::FRAMES.iter().map(|f| f.name).collect();
