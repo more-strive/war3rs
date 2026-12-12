@@ -1,0 +1,6 @@
+{
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f3098d0"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f3098d0", "length": 256}}
+ ]
+}

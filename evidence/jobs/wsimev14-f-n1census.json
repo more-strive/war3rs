@@ -1,0 +1,15 @@
+{
+ "calls": [
+  {"tool": "search_bytes", "args": {"pattern": "89 ?? 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 200}},
+  {"tool": "search_bytes", "args": {"pattern": "89 44 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "search_bytes", "args": {"pattern": "89 4C 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "search_bytes", "args": {"pattern": "89 54 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "search_bytes", "args": {"pattern": "89 5C 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "search_bytes", "args": {"pattern": "89 64 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "search_bytes", "args": {"pattern": "89 6C 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "search_bytes", "args": {"pattern": "89 74 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "search_bytes", "args": {"pattern": "89 7C 24 40", "start": "0x6f110000", "end": "0x6f120000", "limit": 100}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f114340"}},
+  {"tool": "xrefs", "args": {"address": "0x6f114340"}}
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f113b44", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6f11a127", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6f11b434", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6f11d0be", "length": 16}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f113aa0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f113aa0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f11a120"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f11a120"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f113aa0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f11a120"}}
+ ]
+}

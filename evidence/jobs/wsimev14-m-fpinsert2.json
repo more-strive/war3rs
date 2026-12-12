@@ -1,0 +1,12 @@
+{
+ "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f0f5100"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f0f5100"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f0f5100"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0f4830"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0f4ca0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0f4ca0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f0f55f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0f55f0"}}
+ ]
+}
