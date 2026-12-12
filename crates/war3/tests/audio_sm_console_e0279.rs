@@ -18,8 +18,8 @@ mod common;
 use std::path::Path;
 
 use war3::audio::sm_console::{
-    SM_CONSOLE_COMMANDS, X_CONSTANT_SLOTS, register_console_commands, unregister_console_commands,
-    x_slot_value,
+    register_console_commands, unregister_console_commands, x_slot_value, SM_CONSOLE_COMMANDS,
+    X_CONSTANT_SLOTS,
 };
 use war3::jass::slot_kind;
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
