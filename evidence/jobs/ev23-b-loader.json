@@ -1,0 +1,41 @@
+{
+ "name": "ev23-b-loader",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f6a4800",
+     "0x6f6a57b0",
+     "0x6f6a1f70",
+     "0x6f6a4370"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f6a4800"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f6a57b0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f6a1f70"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f6a4370"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f6a4800"}
+  },
+  {
+   "tool": "search_strings",
+   "args": {"pattern": "ReplaceableTextures"}
+  }
+ ]
+}

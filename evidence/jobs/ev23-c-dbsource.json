@@ -1,0 +1,38 @@
+{
+ "name": "ev23-c-dbsource",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f6a12c0",
+     "0x6f632260",
+     "0x6f76d720",
+     "0x6f6982c0",
+     "0x6f6982a0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f6a6d90"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "0x6f6a22c0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f6a12c0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f632260"}
+  },
+  {
+   "tool": "search_strings",
+   "args": {"pattern": "DestructableData"}
+  }
+ ]
+}

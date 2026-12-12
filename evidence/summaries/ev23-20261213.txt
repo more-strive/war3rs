@@ -1,0 +1,40 @@
+PASS S0 raw 六件在档零 isError | counts={'ev23a': 8, 'ev23b': 7, 'ev23c': 6, 'ev29a': 7, 'ev29b': 4, 'ev29c': 3} err={'ev23a': 0, 'ev23b': 0, 'ev23c': 0, 'ev29a': 0, 'ev29b': 0, 'ev29c': 0}
+PASS S0 subject=Game.dll 哈希门 | e04d1716603c075e…
+PASS S1 DAT_6fbed120 全 .text 恰 34 站全读形(8b0d/8b1d) | 0x6f6a214f:8b0d; 0x6f6a21c2:8b0d; 0x6f6a227f:8b0d…
+PASS S1 DAT_6fbed128 全 .text 恰 33 站全读形(a1) | first=(1869226308, 'f0a1', 1869226307)
+PASS S1 零写站（89/a3/c7/88 前缀=0） | write_forms=[]
+PASS S1 零桥站表==ev29c xrefs 双通道闭(xrefs 2 组同) | xref_ok=2
+PASS S2 带内 FUN_6f17a710 宿主恰 34＝33 读体＋1 构建体(2380) | n=34
+PASS S2 34 站∈33 体＋6f6a3650 双站＋2380 零站 | owners=33 multi={'0x6f6a3650': 2} no_station=['0x6f6a2380']
+PASS S2 33 读体全分类（模板槽/特殊形） | slots=[24, 28, 68, 72, 76, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 156, 164] special=[(1869230832, ('call', '0x6f1205d4')), (1869231696, ('call', '0x6f638010')), (1869233680, ('call', '0x6f050d00')), (1869234480, ('f', 84)), (1869238848, ('call', '0x6f050d00')), (1869239472, ('f', 152)), (1869239568, ('f', 148)), (1869240688, ('call', '0x6f050d00')), (1869241392, ('f', 80)), (1869243056, ('f', 160)), (1869244320, ('call', '0x6f0516f0'))]
+PASS S3 FUN_6f6a2380 字节钉 20 组 | bad=[]
+PASS S3 'Blight' 串@0x6fa501e0 | 426c696768740000
+PASS S3 targType 报错串@0x6fa501a8 | Invalid targType flag(s)
+PASS S4 FUN_6f6a4ce0 掩码门+[esi+0x24]=-1→惰建 | ('cmp', 'dword ptr [esi + 0x24], -1', '837e24ff') ('call', '0x6f6a4900', 'e80dfcffff')
+PASS S4 桶基址=[esi+0x1c]=DAT_6fbed120 绝对形 | ('mov', 'eax, dword ptr [esi + 0x1c]', '8b461c')
+PASS S4 节点工厂=call [edx+4] 虚槽 | ('call', 'dword ptr [edx + 4]', 'ff5204')
+PASS S4 FUN_6f6a4ce0 callers={2380,57b0} | ['0x6f6a2380', '0x6f6a57b0']
+PASS S4 FUN_6f6a57b0 callers=[] 负结论双通道(REA+零桥 E8 扫描) | raw=[] zero=0
+PASS S5 FUN_6f6a2380 caller 唯一=FUN_6f6a4800 | ['0x6f6a4800']
+PASS S5 FUN_6f6a4800 caller 唯一=FUN_6f6a32260 | ['0x6f632260']
+PASS S5 FUN_6f632260 callers={6f1c5bb0,6f1c7fe0=世界启动编排 join} | ['0x6f1c5bb0', '0x6f1c7fe0']
+PASS S5 FUN_6f6a12c0 caller=FUN_6f6a4800 | ['0x6f6a4800']
+PASS S5 工厂=Ordinal_401(0x138) thunk 0x6f120628＋13 槽表 | ('push', '0x138', '6838010000') ('call', '0x6f120628', 'e845f3a7ff') ('mov', 'ecx, 0xd', 'b90d000000')
+PASS S5 CDestructableDatabase::vftable=0x6fa4e5c8 存站@0x6f6a12fc | ('mov', 'dword ptr [eax], 0x6fa4e5c8', 'c700c8e5a46f')
+PASS S5 CRT init [0x6fbed104]=0x6fa50184（管理对象 vtable）字节钉 | c70504d1be6f8401a56f
+PASS S5 RTTI 五名 PE 直读 | bad=[]
+PASS S5 DB 串三形 PE 直读 | bad=[]
+PASS S5 0x6f6a2000 容器=FUN_6f6a1f70 | FUN_6f6a1f70
+PASS S5 FUN_6f6a1f70 callers 恰 5（带外 0x6f36f950 选择域 e0336 join） | ['0x6f36f950', '0x6f6a3150', '0x6f6a4960', '0x6f6a59e0', '0x6f6a6050']
+PASS S6 FUN_6f6a6d90 asm 全钉(参数门选槽→texID 压栈→纹理 edx→FUN_6f186f40)
+PASS S6 FUN_6f6a22c0 asm 命中读 +0x5c
+PASS S7 DestructableData.slk 胜出档=War3Patch.mpq sha256 | War3Patch.mpq f84e8717a58d8c38…
+PASS S7 57 列头 X8=texID/X9=texFile/X5=file | X5=file X8=texID X9=texFile ncols=57
+PASS S7 247 数据行 | n=247
+PASS S7 texID 值域谱 | {'32': 9, '33': 1, '31': 19, '-': 101, '34': 1, '11': 111, '35': 2, '36': 1, '37': 2}
+PASS S7 树行锚六枚(file/texID/texFile) | bad=[]
+PASS S7 DestructableID 全表唯一（零重名行） | 247/247
+PASS S8 texFile+Blight 树族 34 行全在档＋.tga 尾行 111 行回退形 | ok=34 tga-fallback=111
+PASS S8 树纹理家族并集钉(>=30 件含关键五变体) | n=39
+
+TOTAL PASS=38 FAIL=0
