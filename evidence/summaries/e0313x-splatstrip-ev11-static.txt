@@ -1,0 +1,70 @@
+== G0 身份
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] G0.1 Game.dll 基线哈希
+[PASS] G0.2 War3.exe 基线哈希
+
+== G1 阶段 1 复现：EV8 job j xrefs 站 operand-hit＋直压站配对
+[PASS] G1.1 operand-hit 复现＝3586/416（EV8 §9/EV10 G5.1 对合）
+[PASS] G1.2 直压站→修正参槽配对复现＝105 对/631 站；窗未解 352 站（EV10 G5.2 复现）
+  直压站 983；配对 105 对覆盖 631 站；窗未解 352
+
+== G2 阶段 2：352 窗未解站逐站首控制流分类（capstone 双阶）
+  分类谱: {'call-indirect': 343, 'jmp-forward': 8, 'jmp-backward': 1}
+[PASS] G2.1 352 站全量分类＝间呼 343＋jmp 前向 8＋jmp 回边 1（零窗尽/零反汇编失败/零 jmp 间接）
+  间呼 343 站形谱 32 形（前 8）: [('dword ptr [eax]', 124), ('dword ptr [eax + 0x18]', 43), ('dword ptr [eax + 0x124]', 41), ('dword ptr [eax + 0xec]', 40), ('dword ptr [edx + 0x124]', 17), ('dword ptr [eax + 0xa0]', 12), ('dword ptr [edx + 0x358]', 12), ('dword ptr [edx + 0x18]', 9)]
+[PASS] G2.2 间呼 343 站全为 call [reg(±disp)] 形（32 形；零 call reg 寄存器直接形）
+  尾跳候选站 9（前向 8＋回边 1）；前向唯一目标 6: ['0x6f3ed3b2', '0x6f403b3a', '0x6f41ce66', '0x6f52f8ea', '0x6f5ab7e3', '0x6f8adefc']
+[PASS] G2.3 jmp 前向 8 站 6 唯一目标＋回边 1 站（站址钉；回边站 0x6f10cdd4→回跳目标 0x6f10cd83）
+
+== G3 尾跳 9 站＋6 目标 resolve 容器对合（本窗 job raw）
+  resolve 对合: {"0x6f10cd83": "0x6f10cce0", "0x6f10cdd4": "0x6f10cce0", "0x6f3ed250": "0x6f3ed060", "0x6f3ed3b2": "0x6f3ed060", "0x6f403b17": "0x6f4039a0", "0x6f403b3a": "0x6f4039a0", "0x6f41cd7d": "0x6f41cbd0", "0x6f41cd82": "0x6f41cbd0", "0x6f41ce66": "0x6f41cbd0", "0x6f52f802": "0x6f52f510", "0x6f52f8ea": "0x6f52f510", "0x6f5ab771": "0x6f5ab6a0", "0x6f5ab7e3": "0x6f5ab6a0", "0x6f8ade99": "0x6f8addc0", "0x6f8adea1": "0x6f8addc0", "0x6f8adefc": "0x6f8addc0"}
+  站 0x6f3ed250（jmp-forward）→容器 0x6f3ed060；目标 0x6f3ed3b2→容器 0x6f3ed060；同体
+  站 0x6f41cd7d（jmp-forward）→容器 0x6f41cbd0；目标 0x6f41ce66→容器 0x6f41cbd0；同体
+  站 0x6f41cd82（jmp-forward）→容器 0x6f41cbd0；目标 0x6f41ce66→容器 0x6f41cbd0；同体
+  站 0x6f52f802（jmp-forward）→容器 0x6f52f510；目标 0x6f52f8ea→容器 0x6f52f510；同体
+  站 0x6f8ade99（jmp-forward）→容器 0x6f8addc0；目标 0x6f8adefc→容器 0x6f8addc0；同体
+  站 0x6f8adea1（jmp-forward）→容器 0x6f8addc0；目标 0x6f8adefc→容器 0x6f8addc0；同体
+  站 0x6f10cdd4（jmp-backward）→容器 0x6f10cce0；目标 0x6f10cd83→容器 0x6f10cce0；同体
+  站 0x6f403b17（jmp-forward）→容器 0x6f4039a0；目标 0x6f403b3a→容器 0x6f4039a0；同体
+  站 0x6f5ab771（jmp-forward）→容器 0x6f5ab6a0；目标 0x6f5ab7e3→容器 0x6f5ab6a0；同体
+[PASS] G3.1 尾跳 9 站容器＝跳转目标容器（jmp 前向＝本体内前向分支站；jmp 回边＝本体内回边站）＝非跨体消费闭合
+
+== G4 §H3 长尾 callee 逐体写通核（≥2 站 callee 37＋tail 目标 6－在档 1＝42 体）
+  长尾 callee ≥2 站 37 个覆盖 142 站；伪码在档（本窗 42＋在档 0x6f6b1660）缺失=[]
+[PASS] G4.1 长尾 ≥2 站 callee 37 体＋tail 6 目标伪码全部在档
+  长尾 37 体目标参写通命中 0 对: []
+  长尾零写通 callee 37 个
+  在档 0x6f6b1660 param_2 写通站 0（EV8 §C：param_2＝缩放系数实参形）
+[PASS] G4.2 长尾 37 体目标参写通＝0（逐体 param_N 写形三 regex〔(?!=) 修正〕零命中）
+[PASS] G4.3 在档 0x6f6b1660 param_2 写通＝0（查库复用 EV8 job g）
+  §H3 覆盖推进：462（EV10 抽核 24 体）＋142（本窗长尾 ≥2 站 callee 37 体＝142 站，含在档 0x6f6b1660 4 站）＝604/631 站（95%）；余量 27 站＝27 个 1 站对沿留
+[PASS] G4.4 覆盖推进＝604/631 站（95%）；余量 27 站＝27 个 1 站对沿留
+[PASS] G4.5 门比较体两枚正面句在位（0x6f209f40 `*param_6 == DAT_6fbb81d4`／0x6f64bfb0 `*param_1 == DAT_6fbb81d4`→FUN_6f66e050 同 FUN_6f6773f0 门族）
+  0x6f6773f0 同族门体＋2：*param_N == DAT_6fbb81d4→FUN_6f66e050+return（门保护早退）＝非写通，读形
+  tail 6 目标＝本体内分支站（G3 同体定谳）；push 消费语义归站所属体自身＝无需跨体写通核
+
+== G5 ③ 0x6f7c–0x7d·0x81 域类身份细裁（COL/TD join 零桥）
+  0x6f7c7010 rdata 虚表锚 [('0x6fa5def8', '0x6fa5d8e0', 390, '.?AVCEventTimerEvent@@')]
+  0x6f7d1740 rdata 虚表锚 [('0x6fa62b50', '0x6fa5d8e0', 5276, '.?AVCEventTimerEvent@@')]
+  0x6f7d7780 rdata 虚表锚 [('0x6fa6335c', '0x6fa5d8e0', 5791, '.?AVCEventTimerEvent@@')]
+  0x6f7d7960 rdata 虚表锚 [('0x6fa6337c', '0x6fa5d8e0', 5799, '.?AVCEventTimerEvent@@')]
+  0x6f7d7af0 rdata 虚表锚 [('0x6fa633bc', '0x6fa5d8e0', 5815, '.?AVCEventTimerEvent@@')]
+[PASS] G5.1 五体 0x6f7c7010/6f7d1740/6f7d7780/6f7d7960/6f7d7af0＝CEventTimerEvent 虚表 slot390/5276/5791/5799/5815（COL/TD join 定谳；域归属＝CEventTimerEvent 类）
+  松散站 head 0x6f7c7437=8b462885c074088bd78bce5f5effe05f／0x6f7d4d17=8b462885c074088bd78bce5f5effe05f；同字节副本=True
+  松散站 0x6f816cd6 head=8b462885c074158b4e2c85c9740e8d14
+[PASS] G5.2 三松散站 rdata 虚表零锚＋0x6f7c7437/0x6f7d4d17 同字节副本（8b 46 28 85 c0 74 08…ff e0 jmp eax 尾跳形）＝Ghidra 函数边界盲区登记
+
+== G6 ④⑤⑥ 维持核（登记面；现读为准）
+[PASS] G6.1 E-0267 未决⑥现读维持（§H2＝CAgentBaseAbs+0x54 槽6 接收方类名跨档裁决归 E-0267 域窗）
+  助手 0x6f435a90 rdata 虚表锚 0（维持零锚）
+  助手 0x6f44b210 rdata 虚表锚 0（维持零锚）
+  助手 0x6f459cf0 rdata 虚表锚 0（维持零锚）
+[PASS] G6.2 三助手 0x6f435a90/6f44b210/6f459cf0 rdata 虚表零锚维持（④运行期触达面归能力域窗只登记）
+[PASS] G6.3 s10 N 量纲运行期面维持（EV9 §B 值域谱句现读在档＝§I.5 对拍观察归他机）
+
+== G7 REA raw 身份钉
+[PASS] G7.1 本窗 job raw sha256
+[PASS] G7.2 本窗 job 定义在档
+
+== 汇总：20/20 PASS，0 FAIL
