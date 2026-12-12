@@ -456,8 +456,8 @@ fn ev8_amendment_anchors_restate_x_semantics() {
 /// （0 参＝SMReload/SMUnloadCustomSLK 且 X=None、2 参＝ChannelVolume、其余＝
 /// 1 参且 X=Some）；X 槽值语义 8→串参/3→整参/4→浮点参逐行一致；ChannelVolume
 /// 类型码数组＝0x6f989c2c 起 2 dword＝[3,4]＝(整参,浮点参)＝(通道,音量)
-/// （增补⑳① 语义＋配对表 join 的机械推演面，逐 dword 读取未单独 dump＝
-/// UNPROVEN；处理体读参形 [ebp+8] int/[ebp+0xc] float 对合）。
+/// （勘误注记一② 字节级实证定谳＝ev7c raw read_bytes(0x6f989c24,40) 复读
+/// 0x6f989c2c=3/0x6f989c30=4；处理体读参形 [ebp+8] int/[ebp+0xc] float 对合）。
 #[test]
 fn x_snapshot_value_semantics_unlocked_amendment20() {
     for row in SM_CONSOLE_COMMANDS.iter() {
@@ -492,7 +492,7 @@ fn x_snapshot_value_semantics_unlocked_amendment20() {
                 ),
                 3 => assert!(
                     matches!(row.name, "SMEnable" | "SMDisable" | "SMVerbose")
-                        || row.name == "ChannelVolume", // [3,4] 双参首码＝3（推演面）
+                        || row.name == "ChannelVolume", // [3,4] 双参首码＝3（定谳）
                     "3→整参行名不符：{}",
                     row.name
                 ),

@@ -1,5 +1,5 @@
 //! SM 控制台命令族承载面（E-0279 增补⑱ 落码＋增补⑲⑳ 消费注记级对齐＝写码窗
-//! AUDIO-W6＋消费窗 AUDIO-W7/AUDIO-W8，2026-12-12）。
+//! AUDIO-W6＋消费窗 AUDIO-W7/W8/W9，2026-12-12）。
 //!
 //! ①定位：Sound Manager 控制台命令族 11 名的注册/注销/分发承载。重建体
 //! `FUN_6f339df0` 经注册原语 `FUN_6f179ce0` 恰 11 站（`0x6f33a05a..0x6f33a18a`）
@@ -33,10 +33,12 @@
 //! `1d9caca0ebe5bd844440af15f77c70de4b4371809e055acd3ca032d47cbaa550`）；raw/job
 //! `audio-ev7a..ev7e` 五+五件）＋增补⑳①-⑤（AUDIO-EV8：探针
 //! `evidence/parsers/probe_e0279h_audio_ev8.py` 自检 384/384＋摘要
-//! `evidence/summaries/e0279h-audio-ev8.txt`〔登记形态＝1B 标记〔LF〕，双跑同
-//! sha256 `01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b`——
-//! 探针 main 未调 build_summary＝正文面由 e0279.md 增补⑳①-⑤ 承载，消费注记九
-//! 登记〕；raw/job `audio-ev8a..ev8i` 九+九件）。
+//! `evidence/summaries/e0279h-audio-ev8.txt`〔补写定稿＝勘误注记一①：15202B 纯
+//! LF 166 行，双跑同 sha256
+//! `7cc8b959f9a197dc172aad179f268d4779dff6d67849c1322ab3e4729563d03c`
+//! 接替旧 1B 标记 sha `01ba4719…546b`〔＝sha256("\n") 作废留痕；旧缺＝探针 main
+//! 未调 build_summary 已补〕；正文面＝探针源内 build_summary §A–§F＝增补⑳①-⑤
+//! 同源承载〕；raw/job `audio-ev8a..ev8i` 九+九件）。
 //!
 //! ③机械转录：[`SM_CONSOLE_COMMANDS`] 逐行＝摘要配对表 11 行（站址/名串址/名/旗/
 //! X 槽/回调）＋TEAR_SITES 11 站按序对齐；真调用形＝`mov ecx,<名串>`＋`mov edx,<旗>`
@@ -61,11 +63,12 @@
 //! 类型码数组尺寸＝旗×4B）；`+0x24/28/2c`＝{类型码数组快照, 缺省值数组, 缺省开关}
 //! （e0279d 旧模型「帮助串」勘正；SM 站后两者恒 NULL/0）。SM 站全谱＝ps/ptm/
 //! SMLoadCustomSLK/SMEnvironment＝{8} 串参、SMEnable/SMDisable/SMVerbose＝{3}
-//! 整参、SM3DVolumeScale＝{4} 浮点参、ChannelVolume＝{3,4} 双参〔机械推演面：
-//! flag=2→类型码数组从 0x6f989c2c 拷 2 dword＝[3,4]＝(整参,浮点参)＝(通道,音量)，
-//! 与处理体读参形 [ebp+8] 通道 int/[ebp+0xc] 音量 float 对合；逐 dword 读取未
-//! 单独 dump＝UNPROVEN，增补⑳① 语义机械蕴含〕；`0x6f989c30` 无注册站按址引用
-//! （非 X 槽）但其值经上述数组第二元素被消费（推演面）、`0x6f989c34` 仍无消费面
+//! 整参、SM3DVolumeScale＝{4} 浮点参、ChannelVolume＝{3,4} 双参〔定谳＝勘误注记
+//! 一②：flag=2→类型码数组从 0x6f989c2c 拷 2 dword＝[3,4]＝(整参,浮点参)＝(通道,
+//! 音量)——ev7c raw read_bytes(0x6f989c24,40) 复读逐 dword 0x6f989c2c=3/0x6f989c30
+//! =4 字节级实证（0x6f989c3c/0x6f989c48 名串址旁证对合），处理体读参形 [ebp+8]
+//! 通道 int/[ebp+0xc] 音量 float 对合维持〕；`0x6f989c30` 无注册站按址引用
+//! （非 X 槽）但其值经上述数组第二元素被消费（定谳面）、`0x6f989c34` 仍无消费面
 //! （数据带残留沿留）；类型码表全谱 2..8 已机械定谳（2＝串布尔 "1"/"true"/"on"／
 //! 5＝atoi），SM 族现役仅 8/3/4，2/5 现役宿主＝5 邻接宿主注册带＝增补⑳⑥⑥ 沿留。处理体 callee 语义面八体已收口（增补⑲④：六体本窗
 //! dump＋ps＝E-0129 事实⑤／SM3DVolumeScale＝增补⑬ 在档零重证；SMVerbose callee
@@ -140,8 +143,8 @@ pub struct SmConsoleCommand {
 /// {8,3,4}，类型码 2（串布尔 "1"/"true"/"on"）/5（atoi）已定谳但现役宿主＝5 邻接
 /// 宿主注册带＝增补⑳⑥⑥ 沿留；`0x6f989c30` 无注册站按址引用（非 X 槽）但其值经
 /// ChannelVolume 类型码数组（0x6f989c2c 起 2 dword＝[3,4]＝整参+浮点参）被消费＝
-/// 机械推演面；`0x6f989c34` 仍无消费面〔数据带残留，全谱承载维持〕；另
-/// `0x6f989c20=0` 在档＝增补⑲②通道四普查带值）。
+/// 字节级实证定谳（勘误注记一②）；`0x6f989c34` 仍无消费面〔数据带残留，全谱承载
+/// 维持〕；另 `0x6f989c20=0` 在档＝增补⑲②通道四普查带值）。
 pub const X_CONSTANT_SLOTS: [(u32, u32); 6] = [
     (0x6f989c24, 8),
     (0x6f989c28, 3),
@@ -154,8 +157,8 @@ pub const X_CONSTANT_SLOTS: [(u32, u32); 6] = [
 /// X 常量槽值单源读（返回值语义＝增补⑳① 定谳：8→1 个字符串参/3→1 个 strtoul
 /// 整参/4→1 个 atof 浮点参；`0x6f989c30`/`0x6f989c34` 两槽增补⑲②通道四 xrefs
 /// 零引用＝非 X 槽消费面〔`0x6f989c30` 值另经 ChannelVolume 类型码数组第二元素
-/// 被消费＝推演面；`0x6f989c34` 数据带残留，在档全谱承载维持〕；未列槽返
-/// `None`）。
+/// 被消费＝字节级实证定谳（勘误注记一②）；`0x6f989c34` 数据带残留，在档全谱承载
+/// 维持〕；未列槽返 `None`）。
 pub fn x_slot_value(slot: u32) -> Option<u32> {
     X_CONSTANT_SLOTS
         .iter()
