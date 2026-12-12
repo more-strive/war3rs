@@ -1,0 +1,87 @@
+# WSIM-EV12（R247）纯静态复核探针 — 六旁站十件＋a480＋两宿主类属＋
+# e5b0/e660 caller＋取消旗写读闭环＋E-0250 记法勘误裁定
+
+== 0. raw 身份 ==
+[PASS] S0 ws19a sha256 PIN — a26b239af7707c5b…
+[PASS] S0 ws19b sha256 PIN — b6b0cdf50df3d263…
+[PASS] S0 ws19c sha256 PIN — 80a5c07918ef4647…
+[PASS] S0 ws16q(in-lib) sha256 PIN — fc911637c7e81c82…
+[PASS] S0 ws19a subject digest — e04d1716603c075e…
+[PASS] S0 ws19b subject digest — e04d1716603c075e…
+[PASS] S0 ws19c subject digest — e04d1716603c075e…
+
+== A. ws19a 十一件体级（sizes/范围/stations）==
+[PASS] A 0x6f1081d0 122B [0x6f1081d0,0x6f108249] — len=122 bytes=122
+[PASS] A 0x6f109830 212B [0x6f109830,0x6f109903] — len=212 bytes=212
+[PASS] A 0x6f109910 402B [0x6f109910,0x6f109aa1] — len=402 bytes=402
+[PASS] A 0x6f035c60 92B [0x6f035c60,0x6f035cbb] — len=92 bytes=92
+[PASS] A 0x6f0faed0 342B [0x6f0faed0,0x6f0fb025] — len=342 bytes=342
+[PASS] A 0x6f0380b0 89B [0x6f0380b0,0x6f038108] — len=89 bytes=89
+[PASS] A 0x6f0434f0 59B [0x6f0434f0,0x6f04352a] — len=59 bytes=59
+[PASS] A 0x6f11f530 28B [0x6f11f530,0x6f11f54b] — len=28 bytes=28
+[PASS] A 0x6f11e850 496B [0x6f11e850,0x6f11ea3f] — len=496 bytes=496
+[PASS] A 0x6f1a7550 72B [0x6f1a7550,0x6f1a7597] — len=72 bytes=72
+[PASS] A 0x6f10a480 108B [0x6f10a480,0x6f10a4eb] — len=108 bytes=108
+[PASS] A 0x6f1081d0 stations 5/5
+[PASS] A 0x6f109830 stations 10/10
+[PASS] A 0x6f109910 stations 9/9
+[PASS] A 0x6f035c60 stations 4/4
+[PASS] A 0x6f0faed0 stations 6/6
+[PASS] A 0x6f0380b0 stations 6/6
+[PASS] A 0x6f0434f0 stations 7/7
+[PASS] A 0x6f11f530 stations 4/4
+[PASS] A 0x6f11e850 stations 6/6
+[PASS] A 0x6f1a7550 stations 3/3
+[PASS] A 0x6f10a480 stations 8/8
+[PASS] A a480 callers 11 站 PIN — 11
+
+== B. fire 三门取消旗一旗两测（ws16q 在库 asm＋Ghidra 伪码双通道）==
+[PASS] B1 6f037140 三旗门 stations 12/12
+[PASS] B2 前门=ushort+0x12 bit0 取反
+[PASS] B3 后门=dword+0x10>>0x10 同 bit16（伪码双通道）
+[PASS] B4 族1 6f0370f0 槽3 重插 6f036450
+[PASS] B5 族2 6f037190 槽18 重插 6f036530
+
+== C. 取消旗写方普查（ws19b search_bytes OR 0x10000）==
+[PASS] C1 OR [eax+disp8] 形 14 站 PIN — 14 站
+[PASS] C2 OR [ecx+disp8] 形 4 站 PIN — 4 站
+[PASS] C3 写方合计 18 站（14+4） — 18
+[PASS] C4 写方宿主 6f0434f0（取消原语本尊）
+[PASS] C5 word/byte 小形 14 式全零（写方独占 dword OR imm32） — 14 式
+[PASS] C6 vtable dword 形 30 4e 3c 6f 零命中（search 域局限注记）
+[PASS] C6 vtable dword 形 90 c0 4c 6f 零命中（search 域局限注记）
+
+== D. callers/xrefs 面（ws19b）==
+[PASS] D1 e5b0 callers=[6f045060] 单一共享 — ['0x6f045060']
+[PASS] D2 e660 callers=[6f045060] 单一共享 — ['0x6f045060']
+[PASS] D3 4c0c90 callers=[6f5cea60] 唯一 — ['0x6f5cea60']
+[PASS] D4 3c4e30 callers 39 站 PIN（共享帮助体） — 39 站
+[PASS] D5 4c0c90 xrefs=[6f5cea69, 6f9cfae4]（.rdata vtable 项） — ['0x6f5cea69', '0x6f9cfae4']
+[PASS] D6 vft+0x4c 算术互证 0x6f9cfa98+0x4c=0x6f9cfae4
+[PASS] D7 3c4e30 xrefs 41 站 PIN（全 .text 无 .rdata 项） — 41 站
+
+== E. 宿主类属在库 join（wsimsub census＋档面）==
+[PASS] E1 census Cripple s19(+4c)=0x6f4c0c90
+[PASS] E2 census ThunderClap s19(+4c)=0x6f5132b0（姊妹体 join）
+[PASS] E3 L1708 readers 全景 a480 重建体行在库
+[PASS] E4 E-0319 版本 getter 6f2f20e0=[store+0x238] 在档
+[PASS] E5 e0231 WS32/勘误注记三 自检（本窗档面落位）
+
+== F. 6f045060 双旗装载体（ws19c）==
+[PASS] F1 6f045060 46B [0x6f045060,0x6f04508d] — len=46
+[PASS] F2 双旗装载体 stations 6/6
+
+== G. 在库引用四件档面（查库先行命中即引）==
+[PASS] G1 E-0211 6f053b90 体真相＋INT2F 测试向量
+[PASS] G2 E-0210 读原语定案 6f04d420=read word
+[PASS] G3 E-0229 6f04d490 dword 读用例
+[PASS] G4 E-0314 6f03ebf0 参数化现位 pos(v)={base+vel·v}
+[PASS] G5 E-0313/E-0264 6f0434f0 注销 join 两档
+
+== H. e0250 记法勘误裁定＋tailchain sha 锁（任务④）==
+[PASS] H1 e0250 勘误注记落位（EV12 裁定节）
+[PASS] H2 tailchain 摘要 sha 锁不改 — 9bfb7005d3815d12…
+[PASS] H3 tailchain 受影响行仍在（L48/L102 原样）
+
+## 汇计
+PASS=64 FAIL=0
