@@ -25,8 +25,14 @@
 use std::collections::BTreeMap;
 
 /// `Unit_CanIssueImm`：停单 `0xd0004` / 内置 `0xd0005` 错误码语义。
-pub const ORDER_STOP: u32 = 0xD000_4;
-pub const ORDER_HOLD_ALIAS: u32 = 0xD000_5;
+/// 值单源＝E-0250 注册表钉 [`super::super::unit_orders`]（ORDER-CONST-W：
+/// WSIM-W12 R257 移交欠账单源化——E-0310 同表互证在档〔stop=0xd0004
+/// WSIM-EV13 R256 收口〕；E-0310 域名保留）。
+pub const ORDER_STOP: u32 = super::super::unit_orders::ORDER_STOP;
+/// `0xd0005`＝内置恒受理支（注册表未名；unit_orders 域命名
+/// ORDER_BUILTIN_ACCEPT——spell 域视角沿旧名，值单源同上＝ORDER-CONST-W
+/// const join 形）。
+pub const ORDER_HOLD_ALIAS: u32 = super::super::unit_orders::ORDER_BUILTIN_ACCEPT;
 /// `OrderErrorOk` 允许的第二码（`0xdc`＝目标位移但仍可发）。
 pub const ORDER_OK_ALT: u32 = 0xDC;
 /// `GetIssuedOrderId` 空订单哨兵 `0xd0142`。

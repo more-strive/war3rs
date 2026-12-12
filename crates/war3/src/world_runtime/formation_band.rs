@@ -61,6 +61,13 @@
 //! 模型承载位：`DAT_6fbb81d4`（点第三域缺省；BSS N8）=显式供给；员/组长/
 //! 锚/焦点矩形与 owner 域（+0x164/+0x44/+0x34）=宿主句柄键（模型不作几何）。
 
+// 订单 id move/attack 值单源＝E-0250 注册表钉（ORDER-CONST-W：WSIM-W12 R257
+// 移交欠账单源化——布点链消费 move∈门值集 {0xd0012,0xd0014}、attack 支不入
+// 布点链＝组右击对单位有目标单；值集 asm 直证不变〔WSIM-EV13 R256〕）。
+// pub use 保两符号 formation_band:: 公共路径形态与改前一致（零 API 面变化；
+// attack 支仅 tests 区消费）。
+pub use super::unit_orders::{ORDER_ATTACK, ORDER_MOVE};
+
 // ===== VA/常量锚（E-0261 raw 钉值；只锚证据面） =====
 
 /// 组逐员下单体。
@@ -106,24 +113,19 @@ pub const FN_POSITION_EXPAND: u32 = 0x6f03_b720;
 pub const PLACEMENT_RADIUS: i32 = 5000;
 /// 搜索壳半径下限（`FUN_6f03c3b0`：`param_2==0→0x80`）。
 pub const PLACEMENT_RADIUS_FLOOR: u32 = 0x80;
-/// 订单 id：move（布点链成员；注册表定谳 move=0xd0012——E-0250 事实K 沿留⑬
-/// 收口〔WSIM-EV13 R256〕）。
-pub const ORDER_MOVE: u32 = 0xd0012;
-/// 订单 id：AImove（**注册表定谳 0xd0014=AImove 非 patrol**——同上收口勘误
-/// 升格：原注「0xd0014=patrol」两行倒置勘正；布点链门值集 {0xd0012,0xd0014}
-/// asm 直证不变＝{move,AImove}；组右击 `FUN_6f8a8ad0` 对成员实投 0xd0014＝
-/// AI/内置移动再投形。patrol=0xd0016 见 [`super::unit_orders::ORDER_PATROL`]）。
+/// 订单 id：AImove（**注册表定谳 0xd0014=AImove 非 patrol**——E-0250 事实K
+/// 沿留⑬收口〔WSIM-EV13 R256〕勘误升格：原注「0xd0014=patrol」两行倒置
+/// 勘正；布点链门值集 {0xd0012,0xd0014} asm 直证不变＝{move,AImove}；组右击
+/// `FUN_6f8a8ad0` 对成员实投 0xd0014＝AI/内置移动再投形。patrol=0xd0016 见
+/// [`super::unit_orders::ORDER_PATROL`]）。
 pub const ORDER_AI_MOVE: u32 = 0xd0014;
-/// 订单 id：attack（**注册表定谳 attack=0xd000f**——同上收口；组右击对单位
-/// 支实投=有目标单〔对点击单位〕，不入布点链；旧「smart=0xd000f」标注勘正
-/// ——smart=0xd0003 见 [`super::unit_orders::ORDER_SMART`]）。
-pub const ORDER_ATTACK: u32 = 0xd000f;
 /// 当前单退出门值。
 pub const ORDER_CURRENT_EXIT: u32 = 0xd004b;
 /// 终段分支当前单值 {0xd0003, 0xd0011}（注册表定谳＝smart/attackonce——
-/// WSIM-EV13 R256）。
-pub const FINAL_BRANCH_CURRENT_A: u32 = 0xd0003;
-pub const FINAL_BRANCH_CURRENT_B: u32 = 0xd0011;
+/// WSIM-EV13 R256；值单源＝unit_orders 注册表钉 ORDER_SMART/ORDER_ATTACK_ONCE，
+/// 布点链域命名保留＝ORDER-CONST-W 单源化 const join 形）。
+pub const FINAL_BRANCH_CURRENT_A: u32 = super::unit_orders::ORDER_SMART;
+pub const FINAL_BRANCH_CURRENT_B: u32 = super::unit_orders::ORDER_ATTACK_ONCE;
 /// 员门位：`[员+0x5c]&0x20000000`（位在且 `[员+0x200]≤0`→布点链不入）。
 pub const MEMBER_GATE_BIT: u32 = 0x2000_0000;
 /// 点第三域缺省槽 `DAT_6fbb81d4`（BSS；N8=显式供给）。
