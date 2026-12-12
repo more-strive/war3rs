@@ -87,8 +87,11 @@ fn string_null_slot() -> Slot {
     }
 }
 
-/// native 返回串：同内容字面量→其 id；否则结构化拒（同
-/// `cache_hashtable_natives::STR_RESULT` 先例；`literal_string_id` 只查不插）。
+/// native 返回串：同内容字面量→其 id；否则结构化拒（`literal_string_id` 只查
+/// 不插）。先例形＝`cache_hashtable_natives::string_result`——彼处 12dc7972
+/// （2026-12-11 串堆迁 core）起字面量未命中改入 core 串堆 intern，本面
+/// （GetHeroProperName）未随七族迁移、仍字面量外拒，活串 id 面沿留登记
+/// （BRIDGE-FIX-W2 注记：原引用已删常量 `STR_RESULT`，改指现形）。
 fn string_result(core: &TickExecCore, name: &str, text: &str) -> Result<Slot, NativeUnsupported> {
     core.literal_string_id(text)
         .map(|id| Slot {

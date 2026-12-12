@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use war3::jass::{slot_kind, NATIVE_TABLE};
-use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+use war3::script_runtime::stream_vm::{NativeBridge, Slot, RUNTIME_STRING_BASE};
 use war3::script_runtime::tick_exec::TickExecCore;
 use war3::world_runtime::cache_hashtable::{
     CacheBoundaryEvent, Hashtable, ScalarKind, ScalarValue, SharedHandleKind, SyncPayload,
@@ -598,18 +598,22 @@ fn h3_scalar_four_tables_flushes_and_string_domain() {
         .try_call("SaveStr", &[slot_h(ht), slot_i(1), slot_i(2), slot_s(999)])
         .unwrap_err();
     assert!(err.what.contains("运行期串"), "unexpected err: {:?}", err);
-    // 非字面量内容经 LoadStr 读回须结构化拒（串池 intern 通道未达桥）。
+    // 非字面量内容经 LoadStr 读回：字面量域未命中→入 core 串堆取
+    // `RUNTIME_STRING_BASE` 起 id（12dc7972 2026-12-11 串堆迁 core，`string_result`
+    // intern 臂闭「不在字面量串表」拒面；BRIDGE-FIX-W2 期望同步）。
     c.cache_hashtable_mut()
         .hashtable_mut(ht)
         .unwrap()
         .save_scalar(ScalarKind::Str, 1, 9, ScalarValue::Str("not_in_literals"));
-    let err2 = c
+    let v = c
         .try_call("LoadStr", &[slot_h(ht), slot_i(1), slot_i(9)])
-        .unwrap_err();
-    assert!(
-        err2.what.contains("字面量串表"),
-        "unexpected err2: {:?}",
-        err2
+        .unwrap()
+        .value;
+    assert_eq!(v, RUNTIME_STRING_BASE, "堆首 id（字面量未命中→堆 intern）");
+    assert_eq!(
+        c.strings.get(v),
+        Some("not_in_literals"),
+        "堆 id 可读回内容"
     );
 }
 

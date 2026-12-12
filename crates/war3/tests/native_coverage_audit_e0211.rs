@@ -821,10 +821,10 @@ fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
 /// 对局线 R80 按证据收紧；契约 M1–M5，行为验收=`battle_misc_ui_flow_e0328{,_bridge}`）。
 ///
 /// 空参口径（新核 `TickExecCore`、无字面量表、宿主未注入）：
-/// - 146 名 `ArmedOk`；
-/// - 7 名 `ArmedReject`——产串三名（`I2S`/`R2S`/`R2SW`：产出串不在字面量表）、
-///   宿主无存档盘面三名（`SaveGameExists`/`RemoveSaveDirectory`/
-///   `RenameSaveDirectory`）、`VersionSupported`（表 `0x6fbb80e0` 落 `.data` 未初始化段）；
+/// - 148 名 `ArmedOk`；
+/// - 5 名 `ArmedReject`——宿主无存档盘面三名（`SaveGameExists`/`RemoveSaveDirectory`/
+///   `RenameSaveDirectory`）、`VersionSupported`（表 `0x6fbb80e0` 落 `.data` 未初始化段）、
+///   `PreloadGenStart`（取时站钟未注入）；
 /// - 0 名 `TableUnsupported`。
 ///
 /// **R94（E-0328 增补二 M6–M7 消费，REMAIN7-W 窗）**：原 5 名 `TableUnsupported`
@@ -835,6 +835,11 @@ fn player_trig_geom_timer_e0327_families_armed_all_zero_unsupported() {
 /// **2026-12-07 消费窗（E-0221 增补 `PreloadGenEnd` 落盘链）**：`PreloadGenStart`
 /// 空参从 `ArmedOk` 改 `ArmedReject`——取时站需宿主显式注入钟
 /// （`set_preload_clock_ms`），未接线结构化拒（禁静默 0）；146→145 `ArmedOk`。
+///
+/// **2026-12-11 12dc7972（gameclient-string-heap，串堆迁 core）**：产串三名
+/// （`I2S`/`R2S`/`R2SW`）空参产非空缺省串改入 core 串堆 intern
+/// （`RUNTIME_STRING_BASE` 起 id），从 `ArmedReject` 转 `ArmedOk`——原
+/// 「产出串不在字面量表」拒面闭；145→148 `ArmedOk`（BRIDGE-FIX-W2 期望同步）。
 #[test]
 fn misc_ui_flow_e0328_six_families_classification() {
     let all = classified();
@@ -871,7 +876,7 @@ fn misc_ui_flow_e0328_six_families_classification() {
         }
     }
 
-    // 153 名权威表逐名分类：146 ArmedOk / 7 ArmedReject / 0 TableUnsupported（无未注册）。
+    // 153 名权威表逐名分类：148 ArmedOk / 5 ArmedReject / 0 TableUnsupported（无未注册）。
     let mut armed = 0usize;
     let mut non_common_j = 0usize;
     let mut reject: Vec<&str> = Vec::new();
@@ -891,24 +896,21 @@ fn misc_ui_flow_e0328_six_families_classification() {
         }
     }
     assert_eq!(
-        armed, 145,
-        "E-0328 空参 ArmedOk 数（R94：M6/M7 五名落臂；12-07 消费窗 `PreloadGenStart` 未注入钟改 ArmedReject——禁静默 0，与 VersionSupported 表未注入同政策）"
+        armed, 148,
+        "E-0328 空参 ArmedOk 数（R94：M6/M7 五名落臂；12-07 消费窗 `PreloadGenStart` 未注入钟改 ArmedReject；12dc7972 串堆迁 core 产串三名 intern 转 ArmedOk——禁静默 0，与 VersionSupported 表未注入同政策）"
     );
     assert_eq!(non_common_j, 1, "非 common.j 仅 DialogSetAsync");
     reject.sort_unstable();
     assert_eq!(
         reject,
         [
-            "I2S",
             "PreloadGenStart",
-            "R2S",
-            "R2SW",
             "RemoveSaveDirectory",
             "RenameSaveDirectory",
             "SaveGameExists",
             "VersionSupported",
         ],
-        "E-0328 空参 ArmedReject 集合"
+        "E-0328 空参 ArmedReject 集合（产串三名 I2S/R2S/R2SW 12dc7972 起 intern 转 ArmedOk）"
     );
     unsupported.sort_unstable();
     assert_eq!(

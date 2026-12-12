@@ -17,17 +17,18 @@
 //! - 字符串/数值转换全部走 `misc_ui_flow::math_str`（`StringHash` 走
 //!   `storm::string_hash_storm_590` 单源）。
 //!
-//! 结构化拒口径（审计分类；空参 141 Ok／7 ArmedReject／5 TableUnsupported）：
-//! - **实现体未取证**（→ `TableUnsupported`）：`ForceEnumAllies/Enemies`（枚举体
-//!   只有地址在档）＋事件读取三名 `GetAttacker`/`GetRescuer`/
-//!   `GetConstructedStructure`（键集在档、匹配臂取值字段未逐字节）；
-//! - **宿主无存档盘面**（→ `ArmedReject`）：盘面真值不可判的存读档返回值；
-//! - **运行期串堆不达桥**（→ `ArmedReject`）：串实参取不到文本；产串三名
-//!   （`I2S`/`R2S`/`R2SW`）空参时产出串不在字面量表；
-//! - **域外实参/表输入缺失**（→ `ArmedReject`）：证据向量只覆盖的值域之外不猜；
-//!   `VersionSupported` 表 `0x6fbb80e0` 写方已取证（E-0319 增补 JGAP-EV Q8
-//!   `FUN_6f029960`）——显式注入表缺失时会话版本／两槽门输入任一缺失即拒
-//!   （原因分列），齐备则按初始化写门从零表推导。
+//! 结构化拒口径（审计分类；空参 148 Ok／5 ArmedReject／0 TableUnsupported；史演进
+//! R94 五名落臂 141→146、12-07 消费窗 `PreloadGenStart` 钟未注入 146→145、
+//! 12dc7972 2026-12-11 串堆迁 core 产串三名转 Ok 145→148——BRIDGE-FIX-W2 对账更新）：
+//! - **宿主无存档盘面**（→ `ArmedReject`）：盘面真值不可判的存读档返回值
+//!   `SaveGameExists`/`RemoveSaveDirectory`/`RenameSaveDirectory`；
+//! - **宿主输入未接线**（→ `ArmedReject`）：`PreloadGenStart` 取时站需宿主显式
+//!   注入钟（禁静默 0）；`VersionSupported` 表 `0x6fbb80e0` 写方已取证（E-0319
+//!   增补 JGAP-EV Q8 `FUN_6f029960`）——显式注入表缺失时会话版本／两槽门输入
+//!   任一缺失即拒（原因分列），齐备则按初始化写门从零表推导；
+//! - 串域 12dc7972 起「字面量域优先、未命中入 core 串堆 `RUNTIME_STRING_BASE`
+//!   起 id」（原产串三名 `I2S`/`R2S`/`R2SW` 空参 ArmedReject 拒面闭；串实参
+//!   读侧双域可读，非 STRING 型槽仍结构化拒）。
 
 mod dialog_cine;
 mod flow_save;
