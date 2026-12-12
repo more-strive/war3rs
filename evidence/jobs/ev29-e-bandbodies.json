@@ -1,0 +1,43 @@
+{
+ "name": "ev29-e-bandbodies",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f6a2130",
+     "0x6f6a21a0",
+     "0x6f6a2320",
+     "0x6f6a3270",
+     "0x6f6a32f0",
+     "0x6f6a3650",
+     "0x6f6a3e10",
+     "0x6f6a3fc0",
+     "0x6f6a4030",
+     "0x6f6a40a0",
+     "0x6f6a4130",
+     "0x6f6a4190",
+     "0x6f6a44e0",
+     "0x6f6a4780",
+     "0x6f6a5240",
+     "0x6f6a52b0",
+     "0x6f6a54b0",
+     "0x6f6a5510",
+     "0x6f6a5570",
+     "0x6f6a5610",
+     "0x6f6a58e0",
+     "0x6f6a5970",
+     "0x6f6a5c30",
+     "0x6f6a5f50",
+     "0x6f6a62b0",
+     "0x6f6a6320",
+     "0x6f6a67a0",
+     "0x6f6a68d0",
+     "0x6f6a6dd0",
+     "0x6f6a6e30"
+    ]
+   }
+  }
+ ]
+}

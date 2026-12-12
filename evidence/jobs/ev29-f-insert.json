@@ -1,0 +1,9 @@
+{
+ "name": "ev29-f-insert",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6a4960", "0x6f6a32f0"] } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f6a4960" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f6a3650" } }
+ ]
+}
