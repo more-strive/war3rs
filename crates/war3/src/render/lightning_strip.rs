@@ -150,6 +150,26 @@
 //!   CRopeBase bit1＝缺省周期衰减启用旗）；〔E13av〕SLK 语料对照负结论＝三字段零
 //!   对应列（登记面注记，产品不建模；列名扫描方法＝E-0340EV3 Balance 'type' 列 join
 //!   配方借注仅指认零落码）——载体＝`lightning_strip/family_vt`（E13am 块注记升级）。
+//!   EV10 消费（第 77 轮 W13；零 REA job 摘要 31/31，sha256 `4842a960…713f`）：〔E13aw〕
+//!   s35 A 组 5 站消费面定谳＝**TRef 型签门获取形**（五站 0x6f421540/0x6f435acf/
+//!   0x6f44b21f/0x6f459d4a/0x6f4c6e72 字节级同构窗 call 6f4b8930→mov edx,[obj];
+//!   mov ecx,obj→mov esi/edi,eax→slot7→mov edx,esi/edi; mov ecx,eax→call 6f02fbf0；
+//!   **期望值消费站＝FUN_6f02fbf0 的 edx 实参**（期望值 'lcOA' 0x414f636c）、ecx＝
+//!   slot7 虚调返回（对象实际类型 ID）；窗内 cmp/test 读站 0＝消费站唯一为 edx
+//!   实参装载；EV9「伪码未显式消费」＝Ghidra 寄存器实参原型未解析伪影销案＝
+//!   EV9 §E.2；E-0231 FUN_6f0380b0/E-0278 DialogCreate/E-0292 同形底座对合）＋
+//!   五宿主归属＝0x6f4c6e10＝CAbilityChainLightning 虚表 slot271（0x6f9c91b0）＝
+//!   CAbilityHealingWave 虚表 slot271（0x6fa33644）＝基类共享虚方法未覆写形＋
+//!   0x6f4214d0 唯一 caller FUN_6f454eb0＋三助手 0x6f435a90/6f44b210/6f459cf0
+//!   静态六通道零引用＝运行期触达未决死码候选不裁＝域归属 CAbility 域（'whOA'
+//!   类身份定谳＝CAbilityHealingWave 归能力域窗；产品不建模登记面）；〔E13ax〕
+//!   EV8「s35 57B/22条」记法裁定＝实测 20 条/54B [0x6f4bf040,0x6f4bf076)（EV8
+//!   过扫粘连记法＝跨体 +3B/+2 条；54B 为准 EV8 原句不动勘误体例；产品侧零 s35
+//!   体长锚＝无写码改动候选）；〔E13ay〕EV8 §H3 抽核定谳登记面＝operand-hit
+//!   3586/416（EV8 §9 对合）＋直压站修正参槽 105 对/631 站（窗未解 352 站）＋
+//!   抽核高频 24 体零写通（含 FUN_6f6773f0 param_1 门保护早退体）覆盖 462/631
+//!   ＝73%＝抽核集零写通定谳长尾沿留——载体＝`lightning_strip/family_vt`
+//!   （E13aw–E13ay 块注记升级）。
 //! ④显式未决/UNPROVEN（缺席登记，不建模不猜测）——EV8 §I 余额：
 //!   - 设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）
 //!     ＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）；
@@ -163,8 +183,9 @@
 //!   - FUN_6f66edb0 快路后半段变换链＝**EV7 §C 静态站序清账**（载体 `fx_env::lightning`
 //!     E13af 落码；余＝运行期未证四点＋朝向语义/+0x230..0x23c 四域业务名＝EV7 §H3/H4）；
 //!   - s10 业务名静态不可证＝EV9 §B 负结论定谳（读方三通道全负＝不落猜测名）沿留
-//!     运行期面（EV9 §I.5 对拍观察）＋s35 A 组 5 站 esi/edi 语义弱证比较消费面沿留
-//!     （EV9 §E.2 归属窗裁）＋s35/s36 业务名已定谳〔E13as/E13au＝EV9 §A/§C 消费〕；
+//!     运行期面（EV9 §I.5 对拍观察）＋s35 A 组 5 站消费面已定谳〔E13aw＝EV10 §A 消费
+//!     ＝TRef 型签门 FUN_6f02fbf0 edx 实参；EV9 §E.2 销案〕＋三助手运行期触达面沿留
+//!     归能力域窗〔EV10 §F〕＋s35/s36 业务名已定谳〔E13as/E13au＝EV9 §A/§C 消费〕；
 //!     槽体/三体数值对拍＝运行期面（EV8 §I.5；EV7 §H1/H5 已由 EV8 清账＝129 体逐体
 //!     ＋表尾真身全转录〔E13ak–E13ao 登记面〕）；
 //!   - 巡检节流器 FUN_6f138ff0/[0x6fbda4c8] 业务语义名＝EV6 §G6 登记不越证
@@ -220,14 +241,14 @@ pub use tail::*;
 pub use tex_quad::*;
 pub use vertex_math::*;
 
-/// 显式缺席登记面（E13c–E13w＋E13ad–E13aj＋E13ak–E13ar＋E13as–E13av 消费后余额＝
-/// EV8 §I＋EV9 §E 沿留；本模块零建模零猜测的边界清单）。
+/// 显式缺席登记面（E13c–E13w＋E13ad–E13aj＋E13ak–E13ar＋E13as–E13av＋E13aw–E13ay
+/// 消费后余额＝EV8 §I＋EV9 §E＋EV10 §F 沿留；本模块零建模零猜测的边界清单）。
 pub const ABSENT_FACES: [&str; 7] = [
     "设备带 vt 其余槽目标体内部（wrapper 谱 0x50/0x54/0x5c/0x60/0x6c/0x70/0x74）＝GL 面归设备带 E-0254 沿留（纯虚五槽业务命名已落 E13r＝slot1/9/12/13/14）",
     "设备带帧统计/帧调度/索引 getter 面＝E13x 读方链已定谳（登记面，产品不建模＝EV6 §G7：索引 2 全 .text 零业务读方、[dev+0x5c] 生命周期单帧）",
     "条带体尾段 [0x6f87ada8,0x6f87af3f) 站面＝E13ab 已转录＋E13ai 407B 端点定谳（TAIL_STATION_ROLES 表登记不接线：折叠点/法线载体 [esp+0x30..0x44] 上游装配链未逐指令）",
     "CAgentBaseAbs+0x54 槽6 接收方类名（E-0267 记 CTriggerRegion）＝跨档归属沿留＝EV7 §H2（字段定性已定谳＝引用计数对象指针〔E13ae 落码，载体 fx_env::lightning〕；slot38 共享前驱体/安装体真身＝EV7 §A 清账）",
     "FUN_6f66edb0 运行期未证四点＋FUN_6f66ed10 朝向语义/+0x230..0x23c 四域业务名＝EV7 §H3/H4 沿留（静态站序已落 E13af＝EV7 §C 清账，载体 fx_env::lightning）",
-    "s10 业务名静态不可证＝EV9 §B 负结论定谳（读方三通道全负＝不落猜测名）沿留运行期面（EV9 §I.5 对拍观察）＋s35 A 组 5 站 esi/edi 语义弱证比较消费面沿留（EV9 §E.2 归属窗裁）＋s35/s36 业务名已定谳（E13as/E13au＝EV9 §A/§C 消费）；槽体/三体数值对拍＝运行期面（EV8 §I.5）；EV7 §H1/H5 已由 EV8 清账＝129 体逐体＋表尾真身全转录（E13ak–E13ao 登记面）",
+    "s10 业务名静态不可证＝EV9 §B 负结论定谳（读方三通道全负＝不落猜测名）沿留运行期面（EV9 §I.5 对拍观察）＋s35 A 组 5 站消费面已定谳（E13aw＝EV10 §A 消费＝TRef 型签门 FUN_6f02fbf0 edx 实参；EV9 §E.2 销案）＋三助手运行期触达面沿留归能力域窗（EV10 §F）＋s35/s36 业务名已定谳（E13as/E13au＝EV9 §A/§C 消费）；槽体/三体数值对拍＝运行期面（EV8 §I.5）；EV7 §H1/H5 已由 EV8 清账＝129 体逐体＋表尾真身全转录（E13ak–E13ao 登记面）；EV8 §H3 抽核定谳（E13ay＝EV10 §C 消费）＝直压站 105 对/631 站抽核 24 体零写通覆盖 73%，余量＝长尾 callee＋352 窗未解直压站沿留归后续取证窗或运行期对拍（EV10 §F.1）",
     "驱动宿主运行期接线（wf 走查体 vt 槽 12 op0x14 面）＝bin/game_client 零触碰沿留＝EV7 §H6 原样；巡检节流器业务语义名＝§G6 登记不越证；设备带登记面＝EV7 §H7（EV6 §A 口径维持）；GL 提交面汇合点＝设备带 E-0254 不越证",
 ];

@@ -378,6 +378,36 @@ pub const FAMILY_VT_TAIL_FIRST_DWORD: [FamilyVtTailDword; 8] = [
 /// UpgradeData 33 列/全库 63 SLK 列名零命中；'lcOA'/'msAA' 单元格零命中；列名扫描
 /// 方法＝E-0340EV3 Balance 'type' 列 join 配方借注〔18 相异值普查×12 词位表
 /// 10-11/12 命中＝五槽承载自定义 type 词 fourCC 匹配面〕，借注仅指认零落码）。
+/// **〔E13aw/EV10 §A s35 A 组 5 站消费面定谳＝TRef 型签门获取形〕**：五站
+/// （0x6f421540/0x6f435acf/0x6f44b21f/0x6f459d4a/0x6f4c6e72）字节级同构窗＝
+/// `call FUN_6f4b8930→mov edx,[obj]; mov ecx,obj→mov esi/edi,eax→call [edx+0x1c]
+/// （slot7）→mov edx,esi/edi; mov ecx,eax→call FUN_6f02fbf0`＝**期望值消费站＝
+/// FUN_6f02fbf0 的 edx 实参**（期望值 'lcOA' 0x414f636c）、ecx＝slot7 虚调返回
+/// （对象实际类型 ID）；窗内 cmp/test 读站 0＝消费站唯一为 edx 实参装载；**EV9
+/// 「伪码未显式消费」＝Ghidra 寄存器实参原型未解析伪影销案（EV9 §E.2）**；语义
+/// 对合＝E-0231 FUN_6f0380b0／E-0278 DialogCreate／E-0292 同形底座。五宿主归属
+/// （COL 锚通道）：0x6f4c6e10＝CAbilityChainLightning 虚表 slot271（0x6f9c91b0）
+/// ＝CAbilityHealingWave 虚表 slot271（0x6fa33644）＝基类共享虚方法未覆写形；
+/// 0x6f4214d0 唯一 caller＝FUN_6f454eb0（0x6f45 能力域自由体）；三助手
+/// 0x6f435a90/0x6f44b210/0x6f459cf0＝静态全通道零引用（E8/E9/imm32/.rdata/.data/
+/// Ghidra callers 六通道）＝运行期触达未决死码候选不裁。域归属＝CAbility 域
+/// （rope.s35 校验关联对象∈ChainLightning 型＋能力域以 'lcOA' 门把 rope 装为关联
+/// 对象＝双向同一型签门底座）；**产品不建模（登记面）**——battle 线 CAbility 域
+/// 消费面归其域窗（'whOA' 类身份已定谳＝CAbilityHealingWave，getter 0x6f5c9260
+/// 虚表 slot7）。
+/// **〔E13ax/EV10 §E s35 体长记法裁定（EV8 归属窗）〕**：s35 体 0x6f4bf040 实测＝
+/// 20 条指令／54B＝[0x6f4bf040, 0x6f4bf076)，ret `c3` 单字节 @0x6f4bf075（EV9 §A
+/// 实测一致）；EV8「57B 22条」＝过扫粘连记法（跨体 +3B/+2 条计入）＝**裁定 54B/20
+/// 条为准，EV8 原句不动（勘误体例）**；产品侧零 s35 体长锚（grep 实证）＝无写码窗
+/// 改动候选。
+/// **〔E13ay/EV10 §C EV8 §H3 抽核定谳登记面〕**：operand-hit 复现 3586/416（EV8 §9
+/// 值读+比较基+取址总量对合）；直压站（push imm32==&DAT）983→修正参槽（仅 push
+/// 计数）＝105 对/631 站（窗未解 352 站）；抽核高频 24 被调方伪码＝目标参写通 0 体
+/// （23 零写＋FUN_6f6773f0 param_1＝`*param_1 == DAT_6fbb81d4` 门保护早退体，尾段
+/// 引用释放块对常量站不可达）＝覆盖 462/631（73%）；签名对合锚＝FUN_6f043700
+/// param_1×37（E-0213 首参＝周期块址）/FUN_6f6b1660 param_2×4（EV8 §C
+/// ForkedLightning 缩放系数）/FUN_6f0528b0 param_1×89（读原语）；**余量＝长尾
+/// callee＋352 窗未解站沿留归后续取证窗或运行期对拍（抽核集零写通已定谳）**。
 /// **登记面不接线**＝产品不建模族对象。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FamilyS7TypeIdRow {
