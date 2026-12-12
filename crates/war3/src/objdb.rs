@@ -164,6 +164,29 @@
 //!   EV18② 6f17bdf0「HDBFIELD 域节点构造」机制闭环。本面列寻址仍以
 //!   MetaData `field` 列名直寻承载，柄缓存域不复制＝消费面分界维持。
 //!   证据＝`docs/evidence/e0340.md` 增补十②。
+//!
+//! E-0340EV 增补十一消费（WSIM-W19/R280，2026-12-12；纯登记面注记零行为改动）：
+//! **⑤ FUN_6f17 构造族兄弟十一站矩阵收账**（上段④「callers 恰 9 站」清单
+//!   逐位对合；单源＝e0340.md 增补十一②；raw ev20-b 在库）＝EV19② 域名池
+//!   三域钉机制面扩员闭：
+//! - **构造包装对**：HDBENTRY FUN_6f17bc80（128B/4 块 SEH＝intern
+//!   "HDBENTRY"→ctor 6f17ab70(in_ECX,in_EDX)→挂接 EDX=0x6f964538＝e0229
+//!   事实 N-1 粗面精化）＋FUN_6f17d0c0（同形栈参形 ctor(in_ECX,param_1)
+//!   RET 0x4）；HDBFIELD FUN_6f17d1d0（128B/4 块＝intern "HDBFIELD"→
+//!   ctor(in_ECX,param_1)→挂接 0x6f96452c）＝W18④ 五步链 FUN_6f17bdf0
+//!   的「无查直造」兄弟形＝**HDBFIELD 构造对补齐**。
+//! - **GetOrCreate 对**：HDBENTRY FUN_6f17d140（139B＝查 6f17d6b0→miss→
+//!   intern→ctor(in_ECX,-1)→挂接）＋FUN_6f17bd00（137B EDX 查键形＝
+//!   e0229「GetOrCreate 双合体」精化）；HDBFIELD FUN_6f17d250（139B＝
+//!   与 bdf0 同构，137↔139B SEH handler 位差）。
+//! - **域查六形**：FUN_6f17bd90/be80（16B＝ECX+0x38/+0x10 域查，NEG/SBB/
+//!   NEG 布尔化，名串 EDX 透传）＋FUN_6f17c400/c420（24B 同域栈参形
+//!   [EBP+8] push RET 0x4）＋FUN_6f17d740（9B＝栈架保持尾跳 6f17d6b0）
+//!   ＋FUN_6f17d6b0 本体（上段④）。构造族十一站 {bc80,bd00,bd90,be80,
+//!   c400,c420,d0c0,d140,d1d0,d250,d740} 全闭＝与上段④ callers 恰 9 站
+//!   清单差集恰 {d6b0 本体自指，bdf0 五步链〔W17 段③〕}两站＝11 站宿主
+//!   全为体级已知。本面列寻址仍以 MetaData `field` 列名直寻承载、柄缓存
+//!   域不复制＝消费面分界维持。证据＝`docs/evidence/e0340.md` 增补十一②。
 
 use std::collections::HashMap;
 use std::path::Path;
