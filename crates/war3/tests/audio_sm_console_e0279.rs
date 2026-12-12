@@ -4,6 +4,8 @@
 //! 对齐（消费窗 AUDIO-W8，2026-12-12：X 快照值 8/3/4 业务语义解锁＝8 串参/
 //! 3 整参/4 浮点参＋flag＝参数个数＋FUN_6f78a8c0 分发参数解析体级＋勘误裁定
 //! 0x6f736280 定谳闭账＋表内层七体＋下游十体＋释放面⑤登记面——零行为改动）。
+//! ＋增补⑲① 重复注册/未注册注销幂等面断言钉死（消费窗 AUDIO-W10，2026-12-12：
+//! 可写刀①同名重复向量对账收口＝SM 面注记核验零漂移＋套件断言面两钉；零行为改动）。
 //!
 //! 注册/注销/分发承载面（`war3::audio::sm_console`）：重建体 FUN_6f339df0 经
 //! 注册原语 FUN_6f179ce0 恰 11 站（0x6f33a05a..0x6f33a18a）＋拆除体 FUN_6f33d380
@@ -609,4 +611,41 @@ fn unregister_face_removes_eleven_names_in_order() {
     register_console_commands(&mut core);
     cheat_native(&mut core, 0);
     assert_eq!(cheat_counts(&core), (1, 11), "再注册后 SMReload 复命中");
+}
+
+/// 重复注册／未注册注销幂等面（增补⑲① 定谳的产品承载断言＝AUDIO-W10 可写刀①
+/// 同名重复向量对账收口；注记面＝`register_console_commands`/
+/// `unregister_console_commands` doc「产品名集合重复注入＝幂等等价面」「未注册名
+/// 注销＝零命中零操作静默返（幂等）」的机械钉死）。引擎差异面不入集合层＝如实
+/// 保留（增补⑲①：同键 GetOrAdd 全域覆写／注销匹配键＝回调指针／同回调双名一次
+/// 全摘；消费窗按需升级＝宿主耦合 E-0328/U-M4 未到位前不造）。
+#[test]
+fn duplicate_register_and_unregistered_unregister_are_idempotent_amendment19() {
+    let mut core = TickExecCore::new();
+    let names: Vec<&str> = SM_CONSOLE_COMMANDS.iter().map(|r| r.name).collect();
+    literals(&mut core, &names);
+    // 空集合注销＝零命中零操作静默返（增补⑲① 未注册注销定谳的产品承载面）。
+    unregister_console_commands(&mut core);
+    // 重复注册（同键 GetOrAdd 覆写的集合层幂等等价面）：11 名仍恰各命中一次。
+    register_console_commands(&mut core);
+    register_console_commands(&mut core);
+    for idx in 0..11 {
+        cheat_native(&mut core, idx);
+    }
+    assert_eq!(
+        cheat_counts(&core),
+        (11, 0),
+        "重复注册后 11 名恰各命中一次（增补⑲① 同名重复＝GetOrAdd 覆写的产品等价面＝注入幂等）"
+    );
+    // 重复注销（拆除体重复调用形）：集合移除幂等，全数未命中。
+    unregister_console_commands(&mut core);
+    unregister_console_commands(&mut core);
+    for idx in 0..11 {
+        cheat_native(&mut core, idx);
+    }
+    assert_eq!(
+        cheat_counts(&core),
+        (11, 11),
+        "重复注销后 11 名全未命中（增补⑲① 未注册注销＝静默返幂等的产品承载面）"
+    );
 }
