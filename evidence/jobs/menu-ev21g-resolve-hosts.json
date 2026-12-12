@@ -1,0 +1,8 @@
+{
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f29a67e"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f280b67"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f984394", "length": 128}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f29a640"]}}
+ ]
+}

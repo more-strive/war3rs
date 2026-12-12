@@ -3389,3 +3389,52 @@ R245）/2059a382/1eb2fcc2（BRIDGE-FIX 系）零冲突零卷入）
   （索引 token 归收班窗，R186/R189/R224/R242 先例）；`evidence_index_format` 未跑＝索引表未动。他窗在途
   件（render walk/mod、tick_exec/state.rs、audio.rs、audio_sm_console_e0279.rs、tests/common/
   native_ledger.rs、WSIM-EV11 ws18 系 evidence、plan-sess_30216a08）零触碰零卷入。
+
+## R201（2026-12-12）MENU-EV21 prefs 线沿留取证窗（tr-prefs 纯取证窗；消费 E-0287 增补 E 沿留四项＋E-0338
+未决 6；REA 七批 job menu-ev21a..g 共 32 调用；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 unicorn、
+零 crates/ 触碰；基准哈希动前 sha256sum 实跑一致 War3.exe `487622df…5e0f2`／Game.dll `e04d1716…0c3a`；开工台账
+末节实读 R200＝任务书快照一致零转窗＝顺延实取 R201；开工 HEAD f22ffcbd，班中并行窗（WSIM-EV11/audio-ev7 系）
+零冲突零卷入）
+
+- **①行文本帧表构造方定谳（E-0287 增补 F 事实㉓＝增补 E 沿留①闭合）**：构造链三级＝屏 5 `FUN_6f2bfcd0`
+  `[pane+0x2e0]`/`[pane+0x2e4]`＋屏 11 `FUN_6f2bcd60` `[pane+0x1f8]` 三域全由工厂 `FUN_6f0909c0(0,0,0)` 产物
+  （调用站接收者 ECX=0x6f979f80 工厂全局）→守卫→核 `FUN_6f090750`（mgr+0x100 回调）→**CTeamSetup ctor
+  `FUN_6f2890a0`**（基 `FUN_6f0a0b80`＋双 vftable＋[+0x168..+0x190] 清零含 +0x17c/+0x180＝帧表空起）；**行文本帧表
+  构造方=`FUN_6f2998f0`**（1612B，E8 恰 1 站 0x6f29a5b7∈`FUN_6f29a520`＝唯一生产站）：GS 9B 带 [GS+0x20] 按
+  rec+4 team 字节分组→每新势力行 `FUN_6f0a9560(0)` 建帧→初始文本 `Ordinal_501(forceTable+8+idx*0x6c)`（与 Play 面
+  行名串链同源）→SetText→**条目 {+0=行号,+4=CTextFrame*} 8B 双写＋[+0x17c]++**（容量 [+0x178]/块 [+0x184]/
+  `FUN_6f29a360` 扩容）＝8B 条目结构补全（增补 E 事实⑳「条目+4」半形）。
+- **②「GS 单例 +0x17c/+0x180」命名勘正（增补 F 事实㉔）**：GS ctor `FUN_6f27ed60` max dword 0x2c→对象 0xb4
+  （E-0109 对合）＝GS 无 +0x17c 域；行名分派/行创建接收者=[pane+0x2e4]=**CTeamSetup 容器实例**非 GS 单例；
+  R200 `PANE_GS_PTR_OFF=0x2e4`「GS 单例」语义名勘正候选归消费窗（VA 不变）。委托注册 `FUN_6f29a860` 体级＝
+  接收者 ECX 未用、getter→GS vt+8 十对（E-0102 事实⑦ 体级坐实）。
+- **③CGameState 槽对象域写方族定位（增补 F 事实㉕＝增补 E 沿留②闭合，两级）**：上行＝GS 带四施加包装
+  `FUN_6f286030`(+5 色)/`FUN_6f286670`(+4 队)/`FUN_6f286260`(+6 种)/`FUN_6f286190`(+8 分)（keybodies 在库零重证，
+  GS case 槽驱动＝E-0109 事实⑥/E-0200）；下行＝`FUN_6f282510`（E-0266 raw A 体级本窗提取）：E8 恰 1 站
+  0x6f280b67∈`FUN_6f280690`（E-0266 未决②宿主），域写映射 +0x25c=XOR 保 bit6/+0x264=rec5 色/+0x268=rec3 状态/
+  +0x26c=rec7 旗标/+0x270 活跃/team→`FUN_6f1bf6b0`（≠0xc）或 0xc→+0x270=2/handicap→+0x298 接口 setter＋12 dword
+  缓存批写 DAT_6fbe4238+0x2c0。E-0266 两件读法勘误候选归其归属窗（6f1bf6b0 实参=team 非 handicap／+0x298=
+  对象内接口指针非 vtable 槽）。
+- **④9B 两面缺省 +6 字节差语义定谳（增补 F 事实㉖＝增补 E 沿留③闭合）**：+6=race mask{1,2,4,8}∪0x20 随机
+  ＋bit6=0x40 锁位三重体级（写面 286260 `|=0x40` 粘滞／下行 282510 +0x25c XOR 保位／CPlayerSlot setter 29cd20
+  +0x188 原值存＋`&~0x40` 刷新，e277r 在库）⇒**重建面 +6=0x60＝随机＋锁位／存档面 +6=0x20＝随机未锁**，两面
+  唯一异字节=0x40 锁位；UNPROVEN 收窄＝锁位业务级 UI 门（哪一交互置/清 0x40）未逐句。CPlayerSlot ctor
+  `FUN_6f288f00` 缺省 {+0x188=0x20/+0x194=100/+0x198=0xff}＝9B 缺省同构对合。
+- **⑤FUN_6f2d8500 原样核体级闭合（增补 F 事实㉗＝增补 E 沿留④/E-0338 未决 6 闭合）**：E8 零/dword 恰 1=
+  0x6f9843d0＝CSkirmish 主虚表 0x6f9843a4+0x2c 槽 11（E-0064 对合＋read_bytes 三覆写全对合）＝Play 钮 handler：
+  `[+0x16c]` 地图路径门＋GetTickCount 300ms 防抖→`FUN_6f2c3160(this+0x16c)`→清标志→尾 `FUN_6f0a2300` 基类直通。
+- **验证**：零桥探针 `evidence/parsers/probe_menu_ev21_rowband.py` **47/47 PASS**，`--write`/`--check` 双跑同哈希
+  sha256 `732252f3a8cc64a622b2059c6d24a9f330b654604b95515cc571b61a9b3b953f`→摘要 `evidence/summaries/
+  menu-ev21-rowband-ctor.txt`；班中自检红 6 全自身钉值/脚本笔误（探针锚形 4＋detail 非串 2）修正后绿；另班中
+  事故一笔＝python -c 内联追加脚本含反引号被 bash 命令替换剥离（e0287.md 尾部一度损坏）→按原界字节截回 705 行
+  后改 Write 工具落文本＋脚本文件追加重做，终态 705→779 行纯 LF 守恒（此坑补记记忆）。
+- **账目**：`docs/evidence/e0287.md` 增补 F（纯 LF 追加 705→779 行）＋`docs/evidence/e0277.md` 增补注（纯 LF 追加
+  394→406 行）＋本节（纯 LF 追加）＋`docs/tracks/tr-prefs.md` 前沿行 1:1 替换（盘面纯 CRLF 守恒）＋任务记录
+  `.zcode/plans/menu-ev21-20261212.md`（新件纯 LF）＋evidence/jobs 七件＋evidence/raw 七件＋evidence/parsers 探针
+  一件＋evidence/summaries 摘要一件。EVIDENCE.md/TRACKS.md 不在文件域（索引 token 归收班窗，R186/R189/R224/R242
+  先例）；evidence_index_format 未跑＝索引表未动。他窗在途件（render walk·mod／tick_exec state.rs／
+  game_session_pause_play 套件 M 件＋audio-ev7 系未跟踪件＋plan-sess_30216a08）零触碰零卷入。
+- **沿留移交（R201 起）**：锁位 0x40 业务级 UI 门未逐句（置/清交互点）；CPlayerSlot 十帧绑定面（+0x19c..+0x1c0
+  帧指针来源＝pagebind 面）未逐句；`FUN_6f29a690` 内 `FUN_6f282960`（接收者=[GS+0x2c] 通道对象）可编辑性查询
+  语义未逐句；`FUN_6f280690` 11603B 逐支（E-0266 未决②原样）；`FUN_6f2bfcd0` 四容器域 [+0x2e0/+0x2ec/+0x2f8]
+  对象类属（另三工厂产物身份）未逐体；FUN_6f2e1400 装载后置序（E-0338 G3 语境）未逐句。

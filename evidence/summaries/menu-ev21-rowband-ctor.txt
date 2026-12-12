@@ -1,0 +1,53 @@
+# menu-ev21-rowband-ctor -- MENU-EV21 prefs 线沿留四项（行文本帧表构造方＋槽对象写方族＋9B 两面缺省 +6 语义＋FUN_6f2d8500 原样核；零桥 byte-scan＋在库 raw 域写断言；Game.dll）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] G0 Game.dll sha256 对基线 | e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] A01 FUN_6f2998f0(行构造体) E8 恰表 | ["0x6f29a5b7"]
+  [PASS] A02 FUN_6f2998f0(行构造体) E9 零站 | []
+  [PASS] A03 FUN_6f2998f0(行构造体) E8 站宿主归属（BODY 界内） | ["0x6f29a520"]
+  [PASS] A04 FUN_6f29a690(施加体) E8 恰表 | ["0x6f29a621", "0x6f29a67e"]
+  [PASS] A05 FUN_6f29a690(施加体) E9 零站 | []
+  [PASS] A06 FUN_6f29a690(施加体) E8 站宿主归属（BODY 界内） | ["0x6f29a520"]
+  [PASS] A07 FUN_6f29a520(行创建体) E8 恰表 | ["0x6f296ce0", "0x6f2bd223", "0x6f2c32d4"]
+  [PASS] A08 FUN_6f29a520(行创建体) E9 零站 | []
+  [PASS] A09 FUN_6f29a520(行创建体) E8 站宿主归属（BODY 界内） | []
+  [PASS] A10 FUN_6f29a860(委托注册体) E8 恰表 | ["0x6f2910c0", "0x6f2c32c9"]
+  [PASS] A11 FUN_6f29a860(委托注册体) E9 零站 | []
+  [PASS] A12 FUN_6f29a860(委托注册体) E8 站宿主归属（BODY 界内） | []
+  [PASS] A13 FUN_6f2d8500(Play 钮 slot11) E8 恰表 | []
+  [PASS] A14 FUN_6f2d8500(Play 钮 slot11) E9 零站 | []
+  [PASS] A15 FUN_6f2d8500(Play 钮 slot11) E8 站宿主归属（BODY 界内） | []
+  [PASS] A16 FUN_6f282510(下行应用站) E8 恰表 | ["0x6f280b67"]
+  [PASS] A17 FUN_6f282510(下行应用站) E9 零站 | []
+  [PASS] A18 FUN_6f282510(下行应用站) E8 站宿主归属（BODY 界内） | []
+  [PASS] A19 FUN_6f2d8500 dword 恰 1＝CSkirmish vtable 槽11 | [[".rdata", "0x6f9843d0"]]
+  [PASS] A20 五体 dword 引用零（全节） | {"0x6f2998f0": [], "0x6f29a690": [], "0x6f29a520": [], "0x6f29a860": [], "0x6f282510": []}
+  [PASS] A21 FUN_6f29a520 asm 十一站钉（count 门/条目带头/工厂全局/行构造/施加/9B 步长） | []
+  [PASS] A22 FUN_6f2998f0 asm 八站钉（count 读/带头基/count++/帧创建/SetText/扩容/条目双写） | []
+  [PASS] A23 FUN_6f2998f0 伪码语义八行钉（势力名源/回退/tag 注销/色常量/元数据查询/块缺省） | []
+  [PASS] A24 CTeamSetup ctor FUN_6f2890a0 asm 四站钉（CFrame 基/+0x17c/+0x180 清零/+0x190=1） | []
+  [PASS] A25 FUN_6f0909c0 工厂守卫三锚（06aef0 查找/+0x48&2 门/090750 核心） | []
+  [PASS] A26 FUN_6f090750 工厂核四锚（mgr+0x100 回调/绑定/vt+0xdc 门/vt+0xd8 失败支） | []
+  [PASS] A27 屏5 装载体 FUN_6f2bfcd0 [pane+0x2e0/+0x2e4] 双工厂产物 | []
+  [PASS] A28 屏11 装载体 FUN_6f2bcd60 [pane+0x1f8] 工厂产物 | True
+  [PASS] A29 FUN_6f29a860 委托体＝getter＋vt+8 十对（接收者未用） | []
+  [PASS] A30 resolve 0x6f29a67e→FUN_6f29a640（施加体第二 caller＝单槽再施加） | {"query_address": "0x6f29a67e", "found": true, "procedure": {"address": "0x6f29a640", "name": "FUN_6f29a640", "symbol": 
+  [PASS] A31 resolve 0x6f280b67→FUN_6f280690（下行应用站宿主＝E-0266 未决② 11603B 体） | {"query_address": "0x6f280b67", "found": true, "procedure": {"address": "0x6f280690", "name": "FUN_6f280690", "symbol": 
+  [PASS] A32 CSkirmish vtable read_bytes 三覆写对合（slot1/slot3/slot11＝E-0064） | []
+  [PASS] A33 FUN_6f29a690 asm 十二站钉（六 setter 接收者 ECX=EDI=param_1 条目＋按钮态站） | []
+  [PASS] A34 GS ctor 0x6f27ed60 max dword 0x2c（对象 0xb4＝E-0109）→无 +0x17c/+0x180 域 | max=0x2c
+  [PASS] B35 FUN_6f282510 体在库（E-0266 raw A；5710 含 CRLF 对，LF 归一 5505） | 5505
+  [PASS] B36 FUN_6f282510 域写映射十一锚（+0x25c XOR/+0x264=rec5/+0x268=rec3/+0x26c=rec7/+0x270/team→6f1bf6b0/handicap vt+0x298/12 dword 缓存 0x2c0） | []
+  [PASS] B37 FUN_6f282510 12B 头双检（版本字节 this+0x11/计数 this+4） | head-check
+  [PASS] C38 FUN_6f286260 写面五锚（switch{1,2,4,8,0x20}/bit6 读/0x40 粘滞 OR/+6 写站） | race-writer
+  [PASS] C39 FUN_6f286190 handicap 写面（[50,100] 门/+8 写站） | handicap-writer
+  [PASS] C40 FUN_6f286670 team 写面（+4 写站/type==2 特判门） | team-writer
+  [PASS] C41 FUN_6f286030 color 写面（+5 写站/反查表双维护） | color-writer
+  [PASS] C42 FUN_6f29cd20 race setter（+0x188 原值存含 bit6＋switch(&~0x40) 刷新＝e277r） | pslot-race
+  [PASS] C43 CPlayerSlot ctor 三缺省（+0x188=0x20 race/+0x194=100 handicap/+0x198=0xff download） | pslot-ctor
+  [PASS] C44 两面缺省 dword 在档 e109c（存档面 0x1200c0c +6=0x20／重建面 0x1600c0c +6=0x60） | defaults
+  [PASS] C45 E-0321 显示面引证行在档（rec[6]→29cd20/&~0x40→0x20 Random） | e0321-line
+  [PASS] D46 FUN_6f2d8500 体五锚（[+0x16c] 门/GetTickCount 300 防抖/Play this+0x16c/清标志/尾 0a2300） | d8500-body
+  定谳：①行文本帧表构造方＝FUN_6f2998f0（E8 恰 1 站 0x6f29a5b7∈FUN_6f29a520；GS 9B 带[GS+0x20] 按 rec+4 team 分组→每新势力行 0x6f0a9560 建帧→Ordinal_501(forceTable+8+idx*0x6c) 初始文本→SetText→条目 {行号,CTextFrame*} 8B 双写＋[+0x17c]++（容量 [+0x178]/块 [+0x184]/FUN_6f29a360 扩容）；构造链＝屏5 [pane+0x2e4]/屏11 [pane+0x1f8]←工厂 6f0909c0(ECX=0x6f979f80)→6f090750(mgr+0x100 回调)→CTeamSetup ctor 6f2890a0〔+0x17c/+0x180 清零起〕；E-0287 增补 E「GS 单例 +0x17c/+0x180」命名勘正＝接收者为 CTeamSetup 容器实例非 GS 单例（GS ctor max dword 0x2c＝0xb4 对象）。②写方族两级＝上行 GS 带四施加包装（+4 队/+5 色/+6 种/+8 分，keybodies）＋下行 FUN_6f282510（E8 恰 1 站 0x6f280b67∈FUN_6f280690；+0x25c XOR 保 bit6/+0x264=rec5/+0x268=rec3/+0x26c=rec7/+0x270/team→6f1bf6b0 或 0xc→+0x270=2/handicap→vt+0x298 setter）。③+6 定谳＝race mask{1,2,4,8}∪0x20 随机（E-0109 ⑪/E-0321 显示 0x20→Random）＋bit6=0x40 锁位写面粘滞（286260 |0x40/槽对象 +0x25c XOR 保位/CPlayerSlot +0x188 原值存）⇒重建面 0x60＝随机＋锁位、存档面 0x20＝随机未锁，两面唯一异字节＝0x40 位。④FUN_6f2d8500＝CSkirmish::slot11（dword 恰 1=0x6f9843d0；read_bytes 三覆写对合 E-0064）＝Play 钮 300ms 防抖→6f2c3160(this+0x16c)→E-0338 G3 沿留闭合。
+  job 清单：menu-ev21a(10)/ev21b(7)/ev21c(5)/ev21d(4)/ev21e(1)/ev21f(1)/ev21g(4) 共 32 调用；raw 七件＋库内复用 e266A/e277r/e109c/keybodies 四件；全量未跑（多窗口令 2026-12-05）。
+
+-- SUMMARY PASS=47 FAIL=0 SKIP=0
