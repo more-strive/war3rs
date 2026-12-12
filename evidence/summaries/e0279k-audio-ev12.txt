@@ -1,0 +1,26 @@
+S0 身份：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（零桥 PE32+Capstone 直读，不启动进程）／War3.exe 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2／Storm.dll f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（E-0058 基准同值三哈希门全过）。
+S1 段位级转录（零桥 capstone）：查询体 FUN_6f76a410 自入口线性解码对齐校验全过（解码恰好落站＝EV9 对齐规则沿）。转录段 0x6f76a445..0x6f76a44e 十字节原字节 `751468ffffff7fff7508`（EV9 QUERY_PINS 跳站区）＝三指令装配序列：**0x6f76a445 `jne 0x6f76a45b`（75 14）＝哈希门失败支→链推进段**；**0x6f76a447 `push 0x7fffffff`（68 ff ff ff 7f）＝名门第三参 count＝常量 INT32_MAX**；0x6f76a44c `push [ebp+8]`（ff 75 08）＝第二参＝查询名串（原始参原样入栈）。段后即名门（EV9 QUERY_PINS 同值 join）：0x6f76a44f `push [esi+0x1c]`（ff 76 1c）＝第一参＝节点 intern 名串（GetOrCreate 0x6f7697e3 `mov [edi+0x1c],eax` intern 柄域＝EV9 GET_OR_CREATE_PINS join）→0x6f76a452 `call 0x6f120682`＝Ordinal_509→0x6f76a457 `test eax,eax`／0x6f76a459 `je 0x6f76a47a`（等值＝命中出口 `mov eax,esi`/`ret 4`）。段内恰三指令且零长度计算指令（无 strlen/串长读算）＝count 不派生自串长＝字节级。body 界＝0x6f76a480 `ret 4`（c2 04 00）后 cc 填充（0x6f76a483 界外）。
+S2 thunk join（零新取证）：0x6f120682=`ff25b4e6946f`（jmp [0x6f94e6b4]＝Storm!#509＝E-0275/增补㉒① 记录同值）／0x6f120694=`ff25c0e6946f`（jmp [0x6f94e6c0]＝Storm!#590＝E-0221 事实④/增补㉒① 记录同值）。Storm!#509 体＝MSVCR120!_strnicmp 折叠定谳在档（增补㉒①/E-0058），本窗零重证。
+S3 count 语义定性（模型面机械推导；strnicmp 模型＝ASCII 折叠＋NUL 截停＋count 上限，E-0058/增补㉒① 定谳承载）：count=0x7fffffff（INT32_MAX）恒常量＞normalize 封顶域（0x3ff+1=0x400）＝**上限恒不可达，比较边界实际由 NUL 截停决定**（常量域钉 X0：count-const＋count-above-cap）；count 参与形式＝**仅装载**（不派生自串长〔段内零长度计算指令＝字节级〕、不停退〔哈希门失败支 jne 与名门结果 test/je 均不消费 count，count 仅经栈传 _strnicmp〕）。模型向量 X1–X5：X1 等串＝0 命中／X2 大小写异形＝0 命中（fold 面＝增补㉒① 承）／X3 前缀查询（ABCD↔ABCDEFGH）＝位置 4 NUL 截停非零拒／**X4 截停类跨长度（insert 1024 查询 1023）＝位置 1023 NUL 截停非零拒**（消费注记十四④ 沿留语面闭：真值哈希侧异长必异哈希〔c+=原长＝E-0221 增补① 在档〕哈希门先行拒，名门独立语义面亦拒＝双门链终裁一致）／X5 异串前缀（ABCD↔ABCE）＝拒。**等值域＝双串折叠全等（含长度相等）＝「全串折叠等值」承载升级字节级定谳**——消费注记十四④「strnicmp 于 count≥双长域内零分歧」的域条件由恒常量 count 无界化，在档向量与真实语料域内零分歧维持。
+
+## 摘要
+
+AUDIO-EV12 名门 count 参站段零桥单站转录（音频台账轮 32；消费注记十四④/⑥ 沿留收口）：
+① 转录段＝查询体 FUN_6f76a410 名门实参装配段 0x6f76a445..0x6f76a44e（EV9 QUERY_PINS 跳站区）
+   十字节 75 14 68 ff ff ff 7f ff 75 08＝jne（哈希门失败支→0x6f76a45b 链推进）＋push 0x7fffffff
+   （count＝INT32_MAX 常量）＋push [ebp+8]（查询名串）；段后 0x6f76a44f/452＝名门（EV9 同值）。
+② 位序对合：哈希门 0x6f76a442（[esi+8]==edi）→失败支 jne 0x6f76a45b→实参装配（count→查询名→
+   节点 intern 名逆序压栈＝cdecl 右向左）→call Ordinal_509→test/je 命中出口；count 推站位于
+   哈希门判定之后、名门首推之前＝双门链内实参装配段（哈希门先行承载不变）。
+③ 语义定性：count＝仅装载常量上限（不派生自串长〔段内零长度计算＝字节级〕、不停退）；
+   0x7fffffff＞normalize 封顶域＝NUL 截停决定边界；等值域＝双串折叠全等（含长度相等）＝
+   「全串折叠等值」承载升级字节级定谳；截停类跨长度查询（insert 1024 查询 1023）名门必拒。
+④ join（零新取证）：EV9 QUERY_PINS/GET_OR_CREATE_PINS、增补㉒①（Storm!#509 折叠定谳链）、
+   E-0058（#509=_strnicmp）、E-0275/E-0221（thunk 记录）、E-0055/E-0134/E-0147（同形模板族
+   Ordinal_509 上限 0x7fffffff 六实例＝家族面在库）、E-0021（AUGATEWAY 上限同值）。
+⑤ 本件闭账＝消费注记十四④「count 取值未转录」清账＋⑥ 沿留句收口；剩余沿留原样（写方缺省支
+   同名交互／Storm!590 内部四 caller 宿主体／引擎执行级归 TR-HARNESS／GetOrAdd MRU 链重挂／
+   静音带接线归 game_client 接线窗／E-0151 只登记不领）。
+⑥ 验证：探针 20/20 全过（--write 双跑同哈希）；零 REA job、零新 raw、零 War3.exe 启动/attach、
+   零运行期探针、零视觉判读、零 unicorn/执行台、零 crates/；全量未跑（多窗口令 2026-12-05；
+   纯取证零 crates 无 cargo 门）。
