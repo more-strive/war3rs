@@ -1,0 +1,166 @@
+[PASS] S0.ev29a  out-20261212180708-ev29-a-9cko.json 12 调用 sha256=9a6d142f6c4f0b51 错误调用=1（open_binary 相对路径 schema 拒＝班中实录，取证调用全清）
+[PASS] S0.ev29b  out-20261212180725-ev29-b-5wu8.json 38 调用 sha256=cdd7e77bc3cb77eb 错误调用=0（open_binary 相对路径 schema 拒＝班中实录，取证调用全清）
+[PASS] S0.ev29c  out-20261212181618-ev29-c-zs49.json 10 调用 sha256=d92ab9e69241640a 错误调用=0（open_binary 相对路径 schema 拒＝班中实录，取证调用全清）
+[PASS] S1.df0-family  伪码含 acquire 6f84f9f0＋deliver 6f850ab0＋kind 字面 0x1e 合成
+[PASS] S1.df0-callers  REA callers=['0x6f8628a0']
+[PASS] S1.df0-dual  E8 全 .text 站=1 @[1871064270] ↔ REA callers=1 双通道闭
+df0 站窗（site-0x40..site）：
+  6f862c8e:add byte ptr [eax], al; 6f862c90:movzx eax, word ptr [ebp - 0x41c]; 6f862c97:push dword ptr [ebp - 0x438]; 6f862c9d:movzx esi, word ptr [ebp - 0x41c]; 6f862ca4:push dword ptr [ebp - 0x444]; 6f862caa:lea edx, [ecx*8]; 6f862cb1:sub edx, ecx; 6f862cb3:mov ecx, dword ptr [ebp - 0x448]; 6f862cb9:add edx, eax; 6f862cbb:xor eax, eax; 6f862cbd:shr edx, 3; 6f862cc0:cmp bl, 0xc; 6f862cc3:push esi; 6f862cc4:sete al; 6f862cc7:mov dword ptr [edi + 0x13c], edx; 6f862ccd:push eax; 6f862cce:call 0x6f850df0
+定谳（ii-a）：0x6f850df0＝EngineNet 分派壳族内变体（acquire/deliver 双站俱全），deliver event_id=(param_1!=0)+0x1e∈{0x1e,0x1f}（运行态选择，非固定 kind），无共享打包器站＝载荷经原语 FUN_6f04e050(u32)＋FUN_6f04ea40(blob) 直写 DataStore；e0325 L155「发 0x27 ACK」语境 join＝caller 唯一 FUN_6f8628a0（Client 0x0C/0x48 核心）；带区间 [0x6f84b9e0,0x6f84df80] 外地址＝带外壳（非『带内』）。
+
+[PASS] S2.f8e0-join  e0219 取缓冲原语＋e0319 record 构造族（vt 0x6f95211c）＋ev8 普查单 acquire 面三源 join
+定谳（ii-b）：0x6f83f8e0＝record 构造原语（E-0219 job-e0219d16-b raw 已体级在档：6f83f8e0(ECX=N,EDX=&size) 取缓冲；E-0319 ⑥ FUN_6f310f50 提供者 0x1f 回灌体 record 构造族钉 6f83f8e0/6f83f2f0/6f83f660 vt 0x6f95211c）＝非 EngineNet 分派壳成员；ev8 普查「单 acquire 面」与构造语义对合（acquire 取缓冲、交付走 FUN_6f30ba60 装链域）；登记不扩面。
+
+[PASS] S3.7b0-sentinel  insert 伪码：缺省锚=ECX+1(box+4 哨兵)×2＋mode!=1 前插支＋~next 远编码
+[PASS] S3.cb0-readside  查重体伪码：头=[ECX+0x288] 键=[node+8] 前进=[node+4]
+[PASS] S3.bc30-ev8pin  walk 链头读站 8b 87 88 02 00 00 @0x6f85bc3b（EV8 钉复验）
+[PASS] S3.ctor-site-b8f0  站 0x6f85ba3b E8→FUN_6f85de40；窗=6f85ba0b:push dword ptr [ebp - 0x144]; 6f85ba11:mov ecx, edi; 6f85ba13:mov dword ptr [ebp - 0x15c], eax; 6f85ba19:push dword ptr [ebp - 0x148]; 6f85ba1f:push eax; 6f85ba20:push esi; 6f85ba21:call 0x6f8503c0; 6f85ba26:cmp esi, 1; 6f85ba29:jne 0x6f85bb69; 6f85ba2f:push 0; 6f85ba31:push 0; 6f85ba33:push 2; 6f85ba35:lea ecx, [ebx + 0x280]; 6f85ba3b:call 0x6f85de40
+  ctor arg1（mode 候选，站前最近 push imm）@6f85ba33 = 0x2（push 2）
+[PASS] S3.ctor-site-f970  站 0x6f85fa5c E8→FUN_6f85de40；窗=6f85fa2c:push eax; 6f85fa2d:call 0x6f120634; 6f85fa32:lea ecx, [ebp - 0x108]; 6f85fa38:call 0x6f1542b0; 6f85fa3d:mov edx, dword ptr [ebp - 0x230]; 6f85fa43:mov ecx, esi; 6f85fa45:call 0x6f85c2b0; 6f85fa4a:test eax, eax; 6f85fa4c:jne 0x6f85fb0c; 6f85fa52:push eax; 6f85fa53:push eax; 6f85fa54:push 2; 6f85fa56:lea ecx, [esi + 0x280]; 6f85fa5c:call 0x6f85de40
+  ctor arg1（mode 候选，站前最近 push imm）@6f85fa54 = 0x2（push 2）
+定谳（iii）：哨兵节点本体＝box+4（client+0x284）＝「前插锚」槽实为哨兵地址（insert param_3==0 缺省锚=ECX+1=box+4；哨兵.prev=[box+4]＝walk 尾，哨兵.next=[box+8]＝walk 头）；读侧 walk/查重头=[client+0x288]=[box+8]=哨兵.next＝EV8「尾槽」正名=头槽；mode1（param_2==1）＝锚后插→写锚.next=[box+8]＝头插（walk 序最前）；mode2（param_2!=1）＝锚前插（缺省锚=哨兵）＝尾插（walk 序最后）；节点={+0 prev,+4 next}，next<1 负值=~&后继 prev 槽远编码，walk 终结 ≤0；查重键=[node+8]。两槽对合静态闭＝ctor 站 arg1（mode 实值）见上窗转录。
+
+[PASS] S4.b760-frame  合并帧={u8 0xf7}{u8 0x0e} 前缀＋CDataStoreCache<1460> 载体＋record 三元组 6f2522a0（0xf7 形＝E8-⑦ 中继骨 join）
+[PASS] S4.b760-extent  extent 440B 连续（info join）
+[PASS] S4.b760-head  EDX→edi @0x6f86b78e(8b fa)／ECX→ebx @0x6f86b790(8b d9)（E8-③ 参形字节钉）；头18=push ebp; mov ebp, esp; push -1; push 0x6f93f841; mov eax, dword ptr fs:[0]; push eax; sub esp, 0x5d8; mov eax, dword ptr [0x6fb6a774]; xor eax, ebp; mov dword ptr [ebp - 0x10], eax; push ebx; push esi; push edi; push eax; lea eax, [ebp - 0xc]; mov dword ptr fs:[0], eax; mov edi, edx; mov ebx, ecx
+[PASS] S4.b760-lits  帧字面字节钉：68 f7 00 00 00 @0x6f86b7f6（push 0xf7 前缀 imm32）＋6a 0e @0x6f86b80d（push op 0x0e）
+[PASS] S4.7120-station  块写体站 @0x6f86b835＝(ECX=&DataStore, EDX=edi=源 struct 透传)；前窗=push 0; call 0x6f04e050; mov edx, edi; lea ecx, [ebp - 0x5dc]
+[PASS] S4.1648-send  发送站 @0x6f86b875 FUN_6f1648e0＝ECX=ebx=caller ECX（发送目标）；前窗=call 0x6f04dc30; push dword ptr [ebp - 0x5e0]; mov edx, dword ptr [ebp - 0x5e4]; mov ecx, ebx
+[PASS] S4.707cc-chunk  0x6f8707cc ∈ chunk (1871119136, 1871120428)（ev28-a info ranges）
+[PASS] S4.707cc-target  站装载序列字节钉：lea eax,[ebx*8]／mov esi,[ebp+eax-0x100]（组代表）／lea edx,[ebp-0x84]（组栈载荷）／mov ecx,[esi+0x3c]（发送目标域）／e8→FUN_6f86b760；前窗=mov dl, byte ptr [ecx + 0xb4]; mov ecx, dword ptr [ebp - 0x17]; mov byte ptr [ecx + edi], dl; inc edi; mov ecx, dword ptr [ebp - 0x1dc]; inc eax; cmp eax, ecx; jb 0x6f870787; lea eax, [ebx*8]; mov esi, dword ptr [ebp + eax - 0x100]; lea edx, [ebp - 0x84]; mov ecx, dword ptr [esi + 0x3c]
+定谳（iv）：FUN_6f86b760＝合并帧发送体全形＝体头 EDX→edi／ECX→ebx（0x6f86b78e/0x6f86b790 字节钉）→帧 {u8 0xf7}{u8 0x0e}{u32 占位→FUN_6f04ecb0 @0x6f86b847 回填}{载荷}（6a f7 @0x6f86b7f6／6a 0e @0x6f86b80d 字面钉；e0325 未决① 后半闭＝合并帧 wire op＝0x0e，与 cb2 接收侧 op 0x0e〔EV7 正名 PLAYERLIST〕同值＝0x0e 发送/接收双语境并存登记不裁合）→FUN_6f867120(ECX=&DataStore, EDX=源 struct) @0x6f86b835＝EV7 块写体 join（载荷＝块 {u32,u8 count,bytes[count],sockaddr16@源struct+0x65}，EV7 L475 `push 0x10; lea edx,[esi+0x65]` 已钉）＝**sockaddr16 发送侧定谳：源 struct +0x65 域经块写体 逐帧原样携带；接收侧零消费（E8-⑥）维持＝携带域语义接收端不可证**→FUN_6f1648e0(ECX=ebx=caller ECX ＝发送目标, EDX=&记录) @0x6f86b875 发送站；record 载体 vtable {0x6f973210/[0x6f973214]}＋收口 {0x6f95211c/[0x6f952120]}＝0x6f95211c 族 join（E8-⑥/E-0319）；0x6f8707cc 站装载＝组代表记录（组成员栈数组第 ebx 项）→ECX=[组代表+0x3c]（发送目标域）＋EDX=&组栈载荷缓冲 [ebp-0x84]（EV8 失步面收口）。
+
+[PASS] S5.a1b0-container  0x6f85a21e 内点→容器 FUN_6f85a1b0（539B，info join）＝EV8 站 0x6f85a2d3 宿主
+[PASS] S5.a2d3-inbody  EV8 注册站 0x6f85a2d3 ∈ FUN_6f85a1b0 体界＋字节 68 40 e4 85 6f（push 0x6f85e440）复验
+[PASS] S5.a1b0-cases  宿主 switch case{0..3}＋case1 挂接 FUN_6f8455d0(...,FUN_6f85e440,0)＋Ordinal_578 IP 串格式
+[PASS] S5.4550-pump  泵体：帧头 {u8}{u8}{u16le} 读＋len∈[4,0xfff] 门＋4B 部分头暂存[slot+0x20]＋blob 拷贝＋回调分派
+[PASS] S5.4550-callers  REA callers=['0x6f85a1b0', '0x6f863640', '0x6f864be0', '0x6f86f220']（cb1 宿主＋三他宿）
+定谳（v）：FUN_6f85a1b0＝provider 会话事件宿主体级（case0=FUN_6f85e330 臂／case1=连接建立臂＝cb1 分派器 FUN_6f85e440 经 FUN_6f8455d0 挂接（EV8 注册站 0x6f85a2d3 面收口）＋FUN_6f85dc30 地址查询＋Ordinal_578 IP 串／case2=FUN_6f85e620（EV7 事实㊳ join）／case3=FUN_6f85e2e0）；FUN_6f8455d0＝wire 帧流接收泵（拆帧原语）：{u8 prefix}{u8 kind}{u16le len∈[4,0xfff]}{payload} 逐帧解出→per-frame 回调 param_5 分派；缓冲不足时 4B 部分头暂存 [slot+0x20]；param_4=已耗字节出参；param_6=0 短路门；四宿主＝{cb1 6f85a1b0, 6f863640, 6f864be0, 6f86f220(下载调度族 E8-③ join)}。
+
+[PASS] S6.readprims  流读原语定谳：FUN_6f04d4f0=读u32（门 0x6f04d310(4)＋[base+游标] dword 读＋游标+4）／FUN_6f04d3b0=读u8（门(1)＋byte 读＋游标+1）；thiscall ECX=流对象，出参栈传；0x6f04d420=读u16（6f8455d0 体 join）
+[PASS] S6.6f852c50-shape  parser FUN_0x6f852c50＝{reader 0x6f8661e0 读值==EDX 期望}谓词＋SEH＋条件清理（同 E8-⑥ 形）
+[PASS] S6.6f853ac0-shape  parser FUN_0x6f853ac0＝{reader 0x6f8664e0 读值==EDX 期望}谓词＋SEH＋条件清理（同 E8-⑥ 形）
+[PASS] S6.6f8536a0-shape  parser FUN_0x6f8536a0＝{reader 0x6f8663c0 读值==EDX 期望}谓词＋SEH＋条件清理（同 E8-⑥ 形）
+[PASS] S6.6f852a40-shape  parser FUN_0x6f852a40＝{reader 0x6f865db0 读值==EDX 期望}谓词＋SEH＋条件清理（同 E8-⑥ 形）
+[PASS] S6.6f852af0-shape  parser FUN_0x6f852af0＝{reader 0x6f865de0 读值==EDX 期望}谓词＋SEH＋条件清理（同 E8-⑥ 形）
+[PASS] S6.6f852ba0-shape  parser FUN_0x6f852ba0＝{reader 0x6f865df0 读值==EDX 期望}谓词＋SEH＋条件清理（同 E8-⑥ 形）
+[PASS] S6.6f852990-shape  parser FUN_0x6f852990＝{reader 0x6f865da0 读值==EDX 期望}谓词＋SEH＋条件清理（同 E8-⑥ 形）
+reader 原语谱（零桥 disasm call 目标归类）：
+  reader FUN_0x6f8661e0 extent=16B calls=['0x6f04d4f0'] 已知原语=[('0x6f04d4f0', '流读u32(游标+4)')]
+  reader FUN_0x6f8664e0 extent=32B calls=['0x6f04d3b0', '0x6f04d4f0'] 已知原语=[('0x6f04d3b0', '流读u8(游标+1)'), ('0x6f04d4f0', '流读u32(游标+4)')]
+  reader FUN_0x6f8663c0 extent=64B calls=['0x6f04d3b0', '0x6f04d4f0', '0x6f83ded0'] 已知原语=[('0x6f04d3b0', '流读u8(游标+1)'), ('0x6f04d4f0', '流读u32(游标+4)')]
+  reader FUN_0x6f865db0 extent=48B calls=['0x6f04d4f0'] 已知原语=[('0x6f04d4f0', '流读u32(游标+4)')]
+  reader FUN_0x6f865de0 extent=16B calls=['0x6f04d4f0'] 已知原语=[('0x6f04d4f0', '流读u32(游标+4)')]
+  reader FUN_0x6f865df0 extent=16B calls=['0x6f04d3b0'] 已知原语=[('0x6f04d3b0', '流读u8(游标+1)')]
+  reader FUN_0x6f865da0 extent=16B calls=['0x6f04d4f0'] 已知原语=[('0x6f04d4f0', '流读u32(游标+4)')]
+定谳（vi）：cb1 per-op 解析族七体全同形＝SEH 帧＋栈帧流对象＋reader 原语单值读＋期望值比较返 bool＋[ebp-0x18]≠-1 哨兵门条件清理（E8-⑥ FUN_6f853ee0 同族）；wire 布局差异全部收敛在 reader 原语谱：852c50→读u32×1／853ac0→读u8+读u32／8536a0→读u8+读u32+blob 未名 0x6f83ded0／852a40→读u32×1／852af0→读u32×1／852ba0→读u8×1／852990→读u32×1（序列按 per-reader call 实录序）；比较值＝伪码 local_14（多读体逐槽对位待体间互证，登记不猜）。
+
+[PASS] S7.5280-shell  薄壳体：双 0x104 路径串拷贝＋载荷 {param_1..param_6[4]}→FUN_6f84bd60(0x2d,…)
+[PASS] S7.5280-dual  REA callers=['0x6f85b8f0', '0x6f85bb90', '0x6f85bc80', '0x6f85e700'] ↔ E8 站=4 双通道闭
+  0x2d 载荷子码站 0x6f85bafe：最近 push imm=(1871035132, 1, 'push 1')（子码=0x1）∈容器（E8 邻域 6f85baea:movq qword ptr [ecx], mm0; 6f85baed:mov eax, dword ptr [ebp - 8]; 6f85baf0:push dword ptr [esi + 8]; 6f85baf3:mov dword ptr [ecx + 0x10], eax; 6f85baf6:mov ecx, dword ptr [ebp - 0x160]; 6f85bafc:push 1）
+  0x2d 载荷子码站 0x6f85bbcb：最近 push imm=(1871035337, 55, 'push 0x37')（子码=0x37）∈容器（E8 邻域 6f85bbb7:push dword ptr [esi + 0x214]; 6f85bbbd:lea eax, [esi + 0xc]; 6f85bbc0:push 0x6f950d90; 6f85bbc5:push eax; 6f85bbc6:push dword ptr [esi + 8]; 6f85bbc9:push 0x37）
+  0x2d 载荷子码站 0x6f85bd64：最近 push imm=(1871035746, 1, 'push 1')（子码=0x1）∈容器（E8 邻域 6f85bd50:add byte ptr [eax - 1], dl; 6f85bd53:xor ecx, dword ptr [ebp + 0x11087]; 6f85bd59:add byte ptr [eax - 0x73], dl; 6f85bd5c:inc edi; 6f85bd5d:or al, 0x50; 6f85bd5f:push dword ptr [edi + 8]; 6f85bd62:push 1）
+  0x2d 载荷子码站 0x6f85e9a6：最近 push imm=None（子码=0x-1）∈容器（E8 邻域 6f85e992:and al, 2; 6f85e994:add byte ptr [eax], al; 6f85e996:push eax; 6f85e997:push dword ptr [ecx + 0x214]; 6f85e99d:push edi; 6f85e99e:push ebx; 6f85e99f:push dword ptr [ecx + 8]; 6f85e9a2:mov ecx, dword ptr [ebp + 8]; 6f85e9a5:push esi）
+[PASS] S7.3ed90-packer  0x2d 打包器 FUN_6f83ed90 disasm calls=['call 0x6f04e1d0', 'call 0x6f04e1d0', 'call 0x6f04ea50', 'call 0x6f04ea50', 'call 0x6f04e1d0', 'call 0x6f83f5a0']（u32 原语×3＋blob 变体×2＋共享收口尾）
+定谳（vii）：FUN_6f850280＝RaiseEvent(0x2d,{u32 子码,u32 idx,path1[260],path2[260],u32×5}) 薄壳（壳 0x6f84bd60／打包器 0x6f83ed90）；(1,…)＝本机持有图登记（E8-④ join）；(0x37,…)＝未完成下载清理（FUN_6f85bb90 析构臂，E8-⑤ join）——0x37＝事件 0x2d 载荷首域子码（下载记录生命周期），非 EngineNet 事件 kind；四 caller 子码实值见上站表（6f85b8f0=1／6f85bb90=0x37／6f85bc80·6f85e700 实录）。
+
+[PASS] S8.drift-bytes  EV8 E8-① 带表五壳普查址字节=93 6f 64 a1（非函数）＋真入口（−8）=55 8b ec 序＝勘误字节面
+[PASS] S8.drift-rea  REA callers(普查址 ev29-b)≡REA callers(真入口 ev29-c)＝同 wrapper（RCP 认 FUN_6f84c380 系 primary＝双通道闭）
+勘误登记（EV8 事实E8-① 带表）：五壳普查址 +8 漂移＝['0x6f84c388', '0x6f84c468', '0x6f84c548', '0x6f84c628', '0x6f84c708'] → 真入口 ['0x6f84c380', '0x6f84c460', '0x6f84c540', '0x6f84c620', '0x6f84c700']（字节面如上）；带区间 [0x6f84b9e0,0x6f84df80] 与 45 容器计数不受影响。
+壳族 kind 全谱（E8/E9 双码普查站数 ↔ REA callers 双通道＋wrapper 站前 push imm 机械提取）：
+  shell 0x6f84b9e0 kind=0xe wrapper=0x6f8501f0 sites=1 callers=1闭
+[PASS] S8.6f84b9e0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84bac0 kind=0xf wrapper=0x6f850220 sites=1 callers=1闭
+[PASS] S8.6f84bac0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84bba0 kind=0x1 wrapper=0x6f850240 sites=1 callers=1闭
+[PASS] S8.6f84bba0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84bc80 kind=0x2 wrapper=0x6f850260 sites=1 callers=1闭
+[PASS] S8.6f84bc80  单站单 wrapper＋kind 字面提取
+  shell 0x6f84bd60 kind=0x2d wrapper=0x6f850280 sites=1 callers=1闭
+[PASS] S8.6f84bd60  单站单 wrapper＋kind 字面提取
+  shell 0x6f84be40 kind=0x2c wrapper=0x6f850320 sites=1 callers=1闭
+[PASS] S8.6f84be40  单站单 wrapper＋kind 字面提取
+  shell 0x6f84bf20 kind=0x2b wrapper=0x6f8503c0 sites=1 callers=1闭
+[PASS] S8.6f84bf20  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c000 kind=0x11 wrapper=0x6f850430 sites=1 callers=1闭
+[PASS] S8.6f84c000  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c0e0 kind=0x1a wrapper=0x6f850490 sites=1 callers=1闭
+[PASS] S8.6f84c0e0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c1c0 kind=0x10 wrapper=0x6f8504b0 sites=1 callers=1闭
+[PASS] S8.6f84c1c0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c2a0 kind=0x14 wrapper=0x6f850550 sites=1 callers=1闭
+[PASS] S8.6f84c2a0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c380 kind=0x15 wrapper=0x6f8505b0 sites=1 callers=1闭
+[PASS] S8.6f84c380  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c460 kind=0x6 wrapper=0x6f850650 sites=1 callers=1闭
+[PASS] S8.6f84c460  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c540 kind=0x8 wrapper=0x6f8506c0 sites=1 callers=1闭
+[PASS] S8.6f84c540  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c620 kind=0x5 wrapper=0x6f8506e0 sites=1 callers=1闭
+[PASS] S8.6f84c620  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c700 kind=0x3 wrapper=0x6f850700 sites=1 callers=1闭
+[PASS] S8.6f84c700  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c7e0 kind=0x4 wrapper=0x6f850720 sites=1 callers=1闭
+[PASS] S8.6f84c7e0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c8c0 kind=0x7 wrapper=0x6f850740 sites=1 callers=1闭
+[PASS] S8.6f84c8c0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84c9a0 kind=0x1c wrapper=0x6f850780 sites=1 callers=1闭
+[PASS] S8.6f84c9a0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84ca80 kind=0x19 wrapper=0x6f8507a0 sites=1 callers=1闭
+[PASS] S8.6f84ca80  单站单 wrapper＋kind 字面提取
+  shell 0x6f84cb60 kind=0x1b wrapper=0x6f850810 sites=1 callers=1闭
+[PASS] S8.6f84cb60  单站单 wrapper＋kind 字面提取
+  shell 0x6f84cc40 kind=0x20 wrapper=0x6f850830 sites=1 callers=1闭
+[PASS] S8.6f84cc40  单站单 wrapper＋kind 字面提取
+  shell 0x6f84cd20 kind=0x2e wrapper=0x6f8508a0 sites=1 callers=1闭
+[PASS] S8.6f84cd20  单站单 wrapper＋kind 字面提取
+  shell 0x6f84ce00 kind=0x16 wrapper=0x6f850930 sites=1 callers=1闭
+[PASS] S8.6f84ce00  单站单 wrapper＋kind 字面提取
+  shell 0x6f84cee0 kind=0x17 wrapper=0x6f8509a0 sites=1 callers=1闭
+[PASS] S8.6f84cee0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84cfc0 kind=0x18 wrapper=0x6f8509f0 sites=1 callers=1闭
+[PASS] S8.6f84cfc0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d0a0 kind=0x28 wrapper=0x6f850a30 sites=1 callers=1闭
+[PASS] S8.6f84d0a0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d180 kind=0x26 wrapper=0x6f850a50 sites=1 callers=1闭
+[PASS] S8.6f84d180  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d260 kind=0x27 wrapper=0x6f850a70 sites=1 callers=1闭
+[PASS] S8.6f84d260  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d340 kind=0x2a wrapper=0x6f850a10 sites=1 callers=1闭
+[PASS] S8.6f84d340  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d420 kind=0x29 wrapper=0x6f8510d0 sites=1 callers=1闭
+[PASS] S8.6f84d420  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d500 kind=0x21 wrapper=0x6f850a90 sites=1 callers=1闭
+[PASS] S8.6f84d500  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d5e0 kind=0x12 wrapper=0x6f850b20 sites=1 callers=1闭
+[PASS] S8.6f84d5e0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d6c0 kind=0xb wrapper=0x6f850b90 sites=1 callers=1闭
+[PASS] S8.6f84d6c0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d7a0 kind=0xd wrapper=0x6f850c50 sites=1 callers=1闭
+[PASS] S8.6f84d7a0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d880 kind=0x9 wrapper=0x6f850c70 sites=1 callers=1闭
+[PASS] S8.6f84d880  单站单 wrapper＋kind 字面提取
+  shell 0x6f84d960 kind=0xa wrapper=0x6f850c90 sites=1 callers=1闭
+[PASS] S8.6f84d960  单站单 wrapper＋kind 字面提取
+  shell 0x6f84da40 kind=0xc wrapper=0x6f850cb0 sites=1 callers=1闭
+[PASS] S8.6f84da40  单站单 wrapper＋kind 字面提取
+  shell 0x6f84db20 kind=0x13 wrapper=0x6f850d70 sites=1 callers=1闭
+[PASS] S8.6f84db20  单站单 wrapper＋kind 字面提取
+  shell 0x6f84dc00 kind=0x2f wrapper=0x6f850dc0 sites=1 callers=1闭
+[PASS] S8.6f84dc00  单站单 wrapper＋kind 字面提取
+  shell 0x6f84dce0 kind=0x25 wrapper=0x6f850ef0 sites=1 callers=1闭
+[PASS] S8.6f84dce0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84ddc0 kind=0x24 wrapper=0x6f850f20 sites=1 callers=1闭
+[PASS] S8.6f84ddc0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84dea0 kind=0x22 wrapper=0x6f850fb0 sites=1 callers=1闭
+[PASS] S8.6f84dea0  单站单 wrapper＋kind 字面提取
+  shell 0x6f84df80 kind=0x23 wrapper=0x6f851000 sites=1 callers=1闭
+[PASS] S8.6f84df80  单站单 wrapper＋kind 字面提取
+wrapper 变体面（体级转录）：FUN_6f8505b0（kind 0x15）＝thiscall ECX 透传＋载荷栈对象 {u32,u8,16B blob,u8 count≤8＋bytes[count],u32[0x2e],u32}（movdqu＋memcpy 0x6f771a66＋rep movsd）；FUN_6f850650（kind 0x06）＝thiscall ECX=caller EDX 透传＋载荷 {u32×4,u32[0x2e]}（rep movsd）；FUN_6f8506c0/6f8506e0/6f850700＝mini 壳（push 载荷指针→push kind {8,5,3}→call→ret 4）。
+[PASS] S8.kinds-unique  44 壳 kind 两两不重（重复={}）
+[PASS] S8.known-six  已知六枚 kind 复验＝{'0x6f84b9e0': '0xe', '0x6f84bac0': '0xf', '0x6f84bf20': '0x2b', '0x6f84cee0': '0x17', '0x6f84dea0': '0x22', '0x6f84df80': '0x23'}
+[PASS] S8.df0-kinds  0x6f850df0 动态 kind {0x1e,0x1f} 与 44 壳固定 kind 零碰撞（分派表唯一）
+kind 集合计：44 枚 ＝ 0x1 0x2 0x3 0x4 0x5 0x6 0x7 0x8 0x9 0xa 0xb 0xc 0xd 0xe 0xf 0x10 0x11 0x12 0x13 0x14 0x15 0x16 0x17 0x18 0x19 0x1a 0x1b 0x1c 0x20 0x21 0x22 0x23 0x24 0x25 0x26 0x27 0x28 0x29 0x2a 0x2b 0x2c 0x2d 0x2e 0x2f
+定谳（i）：壳族带 44 壳全部单 wrapper 单站（RaiseEvent 薄壳族 FUN_6f8501f0..6f8510d0 域），kind 字面 44/44 机械提取全谱如上；EV8 已知六枚复验一致；39 壳沿留收口＝38 枚新 kind 字面登记；0x6f850df0 带外变体动态 kind {0x1e,0x1f} 另计（S1）。
+
+== 汇总：85/85 PASS ==
