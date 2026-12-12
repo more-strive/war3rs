@@ -1,0 +1,73 @@
+== G0 身份
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] G0.1 Game.dll 基线哈希 e04d1716…0c3a
+[PASS] G0.2 War3.exe 基线哈希 487622df…5e0f2
+
+== G1 s35 期望值 0x414f636c 归属定谳链
+imm 0x414f636c 站: 0x6f4b8930:mov eax, 0x414f636c 0x6f4bbaf0:mov eax, 0x414f636c 0x6f4ca68c:mov ecx, 0x414f636c
+[PASS] G1.1 imm 站恰 3（0x6f4b8930／0x6f4bbaf0／0x6f4ca68c）  实得 ['0x6f4b8930', '0x6f4bbaf0', '0x6f4ca68c']
+[PASS] G1.2 0x6f4bbaf0 体＝B8 6C 63 4F 41 C3（mov eax,imm; ret 6B）  b86c634f41c3
+[PASS] G1.3 vtable 表基＝0x6f9c8d74（槽值站回溯）  实得 0x6f9c8d74
+COL=0x6fa97f98 TD=0x6fb93a48 TD 名=.?AVCAbilityChainLightning@@ 槽值站=0x6f9c8d90（表基+0x1c＝slot7）
+[PASS] G1.4 COL=0x6fa97f98 TD=0x6fb93a48
+[PASS] G1.5 TD 名＝.?AVCAbilityChainLightning@@  .?AVCAbilityChainLightning@@
+[PASS] G1.6 槽偏＝+0x1c（slot7，与 s35 体虚调槽对合）
+[PASS] G1.7 0x6f4bbaf0 .rdata dword 引用恰 1（0x6f9c8d90）  实得 ['0x6f9c8d90']
+[PASS] G1.8 0x6f4ca680 体首 push 0x6fbe82e4（注册静态实例）  68e482be6f
+[PASS] G1.9 0x6f4ca68c＝B9 6C 63 4F 41（mov ecx,'lcOA'）→call FUN_6f0308c0  b96c634f41
+
+== G2 s35 体（ChainLightning 覆写 0x6f4bf040）字节级
+体指令序列: 0x6f4bf040:mov eax, dword ptr [ecx + 0xa8] | 0x6f4bf046:add ecx, 0xa4 | 0x6f4bf04c:and eax, dword ptr [ecx] | 0x6f4bf04e:cmp eax, -1 | 0x6f4bf051:je 0x6f4bf076 | 0x6f4bf053:call 0x6f044150 | 0x6f4bf058:test eax, eax | 0x6f4bf05a:je 0x6f4bf076 | 0x6f4bf05c:mov edx, dword ptr [eax] | 0x6f4bf05e:mov ecx, eax | 0x6f4bf060:push esi | 0x6f4bf061:call dword ptr [edx + 0x1c] | 0x6f4bf064:mov esi, eax | 0x6f4bf066:call 0x6f4b8930 | 0x6f4bf06b:xor ecx, ecx | 0x6f4bf06d:cmp esi, eax | 0x6f4bf06f:pop esi | 0x6f4bf070:setne cl | 0x6f4bf073:mov eax, ecx | 0x6f4bf075:ret 
+[PASS] G2.1 ret 站＝0x6f4bf075（体尾指令字节 0x36=54B，EV8『57B』记法差＝含端/填充记法差异候选归 EV8 归属窗）  实得 0x6f4bf075
+[PASS] G2.2 关键锚全命中（句柄对 +0xa4/+0xa8→FUN_6f044150→slot7 虚调→期望值→setne）
+
+== G3 FUN_6f4b8930（期望值常量函数）E8 callers 全谱
+E8 站: 0x6f421507 0x6f421516 0x6f421540 0x6f435acf 0x6f44b21f 0x6f459d05 0x6f459d14 0x6f459d4a 0x6f4bf066 0x6f4c6e72 0x6f5d6065
+[PASS] G3.1 直接调用恰 11 站  实得 11
+[PASS] G3.2 A 组 5 站同形（期望值装载→esi/edi→slot7 虚调前导）  mov edx, dword ptr [ebx]; mov ecx, ebx; mov edi, eax; call dword ptr [edx + 0x1c]
+[PASS] G3.3 B 组（s35 站）cmp esi,eax 真比较唯一
+[PASS] G3.4 C 组（0x6f5d6065）→mov edx,eax(8B D0); mov ecx,0x414f6877; call FUN_6f0308c0（新 4CC 'whOA' 0x414f6877 沿留锚）  8bd0b977684f41
+
+== G4 s10（CAgent 槽10/vt+0x28）恒值 getter 族谱
+族体形: CEffectChainLightning=+14(0x6f49ecb0) CMissileDrain=+14(0x6f5ab240) CMissileLightningAttack=+11(0x6f6072e0) CMissileManaBurn=+14(0x6f607300) CMissileManaFlare=+15(0x6f607320) CRopeBase=+11(0x6f6aff30) CRope(基)=+10(0x6f49ee90)
+[PASS] G4.1 六族覆写体＋CRope 基值体形＝push [ebp+8]; call 基; add eax,N; ret 4，N 谱 {14,14,11,14,15,11,10}
+vtable 装配站: CEffectChainLightning:0x6f9c91f0 CMissileDrain:0x6fa20350 CMissileLightningAttack:0x6fa3c05c CMissileManaBurn:0x6fa3f0f8 CMissileManaFlare:0x6fa3f1e0 CRopeBase:0x6fa509d4
+[PASS] G4.2 六族体各恰 1 个 .rdata 引用＝各族表 slot10（站址全钉）
+[PASS] G4.3 CRope 基值体恰 3 表引用（基表+SpiritLink+ForkedLightning＝继承矩阵对合）  实得 ['0x6f9b61b4', '0x6f9e33b4', '0x6fa30e80']
+[PASS] G4.4 CAgent 基体 FUN_6f0384f0 E8 callers=165 站，含六族体首基调用（0x6f49ecb6/0x6f5ab246/0x6f6072e6/0x6f607306/0x6f607326/0x6f6aff36）与 CRope 基值体（0x6f49ee96）  实得 165
+[PASS] G4.5 CAgent 基体体形＝33 C0 C2 04 00（xor eax,eax; ret 4，恒 0，E-0178 槽10 空体对合）  33c0c20400
+
+== G5 s10 读方普查（负结论面）
+全 .text call [reg+0x28] 站总数=47
+[PASS] G5.1 站总数＝47  实得 47
+[PASS] G5.2 八族生命周期体（s30/s38/s13/s41/s3/X/s37/s17/s10/s35/s36 已知体集合）内 [reg+0x28] 站＝0  命中 []
+[PASS] G5.3 slot9 转发壳 0x6f0384d0 结构站（0x6f0384d8 call [eax+0x28]→xor eax,eax 丢返回值）  558bec8b01ff7508ff502833c05dc204
+[PASS] G5.4 八枚 s10 体零 E8/E9 外部直接调用  实得 []
+
+== G6 s36 周期常量 DAT_6fb593bc（0.1f）普查
+[PASS] G6.1 DAT_6fb593bc 原始值＝0x3dcccccd（0.10000000149011612f）  0x3dcccccd
+写形站=0 []
+读形站=17: 0x6f11e5a1(mov eax,[abs]) 0x6f1f7523(movss xmm,[abs]) 0x6f41e0c9(mov r32,[abs]) 0x6f47f569(movss xmm,[abs]) 0x6f47f577(mov eax,[abs]) 0x6f4af626(mov r32,[abs]) 0x6f4be8f8(movss xmm,[abs]) 0x6f530339(movss xmm,[abs]) 0x6f5cc1f6(movss xmm,[abs]) 0x6f5cc38c(movss xmm,[abs]) 0x6f620968(movss xmm,[abs]) 0x6f63a31d(mov eax,[abs]) 0x6f6a3762(mov eax,[abs]) 0x6f6b363b(mov eax,[abs]) 0x6f6bbfdf(mov eax,[abs]) 0x6f6bc2bf(mov eax,[abs]) 0x6f8a627f(mov eax,[abs])
+[PASS] G6.2 写形六类指令普查＝0 站（编译期常量定谳，SLK 非载体）
+[PASS] G6.3 读形站＝17  实得 17
+[PASS] G6.4 读站含 s36 基值体（0x6f4af626）与 CRopeBase 分支体（0x6f6b363b）
+
+== G7 0xd01a3 周期事件码注册/分派闭环
+0xd01a3 imm 站: 0x6f6b6611 0x6f6b7839
+[PASS] G7.1 全 .text 恰 2 站＝s30 基启动注册站（0x6f6b6611∈FUN_6f6b6510）＋基分派站（0x6f6b7839∈FUN_6f6b7830）  实得 ['0x6f6b6611', '0x6f6b7839']
+s30 尾段: 0x6f6b65ef:mov eax, dword ptr [esi] | 0x6f6b65f1:lea ecx, [ebp + 8] | 0x6f6b65f4:push ecx | 0x6f6b65f5:mov ecx, esi | 0x6f6b65f7:call dword ptr [eax + 0x90] | 0x6f6b65fd:movss xmm0, dword ptr [ebp + 8] | 0x6f6b6602:comiss xmm0, dword ptr [0x6fbb81d4] | 0x6f6b6609:jbe 0x6f6b6621 | 0x6f6b660b:push 0 | 0x6f6b660d:push 1 | 0x6f6b660f:push esi | 0x6f6b6610:push 0xd01a3 | 0x6f6b6615:lea eax, [ebp + 8] | 0x6f6b6618:push eax | 0x6f6b6619:lea ecx, [esi + 0x64] | 0x6f6b661c:call 0x6f043700
+[PASS] G7.2 s30 尾段协议锚（call [vt+0x90](&param_1) 出参→comiss 对 0.0f→lea ecx,[esi+0x64] CAgentTimer 子对象 this→call FUN_6f043700）
+
+== G8 SLK 语料列对照（E-0340EV3 方法复用）
+Units\UnitBalance.slk winner=War3Patch.mpq rows=836 cols=60: ['unitBalanceID', 'sortBalance', 'sort2', 'comment(s)', 'level', 'type', 'goldcost', 'lumbercost', 'goldRep', 'lumberRep', 'fmade', 'fused', 'bountydice', 'bountysides', 'bountyplus', 'lumberbountydice', 'lumberbountysides', 'lumberbountyplus', 'stockMax', 'stockRegen', 'stockStart', 'HP', 'realHP', 'regenHP', 'regenType', 'manaN', 'realM', 'mana0', 'regenMana', 'def', 'defUp', 'realdef', 'defType', 'spd', 'minSpd', 'maxSpd', 'bldtm', 'reptm', 'sight', 'nsight', 'STR', 'INT', 'AGI', 'STRplus', 'INTplus', 'AGIplus', 'abilTest', 'Primary', 'upgrades', 'tilesets', 'nbrandom', 'isbldg', 'preventPlace', 'requirePlace', 'repulse', 'repulseParam', 'repulseGroup', 'repulsePrio', 'collision', 'InBeta']
+[PASS] G8.2 列数与关键词零命中（Units\UnitBalance.slk）  hits=[]
+Units\UpgradeData.slk winner=War3Patch.mpq rows=89 cols=33: ['upgradeid', 'comments', 'class', 'race', 'sort', 'used', 'global', 'maxlevel', 'inherit', 'goldbase', 'goldmod', 'lumberbase', 'lumbermod', 'timebase', 'timemod', 'effect1', 'base1', 'mod1', 'code1', 'effect2', 'base2', 'mod2', 'code2', 'effect3', 'base3', 'mod3', 'code3', 'effect4', 'base4', 'mod4', 'code4', 'version', 'InBeta']
+[PASS] G8.2 列数与关键词零命中（Units\UpgradeData.slk）  hits=[]
+SLK 全库件数=63；关键词列命中=[]；4CC 单元格命中=[]
+[PASS] G8.3 全库 SLK（listfile 面）列名关键词零命中  实得 []
+[PASS] G8.4 'lcOA'/'msAA' 单元格值零命中（类型 ID 非语料面）  实得 []
+
+== G9 raw 引用
+evidence/raw/out-20261212083439-e0313v-splatstrip-ev9-a-a9v4.json sha256=f66a5d627004a27a978f46e5e51c356abb0f893c98f634e7335edd377901c03f
+[PASS] G9.1 REA job raw 在档（batch_decompile 9 体＋procedure_callers＋xrefs）

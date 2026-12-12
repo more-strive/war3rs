@@ -1,0 +1,41 @@
+{
+ "name": "e0313v-splatstrip-ev9-a",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f4214d0",
+     "0x6f435a90",
+     "0x6f44b210",
+     "0x6f459cf0",
+     "0x6f4c6e10",
+     "0x6f5d6060",
+     "0x6f4692b0",
+     "0x6f0308c0",
+     "0x6f4ca680"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f4b8930"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f4b8930"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f3f8300"
+    ]
+   }
+  }
+ ]
+}
