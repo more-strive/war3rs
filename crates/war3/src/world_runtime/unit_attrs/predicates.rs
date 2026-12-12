@@ -68,6 +68,19 @@ pub const TARGTYPE_LOAD_MASK_0X1E: u32 = 0x1e;
 /// CMainMenu 等 UI/屏类各槽在档；6 空引用死码候选 {0x6f1e7810,0x6f0ae110,
 /// 0x6f6c3440,0x6f6c4d60,0x6f0b02e0,0x6f355730}＝xrefs+imm32 双扫全零。
 /// 181 直调宿主类/域注记＝沿留。详单源＝`docs/evidence/e0340.md` 增补七②。
+///
+/// E-0340EV 增补八消费（WSIM-W16/R271；登记面对齐）：主表 **118 槽/472B
+/// extent** [0x6fa4a704,0x6fa4a8dc) 由邻表 COL ptr 0x6fac2f2c（=
+/// InstanceGenerator\<CDetectedData\>）机械钉死；CHD numBases=8 继承梯全名
+/// {CUnit←CSelectable←CWidget←CWar3Image←CAgentWar3←CAgent←CObserver←
+/// TRefCnt}；118 槽全 resolve 零未决（ev17-e1 raw）；**+0x364 槽不存在负证**
+/// （0x6fa4aa68 实落字符串区 "adius"+3NUL）；**CBuffItemIllusion 非 CUnit
+/// 派生勘正**（增补八⑦）＝BII 12 基梯兄弟类，+0x364=FUN_6f61fbe0 为 BII
+/// 独有槽（非双表共享位；BII 100 独有尾槽 [+0x1dc,+0x364]）；双表共享头
+/// 同实现恰 14 原语槽（偏移集 {0,8,0x10,0x14,0x18,0x2c,0x30,0x50,0x54,0x60,
+/// 0x68,0x6c,0x70,0x74}＝0x6f02-05 原语带共享族）；181 直调宿主**域归属
+/// 15 族归类落账**（band+callers 层；全表见 [`super`] 增补八消费节⑧）。
+/// 详单源＝`docs/evidence/e0340.md` 增补七②＋增补八。
 pub const CUNIT_VTABLE_BASE_6FA4A704: u32 = 0x6fa4_a704;
 
 /// 按 `0x6f966448` 与字节门查询 `type_id` 对应的 `[+0x248]` 掩码（非法/越界/11/12/13 返回 `None`）。

@@ -112,6 +112,63 @@
 //!   ＝{CInfoPanelUnitDetail/CInfoPanelIconArmor/CInfoPanelIconDamage（vt
 //!   slot27 HUD 面板）+CBuffAura 系三族+CAbility 系 morph 复位臂+五 cargo 族
 //!   slot195}。
+//!
+//! E-0340EV 增补八消费（WSIM-W16/R271，2026-12-12；纯登记面注记零行为改动）：
+//! ⑧ **直调 181 宿主域归属归类落注**（增补八①＝band+callers 层零桥复演；
+//!   增补七⑥「181 直调宿主类/域注记＝沿留」收账）：**48 带 census 钉值**＝
+//!   {0x6f0a:7,0x6f0b:8,0x6f10:18,0x6f12:1,0x6f1c:1,0x6f22:1,0x6f23:1,
+//!   0x6f24:5,0x6f25:1,0x6f27:3,0x6f28:4,0x6f29:10,0x6f2a:2,0x6f2b:2,
+//!   0x6f2c:8,0x6f2d:6,0x6f2e:6,0x6f2f:2,0x6f31:1,0x6f32:2,0x6f34:7,
+//!   0x6f35:13,0x6f36:2,0x6f37:6,0x6f39:2,0x6f3a:7,0x6f3b:1,0x6f3d:1,
+//!   0x6f40:1,0x6f47:5,0x6f48:2,0x6f5e:3,0x6f60:1,0x6f64:2,0x6f65:4,
+//!   0x6f66:2,0x6f67:5,0x6f68:1,0x6f69:1,0x6f6c:1,0x6f6d:2,0x6f71:1,
+//!   0x6f73:1,0x6f80:15,0x6f85:2,0x6f86:1,0x6f89:2,0x6f8a:1}；**15 族域
+//!   归类**＝{UI 帧带 15（0x6f0a/0b）｜世界运行·布点/格域/行走 19
+//!   （0x6f10/12）｜供给单例 1（0x6f1c）｜玩家/食物/世界实体 25
+//!   （0x6f22-29）｜能力/世界 UI 26（0x6f2a-2f）｜存档/选区 3（0x6f31/32）｜
+//!   屏/世界帧 28（0x6f34-37）｜队列/生产 11（0x6f39-3d）｜快表/事件锚 1
+//!   （0x6f40）｜attack/ability 7（0x6f47/48）｜float 门 3（0x6f5e）｜
+//!   morph/economy/objdb 16（0x6f60-69）｜resolver 底层 3（0x6f6c/6d）｜
+//!   邻带 2（0x6f71/73）｜高带 glue/运行层 21（0x6f80-8a）}；**callers 层
+//!   大宿主入引用站数九钉**＝{FUN_6f34da20=60（0x6f34 屏带内聚＋世界运行带
+//!   主消费 10:35）/FUN_6f807cf0=32（高带内聚 80:32）/FUN_6f65a140=31
+//!   （morph 记录装载族跨 {20:1,30:1,40:7,50:16,60:6}）/FUN_6f356ac0=28
+//!   （屏带内聚）/FUN_6f107730=23（**跨域服务** caller 1MB 带跨度 6
+//!   {00,10,30,40,60,80}）/FUN_6f363020=21（屏带内聚）/FUN_6f23dac0=15
+//!   （食物占用格跨 {10,40,50,60}）/FUN_6f667900=5（复合门）/FUN_6f652c80=3
+//!   （morph 供给调整）}；形态注记＝内聚宿主（caller 单带）vs 跨域服务宿主
+//!   （caller 带≥3）两族分立，五槽读方域面＝屏/世界帧与玩家/食物带为主
+//!   消费域；逐宿主名面＝R270 沿留移交原样（band+callers 层已闭）。
+//! ⑨ **CUnit 主表 0x6fa4a704 全槽普查**（增补八④）：COL 0x6fac2c58（pTD
+//!   0x6fbadc1c/pCHD 0x6fac2c6c）＝**表 118 槽/472B [0x6fa4a704,0x6fa4a8dc)**，
+//!   extent 由邻表 COL ptr 0x6fac2f2c@0x6fa4a8dc 机械钉死＝邻表
+//!   InstanceGenerator<CDetectedData>（TD '.?AV?$InstanceGenerator@
+//!   VCDetectedData@@@@'）；**CHD numBases=8 继承梯全名** {CUnit←CSelectable
+//!   ←CWidget←CWar3Image←CAgentWar3←CAgent←CObserver←TRefCnt}（BCD pTD 逐名
+//!   在档）；118 槽全 resolve_containing_procedure 零未决（ev17-e1 raw）；
+//!   钉值维持 +0x114=FUN_6f6693e0（E-0257 fact E）/+0x120=FUN_6f67dc40；
+//!   **CUnit+0x364 槽不存在负证**＝0x6fa4aa68 实落字符串区（"adius"+3NUL）；
+//!   逐槽业务名批注＝沿留（R270 移交，resolve 名面在档）。
+//! ⑩ **CBuffItemIllusion 非 CUnit 派生定谳**（增补八⑦；EV16「+0x364 共享
+//!   实现面」假设勘正）：BII COL 0x6fac0134（pTD '.?AVCBuffItemIllusion@@'）
+//!   主表 218 槽 [+0x0,+0x368)，+0x364=FUN_6f61fbe0 维持＝**BII 独有槽**
+//!   （非双表共享位；BII 100 独有尾槽 [+0x1dc,+0x364]）；**CHD numBases=12
+//!   梯** {CBuffItemIllusion←CBuffMirrorImage←CBuffTimedLife←
+//!   CBuffProgressBar←CBuff←CBonusBase←CAbility←CUnitRefList←CAgentWar3←
+//!   CAgent←CObserver←TRefCnt}＝**非 CUnit 派生（兄弟类）**：尾 4 基
+//!   {CAgentWar3,CAgent,CObserver,TRefCnt} BCD 地址恒等 {0x6fa6b0dc,
+//!   0x6fa6b008,0x6fa6b024,0x6fa6afb8} 双梯逐字节一致＝兄弟共享；共享头
+//!   118 槽同实现恰 14（偏移集 {0,8,0x10,0x14,0x18,0x2c,0x30,0x50,0x54,
+//!   0x60,0x68,0x6c,0x70,0x74}＝0x6f02-05 原语带共享族）＝「共享实现面」
+//!   改记＝**14 原语槽共享＋104 槽各自实现**；BII 218 槽全 resolve 零未决
+//!   （ev17-e2 raw）。
+//! ⑪ **FUN_6f044150 语境精名定谳**（增补八⑦；增补四⑦「业务名维持未证」
+//!   收窄；在库 join wsimev14-b 零新取证）＝**记录解析 0x20 空门 +0x54
+//!   缺省取值体**（27B/4 块：`EDX=[ECX+4];ECX=[ECX];CALL FUN_6f037350`
+//!   （记录解析核）→`TEST EAX/EAX; JZ→0`→`CMP [EAX+0x20],0; JNZ→0`（空门）
+//!   →`MOV EAX,[EAX+0x54]; RET`）＝解析-空门-取值缺省访问器；callers 1034
+//!   全带；FUN_6f62e960 语境 join 在库（见 [`morph_chain_va::
+//!   MORPH_LARGE_BODY_6F62E960`] 档注）。
 
 use std::collections::BTreeMap;
 
@@ -365,9 +422,16 @@ pub mod morph_chain_va {
     pub const MORPH_LARGE_BODY_6F624090: u32 = 0x6f62_4090;
     /// `FUN_6f62e960` ＝ morph 大体第二宿主（结构面见
     /// [`MORPH_LARGE_BODY_6F624090`] 档注；FUN_6f044150 尾调的 6f62e960 语境
-    /// 精名＝沿留移交）。
+    /// 精名＝**记录解析 0x20 空门 +0x54 缺省取值体**＝解析-空门-取值缺省
+    /// 访问器（E-0340EV 增补八⑦ 定谳；见头注消费节⑪））。
     pub const MORPH_LARGE_BODY_6F62E960: u32 = 0x6f62_e960;
-    /// `FUN_6f652c40` ＝ 第三供给变体（两大体各 ×1 join；体级逐句＝沿留移交）。
+    /// `FUN_6f652c40` ＝ 第三供给变体（两大体各 ×1 join）。E-0340EV 增补八③
+    /// 体级定谳＝56B/1 块三步 setter：`ESI=[this+0xdc] 载体`→`CALL
+    /// FUN_6f0529d0(ECX=&栈参, EDX=&this+0xe0, 栈=(值,1))`（0x6f05 带分量链
+    /// 同族）→`CALL dword ptr [ESI]`（载体 vt+0(value,1)＝内容重建）→
+    /// `CALL FUN_6f676600`（刷新臂，体级＝沿留移交 R270）→`RET 0x4`；
+    /// xrefs 39/callers 37（0x6f49-0x6f69 ability/morph 带 18 个 64KB 带）＝
+    /// 「第三供给变体」定谳收窄＝单字段载体置值+刷新体。
     pub const MORPH_THIRD_SUPPLY_VARIANT: u32 = 0x6f65_2c40;
 }
 

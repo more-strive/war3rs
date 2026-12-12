@@ -72,6 +72,43 @@
 //!   **FUN_6f691d60（4354B/31 块；37 站＝第二大绑定表建造体）**／
 //!   **FUN_6f6944f0（2234B/9 块；19 站＝绑定总表 FUN_6f693130 毗邻后续建造
 //!   体）**／FUN_6f6c4ea0（402B 组 4 升级域查名）／FUN_6f6cb680（255B）。
+//!
+//! E-0340EV 增补八消费（WSIM-W16/R271，2026-12-12；纯登记面注记零行为改动）：
+//! **② 两绑定表列名全表转录落注**（增补四 FUN_6f693130 配方同形机械提取；
+//!   raw ev17-a/f 在库；上一段 7 宿主面中两建造体的身份与列表面定谳）——
+//!   绑定原语对＝`MOV EDX,<名串>; CALL 0x6f17bdf0`（getter 柄→[基+off]）＋
+//!   `PUSH <名>; CALL FUN_6f6cbb20`（列解析→[基+off+4]），8 字节步进：
+//! - **FUN_6f691d60 ＝ CDestructableDatabase::绑定建造体（组提示 0x2）定谳**：
+//!   COL 0x6fac7424→TD '.?AVCDestructableDatabase@@'／vtable 基 0x6fa4e5c8
+//!   三槽 {0x6f025cd0,0x6f021f90,FUN_6f691d60}／唯一引用 0x6fa4e5d0／毗邻串
+//!   "Bogus destructable SLK data in row %d" 域面互证；**37 直线站全表**
+//!   （柄→[EDI+0x10+8i]，解析→[EDI+0x14+8i]＝解析站=柄站+4）＝{+0x10
+//!   DestructableID, +0x18 dir, +0x20 file, +0x28 targType, +0x30 armor,
+//!   +0x38 HP, +0x40 lightweight, +0x48 fatLOS, +0x50 numVar, +0x58 maxPitch,
+//!   +0x60 maxRoll, +0x68 radius, +0x70 fogRadius, +0x78 fogVis, +0x80
+//!   pathTex, +0x88 pathTexDeath, +0x90 deathSnd, +0x98 shadow, +0xa0 texID,
+//!   +0xa8 texFile, +0xb0 occH, +0xb8 flyH, +0xc0 walkable, +0xc8
+//!   cliffHeight, +0xd0 fixedRot, +0xd8 goldRep, +0xe0 lumberRep, +0xe8
+//!   buildTime, +0xf0 repairTime, +0xf8 colorR, +0x100 colorG, +0x108
+//!   colorB, +0x110 version, +0x118 selectable, +0x120 selcircsize, +0x128
+//!   portraitmodel, +0x130 Name}；组 0x2=Storm 型 id 9（增补七① 跳表组映射
+//!   {9→2}）＝可破坏物 meta 记录绑定面定谳——DestructableID 列名与上文
+//!   12 项前缀表 DestructableID@0x6fa4dbe0 同域互证。
+//! - **FUN_6f6944f0 ＝ CUpgradeDatabase::绑定建造体（组提示 0x6）定谳**：
+//!   COL 0x6fac7474→TD '.?AVCUpgradeDatabase@@'／vtable 基 0x6fa4e600 三槽
+//!   {0x6f025cd0,0x6f021f90,FUN_6f6944f0}／唯一引用 0x6fa4e608／毗邻串
+//!   "Units\UpgradeData" 域面互证；**15 直线站**（ESI 基）＝{+0x10 upgradeid,
+//!   +0x18 race, +0x20 class, +0x28 flag, +0x30 maxlevel, +0x38 used,
+//!   +0x40 inherit, +0x48 goldbase, +0x50 goldmod, +0x58 lumberbase,
+//!   +0x60 lumbermod, +0x68 timebase, +0x70 timemod, +0x78 version→
+//!   'global'(0x6fa4daf0), +0x80 global}＋**尾环 4 站**（sprintf(fmt=
+//!   0x6f986290 "%s%d"，基名=0x6fa4dadc "effect"，EDI=1..4)，游标 LEA
+//!   [ESI+0x98] 起步进 4＝柄→[cur-0x10]／解析→[cur]）＝effect1..effect4
+//!   列＝增补四武器段 "%s%d" 环同形；组 0x6=Storm 型 id 11（组映射
+//!   {11→6}）；第三邻表 COL 0x6fac751c＝InstanceGenerator<CUpgradeEffect>
+//!   （vtable 基 0x6fa4e624 三槽 {0x6f68d240,0x6f68bfc0,0x6f68b180}）。
+//! - 53 名串 read_bytes 全解码在档（ev17-f raw＝单源零重复转录）；名串域
+//!   {0x6fa4d-0x6fa4e ID 前缀表邻域＋0x6f97/98/980 屏串域} 两域分立注记。
 
 use std::collections::HashMap;
 use std::path::Path;
