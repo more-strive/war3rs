@@ -81,6 +81,16 @@ pub const TARGTYPE_LOAD_MASK_0X1E: u32 = 0x1e;
 /// 0x68,0x6c,0x70,0x74}＝0x6f02-05 原语带共享族）；181 直调宿主**域归属
 /// 15 族归类落账**（band+callers 层；全表见 [`super`] 增补八消费节⑧）。
 /// 详单源＝`docs/evidence/e0340.md` 增补七②＋增补八。
+///
+/// E-0340EV 增补九消费（WSIM-W17/R273；登记面对齐）：**118 槽 resolve 名面
+/// 转录落档**（ev17-e1 122 resolve calls＝118 唯一地址零 notfound〔4 重复
+/// 查询〕×ev17-c vtable 槽表逐槽 join＝118/118 全 resolve 名面单源＝
+/// e0340.md 增补九⑤＋摘要 §S6）；钉值维持 +0x114=FUN_6f6693e0/
+/// +0x120=FUN_6f67dc40；首槽 +0x0=FUN_6f0218c0 与 CDetectedData 本体表
+/// （30 槽）/BII 共享头同实现＝0x6f02-05 原语带共享族三表复证（S6d 机械
+/// 交集 ≥14 槽）；邻接面 IG 3＋本体 30／IG 3＋本体 32 全槽普查见
+/// [`super`] 增补九消费节⑫。逐槽业务名批注仍归消费窗按需（resolve 名面
+/// 已落档）。详单源＝`docs/evidence/e0340.md` 增补九③⑤。
 pub const CUNIT_VTABLE_BASE_6FA4A704: u32 = 0x6fa4_a704;
 
 /// 按 `0x6f966448` 与字节门查询 `type_id` 对应的 `[+0x248]` 掩码（非法/越界/11/12/13 返回 `None`）。

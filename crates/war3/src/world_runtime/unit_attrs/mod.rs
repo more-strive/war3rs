@@ -169,6 +169,42 @@
 //!   →`MOV EAX,[EAX+0x54]; RET`）＝解析-空门-取值缺省访问器；callers 1034
 //!   全带；FUN_6f62e960 语境 join 在库（见 [`morph_chain_va::
 //!   MORPH_LARGE_BODY_6F62E960`] 档注）。
+//!
+//! E-0340EV 增补九消费（WSIM-W17/R273，2026-12-12；纯登记面注记零行为改动）：
+//! ⑫ **CUnit 主表邻接面两邻表全槽普查**（增补八⑨ extent 钉死的邻区展开；
+//!   单源＝e0340.md 增补九③）：IG\<CDetectedData\> COL 0x6fac2f2c vtable 基
+//!   0x6fa4a8e0 三槽 {FUN_6f662f20,6f65b5f0,6f655f90}＋CDetectedData 本体表
+//!   COL 0x6fac2ed4（pTD '.?AVCDetectedData@@'@0x6fbadc30）vtable 基
+//!   0x6fa4a8f0 **30 槽 [0x6fa4a8f0,0x6fa4a968)**；IG\<CUpgradeEffect\> COL
+//!   0x6fac751c（pTD '.?AV?$InstanceGenerator@VCUpgradeEffect@@@@' 新钉）
+//!   vtable 基 0x6fa4e624 三槽 {FUN_6f68d240,6f68bfc0,6f68b180}＋
+//!   CUpgradeEffect 本体表 COL 0x6fac74c4（pTD '.?AVCUpgradeEffect@@'）
+//!   vtable 基 0x6fa4e634 **32 槽 [0x6fa4e634,0x6fa4e6b4)**＝68 槽去重 48
+//!   地址全 resolve 零未决；**IG 3 槽表与本体表以 COL 指针作头（基-4）交替
+//!   邻接布局**定谳（CUnit extent 尾 0x6fa4a8dc 起：IG\<Detected\>3＋本体 30＋
+//!   IG\<SharedVision\>3＋本体 30＋IG\<UnitRefList\>3＋字符串区空隙＋
+//!   TSHashTable 4＋TAllocatorHashTable 4）；同区五表 TD join 面
+//!   {IG\<CSharedVisionData\>/CSharedVisionData/IG\<CUnitRefList\>/
+//!   TSHashTable\<UnitDataNode,HASHKEY_4CC\>/TAllocatorHashTable\<...,256\>}
+//!   登记不展开＝本体表槽普查归消费窗按需。
+//! ⑬ **五槽直调 181 宿主逐宿主体级选批＝四零覆盖宿主全闭**（增补八⑧
+//!   「逐宿主名面沿留」选批首铺；单源＝e0340.md 增补九④；余 177 宿主沿留
+//!   按带铺）：FUN_6f60d860（0x6f60 带，694B/39 块）＝经济/采集域直调宿主
+//!   （FUN_6f61e5a0 门→CGameState[0x6fbe4238]+0x28 word 对比〔A1-EV 增补七
+//!   互证〕→等臂 0x49 键直发 6f3589e0／异臂四参 6f61be20(1,0,1,1)〔与
+//!   E-0278 blighted 支同族〕→FUN_6f46f440 能力定位）；FUN_6f6c0b50
+//!   （0x6f6c resolver 带，362B/1 块）＝记录快照 0x64+ 域拷贝原语（MOVDQU
+//!   批拷零分支）；FUN_6f6d82c0（0x6f6d，1603B/60 块）＝对象库记录 0x25c
+//!   步长批量处理大宿主；FUN_6f6df3d0（0x6f6d，141B/12 块）＝记录 0x25c
+//!   结构双串域（+0x250/+0xb0）析构释放体（Storm 释放 thunk 0x6f1205ce；
+//!   两串锚 0x6fbb2d08/0x6fbb2ce4 新钉）。0x6f60-6d 带＝morph-economy-objdb
+//!   族域承载（与增补八⑧ 15 族归类同域对合）。
+//! ⑭ **CUnit 118 槽 resolve 名面转录对齐**（增补八⑨「逐槽业务名批注＝沿留」
+//!   的 resolve 名面交付层收账；单源＝ev17-e1 raw×ev17-c 槽表 join＝118/118
+//!   全 resolve 名面落档 e0340.md 增补九⑤＋摘要 §S6）：钉值维持 +0x114=
+//!   FUN_6f6693e0/+0x120=FUN_6f67dc40；首槽 +0x0=FUN_6f0218c0 与
+//!   CDetectedData 本体/BII 共享头同实现＝0x6f02-05 原语带共享族三表复证；
+//!   逐槽业务名批注仍归消费窗按需（resolve 名面已落档）。
 
 use std::collections::BTreeMap;
 
@@ -429,10 +465,27 @@ pub mod morph_chain_va {
     /// 体级定谳＝56B/1 块三步 setter：`ESI=[this+0xdc] 载体`→`CALL
     /// FUN_6f0529d0(ECX=&栈参, EDX=&this+0xe0, 栈=(值,1))`（0x6f05 带分量链
     /// 同族）→`CALL dword ptr [ESI]`（载体 vt+0(value,1)＝内容重建）→
-    /// `CALL FUN_6f676600`（刷新臂，体级＝沿留移交 R270）→`RET 0x4`；
+    /// `CALL FUN_6f676600`（刷新臂＝thunk+真身双层，体级 EV18 收账＝增补八③
+    /// 「体级沿留」收账；见 [`REFRESH_ARM_THUNK_6F676600`]）→`RET 0x4`；
     /// xrefs 39/callers 37（0x6f49-0x6f69 ability/morph 带 18 个 64KB 带）＝
     /// 「第三供给变体」定谳收窄＝单字段载体置值+刷新体。
     pub const MORPH_THIRD_SUPPLY_VARIANT: u32 = 0x6f65_2c40;
+    /// `FUN_6f676600` ＝ 652c40 刷新臂 thunk（E-0340EV 增补九① 体级定谳；
+    /// 增补八③「刷新臂体级＝沿留移交 R270」收账）＝thunk_FUN_6f359920：
+    /// 体 5B [0x6f676600,0x6f676604)＝`E9 1B 33 CE FF` jmp rel32，目标复算
+    /// 0x6f676605+0xFFCE331B=0x6f359920 位级吻合；thunk 引用层 xrefs **70
+    /// 站**（与 652c40 xrefs 39/callers 37 两层级分立——39 站调 652c40 体、
+    /// 652c40 尾 CALL 本 thunk、thunk 再被 70 站直达含 vtable 进入层）。
+    pub const REFRESH_ARM_THUNK_6F676600: u32 = 0x6f67_6600;
+    /// `FUN_6f359920` ＝ 刷新臂真身（0x6f35 屏世界帧带；26B/3 块
+    /// [0x6f359920,0x6f359939) 两步薄刷新壳）：`PUSH ESI; MOV ESI,ECX`
+    /// （this）→`XOR EDX,EDX; XOR ECX,ECX; CALL FUN_6f34f3a0`（取目标，
+    /// 实参全零）→`TEST EAX/EAX; JZ→POP/RET`（空门）→`PUSH ESI;
+    /// MOV ECX,EAX; CALL FUN_6f355060`（施加刷新，this 作栈参）→
+    /// `POP ESI; RET`；callers 恰一站 0x6f512c00（真身直调面）vs thunk 70
+    /// 站＝直调站与 thunk 站两通道分立；FUN_6f34f3a0（取目标）/
+    /// FUN_6f355060（施加体）体级未开＝沿留按需（增补九① 单源）。
+    pub const REFRESH_ARM_BODY_6F359920: u32 = 0x6f35_9920;
 }
 
 /// E-0318 Q2..Q6 五大显式分桶（21 + 14 + 36 + 41 + 28 = 140）。

@@ -109,6 +109,24 @@
 //!   （vtable 基 0x6fa4e624 三槽 {0x6f68d240,0x6f68bfc0,0x6f68b180}）。
 //! - 53 名串 read_bytes 全解码在档（ev17-f raw＝单源零重复转录）；名串域
 //!   {0x6fa4d-0x6fa4e ID 前缀表邻域＋0x6f97/98/980 屏串域} 两域分立注记。
+//!
+//! E-0340EV 增补九消费（WSIM-W17/R273，2026-12-12；纯登记面注记零行为改动）：
+//! **③ FUN_6f17bdf0 ＝ getter 柄构造体全形**（137B/6 块
+//!   [0x6f17bdf0,0x6f17be78)；raw ev18-b 系在库；上段「绑定原语对＝
+//!   `MOV EDX,<名串>; CALL 0x6f17bdf0`（getter 柄→[基+off]）」的机制面
+//!   体级收账）——SEH 帧（handler 0x6f8bb251/FS:[0] 链）＋security cookie
+//!   DAT_6fb6a774 异或站；thiscall（ECX=柄缓冲 this，EDX=列名串）五步＝
+//!   `PUSH EDX; LEA ECX,[ESI+0x10]; CALL FUN_6f17d6b0`（**查缓存**，
+//!   容器=[this+0x10]，键=EDX 列名串）→命中（EAX≠0）跳尾；未命中
+//!   `PUSH -2; PUSH 0x6f96452c("HDBFIELD"); CALL FUN_6f04d150`（**intern**，
+//!   E-0017 系在档原语）→`PUSH -1; PUSH ESI; MOV ECX,EAX; CALL
+//!   FUN_6f17ab70`（**初始化**，(节点,this,-1)）→尾 `MOV EDX,0x6f96452c;
+//!   CALL FUN_6f04f1c0`（**挂接**，(节点,"HDBFIELD")）＝getter 柄＝
+//!   「查缓存→未命中 intern('HDBFIELD') 初始化→挂接」；callers 21 站含
+//!   两绑定表宿主 FUN_6f691d60/6f6944f0＝上段两表「MOV EDX 名串＋CALL
+//!   0x6f17bdf0」机制互证（EDX=名串即缓存键）。本面列寻址仍以 MetaData
+//!   `field` 列名直寻承载，柄缓存域不复制＝消费面。证据＝
+//!   `docs/evidence/e0340.md` 增补九②。
 
 use std::collections::HashMap;
 use std::path::Path;
