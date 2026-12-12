@@ -1,0 +1,156 @@
+[PASS] S0 ws17a subject 唯一且=Game.dll — out-20261211234644-ws17a-ev10a-stations-sjk0.json
+[PASS] S0 ws17b subject 唯一且=Game.dll — out-20261211234644-ws17b-ev10b-timerface-s0ax.json
+[PASS] S0 ws17c subject 唯一且=Game.dll — out-20261211235612-ws17c-ev10c-xrefs-tails-y3ru.json
+[PASS] S0 ws17d subject 唯一且=Game.dll — out-20261211235725-ws17d-ev10d-tailasm-fctg.json
+[PASS] S0 ws17e subject 唯一且=Game.dll — out-20261212000034-ws17e-ev10e-growasm-c0pn.json
+[PASS] S0 ws16w(in-lib R242) subject 唯一且=Game.dll — out-20261211224622-ws16w-ev9d-asm-face-i7tz.json
+
+## raw 六件 sha256 钉值
+PIN ws17a 1c0ca3ccba2bf3733edd243d380a8f30db51ebca1a41345e447c12f8678a33e1 out-20261211234644-ws17a-ev10a-stations-sjk0.json
+PIN ws17b f971075ec294e4c4f29fb2082150e4e99b9c18e19523aba7f3f8706adeff3a03 out-20261211234644-ws17b-ev10b-timerface-s0ax.json
+PIN ws17c 67c187736ead718da19299406246bb2b19b7355eef3ec98304bc9f4c8386b048 out-20261211235612-ws17c-ev10c-xrefs-tails-y3ru.json
+PIN ws17d d186166aa58cc7509df651d749dc28a232d07c9b945f3fefb40bfbd61ff9d0a0 out-20261211235725-ws17d-ev10d-tailasm-fctg.json
+PIN ws17e d9ef57552e246732e428daec52f2678e3ff604b179d5362cd39d19b25f757826 out-20261212000034-ws17e-ev10e-growasm-c0pn.json
+PIN ws16w(in-lib R242) 1db9a59b894e0fa3aa68360e9da17a9bcc00e36a93dc98d516916593116cfe31 out-20261211224622-ws16w-ev9d-asm-face-i7tz.json
+
+## §1 任务① 0x6f039940／0x6f10d670 双微体（24B）＋进入形
+[PASS] S1 0x6f039940 体级 24B（end=含尾字节） — len=24 ranges=[{'start': '0x6f039940', 'end': '0x6f039957'}]
+[PASS] S1 0x6f039940 callers=[]（零直调） — []
+[PASS] S1 0x6f10d670 体级 24B（end=含尾字节） — len=24 ranges=[{'start': '0x6f10d670', 'end': '0x6f10d687'}]
+[PASS] S1 0x6f10d670 callers=[]（零直调） — []
+[PASS] S1 6f039940 旧值读 EDX,[ECX+0x78]
+[PASS] S1 6f039940 栈参新值 EAX,[EBP+0x8]
+[PASS] S1 6f039940 直写站 [ECX+0x78]=EAX
+[PASS] S1 6f039940 差报 CALL 0x6f10d5d0
+[PASS] S1 6f039940 RET 0x4
+[PASS] S1 6f10d670 XOR 翻转站 [ECX+0x78]^=EAX
+[PASS] S1 6f10d670 差报 CALL 0x6f10d5d0
+[PASS] S1 6f10d670 RET 0x4
+[PASS] S1 0x6f039940 REA xrefs=[] — []
+[PASS] S1 0x6f039940 零桥 E8/E9 站=0 — []
+[PASS] S1 0x6f039940 零桥 dword 指针字=0（非 vtable 槽值） — []
+[PASS] S1 0x6f10d670 REA xrefs=[] — []
+[PASS] S1 0x6f10d670 零桥 E8/E9 站=0 — []
+[PASS] S1 0x6f10d670 零桥 dword 指针字=0（非 vtable 槽值） — []
+[PASS] S1 孪生源 6f039900 在档（E-0255 L159 asm 全录） — e0255.md
+
+## §2 任务② 0x6f10ac50（141B）／0x6f10ae60（121B）体级＋进入形
+[PASS] S2 ac50 体级 141B — [{'start': '0x6f10ac50', 'end': '0x6f10acdc'}]
+[PASS] S2 ae60 体级 121B — [{'start': '0x6f10ae60', 'end': '0x6f10aed8'}]
+[PASS] S2 ac50 callers=[0x6f11f510] — ['0x6f11f510']
+[PASS] S2 ae60 callers=e0278 摘链对 — ['0x6f10af80', '0x6f10afe0']
+[PASS] S2 ac50 当前项门 CMP EDI,[ESI+0x20]
+[PASS] S2 ac50 同项支 vt+0x10 虚调 CALL [EAX+0x10]
+[PASS] S2 ac50 置 bit23 OR [ESI+0x4c],0x800000
+[PASS] S2 ac50 旗门 bit10 TEST [ESI+0x4c],0x400
+[PASS] S2 ac50 报头 'gis^'(0x5e736967) PUSH
+[PASS] S2 ac50 三臂站 af00/ace0/ade0
+[PASS] S2 ac50 撤销门 [this+0x1c] 同项＋CALL 0x6f109ef0
+[PASS] S2 ac50 清 bit23 AND 0xff7fffff＋RET 0x4
+[PASS] S2 ae60 双目标空门 [ESI+0x30]/[ESI+0x40]
+[PASS] S2 ae60 bit22 反相门 SHR 0x16＋NOT
+[PASS] S2 ae60 置 bit22 OR 0x400000
+[PASS] S2 ae60 报头 'dne^'(0x5e656e64) PUSH
+[PASS] S2 ae60 旗门 bit5/bit4/bit6→ade0/ace0/af00
+[PASS] S2 ae60 bit20 撤销门＋清 bit22 AND 0xffbfffff＋RET
+[PASS] S2 ac50 xrefs=22（1 直调站＋21 vtable 槽值） — 22 refs
+[PASS] S2 ac50 vtable 槽值在档 join（e0250e +0x048 行） — e0250e-bodies-asm.txt
+[PASS] S2 ae60 xrefs=2（af80/afe0 体内 call 站 0x6f10afc7/0x6f10b027） — ['0x6f10afc7', '0x6f10b027']
+
+## §3 任务③ 0x6f10dc00（在档即引）·0x6f10dff0（134B）·FUN_6f10df50（147B）·FUN_6f10e9a0（49B）
+[PASS] S3 dc00 在档（E-0247 L184 FloatListener_OnChange 端到端） — e0247.md
+[PASS] S3 dc00 体级在档（e0310 closure 摘要 172B sha256） — e0310 closure
+[PASS] S3 dff0 体级 134B — [{'start': '0x6f10dff0', 'end': '0x6f10e075'}]
+[PASS] S3 dff0 callers=[0x6f10e5b0,0x6f10e660] — ['0x6f10e5b0', '0x6f10e660']
+[PASS] S3 dff0 头站 getter CALL 0x6f10e1d0（WS29 ①三体之一）
+[PASS] S3 dff0 旗门 TEST byte [ESI+0x4f],0x1
+[PASS] S3 dff0 头三站链 d790→mul(0x7c)→add(0x78)
+[PASS] S3 dff0 钳域 [ESI+0x80]/[ESI+0x84]
+[PASS] S3 dff0 尾投 CALL 0x6f10df50＋撤销支 CALL 0x6f109ef0
+[PASS] S3 df50 体级 147B — [{'start': '0x6f10df50', 'end': '0x6f10dfe2'}]
+[PASS] S3 df50 callers=[0x6f10dc00(在档),0x6f10dff0] — ['0x6f10dc00', '0x6f10dff0']
+[PASS] S3 df50 栈 cookie DAT_6fb6a774（E-0169 join）
+[PASS] S3 df50 阈值判定 CALL 0x6f10e9a0
+[PASS] S3 df50 撤销支 CALL 0x6f109ef0
+[PASS] S3 df50 报头 'sil^'(0x5e6c6973)＋'ltr`'(0x6072746c)×2
+[PASS] S3 df50 +0xc=this＋MOVDQU 零窗
+[PASS] S3 df50 直投 [this+0x30]->vt+0x20
+[PASS] S3 df50 出界支 CALL 0x6f10e380（R240 距离监视在档）
+[PASS] S3 df50 RET 0x4
+[PASS] S3 e9a0 体级 49B — [{'start': '0x6f10e9a0', 'end': '0x6f10e9d0'}]
+[PASS] S3 e9a0 软减标准三参形（dst=自参槽复用＋栈=&[this+0x50] 零元）
+[PASS] S3 e9a0 阈值=[0x6fbc5fd8]（mgr+0x28）＋abs 位＋SETA
+[PASS] S3 'sil^'/'ltr`' 标签对在档 join（E-0278 → CPoReThresholdLis） — e0278.md
+
+## §4 任务④ 软减/软除 ABI＋e9e0 尾链栈参链接形（emu 探针子进程复核）
+[PASS] S4 sub 头参 EAX,[EBP+0x8]＋*EDX 读入＋b 取负号位 XOR 0x80000000
+[PASS] S4 sub 尾 *ECX=EDX＋返 &dst＋RET 0x4
+[PASS] S4 div EDI=EDX(分子)＋ESI=ECX(dst)＋栈=分母
+[PASS] S4 div rcp CALL 0x6f053ff0＋mul CALL 0x6f0527e0
+[PASS] S4 div 相等快路 *ESI=0x3f800000（1.0f）＋RET 0x4
+[PASS] S4 e9e0 尾链推序：先推 &[EDI+0x7c](rate)→后推 &[EBP+0xc](clamp)→CALL sub
+[PASS] S4 e9e0 尾链 div：EDX=sub 结果＋残栈 &[+0x7c] 成分母
+[PASS] S4 在档 ABI 三源 join（E-0267/E-0253） — e0267/e0253
+[PASS] S4 6f052af0=除法在档（E-0254「除 af0〔相等→1.0f 快路〕」） — e0254.md
+[PASS] S4 WS29 ⑤沿留原句在档（机械对拍前不定谳） — e0231.md
+[PASS] S4 emu 探针 23/23（probe_e0231ev10_emu.py 子进程：A 原语 ABI 7＋B e9e0 尾链 10＋DLL 哈希 1＋C 掩码合成直跑 5） — === 汇计：PASS=23 FAIL=0
+
+## §5 任务⑤ 0x6f042fc0（在档即引）·0x6f0432c0（137B）·上游 0x6f043530（86B）
+[PASS] S5 6f042fc0 在档（E-0310 CTimerWar3 vt+0x08 ScheduleImpl） — e0310.md
+[PASS] S5 6f042fc0 在档（timerev3 J2 eps 钳接触宿主） — e0231-timerev3-static.txt
+[PASS] S5 6f0432c0 体级 137B — [{'start': '0x6f0432c0', 'end': '0x6f043348'}]
+[PASS] S5 6f0432c0 callers=[0x6f043530] — ['0x6f043530']
+[PASS] S5 6f0432c0 读原语链 6f04d4f0×4
+[PASS] S5 6f0432c0 6f0527b0 链 2 站
+[PASS] S5 6f0432c0 首读零门 XOR EAX,EAX 返 0
+[PASS] S5 6f0432c0 堆首入 CALL 0x6f043670（R242 在档 join）
+[PASS] S5 6f0432c0 周期旗 OR [EAX+0x10],0x1
+[PASS] S5 6f0432c0 RET 0x4
+[PASS] S5 6f043670 族1 堆首入在档（e0330 G2） — e0330.md
+[PASS] S5 6f043530 体级 86B — [{'start': '0x6f043530', 'end': '0x6f043585'}]
+[PASS] S5 6f043530 callers 三站 — ['0x6f043590', '0x6f3c4e30', '0x6f4c0c90']
+[PASS] S5 6f043530 mgr=[0x6fbb82bc]
+[PASS] S5 6f043530 前置 CALL 0x6f037be0（EDX=&[this+8]）
+[PASS] S5 6f043530 读 [this+0x10]＋bit2 门 TEST 0x4
+[PASS] S5 6f043530 clock_sel 分派 [mgr+0x44]／[mgr+0x40]
+[PASS] S5 6f043530 CALL 0x6f0432c0＋[this+0xc]=条目
+
+## §6 任务⑥ FUN_6f041f40≡FUN_6f1092a0（59B 字节全等）＋FUN_6f1a7430（158B）
+[PASS] S6 双体 read_bytes 前 59B hex 全等（含 RET 0xc 尾 c20c00） — 558bec8b45088b5510538bd903d0578b7b1c3bd70f42fa3bc7731a568b750c908b530c8b0e890cc28b4e04894cc204403bc772ec5e5f5b5dc20c00
+[PASS] S6 双体体级 59B
+[PASS] S6 尾站 c2 0c 00＝RET 0xc（三栈参）＋stride8 写形 890cc2/894cc204
+[PASS] S6 容量钳 CMOVB 0f42fa＋空域门 JAE 731a
+[PASS] S6 双体 callers 各恰一（6f041af0/6f1080b0 私有） — ['0x6f041af0']/['0x6f1080b0']
+[PASS] S6 循环源不推进＝重复填充语义（E-0235「重复填 n 份」join） — e0235.md
+[PASS] S6 6f1a7430 体级 158B — [{'start': '0x6f1a7430', 'end': '0x6f1a74cd'}]
+[PASS] S6 6f1a7430 callers=39 — 39
+[PASS] S6 6f1a7430 同域 callee 六站在列
+[PASS] S6 6f1a7430 尺寸门 param_1 vs [ESI+0x10]＋前保留区 SUB EDI,EAX
+[PASS] S6 6f1a7430 EH 头 6f1a7410(8)＋6f1a73f0
+[PASS] S6 6f1a7430 三支 6f12062e(重分配)/6f120628(分配)/6f1205ce(释放)
+[PASS] S6 6f1a7430 零尺寸支柄=−1＋回写三槽
+[PASS] S6 6f1a7430 param_2==0 清零回调 CALL 0x6f1a75c0（DL=0）＋RET 0x8
+[PASS] S6 6f1a7430 在档三源 join（E-0211/E-0235/E-0278） — e0211/e0235/e0278
+[PASS] S6 分配站 6f120628 在档（E-0235 节点族） — e0235.md
+
+## §7 任务⑦ FUN_6f041a60（113B）掩码合成全形＋域界标注
+[PASS] S7 6f041a60 体级 113B — [{'start': '0x6f041a60', 'end': '0x6f041ad0'}]
+[PASS] S7 6f041a60 callers=[0x6f041d60]（逐格链走查体私有） — ['0x6f041d60']
+[PASS] S7 选择器字节 MOVZX byte [EAX+0x3f]
+[PASS] S7 键域基 MOV EBX,0x10000＋旗域读 [EAX+0x34]
+[PASS] S7 高 nibble 移位 SHR 0x4 AND 7＋SHL EBX,CL
+[PASS] S7 bit17 位选（SHR 0x11 AND 1）×低 nibble（AND 0xf）移位
+[PASS] S7 bit26/bit25 二选一支（SHR 0x1a/0x19 AND 1＋SUB 2＋SHL 0x1c/0x1a）
+[PASS] S7 byte bit7 二选一支（SHR 0x7 AND 1＋SUB 2＋SHL 0x18）
+[PASS] S7 OR 链合成＋RET（无栈参）
+[PASS] S7 E-0267 §4 旗域 join（0x1000000 enter／0x2000000 墓碑／0x10000000 可通知） — e0267.md
+[PASS] S7 [条目+0x34] 槽律在档（WS18 slot-rebuild） — e0267.md
+
+## §8 WS29 记法勘正候选面（在档依据）
+[PASS] S8 6f052af0＝除法非规格化（E-0254 在档） — e0254.md
+[PASS] S8 6f0527b0＝读档写穿（E-0250 在档；WS29 ⑨「链式软加」记法勘正候选） — e0250.md
+[PASS] S8 表尾站「拷贝」→「重复填充」语义（WS29 ⑦⑩记法勘正候选；E-0235 join） — e0235.md
+[PASS] S8 'ltr`' 标签在档（E-0278 CPoReThresholdLis／E-0211 码域） — e0278/e0211
+
+## 汇计
+PASS=129 FAIL=0
