@@ -1,0 +1,162 @@
+# WSIM-EV11（R246）纯静态复核探针 — WS30 沿留 13 体＋双阈值源定谳＋
+# 6f11eb30 param_1 身份＋R239/R240 沿留抽核（六旁站＋四池对合）
+
+== 0. raw 身份 ==
+[PASS] 0.ws18a sha256 PIN — 6a46c4fb62147992…
+[PASS] 0.ws18b sha256 PIN — e422ad6fba8f4c7b…
+[PASS] 0.ws18c sha256 PIN — 26d0754eeee0595a…
+[PASS] 0.ws18d sha256 PIN — 6d49f7bf03e9169e…
+[PASS] 0.ws18e sha256 PIN — e0a7bddf979b382c…
+[PASS] 0.ws17c(in-lib) sha256 PIN — 67c187736ead718d…
+[PASS] 0.ws17d(in-lib) sha256 PIN — d186166aa58cc750…
+[PASS] 0.ws17e(in-lib) sha256 PIN — d9ef57552e246732…
+[PASS] 0.ws16v(in-lib) sha256 PIN — 12e2be6ef10c08b4…
+[PASS] 0.ws18a subject digest — Game.dll e04d1716…
+[PASS] 0.ws18b subject digest — Game.dll e04d1716…
+[PASS] 0.ws18c subject digest — Game.dll e04d1716…
+[PASS] 0.ws18d subject digest — Game.dll e04d1716…
+[PASS] 0.ws18e subject digest — Game.dll e04d1716…
+[PASS] 0.ws17c subject digest — Game.dll e04d1716…
+[PASS] 0.ws17d subject digest — Game.dll e04d1716…
+[PASS] 0.ws17e subject digest — Game.dll e04d1716…
+[PASS] 0.ws16v subject digest — Game.dll e04d1716…
+[PASS] 0.e0002 sha256 PIN — 7784d71c9ab95e8b…
+
+== A. prov 域四体站级（ws18a）==
+[PASS] A1 e5b0 len=24 body — 24B
+[PASS] A1 e5b0 [ECX+0x54] 直写站
+[PASS] A1 e5b0 flag 门站
+[PASS] A1 e5b0 条件提交站→dff0
+[PASS] A1 e5b0 RET 0x8
+[PASS] A2 e660 len=26 body — 26B
+[PASS] A2 e660 解引用站
+[PASS] A2 e660 [ECX+0x50] 写站
+[PASS] A2 e660 条件提交站→dff0
+[PASS] A3 6f11f510 len=32 body — 32B
+[PASS] A3 同条目门 CMP arg,[ECX+0xbc]
+[PASS] A3 快路站→6f11ea40
+[PASS] A3 尾跳站→ac50（ac50 唯一直调进入站体）
+[PASS] A4 d700 len=62 body — 62B
+[PASS] A4 头站→a480
+[PASS] A4 a580 ×2（dest+0x50/+0x60）
+[PASS] A4 527b0 写穿（dest+0x70）
+[PASS] A4 尾跳→6f04d4f0（arg=dest+0x74）
+[PASS] A4 尾读站 ECX=EAX/arg=+0x74
+
+== B. 出参读原语对 d4c0/d4f0（ws18a＋ws18d hex）==
+[PASS] B1 双体 len=48 — 48B/48B
+[PASS] B2 双体 20 站指令行同形（站内规一化：站址/内跳目标/CALL rel32 归 #） — 规一化后 20 站全等（仅站址/JZ rel8/CALL rel32 异）
+[PASS] B2 共享检查目标 6f04d310
+[PASS] B2 游标推进 +4 站对
+[PASS] B2 返值=reader this
+[PASS] B3 hex 48/48 全等除 CALL rel32 — diff@byte12（e8 rel32 低字节 0x40 vs 0x10，同指 6f04d310）＝44/48 字节全等
+
+== C. 调度域四体＋vt slot9 钉值（ws18a/b/d＋在库 ws17c）==
+[PASS] C1 6f037be0 len=103 — 103B
+[PASS] C1 双 dword 读 6f04d490 ×2
+[PASS] C1 句柄解析站 6f037350
+[PASS] C1 'agl'(0x2b61676c) 门站
+[PASS] C1 安装站 6f0380b0（arg=[EAX+0x54]）
+[PASS] C1 旧值释放站 DEC [ECX+0x4]/vt+0
+[PASS] C2 6f043590 len=54 首站=6f043530
+[PASS] C2 word 读 6f04d420 ×2（+0x14/+0x16）
+[PASS] C2 写穿 527b0（+0x18）
+[PASS] C3 6f3c4e30 len=197 — 197B
+[PASS] C3 栈临时 vt=0x6f95254c
+[PASS] C3 vt slot9 固定槽虚调 [0x6f952570]
+[PASS] C3 析构站 6f042e10
+[PASS] C3 零直调 6f043530（负断言）
+[PASS] C4 6f4c0c90 len=277 — 277B
+[PASS] C4 栈临时 vt＋slot9 虚调＋6f042e10
+[PASS] C4 [self+0x20] bit9 置/清站
+[PASS] C5 callers(6f043530)=[6f043590,6f3c4e30,6f4c0c90]（在库 ws17c 复钉） — ['0x6f043590', '0x6f3c4e30', '0x6f4c0c90']
+[PASS] C6 CAgentTimer vt 0x6f95254c 11 槽解码 — 12 dword 读回
+[PASS] C6 slot2=6f042fc0 ScheduleImpl（E-0310/timerev3 join）
+[PASS] C6 slot4/6=6f0433c0/6f0438c0（timerelapsed B7 join）
+[PASS] C6 slot9=[0x6f952570]=0x6f043530（clock_sel 上壳＝CAgentTimer vt slot9 新钉） — vt+0x24=0x6f952570
+[PASS] C7 6f042e10 len=101 非 thunk
+[PASS] C7 析构三段 vt 重盖 95254c→清 6f0434f0→基表 95214c
+[PASS] C7 持有对象释放 [ESI+8] 引用
+[PASS] C8 6f11ea40 len=35 快路体
+[PASS] C8 新站对 6f11f530/6f11e850
+[PASS] C8 属性动画推进 6f11f280（E-0323 ⑹ 在档）arg=&this+0xc0
+
+== D. grow 助体四体（ws18c＋在库 ws17e 调用序）==
+[PASS] D1 6f1a7410 6B 常量 getter=0x174 — 元素步长 0x174=372B
+[PASS] D2 6f1a73f0 6B 常量 getter=0x6f964dfc — RTTI/COL 型常量槽值
+[PASS] D3 6f1a75c0 len=81 memset 快路壳
+[PASS] D3 <0x10 门＋跳表 0x6f1a7614
+[PASS] D3 尾跳内层 6f1a74d0
+[PASS] D3 ≥15 展开字节站 [ECX+0xe]..[ECX]
+[PASS] D4 6f1a74d0 len=123 通用 memset
+[PASS] D4 对齐 NEG/AND 0x3 头尾字节
+[PASS] D4 4×byte 展宽 EDX=b<<8|b…
+[PASS] D4 内层 dword 循环站 6f1a7550（新站）
+[PASS] D5 ws17e 6f1a7430 调用序对合（7410×2/73f0×2/75c0 填零）
+
+== E. 六汇聚旁站体（ws18e）==
+[PASS] E1 0x6f108780 len=216 RET 0xc＋6f041860 站 — provider 参数形 [+0x68] seed
+[PASS] E1 108780 seed [prov+0x68] 站
+[PASS] E1 053b90 ×4 rect 四角
+[PASS] E1 1081d0 站
+[PASS] E1 stride8 格域 [域+0x28]/[域+0x3c]＋[cell+6] 写
+[PASS] E2 0x6f1096d0 len=343 RET 0xc＋6f041860 站 — 四通道静态表形
+[PASS] E2 [cell+7]=0 清站
+[PASS] E2 6f109830 ×4 固定表 6fb66dd8/ddc/de0/de4＋偏移 0/2/4/6
+[PASS] E3 0x6f109bc0 len=325 RET 0xc＋6f041860 站 — 四通道参数化形
+[PASS] E3 6f109910 ×4 偏移 0/2/4/6
+[PASS] E4 0x6f10bfc0 len=314 RET 0x8＋6f041860 站 — prov 链形请求域装载体
+[PASS] E4 [self+0x40]=param/[self+0x44]=[ESI+0x94]
+[PASS] E4 live 读 d790＋6f03ebf0
+[PASS] E4 seed 链 [+0x94]→[+0x2c]→[+0x68]
+[PASS] E4 软加×2/软减×2
+[PASS] E4 6f041c60 格区间＋MOVDQU [self+0x24]＋[self+0x34]
+[PASS] E4 旧域释放 6f035c60
+[PASS] E5 0x6f10cc20 len=183 RET 0x8＋6f041860 站 — prov 域差汇聚派发体
+[PASS] E5 seed 链 [ECX+0x94]→…→[+0x68]
+[PASS] E5 尾派发 6f0faed0（新站）
+[PASS] E6 0x6f11d0b0 len=318 RET 0x10＋6f041860 站 — comp 形（多 word/byte 域）
+[PASS] E6 +0x50=word/+0x52=byte 附加域站
+[PASS] E6 live/ebf0/MOVDQU 同形
+[PASS] E6 骨架共享汇总（6 体＝6f041860 汇聚原语消费面）
+
+== F. vtable 身份 join（在库 e0250e/e0250h）==
+[PASS] F1 CPoPosBh 段头＋RTTI（e0250e）
+[PASS] F2 vt+0x28=6f11eb30（e0250e L540 钉值行）
+[PASS] F3 vt+0x48=6f11f510（e0250e L548）
+[PASS] F4 CRlProperty 段＋RTTI（e0250e）
+[PASS] F5 CRlProperty vt+0x28=6f10d700（e0250e L347）
+[PASS] F6 e0250h 紧凑表独立互证（+028=6f11eb30 +048=6f11f510 同表）
+
+== G. 双阈值源定谳（任务②；ws17d e9a0＋ws18b read_bytes＋在库 join）==
+[PASS] G1 e9a0 eps 绝对寻址站 [0x6fbc5fd8]（非 mgr 解引用形）
+[PASS] G1 阈值基址 [ECX+0x50]（L 槽）
+[PASS] G1 软减 528b0＋abs 位＋SETA
+[PASS] G2 DAT_6fb59470 盘面=dword0 0x3556bf95（read_bytes 实证） — 95bf5635f304b53fffff7f7fffff7fff
+[PASS] G2 在库 tailchain L102 钉值全符（95bf5635）
+[PASS] G2 e0250 常量窗「8e-7（0x6fb59470）」（L482）
+[PASS] G2 tailchain「≈2.133e-6」记法勘误候选成立（位级复算 0x3556bf95≈8e-7） — float=8.000000093488779e-07
+[PASS] G3 [0x6fbc5fd8] 盘面 16B 窗全零＝BSS（运行期由 0x6f003450 赋值） — 00000000000000000000000000000000
+[PASS] G3 E-0247 L180 字段表在档（eps=[0x6fbc5fd8]＝0.005f 初始化器 0x6f003450 全链）
+[PASS] G3 E-0247 L180 lis+0x50=L/lis+0x54=dir 字段名在档
+[PASS] G4 e5b0/e660 写槽与 E-0247 字段 join（dir=[+0x54]/L=[+0x50]）
+[PASS] G4 WS30 ③「零元」记法域内正名候选＝L 阈值槽（e9a0 基址=+0x50）
+[NOTE] G 判读：[0x6fbc5fd8]＝E-0247 FloatListener eps 槽（0.005f）；
+       「mgr+0x28」＝0x6fbc5fb0+0x28 同址算术读法（两读法同址不冲突）；
+       DAT_6fb59470＝常量池 ε（0x3556bf95=8e-7，walker 冲零/e380 距离监视）＝另一源。
+
+== H. 6f11eb30 param_1 身份（任务③）==
+[PASS] H1 callers=[]（在库 ws16v 机械复钉） — []
+[PASS] H2 param_1 类＝CPoPosBh@NIpse（vt 0x6f9609d4 slot+0x28 承载 6f11eb30）
+[PASS] H3 纯虚槽进入形非孤儿（E-0323 期刊化族定位；e0231 WS29 ⑨ 在档）
+
+== I. CSiRequest 四池模板类属对合（任务④；e0002 RTTI 全表）==
+[PASS] I1 .?AV?$CSiRequest@VCAgentTimer@@K@NIpse@@ — 键型 K
+[PASS] I2 .?AV?$CSiRequest@VCProximityMap@NIpse@@K@NIpse@@ — 键型 K
+[PASS] I3 .?AV?$CSiRequest@VCPrRelation@NIpse@@J@NIpse@@ — 键型 J
+[PASS] I4 .?AV?$CSiRequest@VCPrBehavior@NIpse@@J@NIpse@@ — 键型 J
+[PASS] I5 四族伴生三件套 CPriorityQ/CDynTable/CMemBlockT 全命中 — 12/12（NTempest 模板伴生族）
+[PASS] I6 K/J 键型分立（CAgentTimer·CProximityMap=K／CPrRelation·CPrBehavior=J）
+
+## 汇计
+PASS=134 FAIL=0

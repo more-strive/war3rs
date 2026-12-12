@@ -1,0 +1,14 @@
+{
+ "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "0x6f037be0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f037be0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f043590"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f043590"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f3c4e30"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f3c4e30"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f4c0c90"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f4c0c90"}},
+  {"tool": "read_bytes", "args": {"address": "0x6fb59470", "length": 16}},
+  {"tool": "read_bytes", "args": {"address": "0x6fbc5fd0", "length": 16}}
+ ]
+}
