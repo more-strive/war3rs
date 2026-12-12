@@ -9,6 +9,7 @@ pub mod camera;
 pub mod camera_setup;
 pub mod fog_map;
 pub mod fog_modifier;
+pub mod noise;
 
 pub use camera::CameraState;
 pub use camera_setup::CameraSetup;
