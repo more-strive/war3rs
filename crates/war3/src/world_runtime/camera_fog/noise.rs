@@ -59,6 +59,21 @@ pub struct NoiseGenerator {
 }
 
 impl NoiseGenerator {
+    /// 零态（未 seed；walk 未激活且 countdown=0——每步走零系数二次式，
+    /// 值恒 0＝零位移；CAM-TICK 2026-12-12 接线用的默认实例形）。
+    pub const ZERO: Self = Self {
+        value: 0.0,
+        target: 0.0,
+        pos: 0.0,
+        step: 0.0,
+        coefficient_linear: 0.0,
+        coefficient_quad: 0.0,
+        base: 0.0,
+        life: 0.0,
+        walk_active: false,
+        countdown: 0.0,
+    };
+
     /// 一步推进（`FUN_6f8811e0` thunk 语义＝⑼；每 op 一次 f32 舍入）：
     /// 真门＝`旗[+0x68]==0 ∧ 倒计时[+0x64]>0` → 倒计时支（countdown −1
     /// 钳 0、值不动——N4 步 1..3）；**其余一律 walk 支**（旗≠0 **或**

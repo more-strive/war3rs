@@ -1,4 +1,13 @@
 //! E-0323 C2：`CCameraWar3` 状态机（10 字段钳位/度入弧出/回卷与怪癖/补间门/噪声/Pan/Reset/锁定）。
+//!
+//! CAM-TICK 2026-12-12 消费扩展（CAM-EV3 ①③④⑤＋CAM-EV ⑻–⑽）：噪声发生
+//! 器走值态实例化与逐帧推进、渲染读面（rotate 合成→边界钳制→噪声偏移，
+//! 基线每帧重导出非累积）、`SetCameraRotateMode` 按 CAM-EV3 ③ 定谳重构
+//! （rate/duration/角清零/双偏移捕获）。沿留：eye 侧旋转合成应用站、
+//! ⑿ RNG 词流、边界仿射两段与九点地形 z 采样（结构在档、系数/权重/格步
+//! =显式输入）、钳层差异（原版=提交站施加，本域=读面施加）。
+
+use super::noise::NoiseGenerator;
 
 /// 原版板载浮点常量（E-0323 静态摘要 Q2）。
 pub const PI_F32: f32 = core::f32::consts::PI;
@@ -110,13 +119,37 @@ pub struct CameraPanEvent {
     pub z_offset: Option<f32>,
 }
 
-/// 旋转模式参数（`SetCameraRotateMode`，mode = 2）。
+/// 边界钳制域（CAM-EV3 ⑤＝`FUN_6f341a70` 四界钳制段定谳消费：
+/// x=`[cam+0x4d0]` 下/`[+0x4d8]` 上、y=`[cam+0x4cc]` 下/`[+0x4d4]` 上）。
+/// **显式状态输入**——四界当前值=CCameraWar3 记录级运行期事实，静态只钉
+/// 结构（增补沿留㊅）；`None`=不钳（未装配时渲染面零扰动）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraBoundary {
+    pub x_min: f32,
+    pub x_max: f32,
+    pub y_min: f32,
+    pub y_max: f32,
+}
+
+/// 旋转模式参数（`SetCameraRotateMode`，mode = 2；CAM-EV3 ③ 定谳重构：
+/// JASS arg3=角速率 rad/s（+0x4ac 补间推进源）、arg4=duration 且 arg4>0
+/// 才建补间；调用时角载体清 0（`FUN_6f045720(0.0f)`）、捕获双偏移
+/// （(target−center)→+0x494＝Tick 合成用、(eye−center)→+0x4a0））。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CameraRotateModeState {
     pub center_x: f32,
     pub center_y: f32,
-    pub sweep_rad: f32,
+    /// 角速率（rad/s；原 `sweep_rad` 字段名按 CAM-EV3 ③ 语义勘正）。
+    pub rate_rad_per_sec: f32,
     pub duration: f32,
+    /// 补间进度秒（到达判定域；帧位=显式 dt 输入非引擎断言）。
+    pub elapsed: f32,
+    /// `+0x4ac` 旋转角载体（调用时清 0；推进=软加不回卷，读面回卷）。
+    pub angle_rad: f32,
+    /// 捕获偏移（CAM-EV3 ③：FUN_6f345c80 (target−center)→+0x494）。
+    pub target_offset: [f32; 3],
+    /// 捕获偏移（(eye−center)→+0x4a0；Tick eye 侧合成应用站未逐句＝沿留）。
+    pub eye_offset: [f32; 3],
 }
 
 /// `CCameraWar3` 状态机（`CGameUI+0x254`）。
@@ -142,6 +175,15 @@ pub struct CameraState {
     /// `+0x1e4` / `+0x31c` 噪声状态。
     pub target_noise: CameraNoiseState,
     pub source_noise: CameraNoiseState,
+    /// 噪声发生器走值态（CAM-EV ⑻ 布局：target 侧 gen1 θ=+0x1ec、gen2
+    /// mag=+0x284；source 侧 gen3 θ=+0x324、gen4 mag=+0x3bc——CAM-EV3 ④
+    /// 钉 +0x37c/+0x414=gen3/gen4 +0x58 走值域）。**seed=显式状态输入**
+    /// （⑿ 重定目标 RNG=沿留不猜）：零态 gen（walk_active=false 且
+    /// countdown=0）每步走零系数二次式＝值恒 0＝零位移，基线零扰动。
+    pub target_noise_gens: [NoiseGenerator; 2],
+    pub source_noise_gens: [NoiseGenerator; 2],
+    /// 边界钳制域（CAM-EV3 ⑤；显式输入，`None`=不钳）。
+    pub boundary: Option<CameraBoundary>,
     /// `+0x5bc` 平滑因子（钳 `[0.0, 10.0]`）。
     pub smoothing_factor: f32,
     /// 旋转模式参数。
@@ -180,6 +222,9 @@ impl CameraState {
             pan_with_z_active: false,
             target_noise: CameraNoiseState::default(),
             source_noise: CameraNoiseState::default(),
+            target_noise_gens: [NoiseGenerator::ZERO; 2],
+            source_noise_gens: [NoiseGenerator::ZERO; 2],
+            boundary: None,
             smoothing_factor: 0.0,
             rotate_mode: None,
             eye_slot7_override: None,
@@ -463,16 +508,141 @@ impl CameraState {
         self.cinematic_model = Some(model);
     }
 
-    /// `SetCameraRotateMode(x, y, rad_to_sweep, dur)`（mode = 2）。
-    pub fn set_rotate_mode(&mut self, x: f32, y: f32, sweep_rad: f32, dur: f32) {
+    /// `SetCameraRotateMode(x, y, rate, dur)`（mode = 2；CAM-EV3 ③ 定谳）：
+    /// 清控制器→捕获双偏移（(target−center z=0)→+0x494、(eye−center)→+0x4a0，
+    /// FUN_6f345c80 读序）→角载体清 0（FUN_6f045720(0.0f)）→rate/duration
+    /// 存档（原版 arg4>0 才建补间——本域 duration<=0 时 angle 恒 0=静止合成，
+    /// 等价不建补间的输出形）。
+    pub fn set_rotate_mode(&mut self, x: f32, y: f32, rate_rad_per_sec: f32, dur: f32) {
         self.clear_controller();
         self.mode = 2;
+        let tgt = self.target_position();
+        let eye = self.eye_position();
         self.rotate_mode = Some(CameraRotateModeState {
             center_x: x,
             center_y: y,
-            sweep_rad,
+            rate_rad_per_sec,
             duration: dur,
+            elapsed: 0.0,
+            angle_rad: 0.0,
+            target_offset: [tgt[0] - x, tgt[1] - y, tgt[2]],
+            eye_offset: [eye[0] - x, eye[1] - y, eye[2]],
         });
+    }
+
+    /// 旋转角补间推进（CAM-EV3 ③：+0x4ac 推进=属性动画 tick 软加 delta 同
+    /// 形——`angle += rate·dt` 不回卷，读面回卷；`dt<=0`/NaN 零推进；到达
+    /// （elapsed>=|duration|）保持当前角＝移除判定沿留㊀同族）。mode≠2 零推进。
+    pub fn step_rotate(&mut self, dt_sec: f32) {
+        if !(dt_sec > 0.0) {
+            return;
+        }
+        if let Some(rm) = self.rotate_mode.as_mut() {
+            rm.elapsed += dt_sec;
+            rm.angle_rad += rm.rate_rad_per_sec * dt_sec;
+        }
+    }
+
+    /// 噪声发生器逐步推进（CAM-TICK 接线；每 tick 各推一步）：target
+    /// gen1/gen2 在 `target_noise.enabled` 门内、source gen3/gen4 在
+    /// `source_noise.enabled` 门内（gen 推进置于使能门内＝FUN_6f341f10
+    /// 体级结构〔CAM-EV3 ④〕；target 侧同族）。seed=显式输入（⑿ 沿留）。
+    pub fn step_noise(&mut self) {
+        if self.target_noise.enabled {
+            self.target_noise_gens[0].step();
+            self.target_noise_gens[1].step();
+        }
+        if self.source_noise.enabled {
+            self.source_noise_gens[0].step();
+            self.source_noise_gens[1].step();
+        }
+    }
+
+    /// tick target（rotate mode 2 合成→边界钳制；噪声前的基线——CAM-EV
+    /// ⑾ 列主序合成 R5/R6＋CAM-EV3 ⑤ 四界钳制；钳层=读面施加，原版=提交
+    /// 站〔0x6f3421ee/FUN_6f37c520〕施加，层差异=沿留）。`eye_offset` 的
+    /// Tick eye 侧合成应用站未逐句＝沿留，本面不合成 eye 轨道。
+    pub fn tick_target_position(&self) -> [f32; 3] {
+        let mut t = self.target_position();
+        if self.mode == 2 {
+            if let Some(rm) = &self.rotate_mode {
+                let m = super::noise::axis_angle_z_matrix(wrap_angle_0_2pi(rm.angle_rad));
+                t = super::noise::rotate_compose(
+                    [rm.center_x, rm.center_y, 0.0],
+                    rm.target_offset,
+                    &m,
+                );
+            }
+        }
+        if let Some(b) = self.boundary {
+            t[0] = t[0].clamp(b.x_min, b.x_max);
+            t[1] = t[1].clamp(b.y_min, b.y_max);
+        }
+        t
+    }
+
+    /// target 侧噪声偏移向量（⑽ R1/R4 公式形；θ=gen1 走值、mag=gen2 走值、
+    /// vertOnly=`target_noise.vert_only`〔+0x1e8〕；disabled=`None`）。
+    pub fn target_noise_offset(&self) -> Option<[f32; 3]> {
+        if !self.target_noise.enabled {
+            return None;
+        }
+        Some(super::noise::noise_offset(
+            [0.0, 0.0, 0.0],
+            self.target_noise_gens[0].value,
+            self.target_noise_gens[1].value,
+            self.target_noise.vert_only,
+        ))
+    }
+
+    /// source（eye）侧噪声偏移向量（CAM-EV3 ④：θ=gen3 走值〔+0x37c〕、
+    /// mag=gen4 走值〔+0x414〕、vertOnly=`source_noise.vert_only`〔+0x320〕、
+    /// 使能门=+0x31c；disabled=`None`）。
+    pub fn source_noise_offset(&self) -> Option<[f32; 3]> {
+        if !self.source_noise.enabled {
+            return None;
+        }
+        Some(super::noise::noise_offset(
+            [0.0, 0.0, 0.0],
+            self.source_noise_gens[0].value,
+            self.source_noise_gens[1].value,
+            self.source_noise.vert_only,
+        ))
+    }
+
+    /// 渲染读面：target＝tick 基线＋target 噪声偏移（⑽——基线每帧重导出
+    /// 非累积，R4 注记；噪声施加层=provider 输出级）。
+    pub fn render_target_position(&self) -> [f32; 3] {
+        let t = self.tick_target_position();
+        match self.target_noise_offset() {
+            Some(off) => [t[0] + off[0], t[1] + off[1], t[2] + off[2]],
+            None => t,
+        }
+    }
+
+    /// 球坐标 eye 导出（C1 公式，显式 target 入参——[`Self::eye_position`]
+    /// 的分解形，供渲染读面复用）。
+    fn eye_from_target(&self, tgt: [f32; 3]) -> [f32; 3] {
+        let dist = self.fields[0];
+        let aoa = self.fields[2];
+        let rot = self.fields[5];
+        let zoff = self.fields[6];
+        let horiz = dist * aoa.cos();
+        [
+            tgt[0] - horiz * rot.cos(),
+            tgt[1] - horiz * rot.sin(),
+            tgt[2] + zoff - dist * aoa.sin(),
+        ]
+    }
+
+    /// 渲染读面：eye＝球坐标导出自 tick 基线 target＋source 噪声偏移
+    /// （CAM-EV3 ④ provider 输出级施加；gen3/gen4 走值）。
+    pub fn render_eye_position(&self) -> [f32; 3] {
+        let e = self.eye_from_target(self.tick_target_position());
+        match self.source_noise_offset() {
+            Some(off) => [e[0] + off[0], e[1] + off[1], e[2] + off[2]],
+            None => e,
+        }
     }
 
     /// `GetCameraTargetPosition{X,Y,Z}`（slot 8 覆写优先，否则 `target_pos`；A6.3）。
@@ -485,15 +655,6 @@ impl CameraState {
         if let Some(eye) = self.eye_slot7_override {
             return eye;
         }
-        let tgt = self.target_position();
-        let dist = self.fields[0];
-        let aoa = self.fields[2];
-        let rot = self.fields[5];
-        let zoff = self.fields[6];
-        let horiz = dist * aoa.cos();
-        let ex = tgt[0] - horiz * rot.cos();
-        let ey = tgt[1] - horiz * rot.sin();
-        let ez = tgt[2] + zoff - dist * aoa.sin();
-        [ex, ey, ez]
+        self.eye_from_target(self.target_position())
     }
 }

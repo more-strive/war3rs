@@ -448,10 +448,23 @@ fn c2_camera_a1_a2_a3_a4_a6_true_byte_vectors() {
         &[sr(100.0), sr(200.0), sr(1.5), sr(4.0)],
     );
     let rm = core.camera_fog().camera.rotate_mode.unwrap();
+    // CAM-EV3 ③ 定谳重构：arg3=角速率 rad/s（rate_rad_per_sec，原 sweep_rad
+    // 字段名勘正）、arg4=duration；角载体清 0＋双偏移捕获（target(0,0,0)−
+    // center=(−100,−200,0)）。
     assert_eq!(
-        (rm.center_x, rm.center_y, rm.sweep_rad, rm.duration),
-        (100.0, 200.0, 1.5, 4.0)
+        (
+            rm.center_x,
+            rm.center_y,
+            rm.rate_rad_per_sec,
+            rm.duration,
+            rm.angle_rad,
+            rm.elapsed
+        ),
+        (100.0, 200.0, 1.5, 4.0, 0.0, 0.0)
     );
+    // 捕获语义（CAM-EV3 ③）：本调用点 target=(44,55,66)（向量序前段
+    // SetCameraTargetController/Pan 链已写入）→ offset=(44,55,66)−(100,200,0)。
+    assert_eq!(rm.target_offset, [-56.0, -145.0, 66.0]);
 }
 
 #[test]

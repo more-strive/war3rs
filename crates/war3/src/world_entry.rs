@@ -868,14 +868,19 @@ impl WorldEntryChain {
             .map(|lane| &lane.domain.core.camera_fog().camera)
     }
 
-    /// 对局相机补间推进（CAM-TWEEN 刀 2026-12-12；CAM-EV ⑹ 推进与终止
-    /// 消费面）：`dt_sec` 显式供给——原版推进体 `FUN_6f11f280` 的 delta
-    /// 精确帧位=沿留㊀（本域=显式输入非引擎语义断言）。车道缺席=零推进
-    /// （返回 false 如实）。
+    /// 对局相机 tick（CAM-TWEEN 刀 2026-12-12 补间推进＋CAM-TICK 刀
+    /// 2026-12-12 扩展＝CAM-EV3 ①③④ 接线）：`dt_sec` 显式供给——原版
+    /// 推进体 `FUN_6f11f280` 的 delta 精确帧位=沿留㊀（本域=显式输入非
+    /// 引擎语义断言）。序＝字段补间推进→旋转角补间（+0x4ac 软加）→噪声
+    /// 发生器各推一步（使能门内；每 tick 一次）。车道缺席=零推进（返回
+    /// false 如实）。
     pub fn camera_step_dt(&mut self, dt_sec: f32) -> bool {
         match self.script.as_mut() {
             Some(lane) => {
-                lane.domain.core.camera_fog_mut().camera.step_tweens(dt_sec);
+                let cam = &mut lane.domain.core.camera_fog_mut().camera;
+                cam.step_tweens(dt_sec);
+                cam.step_rotate(dt_sec);
+                cam.step_noise();
                 true
             }
             None => false,

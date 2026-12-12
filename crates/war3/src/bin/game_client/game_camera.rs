@@ -18,15 +18,16 @@
 //! 承载声明（不冒充原版，逐条登记）：
 //! - **up=ẑ 承载**：视图基用 [`look_at_d3d_z_up`]（≡原版 `FUN_6f0d2ad0`
 //!   当 up∥ẑ——E-0295 事实⑲ 菜单相机三角度=0 时逐元素等价成立）。对局
-//!   相机 up 的一般式=三角度轨三角组合（事实⑲），但其源域判读非直证
-//!   （a0/a5/a6↔域值映射未证＝E-0295 未决④）且世界视图消费归属未对帐
-//!   （E-0323 增补（CAM-EV2）沿留㊁）——**本刀以 up=ẑ 承载，roll≠0 位姿
-//!   的原版 up 差异=沿留，不猜**。
-//! - **域值=当前值投影**：补间（`active_tweens`）到期回写未接线（CAM-EV
-//!   未决①④ 消费移交面）——本模块直读 `fields` 当前值（GetCameraField
-//!   立即语义），补间逐帧步进=沿留。
-//! - **边界钳制未接线**：`FUN_6f341a70` 边界投影+地形采样（E-0323 A6.4）
-//!   产品面缺位——target 出地图域时按域值直投影（沿留）。
+//!   相机 up 的一般式=三角度轨三角组合（事实⑲；CAM-EV3 已钉 a0/a6↔记录
+//!   域映射，但**场景相机对象载荷每帧同步方未定位＝CAM-EV3 新沿留㊀**）
+//!   ——**本刀维持 up=ẑ 承载，roll≠0 位姿的原版 up 差异=沿留，不猜**。
+//! - **域值=当前值投影**：`fields` 当前值=补间/旋转角逐帧推进后的值
+//!   （CAM-TWEEN＋CAM-TICK `camera_step_dt` 接线）。
+//! - **边界钳制**（CAM-TICK 2026-12-12 接线）：`CameraState::boundary`
+//!   显式输入四界（CAM-EV3 ⑤ 定谳结构）；`None`=不钳——未装配域=零扰动。
+//! - **噪声**（CAM-TICK 2026-12-12 接线）：target 侧（⑽）与 source/eye 侧
+//!   （CAM-EV3 ④）偏移按发生器走值施加（基线每帧重导出非累积）；seed=
+//!   显式输入（⑿ RNG 沿留）——未 seed 零态=零位移。
 
 use war3::render::model3d::{
     look_at_d3d_z_up, mat_mul, ndc_z_unit_range, perspective_e0295, Mat4, SceneCamera,
@@ -47,11 +48,14 @@ pub struct GameCameraFrame {
 }
 
 /// 域值→相机帧（单一源；`width/height`=实际视口像素——E-0295 事实⑮
-/// aspect=帧矩形宽/高）。
+/// aspect=帧矩形宽/高）。CAM-TICK 2026-12-12：eye/at 切换为渲染读面
+/// [`render_eye_position`]/[`render_target_position`]（rotate 合成→边界
+/// 钳制→噪声偏移；未启用域=零扰动，`battle_camera_fog_e0323` 契约由
+/// 原读面锁维持）。
 pub fn from_state(cam: &CameraState, width: f32, height: f32) -> GameCameraFrame {
     let scene = SceneCamera {
-        eye: cam.eye_position(),
-        at: cam.target_position(),
+        eye: cam.render_eye_position(),
+        at: cam.render_target_position(),
         fov: cam.get_field(3),
         near: cam.get_field(7),
         far: cam.get_field(1),
