@@ -1,0 +1,64 @@
+{
+ "name": "bsev13-n-colbind",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f6936db"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6936db"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f689500",
+     "0x6f68b480",
+     "0x6f690d20",
+     "0x6f6995b0",
+     "0x6f68f0a0",
+     "0x6f68ffd0",
+     "0x6f17bf30",
+     "0x6f17c1a0",
+     "0x6f6d0090",
+     "0x6f6ce1d0",
+     "0x6f6c9dd0",
+     "0x6f682ae0",
+     "0x6f667900",
+     "0x6f044150",
+     "0x6f64e810"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f667900"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f667900"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f044150"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f689500"
+   }
+  }
+ ]
+}

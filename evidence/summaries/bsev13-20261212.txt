@@ -1,0 +1,40 @@
+WSIM-EV13 对局线沿留续取证窗 摘要（R255，2026-12-12）
+探针=零桥 capstone+PE 直读；raw 17 份 bsev13（a..q）＋在库 raw e0219i；双跑同哈希。
+
+## ① E-0340 增补：记录列名绑定表 FUN_6f693130 定谳
+ctor+绑定总表（asm raw n 1451 行 0x6f693130..0x6f6944e3）：PUSH <列名>; LEA EAX,[ESI+off]; CALL FUN_6f689500 ×161 站（134 规则段对+武器段循环形 27）；首绑定 +0x38=unitID。
+定谳对：+0x98=formation/+0x1ac=type/+0x380=upgrades/+0x3d4=preventPlace/+0x3e0=requirePlace/+0x3f8=collision/+0x47c=walk/+0x488=run（+unitID/race/valid/targType/…134 对）。
+勘误（增补二①/增补三④）：+0x380 串=upgrades 列（非复合型别词串）；type=+0x1ac 喂 12 词位遍；两列非同值双拷。五槽输入串=upgrades（装载体 FUN_6f64e810 走 FUN_6f699500/FUN_6f68a5f0 列读）。
+morph flagword（FUN_6f652c80 位表，asm 在库 e0340t）：0x1 型A(置 state 0x9)/0x2 型B(0x12)/0x20 子旗透传/0x40 跳过型态迁移/0x100 食物占用(0x300)/0x400 食物使用(0xc00,+0x248 峰值单调)/0x1000 跳过食物记账；state=[this+0x64]。
+
+## ② E-0250 增补九②：足迹 0x01-tag 插入站
+网格类=NIpse::CProximityMap（ctor FUN_6f0f89e0）；插入站三体 FUN_6f0fa140(197B,RET 0x10,LEA ECX,[ESI+0x6c]→FUN_6f0fa540 追加,INC [EDI+0x3c])/FUN_6f0f9a40(145B 硬编 tag1)/FUN_6f0f9ff0(204B tag2 搜索缓存)；包装 FUN_6f0fa0c0/FUN_6f0f9ae0/FUN_6f042680/FUN_6f042a50/FUN_6f046c80/6f046d80（tag 产者=-(param!=0)&0x1000000）/FUN_6f0f9810 流读形。callers 全表在 raw i。
+勘误候选成立：FUN_6f0f4ca0=零引用尾跳桩（push ebp/mov ebp,esp/pop ebp/jmp 0x6f0f4cb0）；FUN_6f0f4cb0=4B 元素通用 append（非 entry 库扩容）；FUN_6f1a7430=句柄缓冲 (re)allocator（thiscall，@0x6f1a74a6 MOV [ESI+0xc],EAX 别名写站）。
+
+## ③ E-0250 增补九③：真帧泵层批门
+FUN_6f26b620←唯一 FUN_6f26b550（CGameState vt 0x6f974908 slot3）case 0x8026a。分派：字节索引表 0x6f26b5f0[16]=00 01 06 06 06 02 06 03 04 06…05；跳表 0x6f26b5d4[6]={6f26b571,6f26b58d,6f26b59b,6f26b5aa,6f26b5b8,6f26b5c6}↔键 {0x80262,0x80263,0x80267,0x80269,0x8026a,0x80271}。
+0x8026a=CGameState+0x294 内嵌 CAgentTimer 周期键（vftable 写站 0x6f262c8f=0x6f95254c，RTTI .?AVCAgentTimer@@，slot2=FUN_6f042fc0 ScheduleImpl/slot3=FUN_6f043ad0 fire）；周期=DAT_6fbb82c4=0.03f（CRT thunk 0x6f001e00←"0.03"@0x6f952320，ScheduleImpl 0x6f042ff7 取值）；姊妹 +0x280 键 0x80269 周期 DAT_6fbe4f08=0.4f（软除 float(4)/float(10)）。
+E-0231 join：[mgr+0x40]=Timer Dispatch 队（WS6 名串）由 GameTick handler FUN_6f34d430（键 0x40090092）步进宿主 FUN_6f02efc0 驱动；fire 链 FUN_6f035100→FUN_6f0370f0（observer vt[3]，返值忽略）→CAgentTimer::slot3 FUN_6f043ad0 造事件。⇒ 行走链泵（FUN_6f030850）在 GameTick 驱动的 Timer Dispatch 收割内 0.03s 游戏时节奏运行＝产品 motion_due_batch 等价性判定锚。跨域勘误候选三件（E-0213/E-0254 归属窗）：DAT_6fbb82c4=0.03f 周期常量非事件槽；FUN_6f26de20=0x80269 非 0x8026a；0x8026a=CAgentTimer 键。
+
+## ④ E-0256 增补九：vt+0x32c 泵上游返值消费链（静态面闭）
+全 .text 真 call [reg+0x32c] 站 census=45（`FF ?? 2C 03 00 00` 字族+capstone 甄别）；站→容器 resolve 45 条在 raw l；容器伪码 35 体在 raw m。消费形四类：Z 零/非零门 28／P 透传 5／D 丢弃 4／V 值用 8。
+类面：CAbilityQueue vt 0x6f9a95e4+0x32c=FUN_6f41bd40（mov eax,0x2100001; ret 6B）／CAbilityBuildQueue 0x6f9a9d68→FUN_6f4002d0（返 0）／CAbilityResearch 0x6f9aa0f0→FUN_6f3dcb10（0/0xdd/8/9）／CAbilityBaseSell→FUN_6f41c9e0／CAbilityHarvestBase→FUN_6f41adc0。事件锚：FUN_6f406410（0xd01c1 透传）/FUN_6f406900（0xd0166 丢弃）。
+代表宿主 FUN_6f3a9d20（命令卡训练键使能）：piVar11&&vt[0x32c](0)!=0→拒支。⇒ Queue 恒返 0x2100001≠0＝恒走「拒」；零位域分解/常量比较站。0x2100001 业务名静态到顶（维持）。
+
+## ⑤ E-0261 N1/N3/N4/N9＋E-0250 事实K 沿留⑬（订单注册表）
+N1 闭：[comp+0x40] 写站=别名形——航点数组 A（CLrPath +0x34 内嵌 8B 数组对象）的 data 指针写站在句柄缓冲 (re)allocator FUN_6f1a7430 @0x6f1a74a6（MOV [ESI+0xC],EAX；ECX=&数组对象）；disp8 89 4? 40 带内零直写＝别名写站负观察。FUN_6f114670=0xC 步数组 reserve/append 通用体（FUN_6f1a7430((size+n)*0xc,1)+FUN_6f115250 填充）。
+N3 闭（全他域）：+0x3f8 读 9 站 {FUN_6f1bd5f0×2,6f2b4b50,6f2ce650,6f359cf0(getter thunk),6f479b00,6f5ced70,6f5d8710}＋写 3 站 {FUN_6f2bc760,6f3462e0,6f349fa0}＝零 Balance-record collision 槽消费（record+0x3f8=collision 名串句柄域）。
+N4 闭：0x6f65aceb∈FUN_6f65acc0=CUnit 类对象 [+0x98] 子对象 vt+0x18 注册族（声效/槽位）；0x6f686101∈FUN_6f686030=CDestructableDatabase dtor 释放 36 名串——零 formation 值消费（record+0x98=formation 名串句柄域）。
+N9 闭（15 站）：钳制对 FUN_6f773630/6f7732d0 各 20 站中 0x6f69 带 15 站＝UI 五订单宿主 {6f69c1b0,6f69c830,6f69d360,6f69d910,6f69e240} ×每宿主 3 臂。五宿主挂接面=E-0262 沿留①收口：UI 分派注册带键 0xa0010..0xa001e（注册体 FUN_6f6a05c0 15 连 call FUN_6f30ed60／注销体 FUN_6f6a04e0 15 连 call FUN_6f30f9e0；两表 15 项逐项一致）。
+15 键→15 执行体：0x10=6f69bea0（立即单发，内层 6f69c0d0→FUN_6f680540）；0x11=6f69e240（内层 6f69e770→FUN_6f680620 点单）；0x12=6f69c830（外层 cmp 0xd0003/0xd000d＝smart/getitem；内层 6f69d0c0→FUN_6f680830+FUN_6f680620）；0x13=6f69c1b0（内层 6f69ce50→FUN_6f6806d0）；0x14=6f69d910（内层 6f69e060→FUN_6f680620）；0x15=6f69d360（内层 6f69deb0→FUN_6f680620）；0x16=6f69f080 DispatchUnitSelectionModify；0x17=6f69b990 DispatchUnitDefineControlGroup；0x18=6f69e9b0 DispatchUnitSelectControlGroup；0x19=6f69ee20 DispatchUnitSelectSubGroup；0x1a=6f69e900 DispatchUnitRefreshSubGroup；0x1b=6f69ef90（单位 vt+0x1d0/0x1d4 二选一）；0x1c=6f69b7d0（旗 1/2→vt+0x13c/vt+0xfc→6f26f990/6f2746e0）；0x1d=6f69b6f0（订单 0xd0009 未名→FUN_6f680830）；0x1e=6f69b930（订单 0xd000a 未名→FUN_6f680540）。五订单宿主同骨架：NetUnit.cpp 调试分配三臂（行号表 0x11@{485,48d,493}/0x12@{5a8,5ae,5b4}/0x13@{6d6,6db,6e1}/0x14@{802,807,80d}/0x15@{901,908,90e}）+选择遍历 6f272110/6f272150+回调 6f69f580+反馈 6f69b4d0+发送 6f69f500。
+订单名↔id 注册表（E-0250 事实K 沿留⑬收口）：FUN_6f46a570=348 对 `PUSH 名; PUSH id; CALL FUN_6f1c9820`（OrderTypeReg TSHashTable，TD 0x6fb8de38 .?AUOrderTypeReg…）；直调站 census=349（+1=smart 注册站 0x6f1c8047∈FUN_6f1c7fe0，[0x6fa4a614]=0xd0003、"smart"@0x6f965ec0）。
+勘误（事实K 社区值注）：字节表 patrol=0xd0016/holdposition=0xd0019/AImove=0xd0014——原注 0xd0016=holdposition/0xd0014=patrol 两行倒置；0xd0003=smart/0xd0004=stop/0xd0012=move 维持。E-0310 同表互证。
+
+## ⑥ E-0219 增补三沿留：u10 cursor ctor 站收口
+cursor=[ebp-0x214] 栈对象=CDataStore（engine/source/base/CDataStore.h 断言串 0x6f952c38 锚定；vtable 0x6f95211c 无 RTTI COL）。ctor=FUN_6f02d2d0 22B（[+0]=vtable/+4=buf/+8=0/+0xc=-1 哨兵/+0x10=len/+0x14=0，ret 8）；dtor=FUN_6f02e300 11B（end!=-1→slot1 FUN_6f04de90 释放）。
+FUN_6f3098d0 两臂站形：reader（0x6f83e780/0x6f83e790）→ctor 站 {0x6f30a91d,0x6f30a9b2}→FUN_6f3048c0 dword 读站 {0x6f30a932,0x6f30a9c7}→dtor 站 {0x6f30a941,0x6f30a9d6}。邻体 FUN_6f02d300=双参直置 ctor。
+
+## ⑦ R248/R249 沿留抽核：取消旗写方普查 18 站全归因
+取消旗=节点 [t+0x10] bit16（位图：bit1 周期/bit2 显式队/bit4 武装/bit16 取消）。全 .text `or [X+0x10],0x10000` census=18 站/16 体：12 体本窗逐句闭（6f043b70×2 站=周期重臂体/6f043a70·6f0fb170·6f10abb0·6f11e4b0=布尔 setter 孪生×4/6f11e040·6f11e060=槽清取消/6f109f90=复合停走/6f11df40·6f11dfc0=重排取消/6f11f280=条件重排/6f0f9220=NIpse 三槽）＋余 4 站=在档体 {FUN_6f0434f0（E-0231 拆除）,FUN_6f109e40/6f109ef0（R248 L1708 join）,FUN_6f11f510（R246 ③ CPoPosBh vt+0x48）}。
+
+探针 PASS/FAIL=130/0；raw 账本=17；dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a

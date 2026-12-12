@@ -1,0 +1,98 @@
+{
+ "name": "bsev13-a-fp-insert",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0f4830",
+     "0x6f0f4ca0",
+     "0x6f0f4cb0",
+     "0x6f0f5230",
+     "0x6f112a60"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0f4830"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0f4ca0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0f4cb0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0f4830"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0f4ca0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0f4cb0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f112a60"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f112a60"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0f4830"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0f4ca0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0f4830"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0f4ca0"
+   }
+  }
+ ]
+}

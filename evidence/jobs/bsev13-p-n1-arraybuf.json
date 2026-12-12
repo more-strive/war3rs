@@ -1,0 +1,45 @@
+{
+ "name": "bsev13-p-n1-arraybuf",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1a7430",
+     "0x6f0f6ec0",
+     "0x6f0f6e00",
+     "0x6f0f6e20",
+     "0x6f1127b0",
+     "0x6f112820",
+     "0x6f114430",
+     "0x6f0f87f0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f1a7430"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0f6ec0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f1127b0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f1a7430"
+   }
+  }
+ ]
+}

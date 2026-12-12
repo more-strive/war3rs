@@ -1,0 +1,54 @@
+{
+ "name": "bsev13-m-queue-consumers2",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f3a9d20",
+     "0x6f3ad030",
+     "0x6f3e0430",
+     "0x6f3e0540",
+     "0x6f3e0b60",
+     "0x6f3ff8a0",
+     "0x6f40ca50",
+     "0x6f40ce00",
+     "0x6f40d0e0",
+     "0x6f412d40",
+     "0x6f4132c0",
+     "0x6f413760",
+     "0x6f413c20",
+     "0x6f4190a0",
+     "0x6f46e630",
+     "0x6f46fc90",
+     "0x6f470430",
+     "0x6f470570",
+     "0x6f4713d0",
+     "0x6f47ff50",
+     "0x6f4e5140",
+     "0x6f525420",
+     "0x6f543960",
+     "0x6f548d00",
+     "0x6f560b30",
+     "0x6f563ce0",
+     "0x6f565060",
+     "0x6f582330",
+     "0x6f587310",
+     "0x6f588f90",
+     "0x6f624ca0",
+     "0x6f653220",
+     "0x6f89fef0",
+     "0x6f8a0430",
+     "0x6f8a1690"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f3a9d20"
+   }
+  }
+ ]
+}

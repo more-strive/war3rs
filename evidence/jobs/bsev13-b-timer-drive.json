@@ -1,0 +1,95 @@
+{
+ "name": "bsev13-b-timer-drive",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f042fc0",
+     "0x6f0434f0",
+     "0x6f26de20",
+     "0x6f26b600",
+     "0x6f0325c0",
+     "0x6f043670",
+     "0x6f043ad0",
+     "0x6f0382d0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f042fc0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f26de20"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f26b600"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f26de20"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f26de60"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f26b600"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f042fc0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbb82c4"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f26b550"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f974914"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f952318",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f974900",
+    "length": 40
+   }
+  }
+ ]
+}

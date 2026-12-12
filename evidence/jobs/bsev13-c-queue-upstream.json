@@ -1,0 +1,42 @@
+{
+ "name": "bsev13-c-queue-upstream",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f406410"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f406900"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f406410"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f406900"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f406410"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f406900"
+   }
+  }
+ ]
+}
