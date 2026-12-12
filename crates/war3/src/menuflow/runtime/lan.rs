@@ -713,7 +713,26 @@ impl MenuRuntime {
                     // 报告/0x2c 限频门→广播 0x17/0x2d 下载槽推进/0x46 PONG 等 20 条
                     // 新域归属；勘正＝EV3「11 条有域归属」漏计 0x21 实为 12、
                     // 「其余 24 条」实数 20；分配器 0x6f120628＝Storm.dll!#401
-                    // alloc thunk 五锚复钉）＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
+                    // alloc thunk 五锚复钉；EV5/EV6 定谳面消费收口〔MENU-W15 R214〕
+                    // ＝〔EV5 ⑥〕cb2 op 分派器 `FUN_6f860ff0`：0x06=PLAYERINFO 装载
+                    // （0xE0 NetPlayer rec 双 sockaddr＋0x24B StartPlayer_NetClient_Net
+                    // 记录插 [sess+0x124]）、0x0e=对局中 slot 位掩码同步族
+                    // （FUN_6f861ce0·state>6 门 [sess+0x130]≥7·[+0x12c]>>1 容量门）、
+                    // 0x14→FUN_6f8601c0 触发链；0x21 臂→FUN_6f86ac00＝leave-notify
+                    // H→C op 0x1b 发送体；〔EV5 ⑦/EV6 (e)(f)〕DAT_6fbf1608＝Game
+                    // 模板/清单链只读（全 .text 恰 1 读站）、DAT_6fbf1640＝Router
+                    // 活动局表（18 读站全 mov 读形、写站全经寄存器间接＝插入原语
+                    // FUN_6f870ae0；锁对象 0x6fbf162c）＋元素 0x200＝Net::NetRouter::
+                    // Game（ctor 写 [this]=0x6fa67a04）；〔EV5 ②〕[sess+0x244]
+                    // per-side 定谳＝旗属会话单域、按 param slot 分自支（写 1＋
+                    // `[+0x2b8]` 单飞重发）/他支（写 0＋3000/10000ms 延迟重查）、
+                    // builder 极性维持；〔EV5 ①〕[sess+0x130] 拆除回落终值 0 机械钉；
+                    // 〔EV5 ③④/EV6 (a)〕组件表（0x6fa678d8 真 18 槽）slot9/11/12
+                    // 三读者＝旗门下上行发送体 op 0x24（单 u32）/0x25（u16+定长
+                    // blob）/0x1f（零载荷空体）＋H→C 0x1C=单 u32（u32 原语
+                    // 0x6f04e1d0）、0x17=零载荷空体；〔EV5 ⑤〕EV2 ⑦「27 槽主表」
+                    // 勘正＝0x6fa678b4 表基错位＋跨三段连读混记、真槽号=dword 序−9）
+                    // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
                         if let Some(chat) = self.lan_chatroom.as_mut() {

@@ -1,6 +1,7 @@
 //! menuflow·屏 11 对局开始倒计时承载（`menuflow::lan::countdown`；COUNTDOWN-W
 //! 2026-12-12，菜单台账 R205，消费 E-0341；注记对齐＝MENU-W12 R207 消费
-//! E-0341 增补 EV2／MENU-W13 R209 消费增补 EV3／MENU-W14 R211 消费增补 EV4）。
+//! E-0341 增补 EV2／MENU-W13 R209 消费增补 EV3／MENU-W14 R211 消费增补 EV4／
+//! MENU-W15 R214 消费增补 EV5/EV6）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
@@ -45,8 +46,12 @@
 //!   vt 槽13；EV3 事实⑫：组件＝Net::NetClient 薄对象〔vtable `0x6fa678d8`、
 //!   slot13=`0x6f864a50` 会话表走查、基构只写 vtable+4 两域〕；EV4 事实⑰⑳：
 //!   slot13 走查门＝`[sess+0x130]∈[4,6)`（4=入房装载／5=倒计时中／6=装载完成，
-//!   语义角色衍生命名零 PDB 名）∧`[sess+0x244]`≠0（远端会话旗，候选语义名）
-//!   →推 H→C 0x20 文件信息帧〔FUN_6f855f30＝slot13 推送链发送半边〕）⇒ tag3 6.0f
+//!   语义角色衍生命名零 PDB 名）∧`[sess+0x244]`≠0（远端会话旗；EV5 事实㉒
+//!   per-side 定谳＝旗属会话单域、按 param slot 分自支写 1＋`[+0x2b8]` 单飞
+//!   重发／他支写 0＋3000/10000ms 延迟重查，builder 极性维持；候选语义名）
+//!   →推 H→C 0x20 文件信息帧〔FUN_6f855f30＝slot13 推送链发送半边；EV5 事实㉕
+//!   slot13＝组件表 `0x6fa678d8` 真槽 13（EV2 系 dword 序 22−9 slot-remap
+//!   正名，「27 槽主表」旧读勘正＝表基错位＋dword 序混记，VA 不变）〕）⇒ tag3 6.0f
 //!   保险定时器与超时退出族仍不承载；产品交接下游挂
 //!   tick 完成支，原版 chatroom→装载触发站＝case3 域（工程承载声明，不冒充
 //!   原版站）；
