@@ -1,0 +1,115 @@
+CAM-EV3 静态摘要（相机链收尾取证窗 2026-12-12：滚轮/旋转/eye 噪声/边界投影/视图归属/Cinematic/控制台）
+==============================================================================
+[Identity]
+  Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] Game.dll sha256 matches 1.27.0.52240 baseline
+
+[T1] SetCameraRotateMode：JASS 注册→0x6f1f4290→FUN_6f345c80→+0x4ac 载体补间
+  [PASS] 名字串 'SetCameraRotateMode' @0x6f96e764 — 'SetCameraRotateMode'
+  [PASS] 注册站 0x6f1ee7c6: mov edx,0x6f96e764
+  [PASS] 注册站 0x6f1ee7cb: mov ecx,0x6f1f4290（主环境实现）
+  [PASS] FUN_6f1f4290 头 call FUN_6f34f3a0（取 CGameUI）@0x6f1f429b
+  [PASS] FUN_6f1f4290 call FUN_6f34da20（取 CCameraWar3）@0x6f1f42a2
+  [PASS] FUN_6f1f4290 尾 call FUN_6f345c80 @0x6f1f42d8
+  [PASS] FUN_6f345c80 中心写 [esi+0x488] movq @0x6f345cb2
+  [PASS] FUN_6f345c80 中心 z 写 [esi+0x490] @0x6f345cba
+  [PASS] FUN_6f345c80 call FUN_6f3431c0 @0x6f345cc4（位置读甲）
+  [PASS] FUN_6f345c80 call FUN_6f343150 @0x6f345ccf（位置读乙）
+  [PASS] FUN_6f345c80 offset甲 [esi+0x494] movq @0x6f345d0a
+  [PASS] FUN_6f345c80 offset甲 z [esi+0x49c] @0x6f345d31
+  [PASS] FUN_6f345c80 offset乙 [esi+0x4a0] movq @0x6f345d37
+  [PASS] FUN_6f345c80 offset乙 z [esi+0x4a8] @0x6f345d47
+  [PASS] FUN_6f345c80 call FUN_6f045720 @0x6f345d4d（角清零设入）
+  [PASS] FUN_6f345c80 旧节点读 [esi+0x4c0] @0x6f345d52
+  注：FUN_6f345c80 每帧推进不在本体内——+0x4ac 载体补间节点由属性动画 tick（CAM-EV ⑹ FUN_6f11f280）推进；模式 2 朝向提供者 FUN_6f344d80 读出＝[cam+0x4bc]+wrap([cam+0x4ac])（见 T2）。
+
+[T2] +0x4ac 旋转角载体写站普查（相机带 0x6f33fdd0..0x6f350000）
+  [PASS] ctor 0x6f3405a1: mov [edi+0x4ac],0x6f98b2cc（载体 vt 安装）
+  相机带内 [reg+0x4ac] 写站（89 disp32 形）: []
+  [PASS] 模式 2 朝向提供者 FUN_6f344d80: lea ecx,[esi+0x4ac] @0x6f344d96
+  [PASS] FUN_6f344d80 call FUN_6f045740（角回卷）@0x6f344d9c
+  [PASS] FUN_6f344d80 读代理槽 [esi+0x4bc] @0x6f344da1
+  [PASS] FUN_6f344d80 出参合成 addss+写 [edi] @0x6f344da9/daf
+
+[T3] eye 侧（source noise）应用段 FUN_6f341f10
+  [PASS] 使能门 cmp [esi+0x31c],0 @0x6f341f30
+  [PASS] 模式门 cmp [esi+0x38],2 @0x6f341f1c
+  [PASS] 场景相机支 call FUN_6f18f9d0 @0x6f341f2b（ECX=[esi+0x34]）
+  [PASS] gen3 推进 lea ecx,[esi+0x324]＋call FUN_6f8811e0 @0x6f341f3d/f43
+  [PASS] gen4 推进 lea ecx,[esi+0x3bc]＋call FUN_6f8811e0 @0x6f341f48/f4e
+  [PASS] vertOnly 门 cmp [esi+0x320],0 @0x6f341f53
+  [PASS] mag 读 [esi+0x414]（gen4 走值域）@0x6f341f5a
+  [PASS] θ 读 [esi+0x37c]（gen3 走值域）@0x6f341f75
+  [PASS] cos 调用 0x6f77212e（=cos_precise，IAT 勘正沿用）@0x6f341f80
+  [PASS] sin 调用 0x6f771fb6（=sin_precise）@0x6f341f9e
+  [PASS] z 项 min 分派 comiss xmm2,xmm1 @0x6f341fbc
+  [PASS] 尾写 [cam+0x468] 经 FUN_6f03b630 @0x6f342013（ECX=[esi+0x468]）
+  [PASS] FUN_6f18f9d0 场景相机记录域读 +0xf0/+0xf4/+0x168/+0x16c/+0x8c/+0x64/68/6c
+
+[T4] FUN_6f341a70 边界投影＋九点地形采样
+  [PASS] 段A 系数读 +0x528/+0x534/+0x538/+0x52c/+0x540/+0x544
+  [PASS] x 钳界 +0x4d0/+0x4d8
+  [PASS] y 钳界 +0x4cc/+0x4d4
+  [PASS] 段B 系数读 +0x54c/+0x550/+0x558/+0x55c/+0x564/+0x568
+  [PASS] 九点循环计数 cmp edi,9 @0x6f341c41
+  [PASS] 除 3 魔数 0xaaaaaaab @0x6f341bc4
+  [PASS] 格步全局读 [0x6fa5390c] ×2 @0x6f341bff/c19
+  [PASS] 权重带基 lea ebx,[ecx+0x570] @0x6f341b4f
+  [PASS] 地形采样器 call FUN_6f76fab0 @0x6f341c2a（x87 st0 返回）
+  [PASS] 加权均值 divss xmm0,xmm5＋写 [esi+8]＋ret 8 @0x6f341c51/c56/c60
+  [PASS] FUN_6f341a70 直接 callers 恰 7 — ['0x6f341dac', '0x6f3421ee', '0x6f3444be', '0x6f3447e5', '0x6f346277', '0x6f34649a', '0x6f37c5e3']
+
+[T5] 世界视图消费归属（FUN_6f37be80 角色翻正＝框选投影器；记录链定谳）
+  [PASS] FUN_6f37be80 头门 cmp [ebx+0xa0],0 @0x6f37be8c
+  [PASS] 槽 7 读 mov edx,7＋call FUN_6f18ea90 @0x6f37beb3/c8
+  [PASS] CGameUI 链 call FUN_6f34f3a0/da20/347b80 @0x6f37bff0/f7/ffe
+  [PASS] 视图基 36B 复制 movdqu [eax]→[ebp-0x68] @0x6f37c006-a
+  [PASS] 选中分派 call dword ptr [eax+400]（slot100）站存在（体 [0x6f37be80,0x6f37c51a)）
+  [PASS] FUN_6f37c520 门 cmp [edi+0x84],0（等值早退）@0x6f37c529
+  [PASS] FUN_6f37c520 边界投影 call FUN_6f341a70 @0x6f37c5e3
+  [PASS] FUN_6f37c520 提交 call FUN_6f346440 @0x6f37c611
+  [PASS] FUN_6f37c520 pending 旗清 mov dword ptr [edi+0x88],0 @0x6f37c641
+  [PASS] Tick 尾槽3 提交壳 FUN_6f346130: mov ecx,[ecx+0x3c]＋call FUN_6f18ec20 @0x6f346133/d
+  [PASS] 世界带 pass 壳 FUN_6f378850: 槽19/20/21 写（0e3940/0e3970/0e39e0）三站
+  [PASS] 世界带 pass 壳恢复序＝写槽20(e3970)→写槽19(e3940)→写槽21(e39e0) @0x6f378980/98b/993
+
+[T6] CinematicPanel vt+0xd4 施加方普查（三通道负结论）
+  [PASS] CCinematicPanel vftable @0x6f98fea0：slot52(0xd0)=0x6f09a320（隐） — 0x6f09a320
+  [PASS] slot53(0xd4)=0x6f09d450（显） — 0x6f09d450
+  [PASS] slot3=0x6f39fca0（E-0209② 互证）
+  [PASS] show 体 0x6f09d450 直接 E8 callers＝0
+  [PASS] hide 体 0x6f09a320 直接 E8 callers＝1（0x6f2888aa 暂停族）
+  [PASS] show 尾跳 thunk（jmp→0x6f09d450）@0x6f0a3bd2
+  全 .text call/jmp [reg+0xd4] 站点数＝3（indirect 集合，raw 普查表 380 站→198 函数在库）
+  [PASS] 『mov reg,[reg+0x100]→显/隐站』字节模式＝0 命中 — 扫描实现见 cam-ev3 工作区；两序皆 0
+  [PASS] 显帧帮助体 FUN_6f391700 直接 callers 恰 8（GOM/暂停族，无 +0x100 宿主） — ['0x6f38ba69', '0x6f38bac6', '0x6f38bd9f', '0x6f38bf71', '0x6f391944', '0x6f391994', '0x6f391a46', '0x6f391b36']
+
+[T7] 控制台皮肤路径（CSimpleConsole ctor／ctor 五解析站／语料三 FDF）
+  [PASS] CSimpleConsole ctor FUN_6f383f10 vftable=0x6f992d68 @0x6f383f1e
+  [PASS] ctor 域初始化 [+0x124/+0x128]=0 [+0x12c/+0x130]=0x3b83126f
+  [PASS] CSimpleConsole ctor callers 恰 2（0x6f347d5f＋0x6f34a920∈CGameUI ctor） — ['0x6f347d5f', '0x6f34a920']
+  [PASS] ctor 皮肤键解析五站（call FUN_6f324ad0）
+  [PASS] 五站键串=帧名（Cursor/SimpleConsole/WorldFrameMessage/MessageFont/WorldFrameTopMessage）
+  [PASS] Game.dll 二进制无 'ConsoleTexture' 字面串（键源=语料帧定义值侧）
+  [PASS] SetActiveSkin 全局 [0x6fbe5d88] 种族名指针链（E-0183 增补① 沿引）
+  [PASS] 语料生效档 ConsoleUI.fdf sha16=76a3208eef2cbfa8 DecorateFileNames=True File 裸名数=9 裸名全命中=True
+  [PASS] 语料生效档 ResourceBar.fdf sha16=88a62703a9a8a023 DecorateFileNames=True File 裸名数=4 裸名全命中=True
+  [PASS] 语料生效档 UpperButtonBar.fdf sha16=f185b4f4dc4d7eca DecorateFileNames=True File 裸名数=4 裸名全命中=True
+  注：ConsoleUI.fdf 9 个 Texture 面（ConsoleTexture01..04 顶 5 底 4，锚/宽高/TexCoord/ALPHAKEY 全声明）；ResourceBar 3 图标（UpkeepIcon 注释未启用）；UpperButtonBar 模板 4 变体＋4 SIMPLEBUTTON。
+
+[T8] 滚轮链（WM_MOUSEWHEEL→格数→焦点视图 vt+0x44；战略视图 vftable 未定位＝沿留）
+  [PASS] 分派站 cmp eax,0x20a @0x6f151528
+  [PASS] 滚轮支 je 0x6f1515cf @0x6f151533
+  [PASS] 焦点视图 call FUN_6f149750 @0x6f1515d1
+  [PASS] delta 高 16 位 shr ecx,0x10＋movsx @0x6f1515e6/e9
+  [PASS] ÷120 魔数 0x88888889＋sar 6＋符号修正 @0x6f1515df/ec/f2/f7
+  [PASS] OnWheel 虚调用 call dword ptr [esi+0x44]（槽17）@0x6f1515fd
+  [PASS] FUN_6f149710 容器域 [edi+0x18] 计数/[edi+0x1c] 数组
+  [PASS] 焦点判定虚调用 call [eax+0x4c]（槽19）@0x6f14972b
+  [PASS] 视图类型域 [view+0x10]（4＝战略/0xa＝聊天输入，键盘分派站 0x6f14e374/e）
+  沿留：视图管理器构造/注册链与战略视图类 vftable 槽17 体未定位——三数（每格步长/距离限值/AoA 联动）留他机动态探针（ADR-0018 路线不变）。
+
+[Census]
+  [PASS] 全 .text disp32 0x100 字节序列>200（普查背景量） — 15794
+
+PASS=86 FAIL=0
