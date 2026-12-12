@@ -886,6 +886,23 @@ impl WorldEntryChain {
         }
     }
 
+    /// 对局相机场写入（CAM-PANO 刀 2026-12-13 承载面＝SetCameraField native
+    /// 同形——E-0323 C1 `set_field` 语义：度入弧出、钳位表、`|dur|<0.001`
+    /// 立即；字段表/钳位界见 `clamp_camera_field`。车道缺席=如实 false）。
+    pub fn camera_set_field(&mut self, field: u32, raw_val: f32, dur: f32, is_deg: bool) -> bool {
+        match self.script.as_mut() {
+            Some(lane) => {
+                lane.domain
+                    .core
+                    .camera_fog_mut()
+                    .camera
+                    .set_field(field, raw_val, dur, is_deg);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// 对局相机 tick（CAM-TWEEN 刀 2026-12-12 补间推进＋CAM-TICK 刀
     /// 2026-12-12 扩展＝CAM-EV3 ①③④ 接线）：`dt_sec` 显式供给——原版
     /// 推进体 `FUN_6f11f280` 的 delta 精确帧位=沿留㊀（本域=显式输入非
