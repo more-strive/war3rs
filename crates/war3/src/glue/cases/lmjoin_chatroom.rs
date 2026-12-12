@@ -37,12 +37,15 @@ pub const FN_COUNTDOWN_ARM: u32 = 0x6f2d_3950;
 pub const FN_COUNTDOWN_TICK: u32 = 0x6f2d_d3d0;
 /// 倒计时超时支（case3）`FUN_6f2d59c0`→`FUN_6f30f960`（+0x610 域门→
 /// `FUN_6f852150`；体级闭＝3 指令尾虚派发 `[provider+0x2b4]` 组件 vt 槽13
-/// 〔E-0341 增补 EV2 事实⑦〕；产品登记不承载）。
+/// 〔E-0341 增补 EV2 事实⑦〕；组件＝Net::NetClient 薄对象〔EV3 事实⑫〕；
+/// 产品登记不承载）。
 pub const FN_COUNTDOWN_TIMEOUT: u32 = 0x6f2d_59c0;
-/// EV22 普查伪影候选 VA `0x6f982f88`（E-0341 增补 EV2 事实⑥勘正：EV22
-/// 「分派器注册数据引用＝观察者接口表 slot4」读法不成立——`.text` 字节普查
-/// 0 站、REA xrefs 亦空；本常量留 VA 锚与勘正档，非注册引用）。
-pub const COUNTDOWN_EV22_REF_CANDIDATE: u32 = 0x6f98_2f88;
+/// CGameChatroom 主虚表 slot3 槽址 `0x6f982f88`（＝主表 `0x6f982f7c`+0xc＝
+/// 分派器 `0x6f2d1b70` 存放位；MENU-W13 R209 收口：EV22「分派器注册数据引用
+/// ＝观察者接口表 slot4」与 EV2「普查伪影候选」两读均收——`.text` 字节普查
+/// 0 站维持＝虚表槽无需代码引用，非注册引用；机械算术＝EV2 事实⑥ 主表直读
+/// ＋EV3 事实⑬ COL/vtable 布局读法）。
+pub const CCHATROOM_MAIN_VT_SLOT3_ADDR: u32 = 0x6f98_2f88;
 /// CGameChatroom 主虚表 COL 指针 `0x6f982f78`（=0x6fa812b0＝COL，offset=0→
 /// TD `.?AVCGameChatroom@@`；EV22「表首槽」读法勘正＝E-0341 增补 EV2 事实⑥）。
 pub const CCHATROOM_VT_COL_PTR: u32 = 0x6f98_2f78;
@@ -173,7 +176,7 @@ pub const GAME_CHATROOM_CASES: [CaseEntry; 19] = [
         "StartGameButton",
         FN_START_GAME_CHAT,
         Confidence::Definite,
-        "Start=开始游戏（1475B：FUN_6f2820b0/2821e0/286d40/286d60/287280 队伍对象族+FUN_6f30d5c0/e890 网络；合法支 vt+0x10c(0) on [+0x214]=StartGameButton＝清焦点位〔EV2 事实⑨〕）",
+        "Start=开始游戏（1475B：FUN_6f2820b0/2821e0/286d40/286d60/287280 队伍对象族+FUN_6f30d5c0/e890 网络；合法支 vt+0x10c(0) on [+0x214]=StartGameButton＝清焦点位〔EV2 事实⑨；e0338 S6 勘正裁定＝EV3 事实⑯〕）",
     ),
     fdf(
         0x01,
@@ -192,7 +195,7 @@ pub const GAME_CHATROOM_CASES: [CaseEntry; 19] = [
         0x03,
         FN_COUNTDOWN_TIMEOUT,
         Confidence::Definite,
-        "倒计时超时支（E-0341 事实③ 勘正：FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150，+0x610 域门；FUN_6f852150 体级闭＝尾虚派发 [provider+0x2b4] vt 槽13〔EV2 事实⑦〕；旧读「注销族」作废）",
+        "倒计时超时支（E-0341 事实③ 勘正：FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150，+0x610 域门；FUN_6f852150 体级闭＝尾虚派发 [provider+0x2b4]=Net::NetClient vt 槽13〔EV2 事实⑦/EV3 事实⑫〕；旧读「注销族」作废）",
     ),
     nonfdf(
         0x04,

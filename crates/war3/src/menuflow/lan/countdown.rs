@@ -1,6 +1,6 @@
 //! menuflow·屏 11 对局开始倒计时承载（`menuflow::lan::countdown`；COUNTDOWN-W
 //! 2026-12-12，菜单台账 R205，消费 E-0341；注记对齐＝MENU-W12 R207 消费
-//! E-0341 增补 EV2）。
+//! E-0341 增补 EV2／MENU-W13 R209 消费增补 EV3）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
@@ -26,7 +26,10 @@
 //!   唯一 caller＝分派器 `0x6f2d1b70` case6（**勘正＝E-0341 增补 EV2 事实⑥**：
 //!   `0x6f982f78`＝COL 指针〔非表首槽〕、**`0x6f982f7c`＝CGameChatroom 主虚表**、
 //!   分派器＝主表 slot3——EV22「观察者接口表 slot4」读法不成立；
-//!   `0x6f982f88`＝EV22 普查伪影候选〔.text 0 站〕）。
+//!   `0x6f982f88`＝伪影候选收口〔MENU-W13 R209：主表直读机械算术
+//!   `0x6f982f7c+0xc=0x6f982f88`＝slot3 槽址＝分派器 `0x6f2d1b70` 存放位——
+//!   EV22「数据引用/注册站」即主表虚表槽成员、非独立接口表；`.text` 零代码站
+//!   维持＝虚表槽无需代码引用；EV3 事实⑬ COL/vtable 布局读法对合〕）。
 //! - **文案键**：`TIMER_COUNTDOWN`∈`UI\FrameDef\GlobalStrings.fdf`
 //!   （War3Patch/War3xLocal 行同 sha256 `c4cdd753…`＝
 //!   `|Cffff0000游戏将在|R%d|Cffff0000秒后开始…`；war3.mpq 旧行
@@ -39,13 +42,16 @@
 //! 不承载；MENU-W12 R207 注记对齐）：
 //! - **case3 超时支** `FUN_6f2d59c0→FUN_6f30f960→FUN_6f852150`＝体级闭
 //!   （EV2 事实⑦：`FUN_6f852150`＝3 指令尾虚派发 `[provider+0x2b4]` 组件
-//!   vt 槽13）⇒ tag3 6.0f 保险定时器与超时退出族仍不承载；产品交接下游挂
+//!   vt 槽13；EV3 事实⑫：组件＝Net::NetClient 薄对象〔vtable `0x6fa678d8`、
+//!   slot13=`0x6f864a50` 会话表走查、基构只写 vtable+4 两域〕）⇒ tag3 6.0f
+//!   保险定时器与超时退出族仍不承载；产品交接下游挂
 //!   tick 完成支，原版 chatroom→装载触发站＝case3 域（工程承载声明，不冒充
 //!   原版站）；
 //! - **remaining==3 事件面** `FUN_6f0b0170(4,this,0)`＋`FUN_6f09dd80()`＋
 //!   `(**[+0x218]+0x10c)(0)`＝`[+0x218]`＝**CancelButton**（EV2 事实⑨ slot55
 //!   字节钉）、`vt+0x10c`＝slot67 焦点位传播器（E-0169⑤/E-0122 勘误③）＝
-//!   清焦点位——登记不承载；
+//!   清焦点位〔slot67 per-control 全谱＝五控件位清＋两显隐对＋两刷新门，EV3
+//!   事实⑮〕——登记不承载；
 //! - **remaining==2 广播面** `FUN_6f28eae0(−1)/6f28c6a0` on `[+0x1f8]` 屏内嵌
 //!   面板（tick 内两站 `0x6f2dd477/84` 面板传参）＝广播域全谱定谳（EV2 事实⑨：
 //!   `FUN_6f28eb00(mask,val)` 按 `[面板+0x16c]` 计数逐成员 `[面板+0x170][i]`，
@@ -80,11 +86,13 @@ pub const TIMER_TICK_SOUND: &str = "ChatroomTimerTick";
 pub const COUNTDOWN_TICK_CASE: u32 = 2;
 /// 武装案例号（分派器 case6＝`FUN_6f2d3950`）。
 pub const COUNTDOWN_ARM_CASE: u32 = 6;
-/// 超时案例号（case3＝`FUN_6f2d59c0`→`FUN_6f30f960`；体未逐＝未决④，不承载）。
+/// 超时案例号（case3＝`FUN_6f2d59c0`→`FUN_6f30f960`→`FUN_6f852150`＝尾虚
+/// 派发→Net::NetClient 薄对象 slot13〔EV2 事实⑦/EV3 事实⑫〕；不承载）。
 pub const COUNTDOWN_TIMEOUT_CASE: u32 = 3;
 
 /// 倒计时完成支的交接下游载荷（E-0341 事实④ host 呈现路径补承——产品工程
-/// 承载：原版 chatroom→装载触发站＝case3/`FUN_6f852150` 体未逐＝未决④）。
+/// 承载：原版 chatroom→装载触发站＝case3/`FUN_6f852150`〔体级闭＝尾虚派发→
+/// Net::NetClient 薄对象 slot13 会话表走查——EV2 事实⑦/EV3 事实⑫〕）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PendingChatroomStart {
     /// 房主（本地大厅/真网房主）：完成支走完整装载链＋世界交接（原 `(11,0)`

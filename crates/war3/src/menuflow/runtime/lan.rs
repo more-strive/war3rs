@@ -360,7 +360,8 @@ impl MenuRuntime {
                     //    原版持有域 `[屏+0x1c0]`）；
                     // ③ tag3 6.0f 保险定时器（`FUN_6f30e890()` 非 0 才布防，持有域
                     //    `[屏+0x1dc]`〔EV2 事实⑨〕）与 case3 超时支（`FUN_6f852150`
-                    //    ＝尾虚派发〔EV2 事实⑦〕）＝登记不承载。
+                    //    ＝尾虚派发→Net::NetClient 薄对象 slot13〔EV2 事实⑦/EV3
+                    //    事实⑫〕）＝登记不承载。
                     if let Some(chat) = self.lan_chatroom.as_mut() {
                         chat.countdown.arm();
                     }
@@ -385,8 +386,9 @@ impl MenuRuntime {
                     // 完成支消费（E-0341 事实④ host 呈现路径＝倒计时面在屏 11 期间
                     // 逐秒追加＋播音后再进装载；EV22 R203 登记「相位壳跳过屏 11
                     // tick 面」本窗补承。原版 chatroom→装载触发站＝case3/
-                    // `FUN_6f852150` 体未逐＝未决④——完成支挂载为产品工程承载
-                    // 声明，不冒充原版站）。
+                    // `FUN_6f852150`〔体级闭＝尾虚派发→Net::NetClient 薄对象
+                    // slot13——EV2 事实⑦/EV3 事实⑫〕——完成支挂载为产品工程
+                    // 承载声明，不冒充原版站）。
                     self.pending_chatroom_start =
                         Some(super::super::lan::countdown::PendingChatroomStart::Host {
                             game_type_flags,
@@ -450,7 +452,7 @@ impl MenuRuntime {
                     );
                     // remaining==3 / ==2 附加面＝登记不承载（EV2 事实⑨ 定谳对齐）。
                     if outcome.at_three {
-                        println!("COUNTDOWN-EVENT-AT-3 (FUN_6f0b0170(4,this,0)+FUN_6f09dd80 清扫+vt+0x10c(0) on +0x218=CancelButton 清焦点位〔slot67 传播器；EV2 事实⑨〕＝登记不承载)");
+                        println!("COUNTDOWN-EVENT-AT-3 (FUN_6f0b0170(4,this,0)+FUN_6f09dd80 清扫+vt+0x10c(0) on +0x218=CancelButton 清焦点位〔slot67 传播器；EV2 事实⑨/per-control 全谱 EV3 事实⑮〕＝登记不承载)");
                     }
                     if outcome.at_two {
                         println!("COUNTDOWN-BROADCAST-AT-2 (FUN_6f28eae0(0)/FUN_6f28c6a0(0) on +0x1f8 屏内嵌面板；广播域全谱〔EV2 事实⑨ 位语义 e0321〕＝登记不承载)");
@@ -515,8 +517,9 @@ impl MenuRuntime {
     /// 倒计时完成支交接下游（原 `(11,0)` 臂栅前登记段整体移挂——E-0341 事实④
     /// host 呈现路径＝倒计时面在屏 11 期间逐秒追加＋播音后再进装载；COUNTDOWN-W
     /// R205 补承 EV22 R203 登记的「相位壳跳过屏 11 tick 面」）。原版 chatroom→
-    /// 装载触发站＝case3/`FUN_6f852150`（体级闭＝尾虚派发〔EV2 事实⑦〕）——
-    /// 本挂载为产品工程承载声明，不冒充原版站。返回是否发生切屏。
+    /// 装载触发站＝case3/`FUN_6f852150`（体级闭＝尾虚派发→Net::NetClient 薄
+    /// 对象 slot13〔EV2 事实⑦/EV3 事实⑫〕）——本挂载为产品工程承载声明，
+    /// 不冒充原版站。返回是否发生切屏。
     pub(super) fn finish_chatroom_start(&mut self) -> bool {
         let Some(pending) = self.pending_chatroom_start.take() else {
             return false;
@@ -697,7 +700,12 @@ impl MenuRuntime {
                     // 客机同链（E-0341 事实④：全员收 0x0A→case6 武装→屏 11 倒计时
                     // tick 面——COUNTDOWN-W R205 前为即切屏 1＝跳 tick 面）。网络层
                     // 0x0A/0x0B 对到达即武装（事实① 瞬时过场；EV2 事实⑦ state 链
-                    // 0/1→2→3→6＝[router+0xe4] 写方带全钉）；切屏 1 挂完成支。
+                    // 0/1→2→3→6＝[router+0xe4] 写方带全钉；EV3 事实⑪ op 索引：
+                    // 0x1f→开局请求 handler `FUN_6f872cc0`＝写 2＋0x0A、0x20→倒计时
+                    // 对 handler `FUN_6f872da0`→`FUN_6f8755a0`＝写 3＋0x0B、
+                    // EnterPlaying＝6——Router_cb `0x6f871f70` ma 形 48 槽 op
+                    // `0x1d..0x4c`、默认臂静默返 1；NetPlayer slot4＝分配包装旧读
+                    // 作废〔EV3 事实⑬〕）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
                         if let Some(chat) = self.lan_chatroom.as_mut() {

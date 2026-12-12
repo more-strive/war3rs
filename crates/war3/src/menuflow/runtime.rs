@@ -397,10 +397,11 @@ pub(crate) struct MenuRuntime {
     /// ＝bit9 清（Skirmish 9 参形全值 UNPROVEN，带门证据承载）。
     pub loading_gate_pending: u32,
     /// 对局开始倒计时完成支的交接下游 pending（E-0341 事实④ host 呈现路径
-    /// 补承——COUNTDOWN-W R204：`(11,0)` 臂/客机 `GameStarting` 武装时登记，
+    /// 补承——COUNTDOWN-W R205：`(11,0)` 臂/客机 `GameStarting` 武装时登记，
     /// tick 完成支（case2 remaining≤0）经 [`Self::finish_chatroom_start`]
     /// 消费进装载链/切屏；退房族清防撤销。原版 chatroom→装载触发站＝case3/
-    /// `FUN_6f852150` 体未逐＝未决④——完成支挂载为产品工程承载声明。
+    /// `FUN_6f852150`〔体级闭＝尾虚派发→Net::NetClient 薄对象 slot13——EV2
+    /// 事实⑦/EV3 事实⑫〕——完成支挂载为产品工程承载声明。
     pub pending_chatroom_start: Option<crate::menuflow::lan::countdown::PendingChatroomStart>,
     /// 本地化 `"GAMENAME"` 局名模板（E-0325 C3/C4）。
     pub lan_gamename_template: String,
