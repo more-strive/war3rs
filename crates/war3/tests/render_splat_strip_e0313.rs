@@ -8,17 +8,17 @@
 //! ×SPLAT-STRIP-EV8 §A–§J〔E13ak–E13ar 落 `render/lightning_strip`＋
 //! `fx_env::lightning`〕×SPLAT-STRIP-EV9 §A–§F〔E13as–E13av 落 `render/lightning_strip`
 //! 注记级对齐〕×SPLAT-STRIP-EV10 §A–§F〔E13aw–E13ay 落 `render/lightning_strip`
-//! 注记级对齐〕）**条带提交侧消费**验收套件（2026-12-10 SPLAT-STRIP-W 世界渲染线纯消费
+//! 注记级对齐〕×SPLAT-STRIP-EV11 §A–§G〔登记面注记级对齐落 `render/lightning_strip`〕）**条带提交侧消费**验收套件（2026-12-10 SPLAT-STRIP-W 世界渲染线纯消费
 //! 写码窗台账 w44 第 58 轮＋SPLAT-STRIP-W2 第 60 轮＋SPLAT-STRIP-W3 第 62 轮
 //! ＋SPLAT-STRIP-W4 第 64 轮增补＋SPLAT-STRIP-W5 第 66 轮增补＋SPLAT-STRIP-W7 第 70 轮
-//! 增补＋SPLAT-STRIP-W9 第 73 轮增补＋SPLAT-STRIP-W12 第 75 轮增补＋SPLAT-STRIP-W13 第 77 轮增补；零 REA job、零
+//! 增补＋SPLAT-STRIP-W9 第 73 轮增补＋SPLAT-STRIP-W12 第 75 轮增补＋SPLAT-STRIP-W13 第 77 轮增补＋SPLAT-STRIP-W14 第 79 轮增补；零 REA job、零
 //! War3.exe 启动/attach、零运行期探针、零视觉判读）。
 //!
 //! 权威面：`docs/evidence/e0313.md` 增补（FHRES-EV）§B＋增补（FHSTRIP-EV）§B
 //! ＋增补（SPLAT-STRIP-EV2）§A–§H＋增补（SPLAT-STRIP-EV3）§A–§H＋增补
 //! （SPLAT-STRIP-EV4）§A–§G＋增补（SPLAT-STRIP-EV5）§A–§H＋增补（SPLAT-STRIP-EV7）
-//! §A–§G＋增补（SPLAT-STRIP-EV8）§A–§J＋增补（SPLAT-STRIP-EV9）§A–§F＋增补（SPLAT-STRIP-EV10）§A–§F＋契约增量表
-//! E13c–E13w＋E13ad–E13aj 行＋E13ak–E13ar 行＋E13as–E13av 行＋E13aw–E13ay 行＋E-0295 事实⑭/㉑（恒等行
+//! §A–§G＋增补（SPLAT-STRIP-EV8）§A–§J＋增补（SPLAT-STRIP-EV9）§A–§F＋增补（SPLAT-STRIP-EV10）§A–§F＋增补（SPLAT-STRIP-EV11）§A–§G＋契约增量表
+//! E13c–E13w＋E13ad–E13aj 行＋E13ak–E13ar 行＋E13as–E13av 行＋E13aw–E13ay 行＋EV11 §A–§G 登记面行＋E-0295 事实⑭/㉑（恒等行
 //! 常量＋基 A/B wrapper 身份与四站恒等实参）。
 //! 验收向量：
 //! `evidence/summaries/e0313n-fhstrip-ev-static.txt`（71/71，sha256 `8b13b2c8…79a4d`）
@@ -31,13 +31,14 @@
 //! （211/211，sha256 `14e13b11…0a55bb`）＋`evidence/summaries/e0313u-splatstrip-ev8-static.txt`
 //! （255/255，sha256 `61baba95…0952e8`）＋`evidence/summaries/e0313v-splatstrip-ev9-static.txt`
 //! （37/37，sha256 `60c8c09a…dd00b`）＋`evidence/summaries/e0313w-splatstrip-ev10-static.txt`
-//! （31/31，sha256 `4842a960…713f`）。模型来源＝探针
+//! （31/31，sha256 `4842a960…713f`）＋`evidence/summaries/e0313x-splatstrip-ev11-static.txt`
+//! （20/20，sha256 `5034441c…3c0a`）。模型来源＝探针
 //! `evidence/parsers/probe_e0313n_fhstrip_ev_static.py`＋`probe_e0313m_fhres_ev_static.py`
 //! ＋`probe_e0313o_splatstrip_ev2_static.py`＋`probe_e0313p_splatstrip_ev3_static.py`
 //! ＋`probe_e0313q_splatstrip_ev4_static.py`＋`probe_e0313r_splatstrip_ev5_static.py`
 //! ＋`probe_e0313t_splatstrip_ev7_static.py`＋`probe_e0313u_splatstrip_ev8_static.py`
 //! ＋`probe_e0313v_splatstrip_ev9_static.py`
-//! ＋`probe_e0313w_splatstrip_ev10_static.py`；
+//! ＋`probe_e0313w_splatstrip_ev10_static.py`＋`probe_e0313x_splatstrip_ev11_static.py`；
 //! 钉值机械引用／站序谱表机械转录；E13f/E13i/E13n/E13q 数学向量＝体转录逐指令序
 //! 独立推演（python f32 每步舍入预推，期望值不取自本实现输出）；E13s callee 槽映射
 //! 与零归一真值表＝python push 序×cdecl 机械预推（a11′=[ebp+0x38] 端点勘正候选
@@ -273,6 +274,7 @@ const SUM_T: &str = "evidence/summaries/e0313t-splatstrip-ev7-static.txt";
 const SUM_U: &str = "evidence/summaries/e0313u-splatstrip-ev8-static.txt";
 const SUM_V: &str = "evidence/summaries/e0313v-splatstrip-ev9-static.txt";
 const SUM_W: &str = "evidence/summaries/e0313w-splatstrip-ev10-static.txt";
+const SUM_X: &str = "evidence/summaries/e0313x-splatstrip-ev11-static.txt";
 const DOC_E0313: &str = "docs/evidence/e0313.md";
 
 // ── §0 摘要身份与检查计数 ──
@@ -1365,6 +1367,8 @@ fn absent_faces_declared() {
         "业务名未证＝EV8 §I.4",
         // EV10 §A 清账（E13aw 消费销案＝TRef 型签门 edx 实参定谳）
         "s35 A 组 5 站 esi/edi 语义弱证比较消费面沿留",
+        // EV11 §A/§B 清账（消费销案＝写通核 95%＋352 站分类闭合）
+        "长尾 callee＋352 窗未解直压站沿留归后续取证窗或运行期对拍（EV10 §F.1）",
     ] {
         assert!(
             ABSENT_FACES.iter().all(|f| !f.contains(resolved)),
@@ -6023,6 +6027,158 @@ fn ev10_e13aw_e13ay_verdicts() {
         ABSENT_FACES.len(),
         7,
         "缺席面余额维持七面（EV10 消费只改写不改面数）"
+    );
+}
+
+// ── EV11 定谳面消费（§A/§B/§C；注记级对齐零行为改动） ──
+
+#[test]
+fn ev11_h3_tail_352_verdicts() {
+    let v = load_summary_lf(SUM_X);
+    let doc = load_summary_lf(DOC_E0313);
+    // 摘要身份：LF 归一 sha256＝登记双跑同哈希；检查计数 20 且零 [FAIL]
+    assert_eq!(
+        summary_sha256_lf(SUM_X),
+        "5034441c63499ce70baeebfe24008153b862ae12fd0a2a61cb21716f24193c0a",
+        "e0313x 摘要 sha256（LF 归一）＝登记双跑同哈希"
+    );
+    assert_eq!(v.matches("[PASS]").count(), 20, "e0313x 检查计数 20 条");
+    assert!(!v.contains("[FAIL]"), "e0313x 零失败条目");
+    assert!(
+        v.contains("[PASS] G0.1 Game.dll 基线哈希") && v.contains("[PASS] G0.2 War3.exe 基线哈希"),
+        "e0313x 目标基线身份行"
+    );
+    // G1：EV8/EV10 对合复现
+    assert!(
+        v.contains("[PASS] G1.1 operand-hit 复现＝3586/416（EV8 §9/EV10 G5.1 对合）"),
+        "operand-hit 复现行"
+    );
+    assert!(
+        v.contains(
+            "[PASS] G1.2 直压站→修正参槽配对复现＝105 对/631 站；窗未解 352 站（EV10 G5.2 复现）"
+        ),
+        "直压站配对复现行"
+    );
+    // G2：352 站全量分类闭合（间呼形谱＋jmp 前向/回边）
+    assert!(
+        v.contains("[PASS] G2.1 352 站全量分类＝间呼 343＋jmp 前向 8＋jmp 回边 1（零窗尽/零反汇编失败/零 jmp 间接）"),
+        "352 分类闭合行"
+    );
+    assert!(
+        v.contains(
+            "[PASS] G2.2 间呼 343 站全为 call [reg(±disp)] 形（32 形；零 call reg 寄存器直接形）"
+        ),
+        "间呼形谱行"
+    );
+    assert!(
+        v.contains("('dword ptr [eax]', 124), ('dword ptr [eax + 0x18]', 43), ('dword ptr [eax + 0x124]', 41), ('dword ptr [eax + 0xec]', 40)"),
+        "间呼形谱前四形计数行"
+    );
+    assert!(
+        v.contains("[PASS] G2.3 jmp 前向 8 站 6 唯一目标＋回边 1 站（站址钉；回边站 0x6f10cdd4→回跳目标 0x6f10cd83）"),
+        "jmp 前向/回边行"
+    );
+    // G3：尾跳 9 站 resolve 同体对合
+    assert!(
+        v.contains("[PASS] G3.1 尾跳 9 站容器＝跳转目标容器（jmp 前向＝本体内前向分支站；jmp 回边＝本体内回边站）＝非跨体消费闭合"),
+        "尾跳同体闭合行"
+    );
+    assert!(
+        v.contains(
+            "站 0x6f10cdd4（jmp-backward）→容器 0x6f10cce0；目标 0x6f10cd83→容器 0x6f10cce0；同体"
+        ),
+        "回边站同体行"
+    );
+    // G4：§H3 长尾 37 体零写通＋覆盖 95%＋门族扩员
+    assert!(
+        v.contains(
+            "[PASS] G4.2 长尾 37 体目标参写通＝0（逐体 param_N 写形三 regex〔(?!=) 修正〕零命中）"
+        ),
+        "长尾 37 体零写通行"
+    );
+    assert!(
+        v.contains("[PASS] G4.4 覆盖推进＝604/631 站（95%）；余量 27 站＝27 个 1 站对沿留"),
+        "覆盖 95% 行"
+    );
+    assert!(
+        v.contains("[PASS] G4.5 门比较体两枚正面句在位（0x6f209f40 `*param_6 == DAT_6fbb81d4`／0x6f64bfb0 `*param_1 == DAT_6fbb81d4`→FUN_6f66e050 同 FUN_6f6773f0 门族）"),
+        "门族扩员行"
+    );
+    // G5：CEventTimerEvent 域身份
+    assert!(
+        v.contains("[PASS] G5.1 五体 0x6f7c7010/6f7d1740/6f7d7780/6f7d7960/6f7d7af0＝CEventTimerEvent 虚表 slot390/5276/5791/5799/5815（COL/TD join 定谳；域归属＝CEventTimerEvent 类）"),
+        "五体 slot 域身份行"
+    );
+    assert!(
+        v.contains("[PASS] G5.2 三松散站 rdata 虚表零锚＋0x6f7c7437/0x6f7d4d17 同字节副本（8b 46 28 85 c0 74 08…ff e0 jmp eax 尾跳形）＝Ghidra 函数边界盲区登记"),
+        "三松散站盲区登记行"
+    );
+    // G6：三助手维持
+    assert!(
+        v.contains("[PASS] G6.2 三助手 0x6f435a90/6f44b210/6f459cf0 rdata 虚表零锚维持（④运行期触达面归能力域窗只登记）"),
+        "三助手维持行"
+    );
+    // 详情档锚：§A/§B/§C 节题＋关键定谳句
+    assert!(
+        doc.contains("### A. ① §H3 长尾 callee 精化选批＝37 体逐体写通核（EV10 §F.1 长尾清账）"),
+        "详情档 §A 节题"
+    );
+    assert!(
+        doc.contains("**写通核＝37 体目标参写通 0**"),
+        "详情档 §A 写通核定谳句"
+    );
+    assert!(
+        doc.contains("**记法精化（EV10 G5.4 regex 勘正候选本窗定谳）**")
+            && doc.contains("**EV10 24 体结果不受影响**"),
+        "详情档 G5.4 勘正定谳双句"
+    );
+    assert!(
+        doc.contains("余量 **27 站＝27 个 1 站对沿留**"),
+        "详情档 §A 余量句"
+    );
+    assert!(
+        doc.contains("### B. ② 352 窗未解直压站全量分类闭合（EV10 §F.1 窗未解清账）")
+            && doc.contains("**分类谱＝间呼 343＋jmp 前向 8＋jmp 回边 1＝352 全闭合**"),
+        "详情档 §B 节题＋分类谱句"
+    );
+    assert!(
+        doc.contains("### C. ③ 0x6f7c–0x7d·0x81 域类身份细裁＝CEventTimerEvent（EV10 §F.6 清账）")
+            && doc.contains("**CEventTimerEvent 类虚表成员**"),
+        "详情档 §C 节题＋域身份句"
+    );
+    assert!(
+        doc.contains("全量三向定谳＝631 直呼配对"),
+        "详情档 §B 三向定谳句"
+    );
+    // 产品侧：ABSENT_FACES EV11 同步句＋family_vt E13am 块升级；旧句销案由 absent_faces_declared 承载
+    assert!(
+        ABSENT_FACES
+            .iter()
+            .any(|f| f.contains("长尾清账（EV11 §A 消费＝§H3 长尾 37 体零写通")),
+        "ABSENT_FACES EV11 长尾清账句"
+    );
+    assert!(
+        ABSENT_FACES
+            .iter()
+            .any(|f| f.contains("写通核覆盖 604/631 站（95%）")),
+        "ABSENT_FACES 覆盖 95% 句"
+    );
+    assert!(
+        ABSENT_FACES.iter().any(|f| f.contains(
+            "352 窗未解站分类闭合（EV11 §B＝间呼 343 形谱登记＋尾跳 9 站 resolve 同体）"
+        )),
+        "ABSENT_FACES 352 分类闭合句"
+    );
+    assert!(
+        ABSENT_FACES
+            .iter()
+            .any(|f| f.contains("CEventTimerEvent 域归属定谳（EV11 §C＝后续消费归事件域窗")),
+        "ABSENT_FACES CEventTimerEvent 域句"
+    );
+    assert_eq!(
+        ABSENT_FACES.len(),
+        7,
+        "缺席面余额维持七面（EV11 消费只改写不改面数）"
     );
 }
 

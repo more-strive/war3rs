@@ -408,6 +408,34 @@ pub const FAMILY_VT_TAIL_FIRST_DWORD: [FamilyVtTailDword; 8] = [
 /// param_1×37（E-0213 首参＝周期块址）/FUN_6f6b1660 param_2×4（EV8 §C
 /// ForkedLightning 缩放系数）/FUN_6f0528b0 param_1×89（读原语）；**余量＝长尾
 /// callee＋352 窗未解站沿留归后续取证窗或运行期对拍（抽核集零写通已定谳）**。
+/// **〔EV11 §A §H3 长尾 callee 精化清账＝写通核 37 体零命中〕**：长尾口径＝EV10 抽核
+/// 集外 (callee,param) 对 76 对/169 站中 ≥2 站 callee **37 体覆盖 142 站/49 对**（最高频
+/// FUN_6f043700 param1×37 站＝E-0213 注册体）；写通核 regex 三形（`\*param_N\s*=`／
+/// `\*\(param_N[^)]*\)\s*=`／`param_N\[[^\]]*\]\s*=`）带 `(?!=)` 负向断言＝逐体逐对
+/// 零命中；在档 0x6f6b1660 param_2 写通 0（EV8 §C 缩放系数实参形互证）。**记法精化＝
+/// EV10 G5.4 regex `\s*=` 吞 `==` 比较读形误报勘正候选本窗定谳**（EV10 regex 无
+/// `(?!=)`＝比较读形误报为写形；EV10 24 体结果不受影响＝其唯一命中 FUN_6f6773f0 已
+/// gate-protected 特判消化）；**门族扩员（FUN_6f6773f0 同族）**＝0x6f64bfb0
+/// （`*param_1 == DAT_6fbb81d4`→FUN_6f66e050+return 门保护早退体）/0x6f209f40
+/// （`*param_6 == DAT_6fbb81d4` 分支门比较读形）两枚＝非写通；覆盖推进 462（EV10
+/// 抽核）＋142（本窗长尾 ≥2 站 37 体）＝**604/631 站（95%）**，余量 **27 站＝27 个
+/// 1 站对沿留**（单站对逐个取证成本＞收益；运行期对拍可一并覆盖）。
+/// **〔EV11 §B 352 窗未解直压站全量分类闭合〕**：间呼 343＝32 形全 `call [reg(±disp)]`
+/// 虚派发谱（`[eax]`×124/`[eax+0x18]`×43/`[eax+0x124]`×41/`[eax+0xec]`×40/
+/// `[edx+0x124]`×17/`[eax+0xa0]`×12/`[edx+0x358]`×12/`[edx+0x18]`×9 等＝被调方静态
+/// 未知本质不闭合形谱登记，零 CRope 域站＝EV10 §D 负结论维持）＋jmp 前向 8（6 唯一
+/// 目标）＋jmp 回边 1＝**尾跳 9 站 resolve 同体对合**（8 前向站与 6 跳转目标逐对容器
+/// 相等＋回边站 0x6f10cdd4→0x6f10cd83 同容器 0x6f10cce0；6 目标 head 全非 prologue＝
+/// 体内中段站互证）＝本体内分支/回边站非跨体消费，352 站无未定语义站残留。
+/// **〔EV11 §C 0x6f7c–0x7d·0x81 域类身份细裁＝CEventTimerEvent〕**：五体
+/// 0x6f7c7010/0x6f7d1740/0x6f7d7780/0x6f7d7960/0x6f7d7af0＝**CEventTimerEvent 类虚表
+/// 成员**（vtable 基 0x6fa5d8e0；rdata 锚 0x6fa5def8/0x6fa62b50/0x6fa6335c/0x6fa6337c/
+/// 0x6fa633bc＝slot390/5276/5791/5799/5815；COL/TD join＝vtable−4→COL sig=0→TD+8
+/// `.?AVCEventTimerEvent@@` 零桥定谳）＝s10 两步派发站宿主域；三松散站
+/// 0x6f7c7437/0x6f7d4d17 同字节副本（`8b 46 28 85 c0 74 08 8b d7 8b ce 5f 5e ff e0`＝
+/// `mov eax,[esi+0x28]; test eax,eax; je +8; …; jmp eax` 尾跳派发形）＋0x6f816cd6
+/// 同族前缀变体＝Ghidra not_in_procedure 函数边界盲区登记。**域后续消费归事件域窗＝
+/// 产品不建模（登记面）**。
 /// **登记面不接线**＝产品不建模族对象。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FamilyS7TypeIdRow {
