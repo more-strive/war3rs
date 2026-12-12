@@ -1,6 +1,9 @@
 //! E-0279 增补⑱ SM 控制台命令族消费（写码窗 AUDIO-W6，2026-12-12）＋增补⑲ 消费
 //! 注记级对齐（消费窗 AUDIO-W7，2026-12-12：SMVerbose 空体正名/分发链体级/注册键
-//! 定谳/重复注册与未注册注销定谳/X 槽四通道——零行为改动）。
+//! 定谳/重复注册与未注册注销定谳/X 槽四通道——零行为改动）＋增补⑳ 消费注记级
+//! 对齐（消费窗 AUDIO-W8，2026-12-12：X 快照值 8/3/4 业务语义解锁＝8 串参/
+//! 3 整参/4 浮点参＋flag＝参数个数＋FUN_6f78a8c0 分发参数解析体级＋勘误裁定
+//! 0x6f736280 定谳闭账＋表内层七体＋下游十体＋释放面⑤登记面——零行为改动）。
 //!
 //! 注册/注销/分发承载面（`war3::audio::sm_console`）：重建体 FUN_6f339df0 经
 //! 注册原语 FUN_6f179ce0 恰 11 站（0x6f33a05a..0x6f33a18a）＋拆除体 FUN_6f33d380
@@ -8,7 +11,7 @@
 //! 配对表 11 对＋X dword 常量槽六件；分发＝`Cheat` native 已知名集合命中
 //! （E-0328 在档）。
 //!
-//! 权威面＝`docs/evidence/e0279.md` 增补⑱①–④；验收向量＝确定性摘要
+//! 权威面＝`docs/evidence/e0279.md` 增补⑱①–④＋增补⑲①–⑤＋增补⑳①-⑤；验收向量＝确定性摘要
 //! `evidence/summaries/e0279f-audio-ev6.txt`（自检 52/52，sha256
 //! `d137cf7b…3971` 本套件钉死）＋机械源 `evidence/parsers/probe_e0279f_audio_ev6.py`
 //! （REG_SITES/TEAR_SITES/X_DWORDS/BODIES 四钉表，逐行机械引用）。声明：钉值
@@ -39,6 +42,22 @@ const EV6_PROBE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../evidence/parsers/probe_e0279f_audio_ev6.py"
 );
+
+/// EV8 确定性摘要（登记形态＝1B 标记〔单 LF〕——探针 main 未调 build_summary，
+/// 正文面由 e0279.md 增补⑳①-⑤ 承载；消费注记九登记观察）。
+const EV8_SUMMARY: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../evidence/summaries/e0279h-audio-ev8.txt"
+);
+/// EV8 摘要 sha256＝1B 标记登记形态（sha256 单 LF＝注册双跑同哈希）。
+const EV8_SUMMARY_SHA256: &str = "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b";
+/// EV8 探针（机械源：RAW_SHA 九件＋BODIES/CALLERS/CALLEES/asm 钉表）。
+const EV8_PROBE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../evidence/parsers/probe_e0279h_audio_ev8.py"
+);
+/// E-0279 详情档（增补⑳①-⑤ 权威文本面）。
+const E0279_DETAIL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/evidence/e0279.md");
 
 fn sha256_hex(bytes: &[u8]) -> String {
     let d = common::sha256(bytes);
@@ -302,7 +321,7 @@ fn x_constant_slots_single_source() {
             (0x6f989c34, 3),
             (0x6f989c38, 4)
         ],
-        "X dword 常量槽六件（增补⑱② 全谱；增补⑲② 定谳＝按址快照 dword 值源→+0x24→分发参数解析消费面，值语义沿留）"
+        "X dword 常量槽六件（增补⑱② 全谱；增补⑲② 定谳＝按址快照 dword 值源→+0x24→分发参数解析消费面，值语义定谳＝增补⑳①）"
     );
     for row in SM_CONSOLE_COMMANDS.iter() {
         match row.x_slot {
@@ -374,6 +393,145 @@ fn call_faces_pin_body_callees() {
         verbose.call_face.contains("空体") && verbose.call_face.contains("零操作"),
         "SMVerbose callee 空体正名（增补⑲④）"
     );
+}
+
+// ════════════ 增补⑳ 证据锚复读（AUDIO-EV8＝X 语义解锁＋勘误裁定定谳）════════════
+
+/// EV8 摘要件＝登记形态 1B 标记（单 LF；sha256("\n")＝注册双跑哈希）——探针
+/// main() 未调 build_summary()＝正文面由 e0279.md 增补⑳①-⑤ 承载（消费注记九
+/// 登记观察，sha 锁不改）；本测钉其注册哈希作存续门＋增补⑳ 定谳锚串直接复读
+/// 详情档＋探针 RAW_SHA 九件代表钉。
+#[test]
+fn ev8_amendment_anchors_restate_x_semantics() {
+    let Some(summary) = read_lf(EV8_SUMMARY) else {
+        return;
+    };
+    assert_eq!(
+        sha256_hex(summary.as_bytes()),
+        EV8_SUMMARY_SHA256,
+        "e0279h 摘要 sha256 钉（1B 标记登记形态＝消费注记九观察）"
+    );
+    let Some(detail) = read_lf(E0279_DETAIL) else {
+        return;
+    };
+    for anchor in [
+        // 增补⑳① X 值语义解锁＋flag 语义升级＋ABI/缺参面
+        "X 快照值语义定谳＝8→1 个字符串参/3→1 个 strtoul 整参/4→1 个 atof 浮点参",
+        "+0x20「旗」语义升级＝参数个数（非布尔旗）",
+        "callers=[FUN_6f179230] 全引擎唯一消费站",
+        "ABI＝(ECX=strtok 上下文值",
+        "每命令独立解析全参、分词状态不回传 dispatch",
+        "2＝串布尔",
+        "3＝strtoul(s,0,0)",
+        "5＝atoi",
+        "8＝字符串",
+        "缺参＝解析失败返 0",
+        // 增补⑳② trampoline＋表内层
+        "哈希先行 trampoline",
+        // 增补⑳④ 勘误裁定（⑲⑤⑦ 双读并录闭账）
+        "应勘正为 FUN_6f736280",
+        // 增补⑳⑤ 释放面维持
+        "维持「泄漏面静态不可证」",
+    ] {
+        assert!(detail.contains(anchor), "e0279.md 增补⑳ 锚串缺席：{anchor}");
+    }
+    let Some(probe) = read_lf(EV8_PROBE) else {
+        return;
+    };
+    for anchor in [
+        // RAW_SHA 九件代表（首/中/末）
+        "\"bcbff1a1c1d73ec61d1175d852f73678b991d2cc8112c419420a72f33f9d494e\"",
+        "\"69518f42372228ff5f720476b9c69930debd484f25bbf36c5a71eb43f28a23bc\"",
+        "\"d1fabac0bf74396513a5b8dd354f5ce256685225d6e064e764219eca36095c6e\"",
+    ] {
+        assert!(
+            probe.contains(anchor),
+            "EV8 探针 RAW_SHA 锚串缺席：{anchor}"
+        );
+    }
+}
+
+/// 增补⑳① 定谳消费（机械 join 断言，零行为）：flag＝节点 +0x20＝参数个数
+/// （0 参＝SMReload/SMUnloadCustomSLK 且 X=None、2 参＝ChannelVolume、其余＝
+/// 1 参且 X=Some）；X 槽值语义 8→串参/3→整参/4→浮点参逐行一致；ChannelVolume
+/// 类型码数组＝0x6f989c2c 起 2 dword＝[3,4]＝(整参,浮点参)＝(通道,音量)
+/// （增补⑳① 语义＋配对表 join 的机械推演面，逐 dword 读取未单独 dump＝
+/// UNPROVEN；处理体读参形 [ebp+8] int/[ebp+0xc] float 对合）。
+#[test]
+fn x_snapshot_value_semantics_unlocked_amendment20() {
+    for row in SM_CONSOLE_COMMANDS.iter() {
+        match row.flag {
+            0 => assert!(
+                row.x_slot.is_none() && (row.name == "SMReload" || row.name == "SMUnloadCustomSLK"),
+                "{} 0 参行应 X=None 且仅 SMReload/SMUnloadCustomSLK，实得 {}",
+                row.name,
+                row.x_slot.is_some()
+            ),
+            1 => assert!(
+                row.x_slot.is_some(),
+                "{} 1 参行应有类型码数组源 X 槽",
+                row.name
+            ),
+            2 => assert!(
+                row.name == "ChannelVolume" && row.x_slot == Some(0x6f989c2c),
+                "2 参行恰＝ChannelVolume@0x6f989c2c，实得 {}@{:?}",
+                row.name,
+                row.x_slot
+            ),
+            other => panic!("{} flag 值域外 {other}（登记值域 0/1/2）", row.name),
+        }
+        if let Some(slot) = row.x_slot {
+            let v = x_slot_value(slot)
+                .unwrap_or_else(|| panic!("{} X 槽 0x{slot:x} 未在槽表", row.name));
+            match v {
+                8 => assert!(
+                    matches!(row.name, "ps" | "ptm" | "SMLoadCustomSLK" | "SMEnvironment"),
+                    "8→串参行名不符：{}",
+                    row.name
+                ),
+                3 => assert!(
+                    matches!(row.name, "SMEnable" | "SMDisable" | "SMVerbose")
+                        || row.name == "ChannelVolume", // [3,4] 双参首码＝3（推演面）
+                    "3→整参行名不符：{}",
+                    row.name
+                ),
+                4 => assert!(
+                    row.name == "SM3DVolumeScale",
+                    "4→浮点参行名不符：{}",
+                    row.name
+                ),
+                other => panic!(
+                    "{} X 槽值 {other} 不在 SM 现役值域 8/3/4（增补⑳⑥⑥：2/5 现役宿主＝邻接注册带）",
+                    row.name
+                ),
+            }
+        }
+    }
+    // ChannelVolume 类型码数组 [3,4] 数据钉（邻接两 dword 在档值）。
+    assert_eq!(
+        x_slot_value(0x6f989c2c),
+        Some(3),
+        "ChannelVolume 类型码[0]＝strtoul 整参（通道）"
+    );
+    assert_eq!(
+        x_slot_value(0x6f989c30),
+        Some(4),
+        "ChannelVolume 类型码[1]＝atof 浮点参（音量；数据带第二 dword，非 X 槽址）"
+    );
+    // 8 串参族四行共享 X 槽 0x6f989c24。
+    let ps_slot = SM_CONSOLE_COMMANDS
+        .iter()
+        .find(|r| r.name == "ps")
+        .unwrap()
+        .x_slot;
+    assert_eq!(ps_slot, Some(0x6f989c24));
+    for name in ["ptm", "SMLoadCustomSLK", "SMEnvironment"] {
+        let row = SM_CONSOLE_COMMANDS
+            .iter()
+            .find(|r| r.name == name)
+            .unwrap_or_else(|| panic!("配对行 {name} 缺席"));
+        assert_eq!(row.x_slot, ps_slot, "{name} 与 ps 共享串参类型码槽");
+    }
 }
 
 // ════════════ 注册/注销/分发行为面（TickExecCore 名集合承载）════════════
