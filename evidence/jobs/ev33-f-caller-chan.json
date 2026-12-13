@@ -1,0 +1,32 @@
+{
+ "name": "ev33-f-caller-chan",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f852c50"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f866f00"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f861520"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f85f750",
+     "0x6f86be5d"
+    ]
+   }
+  }
+ ]
+}

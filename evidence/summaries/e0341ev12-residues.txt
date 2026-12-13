@@ -1,0 +1,150 @@
+[PASS] target.sha256  e04d1716603c075e…
+==============================================================================
+MENU-EV32 probe (E-0341 EV12): EV11 residual (a)-(f) static closure
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+==============================================================================
+
+-- S1  strict-consume gate family (6f852c50/6f853cd0/6f853ac0/6f853c20) --
+[PASS] S1.6f852c50.reader  call 0x6f8661e0 @0x6f852ca5 -> 0x0x6f8661e0 (u32)
+[PASS] S1.6f852c50.vft  mov [ebp-0x24],0x6f95211c (CDataStore vft) @0x6f852c76
+[PASS] S1.6f852c50.cmp  cmp eax,[ebp-0x14] @0x6f852caf + sete bl @0x6f852cb9 (consumed==expected EDX)
+[PASS] S1.6f852c50.destroy  call [0x6f952120] = CDataStore slot1 InternalDestroy (e0319 G7 join) @0x6f852cd8
+[PASS] S1.6f853ac0.reader  call 0x6f8664e0 @0x6f853b15 -> 0x0x6f8664e0 (u8+u32)
+[PASS] S1.6f853ac0.vft  mov [ebp-0x24],0x6f95211c (CDataStore vft) @0x6f853ae6
+[PASS] S1.6f853ac0.cmp  cmp eax,[ebp-0x14] @0x6f853b1f + sete bl @0x6f853b29 (consumed==expected EDX)
+[PASS] S1.6f853ac0.destroy  call [0x6f952120] = CDataStore slot1 InternalDestroy (e0319 G7 join) @0x6f853b48
+[PASS] S1.6f853c20.reader  call 0x6f866550 @0x6f853c75 -> 0x0x6f866550 (u32+u32)
+[PASS] S1.6f853c20.vft  mov [ebp-0x24],0x6f95211c (CDataStore vft) @0x6f853c46
+[PASS] S1.6f853c20.cmp  cmp eax,[ebp-0x14] @0x6f853c7f + sete bl @0x6f853c89 (consumed==expected EDX)
+[PASS] S1.6f853c20.destroy  call [0x6f952120] = CDataStore slot1 InternalDestroy (e0319 G7 join) @0x6f853ca8
+[PASS] S1.6f853cd0.reader  call 0x6f8665b0 @0x6f853d25 -> 0x0x6f8665b0 (u8+u32)
+[PASS] S1.6f853cd0.vft  mov [ebp-0x24],0x6f95211c (CDataStore vft) @0x6f853cf6
+[PASS] S1.6f853cd0.cmp  cmp eax,[ebp-0x14] @0x6f853d2f + sete bl @0x6f853d39 (consumed==expected EDX)
+[PASS] S1.6f853cd0.destroy  call [0x6f952120] = CDataStore slot1 InternalDestroy (e0319 G7 join) @0x6f853d58
+[PASS] S1.family.template  4 gates byte-identical 0x60B after masking {SEH scope, reader rel32} = same template
+[PASS] S1.reader.6f8661e0  E8@0x6f8661e4 -> ['0x6f04d4f0'] (want ['0x6f04d4f0'])
+[PASS] S1.reader.6f8665b0  E8@0x6f8665b3 -> ['0x6f865b70'] (want ['0x6f865b70'])
+[PASS] S1.reader.6f866540  E8@0x6f866544 -> ['0x6f04d3b0'] (want ['0x6f04d3b0'])
+[PASS] S1.reader.6f866550  E8@0x6f866557 -> ['0x6f04d4f0', '0x6f04d4f0'] (want ['0x6f04d4f0', '0x6f04d4f0'])
+[PASS] S1.reader.6f865b70  E8@0x6f865b77 -> ['0x6f04d3b0', '0x6f04d4f0'] (want ['0x6f04d3b0', '0x6f04d4f0'])
+[PASS] S1.6f852c50.callers  E8 stations ['0x6f85f750', '0x6f8609f1', '0x6f8617c1'] (REA callers {6f85f730,6f8609e0,6f8617b0} ev33-f join)
+[PASS] S1.6f853cd0.callers  E8 stations ['0x6f861850'] (REA callers {6f85f730,6f8609e0,6f8617b0} ev33-f join)
+gate 0x6f853ac0 E8 stations (capstone-validated): ['0x6f85f597', '0x6f862740', '0x6f875624']
+[PASS] S1.6f853ac0.callers.nonempty
+gate 0x6f853c20 E8 stations (capstone-validated): ['0x6f8627ec']
+[PASS] S1.6f853c20.callers.nonempty
+
+-- S2  DAT_6fa66bc8 GUID block (watchdog gate) --
+[PASS] S2.guid.zero16  DAT_6fa66bc8 16B = 00000000000000000000000000000000 (all-zero NULL-GUID static face)
+[PASS] S2.guid.imm32census  imm32 census: [('.text', '0x6f840456')] = watchdog GUID gate BA operand only
+[PASS] S2.guid.station  mov edx,0x6fa66bc8 @0x6f840455 (FUN_6f840450 memcmp 谓词, E11-① join)
+
+-- S3  cb2 dispatcher map (op-1 indexed) --
+[PASS] S3.disp.dec  dec eax @0x6f860ff9 (index = op-1)
+[PASS] S3.disp.bound  cmp eax,0x50 @0x6f861000 (op 1..0x51)
+[PASS] S3.disp.default  ja 0x6f861367 (default stub) @0x6f861003 (rel 0x35e)
+[PASS] S3.disp.bytemap  movzx eax,byte [eax+0x6f861408] @0x6f861009 (0x51-byte map)
+[PASS] S3.disp.jmptbl  jmp dword [eax*4+0x6f861370] @0x6f861010 (38-slot table)
+cb2 slot->handler: 0->0x6f8609e0, 1->0x6f85f790, 2->0x6f85f780, 3->0x6f860610, 4->0x6f860500, 5->0x6f860a80, 6->0x6f860d50, 7->0x6f860d70, 8->0x6f860030, 9->0x6f85ff70, 10->0x6f860100, 11->0x6f861800, 12->0x6f861c30, 13->0x6f861ce0, 14->0x6f860820, 15->0x6f861920, 16->0x6f861840, 17->0x6f85ff30, 18->0x6f8601c0, 19->0x6f860450, 20->0x6f85e250, 21->0x6f860360, 22->0x6f8602e0, 23->0x6f861520, 24->0x6f860810, 25->0x6f85fec0, 26->0x6f85f970, 27->0x6f85fd70, 28->0x6f85fc50, 29->0x6f85fb50, 30->0x6f85e700, 31->0x6f85ea30, 32->0x6f85eaf0, 33->0x6f860840, 34->0x6f861820, 35->0x6f8616b0, 36->0x6f862060, 37->default-ret
+cb2 op->handler (op-1 map, default=0x25):
+[PASS] S3.known.op0a  op 0x0a -> 0x0x6f85ff70 (want 0x6f85ff70, in-library join)
+[PASS] S3.known.op0b  op 0x0b -> 0x0x6f860100 (want 0x6f860100, in-library join)
+[PASS] S3.known.op0c  op 0x0c -> 0x0x6f861800 (want 0x6f861800, in-library join)
+[PASS] S3.known.op0d  op 0x0d -> 0x0x6f861c30 (want 0x6f861c30, in-library join)
+[PASS] S3.known.op10  op 0x10 -> 0x0x6f861920 (want 0x6f861920, in-library join)
+[PASS] S3.known.op14  op 0x14 -> 0x0x6f8601c0 (want 0x6f8601c0, in-library join)
+[PASS] S3.known.op16  op 0x16 -> 0x0x6f860450 (want 0x6f860450, in-library join)
+[PASS] S3.known.op17  op 0x17 -> 0x0x6f85e250 (want 0x6f85e250, in-library join)
+[PASS] S3.known.op48  op 0x48 -> 0x0x6f861820 (want 0x6f861820, in-library join)
+non-default op rows: 01->6f8609e0, 02->6f85f790, 03->6f85f780, 04->6f860610, 05->6f860500, 06->6f860a80, 07->6f860d50, 08->6f860d70, 09->6f860030, 0a->6f85ff70, 0b->6f860100, 0c->6f861800, 0d->6f861c30, 0e->6f861ce0, 0f->6f860820, 10->6f861920, 11->6f861840, 13->6f85ff30, 14->6f8601c0, 16->6f860450, 17->6f85e250, 18->6f860360, 19->6f8602e0, 1a->6f861520, 1b->6f860810, 1c->6f85fec0, 3d->6f85f970, 3e->6f85fd70, 3f->6f85fc50, 40->6f85fb50, 43->6f85e700, 44->6f85ea30, 45->6f85eaf0, 47->6f860840, 48->6f861820, 50->6f8616b0, 51->6f862060
+FUN_6f861520 registered at cb2 ops: ['0x1a']
+FUN_6f861840 registered at cb2 ops: ['0x11']
+
+-- S4  FUN_6f861520 wire-op pre-dispatch host --
+[PASS] S4.reader  call 0x6f866540 (读u8 thunk->6f04d3b0) @0x6f861582 (op byte)
+[PASS] S4.idx.add  add eax,-7; cmp eax,0x49 @0x6f8615a1/0x6f8615a4 (op 7..0x50)
+[PASS] S4.bytetbl  movzx eax,byte [eax+0x6f86165c] @0x6f8615a9
+[PASS] S4.jmptbl  jmp dword [eax*4+0x6f86164c] @0x6f8615b0
+[PASS] S4.dwords  dword table = ['0x6f8615d6', '0x6f8615b7', '0x6f8615f2', '0x6f86160d'] {case7/case0c48/case50/default}
+[PASS] S4.bytetbl.rows  byte table: op7->slot0(862730), op0c/0x48->slot1(8628a0), op0x50->slot2(8627c0), else slot3(default)
+[PASS] S4.arm7  call FUN_6f862730 @0x6f8615e2 (case 7)
+[PASS] S4.arm0c48  call FUN_6f8628a0 @0x6f8615c6 (case 0x0C/0x48 = EV11 第三 caller 站 join)
+[PASS] S4.arm50  call FUN_6f8627c0 @0x6f8615fe (case 0x50)
+[PASS] S4.ret  ret 0xc @0x6f861649
+[PASS] S4.0x100000.gate50  test [edi+0x80],0x100000 @0x6f8627ca (FUN_6f8627c0 持图旗门, EV22 (b) join)
+
+-- S5  FUN_6f861840 lag(state8) deadline-extension cb2 arm --
+[PASS] S5.gate.args  edx=[ebp+0x10]/out=lea eax,[ebp-8]/ecx=[ebp+0xc] @0x6f861843..0x6f861849
+[PASS] S5.gate.call  call FUN_6f853cd0 (u8+u32 strict gate) @0x6f861850
+[PASS] S5.lock  push 1; mov ecx,0x6fbf1458; call FUN_6f157840 @0x6f861877..0x6f86187e (会话表互斥锁 EV3 slot13 join)
+[PASS] S5.chainhead  mov esi,[0x6fbf146c] @0x6f861883 (全局会话链头 EV3 L27 join)
+[PASS] S5.state8  cmp [esi+0x130],8 @0x6f86189e (state==8 lag 屏门, EV4 state 谱 join)
+[PASS] S5.lagnode  mov edx,[esi+0x11c] @0x6f8618a7 (lag 域节点)
+[PASS] S5.bytecmp  cmp byte [edx+0xb4],cl @0x6f8618b4 (op byte 匹配, cl=[ebp-8] 门读出 u8)
+[PASS] S5.idxtbl  mov eax,[esi+0x114]; mov edx,[eax+edx+4] @0x6f8618bc/0x6f8618c2 ([sess+0x114] 索引表逐节点)
+[PASS] S5.min.max  mov ecx,[ebp-7] (u32 新截止); cmova ecx,eax = max(old,new) @0x6f8618d2/0x6f8618d7
+[PASS] S5.min.45s  mov eax,0xafc8 (45000ms); cmovb eax,ecx = min(45000,·) @0x6f8618da/0x6f8618e1 (EV7 (n) 45s 门 join)
+[PASS] S5.deadline.wr  mov [edx+0x88],eax @0x6f8618e4 ([node+0x88] 截止域写)
+[PASS] S5.bit1  test byte [edx+0x80],2 @0x6f8618ea (bit1 门)
+[PASS] S5.notify  push [esi+0x58]; mov ecx,esi; call FUN_6f8654f0 @0x6f8618f3..0x6f8618f8 (ECX=会话)
+[PASS] S5.unlock  push 1; mov ecx,0x6fbf1458; call FUN_6f158460 @0x6f861902..0x6f861909
+[PASS] S5.ret  ret 0xc @0x6f861916
+[PASS] S5.6f8654f0.clear  and [edx+0x80],~2 @0x6f8654fc; dec [ecx+0x23c] @0x6f865503; ==0 -> mov edx,7 @0x6f86550b + call FUN_6f85c620 (state setter=7, EV4 (j) join) + call FUN_6f864b80
+
+-- S6  FUN_6f164620/6f164670 pump-arm install primitives --
+[PASS] S6.6f164620.guard  test ecx,ecx @0x6f164620
+[PASS] S6.6f164620.assert  push 0x57; call 0x6f120622 (Ordinal_465 断言 thunk) @0x6f164624..0x6f164626
+[PASS] S6.6f164620.tail  push edx @0x6f16462c + call FUN_0x6f165a10 @0x6f16462d -> 0x0x6f165a10
+[PASS] S6.6f164670.guard  test ecx,ecx @0x6f164670
+[PASS] S6.6f164670.assert  push 0x57; call 0x6f120622 (Ordinal_465 断言 thunk) @0x6f164674..0x6f164676
+[PASS] S6.6f164670.tail  push edx @0x6f16467c + call FUN_0x6f165bf0 @0x6f16467d -> 0x0x6f165bf0
+[PASS] S6.6f165a10.iat  mov ebx,[0x6f94e1a4] (InterlockedCompareExchange IAT) @0x6f165a15
+[PASS] S6.6f165a10.lockfield  lea edi,[eax+0x38] @0x6f165a22 (自旋位锁域 [host+0x38])
+[PASS] S6.6f165a10.member  mov [ecx+0x3c],eax @0x6f165a42 (装载域)
+[PASS] S6.6f165a10.ret  ret 4 @0x6f165a49
+[PASS] S6.6f165bf0.iat  mov ebx,[0x6f94e1a4] (InterlockedCompareExchange IAT) @0x6f165bf5
+[PASS] S6.6f165bf0.lockfield  lea edi,[eax+0x38] @0x6f165c02 (自旋位锁域 [host+0x38])
+[PASS] S6.6f165bf0.member  mov [ecx+0x40],eax @0x6f165c22 (装载域)
+[PASS] S6.6f165bf0.ret  ret 4 @0x6f165c29
+[PASS] S6.doord.join  批量泵门 mov eax,[esi+0x148]; cmp dword [eax+0x3c],0 @0x6f85c2d7/0x6f85c2dd = [[client+0x148]+0x3c] 恰为 6f165a10 装载域 (写读对合)
+[PASS] S6.routerhost.a690  FUN_6f86f220 内 call FUN_6f86a690 恰 1 站 @0x['0x6f86f46f']
+
+-- S7  FUN_6f86c6e0 NetRouter::Game in-place reset --
+[PASS] S7.vft  mov dword [edi],0x6fa67a04 @0x6f86c71f (Net::NetRouter::Game vft, EV5 (q) RTTI join)
+[PASS] S7.byteclear  byte clears [edi+0x14/0x34/0x44]=0 @0x6f86c72b/0x6f86c72f/0x6f86c733
+[PASS] S7.list0xcc  mov [edi+0xcc],0x14 @0x6f86c74f
+[PASS] S7.selflink1  list1 [+0xd0]=self/[+0xd4]=~self @0x6f86c744..0x6f86c75f (自哨兵 {0,&自,~&自} MENU-EV17 join)
+[PASS] S7.cookie  call FUN_6f157040 (cookie check) @0x6f86c772
+[PASS] S7.0x1b0.band  mov dword [edi+0x1b0],0 @0x6f86c78e (E11-① 第三清零站 join)
+[PASS] S7.selflink2  list2 [+0x1b4]=self/[+0x1b8]=~self @0x6f86c78a..0x6f86c79e
+[PASS] S7.wordclear  mov word [edi+0x100],ax @0x6f86c76b (u16 域清)
+[PASS] S7.callers  E8 callers ['0x6f871cb0', '0x6f874e70'] (Router 域, E11-① join)
+[PASS] S7.recycler.vft  TExtraInstanceRecycler<Net::SyncEvent> vft 写站 @.1d0 = 0x0x6fa67838
+[PASS] S7.a330  call FUN_6f78a330 (recycler 事件臂) 站在体: ['0x6f78a330']
+
+-- S8  CDataStoreCache<1460> vft + FUN_6f866f00 triple-dword append --
+[PASS] S8.col  [0x6f97320c] COL=0x6fa7aebc (e0319 事实⑦ G7 join)
+[PASS] S8.slot0  [0x6f973210] slot0=FUN_6f2522a0 InternalInitialize (e0319 join)
+[PASS] S8.slot1  [0x6f973214] slot1=FUN_6f2521a0 InternalDestroy (e0319 join)
+[PASS] S8.a690.vft  mov dword [ebp-0x5dc],0x6f973210 @0x6f86a708/@0x6f86a7b0 (两站)
+[PASS] S8.a690.slot0call  call dword [0x6f973210] @0x6f86a720 (CDataStoreCache slot0 虚调用=InternalInitialize)
+[PASS] S8.a690.dxpass  mov edi,edx @0x6f86a6be + mov edx,edi @0x6f86a75d = EDX 入参直通 FUN_6f866f00
+[PASS] S8.6f866f00.append  FUN_6f04e1d0×3 (dword 追加写原语 WSIM-EV24 join) @['0x6f866f08', '0x6f866f12', '0x6f866f1c']
+[PASS] S8.6f866f00.grow  push 0x10 @0x6f866f21 + lea edx,[esi+0xc] @0x6f866f23 + call FUN_6f8659f0 @0x6f866f28 (+0x10 臂, EDX=GUID 第 4 dword)
+[PASS] S8.6f866f00.callers  E8 stations ['0x6f86a765', '0x6f86be5d'] (REA callers {6f86a690,6f86be30} ev33-f join; 6f86be30 = wire 0x15 第二构造站)
+
+-- S9  batch pump delay magic exact quotient domain --
+[PASS] S9.magic  0xD1B71759 = 3518437209 = ceil(2^42/1250) (倒数除法 magic, 除数 d=1250)
+[PASS] S9.err  magic 误差 e = M*d - 2^42 = 146 (0<=e<d)
+[PASS] S9.seq.bytes  mov eax,0xd1b71759/imul ecx,[edi+0xc],0x3e8/mul ecx/mov eax,edx/mov edx,0xc8/shr eax,0xa/cmova @0x6f85c2f6..0x6f85c323 (T14 join + mov eax,edx @0x6f85c30e 新钉)
+[PASS] S9.exact.u16  双步形式 (hi32>>10) == floor(x/1250) = floor(0.8*v) 对全 v∈[0,0xffff] 精确成立
+[PASS] S9.first.divergence  首个分歧 x0=30123606249 (v≈30123607)：x<x0 域 floor(Mx/2^42)==floor(x/1250) 严格成立；x=x0 现首个 ±1 偏差
+[PASS] S9.clamp  v=250 -> floor(0.8*250)=200=0xc8 恰为下限钳值 → delay(v)=max(0xc8, floor(0.8*v))
+
+-- runtime-maintained (vii)(viii) --
+(vii) kind 0x12/0x14 vft 槽宿主调用语境＋精确业务名：运行期维持（E11-② 四 .rdata 站已闭，宿主语境归他机）
+(viii) EV7 (p)(q) 运行期维持（ctx 基 0x6fbf160c/访问器 6f86fb40 在档，运行期语境归他机）
+
+-- verdict --
+checks: 113  pass: 113  fail: 0
+ALL PASS

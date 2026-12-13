@@ -1,0 +1,17 @@
+{
+ "name": "ev33-c-gate-readers",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f865b70",
+     "0x6f853ac0",
+     "0x6f853c20",
+     "0x6f862d90",
+     "0x6f8654f0"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "name": "ev33-e-router-src",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f86f46f"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f86f46f"
+   }
+  }
+ ]
+}

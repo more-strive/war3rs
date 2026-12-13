@@ -1,0 +1,31 @@
+{
+ "name": "ev33-b-readers-arms",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f165a10",
+     "0x6f165bf0",
+     "0x6f8661e0",
+     "0x6f8665b0",
+     "0x6f866540",
+     "0x6f862730",
+     "0x6f8627c0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f861520"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f861840"
+   }
+  }
+ ]
+}

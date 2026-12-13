@@ -1,0 +1,13 @@
+{
+ "name": "ev33-d-reader550",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f866550"
+    ]
+   }
+  }
+ ]
+}
