@@ -432,7 +432,7 @@ pub(super) fn launch_world(
         let terrain_z = terrain_face
             .as_ref()
             .and_then(|t| war3::render::world_scene::TerrainZModel::from_terrain_data(&t.data));
-        let scene = match (unit_table, terrain_z) {
+        let mut scene = match (unit_table, terrain_z) {
             (Some(units), z) => WorldScene::from_prelude(
                 prelude,
                 &table,
@@ -447,6 +447,7 @@ pub(super) fn launch_world(
                 return None;
             }
         };
+        scene.set_team_input(12);
         let stats = scene.stats();
         let audit = scene.audit();
         println!(

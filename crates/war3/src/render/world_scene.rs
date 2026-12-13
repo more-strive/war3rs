@@ -192,6 +192,9 @@ pub struct WorldScene {
     /// 单位放置 z 地形采样模型（None=单位变换未建；E-0249 面②）。
     terrain_z: Option<TerrainZModel>,
     audit: SceneAudit,
+    /// 队色输入（R286 设计消费·R293：模板装载 replaceable 1/2 部件按
+    /// corpus 队色谱烘焙——`set_team_input` 供给；None=既有承载不变）。
+    team_input: Option<crate::render::model3d::TeamColorMeshInput>,
 }
 
 impl WorldScene {
@@ -205,6 +208,22 @@ impl WorldScene {
             unit_models: HashMap::new(),
             terrain_z: None,
             audit: SceneAudit::default(),
+            team_input: None,
+        }
+    }
+
+    /// 队色输入供给（corpus 色谱按声明下标取对——`team_colors::corpus_paths()`
+    /// TeamColor/TeamGlow 00..15；12=中性被动〔声明入参；引擎 per-owner
+    /// 运行期施加=沿留〕）。须在模型装载前设定。
+    pub fn set_team_input(&mut self, index: u32) {
+        let corpus = crate::render::team_colors::corpus_paths();
+        let ci = index as usize;
+        if ci < 16 && corpus.len() >= 32 {
+            self.team_input = Some(crate::render::model3d::TeamColorMeshInput {
+                index,
+                color_path: corpus[ci].clone(),
+                glow_path: corpus[16 + ci].clone(),
+            });
         }
     }
 
@@ -360,15 +379,21 @@ impl WorldScene {
             return idx;
         }
         let idx = self.models.len();
-        let face = match &tree_tex {
-            // 树纹理键补全（R288 契约：texID/texFile 档案行解析→装载期占位键补全
-            // ＝引擎注册施加链的装载域等价承载）。
-            Some((k, path)) => ModelFace::from_reader_with_replaceables(
+        let face = match (&self.team_input, &tree_tex) {
+            // 队色＋树纹理键双输入（R286 设计消费·R293 落码）。
+            (Some(t), Some((k, path))) => ModelFace::from_reader_full(
+                |p: &str| read(p),
+                &mpq_path,
+                Some(t),
+                &[(*k, path.clone())],
+            ),
+            (Some(t), None) => ModelFace::from_reader_with_team(|p: &str| read(p), &mpq_path, t),
+            (None, Some((k, path))) => ModelFace::from_reader_with_replaceables(
                 |p: &str| read(p),
                 &mpq_path,
                 &[(*k, path.clone())],
             ),
-            None => ModelFace::from_reader(|p: &str| read(p), &mpq_path),
+            (None, None) => ModelFace::from_reader(|p: &str| read(p), &mpq_path),
         };
         let (face, load_error) = match face {
             Ok(f) => (Some(f), None),

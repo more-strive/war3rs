@@ -224,7 +224,7 @@ impl ModelFace {
         read: impl FnMut(&str) -> io::Result<Vec<u8>>,
         path: &str,
     ) -> Result<Self, ModelFaceError> {
-        Self::from_reader_impl(read, path, &[])
+        Self::from_reader_impl(read, path, None, &[])
     }
 
     /// replaceable 键补全形（CAM-TILEWH2 修复契约落码·R289）：`repl`＝
@@ -239,18 +239,43 @@ impl ModelFace {
         path: &str,
         repl: &[(u32, String)],
     ) -> Result<Self, ModelFaceError> {
-        Self::from_reader_impl(read, path, repl)
+        Self::from_reader_impl(read, path, None, repl)
+    }
+
+    /// 队色输入形（R286 设计消费·R293 落码）：`team`＝`TeamColorMeshInput`
+    /// （corpus 色谱按声明下标取对）——replaceable 1/2 部件按队色槽烘焙
+    /// （`ModelMesh::build_with_team`）。组合形＝[`Self::from_reader_full`]。
+    pub fn from_reader_with_team(
+        read: impl FnMut(&str) -> io::Result<Vec<u8>>,
+        path: &str,
+        team: &crate::render::model3d::TeamColorMeshInput,
+    ) -> Result<Self, ModelFaceError> {
+        Self::from_reader_impl(read, path, Some(team), &[])
+    }
+
+    /// 组合形（队色＋replaceable 键补全双输入——世界场景模型单源）。
+    pub fn from_reader_full(
+        read: impl FnMut(&str) -> io::Result<Vec<u8>>,
+        path: &str,
+        team: Option<&crate::render::model3d::TeamColorMeshInput>,
+        repl: &[(u32, String)],
+    ) -> Result<Self, ModelFaceError> {
+        Self::from_reader_impl(read, path, team, repl)
     }
 
     fn from_reader_impl(
         mut read: impl FnMut(&str) -> io::Result<Vec<u8>>,
         path: &str,
+        team: Option<&crate::render::model3d::TeamColorMeshInput>,
         repl: &[(u32, String)],
     ) -> Result<Self, ModelFaceError> {
         let bytes = read(path).map_err(ModelFaceError::Read)?;
         let mut model = parse_mdlx(&bytes).map_err(ModelFaceError::Parse)?;
         complete_replaceables(&mut model, repl);
-        let mesh = ModelMesh::build(&model);
+        let mesh = match team {
+            Some(t) => ModelMesh::build_with_team(&model, t),
+            None => ModelMesh::build(&model),
+        };
         // 纹理载荷（下标对齐；失败=软记录+白垫）。
         let mut textures = Vec::with_capacity(mesh.texture_paths.len());
         let mut tex_failed = Vec::new();
