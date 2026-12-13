@@ -1,0 +1,39 @@
+{
+ "name": "ev47-b-callers-armfamily",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f794ad0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f885560"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f7b28f0"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f7b28f0"
+    ]
+   }
+  }
+ ]
+}
