@@ -28,7 +28,10 @@
 //! E15-③ op 0x51 Warden 下行承载臂/E15-④ 分派体内层＋ECX 消费链/E15-⑤ 孤儿
 //! writer 定谳）＋glue/w3gs.rs 常量 doc 勘正对齐（OP_SLOTINFOJOIN 三体分立/
 //! OP_ROUTER_PING 尾链收口/OP_STATE_PAIR_51 全闭「状态对」正名/OP_CHAT_FROM_
-//! HOST 内层补注），本档零新增域）。
+//! HOST 内层补注）／MENU-W25 R234 消费增补 EV16＝登记面注记归 runtime/lan.rs
+//! GameStarting 客机臂注记块 EV16 段＋glue/w3gs.rs 常量 doc 对齐＋lan_net.rs
+//! vt[15] 槽位对齐（EV16 面＝EV15 沿留七组收口＝Warden 域深读/NetProvider 四
+//! 类 vft/WardenClient 接口 vtable 族嵌入换装/序列化原语勘正），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：

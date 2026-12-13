@@ -3,7 +3,11 @@
 //! 仅使用标准库 `std::net` 非阻塞套接字，零额外依赖：
 //! - 跨机：标准 W3GS UDP `255.255.255.255:6112` 广播与 TCP 端口直连；
 //! - 同机双开：若 `6112` 已被另一实例占用，Discovery 自动回退临时 UDP 口发 `0x2F` 给 `127.0.0.1:6112`
-//!   并接收单播 `0x30 GAMEINFO`，Host 按 `NetProviderLTCP::vt[15]` 顺延尝试 `port..=port+8`。
+//!   并接收单播 `0x30 GAMEINFO`，Host 按 `NetProviderLTCP::vt[15]` 顺延尝试 `port..=port+8`
+//!   （vt[15]＝kind 0x15 槽＝E-0341 增补 EV16 事实E16-① 定谳＝NetProvider 四类
+//!   vft {LOOP 0x6fa67484/BNET 0x6fa67580/LTCP 0x6fa67654/基类 0x6fa67760}
+//!   slot40＝LTCP→0x6f8505b0 装配段直登（BNET 类覆写 0x6f848c90）；vft-4
+//!   COL/TD 四类实名在档）。
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::{ErrorKind, Read, Write};

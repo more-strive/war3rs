@@ -49,15 +49,21 @@ pub const OP_PING_FROM_HOST: u8 = 0x01;
 /// push 0x19 站 0x6f8507f3→`FUN_6f84ca80` 站 0x6f8507f5＝130B 串面（与本 op
 /// `sub esp,0xa0` 130B 缓冲对合）；`FUN_6f8504b0` 装载全形精化＝ev25-d 在库
 /// raw join 0x10 支装配（{u32,u8 slot,4 dword,u8 count<9 钳,0x2e dword,u32}，
-/// 尾 `mov ecx,0x2e; rep movsd`＝184B 定长块拷＋push &[ebp-0xe0]）。E-0341 增
+/// 尾 `mov ecx,0x2e; rep movsd`＝184B 定长块拷＋push &[ebp-0xe0]）；E-0341
+/// 增补 EV16 事实E16-①：8504b0 零 imm32＝kind 0x10 无 vft 登记入路（触发面
+/// 维持未知＝运行期沿留）。E-0341 增
 /// 补 EV15 事实E15-① 勘误裁定＝E14-②「三壳三支同宿」读法推翻＝三体分立
 /// （procedure_info 权威范围：`FUN_6f8504b0`=[0x6f8504b0,0x6f85054c] 157B 尾
 /// `ret 0x14`＝5 栈参／`FUN_6f850550`=[550,5aa] 91B 尾 `ret 0xc`／
 /// `FUN_6f8505b0`=[5b0,64c] 157B 孪生模板 `sub esp,0xe0`；kind 0x14 支站
 /// 0x6f850590/0x6f850594∈`FUN_6f850550` 体、kind 0x15 支站 0x6f850633/
 /// 0x6f850635∈`FUN_6f8505b0` 体＝ev25-d 伪码即 8504b0 全体非截断；EV9 壳表
-/// {0x14→850550, 0x15→8505b0} 维持；850550 全 .text 零静态 caller＝触发面
-/// 不可达沿留、8505b0 caller 恰 1＝0x6f848ccc∈`FUN_6f848c90`）。
+/// {0x14→850550, 0x15→8505b0} 维持；850550 全 .text 零静态 caller＝触发
+/// 通道＝NetProvider 虚派发 slot39（E16-① 静态闭合＝四类 vft {LOOP
+/// 0x6fa67484/BNET 0x6fa67580/LTCP 0x6fa67654/基类 0x6fa67760} slot39 ×4；
+/// 运行期实例选择归 (vii)）、8505b0 caller 恰 1＝0x6f848ccc∈`FUN_6f848c90`
+/// ＝BNET slot40 覆写前置钩（E16-②：门 p1==1∧[node+0xb4] 位 0x1000 清→
+/// [provider+0x6A0] 会话 id 域新登记→FUN_6f7925f0 会话表前置→尾调 8505b0））。
 pub const OP_SLOTINFOJOIN: u8 = 0x04;
 /// H→C 拒绝加入（E-0325；cb2 op 0x05 接收臂体级＝E-0341 增补 EV13 事实E13-②
 /// 退出通知臂〔衍生命名〕：载荷 u32（reader 0x6f866440）→state<3∧
@@ -143,7 +149,9 @@ pub const OP_LAG_VOTE_B: u8 = 0x11;
 /// 0x6f8602b6）→`FUN_6f8560f0`＝成功支发送体（寄存器参形 `mov edi,edx`/
 /// `mov ebx,ecx`＝ECX 下发宿主/EDX 载荷指针；发送序 {vft 0x6f973210 存→
 /// push 0xf7（68 形）→push 0x2a（6a 形）＝**wire op 0x2a**→push 0→u16(0)→
-/// `mov edx,edi`＋call `FUN_6f866b50` 载荷附加→6f04ecb0/6f04dc30 借出→
+/// `mov edx,edi`＋call `FUN_6f866b50`＝3B 空转发桩（E-0341 增补 EV16 事实
+/// E16-⑧ 勘正＝EDX 载荷指针零消费；op 0x2a wire 终形 [0xf7][0x2a][u16 0]）
+/// →6f04ecb0/6f04dc30 借出→
 /// `mov ecx,ebx`＋call `FUN_6f1648e0` 经调用方 ECX 下发}＝lag 通知回执面
 /// [0xf7][0x2a][u16 0]＋reader 读带字节；8560f0 caller 恰 1＝0x6f8602c1）。
 pub const OP_ROUTER_PING: u8 = 0x14;
@@ -226,10 +234,22 @@ pub const OP_STATE_PAIR_50: u8 = 0x50;
 /// [this+4] 模块对象门→`FUN_6f04ea40` blob append 进 [this+0x2c]→vt slot9
 /// 取缓冲（站 0x6f88581c e0313 join）→vt slot2 模块消费（站 0x6f885838）→
 /// MSVCR120!memmove IAT [0x6f94e46c] 裁剪→[+0x3c] 剩余长→`FUN_6f885270`
-/// 成功冲刷 {8852f0,885750,8852a0}/`FUN_6f885890` 失败＝"WardenClient.cpp"
-/// typed-free 文件/行审计释放 [this+0x24]；WardenClient RTTI 全链＝TD
+/// 成功冲刷 {8852f0,885750,8852a0＝E16-⑦ 三体全闭 {8852f0 24B＝[module+4]
+/// slot1 转发＋[+4]=0；885750 26B＝idx 链＋call 885bb0＋xor [esi+0x20],1；
+/// 8852a0 61B＝模块表查 8858e0→命中尾转模块 slot0/败 885890}}/
+/// `FUN_6f885890` 失败＝"WardenClient.cpp" typed-free 文件/行审计释放
+/// [this+0x24]（0x6f1205ce＝**Ordinal_403 thunk 正名**＝E16-⑦ join）；
+/// WardenClient RTTI 全链＝TD
 /// `.?AVWardenClient@@` @0x6fbb5944→COL 0x6facfec0→静态 vtable 0x6fa68fe8
-/// ＝构造站恰 2＝[session+0x10] 内嵌成员；8857f0 caller 恰 2 {0x6f7b662c∈
+/// ＝vft store 站恰 2＝构造站恰 1（0x6f885134∈`FUN_6f885120` ctor＝E16-⑥
+/// 定谳）＋析构期换装还原站（0x6f8851d9∈`FUN_6f8851b0`＝SEH 析构体＝E15-③
+/// 「SEH ctor」勘正成立）＝[session+0x10] 内嵌成员＝**接口 vtable 族嵌入
+/// 换装惯用法**（E16-⑥ 新登记＝外层构造体 885120 构造后 [+0x10] 成员 vft
+/// 换装外层类型同槽位 vtable：Game 嵌入形 0x6fa67898 TD .?AUGame@NetClient@
+/// Net@@ slot7=0x6f859523 adjustor／BNChat 嵌入形 0x6fa5d3a8 TD
+/// .?AUBattleNetChat@BattleNet@@ slot7=0x6f7aac43；slot0..6 三形同函数；
+/// 885120 构造语境 E8 全集恰 2 {0x6f7a563f∈7a55f0 BattleNetChat ctor,
+/// 0x6f857faf∈857f60 Net::NetClient::Game ctor}）；8857f0 caller 恰 2 {0x6f7b662c∈
 /// `FUN_6f7b6600` 第二 Warden 装载路, 0x6f8620b7}）。0x50/0x51「状态对」
 /// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
 /// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
