@@ -80,6 +80,10 @@ pub struct SceneInstance {
     pub visible: bool,
     /// 脚本单位现行位（度域原值承载——E-0253 U-D3 读面；非脚本=None）。
     pub script_pose: Option<ScriptPose>,
+    /// 逐实例队色下标（per-instance owner 施加——R316 OWNERTEAM-W：owner 玩家
+    /// 槽经 `team_color_index` no-game 臂解析；doo=None〔全局默认面〕；owner
+    /// 越建模集=None〔审计 `unit_team_unmodeled`，网格走全局默认面〕）。
+    pub team: Option<u32>,
 }
 
 /// 脚本单位位姿读面（度域朝向原值——与 doo 弧度域双表示对偶，不换算）。
@@ -89,6 +93,18 @@ pub struct ScriptPose {
     pub y: f32,
     /// 朝向（度域原值）。
     pub face: f32,
+}
+
+/// 模型键（路径×队色变体×树纹理键——[`WorldScene::ensure_model`] 去重域；
+/// 同路径不同 owner 队色=各自独立网格——[`crate::render::entity_render::
+/// EntityRenderRegistry::bind_with_owner`] 逐实例形同口径；R316 OWNERTEAM-W）。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct ModelKey {
+    path: String,
+    /// 队色下标（None=无队色烘焙）。
+    team: Option<u32>,
+    /// 树纹理键（CAM-TILEWH2 R288）。
+    tree: Option<(u32, String)>,
 }
 
 /// 唯一模型装载结局。
@@ -154,6 +170,11 @@ pub struct SceneAudit {
     pub model_load_failed: usize,
     /// 单位缺地形 z（TerrainZModel 缺席——变换未建不绘制）。
     pub unit_no_terrain_z: usize,
+    /// 脚本单位逐实例队色烘焙计数（R316 OWNERTEAM-W：owner 玩家槽→
+    /// `team_color_index` no-game 臂→corpus 谱内）。
+    pub unit_team_baked: usize,
+    /// owner 越建模集（负槽/越谱）计数——网格走全局默认面。
+    pub unit_team_unmodeled: usize,
 }
 
 /// 脚本单位差分结果（更新接口返面）。
@@ -184,7 +205,7 @@ pub struct SceneStats {
 /// 世界场景实体集合（呈现侧物化；单一源=世界快照）。
 pub struct WorldScene {
     models: Vec<SceneModel>,
-    model_index: HashMap<String, usize>,
+    model_index: HashMap<ModelKey, usize>,
     instances: Vec<SceneInstance>,
     instance_index: HashMap<EntityId, usize>,
     /// 单位模型解析快照（装配期物化——update 时点无带存续；E-0281）。
@@ -192,8 +213,10 @@ pub struct WorldScene {
     /// 单位放置 z 地形采样模型（None=单位变换未建；E-0249 面②）。
     terrain_z: Option<TerrainZModel>,
     audit: SceneAudit,
-    /// 队色输入（R286 设计消费·R293：模板装载 replaceable 1/2 部件按
-    /// corpus 队色谱烘焙——`set_team_input` 供给；None=既有承载不变）。
+    /// 队色输入（R286 设计消费·R293：doo 面模板装载 replaceable 1/2 部件按
+    /// corpus 队色谱烘焙——`set_team_input` 供给；None=既有承载不变）。脚本
+    /// 单位面自 R316 起逐实例按 owner 解析（[`Self::script_unit_team`]），
+    /// 本字段=其未建模 owner 的回退面。
     team_input: Option<crate::render::model3d::TeamColorMeshInput>,
 }
 
@@ -273,6 +296,7 @@ impl WorldScene {
                 transform: None,
                 visible: true,
                 script_pose: None,
+                team: None,
             });
             return;
         };
@@ -297,7 +321,8 @@ impl WorldScene {
                 self.audit.doodad_domain += 1;
                 match doodad.resolve(&inst.obj_id, variant) {
                     DoodadModelPath::Resolved { mpq_path, .. } => {
-                        let idx = self.ensure_model(mpq_path, None, read);
+                        let team = self.team_input.clone();
+                        let idx = self.ensure_model(mpq_path, None, team, read);
                         (InstanceDomain::DooDoodad, Some(idx))
                     }
                     DoodadModelPath::RandomVariant { .. } => {
@@ -329,6 +354,7 @@ impl WorldScene {
             transform,
             visible: true,
             script_pose: None,
+            team: None,
         });
     }
 
@@ -341,14 +367,16 @@ impl WorldScene {
     ) -> (InstanceDomain, Option<usize>) {
         match path {
             DestructableModelPath::Alive { mpq_path, .. } => {
-                let idx = self.ensure_model(mpq_path, tree_tex, read);
+                let team = self.team_input.clone();
+                let idx = self.ensure_model(mpq_path, tree_tex, team, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::Dead { mpq_path, .. } => {
                 // E-0281：死态=D 后缀（lightweight）/同形（非 lightweight）
                 // ——与活态同一装载面（可绑定）。
                 self.audit.dead_state += 1;
-                let idx = self.ensure_model(mpq_path, tree_tex, read);
+                let team = self.team_input.clone();
+                let idx = self.ensure_model(mpq_path, tree_tex, team, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::RandomVariant { .. } => {
@@ -368,26 +396,34 @@ impl WorldScene {
         }
     }
 
-    /// 模型键登记（每唯一路径装载一次；失败软记录）。
+    /// 模型键登记（每唯一〔路径×队色×树纹理键〕装载一次；失败软记录）。
+    /// `team`=显式队色输入（R316 OWNERTEAM-W：脚本单位=逐实例 owner 解析面、
+    /// doo 面=调用方传全局默认；键含队色下标——同路径不同 owner=各自网格）。
     fn ensure_model(
         &mut self,
         mpq_path: String,
         tree_tex: Option<(u32, String)>,
+        team: Option<crate::render::model3d::TeamColorMeshInput>,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> usize {
-        if let Some(&idx) = self.model_index.get(&mpq_path) {
+        let key = ModelKey {
+            path: mpq_path.clone(),
+            team: team.as_ref().map(|t| t.index),
+            tree: tree_tex.clone(),
+        };
+        if let Some(&idx) = self.model_index.get(&key) {
             return idx;
         }
         let idx = self.models.len();
-        let face = match (&self.team_input, &tree_tex) {
+        let face = match (team, &tree_tex) {
             // 队色＋树纹理键双输入（R286 设计消费·R293 落码）。
             (Some(t), Some((k, path))) => ModelFace::from_reader_full(
                 |p: &str| read(p),
                 &mpq_path,
-                Some(t),
+                Some(&t),
                 &[(*k, path.clone())],
             ),
-            (Some(t), None) => ModelFace::from_reader_with_team(|p: &str| read(p), &mpq_path, t),
+            (Some(t), None) => ModelFace::from_reader_with_team(|p: &str| read(p), &mpq_path, &t),
             (None, Some((k, path))) => ModelFace::from_reader_with_replaceables(
                 |p: &str| read(p),
                 &mpq_path,
@@ -414,7 +450,7 @@ impl WorldScene {
             load_error,
             particles2,
         });
-        self.model_index.insert(mpq_path, idx);
+        self.model_index.insert(key, idx);
         idx
     }
 
@@ -465,7 +501,8 @@ impl WorldScene {
                 None => {
                     diff.added += 1;
                     self.audit.script_unit_domain += 1;
-                    let model = self.script_unit_model(&unit.obj_id, &mut read);
+                    let team = self.script_unit_team(unit.owner);
+                    let model = self.script_unit_model(&unit.obj_id, team.clone(), &mut read);
                     let transform = self.unit_transform(unit.x, unit.y, unit.face);
                     self.push_instance(SceneInstance {
                         entity: unit.entity,
@@ -479,6 +516,7 @@ impl WorldScene {
                             y: unit.y,
                             face: unit.face,
                         }),
+                        team: team.as_ref().map(|t| t.index),
                     });
                 }
             }
@@ -496,15 +534,63 @@ impl WorldScene {
         diff
     }
 
-    /// 脚本单位模型解析（快照查→装载；拒绝臂入审计）。
+    /// owner 玩家槽→逐实例队色输入（R316 OWNERTEAM-W；e0264 增补④消费）。
+    ///
+    /// 解析＝[`crate::render::team_colors::player_index::team_color_index`]
+    /// （`FUN_6f324c90` 转录）**no-game 臂**：槽记录缺→槽本身→mod 族计数
+    /// （族计数=[`crate::render::team_colors::TEAM_COLOR_COUNT`] 16＝e0264
+    /// 增补④ D6「族计数 16 下同值」声明）。关系色域链（`FUN_6f31f0d0` 四域
+    /// `[0x6fbe62f0/f4/f8/fc]`＝盘上真值 1/2/12/0）＝**运行期面沿留**——装配
+    /// 时点无带存续（`unit_models`/`terrain_z` 装配期快照同口径，e0264 增补④
+    /// 沿留行）。负槽=不在建模集→[`SceneAudit::unit_team_unmodeled`]＋全局
+    /// 默认面（12=中性被动声明形，R286）；越谱下标（`owner_team_input`
+    /// None）同审计面。
+    fn script_unit_team(
+        &mut self,
+        owner: i32,
+    ) -> Option<crate::render::model3d::TeamColorMeshInput> {
+        if owner < 0 {
+            self.audit.unit_team_unmodeled += 1;
+            return None;
+        }
+        let env = crate::render::team_colors::player_index::ColorIndexEnv {
+            family_count: crate::render::team_colors::TEAM_COLOR_COUNT as u32,
+            teamcolor_panel_current: 0,
+            domain_self: 0,
+            domain_ally_of_local: 0,
+            domain_slot_ge_c: 0,
+            domain_other: 0,
+            game: None,
+        };
+        let idx = crate::render::team_colors::player_index::team_color_index(owner as u32, &env);
+        match crate::render::entity_render::owner_team_input(idx) {
+            Some(t) => {
+                self.audit.unit_team_baked += 1;
+                Some(t)
+            }
+            None => {
+                self.audit.unit_team_unmodeled += 1;
+                None
+            }
+        }
+    }
+
+    /// 脚本单位模型解析（快照查→装载；拒绝臂入审计）。`team`=逐实例队色
+    /// 输入（R316 OWNERTEAM-W）——None 时回退全局默认面（`set_team_input`
+    /// 供给；owner 越建模集审计已在 [`Self::script_unit_team`] 记）。
     fn script_unit_model(
         &mut self,
         obj_id: &[u8; 4],
+        team: Option<crate::render::model3d::TeamColorMeshInput>,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> Option<usize> {
         match self.unit_models.get(obj_id) {
             Some(UnitModelPath::Resolved { mpq_path, .. }) => {
-                Some(self.ensure_model(mpq_path.clone(), None, read))
+                let team = match team {
+                    Some(t) => Some(t),
+                    None => self.team_input.clone(),
+                };
+                Some(self.ensure_model(mpq_path.clone(), None, team, read))
             }
             Some(UnitModelPath::FileVerFlagsVariant { .. })
             | Some(UnitModelPath::EmptyFile)
