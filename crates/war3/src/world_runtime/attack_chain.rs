@@ -32,7 +32,7 @@
 //! [`OrderControlUnsupported`]。
 //!
 //! **EV25 五带带铺收账（0x6f47 带＝attack/ability 订单域＋0x6f67 带＝击杀
-//! 记功域；WSIM-W22 纯消费注记级 R298〔班中撞号让号＝OVL-BUCKET-EV 054a70af 先落库占 R297＝让号实取〕，2026-12-13；单源＝
+//! 记功域；WSIM-W22 纯消费注记级 R299〔班中撞号让号＝OVL-BUCKET-EV 054a70af 占 R297＋CAM-OVLDOMAIN-EV 8c56c4fc 占 R298＝两度让号实取；首笔 1fdaebfb 陈旧基 BLOBFILE 静默删除 8c56c4fc 共享档增量＝订正笔重放〕，2026-12-13；单源＝
 //! `docs/evidence/e0340.md` 增补十五①，零行为改动）**＝带铺总账见
 //! `unit_attrs::mod` 头注⑳段，本档承载两带攻击域登记面：
 //! 0x6f47 带（体级三体）：能力订单装载体 FUN_6f4765f0（715B/42blk；owner

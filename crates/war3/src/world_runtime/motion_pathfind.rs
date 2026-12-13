@@ -101,7 +101,7 @@
 //!   e0294 余项 FUN_6f2b7160 归其域窗；布点簇项旗业务名归 motion_cluster.rs
 //!   沿留维持；0xa9-0xaa＝静态码源已闭（FUN_6f4791b0 单站位分＝EV25
 //!   增补十五①；文案运行期验证仍他机）/blighted/D2 活实例/R260 相机域
-//!   OnWheel＝他机/域窗原样（R292 沿留清单顺延 R299 起＝WSIM-W22 R298 注）。
+//!   OnWheel＝他机/域窗原样（R292 沿留清单顺延 R300 起＝WSIM-W22 R299 注）。
 
 use super::softfloat::{soft_add, soft_mul, soft_sqrt, soft_sub};
 

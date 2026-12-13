@@ -68,7 +68,7 @@
 //! 注）、6f11e850 内层、6f045060 上游 callers（登记见各注）。
 //!
 //! **EV25 五带带铺收账（0x6f3a 带＝右键命令分派/拖拽臂域；WSIM-W22
-//! 纯消费注记级 R298〔班中撞号让号＝OVL-BUCKET-EV 054a70af 先落库占 R297＝让号实取〕，2026-12-13；单源＝`docs/evidence/e0340.md` 增补
+//! 纯消费注记级 R299〔班中撞号让号＝OVL-BUCKET-EV 054a70af 占 R297＋CAM-OVLDOMAIN-EV 8c56c4fc 占 R298＝两度让号实取；首笔 1fdaebfb 陈旧基 BLOBFILE 静默删除 8c56c4fc 共享档增量＝订正笔重放〕，2026-12-13；单源＝`docs/evidence/e0340.md` 增补
 //! 十五①，零行为改动）**＝本文件承载 0x6f3a 带订单/请求域归属登记
 //! （任务书「request/order 域承载」分配；带铺总账＝unit_attrs/mod.rs
 //! 头注⑳段）：右键命令分派核 FUN_6f3a62a0（1604B/84blk 三参形＝kind

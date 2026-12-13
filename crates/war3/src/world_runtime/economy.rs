@@ -64,7 +64,7 @@
 //! override 路径钳 [1,300] 有直证）；`+0x24c` 峰值消费方（未决⑫）。
 //!
 //! **EV25 五带带铺收账（0x6f24 带＝五槽 getter 族 join 候选登记；WSIM-W22
-//! 纯消费注记级 R298〔班中撞号让号＝OVL-BUCKET-EV 054a70af 先落库占 R297＝让号实取〕，2026-12-13；单源＝`docs/evidence/e0340.md` 增补
+//! 纯消费注记级 R299〔班中撞号让号＝OVL-BUCKET-EV 054a70af 占 R297＋CAM-OVLDOMAIN-EV 8c56c4fc 占 R298＝两度让号实取；首笔 1fdaebfb 陈旧基 BLOBFILE 静默删除 8c56c4fc 共享档增量＝订正笔重放〕，2026-12-13；单源＝`docs/evidence/e0340.md` 增补
 //! 十五①0x6f24 带段＋⑤勘正候选(a)，零行为改动）**＝带铺总账见
 //! `unit_attrs::mod` 头注⑳段：0x6f24 带五体 FUN_6f248ba0/6f248e70/
 //! 6f248e80/6f249340/6f24a520 各 7B/1blk＝`8B 81 <disp32> C3` 五钉对
