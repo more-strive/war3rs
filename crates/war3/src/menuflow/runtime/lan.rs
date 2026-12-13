@@ -832,9 +832,14 @@ impl MenuRuntime {
                     // {u8}{u8}{u16le} 门 [4,0xfff]＋4B 部分头暂存
                     // [slot+0x20]＝逐帧回调分派；四宿主 {cb1,6f863640,
                     // 6f864be0,6f86f220}）＝〔E9-⑥〕cb1 解析族七体全同形
-                    // 期望值谓词＋流读原语谱定谳（FUN_6f04d3b0=读u8/
-                    // FUN_6f04d4f0=读u32/FUN_6f04d420=读u16；thiscall
-                    // ECX=流对象 游标域 [obj+0x14]）＝〔E9-⑦〕FUN_6f850280
+                    // 谓词（勘正候选七消费〔MENU-W19 R222·E10-④〕＝谓词＝
+                    // 游标==入口 EDX＝严格消费长度门〔比较槽 [-0x10]＝栈流
+                    // 对象游标域 obj+0x14 读原语逐读递增、[-0x14]＝入口 EDX
+                    // ＝期望消费长度；「读值==EDX 期望值」措辞勘正，E9-⑥
+                    // 原文不回改本节为准；锚值零改〕）＋流读原语谱定谳
+                    // （FUN_6f04d3b0=读u8/FUN_6f04d4f0=读u32/
+                    // FUN_6f04d420=读u16；thiscall ECX=流对象 游标域
+                    // [obj+0x14]）＝〔E9-⑦〕FUN_6f850280
                     // ＝RaiseEvent(0x2d,{子码,idx,path1[260],path2[260],
                     // u32×5}) 薄壳（打包器 6f83ed90）＋0x37＝事件 0x2d 载荷
                     // 首域子码非事件 kind（四站子码 {0x6f85bafe=1/
@@ -846,6 +851,87 @@ impl MenuRuntime {
                     // 维持；kind 0x27 专用壳 0x6f84d260/wrapper
                     // FUN_6f850a70 新登记；双路关系待验沿留；同裁注记指针
                     // 落 e0325.md）
+                    // 〔EV10 定谳面消费收口〔MENU-W19 R222〕〕七面＋勘正候选
+                    // 七消费（上 E9-⑥ 行正名）＝〔E10-①〕泵四宿主挂接语境
+                    // 全定谳＝cb2 宿主 FUN_6f863640（case1 挂泵回调＝
+                    // FUN_6f860ff0〔cb2 op 分派器事实㉘ join〕）／三通道宿主
+                    // FUN_6f864be0（case1 挂泵回调＝FUN_6f8616d0 新分派器
+                    // 登记；case2＝FUN_6f861720 退场清理〔WSIM-EV22 join〕）／
+                    // NetRouter.cpp 宿主 FUN_6f86f220（Ordinal_401(0xe0,…)
+                    // 建 0xe0 路由自记录；case1 挂泵回调＝FUN_6f871f70 路由
+                    // 侧帧分派器新登记；case2＝FUN_6f8742b0；param_3==0∧
+                    // param_4!=0 臂＝FUN_6f8711e0→FUN_6f867540＋玩家链
+                    // 0x11 stride 拷贝）＋cb1 宿主 FUN_6f85a1b0→
+                    // FUN_6f85e440〔E9-⑤〕＝四宿主全表；四宿主 .text 零直调
+                    // （E8+E9 raw 0 站）＝fn 指针注册入路实锤＋imm32 注册面
+                    // ＝{FUN_6f85cde0 vt+0x38 挂接段/FUN_6f85a560 重指段/
+                    // FUN_6f85b2e0（NetClient::Game vt s18）/Router 域
+                    // FUN_6f875xxx}＝〔E10-②〕FUN_6f85a1b0 上行 caller＝
+                    // 零直调双通道闭（REA callers 空↔E8+E9 raw 0 站）＋
+                    // FUN_6f85dc30＝[ECX+0x34] 链逐节点 [node+0xc]==param_1
+                    // 查找体级（命中写存在旗返节点/未命中写 −1）＋
+                    // FUN_6f85e2e0＝全局会话链 DAT_6fbf146c 查 [ECX+0x40]
+                    // 命中清 [ECX+0x5c] bit0＝〔E10-③〕FUN_6f85bc80＝下载
+                    // 记录开档臂体级（会话链查→FUN_6f85c2b0 查重→kind
+                    // 0x2b 事件〔E8-⑧ join〕→FUN_6f84f0f0 开档二支＝返 0→
+                    // Ordinal_401([rec+0x214],…) 分配下载缓冲→[rec+0x238]/
+                    // 非 0→[rec+0x23c]=[rec+0x218] 续传＋FUN_6f850280(1,…)
+                    // ＝E9-⑦ 第四站全形→[rec+0x240]=1 armed→FUN_6f85bec0）
+                    // ＋FUN_6f85e700 esi 源＝FUN_6f84f7a0 落盘体返回值
+                    // （mov esi,eax @0x6f85e98e＝子码运行态传值非字面）＝
+                    // 〔E10-④〕parser 槽形逐槽对位（帧槽 [-0x24]=流对象
+                    // vtable/[-0x20]=入口 ECX/[-0x14]=入口 EDX/[-0x10]=0＝
+                    // 游标域 obj+0x14；compare 序列 @0x6f8536fa；出参结构＝
+                    // caller 压栈 `lea eax,[ebp-0x20]; push eax`；reader
+                    // 出参栈传写原始地址＝u8 mov [eax],cl/u32 mov [eax],ecx/
+                    // 16B blob FUN_6f83ded0→FUN_6f04dc60(EDX,0x10)；组合体
+                    // FUN_6f8663c0=25B {u8@0+blob16@1+u32@0x11+u32@0x15}/
+                    // FUN_6f8664e0=u8+u32；parser caller 面＝FUN_6f8536a0
+                    // E8 恰 2 站 {0x6f85ec0b∈cb1 分派器 FUN_6f85e440,
+                    // 0x6f86046e∈cb2 op 0x16 handler FUN_6f860450＝
+                    // ev4-sidemap 全表 join}）＝〔E10-⑤〕0x6f850df0 四参形
+                    // 全定谳（arg1=(op==0x0C) 旗〔E9-② 维持；sete al
+                    // @0x6f862cc4〕/arg2=帧流首 u16 [ebp-0x41c]（movzx esi
+                    // @0x6f862c9d＝读包装 FUN_6f866590→FUN_6f04d420 出参槽
+                    // ＝EMA tick 累计样本源 e0325 join）/arg3=[ebp-0x444]＝
+                    // 载荷指针/arg4=[ebp-0x438]＝载荷长度；crc 门＝第二 u16
+                    // [ebp-0x418]==crc32(payload,len−2) 低16（cmp
+                    // @0x6f8629b5＝e0325「u16 帧头校验」真核 join）；EMA 写
+                    // 站 [client+0x13c]=(7×[node+0x58]+首u16)>>3（mov
+                    // @0x6f862cc7）；GetTickCount 经 FUN_6f154d30
+                    // @0x6f862a4b→[-0x418]＝Ghidra 伪码 local_41c 槽名漂移
+                    // 注记（[-0x41c]=首 u16 出参槽/[-0x418]=第二 u16＋
+                    // GetTickCount 复用槽；Ghidra local 名不可直接当字节槽
+                    // 引用）；e0325 三参措辞 (len,is0x0C,tick) 位次全错位＋
+                    // 尾参长度域缺＝勘正落 EV10 节原文不回改本节为准）＝
+                    // 〔E10-⑥〕kind 0x27 双路关系闭合＝三记号同值异域互不
+                    // 耦合（①wire op 0x27 ACK＝CNetClient::Game 虚方法
+                    // slot 33＝FUN_6f8640b0 体级帧构造 {u8 0xf7}{u8 0x27}
+                    // {u32 _Size=(param_2+5)&0xffff}{尾载荷}＋state>6 双门＋
+                    // 0x1a0/0x1a4 冲账域＋FUN_6f862ec0/FUN_6f1648e0 发送链
+                    // ——零直调＋全文件恰 1 imm32 @.rdata VA 0x6FA6791C＝
+                    // NetClient::Game vft 0x6FA67898+0x84〔e0231 RTTI join〕
+                    // ②EngineNet 事件 kind 0x27＝玩家离房拆除通知事件＝
+                    // 唯一站 0x6f85a71e∈FUN_6f85a560（双通道闭；thiscall
+                    // ECX=[ebp-0x4c]）③动态 {0x1e,0x1f}＝0x0C/0x48 输入
+                    // 处理臂＝e0325 L155 措辞混淆源定谳＝候选六「双路关系
+                    // 待验」全闭；新面＝FUN_6f8628a0 兼抛 kind 0x2a
+                    // （FUN_6f850a10 @0x6f862c70，[client+0x1b0]!=0→清门＝
+                    // 置位方沿留））＝〔E10-⑦〕37 kind 上行 callers 全谱＋
+                    // 语义名衍生表 34/37 具名（全部「衍生」非观察名：低段
+                    // 0x1..0xd＝NetProvider 层 13 枚〔0x1 连接态/0x2 断开/
+                    // 0x3 搜索启动/0x4 定时器拆除臂/0x5 provider 状态 5 臂/
+                    // 0x6·0x7·0x8＝GameAd 新增·更新·移除/0x9·0xa＝延迟
+                    // 枚举武装·完成/0xb·0xc＝主机请求节点新建·更新/0xd
+                    // 节点处理〕；高段 0x10..0x2f＝client 会话对局 21 枚
+                    // 〔0x10 会话建立装载/0x11 provider 连接收尾/0x13 状态
+                    // 3→2 迁移/0x16 收 0x06/0x18 玩家就绪位/0x19 SLOTINFO·
+                    // 装载/0x1a 倒计时开始/0x1b 装载完成/0x1c 全员就绪/
+                    // 0x20 聊天消息/0x24 lag 屏/0x25 lag 归零/0x26 lag 解算/
+                    // 0x28 移交记录/0x29 倒计时域/0x2a 冲账清/0x2c·0x2e＝
+                    // cb2 0x40·0x47/0x2f 对局态输入 journal〕；0x12/0x14/
+                    // 0x21 三枚零静态 raiser（双通道闭）归他机运行期入路；
+                    // EV10 新沿留 (i)–(vii) 接转下一取证窗）
                     // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {

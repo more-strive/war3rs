@@ -7,12 +7,15 @@
 //! MENU-W16 R216 消费增补 EV7：T9 (f)(h) 勘误候选→裁定三/四落档措辞收口＋
 //! T10 EV7 定谳面机械锚。MENU-W17 R218 消费增补 EV8：T10 (i) 勘误裁定五
 //! 「第二发送形」措辞收口（锚值零改）＋T11 EV8 定谳面机械锚。MENU-W18
-//! R220 消费增补 EV9：T12 EV9 定谳面机械锚）。
+//! R220 消费增补 EV9：T12 EV9 定谳面机械锚。MENU-W19 R222 消费增补
+//! EV10：E9-⑥ 勘正候选七消费＝lan.rs 措辞行正名（锚值零改）＋T13 EV10
+//! 定谳面机械锚）。
 //!
 //! 权威面＝`docs/evidence/e0341.md` 事实③④＋增补 EV2 事实⑥–⑩＋增补 EV3
 //! 事实⑪–⑯＋增补 EV4 事实⑰–⑳＋增补 EV5 事实㉑–㉗（含勘误裁定一）＋增补 EV6
 //! 事实㉘–㉟（含勘误裁定二）＋增补 EV7 事实㊱–㊸（含勘误裁定三/四）＋增补
-//! EV8 事实E8-①–⑧（含勘误裁定五）＋增补 EV9 事实E9-①–⑦（含勘误裁定六）；
+//! EV8 事实E8-①–⑧（含勘误裁定五）＋增补 EV9 事实E9-①–⑦（含勘误裁定六）
+//! ＋增补 EV10 事实E10-①–⑦（含勘正候选七）；
 //! 验收向量＝
 //! `evidence/summaries/menu-ev22-countdown-face.txt`（53/53 PASS 双跑同哈希
 //! `0ac8e21fe4c8a656…`，C 节 tick 体字节锚＋D 节常量族＋E 节注册表锚＋H 节
@@ -29,14 +32,17 @@
 //! ＋`evidence/summaries/e0341ev8-residues.txt`（57/57 PASS 双跑同哈希
 //! `890564b7246881d7d457401e29b2b5742c9e461380213a1f35ce1e35df2023f2`）
 //! ＋`evidence/summaries/e0341ev9-residues.txt`（85/85 PASS 双跑同哈希
-//! `2721613372933b010d48e4775d5a81d6cad078a4901c62f9b7c7d67140ac7b72`）；
+//! `2721613372933b010d48e4775d5a81d6cad078a4901c62f9b7c7d67140ac7b72`）
+//! ＋`evidence/summaries/e0341ev10-residues.txt`（36/36 PASS 双跑同哈希
+//! `64d3795aecc1961dae363ce9d6b35be50d338925e04c307c2ea736fbb2908201`）；
 //! 模型来源＝
 //! `evidence/parsers/probe_menu_ev22_countdown_face.py`、
 //! `evidence/parsers/probe_e0341ev2_countdown_followups.py`、
 //! `evidence/parsers/probe_e0341ev3_six_anchors.py`、
 //! `evidence/parsers/probe_e0341ev4_sidemap.py`（EV5/EV6 侧 T9 锚另经消费窗
 //! PE 直读对拍脚本核，脚本留 `.local/menu-w15/` 不入仓；EV9 侧 T12 锚同法
-//! 核 31/31，脚本留 `.local/menu-w18/` 不入仓）。
+//! 核 31/31，脚本留 `.local/menu-w18/` 不入仓；EV10 侧 T13 锚同法核 41/41，
+//! 脚本留 `.local/menu-w19/` 不入仓）。
 //! 钉值机械引用／模型逐句转录；期望值机械摘自摘要，不取自本实现输出。
 //!
 //! 登记面边界（E-0341 增补 EV2 后未决④⑤⑥⑧全闭＝定谳、产品仍登记不承载，
@@ -2137,5 +2143,285 @@ fn t12_e0341ev9_verdict_anchors() {
         read_at(0x6f85_bd62, 2),
         vec![0x6A, 0x01],
         "0x6f85bd64 站前子码 push 1"
+    );
+}
+
+/// T13 EV10 定谳面机械锚（MENU-W19 R222；E-0341 增补 EV10 事实E10-①–⑦＋
+/// 勘正候选七 六组 41 钉）。期望值经消费窗 PE 直读对拍脚本逐组机械核
+/// （41/41 PASS，脚本留 `.local/menu-w19/` 不入仓），E8/rel32/imm 一律
+/// 机械解码不手抄；disp8/disp32 形按实字节定形（班中三笔自身钉法笔误＝
+/// bytes/list 比较型、push −0x438/−0x444 disp32 形、crc 门 39 形——实
+/// dump 改钉全绿）：
+/// (a) 事实E10-⑥ wire ACK 0x27＝NetClient::Game 虚方法 slot 33＝vft
+///     0x6FA67898+0x84 机械算术＋slot33 槽值＝FUN_6f8640b0（全文件恰
+///     1 imm32 @.rdata VA 0x6FA6791C）＋前四槽 {6f864a50,6f85c150,
+///     6f85c220,6f863cc0}（vft+0x74..+0x80）＋kind 0x27 唯一站 0x6f85a71e
+///     E8→FUN_6f850a70＋站前 mov ecx,[ebp-0x4c]＝thiscall ECX；
+/// (b) 事实E10-④ parser compare 序列 @0x6f8536fa（mov eax,[ebp-0x10]/
+///     xor ebx,ebx/cmp eax,[ebp-0x14]/mov [ebp-4],-1/sete bl＝游标==
+///     入口 EDX 严格消费长度门·勘正候选七锚面）＋cb1 站前形（mov edx,
+///     [ebp+0x10]/lea eax,[ebp-0x20]/push eax @0x6f85ec04）＋parser 双站
+///     E8→FUN_6f8536a0（0x6f85ec0b∈cb1 分派器/0x6f86046e∈cb2 op0x16
+///     handler）＋cb2 站前形 @0x6f860466；
+/// (c) 事实E10-④ 游标域逐读递增＋出参写原语＝FUN_6f04d3b0 mov [eax],cl
+///     （88 08）/inc [esi+0x14]（ff 46 14）＋FUN_6f04d4f0 mov [eax],ecx
+///     （89 08）/add [esi+0x14],4（83 46 14 04）；
+/// (d) 事实E10-③ FUN_6f85e700 esi 源＝mov eax,[ebx+0x58] @0x6f85e962＋
+///     call FUN_6f84f7a0 @0x6f85e986（e0325 L144 落盘体 join）＋mov esi,eax
+///     @0x6f85e98e＋站前 push esi @0x6f85e9a5＋站 E8→FUN_6f850280
+///     （E9-⑦ 第四站）；
+/// (e) 事实E10-⑤ 0x6f850df0 四参形站窗＝push [ebp-0x438]（disp32 形）
+///     @0x6f862c97／movzx esi,word [ebp-0x41c] @0x6f862c9d（arg2 帧流首
+///     u16·读包装出参槽）／push [ebp-0x444]（disp32 形）@0x6f862ca4／EMA
+///     序列（lea edx,[ecx*8]/sub edx,ecx/mov ecx,[ebp-0x448]/add edx,eax/
+///     shr edx,3）／cmp bl,0xc＋push esi＋sete al＋EMA 写站 mov
+///     [edi+0x13c],edx @0x6f862cc7（e0325 tick 累计 join）＋push eax＋
+///     call 0x6f850df0 @0x6f862cce＋装载双站（mov [ebp-0x438],esi/
+///     mov [ebp-0x444],eax）＋crc 门（call FUN_6f841200＋cmp word
+///     [ebp-0x418],ax＝66 39 85 disp32 形·e0325「u16 帧头校验」真核 join）；
+/// (f) 事实E10-① 四宿主 imm32 注册面样本＝push 0x6f863640∈FUN_6f85cde0
+///     vt+0x38 挂接段（0x6f85d079）／push 0x6f85a1b0∈FUN_6f85a560 尾段
+///     （0x6f85a794）／push 0x6f86f220（Router 域 0x6f870a20）／mov edx,
+///     0x6f864be0∈FUN_6f85cde0（0x6f85c438＝BA imm32 mov 形）。
+#[test]
+fn t13_e0341ev10_verdict_anchors() {
+    let dll_path = Path::new(CORPUS).join("Game.dll");
+    let raw = std::fs::read(&dll_path).expect("read Game.dll");
+    assert_eq!(
+        hex(&sha256(&raw)),
+        GAME_DLL_SHA256,
+        "基准哈希（E-0341 档头）"
+    );
+    let pe = PeImage::parse(&raw).expect("parse Game.dll");
+    let read_at = |va: u32, n: usize| -> Vec<u8> {
+        let rva = pe
+            .va_to_rva(va)
+            .unwrap_or_else(|| panic!("VA {va:#x} below image base"));
+        pe.read(rva, n)
+            .unwrap_or_else(|| panic!("RVA {rva:#x} unmapped"))
+            .to_vec()
+    };
+    let e8_target = |station: u32| -> u32 {
+        let b = read_at(station, 5);
+        assert_eq!(b[0], 0xE8, "{station:#x} 非 E8 call");
+        let rel = i32::from_le_bytes([b[1], b[2], b[3], b[4]]);
+        station.wrapping_add(5).wrapping_add(rel as u32)
+    };
+
+    // ── (a)（事实E10-⑥）：wire ACK 0x27＝虚方法 slot 33。
+    assert_eq!(
+        0x6FA6_7898u32.wrapping_add(0x84),
+        0x6FA6_791C,
+        "NetClient::Game vft 0x6FA67898+0x84＝slot33 槽址（机械算术）"
+    );
+    assert_eq!(
+        read_at(0x6FA6_791C, 4),
+        vec![0xB0, 0x40, 0x86, 0x6F],
+        "slot33 槽值＝FUN_6f8640b0（全文件恰 1 imm32 @.rdata vtable）"
+    );
+    assert_eq!(
+        read_at(0x6FA6_790C, 16),
+        vec![
+            0x50, 0x4A, 0x86, 0x6F, 0x50, 0xC1, 0x85, 0x6F, 0x20, 0xC2, 0x85, 0x6F, 0xC0, 0x3C,
+            0x86, 0x6F
+        ],
+        "前四槽 vft+0x74..+0x80＝{{6f864a50,6f85c150,6f85c220,6f863cc0}}"
+    );
+    assert_eq!(
+        e8_target(0x6f85_a71e),
+        0x6f85_0a70,
+        "kind 0x27 唯一站 0x6f85a71e∈FUN_6f85a560 E8→wrapper FUN_6f850a70"
+    );
+    assert_eq!(
+        read_at(0x6f85_a71b, 3),
+        vec![0x8B, 0x4D, 0xB4],
+        "站前 mov ecx,[ebp-0x4c]＝thiscall ECX 装载"
+    );
+
+    // ── (b)（事实E10-④）：parser compare 序列＝游标==入口 EDX 门。
+    assert_eq!(
+        read_at(0x6f85_36fa, 18),
+        vec![
+            0x8B, 0x45, 0xF0, 0x33, 0xDB, 0x3B, 0x45, 0xEC, 0xC7, 0x45, 0xFC, 0xFF, 0xFF, 0xFF,
+            0xFF, 0x0F, 0x94, 0xC3
+        ],
+        "compare 序列（mov eax,[ebp-0x10]/xor ebx,ebx/cmp eax,[ebp-0x14]/\
+         mov [ebp-4],-1/sete bl＝游标==入口 EDX 严格消费长度门·勘正候选七锚面）"
+    );
+    assert_eq!(
+        read_at(0x6f85_ec04, 7),
+        vec![0x8B, 0x55, 0x10, 0x8D, 0x45, 0xE0, 0x50],
+        "cb1 站前形 mov edx,[ebp+0x10]/lea eax,[ebp-0x20]/push eax"
+    );
+    assert_eq!(
+        e8_target(0x6f85_ec0b),
+        0x6f85_36a0,
+        "parser 站 0x6f85ec0b∈cb1 分派器 FUN_6f85e440 域 E8→FUN_6f8536a0"
+    );
+    assert_eq!(
+        e8_target(0x6f86_046e),
+        0x6f85_36a0,
+        "parser 站 0x6f86046e∈cb2 op0x16 handler FUN_6f860450 E8→FUN_6f8536a0"
+    );
+    assert_eq!(
+        read_at(0x6f86_0466, 8),
+        vec![0x8B, 0x55, 0x10, 0x56, 0x8B, 0x75, 0x08, 0x50],
+        "cb2 op0x16 站前形 mov edx,[ebp+0x10]/push esi/mov esi,[ebp+8]/push eax"
+    );
+
+    // ── (c)（事实E10-④）：游标域逐读递增＋出参写原语。
+    assert_eq!(
+        read_at(0x6f04_d3d3, 2),
+        vec![0x88, 0x08],
+        "FUN_6f04d3b0 mov [eax],cl＝u8 出参写（原始地址无解扰）"
+    );
+    assert_eq!(
+        read_at(0x6f04_d3d5, 3),
+        vec![0xFF, 0x46, 0x14],
+        "FUN_6f04d3b0 inc [esi+0x14]＝游标域逐读 +1"
+    );
+    assert_eq!(
+        read_at(0x6f04_d513, 2),
+        vec![0x89, 0x08],
+        "FUN_6f04d4f0 mov [eax],ecx＝u32 出参写"
+    );
+    assert_eq!(
+        read_at(0x6f04_d515, 4),
+        vec![0x83, 0x46, 0x14, 0x04],
+        "FUN_6f04d4f0 add [esi+0x14],4＝游标域逐读 +4"
+    );
+
+    // ── (d)（事实E10-③）：FUN_6f85e700 esi 源＝落盘体返回值。
+    assert_eq!(
+        read_at(0x6f85_e962, 3),
+        vec![0x8B, 0x43, 0x58],
+        "mov eax,[ebx+0x58]＝落盘长度域装载"
+    );
+    assert_eq!(
+        e8_target(0x6f85_e986),
+        0x6f84_f7a0,
+        "call FUN_6f84f7a0＝落盘体（e0325 L144 join）"
+    );
+    assert_eq!(
+        read_at(0x6f85_e98e, 2),
+        vec![0x8B, 0xF0],
+        "mov esi,eax＝esi=落盘返回值（子码运行态传值非字面）"
+    );
+    assert_eq!(read_at(0x6f85_e9a5, 1), vec![0x56], "站前 push esi（子码）");
+    assert_eq!(
+        e8_target(0x6f85_e9a6),
+        0x6f85_0280,
+        "0x6f85e9a6 E8→FUN_6f850280（RaiseEvent 0x2d 第四站）"
+    );
+
+    // ── (e)（事实E10-⑤）：0x6f850df0 四参形站窗（disp32 形实字节）。
+    assert_eq!(
+        read_at(0x6f86_2c97, 6),
+        vec![0xFF, 0xB5, 0xC8, 0xFB, 0xFF, 0xFF],
+        "push dword [ebp-0x438]（disp32 形）＝arg4 载荷长度"
+    );
+    assert_eq!(
+        read_at(0x6f86_2c9d, 7),
+        vec![0x0F, 0xB7, 0xB5, 0xE4, 0xFB, 0xFF, 0xFF],
+        "movzx esi,word [ebp-0x41c]＝arg2 帧流首 u16（读包装出参槽）"
+    );
+    assert_eq!(
+        read_at(0x6f86_2ca4, 6),
+        vec![0xFF, 0xB5, 0xBC, 0xFB, 0xFF, 0xFF],
+        "push dword [ebp-0x444]（disp32 形）＝arg3 载荷指针"
+    );
+    assert_eq!(
+        read_at(0x6f86_2caa, 7),
+        vec![0x8D, 0x14, 0xCD, 0x00, 0x00, 0x00, 0x00],
+        "EMA lea edx,[ecx*8]（7×[node+0x58] 前半）"
+    );
+    assert_eq!(read_at(0x6f86_2cb1, 2), vec![0x2B, 0xD1], "EMA sub edx,ecx");
+    assert_eq!(
+        read_at(0x6f86_2cb3, 6),
+        vec![0x8B, 0x8D, 0xB8, 0xFB, 0xFF, 0xFF],
+        "EMA mov ecx,[ebp-0x448]（[node+0x58] 源域）"
+    );
+    assert_eq!(
+        read_at(0x6f86_2cb9, 2),
+        vec![0x03, 0xD0],
+        "EMA add edx,eax（＋首 u16）"
+    );
+    assert_eq!(
+        read_at(0x6f86_2cbd, 3),
+        vec![0xC1, 0xEA, 0x03],
+        "EMA shr edx,3（>>3）"
+    );
+    assert_eq!(
+        read_at(0x6f86_2cc0, 3),
+        vec![0x80, 0xFB, 0x0C],
+        "cmp bl,0xc＝op==0x0C 旗判定（arg1）"
+    );
+    assert_eq!(
+        read_at(0x6f86_2cc3, 1),
+        vec![0x56],
+        "站前 push esi（arg2 压栈）"
+    );
+    assert_eq!(
+        read_at(0x6f86_2cc4, 3),
+        vec![0x0F, 0x94, 0xC0],
+        "sete al＝arg1 旗生成"
+    );
+    assert_eq!(
+        read_at(0x6f86_2cc7, 6),
+        vec![0x89, 0x97, 0x3C, 0x01, 0x00, 0x00],
+        "EMA 写站 mov [edi+0x13c],edx（e0325 tick 累计 join）"
+    );
+    assert_eq!(
+        read_at(0x6f86_2ccd, 1),
+        vec![0x50],
+        "站前 push eax（arg1 压栈）"
+    );
+    assert_eq!(
+        e8_target(0x6f86_2cce),
+        0x6f85_0df0,
+        "站 0x6f862cce E8→0x6f850df0（caller FUN_6f8628a0）"
+    );
+    assert_eq!(
+        read_at(0x6f86_299a, 6),
+        vec![0x89, 0xB5, 0xC8, 0xFB, 0xFF, 0xFF],
+        "mov [ebp-0x438],esi＝len−2 装载"
+    );
+    assert_eq!(
+        read_at(0x6f86_29aa, 6),
+        vec![0x89, 0x85, 0xBC, 0xFB, 0xFF, 0xFF],
+        "mov [ebp-0x444],eax＝payload ptr 装载"
+    );
+    assert_eq!(
+        e8_target(0x6f86_29b0),
+        0x6f84_1200,
+        "call FUN_6f841200＝crc32"
+    );
+    assert_eq!(
+        read_at(0x6f86_29b5, 7),
+        vec![0x66, 0x39, 0x85, 0xE8, 0xFB, 0xFF, 0xFF],
+        "cmp word [ebp-0x418],ax（66 39 85 disp32 形）＝第二 u16 crc 门\
+         （e0325「u16 帧头校验」真核 join）"
+    );
+
+    // ── (f)（事实E10-①）：四宿主 imm32 注册面样本。
+    assert_eq!(
+        read_at(0x6f85_d079, 5),
+        vec![0x68, 0x40, 0x36, 0x86, 0x6F],
+        "push 0x6f863640∈FUN_6f85cde0 vt+0x38 挂接段（cb2 宿主注册站）"
+    );
+    assert_eq!(
+        read_at(0x6f85_a794, 5),
+        vec![0x68, 0xB0, 0xA1, 0x85, 0x6F],
+        "push 0x6f85a1b0∈FUN_6f85a560 尾段（cb1 宿主注册站）"
+    );
+    assert_eq!(
+        read_at(0x6f87_0a20, 5),
+        vec![0x68, 0x20, 0xF2, 0x86, 0x6F],
+        "push 0x6f86f220（NetRouter 宿主注册站·Router 域）"
+    );
+    assert_eq!(
+        read_at(0x6f85_c438, 5),
+        vec![0xBA, 0xE0, 0x4B, 0x86, 0x6F],
+        "mov edx,0x6f864be0∈FUN_6f85cde0（第三通道宿主注册站·BA imm32 mov 形）"
     );
 }
