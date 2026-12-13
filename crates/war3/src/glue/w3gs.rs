@@ -56,7 +56,10 @@ pub const OP_PONG_TO_HOST: u8 = 0x46;
 // ── 对局内 opcode（E-0325 增补二 C9–C12）──
 /// H→C 玩家装载完成广播（`[u8 slot]`，事实⑦ `0x6f86e0f0`）。
 pub const OP_PLAYERLOADED: u8 = 0x08;
-/// H→C 空回合帧（`[u16 gap]`，事实⑨ `0x0C` 支）。
+/// H→C 空回合帧（`[u16 gap]`，事实⑨ `0x0C` 支；接收臂体级＝E-0341 增补
+/// EV11 事实E11-⑥：wire 0x0C/0x48 输入臂 thunk 对 `FUN_6f861800`〔`6A 0C`
+/// @0x6f861803→call `FUN_6f8628a0` @0x6f861810〕＝e0325「{0x1e,0x1f} 输入
+/// 臂」实体化）。
 pub const OP_TURN_EMPTY: u8 = 0x0C;
 /// H→C lag 投票对 A（载荷未决④，不结构化）。
 pub const OP_LAG_VOTE_A: u8 = 0x10;
@@ -70,7 +73,10 @@ pub const OP_KICK: u8 = 0x1B;
 pub const OP_INGAME_REASON: u8 = 0x1C;
 /// C→H 本机装载完成（空载荷，事实⑦ `0x6f8567f0`）。
 pub const OP_GAMELOADED_SELF: u8 = 0x23;
-/// C→H 动作批（`[u32 crc32][ChatHdr][u32 tick][payload]`，事实⑨）。
+/// C→H 动作批（`[u32 crc32][ChatHdr][u32 tick][payload]`，事实⑨；发送臂
+/// 体级＝E-0341 增补 EV11 事实E11-⑥＝`FUN_6f863da0`：push 0xf7 @0x6f863e38
+/// ＋push 0x26（6A imm8 形 @0x6f863e4c）＋u32 len＋tick u32 写体
+/// `FUN_6f867170`→真发送站 `FUN_6f1648e0` @0x6f863ed1）。
 pub const OP_ACTION: u8 = 0x26;
 /// C→H 帧 ACK（`[u8 count][count×(u16 tick + 4N)]`，事实⑨）。
 pub const OP_ACK: u8 = 0x27;
@@ -90,7 +96,9 @@ pub const OP_MAPPART: u8 = 0x43;
 pub const OP_MAPPART_ACK: u8 = 0x44;
 /// C→H 分片 NOT OK（`[u8 src][u8 dst][u32 idx]`）。
 pub const OP_MAPPART_NOTOK: u8 = 0x45;
-/// H→C 有 pending 回合帧（`[u16 gap][u16 crc16][data]`，事实⑨ `0x48`）。
+/// H→C 有 pending 回合帧（`[u16 gap][u16 crc16][data]`，事实⑨ `0x48`；接收
+/// 臂体级＝E-0341 增补 EV11 事实E11-⑥：输入臂 thunk `FUN_6f861820`〔`6A 48`
+/// @0x6f861823→call `FUN_6f8628a0` @0x6f861830〕，与 0x0C 臂同形对偶）。
 pub const OP_TURN_PENDING: u8 = 0x48;
 /// H→C 状态对（未决⑤，不结构化）。
 pub const OP_STATE_PAIR_50: u8 = 0x50;
@@ -103,7 +111,10 @@ pub const MAP_CHUNK_MAX: usize = 0x5A2;
 pub const MAP_CHECK_MAX_SIZE: u32 = 0x80_0000;
 /// `0x26` 上行数据上限（`n = len-4 ≤ 0x400`，事实⑨）。
 pub const ACTION_MAX_DATA: usize = 0x400;
-/// 回合帧数据上限（`n = len-2 ≤ 0x5ae` → data ≤ `0x5ac`，事实⑨）。
+/// 回合帧数据上限（`n = len-2 ≤ 0x5ae` → data ≤ `0x5ac`，事实⑨；门站＝
+/// E-0341 增补 EV11 事实E11-⑤：`cmp esi,0x5ae` @0x6f8628f2∈`FUN_6f8628a0`
+/// ＝1460 域，帧流静态面闭＝`[u16 A][u16 B=crc][payload]` 读序＋A 非 len
+/// 静态旁证）。
 pub const TURN_RECV_MAX_DATA: usize = 0x5AC;
 /// `0x27` ACK 组条目上限（`len-1 ∈ [1,0x60]`）。
 pub const ACK_MAX_GROUPS: usize = 0x60;
@@ -193,12 +204,20 @@ pub fn crc32_ieee(data: &[u8]) -> u32 {
     !crc
 }
 
-/// 回合帧/分片帧内 16 位校验 = CRC-32 低 16 位（事实⑨ `0x6f8628a0` 真核）。
+/// 回合帧/分片帧内 16 位校验 = CRC-32 低 16 位（事实⑨ `0x6f8628a0` 真核；
+/// 帧流静态面闭＝E-0341 增补 EV11 事实E11-⑤＝流对象 `[-0x434]`=0x6f95211c
+/// （cb1 parser 同 vtable）＋游标 0 初始化＋pos0 u16 A→pos2 u16 B（crc 门）
+/// →pos4.. payload（crc32 覆盖域）读序）。
 pub fn crc16_of(data: &[u8]) -> u16 {
     crc32_ieee(data) as u16
 }
 
-/// `0x26` 批量泵等待算式（事实⑨ 批量泵 `0x6f85c2d0`，emu E4 对拍）：
+/// `0x26` 批量泵等待算式（事实⑨ 批量泵 `0x6f85c2d0`，emu E4 对拍；
+/// 体级闭对合＝E-0341 增补 EV11 事实E11-⑥：引擎全序
+/// `mov eax,0xD1B71759`/`imul ecx,[edi+0xc],0x3e8`/`mul ecx`/`mov eax,edx`
+/// ＝积高 dword/`mov edx,0xC8`/`shr eax,10`/`cmova`＝max(0xc8,·)＝
+/// 与本式 >>42 逐位对合〔消费窗 PE 直读对拍证实〕；caller 四站
+/// {0x6f85abcd,0x6f85c649,0x6f864072,0x6f8641e8}；精确商域＝EV11 沿留 (f)）：
 /// `max(200, ((n*1000 & 0xFFFFFFFF) * 0xD1B71759 mod 2^64) >> 42)` ms。
 pub fn batch_wait_ms(n: u32) -> u32 {
     let scaled = n.wrapping_mul(1000); // 先截 32 位（`n*1000 & 0xFFFFFFFF`）

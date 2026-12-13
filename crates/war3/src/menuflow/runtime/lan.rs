@@ -932,6 +932,89 @@ impl MenuRuntime {
                     // cb2 0x40·0x47/0x2f 对局态输入 journal〕；0x12/0x14/
                     // 0x21 三枚零静态 raiser（双通道闭）归他机运行期入路；
                     // EV10 新沿留 (i)–(vii) 接转下一取证窗）
+                    // 〔EV11 定谳面消费收口〔MENU-W20 R224〕〕EV10 七沿留 (i)–(vi)
+                    // 全闭＋勘误候选八/九消费（EV10 原文不回改本节为准；上
+                    // 「三枚零静态 raiser」行读法指针见 E11-②）＝〔E11-①〕
+                    // [client+0x1b0] 批量泵武装/挂起旗全生命周期＝置位站恰 1
+                    // ＝watchdog state-7 臂 FUN_6f85a9b0（state7 门
+                    // @0x6f85aba5→GUID 门 node+0x90 vs DAT_6fa66bc8
+                    // 〔FUN_6f840450＝16B memcmp 谓词＝mov edx,0x6fa66bc8
+                    // @0x6f840455 dword×4 环〕→4000ms 泵钟基双查
+                    // [client+0x1ac] @0x6f85ab34/ab51→未武装门 @0x6f85ab5e→
+                    // 写 1 @0x6f85ab69→kind 0x29 wrapper FUN_6f8510d0 即抛
+                    // @0x6f85ab73＝事件与置位成对、wrapper this=
+                    // [client+0x58] 子对象）＋清零站恰 3 {journal 臂
+                    // FUN_6f8628a0 门 @0x6f862c4b 清→kind 0x2a wrapper
+                    // FUN_6f850a10 @0x6f862c70＋泵钟基 [client+0x1ac]=now
+                    // 重置 @0x6f862c58/拆除体 FUN_6f85b740 门 @0x6f85b7af→
+                    // @0x6f85b7c4/Router 侧清场臂 FUN_6f86c6e0 @0x6f86c78e
+                    // 无 0x2a〔callers {0x6f871cb0,0x6f874e70}〕}＝0x29/0x2a
+                    // 事件对与旗写清逐站成对＝〔E11-⑥〕批量泵 FUN_6f85c2d0
+                    // 体级闭＝门 [*([this+0x148])+0x3c]!=0∧[this+0x210]!=0
+                    // →逐节点 delay＝积高 dword>>10（mov eax,0xD1B71759
+                    // @0x6f85c2f6/imul ecx,[edi+0xc],0x3e8 @0x6f85c2fb/
+                    // mul ecx→mov eax,edx/mov edx,0xC8/shr eax,10/cmova
+                    // ＝max(0xc8,·) 全序＝>>42 对合 batch_wait_ms 既有式）→
+                    // 截止窗延展原语 FUN_6f845120(0,&delay) @0x6f85c326
+                    // 〔EV7 (n) join＝定制 delay 臂非 15s/45s 双门〕→turn
+                    // 发送臂 FUN_6f863da0 @0x6f85c333 逐节点→尽
+                    // [this+0x210]=0；caller 四站 {0x6f85abcd,0x6f85c649,
+                    // 0x6f864072,0x6f8641e8}＝e0325 事实⑦ join＝〔E11-②〕
+                    // kind 0x12/0x14 wrapper 各恰 4 站全落 .rdata 成对相邻
+                    // dword {0x6FA6751C/20,0x6FA67618/1C,0x6FA676EC/F0,
+                    // 0x6FA677F8/FC}＋四表尾邻类名串 NetProviderLOOP.cpp/
+                    // BNET.cpp/LTCP.cpp/.cpp＝NetProvider 四类 vft 尾块双槽
+                    // ＝勘误候选九消费＝上「三枚零静态 raiser」读法收窄为
+                    // 「零直调、有 .rdata vtable 登记站」（0x21 三通道全负
+                    // 维持）＝〔E11-③〕FUN_6f85cde0 注册语境全形＝pump 原语
+                    // FUN_6f164620/6f164670 新登记（0x164xxx 族两件）＋分派
+                    // 器 fn 指针写 [param_1]=0x6f8616d0 @0x6f85c44a＝唯一
+                    // 登记入路（E8/E9 零站＋.text imm32 恰此 1 站）＋
+                    // push 0x6f863640→push edi→call [edx+0x38]（FF 52 38
+                    // @0x6f85d07f）＝vt+0x38 虚调用实锚＝E10-①「vt+0x38
+                    // 挂接段」名称由来落位＝〔E11-④〕FUN_6f85dc30 宿主＝
+                    // 全局管理单例 0x6fbf1438（四 caller ECX 逐站 mov ecx,
+                    // 0x6fbf1438 {0x6f85a306,0x6f8637aa,0x6f85ac0c,
+                    // 0x6f862694}；[单例+0x34]=0x6fbf146c＝全局会话链头
+                    // 〔EV3 L27 join〕；锁 0x6fbf1458 三站钉〔EV3 slot13
+                    // join〕）＋FUN_6f84f7a0 落盘体码表 {1=成功/0x2C=44
+                    // CreateFile 失败/0x35=53 写失败→删档支 FUN_6f156530}
+                    // ＝E10-③ esi 源闭＝〔E11-⑤〕FUN_6f8628a0 帧流静态面＝
+                    // [-0x434]=0x6f95211c（cb1 parser 同 vtable join）＋游标
+                    // [-0x42c]=0＋[u16 A][u16 B=crc][payload] 读序＋超长门
+                    // cmp esi,0x5ae @0x6f8628f2（len−2≤1454＝1460 域）＋A 非
+                    // len 静态旁证＝〔E11-⑥〕十体体级全闭＝6f861460 断开臂
+                    // （[this+0x3c]==EDX 事件码门→0x100000 清向→三重门→
+                    // FUN_6f85b740 拆除 vs lag 臂 {FUN_6f8638e0→state→9 携
+                    // [+0x58]→3000ms FUN_6f864980〔EV5 join〕}）/6f8616d0
+                    // 三通道分派器（byte1→6f8617b0→门 FUN_6f852c50→
+                    // FUN_6f856d30＝EV8 0x01 H→C 0x46 中继骨 join/byte 0x1b
+                    // →6f860810 恒 0 桩/default 2；ret 0x14）/6f874630
+                    // Router 会话虚分发臂（脱链 FUN_6f875910→vtable slot0
+                    // 虚调用携 node FF 12）/6f870bd0 Router epoch 分配+入链
+                    // （Router 域布局 {+0x18 epoch,+0x1c wrap 旗,+0x20/
+                    // +0x24 双锁,+0x30 记录链头,+0x34 id census,+0x38 会话
+                    // 链}）/新面 6f86a690＝H→C 0x15 帧构造发送体（push
+                    // 0xf7/0x15→真发送站 FUN_6f1648e0；cb1 op 0x15 域
+                    // 〔E9-⑤〕对偶发送面）/6f863da0＝wire 0x26 turn 帧发送
+                    // 臂（push 0xf7 @0x6f863e38/push 0x26 6A imm8 形
+                    // @0x6f863e4c＋u32 len＋tick u32 写体 FUN_6f867170→
+                    // FUN_6f1648e0）/6f862ec0＝ClientTurnsSync unlink＋
+                    // TInstanceRecycler<ClientTurnsSync> 释放（0x74B＋RTTI
+                    // .?AUClientTurnsSync@Net@@ @0x6fbb72d8）＝勘误候选八
+                    // 消费＝E10-⑥「FUN_6f862ec0 发送」语义名误标（真发送
+                    // 站=FUN_6f1648e0 维持；上 E10-⑥ 行发送链措辞指针勘正）
+                    // ＋6f860450＝cb2 op 0x16 handler 体级（parser
+                    // FUN_6f8536a0 门→state9 门→[sess+0x274] HandoffReady
+                    // 条目→FUN_6f862490 装填＝EV8 0x16 join→成功返 2）＋
+                    // 6f867540/6f8673b0＝HandoffReady_PLAYER 槽 setter＋
+                    // 0x11B/条 grow（param×17＝玩家链 0x11 stride join）＋
+                    // 新 RTTI .?AUHANDOFFREADY_PLAYER@Net@@ @0x6fbb7374＝
+                    // HandoffReady 族第三实名＋新面 wire 0x0C/0x48 输入臂
+                    // thunk 对 FUN_6f861800/6f861820（6A 0C/6A 48→call
+                    // FUN_6f8628a0 双站＝E10-⑥ ③「{0x1e,0x1f}=0x0C/0x48
+                    // 输入处理臂」实体化）＝EV11 新沿留 (a)–(f)＋(vii)(viii)
+                    // 运行期维持接转下一取证窗
                     // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {

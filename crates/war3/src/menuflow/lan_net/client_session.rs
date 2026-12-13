@@ -371,6 +371,10 @@ impl ClientSession {
     }
 
     /// 上行动作批泵（C10/C12）：`batch_wait_ms(n)` 限速，载荷=排队命令流串接。
+    /// 引擎对合＝E-0341 增补 EV11 事实E11-⑥ `FUN_6f85c2d0` 体级闭（门
+    /// `[*([this+0x148])+0x3c]!=0∧[this+0x210]!=0`→逐节点 delay→截止窗
+    /// 延展原语 `FUN_6f845120(0,&delay)`→turn 发送臂 `FUN_6f863da0`；
+    /// `n`=队列字节数语义 join；精确商域＝EV11 沿留 (f)——产品面零改）。
     pub(super) fn flush_actions(&mut self) {
         if self.ingame.state < 7 || self.ingame.pending_actions.is_empty() {
             return;

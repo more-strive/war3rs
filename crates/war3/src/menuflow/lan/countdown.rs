@@ -5,7 +5,10 @@
 //! R218 消费增补 EV8／MENU-W18 R220 消费增补 EV9／MENU-W19 R222 消费
 //! 增补 EV10＝登记面注记归 runtime/lan.rs GameStarting 客机臂注记块
 //! ＋lan_net.rs 未决①收口措辞（EV10 面＝勘正候选七消费落 lan.rs E9-⑥
-//! 措辞行正名，锚值零改），本档零新增域）。
+//! 措辞行正名，锚值零改）／MENU-W20 R224 消费增补 EV11＝登记面注记归
+//! runtime/lan.rs GameStarting 客机臂注记块＋glue/w3gs.rs 常量 doc 对齐＋
+//! lan_net/client_session.rs 批泵 doc 行（EV11 面＝勘误候选八/九消费＋
+//! 真发送站 FUN_6f1648e0 正名落注），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
