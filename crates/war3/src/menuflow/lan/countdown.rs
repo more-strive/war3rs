@@ -22,8 +22,13 @@
 //! GameStarting 客机臂注记块＋glue/w3gs.rs 常量 doc 对齐（op 0x04/08/0c/0f/
 //! 14/3e/3f/40/43/44/45/48/50/51 接收臂体级＋MAP_CHUNK_MAX/MAP_FIRST_WAVE_
 //! CHUNKS 钉值补注；EV14 面＝EV13 新残沿（低优）全闭：12 handler 体级收口/
-//! 862570·8507a0·8504b0 装配全形/广播族 wire 语义/0x80000 位域封闭），本档
-//! 零新增域）。
+//! 862570·8507a0·8504b0 装配全形/广播族 wire 语义/0x80000 位域封闭）／MENU-W24
+//! R232 消费增补 EV15＝登记面注记归 runtime/lan.rs GameStarting 客机臂注记块
+//! （EV14 沿留六件收口＝E15-① 三体分立勘误裁定/E15-② op 0x14 成功支发送体/
+//! E15-③ op 0x51 Warden 下行承载臂/E15-④ 分派体内层＋ECX 消费链/E15-⑤ 孤儿
+//! writer 定谳）＋glue/w3gs.rs 常量 doc 勘正对齐（OP_SLOTINFOJOIN 三体分立/
+//! OP_ROUTER_PING 尾链收口/OP_STATE_PAIR_51 全闭「状态对」正名/OP_CHAT_FROM_
+//! HOST 内层补注），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：

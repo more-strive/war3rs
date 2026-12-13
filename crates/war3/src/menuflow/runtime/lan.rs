@@ -1269,8 +1269,8 @@ impl MenuRuntime {
                     // 〔EV22 持图旗 join〕→索引表 [+0x114]/[+0x118] 换链
                     // walk→cmp [edi+0x44],1 站 0x6f860295＋mov [edi+0x44],7
                     // 站 0x6f86029b＝+0x44 域 {1→7} 写＝E13-② 三写路扩谱
-                    // 第四写路→尾链 862510/8560f0 两 callee 体级未逐＝沿
-                    // 留）/op 0x3e STARTUPLOAD ack 臂（FUN_6f85fd70＝e0325
+                    // 第四写路→尾链 862510/8560f0 两 callee＝EV15 E15-②
+                    // 体级收口（见〔EV15〕段））/op 0x3e STARTUPLOAD ack 臂（FUN_6f85fd70＝e0325
                     // L142 对合＋[rec+0x248]=帧 u32 新钉站 0x6f85fe7c（下片
                     // 起点 offset 域＝下载记录第四域写）＋供者 slot byte 存
                     // 站 0x6f85fe73＋首波 8 计数站 0x6f85fe82×85bdb0 站
@@ -1296,14 +1296,15 @@ impl MenuRuntime {
                     // {+0xce 长度/+0xcf 缓冲 memcpy} 新钉＋kind 0x2e 空载荷
                     // 尾站 8508a0 thiscall [node+0x58] 0x6f8609d6＋TD 名新
                     // 钉 .?AUOFFICIALPLAYER@Net@@ @0x6fb8a97c＝e0325 未决⑤
-                    // 0x47 部分闭＝名单消费侧归按需）/op 0x50＝8627c0 直转
+                    // 0x47 部分闭＝名单消费侧归按需；8508a0 内层＝EV15
+                    // E15-④ 全闭（见〔EV15〕段））/op 0x50＝8627c0 直转
                     // 壳 23B 全形（push 0＋call 8627c0 站 0x6f8616be＋
                     // ret 0xc）＝E12-② 臂族 join 实体化＝W21「体级未逐」
                     // 正主闭合＝非独立 handler 体/op 0x51 持图旗门转发臂
                     // （必置门站 0x6f862067＋锁级 0 变体站 0x6f862088＋
-                    // 8857f0 thiscall(node+0x10) 站 0x6f8620b7 未名转发＋
-                    // [node+0x14] 门站 0x6f8620bc＝e0325 未决⑤ 0x51 部分
-                    // 闭＝8857f0 体级未逐沿留）/op 0x0c·0x48＝8628a0 双形
+                    // 8857f0 thiscall(node+0x10) 站 0x6f8620b7 转发＋
+                    // [node+0x14] 门站 0x6f8620bc＝e0325 未决⑤ 0x51 全闭＝
+                    // EV15 E15-③ 体级收口（见〔EV15〕段））/op 0x0c·0x48＝8628a0 双形
                     // thunk 对各 25B 全形（push 0x0c/0x48＋push 0＋三参直
                     // 转 call 8628a0 站 0x6f861810/0x6f861830＋ret 0xc）＝
                     // E12-② thunk 对 join 实体化＝8628a0 五参形
@@ -1325,11 +1326,14 @@ impl MenuRuntime {
                     // →push 0x19 站 0x6f8507f3→84ca80 站 0x6f8507f5＝E9
                     // 壳表 join＝130B 串面 EV13 op04 对合/8504b0 装载全形
                     // 精化＝ev25-d 在库 raw join 0x10 支装配 {u32,u8 slot,
-                    // 4 dword,u8 count<9 钳,0x2e dword,u32}＋体级 E8 勘正
-                    // ＝ev25-d 伪码部分截断＝体续 kind 0x14 支（站
-                    // 0x6f850590/0x6f850594）＋kind 0x15 支（站 0x6f850633/
-                    // 0x6f850635）＝三壳三支同宿 {0x10,0x14,0x15}（两支装
-                    // 配段未逐沿留）＝〔E14-③〕(B 闭·wire) kind
+                    // 4 dword,u8 count<9 钳,0x2e dword,u32}＋尾 mov ecx,
+                    // 0x2e; rep movsd＝184B 定长块拷＋push &[ebp-0xe0]；
+                    // EV15 E15-① 勘误裁定＝「体级 E8 勘正＝三壳三支同宿」
+                    // 读法推翻＝三体分立 {8504b0=[4b0,54c] 157B 尾 ret 0x14/
+                    // 850550=[550,5aa] 91B/8505b0=[5b0,64c] 157B 孪生模板}
+                    // ＝kind 0x14 支站 0x6f850590/0x6f850594∈850550＋kind
+                    // 0x15 支站 0x6f850633/0x6f850635∈8505b0（ev25-d 伪码
+                    // 即 8504b0 全体非截断；EV9 壳表维持）＝〔E14-③〕(B 闭·wire) kind
                     // {0x18,0x27,0x28,0x2a} 广播族 wire 语义全闭＝wrapper
                     // 两形（8509f0 单参 byte 存本帧再传址＝载荷实参非空/
                     // 850a70·850a10·850a30 双栈参 {kind,&[ebp−1] 1B 占
@@ -1340,20 +1344,87 @@ impl MenuRuntime {
                     // 全谱）＋writer 四钉＝wire 载荷定谳 {0x18→83f0d0＝
                     // movzx [edx]→04dfa0 push-byte＝wire [u8 pid]/0x28→
                     // 83f100·0x27→83f120·0x2a→83f130＝`8b c1 c3` 3B
-                    // no-op 桩＝wire 空载荷；writer 族第四件 83f0e0=
-                    // {u8,u32} 变体宿主按需沿留}＝〔E14-④〕(B 闭) 0x80000
+                    // no-op 桩＝wire 空载荷；writer 族第四件 83f0e0={u8,
+                    // u32} 变体＝EV15 E15-⑤ 孤儿定谳（全 .text 无宿主壳＝
+                    // 死代码/未挂壳面）}＝〔E14-④〕(B 闭) 0x80000
                     // 位域封闭＝imm32 0x00080000 全 .text 指令形精查恰 2 站
                     // {写 or [ecx+0x80] @0x6f8756a5＝E13-④ join/读 test
                     // [edi+0x80] @0x6f8743be＝宿主 FUN_6f8742b0＝E10-①
                     // Router case2 退场清理同体}＝同 Router 域读写对合闭合
-                    // ＝EV14 新沿留接转下一取证窗 {862510/8560f0（op 0x14
-                    // 尾链两 callee）/8857f0（op 0x51 转发体）/8504b0
-                    // 0x14·0x15 两支载荷装配段/83f0e0 邻座 writer 变体宿主
-                    // 壳/850830·8508a0 分派体内层（thiscall [node+0x58] 对
-                    // 象类归属）}＋e0325 未决⑤ 0x50 实体化/0x51 半闭余量移
-                    // 交＋(vii)(viii) 运行期维持＝消费侧登记面两件维持不裁
+                    // ＝EV14 新沿留接转清单 {862510/8560f0/8857f0/8504b0
+                    // 0x14·0x15 两支/83f0e0/850830·8508a0} 由〔EV15〕段全
+                    // 部收口＋e0325 未决⑤ 0x50 实体化/0x51 半闭余量一并收
+                    // 口＋(vii)(viii) 运行期维持＝消费侧登记面两件维持不裁
                     // 定（op 0x09 SLOTINFO wire 名张力/op 0x05 白名单 {7}）
-                    // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
+                    // 〔EV15 定谳面消费收口〔MENU-W24 R232〕〕E14 沿留六件
+                    // 全闭＝〔E15-①〕(勘误裁定) E14-②「三壳三支同宿」推翻
+                    // ＝三体分立 {8504b0=[4b0,54c] 157B 尾 ret 0x14＝5 栈参
+                    // ev25-d 调用形对合/850550=[550,5aa] 91B 尾 ret 0xc/
+                    // 8505b0=[5b0,64c] 157B 孪生模板 sub esp,0xe0}＋E8 站
+                    // 逐支落位 {0x10 站 0x6f850535→84c1c0∈8504b0/0x14 站
+                    // 0x6f850594→84c2a0∈850550/0x15 站 0x6f850635→84c380
+                    // ∈8505b0}＝EV9 壳表维持；850550 全 .text 零 E8+E9
+                    // caller＝kind 0x14 wrapper 触发面静态不可达沿留/
+                    // 8505b0 caller 恰 1＝0x6f848ccc∈FUN_6f848c90＝
+                    // 〔E15-②〕(A 闭) op 0x14 成功支发送体 FUN_6f8560f0 体
+                    // 级全闭（寄存器参形 mov edi,edx/mov ebx,ecx＝ECX 下发
+                    // 宿主/EDX 载荷指针；发送序 {CDataStoreCache<1460> vft
+                    // 0x6f973210 存→push 0xf7（68 形）→push 0x2a（6a 形）
+                    // ＝wire op 0x2a→push 0＋call 6f04e050＝u16(0)→mov
+                    // edx,edi＋call 6f866b50＝EDX 载荷附加→6f04ecb0/
+                    // 6f04dc30 借出→mov ecx,ebx＋call 6f1648e0＝经调用方
+                    // ECX 下发}＝lag 通知回执面 [0xf7][0x2a][u16 0]＋reader
+                    // 读带字节；862510＝EV5 事实㉒ 在库 join 零重证；8560f0
+                    // caller 恰 1＝0x6f8602c1 双码双通道）＝〔E15-③〕(A 闭)
+                    // op 0x51 转发体 FUN_6f8857f0 体级全闭＝Warden 下行数据
+                    // 承载臂（146B thiscall ECX=[node+0x10] ret 8；[this+4]
+                    // 门→6f04ea40 blob append 进 [this+0x2c]→vt slot9 站
+                    // 0x6f88581c（e0313 §8 join 复钉）→vt slot2 站
+                    // 0x6f885838→MSVCR120!memmove IAT [0x6f94e46c]＝缓冲
+                    // 裁剪→[+0x3c] 剩余长→885270 成功冲刷 {8852f0,885750,
+                    // 8852a0}/885890 失败＝push "WardenClient.cpp"
+                    // @0x6fa6901c＋call 6f1205ce＝typed-free 文件/行审计释放
+                    // [+0x24]；WardenClient RTTI 全链＝TD .?AVWardenClient@@
+                    // @0x6fbb5944→COL 0x6facfec0→静态 vtable 0x6fa68fe8
+                    // slots[0..4] 全 Warden 带→vft store 构造站恰 2
+                    // {0x6f885134∈FUN_6f885120, 0x6f8851d9∈FUN_6f8851b0}
+                    // ＋邻座基 Client::Library 纯虚＝构造 caller 边
+                    // {0x6f857faf∈FUN_6f857f60, 0x6f8590d9∈FUN_6f858e30}＝
+                    // [session+0x10] 内嵌成员；8857f0 caller 恰 2 {0x6f7b662c
+                    // ∈FUN_6f7b6600 第二 Warden 装载路（call 6f795510 装载
+                    // ＋[esi+0x14] setne 返 bool）, 0x6f8620b7 op 0x51 臂}）
+                    // ＝0x50/0x51「状态对」正名＝Warden 下行数据承载对＝
+                    // 〔E15-④〕(B 闭) 850830/8508a0 分派体内层全闭（850830
+                    // ＝记录 {u8@0 站 0x6f850849/u16@+1 站 0x6f850854/bytes
+                    // @+3 memcpy 站 0x6f850869} 栈构建＋ECX 直通→push 0x20
+                    // ＋call 84cc40；8508a0＝SEH＋空记录 {0,0,0}＋入参清理门
+                    // →851e90 入站名册释放＋push 0x2e＋call 84cd20＋typed-
+                    // free {0,−2,TD 0x6fb8a97c}；caller 各恰 1 双码双通道）
+                    // ＋FUN_6f850ab0 体级＝[node+0x58] ECX 实有消费（Ghidra
+                    // 伪码零显形＝「伪码隐 ECX 键参须字节裁决」先例再证＝
+                    // GetTickCount 时源→DataStore vt slot10→mov ecx,
+                    // [esi+0x14]＝[node+0x58]+0x14 调度队列→EvtSched
+                    // 6f0578d0→失败支 851150 即时分派＝点对象＝EngineNet
+                    // 事件管理对象 {+0x14 队列, +0x664 观察者集合}；类名
+                    // RTTI 归按需＝vtable-imm32 census 恰 4 站 CAgentTimer
+                    // ×2/FloatMini×2 非 EngineNet 带）＋kind 0x20/0x2e wire
+                    // 新钉 {83f020={u8,u16,bytes}/83f050=push 0x10 上限＋
+                    // 6f83da70 列表追加}＝〔E15-⑤〕(B 闭) 83f0e0 孤儿
+                    // writer 三通道定谳（Ghidra 无过程条目＋44 壳 writer 表
+                    // 无宿主＋全 .text E8/E9 零 caller）＝死代码/未挂壳面
+                    // ＋kind 0x14/0x15 wire 载荷定谳 {83eeb0={u32,u32,blob
+                    // 经 f3e0}/83eee0={u32,u8,blob 经 f530,blob 经 f3e0,
+                    // u32@[+0xd8]}}＋04ea50=0x20B 定长 blob 原语＝EV15 新
+                    // 沿留接转下一取证窗 {850550 触发面/FUN_6f848c90·
+                    // FUN_6f7b28f0 体级＋FUN_6f795510 装载源（Warden 装载路
+                    // 0x6f79/0x6f7a/0x6f7b 带深读）/WardenClient 构造 caller
+                    // 容器 FUN_6f857f60·FUN_6f858e30 体级/WardenClient
+                    // vtable 槽体 {8852e0,8855b0,885510,8854d0,8854f0}＋
+                    // 冲刷链 {8852f0,885750,8852a0} 深体/[node+0x58] 点对象
+                    // 类名 RTTI（构造站另寻）/6f866b50·6f04ecb0·04ea50
+                    // 序列化原语深形/f3e0·f530·f4e0·83fda70 blob 段深读}
+                    // ＝按需取证＋(vii)(viii) 运行期维持归他机＝产品无网络
+                    // 栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
                         if let Some(chat) = self.lan_chatroom.as_mut() {

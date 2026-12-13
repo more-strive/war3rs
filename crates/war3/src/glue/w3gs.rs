@@ -48,9 +48,16 @@ pub const OP_PING_FROM_HOST: u8 = 0x01;
 /// 装载全形＝{u16 len≤0x80, bytes} 门站 0x6f8507ca→memcpy 站 0x6f8507e2→
 /// push 0x19 站 0x6f8507f3→`FUN_6f84ca80` 站 0x6f8507f5＝130B 串面（与本 op
 /// `sub esp,0xa0` 130B 缓冲对合）；`FUN_6f8504b0` 装载全形精化＝ev25-d 在库
-/// raw join 0x10 支装配＋体级 E8 勘正＝ev25-d 伪码部分截断＝体续 kind 0x14 支
-/// （站 0x6f850590/0x6f850594）＋kind 0x15 支（站 0x6f850633/0x6f850635）＝
-/// 三壳三支同宿 {0x10,0x14,0x15}）。
+/// raw join 0x10 支装配（{u32,u8 slot,4 dword,u8 count<9 钳,0x2e dword,u32}，
+/// 尾 `mov ecx,0x2e; rep movsd`＝184B 定长块拷＋push &[ebp-0xe0]）。E-0341 增
+/// 补 EV15 事实E15-① 勘误裁定＝E14-②「三壳三支同宿」读法推翻＝三体分立
+/// （procedure_info 权威范围：`FUN_6f8504b0`=[0x6f8504b0,0x6f85054c] 157B 尾
+/// `ret 0x14`＝5 栈参／`FUN_6f850550`=[550,5aa] 91B 尾 `ret 0xc`／
+/// `FUN_6f8505b0`=[5b0,64c] 157B 孪生模板 `sub esp,0xe0`；kind 0x14 支站
+/// 0x6f850590/0x6f850594∈`FUN_6f850550` 体、kind 0x15 支站 0x6f850633/
+/// 0x6f850635∈`FUN_6f8505b0` 体＝ev25-d 伪码即 8504b0 全体非截断；EV9 壳表
+/// {0x14→850550, 0x15→8505b0} 维持；850550 全 .text 零静态 caller＝触发面
+/// 不可达沿留、8505b0 caller 恰 1＝0x6f848ccc∈`FUN_6f848c90`）。
 pub const OP_SLOTINFOJOIN: u8 = 0x04;
 /// H→C 拒绝加入（E-0325；cb2 op 0x05 接收臂体级＝E-0341 增补 EV13 事实E13-②
 /// 退出通知臂〔衍生命名〕：载荷 u32（reader 0x6f866440）→state<3∧
@@ -76,8 +83,11 @@ pub const OP_COUNTDOWN_END: u8 = 0x0B;
 /// →`FUN_6f845120` thiscall [ebx+0x50]（EV6 事实㉟ 限频槽 join，返 0 即弃）
 /// →`FUN_6f85dc30` 宿主查找（ECX=0x6fbf1438＝EV31 join）→dst-slot 匹配→
 /// 自/宿门→`FUN_6f850830(dst_slot, ptr, len)`＝kind 0x20 聊天消息事件站
-/// thiscall [node+0x58]（L781 join 实体化）→dtor [0x6f952120]＝op 0x0f
-/// 转发 thunk 消费端全链闭合）。
+/// thiscall [node+0x58]（L781 join 实体化；E-0341 增补 EV15 事实E15-④ 内层
+/// 体级＝记录 {u8@0 站 0x6f850849/u16@+1 站 0x6f850854/bytes@+3 memcpy 站
+/// 0x6f850869} 栈构建＋ECX 直通（`mov esi,ecx`/`mov ecx,esi`）→push 0x20＋
+/// call `FUN_6f84cc40` 站 0x6f85087c＝caller 恰 1 双码闭）→dtor [0x6f952120]＝
+/// op 0x0f 转发 thunk 消费端全链闭合）。
 pub const OP_CHAT_FROM_HOST: u8 = 0x0F;
 pub const OP_REQJOIN: u8 = 0x1E;
 pub const OP_LEAVEGAME: u8 = 0x21;
@@ -128,7 +138,14 @@ pub const OP_LAG_VOTE_B: u8 = 0x11;
 /// 索引表 [+0x114]/[+0x118] 换链 walk→`cmp [edi+0x44],1` 站 0x6f860295＋
 /// `mov [edi+0x44],7` 站 0x6f86029b＝+0x44 域 {1→7} 写＝E13-② 三写路
 /// {862d90 委托/0x13 常量/0x1c 载荷} 扩谱第四写路→尾链 `FUN_6f862510`/
-/// `FUN_6f8560f0` 两 callee 体级未逐＝沿留）。
+/// `FUN_6f8560f0`。E-0341 增补 EV15 事实E15-②：尾链体级全闭＝862510
+/// （EV5 事实㉒ 在库 join 零重证）返 ≠2＝lag 换链成功门（`cmp eax,2; je` 站
+/// 0x6f8602b6）→`FUN_6f8560f0`＝成功支发送体（寄存器参形 `mov edi,edx`/
+/// `mov ebx,ecx`＝ECX 下发宿主/EDX 载荷指针；发送序 {vft 0x6f973210 存→
+/// push 0xf7（68 形）→push 0x2a（6a 形）＝**wire op 0x2a**→push 0→u16(0)→
+/// `mov edx,edi`＋call `FUN_6f866b50` 载荷附加→6f04ecb0/6f04dc30 借出→
+/// `mov ecx,ebx`＋call `FUN_6f1648e0` 经调用方 ECX 下发}＝lag 通知回执面
+/// [0xf7][0x2a][u16 0]＋reader 读带字节；8560f0 caller 恰 1＝0x6f8602c1）。
 pub const OP_ROUTER_PING: u8 = 0x14;
 /// H→C 踢出（空载荷，事实⑩ `0x6f86ac00`）。
 pub const OP_KICK: u8 = 0x1B;
@@ -201,11 +218,22 @@ pub const OP_TURN_PENDING: u8 = 0x48;
 /// {7,8}, else 10}（E12-② join）。e0325 未决⑤ 0x50 实体化；wire 载荷仍不
 /// 结构化）。
 pub const OP_STATE_PAIR_50: u8 = 0x50;
-/// H→C 状态对（未决⑤→0x51 半闭＝E-0341 增补 EV14 事实E14-①：cb2 op 0x51
-/// handler＝`FUN_6f862060` 持图旗门转发臂＝持图旗必置门站 0x6f862067＋锁级
-/// 0 变体＋`FUN_6f8857f0` thiscall(node+0x10) 站 0x6f8620b7 未名转发（载荷
-/// [u32][u32] e0325 L169 join）＋[node+0x14] 门站 0x6f8620bc；8857f0 体级
-/// 未逐＝沿留。e0325 未决⑤ 0x51 部分闭＝余量移交；wire 载荷仍不结构化）。
+/// H→C 状态对（未决⑤→0x51 全闭＝E-0341 增补 EV14 事实E14-① handler＝
+/// `FUN_6f862060` 持图旗门转发臂＝持图旗必置门站 0x6f862067＋锁级 0 变体＋
+/// `FUN_6f8857f0` thiscall(node+0x10) 站 0x6f8620b7 转发＋[node+0x14] 门站
+/// 0x6f8620bc。E-0341 增补 EV15 事实E15-③＝e0325 未决⑤ 0x51 半闭余量收口：
+/// 8857f0 体级全闭＝Warden 下行数据承载臂（thiscall ECX=[node+0x10] `ret 8`；
+/// [this+4] 模块对象门→`FUN_6f04ea40` blob append 进 [this+0x2c]→vt slot9
+/// 取缓冲（站 0x6f88581c e0313 join）→vt slot2 模块消费（站 0x6f885838）→
+/// MSVCR120!memmove IAT [0x6f94e46c] 裁剪→[+0x3c] 剩余长→`FUN_6f885270`
+/// 成功冲刷 {8852f0,885750,8852a0}/`FUN_6f885890` 失败＝"WardenClient.cpp"
+/// typed-free 文件/行审计释放 [this+0x24]；WardenClient RTTI 全链＝TD
+/// `.?AVWardenClient@@` @0x6fbb5944→COL 0x6facfec0→静态 vtable 0x6fa68fe8
+/// ＝构造站恰 2＝[session+0x10] 内嵌成员；8857f0 caller 恰 2 {0x6f7b662c∈
+/// `FUN_6f7b6600` 第二 Warden 装载路, 0x6f8620b7}）。0x50/0x51「状态对」
+/// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
+/// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
+/// e0325 L169 维持）。
 pub const OP_STATE_PAIR_51: u8 = 0x51;
 
 /// 地图分片数据上限（`0x5a2`，发送/Client 收/Router 收三处独立门，事实⑧；
