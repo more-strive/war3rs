@@ -1,0 +1,95 @@
+MENU-EV37 probe (E-0341 EV17) — EV16 新沿留续取证，零桥+PE 直读+ev45 raw 消费
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0.game.sha256  target digest re-verified at probe run time
+
+-- S1  装载链深形 {7b27a0, 794ad0, 7a8af0, 6f0344b0} (ev45-a) --
+[PASS] S1.7b27a0.extent  7b27a0 body [0x6f7b27a0,0x6f7b2876) 215B 5 blocks (REA info)
+[PASS] S1.794ad0.extent  794ad0 body 317B 14 blocks non_contiguous (1B gap @0x6f794af9)
+[PASS] S1.7a8af0.bytes  7a8af0 30B full: vt slot9(0x24) call(edi,edi+4,0) + [ebx+0x14]=[edi] snapshot + ret(this)
+[PASS] S1.6f0344b0.bytes  6f0344b0 12B full: mov edx,[ecx+0x14]; xor eax,eax; cmp edx,[ecx+0x10]; sete al; ret = CDataStore family vt slot6 = equality predicate (E16-⑤ '真装载器' narrative → mechanical predicate refinement)
+[PASS] S1.7b27a0.e8  7b27a0 E8 set {1577e0 lock, 120634=Ordinal_501 thunk ×2 (0x20/0x10 blobs), 7a1640 dispatch, 158440 unlock ×2, 771125 cookie ×3} (fake E8 filtered by image range)
+[PASS] S1.794ad0.e8  794ad0 E8 set {04ea40 blob append ×2} = E16-⑧ primitive join; callback/vt calls indirect (ff 5x)
+[PASS] S1.7b27a0.decomp  7b27a0 decompile join: state>6 gate [in_ECX+0x3fc], Ordinal_501 0x20/0x10 blobs, FUN_6f7a1640 dispatch
+[PASS] S1.794ad0.decomp  794ad0 decompile join: pump loop {u16 len [p1+0x2fe], op raw [p1+0x2fc], vt9 [p1+0x300]+0x24, callback (*param_5)(p1,op,payload,len)} = Warden 下行载荷泵
+[PASS] S1.thunk501  0x6f120634 = IAT jmp thunk (ff 25) = Ordinal_501 blob-copy thunk station (E16-⑧ 501 family join)
+
+-- S2  泵回调 case 臂 {7b8230, 7b8390, 7b8200} (ev45-b) --
+[PASS] S2.7b8230.extent  7b8230 body 343B (case 0 arm = init/notify)
+[PASS] S2.7b8230.e8  7b8230 E8 set {1577e0 lock, 152c10, 1645d0, 7ba4a0, 7b0310(3), 164400, 79d7c0(&local_130 0x44B record build), 1587b0, 158440, 771125}
+[PASS] S2.7b8390.e8  7b8390 E8 set {1577e0, 7b87e0([+0x418] teardown), 7b72f0(state 2..4), 7b73b0(state 0xb), 7b78e0(state 7..8), 7b73e0([+0x328]), 7b0310(0), 7b7ae0(0xc), 1645b0/1645f0([+0x414]), 158440}
+[PASS] S2.7b8200.e8  7b8200 E8 set {1577e0, 1587b0, 158440} = minimal counter arm
+[PASS] S2.7b8200.bytes  7b8200 dec [esi+0x41c] station 0x6f7b820f (counter arm; lock obj [esi+0x3e4]/[esi+0x420])
+[PASS] S2.7b8230.decomp  7b8230 decompile join: init gate [+0x424]==0, [+0x418]=param_3, 0x44B record → FUN_6f79d7c0
+[PASS] S2.7b8390.decomp  7b8390 decompile join: state switch [+0x3fc] {2..4→7b72f0, 7..8→7b78e0, 0xb→7b73b0}, 7b0310(0)
+
+-- S3  WardenClient slot5/6 + helper 四件 (ev45-c) --
+[PASS] S3.8856f0.e8  8856f0 slot5 E8 {1205ce=Ordinal_403 free old [+0x24], 120628=Ordinal_401 alloc, 771a66=memcpy thunk}
+[PASS] S3.885690.e8  885690 slot6 E8 {771a66 memcpy, 1205ce free} + mov al,1 return-true
+[PASS] S3.885560.e8  885560 helper E8 {1205d4=Ordinal_578 snprintf thunk ×2: 16-loop site + tail site}
+[PASS] S3.885310.e8  885310 helper E8 {885370 lookup-transform}; vt slot10 call ff 50 28 + slot11 ff 52 2c
+[PASS] S3.885310.vt  885310 vt call stations: ff 50 28 @0x6f885336 = [vft+0x28] slot10 (get pair), ff 52 2c @0x6f885361 = [edx+0x2c] slot11 (release)
+[PASS] S3.885bb0.ffa  885bb0 module unloader: mov ebx,[0x6f94e184]=FreeLibrary IAT ptr load + call [0x6f94e164]=GetModuleHandleA + call [0x6f94e26c]=VirtualFree(MEM_RELEASE 0x8000) + zero {+0,+4}
+[PASS] S3.885bb0.vfree  885bb0 VirtualFree arg push 0x8000 (MEM_RELEASE) station 0x6f885bec
+[PASS] S3.8858e0.e8  8858e0 module-table lookup: zero E8 (pure arithmetic [base+0x10]/+0x14/+0x18 form)
+[PASS] S3.8856f0.cpp  8856f0 audited-free/alloc arm: push 0x165 @0x6f885700 + push "WardenClient.cpp"(0x6fa6901c) @0x6f885705 (Ordinal_403); push 0x166 @0x6f885715 + push 0x6fa6901c @0x6f88571a (Ordinal_401)
+[PASS] S3.885690.cpp  885690 push 0x173 @0x6f8856c1 + push "WardenClient.cpp"(0x6fa6901c) @0x6f8856c6 (Ordinal_403)
+
+-- S4  slot41 两件 {847860, 845fb0} (ev45-d) --
+[PASS] S4.847860.bytes  847860 BNET slot41 30B full: call 6f8472d0(this) + FUN_6f84fd80(this,p1,p2,0) + ret 8 (slot34 family member join E16-①)
+[PASS] S4.847860.e8  847860 E8 set {8472d0 pre-hook, 84fd80 shared forward}
+[PASS] S4.845fb0.bytes  845fb0 LOOP slot41 22B full: call [vft+0x90]=slot36(2,0,0) + mov eax,0xf (kind 0xf) + ret 0x10
+[PASS] S4.845fb0.ret  845fb0 tail ret 0x10 (4 stack params)
+
+-- S5  嵌入形 slot7 adjustor 双 thunk + deleting-dtor 包装 (ev45-d/e) --
+[PASS] S5.859523.bytes  859523 Game 嵌入形 slot7 adjustor 8B: sub ecx,0x10; jmp 0x6f859920 (inner→outer this adjust)
+[PASS] S5.7aac43.bytes  7aac43 BNChat 嵌入形 slot7 adjustor 8B: sub ecx,0x10; jmp 0x6f7ab2d0
+[PASS] S5.859523.jmp  859523 jmp target = 0x6f859920 (Game deleting-dtor wrapper)
+[PASS] S5.7aac43.jmp  7aac43 jmp target = 0x6f7ab2d0 (BNChat deleting-dtor wrapper, new function face)
+[PASS] S5.859920.e8  859920 wrapper E8 {858e30 Game dtor, 1205ce=Ordinal_403 thunk} (E16-⑦ thunk join)
+[PASS] S5.859920.td  859920 push 0x6f950b70 station 0x6f859939
+[PASS] S5.7ab2d0.e8  7ab2d0 wrapper [0x6f7ab2d0,0x6f7ab2fb) 46B E8 {7a77a0 BNChat dtor (E16-⑥ 8851b0 callers join), 1205ce}; same-template neighbor wrapper @0x6f7ab300 (int3 gap) = BNChat second deleting-dtor face
+[PASS] S5.7ab2d0.td  7ab2d0 push 0x6f950b70 station 0x6f7ab2e9 (same audited-free name variant)
+[PASS] S5.td.name  0x6f950b70 TD name field reads '%s_V%d' = audited-free name FORMAT string (not a class TD name); E16-⑥ 'TD 0x6f950b70' label refinement: TD-form named free, name = %s_V%d pattern
+
+-- S6  eh 元素对 {8850f0, 8851a0} + 885110 + Client::Library vtable (零桥直证；REA catalog 缺函×2) --
+[PASS] S6.rea.invalid  REA ev45-d invalid_request ×2 = Ghidra catalog has no procedure at 0x6f8850f0/0x6f8851a0 (pointer-referenced only); zero-bridge byte proof below
+[PASS] S6.8850f0.bytes  8850f0 eh element ctor 23B [0x6f8850f0,0x6f885107): zero {+0,+4,+8} of 12B element + ret (eax=this)
+[PASS] S6.8851a0.bytes  8851a0 eh element dtor 5B jmp thunk
+[PASS] S6.8851a0.jmp  8851a0 jmp target = 0x6f885bb0 (module unloader = element dtor body)
+[PASS] S6.885110.bytes  885110 8B: mov [ecx],0x6fa68fc8; mov eax,ecx; ret (interface vft getter/ctor fragment)
+[PASS] S6.68fc8.slots  0x6fa68fc8 vtable slots[0..6] = purecall 0x6f771134 ×7 (abstract interface)
+[PASS] S6.68fc8.col  0x6fa68fc8 COL 0x6facfeac → TD .?AULibrary@Client@@ (Client::Library abstract interface vft)
+[PASS] S6.standalone.repin  standalone 0x6fa68fe8 slots[0..7] re-pin (E16-⑥⑦ join; slot5/6 = {8856f0, 885690})
+[PASS] S6.standalone.pure  standalone slots[8..12] = purecall ×5 re-pin
+[PASS] S6.standalone.col  standalone COL 0x6facfec0 → .?AVWardenClient@@ re-pin
+[PASS] S6.warden.string  'WardenClient.cpp' filename string @0x6fa6901c (immediately after standalone vft slots[8..12]; = audited free/alloc name arg of 8856f0/885690 join S3)
+
+-- S7  caller 容器 {7ad9d0} (ev45-e) --
+[PASS] S7.7ad9d0.extent  7ad9d0 body [0x6f7ad9d0,0x6f7ada48) 121B (BattleNetChat factory)
+[PASS] S7.7ad9d0.e8  7ad9d0 E8 {120628=Ordinal_401 audited alloc, 7a55f0 BattleNetChat ctor} = REA callers {6f7a55f0} join
+[PASS] S7.7ad9d0.alloc  7ad9d0 Ordinal_401 arg pushes: 0x1050 @0x6f7ada04 (object size 4176B), line 0xbd @0x6f7ad9fa, "BattleNetChat.cpp"(0x6fa5d3dc) @0x6f7ad9ff
+[PASS] S7.7ad9d0.decomp  7ad9d0 decompile join: Ordinal_401(0x1050,"BattleNetChat.cpp",0xbd,...) SEH-wrapped factory, null→return 0
+
+-- S8  0x6f866fa5 孤儿壳（E16-⑧ 第二 E8 直调站归属）--
+[PASS] S8.resolve.neg  REA resolve 0x6f866fa5 = not_in_procedure (Ghidra catalog negative; zero-bridge positive below)
+[PASS] S8.wrapper.bytes  orphan wrapper [0x6f866fa0,0x6f866fae) 14B: push esi; push 0x10; mov esi,ecx; call 0x6f83da70; mov eax,esi; pop esi; ret (83da70(this,0x10) 16B-record serializer wrapper)
+[PASS] S8.wrapper.call  wrapper E8 @0x6f866fa5 target = 0x6f83da70 (E16-⑧ 正名体 join)
+[PASS] S8.wrapper.arg  wrapper push 0x10 (record size arg) station 0x6f866fa1
+
+-- S9  DAT_6fbee698 双桶会话表全谱 (零桥 census + ev45-f resolve 77/77) --
+[PASS] S9.census.count  raw 0x6fbee698 dword sites in .text = 77
+[PASS] S9.forms  instruction forms at site-3: mov ecx,[esi*4+DAT]×72 + mov esi,…×4 + mov edi,…×1 (absolute-SIB scale4 base=disp32 form; zero push artifacts)
+[PASS] S9.writes  zero write-form instructions (89/88 prefix) = 静态写站零命中
+[PASS] S9.lock.protocol  77/77 sites preceded by call FUN_6f157840 at site-8 (E11-④ lock primitive join; lock→head read→test→jle walk protocol)
+[PASS] S9.joins  in-library joins: 7925f0 (E16-③ station 0x6f792621 = operand site 0x6f792624), 794870 (e0132), 790430/791920 (e0162 sink wrappers)
+[PASS] S9.resolve.all  ev45-f resolve 77/77 ok zero isError
+[PASS] S9.containers  76 distinct container functions; FUN_6f7914c0 = sole double-reader {0x6f7914f2, 0x6f791581}
+[PASS] S9.band  71 sites in 0x6f79 BN band + 6 sites in 0x6f7a/0x6f7b band {7ab7c0, 7ab890, 7ad060, 7af8e0, afd40, 7b1a40 containers}
+
+-- S10  bookkeeping --
+[PASS] S10.jobs  ev45-a..f six jobs = 104 calls = 5 batch_decompile (21 items: 19 ok + 2 catalog-miss isError) + 21 procedure_info (19 ok + 2 isError same pair) + 78 resolve_containing_procedure (1 + 77); isError = 8850f0/8851a0 catalog-miss only
+[PASS] S10.iserr  total isError faces across ev45-a..e = 4 (2 batch items + 2 procedure_info, all 0x6f8850f0/0x6f8851a0)
+[PASS] S10.errf  ev45-f resolve job zero isError
+
+-- 70 checks: 70 PASS / 0 FAIL --
+digest sha256 = 2c6e75e18fafe24ad01f3277f5170c61549e3d7c26a9f0787a5493bca4aa2324

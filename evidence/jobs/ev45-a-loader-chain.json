@@ -1,0 +1,15 @@
+{
+ "name": "ev45-a-loader-chain",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f7b27a0", "0x6f794ad0", "0x6f7a8af0", "0x6f0344b0"]
+   }
+  },
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7b27a0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f794ad0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7a8af0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f0344b0"}}
+ ]
+}

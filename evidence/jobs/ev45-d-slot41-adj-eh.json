@@ -1,0 +1,17 @@
+{
+ "name": "ev45-d-slot41-adj-eh",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f847860", "0x6f845fb0", "0x6f859523", "0x6f7aac43", "0x6f8850f0", "0x6f8851a0"]
+   }
+  },
+  {"tool": "procedure_info", "args": {"procedure": "0x6f847860"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f845fb0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f859523"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7aac43"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8850f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8851a0"}}
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "name": "ev45-c-slots-helpers",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f8856f0", "0x6f885690", "0x6f885560", "0x6f885310", "0x6f8858e0", "0x6f885bb0"]
+   }
+  },
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8856f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f885690"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f885560"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f885310"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8858e0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f885bb0"}}
+ ]
+}

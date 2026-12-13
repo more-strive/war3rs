@@ -1,0 +1,14 @@
+{
+ "name": "ev45-b-pump-arms",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f7b8230", "0x6f7b8390", "0x6f7b8200"]
+   }
+  },
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7b8230"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7b8390"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7b8200"}}
+ ]
+}
