@@ -43,7 +43,7 @@ use super::cli::{parse_input_script, Args, USAGE};
 use super::client_host::ClientHost;
 use super::terrain::{
     build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu, build_splat_strip_face,
-    GeosetFaceCpu, SplatStripFace,
+    build_water_face, GeosetFaceCpu, SplatStripFace, WaterFaceCpu,
 };
 use super::{
     activate_gate, install_root_missing, jass_gate_effective, jass_gate_from_source,
@@ -58,6 +58,7 @@ pub(super) struct WorldLaunch {
     pub(super) geoset_face: Option<GeosetFaceCpu>,
     pub(super) overlay_face: Option<OverlayFace>,
     pub(super) splat_face: Option<SplatStripFace>,
+    pub(super) water_face: Option<WaterFaceCpu>,
     pub(super) world_scene: Option<WorldScene>,
     pub(super) gate: ActivateGate,
     /// 全屏模式匹配五值（`Some`＝E-0139 选择器命中全屏；`None`＝窗口化支）。
@@ -251,6 +252,30 @@ pub(super) fn launch_world(
     //     纹理=Terrain.slk dir/file→BLP（E-0252 ①链，覆盖序级联）；纹理不
     //     完整=结构化失败（不白垫）。诊断编码退役：geoset 缺席/失败不回落
     //     诊断管线（SCENE-GEOSET-UNRESOLVED 显式行）。
+    // 水体桥面（R318 WATERWIRE：地形面在场即装配；无水角/缺行=空槽如实锚行）。
+    let water_face = {
+        let mut flow = match AssetFlow::open(
+            &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
+                .iter()
+                .map(|n| root.join(n))
+                .collect::<Vec<_>>(),
+        ) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                println!("SCENE-WATER unresolved reason=asset-flow error={e}");
+                None
+            }
+        };
+        let terrain_ref = terrain_face.as_ref();
+        match (terrain_ref, flow.as_mut()) {
+            (Some(t), Some(flow)) => {
+                let f = build_water_face(t, &mut |p| flow.read_asset(p));
+                println!("{}", f.anchor);
+                Some(f)
+            }
+            _ => None,
+        }
+    };
     let geoset_face = {
         let mut flow = match AssetFlow::open(
             &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
@@ -627,6 +652,7 @@ pub(super) fn launch_world(
         geoset_face,
         overlay_face,
         splat_face,
+        water_face,
         world_scene,
         gate,
         mode_prefs,

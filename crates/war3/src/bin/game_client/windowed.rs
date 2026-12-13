@@ -31,11 +31,14 @@ use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
 use super::game_camera;
 use super::session_hud::{self, HudSessionLink, ResourceProjection};
-use super::terrain::{build_geoset_gpu, GeosetFaceCpu, SplatStripFace};
+use super::terrain::{
+    build_geoset_gpu, build_water_gpu, GeosetFaceCpu, SplatStripFace, WaterFaceCpu,
+};
 use super::world_build::WorldLaunch;
 use super::EXIT_GPU;
 use war3::render::splat_draw::SplatColorInputs;
 use war3::render::splat_host::TerrainSplatStrip;
+use war3::render::terrain_water_gpu::TerrainWaterGpu;
 
 /// 窗口化墙钟生成器（会话起点起算毫秒；入口侧显式生成——无头侧=入口算术
 /// 序列，两路均由本入口供给 `FrameInput::ts_ms`）。
@@ -230,6 +233,8 @@ pub(super) struct ClientApp {
     /// 地面游程带 CPU 面（w42 第②轮 W3 入口；None=装配失败=SCENE-GEOSET
     /// 结构化行，不回落诊断管线）。
     geoset_face: Option<GeosetFaceCpu>,
+    /// 水体桥面 CPU 面（R318 WATERWIRE；None=无水/装配缺席）。
+    water_face: Option<WaterFaceCpu>,
     /// 地形 splat 条带宿主（E-0300 增补十六两站·SPLAT-W5b；块域=SCENE-SPLATGRID
     /// 桥面域，无地图=0×0 零态）。通道离线声明=门关/dt 0（运行期接线条带域沿留）。
     strip: TerrainSplatStrip,
@@ -239,6 +244,8 @@ pub(super) struct ClientApp {
     geoset_gpu: Option<(wgpu::TextureFormat, TerrainGeosetGpu)>,
     /// 覆盖层 GPU 管线（同上格式绑定；E-0298 消费刀②）。
     overlay_gpu: Option<(wgpu::TextureFormat, TerrainOverlayGpu)>,
+    /// 水体 GPU 管线（同上格式绑定；E-0300 增补十二消费）。
+    water_gpu: Option<(wgpu::TextureFormat, TerrainWaterGpu)>,
     /// 世界模型 GPU 面（同上格式绑定；绘制清单逐帧刷新=场景差分单一源）。
     world_gpu: Option<(wgpu::TextureFormat, WorldModelsGpu)>,
     /// 本帧场景差分所用的脚本单位面快照（逐实例姿态层与场景见同一活性集；E-0332 消费注记二）。
@@ -287,6 +294,7 @@ impl ClientApp {
         geoset_face: Option<GeosetFaceCpu>,
         overlay_face: Option<OverlayFace>,
         splat_face: Option<SplatStripFace>,
+        water_face: Option<WaterFaceCpu>,
         world_scene: Option<WorldScene>,
         args: &Args,
         gate: ActivateGate,
@@ -308,11 +316,13 @@ impl ClientApp {
             cache: HudTextureCache::default(),
             gpu_textures: None,
             geoset_face,
+            water_face,
             strip,
             overlay_face,
             world_scene,
             geoset_gpu: None,
             overlay_gpu: None,
+            water_gpu: None,
             world_gpu: None,
             unit_face: ScriptUnitsFace::empty(),
             unit_pose: None,
@@ -523,6 +533,18 @@ impl ClientApp {
                 self.geoset_gpu = Some((view_format, gpu));
             }
         }
+        // 水体 GPU（R318 WATERWIRE：格式绑定同源重建；CPU 面缺席=None 不建）。
+        if let (Some(wf), Some(gf)) = (self.water_face.as_ref(), self.geoset_face.as_ref()) {
+            let rebuild = !self
+                .water_gpu
+                .as_ref()
+                .is_some_and(|(fmt, _)| *fmt == view_format);
+            if rebuild {
+                let gpu = build_water_gpu(&gfx.device, &gfx.queue, view_format, wf, gf)
+                    .expect("water gpu 构建（CPU 面已过校验）");
+                self.water_gpu = Some((view_format, gpu));
+            }
+        }
         if let Some(scene) = self.world_scene.as_ref() {
             let rebuild = !self
                 .world_gpu
@@ -600,6 +622,7 @@ impl ClientApp {
             (Some((_, g)), overlay) => TerrainLayer::Geoset {
                 ground: g,
                 overlay: overlay.map(|(_, o)| o),
+                water: self.water_gpu.as_ref().map(|(_, w)| w),
             },
             (None, Some((_, o))) => TerrainLayer::Overlay(o),
             (None, None) => TerrainLayer::None,
@@ -827,6 +850,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         geoset_face,
         overlay_face,
         splat_face,
+        water_face,
         world_scene,
         gate,
         mode_prefs,
@@ -838,6 +862,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         geoset_face,
         overlay_face,
         splat_face,
+        water_face,
         world_scene,
         args,
         gate,

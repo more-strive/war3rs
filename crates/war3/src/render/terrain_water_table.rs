@@ -184,6 +184,35 @@ pub struct WaterSlkRow {
     pub max_xyz: [f32; 3],
     /// `[15..17] rateX/rateY/rateZ`。
     pub rate_xyz: [f32; 3],
+    /// `[28..31] Smin_A/Smin_R/Smin_G/Smin_B`（CWaterDB 列名表 `0x6fa510d8..`
+    /// 第 28–31 列）按 `FUN_6f6cd9a0` 装载形打包＝`A<<24|R<<16|G<<8|B`
+    /// （行对象 `+0x170`＝SMin——`FUN_6f72b270` LUT 浅水段起点色）。
+    pub s_min_argb: u32,
+    /// `[32..35] Smax_A/R/G/B`（行对象 `+0x174`＝SMax——浅水段终点色）。
+    pub s_max_argb: u32,
+    /// `[36..39] Dmin_A/R/G/B`（行对象 `+0x178`＝DMin——深水段起点色）。
+    pub d_min_argb: u32,
+    /// `[40..43] Dmax_A/R/G/B`（行对象 `+0x17c`＝DMax——深水段终点色）。
+    pub d_max_argb: u32,
+}
+
+impl WaterSlkRow {
+    /// 首帧纹理路径（`"%s%02d"` 第 0 帧——`FUN_6f743420` 装载形；空 texFile
+    /// 或 `numTex==0` = None→设备层回退纯色 `0x400000c0`）。
+    pub fn texture_name0(&self) -> Option<String> {
+        if self.tex_file.is_empty() || self.num_tex == 0 {
+            None
+        } else {
+            Some(format!("{}{:02}", self.tex_file, 0))
+        }
+    }
+}
+
+/// 四色列装载打包（`FUN_6f6e4c40/6f6e4c20/6f6ca080/6f6ca060`→
+/// `FUN_6f6cd9a0`）：`(A<<8|R)<<8|G)<<8|B`——R/G/B 三列+A 列（-1=缺省
+/// `0xff` 由装载器内联非此通用形——本层四色列恒在档，显式取值）。
+pub fn pack_argb(a: u32, r: u32, g: u32, b: u32) -> u32 {
+    ((a << 8 | r) << 8 | g) << 8 | b
 }
 
 /// `WaterLevelInfo` 装载后条目（`FUN_6f743420` 填充结果；原版跨步 `0x17c`）。
@@ -308,6 +337,24 @@ impl WaterSlkTable {
         let c_rate_x = col("rateX")?;
         let c_rate_y = col("rateY")?;
         let c_rate_z = col("rateZ")?;
+        // 四色列（CWaterDB 列名表 0x6fa510d8.. 第 28–43 列；ev49-b/c/d 取证）。
+        let col8 = |name: &'static str| -> Result<usize, WaterTableError> { col(name) };
+        let c_sa = col8("Smin_A")?;
+        let c_sr = col8("Smin_R")?;
+        let c_sg = col8("Smin_G")?;
+        let c_sb = col8("Smin_B")?;
+        let c_xa = col8("Smax_A")?;
+        let c_xr = col8("Smax_R")?;
+        let c_xg = col8("Smax_G")?;
+        let c_xb = col8("Smax_B")?;
+        let c_da = col8("Dmin_A")?;
+        let c_dr = col8("Dmin_R")?;
+        let c_dg = col8("Dmin_G")?;
+        let c_db = col8("Dmin_B")?;
+        let c_ta = col8("Dmax_A")?;
+        let c_tr = col8("Dmax_R")?;
+        let c_tg = col8("Dmax_G")?;
+        let c_tb = col8("Dmax_B")?;
 
         let mut rows = Vec::new();
         for r in 1..=max_row {
@@ -343,6 +390,30 @@ impl WaterSlkTable {
                     parse_f32(c_rate_y),
                     parse_f32(c_rate_z),
                 ],
+                s_min_argb: pack_argb(
+                    parse_u32(c_sa),
+                    parse_u32(c_sr),
+                    parse_u32(c_sg),
+                    parse_u32(c_sb),
+                ),
+                s_max_argb: pack_argb(
+                    parse_u32(c_xa),
+                    parse_u32(c_xr),
+                    parse_u32(c_xg),
+                    parse_u32(c_xb),
+                ),
+                d_min_argb: pack_argb(
+                    parse_u32(c_da),
+                    parse_u32(c_dr),
+                    parse_u32(c_dg),
+                    parse_u32(c_db),
+                ),
+                d_max_argb: pack_argb(
+                    parse_u32(c_ta),
+                    parse_u32(c_tr),
+                    parse_u32(c_tg),
+                    parse_u32(c_tb),
+                ),
             });
         }
         Ok(Self { rows })

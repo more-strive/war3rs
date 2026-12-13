@@ -76,6 +76,7 @@ use crate::render::terrain_geoset_gpu::{TerrainGeosetGpu, TerrainGeosetGpuError}
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
 use crate::render::terrain_overlay::{OverlayBlockGpuSet, TerrainOverlayGpu};
 use crate::render::terrain_textured::TerrainTexturedGpu;
+use crate::render::terrain_water_gpu::TerrainWaterGpu;
 
 /// 组合层身份（格式失配错误的层定位；HUD 管线为本层持有不变式，不出
 /// 现于失配错误）。
@@ -240,6 +241,9 @@ pub enum TerrainLayer<'a> {
         ground: &'a TerrainGeosetGpu,
         /// 叠加的纯色覆盖层（None=仅地面游程带）。
         overlay: Option<&'a TerrainOverlayGpu>,
+        /// 水体通道（R318 WATERWIRE：E-0300 增补十二消费——覆盖层之后
+        /// 同 pass 发射；pass1 无深度面=穿地形遮挡沿留）。
+        water: Option<&'a TerrainWaterGpu>,
     },
 }
 
@@ -529,7 +533,11 @@ impl Frame3d {
                     return Err(Frame3dError::TerrainOverlayCameraUnsupported);
                 }
             }
-            TerrainLayer::Geoset { ground, overlay } => {
+            TerrainLayer::Geoset {
+                ground,
+                overlay,
+                water,
+            } => {
                 if ground.format() != self.format {
                     return Err(Frame3dError::LayerFormatMismatch {
                         layer: FrameLayer::Terrain,
@@ -542,6 +550,15 @@ impl Frame3d {
                         return Err(Frame3dError::LayerFormatMismatch {
                             layer: FrameLayer::Terrain,
                             pipeline: o.format(),
+                            frame: self.format,
+                        });
+                    }
+                }
+                if let Some(w) = water {
+                    if w.format() != self.format {
+                        return Err(Frame3dError::LayerFormatMismatch {
+                            layer: FrameLayer::Terrain,
+                            pipeline: w.format(),
                             frame: self.format,
                         });
                     }
@@ -746,12 +763,20 @@ impl Frame3d {
                 }
                 // 地面游程带（E-0300 L7：FUN_6f7376e0 逐块逐条目发射序）→
                 // 覆盖层叠于其上（E-0268 面② 四段序 ①→③）。
-                TerrainLayer::Geoset { ground, overlay } => {
+                TerrainLayer::Geoset {
+                    ground,
+                    overlay,
+                    water,
+                } => {
                     ground
                         .draw_all(&mut pass)
                         .map_err(Frame3dError::TerrainGeoset)?;
                     if let Some(o) = overlay {
                         o.draw_all(&mut pass);
+                    }
+                    // 水体段（E-0300 增补十二 D：地面/覆盖层之后逐块发射）。
+                    if let Some(w) = water {
+                        w.draw_all(&mut pass);
                     }
                 }
             }

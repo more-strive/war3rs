@@ -628,3 +628,85 @@ fn q4_geoset_unsupported_9_to_8_retires_layer_ring_band() {
         assert!(!u.evidence().is_empty());
     }
 }
+
+// ── 8. R318 WATERWIRE 颜色源锚（ev49-b/c/d 取证消费：CWaterDB 列 28–43→
+//    `FUN_6f6cd9a0` 打包 `0xAARRGGBB`＝行对象 +0x170..+0x17c→LUT 两段填充）──
+
+#[test]
+fn e049_color_columns_pack_argb_form() {
+    use war3::render::terrain_water_table::pack_argb;
+    // FUN_6f6cd9a0：*out = ((A<<8 | R) << 8 | G) << 8 | B（getter 列序
+    // 0x1d,0x1e,0x1f,0x1c＝R,G,B,A——ev49-d raw 取证）。
+    assert_eq!(pack_argb(0x80, 0x10, 0x20, 0x30), 0x8010_2030);
+    assert_eq!(pack_argb(0xff, 0xff, 0xff, 0xff), 0xffff_ffff);
+    assert_eq!(pack_argb(0x40, 0x00, 0x00, 0xc0), 0x4000_00c0);
+}
+
+#[test]
+fn e049_lut_segment_fill_byte_wise_anchor() {
+    // FUN_6f71ef30 逐字节线性插值（小端字节道独立 lerp——ev49-a raw 伪码）：
+    // [0..=mid] SMin→SMax、[mid..=255] DMin→DMax；查表 ≤MinDepth→LUT[0]、
+    // ≥MaxDepth→LUT[255]（FUN_6f742f80）。
+    let cfg = WaterDepthConfig {
+        min_depth: 10.0,
+        max_depth: 20.0,
+        deep_level: 10.0,
+    };
+    // deep==min → mid=0；全段 [0..255]＝DMin→DMax 递增蓝道。
+    let lut = WaterDepthLut::build(cfg, 0x8040_2010, 0x8040_2010, 0x0000_0000, 0x0000_00ff);
+    assert_eq!(lut.mid, 0);
+    assert_eq!(lut.entries[0], 0x0000_0000, "t=0＝DMin");
+    // t=127/255：(255-0)*127/255 = 127（截断）。
+    assert_eq!(lut.entries[127], 0x0000_007f);
+    assert_eq!(lut.entries[255], 0x0000_00ff, "t=1＝DMax");
+    // 查表界（FUN_6f742f80）：depth≤MinDepth→LUT[0]、≥MaxDepth→LUT[255]。
+    assert_eq!(
+        lookup_water_color(5.0, lut.min_depth, lut.max_depth, &lut.entries),
+        0x0000_0000
+    );
+    assert_eq!(
+        lookup_water_color(25.0, lut.min_depth, lut.max_depth, &lut.entries),
+        0x0000_00ff
+    );
+    // 深度中点线性插值道：(20-10)*255/10=255 全域 → depth=15 → idx=127。
+    assert_eq!(
+        lookup_water_color(15.0, lut.min_depth, lut.max_depth, &lut.entries),
+        0x0000_007f
+    );
+}
+
+#[test]
+fn e049_water_slk_color_columns_parse_real_corpus() {
+    if !Path::new(CORPUS).join("war3.mpq").exists() {
+        eprintln!("skip-with-reason: 缺安装根语料");
+        return;
+    }
+    let mut flow = AssetFlow::open(
+        &["war3.mpq"]
+            .iter()
+            .map(|n| Path::new(CORPUS).join(n))
+            .collect::<Vec<_>>(),
+    )
+    .expect("语料打开");
+    let bytes = flow
+        .read_asset(war3::render::terrain_water_table::WATER_SLK_PATH)
+        .expect("Water.slk 在档");
+    let table = war3::render::terrain_water_table::WaterSlkTable::parse(&bytes)
+        .expect("Water.slk 解析（含四色列）");
+    // 任一行四色列在域（CWaterDB 列 28–43 名表 0x6fa510d8..0x6fa5119c；
+    // 列名 Smin_A..Dmax_B＝ev49-b PE 直读 49 列名表）。
+    let row = table
+        .rows()
+        .iter()
+        .find(|r| !r.tex_file.is_empty() && r.num_tex > 0)
+        .expect("四色列+纹理列行在档");
+    let _ = (
+        row.s_min_argb,
+        row.s_max_argb,
+        row.d_min_argb,
+        row.d_max_argb,
+    );
+    // 首帧路径访问器（FUN_6f743420 "%s%02d" 首帧形）。
+    let name = row.texture_name0().expect("首帧路径在档");
+    assert!(name.ends_with("00"), "首帧 = texFile+00：{name}");
+}

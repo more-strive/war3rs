@@ -25,7 +25,9 @@ use super::cli::Args;
 use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
 use super::game_camera;
-use super::terrain::{build_geoset_gpu, GeosetFaceCpu, SplatStripFace};
+use super::terrain::{
+    build_geoset_gpu, build_water_gpu, GeosetFaceCpu, SplatStripFace, WaterFaceCpu,
+};
 use super::{EXIT_GPU, HOST_H, HOST_W};
 
 // ---------------------------------------------------------------------------
@@ -86,6 +88,7 @@ pub(super) fn run_headless(
     geoset_face: Option<GeosetFaceCpu>,
     overlay_face: Option<OverlayFace>,
     splat_face: Option<SplatStripFace>,
+    water_face: Option<WaterFaceCpu>,
     mut world_scene: Option<WorldScene>,
     args: &Args,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
@@ -220,6 +223,20 @@ pub(super) fn run_headless(
                 )
                 .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
             });
+            // 水体 GPU（R318 WATERWIRE：E-0300 增补十二消费；无水=空槽通道）。
+            let water_gpu = match (water_face.as_ref(), geoset_face.as_ref()) {
+                (Some(wf), Some(gf)) => Some(
+                    build_water_gpu(
+                        &gfx.device,
+                        &gfx.queue,
+                        wgpu::TextureFormat::Rgba8Unorm,
+                        wf,
+                        gf,
+                    )
+                    .expect("water gpu 构建不应失败（CPU 面已过校验）"),
+                ),
+                _ => None,
+            };
             // 对局相机域接线（CAM-W 2026-12-12）：域值当前值投影→呈现相机
             // （E-0323 C1/C5 球坐标 eye/target×E-0254 WRES-EV FUN_6f0d31d0/
             // FUN_6f0d2ad0 转录单一源=game_camera::from_state；离屏目标
@@ -233,6 +250,9 @@ pub(super) fn run_headless(
             if let Some(cf) = cam_frame.as_ref() {
                 if let Some(ground) = geoset_gpu.as_ref() {
                     ground.write_view_proj(&gfx.queue, &cf.view_proj);
+                }
+                if let Some(water) = water_gpu.as_ref() {
+                    water.write_view_proj(&gfx.queue, &cf.view_proj);
                 }
                 println!(
                     "CAMERA-GAME attached=1 fov={:.6} near={:.3} far={:.3} eye=({:.3},{:.3},{:.3}) target=({:.3},{:.3},{:.3}) aspect={:.4}",
@@ -254,11 +274,13 @@ pub(super) fn run_headless(
                 (Some(g), Some(o)) => TerrainLayer::Geoset {
                     ground: g,
                     overlay: Some(o),
+                    water: water_gpu.as_ref(),
                 },
                 (None, Some(o)) => TerrainLayer::Overlay(o),
                 (Some(g), None) => TerrainLayer::Geoset {
                     ground: g,
                     overlay: None,
+                    water: water_gpu.as_ref(),
                 },
                 (None, None) => TerrainLayer::None,
             };
@@ -425,6 +447,16 @@ pub(super) fn run_headless(
             drop(data);
             readback.unmap();
             let coverage = pixels.chunks_exact(4).filter(|px| px[3] > 0).count();
+            // 水体像元数值锚（R318 WATERWIRE）：蓝通道显著高于红/绿＝水体类
+            // 色簇（通道算术统计＝确定性数值面，非视觉判读）。
+            let water_px = pixels
+                .chunks_exact(4)
+                .filter(|px| {
+                    // 读回落盘=BGRA 字节序：byte0=B、byte2=R（水体=蓝通道显著主导）。
+                    let (b, r, g, a) = (px[0] as u16, px[2] as u16, px[1] as u16, px[3] as u16);
+                    b > r + 30 && b > g + 30 && a > 0
+                })
+                .count();
             tally.presented += 1;
             println!(
                 "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={} unit_poses={}",
@@ -441,6 +473,21 @@ pub(super) fn run_headless(
                 outcome.world_model_instances,
                 poses.iter().filter(|p| p.is_some()).count(),
             );
+            // 顶色直方图（数值统计面；水体检视用——通道算术非视觉判读）。
+            let mut hist: std::collections::BTreeMap<[u8; 4], usize> = Default::default();
+            for px in pixels.chunks_exact(4) {
+                *hist.entry([px[0], px[1], px[2], px[3]]).or_default() += 1;
+            }
+            let mut top: Vec<([u8; 4], usize)> = hist.into_iter().collect();
+            top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+            let top_desc = top
+                .iter()
+                .take(8)
+                .map(|(c, n)| format!("{:02x}{:02x}{:02x}{:02x}x{}", c[0], c[1], c[2], c[3], n))
+                .collect::<Vec<_>>()
+                .join(",");
+            println!("WATER-PX water_px={water_px} coverage={coverage} top={top_desc}");
+            let _ = std::fs::write(".local/cam-ev3/headless-frame.bin", &pixels);
         }
         Err(e) => {
             println!("GPU-FAILED stage=offscreen_gfx kind={e}");

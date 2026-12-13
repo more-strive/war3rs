@@ -1,5 +1,6 @@
 //! 对局地形 Geoset 的 CPU/GPU 装配，以及悬崖和斜坡模型的审计。
 
+use war3::render::device::BlendModeE0234;
 use war3::render::game_frame::TerrainFace;
 use war3::render::terrain_art::TerrainTextureAssembly;
 use war3::render::terrain_cliff_band::{
@@ -27,6 +28,13 @@ use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu};
 use war3::render::terrain_geoset_source::{corner_grid_from_w3e, tile_table_ids};
 use war3::render::terrain_model_load::load_terrain_models;
 use war3::render::terrain_normal::{full_z_pass, CornerRecordLoad};
+use war3::render::terrain_water_geom::{
+    build_water_block_slot, WaterBlockSlot, WaterDepthConfig, WaterDepthLut,
+};
+use war3::render::terrain_water_gpu::TerrainWaterGpu;
+use war3::render::terrain_water_table::{
+    has_water_corners, water_alpha_to_blend, WaterSlkTable, WATER_HEIGHT_SCALE, WATER_SLK_PATH,
+};
 use war3::render::wgpu;
 
 /// 层号上限（ctx+0x988 写方不在档=声明入参；w43①——三图域内 cap≥图内
@@ -556,4 +564,186 @@ pub(super) fn build_cliff_band_audit(
         grid.0 * grid.1,
         gl,
     ))
+}
+
+// ---------------------------------------------------------------------------
+// 水体桥面（R318 WATERWIRE：E-0300 增补十一/十二消费·ev49-a..d 颜色源补证；
+// 零新 REA job——本段纯消费已登记证据）
+// ---------------------------------------------------------------------------
+
+/// 水体 CPU 桥面（槽几何+帧纹理+混合档——GPU 上传输入）。
+pub(super) struct WaterFaceCpu {
+    /// 逐块槽几何（`FUN_6f718a70` 产物；空=无水角/无行）。
+    pub(super) slots: Vec<WaterBlockSlot>,
+    /// 帧纹理 RGBA8 字节+尺寸（None=引擎回退纯色 `0x400000c0`）。
+    pub(super) texture: Option<(Vec<u8>, u32, u32)>,
+    /// E-0234 混合档（`water_alpha_to_blend(alphaMode)` 映射）。
+    pub(super) blend: BlendModeE0234,
+    /// SCENE-WATER 锚行（机器可核对）。
+    pub(super) anchor: String,
+}
+
+/// 水体桥面装配（w3e 角记录→逐 4×4 块槽；`FUN_6f71a0f0`/`6f718a70`
+/// 契约消费）。
+pub(super) fn build_water_face(
+    terrain: &TerrainFace,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> WaterFaceCpu {
+    let data = &terrain.data;
+    let origin = match data.tail10 {
+        Some((a, b)) => (f32::from_bits(a), f32::from_bits(b)),
+        None => {
+            return WaterFaceCpu {
+                slots: Vec::new(),
+                texture: None,
+                blend: BlendModeE0234::Alpha,
+                anchor: "SCENE-WATER unresolved reason=no-origin".into(),
+            }
+        }
+    };
+    let records: Vec<CornerRecordLoad> = data
+        .tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| CornerRecordLoad::from_w3e(i as u32, data.width, t, origin))
+        .collect();
+    if !has_water_corners(&records) {
+        return WaterFaceCpu {
+            slots: Vec::new(),
+            texture: None,
+            blend: BlendModeE0234::Alpha,
+            anchor: "SCENE-WATER none=0 quads=0 reason=no-water-corners".into(),
+        };
+    }
+    // MiscData [Water] 深度三标（FUN_6f72b270 读形——缺键显式拒绝不猜）。
+    let cfg = match read("UI\\MiscData.txt")
+        .map_err(|e| e.to_string())
+        .and_then(|t| WaterDepthConfig::from_miscdata(&t))
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return WaterFaceCpu {
+                slots: Vec::new(),
+                texture: None,
+                blend: BlendModeE0234::Alpha,
+                anchor: format!("SCENE-WATER unresolved reason=miscdata {e}"),
+            }
+        }
+    };
+    // Water.slk 行（tileset 回退面=w44⑫ 声明形）。
+    let row = match read(WATER_SLK_PATH)
+        .map_err(|e| e.to_string())
+        .and_then(|b| WaterSlkTable::parse(&b).map_err(|e| e.to_string()))
+        .ok()
+        .and_then(|t| t.lookup_with_fallback(data.tileset_letter, 0).cloned())
+    {
+        Some(r) => r,
+        None => {
+            return WaterFaceCpu {
+                slots: Vec::new(),
+                texture: None,
+                blend: BlendModeE0234::Alpha,
+                anchor: "SCENE-WATER unresolved reason=no-water-row".into(),
+            }
+        }
+    };
+    // 深度色 LUT（FUN_6f72b270+6f71ef30：四色列=ev49-c/d 装载形 0xAARRGGBB）。
+    let lut = WaterDepthLut::build(
+        cfg,
+        row.s_min_argb,
+        row.s_max_argb,
+        row.d_min_argb,
+        row.d_max_argb,
+    );
+    let layer_height = row.height * WATER_HEIGHT_SCALE;
+    // 格域换算：TerrainRenderData.width=角点列数（SCENE-TERRAIN w=129）——
+    // 水格谓词域=cell 数=角点−1（FUN_6f71a0f0 col∈[0,cell)）。
+    let width_cells = data.width.saturating_sub(1);
+    let height_cells = data.height.saturating_sub(1);
+    let block_cols = width_cells.div_ceil(4);
+    let block_rows = height_cells.div_ceil(4);
+    let mut slots = Vec::new();
+    let mut quads = 0usize;
+    for brow in 0..block_rows {
+        for bcol in 0..block_cols {
+            if let Some(s) = build_water_block_slot(
+                &records,
+                width_cells,
+                height_cells,
+                bcol,
+                brow,
+                LAYER_CAP_DECLARED,
+                1,
+                0,
+                layer_height,
+                row.cells,
+                &lut,
+            ) {
+                quads += s.indices.len() / 6;
+                slots.push(s);
+            }
+        }
+    }
+    // 帧纹理：`"%s%02d"` 首帧（装载失败=引擎回退纯色面，如实记审计）。
+    let slots_len = slots.len();
+    // 帧纹理：`"%s%02d"` 首帧路径（texFile 拼名=FUN_6f743420 装载形；装载/
+    // 解码失败=引擎回退纯色面，如实记审计）。
+    let texture = if row.tex_file.is_empty() || row.num_tex == 0 {
+        None
+    } else {
+        let base = format!("{}{:02}", row.tex_file, 0);
+        let loaded = read(&base).or_else(|_| read(&format!("{base}.blp"))).ok();
+        loaded
+            .and_then(|b| war3::assetflow::decode_blp_bytes(&b, 0).ok())
+            .map(|surface| (surface.bytes().to_vec(), surface.width, surface.height))
+    };
+    let tex_note = if texture.is_some() {
+        "tex=1".to_string()
+    } else {
+        format!(
+            "tex=0(fallback) tex_path={}",
+            row.texture_name0().unwrap_or_else(|| "<none>".into())
+        )
+    };
+    WaterFaceCpu {
+        slots,
+        texture,
+        blend: match water_alpha_to_blend(row.alpha_mode) {
+            3 => BlendModeE0234::AdditiveAlpha,
+            4 => BlendModeE0234::ModulateDst,
+            5 => BlendModeE0234::DstSrcColor,
+            1 | 2 => BlendModeE0234::Alpha,
+            _ => BlendModeE0234::Opaque,
+        },
+        anchor: format!(
+            "SCENE-WATER blocks={blocks} quads={quads} cells={cells} {tex_note}",
+            blocks = slots_len,
+            cells = row.cells,
+        ),
+    }
+}
+
+/// 水体 GPU 装配（E-0300 增补十二 D 消费：顶视正交验证面矩阵同源=geoset
+/// `face.view.view_proj`；混合档=CPU 面已映射 E-0234 档）。
+pub(super) fn build_water_gpu(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    format: wgpu::TextureFormat,
+    water: &WaterFaceCpu,
+    geoset: &GeosetFaceCpu,
+) -> Result<TerrainWaterGpu, String> {
+    let vp = geoset.view.view_proj(&geoset.geoset);
+    TerrainWaterGpu::new(
+        device,
+        queue,
+        &vp,
+        format,
+        &water.slots,
+        water.blend,
+        water
+            .texture
+            .as_ref()
+            .map(|(b, w, h)| (b.as_slice(), *w, *h)),
+    )
+    .map_err(|e| format!("water gpu: {e}"))
 }

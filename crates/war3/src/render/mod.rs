@@ -183,6 +183,7 @@ pub mod terrain_normal;
 // TerrainGpu 纹理/层混合扩展：数组纹理采样 + level_nibble 层筛选 +
 // E-0234 设备混合档映射（原版地形混合公式未证，层→档由调用方声明）。
 pub mod terrain_textured;
+pub mod terrain_water_gpu;
 // 覆盖层 GPU 通道：模型带覆盖层几何+逐桶纹理绘制（E-0252 装配面+
 // E-0282 R1′ 收口消费——C2 首刀）。
 pub mod terrain_overlay;
