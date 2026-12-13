@@ -1,0 +1,121 @@
+# WSIM-EV31' (R320) static zero-bridge + REA raw verification summary
+target=Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] GAME_DLL_SHA256 :: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw[a]=evidence/raw/out-20261213232808-ev31b-a-cb-create-ffri.json sha256=b7620b86e8a2c3081a25ebb4ee0c67894cb48a7e74cf19f5dbdcc9faddb25e21
+raw[b]=evidence/raw/out-20261213232810-ev31b-b-accessor-d1w1.json sha256=04deccfdb2b2bafb29a3adeff31f0a9ab169061356de89cf2c382eba2fbcebcc
+raw[c]=evidence/raw/out-20261213232813-ev31b-c-vision-cont-kfu3.json sha256=0712a7ab3766b11b51aaf01394fc85b0242add795cb2e35d934929a268054568
+raw[d]=evidence/raw/out-20261213232816-ev31b-d-resolve-callers-us36.json sha256=046122f48b9b5b80412d96eb3ac2b24525080f8190969004474f7a2de8d55d5d
+raw[e]=evidence/raw/out-20261213232929-ev31b-e-scorecallers-ji03.json sha256=e824f6df71a605f256ff2efabc425f3388b9efd379219608b0ca7a9c42a23fa2
+[PASS] REA_FIVE_JOBS_ZERO_ERROR :: 74 calls across ev31b-a..e
+
+## A. FUN_6f50b1d0 ('AHer' 4CC constant getter) & 16-site census
+[PASS] A1_6f50b1d0_bytes :: b872654841c3
+[PASS] A2_6f50b1d0_len_bb :: len=6 bb=1
+[PASS] A3_6f50b1d0_callees_empty :: 0 callees
+[PASS] A4_6f50b1d0_e8_16_e9_0 :: E8=16 E9=0
+[PASS] A5_resolve_0x6f00d140 :: not_in_procedure
+[PASS] A5_resolve_0x6f248e49 :: 0x6f248e49->0x6f248de0
+[PASS] A5_resolve_0x6f3b95e5 :: 0x6f3b95e5->0x6f3b9520
+[PASS] A5_resolve_0x6f47bd0f :: 0x6f47bd0f->0x6f47bc80
+[PASS] A5_resolve_0x6f50e33f :: 0x6f50e33f->0x6f50e300
+[PASS] A5_resolve_0x6f50f37f :: 0x6f50f37f->0x6f50f370
+[PASS] A5_resolve_0x6f63e3f7 :: 0x6f63e3f7->0x6f63e3c0
+[PASS] A5_resolve_0x6f63e406 :: 0x6f63e406->0x6f63e3c0
+[PASS] A5_resolve_0x6f63e430 :: 0x6f63e430->0x6f63e3c0
+[PASS] A5_resolve_0x6f642ec8 :: 0x6f642ec8->0x6f642dd0
+[PASS] A5_resolve_0x6f653c3e :: 0x6f653c3e->0x6f653220
+[PASS] A5_resolve_0x6f653c61 :: 0x6f653c61->0x6f653220
+[PASS] A5_resolve_0x6f653cbe :: 0x6f653cbe->0x6f653220
+[PASS] A5_resolve_0x6f657245 :: 0x6f657245->0x6f657230
+[PASS] A5_resolve_0x6f657254 :: 0x6f657254->0x6f657230
+[PASS] A5_resolve_0x6f65728a :: 0x6f65728a->0x6f657230
+[PASS] A6_6f50b1d0_callers_match_resolve :: 9 callers=['0x6f248de0', '0x6f3b9520', '0x6f47bc80', '0x6f50e300', '0x6f50f370', '0x6f63e3c0', '0x6f642dd0', '0x6f653220', '0x6f657230']
+[PASS] A7_6f00d140_init_call :: call 0x6f50b1d0
+[PASS] A8_6f00d145_store_6fbe8758 :: dword ptr [0x6fbe8758], eax
+[PASS] A9_6f00d14a_zero_6fbe875c :: dword ptr [0x6fbe875c], 0
+
+## B. 0x6f248b20 callback body (118B) & FUN_6f24a530 / FUN_6f1bde60
+[PASS] B1_cb_size_end :: last=0x6f248b95 ret
+[PASS] B2_cb_cc_padding_10B :: cccccccccccccccccccc
+[PASS] B3_cb_host_load :: ('mov', 'esi, dword ptr [ecx + 0x30]', '8b7130')
+[PASS] B4_cb_fallback_6f038ae0 :: ('call', '0x6f038ae0', 'e8b0ffdeff')
+[PASS] B5_cb_handle_6f037350 :: ('call', '0x6f037350', 'e80fe8deff')
+[PASS] B6_cb_agile_tag :: ('cmp', 'dword ptr [eax + 0xc], 0x2b61676c', '81780c6c67612b')
+[PASS] B7_cb_agile_alive :: ('cmp', 'dword ptr [ecx + 0x20], 0', '83792000')
+[PASS] B8_cb_hero_byte33_gate :: byte33 'A'..'Z'
+[PASS] B9_cb_non_illusion_gate :: ('test', 'dword ptr [esi + 0x5c], 0x40000000', 'f7465c00000040')
+[PASS] B10_cb_owner_vt_ec :: vt+0xec == [ctx+0]
+[PASS] B11_cb_push_vec_6f24a530 :: grow slot
+[PASS] B12_cb_assign_6f1bde60 :: refcounted assign
+[PASS] B13_cb_ret_1 :: always return 1
+[PASS] B14_cb_single_ptr_ref :: dw=[('.text', '0x6f248e4f')] e8/e9=0
+[PASS] B15_6f24a530_info :: len=147 bb=9
+[PASS] B16_6f1bde60_info :: len=89 bb=13
+
+## C. FUN_6f24d5e0 callers (FUN_6f3a56d0 / GetTournamentScore 0x6f1e5b40) & FUN_6f24bee0
+[PASS] C1_resolve_6f3a5747 :: 0x6f3a56d0
+[PASS] C2_resolve_6f1e5b54 :: 0x6f1e5b40
+[PASS] C3_6f3a56d0_info :: len=165 bb=12
+[PASS] C4_6f3a56d0_callers :: ['0x6f39f4e0', '0x6f39fd80']
+[PASS] C5_6f1e5b40_info :: len=25 bb=3
+[PASS] C6_6f1e5b40_native_reg_ptr :: dw=[('.text', '0x6f1eaa28')]
+[PASS] C7_6f1e5b40_native_name_sig :: GetTournamentScore (Hplayer;)I
+[PASS] C8_6f1e5b40_tail_jmp :: resolve player -> tail jmp 6f24d5e0
+[PASS] C9_6f3a56d0_score_send :: PUSH 0 pre-stack + EDX=3 DEFEAT
+[PASS] C10_6f24bee0_end :: 282B ends ret 4
+[PASS] C11_6f24bee0_result_map :: 0->4(VIC) 1->3(DEF) 2->5(TIE)
+[PASS] C12_6f24bee0_prepush_6f23e570 :: PUSH 0 pre-stack for 6f30f7f0; CL=slot EDX={4,3,5}
+[PASS] C13_6f24bee0_events :: DEFEAT=6f242050 VICTORY=6f244f90
+
+## D. FUN_6f689700 accessor family (race/used/maxlevel) & race table 0x6fb69fb8
+[PASS] D1_FUN_6f6994c0_wrapper :: [0x18,0x1c] -> 0x6f68f920
+[PASS] D1_FUN_6f695b00_wrapper :: [0x30,0x34] -> 0x6f68f690
+[PASS] D1_FUN_6f699520_wrapper :: [0x38,0x3c] -> 0x6f68f690
+[PASS] D2_upgdb_race_slot :: +0x18/+0x1c = race
+[PASS] D3_upgdb_maxlevel_slot :: +0x30/+0x34 = maxlevel
+[PASS] D4_upgdb_used_slot :: +0x38/+0x3c = used
+[PASS] D5_6f668de0_info :: len=82 bb=8
+[PASS] D6_6f668de0_null_ret_7 :: null -> 7 (other)
+[PASS] D7_6f668de0_ord508_thunk :: SStrCmpI thunk 0x6f12070c
+[PASS] D8_race_table_sentinel :: sentinel at [11] val=0
+[PASS] D9_race_table_11_entries :: [('nightelf', 4), ('demon', 5), ('human', 1), ('orc', 2), ('undead', 3), ('creeps', 8), ('other', 7), ('critters', 10), ('commoner', 9), ('naga', 11), ('unknown', 0)]
+[PASS] D10_6f689700_race_used_maxlevel_seq :: sum(maxlevel where race==arg and used!=0)
+[PASS] D11_6f68f690_int_core :: custom(6f690420) -> parent recurse -> SLK int(6f17bff0)
+[PASS] D12_6f68f920_str_core :: custom(6f690d20) -> parent recurse -> SLK str(6f17c1a0)
+
+## E. Type5/Type9 vision containers & FUN_6f218eb0 (+0xC8 predicate)
+[PASS] E1_6f218eb0_type9_predicate :: 36B sibling of 6f248af0 for slot +0xC8 (type9)
+[PASS] E2_FUN_6f234620_info :: len=233 bb=11
+[PASS] E2_FUN_6f64e750_info :: len=134 bb=5
+[PASS] E2_FUN_6f3aa8e0_info :: len=2203 bb=99
+[PASS] E2_FUN_6f38dbf0_info :: len=685 bb=26
+[PASS] E2_FUN_6f64c5a0_info :: len=70 bb=4
+[PASS] E2_FUN_6f6527b0_info :: len=137 bb=6
+[PASS] E2_FUN_6f65aa20_info :: len=184 bb=15
+[PASS] E3_6f3b2950_three_checkbox_slots :: +0x18c<-+0x38(ALLY), +0x190<-+0x88(VISION), +0x194<-+0x98(CONTROL)
+[PASS] E4_6f38dbf0_four_slots :: domain{+0x38,+0x88,+0x98} + player+0xC0
+[PASS] E5_6f3aa8e0_vision_and_f0 :: owner+0x88 then local+0xF0
+[PASS] E6_6f6527b0_t5_t9_f0 :: +0x88 -> 6f218eb0(+0xC8) -> local+0xF0
+[PASS] E7_6f64c5a0_calls_6f218eb0 :: type5 + type9 predicate
+[PASS] E8_6f65aa20_calls_6f218eb0 :: type5 + type9 predicate
+
+## F. FUN_6f248af0 three-channel zero-reference negative conclusion
+[PASS] F1_6f248af0_rea_xrefs_empty :: REA xrefs=[]
+[PASS] F2_6f248af0_rea_callers_empty :: REA callers=[]
+[PASS] F3_6f248af0_pe_dword_zero :: PE LE dword hits=0
+[PASS] F4_6f248af0_text_e8e9_zero :: E8=0 E9=0
+
+## G. FUN_6f24d7b0 / FUN_6f24d8a0 11 new caller sites container attribution
+[PASS] G_0x6f23ddac_d8a0 :: 0x6f23ddac(call 0x6f24d8a0) in 0x6f23dd90 (56B)
+[PASS] G_0x6f23ddbd_d7b0 :: 0x6f23ddbd(call 0x6f24d7b0) in 0x6f23dd90 (56B)
+[PASS] G_0x6f24c03c_d8a0 :: 0x6f24c03c(call 0x6f24d8a0) in 0x6f24c020 (56B)
+[PASS] G_0x6f24c04d_d7b0 :: 0x6f24c04d(call 0x6f24d7b0) in 0x6f24c020 (56B)
+[PASS] G_0x6f24cf61_d7b0 :: 0x6f24cf61(call 0x6f24d7b0) in 0x6f24cf30 (59B)
+[PASS] G_0x6f2510e2_d7b0 :: 0x6f2510e2(call 0x6f24d7b0) in 0x6f251000 (459B)
+[PASS] G_0x6f25116d_d8a0 :: 0x6f25116d(call 0x6f24d8a0) in 0x6f251000 (459B)
+[PASS] G_0x6f280445_d8a0 :: 0x6f280445(call 0x6f24d8a0) in 0x6f280340 (823B)
+[PASS] G_0x6f2826bd_d8a0 :: 0x6f2826bd(call 0x6f24d8a0) in 0x6f282510 (1086B)
+[PASS] G_0x6f1c102c_d8a0 :: 0x6f1c102c(call 0x6f24d8a0) in 0x6f1c1020 (21B)
+[PASS] G_0x6f1ca640_d8a0 :: 0x6f1ca640(call 0x6f24d8a0) in 0x6f1ca1e0 (1265B)
+
+SUMMARY: 98/98 PASS

@@ -1,0 +1,17 @@
+{
+ "name": "ev31b-a-cb-create",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f50b1d0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f50b1d0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f50b1d0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f50b1d0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "FUN_6f50b1d0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f24a530"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f24a530"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f1bde60"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f1bde60"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3a5747"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1e5b54"}}
+ ]
+}

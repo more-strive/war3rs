@@ -1,0 +1,14 @@
+{
+ "name": "ev31b-e-scorecallers",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f3a56d0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f3a56d0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f3a56d0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f3a56d0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f1e5b40"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f1e5b40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f1e5b40"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f1e5b40"}}
+ ]
+}

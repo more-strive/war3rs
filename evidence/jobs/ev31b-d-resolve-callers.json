@@ -1,0 +1,33 @@
+{
+ "name": "ev31b-d-resolve-callers",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f00d140"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f248e49"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3b95e5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f47bd0f"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f50e33f"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f50f37f"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f63e3f7"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f63e406"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f63e430"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f642ec8"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f653c3e"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f653c61"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f653cbe"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f657245"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f657254"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f65728a"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f23ddac"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f23ddbd"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f24c03c"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f24c04d"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f24cf61"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2510e2"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f25116d"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f280445"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2826bd"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1c102c"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1ca640"}}
+ ]
+}

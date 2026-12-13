@@ -1,0 +1,22 @@
+{
+ "name": "ev31b-c-vision-cont",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f234620"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f234620"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f64e750"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f64e750"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f3aa8e0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f3aa8e0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f38dbf0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f38dbf0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f64c5a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f64c5a0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f6527b0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f6527b0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f65aa20"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f65aa20"}},
+  {"tool": "xrefs", "args": {"address": "0x6f248af0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f248af0"}}
+ ]
+}
