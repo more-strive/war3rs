@@ -505,29 +505,13 @@ impl ClientApp {
         // 未决② 沿留）；本装载域=诊断路径不入对局呈现 ⇒ overlay_gpu 恒不
         // 构建（overlay_face 诊断面保留）。Geoset 主路径单层承载（E-0268
         // 四段序 ①；叠层随真纹理档接入）。
-        // 覆盖层呈现接入（R291：真覆盖域源 w3e 角面＋alpha 色洗混合修复——
-        // R269 黑覆根因〔blend:None 不透明〕已修；TileSlot 真纹理档＝沿留
-        // 〔E-0252 勘正 1：桶纹理=纯色〕）。
-        if let Some(o) = self.overlay_face.as_ref() {
-            let rebuild = !self
-                .overlay_gpu
-                .as_ref()
-                .is_some_and(|(fmt, _)| *fmt == view_format);
-            if rebuild {
-                let payloads: Vec<war3::render::terrain_art::TerrainTexturePayload> = Vec::new();
-                let gpu = TerrainOverlayGpu::new(
-                    &gfx.device,
-                    &gfx.queue,
-                    &o.mesh,
-                    view_format,
-                    &o.plan,
-                    &payloads,
-                    0x4e,
-                )
-                .expect("覆盖层管线构建（mesh/plan 已过装配校验）");
-                self.overlay_gpu = Some((view_format, gpu));
-            }
-        }
+        // 覆盖层承载裁决回退（CAM-OVLGATE2-W·R302 2026-12-13）：R297/R300
+        // 定谳＝引擎 overlay 覆盖域＝运行期块/物放置脚印写入域
+        // （FUN_6f74e120 写→FUN_6f7178d0 mesh 渲染；装载期空），非 wpm
+        // 〔R290 勘误〕非 w3e 角面 rec0〔R297 证伪 R291 源替换〕——rec0 源
+        // 产出＝声明形（非引擎等价）不入对局呈现；正确承载＝放置域写入面
+        // 落码（R301 沿留·修复窗另派）。Geoset 主路径单层承载。
+        let _ = self.overlay_face.as_ref();
         if let Some(f) = self.geoset_face.as_ref() {
             let rebuild = !self
                 .geoset_gpu

@@ -4687,3 +4687,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**：零 crates 触碰（纯取证窗）；REA ev32-a 零 isError；零 War3.exe 启动/attach、零运行期探针、零视觉判读。
 - **账目**＝docs/tracks/tr-battle.md（前沿行 R300 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋evidence/{jobs/ev32-a-writers.json,raw/out-20261212185550-…ev32-a-writers-pjsk.json}＋任务记录 .zcode/plans/cam-ovlwriters-w-20261213.md＝探针留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
 - **沿留移交（R301 起）**＝①overlay 承载裁决：R291 rec0 源回退（保守）vs 放置域写入面落码（FUN_6f74e120 域消费）＝修复窗二选一②Blight 变体＋tileset 映射表＋类实参 runtime 可写状态消费（R289/R295 沿留）③队色 per-instance（R293 沿留）④R279 清单余项。
+
+## R302（2026-12-13 CAM-OVLGATE2-W overlay 承载裁决回退窗（开工实读前沿 R301＝WSIM-W23 ba660761 本班顺延零撞号；R300/R301 已落库＝本窗零重录；零 crates 行为面净变化＝呈现回退一件、零 War3.exe 启动/attach、零运行期探针、零视觉判读）——落 R300 沿留①裁决＝overlay 承载回退 R270 形（rec0 声明形不入对局呈现；正确承载＝放置域写入面落码 R301 沿留·修复窗另派））
+
+- **落码（一件）**：`windowed.rs`＝覆盖层门控回退 R270 形——overlay_gpu 恒不构建（rec0 声明形不入对局呈现），overlay_face 保留（注册声明面）；alpha 色洗混合修复（gpu.rs，R291）保留＝引擎 α表消费证据件，随放置域面接入时复用。
+- **证据依赖**：R297（覆盖域装载期恒空＋rec0 折叠 7/8 精确复现）＋R300（FUN_6f74e120 放置写/FUN_6f7251e0 类表可写状态/FUN_6f73cdd0 OR/CLEAR 写原语/FUN_6f741ba0 计数器刷新/FUN_6f72ee70 装载回调零 w3e 数据入覆盖网格三通道复核）。
+- **验证（定向；全量未跑〔多窗口令〕）**：cargo build EXIT=0＋lib **1128/1128**＋camera_tick **10/10**＋battle_camera_fog **6/6**＋rustfmt 幂等 CLEAN＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+- **账目**＝crates/war3/src/bin/game_client/windowed.rs＋docs/tracks/tr-battle.md（前沿行 R302 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-ovlgate2-w-20261213.md＝探针留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件（WSIM motion/unit_attrs 系＋e0250/e0340 blob 残留）零触碰零卷入。
+- **沿留移交（R303 起）**＝①overlay 正确承载＝放置域写入面落码（FUN_6f74e120/FUN_6f712f50/FUN_6f737a70 域消费）＝修复窗首选②Blight 变体＋tileset 映射表（R289 沿留）＋引擎类实参（未决②，R295 关闭＝静态类表定谳）③队色 per-instance（R293 沿留）④R279 清单余项。
