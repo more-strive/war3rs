@@ -1,0 +1,17 @@
+{
+ "name": "ev44-f-ema-ctor-bodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f7a55f0", "0x6f7abce0", "0x6f84e250", "0x6f84e820"]
+   }
+  },
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7a55f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7abce0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f84e250"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f84e820"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7a55f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7abce0"}}
+ ]
+}

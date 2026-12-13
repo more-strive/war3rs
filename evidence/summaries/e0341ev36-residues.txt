@@ -1,0 +1,119 @@
+MENU-EV36 probe (E-0341 EV16): EV15 new-residue follow-up, 2026-12-13
+[PASS] S0.dll-hash  Game.dll e04d1716603c075e
+[PASS] S0.subject 20261213100524-ev44-a-ward  e04d1716603c075e
+[PASS] S0.subject 20261213100529-ev44-b-vtab  e04d1716603c075e
+[PASS] S0.subject 20261213100538-ev44-c-seri  e04d1716603c075e
+[PASS] S0.subject 20261213100934-ev44-d-ctor  e04d1716603c075e
+[PASS] S0.subject 20261213101544-ev44-e-ema-  e04d1716603c075e
+[PASS] S0.subject 20261213101624-ev44-f-ema-  e04d1716603c075e
+[PASS] S1.pair NetProviderLOOP  NetProviderLOOP=(0x12@6f850b20,0x14@6f850550)
+[PASS] S1.col NetProviderLOOP  COL 6facf0ec TD .?AVNetProviderLOOP@Net@@
+[PASS] S1.tail NetProviderLOOP  slots=42 tail=NetProviderLOOP.cpp
+[PASS] S1.shared34-37 NetProviderLOOP  slots34-37=['0x6f851170', '0x6f84fcb0', '0x6f84fd80', '0x6f84fa10']
+[PASS] S1.slots38-40 NetProviderLOOP  38=6f850b20 39=6f850550 40=6f8505b0
+[PASS] S1.pair NetProviderBNET  NetProviderBNET=(0x12@6f850b20,0x14@6f850550)
+[PASS] S1.col NetProviderBNET  COL 6facf208 TD .?AVNetProviderBNET@Net@@
+[PASS] S1.tail NetProviderBNET  slots=42 tail=NetProviderBNET.cpp
+[PASS] S1.shared34-37 NetProviderBNET  slots34-37=['0x6f851170', '0x6f84fcb0', '0x6f84fd80', '0x6f84fa10']
+[PASS] S1.slots38-40 NetProviderBNET  38=6f850b20 39=6f850550 40=6f848c90
+[PASS] S1.pair NetProviderLTCP  NetProviderLTCP=(0x12@6f850b20,0x14@6f850550)
+[PASS] S1.col NetProviderLTCP  COL 6facf264 TD .?AVNetProviderLTCP@Net@@
+[PASS] S1.tail NetProviderLTCP  slots=41 tail=NetProviderLTCP.cpp
+[PASS] S1.shared34-37 NetProviderLTCP  slots34-37=['0x6f851170', '0x6f84fcb0', '0x6f84fd80', '0x6f84fa10']
+[PASS] S1.slots38-40 NetProviderLTCP  38=6f850b20 39=6f850550 40=6f8505b0
+[PASS] S1.pair NetProvider  NetProvider=(0x12@6f850b20,0x14@6f850550)
+[PASS] S1.col NetProvider  COL 6facf320 TD .?AUNetProvider@Net@@
+[PASS] S1.tail NetProvider  slots=41 tail=NetProvider.cpp
+[PASS] S1.shared34-37 NetProvider  slots34-37=['0x6f851170', '0x6f84fcb0', '0x6f84fd80', '0x6f84fa10']
+[PASS] S1.slots38-40 NetProvider  38=6f850b20 39=6f850550 40=6f8505b0
+[PASS] S1.loop.slot41  LOOP slot41=0x6f845fb0
+[PASS] S1.bnet.slot41  BNET slot41=0x6f847860
+[PASS] S1.ltcp.slot41.tail  LTCP slot41=tail string 'NetP'
+[PASS] S1.base.slot41.tail  BASE slot41=tail string 'NetP'
+[PASS] S1.imm32.8504b0  kind 0x10 wrapper zero imm32 (no vft registration)
+[PASS] S1.imm32.8505b0  kind 0x15 wrapper imm32 = 3 vft slot-40 sites (LOOP/LTCP/BASE)
+[PASS] S1.imm32.848c90  848c90 imm32 = BNET slot-40 site only
+[PASS] S1.imm32.850550  EV11 join re-pin: 4 .rdata sites
+[PASS] S1.imm32.850b20  EV11 join re-pin: 4 .rdata sites
+[PASS] S2.info.848c90  body [6f848c90,6f848cd6] 71B
+[PASS] S2.bytes.848c90.head  prologue + cmp [ebp+8],1 gate + push ebx/esi + mov esi,[ebp+0x14]
+[PASS] S2.bytes.848c90.bitgate  test [esi+0xb4],0x1000 @0x6f848ca0 (esi=[ebp+0x14]=node)
+[PASS] S2.bytes.848c90.id  mov ecx,[ebx+0x6a0] @0x6f848cac (provider id field)
+[PASS] S2.calls.848c90  E8 {0x6f848cb8->7925f0 pre-hook, 0x6f848ccc->8505b0 tail} (E15-① join)
+[PASS] S2.ret.848c90  ret 0x14 @0x6f848cd4 (5 stack params)
+[PASS] S2.pushseq.848c90  push p5; mov ecx,ebx; push node; push p3; push p2; push p1
+[PASS] S3.imm32.7b28f0  unique imm32 site 0x6f7abe18 (push imm32)
+[PASS] S3.push.7b28f0  push 0x6f7b28f0 @0x6f7abe17
+[PASS] S3.resolve.7abe18  0x6f7abe18 in FUN_6f7abce0 (REA ev44-e)
+[PASS] S3.7abce0.case1  case 1 arm passes 7b28f0 as pump callback to FUN_6f794ad0 (decompile join)
+[PASS] S3.7abce0.case0  case 0 arm = FUN_6f7b8230
+[PASS] S3.7abce0.callers  REA callers [] (global dispatch entry, indirect)
+[PASS] S3.info.7b28f0  body [6f7b28f0,6f7b2e35] 1350B 61 blocks
+[PASS] S3.7b28f0.case5e  dispatcher case 0x5e -> FUN_6f7b6600 (E15-③ 第二装载路 join)
+[PASS] S3.7b28f0.casecount  giant op switch >=50 cases (0..0x82)
+[PASS] S3.7b28f0.callers  REA callers [] (callback-registered, indirect)
+[PASS] S4.std.col  standalone vft 0x6fa68fe8 COL TD .?AVWardenClient@@ (E15-③ join)
+[PASS] S4.std.slots0-4  E15-③ slots[0..4] re-pin
+[PASS] S4.std.slots5-7  slots 5/6 new + slot7=0x6f885240 (scalar deleting dtor)
+[PASS] S4.std.slots8-12  slots 8..12 = __purecall x5 (0x6f771134)
+[PASS] S4.game.col  Game-embedded vft 0x6fa67898 COL TD .?AUGame@NetClient@Net@@
+[PASS] S4.game.slots  Game-embedded slots[0..6]=standalone same fns; slot7=0x6f859523 (adjustor thunk)
+[PASS] S4.bn.col  BattleNetChat-embedded vft 0x6fa5d3a8 COL TD .?AUBattleNetChat@BattleNet@@
+[PASS] S4.bn.slots  BN-embedded slots[0..6]=standalone same fns; slot7=0x6f7aac43 (adjustor thunk)
+[PASS] S4.store.857f60  857f60 stores {+0=0x6fa67858 TSingletonInstanceId, +0=0x6fa67890 Game, +0x10=0x6fa67898}
+[PASS] S4.warden@10.857f60  lea ecx,[edi+0x10] + call 885120 = WardenClient embedded at [session+0x10] (E15-③ byte-direct)
+[PASS] S4.store.7a55f0  7a55f0 stores {+0=0x6fa5d2ec TSingletonInstanceId<BNChat,2>, +0=0x6fa5d3a0 BNChat, +0x10=0x6fa5d3a8}
+[PASS] S4.warden@10.7a55f0  885120 callers {7a55f0, 857f60}; E8 0x6f7a563f->885120 (E15-③ join)
+[PASS] S4.info.857f60  857f60 body 625B
+[PASS] S4.857f60.decomp  Game ctor: TSingletonInstanceId vft + WardenClient ctor + SyncEvent/ClientTurn/ClientTurnsSync recyclers
+[PASS] S4.857f60.callers  REA callers = 3 session builders (EV4 sidemap join)
+[PASS] S5.info.885120  885120 body 113B
+[PASS] S5.store.885120  mov [esi],0x6fa68fe8 @0x6f885134 (ctor vft store; false-E8 0x6f885136 = imm byte artifact)
+[PASS] S5.ehctor.885120  E8 0x6f885142->0x6f771ab4 eh_vector_constructor_iterator (elem 0xc x2, dtor 0x6f8851a0)
+[PASS] S5.cdatastore.885120  mov [esi+0x2c],0x6f95211c = embedded CDataStore at +0x2c (vft 0x6f95211c; E10-④ stack-stream join)
+[PASS] S5.info.8851b0  8851b0 body 137B
+[PASS] S5.store.8851b0  mov [esi],0x6fa68fe8 @0x6f8851d9 = dtor re-store (swap-restore; false-E8 0x6f8851db artifact)
+[PASS] S5.calls.8851b0  E8 {0x6f8851e6->885890 cleanup, 0x6f885224->0x6f771b16 eh_vector_destructor_iterator_}
+[PASS] S5.dtor.8851b0  8851b0 = SEH scalar dtor (no Ordinal_403(this) free) = E15-③ 'SEH ctor' label corrected
+[PASS] S5.8851b0.callers  REA callers x7 {6f7a77a0, 6f858e30, 6f885240, 0x6f93 deleting-dtor wrappers x4}
+[PASS] S5.885240.dtorwrap  885240 = scalar-deleting-dtor wrapper (call 8851b0 @0x6f885246; test [ebp+8],1; push 0x6f950b70 TD)
+[PASS] S5.858e30.entry  858e30 dtor entry restores [edi]=0x6fa67890 (Game primary vft) @0x6f858e5b
+[PASS] S5.858e30.dtorcall  E8 0x6f8590d9->8851b0 (E15-③ join byte-direct)
+[PASS] S5.858e30.callers  REA callers {6f859920}
+[PASS] S5.858e30.tdfrees  typed-free TD names {NetPlayer, ClientTurnsSync, SyncEvent} (decompile join)
+[PASS] S5.858e30.tid  dtor tail restores TInstanceId<Game> vft (base-most)
+[PASS] S6.8852e0.thunk  slot0 = mov eax,[ecx]; jmp [eax+0x20] (slot8-forward thunk; standalone slot8=purecall tension registered)
+[PASS] S6.8855b0.face  slot1 8855b0 99B: build local_30 via 885560 @0x6f8855cf + find via 885310 @0x6f8855db + [this+0x44]=1 on hit
+[PASS] S6.885510.face  slot2 885510 69B: build local_30 via 885560 + call [vft+0x24]=slot9 {rec,p2,p3}; ret 0xC
+[PASS] S6.8854d0.face  slot3 = push 0; push 0x159; push 0x6fa6901c 'WardenClient.cpp'; push p1; call Ordinal_401 (alloc audited)
+[PASS] S6.8854f0.face  slot4 = push 0; push 0x15f; push 'WardenClient.cpp'; push p1; call Ordinal_403 (free audited)
+[PASS] S6.8852f0.face  flush: [this+4]!=0 -> call [[module]+4] slot1 -> [this+4]=0
+[PASS] S6.885750.face  flush: lea idx ([esi+0x20] family) + call 885bb0 + xor [esi+0x20],1
+[PASS] S6.8852a0.face  flush: idx=[esi+0x20]*3+2 -> lea ecx,[esi+eax*4] -> 8858e0(1) -> call fn ecx=esi -> [+4]=fn -> tail jmp [eax] | else 885890; ret 8
+[PASS] S6.helpers.heads  helpers 885560/885310/8858e0 heads (bodies = new on-demand residue)
+[PASS] S7.866b50.stub  FUN_6f866b50 = mov eax,ecx; ret (3B; E15-② 'payload attach' corrected = EDX zero-consumed)
+[PASS] S7.04ecb0.face  04ecb0(pos,u16) 76B: bounds->grow via vt+0x0C call [edx+0xc] -> positioned u16 store mov [ecx+pos],ax; ret 8
+[PASS] S7.04ea50.face  04ea50 53B: null->Ordinal_465(0x57) via 0x6f120622; else Ordinal_506 via 0x6f1206e2 + FUN_6f04e350(count+1) = blob refcount incr
+[PASS] S7.f3e0.stations  f3e0 65B: 04ea50 x3 {+0,+0x20,+0x30} + 04e1d0 x2 {[+0xb0],[+0xb4]} (E15-⑤/T18(e) join)
+[PASS] S7.f530.stations  f530 45B: 04ea50 blob@+0 + u8@[+0x10] dfa0 + ea40 bytes@[+0x11] len=[+0x10] (e0325 Q4 join); 4th raw E8 @0x6f83f554 = rel-byte artifact
+[PASS] S7.f4e0.stations  f4e0 48B: {u8@0 dfa0, u8@1 dfa0, ea40 bytes@+2 len=[+1]} per-record serializer
+[PASS] S7.da70.face  da70 78B: dfa0([edx+4]) u8 count @0x6f83da83 + loop f4e0 @0x6f83da99 stride 0x12 while count (list append; stride 18B new face)
+[PASS] S7.da70.decomp  da70 decompile join = {u8 count, count x f4e0 records} (E15-④ reading confirmed)
+[PASS] S7.83fda70.phantom  0x6f83fda70 phantom (invalid_request; true address = FUN_6f83da70 per E15-④)
+[PASS] S8.census.count  raw 0x664 dword sites in .text = 20
+[PASS] S8.resolves  10 disp32-form candidates resolved (REA ev44-e)
+[PASS] S8.np.store  NetProvider ctor 84e250: mov [edi+0x664],0x6fa67730 = CDataStoreRecycler member vft store
+[PASS] S8.np.rtti  0x6fa67730 COL TD .?AVCDataStoreRecycler@Net@@ (RTTI direct)
+[PASS] S8.bn.const  BattleNetChat ctor 7a55f0: mov [edi+0x664],2 = constant (heterogeneous; not a vft store)
+[PASS] S8.consumer.851150  FUN_6f851150 consumer station add ecx,0x664 (disp32 @0x6f85115c) (e0325 join re-pin)
+[PASS] S8.npdtor.face  NetProvider dtor 84e820: mov eax,[edi+0x664] @0x6f84e881 + lea ecx @0x6f84e887 + call [eax+4] @0x6f84e88d = CDataStoreRecycler slot1 release
+[PASS] S8.np.decomp  84e250 = NetProvider ctor (decompile join: NetProvider vft + CDataStoreRecycler vft at +0x664)
+[PASS] S8.bn.decomp  7a55f0 = BattleNetChat ctor embedding WardenClient@+0x10 (second 885120 context)
+[PASS] S8.7a55f0.callers  REA callers {6f7ad9d0}
+[PASS] S8.ema.neg  EMA ctor not hit by +0x664 disp32 channel: [0x6f850000,0x6f860000) band holds only the 851150 consumer station; class-name RTTI residue maintained
+
+-- S9  bookkeeping --
+[PASS] S9.jobs  ev44-a..f six jobs: 76 calls = 28 batch items (27 ok + 1 phantom isError) + 28 procedure_info (1 isError same) + 10 callers + 10 resolves; isError = 0x6f83fda70 only
+[PASS] S9.bodies  batch items total 28 (27 ok + 1 phantom 0x6f83fda70)
+
+== summary: 114/114 PASS ==

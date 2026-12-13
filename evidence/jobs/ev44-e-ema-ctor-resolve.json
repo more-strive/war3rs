@@ -1,0 +1,15 @@
+{
+ "name": "ev44-e-ema-ctor-resolve",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7abe18"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7a5a48"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84e3db"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84e41c"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84e883"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84e889"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84e892"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84f9fc"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2a9505"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f683a9b"}}
+ ]
+}

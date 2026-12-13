@@ -1,0 +1,19 @@
+{
+ "name": "ev44-b-vtable-slots",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f8852e0", "0x6f8855b0", "0x6f885510", "0x6f8854d0", "0x6f8854f0", "0x6f8852f0", "0x6f885750", "0x6f8852a0"]
+   }
+  },
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8852e0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8855b0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f885510"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8854d0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8854f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8852f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f885750"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8852a0"}}
+ ]
+}

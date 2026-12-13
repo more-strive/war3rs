@@ -1,0 +1,21 @@
+{
+ "name": "ev44-a-warden-load",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f848c90", "0x6f7b28f0", "0x6f795510", "0x6f857f60", "0x6f858e30"]
+   }
+  },
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f848c90"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7b28f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f795510"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f857f60"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f858e30"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f848c90"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7b28f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f795510"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f857f60"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f858e30"}}
+ ]
+}

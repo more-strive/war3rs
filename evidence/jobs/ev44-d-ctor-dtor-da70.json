@@ -1,0 +1,18 @@
+{
+ "name": "ev44-d-ctor-dtor-da70",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f7925f0", "0x6f885120", "0x6f8851b0", "0x6f83da70"]
+   }
+  },
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f7925f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f885120"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f8851b0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f7925f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f885120"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f8851b0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f83da70"}}
+ ]
+}
