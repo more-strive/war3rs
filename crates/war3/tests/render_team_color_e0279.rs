@@ -8,7 +8,7 @@
 //! 面：(a) 键匹配替换纯核（材质表视图＋slot_set＋两形门＋MDLX 适配）；(b) 双槽替换
 //! 算子＋逐层有效纹理表＋站点表；(c) 灰阶回退改按队色输入（texture_slot 签名）；
 //! (d) 逐实例绑定（build_with_team／bind_with_team）；(e) R289 键 32/34 树纹理面机械锚（REPLKEY-FIX-W 第 82 轮
-//! 消费对账——R289 窗未加测试锚，本节补齐）。
+//! 消费对账——R289 窗未加测试锚，本节补齐）；(f) per-instance owner 逐实例接线（TEAMCOLOR-PI-W 第 91 轮）。
 
 mod common;
 
@@ -20,7 +20,9 @@ use war3::model::{Geoset, Material, MaterialLayer, MdlxModel, Texture};
 use war3::mpq::{Archive, CryptTable};
 use war3::objdb::StdBand;
 use war3::render::entity_model_source::DestructableModelTable;
-use war3::render::entity_render::{EntityRenderRegistry, ModelResource, PartTexture};
+use war3::render::entity_render::{
+    owner_team_input, BindError, EntityRenderRegistry, ModelResource, PartTexture,
+};
 use war3::render::game_frame::ModelFace;
 use war3::render::model3d::{ModelMesh, TeamColorMeshInput};
 use war3::render::team_colors::player_index as pi;
@@ -995,4 +997,145 @@ fn r289_ashen_tree_bark_load_chain() {
         "槽载荷非 1×1 白垫（rgba {} B）",
         after.textures[slot].rgba.len()
     );
+}
+
+// ─────────────────────────
+// (f) per-instance owner 逐实例接线机械锚（TEAMCOLOR-PI-W·render 台账第 91 轮）
+// ─────────────────────────
+//
+// 权威面＝R293 CAM-TEAMFACE-W／R312 CAM-TSMMAP-CLOSE 沿留移交①（battle 台账节
+// 现文）×E-0279 增补（SPLAT-EV）A/B（FUN_6f339390(model, idx, fallback) 施加链
+// ＋FN_RESOLVE_COLOR_INDEX 0x6f31f0d0 未转录＝队色下标声明入参）。落码＝
+// `entity_render::owner_team_input`（corpus 32 谱同下标配对——world_scene::
+// set_team_input 同口径声明形）＋`EntityRenderRegistry::bind_with_owner`（越谱
+// ＝`BindError::TeamColorIndexOutOfRange` 结构化拒绝）。消费窗零 REA job 零新
+// E-ID；期望值字面＝corpus 谱形（`%s%02u` 拼名——TEAMCOLOR-W 摘要 G 组恰 16
+// 全谱＋R293 TeamColor12.blp 实读在谱）。world_scene 装配面（CAM 落码件）零
+// 触碰——生产接入沿留归 CAM 域窗。
+
+const NEUTRAL_COLOR_PATH: &str = "ReplaceableTextures\\TeamColor\\TeamColor12.blp";
+const NEUTRAL_GLOW_PATH: &str = "ReplaceableTextures\\TeamGlow\\TeamGlow12.blp";
+
+/// owner_team_input：corpus 谱同下标配对（TeamColor[i]/TeamGlow[i]）＋越 16 谱
+/// None——静态钉级。
+#[test]
+fn owner_team_input_corpus_pair_anchors() {
+    // 声明下标 12＝中性被动（R286/R293 声明形）——字面谱形锚。
+    let t12 = owner_team_input(12).expect("12 在谱");
+    assert_eq!(t12.index, 12, "下标原值透传");
+    assert_eq!(t12.color_path, NEUTRAL_COLOR_PATH, "TeamColor12 谱形");
+    assert_eq!(t12.glow_path, NEUTRAL_GLOW_PATH, "TeamGlow12 谱形");
+    // 逐下标 0..16＝corpus_paths 前后半同下标配对（单源对拍——配对形锚）。
+    let corpus = war3::render::team_colors::corpus_paths();
+    assert_eq!(corpus.len(), 32, "corpus 32 谱（TeamColor/TeamGlow 各 16）");
+    for i in 0..16u32 {
+        let t = owner_team_input(i).expect("谱内下标");
+        assert_eq!(t.index, i, "下标 {i} 原值");
+        assert_eq!(t.color_path, corpus[i as usize], "前半 TeamColor 同下标");
+        assert_eq!(t.glow_path, corpus[16 + i as usize], "后半 TeamGlow 同下标");
+    }
+    // 越域＝None（bind_with_owner 结构化拒绝面的输入形）。
+    assert!(owner_team_input(16).is_none(), "16 越谱 None");
+    assert!(owner_team_input(u32::MAX).is_none(), "越谱 None");
+}
+
+/// bind_with_owner：同模型异 owner 下标＝各自独立网格（逐实例面）；同下标＝
+/// 槽面全同——静态钉级。
+#[test]
+fn bind_with_owner_per_instance_independence() {
+    let model = team_facing_model();
+    let mut reg = EntityRenderRegistry::new();
+    // owner 5（TeamColor/TeamGlow 05——既有 (d) 节谱对）。
+    let refs5 = [TEAM_COLOR_PATH, TEAM_GLOW_PATH];
+    let rep5 = reg
+        .bind_with_owner(
+            EntityId::new(1),
+            *b"hfoo",
+            ModelResource::Present(model.clone()),
+            &refs5,
+            5,
+        )
+        .expect("owner 5 绑定");
+    assert!(rep5.missing_textures.is_empty(), "队色对已供给");
+    // owner 12（中性被动谱对——12=中性被动声明形）。
+    let refs12 = [NEUTRAL_COLOR_PATH, NEUTRAL_GLOW_PATH];
+    reg.bind_with_owner(
+        EntityId::new(2),
+        *b"hfoo",
+        ModelResource::Present(model),
+        &refs12,
+        12,
+    )
+    .expect("owner 12 绑定");
+    // 逐实例面：同模型异 owner＝快照部件各带自己的队色路径（烘焙互不串染）。
+    let s1 = reg.snapshot(EntityId::new(1), 0).expect("快照 1");
+    let s2 = reg.snapshot(EntityId::new(2), 0).expect("快照 2");
+    match (&s1.parts[0].texture, &s2.parts[0].texture) {
+        (PartTexture::Bound { path: p1, .. }, PartTexture::Bound { path: p2, .. }) => {
+            assert_eq!(p1, TEAM_COLOR_PATH, "实体 1=owner 5 队色槽");
+            assert_eq!(p2, NEUTRAL_COLOR_PATH, "实体 2=owner 12 队色槽");
+            assert_ne!(p1, p2, "异 owner 队色路径互异（逐实例独立）");
+        }
+        other => panic!("预期双 Bound，实得 {other:?}"),
+    }
+    // 同下标同模型＝槽面全同（确定性：同输入同输出）。
+    reg.bind_with_owner(
+        EntityId::new(3),
+        *b"hfoo",
+        ModelResource::Present(team_facing_model()),
+        &refs12,
+        12,
+    )
+    .expect("owner 12 复绑");
+    let s3 = reg.snapshot(EntityId::new(3), 0).expect("快照 3");
+    assert_eq!(s3.parts[0].texture, s2.parts[0].texture, "同下标槽面全同");
+}
+
+/// bind_with_owner 越谱＝TeamColorIndexOutOfRange 结构化拒绝＋registry 不留半
+/// 绑定（可续绑）——静态钉级。
+#[test]
+fn bind_with_owner_out_of_range_structured_rejection() {
+    let model = team_facing_model();
+    let mut reg = EntityRenderRegistry::new();
+    let err = reg
+        .bind_with_owner(
+            EntityId::new(7),
+            *b"hfoo",
+            ModelResource::Present(model.clone()),
+            &[],
+            16,
+        )
+        .expect_err("16 越谱拒绝");
+    assert_eq!(
+        err,
+        BindError::TeamColorIndexOutOfRange {
+            entity: EntityId::new(7),
+            index: 16,
+            count: 16,
+        },
+        "结构化拒绝面（index/count 原值）"
+    );
+    assert_eq!(
+        err.reason(),
+        "队色下标越声明色谱域（队色输入门）",
+        "审计短述"
+    );
+    // 拒绝后 registry 无半绑定：实体可正常续绑（生命周期面干净）。
+    assert!(!reg.is_bound(EntityId::new(7)), "拒绝＝零残留");
+    let refs12 = [NEUTRAL_COLOR_PATH, NEUTRAL_GLOW_PATH];
+    reg.bind_with_owner(
+        EntityId::new(7),
+        *b"hfoo",
+        ModelResource::Present(model),
+        &refs12,
+        12,
+    )
+    .expect("越谱拒绝后续绑成功");
+    let snap = reg.snapshot(EntityId::new(7), 0).expect("快照");
+    match &snap.parts[0].texture {
+        PartTexture::Bound { path, .. } => {
+            assert_eq!(path, NEUTRAL_COLOR_PATH, "续绑=中性队色槽")
+        }
+        other => panic!("预期 Bound（中性队色槽），实得 {other:?}"),
+    }
 }

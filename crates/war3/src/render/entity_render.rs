@@ -88,6 +88,13 @@ pub enum BindError {
         seq: usize,
         count: usize,
     },
+    /// 队色下标越声明色谱域（per-instance owner 接线 [`EntityRenderRegistry::bind_with_owner`]：
+    /// `index` ≥ 声明谱 16——绑定拒绝；引擎越域解析面 FUN_6f31f0d0 未转录不猜回退）。
+    TeamColorIndexOutOfRange {
+        entity: EntityId,
+        index: u32,
+        count: u32,
+    },
 }
 
 impl BindError {
@@ -101,6 +108,7 @@ impl BindError {
             BindError::AlreadyBound { .. } => "实体已有渲染绑定（生命周期门）",
             BindError::EntityNotBound { .. } => "实体无渲染绑定（生命周期门）",
             BindError::SequenceOutOfRange { .. } => "采样序列号越界（契约 7 入参门）",
+            BindError::TeamColorIndexOutOfRange { .. } => "队色下标越声明色谱域（队色输入门）",
         }
     }
 }
@@ -324,6 +332,37 @@ impl EntityRenderRegistry {
             ModelTransform::identity(),
             Some(team),
         )
+    }
+
+    /// 按队色下标逐实例绑定（per-instance owner 接线收尾——R293 TEAMFACE-W/R312
+    /// TSMMAP-CLOSE 沿留①；e0279 消费注记十，2026-12-13）。
+    ///
+    /// 逐实例形＝绑定期按 owner 队色下标（[`owner_team_input`]）独立建网格
+    /// （[`ModelMesh::build_with_team`]）——同模型不同 owner＝各自独立网格、批内
+    /// 混玩家各自带输入（引擎 per-owner 运行期槽面＝FUN_6f339390(model, idx,
+    /// fallback) 7 宿主形，e0279 增补（SPLAT-EV）A/B；产品逐实例方案是产品架构
+    /// 面，引擎侧「模型是否跨单位共享、队列形何时冲刷」未取证）。`color_index`
+    /// ＝**声明入参**（owner 玩家槽→队色下标解析面 FUN_6f31f0d0＝e0279 登记
+    /// 常量 [`crate::render::team_colors::player_index::FN_RESOLVE_COLOR_INDEX`]
+    /// 未转录——12=中性被动沿 R286 声明推断标注）；越声明谱 16＝
+    /// [`BindError::TeamColorIndexOutOfRange`] 结构化拒绝（不猜中性回退）。其余
+    /// 面与 [`Self::bind_with_team`] 全同（两张队色纹理路径须由调用方计入
+    /// `supplied_textures`；旧入口零改动）。
+    pub fn bind_with_owner(
+        &mut self,
+        entity: EntityId,
+        obj_id: [u8; 4],
+        resource: ModelResource,
+        supplied_textures: &[&str],
+        color_index: u32,
+    ) -> Result<BindReport, BindError> {
+        let count = crate::render::team_colors::TEAM_COLOR_COUNT as u32;
+        let team = owner_team_input(color_index).ok_or(BindError::TeamColorIndexOutOfRange {
+            entity,
+            index: color_index,
+            count,
+        })?;
+        self.bind_with_team(entity, obj_id, resource, supplied_textures, &team)
     }
 
     /// 按 [`ModelBindingPlan`] 绑定（实体模型绑定刀入口）。
@@ -676,6 +715,38 @@ impl EntityRenderRegistry {
         let mut ids: Vec<EntityId> = self.bindings.keys().copied().collect();
         ids.sort_unstable();
         ids
+    }
+}
+
+/// 队色下标→逐实例建网格输入（per-instance owner 接线解析面——R293
+/// TEAMFACE-W `WorldScene::set_team_input` 同口径声明形；e0279 消费注记十）。
+///
+/// `index`＝队色下标（**声明入参**——owner 玩家槽→队色下标的引擎解析面
+/// FUN_6f31f0d0〔玩家色/联盟面〕未转录＝e0279 增补（SPLAT-EV）登记常量不实现；
+/// 12=中性被动沿 R286 设计原文声明推断标注）。色谱＝
+/// [`crate::render::team_colors::corpus_paths`] 32 路径谱（TeamColor/TeamGlow
+/// 各 16、`%s%02u` 拼名——探针 G 组恰 16 全谱），前半 TeamColor、后半
+/// TeamGlow 按同下标配对（键 1/键 2＝增补（SPLAT-EV）A 匹配键字节背书）。
+/// 越域（`index`≥谱 16 或谱不全）＝`None`（调用方走结构化拒绝面
+/// [`EntityRenderRegistry::bind_with_owner`]）。
+///
+/// 有意不合并（CONVENTIONS §4 域）：[`crate::render::world_scene::WorldScene::
+/// set_team_input`]（CAM-TEAMFACE-W R293 落码件，本窗零触碰）内联同形构造
+/// 保留——两处引用同一单源 `corpus_paths`、配对下标语义一致（字面 16/32 界与
+/// 本处 [`crate::render::team_colors::TEAM_COLOR_COUNT`] 派生界同值）；生产
+/// 装配面接入 [`EntityRenderRegistry::bind_with_owner`]＝CAM 域窗面沿留。
+pub fn owner_team_input(index: u32) -> Option<crate::render::model3d::TeamColorMeshInput> {
+    use crate::render::team_colors::TEAM_COLOR_COUNT;
+    let corpus = crate::render::team_colors::corpus_paths();
+    let ci = index as usize;
+    if ci < TEAM_COLOR_COUNT && corpus.len() >= TEAM_COLOR_COUNT * 2 {
+        Some(crate::render::model3d::TeamColorMeshInput {
+            index,
+            color_path: corpus[ci].clone(),
+            glow_path: corpus[TEAM_COLOR_COUNT + ci].clone(),
+        })
+    } else {
+        None
     }
 }
 
