@@ -1,0 +1,18 @@
+{
+ "name": "ev48-d-render-poolresolve",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0cf420" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f174d68" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0cfacf" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0ce100" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0ce420" } }
+ ]
+}
