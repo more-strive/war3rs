@@ -344,6 +344,68 @@
 //!   6f0fa7b0 四体格域承载注落 motion_pathfind.rs；6f8a5e90 布点回调落
 //!   motion_cluster.rs）。余量 111→66 宿主按带铺继续（大带候选
 //!   {0x6f3a:7,0x6f37:6,0x6f47:5,0x6f67:5,0x6f24:5} 邻带成批）。
+//! ⑳ **五槽直调 181 宿主续批＝五带 {0x6f3a:7,0x6f37:6,0x6f47:5,0x6f67:5,
+//!   0x6f24:5} 28 宿主全清账第六铺**（⑲「余量 66 宿主按带铺继续」第六铺＝
+//!   邻带大带全闭；单源＝`docs/evidence/e0340.md` 增补十五①②③⑤＋
+//!   `e0250.md` 增补二十一；raw ev25-a-bigband 54 调用＋ev25-b-callees
+//!   24 调用＋零桥 PE 直读双通道）：域归属归类＝**0x6f3a 带＝右键命令分派/
+//!   拖拽臂域**（分派核 FUN_6f3a62a0 三参形〔kind 子码 `[ECX+0x14]&0x3ff`
+//!   switch {2,6,4,0x100}＝定位族 {6f3bee50,6f3beee0,6f3bef10,6f37cf00}＋
+//!   分派族 {6f3ae540,6f3ae660,6f3ae5d0,6f3ae780}〕/二参形孪生 FUN_6f3a6af0
+//!   〔kind==4 支 'CloseEnoughRange' 配置一次性旗 DAT_6fbe6e54〕/CDragScroll
+//!   0x1a0068 臂 FUN_6f3a6a00/12B argless getter FUN_6f3ae4d0〔`E8→6f398520;
+//!   MOV EAX,[EAX+0x24c]; RET`＝caller 实参 vestigial；产品既有承载注
+//!   game_input/modes.rs「FUN_6f3ae4d0(1) 取拾取态对象」＝域窗文件零触碰〕
+//!   ＝订单/请求域承载注落 `world_sim_sub/request_queue.rs` 0x6f3a 收账节）＋
+//!   **0x6f37 带＝选择/取消/模态恢复域**（单击选入 FUN_6f375220〔
+//!   `MOV ECX,[ESI+0x24c]`→6f379560＝CGameUI+0x24c 选集管理器槽消费宿主
+//!   新员〕/CSelectMode 键臂三分 FUN_6f375ca0/模态恢复臂 FUN_6f376d00/
+//!   选入移除双臂 FUN_6f377400 {6f379560 选入+6f379450 移除＝e0262 双
+//!   callee 闭}/取消链三分 FUN_6f377b90〔6f346a60 StopCamera e0323 join＋
+//!   6f373ac0 框选＋6f3a76d0 注入〕＝选择域既有承载注 game_input/selection
+//!   系＝域窗文件零触碰对齐归其域窗）＋**0x6f47 带＝attack/ability 订单域**
+//!   （能力订单装载体 FUN_6f4765f0→**6f661060(rec,0x11) 订单发送核**/攻击
+//!   发起核 FUN_6f477a50〔'AttackHalfAngle' 在体坐实＋武器索引槽 [+0x2b8]→
+//!   DAT_6fbe79fc 上钳＝e0257 join〕/订单前置错误码分类体 FUN_6f4791b0＝
+//!   错误码族 {0xdd 缺省/0x53 可下/0xab/0x96→0xdd/0x8f,0x90,0x92 透传}＋
+//!   **0xa9/0xaa 单站机械序列** `[解出容器+0x5c]&0x10` NEG/SBB/ADD 双码发射
+//!   （置位→0xa9/清零→0xaa）＝e0340 沿留「0xa9-0xaa 文案面」静态码源闭对
+//!   〔文案运行期仍他机〕＝attack_chain.rs 承载注）＋**0x6f67 带＝击杀记功
+//!   域**（FUN_6f67ead0 击杀记功体〔CUnit 五槽复合缺省门
+//!   `[+0x254]&[+0x250]==-1`＝lesson 61 数据点；byte [+0x33] 'A'..'Z' 英雄
+//!   门∧[+0x5c]&0x40000000==0→INC [容器+0x250] 英雄击杀计数＋6f656da0
+//!   死亡处理器 join〕＝attack_chain.rs 承载注）＋**0x6f24 带＝五槽 getter
+//!   族**（6f248ba0/6f248e70/6f248e80/6f249340/6f24a520 各 7B＝
+//!   `8B 81 <disp32> C3` 五钉 {+0x248,+0x24c,+0x250,+0x254,+0x258}；站对象
+//!   类未定谳维持＝CPlayerWar3 峰值域 join 候选＝economy.rs 承载注）＝五带
+//!   10 引闭锚注（e0335×3 {6f3a0f50/6f3a5da0/6f3a6a70}＋e0257×2
+//!   {6f476f80/6f47f380}＋e0262 {6f376360}＋e0340×2 {6f6716b0/6f6760d0}＋
+//!   e0308 {6f677ef0}＋e0269 {6f67b5b0}）在库引用即闭零重证。**勘正候选三件
+//!   登记**（原文不回改其节为准）：(a) e0294「+0x5c 五写（6f248ba0/249340/
+//!   24a520…）」归属＝三体实 7B 五槽 getter（读 [+0x250/254/258]）非写方；
+//!   (b) EV24 增补十四(c)「case0x305 共臂 goto 面」精化＝五支各立跳转目标
+//!   {0x6f3524f1,0x6f352594,0x6f3525e4,0x6f352647,0x6f3526f4} 消费同族
+//!   〔参数槽各异 {+0x240,+0x228,+0x238,+0x23c}〕；(c) 增补十四「FUN_6f349040
+//!   槽写」＝句柄双槽比较换装臂真形（`e0250.md` 增补二十一⑦单源）。
+//!   **6f3520f0 全 case 逐支对齐**（0x6f35 CGameUI 事件域；产品既有承载注
+//!   game_input/handler_stack.rs 转发头段＝域窗文件零触碰对齐归其域窗）＝
+//!   主表 0x200..0x211 byte 压缩表 @0x6f352764→跳表 @0x6f352750 五项
+//!   （A[2]=0x6f3524e2 死项登记＝byte 表无 2）＋0x305 直分 0x6f3524f1＋
+//!   副表 0x308..0x30b @0x6f352778 四支（6f356ac0 模态切换）＋default 模态
+//!   vt+0xc 转发。**6f29d8c0 34 槽 run 对齐**（0x6f29 Options 选项屏域
+//!   body 级延伸＝逐控件文本施加域定谳：30 直邻对统一消费体 FUN_6f090b00
+//!   「按名取串」→Ordinal_578 格式化→6f0aa130 SetText→子件 vt+0xd0/d4
+//!   显隐；逐槽业务名 34 项按需沿留）。**R290 未决②对合增量＝域界外只
+//!   登记**（overlay per-bucket α 类＝render 系承载＝render 域窗在途零
+//!   触碰：wrapper FUN_6f703b80 `mov edx,3`＝10 站 α 类恒 3→0xff 不透明/
+//!   6f73ee20 惰建站＝桶 2/类 1→α 0x80 缓存 ctx+0x1d4/α 表 DAT_6fa54518
+//!   ＝byte 表 {40,80,c0,ff} 格式坐实；闭面归 CAM-CLASSARG-W R295）。
+//!   callee 十五按需＝`e0250.md` 增补二十一单源全闭（八体 {6f3785b0/
+//!   6f3786c0 转发族真身对/6f372a90 全选臂/6f373c00 选择快照核
+//!   CAgentPtr<CUnit> RTTI 锚/6f0b0230·6f0a9880 CEditBox 二体/6f349040
+//!   句柄双槽换装/6f0fa210 回收资格判定体 e0231 闭}＋六体在库引闭）＝
+//!   motion_pathfind.rs 沿留段本窗对齐。余量 66→38 宿主按带铺继续
+//!   （小带散布 22 带＝邻带成批候选 {0x6f65:4,0x6f28:4,0x6f27:3}）。
 
 use std::collections::BTreeMap;
 

@@ -66,6 +66,35 @@
 //! caller 构造面未走）、流 reader/store 类 RTTI 名、取消旗写方普查 12 体
 //! （已逐体闭账＝WSIM-EV13 ⑦〔R256〕R257 落注，见 [`PROV_CANCEL_FLAG_CENSUS`]
 //! 注）、6f11e850 内层、6f045060 上游 callers（登记见各注）。
+//!
+//! **EV25 五带带铺收账（0x6f3a 带＝右键命令分派/拖拽臂域；WSIM-W22
+//! 纯消费注记级 R298〔班中撞号让号＝OVL-BUCKET-EV 054a70af 先落库占 R297＝让号实取〕，2026-12-13；单源＝`docs/evidence/e0340.md` 增补
+//! 十五①，零行为改动）**＝本文件承载 0x6f3a 带订单/请求域归属登记
+//! （任务书「request/order 域承载」分配；带铺总账＝unit_attrs/mod.rs
+//! 头注⑳段）：右键命令分派核 FUN_6f3a62a0（1604B/84blk 三参形＝kind
+//! 子码 `[ECX+0x14]&0x3ff` switch {2,6,4,0x100}：6f398950(坐标) 目标解析＋
+//! 旗位组装 bit0=6f0576f0 查询/bit1=[+0x14]>>25/bit2=目标
+//! [+0x5b8]&1∨6f392c10/bit3,4=可视锁 {6f272610≥2∧6f66ea60(1)∧6f3bedd0}；
+//! 定位族 {6f3bee50,6f3beee0,6f3bef10,6f37cf00}＋分派族 {6f3ae540,
+//! 6f3ae660,6f3ae5d0,6f3ae780}；param_3==0x57 特判；尾 6f38b940＋
+//! 6f399f80/6f356e50）＝命令域分派核定位/分派族登记面〔下游八 callee
+//! 体级按需沿留〕。二参形孪生 FUN_6f3a6af0（1448B/58blk；kind==4→
+//! 6f398520+6f356e50 存档栈恢复；kind==2→恢复臂同 6f376d00 形；
+//! kind==1 主臂 switch {2/6→6f3bee50→6f3ae540/6f3ae660；4→
+//! [+0x14]&0x80000→'CloseEnoughRange' 配置一次性旗 DAT_6fbe6e54→
+//! 6f37cf00/6f3bee80/6f3ae660；0x100→6f3bee80→6f3ae5d0}；尾
+//! 6f668e40/6f398520/6f34fc10）＝**'CloseEnoughRange' 一次性旗消费宿主**
+//! （攻击/命令域语义：配置读取→旗置位后一次性生效；旗体与文案运行期
+//! 验证归 attack/命令域窗沿留）。CDragScroll 0x1a0068 臂 FUN_6f3a6a00
+//! （103B/8blk＝e0335 臂表条目闭；门 6f34f3a0(EDX=1)；[e+0x28]∈{1,4}→
+//! [CGameUI+0x250]→6f373650→取顶器 6f34f760→栈顶 slot3 vt+0xc(事件)
+//! 直调→6f356e50；==2→6f3739e0(&[e+0x1c])；他键返 0）。12B argless
+//! getter FUN_6f3ae4d0（`e84ba0feff8b804c020000c3`＝`E8→6f398520; MOV
+//! EAX,[EAX+0x24c]; RET`＝拾取态对象取用，caller 实参 vestigial＝e0335
+//! 调用边闭；产品既有承载注 game_input/modes.rs＝域窗文件零触碰对齐
+//! 归其域窗）。本节纯登记零行为；带内余 3 宿主（引闭 {6f3a0f50=
+//! e0335 注入体逐句/6f3a5da0=e0335 同形＋尾 6f356e50 恢复/6f3a6a70＝
+//! e0335 消费方链 [e+0x28]==1→6f373ac0→6f379120}）引用即闭零重证。
 
 use crate::world_runtime::motion_dispatch;
 
