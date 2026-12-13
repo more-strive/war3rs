@@ -191,6 +191,42 @@ pub const fn is_unit_owned_by_player(owner_slot: i32, player_slot: i32) -> bool 
 /// SHARED_VISION/SHARED_VISION_FORCED＝e0245 SetPlayerAlliance 聚合重建对合；
 /// +0x88 槽＝type5 SHARED_VISION（slot 式推算未读站＝按需沿留）。单源＝
 /// `docs/evidence/e0250.md` 增补二十五①②。
+/// E-0250EV 增补二十六④⑤消费（WSIM-W27/R316；登记面对齐）：上段「+0x88 槽＝
+/// type5 SHARED_VISION（slot 式推算未读站＝按需沿留）」现态收口＝**+0x88 槽读站
+/// 全闭＋R-F2 后半同域成立**。**主读站＝FUN_6f233e90 头环**（每帧许可表
+/// [0x6f233e90,0x6f2343a2) 1299B/105 块）＝`CALL FUN_6f23de10`（联盟域根惰建）→
+/// `LEA ECX,[EAX+0x88]; CALL FUN_6f039860`→`MOV word ptr [EDI*2+0x6fbe47bc],AX`
+/// ＝slot (0x88−0x38)/0x10=5 SHARED_VISION 位掩码槽读（capstone 17 指令对拍
+/// [0x6f233ea4,0x6f233ee3)；`CALL FUN_6f1c3330` 玩家 i 取用，16 槽环）＋第二读
+/// `CALL FUN_6f215590`→`OR word ptr [EDI*2+0x6fbe47bc],AX`＝type9 掩码并入＝
+/// **每帧许可表＝type5 ∪ type9 双槽聚合**。**type9 读 wrapper＝FUN_6f215590
+/// 11B＝`ADD ECX,0xC8; JMP FUN_6f039860`**＝slot (0xC8−0x38)/0x10=9
+/// ALLIANCE_SHARED_VISION_FORCED＝**e0259 事实③勘正成立**（「FUN_6f215590 与
+/// FUN_6f039860 体完全相同＝同值」实为 type9 槽 wrapper 非同值＝+0x78 与 +0xC8
+/// 两槽值可异；e0259 原文不回改＝叙事级勘正）。**专用谓词＝FUN_6f248af0 36B＝
+/// 上段 FUN_6f1ccf30 同形族 +0x88 兄弟补齐**＝`ADD ECX,0x88; CALL FUN_6f039860`
+/// ＋`SHL EDX,CL; AND EAX,EDX; NEG; SBB; NEG; RET 4`＝**ECX=域根入参形**位选
+/// （谓词族 {+0x78/+0x98} 的 +0x88 兄弟；{NEG;SBB;NEG} 归一位选同形）；E8/E9
+/// census＝0（零直调＝引用通道按需沿留，不作 xrefs 负结论）。**slot 式 +0x88
+/// 读法全 .text census 12 站**（lea/add 0x88 后 16B 内 CALL FUN_6f039860 甄别＝
+/// 五编码形 {8d88,8d89,81c1,8d8e,8d8f}）＝容器归属 resolve 全闭
+/// {FUN_6f233e90 头环/FUN_6f234420 504B＋FUN_6f234620 233B（type5+type9 成对）/
+/// FUN_6f24d7b0 225B（聚合重建目标玩家支）/FUN_6f24d8a0 135B（源玩家支，成对）/
+/// FUN_6f248af0 专用谓词/FUN_6f3aa8e0 2203B/FUN_6f3b2950 615B/FUN_6f38dbf0
+/// 685B/FUN_6f64c5a0 70B/FUN_6f64e750 134B（成对）/FUN_6f6527b0 137B/
+/// FUN_6f65aa20 184B}；type9 wrapper callers census 恰 5 站 {0x6f233ed1∈6f233e90/
+/// 0x6f234502∈6f234420/0x6f2346b6∈6f234620/0x6f24d8cf∈6f24d8a0/0x6f64e7b9∈
+/// 6f64e750}＝成对消费面容器（增补二十六④单源）。**写侧互证**＝FUN_6f24d7b0
+/// callers 恰 5 站＋FUN_6f24d8a0 callers 恰 8 E8＋1 jmp {0x6f1f609a＋jmp
+/// 0x6f1f610b 均∈SetPlayerAlliance 0x6f1f6030}＝e0245「SetPlayerAlliance
+/// type∈{5,9} 追加 FUN_6f24d8a0（源）+FUN_6f24d7b0（目标）聚合重建」byte 级
+/// 兑现。**⑤R-F2 后半＝同域成立**＝DAT_6fbe47bc[i]（u16[16] 每帧许可表）的
+/// 「许可对象」即**联盟域根本体**：头环两读全经 `FUN_6f1c3330(i)→FUN_6f23de10
+/// （[player+0x38]）` 后槽偏移 {+0x88 type5, +0xC8 type9} 解引 `[槽对象+0x78]`
+/// u16＝**e0245 联盟域根槽式布局第五/第九槽读**＝与上段谓词族 {+0x78=type4/
+/// +0x98=type6} 同域同构同值域＝e0259 R-F2「键语义与许可对象同一性未证」销项
+/// （迷雾许可＝SHARED_VISION/SHARED_VISION_FORCED 两槽聚合）。单源＝
+/// `docs/evidence/e0250.md` 增补二十六④⑤。
 /// `IsUnitAlly`（`0x6f1e8520`，V2 / K-6）：
 /// 两实参无 `alliancetype`——`mask = whichPlayer` 域根 `+0x38` 子对象 `+0x78`
 /// （type0 槽），结果＝`(1 << (ownerId & 31)) & mask` 归一 0/1。

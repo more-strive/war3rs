@@ -582,6 +582,35 @@
 //!   （motion_pathfind.rs 承载段同步）**＝'Aneu'/'Aall' 6B 常量键发生器形闭＝
 //!   e0250 增补二十五③单源。request_queue.rs＝EV29 无该域新面＝零改动登记。
 //!   本节纯登记零行为。
+//! ㉕ **EV30 定谳面消费＝总账＋锦标赛分链域界外登记（WSIM-W27 纯消费注记级
+//!   R316〔开工 fetch 后 HEAD 175c11ed＝WSIM-EV30 R315 落库提交；台账末节实读
+//!   R315＝任务书预判顺延零撞号〕；单源＝`docs/evidence/e0340.md` 增补二十＋
+//!   `e0250.md` 增补二十六；零 REA job 零新 E-ID 零行为改动）**＝五件收账＝
+//!   **①②UpgradeData 惰取链三点闭＋0x6f248e5a 归属定谳（economy.rs EV30 承载
+//!   段同步＝EV29 段①⑤两处「按需沿留」收口）**＝①FUN_6f681700 98B
+//!   CUpgradeDatabase 构造（manager id 0xd 硬编码×槽位 ECX 两参分离）＋
+//!   FUN_6f691190 59B 尺寸勘正兑现＋FUN_6f689700 271B 键查累加体＋caller 三点
+//!   封闭；②0x6f248e5a→FUN_6f248de0 142B＝FUN_6f23de30 callee＝SEH 帧＋
+//!   0x6f50b1d0 创建原语（census 16 站）＋FUN_6f02f230 回调绑定 0x6f248b20
+//!   （Ghidra 目录缺函＝PE 直读真身）＝EV28 钉站即其 SEH 尾声＝增补十八④叙事
+//!   勘正全闭＋**④⑤+0x88 槽读站全闭＋R-F2 后半同域成立（predicates.rs EV30
+//!   承载段同步＝增补二十五②「推算未读站」收口）**＝FUN_6f233e90 头环
+//!   @0x6f233eb5＋FUN_6f215590 11B type9 wrapper `ADD ECX,0xC8`（e0259「同值」
+//!   勘正成立）＋FUN_6f248af0 36B 专用谓词＝FUN_6f1ccf30 同形族 +0x88 兄弟＋
+//!   census 12 站容器归属全闭＋DAT_6fbe47bc[i]＝联盟域根 type5∪type9 双槽
+//!   [+0x78] u16 聚合＝e0259 R-F2 销项＋**③锦标赛分链＝域界外只登记**（㉔段
+//!   「hero 评分面＝域界外只登记」同域延伸＝CachePlayerHeroData 链尾）＝
+//!   FUN_6f23e570 43B 惰性缓存 {+0x32c 分值/+0x330 缓存旗双槽惰建}＋
+//!   FUN_6f24d5e0 46B 计算壳（cdecl 六栈参 FUN_6f661060(callback=0x6f24d610,
+//!   out,0x18,id,6,0x1f) 回调遍历收集）＋FUN_6f24d610 106B 回调体（`TEST
+//!   [ESI+0x5c],0x40000000` 门＋byte33 'A'..'Z' hero 门＋[[+0x1f0]+0x8c] XP
+//!   两级解引内联＋CMOVG xp>0 门＝锦标赛分＝Σ(活 hero xp>0 值＋双类型 getter
+//!   值)；E8/E9 census=0＝回调仅指针传递零直调）＝消费接口归 hero 域窗
+//!   （hero/revive.rs 现文承载域＝本窗零触碰 hero/）＝caller 面 {FUN_6f1da970
+//!   CachePlayerHeroData 在档/FUN_6f24bee0 282B 新 resolve/FUN_6f2b5d60 SS
+//!   tab0 e0294 join}＋FUN_6f24d5e0 新 caller 两站 {0x6f3a5747,0x6f1e5b54(jmp)}
+//!   ＝按需沿留。request_queue.rs/motion 系＝EV30 无该域新面＝零改动登记。
+//!   本节纯登记零行为。
 
 use std::collections::BTreeMap;
 

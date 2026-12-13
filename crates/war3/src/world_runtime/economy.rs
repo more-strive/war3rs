@@ -185,6 +185,49 @@
 //! 承载域（Player_GetHeroList/CachePlayerHeroData 名面＋score 公式行为在档＝
 //! byte 级对合）＝消费接口归 hero 域窗（总账＝`unit_attrs::mod` 头注㉔段）。本节
 //! 纯登记零行为。
+//! **EV30 定谳面消费＝UpgradeData 惰取链三点闭＋0x6f248e5a 归属定谳（WSIM-W27
+//! 纯消费注记级 R316〔开工 fetch 后 HEAD 175c11ed＝WSIM-EV30 R315 落库提交；台账
+//! 末节实读 R315＝任务书预判顺延零撞号〕，2026-12-13；单源＝`docs/evidence/e0340.md`
+//! 增补二十①②，零行为改动）**＝上段「6f681700/6f689700 深体＝按需沿留」＋「归属体
+//! resolve＝按需沿留」两现态收口。
+//! **①UpgradeData 惰取链三点闭**＝**FUN_6f691190 尺寸勘正兑现＝59B 非 27B**（上段
+//! 「FUN_6f691190（27B）」尺寸勘误＝增补十九⑤同源勘正；ev29-b raw procedure_info
+//! length=59 在库 join＋零桥 zone 直读互证＝[0x6f691190,0x6f6911ca) 3 块；EV28 钉级
+//! 零波及）＝热路 `MOV ECX,0xd; CALL FUN_6f04efb0`→`MOV EAX,[EAX+0x10]`→
+//! `[EAX+0x24]` TEST JNZ 直返／零则 `PUSH ESI; PUSH EDI; XOR EDX,EDX;
+//! LEA ECX,[EAX+9]`（ECX=9＝槽位 0x24/4）→`CALL FUN_6f681700`（站 0x6f6911ab）→
+//! `MOV ECX,0x6fa4e60c`（"Units\UpgradeData"）→FUN_6f17c020 装载→`CALL [ESI+8]`
+//! vt slot2 init（EV28 '691190_VT' 钉 join）。**FUN_6f681700 98B＝CUpgradeDatabase
+//! 容器构造体**＝`PUSH ESI; PUSH EDI; MOV EDI,ECX`＝**ECX=槽位下标入参×
+//! `MOV ECX,0xd` 管理器 id 硬编码＝id 与槽位两参分离定谳**（id=0xd 选管理器、
+//! 槽位=调用方 ECX 选 `[会话+0x10][idx*4]` 存取槽）＋Ordinal_401(0x108,"…Data.h"
+//! @0x6f9ac978,0x74,0) 经 thunk 0x6f120628＝分配 0x108B＋失败路 `[槽]=0; RET` 返 0
+//! ／正路 `[+4]=[+8]=[+0xC]=0`＋`MOV [EAX],0x6fa4e600`（CUpgradeDatabase::vftable）
+//! →存 `[会话+0x10][EDI*4]`＝e0229 §③上游构造臂闭。**FUN_6f689700 271B＝键查累加
+//! 体**＝cookie `[0x6fb6a774]^EBP` 双路尾校验 {0x6f6897f0,0x6f689804}＋key=[EBP+8]
+//! （RET 0x4 单栈参）＋列上限 n−1（FUN_6f17bfa0 DEC EAX→FUN_6f691210 计数器 ≤0
+//! 早退返 0）→主环 FUN_6f17bc80(列号) 取格→FUN_6f17bda0(格,5,&[-0xC])＋
+//! FUN_6f04f160 格串化→负列支 {FUN_6f68ed20,FUN_6f68b810(−1)}（effect 负下标）→
+//! FUN_6f6ace60 行对象有效门→FUN_6f6994c0→FUN_6f668de0 id 化→`CMP [EBP+8],EAX`
+//! ＝key 4CC 对门→命中支 FUN_6f699520→FUN_6f695b00 取值 `ADD [EBP-0x14],EAX`＝
+//! 值累加返和＋临时串 free FUN_6f17bc40＝上段「FUN_6f6ad460(key) 惰取」实现体全
+//! 闭。**caller 双侧封闭**＝FUN_6f681700 callers 恰 {FUN_6f691190}（E8 census 恰
+//! {0x6f6911ab}）／FUN_6f689700 callers 恰 {FUN_6f6ad460}（census 恰
+//! {0x6f6ad46b∈18B shim}）＝惰取链三点封闭 {FUN_6f6ad460→FUN_6f691190→
+//! FUN_6f681700；FUN_6f6ad460→FUN_6f689700}（ev30b-a callers＋零桥双通道）＝上
+//! 段 18B shim 惰取面 byte 级闭合。
+//! **②0x6f248e5a 归属定谳＝FUN_6f248de0 142B**（[0x6f248de0,0x6f248e6d) 非
+//! thunk＝resolve_containing_procedure 权威）＝**FUN_6f23de30 的 callee**（callers
+//! 恰 {FUN_6f23de30}＋E8 census 恰 {0x6f23de63}）＝体形 SEH 帧（handler
+//! 0x6f8c8739＋cookie 同族）→ESI=[EBP+8] 出参 16B 清零→`MOVZX ECX,[ECX+0x30]`
+//! 类型 id→帧 {[EBP-0x18]=id,[EBP-0x14]=out,[EBP-0x10]=1}→`CALL 0x6f50b1d0`
+//! （共享创建原语 census 全 .text 恰 16 站 0x6f00d140..0x6f65728a）→`MOV EDX,
+//! 0x6f248b20; MOV ECX,EAX; CALL FUN_6f02f230`＝回调绑定形（FUN_6f233e90
+//! `MOV EDX,0x6f2316f0` 同形 join；0x6f248b20＝Ghidra 目录缺函＝PE 直读真身
+//! `PUSH ESI; MOV ESI,[ECX+0x30]` 零则 FUN_6f038ae0 缺省 owner join）→尾 SEH
+//! 还原 `RET 0x4`＝**EV28 钉站 0x6f248e5a 即此 SEH 尾声**（bytes 20B 全形钉级在
+//! 档零波及）＝增补十八④「arg!=0 臂尾直返＝两臂标度张力」叙事勘正全闭（站属邻
+//! 体非臂内）。本节纯登记零行为。
 
 /// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
 pub mod res {
