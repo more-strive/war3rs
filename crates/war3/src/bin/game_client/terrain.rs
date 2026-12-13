@@ -29,7 +29,7 @@ use war3::render::terrain_geoset_source::{corner_grid_from_w3e, tile_table_ids};
 use war3::render::terrain_model_load::load_terrain_models;
 use war3::render::terrain_normal::{full_z_pass, CornerRecordLoad};
 use war3::render::terrain_water_geom::{
-    build_water_block_slot, WaterBlockSlot, WaterDepthConfig, WaterDepthLut,
+    build_water_block_slot, WaterAnimState, WaterBlockSlot, WaterDepthConfig, WaterDepthLut,
 };
 use war3::render::terrain_water_gpu::TerrainWaterGpu;
 use war3::render::terrain_water_table::{
@@ -575,8 +575,14 @@ pub(super) fn build_cliff_band_audit(
 pub(super) struct WaterFaceCpu {
     /// 逐块槽几何（`FUN_6f718a70` 产物；空=无水角/无行）。
     pub(super) slots: Vec<WaterBlockSlot>,
-    /// 帧纹理 RGBA8 字节+尺寸（None=引擎回退纯色 `0x400000c0`）。
-    pub(super) texture: Option<(Vec<u8>, u32, u32)>,
+    /// 逐帧纹理 RGBA8 字节+尺寸（`"%s%02d"` 全帧；空=引擎回退纯色
+    /// `0x400000c0`）。
+    pub(super) textures: Vec<(Vec<u8>, u32, u32)>,
+    /// 帧动画参数+状态（`FUN_6f715270` 单源；None=无行/无动画列）。
+    pub(super) anim: Option<(
+        war3::render::terrain_water_geom::WaterAnimParams,
+        WaterAnimState,
+    )>,
     /// E-0234 混合档（`water_alpha_to_blend(alphaMode)` 映射）。
     pub(super) blend: BlendModeE0234,
     /// SCENE-WATER 锚行（机器可核对）。
@@ -595,7 +601,8 @@ pub(super) fn build_water_face(
         None => {
             return WaterFaceCpu {
                 slots: Vec::new(),
-                texture: None,
+                textures: Vec::new(),
+                anim: None,
                 blend: BlendModeE0234::Alpha,
                 anchor: "SCENE-WATER unresolved reason=no-origin".into(),
             }
@@ -610,7 +617,8 @@ pub(super) fn build_water_face(
     if !has_water_corners(&records) {
         return WaterFaceCpu {
             slots: Vec::new(),
-            texture: None,
+            textures: Vec::new(),
+            anim: None,
             blend: BlendModeE0234::Alpha,
             anchor: "SCENE-WATER none=0 quads=0 reason=no-water-corners".into(),
         };
@@ -624,7 +632,8 @@ pub(super) fn build_water_face(
         Err(e) => {
             return WaterFaceCpu {
                 slots: Vec::new(),
-                texture: None,
+                textures: Vec::new(),
+                anim: None,
                 blend: BlendModeE0234::Alpha,
                 anchor: format!("SCENE-WATER unresolved reason=miscdata {e}"),
             }
@@ -641,7 +650,8 @@ pub(super) fn build_water_face(
         None => {
             return WaterFaceCpu {
                 slots: Vec::new(),
-                texture: None,
+                textures: Vec::new(),
+                anim: None,
                 blend: BlendModeE0234::Alpha,
                 anchor: "SCENE-WATER unresolved reason=no-water-row".into(),
             }
@@ -686,28 +696,60 @@ pub(super) fn build_water_face(
     }
     // 帧纹理：`"%s%02d"` 首帧（装载失败=引擎回退纯色面，如实记审计）。
     let slots_len = slots.len();
-    // 帧纹理：`"%s%02d"` 首帧路径（texFile 拼名=FUN_6f743420 装载形；装载/
-    // 解码失败=引擎回退纯色面，如实记审计）。
-    let texture = if row.tex_file.is_empty() || row.num_tex == 0 {
-        None
-    } else {
-        let base = format!("{}{:02}", row.tex_file, 0);
-        let loaded = read(&base).or_else(|_| read(&format!("{base}.blp"))).ok();
-        loaded
-            .and_then(|b| war3::assetflow::decode_blp_bytes(&b, 0).ok())
-            .map(|surface| (surface.bytes().to_vec(), surface.width, surface.height))
+    // 帧纹理：`"%s%02d"` 逐帧装载（FUN_6f743420 帧序列形；裸名→.blp 回退
+    // =引擎名字解析承载；单帧失败即停=如实回退纯色面）。
+    let mut textures = Vec::new();
+    if !row.tex_file.is_empty() {
+        for i in 0..row.num_tex {
+            let base = format!("{}{i:02}", row.tex_file);
+            let Some(b) = read(&base).or_else(|_| read(&format!("{base}.blp"))).ok() else {
+                break;
+            };
+            let Some(surface) = war3::assetflow::decode_blp_bytes(&b, 0).ok() else {
+                break;
+            };
+            textures.push((surface.bytes().to_vec(), surface.width, surface.height));
+        }
+    }
+    // 帧动画（FUN_6f715270 单源参数＋初始态 0/±1——FUN_6f743420 态初装形）。
+    let anim = {
+        let params = row.water_anim_params();
+        let state = WaterAnimState {
+            u_off: 0.0,
+            v_off: 0.0,
+            z_off: 0.0,
+            dir_x: 1,
+            dir_y: 1,
+            dir_z: 1,
+            time_acc: 0.0,
+            tex_idx: 0,
+        };
+        Some((params, state))
     };
-    let tex_note = if texture.is_some() {
-        "tex=1".to_string()
-    } else {
+    let tex_note = if textures.is_empty() {
         format!(
             "tex=0(fallback) tex_path={}",
             row.texture_name0().unwrap_or_else(|| "<none>".into())
         )
+    } else {
+        format!("tex={}of{}", textures.len(), row.num_tex)
     };
+    // 行身份＋动画参数锚（数值面——行驱动结果如实）。
+    let anim_note = format!(
+        " row={}.{} rate=({:.6},{:.6},{:.6}) tex_rate={:.3} rev=({},{})",
+        row.water_id[0] as char,
+        row.water_id[1] as char,
+        row.rate_xyz[0],
+        row.rate_xyz[1],
+        row.rate_xyz[2],
+        row.tex_rate,
+        row.rev_x as u8,
+        row.rev_y as u8,
+    );
     WaterFaceCpu {
         slots,
-        texture,
+        textures,
+        anim,
         blend: match water_alpha_to_blend(row.alpha_mode) {
             3 => BlendModeE0234::AdditiveAlpha,
             4 => BlendModeE0234::ModulateDst,
@@ -716,7 +758,7 @@ pub(super) fn build_water_face(
             _ => BlendModeE0234::Opaque,
         },
         anchor: format!(
-            "SCENE-WATER blocks={blocks} quads={quads} cells={cells} {tex_note}",
+            "SCENE-WATER blocks={blocks} quads={quads} cells={cells} {tex_note}{anim_note}",
             blocks = slots_len,
             cells = row.cells,
         ),
@@ -733,6 +775,11 @@ pub(super) fn build_water_gpu(
     geoset: &GeosetFaceCpu,
 ) -> Result<TerrainWaterGpu, String> {
     let vp = geoset.view.view_proj(&geoset.geoset);
+    let tex_refs: Vec<(&[u8], u32, u32)> = water
+        .textures
+        .iter()
+        .map(|(b, w, h)| (b.as_slice(), *w, *h))
+        .collect();
     TerrainWaterGpu::new(
         device,
         queue,
@@ -740,10 +787,8 @@ pub(super) fn build_water_gpu(
         format,
         &water.slots,
         water.blend,
-        water
-            .texture
-            .as_ref()
-            .map(|(b, w, h)| (b.as_slice(), *w, *h)),
+        &tex_refs,
+        water.anim.clone(),
     )
     .map_err(|e| format!("water gpu: {e}"))
 }

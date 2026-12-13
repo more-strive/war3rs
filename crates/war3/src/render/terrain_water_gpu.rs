@@ -22,7 +22,9 @@
 
 use crate::render::device::BlendModeE0234;
 use crate::render::terrain_textured::blend_state_e0234;
-use crate::render::terrain_water_geom::WaterBlockSlot;
+use crate::render::terrain_water_geom::{
+    step_water_anim, WaterAnimParams, WaterAnimState, WaterBlockSlot,
+};
 
 const SHADER_SRC: &str = r#"
 struct VsOut {
@@ -32,6 +34,9 @@ struct VsOut {
 };
 
 @group(0) @binding(0) var<uniform> view_proj: mat4x4<f32>;
+// x=u_off y=v_off z=z_off w=保留（FUN_6f715270 步进产物——GPU uniform 承载
+// ＝产品架构面；动画数学=terrain_water_geom::step_water_anim 单源）。
+@group(0) @binding(1) var<uniform> anim: vec4<f32>;
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var samp: sampler;
 
@@ -40,8 +45,8 @@ struct VsOut {
 @vertex
 fn vs(@location(0) pos: vec3f, @location(1) uv: vec2f, @location(2) color: vec4f) -> VsOut {
     var out: VsOut;
-    out.pos = view_proj * vec4f(pos, 1.0);
-    out.uv = uv;
+    out.pos = view_proj * vec4f(pos.x, pos.y, pos.z + anim.z, 1.0);
+    out.uv = uv + vec2f(anim.x, anim.y);
     // 引擎顶点色=ARGB dword（0xAARRGGBB）——unorm8x4 小端读入 (B,G,R,A)。
     out.color = vec4f(color.z, color.y, color.x, color.w);
     return out;
@@ -62,6 +67,8 @@ pub const WATER_FALLBACK_RGBA_BYTES: [u8; 4] = [0x00, 0x00, 0xc0, 0x40];
 pub const WATER_VERTEX_STRIDE: u64 = 24;
 /// view uniform 字节数（列主序 mat4——geoset 同源）。
 pub const WATER_VIEW_UNIFORM_BYTES: u64 = 64;
+/// anim uniform 字节数（u_off/v_off/z_off/pad——`FUN_6f715270` 步进产物）。
+pub const WATER_ANIM_UNIFORM_BYTES: u64 = 16;
 
 /// 水体 GPU 错误面。
 #[derive(Debug, Clone, PartialEq)]
@@ -119,10 +126,13 @@ pub struct TerrainWaterGpu {
     pipeline: wgpu::RenderPipeline,
     view_buffer: wgpu::Buffer,
     view_bind: wgpu::BindGroup,
-    tex_bind: wgpu::BindGroup,
+    anim_buffer: wgpu::Buffer,
+    anim_params: Option<WaterAnimParams>,
+    anim_state: Option<WaterAnimState>,
+    tex_binds: Vec<wgpu::BindGroup>,
     vertex_buffer: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
-    _texture: wgpu::Texture,
+    _textures: Vec<wgpu::Texture>,
     _sampler: wgpu::Sampler,
     format: wgpu::TextureFormat,
     /// 逐槽顶点 (offset,len) 字节域。
@@ -145,7 +155,8 @@ impl TerrainWaterGpu {
         format: wgpu::TextureFormat,
         slots: &[WaterBlockSlot],
         blend: BlendModeE0234,
-        texture: Option<(&[u8], u32, u32)>,
+        textures: &[(&[u8], u32, u32)],
+        anim: Option<(WaterAnimParams, WaterAnimState)>,
     ) -> Result<Self, TerrainWaterGpuError> {
         // ── 顶点/索引缓冲：全槽汇入（逐槽字节域=引擎逐块 draw 承载） ──
         let mut vbytes = Vec::new();
@@ -212,55 +223,64 @@ impl TerrainWaterGpu {
             queue.write_buffer(&index_buffer, 0, &ibytes);
         }
 
-        // ── 纹理（显式帧或回退纯色 1×1） ──
-        let (tex_w, tex_h, tex_bytes) = match texture {
-            Some((rgba, w, h)) => (w, h, rgba.to_vec()),
-            None => (1, 1, WATER_FALLBACK_RGBA_BYTES.to_vec()),
-        };
-        let tex_size = wgpu::Extent3d {
-            width: tex_w,
-            height: tex_h,
-            depth_or_array_layers: 1,
-        };
-        let texture_gpu = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("war3-water-tex"),
-            size: tex_size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8UnormSrgb,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        let tex_view = texture_gpu.create_view(&wgpu::TextureViewDescriptor::default());
-        // 行填充 256B 对齐（COPY_BYTES_PER_ROW_ALIGN——与 overlay padded 同法）。
-        let row = (tex_w * 4) as usize;
-        let padded_row = row.next_multiple_of(256);
-        let upload: std::borrow::Cow<'_, [u8]> = if padded_row == row {
-            std::borrow::Cow::Borrowed(&tex_bytes)
+        // ── 纹理（`"%s%02d"` 逐帧；空=回退纯色 1×1 0x400000c0） ──
+        let frames: Vec<(u32, u32, Vec<u8>)> = if textures.is_empty() {
+            vec![(1, 1, WATER_FALLBACK_RGBA_BYTES.to_vec())]
         } else {
-            let mut out = vec![0u8; padded_row * tex_h as usize];
-            for y in 0..tex_h as usize {
-                out[y * padded_row..y * padded_row + row]
-                    .copy_from_slice(&tex_bytes[y * row..(y + 1) * row]);
-            }
-            std::borrow::Cow::Owned(out)
+            textures
+                .iter()
+                .map(|(rgba, w, h)| (*w, *h, rgba.to_vec()))
+                .collect()
         };
-        queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &texture_gpu,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            &upload,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(padded_row as u32),
-                rows_per_image: Some(tex_h),
-            },
-            tex_size,
-        );
+        let mut frame_binds = Vec::with_capacity(frames.len());
+        for (fi, (tw, th, rgba)) in frames.iter().enumerate() {
+            let tex_size = wgpu::Extent3d {
+                width: *tw,
+                height: *th,
+                depth_or_array_layers: 1,
+            };
+            let texture_gpu = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("war3-water-tex"),
+                size: tex_size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            let tex_view = texture_gpu.create_view(&wgpu::TextureViewDescriptor::default());
+            // 行填充 256B 对齐（COPY_BYTES_PER_ROW_ALIGN——与 overlay 同法）。
+            let row = (*tw * 4) as usize;
+            let padded_row = row.next_multiple_of(256);
+            let upload: std::borrow::Cow<'_, [u8]> = if padded_row == row {
+                std::borrow::Cow::Borrowed(rgba)
+            } else {
+                let mut out = vec![0u8; padded_row * *th as usize];
+                for y in 0..*th as usize {
+                    out[y * padded_row..y * padded_row + row]
+                        .copy_from_slice(&rgba[y * row..(y + 1) * row]);
+                }
+                std::borrow::Cow::Owned(out)
+            };
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &texture_gpu,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &upload,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded_row as u32),
+                    rows_per_image: Some(*th),
+                },
+                tex_size,
+            );
+            let _ = fi;
+            frame_binds.push((texture_gpu, tex_view));
+        }
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("war3-water-samp"),
             address_mode_u: wgpu::AddressMode::Repeat,
@@ -275,16 +295,28 @@ impl TerrainWaterGpu {
         // ── 布局/管线（geoset 同源 view+tex 两 BGL） ──
         let view_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-water-view-bgl"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: wgpu::BufferSize::new(WATER_VIEW_UNIFORM_BYTES),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(WATER_VIEW_UNIFORM_BYTES),
+                    },
+                    count: None,
                 },
-                count: None,
-            }],
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(WATER_ANIM_UNIFORM_BYTES),
+                    },
+                    count: None,
+                },
+            ],
         });
         let tex_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-water-tex-bgl"),
@@ -379,42 +411,103 @@ impl TerrainWaterGpu {
             view_bytes.extend_from_slice(&f.to_le_bytes());
         }
         queue.write_buffer(&view_buffer, 0, &view_bytes);
+        // anim uniform（初始=state 现值——u/v/z 偏移）。
+        let anim_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("war3-water-anim"),
+            size: WATER_ANIM_UNIFORM_BYTES,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let (anim_params, anim_state) = match anim {
+            Some((p, s)) => (Some(p), Some(s)),
+            None => (None, None),
+        };
+        let write_anim = |queue: &wgpu::Queue, st: &WaterAnimState| {
+            let bytes = [
+                st.u_off.to_le_bytes(),
+                st.v_off.to_le_bytes(),
+                st.z_off.to_le_bytes(),
+                0f32.to_le_bytes(),
+            ]
+            .concat();
+            queue.write_buffer(&anim_buffer, 0, &bytes);
+        };
+        if let Some(s) = anim_state.as_ref() {
+            write_anim(queue, s);
+        }
         let view_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("war3-water-view-bind"),
             layout: &view_bgl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: view_buffer.as_entire_binding(),
-            }],
-        });
-        let tex_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("war3-water-tex-bind"),
-            layout: &tex_bgl,
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&tex_view),
+                    resource: view_buffer.as_entire_binding(),
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&sampler),
+                    resource: anim_buffer.as_entire_binding(),
                 },
             ],
         });
+        // 逐帧 bind 组（`"%s%02d"` 逐帧换装——FUN_6f743420 帧序列承载）。
+        let tex_binds: Vec<wgpu::BindGroup> = frame_binds
+            .iter()
+            .map(|(_t, view)| {
+                device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("war3-water-tex-bind"),
+                    layout: &tex_bgl,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: wgpu::BindingResource::TextureView(view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::Sampler(&sampler),
+                        },
+                    ],
+                })
+            })
+            .collect();
+        let textures_keep: Vec<wgpu::Texture> = frame_binds.into_iter().map(|(t, _)| t).collect();
 
         Ok(Self {
             pipeline,
             view_buffer,
             view_bind,
-            tex_bind,
+            anim_buffer,
+            anim_params,
+            anim_state,
+            tex_binds,
             vertex_buffer,
             index_buffer,
-            _texture: texture_gpu,
+            _textures: textures_keep,
             _sampler: sampler,
             format,
             slot_vertex_ranges,
             slot_index_ranges,
         })
+    }
+
+    /// 帧动画步进（`FUN_6f715270` 数学单源＋anim uniform 重写；`dt`=显式
+    /// 输入——无 anim 参数=空操作）。
+    pub fn step_anim(&mut self, queue: &wgpu::Queue, dt: f32) {
+        if let (Some(params), Some(st)) = (self.anim_params.as_mut(), self.anim_state.as_mut()) {
+            step_water_anim(params, st, dt);
+            let bytes = [
+                st.u_off.to_le_bytes(),
+                st.v_off.to_le_bytes(),
+                st.z_off.to_le_bytes(),
+                0f32.to_le_bytes(),
+            ]
+            .concat();
+            queue.write_buffer(&self.anim_buffer, 0, &bytes);
+        }
+    }
+
+    /// 当前帧动画态读面（锚行/审计用）。
+    pub fn anim_state(&self) -> Option<&WaterAnimState> {
+        self.anim_state.as_ref()
     }
 
     /// 管线目标格式。
@@ -435,9 +528,15 @@ impl TerrainWaterGpu {
     /// 逐槽发射（引擎 `FUN_6f737960` 逐块 `draw_indexed` 序直译——geoset
     /// 同法逐槽字节域切片）。
     pub fn draw_all(&self, pass: &mut wgpu::RenderPass<'_>) {
+        let frame = self
+            .anim_state
+            .as_ref()
+            .map(|st| st.tex_idx)
+            .unwrap_or(0)
+            .clamp(0, self.tex_binds.len() as i32 - 1) as usize;
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.view_bind, &[]);
-        pass.set_bind_group(1, &self.tex_bind, &[]);
+        pass.set_bind_group(1, &self.tex_binds[frame], &[]);
         for slot in 0..self.slot_index_ranges.len() {
             let (voff, vlen) = self.slot_vertex_ranges[slot];
             let (ioff, ilen) = self.slot_index_ranges[slot];

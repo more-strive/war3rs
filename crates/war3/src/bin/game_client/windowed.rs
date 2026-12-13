@@ -252,6 +252,8 @@ pub(super) struct ClientApp {
     unit_face: ScriptUnitsFace,
     /// 对局逐实例姿态层（世界场景在场期一份：单位动画链宿主＋姿态顶点缓冲）。
     unit_pose: Option<UnitPoseLayer>,
+    /// 上一帧显式 ts（水体帧动画 dt 承载；R319 WATERANIM-W）。
+    last_ts_ms: Option<i32>,
     cadence: WallCadence,
     budget_frames: Option<u64>,
     budget_ms: Option<u64>,
@@ -326,6 +328,7 @@ impl ClientApp {
             world_gpu: None,
             unit_face: ScriptUnitsFace::empty(),
             unit_pose: None,
+            last_ts_ms: None,
             cadence: WallCadence::new(),
             budget_frames: args.max_frames,
             budget_ms: args.max_ms,
@@ -616,6 +619,17 @@ impl ClientApp {
             .frame3d
             .get_or_insert_with(|| Frame3d::new(&gfx.device, &gfx.queue, gfx.format));
         frame3d.ensure_format(&gfx.device, &gfx.queue, view_format);
+        // 水体帧动画（R319 WATERANIM-W：FUN_6f715270 数学单源；dt=显式帧间
+        // ts 差秒——首帧/回绕=跳过不猜）。
+        let dt = match self.last_ts_ms {
+            Some(prev) if ts_ms >= prev => (ts_ms - prev) as f32 / 1000.0,
+            _ => 0.0,
+        };
+        self.last_ts_ms = Some(ts_ms);
+        let water_step = self.water_gpu.as_mut().map(|(_, w)| w);
+        if let Some(w) = water_step {
+            w.step_anim(&gfx.queue, dt);
+        }
         let terrain_layer = match (self.geoset_gpu.as_ref(), self.overlay_gpu.as_ref()) {
             // 地面游程带主路径+覆盖层叠层（w42 第②轮 W3 入口；诊断编码
             // 退役——无 geoset 不回落诊断管线）。

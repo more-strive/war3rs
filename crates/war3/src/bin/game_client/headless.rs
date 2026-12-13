@@ -29,6 +29,7 @@ use super::terrain::{
     build_geoset_gpu, build_water_gpu, GeosetFaceCpu, SplatStripFace, WaterFaceCpu,
 };
 use super::{EXIT_GPU, HOST_H, HOST_W};
+use war3::render::terrain_water_geom::step_water_anim;
 
 // ---------------------------------------------------------------------------
 // 时间戳生成（入口显式生成→FrameInput；链内零墙钟）
@@ -88,7 +89,7 @@ pub(super) fn run_headless(
     geoset_face: Option<GeosetFaceCpu>,
     overlay_face: Option<OverlayFace>,
     splat_face: Option<SplatStripFace>,
-    water_face: Option<WaterFaceCpu>,
+    mut water_face: Option<WaterFaceCpu>,
     mut world_scene: Option<WorldScene>,
     args: &Args,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
@@ -224,6 +225,15 @@ pub(super) fn run_headless(
                 .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
             });
             // 水体 GPU（R318 WATERWIRE：E-0300 增补十二消费；无水=空槽通道）。
+            // 帧动画预步进（R319：固定步 25ms×已走帧数＝FUN_6f715270 数学
+            // 单源逐帧——确定性锚面）。
+            if let Some(wf) = water_face.as_mut() {
+                if let Some((params, st)) = wf.anim.as_mut() {
+                    for _ in 0..tally.frames {
+                        step_water_anim(params, st, 0.025);
+                    }
+                }
+            }
             let water_gpu = match (water_face.as_ref(), geoset_face.as_ref()) {
                 (Some(wf), Some(gf)) => Some(
                     build_water_gpu(
@@ -237,6 +247,16 @@ pub(super) fn run_headless(
                 ),
                 _ => None,
             };
+            if let (Some(w), Some(wf)) = (water_gpu.as_ref(), water_face.as_ref()) {
+                if let Some(st) = w.anim_state() {
+                    let (p, _) = wf.anim.as_ref().unwrap();
+                    let _ = p;
+                    println!(
+                        "SCENE-WATER-ANIM u={:.8} v={:.8} z={:.8} tex_idx={} frames_stepped={}",
+                        st.u_off, st.v_off, st.z_off, st.tex_idx, tally.frames
+                    );
+                }
+            }
             // 对局相机域接线（CAM-W 2026-12-12）：域值当前值投影→呈现相机
             // （E-0323 C1/C5 球坐标 eye/target×E-0254 WRES-EV FUN_6f0d31d0/
             // FUN_6f0d2ad0 转录单一源=game_camera::from_state；离屏目标

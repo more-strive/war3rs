@@ -710,3 +710,50 @@ fn e049_water_slk_color_columns_parse_real_corpus() {
     let name = row.texture_name0().expect("首帧路径在档");
     assert!(name.ends_with("00"), "首帧 = texFile+00：{name}");
 }
+
+#[test]
+fn r319_water_anim_params_scaled_form() {
+    use war3::render::terrain_water_geom::WaterAnimParams;
+    use war3::render::terrain_water_table::{WaterSlkRow, WATER_HEIGHT_SCALE};
+    // WaterLevelInfo 缩放形（FUN_6f743420 +0x110..+0x130）：X/Y×1/(cells×128)，
+    // z 道不缩放；rev 旗/帧计数/起始/速率直传。
+    let row = WaterSlkRow {
+        water_id: *b"C.S.",
+        height: 1.0,
+        tex_file: r"ReplaceableTextures\Water\Water".into(),
+        num_tex: 45,
+        tex_rate: 12.0,
+        tex_offset: 0,
+        alpha_mode: 0,
+        lighting: 0,
+        cells: 2,
+        min_xyz: [0.0, 0.0, 0.0],
+        max_xyz: [8.0, 8.0, 1.0],
+        rate_xyz: [8.0, 8.0, 1.0],
+        rev_x: true,
+        rev_y: true,
+        s_min_argb: 0,
+        s_max_argb: 0,
+        d_min_argb: 0,
+        d_max_argb: 0,
+    };
+    let p = WaterAnimParams::from(row.water_anim_params());
+    let inv = 1.0 / (2.0 * WATER_HEIGHT_SCALE);
+    assert_eq!(p.max_xyz[0], 8.0 * inv);
+    assert_eq!(p.rate_xyz[0], 8.0 * inv);
+    assert_eq!(p.rate_xyz[2], 1.0, "z 道不缩放");
+    assert_eq!(p.max_xyz[2], 1.0);
+    assert!(p.rev_x && p.rev_y);
+    assert_eq!(p.num_tex, 45);
+    assert_eq!(p.tex_offset, 0);
+    assert_eq!(p.tex_rate, 12.0);
+    // 帧周期公式（FUN_6f715270 尾段）：period=45/12=3.75s——真档锚
+    // frames=300（7.5s=2 周期）→tex_idx=0、frames=310（7.75s）→tex_idx=3。
+    let period = 45.0f32 / 12.0;
+    let t = 310 * 25;
+    let t = t as f32 / 1000.0;
+    let q = (t / period) as i32;
+    let rem = t - q as f32 * period;
+    let idx = (((rem / period) * 45.0) as i32 + 0) % 45;
+    assert_eq!(idx, 3);
+}

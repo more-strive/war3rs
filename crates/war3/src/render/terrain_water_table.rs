@@ -184,6 +184,9 @@ pub struct WaterSlkRow {
     pub max_xyz: [f32; 3],
     /// `[15..17] rateX/rateY/rateZ`。
     pub rate_xyz: [f32; 3],
+    /// `[18]/[19] revX/revY`（UV 往复旗——`FUN_6f715270` 钳界翻向支选择）。
+    pub rev_x: bool,
+    pub rev_y: bool,
     /// `[28..31] Smin_A/Smin_R/Smin_G/Smin_B`（CWaterDB 列名表 `0x6fa510d8..`
     /// 第 28–31 列）按 `FUN_6f6cd9a0` 装载形打包＝`A<<24|R<<16|G<<8|B`
     /// （行对象 `+0x170`＝SMin——`FUN_6f72b270` LUT 浅水段起点色）。
@@ -204,6 +207,41 @@ impl WaterSlkRow {
             None
         } else {
             Some(format!("{}{:02}", self.tex_file, 0))
+        }
+    }
+}
+
+impl WaterSlkRow {
+    /// 帧动画参数（`WaterLevelInfo` 缩放形：min/max/rate × `1/(cells×128)`
+    /// X/Y 道（z 道不缩放——`FUN_6f743420` +0x110..+0x130 装载形）＋rev 旗
+    /// ＋帧计数/起始/速率）。
+    pub fn water_anim_params(&self) -> crate::render::terrain_water_geom::WaterAnimParams {
+        let inv = if self.cells == 0 {
+            0.0f32
+        } else {
+            1.0 / (self.cells as f32 * WATER_HEIGHT_SCALE)
+        };
+        crate::render::terrain_water_geom::WaterAnimParams {
+            max_xyz: [
+                self.max_xyz[0] * inv,
+                self.max_xyz[1] * inv,
+                self.max_xyz[2],
+            ],
+            min_xyz: [
+                self.min_xyz[0] * inv,
+                self.min_xyz[1] * inv,
+                self.min_xyz[2],
+            ],
+            rate_xyz: [
+                self.rate_xyz[0] * inv,
+                self.rate_xyz[1] * inv,
+                self.rate_xyz[2],
+            ],
+            rev_x: self.rev_x,
+            rev_y: self.rev_y,
+            num_tex: self.num_tex as i32,
+            tex_offset: self.tex_offset as i32,
+            tex_rate: self.tex_rate,
         }
     }
 }
@@ -334,6 +372,8 @@ impl WaterSlkTable {
         let c_max_x = col("maxX")?;
         let c_max_y = col("maxY")?;
         let c_max_z = col("maxZ")?;
+        let c_rev_x = col("revX")?;
+        let c_rev_y = col("revY")?;
         let c_rate_x = col("rateX")?;
         let c_rate_y = col("rateY")?;
         let c_rate_z = col("rateZ")?;
@@ -390,6 +430,8 @@ impl WaterSlkTable {
                     parse_f32(c_rate_y),
                     parse_f32(c_rate_z),
                 ],
+                rev_x: parse_u32(c_rev_x) != 0,
+                rev_y: parse_u32(c_rev_y) != 0,
                 s_min_argb: pack_argb(
                     parse_u32(c_sa),
                     parse_u32(c_sr),

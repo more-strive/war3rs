@@ -4835,3 +4835,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **班中实录**＝cell 域错置 OOB panic（SCENE-TERRAIN w=129 锚行勘正）＋WATER-PX 通道向反（直方图对拍揭 40686 vs 82＝「自检红先核自己钉值」先例）＋回退色字节序＋u8 溢出＋首跑陈旧 exe＋.blp 回退＋headless 全程 --frames 有界。
 - **账目**＝crates/war3/src/render/{terrain_water_gpu.rs 新件,terrain_water_table.rs,frame3d.rs,mod.rs}＋crates/war3/src/bin/game_client/{terrain,world_build,windowed,headless,main}.rs＋crates/war3/tests/render_terrain_water_e0300.rs＋docs/evidence/e0300.md（增补二十 CRLF 追加）＋evidence/jobs/ev49-a..d＋evidence/raw/ 四件＋docs/tracks/tr-battle.md（前沿行 R318 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-waterwire-w-20261213.md＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
 - **沿留移交（R319 起）**＝①水行 id 的 w3i 源②岸波帧动画接线＋水体 pass 深度交互＋多水层③帧动画步进接线（step_water_anim 逐帧重写）④R317 沿留①③④原样（关系色域链/doo 时序声明面/Blight 变体＋R279 清单余项）。
+
+## R319（2026-12-13 CAM-WATERANIM-W 水体帧动画接线窗（开工实读前沿 R318＝CAM-WATERWIRE-W 747180ef 本班顺延零撞号；零 REA job＝E-0300 增补十二 Q3 步进数学契约消费；零 War3.exe 启动/attach 零运行期探针 零视觉判读）——水体帧动画接线＝FUN_6f715270 步进逐帧施加＋`"%s%02d"` 逐帧纹理换装）
+
+- **落码**：`terrain_water_table.rs` revX/revY 列（CWaterDB 列 18/19）＋water_anim_params 缩放形＋`terrain_water_gpu.rs` anim uniform（产品架构面=GPU uniform 承载，数学=step_water_anim 单源）＋逐帧 BindGroup＋step_anim/anim_state 读面＋`terrain.rs` 全帧装载（45 帧 Water00..44.blp）＋参数/初始态＋锚行 row/rate/rev 诊断＋`windowed.rs` 逐帧 step_anim（dt=显式 ts 差）＋`headless.rs` 固定步预迭代＋SCENE-WATER-ANIM 锚行＋水套件 +1 锚。
+- **验证（定向；全量未跑〔多窗口令〕）**：render_terrain_water_e0300 **11/11**＋cargo check --lib/--bins EXIT=0＋rustfmt --check CLEAN＋**DotA 真档帧动画锚**＝`SCENE-WATER ... tex=45of45 row=C.S rate=(8,8,1) tex_rate=12 rev=(1,1)`＋frames=300（7.5s=2×period）→tex_idx=0、frames=310（7.75s）→**tex_idx=3**（period=45/12=3.75s 公式逐位命中）＋WATER-PX 40686 维持＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+- **班中实录**＝帧动画锚首查 300 帧整周期假阴性面（310 帧偏相验证＝「自检红先核自己钉值」先例）＋terrain.rs 混合行尾一笔即检即归一＋windowed ts 域 i32＋water_gpu 借用拆分。
+- **账目**＝crates/war3/src/render/{terrain_water_gpu.rs,terrain_water_table.rs}＋crates/war3/src/bin/game_client/{terrain.rs,windowed.rs,headless.rs}＋crates/war3/tests/render_terrain_water_e0300.rs＋docs/tracks/tr-battle.md（前沿行 R319 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-wateranim-w-20261213.md＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
+- **沿留移交（R320 起）**＝①水行 id 的 w3i 源②岸波帧动画接线＋水体 pass 深度交互＋多水层③R317 沿留①③④原样（关系色域链/doo 时序声明面/Blight 变体＋R279 清单余项）。
