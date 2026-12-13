@@ -1,0 +1,11 @@
+{
+ "name": "ev36-e-readers",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f852db0", "0x6f8538b0", "0x6f853800", "0x6f853b70", "0x6f853330", "0x6f8531d0", "0x6f853540", "0x6f853120"]
+   }
+  }
+ ]
+}

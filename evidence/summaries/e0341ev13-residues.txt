@@ -1,0 +1,160 @@
+[PASS] target.sha256  e04d1716603c075e…
+==============================================================================
+MENU-EV33 probe (E-0341 EV13): EV12 residual (low-pri) static closure
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+==============================================================================
+
+-- S0  raw subject hash pins (5 files) --
+[PASS] S0.subject 20261213052304-ev36-a-  e04d1716603c075e…
+[PASS] S0.subject 20261213052308-ev36-b-  e04d1716603c075e…
+[PASS] S0.subject 20261213052309-ev36-c-  e04d1716603c075e…
+[PASS] S0.subject 20261213052312-ev36-d-  e04d1716603c075e…
+[PASS] S0.subject 20261213052641-ev36-e-  e04d1716603c075e…
+
+-- S1  ModRM errata adjudication (lag close 8654f0 body) --
+[PASS] S1.and.bytes  @0x6f8654fc = 83 a7 80 00 00 00 fd
+[PASS] S1.and.operand  and dword ptr [dword ptr [edi + 0x80], 0xfffffffd]
+[PASS] S1.dec.bytes  @0x6f865503 = ff 8e 3c 02 00 00
+[PASS] S1.dec.operand  dec dword ptr [dword ptr [esi + 0x23c]]
+[PASS] S1.ctx.mov-edi  mov edi,edx @0x6f8654f8
+[PASS] S1.ctx.mov-esi  mov esi,ecx @0x6f8654fa
+
+-- S2  FUN_6f86be30 upstream caller: three-channel negative --
+[PASS] S2.census-e8  E8 -> []
+[PASS] S2.census-e9  E9 -> []
+[PASS] S2.census-imm32  imm32 -> []
+[PASS] S2.rea-callers-empty  REA procedure_callers -> []
+  three channels (REA / E8+E9 / imm32) all empty = true negative (E-0303 vtable-family precedent)
+
+-- S3  strict-consume gate family 12 members (4 known + 8 new) masked-0x60 template --
+[PASS] S3.6f852c50.reader  inner reader 0x6f8661e0 @+0x55 (E12-① u32 (op 0x01))
+[PASS] S3.6f853cd0.reader  inner reader 0x6f8665b0 @+0x55 (E12-① u8+u32 (op 0x11))
+[PASS] S3.6f853ac0.reader  inner reader 0x6f8664e0 @+0x55 (E12-① u8+u32 (85f570/862730/875610))
+[PASS] S3.6f853c20.reader  inner reader 0x6f866550 @+0x55 (E12-① u32+u32 (8627c0))
+[PASS] S3.6f852db0.reader  inner reader 0x6f866220 @+0x55 (new (op 0x02))
+[PASS] S3.6f8538b0.reader  inner reader 0x6f866450 @+0x55 (new (op 0x04))
+[PASS] S3.6f853800.reader  inner reader 0x6f866440 @+0x55 (new (op 0x05))
+[PASS] S3.6f853b70.reader  inner reader 0x6f866500 @+0x55 (new (op 0x08))
+[PASS] S3.6f853330.reader  inner reader 0x6f866370 @+0x55 (new (op 0x09))
+[PASS] S3.6f8531d0.reader  inner reader 0x6f866350 @+0x55 (new (op 0x13))
+[PASS] S3.6f853540.reader  inner reader 0x6f8663a0 @+0x55 (new (op 0x19))
+[PASS] S3.6f853120.reader  inner reader 0x6f866340 @+0x55 (new (op 0x1c))
+[PASS] S3.template-12  masked-0x60 == 852c50 template for 12/12 members
+
+-- S4  8 new inner readers: payload primitive sequences --
+[PASS] S4.6f866220.seq  got u32(6f04d4f0)+u32(6f04d4f0)+u8(6f04d3b0)+block16-read(6f83ded0) want u32(6f04d4f0)+u32(6f04d4f0)+u8(6f04d3b0)+block16-read(6f83ded0)
+        0x6f866220: 0x6f04d4f0 | 0x6f04d4f0 | 0x6f04d3b0 | 0x6f83ded0
+[PASS] S4.6f866340.seq  got u32(6f04d4f0) want u32(6f04d4f0)
+        0x6f866340: 0x6f04d4f0
+[PASS] S4.6f866350.seq  got u32(6f04d4f0) want u32(6f04d4f0)
+        0x6f866350: 0x6f04d4f0
+[PASS] S4.6f866370.seq  got string(6f22f880) want string(6f22f880)
+        0x6f866370: 0x6f22f880
+[PASS] S4.6f8663a0.seq  got (empty) want (empty)
+        0x6f8663a0: 
+[PASS] S4.6f866440.seq  got u32(6f04d4f0) want u32(6f04d4f0)
+        0x6f866440: 0x6f04d4f0
+[PASS] S4.6f866450.seq  got string(6f22f880)+u8(6f04d3b0)+block16-read(6f83ded0) want string(6f22f880)+u8(6f04d3b0)+block16-read(6f83ded0)
+        0x6f866450: 0x6f22f880 | 0x6f04d3b0 | 0x6f83ded0
+[PASS] S4.6f866500.seq  got u8(6f04d3b0) want u8(6f04d3b0)
+        0x6f866500: 0x6f04d3b0
+  primitive bodies:
+[PASS] S4.83ded0.body  push esi; push 0x10; push edx; mov esi,ecx; call ... @0x6f83ded0
+[PASS] S4.83ded0.prim  read-block primitive = 0x6f04dc60 (16B via stack {dest,0x10})
+[PASS] S4.83eb10.body  push esi; push 0x10; push edx; mov esi,ecx @0x6f83eb10
+[PASS] S4.83eb10.prim  write-block primitive = 0x6f04ea40 (EV26 三载荷体原语 join)
+[PASS] S4.22f880.lenprim  u16 length read = 6f04d420 @0x6f22f895
+[PASS] S4.22f880.clamp  mov ecx,0x80 @0x6f22f89d + cmp ax,cx @0x6f22f8a2 (u16 len clamp 0x80)
+[PASS] S4.22f880.copy  string body copy via 6f04dc60 (dest=[edi+2], len word at [edi])
+
+-- S5  FUN_6f8659f0 byte adjudication: record-list tail, not 16B GUID --
+[PASS] S5.count-byte  movzx eax, byte [ebx+4] @0x6f8659fb (count = byte at [src+0x10], NOT stack 0x10)
+[PASS] S5.push-count  push count byte -> 6f04dfa0 (frame byte push) @0x6f865a03
+[PASS] S5.stride  add esi,0x11 @0x6f865a1f (17B record stride)
+[PASS] S5.loop-call  per-record primitive = FUN_6f866670 @0x6f865a19
+[PASS] S5.ret4  ret 4 @0x6f865a30 (caller's push 0x10 = dead stack arg, popped)
+[PASS] S5.866670.body  movzx eax, byte [esi] @0x6f866676 (record len byte)
+[PASS] S5.866670.len-push  push len byte -> 6f04dfa0 @0x6f86667a
+[PASS] S5.866670.body16  16B record body via 6f83eb10(edx=rec+1) @0x6f866684
+  record = {u8 len, 16B body}, list head count byte at [src+0x10], records at [src+0x14] stride 0x11
+  => E12-⑤ "push 0x10 = 16B GUID tail" reading overturned: 0x10 is a dead stack arg (ret 4)
+
+-- S6  body-level pins (12 cb2 handlers + 3 unnamed arms + 2 containers + 86be30) --
+[PASS] S6.850dc0.head  558bec83ec088b45
+[PASS] S6.850ef0.head  558bec83ec088b55
+[PASS] S6.op03.head  33c0c20c00cccccc
+[PASS] S6.op02.head  558bec83ec28a174
+[PASS] S6.op1c.head  558bec518b55108d
+[PASS] S6.op13.head  558bec518b55108d
+[PASS] S6.op09.head  558bec81ec880000
+[PASS] S6.op19.head  558bec518b55108d
+[PASS] S6.op05.head  558bec518b55108d
+[PASS] S6.op04.head  558bec81eca00000
+[PASS] S6.op0f.head  558bec6a00ff7510
+[PASS] S6.op01.head  558bec518b55108d
+[PASS] S6.op07.head  558bec6a00ff7510
+[PASS] S6.op08.head  558bec518b55108d
+[PASS] S6.8659f0.head  558bec51538bda56
+[PASS] S6.86be30.head  558bec53565768f7
+[PASS] S6.op01.gate  gate 852c50 @0x6f8609f1 (E12-① join)
+[PASS] S6.op01.gettick  GetTickCount thunk 6f154d30 @0x6f860a4e (EV26 勘误二 join)
+[PASS] S6.op01.store  mov [esi+0x178],eax @0x6f860a53 (+0x178 心跳戳域新钉)
+[PASS] S6.op01.lock  mov ecx,0x6fbf1458 @0x6f860a25 (会话表锁 EV3 join)
+[PASS] S6.op01.ret  ret 0xc @0x6f860a72
+[PASS] S6.op02.gate  gate 852db0 @0x6f85f7b8
+[PASS] S6.op02.w90  movdqu xmmword [ebx+0x90],xmm0 @0x6f85f85f (GUID 16B SSE 店)
+[PASS] S6.op02.w140  mov [esi+0x140],eax @0x6f85f851 (会话节点 +0x140 域)
+[PASS] S6.op02.wb4  slot byte write [ebx+0xb4] @0x6f85f880
+[PASS] S6.op02.bc  broadcaster FUN_6f8504b0 (kind 0x10 wrapper join) site 0x6f85f92e
+[PASS] S6.op04.reserve  sub esp,0xa0 @0x6f860613 (130B u16-len string buffer)
+[PASS] S6.op04.gate  gate 8538b0 @0x6f86064d
+[PASS] S6.op04.bc  name broadcast FUN_6f8507a0 (kind 0x19 wrapper join) site 0x6f8607c8
+[PASS] S6.op04.vt  call [edx+0xa0] slot40 @0x6f8607b5
+[PASS] S6.op03.stub  xor eax,eax; ret 0xc @0x6f85f780 (op 0x1b 6f860810 恒 0 桩族 join)
+[PASS] S6.op05.gate  gate 853800 @0x6f86050e
+[PASS] S6.op05.vt  call [edx+0xa0] slot40 @0x6f8605b7
+[PASS] S6.op05.state  state setter FUN_6f85c620 site(s)=1 (EV4 (j) join)
+[PASS] S6.op07.thunk  tail call 862730 @0x6f860d5e (E12-② case7 臂 join)
+[PASS] S6.op07.push0  push 0; push [ebp+0x10]; push [ebp+0xc] (param_4=0 四参转发形)
+[PASS] S6.op0f.thunk  tail call 862570 @0x6f86082e (聊天解析体 EV7 join；自身体级沿留维持)
+[PASS] S6.op08.gate  gate 853b70 @0x6f860d7e
+[PASS] S6.op08.bit  [edx+0x80] read @0x6f860e12 / or 1 @0x6f860e2b / store @0x6f860e30
+[PASS] S6.op08.bc  8509f0(就绪广播 wrapper) + 859e60(全员检查 e0325 join) sites present
+[PASS] S6.op09.gate  gate 853330 @0x6f86005d (132B buffer)
+[PASS] S6.op09.bc  FUN_6f8507a0(缓冲) @0x6f8600c1 (state<6 门)
+[PASS] S6.op13.gate  gate 8531d0 @0x6f85ff3e (u32 载荷被弃)
+[PASS] S6.op13.const  mov dword [eax+0x44],0xe @0x6f85ff55
+[PASS] S6.op1c.gate  gate 853120 @0x6f85fece (u32 载荷)
+[PASS] S6.op1c.store  mov dword [edi+0x44],eax @0x6f85ff15 (E12-② 委托 [+0x44] 域三写路同域)
+[PASS] S6.op19.gate  gate 853540 @0x6f8602ee (empty reader)
+[PASS] S6.op19.delegate  FUN_6f859bb0 (移交记录处理 EV10-⑩ join) site 0x6f860334
+[PASS] S6.850dc0.kind  push 0x2f -> FUN_6f84dc00 (kind 0x2f shell, ev8/ev9 壳表 join)
+[PASS] S6.850ef0.kind  push 0x25 -> FUN_6f84dce0 (kind 0x25 shell, ev8/ev9 壳表 join)
+[PASS] S6.85f570.bit2  test byte [ebx+0x5c],2 @0x6f85f5eb (cb1 族 bit2 分支)
+[PASS] S6.85f570.cmp3c  cmp dword [eax+0x3c],ecx @0x6f85f644 (门 u32 vs 会话 +0x3c 域)
+[PASS] S6.85f570.6f157840  lock(1) site 0x6f85f5bb
+[PASS] S6.85f570.6f862340  pid 摘除 EV8 join site 0x6f85f616
+[PASS] S6.85f570.6f85b610  节点释放 EV8 join site 0x6f85f62f
+[PASS] S6.85f570.6f862d90  委托 E12-② join site 0x6f85f656
+[PASS] S6.875610.gate  gate 853ac0 @0x6f875624
+[PASS] S6.875610.flag  or dword [ecx+0x80],0x80000 @0x6f8756a5
+[PASS] S6.86be30.f7  push 0xf7 @0x6f86be36
+[PASS] S6.86be30.op15  push 0x15 (6a imm8) @0x6f86be44
+[PASS] S6.86be30.zero  push 0 -> 6f04e050 @0x6f86be54
+[PASS] S6.86be30.866f00  call FUN_6f866f00 @0x6f86be5d (E12-⑤ join)
+[PASS] S6.86be30.bf2  mov ax,[ebx+0x10] @0x6f86be62
+[PASS] S6.86be30.bfadd  add ax,[ebp+0xc] @0x6f86be68
+[PASS] S6.86be30.bfcall  backfill 6f04ecb0 @0x6f86be71 (u16 [frame+0x10] += 栈参)
+[PASS] S6.86be30.ret8  ret 8 @0x6f86be7a
+
+-- S7  broadcast wrapper -> shell + kind mechanical re-pins --
+[PASS] S7.8509f0.shell  push 0x18 -> FUN_6f84cfc0 @0x6f8509fd (kind 0x18 shell, ev8/ev9 壳表 join)
+[PASS] S7.8504b0.shell  shell FUN_6f84c1c0 (kind 0x10) in body (ev9 壳表 join；wrapper 带载荷装配)
+[PASS] S7.8507a0.shell  shell FUN_6f84ca80 (kind 0x19) in body (ev9 壳表 join；wrapper 带载荷装配)
+
+-- S8  ev36-e readers raw join (8 decompiled bodies returned) --
+[PASS] S8.readers-8  addresses ['0x6f852db0', '0x6f853120', '0x6f8531d0', '0x6f853330', '0x6f853540', '0x6f853800', '0x6f8538b0', '0x6f853b70']
+[PASS] S8.readers-pc  8/8 bodies non-empty
+[PASS] S8.readers-template  pseudocode masked-template unique forms = 1 (SEH scope + reader name)
+
+== summary: 124/124 PASS ==

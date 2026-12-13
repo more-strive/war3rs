@@ -1,0 +1,27 @@
+{
+ "name": "ev36-b-h2",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f860500", "0x6f860d50", "0x6f860d70", "0x6f860030"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f860500"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f860d50"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f860d70"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f860030"}
+  }
+ ]
+}

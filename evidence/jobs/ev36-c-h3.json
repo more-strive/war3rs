@@ -1,0 +1,27 @@
+{
+ "name": "ev36-c-h3",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f860820", "0x6f85ff30", "0x6f8602e0", "0x6f85fec0"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f860820"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f85ff30"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8602e0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f85fec0"}
+  }
+ ]
+}
