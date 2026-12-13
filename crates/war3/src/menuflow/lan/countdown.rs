@@ -31,7 +31,13 @@
 //! HOST 内层补注）／MENU-W25 R234 消费增补 EV16＝登记面注记归 runtime/lan.rs
 //! GameStarting 客机臂注记块 EV16 段＋glue/w3gs.rs 常量 doc 对齐＋lan_net.rs
 //! vt[15] 槽位对齐（EV16 面＝EV15 沿留七组收口＝Warden 域深读/NetProvider 四
-//! 类 vft/WardenClient 接口 vtable 族嵌入换装/序列化原语勘正），本档零新增域）。
+//! 类 vft/WardenClient 接口 vtable 族嵌入换装/序列化原语勘正）／MENU-W26 R236
+//! 消费增补 EV17＝登记面注记归 runtime/lan.rs GameStarting 客机臂注记块
+//! EV17 段＋glue/w3gs.rs 常量 doc 对齐（EV17 面＝E16 新沿留 24 地址全闭＝
+//! 装载链四体/泵臂三体/slot5·6/helper 四件/slot41 两件/adjustor·deleting-dtor
+//! 对/eh 元素对＋Client::Library/BN 工厂/0x6f866fa5 孤儿壳/DAT_6fbee698 全谱/
+//! 0x664 异带收口＋勘正精化两笔＝6f0344b0 slot6 相等谓词·0x6f950b70 %s_V%d
+//! 名格式串），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：

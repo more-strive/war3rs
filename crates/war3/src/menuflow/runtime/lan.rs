@@ -1441,8 +1441,10 @@ impl MenuRuntime {
                     // op 落位）＋注册入路＝push 0x6f7b28f0 @0x6f7abe17∈
                     // 7abce0 case1 臂（全文件恰 1）传 794ad0 泵回调＝〔E16-⑤〕
                     // 795510＝装载封装（cookie DAT_6fb6a774^EBP＋栈
-                    // CDataStore vft 0x6f95211c 双存＋守卫＋真装载器＝vt
-                    // slot6 直呼 ff 50 18 @0x6f795570＝虚表槽值 0x6f0344b0
+                    // CDataStore vft 0x6f95211c 双存＋守卫＋装载虚派发＝vt
+                    // slot6 直呼 ff 50 18 @0x6f795570＝虚表槽值 0x6f0344b0〔E17-①
+                    // 精化＝slot6 体 12B＝[ecx+0x14]==[ecx+0x10] 相等谓词；真装载
+                    // 动作＝vt slot9 0x6f04dc30 读入〔7a8af0 机械正名〕；站值零改〕
                     // ＋清理 call [0x6f952120]＝slot1 槽值 0x6f04de90）＝
                     // 〔E16-⑥〕WardenClient 构造/析构定谳＝885120 ctor
                     // 113B（vft store 恰 1＝0x6f885134＋eh ctor iterator
@@ -1450,8 +1452,10 @@ impl MenuRuntime {
                     // 0x6f88515e）/8851b0＝SEH 析构体（E15-③「SEH ctor」
                     // 勘正成立＝析构期 vft 换装还原站 0x6f8851d9＋eh dtor
                     // 经 6f771b16 站 0x6f885224；标量析构）＋885240 scalar
-                    // deleting dtor 包装（F6 字节 deleting 旗＋TD 0x6f950b70
-                    // ＋Ordinal_403 thunk 0x6f1205ce 站 0x6f88525f）＋接口
+                    // deleting dtor 包装（F6 字节 deleting 旗＋0x6f950b70〔E17-⑤
+                    // 精化＝TD 形名域 @0x6f950b78 实读 "%s_V%d" 审计释放名格式串＝
+                    // 非类名 TD；0x6f950b70 C 串面＝"delete"〔域外读法同字节真〕；
+                    // 站值零改〕＋Ordinal_403 thunk 0x6f1205ce 站 0x6f88525f）＋接口
                     // vtable 族嵌入换装惯用法新登记（standalone 0x6fa68fe8
                     // slots[0..12] {slot0..6 五件＋slot5/6={8856f0,885690}
                     // 新登记, slot7 885240, purecall×5}/Game 嵌入形
@@ -1487,22 +1491,88 @@ impl MenuRuntime {
                     // 全形/83da70 正名 78B {u8 count→dfa0 站 0x6f83da83＋
                     // 循环 f4e0 站 0x6f83da99＋add esi,0x12 站 0x6f83da9f＝
                     // 18B 记录步长新面}＋E8 直调站谱恰 2 {0x6f83f055,
-                    // 0x6f866fa5∈0x6f866 带机械新面＝归属体 resolve 按需}＝
+                    // 0x6f866fa5〔E17-⑧ 归属体正名＝0x6f866fa0 孤儿壳 14B＝
+                    // 83da70(this,0x10) 16B 记录序列化壳；Ghidra 目录未建函维持〕}＝
                     // 〔E16-⑨〕[node+0x58] EMA 类名 RTTI 负闭维持＝disp32
                     // 0x664 census 20 站→10 resolve＝命中族 {NetProvider
                     // ctor/dtor＝CDataStoreRecycler@Net 成员 vft 0x6fa67730
                     // RTTI 直证/BattleNetChat ctor 常量 2/851150 消费侧/
                     // 异带三件 {84f9f0,2a9390,682b00}}＝带内唯一站 851150
-                    // 消费侧＝两通道静态不可达沿留维持＝EV16 新沿留接转下一
-                    // 取证窗 {FUN_6f7b27a0/7b28f0 case 臂族按需/6f0344b0·
-                    // 6f7a8af0 装载器深形/794ad0＋7abce0 三臂 {7b8230,7b8390,
-                    // 7b8200}/slot5·6 体级/helper 四件 {885560,885310,8858e0,
-                    // 885bb0}/slot41 两件 {847860,845fb0}/嵌入形 slot7
-                    // adjustor 两件/eh 元素对 {8850f0,8851a0}/6f7ad9d0/
-                    // 6f859920/0x664 异带三件＋DAT_6fbee698 全谱}＝按需取证
+                    // 消费侧＝两通道静态不可达沿留维持〔E17-⑩ 0x664 异带三件
+                    // join 收口＝84f9f0＝本档 EV8/EV9 壳族 acquire 原语/2a9390＝
+                    // E-0294 PlayerScoreData ctor/682b00＝e0340 CUnitDatabase
+                    // ctor＝异对象甄别面闭，负闭不变〕＝EV16 新沿留接转清单 24
+                    // 地址由〔EV17 定谳面消费收口〔MENU-W26 R236〕〕段全部收口＝
+                    // 〔E17-①〕装载链四体深形＝7b27a0 215B（cookie/早退门
+                    // [+0x5c]/锁 1577e0 站 0x6f7b27d0/state>6 门 [+0x3fc]→
+                    // Ordinal_501 双 blob 0x20/0x10 经 0x6f120634 thunk E8 站对
+                    // {0x6f7b27fa,0x6f7b2808}→FUN_6f7a1640 派发站 0x6f7b2819→
+                    // 158440 解锁；E8 九站全钉）／794ad0 317B＝Warden 下行载荷
+                    // 泵全形（[p1+0x310] 偏移/[p1+0x2fe] u16 剩余/[p1+0x2fc]
+                    // op dword→(char)op!=−1 门→u16 长 [op>>16] ≥4 且 <0x1000→
+                    // 04ea40 blob 切片 E8 双站 {0x6f794b28,0x6f794bed}→CDataStore
+                    // vt slot9 0x6f04dc30 读入（ff 50 24 站 0x6f794b5e）→slot7
+                    // 清理→回调 (*param_5)(p1,op,payload,len−4)＝7b28f0 装载
+                    // 语境→*p4 消耗字节出参）／7a8af0 30B 全形＝vt slot9 读入＋
+                    // [obj+0x14] 快照＝E16-⑤「cookie」面机械正名（SEH 栈守卫在
+                    // 795510 侧）＝〔E17-②〕泵臂三体＝7b8230 case0 init/notify
+                    // 343B（[+0x424] 一次性门→[+0x418]=p3→[+0x414]=1645d0→
+                    // 0x44B 记录八域→79d7c0 站 0x6f7b834c；dec [+0x41c] 门体外；
+                    // E8 十体）／7b8390 case2 teardown 232B（[+0x418]→7b87e0→
+                    // state 开关 [+0x3fc] {2..4→7b72f0/7..8→7b78e0/0xb→7b73b0/
+                    // 公共尾 7b73e0([+0x328])}；E8 十一体）／7b8200 case3 计数臂
+                    // 48B（dec [esi+0x41c] 站 0x6f7b820f；锁对象域 {+0x3e4,+0x420}
+                    // 新登记）＝〔E17-③〕slot5/6 审计 blob set/take 对（8856f0
+                    // 78B＝403 行 0x165 站 0x6f88570b＋401 行 0x166 站 0x6f885720
+                    // ＋memcpy thunk 0x6f771a66 站 0x6f885730／885690 88B＝min
+                    // cmovb 站 0x6f8856ab＋403 行 0x173 站 0x6f8856ce＋清双域→
+                    // mov al,1）＋helper 四件（885560 76B＝16×Ordinal_578 hex
+                    // 格式化器 thunk 0x6f1205d4 E8 双站 {0x6f885583,0x6f88559d}／
+                    // 885310 94B＝vt10 ff 50 28 站 0x6f885336＋885370 变换站
+                    // 0x6f885350〔体沿留〕＋vt11 ff 52 2c 站 0x6f885361／8858e0
+                    // 41B 零 E8 模块表条目解析／885bb0 91B 模块映像释放＝
+                    // FreeLibrary IAT [0x6f94e184] 站 0x6f885bc6＋GetModuleHandleA
+                    // call [0x6f94e164] 站 0x6f885bdf＋VirtualFree call
+                    // [0x6f94e26c] 站 0x6f885bf5＝8851a0 尾跳体）＝〔E17-④〕
+                    // slot41 两件（847860 30B＝call 6f8472d0 前钩站 0x6f847866
+                    // 〔体沿留〕＋84fd80(this,p1,p2,0) 站 0x6f847875 slot34 族
+                    // join＋ret 8／845fb0 22B＝call [vft+0x90] slot36(2,0,0)
+                    // 直调＋mov eax,0xf kind 0xf 常返＋ret 0x10）＝〔E17-⑤〕
+                    // adjustor 双 thunk 同形 83 e9 10 e9 rel32（859523→jmp
+                    // 859920/7aac43→jmp 7ab2d0＝内指针−0x10→外对象 this 调整＝
+                    // E16-⑥ 嵌入换装调用侧闭环）＋deleting-dtor 包装对（859920
+                    // 43B＝call 858e30 站 0x6f859926＋Ordinal_403(esi,0x6f950b70,
+                    // −1,0) 站 0x6f85993f＋ret 4／7ab2d0 46B 新登记＝call 7a77a0
+                    // 站 0x6f7ab2d6＋同形站 0x6f7ab2ef；0x6f7ab300 第三包装沿留）
+                    // ＝〔E17-⑥〕eh 元素对零桥直证（REA catalog 缺函双笔补位＝
+                    // 8850f0 23B 元素 ctor 12B 零填／8851a0 5B jmp→885bb0）＋
+                    // 885110 8B mov [ecx],0x6fa68fc8＋0x6fa68fc8＝Client::Library
+                    // 抽象接口 7 槽全 purecall vtable（COL 0x6facfeac TD
+                    // .?AULibrary@Client@@；purecall 0x6f771134＝jmp [0x6f94e484]；
+                    // 槽 7 位＝邻座 standalone COL 0x6facfec0＝7 槽机械根）＝
+                    // 〔E17-⑦〕7ad9d0 121B＝BattleNetChat::Create 工厂（
+                    // Ordinal_401(0x1050,"BattleNetChat.cpp" 0x6fa5d3dc,0xbd)
+                    // 站 0x6f7ada09＋7a55f0 构造站 0x6f7ada22＋null→0＝对象
+                    // 4176B）＝〔E17-⑨〕DAT_6fbee698 全谱＝census 77 站（形谱
+                    // 8B0CB5×72/8B34B5×4/8B3CB5×1＝绝对 SIB scale4 桶头读；写站
+                    // 零命中；77/77 前驱 call 157840 @site−8 lock 协议）→76 容器
+                    // （7914c0 唯一双读；71 站 0x6f79 带＋6 站 0x6f7a/b 带；在档
+                    // join 四件 {7925f0,794870,790430,791920} 全命中＝BN 会话/
+                    // 更新注册全局双桶表，读方横跨 sink 族＋会话族；写方＝运行期）
+                    // ＝EV17 新沿留接转下一取证窗 {7b28f0 case 臂族其余臣体
+                    // （≥50 case 逐体）/6f7a1640（7b27a0 派发目标）/6f8472d0
+                    // （847860 前钩）/6f885370（885310 变换体）/DAT_6fa69030·
+                    // 6fa69038 格式串字面/0x6f7ab300 第三包装归属/slot36 体
+                    // （845fb0 vt 直调目标 ∈{851170,84fcb0,84fd80,84fa10} 待
+                    // resolve）/794ad0 上游装载源头/885560 语义消费方}＝按需取证
                     // ＋勘正销项三笔（E15-② 866b50 空桩/E15-③ 8851b0 析构/
-                    // E15-④ 83da70 正名）＋消费侧两件维持不裁定（op 0x09/
-                    // op 0x05）＋(vii)(viii) 运行期维持归他机＝产品无网络
+                    // E15-④ 83da70 正名）＋勘正精化两笔（E16-⑤ 6f0344b0 谓词/
+                    // E16-⑥ 0x6f950b70 名格式串，站值零改）＋消费侧两件维持
+                    // 不裁定（op 0x09/op 0x05）＋(vii)(viii) 运行期维持归他机
+                    // ＋域外登记一件＝game_hud/frame_slot14/layer.rs「0x6f950b70=
+                    // delete」读法与 E17-⑤ 名域读法并存非相抵（16B 双串布局
+                    // {delete\0\0/%s_V%d\0\0} 两偏移各取其一，语义选择归运行期）
+                    // ＝归 game_hud 域窗复核（本窗零触碰）＝产品无网络
                     // 栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {

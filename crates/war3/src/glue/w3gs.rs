@@ -250,7 +250,13 @@ pub const OP_STATE_PAIR_50: u8 = 0x50;
 /// .?AUBattleNetChat@BattleNet@@ slot7=0x6f7aac43；slot0..6 三形同函数；
 /// 885120 构造语境 E8 全集恰 2 {0x6f7a563f∈7a55f0 BattleNetChat ctor,
 /// 0x6f857faf∈857f60 Net::NetClient::Game ctor}）；8857f0 caller 恰 2 {0x6f7b662c∈
-/// `FUN_6f7b6600` 第二 Warden 装载路, 0x6f8620b7}）。0x50/0x51「状态对」
+/// `FUN_6f7b6600` 第二 Warden 装载路, 0x6f8620b7}）。E-0341 增补 EV17 事实
+/// E17-①：装载链四体深形＝7b6600→`FUN_6f795510`→`FUN_6f7a8af0` 30B＝栈
+/// CDataStore vt slot9（0x6f04dc30）读入＋[obj+0x14] 快照＝真装载动作〔slot6
+/// 0x6f0344b0 12B＝[ecx+0x14]==[ecx+0x10] 相等谓词＝E16-⑤「真装载器」标签
+/// 机械精化〕；下行字节流由泵 `FUN_6f794ad0` 切 op 帧（04ea40 blob 切片→vt
+/// slot9 读入→回调 7b28f0 op 分派器），7b27a0 派发体＋7b8230/7b8390/7b8200
+/// 泵臂族同域字段 join（[+0x3fc] state／[+0x41c] 计数）。0x50/0x51「状态对」
 /// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
 /// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
 /// e0325 L169 维持）。
