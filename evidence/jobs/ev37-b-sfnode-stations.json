@@ -1,0 +1,70 @@
+{
+ "name": "ev37-b-sfnode-stations",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f098805"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f098925"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f0987e0",
+    "length": 96
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f098910",
+    "length": 96
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0bf9a0",
+     "0x6f0d0620"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0b83e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0b85f0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0b9b90"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0bf9a0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f9441e0"
+   }
+  }
+ ]
+}

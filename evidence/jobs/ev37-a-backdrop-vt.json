@@ -1,0 +1,25 @@
+{
+ "name": "ev37-a-backdrop-vt",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95ac3c",
+    "length": 248
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95ad38",
+    "length": 36
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0a6d00"
+   }
+  }
+ ]
+}

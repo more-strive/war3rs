@@ -1,0 +1,34 @@
+{
+ "name": "ev37-e-poolalloc2-top45",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f94428a"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f9442ae"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0b7f20",
+     "0x6f0b94c0",
+     "0x6f0ba040",
+     "0x6f0b9ca0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0b7f20"
+   }
+  }
+ ]
+}

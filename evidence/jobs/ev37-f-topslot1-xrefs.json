@@ -1,0 +1,57 @@
+{
+ "name": "ev37-f-topslot1-xrefs",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0b7050",
+     "0x6f0bfa70",
+     "0x6f0b9410"
+    ]
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f297f20"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f297f70"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f298040"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f2d82e0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f2d8330"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f2d8500"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f3a45a0"
+   }
+  }
+ ]
+}

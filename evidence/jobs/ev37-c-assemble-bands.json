@@ -1,0 +1,37 @@
+{
+ "name": "ev37-c-assemble-bands",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f2d7f20",
+     "0x6f2d82e0",
+     "0x6f2d8330",
+     "0x6f2d8500",
+     "0x6f368480",
+     "0x6f3a45a0",
+     "0x6f3c42f0"
+    ]
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f2d7f20"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f368480"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f3c42f0"
+   }
+  }
+ ]
+}
