@@ -1,0 +1,155 @@
+[PASS] target.sha256  e04d1716603c075e…
+==============================================================================
+MENU-EV31 probe (E-0341 EV11): EV10 residual (i)-(vii) static closure
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+==============================================================================
+
+-- S1  [client+0x1b0] lifecycle (setter/clear/gates) --
+[PASS] S1.write1.gate  cmp [esi+0x1b0],0 @0x6f85ab5e + mov ecx,ebx @0x6f85ab67
+[PASS] S1.write1.station  mov dword [esi+0x1b0],1 @0x6f85ab69 (FUN_6f85a9b0 watchdog)
+[PASS] S1.write1.raise29  call 0x6f8510d0 (kind 0x29 wrapper) @0x6f85ab73 -> 0x6f8510d0
+[PASS] S1.gate4000.a  sub eax,[esi+0x1ac]; cmp eax,0xfa0 @0x6f85ab34/0x6f85ab3a (4000ms)
+[PASS] S1.gate4000.b  second 4000ms check @0x6f85ab51/0x6f85ab57 (post-lock)
+[PASS] S1.gate60000  cmp eax,0xea60 @0x6f85ab7a (60000ms else-branch teardown gate)
+[PASS] S1.gate.state7.a  cmp [esi+0x130],7 @0x6f85ab08 (state==7 pre-gate)
+[PASS] S1.gate.guid  mov ecx,[esi+0x148]; add ecx,0x90; call 0x6f840450 @0x6f85ab15..0x6f85ab29 (GUID gate on node+0x90)
+[PASS] S1.load58  mov ebx,[esi+0x58] @0x6f85ab41 ([client+0x58] load, E10-05 EMA node+0x58 join)
+[PASS] S1.pump.gates  state==7 / [+0x1b0]==0 / [+0x210]!=0 triple gate @0x6f85aba5/0x6f85abae/0x6f85abb7
+[PASS] S1.pump.arm  lock [esi+0x184] -> call 0x6f85c2d0 -> unlock @0x6f85abc0..0x6f85abd8
+[PASS] S1.pump.lockpair  lock/unlock primitives @0x6f85abc6/0x6f85abd8 -> 0x6f1577e0/0x6f158440
+[PASS] S1.b740.clear  cmp [esi+0x1b0],0; mov [esi+0x1b0],0 @0x6f85b7af/0x6f85b7ba (FUN_6f85b740 teardown body)
+[PASS] S1.b740.raise2a  call 0x6f850a10 (kind 0x2a wrapper) @0x6f85b7c4 -> 0x6f850a10
+[PASS] S1.8628a0.gate  cmp [edi+0x1b0],0 @0x6f862c4b (FUN_6f8628a0)
+[PASS] S1.8628a0.clear  mov dword [edi+0x1b0],0 @0x6f862c66
+[PASS] S1.8628a0.raise2a  call 0x6f850a10 @0x6f862c70 (E10-06 station join) -> 0x6f850a10
+[PASS] S1.8628a0.pumpbase  mov [edi+0x1ac],eax @0x6f862c58 ([client+0x1ac] pump-baseline reset from [-0x418] GetTickCount slot)
+[PASS] S1.8628a0.journal  call 0x6f85dba0 journal @0x6f862c46 (E10-07 0x2f journal join) -> 0x6f85dba0
+[PASS] S1.6f86c6e0.clear  mov dword [edi+0x1b0],0 @0x6f86c78e (third clear site, FUN_6f86c6e0 Router-side)
+[PASS] S1.6f86c6e0.callers  E8 callers of FUN_6f86c6e0: ['0x6f871cb0', '0x6f874e70'] (Router domain, no 0x2a raise)
+[PASS] S1.router.falsepos  mov edx,[ebx+0x1b0] @0x6f870125 = Router-object own list field (different object, excluded)
+[PASS] S1.census.writers  writer census [0x6f83f000,0x6f880000) (ModRM-byte addr): ['0x6f85ab6a', '0x6f85b7bb', '0x6f862c67', '0x6f86c78f']
+[PASS] S1.census.readers  reader census (client 4 + Router different-object): ['0x6f85ab5f', '0x6f85abaf', '0x6f85b7b0', '0x6f862c4c', '0x6f870126']
+
+-- S2  kind 0x12/0x14/0x21 wrapper static channels --
+[PASS] S2.e8.0x12  E8/E9 stations to wrapper 0x6f850b20: 0
+[PASS] S2.e8.0x14  E8/E9 stations to wrapper 0x6f850550: 0
+[PASS] S2.e8.0x21  E8/E9 stations to wrapper 0x6f850a90: 0
+[PASS] S2.imm32.0x12  imm32 0x6f850b20: 4 .rdata hits ['0x6fa6751c', '0x6fa67618', '0x6fa676ec', '0x6fa677f8']
+[PASS] S2.imm32.0x14  imm32 0x6f850550: 4 .rdata hits adjacent (+4) ['0x6fa67520', '0x6fa6761c', '0x6fa676f0', '0x6fa677fc']
+[PASS] S2.imm32.0x21  imm32 0x6f850a90: 0 hits (triple-negative closure)
+[PASS] S2.imm32.0x29  imm32 0x6f8510d0: 0 hits (E8 1 station = watchdog only)
+[PASS] S2.table.T1  @0x6fa6752c: b'NetProviderLOOP.cpp'
+[PASS] S2.table.T2  @0x6fa67628: b'NetProviderBNET.cpp'
+[PASS] S2.table.T3  @0x6fa676f8: b'NetProviderLTCP.cpp'
+[PASS] S2.table.T4  @0x6fa67804: b'NetProvider.cpp'
+[PASS] S2.table.name.T1  @0x6fa6752c == b'NetProviderLOOP.cpp'
+[PASS] S2.table.name.T2  @0x6fa67628 == b'NetProviderBNET.cpp'
+[PASS] S2.table.name.T3  @0x6fa676f8 == b'NetProviderLTCP.cpp'
+[PASS] S2.table.name.T4  @0x6fa67804 == b'NetProvider.cpp'
+[PASS] S2.pair.adj.6fa6751c  dword @0x6fa67520 == 0x6f850550 (adjacent pair)
+[PASS] S2.pair.adj.6fa67618  dword @0x6fa6761c == 0x6f850550 (adjacent pair)
+[PASS] S2.pair.adj.6fa676ec  dword @0x6fa676f0 == 0x6f850550 (adjacent pair)
+[PASS] S2.pair.adj.6fa677f8  dword @0x6fa677fc == 0x6f850550 (adjacent pair)
+
+-- S3  FUN_6f85dc30 host = global manager 0x6fbf1438 (EV3 join) --
+[PASS] S3.dc30.callers  E8 stations: ['0x6f85a30b', '0x6f85ac15', '0x6f862699', '0x6f8637af'] (E10-02 census join)
+[PASS] S3.ecx.6f85a30b  mov ecx,0x6fbf1438 in [0x6f85a2fb,0x6f85a30b)
+[PASS] S3.ecx.6f85ac15  mov ecx,0x6fbf1438 in [0x6f85ac05,0x6f85ac15)
+[PASS] S3.ecx.6f862699  mov ecx,0x6fbf1438 in [0x6f862689,0x6f862699)
+[PASS] S3.ecx.6f8637af  mov ecx,0x6fbf1438 in [0x6f86379f,0x6f8637af)
+[PASS] S3.manager.chain  manager+0x34 == 0x6fbf146c == DAT_6fbf146c head (EV3 L27 join: table object 0x6fbf1438)
+[PASS] S3.lock.station.cb1  push [ecx+0x40] @0x6f85a303 (cb1 host arg1 = session id)
+[PASS] S3.lock.station.cb2  push [ecx+0x40] @0x6f8637a7 (cb2 host)
+[PASS] S3.lock.station.chat  push [ebx+0x40] @0x6f862691 (chat parse host)
+[PASS] S3.wd.args  watchdog args: push 0; push 1; lea eax,[ebp-0x64]; push ebx @0x6f85abf9..0x6f85ac14
+[PASS] S3.lock0x1458.a  mov ecx,0x6fbf1458; call lock @0x6f860499/0x6f86049e (FUN_6f860450; EV3 slot13 mutex join)
+[PASS] S3.lock0x1458.b  lock/unlock 0x6fbf1458 pair @0x6f861479/0x6f8614fe (FUN_6f861460)
+
+-- S4  FUN_6f84f7a0 fall-to-disk body: return code table {1, 0x2C, 0x35} --
+[PASS] S4.code.open  mov esi,0x2c @0x6f84f8c8 (CreateFile fail code 0x2C=44)
+[PASS] S4.code.ok  mov esi,1 @0x6f84f903 (success code)
+[PASS] S4.code.short  mov esi,0x35 @0x6f84f922 (write fail/short-write code 0x35=53)
+[PASS] S4.delete.branch  cmp esi,0x35 -> call 0x6f156530 delete @0x6f84f92e/0x6f84f939
+[PASS] S4.ret  mov eax,esi @0x6f84f941 + ret 0x14 @0x6f84f950 (5 stack args + ECX this)
+[PASS] S4.createfile  push '????'; push 0x8000000; push 2 (CREATE_ALWAYS); push 0; mov edx,0x40000000 (GENERIC_WRITE); call @0x6f84f8a3..0x6f84f8bc
+[PASS] S4.path.src  mov ebx,ecx (this); lea edi,[ebx+0x2c2] (lock); lea edx,[ebx+0x4e2] (root path field) @0x6f84f7c2/0x6f84f7ef/0x6f84f80e
+[PASS] S4.write  WriteFile(handle, param_2=[-0x118], param_3=[ebp+0x10], &written) @0x6f84f8cf..0x6f84f8ec
+[PASS] S4.caller.census  E8 census == 1 station @0x6f85e986 (E10-03 esi-source join)
+
+-- S5  FUN_6f85cde0 (CNetClient vt slot12, EV2 L27 join) pump registration segment --
+[PASS] S5.threechan.host  mov edx,0x6f864be0 @0x6f85c438 (three-channel host; T13 (f) pin join)
+[PASS] S5.pump.prim  call 0x6f164620 pump primitive @0x6f85c440 -> 0x6f164620
+[PASS] S5.dispatcher.write  mov eax,[ebp+8]; mov dword [eax],0x6f8616d0 @0x6f85c445/0x6f85c44a (dispatcher fn-ptr write into param_1)
+[PASS] S5.pre.station  mov ecx,[ebx]; mov edx,[ecx+0xc]; call 0x6f164670 @0x6f85c436/0x6f85c42b/0x6f85c431
+[PASS] S5.push.cb2  push 0x6f863640 raw in [0x6f85d070,0x6f85d090) @0x6f85d079 (cb2 host; E10-01 imm32 census join)
+[PASS] S5.vt38.call  push edi; call dword ptr [edx+0x38] @0x6f85d07e/0x6f85d07f (vt+0x38 pump-arm virtual dispatch anchor)
+[PASS] S5.disp.e8.zero  E8/E9 stations to FUN_6f8616d0: 0 (fn-pointer-only registration)
+[PASS] S5.disp.imm32  imm32 0x6f8616d0 .text hits include 0x6f85c44c (S5 dispatcher write site); all=['0x6f85c44c', '0x6f864c92']
+
+-- S6  FUN_6f8628a0 frame-stream: layout [u16 A][u16 B=crc][payload] --
+[PASS] S6.vtable  mov [ebp-0x434],0x6f95211c @0x6f862904 (same stream vtable as cb1 parser E10-04 join)
+[PASS] S6.cursor.zero  mov [ebp-0x42c],0 @0x6f862914 (stream cursor init 0)
+[PASS] S6.lenm2  lea esi,[edi-2] @0x6f8628dd + mov [ebp-0x438],esi @0x6f8628ec (crc payload len = len-2)
+[PASS] S6.cap.gate  cmp esi,0x5ae @0x6f8628f2 (len-2 <= 1454 cap) + fail return 1 @0x6f8628fa
+[PASS] S6.params  edi=param_3(len)/ebx=param_1/eax=param_2(data) @0x6f8628ce..0x6f8628d7
+
+-- S7  body-level key stations (ev31-a/ev31-b + in-library joins) --
+[PASS] S7.61460.id  mov edi,[ebx+0x40] @0x6f86146b (session id)
+[PASS] S7.61460.codegate  cmp [ebx+0x3c],eax @0x6f8614a1 (event-code gate [this+0x3c]==EDX)
+[PASS] S7.61460.flag  push 0; xor edx,edx; mov ecx,esi; call 0x6f85c360 @0x6f8614a6..0x6f8614ac (0x100000-flag station arg 0)
+[PASS] S7.61460.trigate  state<7 / [+0x24c]!=0 / [+0x144]==0 gates @0x6f8614b1/0x6f8614ba/0x6f8614c3
+[PASS] S7.61460.teardown  mov edx,[ebp+8]; call 0x6f85b740 @0x6f8614f2/0x6f8614f7 (teardown arm)
+[PASS] S7.61460.else  lag arm: edx=[esi+0x58]->0x6f864ae0; mov edx,0xbb8 (3000ms)->0x6f864980 @0x6f8614d3..0x6f8614eb
+[PASS] S7.61460.lagwalk  call 0x6f8638e0 lag walk @0x6f8614ce
+[PASS] S7.616d0.dispatch  movzx eax,al; dec eax (byte==1); sub eax,0x1a (byte==0x1b) @0x6f8616d6..0x6f8616dc
+[PASS] S7.616d0.default  mov eax,2 @0x6f8616e1 + ret 0x14 @0x6f8616e7
+[PASS] S7.616d0.arms  push [eax] deref arg; call 0x6f860810/0x6f8617b0 @0x6f8616f5/0x6f861709
+[PASS] S7.60810.stub  xor eax,eax; ret 0xc @0x6f860810 (constant-0 stub)
+[PASS] S7.617b0.gate  gate 0x6f852c50 -> fail ret 1; call 0x6f856d30 (EV8 0x01 H->C 0x46 relay join) -> ret 2 @0x6f8617b0 body
+[PASS] S7.8628a0.callers  E8 stations: ['0x6f8615c6', '0x6f861810', '0x6f861830']
+[PASS] S7.thunk.0x0c  thunk FUN_6f861800: push 0xc (wire op 0x0C) @0x6f861803 -> call 0x6f8628a0 @0x6f861810
+[PASS] S7.thunk.0x48  thunk FUN_6f861820: push 0x48 (wire op 0x48) @0x6f861823 -> call 0x6f8628a0 @0x6f861830
+[PASS] S7.74630.walk  add esi,4 (this+4); lea eax,[esi+0x20] (lock this+0x24); mov esi,[esi+0x34]=[this+0x38] @0x6f874652..0x6f87466b
+[PASS] S7.74630.gate  cmp [esi+0x10],edi(0) @0x6f874693 ([node+0x10]==0 gate)
+[PASS] S7.74630.unlink  call 0x6f875910 @0x6f87469c (node unlink)
+[PASS] S7.74630.vcall  call dword ptr [edx] @0x6f8746bc (vtable slot0 virtual dispatch with node)
+[PASS] S7.74630.ret1  mov edi,1 @0x6f8746a1 (hit return path)
+[PASS] S7.74630.callers  E8 stations: 4 (Router host arms)
+[PASS] S7.870bd0.epoch  inc [esi+0x18] @0x6f870bf0 + mov [esi+0x1c],1 on wrap @0x6f870bf8 (epoch counter)
+[PASS] S7.870bd0.census  mov eax,[esi+0x34] id-census chain @0x6f870c11; cmp [eax+0xc],edi @0x6f870c20; lock [esi+0x20] @0x6f870c07
+[PASS] S7.870bd0.assign  mov [ebx+0xc],edi @0x6f870c49 (assign allocated id)
+[PASS] S7.870bd0.insert  mov edx,[esi+0x30] head @0x6f870c84 + mov [esi+0x30],ebx @0x6f870c9a (head insert)
+[PASS] S7.870bd0.callers  E8 stations: 2
+[PASS] S7.867540.free  push 0x6fbb7374 (RTTI .?AUHandoffReady_PLAYER@Net@@); call 0x6f1205ce (Ordinal_403 typed-free) @0x6f86755d/0x6f867563
+[PASS] S7.867540.grow  call 0x6f8673b0 grow @0x6f867583 + mov [esi+4],edi @0x6f867588
+[PASS] S7.8673b0.stride  shl esi,4; add esi,eax (param*17=0x11B/entry) @0x6f8673c1/0x6f8673cc; call Ordinal_405 thunk 0x6f12062e @0x6f8673d2
+[PASS] S7.86a690.f7  push 0xf7 @0x6f86a726 (imm32 form)
+[PASS] S7.86a690.15  push 0x15 @0x6f86a73d (wire op 0x15)
+[PASS] S7.86a690.calls  calls 0x6f04dfa0 x2 / 0x6f04e050(u32 0) / 0x6f866f00 / send 0x6f1648e0 @0x6f86a738..0x6f86a7a5
+[PASS] S7.86a690.callers  E8 stations: 2
+[PASS] S7.85c2d0.gates  mov eax,[esi+0x148]; cmp [eax+0x3c],0; cmp [esi+0x210],0 @0x6f85c2d7..0x6f85c2e3
+[PASS] S7.85c2d0.delay  delay = max(0xc8, ([node+0xc]*0x3e8 * 0xd1b71759)>>42..>>10) @0x6f85c2f6..0x6f85c315
+[PASS] S7.85c2d0.calls  call 0x6f845120 deadline @0x6f85c326 + call 0x6f863da0 per-node @0x6f85c333
+[PASS] S7.85c2d0.clear  mov [esi+0x210],0 @0x6f85c34e (journal exhausted)
+[PASS] S7.85c2d0.callers  E8 stations: 4 (e0325 fact07 census join)
+[PASS] S7.863da0.frame  push 0xf7 @0x6f863e38 + push 0x26 @0x6f863e4c (wire op 0x26) + tick-u32 writer 0x6f867170 + send 0x6f1648e0
+[PASS] S7.862ec0.release  push -2; push 0x6fbb72d8 (RTTI .?AUClientTurnsSync@Net@@); push 0x74; call 0x6f78a5c0 recycler release @0x6f862efb..0x6f862f07
+[PASS] S7.862ec0.unlink  unlink head @0x6f862eca + zero node @0x6f862eee
+[PASS] S7.rtti.strings  RTTI strings @0x6fbb7374/@0x6fbb72d8 (PE direct read; e0002 join)
+[PASS] S7.860450.parser  mov ecx,[ebp+0xc] (stream) / mov edx,[ebp+0x10] (len) / mov esi,[ebp+8] (rec); call parser @0x6f860460..0x6f86046e
+[PASS] S7.860450.fail  mov eax,1 fail @0x6f860477 + ret 0xc @0x6f86048a
+[PASS] S7.860450.state9  mov esi,[esi+0x40] @0x6f86048d + cmp [ecx+0x130],9 @0x6f8604be (state 9 gate)
+[PASS] S7.860450.fill  mov ecx,[ecx+0x274] (HandoffReady entry) + lea edx,[ebp-0x20] (25B parse struct) + call 0x6f862490 @0x6f8604c7..0x6f8604d0 (EV8 0x16 semantic join)
+[PASS] S7.860450.result  mov edx,2 + cmovne edi,edx @0x6f8604d7/0x6f8604dc (success return 2)
+[PASS] S7.860450.callers  E8 stations: 1 (cb2 dispatcher arm)
+
+-- S8  in-library raw joins (body-level, zero re-fetch) --
+[PASS] S8.ev31a.bodies  ev31-a batch bodies resolved: 10/10
+[PASS] S8.ev31b.bodies  ev31-b callee bodies resolved: 8/8
+[PASS] S8.ev26b.join  6f8711e0/6f871f70 bodies in ev26-b raw (in-library closure, zero re-fetch)
+[PASS] S8.ev22e.join  6f85cde0 body in ev22e raw (in-library closure)
+[PASS] S8.6f840450.guid  watchdog gate helper FUN_6f840450 = 16B memcmp vs DAT_6fa66bc8 (GUID block, ev31-b body)
+
+-- verdict --
+checks: 131  pass: 131  fail: 0
+ALL PASS

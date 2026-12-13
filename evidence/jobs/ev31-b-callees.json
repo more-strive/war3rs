@@ -1,0 +1,20 @@
+{
+ "name": "ev31-b-callees",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f8617b0",
+     "0x6f860810",
+     "0x6f840450",
+     "0x6f863da0",
+     "0x6f8638e0",
+     "0x6f875910",
+     "0x6f8673b0",
+     "0x6f866f00"
+    ]
+   }
+  }
+ ]
+}
