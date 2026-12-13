@@ -256,7 +256,17 @@ pub const OP_STATE_PAIR_50: u8 = 0x50;
 /// 0x6f0344b0 12B＝[ecx+0x14]==[ecx+0x10] 相等谓词＝E16-⑤「真装载器」标签
 /// 机械精化〕；下行字节流由泵 `FUN_6f794ad0` 切 op 帧（04ea40 blob 切片→vt
 /// slot9 读入→回调 7b28f0 op 分派器），7b27a0 派发体＋7b8230/7b8390/7b8200
-/// 泵臂族同域字段 join（[+0x3fc] state／[+0x41c] 计数）。0x50/0x51「状态对」
+/// 泵臂族同域字段 join（[+0x3fc] state／[+0x41c] 计数）。E-0341 增补 EV18 事实
+/// E18-①②③⑤⑥：794ad0 上游装载源头＝`FUN_6f7abce0` 会话泵分派器（唯一 caller
+/// 站 0x6f7abe26 双通道闭；switch(param_3){case0→7b8230/case1→794ad0(param_5=
+/// 7b28f0)/case2→7b8390/case3→7b8200}＝E17-② 泵臂 case 号正主）；7b28f0 57 case
+/// ↔57 臂全枚举（E8 57 站 stride 0x17 全同；case 0x5e→7b6600 挂装载链，全 .text
+/// 零直调＝回调唯一入路）；7b27a0 唯一派发目标＝`FUN_6f7a1640` Warden 上行记录
+/// 发送体（480B；栈 CDataStoreCache<1460>＋04dc30 slot9＋6f1648e0 发送尾＝与
+/// 795510 下行装载对偶）；885560＝`"%02x"`×16B→`".mod"` 模块文件名构造器（
+/// 唯一双消费方＝standalone vft slot1/8855b0 查模块＋置 `[edi+0x44]=1` 与
+/// slot2/885510 vt slot9 上报）；885370＝Warden 模块变换链（Ordinal_401/403＋
+/// 7bfff0 0x100 S-box 表/4B key＋vt slot12＋8858e0）。0x50/0x51「状态对」
 /// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
 /// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
 /// e0325 L169 维持）。

@@ -37,7 +37,12 @@
 //! 装载链四体/泵臂三体/slot5·6/helper 四件/slot41 两件/adjustor·deleting-dtor
 //! 对/eh 元素对＋Client::Library/BN 工厂/0x6f866fa5 孤儿壳/DAT_6fbee698 全谱/
 //! 0x664 异带收口＋勘正精化两笔＝6f0344b0 slot6 相等谓词·0x6f950b70 %s_V%d
-//! 名格式串），本档零新增域）。
+//! 名格式串）／MENU-W27 R238 消费增补 EV18＝登记面注记归 runtime/lan.rs
+//! GameStarting 客机臂注记块 EV18 段＋glue/w3gs.rs 常量 doc 对齐（EV18 面＝
+//! E17 新沿留九件收口＝794ad0 上游 7abce0 会话泵分派器/7b28f0 57 case 臂族
+//! 全枚举/7a1640 上行发送体/8472d0 会话收尾状态分派器/885370 模块变换链/
+//! 885560 "%02x"×16B→".mod" 构造器与 slot1·2 消费体/slot36=84fd80 定谳/
+//! 0x6f7ab300 静态零引用孤儿），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
