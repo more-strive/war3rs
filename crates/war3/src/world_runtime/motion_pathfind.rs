@@ -114,6 +114,22 @@
 //!   arg8=owner 过滤旗/arg9 中段零读＋三计数 pass＋模式字节 {1,3} 全支＋
 //!   分桶键=[unit+0x30] 类型 id＋循环变体四支；本档 callee 面引用即闭零
 //!   重复转录＝WSIM-W24 R306 注〔班中 R304/R305 两笔先落库＝让号〕；选择域产品承载＝域窗文件零触碰）。
+//!   EV28（R307 增补二十四②③④）对账＝[-0x20] 特殊单位候选源闭（FUN_6f373c00
+//!   头段 0x6f373c46..0x6f373c92＝`PUSH [EBP+8]; CALL FUN_6f1c3330`（站
+//!   0x6f373c46）→CPlayerWar3*→`[EAX+0x34]` 选集容器（e0262 join）→param_6≠0
+//!   →FUN_6f272380（6B＝[player+0x34]+0x1e0 槽取）／＝0→FUN_6f272370（6B＝
+//!   +0x1a4 槽取）＝双槽取器对偶形→[-0x20]＝首候选＋候选门链 {null 拒→
+//!   FUN_6f037350 解引→'lga+' 门 `CMP [EAX+0xc],0x2b61676c`@0x6f373c7f→
+//!   `[+0x20]==0` 门@0x6f373c94→可视门 {FUN_6f66e460(1)/FUN_6f66ea60(1)/
+//!   [esi+0x248]&0x200}→[-0x18]}＝seed 换站 CMOVNE @0x6f373eba＝param_4 模式旗
+//!   ≠0 ∧ [-0x18]≠0→seed 换特殊首候选＝EV27「arg4 门控 seed 换」上游源闭；
+//!   FUN_6f651540 门返回面闭（157B thiscall bool 四支 {arg==this[+0x58]→1/
+//!   FUN_6f1bf7e0(vt+0xec(arg),arg)≠0→1/{A≠0 ∧ !(this[+0x5c]&0x2000000)}→1/
+//!   {B≠0 ∧ (this[+0x5c]&0x2000000)==0 ∧ FUN_6f1ccfd0(vt+0xec(arg),arg)≠0}→1/
+//!   否则 0}＝返 1 站 0x6f6515df/返 0 站 0x6f6515d4＝A/B＝FUN_6f46f440∘
+//!   FUN_6f3f8140/6f3f7f00 查询对〔深体按需沿留〕）＝FUN_6f373c00 站
+//!   0x6f373cde→[EBP-0x28] 布尔源（[-0x28]）；arg9 中段零读＝EV27 裁定维持
+//!   （本窗零新消费站证据）＝WSIM-W25 R309 注；选择域产品承载＝域窗文件零触碰。
 
 use super::softfloat::{soft_add, soft_mul, soft_sqrt, soft_sub};
 

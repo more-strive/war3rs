@@ -527,6 +527,31 @@
 //!   写回＝守卫段新建容器数据区勘正候选归其域窗；render/**＝本窗零触碰零
 //!   产品注记）。predicates.rs/request_queue.rs＝EV27 无该两域新面＝零改动
 //!   登记。本节纯登记零行为。
+//! ㉓ **EV28 定谳面消费＝容器域身份闭＋锦标赛面板 SetText 链精化（WSIM-W25
+//!   纯消费注记级 R309〔开工 fetch 后 HEAD 84c29d89＝WSIM-EV28 R307 落库提交；
+//!   台账末节实读 R307＝任务书预判顺延；R308 已由 b3c8fa1e battle R300 订正笔
+//!   自取＝避开〕，2026-12-13；单源＝`docs/evidence/e0340.md` 增补十八⑤⑦，
+//!   零行为改动）**＝**⑤容器域身份闭**＝㉒②〔簇3〕「唯一 E8 caller 0x6f312415
+//!   ＝0x6f31 UnitUIDef 域承载」精化＝**0x6f312415∈FUN_6f3123e0（ev41-a
+//!   resolve_containing_procedure 权威定谳；164B [0x6f3123e0,0x6f312483)）＝
+//!   0x304 步长槽记录拆卸体**（`IMUL ESI,EAX,0x304`→rec+0x300 活性门→栈
+//!   0x88 缓冲清零→`CALL FUN_6f30db70`（站 0x6f312415＝〔簇3〕dump 体宿主）→
+//!   `PUSH 0x6f950d90 ×2`＋FUN_6f840840→`FUN_6f1205ce(0x6fb8c38c,−2,0)`
+//!   next-record 通知族→rec+0x2fc/0x300/0x304 三槽清零＋cookie 校验）＝
+//!   EV26 勘正(a) 0x6f31 带 UnitUIDef 域承载维持＋零桥 CC 回扫候选
+//!   FUN_6f3122c0 被权威纠正＝邻座姊妹体 map-name 装载体（`[this+0x278]>2`
+//!   GAME_STATE join＋this+0xad8/0xbdc 文本域＋Ordinal_501）＝「函数边界以
+//!   resolve_containing_procedure 为准」先例又一例（HUD-EV8 55 8b ec 回扫盲区/
+//!   CAM-OVLDOMAIN R298 同案族）＝**⑦FUN_6f29d8c0 十状态 SetText 控件句柄链
+//!   精化闭**（㉒① BNET_TOURNAMENT_* 34 槽施加目标链闭合）＝switch(param_1)
+//!   七臂 {case 1..7}＋尾 `[this+0x294]=param_1` 状态缓存＝SetText 通道
+//!   `FUN_6f090b00(key,0x200)`（E-0246①按名取串）→Ordinal_503/578/504 组装→
+//!   `FUN_6f0aa130`＝CTextFrame::SetText（E-0166 join）；控件句柄链＝
+//!   [this+0x254/0x258/0x25c/0x260/0x264/0x26c] 六帧集 vt+0xd0 隐藏（21 站）/
+//!   +0xd4 显示（23 站）（e0177 join）；状态串源＝FUN_6f2c2040/6f2c0e60/
+//!   6f2c0ee0（param_8/param_9 双键取值）＋FUN_6f2ecb90（[this+0x28c]!=0 支）＋
+//!   FUN_6f29d700 面板文本泵；BNET_TOURNAMENT_* 本地化键表源（他机语料）＝
+//!   沿留维持。本节纯登记零行为。
 
 use std::collections::BTreeMap;
 

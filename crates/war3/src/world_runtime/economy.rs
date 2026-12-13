@@ -110,6 +110,39 @@
 //! +0x248..+0x258 偏移族读）＝本档五 getter join 候选升级为域定谳（lesson
 //! 61 分域 +13 数据点；+0x250/+0x254/+0x258 三域业务名维持沿留）。本节纯
 //! 登记零行为。
+//! **EV28 GetPlayerScore selector→getter→业务名全表定谳消费（WSIM-W25 纯消费
+//! 注记级 R309〔开工 fetch 后 HEAD 84c29d89＝WSIM-EV28 R307 落库提交；台账末节
+//! 实读 R307＝任务书预判顺延；R308 已由 b3c8fa1e battle R300 订正笔自取＝避开〕，
+//! 2026-12-13；单源＝`docs/evidence/e0340.md` 增补十八①–④⑥，零行为改动）**＝
+//! 上节「+0x250/+0x254/+0x258 三域业务名维持沿留」现态收口。**selector 头部全形
+//! ＋勘正候选二件**（e0340 增补十七② 原文不回改其节为准）：勘正候选①「表项
+//! 0x18 不可达」证伪＝字节流 sel 0x18 首门 0x18<0x19 未跳＋二门 0x18 非 >0x18
+//! 未跳＝正常命中表项 24→0x6f1e3f45 块 `PUSH 1; MOV ECX,EDI; CALL
+//! FUN_6f24d5b0`（不可达域＝≥0x19 首门；二门对全部可达值恒不跳＝死门）；勘正
+//! 候选②「0x6f1e3f50 直返 0 块」正名＝共享尾声块 `MOV EAX,ESI; POP×2;
+//! MOV ESP,EBP; POP EBP; RET`（JA 死门以 ESI=0 进入＝返 0；各 15B 出口块尾声
+//! 内联、块尾 ret 独立非汇流）。**sel→getter→业务名全表 25 出口闭**（出口块首
+//! CALL 机械提取＋业务名源＝War3Patch.mpq `scripts\common.j` 166690B
+//! playerscore 25 常量表）＝**CPlayerWar3+0x250＝HEROES_KILLED/+0x254＝
+//! ITEMS_GAINED/+0x258＝MERCS_HIRED 计数定谳**（+0x248＝FOOD_MAXPROD＝上域
+//! 「供给峰值」/+0x24c＝FOOD_MAXUSED＝「食物占用峰值」对合＝本档 EV25/EV26
+//! 域名兑现；25 出口逐项全表单源落档增补十八③）。**兄弟 getter 族语义闭**＝
+//! +0x2d0 委托五件固定尾跳非虚表槽读→目标体 `[ECX+0x10]` 计数门＋`[ECX+8]`
+//! 数组基逐元 `TEST BYTE [EAX+0x30],<flag>`（&4/&8 位门）→累加列
+//! {+0x1c,+0x2c} 择一＝单位事件统计列表两计数列；链读族十件＝FUN_6f039860
+//! 15B 句柄对解引读原语（`FUN_6f037350([x+8],[x+0xc])`→obj→`[obj+0x78]`）＝
+//! /10 形六件 {+0x130,+0x150,+0x170,+0x140,+0x160,+0x180}（0xcccccccd+MUL+
+//! SHR 3＝÷10＝分数内部 ×10 十进位表示）＋raw 形四件
+//! {+0x190,+0x1b0,+0x1a0,+0x1c0}；浮点件 FUN_6f24d590→FUN_6f22d610 惰取（null
+//! 缺省 [0x6fbb8248]）＋FUN_6f052f30 trunc（exp≥127 判别）＝TECH_PERCENT 浮点
+//! 域；复合三件 {FUN_6f24c0d0＝6f248760+6f24a440 和／FUN_6f24d5b0＝
+//! 6f248bb0+6f24c0d0+6f24d680 三和／FUN_6f248bb0＝SEH 两支 {arg==0：
+//! [player+0x2ec] 表 0xc 步长 8 列计数和＝[player+0x2e8] count 惰建；arg!=0：
+//! FUN_6f23de30 快照 Σ FUN_6f669d10}＋×10 尾乘站 @0x6f248dbc（arg==0 臂）＝
+//! 内部十进位互证；两臂标度张力＝按需沿留；e0294「÷12 魔数」措辞勘误候选归
+//! 其域窗}。**FUN_6f1c3200 形闭**＝34B [+0x1c] 惰建句柄槽 getter
+//! （`CMP [ECX+0x1c],0` 门→FUN_6f1c1380 惰建＋FUN_6f268720＝FUN_6f1c3330
+//! 姊妹惰建槽原语＝EV27 三容器解析壳同族）。本节纯登记零行为。
 
 /// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
 pub mod res {

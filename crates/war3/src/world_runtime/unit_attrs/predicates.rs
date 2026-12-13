@@ -158,6 +158,20 @@ pub const fn is_unit_owned_by_player(owner_slot: i32, player_slot: i32) -> bool 
     owner_slot == player_slot
 }
 
+/// E-0250EV 增补二十四①消费（WSIM-W25/R309；登记面对齐）：**玩家关系位掩码
+/// 槽位选谓词全族体级闭＝FUN_6f1ccf30(gs,owner)**（49B cdecl ret 8 分支less
+/// `{NEG;SBB;NEG}` 归一）＝`FUN_6f039860(FUN_6f23de10(FUN_6f1c3330(gs))+0x98)
+/// >> (owner & 31)) & 1`＝四基元链 {FUN_6f1c3330 槽→CPlayerWar3*（e0257:761
+/// 在库裁定）/FUN_6f23de10＝[player+0x38] 惰建对象 getter（27B；零则
+/// FUN_6f23f770 惰建）/FUN_6f039860 15B 句柄对解引读原语→`[obj+0x78]`/位选
+/// `1<<CL` AND}＝下方 `is_unit_ally` 掩码读法 `(1<<(owner_slot&31))&mask` 的
+/// 引擎核侧 join＝**掩码宿主＝player+0x38 惰建对象（lazyobj）两槽
+/// {+0x78,+0x98} 位选谓词对** {FUN_6f1ccf30/FUN_6f1bf7e0＝+0x98 槽形状孪生
+/// （call rel32 各址独立＝形状级非字节级同体）；FUN_6f1ccfd0＝+0x78 槽变体
+/// 46B}；包装体 FUN_6f1ccf70(this,obj)＝24B `CALL [EAX+0xec]`（vt+0xec owner
+/// getter 供参）→FUN_6f1ccf30＝vt+0xec→6f1ccf30 供参形闭。掩码宿主对象身份
+/// （alliance/visible 归类）＝按需沿留。单源＝`docs/evidence/e0250.md`
+/// 增补二十四①。
 /// `IsUnitAlly`（`0x6f1e8520`，V2 / K-6）：
 /// 两实参无 `alliancetype`——`mask = whichPlayer` 域根 `+0x38` 子对象 `+0x78`
 /// （type0 槽），结果＝`(1 << (ownerId & 31)) & mask` 归一 0/1。
