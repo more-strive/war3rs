@@ -1,0 +1,113 @@
+PASS S1a ev39-a sha256
+PASS S1b ev25-b sha256
+PASS S1c e0298a sha256
+PASS S1d ev39-a 18 调用零 isError
+PASS S2 0x6f1e3e1d 容器
+PASS S2 0x6f1e3e2c 容器
+PASS S2 0x6f1e3e3b 容器
+PASS S2 0x6f1e3e4a 容器
+PASS S2 0x6f1e3e59 容器
+PASS S2 0x6f2c292c 容器
+PASS S2 0x6f2c29ae 容器
+PASS S2 0x6f2c29bb 容器
+PASS S2 0x6f2c29c8 容器
+PASS S2 0x6f30dcac 容器
+PASS S2 0x6f30dd17 容器
+PASS S2 0x6f30dd27 容器
+PASS S2 0x6f30dd37 容器
+PASS S3 callers FUN_6f248ba0
+PASS S3 callers FUN_6f248e70
+PASS S3 callers FUN_6f248e80
+PASS S3 callers FUN_6f249340
+PASS S3 callers FUN_6f24a520
+PASS S4 getter 0x6f248ba0 头 7B
+PASS S4 getter 0x6f248e70 头 7B
+PASS S4 getter 0x6f248e80 头 7B
+PASS S4 getter 0x6f249340 头 7B
+PASS S4 getter 0x6f24a520 头 7B
+PASS S5 census FUN_6f248ba0
+PASS S5 census FUN_6f248e70
+PASS S5 census FUN_6f248e80
+PASS S5 census FUN_6f249340
+PASS S5 census FUN_6f24a520
+PASS S6 槽 0x3d4
+PASS S6 槽 0x3f4
+PASS S6 槽 0x3f8
+PASS S6 槽 0x410
+PASS S6 槽 0x41c
+PASS S6 槽 0x420
+PASS S6 槽 0x440
+PASS S6 槽 0x460
+PASS S6 槽 0x47c
+PASS S6 槽 0x4a0
+PASS S6 槽 0x4bc
+PASS S6 槽 0x4dc
+PASS S6 槽 0x500
+PASS S6 槽 0x520
+PASS S6 槽 0x540
+PASS S6 槽 0x564
+PASS S6 槽 0x588
+PASS S6 槽 0x5a8
+PASS S6 槽 0x5cc
+PASS S6 槽 0x5ec
+PASS S6 槽 0x60c
+PASS S6 槽 0x62c
+PASS S6 槽 0x64c
+PASS S6 槽 0x674
+PASS S6 槽 0x698
+PASS S6 槽 0x6b8
+PASS S6 槽 0x6dc
+PASS S6 槽 0x6fc
+PASS S6 槽 0x71c
+PASS S6 槽 0x740
+PASS S6 槽 0x768
+PASS S6 槽 0x78c
+PASS S6 槽 0x7b0
+PASS S6 槽 0x7d4
+PASS S6 slot3d4 dword
+PASS S7a turret 字节序列唯一命中
+PASS S7b 偏移（bone_turret 后缀位）
+PASS S7c bone_turret 池上下文 96B
+PASS S7d 独立 turret\0 串不存在
+PASS S8a 门0x19
+PASS S8b 门0x18 近跳
+PASS S8c ja 直返块 @0x6f1e3f50
+PASS S8d 跳表 25 项
+PASS S8e sel5 出口块
+PASS S8f sel6 出口块
+PASS S9a esi=ecx
+PASS S9b gs 读 [0x6fbe4238]
+PASS S9c call 6f1c3200
+PASS S9d call 6f037350
+PASS S9e 'lga+' 门
+PASS S10a gs 读
+PASS S10b call 6f1c3330
+PASS S10c 站 0x6f2c292c 前导
+PASS S11a movzx word [ecx+0x28]
+PASS S11b call 6f1c3330
+PASS S11c call 6f04e1d0
+PASS S11d 站 0x6f30dcac 前导
+PASS S12a 模式字节块
+PASS S12b *out=CL
+PASS S12c 类型相等门
+PASS S12d append 6f1bde60
+PASS S12e 容量 6f1bf980
+PASS S12f 容量 6f1c8d30
+PASS S12g SETZ 模式块
+PASS S12h owner 过滤 vt+0xec
+PASS S13a ctx+0x970&4 门
+PASS S13b ADD EBX,0x194
+PASS S13c 容量界1 [ebx+4]
+PASS S13d 容量界2 [ebx]
+PASS S13e memset 6f7716ba
+PASS S13f 尾环前 TEST EDI
+PASS S13g 容器 init 6f131b30
+PASS S13h 差值基址 SUB
+PASS S13i 尾环 α 读
+PASS S13j 尾环 桶 读
+PASS S13k 尾环 call 6f703410
+PASS S13l 尾环 写回 EDI 基址
+PASS S13m 尾环 cmp 0x50
+PASS S14a ev25-b 6f373c00 asm 在库
+PASS S14b e0298a 6f7178d0 asm 在库
+TOTAL 112/112
