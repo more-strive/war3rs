@@ -1751,3 +1751,260 @@ fn blend2_mode_semantics_e0223_e0234() {
     let direct = read_target(&device, &queue, &target);
     assert_eq!(direct, px, "blend2 双路径逐位恒等");
 }
+
+/// ALPHAKEY 档 1 语义锚（RENDER-EV-90-C；E-0234 表对档 1=(0x302,0x303)=
+/// (SRC_ALPHA, ONE_MINUS_SRC_ALPHA)＝与档 2 同因子对〔BLEND_SRC/DST_E0234
+/// 档 1 与档 2 全等〕＋alpha ref 表档 1=192）：
+/// - discard 门（GL_GREATER 严格大于，`alpha_test_ref_e0234(1)` 单源字面
+///   192×0.003921569）：α=0/128/192 全 discard 保底——α=128 判别锚（mode 2
+///   同 α 半混，见 blend2_mode_semantics col2；192 阈值唯一区分 ALPHAKEY
+///   与 BLEND）；α=192==ref → 严格大于不过检=discard（若误用档 2 阈值 4
+///   则此格被画＝红）；
+/// - α=255 → src 直写；
+/// - 空底臂：α=255 → 覆盖 α=255（覆盖累加承载同 blend2），余格清屏；
+/// - 同 list 直绘路径 == 离屏逐位（mode 1 直绘选管同源）。
+#[test]
+fn alphakey_mode_semantics_e0223_e0234() {
+    let Some((device, queue)) = warp_device() else {
+        println!("SKIP_ENV：无 WARP 适配器（alphakey 语义锚空转绿——真路径未执行）");
+        return;
+    };
+    let pipe = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    // 底：全屏不透明 quad（mode 0），色 (10,20,220,255)。
+    let bg_payload: Vec<u8> = [10u8, 20, 220, 255].to_vec();
+    let bg_tex = upload_rgba8_mips(&device, &queue, 1, 1, &[(0, bg_payload.clone())]);
+    // 前景：4×1 α 阶梯（RGB=(200,40,80)）mode 1。
+    let fg_payload: Vec<u8> = vec![
+        200, 40, 80, 0, // α=0 → discard
+        200, 40, 80, 128, // α=128 ≤192/255 → discard（BLEND 判别臂）
+        200, 40, 80, 192, // α=192==ref → GL_GREATER 严格大于不过检=discard
+        200, 40, 80, 255, // α=255 → 直写
+    ];
+    let fg_tex = upload_rgba8_mips(&device, &queue, 4, 1, &[(0, fg_payload.clone())]);
+    let quad = |dst: [f32; 4], tex: u32, uv: [f32; 4]| DrawQuad {
+        dst,
+        uv,
+        uv_corners: None,
+        texture: tex,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    };
+    let list = DrawList {
+        quads: vec![
+            quad([0.0, 0.0, 4.0, 1.0], 0, [0.0, 0.0, 1.0, 1.0]),
+            quad([0.0, 0.0, 4.0, 1.0], 1, [0.0, 0.0, 1.0, 1.0]),
+        ],
+        textures: vec!["bg".into(), "fg".into()],
+        texture_flags: vec![0x11, 0x11],
+        // mode 0=底（不透明）/mode 1=前景（ALPHAKEY 档 1）——E-0085⑤。
+        texture_modes: vec![0, 1],
+    };
+    let px = pipe
+        .render_list_to_rgba8(
+            &device,
+            &queue,
+            &list,
+            &[bg_tex.clone(), fg_tex.clone()],
+            4,
+            1,
+        )
+        .expect("alphakey render");
+    let px_at = |x: usize| (px[x * 4], px[x * 4 + 1], px[x * 4 + 2], px[x * 4 + 3]);
+    assert_eq!(px_at(0), (10, 20, 220, 255), "α=0 → discard 保底");
+    assert_eq!(
+        px_at(1),
+        (10, 20, 220, 255),
+        "α=128≤192/255 → discard 保底（BLEND 判别）"
+    );
+    assert_eq!(
+        px_at(2),
+        (10, 20, 220, 255),
+        "α=192==ref → GL_GREATER 严格大于不过检"
+    );
+    assert_eq!(px_at(3), (200, 40, 80, 255), "α=255 → src 直写");
+    // 空底臂：前景 quad 单独入透明目标——覆盖累加承载同 blend2。
+    let fg_list = DrawList {
+        quads: vec![quad([0.0, 0.0, 4.0, 1.0], 0, [0.0, 0.0, 1.0, 1.0])],
+        textures: vec!["fg".into()],
+        texture_flags: vec![0x11],
+        texture_modes: vec![1],
+    };
+    let px_empty = pipe
+        .render_list_to_rgba8(&device, &queue, &fg_list, &[fg_tex.clone()], 4, 1)
+        .expect("alphakey empty-bg render");
+    let pe = |x: usize| {
+        (
+            px_empty[x * 4],
+            px_empty[x * 4 + 1],
+            px_empty[x * 4 + 2],
+            px_empty[x * 4 + 3],
+        )
+    };
+    assert_eq!(pe(0), (0, 0, 0, 0), "空底 α=0 → discard 保清屏");
+    assert_eq!(pe(1), (0, 0, 0, 0), "空底 α=128 → discard 保清屏");
+    assert_eq!(pe(2), (0, 0, 0, 0), "空底 α=192 → discard 保清屏");
+    assert_eq!(
+        pe(3),
+        (200, 40, 80, 255),
+        "空底 α=255 → src 直写+覆盖 α=255"
+    );
+    // 双路径恒等：直绘（同 mode 选管）== 离屏逐位。
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 4, 1);
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("alphakey-eq-enc"),
+    });
+    let mut ui = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    ui.render_list_to_view(
+        &device,
+        &queue,
+        &mut encoder,
+        &target.create_view(&wgpu::TextureViewDescriptor::default()),
+        &list,
+        &[bg_tex, fg_tex],
+        None,
+        MAX_QUADS_PER_BATCH,
+    )
+    .expect("alphakey direct");
+    queue.submit([encoder.finish()]);
+    let direct = read_target(&device, &queue, &target);
+    assert_eq!(direct, px, "alphakey 双路径逐位恒等");
+}
+
+/// ADD 档 3 语义锚（RENDER-EV-90-C；E-0234 表对档 3=(0x302,1)=(SRC_ALPHA,
+/// ONE)＝加色，引擎单段语义 F'=F+src·a；alpha ref 档 3=4）：
+/// - 空底臂（透明清屏）：discard 门 α=0/2（ref 4＝shader 模块复用 blend2
+///   断言）；α=128 → RGB=src·a 预乘贡献、**目标 α=0**（清屏透出＝(ZERO,
+///   ONE) 承载锚——加色 quad 不贡献覆盖度；误用 (SrcAlpha, ONE) α 通道得
+///   64、覆盖累加得 128，均红）；α=255 → RGB=src、α=0；
+/// - 假场景臂（底 mode 0 色 S → mode 2 半混 α=128 → mode 3 α=255）：合成
+///   序=引擎单段 F2=S(1−a1)+q1·a1+q2·1 逐项（跨模式交错序 RGB 逐项等价
+///   推导锚）；α 通道=255（不透明底全盖）；
+/// - 同 list 直绘路径 == 离屏逐位（mode 3 直绘选管同源）。
+#[test]
+fn add_mode_semantics_e0223_e0234() {
+    let Some((device, queue)) = warp_device() else {
+        println!("SKIP_ENV：无 WARP 适配器（add 语义锚空转绿——真路径未执行）");
+        return;
+    };
+    let pipe = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    // 空底臂：4×1 α 阶梯（RGB=(200,40,80)）mode 3。
+    let fg_payload: Vec<u8> = vec![
+        200, 40, 80, 0, // α=0 → discard
+        200, 40, 80, 2, // α=2 ≤4/255 → discard（ref 4 同档 2）
+        200, 40, 80, 128, // α=128 → 预乘贡献+α 通道不动
+        200, 40, 80, 255, // α=255 → src·1+α 通道不动
+    ];
+    let fg_tex = upload_rgba8_mips(&device, &queue, 4, 1, &[(0, fg_payload.clone())]);
+    let quad = |dst: [f32; 4], tex: u32, uv: [f32; 4]| DrawQuad {
+        dst,
+        uv,
+        uv_corners: None,
+        texture: tex,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    };
+    let add_list = DrawList {
+        quads: vec![quad([0.0, 0.0, 4.0, 1.0], 0, [0.0, 0.0, 1.0, 1.0])],
+        textures: vec!["fg".into()],
+        texture_flags: vec![0x11],
+        texture_modes: vec![3],
+    };
+    let px_empty = pipe
+        .render_list_to_rgba8(&device, &queue, &add_list, &[fg_tex.clone()], 4, 1)
+        .expect("add empty-bg render");
+    let pe = |x: usize| {
+        (
+            px_empty[x * 4],
+            px_empty[x * 4 + 1],
+            px_empty[x * 4 + 2],
+            px_empty[x * 4 + 3],
+        )
+    };
+    assert_eq!(pe(0), (0, 0, 0, 0), "空底 α=0 → discard 保清屏");
+    assert_eq!(pe(1), (0, 0, 0, 0), "空底 α=2≤4/255 → discard 保清屏");
+    {
+        let (r, g, b, a) = pe(2);
+        let af = 128.0f32 / 255.0;
+        let exp_s = |s: u8| (s as f32 * af) as u8;
+        assert!((r as i32 - exp_s(200) as i32).abs() <= 2, "空底 r={r}");
+        assert!((g as i32 - exp_s(40) as i32).abs() <= 2, "空底 g={g}");
+        assert!((b as i32 - exp_s(80) as i32).abs() <= 2, "空底 b={b}");
+        assert_eq!(
+            a, 0,
+            "空底 α 通道不动（(ZERO,ONE) 承载锚；误用其他式得 64/128）"
+        );
+    }
+    {
+        let (r, g, b, a) = pe(3);
+        assert!((r as i32 - 200).abs() <= 2, "空底 r={r}");
+        assert!((g as i32 - 40).abs() <= 2, "空底 g={g}");
+        assert!((b as i32 - 80).abs() <= 2, "空底 b={b}");
+        assert_eq!(a, 0, "空底 α=255 加色 → α 通道仍 0（清屏透出）");
+    }
+    // 假场景臂：底 mode 0（色 S）→ mode 2 半混（α=128）→ mode 3 加色
+    // （α=255）。合成=引擎单段 F2=S(1−a1)+q1·a1+q2·1 逐项。
+    let bg_payload: Vec<u8> = [10u8, 20, 220, 255].to_vec();
+    let bg_tex = upload_rgba8_mips(&device, &queue, 1, 1, &[(0, bg_payload.clone())]);
+    let mid_payload: Vec<u8> = [200u8, 40, 80, 128].to_vec();
+    let mid_tex = upload_rgba8_mips(&device, &queue, 1, 1, &[(0, mid_payload.clone())]);
+    let add_payload: Vec<u8> = [200u8, 40, 80, 255].to_vec();
+    let add_tex = upload_rgba8_mips(&device, &queue, 1, 1, &[(0, add_payload.clone())]);
+    let list = DrawList {
+        quads: vec![
+            quad([0.0, 0.0, 1.0, 1.0], 0, [0.0, 0.0, 1.0, 1.0]),
+            quad([0.0, 0.0, 1.0, 1.0], 1, [0.0, 0.0, 1.0, 1.0]),
+            quad([0.0, 0.0, 1.0, 1.0], 2, [0.0, 0.0, 1.0, 1.0]),
+        ],
+        textures: vec!["bg".into(), "mid".into(), "add".into()],
+        texture_flags: vec![0x11, 0x11, 0x11],
+        // mode 0=底（不透明）/1=mid（BLEND 半混）/2=加色（ADD）。
+        texture_modes: vec![0, 2, 3],
+    };
+    let px = pipe
+        .render_list_to_rgba8(
+            &device,
+            &queue,
+            &list,
+            &[bg_tex.clone(), mid_tex.clone(), add_tex.clone()],
+            1,
+            1,
+        )
+        .expect("add scene render");
+    let (r, g, b, a) = (px[0], px[1], px[2], px[3]);
+    let af = 128.0f32 / 255.0;
+    // 引擎单段序：F=S；F1=q1·a1+S(1−a1)（mode 2）；F2=F1+q2·1（mode 3）。
+    // f32 混合逐项求和（0–255 标度，255 钳制＝r 超 1.0 面），±2 量化容差。
+    let exp = |terms: [f32; 3]| terms.iter().sum::<f32>().min(255.0) as u8;
+    let er = exp([200.0 * af, 10.0 * (1.0 - af), 200.0]);
+    let eg = exp([40.0 * af, 20.0 * (1.0 - af), 40.0]);
+    let eb = exp([80.0 * af, 220.0 * (1.0 - af), 80.0]);
+    assert!(
+        (r as i32 - er as i32).abs() <= 2,
+        "r={r} exp={er}（255 钳制面）"
+    );
+    assert!((g as i32 - eg as i32).abs() <= 2, "g={g} exp={eg}");
+    assert!((b as i32 - eb as i32).abs() <= 2, "b={b} exp={eb}");
+    assert_eq!(a, 255, "不透明底全盖（α 通道覆盖语义）");
+    // 双路径恒等：直绘（同 mode 选管）== 离屏逐位。
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 1, 1);
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("add-eq-enc"),
+    });
+    let mut ui = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    ui.render_list_to_view(
+        &device,
+        &queue,
+        &mut encoder,
+        &target.create_view(&wgpu::TextureViewDescriptor::default()),
+        &list,
+        &[bg_tex, mid_tex, add_tex],
+        None,
+        MAX_QUADS_PER_BATCH,
+    )
+    .expect("add direct");
+    queue.submit([encoder.finish()]);
+    let direct = read_target(&device, &queue, &target);
+    assert_eq!(direct, px, "add 双路径逐位恒等");
+}

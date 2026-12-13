@@ -338,8 +338,9 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
     }
 
     /// 纹理去重入表（模式形；CAM-CONSOLE 2026-12-12：CSimpleTexture 面按
-    /// `AlphaMode` 名落 [`DrawList::texture_modes`]〔E-0085：DISABLE=0/
-    /// ALPHAKEY=1/BLEND=2/ADD=3〕——`texture_modes` 与 textures/flags 同下标
+    /// `AlphaMode` 名落 [`DrawList::texture_modes`]〔E-0085⑤ 六名全表
+    /// 〔E-0100 收口〕：DISABLE=0/ALPHAKEY=1/BLEND=2/ADD=3/MODULATE=4/
+    /// MODULATE2X=5〕——`texture_modes` 与 textures/flags 同下标
     /// 对齐，既有调用=显式 0（缺省不透明，语义不变）；首见写入，后见不覆
     /// 〔同贴图异模式共用=未证面，登记沿留〕）。
     fn texture_index_mode(&mut self, path: &str, flags: u8, mode: u8) -> u32 {

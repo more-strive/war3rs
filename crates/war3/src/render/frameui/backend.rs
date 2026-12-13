@@ -35,18 +35,21 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 }
 "#;
 
-/// 片段变体（BLEND 档 2 + alpha test）：discard 前置=alpha test 面——
-/// `glAlphaFunc(GL_GREATER, trunc(ALPHA_REF[2])×1/255)`（E-0234 alpha 表
-/// 档 2=4 → ref=4/255≈0.015686；GL_GREATER 严格大于过检 ⇒ ≤ref 丢弃）。
-/// 混合方程本体=管线固定状态（RGB=`blend_pair_e0234(2)`=（SRC_ALPHA,
-/// ONE_MINUS_SRC_ALPHA）——E-0234 混合表对档 2；α 通道=覆盖累加
-/// （ONE, ONE_MINUS_SRC_ALPHA），UI-BLEND-A-FIX-W 推广＝载体档同式），
-/// shader 不参与。
-const SHADER_FS_PLAIN_BLEND: &str = r#"
+/// 带 alpha test 的片段变体模板（BLEND 档 2/ALPHAKEY 档 1/ADD 档 3 共用
+/// 形；RENDER-EV-90-C 档 1/3 落码扩形）：discard 前置=alpha test 面——
+/// `glAlphaFunc(GL_GREATER, trunc(ref[fmt])×1/255)`（E-0234 alpha 六表
+/// {255,192,4,4,4,4}；GL_GREATER 严格大于过检 ⇒ ≤ref 丢弃）。
+/// `{THRESHOLD}`=discard 阈值字面，由 `alpha_test_ref_e0234`（产品单源
+/// 转录，engine 公式 trunc(ref)×0.003921569）f32 最短回环 Display 生成
+/// ——WGSL 十进制字面解析回同一 f32，阈值数值零手抄（档 2/3=4/255、
+/// 档 1=192/255）。混合方程本体=管线固定状态（E-0234 混合表对逐档，见
+/// [`FramePipeline::pipeline_for_mode`]；α 通道=两段合成承载逐档，见
+/// [`FramePipeline`] 字段注），shader 不参与。
+const SHADER_FS_ALPHA_TEST_TEMPLATE: &str = r#"
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
     let out = textureSample(tex, samp, in.uv) * in.color;
-    if (out.a <= 0.015686275) { discard; }
+    if (out.a <= {THRESHOLD}) { discard; }
     return out;
 }
 "#;
@@ -72,9 +75,9 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 }
 "#;
 
-/// sRGB 变体的 BLEND 档 2 形（decode 前 alpha test——GL 序=alpha test 在
+/// sRGB 变体的 alpha test 形（decode 前 alpha test——GL 序=alpha test 在
 /// 混合前对片源 alpha 生效；decode 只作用于输出 RGB）。
-const SHADER_FS_SRGB_BLEND: &str = r#"
+const SHADER_FS_SRGB_ALPHA_TEST_TEMPLATE: &str = r#"
 fn srgb_decode(c: f32) -> f32 {
     return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045);
 }
@@ -82,20 +85,32 @@ fn srgb_decode(c: f32) -> f32 {
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
     let out = textureSample(tex, samp, in.uv) * in.color;
-    if (out.a <= 0.015686275) { discard; }
+    if (out.a <= {THRESHOLD}) { discard; }
     return vec4f(srgb_decode(out.r), srgb_decode(out.g), srgb_decode(out.b), out.a);
 }
 "#;
 
-/// 按目标格式+混合档取着色器源（sRGB 变体=写侧 encode 抵消，见
-/// [`SHADER_FS_SRGB`]；blend 变体=alpha test discard，见
-/// [`SHADER_FS_PLAIN_BLEND`]）。
-fn shader_src(srgb_target: bool, blend2: bool) -> String {
-    let fs = match (srgb_target, blend2) {
-        (false, false) => SHADER_FS_PLAIN,
-        (false, true) => SHADER_FS_PLAIN_BLEND,
-        (true, false) => SHADER_FS_SRGB,
-        (true, true) => SHADER_FS_SRGB_BLEND,
+/// alpha test 阈值 → WGSL 十进制字面（f32 最短回环 Display——解析回同一
+/// f32，见 [`SHADER_FS_ALPHA_TEST_TEMPLATE`]；输入=`alpha_test_ref_e0234`
+/// 归一值）。
+fn alpha_test_literal(ref_value: f32) -> String {
+    format!("{ref_value}")
+}
+
+/// 按目标格式+alpha test 档取着色器源（`alpha_test`=E-0234 alpha ref 归一
+/// 值：`None`=无 alpha test（不透明管）；`Some`=discard `out.a <= 阈值`
+/// ——档 2/3/载体=4/255、档 1=192/255，单源 `alpha_test_ref_e0234`；sRGB
+/// 变体=写侧 encode 抵消，见 [`SHADER_FS_SRGB`]）。
+fn shader_src(srgb_target: bool, alpha_test: Option<f32>) -> String {
+    let fs = match (srgb_target, alpha_test) {
+        (false, None) => SHADER_FS_PLAIN.to_string(),
+        (false, Some(t)) => {
+            SHADER_FS_ALPHA_TEST_TEMPLATE.replace("{THRESHOLD}", &alpha_test_literal(t))
+        }
+        (true, None) => SHADER_FS_SRGB.to_string(),
+        (true, Some(t)) => {
+            SHADER_FS_SRGB_ALPHA_TEST_TEMPLATE.replace("{THRESHOLD}", &alpha_test_literal(t))
+        }
     };
     format!("{SHADER_HEAD}{fs}")
 }
@@ -260,7 +275,10 @@ pub enum FrameRenderError {
 /// `(ONE, ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W：目标 α＝覆盖度，两段
 /// 合成 RGB 等价充要条件——E-0223 注记六载体框架延伸）+alpha test ref
 /// 4/255 discard（E-0234 混合/alpha 六表族档 2 零桥钉值，
-/// `blend_pair_e0234`/`alpha_test_ref_e0234` 单源）。mode 经
+/// `blend_pair_e0234`/`alpha_test_ref_e0234` 单源）；mode 1（ALPHAKEY）＝
+/// 档 2 同因子对+ref 192/255 discard、mode 3（ADD）＝(SRC_ALPHA, ONE)
+/// 加色+α 不贡献覆盖度（RENDER-EV-90-C，见 [`FramePipeline`] 字段注）。
+/// mode 经
 /// [`DrawList::texture_modes`] 逐纹理携带（空/短表＝全 0＝旧「混合关闭」
 /// 行为——外部手构列表缺省）。
 /// **批链收口（E-0223 RENDER-EV-84a 事实①–⑤）**：未决⑤a「UI 批 flush 体
@@ -269,30 +287,55 @@ pub enum FrameRenderError {
 /// 0x6f95c768〕槽12 编排：+0x194 注册链回调汇入→槽内 qsort 按纹理池句柄
 /// 聚批〔比较器 `FUN_6f0c1470`＝`*a−*b`〕→逐槽 flush）→设备槽38
 /// （`FUN_6f0e34b0`）暂存→ctx+0x3a0→predraw `FUN_6f0eb230`
-/// glBlendFunc/glAlphaFunc 施加；本管线 mode 2＝引擎档 2 精确同值（RGB
+/// glBlendFunc/glAlphaFunc 施加；本层 mode 2＝引擎档 2 精确同值（RGB
 /// 对/alpha ref 零桥钉值）。批记录（0x1C）＝{+0x00 纹理池句柄, +0x04 顶点
 /// 缓存, +0x08 UV, +0x0C AlphaMode, +0x10 色指针, +0x14 平铺位, +0x18 尺度}
-/// ——本层逐纹理 `texture_modes`/`texture_flags` 携带为同构承载。
-/// 承载差登记（注记级候选，不落码）：①引擎槽内 qsort 重排聚批 vs 本层
-/// painter 序连续段（`texture_runs` 不重排）；②引擎批顶点 z＝批记录尺度
-/// ×(−500.0)（[0x6f95ce5c] 常量）＋槽38 record[0]＝状态强制关掩码（平铺批
-/// 0xb＝LIGHTING/FOG/DepthMask 强关＋DepthFunc=ALWAYS〔bit2=0〕、非平铺批
-/// 0xf＝DepthFunc=LEQUAL〔bit2=1〕，RENDER-EV-87 事实④ 位域谱）vs 本层
-/// 无深度缓冲 painter 序（深度位不承载）；③引擎六档 HighlightAlphaMode
-/// （E-0085② 0..5）经批记录 +0x0C→flush fmt 透传六表（E-0234 表族 1/3/4/5
-/// 行；直发轨逐片 fmt=BlendAll 布尔 {false→0, true→2} 两档化，RENDER-EV-85
-/// 事实③）vs 本层仅承载 0/2/255（其余值缺省走不透明管，见
-/// [`FramePipeline::pipeline_for_mode`]）。
+/// ——本层逐纹理 `texture_modes`/`texture_flags` 携带为同构承载；批轨
+/// texenv=record +0x04=1（MODULATE，E-0223 84a 事实③）＝本层 `tex×color`
+/// shader 同形。
+/// 承载差登记（RENDER-EV-90-C 精化；①②注记级维持、③档 1/3 落码+档 4/5
+/// 沿留）：①引擎槽内 qsort 重排聚批（比较器 `FUN_6f0c1470`＝`*a−*b`，
+/// 键=纹理池句柄）vs 本层 painter 序连续段（`texture_runs` 不重排）——
+/// 引擎跨纹理 flush 序=句柄升序（运行期堆址序，静态不可复现）＋槽分配
+/// 结构=注册链入链站运行期沿留（第 86/87 轮 (b″)），产品单 DrawList 与
+/// 引擎 50 槽批序无在档映射，任何重排=猜测，维持登记（无重叠/不透明面
+/// 两序等价；重叠半透跨纹理序差=登记面）；②引擎批顶点 z＝批记录尺度×
+/// (−500.0)（[0x6f95ce5c] 常量）＋槽38 record[0]＝状态强制关掩码（平铺批
+/// 0xb＝LIGHTING/FOG/DepthMask 强关＋DepthFunc=ALWAYS〔bit2=0〕＝深度无
+/// 效果＝与本层无深度缓冲在平铺批面等价、非平铺批 0xf＝DepthFunc=
+/// LEQUAL〔bit2=1〕——场景遮挡语义依赖 UI 投影矩阵 z 映射（不在档）＋
+/// 场景深度面（两段合成 UI 层无）＝架构不可达维持登记，RENDER-EV-87
+/// 事实④ 位域谱）；③引擎六档 HighlightAlphaMode（E-0085⑤ 0..5）经批
+/// 记录 +0x0C→flush fmt 透传六表（E-0234 表族；直发轨逐片 fmt=BlendAll
+/// 布尔 {false→0, true→2} 两档化，RENDER-EV-85 事实③）——本层已落码档 1
+/// （ALPHAKEY 同因子对+ref 192/255 discard）/档 3（ADD (SRC_ALPHA, ONE)+
+/// α 不贡献覆盖度，见 [`FramePipeline::pipeline_alphakey`]/
+/// [`FramePipeline::pipeline_add`]）；档 4/5（MODULATE/MODULATE2X）＝目的
+/// 缓冲反馈乘（RGB×dst／2·RGB×dst，E-0234 表对档 4/5）架构不可达（UI 层
+/// 目标不含场景）＋语料零声明＝不透明臂沿留登记。
 /// 绘制序＝DrawList 序（painter；无深度缓冲）。
 pub struct FramePipeline {
     /// 不透明管线（AlphaMode 0=DISABLE——混合/alpha test 双关，E-0234
-    /// `eb230` 档 0 面）。
+    /// `eb230` 档 0 面；4/5 承载沿留亦走本臂，见
+    /// [`FramePipeline::pipeline_for_mode`]）。
     pipeline: wgpu::RenderPipeline,
     /// BLEND 档 2 管线（AlphaMode 2：RGB `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`
     /// ＋α 通道覆盖累加 `(ONE, ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W）+
     /// alpha test ref 4/255 discard——E-0234 表对档 2，见
-    /// [`SHADER_FS_PLAIN_BLEND`]；其余 mode 值走不透明管=缺省承载）。
+    /// [`SHADER_FS_ALPHA_TEST_TEMPLATE`]）。
     pipeline_blend2: wgpu::RenderPipeline,
+    /// ALPHAKEY 档 1 管线（RENDER-EV-90-C）：E-0234 表对档 1=(0x302,0x303)
+    /// ＝与档 2 同因子对（blend 态同 [`Self::pipeline_blend2`]）＋alpha
+    /// ref 192/255 discard（E-0234 alpha 表档 1——色键阈值，见
+    /// [`SHADER_FS_ALPHA_TEST_TEMPLATE`]）；α 通道覆盖累加同 blend2（档 1
+    /// RGB 因子=档 2 ⇒ 两段合成 RGB 等价证明同式）。
+    pipeline_alphakey: wgpu::RenderPipeline,
+    /// ADD 档 3 管线（RENDER-EV-90-C）：E-0234 表对档 3=(0x302,1)=
+    /// (SRC_ALPHA, ONE)＝加色（引擎单段 F'=F+src·a）；α 通道 (ZERO, ONE)=
+    /// 加色 quad 不贡献覆盖度（引擎 α 无下游消费〔84a 事实⑤〕＝承载自由
+    /// 度；与覆盖累加任意交错序 RGB 逐项等价，推导见 [`FramePipeline`]
+    /// 头注）。alpha ref 档 3=4＝档 2 同值 ⇒ shader 模块复用 blend2。
+    pipeline_add: wgpu::RenderPipeline,
     /// 合成纯色载体档管线（[`SOLID_FILL_BLEND_MODE`]）：同一 blend 着色器，RGB 因子
     /// 同档 2，α 通道＝覆盖累加 `(ONE, ONE_MINUS_SRC_ALPHA)`。
     pipeline_solid_fill: wgpu::RenderPipeline,
@@ -303,13 +346,22 @@ pub struct FramePipeline {
 
 impl FramePipeline {
     pub fn new(device: &wgpu::Device, _queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
+        // alpha test 阈值单源：E-0234 alpha 六表（档 1=192/档 2·3=4；
+        // `alpha_test_ref_e0234`＝trunc(ref)×0.003921569 引擎公式转录）。
+        let ref_alphakey =
+            crate::render::device::alpha_test_ref_e0234(1).expect("E-0234 alpha 表档 1 恒域内");
+        let ref_blend =
+            crate::render::device::alpha_test_ref_e0234(2).expect("E-0234 alpha 表档 2 恒域内");
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-s2-frameui"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(format.is_srgb(), false))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(format.is_srgb(), None))),
         });
         let shader_blend = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-s2-frameui-blend"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(format.is_srgb(), true))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(
+                format.is_srgb(),
+                Some(ref_blend),
+            ))),
         });
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-s2-frameui-bgl"),
@@ -428,6 +480,80 @@ impl FramePipeline {
             multiview_mask: None,
             cache: None,
         });
+        // ALPHAKEY 档 1（RENDER-EV-90-C；E-0234 表对档 1=(0x302,0x303)=
+        // (SRC_ALPHA, ONE_MINUS_SRC_ALPHA)＝与档 2 同因子对——
+        // BLEND_SRC/DST_E0234 档 1 与档 2 全等）：blend 态复用 blend2 同值
+        // （Copy）；差面=alpha ref 档 1=192（色键阈值）→ shader discard
+        // 阈值 192/255（`ref_alphakey` 单源字面）。α 通道=覆盖累加同
+        // blend2（档 1 RGB 因子=档 2 ⇒ 两段合成 RGB 等价证明同式；引擎 α
+        // 无下游消费〔84a 事实⑤〕=承载自由度）。
+        let shader_alphakey = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("war3-s2-frameui-alphakey"),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_src(
+                format.is_srgb(),
+                Some(ref_alphakey),
+            ))),
+        });
+        let pipeline_alphakey = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("war3-s2-frameui-pipeline-alphakey"),
+            layout: Some(&pipeline_layout),
+            vertex: vertex_state(&shader_alphakey),
+            fragment: Some(wgpu::FragmentState {
+                module: &shader_alphakey,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: blend2,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        // ADD 档 3（RENDER-EV-90-C；E-0234 表对档 3=(0x302,1)=(SRC_ALPHA,
+        // ONE)＝加色——引擎单段 F'=F+src·a）：RGB 因子入 UI 层目标累积；
+        // α 通道 (ZERO, ONE)=加色 quad 不贡献覆盖度（引擎 α 无下游消费
+        // 〔84a 事实⑤〕=承载自由度）——与覆盖累加（blend2）任意交错序
+        // RGB 逐项等价：mode2 先 mode3 后＝target=q1·a1+q2·a2、cov=a1、
+        // 合成=q1·a1+q2·a2+S(1−a1)＝引擎 F2；mode3 先 mode2 后＝target=
+        // q1·a1+q2·a2(1−a1)＝引擎 F2'。alpha ref 档 3=4＝档 2 同值 ⇒
+        // shader 模块复用 blend2。
+        let add_blend = Some(wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::SrcAlpha,
+                dst_factor: wgpu::BlendFactor::One,
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::Zero,
+                dst_factor: wgpu::BlendFactor::One,
+                operation: wgpu::BlendOperation::Add,
+            },
+        });
+        let pipeline_add = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("war3-s2-frameui-pipeline-add"),
+            layout: Some(&pipeline_layout),
+            vertex: vertex_state(&shader_blend),
+            fragment: Some(wgpu::FragmentState {
+                module: &shader_blend,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: add_blend,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
         // 合成纯色载体档（`SOLID_FILL_BLEND_MODE`，LMCREATE-W）：同一 blend 着色器
         // （alpha test ref 4/255 同），RGB 因子同档 2；α 通道＝覆盖累加
         // `(ONE, ONE_MINUS_SRC_ALPHA)`——产品两段合成（UI 画入透明目标→
@@ -478,6 +604,8 @@ impl FramePipeline {
         Self {
             pipeline,
             pipeline_blend2,
+            pipeline_alphakey,
+            pipeline_add,
             pipeline_solid_fill,
             bind_group_layout,
             sampler,
@@ -485,12 +613,19 @@ impl FramePipeline {
         }
     }
 
-    /// 按逐纹理 AlphaMode 选管（0/缺省=不透明；2=BLEND 档 2；合成纯色载体档
-    /// [`SOLID_FILL_BLEND_MODE`]〔产品内建值，非原版枚举〕走载体管线；其余值走
-    /// 不透明=缺省承载——原版枚举域生产端仅 {0,2}，E-0223⑤）。
+    /// 按逐纹理 AlphaMode 选管（E-0085⑤ 六档域：1=ALPHAKEY（色键 discard
+    /// 192/255）/2=BLEND/3=ADD（加色）；0/缺省=不透明——0=DISABLE 引擎双
+    /// Disable 面；合成纯色载体档 [`SOLID_FILL_BLEND_MODE`]〔产品内建值，
+    /// 非原版枚举〕走载体管线；**4/5（MODULATE/MODULATE2X）＝承载沿留走
+    /// 不透明臂**——引擎 RGB 语义=(DST_COLOR,ZERO)→src×dst／(DST_COLOR,
+    /// SRC_COLOR)→2·src·dst＝目的缓冲反馈乘（含场景内容），两段合成 UI 层
+    /// 目标不含场景＝架构不可达（E-0234 表对档 4/5 在库＋语料零声明，
+    /// e0223 消费注记九登记））。
     fn pipeline_for_mode(&self, mode: u8) -> &wgpu::RenderPipeline {
         match mode {
+            1 => &self.pipeline_alphakey,
             2 => &self.pipeline_blend2,
+            3 => &self.pipeline_add,
             SOLID_FILL_BLEND_MODE => &self.pipeline_solid_fill,
             _ => &self.pipeline,
         }

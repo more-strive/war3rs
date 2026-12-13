@@ -193,10 +193,13 @@ pub fn texture_face_texcoord(node: &Node) -> Option<[f32; 4]> {
     Some(uv)
 }
 
-/// `AlphaMode` 名 → 混合模式字节（E-0085 锚：`DISABLE`=0/`ALPHAKEY`=1/
-/// `BLEND`=2/`ADD`=3〔DAT_6f958078 第 4 名〕；缺席=DISABLE 0——CSimpleTexture
-/// 缺省不透明，E-0223⑤ 消费面语义）。控制台语料：ConsoleUI 九面=ALPHAKEY、
-/// UpperButtonBar Highlight=ADD、余=缺席。
+/// `AlphaMode` 名 → 混合模式字节（E-0085⑤ 六名全表〔E-0100 收口〕：
+/// `DISABLE`=0/`ALPHAKEY`=1/`BLEND`=2/`ADD`=3/`MODULATE`=4/`MODULATE2X`=5；
+/// 缺席=DISABLE 0——CSimpleTexture 缺省不透明，E-0223⑤ 消费面语义）。
+/// 控制台语料：ConsoleUI 九面=ALPHAKEY、UpperButtonBar Highlight=ADD、余=
+/// 缺席（framedef_e0103：语料 AlphaMode 形 ∈ 四名域，MODULATE/MODULATE2X
+/// 零声明——4/5 管线承载沿留走不透明臂，见
+/// [`crate::render::frameui::backend`] FramePipeline 头注）。
 pub fn texture_face_alpha_mode(node: &Node) -> u8 {
     node.properties
         .iter()
@@ -208,6 +211,8 @@ pub fn texture_face_alpha_mode(node: &Node) -> u8 {
                 "ALPHAKEY" => Some(1),
                 "BLEND" => Some(2),
                 "ADD" => Some(3),
+                "MODULATE" => Some(4),
+                "MODULATE2X" => Some(5),
                 _ => None,
             },
             _ => None,
@@ -305,7 +310,11 @@ impl DrawQuad {
 /// 〔不透明，外部手构列表缺省〕——mode 2 的混合方程=RGB BLEND_SRC/DST 表
 /// 档 2（SRC_ALPHA, ONE_MINUS_SRC_ALPHA）+α 通道覆盖累加（UI-BLEND-A-FIX-W：
 /// 目标 α＝覆盖度，两段合成 RGB 等价充要条件）+alpha test ref 4/255〔E-0234
-/// 六表族，`blend_pair_e0234`/`alpha_test_ref_e0234` 单源〕；合成纯色载体
+/// 六表族，`blend_pair_e0234`/`alpha_test_ref_e0234` 单源〕；mode 1
+/// （ALPHAKEY）＝档 2 同因子对+ref 192/255 discard、mode 3（ADD）＝
+/// (SRC_ALPHA, ONE) 加色+α 不贡献覆盖度（RENDER-EV-90-C 落码，管线承载见
+/// backend）；mode 4/5（MODULATE/MODULATE2X）＝目的缓冲反馈乘架构不可达
+/// ＝不透明臂沿留（e0223 消费注记九登记）；合成纯色载体
 /// [`SOLID_WHITE_TEX_KEY`] 记产品内建档 [`SOLID_FILL_BLEND_MODE`]）。
 /// 批链收口（RENDER-EV-84a 事实③④）：引擎批记录 +0x0C=AlphaMode 经 flush
 /// 体 `FUN_6f0c0260` fmt 推导（色指针==0∨AlphaMode>1)?AlphaMode:2→设备
