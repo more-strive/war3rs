@@ -38,9 +38,10 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 /// 片段变体（BLEND 档 2 + alpha test）：discard 前置=alpha test 面——
 /// `glAlphaFunc(GL_GREATER, trunc(ALPHA_REF[2])×1/255)`（E-0234 alpha 表
 /// 档 2=4 → ref=4/255≈0.015686；GL_GREATER 严格大于过检 ⇒ ≤ref 丢弃）。
-/// 混合方程本体=管线固定状态（`blend_pair_e0234(2)`=（SRC_ALPHA,
-/// ONE_MINUS_SRC_ALPHA）——E-0234 混合表对档 2，RGB/alpha 双通道同参=
-/// glBlendFunc 单式语义），shader 不参与。
+/// 混合方程本体=管线固定状态（RGB=`blend_pair_e0234(2)`=（SRC_ALPHA,
+/// ONE_MINUS_SRC_ALPHA）——E-0234 混合表对档 2；α 通道=覆盖累加
+/// （ONE, ONE_MINUS_SRC_ALPHA），UI-BLEND-A-FIX-W 推广＝载体档同式），
+/// shader 不参与。
 const SHADER_FS_PLAIN_BLEND: &str = r#"
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
@@ -255,10 +256,13 @@ pub enum FrameRenderError {
 /// 固定管线无帧缓冲 gamma，呈现值不随目标格式 sRGB 性漂移）。
 /// **混合=逐纹理 AlphaMode 消费（E-0223⑤ 语义×E-0234 表对）**：mode 0
 /// （DISABLE）＝不透明管（混合/alpha test 双关）；mode 2（BLEND）＝
-/// `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` 双通道+alpha test ref 4/255 discard
-/// （E-0234 混合/alpha 六表族档 2 零桥钉值，`blend_pair_e0234`/
-/// `alpha_test_ref_e0234` 单源）。mode 经 [`DrawList::texture_modes`] 逐
-/// 纹理携带（空/短表＝全 0＝旧「混合关闭」行为——外部手构列表缺省）。
+/// RGB `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`+α 通道覆盖累加
+/// `(ONE, ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W：目标 α＝覆盖度，两段
+/// 合成 RGB 等价充要条件——E-0223 注记六载体框架延伸）+alpha test ref
+/// 4/255 discard（E-0234 混合/alpha 六表族档 2 零桥钉值，
+/// `blend_pair_e0234`/`alpha_test_ref_e0234` 单源）。mode 经
+/// [`DrawList::texture_modes`] 逐纹理携带（空/短表＝全 0＝旧「混合关闭」
+/// 行为——外部手构列表缺省）。
 /// 残余登记：UI 批 flush 体（AlphaMode→GL 状态 setter）零体沿留
 /// （E-0223 未决⑤a）——本消费按枚举+引擎级混合站（E-0234 `eb230`）有界
 /// 链承载，方程面全部零桥钉值非猜测。
@@ -267,9 +271,10 @@ pub struct FramePipeline {
     /// 不透明管线（AlphaMode 0=DISABLE——混合/alpha test 双关，E-0234
     /// `eb230` 档 0 面）。
     pipeline: wgpu::RenderPipeline,
-    /// BLEND 档 2 管线（AlphaMode 2：`(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`
-    /// RGB/alpha 双通道+alpha test ref 4/255 discard——E-0234 表对档 2，
-    /// 见 [`SHADER_FS_PLAIN_BLEND`]；其余 mode 值走不透明管=缺省承载）。
+    /// BLEND 档 2 管线（AlphaMode 2：RGB `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`
+    /// ＋α 通道覆盖累加 `(ONE, ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W）+
+    /// alpha test ref 4/255 discard——E-0234 表对档 2，见
+    /// [`SHADER_FS_PLAIN_BLEND`]；其余 mode 值走不透明管=缺省承载）。
     pipeline_blend2: wgpu::RenderPipeline,
     /// 合成纯色载体档管线（[`SOLID_FILL_BLEND_MODE`]）：同一 blend 着色器，RGB 因子
     /// 同档 2，α 通道＝覆盖累加 `(ONE, ONE_MINUS_SRC_ALPHA)`。
@@ -365,9 +370,13 @@ impl FramePipeline {
             multiview_mask: None,
             cache: None,
         });
-        // BLEND 档 2（E-0234 表对档 2 消费）：glBlendFunc(SRC_ALPHA,
-        // ONE_MINUS_SRC_ALPHA) 单式=RGB/alpha 双通道同参；alpha test
-        // ref 4/255 在 shader discard 承载（见 SHADER_FS_PLAIN_BLEND）。
+        // BLEND 档 2（E-0234 表对档 2 消费）：RGB=glBlendFunc(SRC_ALPHA,
+        // ONE_MINUS_SRC_ALPHA)；alpha test ref 4/255 在 shader discard 承载
+        // （见 SHADER_FS_PLAIN_BLEND）。**α 通道=覆盖累加 `(ONE,
+        // ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W 推广，载体档同式）**——
+        // 产品两段合成的 RGB 等价充要条件（目标 α＝覆盖度），沿档 2 单式
+        // α 自混 `a²+d(1−a)` 时半透纹素渗漏 `a−a²` 场景（E-0223 注记六
+        // 框架延伸；α 因子非引擎取证值=产品内建承载注记）。
         let blend2 = Some(wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::SrcAlpha,
@@ -375,7 +384,7 @@ impl FramePipeline {
                 operation: wgpu::BlendOperation::Add,
             },
             alpha: wgpu::BlendComponent {
-                src_factor: wgpu::BlendFactor::SrcAlpha,
+                src_factor: wgpu::BlendFactor::One,
                 dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
                 operation: wgpu::BlendOperation::Add,
             },
@@ -406,7 +415,9 @@ impl FramePipeline {
         // `quad::with_blend` `(ONE, ONE_MINUS_SRC_ALPHA)` 叠场景）与原版单段 GL 的
         // RGB 结果相等的充要条件＝目标 α 为覆盖度 `1−Π(1−a_k)`；档 2 单式的 α 自混
         // `a²+d(1−a)` 会让半透纯色叠不透明底残留 `a−a²` 场景渗漏、叠空底只剩 `a²`
-        // 覆盖度。带纹理 BLEND quad 的同类渗漏沿档 2 单式不动（渲染线未决）。
+        // 覆盖度。带纹理 BLEND quad 的同类渗漏已随 UI-BLEND-A-FIX-W 同式推广修闭
+        // （mode 2 α 通道同覆盖累加；修前锚=render_direct_e0216 α 自混 191/t6 对照臂
+        // 194/92，随锚重制退役）。
         let blend_solid_fill = Some(wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::SrcAlpha,

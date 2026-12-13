@@ -302,8 +302,9 @@ impl DrawQuad {
 /// 与 `textures` 等长、同下标；walk 侧首见写入，外部手构列表可空＝全缺省
 /// `0x11`）；`texture_modes` 为逐纹理 AlphaMode（E-0223⑤ 消费面：纹理
 /// 不透明位→`0=DISABLE`/含 α→`2=BLEND`；同下标对齐，空/短表＝全 0
-/// 〔不透明，外部手构列表缺省〕——mode 2 的混合方程=BLEND_SRC/DST 表
-/// 档 2（SRC_ALPHA, ONE_MINUS_SRC_ALPHA）+alpha test ref 4/255〔E-0234
+/// 〔不透明，外部手构列表缺省〕——mode 2 的混合方程=RGB BLEND_SRC/DST 表
+/// 档 2（SRC_ALPHA, ONE_MINUS_SRC_ALPHA）+α 通道覆盖累加（UI-BLEND-A-FIX-W：
+/// 目标 α＝覆盖度，两段合成 RGB 等价充要条件）+alpha test ref 4/255〔E-0234
 /// 六表族，`blend_pair_e0234`/`alpha_test_ref_e0234` 单源〕；合成纯色载体
 /// [`SOLID_WHITE_TEX_KEY`] 记产品内建档 [`SOLID_FILL_BLEND_MODE`]）。
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -368,8 +369,10 @@ pub const SOLID_WHITE_TEX_KEY: &str = "builtin://solid_white";
 ///   目标，再经 `crate::render::quad` 的 `(ONE, ONE_MINUS_SRC_ALPHA)` 叠到场景）：与
 ///   原版单段 GL 的 RGB 结果相等的充要条件是目标 α＝覆盖度 `1−Π(1−a_k)`。沿档 2 单式
 ///   （α 自混 `a²+d(1−a)`）时半透纯色叠不透明底残留 `a−a²` 场景渗漏、叠空底只剩 `a²`
-///   覆盖度。带纹理的 BLEND quad 的同类渗漏＝渲染线未决（`render_direct_e0216` 的 α
-///   自混锚在内），本档只修载体。
+///   覆盖度。带纹理 BLEND quad 的同类渗漏已随 UI-BLEND-A-FIX-W 推广修闭——mode 2
+///   α 通道同覆盖累加，载体档与档 2 的 blend 状态自此文全同（哨兵分派保留＝生产端
+///   语义分层：载体=顶点色承载半透、档 2=载荷 α 承载半透；修前锚 α 自混 191/194/92
+///   随锚重制退役）。
 pub const SOLID_FILL_BLEND_MODE: u8 = 0xff;
 
 // ── 子模块注记：布局求值器与槽9 序遍历/发射 walker 各自成文件；槽9 常量、DrawList、颜色调制与像素矩形原语留根 ──

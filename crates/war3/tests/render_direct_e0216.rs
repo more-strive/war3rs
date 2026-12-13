@@ -1612,11 +1612,17 @@ fn real_tree_direct_equals_offscreen() {
 }
 
 /// **w46·UI alpha 混合消费锚（E-0223⑤ 语义×E-0234 表对档 2）**：
-/// mode 2（BLEND）＝`(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` RGB/α 双通道 +
+/// mode 2（BLEND）＝RGB `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` + α 通道覆盖
+/// 累加 `(ONE, ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W：目标 α＝覆盖度
+/// `a_s+a_d(1−a_s)`，产品两段合成 RGB 等价充要条件——E-0223 注记六载体
+/// 框架延伸；修前锚＝α 自混 `a²+d(1−a)` 的 191，随本刀重制退役）+
 /// alpha test `GL_GREATER 4/255` discard；mode 0＝不透明（混合/α test
-/// 双关）。α 阶梯 4 texel（0 / 2〔≤ref 丢弃〕/ 128 / 255）×不透明底：
-/// - α=0、α=2（≤4/255）→ discard → 底色逐字节保留；
-/// - α=128 → `src·a + dst·(1−a)`（含 α 通道自混）±2 量化容差；
+/// 双关）。α 阶梯 4 texel（0 / 2〔≤ref 丢弃〕/ 128 / 255）×两底：
+/// - 不透明底：α=0、α=2（≤4/255）→ discard → 底色逐字节保留；
+/// - 不透明底 α=128 → RGB `src·a + dst·(1−a)`±2、**α=255**（0.502+1×0.498
+///   ＝覆盖度 1，场景零渗漏）；
+/// - **空底臂**（修前单式 α=64 的判别锚）：α=128 → RGB `src·a`±2、**α=128**
+///   （覆盖度=自身；单式下 64≠128 唯一区分两式）；
 /// - α=255 → src 直写；
 /// - 同 list 直绘路径 == 离屏逐位（双管线两路径同选）。
 #[test]
@@ -1673,20 +1679,55 @@ fn blend2_mode_semantics_e0223_e0234() {
     // col3：α=255 → src 直写。
     assert_eq!(px_at(3), (200, 40, 80, 255), "α=255 → src 直写");
     // col2：α=128 半混（f32 混合+UNORM 量化——±2 容差）。RGB=src·a+dst·
-    // (1−a)；α 通道=glBlendFunc 单式同因子=src.a×src.a+dst.a×(1−src.a)
-    // （src 因子 SRC_ALPHA 施于 α 自身 ⇒ 平方项——GL 语义，GPU 实测 191
-    // =128²/255+127≈191.25 自洽）。
+    // (1−a)（RGB 对不变）；α 通道=覆盖累加 `(ONE, ONE_MINUS_SRC_ALPHA)`：
+    // a_s+a_d(1−a_s)=0.502+1×0.498=1.0 → 255（不透明底全盖＝场景零渗漏；
+    // 修前单式自混 191=255af²+255(1−af) 随 UI-BLEND-A-FIX-W 锚重制退役）。
     let (r, g, b, a) = px_at(2);
     let af = 128.0f32 / 255.0;
     let exp = |s: u8, d: u8| (s as f32 * af + d as f32 * (1.0 - af)) as u8;
     assert!((r as i32 - exp(200, 10) as i32).abs() <= 2, "r={r}");
     assert!((g as i32 - exp(40, 20) as i32).abs() <= 2, "g={g}");
     assert!((b as i32 - exp(80, 220) as i32).abs() <= 2, "b={b}");
-    let exp_a = (255.0 * af * af + 255.0 * (1.0 - af)) as u8;
+    let exp_a = (255.0 * af + 255.0 * (1.0 - af)) as u8;
     assert!(
         (a as i32 - exp_a as i32).abs() <= 2,
-        "α 通道自混 a={a} exp={exp_a}"
+        "α 通道覆盖累加（不透明底全盖）a={a} exp={exp_a}"
     );
+    // 空底臂：前景 quad 单独入透明目标——覆盖度判别锚。α=128 → RGB=src·a
+    // （dst=0）、α=a_s=0.502→128；修前单式此处 α=64（255af²），128≠64 唯一
+    // 区分覆盖累加与自混两式。
+    let fg_list = DrawList {
+        quads: vec![quad([0.0, 0.0, 4.0, 1.0], 0, [0.0, 0.0, 1.0, 1.0])],
+        textures: vec!["fg".into()],
+        texture_flags: vec![0x11],
+        texture_modes: vec![2],
+    };
+    let px_empty = pipe
+        .render_list_to_rgba8(&device, &queue, &fg_list, &[fg_tex.clone()], 4, 1)
+        .expect("blend empty-bg render");
+    let pe = |x: usize| {
+        (
+            px_empty[x * 4],
+            px_empty[x * 4 + 1],
+            px_empty[x * 4 + 2],
+            px_empty[x * 4 + 3],
+        )
+    };
+    assert_eq!(pe(0), (0, 0, 0, 0), "空底 α=0 → discard 保清屏");
+    assert_eq!(pe(1), (0, 0, 0, 0), "空底 α=2 → discard 保清屏");
+    {
+        let (r, g, b, a) = pe(2);
+        let exp_s = |s: u8| (s as f32 * af) as u8;
+        assert!((r as i32 - exp_s(200) as i32).abs() <= 2, "空底 r={r}");
+        assert!((g as i32 - exp_s(40) as i32).abs() <= 2, "空底 g={g}");
+        assert!((b as i32 - exp_s(80) as i32).abs() <= 2, "空底 b={b}");
+        let exp_cover = (255.0 * af) as u8;
+        assert!(
+            (a as i32 - exp_cover as i32).abs() <= 2,
+            "空底 α=覆盖度自身（单式 64 的判别锚）a={a} exp={exp_cover}"
+        );
+    }
+    assert_eq!(pe(3), (200, 40, 80, 255), "空底 α=255 → src 直写");
     // 双路径恒等：直绘（同 mode 选管）== 离屏逐位。
     let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 4, 1);
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
