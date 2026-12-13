@@ -1,0 +1,27 @@
+{
+ "name": "ev38-e-kindshells",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f84cfc0", "0x6f84d260", "0x6f84d0a0", "0x6f84d340"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f84cfc0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f84d260"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f84d0a0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f84d340"}
+  }
+ ]
+}

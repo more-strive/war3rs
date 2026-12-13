@@ -1,0 +1,27 @@
+{
+ "name": "ev38-a-cb2-h4",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f8601c0", "0x6f85fd70", "0x6f85fc50", "0x6f85fb50"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8601c0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f85fd70"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f85fc50"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f85fb50"}
+  }
+ ]
+}

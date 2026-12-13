@@ -1,0 +1,127 @@
+MENU-EV34 probe (E-0341 EV14): EV13 new residues closure, 2026-12-13
+[PASS] S0.dll-hash  Game.dll e04d1716603c075e
+[PASS] S0.subject 20261213063146-ev38-a-  e04d1716603c075e
+[PASS] S0.subject 20261213063150-ev38-b-  e04d1716603c075e
+[PASS] S0.subject 20261213063152-ev38-c-  e04d1716603c075e
+[PASS] S0.subject 20261213063155-ev38-d-  e04d1716603c075e
+[PASS] S0.subject 20261213063156-ev38-e-  e04d1716603c075e
+
+-- S1  ev38-a..e raw join (19 decompiled bodies returned) --
+[PASS] S1.bodies-19  19/19 resolved non-empty
+
+-- S2  op 0x14 FUN_6f8601c0 = lag-chain +0x44 {1->7} write arm --
+[PASS] S2.reader  reader E8 @0x6f8601d3 -> FUN_6f853490
+[PASS] S2.lock  mov ecx,0x6fbf1458 @0x6f860203 + call FUN_6f157840
+[PASS] S2.keptflag-test  test dword [eax+0x80],0x100000 @0x6f86024f (EV22 kept-map flag join)
+[PASS] S2.44-cmp  cmp dword [edi+0x44],1; jne @0x6f860295
+[PASS] S2.44-store7  mov dword [edi+0x44],7 @0x6f86029b = +0x44 domain 4th write road {1->7}
+[PASS] S2.tail-callees  tail callees FUN_6f862510 + FUN_6f8560f0 in E8 census (bodies deferred)
+
+-- S3  op 0x3e STARTUPLOAD-ack arm + op 0x3f STARTDOWNLOAD-ack arm --
+[PASS] S3e.reader  reader E8 @0x6f85fd80 -> FUN_6f853070
+[PASS] S3e.240=2  mov dword [ebx+0x240],2 @0x6f85fe66 (E10 kind-dword 11-station join re-pin)
+[PASS] S3e.244-store  mov byte [ebx+0x244],al @0x6f85fe73 = supplier slot byte store
+[PASS] S3e.248-store  mov dword [ebx+0x248],eax @0x6f85fe7c = resume-offset u32 store (new pin)
+[PASS] S3e.first8  mov dword [ebp+8],8 @0x6f85fe82 + call FUN_6f85bdb0 @0x6f85fe95 (e0325 L142 first-wave join)
+[PASS] S3e.fallback  call FUN_6f85bec0 @0x6f85fea8 = 0x42 re-request fallback
+[PASS] S3e.e8set  body E8 set contains reader/lock/rec-getter/chain-walk/unlock/presence
+[PASS] S3f.reader  reader E8 @0x6f85fc60 -> FUN_6f852fc0
+[PASS] S3f.e8set  body E8 set 7 calls (e0325 L143 join)
+[PASS] S3f.240=4  mov dword [ebx+0x240],4 @0x6f85fd43 = download-state 4 store (E10 kind-dword join re-pin)
+
+-- S4  op 0x40 = DistFileProgress kind-0x2c relay arm --
+[PASS] S4.reader  reader E8 @0x6f85fb9e -> FUN_6f852f10
+[PASS] S4.state6  cmp dword [esi+0x130],6 @0x6f85fbde (state<6 gate)
+[PASS] S4.k2c  call FUN_6f850320 @0x6f85fbff = kind 0x2c wrapper (E10-7 kind-table join)
+[PASS] S4.tdname  TD name @0x6fb8a958 = '.?AUDISTFILEPROGRESS@Net@@' (payload type name, new pin)
+[PASS] S4.tdname-push  TD-name imm32 push site @0x6f85fc21 in body
+[PASS] S4.e8set  body E8 set incl. typed-free FUN_6f1205ce
+
+-- S5  op 0x43 receive-chunk arm body closure (e0325 L144 refine) --
+[PASS] S5.lengate  cmp ebx,0x5a2; ja @0x6f85e734 = payload len gate (L144 len-14<=0x5a2 byte landing)
+[PASS] S5.240=3  mov dword [esi+0x240],3 @0x6f85e8b0 (E10 join re-pin)
+[PASS] S5.240=1  mov dword [esi+0x240],1 @0x6f85e92c = completion path resets to 1 (E10 join re-pin)
+[PASS] S5.240=5  mov dword [esi+0x240],5 @0x6f85e9b6 = post-persist gate write (L144 refine: gated on persist code != 1)
+[PASS] S5.e8set  body E8 set 10 calls = reader/lock/rec/crc/supplier/ACK/persist/persist-notify/re-request/unlock (E10-3 esi-source join)
+
+-- S6  op 0x44 ACK-continue arm + op 0x45 NOT-OK fallback arm --
+[PASS] S6a.e8set  body E8 set 6 calls; FUN_6f85bdb0 = next-chunk continue (single)
+[PASS] S6a.unlock1  push 1 lock-level form @0x6f85ead3 + unlock call
+[PASS] S6a.retc  ret 0xc @0x6f85eae7 = stdcall 3-arg cb2 stub convention
+[PASS] S6b.e8set  body E8 set 6 calls; FUN_6f85bec0 = 0x42 re-request (e0325 L145 join)
+[PASS] S6b.248=0  mov dword [edi+0x248],0 @0x6f85eb9a = resume-offset clear (new pin)
+[PASS] S6b.retc  ret 0xc @0x6f85ebc1
+
+-- S7  op 0x47 = OfficialPlayer roster-load arm --
+[PASS] S7.entry  SEH prologue push 0x6f93e9d8 (decompile puStack_c join)
+[PASS] S7.keptflag  test dword [edi+0x80],0x100000 @0x6f86086b; jne +0x19 -> kept-map flag mandatory gate
+[PASS] S7.countgate  mov edi,[ebp-0x14] @0x6f860907 + cmp edi,[esi+0x12c] @0x6f86090a = count==[node+0x12c] equality gate
+[PASS] S7.stride  lea ecx,[edi+edi*8]; add ecx,ecx @0x6f860922 = count*9*2; sub ecx,0x12 @0x6f860933 = record stride 0x12
+[PASS] S7.slotmatch  mov dl,[ebx] + cmp byte [eax+0xb4],dl @0x6f860948 = record slot vs player +0xb4
+[PASS] S7.lenname  mov cl,[ebx+1]; cmp cl,0x10 @0x6f86099f = name length <= 0x10 gate
+[PASS] S7.namestore  mov byte [eax+0xce],cl @0x6f8609a4 + add eax,0xcf = player-node name field write (new pin)
+[PASS] S7.namecpy  call memcpy FUN_6f771a66 @0x6f8609b8 (name bytes copy)
+[PASS] S7.k2e  mov ecx,[esi+0x58] @0x6f8609cf + call FUN_6f8508a0 @0x6f8609d6 = kind 0x2e relay (thiscall node+0x58; E10-7 join)
+[PASS] S7.tdname  TD name @0x6fb8a97c = '.?AUOFFICIALPLAYER@Net@@' (payload type name, new pin)
+[PASS] S7.tdfree  push 0; push -2; push TD-name @0x6f86097b; call FUN_6f1205ce = name-tagged free
+
+-- S8  op 0x50/0x51 + op 0x0c/0x48 thunk pair --
+[PASS] S8.op50  op 0x50 body = push 0 + 3-arg relay call FUN_6f8627c0 + ret 0xc (27B full form; E12-2 arm-family join)
+[PASS] S8.op51-gate  test dword [edi+0x80],0x100000 @0x6f862067 = kept-map flag mandatory gate
+[PASS] S8.op51-lock0  xor ebx,ebx; push ebx @0x6f862088 = lock level 0 (variant pin)
+[PASS] S8.op51-relay  lea ecx,[esi+0x10] @0x6f8620b1 + call FUN_6f8857f0 @0x6f8620b7 (thiscall node+0x10)
+[PASS] S8.op51-n14  cmp dword [esi+0x14],ebx @0x6f8620bc = [node+0x14] gate
+[PASS] S8.op0c  op 0x0c body = push 0xc + push 0 relay call FUN_6f8628a0 + ret 0xc (25B full form; E12-2 thunk-pair join)
+[PASS] S8.op48  op 0x48 body = push 0x48 variant, same template (E10-6 8628a0 dual-kind join)
+
+-- S9  FUN_6f862570 = chat parse body (EV7 join closure) --
+[PASS] S9.reader  reader-constructor E8 @0x6f8625e5 -> FUN_6f865b10
+[PASS] S9.lengate  cmp edi,0x100; ja @0x6f862642 = payload len <= 0x100 gate
+[PASS] S9.p4gate  cmp dword [ebp+0x14],0; je @0x6f86264a = param_4 rate-limit branch gate
+[PASS] S9.interval  imul eax,edi,0x3e8 @0x6f862650; shr eax,5 @0x6f86266b; cmp/cmov @0x6f86266e = interval max(1000, len*1000/32)
+[PASS] S9.ratelimit  lea ecx,[ebx+0x50] @0x6f862668 + call FUN_6f845120 @0x6f862673 = deadline-window primitive on slot+0x50 (EV6 fact-35 join)
+[PASS] S9.dc30  mov ecx,0x6fbf1438 @0x6f862694 (EV31 dc30-host join) + call FUN_6f85dc30
+[PASS] S9.slotcmp  mov al,[ebp-0x17] + cmp byte [ecx+0xb4],al @0x6f8626b3 = frame dst-slot match walk
+[PASS] S9.selfgate  cmp ebx,[edx+0x148] @0x6f8626cb / cmp ebx,ecx @0x6f8626d3 = self-or-elem gate
+[PASS] S9.k20  mov ecx,[edx+0x58] @0x6f8626d7 + call FUN_6f850830 @0x6f8626e4 = kind 0x20 chat event (thiscall node+0x58; L781 join)
+[PASS] S9.dtor  call dword ptr [0x6f952120] @0x6f86263c = DataStore dtor (EV12-1 e0319 G7 join)
+
+-- S10  FUN_6f8507a0 kind-0x19 payload assembly full form --
+[PASS] S10.frame  sub esp,0x88 frame @0x6f8507a0
+[PASS] S10.gate  mov edx,0x80 @0x6f8507bb; movzx eax,word [ecx]; cmp ax,dx @0x6f8507ca = u16 len <= 0x80 gate
+[PASS] S10.cpy  call memcpy FUN_6f771a66 @0x6f8507e2 = {u16 len, bytes[len]} local build (130B face)
+[PASS] S10.shell  push 0x19 @0x6f8507f3 + call FUN_6f84ca80 (E9 shell-table join) + ret 4
+
+-- S11  FUN_6f8504b0 tri-branch shell host (ev25-d refine) --
+[PASS] S11.k10  push 0x10 @0x6f850533 + call FUN_6f84c1c0 (ev25-d raw join re-pin)
+[PASS] S11.k14  push 0x14 @0x6f850590 + call FUN_6f84c2a0 = kind 0x14 branch (new: beyond ev25-d pseudo tail)
+[PASS] S11.k15  push 0x15 @0x6f850633 + call FUN_6f84c380 = kind 0x15 branch (new)
+[PASS] S11.memcpy  memcpy x2 + cleanup x2 in E8 census (tri-branch bodies)
+
+-- S12  broadcast family: wrapper forms + shell template + writer primitives --
+[PASS] S12.w09f0  8509f0 = mov eax,[ebp+8]; mov [ebp+0xb],al; lea eax,[ebp+0xb]; push eax; push 0x18 = 1-byte pid frame payload (EV13 form join)
+[PASS] S12.w09f0-shell  shell FUN_6f84cfc0 (kind 0x18)
+[PASS] S12.w0a70  850a70 = push ecx; lea eax,[ebp-1]; push eax; push 0x27; call FUN_6f84d260 (placeholder-payload form)
+[PASS] S12.w0a10  850a10 = same form, kind 0x2a -> FUN_6f84d340 (ev25-d raw join)
+[PASS] S12.w0a30  850a30 = same form, kind 0x28 -> FUN_6f84d0a0 (ev25-d raw join)
+[PASS] S12.84cfc0.seh  SEH scope 0x6f93ceb8
+[PASS] S12.84d0a0.seh  SEH scope 0x6f93cee8
+[PASS] S12.84d260.seh  SEH scope 0x6f93cf48
+[PASS] S12.84d340.seh  SEH scope 0x6f93cf78
+[PASS] S12.writer-sites  shell writer call sites {0x18->83f0d0, 0x28->83f100, 0x27->83f120, 0x2a->83f130}
+[PASS] S12.writer-stubs  83f100/83f120/83f130 = mov eax,ecx; ret 3-byte no-op stubs => kinds 0x27/0x28/0x2a wire payload EMPTY
+[PASS] S12.writer-0x18  83f0d0 = movzx eax,[edx]; call FUN_6f04dfa0 (E13-3 push-byte join) => kind 0x18 wire payload [u8 pid]
+[PASS] S12.writer-var  83f0e0 adjacent variant = push byte + dword append {u8,u32} (registered for on-demand host)
+[PASS] S12.auditstr  audit string @0x6fa6770c 'EngineNet#Recycled#Event#Data' (new pin)
+[PASS] S12.audit-push  string push in all 4 shells @ 0x6f84d02b 0x6f84d10b 0x6f84d2cb 0x6f84d3ab
+[PASS] S12.dispatch  FUN_6f850ab0 dispatcher call in all 4 shells (e0325 L444 join)
+[PASS] S12.dstore-vft  mov dword [ebp-0x2c],0x6f95211c @0x6f84cffe = CDataStore vftable store (template face)
+
+-- S13  [node+0x80] 0x80000 bit: exact 2 stations census --
+[PASS] S13.census-2  exact 2 stations: 0x6f8743be test [edi+0x80],0x80000 + 0x6f8756a5 or [ecx+0x80],0x80000 (E13-4 write join)
+[PASS] S13.readhost  read-station host FUN_6f8742b0 prologue (cc-run containment; E10-1 Router case2 teardown join)
+
+-- S14  raw join bookkeeping --
+[PASS] S14.jobs  ev38-a..e five jobs, 19 bodies + 19 procedure_info
+
+== summary: 96/96 PASS ==

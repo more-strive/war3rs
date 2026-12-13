@@ -1,0 +1,23 @@
+{
+ "name": "ev38-d-chatasm",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f862570", "0x6f8507a0", "0x6f850a70"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f862570"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8507a0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f850a70"}
+  }
+ ]
+}
