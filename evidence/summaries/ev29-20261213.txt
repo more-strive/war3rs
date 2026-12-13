@@ -1,0 +1,116 @@
+WSIM-EV29 静态探针（R310 对局线沿留续取证窗）——目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 汇总：110/110 PASS
+PASS S0b ev29-a 存在
+PASS S0c ev29-b 存在
+PASS S0d ev29-c 存在
+PASS S1a ev29-a 调用数
+PASS S1b ev29-a 零 isError
+PASS S2a 体区间
+PASS S2b arg 分派站
+PASS S2c arg 门
+PASS S2d 汇流 jmp@0x6f248c58
+PASS S2e jmp 目标=×10 站
+PASS S2f ×10 站（EV28 P_X10 join）
+PASS S2g 早退 0 站（不过 ×10）
+PASS S2h 体尾 RET 0x4
+PASS S2i FUN_6f23de30 调用
+PASS S2j FUN_6f669d10 调用（arg!=0 臂 Σ）
+PASS S2k typed-free tag push
+PASS S2l FUN_6f23e390 惰建调用
+PASS S2m SSE 主环头（8 列向量化）
+PASS S2n 尾环头（2 列）
+PASS S2o 0x6f248e5a 字节存（他体字节）
+PASS S2p 0x6f248e5a ≥ 体尾 0x6f248dd3＝站超体界
+PASS S3a 体区间
+PASS S3b 头钉
+PASS S3c 'agl' 门
+PASS S3d byte33 'A'..'Z' 门
+PASS S3e ×100000 站
+PASS S3f ×10 站
+PASS S3g lvl 调用
+PASS S3h xp 调用
+PASS S3i Str 调用
+PASS S3j Int 调用
+PASS S3k Agi 调用
+PASS S3l HeroEval tag push
+PASS S3m HeroEval tag 串
+PASS S4a 体区间（非连续三段）
+PASS S4b 头钉
+PASS S4c FUN_6f23de30 调用
+PASS S4d [+0x2e8] 读
+PASS S4e [+0x2ec] 读
+PASS S4f 重建比较 lvl 调用
+PASS S4g 重建比较 xp 调用
+PASS S4h 填表 lvl 调用
+PASS S4i 填表 xp 调用
+PASS S4j BestHeroData tag push+free
+PASS S4k free=FUN_6f1205ce（Storm!#403 join）
+PASS S4l realloc FUN_6f24b1b0
+PASS S4m memset FUN_6f7716ba
+PASS S4n BestHeroData tag 串
+PASS S5a FUN_6f669d10 18B 全体
+PASS S5b FUN_6f667a20 头 20B
+PASS S5c FUN_6f667a20 内调 FUN_6f039860
+PASS S6a 18B shim 全体
+PASS S6b 容器源 FUN_6f691190
+PASS S6c 键查 FUN_6f689700
+PASS S6d 管理器 id 0xd 头
+PASS S6e Units\UpgradeData 常量传参
+PASS S6f Units\UpgradeData 串
+PASS S7a FUN_6f3f8140 6B 全体
+PASS S7b FUN_6f3f7f00 6B 全体
+PASS S7c imm 'Aneu' BE
+PASS S7d imm 'Aall' BE
+PASS S7e 体界 [0x6f3f8140,0x6f3f8145)
+PASS S7f 体界 [0x6f3f7f00,0x6f3f7f05)
+PASS S8a FUN_6f23de10 27B 全体
+PASS S8b 惰建调用 FUN_6f23f770
+PASS S8c FUN_6f23de10 尾零弹栈 RET
+PASS S8d FUN_6f23f770 体区间 176B
+PASS S8e 头钉（cookie join）
+PASS S8f priority SETZ 形
+PASS S8g RC 换持
+PASS S8h RET 0xc
+PASS S9a 写站恰 2
+PASS S9b 站0 地址
+PASS S9c 站0 形
+PASS S9b 站1 地址
+PASS S9c 站1 形
+PASS S9d CPlayerWar3 串
+PASS S9e 构造站 push 串
+PASS S9f Storm!#401 alloc 调用
+PASS S9g [edi+0x2d0] 存站
+PASS S9h FUN_6f2013a0 主 vt 写
+PASS S9i 次基 vt 写 @+4
+PASS S9j ev29-c 调用数
+PASS S9j ev29-c 拒面恰=FUN_6f120628 两调（导入桩）
+PASS S9k ctor callers 恰 2（e0340 增补四工厂对 join）
+PASS S10 COL1_VTSLOT
+PASS S10 TD1_PTR
+PASS S10 COL2_VTSLOT
+PASS S10 TD2_PTR
+PASS S10 TD_CTECHTREE 串
+PASS S10 TD_TALLOC 串
+PASS S11a ev29-b 零 isError
+PASS S11b 0x6f238a62∈FUN_6f2387b0
+PASS S11c 6f2387b0 区间
+PASS S11d 0x6f70c328∈FUN_6f70be00（异带同偏移）
+PASS S12a FUN_6f1ccf30→+0x98 LEA
+PASS S12b FUN_6f1ccfd0→+0x78 LEA
+PASS S12c FUN_6f1bf7e0→+0x98 LEA
+PASS S12d 源=War3Patch.mpq
+PASS S12e common.j 166690B
+PASS S12f ConvertAllianceType 10 常量
+PASS S12g slot(off=0x38) type=0
+PASS S12g slot(off=0x78) type=4
+PASS S12g slot(off=0x88) type=5
+PASS S12g slot(off=0x98) type=6
+PASS S12h +0x78 槽=SHARED_SPELLS
+PASS S12i +0x98 槽=SHARED_CONTROL
+PASS S12j +0x38 槽=PASSIVE（IsUnitAlly e0318 join）
+PASS S12k type5=SHARED_VISION（e0245 {5,9} join）
+PASS S12k2 type9=SHARED_VISION_FORCED
+
+raw 依赖：evidence/raw/{out-20261213100900-ev29-a-scorefollow-4ka5.json,out-20261213101556-ev29-b-2d0owners-mk6x.json,out-20261213101747-ev29-c-2d0init-sjtt.json}
+探针自身 sha256：见 --check。

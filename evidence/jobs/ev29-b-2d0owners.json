@@ -1,0 +1,14 @@
+{
+ "name": "ev29-b-2d0owners",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f238a62"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f70c328"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f691190"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f691190"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f689700"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f689700"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f667a20"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f667a20"}}
+ ]
+}
