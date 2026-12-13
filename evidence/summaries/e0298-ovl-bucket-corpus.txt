@@ -1,0 +1,23 @@
+DotA v6.83d.w3x sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c w3e bytes=116568
+PASS G1 magic W3E!
+PASS G2 ver=11
+PASS G3 tileset 字母='C'
+PASS G4 w3e 维 w×h=129×129（tile 网格）
+PASS G5 origin 位型=0xc6000000/0xc6000000（双 float）
+PASS G6 origin=(-8192.0, -8192.0)——R295「DotA origin=-8192」实测定谳
+PASS G7 流长=tiles_off+w×h×7=116568
+PASS H1 X9(col)=col+192 逐值恒等（origin=-8192 ⇒ 基 192）
+PASS H2 Y10(row)=row+192 逐值恒等
+PASS H3 X9/Y10 值域=[192,320]（角格 0..128）——全正域；tile 环 tx/ty<128 ⇒ [192,319]
+PASS H4 负值计数=0 九位域越界计数=0——R295「负值绕回」假设值级证伪
+PASS I1 子格总数=262144==R294 修复驱动口径 262144
+PASS I2 桶 16=229376==R294 实测（87.5%）
+PASS I2 桶 15=10496==R294 实测（4.0%）
+PASS I2 桶 -1=128==R294 实测（skip）
+  I3 全分布={16: 229376, 15: 10496, 13: 3456, 11: 3456, 7: 3440, 14: 3440, 6: 1152, 5: 1152, 3: 1152, 9: 1152, 10: 1120, 12: 1104, 4: 384, 2: 384, 1: 384, 8: 368, -1: 128}
+PASS J1 桶16 位源组合=7 组各 32768 子格（三坐标位 8 组合中 7 组置位；空组合=干净 tile 不入桶 16 ⇒ 7/8=87.5% 泛滥比）
+PASS J2 g14bit7（ground14 低字节）零独立贡献（白旗剔除/位型域外）
+  J3 组合=[(('X9bit0',), 32768), (('X9bit8',), 32768), (('X9bit8', 'X9bit0'), 32768), (('Y10bit1',), 32768), (('Y10bit1', 'X9bit0'), 32768), (('Y10bit1', 'X9bit8'), 32768), (('Y10bit1', 'X9bit8', 'X9bit0'), 32768)]
+  J4 定谳：cov bit7=OR{X9 bit8(rec0 b31→b2 b7), X9 bit0(rec0 b23→b3 b7), Y10 bit1(rec0 b15→b1 b7)}——三坐标量化位经 rec0→覆盖字节模板串入；根因=产品 rec0 源替换（R294 勘误消费）把坐标窗当覆盖平面折叠，非 origin 负值绕回、非引擎行为
+PASS K1 引擎装载期反事实：ctx+0x17c 全零（E-0298 事实⑧无装载期填充站）⇒ 逐子格 bucket=−1=skip ⇒ 覆盖 mesh 空桶组——引擎地面无桶 16 泛滥（观感来自 tile 贴图 pass＝E-0252 勘正1 R-G1 域，非本 mesh）
+verdict=ALL PASS probes=13

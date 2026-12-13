@@ -1,0 +1,29 @@
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a ImageBase=0x6f000000
+PASS 目标身份 Game.dll e04d1716…0c3a
+PASS A1 FUN_6f7250b0 序言 push ebp;mov ebp,esp
+PASS A2 FUN_6f7250b0 第一压栈=[ebp+0x14]（param_4=gate 位）
+PASS A3 FUN_6f7250b0 唯一 call=0x6f726960；gate 实参=压栈序末位=param_4
+  A4 定谳：FUN_6f726960(x=[ebp+8], y=[ebp+0xc], gate=[ebp+0x14]=param_4)——param_3=[ebp+0x10] 全函数零读；E-0298 四期事实 O「gate=1=仅 plane0 折叠」叙述勘误候选实锤（其自录 asm「PUSH -1;PUSH 1;」即 gate=−1）
+B1 调用站 0x6f717a70 前置字节=6a ff 6a 01 53 56 call 目标=0x6f7250b0
+PASS B2 调用站前置=6A FF 6A 01 53 56（指令序 PUSH -1;PUSH 1;PUSH EBX;PUSH ESI）
+PASS B3 调用站目标=FUN_6f7250b0；gate 实参=−1=0xffffffff=全四平面折叠
+  B4 定谳：装载期首建（FUN_6f715bd0 站 0x6f76eb48，先于 ctx+0x824 置位〔WRES-EV §1 站 0x6f76ec05〕）走 ctx+0x17c dword 支，折叠=全四平面
+PASS B5 同环 0x6f717a63=FUN_6f725150 脏区支（ctx+0x824≠0 装载后活支）
+PASS C1 E8/E9 普查 0x6f7250b0=['0x6f717a70', '0x6f7251f8']
+PASS C1 E8/E9 普查 0x6f726960=['0x6f712fde', '0x6f7250bf', '0x6f73a33a', '0x6f741bb1', '0x6f741bf4']
+PASS C1 E8/E9 普查 0x6f725150=['0x6f717a63']
+PASS C1 E8/E9 普查 0x6f737a70=['0x6f713044', '0x6f74e344']
+  C2 0x6f726960 五站宿主={FUN_6f712f50 计数装配, FUN_6f7250b0, FUN_6f73a290（wpm 存档导出 gate=3，E-0298 事实⑦）, FUN_6f741980×2（cliff 角 nibble，E-0298 事实④ xrefs 读方对合）}
+  C3 FUN_6f74e120 E8 全谱 20 站（宿主）：[('0x6f74d589', 'call', '0x6f74d500'), ('0x6f74d856', 'call', '0x6f74d800'), ('0x6f74efd1', 'call', '0x6f74efc0'), ('0x6f74f01e', 'call', '0x6f74efc0'), ('0x6f74f6d6', 'call', '0x6f74f630'), ('0x6f74f77f', 'call', '0x6f74f630'), ('0x6f74f7ce', 'call', '0x6f74f7c0'), ('0x6f74f7fb', 'call', '0x6f74f7c0'), ('0x6f7512c5', 'call', '0x6f751290'), ('0x6f7523cb', 'call', '0x6f752340'), ('0x6f7523f5', 'call', '0x6f752340'), ('0x6f7599b2', 'call', '0x6f759880'), ('0x6f759a7d', 'call', '0x6f7599f0'), ('0x6f75c644', 'call', '0x6f75c5f0'), ('0x6f75c6c3', 'call', '0x6f75c5f0'), ('0x6f75cd96', 'call', '0x6f75cbb0'), ('0x6f75ce66', 'call', '0x6f75cbb0'), ('0x6f75cffa', 'call', '0x6f75cfb0'), ('0x6f75e27d', 'call', '0x6f75e270'), ('0x6f75e2cc', 'call', '0x6f75e270')]
+PASS C4 FUN_6f74e120 全部宿主落于 0x6f74d5..0x6f75e2 带（footprint 域族；业务名未定谳=沿留）
+PASS C5 blight 核带 0x6f472160..0x6f473200 零命中（SetBlightLoc/Rect→FUN_6f472160/6f472530→FUN_6f473180 tile 核，E-0278 增补 JGAP-EV；blight→覆盖网格直连=静态负结论）
+  C6 FUN_6f7251e0 callers 宿主=['0x6f7240e0', '0x6f7240e0']
+PASS D1 桶表 DAT_6fa58108==R295 ev31-c 钉值 [0, 4, 3, 13, 2, 10, 8, 1, 5, 16, 15, 19, 14, 18, 17, 7, 2, 9, 6, 21]
+PASS D2 类表 DAT_6fa58158==R295 ev31-c 钉值 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1]
+PASS E1 FUN_6f7251e0 gate 透传=param_4（同 FUN_6f7250b0 形）
+PASS E2 同双表按【桶值】索引（[eax*4+表]）＝第二消费形；FUN_6f703460(桶表值,类表值)
+PASS E3 FUN_6f7251e0→FUN_6f703460 纯色纹理填参（E-0252 勘正1）
+  E4 定谳：bucket16 → (桶表[16]=2→色 0x00ff0000 红, 类表[16]=2→α 0xc0 75%)；bucket 0..15 → 类 0＝黑@α0x40 25%（R295 ③ 对合复核）
+F1 引擎根因链（装载期）：w3e→角点记录 ctx+0xe4（E-0298 事实②）→覆盖网格 ctx+0x17c 装载期零填充（事实⑧ xrefs 穷尽级负结论）→首建覆盖环读全零网格→逐子格 bucket=−1→覆盖 mesh 空桶组。引擎覆盖桶面＝运行期戳记域（FUN_6f737a70 恰两站写方：FUN_6f712f50 计数装配∈FUN_6f74e120 footprint＋FUN_6f74e120 本体 20 站 caller 全谱 0x6f74d5..0x6f75e2 带）。origin 归一步骤在覆盖域不存在（w3e 角点数据不入覆盖网格——E-0249 R6 证伪维持）。
+F2 二次勘误候选：WRES-EV §2「装载后重建走 FUN_6f725150 脏区版（消费面仍 plane0）」——FUN_6f725150 直读 ctx+0x1ac 字节网格（E-0249 事实E），无折叠无平面语义；其写方谱=本窗未逐（沿留）。
+verdict=ALL PASS probes=17
