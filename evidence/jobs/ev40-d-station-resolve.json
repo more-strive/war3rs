@@ -1,0 +1,79 @@
+{
+ "name": "ev40-d-station-resolve",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0c07eb"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0bfb72"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0b959e"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0b95ff"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0b8d1d"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0b9dbb"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0bf9c6"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0b905c"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0bf790"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0c0077"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0c00f1"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0bfb10"
+    ]
+   }
+  }
+ ]
+}

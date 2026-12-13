@@ -1,0 +1,38 @@
+{
+ "name": "ev40-a-linkup",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0b94c0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0ba040"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0b8c00"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0b9410"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0ba040",
+     "0x6f0b8c00"
+    ]
+   }
+  }
+ ]
+}

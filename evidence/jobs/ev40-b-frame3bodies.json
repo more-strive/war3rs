@@ -1,0 +1,15 @@
+{
+ "name": "ev40-b-frame3bodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0ba730",
+     "0x6f0b94c0",
+     "0x6f0ba300"
+    ]
+   }
+  }
+ ]
+}

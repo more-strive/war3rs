@@ -1,0 +1,27 @@
+{
+ "name": "ev40-c-insert3bodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0b83e0",
+     "0x6f0b85f0",
+     "0x6f0b9b90"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0ba730"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f04d1f0"
+   }
+  }
+ ]
+}

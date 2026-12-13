@@ -1,0 +1,153 @@
+F record0_build_pins
+[PASS] F_0x6f0c02af got='MOV ECX, 0xf' want='mov ecx, 0xf'
+[PASS] F_0x6f0c02b4 got='MOV dword ptr [EBP + -0x4c], ECX' want='mov dword ptr [ebp + -0x4c], ecx'
+[PASS] F_0x6f0c02de got='CMP dword ptr [ESI + 0x14], 0x0' want='cmp dword ptr [esi + 0x14], 0x0'
+[PASS] F_0x6f0c02e2 got='JZ 0x6f0c037a' want='jz 0x6f0c037a'
+[PASS] F_0x6f0c02e8 got='AND ECX, 0xfffffffb' want='and ecx, 0xfffffffb'
+[PASS] F_0x6f0c03dc got='OR dword ptr [EBP + -0x4c], 0x4' want='or dword ptr [ebp + -0x4c], 0x4'
+[PASS] F_and_on_tiled_branch cmp='CMP dword ptr [ESI + 0x14], 0x0' jz='JZ 0x6f0c037a' and='AND ECX, 0xfffffffb'
+K0 insns=3879851
+J1 pool_domain_vtable_members
+  fn=0x6f0cd790 site=0x6fb66548 [no-table-base]
+  fn=0x6f0cd7a0 site=0x6fb6654c [no-table-base]
+  fn=0x6f0cd7c0 site=0x6fb66550 [no-table-base]
+  fn=0x6f0ce1d0 site=0x6f95d4fc base=0x6f95d4e0 slot=7 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0ce290 site=0x6f95d4e8 base=0x6f95d4e0 slot=2 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0ce970 site=0x6f95d4ec base=0x6f95d4e0 slot=3 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0ce970 site=0x6f95d500 base=0x6f95d4e0 slot=8 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0cfa80 site=0x6f95d4f4 base=0x6f95d4e0 slot=5 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0cfaa0 site=0x6f95d4e0 base=0x6f95d4e0 slot=0 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0cfac0 site=0x6f95d4f8 base=0x6f95d4e0 slot=6 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0cfba0 site=0x6f95d4e4 base=0x6f95d4e0 slot=1 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@
+  fn=0x6f0d0b06 site=0x6fa68f74 [no-table-base]
+J2 frame_pool_prim_vtable_face
+  0x6f04d150 named_pool_alloc data_hits=0 []
+  0x6f04d1f0 named_pool_free data_hits=0 []
+  0x6f0b7600 sfnode_alloc_zero data_hits=0 []
+  0x6f0b7770 list_link_primitive data_hits=0 []
+  0x6f0b7890 sfnode_alloc_assoc data_hits=0 []
+  0x6f0b8c00 csimpleframe_ctor data_hits=0 []
+  0x6f0b94c0 frame_render_guard_74 data_hits=0 []
+  0x6f0ba040 frame_settop data_hits=0 []
+  0x6f0ba300 frame_top_node_unlink data_hits=0 []
+  0x6f0ba730 frame_gridcell_settop data_hits=0 []
+  0x6f0ceda0 poolblock_recycle_push data_hits=0 []
+  0x6f0cf9f0 pool_blocktable_walk data_hits=0 []
+  0x6f0d0620 subcontainer_reset data_hits=0 []
+[PASS] J2_ctor_not_in_vtable hits=[]
+S pool_head_registry_disp
+  0x6fb66564 total=5
+    R 0x6f0cede4 mov ecx, dword ptr [0x6fb66564] [approx:0x6f0cece0]
+    W 0x6f0cedfa mov dword ptr [0x6fb66564], esi [approx:0x6f0cece0]
+    R 0x6f94428a mov edx, dword ptr [0x6fb66564] [approx:0x6f9441e0]
+    R 0x6f9442ae mov ecx, dword ptr [0x6fb66564] [approx:0x6f9441e0]
+    W 0x6f9442bc mov dword ptr [0x6fb66564], 0 [approx:0x6f9441e0]
+  0x6fb66568 total=5
+    W 0x6f0030ec mov dword ptr [0x6fb66568], eax [approx:0x6f002fb0]
+    R 0x6f0ceb51 mov esi, dword ptr [0x6fb66568] [approx:0x6f0cead0]
+    R 0x6f944294 mov ecx, dword ptr [0x6fb66568] [approx:0x6f9441e0]
+    R 0x6f9442b4 mov eax, dword ptr [0x6fb66568] [approx:0x6f9441e0]
+    W 0x6f9442c6 mov dword ptr [0x6fb66568], 0 [approx:0x6f9441e0]
+  0x6fbba1e4 total=3
+    R 0x6f944223 mov edx, dword ptr [0x6fbba1e4] [approx:0x6f9441e0]
+    R 0x6f944247 mov ecx, dword ptr [0x6fbba1e4] [approx:0x6f9441e0]
+    W 0x6f944255 mov dword ptr [0x6fbba1e4], 0 [approx:0x6f9441e0]
+  0x6fbba1e8 total=3
+    R 0x6f94422d mov ecx, dword ptr [0x6fbba1e8] [approx:0x6f9441e0]
+    R 0x6f94424d mov eax, dword ptr [0x6fbba1e8] [approx:0x6f9441e0]
+    W 0x6f94425f mov dword ptr [0x6fbba1e8], 0 [approx:0x6f9441e0]
+  0x6fbba1ec total=1
+    W 0x6f0030cf mov dword ptr [0x6fbba1ec], 0x6f95d4f4 [approx:0x6f002fb0]
+  0x6fbba0d0 total=24
+    W 0x6f0b6b1f mov dword ptr [0x6fbba0d0], esi [approx:0x6f0b6a00]
+    W 0x6f0b6deb mov dword ptr [0x6fbba0d0], 0 [approx:0x6f0b6d30]
+    R 0x6f0b8d3b mov eax, dword ptr [0x6fbba0d0] [approx:0x6f0b8c00]
+    R 0x6f0b9690 mov eax, dword ptr [0x6fbba0d0] [approx:0x6f0b9660]
+    R 0x6f373630 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f373400]
+    R 0x6f373660 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f373400]
+    R 0x6f3739b3 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f373690]
+    R 0x6f3739f8 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f3739e0]
+    R 0x6f373ace mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f373ac0]
+    R 0x6f373be0 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f373ac0]
+    R 0x6f38ba38 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f38b940]
+    R 0x6f38baa8 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f38ba80]
+    R 0x6f38bc1a mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f38bbf0]
+    R 0x6f38bd23 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f38bbf0]
+    R 0x6f38bd84 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f38bd50]
+    R 0x6f38bf29 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f38bf00]
+    R 0x6f390763 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f390640]
+    R 0x6f3907c8 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f3907a0]
+    R 0x6f39093a mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f390910]
+    R 0x6f390a63 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f390910]
+    R 0x6f390aa8 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f390a80]
+    R 0x6f390b59 mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f390b30]
+    R 0x6f391a2d mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f3919c0]
+    R 0x6f391b1d mov ecx, dword ptr [0x6fbba0d0] [approx:0x6f391ab0]
+W slot8_store_region_census
+  region=[0x6f0c0090,0x6f0c0990) stations=8
+    0x6f0c0166 mov dword ptr [esi + 8], 0
+    0x6f0c01cd mov dword ptr [ecx + 8], 0
+    0x6f0c07eb mov dword ptr [esi + 8], eax
+    0x6f0c087e mov dword ptr [ebp + 8], eax
+    0x6f0c088e mov dword ptr [ebp + 8], eax
+    0x6f0c08db mov dword ptr [esi + edi*4 + 8], eax
+    0x6f0c094c mov dword ptr [edi + 8], eax
+    0x6f0c0961 mov dword ptr [edi + 8], eax
+T frame_band_74_88_8c_writers
+  func=0x6f0b8c00 +0x74@0x6f0b8cf7,+0x88@0x6f0b8d16,+0x8c@0x6f0b8d1d
+  func=0x6f0b8f30 +0x74@0x6f0b905c
+  func=0x6f0b93a0 +0x74@0x6f0b94d7
+  func=0x6f0b9570 +0x8c@0x6f0b959e
+  func=0x6f0b95d0 +0x8c@0x6f0b95ff
+  func=0x6f0b9db0 +0x88@0x6f0b9dbb
+  func=0x6f0bf740 +0x74@0x6f0bf790
+  func=0x6f0bf9a0 +0x74@0x6f0bf9c6
+  func=0x6f0bfb10 +0x88@0x6f0bfb68,+0x8c@0x6f0bfb72
+  func=0x6f0bfbd0 +0x88@0x6f0bfcee,+0x8c@0x6f0bfcf8
+  func=0x6f0bffc0 +0x88@0x6f0c0077
+  func=0x6f0c0090 +0x88@0x6f0c00f1
+[PASS] T_tex8c_static_sites sites=['0x6f0b8d1d', '0x6f0b959e', '0x6f0b95ff', '0x6f0bfb72', '0x6f0bfcf8']
+K2 imm32_census
+  0x6f04d150 named_pool_alloc imm_sites=2286 ['0x6f02191f', '0x6f032a8e', '0x6f032abd', '0x6f032b0d', '0x6f033d44', '0x6f033df4', '0x6f033ec4', '0x6f03a1a9']
+  0x6f04d1f0 named_pool_free imm_sites=2493 ['0x6f02186d', '0x6f021c3a', '0x6f03172c', '0x6f031776', '0x6f0317c6', '0x6f031816', '0x6f031866', '0x6f0318b6']
+  0x6f0b7600 sfnode_alloc_zero imm_sites=0 []
+  0x6f0b7770 list_link_primitive imm_sites=1 ['0x6f0b78ca']
+  0x6f0b7890 sfnode_alloc_assoc imm_sites=0 []
+  0x6f0b8c00 csimpleframe_ctor imm_sites=35 ['0x6f08f33f', '0x6f0ba4d9', '0x6f0bb2cc', '0x6f0bbfa9', '0x6f0c175d', '0x6f0c1ac9', '0x6f3182a5', '0x6f31835c']
+  0x6f0b94c0 frame_render_guard_74 imm_sites=0 []
+  0x6f0ba040 frame_settop imm_sites=3 ['0x6f0b8d5b', '0x6f0ba759', '0x6f0ba782']
+  0x6f0ba300 frame_top_node_unlink imm_sites=2 ['0x6f0b900d', '0x6f0ba055']
+  0x6f0ba730 frame_gridcell_settop imm_sites=5 ['0x6f37e98a', '0x6f37fdc5', '0x6f380aa9', '0x6f395dc8', '0x6f39ba79']
+  0x6f0ceda0 poolblock_recycle_push imm_sites=2 ['0x6f0c0161', '0x6f876736']
+  0x6f0cf9f0 pool_blocktable_walk imm_sites=11 ['0x6f0cdd08', '0x6f0ce076', '0x6f0ce386', '0x6f0ce532', '0x6f0ce66e', '0x6f0ce835', '0x6f0ce975', '0x6f0ceb3c']
+  0x6f0d0620 subcontainer_reset imm_sites=13 ['0x6f0cd934', '0x6f0cdb13', '0x6f0cdbcc', '0x6f0cdd18', '0x6f0cdf23', '0x6f0ce207', '0x6f0ce4ee', '0x6f0cfa07']
+C indirect_flow_census
+  total=41
+  func=0x6f0b6d30 n=1 | 0x6f0b6d8e call dword ptr [eax + 8]
+  func=0x6f0b73b0 n=3 | 0x6f0b7405 jmp dword ptr [eax*4 + 0x6f0b74b0]; 0x6f0b7515 jmp dword ptr [eax*4 + 0x6f0b75f0]; 0x6f0b765c jmp dword ptr [eax + 0x64]
+  func=0x6f0b79a0 n=1 | 0x6f0b7a1b call dword ptr [eax + 0x40]
+  func=0x6f0b7a50 n=1 | 0x6f0b7ad5 call dword ptr [eax + 0x44]
+  func=0x6f0b7b10 n=1 | 0x6f0b7b95 call dword ptr [eax + 0x48]
+  func=0x6f0b7bd0 n=1 | 0x6f0b7c55 call dword ptr [eax + 0x4c]
+  func=0x6f0b7c90 n=1 | 0x6f0b7d09 call dword ptr [eax + 0x3c]
+  func=0x6f0b7e50 n=3 | 0x6f0b7e81 call dword ptr [eax + 0x64]; 0x6f0b7e8a call dword ptr [eax + 8]; 0x6f0b7ef6 call dword ptr [eax + 0x34]
+  func=0x6f0b7f40 n=1 | 0x6f0b7f9f call dword ptr [eax + 0x50]
+  func=0x6f0b7fd0 n=3 | 0x6f0b8073 call dword ptr [eax + 0x38]; 0x6f0b809d call dword ptr [eax + 0x60]; 0x6f0b80a8 call dword ptr [eax + 0x5c]
+  func=0x6f0b80d0 n=1 | 0x6f0b8124 call dword ptr [eax + 0x54]
+  func=0x6f0b8160 n=1 | 0x6f0b81c6 call dword ptr [eax + 0x58]
+  func=0x6f0b8980 n=1 | 0x6f0b89e6 call dword ptr [eax + 0x60]
+  func=0x6f0b8a80 n=1 | 0x6f0b8af2 call dword ptr [eax + 0x60]
+  func=0x6f0b8c00 n=1 | 0x6f0b8da7 call dword ptr [eax + 0x68]
+  func=0x6f0b8f30 n=2 | 0x6f0b8fdf call dword ptr [eax + 8]; 0x6f0b9000 call dword ptr [eax + 8]
+  func=0x6f0b92e0 n=1 | 0x6f0b92f8 call dword ptr [eax + 0x14]
+  func=0x6f0b93a0 n=1 | 0x6f0b9455 call dword ptr [eax + 0x34]
+  func=0x6f0b9660 n=2 | 0x6f0b96ec call dword ptr [eax + 0x30]; 0x6f0b9708 call dword ptr [eax + 0x64]
+  func=0x6f0b9950 n=1 | 0x6f0b998c call dword ptr [eax + 0x30]
+  func=0x6f0b99c0 n=2 | 0x6f0b9a86 call dword ptr [eax + 0x68]; 0x6f0b9ab6 call dword ptr [eax + 0x64]
+  func=0x6f0b9b50 n=1 | 0x6f0b9b73 call dword ptr [eax + 0x28]
+  func=0x6f0b9db0 n=1 | 0x6f0b9dd5 call dword ptr [eax + 0x24]
+  func=0x6f0b9e30 n=1 | 0x6f0b9edb call dword ptr [eax + 8]
+  func=0x6f0b9fa0 n=2 | 0x6f0ba000 call dword ptr [eax + 0x14]; 0x6f0ba024 call dword ptr [eax + 0x14]
+  func=0x6f0ba040 n=6 | 0x6f0ba06c call dword ptr [eax + 0x64]; 0x6f0ba0a8 call dword ptr [eax + 0x14]; 0x6f0ba0da call dword ptr [eax + 0x68]; 0x6f0ba0fc jmp dword ptr [eax + 0x68]; 0x6f0ba161 call dword ptr [eax + 0x2c]; 0x6f0ba185 call dword ptr [eax + 0x68]
+assert_digest_sha256=bd47c0db7189574132e4cdc7f961906e00ffbb0fa049693ab58de671bffa576c
+fails=0

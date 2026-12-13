@@ -1,0 +1,25 @@
+{
+ "name": "ev40-e-smallbodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0c07c0",
+     "0x6f0c0010",
+     "0x6f0c0090",
+     "0x6f0b9570",
+     "0x6f0b95d0",
+     "0x6f0b9db0",
+     "0x6f0bf740"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f0bf9a0"
+   }
+  }
+ ]
+}
