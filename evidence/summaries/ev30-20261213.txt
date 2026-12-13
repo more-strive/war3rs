@@ -1,0 +1,130 @@
+WSIM-EV30 静态探针（R315 对局线沿留续取证窗）——目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## 汇总：127/127 PASS
+PASS S0a out-20261213122828-ev30b 存在
+PASS S0b out-20261213122830-ev30b 存在
+PASS S0c out-20261213122833-ev30b 存在
+PASS S0d out-20261213122834-ev30b 存在
+PASS S0e out-20261213123423-ev30b 存在
+PASS S1a a 调用数
+PASS S1b b 调用数
+PASS S1c c 调用数
+PASS S1d d 调用数
+PASS S1e e 调用数
+PASS S1f f 调用数
+PASS S1z 全 job 零 isError
+PASS S2a resolve 0x6f248e5a → FUN_6f248de0
+PASS S2b FUN_6f248de0 体区间 [0x6f248de0,0x6f248e6d)
+PASS S2c FUN_6f248de0 体长 142
+PASS S2d 非连续 False
+PASS S2e 非 thunk
+PASS S2f 0x6f248e5a ∈ [de0,e6d)
+PASS S2g read_bytes 192B 返回齐
+PASS S2h PE 直读 == raw hex
+PASS S2i BB0 尾 POP EBP;RET4 @0x6f248dd0
+PASS S2j 12×0xCC padding @0x6f248dd4
+PASS S2k FUN_6f248de0 头钉 @0x6f248de0
+PASS S2l cookie 基 imm @0x6f248df5
+PASS S2m EDX=0x6f248b20 回调指针 @0x6f248e4e
+PASS S2n SEH 尾声全钉（EV28 E5A_FOREIGN 扩形）@0x6f248e5a
+PASS S2o 回调体头钉 @0x6f248b20
+PASS S2p CALL@0x6f248e49 → 0x6f50b1d0
+PASS S2q CALL@0x6f248e55 → 0x6f02f230
+PASS S2r FUN_6f248de0 callers == {FUN_6f23de30}
+PASS S2s resolve 0x6f248b20 not_in_procedure（Ghidra 目录缺函观察）
+PASS S3a FUN_6f681700 len 98
+PASS S3b FUN_6f681700 体区间
+PASS S3c FUN_6f689700 len 271
+PASS S3d FUN_6f689700 体区间
+PASS S3e 1700 头钉 PUSH ESI;PUSH EDI;MOV EDI,ECX
+PASS S3f MOV ECX,0xd（manager id 硬编码）
+PASS S3g PUSH 0x6f9ac978（Data.h 串站）
+PASS S3h PUSH 0x108（CUpgradeDatabase 对象尺寸）
+PASS S3i vt imm 写入 0x6fa4e600
+PASS S3j 9700 头钉＋cookie 基
+PASS S3k 9700 RET 0x4 @0x6f6897f8
+PASS S3l 9700 RET 0x4 @0x6f68980c
+PASS S3m PUSH 5 @0x6f689762（格串窗）
+PASS S3n CALL@0x6f681709 → FUN_6f04efb0
+PASS S3o CALL@0x6f68171e → 0x6f120628（Ordinal_401 thunk）
+PASS S3p Data.h 串直读
+PASS S3q FUN_6f689700 E8 站序列
+PASS S3r FUN_6f681700 callers == {FUN_6f691190}
+PASS S3s FUN_6f689700 callers == {FUN_6f6ad460}
+PASS S3t E8 census → FUN_6f681700 == {0x6f6911ab}
+PASS S3u E8 census → FUN_6f689700 == {0x6f6ad46b}
+PASS S3v FUN_6f691190 len 59（ev29-b raw join）
+PASS S3w FUN_6f691190 体区间 [0x6f691190,0x6f6911ca)
+PASS S3x 691190 zone 头 10B（EV28 '691190_HEAD' join）
+PASS S3y 691190 zone 串站（EV28 '691190_VT' join）@0x6f6911b4
+PASS S4a FUN_6f23e570 len 43
+PASS S4b FUN_6f23e570 体区间
+PASS S4c FUN_6f23e570 43B 全体直读
+PASS S4d FUN_6f24d5e0 len 46
+PASS S4e FUN_6f24d5e0 体区间
+PASS S4f FUN_6f24d5e0 46B 全体直读
+PASS S4g CALL@0x6f24d5ff → FUN_6f661060
+PASS S4h FUN_6f23e570 callers == {0x6f1da970,0x6f24bee0,0x6f2b5d60}
+PASS S4i census → FUN_6f24d5e0 站集
+PASS S4j census → FUN_6f24d610 零直调（回调仅指针传递）
+PASS S4k PUSH 回调指针 @0x6f24d5fa
+PASS S4l 610 头钉
+PASS S4m [+0x5c]&0x40000000 门 @0x6f24d61a
+PASS S4n byte33 'A'..'Z' 门 MOVZX @0x6f24d636
+PASS S4o CMP ECX,0x19 @0x6f24d642
+PASS S4p XP 链 [ESI+0x1f0] @0x6f24d650
+PASS S4q XP 链 [+0x8c] @0x6f24d65a
+PASS S4r resolve 0x6f24bee0 → FUN_6f24bee0
+PASS S4s FUN_6f24bee0 体长 282
+PASS S4r resolve 0x6f1e3d90 → FUN_6f1e3d90
+PASS S4s FUN_6f1e3d90 体长 456
+PASS S4r resolve 0x6f2c2790 → FUN_6f2c2790
+PASS S4s FUN_6f2c2790 体长 1115
+PASS S4r resolve 0x6f30db70 → FUN_6f30db70
+PASS S4s FUN_6f30db70 体长 760
+PASS S5a FUN_6f215590 len 11
+PASS S5b FUN_6f215590 11B 全体直读（ADD ECX,0xC8; JMP FUN_6f039860）
+PASS seq@0x6f233ea4
+PASS S5d LEA ECX,[EAX+0x88] @0x6f233eb5
+PASS S5e FUN_6f233e90 len 1299
+PASS S5f FUN_6f233e90 体区间
+PASS S5g census → FUN_6f215590 == 5 站
+PASS S5h census 站集
+PASS S5i slot+0x88 读法 census[8d88]
+PASS S5i slot+0x88 读法 census[8d89]
+PASS S5i slot+0x88 读法 census[81c1]
+PASS S5i slot+0x88 读法 census[8d8e]
+PASS S5i slot+0x88 读法 census[8d8f]
+PASS S5j FUN_6f50b1d0 E8 census 计数 16
+PASS S6a resolve 0x6f24d807 → FUN_6f24d7b0
+PASS S6b FUN_6f24d7b0 体长 225
+PASS S6a resolve 0x6f24d8be → FUN_6f24d8a0
+PASS S6b FUN_6f24d8a0 体长 135
+PASS S6a resolve 0x6f2344eb → FUN_6f234420
+PASS S6b FUN_6f234420 体长 504
+PASS S6a resolve 0x6f234502 → FUN_6f234420
+PASS S6b FUN_6f234420 体长 504
+PASS S6a resolve 0x6f23469f → FUN_6f234620
+PASS S6b FUN_6f234620 体长 233
+PASS S6a resolve 0x6f2346b6 → FUN_6f234620
+PASS S6b FUN_6f234620 体长 233
+PASS S6a resolve 0x6f64e79b → FUN_6f64e750
+PASS S6b FUN_6f64e750 体长 134
+PASS S6a resolve 0x6f64c5b8 → FUN_6f64c5a0
+PASS S6b FUN_6f64c5a0 体长 70
+PASS S6a resolve 0x6f6527e3 → FUN_6f6527b0
+PASS S6b FUN_6f6527b0 体长 137
+PASS S6a resolve 0x6f65aa65 → FUN_6f65aa20
+PASS S6b FUN_6f65aa20 体长 184
+PASS S6a resolve 0x6f3aa9e0 → FUN_6f3aa8e0
+PASS S6b FUN_6f3aa8e0 体长 2203
+PASS S6a resolve 0x6f38dcfb → FUN_6f38dbf0
+PASS S6b FUN_6f38dbf0 体长 685
+PASS S6a resolve 0x6f3b2af8 → FUN_6f3b2950
+PASS S6b FUN_6f3b2950 体长 615
+PASS S6a resolve 0x6f248af3 → FUN_6f248af0
+PASS S6b FUN_6f248af0 体长 36
+PASS S6c FUN_6f248af0 36B 全体直读（专用 type5 位选谓词）
+PASS S6d FUN_6f248af0 E8/E9 census 零直调
+PASS S6e FUN_6f24d7b0 census == 5 站（SetPlayerAlliance join 0x6f1f60a1）
+PASS S6f FUN_6f24d8a0 census == 8 E8 站＋1 jmp（SetPlayerAlliance join 0x6f1f609a/0x6f1f610b）

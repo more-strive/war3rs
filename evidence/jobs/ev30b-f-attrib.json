@@ -1,0 +1,20 @@
+{
+ "name": "ev30b-f-attrib",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f24d807"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f24d8be"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2344eb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f234502"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f23469f"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2346b6"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f64e79b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f64c5b8"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f6527e3"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f65aa65"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3aa9e0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f38dcfb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3b2af8"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f248af3"}}
+ ]
+}

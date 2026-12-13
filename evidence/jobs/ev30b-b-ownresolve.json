@@ -1,0 +1,9 @@
+{
+ "name": "ev30b-b-ownresolve",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f248e5a"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f248dd0", "length": 192}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f248bb0"}}
+ ]
+}
