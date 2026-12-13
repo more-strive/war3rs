@@ -1015,6 +1015,134 @@ impl MenuRuntime {
                     // FUN_6f8628a0 双站＝E10-⑥ ③「{0x1e,0x1f}=0x0C/0x48
                     // 输入处理臂」实体化）＝EV11 新沿留 (a)–(f)＋(vii)(viii)
                     // 运行期维持接转下一取证窗
+                    // 〔EV12 定谳面消费收口〔MENU-W21 R226〕〕EV11 新沿留
+                    // (a)–(f) 全闭（上「接转下一取证窗」行由本段收口；EV11
+                    // 原文零改）＝〔E12-①〕(a) 严格消费长度门族四体＝144B
+                    // 同模板（0x60B 前缀掩蔽 {SEH scope VA@+6, reader E8
+                    // @+0x55} 后逐字节全等）＝{FUN_6f852c50=u32 门（reader
+                    // 0x6f8661e0→E8@+4→FUN_6f04d4f0 读u32）/FUN_6f853cd0=
+                    // u8+u32 门（reader FUN_6f865b70）/FUN_6f853ac0=u8+u32
+                    // 门（EV10-④ reader 组合体 join）/FUN_6f853c20=u32+u32
+                    // 门}；模板体＝序言 SEH→vft 写 [ebp-0x24]=0x6f95211c 双
+                    // 站（@0x6f852c76/0x6f852cbc＝CDataStore，e0319 G7
+                    // join）→expected=[ebp-0x14]/consumed=[ebp-0x10]→
+                    // reader→cmp consumed==expected sete bl @0x6f852cb9＝
+                    // 勘正候选七「严格消费长度门」同族四例→cap≠-1→call
+                    // [0x6f952120]（CDataStore slot1 InternalDestroy，
+                    // e0319 join）@0x6f852cd8→返 bool；852c50 callers E8
+                    // 恰 3 站 {0x6f85f750∈FUN_6f85f730＝cb1 族臂新登记
+                    // （门→6f856d30 H→C 0x46 中继骨 EV8 join）,0x6f8609f1
+                    // ∈FUN_6f8609e0,0x6f8617c1∈FUN_6f8617b0}＝REA ev33-f
+                    // 双通道对合＋GUID 块 DAT_6fa66bc8 16B＝全零（PE 直读）
+                    // ＝NULL-GUID 静态面（看门狗 GUID 门实为 node+0x90==
+                    // 零块比较；运行期写值归他机；imm32 全镜像恰 1 站
+                    // @0x6f840456＝E11-① join）＝〔E12-②〕(b) cb2 分派器
+                    // FUN_6f860ff0 索引基定谳＝movzx al/dec eax（index=
+                    // op−1）@0x6f860ff3..0x6f860ff9→byte map 0x6f861408
+                    // （0x51 项）→dword 表 0x6f861370（38 槽；槽值＝分派
+                    // 器内桩址非 handler 直址〔消费窗直读定形：slot0=
+                    // 0x6f861017 等〕，证据表 handler 地址系桩内转发解析
+                    // 后终点）→op 全表机械重解 37 非默认 op＝e0325「37
+                    // 包」对合（01→6f8609e0/02→6f85f790/03→6f85f780/
+                    // 04→6f860610/05→6f860500/06→6f860a80〔EV5 join〕/
+                    // 07→6f860d50/08→6f860d70/09→6f860030/0a→6f85ff70
+                    // 〔EV2〕/0b→6f860100〔EV2〕/0c→6f861800 thunk/0d→
+                    // 6f861c30〔EV8〕/0e→6f861ce0〔EV6〕/0f→6f860820/
+                    // 10→6f861920/11→6f861840/13→6f85ff30/14→6f8601c0
+                    // 〔EV4〕/16→6f860450〔EV11〕/17→6f85e250〔EV4〕/
+                    // 18→6f860360〔EV4〕/19→6f8602e0/1a→6f861520/1b→
+                    // 6f860810 恒 0 桩/1c→6f85fec0/3d→6f85f970/3e→
+                    // 6f85fd70/3f→6f85fc50/40→6f85fb50/43→6f85e700/44→
+                    // 6f85ea30/45→6f85eaf0/47→6f860840/48→6f861820
+                    // thunk/50→6f8616b0/51→6f862060；op {12,15,1d..3c,46,
+                    // 49..4f}→default；在库 join 行 9/9 零漂移）＋
+                    // FUN_6f861520＝cb2 op 0x1a handler＝wire-op 预分派
+                    // 宿主（EV11「0x6f8615c6 宿主体」闭合）：读 1B op→双
+                    // 级跳表＝byte 表 0x6f86165c（op7→slot0/0x0C·0x48→
+                    // slot1/0x50→slot2/其余→slot3 default）→dword 表
+                    // 0x6f86164c 4 项→臂三体＝case7 E8→FUN_6f862730
+                    // @0x6f8615e2/case 0x0C·0x48 E8→FUN_6f8628a0
+                    // @0x6f8615c6（EV11 第三 caller 站 join；六实参形）/
+                    // case 0x50 E8→FUN_6f8627c0 @0x6f8615fe/ret 0xc
+                    // @0x6f861649＋FUN_6f861840＝cb2 op 0x11 handler＝
+                    // lag(state8) 截止延长臂（REA callers 恰 1 {0x6f860ff0}；
+                    // 门 FUN_6f853cd0 out &[ebp-8]={u8 op byte,u32 新截止}）
+                    // →锁 0x6fbf1458（EV3 slot13 join）@0x6f861877→
+                    // state==8 门 @0x6f86189e→lag 域 [sess+0x11c] 逐节点
+                    // op byte 匹配→[node+0x88]=min(45000=0xAFC8,max(old,
+                    // new)) @0x6f8618da..e4＝EV7 (n) 45s join→[node+0x80]
+                    // &2 @0x6f8618ea→FUN_6f8654f0（bit1 清 @0x6f8654fc＋
+                    // 会话计数 dec @0x6f865503＋归零→mov edx,7 call
+                    // FUN_6f85c620＝state setter EV4 (j) join＝lag 解算收
+                    // 尾回 state7）＋臂族体级＝862730（门 853ac0→锁→全
+                    // 局链查→862d90 委托＝state≠10 门/state9∨{10∧p3==0}
+                    // →862340〔EV8 0x07 join〕/state>7→journal 85dba0
+                    // 〔E10-⑦ join〕→逐节点 [node+0xb4]==op byte→
+                    // [node+0x44] u32 写→8620e0 尾通知）/8627c0（0x100000
+                    // 持图旗门 EV22 (b) join @0x6f8627ca＋门 853c20→state
+                    // 过滤 {p4==0→{7,8}, else 10}→锁内四调用→返 2 ret
+                    // 0x10）＝〔E12-③〕(c) pump 臂装载原语体级＝
+                    // FUN_6f164620/6f164670 薄壳 19B（test ecx,ecx→零→
+                    // push 0x57+E8→0x6f120622 Ordinal_465 断言 thunk→
+                    // push edx+E8→impl ret）→impl 6f165a10/6f165bf0 64B＝
+                    // IAT [0x6f94e1a4] InterlockedCompareExchange 自旋位
+                    // 锁 [host+0x38] 低位 acquire→inc→[host+0x3c]/
+                    // [host+0x40]=arg @0x6f165a42/0x6f165c22 ret 4＋批量
+                    // 泵门写读对合＝[[client+0x148]+0x3c]（mov eax,
+                    // [esi+0x148] @0x6f85c2d7/cmp dword [eax+0x3c],0
+                    // @0x6f85c2dd）恰为 6f165a10 安装域（E11-⑥ 泵门域闭
+                    // 合＝泵门读的旗即本原语装的值）＋callers REA {6f164620
+                    // ←{6f85a560,6f85c360}; 6f164670←{6f85a560,6f85c360,
+                    // 6f85ed10,6f85efb0,6f86f220,6f874de0}}＝〔E12-④〕(d)
+                    // FUN_6f86c6e0＝Net::NetRouter::Game 对象原位重置体
+                    // （EV11 清零站③体级）：[edi]=0x6fa67a04 vft 恢复
+                    // @0x6f86c71f（EV5 (q) RTTI join）＋byte 清 {+0x14,
+                    // +0x34,+0x44}＋[+0xcc]=0x14＋list1 [+0xd0..d8] 自哨
+                    // 兵 {0,&自,~&自}（89 00/F7 D0 @0x6f86c744＝MENU-EV17
+                    // join）＋cookie 157040＋u16 [+0x100] 清＋list2
+                    // [+0x1b0..b8]（C7 87 B0 01 00 00 00 00 00 00
+                    // @0x6f86c78e＝E11-① 第三清零站 join）＋list3＋
+                    // TExtraInstanceRecycler<Net::SyncEvent> vft
+                    // [+0x1d0]=0x6fa67838＋[+0x1e8]=-1＋list4＝衍生命名
+                    // 精化＝对局拆场后 Router 侧嵌入式 Game 原位重置（无
+                    // 0x2a 广播＝Router 内务不广播；callers {0x6f871cb0,
+                    // 0x6f874e70} 复钉）＝〔E12-⑤〕(e) CDataStoreCache<
+                    // 1460> vft＝0x6f973210（e0319 事实⑦ G7 在库引闭＝
+                    // EV31 漏检补账；复钉三锚 [0x6f97320c]=COL 0x6fa7aebc/
+                    // [0x6f973210]=slot0 6f2522a0/[0x6f973214]=slot1
+                    // 6f2521a0）＋86a690 vft 写两站 @0x6f86a708/0x6f86a7b0
+                    // ＋slot0 虚调用 FF 15 @0x6f86a720（InternalInitialize
+                    // 装载体）＋FUN_6f866f00 体级（ECX=cache/EDX=src＝GUID
+                    // 块指针：6f04e1d0×3 @0x6f866f08/f12/f1c＝dword 追加
+                    // 写原语 WSIM-EV24 join＋push 0x10+EDX=&GUID[3]→
+                    // 6f8659f0 +0x10 臂）＋EDX 直通（86a690 入参原样转传）
+                    // ＋三 dword 源域＝Router host FUN_6f86f220 逐节点 17B
+                    // 记录 {u8 [node+0xb4],u32×4 [node+0x90..0x9c]}＝节点
+                    // GUID 块（[node+0x90]＝E11-① GUID 门读域同块 join；
+                    // 步进 0x11 走 [sess+0xcc] 索引表；call 86a690 恰 1 站
+                    // @0x6f86f46f）→wire 0x15 帧载荷＝{u8 0xf7}{op 0x15}
+                    // {u32 0}+GUID 前 3 dword（6f866f00）+6f8659f0(&GUID[3],
+                    // 0x10)＝衍生命名「节点 GUID 携带帧（Router host→H 逐
+                    // 节点发送）」＋callers E8 恰 2 站 {0x6f86a765∈86a690,
+                    // 0x6f86be5d∈FUN_6f86be30＝wire 0x15 帧第二构造站新登
+                    // 记（ECX 方法形＋backfill=[ECX+0x10]+param_2 short）}
+                    // ＝〔E12-⑥〕(f) 批量泵 delay 倒数除法精确商域闭＝
+                    // 0xD1B71759＝3518437209＝ceil(2^42/1250)（magic 误差
+                    // e=146）⇒hi32>>10 两形式等价＝floor(0.8·v)（消费窗
+                    // 纯数值复算全 v∈[0,0xffff] 逐值精确；首个分歧
+                    // x0=30,123,606,249 域外现 +1 偏差；v=250→floor
+                    // (0.8·250)=200=0xc8 恰为下限钳值）⇒delay(v)=max(0xc8,
+                    // floor(0.8·v)) 全式闭＝batch_wait_ms 既有式逐位对合
+                    // 维持公式零改＝消费侧直读勘误候选两件登记不裁定
+                    // （「and [edx+0x80],0xfffffffd」实 ModRM=A7=edi 域/
+                    // 「dec [ecx+0x23c]」实 ModRM=8E=esi 域＝域/效果不变，
+                    // 归下一取证窗裁定）＝EV12 新沿留（低优）接转下一取证
+                    // 窗（cb2 未逐 handler 体级集 {6f8609e0,6f85f790,
+                    // 6f85f780,6f860610,6f860500,6f860d50,6f860d70,6f860030,
+                    // 6f860820,6f85ff30,6f8602e0,6f85fec0}＋四未名臂体
+                    // {850dc0,850ef0,8659f0,86be30 上行 caller}＋853ac0
+                    // 第三站容器 {0x6f85f597,0x6f875624}＋(vii)(viii) 运行
+                    // 期维持）
                     // ＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {

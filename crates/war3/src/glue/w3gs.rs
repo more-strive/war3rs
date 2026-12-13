@@ -59,11 +59,17 @@ pub const OP_PLAYERLOADED: u8 = 0x08;
 /// H→C 空回合帧（`[u16 gap]`，事实⑨ `0x0C` 支；接收臂体级＝E-0341 增补
 /// EV11 事实E11-⑥：wire 0x0C/0x48 输入臂 thunk 对 `FUN_6f861800`〔`6A 0C`
 /// @0x6f861803→call `FUN_6f8628a0` @0x6f861810〕＝e0325「{0x1e,0x1f} 输入
-/// 臂」实体化）。
+/// 臂」实体化；`FUN_6f8628a0` 第三 caller 站＝EV12-② wire-op 预分派宿主
+/// `FUN_6f861520` case 0x0C·0x48 臂 E8 @0x6f8615c6）。
 pub const OP_TURN_EMPTY: u8 = 0x0C;
 /// H→C lag 投票对 A（载荷未决④，不结构化）。
 pub const OP_LAG_VOTE_A: u8 = 0x10;
-/// H→C lag 投票对 B（载荷未决④，不结构化）。
+/// H→C lag 投票对 B（载荷＝{u8 op byte, u32 新截止 ms} 读序由 `FUN_6f853cd0`
+/// u8+u32 门定谳，E-0341 增补 EV12 事实E12-②：cb2 op 0x11 handler＝
+/// `FUN_6f861840` lag(state8) 截止延长臂＝`[node+0x88]`=min(45000=0xAFC8,
+/// max(old,new))〔EV7 (n) 45s 同值 join〕→`[node+0x80]`&2→`FUN_6f8654f0`
+/// bit1 清→会话计数归零→state setter 7〔EV4 (j) join〕＝lag 解算收尾回
+/// state7）。
 pub const OP_LAG_VOTE_B: u8 = 0x11;
 /// H→C Router ping（`[u8]`，事实⑩ `0x6f8601c0`）。
 pub const OP_ROUTER_PING: u8 = 0x14;
@@ -98,11 +104,14 @@ pub const OP_MAPPART_ACK: u8 = 0x44;
 pub const OP_MAPPART_NOTOK: u8 = 0x45;
 /// H→C 有 pending 回合帧（`[u16 gap][u16 crc16][data]`，事实⑨ `0x48`；接收
 /// 臂体级＝E-0341 增补 EV11 事实E11-⑥：输入臂 thunk `FUN_6f861820`〔`6A 48`
-/// @0x6f861823→call `FUN_6f8628a0` @0x6f861830〕，与 0x0C 臂同形对偶）。
+/// @0x6f861823→call `FUN_6f8628a0` @0x6f861830〕，与 0x0C 臂同形对偶；第二
+/// 到达路＝EV12-② `FUN_6f861520` case 0x48 臂 E8 @0x6f8615c6 同站）。
 pub const OP_TURN_PENDING: u8 = 0x48;
-/// H→C 状态对（未决⑤，不结构化）。
+/// H→C 状态对（未决⑤，不结构化；cb2 op 全表登记＝EV12-② `50→FUN_6f8616b0`，
+/// 体级未逐＝EV12 沿留）。
 pub const OP_STATE_PAIR_50: u8 = 0x50;
-/// H→C 状态对（未决⑤，不结构化）。
+/// H→C 状态对（未决⑤，不结构化；cb2 op 全表登记＝EV12-② `51→FUN_6f862060`，
+/// 体级未逐＝EV12 沿留）。
 pub const OP_STATE_PAIR_51: u8 = 0x51;
 
 /// 地图分片数据上限（`0x5a2`，发送/Client 收/Router 收三处独立门，事实⑧）。
@@ -122,7 +131,8 @@ pub const ACK_MAX_GROUPS: usize = 0x60;
 pub const TURN_JOURNAL_SLOTS: usize = 0x40;
 /// 首波在途分片数（`mov [ebp+8],8` 循环，事实⑧）。
 pub const MAP_FIRST_WAVE_CHUNKS: u8 = 8;
-/// lag 累计 cap（`0xafc8` = 45000 ms，事实⑨/⑩）。
+/// lag 累计 cap（`0xafc8` = 45000 ms，事实⑨/⑩；E12-② lag 截止延长臂
+/// `[node+0x88]`=min(0xafc8,max(old,new)) @0x6f8618da 同值 join＝EV7 (n)）。
 pub const LAG_ACCUM_CAP_MS: u32 = 0x0AFC8;
 /// lag 硬超时（`0xea60` = 60000 ms，事实⑩ `0x6f86e130`）。
 pub const LAG_HARD_TIMEOUT_MS: u64 = 0xEA60;
@@ -217,7 +227,11 @@ pub fn crc16_of(data: &[u8]) -> u16 {
 /// `mov eax,0xD1B71759`/`imul ecx,[edi+0xc],0x3e8`/`mul ecx`/`mov eax,edx`
 /// ＝积高 dword/`mov edx,0xC8`/`shr eax,10`/`cmova`＝max(0xc8,·)＝
 /// 与本式 >>42 逐位对合〔消费窗 PE 直读对拍证实〕；caller 四站
-/// {0x6f85abcd,0x6f85c649,0x6f864072,0x6f8641e8}；精确商域＝EV11 沿留 (f)）：
+/// {0x6f85abcd,0x6f85c649,0x6f864072,0x6f8641e8}；精确商域已闭＝EV12-⑥
+/// `0xD1B71759`＝ceil(2^42/1250)（magic 误差 e=146）⇒hi32>>10 两形式
+/// 等价＝floor(0.8·v)，全 v∈[0,0xffff] 逐值精确〔消费窗纯数值复算〕，
+/// 首个分歧 x0=30,123,606,249 域外现 +1 偏差；v=250→200=0xc8 恰为下限
+/// 钳值⇒delay(v)=max(0xc8, floor(0.8·v)) 全式闭，公式零改）：
 /// `max(200, ((n*1000 & 0xFFFFFFFF) * 0xD1B71759 mod 2^64) >> 42)` ms。
 pub fn batch_wait_ms(n: u32) -> u32 {
     let scaled = n.wrapping_mul(1000); // 先截 32 位（`n*1000 & 0xFFFFFFFF`）

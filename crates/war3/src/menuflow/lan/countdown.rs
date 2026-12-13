@@ -8,7 +8,12 @@
 //! 措辞行正名，锚值零改）／MENU-W20 R224 消费增补 EV11＝登记面注记归
 //! runtime/lan.rs GameStarting 客机臂注记块＋glue/w3gs.rs 常量 doc 对齐＋
 //! lan_net/client_session.rs 批泵 doc 行（EV11 面＝勘误候选八/九消费＋
-//! 真发送站 FUN_6f1648e0 正名落注），本档零新增域）。
+//! 真发送站 FUN_6f1648e0 正名落注）／MENU-W21 R226 消费增补 EV12＝登记面
+//! 注记归 runtime/lan.rs GameStarting 客机臂注记块＋glue/w3gs.rs 常量 doc
+//! 对齐（OP_LAG_VOTE_B 接收臂体级/OP_STATE_PAIR_50·51 cb2 全表登记）＋
+//! lan_net/client_session.rs 批泵 doc 精确商域收口行（EV12 面＝EV11 新沿留
+//! (a)–(f) 全闭：门族四体/cb2 op 0x1a·0x11 handler/pump 原语体级/wire 0x15
+//! 节点 GUID 携带帧/batch_wait 精确商域闭），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
