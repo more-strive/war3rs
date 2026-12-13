@@ -96,6 +96,16 @@
 //! 同极性 join}→分路 {[EBP−0x8]==0∧[EBP−0xc]==0→路A {+0x6c,+0x3c+4i}／
 //! 否则→路B {+0x34,+0x4+4i}＝功勋/经验双表候选〔ESI 容器对象类沿留〕}）。
 //! 本节纯登记零行为。
+//! **EV27 'turret' 串表闭合收账（WSIM-W24 纯消费注记级 R306〔班中 CAM-PLACEMENT-W 2d85e989＋CAM-OVLEMPTY-W 80c8d8d4 两笔先落库占 R304/R305＝按「先落库保号、后到让号」让号〕，2026-12-13；
+//! 单源＝`docs/evidence/e0340.md` 增补十七③，零行为改动）**＝上节
+//! FUN_6f481000「全名 'turret' 拼写与附着点语义归按需串表取证」现态收口＝
+//! Game.dll 全文件字节序列 `74 75 72 72 65 74` 唯一命中 @0x6fa503d1＝
+//! "bone_turret" 字符串内子串（bone_ 前缀附着点族池 .rdata：bone_chest/
+//! bone_foot/bone_hand/bone_head/bone_turret＋短形 chest/feet/hand/head/
+//! origin/overhead/sprite/weapon/rear）；独立 "turret\0" 串全文件不存在＝
+//! EV26/R301「BE 'turr' 采信」裁定串表兑现＝附着点名族前四字节，语义域＝
+//! 模型炮塔/转塔附着点（FUN_6f186d70 SetUnitLookAt/ResetUnitLookAt 链
+//! e0318 join 语境维持）。本节纯登记零行为。
 
 use crate::script_runtime::trigger_events;
 use crate::world_runtime::attack_exec::{

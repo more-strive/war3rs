@@ -481,6 +481,52 @@
 //!   L91「+0x92>>4」vs 本体 [obj+0x248] 位4 取反两读法并登；(c) e0340 L167
 //!   更新体本尊＝FUN_6f40a980；(d) e0287ev2 thunk 形坐实。181 宿主带铺
 //!   **全清账**（余量 38→0；逐宿主业务名精化按需＝消费窗沿留）。
+//! ㉒ **EV27 精化面定谳消费＝五件收账（WSIM-W24 纯消费注记级 R306〔开工台账
+//!   末节实读 R303＝预判顺延预取 R304；班中 CAM-PLACEMENT-W 2d85e989 先落库占 R304＋CAM-OVLEMPTY-W 80c8d8d4 先落库占 R305＝按「先落库保号、后到让号」两度让号实取 R306；开工 HEAD 8669d3a6＝
+//!   WSIM-EV27 R303 落库提交〕；单源＝`docs/evidence/e0340.md` 增补十七＋
+//!   `e0250.md` 增补二十三；零 REA job 零新 E-ID 零行为改动）**＝
+//!   **①FUN_6f29d8c0 全局槽 34 项对象身份＋逐槽业务名全表消费**（⑳段「逐槽
+//!   业务名 34 项按需沿留」收口）＝34 槽 `0x6f97a3d4..0x6f97a7d4`＝.data
+//!   内联 ASCII 串字面量非指针槽＝31 键串 `BNET_TOURNAMENT_*`（TITLE/
+//!   SINFO1/SINFO2/CLOCK 四位型 × {UPCOMING,ENTRY,PRELIM,PRELIMEND,
+//!   NOFINALS,FINALS,FINALLOST,FINALWON,FINALSROUND,FINALWAITING} 十赛程
+//!   状态＋SPONSOR；SINFO2 缺 ENTRY/PRELIM/PRELIMEND/NOFINALS 四态）＋
+//!   3 格式碎片 {`",\n"`/`" |Cffffffff"`/`"|R"`}＝30 处 `MOV ECX,global;
+//!   CALL 6f090b00`＝E-0246①按名取串键实参＝本表；**域精化勘正候选＝本臂
+//!   业务面＝BNET 锦标赛面板文本施加域**（0x6f29＝Options 选项屏域裁定
+//!   维持；本臂语义精化＝锦标赛信息页＝产品承载 menuflow/锦标赛页域窗＝
+//!   域界外零触碰只登记）＋**②0x6f24 五 getter 站对象类归属全闭＝
+//!   CPlayerWar3 域定谳**（⑳段「站对象类未定谳维持」收口；economy.rs
+//!   承载段同步升级）＝E8 census 13 站×REA callers 双通道正结论对合＝
+//!   三容器 {FUN_6f1e3d90 456B native selector 多出口分派体〔零 E8 caller
+//!   ＝native 表派发；跳表 25 项 @0x6f1e3f58＝sel5..9 五 getter 出口＋
+//!   同带兄弟 getter 族 8 出口；ECX=FUN_6f1d03d0(句柄) 解析壳＝'lga+' 族
+//!   join〕/FUN_6f2c2790 1115B CPlayerWar3 五读装载体〔FUN_6f1c3330(gs,0)
+//!   ＝e0257:761 在库裁定；唯一 E8 caller 0x6f2bf5da〕/FUN_6f30db70 760B
+//!   本机 id 玩家字段全量 dump 体〔唯一 E8 caller 0x6f312415＝0x6f31
+//!   UnitUIDef 域承载对合〕}＝lesson 61 分域 +13 数据点（+0x250/+0x254/
+//!   +0x258 三域业务名沿留维持）＋**③'turret' 串表闭合**（⑳段 0x6f48 带
+//!   「全名 'turret' 拼写归按需串表取证」沿留收口；attack_chain.rs 承载段
+//!   同步）＝全文件唯一命中 @0x6fa503d1＝"bone_turret" 内子串（bone_ 前缀
+//!   附着点族池 .rdata：bone_chest/bone_foot/bone_hand/bone_head/
+//!   bone_turret＋短形 chest/feet/hand/head/origin/overhead/sprite/weapon/
+//!   rear）；独立 "turret\0" 不存在＝EV26/R301 BE 'turr' 裁定串表兑现＝
+//!   附着点名族前四字节（FUN_6f186d70 SetUnitLookAt/ResetUnitLookAt 链
+//!   e0318 join 语境维持）＋**⑤FUN_6f373c00 分桶内层全形精化**（⑳段
+//!   callee 十五按需「选择快照核」面精化；motion_pathfind.rs 承载段同步；
+//!   选择域产品承载 game_input/selection 系＝域窗文件零触碰对齐归其域窗）
+//!   ＝9 参形分域 {arg1=本机 id/arg2=&snap/arg3=&out 字节出参/arg4=模式旗
+//!   （全选臂传 0＝模式字节恒 3）/arg5=预算 0xc＝e0335 读法坐实维持〔班中
+//!   初读勘正候选自撤〕/arg6=计数路径/arg7=跳门旗/arg8=owner 过滤旗/
+//!   arg9 中段零读}＋三计数 pass（vt+0xec owner getter→FUN_6f1ccf30
+//!   gs×owner 核→valid/排除三旗/0x4000 三计数＝e0335 门族三旗 join）＋
+//!   模式字节 {1,3} 全支闭合＋分桶键＝[unit+0x30] 类型 id 相等（e0253
+//!   join）＋循环变体四支（主支/直推支/全 0x4000 支/排除+0x4000 支）＝
+//!   同类型分桶＋0x4000 分档两轴＋**④FUN_6f7178d0 尾环 pre-loop guard＝
+//!   域界外只登记**（render 域窗裁定＝e0340:601「就地写回 α 类表」→实际
+//!   写回＝守卫段新建容器数据区勘正候选归其域窗；render/**＝本窗零触碰零
+//!   产品注记）。predicates.rs/request_queue.rs＝EV27 无该两域新面＝零改动
+//!   登记。本节纯登记零行为。
 
 use std::collections::BTreeMap;
 

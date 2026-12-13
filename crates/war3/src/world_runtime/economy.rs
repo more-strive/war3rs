@@ -95,6 +95,21 @@
 //! 增补十六③ 引闭）。上节未闭边界「+0x24c 峰值消费方（未决⑫）」现态＝
 //! 供峰 [+0x248] 写侧三件本窗落账；供峰读方消费面与占用峰消费方维持沿留
 //! （EV26 沿留「0x6f24 五 getter 站对象类归属」同列）。本节纯登记零行为。
+//! **EV27 0x6f24 五 getter 站对象类归属定谳消费（WSIM-W24 纯消费注记级 R306〔班中 CAM-PLACEMENT-W 2d85e989＋CAM-OVLEMPTY-W 80c8d8d4 两笔先落库占 R304/R305＝按「先落库保号、后到让号」让号〕，
+//! 2026-12-13；单源＝`docs/evidence/e0340.md` 增补十七②，零行为改动）**＝
+//! 上节「站对象类未定谳维持…归属裁定归下一取证窗」现态收口＝**站对象类
+//! ＝CPlayerWar3 域定谳**：E8 census（.text 全段）13 站全表 × REA
+//! procedure_callers 五体双通道正结论对合（非假阴性面）＝13 站全落三容器
+//! 〔FUN_6f1e3d90＝native selector 多出口分派体（零 E8 caller＝native 表
+//! 派发；ECX=FUN_6f1d03d0(句柄) 解析壳＝'lga+' 族 join）／FUN_6f2c2790＝
+//! CPlayerWar3 五读装载体（`FUN_6f1c3330(gs,0)`＝e0257:761 在库裁定
+//! CPlayerWar3*；getter 结果写 [[this+0x50]+4/8/c/10] 记录域；唯一 E8
+//! caller 0x6f2bf5da）／FUN_6f30db70＝本机 id 玩家字段全量文本 dump 体
+//! （唯一 E8 caller 0x6f312415＝0x6f31 UnitUIDef 域承载）〕＝五 getter 13 站
+//! ECX 全玩家域对象定谳（簇2/3＝CPlayerWar3* 直挂；簇1＝句柄解析对象同
+//! +0x248..+0x258 偏移族读）＝本档五 getter join 候选升级为域定谳（lesson
+//! 61 分域 +13 数据点；+0x250/+0x254/+0x258 三域业务名维持沿留）。本节纯
+//! 登记零行为。
 
 /// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
 pub mod res {
