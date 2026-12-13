@@ -1,0 +1,53 @@
+{
+ "name": "ev46-c-dprime-callers",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0d56c0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0ce040"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0ce350"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0ce5a0"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f0d56c0"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f0ce040"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f0ce350"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f0ce5a0"
+   }
+  }
+ ]
+}

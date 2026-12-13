@@ -1,0 +1,47 @@
+{
+ "name": "ev46-d-dprime-callers-bodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0cf420",
+     "0x6f0cfa80",
+     "0x6f0ce2c0",
+     "0x6f0d02b0",
+     "0x6f0d8400"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0cf420"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0cfa80"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0ce2c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0d02b0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0d8400"
+   }
+  }
+ ]
+}

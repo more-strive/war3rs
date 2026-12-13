@@ -1,0 +1,120 @@
+A body_pins
+[PASS] A_FUN_6f0ce040_decode size=0x87 insns=48
+[PASS] A_FUN_6f0ce350_decode size=0xa0 insns=56
+[PASS] A_FUN_6f0ce5a0_decode size=0x1af insns=152
+[PASS] A_FUN_6f0d56c0_decode size=0xd8 insns=77
+[PASS] A_d56c0_0x6f0d56c2 got='mov edi, ecx' want=['mov edi, ecx']
+[PASS] A_d56c0_0x6f0d56c4 got='mov esi, dword ptr [edi + 0x24]' want=['mov esi, dword ptr [edi + 0x24]']
+[PASS] A_d56c0_0x6f0d56d2 got='call 0x6f0d75e0' want=['call 0x6f0d75e0']
+[PASS] A_d56c0_0x6f0d56ef got='call 0x6f0d06b0' want=['call 0x6f0d06b0']
+[PASS] A_d56c0_0x6f0d56f7 got='call 0x6f0d06b0' want=['call 0x6f0d06b0']
+[PASS] A_d56c0_0x6f0d5721 got='mov dword ptr [edi + 0x20], 0' want=['mov dword ptr [edi + 0x20], 0', 'mov dword ptr [edi + 0x20], 0x0']
+[PASS] A_d56c0_0x6f0d5728 got='mov dword ptr [edi + 0x24], 0' want=['mov dword ptr [edi + 0x24], 0', 'mov dword ptr [edi + 0x24], 0x0']
+[PASS] A_d56c0_0x6f0d5754 got='mov dword ptr [edi + 0xc], 0' want=['mov dword ptr [edi + 0xc], 0', 'mov dword ptr [edi + 0xc], 0x0']
+[PASS] A_d56c0_0x6f0d575b got='mov dword ptr [edi + 0x10], 0' want=['mov dword ptr [edi + 0x10], 0', 'mov dword ptr [edi + 0x10], 0x0']
+[PASS] A_d56c0_0x6f0d5787 got='mov dword ptr [edi + 4], 0' want=['mov dword ptr [edi + 4], 0', 'mov dword ptr [edi + 4], 0x0']
+[PASS] A_d56c0_0x6f0d578e got='mov dword ptr [edi + 8], 0' want=['mov dword ptr [edi + 8], 0', 'mov dword ptr [edi + 8], 0x0']
+[PASS] A_d56c0_0x6f0d5797 got='ret' want=['ret']
+[PASS] A_d56c0_not_idiom got=3
+[PASS] A_ce040_0x6f0ce045 got='push 0x6f8b6b63' want=['push 0x6f8b6b63']
+[PASS] A_ce040_0x6f0ce054 got='mov eax, dword ptr [0x6fb6a774]' want=['mov eax, dword ptr [0x6fb6a774]']
+[PASS] A_ce040_0x6f0ce059 got='xor eax, ebp' want=['xor eax, ebp']
+[PASS] A_ce040_0x6f0ce06a got='push 0' want=['push 0', 'push 0x0']
+[PASS] A_ce040_0x6f0ce076 got='call 0x6f0cf9f0' want=['call 0x6f0cf9f0']
+[PASS] A_ce040_0x6f0ce082 got='call 0x6f0cdcd0' want=['call 0x6f0cdcd0']
+[PASS] A_ce040_0x6f0ce0c6 got='ret' want=['ret']
+[PASS] A_ce040_lea_this8 got=2
+[PASS] A_ce350_0x6f0ce355 got='push 0x6f8b6bc3' want=['push 0x6f8b6bc3']
+[PASS] A_ce350_0x6f0ce364 got='mov eax, dword ptr [0x6fb6a774]' want=['mov eax, dword ptr [0x6fb6a774]']
+[PASS] A_ce350_0x6f0ce369 got='xor eax, ebp' want=['xor eax, ebp']
+[PASS] A_ce350_0x6f0ce37a got='push 0' want=['push 0', 'push 0x0']
+[PASS] A_ce350_0x6f0ce37c got='lea ecx, [edi + 8]' want=['lea ecx, [edi + 8]']
+[PASS] A_ce350_0x6f0ce386 got='call 0x6f0cf9f0' want=['call 0x6f0cf9f0']
+[PASS] A_ce350_0x6f0ce392 got='call 0x6f0cdcd0' want=['call 0x6f0cdcd0']
+[PASS] A_ce350_0x6f0ce3c6 got='test byte ptr [ebp + 8], 1' want=['test byte ptr [ebp + 8], 1']
+[PASS] A_ce350_0x6f0ce3cc got='push 0' want=['push 0', 'push 0x0']
+[PASS] A_ce350_0x6f0ce3ce got='push -1' want=['push 0xffffffff', 'push -1', 'push -0x1']
+[PASS] A_ce350_0x6f0ce3d0 got='push 0x6f950b70' want=['push 0x6f950b70']
+[PASS] A_ce350_0x6f0ce3d6 got='call 0x6f1205ce' want=['call 0x6f1205ce']
+[PASS] A_ce350_0x6f0ce3db got='mov eax, edi' want=['mov eax, edi']
+[PASS] A_ce350_0x6f0ce3ed got='ret 4' want=['ret 4', 'ret 0x4']
+[PASS] A_ce5a0_0x6f0ce5d0 got='mov esi, dword ptr [eax + 8]' want=['mov esi, dword ptr [eax + 8]']
+[PASS] A_ce5a0_0x6f0ce5d8 got='jle 0x6f0ce73d' want=['jle 0x6f0ce73d']
+[PASS] A_ce5a0_0x6f0ce5e1 got='add esi, 8' want=['add esi, 8']
+[PASS] A_ce5a0_0x6f0ce5eb got='mov dword ptr [esi + 0x10], 0' want=['mov dword ptr [esi + 0x10], 0', 'mov dword ptr [esi + 0x10], 0x0']
+[PASS] A_ce5a0_0x6f0ce650 got='call dword ptr [eax]' want=['call dword ptr [eax]']
+[PASS] A_ce5a0_0x6f0ce660 got='mov dword ptr [esi], 0x6f95d4e0' want=['mov dword ptr [esi], 0x6f95d4e0']
+[PASS] A_ce5a0_0x6f0ce666 got='push 1' want=['push 1', 'push 0x1']
+[PASS] A_ce5a0_0x6f0ce66e got='call 0x6f0cf9f0' want=['call 0x6f0cf9f0']
+[PASS] A_ce5a0_0x6f0ce676 got='call 0x6f0cdbb0' want=['call 0x6f0cdbb0']
+[PASS] A_ce5a0_0x6f0ce6df got='mov dword ptr [esi + 8], 0' want=['mov dword ptr [esi + 8], 0', 'mov dword ptr [esi + 8], 0x0']
+[PASS] A_ce5a0_0x6f0ce6e6 got='mov dword ptr [esi + 0xc], 0' want=['mov dword ptr [esi + 0xc], 0', 'mov dword ptr [esi + 0xc], 0x0']
+[PASS] A_ce5a0_0x6f0ce726 got='push 0' want=['push 0', 'push 0x0']
+[PASS] A_ce5a0_0x6f0ce728 got='push -2' want=['push 0xfffffffe', 'push -2', 'push -0x2']
+[PASS] A_ce5a0_0x6f0ce72a got='push 0x6fb7de30' want=['push 0x6fb7de30']
+[PASS] A_ce5a0_0x6f0ce730 got='call 0x6f1205ce' want=['call 0x6f1205ce']
+[PASS] A_ce5a0_0x6f0ce738 got='jmp 0x6f0ce5d0' want=['jmp 0x6f0ce5d0']
+[PASS] A_ce5a0_0x6f0ce74e got='ret' want=['ret']
+[PASS] A_ce5a0_edx_zeros zero[edx]=2 zero[edx+4]=2
+B caller_census
+[PASS] B_census_FUN_6f0ce040 got=[] want=[]
+[PASS] B_census_FUN_6f0ce350 got=[] want=[]
+[PASS] B_census_FUN_6f0ce5a0 got=['0x6f0cf477'] want=['0x6f0cf477']
+    site 0x6f0cf477 -> container 0x6f0cf420 (ev46-c REA callers join)
+[PASS] B_census_FUN_6f0d56c0 got=['0x6f0ce2c6', '0x6f0cfa86', '0x6f0cfaa6', '0x6f0d02b9', '0x6f0d8421'] want=['0x6f0ce2c6', '0x6f0cfa86', '0x6f0cfaa6', '0x6f0d02b9', '0x6f0d8421']
+    site 0x6f0ce2c6 -> container 0x6f0ce2c0 (ev46-c REA callers join)
+    site 0x6f0cfa86 -> container 0x6f0cfa80 (ev46-c REA callers join)
+    site 0x6f0cfaa6 -> container 0x6f0cfaa0 (ev46-c REA callers join)
+    site 0x6f0d02b9 -> container 0x6f0d02b0 (ev46-c REA callers join)
+    site 0x6f0d8421 -> container 0x6f0d8400 (ev46-c REA callers join)
+C_datavtable
+    FUN_6f0ce040   data_refs=[]
+    FUN_6f0ce350   data_refs=[]
+    FUN_6f0ce5a0   data_refs=[]
+    FUN_6f0d56c0   data_refs=[]
+[PASS] C_tsht_slot0 got=0x6f0cfaa0 want=0x6f0cfaa0
+[PASS] C_tsht_slot1 got=0x6f0cfba0 want=0x6f0cfba0
+[PASS] C_tsht_slot2 got=0x6f0ce290 want=0x6f0ce290
+[PASS] C_tsht_slot3 got=0x6f0ce970 want=0x6f0ce970
+[PASS] C_tsht_slot5 got=0x6f0cfa80 want=0x6f0cfa80
+[PASS] C_tsht_slot6 got=0x6f0cfac0 want=0x6f0cfac0
+[PASS] C_tsht_slot7 got=0x6f0ce1d0 want=0x6f0ce1d0
+[PASS] C_tsht_slot8 got=0x6f0ce970 want=0x6f0ce970
+[PASS] C_tsht_adj14 got=0x6f0cfa80 want=0x6f0cfa80
+[PASS] C_ceb50_vft_imm site=0x6f0cebba imm=0x6f95d4f4 want=0x6f95d4f4（TSHT 主表 +0x14 adjusted 形＝ev87 S′ 同值）
+[PASS] C_adj_slot0 got=0x6f0cfa80 want=0x6f0cfa80（=基表 slot5）
+[PASS] C_adj_slot1 got=0x6f0cfac0 want=0x6f0cfac0（=基表 slot6）
+[PASS] C_adj_slot2 got=0x6f0ce1d0 want=0x6f0ce1d0（=基表 slot7）
+[PASS] C_adj_slot3 got=0x6f0ce970 want=0x6f0ce970（=基表 slot8）
+    adj_view_tail dword=0x46757847（基表尾后异质数据带）
+[PASS] C_FUN_6f0ce040_no_dataface data_refs=[]
+[PASS] C_FUN_6f0ce350_no_dataface data_refs=[]
+[PASS] C_FUN_6f0ce5a0_no_dataface data_refs=[]
+[PASS] C_FUN_6f0d56c0_no_dataface data_refs=[]
+D_cf420_orchestrator
+[PASS] D_cf420_call5a0 sites=['0x6f0cf477']
+[PASS] D_cf420_ecx_carrier 0x6f0cf472 mov ecx, 0x6fb66560
+    call5a0@0x6f0cf477 ecx_carrier=0x6f0cf472 mov ecx, 0x6fb66560
+[PASS] D_cf420_tag_0x6fb7de00 push sites=2
+[PASS] D_cf420_tag_0x6fb7de18 push sites=1
+[PASS] D_cf420_tag_0x6fb7ddc4 push sites=1
+[PASS] D_cf420_tail_call sites=['0x6f0cf4d9']
+[PASS] D_cf420_tail_dat zero stations=['0x6f0cf4de']
+D2_chain_head_zero
+    c705 stations=[('0x6f9442c6', '0x0')]  reg-form stations=[]
+[PASS] D2_zero_station got=[('0x6f9442c6', '0x0')] want=[(0x6f9442c6, 0x0)]
+[PASS] D2_no_reg_form got=[]
+E_tag_strings
+[PASS] E_str_0x6f950b70 got='delete' want='delete'
+[PASS] E_str_0x6f950b78 got='%s_V%d' want='%s_V%d'
+[PASS] E_str_0x6fb7dda0 got='.?AUBATCHEDRENDERFONTDESC@@' want='.?AUBATCHEDRENDERFONTDESC@@'
+[PASS] E_str_0x6fb7ddc4 got='.?AUTEXTLINETEXTURE@@' want='.?AUTEXTLINETEXTURE@@'
+[PASS] E_str_0x6fb7de00 got='.?AUCGxString@@' want='.?AUCGxString@@'
+[PASS] E_str_0x6fb7de18 got='.?AUCGxFont@@' want='.?AUCGxFont@@'
+[PASS] E_str_0x6fb7de30 got='.?AUCGxStringBatch@@' want='.?AUCGxStringBatch@@'
+F_seh_handlers
+[PASS] F_seh_FUN_6f0ce040 got=0x6f8b6b63 want=0x6f8b6b63
+[PASS] F_seh_FUN_6f0ce350 got=0x6f8b6bc3 want=0x6f8b6bc3
+[PASS] F_seh_FUN_6f0ce5a0 got=0x6f8b6c69 want=0x6f8b6c69
+
+PASS 98 / FAIL 0 / TOTAL 98
