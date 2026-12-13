@@ -376,7 +376,10 @@ impl ClientSession {
     /// 延展原语 `FUN_6f845120(0,&delay)`→turn 发送臂 `FUN_6f863da0`；
     /// `n`=队列字节数语义 join；泵门旗安装域已闭＝EV12-③ pump 臂装载原语
     /// `FUN_6f164620` impl `6f165a10` 写 `[host+0x3c]` @0x6f165a42＝写读
-    /// 对合（泵门读的旗即本原语装的值）；精确商域已闭＝EV12-⑥
+    /// 对合（泵门读的旗即本原语装的值）；泵门旗域第三面＝EV13-④ cb1 族门
+    /// 臂 `FUN_6f85f570` B 支 `[[node+0x148]+0x3c]==门 u32`（`39 48 3c`
+    /// @0x6f85f644＝E12-③ 写读对合同域第三面，非零委托 `FUN_6f862d90`）；
+    /// 精确商域已闭＝EV12-⑥
     /// delay(v)=max(0xc8, floor(0.8·v)) 全式闭——产品面零改）。
     pub(super) fn flush_actions(&mut self) {
         if self.ingame.state < 7 || self.ingame.pending_actions.is_empty() {

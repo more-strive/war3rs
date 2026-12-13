@@ -32,14 +32,40 @@ pub const PRODUCT_WAR3: u32 = u32::from_le_bytes(*b"3RAW");
 pub const VERSION_127: u32 = 27;
 
 // ── W3GS Opcode 常量（E-0325 增补一 Q2–Q4）──
+/// H→C 心跳（`[u32]`，E-0325；cb2 op 0x01 接收臂体级＝E-0341 增补 EV13
+/// 事实E13-② 心跳戳刷新臂〔衍生命名〕：严格消费门族 `FUN_6f852c50`（站
+/// 0x6f8609f1）→`FUN_6f856d30` H→C 0x46 中继骨 EV8 join→锁 0x6fbf1458→
+/// `FUN_6f154d30` GetTickCount thunk→`[node+0x178]`=GetTickCount（站
+/// `89 86 78 01 00 00` @0x6f860a53＝+0x178 心跳戳域新钉）→返 2）。
 pub const OP_PING_FROM_HOST: u8 = 0x01;
+/// H→C 入座装载（E-0325；cb2 op 0x04 接收臂体级＝E-0341 增补 EV13 事实E13-②
+/// 本地入座装载臂（op 0x02 镜像支）：载荷 {变长串,u8 slot,16B 块}（reader
+/// 0x6f866450＝变长串读 `FUN_6f22f880`＋u8＋16B 块读 `FUN_6f83ded0`）→门谱
+/// state<3∧`[node+0x244]==0` 本地支→写带 movdqu GUID 16B 站 0x6f8606ed→
+/// slot40 虚调用站 0x6f8607b5→`FUN_6f8507a0`＝kind 0x19 名串广播（ev9 壳表
+/// join＝非释放定谳）站 0x6f8607c8；远端支（op 0x02，`+0x244!=0`）走
+/// `FUN_6f8504b0` kind 0x10 直呼）。
 pub const OP_SLOTINFOJOIN: u8 = 0x04;
+/// H→C 拒绝加入（E-0325；cb2 op 0x05 接收臂体级＝E-0341 增补 EV13 事实E13-②
+/// 退出通知臂〔衍生命名〕：载荷 u32（reader 0x6f866440）→state<3∧
+/// `[node+0x244]==0`→switch(u32) {7,9,10,0x1b} 白名单直传 default→7→slot40
+/// 虚调用站 0x6f8605b7→`FUN_6f851500`；白名单与 `REJECT_JOIN_*`
+/// {0x09,0x0A,0x1B} 三值同域 join（7 无产品常量＝并存登记不裁定））。
 pub const OP_REJECTJOIN: u8 = 0x05;
 pub const OP_PLAYERINFO: u8 = 0x06;
 pub const OP_PLAYERLEFT: u8 = 0x07;
+/// H→C 槽信息（E-0325；cb2 op 0x09 接收臂体级＝E-0341 增补 EV13 事实E13-②
+/// 文本载荷臂〔衍生命名〕：载荷形=变长串（reader 0x6f866370→`FUN_6f22f880`）
+/// →132B 缓冲门 `FUN_6f853330`（站 0x6f86005d）→state<6→`FUN_6f8507a0`
+/// 缓冲＝kind 0x19 广播（站 0x6f8600c1）＝消费即转发。E-0325 wire 名
+/// SLOTINFO 与 EV13 接收臂衍生命名并存登记，名面张力不裁定归下一取证窗）。
 pub const OP_SLOTINFO: u8 = 0x09;
 pub const OP_COUNTDOWN_START: u8 = 0x0A;
 pub const OP_COUNTDOWN_END: u8 = 0x0B;
+/// H→C 聊天（E-0325；cb2 op 0x0f 接收臂体级＝E-0341 增补 EV13 事实E13-②
+/// 聊天解析转发 thunk：头 `55 8b ec 6a 00 ff 75 10` 四参 push 0 形→尾 E8
+/// 0x6f86082e→`FUN_6f862570`＝EV7 callers 表 join「聊天解析」（862570 自身
+/// 体级沿留维持））。
 pub const OP_CHAT_FROM_HOST: u8 = 0x0F;
 pub const OP_REQJOIN: u8 = 0x1E;
 pub const OP_LEAVEGAME: u8 = 0x21;
@@ -54,7 +80,13 @@ pub const OP_MAPSIZE: u8 = 0x42;
 pub const OP_PONG_TO_HOST: u8 = 0x46;
 
 // ── 对局内 opcode（E-0325 增补二 C9–C12）──
-/// H→C 玩家装载完成广播（`[u8 slot]`，事实⑦ `0x6f86e0f0`）。
+/// H→C 玩家装载完成广播（`[u8 slot]`，事实⑦ `0x6f86e0f0`；cb2 op 0x08 接收
+/// 臂体级＝E-0341 增补 EV13 事实E13-② 就绪投票臂〔衍生命名〕：载荷 u8 pid
+/// （reader 0x6f866500）→state==6∧`[node+0x11c]`≥1 lag 列表→`[node+0xb4]`
+/// 匹配→`[node2+0x80]|=1`（站组 0x6f860e12/2b/30；自票守卫 0x10000 位）→
+/// `FUN_6f8509f0(pid)`＝kind 0x18 wrapper 新钉（`6a 18` @0x6f8509fd→
+/// `FUN_6f84cfc0` ret 4）→`FUN_6f859e60` 全员检查〔e0325 增补二 join＝全员
+/// bit0 置齐→850780(1)→c620(7) 全员就绪〕）。
 pub const OP_PLAYERLOADED: u8 = 0x08;
 /// H→C 空回合帧（`[u16 gap]`，事实⑨ `0x0C` 支；接收臂体级＝E-0341 增补
 /// EV11 事实E11-⑥：wire 0x0C/0x48 输入臂 thunk 对 `FUN_6f861800`〔`6A 0C`
@@ -75,7 +107,10 @@ pub const OP_LAG_VOTE_B: u8 = 0x11;
 pub const OP_ROUTER_PING: u8 = 0x14;
 /// H→C 踢出（空载荷，事实⑩ `0x6f86ac00`）。
 pub const OP_KICK: u8 = 0x1B;
-/// Client 收 reason 槽（`[u32]`，事实⑩ `0x6f85fec0`）。
+/// Client 收 reason 槽（`[u32]`，事实⑩ `0x6f85fec0`；cb2 op 0x1c 接收臂体
+/// 级＝E-0341 增补 EV13 事实E13-② +0x44 u32 载荷写臂：门 `FUN_6f853120`
+/// （站 0x6f85fece）→`[+0x44]=eax`（站 `89 47 44` @0x6f85ff15）＝+0x44 域
+/// 三写路同域对合 {862d90 委托/0x13 常量写/0x1c 载荷写}）。
 pub const OP_INGAME_REASON: u8 = 0x1C;
 /// C→H 本机装载完成（空载荷，事实⑦ `0x6f8567f0`）。
 pub const OP_GAMELOADED_SELF: u8 = 0x23;

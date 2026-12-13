@@ -13,7 +13,12 @@
 //! 对齐（OP_LAG_VOTE_B 接收臂体级/OP_STATE_PAIR_50·51 cb2 全表登记）＋
 //! lan_net/client_session.rs 批泵 doc 精确商域收口行（EV12 面＝EV11 新沿留
 //! (a)–(f) 全闭：门族四体/cb2 op 0x1a·0x11 handler/pump 原语体级/wire 0x15
-//! 节点 GUID 携带帧/batch_wait 精确商域闭），本档零新增域）。
+//! 节点 GUID 携带帧/batch_wait 精确商域闭）／MENU-W22 R228 消费增补 EV13＝
+//! 登记面注记归 runtime/lan.rs GameStarting 客机臂注记块＋glue/w3gs.rs 常量
+//! doc 对齐（op 0x01/04/05/08/09/0f/1c 接收臂体级）＋lan_net/client_session.rs
+//! 泵门旗域第三面 doc 行（EV13 面＝EV12 新沿留（低优）全闭：12 handler 体级/
+//! 门族 12 员扩谱/op→载荷形表/wire 0x15 帧形勘正「节点携带记录帧」/85f570·
+//! 875610 容器闭合），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
