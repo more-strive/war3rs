@@ -1,0 +1,108 @@
+PASS S0 raw-a calls=72 zero-isError | n=72 err=0
+PASS S0 raw-b calls=15 zero-isError | n=15 err=0
+PASS S0 parsed 29 funcs x3 tools
+PASS S1 FUN_6f04e050 len=83 blocks=4 | got len=83 blk=4
+PASS S1 FUN_6f04e1d0 len=81 blocks=4 | got len=81 blk=4
+PASS S1 FUN_6f0ad240 len=414 blocks=21 | got len=414 blk=21
+PASS S1 FUN_6f0ae8a0 len=64 blocks=1 | got len=64 blk=1
+PASS S1 FUN_6f0aeb40 len=142 blocks=5 | got len=142 blk=5
+PASS S1 FUN_6f0b0660 len=242 blocks=12 | got len=242 blk=12
+PASS S1 FUN_6f0b0760 len=7 blocks=1 | got len=7 blk=1
+PASS S1 FUN_6f0b0fc0 len=340 blocks=14 | got len=340 blk=14
+PASS S1 FUN_6f0fa7b0 len=270 blocks=19 | got len=270 blk=19
+PASS S1 FUN_6f111340 len=34 blocks=1 | got len=34 blk=1
+PASS S1 FUN_6f295c20 len=595 blocks=33 | got len=595 blk=33
+PASS S1 FUN_6f29b260 len=972 blocks=14 | got len=972 blk=14
+PASS S1 FUN_6f29bdd0 len=76 blocks=7 | got len=76 blk=7
+PASS S1 FUN_6f29be20 len=110 blocks=10 | got len=110 blk=10
+PASS S1 FUN_6f29c180 len=208 blocks=11 | got len=208 blk=11
+PASS S1 FUN_6f29d8c0 len=3280 blocks=49 | got len=3280 blk=49
+PASS S1 FUN_6f34d500 len=848 blocks=35 | got len=848 blk=35
+PASS S1 FUN_6f34da20 len=7 blocks=1 | got len=7 blk=1
+PASS S1 FUN_6f34daa0 len=64 blocks=3 | got len=64 blk=3
+PASS S1 FUN_6f34dae0 len=146 blocks=9 | got len=146 blk=9
+PASS S1 FUN_6f350ed0 len=69 blocks=3 | got len=69 blk=3
+PASS S1 FUN_6f3520f0 len=1629 blocks=110 | got len=1629 blk=110
+PASS S1 FUN_6f356ac0 len=298 blocks=27 | got len=298 blk=27
+PASS S1 FUN_6f357f90 len=15 blocks=1 | got len=15 blk=1
+PASS S1 FUN_6f357fa0 len=15 blocks=1 | got len=15 blk=1
+PASS S1 FUN_6f3581b0 len=236 blocks=6 | got len=236 blk=6
+PASS S1 FUN_6f3588d0 len=45 blocks=5 | got len=45 blk=5
+PASS S1 FUN_6f358cb0 len=60 blocks=3 | got len=60 blk=3
+PASS S1 FUN_6f8a5e90 len=164 blocks=10 | got len=164 blk=10
+PASS S2 FUN_6f0ad240 entry 0x6f0ad240 bytes=558bec asm[PUSH EBP] | got=558bec6aff68 tok=PUSH EBP
+PASS S2 FUN_6f0ae8a0 entry 0x6f0ae8a0 bytes=558bec asm[PUSH EBP] | got=558bec568b75 tok=PUSH EBP
+PASS S2 FUN_6f0aeb40 entry 0x6f0aeb40 bytes=536a40 asm[PUSH EBX] | got=536a408bd9e8 tok=PUSH EBX
+PASS S2 FUN_6f0b0660 entry 0x6f0b0660 bytes=558bec asm[PUSH EBP] | got=558bec568bf1 tok=PUSH EBP
+PASS S2 FUN_6f0b0760 entry 0x6f0b0760 bytes=8b8154020000 asm[MOV EAX, dword ptr [ECX + ] | got=8b8154020000 tok=MOV EAX, dword ptr [ECX + 
+PASS S2 FUN_6f0b0fc0 entry 0x6f0b0fc0 bytes=558bec asm[PUSH EBP] | got=558bec83ec28 tok=PUSH EBP
+PASS S2 FUN_6f295c20 entry 0x6f295c20 bytes=558bec asm[PUSH EBP] | got=558bec83ec14 tok=PUSH EBP
+PASS S2 FUN_6f29b260 entry 0x6f29b260 bytes=558bec asm[PUSH EBP] | got=558bec83ec08 tok=PUSH EBP
+PASS S2 FUN_6f29bdd0 entry 0x6f29bdd0 bytes=558bec asm[PUSH EBP] | got=558bec538bd9 tok=PUSH EBP
+PASS S2 FUN_6f29be20 entry 0x6f29be20 bytes=558bec asm[PUSH EBP] | got=558bec515356 tok=PUSH EBP
+PASS S2 FUN_6f29c180 entry 0x6f29c180 bytes=558bec asm[PUSH EBP] | got=558bec568bf1 tok=PUSH EBP
+PASS S2 FUN_6f29d8c0 entry 0x6f29d8c0 bytes=558bec asm[PUSH EBP] | got=558bec81ec20 tok=PUSH EBP
+PASS S2 FUN_6f34d500 entry 0x6f34d500 bytes=558bec asm[PUSH EBP] | got=558bec83ec30 tok=PUSH EBP
+PASS S2 FUN_6f34da20 entry 0x6f34da20 bytes=8b8154020000 asm[MOV EAX, dword ptr [ECX + ] | got=8b8154020000 tok=MOV EAX, dword ptr [ECX + 
+PASS S2 FUN_6f34daa0 entry 0x6f34daa0 bytes=558bec asm[PUSH EBP] | got=558bec568bf1 tok=PUSH EBP
+PASS S2 FUN_6f34dae0 entry 0x6f34dae0 bytes=558bec asm[PUSH EBP] | got=558bec83ec0c tok=PUSH EBP
+PASS S2 FUN_6f350ed0 entry 0x6f350ed0 bytes=558bec asm[PUSH EBP] | got=558bec538bd9 tok=PUSH EBP
+PASS S2 FUN_6f3520f0 entry 0x6f3520f0 bytes=558bec asm[PUSH EBP] | got=558bec535657 tok=PUSH EBP
+PASS S2 FUN_6f356ac0 entry 0x6f356ac0 bytes=558bec asm[PUSH EBP] | got=558bec53568b tok=PUSH EBP
+PASS S2 FUN_6f357f90 entry 0x6f357f90 bytes=558bec asm[PUSH EBP] | got=558bec8b894c tok=PUSH EBP
+PASS S2 FUN_6f357fa0 entry 0x6f357fa0 bytes=558bec asm[PUSH EBP] | got=558bec8b894c tok=PUSH EBP
+PASS S2 FUN_6f3581b0 entry 0x6f3581b0 bytes=558bec asm[PUSH EBP] | got=558bec83ec18 tok=PUSH EBP
+PASS S2 FUN_6f3588d0 entry 0x6f3588d0 bytes=33d256 asm[XOR EDX, EDX] | got=33d2568bf18d tok=XOR EDX, EDX
+PASS S2 FUN_6f358cb0 entry 0x6f358cb0 bytes=558bec asm[PUSH EBP] | got=558bec56578b tok=PUSH EBP
+PASS S2 FUN_6f111340 entry 0x6f111340 bytes=558bec asm[PUSH EBP] | got=558bec8b513c tok=PUSH EBP
+PASS S2 FUN_6f8a5e90 entry 0x6f8a5e90 bytes=558bec asm[PUSH EBP] | got=558bec83ec10 tok=PUSH EBP
+PASS S2 FUN_6f0fa7b0 entry 0x6f0fa7b0 bytes=558bec asm[PUSH EBP] | got=558bec83ec10 tok=PUSH EBP
+PASS S2 FUN_6f04e1d0 entry 0x6f04e1d0 bytes=558bec asm[PUSH EBP] | got=558bec568bf1 tok=PUSH EBP
+PASS S2 FUN_6f04e050 entry 0x6f04e050 bytes=558bec asm[PUSH EBP] | got=558bec568bf1 tok=PUSH EBP
+PASS S3 FUN_6f0ad240 stations {588: 2} | got={588: 2}
+PASS S3 FUN_6f0ae8a0 stations {596: 1, 600: 1} | got={596: 1, 600: 1}
+PASS S3 FUN_6f0aeb40 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f0b0660 stations {592: 2, 596: 2} | got={596: 2, 592: 2}
+PASS S3 FUN_6f0b0760 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f0b0fc0 stations {584: 1, 592: 1, 596: 2, 600: 1} | got={592: 1, 596: 2, 600: 1, 584: 1}
+PASS S3 FUN_6f295c20 stations {600: 1} | got={600: 1}
+PASS S3 FUN_6f29b260 stations {584: 1, 588: 1, 592: 1, 596: 1, 600: 1} | got={600: 1, 584: 1, 588: 1, 592: 1, 596: 1}
+PASS S3 FUN_6f29bdd0 stations {600: 1} | got={600: 1}
+PASS S3 FUN_6f29be20 stations {600: 1} | got={600: 1}
+PASS S3 FUN_6f29c180 stations {584: 2, 588: 3} | got={588: 3, 584: 2}
+PASS S3 FUN_6f29d8c0 stations {592: 10, 596: 22, 600: 20} | got={592: 10, 596: 22, 600: 20}
+PASS S3 FUN_6f34d500 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f34da20 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f34daa0 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f34dae0 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f350ed0 stations {596: 3} | got={596: 3}
+PASS S3 FUN_6f3520f0 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f356ac0 stations {596: 4} | got={596: 4}
+PASS S3 FUN_6f357f90 stations {588: 1} | got={588: 1}
+PASS S3 FUN_6f357fa0 stations {588: 1} | got={588: 1}
+PASS S3 FUN_6f3581b0 stations {596: 1} | got={596: 1}
+PASS S3 FUN_6f3588d0 stations {588: 1} | got={588: 1}
+PASS S3 FUN_6f358cb0 stations {588: 1} | got={588: 1}
+PASS S4 str 0x6f95bc90=CListBox.cpp | 'CListBox.cpp'
+PASS S4 str 0x6f95bdf8=CEditBox.cpp | 'CEditBox.cpp'
+PASS S4 str 0x6f951b14 literal='Misc'
+PASS S4 str 0x6f98b880 literal='AttackNotifyRange'
+PASS S4 str 0x6f98b894 literal='PingColor'
+PASS S5 jump-table 6f29c180 case0..3 | got=['0x6f29c1a6', '0x6f29c1dc', '0x6f29c1fa', '0x6f29c21a']
+PASS S6 6f29d8c0 globals n=34 min=0x6f97a3d4 max=0x6f97a7d4 | n=34 min=0x6f97a3d4 max=0x6f97a7d4
+PASS S6 dword [0x6f97a3d4] readable | v=0x54454e42
+PASS S7 FUN_6f04e1d0 push-0x4+cursor-add-0x4
+PASS S7 FUN_6f04e050 push-0x2+cursor-add-0x2
+PASS S7 6f04e1d0/6f04e050 twin-shape | lines 36/36 diff=7
+PASS S8 FUN_6f34daa0 chain 0x6f343250>0x6f34da20>0x6f346440 | pos=[149, 458, 511]
+PASS S8 FUN_6f34dae0 chain 0x6f343250>0x6f037350>0x6f666d50>0x6f34da20>0x6f346440 | pos=[174, 458, 1061, 1319, 1372]
+PASS S8 6f34dae0 lga+-tag
+PASS S9 6f29b260 write-ids 27 | n=27
+PASS S9 6f29b260 tail registry-flush 0x50
+PASS S10 6f3520f0 case0x305 arm 342ef0+3a8360
+PASS S10 6f3520f0 modal-gate head [+0x1b4] vt+0x18
+PASS S10 6f356ac0 modal-swap [+0x1b4] vs arg
+PASS S11 [0x6fbb81d4]=0x3FA3FAF7 join EV22 | got=0x3fa3faf7
+PASS S12 FUN_6f357f90 tail-jmp 0x6f3785b0
+PASS S12 FUN_6f357fa0 tail-jmp 0x6f3786c0
+== 107 PASS / 0 FAIL ==
