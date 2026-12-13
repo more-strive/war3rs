@@ -1,0 +1,133 @@
+probe_wsim_ev28_static.py R307
+checks=127 pass=127 fail=0
+dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw_a=out-20261213074726-ev41-a-getterscore-5rlc.json sha256=bcb4158635d3e8fb856e569cca6f2a76c3880d839e11ee5880762aca20cd23a2
+raw_b=out-20261213012858-ev24-a-bigband-mffz.json
+PASS S0b ev41-a sha256 可读
+PASS S0c ev24-a sha256 可读
+PASS S0d ev24-a sha256
+PASS S0e ev41-a 7 调用=6 正+1 schema 拒(open_binary)
+PASS S1a 门序列 @0x6f1e3dad
+PASS S1b 返0块 @0x6f1e3da3
+PASS S1c 共享尾声 @0x6f1e3f50
+PASS S1d 分派 JMP [EAX*4+0x6f1e3f58] @0x6f1e3dbe
+PASS S1e 跳表 25 项
+PASS S1f jae 目标=0x6f1e3da3 返0块
+PASS S1g ja 目标=0x6f1e3f50 共享尾声
+PASS S2a 25 出口首 CALL 目标全表
+PASS S3 P_SEL0 @ 0x6f1e3dc5
+PASS S3 P_SEL4 @ 0x6f1e3e01
+PASS S3 P_SEL10 @ 0x6f1e3e66
+PASS S3 P_SEL22 @ 0x6f1e3f25
+PASS S3 P_SEL24 @ 0x6f1e3f45
+PASS S4a P_D560 头
+PASS S4b 0x6f24d560 尾跳目标=0x6f22d2c0
+PASS S4a P_D570 头
+PASS S4b 0x6f24d570 尾跳目标=0x6f22d260
+PASS S4a P_D680 头
+PASS S4b 0x6f24d680 尾跳目标=0x6f22d750
+PASS S4a P_D690 头
+PASS S4b 0x6f24d690 尾跳目标=0x6f22d7c0
+PASS S4a P_D6A0 头
+PASS S4b 0x6f24d6a0 尾跳目标=0x6f22d7f0
+PASS S4c 委托目标 0x6f22d2c0（flag&4 Σ+0x2c）
+PASS S4d 委托目标 0x6f22d7c0（flag&8 Σ+0x2c）
+PASS S4e 委托目标 0x6f22d7f0（flag&8 Σ+0x1c）
+PASS S5 P_C720 头
+PASS S5 P_C720 槽偏移
+PASS S5 P_C720 形
+PASS S5 P_C740 头
+PASS S5 P_C740 槽偏移
+PASS S5 P_C740 形
+PASS S5 P_C760 头
+PASS S5 P_C760 槽偏移
+PASS S5 P_C760 形
+PASS S5 P_C7A0 头
+PASS S5 P_C7A0 槽偏移
+PASS S5 P_C7A0 形
+PASS S5 P_C7B0 头
+PASS S5 P_C7B0 槽偏移
+PASS S5 P_C7B0 形
+PASS S5 P_A440 头
+PASS S5 P_A440 槽偏移
+PASS S5 P_A440 形
+PASS S5 P_A460 头
+PASS S5 P_A460 槽偏移
+PASS S5 P_A460 形
+PASS S5 P_A480 头
+PASS S5 P_A480 槽偏移
+PASS S5 P_A480 形
+PASS S5 P_A4A0 头
+PASS S5 P_A4A0 槽偏移
+PASS S5 P_A4A0 形
+PASS S5 P_A4B0 头
+PASS S5 P_A4B0 槽偏移
+PASS S5 P_A4B0 形
+PASS S5 ÷10 魔数（0xcccccccd+shr3）@0x6f24872d
+PASS S6a FUN_6f039860 句柄对解引读原语
+PASS S6b FUN_6f23de10 [player+0x38] 惰建
+PASS S6c FUN_6f1c3200 [+0x1c] 惰建 34B
+PASS S6d FUN_6f1c3200 惰建链目标 6f1c1380
+PASS S6e FUN_6f1c3200 惰建链目标 6f268720
+PASS S6f FUN_6f052f30 浮点截断头
+PASS S6g FUN_6f22d610 浮点惰取头
+PASS S6h FUN_6f24d590 浮点 out 参委托头
+PASS S6i FUN_6f24c0d0 资源总=6f248760+6f24a440
+PASS S6j FUN_6f24d5b0 总分三和
+PASS S6k FUN_6f248bb0 SEH 头
+PASS S6l FUN_6f248bb0 arg==0 门
+PASS S6m FUN_6f248bb0 ×10 站（lea×5+add）@0x6f248dbc
+PASS S6n FUN_6f248bb0 尾 mov eax,esi
+PASS S7a FUN_6f1ccf30 全形 49B
+PASS S7b FUN_6f1bf7e0 头 16B（形状孪生；call rel32 各址独立）
+PASS S7b2 FUN_6f1bf7e0 call 目标 {6f1c3330,6f23de10}
+PASS S7c FUN_6f1ccf30 lea +0x98
+PASS S7d FUN_6f1bf7e0 lea +0x98
+PASS S7e FUN_6f1ccfd0 lea +0x78
+PASS S7f FUN_6f1ccf70 包装头（vt+0xec→6f1ccf30）
+PASS S8a 'lga+' 门 @0x6f373c7f
+PASS S8b [+0x20]==0 门 @0x6f373c94
+PASS S8c seed 换 CMOVNE [-0x20] @0x6f373eb6
+PASS S8d FUN_6f272370 槽 +0x1a4 取
+PASS S8e FUN_6f272380 槽 +0x1e0 取
+PASS S8f FUN_6f1c3330 站 @0x6f373c46
+PASS S8g FUN_6f651540 站 @0x6f373cde
+PASS S8h [-0x28] 布尔站 @0x6f373ce3
+PASS S9a 门流头 @0x6f651584
+PASS S9b vt+0xec 间接站 @0x6f65158e
+PASS S9c FUN_6f1bf7e0 站 @0x6f651597
+PASS S9d 0x2000000 旗测 @0x6f6515a5
+PASS S9e FUN_6f1ccfd0 站 @0x6f6515cb
+PASS S9f 返0尾 @0x6f6515d4
+PASS S9g 返1尾 @0x6f6515df
+PASS S10a resolve 0x6f312415 found
+PASS S10b 容器=FUN_6f3123e0
+PASS S10c 容器体 164B [3123e0,312483)
+PASS S10d 0x304 步长＋rec+0x300 门 @0x6f3123f3
+PASS S10e FUN_6f30db70 dump 站 @0x6f312415
+PASS S10f 0x6f950d90 双 push @0x6f31242d
+PASS S10g rec+0x2fc/0x300/0x304 三清零 @0x6f312455
+PASS S10h FUN_6f1205ce 站 @0x6f312450
+PASS S11a FUN_6f3122c0 头（this+0x210 缓冲）
+PASS S11b 姊妹体伪码含 GAME_STATE 门 0x278
+PASS S11c 姊妹体伪码含 this+0xad8 文本域
+PASS S12a 伪码在库
+PASS S12b 体 3280B [0x6f29d8c0,0x6f29e58f)
+PASS S12c 计数 FUN_6f0aa130
+PASS S12c 计数 FUN_6f090b00
+PASS S12c 计数 in_ECX + 0x254
+PASS S12c 计数 in_ECX + 600
+PASS S12c 计数 in_ECX + 0x25c
+PASS S12c 计数 in_ECX + 0x260
+PASS S12c 计数 in_ECX + 0x264
+PASS S12c 计数 in_ECX + 0x26c
+PASS S12c 计数 + 0xd0))()
+PASS S12c 计数 + 0xd4))()
+PASS S12c 计数 + 0x294) = param_1
+PASS S12c 计数 FUN_6f2ecb90
+PASS S12c 计数 FUN_6f29d700
+PASS S12d case 臂 1..7（无 8）
+PASS S13a 源=War3Patch.mpq
+PASS S13b common.j 166690B
+PASS S13c 25 常量名表
+assert_digest_sha256=79488d83aad440d3855947a5ac269c44537605959a4eed609555cf56d2bbabaf

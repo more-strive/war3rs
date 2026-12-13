@@ -1,0 +1,13 @@
+{
+ "name": "ev41-a-getterscore",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "open_binary", "args": {"path": "testdata/WarcraftIIIFrozenThrone/Game.dll"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f312415"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f3122c0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f3122c0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f248bb0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f651540"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f1bf7e0"}}
+ ]
+}
