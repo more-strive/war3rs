@@ -143,6 +143,48 @@
 //! 其域窗}。**FUN_6f1c3200 形闭**＝34B [+0x1c] 惰建句柄槽 getter
 //! （`CMP [ECX+0x1c],0` 门→FUN_6f1c1380 惰建＋FUN_6f268720＝FUN_6f1c3330
 //! 姊妹惰建槽原语＝EV27 三容器解析壳同族）。本节纯登记零行为。
+//! **EV29 定谳面消费＝两臂标度张力勘正兑现＋TECH_PERCENT 上游正名＋+0x2d0 对象
+//! 类正名（WSIM-W26 纯消费注记级 R313〔开工 fetch 后 HEAD 3ffa35e3＝MENU-EV36
+//! 落库提交；台账末节实读 R310＝顺延；任务书预取 R312；班中 CAM-TSMMAP-CLOSE
+//! 924bd8d4 先落库占 R312＝按「先落库保号、后到让号」让号实取 R313＝R312 节沿留
+//! 移交「（R313 起）」指针预占兑现〕，2026-12-13；单源＝`docs/evidence/e0340.md`
+//! 增补十九①⑤⑦，零行为改动）**＝上节「两臂标度张力＝按需沿留」现态收口。
+//! **①FUN_6f248bb0 两臂汇流 ×10 共享尾声定谳＋勘正兑现**＝arg 门
+//! `CMP [EBP+8],EDI; JZ 0x6f248c5d`@0x6f248bdf→**arg!=0 臂** {FUN_6f23de30
+//! (out=&[-0x30]) 快照→Σ `CALL FUN_6f669d10`（thiscall in-loop @0x6f248c0a）→
+//! RC 释放环→typed-free `PUSH 0x6fb82838(.?AV?$CAgentPtr@VCUnit@@@@); CALL
+//! FUN_6f1205ce`（Storm!#403 join）→`JMP 0x6f248dbc` 汇入}／**arg==0 臂**
+//! {[player+0x2e8] count==0 惰建 FUN_6f23e390→仍 0 早退站 0x6f248c91
+//! `RET 0x4` 返 0（值等价不过 ×10）→BestHeroData 表 Σ [+8] 列＝SSE 8 列向量化
+//! @0x6f248cc0..d18（+8+0xc·k k=0..7 同列跨 8 记录）＋2-way 尾环＋标量尾}→
+//! **共享尾声 ×10 `LEA EAX,[EDI+EDI*4]; ADD EAX,EAX`@0x6f248dbc**→
+//! `RET 0x4`@0x6f248dd1＝两臂统一 ×10＝「内部 ×10 十进位互证」全形收口；勘正
+//! 候选兑现＝增补十八④「arg!=0 臂尾 MOV EAX,ESI 直返@0x6f248e5a」＝站超体尾
+//! 0x6f248dd3 他体字节（`8bc68b4df464` 在址仍真＝EV28 探针钉级不受影响＝叙事级
+//! 误配；归属体 resolve＝按需沿留）。**⑤TECH_PERCENT 浮点域上游正名**＝上节
+//! 「FUN_6f24d590→FUN_6f22d610 惰取（null 缺省 [0x6fbb8248]）」上游源闭＝
+//! FUN_6f6ad460 18B shim＝**Units\UpgradeData 域惰取**＝FUN_6f691190（27B）＝
+//! 管理器 id 0xd→FUN_6f04efb0→[+0x10][+0x24] 两跳；零则 FUN_6f681700 建容器＋
+//! `MOV ECX,0x6fa4e60c`（"Units\UpgradeData" SLK 路径串零桥直读＝e0279 SLK 域串
+//! 形 join）→FUN_6f17c020 装载→vt slot2 init→FUN_6f689700(container,key) 键查
+//! （6f681700/6f689700 深体＝按需沿留；objdb.rs CUpgradeDatabase
+//! "Units\UpgradeData" 域面互证）。**⑦+0x2d0 委托对象类正名＝CTechTree**（上节
+//! 「兄弟 getter 族语义闭」面精化；e0278 增补三引用即闭零重证）＝.text 写方普查
+//! 恰 2 站 {`MOV [edi+0x2d0],EAX`@0x6f238a62∈FUN_6f2387b0＝CPlayerWar3 ctor
+//! 正体（邻域 [edi+0x2c0..0x2f8] 零带含 +0x2e4/2e8/2ec 三槽＝上节 arg==0 臂
+//! header 三槽组对合）／0x6f70c328∈FUN_6f70be00（2982B 0x6f70 帧域异带同偏移
+//! 复位块＝非 CPlayerWar3 负观察）}＋构造站字节级＝Storm!#401
+//! alloc(0x64,"CPlayerWar3.cpp",0x3d) 跟踪分配 100B file/line 形（e0053 事实⑧
+//! join）→FUN_6f2013a0 init（双 vt {0x6f971040,+4=0x6f971018}）＋RTTI 全链复验
+//! （零桥 COL/TD）＝主 vt 0x6f971040→TD `.?AVCTechTree@@`／次 vt 0x6f971018→TD
+//! `TAllocatorHashTable<TTechTreeReg,HASHKEY_4CC,128>`＝多继承基@+4＝上节
+//! 「+0x2d0 委托五件固定尾跳→单位事件统计列表两计数列 {+0x1c,+0x2c}（flag&4/&8
+//! 位门）」对象类正名＝CTechTree 遍历 TTechTreeReg（e0278 reg 布局 join）。本档
+//! ②③④ hero 评分面（FUN_6f23de30 853B HeroEval score 公式／FUN_6f23e390 454B
+//! cache 重建门／XP·level getter 两级解引）＝域界外只登记＝hero/revive.rs 现文
+//! 承载域（Player_GetHeroList/CachePlayerHeroData 名面＋score 公式行为在档＝
+//! byte 级对合）＝消费接口归 hero 域窗（总账＝`unit_attrs::mod` 头注㉔段）。本节
+//! 纯登记零行为。
 
 /// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
 pub mod res {

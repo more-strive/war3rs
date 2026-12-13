@@ -172,6 +172,25 @@ pub const fn is_unit_owned_by_player(owner_slot: i32, player_slot: i32) -> bool 
 /// getter 供参）→FUN_6f1ccf30＝vt+0xec→6f1ccf30 供参形闭。掩码宿主对象身份
 /// （alliance/visible 归类）＝按需沿留。单源＝`docs/evidence/e0250.md`
 /// 增补二十四①。
+/// E-0250EV 增补二十五①②消费（WSIM-W26/R313；登记面对齐）：上段「掩码宿主对象
+/// 身份（alliance/visible 归类）＝按需沿留」收口＝**掩码宿主＝AGILE 联盟域根第
+/// 五互证**（e0245 在档定谳与本窗字节级逐站对合）＝**FUN_6f23de10 27B 全形**
+/// （`CMP [ECX+0x38],0`→零则 `PUSH 0×3; CALL FUN_6f23f770` 惰建；尾零弹栈
+/// `RET`＝thiscall 连续消费形 e0245 join）＋**FUN_6f23f770 176B/13 块全形**
+/// （`RET 0xc` 三栈参＋cookie `[0x6fb6a774]^EBP` 尾校验＋priority＝−1−(arg3==2)
+/// SETZ 形（6f23de10 传 0×3 恒 −1）＋FUN_6f1012b0(1) 查找→[+0x54]→vt+0x1c→
+/// FUN_6f02fbf0 校验门→RC 换持）＝e0259 R-F2「类归属未定」归位半闭（R-F2 后半
+/// DAT_6fbe47bc[i] 许可对象 +0x78 同域与否＝迷雾域窗按需维持）。**双槽
+/// alliancetype 归类闭**＝slot 式 `type=(off−0x38)/0x10`（e0245
+/// GetPlayerAlliance asm）× common.j ConvertAllianceType 10 常量表＝**+0x78 槽
+/// （FUN_6f1ccfd0）＝type4 ALLIANCE_SHARED_SPELLS 掩码／+0x98 槽
+/// （FUN_6f1ccf30/FUN_6f1bf7e0）＝type6 ALLIANCE_SHARED_CONTROL 掩码／+0x38 槽
+/// ＝type0 ALLIANCE_PASSIVE**（native IsUnitAlly e0318）＝下方 `is_unit_ally`
+/// 产品谓词（→FUN_6f1ccf30→SHARED_CONTROL）与 native 门（PASSIVE）分属两槽＝
+/// 双读法并立登记（conjunction 候选精化归其域窗）；type{5,9}＝
+/// SHARED_VISION/SHARED_VISION_FORCED＝e0245 SetPlayerAlliance 聚合重建对合；
+/// +0x88 槽＝type5 SHARED_VISION（slot 式推算未读站＝按需沿留）。单源＝
+/// `docs/evidence/e0250.md` 增补二十五①②。
 /// `IsUnitAlly`（`0x6f1e8520`，V2 / K-6）：
 /// 两实参无 `alliancetype`——`mask = whichPlayer` 域根 `+0x38` 子对象 `+0x78`
 /// （type0 槽），结果＝`(1 << (ownerId & 31)) & mask` 归一 0/1。

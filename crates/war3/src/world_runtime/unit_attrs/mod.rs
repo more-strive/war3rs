@@ -552,6 +552,36 @@
 //!   6f2c0ee0（param_8/param_9 双键取值）＋FUN_6f2ecb90（[this+0x28c]!=0 支）＋
 //!   FUN_6f29d700 面板文本泵；BNET_TOURNAMENT_* 本地化键表源（他机语料）＝
 //!   沿留维持。本节纯登记零行为。
+//! ㉔ **EV29 定谳面消费＝七件收账（WSIM-W26 纯消费注记级 R313〔开工 fetch 后
+//!   HEAD 3ffa35e3＝MENU-EV36 落库提交；台账末节实读 R310＝顺延；任务书预取
+//!   R312；班中 CAM-TSMMAP-CLOSE 924bd8d4 先落库占 R312＝按「先落库保号、后到
+//!   让号」让号实取 R313＝R312 节沿留移交「（R313 起）」指针预占兑现；班中
+//!   GSHADE 订正笔 fce4d278 落库避让 R313 预占实取 R314＝零撞本窗号＝共享档
+//!   blob 落位前一刻 HEAD 现取重造〕；单源＝`docs/evidence/e0340.md`
+//!   增补十九＋`e0250.md` 增补二十五；零 REA job 零新 E-ID 零行为改动）**＝
+//!   **①FUN_6f248bb0 两臂汇流 ×10 共享尾声定谳＋勘正兑现**（㉒/economy.rs
+//!   「两臂标度张力＝按需沿留」收口；economy.rs 承载段同步）＝arg!=0 臂 Σ 活
+//!   英雄 XP／arg==0 臂 Σ BestHeroData 缓存 xp→共享尾声 ×10 @0x6f248dbc→
+//!   RET 0x4＝两臂统一 ×10；增补十八④「臂尾直返@0x6f248e5a」勘正＝站超体尾
+//!   0x6f248dd3 他体字节＝叙事级误配（钉级不受影响）＋**⑤TECH_PERCENT 上游
+//!   正名＝FUN_6f6ad460 18B shim＝Units\UpgradeData 域惰取**（economy.rs 承载
+//!   段同步）＋**⑦+0x2d0 委托对象类正名＝CTechTree**（economy.rs 承载段同步＝
+//!   上段「兄弟 getter 族」面精化＝CTechTree 遍历 TTechTreeReg 计数列
+//!   {+0x1c,+0x2c} flag&4/&8）＋**②③④ hero 评分面＝域界外只登记**（hero/
+//!   revive.rs 现文承载域＝Player_GetHeroList 0x6f23de30/CachePlayerHeroData
+//!   0x6f23e390 名面＋score 公式行为在档）＝FUN_6f23de30 853B HeroEval 快照
+//!   score=Agi+((xp+lvl×100000)×10)+Str+Int byte 级（e0308 公式对合＝U-H6 待
+//!   桥补录兑现）＋FUN_6f23e390 454B cache 重建门三条件 {hero 数增∨level/xp
+//!   超越∨cache 空}＋XP/level getter 两级解引 {FUN_6f669d10=[[this+0x1f0]+
+//!   0x8c]／FUN_6f667a20=FUN_6f039860([+0x1f0]+0x6c)+1}＝e0308 L35 精化勘正
+//!   候选＝消费接口归 hero 域窗（本窗零触碰 hero/）＋**e0250 面①②
+//!   （predicates.rs 承载段同步）**＝掩码宿主＝AGILE 联盟域根第五互证
+//!   （FUN_6f23de10/FUN_6f23f770 全形）＋双槽 alliancetype 归类闭 {+0x78=
+//!   type4 SHARED_SPELLS／+0x98=type6 SHARED_CONTROL／+0x38=type0 PASSIVE＝
+//!   产品谓词与 native 门双读法并立}＋**③/⑥FUN_6f651540 A/B 门正名
+//!   （motion_pathfind.rs 承载段同步）**＝'Aneu'/'Aall' 6B 常量键发生器形闭＝
+//!   e0250 增补二十五③单源。request_queue.rs＝EV29 无该域新面＝零改动登记。
+//!   本节纯登记零行为。
 
 use std::collections::BTreeMap;
 

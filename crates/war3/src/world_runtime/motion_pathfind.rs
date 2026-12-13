@@ -130,6 +130,14 @@
 //!   FUN_6f3f8140/6f3f7f00 查询对〔深体按需沿留〕）＝FUN_6f373c00 站
 //!   0x6f373cde→[EBP-0x28] 布尔源（[-0x28]）；arg9 中段零读＝EV27 裁定维持
 //!   （本窗零新消费站证据）＝WSIM-W25 R309 注；选择域产品承载＝域窗文件零触碰。
+//!   EV29（R310 增补二十五③＋e0340 增补十九⑥）对账＝FUN_6f651540 A/B 查询对
+//!   〔深体按需沿留〕收口＝**A/B 键发生器形闭**＝FUN_6f3f8140/FUN_6f3f7f00 各
+//!   6B `MOV EAX,<imm>; RET` 常量体（BE 'Aneu'(0x416e6575)/'Aall'(0x41616c6c)＝
+//!   'turr' BE 4CC 同族读法；栈参全弃＝caller-cleanup 连续消费形）＝A=
+//!   FUN_6f46f440('Aneu')/B=FUN_6f46f440('Aall')＝按键查能力记录（'AIab'
+//!   GetOrAdd join＝e0250 增补二十二②；production_queue 域 'Aneu' 同键互证）＝
+//!   增补二十四③「(0,0,1,1) 实参」正名＝实参未消费＝Ghidra cdecl 渲染形＝门序
+//!   面事实不变＝WSIM-W26 R313 注。
 
 use super::softfloat::{soft_add, soft_mul, soft_sqrt, soft_sub};
 
