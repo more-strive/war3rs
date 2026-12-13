@@ -1,0 +1,39 @@
+{
+ "name": "ev34-f-batchmgr",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f0c0240"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0c0260",
+     "0x6f0c0150",
+     "0x6f0c0430"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0a62a0"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0a6490"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f3b96e0"
+   }
+  }
+ ]
+}

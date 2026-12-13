@@ -1,0 +1,27 @@
+{
+ "name": "ev34-b-batchcons",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f12a400",
+     "0x6f134760",
+     "0x6f0a2300"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f134760"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f12a400"
+   }
+  }
+ ]
+}

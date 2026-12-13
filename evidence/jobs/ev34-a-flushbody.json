@@ -1,0 +1,25 @@
+{
+ "name": "ev34-a-flushbody",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0a6850"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f0a6850"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0a6850"
+   }
+  }
+ ]
+}

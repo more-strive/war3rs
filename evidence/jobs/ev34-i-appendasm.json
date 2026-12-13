@@ -1,0 +1,11 @@
+{
+ "name": "ev34-i-appendasm",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f0c0830"
+   }
+  }
+ ]
+}

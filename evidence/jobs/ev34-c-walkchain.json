@@ -1,0 +1,22 @@
+{
+ "name": "ev34-c-walkchain",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0bc8d0",
+     "0x6f18f030",
+     "0x6f0c0110",
+     "0x6f0c0920"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0bc8d0"
+   }
+  }
+ ]
+}

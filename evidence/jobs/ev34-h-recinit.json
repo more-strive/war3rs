@@ -1,0 +1,13 @@
+{
+ "name": "ev34-h-recinit",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0e44a0"
+    ]
+   }
+  }
+ ]
+}

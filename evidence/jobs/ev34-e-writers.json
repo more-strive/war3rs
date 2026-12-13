@@ -1,0 +1,36 @@
+{
+ "name": "ev34-e-writers",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0a6200",
+     "0x6f0a6320",
+     "0x6f0a6380",
+     "0x6f0b7c90",
+     "0x6f1375c0",
+     "0x6f12ee90"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0a6200"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0a6320"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0a6380"
+   }
+  }
+ ]
+}
