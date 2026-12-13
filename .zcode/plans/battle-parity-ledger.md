@@ -4618,3 +4618,14 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证（定向；全量未跑〔多窗口令〕）**：驱动零回归＝SCENE-ENTITIES 109/109 loadfail=0（TeamColor12.blp 1,368 B corpus 实读在谱＝队色装载链通；tex_failed 软记录零新失败）＋lib 1128/1128＋render_team_color_e0279 22/22＋rustfmt 三件幂等＋check EXIT=0＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
 - **账目**＝crates/war3/src/render/{game_frame.rs,world_scene.rs}＋crates/war3/src/bin/game_client/world_build.rs＋docs/tracks/tr-battle.md（前沿行 R293 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-teamface-w-20261213.md＝探针留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
 - **沿留移交（R294 起）**＝①per-instance owner 队色施加（运行期槽面——entity_render bind_with_team 逐实例面接线）②Blight 变体＋tileset 映射表（R289 沿留）＋引擎类实参（未决② OVLFIX R294 沿留）③R279 清单余项。
+
+## R295（2026-12-13 CAM-CLASSARG-W 纯色类实参未决②取证收口窗（开工实读前沿 R293＝CAM-TEAMFACE-W a7b60bab 本班顺延；预取 R293 被其先落库占号＝让号实取 R295；REA ev31-a/b/c 三 job 零 isError；零 crates、零 War3.exe 启动/attach、零运行期探针、零视觉判读）——**未决② 关闭＝类实参＝静态类表按桶索引**＋覆盖桶 16 泛滥活证登记）
+
+- **FUN_6f703410 callers**（ev31-a）＝{0x6f703b80, 0x6f7160f0（cell 装配体 41KB）, **0x6f7178d0（ground rebuild 本体）**, 0x6f73ee20（四角旗 OR）}。
+- **类实参源＝静态双表（ev31-b asm 字节级定谳，0x6f717b40..0x6f717b5e 环）**：`MOV EDX,[ESI+0x6fa58158]`/`MOV ECX,[ESI+0x6fa58108]`/`CALL FUN_6f703410`/`MOV [EDI+ESI+0x6fa58158],EAX`；ESI 步进 4、上限 0x50＝20 项双表驱动。**桶表 DAT_6fa58108**＝[0,4,3,13,2,10,8,1,5,16,15,19,14,18,17,7,2,9,6,21]；**类表 DAT_6fa58158**＝[0×16,2,1,1,1]。
+- **未决② 定谳**：桶 0..15（tileset 组合域）→类 0＝黑@α0x40（25% 暗洗）＝**R291 声明形 class 0 与引擎同值**（未决② 关闭：类实参=静态类表按桶索引非运行期派生）；桶 16..19（特殊域）→类 {2,1,1,1}＝红@α0xc0(75%)/白@α0x80(50%)×3。
+- **重大活证（覆盖桶 16 泛滥）**：R291 修复驱动实测覆盖桶分布 {16:229,376＝87.5%, 15:10,496, …}——桶 16（bit7 特桶）泛滥根因候选＝**DotA origin=-8192 负偏移域 X9/Y10 九/十位域负值绕回污染**（w44①「位混叠如实转录」覆盖域活证；引擎原版地面正常→引擎装载域含 origin 归一步骤本域未转录＝沿留取证面）。R291 b%4 类声明下污染呈饱和绿蓝图格；类 0 声明下呈暗洗（当前观感）。
+- **产品侧正名**：R291 类 0 声明形＝引擎 tileset 组合域实值（未决② 关闭后由声明推断正名为引擎同值承载）。
+- **验证**：零 crates 触碰（纯取证窗）；REA 三 job 零 isError；零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+- **账目**＝docs/tracks/tr-battle.md（前沿行 R295 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋evidence/{jobs/ev31-a-class.json,ev31-b-asm.json,ev31-c-tables.json,raw/out-…-ev31-{a,b,c}-*.json}＋任务记录 .zcode/plans/cam-classarg-w-20261213.md＝探针留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
+- **沿留移交（R296 起）**＝①覆盖桶 16 泛滥根因（origin 负偏移域绕回＝w3e 装载域 origin 归一步骤取证＋修复＝地面观感精化首选）②Blight 变体（桶 16 红@75%＝Blight 域色洗候选活证——E-0259/E-0278 域联动）③队色 per-instance（R293 沿留）④R279 清单余项。

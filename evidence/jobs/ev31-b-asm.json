@@ -1,0 +1,7 @@
+{
+ "name": "ev31-b-asm",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f7178d0" } }
+ ]
+}

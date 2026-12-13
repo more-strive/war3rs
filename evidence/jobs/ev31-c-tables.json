@@ -1,0 +1,8 @@
+{
+ "name": "ev31-c-tables",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6fa58108", "length": 80 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa58158", "length": 80 } }
+ ]
+}

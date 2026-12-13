@@ -1,0 +1,15 @@
+{
+ "name": "ev31-a-class",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f703410" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f703460"
+    ]
+   }
+  }
+ ]
+}
