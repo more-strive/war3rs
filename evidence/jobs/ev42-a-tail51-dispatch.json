@@ -1,0 +1,27 @@
+{
+ "name": "ev42-a-tail51-dispatch",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f8560f0", "0x6f8857f0", "0x6f850830", "0x6f8508a0"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8560f0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8857f0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f850830"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8508a0"}
+  }
+ ]
+}

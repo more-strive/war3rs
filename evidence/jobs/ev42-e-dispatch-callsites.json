@@ -1,0 +1,23 @@
+{
+ "name": "ev42-e-dispatch-callsites",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f850ab0"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f850ab0"}
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f7b2937"}
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f848ccc"}
+  }
+ ]
+}

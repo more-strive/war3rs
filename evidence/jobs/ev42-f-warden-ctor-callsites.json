@@ -1,0 +1,13 @@
+{
+ "name": "ev42-f-warden-ctor-callsites",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f857faf"}
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f8590d9"}
+  }
+ ]
+}

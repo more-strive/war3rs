@@ -1,0 +1,25 @@
+{
+ "name": "ev42-c-callers",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f83f0e0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f8560f0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f8857f0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f850830"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f8508a0"}
+  }
+ ]
+}

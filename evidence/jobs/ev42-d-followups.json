@@ -1,0 +1,23 @@
+{
+ "name": "ev42-d-followups",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f7b6600", "0x6f885270", "0x6f885890"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f7b6600"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f885270"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f885890"}
+  }
+ ]
+}

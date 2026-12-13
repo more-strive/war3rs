@@ -1,0 +1,35 @@
+{
+ "name": "ev42-b-wr15-writer",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f84c2a0", "0x6f84c380", "0x6f83f0e0"]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f84c2a0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f84c380"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f83f0e0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8504b0"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f850550"}
+  },
+  {
+   "tool": "procedure_info",
+   "args": {"procedure": "0x6f8505b0"}
+  }
+ ]
+}

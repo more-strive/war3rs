@@ -1,0 +1,102 @@
+MENU-EV35 probe (E-0341 EV15): EV14 new-residue follow-up, 2026-12-13
+[PASS] S0.dll-hash  Game.dll e04d1716603c075e
+[PASS] S0.subject 20261213082315-ev42-a-  e04d1716603c075e
+[PASS] S0.subject 20261213082318-ev42-b-  e04d1716603c075e
+[PASS] S0.subject 20261213082319-ev42-c-  e04d1716603c075e
+[PASS] S0.subject 20261213082703-ev42-d-  e04d1716603c075e
+[PASS] S0.subject 20261213083408-ev42-e-  e04d1716603c075e
+[PASS] S0.subject 20261213084453-ev42-f-  e04d1716603c075e
+
+-- S1  ev42-a..f raw join --
+[PASS] S1.bodies  10/10 bodies resolved ok non-empty
+[PASS] S1.83f0e0-no-proc  Ghidra catalog has no procedure at 0x6f83f0e0 (ev42-b batch item error face)
+[PASS] S1.procinfo-ranges  13/13 authoritative body ranges [start,end inclusive] + totals (REA)
+[PASS] S1.rea-callers  REA callers {8560f0:[1c0], 8857f0:[7b6600,862060], 850830:[862570], 8508a0:[860840], 83f0e0:{}(no procedure)}
+[PASS] S1.containment  0x6f7b2937 in FUN_6f7b28f0 / 0x6f848ccc in FUN_6f848c90 (REA authoritative)
+
+-- S2  8504b0/850550/8505b0 = three separate wrappers (E14-2 tri-branch containment corrected) --
+[PASS] S2.4b0-ret14  FUN_6f8504b0 tail ret 0x14 @0x6f85054a-4c (5 stack args)
+[PASS] S2.pad-4d  int3 padding @0x6f85054d-4f separates bodies
+[PASS] S2.550-prologue  FUN_6f850550 prologue sub esp,0xc4 @0x6f850550 (own function)
+[PASS] S2.550-retc  FUN_6f850550 ret 0xc @0x6f8505a8-aa + int3 @0x6f8505ab-af
+[PASS] S2.5b0-prologue  FUN_6f8505b0 prologue sub esp,0xe0 @0x6f8505b0 (same frame template as 8504b0, 157B twin)
+[PASS] S2.k10-in-4b0  kind 0x10 branch call site 0x6f850535 -> 84c1c0 inside [8504b0,85054c]
+[PASS] S2.k14-in-550  kind 0x14 branch call site 0x6f850594 -> 84c2a0 inside FUN_6f850550 [550,5aa] (EV9/L646 wrapper attribution maintained)
+[PASS] S2.k15-in-5b0  kind 0x15 branch call site 0x6f850635 -> 84c380 inside FUN_6f8505b0 [5b0,64c]
+[PASS] S2.550-thiscall  850550 mov edx,ecx @prologue + mov ecx,edx @0x6f850592 = shell this passthrough via edx form
+[PASS] S2.rep movsd  8504b0/8505b0 both: mov ecx,0x2e; rep movsd = 184B block copy before shell push
+[PASS] S2.550-zerocaller  FUN_6f850550 (kind 0x14 wrapper) zero E8 callers in all .text
+[PASS] S2.5b0-caller  FUN_6f8505b0 single E8 caller 0x6f848ccc (in FUN_6f848c90, REA resolve join)
+[PASS] S2.shell-callers  shells 84c2a0/84c380 single E8 caller each (from 850550/8505b0 bodies)
+
+-- S3  FUN_6f8560f0 body closure: emit [0xf7][0x2a] frame via caller-ecx session --
+[PASS] S3.entry  SEH prologue push 0x6f93e1d1
+[PASS] S3.regargs  mov edi,edx / mov ebx,ecx = register-arg pair (ecx=send host, edx=payload ptr)
+[PASS] S3.dscache-ctor  CDataStoreCache<1460> vft 0x6f973210 store + call [0x6f973210] (EV12-5 vft re-pin join)
+[PASS] S3.f7  push 0xf7 (68 imm32 form) + call FUN_6f04dfa0 = frame sync byte
+[PASS] S3.op2a  push 0x2a (6a imm8 form) + call FUN_6f04dfa0 = wire op 0x2a
+[PASS] S3.u16-0  push 0 + call FUN_6f04e050 = u16(0) append (E5(a) u16 serializer join)
+[PASS] S3.866b50  mov edx,edi + call FUN_6f866b50 = caller-edx payload bytes append
+[PASS] S3.send  mov ecx,ebx + call FUN_6f1648e0 = dispatch through caller-ecx (op 0x14 arm [ebp-8] host)
+[PASS] S3.cleanup  CDataStore vft re-store + dtor call [0x6f952120] (EV12-1 e0319 G7 join) + cookie + bare ret
+[PASS] S3.arm-gate  op 0x14 arm: cmp eax,2; je @0x6f8602b6 = !=2 gate before 8560f0
+[PASS] S3.arm-call  arm: mov ecx,[ebp-8] @0x6f8602bb + lea edx,[ebp+0x13] @0x6f8602be + call FUN_6f8560f0 @0x6f8602c1
+[PASS] S3.862510-join  op 0x14 tail call FUN_6f862510 @0x6f8602ae (body chain = EV5 fact-22 in-library join: 85c360/864ae0 state9/863c70/85bfc0; zero new evidence)
+[PASS] S3.8560f0-caller  FUN_6f8560f0 single E8 caller = op 0x14 arm site (dual channel with REA callers [0x6f8601c0])
+
+-- S4  FUN_6f8857f0 body closure + WardenClient identity + caller map --
+[PASS] S4.entry  prologue mov edi,ecx (this)
+[PASS] S4.gate  cmp dword [edi+4],0; je @0x6f8857f7 = [this+4] module-object gate
+[PASS] S4.blob  lea ecx,[edi+0x2c] + call FUN_6f04ea40 @0x6f885807 = blob append into [this+0x2c] buffer (E5(a) blob join)
+[PASS] S4.vt24  call dword [eax+0x24] @0x6f88581c = vt slot-9 dispatch on [this+0x2c] (e0313 SS8 station join re-pin)
+[PASS] S4.vt8  mov eax,[ecx] (ecx=[this+4]); mov eax,[eax+8]; call eax @0x6f885838 = vt slot-2 dispatch on [this+4]
+[PASS] S4.memmove  call dword [0x6f94e46c] @0x6f885854 = MSVCR120!memmove IAT (buffer trim)
+[PASS] S4.3c-store  mov dword [edi+0x3c],eax @0x6f885865 (remaining length) + call FUN_6f885270 success continuation
+[PASS] S4.885890  failure path call FUN_6f885890 @0x6f885876; stdcall ret 8 (2 stack args)
+[PASS] S4.885270-body  885270: cmp/mov [esi+0x44] reset + calls {8852f0,885750,8852a0(0,0)} (success flush chain)
+[PASS] S4.warden-free  885890: push 0x79 (line) + push 'WardenClient.cpp' @0x6fa6901c + call FUN_6f1205ce = typed free w/ file-line audit
+[PASS] S4.warden-vt1c  885890: [+0x24]/[+0x28] clear + call [eax+0x1c] (vt slot-7 on [this+0x2c]) + [+0x44] clear
+[PASS] S4.tdname  TD name '.?AVWardenClient@@' @0x6fbb5944 (TD base 0x6fbb593c; name census new pin)
+[PASS] S4.col  COL 0x6facfec0 sig=0 -> TD 0x6fbb593c (RTTI chain in-archive)
+[PASS] S4.vtable  WardenClient static vtable 0x6fa68fe8 (vtable-4 = COL 0x6facfec0); slots[0..4] all in 0x6f885xxx Warden band
+[PASS] S4.ctor-sites  vft-store ctor sites {0x6f885134 in FUN_6f885120, 0x6f8851d9 in FUN_6f8851b0} = WardenClient ctors (mov dword [esi],0x6fa68fe8)
+[PASS] S4.library-base  neighbor base = Client::Library pure-virtual (TD base 0x6fbb5958, name @0x6fbb5960; vft 0x6fa68fc8 all slots __purecall 0x6f771134; FUN_6f885110 zero-caller base form)
+[PASS] S4.ctor-callers  ctor caller edges: 885120 <- {0x6f7a563f, 0x6f857faf}, 8851b0 <- {0x6f7a7a5e, 0x6f8590d9, 0x6f885246}
+[PASS] S4.ctor-containment  EngineNet-band ctor call sites: 0x6f857faf in FUN_6f857f60 / 0x6f8590d9 in FUN_6f858e30 (REA resolve; session-side construction face)
+[PASS] S4.8857f0-callers  E8 census {0x6f7b662c in FUN_6f7b6600, 0x6f8620b7 in op 0x51 arm} == REA callers {6f7b6600, 6f862060} dual channel
+[PASS] S4.7b6600-body  FUN_6f7b6600: call FUN_6f795510 (chunk source) + lea ecx,[esi+0x10] + call FUN_6f8857f0 @0x6f7b662c + [esi+0x14] setne + ret 0x10
+[PASS] S4.7b6600-caller  FUN_6f7b6600 single E8 caller 0x6f7b2937 (in FUN_6f7b28f0, REA resolve join)
+
+-- S5  dispatch inner bodies + [node+0x58] ECX consumption chain (pseudocode-vs-bytes divergence) --
+[PASS] S5.850830-record  850830 record {u8@+0, u16@+1} stack stores @0x6f850849/0x6f850854 (e0325 record-shape join)
+[PASS] S5.850830-passthru  850830 mov esi,ecx @0x6f85085b + mov ecx,esi @0x6f850877 = caller ECX passthrough into shell 84cc40
+[PASS] S5.850830-shell  push 0x20 + call FUN_6f84cc40 (kind 0x20 shell) + ret 0xc
+[PASS] S5.8508a0-seh  SEH prologue push 0x6f93d3d8
+[PASS] S5.8508a0-free  8508a0: push [eax+8]; push [eax+4]; call FUN_6f851e90 @0x6f8508f4 = incoming-roster release (param != local gate @0x6f8508ea)
+[PASS] S5.8508a0-shell  push 0x2e + call FUN_6f84cd20 (kind 0x2e shell) with ECX passthrough
+[PASS] S5.8508a0-tdfree  push {0,-2,TD 0x6fb8a97c} + call FUN_6f1205ce = OFFICIALPLAYER-tagged free + ret 4
+[PASS] S5.850ab0-ecx  850ab0 mov esi,ecx @0x6f850ab7 + mov ecx,[esi+0x14] @0x6f850aed = [node+0x58] IS consumed (Ghidra pseudocode hid this)
+[PASS] S5.850ab0-vt28  call dword [eax+0x28] @0x6f850aea = DataStore vt slot-10 read into {out1,out2,out3}
+[PASS] S5.850ab0-sched  push 0x14 + mov edx,0x18 + call FUN_6f0578d0 = EvtSched enqueue(ecx=[this+0x14]) (e0325 scheduler join)
+[PASS] S5.850ab0-immediate  enqueue-fail path: mov ecx,esi + call FUN_6f851150 @0x6f850b0c = immediate dispatch on [node+0x58] object (observer set +0x664 e0325 join)
+[PASS] S5.850ab0-tick  call FUN_6f154d30 @0x6f850ab9 = GetTickCount thunk (EV6(h) time-source join)
+[PASS] S5.850830-caller  single E8 callers {850830<-862570 chat parse, 8508a0<-860840 op 0x47} == REA callers dual channel
+[PASS] S5.w20-83f020  kind 0x20 writer FUN_6f83f020 = {u8@[esi] -> dfa0, u16@[esi+1] -> e050, bytes@[esi+3] -> ea40} wire {u8,u16,bytes}
+[PASS] S5.w2e-83f050  kind 0x2e writer FUN_6f83f050 = push 0x10 cap + call FUN_6f83da70 list append {u8 count, records via 6f83f4e0}
+[PASS] S5.58-vtable-census  [x+0x58] vtable-imm32 store census (disp8 forms): 4 hits = CAgentTimer x2 + FloatMini x2, none EngineNet-band
+
+-- S6  44-shell writer table + FUN_6f83f0e0 orphan determination --
+[PASS] S6.writer-1-per-shell  44 shells (L646 table) each exactly one writer-band E8
+[PASS] S6.writer-sample  kinds 0x14/0x15 writers {83eeb0, 83eee0} new pins; 0x18/0x27/0x28/0x2a re-pin (E14-3 join)
+[PASS] S6.83f0e0-nohost  83f0e0 absent from 44-shell writer table (host shell does not exist in L646 kinds)
+[PASS] S6.83f0e0-nocaller  83f0e0 zero E8 callers in all .text (channel 2)
+[PASS] S6.83f0e0-bytes  83f0e0 body = {u8@[edx] -> dfa0, u32@[edx+4] -> e1d0, ret} {u8,u32} variant (E14-3 byte face maintained; channel 3 = Ghidra no-procedure)
+[PASS] S6.w14-83eeb0  kind 0x14 writer FUN_6f83eeb0 = {u32@[esi], u32@[esi+4], blob via f3e0@[esi+8]} (new wire face)
+[PASS] S6.w15-83eee0  kind 0x15 writer FUN_6f83eee0 = {u32@[esi], u8@[esi+4], blob f530@[esi+5], blob f3e0@[esi+0x20], u32@[esi+0xd8]} (new wire face)
+[PASS] S6.f3e0-face  FUN_6f83f3e0 = fixed-blob serializer via FUN_6f04ea50 x3 {+0,+0x20,+0x30} + u32@[+0xb0]/[+0xb4] (helper face, deep-read on demand)
+
+-- S7  bookkeeping --
+[PASS] S7.jobs  ev42-a..f six jobs: 10 bodies + 14 procedure_info + 5 callers + 4 resolves; isError only at 83f0e0 (no-procedure)
+[PASS] S7.e9-companion  E9 jmp-thunk companion census: zero E9 callers for all 11 targets (negatives 850550/83f0e0 hold under both codes)
+
+== summary: 85/85 PASS ==
