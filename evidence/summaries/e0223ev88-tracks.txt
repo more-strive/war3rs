@@ -1,0 +1,153 @@
+A ctor_channel_pins
+[PASS] A_0x6f0bfc04 got='CALL 0x6f0bf740' want='call 0x6f0bf740'
+[PASS] A_0x6f0bfc09 got='MOV dword ptr [ESI], 0x6f95cdc4' want='mov dword ptr [esi], 0x6f95cdc4'
+[PASS] A_0x6f0bfcf8 got='MOV dword ptr [ESI + 0x8c], 0x0' want='mov dword ptr [esi + 0x8c], 0x0'
+[PASS] A_0x6f0bfd32 got='CALL 0x6f0c0ef0' want='call 0x6f0c0ef0'
+[PASS] A_0x6f0bfd48 got='RET 0xc' want='ret 0xc'
+B rtti_base_chains
+[PASS] B_0x6f95c8a4_td got='.?AVCSimpleFrame@@'
+[PASS] B_0x6f95c8a4_chain got=['.?AVCSimpleFrame@@', '.?AVCLayoutFrame@@']
+[PASS] B_0x6f95c8a4_pmd PMD 全 (0,-1,0) 期望
+[PASS] B_0x6f95cd88_td got='.?AVCSimpleRegion@@'
+[PASS] B_0x6f95cd88_chain got=['.?AVCSimpleRegion@@', '.?AVCLayoutFrame@@']
+[PASS] B_0x6f95cd88_pmd PMD 全 (0,-1,0) 期望
+[PASS] B_0x6f95cdc4_td got='.?AVCSimpleTexture@@'
+[PASS] B_0x6f95cdc4_chain got=['.?AVCSimpleTexture@@', '.?AVCSimpleRegion@@', '.?AVCLayoutFrame@@']
+[PASS] B_0x6f95cdc4_pmd PMD 全 (0,-1,0) 期望
+[PASS] B_0x6f95ce00_td got='.?AVCSimpleFontString@@'
+[PASS] B_0x6f95ce00_chain got=['.?AVCSimpleFontString@@', '.?AVCSimpleRegion@@', '.?AVCLayoutFrame@@']
+[PASS] B_0x6f95ce00_pmd PMD 全 (0,-1,0) 期望
+C three_table_geometry
+[PASS] C_factory_row27 got=0x6f0772a0
+[PASS] C_factory_row28 got=0x6f077320
+[PASS] C_factory_row29 got=0x6f0773a0
+[PASS] C_factory_row30 got=0x6f077420
+[PASS] C_factory_row31 got=0x6f0774a0
+[PASS] C_factory_row32 got=0x6f077520
+[PASS] C_asm_row27_zero None
+[PASS] C_wrap_row27_zero None
+[PASS] C_asm_row28_zero None
+[PASS] C_wrap_row28_zero None
+[PASS] C_asm_row29_zero None
+[PASS] C_wrap_row29_zero None
+[PASS] C_asm_row30_zero None
+[PASS] C_wrap_row30_zero None
+[PASS] C_asm_row31_zero None
+[PASS] C_wrap_row31_zero None
+[PASS] C_asm_row32_zero None
+[PASS] C_wrap_row32_zero None
+[PASS] C_asm_rows33_38 got=['0x6f0949b0', '0x6f094a00', '0x6f094a80', '0x6f094b50', '0x6f094ba0', '0x6f094be0']
+[PASS] C_wrap_rows33_37 got=['0x6f08f2f0', '0x6f08f370', '0x6f08f3f0', '0x6f08f470', '0x6f08f4f0']
+[PASS] C_wrap_row38_zero 行 38 应 0
+D factory_literals
+[PASS] D_0x6f0772a0 want='FUN_6f06fbf0(0x1b)'
+[PASS] D_0x6f077320 want='FUN_6f08d630(0x1c)'
+[PASS] D_0x6f0773a0 want='FUN_6f08d7e0(0x1d)'
+[PASS] D_0x6f077420 want='FUN_6f08ddb0(0x1e)'
+[PASS] D_0x6f0774a0 want='FUN_6f08df70(0x1f)'
+[PASS] D_0x6f077520 want='FUN_6f08e0d0(0x20)'
+E switch_case_spectrum
+[PASS] E_case_set got=['0x0', '0x1', '0x10', '0x11', '0x12', '0x13', '0x15', '0x16', '0x17', '0x18', '0x19', '0x1a', '0x1b', '0x1c', '0x1d', '0x1e', '0x1f', '0x2', '0x20', '0x3', '0x4', '0x5', '0x6', '0x7', '0x8', '0x9', '0xa', '0xb', '0xc', '0xd', '0xe', '0xf']
+[PASS] E_no_33_38_case 0x21..0x26 应缺席
+F plus2c_func_bounded_census
+[PASS] F_no_imm33_38_station bad=[]
+  total_stations=47
+    0x6f06d505 func=0x6f06c170 mov dword ptr [edi + 0x2c], eax imm=-
+    0x6f06d6c7 func=0x6f06d610 mov dword ptr [ecx + 0x2c], edx imm=-
+    0x6f06d790 func=0x6f06d610 mov dword ptr [ebx + 0x2c], eax imm=-
+    0x6f06f5fc func=0x6f06e920 mov dword ptr [edi + 0x2c], eax imm=-
+    0x6f06f722 func=0x6f06e920 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f06f993 func=0x6f06e920 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f06f9f5 func=0x6f06e920 mov dword ptr [ecx + 0x2c], eax imm=-
+    0x6f06fa5a func=0x6f06e920 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f0709a8 func=0x6f06fdc0 mov dword ptr [edi + 0x2c], eax imm=-
+    0x6f070a14 func=0x6f06fdc0 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f070c06 func=0x6f06fdc0 mov dword ptr [ebx + 0x2c], eax imm=-
+    0x6f070e27 func=0x6f06fdc0 mov dword ptr [ecx + 0x2c], eax imm=-
+    0x6f070f39 func=0x6f06fdc0 mov dword ptr [ecx + 0x2c], eax imm=-
+    0x6f071434 func=0x6f0711e0 mov dword ptr [ebx + 0x2c], eax imm=-
+    0x6f071c4b func=0x6f0711e0 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f071ccf func=0x6f0711e0 mov dword ptr [ecx + 0x2c], eax imm=-
+    0x6f071e10 func=0x6f0711e0 mov dword ptr [edi + 0x2c], eax imm=-
+    0x6f0730ca func=0x6f0726c0 mov dword ptr [esi + 0x2c], 0 imm=0x0
+    0x6f073788 func=0x6f0726c0 mov dword ptr [esi + 0x2c], 0 imm=0x0
+    0x6f0749e3 func=0x6f073ee0 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f074a4f func=0x6f073ee0 mov dword ptr [ecx + 0x2c], eax imm=-
+    0x6f07529d func=0x6f073ee0 mov dword ptr [edx + 0x2c], eax imm=-
+    0x6f075957 func=0x6f0752e0 mov dword ptr [edx + 0x2c], eax imm=-
+    0x6f079faa func=0x6f0791a0 mov dword ptr [edi + 0x2c], eax imm=-
+    0x6f07a596 func=0x6f0791a0 mov dword ptr [edi + 0x2c], eax imm=-
+    0x6f07b5d4 func=0x6f07a5e0 mov dword ptr [edi + 0x2c], 1 imm=0x1
+    0x6f0951ba func=0x6f094ba0 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f09642e func=0x6f096160 mov dword ptr [eax + 0x2c], esi imm=-
+    0x6f0970cb func=0x6f096160 mov dword ptr [esi + 0x2c], 0 imm=0x0
+    0x6f09735e func=0x6f096160 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f0a3dce func=0x6f0a3ce0 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f0a7360 func=0x6f0a6200 mov dword ptr [ecx + 0x2c], 0 imm=0x0
+    0x6f0a7871 func=0x6f0a77c0 mov dword ptr [esi + 0x2c], 0 imm=0x0
+    0x6f0bc4b0 func=0x6f0bc130 mov dword ptr [esi + 0x2c], 0 imm=0x0
+    0x6f0bc863 func=0x6f0bc130 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f0bc8bc func=0x6f0bc130 and dword ptr [esi + 0x2c], 0xfffffff7 imm=0xfffffff7
+    0x6f0bc9e3 func=0x6f0bc130 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f0bca2b func=0x6f0bc130 and dword ptr [esi + 0x2c], 0xffffffef imm=0xffffffef
+    0x6f0bca63 func=0x6f0bc130 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f0bcaab func=0x6f0bc130 and dword ptr [esi + 0x2c], 0xffffffdf imm=0xffffffdf
+    0x6f0bcf13 func=0x6f0bc130 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f0bcf6c func=0x6f0bc130 and dword ptr [esi + 0x2c], 0xfffffffe imm=0xfffffffe
+    0x6f0bd6f3 func=0x6f0bd630 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f0bd73b func=0x6f0bd630 and dword ptr [esi + 0x2c], 0xfffffffb imm=0xfffffffb
+    0x6f0bdac3 func=0x6f0bd630 mov dword ptr [esi + 0x2c], eax imm=-
+    0x6f0bdb0b func=0x6f0bd630 and dword ptr [esi + 0x2c], 0xfffffffd imm=0xfffffffd
+    0x6f0be0d7 func=0x6f0bd630 mov dword ptr [ecx + 0x2c], eax imm=-
+[PASS] F_base_ctor_station got=('mov', 'dword ptr [edi + 0x2c], eax')
+[PASS] F_sf_call_base got=[('0x6f06fc1c', '0x6f06f570')]
+[PASS] F_sf_lineage_bit got=[('0x6f06fce5', 'dword ptr [esi + 0x48], 0x8000000')]
+G pool_body_pins
+[PASS] G_tag_string got='.?AUBATCHEDRENDERFONTDESC@@'
+H slot12_gate_pins
+[PASS] H210_0x6f0c0213 got='CMP dword ptr [ECX + 0x8c], 0x0' want='cmp dword ptr [ecx + 0x8c], 0x0'
+[PASS] H210_0x6f0c021c got='MOV EAX, dword ptr [ECX + 0x9c]' want='mov eax, dword ptr [ecx + 0x9c]'
+[PASS] H210_0x6f0c0226 got='CMP byte ptr [EAX], 0x0' want='cmp byte ptr [eax], 0x0'
+[PASS] H210_0x6f0c022b got='PUSH ECX' want='push ecx'
+[PASS] H210_0x6f0c022c got='MOV ECX, dword ptr [EBP + 0x8]' want='mov ecx, dword ptr [ebp + 0x8]'
+[PASS] H210_0x6f0c022f got='CALL 0x6f0c07c0' want='call 0x6f0c07c0'
+[PASS] H210_0x6f0c0235 got='RET 0x4' want='ret 0x4'
+[PASS] H240_0x6f0c0243 got='CMP dword ptr [ECX + 0x8c], 0x0' want='cmp dword ptr [ecx + 0x8c], 0x0'
+[PASS] H240_0x6f0c0250 got='CALL 0x6f0c0830' want='call 0x6f0c0830'
+[PASS] H240_0x6f0c0256 got='RET 0x4' want='ret 0x4'
+I vtable_face
+[PASS] I_vt_fs_slot12 got=0x6f0c0210
+[PASS] I_vt_tx_slot12 got=0x6f0c0240
+[PASS] I_col_fs got=0x6fa6ff14
+[PASS] I_col_fs_td got='.?AVCSimpleFontString@@'
+[PASS] I_refs_fs12_unique got=['0x6f95ce30']
+[PASS] I_refs_tx12_unique got=['0x6f95cdf4']
+J callers_cross_pins
+[PASS] J_ev43a:FUN_6f06f570 got=['0x6f068b30', '0x6f06a550', '0x6f06f750', '0x6f06fbf0', '0x6f0775a0'] want=['0x6f068b30', '0x6f06a550', '0x6f06f750', '0x6f06fbf0', '0x6f0775a0']
+[PASS] J_ev43a:FUN_6f0c0210 got=[] want=[]
+[PASS] J_ev43a:FUN_6f0cf9f0 got=['0x6f0cdcd0', '0x6f0ce040', '0x6f0ce350', '0x6f0ce5a0', '0x6f0ce970', '0x6f0ceda0', '0x6f9441e0'] want=['0x6f0cdcd0', '0x6f0ce040', '0x6f0ce350', '0x6f0ce5a0', '0x6f0ce970', '0x6f0ceda0', '0x6f9441e0']
+[PASS] J_ev43a:FUN_6f0cfaa0 got=[] want=[]
+[PASS] J_ev43f:FUN_6f070980 got=['0x6f071f70'] want=['0x6f071f70']
+[PASS] J_ev43f:FUN_6f0709f0 got=['0x6f072430'] want=['0x6f072430']
+[PASS] J_ev43f:FUN_6f0951a0 got=[] want=[]
+[PASS] J_walker_count12 got=12 ['0x6f090750', '0x6f092c50', '0x6f093690', '0x6f093730', '0x6f0937d0', '0x6f093a60', '0x6f093ca0', '0x6f094010', '0x6f094510', '0x6f0946d0', '0x6f0947a0', '0x6f094840']
+K walker_upstream_pins
+[PASS] K_walkers_in_table outside=[]
+[PASS] K_ev43a_0x6f0cdcd0_TSHashTableBATCHEDRENDER want='TSHashTable<BATCHEDRENDERFONTDESC,HASHKEY_NONE>::vftable'
+[PASS] K_ev43a_0x6f0cdcd0_FUN_6f0cf9f01 want='FUN_6f0cf9f0(1)'
+[PASS] K_ev43a_0x6f0cf9f0_in_ECX40 want='in_ECX[4] = 0'
+[PASS] K_ev43a_0x6f0cf9f0_FUN_6f0d0620 want='FUN_6f0d0620()'
+[PASS] K_ev43a_0x6f0cf9f0_param_10 want='param_1 == 0'
+[PASS] K_ev43a_0x6f0cf9f0_0xc want='0xc'
+[PASS] K_ev43a_0x6f0cfaa0_Ordinal_403param_1 want='Ordinal_403(param_1'
+[PASS] K_ev43a_0x6f0cfaa0_s___AUBATCHEDRENDERFONTD want='s___AUBATCHEDRENDERFONTDESC___6fb7dda0'
+[PASS] K_ev43c_0x6f095a50_PTR_LAB_6f95a4a0 want='PTR_LAB_6f95a4a0'
+[PASS] K_ev43c_0x6f095a50_0x2c want='+ 0x2c)]'
+[PASS] K_ev43c_0x6f095a50_FUN_6f094de0 want='FUN_6f094de0()'
+[PASS] K_ev43c_0x6f095a50_FUN_6f0a1380 want='FUN_6f0a1380'
+[PASS] K_ev43f_0x6f0951a0_0x2cparam_3 want='+ 0x2c) = param_3'
+[PASS] K_ev43f_0x6f0951a0_FUN_6f051310 want='FUN_6f051310'
+[PASS] K_ev43g_0x6f071f70_FrameHashNodeh want='FrameHashNode.h'
+[PASS] K_ev43g_0x6f071f70_FUN_6f070980 want='FUN_6f070980'
+assert_digest_sha256=0ff737d24fdd1ab10cb99b9323d517e3d04f61318f0b0cc3e04cfd66ac641fca
+fails=0

@@ -1,0 +1,14 @@
+{
+ "name": "ev43-g-propupstream",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f071f70",
+     "0x6f072430"
+    ]
+   }
+  }
+ ]
+}

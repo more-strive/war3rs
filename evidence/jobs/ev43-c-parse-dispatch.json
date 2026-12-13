@@ -1,0 +1,24 @@
+{
+ "name": "ev43-c-parse-dispatch",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f07c2b0",
+     "0x6f090e30",
+     "0x6f095a50",
+     "0x6f06f750",
+     "0x6f068b30",
+     "0x6f06a550"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f095a50"
+   }
+  }
+ ]
+}

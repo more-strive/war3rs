@@ -1,0 +1,30 @@
+{
+ "name": "ev43-d-defnode-writers",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f079f60",
+     "0x6f07a580",
+     "0x6f07b2c0",
+     "0x6f07b0e0",
+     "0x6f0be0b0",
+     "0x6f0a77c0"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f09642e"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0951ba"
+   }
+  }
+ ]
+}

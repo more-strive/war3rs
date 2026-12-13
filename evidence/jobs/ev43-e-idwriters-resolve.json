@@ -1,0 +1,22 @@
+{
+ "name": "ev43-e-idwriters-resolve",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0961f0",
+     "0x6f0951a0",
+     "0x6f070980",
+     "0x6f0709f0",
+     "0x6f070f10",
+     "0x6f071d90",
+     "0x6f06d490",
+     "0x6f06d6d0",
+     "0x6f073730",
+     "0x6f0746b0"
+    ]
+   }
+  }
+ ]
+}

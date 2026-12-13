@@ -1,0 +1,42 @@
+{
+ "name": "ev43-a-poolbase-bodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0c0210",
+     "0x6f0cfaa0",
+     "0x6f0cf9f0",
+     "0x6f0cdcd0",
+     "0x6f0ce290",
+     "0x6f06f570"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0c0210"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0cfaa0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f06f570"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "FUN_6f0cf9f0"
+   }
+  }
+ ]
+}

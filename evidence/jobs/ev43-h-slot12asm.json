@@ -1,0 +1,17 @@
+{
+ "name": "ev43-h-slot12asm",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f0c0210"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "FUN_6f0c0240"
+   }
+  }
+ ]
+}
