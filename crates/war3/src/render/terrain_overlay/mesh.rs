@@ -74,11 +74,19 @@ impl OverlayFace {
             .map(|(a, b)| (f32::from_bits(a), f32::from_bits(b)))?;
         let z_model = super::super::world_scene::TerrainZModel::from_terrain_data(&data)?;
         let subgrid = OverlaySubgrid::from_w3e_dims(data.width, data.height);
-        // 覆盖字节源（R305 正名：引擎 ctx+0x19c memset 0 装载期空——
-        // R297/R300 定谳 rec0 模板源非引擎等价；运行期放置域写入＝沿留）。
+        // 覆盖字节源（R306：ground14 低 nibble＝tileset 组合域桶选择——
+        // 逐 tile 的 TL 角 ground14 低 4 位→bucket_of_coverage_byte 位组合
+        // →桶→纯色类 0 暗洗；tileset 组合域 0..15 ＝ E-0252 事实④）。
         let tile_w = (data.width - 1) as usize;
         let tile_h = (data.height - 1) as usize;
-        let cov_bytes = vec![0_u8; tile_w * tile_h];
+        let mut cov_bytes = vec![0_u8; tile_w * tile_h];
+        for ty in 0..tile_h {
+            for tx in 0..tile_w {
+                let idx = ty * data.width as usize + tx;
+                let tile = &parsed.tiles[idx as usize];
+                cov_bytes[ty * tile_w + tx] = (tile.ground14() & 0xf) as u8;
+            }
+        }
         let mut cov_sub = vec![0_u8; subgrid.width as usize * subgrid.height as usize];
         for ty in 0..tile_h {
             for tx in 0..tile_w {

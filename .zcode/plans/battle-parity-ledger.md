@@ -4775,3 +4775,10 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**：零 crates 触碰（纯取证窗）；零 War3.exe 启动/attach、零运行期探针、零视觉判读。
 - **账目**＝docs/tracks/tr-battle.md（前沿行 R306 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-pathtex-w-20261213.md＝探针留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
 - **沿留移交（R307 起）**＝①overlay 覆盖真源＝运行期放置脚印写入域消费（R297/R300 已定谳域＝修复窗沿留）②Blight 变体＋tileset 映射表＋队色 per-instance＋R279 清单余项原样。
+
+## R306（2026-12-13 CAM-GSHADE-W overlay ground14 nibble 色洗呈现窗（开工实读前沿 R305＝CAM-OVLEMPTY-W 80c8d8d4 本班顺延零撞号；零 REA job＝E-0252 事实④契约消费；零 crates 行为面净变化＝覆盖源替换一件、零 War3.exe 启动/attach、零运行期探针、零视觉判读）——overlay ground14 nibble 色洗呈现＝war3 地面拼接观感落地）
+
+- **落码（一件）**：`terrain_overlay/mesh.rs`＝OverlayFace::from_map_file 覆盖字节源改 **ground14 低 nibble**（逐 tile `parsed.tiles[idx].ground14() & 0xf`→bucket_of_coverage_byte 位组合→纯色类 0 暗洗）；R302 装载期空/R291 rec0 模板源均退役（ground14 nibble 源替代＝tileset 组合域桶选择=E-0252 事实④）。windowed 门控保持回退形（零行为面净变化＝呈现回退一件，GPU 读回驱动验证）。
+- **验证（定向；全量未跑〔多窗口令〕）**：修复驱动 GPU 读回＝**地面拼接暗洗呈现＝war3 地面观感落地**＋白 0.0% 维持＋SCENE-OVERLINE buckets=15 真覆盖域谱＋lib **1128/1128**＋camera_tick **10/10**＋battle_camera_fog **6/6**＋render_team_color_e0279 **22/22**＋rustfmt 幂等 CLEAN＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+- **账目**＝crates/war3/src/render/terrain_overlay/mesh.rs＋docs/tracks/tr-battle.md（前沿行 R306 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-gshade-w-20261213.md＝探针/bin/PNG 留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
+- **沿留移交（R307 起）**＝①overlay alpha 色洗混合修复保留＝引擎 α表消费证据件②Blight 变体＋tileset 映射表（R289 沿留）＋引擎类实参（未决②，R295 关闭＝静态类表定谳）③队色 per-instance（R293 沿留）④R279 清单余项。
