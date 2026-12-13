@@ -1,0 +1,15 @@
+{
+ "name": "ev32-b-writeside",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f72ef15" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f7295dd" } },
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f729260", "0x6f72a8c0"] }
+  },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f737a70" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f712f50" } },
+  { "tool": "xrefs", "args": { "address": "0x6f72a8c0" } }
+ ]
+}

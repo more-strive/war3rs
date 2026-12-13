@@ -1,0 +1,14 @@
+{
+ "name": "ev32-d-writers",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f7193e7" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f70c0a7" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f74b153" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f73cdea" } },
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f7216e0"] }
+  }
+ ]
+}

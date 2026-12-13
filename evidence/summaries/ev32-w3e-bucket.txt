@@ -1,0 +1,20 @@
+ev32 arm4 DotA coverage-bucket recompute (product-chain transcription)
+map=DotA v6.83d.w3x war3map.w3e size=116568 ver=11
+dims=129x129 origin_bits=(c6000000,c6000000) origin_f32=(-8192.0,-8192.0)
+quantize(col0)=192 quantize(col128)=320 (x9 域)
+tiles=16641 short_a_lo_nib_top=[7960, 7989, 8030, 8082, 8088, 8096, 8111, 8113]
+tile_dist={-1: 8, 1: 24, 2: 24, 3: 72, 4: 24, 5: 72, 6: 72, 7: 215, 8: 23, 9: 72, 10: 70, 11: 216, 12: 69, 13: 216, 14: 215, 15: 656, 16: 14336}
+tile_total=16384
+subcell_dist={-1: 128, 16: 229376, 4: 384, 2: 384, 6: 1152, 1: 384, 5: 1152, 3: 1152, 7: 3440, 8: 368, 12: 1104, 10: 1120, 14: 3440, 9: 1152, 13: 3456, 11: 3456, 15: 10496}
+bucket16_share=0.8750 (229376/262144)
+bucket16_bit_hits={7: 135, 15: 8192, 23: 8192, 31: 8192} bit_only={7: 0, 15: 2037, 23: 2034, 31: 2024}
+assert_bucket16=229376 expect=229376 PASS
+assert_bucket15=10496 expect=10496 PASS
+assert_skip=128 expect=128 PASS
+assert_total=262144 expect=262144 PASS
+origin=0.0 -> bucket16=262144 (100.00%)
+origin=8192.0 -> bucket16=262144 (100.00%)
+origin=-4096.0 -> bucket16=245760 (93.75%)
+origin=-8192.0 -> bucket16=229376 (87.50%)
+engine_domain_loadtime: rec0=0 -> fold=0 -> bucket=-1 (全 skip，零绘制)
+assert_digest_sha256=73837383a6273a82d1efeadef84ab6ac5ee4c9a3dc52dc39200b518a6bc5d5a7

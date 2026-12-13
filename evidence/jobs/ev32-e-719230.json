@@ -1,0 +1,10 @@
+{
+ "name": "ev32-e-719230",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f719230", "0x6f73cdd0"] }
+  }
+ ]
+}

@@ -1,0 +1,2443 @@
+ev32 arm3 disp32 census (.text linear sweep, capstone 32)
+dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+insns=3879851
+disp_0x17c total=379 write=127 read=252
+  0x6f07093a R lea eax, [esi + 0x17c]
+  0x6f070941 R lea ecx, [edi + 0x17c]
+  0x6f07ffaf W mov dword ptr [edi + 0x17c], 0
+  0x6f0800c0 W mov dword ptr [esi + 0x17c], 0
+  0x6f0806aa W mov dword ptr [esi + 0x17c], 0
+  0x6f0808bf W mov dword ptr [esi + 0x17c], eax
+  0x6f080a11 R cmp dword ptr [esi + 0x17c], eax
+  0x6f082649 R lea esi, [edi + 0x17c]
+  0x6f082809 R lea ecx, [esi + 0x17c]
+  0x6f082acf R lea eax, [esi + 0x17c]
+  0x6f082ad6 R lea ecx, [edi + 0x17c]
+  0x6f082d0d R lea ecx, [edi + 0x17c]
+  0x6f082d24 R lea ecx, [edi + 0x17c]
+  0x6f08326a R lea ecx, [esi + 0x17c]
+  0x6f083281 R lea ecx, [esi + 0x17c]
+  0x6f083a73 R lea ecx, [esi + 0x17c]
+  0x6f083abe R lea ecx, [esi + 0x17c]
+  0x6f083af4 R lea esi, [ecx + 0x17c]
+  0x6f083b63 R lea ecx, [esi + 0x17c]
+  0x6f083bc3 R lea ecx, [esi + 0x17c]
+  0x6f083c23 R lea ecx, [esi + 0x17c]
+  0x6f083e28 R lea ecx, [edi + 0x17c]
+  0x6f083e3f R lea ecx, [edi + 0x17c]
+  0x6f083e5e R lea ecx, [edi + 0x17c]
+  0x6f092db3 R cmp dword ptr [ebx + 0x17c], 0
+  0x6f092dc7 R mov ecx, dword ptr [ebx + 0x17c]
+  0x6f0932da R lea ecx, [edi + 0x17c]
+  0x6f093354 R lea ecx, [edi + 0x17c]
+  0x6f093c59 W mov dword ptr [edi + 0x17c], eax
+  0x6f093c8e W mov dword ptr [edi + 0x17c], eax
+  0x6f0955d6 W mov dword ptr [ecx + 0x17c], eax
+  0x6f0a2ca0 W mov dword ptr [esi + 0x17c], 0
+  0x6f0a3c84 W movss dword ptr [esi + 0x17c], xmm1
+  0x6f0a479a W mov dword ptr [esi + 0x17c], 0
+  0x6f0a4915 R cmp dword ptr [esi + 0x17c], ebx
+  0x6f0a4cf3 R cmp dword ptr [edi + 0x17c], eax
+  0x6f0a6281 W mov dword ptr [esi + 0x17c], eax
+  0x6f0a66f6 W mov dword ptr [esi + 0x17c], 0
+  0x6f0a6894 R movss xmm2, dword ptr [esi + 0x17c]
+  0x6f0a6c1a R movss xmm0, dword ptr [ecx + 0x17c]
+  0x6f0a7230 R lea eax, [esi + 0x17c]
+  0x6f0a7ab9 R lea edx, [esi + 0x17c]
+  0x6f0a7aee R lea ecx, [esi + 0x17c]
+  0x6f0a7b11 R mov eax, dword ptr [esi + 0x17c]
+  0x6f0a7b17 R lea edi, [esi + 0x17c]
+  0x6f0a868c R mov ecx, dword ptr [ebx + 0x17c]
+  0x6f0a869d W mov dword ptr [ebx + 0x17c], edx
+  0x6f0a97ce R cmp dword ptr [edi + 0x17c], 0
+  0x6f0a983e W mov dword ptr [edi + 0x17c], 0
+  0x6f0a9ced W mov dword ptr [edi + 0x17c], 1
+  0x6f0aa0ab W mov dword ptr [esi + 0x17c], 1
+  0x6f0ad9d3 R movss xmm3, dword ptr [ecx + 0x17c]
+  0x6f0ae200 R movss xmm3, dword ptr [ecx + 0x17c]
+  0x6f0b0f27 R movss xmm3, dword ptr [ecx + 0x17c]
+  0x6f0b6a7a W mov dword ptr [esi + 0x17c], eax
+  0x6f0b6d72 R mov eax, dword ptr [esi + 0x17c]
+  0x6f0b85fb R mov eax, dword ptr [ebx + 0x17c]
+  0x6f0b8b23 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f0c1b58 W mov dword ptr [esi + 0x17c], 0
+  0x6f0c1e9f R mov eax, dword ptr [edi + 0x17c]
+  0x6f0c2391 R mov eax, dword ptr [edi + 0x17c]
+  0x6f0c23ad R mov eax, dword ptr [edi + 0x17c]
+  0x6f0c23c1 R mov eax, dword ptr [edi + 0x17c]
+  0x6f0c23ee W mov dword ptr [edi + 0x17c], 0
+  0x6f0c2794 R mov edi, dword ptr [esi + 0x17c]
+  0x6f0e4080 W mov dword ptr [esi + 0x17c], 0x3f800000
+  0x6f0e7247 W movdqu xmmword ptr [ecx + 0x17c], xmm0
+  0x6f0e73d2 R movdqu xmm0, xmmword ptr [ecx + 0x17c]
+  0x6f0eae51 R movss xmm0, dword ptr [esi + 0x17c]
+  0x6f0efdcf W mov dword ptr [esi + 0x17c], eax
+  0x6f1221cd W mov dword ptr [ecx + 0x17c], 0
+  0x6f13fc58 W mov dword ptr [edx + 0x17c], 0
+  0x6f17072e W mov dword ptr [esi + 0x17c], eax
+  0x6f171609 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f17160f R cmp eax, dword ptr [esi + 0x17c]
+  0x6f19d1eb R movq xmm0, qword ptr [ebx + 0x17c]
+  0x6f19d1f3 R movq qword ptr [edi + 0x17c], xmm0
+  0x6f19dda2 R movq xmm0, qword ptr [ecx + 0x17c]
+  0x6f19eff7 R movq qword ptr [esi + 0x17c], xmm0
+  0x6f2886ef W mov dword ptr [esi + 0x17c], 1
+  0x6f2890f8 W mov dword ptr [esi + 0x17c], 0
+  0x6f28d077 R mov ebx, dword ptr [esi + 0x17c]
+  0x6f28d0e0 W mov dword ptr [esi + 0x17c], 0
+  0x6f28dbc5 R cmp dword ptr [ecx + 0x17c], 0
+  0x6f28dc2d W mov dword ptr [eax + 0x17c], 1
+  0x6f290c1f W mov dword ptr [esi + 0x17c], eax
+  0x6f290c2a R mov ecx, dword ptr [esi + 0x17c]
+  0x6f296912 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f296948 R push dword ptr [esi + 0x17c]
+  0x6f29695d R mov ecx, dword ptr [esi + 0x17c]
+  0x6f296df6 R mov edx, dword ptr [ecx + 0x17c]
+  0x6f299adc R mov esi, dword ptr [edi + 0x17c]
+  0x6f299d12 R mov eax, dword ptr [edi + 0x17c]
+  0x6f29b700 R push dword ptr [esi + 0x17c]
+  0x6f29d273 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f29ea39 W mov dword ptr [eax + 0x17c], ecx
+  0x6f2a64fd R lea ecx, [esi + 0x17c]
+  0x6f2a737c W mov dword ptr [esi + 0x17c], 0
+  0x6f2a7d99 R lea ecx, [esi + 0x17c]
+  0x6f2a80e6 W mov dword ptr [esi + 0x17c], 0
+  0x6f2a836c W mov dword ptr [esi + 0x17c], 0
+  0x6f2a83dc W mov dword ptr [esi + 0x17c], 0
+  0x6f2aa9bb R lea ecx, [esi + 0x17c]
+  0x6f2ab811 R lea ecx, [esi + 0x17c]
+  0x6f2aedfa R lea ecx, [esi + 0x17c]
+  0x6f2af559 R lea ecx, [esi + 0x17c]
+  0x6f2af5cc R lea ecx, [esi + 0x17c]
+  0x6f2b38a6 R fstp dword ptr [edi + 0x17c]
+  0x6f2b3b70 R movss xmm0, dword ptr [edi + 0x17c]
+  0x6f2b480d R mov ecx, dword ptr [edi + 0x17c]
+  0x6f2b7113 W mov dword ptr [esi + 0x17c], eax
+  0x6f2b7156 R cmp dword ptr [esi + 0x17c], 0
+  0x6f2b71f3 W mov dword ptr [esi + 0x17c], eax
+  0x6f2b724a R cmp dword ptr [esi + 0x17c], 0
+  0x6f2b86ee W mov dword ptr [esi + 0x17c], ecx
+  0x6f2b9191 W mov dword ptr [esi + 0x17c], eax
+  0x6f2b91e9 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2b928f R push dword ptr [esi + 0x17c]
+  0x6f2b9b0f W mov dword ptr [edi + 0x17c], eax
+  0x6f2b9b96 R cmp dword ptr [edi + 0x17c], 0
+  0x6f2b9be5 R mov ecx, dword ptr [edi + 0x17c]
+  0x6f2ba9e7 W mov dword ptr [esi + 0x17c], eax
+  0x6f2baa18 R cmp dword ptr [esi + 0x17c], 0
+  0x6f2bbcf3 W mov dword ptr [esi + 0x17c], eax
+  0x6f2bbd52 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2bbe3a R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2be9b9 W mov dword ptr [esi + 0x17c], eax
+  0x6f2bea07 R cmp dword ptr [esi + 0x17c], 0
+  0x6f2beaaa W mov dword ptr [esi + 0x17c], eax
+  0x6f2beb59 R mov eax, dword ptr [esi + 0x17c]
+  0x6f2bebed W mov dword ptr [esi + 0x17c], eax
+  0x6f2c1ea9 R mov ecx, dword ptr [edi + 0x17c]
+  0x6f2ca159 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2d2208 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2d232f R lea ecx, [esi + 0x17c]
+  0x6f2dac75 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2dd105 R mov ecx, dword ptr [edi + 0x17c]
+  0x6f2de7af R lea esi, [ebx + 0x17c]
+  0x6f2e3482 R lea ecx, [esi + 0x17c]
+  0x6f2e4381 W mov dword ptr [edi + 0x17c], eax
+  0x6f2e4451 R lea ecx, [esi + 0x17c]
+  0x6f2e5b9a R mov ecx, dword ptr [edi + 0x17c]
+  0x6f2e5e67 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e5eb1 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e5f1e R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e5f68 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e5fe6 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e6266 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e7645 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e9876 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f2e98f9 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f302a5b W mov byte ptr [ecx + 0x17c], 0
+  0x6f317f9c W mov dword ptr [ecx + 0x17c], 0
+  0x6f319085 W mov dword ptr [ecx + 0x17c], 0
+  0x6f323491 R mov ecx, dword ptr [eax + 0x17c]
+  0x6f3234cf R mov eax, dword ptr [eax + 0x17c]
+  0x6f3272fb R mov eax, dword ptr [eax + 0x17c]
+  0x6f327342 R mov eax, dword ptr [eax + 0x17c]
+  0x6f32739b R mov eax, dword ptr [eax + 0x17c]
+  0x6f33208f R movss xmm0, dword ptr [edi + 0x17c]
+  0x6f33209b W movss dword ptr [edi + 0x17c], xmm0
+  0x6f33cc30 R movss xmm0, dword ptr [edi + 0x17c]
+  0x6f34018f W mov dword ptr [edi + 0x17c], 0xffffffff
+  0x6f35f0a6 W mov dword ptr [esi + 0x17c], 0
+  0x6f368f9a W mov dword ptr [esi + 0x17c], eax
+  0x6f368fc4 R cmp dword ptr [esi + 0x17c], eax
+  0x6f368fcd W mov dword ptr [esi + 0x17c], eax
+  0x6f368fdc R cmp dword ptr [esi + 0x17c], 0
+  0x6f370c5c R cmp dword ptr [edi + 0x17c], edx
+  0x6f370c64 R push dword ptr [edi + 0x17c]
+  0x6f370d27 R cmp dword ptr [edi + 0x17c], edx
+  0x6f370d2f R push dword ptr [edi + 0x17c]
+  0x6f37e80e W mov dword ptr [esi + 0x17c], 0
+  0x6f3801e8 R mov ecx, dword ptr [ebx + 0x17c]
+  0x6f3801fb W mov dword ptr [ebx + 0x17c], esi
+  0x6f38037a W mov dword ptr [esi + 0x17c], 0
+  0x6f380539 W mov dword ptr [esi + 0x17c], 0
+  0x6f380a08 W mov dword ptr [edi + 0x17c], 1
+  0x6f381ec6 W mov dword ptr [esi + 0x17c], 0
+  0x6f382126 W mov dword ptr [esi + 0x17c], 0
+  0x6f3821ba W mov dword ptr [edi + 0x17c], 0
+  0x6f383ee8 W mov dword ptr [esi + 0x17c], 0
+  0x6f3847c9 W mov dword ptr [edi + 0x17c], 1
+  0x6f384dac W mov dword ptr [esi + 0x17c], 0
+  0x6f386e1d R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3872ae R mov ecx, dword ptr [esi + 0x17c]
+  0x6f387bc9 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f38aab9 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f38d263 W add dword ptr [esi + 0x17c], edi
+  0x6f38d26f R push dword ptr [esi + 0x17c]
+  0x6f38ddff R mov ecx, dword ptr [eax + 0x17c]
+  0x6f38f823 R mov eax, dword ptr [esi + 0x17c]
+  0x6f390fc8 R lea edi, [ebx + 0x17c]
+  0x6f3913b9 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3913ce W mov dword ptr [esi + 0x17c], 0
+  0x6f39236a R cmp dword ptr [ebx + 0x17c], edi
+  0x6f3923c7 W mov dword ptr [ebx + 0x17c], edi
+  0x6f394906 R lea ecx, [esi + 0x17c]
+  0x6f396d56 W mov dword ptr [esi + 0x17c], eax
+  0x6f396d78 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f396d8b R mov ecx, dword ptr [esi + 0x17c]
+  0x6f396da1 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f396db7 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f396de7 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f396df7 R mov edx, dword ptr [esi + 0x17c]
+  0x6f396e7c R push dword ptr [esi + 0x17c]
+  0x6f396e97 R push dword ptr [esi + 0x17c]
+  0x6f396eb4 R mov eax, dword ptr [esi + 0x17c]
+  0x6f39733d R cmp dword ptr [esi + 0x17c], 0
+  0x6f398d70 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f399460 R mov ecx, dword ptr [ecx + 0x17c]
+  0x6f39a10b R cmp dword ptr [ecx + 0x17c], 0
+  0x6f39af6e W mov dword ptr [edi + 0x17c], eax
+  0x6f39b086 R mov eax, dword ptr [edi + 0x17c]
+  0x6f39ca50 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f3a2b09 R mov edi, dword ptr [esi + 0x17c]
+  0x6f3a2b3f R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3a2b52 W mov dword ptr [esi + 0x17c], 0
+  0x6f3a42da R cmp dword ptr [esi + 0x17c], 0
+  0x6f3a4a43 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3a4a59 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3a4a78 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3a5233 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3a5268 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3a58f4 R mov edx, dword ptr [esi + 0x17c]
+  0x6f3a8072 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3a8108 R call dword ptr [eax + 0x17c]
+  0x6f3a9a22 R cmp dword ptr [eax + 0x17c], 0
+  0x6f3abdee R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3abe07 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3af076 W mov dword ptr [ecx + 0x17c], eax
+  0x6f3b1a49 R mov edx, dword ptr [esi + 0x17c]
+  0x6f3b1a61 W mov dword ptr [esi + 0x17c], ecx
+  0x6f3b1ed6 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b1ee9 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b1f67 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b1f86 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b1faa R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b1fc9 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b202b R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b204a R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b2074 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b2093 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b20bd R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b20dc R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b2103 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b2122 R mov ecx, dword ptr [esi + 0x17c]
+  0x6f3b3560 R mov ecx, dword ptr [ebx + 0x17c]
+  0x6f3b3582 W mov dword ptr [ebx + 0x17c], esi
+  0x6f3ba9c5 R mov eax, dword ptr [ebx + 0x17c]
+  0x6f3baabd R mov eax, dword ptr [ebx + 0x17c]
+  0x6f3be60d R lea ecx, [edi + 0x17c]
+  0x6f3be72f R mov eax, dword ptr [edi + 0x17c]
+  0x6f3be73f R mov eax, dword ptr [edi + ecx*4 + 0x17c]
+  0x6f3bf2a5 W mov dword ptr [esi + 0x17c], 1
+  0x6f3bf52c W mov dword ptr [edi + 0x17c], 1
+  0x6f3c184e R push dword ptr [ebx + 0x17c]
+  0x6f3c1920 R mov eax, dword ptr [edi + 0x17c]
+  0x6f3c20bc R mov eax, dword ptr [ebx + 0x17c]
+  0x6f3c24d6 W mov dword ptr [ecx + 0x17c], eax
+  0x6f3c257a R cmp dword ptr [edi + 0x17c], esi
+  0x6f3c2594 W mov dword ptr [edi + 0x17c], esi
+  0x6f3c34df W mov dword ptr [esi + 0x17c], 0
+  0x6f3c3743 R movq qword ptr [esi + 0x17c], xmm0
+  0x6f3c38f6 R movq qword ptr [esi + 0x17c], xmm0
+  0x6f3c390d R lea edi, [esi + 0x17c]
+  0x6f3c398a R movq qword ptr [esi + 0x17c], xmm0
+  0x6f3c39db R lea edi, [esi + 0x17c]
+  0x6f3c3b85 R movq qword ptr [esi + 0x17c], xmm0
+  0x6f3c3bd3 W movss dword ptr [esi + 0x17c], xmm0
+  0x6f3c3bf4 R lea edi, [esi + 0x17c]
+  0x6f3c3d3e R movss xmm0, dword ptr [edi + 0x17c]
+  0x6f3c3f4f R movss xmm0, dword ptr [edi + 0x17c]
+  0x6f3c44c1 R movq qword ptr [edi + 0x17c], xmm0
+  0x6f3c46e5 R lea ecx, [edi + 0x17c]
+  0x6f3cb827 W mov dword ptr [esi + 0x17c], 0
+  0x6f3cb845 W mov dword ptr [esi + 0x17c], 0
+  0x6f3cc58b W mov dword ptr [esi + 0x17c], 0x6f95254c
+  0x6f3d0ad0 R lea ecx, [esi + 0x17c]
+  0x6f3d7ae8 R lea ecx, [esi + 0x17c]
+  0x6f3de0d1 R mov ebx, dword ptr [edi + 0x17c]
+  0x6f3ebe1b R lea ecx, [edi + 0x17c]
+  0x6f3ec2d9 R lea ecx, [edi + 0x17c]
+  0x6f3f6e70 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f401296 W mov dword ptr [edi + 0x17c], eax
+  0x6f40194d R mov eax, dword ptr [esi + 0x17c]
+  0x6f401953 R lea ecx, [esi + 0x17c]
+  0x6f4102cf R push dword ptr [ebx + 0x17c]
+  0x6f4109b0 R mov eax, dword ptr [esi + 0x17c]
+  0x6f4109b6 R lea ecx, [esi + 0x17c]
+  0x6f4196db R lea ecx, [esi + 0x17c]
+  0x6f46e2d4 R call dword ptr [eax + 0x17c]
+  0x6f474b39 W mov dword ptr [esi + 0x17c], eax
+  0x6f48af7c W mov dword ptr [esi + 0x17c], 0
+  0x6f48b7b4 W mov dword ptr [esi + 0x17c], 0x6f96fd80
+  0x6f4a27d1 R lea ecx, [edi + 0x17c]
+  0x6f4c1f1f R mov eax, dword ptr [ebx + 0x17c]
+  0x6f4c1f2b R lea ecx, [ebx + 0x17c]
+  0x6f5716db R movss xmm0, dword ptr [edx + ebx*8 + 0x17c]
+  0x6f5718d7 R mov eax, dword ptr [esi + ebx*8 + 0x17c]
+  0x6f571910 R mov eax, dword ptr [edx + ebx*8 + 0x17c]
+  0x6f57f13b W mov dword ptr [edi + 0x17c], eax
+  0x6f582103 W mov dword ptr [esi + 0x17c], eax
+  0x6f583199 R lea ebx, [esi + 0x17c]
+  0x6f585fab W mov dword ptr [edi + ebx*8 + 0x17c], eax
+  0x6f58618d W mov dword ptr [esi + eax*8 + 0x17c], ebx
+  0x6f58d5fb R lea ebx, [edi + 0x17c]
+  0x6f59b34b W mov dword ptr [esi + 0x17c], 0
+  0x6f59b369 W mov dword ptr [esi + 0x17c], 0
+  0x6f5fabbe W mov dword ptr [esi + 0x17c], 0
+  0x6f635897 R call dword ptr [eax + 0x17c]
+  0x6f643876 W mov dword ptr [esi + 0x17c], 0
+  0x6f643894 W mov dword ptr [esi + 0x17c], 0
+  0x6f64f632 W mov dword ptr [ebx + 0x17c], 1
+  0x6f64f63e W mov dword ptr [ebx + 0x17c], 3
+  0x6f64f64a W mov dword ptr [ebx + 0x17c], 2
+  0x6f64f8af W mov dword ptr [ebx + 0x17c], 1
+  0x6f65b2ca W mov dword ptr [edi + 0x17c], eax
+  0x6f66d37e R mov eax, dword ptr [eax + 0x17c]
+  0x6f66f48e W mov dword ptr [ebx + 0x17c], eax
+  0x6f674240 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f678e6e R push dword ptr [ebx + 0x17c]
+  0x6f682e55 W mov dword ptr [ecx + 0x17c], 0
+  0x6f684353 W mov dword ptr [ecx + 0x17c], 0
+  0x6f6865d8 R lea eax, [edi + 0x17c]
+  0x6f69337f R lea eax, [esi + 0x17c]
+  0x6f695223 R lea eax, [ecx + 0x17c]
+  0x6f70c0a7 W mov dword ptr [ebx + 0x17c], 0
+  0x6f70e2e7 W mov dword ptr [ecx + 0x17c], 0
+  0x6f70ff47 R mov eax, dword ptr [esi + 0x17c]
+  0x6f7193e7 W mov dword ptr [ebx + 0x17c], eax
+  0x6f721703 R mov eax, dword ptr [esi + 0x17c]
+  0x6f721730 W mov dword ptr [esi + 0x17c], 0
+  0x6f726989 R mov eax, dword ptr [esi + 0x17c]
+  0x6f72b342 R mov eax, dword ptr [edi + 0x17c]
+  0x6f732a1f R mov esi, dword ptr [ebx + 0x17c]
+  0x6f737aa0 R mov eax, dword ptr [edi + 0x17c]
+  0x6f7394d6 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f73cdea R mov eax, dword ptr [edx + 0x17c]
+  0x6f73ce2c R mov eax, dword ptr [edx + 0x17c]
+  0x6f73ce6c R mov eax, dword ptr [edx + 0x17c]
+  0x6f73ce9d R mov eax, dword ptr [edx + 0x17c]
+  0x6f74b153 W mov dword ptr [esi + 0x17c], 0
+  0x6f74b304 W mov dword ptr [edi + 0x17c], 0
+  0x6f74e2ec R cmp dword ptr [eax + 0x17c], 0
+  0x6f752486 R call dword ptr [eax + 0x17c]
+  0x6f75cdeb R push dword ptr [eax + 0x17c]
+  0x6f781618 W mov dword ptr [esi + 0x17c], 0
+  0x6f781918 W mov dword ptr [esi + 0x17c], 0
+  0x6f781d98 W mov dword ptr [esi + 0x17c], 0
+  0x6f7a899b R movdqu xmm0, xmmword ptr [edx + 0x17c]
+  0x6f7a89a3 W movdqu xmmword ptr [ebx + 0x17c], xmm0
+  0x6f7d847f R mov eax, dword ptr [ebx + 0x17c]
+  0x6f7d854b R mov eax, dword ptr [ebx + 0x17c]
+  0x6f7fc8b4 W mov dword ptr [esi + 0x17c], 0
+  0x6f7fd418 W mov dword ptr [esi + 0x17c], 0
+  0x6f7fd7af W mov dword ptr [esi + 0x17c], 0
+  0x6f7fdc1e W mov dword ptr [esi + 0x17c], 0
+  0x6f7fe54c R mov eax, dword ptr [ecx + 0x17c]
+  0x6f7ff1e6 R mov eax, dword ptr [ecx + 0x17c]
+  0x6f8049e7 R cmp dword ptr [esi + 0x17c], 0
+  0x6f804bb6 W inc dword ptr [esi + 0x17c]
+  0x6f8216a9 R mov eax, dword ptr [edi + 0x17c]
+  0x6f8216af W mov dword ptr [ebx + 0x17c], eax
+  0x6f8223c9 W mov dword ptr [ebx + 0x17c], eax
+  0x6f835149 W mov dword ptr [esi + 0x17c], 0
+  0x6f835b47 R fstp dword ptr [eax + 0x17c]
+  0x6f835f8e R movss xmm0, dword ptr [edi + 0x17c]
+  0x6f8364c8 R movss xmm0, dword ptr [esi + 0x17c]
+  0x6f836965 R fstp dword ptr [edi + 0x17c]
+  0x6f85b008 R sub eax, dword ptr [esi + 0x17c]
+  0x6f85b023 W mov dword ptr [esi + 0x17c], eax
+  0x6f8649f8 W mov dword ptr [ebx + 0x17c], esi
+  0x6f896bf5 W mov dword ptr [edi + 0x17c], 0xffffffff
+  0x6f89942a R lea ecx, [esi + 0x17c]
+  0x6f89d30d R movq qword ptr [ebx + 0x17c], xmm0
+  0x6f89f2e9 R push dword ptr [edi + 0x17c]
+  0x6f8a0acf W mov dword ptr [esi + 0x17c], eax
+  0x6f8a0aed W mov dword ptr [esi + 0x17c], 0xffffffff
+disp_0x178 total=517 write=146 read=371
+  0x6f07ffa5 W mov dword ptr [edi + 0x178], 0
+  0x6f0800b6 W mov dword ptr [esi + 0x178], 0
+  0x6f0806a0 W mov dword ptr [esi + 0x178], 0
+  0x6f080868 W mov dword ptr [esi + 0x178], eax
+  0x6f0809e8 R cmp dword ptr [esi + 0x178], eax
+  0x6f092d8d R cmp dword ptr [ebx + 0x178], 0
+  0x6f092da1 R mov ecx, dword ptr [ebx + 0x178]
+  0x6f093c50 W mov dword ptr [edi + 0x178], eax
+  0x6f093c85 W mov dword ptr [edi + 0x178], eax
+  0x6f0955cd W mov dword ptr [ecx + 0x178], eax
+  0x6f0a2c96 W mov dword ptr [esi + 0x178], 0
+  0x6f0a2eab R mov eax, dword ptr [esi + 0x178]
+  0x6f0a2fcb R mov eax, dword ptr [esi + 0x178]
+  0x6f0a3309 R mov eax, dword ptr [ecx + 0x178]
+  0x6f0a343b R mov edi, dword ptr [ebx + 0x178]
+  0x6f0a3507 R mov edi, dword ptr [ebx + 0x178]
+  0x6f0a3556 R mov esi, dword ptr [ebx + 0x178]
+  0x6f0a36ff R mov esi, dword ptr [edi + 0x178]
+  0x6f0a3a7f R mov eax, dword ptr [edi + 0x178]
+  0x6f0a3a90 R mov eax, dword ptr [edi + 0x178]
+  0x6f0a3aa3 R mov esi, dword ptr [edi + 0x178]
+  0x6f0a3ab2 R mov ecx, dword ptr [edi + 0x178]
+  0x6f0a3ac7 R mov eax, dword ptr [edi + 0x178]
+  0x6f0a3aeb R mov ecx, dword ptr [edi + 0x178]
+  0x6f0a3b1c R mov eax, dword ptr [edi + 0x178]
+  0x6f0a3b53 R mov edi, dword ptr [esi + 0x178]
+  0x6f0a3bab R mov edi, dword ptr [ebx + 0x178]
+  0x6f0a3c7c W movss dword ptr [esi + 0x178], xmm1
+  0x6f0a4790 W mov dword ptr [esi + 0x178], 0
+  0x6f0a4926 R mov eax, dword ptr [esi + 0x178]
+  0x6f0a49ef R mov eax, dword ptr [esi + ecx*4 + 0x178]
+  0x6f0a4a1f R mov eax, dword ptr [esi + ecx*4 + 0x178]
+  0x6f0a4a4e R mov eax, dword ptr [esi + ecx*4 + 0x178]
+  0x6f0a4a84 R mov ecx, dword ptr [esi + edx*4 + 0x178]
+  0x6f0a6249 W mov dword ptr [esi + 0x178], eax
+  0x6f0a635b W mov dword ptr [esi + 0x178], eax
+  0x6f0a63c9 W mov dword ptr [esi + 0x178], eax
+  0x6f0a66ec W mov dword ptr [esi + 0x178], 0
+  0x6f0a689c R subss xmm3, dword ptr [esi + 0x178]
+  0x6f0a6c22 R subss xmm1, dword ptr [ecx + 0x178]
+  0x6f0a7267 W mov dword ptr [esi + 0x178], 0x18
+  0x6f0a7758 R lea esi, [edi + 0x178]
+  0x6f0a7aad R mov edx, dword ptr [esi + 0x178]
+  0x6f0a7aff R mov edi, dword ptr [esi + 0x178]
+  0x6f0a8034 R mov ecx, dword ptr [edx + 0x178]
+  0x6f0a8655 R mov edx, dword ptr [ebx + 0x178]
+  0x6f0a87f5 R mov edx, dword ptr [ebx + 0x178]
+  0x6f0a926f R mov eax, dword ptr [esi + 0x178]
+  0x6f0a9bde R cmp dword ptr [edi + 0x178], 0
+  0x6f0a9c53 W mov dword ptr [edi + 0x178], 0
+  0x6f0a9cde W mov dword ptr [edi + 0x178], 1
+  0x6f0aa0a1 W mov dword ptr [esi + 0x178], 1
+  0x6f0aa59b R mov eax, dword ptr [esi + 0x178]
+  0x6f0aa61b R mov eax, dword ptr [esi + 0x178]
+  0x6f0ada05 R movss xmm4, dword ptr [ecx + 0x178]
+  0x6f0ae234 R movss xmm4, dword ptr [ecx + 0x178]
+  0x6f0b0f56 R movss xmm3, dword ptr [ecx + 0x178]
+  0x6f0b6a3e R lea eax, [esi + 0x178]
+  0x6f0b6ec0 R lea ebx, [esi + 0x178]
+  0x6f0b8640 R lea edx, [ebx + 0x178]
+  0x6f0b867c R mov ecx, dword ptr [ebx + 0x178]
+  0x6f0b868d W mov dword ptr [ebx + 0x178], edx
+  0x6f0c1b4e W mov dword ptr [esi + 0x178], 0
+  0x6f0c2074 R mov esi, dword ptr [ecx + 0x178]
+  0x6f0c2384 R mov ebx, dword ptr [edi + 0x178]
+  0x6f0c23e4 W mov dword ptr [edi + 0x178], 0
+  0x6f0c276b R mov edi, dword ptr [esi + 0x178]
+  0x6f0c96fb R mov eax, dword ptr [esi + 0x178]
+  0x6f0c977b R mov eax, dword ptr [esi + 0x178]
+  0x6f0e4076 W mov dword ptr [esi + 0x178], 0
+  0x6f0e45be W mov dword ptr [ebx + 0x178], 1
+  0x6f0eae3f R movss xmm0, dword ptr [esi + 0x178]
+  0x6f0eb13d R movq qword ptr [esi + 0x178], xmm0
+  0x6f1221c3 W mov dword ptr [ecx + 0x178], 0
+  0x6f13fc4e W mov dword ptr [edx + 0x178], 0
+  0x6f16dac8 R push dword ptr [eax + 0x178]
+  0x6f16f107 W mov dword ptr [esi + 0x178], eax
+  0x6f1702ab R mov eax, dword ptr [ebx + 0x178]
+  0x6f1715b5 R mov eax, dword ptr [edi + 0x178]
+  0x6f171620 R mov eax, dword ptr [edi + 0x178]
+  0x6f173cd5 R mov eax, dword ptr [esi + 0x178]
+  0x6f17463d R mov ecx, dword ptr [esi + 0x178]
+  0x6f1812df R lea edx, [esi + 0x178]
+  0x6f19f0ab W mov dword ptr [edi + 0x178], eax
+  0x6f231827 R call dword ptr [eax + 0x178]
+  0x6f27d7a6 R mov eax, dword ptr [eax + 0x178]
+  0x6f27dcb0 R mov eax, dword ptr [ecx + 0x178]
+  0x6f2886e5 W mov dword ptr [esi + 0x178], 0
+  0x6f2888a0 W mov dword ptr [esi + 0x178], 1
+  0x6f288da5 R lea ecx, [esi + 0x178]
+  0x6f2890ee W mov dword ptr [esi + 0x178], 0
+  0x6f2898e9 R mov ecx, dword ptr [esi + 0x178]
+  0x6f289d49 R lea ecx, [esi + 0x178]
+  0x6f28ab09 R mov ecx, dword ptr [esi + 0x178]
+  0x6f28aeb9 R lea ecx, [esi + 0x178]
+  0x6f28d0d6 W mov dword ptr [esi + 0x178], 0
+  0x6f28dc4a R cmp dword ptr [edi + 0x178], 0
+  0x6f28dc57 R mov esi, dword ptr [edi + 0x178]
+  0x6f28dc6d R mov ecx, dword ptr [edi + 0x178]
+  0x6f28dc8d W mov dword ptr [edi + 0x178], 0
+  0x6f29752f R lea ecx, [esi + 0x178]
+  0x6f299153 R lea ecx, [esi + 0x178]
+  0x6f29e9e0 R mov ecx, dword ptr [edi + 0x178]
+  0x6f29e9f3 W mov dword ptr [edi + 0x178], esi
+  0x6f29eae2 R call dword ptr [eax + 0x178]
+  0x6f29f59b R lea ecx, [edi + 0x178]
+  0x6f29f5ac R lea ecx, [edi + 0x178]
+  0x6f2a1528 R call dword ptr [eax + 0x178]
+  0x6f2a6e53 R lea ecx, [esi + 0x178]
+  0x6f2a7113 R lea ecx, [esi + 0x178]
+  0x6f2a736b W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f2a7553 R lea ecx, [esi + 0x178]
+  0x6f2a7829 R lea ecx, [esi + 0x178]
+  0x6f2a7a87 R lea ecx, [esi + 0x178]
+  0x6f2a7c37 R lea ecx, [esi + 0x178]
+  0x6f2a80dc W mov dword ptr [esi + 0x178], 0
+  0x6f2a8362 W mov dword ptr [esi + 0x178], 0
+  0x6f2a83d2 W mov dword ptr [esi + 0x178], 0
+  0x6f2a8e17 R lea ecx, [esi + 0x178]
+  0x6f2aaf4a R lea ecx, [esi + 0x178]
+  0x6f2ab0ac R lea ecx, [esi + 0x178]
+  0x6f2ab3a3 R lea ecx, [esi + 0x178]
+  0x6f2ab4fa R lea ecx, [esi + 0x178]
+  0x6f2ab5d9 R lea ecx, [esi + 0x178]
+  0x6f2ab70b R lea ecx, [esi + 0x178]
+  0x6f2abacb R mov eax, dword ptr [esi + 0x178]
+  0x6f2abbf4 R mov eax, dword ptr [edi + 0x178]
+  0x6f2ac109 R lea ecx, [esi + 0x178]
+  0x6f2ae059 R lea ecx, [esi + 0x178]
+  0x6f2ae1db R lea ecx, [esi + 0x178]
+  0x6f2ae39b R mov eax, dword ptr [esi + 0x178]
+  0x6f2ae5c9 R lea ecx, [esi + 0x178]
+  0x6f2aef9a R lea ecx, [esi + 0x178]
+  0x6f2aefea R lea ecx, [esi + 0x178]
+  0x6f2b3833 R fstp dword ptr [edi + 0x178]
+  0x6f2b3b1c R movss xmm0, dword ptr [edi + 0x178]
+  0x6f2b47e6 R mov ecx, dword ptr [edi + 0x178]
+  0x6f2b4b0e R mov ecx, dword ptr [esi + 0x178]
+  0x6f2b4cf5 R lea ecx, [edi + 0x178]
+  0x6f2b5b48 R call dword ptr [eax + 0x178]
+  0x6f2b7101 W mov dword ptr [esi + 0x178], eax
+  0x6f2b714d R cmp dword ptr [esi + 0x178], 0
+  0x6f2b71e1 W mov dword ptr [esi + 0x178], eax
+  0x6f2b723d R cmp dword ptr [esi + 0x178], 0
+  0x6f2b86d5 W mov dword ptr [esi + 0x178], eax
+  0x6f2b8707 R cmp dword ptr [esi + 0x178], 0
+  0x6f2b87e5 R mov ecx, dword ptr [esi + 0x178]
+  0x6f2b91ef W mov dword ptr [esi + 0x178], eax
+  0x6f2b927f R mov ecx, dword ptr [esi + 0x178]
+  0x6f2b9b33 W mov dword ptr [edi + 0x178], eax
+  0x6f2b9bb0 R cmp dword ptr [edi + 0x178], 0
+  0x6f2b9c01 R mov ecx, dword ptr [edi + 0x178]
+  0x6f2ba9d5 W mov dword ptr [esi + 0x178], eax
+  0x6f2baa0f R cmp dword ptr [esi + 0x178], 0
+  0x6f2bbd1d W mov dword ptr [esi + 0x178], eax
+  0x6f2bbd6d R cmp dword ptr [esi + 0x178], 0
+  0x6f2bbe00 R mov ecx, dword ptr [esi + 0x178]
+  0x6f2bbe26 R mov ecx, dword ptr [esi + 0x178]
+  0x6f2be9a7 W mov dword ptr [esi + 0x178], eax
+  0x6f2be9fe R cmp dword ptr [esi + 0x178], 0
+  0x6f2bea98 W mov dword ptr [esi + 0x178], eax
+  0x6f2beb0e R mov edi, dword ptr [esi + 0x178]
+  0x6f2beb50 R cmp dword ptr [esi + 0x178], 0
+  0x6f2bebdb W mov dword ptr [esi + 0x178], eax
+  0x6f2c02ef R call dword ptr [eax + 0x178]
+  0x6f2c03e1 R call dword ptr [eax + 0x178]
+  0x6f2c0b20 R call dword ptr [eax + 0x178]
+  0x6f2c0ffd R mov eax, dword ptr [ecx + 0x178]
+  0x6f2c12a3 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f2c16c0 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f2c16e0 R mov eax, dword ptr [ecx + 0x178]
+  0x6f2c1e8b R mov ecx, dword ptr [edi + 0x178]
+  0x6f2c1e93 R call dword ptr [eax + 0x178]
+  0x6f2c9c45 R mov ecx, dword ptr [esi + 0x178]
+  0x6f2d1bc0 R lea ecx, [esi + 0x178]
+  0x6f2d1dbf R lea ecx, [esi + 0x178]
+  0x6f2d1fca R lea ecx, [esi + 0x178]
+  0x6f2d202b R lea ecx, [esi + 0x178]
+  0x6f2d239b R mov ecx, dword ptr [esi + 0x178]
+  0x6f2d311f R lea ecx, [esi + 0x178]
+  0x6f2d5dad R mov ecx, dword ptr [ebx + 0x178]
+  0x6f2d5e94 R mov eax, dword ptr [esi + 0x178]
+  0x6f2d624d R mov ecx, dword ptr [esi + 0x178]
+  0x6f2d6796 R call dword ptr [eax + 0x178]
+  0x6f2d6e70 R call dword ptr [eax + 0x178]
+  0x6f2dac91 R call dword ptr [eax + 0x178]
+  0x6f2dd0e3 R mov ecx, dword ptr [edi + 0x178]
+  0x6f2dddcd W mov dword ptr [esi + 0x178], eax
+  0x6f2de056 R call dword ptr [eax + 0x178]
+  0x6f2de24e R cmp dword ptr [esi + 0x178], -1
+  0x6f2de257 R movzx eax, byte ptr [esi + 0x178]
+  0x6f2de26d R call dword ptr [eax + 0x178]
+  0x6f2de2a4 W mov dword ptr [esi + 0x178], ebx
+  0x6f2de485 R call dword ptr [eax + 0x178]
+  0x6f2de57f R call dword ptr [edx + 0x178]
+  0x6f2e0a35 R call dword ptr [eax + 0x178]
+  0x6f2e367a R lea ecx, [esi + 0x178]
+  0x6f2e3702 R lea ecx, [esi + 0x178]
+  0x6f2e427f R lea ecx, [esi + 0x178]
+  0x6f2e42d1 R lea ecx, [esi + 0x178]
+  0x6f2e4331 R lea ecx, [esi + 0x178]
+  0x6f2e442d W mov dword ptr [esi + 0x178], eax
+  0x6f2e4691 R lea ecx, [esi + 0x178]
+  0x6f2e5bb8 R mov ecx, dword ptr [edi + 0x178]
+  0x6f2e5bfc R mov ecx, dword ptr [edi + 0x178]
+  0x6f2e5c68 R mov ecx, dword ptr [edi + 0x178]
+  0x6f2e5e8a R mov ecx, dword ptr [esi + 0x178]
+  0x6f2e5f41 R mov ecx, dword ptr [esi + 0x178]
+  0x6f2e6009 R mov ecx, dword ptr [esi + 0x178]
+  0x6f2e6182 R mov ecx, dword ptr [ebx + 0x178]
+  0x6f2e619f R mov ecx, dword ptr [ebx + 0x178]
+  0x6f2e61bf R mov ecx, dword ptr [ebx + 0x178]
+  0x6f2e61d7 R mov ecx, dword ptr [ebx + 0x178]
+  0x6f2e62b6 R mov ecx, dword ptr [esi + 0x178]
+  0x6f2e75fd R mov ecx, dword ptr [esi + 0x178]
+  0x6f2e79c9 R cmp edx, dword ptr [ecx + 0x178]
+  0x6f2e7e84 R mov esi, dword ptr [ecx + 0x178]
+  0x6f2e88d6 W mov dword ptr [ecx + 0x178], eax
+  0x6f2e9463 R lea ecx, [edi + 0x178]
+  0x6f2ea05d R mov eax, dword ptr [esi + 0x178]
+  0x6f2eacae R call dword ptr [eax + 0x178]
+  0x6f2eaecb R call dword ptr [eax + 0x178]
+  0x6f2eb53b R call dword ptr [eax + 0x178]
+  0x6f2ed9b1 R call dword ptr [eax + 0x178]
+  0x6f2edae1 R call dword ptr [eax + 0x178]
+  0x6f2edbfc R call dword ptr [eax + 0x178]
+  0x6f2ee35c R call dword ptr [eax + 0x178]
+  0x6f2ee407 R call dword ptr [eax + 0x178]
+  0x6f2ee4fb R call dword ptr [eax + 0x178]
+  0x6f2ee918 R lea ecx, [esi + 0x178]
+  0x6f2eea0f R lea ecx, [esi + 0x178]
+  0x6f2f0211 R call dword ptr [eax + 0x178]
+  0x6f2f03e1 R call dword ptr [eax + 0x178]
+  0x6f317f90 W mov dword ptr [ecx + 0x178], 0
+  0x6f318757 W mov dword ptr [ecx + 0x178], 0
+  0x6f31907b W mov dword ptr [ecx + 0x178], 0
+  0x6f31bfea R lea ecx, [esi + 0x178]
+  0x6f3272f1 R mov ecx, dword ptr [eax + 0x178]
+  0x6f327334 R mov ecx, dword ptr [eax + 0x178]
+  0x6f327391 R mov ecx, dword ptr [eax + 0x178]
+  0x6f332050 W movdqu xmmword ptr [edi + 0x178], xmm0
+  0x6f33206b R movss xmm0, dword ptr [edi + 0x178]
+  0x6f332087 W movss dword ptr [edi + 0x178], xmm0
+  0x6f336daf R lea eax, [esi + 0x178]
+  0x6f33893e R lea eax, [ebx + 0x178]
+  0x6f33cc12 R movss xmm0, dword ptr [edi + 0x178]
+  0x6f33d0f8 W mov dword ptr [esi + 0x178], eax
+  0x6f340185 W mov dword ptr [edi + 0x178], 0
+  0x6f353205 R push dword ptr [esi + 0x178]
+  0x6f361419 R mov ecx, dword ptr [edi + 0x178]
+  0x6f3615c7 R mov ecx, dword ptr [edi + 0x178]
+  0x6f36190d W mov dword ptr [esi + 0x178], eax
+  0x6f361941 R mov ecx, dword ptr [esi + 0x178]
+  0x6f36196a R mov eax, dword ptr [esi + 0x178]
+  0x6f36199b R mov eax, dword ptr [esi + 0x178]
+  0x6f364d85 R mov ecx, dword ptr [esi + 0x178]
+  0x6f364dd7 R mov eax, dword ptr [ebx + 0x178]
+  0x6f366b2d R mov ecx, dword ptr [esi + 0x178]
+  0x6f368ffd R mov eax, dword ptr [esi + 0x178]
+  0x6f3692fc R mov ecx, dword ptr [esi + 0x178]
+  0x6f36e91f R mov ecx, dword ptr [edi + 0x178]
+  0x6f36f36b R mov ecx, dword ptr [ebx + 0x178]
+  0x6f36f45d R mov ecx, dword ptr [edi + 0x178]
+  0x6f36f55b R mov ecx, dword ptr [edi + 0x178]
+  0x6f36f662 R mov ecx, dword ptr [esi + 0x178]
+  0x6f36f712 R mov ecx, dword ptr [edi + 0x178]
+  0x6f36f9d2 R mov ecx, dword ptr [ebx + 0x178]
+  0x6f36fd29 R mov ecx, dword ptr [edi + 0x178]
+  0x6f36ff3c R mov eax, dword ptr [esi + 0x178]
+  0x6f36ffbc R mov eax, dword ptr [esi + 0x178]
+  0x6f3700b2 R mov ecx, dword ptr [edi + 0x178]
+  0x6f3701a9 R mov ecx, dword ptr [ebx + 0x178]
+  0x6f370990 R mov ecx, dword ptr [edi + 0x178]
+  0x6f370a1b R mov ecx, dword ptr [edi + 0x178]
+  0x6f37134d R mov ecx, dword ptr [edi + 0x178]
+  0x6f37e804 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f37eb71 W mov byte ptr [edi + 0x178], 0
+  0x6f3801cd W mov dword ptr [eax + 0x178], edi
+  0x6f38052f W mov dword ptr [esi + 0x178], 0
+  0x6f380abe W mov dword ptr [edi + 0x178], 0
+  0x6f381ebc W mov dword ptr [esi + 0x178], 0
+  0x6f38211c W mov dword ptr [esi + 0x178], 0
+  0x6f3821b0 W mov dword ptr [edi + 0x178], 0
+  0x6f383077 W or dword ptr [edi + 0x178], eax
+  0x6f383ede W mov dword ptr [esi + 0x178], 0
+  0x6f3847bf W mov dword ptr [edi + 0x178], 0
+  0x6f3872c5 R mov ecx, dword ptr [esi + 0x178]
+  0x6f387d70 R mov ecx, dword ptr [esi + 0x178]
+  0x6f387d8b R mov eax, dword ptr [esi + 0x178]
+  0x6f3882db R mov eax, dword ptr [esi + 0x178]
+  0x6f38883b R mov eax, dword ptr [esi + 0x178]
+  0x6f38ae3b R mov eax, dword ptr [esi + 0x178]
+  0x6f38b4ab R mov eax, dword ptr [esi + 0x178]
+  0x6f38d293 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f38d38a R mov ecx, dword ptr [edi + 0x178]
+  0x6f38d398 R mov ecx, dword ptr [edi + 0x178]
+  0x6f38dc8f R mov eax, dword ptr [ecx + 0x178]
+  0x6f38e5b6 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f38f5c0 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f38f5c8 R jmp dword ptr [eax + 0x178]
+  0x6f38f854 R lea esi, [ecx + 0x178]
+  0x6f390f9d R lea edx, [ebx + 0x178]
+  0x6f390ff7 R mov ecx, dword ptr [ebx + esi*4 + 0x178]
+  0x6f392168 R mov ecx, dword ptr [edi + 0x178]
+  0x6f392893 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3948d2 R lea ecx, [esi + 0x178]
+  0x6f3959c7 W mov dword ptr [esi + 0x178], eax
+  0x6f3959f1 R push dword ptr [esi + 0x178]
+  0x6f396b45 W mov dword ptr [edi + 0x178], eax
+  0x6f396b67 R mov ecx, dword ptr [edi + 0x178]
+  0x6f396b97 R mov ecx, dword ptr [edi + 0x178]
+  0x6f396bad R mov ecx, dword ptr [edi + 0x178]
+  0x6f396bc3 R cmp dword ptr [edi + 0x178], 0
+  0x6f396e0d W mov dword ptr [esi + 0x178], eax
+  0x6f396e29 R mov ecx, dword ptr [esi + 0x178]
+  0x6f396e41 R mov ecx, dword ptr [esi + 0x178]
+  0x6f396e5c R mov ecx, dword ptr [esi + 0x178]
+  0x6f396e6e R mov ecx, dword ptr [esi + 0x178]
+  0x6f396e82 R mov ecx, dword ptr [esi + 0x178]
+  0x6f396e8f R mov ecx, dword ptr [esi + 0x178]
+  0x6f396ea4 R mov ecx, dword ptr [esi + 0x178]
+  0x6f396ebc R mov ecx, dword ptr [esi + 0x178]
+  0x6f397330 R cmp dword ptr [esi + 0x178], 0
+  0x6f398070 R lea esi, [edi + 0x178]
+  0x6f398ea0 R mov eax, dword ptr [ecx + 0x178]
+  0x6f398ed3 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f399320 R mov eax, dword ptr [ecx + 0x178]
+  0x6f399343 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f39a3c1 R movss xmm0, dword ptr [ecx + 0x178]
+  0x6f39a497 W movss dword ptr [ecx + 0x178], xmm1
+  0x6f39b075 R cmp dword ptr [edi + 0x178], 0
+  0x6f39bd45 R lea edx, [ecx + 0x178]
+  0x6f39bd6e R mov ecx, dword ptr [esi + 0x178]
+  0x6f39bd79 R mov ecx, dword ptr [esi + 0x178]
+  0x6f39d784 R mov ecx, dword ptr [edi + 0x178]
+  0x6f3a21ac R lea ecx, [esi + 0x178]
+  0x6f3a42e7 R cmp dword ptr [esi + 0x178], 0
+  0x6f3a43d3 W mov dword ptr [esi + 0x178], 0
+  0x6f3a4a28 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3a5298 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3a5af8 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3a80a1 R call dword ptr [eax + 0x178]
+  0x6f3a8239 R call dword ptr [eax + 0x178]
+  0x6f3a932b W movdqu xmmword ptr [esi + 0x178], xmm0
+  0x6f3abb30 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3acc73 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3acc93 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3af24a W mov byte ptr [ecx + 0x178], al
+  0x6f3af25a R lea eax, [ecx + 0x178]
+  0x6f3b0b96 W mov dword ptr [ecx + 0x178], eax
+  0x6f3b12bd R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b12ea R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b1311 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3b1338 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b1368 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b1398 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b13c8 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b13fa R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b1421 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3b29a5 W mov dword ptr [esi + 0x178], edi
+  0x6f3b3296 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b32d4 R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b32fe R mov ecx, dword ptr [esi + 0x178]
+  0x6f3b4480 W mov dword ptr [ecx + 0x178], 1
+  0x6f3b4bcf R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3b4c4f R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3b4ccf R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3b53c2 R call dword ptr [eax + 0x178]
+  0x6f3b5446 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3b5466 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3b5486 R mov ecx, dword ptr [ecx + 0x178]
+  0x6f3ba276 R call dword ptr [edx + 0x178]
+  0x6f3ba996 R cmp dword ptr [ebx + 0x178], 0
+  0x6f3bc6ef W mov dword ptr [ebx + 0x178], 1
+  0x6f3bc9cf W mov dword ptr [edi + 0x178], 1
+  0x6f3be5fc R mov ecx, dword ptr [edi + 0x178]
+  0x6f3be749 W mov dword ptr [edi + 0x178], eax
+  0x6f3be754 R mov eax, dword ptr [edi + 0x178]
+  0x6f3be782 R mov ecx, dword ptr [edi + 0x178]
+  0x6f3bf290 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f3c04d0 R jmp dword ptr [eax + 0x178]
+  0x6f3c1840 R push dword ptr [ebx + 0x178]
+  0x6f3c1917 R mov eax, dword ptr [edi + 0x178]
+  0x6f3c1de8 W mov dword ptr [ecx + 0x178], eax
+  0x6f3c20b0 R mov eax, dword ptr [ebx + 0x178]
+  0x6f3c34d5 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f3c4260 R mov edx, dword ptr [ecx + 0x178]
+  0x6f3c43af W mov dword ptr [ecx + 0x178], eax
+  0x6f3c43b9 W mov dword ptr [ecx + 0x178], 0xffffffff
+  0x6f3cb831 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f3cc559 W mov dword ptr [esi + 0x178], 0
+  0x6f3cc577 W mov dword ptr [esi + 0x178], 0
+  0x6f3de0e2 R lea ecx, [edi + 0x178]
+  0x6f3f6e60 R lea eax, [ecx + 0x178]
+  0x6f3fa950 R mov eax, dword ptr [ecx + 0x178]
+  0x6f3faf6b W mov dword ptr [esi + 0x178], eax
+  0x6f3faf73 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f40935a W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f409387 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f4093c7 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f4102c2 R push dword ptr [ebx + 0x178]
+  0x6f411b34 R push dword ptr [esi + 0x178]
+  0x6f46e39e R call dword ptr [eax + 0x178]
+  0x6f474b2a W mov dword ptr [esi + 0x178], 0x6f96fd80
+  0x6f474b3f W mov dword ptr [esi + 0x178], 0x6f995708
+  0x6f48a9cd R lea ecx, [esi + 0x178]
+  0x6f48af72 W mov dword ptr [esi + 0x178], 0
+  0x6f48b399 W mov dword ptr [esi + 0x178], 0
+  0x6f4910c9 R mov ecx, dword ptr [esi + 0x178]
+  0x6f4976c9 R mov ecx, dword ptr [esi + 0x178]
+  0x6f49ac53 R lea ecx, [esi + 0x178]
+  0x6f4c047b R lea edx, [edi + 0x178]
+  0x6f4ccb5b R mov edi, dword ptr [edi + 0x178]
+  0x6f55530d W mov dword ptr [esi + 0x178], 0
+  0x6f582254 R lea edx, [esi + 0x178]
+  0x6f58d5e6 R mov ebx, dword ptr [edi + 0x178]
+  0x6f59b355 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f59dadd W movdqu xmmword ptr [esi + 0x178], xmm0
+  0x6f5b840a W mov dword ptr [ebx + 0x178], eax
+  0x6f5b8412 W mov dword ptr [ebx + 0x178], 0xffffffff
+  0x6f5bc1c8 R and eax, dword ptr [ebx + 0x178]
+  0x6f5bc1eb W mov dword ptr [ebx + 0x178], 0xffffffff
+  0x6f5e8d74 R mov ecx, dword ptr [edi + 0x178]
+  0x6f5e8d8c W mov dword ptr [edi + 0x178], eax
+  0x6f5fabb4 W mov dword ptr [esi + 0x178], 0
+  0x6f643880 W mov dword ptr [esi + 0x178], 0xffffffff
+  0x6f64f5ca W mov dword ptr [ebx + 0x178], eax
+  0x6f64f8a5 W mov dword ptr [ebx + 0x178], 0
+  0x6f6569a4 R mov eax, dword ptr [ebx + 0x178]
+  0x6f6569c6 W mov dword ptr [ebx + 0x178], 0xffffffff
+  0x6f65b2bf W mov dword ptr [edi + 0x178], eax
+  0x6f660800 R mov eax, dword ptr [esi + 0x178]
+  0x6f66b1c3 R mov eax, dword ptr [ecx + 0x178]
+  0x6f66d3a8 R mov eax, dword ptr [eax + 0x178]
+  0x6f66dc00 R mov eax, dword ptr [ecx + 0x178]
+  0x6f673b33 R mov eax, dword ptr [ebx + 0x178]
+  0x6f674733 R mov eax, dword ptr [ecx + 0x178]
+  0x6f678e61 R push dword ptr [ebx + 0x178]
+  0x6f67ef60 R mov eax, dword ptr [ecx + 0x178]
+  0x6f682e4b W mov dword ptr [ecx + 0x178], 0xffffffff
+  0x6f6c0dac R movq xmm0, qword ptr [ebx + 0x178]
+  0x6f6c0db4 R movq qword ptr [edx + 0x178], xmm0
+  0x6f70c09d W mov dword ptr [ebx + 0x178], 0
+  0x6f70e2dd W mov dword ptr [ecx + 0x178], 0
+  0x6f7154cc W mov dword ptr [esi + edi + 0x178], edx
+  0x6f7193d3 W mov dword ptr [ebx + 0x178], eax
+  0x6f721726 W mov dword ptr [esi + 0x178], 0
+  0x6f726968 R cmp dword ptr [esi + 0x178], 0
+  0x6f72b337 R mov eax, dword ptr [edi + 0x178]
+  0x6f72f8f5 R mov ecx, dword ptr [edx + eax + 0x178]
+  0x6f730bdd R add edx, dword ptr [esi + 0x178]
+  0x6f743617 W mov dword ptr [ebx + 0x178], 0
+  0x6f74b149 W mov dword ptr [esi + 0x178], 0
+  0x6f74b2fa W mov dword ptr [edi + 0x178], 0
+  0x6f74d86b R lea ecx, [esi + 0x178]
+  0x6f74d890 R lea ecx, [esi + 0x178]
+  0x6f74d8b2 R lea ecx, [esi + 0x178]
+  0x6f75ce09 R lea eax, [ecx + 0x178]
+  0x6f78160e W mov dword ptr [esi + 0x178], 0
+  0x6f78190e W mov dword ptr [esi + 0x178], 0
+  0x6f781d8e W mov dword ptr [esi + 0x178], 0
+  0x6f78348e R mov eax, dword ptr [esi + 0x178]
+  0x6f7834a7 W mov dword ptr [esi + 0x178], 0
+  0x6f78366f R mov eax, dword ptr [esi + 0x178]
+  0x6f783688 W mov dword ptr [esi + 0x178], 0
+  0x6f78396f R mov eax, dword ptr [esi + 0x178]
+  0x6f783988 W mov dword ptr [esi + 0x178], 0
+  0x6f7a898d R mov eax, dword ptr [edx + 0x178]
+  0x6f7a8993 W mov dword ptr [ebx + 0x178], eax
+  0x6f7ba14b R mov ecx, dword ptr [esi + 0x178]
+  0x6f7ba1d8 R cmp edi, dword ptr [esi + 0x178]
+  0x6f7ca960 R mov eax, dword ptr [esi + 0x178]
+  0x6f7d6422 R lea ecx, [eax + 0x178]
+  0x6f7d7610 R mov eax, dword ptr [esi + 0x178]
+  0x6f7d8460 R mov eax, dword ptr [ebx + 0x178]
+  0x6f7d8541 R mov eax, dword ptr [ebx + 0x178]
+  0x6f7fc872 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fc8a6 W mov byte ptr [esi + 0x178], 1
+  0x6f7fc96f R cmp byte ptr [esi + 0x178], 0
+  0x6f7fca02 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fcaa2 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fcb42 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fcbbf R cmp byte ptr [esi + 0x178], 0
+  0x6f7fcbfb W mov byte ptr [esi + 0x178], 0
+  0x6f7fcc47 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fcda7 W mov byte ptr [esi + 0x178], 0
+  0x6f7fd202 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fd2d2 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fd3e8 R cmp byte ptr [esi + 0x178], 0
+  0x6f7fd40a W mov byte ptr [esi + 0x178], 1
+  0x6f7fd7a8 W mov byte ptr [esi + 0x178], 0
+  0x6f7ff01c R mov al, byte ptr [ecx + 0x178]
+  0x6f7ff207 R cmp byte ptr [ecx + 0x178], 0
+  0x6f8005ae R cmp byte ptr [edi + 0x178], 0
+  0x6f801470 R cmp byte ptr [ecx + 0x178], 0
+  0x6f804ba4 R cmp byte ptr [esi + 0x178], 0
+  0x6f805db3 R cmp byte ptr [ebx + 0x178], 0
+  0x6f806122 R cmp byte ptr [esi + 0x178], al
+  0x6f806944 R cmp byte ptr [esi + 0x178], 0
+  0x6f82169d R mov eax, dword ptr [edi + 0x178]
+  0x6f8216a3 W mov dword ptr [ebx + 0x178], eax
+  0x6f822435 W mov dword ptr [ebx + 0x178], eax
+  0x6f83513f W mov dword ptr [esi + 0x178], 0
+  0x6f835f81 R push dword ptr [edi + 0x178]
+  0x6f8367b0 R mov eax, dword ptr [ecx + 0x178]
+  0x6f836954 W mov dword ptr [edi + 0x178], eax
+  0x6f837110 W mov dword ptr [eax + 0x178], 1
+  0x6f83712d W mov dword ptr [eax + 0x178], 0
+  0x6f83714a W mov dword ptr [eax + 0x178], 2
+  0x6f85aaed R sub eax, dword ptr [esi + 0x178]
+  0x6f860a53 W mov dword ptr [esi + 0x178], eax
+  0x6f864a0c W mov dword ptr [ebx + 0x178], eax
+  0x6f896bb9 W mov dword ptr [edi + 0x178], 0
+  0x6f896bd7 W mov dword ptr [edi + 0x178], 0
+  0x6f89d2c3 W mov dword ptr [ebx + 0x178], eax
+  0x6f89f2dc R push dword ptr [edi + 0x178]
+  0x6f8ab1de R mov eax, dword ptr [ebx + 0x178]
+disp_0x1ac total=402 write=111 read=291
+  0x6f070b00 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f070b06 W mov dword ptr [edi + 0x1ac], eax
+  0x6f070b80 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f070b86 W mov dword ptr [edi + 0x1ac], eax
+  0x6f071250 R lea eax, [esi + 0x1ac]
+  0x6f071257 R lea ecx, [edi + 0x1ac]
+  0x6f0716d2 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f0716d8 W mov dword ptr [edi + 0x1ac], eax
+  0x6f08158c W mov dword ptr [esi + 0x1ac], 0
+  0x6f0843eb W mov dword ptr [edi + 0x1ac], 0
+  0x6f08465a W mov dword ptr [ebx + 0x1ac], 0
+  0x6f0846f8 W mov dword ptr [ebx + 0x1ac], eax
+  0x6f084770 R cmp dword ptr [ebx + 0x1ac], eax
+  0x6f084974 W mov dword ptr [edi + 0x1ac], 0x437f0000
+  0x6f0855db W mov dword ptr [edi + 0x1ac], 0
+  0x6f0856ec R mov eax, dword ptr [edi + 0x1ac]
+  0x6f0856f2 W mov dword ptr [esi + 0x1ac], eax
+  0x6f085b3b R mov eax, dword ptr [esi + 0x1ac]
+  0x6f085b41 W mov dword ptr [edi + 0x1ac], eax
+  0x6f085ba7 R test byte ptr [edi + 0x1ac], 1
+  0x6f085bc8 R test byte ptr [edi + 0x1ac], 2
+  0x6f085be9 R test byte ptr [edi + 0x1ac], 4
+  0x6f085c0a R test byte ptr [edi + 0x1ac], 8
+  0x6f085d08 W or dword ptr [ecx + 0x1ac], 8
+  0x6f085d58 W or dword ptr [ecx + 0x1ac], 2
+  0x6f085d78 W or dword ptr [ecx + 0x1ac], 1
+  0x6f085d98 W or dword ptr [ecx + 0x1ac], 4
+  0x6f08b82c W mov dword ptr [esi + 0x1ac], 0x3f800000
+  0x6f08c1f9 R lea esi, [edi + 0x1ac]
+  0x6f08c299 R lea ecx, [esi + 0x1ac]
+  0x6f08c319 R lea ecx, [esi + 0x1ac]
+  0x6f08c3e9 R lea ecx, [ebx + 0x1ac]
+  0x6f08c4d0 R lea ecx, [ebx + 0x1ac]
+  0x6f08c583 R lea eax, [esi + 0x1ac]
+  0x6f08c58a R lea ecx, [edi + 0x1ac]
+  0x6f08c62a R lea ecx, [edi + 0x1ac]
+  0x6f08c641 R lea ecx, [edi + 0x1ac]
+  0x6f08c8bb W mov dword ptr [edi + 0x1ac], 0
+  0x6f08cb49 W mov dword ptr [esi + 0x1ac], 0
+  0x6f08cc29 W mov dword ptr [esi + 0x1ac], eax
+  0x6f08cc79 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f08ced9 W mov dword ptr [edi + 0x1ac], 0
+  0x6f08d29d W mov dword ptr [ecx + 0x1ac], eax
+  0x6f08d329 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f08d32f W mov dword ptr [edi + 0x1ac], eax
+  0x6f08d3fd R mov edx, dword ptr [edi + 0x1ac]
+  0x6f0931a7 R movss xmm0, dword ptr [esi + 0x1ac]
+  0x6f093752 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f093764 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f093873 R movss xmm0, dword ptr [esi + 0x1ac]
+  0x6f093b23 R test byte ptr [esi + 0x1ac], 1
+  0x6f093b42 R test byte ptr [esi + 0x1ac], 2
+  0x6f093b61 R test byte ptr [esi + 0x1ac], 4
+  0x6f093b95 R test byte ptr [esi + 0x1ac], 8
+  0x6f094665 R movss xmm1, dword ptr [ebx + 0x1ac]
+  0x6f0947dd R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f094901 R push dword ptr [edi + 0x1ac]
+  0x6f0a2ce5 W mov dword ptr [esi + 0x1ac], 1
+  0x6f0a35d1 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f0a647a W mov dword ptr [esi + 0x1ac], 2
+  0x6f0a72d6 R lea eax, [esi + 0x1ac]
+  0x6f0a7c75 R lea edx, [esi + 0x1ac]
+  0x6f0a7cb1 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f0a7ccd W mov dword ptr [esi + 0x1ac], edx
+  0x6f0a8721 R lea edx, [ebx + 0x1ac]
+  0x6f0a875d R mov ecx, dword ptr [ebx + 0x1ac]
+  0x6f0a8774 W mov dword ptr [ebx + 0x1ac], edx
+  0x6f0e40e4 W mov dword ptr [esi + 0x1ac], 0
+  0x6f0e7288 R movss xmm0, dword ptr [eax + ecx + 0x1ac]
+  0x6f0ed89d R movss xmm0, dword ptr [eax + esi + 0x1ac]
+  0x6f13fcd0 W mov dword ptr [edx + 0x1ac], 0
+  0x6f14449f R cmp dword ptr [edi + 0x1ac], 3
+  0x6f144fb6 R cmp dword ptr [edi + 0x1ac], 5
+  0x6f1450ad R cmp dword ptr [esi + 0x1ac], 5
+  0x6f14631f R cmp dword ptr [edi + 0x1ac], 5
+  0x6f16fe92 R cmp dword ptr [ecx + 0x1ac], 5
+  0x6f16fea0 R cmp dword ptr [ecx + 0x1ac], 3
+  0x6f1703c4 R cmp dword ptr [esi + 0x1ac], 3
+  0x6f1703db W mov dword ptr [esi + 0x1ac], 2
+  0x6f1704d4 R cmp dword ptr [esi + 0x1ac], 3
+  0x6f1704eb W mov dword ptr [esi + 0x1ac], 5
+  0x6f1705e4 R cmp dword ptr [esi + 0x1ac], 3
+  0x6f1705fb W mov dword ptr [esi + 0x1ac], 6
+  0x6f1706f4 R cmp dword ptr [esi + 0x1ac], 3
+  0x6f17070d W mov dword ptr [esi + 0x1ac], 3
+  0x6f1707e4 R cmp dword ptr [esi + 0x1ac], 3
+  0x6f1707fb W mov dword ptr [esi + 0x1ac], 1
+  0x6f171be6 R cmp dword ptr [esi + 0x1ac], edi
+  0x6f171bfd R cmp dword ptr [esi + 0x1ac], 3
+  0x6f19cbe0 W mov dword ptr [ebx + 0x1ac], 0
+  0x6f19cdc1 W mov dword ptr [ebx + 0x1ac], 0
+  0x6f1c5080 R mov eax, dword ptr [ecx + 0x1ac]
+  0x6f1ca4a1 W mov dword ptr [eax + 0x1ac], ebx
+  0x6f1caf82 R push dword ptr [ebx + 0x1ac]
+  0x6f1cbe96 W mov dword ptr [ecx + 0x1ac], eax
+  0x6f1cd320 R push dword ptr [ebx + 0x1ac]
+  0x6f249518 W mov dword ptr [eax + 0x1ac], ecx
+  0x6f26ffd9 R push dword ptr [ebx + 0x1ac]
+  0x6f2702e4 R push dword ptr [eax + 0x1ac]
+  0x6f270423 R push dword ptr [eax + 0x1ac]
+  0x6f2704f8 R push dword ptr [edi + 0x1ac]
+  0x6f2705f4 R push dword ptr [edi + 0x1ac]
+  0x6f270754 R push dword ptr [eax + 0x1ac]
+  0x6f270893 R push dword ptr [eax + 0x1ac]
+  0x6f270968 R push dword ptr [edi + 0x1ac]
+  0x6f270a64 R push dword ptr [edi + 0x1ac]
+  0x6f270daa R push dword ptr [eax + 0x1ac]
+  0x6f270f8d R push dword ptr [eax + 0x1ac]
+  0x6f273076 R lea eax, [esi + 0x1ac]
+  0x6f273610 R push dword ptr [ebx + 0x1ac]
+  0x6f2737d7 R push dword ptr [eax + 0x1ac]
+  0x6f273a6e R push dword ptr [eax + 0x1ac]
+  0x6f273be0 R push dword ptr [eax + 0x1ac]
+  0x6f273e20 R push dword ptr [edx + 0x1ac]
+  0x6f273e64 R push dword ptr [edx + 0x1ac]
+  0x6f274728 R push dword ptr [ebx + 0x1ac]
+  0x6f274a49 R push dword ptr [eax + 0x1ac]
+  0x6f274aa2 R push dword ptr [edi + 0x1ac]
+  0x6f274b94 R push dword ptr [eax + 0x1ac]
+  0x6f274bed R push dword ptr [edi + 0x1ac]
+  0x6f274cfe R push dword ptr [edi + 0x1ac]
+  0x6f274f09 R push dword ptr [ebx + 0x1ac]
+  0x6f274f16 R push dword ptr [ebx + 0x1ac]
+  0x6f274f37 R push dword ptr [ebx + 0x1ac]
+  0x6f274f55 R push dword ptr [ebx + 0x1ac]
+  0x6f275156 R push dword ptr [ebx + 0x1ac]
+  0x6f2752a1 R push dword ptr [esi + 0x1ac]
+  0x6f2754e2 R push dword ptr [ebx + 0x1ac]
+  0x6f275678 R push dword ptr [esi + 0x1ac]
+  0x6f275732 R push dword ptr [esi + 0x1ac]
+  0x6f275801 R push dword ptr [ebx + 0x1ac]
+  0x6f2758bf R push dword ptr [eax + 0x1ac]
+  0x6f2759bb R push dword ptr [esi + 0x1ac]
+  0x6f28ea3a R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f290d18 W mov dword ptr [edi + 0x1ac], eax
+  0x6f290da6 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f2a7e77 R lea ecx, [esi + 0x1ac]
+  0x6f2a84fb W mov dword ptr [esi + 0x1ac], 0
+  0x6f2a8690 R cmp dword ptr [esi + 0x1ac], edi
+  0x6f2a86a4 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f2a86e9 W mov dword ptr [esi + 0x1ac], edi
+  0x6f2a8aa7 R lea ecx, [esi + 0x1ac]
+  0x6f2aba26 R lea ecx, [esi + 0x1ac]
+  0x6f2abff6 R lea ecx, [esi + 0x1ac]
+  0x6f2bbbae W mov dword ptr [esi + 0x1ac], eax
+  0x6f2bbc3a R cmp dword ptr [esi + 0x1ac], 0
+  0x6f2bd580 W mov dword ptr [ebx + 0x1ac], eax
+  0x6f2bd5d4 R cmp dword ptr [ebx + 0x1ac], 0
+  0x6f2d24e4 R lea ecx, [edi + 0x1ac]
+  0x6f2d2c15 R lea ecx, [esi + 0x1ac]
+  0x6f2dd39f R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f2e4543 R lea ecx, [esi + 0x1ac]
+  0x6f2e45ba R lea ecx, [esi + 0x1ac]
+  0x6f2eabfd R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f2ec5b0 R lea ecx, [esi + 0x1ac]
+  0x6f2ec667 R lea ecx, [esi + 0x1ac]
+  0x6f317fd8 W mov dword ptr [ecx + 0x1ac], 0
+  0x6f3190c1 W mov dword ptr [ecx + 0x1ac], 0
+  0x6f326641 R mov ecx, dword ptr [eax + 0x1ac]
+  0x6f32667f R mov eax, dword ptr [eax + 0x1ac]
+  0x6f3267ab R mov eax, dword ptr [eax + 0x1ac]
+  0x6f3267eb R mov eax, dword ptr [eax + 0x1ac]
+  0x6f34021b W mov dword ptr [edi + 0x1ac], 0xffffffff
+  0x6f343e76 R cmp dword ptr [ebx + 0x1ac], eax
+  0x6f343f2c R cmp dword ptr [ebx + 0x1ac], eax
+  0x6f343fa2 R cmp dword ptr [ebx + 0x1ac], eax
+  0x6f34a006 W mov dword ptr [edi + 0x1ac], 1
+  0x6f34e2db R cmp dword ptr [edi + 0x1ac], 0
+  0x6f34ec16 W mov dword ptr [esi + 0x1ac], 1
+  0x6f34ec9d W mov dword ptr [esi + 0x1ac], 0
+  0x6f34fbc3 R cmp dword ptr [ecx + 0x1ac], 0
+  0x6f34fc1b R cmp dword ptr [eax + 0x1ac], 0
+  0x6f34fe9a R cmp dword ptr [eax + 0x1ac], 0
+  0x6f350708 R cmp dword ptr [esi + 0x1ac], edx
+  0x6f351296 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f351b93 R cmp dword ptr [ecx + 0x1ac], 0
+  0x6f35213f R cmp dword ptr [edi + 0x1ac], esi
+  0x6f352176 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3521a5 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f352414 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f352492 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3524cd R cmp dword ptr [edi + 0x1ac], 0
+  0x6f352541 R cmp dword ptr [edi + 0x1ac], eax
+  0x6f352594 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f35260c R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3526a4 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3526f4 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3527b6 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f352bb6 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f352dda R cmp dword ptr [esi + 0x1ac], 0
+  0x6f353456 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f354ecb R cmp dword ptr [edi + 0x1ac], 0
+  0x6f355d0e R cmp dword ptr [esi + 0x1ac], 0
+  0x6f355e3e R cmp dword ptr [esi + 0x1ac], 0
+  0x6f356d2f R cmp dword ptr [esi + 0x1ac], 0
+  0x6f35813f R cmp dword ptr [esi + 0x1ac], 0
+  0x6f3597cd R cmp dword ptr [eax + 0x1ac], 0
+  0x6f359e9b R cmp dword ptr [esi + 0x1ac], 0
+  0x6f35f100 W mov dword ptr [esi + 0x1ac], 0
+  0x6f36140f R call dword ptr [eax + 0x1ac]
+  0x6f3679bd R cmp dword ptr [eax + 0x1ac], 0
+  0x6f367aa7 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3693af R mov eax, dword ptr [eax + 0x1ac]
+  0x6f36981a R mov ebx, dword ptr [ecx + 0x1ac]
+  0x6f36d1cc R mov edx, dword ptr [edi + 0x1ac]
+  0x6f36d419 W mov dword ptr [ebx + 0x1ac], edi
+  0x6f36f9c8 R call dword ptr [eax + 0x1ac]
+  0x6f36fb55 R call dword ptr [eax + 0x1ac]
+  0x6f375243 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f376392 R cmp dword ptr [eax + 0x1ac], 0
+  0x6f3803de W mov dword ptr [esi + 0x1ac], 0
+  0x6f3805b1 W mov dword ptr [esi + 0x1ac], 0
+  0x6f382239 W mov dword ptr [edi + 0x1ac], 0
+  0x6f382fb4 R lea eax, [edi + 0x1ac]
+  0x6f382fe0 R lea ecx, [edi + 0x1ac]
+  0x6f382feb R lea eax, [edi + 0x1ac]
+  0x6f3836d4 W mov dword ptr [edi + 0x1ac], 0
+  0x6f386d37 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f38719a R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f38e871 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f38e890 R mov ebx, dword ptr [esi + 0x1ac]
+  0x6f390190 W mov dword ptr [edi + 0x1ac], eax
+  0x6f3901a7 W mov dword ptr [edi + 0x1ac], 0
+  0x6f390988 R cmp dword ptr [ebx + 0x1ac], 0
+  0x6f392766 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f393d16 W mov dword ptr [esi + 0x1ac], eax
+  0x6f393d8a R cmp dword ptr [esi + 0x1ac], 0
+  0x6f393dd6 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f393ee2 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f393fab W mov dword ptr [edi + 0x1ac], eax
+  0x6f393fdc R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3943cd R lea ecx, [edi + 0x1ac]
+  0x6f394422 R cmp dword ptr [edi + 0x1ac], 0
+  0x6f394a26 R lea ecx, [esi + 0x1ac]
+  0x6f394ab8 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f394c5c R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f39532b R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3972fd W mov dword ptr [esi + 0x1ac], eax
+  0x6f3974a5 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3974b5 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f398c90 R mov eax, dword ptr [ecx + 0x1ac]
+  0x6f3992a7 R mov eax, dword ptr [edi + 0x1ac]
+  0x6f399f9b R cmp dword ptr [edx + 0x1ac], 9
+  0x6f39d9b7 R mov edi, dword ptr [esi + 0x1ac]
+  0x6f39f096 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f3a02ea R cmp dword ptr [eax + 0x1ac], 0
+  0x6f3a0b30 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f3a0b5f R cmp dword ptr [esi + 0x1ac], 0
+  0x6f3a0b82 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f3a0ba5 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f3a0f19 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f3a1d8c R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3a248c R cmp dword ptr [eax + 0x1ac], 0
+  0x6f3a24f5 R cmp dword ptr [eax + 0x1ac], 0
+  0x6f3a2680 R cmp dword ptr [eax + 0x1ac], 0
+  0x6f3a4135 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3a42cd R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3a94c0 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3abac5 R cmp dword ptr [eax + 0x1ac], 9
+  0x6f3ae219 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3af0ba R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3af0dd R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3b1026 W mov dword ptr [ecx + 0x1ac], eax
+  0x6f3b33b2 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3bf323 W mov dword ptr [esi + 0x1ac], 0
+  0x6f3c014a R mov esi, dword ptr [edi + 0x1ac]
+  0x6f3c04c4 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c0743 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c07c3 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c0813 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c09d1 W mov dword ptr [edi + 0x1ac], eax
+  0x6f3c09f3 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3c0a23 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3c0a39 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3c0a4f R cmp dword ptr [edi + 0x1ac], 0
+  0x6f3c0ab3 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c13f5 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3c1403 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f3c1973 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c1a03 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c1a83 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c1b19 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c1c87 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3c1df1 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c1e17 R mov ecx, dword ptr [edi + 0x1ac]
+  0x6f3c1e71 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c1fa7 R mov ecx, dword ptr [ebx + 0x1ac]
+  0x6f3c20f9 R mov ecx, dword ptr [ebx + 0x1ac]
+  0x6f3c2333 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c23b3 R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c243f R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3c24df R mov ecx, dword ptr [ecx + 0x1ac]
+  0x6f3cb9ef W mov dword ptr [esi + 0x1ac], 0
+  0x6f3cc5f9 W mov dword ptr [esi + 0x1ac], 0
+  0x6f3fa6a0 R mov eax, dword ptr [ecx + 0x1ac]
+  0x6f419d52 R push dword ptr [ecx + 0x1ac]
+  0x6f474bd3 W mov dword ptr [esi + 0x1ac], 0x6f96fd80
+  0x6f474be8 W mov dword ptr [esi + 0x1ac], 0x6f995708
+  0x6f47887f R lea ecx, [esi + 0x1ac]
+  0x6f4798cf R lea ecx, [ebx + 0x1ac]
+  0x6f47bc8a R mov eax, dword ptr [edi + 0x1ac]
+  0x6f47bc90 R lea ecx, [edi + 0x1ac]
+  0x6f47c303 R mov eax, dword ptr [ebx + 0x1ac]
+  0x6f47c30f R lea ecx, [ebx + 0x1ac]
+  0x6f48a3b7 W mov dword ptr [esi + 0x1ac], 0
+  0x6f48a827 W mov dword ptr [esi + 0x1ac], 0
+  0x6f48ad97 W mov dword ptr [esi + 0x1ac], 0
+  0x6f48bc41 W mov dword ptr [esi + 0x1ac], 0
+  0x6f4b4559 W mov dword ptr [esi + 0x1ac], 0
+  0x6f4b4b39 W mov dword ptr [esi + 0x1ac], 0
+  0x6f4b4f59 W mov dword ptr [esi + 0x1ac], 0
+  0x6f4b5e23 W mov dword ptr [esi + 0x1ac], 0
+  0x6f4d0fdd R mov ecx, dword ptr [eax + 0x1ac]
+  0x6f4d91bd W mov dword ptr [esi + 0x1ac], 0
+  0x6f4f5c7f W mov dword ptr [esi + 0x1ac], 0
+  0x6f515609 R mov ecx, dword ptr [ebx + 0x1ac]
+  0x6f55593c W mov dword ptr [esi + 0x1ac], eax
+  0x6f556616 W mov dword ptr [esi + 0x1ac], eax
+  0x6f56aa89 R push dword ptr [edi + 0x1ac]
+  0x6f56af41 R mov ecx, dword ptr [edx + 0x1ac]
+  0x6f56d165 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f56d1c6 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f57d13f R mov eax, dword ptr [edi + 0x1ac]
+  0x6f57d56a R mov eax, dword ptr [esi + 0x1ac]
+  0x6f57df16 R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f57f207 W mov dword ptr [edi + 0x1ac], eax
+  0x6f5821cf W mov dword ptr [esi + 0x1ac], eax
+  0x6f58e3dd R mov eax, dword ptr [esi + 0x1ac]
+  0x6f58e923 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f58ffdc R mov ecx, dword ptr [esi + 0x1ac]
+  0x6f590056 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f591274 R mov eax, dword ptr [edi + 0x1ac]
+  0x6f59276a R push dword ptr [ebx + 0x1ac]
+  0x6f59acc7 W mov dword ptr [esi + 0x1ac], 0
+  0x6f5c0d49 W mov dword ptr [esi + 0x1ac], 0
+  0x6f5fadc0 W mov dword ptr [esi + 0x1ac], 0
+  0x6f5fadde W mov dword ptr [esi + 0x1ac], 0
+  0x6f6195b3 W mov dword ptr [esi + 0x1ac], 0
+  0x6f6195d1 W mov dword ptr [esi + 0x1ac], 0
+  0x6f622a5a W mov dword ptr [esi + 0x1ac], eax
+  0x6f62bc6a R push dword ptr [edi + 0x1ac]
+  0x6f638c12 R call dword ptr [edx + 0x1ac]
+  0x6f63a11b R call dword ptr [eax + 0x1ac]
+  0x6f643916 W mov dword ptr [esi + 0x1ac], 0xffffffff
+  0x6f64f201 W mov dword ptr [ebx + 0x1ac], eax
+  0x6f655f5b W mov dword ptr [ebx + 0x1ac], 0xffffffff
+  0x6f65a3be R call dword ptr [eax + 0x1ac]
+  0x6f6735a0 R mov eax, dword ptr [ecx + 0x1ac]
+  0x6f67458f R mov eax, dword ptr [esi + 0x1ac]
+  0x6f675dad R and eax, dword ptr [esi + 0x1ac]
+  0x6f67734a W mov dword ptr [eax + 0x1ac], 0xffffffff
+  0x6f6784ea R push dword ptr [esi + 0x1ac]
+  0x6f678ebf R push dword ptr [ebx + 0x1ac]
+  0x6f682ecd W mov dword ptr [ecx + 0x1ac], 0
+  0x6f6843a3 W mov dword ptr [ecx + 0x1ac], 0
+  0x6f686610 R lea eax, [edi + 0x1ac]
+  0x6f68a5f3 R lea eax, [ecx + 0x1ac]
+  0x6f6933cf R lea eax, [esi + 0x1ac]
+  0x6f70c11f W mov dword ptr [ebx + 0x1ac], 0
+  0x6f70fefc R mov eax, dword ptr [esi + 0x1ac]
+  0x6f721771 R mov eax, dword ptr [esi + 0x1ac]
+  0x6f72179e W mov dword ptr [esi + 0x1ac], 0
+  0x6f725160 R add edx, dword ptr [ecx + 0x1ac]
+  0x6f741f58 R mov edx, dword ptr [edx + 0x1ac]
+  0x6f74204b R push dword ptr [esi + 0x1ac]
+  0x6f7d1919 R movzx eax, word ptr [esi + 0x1ac]
+  0x6f7d62e5 R cmp dword ptr [esi + 0x1ac], 0
+  0x6f7d636b W mov dword ptr [esi + 0x1ac], eax
+  0x6f7d85b9 R movdqu xmm0, xmmword ptr [edx + 0x1ac]
+  0x6f7fc991 W mov byte ptr [esi + 0x1ac], 1
+  0x6f7fcbe7 W mov word ptr [esi + 0x1ac], 0x101
+  0x6f7fcd85 R cmp byte ptr [esi + 0x1ac], 0
+  0x6f7fcd95 W mov byte ptr [esi + 0x1ac], 0
+  0x6f7fd826 W mov word ptr [esi + 0x1ac], 0
+  0x6f7fdc93 W mov word ptr [esi + 0x1ac], 0
+  0x6f8005c0 R cmp byte ptr [edi + 0x1ac], 0
+  0x6f802f3d R cmp byte ptr [esi + 0x1ac], 0
+  0x6f802fbd R cmp byte ptr [esi + 0x1ac], 0
+  0x6f803832 R cmp byte ptr [esi + 0x1ac], 0
+  0x6f8038de R cmp byte ptr [esi + 0x1ac], 0
+  0x6f803bf5 R cmp byte ptr [esi + 0x1ac], 0
+  0x6f803c7c R cmp byte ptr [esi + 0x1ac], 0
+  0x6f804588 R cmp byte ptr [esi + 0x1ac], 0
+  0x6f805019 R cmp byte ptr [esi + 0x1ac], 0
+  0x6f8077ad R cmp byte ptr [ecx + 0x1ac], 0
+  0x6f820ce5 R push dword ptr [edi + 0x1ac]
+  0x6f821754 R mov eax, dword ptr [edi + 0x1ac]
+  0x6f82175a W mov dword ptr [ebx + 0x1ac], eax
+  0x6f832750 W mov dword ptr [esi + 0x1ac], 0
+  0x6f832c6a W mov dword ptr [esi + 0x1ac], 0
+  0x6f8351c7 W mov dword ptr [esi + 0x1ac], 0x3f800000
+  0x6f8360a2 R movss xmm0, dword ptr [edi + 0x1ac]
+  0x6f83657b R movss xmm0, dword ptr [esi + 0x1ac]
+  0x6f836a2d R fstp dword ptr [edi + 0x1ac]
+  0x6f85ab34 R sub eax, dword ptr [esi + 0x1ac]
+  0x6f85ab51 R sub eax, dword ptr [esi + 0x1ac]
+  0x6f85c63d W mov dword ptr [esi + 0x1ac], eax
+  0x6f862c58 W mov dword ptr [edi + 0x1ac], eax
+  0x6f86e192 W mov dword ptr [ebx + 0x1ac], edi
+  0x6f874ad7 R mov edx, dword ptr [ebx + 0x1ac]
+  0x6f874ae5 W mov dword ptr [ebx + 0x1ac], edi
+  0x6f896c63 W mov dword ptr [edi + 0x1ac], 0
+disp_0x19c total=446 write=122 read=324
+  0x6f070ae2 R lea eax, [esi + 0x19c]
+  0x6f070ae9 R lea ecx, [edi + 0x19c]
+  0x6f0716a2 R mov eax, dword ptr [esi + 0x19c]
+  0x6f0716a8 W mov dword ptr [edi + 0x19c], eax
+  0x6f081564 W mov dword ptr [esi + 0x19c], 0x3f800000
+  0x6f083f4b W mov dword ptr [edi + 0x19c], 0
+  0x6f084026 R mov eax, dword ptr [edi + 0x19c]
+  0x6f08402c W mov dword ptr [esi + 0x19c], eax
+  0x6f084268 W mov dword ptr [ecx + 0x19c], eax
+  0x6f084293 R mov eax, dword ptr [esi + 0x19c]
+  0x6f08429f W mov dword ptr [edi + 0x19c], eax
+  0x6f084301 R movss xmm0, dword ptr [edi + 0x19c]
+  0x6f084309 R lea edx, [edi + 0x19c]
+  0x6f08494c W mov dword ptr [edi + 0x19c], 0
+  0x6f084b52 R mov eax, dword ptr [edi + 0x19c]
+  0x6f084b58 W mov dword ptr [esi + 0x19c], eax
+  0x6f084c69 R mov eax, dword ptr [esi + 0x19c]
+  0x6f084c6f W mov dword ptr [edi + 0x19c], eax
+  0x6f084d7c R movss xmm0, dword ptr [edi + 0x19c]
+  0x6f08550f W movss dword ptr [ecx + 0x19c], xmm0
+  0x6f08559f R lea esi, [edi + 0x19c]
+  0x6f08566f R lea ecx, [esi + 0x19c]
+  0x6f0856da R lea eax, [edi + 0x19c]
+  0x6f0856e1 R lea ecx, [esi + 0x19c]
+  0x6f08578f R lea ecx, [esi + 0x19c]
+  0x6f0857f4 R lea edi, [ebx + 0x19c]
+  0x6f08586a R lea edi, [ebx + 0x19c]
+  0x6f085b29 R lea eax, [esi + 0x19c]
+  0x6f085b30 R lea ecx, [edi + 0x19c]
+  0x6f085c86 R lea ecx, [edi + 0x19c]
+  0x6f085c9d R lea ecx, [edi + 0x19c]
+  0x6f0862ae R lea ecx, [esi + 0x19c]
+  0x6f087e84 R mov esi, dword ptr [edi + 0x19c]
+  0x6f089f47 R mov esi, dword ptr [edi + 0x19c]
+  0x6f08b804 W mov dword ptr [esi + 0x19c], 0
+  0x6f08b94f W mov dword ptr [edi + 0x19c], 0
+  0x6f08bc3a R mov edi, dword ptr [esi + 0x19c]
+  0x6f08c87f R lea esi, [edi + 0x19c]
+  0x6f08c929 R lea ecx, [esi + 0x19c]
+  0x6f08c999 R lea ecx, [esi + 0x19c]
+  0x6f08ca25 R lea eax, [esi + 0x19c]
+  0x6f08ca2c R lea ecx, [edi + 0x19c]
+  0x6f08caa1 R lea ecx, [edi + 0x19c]
+  0x6f08cab8 R lea ecx, [edi + 0x19c]
+  0x6f08cb67 R lea ecx, [esi + 0x19c]
+  0x6f08cbef R lea ecx, [esi + 0x19c]
+  0x6f08cc5f R lea ecx, [esi + 0x19c]
+  0x6f08ceb1 W mov dword ptr [edi + 0x19c], 0
+  0x6f08d002 W mov dword ptr [ebx + 0x19c], 0
+  0x6f08d074 W mov dword ptr [edi + 0x19c], ebx
+  0x6f08d09b R cmp dword ptr [edi + 0x19c], 0
+  0x6f09312d R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f0936d4 R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f09370c R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f09382a R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f093e58 R mov esi, dword ptr [ebx + 0x19c]
+  0x6f09461c R mov esi, dword ptr [ebx + 0x19c]
+  0x6f094860 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f0a2cbb W mov dword ptr [esi + 0x19c], 0x3f800000
+  0x6f0a3060 R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f0a38f2 R movss xmm0, dword ptr [ebx + 0x19c]
+  0x6f0a3acd R movss xmm0, dword ptr [edi + 0x19c]
+  0x6f0a3b59 W movss dword ptr [esi + 0x19c], xmm0
+  0x6f0a3b70 R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f0a4942 R mov eax, dword ptr [esi + ecx*4 + 0x19c]
+  0x6f0a4968 R mov eax, dword ptr [esi + ecx*4 + 0x19c]
+  0x6f0a498f R mov eax, dword ptr [esi + ecx*4 + 0x19c]
+  0x6f0a49b6 R mov eax, dword ptr [esi + ecx*4 + 0x19c]
+  0x6f0a63f2 W mov dword ptr [esi + 0x19c], 2
+  0x6f0a72dc W mov dword ptr [esi + 0x19c], 0x10
+  0x6f0a7698 R lea esi, [edi + 0x19c]
+  0x6f0a7e76 R lea ecx, [edi + 0x19c]
+  0x6f0a8959 R mov edx, dword ptr [edi + 0x19c]
+  0x6f0d18a3 R mov ecx, dword ptr [esp + 0x19c]
+  0x6f0e4391 W mov dword ptr [esi + 0x19c], 0
+  0x6f0e7066 R mov ecx, dword ptr [ecx + 0x19c]
+  0x6f0e70e6 W mov dword ptr [ecx + 0x19c], eax
+  0x6f0ede14 R push dword ptr [ecx + 0x19c]
+  0x6f0edf41 R add edx, dword ptr [eax + 0x19c]
+  0x6f0f13fc R mov eax, dword ptr [esi + 0x19c]
+  0x6f0f1492 R mov eax, dword ptr [esi + 0x19c]
+  0x6f12221d W mov dword ptr [ecx + 0x19c], 0x96
+  0x6f13fca8 W mov dword ptr [edx + 0x19c], 0
+  0x6f14cbfd R lea eax, [ebx + 0x19c]
+  0x6f19cbb8 W mov dword ptr [ebx + 0x19c], 0
+  0x6f19cd99 W mov dword ptr [ebx + 0x19c], 0
+  0x6f1e5fbd R lea ecx, [esi + 0x19c]
+  0x6f262bd6 W mov dword ptr [edi + 0x19c], 0
+  0x6f26524a R mov ecx, dword ptr [edi + 0x19c]
+  0x6f26529e R mov eax, dword ptr [edi + 0x19c]
+  0x6f2662ef R mov eax, dword ptr [ecx + 0x19c]
+  0x6f268398 R mov eax, dword ptr [edx + 0x19c]
+  0x6f2684f0 R mov eax, dword ptr [ecx + 0x19c]
+  0x6f26a500 R mov edx, dword ptr [ebx + 0x19c]
+  0x6f26b4db R mov eax, dword ptr [edi + 0x19c]
+  0x6f26c6c2 R mov eax, dword ptr [edi + 0x19c]
+  0x6f26cb40 R mov eax, dword ptr [edi + 0x19c]
+  0x6f26d2e0 R mov edx, dword ptr [ebx + 0x19c]
+  0x6f28fda8 W mov dword ptr [esi + 0x19c], eax
+  0x6f28fe17 R cmp dword ptr [esi + 0x19c], 0
+  0x6f28fe60 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f290cbe W mov dword ptr [edi + 0x19c], eax
+  0x6f290d5e R mov ecx, dword ptr [edi + 0x19c]
+  0x6f2965b3 R cmp eax, dword ptr [ecx + 0x19c]
+  0x6f29c5f9 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f29c623 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f29c650 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f29d0e2 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f29d0f9 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f29d161 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f2a660c R lea ecx, [esi + 0x19c]
+  0x6f2a73d6 W mov dword ptr [esi + 0x19c], 0
+  0x6f2a76df W mov dword ptr [esi + 0x19c], 0
+  0x6f2a7933 W mov dword ptr [esi + 0x19c], 0
+  0x6f2a84d3 W mov dword ptr [esi + 0x19c], 0
+  0x6f2a8680 R lea ecx, [esi + 0x19c]
+  0x6f2aaa5b R lea ecx, [esi + 0x19c]
+  0x6f2abd82 R lea ecx, [esi + 0x19c]
+  0x6f2aebec R mov eax, dword ptr [esi + 0x19c]
+  0x6f2aec1c R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2aec22 W mov dword ptr [esi + 0x19c], 0
+  0x6f2aec47 W mov dword ptr [esi + 0x19c], 0
+  0x6f2aee4a R lea ecx, [esi + 0x19c]
+  0x6f2b276a R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2b4846 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f2b72dd W mov dword ptr [esi + 0x19c], eax
+  0x6f2b73ba R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2b73ca R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2b73e0 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2bbb66 W mov dword ptr [esi + 0x19c], eax
+  0x6f2bbc06 R cmp dword ptr [esi + 0x19c], 0
+  0x6f2bc697 W mov dword ptr [edi + 0x19c], 1
+  0x6f2bd509 W mov dword ptr [ebx + 0x19c], eax
+  0x6f2bd539 R cmp dword ptr [ebx + 0x19c], 0
+  0x6f2bd6ac R mov ecx, dword ptr [ebx + 0x19c]
+  0x6f2bec96 W mov dword ptr [esi + 0x19c], eax
+  0x6f2beca1 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2becb1 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2c15ad R mov eax, dword ptr [edi + 0x19c]
+  0x6f2c3e14 R mov ecx, dword ptr [ecx + 0x19c]
+  0x6f2c7c6b R cmp dword ptr [edi + 0x19c], 0
+  0x6f2d28e9 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2d7ef8 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2d7f09 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2db6ae R fstp dword ptr [esi + 0x19c]
+  0x6f2db9af R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f2dba1b R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f2dc03f R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2dd23f R mov ecx, dword ptr [esi + 0x19c]
+  0x6f2dd876 R cmp dword ptr [esi + 0x19c], 0
+  0x6f2de412 R cmp dword ptr [esi + 0x19c], eax
+  0x6f2de893 R cmp dword ptr [ebx + 0x19c], 0
+  0x6f2de8d9 R cmp dword ptr [ebx + 0x19c], eax
+  0x6f2e121c W mov dword ptr [ebx + 0x19c], ecx
+  0x6f2e3502 R lea ecx, [esi + 0x19c]
+  0x6f2e6562 W mov dword ptr [edi + 0x19c], 0
+  0x6f2e7832 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f2e784f R mov ecx, dword ptr [edi + 0x19c]
+  0x6f2e7871 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f2e9736 W mov dword ptr [ebx + 0x19c], eax
+  0x6f2eabca R mov ecx, dword ptr [edi + esi*4 + 0x19c]
+  0x6f2ec393 R cmp dword ptr [esi + 0x19c], 0
+  0x6f2ee6df W mov dword ptr [esi + 0x19c], 0
+  0x6f302a62 W mov byte ptr [ecx + 0x19c], 0
+  0x6f340201 R lea eax, [edi + 0x19c]
+  0x6f340a71 R lea eax, [esi + 0x19c]
+  0x6f341812 R lea ecx, [esi + 0x19c]
+  0x6f343901 R lea edx, [edi + 0x19c]
+  0x6f344fbb R mov ebx, dword ptr [edi + 0x19c]
+  0x6f346e3d R mov edi, dword ptr [esi + 0x19c]
+  0x6f346e5d R mov ecx, dword ptr [esi + 0x19c]
+  0x6f346e70 W mov dword ptr [esi + 0x19c], 0
+  0x6f35f0d8 W mov dword ptr [esi + 0x19c], 0
+  0x6f360652 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f362653 R mov ecx, dword ptr [ecx + 0x19c]
+  0x6f3685ba R mov ecx, dword ptr [esi + 0x19c]
+  0x6f368766 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f36878a R mov ecx, dword ptr [esi + 0x19c]
+  0x6f3687e6 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f36d560 R mov ecx, dword ptr [ebx + 0x19c]
+  0x6f36d582 W mov dword ptr [ebx + 0x19c], esi
+  0x6f37f2d1 W mov dword ptr [edi + 0x19c], 0
+  0x6f37f866 W mov dword ptr [eax + 0x19c], 0
+  0x6f37ff04 W mov dword ptr [esi + 0x19c], 0
+  0x6f3803b6 W mov dword ptr [esi + 0x19c], 0
+  0x6f380589 W mov dword ptr [esi + 0x19c], 0
+  0x6f382211 W mov dword ptr [edi + 0x19c], 0
+  0x6f382ef1 R lea eax, [edi + 0x19c]
+  0x6f382f1c R lea ecx, [edi + 0x19c]
+  0x6f382f27 R lea eax, [edi + 0x19c]
+  0x6f384747 W mov dword ptr [esi + 0x19c], 0
+  0x6f386d93 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f3871f6 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f38dcc8 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f38e6fb R mov ecx, dword ptr [esi + 0x19c]
+  0x6f38e71a R mov ebx, dword ptr [esi + 0x19c]
+  0x6f39023e W mov dword ptr [edi + 0x19c], eax
+  0x6f39025b R mov ecx, dword ptr [edi + 0x19c]
+  0x6f390268 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f39027c R mov ecx, dword ptr [edi + 0x19c]
+  0x6f3902b2 R push dword ptr [edi + 0x19c]
+  0x6f3902c4 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f393a1f W mov dword ptr [edi + 0x19c], eax
+  0x6f393b24 W mov dword ptr [edi + 0x19c], eax
+  0x6f393b9b R cmp dword ptr [edi + 0x19c], 0
+  0x6f394365 R lea ecx, [edi + 0x19c]
+  0x6f3943fb R cmp dword ptr [edi + 0x19c], 0
+  0x6f3949c6 R lea ecx, [esi + 0x19c]
+  0x6f394a84 R cmp dword ptr [esi + 0x19c], 0
+  0x6f394c06 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f3952fb R mov ecx, dword ptr [esi + 0x19c]
+  0x6f397205 W mov dword ptr [esi + 0x19c], eax
+  0x6f397221 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f397239 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f397254 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f397266 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f39727a R mov ecx, dword ptr [esi + 0x19c]
+  0x6f397287 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f39729c R mov ecx, dword ptr [esi + 0x19c]
+  0x6f3972b4 R mov eax, dword ptr [esi + 0x19c]
+  0x6f3973a5 R cmp dword ptr [esi + 0x19c], 0
+  0x6f39a4c3 R cmp dword ptr [esi + 0x19c], 0
+  0x6f39a4e1 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f39d8b3 R mov edi, dword ptr [esi + 0x19c]
+  0x6f39ee71 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f39eeee R mov ecx, dword ptr [edi + 0x19c]
+  0x6f3a0aa8 R movss xmm0, dword ptr [ecx + 0x19c]
+  0x6f3a0ab5 W movss dword ptr [ecx + 0x19c], xmm0
+  0x6f3a0e75 R mov eax, dword ptr [esi + 0x19c]
+  0x6f3a5169 R mov eax, dword ptr [ecx + 0x19c]
+  0x6f3a9114 R mov esi, dword ptr [ebx + 0x19c]
+  0x6f3a9153 R mov ecx, dword ptr [ebx + 0x19c]
+  0x6f3ac0a3 R movss xmm0, dword ptr [esi + 0x19c]
+  0x6f3ae1ce R mov ecx, dword ptr [edi + 0x19c]
+  0x6f3aff4b R mov ecx, dword ptr [esi + 0x19c]
+  0x6f3b079f W mov dword ptr [ecx + 0x19c], eax
+  0x6f3b2daa W movss dword ptr [ecx + 0x19c], xmm1
+  0x6f3b2dc5 W mov dword ptr [ecx + 0x19c], 0
+  0x6f3b58c9 R cmp dword ptr [edi + 0x19c], 0
+  0x6f3b58da R mov ecx, dword ptr [edi + 0x19c]
+  0x6f3bf305 W mov dword ptr [esi + 0x19c], 0
+  0x6f3c01c0 R mov eax, dword ptr [edi + 0x19c]
+  0x6f3c0273 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f3c0289 R mov ecx, dword ptr [edi + 0x19c]
+  0x6f3c08ea W mov dword ptr [edi + 0x19c], eax
+  0x6f3c093e R cmp dword ptr [edi + 0x19c], 0
+  0x6f3cb9c7 W mov dword ptr [esi + 0x19c], 0
+  0x6f3cc5d1 W mov dword ptr [esi + 0x19c], 0
+  0x6f3dccfe R lea ecx, [esi + 0x19c]
+  0x6f3de47a R lea ecx, [edi + 0x19c]
+  0x6f3e1d2f R lea ecx, [edi + 0x19c]
+  0x6f3e25a9 R lea ecx, [edi + 0x19c]
+  0x6f3e2639 R lea ecx, [edi + 0x19c]
+  0x6f3edca1 R lea ecx, [edi + 0x19c]
+  0x6f3f02cf R lea ecx, [esi + 0x19c]
+  0x6f3fbc87 W mov dword ptr [ebx + 0x19c], 0
+  0x6f3fbe95 W mov dword ptr [edi + 0x19c], 0
+  0x6f4035ab W mov dword ptr [edi + 0x19c], eax
+  0x6f4056d6 R lea ecx, [edi + 0x19c]
+  0x6f40c4f9 R lea edi, [eax + 0x19c]
+  0x6f40ef5c R lea ecx, [eax + 0x19c]
+  0x6f40f35c W mov dword ptr [ebx + 0x19c], 0
+  0x6f41172a R push dword ptr [esi + 0x19c]
+  0x6f418ffc R lea ecx, [eax + 0x19c]
+  0x6f41a136 R cmp dword ptr [esi + 0x19c], eax
+  0x6f41a17b W mov dword ptr [esi + 0x19c], 3
+  0x6f41a185 R cmp dword ptr [esi + 0x19c], 0
+  0x6f41a1ac R cmp dword ptr [esi + 0x19c], 3
+  0x6f41a1e6 W dec dword ptr [esi + 0x19c]
+  0x6f41a431 W inc dword ptr [esi + 0x19c]
+  0x6f41a437 R cmp dword ptr [esi + 0x19c], 0xa
+  0x6f41a485 W mov dword ptr [esi + 0x19c], 0
+  0x6f41b1d0 W inc dword ptr [esi + 0x19c]
+  0x6f41b1d6 R cmp dword ptr [esi + 0x19c], 2
+  0x6f41b1e3 W mov dword ptr [esi + 0x19c], 0
+  0x6f41b21d W mov dword ptr [esi + 0x19c], 0
+  0x6f41b315 W mov dword ptr [esi + 0x19c], 0
+  0x6f41b3b8 R lea ecx, [edi + 0x19c]
+  0x6f41c981 R lea ecx, [esi + 0x19c]
+  0x6f41d00d R lea ecx, [edi + 0x19c]
+  0x6f470afe R call dword ptr [eax + 0x19c]
+  0x6f474b9e W mov dword ptr [esi + 0x19c], 0x6f96fd80
+  0x6f474bb3 W mov dword ptr [esi + 0x19c], 0x6f995708
+  0x6f476f4e R lea ecx, [edi + 0x19c]
+  0x6f480fad R lea ecx, [edi + 0x19c]
+  0x6f48b809 W mov dword ptr [esi + 0x19c], 0
+  0x6f4a09d5 R lea ecx, [edi + 0x19c]
+  0x6f4a280d R lea ecx, [edi + 0x19c]
+  0x6f4bb3a6 R lea ecx, [esi + 0x19c]
+  0x6f4c2024 R lea ecx, [ebx + 0x19c]
+  0x6f4cdec7 R lea ecx, [edi + 0x19c]
+  0x6f4d1128 R lea ecx, [edi + 0x19c]
+  0x6f4d8d38 W mov dword ptr [esi + 0x19c], 0
+  0x6f4fa6b6 W mov dword ptr [esi + 0x19c], 0xffffffff
+  0x6f4fa6db W mov dword ptr [esi + 0x19c], eax
+  0x6f4fa6e1 R cmp dword ptr [esi + 0x19c], -1
+  0x6f4fa6ea W mov dword ptr [esi + 0x19c], 0xd0280
+  0x6f4fdd4d R lea ecx, [esi + 0x19c]
+  0x6f500940 R mov eax, dword ptr [ecx + 0x19c]
+  0x6f501080 R cmp dword ptr [ecx + 0x19c], 0
+  0x6f501089 W mov dword ptr [ecx + 0x19c], 0xd0280
+  0x6f505a86 R push dword ptr [edi + 0x19c]
+  0x6f508443 R lea ecx, [edi + 0x19c]
+  0x6f52420a R mov eax, dword ptr [esi + 0x19c]
+  0x6f52f350 R lea ecx, [edi + 0x19c]
+  0x6f531704 R lea ecx, [edi + 0x19c]
+  0x6f5348f3 R push dword ptr [esi + 0x19c]
+  0x6f534943 R lea eax, [esi + 0x19c]
+  0x6f534bd7 R lea eax, [esi + 0x19c]
+  0x6f53fcd0 W mov dword ptr [esi + 0x19c], eax
+  0x6f53fd07 W mov dword ptr [esi + 0x19c], eax
+  0x6f544e44 R lea ecx, [esi + 0x19c]
+  0x6f54c852 W mov dword ptr [esi + 0x19c], eax
+  0x6f54d10d R lea ecx, [edi + 0x19c]
+  0x6f54d263 R lea ecx, [esi + 0x19c]
+  0x6f54d3b8 R lea ecx, [edi + 0x19c]
+  0x6f54d557 R lea ecx, [eax + 0x19c]
+  0x6f54d85e R lea ecx, [ebx + 0x19c]
+  0x6f5565e8 W mov dword ptr [esi + 0x19c], 0x6f96fd80
+  0x6f565dcd R lea ecx, [edi + 0x19c]
+  0x6f56d6db R lea ecx, [ebx + 0x19c]
+  0x6f56f8b6 R lea ecx, [edi + 0x19c]
+  0x6f56fede R lea ecx, [ebx + 0x19c]
+  0x6f57f1c3 W mov dword ptr [edi + 0x19c], eax
+  0x6f57fc17 R mov eax, dword ptr [ebx + 0x19c]
+  0x6f57fc1d R lea ecx, [ebx + 0x19c]
+  0x6f58218b W mov dword ptr [esi + 0x19c], eax
+  0x6f583f7c R mov eax, dword ptr [ebx + 0x19c]
+  0x6f583f88 R lea ecx, [ebx + 0x19c]
+  0x6f586261 R lea ecx, [esi + 0x19c]
+  0x6f591c8e R lea ecx, [eax + 0x19c]
+  0x6f591dae R lea ecx, [eax + 0x19c]
+  0x6f592222 R lea ecx, [esi + 0x19c]
+  0x6f592cae R lea ecx, [esi + 0x19c]
+  0x6f5ddab3 R and ecx, dword ptr [eax + 0x19c]
+  0x6f5ddac2 R lea ecx, [eax + 0x19c]
+  0x6f5df55f R lea ecx, [esi + 0x19c]
+  0x6f5e1ebf R lea ecx, [ebx + 0x19c]
+  0x6f5e2581 R mov eax, dword ptr [edi + 0x19c]
+  0x6f5e2587 R lea ecx, [edi + 0x19c]
+  0x6f5e5b8e R lea ecx, [esi + 0x19c]
+  0x6f5e72b2 R lea ecx, [edi + 0x19c]
+  0x6f5e7e9a R lea ecx, [edi + 0x19c]
+  0x6f5eac9c R lea ecx, [edi + 0x19c]
+  0x6f5eadc6 R lea ecx, [edi + 0x19c]
+  0x6f5ec40f R lea ecx, [edi + 0x19c]
+  0x6f5eee33 R lea ecx, [eax + 0x19c]
+  0x6f5efe17 R lea ecx, [ebx + 0x19c]
+  0x6f6140cc R lea ecx, [edi + 0x19c]
+  0x6f62a6c1 R lea ecx, [ebx + 0x19c]
+  0x6f62f0ef R lea ecx, [esi + 0x19c]
+  0x6f637618 R call dword ptr [eax + 0x19c]
+  0x6f6438f8 W mov dword ptr [esi + 0x19c], 0xffffffff
+  0x6f64f2dd W mov dword ptr [ebx + 0x19c], eax
+  0x6f64f74e W mov dword ptr [ebx + 0x19c], eax
+  0x6f655025 R lea ecx, [edi + 0x19c]
+  0x6f655f06 R lea esi, [ebx + 0x19c]
+  0x6f655f47 R lea esi, [ebx + 0x19c]
+  0x6f656780 R lea esi, [ebx + 0x19c]
+  0x6f656811 R lea esi, [ebx + 0x19c]
+  0x6f656bab R mov eax, dword ptr [ecx + 0x19c]
+  0x6f65af4c W mov dword ptr [ebx + 0x19c], eax
+  0x6f6606fe R lea ebx, [esi + 0x19c]
+  0x6f662c7f R lea ecx, [esi + 0x19c]
+  0x6f66a839 R lea ecx, [eax + 0x19c]
+  0x6f66caa7 R mov eax, dword ptr [esi + 0x19c]
+  0x6f66cac2 R mov eax, dword ptr [esi + 0x19c]
+  0x6f66f4da R movq qword ptr [ebx + 0x19c], xmm0
+  0x6f674569 R and eax, dword ptr [esi + 0x19c]
+  0x6f67457b R lea ecx, [esi + 0x19c]
+  0x6f6745ec R lea ecx, [esi + 0x19c]
+  0x6f675de4 R and eax, dword ptr [esi + 0x19c]
+  0x6f675def R lea ecx, [esi + 0x19c]
+  0x6f675dff R lea ecx, [esi + 0x19c]
+  0x6f6772ee R lea esi, [edi + 0x19c]
+  0x6f678e8b R push dword ptr [ebx + 0x19c]
+  0x6f67a6d8 R call dword ptr [eax + 0x19c]
+  0x6f67dbbc R lea ecx, [esi + 0x19c]
+  0x6f682ea5 W mov dword ptr [ecx + 0x19c], 0xffffffff
+  0x6f69b5ad R lea ecx, [esi + 0x19c]
+  0x6f6c0713 W mov dword ptr [edi + 0x19c], 0
+  0x6f6c0e11 R mov eax, dword ptr [ebx + 0x19c]
+  0x6f6c0e50 W mov dword ptr [ecx + 0x19c], 0
+  0x6f6c7a17 W mov dword ptr [esi + 0x19c], eax
+  0x6f6c7a3e R xor eax, dword ptr [esi + 0x19c]
+  0x6f6c7a4e W mov dword ptr [esi + 0x19c], eax
+  0x6f6c7a68 R mov eax, dword ptr [esi + 0x19c]
+  0x6f6dc659 W mov dword ptr [ecx + 0x19c], 0
+  0x6f70c0f7 W mov dword ptr [ebx + 0x19c], 0
+  0x6f70ff15 R mov eax, dword ptr [esi + 0x19c]
+  0x6f717a8f R mov eax, dword ptr [eax + 0x19c]
+  0x6f717e36 R mov eax, dword ptr [eax + 0x19c]
+  0x6f78165e W mov dword ptr [esi + 0x19c], 0xffffffff
+  0x6f7a8936 R lea edi, [ebx + 0x19c]
+  0x6f7a8942 R lea esi, [edx + 0x19c]
+  0x6f7ca8e0 R mov esi, dword ptr [esi + 0x19c]
+  0x6f7d6d5a R push dword ptr [esi + 0x19c]
+  0x6f7d6feb R push dword ptr [edi + 0x19c]
+  0x6f7d7590 R mov esi, dword ptr [esi + 0x19c]
+  0x6f7d7bc8 R push dword ptr [edi + 0x19c]
+  0x6f7d8414 W mov dword ptr [ebx + 0x19c], eax
+  0x6f7d84a6 R mov ebx, dword ptr [ebx + 0x19c]
+  0x6f7d89a3 R mov eax, dword ptr [ecx + 0x19c]
+  0x6f7fc903 W mov dword ptr [esi + 0x19c], eax
+  0x6f7fccdb W add dword ptr [esi + 0x19c], eax
+  0x6f7fcce5 W mov dword ptr [esi + 0x19c], eax
+  0x6f7fcd2b W mov dword ptr [esi + 0x19c], eax
+  0x6f7fd2fb W add dword ptr [esi + 0x19c], eax
+  0x6f7fd467 W mov dword ptr [esi + 0x19c], eax
+  0x6f7fd7fe W mov dword ptr [esi + 0x19c], 0
+  0x6f7fdc6b W mov dword ptr [esi + 0x19c], 0
+  0x6f80448f R mov ecx, dword ptr [esi + 0x19c]
+  0x6f821709 R mov eax, dword ptr [edi + 0x19c]
+  0x6f82170f W mov dword ptr [ebx + 0x19c], eax
+  0x6f8223ed W mov dword ptr [ebx + 0x19c], eax
+  0x6f835199 W mov dword ptr [esi + 0x19c], 0x437f0000
+  0x6f835769 R lea edx, [esi + 0x19c]
+  0x6f836060 R movss xmm0, dword ptr [edi + 0x19c]
+  0x6f83677d R lea eax, [esi + 0x19c]
+  0x6f8369f7 R fstp dword ptr [edi + 0x19c]
+  0x6f85c017 R push dword ptr [edi + 0x19c]
+  0x6f85c552 R mov eax, dword ptr [ebx + 0x19c]
+  0x6f862c1e W inc dword ptr [edi + 0x19c]
+  0x6f862c2a R mov eax, dword ptr [edi + 0x19c]
+  0x6f864784 W mov dword ptr [esi + 0x19c], eax
+  0x6f86493e R push dword ptr [esi + 0x19c]
+  0x6f864aed R mov eax, dword ptr [edi + 0x19c]
+  0x6f890145 R mov ecx, dword ptr [esi + 0x19c]
+  0x6f890197 R mov eax, dword ptr [esi + 0x19c]
+  0x6f890519 W mov dword ptr [esi + 0x19c], edi
+  0x6f896c3b W mov dword ptr [edi + 0x19c], 0
+  0x6f89829a R lea ecx, [ebx + 0x19c]
+  0x6f899483 R lea ecx, [esi + 0x19c]
+  0x6f899b28 R lea ecx, [edi + 0x19c]
+  0x6f89bddd R lea ecx, [edi + 0x19c]
+  0x6f89be47 R lea ecx, [edi + 0x19c]
+  0x6f89cad4 W mov dword ptr [esi + 0x19c], 0xffffffff
+  0x6f89d390 W mov dword ptr [ebx + 0x19c], eax
+  0x6f89e3d2 R lea ecx, [esi + 0x19c]
+  0x6f89f376 R push dword ptr [edi + 0x19c]
+  0x6f8a28f6 R lea ecx, [ebx + 0x19c]
+  0x6f8a6935 R lea ecx, [esi + 0x19c]
+  0x6f8a97c5 R lea ecx, [esi + 0x19c]
+  0x6f8a9bfe R lea ecx, [esi + 0x19c]
+  0x6f8ab6ab R mov eax, dword ptr [ebx + 0x19c]
+  0x6f8ad71d R lea ecx, [esi + 0x19c]
+disp_0x18c total=375 write=117 read=258
+  0x6f070958 R mov eax, dword ptr [esi + 0x18c]
+  0x6f07095e W mov dword ptr [edi + 0x18c], eax
+  0x6f07ffd7 W mov dword ptr [edi + 0x18c], 0
+  0x6f080018 R mov eax, dword ptr [edi + 0x18c]
+  0x6f080024 W mov dword ptr [esi + 0x18c], eax
+  0x6f08011c R mov eax, dword ptr [edi + 0x18c]
+  0x6f080128 W mov dword ptr [esi + 0x18c], eax
+  0x6f080c5f W mov dword ptr [esi + 0x18c], eax
+  0x6f080de3 R mov eax, dword ptr [ecx + 0x18c]
+  0x6f082685 W mov dword ptr [edi + 0x18c], 0
+  0x6f082a51 R mov eax, dword ptr [esi + 0x18c]
+  0x6f082a57 W mov dword ptr [edi + 0x18c], eax
+  0x6f082b50 R cmp dword ptr [edi + 0x18c], 0
+  0x6f083776 W mov dword ptr [eax + 0x18c], 1
+  0x6f083a30 W mov dword ptr [ecx + 0x18c], 1
+  0x6f092d16 R push dword ptr [ebx + 0x18c]
+  0x6f0933a8 R push dword ptr [edi + 0x18c]
+  0x6f093547 R push dword ptr [edi + 0x18c]
+  0x6f093e6c R test dword ptr [ebx + 0x18c], 0x200
+  0x6f093e84 R test dword ptr [ebx + 0x18c], 0x400
+  0x6f0a47c2 W mov dword ptr [esi + 0x18c], 0
+  0x6f0a6453 W mov dword ptr [esi + 0x18c], eax
+  0x6f0a7282 W mov dword ptr [esi + 0x18c], eax
+  0x6f0a7b68 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f0a8394 R mov esi, dword ptr [edi + 0x18c]
+  0x6f0a87b0 R mov esi, dword ptr [ebx + 0x18c]
+  0x6f0a8c8b R mov esi, dword ptr [edi + 0x18c]
+  0x6f0a8ecb R mov esi, dword ptr [edi + 0x18c]
+  0x6f0b6ab5 R lea eax, [esi + 0x18c]
+  0x6f0b6e3d R lea eax, [esi + 0x18c]
+  0x6f0c1b80 W mov dword ptr [esi + 0x18c], 0
+  0x6f0c1e81 W mov dword ptr [edi + 0x18c], 0
+  0x6f0c2115 R mov eax, dword ptr [esi + 0x18c]
+  0x6f0c2238 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f0c2351 R mov eax, dword ptr [esi + 0x18c]
+  0x6f0c2630 R mov eax, dword ptr [edi + 0x18c]
+  0x6f0c2648 R mov eax, dword ptr [edi + 0x18c]
+  0x6f0c2810 R mov eax, dword ptr [esi + 0x18c]
+  0x6f0c2bbb R mov eax, dword ptr [edi + 0x18c]
+  0x6f0c2be0 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f0c2bf3 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f0c2c40 R mov eax, dword ptr [edi + 0x18c]
+  0x6f0c2c4f R mov ecx, dword ptr [edi + 0x18c]
+  0x6f0c2ed9 R mov eax, dword ptr [esi + 0x18c]
+  0x6f0c2f31 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f0c3001 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f0e40a8 W mov dword ptr [esi + 0x18c], 0x3f800000
+  0x6f0e7254 W movdqu xmmword ptr [ecx + 0x18c], xmm0
+  0x6f0e73df R movdqu xmm0, xmmword ptr [ecx + 0x18c]
+  0x6f0eb009 R movss xmm0, dword ptr [esi + 0x18c]
+  0x6f0eb163 W mov dword ptr [esi + 0x18c], eax
+  0x6f0efdf3 W mov dword ptr [esi + 0x18c], eax
+  0x6f1221f5 W mov dword ptr [ecx + 0x18c], 0
+  0x6f12aae5 R mov ecx, dword ptr [eax + 0x18c]
+  0x6f12d880 R mov eax, dword ptr [ecx + 0x18c]
+  0x6f13fc80 W mov dword ptr [edx + 0x18c], 0
+  0x6f19ce07 W mov dword ptr [ebx + 0x18c], 0
+  0x6f19d01f R mov ecx, dword ptr [esi + 0x18c]
+  0x6f19d035 W mov dword ptr [esi + 0x18c], 0
+  0x6f19d219 R mov ecx, dword ptr [ebx + 0x18c]
+  0x6f19d22a W mov dword ptr [edi + 0x18c], eax
+  0x6f19efc6 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f19efdd W mov dword ptr [esi + 0x18c], eax
+  0x6f19f086 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f19f0a0 W mov dword ptr [edi + 0x18c], eax
+  0x6f19f57f R mov ecx, dword ptr [esi + 0x18c]
+  0x6f19f595 W mov dword ptr [esi + 0x18c], 0
+  0x6f262bae W mov dword ptr [edi + 0x18c], 0
+  0x6f263f2c R mov eax, dword ptr [esi + 0x18c]
+  0x6f265285 R mov eax, dword ptr [edi + 0x18c]
+  0x6f26a2d4 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f26cadc R mov eax, dword ptr [edi + 0x18c]
+  0x6f26cb11 W mov dword ptr [edi + 0x18c], 0
+  0x6f26cfe5 R mov eax, dword ptr [edi + 0x18c]
+  0x6f288f58 W mov dword ptr [esi + 0x18c], 0
+  0x6f289120 W mov dword ptr [esi + 0x18c], 0
+  0x6f28fd60 W mov dword ptr [esi + 0x18c], eax
+  0x6f28fddc R cmp dword ptr [esi + 0x18c], 0
+  0x6f295bc6 W mov dword ptr [ecx + 0x18c], eax
+  0x6f298f86 R mov eax, dword ptr [esi + 0x18c]
+  0x6f29a5d0 R push dword ptr [edi + 0x18c]
+  0x6f29c270 W mov dword ptr [esi + 0x18c], ecx
+  0x6f29e94b R mov ecx, dword ptr [ecx + 0x18c]
+  0x6f29e984 R mov ecx, dword ptr [eax + 0x18c]
+  0x6f2a7034 W mov word ptr [esi + 0x18c], 0
+  0x6f2a72c5 R lea ecx, [esi + 0x18c]
+  0x6f2a73a4 W mov dword ptr [esi + 0x18c], 0
+  0x6f2a810e W mov dword ptr [esi + 0x18c], 2
+  0x6f2a84b5 W mov dword ptr [esi + 0x18c], 1
+  0x6f2ab199 R lea ecx, [esi + 0x18c]
+  0x6f2adcf9 R lea ecx, [esi + 0x18c]
+  0x6f2b2924 W mov dword ptr [esi + 0x18c], 0x11
+  0x6f2b38ac R mov eax, dword ptr [edi + 0x18c]
+  0x6f2b47aa R mov ecx, dword ptr [edi + 0x18c]
+  0x6f2b693d R lea esi, [edi + 0x18c]
+  0x6f2b7291 W mov dword ptr [esi + 0x18c], eax
+  0x6f2b72f8 R cmp dword ptr [esi + 0x18c], 0
+  0x6f2b734e R mov ecx, dword ptr [esi + 0x18c]
+  0x6f2b85db W mov dword ptr [esi + 0x18c], eax
+  0x6f2b861e R cmp dword ptr [esi + 0x18c], 0
+  0x6f2b9ad9 W mov dword ptr [edi + 0x18c], eax
+  0x6f2b9b6f R cmp dword ptr [edi + 0x18c], 0
+  0x6f2b9d26 R push dword ptr [edi + 0x18c]
+  0x6f2bbb15 R lea edi, [esi + 0x18c]
+  0x6f2bd476 W mov dword ptr [ebx + 0x18c], eax
+  0x6f2bd499 R mov esi, dword ptr [ebx + 0x18c]
+  0x6f2bd4c1 R mov ecx, dword ptr [ebx + 0x18c]
+  0x6f2bec3e W mov dword ptr [esi + 0x18c], eax
+  0x6f2bec5d R mov ecx, dword ptr [esi + 0x18c]
+  0x6f2c10e5 R mov eax, dword ptr [eax + 0x18c]
+  0x6f2c1541 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f2c3dd8 R mov ecx, dword ptr [ecx + 0x18c]
+  0x6f2d299e W mov dword ptr [esi + 0x18c], 1
+  0x6f2d29db W mov dword ptr [esi + 0x18c], 0
+  0x6f2d58e1 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f2d70c8 R lea ecx, [esi + 0x18c]
+  0x6f2dad53 R lea ecx, [esi + 0x18c]
+  0x6f2daef8 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f2db2dc R movzx ecx, byte ptr [ecx + 0x18c]
+  0x6f2dd11b R lea ecx, [edi + 0x18c]
+  0x6f2dd2a7 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f2e4d26 W mov dword ptr [ecx + 0x18c], eax
+  0x6f2e650b W mov dword ptr [eax + 0x18c], edi
+  0x6f2e72cb R mov ecx, dword ptr [edi + 0x18c]
+  0x6f2e7746 R mov esi, dword ptr [edi + 0x18c]
+  0x6f2e8185 R cmp dword ptr [ebx + 0x18c], 0
+  0x6f2ea213 R mov ecx, dword ptr [ebx + 0x18c]
+  0x6f2ea2ce W mov byte ptr [edi + 0x18c], al
+  0x6f2eab5f R lea esi, [edi + 0x18c]
+  0x6f2eabae R mov ecx, dword ptr [edi + ecx*4 + 0x18c]
+  0x6f2ef1f0 R mov al, byte ptr [ecx + 0x18c]
+  0x6f318761 W mov dword ptr [ecx + 0x18c], 0
+  0x6f31908f W mov dword ptr [ecx + 0x18c], 0
+  0x6f31cd0d R lea ecx, [esi + 0x18c]
+  0x6f338a7f R lea eax, [esi + 0x18c]
+  0x6f3401e9 W mov dword ptr [edi + 0x18c], 0x6f98b2cc
+  0x6f340aa4 W mov dword ptr [esi + 0x18c], 0x6f95214c
+  0x6f3410cb R lea ecx, [esi + 0x18c]
+  0x6f34129a R lea ecx, [esi + 0x18c]
+  0x6f3417fc R lea ecx, [esi + 0x18c]
+  0x6f3419ce R mov eax, dword ptr [esi + 0x18c]
+  0x6f3419d4 R lea ecx, [esi + 0x18c]
+  0x6f342b12 R lea ecx, [esi + 0x18c]
+  0x6f343568 R lea ecx, [esi + 0x18c]
+  0x6f344c4c R lea ecx, [esi + 0x18c]
+  0x6f345924 R lea ecx, [esi + 0x18c]
+  0x6f345b36 R lea ecx, [esi + 0x18c]
+  0x6f34690e R lea eax, [esi + 0x18c]
+  0x6f35f0ba W mov dword ptr [esi + 0x18c], 0
+  0x6f368803 R movq qword ptr [esi + 0x18c], xmm0
+  0x6f36ea70 R movq xmm0, qword ptr [ecx + 0x18c]
+  0x6f370aaa R lea edx, [edi + 0x18c]
+  0x6f3747d0 R mov eax, dword ptr [ecx + 0x18c]
+  0x6f377c9d R mov ebx, dword ptr [eax + 0x18c]
+  0x6f37fe5c W mov dword ptr [esi + 0x18c], 0
+  0x6f37febc W mov dword ptr [esi + 0x18c], 1
+  0x6f38038e W mov dword ptr [esi + 0x18c], 0
+  0x6f380561 W mov dword ptr [esi + 0x18c], 0
+  0x6f381ef0 W mov dword ptr [esi + 0x18c], 1
+  0x6f3821e2 W mov dword ptr [edi + 0x18c], 0
+  0x6f383e5a W mov dword ptr [esi + 0x18c], 0
+  0x6f384cdf W mov dword ptr [esi + 0x18c], 0
+  0x6f38691b R cmp dword ptr [esi + 0x18c], 0
+  0x6f386def R mov ecx, dword ptr [esi + 0x18c]
+  0x6f387252 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f38d367 R mov eax, dword ptr [edi + 0x18c]
+  0x6f38dc95 R mov ecx, dword ptr [ecx + 0x18c]
+  0x6f38f38c W mov byte ptr [esi + 0x18c], 0
+  0x6f391413 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f391432 W mov dword ptr [esi + 0x18c], 0
+  0x6f391fd1 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f393adc W mov dword ptr [edi + 0x18c], eax
+  0x6f393b67 R cmp dword ptr [edi + 0x18c], 0
+  0x6f393bc7 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f393c17 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f3940ff R mov ecx, dword ptr [edi + 0x18c]
+  0x6f394114 W mov dword ptr [edi + 0x18c], esi
+  0x6f3941d0 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f39421f R mov ecx, dword ptr [edi + 0x18c]
+  0x6f39475a R mov ecx, dword ptr [esi + 0x18c]
+  0x6f39476f W mov dword ptr [esi + 0x18c], edi
+  0x6f394839 R cmp dword ptr [esi + 0x18c], 0
+  0x6f39487d R mov ecx, dword ptr [esi + 0x18c]
+  0x6f396f35 W mov dword ptr [esi + 0x18c], eax
+  0x6f396f57 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f396f6d R mov ecx, dword ptr [esi + 0x18c]
+  0x6f396f80 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f396f96 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f396fc6 R mov eax, dword ptr [esi + 0x18c]
+  0x6f396fdb R mov ecx, dword ptr [esi + 0x18c]
+  0x6f396fe6 R mov edx, dword ptr [esi + 0x18c]
+  0x6f39706b R push dword ptr [esi + 0x18c]
+  0x6f397086 R push dword ptr [esi + 0x18c]
+  0x6f3970a3 R mov eax, dword ptr [esi + 0x18c]
+  0x6f397371 R cmp dword ptr [esi + 0x18c], 0
+  0x6f399470 R mov ecx, dword ptr [ecx + 0x18c]
+  0x6f3997b0 R lea eax, [ecx + 0x18c]
+  0x6f39b01a W mov dword ptr [edi + 0x18c], eax
+  0x6f39c540 R mov ecx, dword ptr [ecx + 0x18c]
+  0x6f39edac R mov ecx, dword ptr [edi + 0x18c]
+  0x6f3a4a4e R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3a4a86 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3a523e R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3a5249 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3a5276 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3a8089 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3abde3 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3abdf9 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3ac843 R lea eax, [ecx + 0x18c]
+  0x6f3ac872 R lea eax, [ecx + 0x18c]
+  0x6f3aed06 W mov byte ptr [esi + 0x18c], al
+  0x6f3aed17 R lea eax, [esi + 0x18c]
+  0x6f3b1f08 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3b2060 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3b21e1 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3b2217 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3b2277 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3b22c9 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3b2337 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3b2ab1 R mov edi, dword ptr [esi + 0x18c]
+  0x6f3b4656 W mov byte ptr [esi + 0x18c], al
+  0x6f3b4667 R lea eax, [esi + 0x18c]
+  0x6f3b479a W mov byte ptr [ecx + 0x18c], al
+  0x6f3b47aa R lea eax, [ecx + 0x18c]
+  0x6f3b4859 W mov dword ptr [edi + 0x18c], ebx
+  0x6f3b4cc6 W mov dword ptr [ecx + 0x18c], eax
+  0x6f3b5085 R lea eax, [ecx + 0x18c]
+  0x6f3b50b9 R lea eax, [ecx + 0x18c]
+  0x6f3bb3bb R mov eax, dword ptr [edx + 0x18c]
+  0x6f3bb81b R mov eax, dword ptr [edx + 0x18c]
+  0x6f3c3507 W mov dword ptr [esi + 0x18c], 0
+  0x6f3c36fe R cmp dword ptr [esi + 0x18c], 0
+  0x6f3c3aa9 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3c3b42 R cmp dword ptr [esi + 0x18c], 0
+  0x6f3c3c35 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3c3e71 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f3c3e80 W mov dword ptr [edi + 0x18c], 0
+  0x6f3c413b R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3c414a W mov dword ptr [esi + 0x18c], 0
+  0x6f3c42c9 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3c42d8 W mov dword ptr [esi + 0x18c], 0
+  0x6f3c433e R mov ecx, dword ptr [esi + 0x18c]
+  0x6f3c4594 R cmp dword ptr [edi + 0x18c], 0
+  0x6f3c45a8 W mov dword ptr [edi + 0x18c], eax
+  0x6f3c45ae R mov eax, dword ptr [edi + 0x18c]
+  0x6f3c45bd R mov eax, dword ptr [edi + 0x18c]
+  0x6f3c45d0 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f3c45e3 R mov ecx, dword ptr [edi + 0x18c]
+  0x6f3cb877 W mov dword ptr [esi + 0x18c], 0x6f96fd80
+  0x6f3cc5a9 W mov dword ptr [esi + 0x18c], 0
+  0x6f3e256a R lea ecx, [esi + 0x18c]
+  0x6f3f9208 R mov ebx, dword ptr [eax + 0x18c]
+  0x6f3f92c9 R mov ebx, dword ptr [eax + 0x18c]
+  0x6f3fdf53 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f3fdf59 R lea ecx, [ebx + 0x18c]
+  0x6f4012f0 R mov eax, dword ptr [edi + 0x18c]
+  0x6f4012fc R lea ecx, [edi + 0x18c]
+  0x6f404d39 R mov ebx, dword ptr [eax + 0x18c]
+  0x6f405400 R mov eax, dword ptr [ecx + 0x18c]
+  0x6f413090 R mov eax, dword ptr [eax + 0x18c]
+  0x6f413873 R mov eax, dword ptr [eax + 0x18c]
+  0x6f413ba0 R mov eax, dword ptr [eax + 0x18c]
+  0x6f415733 R mov eax, dword ptr [eax + 0x18c]
+  0x6f416524 R mov eax, dword ptr [eax + 0x18c]
+  0x6f4168f6 R mov eax, dword ptr [eax + 0x18c]
+  0x6f41755f R mov ebx, dword ptr [edi + 0x18c]
+  0x6f417656 R mov ebx, dword ptr [eax + 0x18c]
+  0x6f417749 R mov edi, dword ptr [eax + 0x18c]
+  0x6f470b5e R call dword ptr [eax + 0x18c]
+  0x6f474b69 W mov dword ptr [esi + 0x18c], 0x6f96fd80
+  0x6f474b7e W mov dword ptr [esi + 0x18c], 0x6f995708
+  0x6f4797e5 R lea eax, [ebx + 0x18c]
+  0x6f47f685 R lea ecx, [edi + 0x18c]
+  0x6f47f93f R lea edx, [edi + 0x18c]
+  0x6f48afa4 W mov dword ptr [esi + 0x18c], 0
+  0x6f48b7de W mov dword ptr [esi + 0x18c], 0
+  0x6f4a27e9 R lea ecx, [edi + 0x18c]
+  0x6f4c1f61 W mov dword ptr [ebx + 0x18c], eax
+  0x6f4cdde6 R push dword ptr [edi + 0x18c]
+  0x6f524202 R cmp eax, dword ptr [esi + 0x18c]
+  0x6f5274ff R mov ecx, dword ptr [esi + 0x18c]
+  0x6f52752c R mov ecx, dword ptr [esi + 0x18c]
+  0x6f527578 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f5275a0 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f5348eb R cmp eax, dword ptr [esi + 0x18c]
+  0x6f53493d R cmp eax, dword ptr [esi + 0x18c]
+  0x6f534b92 R cmp eax, dword ptr [esi + 0x18c]
+  0x6f534bd1 R cmp eax, dword ptr [esi + 0x18c]
+  0x6f53ead8 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f53f444 R cmp ecx, dword ptr [esi + 0x18c]
+  0x6f53fce4 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f540c93 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f540e70 R mov ecx, dword ptr [ecx + 0x18c]
+  0x6f54539f R mov ecx, dword ptr [esi + 0x18c]
+  0x6f545540 R mov ecx, dword ptr [esi + 0x18c]
+  0x6f545593 R push dword ptr [esi + 0x18c]
+  0x6f54b9d3 R mov ebx, dword ptr [edi + 0x18c]
+  0x6f54c4c6 R mov esi, dword ptr [edi + 0x18c]
+  0x6f54c5b8 R mov eax, dword ptr [edi + 0x18c]
+  0x6f54c86b R cmp eax, dword ptr [esi + 0x18c]
+  0x6f54e4f6 W mov dword ptr [edi + 0x18c], eax
+  0x6f54e4fe W mov dword ptr [edi + 0x18c], edx
+  0x6f54e50a R mov ecx, dword ptr [edi + 0x18c]
+  0x6f54ea3c R mov ebx, dword ptr [edi + 0x18c]
+  0x6f57f17f W mov dword ptr [edi + 0x18c], eax
+  0x6f57fb63 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f57fb69 R lea ecx, [ebx + 0x18c]
+  0x6f582147 W mov dword ptr [esi + 0x18c], eax
+  0x6f5a7f32 R cmp eax, dword ptr [esi + 0x18c]
+  0x6f5c8d02 R cmp eax, dword ptr [esi + 0x18c]
+  0x6f5edb1d R cmp eax, dword ptr [edi + 0x18c]
+  0x6f60d909 R mov edi, dword ptr [eax + 0x18c]
+  0x6f6438bc W mov dword ptr [esi + 0x18c], 0
+  0x6f64d76b R mov eax, dword ptr [ecx + 0x18c]
+  0x6f64f371 W mov dword ptr [ebx + 0x18c], eax
+  0x6f64f79a W mov dword ptr [ebx + 0x18c], eax
+  0x6f64f8df W mov dword ptr [ebx + 0x18c], eax
+  0x6f64f917 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f65b0c9 W mov dword ptr [ebx + 0x18c], eax
+  0x6f682e7d W mov dword ptr [ecx + 0x18c], 0
+  0x6f684371 W mov dword ptr [ecx + 0x18c], 0
+  0x6f6c06d9 W mov dword ptr [edi + 0x18c], 0
+  0x6f6c0de0 R mov eax, dword ptr [ebx + 0x18c]
+  0x6f6c0de6 W mov dword ptr [edx + 0x18c], eax
+  0x6f6c5888 R mov esi, dword ptr [eax + 0x18c]
+  0x6f6c853a R cmp dword ptr [esi + 0x18c], ebx
+  0x6f6c8567 R cmp ebx, dword ptr [esi + 0x18c]
+  0x6f6d1add R mov eax, dword ptr [edx + eax + 0x18c]
+  0x6f6da818 W mov dword ptr [edi + eax + 0x18c], 0xffffffff
+  0x6f6da849 W mov dword ptr [esi + edi + 0x18c], eax
+  0x6f6e1334 R mov eax, dword ptr [edi + 0x18c]
+  0x6f70c0cf W mov dword ptr [ebx + 0x18c], 0
+  0x6f70ff2e R mov eax, dword ptr [esi + 0x18c]
+  0x6f712f6f R mov eax, dword ptr [eax + 0x18c]
+  0x6f712f7a R mov ebx, dword ptr [eax + 0x18c]
+  0x6f72173a R mov eax, dword ptr [esi + 0x18c]
+  0x6f721767 W mov dword ptr [esi + 0x18c], 0
+  0x6f7394e6 R mov ecx, dword ptr [ecx + 0x18c]
+  0x6f75d97a R call dword ptr [eax + 0x18c]
+  0x6f781640 W mov dword ptr [esi + 0x18c], 0
+  0x6f7a566f W mov dword ptr [edi + 0x18c], 0
+  0x6f7a5e38 W mov byte ptr [ecx + 0x18c], 0
+  0x6f7a89ab R movdqu xmm0, xmmword ptr [edx + 0x18c]
+  0x6f7a89b3 W movdqu xmmword ptr [ebx + 0x18c], xmm0
+  0x6f7aecd9 R cmp dword ptr [eax + 0x18c], 0
+  0x6f7af032 R lea edi, [ebx + 0x18c]
+  0x6f7af1ec R lea ecx, [edi + 0x18c]
+  0x6f7b9d99 W mov byte ptr [esi + 0x18c], 0
+  0x6f7ba0ee R lea ecx, [esi + 0x18c]
+  0x6f7ba114 R lea ecx, [esi + 0x18c]
+  0x6f7ba174 R lea ecx, [esi + 0x18c]
+  0x6f7ba32a R mov edi, dword ptr [esi + 0x18c]
+  0x6f7d7015 R mov eax, dword ptr [edi + 0x18c]
+  0x6f7d7be3 R mov eax, dword ptr [edi + 0x18c]
+  0x6f7d83c0 W mov dword ptr [ebx + 0x18c], eax
+  0x6f7fc8dc W mov dword ptr [esi + 0x18c], 0
+  0x6f7fcada W mov dword ptr [esi + 0x18c], edi
+  0x6f7fd440 W mov dword ptr [esi + 0x18c], 0
+  0x6f7fd7d7 W mov dword ptr [esi + 0x18c], 0
+  0x6f7fdc46 W mov dword ptr [esi + 0x18c], 0
+  0x6f804e95 R cmp dword ptr [esi + 0x18c], ecx
+  0x6f804efa R mov edx, dword ptr [esi + 0x18c]
+  0x6f804f0f W mov dword ptr [esi + 0x18c], 0
+  0x6f8216d9 R mov eax, dword ptr [edi + 0x18c]
+  0x6f8216df W mov dword ptr [ebx + 0x18c], eax
+  0x6f82246a R lea edx, [ebx + 0x18c]
+  0x6f835171 W mov dword ptr [esi + 0x18c], 0x437f0000
+  0x6f8356f9 R lea eax, [esi + 0x18c]
+  0x6f835fb8 R movss xmm0, dword ptr [edi + 0x18c]
+  0x6f836981 R fstp dword ptr [edi + 0x18c]
+  0x6f88fe32 R mov eax, dword ptr [esi + 0x18c]
+  0x6f896c09 W mov dword ptr [edi + 0x18c], 0
+  0x6f899b10 R cmp dword ptr [ebx + 0x18c], eax
+  0x6f8ab5aa R lea ecx, [ebx + 0x18c]
+  0x6f8ab7bd R lea ecx, [ebx + 0x18c]
+disp_0x188 total=314 write=109 read=205
+  0x6f07094c R mov eax, dword ptr [esi + 0x188]
+  0x6f070952 W mov dword ptr [edi + 0x188], eax
+  0x6f07ffcd W mov dword ptr [edi + 0x188], 0
+  0x6f0803ca R cmp dword ptr [ebx + 0x188], 0
+  0x6f0803d3 R mov al, byte ptr [ebx + 0x188]
+  0x6f080c0b W mov dword ptr [esi + 0x188], edx
+  0x6f08267b W mov dword ptr [edi + 0x188], 0
+  0x6f082ae1 R mov eax, dword ptr [esi + 0x188]
+  0x6f082ae7 W mov dword ptr [edi + 0x188], eax
+  0x6f082b2f R cmp dword ptr [edi + 0x188], 0
+  0x6f083760 W mov dword ptr [eax + 0x188], 1
+  0x6f083b20 W mov dword ptr [ecx + 0x188], 1
+  0x6f092e27 R mov eax, dword ptr [ebx + 0x188]
+  0x6f09360a R mov eax, dword ptr [edi + 0x188]
+  0x6f0a47b8 W mov dword ptr [esi + 0x188], 0
+  0x6f0a6432 W mov dword ptr [esi + 0x188], eax
+  0x6f0a6750 W mov byte ptr [esi + 0x188], 0
+  0x6f0a6ad4 R lea esi, [ecx + 0x188]
+  0x6f0a6e05 R lea eax, [ecx + 0x188]
+  0x6f0a7261 R lea eax, [esi + 0x188]
+  0x6f0a7bfe R lea edi, [esi + 0x188]
+  0x6f0a86da R mov ecx, dword ptr [ebx + 0x188]
+  0x6f0a86f6 W mov dword ptr [ebx + 0x188], edx
+  0x6f0a9cd4 W mov dword ptr [edi + 0x188], 1
+  0x6f0aa0b5 W mov dword ptr [esi + 0x188], 1
+  0x6f0b6aa1 W mov dword ptr [esi + 0x188], eax
+  0x6f0b7e5b R mov eax, dword ptr [ebx + 0x188]
+  0x6f0c1b76 W mov dword ptr [esi + 0x188], 0
+  0x6f0c1e77 W mov dword ptr [edi + 0x188], 0
+  0x6f0d12aa R movups xmmword ptr [esp + 0x188], xmm0
+  0x6f0e409e W mov dword ptr [esi + 0x188], 0
+  0x6f0eb090 R mov eax, dword ptr [esi + 0x188]
+  0x6f0eb15a W mov dword ptr [esi + 0x188], eax
+  0x6f0efdea W mov dword ptr [esi + 0x188], eax
+  0x6f1221eb W mov dword ptr [ecx + 0x188], 0
+  0x6f13fc76 W mov dword ptr [edx + 0x188], 0
+  0x6f16c42c R mov eax, dword ptr [esi + 0x188]
+  0x6f16d1d0 R mov ecx, dword ptr [esi + 0x188]
+  0x6f16d37d R mov eax, dword ptr [esi + 0x188]
+  0x6f16d3aa W mov dword ptr [esi + 0x188], 0
+  0x6f16db0d R mov ecx, dword ptr [ecx + 0x188]
+  0x6f16f5b3 R mov ecx, dword ptr [esi + 0x188]
+  0x6f19ced8 W mov dword ptr [ebx + 0x188], 1
+  0x6f19d207 R mov eax, dword ptr [ebx + 0x188]
+  0x6f19d20d W mov dword ptr [edi + 0x188], eax
+  0x6f19e4a4 R mov eax, dword ptr [edi + 0x188]
+  0x6f19e81c R mov eax, dword ptr [edi + 0x188]
+  0x6f19f0d2 W mov dword ptr [edx + 0x188], eax
+  0x6f19f0ee R mov eax, dword ptr [edx + 0x188]
+  0x6f19f351 R mov ecx, dword ptr [ecx + 0x188]
+  0x6f262ba4 W mov dword ptr [edi + 0x188], 0
+  0x6f265260 R mov ecx, dword ptr [edi + 0x188]
+  0x6f26a24f R cmp esi, dword ptr [ebx + 0x188]
+  0x6f26cb07 W mov dword ptr [edi + 0x188], 0
+  0x6f26cfcd R mov eax, dword ptr [edi + 0x188]
+  0x6f288f4e W mov dword ptr [esi + 0x188], 0x20
+  0x6f289116 W mov dword ptr [esi + 0x188], 0
+  0x6f28c6d6 W mov dword ptr [ecx + 0x188], eax
+  0x6f28dbf5 R mov ecx, dword ptr [eax + 0x188]
+  0x6f28feb1 W mov dword ptr [esi + 0x188], eax
+  0x6f28fed3 R mov ecx, dword ptr [esi + 0x188]
+  0x6f28fee9 R mov ecx, dword ptr [esi + 0x188]
+  0x6f28fef4 R mov ecx, dword ptr [esi + 0x188]
+  0x6f28ff06 R mov ecx, dword ptr [esi + 0x188]
+  0x6f28ff28 R push dword ptr [esi + 0x188]
+  0x6f29859d R mov eax, dword ptr [edi + 0x188]
+  0x6f29a5e0 R push dword ptr [edi + 0x188]
+  0x6f29cd26 W mov dword ptr [ecx + 0x188], eax
+  0x6f29ea83 R mov ecx, dword ptr [eax + 0x188]
+  0x6f2a5f83 R lea ecx, [esi + 0x188]
+  0x6f2a6147 R lea ecx, [esi + 0x188]
+  0x6f2a6d17 R lea ecx, [esi + 0x188]
+  0x6f2a7027 W mov dword ptr [esi + 0x188], 0
+  0x6f2a739a W mov dword ptr [esi + 0x188], 0
+  0x6f2a7929 W mov dword ptr [esi + 0x188], 0
+  0x6f2a8104 W mov dword ptr [esi + 0x188], 0
+  0x6f2a84ab W mov dword ptr [esi + 0x188], 0
+  0x6f2aa659 R lea ecx, [esi + 0x188]
+  0x6f2aa6c9 R lea ecx, [esi + 0x188]
+  0x6f2aae3b R lea ecx, [esi + 0x188]
+  0x6f2ad779 R lea ecx, [esi + 0x188]
+  0x6f2adb4b R lea ecx, [esi + 0x188]
+  0x6f2b2908 R mov eax, dword ptr [esi + 0x188]
+  0x6f2b292e W mov dword ptr [esi + 0x188], 0
+  0x6f2b2d7b R cmp dword ptr [eax + 0x188], 0
+  0x6f2b2d95 R mov eax, dword ptr [eax + 0x188]
+  0x6f2b3e3a R cmp esi, dword ptr [edi + 0x188]
+  0x6f2b3e5c W mov dword ptr [edi + 0x188], esi
+  0x6f2b4783 R mov ecx, dword ptr [edi + 0x188]
+  0x6f2b727f W mov dword ptr [esi + 0x188], eax
+  0x6f2b72eb R cmp dword ptr [esi + 0x188], 0
+  0x6f2b733e R mov ecx, dword ptr [esi + 0x188]
+  0x6f2b85c9 W mov dword ptr [esi + 0x188], eax
+  0x6f2b8627 R cmp dword ptr [esi + 0x188], 0
+  0x6f2b9afd W mov dword ptr [edi + 0x188], eax
+  0x6f2b9b89 R cmp dword ptr [edi + 0x188], 0
+  0x6f2ba9fe W mov dword ptr [esi + 0x188], eax
+  0x6f2baa2e R push dword ptr [esi + 0x188]
+  0x6f2baa3b R mov ecx, dword ptr [esi + 0x188]
+  0x6f2bbb0a W mov dword ptr [esi + 0x188], eax
+  0x6f2bbc43 R cmp dword ptr [esi + 0x188], 0
+  0x6f2bbd46 W mov dword ptr [esi + 0x188], eax
+  0x6f2bd464 W mov dword ptr [ebx + 0x188], eax
+  0x6f2bd486 R cmp dword ptr [ebx + 0x188], 0
+  0x6f2bd7d4 R mov ecx, dword ptr [ebx + 0x188]
+  0x6f2bd7ed R mov ecx, dword ptr [ebx + 0x188]
+  0x6f2bd8db R mov eax, dword ptr [ebx + 0x188]
+  0x6f2bd8f1 R mov ecx, dword ptr [ebx + 0x188]
+  0x6f2bec2a W mov dword ptr [esi + 0x188], eax
+  0x6f2c10d5 R mov eax, dword ptr [eax + 0x188]
+  0x6f2c152f R mov ecx, dword ptr [edi + 0x188]
+  0x6f2c3dc9 R mov ecx, dword ptr [ecx + 0x188]
+  0x6f2cfef2 R lea ecx, [esi + 0x188]
+  0x6f2d0f68 R lea ecx, [esi + 0x188]
+  0x6f2d2998 R push dword ptr [esi + 0x188]
+  0x6f2d29b6 R push dword ptr [esi + 0x188]
+  0x6f2d29d3 R push dword ptr [esi + 0x188]
+  0x6f2d6fc3 R lea ecx, [esi + 0x188]
+  0x6f2dd353 W dec dword ptr [esi + 0x188]
+  0x6f2dd359 R push dword ptr [esi + 0x188]
+  0x6f2dd36a R cmp dword ptr [esi + 0x188], 0
+  0x6f2ddbb4 R lea ecx, [esi + 0x188]
+  0x6f2ddc2c R lea ecx, [edi + 0x188]
+  0x6f2e3d68 R lea ecx, [ebx + 0x188]
+  0x6f2e3fce R lea ecx, [esi + 0x188]
+  0x6f2e5d8c R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e5dc3 R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e5ed8 R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e5f8f R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e5fa8 R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e6030 R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e6512 W mov dword ptr [eax + 0x188], esi
+  0x6f2e770f R mov esi, dword ptr [edi + 0x188]
+  0x6f2e7f22 R cmp dword ptr [ebx + 0x188], 0
+  0x6f2e7f8e R mov eax, dword ptr [ebx + 0x188]
+  0x6f2e7fc5 R push dword ptr [ebx + 0x188]
+  0x6f2e818e W mov dword ptr [ebx + 0x188], edi
+  0x6f2e840e R lea ecx, [edi + 0x188]
+  0x6f2e98a6 R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e9929 R mov ecx, dword ptr [esi + 0x188]
+  0x6f2e9b38 R lea ecx, [edi + 0x188]
+  0x6f2ea032 R mov ecx, dword ptr [esi + 0x188]
+  0x6f2ea1cb R mov ecx, dword ptr [ecx + 0x188]
+  0x6f2eaa71 W mov dword ptr [edi + 0x188], eax
+  0x6f2eab22 R mov ecx, dword ptr [edi + 0x188]
+  0x6f2ecd5a R mov edx, dword ptr [esi + 0x188]
+  0x6f2ecdb6 R mov edx, dword ptr [esi + 0x188]
+  0x6f2ecdeb R mov ecx, dword ptr [esi + 0x188]
+  0x6f2ecec0 R cmp dword ptr [esi + 0x188], 0
+  0x6f2ed41e R mov ecx, dword ptr [ebx + 0x188]
+  0x6f2ed45a R mov ecx, dword ptr [ebx + 0x188]
+  0x6f2ed530 R cmp dword ptr [ebx + 0x188], 0
+  0x6f2efcb7 R cmp dword ptr [ebx + 0x188], 2
+  0x6f33cc8d R push dword ptr [edi + 0x188]
+  0x6f343983 R lea edx, [edi + 0x188]
+  0x6f345155 R mov ebx, dword ptr [edi + 0x188]
+  0x6f346d7a R mov edi, dword ptr [esi + 0x188]
+  0x6f346d9a R mov ecx, dword ptr [esi + 0x188]
+  0x6f346dae W mov dword ptr [esi + 0x188], 0
+  0x6f361916 W mov dword ptr [esi + 0x188], eax
+  0x6f37fbe1 R lea ecx, [esi + 0x188]
+  0x6f37fcd8 R lea ecx, [ebx + 0x188]
+  0x6f37fe52 W mov dword ptr [esi + 0x188], 0
+  0x6f380557 W mov dword ptr [esi + 0x188], 0
+  0x6f381ee6 W mov dword ptr [esi + 0x188], 1
+  0x6f3821d8 W mov dword ptr [edi + 0x188], 0
+  0x6f383b76 W mov byte ptr [esi + 0x188], 0
+  0x6f383e50 W mov dword ptr [esi + 0x188], 0
+  0x6f384cd5 W mov dword ptr [esi + 0x188], 1
+  0x6f3867ba R lea ecx, [esi + 0x188]
+  0x6f38684a R lea ecx, [edi + 0x188]
+  0x6f38689e R lea ecx, [edi + 0x188]
+  0x6f387269 R mov ecx, dword ptr [esi + 0x188]
+  0x6f38a1aa R lea ecx, [esi + 0x188]
+  0x6f38cdbb R mov esi, dword ptr [ebx + 0x188]
+  0x6f38d35e R mov eax, dword ptr [edi + 0x188]
+  0x6f38f6d4 R mov eax, dword ptr [esi + 0x188]
+  0x6f38f730 R mov eax, dword ptr [esi + 0x188]
+  0x6f38f74f R mov eax, dword ptr [esi + 0x188]
+  0x6f38f77d W mov dword ptr [esi + 0x188], 0
+  0x6f3913fa R mov ecx, dword ptr [esi + 0x188]
+  0x6f391419 W mov dword ptr [esi + 0x188], 0
+  0x6f39274e R lea ecx, [esi + 0x188]
+  0x6f393aca W mov dword ptr [edi + 0x188], eax
+  0x6f393b59 R mov ecx, dword ptr [edi + 0x188]
+  0x6f39493a R lea ecx, [esi + 0x188]
+  0x6f396ffc W mov dword ptr [esi + 0x188], eax
+  0x6f397018 R mov ecx, dword ptr [esi + 0x188]
+  0x6f397030 R mov ecx, dword ptr [esi + 0x188]
+  0x6f39704b R mov ecx, dword ptr [esi + 0x188]
+  0x6f39705d R mov ecx, dword ptr [esi + 0x188]
+  0x6f397071 R mov ecx, dword ptr [esi + 0x188]
+  0x6f39707e R mov ecx, dword ptr [esi + 0x188]
+  0x6f397093 R mov ecx, dword ptr [esi + 0x188]
+  0x6f3970ab R mov ecx, dword ptr [esi + 0x188]
+  0x6f397364 R cmp dword ptr [esi + 0x188], 0
+  0x6f39a513 R mov eax, dword ptr [esi + 0x188]
+  0x6f39a548 W mov dword ptr [esi + 0x188], 0
+  0x6f39afec W mov dword ptr [edi + 0x188], eax
+  0x6f3a23f9 R lea edi, [ebx + 0x188]
+  0x6f3a26c8 R cmp dword ptr [esi + 0x188], 0
+  0x6f3a2a62 R cmp dword ptr [esi + 0x188], 0
+  0x6f3a9333 W movdqu xmmword ptr [esi + 0x188], xmm0
+  0x6f3abedd R mov eax, dword ptr [esi + 0x188]
+  0x6f3ac7a0 R mov eax, dword ptr [esi + 0x188]
+  0x6f3ae04f R lea ecx, [edi + 0x188]
+  0x6f3b1f02 R fstp dword ptr [esi + 0x188]
+  0x6f3b1f7d R movss xmm0, dword ptr [esi + 0x188]
+  0x6f3b2a03 R mov ecx, dword ptr [esi + 0x188]
+  0x6f3b2a1b R mov ecx, dword ptr [esi + 0x188]
+  0x6f3b2a3a R mov ecx, dword ptr [esi + 0x188]
+  0x6f3b2a77 R mov ecx, dword ptr [esi + 0x188]
+  0x6f3b34fc R lea ecx, [edi + 0x188]
+  0x6f3b4710 R lea eax, [ecx + 0x188]
+  0x6f3b4c46 W mov dword ptr [ecx + 0x188], eax
+  0x6f3b50de W mov dword ptr [esi + 0x188], 2
+  0x6f3b518b W mov dword ptr [esi + 0x188], 1
+  0x6f3bb2d0 R mov eax, dword ptr [edx + 0x188]
+  0x6f3bb6a0 R mov eax, dword ptr [ecx + 0x188]
+  0x6f3c34fd W mov dword ptr [esi + 0x188], 0
+  0x6f3c3710 W mov dword ptr [esi + 0x188], 0
+  0x6f3c38d5 W mov dword ptr [esi + 0x188], 1
+  0x6f3c391f R mov eax, dword ptr [esi + 0x188]
+  0x6f3c3931 R mov eax, dword ptr [esi + 0x188]
+  0x6f3c3a4f W mov dword ptr [esi + 0x188], edx
+  0x6f3c3a5b R cmp dword ptr [esi + 0x188], 0
+  0x6f3c3b54 W mov dword ptr [esi + 0x188], 0
+  0x6f3c3bbe W mov dword ptr [esi + 0x188], 1
+  0x6f3c3c06 R mov eax, dword ptr [esi + 0x188]
+  0x6f3c3c18 R mov eax, dword ptr [esi + 0x188]
+  0x6f3cb84f W mov dword ptr [esi + 0x188], 0
+  0x6f3cb86d W mov dword ptr [esi + 0x188], 0
+  0x6f3cc59f W mov dword ptr [esi + 0x188], 0
+  0x6f4012e5 W mov dword ptr [edi + 0x188], eax
+  0x6f4102f6 R push dword ptr [ebx + 0x188]
+  0x6f470bbe R call dword ptr [eax + 0x188]
+  0x6f474b5f W mov dword ptr [esi + 0x188], 2
+  0x6f47c2d2 R lea edx, [ebx + 0x188]
+  0x6f47e895 R lea edx, [ebx + 0x188]
+  0x6f48af90 W mov dword ptr [esi + 0x188], 0
+  0x6f48b7d8 W mov dword ptr [esi + 0x188], eax
+  0x6f4cddd3 R mov eax, dword ptr [edi + 0x188]
+  0x6f57f163 W mov dword ptr [edi + 0x188], eax
+  0x6f58212b W mov dword ptr [esi + 0x188], eax
+  0x6f59dae5 W movdqu xmmword ptr [esi + 0x188], xmm0
+  0x6f637413 R call dword ptr [eax + 0x188]
+  0x6f6438b2 W mov dword ptr [esi + 0x188], 0
+  0x6f64f611 W mov dword ptr [ebx + 0x188], eax
+  0x6f64f8d4 W mov dword ptr [ebx + 0x188], eax
+  0x6f65b0bc R fstp dword ptr [ebx + 0x188]
+  0x6f66ce27 R mov eax, dword ptr [esi + 0x188]
+  0x6f66db9b R mov eax, dword ptr [ecx + 0x188]
+  0x6f67c52b R call dword ptr [eax + 0x188]
+  0x6f682e73 W mov dword ptr [ecx + 0x188], 0
+  0x6f684367 W mov dword ptr [ecx + 0x188], 0
+  0x6f6865e6 R lea eax, [edi + 0x188]
+  0x6f68a4f3 R lea eax, [ecx + 0x188]
+  0x6f693393 R lea eax, [esi + 0x188]
+  0x6f6c06cf W mov dword ptr [edi + 0x188], 0
+  0x6f6c0dd4 R mov eax, dword ptr [ebx + 0x188]
+  0x6f6c0dda W mov dword ptr [edx + 0x188], eax
+  0x6f6c588f R lea edi, [eax + 0x188]
+  0x6f6da86b W mov dword ptr [edi + ecx + 0x188], eax
+  0x6f6e61ed R mov eax, dword ptr [edx + eax + 0x188]
+  0x6f70c0c5 W mov dword ptr [ebx + 0x188], 0
+  0x6f72175d W mov dword ptr [esi + 0x188], 0
+  0x6f730bc4 R mov edx, dword ptr [esi + 0x188]
+  0x6f751653 R lea ecx, [ecx + 0x188]
+  0x6f75c8e8 R call dword ptr [eax + 0x188]
+  0x6f777e93 R lea ecx, [ecx + 0x188]
+  0x6f777ef6 R lea ecx, [ecx + 0x188]
+  0x6f77ef9a R lea ecx, [esi + 0x188]
+  0x6f781636 W mov dword ptr [esi + 0x188], 0
+  0x6f783433 R mov eax, dword ptr [esi + 0x188]
+  0x6f7a5665 W mov dword ptr [edi + 0x188], 0
+  0x6f7af048 W mov dword ptr [ebx + 0x188], eax
+  0x6f7d8405 W mov dword ptr [ebx + 0x188], eax
+  0x6f7fc8d2 W mov dword ptr [esi + 0x188], 0
+  0x6f7fca3a W mov dword ptr [esi + 0x188], edi
+  0x6f7fd436 W mov dword ptr [esi + 0x188], 0
+  0x6f7fd7cd W mov dword ptr [esi + 0x188], 0
+  0x6f7fdc3c W mov dword ptr [esi + 0x188], 0
+  0x6f804e8d R cmp dword ptr [esi + 0x188], ecx
+  0x6f804ed9 R mov edx, dword ptr [esi + 0x188]
+  0x6f804eee W mov dword ptr [esi + 0x188], 0
+  0x6f8216cd R mov eax, dword ptr [edi + 0x188]
+  0x6f8216d3 W mov dword ptr [ebx + 0x188], eax
+  0x6f835167 W mov dword ptr [esi + 0x188], 0x437f0000
+  0x6f835702 R lea eax, [esi + 0x188]
+  0x6f835fcd R movss xmm0, dword ptr [edi + 0x188]
+  0x6f83698e R fstp dword ptr [edi + 0x188]
+  0x6f86c765 R lea ecx, [edi + 0x188]
+  0x6f86d378 R lea ecx, [edi + 0x188]
+  0x6f86e167 R lea eax, [ebx + 0x188]
+  0x6f872c5e R lea ecx, [esi + 0x188]
+  0x6f872ca0 R lea ecx, [esi + 0x188]
+  0x6f873e78 R lea eax, [ecx + 0x188]
+  0x6f87433d R lea ecx, [esi + 0x188]
+  0x6f87444d R lea ecx, [esi + 0x188]
+  0x6f87496f R lea eax, [edi + 0x188]
+  0x6f874a57 R lea eax, [ebx + 0x188]
+  0x6f896c13 W mov dword ptr [edi + 0x188], 0x6f95254c
+  0x6f89747b R lea ecx, [edi + 0x188]
+  0x6f89abfd R lea ecx, [esi + 0x188]
+  0x6f89cf47 R mov eax, dword ptr [edi + 0x188]
+  0x6f89cf4d R lea ecx, [edi + 0x188]
+  0x6f89f095 R mov eax, dword ptr [edi + 0x188]
+  0x6f89f09b R lea ecx, [edi + 0x188]
+  0x6f8a06de R mov eax, dword ptr [ebx + 0x188]
+  0x6f8a06e9 R lea ecx, [ebx + 0x188]
+  0x6f8a07ea R lea ecx, [ebx + 0x188]
+  0x6f8a0966 R mov eax, dword ptr [esi + 0x188]
+  0x6f8a096c R lea ecx, [esi + 0x188]
+  0x6f8a09ec R lea ecx, [esi + 0x188]
+assert_digest_sha256=5e1029a44d2419b1f3e09dd79fb301dec15b15a45e65e4ecd3bdb8d10e9872e2

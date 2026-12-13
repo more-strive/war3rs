@@ -1,0 +1,14 @@
+{
+ "name": "ev32-h-741980",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f741ba0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f73cdd0" } },
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f741980"] }
+  },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f741ba0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f741980" } }
+ ]
+}

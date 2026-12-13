@@ -1,0 +1,14 @@
+{
+ "name": "ev32-a-inputdomain",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f7250b0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f725150" } },
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f725150", "0x6f7250b0"] }
+  },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f7250b0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f725150" } }
+ ]
+}
