@@ -1,0 +1,8 @@
+{
+ "name": "ev35-o-node-fill",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0b7770"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0b7770"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0b7890"}}
+ ]
+}

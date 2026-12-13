@@ -1,0 +1,7 @@
+{
+ "name": "ev35-j-texture-ctor",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f0bfbd0"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f19a4c0"]}}
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "name": "ev35-e-rebuild-callers",
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0a69b0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0a6a60"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0df3f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0df070"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0cf9f0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f197840"}}
+ ]
+}

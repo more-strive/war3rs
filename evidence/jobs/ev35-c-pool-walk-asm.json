@@ -1,0 +1,21 @@
+{
+ "name": "ev35-c-pool-walk-asm",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0cf9f0"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0c0150"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0cee10"}
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {"addresses": ["0x6f0a6a60"]}
+  }
+ ]
+}

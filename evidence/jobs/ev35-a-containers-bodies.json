@@ -1,0 +1,49 @@
+{
+ "name": "ev35-a-containers-bodies",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f0a69b0"}
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {"addresses": ["0x6f0ceda0", "0x6f0cf2d0", "0x6f0c0150"]}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0ceda0"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0cf2d0"}
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {"addresses": ["0x6f0a6490", "0x6f0a62a0", "0x6f0a6200", "0x6f0a6320"]}
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {"addresses": ["0x6f197840", "0x6f0c0830"]}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "FUN_6f0a6200"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "FUN_6f0a6320"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "FUN_6f0a6380"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "FUN_6f0ceda0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "FUN_6f0cf2d0"}
+  }
+ ]
+}

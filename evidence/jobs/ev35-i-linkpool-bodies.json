@@ -1,0 +1,9 @@
+{
+ "name": "ev35-i-linkpool-bodies",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0b8c00", "0x6f9441e0", "0x6f19a4c0", "0x6f19ca80"]}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f0b6a00"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f0b6d30"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0b8c00"}}
+ ]
+}

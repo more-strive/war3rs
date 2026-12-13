@@ -1,0 +1,8 @@
+{
+ "name": "ev35-l-top-slots",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0b7e40", "0x6f0b7e50"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0b7e40"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0b7e50"}}
+ ]
+}

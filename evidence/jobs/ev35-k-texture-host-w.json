@@ -1,0 +1,7 @@
+{
+ "name": "ev35-k-texture-host-w",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f13e0f0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f13e0f0"}}
+ ]
+}

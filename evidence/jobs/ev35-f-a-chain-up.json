@@ -1,0 +1,7 @@
+{
+ "name": "ev35-f-a-chain-up",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f0a6d00", "0x6f87b310"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f0a6d00"}}
+ ]
+}

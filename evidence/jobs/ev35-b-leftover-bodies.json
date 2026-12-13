@@ -1,0 +1,29 @@
+{
+ "name": "ev35-b-leftover-bodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {"addresses": ["0x6f0a69b0", "0x6f3b96e0", "0x6f8766f0", "0x6f877740", "0x6f0df3f0", "0x6f0cf9f0"]}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0a69b0"}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0df3f0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "FUN_6f0a62a0"}
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {"addresses": ["0x6f287f20", "0x6f290c90", "0x6f3b2950"]}
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {"procedure": "FUN_6f0932b0"}
+  }
+ ]
+}
